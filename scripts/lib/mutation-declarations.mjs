@@ -16181,4 +16181,20 @@ export const MUTATIONS = [
     tests: ["tests/records-store.test.ts", "tests/records.test.tsx"],
     note: RESERVED_3620_3639 + " " + "#671。匿名で同じ札の選び方・同じ分かれ方の別の回が、同じ結果として落ちて記録が残らない。",
   },
+  {
+    id: 3632,
+    label: "書けなかった（容量超過・保存禁止）とき、札の近くに「記録を残せません」を出さない",
+    patch: "m3632-checkin-records-write-failure-silent.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671 のレビュー。書けないのに知らせず、記録が残ったと思い込む。",
+  },
+  {
+    id: 3633,
+    label: "残せないとき、記録の画面が「札が開くと残ります」の案内も出す",
+    patch: "m3633-checkin-records-empty-note-when-unrecordable.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671 のレビュー。「残せません」と「残ります」が並んで矛盾する。",
+  },
 ];

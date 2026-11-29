@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index f7f49369..f315cd55 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -79,7 +79,7 @@ export function Records({ roomCode }: { roomCode: string | null }) {
+         )}
+         {!recordable && <p className="ui-note">{RECORDS_UNAVAILABLE}</p>}
+         {/* 残せないときは「札が開くと残ります」の案内を出さない（残せない旨と矛盾する） */}
+-        {records.length === 0 && recordable && <p className="ui-note">{RECORDS_EMPTY}</p>}
++        {records.length === 0 &&<p className="ui-note">{RECORDS_EMPTY}</p>}
+         {records.length > 0 && (
+           <>
+             <p className="ui-note">{recordsCountNote(records.length, MAX_RECORDS)}</p>
