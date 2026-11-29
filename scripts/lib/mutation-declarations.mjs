@@ -16261,4 +16261,28 @@ export const MUTATIONS = [
     tests: ["tests/records-room.test.tsx"],
     note: RESERVED_3580_3619 + " " + "#672。押し間違いで前に使ったメンツがすべて消える。",
   },
+  {
+    id: 3602,
+    label: "押して止めて止まった回転を、入った直後でも終わっていないとして残す（durationMs が 30 秒のまま）",
+    patch: "m3602-roulette-recent-press-stop-not-finished.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/recent-view.test.ts"],
+    note: RESERVED_3580_3619 + " " + "#672。押して止めた後に読み込み直すたび、前に使ったメンツの時刻が新しくなる。",
+  },
+  {
+    id: 3603,
+    label: "外したゲストも前に使ったメンツの名前の列に残す",
+    patch: "m3603-roulette-recent-keeps-excluded-guests.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/recent-view.test.ts"],
+    note: RESERVED_3580_3619 + " " + "#672。外していた人が、戻すと入った状態になる。",
+  },
+  {
+    id: 3604,
+    label: "前に使ったメンツの「すべて消す」の後、フォーカスを移さない（消えたボタンに残る）",
+    patch: "m3604-roulette-recent-delete-all-focus-lost.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/records-room.test.tsx"],
+    note: RESERVED_3580_3619 + " " + "#672。すべて消した後、キーボード操作のフォーカスが失われる。",
+  },
 ];

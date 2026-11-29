@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/recent-view.ts b/apps/roulette-web/src/recent-view.ts
+index e03e0f2c..945073f3 100644
+--- a/apps/roulette-web/src/recent-view.ts
++++ b/apps/roulette-web/src/recent-view.ts
+@@ -31,7 +31,7 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
+   if (spin === null) return null;
+   if (spin.seq === handledSeq) return null;
+   // 押して止める回転は、押して早く止めても durationMs が 30 秒のまま。止まっていれば終わった回転として扱う
+-  const finished = spin.elapsedMs >= spin.durationMs || (spin.press?.stop ?? null) !== null;
++  const finished = spin.elapsedMs >= spin.durationMs;
+   if (handledSeq === undefined && finished) return null;
+   return spin.seq;
+ }
