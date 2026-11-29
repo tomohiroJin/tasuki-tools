@@ -422,6 +422,7 @@ export function Session({
           // 自分の一時離脱/復帰は上の SelfDriverToggle が担うため、行には出さず重複を避ける（#1）。
           selfHasExternalToggle
           rotation={room.session.rotation}
+          randomRotation={randomRotation}
           onMove={onMoveRotation}
           onRename={onRenameParticipant}
           onSkip={onDriverSkip}
@@ -481,6 +482,7 @@ export function Session({
                     myParticipantId={participantId}
                     selfHasExternalToggle={false}
                     rotation={room.session.rotation}
+                    randomRotation={randomRotation}
                     onMove={onMoveRotation}
                     onRename={onRenameParticipant}
                     onSkip={onDriverSkip}

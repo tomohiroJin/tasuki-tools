@@ -58,6 +58,7 @@ export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeco
   if (members.length === 0) return null;
 
   const selfSummary = self ? buildSelfSummary(self) : null;
+  const ListTag = random ? "ul" : "ol";
 
   return (
     <div className="rotation-lineup">
@@ -69,7 +70,8 @@ export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeco
           {selfSummary}
         </p>
       )}
-      <ol className="rotation-lineup-list">
+      {/* ランダム交代では順を持たない一覧にする（ol だと読み上げが「3 項目中 1」と順番として読む・#705） */}
+      <ListTag className="rotation-lineup-list">
         {members.map((m) => (
           <li
             // 同名参加者が居ても行を取り違えないよう識別子を key にする（表示名は一意でない）
@@ -113,7 +115,7 @@ export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeco
             )}
           </li>
         ))}
-      </ol>
+      </ListTag>
     </div>
   );
 }

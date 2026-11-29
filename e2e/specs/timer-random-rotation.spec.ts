@@ -48,6 +48,10 @@ test.describe('timer のランダム交代は、予告した人へ替わる', ()
     await third.page.locator('summary', { hasText: '詳細設定' }).click();
     await expect(third.page.getByRole('checkbox', { name: /交代先をランダムに決める/ })).toBeChecked();
 
+    // ロビーの参加者の一覧は、番号（ドライバー1…）をやめて順を持たない印にする（#705）。
+    // `lobbyRotationRow`（番号で行を引く）は、ランダムを選ぶ前の段だけで使っている
+    await expect(page.locator('.lobby-participant-badge-driver'), 'ロビーの印の数').toHaveCount(3);
+    await expect(page.locator('.lobby-participant-badge-driver', { hasText: /[0-9]/ }), 'ロビーに番号が出ている').toHaveCount(0);
     await page.getByRole('button', { name: 'セッションを開始' }).click();
 
     const all = [
@@ -74,6 +78,9 @@ test.describe('timer のランダム交代は、予告した人へ替わる', ()
         await expect(currentDriverRow(target), `${label}の画面の運転者`).toContainText(driver);
         await expect(nextName(target), `${label}の画面の予告が運転者のまま`).not.toHaveText(driver);
         await expect(target.locator('.session-next-mode'), `${label}の画面にモードの名前が無い`).toHaveText('ランダム');
+        // 右の参加者の一覧の行の番号も、順を持たない印だけ（#705）
+        await expect(target.locator('.roster-panel-order:visible'), `${label}の画面の参加者の一覧の印の数`).toHaveCount(3);
+        await expect(target.locator('.roster-panel-order', { hasText: /[0-9]/ }), `${label}の画面の参加者の一覧に番号が出ている`).toHaveCount(0);
         // 交代順の帯には、交代の順と読める番号を出さない（順を持たない印だけ・#705）
         await expect(target.locator('.rotation-lineup-badge'), `${label}の画面の帯の印の数`).toHaveCount(3);
         await expect(target.locator('.rotation-lineup-badge-unordered'), `${label}の画面の帯に順を持たない印が無い`).toHaveCount(3);

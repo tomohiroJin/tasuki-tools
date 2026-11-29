@@ -277,6 +277,23 @@ describe("RosterPanel", () => {
   /**
    * @requirements v2.3 #1
    */
+  describe("ランダム交代の番号（#705）", () => {
+    const props = { ...baseProps, rotation: ["p1", "p2"] };
+    const orders = (c: HTMLElement) => [...c.querySelectorAll(".roster-panel-order")].map((e) => e.textContent);
+
+    it("順番どおりでは行の番号を出す", () => {
+      const { container } = render(<RosterPanel {...props} onMove={vi.fn()} />);
+      expect(orders(container)).toEqual(["1", "2"]);
+    });
+
+    it("ランダムでは番号を出さず、順を持たない印「・」にする。並べ替えのボタンは残す", () => {
+      const { container } = render(<RosterPanel {...props} randomRotation onMove={vi.fn()} />);
+      expect(orders(container)).toEqual(["・", "・"]);
+      expect(container.querySelector(".roster-panel-order[aria-label]")).toBeNull();
+      expect(screen.getByRole("button", { name: /Bob を前の順番へ/ })).toBeTruthy();
+    });
+  });
+
   describe("ドライバー並べ替えボタン", () => {
     // rotation=[p1,p2] のとき、各ドライバー行に上/下ボタンが出る。
     const moveProps = {

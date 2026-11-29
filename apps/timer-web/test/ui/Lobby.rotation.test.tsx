@@ -68,6 +68,22 @@ describe("Lobby ドライバー加入トグル", () => {
     expect(onLeaveRotation).toHaveBeenCalledWith("creator-p");
   });
 
+  it("ランダム交代では「ドライバー1」の番号を出さず「ドライバー・」にする。順番どおりは番号つき（#705）", () => {
+    const badges = (c: HTMLElement) => [...c.querySelectorAll(".lobby-participant-badge-driver")].map((e) => e.textContent);
+    const room = makeRoom();
+    room.session.rotation = ["creator-p", "bob-p"];
+    room.session.driverCounts = [0, 0];
+    const ordered = render(<Lobby room={room} participantId="creator-p" onStartSession={noop} />);
+    expect(badges(ordered.container)).toEqual(["ドライバー1", "ドライバー2"]);
+    ordered.unmount();
+
+    const random: Room = { ...room, config: { ...room.config, rotationMode: "random" } };
+    const view = render(<Lobby room={random} participantId="creator-p" onStartSession={noop} onMoveRotation={vi.fn()} />);
+    expect(badges(view.container)).toEqual(["ドライバー・", "ドライバー・"]);
+    // 順番どおりへ戻したときに効くので、並べ替えのボタンは残す
+    expect(screen.getByRole("button", { name: /Bob を前の順番へ/ })).toBeTruthy();
+  });
+
   it("輪の外の人を『ドライバーに追加』できる", () => {
     // Given（Alice 視点。Bob は rotation 未加入＝輪の外）
     const onJoinRotation = vi.fn();

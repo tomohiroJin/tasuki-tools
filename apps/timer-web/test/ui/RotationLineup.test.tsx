@@ -195,6 +195,19 @@ describe("番が回らない理由（#276 E1 / D11）", () => {
       expect(container.textContent).not.toMatch(/[123]/);
     });
 
+    it("順を持たない一覧（ul）にする。順番どおりは順のある一覧（ol）。見た目の class は同じ（#705）", () => {
+      const random = render(<RotationLineup {...props} random nextIndex={2} selfIndex={-1} />);
+      const ul = random.container.querySelector("ul.rotation-lineup-list");
+      expect(ul).not.toBeNull();
+      expect(random.container.querySelector("ol")).toBeNull();
+      expect(ul!.querySelectorAll(":scope > li")).toHaveLength(3);
+      random.unmount();
+
+      const ordered = render(<RotationLineup {...props} nextIndex={1} selfIndex={-1} />);
+      expect(ordered.container.querySelector("ol.rotation-lineup-list")).not.toBeNull();
+      expect(ordered.container.querySelector("ul")).toBeNull();
+    });
+
     it("ランダムでもナビの印は付く（#705）", () => {
       const { container } = render(<RotationLineup {...props} random nextIndex={2} selfIndex={-1} navigatorIndex={1} />);
 
