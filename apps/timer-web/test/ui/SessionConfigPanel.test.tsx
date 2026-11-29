@@ -35,6 +35,11 @@ describe("SessionConfigPanel", () => {
     expect(onChange).toHaveBeenCalledWith({ navigatorEnabled: true });
   });
 
+  it("ナビゲーターの説明は、実際の決め方（直前にドライバーをした人）と合っている（#705）", () => {
+    render(<SessionConfigPanel config={config} eligibleSeats={1} onChange={vi.fn()} />);
+    expect(screen.getByText("直前にドライバーをした人をナビゲーター（指示役）として強調表示します。")).toBeTruthy();
+  });
+
   it("ランダム交代のトグルを押すと、交代先の決め方がランダムになる（#660）", () => {
     // Given（設定に rotationMode が無い = 輪の順）
     const onChange = vi.fn();

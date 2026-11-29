@@ -79,6 +79,25 @@ describe("computeRotationStatus", () => {
     // Then（画面は「なぜ番が飛ぶか」をここから引く）
     expect(r.members.map((m) => m.skipReason)).toEqual([null, "away", null]);
   });
+
+  it("順番どおりでは order が席の位置（1 始まり）になる", () => {
+    expect(computeRotationStatus(base).members.map((m) => m.order)).toEqual([1, 2, 3]);
+  });
+
+  it("ランダム交代では order を持たない（席の位置は交代の順を表さない・#705）", () => {
+    const r = computeRotationStatus({ ...base, random: true });
+    expect(r.members.map((m) => m.order)).toEqual([null, null, null]);
+  });
+
+  it("navigatorIndex の席だけが isNavigator になる", () => {
+    const r = computeRotationStatus({ ...base, navigatorIndex: 2 });
+    expect(r.members.map((m) => m.isNavigator)).toEqual([false, false, true]);
+  });
+
+  it("navigatorIndex が null・未指定なら誰も isNavigator にならない", () => {
+    expect(computeRotationStatus({ ...base, navigatorIndex: null }).members.some((m) => m.isNavigator)).toBe(false);
+    expect(computeRotationStatus(base).members.some((m) => m.isNavigator)).toBe(false);
+  });
 });
 
 describe("飛ばされる席を数えない（#276 E3 / D13）", () => {

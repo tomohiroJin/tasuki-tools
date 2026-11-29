@@ -166,6 +166,7 @@ export function Session({
     current: currentDriverName,
     next: nextDriverName,
     navigator: navigatorName,
+    navigatorIndex,
   } = driverNames({
     names: rotation.map((m) => m.label),
     skipReasons: rotation.map((m) => m.skipReason),
@@ -317,6 +318,7 @@ export function Session({
               selfIndex={currentParticipant ? room.session.rotation.indexOf(currentParticipant.participantId) : -1}
               isPaused={room.session.isPaused}
               random={randomRotation}
+              navigatorIndex={navigatorIndex}
             />
           </div>
 

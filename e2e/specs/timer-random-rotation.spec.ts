@@ -74,6 +74,10 @@ test.describe('timer のランダム交代は、予告した人へ替わる', ()
         await expect(currentDriverRow(target), `${label}の画面の運転者`).toContainText(driver);
         await expect(nextName(target), `${label}の画面の予告が運転者のまま`).not.toHaveText(driver);
         await expect(target.locator('.session-next-mode'), `${label}の画面にモードの名前が無い`).toHaveText('ランダム');
+        // 交代順の帯には、交代の順と読める番号を出さない（順を持たない印だけ・#705）
+        await expect(target.locator('.rotation-lineup-badge'), `${label}の画面の帯の印の数`).toHaveCount(3);
+        await expect(target.locator('.rotation-lineup-badge-unordered'), `${label}の画面の帯に順を持たない印が無い`).toHaveCount(3);
+        await expect(target.locator('.rotation-lineup-badge', { hasText: /[0-9]/ }), `${label}の画面の帯に番号が出ている`).toHaveCount(0);
         seen.push((await nextName(target).innerText()).trim());
       }
       expect(new Set(seen).size, `画面ごとに予告が違う（${seen.join('・')}）`).toBe(1);

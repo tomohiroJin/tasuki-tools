@@ -40,6 +40,8 @@ export interface DriverNames {
   readonly next: string;
   /** ナビ（⑦）。出さないときは null。 */
   readonly navigator: string | null;
+  /** ナビの席の添字（輪と同じ順）。`navigator` が null のときは null（交代順の帯の印が同じ席を指す・#705）。 */
+  readonly navigatorIndex: number | null;
 }
 
 /** ナビを隠す飛ばされる理由（#374）。不在（away）は含めない（`driverNames` の注記）。 */
@@ -85,6 +87,7 @@ export function driverNames({
     current: names[currentIndex] ?? "—",
     next: nextIndex !== null ? (names[nextIndex] ?? "—") : "—",
     navigator: navigatorSeat !== null ? (names[navigatorSeat] ?? null) : null,
+    navigatorIndex: navigatorSeat !== null && names[navigatorSeat] !== undefined ? navigatorSeat : null,
   };
 }
 

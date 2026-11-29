@@ -59,6 +59,15 @@ describe("Session: ランダム交代の表示", () => {
     expect(screen.queryByText(/あと\d+人/)).toBeNull();
   });
 
+  it("交代順の帯に番号を出さない。輪の順のモードでは出す（#705）", () => {
+    const random = render(<Session room={makeRoom({ intervalMinutes: 5, rotationMode: "random" })} participantId="b" {...handlers()} />);
+    expect([...random.container.querySelectorAll(".rotation-lineup-badge")].map((b) => b.textContent)).toEqual(["・", "・", "・"]);
+    random.unmount();
+
+    const ordered = render(<Session room={makeRoom({ intervalMinutes: 5 })} participantId="b" {...handlers()} />);
+    expect([...ordered.container.querySelectorAll(".rotation-lineup-badge")].map((b) => b.textContent)).toEqual(["1", "2", "3"]);
+  });
+
   it("輪の順のモードでは、モードの名前を出さない", () => {
     const { container } = render(<Session room={makeRoom({ intervalMinutes: 5 })} participantId="b" {...handlers()} />);
 

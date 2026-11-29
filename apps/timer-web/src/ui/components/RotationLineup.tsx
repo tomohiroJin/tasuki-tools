@@ -22,6 +22,8 @@ interface RotationLineupProps {
   isPaused: boolean;
   /** ランダム交代か（#660）。輪の並びから「あと N 人」を出さない。 */
   random?: boolean;
+  /** ナビ（直前に運転した人）の席の添字。`session-view.ts` の `driverNames` が決めたものをそのまま渡す（#705）。 */
+  navigatorIndex?: number | null;
 }
 
 /** 各メンバーの「いつ番が来るか」ラベルを返す */
@@ -50,8 +52,8 @@ function buildSelfSummary(self: MemberTurn): string {
   return `あなた: ${turns}${mins}`;
 }
 
-export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeconds, selfIndex, isPaused, random = false }: RotationLineupProps) {
-  const { members, self } = computeRotationStatus({ rotation, currentIndex, nextIndex, intervalSeconds, selfIndex, isPaused, random });
+export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeconds, selfIndex, isPaused, random = false, navigatorIndex = null }: RotationLineupProps) {
+  const { members, self } = computeRotationStatus({ rotation, currentIndex, nextIndex, intervalSeconds, selfIndex, isPaused, random, navigatorIndex });
   // メンバーが空の場合は何も描画しない
   if (members.length === 0) return null;
 
@@ -82,12 +84,16 @@ export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeco
             // 番が回らない席は薄く置く（CSS が属性で分ける）。
             data-skipped={m.skipReason !== null ? "true" : undefined}
           >
-            {/* 番号バッジ */}
-            <span className="rotation-lineup-badge tabular">
-              {m.order}
-            </span>
+            {/* 番号バッジ。ランダム交代（#660）では席の位置が交代の順を表さないので、順を持たない印にする（#705） */}
+            {m.order !== null ? (
+              <span className="rotation-lineup-badge tabular">{m.order}</span>
+            ) : (
+              <span className="rotation-lineup-badge rotation-lineup-badge-unordered" aria-hidden="true">・</span>
+            )}
             {/* 名前 */}
             <span className="rotation-lineup-name">{m.name}</span>
+            {/* ナビ（直前に運転した人）の印（#705） */}
+            {m.isNavigator && <span className="rotation-lineup-navigator-mark">ナビ</span>}
             {/* 自分マーカー */}
             {m.isSelf && <span className="rotation-lineup-self-mark">（あなた）</span>}
             {/* 番が回らない理由の印（#276 D11）。現ドライバーには「運転中である」言い方にする。 */}
