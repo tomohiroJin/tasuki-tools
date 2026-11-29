@@ -68,6 +68,17 @@ describe("Session: ランダム交代の表示", () => {
     expect([...ordered.container.querySelectorAll(".rotation-lineup-badge")].map((b) => b.textContent)).toEqual(["1", "2", "3"]);
   });
 
+  it("参加者の一覧の行の番号も、ランダムでは順を持たない印にする。輪の順では番号を出す（#705）", () => {
+    const orders = (c: HTMLElement) => [...c.querySelectorAll(".roster-panel-order")].map((e) => e.textContent);
+    const random = render(<Session room={makeRoom({ intervalMinutes: 5, rotationMode: "random" })} participantId="b" {...handlers()} />);
+    expect(orders(random.container).length).toBeGreaterThan(0);
+    expect(orders(random.container).every((t) => t === "・")).toBe(true);
+    random.unmount();
+
+    const ordered = render(<Session room={makeRoom({ intervalMinutes: 5 })} participantId="b" {...handlers()} />);
+    expect(orders(ordered.container).some((t) => t === "1")).toBe(true);
+  });
+
   it("輪の順のモードでは、モードの名前を出さない", () => {
     const { container } = render(<Session room={makeRoom({ intervalMinutes: 5 })} participantId="b" {...handlers()} />);
 
