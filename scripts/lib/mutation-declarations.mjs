@@ -298,6 +298,9 @@ const RESERVED_2920_2929 =
 const RESERVED_2930_2949 =
   "**対応表より後に足した変異。** 2930〜2949 は #674（E2E の主な流れを WebKit でも CI で流す）に割り当てた範囲。";
 
+const RESERVED_3500_3519 =
+  "**対応表より後に足した変異。** 3500〜3519 は #705（timer のランダム交代の帯の番号とナビの強調）に割り当てた範囲。";
+
 const RESERVED_3400_3499 =
   "**対応表より後に足した変異。** 3400〜3499 は #677（ルームの 1 人が全員を同じ道具へ呼ぶ）に割り当てた範囲（3400〜3429 同期サーバー・3430〜3459 共通部品と道具の画面 5 つ・3460〜3489 玄関・timer・poker・3490〜3499 wire）。";
 
@@ -16081,5 +16084,53 @@ export const MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/track-room.test.tsx"],
     note: RESERVED_3210_3229 + " " + "#476 第 2 段 PR C。休憩が長く続いたときも、通知の題が「同じ作業が…」になる。",
+  },
+  {
+    id: 3500,
+    label: "ランダム交代でも、交代順の帯の行が席の位置の番号（order）を持つ",
+    patch: "m3500-timer-random-lineup-keeps-order.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/rotation-status.test.ts", "test/ui/RotationLineup.test.tsx"],
+    note: RESERVED_3500_3519 + " " + "#705。ランダム交代なのに、帯に ①②③ が出て「この順に回る」と誤解させる。",
+  },
+  {
+    id: 3501,
+    label: "帯のナビの印が、ナビの席ではなくそれ以外の席に付く（isNavigator の反転）",
+    patch: "m3501-timer-lineup-navigator-inverted.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/rotation-status.test.ts"],
+    note: RESERVED_3500_3519 + " " + "#705。ナビでない人の行に「ナビ」の印が付き、ナビの行には付かない。",
+  },
+  {
+    id: 3502,
+    label: "ナビの席の添字が、飛ばされる席（見送り・切断）や輪の外でも直前のドライバーのまま出る",
+    patch: "m3502-timer-navigator-index-ignores-hide-rule.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/session-view.test.ts"],
+    note: RESERVED_3500_3519 + " " + "#705。「次」の行の名前は隠れるのに、帯にだけナビの印が残る（決め方が 2 つになる）。",
+  },
+  {
+    id: 3503,
+    label: "セッション画面が帯へナビの席の添字を渡さない",
+    patch: "m3503-timer-session-drops-navigator-index.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Session.derived.test.tsx"],
+    note: RESERVED_3500_3519 + " " + "#705。ナビが出ているのに、交代順の帯に「ナビ」の印が付かない。",
+  },
+  {
+    id: 3504,
+    label: "ナビの切り替えの説明が「次の人」へ戻る（実際の決め方は直前にドライバーをした人）",
+    patch: "m3504-timer-navigator-hint-says-next.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/SessionConfigPanel.test.tsx"],
+    note: RESERVED_3500_3519 + " " + "#705。説明と実際のナビが食い違い、次の人がナビだと誤解させる。",
+  },
+  {
+    id: 3505,
+    label: "帯が、ランダム交代でも順を持たない印に替えず番号のバッジの経路を通る",
+    patch: "m3505-timer-lineup-always-numbered-badge.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/RotationLineup.test.tsx"],
+    note: RESERVED_3500_3519 + " " + "#705。ランダム交代の帯で番号のバッジが空のまま出て、順を持たない印（中黒）が消える。",
   },
 ];
