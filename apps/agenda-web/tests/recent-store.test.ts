@@ -30,10 +30,22 @@ describe('最近使ったシナリオ', () => {
     expect(rememberRecent(s, scenario('朝会'), 1000).ok).toBe(true);
     expect(rememberRecent(s, scenario('夕会'), 2000).ok).toBe(true);
     expect(loadRecent(s)).toEqual([
-      { usedAtMs: 2000, scenario: scenario('夕会') },
-      { usedAtMs: 1000, scenario: scenario('朝会') },
+      { id: expect.any(String), usedAtMs: 2000, scenario: scenario('夕会') },
+      { id: expect.any(String), usedAtMs: 1000, scenario: scenario('朝会') },
     ]);
     expect(JSON.parse(s.getItem(RECENT_KEY) ?? '').version).toBe(1);
+  });
+
+  it('保存の形は 1 件が平らな { id, usedAtMs, title, steps }（回数は 2 以上のときだけ rounds を持つ）で、ルームの情報を持たない', () => {
+    const s = fakeStorage();
+    rememberRecent(s, scenario('朝会'), 1000);
+    rememberRecent(s, { ...scenario('夕会'), rounds: 3 }, 2000);
+    const items = JSON.parse(s.getItem(RECENT_KEY) ?? '').items as Record<string, unknown>[];
+    expect(items.map((it) => Object.keys(it).sort())).toEqual([
+      ['id', 'rounds', 'steps', 'title', 'usedAtMs'],
+      ['id', 'steps', 'title', 'usedAtMs'],
+    ]);
+    expect(loadRecent(s).map((r) => r.scenario)).toEqual([{ ...scenario('夕会'), rounds: 3 }, scenario('朝会')]);
   });
 
   it('同じ中身は増やさず、先頭へ動かして時刻を更新する', () => {
@@ -42,8 +54,8 @@ describe('最近使ったシナリオ', () => {
     rememberRecent(s, scenario('夕会'), 2000);
     rememberRecent(s, scenario('朝会'), 3000);
     expect(loadRecent(s)).toEqual([
-      { usedAtMs: 3000, scenario: scenario('朝会') },
-      { usedAtMs: 2000, scenario: scenario('夕会') },
+      { id: expect.any(String), usedAtMs: 3000, scenario: scenario('朝会') },
+      { id: expect.any(String), usedAtMs: 2000, scenario: scenario('夕会') },
     ]);
   });
 
@@ -75,8 +87,9 @@ describe('最近使ったシナリオ', () => {
     const s = fakeStorage();
     rememberRecent(s, scenario('朝会'), 1000);
     rememberRecent(s, scenario('夕会'), 2000);
-    const r = deleteRecent(s, scenario('朝会'));
-    expect(r).toEqual({ ok: true, items: [{ usedAtMs: 2000, scenario: scenario('夕会') }] });
+    const morning = loadRecent(s).find((it) => it.scenario.title === '朝会');
+    const r = deleteRecent(s, morning?.id ?? '');
+    expect(r).toEqual({ ok: true, items: [{ id: expect.any(String), usedAtMs: 2000, scenario: scenario('夕会') }] });
     expect(clearRecent(s)).toEqual({ ok: true, items: [] });
   });
 
@@ -86,10 +99,17 @@ describe('最近使ったシナリオ', () => {
       RECENT_KEY,
       JSON.stringify({
         version: 1,
-        items: [{ usedAtMs: 1, scenario: scenario('良') }, { usedAtMs: 2, scenario: { title: 'x', steps: [] } }, { usedAtMs: 'a', scenario: scenario('悪') }, null],
+        items: [
+          { id: 'a', usedAtMs: 1, ...scenario('良') },
+          { id: 'b', usedAtMs: 2, title: 'x', steps: [] },
+          { id: 'c', usedAtMs: 'a', ...scenario('悪') },
+          { id: '', usedAtMs: 3, ...scenario('空の識別') },
+          { usedAtMs: 4, ...scenario('識別なし') },
+          null,
+        ],
       }),
     );
-    expect(loadRecent(s)).toEqual([{ usedAtMs: 1, scenario: scenario('良') }]);
+    expect(loadRecent(s)).toEqual([{ id: 'a', usedAtMs: 1, scenario: scenario('良') }]);
   });
 
   it('読めない保存（壊れた JSON・知らない版）は空として読み、上書きしない', () => {
@@ -98,7 +118,7 @@ describe('最近使ったシナリオ', () => {
       s.setItem(RECENT_KEY, text);
       expect(loadRecent(s)).toEqual([]);
       expect(rememberRecent(s, scenario('朝会'), 1)).toEqual({ ok: false, reason: 'unreadable' });
-      expect(deleteRecent(s, scenario('朝会'))).toEqual({ ok: false, reason: 'unreadable' });
+      expect(deleteRecent(s, 'u-1')).toEqual({ ok: false, reason: 'unreadable' });
       expect(clearRecent(s)).toEqual({ ok: false, reason: 'unreadable' });
       expect(s.getItem(RECENT_KEY)).toBe(text);
     }

@@ -200,6 +200,8 @@ export const RECORDS_DELETE_ALL_BUTTON = 'すべて消す';
 export const RECORDS_DELETE_ALL_CONFIRM = 'この端末の記録をすべて消しますか';
 export const RECORDS_DELETE_ALL_YES = 'すべて消す';
 export const RECORDS_DELETE_ALL_NO = 'やめる';
+/** 端末の保存が使えない（書けない・読めない）。記録の画面と、終了の一覧の「記録を見る」の道の近くに出す */
+export const RECORDS_UNAVAILABLE = 'この端末には記録を残せません';
 export const RECORDS_FAILED_UNREADABLE = '記録を読めないため、残すことと消すことを止めました';
 export const RECORDS_FAILED_WRITE = 'この端末に書き込めませんでした';
 export const RECORDS_BACK_ROOM = 'ルームへ戻る';
@@ -213,6 +215,14 @@ export const recentRestoreLabel = (name: string): string => `${name} を下書�
 export const recentRemoveLabel = (name: string): string => `${name} を前に使った一覧から消す`;
 export const RECENT_NOTE = '進行を始めたときに、この端末だけに残ります。';
 export const RECENT_FAILED = '前に使った一覧を直せませんでした';
+/** 「戻す」で、いまの下書きを置き換えるとき（サンプルの置き換えと同じ作り） */
+export const RECENT_REPLACE_CONFIRM = 'いまの下書きを消して戻しますか';
+export const RECENT_REPLACE_YES = '消して戻す';
+export const RECENT_REPLACE_NO = 'やめる';
+export const RECENT_DELETE_ALL_BUTTON = 'すべて消す';
+export const RECENT_DELETE_ALL_CONFIRM = '前に使った一覧をすべて消しますか';
+export const RECENT_DELETE_ALL_YES = 'すべて消す';
+export const RECENT_DELETE_ALL_NO = 'やめる';
 
 // 音
 export const SOUND_ON = '音あり';

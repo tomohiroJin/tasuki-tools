@@ -2,9 +2,9 @@
  * 進行が終わって終了の一覧が出たときの、端末への記録（#671）。同じ回は 1 件・文は「Markdown でコピー」と同じ。
  */
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RunScreen } from '../src/components/RunScreen';
-import { RECORDS_LINK } from '../src/copy';
+import { RECORDS_LINK, RECORDS_UNAVAILABLE } from '../src/copy';
 import { RECORDS_KEY, loadRecords } from '../src/storage/records';
 import { summaryMarkdown } from '../src/summary-markdown';
 import { Driver } from './support/agenda-states';
@@ -38,6 +38,9 @@ const screenAt = (view: typeof finished, wallNow: Date, historyHref?: string) =>
 beforeEach(() => {
   localStorage.clear();
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /**
  * @requirements #671
@@ -56,7 +59,7 @@ describe('終了の一覧が出たときの端末の記録', () => {
     ]);
   });
 
-  it('Given 終了の一覧 / When 再描画・開き直し（同じ回）/ Then 増えない', () => {
+  it('Given 終了の一覧 / When 再描画・開き直し（同じ結果・日時の行だけが違う）/ Then 増えない', () => {
     const { rerender, unmount } = render(screenAt(finished, T1));
     rerender(screenAt(finished, T2));
     expect(loadRecords(localStorage)).toHaveLength(1);
@@ -85,5 +88,22 @@ describe('終了の一覧が出たときの端末の記録', () => {
     unmount();
     render(screenAt(finished, T1, '/agenda/?view=history&room=R1'));
     expect(screen.getByRole('link', { name: RECORDS_LINK }).getAttribute('href')).toBe('/agenda/?view=history&room=R1');
+  });
+
+  it('Given 保存が使えない（書けない・読めない）/ When 終了の一覧を見る / Then 「記録を見る」の道の近くに「この端末には記録を残せません」が出る。使えるときは出ない', () => {
+    const { unmount } = render(screenAt(finished, T1, '/agenda/?view=history'));
+    expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
+    unmount();
+    localStorage.clear();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const writeFailed = render(screenAt(finished, T1, '/agenda/?view=history'));
+    expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
+    writeFailed.unmount();
+    vi.restoreAllMocks();
+    localStorage.setItem(RECORDS_KEY, '{oops');
+    render(screenAt(finished, T1, '/agenda/?view=history'));
+    expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
   });
 });

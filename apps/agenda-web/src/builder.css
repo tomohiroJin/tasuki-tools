@@ -359,3 +359,18 @@
   display: inline-block;
   white-space: nowrap;
 }
+
+/* 「前に使ったシナリオ」の置き換え・すべて消すの確かめ（#672）。サンプルの置き換えの確かめと同じ並び */
+.builder-recent-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.builder-recent-confirm {
+  padding: var(--space-4);
+  border: 1px solid var(--rose-edge);
+  border-radius: var(--radius-lg);
+  background: var(--felt-900);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}

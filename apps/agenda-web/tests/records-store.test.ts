@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  DUPLICATE_WINDOW_MS,
   MAX_RECORDS,
   RECORDS_KEY,
   addRecord,
@@ -37,12 +38,47 @@ describe('終了の一覧の端末の記録', () => {
     expect(JSON.parse(s.getItem(RECORDS_KEY) ?? '').version).toBe(1);
   });
 
-  it('同じ回（同じ id）を 2 回残しても 1 件で、最初の中身を変えない', () => {
+  it('同じ結果を開き直して残し直しても（日時の行だけが違う・6 時間以内）、1 件のまま最初の中身を変えない', () => {
     const s = fakeStorage();
     addRecord(s, rec(1));
-    const again = addRecord(s, { ...rec(1), savedAtMs: 99_000, markdown: '別の文' });
+    const again = addRecord(s, { ...rec(1), id: 'other', savedAtMs: rec(1).savedAtMs + 60_000, markdown: rec(1).markdown.replace('進行タイマー', '進行タイマー（別の日時）') });
     expect(again.ok).toBe(true);
     expect(loadRecords(s)).toEqual([rec(1)]);
+  });
+
+  it('同じ結果でも、直前の記録から 6 時間をちょうど過ぎるまでは残さず、1 ms 過ぎたら残す', () => {
+    const s = fakeStorage();
+    expect(DUPLICATE_WINDOW_MS).toBe(6 * 60 * 60 * 1000);
+    addRecord(s, rec(1));
+    addRecord(s, { ...rec(1), id: 'edge', savedAtMs: rec(1).savedAtMs + DUPLICATE_WINDOW_MS });
+    expect(loadRecords(s)).toHaveLength(1);
+    addRecord(s, { ...rec(1), id: 'past', savedAtMs: rec(1).savedAtMs + DUPLICATE_WINDOW_MS + 1 });
+    expect(loadRecords(s).map((r) => r.id)).toEqual(['past', 'id-1']);
+  });
+
+  it('中身（日時の行を除いた文）が違えば、続けて残しても別の記録', () => {
+    const s = fakeStorage();
+    addRecord(s, rec(1));
+    addRecord(s, { ...rec(1), id: 'b', savedAtMs: rec(1).savedAtMs + 1000, markdown: `${rec(1).markdown}\n| 別 |` });
+    expect(loadRecords(s)).toHaveLength(2);
+  });
+
+  it('比べるのはいちばん新しい 1 件だけ（A → B → A は、2 つ前の A と同じでも残す）', () => {
+    const s = fakeStorage();
+    const base = rec(1).savedAtMs;
+    addRecord(s, { ...rec(1), id: 'a1' });
+    addRecord(s, { ...rec(1), id: 'b', savedAtMs: base + 1000, markdown: '## 見出し\n\n別の中身' });
+    addRecord(s, { ...rec(1), id: 'a2', savedAtMs: base + 2000 });
+    expect(loadRecords(s).map((r) => r.id)).toEqual(['a2', 'b', 'a1']);
+  });
+
+  it('同じ時刻に別の結果を 2 件残しても、識別は重ならない', () => {
+    const s = fakeStorage();
+    addRecord(s, { ...rec(1), markdown: '## 見出し\n\nA' });
+    addRecord(s, { ...rec(1), markdown: '## 見出し\n\nB' });
+    const ids = loadRecords(s).map((r) => r.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it('上限（50 件）を超えたら、古いものから落とす', () => {

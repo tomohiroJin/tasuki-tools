@@ -7,7 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { ScenarioInput } from '@tasuki/agenda-core';
 import { App } from '../src/App';
-import { RECENT_HEADING, SAVED_HEADING, START_BUTTON, stepNameLabel } from '../src/copy';
+import {
+  RECENT_DELETE_ALL_CONFIRM,
+  RECENT_HEADING,
+  RECENT_REPLACE_CONFIRM,
+  SAMPLE_MENU_BUTTON,
+  SAMPLE_REPLACE_CONFIRM,
+  SAVED_HEADING,
+  START_BUTTON,
+  stepNameLabel,
+} from '../src/copy';
 import { RECENT_KEY, loadRecent, rememberRecent } from '../src/storage/recent';
 import { SAVED_SCENARIOS_KEY } from '../src/storage/saved-scenarios';
 import { IDLE_AGENDA, RESUME, ScriptedWebSocket, latestSocket } from './support/scripted-web-socket';
@@ -54,6 +63,23 @@ function joinedRoom(state: unknown = IDLE_AGENDA): void {
   });
 }
 
+const deliverAgenda = (state: unknown): void => act(() => latestSocket().deliver({ type: 'agenda', state }));
+
+/** 進行中の状態（先頭のステップが進行中） */
+function runningOf(input: ScenarioInput) {
+  return { ...idleOf(input), phase: 'running', currentId: 's-1', runElapsedMs: 0, stepTimerMs: 0, stepSpentMs: 0 };
+}
+
+const nameField = (n: number) => screen.getByRole('textbox', { name: stepNameLabel(n) }) as HTMLInputElement;
+const typeName = (n: number, value: string): void => {
+  fireEvent.change(nameField(n), { target: { value } });
+};
+const menuButton = () => screen.getByRole('button', { name: SAMPLE_MENU_BUTTON });
+const pickSample = (): void => {
+  fireEvent.click(menuButton());
+  fireEvent.click(screen.getByRole('button', { name: /サンプル：KPT のふりかえり/ }));
+};
+
 const recentSection = () => screen.getByRole('heading', { name: RECENT_HEADING }).closest('section')!;
 
 /**
@@ -65,11 +91,25 @@ describe('前に使ったシナリオ', () => {
     expect(screen.queryByRole('heading', { name: RECENT_HEADING })).toBeNull();
   });
 
-  it('Given 組んだシナリオがルームと同じ / When 開始を押す / Then シナリオの中身が端末に残り、開始も送られる', () => {
+  it('Given 開始前の組む画面 / When 開始を押す / Then 開始は送られるが、覚えるのは進行が始まったのを見たとき（押しただけでは残さない）', () => {
     joinedRoom(idleOf(scenarioOf('朝会')));
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
-    expect(loadRecent(localStorage).map((r) => r.scenario)).toEqual([scenarioOf('朝会')]);
     expect(latestSocket().sentJson().filter((m) => m['command'] === 'agenda.start')).toHaveLength(1);
+    expect(localStorage.getItem(RECENT_KEY)).toBeNull();
+  });
+
+  it('Given 進行が始まった（押した端末でも、他の人の開始を見た端末でも）/ When 進行中の写しが届く / Then シナリオの中身が端末に残る', () => {
+    joinedRoom(idleOf(scenarioOf('朝会')));
+    deliverAgenda(runningOf(scenarioOf('朝会')));
+    expect(loadRecent(localStorage).map((r) => r.scenario)).toEqual([scenarioOf('朝会')]);
+  });
+
+  it('Given 進行中に延長・次へで写しが何度も届く / When 一覧を読む / Then 1 件のまま（始まりの 1 度だけ覚える）', () => {
+    joinedRoom(idleOf(scenarioOf('朝会')));
+    deliverAgenda(runningOf(scenarioOf('朝会')));
+    const first = loadRecent(localStorage)[0];
+    deliverAgenda({ ...runningOf(scenarioOf('朝会')), currentId: 's-2', runElapsedMs: 5000 });
+    expect(loadRecent(localStorage)).toEqual([first]);
   });
 
   it('Given 同じシナリオで 2 回始めた / When 一覧を読む / Then 1 件で、別のシナリオは先頭に積まれる', () => {
@@ -78,6 +118,71 @@ describe('前に使ったシナリオ', () => {
     rememberRecent(s, scenarioOf('夕会'), 2000);
     rememberRecent(s, scenarioOf('朝会'), 3000);
     expect(loadRecent(s).map((r) => r.scenario.title)).toEqual(['朝会', '夕会']);
+  });
+
+  it('Given 中身のある別の下書き / When 戻すを押す / Then 確かめが出て、やめれば下書きは変わらず、消して戻せば置き換わる', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom();
+    pickSample();
+    const before = (screen.getByRole('textbox', { name: '会の名前' }) as HTMLInputElement).value;
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    const group = screen.getByRole('group', { name: RECENT_REPLACE_CONFIRM });
+    expect((screen.getByRole('textbox', { name: '会の名前' }) as HTMLInputElement).value).toBe(before);
+    fireEvent.click(within(group).getByRole('button', { name: 'やめる' }));
+    expect(screen.queryByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeNull();
+    expect((screen.getByRole('textbox', { name: '会の名前' }) as HTMLInputElement).value).toBe(before);
+    expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    fireEvent.click(within(screen.getByRole('group', { name: RECENT_REPLACE_CONFIRM })).getByRole('button', { name: '消して戻す' }));
+    expect((screen.getByRole('textbox', { name: '会の名前' }) as HTMLInputElement).value).toBe('朝会');
+    expect(nameField(1).value).toBe('確認 A');
+    expect(screen.queryByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeNull();
+  });
+
+  it('Given 下書きがルームの写しのまま / When 戻すを押す / Then 確かめずに入る（消えても取り戻せる）', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom(idleOf(scenarioOf('夕会', '別')));
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    expect(screen.queryByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeNull();
+    expect(nameField(1).value).toBe('確認 A');
+  });
+
+  it('Given 下書きが戻すものと同じ / When 戻すを押す / Then 確かめない', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom(idleOf(scenarioOf('夕会', '別')));
+    typeName(1, '手で直した');
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    // 手で直した下書きは捨てるので確かめが出る。戻した直後の同じ下書きなら、もう一度押しても確かめない
+    fireEvent.click(within(screen.getByRole('group', { name: RECENT_REPLACE_CONFIRM })).getByRole('button', { name: '消して戻す' }));
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    expect(screen.queryByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeNull();
+  });
+
+  it('Given 戻すの確かめを開いている / When 「サンプルから選ぶ」で別の確かめを開く / Then 同時に 2 つ並ばない', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom();
+    pickSample();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    expect(screen.getByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeTruthy();
+    fireEvent.click(menuButton());
+    fireEvent.click(screen.getByRole('button', { name: /サンプル：リファインメント/ }));
+    expect(screen.queryByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeNull();
+    expect(screen.getByRole('group', { name: SAMPLE_REPLACE_CONFIRM })).toBeTruthy();
+  });
+
+  it('Given 一覧 / When すべて消すを押す / Then 確かめが出て、やめれば残り、確かめた後に全部消えて欄ごと消える', () => {
+    rememberRecent(localStorage, scenarioOf('朝会'), 1000);
+    rememberRecent(localStorage, scenarioOf('夕会'), 2000);
+    joinedRoom();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    const group = screen.getByRole('group', { name: RECENT_DELETE_ALL_CONFIRM });
+    fireEvent.click(within(group).getByRole('button', { name: 'やめる' }));
+    expect(loadRecent(localStorage)).toHaveLength(2);
+    expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    fireEvent.click(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    fireEvent.click(within(screen.getByRole('group', { name: RECENT_DELETE_ALL_CONFIRM })).getByRole('button', { name: 'すべて消す' }));
+    expect(loadRecent(localStorage)).toEqual([]);
+    expect(screen.queryByRole('heading', { name: RECENT_HEADING })).toBeNull();
   });
 
   it('Given 覚えたシナリオが 2 件 / When 組む画面を見る / Then 新しい順に、名前・区切りの数・合計の分・日時が出る', () => {
@@ -121,7 +226,7 @@ describe('前に使ったシナリオ', () => {
     localStorage.setItem(RECENT_KEY, '{oops');
     joinedRoom(idleOf(scenarioOf('朝会')));
     expect(screen.queryByRole('heading', { name: RECENT_HEADING })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    deliverAgenda(runningOf(scenarioOf('朝会')));
     expect(localStorage.getItem(RECENT_KEY)).toBe('{oops');
   });
 });

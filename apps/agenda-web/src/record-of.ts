@@ -1,8 +1,8 @@
 /**
  * 終了の一覧から端末の記録（#671）を作る純関数。文は「Markdown でコピー」（`summaryMarkdown`）と同じで、ここに別の計算を書かない。
  *
- * 識別（`recordIdOf`）は**写し（`AgendaView`）にある値だけ**で作る（会の名前・全体の経過・各ステップの所要）。
- * 終了した写しは経過が確定した値なので、画面を開き直しても同じ識別になり、記録が増えない。ルームのコードなど写しの外の値は使わない・残さない。
+ * 記録に残すのは、見出し（会の名前）・文・残した時刻だけ。ルームのコード・ルーム名・接続の情報は使わない・残さない（`docs/adr/0011`）。
+ * 同じ結果を二重に残さない判断は保存の層（`storage/records.ts` の `addRecord`）が持つ。
  */
 import type { AgendaView } from '@tasuki/agenda-core';
 import { RECORDS_UNTITLED } from './copy';
@@ -11,15 +11,10 @@ import { summaryMarkdown, type SummaryMoment } from './summary-markdown';
 
 const MIN = 60_000;
 
-/** 同じ回を二重に残さないための識別。飛ばしたステップは所要が無いので `null` */
-export function recordIdOf(view: AgendaView): string {
-  return JSON.stringify([view.title, view.runElapsedMs, view.steps.map((step) => (step.skipped ? null : step.spentMs))]);
-}
-
 export function recordOf(view: AgendaView, at: SummaryMoment, savedAtMs: number): AgendaRecord {
   const title = view.title.trim();
   return {
-    id: recordIdOf(view),
+    id: `r-${savedAtMs}`,
     savedAtMs,
     title: title === '' ? RECORDS_UNTITLED : title,
     markdown: summaryMarkdown(view, at),

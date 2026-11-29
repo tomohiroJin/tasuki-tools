@@ -91,9 +91,12 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
   const addRef = useRef<HTMLButtonElement>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest>(null);
   // 開いている確かめ（同時に開くのは 1 つ）。空にする確かめは、開いたときの下書きと同じ間だけ有効（別の下書きに入れ替わったら閉じる）
-  const [confirming, setConfirming] = useState<{ kind: 'clear'; draft: Draft } | { kind: 'sample' } | null>(null);
+  const [confirming, setConfirming] = useState<{ kind: 'clear'; draft: Draft } | { kind: 'sample' } | { kind: 'recent' } | null>(null);
   const onSampleAsk = useCallback((asking: boolean): void => {
     setConfirming((c) => (asking ? { kind: 'sample' } : c?.kind === 'sample' ? null : c));
+  }, []);
+  const onRecentAsk = useCallback((asking: boolean): void => {
+    setConfirming((c) => (asking ? { kind: 'recent' } : c?.kind === 'recent' ? null : c));
   }, []);
   const closeClear = useCallback((): void => {
     setConfirming((c) => (c?.kind === 'clear' ? null : c));
@@ -259,7 +262,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
         <div className="builder-draft-tools">
           <SampleMenu
             draftIsDisposable={draftIsDisposable}
-            suppressed={clearAsking}
+            suppressed={clearAsking || confirming?.kind === 'recent'}
             onAsk={onSampleAsk}
             onPick={(sample) => setDraft({ ...draftFromInput(sample), sampleRepeat: sample.repeat })}
           />
@@ -317,7 +320,12 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
           </div>
         </section>
         {soundSettings}
-        <RecentScenarioList onPick={(s) => setDraft(draftFromInput(s))} />
+        <RecentScenarioList
+          onPick={(s) => setDraft(draftFromInput(s))}
+          needsConfirm={(s) => !draftIsDisposable && !(check.ok && scenarioKey(check.input) === scenarioKey(s))}
+          suppressed={clearAsking || confirming?.kind === 'sample'}
+          onAsk={onRecentAsk}
+        />
         <SavedScenarioList scenario={check.ok ? check.input : null} suggestedName={draft.title} onPick={(s) => setDraft(draftFromInput(s))} />
       </div>
     </div>

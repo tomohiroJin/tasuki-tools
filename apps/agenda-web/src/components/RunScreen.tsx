@@ -10,7 +10,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { AgendaView, ExtendMinutes } from '@tasuki/agenda-core';
 import { extensionLine } from '../agenda-view';
 import type { SummaryMoment } from '../summary-markdown';
-import { FINISHED_LABEL, PROJECT_BUTTON, RECORDS_LINK, SPEAK_SUMMARY_BUTTON } from '../copy';
+import { FINISHED_LABEL, PROJECT_BUTTON, RECORDS_LINK, RECORDS_UNAVAILABLE, SPEAK_SUMMARY_BUTTON } from '../copy';
 import { recordOf } from '../record-of';
 import { deviceStorage } from '../storage/device-storage';
 import { addRecord } from '../storage/records';
@@ -87,10 +87,12 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
 
   // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。同じ回は `id` で 1 件にまとまるので、開き直し・作り直しで増えない。
   // 終了を受け取った時刻が決まった描画の 1 度だけ（終了した写しは変わらない）。読めない・書けない保存は黙って残さない（画面は止めない）
+  const [recordFailed, setRecordFailed] = useState(false);
   useEffect(() => {
     if (summaryAt === null) return;
     const storage = deviceStorage();
-    if (storage !== null) addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
+    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
+    setRecordFailed(result === null || !result.ok);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summaryAt]);
 
@@ -164,6 +166,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
                 {RECORDS_LINK}
               </a>
             )}
+            {historyHref !== undefined && recordFailed && <p className="ui-note run-records-note">{RECORDS_UNAVAILABLE}</p>}
           </section>
         ) : (
           <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} />

@@ -23,6 +23,7 @@ import {
   RECORDS_FAILED_WRITE,
   RECORDS_HEADING,
   RECORDS_OPEN_BUTTON,
+  RECORDS_UNAVAILABLE,
   RECORD_SOURCE_FIELD,
   SUMMARY_COPY_BUTTON,
   SUMMARY_COPY_DONE,
@@ -36,16 +37,19 @@ import { deviceStorage } from '../storage/device-storage';
 import { MAX_RECORDS, RECORDS_KEY, clearRecords, deleteRecord, loadRecords, type AgendaRecord, type RecordsResult } from '../storage/records';
 import { readList } from '../storage/versioned-list';
 
-type Failure = 'unreadable' | 'write-failed' | null;
+type Failure = 'unavailable' | 'unreadable' | 'write-failed' | null;
 
+/** 端末の保存が使えないときの 1 行（理由が分かるときは括弧で添える） */
 const FAILURE_TEXT: Record<Exclude<Failure, null>, string> = {
-  unreadable: RECORDS_FAILED_UNREADABLE,
-  'write-failed': RECORDS_FAILED_WRITE,
+  unavailable: RECORDS_UNAVAILABLE,
+  unreadable: `${RECORDS_UNAVAILABLE}（${RECORDS_FAILED_UNREADABLE}）`,
+  'write-failed': `${RECORDS_UNAVAILABLE}（${RECORDS_FAILED_WRITE}）`,
 };
 
 /** 保存が読めないか（読めない保存は空に見えるが、上書きも消しもしない） */
 function readFailure(storage: Storage | null): Failure {
-  return storage !== null && readList(storage, RECORDS_KEY).kind === 'unreadable' ? 'unreadable' : null;
+  if (storage === null) return 'unavailable';
+  return readList(storage, RECORDS_KEY).kind === 'unreadable' ? 'unreadable' : null;
 }
 
 export function RecordsScreen({ roomCode }: { roomCode: string | null }) {
@@ -67,7 +71,7 @@ export function RecordsScreen({ roomCode }: { roomCode: string | null }) {
       setFailure(result.reason);
     }
   };
-  const fail = (): void => setFailure('write-failed');
+  const fail = (): void => setFailure('unavailable');
   const remove = (id: string): void => (storage === null ? fail() : apply(deleteRecord(storage, id)));
   const removeAll = (): void => (storage === null ? fail() : apply(clearRecords(storage)));
 

@@ -90,8 +90,17 @@ describe('この端末の記録の画面', () => {
     localStorage.setItem(RECORDS_KEY, '{oops');
     render(<RecordsScreen roomCode={null} />);
     expect(screen.queryByRole('button', { name: 'すべて消す' })).toBeNull();
-    expect(screen.getByRole('alert').textContent).toMatch(/読めない/);
+    expect(screen.getByRole('alert').textContent).toMatch(/^この端末には記録を残せません（.*読めない/);
     expect(localStorage.getItem(RECORDS_KEY)).toBe('{oops');
+  });
+
+  it('Given 端末の保存が使えない / When 開く / Then 「この端末には記録を残せません」の 1 行が出る（投げない）', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    render(<RecordsScreen roomCode={null} />);
+    expect(screen.getByRole('alert').textContent).toBe('この端末には記録を残せません');
+    expect(screen.queryByRole('button', { name: 'すべて消す' })).toBeNull();
   });
 
   it('Given ルームのコード / When 開く / Then 戻る道はそのルーム、無ければ玄関', () => {
