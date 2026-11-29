@@ -1,0 +1,12 @@
+diff --git a/apps/roulette-web/src/recent-view.ts b/apps/roulette-web/src/recent-view.ts
+index 1a88f894..8d476637 100644
+--- a/apps/roulette-web/src/recent-view.ts
++++ b/apps/roulette-web/src/recent-view.ts
+@@ -29,7 +29,6 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
+   const spin = view?.spin ?? null;
+   if (spin === null) return null;
+   if (spin.seq === handledSeq) return null;
+-  if (handledSeq === undefined && spin.elapsedMs >= spin.durationMs) return null;
+   return spin.seq;
+ }
+ 

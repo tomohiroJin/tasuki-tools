@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/components/RecentSection.tsx b/apps/roulette-web/src/components/RecentSection.tsx
+index 0695a62e..4f78f927 100644
+--- a/apps/roulette-web/src/components/RecentSection.tsx
++++ b/apps/roulette-web/src/components/RecentSection.tsx
+@@ -66,7 +66,7 @@ export function RecentSection({ groups, locked, onRestore, onRemove }: Props) {
+                   type="button"
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={recentDeleteLabel(names)}
+-                  onClick={() => setNotice(onRemove(g.id).ok ? recentDeletedText(names) : RECENT_DELETE_FAILED)}
++                  onClick={() => setNotice(onRemove(g.id + 'x').ok ? recentDeletedText(names) : RECENT_DELETE_FAILED)}
+                 >
+                   {RECENT_DELETE_BUTTON}
+                 </button>
