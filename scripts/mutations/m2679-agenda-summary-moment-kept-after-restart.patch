@@ -1,13 +1,13 @@
 diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
-index ca71bbcc..46b41b62 100644
+index 9f179d65..2ecdcfe4 100644
 --- a/apps/agenda-web/src/components/RunScreen.tsx
 +++ b/apps/agenda-web/src/components/RunScreen.tsx
-@@ -78,7 +78,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate,
+@@ -83,7 +83,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate,
    if (finished && summaryAt === null) {
      const ms = now();
      setSummaryAt({ wallMs: ms, tzOffsetMin: -new Date(ms).getTimezoneOffset() });
 -  } else if (!finished && summaryAt !== null) setSummaryAt(null);
 +  }
  
-   useEffect(() => {
-     if (projecting || !returnFocus) return;
+   // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。同じ回は `id` で 1 件にまとまるので、開き直し・作り直しで増えない。
+   // 終了を受け取った時刻が決まった描画の 1 度だけ（終了した写しは変わらない）。読めない・書けない保存は黙って残さない（画面は止めない）

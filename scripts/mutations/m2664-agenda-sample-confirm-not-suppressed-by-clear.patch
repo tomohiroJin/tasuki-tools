@@ -9,14 +9,14 @@
 #       git apply scripts/mutations/m2664-*.patch
 # 復元: git apply -R scripts/mutations/m2664-*.patch
 diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-index 427029d3..1fadb356 100644
+index c821ef71..4513702b 100644
 --- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
 +++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-@@ -256,7 +256,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart }: Props) {
+@@ -262,7 +262,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
          <div className="builder-draft-tools">
            <SampleMenu
              draftIsDisposable={draftIsDisposable}
--            suppressed={clearAsking}
+-            suppressed={clearAsking || confirming?.kind === 'recent'}
 +            suppressed={false}
              onAsk={onSampleAsk}
              onPick={(sample) => setDraft({ ...draftFromInput(sample), sampleRepeat: sample.repeat })}
