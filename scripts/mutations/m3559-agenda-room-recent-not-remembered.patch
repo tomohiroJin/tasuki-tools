@@ -11,12 +11,12 @@
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
-@@ -133,7 +133,7 @@
-     startedAtRef.current = Date.now();
-     // 進行を始めたシナリオの中身を端末に覚える（#672）。組む画面の「最近使ったシナリオ」から下書きへ戻せる。読めない・書けない保存は黙って残さない
+@@ -143,7 +143,7 @@
+   // 再接続・再描画でもう一度見ても増えない。読めない・書けない保存は黙って残さない（画面は止めない）
+   const runningKey = view.phase === 'idle' ? null : scenarioKey(inputFromView(view));
+   useEffect(() => {
+-    if (runningKey === null) return;
++    if (true) return;
      const storage = deviceStorage();
--    if (storage !== null && view.phase === 'idle') rememberRecent(storage, inputFromView(view));
-+    if (false) rememberRecent(storage, inputFromView(view));
-     syncStart();
-   }, [syncStart, view]);
-   const consumeStartArrival = useCallback(() => {
+     if (storage !== null) rememberRecent(storage, inputFromView(view));
+     // 始まり（開始前から進行へ）の 1 度だけ。写しは延長などで変わるが、シナリオの中身（鍵）は変わらない

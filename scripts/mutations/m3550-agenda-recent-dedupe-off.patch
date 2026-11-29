@@ -11,12 +11,12 @@
 diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
 --- a/apps/agenda-web/src/storage/recent.ts
 +++ b/apps/agenda-web/src/storage/recent.ts
-@@ -59,7 +59,7 @@
+@@ -73,7 +73,7 @@
    if (!validScenario(scenario)) return { ok: false, reason: 'invalid' };
    const key = scenarioKey(scenario);
    return rewrite(storage, (items) =>
--    [{ usedAtMs: now, scenario }, ...items.filter((it) => scenarioKey(it.scenario) !== key)].slice(0, MAX_RECENT),
-+    [{ usedAtMs: now, scenario }, ...items].slice(0, MAX_RECENT),
+-    [{ id: `u-${now}`, usedAtMs: now, scenario }, ...items.filter((it) => scenarioKey(it.scenario) !== key)].slice(0, MAX_RECENT),
++    [{ id: `u-${now}`, usedAtMs: now, scenario }, ...items].slice(0, MAX_RECENT),
    );
  }
  

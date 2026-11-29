@@ -11,7 +11,7 @@
 diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
 --- a/apps/agenda-web/src/storage/recent.ts
 +++ b/apps/agenda-web/src/storage/recent.ts
-@@ -37,7 +37,7 @@
+@@ -51,7 +51,7 @@
        const item = parseItem(it);
        return item === null ? [] : [item];
      })

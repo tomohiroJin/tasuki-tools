@@ -1,0 +1,22 @@
+# 変異 3577: agenda-builder-recent-confirms-disposable
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。何も書いていない下書きに戻すのにも、いちいち確かめが出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3577-*.patch
+# 復元: git apply -R scripts/mutations/m3577-*.patch
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -322,7 +322,7 @@
+         {soundSettings}
+         <RecentScenarioList
+           onPick={(s) => setDraft(draftFromInput(s))}
+-          needsConfirm={(s) => !draftIsDisposable && !(check.ok && scenarioKey(check.input) === scenarioKey(s))}
++          needsConfirm={(s) => !(check.ok && scenarioKey(check.input) === scenarioKey(s))}
+           suppressed={clearAsking || confirming?.kind === 'sample'}
+           onAsk={onRecentAsk}
+         />

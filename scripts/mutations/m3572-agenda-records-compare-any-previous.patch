@@ -1,0 +1,22 @@
+# 変異 3572: agenda-records-compare-any-previous
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。いったん別の会を挟んで同じ会をもう一度開いた記録が、残らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3572-*.patch
+# 復元: git apply -R scripts/mutations/m3572-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -79,7 +79,7 @@
+   const r = readList(storage, RECORDS_KEY);
+   if (r.kind === 'unreadable') return { ok: false, reason: 'unreadable' };
+   const valid = validItems(r.rawItems);
+-  if (isRepeat(valid[0], record)) return { ok: true, items: valid };
++  if (valid.some((it) => isRepeat(it, record))) return { ok: true, items: valid };
+   const kept = [{ ...record, id: uniqueId(record.id, valid) }, ...valid].sort((a, b) => b.savedAtMs - a.savedAtMs).slice(0, MAX_RECORDS);
+   const foreign = r.rawItems.filter((it) => parseItem(it) === null);
+   if (!writeList(storage, RECORDS_KEY, [...foreign, ...kept])) return { ok: false, reason: 'write-failed' };

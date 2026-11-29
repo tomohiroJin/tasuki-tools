@@ -11,12 +11,12 @@
 diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
 --- a/apps/agenda-web/src/components/RecentScenarioList.tsx
 +++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
-@@ -61,7 +61,7 @@
+@@ -132,7 +132,7 @@
                  type="button"
                  className="ui-button ui-button--secondary ui-button--sm"
                  aria-label={recentRestoreLabel(name)}
--                onClick={() => onPick(item.scenario)}
-+                onClick={() => remove(item.scenario)}
+-                onClick={() => restore(item)}
++                onClick={() => run((storage) => deleteRecent(storage, item.id))}
                >
                  {RECENT_RESTORE_BUTTON}
                </button>

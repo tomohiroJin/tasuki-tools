@@ -11,12 +11,12 @@
 diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
 --- a/apps/agenda-web/src/screens/RecordsScreen.tsx
 +++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
-@@ -45,7 +45,7 @@
- 
+@@ -49,7 +49,7 @@
  /** 保存が読めないか（読めない保存は空に見えるが、上書きも消しもしない） */
  function readFailure(storage: Storage | null): Failure {
--  return storage !== null && readList(storage, RECORDS_KEY).kind === 'unreadable' ? 'unreadable' : null;
-+  return storage !== null && readList(storage, RECORDS_KEY).kind === 'never' ? 'unreadable' : null;
+   if (storage === null) return 'unavailable';
+-  return readList(storage, RECORDS_KEY).kind === 'unreadable' ? 'unreadable' : null;
++  return readList(storage, RECORDS_KEY).kind === 'never' ? 'unreadable' : null;
  }
  
  export function RecordsScreen({ roomCode }: { roomCode: string | null }) {

@@ -11,8 +11,8 @@
 diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
 --- a/apps/agenda-web/src/components/RecentScenarioList.tsx
 +++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
-@@ -39,7 +39,7 @@
-     }
+@@ -106,7 +106,7 @@
+     setAsking({ kind: 'replace', item });
    };
  
 -  if (items.length === 0 && !failed) return null;

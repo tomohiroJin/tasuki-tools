@@ -11,12 +11,12 @@
 diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
 --- a/apps/agenda-web/src/components/RunScreen.tsx
 +++ b/apps/agenda-web/src/components/RunScreen.tsx
-@@ -90,7 +90,7 @@
+@@ -91,7 +91,7 @@
    useEffect(() => {
      if (summaryAt === null) return;
      const storage = deviceStorage();
--    if (storage !== null) addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
-+    if (storage !== null) addRecord(storage, recordOf(view, summaryAt, 0));
+-    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
++    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, 0));
+     setRecordFailed(result === null || !result.ok);
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [summaryAt]);
- 

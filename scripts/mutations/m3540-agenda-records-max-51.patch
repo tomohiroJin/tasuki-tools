@@ -11,7 +11,7 @@
 diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
 --- a/apps/agenda-web/src/storage/records.ts
 +++ b/apps/agenda-web/src/storage/records.ts
-@@ -8,7 +8,7 @@
+@@ -10,7 +10,7 @@
  import { readList, writeList, type ListResult } from './versioned-list';
  
  export const RECORDS_KEY = 'tasuki.agenda.records';

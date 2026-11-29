@@ -11,9 +11,9 @@
 diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
 --- a/apps/agenda-web/src/components/RecentScenarioList.tsx
 +++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
-@@ -32,7 +32,7 @@
-     const storage = deviceStorage();
-     const result: RecentResult = storage === null ? { ok: false, reason: 'write-failed' } : deleteRecent(storage, scenario);
+@@ -85,7 +85,7 @@
+ 
+   const apply = (result: RecentResult): void => {
      if (result.ok) {
 -      setItems(result.items);
 +      setItems([]);

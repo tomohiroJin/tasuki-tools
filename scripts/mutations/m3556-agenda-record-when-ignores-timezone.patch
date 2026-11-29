@@ -11,7 +11,7 @@
 diff --git a/apps/agenda-web/src/record-of.ts b/apps/agenda-web/src/record-of.ts
 --- a/apps/agenda-web/src/record-of.ts
 +++ b/apps/agenda-web/src/record-of.ts
-@@ -30,6 +30,6 @@
+@@ -25,6 +25,6 @@
  
  /** 一覧の日時「2026-11-23 14:05」。`tzOffsetMin` は UTC からの進み（分）。端末の時間帯は呼ぶ側が渡す */
  export function whenTextOf(ms: number, tzOffsetMin: number): string {

@@ -11,12 +11,11 @@
 diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
 --- a/apps/agenda-web/src/storage/recent.ts
 +++ b/apps/agenda-web/src/storage/recent.ts
-@@ -65,7 +65,7 @@
- 
- export function deleteRecent(storage: Storage, scenario: ScenarioInput): RecentResult {
-   const key = scenarioKey(scenario);
--  return rewrite(storage, (items) => items.filter((it) => scenarioKey(it.scenario) !== key));
-+  return rewrite(storage, (items) => items.filter(() => false));
+@@ -77,6 +77,6 @@
+   );
  }
+ 
+-export const deleteRecent = (storage: Storage, id: string): RecentResult => rewrite(storage, (items) => items.filter((it) => it.id !== id));
++export const deleteRecent = (storage: Storage, id: string): RecentResult => rewrite(storage, (items) => items.filter(() => false));
  
  export const clearRecent = (storage: Storage): RecentResult => rewrite(storage, () => []);

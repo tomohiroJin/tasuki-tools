@@ -11,10 +11,10 @@
 diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
 --- a/apps/agenda-web/src/screens/RecordsScreen.tsx
 +++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
-@@ -68,7 +68,7 @@
+@@ -72,7 +72,7 @@
      }
    };
-   const fail = (): void => setFailure('write-failed');
+   const fail = (): void => setFailure('unavailable');
 -  const remove = (id: string): void => (storage === null ? fail() : apply(deleteRecord(storage, id)));
 +  const remove = (id: string): void => (storage === null ? fail() : apply(clearRecords(storage)));
    const removeAll = (): void => (storage === null ? fail() : apply(clearRecords(storage)));

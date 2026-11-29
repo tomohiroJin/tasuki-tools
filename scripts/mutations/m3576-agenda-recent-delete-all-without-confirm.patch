@@ -1,0 +1,22 @@
+# 変異 3576: agenda-recent-delete-all-without-confirm
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。誤って押すと前に使った一覧が全部消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3576-*.patch
+# 復元: git apply -R scripts/mutations/m3576-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -179,7 +179,7 @@
+       )}
+       {items.length > 0 && asking?.kind !== 'clear' && (
+         <div className="builder-recent-confirm-actions">
+-          <button ref={clearRef} type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={() => setAsking({ kind: 'clear' })}>
++          <button ref={clearRef} type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={() => run((storage) => clearRecent(storage))}>
+             {RECENT_DELETE_ALL_BUTTON}
+           </button>
+         </div>

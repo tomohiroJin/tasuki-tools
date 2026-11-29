@@ -11,12 +11,12 @@
 diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
 --- a/apps/agenda-web/src/storage/recent.ts
 +++ b/apps/agenda-web/src/storage/recent.ts
-@@ -10,7 +10,7 @@
+@@ -11,7 +11,7 @@
  import { readList, writeList, type ListResult } from './versioned-list';
  
  export const RECENT_KEY = 'tasuki.agenda.recent';
 -export const MAX_RECENT = 5;
 +export const MAX_RECENT = 6;
+ const MAX_ID = 200;
  
  export interface RecentScenario {
-   /** 使った（進行を始めた）時刻（epoch ms） */

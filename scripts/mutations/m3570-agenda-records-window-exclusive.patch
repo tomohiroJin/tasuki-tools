@@ -1,0 +1,22 @@
+# 変異 3570: agenda-records-window-exclusive
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。ちょうど 6 時間後の同じ結果が残る（境界の 1 つずれ）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3570-*.patch
+# 復元: git apply -R scripts/mutations/m3570-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -61,7 +61,7 @@
+ 
+ /** 直前の 1 件と同じ結果か（日時の行を除いた中身が同じで、間隔が窓の中） */
+ const isRepeat = (newest: AgendaRecord | undefined, record: AgendaRecord): boolean =>
+-  newest !== undefined && bodyOf(newest.markdown) === bodyOf(record.markdown) && Math.abs(record.savedAtMs - newest.savedAtMs) <= DUPLICATE_WINDOW_MS;
++  newest !== undefined && bodyOf(newest.markdown) === bodyOf(record.markdown) && Math.abs(record.savedAtMs - newest.savedAtMs) < DUPLICATE_WINDOW_MS;
+ 
+ /** 既にある識別と重ならない識別にする（同じ ms に 2 件残したとき） */
+ function uniqueId(id: string, taken: readonly AgendaRecord[]): string {

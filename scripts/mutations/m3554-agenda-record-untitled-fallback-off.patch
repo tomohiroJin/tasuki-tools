@@ -11,9 +11,9 @@
 diff --git a/apps/agenda-web/src/record-of.ts b/apps/agenda-web/src/record-of.ts
 --- a/apps/agenda-web/src/record-of.ts
 +++ b/apps/agenda-web/src/record-of.ts
-@@ -21,7 +21,7 @@
+@@ -16,7 +16,7 @@
    return {
-     id: recordIdOf(view),
+     id: `r-${savedAtMs}`,
      savedAtMs,
 -    title: title === '' ? RECORDS_UNTITLED : title,
 +    title: title,

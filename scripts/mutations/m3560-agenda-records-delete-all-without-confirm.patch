@@ -11,7 +11,7 @@
 diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
 --- a/apps/agenda-web/src/screens/RecordsScreen.tsx
 +++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
-@@ -177,7 +177,7 @@
+@@ -181,7 +181,7 @@
    if (!asking) {
      return (
        <div className="records-actions">

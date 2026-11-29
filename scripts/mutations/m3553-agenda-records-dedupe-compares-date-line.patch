@@ -1,0 +1,22 @@
+# 変異 3553: agenda-records-dedupe-compares-date-line
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。同じ結果を開き直すたびに、日時の行だけが違う記録が増える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3553-*.patch
+# 復元: git apply -R scripts/mutations/m3553-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -57,7 +57,7 @@
+ }
+ 
+ /** 書き出した日時の行（最初の行）を除いた中身 */
+-export const bodyOf = (markdown: string): string => markdown.split('\n').slice(1).join('\n');
++export const bodyOf = (markdown: string): string => markdown;
+ 
+ /** 直前の 1 件と同じ結果か（日時の行を除いた中身が同じで、間隔が窓の中） */
+ const isRepeat = (newest: AgendaRecord | undefined, record: AgendaRecord): boolean =>
