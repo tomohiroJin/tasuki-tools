@@ -1,13 +1,13 @@
 diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
-index ceb831c5..054187bd 100644
+index 121b52d3..fabd344c 100644
 --- a/apps/track-web/src/index.css
 +++ b/apps/track-web/src/index.css
-@@ -155,7 +155,7 @@
+@@ -162,7 +162,7 @@
  }
  /* 取り消しが出ていないときも場所を取る（見えず・押せない。`aria-hidden`・`inert` も付く） */
- .track-undo--ghost {
+ .track-ghost-undo {
 -  visibility: hidden;
 +  display: none;
  }
- .track-undo-remaining {
-   color: var(--ivory-dim);
+ /* 場所取りのボタン（`.ui-button` を付けない。本物のボタンの数・位置を測る試験に当たらないように、寸法だけを同じにする） */
+ .track-ghost-button {
