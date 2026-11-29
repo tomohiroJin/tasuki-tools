@@ -14,11 +14,10 @@
 # 「checkin にいます」と生の綴りが出る。綴りのずれは型が拾えない。m169・m449 と同じ型で、対象の札が違う。
 # #590 で一覧から導く形に作り直した（型は TOOLS から導かれるので、配列の id の 1 行だけ変える）。
 diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
-index 49f22801..0e0c9e9e 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
-@@ -68,7 +68,7 @@ export const TOOLS = [
-     mark: "watch",
+@@ -77,7 +77,7 @@
+     recordsView: "history",
    },
    {
 -    id: "checkin",

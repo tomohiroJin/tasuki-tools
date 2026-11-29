@@ -11,36 +11,35 @@
 #       git apply scripts/mutations/m480-*.patch
 # 復元: git apply -R scripts/mutations/m480-*.patch
 diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
-index c8b5fe52..e039f641 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
-@@ -42,14 +42,6 @@ export const TOOLS: readonly Tool[] = [
-     href: "/poker/",
+@@ -51,6 +51,14 @@
      mark: "spade",
    },
--  {
--    id: "roulette",
--    pip: "進行",
--    name: "Facilitator Roulette",
--    summary: "その場で進行役を決める",
--    href: "/roulette/",
--    mark: "wheel",
--  },
    {
-     id: "topic",
-     pip: "お題",
-@@ -58,6 +50,14 @@ export const TOOLS: readonly Tool[] = [
-     href: "/topic/",
-     mark: "flag",
-   },
-+  {
-+    id: "roulette",
-+    pip: "進行",
-+    name: "Facilitator Roulette",
-+    summary: "その場で進行役を決める",
-+    href: "/roulette/",
-+    mark: "wheel",
++    id: "topic",
++    pip: "お題",
++    name: "Topic Board",
++    summary: "お題を用意して全員に見せる",
++    href: "/topic/",
++    mark: "flag",
 +  },
++  {
+     id: "roulette",
+     pip: "進行",
+     name: "Facilitator Roulette",
+@@ -58,14 +66,6 @@
+     href: "/roulette/",
+     mark: "wheel",
+     recordsView: "history",
+-  },
+-  {
+-    id: "topic",
+-    pip: "お題",
+-    name: "Topic Board",
+-    summary: "お題を用意して全員に見せる",
+-    href: "/topic/",
+-    mark: "flag",
+   },
    {
      id: "agenda",
-     pip: "予定",
