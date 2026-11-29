@@ -1,0 +1,11 @@
+--- a/apps/timer-web/src/ui/History.tsx
++++ b/apps/timer-web/src/ui/History.tsx
+@@ -176,7 +176,7 @@
+                       <dt className="instrument-label">メンバー</dt>
+                       <dd className="tabular">{record.members.length}人</dd>
+                     </div>
+-                    {record.rounds !== undefined && (
++                    {(record.rounds ?? 0) > 0 && (
+                       <div>
+                         <dt className="instrument-label">周回数</dt>
+                         <dd className="tabular">{record.rounds}周</dd>

@@ -1,0 +1,9 @@
+--- a/apps/landing/src/tools.ts
++++ b/apps/landing/src/tools.ts
+@@ -109,5 +109,5 @@
+   const view: ToolSpec["recordsView"] = "recordsView" in tool ? tool.recordsView : undefined;
+   if (view === undefined) return null;
+   const base = `${tool.href}?view=${view}`;
+-  return roomCode === null ? base : `${base}&room=${encodeURIComponent(roomCode)}`;
++  return roomCode === null ? base : `${base}&room=${roomCode}`;
+ }
