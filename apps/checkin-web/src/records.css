@@ -1,0 +1,80 @@
+/* ---------- この端末の記録（#671）。作りは track の「この端末の記録」と同じ（共通の部品にはしない・設計 §4） ---------- */
+.records {
+  display: grid;
+  gap: var(--space-4);
+}
+.records-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.records-item {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--felt-700);
+  border-radius: var(--radius-lg);
+}
+.records-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.records-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.records-when {
+  color: var(--ivory-dim);
+  font-variant-numeric: tabular-nums;
+}
+.records-detail {
+  display: grid;
+  gap: var(--space-3);
+}
+.records-manual {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+.records-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.records-status {
+  min-height: 1lh;
+  margin: 0;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-sm);
+}
+/* 消す前の確かめ */
+.records-confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rose-edge);
+  border-radius: var(--radius-lg);
+  background: var(--felt-900);
+}
+.records-confirm-text {
+  margin: 0;
+  color: var(--ivory);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+.records-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.records-confirm-actions .ui-button {
+  white-space: nowrap;
+}

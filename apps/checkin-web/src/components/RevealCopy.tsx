@@ -11,11 +11,14 @@
 import { useEffect, useMemo } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
 import type { MethodId, PileView, Visibility } from '@tasuki/checkin-core';
-import { MD_COPY_BUTTON, MD_COPY_DONE, MD_COPY_FAILED, MD_COPY_MANUAL_FIELD } from '../copy';
+import { MD_COPY_BUTTON, MD_COPY_DONE, MD_COPY_FAILED, MD_COPY_MANUAL_FIELD, RECORDS_LINK } from '../copy';
 import type { RevealExport } from '../hooks/use-reveal-export';
 import { revealMarkdown } from '../reveal-markdown';
+import { historyPathFor } from '../router';
 
 interface Props {
+  /** 記録の画面への道（戻る道のためにコードを運ぶだけ・#671） */
+  roomCode: string;
   method: MethodId;
   visibility: Visibility;
   piles: readonly PileView[];
@@ -23,7 +26,7 @@ interface Props {
   session: RevealExport;
 }
 
-export function RevealCopy({ method, visibility, piles, session }: Props) {
+export function RevealCopy({ roomCode, method, visibility, piles, session }: Props) {
   const { at, manualKept, setManualKept } = session;
   const markdown = useMemo(
     () => revealMarkdown({ method, visibility, piles, nowMs: at, tzOffsetMin: -new Date(at).getTimezoneOffset() }),
@@ -45,6 +48,9 @@ export function RevealCopy({ method, visibility, piles, session }: Props) {
         <p role="status" className="reveal-copy-status">
           {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
         </p>
+        <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)}>
+          {RECORDS_LINK}
+        </a>
       </div>
       {manualOpen && (
         <textarea
