@@ -72,7 +72,7 @@ test.describe('うちわけの左の列は状態の出入りで動かない', ()
       measured.push(['止まっている（取り消しが消えた）', await mainButtonTop(page)]);
 
       for (const [state, top] of measured) {
-        expect(Math.abs(top - base), `${state} の主のボタンの上端（${top}）が、最初（${base}）から動いていない`).toBeLessThanOrEqual(1);
+        expect(Math.abs(top - base), `${state} の主のボタンの上端（${top}）が、最初（${base}）から ${Math.abs(top - base)}px 動いた`).toBeLessThanOrEqual(1);
       }
     });
   }

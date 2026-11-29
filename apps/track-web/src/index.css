@@ -41,7 +41,7 @@
 
 /* 数字は桁の幅を揃える（毎秒変わっても横に揺れない） */
 .track-digits,
-.track-ghost-elapsed {
+.track-ghost-digits {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -163,6 +163,15 @@
 /* 取り消しが出ていないときも場所を取る（見えず・押せない。`aria-hidden`・`inert` も付く） */
 .track-ghost-undo {
   visibility: hidden;
+}
+/* 取り消しの行の場所取りと本物を同じ場所に重ねる。本物は上端に置く（場所取りのほうが高くても中が動かない） */
+.track-undo-slot {
+  display: grid;
+}
+.track-undo-slot > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  align-self: start;
 }
 /* 場所取りのボタン（`.ui-button` を付けない。本物のボタンの数・位置を測る試験に当たらないように、寸法だけを同じにする） */
 .track-ghost-button {

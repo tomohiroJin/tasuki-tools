@@ -65,7 +65,9 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
         <div className="track-now-ghosts" aria-hidden="true" inert>
           <div className="ui-stack">
             <Ghost as="p" className="track-ghost-name" text="　" />
-            <Ghost as="p" className="track-ghost-elapsed" text="0:00:00" />
+            <p className="track-ghost-elapsed">
+              <Ghost as="span" className="track-ghost-digits" text="0:00:00" />
+            </p>
             <div className="track-ghost-actions">
               <Ghost as="span" className="track-ghost-button" text={BREAK_BUTTON} />
               <Ghost as="span" className="track-ghost-button" text={STOP_BUTTON} />
@@ -101,22 +103,24 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
           </div>
         )}
       </div>
-      {undo !== null && undoSeconds !== null ? (
-        <p className="track-undo">
-          <span className="track-undo-note">{UNDO_NOTES[undo.kind]}</span>
-          <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canOperate} onClick={() => onUndo(undo.rev)}>
-            {UNDO_BUTTON}
-          </button>
-          <span className="track-undo-remaining">{undoRemaining(undoSeconds)}</span>
-        </p>
-      ) : (
-        // 取り消しの行も、出ていないときに場所を取る（見えず・読み上げず・押せない）
+      {/* 取り消しの行: 場所取り（最も長い文の高さ）を常に置き、出るときは同じ場所に本物を重ねる。
+          本物のほうが低くても、出入りで欄の高さが変わらない */}
+      <div className="track-undo-slot">
         <p className="track-ghost-undo" aria-hidden="true" inert>
           <Ghost as="span" className="track-ghost-undo-note" text={LONGEST_UNDO_NOTE} />
           <Ghost as="span" className="track-ghost-button track-ghost-button--sm" text={UNDO_BUTTON} />
           <Ghost as="span" className="track-ghost-undo-remaining" text={undoRemaining(99)} />
         </p>
-      )}
+        {undo !== null && undoSeconds !== null && (
+          <p className="track-undo">
+            <span className="track-undo-note">{UNDO_NOTES[undo.kind]}</span>
+            <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canOperate} onClick={() => onUndo(undo.rev)}>
+              {UNDO_BUTTON}
+            </button>
+            <span className="track-undo-remaining">{undoRemaining(undoSeconds)}</span>
+          </p>
+        )}
+      </div>
     </section>
   );
 }
