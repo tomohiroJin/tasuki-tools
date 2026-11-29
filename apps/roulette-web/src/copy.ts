@@ -163,12 +163,12 @@ export const RESULT_MD_ORDER = '順番';
 // この端末の記録の画面（#671）。見出し・空の文言・消す操作
 export const HISTORY_HEADING = 'この端末の記録';
 export const HISTORY_WHERE = 'この端末だけ';
-export const HISTORY_BACK_HOME = '玄関へ戻る';
+export const HISTORY_BACK_HOME = '最初の画面へ戻る';
 export const HISTORY_BACK_ROOM = 'ルームへ戻る';
 export const HISTORY_EMPTY = 'まだ記録がありません。ルーレットで結果が出ると、ここに残ります';
-export const historyCountNote = (n: number, max: number): string => `${n} 件（${max} 件まで。古いものから消えます）`;
+export const historyCountNote = (n: number, max: number): string => `${n} 件（残せるのは ${max} 件まで）`;
 /** 一覧の 1 行。日時・見出し */
-export const historyItemText = (when: string, title: string): string => `${when}　${title}`;
+export const historyItemText = (when: string, title: string): string => `${when} ${title}`;
 export const HISTORY_OPEN_BUTTON = '開く';
 export const HISTORY_CLOSE_BUTTON = '閉じる';
 export const historyOpenLabel = (when: string): string => `${when} の記録を開く`;
@@ -187,14 +187,14 @@ export const HISTORY_DELETE_FAILED = '消せませんでした。この端末に
 export const recordTitleText = (modeName: string, count: number): string => `${modeName}・${count} 人`;
 
 // 最近のメンツ（#672）。回したときの名前の列と決め方を、この端末に 5 件まで残す
-export const RECENT_HEADING = '最近のメンツ';
+export const RECENT_HEADING = '前に使ったメンツ';
 export const RECENT_EMPTY = '回すと、入れていた名前がここに残ります';
-export const recentNamesText = (names: readonly string[]): string => names.join('、');
+export const recentNamesText = (...names: string[]): string => names.join('、');
 export const recentSettingText = (modeName: string, pickCount: number | null): string =>
   pickCount === null ? modeName : `${modeName}・${pickCount} 人`;
 export const RECENT_RESTORE_BUTTON = '戻す';
 export const RECENT_DELETE_BUTTON = '消す';
 export const recentRestoreLabel = (names: string): string => `${names} を戻す`;
-export const recentDeleteLabel = (names: string): string => `${names} を最近のメンツから消す`;
+export const recentDeleteLabel = (names: string): string => `${names} を前に使ったメンツから消す`;
 export const recentDeletedText = (names: string): string => `${names} を消しました`;
 export const RECENT_DELETE_FAILED = '消せませんでした。この端末に書き込めないか、保存を読めません';
