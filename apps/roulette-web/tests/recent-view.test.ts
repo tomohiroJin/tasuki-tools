@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { recentContentOf, recentSettingOf, restoreSettingsOf, startedSpinSeq } from '../src/recent-view';
+import { RECENT_MODE_KEPT_TEXT } from '../src/copy';
+import { modeKeptText, recentContentOf,recentSettingOf, restoreSettingsOf, startedSpinSeq } from '../src/recent-view';
 
 const view = (over: Record<string, unknown> = {}) => ({ excluded: [], guests: [{ id: 'g-1', name: 'はな' }, { id: 'g-2', name: 'さとう' }], drawn: [], spin: null, ...over });
 const spin = (seq: number, elapsedMs: number) => ({ seq, wheel: [], winnerIndex: 0, settle: 0.5, spunBy: 'あや', durationMs: 4000, elapsedMs });
@@ -19,6 +20,10 @@ describe('最近のメンツに残す中身', () => {
   it('Given 順番に回す・止めて決める / When 中身を作る / Then 人数は 1 に揃える（意味が無い人数で別の項目にしない）', () => {
     expect(recentContentOf(view({ mode: 'order', pickCount: 3 }))?.pickCount).toBe(1);
     expect(recentContentOf(view({ mode: 'press', pickCount: 3 }))?.pickCount).toBe(1);
+  });
+
+  it('Given 外したゲストがいる / When 中身を作る / Then 外した状態は覚えず、外したゲストも名前の列に残る', () => {
+    expect(recentContentOf(view({ excluded: ['g-2'] }))).toEqual({ names: ['はな', 'さとう'], method: 'once', pickCount: 1 });
   });
 
   it('Given ゲストがいない / When 中身を作る / Then 残さない', () => {
@@ -50,6 +55,18 @@ describe('新しい回転が始まったのを見分ける', () => {
 
   it('Given 最初に回転が無かった（null を見ていた）あとに回転が来る / Then 残す', () => {
     expect(startedSpinSeq(view({ spin: spin(1, 4000) }), null)).toBe(1);
+  });
+});
+
+describe('決め方を戻せなかったときの知らせ', () => {
+  it('Given 回の途中で決め方が違う / Then 知らせの末尾に添える。空の知らせならそれだけ', () => {
+    expect(modeKeptText('2 人を入れました', { method: 'once' }, view({ mode: 'order' }), true)).toBe(`2 人を入れました。${RECENT_MODE_KEPT_TEXT}`);
+    expect(modeKeptText('', { method: 'once' }, view({ mode: 'order' }), true)).toBe(RECENT_MODE_KEPT_TEXT);
+  });
+
+  it('Given 回の途中でない・決め方が同じ / Then 添えない', () => {
+    expect(modeKeptText('x', { method: 'once' }, view({ mode: 'order' }), false)).toBe('x');
+    expect(modeKeptText('x', { method: 'order' }, view({ mode: 'order' }), true)).toBe('x');
   });
 });
 

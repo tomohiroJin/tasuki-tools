@@ -43,7 +43,7 @@ import { batchNoticeText, planBatch, restoreOf } from '../regulars-view';
 import type { RegularGroup } from '../storage/regulars';
 import type { RecentGroup } from '../storage/recent';
 import { useRecent, useRememberSpin } from '../hooks/use-recent';
-import { restoreSettingsOf } from '../recent-view';
+import { modeKeptText, restoreSettingsOf } from '../recent-view';
 import { recordableOf } from '../result-record';
 import { usePressMotion } from '../hooks/use-press-motion';
 import { pressButtonOf, pressCaptionOf, pressStopOfView, withPressStop } from '../press-view';
@@ -214,7 +214,8 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
     const settings = restoreSettingsOf(group, received, order?.inRound === true);
     if (settings.mode !== null) sync.setMode(settings.mode);
     if (settings.pickCount !== null) sync.setPickCount(settings.pickCount);
-    return text;
+    // 順番に回す回の途中は決め方を戻せない（サーバーも拒む）ので、知らせの末尾でそう伝える
+    return modeKeptText(text, group, received, order?.inRound === true);
   };
 
   return (

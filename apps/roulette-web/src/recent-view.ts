@@ -4,12 +4,12 @@
  */
 import { MAX_PICK, type RouletteMode, type RouletteView } from '@tasuki/roulette-core';
 import { MODE_NAME } from './result-markdown';
-import { recentSettingText } from './copy';
+import { RECENT_MODE_KEPT_TEXT, recentSettingText } from './copy';
 import { modeOf, pickCountOf } from './roulette-view';
 import type { RecentContent, RecentGroup } from './storage/recent';
 
 /**
- * 回したときに残す中身。ゲストがいなければ戻す名前が無いので残さない（null）。外した人・名簿の人（参加者）は覚えない。
+ * 回したときに残す中身。ゲストがいなければ戻す名前が無いので残さない（null）。名簿の人（参加者）は覚えない。外した状態（excluded）も覚えない。外していたゲストも名前の列に残り、戻すと入った状態になる。
  * 選ぶ人数は 1 回で決めるときだけ意味がある（順番に回す・止めて決めるは 1 人ずつ）ので、ほかは 1 に揃えて、同じ中身を同じ項目にまとめる。
  */
 export function recentContentOf(view: RouletteView): RecentContent | null {
@@ -36,6 +36,12 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
 /** 札の脇に出す、決め方と選ぶ人数（1 回で決めるときだけ人数を添える） */
 export function recentSettingOf(group: Pick<RecentGroup, 'method' | 'pickCount'>): string {
   return recentSettingText(MODE_NAME[group.method], group.method === 'once' ? group.pickCount : null);
+}
+
+/** 順番に回す回の途中で、残した決め方が違うために決め方を戻さなかったとき、入れた知らせの末尾に添える（。で区切る） */
+export function modeKeptText(notice: string, group: Pick<RecentGroup, 'method'>, view: RouletteView, inRound: boolean): string {
+  if (!inRound || group.method === modeOf(view)) return notice;
+  return notice === '' ? RECENT_MODE_KEPT_TEXT : `${notice}。${RECENT_MODE_KEPT_TEXT}`;
 }
 
 /** 戻すときに、名前のほかに直す設定。null は直さない */

@@ -199,7 +199,9 @@ export const RECENT_DELETE_BUTTON = '消す';
 export const recentRestoreLabel = (names: string): string => `${names} を戻す`;
 export const recentDeleteLabel = (names: string): string => `${names} を前に使ったメンツから消す`;
 export const recentDeletedText = (names: string): string => `${names} を消しました`;
-export const RECENT_DELETE_ALL_BUTTON = 'すべて消す';
+/** 順番に回す回の最中に戻したとき。決め方は変えられないので戻していない */
+export const RECENT_MODE_KEPT_TEXT = '順番に回している間は、決め方を戻せません';
+export const RECENT_DELETE_ALL_BUTTON ='すべて消す';
 export const RECENT_DELETE_ALL_CONFIRM = '前に使ったメンツをすべて消しますか';
 export const RECENT_DELETE_ALL_NO = 'やめる';
 export const RECENT_DELETE_ALL_YES = 'すべて消す';
