@@ -28,6 +28,13 @@ export async function openCheckinTool(page: Page, name: string): Promise<string>
   return inviteUrl;
 }
 
+/** 玄関のルームの画面（道具を選ぶ）から Check-in Cards へ入り直す。記録の画面の「ルームへ戻る」の先がここ。 */
+export async function reenterCheckinFromHub(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/\?room=/);
+  await toolCard(page, 'Check-in Cards').click();
+  await expectCheckinOpen(page);
+}
+
 /**
  * 渡された参加用 URL を玄関で開いて名乗り、Check-in Cards を開く。
  *

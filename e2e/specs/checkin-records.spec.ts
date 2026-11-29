@@ -6,7 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { chooseMethod, handCard, openCheckinTool } from '../support/checkin';
+import { chooseMethod, handCard, openCheckinTool, reenterCheckinFromHub } from '../support/checkin';
 
 const NAME = 'rec-checkin-a';
 
@@ -50,7 +50,9 @@ test('Given 札を開いた / When 記録の画面を見る / Then 1 件残り�
   // 再読み込みしても残る。ルームへ戻って開き直しても増えない
   await page.reload();
   await expect(items(page)).toHaveCount(1);
+  // 「ルームへ戻る」は玄関のルームの画面へ戻る。玄関の札から入り直す
   await page.getByRole('link', { name: 'ルームへ戻る', exact: true }).click();
+  await reenterCheckinFromHub(page);
   await expect(recordsLink(page)).toBeVisible();
   await page.reload();
   await expect(recordsLink(page)).toBeVisible();
@@ -59,6 +61,7 @@ test('Given 札を開いた / When 記録の画面を見る / Then 1 件残り�
 
   // 次の回を開くと 2 件になる
   await page.getByRole('link', { name: 'ルームへ戻る', exact: true }).click();
+  await reenterCheckinFromHub(page);
   await page.getByRole('button', { name: 'もう一回', exact: true }).click();
   await playAndReveal(page, '雨');
   await recordsLink(page).click();
