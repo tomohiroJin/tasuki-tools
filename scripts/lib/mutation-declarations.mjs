@@ -16173,4 +16173,12 @@ export const MUTATIONS = [
     tests: ["tests/records-store.test.ts", "tests/records.test.tsx"],
     note: RESERVED_3620_3639 + " " + "#671。壊れた保存のとき、記録が残らないのに知らせない。",
   },
+  {
+    id: 3631,
+    label: "二重の比べが回の番号（seq）を見ない",
+    patch: "m3631-checkin-records-dedupe-ignores-seq.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts", "tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671。匿名で同じ札の選び方・同じ分かれ方の別の回が、同じ結果として落ちて記録が残らない。",
+  },
 ];

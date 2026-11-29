@@ -71,6 +71,21 @@ describe('同じ結果を二重に残さない（いちばん新しい 1 件と�
     expect(loadRecords(localStorage).map((x) => x.id)).toEqual(['second', 'first']);
   });
 
+  it('Given 回の番号が違う同じ中身（匿名の同じ分かれ方の別の回） / When すぐ残す / Then 増える。回の番号が同じなら増えない', () => {
+    saveRecord(localStorage, { ...input('x'), seq: 1 }, 1000, () => 'a');
+    saveRecord(localStorage, { ...input('x'), seq: 2 }, 1001, () => 'b');
+    expect(loadRecords(localStorage).map((r) => [r.id, r.seq])).toEqual([['b', 2], ['a', 1]]);
+    saveRecord(localStorage, { ...input('x'), seq: 2 }, 1002, () => 'c');
+    expect(loadRecords(localStorage)).toHaveLength(2);
+  });
+
+  it('Given 回の番号の無い古い記録 / When 回の番号つきで同じ中身を残す / Then 増える。数でない seq は無いものとして読む', () => {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify({ version: 1, items: [{ id: 'o', savedAtMs: 1000, title: 't', markdown: md('x'), seq: 'bad' }] }));
+    expect(loadRecords(localStorage)).toEqual([{ id: 'o', savedAtMs: 1000, title: 't', markdown: md('x') }]);
+    saveRecord(localStorage, { ...input('x'), seq: 1 }, 1001, () => 'n');
+    expect(loadRecords(localStorage)).toHaveLength(2);
+  });
+
   it('Given 中身が違う / When すぐ残す / Then 別の回として増える', () => {
     saveRecord(localStorage, input('x'), 1000, () => 'first');
     saveRecord(localStorage, input('y'), 1001, () => 'second');

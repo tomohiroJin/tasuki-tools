@@ -39,8 +39,9 @@ export function useRecordReveal(round: RevealedRound | null, at: number | null):
       tzOffsetMin: -new Date(at).getTimezoneOffset(),
     });
     // 同じ回では、山の写しが届き直しても保存を読み直さない（二重の判定は保存の層）
-    if (savedMarkdownRef.current === markdown) return;
-    savedMarkdownRef.current = markdown;
-    saveRecord(safeLocalStorage(), { title: recordTitleOf(round.method), markdown }, at);
+    const key = `${round.seq}:${markdown}`;
+    if (savedMarkdownRef.current === key) return;
+    savedMarkdownRef.current = key;
+    saveRecord(safeLocalStorage(), { title: recordTitleOf(round.method), markdown, seq: round.seq }, at);
   }, [round, at]);
 }

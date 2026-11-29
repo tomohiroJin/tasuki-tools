@@ -21,6 +21,8 @@ export interface CheckinRecord {
   readonly title: string;
   /** 「Markdown でコピー」と同じ文字列 */
   readonly markdown: string;
+  /** その回の番号（写しの `seq`）。二重の比べにだけ使う任意の項目。部屋ごとに 1 から数えるので、識別には使わない */
+  readonly seq?: number;
 }
 
 /**
@@ -43,11 +45,12 @@ const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
 /** 最新の版の項目として合うものだけを返す */
 function parseItem(raw: unknown): CheckinRecord | null {
   if (!isRecord(raw)) return null;
-  const { id, savedAtMs, title, markdown } = raw;
+  const { id, savedAtMs, title, markdown, seq } = raw;
   if (typeof id !== 'string' || id === '') return null;
   if (typeof savedAtMs !== 'number' || !Number.isFinite(savedAtMs)) return null;
   if (typeof title !== 'string' || typeof markdown !== 'string') return null;
-  return { id, savedAtMs, title, markdown };
+  // 任意の項目。数でなければ無いものとして読む（項目ごと落とさない）
+  return typeof seq === 'number' && Number.isFinite(seq) ? { id, savedAtMs, title, markdown, seq } : { id, savedAtMs, title, markdown };
 }
 
 function migrateToCurrent(raw: unknown, migrations: Migrations): unknown {
@@ -167,23 +170,34 @@ export function defaultNewId(): string {
 }
 
 /**
- * 回を 1 件残す。**いちばん新しい 1 件とだけ比べ**、日時の行を除いた中身が同じで、その 1 件を残してから
+ * 回を 1 件残す。**いちばん新しい 1 件とだけ比べ**、回の番号（`seq`）と日時の行を除いた中身が同じで、その 1 件を残してから
  * `DUPLICATE_WINDOW_MS` 以内なら何も書かない（開き直し・再接続で増えない）。それ以外は残す。
  * 上限を超えたら残した時刻の古いものから落とす。
  */
 export function saveRecord(
   storage: Storage | null,
-  input: { title: string; markdown: string },
+  input: { title: string; markdown: string; seq?: number },
   now: number = Date.now(),
   newId: () => string = defaultNewId,
   migrations: Migrations = MIGRATIONS,
 ): RecordsResult {
   return mutate(storage, migrations, (rawItems) => {
     const newest = validItems(rawItems)[0];
-    if (newest !== undefined && bodyOf(newest.markdown) === bodyOf(input.markdown) && Math.abs(now - newest.savedAtMs) <= DUPLICATE_WINDOW_MS) {
+    if (
+      newest !== undefined &&
+      newest.seq === input.seq &&
+      bodyOf(newest.markdown) === bodyOf(input.markdown) &&
+      Math.abs(now - newest.savedAtMs) <= DUPLICATE_WINDOW_MS
+    ) {
       return null;
     }
-    const item: CheckinRecord = { id: newId(), savedAtMs: now, title: input.title, markdown: input.markdown };
+    const item: CheckinRecord = {
+      id: newId(),
+      savedAtMs: now,
+      title: input.title,
+      markdown: input.markdown,
+      ...(input.seq === undefined ? {} : { seq: input.seq }),
+    };
     return trimToMax([...rawItems, item]);
   });
 }

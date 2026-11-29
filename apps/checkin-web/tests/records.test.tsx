@@ -245,15 +245,18 @@ describe('札が開いたときに残る', () => {
     expect(loadRecords(localStorage)).toHaveLength(1);
   });
 
-  it('Given 次の回も開く / When 結果が違う / Then 2 件になる（同じ結果は 6 時間以内なら 1 件のまま）', () => {
+  it('Given 次の回も開く / When 回の番号か結果が違う / Then 増える（同じ回は 1 件のまま。匿名の同じ分かれ方の別の回を落とさない）', () => {
     enter();
     deliver('revealed', 1);
-    deliver('revealed', 2);
+    deliver('revealed', 1);
     expect(loadRecords(localStorage)).toHaveLength(1);
+    deliver('revealed', 2);
+    expect(loadRecords(localStorage)).toHaveLength(2);
+    expect(loadRecords(localStorage).map((r) => r.seq).sort()).toEqual([1, 2]);
     const s = openCheckin();
     const other = namedPiles.map((p, i) => (i === 1 ? { card: 'cloudy', count: 1, names: ['ゆう'] } : { ...p, count: i === 0 ? 1 : 0, names: i === 0 ? ['あや'] : [] }));
     act(() => latestSocket().deliver({ type: 'checkin', state: { ...s, round: { ...s.round, seq: 3, status: 'revealed', seats, piles: other } } }));
-    expect(loadRecords(localStorage)).toHaveLength(2);
+    expect(loadRecords(localStorage)).toHaveLength(3);
   });
 
   it('Given 端末の保存が読めない / When 札が開く・記録の画面を開く / Then 残せない旨が札の近くと記録の画面に出る', () => {
