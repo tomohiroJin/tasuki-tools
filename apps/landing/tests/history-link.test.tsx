@@ -20,7 +20,7 @@ function toolOf(id: string) {
 
 /** 記録の道の読み上げ名。札の名前と重ならない（行き先が違うのに同じ名前だと、読み上げで見分けられない・WCAG 2.4.4）。 */
 function pathName(id: string): string {
-  return `${toolOf(id).name}の記録`;
+  return `${toolOf(id).name} の記録`;
 }
 
 function openMenu(): void {
