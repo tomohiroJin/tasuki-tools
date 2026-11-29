@@ -20,6 +20,8 @@ import { historyPathFor } from '../router';
 interface Props {
   /** 記録の画面への道（戻る道のためにコードを運ぶだけ・#671） */
   roomCode: string;
+  /** この回を端末に残せなかった（書けない・読めない）。残せない旨を札の近くに出す（#671） */
+  recordFailed: boolean;
   method: MethodId;
   visibility: Visibility;
   piles: readonly PileView[];
@@ -27,7 +29,7 @@ interface Props {
   session: RevealExport;
 }
 
-export function RevealCopy({ roomCode, method, visibility, piles, session }: Props) {
+export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, session }: Props) {
   const { at, manualKept, setManualKept } = session;
   // 端末の保存が使えないときは、残らないことを札の近くで知らせる（#671）
   const [recordable] = useState(() => isRecordable(safeLocalStorage()));
@@ -54,7 +56,7 @@ export function RevealCopy({ roomCode, method, visibility, piles, session }: Pro
         <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)}>
           {RECORDS_LINK}
         </a>
-        {!recordable && <p className="reveal-copy-status">{RECORDS_UNAVAILABLE}</p>}
+        {(!recordable || recordFailed) && <p className="reveal-copy-status">{RECORDS_UNAVAILABLE}</p>}
       </div>
       {manualOpen && (
         <textarea

@@ -3,11 +3,12 @@
  *
  * - 残す文字列は「Markdown でコピー」と同じ（`revealMarkdown` を同じ引数で呼ぶ。記録に別の計算を書かない）。
  *   時刻は `useRevealExport` の `at`（この端末が、その回が開いたのを最初に受け取った時刻）で、コピーと一致する
- * - 同じ結果は二重に残さない（保存の層が、いちばん新しい 1 件と中身・6 時間で比べる。開き直しても・StrictMode の二重の実行でも増えない）。
+ * - 同じ結果は二重に残さない（保存の層が、いちばん新しい 1 件と、回の番号（`seq`）・日時の行を除いた中身・6 時間で比べる。開き直しても・StrictMode の二重の実行でも増えない）。
  *   ルームのコード・ルーム名は残さない・識別にも使わない
- * - 失敗（保存禁止・容量超過・読めない保存）は黙って捨てる。記録は補助で、卓の画面を止めない
+ * - 残せなかった（保存禁止・容量超過・読めない保存）ときは、`true` を返す。画面（`RevealCopy`）が札の近くに「残せません」を出す。
+ *   記録は補助なので、卓の画面は止めず、投げない
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { METHODS, type MethodId, type PileView, type Visibility } from '@tasuki/checkin-core';
 import { SIDE_LABEL } from '../copy';
 import { METHOD_COPY } from '../method-copy';
@@ -27,7 +28,8 @@ export interface RevealedRound {
 }
 
 /** `round` は開いた回（開いていなければ null）。`at` は `useRevealExport` の時刻（その回が開いたのを受け取った時刻） */
-export function useRecordReveal(round: RevealedRound | null, at: number | null): void {
+export function useRecordReveal(round: RevealedRound | null, at: number | null): boolean {
+  const [failed, setFailed] = useState(false);
   const savedMarkdownRef = useRef<string | null>(null);
   useEffect(() => {
     if (round === null || at === null) return;
@@ -42,6 +44,8 @@ export function useRecordReveal(round: RevealedRound | null, at: number | null):
     const key = `${round.seq}:${markdown}`;
     if (savedMarkdownRef.current === key) return;
     savedMarkdownRef.current = key;
-    saveRecord(safeLocalStorage(), { title: recordTitleOf(round.method), markdown, seq: round.seq }, at);
+    const result = saveRecord(safeLocalStorage(), { title: recordTitleOf(round.method), markdown, seq: round.seq }, at);
+    setFailed(!result.ok);
   }, [round, at]);
+  return failed;
 }

@@ -62,6 +62,8 @@ describe('記録の画面', () => {
     localStorage.setItem(RECORDS_KEY, '{broken');
     render(<Records roomCode={null} />);
     expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
+    // 残せないときに「札が開くとこの端末に残ります」とは言わない（矛盾する）
+    expect(screen.queryByText(RECORDS_EMPTY)).toBeNull();
   });
 
   it('Given 記録が 0 件 / When 開く / Then 空の文言が出て、すべて消すは出ない', () => {
@@ -145,10 +147,10 @@ describe('記録の画面', () => {
     expect(screen.getByText(RECORDS_EMPTY)).toBeInTheDocument();
   });
 
-  it('Given 壊れた保存 / When 開く・消そうとする / Then 投げずに空の文言で、保存は上書きしない', () => {
+  it('Given 壊れた保存 / When 開く・消そうとする / Then 投げずに、残せない旨を出し、保存は上書きしない', () => {
     localStorage.setItem(RECORDS_KEY, '{broken');
     render(<Records roomCode={null} />);
-    expect(screen.getByText(RECORDS_EMPTY)).toBeInTheDocument();
+    expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
     expect(localStorage.getItem(RECORDS_KEY)).toBe('{broken');
   });
 
@@ -264,6 +266,24 @@ describe('札が開いたときに残る', () => {
     enter();
     deliver('revealed', 1);
     expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
+  });
+
+  it('Given 保存が読めるが書けない（容量超過・保存禁止） / When 札が開く / Then 画面は止まらず、残せない旨が札の近くに出る', () => {
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECORDS_KEY) throw new DOMException('quota', 'QuotaExceededError');
+      real.call(this, key, value);
+    });
+    try {
+      enter();
+      expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
+      deliver('revealed', 1);
+      expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: MD_COPY_BUTTON })).toBeInTheDocument();
+      expect(loadRecords(localStorage)).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('Given 端末の保存が読める / When 札が開く / Then 残せない旨は出ない', () => {

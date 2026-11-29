@@ -4,7 +4,7 @@
  * 読めない保存は上書きしない。合わない項目は消さずに生のまま書き戻す。
  * 作法は `apps/roulette-web/src/storage/regulars.ts` と同じ。
  *
- * 1 件は `{ id, savedAtMs, title, markdown }` だけ。`markdown` は「Markdown でコピー」と同じ文字列で、
+ * 1 件は `{ id, savedAtMs, title, markdown, seq? }` だけ（`seq` は二重の比べにだけ使う任意の項目）。`markdown` は「Markdown でコピー」と同じ文字列で、
  * 構造（票や名前の配列）は持たない。**ルームのコード・ルーム名は残さない**（二重の比べにも使わない・`saveRecord`）。
  */
 
@@ -170,7 +170,7 @@ export function defaultNewId(): string {
 }
 
 /**
- * 回を 1 件残す。**いちばん新しい 1 件とだけ比べ**、回の番号（`seq`）と日時の行を除いた中身が同じで、その 1 件を残してから
+ * 回を 1 件残す。**いちばん新しい 1 件とだけ比べ**、回の番号（`seq`）も、日時の行を除いた中身も同じで、その 1 件を残してから
  * `DUPLICATE_WINDOW_MS` 以内なら何も書かない（開き直し・再接続で増えない）。それ以外は残す。
  * 上限を超えたら残した時刻の古いものから落とす。
  */

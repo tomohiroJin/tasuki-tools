@@ -78,7 +78,8 @@ export function Records({ roomCode }: { roomCode: string | null }) {
           </p>
         )}
         {!recordable && <p className="ui-note">{RECORDS_UNAVAILABLE}</p>}
-        {records.length === 0 && <p className="ui-note">{RECORDS_EMPTY}</p>}
+        {/* 残せないときは「札が開くと残ります」の案内を出さない（残せない旨と矛盾する） */}
+        {records.length === 0 && recordable && <p className="ui-note">{RECORDS_EMPTY}</p>}
         {records.length > 0 && (
           <>
             <p className="ui-note">{recordsCountNote(records.length, MAX_RECORDS)}</p>
