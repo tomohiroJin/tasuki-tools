@@ -1,7 +1,7 @@
 /**
  * 最近のメンツの端末への保存（#672）。回したときのゲストの名前の列と、選ぶ人数・決め方を残す。
  * 入力に戻すための履歴で、見るための記録（`records.ts`）とは別の鍵。作法は `regulars.ts` と同じ（`list-store.ts`）。
- * 名簿の人（参加者）は覚えない。外した状態（excluded）も覚えない。外していたゲストも名前の列に残り、戻すと入った状態になる。
+ * 外した人・名簿の人（参加者）は覚えない（戻すと、ゲストの名前だけが入る）。
  */
 import { MAX_DISPLAY_NAME, normalizeDisplayName, rendersAsNothing } from '@tasuki/room-core';
 import { MAX_GUESTS, MAX_PICK, type RouletteMode } from '@tasuki/roulette-core';

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   HISTORY_UNAVAILABLE,
   RECENT_DELETE_ALL_BUTTON,
@@ -7,6 +7,7 @@ import {
   RECENT_DELETE_ALL_YES,
   RECENT_DELETE_BUTTON,
   RECENT_DELETE_FAILED,
+  RECENT_DELETED_ALL_TEXT,
   RECENT_EMPTY,
   RECENT_HEADING,
   RECENT_RESTORE_BUTTON,
@@ -41,6 +42,7 @@ interface Props {
 export function RecentSection({ groups, unavailable, locked, onRestore, onRemove, onRemoveAll }: Props) {
   const headingId = useId();
   const confirmId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
   const [asking, setAsking] = useState(false);
   const tzOffsetMin = localTzOffsetMin();
@@ -48,7 +50,7 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
   return (
     <section className="roulette-regulars roulette-recent ui-stack" aria-labelledby={headingId}>
       <div className="roulette-regulars-head ui-section-head">
-        <h3 id={headingId}>{RECENT_HEADING}</h3>
+        <h3 id={headingId} ref={headingRef} tabIndex={-1}>{RECENT_HEADING}</h3>
         <span className="roulette-regulars-where">{REGULARS_WHERE}</span>
       </div>
       {unavailable && <p className="roulette-regulars-empty">{HISTORY_UNAVAILABLE}</p>}
@@ -99,8 +101,11 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
                 type="button"
                 className="ui-button ui-button--danger ui-button--sm"
                 onClick={() => {
-                  setNotice(onRemoveAll().ok ? '' : RECENT_DELETE_FAILED);
+                  const ok = onRemoveAll().ok;
+                  setNotice(ok ? RECENT_DELETED_ALL_TEXT : RECENT_DELETE_FAILED);
                   setAsking(false);
+                  // 押したボタンと一覧は消えるので、残る見出しへフォーカスを移す（記録の画面の DeleteAll と同じ作法）
+                  if (ok) headingRef.current?.focus();
                 }}
               >
                 {RECENT_DELETE_ALL_YES}

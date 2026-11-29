@@ -9,11 +9,12 @@ import { modeOf, pickCountOf } from './roulette-view';
 import type { RecentContent, RecentGroup } from './storage/recent';
 
 /**
- * 回したときに残す中身。ゲストがいなければ戻す名前が無いので残さない（null）。名簿の人（参加者）は覚えない。外した状態（excluded）も覚えない。外していたゲストも名前の列に残り、戻すと入った状態になる。
+ * 回したときに残す中身。ゲストがいなければ戻す名前が無いので残さない（null）。外した人・名簿の人（参加者）は覚えない（外したゲストは名前の列に入れない。全員外していれば残さない）。
  * 選ぶ人数は 1 回で決めるときだけ意味がある（順番に回す・止めて決めるは 1 人ずつ）ので、ほかは 1 に揃えて、同じ中身を同じ項目にまとめる。
  */
 export function recentContentOf(view: RouletteView): RecentContent | null {
-  const names = view.guests.map((g) => g.name);
+  const excluded = new Set(view.excluded);
+  const names = view.guests.filter((g) => !excluded.has(g.id)).map((g) => g.name);
   if (names.length === 0) return null;
   const method = modeOf(view);
   const pick = Math.min(Math.max(Math.trunc(pickCountOf(view)), 1), MAX_PICK);
@@ -29,7 +30,9 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
   const spin = view?.spin ?? null;
   if (spin === null) return null;
   if (spin.seq === handledSeq) return null;
-  if (handledSeq === undefined && spin.elapsedMs >= spin.durationMs) return null;
+  // 押して止める回転は、押して早く止めても durationMs が 30 秒のまま。止まっていれば終わった回転として扱う
+  const finished = spin.elapsedMs >= spin.durationMs || (spin.press?.stop ?? null) !== null;
+  if (handledSeq === undefined && finished) return null;
   return spin.seq;
 }
 

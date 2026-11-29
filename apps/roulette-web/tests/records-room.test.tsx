@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickStopsMs } from '@tasuki/roulette-core';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
-import { HISTORY_LINK, HISTORY_UNAVAILABLE, RECENT_DELETE_ALL_BUTTON, RECENT_DELETE_ALL_CONFIRM, RECENT_DELETE_ALL_NO, RECENT_DELETE_ALL_YES, RESULT_COPY_BUTTON } from '../src/copy';
+import { HISTORY_LINK, HISTORY_UNAVAILABLE, RECENT_DELETE_ALL_BUTTON, RECENT_DELETE_ALL_CONFIRM, RECENT_DELETE_ALL_NO, RECENT_DELETE_ALL_YES, RECENT_DELETED_ALL_TEXT, RECENT_HEADING, RESULT_COPY_BUTTON } from '../src/copy';
 import { localTzOffsetMin } from '../src/platform/timezone';
 import { stampText } from '../src/result-markdown';
 import { RECENT_KEY } from '../src/storage/recent';
@@ -310,6 +310,9 @@ describe('前に使ったメンツ（#672）', () => {
     fireEvent.click(screen.getByRole('button', { name: RECENT_DELETE_ALL_YES }));
     expect(stored(RECENT_KEY)?.items).toEqual([]);
     expect(screen.queryByRole('button', { name: 'たなか を戻す' })).toBeNull();
+    // 消した後は知らせを出し、フォーカスは消えずに残る見出しへ移す
+    expect(screen.getAllByRole('status').map((el) => el.textContent)).toContain(RECENT_DELETED_ALL_TEXT);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: RECENT_HEADING }));
   });
 
   it('Given 回っている間 / Then 戻すは押せず、消すは押せる', () => {

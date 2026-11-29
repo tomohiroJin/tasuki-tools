@@ -6,7 +6,7 @@ import { recordOf } from '../result-record';
 import { useSaveRecord } from '../hooks/use-records';
 import { historyPathFor } from '../router';
 import { defaultNewId } from '../storage/list-store';
-import { HISTORY_LINK, HISTORY_UNAVAILABLE,RESULT_COPY_BUTTON, RESULT_COPY_DONE, RESULT_COPY_FAILED, RESULT_COPY_MANUAL_FIELD } from '../copy';
+import { HISTORY_LINK, HISTORY_UNAVAILABLE, RESULT_COPY_BUTTON, RESULT_COPY_DONE, RESULT_COPY_FAILED, RESULT_COPY_MANUAL_FIELD } from '../copy';
 
 /**
  * 結果の Markdown をコピーする（#676）。**結果の札が出ているときだけ描く**（描くかは画面が `resultOf` で決める）。

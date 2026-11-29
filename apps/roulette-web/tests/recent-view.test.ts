@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RECENT_MODE_KEPT_TEXT } from '../src/copy';
-import { modeKeptText, recentContentOf,recentSettingOf, restoreSettingsOf, startedSpinSeq } from '../src/recent-view';
+import { modeKeptText, recentContentOf, recentSettingOf, restoreSettingsOf, startedSpinSeq } from '../src/recent-view';
 
 const view = (over: Record<string, unknown> = {}) => ({ excluded: [], guests: [{ id: 'g-1', name: 'はな' }, { id: 'g-2', name: 'さとう' }], drawn: [], spin: null, ...over });
 const spin = (seq: number, elapsedMs: number) => ({ seq, wheel: [], winnerIndex: 0, settle: 0.5, spunBy: 'あや', durationMs: 4000, elapsedMs });
@@ -22,8 +22,9 @@ describe('最近のメンツに残す中身', () => {
     expect(recentContentOf(view({ mode: 'press', pickCount: 3 }))?.pickCount).toBe(1);
   });
 
-  it('Given 外したゲストがいる / When 中身を作る / Then 外した状態は覚えず、外したゲストも名前の列に残る', () => {
-    expect(recentContentOf(view({ excluded: ['g-2'] }))).toEqual({ names: ['はな', 'さとう'], method: 'once', pickCount: 1 });
+  it('Given 外したゲストがいる / When 中身を作る / Then 外した人は名前の列に入らない。全員外していれば残さない', () => {
+    expect(recentContentOf(view({ excluded: ['g-2'] }))).toEqual({ names: ['はな'], method: 'once', pickCount: 1 });
+    expect(recentContentOf(view({ excluded: ['g-1', 'g-2'] }))).toBeNull();
   });
 
   it('Given ゲストがいない / When 中身を作る / Then 残さない', () => {
@@ -43,6 +44,13 @@ describe('新しい回転が始まったのを見分ける', () => {
 
   it('Given 入った直後にもう終わっている回転（再読み込み） / Then 残さない', () => {
     expect(startedSpinSeq(view({ spin: spin(3, 4000) }), undefined)).toBeNull();
+  });
+
+  it('Given 押して止めて、止まったあとの回転（durationMs は 30 秒のまま） / Then 入った直後なら残さない', () => {
+    const stopped = { ...spin(5, 1000), durationMs: 30000, press: { p0: 0, rate: 1, stop: { index: 0, settle: 0.5, by: 'あや', atMs: 900 } } };
+    expect(startedSpinSeq(view({ spin: stopped }), undefined)).toBeNull();
+    const running = { ...stopped, press: { p0: 0, rate: 1, stop: null } };
+    expect(startedSpinSeq(view({ spin: running }), undefined)).toBe(5);
   });
 
   it('Given 前に見た番号と同じ / Then 残さない（同じ回転のフレームが続く）', () => {
