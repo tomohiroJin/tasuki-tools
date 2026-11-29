@@ -283,6 +283,9 @@ describe('札が開いたときに残る', () => {
   it('Given 開いた札 / When 結果の近くを見る / Then 記録の画面への道があり、戻る道のコードを運ぶ', () => {
     enter();
     deliver('revealed', 1);
+    // コピーのボタンと同じ欄の中にある（開いた札の画面で、保存が使えるときにも出る）
+    const copyButton = screen.getByRole('button', { name: MD_COPY_BUTTON });
+    expect(copyButton.closest('section')).toContainElement(screen.getByRole('link', { name: RECORDS_LINK }));
     expect(screen.getByRole('link', { name: RECORDS_LINK })).toHaveAttribute('href', '/checkin/?view=history&room=R1');
   });
 });

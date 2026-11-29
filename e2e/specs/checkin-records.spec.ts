@@ -2,7 +2,7 @@
  * Check-in Cards の端末の記録（#671・設計 §1）。札が開くとこの端末に残り、`/checkin/?view=history` で見て・コピーして・消せる。
  *
  * **タグを付けない（`local` 専用）。** 見るのは端末の保存の経路（残る・開き直しても増えない・消せる）で、本番の煙には要らない。
- * 1 人で回す（「待たずに開く」で開く）。ルームは 1 つだけ作る。
+ * 1 人で回す（1 人のルームは札を出すと自動で開く）。ルームは 1 つだけ作る。
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
@@ -14,10 +14,10 @@ const recordsLink = (page: Page) => page.getByRole('link', { name: 'この端末
 const items = (page: Page) => page.locator('li[data-record]');
 const mdField = (page: Page) => page.getByRole('textbox', { name: '記録の Markdown' });
 
-/** 1 人で札を出して、待たずに開く */
+/** 1 人で札を出す。1 人のルームでは出した時点で全員が出したことになり、自動で開く */
 async function playAndReveal(page: Page, card: string): Promise<void> {
   await handCard(page, card).click();
-  await page.getByRole('button', { name: '待たずに開く', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Markdown でコピー', exact: true })).toBeVisible();
   await expect(recordsLink(page)).toBeVisible();
 }
 
