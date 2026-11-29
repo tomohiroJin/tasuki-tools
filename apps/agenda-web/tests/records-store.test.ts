@@ -62,6 +62,16 @@ describe('終了の一覧の端末の記録', () => {
     expect(loadRecords(s).at(-1)).toEqual(rec(1));
   });
 
+  it('上限いっぱいのとき、残した時刻がいちばん古い記録を足しても、新しい 50 件を落とさない', () => {
+    const s = fakeStorage();
+    for (let n = 2; n <= MAX_RECORDS + 1; n++) addRecord(s, rec(n));
+    addRecord(s, rec(1));
+    const got = loadRecords(s);
+    expect(got).toHaveLength(MAX_RECORDS);
+    expect(got.map((r) => r.id)).not.toContain('id-1');
+    expect(got.at(-1)).toEqual(rec(2));
+  });
+
   it('1 件消す・すべて消す', () => {
     const s = fakeStorage();
     addRecord(s, rec(1));
