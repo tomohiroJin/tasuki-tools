@@ -283,13 +283,13 @@ export function RosterPanel({
         label={label}
         plan={plan}
         editing={editing}
+        randomRotation={randomRotation}
         onStartRename={() => startRename(p.participantId, p.displayName)}
         onMove={onMove}
         onRequestRemoval={() => setPendingRemovalId(p.participantId)}
         onSkip={() => onSkip(p.participantId)}
         onResume={() => onResume(p.participantId)}
         onAssignDriver={onAssignDriver ? () => onAssignDriver(p.participantId) : undefined}
-        randomRotation={randomRotation}
       />
     );
   };
