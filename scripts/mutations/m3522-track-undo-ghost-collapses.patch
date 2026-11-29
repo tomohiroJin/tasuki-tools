@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index ceb831c5..054187bd 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -155,7 +155,7 @@
+ }
+ /* 取り消しが出ていないときも場所を取る（見えず・押せない。`aria-hidden`・`inert` も付く） */
+ .track-undo--ghost {
+-  visibility: hidden;
++  display: none;
+ }
+ .track-undo-remaining {
+   color: var(--ivory-dim);

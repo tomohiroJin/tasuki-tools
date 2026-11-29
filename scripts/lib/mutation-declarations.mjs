@@ -298,6 +298,9 @@ const RESERVED_2920_2929 =
 const RESERVED_2930_2949 =
   "**対応表より後に足した変異。** 2930〜2949 は #674（E2E の主な流れを WebKit でも CI で流す）に割り当てた範囲。";
 
+const RESERVED_3520_3539 =
+  "**対応表より後に足した変異。** 3520〜3539 は #706（うちわけの左の列が、状態の出入りで動かない）に割り当てた範囲。";
+
 const RESERVED_3400_3499 =
   "**対応表より後に足した変異。** 3400〜3499 は #677（ルームの 1 人が全員を同じ道具へ呼ぶ）に割り当てた範囲（3400〜3429 同期サーバー・3430〜3459 共通部品と道具の画面 5 つ・3460〜3489 玄関・timer・poker・3490〜3499 wire）。";
 
@@ -16081,5 +16084,45 @@ export const MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/track-room.test.tsx"],
     note: RESERVED_3210_3229 + " " + "#476 第 2 段 PR C。休憩が長く続いたときも、通知の題が「同じ作業が…」になる。",
+  },
+  {
+    id: 3520,
+    label: "取り消しが出ていないとき、取り消しの行を場所取りとして描かない（出入りで左の列が動く）",
+    patch: "m3520-track-undo-row-collapses-when-absent.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。取り消しの行の場所取りが消える。",
+  },
+  {
+    id: 3521,
+    label: "「いまやっていること」の場所取りの層から aria-hidden を外す（読み上げに出る）",
+    patch: "m3521-track-now-ghosts-readable.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。場所取りが読み上げの対象になる。",
+  },
+  {
+    id: 3522,
+    label: "隠れた取り消しの行を display: none にする（場所を取らない）",
+    patch: "m3522-track-undo-ghost-collapses.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。見えなくするだけでなく場所ごと消える。",
+  },
+  {
+    id: 3523,
+    label: "列の上の知らせを流れの中に戻す（position: fixed を外す）",
+    patch: "m3523-track-notices-in-flow.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。知らせの出入りで左の列が押し下げられる。",
+  },
+  {
+    id: 3524,
+    label: "「いまやっていること」の実物と場所取りを同じ格子の場所に重ねない（高さが足し算になる）",
+    patch: "m3524-track-now-body-not-stacked.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。場所取りが実物の上に積まれ、高さが足し算になる。",
   },
 ];

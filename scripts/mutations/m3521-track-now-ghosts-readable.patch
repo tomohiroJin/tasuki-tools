@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/components/NowPanel.tsx b/apps/track-web/src/components/NowPanel.tsx
+index 343918e1..89ea754c 100644
+--- a/apps/track-web/src/components/NowPanel.tsx
++++ b/apps/track-web/src/components/NowPanel.tsx
+@@ -60,7 +60,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
+       {/* 状態（止まっている・計測中・休憩中・記録が空）で高さを変えない（#706）。
+           実物と同じ格子の同じ場所に、見えない場所取りを重ねる。高さは、計測中の形と「止まっている形＋使い方」の高いほう */}
+       <div className="track-now-body">
+-        <div className="track-now-ghosts" aria-hidden="true" inert>
++        <div className="track-now-ghosts" inert>
+           <div className="ui-stack">
+             <Ghost as="p" className="track-now-name" text="　" />
+             <Ghost as="p" className="track-now-elapsed track-digits" text="0:00:00" />

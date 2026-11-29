@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/components/NowPanel.tsx b/apps/track-web/src/components/NowPanel.tsx
+index 343918e1..faf5a2b2 100644
+--- a/apps/track-web/src/components/NowPanel.tsx
++++ b/apps/track-web/src/components/NowPanel.tsx
+@@ -109,7 +109,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
+         </p>
+       ) : (
+         // 取り消しの行も、出ていないときに場所を取る（見えず・読み上げず・押せない）
+-        <p className="track-undo track-undo--ghost" aria-hidden="true" inert>
++        <p className="track-undo-gone" aria-hidden="true" inert>
+           <Ghost as="span" className="track-undo-note" text={LONGEST_UNDO_NOTE} />
+           <Ghost as="span" className="ui-button ui-button--secondary ui-button--sm" text={UNDO_BUTTON} />
+           <Ghost as="span" className="track-undo-remaining" text={undoRemaining(99)} />

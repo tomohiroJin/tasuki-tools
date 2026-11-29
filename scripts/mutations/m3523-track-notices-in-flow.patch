@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index ceb831c5..01ab9aa2 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -66,7 +66,7 @@
+    開始のボタンの位置が動くので、画面の下端に固定して流れから外す。操作は妨げない（フォーカスを奪わない・短い帯で、
+    主な操作の欄は上に在る）。DOM の順は先頭のままなので、Tab の順・読み上げの順は変わらない */
+ .track-notices {
+-  position: fixed;
++  position: static;
+   inset-inline: var(--space-4);
+   inset-block-end: var(--space-4);
+   z-index: 30;
