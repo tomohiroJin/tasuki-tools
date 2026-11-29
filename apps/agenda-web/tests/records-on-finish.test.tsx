@@ -1,0 +1,89 @@
+/**
+ * 進行が終わって終了の一覧が出たときの、端末への記録（#671）。同じ回は 1 件・文は「Markdown でコピー」と同じ。
+ */
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { RunScreen } from '../src/components/RunScreen';
+import { RECORDS_LINK } from '../src/copy';
+import { RECORDS_KEY, loadRecords } from '../src/storage/records';
+import { summaryMarkdown } from '../src/summary-markdown';
+import { Driver } from './support/agenda-states';
+
+const T1 = new Date(Date.UTC(2026, 10, 23, 5, 5, 0));
+const T2 = new Date(Date.UTC(2026, 10, 23, 6, 40, 0));
+
+const finished = new Driver([1, 2], '朝会').next(90_000).next(250_000).view(250_000);
+const running = new Driver([1, 2], '朝会').view(30_000);
+const noop = () => undefined;
+const actions = { next: noop, pause: noop, resume: noop, extend: noop, setSkipped: noop, reset: noop };
+
+const screenAt = (view: typeof finished, wallNow: Date, historyHref?: string) => (
+  <RunScreen
+    view={view}
+    wallNow={wallNow}
+    now={() => wallNow.getTime()}
+    reducedMotion
+    striking={false}
+    canOperate
+    actions={actions}
+    soundToggle={null}
+    onSpeakSummary={noop}
+    projecting={false}
+    onProjectingChange={noop}
+    consumeStartArrival={() => false}
+    historyHref={historyHref}
+  />
+);
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+/**
+ * @requirements #671
+ */
+describe('終了の一覧が出たときの端末の記録', () => {
+  it('Given 進行中 / When 描く / Then 何も残さない', () => {
+    render(screenAt(running, T1));
+    expect(localStorage.getItem(RECORDS_KEY)).toBeNull();
+  });
+
+  it('Given 終了した / When 一覧が出る / Then 「Markdown でコピー」と同じ文を、会の名前・受け取った時刻つきで 1 件残す', () => {
+    render(screenAt(finished, T1));
+    const at = { wallMs: T1.getTime(), tzOffsetMin: -T1.getTimezoneOffset() };
+    expect(loadRecords(localStorage)).toEqual([
+      { id: expect.any(String), savedAtMs: T1.getTime(), title: '朝会', markdown: summaryMarkdown(finished, at) },
+    ]);
+  });
+
+  it('Given 終了の一覧 / When 再描画・開き直し（同じ回）/ Then 増えない', () => {
+    const { rerender, unmount } = render(screenAt(finished, T1));
+    rerender(screenAt(finished, T2));
+    expect(loadRecords(localStorage)).toHaveLength(1);
+    unmount();
+    render(screenAt(finished, T2));
+    expect(loadRecords(localStorage)).toHaveLength(1);
+    expect(loadRecords(localStorage)[0]?.savedAtMs).toBe(T1.getTime());
+  });
+
+  it('Given 別の回が終わった / When 一覧が出る / Then 2 件になる', () => {
+    render(screenAt(finished, T1));
+    render(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).view(120_000), T2));
+    expect(loadRecords(localStorage).map((r) => r.title).sort()).toEqual(['夕会', '朝会']);
+  });
+
+  it('Given 読めない保存 / When 一覧が出る / Then 上書きせず、画面は一覧を出す', () => {
+    localStorage.setItem(RECORDS_KEY, '{oops');
+    render(screenAt(finished, T1));
+    expect(localStorage.getItem(RECORDS_KEY)).toBe('{oops');
+    expect(screen.getByRole('heading', { name: '終了' })).toBeTruthy();
+  });
+
+  it('Given 記録の画面への道を渡した / When 終了の一覧を見る / Then 「この端末の記録を見る」の道がある（進行中には無い）', () => {
+    const { unmount } = render(screenAt(running, T1, '/agenda/?view=history&room=R1'));
+    expect(screen.queryByRole('link', { name: RECORDS_LINK })).toBeNull();
+    unmount();
+    render(screenAt(finished, T1, '/agenda/?view=history&room=R1'));
+    expect(screen.getByRole('link', { name: RECORDS_LINK }).getAttribute('href')).toBe('/agenda/?view=history&room=R1');
+  });
+});

@@ -52,6 +52,7 @@ import {
 } from '../scenario-draft';
 import { ClearDraftControl } from './ClearDraftControl';
 import { Dial } from './Dial';
+import { RecentScenarioList } from './RecentScenarioList';
 import { SavedScenarioList } from './SavedScenarioList';
 import { SampleMenu } from './SampleMenu';
 import { StepEditorRow } from './StepEditorRow';
@@ -316,6 +317,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
           </div>
         </section>
         {soundSettings}
+        <RecentScenarioList onPick={(s) => setDraft(draftFromInput(s))} />
         <SavedScenarioList scenario={check.ok ? check.input : null} suggestedName={draft.title} onPick={(s) => setDraft(draftFromInput(s))} />
       </div>
     </div>

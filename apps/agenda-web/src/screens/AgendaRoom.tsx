@@ -23,7 +23,10 @@ import { CHIMES, isChimeId, preloadChime, previewChime } from '../platform/sound
 import { SoundSettings } from '../components/SoundSettings';
 import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
 import { useAgendaSync, type AgendaSync } from '../hooks/use-agenda-sync';
-import { hubPathFor, redirectTo } from '../router';
+import { historyPathFor, hubPathFor, redirectTo } from '../router';
+import { inputFromView } from '../scenario-draft';
+import { deviceStorage } from '../storage/device-storage';
+import { rememberRecent } from '../storage/recent';
 
 /** 「開始」を押してから、進行中が届けば本人の開始の返事と見なす時間（ms）。遅い回線でも届き、他の人の開始と取り違えにくい長さ */
 const START_ARRIVAL_WINDOW_MS = 10_000;
@@ -79,7 +82,7 @@ export function AgendaRoom({ roomCode }: { roomCode: string }) {
             </button>
           </p>
         )}
-        {view !== null && <PhaseView view={view} sync={sync} projecting={projecting} onProjectingChange={setProjecting} banner={<ConnectionBanner kind={sync.notice} />} />}
+        {view !== null && <PhaseView view={view} sync={sync} roomCode={roomCode} projecting={projecting} onProjectingChange={setProjecting} banner={<ConnectionBanner kind={sync.notice} />} />}
       </main>
     </>
   );
@@ -92,12 +95,15 @@ export function AgendaRoom({ roomCode }: { roomCode: string }) {
 function PhaseView({
   view,
   sync,
+  roomCode,
   projecting,
   onProjectingChange,
   banner,
 }: {
   view: AgendaView;
   sync: AgendaSync;
+  /** 記録の画面から戻る道のためだけに運ぶ */
+  roomCode: string;
   projecting: boolean;
   onProjectingChange: (projecting: boolean) => void;
   /** 接続の告知の帯（映す表示の中に置くため、進める画面へ渡す） */
@@ -125,8 +131,11 @@ function PhaseView({
   const syncStart = sync.start;
   const start = useCallback(() => {
     startedAtRef.current = Date.now();
+    // 進行を始めたシナリオの中身を端末に覚える（#672）。組む画面の「最近使ったシナリオ」から下書きへ戻せる。読めない・書けない保存は黙って残さない
+    const storage = deviceStorage();
+    if (storage !== null && view.phase === 'idle') rememberRecent(storage, inputFromView(view));
     syncStart();
-  }, [syncStart]);
+  }, [syncStart, view]);
   const consumeStartArrival = useCallback(() => {
     const at = startedAtRef.current;
     startedAtRef.current = null;
@@ -167,6 +176,7 @@ function PhaseView({
           projecting={projecting}
           onProjectingChange={onProjectingChange}
           consumeStartArrival={consumeStartArrival}
+          historyHref={historyPathFor(roomCode)}
           soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
           banner={banner}
         />

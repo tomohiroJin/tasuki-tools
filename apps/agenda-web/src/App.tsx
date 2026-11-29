@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LoadingView } from '@tasuki/web-kit/room';
 import { AgendaRoom } from './screens/AgendaRoom';
+import { RecordsScreen } from './screens/RecordsScreen';
 import { parseRoute, redirectTo } from './router';
 
 export function App() {
@@ -13,5 +14,6 @@ export function App() {
   }, [route]);
 
   if (route.name === 'room') return <AgendaRoom roomCode={route.roomCode} />;
+  if (route.name === 'history') return <RecordsScreen roomCode={route.roomCode} />;
   return <LoadingView />;
 }

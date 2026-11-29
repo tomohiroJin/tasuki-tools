@@ -10,7 +10,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { AgendaView, ExtendMinutes } from '@tasuki/agenda-core';
 import { extensionLine } from '../agenda-view';
 import type { SummaryMoment } from '../summary-markdown';
-import { FINISHED_LABEL, PROJECT_BUTTON, SPEAK_SUMMARY_BUTTON } from '../copy';
+import { FINISHED_LABEL, PROJECT_BUTTON, RECORDS_LINK, SPEAK_SUMMARY_BUTTON } from '../copy';
+import { recordOf } from '../record-of';
+import { deviceStorage } from '../storage/device-storage';
+import { addRecord } from '../storage/records';
 import { Dial } from './Dial';
 import { ProjectionView } from './ProjectionView';
 import { ResetControl } from './ResetControl';
@@ -51,9 +54,11 @@ interface Props {
   banner?: ReactNode;
   /** 会の終了を最初に受け取った瞬間の時計（epoch ms）。試験で差し替える。省くと `Date.now` */
   now?: () => number;
+  /** 「この端末の記録」の画面への道（#671）。終了の一覧の近くに「この端末の記録を見る」を置く。渡さなければ置かない */
+  historyHref?: string | undefined;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -79,6 +84,15 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
     const ms = now();
     setSummaryAt({ wallMs: ms, tzOffsetMin: -new Date(ms).getTimezoneOffset() });
   } else if (!finished && summaryAt !== null) setSummaryAt(null);
+
+  // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。同じ回は `id` で 1 件にまとまるので、開き直し・作り直しで増えない。
+  // 終了を受け取った時刻が決まった描画の 1 度だけ（終了した写しは変わらない）。読めない・書けない保存は黙って残さない（画面は止めない）
+  useEffect(() => {
+    if (summaryAt === null) return;
+    const storage = deviceStorage();
+    if (storage !== null) addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryAt]);
 
   useEffect(() => {
     if (projecting || !returnFocus) return;
@@ -145,6 +159,11 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
             </h2>
             <SummaryTable view={view} />
             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} />}
+            {historyHref !== undefined && (
+              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref}>
+                {RECORDS_LINK}
+              </a>
+            )}
           </section>
         ) : (
           <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} />
