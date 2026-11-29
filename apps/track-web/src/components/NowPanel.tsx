@@ -4,6 +4,8 @@
  * 計測中は作業名・経過・［休憩にする］［止める］。止まっているときは状態の 1 行（記録が空なら使い方の 1 行も）。
  * **開始のボタンはここに置かない**（「切り替える」の欄の主のボタンが開始を兼ねる。開始は画面に 1 つ）。
  * 取り消しは、写しに `undo` がある間、残り秒つきで全員に出す。
+ * **高さは状態で変えない**（#706）。見えない場所取り（`.track-now-ghosts`・取り消しの行の `track-undo--ghost`）を実物と同じ場所に重ね、
+ * 計測中の形の高さを常に取る。下の「切り替える」の欄の位置が、開始・休憩・止める・取り消しの出入りで動かない。
  * 経過は live region にしない（毎秒読ませない。読み上げは画面の隠れた領域が受け持つ）。
  */
 import { useId } from 'react';
@@ -37,6 +39,17 @@ interface Props {
   onUndo: (rev: number) => void;
 }
 
+/** 取り消しの行の場所取りに使う文（いちばん長い文。折り返しで高さが足りなくならないように） */
+const LONGEST_UNDO_NOTE = Object.values(UNDO_NOTES).reduce((a, b) => (b.length > a.length ? b : a));
+
+/**
+ * 場所取りの字。**字は CSS の `content`（`data-ghost`）で出す**（DOM に文を置かない＝読み上げ・文言の検索に出ない。
+ * 実物と同じ字・同じ折り返しで高さだけを取る）。
+ */
+function Ghost({ as: Tag, className, text }: { as: 'p' | 'span'; className: string; text: string }) {
+  return <Tag className={`${className} track-ghost`} data-ghost={text} />;
+}
+
 export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak, onUndo }: Props) {
   const headingId = useId();
   const running = runningSegmentOf(view);
@@ -44,37 +57,62 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
   return (
     <section className="track-now ui-panel ui-stack" aria-labelledby={headingId}>
       <h2 id={headingId}>{NOW_HEADING}</h2>
-      {running === null ? (
-        <>
-          <p className="track-now-idle">{NOW_IDLE}</p>
-          {view.segments.length === 0 && <p className="ui-note track-intro">{INTRO_TEXT}</p>}
-        </>
-      ) : (
-        <>
-          <p className={isUnnamed(running) ? 'track-now-name track-name--unnamed' : 'track-now-name'}>{nameOf(running)}</p>
-          <p className="track-now-elapsed">
-            <span className="ui-visually-hidden">{ELAPSED_LABEL} </span>
-            <span className="track-digits">{formatElapsed(durationOf(running, nowMs))}</span>
-          </p>
-          <div className="track-now-actions">
-            {running.kind !== 'break' && (
-              <button type="button" className="ui-button ui-button--secondary" disabled={!canOperate} onClick={onBreak}>
-                {BREAK_BUTTON}
-              </button>
-            )}
-            <button type="button" className="ui-button" disabled={!canOperate} onClick={onStop}>
-              {STOP_BUTTON}
-            </button>
+      {/* 状態（止まっている・計測中・休憩中・記録が空）で高さを変えない（#706）。
+          実物と同じ格子の同じ場所に、見えない場所取りを重ねる。高さは、計測中の形と「止まっている形＋使い方」の高いほう */}
+      <div className="track-now-body">
+        <div className="track-now-ghosts" aria-hidden="true" inert>
+          <div className="ui-stack">
+            <Ghost as="p" className="track-now-name" text="　" />
+            <Ghost as="p" className="track-now-elapsed track-digits" text="0:00:00" />
+            <div className="track-now-actions">
+              <Ghost as="span" className="ui-button ui-button--secondary" text={BREAK_BUTTON} />
+              <Ghost as="span" className="ui-button" text={STOP_BUTTON} />
+            </div>
           </div>
-        </>
-      )}
-      {undo !== null && undoSeconds !== null && (
+          <div className="ui-stack">
+            <Ghost as="p" className="track-now-idle" text={NOW_IDLE} />
+            <Ghost as="p" className="ui-note track-intro" text={INTRO_TEXT} />
+          </div>
+        </div>
+        {running === null ? (
+          <div className="ui-stack">
+            <p className="track-now-idle">{NOW_IDLE}</p>
+            {view.segments.length === 0 && <p className="ui-note track-intro">{INTRO_TEXT}</p>}
+          </div>
+        ) : (
+          <div className="ui-stack">
+            <p className={isUnnamed(running) ? 'track-now-name track-name--unnamed' : 'track-now-name'}>{nameOf(running)}</p>
+            <p className="track-now-elapsed">
+              <span className="ui-visually-hidden">{ELAPSED_LABEL} </span>
+              <span className="track-digits">{formatElapsed(durationOf(running, nowMs))}</span>
+            </p>
+            <div className="track-now-actions">
+              {running.kind !== 'break' && (
+                <button type="button" className="ui-button ui-button--secondary" disabled={!canOperate} onClick={onBreak}>
+                  {BREAK_BUTTON}
+                </button>
+              )}
+              <button type="button" className="ui-button" disabled={!canOperate} onClick={onStop}>
+                {STOP_BUTTON}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      {undo !== null && undoSeconds !== null ? (
         <p className="track-undo">
           <span className="track-undo-note">{UNDO_NOTES[undo.kind]}</span>
           <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canOperate} onClick={() => onUndo(undo.rev)}>
             {UNDO_BUTTON}
           </button>
           <span className="track-undo-remaining">{undoRemaining(undoSeconds)}</span>
+        </p>
+      ) : (
+        // 取り消しの行も、出ていないときに場所を取る（見えず・読み上げず・押せない）
+        <p className="track-undo track-undo--ghost" aria-hidden="true" inert>
+          <Ghost as="span" className="track-undo-note" text={LONGEST_UNDO_NOTE} />
+          <Ghost as="span" className="ui-button ui-button--secondary ui-button--sm" text={UNDO_BUTTON} />
+          <Ghost as="span" className="track-undo-remaining" text={undoRemaining(99)} />
         </p>
       )}
     </section>

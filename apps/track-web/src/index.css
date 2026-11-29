@@ -62,9 +62,18 @@
 }
 
 /* ── 知らせ ───────────────────────────────────────────────── */
+/* **浮かべる**（#706）。知らせ（長く続いた・離れていた・再開）は出入りする。流れの中に置くと、下の左の列ごと押し下げて
+   開始のボタンの位置が動くので、画面の下端に固定して流れから外す。操作は妨げない（フォーカスを奪わない・短い帯で、
+   主な操作の欄は上に在る）。DOM の順は先頭のままなので、Tab の順・読み上げの順は変わらない */
 .track-notices {
+  position: fixed;
+  inset-inline: var(--space-4);
+  inset-block-end: var(--space-4);
+  z-index: 30;
   display: grid;
   gap: var(--space-3);
+  max-inline-size: 40rem;
+  margin-inline: auto;
 }
 .track-notice {
   display: flex;
@@ -91,6 +100,27 @@
 }
 
 /* ── いまやっていること ───────────────────────────────────── */
+/* 状態で高さを変えない（#706）。実物と見えない場所取りを同じ格子の同じ場所に重ね、高いほうの高さを取る */
+.track-now-body {
+  display: grid;
+}
+.track-now-body > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.track-now-ghosts {
+  display: grid;
+  visibility: hidden;
+  pointer-events: none;
+}
+.track-now-ghosts > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* 場所取りの字は content で出す（DOM に文を置かない） */
+.track-ghost::before {
+  content: attr(data-ghost);
+}
 .track-now-idle {
   color: var(--ivory-dim);
 }
@@ -122,6 +152,10 @@
   border-top: 1px solid var(--line);
   color: var(--ivory);
   font-size: var(--font-size-sm);
+}
+/* 取り消しが出ていないときも場所を取る（見えず・押せない。`aria-hidden`・`inert` も付く） */
+.track-undo--ghost {
+  visibility: hidden;
 }
 .track-undo-remaining {
   color: var(--ivory-dim);
