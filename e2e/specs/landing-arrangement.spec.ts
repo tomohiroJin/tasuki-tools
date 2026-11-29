@@ -214,7 +214,7 @@ async function roomMetrics(page: Page): Promise<RoomMetrics> {
       if (section === null || section === undefined) throw new Error(`「${name}」の区画が無い（判定が空振りする）`);
       return box(section);
     };
-    const link = [...document.querySelectorAll('main a')].find((a) => a.textContent?.trim() === '記録を見る');
+    const link = [...document.querySelectorAll('main button')].find((a) => a.textContent?.trim() === '記録を見る');
     if (link === undefined) throw new Error('「記録を見る」が無い');
     return {
       roster: region('参加者'),
