@@ -1,0 +1,22 @@
+# 変異 3567: agenda-recent-remove-clears-list
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。1 件消したのに他の行も画面から消える（保存は残る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3567-*.patch
+# 復元: git apply -R scripts/mutations/m3567-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -32,7 +32,7 @@
+     const storage = deviceStorage();
+     const result: RecentResult = storage === null ? { ok: false, reason: 'write-failed' } : deleteRecent(storage, scenario);
+     if (result.ok) {
+-      setItems(result.items);
++      setItems([]);
+       setFailed(false);
+     } else {
+       setFailed(true);

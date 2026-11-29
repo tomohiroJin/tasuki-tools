@@ -1,0 +1,22 @@
+# 変異 3559: agenda-room-recent-not-remembered
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。始めたシナリオが「前に使ったシナリオ」に出ない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3559-*.patch
+# 復元: git apply -R scripts/mutations/m3559-*.patch
+diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
+--- a/apps/agenda-web/src/screens/AgendaRoom.tsx
++++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
+@@ -133,7 +133,7 @@
+     startedAtRef.current = Date.now();
+     // 進行を始めたシナリオの中身を端末に覚える（#672）。組む画面の「最近使ったシナリオ」から下書きへ戻せる。読めない・書けない保存は黙って残さない
+     const storage = deviceStorage();
+-    if (storage !== null && view.phase === 'idle') rememberRecent(storage, inputFromView(view));
++    if (false) rememberRecent(storage, inputFromView(view));
+     syncStart();
+   }, [syncStart, view]);
+   const consumeStartArrival = useCallback(() => {

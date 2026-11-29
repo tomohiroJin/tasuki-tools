@@ -1,0 +1,22 @@
+# 変異 3541: agenda-records-dedupe-off
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。画面を開き直すたびに同じ回の記録が増える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3541-*.patch
+# 復元: git apply -R scripts/mutations/m3541-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -61,7 +61,7 @@
+   const r = readList(storage, RECORDS_KEY);
+   if (r.kind === 'unreadable') return { ok: false, reason: 'unreadable' };
+   const valid = validItems(r.rawItems);
+-  if (valid.some((it) => it.id === record.id)) return { ok: true, items: valid };
++  if (false) return { ok: true, items: valid };
+   const kept = [record, ...valid].sort((a, b) => b.savedAtMs - a.savedAtMs).slice(0, MAX_RECORDS);
+   const foreign = r.rawItems.filter((it) => parseItem(it) === null);
+   if (!writeList(storage, RECORDS_KEY, [...foreign, ...kept])) return { ok: false, reason: 'write-failed' };

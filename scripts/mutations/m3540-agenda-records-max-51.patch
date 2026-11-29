@@ -1,0 +1,22 @@
+# 変異 3540: agenda-records-max-51
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。記録が上限より 1 件多く端末に残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3540-*.patch
+# 復元: git apply -R scripts/mutations/m3540-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -8,7 +8,7 @@
+ import { readList, writeList, type ListResult } from './versioned-list';
+ 
+ export const RECORDS_KEY = 'tasuki.agenda.records';
+-export const MAX_RECORDS = 50;
++export const MAX_RECORDS = 51;
+ /** 1 件の中身の長さの上限（壊れた保存・巨大な値を弾く。60 ステップ × 回数でも収まる） */
+ const MAX_TEXT = 100_000;
+ const MAX_ID = 2000;

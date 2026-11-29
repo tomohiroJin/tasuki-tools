@@ -1,0 +1,22 @@
+# 変異 3560: agenda-records-delete-all-without-confirm
+#
+# 検出を期待するテスト:
+#   - tests/records-screen.test.tsx
+#
+# #671。誤って押すと記録が全部消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3560-*.patch
+# 復元: git apply -R scripts/mutations/m3560-*.patch
+diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
+--- a/apps/agenda-web/src/screens/RecordsScreen.tsx
++++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
+@@ -177,7 +177,7 @@
+   if (!asking) {
+     return (
+       <div className="records-actions">
+-        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
++        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={onConfirmed}>
+           {RECORDS_DELETE_ALL_BUTTON}
+         </button>
+       </div>

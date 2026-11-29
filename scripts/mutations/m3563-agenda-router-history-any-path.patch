@@ -1,0 +1,22 @@
+# 変異 3563: agenda-router-history-any-path
+#
+# 検出を期待するテスト:
+#   - tests/router.test.ts
+#
+# #671。知らない URL が記録の画面になり、玄関へ送り返されない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3563-*.patch
+# 復元: git apply -R scripts/mutations/m3563-*.patch
+diff --git a/apps/agenda-web/src/router.ts b/apps/agenda-web/src/router.ts
+--- a/apps/agenda-web/src/router.ts
++++ b/apps/agenda-web/src/router.ts
+@@ -20,7 +20,7 @@
+ export function parseRoute(pathname: string, search = ''): Route {
+   const params = new URLSearchParams(search);
+   // アプリの置き場そのもの（`/agenda` か `/agenda/`）の `?view=history` だけ。知らない下位パスは今までどおり玄関へ送る
+-  if (params.get('view') === HISTORY_VIEW && (pathname === BASE || pathname === `${BASE}/`)) {
++  if (params.get('view') === HISTORY_VIEW) {
+     return { name: 'history', roomCode: params.get('room') || null };
+   }
+   return parseRoomRoute(BASE, pathname, search);

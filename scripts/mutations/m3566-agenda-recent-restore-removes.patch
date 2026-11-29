@@ -1,0 +1,22 @@
+# 変異 3566: agenda-recent-restore-removes
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。「戻す」を押しても下書きに入らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3566-*.patch
+# 復元: git apply -R scripts/mutations/m3566-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -61,7 +61,7 @@
+                 type="button"
+                 className="ui-button ui-button--secondary ui-button--sm"
+                 aria-label={recentRestoreLabel(name)}
+-                onClick={() => onPick(item.scenario)}
++                onClick={() => remove(item.scenario)}
+               >
+                 {RECENT_RESTORE_BUTTON}
+               </button>

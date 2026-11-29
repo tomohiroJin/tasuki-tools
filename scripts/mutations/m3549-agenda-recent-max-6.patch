@@ -1,0 +1,22 @@
+# 変異 3549: agenda-recent-max-6
+#
+# 検出を期待するテスト:
+#   - tests/recent-store.test.ts
+#
+# #672。一覧が上限より 1 件多く残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3549-*.patch
+# 復元: git apply -R scripts/mutations/m3549-*.patch
+diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
+--- a/apps/agenda-web/src/storage/recent.ts
++++ b/apps/agenda-web/src/storage/recent.ts
+@@ -10,7 +10,7 @@
+ import { readList, writeList, type ListResult } from './versioned-list';
+ 
+ export const RECENT_KEY = 'tasuki.agenda.recent';
+-export const MAX_RECENT = 5;
++export const MAX_RECENT = 6;
+ 
+ export interface RecentScenario {
+   /** 使った（進行を始めた）時刻（epoch ms） */

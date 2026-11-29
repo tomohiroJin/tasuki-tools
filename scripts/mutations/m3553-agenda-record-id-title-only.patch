@@ -1,0 +1,22 @@
+# 変異 3553: agenda-record-id-title-only
+#
+# 検出を期待するテスト:
+#   - tests/record-of.test.ts
+#
+# #671。同じ名前の会の記録が 1 件に潰れ、2 回目以降が残らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3553-*.patch
+# 復元: git apply -R scripts/mutations/m3553-*.patch
+diff --git a/apps/agenda-web/src/record-of.ts b/apps/agenda-web/src/record-of.ts
+--- a/apps/agenda-web/src/record-of.ts
++++ b/apps/agenda-web/src/record-of.ts
+@@ -13,7 +13,7 @@
+ 
+ /** 同じ回を二重に残さないための識別。飛ばしたステップは所要が無いので `null` */
+ export function recordIdOf(view: AgendaView): string {
+-  return JSON.stringify([view.title, view.runElapsedMs, view.steps.map((step) => (step.skipped ? null : step.spentMs))]);
++  return JSON.stringify([view.title]);
+ }
+ 
+ export function recordOf(view: AgendaView, at: SummaryMoment, savedAtMs: number): AgendaRecord {
