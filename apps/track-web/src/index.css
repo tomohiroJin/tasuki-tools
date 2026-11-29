@@ -40,7 +40,8 @@
 }
 
 /* 数字は桁の幅を揃える（毎秒変わっても横に揺れない） */
-.track-digits {
+.track-digits,
+.track-ghost-elapsed {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -121,29 +122,35 @@
 .track-ghost::before {
   content: attr(data-ghost);
 }
-.track-now-idle {
+.track-now-idle,
+.track-ghost-idle {
   color: var(--ivory-dim);
 }
-.track-now-name {
+.track-now-name,
+.track-ghost-name {
   color: var(--ivory);
   font-size: var(--font-size-lg);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.track-now-elapsed {
+.track-now-elapsed,
+.track-ghost-elapsed {
   color: var(--gold-bright);
   font-size: var(--font-size-xl);
   line-height: var(--line-tight);
 }
-.track-now-actions {
+.track-now-actions,
+.track-ghost-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
 }
-.track-now-actions .ui-button {
+.track-now-actions .ui-button,
+.track-ghost-actions .track-ghost-button {
   flex: 1 1 auto;
 }
-.track-undo {
+.track-undo,
+.track-ghost-undo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -154,10 +161,31 @@
   font-size: var(--font-size-sm);
 }
 /* 取り消しが出ていないときも場所を取る（見えず・押せない。`aria-hidden`・`inert` も付く） */
-.track-undo--ghost {
+.track-ghost-undo {
   visibility: hidden;
 }
-.track-undo-remaining {
+/* 場所取りのボタン（`.ui-button` を付けない。本物のボタンの数・位置を測る試験に当たらないように、寸法だけを同じにする） */
+.track-ghost-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6rem;
+  min-height: var(--tap-target);
+  padding: 0 1.4rem;
+  border: 1px solid transparent;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: var(--line-tight);
+}
+.track-ghost-button--sm {
+  min-height: 2.25rem;
+  padding-inline: var(--space-4);
+  font-size: var(--font-size-xs);
+}
+.track-undo-remaining,
+.track-ghost-undo-remaining {
   color: var(--ivory-dim);
   font-variant-numeric: tabular-nums;
 }

@@ -40,17 +40,18 @@ describe('いまやっていること（場所取り）', () => {
     expect(ghosts[0]?.getAttribute('aria-hidden')).toBe('true');
     expect(ghosts[0]?.hasAttribute('inert')).toBe(true);
     // 場所取りは計測中の形（名前・経過・ボタンの段）を持つ
-    expect(ghosts[0]?.querySelector('.track-now-name')).not.toBeNull();
-    expect(ghosts[0]?.querySelector('.track-now-elapsed')).not.toBeNull();
-    expect(ghosts[0]?.querySelectorAll('.track-now-actions .ui-button').length).toBeGreaterThanOrEqual(2);
-    // 取り消しの行は常に 1 つ
-    expect(root.querySelectorAll('.track-undo')).toHaveLength(1);
+    expect(ghosts[0]?.querySelector('.track-ghost-name')).not.toBeNull();
+    expect(ghosts[0]?.querySelector('.track-ghost-elapsed')).not.toBeNull();
+    expect(ghosts[0]?.querySelectorAll('.track-ghost-actions .track-ghost-button').length).toBeGreaterThanOrEqual(2);
+    // 取り消しの行は常に 1 つ（出ているときは本物、出ていないときは場所取り）
+    expect(root.querySelectorAll('.track-undo, .track-ghost-undo')).toHaveLength(1);
   });
 
   it('Given 取り消しが出ない状態 / When 描く / Then 取り消しの行は場所を取るが、読み上げ・押す対象から外れ、押せるボタンが無い', () => {
     const root = panel(stoppedTrack());
-    const row = root.querySelector('.track-undo');
-    expect(row?.classList.contains('track-undo--ghost')).toBe(true);
+    const row = root.querySelector('.track-ghost-undo');
+    expect(row).not.toBeNull();
+    expect(root.querySelector('.track-undo')).toBeNull();
     expect(row?.getAttribute('aria-hidden')).toBe('true');
     expect(row?.hasAttribute('inert')).toBe(true);
     expect(root.querySelector('button')).toBeNull();
@@ -59,7 +60,7 @@ describe('いまやっていること（場所取り）', () => {
   it('Given 取り消しが出る状態 / When 描く / Then 取り消しの行は見えて押せる', () => {
     const root = panel(stoppedTrack(60 * MIN, { undo: UNDO }), 8);
     const row = root.querySelector('.track-undo');
-    expect(row?.classList.contains('track-undo--ghost')).toBe(false);
+    expect(root.querySelector('.track-ghost-undo')).toBeNull();
     expect(row?.hasAttribute('aria-hidden')).toBe(false);
     expect(row?.hasAttribute('inert')).toBe(false);
     expect(row?.querySelector('button')?.textContent).toBe(UNDO_BUTTON);
@@ -81,12 +82,27 @@ describe('場所取りと知らせの CSS の契約', () => {
   });
 
   it('Given 隠れた取り消しの行 / When 規則を読む / Then 見えないが場所は取る（display: none にしない）', () => {
-    const body = foundBody(rulesOf(css, '.track-undo--ghost'), '.track-undo--ghost');
+    const body = foundBody(rulesOf(css, '.track-ghost-undo'), '.track-ghost-undo');
     expect(body).toMatch(/visibility:\s*hidden/);
     expect(body).not.toMatch(/display:\s*none/);
   });
 
   it('Given 列の上の知らせ / When 規則を読む / Then 浮かべて（position: fixed）、左の列を押し下げない', () => {
     expect(foundBody(rulesOf(css, '.track-notices'), '.track-notices')).toMatch(/position:\s*fixed/);
+  });
+});
+
+/**
+ * @requirements #706
+ */
+describe('場所取りは本物を指す名前を奪わない', () => {
+  const REAL = ['track-now-name', 'track-now-elapsed', 'track-now-actions', 'track-now-idle', 'track-undo', 'track-undo-note', 'track-undo-remaining', 'track-digits', 'track-intro', 'ui-button', 'ui-note'];
+
+  it.each(STATES)('Given %s / When 描く / Then 場所取りの中に、本物を指すクラスが 1 つも無い（E2E・試験が本物を数える・引くため）', (_name, render) => {
+    const root = render();
+    const ghostEls = [...root.querySelectorAll('.track-now-ghosts, .track-now-ghosts *, .track-ghost-undo, .track-ghost-undo *')];
+    expect(ghostEls.length).toBeGreaterThan(5);
+    const used = new Set(ghostEls.flatMap((el) => [...el.classList]));
+    expect(REAL.filter((name) => used.has(name))).toEqual([]);
   });
 });

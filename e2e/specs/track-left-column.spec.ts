@@ -36,7 +36,8 @@ test.describe('うちわけの左の列は状態の出入りで動かない', ()
     test(`Given ${name} / When 開始・休憩・止める・取り消しの出入りをする / Then 「切り替える」の主のボタンの位置が 1px 以内で変わらない`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await openTrackTool(page, `e2e-track-stable-${width}`);
-      const undoRow = nowPanel(page).locator('.track-undo');
+      // 取り消しが出ていないときは、場所取りの行（`.track-ghost-undo`）が場所を取る
+      const undoPlaceholder = nowPanel(page).locator('.track-ghost-undo');
 
       // 記録が空・止まっている
       await expect(nowPanel(page)).toContainText('計測していません');
@@ -51,7 +52,7 @@ test.describe('うちわけの左の列は状態の出入りで動かない', ()
       await waitElapsed(page);
       // 取り消しが消えるまで待つ（時間切れ）
       await expect(nowPanel(page).getByRole('button', { name: '取り消す', exact: true })).toHaveCount(0, { timeout: 20_000 });
-      await expect(undoRow).toHaveCount(1);
+      await expect(undoPlaceholder).toHaveCount(1);
       measured.push(['計測中（取り消しが消えた）', await mainButtonTop(page)]);
 
       // 休憩中
