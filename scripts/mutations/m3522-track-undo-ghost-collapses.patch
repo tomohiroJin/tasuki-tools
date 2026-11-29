@@ -1,5 +1,5 @@
 diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
-index 121b52d3..fabd344c 100644
+index 4d63b4e2..4e9d7ddf 100644
 --- a/apps/track-web/src/index.css
 +++ b/apps/track-web/src/index.css
 @@ -162,7 +162,7 @@
@@ -9,5 +9,5 @@ index 121b52d3..fabd344c 100644
 -  visibility: hidden;
 +  display: none;
  }
- /* 場所取りのボタン（`.ui-button` を付けない。本物のボタンの数・位置を測る試験に当たらないように、寸法だけを同じにする） */
- .track-ghost-button {
+ /* 取り消しの行の場所取りと本物を同じ場所に重ねる。本物は上端に置く（場所取りのほうが高くても中が動かない） */
+ .track-undo-slot {

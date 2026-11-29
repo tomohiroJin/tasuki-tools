@@ -1,11 +1,11 @@
 diff --git a/apps/track-web/src/components/NowPanel.tsx b/apps/track-web/src/components/NowPanel.tsx
-index 24c08cf2..c113fbeb 100644
+index 542ea354..7de2bbbf 100644
 --- a/apps/track-web/src/components/NowPanel.tsx
 +++ b/apps/track-web/src/components/NowPanel.tsx
-@@ -111,7 +111,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
-         </p>
-       ) : (
-         // 取り消しの行も、出ていないときに場所を取る（見えず・読み上げず・押せない）
+@@ -106,7 +106,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
+       {/* 取り消しの行: 場所取り（最も長い文の高さ）を常に置き、出るときは同じ場所に本物を重ねる。
+           本物のほうが低くても、出入りで欄の高さが変わらない */}
+       <div className="track-undo-slot">
 -        <p className="track-ghost-undo" aria-hidden="true" inert>
 +        <p className="track-ghost-undo-gone" aria-hidden="true" inert>
            <Ghost as="span" className="track-ghost-undo-note" text={LONGEST_UNDO_NOTE} />

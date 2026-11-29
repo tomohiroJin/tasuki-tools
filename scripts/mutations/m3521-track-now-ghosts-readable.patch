@@ -1,5 +1,5 @@
 diff --git a/apps/track-web/src/components/NowPanel.tsx b/apps/track-web/src/components/NowPanel.tsx
-index 24c08cf2..2d69d398 100644
+index 542ea354..bdaa036c 100644
 --- a/apps/track-web/src/components/NowPanel.tsx
 +++ b/apps/track-web/src/components/NowPanel.tsx
 @@ -62,7 +62,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
@@ -10,4 +10,4 @@ index 24c08cf2..2d69d398 100644
 +        <div className="track-now-ghosts" inert>
            <div className="ui-stack">
              <Ghost as="p" className="track-ghost-name" text="　" />
-             <Ghost as="p" className="track-ghost-elapsed" text="0:00:00" />
+             <p className="track-ghost-elapsed">
