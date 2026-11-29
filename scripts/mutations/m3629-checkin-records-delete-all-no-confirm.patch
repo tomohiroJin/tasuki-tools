@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index 59ae2e5d..1a89ff5f 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -163,7 +163,7 @@ function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
+   if (!asking) {
+     return (
+       <div className="records-actions">
+-        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
++        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
+           {RECORDS_DELETE_ALL_BUTTON}
+         </button>
+       </div>

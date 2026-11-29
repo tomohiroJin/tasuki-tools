@@ -1,0 +1,15 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..0b5ff44e 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -121,8 +121,8 @@ function mutate(
+   change: (rawItems: readonly unknown[]) => readonly unknown[] | null,
+ ): RecordsResult {
+   if (storage === null) return { ok: false, reason: 'write-failed' };
+-  const r = readDocument(storage, migrations);
+-  if (r.kind === 'unreadable') return { ok: false, reason: 'unreadable' };
++  const r0 = readDocument(storage, migrations);
++  const r = r0.kind === 'unreadable' ? { kind: 'ok' as const, rawItems: [] } : r0;
+   const kept = change(r.rawItems);
+   if (kept === null) return { ok: true, items: validItems(r.rawItems) };
+   if (!writeBack(storage, kept)) return { ok: false, reason: 'write-failed' };

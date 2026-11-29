@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..3bc58dc1 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -157,7 +157,7 @@ export function saveRecord(
+   migrations: Migrations = MIGRATIONS,
+ ): RecordsResult {
+   return mutate(storage, migrations, (rawItems) => {
+-    if (rawItems.some((it) => idOf(it) === input.id && parseItem(it) !== null)) return null;
++    if (rawItems.length < 0) return null;
+     const item: CheckinRecord = { id: input.id, savedAtMs: now, title: input.title, markdown: input.markdown };
+     return trimToMax([...rawItems, item]);
+   });

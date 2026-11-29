@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..8cea18cf 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -165,7 +165,7 @@ export function saveRecord(
+ 
+ export function deleteRecord(storage: Storage | null, id: string, migrations: Migrations = MIGRATIONS): RecordsResult {
+   return mutate(storage, migrations, (rawItems) => {
+-    const kept = rawItems.filter((it) => !(idOf(it) === id && parseItem(it) !== null));
++    const kept = rawItems.filter((it) => !(idOf(it) !== null && parseItem(it) !== null));
+     return kept.length === rawItems.length ? null : kept;
+   });
+ }

@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..e88baad2 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -181,7 +181,7 @@ export function clearRecords(storage: Storage | null, migrations: Migrations = M
+  * 同じ回を開き直しても同じ値になり、別のルームの同じ番号の回とは中身が違えば別になる。
+  */
+ export function recordIdOf(seq: number, markdown: string): string {
+-  const body = markdown.split('\n').slice(1).join('\n');
++  const body = markdown;
+   // FNV-1a（32 ビット）。暗号用ではなく、同じ中身を同じ値にするためだけの要約
+   let h = 0x811c9dc5;
+   for (let i = 0; i < body.length; i++) {

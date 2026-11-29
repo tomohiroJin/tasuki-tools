@@ -310,6 +310,9 @@ const RESERVED_3020_3039 =
 const RESERVED_3300_3319 =
   "**対応表より後に足した変異。** 3300〜3319 は #670（カットインの共通部品）に割り当てた範囲（最初は 2950〜2969 を予約したが、先にマージされた #669 と重なったので付け直した）。";
 
+const RESERVED_3620_3639 =
+  "**対応表より後に足した変異。** 3620〜3639 は #671（Check-in Cards の開いた回を端末に残す記録）に割り当てた範囲。";
+
 const RESERVED_2990_3019 =
   "**対応表より後に足した変異。** 2990〜3019 は #670（poker の開票へのカットインの配線と第 2 段の場面）に割り当てた範囲。";
 
@@ -16081,5 +16084,85 @@ export const MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/track-room.test.tsx"],
     note: RESERVED_3210_3229 + " " + "#476 第 2 段 PR C。休憩が長く続いたときも、通知の題が「同じ作業が…」になる。",
+  },
+  {
+    id: 3620,
+    label: "端末の記録の上限が 50 件でなく 51 件になる",
+    patch: "m3620-checkin-records-max-off-by-one.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts"],
+    note: RESERVED_3620_3639 + " " + "#671。記録の上限が 1 件ずれ、設計の件数と端末に残る量が合わなくなる。",
+  },
+  {
+    id: 3621,
+    label: "上限を超えたとき、一番古い記録でなく一番新しい記録を落とす",
+    patch: "m3621-checkin-records-trim-drops-newest.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts"],
+    note: RESERVED_3620_3639 + " " + "#671。いま開いた回の記録が、残した直後に消える。",
+  },
+  {
+    id: 3622,
+    label: "同じ回の記録を、すでにあっても二重に足す",
+    patch: "m3622-checkin-records-duplicate-id-appended.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts"],
+    note: RESERVED_3620_3639 + " " + "#671。画面を開き直すたびに同じ回の記録が増える。",
+  },
+  {
+    id: 3623,
+    label: "読めない保存を空として扱い、残すときに上書きする",
+    patch: "m3623-checkin-records-unreadable-overwritten.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts", "tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671。壊れた（新しい版の）保存を、残した 1 件で上書きして過去の記録を失う。",
+  },
+  {
+    id: 3624,
+    label: "回の識別に Markdown の見出しの日時の行を含める",
+    patch: "m3624-checkin-records-id-includes-date-line.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts"],
+    note: RESERVED_3620_3639 + " " + "#671。開き直すと受け取った時刻が変わるので、同じ回の記録が分を跨ぐたびに増える。",
+  },
+  {
+    id: 3625,
+    label: "回の識別が回の番号を使わない",
+    patch: "m3625-checkin-records-id-ignores-seq.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts"],
+    note: RESERVED_3620_3639 + " " + "#671。同じ結果の別の回が同じ回として扱われ、記録が落ちる。",
+  },
+  {
+    id: 3626,
+    label: "1 件消すとき、指した記録でなくすべての記録を消す",
+    patch: "m3626-checkin-records-delete-drops-all.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts", "tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671。1 件消したつもりで、すべての記録が消える。",
+  },
+  {
+    id: 3627,
+    label: "記録の一覧が新しい順でなく古い順に並ぶ",
+    patch: "m3627-checkin-records-oldest-first.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records-store.test.ts", "tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671。一番新しい記録が一覧の末尾に埋もれる。",
+  },
+  {
+    id: 3628,
+    label: "記録の画面の URL が、戻る道のルームのコードを捨てる",
+    patch: "m3628-checkin-history-route-drops-room.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/router.test.ts"],
+    note: RESERVED_3620_3639 + " " + "#671。記録の画面から、いたルームへ戻れず最初の画面へ出る。",
+  },
+  {
+    id: 3629,
+    label: "「全部消す」が確かめを出さずにすぐ消す",
+    patch: "m3629-checkin-records-delete-all-no-confirm.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671。押し間違いで、端末のすべての記録が確かめなしに消える。",
   },
 ];

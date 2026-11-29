@@ -1,0 +1,11 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..3ef8d7e4 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -188,5 +188,5 @@ export function recordIdOf(seq: number, markdown: string): string {
+     h ^= body.charCodeAt(i);
+     h = Math.imul(h, 0x01000193) >>> 0;
+   }
+-  return `${seq}-${h.toString(36)}`;
++  return `${seq * 0}-${h.toString(36)}`;
+ }
