@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 46c787f0..2ca2e6ae 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -190,7 +190,7 @@ export function saveRecord(
+ 
+ /** 端末の保存が使える（あり・読める）か。使えないときは画面が「記録を残せません」を出す */
+ export function isRecordable(storage: Storage | null): boolean {
+-  return storage !== null && readDocument(storage, MIGRATIONS).kind === 'ok';
++  return storage !== null;
+ }
+ 
+ export function deleteRecord(storage: Storage | null, id: string, migrations: Migrations = MIGRATIONS): RecordsResult {

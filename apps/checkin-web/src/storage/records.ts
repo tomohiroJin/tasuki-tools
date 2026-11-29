@@ -5,7 +5,7 @@
  * 作法は `apps/roulette-web/src/storage/regulars.ts` と同じ。
  *
  * 1 件は `{ id, savedAtMs, title, markdown }` だけ。`markdown` は「Markdown でコピー」と同じ文字列で、
- * 構造（票や名前の配列）は持たない。**ルームのコード・ルーム名は残さない**（識別にも使わない・`recordIdOf`）。
+ * 構造（票や名前の配列）は持たない。**ルームのコード・ルーム名は残さない**（二重の比べにも使わない・`saveRecord`）。
  */
 
 export const RECORDS_KEY = 'tasuki.checkin.records';
@@ -146,21 +146,51 @@ function trimToMax(items: readonly unknown[]): readonly unknown[] {
   return items.filter((_, index) => !drop.has(index));
 }
 
+/** 同じ結果とみなす幅。いちばん新しい 1 件を残してからこの間は、同じ中身を残し直さない */
+export const DUPLICATE_WINDOW_MS = 6 * 60 * 60 * 1000;
+
 /**
- * 回を 1 件残す。同じ `id` が既にあれば何も書かない（最初の時刻と中身のまま。開き直しても増えない）。
+ * 比べに使う中身。Markdown の先頭の行（書き出した日時の見出し）を除く。
+ * 開き直すと受け取った時刻が変わるので、日時の行は比べない。ルームのコード・ルーム名は元から持たない。
+ */
+export function bodyOf(markdown: string): string {
+  return markdown.split('\n').slice(1).join('\n');
+}
+
+/**
+ * 組み立てる ID の既定。`crypto.randomUUID` は安全でない文脈（http の LAN など）で未定義なので、
+ * 無ければ時刻と乱数から作る（保存の関数は投げない）。
+ */
+export function defaultNewId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * 回を 1 件残す。**いちばん新しい 1 件とだけ比べ**、日時の行を除いた中身が同じで、その 1 件を残してから
+ * `DUPLICATE_WINDOW_MS` 以内なら何も書かない（開き直し・再接続で増えない）。それ以外は残す。
  * 上限を超えたら残した時刻の古いものから落とす。
  */
 export function saveRecord(
   storage: Storage | null,
-  input: { id: string; title: string; markdown: string },
+  input: { title: string; markdown: string },
   now: number = Date.now(),
+  newId: () => string = defaultNewId,
   migrations: Migrations = MIGRATIONS,
 ): RecordsResult {
   return mutate(storage, migrations, (rawItems) => {
-    if (rawItems.some((it) => idOf(it) === input.id && parseItem(it) !== null)) return null;
-    const item: CheckinRecord = { id: input.id, savedAtMs: now, title: input.title, markdown: input.markdown };
+    const newest = validItems(rawItems)[0];
+    if (newest !== undefined && bodyOf(newest.markdown) === bodyOf(input.markdown) && Math.abs(now - newest.savedAtMs) <= DUPLICATE_WINDOW_MS) {
+      return null;
+    }
+    const item: CheckinRecord = { id: newId(), savedAtMs: now, title: input.title, markdown: input.markdown };
     return trimToMax([...rawItems, item]);
   });
+}
+
+/** 端末の保存が使える（あり・読める）か。使えないときは画面が「記録を残せません」を出す */
+export function isRecordable(storage: Storage | null): boolean {
+  return storage !== null && readDocument(storage, MIGRATIONS).kind === 'ok';
 }
 
 export function deleteRecord(storage: Storage | null, id: string, migrations: Migrations = MIGRATIONS): RecordsResult {
@@ -173,20 +203,4 @@ export function deleteRecord(storage: Storage | null, id: string, migrations: Mi
 /** すべて消す（合わない項目も含めて空にする）。読めない保存は触らない */
 export function clearRecords(storage: Storage | null, migrations: Migrations = MIGRATIONS): RecordsResult {
   return mutate(storage, migrations, (rawItems) => (rawItems.length === 0 ? null : []));
-}
-
-/**
- * 回の識別。**ルームのコード・ルーム名を使わない**（写しにある回の番号と、結果の中身から作る）。
- * 中身は Markdown の見出し（日時の行。開き直すと受け取った時刻が変わる）を除いた本文の短い要約で、
- * 同じ回を開き直しても同じ値になり、別のルームの同じ番号の回とは中身が違えば別になる。
- */
-export function recordIdOf(seq: number, markdown: string): string {
-  const body = markdown.split('\n').slice(1).join('\n');
-  // FNV-1a（32 ビット）。暗号用ではなく、同じ中身を同じ値にするためだけの要約
-  let h = 0x811c9dc5;
-  for (let i = 0; i < body.length; i++) {
-    h ^= body.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return `${seq}-${h.toString(36)}`;
 }

@@ -100,3 +100,4 @@ export const RECORDS_DELETE_ALL_BUTTON = '全部消す';
 export const RECORDS_DELETE_ALL_CONFIRM = 'この端末に残した記録をすべて消しますか。元には戻せません';
 export const RECORDS_DELETE_ALL_YES = '全部消す';
 export const RECORDS_DELETE_ALL_NO = 'やめる';
+export const RECORDS_UNAVAILABLE = 'この端末には記録を残せません';

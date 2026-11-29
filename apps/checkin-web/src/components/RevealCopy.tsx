@@ -8,10 +8,11 @@
  *   やり方を選ぶ画面を開いている間に開いた回は、戻る前の時刻になる）
  * - 失敗の欄は、失敗した試みで開き、成功した試みで閉じる（poker #653・track #476 と同じ作法。失敗の表示は 2 秒で消さない）
  */
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
 import type { MethodId, PileView, Visibility } from '@tasuki/checkin-core';
-import { MD_COPY_BUTTON, MD_COPY_DONE, MD_COPY_FAILED, MD_COPY_MANUAL_FIELD, RECORDS_LINK } from '../copy';
+import { MD_COPY_BUTTON, MD_COPY_DONE, MD_COPY_FAILED, MD_COPY_MANUAL_FIELD, RECORDS_LINK, RECORDS_UNAVAILABLE } from '../copy';
+import { isRecordable, safeLocalStorage } from '../storage/records';
 import type { RevealExport } from '../hooks/use-reveal-export';
 import { revealMarkdown } from '../reveal-markdown';
 import { historyPathFor } from '../router';
@@ -28,6 +29,8 @@ interface Props {
 
 export function RevealCopy({ roomCode, method, visibility, piles, session }: Props) {
   const { at, manualKept, setManualKept } = session;
+  // 端末の保存が使えないときは、残らないことを札の近くで知らせる（#671）
+  const [recordable] = useState(() => isRecordable(safeLocalStorage()));
   const markdown = useMemo(
     () => revealMarkdown({ method, visibility, piles, nowMs: at, tzOffsetMin: -new Date(at).getTimezoneOffset() }),
     [method, visibility, piles, at],
@@ -51,6 +54,7 @@ export function RevealCopy({ roomCode, method, visibility, piles, session }: Pro
         <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)}>
           {RECORDS_LINK}
         </a>
+        {!recordable && <p className="reveal-copy-status">{RECORDS_UNAVAILABLE}</p>}
       </div>
       {manualOpen && (
         <textarea

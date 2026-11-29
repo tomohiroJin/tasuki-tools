@@ -23,6 +23,7 @@ import {
   RECORDS_EMPTY,
   RECORDS_HEADING,
   RECORDS_OPEN_BUTTON,
+  RECORDS_UNAVAILABLE,
   RECORD_MD_FIELD,
   recordOpenLabel,
   recordsCountNote,
@@ -33,6 +34,7 @@ import {
   MAX_RECORDS,
   clearRecords,
   deleteRecord,
+  isRecordable,
   loadRecords,
   safeLocalStorage,
   type CheckinRecord,
@@ -40,6 +42,7 @@ import {
 
 export function Records({ roomCode }: { roomCode: string | null }) {
   const [records, setRecords] = useState<CheckinRecord[]>(() => loadRecords(safeLocalStorage()));
+  const [recordable] = useState(() => isRecordable(safeLocalStorage()));
   const [openId, setOpenId] = useState<string | null>(null);
   // 消せなかったときの知らせ。一覧は残す（読めた記録を隠さない）
   const [deleteFailed, setDeleteFailed] = useState(false);
@@ -74,6 +77,7 @@ export function Records({ roomCode }: { roomCode: string | null }) {
             {RECORDS_DELETE_FAILED}
           </p>
         )}
+        {!recordable && <p className="ui-note">{RECORDS_UNAVAILABLE}</p>}
         {records.length === 0 && <p className="ui-note">{RECORDS_EMPTY}</p>}
         {records.length > 0 && (
           <>

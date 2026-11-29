@@ -1,5 +1,5 @@
 /**
- * 開いた回の端末の記録の保存（#671・設計 §1）。版つき・上限 50 件・同じ回を二重に残さない・
+ * 開いた回の端末の記録の保存（#671・設計 §1）。版つき・上限 50 件・同じ結果を二重に残さない・
  * 読み込みは投げない・読めない保存は上書きしない。
  *
  * @requirements #671（Check-in Cards の記録）
@@ -7,19 +7,24 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CURRENT_VERSION,
+  DUPLICATE_WINDOW_MS,
   MAX_RECORDS,
   RECORDS_KEY,
   clearRecords,
   deleteRecord,
+  isRecordable,
   loadRecords,
-  recordIdOf,
   saveRecord,
   type Migrations,
 } from '../src/storage/records';
 
 beforeEach(() => localStorage.clear());
 
-const input = (id: string, markdown = '## 記録') => ({ id, title: `題 ${id}`, markdown });
+/** 先頭の行は書き出した日時の見出し。本文が `body`。 */
+const md = (body: string, stamp = '2026-11-29 10:00') => `## 記録（${stamp}）\n\n${body}`;
+const input = (body: string, stamp?: string) => ({ title: `題 ${body}`, markdown: md(body, stamp) });
+/** id を指定して残す（本文は id と同じにして、別の記録として扱われるようにする） */
+const put = (id: string, at: number) => saveRecord(localStorage, input(id), at, () => id);
 const stored = (): unknown => JSON.parse(localStorage.getItem(RECORDS_KEY) ?? 'null');
 
 /** 書き込みが投げる保存（容量超過・保存禁止） */
@@ -38,11 +43,11 @@ function throwingStorage(): Storage {
 
 describe('保存と読み込み', () => {
   it('Given 空の保存 / When 1 件残す / Then 版つきで書かれ、新しい順に読める', () => {
-    const r = saveRecord(localStorage, input('R1:1'), 1000);
-    expect(r).toEqual({ ok: true, items: [{ id: 'R1:1', savedAtMs: 1000, title: '題 R1:1', markdown: '## 記録' }] });
-    expect(stored()).toMatchObject({ version: CURRENT_VERSION, items: [{ id: 'R1:1' }] });
-    saveRecord(localStorage, input('R1:2'), 2000);
-    expect(loadRecords(localStorage).map((x) => x.id)).toEqual(['R1:2', 'R1:1']);
+    const r = put('a', 1000);
+    expect(r).toEqual({ ok: true, items: [{ id: 'a', savedAtMs: 1000, title: '題 a', markdown: md('a') }] });
+    expect(stored()).toMatchObject({ version: CURRENT_VERSION, items: [{ id: 'a' }] });
+    put('b', 2000);
+    expect(loadRecords(localStorage).map((x) => x.id)).toEqual(['b', 'a']);
   });
 
   it('Given 保存が無い・null の保存 / When 読む / Then 空', () => {
@@ -51,36 +56,53 @@ describe('保存と読み込み', () => {
   });
 });
 
-describe('同じ回を二重に残さない', () => {
-  it('Given 同じ id を残した / When もう一度残す / Then 増えず、最初の時刻と中身のまま書き換えない', () => {
-    saveRecord(localStorage, input('R1:1', '## 最初'), 1000);
+describe('同じ結果を二重に残さない（いちばん新しい 1 件と、日時の行を除いた中身と、6 時間で比べる）', () => {
+  it('Given 同じ中身（見出しの日時だけ違う）を残した / When 6 時間以内にもう一度残す / Then 増えず、最初の時刻と中身のまま書き換えない', () => {
+    saveRecord(localStorage, input('x', '2026-11-29 10:00'), 1000, () => 'first');
     const before = localStorage.getItem(RECORDS_KEY);
-    const r = saveRecord(localStorage, input('R1:1', '## 開き直した'), 9000);
-    expect(r.ok && r.items).toEqual([{ id: 'R1:1', savedAtMs: 1000, title: '題 R1:1', markdown: '## 最初' }]);
+    const r = saveRecord(localStorage, input('x', '2026-11-29 11:30'), 1000 + DUPLICATE_WINDOW_MS, () => 'second');
+    expect(r.ok && r.items.map((x) => x.id)).toEqual(['first']);
     expect(localStorage.getItem(RECORDS_KEY)).toBe(before);
   });
-});
 
-describe('回の識別（ルームのコードを使わない）', () => {
-  const body = '### チェックイン: 今日の天気\n\n公開の仕方: 名前つき\n\n- 晴れ: 1 人';
-  const withHead = (stamp: string) => `## チェックイン・チェックアウトの記録（${stamp}）\n\n${body}`;
-
-  it('Given 同じ回を開き直した（見出しの日時だけ違う） / When 識別を作る / Then 同じ', () => {
-    expect(recordIdOf(3, withHead('2026-11-29 10:00'))).toBe(recordIdOf(3, withHead('2026-11-29 11:30')));
+  it('Given 同じ中身 / When 6 時間を過ぎてから残す / Then 別の回として増える', () => {
+    saveRecord(localStorage, input('x'), 1000, () => 'first');
+    saveRecord(localStorage, input('x'), 1000 + DUPLICATE_WINDOW_MS + 1, () => 'second');
+    expect(loadRecords(localStorage).map((x) => x.id)).toEqual(['second', 'first']);
   });
 
-  it('Given 回の番号が違う・中身が違う / When 識別を作る / Then 別', () => {
-    const id = recordIdOf(3, withHead('2026-11-29 10:00'));
-    expect(recordIdOf(4, withHead('2026-11-29 10:00'))).not.toBe(id);
-    expect(recordIdOf(3, withHead('2026-11-29 10:00').replace('晴れ', '雨'))).not.toBe(id);
+  it('Given 中身が違う / When すぐ残す / Then 別の回として増える', () => {
+    saveRecord(localStorage, input('x'), 1000, () => 'first');
+    saveRecord(localStorage, input('y'), 1001, () => 'second');
+    expect(loadRecords(localStorage)).toHaveLength(2);
+  });
+
+  it('Given 同じ中身が 2 件目より前にある / When 別の中身を挟んで同じ中身を残す / Then いちばん新しい 1 件とだけ比べるので増える', () => {
+    saveRecord(localStorage, input('x'), 1000, () => 'a');
+    saveRecord(localStorage, input('y'), 2000, () => 'b');
+    saveRecord(localStorage, input('x'), 3000, () => 'c');
+    expect(loadRecords(localStorage).map((r) => r.id)).toEqual(['c', 'b', 'a']);
+  });
+
+  it('Given 中身が本文でなく見出しの行だけ違う / When 比べる / Then 見出しの行は比べない', () => {
+    saveRecord(localStorage, { title: 't', markdown: '## 一\n本文' }, 1000, () => 'a');
+    saveRecord(localStorage, { title: 't', markdown: '## 二\n本文' }, 2000, () => 'b');
+    expect(loadRecords(localStorage)).toHaveLength(1);
+  });
+
+  it('Given 残した記録を消した / When 同じ中身をもう一度残す / Then また残せる', () => {
+    saveRecord(localStorage, input('x'), 1000, () => 'a');
+    deleteRecord(localStorage, 'a');
+    expect(saveRecord(localStorage, input('x'), 2000, () => 'b').ok).toBe(true);
+    expect(loadRecords(localStorage).map((r) => r.id)).toEqual(['b']);
   });
 });
 
 describe('上限', () => {
   it('Given 上限まで残した / When もう 1 件残す / Then 一番古い 1 件が落ち、新しいものが残る', () => {
-    for (let i = 0; i < MAX_RECORDS; i++) saveRecord(localStorage, input(`r${i}`), 1000 + i);
+    for (let i = 0; i < MAX_RECORDS; i++) put(`r${i}`, 1000 + i);
     expect(loadRecords(localStorage)).toHaveLength(MAX_RECORDS);
-    const r = saveRecord(localStorage, input('new'), 5000);
+    const r = put('new', 5000);
     expect(r.ok).toBe(true);
     const ids = loadRecords(localStorage).map((x) => x.id);
     expect(ids).toHaveLength(MAX_RECORDS);
@@ -94,9 +116,9 @@ describe('上限', () => {
   });
 
   it('Given 残した時刻が前後する / When 上限を超える / Then 並びでなく時刻の一番古いものが落ちる', () => {
-    saveRecord(localStorage, input('old'), 10);
-    for (let i = 1; i < MAX_RECORDS; i++) saveRecord(localStorage, input(`r${i}`), 1000 + i);
-    saveRecord(localStorage, input('late'), 3000);
+    put('old', 10);
+    for (let i = 1; i < MAX_RECORDS; i++) put(`r${i}`, 1000 + i);
+    put('late', 3000);
     const ids = loadRecords(localStorage).map((x) => x.id);
     expect(ids).not.toContain('old');
     expect(ids).toContain('late');
@@ -126,7 +148,7 @@ describe('壊れた中身・読めない保存', () => {
   it('Given 壊れた JSON / When 読む / Then 投げずに空、残そうとしても上書きしない', () => {
     localStorage.setItem(RECORDS_KEY, '{broken');
     expect(loadRecords(localStorage)).toEqual([]);
-    expect(saveRecord(localStorage, input('x'), 1)).toEqual({ ok: false, reason: 'unreadable' });
+    expect(put('x', 1)).toEqual({ ok: false, reason: 'unreadable' });
     expect(deleteRecord(localStorage, 'x')).toEqual({ ok: false, reason: 'unreadable' });
     expect(clearRecords(localStorage)).toEqual({ ok: false, reason: 'unreadable' });
     expect(localStorage.getItem(RECORDS_KEY)).toBe('{broken');
@@ -136,14 +158,14 @@ describe('壊れた中身・読めない保存', () => {
     const text = JSON.stringify({ version: 99, items: [] });
     localStorage.setItem(RECORDS_KEY, text);
     expect(loadRecords(localStorage)).toEqual([]);
-    expect(saveRecord(localStorage, input('x'), 1)).toEqual({ ok: false, reason: 'unreadable' });
+    expect(put('x', 1)).toEqual({ ok: false, reason: 'unreadable' });
     expect(localStorage.getItem(RECORDS_KEY)).toBe(text);
   });
 
   it('Given 合わない項目がある保存 / When 別の記録を残す / Then 合わない項目は消さずに書き戻す', () => {
     localStorage.setItem(RECORDS_KEY, JSON.stringify({ version: 1, items: [{ weird: true }] }));
-    saveRecord(localStorage, input('x'), 1);
-    expect((stored() as { items: unknown[] }).items).toEqual([{ weird: true }, { id: 'x', savedAtMs: 1, title: '題 x', markdown: '## 記録' }]);
+    put('x', 1);
+    expect((stored() as { items: unknown[] }).items).toEqual([{ weird: true }, { id: 'x', savedAtMs: 1, title: '題 x', markdown: md('x') }]);
   });
 
   it('Given 旧い版 / When 移行の表がある / Then 最新の形へ移して読む', () => {
@@ -169,31 +191,38 @@ describe('壊れた中身・読めない保存', () => {
   });
 });
 
+describe('保存が使えるか', () => {
+  it('Given 空・読める保存 / Then 使える', () => {
+    expect(isRecordable(localStorage)).toBe(true);
+    put('a', 1);
+    expect(isRecordable(localStorage)).toBe(true);
+  });
+
+  it('Given 保存禁止（null）・壊れた保存 / Then 使えない', () => {
+    expect(isRecordable(null)).toBe(false);
+    localStorage.setItem(RECORDS_KEY, '{broken');
+    expect(isRecordable(localStorage)).toBe(false);
+  });
+});
+
 describe('消す', () => {
   it('Given 3 件 / When 1 件消す / Then その 1 件だけが無くなる', () => {
-    for (const id of ['a', 'b', 'c']) saveRecord(localStorage, input(id), 1);
+    for (const id of ['a', 'b', 'c']) put(id, 1);
     const r = deleteRecord(localStorage, 'b');
     expect(r.ok && r.items.map((x) => x.id).sort()).toEqual(['a', 'c']);
     expect(loadRecords(localStorage).map((x) => x.id).sort()).toEqual(['a', 'c']);
   });
 
   it('Given 無い id / When 消す / Then 何も変えず ok', () => {
-    saveRecord(localStorage, input('a'), 1);
+    put('a', 1);
     const before = localStorage.getItem(RECORDS_KEY);
     expect(deleteRecord(localStorage, 'zzz').ok).toBe(true);
     expect(localStorage.getItem(RECORDS_KEY)).toBe(before);
   });
 
   it('Given 3 件 / When すべて消す / Then 0 件', () => {
-    for (const id of ['a', 'b', 'c']) saveRecord(localStorage, input(id), 1);
+    for (const id of ['a', 'b', 'c']) put(id, 1);
     expect(clearRecords(localStorage)).toEqual({ ok: true, items: [] });
     expect(loadRecords(localStorage)).toEqual([]);
-  });
-
-  it('Given 消した回 / When 同じ回をもう一度残す / Then また残せる（消すと二重の判定も消える）', () => {
-    saveRecord(localStorage, input('a'), 1);
-    deleteRecord(localStorage, 'a');
-    expect(saveRecord(localStorage, input('a'), 2).ok).toBe(true);
-    expect(loadRecords(localStorage)).toHaveLength(1);
   });
 });

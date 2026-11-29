@@ -22,6 +22,7 @@ import {
   RECORDS_HEADING,
   RECORDS_LINK,
   RECORDS_OPEN_BUTTON,
+  RECORDS_UNAVAILABLE,
   RECORD_MD_FIELD,
 } from '../src/copy';
 import { revealMarkdown } from '../src/reveal-markdown';
@@ -48,10 +49,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const add = (id: string, savedAtMs: number, markdown = `## 記録 ${id}\n\n- 晴れ: 1 人`) =>
-  saveRecord(localStorage, { id, title: `チェックイン: ${id}`, markdown }, savedAtMs);
+const add = (id: string, savedAtMs: number, markdown = `## 記録\n\n${id}: 晴れ 1 人`) =>
+  saveRecord(localStorage, { title: `チェックイン: ${id}`, markdown }, savedAtMs, () => id);
 
 describe('記録の画面', () => {
+  it('Given 読める保存 / When 開く / Then 残せない旨は出ない', () => {
+    render(<Records roomCode={null} />);
+    expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
+  });
+
+  it('Given 壊れた保存（読めない） / When 開く / Then 「この端末には記録を残せません」が出る', () => {
+    localStorage.setItem(RECORDS_KEY, '{broken');
+    render(<Records roomCode={null} />);
+    expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
+  });
+
   it('Given 記録が 0 件 / When 開く / Then 空の文言が出て、すべて消すは出ない', () => {
     render(<Records roomCode={null} />);
     expect(screen.getByRole('heading', { level: 1, name: RECORDS_HEADING })).toBeInTheDocument();
@@ -218,7 +230,7 @@ describe('札が開いたときに残る', () => {
     expect(records[0]).toMatchObject({ savedAtMs: at, markdown: expected });
     expect(records[0]!.title).toContain('今日の天気');
     expect(localStorage.getItem(RECORDS_KEY)).not.toContain('R1');
-    expect(records[0]!.id).not.toContain('R1');
+    expect(JSON.stringify(records[0])).not.toContain('R1');
   });
 
   it('Given 残った回 / When 画面を開き直す・山が届き直す / Then 増えない', () => {
@@ -233,11 +245,28 @@ describe('札が開いたときに残る', () => {
     expect(loadRecords(localStorage)).toHaveLength(1);
   });
 
-  it('Given 次の回も開く / When もう一回 / Then 2 件になる', () => {
+  it('Given 次の回も開く / When 結果が違う / Then 2 件になる（同じ結果は 6 時間以内なら 1 件のまま）', () => {
     enter();
     deliver('revealed', 1);
     deliver('revealed', 2);
+    expect(loadRecords(localStorage)).toHaveLength(1);
+    const s = openCheckin();
+    const other = namedPiles.map((p, i) => (i === 1 ? { card: 'cloudy', count: 1, names: ['ゆう'] } : { ...p, count: i === 0 ? 1 : 0, names: i === 0 ? ['あや'] : [] }));
+    act(() => latestSocket().deliver({ type: 'checkin', state: { ...s, round: { ...s.round, seq: 3, status: 'revealed', seats, piles: other } } }));
     expect(loadRecords(localStorage)).toHaveLength(2);
+  });
+
+  it('Given 端末の保存が読めない / When 札が開く・記録の画面を開く / Then 残せない旨が札の近くと記録の画面に出る', () => {
+    localStorage.setItem(RECORDS_KEY, '{broken');
+    enter();
+    deliver('revealed', 1);
+    expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
+  });
+
+  it('Given 端末の保存が読める / When 札が開く / Then 残せない旨は出ない', () => {
+    enter();
+    deliver('revealed', 1);
+    expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
   });
 
   it('Given 読めない保存 / When 札が開く / Then 画面は止まらず、保存は上書きしない', () => {
