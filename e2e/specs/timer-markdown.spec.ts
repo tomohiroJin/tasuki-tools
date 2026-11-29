@@ -62,7 +62,7 @@ test('完了画面と保存済み履歴から同じ Markdown をコピーでき�
 
   await page.goto('/');
   await page.getByRole('button', { name: '記録を見る' }).click();
-  await page.getByRole('link', { name: 'TDD Mob Pro Timer' }).click();
+  await page.getByRole('link', { name: 'TDD Mob Pro Timer の記録' }).click();
   // 完了記録がもう持っているドライバー別の回数と周回数を出す（#671）
   await expect(page.getByText('ドライバーの回数').locator('xpath=following-sibling::dd')).toContainText('Markdown Host 1回');
   await expect(page.getByText('周回数').locator('xpath=following-sibling::dd')).toHaveText('0周');

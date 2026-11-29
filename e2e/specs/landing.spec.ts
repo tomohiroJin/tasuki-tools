@@ -267,9 +267,9 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
     await page.getByRole('button', { name: '記録を見る' }).click();
     await expect(page.getByRole('link', { name: 'Planning Poker' }), '記録を持たない道具').toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Topic Board' }), '記録を持たない道具').toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Uchiwake' }), 'track の道').toHaveAttribute('href', '/track/?view=saved');
+    await expect(page.getByRole('link', { name: 'Uchiwake の記録' }), 'track の道').toHaveAttribute('href', '/track/?view=saved');
     // timer の道をたどる
-    await page.getByRole('link', { name: 'TDD Mob Pro Timer' }).click();
+    await page.getByRole('link', { name: 'TDD Mob Pro Timer の記録' }).click();
 
     // Then その1: timer の履歴が実際に描画されている。
     //             **パスまで見る** —— 玄関へ縮退していればこの見出しは無いが、
@@ -305,7 +305,7 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
 
     // When: 選択画面の記録への入口をたどる
     await page.getByRole('button', { name: '記録を見る' }).click();
-    await page.getByRole('link', { name: 'TDD Mob Pro Timer' }).click();
+    await page.getByRole('link', { name: 'TDD Mob Pro Timer の記録' }).click();
 
     // Then その1: 履歴が出て、**どのルームから来たかを URL が運んでいる**
     await expect

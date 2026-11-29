@@ -41,7 +41,7 @@ export function HistoryLink({ roomCode }: HistoryLinkProps) {
           {paths.map((path) => (
             <li key={path.id}>
               <a className="ui-button ui-button--quiet" href={path.href}>
-                {path.name}
+                {path.name}の記録
               </a>
             </li>
           ))}

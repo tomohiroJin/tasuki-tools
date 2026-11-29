@@ -18,6 +18,11 @@ function toolOf(id: string) {
   return tool;
 }
 
+/** 記録の道の読み上げ名。札の名前と重ならない（行き先が違うのに同じ名前だと、読み上げで見分けられない・WCAG 2.4.4）。 */
+function pathName(id: string): string {
+  return `${toolOf(id).name}の記録`;
+}
+
 function openMenu(): void {
   fireEvent.click(screen.getByRole('button', { name: '記録を見る' }));
 }
@@ -43,13 +48,21 @@ describe('HistoryLink（端末の記録への入口）', () => {
     expect(screen.queryAllByRole('link')).toEqual([]);
   });
 
+  it('Given 開いた / When 道の名前を読む / Then どの道の名前も、札の名前そのものとは重ならない', () => {
+    render(<HistoryLink roomCode={null} />);
+    openMenu();
+
+    const names = screen.getAllByRole('link').map((a) => a.textContent);
+    for (const tool of TOOLS) expect(names).not.toContain(tool.name);
+  });
+
   it('Given 開いた / When 道を読む / Then 記録を持つ道具だけが TOOLS の順で並ぶ（poker・topic は無い）', () => {
     render(<HistoryLink roomCode={null} />);
     openMenu();
 
     const names = within(screen.getByRole('list')).getAllByRole('link').map((a) => a.textContent);
     expect(names).toEqual(
-      ['timer', 'roulette', 'agenda', 'checkin', 'track'].map((id) => toolOf(id).name),
+      ['timer', 'roulette', 'agenda', 'checkin', 'track'].map((id) => pathName(id)),
     );
   });
 
@@ -57,15 +70,15 @@ describe('HistoryLink（端末の記録への入口）', () => {
     render(<HistoryLink roomCode={null} />);
     openMenu();
 
-    expect(screen.getByRole('link', { name: toolOf('timer').name })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: pathName('timer') })).toHaveAttribute(
       'href',
       `${toolOf('timer').href}?view=history`,
     );
-    expect(screen.getByRole('link', { name: toolOf('agenda').name })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: pathName('agenda') })).toHaveAttribute(
       'href',
       `${toolOf('agenda').href}?view=history`,
     );
-    expect(screen.getByRole('link', { name: toolOf('track').name })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: pathName('track') })).toHaveAttribute(
       'href',
       `${toolOf('track').href}?view=saved`,
     );
@@ -76,11 +89,11 @@ describe('HistoryLink（端末の記録への入口）', () => {
     openMenu();
 
     const room = '%E6%9C%9D%E4%BC%9A%E3%83%A2%E3%83%96-a1b2';
-    expect(screen.getByRole('link', { name: toolOf('timer').name })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: pathName('timer') })).toHaveAttribute(
       'href',
       `${toolOf('timer').href}?view=history&room=${room}`,
     );
-    expect(screen.getByRole('link', { name: toolOf('track').name })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: pathName('track') })).toHaveAttribute(
       'href',
       `${toolOf('track').href}?view=saved&room=${room}`,
     );
@@ -89,7 +102,7 @@ describe('HistoryLink（端末の記録への入口）', () => {
 
 describe('「記録を見る」の文言', () => {
   it('Given 入口の文言 / When 書体の常用の層に当てる / Then 外れる字は無い', () => {
-    expect(outsideBase(['記録を見る'])).toEqual([]);
+    expect(outsideBase(['記録を見る', 'の記録'])).toEqual([]);
   });
 });
 
