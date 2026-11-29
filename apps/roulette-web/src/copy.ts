@@ -153,7 +153,48 @@ export const RESULT_COPY_BUTTON = '結果をコピー';
 export const RESULT_COPY_DONE = 'コピーしました';
 export const RESULT_COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください。';
 export const RESULT_COPY_MANUAL_FIELD = '手動コピー用の Markdown';
+/** 結果の近くに置く、この端末の記録（#671）への道 */
+export const HISTORY_LINK = 'この端末の記録を見る';
 export const RESULT_MD_HEADING = '進行役ルーレットの結果';
 export const RESULT_MD_MODE = '決め方';
 export const RESULT_MD_PICKED = '選ばれた人';
 export const RESULT_MD_ORDER = '順番';
+
+// この端末の記録の画面（#671）。見出し・空の文言・消す操作
+export const HISTORY_HEADING = 'この端末の記録';
+export const HISTORY_WHERE = 'この端末だけ';
+export const HISTORY_BACK_HOME = '玄関へ戻る';
+export const HISTORY_BACK_ROOM = 'ルームへ戻る';
+export const HISTORY_EMPTY = 'まだ記録がありません。ルーレットで結果が出ると、ここに残ります';
+export const historyCountNote = (n: number, max: number): string => `${n} 件（${max} 件まで。古いものから消えます）`;
+/** 一覧の 1 行。日時・見出し */
+export const historyItemText = (when: string, title: string): string => `${when}　${title}`;
+export const HISTORY_OPEN_BUTTON = '開く';
+export const HISTORY_CLOSE_BUTTON = '閉じる';
+export const historyOpenLabel = (when: string): string => `${when} の記録を開く`;
+export const HISTORY_COPY_BUTTON = 'Markdown でコピー';
+export const HISTORY_COPY_DONE = 'コピーしました';
+export const HISTORY_COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください。';
+export const HISTORY_COPY_MANUAL_FIELD = '手動コピー用の Markdown';
+export const HISTORY_MARKDOWN_FIELD = '記録の Markdown';
+export const HISTORY_DELETE_BUTTON = 'この記録を消す';
+export const HISTORY_DELETE_ALL_BUTTON = 'すべて消す';
+export const HISTORY_DELETE_ALL_CONFIRM = 'この端末の記録をすべて消しますか。元には戻せません';
+export const HISTORY_DELETE_ALL_NO = 'やめる';
+export const HISTORY_DELETE_ALL_YES = 'すべて消す';
+export const HISTORY_DELETE_FAILED = '消せませんでした。この端末に書き込めないか、保存を読めません';
+/** 記録の見出し（一覧の 1 行・決め方と決まった人数） */
+export const recordTitleText = (modeName: string, count: number): string => `${modeName}・${count} 人`;
+
+// 最近のメンツ（#672）。回したときの名前の列と決め方を、この端末に 5 件まで残す
+export const RECENT_HEADING = '最近のメンツ';
+export const RECENT_EMPTY = '回すと、入れていた名前がここに残ります';
+export const recentNamesText = (names: readonly string[]): string => names.join('、');
+export const recentSettingText = (modeName: string, pickCount: number | null): string =>
+  pickCount === null ? modeName : `${modeName}・${pickCount} 人`;
+export const RECENT_RESTORE_BUTTON = '戻す';
+export const RECENT_DELETE_BUTTON = '消す';
+export const recentRestoreLabel = (names: string): string => `${names} を戻す`;
+export const recentDeleteLabel = (names: string): string => `${names} を最近のメンツから消す`;
+export const recentDeletedText = (names: string): string => `${names} を消しました`;
+export const RECENT_DELETE_FAILED = '消せませんでした。この端末に書き込めないか、保存を読めません';
