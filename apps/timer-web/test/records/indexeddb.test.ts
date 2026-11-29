@@ -6,7 +6,7 @@
  * `loadRecords` が触る分だけの最小のスタブに差し替えて、実物の `loadRecords` を通す。
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { loadRecords } from "../../src/records/indexeddb.js";
+import { clearRecords, loadRecords } from "../../src/records/indexeddb.js";
 
 /** 成功の通知を次の tick で起こすだけの、IDBRequest の最小の代役。 */
 function succeedLater<T>(result: T): { result: T; onsuccess: (() => void) | null; onerror: (() => void) | null } {
@@ -47,5 +47,29 @@ describe("loadRecords: 端末の記録を読む", () => {
     expect(records).toEqual([
       { id: "old", topicTitle: "FizzBuzz", elapsedSeconds: 1, members: [], totalSwitches: 0, completedAt: 1 },
     ]);
+  });
+});
+
+/**
+ * @requirements #671（端末の記録をすべて消す）
+ */
+describe("clearRecords: 端末の記録をすべて消す", () => {
+  it("Given 記録のあるストア / When すべて消す / Then ストアの clear を 1 回呼び、書き込みの transaction で開く", async () => {
+    // Given
+    const clear = vi.fn(() => succeedLater(undefined));
+    const modes: string[] = [];
+    const db = {
+      close: () => {},
+      transaction: (_name: string, mode: string) => {
+        modes.push(mode);
+        return { oncomplete: null, objectStore: () => ({ clear }) };
+      },
+    };
+    vi.stubGlobal("indexedDB", { open: () => succeedLater(db) });
+    // When
+    await clearRecords();
+    // Then
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(modes).toEqual(["readwrite"]);
   });
 });
