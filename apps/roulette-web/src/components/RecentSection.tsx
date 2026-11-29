@@ -1,5 +1,10 @@
 import { useId, useState } from 'react';
 import {
+  HISTORY_UNAVAILABLE,
+  RECENT_DELETE_ALL_BUTTON,
+  RECENT_DELETE_ALL_CONFIRM,
+  RECENT_DELETE_ALL_NO,
+  RECENT_DELETE_ALL_YES,
   RECENT_DELETE_BUTTON,
   RECENT_DELETE_FAILED,
   RECENT_EMPTY,
@@ -18,20 +23,26 @@ import type { RecentGroup, RecentResult } from '../storage/recent';
 
 interface Props {
   groups: readonly RecentGroup[];
+  /** 端末の保存が使えない（書けない・読めない）。残せないので 1 行で知らせる */
+  unavailable: boolean;
   /** 切断中・回転中。「戻す」だけ止める。消すのは端末の中だけなので止めない */
   locked: boolean;
   /** 「戻す」を押したとき。名前を入れ、決め方・人数を戻し、知らせの文を返す */
   onRestore: (group: RecentGroup) => string;
   onRemove: (id: string) => RecentResult;
+  onRemoveAll: () => RecentResult;
 }
 
 /**
- * 「いつものメンツ」の下の「最近のメンツ」（#672）。回したときの名前の列を 5 件まで、新しい順に出す。
+ * 「いつものメンツ」の下の「前に使ったメンツ」（#672）。回したときの名前の列を 5 件まで、新しい順に出す。
  * 「戻す」はいつものメンツを入れるときと同じ道（名前の正規化・上限はサーバーが持つ）を通る。端末だけにあり、ルームには何も残さない。
+ * 「すべて消す」は、押す前にその場で確かめる。
  */
-export function RecentSection({ groups, locked, onRestore, onRemove }: Props) {
+export function RecentSection({ groups, unavailable, locked, onRestore, onRemove, onRemoveAll }: Props) {
   const headingId = useId();
+  const confirmId = useId();
   const [notice, setNotice] = useState('');
+  const [asking, setAsking] = useState(false);
   const tzOffsetMin = localTzOffsetMin();
 
   return (
@@ -40,6 +51,7 @@ export function RecentSection({ groups, locked, onRestore, onRemove }: Props) {
         <h3 id={headingId}>{RECENT_HEADING}</h3>
         <span className="roulette-regulars-where">{REGULARS_WHERE}</span>
       </div>
+      {unavailable && <p className="roulette-regulars-empty">{HISTORY_UNAVAILABLE}</p>}
       {groups.length === 0 ? (
         <p className="roulette-regulars-empty">{RECENT_EMPTY}</p>
       ) : (
@@ -57,7 +69,7 @@ export function RecentSection({ groups, locked, onRestore, onRemove }: Props) {
                 >
                   <span className="roulette-regulars-name roulette-recent-names">{names}</span>{' '}
                   <span className="roulette-regulars-count">{recentSettingOf(g)}</span>
-                  <span className="roulette-regulars-count roulette-recent-when">{stampText(g.usedAt, tzOffsetMin)}</span>
+                  <span className="roulette-regulars-count roulette-recent-when">{stampText(g.usedAtMs, tzOffsetMin)}</span>
                   <span className="roulette-regulars-count roulette-recent-action" aria-hidden="true">
                     {RECENT_RESTORE_BUTTON}
                   </span>
@@ -75,6 +87,33 @@ export function RecentSection({ groups, locked, onRestore, onRemove }: Props) {
           })}
         </ul>
       )}
+      {groups.length > 0 &&
+        (asking ? (
+          <div className="roulette-regulars-confirm" role="group" aria-labelledby={confirmId}>
+            <p id={confirmId}>{RECENT_DELETE_ALL_CONFIRM}</p>
+            <div className="roulette-regulars-actions">
+              <button type="button" className="ui-button ui-button--secondary ui-button--sm" autoFocus onClick={() => setAsking(false)}>
+                {RECENT_DELETE_ALL_NO}
+              </button>
+              <button
+                type="button"
+                className="ui-button ui-button--danger ui-button--sm"
+                onClick={() => {
+                  setNotice(onRemoveAll().ok ? '' : RECENT_DELETE_FAILED);
+                  setAsking(false);
+                }}
+              >
+                {RECENT_DELETE_ALL_YES}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="roulette-regulars-tools">
+            <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
+              {RECENT_DELETE_ALL_BUTTON}
+            </button>
+          </div>
+        ))}
       <p className={`roulette-regulars-notice ui-note${notice === '' ? ' ui-visually-hidden' : ''}`} role="status">
         {notice}
       </p>

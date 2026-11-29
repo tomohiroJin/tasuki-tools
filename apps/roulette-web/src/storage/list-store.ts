@@ -26,6 +26,8 @@ export interface ListStoreOptions<T> {
 
 export interface ListStore<T> {
   load(storage: Storage | null): T[];
+  /** 端末の保存が使える（取れて、読めて、版が合う）か。使えないと残せない・上書きもしない */
+  readable(storage: Storage | null): boolean;
   /**
    * 書き換えの共通の流れ。`change` は合う項目（並び済み）を受けて、新しい列を返す（null は変えない）。
    * 並べ直し・上限の切り落としはここで行う。読めなければ書かず、書けなければ write-failed。
@@ -42,6 +44,12 @@ export function safeLocalStorage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+/** 項目の ID。`crypto.randomUUID` は安全でない文脈（http の LAN など）で未定義なので、無ければ時刻と乱数から作る（保存の関数は投げない） */
+export function defaultNewId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
@@ -90,6 +98,9 @@ export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
       if (storage === null) return [];
       const r = read(storage);
       return r.kind === 'ok' ? split(r.rawItems).valid.slice(0, max) : [];
+    },
+    readable(storage) {
+      return storage !== null && read(storage).kind === 'ok';
     },
     update(storage, change) {
       if (storage === null) return { ok: false, reason: 'write-failed' };

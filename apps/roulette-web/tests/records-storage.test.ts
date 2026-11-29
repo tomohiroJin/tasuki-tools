@@ -2,7 +2,7 @@
  * 結果の記録の端末への保存（#671）。期待値はリテラルで書く（実装の関数で組まない）。
  */
 import { describe, expect, it } from 'vitest';
-import { MAX_RECORDS, RECORDS_KEY, RECORDS_VERSION, addRecord, deleteAllRecords, deleteRecord, loadRecords } from '../src/storage/records';
+import { MAX_RECORDS, RECORDS_KEY, RECORDS_VERSION, addRecord, deleteAllRecords, deleteRecord, loadRecords, recordsReadable } from '../src/storage/records';
 
 const fakeStorage = (): Storage & { setCalls: number } => {
   const m = new Map<string, string>();
@@ -23,7 +23,8 @@ const fakeStorage = (): Storage & { setCalls: number } => {
   return s;
 };
 
-const rec = (id: string, savedAtMs: number) => ({ id, savedAtMs, title: '1 回で決める・1 人', markdown: `## 結果 ${id}` });
+const rec = (id: string, savedAtMs: number) => ({ id, savedAtMs, title: '1 回で決める・1 人', markdown: `## 結果 ${id}\n\n- 項目：${id}` });
+const SIX_HOURS = 6 * 60 * 60 * 1000;
 const put = (s: Storage, doc: unknown): void => s.setItem(RECORDS_KEY, typeof doc === 'string' ? doc : JSON.stringify(doc));
 const raw = (s: Storage): { version: number; items: unknown[] } => JSON.parse(s.getItem(RECORDS_KEY) ?? 'null');
 
@@ -46,13 +47,52 @@ describe('結果の記録の端末への保存', () => {
     expect(loadRecords(s).map((r) => r.id)).toEqual(['b', 'a']);
   });
 
-  it('Given 同じ id がある / When もう一度足す / Then 増えず、書き込みもしない（開き直しで増えない）', () => {
+  it('Given いちばん新しい 1 件と日時を除いた中身が同じ / When 6 時間以内にもう一度足す / Then 増えず、書き込みもしない（開き直しで増えない）', () => {
     const s = fakeStorage();
     addRecord(s, rec('a', 100));
     const before = s.setCalls;
-    const result = addRecord(s, { ...rec('a', 999), markdown: '別の中身' });
-    expect(result).toEqual({ ok: true, items: [rec('a', 100)] });
+    // 見出し（日時）の行だけが違う同じ結果。id も違う
+    const again = { ...rec('b', 100 + SIX_HOURS), markdown: '## 結果（別の時刻）\n\n- 項目：a' };
+    expect(addRecord(s, again)).toEqual({ ok: true, items: [rec('a', 100)] });
     expect(s.setCalls).toBe(before);
+  });
+
+  it('Given 同じ中身・6 時間以内だが回転の通し番号が違う / When 足す / Then 別の回なので残し、同じ番号なら残さない', () => {
+    const s = fakeStorage();
+    addRecord(s, { ...rec('a', 100), seq: 1 });
+    // 続けて同じ人が当たった別の回（少人数の 1 人選び）
+    addRecord(s, { ...rec('b', 200), seq: 2, markdown: '## 結果（別の時刻）\n\n- 項目：a' });
+    expect(loadRecords(s).map((r) => [r.id, r.seq])).toEqual([['b', 2], ['a', 1]]);
+    addRecord(s, { ...rec('c', 300), seq: 2, markdown: '## 結果（また別の時刻）\n\n- 項目：a' });
+    expect(loadRecords(s)).toHaveLength(2);
+  });
+
+  it('Given 通し番号が数でない保存 / When 読む / Then 合わない項目として読み飛ばす', () => {
+    const s = fakeStorage();
+    put(s, { version: 1, items: [{ ...rec('a', 1), seq: 'x' }, { ...rec('b', 2), seq: 4 }, rec('c', 3)] });
+    expect(loadRecords(s).map((r) => r.id)).toEqual(['c', 'b']);
+  });
+
+  it('Given いちばん新しい 1 件と同じ中身 / When 6 時間を過ぎて足す / Then 別の記録として残す', () => {
+    const s = fakeStorage();
+    addRecord(s, rec('a', 100));
+    addRecord(s, { ...rec('b', 101 + SIX_HOURS), markdown: '## 結果（別の時刻）\n\n- 項目：a' });
+    expect(loadRecords(s).map((r) => r.id)).toEqual(['b', 'a']);
+  });
+
+  it('Given 同じ中身が 2 件目にある / When 足す / Then いちばん新しい 1 件とだけ比べるので残す', () => {
+    const s = fakeStorage();
+    addRecord(s, rec('a', 100));
+    addRecord(s, rec('b', 200));
+    addRecord(s, { ...rec('c', 300), markdown: '## 結果（別の時刻）\n\n- 項目：a' });
+    expect(loadRecords(s).map((r) => r.id)).toEqual(['c', 'b', 'a']);
+  });
+
+  it('Given 中身が違う / When すぐ足す / Then 残す（同じ id でも中身が違えば別の結果）', () => {
+    const s = fakeStorage();
+    addRecord(s, rec('a', 100));
+    addRecord(s, { ...rec('a', 101), markdown: '## 結果 a\n\n- 項目：別' });
+    expect(loadRecords(s)).toHaveLength(2);
   });
 
   it('Given 50 件ある / When 51 件目を足す / Then いちばん古い 1 件が落ちる', () => {
@@ -108,6 +148,18 @@ describe('結果の記録の端末への保存', () => {
     expect(addRecord(s, { ...rec('', 1) })).toEqual({ ok: true, items: [] });
     expect(addRecord(s, { ...rec('a', Number.NaN) })).toEqual({ ok: true, items: [] });
     expect(s.setCalls).toBe(0);
+  });
+
+  it('Given 保存の状態 / When 使えるかを見る / Then 取れて読めるときだけ使える（取れない・壊れた・知らない版は使えない）', () => {
+    const s = fakeStorage();
+    expect(recordsReadable(s)).toBe(true);
+    addRecord(s, rec('a', 1));
+    expect(recordsReadable(s)).toBe(true);
+    expect(recordsReadable(null)).toBe(false);
+    put(s, '{not json');
+    expect(recordsReadable(s)).toBe(false);
+    put(s, { version: 9, items: [] });
+    expect(recordsReadable(s)).toBe(false);
   });
 
   it('Given 書き込みが投げる環境 / When 足す / Then write-failed で、投げない', () => {

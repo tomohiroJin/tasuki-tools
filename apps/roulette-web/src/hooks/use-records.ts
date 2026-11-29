@@ -1,6 +1,6 @@
 /**
  * 結果の記録（#671）の保存を React の状態に結ぶ。
- * - `useSaveRecord`: 結果の札が出たとき 1 度だけ残す（同じ結果は保存の側で増えない）
+ * - `useSaveRecord`: 残してよい結果の札が出たとき 1 度だけ残す（同じ結果は保存の側で増えない）
  * - `useRecords`: 記録の画面の一覧・消す。別のタブの変更は `storage` イベントで読み直す
  * 保存の関数は決して投げないので、ここも投げない。
  */
@@ -11,25 +11,33 @@ import {
   deleteAllRecords,
   deleteRecord,
   loadRecords,
+  recordsReadable,
   safeLocalStorage,
   type RecordsResult,
   type ResultRecord,
 } from '../storage/records';
 
-/** 結果の札が出ている間、その結果を 1 度だけ端末に残す。残せなくても画面は変えない（コピーは別に使える） */
-export function useSaveRecord(record: ResultRecord): void {
+/**
+ * `enabled` になったとき 1 度だけ、その結果を端末に残す。残せなかったら true を返す（画面が「残せません」を出す）。
+ * 残せなくても画面は変えない（コピーは別に使える）。部品は結果ごとに key で作り直される。時刻は最初に出したときのまま 1 度だけ使う。
+ */
+export function useSaveRecord(record: ResultRecord, enabled: boolean): boolean {
   const done = useRef(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (done.current) return;
+    if (!enabled || done.current) return;
     done.current = true;
-    addRecord(safeLocalStorage(), record);
-    // 部品は結果ごとに key で作り直される。時刻は最初に出したときのまま 1 度だけ使う
+    setFailed(!addRecord(safeLocalStorage(), record).ok);
+    // 記録は最初に出したときの 1 度だけ使う
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled]);
+  return failed;
 }
 
 export interface UseRecords {
   records: ResultRecord[];
+  /** 端末の保存が使えない（取れない・読めない）。残せないので画面が知らせる */
+  unavailable: boolean;
   remove(id: string): RecordsResult;
   removeAll(): RecordsResult;
 }
@@ -39,12 +47,14 @@ export function useRecords(): UseRecords {
   if (storageRef.current === undefined) storageRef.current = safeLocalStorage();
   const storage = storageRef.current;
   const [records, setRecords] = useState<ResultRecord[]>(() => loadRecords(storage));
+  const [unavailable, setUnavailable] = useState<boolean>(() => !recordsReadable(storage));
 
   useEffect(() => {
     if (storage === null) return;
     const onStorage = (event: StorageEvent): void => {
       if (event.key !== null && event.key !== RECORDS_KEY) return;
       setRecords(loadRecords(storage));
+      setUnavailable(!recordsReadable(storage));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -57,5 +67,5 @@ export function useRecords(): UseRecords {
   const remove = useCallback<UseRecords['remove']>((id) => apply(deleteRecord(storage, id)), [apply, storage]);
   const removeAll = useCallback<UseRecords['removeAll']>(() => apply(deleteAllRecords(storage)), [apply, storage]);
 
-  return { records, remove, removeAll };
+  return { records, unavailable, remove, removeAll };
 }

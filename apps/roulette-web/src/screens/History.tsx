@@ -25,6 +25,7 @@ import {
   HISTORY_HEADING,
   HISTORY_MARKDOWN_FIELD,
   HISTORY_OPEN_BUTTON,
+  HISTORY_UNAVAILABLE,
   HISTORY_WHERE,
   historyCountNote,
   historyItemText,
@@ -37,7 +38,7 @@ import { hubPathFor } from '../router';
 import { MAX_RECORDS, type ResultRecord } from '../storage/records';
 
 export function History({ roomCode }: { roomCode: string | null }) {
-  const { records, remove, removeAll } = useRecords();
+  const { records, unavailable, remove, removeAll } = useRecords();
   const [openId, setOpenId] = useState<string | null>(null);
   // 消せなかったときの知らせ。一覧は残す（読めた記録を隠さない）
   const [deleteFailed, setDeleteFailed] = useState(false);
@@ -64,6 +65,11 @@ export function History({ roomCode }: { roomCode: string | null }) {
       </header>
       <div className="roulette-history ui-stack">
         <p className="ui-note">{HISTORY_WHERE}</p>
+        {unavailable && (
+          <p className="ui-note ui-note--error" role="status">
+            {HISTORY_UNAVAILABLE}
+          </p>
+        )}
         {deleteFailed && (
           <p className="ui-note ui-note--error" role="alert">
             {HISTORY_DELETE_FAILED}

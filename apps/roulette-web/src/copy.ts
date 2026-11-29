@@ -163,6 +163,8 @@ export const RESULT_MD_ORDER = '順番';
 // この端末の記録の画面（#671）。見出し・空の文言・消す操作
 export const HISTORY_HEADING = 'この端末の記録';
 export const HISTORY_WHERE = 'この端末だけ';
+/** 端末の保存が使えない（書けない・読めない）とき、記録の画面と記録への道の近くに出す 1 行 */
+export const HISTORY_UNAVAILABLE = 'この端末には記録を残せません';
 export const HISTORY_BACK_HOME = '最初の画面へ戻る';
 export const HISTORY_BACK_ROOM = 'ルームへ戻る';
 export const HISTORY_EMPTY = 'まだ記録がありません。ルーレットで結果が出ると、ここに残ります';
@@ -197,4 +199,8 @@ export const RECENT_DELETE_BUTTON = '消す';
 export const recentRestoreLabel = (names: string): string => `${names} を戻す`;
 export const recentDeleteLabel = (names: string): string => `${names} を前に使ったメンツから消す`;
 export const recentDeletedText = (names: string): string => `${names} を消しました`;
-export const RECENT_DELETE_FAILED = '消せませんでした。この端末に書き込めないか、保存を読めません';
+export const RECENT_DELETE_ALL_BUTTON = 'すべて消す';
+export const RECENT_DELETE_ALL_CONFIRM = '前に使ったメンツをすべて消しますか';
+export const RECENT_DELETE_ALL_NO = 'やめる';
+export const RECENT_DELETE_ALL_YES = 'すべて消す';
+export const RECENT_DELETE_FAILED ='消せませんでした。この端末に書き込めないか、保存を読めません';

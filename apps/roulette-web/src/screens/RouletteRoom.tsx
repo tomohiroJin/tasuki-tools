@@ -42,8 +42,9 @@ import { motionNamesOf, pickStopsMs } from '@tasuki/roulette-core';
 import { batchNoticeText, planBatch, restoreOf } from '../regulars-view';
 import type { RegularGroup } from '../storage/regulars';
 import type { RecentGroup } from '../storage/recent';
-import { useRecent } from '../hooks/use-recent';
-import { recentContentOf, restoreSettingsOf } from '../recent-view';
+import { useRecent, useRememberSpin } from '../hooks/use-recent';
+import { restoreSettingsOf } from '../recent-view';
+import { recordableOf } from '../result-record';
 import { usePressMotion } from '../hooks/use-press-motion';
 import { pressButtonOf, pressCaptionOf, pressStopOfView, withPressStop } from '../press-view';
 
@@ -72,6 +73,8 @@ function useNowMs(receivedAt: number, wakeAts: readonly number[]): number {
 export function RouletteRoom({ roomCode }: { roomCode: string }) {
   const sync = useRouletteSync(roomCode);
   const recent = useRecent();
+  // 新しい回転が始まったのを見たら、その場の名前・決め方・選ぶ人数を残す（操作した端末に限らず、その場にいた各端末が残す）
+  useRememberSpin(sync.roulette, recent.remember);
   const reducedMotion = usePrefersReducedMotion();
 
   // 玄関へ戻す。抜けた・外されたときは理由を運ぶ（玄関が告知を出す・#290）。
@@ -213,12 +216,6 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
     if (settings.pickCount !== null) sync.setPickCount(settings.pickCount);
     return text;
   };
-  // 回すとき、いまのゲストの名前・決め方・選ぶ人数を最近のメンツに残す（回す端末が自分の端末に残す）
-  const spinAndRemember = (): void => {
-    const content = recentContentOf(received);
-    if (content !== null) recent.remember(content);
-    sync.spin();
-  };
 
   return (
     <>
@@ -250,13 +247,21 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
             topicTitle={topicTitle}
             caption={caption}
             button={button}
-            onSpin={pressButton?.stop === true ? doStop : spinAndRemember}
+            onSpin={pressButton?.stop === true ? doStop : sync.spin}
             order={order}
             pressPosition={pressing ? motion.position : null}
             captionHidden={pressCaption?.hidden ?? ''}
           />
           <div className="ui-workspace-side roulette-side">
-            {result !== null && <ResultCopy key={`${result.seq}-${result.names.length}`} result={result} roomCode={roomCode} />}
+            {result !== null && (
+              <ResultCopy
+                key={`${result.seq}-${result.names.length}`}
+                result={result}
+                roomCode={roomCode}
+                // 端末の記録に残すのは、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
+                recordable={recordableOf({ view: current, order, result })}
+              />
+            )}
             {/* 脇は 決め方 → 入る人（#401 順番に回す T9）。決め方ごとの設定と進み具合は決め方の面だけが持つ */}
             <ModePanel
               mode={mode}
@@ -282,7 +287,14 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
                     people={people.rows}
                     onInsert={insertRegular}
                   />
-                  <RecentSection groups={recent.groups} locked={locked} onRestore={restoreRecent} onRemove={recent.remove} />
+                  <RecentSection
+                    groups={recent.groups}
+                    unavailable={recent.unavailable}
+                    locked={locked}
+                    onRestore={restoreRecent}
+                    onRemove={recent.remove}
+                    onRemoveAll={recent.removeAll}
+                  />
                 </>
               }
             />

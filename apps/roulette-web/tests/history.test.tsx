@@ -2,7 +2,7 @@
  * 「この端末の記録」の画面（#671）。ルームの接続を持たない（コードが無くても開ける）。
  * 一覧 → 開く → Markdown・コピー・消す、すべて消す（確かめてから）、0 件の文言。
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import {
@@ -15,6 +15,7 @@ import {
   HISTORY_EMPTY,
   HISTORY_HEADING,
   HISTORY_MARKDOWN_FIELD,
+  HISTORY_UNAVAILABLE,
 } from '../src/copy';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { localTzOffsetMin } from '../src/platform/timezone';
@@ -143,6 +144,22 @@ describe('この端末の記録の画面', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(localStorage.getItem(RECORDS_KEY)).toBe('{broken');
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('Given 保存を読めない・保存を取れない / When 開く / Then 残せませんの 1 行が出る。使える保存では出ない', () => {
+    open();
+    expect(screen.queryByText(HISTORY_UNAVAILABLE)).toBeNull();
+    cleanup();
+    localStorage.setItem(RECORDS_KEY, '{broken');
+    open();
+    expect(screen.getByText(HISTORY_UNAVAILABLE)).toBeInTheDocument();
+    cleanup();
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    open();
+    expect(screen.getByText(HISTORY_UNAVAILABLE)).toBeInTheDocument();
+    expect(screen.getByText(HISTORY_EMPTY)).toBeInTheDocument();
   });
 
   it('Given 上限の件数 / When 開く / Then 件数の知らせに上限が出る', () => {
