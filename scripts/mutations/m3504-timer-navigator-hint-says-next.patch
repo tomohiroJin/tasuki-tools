@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/SessionConfigPanel.tsx b/apps/timer-web/src/ui/components/SessionConfigPanel.tsx
+index 174a9919..d431edf2 100644
+--- a/apps/timer-web/src/ui/components/SessionConfigPanel.tsx
++++ b/apps/timer-web/src/ui/components/SessionConfigPanel.tsx
+@@ -73,7 +73,7 @@ export function SessionConfigPanel({ config, eligibleSeats, onChange }: SessionC
+             checked={navigatorEnabled}
+             onChange={(v) => onChange({ navigatorEnabled: v })}
+             label="ナビゲーター役を明示する"
+-            hint="直前にドライバーをした人をナビゲーター（指示役）として強調表示します。"
++            hint="次の人をナビゲーター（指示役）として強調表示します。"
+           />
+           <Toggle
+             checked={assertiveSwitch}

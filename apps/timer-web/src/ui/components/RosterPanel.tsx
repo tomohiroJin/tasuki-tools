@@ -71,6 +71,8 @@ interface RosterPanelProps {
   /** ドライバー順をランダムに並べ替える（v2.3 #1）。2 人以上のときだけ出す（`rotation` の長さで `ShuffleButton` が決める）。
    *  見出しの行の「代理追加」の隣に出す（どの一覧に効く操作かが見出しで読める・#553 一覧 #6）。 */
   onShuffle?: (() => void) | undefined;
+  /** ランダム交代か（#705）。行の番号を、順を持たない印にする。並べ替えの操作は残す（順番どおりへ戻したときに効く）。 */
+  randomRotation?: boolean | undefined;
 }
 
 export function RosterPanel({
@@ -89,6 +91,7 @@ export function RosterPanel({
   onAssignDriver,
   seats,
   onShuffle,
+  randomRotation = false,
 }: RosterPanelProps) {
   // 呼び名の同名判定プール（`participant-label.ts` に1つだけ置く規則の呼び出し口）。
   // `participants` だけだと、輪に席は残るが timer 画面には居ない離席者を取りこぼし、
@@ -280,6 +283,7 @@ export function RosterPanel({
         label={label}
         plan={plan}
         editing={editing}
+        randomRotation={randomRotation}
         onStartRename={() => startRename(p.participantId, p.displayName)}
         onMove={onMove}
         onRequestRemoval={() => setPendingRemovalId(p.participantId)}

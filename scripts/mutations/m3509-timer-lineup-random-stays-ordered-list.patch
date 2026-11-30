@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/RotationLineup.tsx b/apps/timer-web/src/ui/components/RotationLineup.tsx
+index eebb59a0..74671233 100644
+--- a/apps/timer-web/src/ui/components/RotationLineup.tsx
++++ b/apps/timer-web/src/ui/components/RotationLineup.tsx
+@@ -58,7 +58,7 @@ export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeco
+   if (members.length === 0) return null;
+ 
+   const selfSummary = self ? buildSelfSummary(self) : null;
+-  const ListTag = random ? "ul" : "ol";
++  const ListTag = "ol";
+ 
+   return (
+     <div className="rotation-lineup">
