@@ -105,7 +105,7 @@ jobs:
           FAILURES: ${{ github.workspace }}/e2e-repeat-results/failures.txt
         run: node scripts/summarize-e2e-repeat.mjs "$RESULTS" --failures-out "$FAILURES" >> "$GITHUB_STEP_SUMMARY"
 
-      # 結果の JSON・落ちたテストの一覧・失敗時の成果物（Caddy と 2 つの sync のログ・trace・動画）。
+      # 結果の JSON・落ちたテストの一覧・失敗時の成果物（Caddy と同期サーバーのログ・trace・動画）。
       - name: Upload E2E repeat results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

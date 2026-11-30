@@ -1,8 +1,9 @@
 /**
  * ESLint 設定（flat config・ワークスペース共通）
  *
- * 3パッケージ（core / sync / web）で1つの設定を共有する。各パッケージの lint スクリプトは
- * `eslint src` を実行し、ここのルールが適用される。ESLint 9 以降は flat config が既定で、
+ * ワークスペースの各パッケージ（apps・packages・e2e）で 1 つの設定を共有する。各パッケージの lint スクリプトは
+ * `eslint src tests` のように自分のソースとテストの置き場を渡し（渡す場所の正本は各 package.json の `lint`。
+ * `packages/ui` の lint だけは stylelint）、ここのルールが適用される。ESLint 9 以降は flat config が既定で、
  * `--ext` フラグは廃止されているため、対象拡張子は files パターンで指定する。
  *
  * **型情報を要求するルール（typescript-eslint の typeChecked 系）は有効にしていない。**
@@ -33,7 +34,7 @@ export default tseslint.config(
       globals: { ...globals.browser, ...globals.node },
     },
     rules: {
-      // 未使用の識別子は削除する（coding-style.md「未使用のインポートは削除」）。
+      // 未使用の識別子は削除する（未使用のインポートも含む）。
       // ただし `_` 始まりは「意図的に受け取るが使わない」の合図として許す
       // （分割代入で特定キーを除外する定型、catch の握り潰し等）。
       "@typescript-eslint/no-unused-vars": [
@@ -46,11 +47,11 @@ export default tseslint.config(
           ignoreRestSiblings: true,
         },
       ],
-      // `any` は禁止（coding-style.md）。unknown + 型ガードへ寄せる。
+      // `any` は禁止。unknown + 型ガードへ寄せる。
       // 導入時点で src・test とも 0 件だったため、警告ではなく error で固定する
       // （警告は exit code に影響せず「通った」の実質を失わせる）。
       "@typescript-eslint/no-explicit-any": "error",
-      // var 禁止・const 優先（coding-style.md）。
+      // var 禁止・const 優先。
       "no-var": "error",
       // ignoreReadBeforeAssign: 宣言と初回代入の間で読まれる変数は const にできない。
       // server.ts の wsAdapter がこれで、broadcaster のクロージャが代入前に参照する
