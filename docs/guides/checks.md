@@ -120,7 +120,7 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 
 - `--changed` は `origin/main` との差分から、**同じパッケージの中で**関係する変異を選びます（パッケージ間の依存はたどりません）。
   変異検査の機構（`scripts/mutation-check.mjs` とその import）か、リポジトリのルート直下の `.md` 以外のファイル（lockfile・`package.json` など）が差分にあると全件に倒れます。差分には未コミットの変更と未追跡のファイルも含みます。その枝で絞りたいときは `--base <ref>` で基準を変えます
-  変異を書き足した枝も機構の変更に当たり全件に倒れます（宣言の表 `scripts/lib/mutation-declarations.mjs` は `mutation-check.mjs` が import するので機構に数えます。#380。既存の宣言の `tests` や `pkg` を書き換えた枝で、その変異を取りこぼさないため）
+  変異を書き足した枝も機構の変更に当たり全件に倒れます（宣言の表は、束ねる入口 `scripts/lib/mutation-declarations.mjs` も、置き場ごとに割った先 `scripts/lib/mutation-declarations/` のファイルも、`mutation-check.mjs` の import を辿った先なので機構に数えます。#380・#723。既存の宣言の `tests` や `pkg` を書き換えた枝で、その変異を取りこぼさないため）
 - 流し始める前に**件数と見込みの時間**が出ます（#508）。見込みは `RUNNER_COST_SECONDS` の目安（重い組だけは実測の表 `scripts/lib/mutation-weights.mjs`。足し方・測り方は [`mutations.md`](procedures/mutations.md) の「重い組の実測の表」。#546）からの計算で、9p の上や混んだ環境では何倍にもなります。
   `--changed` が全件に倒れたときは、その知らせ（⚠）と、手元で絞る `--id` の候補（全件に倒す条件を外して同じ規則で選び直したもの。宣言の `tests`・`pkg` の書き換えだけの変異は拾わない）も出ます。
   `--plan` を足すと、見込みだけを出して変異を流さずに終わります（ロックも取りません）
@@ -143,8 +143,8 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 - **変異が増えて CI が遅くなったら、`.github/workflows/ci.yml` の `mutation` ジョブの matrix の行を足します**（スクリプトは変えない）。
   目安は設計正本 §6。各シャード・各ワーカーの所要時間はログの最後に出ます
 
-**変異を足すときは、宣言を `scripts/lib/mutation-declarations.mjs` の表 `MUTATIONS` に足し、パッチを `scripts/mutations/` に置きます**
-（宣言とパッチは 1 対 1。ID は詰めない・使い回さない）。表は #380 で機構（`scripts/mutation-check.mjs`）から分けました。
+**変異を足すときは、宣言を表 `MUTATIONS` に足し（その `pkg` のファイル `scripts/lib/mutation-declarations/<pkg の / を - に替えた名前>.mjs` の末尾）、パッチを `scripts/mutations/` に置きます**
+（宣言とパッチは 1 対 1。ID は詰めない・使い回さない）。表は #380 で機構（`scripts/mutation-check.mjs`）から分け、#723 で置き場ごとのファイルに割りました（`scripts/lib/mutation-declarations.mjs` は束ねる入口）。
 足し方・作り直し方・消し方の手順は [変異の足し方・作り直し方](./procedures/mutations.md) にあります。
 
 **変異検査は作業ツリーが汚れていると実行できません。** `mutation-check.mjs` は
@@ -152,7 +152,7 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 コミットされていない変更が残っていると自分の変更なのか検出漏れなのか
 区別できず、実行前に working tree のクリーンさを要求します。先にコミットしてから
 走らせてください。
-入口・宣言の表・パッチの置き場（`scripts/mutation-check.mjs`・`scripts/lib/mutation-declarations.mjs`・`scripts/mutations/`）の
+入口・宣言の表・パッチの置き場（`scripts/mutation-check.mjs`・`scripts/lib/mutation-declarations.mjs`・`scripts/lib/mutation-declarations/`・`scripts/mutations/`）の
 未コミットの変更は除外して見るので、宣言とパッチを書き足した直後でも流せます（除外の一覧は `DIRTY_CHECK_EXCLUDES`）。
 
 **変異検査の対象はパッケージに限りません。`scripts/` 配下の検査本体も対象です**
