@@ -16512,4 +16512,28 @@ export const MUTATIONS = [
     tests: ["tests/recent-scenarios.test.tsx"],
     note: RESERVED_3670_3689 + " " + "#672。確かめが同時に 2 つ出る。",
   },
+  {
+    id: 3683,
+    label: "開始前を見た端末でも、最初の描画が終了なら記録を残さない",
+    patch: "m3683-agenda-record-ignores-sawidle.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#671。切れている間に始まって終わった会の記録が、開始前を見ていた端末に残らない。",
+  },
+  {
+    id: 3684,
+    label: "開始前を見た印を進める画面へ渡さない",
+    patch: "m3684-agenda-room-sawidle-not-passed.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#671。#672 は覚えるのに、記録は残らない（振る舞いが揃わない）。",
+  },
+  {
+    id: 3685,
+    label: "「すべて消す」が書けなかったとき、フォーカスを残った「すべて消す」へ返さない（body に落ちる）",
+    patch: "m3685-agenda-recent-clear-all-failure-focus-lost.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。すべて消すに失敗すると、フォーカスが失われる。",
+  },
 ];

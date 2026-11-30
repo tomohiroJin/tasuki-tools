@@ -1,0 +1,21 @@
+# 変異 3685: agenda-recent-clear-all-failure-focus-lost
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。すべて消すに失敗すると、フォーカスが失われる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3685-*.patch
+# 復元: git apply -R scripts/mutations/m3685-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -257,7 +257,6 @@
+                 run((storage) => clearRecent(storage), RECENT_CLEARED_NOTE, 0);
+                 setAsking(null);
+                 // 書けなかったときは「すべて消す」が残るので、そこへフォーカスを返す（消せたときは欄ごと無くなり、持ち主が会の名前へ移す）
+-                setReturnFocusId(CLEAR_FOCUS);
+               }}
+             >
+               {RECENT_DELETE_ALL_YES}

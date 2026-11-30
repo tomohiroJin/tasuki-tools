@@ -1,0 +1,22 @@
+# 変異 3683: agenda-record-ignores-sawidle
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #671。切れている間に始まって終わった会の記録が、開始前を見ていた端末に残らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3683-*.patch
+# 復元: git apply -R scripts/mutations/m3683-*.patch
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -92,7 +92,7 @@
+   // 1 行目を除いた中身が同じで 6 時間以内」で止める。終了を受け取った時刻が決まった描画の 1 度だけ。読めない・書けない保存は
+   // 黙って残さず、記録の道の近くで知らせる（画面は止めない）。開始前の組む画面を見ていた端末（`sawIdle`。呼ぶ側が持つ）は、
+   // 切れている間に始まって終わり、最初の描画が終了でも残す（#672 の「始まりを見た端末が覚える」と揃える）
+-  const [sawUnfinished, setSawUnfinished] = useState(!finished || sawIdle);
++  const [sawUnfinished, setSawUnfinished] = useState(!finished);
+   if (!finished && !sawUnfinished) setSawUnfinished(true);
+   const [recordFailed, setRecordFailed] = useState(false);
+   useEffect(() => {
