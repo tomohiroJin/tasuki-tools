@@ -306,6 +306,10 @@ describe('札が開いたときに残る', () => {
     // コピーのボタンと同じ欄の中にある（開いた札の画面で、保存が使えるときにも出る）
     const copyButton = screen.getByRole('button', { name: MD_COPY_BUTTON });
     expect(copyButton.closest('section')).toContainElement(screen.getByRole('link', { name: RECORDS_LINK }));
-    expect(screen.getByRole('link', { name: RECORDS_LINK })).toHaveAttribute('href', '/checkin/?view=history&room=R1');
+    const link = screen.getByRole('link', { name: RECORDS_LINK });
+    expect(link).toHaveAttribute('href', '/checkin/?view=history&room=R1');
+    // 新しいタブで開く（同じタブで離れると、ルームの接続が切れて席を外れる）
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
   });
 });

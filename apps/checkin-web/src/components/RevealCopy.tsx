@@ -53,7 +53,8 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, 
         <p role="status" className="reveal-copy-status">
           {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
         </p>
-        <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)}>
+        {/* 新しいタブで開く。同じタブで卓を離れると、ルームの接続が切れて席を外れる */}
+        <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
           {RECORDS_LINK}
         </a>
         {(!recordable || recordFailed) && <p className="reveal-copy-status">{RECORDS_UNAVAILABLE}</p>}
