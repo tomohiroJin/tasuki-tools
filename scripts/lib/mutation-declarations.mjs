@@ -16181,4 +16181,12 @@ export const MUTATIONS = [
     tests: ["tests/now-panel-stable.test.tsx"],
     note: RESERVED_3520_3539 + " " + "#706。打ち切った名前の全文が見えない。",
   },
+  {
+    id: 3532,
+    label: "知らせの帯の高さの上限（max-block-size）を外す（低い画面で帯が画面を占め、上の文が見えなくなる）",
+    patch: "m3532-track-notices-no-height-cap.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。帯が画面より高くなると、帯の上の文がスクロールしても見えない。",
+  },
 ];
