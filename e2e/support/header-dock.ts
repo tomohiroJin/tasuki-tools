@@ -295,7 +295,7 @@ export async function expectDockContract(dock: Locator, label: string, wholeWidt
  * **何を測っているか**: 矩形だけで測る（計算値に頼らない）。fixed の帯（agenda）は流れの外なので、帯より後ろの DOM も含めた全部の中身の下端を見る。
  * sticky の帯（poker・timer）は流れの中にあり、最下部では帯が流れの終わりに来るので、帯の直前までの中身（帯より前の DOM）の下端が帯の上端以下であることを見る。
  * 帯に負の margin-block-start や transform を足すと、帯が前の中身に重なって赤になる（変異 1291）。
- * **何を測っていないか**: sticky の帯が流れの外へ出る欠陥（position の変更）は、`buttons.spec.ts` の「帯が下端に留まる」が見る。
+ * **何を測っていないか**: sticky の帯が流れの外へ出る欠陥（position の変更）は、`buttons.spec.ts`・`buttons-timer.spec.ts` の「帯が下端に留まる」が見る。
  */
 export async function expectContentClearOfDock(page: Page, dock: Locator, label: string): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

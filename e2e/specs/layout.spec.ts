@@ -8,7 +8,7 @@
  * 狭い幅の「続きを読む」→ シート → Esc → フォーカスが戻る検査は `invite-sheet-md.spec.ts` にあるので、ここでは重ねない。
  *
  * 区画の位置は**区画どうしの相対位置**で見る（px の直値で見ると器の余白を変えるたびに壊れる）。
- * 押せる大きさ（44px）とボタンの字の折れは、`buttons.spec.ts` が全画面・4 つの幅で合否にする（#316 PR 4・`expectScreenAcrossWidths`）。
+ * 押せる大きさ（44px）とボタンの字の折れは、`buttons.spec.ts`・`buttons-timer.spec.ts`・`buttons-checkin-roulette.spec.ts` が全画面・4 つの幅で合否にする（#316 PR 4・`expectScreenAcrossWidths`）。
  *
  * 測る補助は `support/layout.ts`。poker は `layout-poker.spec.ts`、timer は `layout-timer.spec.ts`（#723 で割った）。
  */

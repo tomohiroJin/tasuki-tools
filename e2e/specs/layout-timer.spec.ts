@@ -8,7 +8,7 @@
  * 狭い幅の「続きを読む」→ シート → Esc → フォーカスが戻る検査は `invite-sheet-md.spec.ts` にあるので、ここでは重ねない。
  *
  * 区画の位置は**区画どうしの相対位置**で見る（px の直値で見ると器の余白を変えるたびに壊れる）。
- * 押せる大きさ（44px）とボタンの字の折れは、`buttons.spec.ts` が全画面・4 つの幅で合否にする（#316 PR 4・`expectScreenAcrossWidths`）。
+ * 押せる大きさ（44px）とボタンの字の折れは、`buttons.spec.ts`・`buttons-timer.spec.ts`・`buttons-checkin-roulette.spec.ts` が全画面・4 つの幅で合否にする（#316 PR 4・`expectScreenAcrossWidths`）。
  *
  * 測る補助は `support/layout.ts`。
  */
@@ -92,7 +92,7 @@ test.describe('timer は画面ごと（ロビー・セッション・まとめ�
     // Given 幅 320 のロビー。ホスト + ドライバーで加わる 1 人
     const code = await openLobby(page, openPeer, 'layout-timer');
 
-    // Then 320: ロビーは横に溢れない（B1）。「設定」の字の折れは buttons.spec.ts が全ての部品のボタンで 4 つの幅で見る
+    // Then 320: ロビーは横に溢れない（B1）。「設定」の字の折れは buttons-timer.spec.ts が全ての部品のボタンで 4 つの幅で見る
     await expectNoHorizontalOverflow(page);
 
     // When 幅 1280（お題も掲げる）。段の判定は幅 1920 を先に測る（お題の有無で器の段は変わらない）
