@@ -16466,11 +16466,11 @@ export const MUTATIONS = [
   },
   {
     id: 3677,
-    label: "「すべて消す」の確かめを持ち主へ伝えない（他の確かめと同時に出る）",
-    patch: "m3677-agenda-recent-clear-all-not-reported-to-owner.patch",
+    label: "戻すの確かめを開いている間も、サンプルの置き換えの確かめを閉じない（2 つ並ぶ）",
+    patch: "m3677-agenda-builder-sample-not-suppressed-by-recent.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/recent-scenarios.test.tsx"],
-    note: RESERVED_3670_3689 + " " + "#672。すべて消すの確かめと、下書きを空にする確かめが同時に出る。",
+    note: RESERVED_3670_3689 + " " + "#672。戻すの確かめとサンプルの置き換えの確かめが同時に出る。",
   },
   {
     id: 3678,
