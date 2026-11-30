@@ -16256,4 +16256,12 @@ export const MUTATIONS = [
     tests: ["tests/records.test.tsx"],
     note: RESERVED_3690_3699 + " " + "#671 のレビュー。投票中に回線が切れ、切れている間に札が開くと、その端末に記録が残らない。",
   },
+  {
+    id: 3691,
+    label: "消すのに成功しても、失敗の警告を入れ直すタイマーを止めない",
+    patch: "m3691-checkin-records-success-keeps-failed-timer.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3690_3699 + " " + "#671 のレビュー。失敗の直後に成功すると、成功した後で古い「消せませんでした」が入る。",
+  },
 ];
