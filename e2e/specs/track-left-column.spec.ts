@@ -179,6 +179,12 @@ test.describe('うちわけの左の列は状態の出入りで動かない', ()
       await expect(notice).toBeVisible();
       expect(rewritten, '`resumeOffer` を立てたフレームが 1 つ以上ある').toBeGreaterThan(0);
       measured.push(['知らせが出ている', await mainButtonTop(page)]);
+      // sticky が効いている: スクロール 0 のとき、帯の下端が画面の下端にある（ページが画面より高い狭い幅だけ測る。広い幅は収まる）
+      if (width < 640) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const gap = await page.evaluate(() => window.innerHeight - document.querySelector('.track-notices')!.getBoundingClientRect().bottom);
+        expect(Math.abs(gap), `スクロール 0 で知らせの帯の下端が画面の下端から ${gap}px 離れている`).toBeLessThanOrEqual(1);
+      }
 
       // Then: いちばん下の操作が、最下部までスクロールして、知らせに覆われず突ける
       const covered = await page.evaluate(() => {

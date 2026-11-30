@@ -95,6 +95,8 @@ describe('場所取りと知らせの CSS の契約', () => {
     expect(body).toMatch(/bottom:\s*0/);
     expect(body).toMatch(/env\(safe-area-inset-bottom\)/);
     expect(body).toMatch(/z-index:\s*1;/);
+    expect(body).toMatch(/max-block-size:\s*50dvh/);
+    expect(body).toMatch(/overflow-y:\s*auto/);
     expect(body).not.toMatch(/position:\s*fixed/);
   });
 

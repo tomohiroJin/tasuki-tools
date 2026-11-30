@@ -78,6 +78,9 @@
   margin-inline: auto;
   inline-size: 100%;
   padding-block-end: env(safe-area-inset-bottom);
+  /* 画面が低いと帯が画面を占め、帯の上の文がどこまでスクロールしても見えなくなる。帯の中でスクロールさせる */
+  max-block-size: 50dvh;
+  overflow-y: auto;
 }
 .track-notice {
   display: flex;

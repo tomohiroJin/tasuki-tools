@@ -16111,7 +16111,7 @@ export const MUTATIONS = [
   },
   {
     id: 3523,
-    label: "列の上の知らせを下端に留めず、浮かべる（position: sticky を fixed にする）",
+    label: "ページの最後の知らせの帯を下端に留めず、浮かべる（position: sticky を fixed にする）",
     patch: "m3523-track-notices-in-flow.patch",
     pkg: "apps/track-web",
     tests: ["tests/now-panel-stable.test.tsx"],
