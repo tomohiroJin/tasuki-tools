@@ -249,8 +249,11 @@ test.describe('選択画面から両方の道具を行き来できる（#95 S5b�
  * 確かめられない。
  *
  * **ルーム名に日本語を使う。** ルームコードにはルーム名がそのまま入る（例: `朝会モブ-a1b2`）
- * ので、`HistoryLink` の `encodeURIComponent` と `hubRoomPath` の符号化のどちらが
- * 抜けても、戻り先が別のルームになる。素の英数字だけで書くとこの経路が素通りする。
+ * ので、日本語のコードが記録の画面へ運ばれ、同じ値で戻ることを見られる。
+ * **符号化そのもの（`encodeURIComponent` の抜け）はここでは捕まえない。** コードは
+ * 文字・数字以外を `-` に置き換えて作られ（`apps/tasuki-sync/src/adapters/nanoid-code-gen.ts`）、
+ * 日本語は抜けてもブラウザが符号化するので、値が変わらない。符号化は単体テスト
+ * （`apps/landing/tests/history-link.test.tsx`）が守る。
  */
 test.describe('玄関と選択画面から端末の記録を見て、開いた元へ戻れる（#249）', () => {
   /** 履歴の画面。**見出しで掴む** —— 空でも記録があっても、ここだけは必ず出る。 */
@@ -295,7 +298,7 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
   test('Given 選択画面 / When 記録を見る / Then 履歴が出て、戻ると同じルームの選択画面へ帰る', async ({
     page,
   }) => {
-    // Given: 玄関でルームを作ると選択画面になる。**ルーム名は日本語**（符号化の経路を通す）
+    // Given: 玄関でルームを作ると選択画面になる。**ルーム名は日本語**（日本語のコードが行って戻る）
     await page.goto('/');
     await page.getByLabel('ルーム名').fill('記録の回帰');
     await page.getByLabel('あなたの名前').fill('あや');
@@ -327,7 +330,7 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
     await page.getByRole('button', { name: '戻る' }).click();
 
     // Then その3: **開いた元（同じルームの選択画面）へ帰る。**
-    //             符号化が抜けていればコードが別物になり、ここで食い違う
+    //             戻り先が別のルームを指せば、ここで食い違う
     await expect.poll(() => new URL(page.url()).pathname, { message: '戻り先' }).toBe('/');
     expect(new URL(page.url()).searchParams.get('room'), '戻り先のルーム').toBe(code);
 
@@ -343,7 +346,7 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
  *
  * **ここでしか見られないのは、道の行き先が別バンドルで実際に記録の画面になること。**
  * 玄関の単体テストは href の文字列までしか見ない。道具の側の単体テストは、
- * 玄関の作る URL（`?view=history` / `?view=saved`・`&room=` の符号化）を知らない。
+ * 玄関の作る URL（`?view=history` / `?view=saved`・`&room=`）を知らない。
  * 片方の名前が変わると、両方の単体テストは緑のまま、道が道具のロビーへ着く。
  *
  * timer の道は上の #249 の 2 本がたどる。記録の画面はどれも h1 が「この端末の記録」。
@@ -387,7 +390,7 @@ test.describe('玄関の「記録を見る」から各道具の記録の画面�
   test('Given 選択画面 / When 4 本の道を順にたどる / Then どれもルームを運んだ記録の画面が出て、同じルームの選択画面へ戻れる', async ({
     page,
   }) => {
-    // Given: ルームを作ると選択画面になる。**ルーム名は日本語**（`&room=` の符号化を通す）
+    // Given: ルームを作ると選択画面になる。**ルーム名は日本語**（日本語のコードが運ばれ、同じ値で戻る。符号化そのものは単体テストが守る）
     await page.goto('/');
     await page.getByLabel('ルーム名').fill('記録の道');
     await page.getByLabel('あなたの名前').fill('あや');
@@ -410,7 +413,7 @@ test.describe('玄関の「記録を見る」から各道具の記録の画面�
       // When: ルームへ戻る
       await page.getByRole('link', { name: 'ルームへ戻る', exact: true }).click();
 
-      // Then その2: 同じルームの選択画面へ帰る（符号化が抜けていればコードが別物になる）
+      // Then その2: 同じルームの選択画面へ帰る（戻り先が別のルームを指せば食い違う）
       await expect.poll(() => new URL(page.url()).pathname, { message: `${road.link} からの戻り先` }).toBe('/');
       expect(new URL(page.url()).searchParams.get('room'), `${road.link} からの戻り先のルーム`).toBe(code);
       await expect(page.getByRole('list', { name: 'ツール' }), '選択画面の札').toBeVisible();
