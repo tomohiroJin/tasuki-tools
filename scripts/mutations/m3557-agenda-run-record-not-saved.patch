@@ -9,11 +9,12 @@
 #       git apply scripts/mutations/m3557-*.patch
 # 復元: git apply -R scripts/mutations/m3557-*.patch
 diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+index 098f9a16..1653bc2d 100644
 --- a/apps/agenda-web/src/components/RunScreen.tsx
 +++ b/apps/agenda-web/src/components/RunScreen.tsx
-@@ -91,7 +91,7 @@
+@@ -95,7 +95,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate,
    useEffect(() => {
-     if (summaryAt === null) return;
+     if (summaryAt === null || !sawUnfinished) return;
      const storage = deviceStorage();
 -    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
 +    const result = storage !== null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));

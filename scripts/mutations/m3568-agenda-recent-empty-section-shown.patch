@@ -9,14 +9,14 @@
 #       git apply scripts/mutations/m3568-*.patch
 # 復元: git apply -R scripts/mutations/m3568-*.patch
 diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+index 526164cb..0618529b 100644
 --- a/apps/agenda-web/src/components/RecentScenarioList.tsx
 +++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
-@@ -106,7 +106,7 @@
-     setAsking({ kind: 'replace', item });
-   };
- 
--  if (items.length === 0 && !failed) return null;
-+  if (false) return null;
+@@ -139,7 +139,6 @@ export function RecentScenarioList({ onPick, needsConfirm, suppressed, onAsk, un
+       {notice}
+     </p>
+   );
+-  if (items.length === 0 && !failed && !showUnavailable) return liveRegion;
    return (
-     <section className="ui-panel ui-stack" aria-labelledby={headingId}>
-       <h2 id={headingId}>{RECENT_HEADING}</h2>
+     <>
+     {liveRegion}

@@ -9,14 +9,16 @@
 #       git apply scripts/mutations/m3559-*.patch
 # 復元: git apply -R scripts/mutations/m3559-*.patch
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
+index 2e89a481..17e63c3a 100644
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
-@@ -143,7 +143,7 @@
-   // 再接続・再描画でもう一度見ても増えない。読めない・書けない保存は黙って残さない（画面は止めない）
-   const runningKey = view.phase === 'idle' ? null : scenarioKey(inputFromView(view));
-   useEffect(() => {
--    if (runningKey === null) return;
-+    if (true) return;
+@@ -149,8 +149,7 @@ function PhaseView({
+       sawIdleRef.current = true;
+       return;
+     }
+-    if (!sawIdleRef.current) return;
+-    sawIdleRef.current = false;
++    return;
      const storage = deviceStorage();
-     if (storage !== null) rememberRecent(storage, inputFromView(view));
-     // 始まり（開始前から進行へ）の 1 度だけ。写しは延長などで変わるが、シナリオの中身（鍵）は変わらない
+     const result = storage === null ? null : rememberRecent(storage, inputFromView(view));
+     setRecentUnavailable(result === null || !result.ok);

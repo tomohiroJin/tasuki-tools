@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/m3577-*.patch
 # 復元: git apply -R scripts/mutations/m3577-*.patch
 diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+index dd3ff73e..de07cbcf 100644
 --- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
 +++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-@@ -322,7 +322,7 @@
+@@ -328,7 +328,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
          {soundSettings}
          <RecentScenarioList
            onPick={(s) => setDraft(draftFromInput(s))}
@@ -19,4 +20,4 @@ diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-we
 +          needsConfirm={(s) => !(check.ok && scenarioKey(check.input) === scenarioKey(s))}
            suppressed={clearAsking || confirming?.kind === 'sample'}
            onAsk={onRecentAsk}
-         />
+           unavailable={recentUnavailable}

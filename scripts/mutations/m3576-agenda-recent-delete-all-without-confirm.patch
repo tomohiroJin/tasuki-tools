@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3576-*.patch
 # 復元: git apply -R scripts/mutations/m3576-*.patch
 diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+index 526164cb..4dea9e52 100644
 --- a/apps/agenda-web/src/components/RecentScenarioList.tsx
 +++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
-@@ -179,7 +179,7 @@
-       )}
-       {items.length > 0 && asking?.kind !== 'clear' && (
-         <div className="builder-recent-confirm-actions">
--          <button ref={clearRef} type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={() => setAsking({ kind: 'clear' })}>
-+          <button ref={clearRef} type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={() => run((storage) => clearRecent(storage))}>
+@@ -228,7 +228,7 @@ export function RecentScenarioList({ onPick, needsConfirm, suppressed, onAsk, un
+             onClick={() => {
+               // 開く操作と同じ処理で持ち主へ伝える（他の確かめと同時に並べない）
+               onAsk(true);
+-              setAsking({ kind: 'clear' });
++              run((storage) => clearRecent(storage), RECENT_CLEARED_NOTE, 0);
+             }}
+           >
              {RECENT_DELETE_ALL_BUTTON}
-           </button>
-         </div>

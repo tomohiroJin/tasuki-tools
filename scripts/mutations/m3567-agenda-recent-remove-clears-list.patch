@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3567-*.patch
 # 復元: git apply -R scripts/mutations/m3567-*.patch
 diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+index 526164cb..ab7dde7b 100644
 --- a/apps/agenda-web/src/components/RecentScenarioList.tsx
 +++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
-@@ -85,7 +85,7 @@
- 
-   const apply = (result: RecentResult): void => {
-     if (result.ok) {
--      setItems(result.items);
-+      setItems([]);
-       setFailed(false);
-     } else {
+@@ -111,7 +111,7 @@ export function RecentScenarioList({ onPick, needsConfirm, suppressed, onAsk, un
        setFailed(true);
+       return;
+     }
+-    setItems(result.items);
++    setItems([]);
+     setFailed(false);
+     setNotice(note);
+     if (result.items.length === 0) onEmptied();
