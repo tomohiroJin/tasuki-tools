@@ -85,7 +85,7 @@ import {
   tabTitle,
   undoRemaining,
 } from '../src/copy';
-import { NOTIFY_PREFERENCE_KEY, resetNotificationAvailability } from '../src/platform/notify';
+import { NOTIFY_PREFERENCE_KEY, notifyWhenHidden, resetNotificationAvailability } from '../src/platform/notify';
 import { localTzOffsetMin } from '../src/platform/timezone';
 import { clockOf } from '../src/track-view';
 import { EMPTY_TRACK, JOINED, MIN, RESUME, ROSTER_FRAME, ScriptedWebSocket, latestSocket, runningTrack, seg, stoppedTrack, trackFrame, trackView } from './support/track-states';
@@ -103,6 +103,8 @@ beforeEach(() => {
   ScriptedWebSocket.instances = [];
   vi.stubGlobal('WebSocket', ScriptedWebSocket);
   vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
+  // 通知を作れない端末の記憶（モジュールの状態）は、試験の順番で次へ持ち越さない（#706 で順番に依る失敗を直した）
+  resetNotificationAvailability();
   localStorage.clear();
   window.history.replaceState(null, '', '/track/?room=R1');
   document.title = PAGE_HEADING;
@@ -136,6 +138,8 @@ const tz = localTzOffsetMin();
 const clock = (view: TrackView, posMs: number): string => clockOf(view, posMs, tz);
 const region = (name: string): HTMLElement => screen.getByRole('region', { name });
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
+/** 持ち帰りの欄の中の結果の status（通知の欄など、ほかの status が同じ画面に出ても数えない） */
+const takeHomeStatus = (): HTMLElement => within(button(COPY_BUTTON).closest('section') as HTMLElement).getByRole('status');
 
 /**
  * @requirements #476 FR-1・FR-20
@@ -701,6 +705,30 @@ describe('抜けを足す', () => {
  * @requirements #476 FR-8・FR-11・FR-25
  */
 describe('持ち帰り', () => {
+  it('Given 前の試験が通知を作れない端末の記憶を残した（順番に依る） / When コピーを押す / Then 持ち帰りの結果だけが status に出る（ほかの status と数えない）', async () => {
+    // 通知を作ると投げる端末の記憶（モジュールの状態）を、わざと残して始める（全体の beforeEach が次の試験の前に戻す）
+    class Throwing {
+      static permission = 'granted';
+      constructor() {
+        throw new TypeError('Illegal constructor');
+      }
+    }
+    vi.stubGlobal('Notification', Throwing);
+    setVisibility('hidden');
+    expect(notifyWhenHidden('t', 'b')).toBe('failed');
+    setVisibility('visible');
+    vi.stubGlobal('Notification', undefined);
+    Reflect.deleteProperty(globalThis, 'Notification');
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    renderRoom(stoppedTrack());
+    // 記憶が残っているので、通知の欄は「使えない」の status を 1 つ出している（持ち帰りの status と併せて 2 つ）
+    expect(screen.getByText(NOTIFY_UNAVAILABLE_TEXT)).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(button(COPY_BUTTON));
+    });
+    expect(takeHomeStatus()).toHaveTextContent(COPY_DONE);
+  });
+
   it('Given クリップボードが使える / When コピーを押す / Then うちわけの Markdown を書き込み、できたと伝える', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
@@ -710,7 +738,7 @@ describe('持ち帰り', () => {
       fireEvent.click(button(COPY_BUTTON));
     });
     expect(writeText).toHaveBeenCalledWith(toMarkdown(view, 60 * MIN, tz));
-    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+    expect(takeHomeStatus()).toHaveTextContent(COPY_DONE);
     expect(screen.queryByRole('textbox', { name: COPY_MANUAL_FIELD })).toBeNull();
   });
 
@@ -721,7 +749,7 @@ describe('持ち帰り', () => {
     await act(async () => {
       fireEvent.click(button(COPY_BUTTON));
     });
-    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
+    expect(takeHomeStatus()).toHaveTextContent(COPY_FAILED);
     const manual = screen.getByRole('textbox', { name: COPY_MANUAL_FIELD });
     expect(manual).toHaveValue(toMarkdown(view, 60 * MIN, tz));
     expect(manual).toHaveAttribute('readonly');
