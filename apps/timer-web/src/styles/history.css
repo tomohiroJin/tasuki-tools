@@ -87,6 +87,11 @@
   color: var(--bone-muted);
 }
 
+/* 一覧の上の「すべて消す」の行（#671）。一覧との間をあける */
+.history-clear {
+  margin-bottom: var(--space-3);
+}
+
 .history-record-actions {
   margin-top: var(--space-3);
 }
