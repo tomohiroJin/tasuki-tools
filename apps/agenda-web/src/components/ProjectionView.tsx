@@ -21,7 +21,8 @@ import {
   PROJECT_KEYS_HINT,
   RESUME_BUTTON,
 } from '../copy';
-import { Dial, ProjectedEndMark } from './Dial';
+import { Dial } from './Dial';
+import { ProjectedEndMark } from './dial-parts';
 
 /** マウスを動かしてから操作帯を出しておく長さ */
 export const STRIP_SHOWN_MS = 3000;

@@ -33,11 +33,6 @@ export function notificationGranted(): boolean {
   return notificationSupported() && Notification.permission === 'granted';
 }
 
-/** 通知の許可が拒まれているか（ブラウザの設定で変えるまで、こちらからは求め直せない）。 */
-export function notificationDenied(): boolean {
-  return notificationSupported() && Notification.permission === 'denied';
-}
-
 /** 通知の許可を求める。**「通知する」を押したときにだけ呼ぶ。** 下りたら true。 */
 export async function requestNotificationPermission(): Promise<boolean> {
   if (!notificationSupported()) return false;

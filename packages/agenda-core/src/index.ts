@@ -36,7 +36,6 @@ export { advanceView, budgetMs, plannedTotalMs, remainingMs, overrunMs, projecte
 export type { SummaryRow, Summary } from "./projection.js";
 
 export {
-  StepInputSchema,
   ScenarioInputSchema,
   AgendaCommandSchema,
   AgendaFrameSchema,

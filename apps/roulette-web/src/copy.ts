@@ -177,7 +177,6 @@ export const historyOpenLabel = (when: string): string => `${when} の記録を�
 export const HISTORY_COPY_BUTTON = 'Markdown でコピー';
 export const HISTORY_COPY_DONE = 'コピーしました';
 export const HISTORY_COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください。';
-export const HISTORY_COPY_MANUAL_FIELD = '手動コピー用の Markdown';
 export const HISTORY_MARKDOWN_FIELD = '記録の Markdown';
 export const HISTORY_DELETE_BUTTON = 'この記録を消す';
 export const HISTORY_DELETE_ALL_BUTTON = 'すべて消す';
