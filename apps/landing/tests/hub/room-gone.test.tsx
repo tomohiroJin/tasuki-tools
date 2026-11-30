@@ -48,6 +48,6 @@ describe('不在の知らせ', () => {
     // ルームに入っていなくても記録は見られる（撤去した旧入口の性質を保つ）
     render(<RoomGone code="朝会モブ-a1b2" />);
 
-    expect(screen.getByRole('link', { name: '記録を見る' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '記録を見る' })).toBeTruthy();
   });
 });

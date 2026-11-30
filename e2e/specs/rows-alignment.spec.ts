@@ -384,7 +384,8 @@ test.describe('一覧の行は名前の長さや自分かどうかで並びを�
     }
     // 履歴（玄関から「記録を見る」）
     await page.goto('/');
-    await page.getByRole('link', { name: '記録を見る' }).click();
+    await page.getByRole('button', { name: '記録を見る' }).click();
+    await page.getByRole('link', { name: 'TDD Mob Pro Timer の記録' }).click();
     await expect(page.getByRole('heading', { name: '完了記録の履歴' })).toBeVisible();
     await check('履歴', 1, false);
   });

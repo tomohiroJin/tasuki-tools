@@ -63,6 +63,26 @@ export async function loadRecords(): Promise<CompletionRecord[]> {
 }
 
 /**
+ * この端末の完成記録をすべて消す（#671）。端末の外には何も送らない。
+ */
+export async function clearRecords(): Promise<void> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    const request = store.clear();
+    // 消したと言えるのは transaction が確定してから（request の成功だけでは、確定前に中断し得る）
+    request.onerror = () => reject(request.error);
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => reject(tx.error ?? new Error("記録の全削除が失敗しました"));
+    tx.onabort = () => reject(tx.error ?? new Error("記録の全削除が中断されました"));
+  });
+}
+
+/**
  * 特定の記録を削除する
  */
 export async function deleteRecord(id: string): Promise<void> {

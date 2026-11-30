@@ -1,0 +1,10 @@
+--- a/apps/timer-web/src/ui/History.tsx
++++ b/apps/timer-web/src/ui/History.tsx
+@@ -86,6 +86,7 @@
+         console.error("記録の全削除に失敗しました:", e); // log-hygiene:allow ブラウザの devtools 向け
+         setConfirmingClear(false);
+         setClearFailed(true);
++        setRecords([]);
+       });
+   };
+ 

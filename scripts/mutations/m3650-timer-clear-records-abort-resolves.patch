@@ -1,0 +1,11 @@
+--- a/apps/timer-web/src/records/indexeddb.ts
++++ b/apps/timer-web/src/records/indexeddb.ts
+@@ -78,7 +78,7 @@
+       resolve();
+     };
+     tx.onerror = () => reject(tx.error ?? new Error("記録の全削除が失敗しました"));
+-    tx.onabort = () => reject(tx.error ?? new Error("記録の全削除が中断されました"));
++    tx.onabort = () => resolve();
+   });
+ }
+ 

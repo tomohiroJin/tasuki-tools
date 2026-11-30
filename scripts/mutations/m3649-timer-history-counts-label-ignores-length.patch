@@ -1,0 +1,11 @@
+--- a/apps/timer-web/src/ui/History.tsx
++++ b/apps/timer-web/src/ui/History.tsx
+@@ -202,7 +202,7 @@
+                     )}
+                     {record.members.length > 0 && (
+                       <div className="history-fact-wide">
+-                        <dt className="instrument-label">{record.driverCounts?.length === record.members.length ? "ドライバー別の回数" : "メンバー名"}</dt>
++                        <dt className="instrument-label">{record.driverCounts !== undefined ? "ドライバー別の回数" : "メンバー名"}</dt>
+                         <dd className="tabular">
+                           {record.members
+                             .map((name, index) => {

@@ -1,0 +1,11 @@
+--- a/apps/landing/src/tools.ts
++++ b/apps/landing/src/tools.ts
+@@ -107,7 +107,7 @@
+  */
+ export function recordsHref(tool: Tool, roomCode: string | null): string | null {
+   const view: ToolSpec["recordsView"] = "recordsView" in tool ? tool.recordsView : undefined;
+-  if (view === undefined) return null;
++  if (view === undefined) return `${tool.href}?view=history`;
+   const base = `${tool.href}?view=${view}`;
+   return roomCode === null ? base : `${base}&room=${encodeURIComponent(roomCode)}`;
+ }

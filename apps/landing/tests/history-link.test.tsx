@@ -1,55 +1,143 @@
 /**
- * 端末に残った完了記録への入口（#95 S5c・利用者の申し送り 2026-09-14）。
+ * 端末に残った記録への入口（#95 S5c・#671）。
  *
- * **入口だけを置き、描画は timer 側に残す。** ここで見るのは href の組み立てだけで、
- * 記録そのものの読み書きは `apps/timer-web` の `History.tsx` が担う（`docs/adr/0017`）。
+ * **入口だけを置き、描画は各道具側に残す。** ここで見るのは道の組み立てと開閉だけで、
+ * 記録そのものの読み書き・件数は玄関が持たない（`docs/adr/0017`）。
+ * 押すと「記録を持つ道具」ごとの道が `TOOLS` の順に並ぶ（#671）。
  */
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HistoryLink } from '../src/screens/HistoryLink.js';
-import { TOOLS } from '../src/tools.js';
+import { outsideBase } from '@tasuki/test-css/font-base';
+import { TOOLS, recordsHref } from '../src/tools.js';
 
-/**
- * timer の公開パス。**期待値に `/timer/` と書かない**（#95 S5c・C-I3）。
- *
- * `src/tools.ts` は「href は公開パスで、変える場所はここ 1 箇所」と宣言している。
- * テストが綴りを写していると、`tools.ts` を変えたときに**画面もテストも揃って
- * 古いまま緑**になる（1 つでも取り残すと白画面か 404 になる、と同じ文書が警告している）。
- *
- * **選ぶ鍵に `href` を使わない** —— 使うと突き合わせが恒真になる。ツール ID で引く
- * （#91 PR 2 で `Tool` に `id` を足した。それまでは札の意匠（`mark`）で引いていた）。
- */
-const TIMER_BASE = TOOLS.find((tool) => tool.id === 'timer')?.href;
+/** 道具 ID で札を引く。**選ぶ鍵に `href` を使わない**（突き合わせが恒真になる）。 */
+function toolOf(id: string) {
+  const tool = TOOLS.find((t) => t.id === id);
+  if (tool === undefined) throw new Error(`札が無い: ${id}`);
+  return tool;
+}
+
+/** 記録の道の読み上げ名。札の名前と重ならない（行き先が違うのに同じ名前だと、読み上げで見分けられない・WCAG 2.4.4）。 */
+function pathName(id: string): string {
+  return `${toolOf(id).name} の記録`;
+}
+
+function openMenu(): void {
+  fireEvent.click(screen.getByRole('button', { name: '記録を見る' }));
+}
 
 describe('HistoryLink（端末の記録への入口）', () => {
-  it('Given tools.ts の宣言 / When timer の札を引く / Then 公開パスが取れる（この後の期待値の土台）', () => {
-    // Given / When: 上の TIMER_BASE
-    // Then: 引けないまま各テストが undefined を連結すると、壊れているのに読めない
-    //       期待値（"undefined?view=history"）で緑になりうる
-    expect(TIMER_BASE).toBeDefined();
-  });
-
-  it('Given ルームに入っていない / When 記録の入口を描く / Then room の付かない履歴 URL を指す', () => {
-    // Given: ルームに入っていない（roomCode が無い）
-    // When: 記録の入口を描く
+  it('Given 玄関 / When 描く / Then 最初は閉じていて、道は 1 本も見えない', () => {
     render(<HistoryLink roomCode={null} />);
 
-    // Then
-    expect(screen.getByRole('link', { name: '記録を見る' })).toHaveAttribute(
-      'href',
-      `${TIMER_BASE}?view=history`,
+    const button = screen.getByRole('button', { name: '記録を見る' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryAllByRole('link')).toEqual([]);
+  });
+
+  it('Given 閉じている / When 押す / Then 開き、もう一度押すと閉じる', () => {
+    render(<HistoryLink roomCode={null} />);
+    openMenu();
+
+    expect(screen.getByRole('button', { name: '記録を見る' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
+
+    openMenu();
+    expect(screen.getByRole('button', { name: '記録を見る' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryAllByRole('link')).toEqual([]);
+  });
+
+  it('Given 開いた / When 道の名前を読む / Then どの道の名前も、札の名前そのものとは重ならない', () => {
+    render(<HistoryLink roomCode={null} />);
+    openMenu();
+
+    const names = screen.getAllByRole('link').map((a) => a.textContent);
+    for (const tool of TOOLS) expect(names).not.toContain(tool.name);
+  });
+
+  it('Given 開いた / When 道を読む / Then 記録を持つ道具だけが TOOLS の順で並ぶ（poker・topic は無い）', () => {
+    render(<HistoryLink roomCode={null} />);
+    openMenu();
+
+    const names = within(screen.getByRole('list')).getAllByRole('link').map((a) => a.textContent);
+    expect(names).toEqual(
+      ['timer', 'roulette', 'agenda', 'checkin', 'track'].map((id) => pathName(id)),
     );
   });
 
-  it('Given ルームに入っている / When 記録の入口を描く / Then 戻ってこられるよう room を持たせる', () => {
-    // Given: ルームに入っている
-    // When: 記録の入口を描く
-    render(<HistoryLink roomCode="朝会モブ-a1b2" />);
+  it('Given ルームに入っていない / When 開く / Then room の付かない道を指す（timer は history・track は saved）', () => {
+    render(<HistoryLink roomCode={null} />);
+    openMenu();
 
-    // Then
-    expect(screen.getByRole('link', { name: '記録を見る' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: pathName('timer') })).toHaveAttribute(
       'href',
-      `${TIMER_BASE}?view=history&room=%E6%9C%9D%E4%BC%9A%E3%83%A2%E3%83%96-a1b2`,
+      `${toolOf('timer').href}?view=history`,
     );
+    expect(screen.getByRole('link', { name: pathName('agenda') })).toHaveAttribute(
+      'href',
+      `${toolOf('agenda').href}?view=history`,
+    );
+    expect(screen.getByRole('link', { name: pathName('track') })).toHaveAttribute(
+      'href',
+      `${toolOf('track').href}?view=saved`,
+    );
+  });
+
+  it('Given ルームに入っている / When 開く / Then 全部の道に room を持たせる（戻ってこられるように）', () => {
+    render(<HistoryLink roomCode="朝会モブ-a1b2" />);
+    openMenu();
+
+    const room = '%E6%9C%9D%E4%BC%9A%E3%83%A2%E3%83%96-a1b2';
+    expect(screen.getByRole('link', { name: pathName('timer') })).toHaveAttribute(
+      'href',
+      `${toolOf('timer').href}?view=history&room=${room}`,
+    );
+    expect(screen.getByRole('link', { name: pathName('track') })).toHaveAttribute(
+      'href',
+      `${toolOf('track').href}?view=saved&room=${room}`,
+    );
+  });
+});
+
+describe('HistoryLink の閉じ方', () => {
+  it('Given 開いて道へ進んだ / When Esc を押す / Then 閉じて、フォーカスは「記録を見る」に戻る', () => {
+    render(<HistoryLink roomCode={null} />);
+    openMenu();
+    const first = screen.getAllByRole('link')[0]!;
+    first.focus();
+
+    fireEvent.keyDown(first, { key: 'Escape' });
+
+    expect(screen.queryAllByRole('link')).toEqual([]);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '記録を見る' }));
+  });
+
+  it('Given 開いている / When もう一度ボタンを押す / Then 閉じて、フォーカスはボタンに残る', () => {
+    render(<HistoryLink roomCode={null} />);
+    const button = screen.getByRole('button', { name: '記録を見る' });
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('「記録を見る」の文言', () => {
+  it('Given 入口の文言 / When 書体の常用の層に当てる / Then 外れる字は無い', () => {
+    expect(outsideBase(['記録を見る', 'の記録'])).toEqual([]);
+  });
+});
+
+describe('recordsHref（道の組み立て）', () => {
+  it('Given 記録を持たない道具 / When 引く / Then null（poker・topic）', () => {
+    expect(recordsHref(toolOf('poker'), null)).toBeNull();
+    expect(recordsHref(toolOf('topic'), null)).toBeNull();
+  });
+
+  it('Given 記録を持つ道具 / When 引く / Then 道具の公開パス + ?view=…', () => {
+    expect(recordsHref(toolOf('roulette'), null)).toBe(`${toolOf('roulette').href}?view=history`);
+    expect(recordsHref(toolOf('checkin'), 'a b')).toBe(`${toolOf('checkin').href}?view=history&room=a%20b`);
   });
 });

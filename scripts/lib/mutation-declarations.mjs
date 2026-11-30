@@ -283,6 +283,9 @@ const RESERVED_2820_2829 =
 const RESERVED_3150_3179 =
   "**対応表より後に足した変異。** 3150〜3179 は #476 第 2 段の PR C（離れていたとき・FR-27・FR-6 の通知）に割り当てた範囲。";
 
+const RESERVED_3640_3669 =
+  "**対応表より後に足した変異。** 3640〜3669 は #671（玄関の「記録を見る」の道と timer の履歴の画面）に割り当てた範囲。";
+
 const RESERVED_3210_3229 =
   "**対応表より後に足した変異。** 3210〜3229 は #476 第 2 段の PR C に追加で割り当てた範囲（3150〜3179 の残りが 3 つになったため。#700 のレビューの直し）。";
 
@@ -16102,6 +16105,94 @@ export const MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/track-room.test.tsx"],
     note: RESERVED_3210_3229 + " " + "#476 第 2 段 PR C。休憩が長く続いたときも、通知の題が「同じ作業が…」になる。",
+  },
+  {
+    id: 3640,
+    label: "玄関の「記録を見る」の道で、ルームコードを符号化せずに room へ付ける",
+    patch: "m3640-landing-records-href-room-not-encoded.patch",
+    pkg: "apps/landing",
+    tests: ["tests/history-link.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。玄関の「記録を見る」の道で、ルームコードを符号化せずに room へ付ける。",
+  },
+  {
+    id: 3641,
+    label: "記録を持たない道具（poker・topic）にも「記録を見る」の道を出す",
+    patch: "m3641-landing-records-href-no-view-guard.patch",
+    pkg: "apps/landing",
+    tests: ["tests/history-link.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。記録を持たない道具（poker・topic）にも「記録を見る」の道を出す。",
+  },
+  {
+    id: 3642,
+    label: "track の記録の道を `?view=saved` でなく `?view=history` にする",
+    patch: "m3642-landing-track-records-view-history.patch",
+    pkg: "apps/landing",
+    tests: ["tests/history-link.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。track の記録の道を `?view=saved` でなく `?view=history` にする。",
+  },
+  {
+    id: 3643,
+    label: "timer の履歴で「すべて消す」を、確かめを出さずに押してすぐ全件を消す",
+    patch: "m3643-timer-history-clear-without-confirm.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/History.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。timer の履歴で「すべて消す」を、確かめを出さずに押してすぐ全件を消す。",
+  },
+  {
+    id: 3644,
+    label: "timer の履歴で全件の削除が失敗しても、一覧を空にして消えたように見せる",
+    patch: "m3644-timer-history-clear-failure-empties-list.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/History.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。timer の履歴で全件の削除が失敗しても、一覧を空にして消えたように見せる。",
+  },
+  {
+    id: 3645,
+    label: "timer の履歴で、一巡が 0 回の記録の周回数を出さない（無いのと同じ扱いにする）",
+    patch: "m3645-timer-history-rounds-hides-zero.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/History.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。timer の履歴で、一巡が 0 回の記録の周回数を出さない（無いのと同じ扱いにする）。",
+  },
+  {
+    id: 3646,
+    label: "timer の履歴の名前の行で、担当回数を 1 つずれた添字で組む（名前と回数の組がずれる）",
+    patch: "m3646-timer-history-member-counts-off-by-one.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/History.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。timer の履歴の名前の行で、担当回数を 1 つずれた添字で組む（名前と回数の組がずれる）。",
+  },
+  {
+    id: 3647,
+    label: "玄関の「記録を見る」を、最初から開いた状態で描く",
+    patch: "m3647-landing-history-link-starts-open.patch",
+    pkg: "apps/landing",
+    tests: ["tests/history-link.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。玄関の「記録を見る」を、最初から開いた状態で描く。",
+  },
+  {
+    id: 3648,
+    label: "clearRecords の transaction を readonly で開く（消せない）",
+    patch: "m3648-timer-clear-records-readonly.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/records/indexeddb.test.ts"],
+    note: RESERVED_3640_3669 + " " + "#671。clearRecords の transaction を readonly で開く（消せない）。",
+  },
+  {
+    id: 3649,
+    label: "timer の履歴の名前の行で、回数の見出しを回数の長さが members と合うかを見ずに出す",
+    patch: "m3649-timer-history-counts-label-ignores-length.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/History.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。timer の履歴の名前の行で、回数の見出しを回数の長さが members と合うかを見ずに出す。",
+  },
+  {
+    id: 3650,
+    label: "clearRecords が、transaction の中断を成功として返す",
+    patch: "m3650-timer-clear-records-abort-resolves.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/records/indexeddb.test.ts"],
+    note: RESERVED_3640_3669 + " " + "#671。clearRecords が、transaction の中断を成功として返す。",
   },
   {
     id: 3620,

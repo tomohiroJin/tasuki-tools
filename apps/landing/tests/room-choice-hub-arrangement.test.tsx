@@ -113,7 +113,7 @@ describe('「記録を見る」は作業領域の中に置く', () => {
   it('Given 選択画面 / When 開く / Then 「記録を見る」は札・参加者・招待と同じ作業領域の末尾にある（画面の外に浮かせない）', () => {
     const { container } = showChoice();
     const workspace = container.querySelector('.hub-workspace');
-    const link = screen.getByRole('link', { name: '記録を見る' });
+    const link = screen.getByRole('button', { name: '記録を見る' });
     expect(workspace?.contains(link)).toBe(true);
     expect(workspace?.lastElementChild?.contains(link)).toBe(true);
   });

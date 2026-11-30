@@ -1,0 +1,11 @@
+--- a/apps/landing/src/tools.ts
++++ b/apps/landing/src/tools.ts
+@@ -92,7 +92,7 @@
+     summary: "何に何分使ったかを記録する",
+     href: "/track/",
+     mark: "bars",
+-    recordsView: "saved",
++    recordsView: "history",
+   },
+ ] as const satisfies readonly ToolSpec[];
+ 

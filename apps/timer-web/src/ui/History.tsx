@@ -5,13 +5,14 @@
  * 記録は端末ローカル（IndexedDB）に閉じるので、誰でも自分の端末の記録を見られる。
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { History as HistoryIcon, Trash2, ArrowLeft } from "lucide-react";
 import type { CompletionRecord } from "@tasuki/timer-core";
 import { Card, SectionHeader } from "./primitives.js";
 import { EmptyHint } from "./components/EmptyHint.js";
+import { ConfirmDialog } from "./components/ConfirmDialog.js";
 import { RecordMarkdownCopy } from "./components/RecordMarkdownCopy.js";
-import { loadRecords, deleteRecord } from "../records/indexeddb.js";
+import { loadRecords, deleteRecord, clearRecords } from "../records/indexeddb.js";
 import { formatDuration, NO_TOPIC_LABEL } from "../records/record-markdown.js";
 
 interface HistoryProps {
@@ -34,6 +35,12 @@ export function History({ onBack }: HistoryProps) {
   const [records, setRecords] = useState<CompletionRecord[]>([]);
   // 初回読み込み中は簡易表示を出す（空状態と読み込み中を取り違えないため）。
   const [loading, setLoading] = useState(true);
+  // 「すべて消す」の確かめ（押してすぐ消さない）と、消すのに失敗したときの知らせ（#671）。
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [clearFailed, setClearFailed] = useState(false);
+  // 消したことを読み上げで知らせ、消えた「すべて消す」の代わりにフォーカスを見出しへ移す。
+  const [cleared, setCleared] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -66,8 +73,34 @@ export function History({ onBack }: HistoryProps) {
       });
   };
 
+  /** この端末の記録をすべて消す。永続削除に成功してから一覧を空にする（失敗したら一覧は残す）。 */
+  const handleClearAll = () => {
+    clearRecords()
+      .then(() => {
+        setRecords([]);
+        setConfirmingClear(false);
+        setClearFailed(false);
+        setCleared(true);
+      })
+      .catch((e) => {
+        console.error("記録の全削除に失敗しました:", e); // log-hygiene:allow ブラウザの devtools 向け
+        setConfirmingClear(false);
+        setClearFailed(true);
+      });
+  };
+
+  // 押した元のボタンが消えるので、フォーカスを見出しへ移す（body に落とさない）
+  useEffect(() => {
+    if (!cleared) return;
+    const heading = rootRef.current?.querySelector("h2");
+    if (heading instanceof HTMLElement) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }, [cleared]);
+
   return (
-    <div className="history">
+    <div className="history" ref={rootRef}>
       <Card className="ui-stack meter-panel-stack">
         <SectionHeader
           icon={HistoryIcon}
@@ -82,6 +115,11 @@ export function History({ onBack }: HistoryProps) {
           }
         />
 
+        {cleared && (
+          <p className="ui-note" role="status">
+            記録をすべて消しました。
+          </p>
+        )}
         {loading ? (
           <p className="history-loading">読み込み中...</p>
         ) : records.length === 0 ? (
@@ -89,6 +127,33 @@ export function History({ onBack }: HistoryProps) {
             まだ記録がありません。セッションを完了すると、この端末に記録が残ります。
           </EmptyHint>
         ) : (
+          <>
+          <div className="ui-actions history-clear">
+            <button
+              type="button"
+              className="ui-button ui-button--danger ui-button--sm"
+              onClick={() => {
+                setClearFailed(false);
+                setConfirmingClear(true);
+              }}
+            >
+              すべて消す
+            </button>
+          </div>
+          <ConfirmDialog
+            open={confirmingClear}
+            title="この端末の記録をすべて消しますか"
+            description="元に戻せません。"
+            confirmLabel="はい、すべて消す"
+            cancelLabel="やめる"
+            onConfirm={handleClearAll}
+            onCancel={() => setConfirmingClear(false)}
+          />
+          {clearFailed && (
+            <p className="ui-note ui-note--error" role="alert">
+              記録を消せませんでした。もう一度お試しください。
+            </p>
+          )}
           <ul className="history-list" aria-label="完了記録の一覧">
             {records.map((record) => (
               <li key={record.id}>
@@ -129,6 +194,26 @@ export function History({ onBack }: HistoryProps) {
                       <dt className="instrument-label">メンバー</dt>
                       <dd className="tabular">{record.members.length}人</dd>
                     </div>
+                    {record.rounds !== undefined && (
+                      <div>
+                        <dt className="instrument-label">周回数</dt>
+                        <dd className="tabular">{record.rounds}周</dd>
+                      </div>
+                    )}
+                    {record.members.length > 0 && (
+                      <div className="history-fact-wide">
+                        <dt className="instrument-label">{record.driverCounts?.length === record.members.length ? "ドライバー別の回数" : "メンバー名"}</dt>
+                        <dd className="tabular">
+                          {record.members
+                            .map((name, index) => {
+                              // 両方の長さが等しいときだけ回数を付ける（短い記録に回数の無い名前を混ぜない）
+                              const count = record.driverCounts?.length === record.members.length ? record.driverCounts[index] : undefined;
+                              return count === undefined ? name : `${name} ${count}回`;
+                            })
+                            .join("・")}
+                        </dd>
+                      </div>
+                    )}
                     <div>
                       <dt className="instrument-label">日時</dt>
                       <dd className="history-fact-muted">
@@ -146,6 +231,7 @@ export function History({ onBack }: HistoryProps) {
               </li>
             ))}
           </ul>
+          </>
         )}
       </Card>
     </div>

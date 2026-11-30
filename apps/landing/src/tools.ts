@@ -24,6 +24,12 @@ interface ToolSpec {
   readonly href: string;
   /** 札の中央に出る意匠 */
   readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars";
+  /**
+   * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic）は持たない。
+   * 玄関の「記録を見る」が、持つ道具の道を `TOOLS` の順に並べる。**玄関は記録を読まない**（件数も出さない）。
+   * #677 から、道具の名前と公開パスは `packages/web-kit/src/room/tool-destinations.ts` にも写しがある。道は玄関だけの項目なのでここに置く。
+   */
+  readonly recordsView?: "history" | "saved";
 }
 
 export const TOOLS = [
@@ -34,6 +40,7 @@ export const TOOLS = [
     summary: "ドライバーの交代を計る",
     href: "/timer/",
     mark: "ring",
+    recordsView: "history",
   },
   {
     id: "poker",
@@ -50,6 +57,7 @@ export const TOOLS = [
     summary: "その場で進行役を決める",
     href: "/roulette/",
     mark: "wheel",
+    recordsView: "history",
   },
   {
     id: "topic",
@@ -66,6 +74,7 @@ export const TOOLS = [
     summary: "ステップを順に計って進める",
     href: "/agenda/",
     mark: "watch",
+    recordsView: "history",
   },
   {
     id: "checkin",
@@ -74,6 +83,7 @@ export const TOOLS = [
     summary: "始めと終わりに札を出し合う",
     href: "/checkin/",
     mark: "cards",
+    recordsView: "history",
   },
   {
     id: "track",
@@ -82,6 +92,7 @@ export const TOOLS = [
     summary: "何に何分使ったかを記録する",
     href: "/track/",
     mark: "bars",
+    recordsView: "saved",
   },
 ] as const satisfies readonly ToolSpec[];
 
@@ -89,3 +100,14 @@ export const TOOLS = [
 export type Tool = (typeof TOOLS)[number];
 /** 玄関に並ぶ道具の識別子。`TOOLS` の `id` から導く（手で共用体を書かない）。 */
 export type ToolId = Tool["id"];
+
+/**
+ * 道具の「記録を見る」道（#671）。記録を持たない道具は null。
+ * ルームに居るときは `&room=` を付け、見終わったら同じルームへ戻れるようにする。
+ */
+export function recordsHref(tool: Tool, roomCode: string | null): string | null {
+  const view: ToolSpec["recordsView"] = "recordsView" in tool ? tool.recordsView : undefined;
+  if (view === undefined) return null;
+  const base = `${tool.href}?view=${view}`;
+  return roomCode === null ? base : `${base}&room=${encodeURIComponent(roomCode)}`;
+}

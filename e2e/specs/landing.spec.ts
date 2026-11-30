@@ -10,6 +10,8 @@
  * - タグ無し #10 — 札を選ぶと各ツールが開くこと（`local` 専用の回帰）。
  * - タグ無し #249 — 端末の記録への入口（`?view=history`）と、繋がらないときの玄関
  *   （`local` 専用。実ルームの枠を使い、WS を成立させない細工も要る）。
+ * - タグ無し #671 — 「記録を見る」から roulette・agenda・checkin・track の記録の画面へ行き、戻れること
+ *   （`local` 専用。実ルームを 1 つ作る）。
  * - タグ無し #633 — 前に作ったルーム名を覚えて作成画面に入れ直し、候補から選べて消せること
  *   （`local` 専用。実ルームを 3 つ作る）。
  */
@@ -247,8 +249,11 @@ test.describe('選択画面から両方の道具を行き来できる（#95 S5b�
  * 確かめられない。
  *
  * **ルーム名に日本語を使う。** ルームコードにはルーム名がそのまま入る（例: `朝会モブ-a1b2`）
- * ので、`HistoryLink` の `encodeURIComponent` と `hubRoomPath` の符号化のどちらが
- * 抜けても、戻り先が別のルームになる。素の英数字だけで書くとこの経路が素通りする。
+ * ので、日本語のコードが記録の画面へ運ばれ、同じ値で戻ることを見られる。
+ * **符号化そのもの（`encodeURIComponent` の抜け）はここでは捕まえない。** コードは
+ * 文字・数字以外を `-` に置き換えて作られ（`apps/tasuki-sync/src/adapters/nanoid-code-gen.ts`）、
+ * 日本語は抜けてもブラウザが符号化するので、値が変わらない。符号化は単体テスト
+ * （`apps/landing/tests/history-link.test.tsx`）が守る。
  */
 test.describe('玄関と選択画面から端末の記録を見て、開いた元へ戻れる（#249）', () => {
   /** 履歴の画面。**見出しで掴む** —— 空でも記録があっても、ここだけは必ず出る。 */
@@ -263,8 +268,13 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'ルームを作る' })).toBeVisible();
 
-    // When: 記録への入口をたどる
-    await page.getByRole('link', { name: '記録を見る' }).click();
+    // When: 記録への入口を開き、記録を持つ道具の道が並ぶ（poker・topic は無い）
+    await page.getByRole('button', { name: '記録を見る' }).click();
+    await expect(page.getByRole('link', { name: 'Planning Poker' }), '記録を持たない道具').toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Topic Board' }), '記録を持たない道具').toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Uchiwake の記録' }), 'track の道').toHaveAttribute('href', '/track/?view=saved');
+    // timer の道をたどる
+    await page.getByRole('link', { name: 'TDD Mob Pro Timer の記録' }).click();
 
     // Then その1: timer の履歴が実際に描画されている。
     //             **パスまで見る** —— 玄関へ縮退していればこの見出しは無いが、
@@ -288,7 +298,7 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
   test('Given 選択画面 / When 記録を見る / Then 履歴が出て、戻ると同じルームの選択画面へ帰る', async ({
     page,
   }) => {
-    // Given: 玄関でルームを作ると選択画面になる。**ルーム名は日本語**（符号化の経路を通す）
+    // Given: 玄関でルームを作ると選択画面になる。**ルーム名は日本語**（日本語のコードが行って戻る）
     await page.goto('/');
     await page.getByLabel('ルーム名').fill('記録の回帰');
     await page.getByLabel('あなたの名前').fill('あや');
@@ -299,7 +309,8 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
     expect(code, 'ルーム名が日本語のままコードに入っている').toContain('記録の回帰');
 
     // When: 選択画面の記録への入口をたどる
-    await page.getByRole('link', { name: '記録を見る' }).click();
+    await page.getByRole('button', { name: '記録を見る' }).click();
+    await page.getByRole('link', { name: 'TDD Mob Pro Timer の記録' }).click();
 
     // Then その1: 履歴が出て、**どのルームから来たかを URL が運んでいる**
     await expect
@@ -319,7 +330,7 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
     await page.getByRole('button', { name: '戻る' }).click();
 
     // Then その3: **開いた元（同じルームの選択画面）へ帰る。**
-    //             符号化が抜けていればコードが別物になり、ここで食い違う
+    //             戻り先が別のルームを指せば、ここで食い違う
     await expect.poll(() => new URL(page.url()).pathname, { message: '戻り先' }).toBe('/');
     expect(new URL(page.url()).searchParams.get('room'), '戻り先のルーム').toBe(code);
 
@@ -327,6 +338,86 @@ test.describe('玄関と選択画面から端末の記録を見て、開いた�
     //             （復帰の組が効いている。作成画面へ落ちていれば札は無い）
     await expect(page.getByRole('list', { name: 'ツール' }), '選択画面の札').toBeVisible();
     await expect(page.getByLabel('参加用 URL'), '選択画面の参加用 URL').toBeVisible();
+  });
+});
+
+/**
+ * 玄関の「記録を見る」から、timer 以外の 4 本の道をたどる（#671・設計 1.5）。
+ *
+ * **ここでしか見られないのは、道の行き先が別バンドルで実際に記録の画面になること。**
+ * 玄関の単体テストは href の文字列までしか見ない。道具の側の単体テストは、
+ * 玄関の作る URL（`?view=history` / `?view=saved`・`&room=`）を知らない。
+ * 片方の名前が変わると、両方の単体テストは緑のまま、道が道具のロビーへ着く。
+ *
+ * timer の道は上の #249 の 2 本がたどる。記録の画面はどれも h1 が「この端末の記録」。
+ */
+test.describe('玄関の「記録を見る」から各道具の記録の画面へ行き、戻れる（#671）', () => {
+  const ROADS = [
+    { link: 'Facilitator Roulette の記録', path: '/roulette/', view: 'history' },
+    { link: 'Agenda Timer の記録', path: '/agenda/', view: 'history' },
+    { link: 'Check-in Cards の記録', path: '/checkin/', view: 'history' },
+    { link: 'Uchiwake の記録', path: '/track/', view: 'saved' },
+  ] as const;
+
+  for (const road of ROADS) {
+    test(`Given ルームに入っていない玄関 / When 「${road.link}」をたどる / Then 記録の画面が出て、最初の画面へ戻れる`, async ({
+      page,
+    }) => {
+      // Given: ルームを作る前の玄関
+      await page.goto('/');
+      await expect(page.getByRole('button', { name: 'ルームを作る' })).toBeVisible();
+
+      // When: 記録への入口を開き、道をたどる
+      await page.getByRole('button', { name: '記録を見る' }).click();
+      await page.getByRole('link', { name: road.link, exact: true }).click();
+
+      // Then その1: 行き先のパスと view が合い、ルームは載らず、記録の画面の見出しが出る
+      await expect.poll(() => new URL(page.url()).pathname, { message: '記録の行き先' }).toBe(road.path);
+      expect(new URL(page.url()).searchParams.get('view'), '記録の view').toBe(road.view);
+      expect(new URL(page.url()).searchParams.get('room'), '記録へ運ばれたルーム').toBeNull();
+      await expect(page.getByRole('heading', { level: 1, name: 'この端末の記録', exact: true }), '記録の画面の見出し').toBeVisible();
+
+      // When: 戻る
+      await page.getByRole('link', { name: '最初の画面へ戻る', exact: true }).click();
+
+      // Then その2: 玄関へ帰る
+      await expect.poll(() => new URL(page.url()).pathname, { message: '戻り先' }).toBe('/');
+      await expect(page.getByRole('button', { name: 'ルームを作る' })).toBeVisible();
+    });
+  }
+
+  // ルームは 1 つだけ作り、4 本を順にたどる（入室の枠を余計に使わない）
+  test('Given 選択画面 / When 4 本の道を順にたどる / Then どれもルームを運んだ記録の画面が出て、同じルームの選択画面へ戻れる', async ({
+    page,
+  }) => {
+    // Given: ルームを作ると選択画面になる。**ルーム名は日本語**（日本語のコードが運ばれ、同じ値で戻る。符号化そのものは単体テストが守る）
+    await page.goto('/');
+    await page.getByLabel('ルーム名').fill('記録の道');
+    await page.getByLabel('あなたの名前').fill('あや');
+    await page.getByRole('button', { name: 'ルームを作る' }).click();
+    await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+    const code = new URL(page.url()).searchParams.get('room');
+    expect(code, '選択画面のルームコード').toContain('記録の道');
+
+    for (const road of ROADS) {
+      // When: 選択画面の記録への入口から道をたどる
+      await page.getByRole('button', { name: '記録を見る' }).click();
+      await page.getByRole('link', { name: road.link, exact: true }).click();
+
+      // Then その1: 記録の画面が出て、どのルームから来たかを URL が運んでいる
+      await expect.poll(() => new URL(page.url()).pathname, { message: `${road.link} の行き先` }).toBe(road.path);
+      expect(new URL(page.url()).searchParams.get('view'), `${road.link} の view`).toBe(road.view);
+      expect(new URL(page.url()).searchParams.get('room'), `${road.link} へ運ばれたルーム`).toBe(code);
+      await expect(page.getByRole('heading', { level: 1, name: 'この端末の記録', exact: true }), `${road.link} の見出し`).toBeVisible();
+
+      // When: ルームへ戻る
+      await page.getByRole('link', { name: 'ルームへ戻る', exact: true }).click();
+
+      // Then その2: 同じルームの選択画面へ帰る（戻り先が別のルームを指せば食い違う）
+      await expect.poll(() => new URL(page.url()).pathname, { message: `${road.link} からの戻り先` }).toBe('/');
+      expect(new URL(page.url()).searchParams.get('room'), `${road.link} からの戻り先のルーム`).toBe(code);
+      await expect(page.getByRole('list', { name: 'ツール' }), '選択画面の札').toBeVisible();
+    }
   });
 });
 
