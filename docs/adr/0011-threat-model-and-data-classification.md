@@ -769,9 +769,9 @@ S1（見知らぬ第三者の入室）と S9（権限のなりすまし）は変
   誰が離れていたかは預からない（`docs/adr/0038` の 2026-11-26 の追記の決定 2）
 - **通知**: 通知の文に作業名を出さない（画面の外に出るため）
 
-## 追記（2026-11-29・#671・#672） — agenda・roulette・checkin の実施内容と最近使った入力を、その場にいた端末に自動で残す（Proposed）
+## 追記（2026-11-29・#671・#672） — agenda・roulette・checkin の実施内容と最近使った入力を、その場にいた端末に自動で残す（Accepted）
 
-> この追記は利用者の採択を待つ。設計は [`docs/superpowers/specs/2026-11-29-device-records-and-feedback-design.md`](../superpowers/specs/2026-11-29-device-records-and-feedback-design.md) の「1. 共通の決め」。
+> この追記は利用者が採択した（Accepted・2026-11-30）。設計は [`docs/superpowers/specs/2026-11-29-device-records-and-feedback-design.md`](../superpowers/specs/2026-11-29-device-records-and-feedback-design.md) の「1. 共通の決め」。
 
 [#671](https://github.com/tomohiroJin/tasuki-tools/issues/671)（各道具の実施内容を端末に残して後日見る）と
 [#672](https://github.com/tomohiroJin/tasuki-tools/issues/672)（最後に使ったシナリオやメンツを端末の履歴に覚えて戻す）で、
