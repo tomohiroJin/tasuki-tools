@@ -824,6 +824,15 @@ describe('持ち帰り', () => {
 describe('知らせ', () => {
   const AUTO = trackView({ nowMs: 60 * MIN, segments: [seg('g-1', 'work', 'Build', 0, 20 * MIN, true)], resumeOffer: true });
 
+  it('Given 知らせが出る / When 画面を描く / Then 知らせは段組みの後（ページの最後・Tab の順と見た目の下端が合う）にあり、読み上げの領域は残る（#706）', () => {
+    const { container } = renderRoom(AUTO);
+    const notices = container.querySelector('.track-notices');
+    const workspace = container.querySelector('.ui-workspace');
+    expect(notices).not.toBeNull();
+    expect(workspace!.compareDocumentPosition(notices!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector('[aria-live="polite"].track-live')).not.toBeNull();
+  });
+
   it('Given 全員の切断で止まった / When 画面を描く / Then 止めた作業と時刻を伝え、再開する・このままを出す', () => {
     renderRoom(AUTO);
     expect(screen.getByText(resumeOfferText('Build', clock(AUTO, 20 * MIN)))).toBeInTheDocument();

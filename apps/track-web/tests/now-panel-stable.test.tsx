@@ -7,7 +7,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-rules';
 import { NowPanel } from '../src/components/NowPanel';
-import { UNDO_BUTTON } from '../src/copy';
+import { UNDO_BUTTON, UNDO_NOTE_AWAY, UNDO_NOTE_CLEAR, UNDO_NOTE_START, UNDO_NOTE_STOP } from '../src/copy';
 import { EMPTY_TRACK, MIN, runningTrack, stoppedTrack, seg, trackView } from './support/track-states';
 
 const css = read('src/index.css');
@@ -89,8 +89,71 @@ describe('場所取りと知らせの CSS の契約', () => {
     expect(body).not.toMatch(/display:\s*none/);
   });
 
-  it('Given 列の上の知らせ / When 規則を読む / Then 浮かべて（position: fixed）、左の列を押し下げない', () => {
-    expect(foundBody(rulesOf(css, '.track-notices'), '.track-notices')).toMatch(/position:\s*fixed/);
+  it('Given 知らせ / When 規則を読む / Then 下端に留める帯（actions.css の dock と同じ sticky・bottom: 0・安全域・z-index 1）で、fixed にしない', () => {
+    const body = foundBody(rulesOf(css, '.track-notices'), '.track-notices');
+    expect(body).toMatch(/position:\s*sticky/);
+    expect(body).toMatch(/bottom:\s*0/);
+    expect(body).toMatch(/env\(safe-area-inset-bottom\)/);
+    expect(body).toMatch(/z-index:\s*1;/);
+    expect(body).not.toMatch(/position:\s*fixed/);
+  });
+
+  it('Given 取り消しの行の場所取りと本物 / When 規則を読む / Then 同じ格子の同じ場所（grid-area: 1 / 1）に重ねる', () => {
+    expect(foundBody(rulesOf(css, '.track-undo-slot'), '.track-undo-slot')).toMatch(/display:\s*grid/);
+    expect(foundBody(rulesOf(css, '.track-undo-slot > *'), '.track-undo-slot > *')).toMatch(/grid-area:\s*1\s*\/\s*1/);
+  });
+
+  it('Given 取り消しの場所取りの文 / When 規則を読む / Then 全部の文を同じ格子の同じ場所に重ねる', () => {
+    expect(foundBody(rulesOf(css, '.track-ghost-undo-notes'), '.track-ghost-undo-notes')).toMatch(/display:\s*grid/);
+    expect(foundBody(rulesOf(css, '.track-ghost-undo-notes > *'), '.track-ghost-undo-notes > *')).toMatch(/grid-area:\s*1\s*\/\s*1/);
+  });
+
+  it('Given 作業名 / When 規則を読む / Then 2 行で打ち切り、場所取りは常に 2 行分の高さを取る', () => {
+    const real = foundBody(rulesOf(css, '.track-now-name'), '.track-now-name');
+    expect(real).toMatch(/-webkit-line-clamp:\s*2/);
+    expect(real).toMatch(/overflow:\s*hidden/);
+    expect(foundBody(rulesOf(css, '.track-ghost-name'), '.track-ghost-name')).toMatch(/min-block-size:\s*calc\(2 \* 1lh\)/);
+  });
+});
+
+/**
+ * @requirements #706
+ */
+describe('場所取りのボタンは .ui-button と寸法の宣言が一致する', () => {
+  const uiCss = read('../../packages/ui/src/components/button.css');
+  const declOf = (body: string, prop: string): string | undefined => new RegExp(`(?:^|[;\\s{])${prop}:\\s*([^;]+);`).exec(body)?.[1]?.trim();
+
+  it('Given 場所取りのボタン / When 宣言を突き合わせる / Then 寸法・字の宣言が .ui-button と同じ', () => {
+    const real = foundBody(rulesOf(uiCss, '.ui-button'), '.ui-button');
+    const ghost = foundBody(rulesOf(css, '.track-ghost-button'), '.track-ghost-button');
+    for (const prop of ['box-sizing', 'display', 'align-items', 'justify-content', 'min-width', 'min-height', 'padding', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height']) {
+      expect(declOf(ghost, prop), prop).toBeDefined();
+      expect(declOf(ghost, prop), prop).toBe(declOf(real, prop));
+    }
+  });
+
+  it('Given 小さいボタンの場所取り / When 宣言を突き合わせる / Then --sm と同じ', () => {
+    const real = foundBody(rulesOf(uiCss, '.ui-button--sm'), '.ui-button--sm');
+    const ghost = foundBody(rulesOf(css, '.track-ghost-button--sm'), '.track-ghost-button--sm');
+    for (const prop of ['min-height', 'padding-inline', 'font-size']) expect(declOf(ghost, prop), prop).toBe(declOf(real, prop));
+  });
+});
+
+/**
+ * @requirements #706
+ */
+describe('長い作業名と場所取りの文', () => {
+  it('Given 長い作業名で計測中 / When 描く / Then 全文を DOM と title に残す（読み上げと全文の確認）', () => {
+    const name = '長い作業名'.repeat(16);
+    const root = panel(trackView({ nowMs: 60 * MIN, segments: [seg('g-1', 'work', name, 0, null)], rev: 1 }));
+    const el = root.querySelector('.track-now-name');
+    expect(el?.textContent).toBe(name);
+    expect(el?.getAttribute('title')).toBe(name);
+  });
+
+  it('Given 取り消しの場所取り / When 描く / Then 取り消しの全部の文を場所取りに持つ（字数で 1 つを選ばない）', () => {
+    const notes = panel(stoppedTrack()).querySelectorAll('.track-ghost-undo-notes > .track-ghost-undo-note');
+    expect([...notes].map((n) => n.getAttribute('data-ghost')).sort()).toEqual([UNDO_NOTE_AWAY, UNDO_NOTE_CLEAR, UNDO_NOTE_START, UNDO_NOTE_STOP].sort());
   });
 });
 

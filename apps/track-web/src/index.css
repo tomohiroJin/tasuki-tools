@@ -63,18 +63,21 @@
 }
 
 /* ── 知らせ ───────────────────────────────────────────────── */
-/* **浮かべる**（#706）。知らせ（長く続いた・離れていた・再開）は出入りする。流れの中に置くと、下の左の列ごと押し下げて
-   開始のボタンの位置が動くので、画面の下端に固定して流れから外す。操作は妨げない（フォーカスを奪わない・短い帯で、
-   主な操作の欄は上に在る）。DOM の順は先頭のままなので、Tab の順・読み上げの順は変わらない */
+/* **下端に留める**（#706）。知らせ（長く続いた・離れていた・再開）は出入りする。段組みの前の流れに置くと、出入りのたびに
+   下の左の列ごと押し下げて開始のボタンの位置が動く。そこで DOM の上でページの最後（段組みの後）に置き、`position: sticky; bottom: 0`
+   で下端に留める（`packages/ui` の `.ui-actions--dock` と同じ作り。`fixed` は帯の高さぶんの余白を部品が知れない。sticky なら
+   最下部までスクロールすると帯の上に中身が出る）。流れの最後なので左の列を押し下げず、Tab の順は見た目の下端と合う。
+   z-index は dock と同じ 1（招待の QR の吹き出し z 5 を覆わない） */
 .track-notices {
-  position: fixed;
-  inset-inline: var(--space-4);
-  inset-block-end: var(--space-4);
-  z-index: 30;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: grid;
   gap: var(--space-3);
   max-inline-size: 40rem;
   margin-inline: auto;
+  inline-size: 100%;
+  padding-block-end: env(safe-area-inset-bottom);
 }
 .track-notice {
   display: flex;
@@ -133,6 +136,17 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+/* 長い作業名は 2 行で打ち切る（全文は DOM と title に残る）。折り返して場所取りより高くなると下の欄が下がる。
+   場所取りの名前の行は常に 2 行分の高さを取る */
+.track-now-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.track-ghost-name {
+  min-block-size: calc(2 * 1lh);
+}
 .track-now-elapsed,
 .track-ghost-elapsed {
   color: var(--gold-bright);
@@ -164,6 +178,13 @@
 .track-ghost-undo {
   visibility: hidden;
 }
+/* 取り消しの場所取りの文は、全部を同じ格子の同じ場所に重ねる（いちばん幅・高さのある文が行を決める） */
+.track-ghost-undo-notes {
+  display: grid;
+}
+.track-ghost-undo-notes > * {
+  grid-area: 1 / 1;
+}
 /* 取り消しの行の場所取りと本物を同じ場所に重ねる。本物は上端に置く（場所取りのほうが高くても中が動かない） */
 .track-undo-slot {
   display: grid;
@@ -183,6 +204,7 @@
   min-height: var(--tap-target);
   padding: 0 1.4rem;
   border: 1px solid transparent;
+  font-family: var(--font-body);
   font-size: var(--font-size-sm);
   font-weight: 700;
   letter-spacing: 0.06em;

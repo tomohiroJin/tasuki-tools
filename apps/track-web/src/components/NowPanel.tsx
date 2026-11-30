@@ -39,14 +39,11 @@ interface Props {
   onUndo: (rev: number) => void;
 }
 
-/** 取り消しの行の場所取りに使う文（いちばん長い文。折り返しで高さが足りなくならないように） */
-const LONGEST_UNDO_NOTE = Object.values(UNDO_NOTES).reduce((a, b) => (b.length > a.length ? b : a));
-
 /**
- * 場所取りの字。**本物を指す名前（`.track-now-name`・`.track-digits`・`.track-undo`・`.ui-button` ほか）を場所取りに付けない**
- * （E2E・試験が本物を数える・引くので、場所取りが当たると壊れる）。寸法は CSS で本物と同じ宣言を共有する。
  * 場所取りの字。**字は CSS の `content`（`data-ghost`）で出す**（DOM に文を置かない＝読み上げ・文言の検索に出ない。
  * 実物と同じ字・同じ折り返しで高さだけを取る）。
+ * **本物を指す名前（`.track-now-name`・`.track-digits`・`.track-undo`・`.ui-button` ほか）を場所取りに付けない**
+ * （E2E・試験が本物を数える・引くので、場所取りが当たると壊れる）。寸法は CSS で本物と同じ宣言を共有する。
  */
 function Ghost({ as: Tag, className, text }: { as: 'p' | 'span'; className: string; text: string }) {
   return <Tag className={`${className} track-ghost`} data-ghost={text} />;
@@ -85,7 +82,9 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
           </div>
         ) : (
           <div className="ui-stack">
-            <p className={isUnnamed(running) ? 'track-now-name track-name--unnamed' : 'track-now-name'}>{nameOf(running)}</p>
+            <p className={isUnnamed(running) ? 'track-now-name track-name--unnamed' : 'track-now-name'} title={nameOf(running)}>
+              {nameOf(running)}
+            </p>
             <p className="track-now-elapsed">
               <span className="ui-visually-hidden">{ELAPSED_LABEL} </span>
               <span className="track-digits">{formatElapsed(durationOf(running, nowMs))}</span>
@@ -103,11 +102,15 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
           </div>
         )}
       </div>
-      {/* 取り消しの行: 場所取り（最も長い文の高さ）を常に置き、出るときは同じ場所に本物を重ねる。
+      {/* 取り消しの行: 場所取りを常に置き、出るときは同じ場所に本物を重ねる。文は全部を同じ格子に重ねる（字数で選ばない）。
           本物のほうが低くても、出入りで欄の高さが変わらない */}
       <div className="track-undo-slot">
         <p className="track-ghost-undo" aria-hidden="true" inert>
-          <Ghost as="span" className="track-ghost-undo-note" text={LONGEST_UNDO_NOTE} />
+          <span className="track-ghost-undo-notes">
+            {Object.values(UNDO_NOTES).map((note) => (
+              <Ghost key={note} as="span" className="track-ghost-undo-note" text={note} />
+            ))}
+          </span>
           <Ghost as="span" className="track-ghost-button track-ghost-button--sm" text={UNDO_BUTTON} />
           <Ghost as="span" className="track-ghost-undo-remaining" text={undoRemaining(99)} />
         </p>
