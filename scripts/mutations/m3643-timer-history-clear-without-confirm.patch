@@ -1,11 +1,11 @@
 --- a/apps/timer-web/src/ui/History.tsx
 +++ b/apps/timer-web/src/ui/History.tsx
-@@ -124,7 +124,7 @@
-                 className="ui-button ui-button--danger ui-button--sm"
-                 onClick={() => {
-                   setClearFailed(false);
--                  setConfirmingClear(true);
-+                  handleClearAll();
-                 }}
-               >
-                 すべて消す
+@@ -134,7 +134,7 @@
+               className="ui-button ui-button--danger ui-button--sm"
+               onClick={() => {
+                 setClearFailed(false);
+-                setConfirmingClear(true);
++                handleClearAll();
+               }}
+             >
+               すべて消す
