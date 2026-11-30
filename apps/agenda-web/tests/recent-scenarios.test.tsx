@@ -340,6 +340,17 @@ describe('前に使ったシナリオ', () => {
     expect(screen.queryByRole('group', { name: CLEAR_DRAFT_CONFIRM })).toBeNull();
   });
 
+  it('Given すべて消すの確かめを開いて「やめる」で閉じた / When サンプルの置き換えを開く / Then 確かめは出る（閉じたことが持ち主へ伝わっている）', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom();
+    pickSample();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    fireEvent.click(within(screen.getByRole('group', { name: RECENT_DELETE_ALL_CONFIRM })).getByRole('button', { name: 'やめる' }));
+    fireEvent.click(menuButton());
+    fireEvent.click(screen.getByRole('button', { name: /サンプル：リファインメント/ }));
+    expect(screen.getByRole('group', { name: SAMPLE_REPLACE_CONFIRM })).toBeTruthy();
+  });
+
   it('Given すべて消すの確かめを開いている / When 「下書きを空にする」を開く・サンプルの置き換えを開く / Then 前に使った一覧の確かめは閉じる。逆に開いても片方しか出ない', () => {
     rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
     joinedRoom();
