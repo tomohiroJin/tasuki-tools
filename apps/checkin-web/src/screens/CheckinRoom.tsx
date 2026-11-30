@@ -25,6 +25,7 @@ import { SeatRow } from '../components/SeatRow';
 import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
 import { cutInDelayMs, cutInOf, revealedLiveAfter, seenRoundOf, type SeenRound } from '../cut-in-view';
 import { useCheckinSync } from '../hooks/use-checkin-sync';
+import { useRecordReveal, useSeenOpenSeq } from '../hooks/use-record-reveal';
 import { useRevealExport } from '../hooks/use-reveal-export';
 import { orderedPiles, summaryLine } from '../reveal-view';
 import { hubPathFor, redirectTo } from '../router';
@@ -108,7 +109,11 @@ export function CheckinRoom({ roomCode }: { roomCode: string }) {
   }, [roundSeq]);
   // 結果の持ち出しの時刻と欄の状態は、卓の出し入れ（別のやり方→戻る）で捨てない層で、回ごとに持つ（#676）
   const revealExport = useRevealExport(round?.status === 'revealed' ? round.seq : null);
+  // 開いた回を、この端末の記録に残す（#671。コピーと同じ Markdown・同じ時刻）
   const cutInCue = useRevealCutIn(sync.joined, view);
+  // 残すのは、この画面（マウント）が開く前から見ていた回だけ。カットインの合図とは分ける（再接続の間に開いた回も残す）
+  const seenOpenSeq = useSeenOpenSeq(round);
+  const recordFailed = useRecordReveal(round?.status === 'revealed' ? round : null, revealExport?.at ?? null, seenOpenSeq);
   const focusKey = showPicker ? 'picker' : round === null ? NO_VIEW_KEY : `${round.seq}:${round.status}`;
   const { targetRef, markOwnAction } = useLandingFocus(focusKey);
 
@@ -225,7 +230,7 @@ export function CheckinRoom({ roomCode }: { roomCode: string }) {
               <SeatRow seats={round.seats} selfId={view.you} spectatorCount={view.spectatorCount} />
               {/* 結果の持ち出し（#676）。開いた後だけ。回ごとに作り直す（前の回の失敗の欄を持ち越さない） */}
               {revealExport !== null && (
-                <RevealCopy key={round.seq} method={round.method} visibility={round.visibility} piles={round.piles} session={revealExport} />
+                <RevealCopy key={round.seq} roomCode={roomCode} recordFailed={recordFailed} method={round.method} visibility={round.visibility} piles={round.piles} session={revealExport} />
               )}
             </>
           )}

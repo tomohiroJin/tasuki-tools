@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..158f3a60 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -11,7 +11,7 @@
+ export const RECORDS_KEY = 'tasuki.checkin.records';
+ export const CURRENT_VERSION = 1;
+ /** 残せる件数。超えたら残した時刻の古いものから落とす */
+-export const MAX_RECORDS = 50;
++export const MAX_RECORDS = 51;
+ 
+ export interface CheckinRecord {
+   readonly id: string;

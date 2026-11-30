@@ -12,13 +12,13 @@ diff --git a/apps/checkin-web/src/components/RevealCopy.tsx b/apps/checkin-web/s
 index 1eebebd9..bb1c972a 100644
 --- a/apps/checkin-web/src/components/RevealCopy.tsx
 +++ b/apps/checkin-web/src/components/RevealCopy.tsx
-@@ -23,7 +23,8 @@ interface Props {
+@@ -28,7 +28,8 @@ interface Props {
  }
- 
- export function RevealCopy({ method, visibility, piles, session }: Props) {
+
+ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, session }: Props) {
 -  const { at, manualKept, setManualKept } = session;
 +  const { manualKept, setManualKept } = session;
 +  const at = Date.now();
+   // 端末の保存が使えないときは、残らないことを札の近くで知らせる（#671）
+   const [recordable] = useState(() => isRecordable(safeLocalStorage()));
    const markdown = useMemo(
-     () => revealMarkdown({ method, visibility, piles, nowMs: at, tzOffsetMin: -new Date(at).getTimezoneOffset() }),
-     [method, visibility, piles, at],

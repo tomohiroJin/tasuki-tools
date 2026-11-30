@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/router.ts b/apps/checkin-web/src/router.ts
+index 524c8d70..ecc7149b 100644
+--- a/apps/checkin-web/src/router.ts
++++ b/apps/checkin-web/src/router.ts
+@@ -21,7 +21,7 @@ export function parseRoute(pathname: string, search = ''): Route {
+   const params = new URLSearchParams(search);
+   // アプリの置き場そのもの（`/checkin` か `/checkin/`）の `?view=history` だけ。知らない下位パスは今までどおり玄関へ送る
+   if (params.get('view') === HISTORY_VIEW && (pathname === BASE || pathname === `${BASE}/`)) {
+-    return { name: 'history', roomCode: params.get('room') || null };
++    return { name: 'history', roomCode: null };
+   }
+   return parseRoomRoute(BASE, pathname, search);
+ }

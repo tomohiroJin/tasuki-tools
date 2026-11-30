@@ -1,0 +1,11 @@
+diff --git a/apps/checkin-web/src/hooks/use-record-reveal.ts b/apps/checkin-web/src/hooks/use-record-reveal.ts
+index a7ee9b07..4d1fb020 100644
+--- a/apps/checkin-web/src/hooks/use-record-reveal.ts
++++ b/apps/checkin-web/src/hooks/use-record-reveal.ts
+@@ -54,5 +54,5 @@ export function useRecordReveal(round: RevealedRound | null, at: number | null,
+     setResult({ seq: round.seq, failed: !saved.ok });
+   }, [round, at, liveSeq]);
+   // 別の回の結果は持ち越さない（次の回の最初の描画で前の回の旨が残らない）
+-  return round !== null && result !== null && result.seq === round.seq && result.failed;
++  return round !== null && result !== null && result.failed;
+ }

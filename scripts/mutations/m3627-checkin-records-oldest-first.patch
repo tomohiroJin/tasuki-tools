@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..9446dbac 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -86,7 +86,7 @@ const validItems = (rawItems: readonly unknown[]): CheckinRecord[] =>
+       const item = parseItem(it);
+       return item === null ? [] : [item];
+     })
+-    .sort((a, b) => b.savedAtMs - a.savedAtMs);
++    .sort((a, b) => a.savedAtMs - b.savedAtMs);
+ 
+ /** `window.localStorage` の取得そのものが投げる環境（保存禁止）では null */
+ export function safeLocalStorage(): Storage | null {

@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 1b81545d..f7901780 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -139,7 +139,7 @@ function trimToMax(items: readonly unknown[]): readonly unknown[] {
+   if (excess <= 0) return items;
+   const drop = new Set(
+     [...valid]
+-      .sort((a, b) => a.savedAtMs - b.savedAtMs || a.index - b.index)
++      .sort((a, b) => b.savedAtMs - a.savedAtMs || a.index - b.index)
+       .slice(0, excess)
+       .map((v) => v.index),
+   );

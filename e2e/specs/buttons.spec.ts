@@ -729,6 +729,11 @@ test.describe('チェックインのカードのボタンは部品で、押せ�
     await handCard(peer.page, '雨').click();
     await expect(page.getByRole('button', { name: 'もう一回', exact: true })).toBeVisible();
     await expect(page.locator('.piles')).toBeVisible();
+    //   止まった画面で測る。札が開いたときのカットイン（#670）は少し遅れてタイマーで出るので、有限の動きを待つだけでは
+    //   走査の途中で出て、層の字を拾う（#671 の E2E の全件で再現した）。出て消えるまで待つ（`checkin-cutin.spec.ts` と同じ層）
+    const cutInLayer = page.locator('body > .ui-cutin');
+    await expect(cutInLayer).toHaveCount(1, { timeout: 4000 });
+    await expect(cutInLayer).toHaveCount(0, { timeout: 4000 });
     await expectScreen(page, 'Check-in Cards（開いた後）', CHECKIN_REVEALED_TARGETS);
     await page.setViewportSize({ width: 1280, height: 900 });
     expectReadable(await scanContrast(page, 10), 8, []);

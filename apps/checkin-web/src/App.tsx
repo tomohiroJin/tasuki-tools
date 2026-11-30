@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LoadingView } from '@tasuki/web-kit/room';
 import { CheckinRoom } from './screens/CheckinRoom';
+import { Records } from './screens/Records';
 import { parseRoute, redirectTo } from './router';
 
 export function App() {
@@ -12,6 +13,7 @@ export function App() {
     if (route.name === 'redirect') redirectTo(route.to);
   }, [route]);
 
+  if (route.name === 'history') return <Records roomCode={route.roomCode} />;
   if (route.name === 'room') return <CheckinRoom roomCode={route.roomCode} />;
   return <LoadingView />;
 }
