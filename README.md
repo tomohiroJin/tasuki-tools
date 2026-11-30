@@ -111,7 +111,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 8. うちわけ（Uchiwake）
 
-モブ・ペア・勉強会の最中に、ルームの全員が同じ画面で「いまやっていること」を切り替え、何に何分使ったかを積み上げるツール。終わりに、作業名ごとの合計・割合と時系列を Markdown でコピーして持ち帰る。玄関の 7 枚目の札から開く。本番へはまだ配っていない。
+モブ・ペア・勉強会の最中に、ルームの全員が同じ画面で「いまやっていること」を切り替え、何に何分使ったかを積み上げるツール。終わりに、作業名ごとの合計・割合と時系列を Markdown でコピーして持ち帰る。玄関の 7 枚目の札から開く。**本番公開中**（初回公開は 2026-12-01・[#476](https://github.com/tomohiroJin/tasuki-tools/issues/476)。配布の記録は [`deploy/track/NOTES.md`](deploy/track/NOTES.md)）。
 
 - **構成**
   - [`packages/track-core`](packages/track-core/) — ドメインロジック（区切りの列の遷移・手直し・集計と候補・Markdown の組み立て・境界のスキーマ）
@@ -138,6 +138,8 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 | お題（Topic Board） | <https://tasuki.niku9.click/topic/> |
 | 進行役ルーレット | <https://tasuki.niku9.click/roulette/> |
 | 進行タイマー | <https://tasuki.niku9.click/agenda/> |
+| チェックイン・チェックアウト（Check-in Cards） | <https://tasuki.niku9.click/checkin/> |
+| うちわけ（Uchiwake） | <https://tasuki.niku9.click/track/> |
 
 > ルームを作るのも名乗るのも**玄関 1 つだけ**です（#95 S5c）。ルームコードを伴わずに各ツールの URL を開くと、
 > 玄関へ送られます。
@@ -149,7 +151,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 前提
 
-- **Node.js 26.13.1 以上（26 系）**（`package.json` の `engines`。版の正本は `toolchain.json`。pnpm 11 系が `node:sqlite` を使うため、20 では起動しません）
+- **Node.js 26 系**（版の下限の正本は `toolchain.json` の `node`。`package.json` の `engines` も同じ下限を求める。ここには版を写さない。pnpm 11 系が `node:sqlite` を使うため、20 では起動しません）
 - pnpm（版は `package.json` の `packageManager` が決める。`corepack enable` すればその版が使われる）
 - **Bun** — 同期サーバー（`apps/tasuki-sync`）の起動とテストに必要
 
@@ -194,9 +196,9 @@ TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest /
 | Facilitator Roulette | `/roulette/` | 本番公開中 |
 | Agenda Timer | `/agenda/` | 本番公開中 |
 | Check-in Cards | `/checkin/` | 本番公開中 |
-| Uchiwake（うちわけ） | `/track/` | 未公開（#476・配布待ち） |
+| Uchiwake（うちわけ） | `/track/` | 本番公開中 |
 
-公開の履歴は次のとおりです（GitHub Releases は使っていません。大きめの配布には注釈付きタグを打ち、変更点の要約をタグの本文に書いています。配布の詳しい記録は各 Issue にあります）。
+公開の履歴は次のとおりです（GitHub Releases は使っていません。大きめの配布には注釈付きタグを打ち、変更点の要約をタグの本文に書いています。配布の詳しい記録は各 Issue と [`deploy/RELEASES.md`](deploy/RELEASES.md) にあります）。
 
 | 日付 | 内容 | Issue |
 |---|---|---|
