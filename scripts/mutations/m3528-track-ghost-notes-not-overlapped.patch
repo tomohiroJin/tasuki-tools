@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index 0de0cf67..7dcbfb10 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -183,7 +183,7 @@
+   display: grid;
+ }
+ .track-ghost-undo-notes > * {
+-  grid-area: 1 / 1;
++  grid-area: auto;
+ }
+ /* 取り消しの行の場所取りと本物を同じ場所に重ねる。本物は上端に置く（場所取りのほうが高くても中が動かない） */
+ .track-undo-slot {

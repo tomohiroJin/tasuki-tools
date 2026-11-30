@@ -1,13 +1,13 @@
 diff --git a/apps/track-web/src/components/NowPanel.tsx b/apps/track-web/src/components/NowPanel.tsx
-index 542ea354..7de2bbbf 100644
+index 60290ee0..e6ec08af 100644
 --- a/apps/track-web/src/components/NowPanel.tsx
 +++ b/apps/track-web/src/components/NowPanel.tsx
-@@ -106,7 +106,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
-       {/* 取り消しの行: 場所取り（最も長い文の高さ）を常に置き、出るときは同じ場所に本物を重ねる。
+@@ -105,7 +105,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
+       {/* 取り消しの行: 場所取りを常に置き、出るときは同じ場所に本物を重ねる。文は全部を同じ格子に重ねる（字数で選ばない）。
            本物のほうが低くても、出入りで欄の高さが変わらない */}
        <div className="track-undo-slot">
 -        <p className="track-ghost-undo" aria-hidden="true" inert>
 +        <p className="track-ghost-undo-gone" aria-hidden="true" inert>
-           <Ghost as="span" className="track-ghost-undo-note" text={LONGEST_UNDO_NOTE} />
-           <Ghost as="span" className="track-ghost-button track-ghost-button--sm" text={UNDO_BUTTON} />
-           <Ghost as="span" className="track-ghost-undo-remaining" text={undoRemaining(99)} />
+           <span className="track-ghost-undo-notes">
+             {Object.values(UNDO_NOTES).map((note) => (
+               <Ghost key={note} as="span" className="track-ghost-undo-note" text={note} />
