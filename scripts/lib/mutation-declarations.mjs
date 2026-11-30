@@ -16317,4 +16317,20 @@ export const MUTATIONS = [
     tests: ["tests/records-room.test.tsx"],
     note: RESERVED_3580_3619 + " " + "#672。同じ知らせが続くと、2 回目から読み上げられない。",
   },
+  {
+    id: 3609,
+    label: "結果の記録を、回転の始まりを見ていない回でも残す（入っただけの端末・再読み込みで残る）",
+    patch: "m3609-roulette-record-without-seeing-start.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/records-room.test.tsx"],
+    note: RESERVED_3580_3619 + " " + "#671。消した記録が、同じ回へ入り直すと戻る。終わった後に入っただけの端末にも残る。",
+  },
+  {
+    id: 3610,
+    label: "始まりを見た回転の番号を覚えない（始まりから見ていても記録が残らない）",
+    patch: "m3610-roulette-started-spin-not-witnessed.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/records-room.test.tsx"],
+    note: RESERVED_3580_3619 + " " + "#671。回転の始まりから見ていても、結果の記録が端末に残らない。",
+  },
 ];
