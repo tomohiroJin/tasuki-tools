@@ -290,7 +290,7 @@ src/
    - （ADR 0035）縦に積む並びは `.ui-stack`、区画の見出しと操作の行は `.ui-section-head`（間は親が `gap` で持つ。「余白の持ち主」）
 5. **文字は役割の段で書く。** 見出しは h1〜h3、添え書きは xs（「文字の段」）。直値は検査が落とす
 6. **320px と 1280px で確かめる。** 横に溢れない・押せる操作が 44px 以上で重ならない・主の操作が見える
-7. **検査を流す。** `node scripts/audit-ui-components.mjs`・`pnpm --filter @tasuki/ui test`・E2E の `buttons*.spec.ts`（道具ごとに 3 本。`e2e/support/buttons.ts` の `expectScreenAcrossWidths` が 320・768・1280・1920 で全ての操作の大きさと重なりを測る。新しい場面は呼び出しを足す）
+7. **検査を流す。** `node scripts/audit-ui-components.mjs`・`pnpm --filter @tasuki/ui test`・E2E の `buttons*.spec.ts`（道具ごとに 3 本。`e2e/support/a11y.ts` の `expectScreenAcrossWidths` が 320・768・1280・1920 で全ての操作の大きさと重なりを測る。新しい場面は呼び出しを足す）
 
 **見本は列挙を手で保たない。** 部品層に `.ui-*`（修飾 `--x` を含む）を足すか、トークン層に `--*` を足したのに `gallery.html` に載せ忘れると、`scripts/audit-ui-components.mjs` が落とす（部品とトークンの名前は CSS から導く）。部品を足したら、通常・修飾・状態（`disabled`・`hidden` など、静的に見せられるもの）を見本へ足す。見本の枠は `g-` のクラス（`gallery.css`）だけで書き、`ui-` のクラスは部品の見本の中にだけ現れるようにする。
 

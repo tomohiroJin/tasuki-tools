@@ -209,7 +209,7 @@ export function createPokerRoomEntry({
     // 以下の 2 つは、**detach が参加先のルームそのものを消した場合**への備えだった。
     //
     // ⚠ **S4a で構造的に到達しなくなった。** 旧 FR-014（接続数 0 での即時破棄）を撤去した
-    // 結果、`detachFromCurrentRoom` はルームを保管から消さない（上のその関数の注記）。
+    // 結果、`detachFromCurrentRoom` はルームを保管から消さない（`poker-handlers.ts` のその関数の注記）。
     // 直前に存在を確認したルームは detach を跨いでも保管に残るので、`stillRegistered` は
     // **常に true**、`?? state` の右辺は**常に評価されない**。#165 の欠陥を作っていた
     // 即時破棄は、もう無い。

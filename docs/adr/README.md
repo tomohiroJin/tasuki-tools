@@ -93,14 +93,14 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 - [0014](./0014-scan-target-integrity.md) — 検査の走査対象の決め方
 - [0029](./0029-mutation-shards-in-ci.md) — 変異検査の流し方
 - [0034](./0034-scheduled-mutation-survey.md) — 自動の変異の定期調査（**Rejected**。採らなかった案の記録）
-- ガイド: [`development.md`](../guides/development.md)・手順書 [`mutations.md`](../guides/procedures/mutations.md)
+- ガイド: [`checks.md`](../guides/checks.md)・[`testing.md`](../guides/testing.md)・[`ci.md`](../guides/ci.md)・手順書 [`mutations.md`](../guides/procedures/mutations.md)
 
 ### 依存の供給網
 
 - [0008](./0008-dependency-supply-chain.md) — 供給網対策
 - [0010](./0010-trust-policy.md) — trustPolicy
 - [0024](./0024-vulnerability-detection-outside-ci.md) — 脆弱性の検知と修正の提案の置き場
-- ガイド: [`development.md`](../guides/development.md)
+- ガイド: [`dependency-updates.md`](../guides/dependency-updates.md)・[`dependency-overrides.md`](../guides/dependency-overrides.md)
 
 ### セキュリティ
 
@@ -112,7 +112,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 
 - [0031](./0031-toolchain-declaration-and-preflight.md) — 道具の版の宣言と、検査の前の確認
 - [0033](./0033-cloud-session-toolchain.md) — クラウドのセッションでの道具の揃え方
-- ガイド: [`development.md`](../guides/development.md)
+- ガイド: [`development.md`](../guides/development.md)（前提）・[`development-environments.md`](../guides/development-environments.md)
 
 ### AI 駆動開発
 

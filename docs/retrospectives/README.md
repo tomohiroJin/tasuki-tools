@@ -4,7 +4,7 @@ epic・大きめの ISSUE を終えたときの教訓の記録です（踏んだ
 書くことを決めたのは [`docs/adr/0003`](../adr/0003-agile-operations.md) 決定 4、型と書き方の正本は
 [`docs/guides/retrospective.md`](../guides/retrospective.md) です。
 
-- **名前**: `YYYY-MM-DD-issue-<番号>-<topic>.md`（日付は書いた日）
+- **名前**: 型の正本は上のガイド（`YYYY-MM-DD-<topic>.md`）。いま在るファイルはどれも `YYYY-MM-DD-issue-<番号>-<topic>.md` の形です
 - **探し方**: 一覧は `git ls-files docs/retrospectives`。ISSUE の番号からは `git ls-files 'docs/retrospectives/*issue-<番号>-*'`、
   罠の言葉からは `git grep -n '<語>' -- docs/retrospectives`。ここに一覧は書きません（増えるたびに腐るため）
 - **いつ読むか**: 似た作業（同じ領域の変更・同じ種類の検査の追加）を始める前に、同じ罠を踏まないために
