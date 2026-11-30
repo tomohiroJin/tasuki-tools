@@ -44,6 +44,9 @@ import {
   type CheckinRecord,
 } from '../storage/records';
 
+/** 消せなかった警告を、いったん空にしてから入れ直すまでの間（読み上げ直させるため） */
+const FAILED_REANNOUNCE_MS = 100;
+
 export function Records({ roomCode }: { roomCode: string | null }) {
   const [records, setRecords] = useState<CheckinRecord[]>(() => loadRecords(safeLocalStorage()));
   const [recordable] = useState(() => isRecordable(safeLocalStorage()));
@@ -60,7 +63,9 @@ export function Records({ roomCode }: { roomCode: string | null }) {
       // いったん空にしてから入れる（同じ文のままでは、2 回目の失敗が読み上げ直されない）
       setDeleteFailed(false);
       setNotice('');
-      queueMicrotask(() => setDeleteFailed(true));
+      // 100ms 空けてから入れる。同じタスクの中や次の描画までの短い間だと、読み上げの通知がまとめられて
+      // 「空」が見えないまま同じ文に戻り、読み上げ直されない。人が聞き分けられる荒い間（0.1 秒）を選んだ
+      setTimeout(() => setDeleteFailed(true), FAILED_REANNOUNCE_MS);
       return;
     }
     setDeleteFailed(false);

@@ -159,9 +159,13 @@ describe('記録の画面', () => {
       const observer = new MutationObserver(() => texts.push(alert.textContent ?? ''));
       observer.observe(alert, { childList: true, characterData: true, subtree: true });
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) }));
-      await act(async () => {});
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      });
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) }));
-      await act(async () => {});
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      });
       await act(async () => {
         observer.disconnect();
       });
@@ -367,6 +371,18 @@ describe('札が開いたときに残る', () => {
     enter();
     deliver('revealed', 1);
     expect(loadRecords(localStorage)).toEqual([]);
+  });
+
+  it('Given 投票中に回線が切れ、切れている間に札が開いた / When 入り直して開いた写しが届く / Then 残る（同じマウントで開く前を見ていた）', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    enter();
+    deliver('open', 1);
+    act(() => latestSocket().drop());
+    act(() => void vi.advanceTimersByTime(30_000));
+    act(() => latestSocket().open());
+    act(() => latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' }));
+    deliver('revealed', 1);
+    expect(loadRecords(localStorage)).toHaveLength(1);
   });
 
   it('Given 書けない・書けない・書ける・書けない回が続く / When 回ごとに開く / Then 出る・出る・消える・出る（次の回の最初の描画に前の回の旨を残さない）', () => {

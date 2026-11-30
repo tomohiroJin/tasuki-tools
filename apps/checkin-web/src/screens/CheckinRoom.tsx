@@ -25,7 +25,7 @@ import { SeatRow } from '../components/SeatRow';
 import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
 import { cutInDelayMs, cutInOf, revealedLiveAfter, seenRoundOf, type SeenRound } from '../cut-in-view';
 import { useCheckinSync } from '../hooks/use-checkin-sync';
-import { useRecordReveal } from '../hooks/use-record-reveal';
+import { useRecordReveal, useSeenOpenSeq } from '../hooks/use-record-reveal';
 import { useRevealExport } from '../hooks/use-reveal-export';
 import { orderedPiles, summaryLine } from '../reveal-view';
 import { hubPathFor, redirectTo } from '../router';
@@ -111,8 +111,9 @@ export function CheckinRoom({ roomCode }: { roomCode: string }) {
   const revealExport = useRevealExport(round?.status === 'revealed' ? round.seq : null);
   // 開いた回を、この端末の記録に残す（#671。コピーと同じ Markdown・同じ時刻）
   const cutInCue = useRevealCutIn(sync.joined, view);
-  // 残すのは、この画面が開く前から見ていて、開くのを見届けた回だけ（カットインを出す条件と同じ。`cutInCue.id` は回の番号）
-  const recordFailed = useRecordReveal(round?.status === 'revealed' ? round : null, revealExport?.at ?? null, typeof cutInCue?.id === 'number' ? cutInCue.id : null);
+  // 残すのは、この画面（マウント）が開く前から見ていた回だけ。カットインの合図とは分ける（再接続の間に開いた回も残す）
+  const seenOpenSeq = useSeenOpenSeq(round);
+  const recordFailed = useRecordReveal(round?.status === 'revealed' ? round : null, revealExport?.at ?? null, seenOpenSeq);
   const focusKey = showPicker ? 'picker' : round === null ? NO_VIEW_KEY : `${round.seq}:${round.status}`;
   const { targetRef, markOwnAction } = useLandingFocus(focusKey);
 

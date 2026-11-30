@@ -28,8 +28,21 @@ export interface RevealedRound {
 }
 
 /**
+ * この画面（マウント）が**開く前（`open`）を見た**回の番号を控え、いまの回が開いた回で、その番号を控えていれば返す（無ければ null）。
+ * 控えはマウントごと（ref）。マウントし直した画面は空で、入り直して最初に受けた写しが開いた回なら残さない。
+ * 再接続（同じマウントのまま）では控えが残るので、切れている間に開いた回も残る。
+ * カットインの合図（再接続直後の古い写しを見ていない扱いにする）とは分ける。
+ */
+export function useSeenOpenSeq(view: { readonly seq: number; readonly status: 'open' | 'revealed' } | null): number | null {
+  const seen = useRef<Set<number>>(new Set());
+  // 描画の中で控える（同じ値の足し直しなので、描画が繰り返されても結果は変わらない）
+  if (view?.status === 'open') seen.current.add(view.seq);
+  return view?.status === 'revealed' && seen.current.has(view.seq) ? view.seq : null;
+}
+
+/**
  * `round` は開いた回（開いていなければ null）。`at` は `useRevealExport` の時刻（その回が開いたのを受け取った時刻）。
- * `liveSeq` は、**この画面が開く前（open）を見ていて、開いた（revealed）に変わるのを見届けた**回の番号（無ければ null）。
+ * `liveSeq` は、**この画面が開く前（open）を見ていた**回の番号（`useSeenOpenSeq`。無ければ null）。
  * `round.seq` と同じときだけ残す。最初に受け取った写しが既に開いた回なら残さない
  * （消した記録が同じ回へ入り直すと戻る・終わった後に入っただけの端末に残る、を防ぐ）。
  * 戻り値は、**いまの回を**残せなかったか（回が変わったら消える）。
