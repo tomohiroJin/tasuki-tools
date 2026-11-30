@@ -87,7 +87,22 @@ describe('終了の一覧が出たときの端末の記録', () => {
     expect(screen.queryByRole('link', { name: RECORDS_LINK })).toBeNull();
     unmount();
     render(screenAt(finished, T1, '/agenda/?view=history&room=R1'));
-    expect(screen.getByRole('link', { name: RECORDS_LINK }).getAttribute('href')).toBe('/agenda/?view=history&room=R1');
+    const link = screen.getByRole('link', { name: RECORDS_LINK });
+    expect(link.getAttribute('href')).toBe('/agenda/?view=history&room=R1');
+    // 同じタブで移るとルームの接続が切れて席を外れる。新しいタブで開く
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('Given 記録のキーだけ書けない（QuotaExceededError）/ When 終了の一覧を見る / Then 記録は残らず「残せません」が出る', () => {
+    const real = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECORDS_KEY) throw new DOMException('quota', 'QuotaExceededError');
+      return real.call(this, key, value);
+    });
+    render(screenAt(finished, T1, '/agenda/?view=history'));
+    expect(localStorage.getItem(RECORDS_KEY)).toBeNull();
+    expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
   });
 
   it('Given 保存が使えない（書けない・読めない）/ When 終了の一覧を見る / Then 「記録を見る」の道の近くに「この端末には記録を残せません」が出る。使えるときは出ない', () => {

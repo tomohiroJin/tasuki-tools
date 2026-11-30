@@ -292,40 +292,41 @@ test.describe('進行タイマーは終了の一覧を端末に残して、記�
     await expect(page.getByRole('button', { name: '次へ', exact: true })).toHaveCount(0);
 
     // 終了の一覧の近くから、記録の画面へ（戻る道のためにルームのコードを運ぶ）
-    await page.getByRole('link', { name: 'この端末の記録を見る', exact: true }).click();
-    await expect(page).toHaveURL(/\/agenda\/\?view=history&room=/);
-    await expect(page.getByRole('heading', { level: 1, name: 'この端末の記録', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'ルームへ戻る', exact: true })).toBeVisible();
+    // 新しいタブで開く（同じタブで移るとルームの接続が切れて席を外れる）。ルームの画面は元のタブに残る
+    const [hist] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: 'この端末の記録を見る', exact: true }).click()]);
+    await expect(hist).toHaveURL(/\/agenda\/\?view=history&room=/);
+    await expect(hist.getByRole('heading', { level: 1, name: 'この端末の記録', exact: true })).toBeVisible();
+    await expect(hist.getByRole('link', { name: 'ルームへ戻る', exact: true })).toBeVisible();
 
     // 1 件（同じ回は増えない）。開くと、読むだけの欄に Markdown の中身が出る
-    const items = page.getByRole('listitem');
+    const items = hist.getByRole('listitem');
     await expect(items).toHaveCount(1);
     await expect(items.first()).toContainText('KPT のふりかえり');
     await items.first().getByRole('button', { name: /を開く$/ }).click();
-    const source = page.getByRole('textbox', { name: 'Markdown の中身' });
+    const source = hist.getByRole('textbox', { name: 'Markdown の中身' });
     const text = await source.inputValue();
     expect(text.split('\n')[0]).toMatch(/^## 進行タイマー（\d{4}-\d{2}-\d{2} \d{2}:\d{2}）$/);
     expect(text).toContain('| 合計 |');
 
     // コピー（終了の一覧の「Markdown でコピー」と同じ文）
-    await page.evaluate(() => navigator.clipboard.writeText('コピー前'));
-    await page.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'コピーしました' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
+    await hist.evaluate(() => navigator.clipboard.writeText('コピー前'));
+    await hist.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
+    await expect(hist.getByRole('status').filter({ hasText: 'コピーしました' })).toBeVisible();
+    expect(await hist.evaluate(() => navigator.clipboard.readText())).toBe(text);
 
     // 開き直しても増えない（同じ回）
-    await page.reload();
-    await expect(page.getByRole('listitem')).toHaveCount(1);
+    await hist.reload();
+    await expect(hist.getByRole('listitem')).toHaveCount(1);
 
     // すべて消す: 確かめが出て、やめれば残る。消すと空の文言になる
-    await page.getByRole('button', { name: 'すべて消す', exact: true }).click();
-    const confirm = page.getByRole('group', { name: 'この端末の記録をすべて消しますか' });
+    await hist.getByRole('button', { name: 'すべて消す', exact: true }).click();
+    const confirm = hist.getByRole('group', { name: 'この端末の記録をすべて消しますか' });
     await confirm.getByRole('button', { name: 'やめる', exact: true }).click();
-    await expect(page.getByRole('listitem')).toHaveCount(1);
-    await page.getByRole('button', { name: 'すべて消す', exact: true }).click();
-    await page.getByRole('group', { name: 'この端末の記録をすべて消しますか' }).getByRole('button', { name: 'すべて消す', exact: true }).click();
-    await expect(page.getByText('まだ記録はありません', { exact: false })).toBeVisible();
-    await expect(page.getByRole('listitem')).toHaveCount(0);
+    await expect(hist.getByRole('listitem')).toHaveCount(1);
+    await hist.getByRole('button', { name: 'すべて消す', exact: true }).click();
+    await hist.getByRole('group', { name: 'この端末の記録をすべて消しますか' }).getByRole('button', { name: 'すべて消す', exact: true }).click();
+    await expect(hist.getByText('まだ記録はありません', { exact: false })).toBeVisible();
+    await expect(hist.getByRole('listitem')).toHaveCount(0);
 
     expect(consoleWatcher.errors).toEqual([]);
   });

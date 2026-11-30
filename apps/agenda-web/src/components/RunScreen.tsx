@@ -162,7 +162,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
             <SummaryTable view={view} />
             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} />}
             {historyHref !== undefined && (
-              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref}>
+              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
                 {RECORDS_LINK}
               </a>
             )}
