@@ -6,6 +6,10 @@
 import { MAX_DISPLAY_NAME, normalizeDisplayName, rendersAsNothing } from '@tasuki/room-core';
 import { MAX_GUESTS } from '@tasuki/roulette-core';
 import { MAX_GROUPS, foldMembers, isValidGroupName } from '../regulars-rules';
+import { safeLocalStorage } from './list-store';
+
+// 端末の保存先の取り方は `list-store.ts` と同じもの（写しを持たない。#723）
+export { safeLocalStorage };
 
 // 純粋な規則（組の数の上限・名前の比べ方と整え方）は `../regulars-rules.ts`（純粋判断）にある。
 // 画面と純粋判断が端末 I/O のこのファイルを読まずに済むよう分けた（層の向き・#592）
@@ -100,15 +104,6 @@ const validItems = (rawItems: readonly unknown[]): RegularGroup[] =>
       return item === null ? [] : [item];
     })
     .sort((a, b) => b.usedAt - a.usedAt);
-
-/** `window.localStorage` の取得そのものが投げる環境（保存禁止）では null */
-export function safeLocalStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function loadGroups(storage: Storage | null, migrations: Migrations = MIGRATIONS): RegularGroup[] {
   if (storage === null) return [];

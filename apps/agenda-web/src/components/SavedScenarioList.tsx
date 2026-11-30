@@ -12,16 +12,8 @@ import {
   savedRemoveLabel,
   scenarioDetail,
 } from '../copy';
+import { deviceStorage } from '../storage/device-storage';
 import { deleteSaved, loadSaved, saveScenario, type SaveResult, type SavedScenario } from '../storage/saved-scenarios';
-
-/** 端末の保存先。プライベートモードなどで localStorage に触るだけで投げる環境がある */
-function deviceStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 const FAILURE_TEXT: Record<Extract<SaveResult, { ok: false }>['reason'], string> = {
   invalid: SAVE_FAILED_INVALID,
