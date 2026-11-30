@@ -185,18 +185,6 @@ function RoomBody({ roomCode, view, sync }: { roomCode: string; view: TrackView;
 
   return (
     <>
-      <Notices
-        view={view}
-        tzOffsetMin={tzOffsetMin}
-        longRunningText={longText}
-        awayPrompt={awayPrompt}
-        canOperate={canOperate}
-        onAwayKeep={() => setShownAwayPrompt(null)}
-        onAwayCut={() => answerAway(sync.stopAt)}
-        onAwayBreak={() => answerAway(sync.away)}
-        onResume={resume}
-        onDismiss={sync.dismissOffer}
-      />
       <div className="ui-workspace">
         <div className="ui-workspace-side track-column">
           <NowPanel
@@ -263,6 +251,18 @@ function RoomBody({ roomCode, view, sync }: { roomCode: string; view: TrackView;
       <p className="ui-visually-hidden track-live" aria-live="polite">
         {announcement}
       </p>
+      <Notices
+        view={view}
+        tzOffsetMin={tzOffsetMin}
+        longRunningText={longText}
+        awayPrompt={awayPrompt}
+        canOperate={canOperate}
+        onAwayKeep={() => setShownAwayPrompt(null)}
+        onAwayCut={() => answerAway(sync.stopAt)}
+        onAwayBreak={() => answerAway(sync.away)}
+        onResume={resume}
+        onDismiss={sync.dismissOffer}
+      />
     </>
   );
 }

@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/RosterRow.tsx b/apps/timer-web/src/ui/components/RosterRow.tsx
+index 86ddda73..911864ad 100644
+--- a/apps/timer-web/src/ui/components/RosterRow.tsx
++++ b/apps/timer-web/src/ui/components/RosterRow.tsx
+@@ -116,7 +116,7 @@ export function RosterRow({
+                 <span className="ui-visually-hidden">ドライバー</span>
+               </span>
+             )}
+-            {inRotation && !randomRotation && (
++            {inRotation && (
+               <span
+                 className="roster-panel-order tabular"
+                 aria-label={`順番 ${rotationIndex + 1}`}

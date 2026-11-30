@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index 0de0cf67..dda853ab 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -190,7 +190,7 @@
+   display: grid;
+ }
+ .track-undo-slot > * {
+-  grid-area: 1 / 1;
++  grid-area: auto;
+   min-width: 0;
+   align-self: start;
+ }

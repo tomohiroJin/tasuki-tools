@@ -91,6 +91,6 @@ timer の `?view=history`（端末の完成記録を見る画面）は `?room=` 
 #476 で、うちわけの `?view=saved`（端末に残した記録を見る画面）が 2 つ目の例外になるので、例外の条件を書いておく。
 
 - **例外にしてよいのは、端末に残した記録を見るだけの画面である。** ルームに接続しない（`room.join` を送らない。見ているだけの人を名簿に載せない）・名乗りの画面を持たない（決定 1 の MUST NOT は変わらない）・サーバーへ何も送らない
-- **該当する画面**: timer の `?view=history`・うちわけの `?view=saved`
+- **該当する画面**: timer の `?view=history`・うちわけの `?view=saved`・進行タイマー（agenda）・ルーレット（roulette）・Check-in Cards（checkin）の `?view=history`（#671・2026-11-29 に足した。条件は同じ）
 - 経路の判定は、ルームの経路（`packages/room-core/src/room-route.ts` の `parseRoomRoute`）より前で、その画面の `view=` を見る
 - ルームに接続する画面（映す画面〈うちわけの `?view=display`〉を含む）は、今までどおりルームコードが無ければ LP へ送る

@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index 0de0cf67..7c85c13c 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -69,7 +69,7 @@
+    最下部までスクロールすると帯の上に中身が出る）。流れの最後なので左の列を押し下げず、Tab の順は見た目の下端と合う。
+    z-index は dock と同じ 1（招待の QR の吹き出し z 5 を覆わない） */
+ .track-notices {
+-  position: sticky;
++  position: fixed;
+   bottom: 0;
+   z-index: 1;
+   display: grid;

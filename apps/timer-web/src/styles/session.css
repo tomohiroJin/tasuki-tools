@@ -158,11 +158,13 @@
 /* ナビゲーター（比較に描かれない・Q5） */
 .session-navigator {
   margin-left: var(--space-3);
-  color: var(--bone-subtle);
+  color: var(--bone-muted);
 }
 
+/* 次の人の名前（`.session-next-name`）と同じ強さ（#705） */
 .session-navigator-name {
-  color: var(--bone-muted);
+  font-weight: 700;
+  color: var(--bone);
 }
 
 .session-lineup {

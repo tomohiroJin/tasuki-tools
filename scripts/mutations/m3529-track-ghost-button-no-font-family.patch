@@ -1,0 +1,12 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index 0de0cf67..d194bf31 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -204,7 +204,6 @@
+   min-height: var(--tap-target);
+   padding: 0 1.4rem;
+   border: 1px solid transparent;
+-  font-family: var(--font-body);
+   font-size: var(--font-size-sm);
+   font-weight: 700;
+   letter-spacing: 0.06em;

@@ -13,7 +13,12 @@ export interface MemberTurn {
   participantId: string;
   /** 画面に出す呼び名。同名が並ぶときは識別子が付く（RotationMember.label）。 */
   name: string;
-  order: number;
+  /**
+   * 輪の席の位置（1 始まり）。ランダム交代（#660）では席の位置が交代の順を表さないので null（#705）。
+   */
+  order: number | null;
+  /** ナビ（直前に運転した人）の席か（#705）。決め方は `session-view.ts` の `driverNames` が持つ。 */
+  isNavigator: boolean;
   /**
    * 飛ばされる席は null（#276 D13）。番が回らないので「あと何人」を持たない。
    * ランダム交代（#660）では、次の人より先の席も null（順番がまだ決まっていない）。
@@ -48,8 +53,10 @@ export function computeRotationStatus(args: {
    * 分かるのはサーバーが決めた次の人（`nextIndex`）だけで、ほかの席の `turnsAway` は null になる。
    */
   random?: boolean;
+  /** ナビの席の添字（`driverNames` の `navigatorIndex`）。出さないときは null・未指定。 */
+  navigatorIndex?: number | null;
 }): RotationStatus {
-  const { rotation, currentIndex, nextIndex, intervalSeconds, selfIndex, isPaused, random = false } = args;
+  const { rotation, currentIndex, nextIndex, intervalSeconds, selfIndex, isPaused, random = false, navigatorIndex = null } = args;
   const len = rotation.length;
   if (len === 0) return { members: [], self: null };
 
@@ -79,7 +86,8 @@ export function computeRotationStatus(args: {
     return {
       participantId: member.participantId,
       name: member.label,
-      order: i + 1,
+      order: random ? null : i + 1,
+      isNavigator: navigatorIndex !== null && i === navigatorIndex,
       turnsAway,
       isCurrent,
       isNext: nextIndex !== null && i === nextIndex,
