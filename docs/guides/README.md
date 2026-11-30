@@ -11,7 +11,13 @@
 
 | ガイド | いつ読むか |
 |---|---|
-| [`development.md`](./development.md) | アプリを起動する・依存を更新する・テストや検査を流す・道具の版が合わない・CI が赤いとき（起動・テスト・検査の手順の正本） |
+| [`development.md`](./development.md) | アプリを起動する・テストを流す・道具の版が合わないとき。開発の手順の入口で、下の 6 本の「どこに何があるか」の表を持つ |
+| [`development-environments.md`](./development-environments.md) | 手元の Node が古い・クラウドのセッション・Codex・9p マウントの上で作業するとき |
+| [`dependency-updates.md`](./dependency-updates.md) | 依存を更新する・脆弱性の勧告に気づいた・供給網の検証で止まった・Renovate の PR を扱うとき |
+| [`dependency-overrides.md`](./dependency-overrides.md) | 推移依存の脆弱な版を `overrides` で塞ぐか迷ったとき・塞いだ行を消すとき |
+| [`testing.md`](./testing.md) | テストや E2E を書く・ランダムな順のテストが落ちた・E2E の不安定さを測るとき |
+| [`checks.md`](./checks.md) | 検査（監査・変異・リンク）が何を見るかを知りたい・検査を足す・検査が赤くなったとき |
+| [`ci.md`](./ci.md) | `pnpm check:fast`・`pnpm check:full` を流す・CI のジョブと結果を読むとき |
 | [`architecture.md`](./architecture.md) | コードをどの層・どのディレクトリに置くか迷ったとき。ユビキタス言語を確かめるとき |
 | [`security.md`](./security.md) | ログを出す・新しい値（設定・秘密・合言葉）を足す・秘密を比べるとき。レビューのチェックリストもここ |
 | [`counting-and-writing.md`](./counting-and-writing.md) | 件数を言う・文書やコメントを書く前に（繰り返し踏んだ誤りの型） |

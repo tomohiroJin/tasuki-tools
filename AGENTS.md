@@ -87,10 +87,10 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   何を守るか（原則 I〜XI）
 - マニフェスト: [`docs/ai-manifesto.md`](docs/ai-manifesto.md) —
   AI と開発するときの価値観の要約。新しい義務は持たず、憲法と ADR を指す（`docs/adr/0030` 決定 6）
-- ADR: [`docs/adr/`](docs/adr/)（横断）・`docs/<app>/adr/`（アプリ固有） —
-  なぜそう決まっているか。参照は置き場つき（例: `docs/adr/0002`）
-- ガイド: [`docs/guides/`](docs/guides/) —
-  今日どう書くか（DoD・EARS・振り返り・アーキテクチャ・開発手順・セキュリティ・PR の粒度）。件数の数え方・文書の書き方は [`counting-and-writing.md`](docs/guides/counting-and-writing.md)、機能を選ぶ物差しは [`product-positioning.md`](docs/guides/product-positioning.md)
+- ADR: [`docs/adr/`](docs/adr/README.md)（横断。主題別の地図と一覧）・`docs/<app>/adr/`（アプリ固有） —
+  なぜそう決まっているか。参照は置き場つき（例: `docs/adr/0002`）。「◯◯ の追記」の所在は [`docs/adr/addenda.md`](docs/adr/addenda.md)
+- ガイド: [`docs/guides/`](docs/guides/README.md) —
+  今日どう書くか。一覧と「いつ読むか」は入口の README。件数の数え方・文書の書き方は [`counting-and-writing.md`](docs/guides/counting-and-writing.md)、機能を選ぶ物差しは [`product-positioning.md`](docs/guides/product-positioning.md)
 - 手順書: [`docs/guides/procedures/`](docs/guides/procedures/README.md) —
   繰り返す作業の手順（敵対的レビュー・実画面で確かめる・変異の足し方・先行する作業の確認・並行実装のまとめ役）。
   `.claude/skills/` のスキルはここへ向ける薄い入口で、手順を書かない
