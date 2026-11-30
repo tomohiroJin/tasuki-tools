@@ -1,0 +1,22 @@
+# 変異 3682: agenda-recent-clear-confirm-not-closed-by-other
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。確かめが同時に 2 つ出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3682-*.patch
+# 復元: git apply -R scripts/mutations/m3682-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -83,7 +83,7 @@
+   }, [anyAsking, onAsk]);
+   // 別の確かめが開いたら、こちらの確かめ（置き換え・すべて消す）は閉じる（フォーカスは開いた側が持つので返さない）
+   useEffect(() => {
+-    if (suppressed && anyAsking) setAsking(null);
++    if (suppressed && asking?.kind === 'replace') setAsking(null);
+   }, [suppressed, anyAsking]);
+   // 1 件消した後、残る行の「戻す」へフォーカスを移す（消えた要素にフォーカスは残らない）
+   useEffect(() => {

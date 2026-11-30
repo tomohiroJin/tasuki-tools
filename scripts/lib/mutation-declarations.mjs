@@ -304,6 +304,9 @@ const RESERVED_3400_3499 =
 const RESERVED_3540_3579 =
   "**対応表より後に足した変異。** 3540〜3579 は #671・#672 の進行タイマー（agenda）の記録と最近使ったシナリオに割り当てた範囲。";
 
+const RESERVED_3670_3689 =
+  "**対応表より後に足した変異。** 3670〜3689 は #671・#672 の進行タイマー（agenda）の記録と前に使ったシナリオの続き（レビューの指摘）に割り当てた範囲。";
+
 const RESERVED_3320_3339 =
   "**対応表より後に足した変異。** 3320〜3339 は #670（開票の演出の第 2 段の判定）に割り当てた範囲（最初は 2970〜2989 を予約したが、先にマージされた #669 と重なったので付け直した）。";
 
@@ -16404,5 +16407,109 @@ export const MUTATIONS = [
     pkg: "apps/agenda-web",
     tests: ["tests/records-on-finish.test.tsx"],
     note: RESERVED_3540_3579 + " " + "#671。記録を見るために同じタブで移ると、ルームから席を外れる。",
+  },
+  {
+    id: 3670,
+    label: "前に使ったシナリオを、開始前を見ていなくても覚える（後から入った端末・開き直しでも覚える）",
+    patch: "m3670-agenda-recent-remembered-without-seeing-idle.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。進行中の部屋に後から入っただけの端末にも、前に使ったシナリオが溜まる。",
+  },
+  {
+    id: 3671,
+    label: "終わった後の部屋に入っただけの端末にも、記録を残す",
+    patch: "m3671-agenda-record-saved-by-late-joiner.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/records-on-finish.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#671。見ていない会の記録が、後から入った端末に残る。",
+  },
+  {
+    id: 3672,
+    label: "前に使ったシナリオを覚えられなかったとき、「この端末には記録を残せません」を出さない",
+    patch: "m3672-agenda-recent-unavailable-not-noted.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。覚えられないのに、利用者に知らされない。",
+  },
+  {
+    id: 3673,
+    label: "消した後の知らせを出さない",
+    patch: "m3673-agenda-recent-removed-not-announced.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。消した後、読み上げに何も伝わらない。",
+  },
+  {
+    id: 3674,
+    label: "1 件消した後、フォーカスを残る行へ移さない（body に落ちる）",
+    patch: "m3674-agenda-recent-focus-not-moved-to-row.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。キーボードで消した後、フォーカスが失われる。",
+  },
+  {
+    id: 3675,
+    label: "欄が無くなったとき、フォーカスを会の名前へ移さない（body に落ちる）",
+    patch: "m3675-agenda-recent-emptied-focus-lost.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。最後の 1 件を消すと、フォーカスが失われる。",
+  },
+  {
+    id: 3676,
+    label: "「下書きを空にする」の確かめを開いても、前に使ったシナリオの確かめが閉じない（2 つ並ぶ）",
+    patch: "m3676-agenda-builder-recent-not-suppressed-by-clear.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。確かめが同時に 2 つ出る。",
+  },
+  {
+    id: 3677,
+    label: "「すべて消す」の確かめを持ち主へ伝えない（他の確かめと同時に出る）",
+    patch: "m3677-agenda-recent-clear-all-not-reported-to-owner.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。すべて消すの確かめと、下書きを空にする確かめが同時に出る。",
+  },
+  {
+    id: 3678,
+    label: "戻すの確かめを開いたままその行を消しても、確かめを閉じない",
+    patch: "m3678-agenda-recent-delete-keeps-open-confirm.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。消したシナリオを、確かめから戻せてしまう。",
+  },
+  {
+    id: 3679,
+    label: "同じ ms に覚えた 2 件の識別が重なる（1 件を消すと 2 件とも消える）",
+    patch: "m3679-agenda-recent-id-collides.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。1 件消したつもりが、同じ識別の別の行も消える。",
+  },
+  {
+    id: 3680,
+    label: "開いている記録の「閉じる」に、日時と見出しを含む名前を付けない",
+    patch: "m3680-agenda-records-close-label-missing.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/records-screen.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#671。読み上げで、どの記録を閉じるのか分からない。",
+  },
+  {
+    id: 3681,
+    label: "記録の「消す」に、日時と見出しを含む名前を付けない",
+    patch: "m3681-agenda-records-delete-label-missing.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/records-screen.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#671。読み上げで、どの記録を消すのか分からない。",
+  },
+  {
+    id: 3682,
+    label: "他の確かめが開いても、「すべて消す」の確かめが閉じない",
+    patch: "m3682-agenda-recent-clear-confirm-not-closed-by-other.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/recent-scenarios.test.tsx"],
+    note: RESERVED_3670_3689 + " " + "#672。確かめが同時に 2 つ出る。",
   },
 ];

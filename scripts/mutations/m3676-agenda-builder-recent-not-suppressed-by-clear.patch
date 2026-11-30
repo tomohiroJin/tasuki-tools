@@ -1,0 +1,22 @@
+# 変異 3676: agenda-builder-recent-not-suppressed-by-clear
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。確かめが同時に 2 つ出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3676-*.patch
+# 復元: git apply -R scripts/mutations/m3676-*.patch
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -329,7 +329,7 @@
+         <RecentScenarioList
+           onPick={(s) => setDraft(draftFromInput(s))}
+           needsConfirm={(s) => !draftIsDisposable && !(check.ok && scenarioKey(check.input) === scenarioKey(s))}
+-          suppressed={clearAsking || confirming?.kind === 'sample'}
++          suppressed={confirming?.kind === 'sample'}
+           onAsk={onRecentAsk}
+           unavailable={recentUnavailable}
+           onEmptied={focusTitle}

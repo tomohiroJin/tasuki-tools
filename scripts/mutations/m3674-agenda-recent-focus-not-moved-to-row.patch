@@ -1,0 +1,22 @@
+# 変異 3674: agenda-recent-focus-not-moved-to-row
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。キーボードで消した後、フォーカスが失われる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3674-*.patch
+# 復元: git apply -R scripts/mutations/m3674-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -115,7 +115,7 @@
+     setFailed(false);
+     setNotice(note);
+     if (result.items.length === 0) onEmptied();
+-    else setFocusIndex(index);
++    else setFocusIndex(null);
+   };
+   const run = (action: (storage: Storage) => RecentResult, note: string, index: number): void => {
+     const storage = deviceStorage();
