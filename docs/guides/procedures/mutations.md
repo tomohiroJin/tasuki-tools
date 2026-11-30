@@ -7,7 +7,7 @@
 - **変異のパッチが当たらなくなったとき**: 作り直す（下の「作り直す」）
 
 変異検査の仕組み・選び方の指定（`--changed`・`--id`・`--pkg`・`--jobs`・`--shard`）・段ごとの使い分けの正本は
-[`docs/guides/development.md`](../development.md) の「検査系」です。ここは変異を足す・作り直すときの手順です。
+[`docs/guides/checks.md`](../checks.md) の「検査系」です。ここは変異を足す・作り直すときの手順です。
 
 置き場:
 
@@ -107,7 +107,7 @@ node scripts/mutation-check.mjs --id <ID>
   **変異を弱めたり消したりして通さない**（検査を弱める変更。`AGENTS.md`「AI 運用規則」）
 - 対照実行（変異を当てる前の実行）が落ちたら、変異ではなくテストかランナーが壊れている。先にそちらを直す
 
-最後に、関係する変異をまとめて流します（PR を出す前の段。`docs/guides/development.md` の段の表）。
+最後に、関係する変異をまとめて流します（PR を出す前の段。`docs/guides/checks.md` の段の表）。
 
 ```bash
 node scripts/mutation-check.mjs --changed

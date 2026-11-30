@@ -4,7 +4,7 @@
  *
  * 規約は `docs/adr/0006`、機械で守れる規則は検査にする（`docs/adr/0030` 決定 2）。`.only` は 1 つ残ると
  * 同じファイルの他のテストが黙って流れなくなる（Playwright の `forbidOnly` は CI のときだけ効く）。
- * 理由のコメントの形・見るもの・見ないものは `docs/guides/development.md` の「検査系」と
+ * 理由のコメントの形・見るもの・見ないものは `docs/guides/checks.md` の「検査系」と
  * `scripts/lib/focused-skipped-tests.mjs`。
  *
  * **構造監査（`audit-structure.mjs`）の外に置く理由。** ADR-0009 D2 は構造監査を「値を出すだけ」と定めており、

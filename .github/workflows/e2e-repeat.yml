@@ -2,7 +2,7 @@ name: E2E repeat
 
 # E2E の不安定さを測る、手動起動だけのワークフロー（#562・#495）。
 # **push・pull_request では走らない。CI の合否にも、PR の検査にも入れない。**
-# 起こし方と結果の読み方は docs/guides/development.md の「E2E の不安定さを測る」。
+# 起こし方と結果の読み方は docs/guides/testing.md の「E2E の不安定さを測る」。
 on:
   workflow_dispatch:
     inputs:
