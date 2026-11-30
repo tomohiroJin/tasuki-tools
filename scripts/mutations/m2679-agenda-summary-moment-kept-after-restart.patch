@@ -1,5 +1,5 @@
 diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
-index 9f179d65..2ecdcfe4 100644
+index d942e0b2..487375b3 100644
 --- a/apps/agenda-web/src/components/RunScreen.tsx
 +++ b/apps/agenda-web/src/components/RunScreen.tsx
 @@ -83,7 +83,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate,
