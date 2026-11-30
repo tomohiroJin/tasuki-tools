@@ -11,7 +11,7 @@ Node から直接 `node scripts/local-check.mjs fast` / `node scripts/local-chec
 （速い段は変異の見込みも出すので、`mutation-check --changed --plan` の差分の計算と `git ls-remote` だけは走ります）。
 
 検査の一覧は `.github/workflows/ci.yml` の `run` から毎回導きます。全件の段は型・lint・単体・build・
-E2E・ランダムな順のテスト・監査・リンク・scripts の自己テスト・shellcheck・変異を CI と同じ引数で実行します。
+E2E（WebKit の `pnpm e2e:webkit` を含む）・ランダムな順のテスト・監査・リンク・scripts の自己テスト・shellcheck・変異を CI と同じ引数で実行します。
 変異は matrix の全シャードを手元では順に実行し、各シャードの `--jobs` は CI のままです。
 CI のジョブの分け方は変えません。途中で失敗しても残りを流し、最後に成功・失敗・省略理由を一覧にして、
 一つでも失敗したら非ゼロで終わります。
@@ -53,17 +53,20 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 | ジョブ | 中身 | 走らせる条件 |
 |---|---|---|
 | `ci` | typecheck / lint / test / build | コードに関わる変更（`*.md` 以外が 1 つでもある） |
-| `quality` | [検査系](./checks.md#検査系)の全項目 | 同上 |
-| `docs` | リンク検査 | **常時** |
-| `e2e` | E2E | コードに関わる変更 |
+| `quality` | 供給網の検証つきの install と、[検査系](./checks.md#検査系)の一覧のうち下の `docs`・`mutation` に無い監査・scripts の自己テスト・shellcheck | 同上 |
+| `docs` | リンク検査と、`*.md` や設定だけの変更でも流す監査（`audit-plan-gate`・`audit-agent-entries`・`audit-toolchain`・`audit-agent-guard`・`audit-codex-guard`） | **常時** |
+| `e2e` | E2E（Chromium） | コードに関わる変更 |
+| `e2e-webkit` | E2E の `@core`・`@webkit` を WebKit で（`pnpm e2e:webkit`。`docs/adr/0031` の追記（#674）） | コードに関わる変更 |
 | `shuffle` | ランダムな順のテスト（`node scripts/test-shuffled.mjs --all`。[`testing.md`](./testing.md#ランダムな順のテスト524)） | コードに関わる変更 |
+| `mutation`（matrix の行ごとに 1 つ） | 変異検査の全件を `--shard k/n` で分けた 1 つ（[検査系](./checks.md#検査系)。`docs/adr/0029`） | コードに関わる変更 |
+| `mutation-all` | `mutation` の全シャードが通ったかを 1 つにまとめる（必須チェックにするときはこれを指す） | **常時**（シャードの結果を見るだけ） |
 
 **依存の脆弱性検査（`audit`）のジョブはありません**（#334 で外した。
 [`docs/adr/0024`](../adr/0024-vulnerability-detection-outside-ci.md)）。
 
-**`docs` 行は列挙のままにしています。** `docs` ジョブが走らせるのはリンク検査 1 本だけで、
-「検査系」節には `quality` が走らせないもの（リンク検査自身を含む）も並んでいます。
-`docs` 行を `quality` と同じ形へ倒すと実態より広い範囲を指してしまい、かえって誤りに
+**`docs` 行は列挙のままにしています。** `docs` ジョブが走らせるのはリンク検査と上に並べた監査だけで、
+[検査系](./checks.md#検査系)の一覧には `quality`・`mutation` が走らせるものも並んでいます。
+`docs` 行を「検査系の全項目」の形へ倒すと実態より広い範囲を指してしまい、かえって誤りに
 なるためです（#175）。
 
 判定は `scripts/ci-scope.mjs` が行い、`$GITHUB_OUTPUT` へ `code` を書きます。

@@ -3,7 +3,7 @@
 検査スクリプトの一覧・それぞれが何を見るか・変異検査と E2E の段の表・検査を足すときと検査が赤くなったときの直し方です。
 CI のジョブと手元でまとめて流す段（`pnpm check:fast`・`pnpm check:full`）は [`ci.md`](./ci.md)、ランダムな順のテストは [`testing.md`](./testing.md) にあります。入口は [`development.md`](./development.md)（「どこに何があるか」の表）です。
 
-**すべて CI の `quality` / `docs` ジョブで自動実行されます**（[`docs/adr/0009`](../adr/0009-ci-scope-and-checks.md) D1）。
+**すべて CI の `quality` / `docs` / `mutation` ジョブで自動実行されます**（[`docs/adr/0009`](../adr/0009-ci-scope-and-checks.md) D1。変異検査は #481 で `mutation` ジョブへ移しました。ジョブごとの内訳は [`ci.md`](./ci.md)）。
 手元で先に確かめたいときは次を叩きます。
 
 ```bash
