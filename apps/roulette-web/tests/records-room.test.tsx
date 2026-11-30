@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickStopsMs } from '@tasuki/roulette-core';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
-import { HISTORY_LINK, HISTORY_UNAVAILABLE, RECENT_DELETE_ALL_BUTTON, RECENT_DELETE_ALL_CONFIRM, RECENT_DELETE_ALL_NO, RECENT_DELETE_ALL_YES, RECENT_DELETED_ALL_TEXT, RECENT_HEADING, RESULT_COPY_BUTTON } from '../src/copy';
+import { HISTORY_LINK, HISTORY_UNAVAILABLE, RECENT_DELETE_ALL_BUTTON, RECENT_DELETE_ALL_CONFIRM, RECENT_DELETE_ALL_NO, RECENT_DELETE_ALL_YES, RECENT_DELETE_FAILED, RECENT_DELETED_ALL_TEXT, RECENT_MODE_KEPT_TEXT, RECENT_HEADING, RESULT_COPY_BUTTON } from '../src/copy';
 import { localTzOffsetMin } from '../src/platform/timezone';
 import { stampText } from '../src/result-markdown';
 import { RECENT_KEY } from '../src/storage/recent';
@@ -278,6 +278,76 @@ describe('前に使ったメンツ（#672）', () => {
     const sent = latestSocket().sentJson();
     expect(sent).toContainEqual({ command: 'roulette.mode.set', mode: 'order' });
     expect(sent.some((c) => c.command === 'roulette.pick.set')).toBe(false);
+  });
+
+  it('Given 順番に回す回の途中（1 人目が決まった）で、1 回で決めるで残した組 / When 戻す / Then 決め方は戻さず、その旨の知らせが画面に出る', () => {
+    const PEOPLE = [{ id: 'p1', name: 'あや' }, { id: 'p2', name: 'ゆう' }];
+    localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify({ version: 1, items: [{ id: 'n1', usedAtMs: 5, names: ['たなか'], pickCount: 1, method: 'once' }] }),
+    );
+    enterRoom({
+      ...IDLE_ROULETTE,
+      pickCount: 1,
+      mode: 'order',
+      order: { done: [PEOPLE[0]], finished: false },
+      spin: { seq: 1, wheel: PEOPLE, winnerIndex: 0, settle: 0.5, picks: [{ index: 0, settle: 0.5 }], turn: 1, spunBy: 'ゆう', durationMs: 4000, elapsedMs: 4000 },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'たなか を戻す' }));
+    expect(latestSocket().sentJson().some((c) => c.command === 'roulette.mode.set')).toBe(false);
+    expect(screen.getAllByRole('status').map((el) => el.textContent).join('|')).toContain(RECENT_MODE_KEPT_TEXT);
+  });
+
+  it('Given 3 件 / When 真ん中を消す / Then フォーカスは次の行の戻すへ。最後の 1 件を消すと見出しへ', () => {
+    localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify({
+        version: 1,
+        items: ['a', 'b', 'c'].map((n, i) => ({ id: n, usedAtMs: 9 - i, names: [`${n}さん`], pickCount: 1, method: 'once' })),
+      }),
+    );
+    enterRoom(IDLE_ROULETTE);
+    fireEvent.click(screen.getByRole('button', { name: 'bさん を前に使ったメンツから消す' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'cさん を戻す' }));
+    fireEvent.click(screen.getByRole('button', { name: 'cさん を前に使ったメンツから消す' }));
+    // 次の行が無ければ前の行
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'aさん を戻す' }));
+    fireEvent.click(screen.getByRole('button', { name: 'aさん を前に使ったメンツから消す' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: RECENT_HEADING }));
+  });
+
+  it('Given 保存を読めなくなった / When すべて消すが失敗する / Then 失敗の知らせを出し、フォーカスは見出しへ移る', () => {
+    seedTwo();
+    enterRoom(IDLE_ROULETTE);
+    localStorage.setItem(RECENT_KEY, '{broken');
+    fireEvent.click(screen.getByRole('button', { name: RECENT_DELETE_ALL_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: RECENT_DELETE_ALL_YES }));
+    expect(screen.getAllByRole('status').map((el) => el.textContent)).toContain(RECENT_DELETE_FAILED);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: RECENT_HEADING }));
+  });
+
+  it('Given 同じ知らせが続く / When 戻すを続けて押す / Then いったん空になってから入る（読み上げ直される）', async () => {
+    localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify({ version: 1, items: [{ id: 'n1', usedAtMs: 5, names: ['たなか'], pickCount: 1, method: 'once' }] }),
+    );
+    enterRoom(IDLE_ROULETTE);
+    const live = (): HTMLElement => document.querySelector('.roulette-recent .roulette-regulars-notice') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'たなか を戻す' }));
+    expect(live().textContent).toBe('1 人を入れました');
+    // 同じ文字列が続いても、いったん空（文字の節が取り除かれる）を挟む
+    let removed = 0;
+    const observer = new MutationObserver((records) => {
+      for (const r of records) removed += r.removedNodes.length;
+    });
+    observer.observe(live(), { childList: true, characterData: true, subtree: true });
+    fireEvent.click(screen.getByRole('button', { name: 'たなか を戻す' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    observer.disconnect();
+    expect(removed).toBeGreaterThan(0);
+    expect(live().textContent).toBe('1 人を入れました');
   });
 
   const seedTwo = (): void =>

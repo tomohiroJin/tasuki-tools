@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   HISTORY_UNAVAILABLE,
   RECENT_DELETE_ALL_BUTTON,
@@ -43,12 +43,46 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
   const headingId = useId();
   const confirmId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const [notice, setNotice] = useState('');
   const [asking, setAsking] = useState(false);
+  /** 同じ文が続くときのため、いったん空にしてから入れる（読み上げ直される。`RegularsSection` と同じ作法） */
+  const [pendingNotice, setPendingNotice] = useState<string | null>(null);
+  /** 消した後のフォーカスの行き先。行の id（その行の戻す、押せなければ消す）か、null は見出し */
+  const [focusRow, setFocusRow] = useState<{ id: string | null } | null>(null);
   const tzOffsetMin = localTzOffsetMin();
 
+  const announce = (message: string): void => {
+    setNotice('');
+    setPendingNotice(message);
+  };
+
+  useEffect(() => {
+    if (pendingNotice === null) return;
+    setNotice(pendingNotice);
+    setPendingNotice(null);
+  }, [pendingNotice]);
+
+  useEffect(() => {
+    if (focusRow === null) return;
+    const root = rootRef.current;
+    const row = focusRow.id === null ? null : root?.querySelector<HTMLElement>(`[data-recent="${focusRow.id}"]`);
+    const target = row?.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? headingRef.current;
+    target?.focus();
+    setFocusRow(null);
+  }, [focusRow, groups]);
+
+  /** 1 件消したあと、消えたボタンからフォーカスが落ちないよう、次の行（無ければ前の行・無ければ見出し）へ移す */
+  const removeOne = (g: RecentGroup, names: string): void => {
+    const index = groups.findIndex((x) => x.id === g.id);
+    const next = groups[index + 1] ?? groups[index - 1];
+    const ok = onRemove(g.id).ok;
+    announce(ok ? recentDeletedText(names) : RECENT_DELETE_FAILED);
+    setFocusRow({ id: ok ? (next?.id ?? null) : g.id });
+  };
+
   return (
-    <section className="roulette-regulars roulette-recent ui-stack" aria-labelledby={headingId}>
+    <section ref={rootRef} className="roulette-regulars roulette-recent ui-stack" aria-labelledby={headingId}>
       <div className="roulette-regulars-head ui-section-head">
         <h3 id={headingId} ref={headingRef} tabIndex={-1}>{RECENT_HEADING}</h3>
         <span className="roulette-regulars-where">{REGULARS_WHERE}</span>
@@ -67,7 +101,7 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
                   className="roulette-regulars-pick roulette-recent-pick"
                   disabled={locked}
                   aria-label={recentRestoreLabel(names)}
-                  onClick={() => setNotice(onRestore(g))}
+                  onClick={() => announce(onRestore(g))}
                 >
                   <span className="roulette-regulars-name roulette-recent-names">{names}</span>{' '}
                   <span className="roulette-regulars-count">{recentSettingOf(g)}</span>
@@ -80,7 +114,7 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
                   type="button"
                   className="ui-button ui-button--secondary ui-button--sm"
                   aria-label={recentDeleteLabel(names)}
-                  onClick={() => setNotice(onRemove(g.id).ok ? recentDeletedText(names) : RECENT_DELETE_FAILED)}
+                  onClick={() => removeOne(g, names)}
                 >
                   {RECENT_DELETE_BUTTON}
                 </button>
@@ -102,10 +136,10 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
                 className="ui-button ui-button--danger ui-button--sm"
                 onClick={() => {
                   const ok = onRemoveAll().ok;
-                  setNotice(ok ? RECENT_DELETED_ALL_TEXT : RECENT_DELETE_FAILED);
+                  announce(ok ? RECENT_DELETED_ALL_TEXT : RECENT_DELETE_FAILED);
                   setAsking(false);
-                  // 押したボタンと一覧は消えるので、残る見出しへフォーカスを移す（記録の画面の DeleteAll と同じ作法）
-                  if (ok) headingRef.current?.focus();
+                  // 押したボタンは消える（成功なら一覧も）ので、残る見出しへフォーカスを移す（記録の画面の DeleteAll と同じ作法）
+                  setFocusRow({ id: null });
                 }}
               >
                 {RECENT_DELETE_ALL_YES}
