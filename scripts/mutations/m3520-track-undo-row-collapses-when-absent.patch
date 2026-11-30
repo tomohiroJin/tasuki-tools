@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/components/NowPanel.tsx b/apps/track-web/src/components/NowPanel.tsx
+index 60290ee0..e6ec08af 100644
+--- a/apps/track-web/src/components/NowPanel.tsx
++++ b/apps/track-web/src/components/NowPanel.tsx
+@@ -105,7 +105,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
+       {/* 取り消しの行: 場所取りを常に置き、出るときは同じ場所に本物を重ねる。文は全部を同じ格子に重ねる（字数で選ばない）。
+           本物のほうが低くても、出入りで欄の高さが変わらない */}
+       <div className="track-undo-slot">
+-        <p className="track-ghost-undo" aria-hidden="true" inert>
++        <p className="track-ghost-undo-gone" aria-hidden="true" inert>
+           <span className="track-ghost-undo-notes">
+             {Object.values(UNDO_NOTES).map((note) => (
+               <Ghost key={note} as="span" className="track-ghost-undo-note" text={note} />

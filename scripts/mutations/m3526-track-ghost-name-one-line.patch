@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index 0de0cf67..c7f93f00 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -145,7 +145,7 @@
+   overflow: hidden;
+ }
+ .track-ghost-name {
+-  min-block-size: calc(2 * 1lh);
++  min-block-size: calc(1 * 1lh);
+ }
+ .track-now-elapsed,
+ .track-ghost-elapsed {

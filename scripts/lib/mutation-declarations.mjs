@@ -298,6 +298,9 @@ const RESERVED_2920_2929 =
 const RESERVED_2930_2949 =
   "**対応表より後に足した変異。** 2930〜2949 は #674（E2E の主な流れを WebKit でも CI で流す）に割り当てた範囲。";
 
+const RESERVED_3520_3539 =
+  "**対応表より後に足した変異。** 3520〜3539 は #706（うちわけの左の列が、状態の出入りで動かない）に割り当てた範囲。";
+
 const RESERVED_3500_3519 =
   "**対応表より後に足した変異。** 3500〜3519 は #705（timer のランダム交代の帯の番号とナビの強調）に割り当てた範囲。";
 
@@ -16084,6 +16087,110 @@ export const MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/track-room.test.tsx"],
     note: RESERVED_3210_3229 + " " + "#476 第 2 段 PR C。休憩が長く続いたときも、通知の題が「同じ作業が…」になる。",
+  },
+  {
+    id: 3520,
+    label: "取り消しが出ていないとき、取り消しの行を場所取りとして描かない（出入りで左の列が動く）",
+    patch: "m3520-track-undo-row-collapses-when-absent.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。取り消しの行の場所取りが消える。",
+  },
+  {
+    id: 3521,
+    label: "「いまやっていること」の場所取りの層から aria-hidden を外す（読み上げに出る）",
+    patch: "m3521-track-now-ghosts-readable.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。場所取りが読み上げの対象になる。",
+  },
+  {
+    id: 3522,
+    label: "隠れた取り消しの行を display: none にする（場所を取らない）",
+    patch: "m3522-track-undo-ghost-collapses.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。見えなくするだけでなく場所ごと消える。",
+  },
+  {
+    id: 3523,
+    label: "ページの最後の知らせの帯を下端に留めず、浮かべる（position: sticky を fixed にする）",
+    patch: "m3523-track-notices-in-flow.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。fixed だと帯の高さぶんの余白が無く、最下部の操作を覆う。",
+  },
+  {
+    id: 3524,
+    label: "「いまやっていること」の実物と場所取りを同じ格子の場所に重ねない（高さが足し算になる）",
+    patch: "m3524-track-now-body-not-stacked.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。場所取りが実物の上に積まれ、高さが足し算になる。",
+  },
+  {
+    id: 3525,
+    label: "作業名の 2 行の打ち切りを外す（長い名前が折り返して場所取りより高くなる）",
+    patch: "m3525-track-now-name-not-clamped.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。打ち切りが外れ、下の欄が下がる。",
+  },
+  {
+    id: 3526,
+    label: "場所取りの名前の行を 2 行分でなく 1 行分にする（2 行の名前で欄が伸びる）",
+    patch: "m3526-track-ghost-name-one-line.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。場所取りが 1 行分になる。",
+  },
+  {
+    id: 3527,
+    label: "取り消しの行の場所取りと本物を同じ場所に重ねない（高さが足し算になる）",
+    patch: "m3527-track-undo-slot-not-overlapped.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。取り消しが出ると欄が伸びる。",
+  },
+  {
+    id: 3528,
+    label: "取り消しの場所取りの全部の文を同じ場所に重ねない（高さ・幅が足し算になる）",
+    patch: "m3528-track-ghost-notes-not-overlapped.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。文が縦に積まれて高くなる。",
+  },
+  {
+    id: 3529,
+    label: "場所取りのボタンから font-family を外す（.ui-button と字がずれて高さがずれる）",
+    patch: "m3529-track-ghost-button-no-font-family.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。2px のずれの元になる。",
+  },
+  {
+    id: 3530,
+    label: "知らせを段組みの前（先頭）へ戻す（Tab の順と見た目の下端が合わない）",
+    patch: "m3530-track-notices-before-workspace.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/track-room.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。知らせの DOM の順がページの先頭に戻る。",
+  },
+  {
+    id: 3531,
+    label: "作業名から title（全文）を外す（打ち切られた名前の全文が読めない）",
+    patch: "m3531-track-now-name-no-title.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。打ち切った名前の全文が見えない。",
+  },
+  {
+    id: 3532,
+    label: "知らせの帯の高さの上限（max-block-size）を外す（低い画面で帯が画面を占め、上の文が見えなくなる）",
+    patch: "m3532-track-notices-no-height-cap.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/now-panel-stable.test.tsx"],
+    note: RESERVED_3520_3539 + " " + "#706。帯が画面より高くなると、帯の上の文がスクロールしても見えない。",
   },
   {
     id: 3500,
