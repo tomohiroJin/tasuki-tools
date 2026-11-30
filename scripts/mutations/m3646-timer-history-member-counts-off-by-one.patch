@@ -1,0 +1,11 @@
+--- a/apps/timer-web/src/ui/History.tsx
++++ b/apps/timer-web/src/ui/History.tsx
+@@ -206,7 +206,7 @@
+                         <dd className="tabular">
+                           {record.members
+                             .map((name, index) => {
+-                              const count = record.driverCounts?.[index];
++                              const count = record.driverCounts?.[index + 1];
+                               return count === undefined ? name : `${name} ${count}回`;
+                             })
+                             .join("・")}

@@ -16133,4 +16133,28 @@ export const MUTATIONS = [
     tests: ["test/ui/History.test.tsx"],
     note: RESERVED_3640_3669 + " " + "#671。timer の履歴で、一巡が 0 回の記録の周回数を出さない（無いのと同じ扱いにする）。",
   },
+  {
+    id: 3646,
+    label: "timer の履歴の名前の行で、担当回数を 1 つずれた添字で組む（名前と回数の組がずれる）",
+    patch: "m3646-timer-history-member-counts-off-by-one.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/History.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。timer の履歴の名前の行で、担当回数を 1 つずれた添字で組む（名前と回数の組がずれる）。",
+  },
+  {
+    id: 3647,
+    label: "玄関の「記録を見る」を、最初から開いた状態で描く",
+    patch: "m3647-landing-history-link-starts-open.patch",
+    pkg: "apps/landing",
+    tests: ["tests/history-link.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。玄関の「記録を見る」を、最初から開いた状態で描く。",
+  },
+  {
+    id: 3648,
+    label: "clearRecords の transaction を readonly で開く（消せない）",
+    patch: "m3648-timer-clear-records-readonly.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/records/indexeddb.test.ts"],
+    note: RESERVED_3640_3669 + " " + "#671。clearRecords の transaction を readonly で開く（消せない）。",
+  },
 ];
