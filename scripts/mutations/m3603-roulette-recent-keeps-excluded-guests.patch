@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/recent-view.ts b/apps/roulette-web/src/recent-view.ts
+index e03e0f2c..9ac5d63d 100644
+--- a/apps/roulette-web/src/recent-view.ts
++++ b/apps/roulette-web/src/recent-view.ts
+@@ -14,7 +14,7 @@ import type { RecentContent, RecentGroup } from './storage/recent';
+  */
+ export function recentContentOf(view: RouletteView): RecentContent | null {
+   const excluded = new Set(view.excluded);
+-  const names = view.guests.filter((g) => !excluded.has(g.id)).map((g) => g.name);
++  const names = view.guests.map((g) => g.name);
+   if (names.length === 0) return null;
+   const method = modeOf(view);
+   const pick = Math.min(Math.max(Math.trunc(pickCountOf(view)), 1), MAX_PICK);

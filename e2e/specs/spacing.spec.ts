@@ -525,4 +525,32 @@ test.describe('縦に並ぶブロックの間は親が持つ', () => {
       expect(Math.abs(m!.emptyToTools - SPACE_3), `幅 ${String(width)}: 一覧 → 操作の間（空の知らせの gap を取らない）`).toBeLessThanOrEqual(1);
     }
   });
+
+  test('Given roulette の前に使ったメンツ（0 件） / When 開く / Then いつものメンツの区画の外の兄弟の区画で、見出しの行 → 空の文言の間は 12px、空の知らせが読み上げの木に 1 つ残る（#672）', async ({ page }) => {
+    await openRouletteTool(page, 'spacing-roulette-recent');
+    for (const width of [320, 1280] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const m = await page.evaluate(() => {
+        const sec = document.querySelector('.roulette-recent');
+        const head = sec?.querySelector('.roulette-regulars-head');
+        const empty = sec?.querySelector('.roulette-regulars-empty');
+        const regulars = document.querySelector('.roulette-regulars');
+        if (!sec || !head || !empty || !regulars) return null;
+        const r = (e: Element) => e.getBoundingClientRect();
+        return {
+          insideRegulars: regulars.contains(sec),
+          sameParent: sec.parentElement === regulars.parentElement,
+          headToEmpty: r(empty).top - r(head).bottom,
+          sectionGap: r(sec).top - r(regulars).bottom,
+        };
+      });
+      expect(m, `幅 ${String(width)}: 前に使ったメンツの区画が描かれている`).not.toBeNull();
+      expect(m!.insideRegulars, 'いつものメンツの区画の中に入れ子にしない').toBe(false);
+      expect(m!.sameParent, 'いつものメンツと同じ親の兄弟').toBe(true);
+      expect(Math.abs(m!.headToEmpty - SPACE_3), `幅 ${String(width)}: 見出しの行 → 空の文言の間`).toBeLessThanOrEqual(1);
+      expect(m!.sectionGap, `幅 ${String(width)}: 区画どうしは重ならず、親の gap（space-4）ぶん離れる`).toBeGreaterThanOrEqual(SPACE_3);
+      await expect(page.locator('.roulette-recent').getByRole('status'), `幅 ${String(width)}: 空の知らせが読み上げの木に残る`).toHaveCount(1);
+      await expect(page.locator('.roulette-regulars').getByRole('status'), `幅 ${String(width)}: いつものメンツの知らせは 1 つのまま`).toHaveCount(1);
+    }
+  });
 });

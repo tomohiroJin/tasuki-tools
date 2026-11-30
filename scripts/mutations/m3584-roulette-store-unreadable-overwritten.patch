@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/storage/list-store.ts b/apps/roulette-web/src/storage/list-store.ts
+index 5e57f6b8..b2d35052 100644
+--- a/apps/roulette-web/src/storage/list-store.ts
++++ b/apps/roulette-web/src/storage/list-store.ts
+@@ -69,7 +69,7 @@ export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
+       if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
+       return { kind: 'ok', rawItems: doc.items as unknown[] };
+     } catch {
+-      return { kind: 'unreadable' };
++      return { kind: 'ok', rawItems: [] };
+     }
+   }
+ 

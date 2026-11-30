@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/recent-view.ts b/apps/roulette-web/src/recent-view.ts
+index 1a88f894..50a08d65 100644
+--- a/apps/roulette-web/src/recent-view.ts
++++ b/apps/roulette-web/src/recent-view.ts
+@@ -50,7 +50,7 @@ export interface RestoreSettings {
+  * 選ぶ人数は、残した決め方が 1 回で決めるときだけ（ほかの決め方は 1 人ずつで、人数に意味が無い）。
+  */
+ export function restoreSettingsOf(group: Pick<RecentGroup, 'method' | 'pickCount'>, view: RouletteView, inRound: boolean): RestoreSettings {
+-  const mode = group.method !== modeOf(view) && !inRound ? group.method : null;
++  const mode = group.method !== modeOf(view) ? group.method : null;
+   const pickCount = group.method === 'once' && pickCountOf(view) !== group.pickCount ? group.pickCount : null;
+   return { mode, pickCount };
+ }

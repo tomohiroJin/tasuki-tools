@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/storage/records.ts b/apps/roulette-web/src/storage/records.ts
+index 0245be04..1c371273 100644
+--- a/apps/roulette-web/src/storage/records.ts
++++ b/apps/roulette-web/src/storage/records.ts
+@@ -46,7 +46,7 @@ const store = createListStore<ResultRecord>({
+   max: MAX_RECORDS,
+   parse: parseRecord,
+   // 新しい順。同じ時刻なら読んだ順のまま（Array.sort は安定）
+-  order: (a, b) => b.savedAtMs - a.savedAtMs,
++  order: (a, b) => a.savedAtMs - b.savedAtMs,
+ });
+ 
+ export function loadRecords(storage: Storage | null): ResultRecord[] {

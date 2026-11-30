@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/components/ResultCopy.tsx b/apps/roulette-web/src/components/ResultCopy.tsx
+index da2b34da..80f91503 100644
+--- a/apps/roulette-web/src/components/ResultCopy.tsx
++++ b/apps/roulette-web/src/components/ResultCopy.tsx
+@@ -22,7 +22,7 @@ export function ResultCopy({ result, roomCode, recordable }: { result: RouletteR
+   // 残してよい結果が出たら、この端末に記録を残す（#671）。中身は「結果をコピー」と同じ文字列。残すのは 1 度だけ
+   // （順番に回すは、一巡が開き終わったときの 1 件だけ。途中の列は残さない）
+   const [recordId] = useState(defaultNewId);
+-  const saveFailed = useSaveRecord(recordOf(result, markdown, stamp.wallMs, recordId), recordable);
++  const saveFailed = useSaveRecord(recordOf(result, markdown + '\n', stamp.wallMs, recordId), recordable);
+   const { copy, state } = useCopyText(markdown, { keepFailure: true });
+   // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。文が変わって state が idle に戻っても開いたまま残す
+   const [manualKept, setManualKept] = useState(false);

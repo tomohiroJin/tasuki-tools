@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/components/ResultCopy.tsx b/apps/roulette-web/src/components/ResultCopy.tsx
+index 73bd02c9..d1f773d6 100644
+--- a/apps/roulette-web/src/components/ResultCopy.tsx
++++ b/apps/roulette-web/src/components/ResultCopy.tsx
+@@ -54,7 +54,7 @@ export function ResultCopy({ result, roomCode, recordable }: { result: RouletteR
+           }}
+         />
+       )}
+-      <a className="ui-button ui-button--quiet roulette-result-history" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
++      <a className="ui-button ui-button--quiet roulette-result-history" href={historyPathFor(roomCode)}>
+         {HISTORY_LINK}
+       </a>
+       {saveFailed && (

@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/components/RecentSection.tsx b/apps/roulette-web/src/components/RecentSection.tsx
+index 676ca62e..6a714a4a 100644
+--- a/apps/roulette-web/src/components/RecentSection.tsx
++++ b/apps/roulette-web/src/components/RecentSection.tsx
+@@ -109,7 +109,7 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
+           </div>
+         ) : (
+           <div className="roulette-regulars-tools">
+-            <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
++            <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setNotice(onRemoveAll().ok ? '' : RECENT_DELETE_FAILED)}>
+               {RECENT_DELETE_ALL_BUTTON}
+             </button>
+           </div>

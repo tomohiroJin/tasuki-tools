@@ -1,0 +1,12 @@
+diff --git a/apps/roulette-web/src/components/RecentSection.tsx b/apps/roulette-web/src/components/RecentSection.tsx
+index c398b3f1..dafc13ef 100644
+--- a/apps/roulette-web/src/components/RecentSection.tsx
++++ b/apps/roulette-web/src/components/RecentSection.tsx
+@@ -78,7 +78,6 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
+     const next = groups[index + 1] ?? groups[index - 1];
+     const ok = onRemove(g.id).ok;
+     announce(ok ? recentDeletedText(names) : RECENT_DELETE_FAILED);
+-    setFocusRow({ id: ok ? (next?.id ?? null) : g.id });
+   };
+ 
+   return (
