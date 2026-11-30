@@ -67,16 +67,22 @@ export function useRecent(): UseRecent {
 /**
  * 新しい回転が始まったのを見たとき、その場の名前・決め方・選ぶ人数を残す。**回した端末に限らず、その場にいた各端末が残す**
  * （次にその場を組み直すのは誰でもありうる）。入った直後にもう終わっている回転は残さない（`startedSpinSeq`）。
+ *
+ * 戻り値は、この端末が**始まりを見た**回転の通し番号の集まり。結果の記録（#671）も、始まりを見ていた回だけ残す
+ * （入った時点でもう結果が出揃っている回は残さない。消した記録が、同じ回へ入り直す・再読み込みすると戻らない）。
  */
-export function useRememberSpin(view: RouletteView | null, remember: UseRecent['remember']): void {
+export function useRememberSpin(view: RouletteView | null, remember: UseRecent['remember']): ReadonlySet<number> {
   const handled = useRef<number | null | undefined>(undefined);
+  const [started, setStarted] = useState<ReadonlySet<number>>(() => new Set());
   useEffect(() => {
     if (view === null) return;
     const seq = startedSpinSeq(view, handled.current);
     // 最初の状態を見たら、残す・残さないにかかわらず「見た」ことにする
     handled.current = seq ?? view.spin?.seq ?? null;
     if (seq === null) return;
+    setStarted((prev) => new Set(prev).add(seq));
     const content = recentContentOf(view);
     if (content !== null) remember(content);
   }, [view, remember]);
+  return started;
 }

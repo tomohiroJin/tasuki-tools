@@ -45,6 +45,11 @@ function enterRoom(state: unknown): { unmount: () => void } {
   });
   return view;
 }
+const advance = (ms: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
 const deliver = (state: unknown): void => {
   act(() => latestSocket().deliver({ type: 'roulette', state }));
 };
@@ -84,11 +89,12 @@ describe('結果の記録（#671）', () => {
   });
 
   it('Given 結果が出ている / When 同じ結果を出し直す（再接続・開き直し） / Then 記録は増えない。別の人が決まった回は残す', () => {
-    const first = enterRoom(spinState(1, 4000));
+    const first = enterRoom(spinState(1, 0));
+    advance(4100);
     expect(stored(RECORDS_KEY)?.items).toHaveLength(1);
     deliver(spinState(1, 4000));
     expect(stored(RECORDS_KEY)?.items).toHaveLength(1);
-    // 画面を作り直しても（同じ結果）
+    // 画面を作り直しても（同じ結果。入った時点でもう終わっているので、残さない）
     first.unmount();
     ScriptedWebSocket.instances = [];
     enterRoom(spinState(1, 4000));
@@ -148,7 +154,8 @@ describe('結果の記録（#671）', () => {
 
   it('Given 保存を読めない（壊れた JSON） / When 結果が出る / Then 上書きせず、画面は動き、残せませんの 1 行が出る', () => {
     localStorage.setItem(RECORDS_KEY, '{broken');
-    enterRoom(spinState(1, 4000));
+    enterRoom(spinState(1, 0));
+    advance(4100);
     expect(localStorage.getItem(RECORDS_KEY)).toBe('{broken');
     expect(screen.getByRole('button', { name: RESULT_COPY_BUTTON })).toBeInTheDocument();
     expect(screen.getAllByText(HISTORY_UNAVAILABLE).length).toBeGreaterThan(0);
@@ -161,13 +168,38 @@ describe('結果の記録（#671）', () => {
       if (key === RECORDS_KEY) throw new Error('QuotaExceededError');
       setItem.call(this, key, value);
     });
-    enterRoom(spinState(1, 4000));
+    enterRoom(spinState(1, 0));
+    advance(4100);
     expect(screen.getByRole('link', { name: HISTORY_LINK })).toBeInTheDocument();
     expect(screen.getAllByText(HISTORY_UNAVAILABLE).length).toBeGreaterThan(0);
   });
 
-  it('Given 保存が使える / When 結果が出る / Then 残せませんは出ない', () => {
+  it('Given 結果が出揃った回に入っただけ / Then 記録は残さない（札と記録への道は出る）', () => {
     enterRoom(spinState(1, 4000));
+    expect(stored(RECORDS_KEY)).toBeNull();
+    expect(screen.getByRole('link', { name: HISTORY_LINK })).toBeInTheDocument();
+  });
+
+  it('Given 回転の始まりから見て記録が残った / When 記録を消して、同じ回へ入り直す（再読み込み） / Then 記録は戻らない', () => {
+    const first = enterRoom(spinState(1, 0));
+    advance(4100);
+    expect(stored(RECORDS_KEY)?.items).toHaveLength(1);
+    localStorage.removeItem(RECORDS_KEY);
+    first.unmount();
+    ScriptedWebSocket.instances = [];
+    enterRoom(spinState(1, 4000));
+    expect(stored(RECORDS_KEY)).toBeNull();
+  });
+
+  it('Given 回っている途中から入った / When 止まる / Then その端末にも残る（始まりを見ていたのと同じに扱う）', () => {
+    enterRoom(spinState(1, 2000));
+    advance(2100);
+    expect(stored(RECORDS_KEY)?.items).toHaveLength(1);
+  });
+
+  it('Given 保存が使える / When 結果が出る / Then 残せませんは出ない', () => {
+    enterRoom(spinState(1, 0));
+    advance(4100);
     expect(screen.queryByText(HISTORY_UNAVAILABLE)).toBeNull();
   });
 });

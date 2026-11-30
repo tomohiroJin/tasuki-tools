@@ -74,7 +74,7 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
   const sync = useRouletteSync(roomCode);
   const recent = useRecent();
   // 新しい回転が始まったのを見たら、その場の名前・決め方・選ぶ人数を残す（操作した端末に限らず、その場にいた各端末が残す）
-  useRememberSpin(sync.roulette, recent.remember);
+  const startedSeqs = useRememberSpin(sync.roulette, recent.remember);
   const reducedMotion = usePrefersReducedMotion();
 
   // 玄関へ戻す。抜けた・外されたときは理由を運ぶ（玄関が告知を出す・#290）。
@@ -259,8 +259,8 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
                 key={`${result.seq}-${result.names.length}`}
                 result={result}
                 roomCode={roomCode}
-                // 端末の記録に残すのは、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
-                recordable={recordableOf({ view: current, order, result })}
+                // 端末の記録に残すのは、この端末が回転の始まりを見ていた回で、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
+                recordable={startedSeqs.has(result.seq) && recordableOf({ view: current, order, result })}
               />
             )}
             {/* 脇は 決め方 → 入る人（#401 順番に回す T9）。決め方ごとの設定と進み具合は決め方の面だけが持つ */}
