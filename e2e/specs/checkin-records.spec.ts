@@ -69,10 +69,11 @@ test('Given 札を開いた / When 記録の画面を見る / Then 1 件残り�
   const [again] = await Promise.all([context.waitForEvent('page'), recordsLink(page).click()]);
   await expect(items(again)).toHaveCount(2);
 
-  // 1 件消す（開いた記録をこの記録を消す）
+  // 1 件消す（開いた記録をこの記録を消す）。消した知らせが読み上げの領域に出る
   await items(again).first().getByRole('button', { name: /の記録を開く/ }).click();
-  await again.getByRole('button', { name: 'この記録を消す', exact: true }).click();
+  await again.getByRole('button', { name: /^この記録を消す/ }).click();
   await expect(items(again)).toHaveCount(1);
+  await expect(again.getByRole('status').filter({ hasText: '記録を消しました' })).toBeVisible();
 
   // すべて消す: 確かめてから。やめるなら残り、消すなら 0 件の文言になる
   await again.getByRole('button', { name: '全部消す', exact: true }).click();

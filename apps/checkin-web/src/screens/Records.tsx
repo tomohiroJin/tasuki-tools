@@ -20,11 +20,15 @@ import {
   RECORDS_DELETE_ALL_YES,
   RECORDS_DELETE_BUTTON,
   RECORDS_DELETE_FAILED,
+  RECORDS_DELETED,
+  RECORDS_DELETED_ALL,
   RECORDS_EMPTY,
   RECORDS_HEADING,
   RECORDS_OPEN_BUTTON,
   RECORDS_UNAVAILABLE,
   RECORD_MD_FIELD,
+  recordCloseLabel,
+  recordDeleteLabel,
   recordOpenLabel,
   recordsCountNote,
 } from '../copy';
@@ -46,15 +50,21 @@ export function Records({ roomCode }: { roomCode: string | null }) {
   const [openId, setOpenId] = useState<string | null>(null);
   // 消せなかったときの知らせ。一覧は残す（読めた記録を隠さない）
   const [deleteFailed, setDeleteFailed] = useState(false);
+  // 消したときの読み上げの知らせ（role=status。領域は常に置き、文だけを差し替える）
+  const [notice, setNotice] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const tzOffsetMin = -new Date().getTimezoneOffset();
 
-  const afterDelete = (result: ReturnType<typeof deleteRecord>): void => {
+  const afterDelete = (result: ReturnType<typeof deleteRecord>, done: string): void => {
     if (!result.ok) {
-      setDeleteFailed(true);
+      // いったん空にしてから入れる（同じ文のままでは、2 回目の失敗が読み上げ直されない）
+      setDeleteFailed(false);
+      setNotice('');
+      queueMicrotask(() => setDeleteFailed(true));
       return;
     }
     setDeleteFailed(false);
+    setNotice(done);
     setRecords(result.items);
     setOpenId(null);
     // 消した記録の欄は外れるので、見出しへフォーカスを移す
@@ -72,11 +82,12 @@ export function Records({ roomCode }: { roomCode: string | null }) {
         </a>
       </header>
       <div className="records">
-        {deleteFailed && (
-          <p className="ui-note ui-note--error" role="alert">
-            {RECORDS_DELETE_FAILED}
-          </p>
-        )}
+        <p className="ui-note ui-note--error records-alert" role="alert">
+          {deleteFailed ? RECORDS_DELETE_FAILED : ''}
+        </p>
+        <p className="records-status" role="status">
+          {notice}
+        </p>
         {!recordable && <p className="ui-note">{RECORDS_UNAVAILABLE}</p>}
         {/* 残せないときは「札が開くと残ります」の案内を出さない（残せない旨と矛盾する） */}
         {records.length === 0 && recordable && <p className="ui-note">{RECORDS_EMPTY}</p>}
@@ -97,18 +108,24 @@ export function Records({ roomCode }: { roomCode: string | null }) {
                         type="button"
                         className="ui-button ui-button--quiet ui-button--sm"
                         aria-expanded={open}
-                        aria-label={open ? undefined : recordOpenLabel(when)}
+                        aria-label={open ? recordCloseLabel(when, record.title) : recordOpenLabel(when)}
                         onClick={() => setOpenId(open ? null : record.id)}
                       >
                         {open ? RECORDS_CLOSE_BUTTON : RECORDS_OPEN_BUTTON}
                       </button>
                     </div>
-                    {open && <RecordDetail record={record} onDelete={() => afterDelete(deleteRecord(safeLocalStorage(), record.id))} />}
+                    {open && (
+                      <RecordDetail
+                        record={record}
+                        when={when}
+                        onDelete={() => afterDelete(deleteRecord(safeLocalStorage(), record.id), RECORDS_DELETED)}
+                      />
+                    )}
                   </li>
                 );
               })}
             </ul>
-            <DeleteAll onConfirmed={() => afterDelete(clearRecords(safeLocalStorage()))} />
+            <DeleteAll onConfirmed={() => afterDelete(clearRecords(safeLocalStorage()), RECORDS_DELETED_ALL)} />
           </>
         )}
       </div>
@@ -116,7 +133,7 @@ export function Records({ roomCode }: { roomCode: string | null }) {
   );
 }
 
-function RecordDetail({ record, onDelete }: { record: CheckinRecord; onDelete: () => void }) {
+function RecordDetail({ record, when, onDelete }: { record: CheckinRecord; when: string; onDelete: () => void }) {
   const { copy, state } = useCopyText(record.markdown, { keepFailure: true });
   return (
     <div className="records-detail">
@@ -136,7 +153,7 @@ function RecordDetail({ record, onDelete }: { record: CheckinRecord; onDelete: (
         <button type="button" className="ui-button ui-button--secondary" onClick={() => void copy()}>
           {MD_COPY_BUTTON}
         </button>
-        <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={onDelete}>
+        <button type="button" className="ui-button ui-button--danger ui-button--sm" aria-label={recordDeleteLabel(when, record.title)} onClick={onDelete}>
           {RECORDS_DELETE_BUTTON}
         </button>
       </div>

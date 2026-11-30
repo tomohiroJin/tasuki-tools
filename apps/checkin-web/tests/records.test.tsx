@@ -18,6 +18,9 @@ import {
   RECORDS_DELETE_ALL_NO,
   RECORDS_DELETE_ALL_YES,
   RECORDS_DELETE_BUTTON,
+  RECORDS_DELETE_FAILED,
+  RECORDS_DELETED,
+  RECORDS_DELETED_ALL,
   RECORDS_EMPTY,
   RECORDS_HEADING,
   RECORDS_LINK,
@@ -28,7 +31,7 @@ import {
 import { revealMarkdown } from '../src/reveal-markdown';
 import { CheckinRoom } from '../src/screens/CheckinRoom';
 import { Records } from '../src/screens/Records';
-import { MAX_RECORDS, RECORDS_KEY, loadRecords, saveRecord } from '../src/storage/records';
+import { MAX_RECORDS, RECORDS_KEY, deleteRecord, loadRecords, saveRecord } from '../src/storage/records';
 import { RESUME, ROSTER_FRAME, ScriptedWebSocket, latestSocket, openCheckin } from './support/scripted-web-socket';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -101,7 +104,7 @@ describe('記録の画面', () => {
     const field = screen.getByRole('textbox', { name: RECORD_MD_FIELD });
     expect(field).toHaveValue('## 記録 a\n\n- 晴れ: 1 人');
     expect(field).toHaveAttribute('readonly');
-    fireEvent.click(screen.getByRole('button', { name: RECORDS_CLOSE_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_CLOSE_BUTTON}（.+ チェックイン: a）$`) }));
     expect(screen.queryByRole('textbox', { name: RECORD_MD_FIELD })).toBeNull();
   });
 
@@ -118,13 +121,66 @@ describe('記録の画面', () => {
     expect(screen.getByText(MD_COPY_DONE)).toBeInTheDocument();
   });
 
+  it('Given 開いた記録 / When ボタンの名前を読む / Then 閉じる・消すは、日時と見出しを含み、見える字を先頭に持つ', () => {
+    add('a', 1000);
+    render(<Records roomCode={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /記録を開く/ }));
+    const close = screen.getByRole('button', { name: new RegExp(`^${RECORDS_CLOSE_BUTTON}（\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} チェックイン: a）$`) });
+    expect(close).toHaveTextContent(RECORDS_CLOSE_BUTTON);
+    const del = screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}（.+ チェックイン: a）$`) });
+    expect(del).toHaveTextContent(RECORDS_DELETE_BUTTON);
+  });
+
+  it('Given 2 件 / When 1 件消す・すべて消す / Then 読み上げの知らせ（role=status）が出る', () => {
+    add('a', 1000);
+    add('b', 2000);
+    render(<Records roomCode={null} />);
+    expect(screen.getByRole('status')).toHaveTextContent('');
+    fireEvent.click(screen.getAllByRole('button', { name: /記録を開く/ })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) }));
+    expect(screen.getByRole('status')).toHaveTextContent(RECORDS_DELETED);
+    fireEvent.click(screen.getByRole('button', { name: RECORDS_DELETE_ALL_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: RECORDS_DELETE_ALL_YES }));
+    expect(screen.getByRole('status')).toHaveTextContent(RECORDS_DELETED_ALL);
+  });
+
+  it('Given 消せない保存 / When 消す / Then 一覧は残り、消せなかった旨の警告が出る（空にしてから入れて読み上げ直させる）', async () => {
+    add('a', 1000);
+    render(<Records roomCode={null} />);
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECORDS_KEY) throw new DOMException('quota', 'QuotaExceededError');
+      real.call(this, key, value);
+    });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /記録を開く/ }));
+      const alert = screen.getByRole('alert');
+      const texts: string[] = [];
+      const observer = new MutationObserver(() => texts.push(alert.textContent ?? ''));
+      observer.observe(alert, { childList: true, characterData: true, subtree: true });
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) }));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) }));
+      await act(async () => {});
+      await act(async () => {
+        observer.disconnect();
+      });
+      expect(alert).toHaveTextContent(RECORDS_DELETE_FAILED);
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+      // 2 回目の失敗でも、いったん空になってから入る（同じ文のままでは読み上げ直されない）
+      expect(texts).toContain('');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('Given 2 件で 1 件を開いた / When この記録を消す / Then その 1 件だけが保存からも画面からも無くなる', () => {
     add('a', 1000);
     add('b', 2000);
     render(<Records roomCode={null} />);
     const itemB = screen.getAllByRole('listitem')[0]!;
     fireEvent.click(within(itemB).getByRole('button', { name: /記録を開く/ }));
-    fireEvent.click(screen.getByRole('button', { name: RECORDS_DELETE_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}（.+ チェックイン: b）$`) }));
     expect(screen.getAllByRole('listitem').map((li) => li.getAttribute('data-record'))).toEqual(['a']);
     expect(loadRecords(localStorage).map((r) => r.id)).toEqual(['a']);
   });
@@ -200,6 +256,12 @@ function enter() {
   return view;
 }
 
+/** 開く前（open）を見てから開いた（revealed）に変わる。この画面が見届けた開き方 */
+function reveal(seq: number) {
+  deliver('open', seq);
+  deliver('revealed', seq);
+}
+
 function deliver(status: 'open' | 'revealed', seq: number) {
   const s = openCheckin();
   const round = status === 'open' ? { ...s.round, seq } : { ...s.round, seq, status, seats, piles: namedPiles };
@@ -218,7 +280,7 @@ describe('札が開いたときに残る', () => {
     vi.setSystemTime(new Date('2026-11-29T01:02:03Z'));
     enter();
     deliver('open', 1);
-    deliver('revealed', 1);
+    reveal(1);
     const records = loadRecords(localStorage);
     expect(records).toHaveLength(1);
     const at = Date.now();
@@ -237,7 +299,7 @@ describe('札が開いたときに残る', () => {
 
   it('Given 残った回 / When 画面を開き直す・山が届き直す / Then 増えない', () => {
     const first = enter();
-    deliver('revealed', 1);
+    reveal(1);
     deliver('revealed', 1);
     expect(loadRecords(localStorage)).toHaveLength(1);
     first.unmount();
@@ -249,14 +311,15 @@ describe('札が開いたときに残る', () => {
 
   it('Given 次の回も開く / When 回の番号か結果が違う / Then 増える（同じ回は 1 件のまま。匿名の同じ分かれ方の別の回を落とさない）', () => {
     enter();
-    deliver('revealed', 1);
+    reveal(1);
     deliver('revealed', 1);
     expect(loadRecords(localStorage)).toHaveLength(1);
-    deliver('revealed', 2);
+    reveal(2);
     expect(loadRecords(localStorage)).toHaveLength(2);
     expect(loadRecords(localStorage).map((r) => r.seq).sort()).toEqual([1, 2]);
     const s = openCheckin();
     const other = namedPiles.map((p, i) => (i === 1 ? { card: 'cloudy', count: 1, names: ['ゆう'] } : { ...p, count: i === 0 ? 1 : 0, names: i === 0 ? ['あや'] : [] }));
+    deliver('open', 3);
     act(() => latestSocket().deliver({ type: 'checkin', state: { ...s, round: { ...s.round, seq: 3, status: 'revealed', seats, piles: other } } }));
     expect(loadRecords(localStorage)).toHaveLength(3);
   });
@@ -264,7 +327,7 @@ describe('札が開いたときに残る', () => {
   it('Given 端末の保存が読めない / When 札が開く・記録の画面を開く / Then 残せない旨が札の近くと記録の画面に出る', () => {
     localStorage.setItem(RECORDS_KEY, '{broken');
     enter();
-    deliver('revealed', 1);
+    reveal(1);
     expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
   });
 
@@ -277,7 +340,7 @@ describe('札が開いたときに残る', () => {
     try {
       enter();
       expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
-      deliver('revealed', 1);
+      reveal(1);
       expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: MD_COPY_BUTTON })).toBeInTheDocument();
       expect(loadRecords(localStorage)).toEqual([]);
@@ -286,23 +349,67 @@ describe('札が開いたときに残る', () => {
     }
   });
 
-  it('Given 端末の保存が読める / When 札が開く / Then 残せない旨は出ない', () => {
+  it('Given 開いた回に入っただけ（開く前を見ていない） / When 最初の写しが開いた回 / Then 残らない（終わった後に入っただけの端末に残さない）', () => {
     enter();
     deliver('revealed', 1);
+    expect(loadRecords(localStorage)).toEqual([]);
+  });
+
+  it('Given 開く前から見ていた / When 開く / Then 残る。消してから同じ回へ入り直しても戻らない', () => {
+    const first = enter();
+    reveal(1);
+    const [only] = loadRecords(localStorage);
+    expect(only).toBeDefined();
+    deleteRecord(localStorage, only!.id);
+    expect(loadRecords(localStorage)).toEqual([]);
+    first.unmount();
+    ScriptedWebSocket.instances = [];
+    enter();
+    deliver('revealed', 1);
+    expect(loadRecords(localStorage)).toEqual([]);
+  });
+
+  it('Given 書けない・書けない・書ける・書けない回が続く / When 回ごとに開く / Then 出る・出る・消える・出る（次の回の最初の描画に前の回の旨を残さない）', () => {
+    const real = Storage.prototype.setItem;
+    let writable = false;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECORDS_KEY && !writable) throw new DOMException('quota', 'QuotaExceededError');
+      real.call(this, key, value);
+    });
+    try {
+      enter();
+      const states: boolean[] = [];
+      for (const [seq, canWrite] of [[1, false], [2, false], [3, true], [4, false]] as const) {
+        writable = canWrite;
+        deliver('open', seq);
+        // 次の回が開く前の描画（open）には前の回の旨を持ち越さない
+        expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
+        deliver('revealed', seq);
+        states.push(screen.queryByText(RECORDS_UNAVAILABLE) !== null);
+      }
+      expect(states).toEqual([true, true, false, true]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('Given 端末の保存が読める / When 札が開く / Then 残せない旨は出ない', () => {
+    enter();
+    reveal(1);
     expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
   });
 
   it('Given 読めない保存 / When 札が開く / Then 画面は止まらず、保存は上書きしない', () => {
     localStorage.setItem(RECORDS_KEY, '{broken');
     enter();
-    deliver('revealed', 1);
+    reveal(1);
     expect(screen.getByRole('button', { name: MD_COPY_BUTTON })).toBeInTheDocument();
     expect(localStorage.getItem(RECORDS_KEY)).toBe('{broken');
   });
 
   it('Given 開いた札 / When 結果の近くを見る / Then 記録の画面への道があり、戻る道のコードを運ぶ', () => {
     enter();
-    deliver('revealed', 1);
+    reveal(1);
     // コピーのボタンと同じ欄の中にある（開いた札の画面で、保存が使えるときにも出る）
     const copyButton = screen.getByRole('button', { name: MD_COPY_BUTTON });
     expect(copyButton.closest('section')).toContainElement(screen.getByRole('link', { name: RECORDS_LINK }));

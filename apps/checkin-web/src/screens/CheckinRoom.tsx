@@ -110,8 +110,9 @@ export function CheckinRoom({ roomCode }: { roomCode: string }) {
   // 結果の持ち出しの時刻と欄の状態は、卓の出し入れ（別のやり方→戻る）で捨てない層で、回ごとに持つ（#676）
   const revealExport = useRevealExport(round?.status === 'revealed' ? round.seq : null);
   // 開いた回を、この端末の記録に残す（#671。コピーと同じ Markdown・同じ時刻）
-  const recordFailed = useRecordReveal(round?.status === 'revealed' ? round : null, revealExport?.at ?? null);
   const cutInCue = useRevealCutIn(sync.joined, view);
+  // 残すのは、この画面が開く前から見ていて、開くのを見届けた回だけ（カットインを出す条件と同じ。`cutInCue.id` は回の番号）
+  const recordFailed = useRecordReveal(round?.status === 'revealed' ? round : null, revealExport?.at ?? null, typeof cutInCue?.id === 'number' ? cutInCue.id : null);
   const focusKey = showPicker ? 'picker' : round === null ? NO_VIEW_KEY : `${round.seq}:${round.status}`;
   const { targetRef, markOwnAction } = useLandingFocus(focusKey);
 

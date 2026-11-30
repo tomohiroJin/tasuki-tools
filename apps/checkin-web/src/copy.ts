@@ -101,3 +101,8 @@ export const RECORDS_DELETE_ALL_CONFIRM = 'この端末に残した記録をす�
 export const RECORDS_DELETE_ALL_YES = '全部消す';
 export const RECORDS_DELETE_ALL_NO = 'やめる';
 export const RECORDS_UNAVAILABLE = 'この端末には記録を残せません';
+export const RECORDS_DELETED = '記録を消しました';
+export const RECORDS_DELETED_ALL = 'すべての記録を消しました';
+/** 開いた行の「閉じる」「この記録を消す」の読み上げ名。見える字を先頭に置き、日時と見出しを添える */
+export const recordCloseLabel = (when: string, title: string): string => `${RECORDS_CLOSE_BUTTON}（${when} ${title}）`;
+export const recordDeleteLabel = (when: string, title: string): string => `${RECORDS_DELETE_BUTTON}（${when} ${title}）`;

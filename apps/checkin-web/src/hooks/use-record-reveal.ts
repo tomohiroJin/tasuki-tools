@@ -27,12 +27,18 @@ export interface RevealedRound {
   readonly piles: readonly PileView[];
 }
 
-/** `round` は開いた回（開いていなければ null）。`at` は `useRevealExport` の時刻（その回が開いたのを受け取った時刻） */
-export function useRecordReveal(round: RevealedRound | null, at: number | null): boolean {
-  const [failed, setFailed] = useState(false);
+/**
+ * `round` は開いた回（開いていなければ null）。`at` は `useRevealExport` の時刻（その回が開いたのを受け取った時刻）。
+ * `liveSeq` は、**この画面が開く前（open）を見ていて、開いた（revealed）に変わるのを見届けた**回の番号（無ければ null）。
+ * `round.seq` と同じときだけ残す。最初に受け取った写しが既に開いた回なら残さない
+ * （消した記録が同じ回へ入り直すと戻る・終わった後に入っただけの端末に残る、を防ぐ）。
+ * 戻り値は、**いまの回を**残せなかったか（回が変わったら消える）。
+ */
+export function useRecordReveal(round: RevealedRound | null, at: number | null, liveSeq: number | null): boolean {
+  const [result, setResult] = useState<{ readonly seq: number; readonly failed: boolean } | null>(null);
   const savedMarkdownRef = useRef<string | null>(null);
   useEffect(() => {
-    if (round === null || at === null) return;
+    if (round === null || at === null || liveSeq !== round.seq) return;
     const markdown = revealMarkdown({
       method: round.method,
       visibility: round.visibility,
@@ -44,8 +50,9 @@ export function useRecordReveal(round: RevealedRound | null, at: number | null):
     const key = `${round.seq}:${markdown}`;
     if (savedMarkdownRef.current === key) return;
     savedMarkdownRef.current = key;
-    const result = saveRecord(safeLocalStorage(), { title: recordTitleOf(round.method), markdown, seq: round.seq }, at);
-    setFailed(!result.ok);
-  }, [round, at]);
-  return failed;
+    const saved = saveRecord(safeLocalStorage(), { title: recordTitleOf(round.method), markdown, seq: round.seq }, at);
+    setResult({ seq: round.seq, failed: !saved.ok });
+  }, [round, at, liveSeq]);
+  // 別の回の結果は持ち越さない（次の回の最初の描画で前の回の旨が残らない）
+  return round !== null && result !== null && result.seq === round.seq && result.failed;
 }
