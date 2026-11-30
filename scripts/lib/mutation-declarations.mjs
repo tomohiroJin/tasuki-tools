@@ -16197,4 +16197,12 @@ export const MUTATIONS = [
     tests: ["tests/records.test.tsx"],
     note: RESERVED_3620_3639 + " " + "#671 のレビュー。「残せません」と「残ります」が並んで矛盾する。",
   },
+  {
+    id: 3634,
+    label: "札の近くの「この端末の記録を見る」が、新しいタブでなく同じタブで開く",
+    patch: "m3634-checkin-records-link-same-tab.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3620_3639 + " " + "#671 のレビュー。押すとルームの接続が切れて席を外れる。",
+  },
 ];
