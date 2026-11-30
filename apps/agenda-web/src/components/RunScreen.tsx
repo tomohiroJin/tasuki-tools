@@ -10,7 +10,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { AgendaView, ExtendMinutes } from '@tasuki/agenda-core';
 import { extensionLine } from '../agenda-view';
 import type { SummaryMoment } from '../summary-markdown';
-import { FINISHED_LABEL, PROJECT_BUTTON, SPEAK_SUMMARY_BUTTON } from '../copy';
+import { FINISHED_LABEL, PROJECT_BUTTON, RECORDS_LINK, RECORDS_UNAVAILABLE, SPEAK_SUMMARY_BUTTON } from '../copy';
+import { recordOf } from '../record-of';
+import { deviceStorage } from '../storage/device-storage';
+import { addRecord } from '../storage/records';
 import { Dial } from './Dial';
 import { ProjectionView } from './ProjectionView';
 import { ResetControl } from './ResetControl';
@@ -51,9 +54,13 @@ interface Props {
   banner?: ReactNode;
   /** 会の終了を最初に受け取った瞬間の時計（epoch ms）。試験で差し替える。省くと `Date.now` */
   now?: () => number;
+  /** 「この端末の記録」の画面への道（#671）。終了の一覧の近くに「この端末の記録を見る」を置く。渡さなければ置かない */
+  historyHref?: string | undefined;
+  /** この端末が開始前の組む画面を見てから進行・終了へ変わったか（切れている間に始まって終わっても、開始前を見ていれば記録を残す） */
+  sawIdle?: boolean;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -79,6 +86,22 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
     const ms = now();
     setSummaryAt({ wallMs: ms, tzOffsetMin: -new Date(ms).getTimezoneOffset() });
   } else if (!finished && summaryAt !== null) setSummaryAt(null);
+
+  // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。残すのは、**この端末が進行中（または開始前）を見てから終了を見たとき**だけ
+  // （終わった後の部屋へ入っただけの端末には残さない）。同じ結果の重複は保存の層（`addRecord`）が「いちばん新しい 1 件と、
+  // 1 行目を除いた中身が同じで 6 時間以内」で止める。終了を受け取った時刻が決まった描画の 1 度だけ。読めない・書けない保存は
+  // 黙って残さず、記録の道の近くで知らせる（画面は止めない）。開始前の組む画面を見ていた端末（`sawIdle`。呼ぶ側が持つ）は、
+  // 切れている間に始まって終わり、最初の描画が終了でも残す（#672 の「始まりを見た端末が覚える」と揃える）
+  const [sawUnfinished, setSawUnfinished] = useState(!finished || sawIdle);
+  if (!finished && !sawUnfinished) setSawUnfinished(true);
+  const [recordFailed, setRecordFailed] = useState(false);
+  useEffect(() => {
+    if (summaryAt === null || !sawUnfinished) return;
+    const storage = deviceStorage();
+    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
+    setRecordFailed(result === null || !result.ok);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryAt]);
 
   useEffect(() => {
     if (projecting || !returnFocus) return;
@@ -145,6 +168,12 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
             </h2>
             <SummaryTable view={view} />
             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} />}
+            {historyHref !== undefined && (
+              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
+                {RECORDS_LINK}
+              </a>
+            )}
+            {historyHref !== undefined && recordFailed && <p className="ui-note run-records-note">{RECORDS_UNAVAILABLE}</p>}
           </section>
         ) : (
           <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} />

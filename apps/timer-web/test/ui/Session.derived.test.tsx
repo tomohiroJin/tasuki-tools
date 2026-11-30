@@ -65,6 +65,18 @@ describe("Session の名前の組", () => {
     expect(document.querySelector(".session-navigator-name")?.textContent).toBe("あや");
   });
 
+  it("ナビの名前と同じ席の行に、交代順の帯の「ナビ」の印が付く（#705）", () => {
+    renderSession(threeSeats({ config: { navigatorEnabled: true }, session: { previousDriverIndex: 0 } }));
+    const marks = document.querySelectorAll(".rotation-lineup-navigator-mark");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]!.closest("li")?.querySelector(".rotation-lineup-name")?.textContent).toBe("あや");
+  });
+
+  it("ナビが出ないときは、帯にも「ナビ」の印を出さない（#705）", () => {
+    renderSession(threeSeats({ config: { navigatorEnabled: false }, session: { previousDriverIndex: 0 } }));
+    expect(document.querySelector(".rotation-lineup-navigator-mark")).toBeNull();
+  });
+
   it("1 つ前の席が見送り中で飛ばされた交代の後は、飛ばされた人ではなく実際に運転した人をナビに出す（#374）", () => {
     // Given: 3 人の輪。あや → うた と交代し、1 つ前の席の いずみ は見送り中で飛ばされた
     renderSession(

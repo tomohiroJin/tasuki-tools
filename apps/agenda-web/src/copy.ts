@@ -185,6 +185,51 @@ export const SUMMARY_COPY_DONE = 'コピーしました';
 export const SUMMARY_COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください。';
 export const SUMMARY_COPY_MANUAL_FIELD = '手動コピー用の Markdown';
 
+// この端末の記録（#671）。終了の一覧を端末に残し、後日見る
+export const RECORDS_HEADING = 'この端末の記録';
+export const RECORDS_LINK = 'この端末の記録を見る';
+export const RECORDS_UNTITLED = '名前なし';
+export const RECORDS_DEVICE_NOTE = '終了の一覧は、この端末にだけ残ります。';
+export const recordsCountNote = (count: number, max: number): string => `${count} 件（最大 ${max} 件。あふれると前のものから消えます）`;
+export const RECORDS_EMPTY = 'まだ記録はありません。進行が終わると、ここに残ります。';
+export const RECORDS_OPEN_BUTTON = '開く';
+export const RECORDS_CLOSE_BUTTON = '閉じる';
+export const recordsOpenLabel = (when: string, title: string): string => `${when} ${title} を開く`;
+export const RECORDS_DELETE_BUTTON = '消す';
+/** 開いている行の「閉じる」・「消す」の読み上げの名前（どの記録の操作か分かるよう、日時と見出しを含める） */
+export const recordsCloseLabel = (when: string, title: string): string => `${when} ${title} を閉じる`;
+export const recordsDeleteLabel = (when: string, title: string): string => `${when} ${title} を消す`;
+export const RECORDS_DELETE_ALL_BUTTON = 'すべて消す';
+export const RECORDS_DELETE_ALL_CONFIRM = 'この端末の記録をすべて消しますか';
+export const RECORDS_DELETE_ALL_YES = 'すべて消す';
+export const RECORDS_DELETE_ALL_NO = 'やめる';
+/** 端末の保存が使えない（書けない・読めない）。記録の画面と、終了の一覧の「記録を見る」の道の近くに出す */
+export const RECORDS_UNAVAILABLE = 'この端末には記録を残せません';
+export const RECORDS_FAILED_UNREADABLE = '記録を読めないため、残すことと消すことを止めました';
+export const RECORDS_FAILED_WRITE = 'この端末に書き込めませんでした';
+export const RECORDS_BACK_ROOM = 'ルームへ戻る';
+export const RECORDS_BACK_HOME = '最初の画面へ戻る';
+export const RECORD_SOURCE_FIELD = 'Markdown の中身';
+
+// 最近使ったシナリオ（#672）。進行を始めた中身を覚え、組む画面から下書きへ戻す
+export const RECENT_HEADING = '前に使ったシナリオ';
+export const RECENT_RESTORE_BUTTON = '戻す';
+export const recentRestoreLabel = (name: string): string => `${name} を下書きに戻す`;
+export const recentRemoveLabel = (name: string): string => `${name} を前に使った一覧から消す`;
+export const RECENT_NOTE = '進行を始めたときに、この端末だけに残ります。';
+export const RECENT_FAILED = '前に使った一覧を直せませんでした';
+/** 「戻す」で、いまの下書きを置き換えるとき（サンプルの置き換えと同じ作り） */
+export const RECENT_REPLACE_CONFIRM = 'いまの下書きを消して戻しますか';
+export const RECENT_REPLACE_YES = '消して戻す';
+export const RECENT_REPLACE_NO = 'やめる';
+export const RECENT_DELETE_ALL_BUTTON = 'すべて消す';
+export const RECENT_DELETE_ALL_CONFIRM = '前に使った一覧をすべて消しますか';
+export const RECENT_DELETE_ALL_YES = 'すべて消す';
+export const RECENT_DELETE_ALL_NO = 'やめる';
+/** 消した後の知らせ（フォーカスの行き先が変わるので、読み上げに伝える） */
+export const RECENT_REMOVED_NOTE = '前に使った一覧から消しました';
+export const RECENT_CLEARED_NOTE = '前に使った一覧をすべて消しました';
+
 // 音
 export const SOUND_ON = '音あり';
 export const SOUND_OFF = '音なし';

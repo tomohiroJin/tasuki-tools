@@ -74,6 +74,23 @@
   font-weight: 700;
 }
 
+/* ランダム交代（#705）。順を持たない印（中黒）。番号と同じ大きさの丸に置き、行の高さを変えない */
+.rotation-lineup-badge-unordered {
+  font-weight: 400;
+  color: var(--bone-subtle);
+}
+
+/* ナビの印（直前に運転した人・#705） */
+.rotation-lineup-navigator-mark {
+  border: 1px solid var(--steel);
+  border-radius: var(--radius-full);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--bone);
+}
+
 .rotation-lineup-name {
   /* 区切りのない長い名前は札の中で折れる */
   /* 読める最小の幅（2 字ぶん）を残す。文字 200% でも 0px にならない（#556 のレビュー F1） */

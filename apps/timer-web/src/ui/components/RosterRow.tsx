@@ -42,6 +42,8 @@ interface RosterRowProps {
   onSkip: () => void;
   onResume: () => void;
   onAssignDriver?: (() => void) | undefined;
+  /** ランダム交代か。番号は交代の順を表さないので、順を持たない印にする（#705）。 */
+  randomRotation?: boolean | undefined;
 }
 
 export function RosterRow({
@@ -55,6 +57,7 @@ export function RosterRow({
   onSkip,
   onResume,
   onAssignDriver,
+  randomRotation = false,
 }: RosterRowProps) {
   const { isCurrentDriver, isSkipping, rotationIndex, inRotation } = plan;
   return (
@@ -107,7 +110,13 @@ export function RosterRow({
               ドットで維持し、スクリーンリーダーには ui-visually-hidden テキストで伝える）。
               かつてはここに「主催者」「観覧」の役割バッジも並べていた（#95 S3 で廃止）。 */}
           <div className="roster-panel-meta">
-            {inRotation && (
+            {inRotation && randomRotation && (
+              <span className="roster-panel-order">
+                <span aria-hidden="true">・</span>
+                <span className="ui-visually-hidden">ドライバー</span>
+              </span>
+            )}
+            {inRotation && !randomRotation && (
               <span
                 className="roster-panel-order tabular"
                 aria-label={`順番 ${rotationIndex + 1}`}

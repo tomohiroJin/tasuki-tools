@@ -1,0 +1,21 @@
+# 変異 3670: agenda-recent-remembered-without-seeing-idle
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。進行中の部屋に後から入っただけの端末にも、前に使ったシナリオが溜まる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3670-*.patch
+# 復元: git apply -R scripts/mutations/m3670-*.patch
+diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
+--- a/apps/agenda-web/src/screens/AgendaRoom.tsx
++++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
+@@ -149,7 +149,6 @@
+       sawIdleRef.current = true;
+       return;
+     }
+-    if (!sawIdleRef.current) return;
+     sawIdleRef.current = false;
+     const storage = deviceStorage();
+     const result = storage === null ? null : rememberRecent(storage, inputFromView(view));

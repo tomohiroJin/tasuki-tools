@@ -166,6 +166,7 @@ export function Session({
     current: currentDriverName,
     next: nextDriverName,
     navigator: navigatorName,
+    navigatorIndex,
   } = driverNames({
     names: rotation.map((m) => m.label),
     skipReasons: rotation.map((m) => m.skipReason),
@@ -317,6 +318,7 @@ export function Session({
               selfIndex={currentParticipant ? room.session.rotation.indexOf(currentParticipant.participantId) : -1}
               isPaused={room.session.isPaused}
               random={randomRotation}
+              navigatorIndex={navigatorIndex}
             />
           </div>
 
@@ -420,6 +422,7 @@ export function Session({
           // 自分の一時離脱/復帰は上の SelfDriverToggle が担うため、行には出さず重複を避ける（#1）。
           selfHasExternalToggle
           rotation={room.session.rotation}
+          randomRotation={randomRotation}
           onMove={onMoveRotation}
           onRename={onRenameParticipant}
           onSkip={onDriverSkip}
@@ -479,6 +482,7 @@ export function Session({
                     myParticipantId={participantId}
                     selfHasExternalToggle={false}
                     rotation={room.session.rotation}
+                    randomRotation={randomRotation}
                     onMove={onMoveRotation}
                     onRename={onRenameParticipant}
                     onSkip={onDriverSkip}

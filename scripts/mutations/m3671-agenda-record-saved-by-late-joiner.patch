@@ -1,0 +1,22 @@
+# 変異 3671: agenda-record-saved-by-late-joiner
+#
+# 検出を期待するテスト:
+#   - tests/records-on-finish.test.tsx
+#
+# #671。見ていない会の記録が、後から入った端末に残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3671-*.patch
+# 復元: git apply -R scripts/mutations/m3671-*.patch
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -93,7 +93,7 @@
+   if (!finished && !sawUnfinished) setSawUnfinished(true);
+   const [recordFailed, setRecordFailed] = useState(false);
+   useEffect(() => {
+-    if (summaryAt === null || !sawUnfinished) return;
++    if (summaryAt === null) return;
+     const storage = deviceStorage();
+     const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
+     setRecordFailed(result === null || !result.ok);

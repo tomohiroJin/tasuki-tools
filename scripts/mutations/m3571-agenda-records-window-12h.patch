@@ -1,0 +1,22 @@
+# 変異 3571: agenda-records-window-12h
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。同じ結果の会を半日以内にもう一度開いた記録が、残らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3571-*.patch
+# 復元: git apply -R scripts/mutations/m3571-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -15,7 +15,7 @@
+ const MAX_TEXT = 100_000;
+ const MAX_ID = 2000;
+ /** 同じ中身の結果を「同じ回」と見なす、直前の 1 件からの間隔（ms）。この間隔以内なら残さない */
+-export const DUPLICATE_WINDOW_MS = 6 * 60 * 60 * 1000;
++export const DUPLICATE_WINDOW_MS = 12 * 60 * 60 * 1000;
+ 
+ export interface AgendaRecord {
+   /** 一覧の中での識別（消す対象を選ぶ）。残した時刻から作る */

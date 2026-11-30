@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/RotationLineup.tsx b/apps/timer-web/src/ui/components/RotationLineup.tsx
+index fd9e70cd..5f00b4bc 100644
+--- a/apps/timer-web/src/ui/components/RotationLineup.tsx
++++ b/apps/timer-web/src/ui/components/RotationLineup.tsx
+@@ -85,7 +85,7 @@ export function RotationLineup({ rotation, currentIndex, nextIndex, intervalSeco
+             data-skipped={m.skipReason !== null ? "true" : undefined}
+           >
+             {/* 番号バッジ。ランダム交代（#660）では席の位置が交代の順を表さないので、順を持たない印にする（#705） */}
+-            {m.order !== null ? (
++            {m.order !== null || true ? (
+               <span className="rotation-lineup-badge tabular">{m.order}</span>
+             ) : (
+               <span className="rotation-lineup-badge rotation-lineup-badge-unordered" aria-hidden="true">・</span>

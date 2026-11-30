@@ -1,0 +1,21 @@
+# 変異 3556: agenda-record-when-ignores-timezone
+#
+# 検出を期待するテスト:
+#   - tests/record-of.test.ts
+#
+# #671。記録の日時が UTC で出て、日本時間より 9 時間ずれる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3556-*.patch
+# 復元: git apply -R scripts/mutations/m3556-*.patch
+diff --git a/apps/agenda-web/src/record-of.ts b/apps/agenda-web/src/record-of.ts
+--- a/apps/agenda-web/src/record-of.ts
++++ b/apps/agenda-web/src/record-of.ts
+@@ -25,6 +25,6 @@
+ 
+ /** 一覧の日時「2026-11-23 14:05」。`tzOffsetMin` は UTC からの進み（分）。端末の時間帯は呼ぶ側が渡す */
+ export function whenTextOf(ms: number, tzOffsetMin: number): string {
+-  const d = new Date(ms + tzOffsetMin * MIN);
++  const d = new Date(ms);
+   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+ }

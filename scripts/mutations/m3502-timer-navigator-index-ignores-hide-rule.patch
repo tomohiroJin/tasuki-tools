@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/session-view.ts b/apps/timer-web/src/ui/session-view.ts
+index e09956e4..f53afb81 100644
+--- a/apps/timer-web/src/ui/session-view.ts
++++ b/apps/timer-web/src/ui/session-view.ts
+@@ -87,7 +87,7 @@ export function driverNames({
+     current: names[currentIndex] ?? "—",
+     next: nextIndex !== null ? (names[nextIndex] ?? "—") : "—",
+     navigator: navigatorSeat !== null ? (names[navigatorSeat] ?? null) : null,
+-    navigatorIndex: navigatorSeat !== null && names[navigatorSeat] !== undefined ? navigatorSeat : null,
++    navigatorIndex: navigatorEnabled ? previousDriverIndex : null,
+   };
+ }
+ 

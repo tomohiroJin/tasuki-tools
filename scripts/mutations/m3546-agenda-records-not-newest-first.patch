@@ -1,0 +1,22 @@
+# 変異 3546: agenda-records-not-newest-first
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。記録の一覧が新しい順にならない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3546-*.patch
+# 復元: git apply -R scripts/mutations/m3546-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -48,7 +48,7 @@
+       const item = parseItem(it);
+       return item === null ? [] : [item];
+     })
+-    .sort((a, b) => b.savedAtMs - a.savedAtMs);
++    .sort(() => 0);
+ 
+ /** 新しい順。読めなければ空（投げない） */
+ export function loadRecords(storage: Storage): AgendaRecord[] {

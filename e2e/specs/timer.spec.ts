@@ -915,6 +915,16 @@ test.describe('timer のナビは、飛ばされた席の人ではなく直前�
     for (const [label, target] of all) {
       await expect(currentDriverRow(target), `${label}の画面`).toContainText(THIRD);
       await expect(navigatorName(target), `${label}の画面のナビ`).toHaveText(HOST);
+      // 交代順の帯でも、ナビの名前と同じ人の行にだけ「ナビ」の印が付く（#705）
+      const marks = target.locator('.rotation-lineup-navigator-mark');
+      await expect(marks, `${label}の画面の帯のナビの印`).toHaveCount(1);
+      await expect(
+        target
+          .locator('.rotation-lineup-row')
+          .filter({ has: target.locator('.rotation-lineup-navigator-mark') })
+          .locator('.rotation-lineup-name'),
+        `${label}の画面の帯のナビの行`,
+      ).toHaveText(HOST);
     }
 
     // When: B が復帰する（B は輪の上で C の 1 つ前の席に戻る）

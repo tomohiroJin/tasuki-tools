@@ -1,0 +1,21 @@
+# 変異 3548: agenda-records-delete-inverted
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。「消す」を押した記録だけが残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3548-*.patch
+# 復元: git apply -R scripts/mutations/m3548-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -95,6 +95,6 @@
+   return { ok: true, items: kept };
+ }
+ 
+-export const deleteRecord = (storage: Storage, id: string): RecordsResult => rewrite(storage, (it) => it.id !== id);
++export const deleteRecord = (storage: Storage, id: string): RecordsResult => rewrite(storage, (it) => it.id === id);
+ 
+ export const clearRecords = (storage: Storage): RecordsResult => rewrite(storage, () => false);
