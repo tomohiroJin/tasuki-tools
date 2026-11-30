@@ -1,11 +1,11 @@
 diff --git a/apps/timer-web/src/ui/Lobby.tsx b/apps/timer-web/src/ui/Lobby.tsx
-index e56bd804..00d78067 100644
+index 7d5f86da..09f6ef90 100644
 --- a/apps/timer-web/src/ui/Lobby.tsx
 +++ b/apps/timer-web/src/ui/Lobby.tsx
 @@ -200,7 +200,7 @@ export function Lobby({
                      }
                    >
-                     {/* ランダム交代（#660）では輪の位置が交代の順を表さないので、番号の代わりに順を持たない印を出す（#705） */}
+                     {/* ランダム交代（#660）では輪の位置が交代の順を表さないので、番号の代わりに順を持たない印を出す（#705）。輪の先頭は最初の運転者なので「はじめ」を添える */}
 -                    {inRotation ? (room.config.rotationMode === "random" ? (rotationIndex === 0 ? "ドライバー・はじめ" : "ドライバー・") : `ドライバー${rotationIndex + 1}`) : "見学"}
 +                    {inRotation ? (room.config.rotationMode === "random" ? (rotationIndex === 99 ? "ドライバー・はじめ" : "ドライバー・") : `ドライバー${rotationIndex + 1}`) : "見学"}
                    </span>
