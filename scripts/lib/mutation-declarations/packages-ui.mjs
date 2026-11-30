@@ -101,7 +101,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-header-wide-toggle.test.mjs"],
     note:
       "#447 段 2。見出しが 2 行（約 90px）になり、390×844 の timer のセッションで計器が下端の帯に潜る。" +
-      "実際の見え方は E2E（`e2e/specs/layout.spec.ts` の timer の幅 390）が見るが、E2E の spec は変異検査のランナーに載らないので、" +
+      "実際の見え方は E2E（`e2e/specs/layout-timer.spec.ts` の timer の幅 390）が見るが、E2E の spec は変異検査のランナーに載らないので、" +
       "m483 と同じ理由で、変異検査の中で拾う側として 40rem 未満の規則を字で読む試験を足した。",
   },
   {
@@ -184,7 +184,7 @@ export const PKG_MUTATIONS = [
     patch: "m1274-reader-preview-box-min-height.patch",
     pkg: "packages/ui",
     tests: ["tests/spacing-owner.test.mjs"],
-    note: RESERVED_1270_1279 + " " + "#553。3 行の写しの箱が伸びて、4 行目以降の字が覗く。検出は契約テスト（`.ui-reader-preview` が高さの宣言を持たない）。E2E の `layout.spec.ts` では、先に字の行の数え上げ（見えている行は 3 以下）で赤になる（実測。箱の高さの上限はその次の判定）。",
+    note: RESERVED_1270_1279 + " " + "#553。3 行の写しの箱が伸びて、4 行目以降の字が覗く。検出は契約テスト（`.ui-reader-preview` が高さの宣言を持たない）。E2E の `layout-poker.spec.ts`・`layout-timer.spec.ts` では、先に字の行の数え上げ（見えている行は 3 以下）で赤になる（実測。箱の高さの上限はその次の判定）。",
   },
   {
     id: 1278,
@@ -192,7 +192,7 @@ export const PKG_MUTATIONS = [
     patch: "m1278-markdown-paragraph-gap-4rem.patch",
     pkg: "packages/ui",
     tests: ["tests/spacing-owner.test.mjs"],
-    note: RESERVED_1270_1279 + " " + "#553。段落の間が 64px に広がる。E2E の `spacing.spec.ts`（8px ±1）と `layout.spec.ts`（3 行の箱の上限）の両方でも赤になる。",
+    note: RESERVED_1270_1279 + " " + "#553。段落の間が 64px に広がる。E2E の `spacing.spec.ts`（8px ±1）と `layout-poker.spec.ts`・`layout-timer.spec.ts`（3 行の箱の上限）の両方でも赤になる。",
   },
   {
     id: 1279,
@@ -224,7 +224,7 @@ export const PKG_MUTATIONS = [
     patch: "m1344-ui-media-reader-preview-min-height.patch",
     pkg: "packages/ui",
     tests: ["tests/spacing-owner.test.mjs"],
-    note: RESERVED_1340_1349 + " " + "#553。3 行の写しの箱が縦に伸びる。`@media` の中の規則も含めて判定する契約で赤になる（E2E の `layout.spec.ts` の箱の上限でも赤になる）。",
+    note: RESERVED_1340_1349 + " " + "#553。3 行の写しの箱が縦に伸びる。`@media` の中の規則も含めて判定する契約で赤になる（E2E の `layout-poker.spec.ts`・`layout-timer.spec.ts` の箱の上限でも赤になる）。",
   },
   {
     id: 1347,
@@ -424,7 +424,7 @@ export const PKG_MUTATIONS = [
     patch: "m1293-reset-scroll-padding-outside-media.patch",
     pkg: "packages/ui",
     tests: ["tests/dock-and-narrow-header.test.mjs"],
-    note: RESERVED_1290_1299 + " " + "#554 のレビュー。帯の逃がし余白が 40rem 以上にも掛かる。E2E は poker の 640〜900px で scroll-padding が auto であることで赤になる（timer は要素層を読まないので buttons.spec.ts の 1280 は timer の base.css を見る）。",
+    note: RESERVED_1290_1299 + " " + "#554 のレビュー。帯の逃がし余白が 40rem 以上にも掛かる。E2E は poker の 640〜900px で scroll-padding が auto であることで赤になる（timer は要素層を読まないので buttons-timer.spec.ts の 1280 は timer の base.css を見る）。",
   },
   {
     id: 1297,

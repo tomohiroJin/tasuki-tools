@@ -35,7 +35,7 @@
 > **#459（AI お題生成の認証を API キーへ）・#638（合言葉の設定を玄関へ）・#640（ルーレットの変わった動き）・#634・#635 ほか、v4.6.1 以降の 21 PR は 2026-11-22 にまとめて配った**（`v4.7.0`）。
 > 新しいアプリは無く、`deploy/` の差分も文書だけなので root 作業は無し。wire が変わった PR の配る順の決まりを満たすよう、
 > **roulette → timer → landing → topic → checkin → agenda → poker** の順に流した
-> （#640 は roulette-web が先・同期サーバーが後〔[`roulette/NOTES.md`](roulette/NOTES.md) の「#640」〕、#638 は timer → landing を続けて〔下の「合言葉の設定の移設」〕、
+> （#640 は roulette-web が先・同期サーバーが後〔[`roulette/NOTES.md`](roulette/NOTES.md) の「#640」〕、#638 は timer → landing を続けて〔下の「[合言葉の設定の移設](README.md#合言葉の設定の移設638)」〕、
 > #634 は `topic.generate` に `category` を足し、#635 はやり方を 14 から 26 に増やして小見出しのくじのコマンド（`checkin.method.draw-side`・`draw-group`）を足したので、どちらも同期サーバーが先）。
 > `roulette/NOTES.md` の冒頭の「未配布の変更がある静的アプリは landing の前に足す」（#94 の初回公開で、玄関に新しい札を出したときの決め）には従っていない。
 > 今回は玄関に新しい札が無く、#638 が timer → landing を続けて流すことを求め、#634・#635 が静的アプリより同期サーバーを先に求めたので、静的アプリを landing の後に回した。
