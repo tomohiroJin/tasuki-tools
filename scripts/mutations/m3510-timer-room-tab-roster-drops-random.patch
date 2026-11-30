@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+index 770a58a3..b96ed253 100644
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -482,7 +482,6 @@ export function Session({
+                     myParticipantId={participantId}
+                     selfHasExternalToggle={false}
+                     rotation={room.session.rotation}
+-                    randomRotation={randomRotation}
+                     onMove={onMoveRotation}
+                     onRename={onRenameParticipant}
+                     onSkip={onDriverSkip}

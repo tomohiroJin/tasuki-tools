@@ -73,7 +73,7 @@ export function SessionConfigPanel({ config, eligibleSeats, onChange }: SessionC
             checked={navigatorEnabled}
             onChange={(v) => onChange({ navigatorEnabled: v })}
             label="ナビゲーター役を明示する"
-            hint="次の人をナビゲーター（指示役）として強調表示します。"
+            hint="直前にドライバーをした人をナビゲーター（指示役）として強調表示します。"
           />
           <Toggle
             checked={assertiveSwitch}

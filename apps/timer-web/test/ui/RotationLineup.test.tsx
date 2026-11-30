@@ -24,6 +24,26 @@ describe("RotationLineup", () => {
     expect(screen.getByText("⟶ 次")).toBeTruthy();
   });
 
+  it("順番どおりのときは番号（1 始まり）を出し、順を持たない印は出さない（#705）", () => {
+    const { container } = render(<RotationLineup {...props} selfIndex={2} />);
+    const badges = [...container.querySelectorAll(".rotation-lineup-badge")];
+    expect(badges.map((b) => b.textContent)).toEqual(["1", "2", "3"]);
+    expect(container.querySelector(".rotation-lineup-badge-unordered")).toBeNull();
+  });
+
+  it("ナビの席を渡すと、その行にだけ「ナビ」の印が付く（#705）", () => {
+    const { container } = render(<RotationLineup {...props} selfIndex={2} navigatorIndex={2} />);
+    const marks = container.querySelectorAll(".rotation-lineup-navigator-mark");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]!.textContent).toBe("ナビ");
+    expect(marks[0]!.closest("li")?.textContent).toContain("Carol");
+  });
+
+  it("ナビの席を渡さなければ「ナビ」の印は出ない（#705）", () => {
+    const { container } = render(<RotationLineup {...props} selfIndex={2} />);
+    expect(container.querySelector(".rotation-lineup-navigator-mark")).toBeNull();
+  });
+
   it("自分が rotation 内なら自分基準サマリを出す", () => {
     render(<RotationLineup {...props} selfIndex={2} />);
     // Carol は 2 手先・約10分後。
@@ -161,6 +181,37 @@ describe("番が回らない理由（#276 E1 / D11）", () => {
       expect(screen.getByText("⟶ 次")).toBeTruthy();
       expect(screen.queryByText(/あと/)).toBeNull();
       expect(screen.queryByText(/分後/)).toBeNull();
+    });
+
+    it("番号（1 2 3）を出さず、順を持たない印に替える（#705）", () => {
+      const { container } = render(<RotationLineup {...props} random nextIndex={2} selfIndex={-1} />);
+
+      const badges = [...container.querySelectorAll(".rotation-lineup-badge")];
+      expect(badges).toHaveLength(3);
+      for (const b of badges) {
+        expect(b.textContent).toBe("・");
+        expect(b.classList.contains("rotation-lineup-badge-unordered")).toBe(true);
+      }
+      expect(container.textContent).not.toMatch(/[123]/);
+    });
+
+    it("順を持たない一覧（ul）にする。順番どおりは順のある一覧（ol）。見た目の class は同じ（#705）", () => {
+      const random = render(<RotationLineup {...props} random nextIndex={2} selfIndex={-1} />);
+      const ul = random.container.querySelector("ul.rotation-lineup-list");
+      expect(ul).not.toBeNull();
+      expect(random.container.querySelector("ol")).toBeNull();
+      expect(ul!.querySelectorAll(":scope > li")).toHaveLength(3);
+      random.unmount();
+
+      const ordered = render(<RotationLineup {...props} nextIndex={1} selfIndex={-1} />);
+      expect(ordered.container.querySelector("ol.rotation-lineup-list")).not.toBeNull();
+      expect(ordered.container.querySelector("ul")).toBeNull();
+    });
+
+    it("ランダムでもナビの印は付く（#705）", () => {
+      const { container } = render(<RotationLineup {...props} random nextIndex={2} selfIndex={-1} navigatorIndex={1} />);
+
+      expect(container.querySelectorAll(".rotation-lineup-navigator-mark")).toHaveLength(1);
     });
 
     it("自分が次でなければ「順番はランダムです」と出す", () => {
