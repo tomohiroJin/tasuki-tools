@@ -199,7 +199,7 @@ export function Lobby({
                         : "tabular lobby-participant-badge lobby-participant-badge-spectator"
                     }
                   >
-                    {/* ランダム交代（#660）では輪の位置が交代の順を表さないので、番号の代わりに順を持たない印を出す（#705） */}
+                    {/* ランダム交代（#660）では輪の位置が交代の順を表さないので、番号の代わりに順を持たない印を出す（#705）。輪の先頭は最初の運転者なので「はじめ」を添える */}
                     {inRotation ? (room.config.rotationMode === "random" ? (rotationIndex === 0 ? "ドライバー・はじめ" : "ドライバー・") : `ドライバー${rotationIndex + 1}`) : "見学"}
                   </span>
                   {/* 操作エリア（本人＝加入/離脱・退出、他人＝加入/離脱・並び替え・退出）。
