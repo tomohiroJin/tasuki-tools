@@ -56,6 +56,13 @@ export function Records({ roomCode }: { roomCode: string | null }) {
   // 消したときの読み上げの知らせ（role=status。領域は常に置き、文だけを差し替える）
   const [notice, setNotice] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // 「消せませんでした」を入れ直すタイマー。成功・次の失敗・離れるときに止める（古い警告が後から入らないように）
+  const failedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopTimer = (): void => {
+    if (failedTimer.current !== null) clearTimeout(failedTimer.current);
+    failedTimer.current = null;
+  };
+  useEffect(() => stopTimer, []);
   const tzOffsetMin = -new Date().getTimezoneOffset();
 
   const afterDelete = (result: ReturnType<typeof deleteRecord>, done: string): void => {
@@ -65,9 +72,11 @@ export function Records({ roomCode }: { roomCode: string | null }) {
       setNotice('');
       // 100ms 空けてから入れる。同じタスクの中や次の描画までの短い間だと、読み上げの通知がまとめられて
       // 「空」が見えないまま同じ文に戻り、読み上げ直されない。人が聞き分けられる荒い間（0.1 秒）を選んだ
-      setTimeout(() => setDeleteFailed(true), FAILED_REANNOUNCE_MS);
+      stopTimer();
+      failedTimer.current = setTimeout(() => setDeleteFailed(true), FAILED_REANNOUNCE_MS);
       return;
     }
+    stopTimer();
     setDeleteFailed(false);
     setNotice(done);
     setRecords(result.items);

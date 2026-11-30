@@ -178,6 +178,57 @@ describe('記録の画面', () => {
     }
   });
 
+  it('Given 消すのに失敗した直後（100ms 以内）に成功 / When 150ms 待つ / Then 古い「消せませんでした」が後から入らない', async () => {
+    add('a', 1000);
+    add('b', 2000);
+    render(<Records roomCode={null} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /記録を開く/ })[0]!);
+    const real = Storage.prototype.setItem;
+    let writable = false;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECORDS_KEY && !writable) throw new DOMException('quota', 'QuotaExceededError');
+      real.call(this, key, value);
+    });
+    try {
+      const del = () => screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) });
+      fireEvent.click(del()); // 失敗
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      writable = true;
+      fireEvent.click(del()); // 成功
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent('');
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('Given 消すのに失敗した直後 / When 画面を離れる / Then 後から状態を更新しない（タイマーを止める）', async () => {
+    add('a', 1000);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECORDS_KEY) throw new DOMException('quota', 'QuotaExceededError');
+      real.call(this, key, value);
+    });
+    try {
+      const view = render(<Records roomCode={null} />);
+      fireEvent.click(screen.getByRole('button', { name: /記録を開く/ }));
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) }));
+      const clear = vi.spyOn(globalThis, 'clearTimeout');
+      view.unmount();
+      expect(clear).toHaveBeenCalled();
+      clear.mockRestore();
+    } finally {
+      spy.mockRestore();
+      error.mockRestore();
+    }
+  });
+
   it('Given 2 件で 1 件を開いた / When この記録を消す / Then その 1 件だけが保存からも画面からも無くなる', () => {
     add('a', 1000);
     add('b', 2000);
