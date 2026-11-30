@@ -16397,4 +16397,12 @@ export const MUTATIONS = [
     tests: ["tests/records-screen.test.tsx"],
     note: RESERVED_3540_3579 + " " + "#671。保存が使えない端末で、記録が無いだけに見える。",
   },
+  {
+    id: 3579,
+    label: "「この端末の記録を見る」を新しいタブで開かず、同じタブで開く（ルームの接続が切れて席を外れる）",
+    patch: "m3579-agenda-records-link-same-tab.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/records-on-finish.test.tsx"],
+    note: RESERVED_3540_3579 + " " + "#671。記録を見るために同じタブで移ると、ルームから席を外れる。",
+  },
 ];
