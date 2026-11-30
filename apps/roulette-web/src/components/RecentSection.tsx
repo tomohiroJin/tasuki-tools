@@ -82,7 +82,7 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
   };
 
   return (
-    <section ref={rootRef} className="roulette-regulars roulette-recent ui-stack" aria-labelledby={headingId}>
+    <section ref={rootRef} className="roulette-recent ui-stack" aria-labelledby={headingId}>
       <div className="roulette-regulars-head ui-section-head">
         <h3 id={headingId} ref={headingRef} tabIndex={-1}>{RECENT_HEADING}</h3>
         <span className="roulette-regulars-where">{REGULARS_WHERE}</span>

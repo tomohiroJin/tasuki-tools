@@ -878,7 +878,15 @@
   width: 100%;
 }
 
-/* 最近のメンツ（#672）。札の見た目はいつものメンツと同じ（.roulette-regulars-pick）。名前の列は長いので折り返さず省く */
+/* 前に使ったメンツ（#672）。いつものメンツの区画（.roulette-regulars）の中ではなく、同じ親（.roulette-people）の兄弟の区画。
+   区画の形（罫・上の余白・最小幅）はいつものメンツと同じで、縦の間は親の grid の gap が持つ。
+   札・見出し・知らせの見た目は中の部品の class（.roulette-regulars-*）を共有する。 */
+.roulette-recent {
+  min-inline-size: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+/* 名前の列は長いので折り返さず省く */
 .roulette-recent-names {
   flex: 1 1 8em;
 }
