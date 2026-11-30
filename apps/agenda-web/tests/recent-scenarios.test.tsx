@@ -23,6 +23,7 @@ import {
   stepNameLabel,
 } from '../src/copy';
 import { RECENT_KEY, loadRecent, rememberRecent } from '../src/storage/recent';
+import { loadRecords } from '../src/storage/records';
 import { SAVED_SCENARIOS_KEY } from '../src/storage/saved-scenarios';
 import { IDLE_AGENDA, RESUME, ScriptedWebSocket, latestSocket } from './support/scripted-web-socket';
 
@@ -275,6 +276,19 @@ describe('前に使ったシナリオ', () => {
     expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: '夕会 を下書きに戻す' }));
     fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を前に使った一覧から消す' }));
     expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: '夕会 を下書きに戻す' }));
+  });
+
+  it('Given 進行中を見ていて回線が切れた / When 切れている間に終わり、入り直して終了の写しが届く / Then 記録が 1 件残る（同じ画面のまま）', () => {
+    joinedRoom(idleOf(scenarioOf('朝会')));
+    deliverAgenda(runningOf(scenarioOf('朝会')));
+    act(() => latestSocket().drop());
+    act(() => {
+      latestSocket().open();
+      latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+    });
+    const done = { ...runningOf(scenarioOf('朝会')), phase: 'finished', currentId: null, runElapsedMs: 900_000 };
+    deliverAgenda({ ...done, steps: done.steps.map((st) => ({ ...st, spentMs: 60_000 })) });
+    expect(loadRecords(localStorage)).toHaveLength(1);
   });
 
   it('Given 戻すの確かめを開いている / When その行を消す / Then 確かめは閉じ、消した行は戻せず、フォーカスは残る行の「戻す」へ移る', () => {
