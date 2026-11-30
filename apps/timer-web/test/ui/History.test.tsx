@@ -318,4 +318,13 @@ describe("History: 担当回数・周回数・すべて消す", () => {
     const label = await screen.findByText("ドライバー別の回数");
     expect(label.parentElement?.className).toContain("history-fact-wide");
   });
+
+  it("Given 担当回数が members より短い記録 / When 名前の行を読む / Then 「メンバー名」として名前だけを出す", async () => {
+    mockLoadRecords.mockResolvedValue([{ ...baseRecord, driverCounts: [3] }]);
+    render(<History onBack={vi.fn()} />);
+    await screen.findByText("FizzBuzz");
+
+    expect(screen.queryByText("ドライバー別の回数")).toBeNull();
+    expect(screen.getByText("メンバー名").nextElementSibling?.textContent).toBe("Alice・Bob");
+  });
 });

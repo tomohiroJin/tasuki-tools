@@ -71,9 +71,14 @@ export async function clearRecords(): Promise<void> {
     const tx = db.transaction(STORE_NAME, "readwrite");
     const store = tx.objectStore(STORE_NAME);
     const request = store.clear();
-    request.onsuccess = () => resolve();
+    // 消したと言えるのは transaction が確定してから（request の成功だけでは、確定前に中断し得る）
     request.onerror = () => reject(request.error);
-    tx.oncomplete = () => db.close();
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => reject(tx.error ?? new Error("記録の全削除が失敗しました"));
+    tx.onabort = () => reject(tx.error ?? new Error("記録の全削除が中断されました"));
   });
 }
 

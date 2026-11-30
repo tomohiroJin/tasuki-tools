@@ -1,11 +1,11 @@
 --- a/apps/timer-web/src/ui/History.tsx
 +++ b/apps/timer-web/src/ui/History.tsx
-@@ -206,7 +206,7 @@
-                         <dd className="tabular">
+@@ -207,7 +207,7 @@
                            {record.members
                              .map((name, index) => {
--                              const count = record.driverCounts?.[index];
-+                              const count = record.driverCounts?.[index + 1];
+                               // 両方の長さが等しいときだけ回数を付ける（短い記録に回数の無い名前を混ぜない）
+-                              const count = record.driverCounts?.length === record.members.length ? record.driverCounts[index] : undefined;
++                              const count = record.driverCounts?.length === record.members.length ? record.driverCounts[index + 1] : undefined;
                                return count === undefined ? name : `${name} ${count}回`;
                              })
                              .join("・")}

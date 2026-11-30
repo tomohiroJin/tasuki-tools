@@ -16157,4 +16157,20 @@ export const MUTATIONS = [
     tests: ["test/records/indexeddb.test.ts"],
     note: RESERVED_3640_3669 + " " + "#671。clearRecords の transaction を readonly で開く（消せない）。",
   },
+  {
+    id: 3649,
+    label: "timer の履歴の名前の行で、回数の見出しを回数の長さが members と合うかを見ずに出す",
+    patch: "m3649-timer-history-counts-label-ignores-length.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/History.test.tsx"],
+    note: RESERVED_3640_3669 + " " + "#671。timer の履歴の名前の行で、回数の見出しを回数の長さが members と合うかを見ずに出す。",
+  },
+  {
+    id: 3650,
+    label: "clearRecords が、transaction の中断を成功として返す",
+    patch: "m3650-timer-clear-records-abort-resolves.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/records/indexeddb.test.ts"],
+    note: RESERVED_3640_3669 + " " + "#671。clearRecords が、transaction の中断を成功として返す。",
+  },
 ];

@@ -202,11 +202,12 @@ export function History({ onBack }: HistoryProps) {
                     )}
                     {record.members.length > 0 && (
                       <div className="history-fact-wide">
-                        <dt className="instrument-label">{record.driverCounts === undefined ? "メンバー名" : "ドライバー別の回数"}</dt>
+                        <dt className="instrument-label">{record.driverCounts?.length === record.members.length ? "ドライバー別の回数" : "メンバー名"}</dt>
                         <dd className="tabular">
                           {record.members
                             .map((name, index) => {
-                              const count = record.driverCounts?.[index];
+                              // 両方の長さが等しいときだけ回数を付ける（短い記録に回数の無い名前を混ぜない）
+                              const count = record.driverCounts?.length === record.members.length ? record.driverCounts[index] : undefined;
                               return count === undefined ? name : `${name} ${count}回`;
                             })
                             .join("・")}
