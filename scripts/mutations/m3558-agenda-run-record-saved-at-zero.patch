@@ -1,0 +1,23 @@
+# 変異 3558: agenda-run-record-saved-at-zero
+#
+# 検出を期待するテスト:
+#   - tests/records-on-finish.test.tsx
+#
+# #671。記録の日時が 1970 年になり、新しい順も崩れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3558-*.patch
+# 復元: git apply -R scripts/mutations/m3558-*.patch
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+index 098f9a16..e844d09e 100644
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -95,7 +95,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate,
+   useEffect(() => {
+     if (summaryAt === null || !sawUnfinished) return;
+     const storage = deviceStorage();
+-    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
++    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, 0));
+     setRecordFailed(result === null || !result.ok);
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [summaryAt]);

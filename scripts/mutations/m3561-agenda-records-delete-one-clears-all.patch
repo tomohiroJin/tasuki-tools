@@ -1,0 +1,22 @@
+# 変異 3561: agenda-records-delete-one-clears-all
+#
+# 検出を期待するテスト:
+#   - tests/records-screen.test.tsx
+#
+# #671。1 件消すつもりが全部消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3561-*.patch
+# 復元: git apply -R scripts/mutations/m3561-*.patch
+diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
+--- a/apps/agenda-web/src/screens/RecordsScreen.tsx
++++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
+@@ -72,7 +72,7 @@
+     }
+   };
+   const fail = (): void => setFailure('unavailable');
+-  const remove = (id: string): void => (storage === null ? fail() : apply(deleteRecord(storage, id)));
++  const remove = (id: string): void => (storage === null ? fail() : apply(clearRecords(storage)));
+   const removeAll = (): void => (storage === null ? fail() : apply(clearRecords(storage)));
+ 
+   return (

@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/m539-*.patch
 # 復元: git apply -R scripts/mutations/m539-*.patch
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
-index f94934ac..2c812a3a 100644
+index 2e89a481..7ba87de6 100644
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
-@@ -132,7 +132,7 @@ function PhaseView({
+@@ -136,7 +136,7 @@ function PhaseView({
    const consumeStartArrival = useCallback(() => {
      const at = startedAtRef.current;
      startedAtRef.current = null;
 -    return at !== null && Date.now() - at <= START_ARRIVAL_WINDOW_MS;
 +    return true;
    }, []);
-   // 送信が失敗したら印を消す（後で他の人が開始した画面を動かさない）
-   useEffect(() => {
+   // 進行が始まったのを見たら、その中身を端末に覚える（#672）。**押した端末に限らず、その場にいた各端末が自分の端末に覚える**
+   // （次にその場を組み直すのは誰でもありうる）が、覚えるのは「**この端末が開始前（idle）を見ていて、進行へ変わるのを見たとき**」だけ。

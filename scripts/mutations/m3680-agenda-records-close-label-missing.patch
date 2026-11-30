@@ -1,0 +1,22 @@
+# 変異 3680: agenda-records-close-label-missing
+#
+# 検出を期待するテスト:
+#   - tests/records-screen.test.tsx
+#
+# #671。読み上げで、どの記録を閉じるのか分からない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3680-*.patch
+# 復元: git apply -R scripts/mutations/m3680-*.patch
+diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
+--- a/apps/agenda-web/src/screens/RecordsScreen.tsx
++++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
+@@ -112,7 +112,7 @@
+                         type="button"
+                         className="ui-button ui-button--quiet ui-button--sm"
+                         aria-expanded={open}
+-                        aria-label={open ? recordsCloseLabel(when, record.title) : recordsOpenLabel(when, record.title)}
++                        aria-label={open ? undefined : recordsOpenLabel(when, record.title)}
+                         onClick={() => setOpenId(open ? null : record.id)}
+                       >
+                         {open ? RECORDS_CLOSE_BUTTON : RECORDS_OPEN_BUTTON}

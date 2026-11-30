@@ -23,7 +23,10 @@ import { CHIMES, isChimeId, preloadChime, previewChime } from '../platform/sound
 import { SoundSettings } from '../components/SoundSettings';
 import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
 import { useAgendaSync, type AgendaSync } from '../hooks/use-agenda-sync';
-import { hubPathFor, redirectTo } from '../router';
+import { historyPathFor, hubPathFor, redirectTo } from '../router';
+import { inputFromView } from '../scenario-draft';
+import { deviceStorage } from '../storage/device-storage';
+import { rememberRecent } from '../storage/recent';
 
 /** 「開始」を押してから、進行中が届けば本人の開始の返事と見なす時間（ms）。遅い回線でも届き、他の人の開始と取り違えにくい長さ */
 const START_ARRIVAL_WINDOW_MS = 10_000;
@@ -79,7 +82,7 @@ export function AgendaRoom({ roomCode }: { roomCode: string }) {
             </button>
           </p>
         )}
-        {view !== null && <PhaseView view={view} sync={sync} projecting={projecting} onProjectingChange={setProjecting} banner={<ConnectionBanner kind={sync.notice} />} />}
+        {view !== null && <PhaseView view={view} sync={sync} roomCode={roomCode} projecting={projecting} onProjectingChange={setProjecting} banner={<ConnectionBanner kind={sync.notice} />} />}
       </main>
     </>
   );
@@ -92,12 +95,15 @@ export function AgendaRoom({ roomCode }: { roomCode: string }) {
 function PhaseView({
   view,
   sync,
+  roomCode,
   projecting,
   onProjectingChange,
   banner,
 }: {
   view: AgendaView;
   sync: AgendaSync;
+  /** 記録の画面から戻る道のためだけに運ぶ */
+  roomCode: string;
   projecting: boolean;
   onProjectingChange: (projecting: boolean) => void;
   /** 接続の告知の帯（映す表示の中に置くため、進める画面へ渡す） */
@@ -132,6 +138,25 @@ function PhaseView({
     startedAtRef.current = null;
     return at !== null && Date.now() - at <= START_ARRIVAL_WINDOW_MS;
   }, []);
+  // 進行が始まったのを見たら、その中身を端末に覚える（#672）。**押した端末に限らず、その場にいた各端末が自分の端末に覚える**
+  // （次にその場を組み直すのは誰でもありうる）が、覚えるのは「**この端末が開始前（idle）を見ていて、進行へ変わるのを見たとき**」だけ。
+  // 終わった・進行中の部屋へ後から入っただけの端末や、再接続・再描画では覚えない。覚えられなかったら、組む画面の欄の近くで知らせる（画面は止めない）
+  const sawIdleRef = useRef(false);
+  const [recentUnavailable, setRecentUnavailable] = useState(false);
+  const phase = view.phase;
+  useEffect(() => {
+    if (phase === 'idle') {
+      sawIdleRef.current = true;
+      return;
+    }
+    if (!sawIdleRef.current) return;
+    sawIdleRef.current = false;
+    const storage = deviceStorage();
+    const result = storage === null ? null : rememberRecent(storage, inputFromView(view));
+    setRecentUnavailable(result === null || !result.ok);
+    // 開始前から進行へ変わった 1 度だけ（延長・次へで写しが変わっても、位相が変わらなければ動かさない）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
   // 送信が失敗したら印を消す（後で他の人が開始した画面を動かさない）
   useEffect(() => {
     if (sync.error !== null) startedAtRef.current = null;
@@ -142,6 +167,7 @@ function PhaseView({
         <ScenarioBuilder
           view={view}
           canOperate={sync.joined}
+          recentUnavailable={recentUnavailable}
           onLoad={sync.setScenario}
           onStart={start}
           soundSettings={
@@ -167,6 +193,8 @@ function PhaseView({
           projecting={projecting}
           onProjectingChange={onProjectingChange}
           consumeStartArrival={consumeStartArrival}
+          historyHref={historyPathFor(roomCode)}
+          sawIdle={sawIdleRef.current}
           soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
           banner={banner}
         />

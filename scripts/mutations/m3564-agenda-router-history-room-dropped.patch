@@ -1,0 +1,22 @@
+# 変異 3564: agenda-router-history-room-dropped
+#
+# 検出を期待するテスト:
+#   - tests/router.test.ts
+#
+# #671。記録の画面から元のルームへ戻れず、玄関に落ちる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3564-*.patch
+# 復元: git apply -R scripts/mutations/m3564-*.patch
+diff --git a/apps/agenda-web/src/router.ts b/apps/agenda-web/src/router.ts
+--- a/apps/agenda-web/src/router.ts
++++ b/apps/agenda-web/src/router.ts
+@@ -21,7 +21,7 @@
+   const params = new URLSearchParams(search);
+   // アプリの置き場そのもの（`/agenda` か `/agenda/`）の `?view=history` だけ。知らない下位パスは今までどおり玄関へ送る
+   if (params.get('view') === HISTORY_VIEW && (pathname === BASE || pathname === `${BASE}/`)) {
+-    return { name: 'history', roomCode: params.get('room') || null };
++    return { name: 'history', roomCode: null };
+   }
+   return parseRoomRoute(BASE, pathname, search);
+ }

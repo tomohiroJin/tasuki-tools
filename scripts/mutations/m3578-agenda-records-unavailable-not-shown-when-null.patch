@@ -1,0 +1,22 @@
+# 変異 3578: agenda-records-unavailable-not-shown-when-null
+#
+# 検出を期待するテスト:
+#   - tests/records-screen.test.tsx
+#
+# #671。保存が使えない端末で、記録が無いだけに見える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3578-*.patch
+# 復元: git apply -R scripts/mutations/m3578-*.patch
+diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
+--- a/apps/agenda-web/src/screens/RecordsScreen.tsx
++++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
+@@ -48,7 +48,7 @@
+ 
+ /** 保存が読めないか（読めない保存は空に見えるが、上書きも消しもしない） */
+ function readFailure(storage: Storage | null): Failure {
+-  if (storage === null) return 'unavailable';
++  if (storage === null) return null;
+   return readList(storage, RECORDS_KEY).kind === 'unreadable' ? 'unreadable' : null;
+ }
+ 

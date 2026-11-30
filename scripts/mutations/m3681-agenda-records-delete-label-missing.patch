@@ -1,0 +1,22 @@
+# 変異 3681: agenda-records-delete-label-missing
+#
+# 検出を期待するテスト:
+#   - tests/records-screen.test.tsx
+#
+# #671。読み上げで、どの記録を消すのか分からない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3681-*.patch
+# 復元: git apply -R scripts/mutations/m3681-*.patch
+diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
+--- a/apps/agenda-web/src/screens/RecordsScreen.tsx
++++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
+@@ -151,7 +151,7 @@
+         <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={() => void copy()}>
+           {SUMMARY_COPY_BUTTON}
+         </button>
+-        <button type="button" className="ui-button ui-button--danger ui-button--sm" aria-label={deleteLabel} onClick={onDelete}>
++        <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={onDelete}>
+           {RECORDS_DELETE_BUTTON}
+         </button>
+       </div>

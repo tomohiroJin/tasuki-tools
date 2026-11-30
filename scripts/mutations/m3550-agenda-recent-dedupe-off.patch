@@ -1,0 +1,23 @@
+# 変異 3550: agenda-recent-dedupe-off
+#
+# 検出を期待するテスト:
+#   - tests/recent-store.test.ts
+#
+# #672。同じシナリオが一覧に何度も並ぶ。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3550-*.patch
+# 復元: git apply -R scripts/mutations/m3550-*.patch
+diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
+index 4f3f8646..65fbc8b5 100644
+--- a/apps/agenda-web/src/storage/recent.ts
++++ b/apps/agenda-web/src/storage/recent.ts
+@@ -80,7 +80,7 @@ export function rememberRecent(storage: Storage, scenario: ScenarioInput, now: n
+   if (!validScenario(scenario)) return { ok: false, reason: 'invalid' };
+   const key = scenarioKey(scenario);
+   return rewrite(storage, (items) => {
+-    const others = items.filter((it) => scenarioKey(it.scenario) !== key);
++    const others = items;
+     return [{ id: uniqueId(`u-${now}`, others), usedAtMs: now, scenario }, ...others].slice(0, MAX_RECENT);
+   });
+ }

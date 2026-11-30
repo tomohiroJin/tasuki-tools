@@ -1,0 +1,20 @@
+# 変異 3555: agenda-record-when-month-off-by-one
+#
+# 検出を期待するテスト:
+#   - tests/record-of.test.ts
+#
+# #671。記録の日時の月が 1 か月前に見える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3555-*.patch
+# 復元: git apply -R scripts/mutations/m3555-*.patch
+diff --git a/apps/agenda-web/src/record-of.ts b/apps/agenda-web/src/record-of.ts
+--- a/apps/agenda-web/src/record-of.ts
++++ b/apps/agenda-web/src/record-of.ts
+@@ -26,5 +26,5 @@
+ /** 一覧の日時「2026-11-23 14:05」。`tzOffsetMin` は UTC からの進み（分）。端末の時間帯は呼ぶ側が渡す */
+ export function whenTextOf(ms: number, tzOffsetMin: number): string {
+   const d = new Date(ms + tzOffsetMin * MIN);
+-  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
++  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth())}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+ }

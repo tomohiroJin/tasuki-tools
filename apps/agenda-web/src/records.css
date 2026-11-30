@@ -1,0 +1,43 @@
+/* 「この端末の記録」の画面（#671）。縦の間は部品（.ui-stack）が持つ。ここは行の並びと読むだけの欄だけ */
+.records-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.records-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.records-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.records-when {
+  color: var(--ivory-dim);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.records-title {
+  font-weight: 700;
+}
+.records-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.records-source {
+  box-sizing: border-box;
+  inline-size: 100%;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+.records-copy-status {
+  min-height: 1lh;
+  margin: 0;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}

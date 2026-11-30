@@ -687,3 +687,7 @@
   overflow: visible;
   clip-path: none;
 }
+/* 終了の一覧の近くの「この端末の記録を見る」（#671）。一覧と主の操作の間に置き、折り返しても一覧を押し下げない */
+.run-records-link {
+  margin-block-start: var(--space-2);
+}
