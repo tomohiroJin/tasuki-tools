@@ -85,11 +85,15 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
     setSummaryAt({ wallMs: ms, tzOffsetMin: -new Date(ms).getTimezoneOffset() });
   } else if (!finished && summaryAt !== null) setSummaryAt(null);
 
-  // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。同じ回は `id` で 1 件にまとまるので、開き直し・作り直しで増えない。
-  // 終了を受け取った時刻が決まった描画の 1 度だけ（終了した写しは変わらない）。読めない・書けない保存は黙って残さない（画面は止めない）
+  // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。残すのは、**この端末が進行中（または開始前）を見てから終了を見たとき**だけ
+  // （終わった後の部屋へ入っただけの端末には残さない）。同じ結果の重複は保存の層（`addRecord`）が「いちばん新しい 1 件と、
+  // 1 行目を除いた中身が同じで 6 時間以内」で止める。終了を受け取った時刻が決まった描画の 1 度だけ。読めない・書けない保存は
+  // 黙って残さず、記録の道の近くで知らせる（画面は止めない）
+  const [sawUnfinished, setSawUnfinished] = useState(!finished);
+  if (!finished && !sawUnfinished) setSawUnfinished(true);
   const [recordFailed, setRecordFailed] = useState(false);
   useEffect(() => {
-    if (summaryAt === null) return;
+    if (summaryAt === null || !sawUnfinished) return;
     const storage = deviceStorage();
     const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
     setRecordFailed(result === null || !result.ok);

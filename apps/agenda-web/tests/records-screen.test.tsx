@@ -44,8 +44,19 @@ describe('この端末の記録の画面', () => {
     const field = screen.getByRole('textbox', { name: 'Markdown の中身' }) as HTMLTextAreaElement;
     expect(field.value).toBe(rec(1).markdown);
     expect(field.readOnly).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
+    fireEvent.click(screen.getByRole('button', { name: /会 1 を閉じる$/ }));
     expect(screen.queryByRole('textbox', { name: 'Markdown の中身' })).toBeNull();
+  });
+
+  it('Given 2 件を開いた / When 操作の名前を見る / Then 開く・閉じる・消すのどれも、日時と見出しを含む（読み上げでどの記録か分かる）', () => {
+    addRecord(localStorage, rec(1));
+    addRecord(localStorage, rec(2));
+    render(<RecordsScreen roomCode={null} />);
+    const when = (n: number): string => /\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.exec(screen.getByText(`会 ${n}`).parentElement?.textContent ?? '')?.[0] ?? '';
+    for (const n of [1, 2]) expect(screen.getByRole('button', { name: `${when(n)} 会 ${n} を開く` })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: `${when(2)} 会 2 を開く` }));
+    expect(screen.getByRole('button', { name: `${when(2)} 会 2 を閉じる` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `${when(2)} 会 2 を消す` })).toBeTruthy();
   });
 
   it('Given 開いた記録 / When Markdown でコピー / Then 同じ文をクリップボードへ書く', async () => {
@@ -64,7 +75,7 @@ describe('この端末の記録の画面', () => {
     addRecord(localStorage, rec(2));
     render(<RecordsScreen roomCode={null} />);
     fireEvent.click(screen.getByRole('button', { name: /会 1 を開く/ }));
-    fireEvent.click(screen.getByRole('button', { name: '消す' }));
+    fireEvent.click(screen.getByRole('button', { name: /会 1 を消す$/ }));
     expect(screen.queryByText(/会 1/)).toBeNull();
     expect(screen.getByText(/会 2/)).toBeTruthy();
     expect(loadRecords(localStorage).map((r) => r.id)).toEqual(['id-2']);

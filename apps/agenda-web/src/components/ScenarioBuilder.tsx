@@ -66,6 +66,8 @@ interface Props {
   onStart: () => void;
   /** 「時間切れの音」の欄（#669 D4）。プレビューの盤の下・保存の一覧の上に置く。渡さなければ何も描かない */
   soundSettings?: ReactNode;
+  /** 進行を始めたとき「前に使ったシナリオ」へ覚えられなかった（#672）。欄の近くに「この端末には記録を残せません」を出す */
+  recentUnavailable?: boolean;
 }
 
 /** 主の操作を押せない理由（押せるなら空）。読み上げに届くよう、常設の status に入れる */
@@ -79,7 +81,7 @@ function actionReason(check: DraftCheck, hasSteps: boolean, sameAsRoom: boolean)
  * 組む画面（#429 spec §4.2・§7.5）。左に行の一覧、右にプレビューの盤と主の操作。狭い幅では
  * 行 → サンプルの開閉 → 盤と操作 → 保存 の順に積む（DOM の順）。
  */
-export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettings }: Props) {
+export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettings, recentUnavailable = false }: Props) {
   const room = inputFromView(view);
   const { draft, changed, roomKey, setDraft, adoptRoom, markSent } = useScenarioDraft(room);
   const wallNow = useWallClock();
@@ -89,6 +91,9 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
   const sampleRepeatId = useId();
   const roundsId = useId();
   const addRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  // 「前に使ったシナリオ」が消して無くなったとき、フォーカスを会の名前へ移す（消えた要素にフォーカスは残らない）
+  const focusTitle = useCallback((): void => titleRef.current?.focus(), []);
   const [focusRequest, setFocusRequest] = useState<FocusRequest>(null);
   // 開いている確かめ（同時に開くのは 1 つ）。空にする確かめは、開いたときの下書きと同じ間だけ有効（別の下書きに入れ替わったら閉じる）
   const [confirming, setConfirming] = useState<{ kind: 'clear'; draft: Draft } | { kind: 'sample' } | { kind: 'recent' } | null>(null);
@@ -168,6 +173,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
           <div className="builder-title">
             <label htmlFor={titleId}>{SCENARIO_TITLE_LABEL}</label>
             <input
+              ref={titleRef}
               id={titleId}
               className="ui-input builder-title-input"
               autoComplete="off"
@@ -325,6 +331,8 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
           needsConfirm={(s) => !draftIsDisposable && !(check.ok && scenarioKey(check.input) === scenarioKey(s))}
           suppressed={clearAsking || confirming?.kind === 'sample'}
           onAsk={onRecentAsk}
+          unavailable={recentUnavailable}
+          onEmptied={focusTitle}
         />
         <SavedScenarioList scenario={check.ok ? check.input : null} suggestedName={draft.title} onPick={(s) => setDraft(draftFromInput(s))} />
       </div>

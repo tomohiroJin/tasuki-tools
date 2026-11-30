@@ -68,13 +68,21 @@ function rewrite(storage: Storage, next: (items: RecentScenario[]) => RecentScen
   return { ok: true, items: kept };
 }
 
+/** 既にある識別と重ならない識別にする（同じ ms に 2 件覚えたとき。重なると 1 件消したときに 2 件とも消える） */
+function uniqueId(id: string, taken: readonly RecentScenario[]): string {
+  let candidate = id;
+  for (let n = 2; taken.some((it) => it.id === candidate); n++) candidate = `${id}-${n}`;
+  return candidate;
+}
+
 /** 進行が始まった中身を覚える。同じ中身（`scenarioKey` が同じ）は先頭へ動かして時刻を更新する */
 export function rememberRecent(storage: Storage, scenario: ScenarioInput, now: number = Date.now()): RecentResult {
   if (!validScenario(scenario)) return { ok: false, reason: 'invalid' };
   const key = scenarioKey(scenario);
-  return rewrite(storage, (items) =>
-    [{ id: `u-${now}`, usedAtMs: now, scenario }, ...items.filter((it) => scenarioKey(it.scenario) !== key)].slice(0, MAX_RECENT),
-  );
+  return rewrite(storage, (items) => {
+    const others = items.filter((it) => scenarioKey(it.scenario) !== key);
+    return [{ id: uniqueId(`u-${now}`, others), usedAtMs: now, scenario }, ...others].slice(0, MAX_RECENT);
+  });
 }
 
 export const deleteRecent = (storage: Storage, id: string): RecentResult => rewrite(storage, (items) => items.filter((it) => it.id !== id));

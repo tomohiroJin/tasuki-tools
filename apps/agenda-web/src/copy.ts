@@ -196,6 +196,9 @@ export const RECORDS_OPEN_BUTTON = '開く';
 export const RECORDS_CLOSE_BUTTON = '閉じる';
 export const recordsOpenLabel = (when: string, title: string): string => `${when} ${title} を開く`;
 export const RECORDS_DELETE_BUTTON = '消す';
+/** 開いている行の「閉じる」・「消す」の読み上げの名前（どの記録の操作か分かるよう、日時と見出しを含める） */
+export const recordsCloseLabel = (when: string, title: string): string => `${when} ${title} を閉じる`;
+export const recordsDeleteLabel = (when: string, title: string): string => `${when} ${title} を消す`;
 export const RECORDS_DELETE_ALL_BUTTON = 'すべて消す';
 export const RECORDS_DELETE_ALL_CONFIRM = 'この端末の記録をすべて消しますか';
 export const RECORDS_DELETE_ALL_YES = 'すべて消す';
@@ -223,6 +226,9 @@ export const RECENT_DELETE_ALL_BUTTON = 'すべて消す';
 export const RECENT_DELETE_ALL_CONFIRM = '前に使った一覧をすべて消しますか';
 export const RECENT_DELETE_ALL_YES = 'すべて消す';
 export const RECENT_DELETE_ALL_NO = 'やめる';
+/** 消した後の知らせ（フォーカスの行き先が変わるので、読み上げに伝える） */
+export const RECENT_REMOVED_NOTE = '前に使った一覧から消しました';
+export const RECENT_CLEARED_NOTE = '前に使った一覧をすべて消しました';
 
 // 音
 export const SOUND_ON = '音あり';

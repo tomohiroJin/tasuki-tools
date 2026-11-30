@@ -8,9 +8,14 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { ScenarioInput } from '@tasuki/agenda-core';
 import { App } from '../src/App';
 import {
+  CLEAR_DRAFT_BUTTON,
+  CLEAR_DRAFT_CONFIRM,
+  RECENT_CLEARED_NOTE,
   RECENT_DELETE_ALL_CONFIRM,
   RECENT_HEADING,
+  RECENT_REMOVED_NOTE,
   RECENT_REPLACE_CONFIRM,
+  RECORDS_UNAVAILABLE,
   SAMPLE_MENU_BUTTON,
   SAMPLE_REPLACE_CONFIRM,
   SAVED_HEADING,
@@ -33,6 +38,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/agenda/?room=R1');
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -222,11 +228,130 @@ describe('前に使ったシナリオ', () => {
     expect(loadRecent(localStorage)).toEqual([]);
   });
 
-  it('Given 読めない保存 / When 開始する・組む画面を見る / Then 上書きせず、欄は出ない', () => {
+  it('Given 読めない保存 / When 開始する・組む画面を見る / Then 上書きせず、一覧は空で「この端末には記録を残せません」が欄の近くに出る', () => {
     localStorage.setItem(RECENT_KEY, '{oops');
     joinedRoom(idleOf(scenarioOf('朝会')));
-    expect(screen.queryByRole('heading', { name: RECENT_HEADING })).toBeNull();
+    expect(within(recentSection()).queryByRole('listitem')).toBeNull();
+    expect(within(recentSection()).getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
     deliverAgenda(runningOf(scenarioOf('朝会')));
     expect(localStorage.getItem(RECENT_KEY)).toBe('{oops');
+  });
+
+  it('Given 前に使った一覧のキーだけ書けない（QuotaExceededError）/ When 進行を始めて開始前へ戻る / Then 覚えられず、欄の近くに「この端末には記録を残せません」が出る', () => {
+    const real = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECENT_KEY) throw new DOMException('quota', 'QuotaExceededError');
+      return real.call(this, key, value);
+    });
+    joinedRoom(idleOf(scenarioOf('朝会')));
+    expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
+    deliverAgenda(runningOf(scenarioOf('朝会')));
+    deliverAgenda(idleOf(scenarioOf('朝会')));
+    expect(localStorage.getItem(RECENT_KEY)).toBeNull();
+    expect(within(recentSection()).getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
+  });
+
+  it('Given 進行中の部屋へ後から入った端末 / When 進行中の写しだけを見る / Then 覚えない（始まりを見た端末だけが覚える）', () => {
+    joinedRoom(runningOf(scenarioOf('朝会')));
+    deliverAgenda({ ...runningOf(scenarioOf('朝会')), currentId: 's-2', runElapsedMs: 5000 });
+    expect(localStorage.getItem(RECENT_KEY)).toBeNull();
+  });
+
+  it('Given 後から入った端末が最初からのやり直しを見た / When もう一度始まる / Then その始まりは覚える', () => {
+    joinedRoom(runningOf(scenarioOf('朝会')));
+    deliverAgenda(idleOf(scenarioOf('朝会')));
+    expect(localStorage.getItem(RECENT_KEY)).toBeNull();
+    deliverAgenda(runningOf(scenarioOf('朝会')));
+    expect(loadRecent(localStorage).map((r) => r.scenario.title)).toEqual(['朝会']);
+  });
+
+  it('Given 2 件 / When 先頭を消す / Then 「消しました」を知らせ、フォーカスは次の行の「戻す」へ移る。末尾を消すと前の行へ', () => {
+    rememberRecent(localStorage, scenarioOf('朝会'), 1000);
+    rememberRecent(localStorage, scenarioOf('夕会'), 2000);
+    rememberRecent(localStorage, scenarioOf('昼会'), 3000);
+    joinedRoom();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '昼会 を前に使った一覧から消す' }));
+    expect(screen.getByText(RECENT_REMOVED_NOTE)).toBeTruthy();
+    expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: '夕会 を下書きに戻す' }));
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を前に使った一覧から消す' }));
+    expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: '夕会 を下書きに戻す' }));
+  });
+
+  it('Given 戻すの確かめを開いている / When その行を消す / Then 確かめは閉じ、消した行は戻せず、フォーカスは残る行の「戻す」へ移る', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    rememberRecent(localStorage, scenarioOf('夕会', '確認 B'), 2000);
+    joinedRoom();
+    pickSample();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '夕会 を下書きに戻す' }));
+    expect(screen.getByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeTruthy();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '夕会 を前に使った一覧から消す' }));
+    expect(screen.queryByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeNull();
+    expect(screen.queryByText('夕会')).toBeNull();
+    expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+  });
+
+  it('Given 同じ ms に 2 件覚えた / When 1 件消す / Then もう 1 件は残る（識別が重ならない）', () => {
+    rememberRecent(localStorage, scenarioOf('朝会'), 5000);
+    rememberRecent(localStorage, scenarioOf('夕会'), 5000);
+    const ids = loadRecent(localStorage).map((r) => r.id);
+    expect(new Set(ids).size).toBe(2);
+    joinedRoom();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '夕会 を前に使った一覧から消す' }));
+    expect(loadRecent(localStorage).map((r) => r.scenario.title)).toEqual(['朝会']);
+  });
+
+  it('Given 1 件 / When 消して欄が無くなる / Then 知らせを出し、フォーカスは組む画面の会の名前へ移る（body に落ちない）', () => {
+    rememberRecent(localStorage, scenarioOf('朝会'), 1000);
+    joinedRoom();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を前に使った一覧から消す' }));
+    expect(screen.queryByRole('heading', { name: RECENT_HEADING })).toBeNull();
+    expect(screen.getByText(RECENT_REMOVED_NOTE)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: '会の名前' }));
+  });
+
+  it('Given 2 件 / When すべて消す / Then 「すべて消しました」を知らせ、フォーカスは会の名前へ移る', () => {
+    rememberRecent(localStorage, scenarioOf('朝会'), 1000);
+    rememberRecent(localStorage, scenarioOf('夕会'), 2000);
+    joinedRoom();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    fireEvent.click(within(screen.getByRole('group', { name: RECENT_DELETE_ALL_CONFIRM })).getByRole('button', { name: 'すべて消す' }));
+    expect(screen.getByText(RECENT_CLEARED_NOTE)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: '会の名前' }));
+  });
+
+  it('Given 戻すの確かめを開いている / When 「下書きを空にする」を開く / Then 片方しか出ない（後から開いた方）', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom();
+    pickSample();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    expect(screen.getByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: CLEAR_DRAFT_BUTTON }));
+    expect(screen.getByRole('group', { name: CLEAR_DRAFT_CONFIRM })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeNull();
+  });
+
+  it('Given 「下書きを空にする」の確かめを開いている / When 戻すを押す / Then 片方しか出ない（後から開いた方）', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom();
+    pickSample();
+    fireEvent.click(screen.getByRole('button', { name: CLEAR_DRAFT_BUTTON }));
+    fireEvent.click(within(recentSection()).getByRole('button', { name: '朝会 を下書きに戻す' }));
+    expect(screen.getByRole('group', { name: RECENT_REPLACE_CONFIRM })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: CLEAR_DRAFT_CONFIRM })).toBeNull();
+  });
+
+  it('Given すべて消すの確かめを開いている / When 「下書きを空にする」を開く・サンプルの置き換えを開く / Then 前に使った一覧の確かめは閉じる。逆に開いても片方しか出ない', () => {
+    rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
+    joinedRoom();
+    pickSample();
+    fireEvent.click(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    expect(screen.getByRole('group', { name: RECENT_DELETE_ALL_CONFIRM })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: CLEAR_DRAFT_BUTTON }));
+    expect(screen.queryByRole('group', { name: RECENT_DELETE_ALL_CONFIRM })).toBeNull();
+    expect(screen.getByRole('group', { name: CLEAR_DRAFT_CONFIRM })).toBeTruthy();
+    // 逆: すべて消すを開くと、他の確かめが閉じる（持ち主を通す）
+    fireEvent.click(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    expect(screen.getByRole('group', { name: RECENT_DELETE_ALL_CONFIRM })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: CLEAR_DRAFT_CONFIRM })).toBeNull();
   });
 });

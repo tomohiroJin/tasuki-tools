@@ -24,7 +24,7 @@ import { SoundSettings } from '../components/SoundSettings';
 import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
 import { useAgendaSync, type AgendaSync } from '../hooks/use-agenda-sync';
 import { historyPathFor, hubPathFor, redirectTo } from '../router';
-import { inputFromView, scenarioKey } from '../scenario-draft';
+import { inputFromView } from '../scenario-draft';
 import { deviceStorage } from '../storage/device-storage';
 import { rememberRecent } from '../storage/recent';
 
@@ -139,16 +139,24 @@ function PhaseView({
     return at !== null && Date.now() - at <= START_ARRIVAL_WINDOW_MS;
   }, []);
   // 進行が始まったのを見たら、その中身を端末に覚える（#672）。**押した端末に限らず、その場にいた各端末が自分の端末に覚える**
-  // （次にその場を組み直すのは誰でもありうる）。組む画面の「前に使ったシナリオ」から下書きへ戻せる。同じ中身は先頭へ動かすだけなので、
-  // 再接続・再描画でもう一度見ても増えない。読めない・書けない保存は黙って残さない（画面は止めない）
-  const runningKey = view.phase === 'idle' ? null : scenarioKey(inputFromView(view));
+  // （次にその場を組み直すのは誰でもありうる）が、覚えるのは「**この端末が開始前（idle）を見ていて、進行へ変わるのを見たとき**」だけ。
+  // 終わった・進行中の部屋へ後から入っただけの端末や、再接続・再描画では覚えない。覚えられなかったら、組む画面の欄の近くで知らせる（画面は止めない）
+  const sawIdleRef = useRef(false);
+  const [recentUnavailable, setRecentUnavailable] = useState(false);
+  const phase = view.phase;
   useEffect(() => {
-    if (runningKey === null) return;
+    if (phase === 'idle') {
+      sawIdleRef.current = true;
+      return;
+    }
+    if (!sawIdleRef.current) return;
+    sawIdleRef.current = false;
     const storage = deviceStorage();
-    if (storage !== null) rememberRecent(storage, inputFromView(view));
-    // 始まり（開始前から進行へ）の 1 度だけ。写しは延長などで変わるが、シナリオの中身（鍵）は変わらない
+    const result = storage === null ? null : rememberRecent(storage, inputFromView(view));
+    setRecentUnavailable(result === null || !result.ok);
+    // 開始前から進行へ変わった 1 度だけ（延長・次へで写しが変わっても、位相が変わらなければ動かさない）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runningKey]);
+  }, [phase]);
   // 送信が失敗したら印を消す（後で他の人が開始した画面を動かさない）
   useEffect(() => {
     if (sync.error !== null) startedAtRef.current = null;
@@ -159,6 +167,7 @@ function PhaseView({
         <ScenarioBuilder
           view={view}
           canOperate={sync.joined}
+          recentUnavailable={recentUnavailable}
           onLoad={sync.setScenario}
           onStart={start}
           soundSettings={

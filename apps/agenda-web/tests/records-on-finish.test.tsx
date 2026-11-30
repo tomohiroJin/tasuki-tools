@@ -35,6 +35,13 @@ const screenAt = (view: typeof finished, wallNow: Date, historyHref?: string) =>
   />
 );
 
+/** この端末が進行中を見てから、終了を見る（記録を残すのは、終了を見た端末のうち、終わった後に入っただけではない端末） */
+function finishOn(wallNow: Date, historyHref?: string) {
+  const view = render(screenAt(running, wallNow, historyHref));
+  view.rerender(screenAt(finished, wallNow, historyHref));
+  return view;
+}
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -46,13 +53,20 @@ afterEach(() => {
  * @requirements #671
  */
 describe('終了の一覧が出たときの端末の記録', () => {
+  it('Given 終わった後に入っただけの端末（最初の描画から終了）/ When 一覧が出る / Then 記録を残さず、「残せません」も出さない', () => {
+    render(screenAt(finished, T1, '/agenda/?view=history'));
+    expect(localStorage.getItem(RECORDS_KEY)).toBeNull();
+    expect(screen.getByRole('heading', { name: '終了' })).toBeTruthy();
+    expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
+  });
+
   it('Given 進行中 / When 描く / Then 何も残さない', () => {
     render(screenAt(running, T1));
     expect(localStorage.getItem(RECORDS_KEY)).toBeNull();
   });
 
   it('Given 終了した / When 一覧が出る / Then 「Markdown でコピー」と同じ文を、会の名前・受け取った時刻つきで 1 件残す', () => {
-    render(screenAt(finished, T1));
+    finishOn(T1);
     const at = { wallMs: T1.getTime(), tzOffsetMin: -T1.getTimezoneOffset() };
     expect(loadRecords(localStorage)).toEqual([
       { id: expect.any(String), savedAtMs: T1.getTime(), title: '朝会', markdown: summaryMarkdown(finished, at) },
@@ -60,24 +74,25 @@ describe('終了の一覧が出たときの端末の記録', () => {
   });
 
   it('Given 終了の一覧 / When 再描画・開き直し（同じ結果・日時の行だけが違う）/ Then 増えない', () => {
-    const { rerender, unmount } = render(screenAt(finished, T1));
+    const { rerender, unmount } = finishOn(T1);
     rerender(screenAt(finished, T2));
     expect(loadRecords(localStorage)).toHaveLength(1);
     unmount();
-    render(screenAt(finished, T2));
+    finishOn(T2);
     expect(loadRecords(localStorage)).toHaveLength(1);
     expect(loadRecords(localStorage)[0]?.savedAtMs).toBe(T1.getTime());
   });
 
   it('Given 別の回が終わった / When 一覧が出る / Then 2 件になる', () => {
-    render(screenAt(finished, T1));
-    render(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).view(120_000), T2));
+    finishOn(T1);
+    const other = render(screenAt(new Driver([1, 2], '夕会').view(30_000), T2));
+    other.rerender(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).view(120_000), T2));
     expect(loadRecords(localStorage).map((r) => r.title).sort()).toEqual(['夕会', '朝会']);
   });
 
   it('Given 読めない保存 / When 一覧が出る / Then 上書きせず、画面は一覧を出す', () => {
     localStorage.setItem(RECORDS_KEY, '{oops');
-    render(screenAt(finished, T1));
+    finishOn(T1);
     expect(localStorage.getItem(RECORDS_KEY)).toBe('{oops');
     expect(screen.getByRole('heading', { name: '終了' })).toBeTruthy();
   });
@@ -86,7 +101,7 @@ describe('終了の一覧が出たときの端末の記録', () => {
     const { unmount } = render(screenAt(running, T1, '/agenda/?view=history&room=R1'));
     expect(screen.queryByRole('link', { name: RECORDS_LINK })).toBeNull();
     unmount();
-    render(screenAt(finished, T1, '/agenda/?view=history&room=R1'));
+    finishOn(T1, '/agenda/?view=history&room=R1');
     const link = screen.getByRole('link', { name: RECORDS_LINK });
     expect(link.getAttribute('href')).toBe('/agenda/?view=history&room=R1');
     // 同じタブで移るとルームの接続が切れて席を外れる。新しいタブで開く
@@ -100,25 +115,25 @@ describe('終了の一覧が出たときの端末の記録', () => {
       if (key === RECORDS_KEY) throw new DOMException('quota', 'QuotaExceededError');
       return real.call(this, key, value);
     });
-    render(screenAt(finished, T1, '/agenda/?view=history'));
+    finishOn(T1, '/agenda/?view=history');
     expect(localStorage.getItem(RECORDS_KEY)).toBeNull();
     expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
   });
 
   it('Given 保存が使えない（書けない・読めない）/ When 終了の一覧を見る / Then 「記録を見る」の道の近くに「この端末には記録を残せません」が出る。使えるときは出ない', () => {
-    const { unmount } = render(screenAt(finished, T1, '/agenda/?view=history'));
+    const { unmount } = finishOn(T1, '/agenda/?view=history');
     expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
     unmount();
     localStorage.clear();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
-    const writeFailed = render(screenAt(finished, T1, '/agenda/?view=history'));
+    const writeFailed = finishOn(T1, '/agenda/?view=history');
     expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
     writeFailed.unmount();
     vi.restoreAllMocks();
     localStorage.setItem(RECORDS_KEY, '{oops');
-    render(screenAt(finished, T1, '/agenda/?view=history'));
+    finishOn(T1, '/agenda/?view=history');
     expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
   });
 });

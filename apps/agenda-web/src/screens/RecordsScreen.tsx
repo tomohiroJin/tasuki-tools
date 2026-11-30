@@ -28,7 +28,9 @@ import {
   SUMMARY_COPY_BUTTON,
   SUMMARY_COPY_DONE,
   SUMMARY_COPY_FAILED,
+  recordsCloseLabel,
   recordsCountNote,
+  recordsDeleteLabel,
   recordsOpenLabel,
 } from '../copy';
 import { whenTextOf } from '../record-of';
@@ -110,13 +112,13 @@ export function RecordsScreen({ roomCode }: { roomCode: string | null }) {
                         type="button"
                         className="ui-button ui-button--quiet ui-button--sm"
                         aria-expanded={open}
-                        aria-label={open ? undefined : recordsOpenLabel(when, record.title)}
+                        aria-label={open ? recordsCloseLabel(when, record.title) : recordsOpenLabel(when, record.title)}
                         onClick={() => setOpenId(open ? null : record.id)}
                       >
                         {open ? RECORDS_CLOSE_BUTTON : RECORDS_OPEN_BUTTON}
                       </button>
                     </div>
-                    {open && <RecordDetail record={record} onDelete={() => remove(record.id)} />}
+                    {open && <RecordDetail record={record} deleteLabel={recordsDeleteLabel(when, record.title)} onDelete={() => remove(record.id)} />}
                   </li>
                 );
               })}
@@ -129,7 +131,7 @@ export function RecordsScreen({ roomCode }: { roomCode: string | null }) {
   );
 }
 
-function RecordDetail({ record, onDelete }: { record: AgendaRecord; onDelete: () => void }) {
+function RecordDetail({ record, deleteLabel, onDelete }: { record: AgendaRecord; deleteLabel: string; onDelete: () => void }) {
   const { copy, state } = useCopyText(record.markdown, { keepFailure: true });
   return (
     <div className="records-detail ui-stack ui-stack--tight">
@@ -149,7 +151,7 @@ function RecordDetail({ record, onDelete }: { record: AgendaRecord; onDelete: ()
         <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={() => void copy()}>
           {SUMMARY_COPY_BUTTON}
         </button>
-        <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={onDelete}>
+        <button type="button" className="ui-button ui-button--danger ui-button--sm" aria-label={deleteLabel} onClick={onDelete}>
           {RECORDS_DELETE_BUTTON}
         </button>
       </div>
