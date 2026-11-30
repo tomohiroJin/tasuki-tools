@@ -1,12 +1,12 @@
 diff --git a/apps/roulette-web/src/screens/RouletteRoom.tsx b/apps/roulette-web/src/screens/RouletteRoom.tsx
-index d5322b9c..cff25cac 100644
+index eeb4e61c..817cf50b 100644
 --- a/apps/roulette-web/src/screens/RouletteRoom.tsx
 +++ b/apps/roulette-web/src/screens/RouletteRoom.tsx
-@@ -255,7 +255,6 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
+@@ -256,7 +256,6 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
            <div className="ui-workspace-side roulette-side">
              {result !== null && (
                <ResultCopy
 -                key={`${result.seq}-${result.names.length}`}
                  result={result}
                  roomCode={roomCode}
-                 // 端末の記録に残すのは、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
+                 // 端末の記録に残すのは、この端末が回転の始まりを見ていた回で、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
