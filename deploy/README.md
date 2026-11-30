@@ -18,7 +18,24 @@ Tasuki の各アプリは「自分の systemd ユニット + 固有ポート + C
 | `roulette` | （無し・静的） | — | `/var/www/tasuki-roulette` | `/roulette/` | 公開中 |
 | `agenda` | （無し・静的） | — | `/var/www/tasuki-agenda` | `/agenda/` | 公開中 |
 | `checkin` | （無し・静的） | — | `/var/www/tasuki-checkin` | `/checkin/` | 公開中 |
-| `track` | （無し・静的） | — | `/var/www/tasuki-track` | `/track/` | 未公開（#476。配る順と初回の用意は [`track/NOTES.md`](track/NOTES.md)） |
+| `track` | （無し・静的） | — | `/var/www/tasuki-track` | `/track/` | 公開中 |
+
+> **#476（うちわけ・track の初公開）・#677（全員を同じ道具へ呼ぶ）・#679（同期サーバーの Bun 1.4.4 → 1.4.5・PR #719）ほか、v4.7.1 以降の 36 PR は 2026-12-01 の未明にまとめて配った**（`v4.8.0`）。
+> 同期サーバーと Caddy に触る直前ごと（①②③の前）に 8787 の接続 0 本を確かめ、次の順に流した。
+> ① Bun の実体の入れ替え（root。ユニットの `ExecStart` が `/usr/local/bin/bun` を使うことを確かめ、1.4.4 を `/usr/local/bin/bun-1.4.4` へ退避）→
+> ② `deploy.sh timer`（02:18 JST・同期サーバーを 1.4.5 のバンドルで再起動・PID 13396・退避は `/opt/tasuki/server.js.bak-20261201-021844`）→
+> ③ track の初回の用意（root。`/var/www/tasuki-track`・`80-track.conf`・validate・reload。退避は `/var/backups/caddy-track-20261201-022005`）→
+> ④ track → poker → topic → roulette → agenda → checkin → landing。
+> 同期サーバーを先にしたのは、#683・#685・#700・#704 で wire が増えるため（[`track/NOTES.md`](track/NOTES.md) の順・上の「[全員を同じ道具へ呼ぶ](#全員を同じ道具へ呼ぶ677)」）。
+> 静的アプリは書体の base 層を作り直しているので全部配り、玄関に 7 枚目の札が出る landing を最後にした。
+> ⚠ **下の「[Bun を上げる](#bun-を上げる)」から 2 点外れた**（利用者の判断）。
+> 1 つ目は、配る元を「本番の中身＋Bun の変更だけ」にせず、未配布の変更と 1 回にまとめたこと（同期サーバーの再起動を 1 回にするため）。
+> 代わりに、同じソースを 1.4.4 でバンドルした控え（PR #719 の枝から作った控えと、マージ後の main を 1.4.4 でバンドルし直したものを `cmp` で比べて一致を確かめた）を VPS の `~/tasuki-release/v480/server.v480-bun144.js` に置き、
+> Bun だけを戻すときは `bun-1.4.4` の実体とこの控えで戻す、とした（`server.js.bak-20261201-021844` は v4.7.1 の同期サーバーなので、Bun だけの切り戻しに使うと新しい画面と食い違う）。
+> 2 つ目は、PR #719 を本番の後でなく前にマージしたこと（配る元を main の HEAD にするため。「配る時の確認の一覧」）。
+> 配る前に、手元の 1.4.5 で同期サーバーの試験（1496 pass）と、1.4.5 でバンドルしたものを本番の形の env で起動した接続の確かめ（Origin・`X-Forwarded-For`・知らない道具の 1008・上限超えの 1009 ほか 8 項目）を済ませた。
+> 配った後は `/proc/<PID>/exe --version` で 1.4.5・NRestarts=0・起動ログ `ai enabled=true`。`pnpm verify:prod --e2e` で 8 本のハッシュ一致・`/ws` 426・e2e:prod 71 passed（track の `@core` 4 本と、`/track/` を並べた `@smoke` 5 本が増えたので、前回の 62 より 9 本多い）。
+> 配布のコマンドは人が端末で流した（root の 2 本は `~/tasuki-release/v480/` に置いたスクリプト）。
 
 > **#668（Caddy 2.11.7 → 2.11.9・同期サーバーの Bun 1.4.3 → 1.4.4・PR #678）は 2026-11-22 の昼に配った**（`v4.7.1`）。
 > 画面とメッセージの形は変わらない（上限を超えたフレームの close のコードだけが 1006 から 1009 になった。Bun の変更で、画面は close のコードを見ない）。
