@@ -5,11 +5,12 @@
  * 記録は端末ローカル（IndexedDB）に閉じるので、誰でも自分の端末の記録を見られる。
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { History as HistoryIcon, Trash2, ArrowLeft } from "lucide-react";
 import type { CompletionRecord } from "@tasuki/timer-core";
 import { Card, SectionHeader } from "./primitives.js";
 import { EmptyHint } from "./components/EmptyHint.js";
+import { ConfirmDialog } from "./components/ConfirmDialog.js";
 import { RecordMarkdownCopy } from "./components/RecordMarkdownCopy.js";
 import { loadRecords, deleteRecord, clearRecords } from "../records/indexeddb.js";
 import { formatDuration, NO_TOPIC_LABEL } from "../records/record-markdown.js";
@@ -37,6 +38,9 @@ export function History({ onBack }: HistoryProps) {
   // 「すべて消す」の確かめ（押してすぐ消さない）と、消すのに失敗したときの知らせ（#671）。
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [clearFailed, setClearFailed] = useState(false);
+  // 消したことを読み上げで知らせ、消えた「すべて消す」の代わりにフォーカスを見出しへ移す。
+  const [cleared, setCleared] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -76,15 +80,27 @@ export function History({ onBack }: HistoryProps) {
         setRecords([]);
         setConfirmingClear(false);
         setClearFailed(false);
+        setCleared(true);
       })
       .catch((e) => {
         console.error("記録の全削除に失敗しました:", e); // log-hygiene:allow ブラウザの devtools 向け
+        setConfirmingClear(false);
         setClearFailed(true);
       });
   };
 
+  // 押した元のボタンが消えるので、フォーカスを見出しへ移す（body に落とさない）
+  useEffect(() => {
+    if (!cleared) return;
+    const heading = rootRef.current?.querySelector("h2");
+    if (heading instanceof HTMLElement) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }, [cleared]);
+
   return (
-    <div className="history">
+    <div className="history" ref={rootRef}>
       <Card className="ui-stack meter-panel-stack">
         <SectionHeader
           icon={HistoryIcon}
@@ -99,6 +115,11 @@ export function History({ onBack }: HistoryProps) {
           }
         />
 
+        {cleared && (
+          <p className="ui-note" role="status">
+            記録をすべて消しました。
+          </p>
+        )}
         {loading ? (
           <p className="history-loading">読み込み中...</p>
         ) : records.length === 0 ? (
@@ -108,29 +129,26 @@ export function History({ onBack }: HistoryProps) {
         ) : (
           <>
           <div className="ui-actions history-clear">
-            {confirmingClear ? (
-              <>
-                <p className="ui-note">この端末の記録をすべて消します。元に戻せません。</p>
-                <button type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={() => setConfirmingClear(false)}>
-                  やめる
-                </button>
-                <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={handleClearAll}>
-                  はい、すべて消す
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="ui-button ui-button--danger ui-button--sm"
-                onClick={() => {
-                  setClearFailed(false);
-                  setConfirmingClear(true);
-                }}
-              >
-                すべて消す
-              </button>
-            )}
+            <button
+              type="button"
+              className="ui-button ui-button--danger ui-button--sm"
+              onClick={() => {
+                setClearFailed(false);
+                setConfirmingClear(true);
+              }}
+            >
+              すべて消す
+            </button>
           </div>
+          <ConfirmDialog
+            open={confirmingClear}
+            title="この端末の記録をすべて消しますか"
+            description="元に戻せません。"
+            confirmLabel="はい、すべて消す"
+            cancelLabel="やめる"
+            onConfirm={handleClearAll}
+            onCancel={() => setConfirmingClear(false)}
+          />
           {clearFailed && (
             <p className="ui-note ui-note--error" role="alert">
               記録を消せませんでした。もう一度お試しください。
@@ -183,8 +201,8 @@ export function History({ onBack }: HistoryProps) {
                       </div>
                     )}
                     {record.members.length > 0 && (
-                      <div>
-                        <dt className="instrument-label">{record.driverCounts === undefined ? "メンバー名" : "ドライバーの回数"}</dt>
+                      <div className="history-fact-wide">
+                        <dt className="instrument-label">{record.driverCounts === undefined ? "メンバー名" : "ドライバー別の回数"}</dt>
                         <dd className="tabular">
                           {record.members
                             .map((name, index) => {

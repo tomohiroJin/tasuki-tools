@@ -100,6 +100,30 @@ describe('HistoryLink（端末の記録への入口）', () => {
   });
 });
 
+describe('HistoryLink の閉じ方', () => {
+  it('Given 開いて道へ進んだ / When Esc を押す / Then 閉じて、フォーカスは「記録を見る」に戻る', () => {
+    render(<HistoryLink roomCode={null} />);
+    openMenu();
+    const first = screen.getAllByRole('link')[0]!;
+    first.focus();
+
+    fireEvent.keyDown(first, { key: 'Escape' });
+
+    expect(screen.queryAllByRole('link')).toEqual([]);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '記録を見る' }));
+  });
+
+  it('Given 開いている / When もう一度ボタンを押す / Then 閉じて、フォーカスはボタンに残る', () => {
+    render(<HistoryLink roomCode={null} />);
+    const button = screen.getByRole('button', { name: '記録を見る' });
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(document.activeElement).toBe(button);
+  });
+});
+
 describe('「記録を見る」の文言', () => {
   it('Given 入口の文言 / When 書体の常用の層に当てる / Then 外れる字は無い', () => {
     expect(outsideBase(['記録を見る', 'の記録'])).toEqual([]);

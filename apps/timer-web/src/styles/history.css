@@ -76,6 +76,13 @@
   }
 }
 
+/* メンバーの名前の行は 1 マスに閉じず全幅（長い名前が折れてもはみ出さない・#671） */
+.history-fact-wide {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .history-fact-muted {
   color: var(--bone-muted);
 }

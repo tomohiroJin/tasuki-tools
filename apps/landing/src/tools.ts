@@ -27,7 +27,7 @@ interface ToolSpec {
   /**
    * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic）は持たない。
    * 玄関の「記録を見る」が、持つ道具の道を `TOOLS` の順に並べる。**玄関は記録を読まない**（件数も出さない）。
-   * #677 から、道具の名前と公開パスは `packages/web-kit/src/room/tool-destinations.ts` にも写しがある。道は玄関だけの項目なのでここに置く）
+   * #677 から、道具の名前と公開パスは `packages/web-kit/src/room/tool-destinations.ts` にも写しがある。道は玄関だけの項目なのでここに置く。
    */
   readonly recordsView?: "history" | "saved";
 }

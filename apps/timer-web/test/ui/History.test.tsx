@@ -185,7 +185,7 @@ describe("History: 担当回数・周回数・すべて消す", () => {
     render(<History onBack={vi.fn()} />);
     const item = (await screen.findAllByRole("listitem"))[0]!;
 
-    expect(within(item).getByText("ドライバーの回数").nextElementSibling?.textContent).toBe("Alice 3回・Bob 1回");
+    expect(within(item).getByText("ドライバー別の回数").nextElementSibling?.textContent).toBe("Alice 3回・Bob 1回");
     expect(within(item).getByText("周回数").nextElementSibling?.textContent).toBe("2周");
   });
 
@@ -195,7 +195,7 @@ describe("History: 担当回数・周回数・すべて消す", () => {
     await screen.findByText("FizzBuzz");
 
     expect(screen.getByText("メンバー名").nextElementSibling?.textContent).toBe("Alice・Bob");
-    expect(screen.queryByText("ドライバーの回数")).toBeNull();
+    expect(screen.queryByText("ドライバー別の回数")).toBeNull();
     expect(screen.queryByText("周回数")).toBeNull();
   });
 
@@ -254,5 +254,68 @@ describe("History: 担当回数・周回数・すべて消す", () => {
     await screen.findByText(/まだ記録がありません/);
 
     expect(screen.queryByRole("button", { name: "すべて消す" })).toBeNull();
+  });
+
+  it("Given 「すべて消す」を押した / When 確かめが出る / Then ダイアログで、取消にフォーカスがあり、やめると押した元へフォーカスが戻る", async () => {
+    mockLoadRecords.mockResolvedValue([baseRecord]);
+    render(<History onBack={vi.fn()} />);
+    await screen.findByText("FizzBuzz");
+    const opener = screen.getByRole("button", { name: "すべて消す" });
+    opener.focus();
+
+    fireEvent.click(opener);
+
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "やめる" }));
+    fireEvent.click(screen.getByRole("button", { name: "やめる" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "すべて消す" }));
+  });
+
+  it("Given 確かめが出ている / When Esc を押す / Then 閉じて何も消えない", async () => {
+    mockLoadRecords.mockResolvedValue([baseRecord]);
+    render(<History onBack={vi.fn()} />);
+    await screen.findByText("FizzBuzz");
+    fireEvent.click(screen.getByRole("button", { name: "すべて消す" }));
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mockClearRecords).not.toHaveBeenCalled();
+  });
+
+  it("Given 全件を消した / When 一覧が空になる / Then 消したことを status で知らせ、フォーカスは見出しへ移る", async () => {
+    mockLoadRecords.mockResolvedValue([baseRecord]);
+    render(<History onBack={vi.fn()} />);
+    await screen.findByText("FizzBuzz");
+    screen.getByRole("button", { name: "すべて消す" }).focus();
+    fireEvent.click(screen.getByRole("button", { name: "すべて消す" }));
+    fireEvent.click(screen.getByRole("button", { name: "はい、すべて消す" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("記録をすべて消しました");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "完了記録の履歴" }));
+  });
+
+  it("Given 消すのが失敗した / When ダイアログが閉じる / Then 押した元へフォーカスが戻る", async () => {
+    mockClearRecords.mockRejectedValue(new Error("boom"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockLoadRecords.mockResolvedValue([baseRecord]);
+    render(<History onBack={vi.fn()} />);
+    await screen.findByText("FizzBuzz");
+    const opener = screen.getByRole("button", { name: "すべて消す" });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole("button", { name: "はい、すべて消す" }));
+
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "すべて消す" }));
+  });
+
+  it("Given 担当回数を持つ記録 / When 名前の行を読む / Then 見出しは「ドライバー別の回数」で、行は全幅の印を持つ", async () => {
+    mockLoadRecords.mockResolvedValue([{ ...baseRecord, driverCounts: [3, 1], rounds: 2 }]);
+    render(<History onBack={vi.fn()} />);
+    const label = await screen.findByText("ドライバー別の回数");
+    expect(label.parentElement?.className).toContain("history-fact-wide");
   });
 });
