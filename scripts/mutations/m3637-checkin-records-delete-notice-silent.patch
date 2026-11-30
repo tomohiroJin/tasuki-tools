@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index d3e05d64..40ad6765 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -64,7 +64,7 @@ export function Records({ roomCode }: { roomCode: string | null }) {
+       return;
+     }
+     setDeleteFailed(false);
+-    setNotice(done);
++    setNotice('');
+     setRecords(result.items);
+     setOpenId(null);
+     // 消した記録の欄は外れるので、見出しへフォーカスを移す

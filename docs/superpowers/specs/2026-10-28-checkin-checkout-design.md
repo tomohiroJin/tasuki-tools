@@ -425,8 +425,8 @@ C（凡例を絵つきにする）は「結局は見比べる」点が変わら�
 ## 補遺（#671: 開いた回を端末に残して見る）
 
 設計の正本は 2026-11-29 の端末の記録の設計（#671・#672）。ここには checkin の実装の要点だけを書く。
-- 残すとき: 札が開いたとき、その場にいた各端末が自分の `localStorage`（`tasuki.checkin.records`・版つき・最大 50 件・古いものから落とす）へ残す。サーバーは関わらない。1 件は `{ id, savedAtMs, title, markdown, seq? }`。`markdown` は §16 のコピーと同じ文字列（同じ関数・同じ時刻）
+- 残すとき: **この画面が開く前（`open`）を見ていて、開いた（`revealed`）に変わるのを見届けた回だけ**（カットインを出す条件と同じ）。最初に受け取った写しが既に開いた回なら残さない（消した記録が入り直しで戻らない・終わった後に入っただけの端末に残さない）。残すのは、その場にいた各端末が自分の `localStorage`（`tasuki.checkin.records`・版つき・最大 50 件・古いものから落とす）へ残す。サーバーは関わらない。1 件は `{ id, savedAtMs, title, markdown, seq? }`。`markdown` は §16 のコピーと同じ文字列（同じ関数・同じ時刻）
 - 二重に残さない: いちばん新しい 1 件とだけ比べ、回の番号（`seq`）と、`markdown` の 1 行目（日時の見出し）を除いた中身が同じで、6 時間以内なら残さない。ルームのコード・ルーム名は記録に残さず、比べにも使わない。保存の層は `src/storage/records.ts`、残す処理は `src/hooks/use-record-reveal.ts`
 - 見る: `/checkin/?view=history`（`&room=` は戻る道だけ・接続しない）。一覧（新しい順）・1 件を開く（読むだけの Markdown・Markdown でコピー・この記録を消す）・すべて消す（確かめてから）・0 件の文言。開いた札のコピーの横の「この端末の記録を見る」から入る。画面は `src/screens/Records.tsx`
 - 端末の保存が使えない（保存禁止・読めない保存）、または書けなかった（容量超過などで `setItem` が投げた）ときは、札の近く（`RevealCopy`）に「この端末には記録を残せません」を出す。記録の画面は、保存が使えないときに同じ一行を出し、0 件の案内（「札が開くと残ります」）は出さない。読めない保存は上書きしない
-- 確かめ方: `tests/records-store.test.ts`・`tests/records.test.tsx`・`tests/router.test.ts`・`e2e/specs/checkin-records.spec.ts`。変異は m3620〜m3631（帯 3620〜3639）
+- 確かめ方: `tests/records-store.test.ts`・`tests/records.test.tsx`・`tests/router.test.ts`・`e2e/specs/checkin-records.spec.ts`。変異は m3620〜m3639（帯 3620〜3639 を使い切った）

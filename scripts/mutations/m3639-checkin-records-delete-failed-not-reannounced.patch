@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index d3e05d64..42c398db 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -60,7 +60,7 @@ export function Records({ roomCode }: { roomCode: string | null }) {
+       // いったん空にしてから入れる（同じ文のままでは、2 回目の失敗が読み上げ直されない）
+       setDeleteFailed(false);
+       setNotice('');
+-      queueMicrotask(() => setDeleteFailed(true));
++      setDeleteFailed(true);
+       return;
+     }
+     setDeleteFailed(false);
