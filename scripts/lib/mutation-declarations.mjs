@@ -16285,4 +16285,12 @@ export const MUTATIONS = [
     tests: ["tests/records-room.test.tsx"],
     note: RESERVED_3580_3619 + " " + "#672。すべて消した後、キーボード操作のフォーカスが失われる。",
   },
+  {
+    id: 3605,
+    label: "「この端末の記録を見る」が同じタブで開く（target=_blank を外す）",
+    patch: "m3605-roulette-history-link-same-tab.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/records-room.test.tsx"],
+    note: RESERVED_3580_3619 + " " + "#671。ルームの画面から記録へ移ると接続が切れて席を外れる。",
+  },
 ];
