@@ -312,6 +312,20 @@
 .builder-saved-pick:hover {
   background: var(--felt-lift);
 }
+.builder-recent-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--felt-sink);
+  color: var(--ivory);
+}
 .builder-saved-name {
   overflow: hidden;
   font-size: var(--font-size-sm);
@@ -344,4 +358,19 @@
 .builder-total-chunk {
   display: inline-block;
   white-space: nowrap;
+}
+
+/* 「前に使ったシナリオ」の置き換え・すべて消すの確かめ（#672）。サンプルの置き換えの確かめと同じ並び */
+.builder-recent-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.builder-recent-confirm {
+  padding: var(--space-4);
+  border: 1px solid var(--rose-edge);
+  border-radius: var(--radius-lg);
+  background: var(--felt-900);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 }

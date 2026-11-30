@@ -1,0 +1,22 @@
+# 変異 3554: agenda-record-untitled-fallback-off
+#
+# 検出を期待するテスト:
+#   - tests/record-of.test.ts
+#
+# #671。名前の無い会の記録が、見出しの無い行になる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3554-*.patch
+# 復元: git apply -R scripts/mutations/m3554-*.patch
+diff --git a/apps/agenda-web/src/record-of.ts b/apps/agenda-web/src/record-of.ts
+--- a/apps/agenda-web/src/record-of.ts
++++ b/apps/agenda-web/src/record-of.ts
+@@ -16,7 +16,7 @@
+   return {
+     id: `r-${savedAtMs}`,
+     savedAtMs,
+-    title: title === '' ? RECORDS_UNTITLED : title,
++    title: title,
+     markdown: summaryMarkdown(view, at),
+   };
+ }

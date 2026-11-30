@@ -1,0 +1,12 @@
+diff --git a/apps/roulette-web/src/components/RecentSection.tsx b/apps/roulette-web/src/components/RecentSection.tsx
+index c398b3f1..46939a7c 100644
+--- a/apps/roulette-web/src/components/RecentSection.tsx
++++ b/apps/roulette-web/src/components/RecentSection.tsx
+@@ -139,7 +139,6 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
+                   announce(ok ? RECENT_DELETED_ALL_TEXT : RECENT_DELETE_FAILED);
+                   setAsking(false);
+                   // 押したボタンは消える（成功なら一覧も）ので、残る見出しへフォーカスを移す（記録の画面の DeleteAll と同じ作法）
+-                  setFocusRow({ id: null });
+                 }}
+               >
+                 {RECENT_DELETE_ALL_YES}

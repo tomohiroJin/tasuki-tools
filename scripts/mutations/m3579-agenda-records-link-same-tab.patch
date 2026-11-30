@@ -1,0 +1,22 @@
+# 変異 3579: agenda-records-link-same-tab
+#
+# 検出を期待するテスト:
+#   - tests/records-on-finish.test.tsx
+#
+# #671。「この端末の記録を見る」が同じタブで開き、ルームの接続が切れて席を外れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3579-*.patch
+# 復元: git apply -R scripts/mutations/m3579-*.patch
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -162,7 +162,7 @@
+             <SummaryTable view={view} />
+             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} />}
+             {historyHref !== undefined && (
+-              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
++              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref}>
+                 {RECORDS_LINK}
+               </a>
+             )}

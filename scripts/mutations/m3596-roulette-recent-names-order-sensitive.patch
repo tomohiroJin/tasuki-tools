@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/storage/recent.ts b/apps/roulette-web/src/storage/recent.ts
+index ad3e25a1..0342f872 100644
+--- a/apps/roulette-web/src/storage/recent.ts
++++ b/apps/roulette-web/src/storage/recent.ts
+@@ -60,7 +60,7 @@ export function sameContent(a: RecentContent, b: RecentContent): boolean {
+     a.method === b.method &&
+     a.pickCount === b.pickCount &&
+     a.names.length === b.names.length &&
+-    a.names.every((n) => b.names.some((m) => sameMemberName(n, m)))
++    a.names.every((n, i) => sameMemberName(n, b.names[i] ?? ''))
+   );
+ }
+ 

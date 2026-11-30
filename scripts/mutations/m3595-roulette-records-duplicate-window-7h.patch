@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/storage/records.ts b/apps/roulette-web/src/storage/records.ts
+index 9b046fd3..93dbef81 100644
+--- a/apps/roulette-web/src/storage/records.ts
++++ b/apps/roulette-web/src/storage/records.ts
+@@ -60,7 +60,7 @@ export function loadRecords(storage: Storage | null): ResultRecord[] {
+ }
+ 
+ /** 同じ結果とみなす間（いちばん新しい 1 件を残してからこの間は、同じ中身を残さない） */
+-export const DUPLICATE_WINDOW_MS = 6 * 60 * 60 * 1000;
++export const DUPLICATE_WINDOW_MS = 7 * 60 * 60 * 1000;
+ 
+ /**
+  * 日時を除いた中身。Markdown の 1 行目は見出しと書き出した日時（`## … （YYYY-MM-DD HH:MM）`）なので、除いて比べる。

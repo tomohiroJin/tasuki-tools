@@ -40,7 +40,8 @@
 }
 
 /* 数字は桁の幅を揃える（毎秒変わっても横に揺れない） */
-.track-digits {
+.track-digits,
+.track-ghost-digits {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -62,9 +63,24 @@
 }
 
 /* ── 知らせ ───────────────────────────────────────────────── */
+/* **下端に留める**（#706）。知らせ（長く続いた・離れていた・再開）は出入りする。段組みの前の流れに置くと、出入りのたびに
+   下の左の列ごと押し下げて開始のボタンの位置が動く。そこで DOM の上でページの最後（段組みの後）に置き、`position: sticky; bottom: 0`
+   で下端に留める（`packages/ui` の `.ui-actions--dock` と同じ作り。`fixed` は帯の高さぶんの余白を部品が知れない。sticky なら
+   最下部までスクロールすると帯の上に中身が出る）。流れの最後なので左の列を押し下げず、Tab の順は見た目の下端と合う。
+   z-index は dock と同じ 1（招待の QR の吹き出し z 5 を覆わない） */
 .track-notices {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: grid;
   gap: var(--space-3);
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  inline-size: 100%;
+  padding-block-end: env(safe-area-inset-bottom);
+  /* 画面が低いと帯が画面を占め、帯の上の文がどこまでスクロールしても見えなくなる。帯の中でスクロールさせる */
+  max-block-size: 50dvh;
+  overflow-y: auto;
 }
 .track-notice {
   display: flex;
@@ -91,29 +107,67 @@
 }
 
 /* ── いまやっていること ───────────────────────────────────── */
-.track-now-idle {
+/* 状態で高さを変えない（#706）。実物と見えない場所取りを同じ格子の同じ場所に重ね、高いほうの高さを取る */
+.track-now-body {
+  display: grid;
+}
+.track-now-body > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.track-now-ghosts {
+  display: grid;
+  visibility: hidden;
+  pointer-events: none;
+}
+.track-now-ghosts > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* 場所取りの字は content で出す（DOM に文を置かない） */
+.track-ghost::before {
+  content: attr(data-ghost);
+}
+.track-now-idle,
+.track-ghost-idle {
   color: var(--ivory-dim);
 }
-.track-now-name {
+.track-now-name,
+.track-ghost-name {
   color: var(--ivory);
   font-size: var(--font-size-lg);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.track-now-elapsed {
+/* 長い作業名は 2 行で打ち切る（全文は DOM と title に残る）。折り返して場所取りより高くなると下の欄が下がる。
+   場所取りの名前の行は常に 2 行分の高さを取る */
+.track-now-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.track-ghost-name {
+  min-block-size: calc(2 * 1lh);
+}
+.track-now-elapsed,
+.track-ghost-elapsed {
   color: var(--gold-bright);
   font-size: var(--font-size-xl);
   line-height: var(--line-tight);
 }
-.track-now-actions {
+.track-now-actions,
+.track-ghost-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
 }
-.track-now-actions .ui-button {
+.track-now-actions .ui-button,
+.track-ghost-actions .track-ghost-button {
   flex: 1 1 auto;
 }
-.track-undo {
+.track-undo,
+.track-ghost-undo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -123,7 +177,49 @@
   color: var(--ivory);
   font-size: var(--font-size-sm);
 }
-.track-undo-remaining {
+/* 取り消しが出ていないときも場所を取る（見えず・押せない。`aria-hidden`・`inert` も付く） */
+.track-ghost-undo {
+  visibility: hidden;
+}
+/* 取り消しの場所取りの文は、全部を同じ格子の同じ場所に重ねる（いちばん幅・高さのある文が行を決める） */
+.track-ghost-undo-notes {
+  display: grid;
+}
+.track-ghost-undo-notes > * {
+  grid-area: 1 / 1;
+}
+/* 取り消しの行の場所取りと本物を同じ場所に重ねる。本物は上端に置く（場所取りのほうが高くても中が動かない） */
+.track-undo-slot {
+  display: grid;
+}
+.track-undo-slot > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  align-self: start;
+}
+/* 場所取りのボタン（`.ui-button` を付けない。本物のボタンの数・位置を測る試験に当たらないように、寸法だけを同じにする） */
+.track-ghost-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6rem;
+  min-height: var(--tap-target);
+  padding: 0 1.4rem;
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: var(--line-tight);
+}
+.track-ghost-button--sm {
+  min-height: 2.25rem;
+  padding-inline: var(--space-4);
+  font-size: var(--font-size-xs);
+}
+.track-undo-remaining,
+.track-ghost-undo-remaining {
   color: var(--ivory-dim);
   font-variant-numeric: tabular-nums;
 }

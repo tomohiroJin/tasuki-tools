@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/components/NowPanel.tsx b/apps/track-web/src/components/NowPanel.tsx
+index 60290ee0..119d5ef9 100644
+--- a/apps/track-web/src/components/NowPanel.tsx
++++ b/apps/track-web/src/components/NowPanel.tsx
+@@ -82,7 +82,7 @@ export function NowPanel({ view, nowMs, undoSeconds, canOperate, onStop, onBreak
+           </div>
+         ) : (
+           <div className="ui-stack">
+-            <p className={isUnnamed(running) ? 'track-now-name track-name--unnamed' : 'track-now-name'} title={nameOf(running)}>
++            <p className={isUnnamed(running) ? 'track-now-name track-name--unnamed' : 'track-now-name'}>
+               {nameOf(running)}
+             </p>
+             <p className="track-now-elapsed">

@@ -1,0 +1,22 @@
+# 変異 3547: agenda-records-empty-markdown-accepted
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。中身の無い記録が一覧に並ぶ。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3547-*.patch
+# 復元: git apply -R scripts/mutations/m3547-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -38,7 +38,7 @@
+   if (typeof id !== 'string' || id === '' || id.length > MAX_ID) return null;
+   if (typeof savedAtMs !== 'number' || !Number.isFinite(savedAtMs)) return null;
+   if (typeof title !== 'string' || title.length > MAX_TEXT) return null;
+-  if (typeof markdown !== 'string' || markdown === '' || markdown.length > MAX_TEXT) return null;
++  if (typeof markdown !== 'string' || markdown.length > MAX_TEXT) return null;
+   return { id, savedAtMs, title, markdown };
+ }
+ 

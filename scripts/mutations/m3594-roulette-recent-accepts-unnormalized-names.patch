@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/storage/recent.ts b/apps/roulette-web/src/storage/recent.ts
+index ad3e25a1..76fcab0e 100644
+--- a/apps/roulette-web/src/storage/recent.ts
++++ b/apps/roulette-web/src/storage/recent.ts
+@@ -49,7 +49,7 @@ function parseGroup(raw: unknown): RecentGroup | null {
+   const { id, usedAtMs, names, pickCount, method } = raw;
+   if (typeof id !== 'string' || id === '') return null;
+   if (typeof usedAtMs !== 'number' || !Number.isFinite(usedAtMs)) return null;
+-  if (!Array.isArray(names) || names.length < 1 || names.length > MAX_GUESTS || !names.every(validName)) return null;
++  if (!Array.isArray(names) || names.length < 1 || names.length > MAX_GUESTS) return null;
+   if (!isMethod(method) || !validPickCount(pickCount)) return null;
+   return { id, usedAtMs, names: names as string[], pickCount, method };
+ }

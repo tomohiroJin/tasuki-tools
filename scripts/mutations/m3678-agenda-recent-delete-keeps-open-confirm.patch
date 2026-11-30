@@ -1,0 +1,21 @@
+# 変異 3678: agenda-recent-delete-keeps-open-confirm
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。消したシナリオを、確かめから戻せてしまう。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3678-*.patch
+# 復元: git apply -R scripts/mutations/m3678-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -179,7 +179,6 @@
+                 aria-label={recentRemoveLabel(name)}
+                 onClick={() => {
+                   // 戻すの確かめを開いたままその行を消すと、消した行を戻せてしまう。確かめは閉じる
+-                  if (pendingItem?.id === item.id) setAsking(null);
+                   run((storage) => deleteRecent(storage, item.id), RECENT_REMOVED_NOTE, index);
+                 }}
+               >

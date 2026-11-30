@@ -11,6 +11,7 @@ import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { ConnectionBanner, LoadingView, RoomGoneView, RoomJoiningView, useHubRedirect, usePrefersReducedMotion, RoomCallNotice } from '@tasuki/web-kit/room';
 import { ModePanel } from '../components/ModePanel';
 import { PeoplePanel } from '../components/PeoplePanel';
+import { RecentSection } from '../components/RecentSection';
 import { RegularsSection } from '../components/RegularsSection';
 import { ResultCopy } from '../components/ResultCopy';
 import { Stage } from '../components/Stage';
@@ -40,6 +41,10 @@ import {
 import { motionNamesOf, pickStopsMs } from '@tasuki/roulette-core';
 import { batchNoticeText, planBatch, restoreOf } from '../regulars-view';
 import type { RegularGroup } from '../storage/regulars';
+import type { RecentGroup } from '../storage/recent';
+import { useRecent, useRememberSpin } from '../hooks/use-recent';
+import { modeKeptText, restoreSettingsOf } from '../recent-view';
+import { recordableOf } from '../result-record';
 import { usePressMotion } from '../hooks/use-press-motion';
 import { pressButtonOf, pressCaptionOf, pressStopOfView, withPressStop } from '../press-view';
 
@@ -67,6 +72,9 @@ function useNowMs(receivedAt: number, wakeAts: readonly number[]): number {
 
 export function RouletteRoom({ roomCode }: { roomCode: string }) {
   const sync = useRouletteSync(roomCode);
+  const recent = useRecent();
+  // 新しい回転が始まったのを見たら、その場の名前・決め方・選ぶ人数を残す（操作した端末に限らず、その場にいた各端末が残す）
+  const startedSeqs = useRememberSpin(sync.roulette, recent.remember);
   const reducedMotion = usePrefersReducedMotion();
 
   // 玄関へ戻す。抜けた・外されたときは理由を運ぶ（玄関が告知を出す・#290）。
@@ -188,16 +196,26 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
   // 結果のコピー（#676）。結果の札が出ているときだけ。札と同じ局面・人数の値から作る
   const result = resultOf({ view: current, phase, revealed, order });
   // いつものメンツを入れる（#458）。知らせは押した時点の状態から、サーバーと同じ関数で組む（通信に返事は無い）
-  const insertRegular = (group: RegularGroup): string => {
+  const insertNames = (names: readonly string[]): string => {
     // 外れている名簿・ゲストの行はサーバーの addMany がとばすだけなので、同じ名前の行は入れ直す（#469）
-    const restore = restoreOf(people.rows, group.members);
-    const text = batchNoticeText(planBatch({ view: received, members, names: group.members }), {
+    const restore = restoreOf(people.rows, names);
+    const text = batchNoticeText(planBatch({ view: received, members, names }), {
       restored: restore.ids.length,
       blocked: restore.blocked,
     });
-    sync.addGuests(group.members);
+    sync.addGuests(names);
     for (const id of restore.ids) sync.setIncluded(id, true);
     return text;
+  };
+  const insertRegular = (group: RegularGroup): string => insertNames(group.members);
+  // 最近のメンツ（#672）。名前はいつものメンツと同じ道で入れ、決め方・選ぶ人数はいまと違うものだけ直す（新しい通信は作らない）
+  const restoreRecent = (group: RecentGroup): string => {
+    const text = insertNames(group.names);
+    const settings = restoreSettingsOf(group, received, order?.inRound === true);
+    if (settings.mode !== null) sync.setMode(settings.mode);
+    if (settings.pickCount !== null) sync.setPickCount(settings.pickCount);
+    // 順番に回す回の途中は決め方を戻せない（サーバーも拒む）ので、知らせの末尾でそう伝える
+    return modeKeptText(text, group, received, order?.inRound === true);
   };
 
   return (
@@ -236,7 +254,15 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
             captionHidden={pressCaption?.hidden ?? ''}
           />
           <div className="ui-workspace-side roulette-side">
-            {result !== null && <ResultCopy key={`${result.seq}-${result.names.length}`} result={result} />}
+            {result !== null && (
+              <ResultCopy
+                key={`${result.seq}-${result.names.length}`}
+                result={result}
+                roomCode={roomCode}
+                // 端末の記録に残すのは、この端末が回転の始まりを見ていた回で、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
+                recordable={startedSeqs.has(result.seq) && recordableOf({ view: current, order, result })}
+              />
+            )}
             {/* 脇は 決め方 → 入る人（#401 順番に回す T9）。決め方ごとの設定と進み具合は決め方の面だけが持つ */}
             <ModePanel
               mode={mode}
@@ -256,11 +282,21 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
               onRemoveGuest={sync.removeGuest}
               onAddGuest={sync.addGuest}
               regulars={
-                <RegularsSection
-                  locked={locked}
-                  people={people.rows}
-                  onInsert={insertRegular}
-                />
+                <>
+                  <RegularsSection
+                    locked={locked}
+                    people={people.rows}
+                    onInsert={insertRegular}
+                  />
+                  <RecentSection
+                    groups={recent.groups}
+                    unavailable={recent.unavailable}
+                    locked={locked}
+                    onRestore={restoreRecent}
+                    onRemove={recent.remove}
+                    onRemoveAll={recent.removeAll}
+                  />
+                </>
               }
             />
           </div>

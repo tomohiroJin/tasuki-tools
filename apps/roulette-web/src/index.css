@@ -824,3 +824,69 @@
   font-family: var(--font-mono);
   resize: vertical;
 }
+
+/* この端末の記録（#671）。一覧は罫の箱の縦並び、1 行は [日時・見出し][開く]（狭い幅では開くが次の行へ） */
+.roulette-history-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roulette-history-item {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.roulette-history-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.roulette-history-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roulette-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.roulette-history-markdown {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+.roulette-history-status {
+  margin: 0;
+  min-height: 1lh;
+}
+.roulette-history-confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+.roulette-history-confirm-text {
+  margin: 0;
+}
+.roulette-result-history {
+  width: 100%;
+}
+
+/* 前に使ったメンツ（#672）。いつものメンツの区画（.roulette-regulars）の中ではなく、同じ親（.roulette-people）の兄弟の区画。
+   区画の形（罫・上の余白・最小幅）はいつものメンツと同じで、縦の間は親の grid の gap が持つ。
+   札・見出し・知らせの見た目は中の部品の class（.roulette-regulars-*）を共有する。 */
+.roulette-recent {
+  min-inline-size: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+/* 名前の列は長いので折り返さず省く */
+.roulette-recent-names {
+  flex: 1 1 8em;
+}

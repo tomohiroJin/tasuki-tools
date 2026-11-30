@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/rotation-status.ts b/apps/timer-web/src/ui/rotation-status.ts
+index 794ddd2e..de6cb769 100644
+--- a/apps/timer-web/src/ui/rotation-status.ts
++++ b/apps/timer-web/src/ui/rotation-status.ts
+@@ -87,7 +87,7 @@ export function computeRotationStatus(args: {
+       participantId: member.participantId,
+       name: member.label,
+       order: random ? null : i + 1,
+-      isNavigator: navigatorIndex !== null && i === navigatorIndex,
++      isNavigator: navigatorIndex !== null && i !== navigatorIndex,
+       turnsAway,
+       isCurrent,
+       isNext: nextIndex !== null && i === nextIndex,

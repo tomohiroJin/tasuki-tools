@@ -21,7 +21,8 @@ export interface RouletteResult {
   seq: number;
 }
 
-const MODE_NAME: Record<RouletteMode, string> = {
+/** 決め方の名前。記録の見出し（`result-record.ts`）も使う */
+export const MODE_NAME: Record<RouletteMode, string> = {
   once: MODE_ONCE,
   order: MODE_ORDER,
   press: MODE_PRESS,

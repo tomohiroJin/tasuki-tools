@@ -1,0 +1,23 @@
+# 変異 3557: agenda-run-record-not-saved
+#
+# 検出を期待するテスト:
+#   - tests/records-on-finish.test.tsx
+#
+# #671。進行が終わっても端末に記録が残らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3557-*.patch
+# 復元: git apply -R scripts/mutations/m3557-*.patch
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+index 098f9a16..1653bc2d 100644
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -95,7 +95,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate,
+   useEffect(() => {
+     if (summaryAt === null || !sawUnfinished) return;
+     const storage = deviceStorage();
+-    const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
++    const result = storage !== null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
+     setRecordFailed(result === null || !result.ok);
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [summaryAt]);

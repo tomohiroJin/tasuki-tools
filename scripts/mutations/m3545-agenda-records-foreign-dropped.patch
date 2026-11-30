@@ -1,0 +1,22 @@
+# 変異 3545: agenda-records-foreign-dropped
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。読めなかった項目が、記録を残した拍子に消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3545-*.patch
+# 復元: git apply -R scripts/mutations/m3545-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -81,7 +81,7 @@
+   const valid = validItems(r.rawItems);
+   if (isRepeat(valid[0], record)) return { ok: true, items: valid };
+   const kept = [{ ...record, id: uniqueId(record.id, valid) }, ...valid].sort((a, b) => b.savedAtMs - a.savedAtMs).slice(0, MAX_RECORDS);
+-  const foreign = r.rawItems.filter((it) => parseItem(it) === null);
++  const foreign: unknown[] = [];
+   if (!writeList(storage, RECORDS_KEY, [...foreign, ...kept])) return { ok: false, reason: 'write-failed' };
+   return { ok: true, items: kept };
+ }

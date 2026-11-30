@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/hooks/use-records.ts b/apps/roulette-web/src/hooks/use-records.ts
+index 7a9993aa..260c1f2f 100644
+--- a/apps/roulette-web/src/hooks/use-records.ts
++++ b/apps/roulette-web/src/hooks/use-records.ts
+@@ -25,7 +25,7 @@ export function useSaveRecord(record: ResultRecord, enabled: boolean): boolean {
+   const done = useRef(false);
+   const [failed, setFailed] = useState(false);
+   useEffect(() => {
+-    if (!enabled || done.current) return;
++    if (done.current) return;
+     done.current = true;
+     setFailed(!addRecord(safeLocalStorage(), record).ok);
+     // 記録は最初に出したときの 1 度だけ使う

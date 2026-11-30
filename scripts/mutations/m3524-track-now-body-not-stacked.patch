@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index ceb831c5..9390fd4d 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -105,7 +105,7 @@
+   display: grid;
+ }
+ .track-now-body > * {
+-  grid-area: 1 / 1;
++  grid-area: auto;
+   min-width: 0;
+ }
+ .track-now-ghosts {

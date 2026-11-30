@@ -31,11 +31,11 @@ describe("driverNames", () => {
 
   it.each([
     // currentIndex, nextIndex, navigatorEnabled, previousDriverIndex → 今・次・ナビ
-    [1, 2, true, 0, { current: "いずみ", next: "うた", navigator: "あや" }],
-    [0, 1, true, 2, { current: "あや", next: "いずみ", navigator: "うた" }],
-    [1, null, true, 0, { current: "いずみ", next: "—", navigator: "あや" }],
-    [1, 2, false, 0, { current: "いずみ", next: "うた", navigator: null }],
-    [5, 9, true, null, { current: "—", next: "—", navigator: null }],
+    [1, 2, true, 0, { current: "いずみ", next: "うた", navigator: "あや", navigatorIndex: 0 }],
+    [0, 1, true, 2, { current: "あや", next: "いずみ", navigator: "うた", navigatorIndex: 2 }],
+    [1, null, true, 0, { current: "いずみ", next: "—", navigator: "あや", navigatorIndex: 0 }],
+    [1, 2, false, 0, { current: "いずみ", next: "うた", navigator: null, navigatorIndex: null }],
+    [5, 9, true, null, { current: "—", next: "—", navigator: null, navigatorIndex: null }],
   ] as const)("今 %i・次 %s・ナビ有効 %s・直前 %s", (currentIndex, nextIndex, navigatorEnabled, previousDriverIndex, expected) => {
     expect(at(currentIndex, nextIndex, navigatorEnabled, previousDriverIndex)).toEqual(expected);
   });
@@ -61,6 +61,18 @@ describe("driverNames", () => {
     ).toBe(expected);
   });
 
+  // 帯のナビの印は、名前と同じ席を指す（帯の側で別に計算しない）。名前が出ないときは席も null
+  it.each([
+    ["直前の席（いずみ）", 1, [null, null, null], 1],
+    ["見送り中で務められない", 1, [null, "stood-down", null], null],
+    ["輪の外の添字", 7, [null, null, null], null],
+    ["直前が分からない", null, [null, null, null], null],
+  ] as const)("ナビの席の添字: %s", (_label, previousDriverIndex, skipReasons, expected) => {
+    expect(
+      driverNames({ names, skipReasons, currentIndex: 2, nextIndex: 0, previousDriverIndex, navigatorEnabled: true }).navigatorIndex,
+    ).toBe(expected);
+  });
+
   it("輪が空なら、今も次も — でナビは無い", () => {
     expect(
       driverNames({ names: [], skipReasons: [], currentIndex: 0, nextIndex: null, previousDriverIndex: null, navigatorEnabled: true }),
@@ -68,6 +80,7 @@ describe("driverNames", () => {
       current: "—",
       next: "—",
       navigator: null,
+      navigatorIndex: null,
     });
   });
 });

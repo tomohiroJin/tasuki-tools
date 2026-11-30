@@ -1,0 +1,21 @@
+# 変異 3565: agenda-router-history-path-without-room
+#
+# 検出を期待するテスト:
+#   - tests/router.test.ts
+#
+# #671。終了の一覧から記録の画面へ行くと、ルームへ戻れない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3565-*.patch
+# 復元: git apply -R scripts/mutations/m3565-*.patch
+diff --git a/apps/agenda-web/src/router.ts b/apps/agenda-web/src/router.ts
+--- a/apps/agenda-web/src/router.ts
++++ b/apps/agenda-web/src/router.ts
+@@ -29,7 +29,6 @@
+ /** 「この端末の記録」への URL。ルームの画面から行くときは、戻る道のためにコードを運ぶ。 */
+ export function historyPathFor(roomCode: string | null): string {
+   const params = new URLSearchParams({ view: HISTORY_VIEW });
+-  if (roomCode !== null) params.set('room', roomCode);
+   return `${BASE}/?${params.toString()}`;
+ }
+ 

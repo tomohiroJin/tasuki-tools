@@ -1,0 +1,22 @@
+# 変異 3672: agenda-recent-unavailable-not-noted
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。覚えられないのに、利用者に知らされない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3672-*.patch
+# 復元: git apply -R scripts/mutations/m3672-*.patch
+diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
+--- a/apps/agenda-web/src/screens/AgendaRoom.tsx
++++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
+@@ -153,7 +153,7 @@
+     sawIdleRef.current = false;
+     const storage = deviceStorage();
+     const result = storage === null ? null : rememberRecent(storage, inputFromView(view));
+-    setRecentUnavailable(result === null || !result.ok);
++    setRecentUnavailable(false);
+     // 開始前から進行へ変わった 1 度だけ（延長・次へで写しが変わっても、位相が変わらなければ動かさない）
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [phase]);

@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index 0de0cf67..62accd13 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -141,7 +141,7 @@
+ .track-now-name {
+   display: -webkit-box;
+   -webkit-box-orient: vertical;
+-  -webkit-line-clamp: 2;
++  -webkit-line-clamp: none;
+   overflow: hidden;
+ }
+ .track-ghost-name {

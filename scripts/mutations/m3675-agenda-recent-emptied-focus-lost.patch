@@ -1,0 +1,22 @@
+# 変異 3675: agenda-recent-emptied-focus-lost
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。最後の 1 件を消すと、フォーカスが失われる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3675-*.patch
+# 復元: git apply -R scripts/mutations/m3675-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -114,7 +114,7 @@
+     setItems(result.items);
+     setFailed(false);
+     setNotice(note);
+-    if (result.items.length === 0) onEmptied();
++    if (false) onEmptied();
+     else setFocusIndex(index);
+   };
+   const run = (action: (storage: Storage) => RecentResult, note: string, index: number): void => {
