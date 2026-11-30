@@ -4,7 +4,7 @@
  * 呼び出しは 2 つある。`scripts/local-check.mjs`（check:fast の知らせ）と、`gh pr create` の直前に聞く
  * Claude Code のフック（`scripts/lib/prior-pr-hook.mjs`）。**引き方はここの 1 つだけ**にする。
  *
- * 引き方（`AGENTS.md`「作業の始めに」と同じ）:
+ * 引き方（`docs/guides/procedures/prior-work.md` と同じ。規則は `AGENTS.md`「作業の始めに」）:
  * - PR: 題と本文に `#<番号>` があり、後ろに数字が続かないもの（`#504` は `#5040` や本文の「2,480」に当たらない）
  * - 枝: `git ls-remote --heads origin`。**`git fetch` はしない**（共有のリモート追跡の参照を消さない。`scripts/lib/base-freshness.mjs`）
  * - 自分の枝と、その枝の PR は除く

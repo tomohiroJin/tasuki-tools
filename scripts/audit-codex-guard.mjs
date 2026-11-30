@@ -12,7 +12,7 @@
  * ## 何を見ていないか
  *
  * - **Codex が実際にフックを走らせるかは見ない。** プロジェクトの信頼と `/hooks` でのフックの信頼は利用者の手元の状態で、
- *   リポジトリからは見えない（`docs/guides/development.md`「Codex で作業するとき」）。実測は #578 の PR に記録した（原則 VII）
+ *   リポジトリからは見えない（`docs/guides/development-environments.md`「Codex で作業するとき」）。実測は #578 の PR に記録した（原則 VII）
  * - **手元の設定（`~/.codex/config.toml` の `[features] hooks = false` ほか）は見ない**
  * - **判定がコマンドを正しく読むかは見ない。** それは `scripts/lib/agent-guard.test.mjs` の役目
  *

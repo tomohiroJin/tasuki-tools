@@ -175,7 +175,7 @@ pnpm test    # 全パッケージのテストを実行する
 
 - [`AGENTS.md`](AGENTS.md) — AI エージェント向けの絶対規則と二本柱
 - [`docs/README.md`](docs/README.md) — 文書地図（目的別の入口）
-- [`docs/guides/development.md`](docs/guides/development.md) — 起動・テスト・検査の詳しい手順
+- [`docs/guides/development.md`](docs/guides/development.md) — 起動・テストの流し方と、検査・CI・依存の更新ほかの手順への入口
 
 バックログは GitHub Issues で管理しています。
 

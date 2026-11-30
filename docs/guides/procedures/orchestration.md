@@ -24,13 +24,13 @@
 - 作業ごとに専用の作業ツリー（`git worktree add`）を切る。**同じ作業ツリーを 2 者が触る形にしない**
   （片方の復元が、もう片方の実験の途中を消す。読むだけのつもりのレビューも変異検査を流すと書き換える）
 - 依存の入れ方は、置き場で分かれる。作業ツリーを切ったら、依存を入れる前に、**その作業ツリーに対して `stat -f` で 9p かどうかを測る**
-  （`docs/guides/development.md`「9p 越しで実行するときは依存の実体を逃がす」）。
+  （`docs/guides/development-environments.md`「9p 越しで実行するときは依存の実体を逃がす」）。
   - **9p の上**: 依存の実体を逃がす手順に従う。逃がし先は作業ツリーごとに分ける（同「落とし穴 5 つ」）。`--store-dir` だけでは実体は 9p に作られ、遅い
   - **9p でない置き場**（コンテナ側に切った作業ツリー）: ストアを共有して `pnpm install --frozen-lockfile --offline --store-dir "$(pnpm -C <元の作業ツリー> store path)"`
     （`docs/guides/procedures/mutations.md` の手順 5）
   - どちらの場合も、サブエージェントに素の `pnpm install` を打たせない（置き場が既定に戻る）
 - 長い実行（E2E 全件・変異の全件・撮影の比較）は**まとめ役が流す**。ポートが衝突するのは E2E と dev サーバーだけで、
-  単体テストは並べて流せるが、高負荷では vitest のワーカーが起動しないことがある（「未実行」であって失敗ではない。`docs/guides/development.md` の高負荷の項）。並べる数を絞り、未実行と失敗を分けて数える。サブエージェントに禁じた作業（E2E・実画面・PR・マージ）は、禁じた側の TODO になる
+  単体テストは並べて流せるが、高負荷では vitest のワーカーが起動しないことがある（「未実行」であって失敗ではない。`docs/guides/ci.md`「手元でまとめて流す」の高負荷の項）。並べる数を絞り、未実行と失敗を分けて数える。サブエージェントに禁じた作業（E2E・実画面・PR・マージ）は、禁じた側の TODO になる
 - 一時ファイルの置き場は作業ツリー内の `tmp/` と決めて指示に書く
 
 ## 3. サブエージェントへの指示に毎回書くこと
@@ -109,7 +109,7 @@
   マージ後に ISSUE の state を見る
 - 積み上げの PR の扱い（`--delete-branch` を使わない）は [`docs/guides/pr-granularity.md`](../pr-granularity.md) の「派生した作業の扱い」
 - squash マージした PR は、`git merge-base --is-ancestor` では未マージに見える。`gh pr view` の state で見る
-- CI の結果の読み方（headSha から読む・check-runs が全部 completed か）は [`docs/guides/development.md`](../development.md) の「CI の結果を読むとき」
+- CI の結果の読み方（headSha から読む・check-runs が全部 completed か）は [`docs/guides/ci.md`](../ci.md) の「CI の結果を読むとき」
 - 採点を伴うレビュー（Claude Code の `/code-review`）が走っている間は、指摘を直さない。直ったあとの状態が採点され、指摘が空振りになる
 - Claude Code では、自前の敵対的レビューが「直す 0 件」で終わった後でも、PR ごとに `/code-review` を流す。#482 で `/code-review` の結果（件数か、直した中身）を PR 本文に書いた 18 本（#602 と、第一陣 7・第二陣 4・第三陣 6。書いていないのは #615 だけ）のすべてで、自前のレビューが拾わなかった実在の指摘が出た（`docs/retrospectives/2026-11-18-issue-482-architecture-cleanup.md` の罠 1）。
   運びの順は、実装 → 自前の敵対的レビュー → PR → `/code-review` → 直し → 直した差分のレビュー、を最初から計画に入れる
