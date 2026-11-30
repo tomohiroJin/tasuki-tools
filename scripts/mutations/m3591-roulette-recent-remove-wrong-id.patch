@@ -1,13 +1,13 @@
 diff --git a/apps/roulette-web/src/components/RecentSection.tsx b/apps/roulette-web/src/components/RecentSection.tsx
-index 0695a62e..4f78f927 100644
+index c398b3f1..1f8448a8 100644
 --- a/apps/roulette-web/src/components/RecentSection.tsx
 +++ b/apps/roulette-web/src/components/RecentSection.tsx
-@@ -66,7 +66,7 @@ export function RecentSection({ groups, locked, onRestore, onRemove }: Props) {
-                   type="button"
-                   className="ui-button ui-button--secondary ui-button--sm"
-                   aria-label={recentDeleteLabel(names)}
--                  onClick={() => setNotice(onRemove(g.id).ok ? recentDeletedText(names) : RECENT_DELETE_FAILED)}
-+                  onClick={() => setNotice(onRemove(g.id + 'x').ok ? recentDeletedText(names) : RECENT_DELETE_FAILED)}
-                 >
-                   {RECENT_DELETE_BUTTON}
-                 </button>
+@@ -76,7 +76,7 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
+   const removeOne = (g: RecentGroup, names: string): void => {
+     const index = groups.findIndex((x) => x.id === g.id);
+     const next = groups[index + 1] ?? groups[index - 1];
+-    const ok = onRemove(g.id).ok;
++    const ok = onRemove(g.id + 'x').ok;
+     announce(ok ? recentDeletedText(names) : RECENT_DELETE_FAILED);
+     setFocusRow({ id: ok ? (next?.id ?? null) : g.id });
+   };
