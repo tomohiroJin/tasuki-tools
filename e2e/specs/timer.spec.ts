@@ -30,6 +30,7 @@ import {
   MISSING_ROOM_CODE,
   lobbyRotationRow,
   participantCount,
+  screens,
   statusStrip,
 } from '../support/timer';
 
@@ -404,15 +405,6 @@ test.describe('timer はタブを閉じて参加用 URL を開き直しても、
     await expect(participantCount(page, 3), '3 人になっていない').toHaveCount(0);
   });
 });
-
-/** 判定は必ず両方の文脈で行う。落ちたときにどちらの画面かが分かるよう名前を添える。 */
-function screens(host: Page, guest: Page): readonly (readonly [string, Page])[] {
-  return [
-    ['作成者', host],
-    ['参加者', guest],
-  ] as const;
-}
-
 
 test.describe('契約に合わない同期フレームを捨てたことが画面から分かる', () => {
   /**

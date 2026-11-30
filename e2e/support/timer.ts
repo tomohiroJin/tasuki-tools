@@ -2,11 +2,10 @@
  * timer の共通手順と選択子。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { invitedUrlText, toolCard } from './hub';
 
-/** 選択画面のツールの札。ここから各ツールへ入る（#95 S5a・R1）。 */
-function toolCard(page: Page, name: string): Locator {
-  return page.getByRole('list', { name: 'ツール' }).getByRole('link', { name: new RegExp(name) });
-}
+// 共通の見出しが画面に出している参加 URL（定義は `./hub`。spec はここから読む）
+export { invitedUrlText };
 
 /**
  * 共通の見出し（`RoomHeader`）の招待の欄がたたまれていれば「仲間を招く」で開く。
@@ -122,19 +121,12 @@ export function lobbyRotationRow(page: Page, name: string, order: number): Locat
     .filter({ hasText: `ドライバー${String(order)}` });
 }
 
-/**
- * 共通の見出し（`RoomHeader` の `.ui-invite-url`）が画面に出している参加 URL。
- * 招待の欄がたたまれているときは見えない（`revealInvite` で開く）。
- *
- * この要素は素の `<span>` でアクセシブル名を持たないため、
- * **可視テキストの形で掴む**しかない。範囲を狭めるために「`http` で始まる文字列」
- * という形そのものを条件にしている。
- *
- * **`page.url()` で代用してはいけない。** 検証対象は招待パネルが *生成する*
- * 文字列であって、いま自分が居る場所ではない（#76 F-1）。
- */
-export function invitedUrlText(page: Page): Locator {
-  return page.getByText(/^https?:\/\/\S+$/);
+/** 判定は必ず両方の文脈で行う。落ちたときにどちらの画面かが分かるよう名前を添える。 */
+export function screens(host: Page, guest: Page): readonly (readonly [string, Page])[] {
+  return [
+    ['作成者', host],
+    ['参加者', guest],
+  ] as const;
 }
 
 /** ルームの画面が決まるまで（`mode` が null の間）は出ない、常設のステータス表示。 */

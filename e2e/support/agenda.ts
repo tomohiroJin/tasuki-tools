@@ -5,11 +5,7 @@
  * 入口が壊れている。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
-
-/** 選択画面のツールの札（poker・timer・お題の支援・ルーレットと同じ引き方）。 */
-function toolCard(page: Page, name: string): Locator {
-  return page.getByRole('list', { name: 'ツール' }).getByRole('link', { name: new RegExp(name) });
-}
+import { joinToolByInvite, openToolFromLanding, toolCard } from './hub';
 
 /** 進行タイマーの画面が開いていること（公開パスと見出し）。 */
 async function expectAgendaOpen(page: Page): Promise<void> {
@@ -19,13 +15,7 @@ async function expectAgendaOpen(page: Page): Promise<void> {
 
 /** 玄関でルームを作って進行タイマーを開き、**招待パネルが出している参加用 URL** を返す。 */
 export async function openAgendaTool(page: Page, name: string): Promise<string> {
-  await page.goto('/');
-  await page.getByLabel('あなたの名前').fill(name);
-  await page.getByRole('button', { name: 'ルームを作る' }).click();
-  const inviteUrl = await page.getByLabel('参加用 URL').inputValue();
-  await toolCard(page, 'Agenda Timer').click();
-  await expectAgendaOpen(page);
-  return inviteUrl;
+  return openToolFromLanding(page, name, 'Agenda Timer', expectAgendaOpen);
 }
 
 /**
@@ -34,11 +24,7 @@ export async function openAgendaTool(page: Page, name: string): Promise<string> 
  * **呼び出し側は必ず別の `BrowserContext` の page を渡すこと**（同じ文脈だと 1 人目として復帰する）。
  */
 export async function joinAgendaTool(page: Page, url: string, name: string): Promise<void> {
-  await page.goto(url);
-  await page.getByLabel('あなたの名前').fill(name);
-  await page.getByRole('button', { name: '参加する' }).click();
-  await toolCard(page, 'Agenda Timer').click();
-  await expectAgendaOpen(page);
+  await joinToolByInvite(page, url, name, 'Agenda Timer', expectAgendaOpen);
 }
 
 /** 選択画面（玄関の道具選び）から進行タイマーの札を開く。**同じルームのまま**別のツールから移るときに使う。 */
