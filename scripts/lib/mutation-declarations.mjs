@@ -16264,4 +16264,20 @@ export const MUTATIONS = [
     tests: ["tests/records.test.tsx"],
     note: RESERVED_3690_3699 + " " + "#671 のレビュー。失敗の直後に成功すると、成功した後で古い「消せませんでした」が入る。",
   },
+  {
+    id: 3692,
+    label: "画面を離れるとき、警告を入れ直すタイマーを止めない",
+    patch: "m3692-checkin-records-timer-not-cleared-on-unmount.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3690_3699 + " " + "#671 のレビュー。画面を離れた後に、古いタイマーが状態を更新する。",
+  },
+  {
+    id: 3693,
+    label: "失敗のたびに前のタイマーを止めず、重ねて入れ直す",
+    patch: "m3693-checkin-records-failure-keeps-old-timer.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3690_3699 + " " + "#671 のレビュー。失敗を重ねて成功すると、止め損ねた最初のタイマーが後から古い「消せませんでした」を入れる。",
+  },
 ];
