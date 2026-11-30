@@ -81,3 +81,28 @@ export const mdPeople = (count: number): string => `${count} 人`;
 export const CUTIN_ALL_SAME = '全員同じ';
 export const CUTIN_CHECKIN = 'チェックイン';
 export const CUTIN_CHECKOUT = 'おつかれさまでした';
+
+// ---- この端末の記録（#671）。`/checkin/?view=history`。残すのは開いた結果の Markdown だけ（ルームのコードは残さない） ----
+export const RECORDS_HEADING = 'この端末の記録';
+/** 開いた札の近くの、記録の画面への道 */
+export const RECORDS_LINK = 'この端末の記録を見る';
+export const RECORDS_BACK_ROOM = 'ルームへ戻る';
+export const RECORDS_BACK_HOME = '最初の画面へ戻る';
+export const RECORDS_EMPTY = 'まだ記録はありません。札が開くと、この端末に残ります。';
+export const recordsCountNote = (count: number, max: number): string => `${count} 件（残せるのは ${max} 件まで。いっぱいになると前のものから消えます）`;
+export const RECORDS_OPEN_BUTTON = '開く';
+export const RECORDS_CLOSE_BUTTON = '閉じる';
+export const recordOpenLabel = (when: string): string => `${when} の記録を開く`;
+export const RECORD_MD_FIELD = '記録の Markdown';
+export const RECORDS_DELETE_BUTTON = 'この記録を消す';
+export const RECORDS_DELETE_FAILED = 'この端末の記録を消せませんでした';
+export const RECORDS_DELETE_ALL_BUTTON = '全部消す';
+export const RECORDS_DELETE_ALL_CONFIRM = 'この端末に残した記録をすべて消しますか。元には戻せません';
+export const RECORDS_DELETE_ALL_YES = '全部消す';
+export const RECORDS_DELETE_ALL_NO = 'やめる';
+export const RECORDS_UNAVAILABLE = 'この端末には記録を残せません';
+export const RECORDS_DELETED = '記録を消しました';
+export const RECORDS_DELETED_ALL = 'すべての記録を消しました';
+/** 開いた行の「閉じる」「この記録を消す」の読み上げ名。見える字を先頭に置き、日時と見出しを添える */
+export const recordCloseLabel = (when: string, title: string): string => `${RECORDS_CLOSE_BUTTON}（${when} ${title}）`;
+export const recordDeleteLabel = (when: string, title: string): string => `${RECORDS_DELETE_BUTTON}（${when} ${title}）`;

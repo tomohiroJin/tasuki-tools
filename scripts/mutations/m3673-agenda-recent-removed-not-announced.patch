@@ -1,0 +1,22 @@
+# 変異 3673: agenda-recent-removed-not-announced
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。消した後、読み上げに何も伝わらない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3673-*.patch
+# 復元: git apply -R scripts/mutations/m3673-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -113,7 +113,7 @@
+     }
+     setItems(result.items);
+     setFailed(false);
+-    setNotice(note);
++    setNotice('');
+     if (result.items.length === 0) onEmptied();
+     else setFocusIndex(index);
+   };

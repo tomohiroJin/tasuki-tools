@@ -30,7 +30,7 @@ function civilOf(day: number): { year: number; month: number; date: number } {
 }
 
 /** `2026-11-23 19:15`（分未満は切り捨て）。 */
-function formatDateTime(wallMs: number, tzOffsetMin: number): string {
+export function formatDateTime(wallMs: number, tzOffsetMin: number): string {
   const local = wallMs + tzOffsetMin * MS_PER_MIN;
   const day = Math.floor(local / MS_PER_DAY);
   const minuteOfDay = Math.floor((local - day * MS_PER_DAY) / MS_PER_MIN);

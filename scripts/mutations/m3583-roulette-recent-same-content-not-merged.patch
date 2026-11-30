@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/storage/recent.ts b/apps/roulette-web/src/storage/recent.ts
+index ad3e25a1..1595d9d6 100644
+--- a/apps/roulette-web/src/storage/recent.ts
++++ b/apps/roulette-web/src/storage/recent.ts
+@@ -94,7 +94,7 @@ export function rememberRecent(
+   return store.update(storage, (items) => {
+     const candidate = { id: 'x', usedAtMs: nowMs, names: content.names, pickCount: content.pickCount, method: content.method };
+     if (parseGroup(candidate) === null) return null;
+-    const same = items.find((it) => sameContent(it, content));
++    const same = items.find((it) => sameContent(it, content) && false);
+     if (same !== undefined) return [{ ...same, names: content.names, usedAtMs: nowMs }, ...items.filter((it) => it !== same)];
+     return [{ ...candidate, id: newId() }, ...items];
+   });

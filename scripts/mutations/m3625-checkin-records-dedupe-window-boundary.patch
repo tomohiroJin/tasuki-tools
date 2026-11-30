@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 90e3011d..f9975fdb 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -187,7 +187,7 @@ export function saveRecord(
+       newest !== undefined &&
+       newest.seq === input.seq &&
+       bodyOf(newest.markdown) === bodyOf(input.markdown) &&
+-      Math.abs(now - newest.savedAtMs) <= DUPLICATE_WINDOW_MS
++      Math.abs(now - newest.savedAtMs) < DUPLICATE_WINDOW_MS
+     ) {
+       return null;
+     }

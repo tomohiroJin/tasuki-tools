@@ -1,0 +1,22 @@
+# 変異 3684: agenda-room-sawidle-not-passed
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #671。#672 は覚えるのに、記録は残らない（振る舞いが揃わない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3684-*.patch
+# 復元: git apply -R scripts/mutations/m3684-*.patch
+diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
+--- a/apps/agenda-web/src/screens/AgendaRoom.tsx
++++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
+@@ -194,7 +194,7 @@
+           onProjectingChange={onProjectingChange}
+           consumeStartArrival={consumeStartArrival}
+           historyHref={historyPathFor(roomCode)}
+-          sawIdle={sawIdleRef.current}
++          sawIdle={false}
+           soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
+           banner={banner}
+         />

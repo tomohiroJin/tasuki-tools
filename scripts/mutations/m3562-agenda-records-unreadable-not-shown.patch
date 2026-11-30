@@ -1,0 +1,22 @@
+# 変異 3562: agenda-records-unreadable-not-shown
+#
+# 検出を期待するテスト:
+#   - tests/records-screen.test.tsx
+#
+# #671。壊れた保存が「まだ記録はありません」に見え、利用者が消えたと誤解する。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3562-*.patch
+# 復元: git apply -R scripts/mutations/m3562-*.patch
+diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
+--- a/apps/agenda-web/src/screens/RecordsScreen.tsx
++++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
+@@ -49,7 +49,7 @@
+ /** 保存が読めないか（読めない保存は空に見えるが、上書きも消しもしない） */
+ function readFailure(storage: Storage | null): Failure {
+   if (storage === null) return 'unavailable';
+-  return readList(storage, RECORDS_KEY).kind === 'unreadable' ? 'unreadable' : null;
++  return readList(storage, RECORDS_KEY).kind === 'never' ? 'unreadable' : null;
+ }
+ 
+ export function RecordsScreen({ roomCode }: { roomCode: string | null }) {

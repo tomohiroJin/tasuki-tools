@@ -9,6 +9,7 @@
  * 末尾の Markdown コピー（#676）は `@core` ではなく、本番には当てない。
  * 時間切れ（サンプルの最短は 1 分）は待たない。実時間の待ちは `apps/tasuki-sync` の偽の時計の検査が持つ。
  */
+import { watchConsole } from '../fixtures/console';
 import { expect, test } from '../fixtures/test';
 import { parseFrames, watchSentFrames, type FrameLog } from '../support/ws-frames';
 import {
@@ -267,6 +268,109 @@ test.describe('進行タイマーは終了の一覧を Markdown でコピーで�
     expect(
       await manual.evaluate((field: HTMLTextAreaElement) => field.value.slice(field.selectionStart, field.selectionEnd)),
     ).toBe(markdown);
+
+    expect(consoleWatcher.errors).toEqual([]);
+  });
+});
+
+/**
+ * 終了の一覧を端末に残し、「この端末の記録」の画面で見る（#671）。`@core` ではない（本番の確かめには入れない・ルームを 1 つ足す）。
+ */
+test.describe('進行タイマーは終了の一覧を端末に残して、記録の画面で見られる', () => {
+  test('Given 会が終わった / When 「この端末の記録を見る」を開く / Then 1 件出て、開くと Markdown でコピーできる・すべて消すは確かめてから・消すと空になる（#671）', async ({
+    page,
+    context,
+    consoleWatcher,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    for (const name of ['P を出す', '投票', 'Try の議論', '予備'] as const) {
+      await page.getByRole('button', { name: '次へ', exact: true }).click();
+      await expect(dialName(page)).toHaveText(name);
+    }
+    await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(page.getByRole('button', { name: '次へ', exact: true })).toHaveCount(0);
+
+    // 終了の一覧の近くから、記録の画面へ（戻る道のためにルームのコードを運ぶ）
+    // 新しいタブで開く（同じタブで移るとルームの接続が切れて席を外れる）。ルームの画面は元のタブに残る
+    // 新しいタブにも、開く前（最初の描画より前）からコンソールの監視を付ける
+    const histWatchers: ReturnType<typeof watchConsole>[] = [];
+    context.on('page', (opened) => histWatchers.push(watchConsole(opened)));
+    const [hist] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: 'この端末の記録を見る', exact: true }).click()]);
+    await expect(hist).toHaveURL(/\/agenda\/\?view=history&room=/);
+    await expect(hist.getByRole('heading', { level: 1, name: 'この端末の記録', exact: true })).toBeVisible();
+    await expect(hist.getByRole('link', { name: 'ルームへ戻る', exact: true })).toBeVisible();
+
+    // 1 件（同じ回は増えない）。開くと、読むだけの欄に Markdown の中身が出る
+    const items = hist.getByRole('listitem');
+    await expect(items).toHaveCount(1);
+    await expect(items.first()).toContainText('KPT のふりかえり');
+    await items.first().getByRole('button', { name: /を開く$/ }).click();
+    const source = hist.getByRole('textbox', { name: 'Markdown の中身' });
+    const text = await source.inputValue();
+    expect(text.split('\n')[0]).toMatch(/^## 進行タイマー（\d{4}-\d{2}-\d{2} \d{2}:\d{2}）$/);
+    expect(text).toContain('| 合計 |');
+
+    // コピー（終了の一覧の「Markdown でコピー」と同じ文）
+    await hist.evaluate(() => navigator.clipboard.writeText('コピー前'));
+    await hist.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
+    await expect(hist.getByRole('status').filter({ hasText: 'コピーしました' })).toBeVisible();
+    expect(await hist.evaluate(() => navigator.clipboard.readText())).toBe(text);
+
+    // 開き直しても増えない（同じ回）
+    await hist.reload();
+    await expect(hist.getByRole('listitem')).toHaveCount(1);
+
+    // すべて消す: 確かめが出て、やめれば残る。消すと空の文言になる
+    await hist.getByRole('button', { name: 'すべて消す', exact: true }).click();
+    const confirm = hist.getByRole('group', { name: 'この端末の記録をすべて消しますか' });
+    await confirm.getByRole('button', { name: 'やめる', exact: true }).click();
+    await expect(hist.getByRole('listitem')).toHaveCount(1);
+    await hist.getByRole('button', { name: 'すべて消す', exact: true }).click();
+    await hist.getByRole('group', { name: 'この端末の記録をすべて消しますか' }).getByRole('button', { name: 'すべて消す', exact: true }).click();
+    await expect(hist.getByText('まだ記録はありません', { exact: false })).toBeVisible();
+    await expect(hist.getByRole('listitem')).toHaveCount(0);
+
+    expect(consoleWatcher.errors).toEqual([]);
+    expect(histWatchers).toHaveLength(1);
+    expect(histWatchers.flatMap((w) => w.errors), '記録のタブのコンソールエラー').toEqual([]);
+  });
+});
+
+/**
+ * 進行を始めた中身を覚え、組む画面の「前に使ったシナリオ」から下書きへ戻す（#672）。`@core` ではない。
+ */
+test.describe('進行タイマーは前に使ったシナリオを下書きへ戻せる', () => {
+  test('Given 進行を始めた / When 最初からで組む画面へ戻り、下書きを空にして「戻す」を押す / Then 前に使ったシナリオが下書きへ入る・消すと欄ごと消える（#672）', async ({
+    page,
+    consoleWatcher,
+  }) => {
+    await openAgendaTool(page, NAME_A);
+    // 始める前は、覚えたものが無いので欄は出ない
+    await expect(page.getByRole('heading', { name: '前に使ったシナリオ', exact: true })).toHaveCount(0);
+    await loadSampleAndStart(page);
+
+    await page.getByRole('button', { name: '最初から', exact: true }).click();
+    await page.getByRole('button', { name: 'やり直す', exact: true }).click();
+    await expect(page.getByRole('button', { name: '開始', exact: true })).toBeVisible();
+
+    const section = page.getByRole('region', { name: '前に使ったシナリオ' });
+    await expect(section).toBeVisible();
+    await expect(section.getByRole('listitem')).toHaveCount(1);
+    await expect(section.getByRole('listitem').first()).toContainText('KPT のふりかえり');
+
+    // 下書きを空にして、戻す（ルームのシナリオは変えない・入力だけ）
+    await page.getByRole('button', { name: '下書きを空にする', exact: true }).click();
+    const title = page.getByRole('textbox', { name: '会の名前', exact: true });
+    await expect(title).toHaveValue('');
+    await section.getByRole('button', { name: 'KPT のふりかえり を下書きに戻す', exact: true }).click();
+    await expect(title).toHaveValue('KPT のふりかえり');
+    await expect(page.getByRole('textbox', { name: 'ステップ 1 の名前' })).toHaveValue('K を出す');
+
+    // 消すと欄ごと消える
+    await section.getByRole('button', { name: 'KPT のふりかえり を前に使った一覧から消す', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '前に使ったシナリオ', exact: true })).toHaveCount(0);
 
     expect(consoleWatcher.errors).toEqual([]);
   });

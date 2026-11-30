@@ -1,0 +1,12 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index d2b38aa0..a21295ea 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -62,7 +62,6 @@ export function Records({ roomCode }: { roomCode: string | null }) {
+     if (failedTimer.current !== null) clearTimeout(failedTimer.current);
+     failedTimer.current = null;
+   };
+-  useEffect(() => stopTimer, []);
+   const tzOffsetMin = -new Date().getTimezoneOffset();
+ 
+   const afterDelete = (result: ReturnType<typeof deleteRecord>, done: string): void => {

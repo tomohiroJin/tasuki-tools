@@ -1,0 +1,23 @@
+# 変異 3544: agenda-list-unknown-version-read
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#   - tests/recent-store.test.ts
+#
+# #671・#672。将来の版の保存を読み違えて上書きする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3544-*.patch
+# 復元: git apply -R scripts/mutations/m3544-*.patch
+diff --git a/apps/agenda-web/src/storage/versioned-list.ts b/apps/agenda-web/src/storage/versioned-list.ts
+--- a/apps/agenda-web/src/storage/versioned-list.ts
++++ b/apps/agenda-web/src/storage/versioned-list.ts
+@@ -19,7 +19,7 @@
+     const text = storage.getItem(key);
+     if (text === null) return { kind: 'ok', rawItems: [] };
+     const doc: unknown = JSON.parse(text);
+-    if (!isRecord(doc) || doc.version !== LIST_VERSION || !Array.isArray(doc.items)) return { kind: 'unreadable' };
++    if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
+     return { kind: 'ok', rawItems: doc.items as unknown[] };
+   } catch {
+     return { kind: 'unreadable' };

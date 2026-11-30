@@ -1,0 +1,22 @@
+# 変異 3575: agenda-recent-restore-never-confirms
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。書きかけの下書きが、「戻す」を押しただけで黙って消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3575-*.patch
+# 復元: git apply -R scripts/mutations/m3575-*.patch
+diff --git a/apps/agenda-web/src/components/RecentScenarioList.tsx b/apps/agenda-web/src/components/RecentScenarioList.tsx
+--- a/apps/agenda-web/src/components/RecentScenarioList.tsx
++++ b/apps/agenda-web/src/components/RecentScenarioList.tsx
+@@ -97,7 +97,7 @@
+   };
+ 
+   const restore = (item: RecentScenario): void => {
+-    if (!needsConfirm(item.scenario)) {
++    if (true) {
+       onPick(item.scenario);
+       return;
+     }

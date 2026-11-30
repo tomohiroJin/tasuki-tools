@@ -1,0 +1,22 @@
+# 変異 3542: agenda-records-drop-newest
+#
+# 検出を期待するテスト:
+#   - tests/records-store.test.ts
+#
+# #671。上限を超えると、いちばん新しい記録が消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3542-*.patch
+# 復元: git apply -R scripts/mutations/m3542-*.patch
+diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+--- a/apps/agenda-web/src/storage/records.ts
++++ b/apps/agenda-web/src/storage/records.ts
+@@ -80,7 +80,7 @@
+   if (r.kind === 'unreadable') return { ok: false, reason: 'unreadable' };
+   const valid = validItems(r.rawItems);
+   if (isRepeat(valid[0], record)) return { ok: true, items: valid };
+-  const kept = [{ ...record, id: uniqueId(record.id, valid) }, ...valid].sort((a, b) => b.savedAtMs - a.savedAtMs).slice(0, MAX_RECORDS);
++  const kept = [{ ...record, id: uniqueId(record.id, valid) }, ...valid].sort((a, b) => a.savedAtMs - b.savedAtMs).slice(0, MAX_RECORDS);
+   const foreign = r.rawItems.filter((it) => parseItem(it) === null);
+   if (!writeList(storage, RECORDS_KEY, [...foreign, ...kept])) return { ok: false, reason: 'write-failed' };
+   return { ok: true, items: kept };

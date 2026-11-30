@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index d3e05d64..06ac1445 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -108,7 +108,7 @@ export function Records({ roomCode }: { roomCode: string | null }) {
+                         type="button"
+                         className="ui-button ui-button--quiet ui-button--sm"
+                         aria-expanded={open}
+-                        aria-label={open ? recordCloseLabel(when, record.title) : recordOpenLabel(when)}
++                        aria-label={open ? undefined : recordOpenLabel(when)}
+                         onClick={() => setOpenId(open ? null : record.id)}
+                       >
+                         {open ? RECORDS_CLOSE_BUTTON : RECORDS_OPEN_BUTTON}

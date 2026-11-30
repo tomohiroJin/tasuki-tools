@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/recent-view.ts b/apps/roulette-web/src/recent-view.ts
+index 1a88f894..63425af1 100644
+--- a/apps/roulette-web/src/recent-view.ts
++++ b/apps/roulette-web/src/recent-view.ts
+@@ -17,7 +17,7 @@ export function recentContentOf(view: RouletteView): RecentContent | null {
+   if (names.length === 0) return null;
+   const method = modeOf(view);
+   const pick = Math.min(Math.max(Math.trunc(pickCountOf(view)), 1), MAX_PICK);
+-  return { names, method, pickCount: method === 'once' ? pick : 1 };
++  return { names, method, pickCount: pick };
+ }
+ 
+ /**

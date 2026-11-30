@@ -1,0 +1,12 @@
+diff --git a/apps/roulette-web/src/storage/records.ts b/apps/roulette-web/src/storage/records.ts
+index 9b046fd3..a4f5cc3f 100644
+--- a/apps/roulette-web/src/storage/records.ts
++++ b/apps/roulette-web/src/storage/records.ts
+@@ -82,7 +82,6 @@ export function addRecord(storage: Storage | null, record: ResultRecord): Record
+     const newest = items[0];
+     if (
+       newest !== undefined &&
+-      newest.seq === checked.seq &&
+       contentOf(newest.markdown) === contentOf(checked.markdown) &&
+       checked.savedAtMs - newest.savedAtMs <= DUPLICATE_WINDOW_MS
+     ) {

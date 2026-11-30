@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/storage/records.ts b/apps/roulette-web/src/storage/records.ts
+index 0245be04..7269b86e 100644
+--- a/apps/roulette-web/src/storage/records.ts
++++ b/apps/roulette-web/src/storage/records.ts
+@@ -10,7 +10,7 @@ export { safeLocalStorage };
+ export const RECORDS_KEY = 'tasuki.roulette.records';
+ export const RECORDS_VERSION = 1;
+ /** 持つ件数。超えたら古いものから落とす */
+-export const MAX_RECORDS = 50;
++export const MAX_RECORDS = 51;
+ /** 1 件の Markdown の長さの上限（手で書き換えた巨大な保存を読まない） */
+ const MAX_MARKDOWN = 20_000;
+ const MAX_TITLE = 200;

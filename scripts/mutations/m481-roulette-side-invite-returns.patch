@@ -10,12 +10,11 @@
 #       git apply scripts/mutations/m481-*.patch
 # 復元: git apply -R scripts/mutations/m481-*.patch
 diff --git a/apps/roulette-web/src/screens/RouletteRoom.tsx b/apps/roulette-web/src/screens/RouletteRoom.tsx
-index 4bb931e4..cbdfd4c9 100644
+index d5322b9c..d3cab64a 100644
 --- a/apps/roulette-web/src/screens/RouletteRoom.tsx
 +++ b/apps/roulette-web/src/screens/RouletteRoom.tsx
-@@ -283,6 +283,13 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
-                   onInsert={insertRegular}
-                 />
+@@ -298,6 +298,13 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
+                 </>
                }
              />
 +            <section className="ui-panel roulette-invite" aria-labelledby="roulette-invite-heading">

@@ -1,0 +1,22 @@
+# 変異 3552: agenda-recent-delete-all
+#
+# 検出を期待するテスト:
+#   - tests/recent-store.test.ts
+#
+# #672。「消す」を押すと一覧が全部消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3552-*.patch
+# 復元: git apply -R scripts/mutations/m3552-*.patch
+diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
+index 4f3f8646..882f2d1f 100644
+--- a/apps/agenda-web/src/storage/recent.ts
++++ b/apps/agenda-web/src/storage/recent.ts
+@@ -85,6 +85,6 @@ export function rememberRecent(storage: Storage, scenario: ScenarioInput, now: n
+   });
+ }
+ 
+-export const deleteRecent = (storage: Storage, id: string): RecentResult => rewrite(storage, (items) => items.filter((it) => it.id !== id));
++export const deleteRecent = (storage: Storage, id: string): RecentResult => rewrite(storage, (items) => items.filter(() => false));
+ 
+ export const clearRecent = (storage: Storage): RecentResult => rewrite(storage, () => []);

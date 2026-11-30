@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/router.ts b/apps/roulette-web/src/router.ts
+index f382cdbb..e8af3a74 100644
+--- a/apps/roulette-web/src/router.ts
++++ b/apps/roulette-web/src/router.ts
+@@ -19,7 +19,7 @@ const HISTORY_VIEW = 'history';
+ export function parseRoute(pathname: string, search = ''): Route {
+   const params = new URLSearchParams(search);
+   // アプリの置き場そのもの（`/roulette` か `/roulette/`）の `?view=history` だけ。知らない下位パスは今までどおり玄関へ送る
+-  if (params.get('view') === HISTORY_VIEW && (pathname === BASE || pathname === `${BASE}/`)) {
++  if (params.get('view') === HISTORY_VIEW) {
+     return { name: 'history', roomCode: params.get('room') || null };
+   }
+   return parseRoomRoute(BASE, pathname, search);

@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/storage/records.ts b/apps/checkin-web/src/storage/records.ts
+index 46c787f0..06976d99 100644
+--- a/apps/checkin-web/src/storage/records.ts
++++ b/apps/checkin-web/src/storage/records.ts
+@@ -154,7 +154,7 @@ export const DUPLICATE_WINDOW_MS = 6 * 60 * 60 * 1000;
+  * 開き直すと受け取った時刻が変わるので、日時の行は比べない。ルームのコード・ルーム名は元から持たない。
+  */
+ export function bodyOf(markdown: string): string {
+-  return markdown.split('\n').slice(1).join('\n');
++  return markdown;
+ }
+ 
+ /**

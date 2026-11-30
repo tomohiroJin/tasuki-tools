@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index d2b38aa0..07ca3082 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -73,7 +73,7 @@ export function Records({ roomCode }: { roomCode: string | null }) {
+       // 100ms 空けてから入れる。同じタスクの中や次の描画までの短い間だと、読み上げの通知がまとめられて
+       // 「空」が見えないまま同じ文に戻り、読み上げ直されない。人が聞き分けられる荒い間（0.1 秒）を選んだ
+       stopTimer();
+-      failedTimer.current = setTimeout(() => setDeleteFailed(true), FAILED_REANNOUNCE_MS);
++      setDeleteFailed(true);
+       return;
+     }
+     stopTimer();

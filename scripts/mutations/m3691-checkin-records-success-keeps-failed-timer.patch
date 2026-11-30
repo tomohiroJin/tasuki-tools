@@ -1,0 +1,12 @@
+diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
+index d2b38aa0..b4d15675 100644
+--- a/apps/checkin-web/src/screens/Records.tsx
++++ b/apps/checkin-web/src/screens/Records.tsx
+@@ -76,7 +76,6 @@ export function Records({ roomCode }: { roomCode: string | null }) {
+       failedTimer.current = setTimeout(() => setDeleteFailed(true), FAILED_REANNOUNCE_MS);
+       return;
+     }
+-    stopTimer();
+     setDeleteFailed(false);
+     setNotice(done);
+     setRecords(result.items);

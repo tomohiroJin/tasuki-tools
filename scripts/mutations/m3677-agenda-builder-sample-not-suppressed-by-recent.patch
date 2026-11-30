@@ -1,0 +1,22 @@
+# 変異 3677: agenda-builder-sample-not-suppressed-by-recent
+#
+# 検出を期待するテスト:
+#   - tests/recent-scenarios.test.tsx
+#
+# #672。前に使ったシナリオの戻すの確かめを開いたまま、サンプルの置き換えの確かめも開いて 2 つ並ぶ。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3677-*.patch
+# 復元: git apply -R scripts/mutations/m3677-*.patch
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -268,7 +268,7 @@
+         <div className="builder-draft-tools">
+           <SampleMenu
+             draftIsDisposable={draftIsDisposable}
+-            suppressed={clearAsking || confirming?.kind === 'recent'}
++            suppressed={clearAsking}
+             onAsk={onSampleAsk}
+             onPick={(sample) => setDraft({ ...draftFromInput(sample), sampleRepeat: sample.repeat })}
+           />

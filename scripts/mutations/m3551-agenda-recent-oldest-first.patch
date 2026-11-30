@@ -1,0 +1,22 @@
+# 変異 3551: agenda-recent-oldest-first
+#
+# 検出を期待するテスト:
+#   - tests/recent-store.test.ts
+#
+# #672。いちばん新しく使ったものが一覧の末尾に並び、上限で落ちる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3551-*.patch
+# 復元: git apply -R scripts/mutations/m3551-*.patch
+diff --git a/apps/agenda-web/src/storage/recent.ts b/apps/agenda-web/src/storage/recent.ts
+--- a/apps/agenda-web/src/storage/recent.ts
++++ b/apps/agenda-web/src/storage/recent.ts
+@@ -51,7 +51,7 @@
+       const item = parseItem(it);
+       return item === null ? [] : [item];
+     })
+-    .sort((a, b) => b.usedAtMs - a.usedAtMs);
++    .sort((a, b) => a.usedAtMs - b.usedAtMs);
+ 
+ /** 新しい順。読めなければ空（投げない） */
+ export function loadRecent(storage: Storage): RecentScenario[] {

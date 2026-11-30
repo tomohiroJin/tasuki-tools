@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/screens/RouletteRoom.tsx b/apps/roulette-web/src/screens/RouletteRoom.tsx
+index c86a3e98..4dd3336e 100644
+--- a/apps/roulette-web/src/screens/RouletteRoom.tsx
++++ b/apps/roulette-web/src/screens/RouletteRoom.tsx
+@@ -215,7 +215,7 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
+     if (settings.mode !== null) sync.setMode(settings.mode);
+     if (settings.pickCount !== null) sync.setPickCount(settings.pickCount);
+     // 順番に回す回の途中は決め方を戻せない（サーバーも拒む）ので、知らせの末尾でそう伝える
+-    return modeKeptText(text, group, received, order?.inRound === true);
++    return text;
+   };
+ 
+   return (
