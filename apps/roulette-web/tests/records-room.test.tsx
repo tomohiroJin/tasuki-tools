@@ -139,7 +139,11 @@ describe('結果の記録（#671）', () => {
 
   it('Given 結果の札が出ている / When 画面を見る / Then 記録の画面への道（コードを運ぶ）がある', () => {
     enterRoom(spinState(1, 4000));
-    expect(screen.getByRole('link', { name: HISTORY_LINK })).toHaveAttribute('href', '/roulette/?view=history&room=R1');
+    const link = screen.getByRole('link', { name: HISTORY_LINK });
+    expect(link).toHaveAttribute('href', '/roulette/?view=history&room=R1');
+    // 同じタブで移るとルームの接続が切れて席を外れるので、新しいタブで開く
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
   });
 
   it('Given 保存を読めない（壊れた JSON） / When 結果が出る / Then 上書きせず、画面は動き、残せませんの 1 行が出る', () => {

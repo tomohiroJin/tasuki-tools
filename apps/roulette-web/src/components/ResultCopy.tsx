@@ -54,7 +54,7 @@ export function ResultCopy({ result, roomCode, recordable }: { result: RouletteR
           }}
         />
       )}
-      <a className="ui-button ui-button--quiet roulette-result-history" href={historyPathFor(roomCode)}>
+      <a className="ui-button ui-button--quiet roulette-result-history" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
         {HISTORY_LINK}
       </a>
       {saveFailed && (

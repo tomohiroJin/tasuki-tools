@@ -6,7 +6,7 @@
  * ゲストを消して「戻す」で入れ直す → 記録をすべて消す）。
  */
 import { expect, test } from '../fixtures/test';
-import { addRouletteGuest, openRouletteFromHub, openRouletteTool, roulettePhrase, spinButton, SPIN_WAIT_MS } from '../support/roulette';
+import { addRouletteGuest, openRouletteTool, roulettePhrase, spinButton, SPIN_WAIT_MS } from '../support/roulette';
 
 const NAME_A = 'rec-roulette-a';
 const GUEST = 'Mika';
@@ -39,36 +39,37 @@ test.describe('ルーレットの結果を端末に残して見直し、前に�
     await expect(restore).toBeVisible();
     await expect(restore).toContainText('1 回で決める・1 人');
 
-    // When: 結果の近くの道から記録の画面へ
-    await page.getByRole('link', { name: HISTORY_LINK }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'この端末の記録' })).toBeVisible();
-    expect(new URL(page.url()).searchParams.get('view')).toBe('history');
+    // When: 結果の近くの道から記録の画面へ。同じタブで移るとルームの接続が切れるので、新しいタブで開く
+    const historyLink = page.getByRole('link', { name: HISTORY_LINK });
+    await expect(historyLink).toHaveAttribute('target', '_blank');
+    await expect(historyLink).toHaveAttribute('rel', /noopener/);
+    const [hist] = await Promise.all([page.context().waitForEvent('page'), historyLink.click()]);
+    await expect(hist.getByRole('heading', { level: 1, name: 'この端末の記録' })).toBeVisible();
+    expect(new URL(hist.url()).searchParams.get('view')).toBe('history');
+    await expect(roulettePhrase(page), 'ルームの画面はそのまま').toHaveText(/^次の進行役は (.+) さんです$/);
 
     // Then: 1 件。開くと Markdown が読めて、コピーできる
-    const items = page.locator('.roulette-history-item');
+    const items = hist.locator('.roulette-history-item');
     await expect(items).toHaveCount(1);
     await expect(items.first()).toContainText('1 回で決める・1 人');
     await items.first().getByRole('button', { name: '開く' }).click();
-    const field = page.getByRole('textbox', { name: '記録の Markdown' });
+    const field = hist.getByRole('textbox', { name: '記録の Markdown' });
     const markdown = await field.inputValue();
     const [head, ...rest] = markdown.split('\n');
     expect(head).toMatch(MD_HEADING);
     expect(rest.slice(0, 2)).toEqual(['', '- 決め方：1 回で決める']);
     expect(markdown, 'ルームのコードは記録に残さない').not.toContain(new URL(roomUrl).searchParams.get('room') ?? 'ルームのコードが無い');
-    await page.getByRole('button', { name: 'Markdown でコピー' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'コピーしました' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(markdown);
+    await hist.getByRole('button', { name: 'Markdown でコピー' }).click();
+    await expect(hist.getByRole('status').filter({ hasText: 'コピーしました' })).toBeVisible();
+    expect(await hist.evaluate(() => navigator.clipboard.readText())).toBe(markdown);
+    await hist.close();
 
-    // ルームへ戻って同じ結果をまた見ても、記録は増えない
-    await page.getByRole('link', { name: 'ルームへ戻る' }).click();
-    await openRouletteFromHub(page);
-    await expect(roulettePhrase(page), '戻っても同じ結果').toHaveText(/^次の進行役は (.+) さんです$/);
-    await page.getByRole('link', { name: HISTORY_LINK }).click();
-    await expect(page.locator('.roulette-history-item')).toHaveCount(1);
+    // ルームの画面で同じ結果を見続けても、記録は増えない（もう一度新しいタブで開く）
+    const [hist2] = await Promise.all([page.context().waitForEvent('page'), historyLink.click()]);
+    await expect(hist2.locator('.roulette-history-item')).toHaveCount(1);
+    await hist2.close();
 
-    // ルームへ戻り、ゲストを消してから「戻す」で入れ直す（前に使ったメンツ）
-    await page.getByRole('link', { name: 'ルームへ戻る' }).click();
-    await openRouletteFromHub(page);
+    // ゲストを消してから「戻す」で入れ直す（前に使ったメンツ）
     await page.getByRole('button', { name: `${GUEST} の名前を消す` }).click();
     await expect(page.locator('.roulette-list').getByText(GUEST, { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: `${GUEST} を戻す` }).click();
