@@ -9,6 +9,7 @@
  * 末尾の Markdown コピー（#676）は `@core` ではなく、本番には当てない。
  * 時間切れ（サンプルの最短は 1 分）は待たない。実時間の待ちは `apps/tasuki-sync` の偽の時計の検査が持つ。
  */
+import { watchConsole } from '../fixtures/console';
 import { expect, test } from '../fixtures/test';
 import { parseFrames, watchSentFrames, type FrameLog } from '../support/ws-frames';
 import {
@@ -293,6 +294,9 @@ test.describe('進行タイマーは終了の一覧を端末に残して、記�
 
     // 終了の一覧の近くから、記録の画面へ（戻る道のためにルームのコードを運ぶ）
     // 新しいタブで開く（同じタブで移るとルームの接続が切れて席を外れる）。ルームの画面は元のタブに残る
+    // 新しいタブにも、開く前（最初の描画より前）からコンソールの監視を付ける
+    const histWatchers: ReturnType<typeof watchConsole>[] = [];
+    context.on('page', (opened) => histWatchers.push(watchConsole(opened)));
     const [hist] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: 'この端末の記録を見る', exact: true }).click()]);
     await expect(hist).toHaveURL(/\/agenda\/\?view=history&room=/);
     await expect(hist.getByRole('heading', { level: 1, name: 'この端末の記録', exact: true })).toBeVisible();
@@ -329,6 +333,8 @@ test.describe('進行タイマーは終了の一覧を端末に残して、記�
     await expect(hist.getByRole('listitem')).toHaveCount(0);
 
     expect(consoleWatcher.errors).toEqual([]);
+    expect(histWatchers).toHaveLength(1);
+    expect(histWatchers.flatMap((w) => w.errors), '記録のタブのコンソールエラー').toEqual([]);
   });
 });
 

@@ -56,9 +56,11 @@ interface Props {
   now?: () => number;
   /** 「この端末の記録」の画面への道（#671）。終了の一覧の近くに「この端末の記録を見る」を置く。渡さなければ置かない */
   historyHref?: string | undefined;
+  /** この端末が開始前の組む画面を見てから進行・終了へ変わったか（切れている間に始まって終わっても、開始前を見ていれば記録を残す） */
+  sawIdle?: boolean;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -88,8 +90,9 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
   // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。残すのは、**この端末が進行中（または開始前）を見てから終了を見たとき**だけ
   // （終わった後の部屋へ入っただけの端末には残さない）。同じ結果の重複は保存の層（`addRecord`）が「いちばん新しい 1 件と、
   // 1 行目を除いた中身が同じで 6 時間以内」で止める。終了を受け取った時刻が決まった描画の 1 度だけ。読めない・書けない保存は
-  // 黙って残さず、記録の道の近くで知らせる（画面は止めない）
-  const [sawUnfinished, setSawUnfinished] = useState(!finished);
+  // 黙って残さず、記録の道の近くで知らせる（画面は止めない）。開始前の組む画面を見ていた端末（`sawIdle`。呼ぶ側が持つ）は、
+  // 切れている間に始まって終わり、最初の描画が終了でも残す（#672 の「始まりを見た端末が覚える」と揃える）
+  const [sawUnfinished, setSawUnfinished] = useState(!finished || sawIdle);
   if (!finished && !sawUnfinished) setSawUnfinished(true);
   const [recordFailed, setRecordFailed] = useState(false);
   useEffect(() => {

@@ -194,6 +194,7 @@ function PhaseView({
           onProjectingChange={onProjectingChange}
           consumeStartArrival={consumeStartArrival}
           historyHref={historyPathFor(roomCode)}
+          sawIdle={sawIdleRef.current}
           soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
           banner={banner}
         />

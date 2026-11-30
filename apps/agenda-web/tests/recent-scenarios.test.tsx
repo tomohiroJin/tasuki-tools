@@ -291,6 +291,41 @@ describe('前に使ったシナリオ', () => {
     expect(loadRecords(localStorage)).toHaveLength(1);
   });
 
+  it('Given 開始前を見ていて切れ、切れている間に始まって終わった / When 入り直して終了の写しが届く / Then 前に使ったシナリオも記録も 1 件ずつ残る', () => {
+    joinedRoom(idleOf(scenarioOf('朝会')));
+    act(() => latestSocket().drop());
+    act(() => {
+      latestSocket().open();
+      latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+    });
+    const done = { ...runningOf(scenarioOf('朝会')), phase: 'finished', currentId: null, runElapsedMs: 900_000 };
+    deliverAgenda({ ...done, steps: done.steps.map((st) => ({ ...st, spentMs: 60_000 })) });
+    expect({ recent: loadRecent(localStorage).length, records: loadRecords(localStorage).length }).toEqual({ recent: 1, records: 1 });
+  });
+
+  it('Given 終わった部屋へ入っただけ（開始前を見ていない） / When 終了の写しが届く / Then どちらも残さない', () => {
+    joinedRoom({ ...runningOf(scenarioOf('朝会')), phase: 'finished', currentId: null, runElapsedMs: 900_000 });
+    expect({ recent: loadRecent(localStorage).length, records: loadRecords(localStorage).length }).toEqual({ recent: 0, records: 0 });
+  });
+
+  it('Given すべて消すの確かめで「すべて消す」を押したが書けなかった / When 確かめが閉じる / Then フォーカスは残った「すべて消す」へ戻り、失敗を知らせる', () => {
+    rememberRecent(localStorage, scenarioOf('朝会'), 1000);
+    rememberRecent(localStorage, scenarioOf('夕会'), 2000);
+    joinedRoom();
+    const real = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECENT_KEY) throw new DOMException('quota', 'QuotaExceededError');
+      return real.call(this, key, value);
+    });
+    fireEvent.click(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    const yes = within(screen.getByRole('group', { name: RECENT_DELETE_ALL_CONFIRM })).getByRole('button', { name: 'すべて消す' });
+    yes.focus();
+    fireEvent.click(yes);
+    expect(document.activeElement).toBe(within(recentSection()).getByRole('button', { name: 'すべて消す' }));
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(loadRecent(localStorage)).toHaveLength(2);
+  });
+
   it('Given 戻すの確かめを開いている / When その行を消す / Then 確かめは閉じ、消した行は戻せず、フォーカスは残る行の「戻す」へ移る', () => {
     rememberRecent(localStorage, scenarioOf('朝会', '確認 A'), 1000);
     rememberRecent(localStorage, scenarioOf('夕会', '確認 B'), 2000);

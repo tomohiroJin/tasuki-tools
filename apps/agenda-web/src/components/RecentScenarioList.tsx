@@ -256,6 +256,8 @@ export function RecentScenarioList({ onPick, needsConfirm, suppressed, onAsk, un
               onClick={() => {
                 run((storage) => clearRecent(storage), RECENT_CLEARED_NOTE, 0);
                 setAsking(null);
+                // 書けなかったときは「すべて消す」が残るので、そこへフォーカスを返す（消せたときは欄ごと無くなり、持ち主が会の名前へ移す）
+                setReturnFocusId(CLEAR_FOCUS);
               }}
             >
               {RECENT_DELETE_ALL_YES}
