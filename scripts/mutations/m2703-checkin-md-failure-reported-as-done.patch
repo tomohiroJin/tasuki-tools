@@ -19,5 +19,6 @@ index 563e1d1a..23b37e73 100644
 -          {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
 +          {state === 'done' || state === 'failed' ? MD_COPY_DONE : ''}
          </p>
-         <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)}>
+         {/* 新しいタブで開く。同じタブで卓を離れると、ルームの接続が切れて席を外れる */}
+         <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
            {RECORDS_LINK}
