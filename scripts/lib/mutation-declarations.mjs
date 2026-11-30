@@ -16165,4 +16165,28 @@ export const MUTATIONS = [
     tests: ["test/ui/RotationLineup.test.tsx"],
     note: RESERVED_3500_3519 + " " + "#705。読み上げが「3 項目中 1」と順番として読む。",
   },
+  {
+    id: 3510,
+    label: "「ルーム」タブの参加者の一覧へランダム交代かを渡さない（セッションタブの一覧だけ直る）",
+    patch: "m3510-timer-room-tab-roster-drops-random.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Session.random-rotation.test.tsx"],
+    note: RESERVED_3500_3519 + " " + "#705。「ルーム」タブの参加者の一覧にだけ 1 2 3 が残る。",
+  },
+  {
+    id: 3511,
+    label: "ロビーのランダム交代で、輪の先頭（最初の運転者）に印が付かない",
+    patch: "m3511-timer-lobby-random-first-marker-missing.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Lobby.rotation.test.tsx"],
+    note: RESERVED_3500_3519 + " " + "#705。並べ替えても、誰が最初に運転するかが画面に出ない。",
+  },
+  {
+    id: 3512,
+    label: "参加者の一覧の順を持たない印が、読み上げで「ドライバー」と読まれない",
+    patch: "m3512-timer-roster-random-mark-silent.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/RosterPanel.test.tsx"],
+    note: RESERVED_3500_3519 + " " + "#705。輪の中の人かどうかが、読み上げで伝わらない。",
+  },
 ];
