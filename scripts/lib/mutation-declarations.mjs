@@ -313,6 +313,9 @@ const RESERVED_3300_3319 =
 const RESERVED_3620_3639 =
   "**対応表より後に足した変異。** 3620〜3639 は #671（Check-in Cards の開いた回を端末に残す記録）に割り当てた範囲。";
 
+const RESERVED_3690_3699 =
+  "**対応表より後に足した変異。** 3690〜3699 は #671（Check-in Cards の記録。3620〜3639 を使い切ったため）に追加で割り当てた範囲。";
+
 const RESERVED_2990_3019 =
   "**対応表より後に足した変異。** 2990〜3019 は #670（poker の開票へのカットインの配線と第 2 段の場面）に割り当てた範囲。";
 
@@ -16239,10 +16242,18 @@ export const MUTATIONS = [
   },
   {
     id: 3639,
-    label: "消せなかった警告を、いったん空にせず入れる",
+    label: "消せなかった警告を、空にして 100ms 空けずにすぐ入れる",
     patch: "m3639-checkin-records-delete-failed-not-reannounced.patch",
     pkg: "apps/checkin-web",
     tests: ["tests/records.test.tsx"],
     note: RESERVED_3620_3639 + " " + "#671 のレビュー。2 回目の失敗が読み上げ直されない。",
+  },
+  {
+    id: 3690,
+    label: "記録を残す判定に、開く前を見た控えでなくカットインの合図を使う",
+    patch: "m3690-checkin-records-uses-cutin-cue.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/records.test.tsx"],
+    note: RESERVED_3690_3699 + " " + "#671 のレビュー。投票中に回線が切れ、切れている間に札が開くと、その端末に記録が残らない。",
   },
 ];

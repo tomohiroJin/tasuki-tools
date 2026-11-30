@@ -429,4 +429,4 @@ C（凡例を絵つきにする）は「結局は見比べる」点が変わら�
 - 二重に残さない: いちばん新しい 1 件とだけ比べ、回の番号（`seq`）と、`markdown` の 1 行目（日時の見出し）を除いた中身が同じで、6 時間以内なら残さない。ルームのコード・ルーム名は記録に残さず、比べにも使わない。保存の層は `src/storage/records.ts`、残す処理は `src/hooks/use-record-reveal.ts`
 - 見る: `/checkin/?view=history`（`&room=` は戻る道だけ・接続しない）。一覧（新しい順）・1 件を開く（読むだけの Markdown・Markdown でコピー・この記録を消す）・すべて消す（確かめてから）・0 件の文言。開いた札のコピーの横の「この端末の記録を見る」から入る。画面は `src/screens/Records.tsx`
 - 端末の保存が使えない（保存禁止・読めない保存）、または書けなかった（容量超過などで `setItem` が投げた）ときは、札の近く（`RevealCopy`）に「この端末には記録を残せません」を出す。記録の画面は、保存が使えないときに同じ一行を出し、0 件の案内（「札が開くと残ります」）は出さない。読めない保存は上書きしない
-- 確かめ方: `tests/records-store.test.ts`・`tests/records.test.tsx`・`tests/router.test.ts`・`e2e/specs/checkin-records.spec.ts`。変異は m3620〜m3639（帯 3620〜3639 を使い切った）
+- 確かめ方: `tests/records-store.test.ts`・`tests/records.test.tsx`・`tests/router.test.ts`・`e2e/specs/checkin-records.spec.ts`。変異は m3620〜m3639（帯 3620〜3639 を使い切った）と m3690（帯 3690〜3699）
