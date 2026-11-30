@@ -11,6 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, pairKey, resolveColors, scanContrast } from '../support/a11y';
 import { invitedUrlText, joinRoom } from '../support/poker';
+import { resolveStyle } from '../support/style';
 import {
   currentTopic,
   expectNarrowTabSkipsPreviewLink,
@@ -23,21 +24,6 @@ import {
 /** 見出し・リスト・引用・インラインコード・リンクを 1 つずつ持つ本文。書体の base 層に収まる英数字だけで書く。 */
 const TITLE = 'FizzBuzz';
 const BODY = ['# Rules', '', '- one', '- two', '', '> note', '', 'Use `x` and [example](https://example.com)'].join('\n');
-
-/** トークンを画面上で解いて、その性質の計算値にする。 */
-async function resolveStyle(page: Page, property: string, token: string): Promise<string> {
-  return page.evaluate(
-    ([prop, tok]) => {
-      const probe = document.createElement('div');
-      document.body.append(probe);
-      probe.style.setProperty(prop, `var(${tok})`);
-      const value = getComputedStyle(probe).getPropertyValue(prop);
-      probe.remove();
-      return value;
-    },
-    [property, token] as const,
-  );
-}
 
 async function styleOf(locator: Locator, props: readonly string[]): Promise<Record<string, string>> {
   return locator.evaluate(

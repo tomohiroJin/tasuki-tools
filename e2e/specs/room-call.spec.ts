@@ -12,11 +12,7 @@
  */
 import { expect, test } from '../fixtures/test';
 import type { Locator, Page } from '@playwright/test';
-
-/** 選択画面のツールの札（ほかの spec の支援と同じ引き方）。 */
-function toolCard(page: Page, name: string): Locator {
-  return page.getByRole('list', { name: 'ツール' }).getByRole('link', { name: new RegExp(name) });
-}
+import { toolCard } from '../support/hub';
 
 /** 呼びかけの知らせ（`RoomCallNotice`）。 */
 function callNotice(page: Page): Locator {

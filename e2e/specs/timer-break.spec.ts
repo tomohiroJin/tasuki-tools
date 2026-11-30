@@ -5,7 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoom, joinAsDriver, lobbyRotationRow } from '../support/timer';
+import { createRoom, joinAsDriver, lobbyRotationRow, screens } from '../support/timer';
 
 const HOST = 'e2e-a';
 const GUEST = 'e2e-b';
@@ -37,14 +37,6 @@ function secondsOf(label: string | null): number {
   const match = /(\d+):(\d{2})/.exec(label ?? '');
   expect(match, `残り時間の aria-label を読めない（${label}）`).not.toBeNull();
   return Number(match![1]) * 60 + Number(match![2]);
-}
-
-/** 判定は必ず両方の文脈で行う。落ちたときにどちらの画面かが分かるよう名前を添える。 */
-function screens(host: Page, guest: Page): readonly (readonly [string, Page])[] {
-  return [
-    ['作成者', host],
-    ['参加者', guest],
-  ] as const;
 }
 
 test.describe('timer の休憩は全員の画面で時計を止め、元の残りから再開する', () => {

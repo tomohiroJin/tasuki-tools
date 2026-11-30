@@ -5,11 +5,7 @@
  * 入口が壊れている。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
-
-/** 選択画面のツールの札（agenda などと同じ引き方）。 */
-function toolCard(page: Page, name: string): Locator {
-  return page.getByRole('list', { name: 'ツール' }).getByRole('link', { name: new RegExp(name) });
-}
+import { joinToolByInvite, openToolFromLanding, toolCard } from './hub';
 
 /** Check-in Cards の画面が開いていること（公開パスと見出し。画面の見出しは日本語で、玄関の札の名前は Check-in Cards）。 */
 async function expectCheckinOpen(page: Page): Promise<void> {
@@ -19,13 +15,7 @@ async function expectCheckinOpen(page: Page): Promise<void> {
 
 /** 玄関でルームを作って Check-in Cards を開き、**招待パネルが出している参加用 URL** を返す。 */
 export async function openCheckinTool(page: Page, name: string): Promise<string> {
-  await page.goto('/');
-  await page.getByLabel('あなたの名前').fill(name);
-  await page.getByRole('button', { name: 'ルームを作る' }).click();
-  const inviteUrl = await page.getByLabel('参加用 URL').inputValue();
-  await toolCard(page, 'Check-in Cards').click();
-  await expectCheckinOpen(page);
-  return inviteUrl;
+  return openToolFromLanding(page, name, 'Check-in Cards', expectCheckinOpen);
 }
 
 /** 玄関のルームの画面（道具を選ぶ）から Check-in Cards へ入り直す。記録の画面の「ルームへ戻る」の先がここ。 */
@@ -41,11 +31,7 @@ export async function reenterCheckinFromHub(page: Page): Promise<void> {
  * **呼び出し側は必ず別の `BrowserContext` の page を渡すこと**（同じ文脈だと 1 人目として復帰する）。
  */
 export async function joinCheckinTool(page: Page, url: string, name: string): Promise<void> {
-  await page.goto(url);
-  await page.getByLabel('あなたの名前').fill(name);
-  await page.getByRole('button', { name: '参加する' }).click();
-  await toolCard(page, 'Check-in Cards').click();
-  await expectCheckinOpen(page);
+  await joinToolByInvite(page, url, name, 'Check-in Cards', expectCheckinOpen);
 }
 
 /** やり方の選択（側の切り替え → やり方の名前）。選択画面が出ているときに使う。 */
