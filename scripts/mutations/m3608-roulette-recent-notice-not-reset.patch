@@ -1,0 +1,12 @@
+diff --git a/apps/roulette-web/src/components/RecentSection.tsx b/apps/roulette-web/src/components/RecentSection.tsx
+index c398b3f1..e97f86b9 100644
+--- a/apps/roulette-web/src/components/RecentSection.tsx
++++ b/apps/roulette-web/src/components/RecentSection.tsx
+@@ -53,7 +53,6 @@ export function RecentSection({ groups, unavailable, locked, onRestore, onRemove
+   const tzOffsetMin = localTzOffsetMin();
+ 
+   const announce = (message: string): void => {
+-    setNotice('');
+     setPendingNotice(message);
+   };
+ 

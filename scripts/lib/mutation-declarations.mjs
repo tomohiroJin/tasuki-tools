@@ -16293,4 +16293,28 @@ export const MUTATIONS = [
     tests: ["tests/records-room.test.tsx"],
     note: RESERVED_3580_3619 + " " + "#671。ルームの画面から記録へ移ると接続が切れて席を外れる。",
   },
+  {
+    id: 3606,
+    label: "順番に回す回の途中で戻したときの「決め方を戻せません」の知らせを画面につながない",
+    patch: "m3606-roulette-mode-kept-notice-unwired.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/records-room.test.tsx"],
+    note: RESERVED_3580_3619 + " " + "#672。決め方が戻っていないのに、戻したように見える。",
+  },
+  {
+    id: 3607,
+    label: "前に使ったメンツを 1 件消した後、フォーカスを移さない（body へ落ちる）",
+    patch: "m3607-roulette-recent-remove-one-focus-lost.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/records-room.test.tsx"],
+    note: RESERVED_3580_3619 + " " + "#672。キーボードで消すと、フォーカスが失われて操作の続きが分からなくなる。",
+  },
+  {
+    id: 3608,
+    label: "前に使ったメンツの知らせを空にせず入れる（同じ文が続くと読み上げ直されない）",
+    patch: "m3608-roulette-recent-notice-not-reset.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/records-room.test.tsx"],
+    note: RESERVED_3580_3619 + " " + "#672。同じ知らせが続くと、2 回目から読み上げられない。",
+  },
 ];
