@@ -1,8 +1,8 @@
 diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-index c821ef71..96d2dac5 100644
+index dd3ff73e..fadaefa4 100644
 --- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
 +++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-@@ -319,7 +319,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+@@ -325,7 +325,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
              </button>
            </div>
          </section>
@@ -10,8 +10,8 @@ index c821ef71..96d2dac5 100644
          <RecentScenarioList
            onPick={(s) => setDraft(draftFromInput(s))}
            needsConfirm={(s) => !draftIsDisposable && !(check.ok && scenarioKey(check.input) === scenarioKey(s))}
-@@ -327,6 +326,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
-           onAsk={onRecentAsk}
+@@ -335,6 +334,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+           onEmptied={focusTitle}
          />
          <SavedScenarioList scenario={check.ok ? check.input : null} suggestedName={draft.title} onPick={(s) => setDraft(draftFromInput(s))} />
 +        {soundSettings}

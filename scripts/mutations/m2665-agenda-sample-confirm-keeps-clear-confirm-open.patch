@@ -9,10 +9,10 @@
 #       git apply scripts/mutations/m2665-*.patch
 # 復元: git apply -R scripts/mutations/m2665-*.patch
 diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-index c821ef71..ae9a4ef3 100644
+index dd3ff73e..f7aefd76 100644
 --- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
 +++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-@@ -93,7 +93,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+@@ -98,7 +98,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
    // 開いている確かめ（同時に開くのは 1 つ）。空にする確かめは、開いたときの下書きと同じ間だけ有効（別の下書きに入れ替わったら閉じる）
    const [confirming, setConfirming] = useState<{ kind: 'clear'; draft: Draft } | { kind: 'sample' } | { kind: 'recent' } | null>(null);
    const onSampleAsk = useCallback((asking: boolean): void => {

@@ -9,10 +9,10 @@
 #       git apply scripts/mutations/m2662-*.patch
 # 復元: git apply -R scripts/mutations/m2662-*.patch
 diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-index c821ef71..43f49538 100644
+index dd3ff73e..35584a1b 100644
 --- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
 +++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-@@ -261,7 +261,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+@@ -267,7 +267,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
          {/* 主の欄（会の名前・ステップ・くりかえし）の下に控えめに置く（主役を押しのけない） */}
          <div className="builder-draft-tools">
            <SampleMenu

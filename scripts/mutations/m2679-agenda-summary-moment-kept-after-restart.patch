@@ -1,5 +1,5 @@
 diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
-index d942e0b2..487375b3 100644
+index 098f9a16..045a7adc 100644
 --- a/apps/agenda-web/src/components/RunScreen.tsx
 +++ b/apps/agenda-web/src/components/RunScreen.tsx
 @@ -83,7 +83,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate,
@@ -9,5 +9,5 @@ index d942e0b2..487375b3 100644
 -  } else if (!finished && summaryAt !== null) setSummaryAt(null);
 +  }
  
-   // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。同じ回は `id` で 1 件にまとまるので、開き直し・作り直しで増えない。
-   // 終了を受け取った時刻が決まった描画の 1 度だけ（終了した写しは変わらない）。読めない・書けない保存は黙って残さない（画面は止めない）
+   // 終了の一覧を出したとき、同じ文を端末の記録へ残す（#671）。残すのは、**この端末が進行中（または開始前）を見てから終了を見たとき**だけ
+   // （終わった後の部屋へ入っただけの端末には残さない）。同じ結果の重複は保存の層（`addRecord`）が「いちばん新しい 1 件と、

@@ -9,7 +9,7 @@
 #       git apply scripts/mutations/m539-*.patch
 # 復元: git apply -R scripts/mutations/m539-*.patch
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
-index 77240ec4..404facbc 100644
+index 2e89a481..7ba87de6 100644
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
 @@ -136,7 +136,7 @@ function PhaseView({
@@ -20,4 +20,4 @@ index 77240ec4..404facbc 100644
 +    return true;
    }, []);
    // 進行が始まったのを見たら、その中身を端末に覚える（#672）。**押した端末に限らず、その場にいた各端末が自分の端末に覚える**
-   // （次にその場を組み直すのは誰でもありうる）。組む画面の「前に使ったシナリオ」から下書きへ戻せる。同じ中身は先頭へ動かすだけなので、
+   // （次にその場を組み直すのは誰でもありうる）が、覚えるのは「**この端末が開始前（idle）を見ていて、進行へ変わるのを見たとき**」だけ。
