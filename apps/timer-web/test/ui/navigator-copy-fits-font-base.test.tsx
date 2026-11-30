@@ -30,6 +30,7 @@ describe("ナビまわりの文言は書体の常用の層に収まる", () => {
     const hint = [...panel.container.querySelectorAll("*")].map((e) => e.textContent ?? "").find((t) => t.includes("直前にドライバー"));
     const texts = [
       hint ?? "",
+      "ドライバー・はじめ",
       lineup.container.querySelector(".rotation-lineup-navigator-mark")?.textContent ?? "",
       lineup.container.querySelector(".rotation-lineup-badge-unordered")?.textContent ?? "",
     ];

@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import React from "react";
 import { Session } from "../../src/ui/Session.js";
 import type { Room, Participant, SessionConfig } from "@tasuki/timer-core";
@@ -72,11 +72,23 @@ describe("Session: ランダム交代の表示", () => {
     const orders = (c: HTMLElement) => [...c.querySelectorAll(".roster-panel-order")].map((e) => e.textContent);
     const random = render(<Session room={makeRoom({ intervalMinutes: 5, rotationMode: "random" })} participantId="b" {...handlers()} />);
     expect(orders(random.container).length).toBeGreaterThan(0);
-    expect(orders(random.container).every((t) => t === "・")).toBe(true);
+    expect(orders(random.container).every((t) => t === "・ドライバー")).toBe(true);
     random.unmount();
 
     const ordered = render(<Session room={makeRoom({ intervalMinutes: 5 })} participantId="b" {...handlers()} />);
     expect(orders(ordered.container).some((t) => t === "1")).toBe(true);
+  });
+
+  it("「ルーム」タブの参加者の一覧も、ランダムでは順を持たない印にし、「ドライバー」と読ませる（#705）", () => {
+    const { container } = render(<Session room={makeRoom({ intervalMinutes: 5, rotationMode: "random" })} participantId="b" {...handlers()} />);
+    fireEvent.click(screen.getByRole("tab", { name: "ルーム" }));
+    const marks = [...container.querySelectorAll(".roster-panel-order")];
+    expect(marks.length).toBeGreaterThan(0);
+    for (const m of marks) {
+      expect(m.textContent).toContain("・");
+      expect(m.querySelector(".ui-visually-hidden")?.textContent).toBe("ドライバー");
+      expect(m.textContent).not.toMatch(/[0-9]/);
+    }
   });
 
   it("輪の順のモードでは、モードの名前を出さない", () => {

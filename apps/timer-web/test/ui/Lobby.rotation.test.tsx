@@ -79,7 +79,12 @@ describe("Lobby ドライバー加入トグル", () => {
 
     const random: Room = { ...room, config: { ...room.config, rotationMode: "random" } };
     const view = render(<Lobby room={random} participantId="creator-p" onStartSession={noop} onMoveRotation={vi.fn()} />);
-    expect(badges(view.container)).toEqual(["ドライバー・", "ドライバー・"]);
+    // 輪の先頭が最初の運転者。並べ替えで先頭が替わると印も動く
+    expect(badges(view.container)).toEqual(["ドライバー・はじめ", "ドライバー・"]);
+    view.unmount();
+    const swapped: Room = { ...random, session: { ...random.session, rotation: ["bob-p", "creator-p"] } };
+    const again = render(<Lobby room={swapped} participantId="creator-p" onStartSession={noop} onMoveRotation={vi.fn()} />);
+    expect(badges(again.container)).toEqual(["ドライバー・", "ドライバー・はじめ"]);
     // 順番どおりへ戻したときに効くので、並べ替えのボタンは残す
     expect(screen.getByRole("button", { name: /Bob を前の順番へ/ })).toBeTruthy();
   });

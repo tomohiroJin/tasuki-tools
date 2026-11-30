@@ -111,7 +111,10 @@ export function RosterRow({
               かつてはここに「主催者」「観覧」の役割バッジも並べていた（#95 S3 で廃止）。 */}
           <div className="roster-panel-meta">
             {inRotation && randomRotation && (
-              <span className="roster-panel-order" aria-hidden="true">・</span>
+              <span className="roster-panel-order">
+                <span aria-hidden="true">・</span>
+                <span className="ui-visually-hidden">ドライバー</span>
+              </span>
             )}
             {inRotation && !randomRotation && (
               <span

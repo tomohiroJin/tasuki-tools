@@ -288,7 +288,7 @@ describe("RosterPanel", () => {
 
     it("ランダムでは番号を出さず、順を持たない印「・」にする。並べ替えのボタンは残す", () => {
       const { container } = render(<RosterPanel {...props} randomRotation onMove={vi.fn()} />);
-      expect(orders(container)).toEqual(["・", "・"]);
+      expect(orders(container)).toEqual(["・ドライバー", "・ドライバー"]);
       expect(container.querySelector(".roster-panel-order[aria-label]")).toBeNull();
       expect(screen.getByRole("button", { name: /Bob を前の順番へ/ })).toBeTruthy();
     });
