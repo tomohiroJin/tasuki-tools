@@ -10,7 +10,7 @@
  * - 札の下: 参加者と招待は段と高さが揃い、合言葉はその下に全幅でたたまれ、「記録を見る」は右端に揃う。
  *   合言葉を開いても上の 2 枚は動かない
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 
 /** 幅と、その幅で 1 段に並ぶ札の最大の枚数・札が縦長（扇）か。段の境目（40rem・64rem）の 1px 手前も測る。 */
@@ -309,6 +309,14 @@ test.describe('landing の札の下の並び（#673）', () => {
  * 一覧が流れに入ると、ボタンが横と上下にずれる。開いた一覧は狭い幅でも画面からはみ出さない。
  */
 test.describe('玄関の「記録を見る」を開いても、ボタンは動かない（#671）', () => {
+  /** 要素の矩形をページ基準で返す（スクロール量を足す）。 */
+  async function pageBox(locator: Locator): Promise<{ x: number; y: number; width: number; height: number } | null> {
+    return locator.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height };
+    });
+  }
+
   const RECORD_WIDTHS = [320, 640, 1280] as const;
 
   async function expectStillWhenOpened(page: Page, where: string): Promise<void> {
@@ -317,12 +325,14 @@ test.describe('玄関の「記録を見る」を開いても、ボタンは動�
     for (const width of RECORD_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.mouse.move(0, 0);
-      const before = await button.boundingBox();
+      // ページ基準で測る（クリックの前の画面外の位置から、押すときのスクロールでビューポート基準の y が動くため）
+      await button.scrollIntoViewIfNeeded();
+      const before = await pageBox(button);
       await button.click();
       await expect(button, `${where} ${width}px: 開いた`).toHaveAttribute('aria-expanded', 'true');
       const links = page.getByRole('link', { name: /の記録$/ });
       await expect(links.first(), `${where} ${width}px: 道が並ぶ`).toBeVisible();
-      const after = await button.boundingBox();
+      const after = await pageBox(button);
       expect(before, `${where} ${width}px: 開く前の矩形`).not.toBeNull();
       expect(after, `${where} ${width}px: 開いた後の矩形`).not.toBeNull();
       for (const key of ['x', 'y', 'width', 'height'] as const) {
