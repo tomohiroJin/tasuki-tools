@@ -207,25 +207,61 @@ describe('記録の画面', () => {
     }
   });
 
-  it('Given 消すのに失敗した直後 / When 画面を離れる / Then 後から状態を更新しない（タイマーを止める）', async () => {
+  it('Given 消すのに失敗した直後 / When 画面を離れる / Then 入れ直すタイマーを、その id で止める', () => {
     add('a', 1000);
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const real = Storage.prototype.setItem;
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
       if (key === RECORDS_KEY) throw new DOMException('quota', 'QuotaExceededError');
       real.call(this, key, value);
     });
+    const set = vi.spyOn(globalThis, 'setTimeout');
+    const clear = vi.spyOn(globalThis, 'clearTimeout');
     try {
       const view = render(<Records roomCode={null} />);
       fireEvent.click(screen.getByRole('button', { name: /記録を開く/ }));
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) }));
-      const clear = vi.spyOn(globalThis, 'clearTimeout');
+      // 入れ直しのタイマー（100ms）の id
+      const call = set.mock.calls.findIndex(([, ms]) => ms === 100);
+      expect(call).toBeGreaterThanOrEqual(0);
+      const id = set.mock.results[call]!.value;
+      clear.mockClear();
       view.unmount();
-      expect(clear).toHaveBeenCalled();
+      expect(clear).toHaveBeenCalledWith(id);
+    } finally {
+      set.mockRestore();
       clear.mockRestore();
+      spy.mockRestore();
+    }
+  });
+
+  it('Given 失敗・100ms 以内にもう一度失敗・成功 / When 150ms 待つ / Then 古い警告が後から入らない（最初のタイマーも止める）', async () => {
+    add('a', 1000);
+    add('b', 2000);
+    render(<Records roomCode={null} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /記録を開く/ })[0]!);
+    const real = Storage.prototype.setItem;
+    let writable = false;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECORDS_KEY && !writable) throw new DOMException('quota', 'QuotaExceededError');
+      real.call(this, key, value);
+    });
+    try {
+      const del = () => screen.getByRole('button', { name: new RegExp(`^${RECORDS_DELETE_BUTTON}`) });
+      const wait = (ms: number) =>
+        act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, ms));
+        });
+      fireEvent.click(del()); // 失敗 1
+      await wait(60);
+      fireEvent.click(del()); // 失敗 2（最初のタイマーはあと 40ms で入れる）
+      await wait(20);
+      writable = true;
+      fireEvent.click(del()); // 成功
+      await wait(200);
+      expect(screen.getByRole('alert')).toHaveTextContent('');
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
     } finally {
       spy.mockRestore();
-      error.mockRestore();
     }
   });
 
