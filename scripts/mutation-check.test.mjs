@@ -130,7 +130,8 @@ describe("detectRunner: ランナーの決め方", () => {
 
 /**
  * 宣言の表の置き場（#380）。表は機構（`mutation-check.mjs`）から `scripts/lib/mutation-declarations.mjs` へ
- * 分けた。**置き場に結びついた振る舞いを変えない**ことをここで見る。
+ * 分けた。**置き場に結びついた振る舞いを変えない**ことをここで見る。#723 で、表を置き場（pkg）ごとのファイル
+ * （`scripts/lib/mutation-declarations/`）へ割り、元のファイルは束ねる入口にした。下の「表」は入口と割った先の両方を指す。
  *
  * - ID は表全体で一意。表を移す・書き足すときに行を落とす・二重に貼る事故を拾う
  *   （`--id` は「宣言に無い番号」しか止めない）
@@ -141,6 +142,8 @@ describe("detectRunner: ランナーの決め方", () => {
  */
 describe("宣言の表の置き場（#380）", () => {
   const DECLARATIONS = "scripts/lib/mutation-declarations.mjs";
+  // #723 で、表を置き場（pkg）ごとのファイルへ割った。入口（上）は束ねるだけで、宣言の実体はこの下にある
+  const DECLARATIONS_DIR = "scripts/lib/mutation-declarations";
 
   test("ID は正の整数で、表全体で重複しない", () => {
     // Given / When / Then: 表を全件回す
@@ -161,9 +164,20 @@ describe("宣言の表の置き場（#380）", () => {
     assert.ok(mechanism.includes(DECLARATIONS), `機構の一覧: ${mechanism.join(", ")}`);
   });
 
+  test("置き場ごとに割った先のファイルも、1 つ残らず --changed の機構に数える（入口の import をたどる。#723）", () => {
+    // Given: resolveSelector と同じ呼び方（import を再帰でたどる）
+    const source = fs.readFileSync(path.join(SCRIPTS_DIR, "mutation-check.mjs"), "utf8");
+    // When
+    const mechanism = mechanismFilesFrom(source, "scripts/mutation-check.mjs", (rel) => fs.readFileSync(path.join(WORKSPACE_ROOT, rel), "utf8"));
+    // Then: 割った先に宣言を書き足した枝も、表が 1 ファイルだった頃と同じく全件に倒れる
+    const split = fs.readdirSync(path.join(WORKSPACE_ROOT, DECLARATIONS_DIR)).map((n) => `${DECLARATIONS_DIR}/${n}`);
+    assert.ok(split.length > 1, `割った先が見つからない: ${DECLARATIONS_DIR}`);
+    for (const f of split) assert.ok(mechanism.includes(f), `機構に無い: ${f}`);
+  });
+
   test("作業ツリーの汚れの検査は、入口・宣言の表・パッチの置き場を除外する", () => {
     // Given / When / Then: 宛先を失った除外を残さない
-    for (const p of ["scripts/mutation-check.mjs", DECLARATIONS, "scripts/mutations"]) {
+    for (const p of ["scripts/mutation-check.mjs", DECLARATIONS, DECLARATIONS_DIR, "scripts/mutations"]) {
       assert.ok(DIRTY_CHECK_EXCLUDES.includes(p), `除外に無い: ${p}`);
     }
     for (const p of DIRTY_CHECK_EXCLUDES) {
@@ -289,11 +303,13 @@ function makeMutationCheckSandbox() {
   fs.mkdirSync(path.join(root, "scripts", "lib"), { recursive: true });
   // lib は**列挙せずディレクトリごと**写す。名前を並べると、取り込みを 1 本足した
   // だけで足場が壊れ、原因が「解決できないモジュール」として遠くに出る（#197）。
+  // 下のディレクトリも写す（宣言の表は lib/mutation-declarations/ に割ってあり、入口がそこを import する。#723）。
   const libFiles = fs
-    .readdirSync(path.join(SCRIPTS_DIR, "lib"))
+    .readdirSync(path.join(SCRIPTS_DIR, "lib"), { recursive: true })
     .filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs"))
     .map((n) => path.join("lib", n));
   for (const rel of ["mutation-check.mjs", ...libFiles]) {
+    fs.mkdirSync(path.dirname(path.join(root, "scripts", rel)), { recursive: true });
     fs.copyFileSync(path.join(SCRIPTS_DIR, rel), path.join(root, "scripts", rel));
   }
   // 複製先でも `git rev-parse --show-toplevel` が解決できるようにする。

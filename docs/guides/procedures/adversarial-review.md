@@ -71,7 +71,7 @@ git checkout HEAD -- <テストのファイル>
   装置と、正規化した後の出力は、捨てずに残す（捨てると、比べた事実が後から確かめられない）
 - **出力を並べて比べる。** 純粋な関数なら、基準のブランチと変更後の両方を import して、生成した入力で出力の差を数える
   （差 0 件を件数つきで報告する。例: #284 では生成した 30 万件で差 0 件を実測し、変異 48 が等価だと示した。
-  記録は `scripts/lib/mutation-declarations.mjs` の id 48 のコメント）
+  記録は `scripts/lib/mutation-declarations/packages-room-core.mjs` の id 48 のコメント）
 - **DOM と見た目を比べる。** 同じ操作をした後の DOM（`locator.ariaSnapshot()`・`page.content()`）・計算済みのスタイル
   （`getComputedStyle`）・要素の位置と大きさ（`boundingBox()`）を、基準のブランチと変更後で取って差を見る。
   取り方は [実画面で確かめる](./live-check.md)。片方ずつ起動するので、ポートを空けてから入れ替える

@@ -1,0 +1,204 @@
+/**
+ * 変異の宣言のうち、置き場（`pkg`）が `apps/topic-web` のもの（#723 で `scripts/lib/mutation-declarations.mjs` から pkg ごとに割った）。
+ *
+ * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
+ * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
+ */
+import {
+  RESERVED_900_909,
+  RESERVED_3400_3499,
+  RESERVED_2000_2049,
+} from "./reservations.mjs";
+
+const RESERVED_2630_2649 =
+  "**対応表より後に足した変異。** 2630〜2649 は #665（topic の生成中は作るの欄のボタンを押せなくする）に割り当てた範囲。";
+
+export const PKG_MUTATIONS = [
+  {
+    id: 89,
+    label: "お題ツールの操作可否が参加を見ない",
+    patch: "m89-topic-web-operate-ignores-join.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx", "tests/topic-view.test.ts"],
+    note:
+      "#91 PR 2。`canOperate` が `joined` を見ず `status === 'open'` だけで決める。" +
+      "**切断中だけを見るテストはこの変異で緑のまま残る**（切断で `joined` も下りるため、" +
+      "参加の判定が壊れていても隠れる・検出力の検証で実測）。殺すのは" +
+      "「繋ぎ直して参加の返事を待つ窓」を見るテストである —— `SyncConnection` は" +
+      "入り直しの `room.join` より先に送信キューを流すため、参加前に押した操作は" +
+      "`NOT_IN_ROOM` で拒まれ、利用者から見ると押したのに何も起きない。",
+  },
+  {
+    id: 90,
+    label: "お題ツールの下書きが届いたお題で上書きされる",
+    patch: "m90-topic-editor-draft-overwritten.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note:
+      "#91 PR 2。`TopicEditor` に `current` が変わるたび下書きを上書きする `useEffect` を" +
+      "足す。書いている途中に別の人がお題を変えると、打ちかけの下書きが黙って消える —— " +
+      "コンポーネント冒頭のコメントが禁じている性質（「届いたお題で上書きしない」）そのもの。",
+  },
+  {
+    id: 91,
+    label: "GENERATION_COOLDOWN の文が書体の base 層から外れる字へ戻る",
+    patch: "m91-generation-cooldown-kanji-reverts.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/copy-fits-font-base.test.ts"],
+    note:
+      "#91 PR 2。topic-core の `GENERATION_COOLDOWN` を「暫く待ってから、もう一度" +
+      "作ってください。」へ変える。「暫」は書体の常用の層（base）の範囲に無い。元は「少し」だったが、" +
+      "#406 で「少」を base 層に足したので、まだ範囲外の「暫」に替えた（2026-10-29）。" +
+      "「しばらく」へ言い換えたのは計画を書く段の実測で「少」が外れていたためである" +
+      "（global-constraints「実測で spec から外したこと」）。`packages/topic-core/" +
+      "tests/error-messages.test.ts` も赤になるが、対応表に載せるのは書体の検査である" +
+      "（「base 層に収める」を守っている本体はこちら）。",
+  },
+  {
+    id: 92,
+    label: "同期フックの onClose から cancelRetry() を外す",
+    patch: "m92-use-topic-sync-onclose-skips-cancel-retry.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/use-topic-sync.test.tsx"],
+    note:
+      "#91 PR 2。混雑で入り直しの待ちが走っている途中に切れると、待っていたタイマーが" +
+      "生き残ったまま繋ぎ直り、`onReconnected` の送信と合わせて `room.join` が 2 通" +
+      "流れる（2 通目はサーバーが「コマンドの形式が不正です」で拒む）。",
+  },
+  {
+    id: 93,
+    label: "planForError が抜けた知らせを left ではなく show へ落とす",
+    patch: "m93-join-error-plan-left-falls-to-show.patch",
+    pkg: "apps/topic-web",
+    // #94 PR 2 で規則を `@tasuki/sync-client` の `planForJoinError` へ寄せた（パッチの対象もそちら）。
+    // 単体は sync-client のテストが持ち、ここでは利用側の同期フックの配線で見る。
+    tests: ["tests/use-topic-sync.test.tsx"],
+    note:
+      "#91 PR 2。`LEFT_ROOM` / `REMOVED_FROM_ROOM` / `REMOVED_BY_HOST` の 2 行を消す。" +
+      "抜けた・外された知らせが、玄関へ理由つきで戻す `left` ではなく「その場でサーバーの" +
+      "文を伝える」`show` へ落ちる。本人は玄関へ戻らず、お題の画面にエラー文だけが" +
+      "出た状態に取り残される。",
+  },
+  // id 94・95（topic-web・timer-web の Markdown の写しを行区切りで止まらなくする）は #91 PR 3 で
+  // 削除した。解析は `@tasuki/markdown` の 1 か所へ移り、両アプリの写しは消えた。m107 が引き継ぐ。
+  {
+    id: 905,
+    label: "topic-web の vitest 設定が、vi.fn() の呼び出しの記録をテストごとに消さない（clearMocks を外す）",
+    patch: "m905-topic-web-clear-mocks-removed.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/mock-isolation.test.ts"],
+    note: RESERVED_900_909 + " " + "#499。vi.mock の工場の vi.fn() の記録が次のテストへ漏れ、ランダムな順で前のテストの呼び出しが残って落ちるテストが出る。このテストは記録をファイルの読み込み時（テストより前）に作り、各テストの前に消えていることを見る。テスト同士の順に頼らないので、ランダムな順でも -t で 1 本だけ流しても検出される。",
+  },
+  {
+    id: 2018,
+    label: "お題ツールが玄関へ送るとき、元の道具を運ばない",
+    patch: "m2018-topic-room-drops-return-tool.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/use-topic-sync.test.tsx"],
+    note: RESERVED_2000_2049 + " " + "#638。お題ツールの URL から合言葉つきのルームへ入った人が、玄関で通っても戻らない。",
+  },
+  {
+    id: 2630,
+    label: "生成中でも、作るの欄のボタン（AI で作る・定型から選ぶ）が押せる",
+    patch: "m2630-topic-make-ignores-generating.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。E11 の見直し（設計 §11）。",
+  },
+  {
+    id: 2631,
+    label: "定型へ縮退して生成が終わっても、作るの欄のボタンが押せないまま戻らない",
+    patch: "m2631-topic-make-stays-locked-after-degraded.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。`generating` が下りれば（縮退でも）戻る。",
+  },
+  {
+    id: 2632,
+    label: "生成中でも「AI で作る」の文言が変わらず、押した場所で作っていると分からない",
+    patch: "m2632-topic-make-button-keeps-label.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。決めること 3。",
+  },
+  {
+    id: 2633,
+    label: "たたんだ作るの欄の見出しの横に、生成中の印が出ない",
+    patch: "m2633-topic-make-no-busy-mark.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。決めること 3（たたまれている間の見え方）。",
+  },
+  {
+    id: 2634,
+    label: "「AI で作る」だけが生成中でも押せる（定型から選ぶは止まる）",
+    patch: "m2634-topic-make-ai-button-ignores-generating.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。決めること 1。",
+  },
+  {
+    id: 2635,
+    label: "生成中に「場に出す」まで押せなくなる（案 B への取り違え）",
+    patch: "m2635-topic-editor-locked-while-generating.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。決めること 1。自分で書いたお題へ切り替える道を残す。",
+  },
+  {
+    id: 2636,
+    label: "押せなくなるボタンにフォーカスがあっても、作るの欄（region）へ移さない",
+    patch: "m2636-topic-make-focus-not-moved.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。フォーカスが文書の先頭へ落ちる。",
+  },
+  {
+    id: 2637,
+    label: "フォーカスがほかにあっても、押せなくなると作るの欄（region）へ奪う",
+    patch: "m2637-topic-make-steals-focus.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。書く欄で打っている最中でも奪う。",
+  },
+  {
+    id: 2638,
+    label: "生成中、出していない「AI で作る」を描かない（2 つの文言を重ねて置く形が崩れる。幅は変わらない）",
+    patch: "m2638-topic-make-label-width-not-reserved.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。幅を長いほうの文言で取っておく。",
+  },
+  {
+    id: 2639,
+    label: "押せるとき、出していない「作っています…」を描かない（ボタンの幅を長いほうで取っておかない）",
+    patch: "m2639-topic-make-idle-width-not-reserved.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665 のレビュー。生成中に文言が長くなるとボタンの幅が変わり、押した場所が約 40px 動く。",
+  },
+  {
+    id: 2640,
+    label: "切断でボタンが押せなくなっても、フォーカスを作るの欄へ逃がさない（生成中だけ逃がす）",
+    patch: "m2640-topic-make-focus-only-on-generating.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665。canGenerate が false になる全部の場合で逃がす。",
+  },
+  {
+    id: 2641,
+    label: "フォーカスを作るの欄へ移すとき、ページのスクロールを止めない",
+    patch: "m2641-topic-make-focus-scrolls-page.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: RESERVED_2630_2649 + " " + "#665 のレビュー。欄の上端が画面の外にあると、フォーカスの移動でページが動き、押したボタンが指の下から逃げる。",
+  },
+  {
+    id: 3448,
+    label: "topic の同期フックが呼びかけの知らせを閉じる関数に何もしない関数を返す",
+    patch: "m3448-topic-sync-dismiss-noop.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/room-call.test.tsx"],
+    note: RESERVED_3400_3499 + " " + "#677。「閉じる」を押しても知らせが消えず、お題の画面の上端に居座る。",
+  },
+];
