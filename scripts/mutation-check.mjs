@@ -128,7 +128,8 @@ const REPO_ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], {
 
 /**
  * 作業ツリーの汚れを見る。ただし本スクリプト自身の置き場（scripts/mutation-check.mjs・
- * 宣言の表 scripts/lib/mutation-declarations.mjs・scripts/mutations/）は除外する（表は #380 で分けた）。
+ * 宣言の表 scripts/lib/mutation-declarations.mjs と、置き場ごとに割った先 scripts/lib/mutation-declarations/・
+ * scripts/mutations/）は除外する（表は #380 で分け、#723 で置き場ごとのファイルへ割った）。
  *
  * 理由（鶏と卵の問題）: T004〜T006（本スクリプトと変異パッチの新設）は、この安全確認の
  * 対象になる「作業ツリーの変更」そのものである。これらは patch の適用・復元が一切
@@ -139,6 +140,7 @@ const REPO_ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], {
 export const DIRTY_CHECK_EXCLUDES = Object.freeze([
   "scripts/mutation-check.mjs",
   "scripts/lib/mutation-declarations.mjs",
+  "scripts/lib/mutation-declarations",
   "scripts/mutations",
 ]);
 
