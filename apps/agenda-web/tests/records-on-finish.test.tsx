@@ -60,6 +60,15 @@ describe('終了の一覧が出たときの端末の記録', () => {
     expect(screen.queryByText(RECORDS_UNAVAILABLE)).toBeNull();
   });
 
+  it('Given 記録を消した / When 終わった部屋へ入り直す（最初の描画から終了）/ Then 記録は戻らない', () => {
+    const first = finishOn(T1);
+    expect(loadRecords(localStorage)).toHaveLength(1);
+    first.unmount();
+    localStorage.removeItem(RECORDS_KEY);
+    render(screenAt(finished, T2, '/agenda/?view=history'));
+    expect(loadRecords(localStorage)).toEqual([]);
+  });
+
   it('Given 進行中 / When 描く / Then 何も残さない', () => {
     render(screenAt(running, T1));
     expect(localStorage.getItem(RECORDS_KEY)).toBeNull();
