@@ -6,7 +6,15 @@
  *
  * 1 件は `{ id, savedAtMs, title, markdown, seq? }` だけ（`seq` は二重の比べにだけ使う任意の項目）。`markdown` は「Markdown でコピー」と同じ文字列で、
  * 構造（票や名前の配列）は持たない。**ルームのコード・ルーム名は残さない**（二重の比べにも使わない・`saveRecord`）。
+ *
+ * 端末の保存先の取り方と、版つきの読み書き（移行・読めない保存の見分け）は `@tasuki/web-kit/device`（写しを持たない。#723）。
  */
+import { readVersionedList, safeLocalStorage, writeVersionedList, type Migrations, type VersionedListRead } from '@tasuki/web-kit/device';
+
+/** `window.localStorage` の取得そのものが投げる環境（保存禁止）では null */
+export { safeLocalStorage };
+/** 版 N の生の中身を版 N+1 へ移す。キーは移す元の版。 */
+export type { Migrations };
 
 export const RECORDS_KEY = 'tasuki.checkin.records';
 export const CURRENT_VERSION = 1;
@@ -34,9 +42,6 @@ export type RecordsResult =
   | { readonly ok: true; readonly items: CheckinRecord[] }
   | { readonly ok: false; readonly reason: 'unreadable' | 'write-failed' };
 
-/** 版 N の生の中身を版 N+1 へ移す。キーは移す元の版。 */
-export type Migrations = Record<number, (raw: unknown) => unknown>;
-
 /** 版 N → N+1 の移行。いまは空。形が変わったらここへ足す。 */
 export const MIGRATIONS: Migrations = {};
 
@@ -53,34 +58,9 @@ function parseItem(raw: unknown): CheckinRecord | null {
   return typeof seq === 'number' && Number.isFinite(seq) ? { id, savedAtMs, title, markdown, seq } : { id, savedAtMs, title, markdown };
 }
 
-function migrateToCurrent(raw: unknown, migrations: Migrations): unknown {
-  let cur: unknown = raw;
-  for (let guard = 0; guard < 100; guard++) {
-    if (!isRecord(cur) || typeof cur.version !== 'number') return null;
-    if (cur.version === CURRENT_VERSION) return cur;
-    const step = migrations[cur.version];
-    if (step === undefined) return null;
-    cur = step(cur);
-  }
-  return null;
-}
-
-type ReadResult =
-  | { readonly kind: 'ok'; readonly rawItems: readonly unknown[] }
-  /** 読めない（壊れた JSON・移行できない版・getItem が投げた）。上書きしてはいけない */
-  | { readonly kind: 'unreadable' };
-
-function readDocument(storage: Storage, migrations: Migrations): ReadResult {
-  try {
-    const text = storage.getItem(RECORDS_KEY);
-    if (text === null) return { kind: 'ok', rawItems: [] };
-    const doc = migrateToCurrent(JSON.parse(text), migrations);
-    if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
-    return { kind: 'ok', rawItems: doc.items as unknown[] };
-  } catch {
-    return { kind: 'unreadable' };
-  }
-}
+/** 読めない（壊れた JSON・移行できない版・getItem が投げた）ときは `unreadable`。上書きしてはいけない */
+const readDocument = (storage: Storage, migrations: Migrations): VersionedListRead =>
+  readVersionedList(storage, RECORDS_KEY, CURRENT_VERSION, migrations);
 
 /** 合う項目だけを残した時刻の新しい順に（同じなら元の並び） */
 const validItems = (rawItems: readonly unknown[]): CheckinRecord[] =>
@@ -91,29 +71,14 @@ const validItems = (rawItems: readonly unknown[]): CheckinRecord[] =>
     })
     .sort((a, b) => b.savedAtMs - a.savedAtMs);
 
-/** `window.localStorage` の取得そのものが投げる環境（保存禁止）では null */
-export function safeLocalStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 export function loadRecords(storage: Storage | null, migrations: Migrations = MIGRATIONS): CheckinRecord[] {
   if (storage === null) return [];
   const r = readDocument(storage, migrations);
   return r.kind === 'ok' ? validItems(r.rawItems) : [];
 }
 
-function writeBack(storage: Storage, kept: readonly unknown[]): boolean {
-  try {
-    storage.setItem(RECORDS_KEY, JSON.stringify({ version: CURRENT_VERSION, items: kept }));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const writeBack = (storage: Storage, kept: readonly unknown[]): boolean =>
+  writeVersionedList(storage, RECORDS_KEY, CURRENT_VERSION, kept);
 
 const idOf = (raw: unknown): string | null => (isRecord(raw) && typeof raw.id === 'string' ? raw.id : null);
 

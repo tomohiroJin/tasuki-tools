@@ -4,36 +4,20 @@
  * 読み込みは決して投げない。読めない保存（壊れた JSON・知らない版・`items` が配列でない・getItem が投げた）は
  * `unreadable` とし、呼ぶ側は**上書きしない**（上書きすると消える）。項目の検証はここではしない
  * （合わない項目も生のまま書き戻して、将来の版の項目を壊さない）。
+ *
+ * 読み書きの実体は `@tasuki/web-kit/device`（写しを持たない。#723）。ここは版（1）を決め、移行を持たないことを決める。
  */
+import { readVersionedList, writeVersionedList, type VersionedListRead } from '@tasuki/web-kit/device';
 
 export const LIST_VERSION = 1;
 
-export type ReadResult =
-  | { readonly kind: 'ok'; readonly rawItems: readonly unknown[] }
-  | { readonly kind: 'unreadable' };
+export type ReadResult = VersionedListRead;
 
-const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+/** 移行は持たない（知らない版は読めない保存として扱う） */
+export const readList = (storage: Storage, key: string): ReadResult => readVersionedList(storage, key, LIST_VERSION, {});
 
-export function readList(storage: Storage, key: string): ReadResult {
-  try {
-    const text = storage.getItem(key);
-    if (text === null) return { kind: 'ok', rawItems: [] };
-    const doc: unknown = JSON.parse(text);
-    if (!isRecord(doc) || doc.version !== LIST_VERSION || !Array.isArray(doc.items)) return { kind: 'unreadable' };
-    return { kind: 'ok', rawItems: doc.items as unknown[] };
-  } catch {
-    return { kind: 'unreadable' };
-  }
-}
-
-export function writeList(storage: Storage, key: string, items: readonly unknown[]): boolean {
-  try {
-    storage.setItem(key, JSON.stringify({ version: LIST_VERSION, items }));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const writeList = (storage: Storage, key: string, items: readonly unknown[]): boolean =>
+  writeVersionedList(storage, key, LIST_VERSION, items);
 
 /** 残す・消すの結果。失敗のときは保存の中身に触れていない（invalid / unreadable）か、書けなかった（write-failed） */
 export type ListResult<T> =

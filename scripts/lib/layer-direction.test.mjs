@@ -235,8 +235,10 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
     "web/screen",
   ]);
   for (const f of WEB_IO_FILES) assert.match(f, /^apps\/[^/]+\/src\/.+\.ts$/, f);
-  // ADR 0015 の追記の実測の 14 本に、うちわけ（#476）の 2 本（router.ts・platform/timezone.ts）を足した
-  assert.equal(WEB_IO_FILES.size, 16);
+  // ADR 0015 の追記の実測の 14 本に、うちわけ（#476）の 2 本（router.ts・platform/timezone.ts）を足した（16 本）。
+  // #723: `@tasuki/web-kit/device` を読む 4 本（agenda の device-storage・versioned-list、checkin の records、roulette の list-store）と、
+  // それを使う保存の 4 本（agenda・roulette の recent・records）を足した
+  assert.equal(WEB_IO_FILES.size, 24);
 });
 
 test("純粋判断と端末 I/O が react・react-dom（サブパス含む）・partysocket を読むと赤", () => {

@@ -6,10 +6,12 @@
 import { MAX_DISPLAY_NAME, normalizeDisplayName, rendersAsNothing } from '@tasuki/room-core';
 import { MAX_GUESTS } from '@tasuki/roulette-core';
 import { MAX_GROUPS, foldMembers, isValidGroupName } from '../regulars-rules';
-import { safeLocalStorage } from './list-store';
+import { readVersionedList, safeLocalStorage, writeVersionedList, type Migrations, type VersionedListRead } from '@tasuki/web-kit/device';
 
-// 端末の保存先の取り方は `list-store.ts` と同じもの（写しを持たない。#723）
+// 端末の保存先の取り方と、版つきの読み書き（移行・読めない保存の見分け）は `@tasuki/web-kit/device`（写しを持たない。#723）
 export { safeLocalStorage };
+/** 版 N の生の中身を版 N+1 へ移す。キーは移す元の版。 */
+export type { Migrations };
 
 // 純粋な規則（組の数の上限・名前の比べ方と整え方）は `../regulars-rules.ts`（純粋判断）にある。
 // 画面と純粋判断が端末 I/O のこのファイルを読まずに済むよう分けた（層の向き・#592）
@@ -36,9 +38,6 @@ export interface RegularGroup {
 export type GroupsResult =
   | { readonly ok: true; readonly items: RegularGroup[] }
   | { readonly ok: false; readonly reason: 'invalid' | 'unreadable' | 'write-failed' | 'full' | 'name-taken' };
-
-/** 版 N の生の中身を版 N+1 へ移す。キーは移す元の版。 */
-export type Migrations = Record<number, (raw: unknown) => unknown>;
 
 /** 版 N → N+1 の移行。いまは空。形が変わったらここへ足す。 */
 export const MIGRATIONS: Migrations = {};
@@ -67,34 +66,9 @@ function parseItem(raw: unknown): RegularGroup | null {
   return { id, name, usedAt, members: members as string[] };
 }
 
-function migrateToCurrent(raw: unknown, migrations: Migrations): unknown {
-  let cur: unknown = raw;
-  for (let guard = 0; guard < 100; guard++) {
-    if (!isRecord(cur) || typeof cur.version !== 'number') return null;
-    if (cur.version === CURRENT_VERSION) return cur;
-    const step = migrations[cur.version];
-    if (step === undefined) return null;
-    cur = step(cur);
-  }
-  return null;
-}
-
-type ReadResult =
-  | { readonly kind: 'ok'; readonly rawItems: readonly unknown[] }
-  /** 読めない（壊れた JSON・移行できない版・getItem が投げた）。上書きしてはいけない */
-  | { readonly kind: 'unreadable' };
-
-function readDocument(storage: Storage, migrations: Migrations): ReadResult {
-  try {
-    const text = storage.getItem(REGULARS_KEY);
-    if (text === null) return { kind: 'ok', rawItems: [] };
-    const doc = migrateToCurrent(JSON.parse(text), migrations);
-    if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
-    return { kind: 'ok', rawItems: doc.items as unknown[] };
-  } catch {
-    return { kind: 'unreadable' };
-  }
-}
+/** 読めない（壊れた JSON・移行できない版・getItem が投げた）ときは `unreadable`。上書きしてはいけない */
+const readDocument = (storage: Storage, migrations: Migrations): VersionedListRead =>
+  readVersionedList(storage, REGULARS_KEY, CURRENT_VERSION, migrations);
 
 /** 合う項目だけを usedAt の新しい順に（同じなら元の並び） */
 const validItems = (rawItems: readonly unknown[]): RegularGroup[] =>
@@ -111,14 +85,8 @@ export function loadGroups(storage: Storage | null, migrations: Migrations = MIG
   return r.kind === 'ok' ? validItems(r.rawItems) : [];
 }
 
-function writeBack(storage: Storage, kept: readonly unknown[]): boolean {
-  try {
-    storage.setItem(REGULARS_KEY, JSON.stringify({ version: CURRENT_VERSION, items: kept }));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const writeBack = (storage: Storage, kept: readonly unknown[]): boolean =>
+  writeVersionedList(storage, REGULARS_KEY, CURRENT_VERSION, kept);
 
 const idOf = (raw: unknown): string | null => (isRecord(raw) && typeof raw.id === 'string' ? raw.id : null);
 

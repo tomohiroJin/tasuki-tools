@@ -59,6 +59,15 @@ export const WEB_IO_FILES = new Set([
   "apps/timer-web/src/platform/sound.ts",
   "apps/timer-web/src/prefs/local-prefs.ts",
   "apps/timer-web/src/records/indexeddb.ts",
+  // #723: `@tasuki/web-kit/device`（版つきの保存の読み書き・端末の保存先）を読むファイルと、それを使う保存のファイル
+  "apps/agenda-web/src/storage/device-storage.ts",
+  "apps/agenda-web/src/storage/recent.ts",
+  "apps/agenda-web/src/storage/records.ts",
+  "apps/agenda-web/src/storage/versioned-list.ts",
+  "apps/checkin-web/src/storage/records.ts",
+  "apps/roulette-web/src/storage/list-store.ts",
+  "apps/roulette-web/src/storage/recent.ts",
+  "apps/roulette-web/src/storage/records.ts",
 ]);
 
 /**
