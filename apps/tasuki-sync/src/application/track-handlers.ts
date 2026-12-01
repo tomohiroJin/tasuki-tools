@@ -7,6 +7,7 @@
  * ## ルームへの入り方はハブ・お題・ルーレット・進行タイマーと共有する
  *
  * 参加・復帰は `join-tool-room.ts` を通し、**ここに写しを書かない**。ルームは作らない（`room.create` は拒む）。
+ * 境界の検め・参加・ハブの言葉の拒否の流れは、道具に共通の骨組み（`tool-message-handler.ts`）が持つ。
  *
  * ## 誰が操作したかを状態へ渡さない
  *
@@ -17,10 +18,7 @@
  *
  * 作業名・表示名は利用者の入力である（`docs/adr/0012`）。**このファイルはログを書かない。**
  */
-import * as v from "valibot";
 import { ok, type Result } from "neverthrow";
-import { HubCommandSchema, isHubCommand, type HubCommand } from "@tasuki/room-core";
-import { parseBoundaryMessage } from "@tasuki/protocol";
 import {
   adjustSegment,
   away,
@@ -48,16 +46,9 @@ import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import type { TrackBroadcaster } from "./track-broadcast.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
-import { joinToolRoom } from "./join-tool-room.js";
+import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_TRACK } from "./tool-id.js";
 import type { Logger } from "./log/logger.js";
-import { boundaryErrorCode } from "./connection-errors.js";
-
-/**
- * うちわけの接続が受け取る言葉。**ハブの言葉（`room.join` のため）とうちわけのコマンドの和**。
- * ハブの言葉のうち `room.join` 以外（`isHubCommand`）も境界は通るが、下の振り分けで既定で拒む。
- */
-const TrackConnectionMessageSchema = v.union([HubCommandSchema, TrackCommandSchema]);
 
 export interface TrackHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   tracks: TrackStore;
@@ -118,17 +109,6 @@ export function makeTrackHandlers(deps: TrackHandlerDeps): TrackHandlers {
     send(connId, { type: "error", code, message: trackErrorMessageFor(code) });
   }
 
-  function handleJoin(connId: string, cmd: Extract<HubCommand, { command: "room.join" }>): void {
-    // 参加の後に、いまの状態を本人へ 1 通。**状態が無ければここで置く**（その時点が時刻軸の 0 になる）。
-    joinToolRoom(deps, {
-      connId,
-      cmd,
-      tool: TOOL_TRACK,
-      reply: (msg) => send(connId, msg),
-      afterJoin: () => broadcaster.sendCurrent(connId, cmd.code),
-    });
-  }
-
   function handleTrackCommand(connId: string, cmd: TrackCommand): void {
     // この接続が**うちわけとして**在席しているルームだけ（名簿を引いて決める）。
     const room = findRoomByToolConnection(deps.store, connId, TOOL_TRACK);
@@ -158,23 +138,15 @@ export function makeTrackHandlers(deps: TrackHandlerDeps): TrackHandlers {
   }
 
   return {
-    async handleMessage(connId: string, raw: string): Promise<void> {
-      const parsed = parseBoundaryMessage(TrackConnectionMessageSchema, raw);
-      if (parsed.isErr()) {
-        fail(connId, boundaryErrorCode(parsed.error.stage));
-        return;
-      }
-      const cmd = parsed.value;
-      if (cmd.command === "room.join") {
-        handleJoin(connId, cmd);
-        return;
-      }
-      // うちわけの接続はルームを作らず、生死も照会しない（どちらも玄関の仕事）。
-      if (isHubCommand(cmd)) {
-        fail(connId, "INVALID_COMMAND");
-        return;
-      }
-      handleTrackCommand(connId, cmd);
-    },
+    // 境界の検め・`room.join`・ほかのハブの言葉の拒否は、道具に共通の骨組みが持つ（`tool-message-handler.ts`）。
+    handleMessage: makeToolMessageHandler(deps, {
+      tool: TOOL_TRACK,
+      commandSchema: TrackCommandSchema,
+      reply: send,
+      // 参加の後に、いまの状態を本人へ 1 通。**状態が無ければここで置く**（その時点が時刻軸の 0 になる）。
+      sendCurrent: (connId, roomCode) => broadcaster.sendCurrent(connId, roomCode),
+      fail,
+      handleCommand: handleTrackCommand,
+    }),
   };
 }

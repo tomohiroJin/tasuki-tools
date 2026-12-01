@@ -3,15 +3,14 @@
  *
  * **札を操作できるのはここだけである。** コマンドはハブ・他のツールのスキーマに含めず、この接続の境界
  * （`CheckinCommandSchema`）にだけ置く。参加・復帰は `join-tool-room.ts` を通す（`roulette-handlers.ts` と同じ骨）。
- * ルームは作らない（`room.create` は拒む）。
+ * ルームは作らない（`room.create` は拒む）。境界の検め・参加・ハブの言葉の拒否の流れは、道具に共通の骨組み
+ * （`tool-message-handler.ts`）が持つ。
  *
  * - 参加者 ID は名簿から接続 ID で引く（wire から受けない）
  * - **見学者も操作できる**（判断 4）。拒むのは見学者の `checkin.card.play` だけ（ドメインが判定する）
  * - **ログを書かない。** 表示名・札は利用者の入力で、ログへ出さない
  */
-import * as v from "valibot";
-import { findParticipantByConnId, HubCommandSchema, isHubCommand, isPresentIn, type HubCommand, type Room } from "@tasuki/room-core";
-import { parseBoundaryMessage } from "@tasuki/protocol";
+import { findParticipantByConnId, isPresentIn, type Room } from "@tasuki/room-core";
 import {
   applyAutoReveal,
   chooseMethod,
@@ -43,13 +42,9 @@ import type { SaveRosterDeps } from "./save-roster.js";
 import type { CheckinBroadcaster } from "./checkin-broadcast.js";
 import { seatsOf } from "./checkin-broadcast.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
-import { joinToolRoom } from "./join-tool-room.js";
+import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_CHECKIN } from "./tool-id.js";
-import { boundaryErrorCode } from "./connection-errors.js";
 import type { TimerPort } from "./agenda-deadlines.js";
-
-/** 受ける言葉は**ハブの言葉（`room.join` のため）とチェックインのコマンドの和**。 */
-const CheckinConnectionMessageSchema = v.union([HubCommandSchema, CheckinCommandSchema]);
 
 /**
  * 切断による自動公開の猶予（ADR 0028）。まだの人が切断しただけで開けるようになったときは、この時間だけ待って
@@ -108,16 +103,6 @@ function buildCheckinHandlers<H>(deps: Omit<CheckinHandlerDeps, "graceTimer">, g
   function failDomain(connId: string, code: CheckinDomainErrorCode): void {
     // 乱数源の契約違反は利用者の操作では起きない。内部の誤りとして返す。
     fail(connId, code === "CHECKIN_INVALID_RANDOM" ? "INTERNAL_ERROR" : code);
-  }
-
-  function handleJoin(connId: string, cmd: Extract<HubCommand, { command: "room.join" }>): void {
-    joinToolRoom(deps, {
-      connId,
-      cmd,
-      tool: TOOL_CHECKIN,
-      reply: (msg) => send(connId, msg),
-      afterJoin: () => broadcaster.sendCurrent(connId, cmd.code),
-    });
   }
 
   /** この接続が**チェックインとして**在席しているルーム（他のツールの接続は操作できない）。 */
@@ -262,24 +247,15 @@ function buildCheckinHandlers<H>(deps: Omit<CheckinHandlerDeps, "graceTimer">, g
   }
 
   return {
-    async handleMessage(connId: string, raw: string): Promise<void> {
-      const parsed = parseBoundaryMessage(CheckinConnectionMessageSchema, raw);
-      if (parsed.isErr()) {
-        fail(connId, boundaryErrorCode(parsed.error.stage));
-        return;
-      }
-      const cmd = parsed.value;
-      if (cmd.command === "room.join") {
-        handleJoin(connId, cmd);
-        return;
-      }
-      // ルームは作らず、生死も照会しない（どちらも玄関の仕事）。
-      if (isHubCommand(cmd)) {
-        fail(connId, "INVALID_COMMAND");
-        return;
-      }
-      handleCheckinCommand(connId, cmd);
-    },
+    // 境界の検め・`room.join`・ほかのハブの言葉の拒否は、道具に共通の骨組みが持つ（`tool-message-handler.ts`）。
+    handleMessage: makeToolMessageHandler(deps, {
+      tool: TOOL_CHECKIN,
+      commandSchema: CheckinCommandSchema,
+      reply: send,
+      sendCurrent: (connId, roomCode) => broadcaster.sendCurrent(connId, roomCode),
+      fail,
+      handleCommand: handleCheckinCommand,
+    }),
 
     clearRoom(roomCode: string): void {
       clearGrace(roomCode);

@@ -211,6 +211,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 - **共有パッケージへ寄せると、既定値が利用者の体感を書き換えることがある。** 実装の共有と、値の変更は別の判断にする
 - **React の state を、接続の `useEffect` の依存に入れない。** URL 由来の不変な値に絞り、現在の値は ref で読む。`setTimeout` を持ち手へ上書きする前に、既存を取り消す。クロージャは送る時点の状態を掴む
 - **`void` を返す関数の `switch` は、`default` が無くても型検査を通る**（網羅の検査にならない）
+- **道具のメッセージ層の入口の流れは、1 つの骨組みを呼ぶ。** 生テキストを受ける道具（お題・ルーレット・進行タイマー・チェックイン・うちわけ）の `handleMessage` は、`apps/tasuki-sync/src/application/tool-message-handler.ts` の `makeToolMessageHandler` で作る。境界で検める・`room.join` を `join-tool-room.ts` へ渡す・ほかのハブの言葉を `INVALID_COMMAND` で拒む、の 3 つはそこにあり、道具のハンドラへ写さない（#723。写していた頃は、同じ拒否が 5 か所にあった）。道具が書くのは、コマンドのスキーマ・`fail`（文言は core の文言表）・コマンドの処理・参加の後の 1 通。ハブ・timer・poker は入口の流れが違うので通らない
 - **新しい道具を足すときは、監査スクリプトの道具の列挙も手で確かめる。** 監査の一部は道具のパッケージ名やファイルのパスを手で並べていて、足し忘れると黙って見ないものがある（#482 の A13。`docs/retrospectives/2026-11-18-issue-482-architecture-cleanup.md`）。確かめる先は、既存の道具の名前で引いて出す: `git grep -lw checkin -- scripts ':!scripts/mutations' ':!scripts/lib/mutation-declarations.mjs' ':!scripts/lib/mutation-declarations' ':!*.test.mjs'`。道具を足す手順の入口は `apps/tasuki-sync/src/application/tool-id.ts` の docstring（アプリの外の一覧を含む。生テキストを受ける道具の 7 手順は `adapters/ws/raw-tools.ts`）
 
 ## 関連

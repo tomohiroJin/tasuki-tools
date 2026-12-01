@@ -177,6 +177,24 @@ describe("ハブの合言葉の設定（#638）", () => {
     },
   );
 
+  // track は上の it.each に足せない（5 つの接続の型の和が大きすぎて、型検査が TS2590 で止まる）。同じ手順を 1 本に分けて書く（#723）
+  it("Given track の接続 / When 合言葉の設定を送る / Then INVALID_COMMAND で拒み、設定されない", async () => {
+    const owner = await server.connectHub("owner");
+    const created = await hubCreate(owner, "あや");
+    const conn = await server.connectTrack("t");
+    conn.send({ command: "room.join", code: created.code, displayName: "あや", resumeToken: created.resumeToken } as never);
+    await conn.take((m: { type: string }) => m.type === "room.joined", "参加");
+
+    conn.send({ command: "room.passphrase.set", passphrase: "ひみつ" } as never);
+    const reply = await conn.take((m: { type: string }) => m.type === "error", "応答");
+    expect((reply as { code?: string }).code).toBe("INVALID_COMMAND");
+
+    const guest = await server.connectHub("guest");
+    guest.send({ command: "room.join", code: created.code, displayName: "いずみ" });
+    const joined = await guest.take((m) => m.type === "room.joined" || m.type === "error", "参加の応答");
+    expect(joined.type).toBe("room.joined");
+  });
+
   it("Given 後から入った参加者 / When その人が合言葉を設定する / Then 通る（役割は無く、在室者なら誰でも）", async () => {
     const owner = await server.connectHub("owner");
     const created = await hubCreate(owner, "あや");

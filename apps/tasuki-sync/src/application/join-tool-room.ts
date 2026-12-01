@@ -11,6 +11,9 @@
  * **timer の `room.join` はここを通らない。** timer の状態を作り、snapshot を返すので流れが違う
  * （`command-handlers/room-join.ts`）。参加の判定そのもの（レート制限・合言葉の関門・復帰）は、全ての入口で
  * `join-room.ts` を通る。入口ごとに送るフレームは `test/live-ws.join-entries.test.ts` が固定している。
+ *
+ * 道具の接続（お題・ルーレット・進行タイマー・チェックイン・うちわけ）は、ここを直に呼ばず、メッセージ層の骨組み
+ * （`tool-message-handler.ts`・#723）から呼ぶ。直に呼ぶのはハブ（`hub-handlers.ts`）だけ。
  */
 import type { HubCommand, HubServerMsg, ToolId } from "@tasuki/room-core";
 import { CONNECTION_ERROR_TEXT } from "./connection-errors.js";

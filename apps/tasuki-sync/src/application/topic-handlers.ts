@@ -11,6 +11,7 @@
  * `display-name-rule.ts` を通す。**ここに写しを書かない**（`hub-handlers.ts` の冒頭と同じ理由 ——
  * 片方だけが直ると、合言葉を知らない人が保護ルームへ入れる）。
  * ルームは作らない（`room.create` は拒む）。ルームを作るのは玄関である。
+ * 境界の検め・参加・ハブの言葉の拒否の流れは、道具に共通の骨組み（`tool-message-handler.ts`）が持つ。
  *
  * ## 守りは入室の入口と共有する
  *
@@ -23,13 +24,6 @@
  *
  * 利用者の入力である（`docs/adr/0012`・E14）。このファイルはログを書かない。
  */
-import * as v from "valibot";
-import {
-  HubCommandSchema,
-  isHubCommand,
-  type HubCommand,
-} from "@tasuki/room-core";
-import { parseBoundaryMessage } from "@tasuki/protocol";
 import {
   clearTopic,
   setManualTopic,
@@ -48,17 +42,8 @@ import { constantTimeEqual } from "./secure-compare.js";
 import { topicStateOrInitial, type TopicBroadcaster } from "./topic-broadcast.js";
 import type { TopicGenerator } from "./topic-generation.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
-import { joinToolRoom } from "./join-tool-room.js";
+import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_TOPIC } from "./tool-id.js";
-import { boundaryErrorCode } from "./connection-errors.js";
-
-/**
- * お題の接続が受け取る言葉。**ハブの言葉（`room.join` のため）とお題のコマンドの和**である。
- *
- * ハブの言葉のうち `room.join` 以外（`isHubCommand`）も境界は通るが、下の振り分けで既定で拒む
- * （お題の接続はルームを作らない。生死の照会は名乗る前の玄関の仕事である）。
- */
-const TopicConnectionMessageSchema = v.union([HubCommandSchema, TopicCommandSchema]);
 
 export interface TopicHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   topics: TopicStore;
@@ -80,20 +65,6 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
   /** お題のコマンドの失敗。**文言は topic-core の文言表から引く**（ここに書かない）。 */
   function fail(connId: string, code: TopicErrorCode): void {
     send(connId, { type: "error", code, message: topicErrorMessageFor(code) });
-  }
-
-  function handleJoin(connId: string, cmd: Extract<HubCommand, { command: "room.join" }>): void {
-    // 参加の流れは hub・roulette と共有する（`join-tool-room.ts`）。timer の状態は保管しない ——
-    // お題の接続は `TOOL_TIMER` ではないので、`joinRoom` は timer の状態を作りも変えもしない。
-    // 参加の後に、いまのお題を本人へ 1 通（E4）。**お題の状態が無ければここで既定の状態を置く** ——
-    // `TopicGenerator#request` は状態の無いルームでは何もしないので、置かないと作れない。
-    joinToolRoom(deps, {
-      connId,
-      cmd,
-      tool: TOOL_TOPIC,
-      reply: (msg) => send(connId, msg),
-      afterJoin: () => broadcaster.sendCurrent(connId, cmd.code),
-    });
   }
 
   /**
@@ -192,25 +163,18 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
   }
 
   return {
-    async handleMessage(connId: string, raw: string): Promise<void> {
-      // 境界のパースは `@tasuki/protocol` に一本化してある（timer / poker / ハブと同じ入口）。
-      const parsed = parseBoundaryMessage(TopicConnectionMessageSchema, raw);
-      if (parsed.isErr()) {
-        fail(connId, boundaryErrorCode(parsed.error.stage));
-        return;
-      }
-
-      const cmd = parsed.value;
-      if (cmd.command === "room.join") {
-        handleJoin(connId, cmd);
-        return;
-      }
-      // お題の接続はルームを作らず、生死も照会しない（どちらも玄関の仕事）。
-      if (isHubCommand(cmd)) {
-        fail(connId, "INVALID_COMMAND");
-        return;
-      }
-      handleTopicCommand(connId, cmd);
-    },
+    // 境界の検め・`room.join`・ほかのハブの言葉の拒否は、道具に共通の骨組みが持つ（`tool-message-handler.ts`）。
+    handleMessage: makeToolMessageHandler(deps, {
+      tool: TOOL_TOPIC,
+      commandSchema: TopicCommandSchema,
+      reply: send,
+      // 参加の流れは hub・roulette と共有する（`join-tool-room.ts`）。timer の状態は保管しない ——
+      // お題の接続は `TOOL_TIMER` ではないので、`joinRoom` は timer の状態を作りも変えもしない。
+      // 参加の後に、いまのお題を本人へ 1 通（E4）。**お題の状態が無ければここで既定の状態を置く** ——
+      // `TopicGenerator#request` は状態の無いルームでは何もしないので、置かないと作れない。
+      sendCurrent: (connId, roomCode) => broadcaster.sendCurrent(connId, roomCode),
+      fail,
+      handleCommand: handleTopicCommand,
+    }),
   };
 }
