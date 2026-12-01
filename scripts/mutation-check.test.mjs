@@ -24,9 +24,17 @@ import {
 import { MUTATIONS } from "./lib/mutation-declarations.mjs";
 import { mechanismFilesFrom, selectMutations } from "./lib/mutation-select.mjs";
 import { groupByControl } from "./lib/mutation-partition.mjs";
+import * as lockLib from "./lib/mutation-lock.mjs";
+import * as gitLib from "./lib/mutation-git.mjs";
+import * as restoreLib from "./lib/mutation-restore.mjs";
+import * as runnerLib from "./lib/mutation-runner.mjs";
 
 /**
  * `scripts/mutation-check.mjs` の自己テスト（#174）。
+ *
+ * #723 で、入口の責務を `scripts/lib/` へ出した。出した関数だけを見る軽いテストは、隣へ移した
+ * （下の 1 は `lib/mutation-runner.test.mjs`、復元の判定は `lib/mutation-restore.test.mjs`）。このファイルは配線のために
+ * 本物の置き場へロックを置くので、変異の `tests` に指せない。変異で守る判定のテストは、指せるファイルに置く。
  *
  * 主題は**ランナーの決め方**である。`detectRunner` が `<pkg>/package.json` の
  * `scripts.test` だけを手がかりにしていたため、`package.json` を持たない
@@ -58,75 +66,6 @@ import { groupByControl } from "./lib/mutation-partition.mjs";
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(SCRIPTS_DIR, "..");
-
-/** package.json の中身を指定した一時ディレクトリを作る。null なら置かない。 */
-function makePkgDir(pkgJsonText) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mutation-check-test-"));
-  if (pkgJsonText !== null) fs.writeFileSync(path.join(dir, "package.json"), pkgJsonText, "utf8");
-  return dir;
-}
-
-describe("detectRunner: ランナーの決め方", () => {
-  test("package.json を持たないディレクトリは node を既定にする", () => {
-    // Given: package.json を置かない一時ディレクトリ（名前に scripts を含まない）
-    const dir = makePkgDir(null);
-    try {
-      // When / Then: 名前ではなく「設定が無いこと」で決まる
-      assert.equal(detectRunner(dir), "node");
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  test("scripts/ 自身が node と判定される（#174 の回帰）", () => {
-    // Given: まず前提を確かめる。scripts/package.json は実在しない
-    assert.equal(
-      fs.existsSync(path.join(SCRIPTS_DIR, "package.json")),
-      false,
-      "scripts/package.json が生えています。この前提が崩れるとこのテストは意味を失います",
-    );
-    // When / Then
-    assert.equal(detectRunner(SCRIPTS_DIR), "node");
-  });
-
-  test("scripts.test から bun / node / vitest を判定する（既存の規則は変えない）", () => {
-    // Given / When / Then
-    for (const [testScript, expected] of [
-      ["bun test", "bun"],
-      ["node --test tests/*.test.mjs", "node"],
-      ["vitest run", "vitest"],
-    ]) {
-      const dir = makePkgDir(JSON.stringify({ scripts: { test: testScript } }));
-      try {
-        assert.equal(detectRunner(dir), expected, `"${testScript}" の判定`);
-      } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-      }
-    }
-  });
-
-  test("package.json はあるが判定できないときは例外（既定へ倒さない）", () => {
-    // Given: 未知のランナー
-    const dir = makePkgDir(JSON.stringify({ scripts: { test: "jest" } }));
-    try {
-      // When / Then: 黙って node で走らせると「テストを 1 件も実行せずに検出」になる
-      assert.throws(() => detectRunner(dir), /未知のテストランナー/);
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  test("package.json が壊れているときは例外（『無い』と『読めない』を混ぜない）", () => {
-    // Given: JSON として壊れた package.json
-    const dir = makePkgDir("{ this is not json");
-    try {
-      // When / Then: 既定へ倒れると、読めない設定を黙って無視することになる
-      assert.throws(() => detectRunner(dir), /package.json の読み込みに失敗しました/);
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
 
 /**
  * 宣言の表の置き場（#380）。表は機構（`mutation-check.mjs`）から `scripts/lib/mutation-declarations.mjs` へ
@@ -220,6 +159,40 @@ describe("宣言の表の置き場（#380）", () => {
   });
 });
 
+/**
+ * 入口が export していた名前は、lib へ出した後も同じ名前で入口から引ける（#723）。
+ * 引けるだけでなく、lib の実体そのものであること（入口に古い写しが残っていない）を見る。
+ */
+describe("入口は、lib へ出した名前を同じ名前で export し続ける（#723）", () => {
+  test("入口から引いた名前は、lib の実体そのもの", () => {
+    // Given / When / Then
+    assert.equal(lockRefusalReason, lockLib.lockRefusalReason);
+    assert.equal(DIRTY_CHECK_EXCLUDES, gitLib.DIRTY_CHECK_EXCLUDES);
+    assert.equal(restoreWithRetry, restoreLib.restoreWithRetry);
+    assert.equal(formatRestoreFailureMessage, restoreLib.formatRestoreFailureMessage);
+    assert.equal(decideCrashRecovery, restoreLib.decideCrashRecovery);
+    assert.equal(verifyRestoreAndClearMarker, restoreLib.verifyRestoreAndClearMarker);
+    assert.equal(decideMutationRestore, restoreLib.decideMutationRestore);
+    assert.equal(detectRunner, runnerLib.detectRunner);
+    assert.equal(buildCommand, runnerLib.buildCommand);
+    assert.equal(controlKeyOf, runnerLib.controlKeyOf);
+    assert.equal(weightOfGroup, runnerLib.weightOfGroup);
+    assert.equal(isHeavyGroup, runnerLib.isHeavyGroup);
+  });
+
+  test("lib へ出したファイルは、作業ツリーの汚れの検査の除外に入れない（未コミットの編集があれば起動を拒む）", () => {
+    // Given: 入口の import をたどった機構のファイルのうち、宣言の表と入口を除いたもの
+    const source = fs.readFileSync(path.join(SCRIPTS_DIR, "mutation-check.mjs"), "utf8");
+    const mechanism = mechanismFilesFrom(source, "scripts/mutation-check.mjs", (rel) => fs.readFileSync(path.join(WORKSPACE_ROOT, rel), "utf8"));
+    const excluded = (f) => DIRTY_CHECK_EXCLUDES.some((p) => f === p || f.startsWith(`${p}/`));
+    const libs = mechanism.filter((f) => !excluded(f));
+    // Then: 出した先がどれも機構に数えられていて、除外には当たらない
+    for (const name of ["paths", "git", "lock", "marker", "restore", "preflight", "runner", "worktrees"]) {
+      assert.ok(libs.includes(`scripts/lib/mutation-${name}.mjs`), `機構に無いか、除外に入っている: mutation-${name}.mjs`);
+    }
+  });
+});
+
 describe("宣言から実行コマンドまでの配線", () => {
   // 件数は書かない。宣言（MUTATIONS）そのものを回すので、対象を足せば自動で増える。
   test("宣言したすべての変異でランナーが決まる", () => {
@@ -304,7 +277,6 @@ describe("宣言した変異が当たること", () => {
     );
   });
 });
-
 
 /**
  * mutation-check.mjs の複製だけを置いた使い捨てのリポジトリを作る。
@@ -505,39 +477,6 @@ describe("宣言の全件を分けて流す配線（#481）", () => {
   }
 });
 
-describe("テストランナーの並列の上限（--jobs の子・#481 レビュー）", () => {
-  const m = { id: 1, pkg: "scripts", tests: ["lib/a.test.mjs"] };
-
-  test("vitest には --maxWorkers を、node --test には --test-concurrency を足す", () => {
-    assert.deepEqual(buildCommand("vitest", m, false, 1).args, ["vitest", "run", "--maxWorkers=1", "lib/a.test.mjs"]);
-    assert.deepEqual(buildCommand("node", m, false, 2).args, ["--test", "--test-concurrency=2", "lib/a.test.mjs"]);
-    assert.deepEqual(buildCommand("vitest", m, true, 1).args, ["vitest", "run", "--maxWorkers=1"]);
-  });
-
-  test("上限が無ければ今までのコマンドのまま（直列の実行は変えない）", () => {
-    assert.deepEqual(buildCommand("vitest", m, false).args, ["vitest", "run", "lib/a.test.mjs"]);
-    assert.deepEqual(buildCommand("node", m, false, null).args, ["--test", "lib/a.test.mjs"]);
-  });
-
-  test("bun test は 1 つのプロセスの中でファイルを順に流すので、足さない", () => {
-    const sync = { id: 3, pkg: "apps/tasuki-sync", tests: ["test/a.test.ts"] };
-    assert.deepEqual(buildCommand("bun", sync, false, 1).args, ["test", "test/a.test.ts"]);
-  });
-});
-
-describe("対照実行の使い回しの鍵（controlKeyOf）", () => {
-  const a = { id: 1, pkg: "scripts", tests: ["lib/a.test.mjs"] };
-  test("同じ pkg でも tests が違えば鍵が違う", () => {
-    assert.notEqual(controlKeyOf(a, false), controlKeyOf({ ...a, tests: ["lib/b.test.mjs"] }, false));
-  });
-  test("full の有無で鍵が違う", () => {
-    assert.notEqual(controlKeyOf(a, false), controlKeyOf(a, true));
-  });
-  test("pkg・tests・full が同じなら鍵が同じ（id や label は無関係）", () => {
-    assert.equal(controlKeyOf(a, false), controlKeyOf({ ...a, id: 2, label: "別" }, false));
-  });
-});
-
 /**
  * 同時実行のロック（#95 S2 のレビューで踏んだ事故への対処）。
  *
@@ -607,338 +546,6 @@ describe("同時実行のロック", () => {
     } finally {
       if (fs.existsSync(lockPath)) fs.rmSync(lockPath);
     }
-  });
-});
-
-/**
- * 復元の再試行と検証（Task 7b / #290）。
- *
- * **背景（実測で判明）**: `.git/index.lock` の競合で `git checkout --` による復元が
- * 3 回失敗し、変異（合言葉チェックの短絡・不可視文字除去の削除）が製品コードに
- * 当たったまま残った。当時のコードは `catch` で `console.error` するだけで、
- * 再試行も「実際に戻ったか」の検証も終了コードの変更もしていなかった。
- *
- * **「コマンドが成功した」と「実際に戻った」は別の事実である。** ここでは、
- * `git checkout --` を叩く実 I/O（`checkoutFn`）・戻ったかを確かめる実 I/O
- * （`isRestoredFn`）・再試行の待機（`waitFn`）をすべて注入できる形にして、
- * 判定（何回試すか・いつ諦めるか）だけを取り出して検証する。`lockRefusalReason`
- * と同じ形（判定を純粋関数へ、実 I/O は呼び出し側）。git のロック競合そのものは
- * 再現しない——見たいのは「コマンドは成功を返した（＝例外を投げなかった）のに
- * ファイルが戻っていない」という状況での振る舞いである。
- */
-describe("復元の再試行と検証", () => {
-  test("checkout が例外を投げずに終わっても、ファイルが戻っていなければ最大試行回数まで再試行する", () => {
-    // Given: checkoutFn は毎回「成功」する（例外を投げない）が、isRestoredFn は常に
-    // 「戻っていない」を返す —— index.lock 競合で checkout 自体が空振りし続ける状況を模す
-    let checkoutCalls = 0;
-    let waitCalls = 0;
-    // When
-    const result = restoreWithRetry(["a.ts", "b.ts"], {
-      checkoutFn: () => {
-        checkoutCalls += 1;
-      },
-      isRestoredFn: () => false,
-      waitFn: () => {
-        waitCalls += 1;
-      },
-      maxAttempts: 3,
-    });
-    // Then: 諦めるまで指定回数分だけ叩き、戻ったとは判定しない
-    assert.equal(result.restored, false);
-    assert.equal(result.attempts, 3);
-    assert.equal(checkoutCalls, 3, "checkoutFn の呼び出し回数");
-    assert.equal(waitCalls, 2, "待機は試行の間だけ（最後の失敗の後には待たない）");
-  });
-
-  test("再試行の途中で戻れば、そこで打ち切り正常な結果を返す", () => {
-    // Given: 2 回目の checkout の後に isRestoredFn が true になる
-    let attempts = 0;
-    // When
-    const result = restoreWithRetry(["a.ts"], {
-      checkoutFn: () => {
-        attempts += 1;
-      },
-      isRestoredFn: () => attempts >= 2,
-      waitFn: () => {},
-      maxAttempts: 5,
-    });
-    // Then: 3 回目以降は試みない
-    assert.equal(result.restored, true);
-    assert.equal(result.attempts, 2);
-    assert.equal(attempts, 2, "戻った後は checkoutFn を追加で呼ばない");
-  });
-
-  test("checkoutFn が例外を投げても、直後に戻っていれば異常とは扱わない（index.lock は一過性）", () => {
-    // Given: 1 回目は例外（index.lock 競合を模す）、2 回目で戻る
-    let calls = 0;
-    // When
-    const result = restoreWithRetry(["a.ts"], {
-      checkoutFn: () => {
-        calls += 1;
-        if (calls === 1) throw new Error("index.lock");
-      },
-      isRestoredFn: () => calls >= 2,
-      waitFn: () => {},
-      maxAttempts: 5,
-    });
-    // Then
-    assert.equal(result.restored, true);
-    assert.equal(result.attempts, 2);
-  });
-
-  test("checkoutFn が最後まで例外を投げ続けても、最大試行回数で致命的な結果を返す", () => {
-    // Given: checkout が一度も成功しない（＝例外を投げ続ける）
-    let calls = 0;
-    // When
-    const result = restoreWithRetry(["a.ts"], {
-      checkoutFn: () => {
-        calls += 1;
-        throw new Error("index.lock");
-      },
-      isRestoredFn: () => false,
-      waitFn: () => {},
-      maxAttempts: 4,
-    });
-    // Then
-    assert.equal(result.restored, false);
-    assert.equal(result.attempts, 4);
-    assert.equal(calls, 4);
-  });
-
-  test("致命的な結果のメッセージに、残っているファイル名がすべて出る", () => {
-    // Given / When
-    const msg = formatRestoreFailureMessage(
-      ["apps/tasuki-sync/src/x.ts", "packages/timer-core/src/y.ts"],
-      5,
-    );
-    // Then: ファイル名が省略されずに並ぶ
-    assert.match(msg, /apps\/tasuki-sync\/src\/x\.ts/);
-    assert.match(msg, /packages\/timer-core\/src\/y\.ts/);
-    // Then: 見逃しようのない書き方であること（致命的だと分かる語と試行回数）
-    assert.match(msg, /手動/);
-    assert.match(msg, /5/);
-  });
-});
-
-/**
- * クラッシュからの復旧（recoverFromCrashedRun の判定部分）の再試行・検証・マーカー
- * 消去のタイミング（修正ラウンド 1 / #290）。
- *
- * **背景**: `recoverFromCrashedRun()` は旧実装では `restoreWithRetry` を使わず、
- * `git checkout --` が例外を投げなければ「復元しました。」と report するだけだった
- * （検証も再試行も無い）。しかもマーカー（`.applied`）を復元の**前**に消していたため、
- * 復元が失敗しても次回の起動は「前回は異常終了した」という記録を失っていた
- * （非 0 の終了で人には見えても、状態としては失われる）。
- *
- * ここでは両方を見る。git のロック競合そのものは再現しない —— 見たいのは
- * 「復元コマンドが成功を返したのにファイルが戻っていない」状況での振る舞いと、
- * そのときマーカーを消していないかである。
- */
-describe("クラッシュからの復旧の判定（decideCrashRecovery）", () => {
-  test("マーカーの中身が空なら、復元を試みずマーカーだけ消す", () => {
-    // Given: 壊れたマーカー（中身が空）を模す
-    let checkoutCalls = 0;
-    let clearCalls = 0;
-    // When
-    const outcome = decideCrashRecovery([], {
-      checkoutFn: () => {
-        checkoutCalls += 1;
-      },
-      isRestoredFn: () => true,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-    });
-    // Then: 戻すものが無いので checkout は 1 度も呼ばれず、マーカーだけ消える
-    assert.equal(outcome.restored, null);
-    assert.equal(checkoutCalls, 0);
-    assert.equal(clearCalls, 1);
-  });
-
-  test("checkout が成功を返してもファイルが戻っていなければ、マーカーを消さずに致命的な結果を返す", () => {
-    // Given: checkoutFn は例外を投げない（「成功」を装う）が、isRestoredFn は常に false
-    let clearCalls = 0;
-    const logs = [];
-    // When
-    const outcome = decideCrashRecovery(["apps/timer-web/src/sync/use-timer-sync.ts"], {
-      checkoutFn: () => {},
-      isRestoredFn: () => false,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-      logFn: (msg) => logs.push(msg),
-      maxAttempts: 3,
-    });
-    // Then: 致命的として扱い、マーカーは**消さない**（次回の起動が拾えるように残す）
-    assert.equal(outcome.restored, false);
-    assert.equal(clearCalls, 0, "戻っていないのにマーカーを消している");
-    // Then: 残っているファイル名がログに出る
-    assert.ok(
-      logs.some((m) => /apps\/timer-web\/src\/sync\/use-timer-sync\.ts/.test(m)),
-      "致命的なログにファイル名が出ていない",
-    );
-  });
-
-  test("再試行の末に戻れば、そこでマーカーを消し正常な結果を返す", () => {
-    // Given: 2 回目の checkout の後に isRestoredFn が true になる
-    let attempts = 0;
-    let clearCalls = 0;
-    // When
-    const outcome = decideCrashRecovery(["a.ts"], {
-      checkoutFn: () => {
-        attempts += 1;
-      },
-      isRestoredFn: () => attempts >= 2,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-      maxAttempts: 5,
-    });
-    // Then: 戻った後にだけマーカーを消す
-    assert.equal(outcome.restored, true);
-    assert.equal(outcome.attempts, 2);
-    assert.equal(clearCalls, 1);
-  });
-});
-
-/**
- * マーカーを消すタイミングの規則そのもの（修正ラウンド 3 / #290 のレビュー指摘）。
- *
- * **なぜこの節が要るか**: 上の「decideCrashRecovery」の 3 件は `verifyRestoreAndClearMarker`
- * を間接的に通るが、それは `recoverFromCrashedRun` 経路だけである。`restoreCurrentMutation`
- * （通常サイクルの復元）も同じ関数を通るが、上の 3 件は一切そちらを通らない。
- * つまり誰かが `restoreCurrentMutation` の中だけを元の「無条件 `clearMarker()`」へ
- * 書き戻しても、上の 3 件は全部緑のままだった —— 正しい実装と誤実装が同じ結果を
- * 返す位置にしかアサーションが無い状態。ここでは `verifyRestoreAndClearMarker` を
- * **直接 import** し、`clearMarkerFn` の**呼び出し回数**を数える形で「いつ呼ばれるか／
- * いつ呼ばれないか」を固定する。
- */
-describe("マーカーを消すタイミング（verifyRestoreAndClearMarker を直接検証）", () => {
-  test("files が空なら、検証を待たずに clearMarkerFn を 1 回だけ呼ぶ（m05 のケース）", () => {
-    // Given/When
-    let checkoutCalls = 0;
-    let clearCalls = 0;
-    const outcome = verifyRestoreAndClearMarker([], {
-      checkoutFn: () => {
-        checkoutCalls += 1;
-      },
-      isRestoredFn: () => true,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-    });
-    // Then: 戻すものが無いので checkout は 1 度も呼ばれず、マーカーだけ消える。
-    // ここが消えると、次回の起動が「前回は異常終了した」と誤報告し続ける。
-    assert.equal(outcome.restored, null);
-    assert.equal(checkoutCalls, 0);
-    assert.equal(clearCalls, 1);
-  });
-
-  test("files が非空で復元が成功すれば、戻ったと確認できてから clearMarkerFn を 1 回だけ呼ぶ", () => {
-    // Given
-    let clearCalls = 0;
-    const restoredAttempts = [];
-    // When
-    const outcome = verifyRestoreAndClearMarker(["a.ts"], {
-      checkoutFn: () => {},
-      isRestoredFn: () => true,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-      onRestored: (attempts) => restoredAttempts.push(attempts),
-      maxAttempts: 3,
-    });
-    // Then
-    assert.equal(outcome.restored, true);
-    assert.equal(clearCalls, 1);
-    assert.deepEqual(restoredAttempts, [1]);
-  });
-
-  test("files が非空で復元が失敗し続ければ、clearMarkerFn は一度も呼ばれない（この修正の核心）", () => {
-    // Given: checkout は例外を投げない（「成功」を装う）が、isRestoredFn は常に false
-    //   —— これが今回のバグの再現条件そのもの。ここで clearMarkerFn が呼ばれてしまう
-    //   実装（＝ restoreCurrentMutation を無条件 clearMarker() へ書き戻した状態と同値）
-    //   なら、このアサーションが落ちる。
-    let clearCalls = 0;
-    // When
-    const outcome = verifyRestoreAndClearMarker(["a.ts"], {
-      checkoutFn: () => {},
-      isRestoredFn: () => false,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-      maxAttempts: 3,
-    });
-    // Then: マーカーを残したまま致命的な結果を返す
-    assert.equal(outcome.restored, false);
-    assert.equal(
-      clearCalls,
-      0,
-      "戻っていないのに clearMarkerFn が呼ばれている（無条件 clearMarker() への退行を検知できていない）",
-    );
-  });
-});
-
-/**
- * `restoreCurrentMutation`（通常サイクルの復元）の判定部分を直接検証する
- * （修正ラウンド 3 / #290）。`restoreCurrentMutation` 自身は module-level 変数
- * （`currentlyAppliedFiles`）と実 I/O（`execFileSync`・`exitAfterFlush`）に直接
- * 依存しており安く注入できないため対象にしていない（この節の直後のコメント、
- * および `mutation-check.mjs` 側の `restoreCurrentMutation` 直前のコメントを参照）。
- * ここで検証するのは、その配線が委ねる判定ロジック（`decideMutationRestore`）である。
- */
-describe("通常サイクルの復元判定（decideMutationRestore）", () => {
-  test("戻れば、ファイル名入りの復元ログを出しマーカーを消す", () => {
-    // Given
-    let clearCalls = 0;
-    const logs = [];
-    // When
-    const outcome = decideMutationRestore(["a.ts", "b.ts"], {
-      checkoutFn: () => {},
-      isRestoredFn: () => true,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-      logFn: (msg) => logs.push(msg),
-    });
-    // Then
-    assert.equal(outcome.restored, true);
-    assert.equal(clearCalls, 1);
-    assert.ok(
-      logs.some((m) => m.includes("復元しました: a.ts, b.ts")),
-      "復元ログにファイル名が出ていない",
-    );
-  });
-
-  test("戻らなければ、マーカーを消さず致命的なログを出す", () => {
-    // Given
-    let clearCalls = 0;
-    const logs = [];
-    // When
-    const outcome = decideMutationRestore(["a.ts"], {
-      checkoutFn: () => {},
-      isRestoredFn: () => false,
-      waitFn: () => {},
-      clearMarkerFn: () => {
-        clearCalls += 1;
-      },
-      logFn: (msg) => logs.push(msg),
-      maxAttempts: 2,
-    });
-    // Then
-    assert.equal(outcome.restored, false);
-    assert.equal(clearCalls, 0, "戻っていないのにマーカーを消している");
-    assert.ok(
-      logs.some((m) => /a\.ts/.test(m)),
-      "致命的なログにファイル名が出ていない",
-    );
   });
 });
 
