@@ -1,0 +1,18 @@
+diff --git a/scripts/audit-domain-side-effects.mjs b/scripts/audit-domain-side-effects.mjs
+index 0164d00..0905cc7 100644
+--- a/scripts/audit-domain-side-effects.mjs
++++ b/scripts/audit-domain-side-effects.mjs
+@@ -173,13 +173,6 @@ const SCAN_DIRS = DOMAIN_PACKAGES.map((pkg) => `${pkg}/src`);
+  * @type {ReadonlyArray<{ dir: string, reason: string }>}
+  */
+ export const SHARED_PURE_DIRS = [
+-  {
+-    dir: "packages/web-kit/src/pure",
+-    reason:
+-      "web アプリをまたいで共有する純粋な関数の入口（`@tasuki/web-kit/pure`）。時計・乱数を読まないと決めてあり" +
+-      "（docs/adr/0015 の追記（2026-11-30・#723）の決定 1・3）、各アプリの純粋判断が読む。" +
+-      "import の向きは scripts/lib/layer-direction.mjs が見るが、本文が環境の値を読むことは向きの検査では止まらない",
+-  },
+ ];
+ 
+ /**

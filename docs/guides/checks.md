@@ -12,7 +12,7 @@ node scripts/audit-test-focus.mjs                # テストの .only と、理�
 node scripts/audit-log-hygiene.mjs               # ログ衛生（検査の中身は ADR-0012 D1。走査対象のずれ・走査 0 件が合否を持つ根拠は ADR-0014 決定 7・決定 8）
 node scripts/audit-assembly-wiring.mjs           # 組み立ての集約（同期サーバーのエントリが create-sync-server.ts を経由するか。ADR-0004 決定 4）
 node scripts/audit-domain-error-shape.mjs        # ドメインエラー型の形（core のエラー型が message フィールドを持たないか。ADR-0016 決定 2 項目 3）
-node scripts/audit-domain-side-effects.mjs       # ドメインの副作用（core が Date.now() 等を直接呼ばないか。ADR-0016 決定 2 項目 4）
+node scripts/audit-domain-side-effects.mjs       # ドメインの副作用（core と @tasuki/web-kit/pure が Date.now() 等を直接呼ばないか。ADR-0016 決定 2 項目 4・ADR-0015 の追記（#723））
 node scripts/audit-web-sync-boundary.mjs         # web 層の同期境界（画面が同期クライアントを直接 import しないか。ADR-0015 MUST 2）
 node scripts/audit-dependency-direction.mjs      # 依存の向き（パッケージ間の依存が許可表の内側か。憲法 原則 VI・ADR-0017 決定 4）
 node scripts/audit-public-surface.mjs            # 公開面（エントリが export * を使っていないか。ADR-0016 決定 2 項目 2）
@@ -347,6 +347,11 @@ core の docstring にこれらの語を書くこともできません（「現�
 **この検査は「足りる」とは言いません。** `globalThis["Date"].now()` のような
 計算プロパティや `const D = Date; D.now()` のような別名束縛はすり抜けます。
 純粋性を見ているのではなく、字面を見ているだけです。
+
+**同じ検査が、web アプリをまたぐ共有の純粋な置き場（`packages/web-kit/src/pure`）も見ます**（#723。宣言は `SHARED_PURE_DIRS`）。
+当てるのは上の 6 語（`FORBIDDEN`）だけで、ドメインに当てている「投げない・モジュールの状態を持たない」は当てません。
+走査量の出力の後ろの「共有の純粋な置き場 N か所 / M ファイル」がその分です。**DOM の語（`window`・`document`・`localStorage` など）は
+語彙に無く、ドメインでも共有の置き場でも見ていません**（[`docs/adr/0015`](../adr/0015-web-layer-structure.md) の追記（2026-11-30・#723）の「影響」）。
 
 shellcheck・自己テスト（`node --test`）の対象は宣言ではなく `git ls-files` からの
 導出（`scripts/list-scan-targets.mjs`）です。`scripts/` 配下に `*.sh` や `*.test.mjs` を

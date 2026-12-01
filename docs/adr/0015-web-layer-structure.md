@@ -358,6 +358,19 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
   許可表に行があるのは `pure` と `device` で、相対 import でほかの入口を読む辺・`@tasuki/*` を読む辺が違反になる。
   `react`・`react-dom`・`partysocket` を読む辺は、純粋判断・端末 I/O と同じ規則（rule `external`）で止まる。
   `sync`・`room`・`reader` は許可表に行を持たず、読み元としては裁かない（これまでと同じ）
+- **検査（本文）**: `scripts/audit-domain-side-effects.mjs` が、`packages/web-kit/src/pure` の `.ts` に
+  時計・乱数・環境の値の語（`Date.now(`・`Math.random(`・`new Date(`・`performance.now(`・`crypto.`・`process.env`。
+  正本は同スクリプトの `FORBIDDEN`）が字面として現れないことを見る（宣言は `SHARED_PURE_DIRS`。コメントの中の語も拾う）。
+  ドメインに当てている「投げない・モジュールの状態を持たない」の検査（`FORBIDDEN_PATTERNS`）は当てない
+- **検査が見ていないこと**（決定 1・3 のうち、機械では守っていない部分。レビューで守る）:
+  - `pure` が **DOM に触らないこと**（`window`・`document`・`localStorage`・`navigator` などを本文で使うこと）。
+    上の語彙に DOM の語は無く、許可表が見るのは import の辺だけなので、どの検査も赤にならない
+  - `pure` が**同じ引数に同じ値を返すこと**そのもの。見るのは上の語の字面だけで、別名（`const D = Date`）・
+    計算プロパティ（`globalThis["Date"]`）・モジュールの状態（最上位の `let`・可変な `Map`）はすり抜ける。`.tsx` も走査しない
+  - `pure`・`device` が読む**外部パッケージ**。止めるのは `react`・`react-dom`・`partysocket` の 3 つだけで、
+    `valibot` や `node:fs` を import しても赤にならない（依存に足せば `package.json` の差分には出る）
+  - `device` の本文。端末 I/O の置き場なので、時計・乱数・DOM のどれも見ない
+  - 決定 3 の基準（利用者が 2 つ以上・20 行以上・ドメインの語彙を持たない）に当たるかどうか
 - **端末 I/O の宣言**: `@tasuki/web-kit/device` を読むアプリのファイルは、`WEB_IO_FILES`（名指しの宣言）に載っていないと、
   純粋判断として裁かれて違反になる。読むことにしたファイルは宣言に足す
 - **変異**: 足した辺と層の判定は、変異 3720〜3726（`scripts/lib/mutation-declarations/scripts.mjs`）で壊して、
@@ -369,5 +382,14 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
 
 - 既存の入口（`./sync`・`./room`・`./reader`）の中の向きは決めない。許可表に行を足さない
 - React のフックや部品は `pure`・`device` に置かない（置き場は既存の入口）
-- 音（`platform/sound.ts`）と IndexedDB（`records/indexeddb.ts`・`storage/saved-store.ts`）の写しは、利用者が 2 つのまま寄せていない。
-  この追記は置き場を決めるもので、寄せるかどうかはそれぞれ決定 3 の基準で決める
+- 音（`apps/timer-web/src/platform/sound.ts`・`apps/agenda-web/src/platform/sound.ts`）と
+  IndexedDB（`apps/timer-web/src/records/indexeddb.ts`・`apps/track-web/src/storage/saved-store.ts`）の写しは寄せていない。
+  利用者の数（どちらも 2 つ）は決定 3 の基準に届いているので、理由は数ではない。
+  - **写した側が、3 つ目の利用者が来るまで共通化しないと決めている。** agenda の音は #669 の D7（原則 X）、
+    track の保存は #476 第 2 段（原則 X）で、どちらもファイルの冒頭に書いてある。この追記はその判断を覆さない
+  - **字面まで同じ部分に収まらない。** 音は、timer だけが音量の設定・振動・カウントダウンの読み上げ・`new Audio().play()` を持ち、
+    agenda は音量を固定してファイルの音も AudioContext で鳴らす。IndexedDB は、DB 名・ストア・索引（timer だけが `completedAt` の索引を持つ）のほかに、
+    書き込みが解決する時点（timer の `saveRecord` は要求の成功、track は取引の確定）と、上限を超えた分を同じ取引で消すこと（track だけ）が違う。
+    決定 3 は「寄せるのは字面まで同じ部分だけで、違いを片方に揃えない」としている
+
+  この追記は置き場を決めるもので、3 つ目の利用者が来たときに寄せるかどうかは、決定 3 の基準で改めて決める

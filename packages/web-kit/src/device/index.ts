@@ -3,7 +3,9 @@
  * web アプリの端末 I/O・同期フック・画面から読んでよい。**純粋判断からは読まない**（型だけでも読まない）。
  *
  * **ここに置くものは React を読まない。** web-kit の中では `./pure` だけを読める。
- * 向きは `scripts/lib/layer-direction.mjs` の許可表（`web-kit/device`）が見る。
+ * 検査が見るのは **import の辺だけ**: `scripts/lib/layer-direction.mjs` の許可表（`web-kit/device`）が、`./pure` 以外の
+ * `@tasuki/*`・web-kit のほかの入口・`react`・`react-dom`・`partysocket` を読む辺を止める。
+ * ほかの外部パッケージと、本文（時計・乱数・DOM の使い方）は見ない（端末 I/O の置き場なので禁じてもいない）。
  * これを読むアプリのファイルは、`WEB_IO_FILES`（名指しの宣言）に載せる。
  * 入れてよいのは、2 つ以上のアプリが使う 20 行以上の同じ知識だけ（`docs/adr/0007`）。
  *

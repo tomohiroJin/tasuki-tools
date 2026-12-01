@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-domain-side-effects.mjs b/scripts/audit-domain-side-effects.mjs
+index 0164d00..ecc2ad9 100644
+--- a/scripts/audit-domain-side-effects.mjs
++++ b/scripts/audit-domain-side-effects.mjs
+@@ -426,7 +426,7 @@ function main() {
+   // 腐った例外（宣言が実物から消えた）と禁止語彙の違反は、**全部集めてから一度に報告する**（#596。
+   // 片方で先に return すると、同じ回のもう片方が隠れる）
+   const { stale, forbidden: problems } = collectProblems(scanned);
+-  const sharedPureProblems = collectSharedPureProblems(sharedPureScanned);
++  const sharedPureProblems = [];
+ 
+   if (stale.length > 0 || problems.length > 0 || sharedPureProblems.length > 0) {
+     if (stale.length > 0) {

@@ -11,6 +11,7 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 | `./device` | 端末 I/O（React を読まない） | 端末 I/O・同期フック・画面（純粋判断は読まない） |
 
 向きは `scripts/lib/layer-direction.mjs` の許可表が見る（`docs/adr/0015` の追記（2026-11-14・#598）と（2026-11-30・#723））。
+許可表が見るのは import の辺で、本文は見ない（`./pure`・`./device` で検査が見るもの・見ていないものは、下のそれぞれの節）。
 
 ## `@tasuki/web-kit/sync`（同期フックの部品）
 
@@ -72,6 +73,11 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 
 web アプリの純粋判断からも読める。**ここに置くものは何も読まない**（React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口）。
 
+このうち検査が見るのは、import の辺（`@tasuki/*`・web-kit のほかの入口・`react`・`react-dom`・`partysocket`。`scripts/lib/layer-direction.mjs`）と、
+時計・乱数・環境の値の語（`Date.now(`・`Math.random(`・`new Date(`・`performance.now(`・`crypto.`・`process.env`。
+`scripts/audit-domain-side-effects.mjs` の `SHARED_PURE_DIRS`。コメントの中の語も拾う）。
+**DOM に触らないこと（`window`・`document`・`localStorage` など）と、ほかの外部パッケージを読まないことは、検査が見ていない。** 書いても赤にならないので、レビューで守る。
+
 - `formatDateTime(wallMs, tzOffsetMin)` — 壁時計の ms と UTC からの進み（分）を「YYYY-MM-DD HH:MM」にする（分未満は切り捨て。`Date` を使わない）。
   agenda・checkin・roulette の「Markdown でコピー」の見出しと、記録の一覧の日時が使う。
   `packages/track-core/src/markdown.ts` にも同じ日付の計算があるが、core は `@tasuki/*` に依存しないので写しのまま残る（`docs/adr/0017`）
@@ -80,6 +86,8 @@ web アプリの純粋判断からも読める。**ここに置くものは何�
 
 web アプリの端末 I/O・同期フック・画面から読める。**純粋判断からは読まない。** React を読まず、web-kit の中では `./pure` だけを読める。
 これを読むアプリのファイルは、端末 I/O の名指しの宣言（`scripts/lib/layer-direction.mjs` の `WEB_IO_FILES`）に載せる。
+検査が見るのは import の辺だけで（`./pure` 以外の `@tasuki/*`・web-kit のほかの入口・`react`・`react-dom`・`partysocket`）、
+本文（時計・乱数・DOM の使い方）とほかの外部パッケージは見ていない。
 
 - `safeLocalStorage()` — `window.localStorage`。取得そのものが投げる環境（保存禁止・プライベートモード）では `null`
 - `readVersionedList(storage, key, version, migrations)` — `{ version, items: [...] }` の形の保存を、版 `version` の形で読む。

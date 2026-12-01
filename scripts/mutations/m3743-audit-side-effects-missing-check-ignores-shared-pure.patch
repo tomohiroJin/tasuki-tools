@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-domain-side-effects.mjs b/scripts/audit-domain-side-effects.mjs
+index 0164d00..71cd838 100644
+--- a/scripts/audit-domain-side-effects.mjs
++++ b/scripts/audit-domain-side-effects.mjs
+@@ -372,7 +372,7 @@ function main() {
+   // しても照合は通り、走査だけが静かに空になる。
+   // 共有の純粋な置き場（#723）も同じ実在確認に入れる。置き場はパッケージではないので、全単射照合には現れない
+   const sharedPureDeclared = SHARED_PURE_DIRS.map((d) => d.dir);
+-  const missingDirs = findMissingPaths(REPO_ROOT, [...SCAN_DIRS, ...sharedPureDeclared]);
++  const missingDirs = findMissingPaths(REPO_ROOT, SCAN_DIRS);
+ 
+   // **走査対象はここで 1 回だけ確定させる**（ADR-0014 決定 9）。走査量の算出も
+   // 実走査もこの `scanDirs` から導出し、書き分けない。実在しないものを除いた集合なので、

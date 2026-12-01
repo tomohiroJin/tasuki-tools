@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-domain-side-effects.mjs b/scripts/audit-domain-side-effects.mjs
+index 0164d00..4e72e66 100644
+--- a/scripts/audit-domain-side-effects.mjs
++++ b/scripts/audit-domain-side-effects.mjs
+@@ -412,8 +412,6 @@ function main() {
+   const emptyDimensions = findEmptyScanDimensions([
+     { label: "パッケージ", count: scanDirs.length },
+     { label: "ファイル", count: scanned.size },
+-    { label: "共有の純粋な置き場", count: sharedPureDirs.length },
+-    { label: "共有の純粋な置き場のファイル", count: sharedPureScanned.size },
+   ]);
+   if (emptyDimensions.length > 0) {
+     console.error(

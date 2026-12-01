@@ -8,6 +8,11 @@
  * 宣言したドメインパッケージ（{@link DOMAIN_PACKAGES}）の `src/` 配下の `.ts` に、
  * {@link FORBIDDEN} の語が**字面として 1 つも現れない**ことだけを見る。
  *
+ * ドメインのほかに、**web アプリをまたぐ共有の純粋な置き場**（{@link SHARED_PURE_DIRS}。`@tasuki/web-kit/pure`）も見る
+ * （#723）。こちらに当てるのは {@link FORBIDDEN}（時計・乱数・環境の値の語）だけで、{@link FORBIDDEN_PATTERNS}
+ * （投げない・モジュールの状態を持たない）はドメインの決まりなので当てない。
+ * **DOM（`window`・`document`・`localStorage` など）の語は語彙に無く、どちらの走査でも見ない。**
+ *
  * ## 何を見ていないか — **「足りる」とは言わない**
  *
  * - **計算プロパティ・別名束縛はすり抜ける。** `globalThis["Date"].now()`、
@@ -119,7 +124,8 @@ export const EXCLUDED_PACKAGES = [
     pkg: "packages/web-kit",
     reason:
       "web の同期フックが共有する React の部品（#369）。タイマー・接続の副作用を持つ境界であり、" +
-      "ドメインの判断を持たない",
+      "ドメインの判断を持たない。パッケージとしては外すが、純粋な関数の入口（src/pure）だけは " +
+      "SHARED_PURE_DIRS で禁止語彙を見る（#723）",
   },
   {
     pkg: "packages/dev-hub-redirect",
@@ -152,6 +158,29 @@ export const EXCLUDED_PACKAGES = [
  * 照合は通ってしまう。
  */
 const SCAN_DIRS = DOMAIN_PACKAGES.map((pkg) => `${pkg}/src`);
+
+/**
+ * ドメインではないが、**時計・乱数・環境の値を読まない**と決めた置き場（#723）。**理由が要る。**
+ *
+ * パッケージ単位の宣言（{@link DOMAIN_PACKAGES}・{@link EXCLUDED_PACKAGES}）とは別の軸で、
+ * 除外したパッケージの中の 1 ディレクトリを名指しする。見るのは {@link FORBIDDEN} の語だけ
+ * （{@link collectSharedPureProblems}）。実在は `main()` が {@link SCAN_DIRS} と同じ形で確かめ、
+ * 置き場・ファイルが 0 件なら落とす（改名や宣言の削除で静かに空振りしない）。
+ *
+ * **ここから行を消すのは検査を弱める変更である**（`scripts/audit-domain-side-effects.test.mjs` の
+ * `REQUIRED_SHARED_PURE_DIRS` が赤にする）。
+ *
+ * @type {ReadonlyArray<{ dir: string, reason: string }>}
+ */
+export const SHARED_PURE_DIRS = [
+  {
+    dir: "packages/web-kit/src/pure",
+    reason:
+      "web アプリをまたいで共有する純粋な関数の入口（`@tasuki/web-kit/pure`）。時計・乱数を読まないと決めてあり" +
+      "（docs/adr/0015 の追記（2026-11-30・#723）の決定 1・3）、各アプリの純粋判断が読む。" +
+      "import の向きは scripts/lib/layer-direction.mjs が見るが、本文が環境の値を読むことは向きの検査では止まらない",
+  },
+];
 
 /**
  * 禁止語彙。**ADR-0016 決定 2 項目 4 の逐語（`Date.now()` / `Math.random()`）より広い。**
@@ -247,7 +276,7 @@ export function findStaleAllowances(scanned, allowed = ALLOWED_TOP_LEVEL_MUTABLE
  * @param {string} filePath 報告に使うリポジトリ相対パス
  * @returns {Array<{ path: string, line: number, token: string }>} 行番号は 1 始まり
  */
-export function findForbiddenCalls(text, filePath, allowed = ALLOWED_TOP_LEVEL_MUTABLE) {
+export function findForbiddenCalls(text, filePath, allowed = ALLOWED_TOP_LEVEL_MUTABLE, patterns = FORBIDDEN_PATTERNS) {
   const found = [];
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
@@ -256,7 +285,7 @@ export function findForbiddenCalls(text, filePath, allowed = ALLOWED_TOP_LEVEL_M
         found.push({ path: filePath, line: i + 1, token });
       }
     }
-    for (const { token, pattern } of FORBIDDEN_PATTERNS) {
+    for (const { token, pattern } of patterns) {
       const m = pattern.exec(lines[i]);
       if (m === null) continue;
       // 宣言した例外（パスと名前が両方合うものだけ）。名前を捕捉するのは可変な Map/Set の語だけ
@@ -277,6 +306,16 @@ export function collectProblems(scanned, allowed = ALLOWED_TOP_LEVEL_MUTABLE) {
   const forbidden = [];
   for (const [rel, text] of scanned) forbidden.push(...findForbiddenCalls(text, rel, allowed));
   return { stale: findStaleAllowances(scanned, allowed), forbidden };
+}
+
+/**
+ * 共有の純粋な置き場（{@link SHARED_PURE_DIRS}）の違反を集める。**当てるのは {@link FORBIDDEN} の語だけ。**
+ * 行ごとの正規表現（{@link FORBIDDEN_PATTERNS}）はドメインの決まりなので渡さない。コメント行も読む。
+ *
+ * @param {ReadonlyMap<string, string>} scanned リポジトリ相対パス → 本文
+ */
+export function collectSharedPureProblems(scanned) {
+  return [...scanned].flatMap(([rel, text]) => findForbiddenCalls(text, rel, [], []));
 }
 
 /**
@@ -331,7 +370,9 @@ function main() {
   // リテラルがあると「壊せていません」で落ちる（#135 で 1 度踏んでいる）。
   // **全単射照合はパッケージ名しか見ない。** 宣言したパッケージの導出先が改名・消失
   // しても照合は通り、走査だけが静かに空になる。
-  const missingDirs = findMissingPaths(REPO_ROOT, SCAN_DIRS);
+  // 共有の純粋な置き場（#723）も同じ実在確認に入れる。置き場はパッケージではないので、全単射照合には現れない
+  const sharedPureDeclared = SHARED_PURE_DIRS.map((d) => d.dir);
+  const missingDirs = findMissingPaths(REPO_ROOT, [...SCAN_DIRS, ...sharedPureDeclared]);
 
   // **走査対象はここで 1 回だけ確定させる**（ADR-0014 決定 9）。走査量の算出も
   // 実走査もこの `scanDirs` から導出し、書き分けない。実在しないものを除いた集合なので、
@@ -341,7 +382,14 @@ function main() {
   for (const dir of scanDirs) {
     for (const [rel, text] of readTsFiles(dir)) scanned.set(rel, text);
   }
-  const summary = `${scanDirs.length} パッケージ / ${scanned.size} ファイル`;
+  const sharedPureDirs = sharedPureDeclared.filter((dir) => !missingDirs.includes(dir));
+  const sharedPureScanned = new Map();
+  for (const dir of sharedPureDirs) {
+    for (const [rel, text] of readTsFiles(dir)) sharedPureScanned.set(rel, text);
+  }
+  const summary =
+    `${scanDirs.length} パッケージ / ${scanned.size} ファイル、` +
+    `共有の純粋な置き場 ${sharedPureDirs.length} か所 / ${sharedPureScanned.size} ファイル`;
 
   // 宣言のずれ（両方向）と導出先の不在は、どちらも計測器の故障なので同じ形で出す。
   if (hasTargetDrift(drift) || missingDirs.length > 0) {
@@ -364,6 +412,8 @@ function main() {
   const emptyDimensions = findEmptyScanDimensions([
     { label: "パッケージ", count: scanDirs.length },
     { label: "ファイル", count: scanned.size },
+    { label: "共有の純粋な置き場", count: sharedPureDirs.length },
+    { label: "共有の純粋な置き場のファイル", count: sharedPureScanned.size },
   ]);
   if (emptyDimensions.length > 0) {
     console.error(
@@ -376,8 +426,9 @@ function main() {
   // 腐った例外（宣言が実物から消えた）と禁止語彙の違反は、**全部集めてから一度に報告する**（#596。
   // 片方で先に return すると、同じ回のもう片方が隠れる）
   const { stale, forbidden: problems } = collectProblems(scanned);
+  const sharedPureProblems = collectSharedPureProblems(sharedPureScanned);
 
-  if (stale.length > 0 || problems.length > 0) {
+  if (stale.length > 0 || problems.length > 0 || sharedPureProblems.length > 0) {
     if (stale.length > 0) {
       console.error("[audit-domain-side-effects] 最上位の可変な Map/Set の例外が、実物に見つかりません");
       for (const a of stale) console.error(`  ${a.path}  ${a.name}`);
@@ -396,6 +447,17 @@ function main() {
       console.error("  throw は Result で返し、トップレベルの let・可変な Map/Set（モジュールの状態）は呼び出し側に持たせてください（#364・#596）");
       console.error("  純関数のメモなど持たせない理由があるものは ALLOWED_TOP_LEVEL_MUTABLE へ理由つきで宣言します");
       console.error("  根拠: 憲法 原則 IV・VI / docs/adr/0005 / docs/adr/0016 決定 2 項目 4 / docs/timer/adr/0002");
+    }
+    if (sharedPureProblems.length > 0) {
+      console.error(
+        `[audit-domain-side-effects] 共有の純粋な置き場で環境から直接値を読んでいます（${sharedPureProblems.length} 件）`,
+      );
+      for (const p of sharedPureProblems) {
+        console.error(`  ${p.path}:${p.line}  ${p.token}`);
+      }
+      console.error("  時刻・乱数・環境の値は、呼ぶ側が引数で渡してください（コメントの中の語も拾います）");
+      console.error("  端末に触るものは @tasuki/web-kit/device へ置きます");
+      console.error("  根拠: docs/adr/0015 の追記（2026-11-30・#723）の決定 1・3");
     }
     process.exitCode = 1;
     return;
