@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/indexed-db.ts
++++ b/packages/web-kit/src/device/indexed-db.ts
+@@ -16,7 +16,7 @@
+     const request = indexedDB.open(name, version);
+     request.onupgradeneeded = () => upgrade(request.result);
+     request.onsuccess = () => resolve(request.result);
+-    request.onerror = () => reject(request.error);
++    request.onerror = () => resolve(request.result);
+   });
+ }
+ 

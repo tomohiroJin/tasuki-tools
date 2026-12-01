@@ -656,7 +656,7 @@ export const PKG_MUTATIONS = [
     patch: "m3138-track-saved-load-skips-validation.patch",
     pkg: "apps/track-web",
     tests: ["tests/saved-record.test.ts","tests/saved-store.test.ts","tests/saved-records.test.tsx"],
-    note: RESERVED_3120_3149 + " " + "#476 第 2 段 B。壊れた記録が一覧に出て、開くと画面が落ちる。",
+    note: RESERVED_3120_3149 + " " + "#476 第 2 段 B。壊れた記録が一覧に出て、開くと画面が落ちる。#723: 読むときの取引を `@tasuki/web-kit/device`（`requestInStore`）へ寄せたので、文脈を合わせて作り直した。壊す場所は `saved-store.ts` のまま（検証を呼ぶのは使う側）。",
   },
   {
     id: 3139,

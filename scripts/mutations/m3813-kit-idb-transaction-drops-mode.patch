@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/indexed-db.ts
++++ b/packages/web-kit/src/device/indexed-db.ts
+@@ -33,7 +33,7 @@
+   onSuccess: (request: IDBRequest<R>) => T,
+ ): Promise<T> {
+   return new Promise((resolve, reject) => {
+-    const tx = db.transaction(storeName, mode);
++    const tx = db.transaction(storeName);
+     const request = ask(tx.objectStore(storeName));
+     request.onsuccess = () => resolve(onSuccess(request));
+     request.onerror = () => reject(request.error);

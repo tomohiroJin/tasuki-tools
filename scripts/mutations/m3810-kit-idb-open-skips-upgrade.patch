@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/indexed-db.ts
++++ b/packages/web-kit/src/device/indexed-db.ts
+@@ -14,7 +14,7 @@
+ export function openDatabase(name: string, version: number, upgrade: (db: IDBDatabase) => void): Promise<IDBDatabase> {
+   return new Promise((resolve, reject) => {
+     const request = indexedDB.open(name, version);
+-    request.onupgradeneeded = () => upgrade(request.result);
++    request.onupgradeneeded = () => void upgrade;
+     request.onsuccess = () => resolve(request.result);
+     request.onerror = () => reject(request.error);
+   });
