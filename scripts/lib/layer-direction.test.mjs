@@ -32,7 +32,7 @@ const CTX = {
   ]),
   // package.json の exports に宣言されたサブパス。`.` は常に入口
   exportsOf: new Map([
-    ["packages/web-kit", new Set([".", "./sync", "./room", "./reader"])],
+    ["packages/web-kit", new Set([".", "./sync", "./room", "./reader", "./pure", "./device"])],
     ["packages/timer-core", new Set([".", "./aggregate"])],
   ]),
 };
@@ -227,6 +227,8 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
     "sync/adapters",
     "sync/application",
     "sync/ports",
+    "web-kit/device",
+    "web-kit/pure",
     "web/hook",
     "web/io",
     "web/pure",
@@ -401,4 +403,110 @@ test("型の位置の import('…') で画面の型を読む辺・require で読
     `layer ${APP}/src/a.ts:1 -> ${APP}/src/Screen.tsx`,
     `layer ${APP}/src/b.ts:1 -> ${APP}/src/Screen.tsx`,
   ]);
+});
+
+// ── アプリをまたぐ共有先（`docs/adr/0015` の追記（2026-11-30・#723）。`@tasuki/web-kit/pure`・`@tasuki/web-kit/device`） ──
+
+const KIT = "packages/web-kit";
+
+test("層の判定: web-kit の src は入口のディレクトリで分ける（pure・device・sync・room・reader、ほかは other）", () => {
+  assert.equal(layerOfFile(`${KIT}/src/pure/date-time.ts`, CTX), "web-kit/pure");
+  assert.equal(layerOfFile(`${KIT}/src/device/versioned-document.ts`, CTX), "web-kit/device");
+  assert.equal(layerOfFile(`${KIT}/src/sync/use-join-retry.ts`, CTX), "web-kit/sync");
+  assert.equal(layerOfFile(`${KIT}/src/room/cut-in.tsx`, CTX), "web-kit/room");
+  assert.equal(layerOfFile(`${KIT}/src/reader/markdown.tsx`, CTX), "web-kit/reader");
+  assert.equal(layerOfFile(`${KIT}/src/new-entry/x.ts`, CTX), "web-kit/other");
+  assert.equal(layerOfFile(`${KIT}/src/x.ts`, CTX), "web-kit/other");
+  // テスト・型宣言・src の外・コードでないファイルは見ない
+  assert.equal(layerOfFile(`${KIT}/tests/date-time.test.ts`, CTX), null);
+  assert.equal(layerOfFile(`${KIT}/src/pure/x.d.ts`, CTX), null);
+  assert.equal(layerOfFile(`${KIT}/vitest.config.ts`, CTX), null);
+  assert.equal(layerOfFile(`${KIT}/src/pure/x.json`, CTX), null);
+});
+
+test("許される向きは緑: 純粋判断→web-kit/pure、端末 I/O・同期フック・画面→web-kit/pure と web-kit/device", () => {
+  const both = "import { a } from '@tasuki/web-kit/pure';\nimport { b } from '@tasuki/web-kit/device';";
+  const vs = check({
+    [`${APP}/src/view.ts`]: "import { a } from '@tasuki/web-kit/pure';",
+    [`${APP}/src/storage/saved.ts`]: both,
+    [`${APP}/src/hooks/useX.ts`]: both,
+    [`${APP}/src/Screen.tsx`]: both,
+  });
+  assert.deepEqual(brief(vs), []);
+});
+
+test("純粋判断が web-kit/device を読むと赤（型だけでも赤）", () => {
+  const vs = check({
+    [`${APP}/src/view.ts`]: "import { read } from '@tasuki/web-kit/device';",
+    [`${APP}/src/typed.ts`]: "import type { Read } from '@tasuki/web-kit/device';",
+  });
+  assert.deepEqual(brief(vs), [
+    `layer ${APP}/src/typed.ts:1 -> @tasuki/web-kit/device`,
+    `layer ${APP}/src/view.ts:1 -> @tasuki/web-kit/device`,
+  ]);
+  assert.equal(vs[0].fromLayer, "web/pure");
+  assert.equal(vs[0].toLayer, "web-kit/device");
+});
+
+test("同期サーバーの層は web-kit/pure を読めない（共有先は web アプリのもの）", () => {
+  const vs = check({ "apps/tasuki-sync/src/application/a.ts": "import { a } from '@tasuki/web-kit/pure';" });
+  assert.deepEqual(brief(vs), ["layer apps/tasuki-sync/src/application/a.ts:1 -> @tasuki/web-kit/pure"]);
+});
+
+test("web-kit/pure は何も読まない: 同じ入口の中だけ緑。device・ほかの入口・@tasuki/* は赤", () => {
+  const vs = check({
+    [`${KIT}/src/pure/index.ts`]: "export { a } from './date-time';",
+    [`${KIT}/src/pure/date-time.ts`]: "export const a = 1;",
+    [`${KIT}/src/pure/bad-device.ts`]: "import { s } from '../device/storage';",
+    [`${KIT}/src/pure/bad-room.ts`]: "import type { V } from '../room/view';",
+    [`${KIT}/src/pure/bad-pkg.ts`]: "import { d } from '@tasuki/sync-client';\nimport type { M } from '@tasuki/room-core';",
+    [`${KIT}/src/device/storage.ts`]: "export const s = 1;",
+    [`${KIT}/src/room/view.ts`]: "export type V = 1;",
+  });
+  assert.deepEqual(brief(vs), [
+    `layer ${KIT}/src/pure/bad-device.ts:1 -> ${KIT}/src/device/storage.ts`,
+    `layer ${KIT}/src/pure/bad-pkg.ts:1 -> @tasuki/sync-client`,
+    `layer ${KIT}/src/pure/bad-pkg.ts:2 -> @tasuki/room-core`,
+    `layer ${KIT}/src/pure/bad-room.ts:1 -> ${KIT}/src/room/view.ts`,
+  ]);
+  assert.equal(vs[0].fromLayer, "web-kit/pure");
+  assert.equal(vs[0].toLayer, "web-kit/device");
+});
+
+test("web-kit/device は web-kit/pure だけ読める: ほかの入口・@tasuki/* は赤", () => {
+  const vs = check({
+    [`${KIT}/src/device/storage.ts`]: "import { a } from '../pure/date-time';\nimport { b } from './other';",
+    [`${KIT}/src/device/other.ts`]: "export const b = 1;",
+    [`${KIT}/src/device/bad-sync.ts`]: "import { u } from '../sync/use-x';",
+    [`${KIT}/src/device/bad-pkg.ts`]: "import type { S } from '@tasuki/sync-client';",
+    [`${KIT}/src/pure/date-time.ts`]: "export const a = 1;",
+    [`${KIT}/src/sync/use-x.ts`]: "export const u = 1;",
+  });
+  assert.deepEqual(brief(vs), [
+    `layer ${KIT}/src/device/bad-pkg.ts:1 -> @tasuki/sync-client`,
+    `layer ${KIT}/src/device/bad-sync.ts:1 -> ${KIT}/src/sync/use-x.ts`,
+  ]);
+});
+
+test("web-kit/pure・web-kit/device が react・react-dom・partysocket を読むと赤", () => {
+  const vs = check({
+    [`${KIT}/src/pure/a.ts`]: "import { useMemo } from 'react';",
+    [`${KIT}/src/device/b.ts`]: "import { useState } from 'react';\nimport { flushSync } from 'react-dom';\nimport P from 'partysocket';",
+  });
+  assert.deepEqual(brief(vs), [
+    `external ${KIT}/src/device/b.ts:1 -> react`,
+    `external ${KIT}/src/device/b.ts:2 -> react-dom`,
+    `external ${KIT}/src/device/b.ts:3 -> partysocket`,
+    `external ${KIT}/src/pure/a.ts:1 -> react`,
+  ]);
+});
+
+test("web-kit のほかの入口（sync・room・reader）は読み元としては裁かない（react・sync-client・pure・device を読んでも緑）", () => {
+  const vs = check({
+    [`${KIT}/src/room/view.tsx`]: "import { useState } from 'react';\nimport type { S } from '@tasuki/sync-client';\nimport { a } from '../pure/date-time';\nimport { s } from '../device/storage';\nimport { u } from '../sync/use-x';",
+    [`${KIT}/src/pure/date-time.ts`]: "export const a = 1;",
+    [`${KIT}/src/device/storage.ts`]: "export const s = 1;",
+    [`${KIT}/src/sync/use-x.ts`]: "export const u = 1;",
+  });
+  assert.deepEqual(brief(vs), []);
 });

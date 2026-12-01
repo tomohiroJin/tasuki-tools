@@ -144,7 +144,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0012](./0012-logging-secrets-and-disclosure.md) | ログ・秘密・開示の取り扱い | Accepted | 追記（#459・#638）は見出しに Accepted |
 | [0013](./0013-pr-granularity.md) | PR の粒度 — 既定は 1 Issue = 1 PR | Accepted | |
 | [0014](./0014-scan-target-integrity.md) | 検査の走査対象は宣言と実体の照合で決める | Accepted | |
-| [0015](./0015-web-layer-structure.md) | web 層は「純粋関数・同期フック・画面」に責務を分ける | Accepted | 追記（#598・#592）も Accepted。適用範囲の正本は 0019 |
+| [0015](./0015-web-layer-structure.md) | web 層は「純粋関数・同期フック・画面」に責務を分ける | Accepted | 追記（#598・#592・#723）も Accepted。#723 はアプリをまたぐ純粋判断と端末 I/O の共有先（`@tasuki/web-kit/pure`・`@tasuki/web-kit/device`）。適用範囲の正本は 0019 |
 | [0016](./0016-core-domain-representation.md) | ドメインの表現は選択制とし、揃える点を定める | Accepted | 追記（#600）は Rejected |
 | [0017](./0017-bounded-contexts-and-packages.md) | 文脈を 3 つに割り、メンバーシップを上流に置く | Accepted | 文脈は追記で増えている（題の数は採択時のもの）。追記（#599・#476）も Accepted |
 | [0018](./0018-single-entry-and-url-scheme.md) | 入口を LP に一本化し、URL 体系を揃える | Accepted | 追記（#638・#476）も Accepted |
