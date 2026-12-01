@@ -32,27 +32,27 @@ describe('audioContextCtor', () => {
 });
 
 describe('createSharedAudioContext', () => {
-  it('get を呼ぶまで作らず、作ったあとは同じ 1 つを返す（peek は作らない）', () => {
+  it('最初の get まで作らず、作ったあとは同じ 1 つを返す（peek は作らない）', () => {
     let count = 0;
-    class Fake {
+    class Ctx {
       constructor() {
         count += 1;
       }
     }
-    vi.stubGlobal('AudioContext', Fake);
+    vi.stubGlobal('AudioContext', Ctx);
     const shared = createSharedAudioContext();
     expect(shared.peek()).toBe(null);
     expect(count).toBe(0);
     const first = shared.get();
-    expect(first).toBeInstanceOf(Fake);
+    expect(first).toBeInstanceOf(Ctx);
     expect(shared.get()).toBe(first);
     expect(shared.peek()).toBe(first);
     expect(count).toBe(1);
   });
 
-  it('作ったときに 1 度だけ onCreate を呼ぶ', () => {
-    class Fake {}
-    vi.stubGlobal('AudioContext', Fake);
+  it('作ったときに 1 度だけ、作った AudioContext を onCreate に渡す', () => {
+    class Ctx {}
+    vi.stubGlobal('AudioContext', Ctx);
     const onCreate = vi.fn();
     const shared = createSharedAudioContext(onCreate);
     const ctx = shared.get();
@@ -63,38 +63,38 @@ describe('createSharedAudioContext', () => {
 
   it('コンストラクタが投げたら null を返し（onCreate は呼ばない）、次の get で作り直す', () => {
     let fail = true;
-    class Fake {
+    class Ctx {
       constructor() {
         if (fail) throw new Error('NotAllowedError');
       }
     }
-    vi.stubGlobal('AudioContext', Fake);
+    vi.stubGlobal('AudioContext', Ctx);
     const onCreate = vi.fn();
     const shared = createSharedAudioContext(onCreate);
     expect(shared.get()).toBe(null);
     expect(shared.peek()).toBe(null);
     expect(onCreate).not.toHaveBeenCalled();
     fail = false;
-    expect(shared.get()).toBeInstanceOf(Fake);
+    expect(shared.get()).toBeInstanceOf(Ctx);
     expect(onCreate).toHaveBeenCalledTimes(1);
   });
 
   it('AudioContext が無い環境では null（作ったあとに無くなっても null）', () => {
-    class Fake {}
+    class Ctx {}
     vi.stubGlobal('AudioContext', undefined);
     const shared = createSharedAudioContext();
     expect(shared.get()).toBe(null);
-    vi.stubGlobal('AudioContext', Fake);
+    vi.stubGlobal('AudioContext', Ctx);
     const ctx = shared.get();
-    expect(ctx).toBeInstanceOf(Fake);
+    expect(ctx).toBeInstanceOf(Ctx);
     vi.stubGlobal('AudioContext', undefined);
     expect(shared.get()).toBe(null);
     expect(shared.peek()).toBe(ctx);
   });
 
   it('作った 2 つは、状態を分け合わない', () => {
-    class Fake {}
-    vi.stubGlobal('AudioContext', Fake);
+    class Ctx {}
+    vi.stubGlobal('AudioContext', Ctx);
     const a = createSharedAudioContext();
     const b = createSharedAudioContext();
     expect(a.get()).not.toBe(b.get());
