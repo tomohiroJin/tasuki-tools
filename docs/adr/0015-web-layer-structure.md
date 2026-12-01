@@ -366,7 +366,8 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
   - `pure` が **DOM に触らないこと**（`window`・`document`・`localStorage`・`navigator` などを本文で使うこと）。
     上の語彙に DOM の語は無く、許可表が見るのは import の辺だけなので、どの検査も赤にならない
   - `pure` が**同じ引数に同じ値を返すこと**そのもの。見るのは上の語の字面だけで、別名（`const D = Date`）・
-    計算プロパティ（`globalThis["Date"]`）・モジュールの状態（最上位の `let`・可変な `Map`）はすり抜ける。`.tsx` も走査しない
+    計算プロパティ（`globalThis["Date"]`）・モジュールの状態（最上位の `let`・可変な `Map`）はすり抜ける。`.tsx` も走査しない。
+    語彙に無い環境の読み方（Vite の `import.meta.env`・`timeZone` を渡さない `Intl`・`Date` の手元の時間帯の getter）も通る
   - `pure`・`device` が読む**外部パッケージ**。止めるのは `react`・`react-dom`・`partysocket` の 3 つだけで、
     `valibot` や `node:fs` を import しても赤にならない（依存に足せば `package.json` の差分には出る）
   - `device` の本文。端末 I/O の置き場なので、時計・乱数・DOM のどれも見ない
@@ -382,6 +383,11 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
   - `apps/landing/src/hub/navigate.ts`・`apps/landing/src/hub/recent-room-names-store.ts`
   - `apps/track-web/src/platform/document-pip.ts`・`download.ts`・`mini-window.ts`・`notify.ts`、`apps/track-web/src/storage/saved-store.ts`
   - `apps/roulette-web/src/platform/timezone.ts`（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は宣言済みだった）
+
+  **調べたのは上の 8 語だけで、端末の時間帯を暗に読むもの（渡された時刻を、`Date` の手元の時間帯の getter や `timeZone` を渡さない `Intl` で
+  整形するもの）は調べの外である。** この形は純粋判断に 2 本残っている: `apps/agenda-web/src/agenda-view.ts`（`wallClock`）と
+  `apps/poker-web/src/estimate-log-text.ts`。どちらも時計は読まず、渡された時刻を手元の時間帯で字にするだけで、宣言に足すかは決めていない
+  （ルーレットとうちわけは、時間帯を `platform/timezone.ts` で読んで値として渡す形にしている。揃えるなら、この 2 本も時間帯を引数で受ける形にする）
 - **変異**: 足した辺と層の判定は、変異 3720〜3726（`scripts/lib/mutation-declarations/scripts.mjs`）で壊して、
   `scripts/lib/layer-direction.test.mjs` が赤になることを確かめる。
   `pure` の本文の検査は変異 3740〜3743（同じファイル）で壊して、`scripts/audit-domain-side-effects.test.mjs` と

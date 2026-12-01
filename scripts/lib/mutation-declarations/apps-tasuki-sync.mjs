@@ -27,6 +27,9 @@ const RESERVED_1600_1619 =
 const RESERVED_1980_1999 =
   "**対応表より後に足した変異。** 1980〜1999 は #459（AI お題生成の認証を API キーへ切り替える）に割り当てた範囲。";
 
+const RESERVED_3700_3719 =
+  "**対応表より後に足した変異。** 3700〜3719 は #723（道具のメッセージ層の骨組みを 1 つに寄せる）に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   // id 2（checkPermission の viewer 拒否を反転）と id 5（canRemoveParticipant の
   // 呼び出しを削る）は #95 S3 で削除した。役割とホストを廃止したことで、
@@ -1560,6 +1563,6 @@ export const PKG_MUTATIONS = [
     patch: "m3700-track-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: "#723 の帯（3700〜3719）。#723 のレビュー。合言葉の設定はハブだけの言葉。うちわけの接続から届くと、うちわけのコマンドの処理へ流れる。track だけ、この拒否を守るテストと変異が無かった（m2004・m2024・m2025・m2026 の track 版）。",
+    note: RESERVED_3700_3719 + " " + "#723 のレビュー。合言葉の設定はハブだけの言葉。うちわけの接続から届くと、うちわけのコマンドの処理へ流れる。track だけ、この拒否を守るテストと変異が無かった（m2004・m2024・m2025・m2026 の track 版）。",
   },
 ];
