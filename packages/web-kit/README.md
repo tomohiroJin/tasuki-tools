@@ -1,6 +1,16 @@
 # @tasuki/web-kit
 
-web アプリが共有する React の部品（#360 の波 2・設計正本 §5.8）。
+web アプリが共有する React の部品（#360 の波 2・設計正本 §5.8）と、React を読まない共有の関数（`./pure`・`./device`。#723）。
+
+| 入口 | 中身 | 読んでよい層 |
+|---|---|---|
+| `./sync` | 同期フックの部品（React） | 同期フック |
+| `./reader` | 読む面の部品（React） | 同期フック・画面 |
+| `./room` | ルーム画面の部品（React） | 同期フック・画面 |
+| `./pure` | 純粋な関数（React・DOM・時計を読まない） | 純粋判断・端末 I/O・同期フック・画面 |
+| `./device` | 端末 I/O（React を読まない） | 端末 I/O・同期フック・画面（純粋判断は読まない） |
+
+向きは `scripts/lib/layer-direction.mjs` の許可表が見る（`docs/adr/0015` の追記（2026-11-14・#598）と（2026-11-30・#723））。
 
 ## `@tasuki/web-kit/sync`（同期フックの部品）
 
@@ -57,6 +67,32 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 - `ROOM_GATE_TEXT` — 入室の門の文 5 つの正本。書体の base 層に収まるかは `tests/room-gate-copy-fits-font-base.test.ts` が測る
 
 種類を決める規則（諦めるまでの回数を含む）は `@tasuki/sync-client` の `connectionNoticeKind` で、同期フックが引いて `notice` として返す。
+
+## `@tasuki/web-kit/pure`（アプリをまたぐ純粋な関数・#723）
+
+web アプリの純粋判断からも読める。**ここに置くものは何も読まない**（React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口）。
+
+- `formatDateTime(wallMs, tzOffsetMin)` — 壁時計の ms と UTC からの進み（分）を「YYYY-MM-DD HH:MM」にする（分未満は切り捨て。`Date` を使わない）。
+  agenda・checkin・roulette の「Markdown でコピー」の見出しと、記録の一覧の日時が使う。
+  `packages/track-core/src/markdown.ts` にも同じ日付の計算があるが、core は `@tasuki/*` に依存しないので写しのまま残る（`docs/adr/0017`）
+
+## `@tasuki/web-kit/device`（アプリをまたぐ端末 I/O・#723）
+
+web アプリの端末 I/O・同期フック・画面から読める。**純粋判断からは読まない。** React を読まず、web-kit の中では `./pure` だけを読める。
+これを読むアプリのファイルは、端末 I/O の名指しの宣言（`scripts/lib/layer-direction.mjs` の `WEB_IO_FILES`）に載せる。
+
+- `safeLocalStorage()` — `window.localStorage`。取得そのものが投げる環境（保存禁止・プライベートモード）では `null`
+- `readVersionedList(storage, key, version, migrations)` — `{ version, items: [...] }` の形の保存を、版 `version` の形で読む。
+  古い版は `migrations`（移す元の版 → 次の版への関数）を順に当てる。**投げない。** 読めない保存（壊れた JSON・移せない版・`items` が配列でない・
+  移行や `getItem` が投げた）は `{ kind: 'unreadable' }` で、呼ぶ側は上書きしない。項目は検証せず生のまま返す
+- `writeVersionedList(storage, key, version, items)` — 版つきで書く。書けなければ（容量超過・保存禁止）`false`。投げない
+
+鍵・版・移行・項目の検証は使う側が持つ。**並び・上限・ID の作り方は道具ごとに違うので、ここには寄せていない**
+（roulette のいつものメンツと checkin の記録は元の位置に書き戻し、roulette の `list-store.ts` は合う項目を前・合わない項目を後ろに書く。
+揃えると、端末に保存済みのデータの読み書きの結果が変わる）。
+
+`./pure`・`./device` に入れてよいのは、2 つ以上のアプリが使う 20 行以上の同じ知識で、ドメインの語彙を持たないものだけ
+（`docs/adr/0015` の追記（2026-11-30・#723）の決定 3）。
 
 依存してよいのは `react`（peer）・`@tasuki/sync-client`・`@tasuki/markdown` だけ（`scripts/audit-dependency-direction.mjs`）。
 ドメインの core には依存しない。`@tasuki/invite-ui` は同期に依存しないと決めてある（`docs/adr/0020`）ので、
