@@ -90,19 +90,32 @@ export function toAnchor(heading) {
     .replace(/\s/g, "-");
 }
 
-/** 文書中の見出しから、GitHub と同じ規則でアンカーの集合を作る（同名は -1, -2 …）。 */
-export function collectAnchors(src) {
+/**
+ * 文書中の見出しを、行番号（1 始まり）・段・原文の字・アンカーつきで順に返す（同名のアンカーは -1, -2 …）。
+ *
+ * アンカーは、コード領域を除いた行（インラインコードを同じ長さの空白に置き換えたもの）から作る。
+ * `text` はその置き換えの前の字（バッククォートを残す）。見出しを 1 つずつ照合する検査
+ * （`scripts/audit-adr-index.mjs`。#723）が、アンカーの規則を写さずに使うための口。
+ */
+export function listHeadings(src) {
   const seen = new Map();
-  const anchors = new Set();
-  for (const line of stripCodeRegions(src)) {
-    const m = line.match(/^#{1,6}\s+(.+?)\s*$/);
-    if (!m) continue;
-    const base = toAnchor(m[1]);
+  const raw = src.split("\n");
+  const headings = [];
+  stripCodeRegions(src).forEach((line, i) => {
+    const m = line.match(/^(#{1,6})\s+(.+?)\s*$/);
+    if (!m) return;
+    const base = toAnchor(m[2]);
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
-    anchors.add(n === 0 ? base : `${base}-${n}`);
-  }
-  return anchors;
+    const text = raw[i].replace(/^#{1,6}\s+/, "").trimEnd();
+    headings.push({ line: i + 1, level: m[1].length, text, anchor: n === 0 ? base : `${base}-${n}` });
+  });
+  return headings;
+}
+
+/** 文書中の見出しから、GitHub と同じ規則でアンカーの集合を作る（同名は -1, -2 …）。 */
+export function collectAnchors(src) {
+  return new Set(listHeadings(src).map((h) => h.anchor));
 }
 
 /** リポジトリのルート直下で、コードパスの引用があり得るディレクトリ。 */

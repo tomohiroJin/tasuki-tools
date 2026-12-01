@@ -4,6 +4,7 @@ import {
   stripCodeRegions,
   toAnchor,
   collectAnchors,
+  listHeadings,
   findRelativeLinks,
   findInlineCodePaths,
   isRepoPathLike,
@@ -137,6 +138,38 @@ describe("collectAnchors", () => {
     const anchors = collectAnchors(src);
     // Then: GitHub と同じく 2 個目以降へ -1 / -2 が付く
     assert.deepEqual([...anchors].sort(), ["決定", "決定-1", "決定-2"]);
+  });
+});
+
+describe("listHeadings（見出しごとのアンカー。#723）", () => {
+  test("見出しを、行番号・段・原文の字・アンカーつきで順に返す（同名は 2 個目から連番）", () => {
+    // Given: 同名の見出しが 2 つと、フェンスの中の # 行
+    const src = ["# 題", "", "## 影響", "```", "## フェンスの中", "```", "### 影響", "#### 追記（2026-01-02・#1）"].join("\n");
+    // When
+    const headings = listHeadings(src);
+    // Then: フェンスの中は拾わず、2 つ目の「影響」は -1 になる
+    assert.deepEqual(headings, [
+      { line: 1, level: 1, text: "題", anchor: "題" },
+      { line: 3, level: 2, text: "影響", anchor: "影響" },
+      { line: 7, level: 3, text: "影響", anchor: "影響-1" },
+      { line: 8, level: 4, text: "追記（2026-01-02・#1）", anchor: "追記2026-01-021" },
+    ]);
+  });
+
+  test("字は原文のまま返す（インラインコードを空白に置き換える前の字）", () => {
+    // Given: 見出しにコードを含む
+    const src = "## 追記: `deny` で拒む";
+    // When
+    const [heading] = listHeadings(src);
+    // Then: バッククォートを残す（アンカーはコードを空白に置き換えた字から作るので、字とは別に持つ）
+    assert.equal(heading.text, "追記: `deny` で拒む");
+  });
+
+  test("collectAnchors は listHeadings のアンカーの集合と同じ", () => {
+    // Given
+    const src = ["## 決定", "## 決定", "### 影響"].join("\n");
+    // When / Then
+    assert.deepEqual([...collectAnchors(src)], listHeadings(src).map((h) => h.anchor));
   });
 });
 

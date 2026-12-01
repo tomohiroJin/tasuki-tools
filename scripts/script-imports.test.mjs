@@ -71,6 +71,14 @@ export const ALLOWED_SCRIPT_IMPORTS = [
       "憲法の置き場・原則の見出しの読み方・コードフェンスの剥がし方の正本は audit-plan-gate.mjs に置く。" +
       "写すと、形が変わったときに片方の検査だけが読み方を直すことになる（#483）",
   },
+  {
+    from: "scripts/audit-adr-index.mjs",
+    to: "scripts/check-links.mjs",
+    names: ["listHeadings", "stripCodeRegions"],
+    reason:
+      "見出しからアンカーを作る規則（同名の連番を含む）と、コード領域の剥がし方の正本は check-links.mjs に置く。" +
+      "写すと、追記の索引のリンクをリンク検査は通し索引の照合は落とす（またはその逆の）ずれが起きうる（#723）",
+  },
 ];
 
 /** 取り込みとして読むファイル（テストは除く。テストは自分の検査を取り込む）。 */
