@@ -10,6 +10,7 @@
  * 参加・復帰は `join-room.ts`（レート制限・合言葉の関門・復帰）を通し、表示名は
  * `display-name-rule.ts` を通す。**ここに写しを書かない**（`topic-handlers.ts` の冒頭と同じ理由）。
  * ルームは作らない（`room.create` は拒む）。
+ * 境界の検め・参加・ハブの言葉の拒否の流れは、道具に共通の骨組み（`tool-message-handler.ts`）が持つ。
  *
  * ## 利用者の入力をログに書かない
  *
@@ -18,17 +19,12 @@
  * 下の `roulette.spin`。どちらも `roulette-random-violation reason=…` で拾え、`reason` で区別できる）。
  * 時計は**単調時計**（`MonotonicClock`）。壁時計は NTP の調整で戻りうる。
  */
-import * as v from "valibot";
 import {
   conflictsWithExisting,
   findParticipantByConnId,
-  HubCommandSchema,
-  isHubCommand,
   presenceOf,
-  type HubCommand,
   type Room,
 } from "@tasuki/room-core";
-import { parseBoundaryMessage } from "@tasuki/protocol";
 import {
   addGuest,
   addGuests,
@@ -58,18 +54,11 @@ import type { JoinRoomDeps } from "./join-room.js";
 import type { RouletteBroadcaster } from "./roulette-broadcast.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
-import { joinToolRoom } from "./join-tool-room.js";
+import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_ROULETTE } from "./tool-id.js";
 import type { Logger } from "./log/logger.js";
 import type { LogSafe } from "./log/log-safe.js";
 import { ERROR_NAMES, PROTOCOL_LOG_NAMES, RANDOM_VIOLATION_REASONS } from "./log/vocabulary.js";
-import { boundaryErrorCode } from "./connection-errors.js";
-
-/**
- * ルーレットの接続が受け取る言葉。**ハブの言葉（`room.join` のため）とルーレットのコマンドの和**。
- * ハブの言葉のうち `room.join` 以外（`isHubCommand`）も境界は通るが、下の振り分けで既定で拒む。
- */
-const RouletteConnectionMessageSchema = v.union([HubCommandSchema, RouletteCommandSchema]);
 
 interface ViolationLog {
   /** `roulette-random-violation` の `reason`（語彙） */
@@ -110,18 +99,6 @@ export function makeRouletteHandlers(deps: RouletteHandlerDeps): RouletteHandler
   /** コマンドの失敗。**文言は roulette-core の文言表から引く**（ここに書かない）。 */
   function fail(connId: string, code: RouletteErrorCode): void {
     send(connId, { type: "error", code, message: rouletteErrorMessageFor(code) });
-  }
-
-  function handleJoin(connId: string, cmd: Extract<HubCommand, { command: "room.join" }>): void {
-    // 参加の流れは hub・topic と共有する（`join-tool-room.ts`）。参加の後に、いまの状態を本人へ 1 通。
-    // **状態が無ければここで既定の状態を置く**（spec §5.4）。
-    joinToolRoom(deps, {
-      connId,
-      cmd,
-      tool: TOOL_ROULETTE,
-      reply: (msg) => send(connId, msg),
-      afterJoin: () => broadcaster.sendCurrent(connId, cmd.code),
-    });
   }
 
   /**
@@ -299,25 +276,15 @@ export function makeRouletteHandlers(deps: RouletteHandlerDeps): RouletteHandler
   }
 
   return {
-    async handleMessage(connId: string, raw: string): Promise<void> {
-      // 境界のパースは `@tasuki/protocol` に一本化してある（timer / poker / ハブ / お題と同じ入口）。
-      const parsed = parseBoundaryMessage(RouletteConnectionMessageSchema, raw);
-      if (parsed.isErr()) {
-        fail(connId, boundaryErrorCode(parsed.error.stage));
-        return;
-      }
-
-      const cmd = parsed.value;
-      if (cmd.command === "room.join") {
-        handleJoin(connId, cmd);
-        return;
-      }
-      // ルーレットの接続はルームを作らず、生死も照会しない（どちらも玄関の仕事）。
-      if (isHubCommand(cmd)) {
-        fail(connId, "INVALID_COMMAND");
-        return;
-      }
-      handleRouletteCommand(connId, cmd);
-    },
+    // 境界の検め・`room.join`・ほかのハブの言葉の拒否は、道具に共通の骨組みが持つ（`tool-message-handler.ts`）。
+    handleMessage: makeToolMessageHandler(deps, {
+      tool: TOOL_ROULETTE,
+      commandSchema: RouletteCommandSchema,
+      reply: send,
+      // 参加の後に、いまの状態を本人へ 1 通。**状態が無ければここで既定の状態を置く**（spec §5.4）。
+      sendCurrent: (connId, roomCode) => broadcaster.sendCurrent(connId, roomCode),
+      fail,
+      handleCommand: handleRouletteCommand,
+    }),
   };
 }
