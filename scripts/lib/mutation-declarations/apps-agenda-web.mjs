@@ -94,7 +94,7 @@ export const PKG_MUTATIONS = [
     patch: "m445-old-saved-version-dropped.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/saved-scenarios.test.ts"],
-    note: "#429 版を上げたとき、利用者が端末に保存したシナリオが全部消える。偽の旧版を migrations に差し込んで読む。",
+    note: "#429 版を上げたとき、利用者が端末に保存したシナリオが全部消える。偽の旧版を migrations に差し込んで読む。#723: `@tasuki/web-kit/device`（`packages/web-kit/src/device/versioned-list.ts`）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 455,
@@ -1190,7 +1190,7 @@ export const PKG_MUTATIONS = [
     patch: "m3543-agenda-list-broken-json-overwritten.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/records-store.test.ts", "tests/recent-store.test.ts"],
-    note: RESERVED_3540_3579 + " " + "#671・#672。壊れた保存が上書きされて、残っていた記録が消える。",
+    note: RESERVED_3540_3579 + " " + "#671・#672。壊れた保存が上書きされて、残っていた記録が消える。#723: `@tasuki/web-kit/device`（`packages/web-kit/src/device/versioned-list.ts`）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 3544,
@@ -1198,7 +1198,7 @@ export const PKG_MUTATIONS = [
     patch: "m3544-agenda-list-unknown-version-read.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/records-store.test.ts", "tests/recent-store.test.ts"],
-    note: RESERVED_3540_3579 + " " + "#671・#672。将来の版の保存を読み違えて上書きする。",
+    note: RESERVED_3540_3579 + " " + "#671・#672。将来の版の保存を読み違えて上書きする。#723: `@tasuki/web-kit/device`（`packages/web-kit/src/device/versioned-list.ts`）へ寄せたので、壊す場所はそこ（移行の無い版を、読めない保存にせず、そのまま読む）。",
   },
   {
     id: 3545,

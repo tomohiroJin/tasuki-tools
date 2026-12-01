@@ -1,0 +1,17 @@
+diff --git a/packages/web-kit/src/device/versioned-list.ts b/packages/web-kit/src/device/versioned-list.ts
+index 4dff6bc..af3b49d 100644
+--- a/packages/web-kit/src/device/versioned-list.ts
++++ b/packages/web-kit/src/device/versioned-list.ts
+@@ -20,11 +20,7 @@ const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
+ 
+ /** `window.localStorage` の取得そのものが投げる環境（保存禁止・プライベートモードなど）では null */
+ export function safeLocalStorage(): Storage | null {
+-  try {
+-    return window.localStorage;
+-  } catch {
+-    return null;
+-  }
++  return window.localStorage;
+ }
+ 
+ /** 版が `version` に届くまで migrations を順に当てる。届かない・途中で欠けたら null */

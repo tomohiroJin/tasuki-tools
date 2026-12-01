@@ -954,7 +954,7 @@ export const PKG_MUTATIONS = [
     patch: "m3584-roulette-store-unreadable-overwritten.patch",
     pkg: "apps/roulette-web",
     tests: ["tests/records-storage.test.ts", "tests/recent-storage.test.ts"],
-    note: RESERVED_3580_3619 + " " + "#671・#672。読めない保存を上書きし、残っていたかもしれない記録・メンツを失う。",
+    note: RESERVED_3580_3619 + " " + "#671・#672。読めない保存を上書きし、残っていたかもしれない記録・メンツを失う。#723: `@tasuki/web-kit/device`（`packages/web-kit/src/device/versioned-list.ts`）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 3585,

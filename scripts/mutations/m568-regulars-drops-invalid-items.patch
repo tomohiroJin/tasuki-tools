@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/m568-*.patch
 # 復元: git apply -R scripts/mutations/m568-*.patch
 diff --git a/apps/roulette-web/src/storage/regulars.ts b/apps/roulette-web/src/storage/regulars.ts
-index f58fdca7..0ccf304a 100644
+index 5807a8b..a7fb5bc 100644
 --- a/apps/roulette-web/src/storage/regulars.ts
 +++ b/apps/roulette-web/src/storage/regulars.ts
-@@ -115,7 +115,7 @@ export function loadGroups(storage: Storage | null, migrations: Migrations = MIG
+@@ -86,7 +86,7 @@ export function loadGroups(storage: Storage | null, migrations: Migrations = MIG
+ }
  
- function writeBack(storage: Storage, kept: readonly unknown[]): boolean {
-   try {
--    storage.setItem(REGULARS_KEY, JSON.stringify({ version: CURRENT_VERSION, items: kept }));
-+    storage.setItem(REGULARS_KEY, JSON.stringify({ version: CURRENT_VERSION, items: kept.filter((it) => parseItem(it) !== null) }));
-     return true;
-   } catch {
-     return false;
+ const writeBack = (storage: Storage, kept: readonly unknown[]): boolean =>
+-  writeVersionedList(storage, REGULARS_KEY, CURRENT_VERSION, kept);
++  writeVersionedList(storage, REGULARS_KEY, CURRENT_VERSION, kept.filter((it) => parseItem(it) !== null));
+ 
+ const idOf = (raw: unknown): string | null => (isRecord(raw) && typeof raw.id === 'string' ? raw.id : null);
+ 

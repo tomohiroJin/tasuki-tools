@@ -9,11 +9,12 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3543-*.patch
 # 復元: git apply -R scripts/mutations/m3543-*.patch
-diff --git a/apps/agenda-web/src/storage/versioned-list.ts b/apps/agenda-web/src/storage/versioned-list.ts
---- a/apps/agenda-web/src/storage/versioned-list.ts
-+++ b/apps/agenda-web/src/storage/versioned-list.ts
-@@ -22,7 +22,7 @@
-     if (!isRecord(doc) || doc.version !== LIST_VERSION || !Array.isArray(doc.items)) return { kind: 'unreadable' };
+diff --git a/packages/web-kit/src/device/versioned-list.ts b/packages/web-kit/src/device/versioned-list.ts
+index 4dff6bc..746c3dc 100644
+--- a/packages/web-kit/src/device/versioned-list.ts
++++ b/packages/web-kit/src/device/versioned-list.ts
+@@ -49,7 +49,7 @@ export function readVersionedList(storage: Storage, key: string, version: number
+     if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
      return { kind: 'ok', rawItems: doc.items as unknown[] };
    } catch {
 -    return { kind: 'unreadable' };
