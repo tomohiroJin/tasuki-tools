@@ -1208,7 +1208,7 @@ export const PKG_MUTATIONS = [
     patch: "m2004-topic-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638。合言葉の設定はハブだけの言葉。道具の接続から届くと、振り分けの想定外の形がお題のコマンドの処理へ流れる。",
+    note: RESERVED_2000_2049 + " " + "#638。合言葉の設定はハブだけの言葉。道具の接続から届くと、振り分けの想定外の形がお題のコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 2023,
@@ -1224,7 +1224,7 @@ export const PKG_MUTATIONS = [
     patch: "m2024-roulette-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638 のレビュー。合言葉の設定はハブだけの言葉。ルーレットの接続から届くと、振り分けの想定外の形がルーレットのコマンドの処理へ流れる。",
+    note: RESERVED_2000_2049 + " " + "#638 のレビュー。合言葉の設定はハブだけの言葉。ルーレットの接続から届くと、振り分けの想定外の形がルーレットのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 2025,
@@ -1232,7 +1232,7 @@ export const PKG_MUTATIONS = [
     patch: "m2025-agenda-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638 のレビュー。進行タイマーの接続から届いた合言葉の設定が、進行タイマーのコマンドの処理へ流れる。",
+    note: RESERVED_2000_2049 + " " + "#638 のレビュー。進行タイマーの接続から届いた合言葉の設定が、進行タイマーのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 2026,
@@ -1240,7 +1240,7 @@ export const PKG_MUTATIONS = [
     patch: "m2026-checkin-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638 のレビュー。チェックインの接続から届いた合言葉の設定が、チェックインのコマンドの処理へ流れる。",
+    note: RESERVED_2000_2049 + " " + "#638 のレビュー。チェックインの接続から届いた合言葉の設定が、チェックインのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 2027,
