@@ -21,6 +21,7 @@ import {
   RESERVED_3400_3499,
   RESERVED_2000_2049,
   RESERVED_1410_1419,
+  RESERVED_3720_3759,
 } from "./reservations.mjs";
 
 const RESERVED_1890_1929 =
@@ -1607,5 +1608,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/agenda-web",
     tests: ["tests/recent-scenarios.test.tsx"],
     note: RESERVED_3670_3689 + " " + "#672。すべて消すに失敗すると、フォーカスが失われる。",
+  },
+  {
+    id: 3727,
+    label: "映す表示の右の列の終了見込みに、1 時間ずれた時計を渡す",
+    patch: "m3727-agenda-projection-end-wrong-clock.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/projection-view.test.tsx"],
+    note: RESERVED_3720_3759 + " " + "#723 のレビュー。時刻を字にする関数を画面が渡す形にしたので、渡す関数を取り違えると、映す表示の右の列だけ終了見込みの時刻がずれる（盤の下の一行と食い違う）。",
   },
 ];
