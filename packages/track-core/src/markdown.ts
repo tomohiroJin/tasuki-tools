@@ -39,6 +39,7 @@ const dayOf = (wallMs: number, tzOffsetMin: number): number => Math.floor((wallM
 /**
  * 日の通し番号を暦の年月日にする（先発グレゴリオ暦。Howard Hinnant の days-to-civil の手順）。
  * `Date` を使わないのは、ドメインが環境に触らないことを機械で確かめられる形に保つため（`scripts/audit-domain-side-effects.mjs`）。
+ * web の側の同じ計算は `@tasuki/web-kit/pure`（#723）。core は `@tasuki/*` に依存しないので共有先を持てず、ここに 1 つ残る（`docs/adr/0017`）。
  */
 function civilOf(day: number): { year: number; month: number; date: number } {
   const z = day + 719_468;
