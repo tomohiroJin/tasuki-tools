@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   detectRunner,
   buildCommand,
@@ -173,6 +173,27 @@ describe("宣言の表の置き場（#380）", () => {
     const split = fs.readdirSync(path.join(WORKSPACE_ROOT, DECLARATIONS_DIR)).map((n) => `${DECLARATIONS_DIR}/${n}`);
     assert.ok(split.length > 1, `割った先が見つからない: ${DECLARATIONS_DIR}`);
     for (const f of split) assert.ok(mechanism.includes(f), `機構に無い: ${f}`);
+  });
+
+  test("割った先のファイルの宣言は、1 件残らず入口の MUTATIONS に入り、pkg がファイル名と合う（#723）", async () => {
+    // Given: 割った先（予約の帯の共通ファイルを除く）を、入口を通さずに 1 つずつ読む。
+    // 入口の束ね忘れ（import はあるが配列に並べていない）は、機構の検査（上）では見えない
+    const files = fs.readdirSync(path.join(WORKSPACE_ROOT, DECLARATIONS_DIR)).filter((n) => n.endsWith(".mjs") && n !== "reservations.mjs");
+    assert.ok(files.length > 1, `割った先が見つからない: ${DECLARATIONS_DIR}`);
+    const bundled = new Set(MUTATIONS.map((m) => m.id));
+    let total = 0;
+    for (const name of files) {
+      // When
+      const { PKG_MUTATIONS } = await import(pathToFileURL(path.join(WORKSPACE_ROOT, DECLARATIONS_DIR, name)).href);
+      assert.ok(Array.isArray(PKG_MUTATIONS) && PKG_MUTATIONS.length > 0, `${name}: PKG_MUTATIONS が空か、配列でない`);
+      total += PKG_MUTATIONS.length;
+      // Then: 置き場（pkg の / を - に替えた名前）と、入口に並んでいること
+      for (const m of PKG_MUTATIONS) {
+        assert.equal(`${m.pkg.replaceAll("/", "-")}.mjs`, name, `変異 #${m.id}: pkg（${m.pkg}）がファイル名（${name}）と合わない`);
+        assert.ok(bundled.has(m.id), `変異 #${m.id}（${name}）が入口の MUTATIONS に無い（束ね忘れ）`);
+      }
+    }
+    assert.equal(total, MUTATIONS.length, "割った先の合計と入口の件数が合わない");
   });
 
   test("作業ツリーの汚れの検査は、入口・宣言の表・パッチの置き場を除外する", () => {

@@ -129,14 +129,17 @@ describe("検査スクリプトは process.exit で終わらない（#540）", (
       "書き出しが終わるのを待ってから exit する関数そのもの（#542）。mutation-check.mjs のシグナル・uncaughtException のハンドラは、子プロセスとイベントループが生きたまま終わらせる『戻る先の無い』経路で、exitCode を立てて戻れない。待ってから exit するので出力は切れない（自己テストは lib/exit-after-flush.test.mjs）",
   };
 
-  /** 守る対象: scripts/ 直下と scripts/lib/ の *.mjs（テストと、このテストが作る複製を除く）。`lib/…` の形で返す。 */
+  /**
+   * 守る対象: scripts/ 直下と、scripts/lib/ の下（**下のディレクトリも**。#723 で `lib/mutation-declarations/` へ宣言を割ったとき、
+   * 直下しか読まない形だと割った先が対象から外れた）の *.mjs（テストと、このテストが作る複製を除く）。`lib/…` の形で返す。
+   */
   const scriptsUnderGuard = () =>
-    ["", "lib"].flatMap((dir) =>
-      fs
-        .readdirSync(path.join(SCRIPTS_DIR, dir))
-        .filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs") && !n.startsWith("."))
-        .map((n) => (dir ? `${dir}/${n}` : n)),
-    ).sort();
+    [
+      ...fs.readdirSync(SCRIPTS_DIR),
+      ...fs.readdirSync(path.join(SCRIPTS_DIR, "lib"), { recursive: true }).map((n) => `lib/${n.split(path.sep).join("/")}`),
+    ]
+      .filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs") && !path.posix.basename(n).startsWith("."))
+      .sort();
   const hasProcessExit = (n) => findProcessExitUses(readScript(n)).length > 0;
 
   test("scripts/ と scripts/lib/ の *.mjs（テストを除く）は、例外表に理由のあるものを除き、コードで process.exit を使わない（構文木）", () => {
@@ -144,6 +147,7 @@ describe("検査スクリプトは process.exit で終わらない（#540）", (
     const targets = scriptsUnderGuard();
     assert.ok(targets.length >= 40, `対象が少なすぎます（導出が外れている）: ${targets.length} 件`);
     assert.ok(targets.some((n) => n.startsWith("lib/")), "scripts/lib/ が対象に入っていません");
+    assert.ok(targets.some((n) => /^lib\/[^/]+\/[^/]+\.mjs$/.test(n)), "scripts/lib/ の下のディレクトリが対象に入っていません（#723）");
     // When
     const offenders = targets.filter((n) => !(n in EXIT_ALLOWED) && hasProcessExit(n));
     // Then
