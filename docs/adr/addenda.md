@@ -133,8 +133,8 @@
 - [追記（2026-09-08・#95 S2）](./0012-logging-secrets-and-disclosure.md#追記2026-09-0895-s2) — 同期サーバーの統合で解消した繰り越し
 - [追記（2026-09-09・#258）](./0012-logging-secrets-and-disclosure.md#追記2026-09-09258) — 決定 D5 の分類表の例示の差し替え
 - [追記（2026-09-25・#91 PR 3） — D10 の実装が入った](./0012-logging-secrets-and-disclosure.md#追記2026-09-2591-pr-3--d10-の実装が入った)
-- [追記（2026-10-24・#434） — D7 の img-src の理由を訂正した](./0012-logging-secrets-and-disclosure.md)（見出しにコードを含む）
-- [追記（2026-11-18・#634） — D10 の許可リストに「お題の型」が加わった](./0012-logging-secrets-and-disclosure.md)（見出しにコードを含む）
+- [追記（2026-10-24・#434） — D7 の img-src data: の理由を訂正した](./0012-logging-secrets-and-disclosure.md)（見出しにコードを含む）
+- [追記（2026-11-18・#634） — D10 の許可リストに「お題の型」（category）が加わった](./0012-logging-secrets-and-disclosure.md)（見出しにコードを含む）
 - [追記（2026-11-19・#459） — AI 子プロセスの認証を OAuth トークンから API キーへ替える（Accepted）](./0012-logging-secrets-and-disclosure.md#追記2026-11-19459--ai-子プロセスの認証を-oauth-トークンから-api-キーへ替えるaccepted)
 - [追記（2026-11-19・#638） — 合言葉の設定コマンドがハブへ移った（Accepted）](./0012-logging-secrets-and-disclosure.md#追記2026-11-19638--合言葉の設定コマンドがハブへ移ったaccepted)
 - 本文の中:
@@ -178,7 +178,7 @@
 - [追記（2026-09-02・#220）](./0016-core-domain-representation.md#追記2026-09-02220) — timer-core の列挙の整理
 - [追記（2026-09-02・#221）](./0016-core-domain-representation.md#追記2026-09-02221) — rate-limit の列挙の整理
 - [追記（2026-09-02・#223）](./0016-core-domain-representation.md#追記2026-09-02223) — 指標が型を数えるのをやめたこと
-- [追記（2026-09-25・#91 PR 3） — timer-core の problem.ts を削除した](./0016-core-domain-representation.md)（見出しにコードを含む）
+- [追記（2026-09-25・#91 PR 3） — packages/timer-core/src/problem.ts を削除した](./0016-core-domain-representation.md)（見出しにコードを含む）
 - [追記（2026-11-14・#600）— ID をブランド型にするか（Rejected）](./0016-core-domain-representation.md#追記2026-11-14600-id-をブランド型にするかrejected)
 - [追記（2026-11-30・#723） — 決定 1 の記録先の読み方（Accepted）](./0016-core-domain-representation.md#追記2026-11-30723--決定-1-の記録先の読み方accepted) — 横断の ADR で定めた文脈は、その ADR に表現を記録する
 - 本文の中:
@@ -189,7 +189,7 @@
 
 - [追記（2026-09-07・#242 / S1）](./0017-bounded-contexts-and-packages.md#追記2026-09-07242--s1) — 決定 4 の暫定の規定の解消（依存の向きの監査）
 - [改定（2026-09-10・#95 S4a） — 依存を外す期限を S4a から S4b へ送り直した](./0017-bounded-contexts-and-packages.md#改定2026-09-1095-s4a--依存を外す期限を-s4a-から-s4b-へ送り直した)
-- [追記（2026-09-11・#95 S4b） — 期限つき一時依存（timer-core → room-core）を解消した](./0017-bounded-contexts-and-packages.md)（見出しにコードを含む）
+- [追記（2026-09-11・#95 S4b） — 期限つき一時依存 timer-core → room-core を解消した](./0017-bounded-contexts-and-packages.md)（見出しにコードを含む）
 - [追記（2026-09-25・#91 PR 3） — 文脈が 4 つになった](./0017-bounded-contexts-and-packages.md#追記2026-09-2591-pr-3--文脈が-4-つになった) — お題（0021）
 - [追記（2026-10-12・#94 PR 1） — 文脈を 5 つにする](./0017-bounded-contexts-and-packages.md#追記2026-10-1294-pr-1--文脈を-5-つにする) — ルーレット（0026）
 - [追記（2026-10-20・#429 PR 1） — 文脈を 6 つにする](./0017-bounded-contexts-and-packages.md#追記2026-10-20429-pr-1--文脈を-6-つにする) — 進行タイマー（0027）
