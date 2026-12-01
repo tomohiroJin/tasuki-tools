@@ -5,7 +5,7 @@
  * （例: `apps/agenda-web` → `apps-agenda-web.mjs`）。このファイルは、それを束ねて `MUTATIONS` を export するだけ。
  *
  * 変異を足すときは、**その pkg のファイルの配列の末尾**に宣言を足し、`scripts/mutations/` にパッチを置く。宣言とパッチは 1 対 1
- * （`mutation-check.mjs` の `assertMutationPatchesBijective` が実行の初めに見る）。
+ * （`lib/mutation-preflight.mjs` の `assertMutationPatchesBijective` を、入口 `mutation-check.mjs` が実行の初めに呼ぶ）。
  * **ID は詰めない・使い回さない**（過去の記録が ID で変異を指している）。ID は表全体（全部のファイル）で一意。
  * 新しい pkg の最初の変異を足すときは、同じ形のファイルを足し、下の import と `MUTATIONS` に 1 行ずつ足す。
  *
