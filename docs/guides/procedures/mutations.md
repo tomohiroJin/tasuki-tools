@@ -89,7 +89,7 @@ git apply --check scripts/mutations/m<ID>-<短い名前>.patch
 ```
 
 - `tests` には**その性質を守るテストのファイルだけ**を書く。パッケージの全テストを並べると、どのテストが守っているかが記録に残らない
-- **`scripts/mutation-check.test.mjs` は `tests` に指せない。** 配線を見るために本物の置き場（`scripts/mutations/.lock`）へロックを置くので、
+- **`scripts/mutation-check.test.mjs` は `tests` に指せない。** 配線を見るために本物の置き場（`scripts/mutations/` の下）へロックを置くので、
   流している最中の変異検査のロックと重なって対照実行が落ちる。変異検査の機構の判定を守るときは、lib の隣の軽いテスト
   （`scripts/lib/mutation-restore.test.mjs`・`scripts/lib/mutation-runner.test.mjs` など）を指す（#723）
 - **重いファイル（子プロセスを何十回も走らせるもの）を `tests` に置かない**（#544）。対照実行は `tests` の組ごとに使い回す（`groupByControl`、#387）が、
