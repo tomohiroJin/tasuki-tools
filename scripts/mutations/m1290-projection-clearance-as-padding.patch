@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - apps/agenda-web/tests/run-controls-opaque.test.ts
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。320×568 で帯が出ると盤が約 17px 動いて赤）
+#   - e2e/specs/agenda-projection-dock.spec.ts（実際の見え方。変異検査の外。320×568 で帯が出ると盤が約 17px 動いて赤）
 #
 # #554 のレビュー。余白を body の外の margin から padding に戻すと、中央寄せがやり直されて、帯が出るたびに盤が跳ねる。
 #

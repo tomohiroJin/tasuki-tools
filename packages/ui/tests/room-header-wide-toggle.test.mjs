@@ -109,7 +109,7 @@ test('Given @media の外 / When 詰めた見た目の招待の欄の規則を�
 });
 
 test('Given 40rem 未満の @media / When 詰めた見た目の道具名の規則を読む / Then 目に出さず読み上げに残す規則（.ui-visually-hidden と同じ宣言）がちょうど 1 つある', () => {
-  // 実際の見え方（390×844 で計器が下端の帯に潜らない）は E2E の layout.spec が見る。ここは変異検査の中で走る側として字で読む
+  // 実際の見え方（390×844 で計器が下端の帯に潜らない）は E2E の layout-timer.spec.ts が見る。ここは変異検査の中で走る側として字で読む
   const found = rules(mediaBlock(read('room-header.css'), '@media (width < 40rem)')).filter(
     (r) => r.selector === COMPACT_NARROW_TITLE_SELECTOR,
   );

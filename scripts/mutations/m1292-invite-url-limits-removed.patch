@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - packages/ui/tests/dock-and-narrow-header.test.mjs
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。長い URL が欄の外へ出て赤）
+#   - e2e/specs/header-invite-rows.spec.ts（実際の見え方。変異検査の外。長い URL が欄の外へ出て赤）
 #
 # #554 のレビュー。URL の上限と下限を外すと、grid の項目（justify-self: start）では効かず、長い URL が 30〜44rem の欄で画面の外へ出る。
 #

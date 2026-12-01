@@ -499,7 +499,7 @@ describe("ルームの作成・token 復帰でも、いまのお題が 1 通届�
     // Given: poker の接続
     const host = await server.connectPoker("host");
 
-    // When: poker でルームを作る（poker-handlers.ts の create-room 経路）
+    // When: poker でルームを作る（poker-room-entry.ts の create-room 経路）
     host.send({ type: "create-room", name: "たろう" });
     await host.take((m) => (m as { type: string }).type === "joined", "作成直後の joined");
     await host.take((m) => m.type === "room-state", "作成直後の room-state");
@@ -534,7 +534,7 @@ describe("ルームの作成・token 復帰でも、いまのお題が 1 通届�
       "掲げた直後のお題",
     );
 
-    // When: 別の接続として token 復帰する（poker-handlers.ts の attachConnection 分岐）
+    // When: 別の接続として token 復帰する（poker-room-entry.ts の attachConnection 分岐）
     const resumed = await server.connectPoker("resumed");
     resumed.send({ type: "join-room", roomId, name: "たろう", token });
 

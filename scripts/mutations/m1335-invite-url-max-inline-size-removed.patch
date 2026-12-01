@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - packages/ui/tests/dock-and-narrow-header.test.mjs
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。広い画面で URL の枠が中身より広がって赤）
+#   - e2e/specs/header-invite-rows.spec.ts（実際の見え方。変異検査の外。広い画面で URL の枠が中身より広がって赤）
 #
 # #554 のレビュー。URL の枠が行の余りいっぱいに伸び、短い URL でも何百 px の空の枠になる。
 #

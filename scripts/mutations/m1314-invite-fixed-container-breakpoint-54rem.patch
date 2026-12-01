@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - packages/ui/tests/dock-and-narrow-header.test.mjs
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。863〜939px で見出しが main より高くなって赤）
+#   - e2e/specs/header-invite-rows.spec.ts（実際の見え方。変異検査の外。863〜939px で見出しが main より高くなって赤）
 #
 # #554 のレビュー。招待の行に固定の境目（container query の 54rem）を置くと、URL を自分の行に置くため、864〜939px で見出しが 1 段から 3 段になる。中身の幅で折り返す形が正。
 #

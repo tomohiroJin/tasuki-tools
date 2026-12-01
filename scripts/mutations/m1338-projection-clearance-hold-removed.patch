@@ -1,7 +1,7 @@
 # 変異 1338: projection-clearance-hold-removed
 #
 # 検出を期待するテスト:
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。帯が消えると余白が消えて盤が跳ねて赤）
+#   - e2e/specs/agenda-projection-dock.spec.ts（実際の見え方。変異検査の外。帯が消えると余白が消えて盤が跳ねて赤）
 #
 # #554 のレビュー。帯が消えたとき余白を残さず、scrollTop が詰められて盤が跳ねる（320×568 で 101px）。単体では拾わない（E2E だけが拾う）。
 #

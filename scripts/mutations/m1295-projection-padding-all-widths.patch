@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - apps/agenda-web/tests/run-controls-opaque.test.ts
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。1280×720 で縦のスクロールが出て赤）
+#   - e2e/specs/agenda-projection-dock.spec.ts（実際の見え方。変異検査の外。1280×720 で縦のスクロールが出て赤）
 #
 # #554 のレビュー。映す表示の下の余白が 64rem 以上にも掛かり、盤が約 80px 上に寄り、1280×720 で縦のスクロールが出る。
 #
