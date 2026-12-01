@@ -490,7 +490,7 @@ describe("evaluateStage: 段ごとに見る道具", () => {
 });
 
 describe("揃え方: 公式の取得先に届かない環境（クラウドのセッション）の案内（#509）", () => {
-  const CLOUD_GUIDE = /docs\/guides\/development\.md の「クラウドのセッションで道具を揃える」/;
+  const CLOUD_GUIDE = /docs\/guides\/development-environments\.md の「クラウドのセッションで道具を揃える」/;
 
   test("Bun・Chromium・ffmpeg・WebKit の揃え方は、届かないときの案内の節を指す", () => {
     const fixes = {

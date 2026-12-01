@@ -207,7 +207,7 @@ export function chromiumDirNames(revision) {
  * 取得先ごとに届くかを実測した表と、届かないときの扱いは案内の先に置く（ここに写すと、確かめ直すたびにずれる）。
  */
 const UNREACHABLE_GUIDE =
-  "取得先に届かない（プロキシが 403 を返す）ときは docs/guides/development.md の「クラウドのセッションで道具を揃える」";
+  "取得先に届かない（プロキシが 403 を返す）ときは docs/guides/development-environments.md の「クラウドのセッションで道具を揃える」";
 
 const FIX = {
   node: (declared) =>
