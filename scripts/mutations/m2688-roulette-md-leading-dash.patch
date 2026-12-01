@@ -1,8 +1,8 @@
 diff --git a/apps/roulette-web/src/result-markdown.ts b/apps/roulette-web/src/result-markdown.ts
-index ef2f3192..478a0ea5 100644
+index 1b04371..94a12a4 100644
 --- a/apps/roulette-web/src/result-markdown.ts
 +++ b/apps/roulette-web/src/result-markdown.ts
-@@ -37,8 +37,7 @@ export function escapeName(name: string): string {
+@@ -39,8 +39,7 @@ export function escapeName(name: string): string {
    return name
      .replace(/\s+/gu, ' ')
      .trim()
@@ -11,4 +11,4 @@ index ef2f3192..478a0ea5 100644
 +    .replace(/[\\`*_[\]<>#~&!.:@|()]/g, '\\$&');
  }
  
- const MS_PER_MIN = 60_000;
+ /** `YYYY-MM-DD HH:MM`（分未満は切り捨て）。暦の計算は `@tasuki/web-kit/pure`（agenda・checkin と同じもの。#723） */

@@ -830,7 +830,7 @@ export const PKG_MUTATIONS = [
     patch: "m2676-agenda-summary-markdown-ignores-timezone.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/summary-markdown.test.ts"],
-    note: RESERVED_2670_2684 + " " + "#676。日時が UTC のままになる。",
+    note: RESERVED_2670_2684 + " " + "#676。日時が UTC のままになる。#723: `@tasuki/web-kit/pure`（`packages/web-kit/src/pure/date-time.ts`）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 2677,

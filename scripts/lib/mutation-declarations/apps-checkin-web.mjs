@@ -365,7 +365,7 @@ export const PKG_MUTATIONS = [
     patch: "m2707-checkin-md-ignores-timezone.patch",
     pkg: "apps/checkin-web",
     tests: ["tests/reveal-markdown.test.ts"],
-    note: RESERVED_2700_2709 + " " + "#676。日本時間の利用者の記録の時刻が 9 時間ずれる。",
+    note: RESERVED_2700_2709 + " " + "#676。日本時間の利用者の記録の時刻が 9 時間ずれる。#723: `@tasuki/web-kit/pure`（`packages/web-kit/src/pure/date-time.ts`）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 2708,

@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/layer-direction.mjs b/scripts/lib/layer-direction.mjs
+index f2e561a..11a3fdb 100644
+--- a/scripts/lib/layer-direction.mjs
++++ b/scripts/lib/layer-direction.mjs
+@@ -130,7 +130,7 @@ export function layerOfFile(file, ctx) {
+   if (isTestFile(file) || file.endsWith(".d.ts")) return null;
+   const pkg = pkgOf(file);
+   if (pkg === null) return null;
+-  if (pkg === WEB_KIT_DIR) {
++  if (pkg === WEB_KIT_DIR && ctx.webApps.has(pkg)) {
+     // 入口のディレクトリで分ける。許可表に行があるのは pure・device だけで、ほかの入口は読み元としては裁かない（読み先としての層だけを持つ）
+     if (!file.startsWith(`${WEB_KIT_DIR}/src/`) || !/\.tsx?$/.test(file)) return null;
+     const entry = file.slice(`${WEB_KIT_DIR}/src/`.length).split("/");

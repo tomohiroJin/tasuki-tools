@@ -898,7 +898,7 @@ export const PKG_MUTATIONS = [
     patch: "m2697-roulette-md-stamp-ignores-tz.patch",
     pkg: "apps/roulette-web",
     tests: ["tests/result-markdown.test.ts"],
-    note: RESERVED_2685_2699 + " " + "#676 のレビュー。日本の利用者の見出しが UTC の日時になり、日付も時刻もずれる。",
+    note: RESERVED_2685_2699 + " " + "#676 のレビュー。日本の利用者の見出しが UTC の日時になり、日付も時刻もずれる。#723: `@tasuki/web-kit/pure`（`packages/web-kit/src/pure/date-time.ts`）へ寄せたので、壊す場所はそこ。",
   },
   {
     id: 2698,
