@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -13,7 +13,7 @@
+ /** その環境の AudioContext のコンストラクタ（古い Safari は `webkitAudioContext`）。無ければ undefined */
+ export function audioContextCtor(): AudioCtor | undefined {
+   if (typeof window === 'undefined') return undefined;
+-  return window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext;
++  return window.AudioContext;
+ }
+ 
+ export interface SharedAudioContext {

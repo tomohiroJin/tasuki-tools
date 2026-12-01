@@ -12,6 +12,9 @@ import {
   RESERVED_3720_3759,
 } from "./reservations.mjs";
 
+const RESERVED_3800_3829 =
+  "**対応表より後に足した変異。** 3800〜3829 は #723 の第 3 段（音と IndexedDB の土台を `@tasuki/web-kit/device` へ寄せる。`docs/adr/0015` の追記（2026-11-30・#723））に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   {
     id: 282,
@@ -332,5 +335,77 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/versioned-list.test.ts"],
     note: RESERVED_3720_3759 + " " + "#723 のレビュー。版が文字列などの壊れた保存に、同じ鍵の移行が当たって読めたことになり、次に残すと元の保存を上書きする（読めない保存は上書きしない、が崩れる）。",
+  },
+  {
+    id: 3800,
+    label: "共有の AudioContext を使い回さず、get のたびに作り直す",
+    patch: "m3800-kit-audio-context-not-reused.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。timer・agenda が鳴らすたびに AudioContext が増え、解錠した 1 つと別の（止まったままの）ものへ予約して鳴らない。ブラウザの上限にも当たる。",
+  },
+  {
+    id: 3801,
+    label: "AudioContext のコンストラクタを探すとき、webkitAudioContext を見ない",
+    patch: "m3801-kit-audio-ctor-drops-webkit.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。古い Safari で、timer の交代のチャイムと agenda の時間切れの音が何も鳴らない。",
+  },
+  {
+    id: 3802,
+    label: "共有の AudioContext を作ったときに onCreate を呼ばない",
+    patch: "m3802-kit-audio-on-create-not-called.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。agenda が statechange を聞けず、ブラウザが音を止めても画面が「音あり」のまま（「音を有効に」へ戻らない）。",
+  },
+  {
+    id: 3803,
+    label: "最初の操作の聞き手が、onGesture が false を返した操作でも聞くのをやめる",
+    patch: "m3803-kit-gesture-stops-on-false.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。agenda で最初に音の切り替えを押すと、解錠しないまま聞くのをやめ、以後の操作で解錠されない。",
+  },
+  {
+    id: 3804,
+    label: "最初の操作の聞き手が、やめるときに keydown だけ外さない",
+    patch: "m3804-kit-gesture-keeps-keydown.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。キーを押すたびに解錠の処理が走り続ける（agenda は押すたびに購読者へ知らせ、画面が描き直される）。",
+  },
+  {
+    id: 3805,
+    label: "音列の予約が、suspended のとき resume の完了を待たない",
+    patch: "m3805-kit-tones-do-not-await-resume.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。ブラウザが自動で止めた AudioContext へ、止まったままの時刻で予約して無音になる（timer #1 の再発）。",
+  },
+  {
+    id: 3806,
+    label: "音列の山の高さに下限（0.0001）を掛けない",
+    patch: "m3806-kit-tones-peak-without-floor.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。timer で音量を 0 にすると、指数の変化の行き先が 0 になって例外になり、その音の予約が途中で止まる。",
+  },
+  {
+    id: 3807,
+    label: "音列の予約が、作ったオシレーターを track に足さない",
+    patch: "m3807-kit-tones-not-tracked.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。agenda の「試しに鳴らす」を続けて押すと、前のトーン・時打ちが止まらず重なる。",
+  },
+  {
+    id: 3808,
+    label: "最初の操作の聞き手を、呼ぶたびに足す（冪等でない）",
+    patch: "m3808-kit-gesture-not-idempotent.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/audio-context.test.ts"],
+    note: RESERVED_3800_3829 + " " + "#723。画面を開き直すたびに聞き手が増え、最初の操作で解錠の処理が何重にも走る。",
   },
 ];

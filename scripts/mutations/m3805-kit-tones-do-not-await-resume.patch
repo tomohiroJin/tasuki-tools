@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -76,7 +76,7 @@
+   const peak = Math.max(0.0001, gain * volume);
+   try {
+     // 自動で suspend された場合、resume 完了を待ってから予約しないと無音になる（timer #1）
+-    if (ctx.state === 'suspended') await ctx.resume();
++    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+     const now = ctx.currentTime;
+     freqs.forEach((freq, i) => {
+       const start = now + i * gap;

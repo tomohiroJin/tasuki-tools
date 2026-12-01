@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -36,7 +36,7 @@
+         } catch {
+           return null;
+         }
+-        onCreate?.(shared);
++        void onCreate;
+       }
+       return shared;
+     },
