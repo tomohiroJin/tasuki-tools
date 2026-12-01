@@ -173,3 +173,5 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 
 ADR ごとの追記・改定・実施状況の節の一覧は [`addenda.md`](./addenda.md) にあります。
 **ADR に追記を足したら、`addenda.md` にも 1 行足してください**（一覧の備考に当たるものなら、ここにも）。
+見出しのある追記の足し忘れと、この一覧・地図と ADR の実体のずれは、検査 `scripts/audit-adr-index.mjs` が知らせます
+（何を見て何を見ないかは [`checks.md`](../guides/checks.md)。一覧の備考と、見出しでない追記は見ません）。

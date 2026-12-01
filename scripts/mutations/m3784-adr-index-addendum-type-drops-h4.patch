@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..f8c022e 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -314,7 +314,7 @@ export function checkTopicMap({ dir, readme, adrFiles }) {
+  * 型に入らない見出しの追記（0013 の「本決定を適用した最初の PR の実測」）は、索引に手で載せる（載せるのは認め、載せ忘れは拾えない）。
+  */
+ export function isAddendumHeading(level, text) {
+-  return level >= 2 && level <= 4 && (/^(追記|改定|実施状況|更新|却下の理由)/.test(text) || text.includes("訂正（"));
++  return level >= 2 && level < 4 && (/^(追記|改定|実施状況|更新|却下の理由)/.test(text) || text.includes("訂正（"));
+ }
+ 
+ const stripBackticks = (s) => s.replaceAll("`", "");

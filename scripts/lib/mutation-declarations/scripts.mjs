@@ -116,6 +116,9 @@ const RESERVED_2900_2919 =
 const RESERVED_2920_2929 =
   "**対応表より後に足した変異。** 2920〜2929 は #675 の続き（前のタグからの一覧のレビューの指摘）に割り当てた範囲。";
 
+const RESERVED_3780_3799 =
+  "**対応表より後に足した変異。** 3780〜3799 は #723 の第 3 段（ADR の索引と実体を照合する検査 audit-adr-index）に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   {
     id: 14,
@@ -3791,5 +3794,77 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["lib/layer-direction.test.mjs"],
     note: RESERVED_3720_3759 + " " + "#723 のレビュー。通知と localStorage に触るファイルが純粋判断として数えられ、純粋判断から読んでも・React を読んでも裁かれ方が変わる（宣言漏れに戻る）。",
+  },
+  {
+    id: 3780,
+    label: "audit-adr-index が、一覧に行の無い ADR を、表が空のときしか報告しない",
+    patch: "m3780-adr-index-missing-row-only-when-table-empty.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。ADR を足して一覧に行を足し忘れても緑のままで、番号から引いても見つからない ADR ができる。",
+  },
+  {
+    id: 3781,
+    label: "audit-adr-index が、一覧の題を H1 と同じかでなく、H1 で始まるかで比べる",
+    patch: "m3781-adr-index-title-prefix-match.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。一覧の題が ADR の題とずれても気づかれない（#723 の前に実際にずれていた）。",
+  },
+  {
+    id: 3782,
+    label: "audit-adr-index が、ステータスの Superseded の置換先を比べない（語だけを比べる）",
+    patch: "m3782-adr-index-status-ignores-superseded-target.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。一覧が別の ADR を後継として指しても緑のままで、読み手が違う決定を現行のものとして読む。",
+  },
+  {
+    id: 3783,
+    label: "audit-adr-index が、主題別の地図の範囲を次の ## で切らず、README の末尾まで数える",
+    patch: "m3783-adr-index-topic-map-runs-past-next-section.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。地図に載せ忘れた ADR が、一覧の行のリンクで「出ている」と数えられ、主題から引けないまま緑になる。",
+  },
+  {
+    id: 3784,
+    label: "audit-adr-index の追記の見出しの型が #### を含まない（## と ### だけを見る）",
+    patch: "m3784-adr-index-addendum-type-drops-h4.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。決定の節の中に #### で足した追記（docs/adr/0030・0032 の形）を索引に足し忘れても緑のままになる。",
+  },
+  {
+    id: 3785,
+    label: "audit-adr-index が、追記の索引の行の字と、アンカーが指す先の見出しの字を比べない",
+    patch: "m3785-adr-index-addenda-ignores-label-text.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。索引の行のアンカーが別の見出し（同じ ADR の「影響」など）を指していても通り、名指しされた追記を引くと違う節に着く。",
+  },
+  {
+    id: 3786,
+    label: "audit-adr-index が、追記の索引で別の ADR の節に置かれた行を、その見出しを載せたものとして通す",
+    patch: "m3786-adr-index-addenda-accepts-row-in-other-section.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。追記の行を隣の ADR の節に貼っても緑のままで、ADR の節を見ても追記が見つからない。",
+  },
+  {
+    id: 3787,
+    label: "audit-adr-index の main が、走査量の内訳の 0 件を見ない",
+    patch: "m3787-adr-index-main-skips-zero-guard.patch",
+    pkg: "scripts",
+    tests: ["wiring-audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。ADR の列挙や追記の見出しの型が空振りしても、0 件のまま「OK」が出る（docs/adr/0014 決定 8）。",
+  },
+  {
+    id: 3788,
+    label: "audit-adr-index の main が、置き場の宣言と実体のずれを表示するだけで落とさない",
+    patch: "m3788-adr-index-main-dir-drift-does-not-fail.patch",
+    pkg: "scripts",
+    tests: ["wiring-audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723。新しい置き場 docs/<app>/adr/ を足しても検査が緑のままで、その置き場の一覧が照合の対象外になる。",
   },
 ];
