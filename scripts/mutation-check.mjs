@@ -70,6 +70,8 @@
  *   lib/mutation-lock.mjs       同時実行のロック（拒む判定と、取る・外す）
  *   lib/mutation-marker.mjs     適用中の印（.applied）と、前回の異常終了からの回復
  *   lib/mutation-restore.mjs    戻したことの検証（再試行・印を消す時点・致命的のときの文言）
+ *   lib/mutation-preflight.mjs  流す前の確かめ（開発環境の版・テストの実在・宣言とパッチの 1 対 1）
+ *   lib/mutation-runner.mjs     ランナーの判定・コマンドの組み立て・テストの実行・対照の鍵・組の重さ
  *   選び方・分け方・見込みは lib/mutation-select.mjs・mutation-partition.mjs・mutation-parallel.mjs・mutation-weights.mjs、宣言の表は lib/mutation-declarations.mjs。
  */
 
@@ -126,7 +128,9 @@ import { DIRTY_CHECK_EXCLUDES, gitStatusPorcelain, gitStatusPorcelainStrict, isR
 import { RESTORE_MAX_ATTEMPTS, RESTORE_RETRY_DELAY_MS, restoreWithRetry, formatRestoreFailureMessage, verifyRestoreAndClearMarker, decideCrashRecovery, decideMutationRestore, sleepSync } from "./lib/mutation-restore.mjs";
 import { affectedFilesOf, MARKER_PATH, writeMarker, clearMarker, recoverFromCrashedRun } from "./lib/mutation-marker.mjs";
 import { acquireLock } from "./lib/mutation-lock.mjs";
-export { DIRTY_CHECK_EXCLUDES, restoreWithRetry, formatRestoreFailureMessage, verifyRestoreAndClearMarker, decideCrashRecovery, decideMutationRestore };
+import { assertToolchain, assertMutationTestsExist, assertMutationPatchesBijective } from "./lib/mutation-preflight.mjs";
+import { detectRunner, buildCommand, runTests, controlKeyOf, weightOfGroup, isHeavyGroup } from "./lib/mutation-runner.mjs";
+export { DIRTY_CHECK_EXCLUDES, restoreWithRetry, formatRestoreFailureMessage, verifyRestoreAndClearMarker, decideCrashRecovery, decideMutationRestore, detectRunner, buildCommand, controlKeyOf, weightOfGroup, isHeavyGroup };
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(SCRIPT_DIR, ".."); // Tasuki/（ワークスペースのルート）
@@ -144,22 +148,6 @@ const REPO_ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], {
 
 /** 現在適用中（未復元）の変異のファイル一覧。異常終了時の復元に使う。 */
 let currentlyAppliedFiles = [];
-
-/**
- * 開発環境の版を宣言と比べる（#487）。判定の正本は `scripts/check-toolchain.mjs`。
- * 取り込まずに子プロセスで起動するのは、`pnpm test`・E2E のハーネスと同じ入口を通すため。
- * @returns {boolean} 合えば true。合わなければ理由を出して false（呼び出し側が `exitCode` を立てて戻る）
- */
-function assertToolchain() {
-  const r = spawnSync(process.execPath, [path.join(SCRIPT_DIR, "check-toolchain.mjs"), "mutation"], {
-    stdio: "inherit",
-  });
-  if (r.status !== 0) {
-    console.error("[mutation-check] 開発環境の版が宣言と合わないため、変異を流しません（上の出力）");
-    return false;
-  }
-  return true;
-}
 
 /**
  * `restoreCurrentMutation` 本体。判定は `decideMutationRestore`（→
@@ -229,205 +217,6 @@ function applyMutation(mutation) {
   writeMarker(files);
   execFileSync("git", ["apply", patchPath], { cwd: REPO_ROOT, stdio: "inherit" });
   currentlyAppliedFiles = files;
-}
-
-/**
- * 変異が検出を期待するテストファイルが実在するか確かめる。
- *
- * vitest は指定したテストファイルが 1 つも見つからないとき「No test files found」で
- * exit 1 を返す。runTests は status !== 0 を「検出」とみなすので、**テストが消えると
- * 変異検査は全件「検出」と報告して緑になる**。検査が守るはずの「検査が静かに効かなく
- * なる」を、検査自身が起こしていた（#70 の破壊検証で発覚）。
- * @returns {boolean} そろっていれば true。ずれていれば一覧を出して false（呼び出し側が `exitCode` を立てて戻る）
- */
-function assertMutationTestsExist() {
-  const missing = [];
-  for (const mutation of MUTATIONS) {
-    for (const rel of mutation.tests) {
-      const abs = path.join(WORKSPACE_ROOT, mutation.pkg, rel);
-      if (!fs.existsSync(abs)) missing.push(`変異 #${mutation.id}: ${mutation.pkg}/${rel}`);
-    }
-  }
-  if (missing.length === 0) return true;
-  console.error("検出を期待するテストファイルが見つかりません:");
-  for (const m of missing) console.error(`  ${m}`);
-  console.error("\n対応表（MUTATIONS）と実ファイルがずれています。どちらかを直してください。");
-  return false;
-}
-
-/**
- * 対応表と patch ファイルが全単射であることを確かめる（#135 経路①）。
- *
- * **限界**: 対応表の項目と patch ファイルを**両方**消せば全単射は保たれ、
- * この検査は通る。件数の下限を直書きする対策は採らない — 下限を下げるのが
- * 赤を消す最短経路になり、対応表から項目を消すのと同じ穴になるため
- * （ADR-0014 決定 8）。patch の削除が diff に現れることをレビューの拠り所とする。
- *
- * 下の 0 件ガードは「下限の直書き」の例外（ADR-0014 決定 8 の但し書き）。
- * 0 件（空振り）は「何も検証していない」状態そのものであり、維持コストが
- * 要る閾値ではないため、下限を直書きしない MUST NOT の対象に含めない。
- * @returns {boolean} 全単射なら true。ずれていれば理由を出して false（呼び出し側が `exitCode` を立てて戻る）
- */
-function assertMutationPatchesBijective() {
-  // 0 件（空振り）の判定は共有モジュールへ寄せる（ADR-0014 決定 8。集約は #135 設計正本 D10）。
-  if (hasZeroScanTargets(MUTATIONS.length)) {
-    console.error("[mutation-check] 変異が 0 件です（検査が空振りします）");
-    return false;
-  }
-  const declared = MUTATIONS.map((m) => m.patch);
-  const actual = fs.readdirSync(MUTATIONS_DIR).filter((f) => f.endsWith(".patch"));
-  const diff = diffTargets(declared, actual);
-  if (hasTargetDrift(diff)) {
-    console.error(formatTargetDiff("mutation-check", diff, `変異 ${declared.length} 件`));
-    return false;
-  }
-  return true;
-}
-
-/**
- * bun の実行体を解決する。PATH 上に無ければ既定の設置場所へフォールバックする
- * （CI では oven-sh/setup-bun@v2 が PATH へ足すが、ローカルの導入形態は環境によって
- * ばらつくため）。
- */
-let bunBinCache = null;
-function resolveBunBin() {
-  if (bunBinCache !== null) return bunBinCache;
-  const onPath = spawnSync("bun", ["--version"], { encoding: "utf8" });
-  if (onPath.status === 0) {
-    bunBinCache = "bun";
-    return bunBinCache;
-  }
-  const fallback = path.join(os.homedir(), ".bun", "bin", "bun");
-  if (fs.existsSync(fallback)) {
-    bunBinCache = fallback;
-    return bunBinCache;
-  }
-  throw new Error(
-    "bun 実行体が見つかりません（PATH にも ~/.bun/bin/bun にも無い）。" +
-      "apps/tasuki-sync の変異には bun test が必要です。",
-  );
-}
-
-/**
- * 対象ディレクトリの package.json の scripts.test を見て、実際のテストランナーを判定する。
- * 決め打ちしないのは、ランナーが違うパッケージへ間違ったコマンドを投げると
- * 「テストを1件も実行せずに exit code が非 0 になる」形で誤検出するため
- * （このファイル冒頭のコメント参照）。
- *
- * **package.json を持たないディレクトリは node（`node --test`）を既定にする**（#174）。
- * `scripts/` がそれで、検査本体とその自己テストが同居しているのに package.json が無いため、
- * 以前はここが例外で落ちて変異対象にできなかった。既定を node にするのは、
- * 「設定を持たないディレクトリで、設定なしに動く唯一のランナー」だからである。
- * **`pkgDir` の名前を見て `scripts` なら node、という特別扱いはしない** — 対象が
- * 増えるたびに腐る（列挙ではなく機構で指す）。
- *
- * この既定が誤った対象へ当たっても、誤検出には育たない。宣言の `pkg` が実在しない
- * ディレクトリなら {@link assertMutationTestsExist} が先に落とし、ランナーが違えば
- * 変異を当てる前の対照実行が落ちる。既定は「静かに間違える」経路を新しく作らない。
- *
- * **「無い」と「読めない」は混ぜない。** package.json が実在するのに壊れている・
- * 未知のランナーを指しているときは、既定へ倒さず例外にする。倒すと、設定を
- * 黙って無視して別のランナーで走らせることになる。
- */
-export function detectRunner(pkgDir) {
-  const pkgJsonPath = path.join(pkgDir, "package.json");
-  if (!fs.existsSync(pkgJsonPath)) return "node";
-  let testScript;
-  try {
-    testScript = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8")).scripts?.test ?? "";
-  } catch (e) {
-    throw new Error(`package.json の読み込みに失敗しました（${pkgJsonPath}）: ${e.message}`, { cause: e });
-  }
-  if (testScript.includes("bun test")) return "bun";
-  if (/^node --test\b/.test(testScript)) return "node";
-  if (testScript.includes("vitest")) return "vitest";
-  throw new Error(
-    `未知のテストランナーです。scripts.test の内容から判定できません: "${testScript}"（${pkgJsonPath}）`,
-  );
-}
-
-/**
- * ランナーごとに、実行コマンドと引数を組み立てる。
- *
- * `testWorkers` はテストランナーの並列の上限（`--jobs` の子が受け取る。`scripts/lib/mutation-parallel.mjs` の
- * testWorkersPerJob）。null なら今までのコマンドのまま。bun test は 1 つのプロセスの中でファイルを順に流すので足さない。
- */
-export function buildCommand(runner, mutation, full, testWorkers = null) {
-  switch (runner) {
-    case "vitest": {
-      const limit = testWorkers === null ? [] : [`--maxWorkers=${testWorkers}`];
-      return { cmd: "npx", args: ["vitest", "run", ...limit, ...(full ? [] : mutation.tests)] };
-    }
-    case "bun":
-      return { cmd: resolveBunBin(), args: full ? ["test"] : ["test", ...mutation.tests] };
-    case "node": {
-      const nodeLimit = testWorkers === null ? [] : [`--test-concurrency=${testWorkers}`];
-      if (full) {
-        // package.json があれば scripts.test（例: "node --test tests/*.test.mjs"）を
-        // そのまま使う。パッケージが自分で決めた「全体実行」がそれだからである。
-        const pkgJsonPath = path.join(WORKSPACE_ROOT, mutation.pkg, "package.json");
-        if (fs.existsSync(pkgJsonPath)) {
-          const testScript = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8")).scripts.test;
-          const [cmd, ...args] = testScript.split(/\s+/);
-          if (cmd === "node" && args[0] === "--test") return { cmd, args: ["--test", ...nodeLimit, ...args.slice(1)] };
-          return { cmd, args };
-        }
-        // package.json が無い対象（scripts/ 等）は、ファイルを 1 つも指定せずに
-        // `node --test` を対象ディレクトリで走らせ、**探索は node 自身に任せる**。
-        // ここへテストファイルの列挙やグロブを書くと、CI が使っている導出
-        // （`node scripts/list-scan-targets.mjs script-tests`）と二重管理になり、
-        // 片側だけ直したときに黙ってずれる（#135・ADR-0014）。
-        return { cmd: "node", args: ["--test", ...nodeLimit] };
-      }
-      return { cmd: "node", args: ["--test", ...nodeLimit, ...mutation.tests] };
-    }
-    default:
-      throw new Error(`未対応のランナーです: ${runner}`);
-  }
-}
-
-/**
- * 対象パッケージのテストを、パッケージの実際のランナー（bun test / node --test / vitest）で
- * 実行する。
- * full=false: 対応表のテストファイルのみ（既定）。
- * full=true : パッケージ全体（--full）。
- * @returns {{passed: boolean, exitCode: number|null, output: string, command: string}}
- *          passed は「テストが 1 件も落ちずに完走した」= exit code 0。
- *          「検出」かどうかの解釈は呼び出し側（対照実行か変異後の実行か）で決める。
- */
-function runTests(mutation, full, testWorkers = null) {
-  const pkgDir = path.join(WORKSPACE_ROOT, mutation.pkg);
-  const runner = detectRunner(pkgDir);
-  const { cmd, args } = buildCommand(runner, mutation, full, testWorkers);
-  const result = spawnSync(cmd, args, {
-    cwd: pkgDir,
-    stdio: "pipe",
-    encoding: "utf8",
-  });
-  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
-  return {
-    passed: result.status === 0,
-    exitCode: result.status,
-    output,
-    command: `${cmd} ${args.join(" ")}（cwd: ${mutation.pkg}, runner: ${runner}）`,
-  };
-}
-
-/**
- * 対照の組の重さ。対照 1 回＋変異の件数ぶんの起動を足す。1 回の秒数は、重い組なら実測の表
- * （`scripts/lib/mutation-weights.mjs`。#546）、それ以外はランナーごとの目安。
- */
-export function weightOfGroup(group) {
-  const cost = measuredCostOf(group) ?? RUNNER_COST_SECONDS[detectRunner(path.join(WORKSPACE_ROOT, group.pkg))];
-  return cost.control + cost.mutation * group.mutations.length;
-}
-
-/**
- * 分け方（partitionMutations）へ渡す「重い組」の印。実測の表の行に限る（#546）。
- * 見積もりだけが大きい組は、実測では軽いことがある（既定値は手元の測定で、環境が違う）ので、重い組として先には配らない。
- */
-export function isHeavyGroup(group) {
-  return measuredCostOf(group) !== null;
 }
 
 /**
@@ -596,12 +385,6 @@ async function runInWorktrees(selected, jobs, full, selector, selection, header)
   }
   console.log(`\n[mutation-check] ${successMessage(selector, selection.fallbackToAll, selected.length)}`);
   return 0;
-}
-
-/** 対照実行の使い回しの鍵。cwd（pkg）と、実際に流すコマンドと引数。 */
-export function controlKeyOf(mutation, full, testWorkers = null) {
-  const runner = detectRunner(path.join(WORKSPACE_ROOT, mutation.pkg));
-  return JSON.stringify([mutation.pkg, buildCommand(runner, mutation, full, testWorkers)]);
 }
 
 /**
