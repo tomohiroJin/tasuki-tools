@@ -1,10 +1,14 @@
 /**
  * 端末（IndexedDB）に残した記録の出し入れ（#476 第 2 段・設計 §3 B7）。
  *
- * 作りは `apps/timer-web/src/records/indexeddb.ts` を写している（3 つ目の使い手が出るまでは共有化しない・原則 X）。
- * DB 名 `tasuki-track`・ストア 1 つ。ブラウザの API はこのファイルに閉じる（原則 VI）。
+ * DB を開く・取引を 1 つ開いて要求の成功で解決する（読むとき）、の 2 つは timer の完成記録と同じ知識なので、
+ * `@tasuki/web-kit/device` に置いてある（#723。`docs/adr/0015` の追記（2026-11-30・#723）。#476 第 2 段では timer の写しにしていた）。
+ * 書き込み（下の `write`）は寄せていない: 取引の確定を待って解決し、上限を超えた分を同じ取引で消すのは track だけで、
+ * timer の保存は要求の成功で解決する（揃えると、保存が終わったと言える時点が変わる）。
+ * DB 名 `tasuki-track`・ストア 1 つ。ブラウザの API は、このファイルと寄せた先に閉じる（原則 VI）。
  * 読んだ値は {@link recordsFromStore} で検証し、読めない値は一覧から外す。**`DB_VERSION` は変えない**（形の移行は読むときに行う）。
  */
+import { openDatabase, requestInStore } from '@tasuki/web-kit/device';
 import { evictedIds, newestFirst, recordsFromStore, type SavedRecord } from './saved-record';
 
 const DB_NAME = 'tasuki-track';
@@ -12,14 +16,8 @@ const DB_VERSION = 1;
 const STORE_NAME = 'saved-records';
 
 function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+  return openDatabase(DB_NAME, DB_VERSION, (db) => {
+    if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
   });
 }
 
@@ -41,13 +39,13 @@ async function write(run: (store: IDBObjectStore) => void): Promise<void> {
 /** 残した記録を新しい順に読む。読めない値は外す。 */
 export async function loadSaved(): Promise<SavedRecord[]> {
   const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const request = tx.objectStore(STORE_NAME).getAll();
-    request.onsuccess = () => resolve(newestFirst(recordsFromStore(request.result as unknown[])));
-    request.onerror = () => reject(request.error);
-    tx.oncomplete = () => db.close();
-  });
+  return requestInStore(
+    db,
+    STORE_NAME,
+    'readonly',
+    (store) => store.getAll(),
+    (request) => newestFirst(recordsFromStore(request.result as unknown[])),
+  );
 }
 
 /**

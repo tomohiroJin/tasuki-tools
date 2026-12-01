@@ -1,0 +1,10 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -56,7 +56,6 @@
+     const handler = (e: Event): void => {
+       if (!onGesture(e)) return;
+       window.removeEventListener('pointerdown', handler);
+-      window.removeEventListener('keydown', handler);
+       window.removeEventListener('touchstart', handler);
+     };
+     window.addEventListener('pointerdown', handler);

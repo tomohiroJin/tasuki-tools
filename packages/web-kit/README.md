@@ -99,6 +99,27 @@ web アプリの端末 I/O・同期フック・画面から読める。**純粋�
 （roulette のいつものメンツと checkin の記録は元の位置に書き戻し、roulette の `list-store.ts` は合う項目を前・合わない項目を後ろに書く。
 揃えると、端末に保存済みのデータの読み書きの結果が変わる）。
 
+音の土台（`audio-context.ts`。timer の交代のチャイムと agenda の時間切れの音が使う）:
+
+- `audioContextCtor()` — その環境の AudioContext のコンストラクタ（古い Safari は `webkitAudioContext`）。無ければ `undefined`
+- `createSharedAudioContext(onCreate?)` — AudioContext を 1 つだけ作って使い回す入れ物。`get()` は無ければ作り（作れなければ `null`。失敗は覚えない）、
+  `peek()` は作らずに見る。**モジュールの状態は持たない**ので、使う側のモジュールが 1 つ作って持つ
+- `createFirstGestureHook(onGesture)` — 最初の操作（pointerdown・keydown・touchstart）を聞き始める関数を作る（冪等）。
+  `onGesture` が `true` を返した操作で聞くのをやめ、`false` なら聞き続ける
+- `scheduleTones(ctx, freqs, volume, opts?)` — 音列を予約する。`suspended` なら resume を待つ。投げない。`opts.track` に作ったオシレーターを足す
+
+鳴らす音・音量・解錠で何をするか・解錠の状態の知らせ方・ファイルの音の鳴らし方（timer は `new Audio().play()`、agenda は AudioContext でデコード）は
+道具ごとに違うので、各アプリの `platform/sound.ts` が持つ。
+
+IndexedDB の土台（`indexed-db.ts`。timer の完成記録と track の端末の保存が使う）:
+
+- `openDatabase(name, version, upgrade)` — DB を開く。版が上がるとき（最初に開いたときを含む）は `upgrade(db)` を呼ぶ。開けなければ拒否する（投げない）
+- `requestInStore(db, storeName, mode, ask, onSuccess)` — 取引を 1 つ開き、`ask(store)` が出した要求の**成功で**解決する（値は `onSuccess(request)`）。
+  要求の失敗で拒否し、取引の確定で DB を閉じる。取引の失敗・中断は聞かない
+
+**取引の確定を待って解決する書き込みは置いていない**（timer の全削除・track の書き込み）。失敗の伝え方が道具ごとに違い、揃えると拒否の値が変わる。
+timer の保存は要求の成功で、track の保存は取引の確定で解決する違いも、各アプリに残してある。
+
 `./pure`・`./device` に入れてよいのは、2 つ以上のアプリが使う 20 行以上の同じ知識で、ドメインの語彙を持たないものだけ
 （`docs/adr/0015` の追記（2026-11-30・#723）の決定 3）。
 

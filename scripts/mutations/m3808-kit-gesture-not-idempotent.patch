@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -51,7 +51,7 @@
+ export function createFirstGestureHook(onGesture: (e: Event) => boolean): () => void {
+   let installed = false;
+   return () => {
+-    if (installed || typeof window === 'undefined') return;
++    if (typeof window === 'undefined') return;
+     installed = true;
+     const handler = (e: Event): void => {
+       if (!onGesture(e)) return;

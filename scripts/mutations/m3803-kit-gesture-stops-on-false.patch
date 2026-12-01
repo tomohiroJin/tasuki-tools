@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -54,7 +54,7 @@
+     if (installed || typeof window === 'undefined') return;
+     installed = true;
+     const handler = (e: Event): void => {
+-      if (!onGesture(e)) return;
++      onGesture(e);
+       window.removeEventListener('pointerdown', handler);
+       window.removeEventListener('keydown', handler);
+       window.removeEventListener('touchstart', handler);
