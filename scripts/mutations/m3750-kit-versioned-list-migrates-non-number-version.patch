@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/device/versioned-list.ts b/packages/web-kit/src/device/versioned-list.ts
+index 4dff6bc..7854ec3 100644
+--- a/packages/web-kit/src/device/versioned-list.ts
++++ b/packages/web-kit/src/device/versioned-list.ts
+@@ -31,7 +31,7 @@ export function safeLocalStorage(): Storage | null {
+ function migrateToCurrent(raw: unknown, version: number, migrations: Migrations): unknown {
+   let cur: unknown = raw;
+   for (let guard = 0; guard < 100; guard++) {
+-    if (!isRecord(cur) || typeof cur.version !== 'number') return null;
++    if (!isRecord(cur)) return null;
+     if (cur.version === version) return cur;
+     const step = migrations[cur.version];
+     if (step === undefined) return null;

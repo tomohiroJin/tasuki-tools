@@ -325,4 +325,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/versioned-list.test.ts"],
     note: RESERVED_3720_3759 + " " + "#723。localStorage に触るだけで投げる環境（保存禁止・プライベートモード）で、画面が開かない。",
   },
+  {
+    id: 3750,
+    label: "版つきの保存の移行が、版が数でない保存も移す（typeof cur.version !== 'number' の判定を外す）",
+    patch: "m3750-kit-versioned-list-migrates-non-number-version.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/versioned-list.test.ts"],
+    note: RESERVED_3720_3759 + " " + "#723 のレビュー。版が文字列などの壊れた保存に、同じ鍵の移行が当たって読めたことになり、次に残すと元の保存を上書きする（読めない保存は上書きしない、が崩れる）。",
+  },
 ];

@@ -81,6 +81,30 @@ describe('readVersionedList', () => {
     expect(step).not.toHaveBeenCalled();
   });
 
+  // 「版が数でない」の判定そのものを守る（#723 のレビュー）。上の表の「版が数でない」は移行が無い局面なので、
+  // 判定を外しても「移行が無い」で同じ unreadable になり、判定の有無で結果が分かれない。
+  // 分かれるのは、文字列の版と同じ鍵の移行があるとき（`migrations["0"]` は `migrations[0]` と同じ項目を引く）。
+  // 期待値は寄せる前の各アプリの実装と同じ（`typeof cur.version !== 'number'` なら読めない保存）。
+  it.each([
+    ['文字列の "0"', '{"version":"0","items":[1]}'],
+    ['真偽値', '{"version":false,"items":[1]}'],
+    ['null', '{"version":null,"items":[1]}'],
+    ['配列 [0]', '{"version":[0],"items":[1]}'],
+  ])('版が数でない（%s）保存は、同じ鍵の移行があっても移さず、読めない保存にする', (_name, text) => {
+    const step = vi.fn(() => ({ version: 1, items: ['migrated'] }));
+    const migrations = { 0: step, false: step, null: step } as unknown as Migrations;
+    expect(readVersionedList(memoryStorage(text), KEY, 1, migrations)).toEqual({ kind: 'unreadable' });
+    expect(step).not.toHaveBeenCalled();
+  });
+
+  it('移行の結果の版が数でなければ、続きの移行を当てず、読めない保存にする', () => {
+    const second = vi.fn(() => ({ version: 2, items: ['migrated'] }));
+    const migrations: Migrations = { 0: () => ({ version: '1', items: [1] }), 1: second };
+    const s = memoryStorage(JSON.stringify({ version: 0, items: [1] }));
+    expect(readVersionedList(s, KEY, 2, migrations)).toEqual({ kind: 'unreadable' });
+    expect(second).not.toHaveBeenCalled();
+  });
+
   it.each<[string, Migrations]>([
     ['途中の版の移行が欠けている', { 0: (raw) => ({ ...(raw as object), version: 5 }) }],
     ['移行が投げる', { 0: () => { throw new Error('boom'); } }],
