@@ -1,6 +1,9 @@
 # ADR-0010: 設計文書の正本は `docs/plans/`（`docs/superpowers/` は移行前の履歴アーカイブ）
 
-- **ステータス**: Accepted
+- **ステータス**: Superseded by [docs/adr/0002](../../adr/0002-document-system-three-layers.md)（決定 4。0002 は 2026-08-09 に Accepted）
+  - **改定（2026-11-30・#723）**: この行は `Accepted` のままだった。全体向けの宣言を `docs/adr/0002` 決定 4 が置換した後も、
+    下の「置換」の注記だけが足され、ステータスの語が現況と食い違っていた（一覧 `docs/timer/adr/README.md` は置換後の語を載せていた）。
+    決定の中身と本文は変えていない。直したのはこの行だけ（`docs/adr/0002` の追記（2026-09-09・#258）の作法）
 - **関連**: `../../../docs/plans/codebase-refactoring/spec.md`（FR-112）,
   `../../../docs/plans/codebase-refactoring/tasks.md`（T059）
 - **スコープ**: どちらが正本かの記録のみを扱う。**両系統の内容の統廃合・移動は本 ADR の対象外**

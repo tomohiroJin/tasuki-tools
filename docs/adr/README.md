@@ -28,7 +28,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 - `docs/timer/adr/README.md` は「TDD Mob Pro Timer の重要な設計判断」を対象と宣言しているため、
   横断的な判断はそちらに入れません。
 - お題・ルーレット・進行タイマー・チェックイン・うちわけ・玄関（landing）には、アプリごとの ADR の置き場が今はありません。
-  これらの道具ごとの決定は、このディレクトリにあります（下の「文脈（道具）ごとの決定」「入口と URL」）。
+  これらの道具ごとの決定は、このディレクトリにあります（下の「文脈（道具）ごとの決定」「入口と URL」）。ドメインの表現の記録もその ADR に書きます（`docs/adr/0016` の追記（2026-11-30・#723））。
 
 **採番は各ディレクトリで独立**です。参照するときは `docs/adr/0001` のように
 置き場ごと書いてください。
@@ -145,7 +145,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0013](./0013-pr-granularity.md) | PR の粒度 — 既定は 1 Issue = 1 PR | Accepted | |
 | [0014](./0014-scan-target-integrity.md) | 検査の走査対象は宣言と実体の照合で決める | Accepted | |
 | [0015](./0015-web-layer-structure.md) | web 層は「純粋関数・同期フック・画面」に責務を分ける | Accepted | 追記（#598・#592）も Accepted。適用範囲の正本は 0019 |
-| [0016](./0016-core-domain-representation.md) | ドメインの表現は選択制とし、揃える点を定める | Accepted | 追記（#600）は Rejected |
+| [0016](./0016-core-domain-representation.md) | ドメインの表現は選択制とし、揃える点を定める | Accepted | 追記（#600）は Rejected。追記（#723。決定 1 の記録先の読み方）は Accepted |
 | [0017](./0017-bounded-contexts-and-packages.md) | 文脈を 3 つに割り、メンバーシップを上流に置く | Accepted | 文脈は追記で増えている（題の数は採択時のもの）。追記（#599・#476）も Accepted |
 | [0018](./0018-single-entry-and-url-scheme.md) | 入口を LP に一本化し、URL 体系を揃える | Accepted | 追記（#638・#476）も Accepted |
 | [0019](./0019-web-layer-scope-includes-landing.md) | web 層の規範の適用範囲に `apps/landing` を含める | Accepted | |

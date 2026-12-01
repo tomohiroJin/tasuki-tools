@@ -121,7 +121,8 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
    です。選択基準と、どちらを採っても揃える点（`Result`・`index.ts` の明示列挙・
    エラー型・`Date.now()` 禁止）の正本は
    [`docs/adr/0016`](../adr/0016-core-domain-representation.md) です。
-   **どちらを採ったかは、そのアプリの ADR（`docs/<app>/adr/`）へ記録します（MUST）。**
+   **どちらを採ったかは、その文脈を定めた ADR へ記録します（MUST）。** アプリ固有の置き場を持つ timer・poker は `docs/<app>/adr/`、
+   文脈そのものを横断の ADR で定めた道具は、その横断の ADR の決定の 1 つとして書きます（同 追記（2026-11-30・#723））。
 3. **メッセージの形か？ → protocol（契約の単一情報源）。** クライアント/サーバー間
    でやり取りするメッセージのスキーマ・型は `packages/protocol` または各 core の
    `protocol.ts` に置きます。契約の正本を 1 つに保ちます（憲法 原則 VIII
