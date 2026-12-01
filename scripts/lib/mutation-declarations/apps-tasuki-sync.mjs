@@ -1208,7 +1208,7 @@ export const PKG_MUTATIONS = [
     patch: "m2004-topic-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638。合言葉の設定はハブだけの言葉。道具の接続から届くと、振り分けの想定外の形がお題のコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
+    note: RESERVED_2000_2049 + " " + "#638。合言葉の設定はハブだけの言葉。道具の接続から届くと、振り分けの想定外の形がお題のコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。壊すのはこの道具の接続だけ（ほかの道具の場合のテストでは検出されない）。",
   },
   {
     id: 2023,
@@ -1224,7 +1224,7 @@ export const PKG_MUTATIONS = [
     patch: "m2024-roulette-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638 のレビュー。合言葉の設定はハブだけの言葉。ルーレットの接続から届くと、振り分けの想定外の形がルーレットのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
+    note: RESERVED_2000_2049 + " " + "#638 のレビュー。合言葉の設定はハブだけの言葉。ルーレットの接続から届くと、振り分けの想定外の形がルーレットのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。壊すのはこの道具の接続だけ（ほかの道具の場合のテストでは検出されない）。",
   },
   {
     id: 2025,
@@ -1232,7 +1232,7 @@ export const PKG_MUTATIONS = [
     patch: "m2025-agenda-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638 のレビュー。進行タイマーの接続から届いた合言葉の設定が、進行タイマーのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
+    note: RESERVED_2000_2049 + " " + "#638 のレビュー。進行タイマーの接続から届いた合言葉の設定が、進行タイマーのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。壊すのはこの道具の接続だけ（ほかの道具の場合のテストでは検出されない）。",
   },
   {
     id: 2026,
@@ -1240,7 +1240,7 @@ export const PKG_MUTATIONS = [
     patch: "m2026-checkin-accepts-passphrase-set.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.hub-passphrase.test.ts"],
-    note: RESERVED_2000_2049 + " " + "#638 のレビュー。チェックインの接続から届いた合言葉の設定が、チェックインのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。",
+    note: RESERVED_2000_2049 + " " + "#638 のレビュー。チェックインの接続から届いた合言葉の設定が、チェックインのコマンドの処理へ流れる。#723: 拒否を共通の骨組み（tool-message-handler.ts）へ寄せたので、壊す場所はそこ。壊すのはこの道具の接続だけ（ほかの道具の場合のテストでは検出されない）。",
   },
   {
     id: 2027,
@@ -1553,5 +1553,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/track-handlers.test.ts"],
     note: RESERVED_3150_3179 + " " + "#476 第 2 段 PR C。同期サーバーが track.away を受けても何もしない。",
+  },
+  {
+    id: 3700,
+    label: "うちわけの接続が合言葉の設定を受け付ける",
+    patch: "m3700-track-accepts-passphrase-set.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/live-ws.hub-passphrase.test.ts"],
+    note: "#723 の帯（3700〜3719）。#723 のレビュー。合言葉の設定はハブだけの言葉。うちわけの接続から届くと、うちわけのコマンドの処理へ流れる。track だけ、この拒否を守るテストと変異が無かった（m2004・m2024・m2025・m2026 の track 版）。",
   },
 ];
