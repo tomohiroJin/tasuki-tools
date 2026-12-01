@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-restore.mjs b/scripts/lib/mutation-restore.mjs
+index 3ff603b..4dfb1f5 100644
+--- a/scripts/lib/mutation-restore.mjs
++++ b/scripts/lib/mutation-restore.mjs
+@@ -38,7 +38,7 @@ export function restoreWithRetry(
+   files,
+   { checkoutFn, isRestoredFn, waitFn, maxAttempts = RESTORE_MAX_ATTEMPTS },
+ ) {
+-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
++  for (let attempt = 1; attempt < maxAttempts; attempt++) {
+     try {
+       checkoutFn();
+     } catch {

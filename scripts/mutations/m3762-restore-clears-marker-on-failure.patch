@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/mutation-restore.mjs b/scripts/lib/mutation-restore.mjs
+index 3ff603b..22ccfd4 100644
+--- a/scripts/lib/mutation-restore.mjs
++++ b/scripts/lib/mutation-restore.mjs
+@@ -127,6 +127,7 @@ export function verifyRestoreAndClearMarker(
+   }
+ 
+   // マーカーはあえて消さない（上のコメント参照）。次回の起動がここをもう一度拾う。
++  clearMarkerFn();
+   return { restored: false, attempts: result.attempts };
+ }
+ 
