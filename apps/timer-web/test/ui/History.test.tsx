@@ -293,7 +293,10 @@ describe("History: 担当回数・周回数・すべて消す", () => {
     fireEvent.click(screen.getByRole("button", { name: "はい、すべて消す" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("記録をすべて消しました");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "完了記録の履歴" }));
+    // フォーカスを移すのは effect。status が DOM に出た時点では、まだ走っていないことがある（消す処理の解決は act の外）。待って見る
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "完了記録の履歴" }));
+    });
   });
 
   it("Given 消すのが失敗した / When ダイアログが閉じる / Then 押した元へフォーカスが戻る", async () => {
@@ -309,7 +312,11 @@ describe("History: 担当回数・周回数・すべて消す", () => {
 
     await screen.findByRole("alert");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "すべて消す" }));
+    // フォーカスを戻すのは useFocusTrap の effect の後始末。alert が DOM に出た時点では、まだ走っていないことがある
+    // （失敗の解決は act の外）。待たずに見ると、CI の混んだ回で body のままを見て落ちた（#723 の CI）。待って見る
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "すべて消す" }));
+    });
   });
 
   it("Given 担当回数を持つ記録 / When 名前の行を読む / Then 見出しは「ドライバー別の回数」で、行は全幅の印を持つ", async () => {
