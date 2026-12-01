@@ -28,3 +28,5 @@
 | [0004](./0004-server-frame-forward-compatibility.md) | `joined` / `room-state` も前方互換にする | Accepted | |
 
 **ADR に追記を足したら、この一覧の備考にも書いてください。**
+一覧の行・題・ステータスの語が ADR の実体と合っているかは、検査 `scripts/audit-adr-index.mjs` が見ます。
+備考（追記の所在）は検査が見ないので、手で揃えます。

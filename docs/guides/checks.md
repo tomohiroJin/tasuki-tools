@@ -24,6 +24,7 @@ node scripts/audit-toolchain.mjs                 # 開発環境の版の宣言�
 node scripts/audit-agent-entries.mjs             # AI ツールの入口（CLAUDE.md ほか）が AGENTS.md へ向いて薄いか・AGENTS.md の原則の見出しが憲法と一致するか（ADR-0030 決定 3 / ADR-0002 決定 5）・スキル（.claude/skills/）が手順書へ向く薄い入口か（#489）
 node scripts/audit-agent-guard.mjs               # AI ツールの設定（.claude/settings.json）が本番デプロイのコマンドを止めるフックへ配線されているか・止める一覧（scripts/lib/agent-guard.mjs）と deploy/ の実体が合うか（ADR-0032）
 node scripts/audit-codex-guard.mjs               # Codex の設定（.codex/hooks.json）が本番デプロイを deny で止める入口へ配線されているか（ADR-0032 の追記・#578）
+node scripts/audit-adr-index.mjs                 # ADR の索引（各置き場の README の一覧・主題別の地図・docs/adr/addenda.md）が ADR の実体と合っているか（ADR-0030 決定 2・#723。下の段落）
 node scripts/mutation-check.mjs                  # 変異検査
 node scripts/check-links.mjs                     # リンク検査
 
@@ -87,6 +88,27 @@ bash -c 'set -euo pipefail; targets="$(node scripts/list-scan-targets.mjs shell)
   テストの定義と区別せず止めます。テストのファイルの中では稀なので、そのときは別の名前にしてください
 - 見つかったら、`.only` は外し、`.skip` 系は理由を書くか外します。**検査側を緩める（走査対象から外す・例外を足す）のは、
   人の承認を待つ操作です**（`AGENTS.md`「AI 運用規則」）
+
+**ADR の索引と実体のずれは、`scripts/audit-adr-index.mjs` が止めます**（#723。機械で守れる規則は検査にする
+[`docs/adr/0030`](../adr/0030-ai-driven-development-operations.md) 決定 2）。索引は手で書くので、ADR を足す・題を直す・追記を足すたびに
+黙ってずれます（#723 の前は、一覧の題・ステータス・範囲の数がずれたまま気づかれませんでした）。違反が 1 件でもあれば非ゼロで終わり、
+走査量（置き場・ADR・一覧の行・地図のリンク・追記の見出し・索引の行）を毎回出し、内訳のどれかが 0 件なら落ちます。
+
+- **一覧**（3 つの置き場 `docs/adr/`・`docs/timer/adr/`・`docs/poker/adr/` の `README.md`）: 表の行と `NNNN-….md` が 1 対 1・題が H1（`# ADR-NNNN: 題`）と同じ・
+  ステータスの語が ADR の冒頭の行と同じ。比べるのは先頭の語（`Accepted`・`Proposed`・`Rejected`・`Superseded`）と、`Superseded by` なら置換先までです。
+  後ろの括弧書き（日付・誰が採択したか）は比べません
+- **主題別の地図**（`docs/adr/README.md`）: `docs/adr/` の全 ADR が 1 回以上出ること。地図の範囲は `## 主題別の地図` の見出しから次の `## ` まで
+- **追記の索引**（`docs/adr/addenda.md`）: ADR の追記の見出し（`##`〜`####` で、追記・改定・実施状況・更新・却下の理由で始まるか、「訂正（」を含むもの）が、
+  その ADR の節（`## NNNN 題`）に、その見出しを指す行（`- [見出しの字](./NNNN-….md#アンカー)`）として 1 つあること。行の字は指す先の見出しの字と同じ、
+  アンカーはリンク検査と同じ規則（`scripts/check-links.mjs` の `listHeadings`）で比べます。見出しにコード（バッククォート）を含むものは、
+  `- [バッククォートを除いた見出しの字](./NNNN-….md)（見出しにコードを含む）` の形で載せます
+- **走査対象**: 置き場は `ADR_DIRS` に宣言し、追跡下の実体（`docs/` の下の、`adr` という名前のディレクトリ）と照合します。新しい置き場 `docs/<app>/adr/` を足したら、宣言に 1 行足すまで赤になります。
+  置き場の中のファイルは、ADR（`NNNN-….md`）か、宣言した索引のファイル（`README.md`・`addenda.md`・`template.md`）のどちらかでなければ赤です
+- **見ないもの**: 追記の索引の「本文の中:」の箇条（見出しになっていない追記。手で拾ったもので、機械では拾えない）・一覧の備考の中身・
+  ステータスの括弧書きと追記のステータス・地図の分け方の妥当性・索引の行の要旨・timer と poker の追記（追記の索引が無く、一覧の備考に手で書いている）・
+  `#####` 以下の見出しと型に入らない見出しの追記（索引に手で載せるのは認め、載せ忘れは拾えない）・ADR の本文の作法（[`docs/adr/0002`](../adr/0002-document-system-three-layers.md)）
+- **赤くなったら、直すのは索引の側です。** ADR の本文は書き換えません（追記のみ。`docs/adr/0002`）。追記の見出しの型に入らない形の追記を足したいときは、
+  型（`isAddendumHeading`）を広げるのでなく、索引に手で 1 行足します
 
 **`scripts/audit-supply-chain-config.mjs` の権威は pnpm 自身です。** 設定のキーと値は
 `pnpm config list --json`、除外が指す版の実在は `pnpm why` から取ります
