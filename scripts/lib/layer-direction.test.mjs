@@ -237,8 +237,22 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
   for (const f of WEB_IO_FILES) assert.match(f, /^apps\/[^/]+\/src\/.+\.ts$/, f);
   // ADR 0015 の追記の実測の 14 本に、うちわけ（#476）の 2 本（router.ts・platform/timezone.ts）を足した（16 本）。
   // #723: `@tasuki/web-kit/device` を読む 4 本（agenda の device-storage・versioned-list、checkin の records、roulette の list-store）と、
-  // それを使う保存の 4 本（agenda・roulette の recent・records）を足した
-  assert.equal(WEB_IO_FILES.size, 24);
+  // それを使う保存の 4 本（agenda・roulette の recent・records）を足した（24 本）。
+  // #723 のレビュー: 本文でブラウザの大域に触れているのに宣言に無かった 7 本（landing の navigate・recent-room-names-store、
+  // track の document-pip・download・mini-window・notify・saved-store）と、端末の時間帯を読む 1 本（roulette の platform/timezone）を足した
+  assert.equal(WEB_IO_FILES.size, 32);
+  for (const f of [
+    "apps/landing/src/hub/navigate.ts",
+    "apps/landing/src/hub/recent-room-names-store.ts",
+    "apps/track-web/src/platform/document-pip.ts",
+    "apps/track-web/src/platform/download.ts",
+    "apps/track-web/src/platform/mini-window.ts",
+    "apps/track-web/src/platform/notify.ts",
+    "apps/track-web/src/storage/saved-store.ts",
+    "apps/roulette-web/src/platform/timezone.ts",
+  ]) {
+    assert.ok(WEB_IO_FILES.has(f), `${f} が端末 I/O の宣言から落ちている`);
+  }
 });
 
 test("純粋判断と端末 I/O が react・react-dom（サブパス含む）・partysocket を読むと赤", () => {

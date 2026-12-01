@@ -372,9 +372,20 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
   - `device` の本文。端末 I/O の置き場なので、時計・乱数・DOM のどれも見ない
   - 決定 3 の基準（利用者が 2 つ以上・20 行以上・ドメインの語彙を持たない）に当たるかどうか
 - **端末 I/O の宣言**: `@tasuki/web-kit/device` を読むアプリのファイルは、`WEB_IO_FILES`（名指しの宣言）に載っていないと、
-  純粋判断として裁かれて違反になる。読むことにしたファイルは宣言に足す
+  純粋判断として裁かれて違反になる。読むことにしたファイルは宣言に足す。
+  **逆向き（本文でブラウザの大域に触れているのに宣言に無いファイル）は、検査が見ていない。** 宣言は名指しで、
+  本文の字面から層を推し量らない（追記（#598）の作り）ので、宣言に無いファイルは純粋判断として数えられ、どの検査も赤にならない。
+  この追記のレビューで、web アプリの `src` の純粋判断に数えられていた `.ts` 108 本を TypeScript の字句解析で調べ
+  （`window`・`document`・`localStorage`・`sessionStorage`・`indexedDB`・`navigator`・`location`・`Notification` を、
+  コメント・文字列・型の位置・プロパティ名を除いて識別子として使うもの）、当たった 7 本と、
+  端末の時間帯を読む 1 本を宣言に足した（24 本 → 32 本。足しても違反になる辺は無かった）。
+  - `apps/landing/src/hub/navigate.ts`・`apps/landing/src/hub/recent-room-names-store.ts`
+  - `apps/track-web/src/platform/document-pip.ts`・`download.ts`・`mini-window.ts`・`notify.ts`、`apps/track-web/src/storage/saved-store.ts`
+  - `apps/roulette-web/src/platform/timezone.ts`（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は宣言済みだった）
 - **変異**: 足した辺と層の判定は、変異 3720〜3726（`scripts/lib/mutation-declarations/scripts.mjs`）で壊して、
   `scripts/lib/layer-direction.test.mjs` が赤になることを確かめる。
+  `pure` の本文の検査は変異 3740〜3743（同じファイル）で壊して、`scripts/audit-domain-side-effects.test.mjs` と
+  `scripts/wiring-audit-domain-side-effects.test.mjs` が赤になることを確かめる。
   寄せた先の実装は、寄せる前に各アプリの写しを壊していた変異を、同じ壊し方のまま寄せた先で作り直して守る（宣言の `pkg`・`tests` はアプリのまま）
 - **対応表**: 同じ作業で `docs/guides/architecture.md` の web の 4 行に読み先を足し、共有先の 2 行を足した
 

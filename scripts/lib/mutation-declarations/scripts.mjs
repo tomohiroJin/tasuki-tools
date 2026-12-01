@@ -3784,4 +3784,12 @@ export const PKG_MUTATIONS = [
     tests: ["wiring-audit-domain-side-effects.test.mjs"],
     note: RESERVED_3720_3759 + " " + "#723 のレビュー。置き場を改名したとき、宣言のずれとして名指しされず、走査の途中の例外で落ちる（何を直せばよいかが出ない）。",
   },
+  {
+    id: 3744,
+    label: "端末 I/O の名指しの宣言（WEB_IO_FILES）から apps/track-web/src/platform/notify.ts を落とす",
+    patch: "m3744-layer-io-files-drop-track-notify.patch",
+    pkg: "scripts",
+    tests: ["lib/layer-direction.test.mjs"],
+    note: RESERVED_3720_3759 + " " + "#723 のレビュー。通知と localStorage に触るファイルが純粋判断として数えられ、純粋判断から読んでも・React を読んでも裁かれ方が変わる（宣言漏れに戻る）。",
+  },
 ];
