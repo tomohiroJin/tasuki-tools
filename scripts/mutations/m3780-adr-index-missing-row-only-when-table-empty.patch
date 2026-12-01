@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..adadc98 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -260,7 +260,7 @@ export function checkIndex({ dir, readme, adrs }) {
+   }
+ 
+   for (const adr of adrs) {
+-    if (!seen.has(adr.file)) problems.push(`${indexPath}: 一覧に行がありません → ${adr.file}`);
++    if (!seen.has(adr.file) && table.rows.length === 0) problems.push(`${indexPath}: 一覧に行がありません → ${adr.file}`);
+     // ADR そのものの読めなさは、行の有無によらず報告する
+     const header = parseAdrHeader(adr.text, dir);
+     for (const p of header.problems) problems.push(`${dir}/${adr.file}: ${p}`);

@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..b0a4f9f 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -409,7 +409,7 @@ export function checkAddenda({ dir, addendaPath, addenda, adrs }) {
+         problems.push(`${here} 索引の行が指す見出しが ADR にありません → ${file}#${anchor}`);
+         continue;
+       }
+-      if (hit.text !== label) {
++      if (!hit.text) {
+         problems.push(`${here} 索引の行の字が、指す先の見出しと違います → ${file}#${anchor}（索引: ${label} / 見出し: ${hit.text}）`);
+         continue;
+       }

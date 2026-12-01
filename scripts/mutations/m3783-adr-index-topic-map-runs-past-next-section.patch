@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..2ad6f9b 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -285,7 +285,7 @@ export function checkTopicMap({ dir, readme, adrFiles }) {
+   const headings = listHeadings(readme);
+   const start = headings.find((h) => h.level === 2 && h.text === TOPIC_MAP_HEADING);
+   if (!start) return { problems: [`${indexPath}: 「## ${TOPIC_MAP_HEADING}」の見出しがありません（地図の範囲を決められない）`], links: 0 };
+-  const next = headings.find((h) => h.line > start.line && h.level <= 2);
++  const next = headings.find((h) => h.line > start.line && h.level < 2);
+   const lines = stripCodeRegions(readme);
+   const end = next ? next.line - 1 : lines.length;
+ 
