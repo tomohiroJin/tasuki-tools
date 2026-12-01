@@ -150,7 +150,7 @@ describe("ハブの合言葉の設定（#638）", () => {
     expect(guestRosters()).toBe(before);
   });
 
-  it.each(["topic", "roulette", "agenda", "checkin"] as const)(
+  it.each(["topic", "roulette", "agenda", "checkin", "track"] as const)(
     "Given %s の接続 / When 合言葉の設定を送る / Then INVALID_COMMAND で拒み、設定されない",
     async (tool) => {
       const owner = await server.connectHub("owner");
@@ -162,7 +162,9 @@ describe("ハブの合言葉の設定（#638）", () => {
             ? await server.connectRoulette("t")
             : tool === "agenda"
               ? await server.connectAgenda("t")
-              : await server.connectCheckin("t");
+              : tool === "checkin"
+                ? await server.connectCheckin("t")
+                : await server.connectTrack("t");
       conn.send({ command: "room.join", code: created.code, displayName: "あや", resumeToken: created.resumeToken } as never);
       await conn.take((m: { type: string }) => m.type === "room.joined", "参加");
 
