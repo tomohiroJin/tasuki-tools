@@ -60,6 +60,14 @@
  *   拾えない状態になる。2026-09-08 に実際に起きた —— レビューを並列で回した
  *   エージェントの 1 体が共有の作業ツリーでこれを完走させ、`stale-frame.ts` に
  *   変異が残った。踏んだ側は原因を「9p マウント固有の失敗」と誤診している。
+ *
+ * 置き場（#723）: このファイルは、引数を読む・選ぶ・流す・表を出す流れと、適用中の変異の帳簿（`currentlyAppliedFiles`）・
+ * シグナルのハンドラだけを持つ。まとまった責務は `scripts/lib/` の 1 ファイル 1 主題へ出してある。出した名前のうち
+ * ここから export していたものは、同じ名前で export し続ける。このファイルは変異のパッチで書き換えない決まり
+ * （`DIRTY_CHECK_EXCLUDES`）なので、変異で守りたい判定は lib の側に置く。
+ *   lib/mutation-paths.mjs      置き場（scripts/・ワークスペースとリポジトリのルート・パッチの置き場）
+ *   lib/mutation-git.mjs        git に聞くこと（作業ツリーの汚れと除外の一覧・戻ったか・--changed の差分・基準の新しさ）
+ *   選び方・分け方・見込みは lib/mutation-select.mjs・mutation-partition.mjs・mutation-parallel.mjs・mutation-weights.mjs、宣言の表は lib/mutation-declarations.mjs。
  */
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -111,6 +119,8 @@ export { lockRefusalReason };
 
 // 既定値の正本は lib/mutation-weights.mjs（測り直しの道具が写さず取り込めるように）。ここからも引ける
 export { RUNNER_COST_SECONDS } from "./lib/mutation-weights.mjs";
+import { DIRTY_CHECK_EXCLUDES, gitStatusPorcelain, gitStatusPorcelainStrict, isRestoredToHead, changedFilesSince, refExists, baseFreshnessLine } from "./lib/mutation-git.mjs";
+export { DIRTY_CHECK_EXCLUDES };
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(SCRIPT_DIR, ".."); // Tasuki/（ワークスペースのルート）
@@ -125,35 +135,6 @@ const REPO_ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   cwd: WORKSPACE_ROOT,
   encoding: "utf8",
 }).trim();
-
-/**
- * 作業ツリーの汚れを見る。ただし本スクリプト自身の置き場（scripts/mutation-check.mjs・
- * 宣言の表 scripts/lib/mutation-declarations.mjs と、置き場ごとに割った先 scripts/lib/mutation-declarations/・
- * scripts/mutations/）は除外する（表は #380 で分け、#723 で置き場ごとのファイルへ割った）。
- *
- * 理由（鶏と卵の問題）: T004〜T006（本スクリプトと変異パッチの新設）は、この安全確認の
- * 対象になる「作業ツリーの変更」そのものである。これらは patch の適用・復元が一切
- * 触らないパスであり、除外しても「変異を適用してから git checkout -- で戻す」際の
- * 安全性には影響しない。真に守るべきは、パッチが触る製品/テストコードに既存の
- * 未コミット変更が残っていないことである。
- */
-export const DIRTY_CHECK_EXCLUDES = Object.freeze([
-  "scripts/mutation-check.mjs",
-  "scripts/lib/mutation-declarations.mjs",
-  "scripts/lib/mutation-declarations",
-  "scripts/mutations",
-]);
-
-function gitStatusPorcelain() {
-  return execFileSync(
-    "git",
-    ["status", "--porcelain", "--", ".", ...DIRTY_CHECK_EXCLUDES.map((p) => `:(exclude)${p}`)],
-    {
-      cwd: REPO_ROOT,
-      encoding: "utf8",
-    },
-  );
-}
 
 /** パッチ本文から、変更対象ファイル（REPO_ROOT からの相対パス）を抽出する。 */
 function affectedFilesOf(patchPath) {
@@ -450,24 +431,6 @@ export function decideCrashRecovery(
   return outcome;
 }
 
-/**
- * files が HEAD と一致しているか（`git status --porcelain` の出力が空かどうかで見る）。
- *
- * **将来の注意（Minor・レビュー指摘）**: 変異パッチが**新規ファイルを追加する**形になると、
- * `git checkout --` では新規ファイルは消えず `git status --porcelain` が「?? 」行を
- * 返し続けるため、`isRestoredFn` が永久に false を返し `restoreWithRetry` が
- * 毎回致命的終了する（安全側の誤検知であり本番へは出ないが、そのままでは復旧不能）。
- * 現行の `MUTATIONS`（既存ファイルの変更のみ）には該当が無い。新規ファイルを追加する
- * 変異を足す場合は、`git clean` 等で未追跡ファイルも戻す手当てが別途必要になる。
- */
-function isRestoredToHead(files) {
-  const out = execFileSync("git", ["status", "--porcelain", "--", ...files], {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-  });
-  return out.trim() === "";
-}
-
 /** 再試行の待機（同期）。SharedArrayBuffer + Atomics.wait は追加依存なしで同期待機できる。 */
 function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -584,7 +547,6 @@ function applyMutation(mutation) {
   execFileSync("git", ["apply", patchPath], { cwd: REPO_ROOT, stdio: "inherit" });
   currentlyAppliedFiles = files;
 }
-
 
 /**
  * 変異が検出を期待するテストファイルが実在するか確かめる。
@@ -769,48 +731,6 @@ function runTests(mutation, full, testWorkers = null) {
 }
 
 /**
- * `--changed` の差分: 基準と HEAD の merge-base から HEAD までのコミット済みの変更に、
- * 未コミットの変更と未追跡のファイルを足したもの（#387）。
- * `gitStatusPorcelain` が入口・宣言の表・パッチの置き場（`DIRTY_CHECK_EXCLUDES`）を除外するので、そこの未コミットの変更は
- * 実行が止まらない。数えないと変異を書き足した直後の `--changed` が新しい変異を選ばない。
- * **`--no-renames`**: 既定の改名検出は旧パスを出さず、パッケージの外へ移したファイルの元の側を落とす。
- * 取れなければ null を返し、選び方の側が全件に倒す。
- */
-function changedFilesSince(base) {
-  try {
-    const opts = { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
-    const mergeBase = execFileSync("git", ["merge-base", base, "HEAD"], opts).trim();
-    const lines = (args) =>
-      execFileSync("git", ["-c", "core.quotePath=false", ...args], opts)
-        .split("\n")
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
-    return [
-      ...new Set([
-        ...lines(["diff", "--name-only", "--no-renames", mergeBase, "HEAD"]),
-        ...lines(["diff", "--name-only", "--no-renames", "HEAD"]),
-        ...lines(["ls-files", "--others", "--exclude-standard"]),
-      ]),
-    ];
-  } catch {
-    return null;
-  }
-}
-
-/** git の ref（コミットを指すもの）が存在するか。--base の打ち間違いを検出する。 */
-function refExists(ref) {
-  try {
-    execFileSync("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], {
-      cwd: REPO_ROOT,
-      stdio: "ignore",
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * 対照の組の重さ。対照 1 回＋変異の件数ぶんの起動を足す。1 回の秒数は、重い組なら実測の表
  * （`scripts/lib/mutation-weights.mjs`。#546）、それ以外はランナーごとの目安。
  */
@@ -845,11 +765,6 @@ function resolveSelector(selector) {
     patchDir: path.relative(REPO_ROOT, MUTATIONS_DIR),
     affectedFilesOf: (m) => affectedFilesOf(path.join(MUTATIONS_DIR, m.patch)),
   };
-}
-
-/** 本体の作業ツリーが HEAD と一致しているか（未追跡を含め、除外なしで見る）。並列は HEAD の写しで流すため。 */
-function gitStatusPorcelainStrict() {
-  return execFileSync("git", ["status", "--porcelain"], { cwd: REPO_ROOT, encoding: "utf8" });
 }
 
 /**
@@ -1004,23 +919,6 @@ async function runInWorktrees(selected, jobs, full, selector, selection, header)
 export function controlKeyOf(mutation, full, testWorkers = null) {
   const runner = detectRunner(path.join(WORKSPACE_ROOT, mutation.pkg));
   return JSON.stringify([mutation.pkg, buildCommand(runner, mutation, full, testWorkers)]);
-}
-
-/**
- * `--changed` の基準がリモートと同じかを見る（#508）。ls-remote はネットワークに出るので、時間を区切り、
- * 資格情報を尋ねさせない。分からなければそう知らせる（止めない）。
- */
-function baseFreshnessLine(base) {
-  const git = (args) =>
-    execFileSync("git", args, {
-      cwd: REPO_ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: 15_000,
-      // ssh のリモートでも鍵のパスフレーズ・ホスト鍵の確認で /dev/tty に尋ねさせない
-      env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND ?? "ssh -o BatchMode=yes" },
-    });
-  return checkBaseFreshness(base, git)?.message ?? null;
 }
 
 /**
