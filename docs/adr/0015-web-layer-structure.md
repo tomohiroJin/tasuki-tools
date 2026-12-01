@@ -405,13 +405,29 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
 - 既存の入口（`./sync`・`./room`・`./reader`）の中の向きは決めない。許可表に行を足さない
 - React のフックや部品は `pure`・`device` に置かない（置き場は既存の入口）
 - 音（`apps/timer-web/src/platform/sound.ts`・`apps/agenda-web/src/platform/sound.ts`）と
-  IndexedDB（`apps/timer-web/src/records/indexeddb.ts`・`apps/track-web/src/storage/saved-store.ts`）の写しは寄せていない。
-  利用者の数（どちらも 2 つ）は決定 3 の基準に届いているので、理由は数ではない。
-  - **写した側が、3 つ目の利用者が来るまで共通化しないと決めている。** agenda の音は #669 の D7（原則 X）、
-    track の保存は #476 第 2 段（原則 X）で、どちらもファイルの冒頭に書いてある。この追記はその判断を覆さない
-  - **字面まで同じ部分に収まらない。** 音は、timer だけが音量の設定・振動・カウントダウンの読み上げ・`new Audio().play()` を持ち、
-    agenda は音量を固定してファイルの音も AudioContext で鳴らす。IndexedDB は、DB 名・ストア・索引（timer だけが `completedAt` の索引を持つ）のほかに、
-    書き込みが解決する時点（timer の `saveRecord` は要求の成功、track は取引の確定）と、上限を超えた分を同じ取引で消すこと（track だけ）が違う。
-    決定 3 は「寄せるのは字面まで同じ部分だけで、違いを片方に揃えない」としている
+  IndexedDB（`apps/timer-web/src/records/indexeddb.ts`・`apps/track-web/src/storage/saved-store.ts`）は、
+  **同じ知識の部分だけを `@tasuki/web-kit/device` へ寄せた**（2026-12-01・#723 の第 3 段。利用者の指示による）。
+  最初はどちらも寄せず、「写した側が 3 つ目の利用者まで共通化しないと決めている（#669 の D7・#476 第 2 段）」ことを理由にしていた。
+  利用者の数（どちらも 2 つ）も重複の行数も決定 3 の基準に届いていたので、その判断を改めた。
+  実測（2026-12-01・`94dbfb9`。関数の塊を行で数えた。音は前置きのコメントを含み、IndexedDB は含まない）:
 
-  この追記は置き場を決めるもので、3 つ目の利用者が来たときに寄せるかどうかは、決定 3 の基準で改めて決める
+  | 知識 | 寄せる前の行数 | 寄せた先 |
+  |---|---|---|
+  | AudioContext のコンストラクタを探す・1 つ作って使い回す・最初の操作（pointerdown・keydown・touchstart）を 1 度だけ聞く・音列を予約する（`scheduleTones`） | timer 68 行（7・14・16・31）・agenda 70 行（4・16・18・32） | `packages/web-kit/src/device/audio-context.ts`（`audioContextCtor`・`createSharedAudioContext`・`createFirstGestureHook`・`scheduleTones`） |
+  | IndexedDB を開く・取引を 1 つ開いて、要求の成功で解決する | timer 50 行（開く 16・保存 11・読む 12・1 件の削除 11）・track 21 行（開く 11・読む 10） | `packages/web-kit/src/device/indexed-db.ts`（`openDatabase`・`requestInStore`） |
+
+  書き方が違っていた所は、**引数で受けて、片方に揃えていない**（決定 3）。最初の操作で何をするか・聞くのをやめるかは使う側が返す
+  （timer は resume して必ずやめる。agenda は音の切り替えの上の押下では解錠せず聞き続け、解錠ではデコードと購読者への知らせも行う）。
+  AudioContext を作ったときの処理（agenda の `statechange` の購読）・`scheduleTones` の `track`（agenda の試聴だけが渡す）・
+  ストアと索引の作り方（timer だけが `completedAt` の索引を持つ）・読んだ値の検証も、使う側が渡す。
+  基準の実装と寄せた後の実装に同じ偽の AudioContext・偽の indexedDB を与えて、呼び出しの列・引数・Promise の決着の時点を比べ、差が無いことを確かめた
+
+  **寄せていないもの**（どれも、揃えると振る舞いが変わるか、利用者が 1 つしかない）:
+  - **取引の確定を待って解決する書き込み。** timer の `clearRecords`（16 行）と track の `write`（13 行）は「確定で解決し、失敗・中断で拒否する」点は同じだが、
+    失敗の伝え方が違う: timer は要求の失敗も聞き、`tx.error` が無いときは代わりの例外を作る。track は `tx.error` をそのまま渡す（null のこともある）。
+    揃えると拒否の値が変わる
+  - **書き込みが解決する時点。** timer の `saveRecord`・`deleteRecord` は要求の成功、track の `saveRecord`・`deleteSaved`・`deleteMany` は取引の確定で解決する。
+    上限を超えた分を同じ取引で消すのは track だけ。どちらも、そのまま各アプリに残した
+  - **道具ごとに違う音の中身。** timer の音量の設定・振動・カウントダウンの音と読み上げ・`new Audio().play()` で鳴らすファイルの音、
+    agenda の解錠の状態の購読・ファイルの音のデコード（`fetch` → `decodeAudioData`）と試聴。利用者はそれぞれ 1 つ
+  - **音の一覧（`CHIMES` の id と label）。** 並び・既定・型が違い、道具の語彙なので、agenda は timer の写しのまま持つ
