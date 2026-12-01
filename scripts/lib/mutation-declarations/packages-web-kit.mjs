@@ -9,6 +9,7 @@ import {
   RESERVED_3400_3499,
   RESERVED_3300_3319,
   RESERVED_2000_2049,
+  RESERVED_3720_3759,
 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
@@ -275,5 +276,53 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/cut-in.test.tsx"],
     note: RESERVED_3300_3319 + " " + "#670。札がめくれ終わる前に結果の演出が出て、ネタばらしになる。",
+  },
+  {
+    id: 3730,
+    label: "日付の計算で、100 年に 1 度の平年（うるう年でない年）を数えない",
+    patch: "m3730-kit-date-century-leap-ignored.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/date-time.test.ts"],
+    note: RESERVED_3720_3759 + " " + "#723。agenda・checkin・roulette の Markdown の見出しと一覧の日付が、年の後ろの方でずれる。",
+  },
+  {
+    id: 3731,
+    label: "日時の分を切り捨てずに四捨五入する",
+    patch: "m3731-kit-date-minute-rounded.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/date-time.test.ts"],
+    note: RESERVED_3720_3759 + " " + "#723。30 秒を過ぎると 1 分先の時刻が出て、59 分 30 秒以降は「60 分」になる。",
+  },
+  {
+    id: 3732,
+    label: "版つきの保存で、items が配列でなくても読めたことにする",
+    patch: "m3732-kit-list-items-not-array-read.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/versioned-list.test.ts"],
+    note: RESERVED_3720_3759 + " " + "#723。形の違う保存を読めたことにし、使う側が配列でない値を項目の列として扱って落ちるか、上書きする。",
+  },
+  {
+    id: 3733,
+    label: "版つきの保存の書き込みで、setItem が投げたときに握らず投げる",
+    patch: "m3733-kit-list-write-throws.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/versioned-list.test.ts"],
+    note: RESERVED_3720_3759 + " " + "#723。容量超過・保存禁止の端末で、残す操作が画面ごと落ちる（write-failed の知らせにならない）。",
+  },
+  {
+    id: 3734,
+    label: "版つきの保存の書き込みで、版を書かない",
+    patch: "m3734-kit-list-write-drops-version.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/versioned-list.test.ts"],
+    note: RESERVED_3720_3759 + " " + "#723。書いた保存を次に読むと版が無く、読めない保存になって、残したものが二度と出ない。",
+  },
+  {
+    id: 3735,
+    label: "端末の保存先の取得が投げたときに握らず投げる",
+    patch: "m3735-kit-safe-storage-throws.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/versioned-list.test.ts"],
+    note: RESERVED_3720_3759 + " " + "#723。localStorage に触るだけで投げる環境（保存禁止・プライベートモード）で、画面が開かない。",
   },
 ];

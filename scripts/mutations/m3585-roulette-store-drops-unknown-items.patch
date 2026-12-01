@@ -1,13 +1,13 @@
 diff --git a/apps/roulette-web/src/storage/list-store.ts b/apps/roulette-web/src/storage/list-store.ts
-index 5e57f6b8..157131f7 100644
+index d055778..48b9827 100644
 --- a/apps/roulette-web/src/storage/list-store.ts
 +++ b/apps/roulette-web/src/storage/list-store.ts
-@@ -100,7 +100,7 @@ export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
+@@ -82,7 +82,7 @@ export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
+       const next = change(valid);
        if (next === null) return { ok: true, items: valid.slice(0, max) };
        const items = [...next].sort(order).slice(0, max);
-       try {
--        storage.setItem(key, JSON.stringify({ version, items: [...items, ...rest] }));
-+        storage.setItem(key, JSON.stringify({ version, items }));
-       } catch {
-         return { ok: false, reason: 'write-failed' };
-       }
+-      if (!writeVersionedList(storage, key, version, [...items, ...rest])) return { ok: false, reason: 'write-failed' };
++      if (!writeVersionedList(storage, key, version, items)) return { ok: false, reason: 'write-failed' };
+       return { ok: true, items };
+     },
+   };

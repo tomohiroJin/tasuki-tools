@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3571-*.patch
 # 復元: git apply -R scripts/mutations/m3571-*.patch
 diff --git a/apps/agenda-web/src/storage/records.ts b/apps/agenda-web/src/storage/records.ts
+index 3b674e5..7f98586 100644
 --- a/apps/agenda-web/src/storage/records.ts
 +++ b/apps/agenda-web/src/storage/records.ts
-@@ -15,7 +15,7 @@
+@@ -16,7 +16,7 @@ export const MAX_RECORDS = 50;
  const MAX_TEXT = 100_000;
  const MAX_ID = 2000;
  /** 同じ中身の結果を「同じ回」と見なす、直前の 1 件からの間隔（ms）。この間隔以内なら残さない */
 -export const DUPLICATE_WINDOW_MS = 6 * 60 * 60 * 1000;
 +export const DUPLICATE_WINDOW_MS = 12 * 60 * 60 * 1000;
  
- export interface AgendaRecord {
-   /** 一覧の中での識別（消す対象を選ぶ）。残した時刻から作る */
+ // 1 件の形は純粋判断の `../record-of.ts` が持つ（純粋判断がこの端末 I/O のファイルを読まずに済むように。層の向き・#723）
+ export type { AgendaRecord };

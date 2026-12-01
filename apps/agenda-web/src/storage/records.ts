@@ -7,6 +7,7 @@
  * ルームのコード・ルーム名・接続の情報は持たない（`docs/adr/0011`）。サーバーへは何も送らない。
  * 保存の作法は `saved-scenarios.ts` と同じ（読み込みは投げない・読めない保存は上書きしない）。
  */
+import type { AgendaRecord } from '../record-of';
 import { readList, writeList, type ListResult } from './versioned-list';
 
 export const RECORDS_KEY = 'tasuki.agenda.records';
@@ -17,16 +18,8 @@ const MAX_ID = 2000;
 /** 同じ中身の結果を「同じ回」と見なす、直前の 1 件からの間隔（ms）。この間隔以内なら残さない */
 export const DUPLICATE_WINDOW_MS = 6 * 60 * 60 * 1000;
 
-export interface AgendaRecord {
-  /** 一覧の中での識別（消す対象を選ぶ）。残した時刻から作る */
-  readonly id: string;
-  /** 残した時刻（epoch ms）。並びにだけ使う */
-  readonly savedAtMs: number;
-  /** 一覧の 1 行に出す見出し（会の名前） */
-  readonly title: string;
-  /** 「Markdown でコピー」と同じ文 */
-  readonly markdown: string;
-}
+// 1 件の形は純粋判断の `../record-of.ts` が持つ（純粋判断がこの端末 I/O のファイルを読まずに済むように。層の向き・#723）
+export type { AgendaRecord };
 
 export type RecordsResult = ListResult<AgendaRecord>;
 

@@ -3,6 +3,7 @@
  * 構造（名前の配列など）は持たない。形が変わっても古い記録が読める・境界を越えない。
  * 作法は `regulars.ts` と同じ（`list-store.ts`）: 版つき・読み込みは投げない・読めない保存は上書きしない。
  */
+import type { ResultRecord } from '../result-record';
 import { createListStore, safeLocalStorage, type StoreResult } from './list-store';
 
 export { safeLocalStorage };
@@ -15,21 +16,8 @@ export const MAX_RECORDS = 50;
 const MAX_MARKDOWN = 20_000;
 const MAX_TITLE = 200;
 
-export interface ResultRecord {
-  /** 項目の識別子（消すときの鍵）。ルームのコードや結果の番号は入れない */
-  readonly id: string;
-  /** 残した時刻（壁時計の ms） */
-  readonly savedAtMs: number;
-  /** 一覧の 1 行に出す短い見出し */
-  readonly title: string;
-  /** 「結果をコピー」と同じ文字列 */
-  readonly markdown: string;
-  /**
-   * 結果の回転の通し番号（任意）。同じ結果を 2 回残さない判定にだけ使う。部屋ごとに 1 から数えるので、
-   * これだけでは同じ結果と決めない（中身と時間も見る）。少人数の 1 人選びで続けて同じ人が当たった別の回を落とさないために持つ。
-   */
-  readonly seq?: number | undefined;
-}
+// 1 件の形は純粋判断の `../result-record.ts` が持つ（純粋判断がこの端末 I/O のファイルを読まずに済むように。層の向き・#723）
+export type { ResultRecord };
 
 export type RecordsResult = StoreResult<ResultRecord>;
 

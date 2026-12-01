@@ -2,6 +2,7 @@
 
 - **ステータス**: Accepted（2026-08-17）
   - 末尾の追記（2026-11-14・#598。対応表の web の行を実体に合わせる）は **Accepted**（2026-11-14）
+  - 末尾の追記（2026-11-30・#723。アプリをまたぐ純粋判断と端末 I/O の共有先）は **Accepted**（2026-11-30）
 - **関連**: [#72](https://github.com/tomohiroJin/tasuki-tools/issues/72)（ADR に沿ったリファクタリング、
   親 epic [#67](https://github.com/tomohiroJin/tasuki-tools/issues/67)）/
   [`docs/adr/0004`](./0004-sync-server-ports-and-adapters.md)（同期サーバー側の対応する標準）/
@@ -292,3 +293,81 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
 - 調査のスクリプト（`a-dependency-edges.mjs`）が出す `web/pure -> sync-client`（型）の 3 辺は、許す側として読む（スクリプトは型と値を分けないので、違反の数に残る）
 - この追記と同じ PR で、対応表（`docs/guides/architecture.md`）の「web の純粋判断」の行に、同期クライアントの型だけを許すことを足した
 - 採択されなかったとき（Rejected）は、対応表の行と `LAYER_TYPE_ONLY_ALLOWED` を元に戻し、3 本の型の読み方を別に決める
+
+## 追記（2026-11-30・#723）— アプリをまたぐ純粋判断と端末 I/O の共有先（Accepted）
+
+- **ステータス**: Accepted（2026-11-30。利用者の指示による。#723）
+- **関連**: [#723](https://github.com/tomohiroJin/tasuki-tools/issues/723)（リファクタリング）/
+  上の追記（2026-11-14・#598。許可表）/
+  [`docs/adr/0007`](./0007-abstraction-criteria.md)（抽象の導入基準）/
+  [`docs/adr/0017`](./0017-bounded-contexts-and-packages.md)（core はどの `@tasuki/*` にも依存しない）/
+  [`docs/guides/architecture.md`](../guides/architecture.md)（対応表の正本）
+
+### 背景
+
+追記（#598）の許可表では、web の純粋判断が読めるのはドメインと protocol、web の端末 I/O が読めるのはドメインと純粋判断だけである。
+どちらも**そのアプリの中**の層なので、web アプリをまたいで同じ純粋な関数・同じ端末 I/O を共有する置き場が無かった。
+`packages/web-kit` の入口（`./sync`・`./room`・`./reader`）は React の部品で、純粋判断・端末 I/O からは読めない。
+その結果、同じ知識の写しがアプリごとに増えていた。
+
+実測（2026-11-30・`d189453`。関数の塊を行で切り出し、字下げ・鍵の定数名・関数名をならして字面を比べた）:
+
+| 知識 | 写しの本数と行数 | 置き場 |
+|---|---|---|
+| 日の通し番号を暦の年月日にする `civilOf` | 10 行 × 4 本（字面は 1 種類） | `apps/agenda-web/src/summary-markdown.ts`・`apps/checkin-web/src/reveal-markdown.ts`・`apps/roulette-web/src/result-markdown.ts`・`packages/track-core/src/markdown.ts` |
+| 「YYYY-MM-DD HH:MM」の書式（`civilOf` を使う） | 7 行 × 3 本（字面は 1 種類） | 上の web の 3 本（`dateTimeText`・`formatDateTime`・`stampText`） |
+| 版つきの保存を現在の版まで移す `migrateToCurrent` | 11 行 × 4 本（字面は 2 種類: 3 本と 1 本） | `apps/roulette-web/src/storage/regulars.ts`・`apps/checkin-web/src/storage/records.ts`・`apps/agenda-web/src/storage/saved-scenarios.ts`・`apps/roulette-web/src/storage/list-store.ts` |
+| 保存の中身を読む（`readDocument`・`read`・`readList`） | 11 行 × 5 本（字面は 3 種類: 3 本・1 本・1 本） | 上の 4 本と `apps/agenda-web/src/storage/versioned-list.ts` |
+| 版つきで書く（`writeBack`・`writeList`） | 8 行 × 4 本（字面は 2 種類: 3 本と 1 本） | `regulars.ts`・`records.ts`・`saved-scenarios.ts`・`versioned-list.ts` |
+| 端末の保存先を取る（`safeLocalStorage`・`deviceStorage`） | 7 行 × 3 本（字面は 1 種類） | `apps/roulette-web/src/storage/list-store.ts`・`apps/checkin-web/src/storage/records.ts`・`apps/agenda-web/src/storage/device-storage.ts` |
+
+日付の側は `civilOf` と書式で 1 本あたり 17 行、保存の側は移す・読む・書くで 1 本あたり 30 行で、どちらも
+`docs/adr/0007` の基準（利用者 2 つ以上・20 行以上の重複）に当たる。置き場が無いので寄せられなかった。
+
+### 決定
+
+1. **`packages/web-kit` に入口を 2 つ足す。**
+   - `@tasuki/web-kit/pure` — 純粋な関数だけ。React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口を読まない
+   - `@tasuki/web-kit/device` — 端末 I/O（`localStorage` など）。React を読まない。web-kit の中では `pure` だけを読める
+2. **許可表に足す**（正本は `scripts/lib/layer-direction.mjs` の `LAYER_ALLOWED`。既存の辺は変えない）。
+
+   | 読む側 | 足す読み先 |
+   |---|---|
+   | web の純粋判断（`web/pure`） | `web-kit/pure` |
+   | web の端末 I/O（`web/io`） | `web-kit/pure`・`web-kit/device` |
+   | web の同期フック（`web/hook`） | `web-kit/pure`・`web-kit/device` |
+   | web の画面（`web/screen`） | `web-kit/pure`・`web-kit/device` |
+   | `web-kit/pure`（新しい行） | なし |
+   | `web-kit/device`（新しい行） | `web-kit/pure` |
+
+   同期フックと画面に足すのは、アプリの中の純粋判断・端末 I/O を読めるのと同じ理屈による。
+   純粋判断は `web-kit/device` を読まない（型だけでも読まない）。同期サーバーの層はどちらも読まない。
+3. **入れてよいものの基準。** 次の全部に当たるものだけを置く。
+   - `docs/adr/0007` の基準に当たる（利用者になる web アプリが 2 つ以上・20 行以上の同じ知識）
+   - `pure` は純粋である（同じ引数に同じ値を返し、環境に触らない）。`device` は端末 I/O で、React を読まない
+   - ドメインの語彙を持たない（web-kit は core に依存しない。`scripts/audit-dependency-direction.mjs` の `ALLOWED`）。
+     鍵・版・項目の検証・移行は、使う側が引数で渡す
+   - アプリごとに違う所（並び・ID の接頭辞・上限）は寄せない。寄せるのは字面まで同じ部分だけで、違いを片方に揃えない
+     （揃えると、端末に保存済みのデータの読み書きの結果が変わる）
+4. **core は対象外。** core はどの `@tasuki/*` にも依存しない（`docs/adr/0017`）ので、`packages/track-core/src/markdown.ts` の `civilOf` は写しのまま残す。
+
+### 影響
+
+- **検査**: `scripts/lib/layer-direction.mjs` が、web-kit の `src` のファイルにも入口のディレクトリで層を付ける
+  （`web-kit/pure`・`web-kit/device`・`web-kit/sync`・`web-kit/room`・`web-kit/reader`、ほかは `web-kit/other`）。
+  許可表に行があるのは `pure` と `device` で、相対 import でほかの入口を読む辺・`@tasuki/*` を読む辺が違反になる。
+  `react`・`react-dom`・`partysocket` を読む辺は、純粋判断・端末 I/O と同じ規則（rule `external`）で止まる。
+  `sync`・`room`・`reader` は許可表に行を持たず、読み元としては裁かない（これまでと同じ）
+- **端末 I/O の宣言**: `@tasuki/web-kit/device` を読むアプリのファイルは、`WEB_IO_FILES`（名指しの宣言）に載っていないと、
+  純粋判断として裁かれて違反になる。読むことにしたファイルは宣言に足す
+- **変異**: 足した辺と層の判定は、変異 3720〜3726（`scripts/lib/mutation-declarations/scripts.mjs`）で壊して、
+  `scripts/lib/layer-direction.test.mjs` が赤になることを確かめる。
+  寄せた先の実装は、寄せる前に各アプリの写しを壊していた変異を、同じ壊し方のまま寄せた先で作り直して守る（宣言の `pkg`・`tests` はアプリのまま）
+- **対応表**: 同じ作業で `docs/guides/architecture.md` の web の 4 行に読み先を足し、共有先の 2 行を足した
+
+### やらないこと
+
+- 既存の入口（`./sync`・`./room`・`./reader`）の中の向きは決めない。許可表に行を足さない
+- React のフックや部品は `pure`・`device` に置かない（置き場は既存の入口）
+- 音（`platform/sound.ts`）と IndexedDB（`records/indexeddb.ts`・`storage/saved-store.ts`）の写しは、利用者が 2 つのまま寄せていない。
+  この追記は置き場を決めるもので、寄せるかどうかはそれぞれ決定 3 の基準で決める

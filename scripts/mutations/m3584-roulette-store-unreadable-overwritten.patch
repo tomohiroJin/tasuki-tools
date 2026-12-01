@@ -1,13 +1,13 @@
-diff --git a/apps/roulette-web/src/storage/list-store.ts b/apps/roulette-web/src/storage/list-store.ts
-index 5e57f6b8..b2d35052 100644
---- a/apps/roulette-web/src/storage/list-store.ts
-+++ b/apps/roulette-web/src/storage/list-store.ts
-@@ -69,7 +69,7 @@ export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
-       if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
-       return { kind: 'ok', rawItems: doc.items as unknown[] };
-     } catch {
--      return { kind: 'unreadable' };
-+      return { kind: 'ok', rawItems: [] };
-     }
+diff --git a/packages/web-kit/src/device/versioned-list.ts b/packages/web-kit/src/device/versioned-list.ts
+index 4dff6bc..746c3dc 100644
+--- a/packages/web-kit/src/device/versioned-list.ts
++++ b/packages/web-kit/src/device/versioned-list.ts
+@@ -49,7 +49,7 @@ export function readVersionedList(storage: Storage, key: string, version: number
+     if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
+     return { kind: 'ok', rawItems: doc.items as unknown[] };
+   } catch {
+-    return { kind: 'unreadable' };
++    return { kind: 'ok', rawItems: [] };
    }
+ }
  

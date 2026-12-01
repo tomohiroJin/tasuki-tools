@@ -1,11 +1,11 @@
-diff --git a/apps/roulette-web/src/result-markdown.ts b/apps/roulette-web/src/result-markdown.ts
-index ef2f3192..99dccfa1 100644
---- a/apps/roulette-web/src/result-markdown.ts
-+++ b/apps/roulette-web/src/result-markdown.ts
-@@ -59,7 +59,7 @@ function civilOf(day: number): { year: number; month: number; date: number } {
+diff --git a/packages/web-kit/src/pure/date-time.ts b/packages/web-kit/src/pure/date-time.ts
+index 94c5940..172902a 100644
+--- a/packages/web-kit/src/pure/date-time.ts
++++ b/packages/web-kit/src/pure/date-time.ts
+@@ -24,7 +24,7 @@ function civilOf(day: number): { year: number; month: number; date: number } {
  
- /** `YYYY-MM-DD HH:MM`（分未満は切り捨て）。 */
- export function stampText(wallMs: number, tzOffsetMin: number): string {
+ /** `2026-11-23 14:05`（分未満は切り捨て）。`tzOffsetMin` は UTC からの進み（分） */
+ export function formatDateTime(wallMs: number, tzOffsetMin: number): string {
 -  const local = wallMs + tzOffsetMin * MS_PER_MIN;
 +  const local = wallMs;
    const day = Math.floor(local / MS_PER_DAY);

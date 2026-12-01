@@ -1,13 +1,13 @@
 diff --git a/apps/roulette-web/src/storage/recent.ts b/apps/roulette-web/src/storage/recent.ts
-index 665678b9..96c0bd81 100644
+index e7e3842..7a908a8 100644
 --- a/apps/roulette-web/src/storage/recent.ts
 +++ b/apps/roulette-web/src/storage/recent.ts
-@@ -12,7 +12,7 @@ export { safeLocalStorage };
+@@ -14,7 +14,7 @@ export { defaultNewId, safeLocalStorage };
  export const RECENT_KEY = 'tasuki.roulette.recent';
  export const RECENT_VERSION = 1;
  /** 持つ件数。超えたら古いものから落とす */
 -export const MAX_RECENT = 5;
 +export const MAX_RECENT = 6;
  
- export interface RecentGroup {
-   readonly id: string;
+ // 1 件の形と、比べる部分の形は純粋判断の `../recent-view.ts` が持つ（純粋判断がこの端末 I/O のファイルを読まずに済むように。層の向き・#723）
+ export type { RecentContent, RecentGroup };

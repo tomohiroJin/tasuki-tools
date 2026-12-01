@@ -39,12 +39,14 @@ S2〜S4a では poker 側の入れ子（src/poker 配下。**S4b で畳みまし
 | アプリケーション | `apps/*-sync/src/application` | ドメイン・プロトコル契約・ポート・`packages/rate-limit` |
 | ポート | `apps/*-sync/src/ports` | ドメインの型 |
 | アダプタ | `apps/*-sync/src/adapters`（web アプリの中は下の「web の…」の行で決める。#598 ※） | 上のすべて |
-| web の純粋判断 | web アプリ配下で React・I/O に依存しない `.ts`（例: `apps/timer-web/src/ui/screen.ts`・`apps/timer-web/src/ui/error-action.ts`・`apps/landing/src/hub/hub-state.ts`。`router.ts` の `parseRoute` は関数としては純粋だが、同じファイルに `redirectTo` があるのでファイルとしては下の「web の端末 I/O」に置く） | ドメインの型と値（関数・定数・スキーマ）・`packages/protocol`・`@tasuki/sync-client` の**型だけ**（`import type`。値は読まない。#592 ※※）（React・I/O に依存しない。下の「web の端末 I/O」も読まない。#598 ※） |
-| web の端末 I/O（#598 ※） | web アプリの `src` の `.ts` で、同期フックでも画面でもなく、ブラウザの I/O（`localStorage`・IndexedDB・音・`location`・`document` など）・時計・乱数に触るもの（例: `apps/timer-web/src/platform/sound.ts`・`apps/roulette-web/src/storage/regulars.ts`・`apps/timer-web/src/prefs/local-prefs.ts`・各アプリの `router.ts`）。純粋な関数と I/O が同じファイルにあるとき（`router.ts` の `parseRoute` と `redirectTo`）は、ファイルとしてはこの行に置く | ドメインの型と値・純粋判断（React と WebSocket は持たない。WebSocket は同期フックの持ち物） |
+| web の共有の純粋判断（#723 ※※※） | `packages/web-kit` の入口 `@tasuki/web-kit/pure`（`formatDateTime`）。web アプリをまたいで使う純粋な関数 | なし（React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口を読まない） |
+| web の共有の端末 I/O（#723 ※※※） | `packages/web-kit` の入口 `@tasuki/web-kit/device`（`readVersionedList`・`writeVersionedList`・`safeLocalStorage`）。web アプリをまたいで使う端末 I/O | `@tasuki/web-kit/pure` のみ（React を読まない） |
+| web の純粋判断 | web アプリ配下で React・I/O に依存しない `.ts`（例: `apps/timer-web/src/ui/screen.ts`・`apps/timer-web/src/ui/error-action.ts`・`apps/landing/src/hub/hub-state.ts`。`router.ts` の `parseRoute` は関数としては純粋だが、同じファイルに `redirectTo` があるのでファイルとしては下の「web の端末 I/O」に置く） | ドメインの型と値（関数・定数・スキーマ）・`packages/protocol`・`@tasuki/sync-client` の**型だけ**（`import type`。値は読まない。#592 ※※）・`@tasuki/web-kit/pure`（#723 ※※※）（React・I/O に依存しない。下の「web の端末 I/O」も `@tasuki/web-kit/device` も読まない。#598 ※） |
+| web の端末 I/O（#598 ※） | web アプリの `src` の `.ts` で、同期フックでも画面でもなく、ブラウザの I/O（`localStorage`・IndexedDB・音・`location`・`document` など）・時計・乱数に触るもの（例: `apps/timer-web/src/platform/sound.ts`・`apps/roulette-web/src/storage/regulars.ts`・`apps/timer-web/src/prefs/local-prefs.ts`・各アプリの `router.ts`）。純粋な関数と I/O が同じファイルにあるとき（`router.ts` の `parseRoute` と `redirectTo`）は、ファイルとしてはこの行に置く | ドメインの型と値・純粋判断・`@tasuki/web-kit/pure`・`@tasuki/web-kit/device`（#723 ※※※）（React と WebSocket は持たない。WebSocket は同期フックの持ち物） |
 | web の同期フック | web アプリの同期フック（例: `apps/poker-web/src/hooks/useSync.ts`・`apps/landing/src/hub/use-hub-sync.ts`）。大きくなったら同じ層のサブフックに分けてよい（例: `apps/timer-web/src/sync/use-timer-entry.ts`・`apps/poker-web/src/hooks/useRoomEntry.ts`。#369） | 上のすべて ＋ WebSocket |
 | web の同期クライアント | `packages/sync-client` | なし（ツールの語彙を持たない。WS の保持と再接続・参加の失敗の判断・端末の同一性。同期フックだけが読む） |
 | web の同期の共有部品 | `packages/web-kit` の入口 `@tasuki/web-kit/sync`（`useJoinRetry`・`useToolRoomSync`。#369） | `react`（peer）・`@tasuki/sync-client` のみ。ドメインの core には依存しない。**同期フックの側として扱い、画面は直接読まない**（お題・ルーレット・進行タイマーの `screens-do-not-import-sync-client` のテスト） |
-| web の画面 | web アプリの `.tsx` | 同期フック・純粋判断・ドメインの型と値（関数・定数・スキーマ）・web の端末 I/O（#598 ※）・`@tasuki/web-kit/reader`・`@tasuki/web-kit/room`・`packages/invite-ui`・`packages/ui` のみ（同期クライアントと `@tasuki/web-kit/sync` を直接 import しない） |
+| web の画面 | web アプリの `.tsx` | 同期フック・純粋判断・ドメインの型と値（関数・定数・スキーマ）・web の端末 I/O（#598 ※）・`@tasuki/web-kit/reader`・`@tasuki/web-kit/room`・`@tasuki/web-kit/pure`・`@tasuki/web-kit/device`（#723 ※※※）・`packages/invite-ui`・`packages/ui` のみ（同期クライアントと `@tasuki/web-kit/sync` を直接 import しない） |
 | UI 資産 | `packages/ui` | なし（CSS のトークン・要素・部品と静的資産。ADR 0022） |
 | 招待のブラウザ操作 | `packages/invite-ui` | React・ブラウザ API・既存の qrcode。ドメイン・同期クライアントには依存しない（[ADR-0020](../adr/0020-invite-browser-operations.md)） |
 | Markdown の解析 | `packages/markdown` | なし（純粋関数のみ。React を知らない）。描画は `@tasuki/web-kit/reader` の `Markdown` が持つ（[ADR-0021](../adr/0021-topic-as-shared-context.md) 決定 7 と 2026-10-14 の追記・#371） |
@@ -61,6 +63,13 @@ S2〜S4a では poker 側の入れ子（src/poker 配下。**S4b で畳みまし
 >
 > **※※ #592**: 「web の純粋判断」の行に、`@tasuki/sync-client` の型だけ（`import type`）を足した。
 > [`docs/adr/0015`](../adr/0015-web-layer-structure.md) の追記（2026-11-16・#592・Accepted）による。
+>
+> **※※※ #723**: 「web の共有の純粋判断」「web の共有の端末 I/O」の 2 行を足し、「web の純粋判断」「web の端末 I/O」「web の画面」の行に読み先を足した
+> （「web の同期フック」は「上のすべて」に入る）。[`docs/adr/0015`](../adr/0015-web-layer-structure.md) の追記（2026-11-30・#723・Accepted）による。
+> それまでは、web の純粋判断と端末 I/O にアプリをまたぐ置き場が無く、日付の書式と版つきの保存の読み書きが、アプリごとの写しになっていた。
+> 入れてよいのは、2 つ以上のアプリが使う 20 行以上の同じ知識で、ドメインの語彙を持たないものだけ（基準はその追記の決定 3）。
+> `@tasuki/web-kit/device` を読むアプリのファイルは、端末 I/O の名指しの宣言（`scripts/lib/layer-direction.mjs` の `WEB_IO_FILES`）に載せる。
+> core は対象外で、`packages/track-core/src/markdown.ts` の日付の計算は写しのまま残る（`docs/adr/0017`）。
 
 **#371 で寄せなかったもの（#470 で一部を寄せた・下記）**: 玄関への道（`hubPathFor` など）・`parseRoute`・招待の表示・タブ・timer の確認のダイアログは、
 各アプリに写しのまま置く（理由は [`2026-10-14-refactor-r11-shared-display-parts.md`](../superpowers/plans/2026-10-14-refactor-r11-shared-display-parts.md) §9）。

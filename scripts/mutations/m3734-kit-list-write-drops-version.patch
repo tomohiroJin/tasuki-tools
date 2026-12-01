@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/device/versioned-list.ts b/packages/web-kit/src/device/versioned-list.ts
+index 4dff6bc..4652132 100644
+--- a/packages/web-kit/src/device/versioned-list.ts
++++ b/packages/web-kit/src/device/versioned-list.ts
+@@ -56,7 +56,7 @@ export function readVersionedList(storage: Storage, key: string, version: number
+ /** 版 `version` で書く。書けなければ（容量超過・保存禁止など）false。投げない */
+ export function writeVersionedList(storage: Storage, key: string, version: number, items: readonly unknown[]): boolean {
+   try {
+-    storage.setItem(key, JSON.stringify({ version, items }));
++    storage.setItem(key, JSON.stringify({ items }));
+     return true;
+   } catch {
+     return false;
