@@ -21,7 +21,8 @@ import {
   attemptLabel,
   estimateTitle,
 } from '../estimate-copy';
-import { estimateEntryCounts, estimateEntryTime, estimateLogMarkdown } from '../estimate-log-text';
+import { estimateEntryCounts, estimateLogMarkdown } from '../estimate-log-text';
+import { estimateEntryTime } from '../platform/entry-time';
 import { EstimateItemField } from './EstimateItemField';
 import { PointsSelect } from './PointsSelect';
 
@@ -49,7 +50,7 @@ function selectManualCopy(field: HTMLTextAreaElement): void {
 
 export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limit, className, labelledBy, scrollable = false }: EstimateLogProps) {
   const headingId = useId();
-  const markdown = useMemo(() => estimateLogMarkdown(groups), [groups]);
+  const markdown = useMemo(() => estimateLogMarkdown(groups, estimateEntryTime), [groups]);
   // 失敗の表示は残す（手で選ぶ前に 2 秒で消えない）。記録が変わると state は idle に戻るが、手で選ぶ欄は下の manualOpen が残す
   const { copy, state: copyState } = useCopyText(markdown, { keepFailure: true });
   // 1 回の試み（押してから終わるまで）を数える。失敗のまま押し直すと state は変わらないので、

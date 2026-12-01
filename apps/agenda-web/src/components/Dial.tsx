@@ -15,6 +15,7 @@ import type { AgendaView } from '@tasuki/agenda-core';
 import { centerLines, definedStepCount, driftTone, footerParts, roundBadge, summaryText } from '../agenda-view';
 import { DIAL_CENTER as C, arcPath, overrunTrackDeg } from '../dial-geometry';
 import { FOOTER_SEPARATOR, OVERRUN_LABEL, PAUSED_LABEL, TODAY_PLAN_LABEL, roundsShort, stepCountShort } from '../copy';
+import { wallClockText } from '../platform/wall-clock';
 import { TimeDigits } from './TimeDigits';
 import {
   ActualRing,
@@ -95,7 +96,7 @@ export function Dial({ view, wallNow, reducedMotion, striking = false, size = 'h
     reducedMotion ? 'dial--reduced' : '',
     striking ? 'dial--striking' : '',
   ].filter(Boolean);
-  const footer = footerParts(view, wallNow);
+  const footer = footerParts(view, wallNow, wallClockText);
   return (
     <figure className={classes.join(' ')}>
       <div className="dial-watch">

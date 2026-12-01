@@ -158,10 +158,11 @@ export function scrollTopToReveal(
   return box.scrollTop;
 }
 
-/** 手元の時計の「時:分」（時は 0 詰めしない・分は 2 桁） */
-function wallClock(d: Date): string {
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+/**
+ * 時刻（ミリ秒）を手元の時計の「時:分」にする関数。端末の時間帯を読むので、純粋判断のここでは持たず、
+ * 呼ぶ側（画面）が `platform/wall-clock.ts` の `wallClockText` を渡す（#723）。
+ */
+export type ClockText = (ms: number) => string;
 
 /** 次に始まるステップ（飛ばしたものを除く）。開始前は 1 つ目 */
 function nextStep(v: AgendaView): StepView | undefined {
@@ -177,16 +178,16 @@ export function nextStepName(v: AgendaView): string {
 }
 
 /** 終わる見込みの手元の時刻「15:02」。見込みは「開始した瞬間」からの相対なので、いまの時刻へ残りの見込みぶんを足す */
-export function projectedEndClock(v: AgendaView, wallNow: Date): string {
+export function projectedEndClock(v: AgendaView, wallNow: Date, clockText: ClockText): string {
   const restMs = projectedEndMs(v) - (v.phase === 'idle' ? 0 : v.runElapsedMs);
-  return wallClock(new Date(wallNow.getTime() + restMs));
+  return clockText(wallNow.getTime() + restMs);
 }
 
 /** 盤の下の一行の部品: 次のステップ（無ければ空）と終了見込み。終了後は両方空（印を終了見込みの前に置くため分ける） */
-export function footerParts(v: AgendaView, wallNow: Date): { next: string; end: string } {
+export function footerParts(v: AgendaView, wallNow: Date, clockText: ClockText): { next: string; end: string } {
   if (v.phase === 'finished') return { next: '', end: '' };
   const following = nextStep(v);
-  return { next: following === undefined ? '' : nextStepText(following.name), end: projectedEndText(projectedEndClock(v, wallNow)) };
+  return { next: following === undefined ? '' : nextStepText(following.name), end: projectedEndText(projectedEndClock(v, wallNow, clockText)) };
 }
 
 /** 1 回あたり 1 ステップで回数 2 以上（朝会）。回の見出しを出さず、行の番号に回の数を出す */

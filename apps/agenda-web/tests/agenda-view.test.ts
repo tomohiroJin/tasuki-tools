@@ -20,6 +20,7 @@ import {
   summaryText,
 } from '../src/agenda-view';
 import { FOOTER_SEPARATOR } from '../src/copy';
+import { wallClockText } from '../src/platform/wall-clock';
 import { Driver, MIN, idleView } from './support/agenda-states';
 
 /** 2026-10-20 14:00 の手元の時計 */
@@ -107,7 +108,7 @@ describe('盤の中央の文字', () => {
 describe('盤の下の一行', () => {
   /** 画面が描く並び（次の案内があれば区切りでつなぎ、終了後は空） */
   const line = (v: Parameters<typeof footerParts>[0]): string => {
-    const { next, end } = footerParts(v, WALL);
+    const { next, end } = footerParts(v, WALL, wallClockText);
     return next === '' ? end : `${next}${FOOTER_SEPARATOR}${end}`;
   };
 
@@ -130,12 +131,12 @@ describe('盤の下の一行', () => {
 describe('盤の下の一行の部品', () => {
   it('次のステップと終了見込みに分かれる', () => {
     const v = new Driver([5, 5]).view(1 * MIN);
-    expect(footerParts(v, WALL)).toEqual({ next: '次は S2', end: '14:09 に終了見込み' });
+    expect(footerParts(v, WALL, wallClockText)).toEqual({ next: '次は S2', end: '14:09 に終了見込み' });
   });
 
   it('最後のステップは next が空、終了後は両方空', () => {
-    expect(footerParts(new Driver([5]).view(0), WALL)).toEqual({ next: '', end: '14:05 に終了見込み' });
-    expect(footerParts(new Driver([5]).next(1 * MIN).view(2 * MIN), WALL)).toEqual({ next: '', end: '' });
+    expect(footerParts(new Driver([5]).view(0), WALL, wallClockText)).toEqual({ next: '', end: '14:05 に終了見込み' });
+    expect(footerParts(new Driver([5]).next(1 * MIN).view(2 * MIN), WALL, wallClockText)).toEqual({ next: '', end: '' });
   });
 });
 
@@ -207,7 +208,7 @@ describe('進める画面と映す表示の文字', () => {
 
   it('終了見込みの時刻は、いまの時刻に残りの見込みを足す', () => {
     // 12 分の予定を 1 分進めた → 残りの見込みは 11 分
-    expect(projectedEndClock(new Driver([5, 7]).view(MIN), WALL)).toBe('14:11');
+    expect(projectedEndClock(new Driver([5, 7]).view(MIN), WALL, wallClockText)).toBe('14:11');
   });
 
   it('差は印を付けて m:ss（負は U+2212・0 は印なし・秒は四捨五入）', () => {

@@ -2,7 +2,7 @@
 
 - **ステータス**: Accepted（2026-08-17）
   - 末尾の追記（2026-11-14・#598。対応表の web の行を実体に合わせる）は **Accepted**（2026-11-14）
-  - 末尾の追記（2026-11-30・#723。アプリをまたぐ純粋判断と端末 I/O の共有先）は **Accepted**（2026-11-30）
+  - 末尾の追記（2026-11-30・#723。アプリをまたぐ純粋判断と端末 I/O の共有先）は **Accepted**（2026-12-01）
 - **関連**: [#72](https://github.com/tomohiroJin/tasuki-tools/issues/72)（ADR に沿ったリファクタリング、
   親 epic [#67](https://github.com/tomohiroJin/tasuki-tools/issues/67)）/
   [`docs/adr/0004`](./0004-sync-server-ports-and-adapters.md)（同期サーバー側の対応する標準）/
@@ -296,7 +296,7 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
 
 ## 追記（2026-11-30・#723）— アプリをまたぐ純粋判断と端末 I/O の共有先（Accepted）
 
-- **ステータス**: Accepted（2026-11-30。利用者の指示による。#723）
+- **ステータス**: Accepted（2026-12-01。利用者が採択した。#723）
 - **関連**: [#723](https://github.com/tomohiroJin/tasuki-tools/issues/723)（リファクタリング）/
   上の追記（2026-11-14・#598。許可表）/
   [`docs/adr/0007`](./0007-abstraction-criteria.md)（抽象の導入基準）/
@@ -385,9 +385,14 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
   - `apps/roulette-web/src/platform/timezone.ts`（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は宣言済みだった）
 
   **調べたのは上の 8 語だけで、端末の時間帯を暗に読むもの（渡された時刻を、`Date` の手元の時間帯の getter や `timeZone` を渡さない `Intl` で
-  整形するもの）は調べの外である。** この形は純粋判断に 2 本残っている: `apps/agenda-web/src/agenda-view.ts`（`wallClock`）と
-  `apps/poker-web/src/estimate-log-text.ts`。どちらも時計は読まず、渡された時刻を手元の時間帯で字にするだけで、宣言に足すかは決めていない
-  （ルーレットとうちわけは、時間帯を `platform/timezone.ts` で読んで値として渡す形にしている。揃えるなら、この 2 本も時間帯を引数で受ける形にする）
+  整形するもの）は調べの外だった。** レビューでこの形が純粋判断に 2 本見つかったので、整形の関数を端末 I/O のファイルへ出して宣言に足した（32 本 → 34 本）。
+  純粋判断の側は、その関数を引数で受ける（呼ぶのは画面）。
+  - `apps/agenda-web/src/platform/wall-clock.ts`（`wallClockText`。`agenda-view.ts` の `projectedEndClock`・`footerParts` が引数で受ける）
+  - `apps/poker-web/src/platform/entry-time.ts`（`estimateEntryTime`。`estimate-log-text.ts` の `estimateLogMarkdown` が引数で受ける）
+
+  ルーレットとうちわけは、時間帯を `platform/timezone.ts` で読んで**値**として渡す形にしている。上の 2 本を**関数**で渡す形にしたのは、
+  その時刻の時間帯で読む（夏時間の切り替えをまたいでも、その時刻の手元の時計になる）という、いまの振る舞いを変えないためである。
+  この形（時間帯を暗に読む整形）を検査は見ていない。新しく書くときは、端末 I/O のファイルに置いて宣言に足す
 - **変異**: 足した辺と層の判定は、変異 3720〜3726（`scripts/lib/mutation-declarations/scripts.mjs`）で壊して、
   `scripts/lib/layer-direction.test.mjs` が赤になることを確かめる。
   `pure` の本文の検査は変異 3740〜3743（同じファイル）で壊して、`scripts/audit-domain-side-effects.test.mjs` と

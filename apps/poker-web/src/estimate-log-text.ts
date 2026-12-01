@@ -10,18 +10,19 @@ import {
 } from './estimate-copy';
 
 type Entry = EstimateGroupView['entries'][number];
-const TIME_FORMAT = new Intl.DateTimeFormat('ja-JP', { hour: '2-digit', minute: '2-digit' });
 
-export function estimateEntryTime(at: number): string {
-  return TIME_FORMAT.format(new Date(at));
-}
+/**
+ * 1 回ぶんの時刻を字にする関数。端末の時間帯を読むので、純粋判断のここでは持たず、
+ * 呼ぶ側（画面）が `platform/entry-time.ts` の `estimateEntryTime` を渡す（#723）。
+ */
+export type EntryTimeText = (at: number) => string;
 
 export function estimateEntryCounts(counts: Entry['counts']): string {
   return counts.map((c) => cardLabel(c.card) + '×' + c.count).join(' ');
 }
 
 /** 画面と同じ順と題で、今ある記録をすべて書き出す。 */
-export function estimateLogMarkdown(groups: readonly EstimateGroupView[]): string {
+export function estimateLogMarkdown(groups: readonly EstimateGroupView[], entryTime: EntryTimeText): string {
   const sections = [...groups].reverse().map((group) => {
     // GFM の自動リンクがエスケープ済みの文字を URL として飲み込まないようにする。
     const title = estimateTitle(group.item, group.id).replace(/[\\\x60*_[\]<>#~&!.:@]/g, '\\$&');
@@ -29,7 +30,7 @@ export function estimateLogMarkdown(groups: readonly EstimateGroupView[]): strin
       : group.points === null ? ESTIMATE_NO_POINTS
       : ESTIMATE_EXPORT_POINTS + ': ' + group.points;
     const entries = [...group.entries].reverse().map((entry) =>
-      '- ' + [attemptLabel(entry.attempt), estimateEntryTime(entry.at), estimateEntryCounts(entry.counts)].join(' '));
+      '- ' + [attemptLabel(entry.attempt), entryTime(entry.at), estimateEntryCounts(entry.counts)].join(' '));
     return ['### ' + title, points, ...entries].join('\n');
   });
   return ['## ' + ESTIMATE_LOG_HEADING, ...sections].join('\n\n');

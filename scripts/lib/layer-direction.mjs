@@ -79,6 +79,10 @@ export const WEB_IO_FILES = new Set([
   "apps/track-web/src/storage/saved-store.ts",
   // 同じ調べで見つけた、端末の時間帯を読む 1 本（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は上にある）
   "apps/roulette-web/src/platform/timezone.ts",
+  // #723（続き）: 渡された時刻を手元の時間帯で字にする 2 本（`Date` の手元の時間帯の getter・`timeZone` を渡さない `Intl`）。
+  // 純粋判断（`agenda-view.ts`・`estimate-log-text.ts`）の中にあったものを出した。純粋判断の側は関数を引数で受ける
+  "apps/agenda-web/src/platform/wall-clock.ts",
+  "apps/poker-web/src/platform/entry-time.ts",
 ]);
 
 /**

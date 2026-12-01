@@ -240,8 +240,12 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
   // それを使う保存の 4 本（agenda・roulette の recent・records）を足した（24 本）。
   // #723 のレビュー: 本文でブラウザの大域に触れているのに宣言に無かった 7 本（landing の navigate・recent-room-names-store、
   // track の document-pip・download・mini-window・notify・saved-store）と、端末の時間帯を読む 1 本（roulette の platform/timezone）を足した
-  assert.equal(WEB_IO_FILES.size, 32);
+  // #723（続き）: 渡された時刻を手元の時間帯で字にする 2 本（agenda の platform/wall-clock・poker の platform/entry-time）。
+  // 純粋判断（agenda-view・estimate-log-text）の中にあったものを、端末 I/O のファイルへ出した
+  assert.equal(WEB_IO_FILES.size, 34);
   for (const f of [
+    "apps/agenda-web/src/platform/wall-clock.ts",
+    "apps/poker-web/src/platform/entry-time.ts",
     "apps/landing/src/hub/navigate.ts",
     "apps/landing/src/hub/recent-room-names-store.ts",
     "apps/track-web/src/platform/document-pip.ts",

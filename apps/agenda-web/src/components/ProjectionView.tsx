@@ -11,6 +11,7 @@ import type { AgendaView } from '@tasuki/agenda-core';
 import { useMeasuredBlockSize } from '../hooks/use-measured-block-size';
 import { useProjectionClearance } from '../hooks/use-projection-clearance';
 import { driftShort, driftTone, nextStepName, projectedEndClock } from '../agenda-view';
+import { wallClockText } from '../platform/wall-clock';
 import {
   DRIFT_LABEL,
   NEXT_BUTTON,
@@ -142,7 +143,7 @@ export function ProjectionView({ view, wallNow, reducedMotion, striking, canOper
                 <ProjectedEndMark view={view} />
                 {PROJECTED_END_LABEL}
               </dt>
-              <dd className="projection-end">{projectedEndClock(view, wallNow)}</dd>
+              <dd className="projection-end">{projectedEndClock(view, wallNow, wallClockText)}</dd>
             </div>
           </dl>
         )}
