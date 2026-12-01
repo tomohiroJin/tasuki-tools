@@ -4,82 +4,46 @@
  * 単一の AudioContext を遅延生成して再利用し、初回ユーザー操作で resume（unlock）する。
  * これによりタイマー発火（ユーザー操作でない）からでも自動再生ポリシーに阻まれず鳴る。
  * 音量は呼び出し側（個人設定）から渡す。
+ *
+ * AudioContext を 1 つ持つ・最初の操作を 1 度だけ聞く・音列を予約する、の 3 つは agenda の時間切れの音と同じ知識なので、
+ * `@tasuki/web-kit/device` に置いてある（#723。`docs/adr/0015` の追記（2026-11-30・#723））。
+ * ここに残るのは timer だけが持つもの（音量の設定・振動・カウントダウンの音と読み上げ・`new Audio().play()` で鳴らすファイルの音）。
  */
 
-type AudioCtor = typeof AudioContext;
+import {
+  createFirstGestureHook,
+  createSharedAudioContext,
+  scheduleTones as scheduleSharedTones,
+} from "@tasuki/web-kit/device";
 
 export const DEFAULT_VOLUME = 0.6;
 
-function getAudioCtor(): AudioCtor | undefined {
-  if (typeof window === "undefined") return undefined;
-  return (
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext
-  );
-}
-
 /** 単一 AudioContext（遅延生成・再利用）。 */
-let sharedCtx: AudioContext | null = null;
-function getSharedAudioContext(): AudioContext | null {
-  const Ctor = getAudioCtor();
-  if (!Ctor) return null;
-  if (!sharedCtx) {
-    try {
-      sharedCtx = new Ctor();
-    } catch {
-      return null;
-    }
-  }
-  return sharedCtx;
-}
+const { get: getSharedAudioContext } = createSharedAudioContext();
+
+/** 最初の操作で resume する（どの操作でも 1 度きりで、聞くのをやめる）。 */
+const listenForFirstGesture = createFirstGestureHook(() => {
+  const ctx = getSharedAudioContext();
+  if (ctx && ctx.state === "suspended") void ctx.resume().catch(() => {});
+  return true;
+});
 
 /** 初回ユーザー操作で AudioContext を resume（unlock）。冪等。App 起動時に呼ぶ。 */
-let unlockInstalled = false;
 export function installAudioUnlock(): void {
-  if (unlockInstalled || typeof window === "undefined") return;
-  unlockInstalled = true;
-  const unlock = () => {
-    const ctx = getSharedAudioContext();
-    if (ctx && ctx.state === "suspended") void ctx.resume().catch(() => {});
-    window.removeEventListener("pointerdown", unlock);
-    window.removeEventListener("keydown", unlock);
-    window.removeEventListener("touchstart", unlock);
-  };
-  window.addEventListener("pointerdown", unlock);
-  window.addEventListener("keydown", unlock);
-  window.addEventListener("touchstart", unlock);
+  listenForFirstGesture();
 }
 
-/** 指定 AudioContext に音列をスケジュールする。suspended なら resume を待ってから行う。 */
-export async function scheduleTones(
+/**
+ * 指定 AudioContext に音列をスケジュールする。suspended なら resume を待ってから行う
+ * （交代間隔中に自動 suspend された場合、resume 完了を待たないと無音になる・#1）。
+ */
+export function scheduleTones(
   ctx: AudioContext,
   freqs: number[],
   volume: number,
   opts: { type?: OscillatorType; gap?: number; gain?: number } = {},
 ): Promise<void> {
-  const { type = "sine", gap = 0.14, gain = 0.5 } = opts;
-  const peak = Math.max(0.0001, gain * volume);
-  try {
-    // 交代間隔中に自動 suspend された場合、resume 完了を待ってからスケジュールしないと無音になる（#1）。
-    if (ctx.state === "suspended") await ctx.resume();
-    const now = ctx.currentTime;
-    freqs.forEach((freq, i) => {
-      const start = now + i * gap;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = type;
-      osc.frequency.value = freq;
-      osc.connect(g);
-      g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.0001, start);
-      g.gain.exponentialRampToValueAtTime(peak, start + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, start + gap - 0.01);
-      osc.start(start);
-      osc.stop(start + gap);
-    });
-  } catch {
-    /* 自動再生制限・未対応・resume 失敗は無視 */
-  }
+  return scheduleSharedTones(ctx, freqs, volume, opts);
 }
 
 /** 任意の音列を共有コンテキストで鳴らす（fire-and-forget）。 */

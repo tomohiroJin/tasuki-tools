@@ -1,10 +1,12 @@
 /**
  * 時間切れの音（#429 spec §4.7 判断 J14・#669）。
  *
- * **timer-web の写し（`apps/timer-web/src/platform/sound.ts` の `installAudioUnlock`・`scheduleTones`・`CHIMES` の
- * id と label）。共通化しない**（#669 D7・原則 X: agenda は 2 つ目の利用者）。timer は音量の設定・振動・
- * カウントダウンの読み上げ・`new Audio().play()` を持つが、ここでは持たない（音量は 0.6 固定・D6）。
- * 3 つ目の利用者が来たら共通化を検討する。音ファイルは `public/sounds/` に写してある（音声の名前は `timeout-*`）。
+ * **timer-web と同じ知識のうち、AudioContext を 1 つ持つ・最初の操作を 1 度だけ聞く・音列を予約する（`scheduleTones`）の 3 つは
+ * `@tasuki/web-kit/device` に置いてある**（#723。`docs/adr/0015` の追記（2026-11-30・#723）。#669 D7 では写しにしていた）。
+ * `CHIMES` の id と label は timer の写しのまま（一覧の並び・既定・型が違い、ドメインの語彙なので寄せない）。
+ * timer は音量の設定・振動・カウントダウンの読み上げ・`new Audio().play()` を持つが、ここでは持たない（音量は 0.6 固定・D6）。
+ * 解錠の状態の購読・音の切り替えの上の押下を除くこと・ファイルの音のデコードは agenda だけが持つので、ここに残す。
+ * 音ファイルは `public/sounds/` に写してある（音声の名前は `timeout-*`）。
  *
  * 単一の AudioContext を遅延生成して再利用し、利用者の操作で resume（解錠）する。解錠には操作が要るので、
  * 操作しない画面（映しているだけ・途中で入っただけ）は鳴らない。だから「音あり」を押すことが解錠を兼ねる。
@@ -14,7 +16,10 @@
  * 先に読んでおき、鳴らす瞬間にまだ読めていない・読めなかったときは時打ちで代える。
  */
 
-type AudioCtor = typeof AudioContext;
+import { audioContextCtor, createFirstGestureHook, createSharedAudioContext, scheduleTones } from '@tasuki/web-kit/device';
+
+/** 指定 AudioContext に音列を予約する（suspended なら resume を待つ）。実体は `@tasuki/web-kit/device` */
+export { scheduleTones };
 
 /** 音量（timer の既定と同じ。設定は足さず、端末の音量に任せる・D6） */
 const CHIME_VOLUME = 0.6;
@@ -23,38 +28,22 @@ const STRIKE_FREQS = [1318.5, 880];
 const STRIKE_GAP_SEC = 0.42;
 const STRIKE_GAIN = 0.45;
 
-function getAudioCtor(): AudioCtor | undefined {
-  if (typeof window === 'undefined') return undefined;
-  return window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext;
-}
-
 /** 解錠の状態の購読者（画面の「音を有効に」／「音あり」の出し分け。最終レビュー I-2） */
 const stateListeners = new Set<() => void>();
 const notifyState = (): void => stateListeners.forEach((l) => l());
 
-/** 単一 AudioContext（遅延生成・再利用） */
-let sharedCtx: AudioContext | null = null;
-function getSharedAudioContext(): AudioContext | null {
-  const Ctor = getAudioCtor();
-  if (!Ctor) return null;
-  if (!sharedCtx) {
-    try {
-      sharedCtx = new Ctor();
-    } catch {
-      return null;
-    }
-    // ブラウザが止めた・再び動かしたときも画面へ知らせる
-    if (typeof sharedCtx.addEventListener === 'function') sharedCtx.addEventListener('statechange', notifyState);
-  }
-  return sharedCtx;
-}
+/** 単一 AudioContext（遅延生成・再利用）。`peekSharedAudioContext` は作らずに見る */
+const { get: getSharedAudioContext, peek: peekSharedAudioContext } = createSharedAudioContext((ctx) => {
+  // ブラウザが止めた・再び動かしたときも画面へ知らせる
+  if (typeof ctx.addEventListener === 'function') ctx.addEventListener('statechange', notifyState);
+});
 
 /**
  * 解錠済み（AudioContext が `running`）か。開き直した直後は操作が無いので false。
  * **ここでは AudioContext を作らない**（操作の前に作ると、ブラウザが「操作の後に作れ」と警告する）。
  */
 export function isAudioUnlocked(): boolean {
-  return sharedCtx?.state === 'running';
+  return peekSharedAudioContext()?.state === 'running';
 }
 
 /** 解錠の状態の変化を購読する（`useSyncExternalStore` の subscribe）。resume の完了と `statechange` で知らせる */
@@ -75,60 +64,22 @@ export function unlockAudio(): void {
   else notifyState();
 }
 
+/** 最初の操作で解錠する。音の切り替えの上の押下では解錠せず、聞き続ける */
+const listenForFirstGesture = createFirstGestureHook((e) => {
+  // 音の切り替えの上の押下は、切り替え自身の click に任せる（ここで解錠すると、click の時点で「音あり」に
+  // なっていて押下が「音なし」へ倒す。pointerdown / keydown は click より先に起きる）
+  if (e.target instanceof Element && e.target.closest('[data-sound-toggle]') !== null) return false;
+  unlockAudio();
+  return true;
+});
+
 /** 初回の利用者の操作で解錠する（音の切り替えの上の押下を除く）。冪等。進める画面を開いたときに呼ぶ */
-let unlockInstalled = false;
 export function installAudioUnlock(): void {
-  if (unlockInstalled || typeof window === 'undefined') return;
-  unlockInstalled = true;
-  const unlock = (e: Event): void => {
-    // 音の切り替えの上の押下は、切り替え自身の click に任せる（ここで解錠すると、click の時点で「音あり」に
-    // なっていて押下が「音なし」へ倒す。pointerdown / keydown は click より先に起きる）
-    if (e.target instanceof Element && e.target.closest('[data-sound-toggle]') !== null) return;
-    unlockAudio();
-    window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
-    window.removeEventListener('touchstart', unlock);
-  };
-  window.addEventListener('pointerdown', unlock);
-  window.addEventListener('keydown', unlock);
-  window.addEventListener('touchstart', unlock);
+  listenForFirstGesture();
 }
 
 /** 止められる音の元（AudioBufferSourceNode・OscillatorNode）。試聴を重ねないために覚える */
 type Stoppable = { stop(when?: number): void };
-
-/** 指定 AudioContext に音列を予約する。suspended なら resume を待ってから行う。`track` に鳴らすオシレーターを足す */
-export async function scheduleTones(
-  ctx: AudioContext,
-  freqs: number[],
-  volume: number,
-  opts: { type?: OscillatorType; gap?: number; gain?: number; track?: Stoppable[] | undefined } = {},
-): Promise<void> {
-  const { type = 'sine', gap = 0.14, gain = 0.5, track } = opts;
-  const peak = Math.max(0.0001, gain * volume);
-  try {
-    // 自動で suspend された場合、resume 完了を待ってから予約しないと無音になる（timer #1）
-    if (ctx.state === 'suspended') await ctx.resume();
-    const now = ctx.currentTime;
-    freqs.forEach((freq, i) => {
-      const start = now + i * gap;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = type;
-      track?.push(osc);
-      osc.frequency.value = freq;
-      osc.connect(g);
-      g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.0001, start);
-      g.gain.exponentialRampToValueAtTime(peak, start + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, start + gap - 0.01);
-      osc.start(start);
-      osc.stop(start + gap);
-    });
-  } catch {
-    /* 自動再生の制限・未対応・resume の失敗は無視する */
-  }
-}
 
 /** 選べる音の id（timer の `CHIMES` の id と同じ。並びは #669 D1） */
 export type ChimeId =
@@ -228,7 +179,7 @@ function decodeBytes(ctx: AudioContext, bytes: ArrayBuffer): Promise<AudioBuffer
 function decodeChime(id: ChimeId): Promise<AudioBuffer | null> {
   const known = decodeLoads.get(id);
   if (known !== undefined) return known;
-  const ctx = sharedCtx;
+  const ctx = peekSharedAudioContext();
   if (ctx === null) return Promise.resolve(null);
   const load = fetchBytes(id).then(async (bytes) => {
     if (bytes === null) return null;
@@ -256,7 +207,7 @@ function decodePendingChimes(): void {
  * AudioContext が使えない環境では何もしない。**ここでは AudioContext を作らない**（読むだけ。デコードは解錠の後）。
  */
 export function preloadChime(id: ChimeId): void {
-  if (FILE_NAMES[id] === undefined || getAudioCtor() === undefined) return;
+  if (FILE_NAMES[id] === undefined || audioContextCtor() === undefined) return;
   void fetchBytes(id).then(() => decodeChime(id));
 }
 

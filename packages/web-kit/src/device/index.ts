@@ -11,4 +11,5 @@
  *
  * **`export *` を書かない**（`scripts/audit-public-surface.mjs`）。
  */
+export { audioContextCtor, createFirstGestureHook, createSharedAudioContext, scheduleTones, type SharedAudioContext } from './audio-context.js';
 export { readVersionedList, safeLocalStorage, writeVersionedList, type Migrations, type VersionedListRead } from './versioned-list.js';
