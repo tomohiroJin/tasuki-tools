@@ -64,6 +64,13 @@ describe('RollForm', () => {
     expect(onRoll).not.toHaveBeenCalled();
   });
 
+  it('Given 自分の振りが転がっている / When 式を打って Enter で送る / Then 送らない（ボタンを押さない送信も止める）', () => {
+    const { onRoll, input } = setup({ rolling: true });
+    fireEvent.change(input, { target: { value: '1d6' } });
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+    expect(onRoll).not.toHaveBeenCalled();
+  });
+
   it('Given 伏せて振るのラベル / When ラベルの字を押す / Then 同じ label の中のチェックが切り替わる', () => {
     setup();
     const check = screen.getByLabelText(SECRET_LABEL) as HTMLInputElement;

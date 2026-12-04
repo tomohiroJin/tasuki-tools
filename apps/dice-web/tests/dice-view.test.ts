@@ -47,6 +47,13 @@ describe('isHiddenRoll', () => {
     expect(isHiddenRoll(hiddenRoll(), 'p1')).toBe(true);
   });
 
+  it('Given 伏せていない振りで合計だけが無い / When 見る / Then 隠す（伏せ振りの条件とは別に、合計の有無で隠す）', () => {
+    const { total, ...withoutTotal } = rollView();
+    expect(total).toBe(8);
+    expect(withoutTotal.secret).toBe(false);
+    expect(isHiddenRoll(withoutTotal, 'p1')).toBe(true);
+  });
+
   it('Given 他人の伏せた未公開の振り（値が載っていても） / When 見る / Then 隠す', () => {
     expect(isHiddenRoll(rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false }), 'p1')).toBe(true);
   });
