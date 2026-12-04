@@ -12,3 +12,5 @@ export const MAX_MODIFIER_ABS = 999;
 export const LOG_LIMIT = 50;
 /** 記法の文字列の長さの上限。これを超えたら読まずに拒む。 */
 export const MAX_NOTATION_LENGTH = 64;
+/** `dice.reveal` の `rollId` の長さの上限。巨大な文字列を検証の前に落とす。 */
+export const MAX_ROLL_ID_LENGTH = 32;

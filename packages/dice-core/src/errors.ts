@@ -11,6 +11,10 @@ export const DICE_DOMAIN_ERROR_CODES = [
   "DICE_INVALID_SIDES",
   "DICE_INVALID_COLOR",
   "DICE_INVALID_MODIFIER",
+  "DICE_STILL_ROLLING",
+  "DICE_INVALID_RANDOM",
+  "ROLL_NOT_FOUND",
+  "ROLL_NOT_YOURS",
 ] as const;
 
 export type DiceDomainErrorCode = (typeof DICE_DOMAIN_ERROR_CODES)[number];

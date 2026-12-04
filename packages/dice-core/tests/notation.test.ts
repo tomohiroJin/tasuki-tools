@@ -37,6 +37,14 @@ describe("parseNotation の例示", () => {
     expect(parseNotation("1D20+0")._unsafeUnwrap().modifier).toBe(0);
   });
 
+  it("修正値 0 は -0 にならず、式にも出ない（1D20-0・1D20+0）", () => {
+    for (const text of ["1D20-0", "1D20+0"]) {
+      const spec = parseNotation(text)._unsafeUnwrap();
+      expect(Object.is(spec.modifier, 0)).toBe(true);
+      expect(formatExpr(spec)).toBe("1D20");
+    }
+  });
+
   it("7 項目で色は先頭へ戻る", () => {
     const r = parseNotation("1D4+1D4+1D4+1D4+1D4+1D4+1D4")._unsafeUnwrap();
     expect(r.terms[6]?.color).toBe("ruby");
