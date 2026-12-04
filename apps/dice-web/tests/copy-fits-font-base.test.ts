@@ -20,15 +20,8 @@ function allTexts(): string[] {
     if (typeof value === 'object' && value !== null) return Object.values(value).filter((v): v is string => typeof v === 'string');
     return [];
   });
-  return [...fromCopy, ...DICE_ERROR_CODES.filter((code) => !OUTSIDE_IN_CORE.has(code)).map(diceErrorMessageFor)];
+  return [...fromCopy, ...DICE_ERROR_CODES.map(diceErrorMessageFor)];
 }
-
-/**
- * dice-core の文言のうち、base 層の外の字（「色」）を含むもの。文言は dice-core（このアプリの外）の正本なので、
- * ここでは直せない。**既知の例外として 1 件だけ外し、まだ外れていることを下の試験で固定する**
- * （直ったらこの例外が落ちて、外すよう知らせる）。このアプリの形（色は式で選べない）では、この失敗は画面に出ない。
- */
-const OUTSIDE_IN_CORE: ReadonlySet<string> = new Set(['DICE_INVALID_COLOR']);
 
 /**
  * @requirements #725 設計 §6.3（文言は書体の base 層に収める）
@@ -46,12 +39,6 @@ describe('UI の文言は書体の常用の層に収まる', () => {
     // 件数も固定する（`copy.ts` の import が空振りしても緑にしない）
     expect(failures).toEqual([]);
     expect(texts.length).toBeGreaterThan(30);
-  });
-
-  it('Given dice-core の既知の例外 / When 常用の層に当てる / Then まだ外れている（直ったら例外から外す）', () => {
-    const excluded = [...OUTSIDE_IN_CORE].map((code) => diceErrorMessageFor(code as (typeof DICE_ERROR_CODES)[number]));
-    expect(excluded.length).toBe(OUTSIDE_IN_CORE.size);
-    for (const text of excluded) expect(outsideBase([text])).not.toEqual([]);
   });
 
   it('Given 色の名前の表 / When 引く / Then ダイスの色の全部に日本語の名前がある', () => {

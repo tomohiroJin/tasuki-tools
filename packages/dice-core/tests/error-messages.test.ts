@@ -34,6 +34,10 @@ describe("ダイスのエラーの文言", () => {
     expect(diceErrorMessageFor("DICE_INVALID_MODIFIER")).toContain("999");
   });
 
+  it("DICE_INVALID_COLOR は書体の常用の層に収まる字（「色」を使わない）で書く", () => {
+    expect(diceErrorMessageFor("DICE_INVALID_COLOR")).toBe("このダイスのいろは使えません");
+  });
+
   it("DICE_STILL_ROLLING は待つことを伝える", () => {
     expect(diceErrorMessageFor("DICE_STILL_ROLLING")).toBe("前のダイスが止まるまで待ってください");
   });
