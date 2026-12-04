@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RollForm } from '../src/components/RollForm';
-import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy';
+import { NOTATION_LABEL, ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../src/copy';
 
 function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
   const onRoll = vi.fn();
@@ -62,6 +62,35 @@ describe('RollForm', () => {
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(onRoll).not.toHaveBeenCalled();
+  });
+
+  it('Given 伏せて振るのラベル / When ラベルの字を押す / Then 同じ label の中のチェックが切り替わる', () => {
+    setup();
+    const check = screen.getByLabelText(SECRET_LABEL) as HTMLInputElement;
+    expect(check.closest('label')).toHaveTextContent(SECRET_LABEL);
+    expect(check.checked).toBe(false);
+    fireEvent.click(screen.getByText(SECRET_LABEL));
+    expect(check.checked).toBe(true);
+  });
+
+  it('Given 知らせの置き場 / When 文言が出ても消えても / Then 同じ要素が DOM にあり、文言だけが入れ替わる', () => {
+    const { input, button } = setup();
+    const slot = document.querySelector('[data-slot="dice-notice"]');
+    expect(slot).not.toBeNull();
+    expect(slot).toBeEmptyDOMElement();
+    fireEvent.change(input, { target: { value: 'abc' } });
+    fireEvent.click(button);
+    expect(document.querySelector('[data-slot="dice-notice"]')).toBe(slot);
+    expect(slot).toContainElement(screen.getByRole('alert'));
+    fireEvent.change(input, { target: { value: '1d4' } });
+    expect(document.querySelector('[data-slot="dice-notice"]')).toBe(slot);
+    expect(slot).toBeEmptyDOMElement();
+  });
+
+  it('Given 自分の振りが転がっている / When 見る / Then 「転がっている」の一言は知らせの置き場に出る', () => {
+    setup({ rolling: true });
+    const slot = document.querySelector('[data-slot="dice-notice"]');
+    expect(slot).toContainElement(screen.getByText(ROLLING_HINT));
   });
 
   it('Given 切断中 / When 見る / Then 「振る」は押せない', () => {

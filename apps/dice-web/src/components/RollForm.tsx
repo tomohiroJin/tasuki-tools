@@ -61,21 +61,25 @@ export function RollForm({ canOperate, rolling, onRoll }: RollFormProps) {
           {NOTATION_HINT}
         </p>
       </div>
-      {error !== null && (
-        <p id={errorId} className="ui-note ui-note--error" role="alert">
-          {error}
-        </p>
-      )}
       <label className="dice-secret">
         <input type="checkbox" checked={secret} onChange={(event) => setSecret(event.target.checked)} />
         {SECRET_LABEL}
       </label>
+      {/* 知らせの置き場は 1 か所。文言が無くても 1 行分の高さを持ち、出入りで下の「振る」が動かない */}
+      <div className="dice-notice" data-slot="dice-notice">
+        {error !== null ? (
+          <p id={errorId} className="dice-notice-text ui-note ui-note--error" role="alert">
+            {error}
+          </p>
+        ) : (
+          rolling && <p className="dice-notice-text dice-hint ui-note">{ROLLING_HINT}</p>
+        )}
+      </div>
       <div className="ui-actions">
         <button type="submit" className="ui-button" disabled={!canOperate || rolling}>
           {ROLL_BUTTON}
         </button>
       </div>
-      {rolling && <p className="dice-hint ui-note">{ROLLING_HINT}</p>}
     </form>
   );
 }

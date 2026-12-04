@@ -44,4 +44,14 @@ describe('幅の段とトークンの約束', () => {
   it('Given 押せる部品（伏せ振りのチェック） / When 規則を読む / Then 押せる大きさ（--tap-target）を下回らない', () => {
     expect(foundBody(rulesOf(css, '.dice-secret'), '.dice-secret')).toMatch(/min-height:\s*var\(--tap-target\);/);
   });
+
+  it('Given 伏せ振りのチェック / When 規則を読む / Then 要素層の label（縦積み）を横に戻し、左へ寄せる', () => {
+    const body = foundBody(rulesOf(css, '.dice-secret'), '.dice-secret');
+    expect(body).toMatch(/flex-direction:\s*row;/);
+    expect(body).toMatch(/justify-content:\s*flex-start;/);
+  });
+
+  it('Given 知らせの置き場 / When 規則を読む / Then 文言が無いときも 1 行分の高さを持つ', () => {
+    expect(foundBody(rulesOf(css, '.dice-notice'), '.dice-notice')).toMatch(/min-block-size:\s*1lh;/);
+  });
 });
