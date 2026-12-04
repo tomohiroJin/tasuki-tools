@@ -9,11 +9,17 @@
  * - 参加者 ID・表示名は名簿から接続 ID で引く（wire から受けない）。振りの名前は**振った時点の表示名の写し**
  * - **乱数の権威はサーバー**。出目はここで `deps.random` から引く
  * - 振る・公開する時刻と、配るときの経過時間は**同じ単調時計**から取る（`dice-broadcast.ts` も同じ時計を受ける）
- * - 連打の歯止めはドメインの `DICE_STILL_ROLLING`（自分の振りが転がっている間は振れない）。
- *   接続ごとのレート制限は、ルーレットを含め道具の接続には掛けていない（掛かるのは参加の総当たりだけ）ので足さない
+ * - 連打の歯止めは 2 段。転がっている間はドメインの `DICE_STILL_ROLLING`（自分の振りが転がっている間は振れない）、
+ *   転がり終えた後の連打は**振るコマンドだけ**に掛ける参加者ごとのトークンバケツ（設計 §4.8。容量
+ *   {@link DICE_ROLL_CAPACITY}・補充 {@link DICE_ROLL_REFILL_INTERVAL_MS} に 1 回。鍵は `ルームコード:参加者 ID`）。
+ *   道具の接続に共通のコマンド単位の制限は無い（ルーレット等には掛かっていない。掛かるのは参加の総当たりだけ）ので、
+ *   ダイス専用の枠を `assembly/dice.ts` が作って渡す。参加の総当たり用の `RateLimiter` とは別のインスタンス
+ *   （意味が違い、枠を食い合う）。判定 → 振る → **成功したときだけ**消費（`DICE_STILL_ROLLING` で拒まれた振りは枠を減らさない）。
+ *   `dice.reveal` には掛けない。バケツの上限・掃除は limiter 自身（満タンに戻ったエントリを件数しきい値で捨てる）に任せる
  * - **ログを書かない。** 表示名は利用者の入力で、ログへ出さない
  */
 import { findParticipantByConnId } from "@tasuki/room-core";
+import type { RateLimiter } from "@tasuki/rate-limit";
 import {
   diceErrorMessageFor,
   DiceCommandSchema,
@@ -35,7 +41,19 @@ import { findRoomByToolConnection } from "./room-lookup.js";
 import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_DICE } from "./tool-id.js";
 
+/**
+ * 振るコマンドの枠（設計 §4.8）。参加者ごとのトークンバケツで、容量 10・補充は 4 秒に 1 回。
+ * 転がっている間の連打は `DICE_STILL_ROLLING` が止めるので、これは転がり終えた後の連打（最短 1.85 秒に 1 回）を抑える。
+ * 環境変数は増やさず定数にする（`room-call.ts` の `CALL_INTERVAL_MS` と同じ置き方）。
+ */
+export const DICE_ROLL_CAPACITY = 10;
+export const DICE_ROLL_REFILL_INTERVAL_MS = 4_000;
+
+/** 振るコマンドの枠。参加の総当たり用の `RateLimiter` とは別のインスタンスを渡す（枠を食い合わない） */
+export type DiceRollLimiter = Pick<RateLimiter, "shouldReject" | "consume">;
+
 export interface DiceHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
+  rollLimiter: DiceRollLimiter;
   dices: DiceStore;
   broadcaster: DiceBroadcaster;
   send: (connId: string, msg: DiceServerMsg) => void;
@@ -50,7 +68,7 @@ export interface DiceHandlers {
 }
 
 export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
-  const { dices, broadcaster, send, monotonicClock, random } = deps;
+  const { dices, broadcaster, send, monotonicClock, random, rollLimiter } = deps;
 
   /** コマンドの失敗。文言は dice-core の文言表から引く。 */
   function fail(connId: string, code: DiceErrorCode): void {
@@ -74,6 +92,14 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
     const base = stored ?? INITIAL_DICE_STATE;
     const now = monotonicClock.now();
 
+    // 振るコマンドだけに枠を掛ける（`dice.reveal` には掛けない）。鍵は IP でなくルーム + 参加者
+    // （同じ事務所の人たちが 1 つの枠を食い合わない）。**判定 → 振る → 成功したときだけ消費**の順
+    // （`DICE_STILL_ROLLING` などで拒まれた振りは枠を減らさない）。
+    const limitKey = `${room.code}:${me.id}`;
+    if (cmd.command === "dice.roll" && rollLimiter.shouldReject(limitKey, now)) {
+      fail(connId, "RATE_LIMITED");
+      return;
+    }
     const result =
       cmd.command === "dice.roll"
         ? roll(base, {
@@ -88,6 +114,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
       failDomain(connId, result.error.code);
       return;
     }
+    if (cmd.command === "dice.roll") rollLimiter.consume(limitKey, now);
     // 変わらなければ（保管している状態と同じ参照なら）全員へは配らず、送り主にだけ今の状態を返す。
     if (result.value === base) {
       broadcaster.sendCurrent(connId, room.code);

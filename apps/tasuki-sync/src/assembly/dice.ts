@@ -3,7 +3,13 @@
  */
 import { InMemoryDiceStore } from "../adapters/in-memory-dice-store.js";
 import { makeDiceBroadcaster } from "../application/dice-broadcast.js";
-import { makeDiceHandlers, type DiceHandlers } from "../application/dice-handlers.js";
+import {
+  DICE_ROLL_CAPACITY,
+  DICE_ROLL_REFILL_INTERVAL_MS,
+  makeDiceHandlers,
+  type DiceHandlers,
+} from "../application/dice-handlers.js";
+import { createTokenBucketLimiter } from "@tasuki/rate-limit";
 import type { DiceServerMsg } from "../ports/dice-server-msg.js";
 import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 
@@ -43,6 +49,13 @@ export function assembleDice(base: AssemblyBase, timer: TimerSide): DicePart {
     send,
     monotonicClock,
     random,
+    // 振るコマンドの枠。**ダイス専用の 1 本**（`base.rateLimiter`・ゲートは参加の総当たり用で、使い回さない）。
+    // 鍵は ルームコード:参加者 ID。エントリは満タンに戻ると limiter が捨てる（件数しきい値で掃除）ので、
+    // ルームの破棄・退出で消す口は持たない。
+    rollLimiter: createTokenBucketLimiter({
+      capacity: DICE_ROLL_CAPACITY,
+      refillPerSec: 1000 / DICE_ROLL_REFILL_INTERVAL_MS,
+    }),
   });
   return { layer, destroy: { dices } };
 }
