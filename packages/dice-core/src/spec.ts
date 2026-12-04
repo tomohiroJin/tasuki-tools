@@ -1,0 +1,59 @@
+/**
+ * 振る内容の検証・数え方・式の文字列化（#725）。
+ */
+
+import { err, ok, type Result } from "neverthrow";
+import type { DiceError } from "./errors.js";
+import { MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_TERMS } from "./limits.js";
+import { DICE_COLORS, DICE_SIDES, type RollSpec } from "./types.js";
+
+const fail = (code: DiceError["code"]): Result<RollSpec, DiceError> => err({ code });
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+/** D100 の 1 個は 10 の位と 1 の位の 2 個。 */
+export function physicalCountOf(spec: RollSpec): number {
+  return spec.terms.reduce((sum, t) => sum + t.count * (t.sides === 100 ? 2 : 1), 0);
+}
+
+/**
+ * 振る内容を検証する。wire から来た値（型を信用できない）も守る。
+ * 例外は投げない。
+ */
+export function validateSpec(spec: RollSpec): Result<RollSpec, DiceError> {
+  const raw: unknown = spec;
+  if (!isRecord(raw) || !Array.isArray(raw.terms) || raw.terms.length === 0) {
+    return fail("DICE_EMPTY");
+  }
+  if (raw.terms.length > MAX_TERMS) return fail("DICE_TOO_MANY");
+
+  for (const t of raw.terms as unknown[]) {
+    if (!isRecord(t)) return fail("DICE_EMPTY");
+    if (typeof t.count !== "number" || !Number.isInteger(t.count) || t.count < 1) {
+      return fail("DICE_EMPTY");
+    }
+    if (!(DICE_SIDES as readonly unknown[]).includes(t.sides)) return fail("DICE_INVALID_SIDES");
+    if (!(DICE_COLORS as readonly unknown[]).includes(t.color)) return fail("DICE_INVALID_COLOR");
+  }
+
+  if (physicalCountOf(spec) > MAX_PHYSICAL_DICE) return fail("DICE_TOO_MANY");
+
+  const m = raw.modifier;
+  if (typeof m !== "number" || !Number.isInteger(m) || Math.abs(m) > MAX_MODIFIER_ABS) {
+    return fail("DICE_INVALID_MODIFIER");
+  }
+  return ok(spec);
+}
+
+/** `2D6+1D4+2` の形に書く。修正値 0 は書かず、色は出さない。 */
+export function formatExpr(spec: RollSpec): string {
+  const body = spec.terms.map((t) => `${t.count}D${t.sides}`).join("+");
+  if (spec.modifier > 0) return `${body}+${spec.modifier}`;
+  if (spec.modifier < 0) return `${body}-${-spec.modifier}`;
+  return body;
+}
+
+/** 振りの演出の長さ（ms）。個数で単調に増える。仮の値で、3D の PR が実機で直す（設計 §11）。 */
+export function rollDurationMs(physicalCount: number): number {
+  return 1500 + 350 * physicalCount;
+}
