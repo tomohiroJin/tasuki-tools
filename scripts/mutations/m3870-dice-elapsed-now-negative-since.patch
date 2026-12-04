@@ -1,0 +1,22 @@
+# 変異 3870: dice-elapsed-now-negative-since
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 画面の経過で、負の「受け取ってからの時間」を 0 に直す下限（Math.max(0, …)）を外す（経過が受け取った値より戻る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3870-*.patch
+# 復元: git apply -R scripts/mutations/m3870-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -9,7 +9,7 @@
+
+ /** いまの経過（`durationMs` で頭打ち。負の時間は 0 として受け取った経過より戻さない） */
+ export function elapsedNow(roll: RollView, sinceReceivedMs: number): number {
+-  return Math.min(roll.durationMs, roll.elapsedMs + Math.max(0, sinceReceivedMs));
++  return Math.min(roll.durationMs, roll.elapsedMs + sinceReceivedMs);
+ }
+
+ /** 止まったか（経過が `durationMs` に届いた） */

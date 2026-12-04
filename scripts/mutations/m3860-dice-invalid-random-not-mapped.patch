@@ -1,0 +1,22 @@
+# 変異 3860: dice-invalid-random-not-mapped
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #725 乱数源の契約違反（DICE_INVALID_RANDOM）を INTERNAL_ERROR に写さず、そのまま利用者へ返す（乱数の故障の語が見える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3860-*.patch
+# 復元: git apply -R scripts/mutations/m3860-*.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -77,7 +77,7 @@
+
+   function failDomain(connId: string, code: DiceDomainErrorCode): void {
+     // 乱数源の契約違反は利用者の操作では起きない。内部の誤りとして返す（乱数の故障の語は見せない）。
+-    fail(connId, code === "DICE_INVALID_RANDOM" ? "INTERNAL_ERROR" : code);
++    fail(connId, code);
+   }
+
+   function handleDiceCommand(connId: string, cmd: DiceCommand): void {

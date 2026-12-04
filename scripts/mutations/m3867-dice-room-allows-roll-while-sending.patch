@@ -1,0 +1,22 @@
+# 変異 3867: dice-room-allows-roll-while-sending
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-room.test.tsx
+#
+# #725 「振る」を、押してから返事が届くまでの間（送信中）も押せるままにする（二重押しで 2 回送る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3867-*.patch
+# 復元: git apply -R scripts/mutations/m3867-*.patch
+diff --git a/apps/dice-web/src/screens/DiceRoom.tsx b/apps/dice-web/src/screens/DiceRoom.tsx
+--- a/apps/dice-web/src/screens/DiceRoom.tsx
++++ b/apps/dice-web/src/screens/DiceRoom.tsx
+@@ -55,7 +55,7 @@
+   }
+
+   // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
+-  const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
++  const rolling = view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false;
+   // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
+   const trays = view === null ? [] : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
+

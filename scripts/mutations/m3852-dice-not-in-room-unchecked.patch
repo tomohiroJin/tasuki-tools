@@ -1,0 +1,22 @@
+# 変異 3852: dice-not-in-room-unchecked
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #725 在席していない接続のコマンドを NOT_IN_ROOM で拒む確認を外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3852-*.patch
+# 復元: git apply -R scripts/mutations/m3852-*.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -84,7 +84,7 @@
+     // この接続が**ダイスとして**在席しているルームだけ（他のツールの接続は操作できない）。
+     const room = findRoomByToolConnection(deps.store, connId, TOOL_DICE);
+     const me = room === undefined ? undefined : findParticipantByConnId(room, connId);
+-    if (room === undefined || me === undefined) {
++    if (false) {
+       fail(connId, "NOT_IN_ROOM");
+       return;
+     }

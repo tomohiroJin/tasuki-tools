@@ -1,0 +1,22 @@
+# 変異 3838: dice-max-physical-off-by-one-reject
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/spec.test.ts
+#
+# #725 validateSpec の MAX_PHYSICAL_DICE の比較を 1 つ厳しくする（`>` を `>=`。上限ちょうどの 10 個を拒む）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3838-*.patch
+# 復元: git apply -R scripts/mutations/m3838-*.patch
+diff --git a/packages/dice-core/src/spec.ts b/packages/dice-core/src/spec.ts
+--- a/packages/dice-core/src/spec.ts
++++ b/packages/dice-core/src/spec.ts
+@@ -36,7 +36,7 @@
+     if (!(DICE_COLORS as readonly unknown[]).includes(t.color)) return fail("DICE_INVALID_COLOR");
+   }
+
+-  if (physicalCountOf(spec) > MAX_PHYSICAL_DICE) return fail("DICE_TOO_MANY");
++  if (physicalCountOf(spec) >= MAX_PHYSICAL_DICE) return fail("DICE_TOO_MANY");
+
+   const m = raw.modifier;
+   if (typeof m !== "number" || !Number.isInteger(m) || Math.abs(m) > MAX_MODIFIER_ABS) {

@@ -1,0 +1,22 @@
+# 変異 3863: dice-hidden-roll-ignores-missing-total
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 isHiddenRoll から「サーバーが投影で落とした（total が無い）」の条件を外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3863-*.patch
+# 復元: git apply -R scripts/mutations/m3863-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -24,7 +24,7 @@
+  * ログ（`RollLog`）と盤（`traysOf`）が同じ判定を使う。
+  */
+ export function isHiddenRoll(roll: RollView, viewerId: string): boolean {
+-  return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
++  return roll.secret && !roll.revealed && roll.by.id !== viewerId;
+ }
+
+ /**

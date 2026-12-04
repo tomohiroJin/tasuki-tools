@@ -1,0 +1,22 @@
+# 変異 3855: dice-send-current-projects-for-first-participant
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #725 参加・復帰した接続へ送る状態を、その接続の参加者でなく名簿の先頭の参加者の投影にする（あとから入った人へ漏れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3855-*.patch
+# 復元: git apply -R scripts/mutations/m3855-*.patch
+diff --git a/apps/tasuki-sync/src/application/dice-broadcast.ts b/apps/tasuki-sync/src/application/dice-broadcast.ts
+--- a/apps/tasuki-sync/src/application/dice-broadcast.ts
++++ b/apps/tasuki-sync/src/application/dice-broadcast.ts
+@@ -57,7 +57,7 @@
+         state = INITIAL_DICE_STATE;
+         deps.dices.put(roomCode, state);
+       }
+-      deps.send(connId, { type: "dice", state: toView(state, owner.id, deps.clock.now()) });
++      deps.send(connId, { type: "dice", state: toView(state, room.participants[0]!.id, deps.clock.now()) });
+     },
+   };
+ }

@@ -1,0 +1,22 @@
+# 変異 3864: dice-hidden-roll-trusts-server
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 isHiddenRoll から「他人の伏せた未公開の振り」の条件を外す（サーバーが誤って値を載せたら、画面がそのまま描く）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3864-*.patch
+# 復元: git apply -R scripts/mutations/m3864-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -24,7 +24,7 @@
+  * ログ（`RollLog`）と盤（`traysOf`）が同じ判定を使う。
+  */
+ export function isHiddenRoll(roll: RollView, viewerId: string): boolean {
+-  return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
++  return roll.total === undefined;
+ }
+
+ /**

@@ -1,0 +1,22 @@
+# 変異 3868: dice-trays-show-hidden-value
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 traysOf で、他人の伏せた未公開の振りの出目を null にする判定を外す（値が載っていればそのまま盤に出る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3868-*.patch
+# 復元: git apply -R scripts/mutations/m3868-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -48,7 +48,7 @@
+       key: roll.id,
+       owner: roll.by.name,
+       dice: roll.dice.map(
+-        (die): StageDie => ({ sides: die.sides, color: die.color, value: isHiddenRoll(roll, view.you) ? null : (die.value ?? null) }),
++        (die): StageDie => ({ sides: die.sides, color: die.color, value: die.value ?? null }),
+       ),
+       durationMs: roll.durationMs,
+       elapsedMs: elapsedNow(roll, sinceReceivedMs),

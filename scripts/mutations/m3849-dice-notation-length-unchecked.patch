@@ -1,0 +1,21 @@
+# 変異 3849: dice-notation-length-unchecked
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/notation.test.ts
+#
+# #725 記法の長さの上限（MAX_NOTATION_LENGTH）の確認を外す（長い文字列を読まずに拒む守りが消える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3849-*.patch
+# 復元: git apply -R scripts/mutations/m3849-*.patch
+diff --git a/packages/dice-core/src/notation.ts b/packages/dice-core/src/notation.ts
+--- a/packages/dice-core/src/notation.ts
++++ b/packages/dice-core/src/notation.ts
+@@ -18,7 +18,6 @@
+
+ /** 記法の文字列を読む。例外は投げない。 */
+ export function parseNotation(text: string): Result<RollSpec, DiceError> {
+-  if (text.length > MAX_NOTATION_LENGTH) return invalid();
+
+   const compact = text.replace(/[ \t\r\n]+/g, "").toUpperCase();
+   const m = NOTATION.exec(compact);

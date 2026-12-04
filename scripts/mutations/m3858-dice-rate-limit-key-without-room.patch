@@ -1,0 +1,22 @@
+# 変異 3858: dice-rate-limit-key-without-room
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #725 振るコマンドの枠の鍵からルームコードを外す（参加者 ID だけ。別のルームの同じ参加者が枠を食い合う）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3858-*.patch
+# 復元: git apply -R scripts/mutations/m3858-*.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -95,7 +95,7 @@
+     // 振るコマンドだけに枠を掛ける（`dice.reveal` には掛けない）。鍵は IP でなくルーム + 参加者
+     // （同じ事務所の人たちが 1 つの枠を食い合わない）。**判定 → 振る → 成功したときだけ消費**の順
+     // （`DICE_STILL_ROLLING` などで拒まれた振りは枠を減らさない）。
+-    const limitKey = `${room.code}:${me.id}`;
++    const limitKey = `${me.id}`;
+     if (cmd.command === "dice.roll" && rollLimiter.shouldReject(limitKey, now)) {
+       fail(connId, "RATE_LIMITED");
+       return;

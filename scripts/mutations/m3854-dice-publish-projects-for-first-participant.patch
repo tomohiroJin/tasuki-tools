@@ -1,0 +1,22 @@
+# 変異 3854: dice-publish-projects-for-first-participant
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #725 配信で、各接続へその接続の参加者でなく名簿の先頭の参加者の投影を送る（他人の伏せた出目が漏れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3854-*.patch
+# 復元: git apply -R scripts/mutations/m3854-*.patch
+diff --git a/apps/tasuki-sync/src/application/dice-broadcast.ts b/apps/tasuki-sync/src/application/dice-broadcast.ts
+--- a/apps/tasuki-sync/src/application/dice-broadcast.ts
++++ b/apps/tasuki-sync/src/application/dice-broadcast.ts
+@@ -42,7 +42,7 @@
+       for (const p of room.participants) {
+         for (const [connId, tool] of p.connections) {
+           if (tool !== TOOL_DICE) continue;
+-          deps.send(connId, { type: "dice", state: toView(state, p.id, now) });
++          deps.send(connId, { type: "dice", state: toView(state, room.participants[0]!.id, now) });
+         }
+       }
+     },

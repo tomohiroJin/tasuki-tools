@@ -1,0 +1,22 @@
+# 変異 3843: dice-log-trim-off-by-one
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/dice.test.ts
+#
+# #725 LOG_LIMIT で古い振りを落とす位置を 1 件ずらす（LOG_LIMIT + 1 件残る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3843-*.patch
+# 復元: git apply -R scripts/mutations/m3843-*.patch
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -96,7 +96,7 @@
+     revealed: false,
+     startedAt: input.now,
+   };
+-  return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made].slice(-LOG_LIMIT) });
++  return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made].slice(-LOG_LIMIT - 1) });
+ }
+
+ export function reveal(

@@ -1,0 +1,22 @@
+# 変異 3861: dice-log-shows-unsettled-rolls
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-log.test.tsx
+#
+# #725 ログの行を、止まるまで待たずに出す（isSettled の条件を外す。転がっている最中に出目と合計が見える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3861-*.patch
+# 復元: git apply -R scripts/mutations/m3861-*.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -50,7 +50,7 @@
+ }
+
+ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion }: RollLogProps) {
+-  const shown = [...rolls].reverse().filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
++  const shown = [...rolls].reverse().filter(() => true);
+   return (
+     <section className="dice-log ui-stack" aria-labelledby="dice-log-heading">
+       <h2 id="dice-log-heading">{LOG_HEADING}</h2>

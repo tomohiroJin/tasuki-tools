@@ -1,0 +1,22 @@
+# 変異 3853: dice-by-name-from-connection
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #725 振りの名前を名簿の表示名でなく接続 ID から作る（名簿から引く決まりを破る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3853-*.patch
+# 復元: git apply -R scripts/mutations/m3853-*.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -103,7 +103,7 @@
+     const result =
+       cmd.command === "dice.roll"
+         ? roll(base, {
+-            by: { id: me.id, name: me.displayName },
++            by: { id: me.id, name: connId },
+             spec: { terms: cmd.terms, modifier: cmd.modifier },
+             secret: cmd.secret,
+             now,

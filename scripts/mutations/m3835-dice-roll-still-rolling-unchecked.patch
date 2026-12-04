@@ -1,0 +1,22 @@
+# 変異 3835: dice-roll-still-rolling-unchecked
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/dice.test.ts
+#
+# #725 roll で、同じ人の直前の振りが転がっている間は DICE_STILL_ROLLING で拒む確認を外す（連打で振り直せる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3835-*.patch
+# 復元: git apply -R scripts/mutations/m3835-*.patch
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -75,7 +75,7 @@
+   const spec = normalize(valid.value);
+
+   const previous = [...s.rolls].reverse().find((r) => r.by.id === input.by.id);
+-  if (previous !== undefined && isRolling(previous, input.now)) return fail("DICE_STILL_ROLLING");
++  if (previous !== undefined && false) return fail("DICE_STILL_ROLLING");
+
+   const dice: RolledDie[] = [];
+   for (const t of spec.terms) {
