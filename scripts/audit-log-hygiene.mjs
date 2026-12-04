@@ -73,6 +73,8 @@ export const SCANNED_PACKAGES = [
   "packages/checkin-core",
   // うちわけの文脈（#476）。
   "packages/track-core",
+  // ダイスの文脈（#725）。
+  "packages/dice-core",
   "packages/protocol",
   "packages/rate-limit",
   "packages/room-core",
