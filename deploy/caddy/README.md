@@ -19,7 +19,7 @@ import で切り離す**。アプリを増やしてもホストの `Caddyfile` �
         ├── 60-agenda.conf           # deploy/agenda/caddy/（#429 の配布で設置。順序は deploy/agenda/NOTES.md）
         ├── 70-checkin.conf          # deploy/checkin/caddy/（#406 の配布で設置。順序は deploy/checkin/NOTES.md）
         ├── 80-track.conf            # deploy/track/caddy/（#476 の配布で設置する。順序は deploy/track/NOTES.md）
-        ├── 80-dice.conf             # deploy/dice/caddy/（#725。配布の順序は deploy/dice/NOTES.md を後の PR で足す）
+        ├── 85-dice.conf             # deploy/dice/caddy/（#725。配布の順序は deploy/dice/NOTES.md を後の PR で足す）
         └── 90-landing.conf          # deploy/landing/caddy/（包括フォールバック）
 ```
 

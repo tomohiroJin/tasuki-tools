@@ -50,7 +50,7 @@ describe('FRAGMENT_SOURCES とディスク上の断片の一致', () => {
     // #429 で 60-agenda.conf が加わり、6 本 → 7 本になった。
     // #406 で 70-checkin.conf が加わり、7 本 → 8 本になった。
     // #476 で 80-track.conf が加わり、8 本 → 9 本になった。
-    // #725 で 80-dice.conf が加わり、9 本 → 10 本になった。
+    // #725 で 85-dice.conf が加わり、9 本 → 10 本になった。
     expect(onDisk).toHaveLength(10);
   });
 

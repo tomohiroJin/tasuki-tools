@@ -68,7 +68,7 @@ export const FRAGMENT_SOURCES: readonly string[] = [
   // #476
   'deploy/track/caddy/80-track.conf',
   // #725
-  'deploy/dice/caddy/80-dice.conf',
+  'deploy/dice/caddy/85-dice.conf',
   'deploy/landing/caddy/90-landing.conf',
 ].map((rel) => path.join(REPO_ROOT, rel));
 

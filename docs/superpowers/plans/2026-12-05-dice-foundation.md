@@ -72,7 +72,7 @@
 | `apps/tasuki-sync/src` の一覧（`tool-id.ts`・`raw-tools.ts`・`log/vocabulary.ts`・`destroy-room.ts`・`create-sync-server.ts`） | 変更 | 道具を足す手順 1〜5（`raw-tools.ts` の docstring） |
 | `apps/dice-web` | 新規 | 最小の画面（式の入力・伏せ振り・数字の盤・ログ）・同期フック |
 | `apps/dice-web/src/stage/types.ts`・`NumbersStage.tsx` | 新規 | 舞台の型（設計 §6.3）と、数字だけを出す部品 |
-| `deploy/dice/`（`app.env`・`caddy/80-dice.conf`）・`e2e`（`harness/paths.ts`・`specs/dice.spec.ts`・`support/dice.ts` ほか一覧） | 新規／変更 | E2E の Caddy 越しに `/dice/` を出すのに要る分だけ |
+| `deploy/dice/`（`app.env`・`caddy/85-dice.conf`）・`e2e`（`harness/paths.ts`・`specs/dice.spec.ts`・`support/dice.ts` ほか一覧） | 新規／変更 | E2E の Caddy 越しに `/dice/` を出すのに要る分だけ |
 | `scripts/audit-*.mjs`・`scripts/lib/layer-direction.mjs`・`scripts/lib/mutation-declarations/`・`scripts/mutations/`・`turbo.json` | 変更 | 監査の列挙・変異・タスクの定義 |
 | `docs/adr/00NN-dice.md`・`docs/adr/0011`・`0017`・`0018`・`docs/adr/README.md`・`docs/adr/addenda.md`・`docs/guides/architecture.md`・`docs/guides/procedures/live-check.md` | 新規／変更 | 決定と文書 |
 
@@ -237,7 +237,7 @@ export function traysOf(view: DiceView, sinceReceivedMs: number): StageTray[];  
 - ADR を 1 本起こす（番号は起こす時点の次の空き。2026-12-05 の時点では 0039。`docs/adr/template.md`）。**ステータスは Proposed**。決めることは設計 §9 の D-ADR。cannon-es の保守の実測（設計 §7.1）と逃げ道を書く
 - `docs/adr/0011` に追記（伏せた出目・表示名がログに載ること）・`docs/adr/0017` に 9 つ目の文脈・`docs/adr/0018` に `/dice/`。`docs/adr/README.md`・`docs/adr/addenda.md`・`docs/guides/architecture.md`（層の表・用語集）を合わせる。**追記もステータスは Proposed**
 - `docs/guides/procedures/live-check.md` のポートの一覧と `ss` の式に `5181` を足す（式の `517[3-9]|5180` を現物で確かめて直す）
-- `deploy/dice/app.env`・`deploy/dice/caddy/80-dice.conf`（`deploy/track/` を写す）。`packages/dev-hub-redirect`・`apps/landing/vite.config.ts` の一覧に、dev で `/dice/` へ届くのに要る行を足す。**玄関の札・小道具・在席の名前は足さない**（外回りの PR）
+- `deploy/dice/app.env`・`deploy/dice/caddy/85-dice.conf`（`deploy/track/` を写す。番号は空き番号の 85）。`packages/dev-hub-redirect`・`apps/landing/vite.config.ts` の一覧に、dev で `/dice/` へ届くのに要る行を足す。**玄関の札・小道具・在席の名前は足さない**（外回りの PR）
 - `node scripts/check-links.mjs`・`node scripts/audit-plan-gate.mjs`・`node scripts/audit-agent-entries.mjs` を流す
 
 ### Task 6: E2E と実画面
