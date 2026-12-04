@@ -27,7 +27,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 - 同期サーバーは `apps/tasuki-sync` の 1 本です（経緯は `docs/adr/0004` の追記（2026-09-08・#95 S2））。
 - `docs/timer/adr/README.md` は「TDD Mob Pro Timer の重要な設計判断」を対象と宣言しているため、
   横断的な判断はそちらに入れません。
-- お題・ルーレット・進行タイマー・チェックイン・うちわけ・玄関（landing）には、アプリごとの ADR の置き場が今はありません。
+- お題・ルーレット・進行タイマー・チェックイン・うちわけ・ダイス・玄関（landing）には、アプリごとの ADR の置き場が今はありません。
   これらの道具ごとの決定は、このディレクトリにあります（下の「文脈（道具）ごとの決定」「入口と URL」）。ドメインの表現の記録もその ADR に書きます（`docs/adr/0016` の追記（2026-11-30・#723））。
 
 **採番は各ディレクトリで独立**です。参照するときは `docs/adr/0001` のように
@@ -67,6 +67,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 - [0027](./0027-agenda-timer.md) — 進行タイマー
 - [0028](./0028-checkin-cards.md) — チェックイン（会の始まりと終わりの札）
 - [0038](./0038-track-uchiwake.md) — うちわけ（作業の内訳の記録）
+- [0039](./0039-dice.md) — ダイス（全員が同じ出目を見る。**Proposed**）
 - 道具が足すデータの分類と脅威表の射程は [0011](./0011-threat-model-and-data-classification.md) の追記にあります
 - timer・poker に閉じた決定は [`docs/timer/adr/`](../timer/adr/README.md)・[`docs/poker/adr/`](../poker/adr/README.md)
 - ガイド: [`architecture.md`](../guides/architecture.md)・[`product-positioning.md`](../guides/product-positioning.md)
@@ -140,14 +141,14 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0008](./0008-dependency-supply-chain.md) | 依存の供給網対策 | Accepted | 決定の一部（CI の `audit`）を 0024 が置換（#334 の追記） |
 | [0009](./0009-ci-scope-and-checks.md) | CI が守る範囲と検査の配置 | Accepted | ジョブの構成は追記で変わっている（#334 は 0024、#481 は 0029） |
 | [0010](./0010-trust-policy.md) | trustPolicy による信頼証跡の降格拒否 | Accepted | |
-| [0011](./0011-threat-model-and-data-classification.md) | 脅威モデルとデータ分類 | Accepted | 本文は改訂を重ねている（冒頭のステータスの行に履歴）。追記（#638・#476・#476 第 2 段・#671・#672）は見出しに Accepted |
+| [0011](./0011-threat-model-and-data-classification.md) | 脅威モデルとデータ分類 | Accepted | 本文は改訂を重ねている（冒頭のステータスの行に履歴）。追記（#638・#476・#476 第 2 段・#671・#672）は見出しに Accepted。追記（#725）は Proposed |
 | [0012](./0012-logging-secrets-and-disclosure.md) | ログ・秘密・開示の取り扱い | Accepted | 追記（#459・#638）は見出しに Accepted |
 | [0013](./0013-pr-granularity.md) | PR の粒度 — 既定は 1 Issue = 1 PR | Accepted | |
 | [0014](./0014-scan-target-integrity.md) | 検査の走査対象は宣言と実体の照合で決める | Accepted | |
 | [0015](./0015-web-layer-structure.md) | web 層は「純粋関数・同期フック・画面」に責務を分ける | Accepted | 追記（#598・#592・#723）も Accepted。#723 はアプリをまたぐ純粋判断と端末 I/O の共有先（`@tasuki/web-kit/pure`・`@tasuki/web-kit/device`）。適用範囲の正本は 0019 |
 | [0016](./0016-core-domain-representation.md) | ドメインの表現は選択制とし、揃える点を定める | Accepted | 追記（#600）は Rejected。追記（#723。決定 1 の記録先の読み方）は Accepted |
-| [0017](./0017-bounded-contexts-and-packages.md) | 文脈を 3 つに割り、メンバーシップを上流に置く | Accepted | 文脈は追記で増えている（題の数は採択時のもの）。追記（#599・#476）も Accepted |
-| [0018](./0018-single-entry-and-url-scheme.md) | 入口を LP に一本化し、URL 体系を揃える | Accepted | 追記（#638・#476）も Accepted |
+| [0017](./0017-bounded-contexts-and-packages.md) | 文脈を 3 つに割り、メンバーシップを上流に置く | Accepted | 文脈は追記で増えている（題の数は採択時のもの）。追記（#599・#476）も Accepted。追記（#725）は Proposed |
+| [0018](./0018-single-entry-and-url-scheme.md) | 入口を LP に一本化し、URL 体系を揃える | Accepted | 追記（#638・#476）も Accepted。追記（#725）は Proposed |
 | [0019](./0019-web-layer-scope-includes-landing.md) | web 層の規範の適用範囲に `apps/landing` を含める | Accepted | |
 | [0020](./0020-invite-browser-operations.md) | 招待のブラウザ操作を共有フックに集める | Accepted | 決定の一部（スタイル）を 0022 が置換（#320 の追記）。#447 の追記がルームの見出しの扱いを変えた |
 | [0021](./0021-topic-as-shared-context.md) | お題を 4 つ目の文脈にし、ルームの全接続へ同じフレームで配る | Accepted | 決定 7 の一部を追記（#371）が改めた |
@@ -168,6 +169,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0036](./0036-dock-grid-layout.md) | 下端に留める帯は 40rem 未満で 2 列の格子に並べる | Accepted | 0025 決定 5 の帯の部分を置換 |
 | [0037](./0037-agent-guard-beyond-production.md) | AI の事故を止める歯止めを、本番デプロイの外へ広げる | Accepted | 追記（#612・#603）は決定 3 の本文の中にある |
 | [0038](./0038-track-uchiwake.md) | 作業の内訳の記録（うちわけ）を 8 つ目の文脈にし、時刻軸を単調時計で持ち、誰が操作したかを持たない | Accepted | 追記（#476 第 2 段）も Accepted |
+| [0039](./0039-dice.md) | ダイスを 9 つ目の文脈にし、出目をサーバーが決め、伏せた出目を受け手ごとの投影で守り、3D は CSP を変えずに描く | Proposed | 採択は人が行う。3D の PR は採択の後に依存（three・cannon-es）を足す。0011・0017・0018 の追記（#725）も Proposed |
 
 ## 追記の索引
 
