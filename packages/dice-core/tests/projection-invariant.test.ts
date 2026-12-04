@@ -77,7 +77,11 @@ const checkState = (s: DiceState, clock: Clock, label: string): void => {
       if (hidden) {
         reach.hiddenViews++;
         if (text.includes('"value"') || text.includes('"total"')) expect(text, `${label} ${viewer} ${r.id} 漏れ`).not.toMatch(/"(value|total)"/);
-        if ("total" in v || v.dice.some((d) => "value" in d)) expect(v, `${label} キーの存在`).not.toHaveProperty("total");
+        // undefined の代入も許さない（JSON には出ないので、キーの有無を直接見る）
+        if ("total" in v) expect("total" in v, `${label} ${viewer} ${r.id} total のキー`).toBe(false);
+        v.dice.forEach((d, k) => {
+          if ("value" in d) expect("value" in d, `${label} ${viewer} ${r.id} dice[${k}] の value のキー`).toBe(false);
+        });
       } else {
         if (r.secret && r.by.id === viewer && !r.revealed) reach.ownSecretViews++;
         if (r.secret && r.revealed && r.by.id !== viewer) reach.revealedSecretViews++;

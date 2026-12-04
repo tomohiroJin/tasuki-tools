@@ -52,6 +52,22 @@ describe("toView", () => {
     expect(v.revealed).toBe(true);
   });
 
+  it("名前を変えて振り直しても、投影の前の振りの by.name は振った時点のまま", () => {
+    const first = rolled(true);
+    const later = roll(first, { by: { id: alice.id, name: "アリス改" }, spec, secret: false, now: 1000 + dur, randomInt: () => 0 })._unsafeUnwrap();
+    expect(toView(later, "p-bob", 1000 + dur).rolls.map((r) => r.by.name)).toEqual(["アリス", "アリス改"]);
+  });
+
+  it("部外者が公開しようとして失敗しても、伏せた振りは本人以外の投影で伏せたまま", () => {
+    const s = rolled(true);
+    const attempt = reveal(s, { rollId: "r1", by: "p-outsider", now: 1000 + dur });
+    expect(attempt._unsafeUnwrapErr()).toEqual({ code: "ROLL_NOT_YOURS" });
+    const v = toView(s, "p-bob", 1000 + dur).rolls[0]!;
+    expect("total" in v).toBe(false);
+    for (const d of v.dice) expect("value" in d).toBe(false);
+    expect(v.revealed).toBe(false);
+  });
+
   it("入力の状態は変えない", () => {
     const s = rolled(true);
     const before = JSON.stringify(s);

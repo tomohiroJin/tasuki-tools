@@ -92,12 +92,39 @@ describe("roll", () => {
     expect(r._unsafeUnwrapErr()).toEqual({ code: "DICE_INVALID_RANDOM" });
   });
 
-  it("乱数が途中で壊れても状態は変わらない", () => {
+  it("乱数が途中で壊れたら DICE_INVALID_RANDOM を返し、状態は進まない", () => {
     const base = mustRoll(INITIAL_DICE_STATE);
-    const r = roll(base, { by: bob, spec: d6x2, secret: false, now: 0, randomInt: seq([0, 9]).randomInt });
-    expect(r.isErr()).toBe(true);
-    expect(base.rolls).toHaveLength(1);
-    expect(base.nextSeq).toBe(2);
+    const snapshot = JSON.stringify(base);
+    const broken = seq([0, 9, 0]);
+    const r = roll(base, { by: bob, spec: d6x2, secret: false, now: 0, randomInt: broken.randomInt });
+    expect(r._unsafeUnwrapErr()).toEqual({ code: "DICE_INVALID_RANDOM" });
+    // 2 個目（9 は 6 面の範囲外）まで引いたところで止まる
+    expect(broken.asked).toEqual([6, 6]);
+    expect(JSON.stringify(base)).toBe(snapshot);
+    // 続けて正常に振ると、番号は進んでいない（r1 の次の r2）
+    const next = mustRoll(base, { by: bob, spec: d6x2, values: [0, 0] });
+    expect(next.rolls.map((x) => x.id)).toEqual(["r1", "r2"]);
+    expect(next.nextSeq).toBe(3);
+  });
+
+  it("最初の振りが壊れた乱数で失敗しても、次の振りは r1 になる", () => {
+    const failed = roll(INITIAL_DICE_STATE, { by: alice, spec: d20, secret: false, now: 0, randomInt: () => 99 });
+    expect(failed.isErr()).toBe(true);
+    expect(mustRoll(INITIAL_DICE_STATE).rolls[0]!.id).toBe("r1");
+  });
+
+  it("名前を変えて振り直しても、前の振りの by.name は振った時点のまま", () => {
+    const renamed = { id: alice.id, name: "アリス改" };
+    let s = mustRoll(INITIAL_DICE_STATE, { by: alice, now: 0 });
+    s = mustRoll(s, { by: renamed, now: 100_000 });
+    expect(s.rolls.map((r) => r.by.name)).toEqual(["アリス", "アリス改"]);
+  });
+
+  it("2 人が続けて振ると、by.id は届いた順に並ぶ", () => {
+    let s = mustRoll(INITIAL_DICE_STATE, { by: bob, now: 0 });
+    s = mustRoll(s, { by: alice, now: 1 });
+    s = mustRoll(s, { by: bob, now: 100_000 });
+    expect(s.rolls.map((r) => r.by.id)).toEqual([bob.id, alice.id, bob.id]);
   });
 
   it("LOG_LIMIT を超えたら古いものから落とし、id は再利用しない", () => {
@@ -167,6 +194,13 @@ describe("reveal", () => {
     expect(next.rolls[0]).toMatchObject({ revealed: true, secret: true, startedAt: 0 });
     expect(next.rolls).toHaveLength(1);
     expect(next.nextSeq).toBe(s.nextSeq);
+    expect(s.rolls[0]!.revealed).toBe(false);
+  });
+
+  it("ログに一度も出ない部外者も公開できず、状態は変わらない", () => {
+    const s = secretState();
+    const r = reveal(s, { rollId: "r1", by: "p-outsider", now: dur });
+    expect(r._unsafeUnwrapErr()).toEqual({ code: "ROLL_NOT_YOURS" });
     expect(s.rolls[0]!.revealed).toBe(false);
   });
 
