@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import type { DiceCommand, DiceView } from "@tasuki/dice-core";
 import {
   LiveSetupError,
-  createRoom,
+  joinRoom,
   startLiveSyncServer,
   type DiceReceived,
   type LiveDiceClient,
@@ -221,9 +221,12 @@ describe("転がっている間の連続と、途中から入った接続", () =
 
 describe("改名と退出", () => {
   it("振った人が改名しても前の振りの名前はそのまま。退出した後も、伏せた振りは他人のフレームで伏せたまま", async () => {
-    // Given: timer の入口で作ったルームに、ダイスの 2 人が居る。いずみが伏せて振る
+    // Given: ハブで作ったルームに、timer の接続（改名・退出の操作役）とダイスの 2 人が居る。いずみが伏せて振る。
+    // 名簿の変化はハブの接続へ届く roster で待つ（固定の待ちを置かない）
+    const hub = await server.connectHub("hub");
+    const created = { code: await hubCreate(hub, "モブ", "あや") };
     const owner = await server.connect("owner");
-    const created = await createRoom(owner, "あや");
+    await joinRoom(owner, created.code, "かんり");
     const a = await server.connectDice("a");
     const ja = await diceJoin(a, created.code, "いずみ");
     const b = await server.connectDice("b");
@@ -233,10 +236,13 @@ describe("改名と退出", () => {
 
     // When: いずみを改名する（名簿の表示名が変わる）→ かえでが振る
     owner.send({ command: "participant.rename", participantId: ja.participantId, displayName: "いずみ改" });
-    await Bun.sleep(300);
-    // 改名が名簿に届いたことを確かめる（届いていなければ、下の「名前はそのまま」が恒真になる）
-    const renamed = server.store.get(created.code)?.participants.find((p) => p.id === ja.participantId);
-    expect(renamed?.displayName).toBe("いずみ改");
+    // 改名が名簿に届いたことを待つ（届いていなければ、下の「名前はそのまま」が恒真になる）
+    await hub.take(
+      (m) =>
+        m.type === "roster" &&
+        m.room.participants.some((p) => p.participantId === ja.participantId && p.displayName === "いずみ改"),
+      "改名の名簿",
+    );
     b.send(roll(1, false));
     const afterRename = viewOf(await b.take(isDiceWith((v) => v.rolls.length === 2), "改名の後の振り"));
 
@@ -245,21 +251,23 @@ describe("改名と退出", () => {
 
     // When: いずみを退出させ、かえでがもう一度（転がり終わるのを待たずに別の人として）新しい接続で入る
     owner.send({ command: "participant.remove", participantId: ja.participantId });
-    await Bun.sleep(300);
-    expect(server.store.get(created.code)?.participants.some((p) => p.id === ja.participantId)).toBe(false);
+    // 退出が名簿に届いたことを待つ（名簿に居ない人の振りを見る場面になっていること）
+    await hub.take(
+      (m) => m.type === "roster" && !m.room.participants.some((p) => p.participantId === ja.participantId),
+      "退出の名簿",
+    );
     const c = await server.connectDice("c");
     await diceJoin(c, created.code, "ひかり");
     await settle(c);
 
-    // Then: 伏せたまま
-    for (const raw of diceRaw(c)) {
-      const state = (JSON.parse(raw) as { state: DiceView }).state;
-      const hidden = state.rolls.find((r) => r.by.name === "いずみ");
-      if (hidden !== undefined) {
-        expect(JSON.stringify(hidden)).not.toContain("\"value\"");
-        expect(JSON.stringify(hidden)).not.toContain("\"total\"");
-      }
+    // Then: いずみの振りを含むフレームが 1 つ以上あり（空振りにしない）、そのすべてで伏せたまま
+    const withHidden = diceRaw(c)
+      .map((raw) => (JSON.parse(raw) as { state: DiceView }).state)
+      .flatMap((state) => state.rolls.filter((r) => r.by.name === "いずみ"));
+    expect(withHidden.length).toBeGreaterThan(0);
+    for (const hidden of withHidden) {
+      expect(JSON.stringify(hidden)).not.toContain("\"value\"");
+      expect(JSON.stringify(hidden)).not.toContain("\"total\"");
     }
-    expect(diceRaw(c).length).toBeGreaterThan(0);
   });
 });
