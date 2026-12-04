@@ -96,8 +96,8 @@ bash -c 'set -euo pipefail; targets="$(node scripts/list-scan-targets.mjs shell)
 
 - **一覧**（3 つの置き場 `docs/adr/`・`docs/timer/adr/`・`docs/poker/adr/` の `README.md`）: 表の行と `NNNN-….md` が 1 対 1・題が H1（`# ADR-NNNN: 題`）と同じ・
   ステータスの語が ADR の冒頭の行と同じ。比べるのは先頭の語（`Accepted`・`Proposed`・`Rejected`・`Superseded`）と、`Superseded by` なら置換先までです。
-  後ろの括弧書き（日付・誰が採択したか）は比べません
-- **主題別の地図**（`docs/adr/README.md`）: `docs/adr/` の全 ADR が 1 回以上出ること。地図の範囲は `## 主題別の地図` の見出しから次の `## ` まで
+  後ろの括弧書き（日付・誰が採択したか）は比べません。語の後ろに続けてよいのは括弧書きだけで、括弧なしの字（`Accepted → Rejected`）は読めない字として赤になります
+- **主題別の地図**（`docs/adr/README.md`）: `docs/adr/` の全 ADR が 1 回以上出ること。数えるのは `[NNNN](./NNNN-….md)` の形のリンク（字は番号・宛先にアンカーなし）。地図の範囲は `## 主題別の地図` の見出しから次の `## ` まで
 - **追記の索引**（`docs/adr/addenda.md`）: ADR の追記の見出し（`##`〜`####` で、追記・改定・実施状況・更新・却下の理由で始まるか、「訂正（」を含むもの）が、
   その ADR の節（`## NNNN 題`）に、その見出しを指す行（`- [見出しの字](./NNNN-….md#アンカー)`）として 1 つあること。行の字は指す先の見出しの字と同じ、
   アンカーはリンク検査と同じ規則（`scripts/check-links.mjs` の `listHeadings`）で比べます。見出しにコード（バッククォート）を含むものは、

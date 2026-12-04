@@ -116,7 +116,7 @@ export function classifyAdrDirFiles(decl, trackedDocs) {
  * ステータスの字を、比べる値に読む。読めなければ `null`。
  *
  * **比べるのは先頭の語（Accepted・Proposed・Rejected・Superseded。`docs/adr/template.md` の値）と、`Superseded by` なら置換先まで。**
- * 後ろの括弧書き（日付・誰が採択したか・「0005 を置換」）は比べない。ADR の冒頭の行はここに経緯を長く書き、
+ * 後ろの括弧書き（日付・誰が採択したか・「0005 を置換」）は比べない。語の後ろに続けてよいのは括弧書きだけで、括弧なしの字が続けば読めない。ADR の冒頭の行はここに経緯を長く書き、
  * 一覧はそれを写さない（索引は中身を写さない）ので、括弧まで比べると全行が食い違う。
  * 逆に語だけにすると、`Superseded by 0008` を `Superseded by 0007` と書き違えても通るので、置換先は比べる。
  *
@@ -130,7 +130,8 @@ export function classifyAdrDirFiles(decl, trackedDocs) {
 export function parseStatus(text, dir) {
   const m = /^\**(Accepted|Proposed|Rejected|Superseded)\**(?![A-Za-z])(.*)$/.exec(text.trim());
   if (!m) return null;
-  if (m[1] !== "Superseded") return { kind: m[1] };
+  // 後ろに続けてよいのは括弧書きだけ。括弧なしの字（「Accepted → Rejected」）は、後ろに別のステータスを書けてしまうので読めない字にする
+  if (m[1] !== "Superseded") return /^\s*(?:[（(].*)?$/.test(m[2]) ? { kind: m[1] } : null;
   const by = /^\s+by\s+(.*)$/.exec(m[2]);
   if (!by) return null;
   const link = /^\[[^\]]*\]\(([^)\s]+)\)/.exec(by[1]);

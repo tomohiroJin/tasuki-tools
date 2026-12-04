@@ -87,6 +87,16 @@ describe("parseStatus（ステータスの語と、置換先）", () => {
     assert.equal(parseStatus("Superseded by 後継", DIR), null);
     assert.equal(parseStatus("", DIR), null);
   });
+
+  test("語の後ろに括弧書きでない字が続くものは null（別のステータスを後ろに書いても通さない）", () => {
+    // Given: 先頭の語は読めるが、後ろに括弧なしで別の語が続く字（#723 のレビュー）
+    // When / Then
+    assert.equal(parseStatus("Accepted → Rejected", DIR), null);
+    assert.equal(parseStatus("Accepted / Superseded by 0019", DIR), null);
+    assert.equal(parseStatus("Proposed Accepted", DIR), null);
+    // 空白を挟んだ括弧書きは読める
+    assert.deepEqual(parseStatus("Accepted (2026-08-09)", DIR), { kind: "Accepted" });
+  });
 });
 
 describe("parseAdrHeader（H1 と冒頭のステータスの行）", () => {
