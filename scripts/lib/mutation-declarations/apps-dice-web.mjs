@@ -103,4 +103,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/numbers-stage.test.tsx"],
     note: RESERVED_3830_3899 + " " + "#725。止まったはずの札の数字が 1 区切り遅れて出る。",
   },
+  {
+    id: 3874,
+    label: "動きを減らす設定のとき traysOf へ渡す経過を、無限大でなく通常の経過（since）にする",
+    patch: "m3874-dice-reduced-motion-trays-finite.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-room.test.tsx"],
+    note: RESERVED_3830_3899 + " " + "#725 のレビュー。動きを減らす設定でも、受け取った直後の盤が待ちの表示のままになる。",
+  },
 ];

@@ -1636,7 +1636,7 @@ export const PKG_MUTATIONS = [
     patch: "m3858-dice-rate-limit-key-without-room.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-handlers.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725。別のルームの同じ参加者 ID が枠を食い合う。",
+    note: RESERVED_3830_3899 + " " + "#725。別のルームの同じ参加者 ID が枠を食い合う。参加者 ID は入るたびに作られるので別のルームで同じ ID が出ることは実質無く、この変異は試験で同じ ID を作ったときにだけ検出される（鍵にルームを含めるのは守りを重ねるため）。",
   },
   {
     id: 3859,
@@ -1653,5 +1653,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-handlers.test.ts"],
     note: RESERVED_3830_3899 + " " + "#725。乱数の故障の語が利用者に見える。",
+  },
+  {
+    id: 3873,
+    label: "ダイスの配信で、宛先をダイスの接続に絞る判定（tool !== TOOL_DICE なら飛ばす）を外す",
+    patch: "m3873-dice-broadcast-tool-filter.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-broadcast.test.ts"],
+    note: RESERVED_3830_3899 + " " + "#725 のレビュー。ハブ・timer など、ダイスでない接続へ dice フレームが届く（軽い単体で守る。実 WS の試験は重い）。",
   },
 ];
