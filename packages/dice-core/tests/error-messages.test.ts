@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DICE_ERROR_CODES, diceErrorMessageFor } from "../src/index.js";
+import { DICE_ERROR_CODES, MAX_MODIFIER_ABS, diceErrorMessageFor } from "../src/index.js";
 
 /** 同期サーバーの正本（`apps/tasuki-sync/src/application/connection-errors.ts`）を書き写したもの。 */
 const CONNECTION_TEXT = {
@@ -27,6 +27,11 @@ describe("ダイスのエラーの文言", () => {
   it("文言は互いに違う", () => {
     const texts = DICE_ERROR_CODES.map(diceErrorMessageFor);
     expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it("DICE_INVALID_MODIFIER は足す側・引く側の上限を MAX_MODIFIER_ABS から作る", () => {
+    expect(diceErrorMessageFor("DICE_INVALID_MODIFIER")).toBe(`足す数・引く数は ${MAX_MODIFIER_ABS} までです`);
+    expect(diceErrorMessageFor("DICE_INVALID_MODIFIER")).toContain("999");
   });
 
   it("DICE_STILL_ROLLING は待つことを伝える", () => {
