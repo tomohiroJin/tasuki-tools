@@ -17,6 +17,9 @@ import {
   RESERVED_3720_3759,
 } from "./reservations.mjs";
 
+const RESERVED_3760_3779 =
+  "**対応表より後に足した変異。** 3760〜3779 は #723 の、変異検査の入口（`scripts/mutation-check.mjs`）の責務を lib へ出す作業に割り当てた範囲。入口は変異のパッチで書き換えない決まりなので、出すまでは当てられなかった。";
+
 const RESERVED_700_719 =
   "**対応表より後に足した変異。** 700〜719 は #487（PR #492）に割り当てた予約の範囲。2026-11-01 に並行の PR（#493 は 634〜636 のち 640〜650、#494 は 634〜639）と 2 度重なったため、離れた範囲を取った。";
 
@@ -3866,5 +3869,45 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["wiring-audit-adr-index.test.mjs"],
     note: RESERVED_3780_3799 + " " + "#723。新しい置き場 docs/<app>/adr/ を足しても検査が緑のままで、その置き場の一覧が照合の対象外になる。",
+  },
+  {
+    id: 3760,
+    label: "変異の復元（restoreWithRetry）が、checkout が例外を投げなければ、戻ったかを確かめずに「戻った」とする",
+    patch: "m3760-restore-trusts-checkout-success.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-restore.test.mjs"],
+    note: RESERVED_3760_3779 + " " + "#723。index.lock の競合で checkout が空振りしても「復元しました」と出て印（.applied）が消え、変異が製品コードに当たったまま残る（#290 で実際に起きた形）。",
+  },
+  {
+    id: 3761,
+    label: "変異の復元（restoreWithRetry）が、最大試行回数より 1 回少なく諦める",
+    patch: "m3761-restore-gives-up-one-attempt-early.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-restore.test.mjs"],
+    note: RESERVED_3760_3779 + " " + "#723。一過性の index.lock の競合で、最後の 1 回を試さずに致命的と報告する。最大 1 回の指定では 1 度も復元を試みない。",
+  },
+  {
+    id: 3762,
+    label: "復元の検証（verifyRestoreAndClearMarker）が、戻らなかったときも印（.applied）を消す",
+    patch: "m3762-restore-clears-marker-on-failure.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-restore.test.mjs"],
+    note: RESERVED_3760_3779 + " " + "#723。復元に失敗したとき、変異が製品コードに残っているという唯一の記録が消え、次の起動が回復を試みなくなる（#290 のレビューで塞いだ退行）。",
+  },
+  {
+    id: 3763,
+    label: "ランナーの判定（detectRunner）が、未知のテストランナーを例外にせず node に倒す",
+    patch: "m3763-runner-unknown-falls-back-to-node.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-runner.test.mjs"],
+    note: RESERVED_3760_3779 + " " + "#723。package.json の設定を黙って無視して別のランナーで流す（「無い」と「読めない・知らない」を混ぜる。#174）。",
+  },
+  {
+    id: 3764,
+    label: "対照実行の使い回しの鍵（controlKeyOf）が、--full かどうかを鍵に入れない",
+    patch: "m3764-control-key-ignores-full.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-runner.test.mjs"],
+    note: RESERVED_3760_3779 + " " + "#723。鍵が実際に流すコマンドと食い違い、違うコマンドの対照の結果を使い回す形へ崩れても気づけない（対照は「同じコマンドが素のコードで通る」ことの確かめ。#387）。",
   },
 ];

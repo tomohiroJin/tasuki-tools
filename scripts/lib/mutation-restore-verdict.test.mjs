@@ -34,5 +34,8 @@ test("配線: mutation-check.mjs の 3 か所（逐次ループ・シグナル�
   assert.equal(count("currentlyAppliedFiles = [];\n\n  const outcome"), 0, "復元の成否を見る前に一覧を空にしている");
   assert.equal(count("restoreMutation"), 0, "restoreCurrentMutation を呼ぶだけの restoreMutation が残っています");
   assert.equal(count("shutdown.begin()"), 2, "シグナルと未捕捉の例外のハンドラが再入を止めていません");
-  assert.equal(count("shutdown.isBegun()"), 2, "並列の要約が、終わり始めたら出さない形になっていません");
+  // 並列の実行（runInWorktrees）は #723 で lib/mutation-worktrees.mjs へ出した。見る場所だけを移す（数える字面と件数は同じ）
+  const worktrees = fs.readFileSync(fileURLToPath(new URL("./mutation-worktrees.mjs", import.meta.url)), "utf8");
+  assert.equal(worktrees.split("shutdown.isBegun()").length - 1, 2, "並列の要約が、終わり始めたら出さない形になっていません");
+  assert.equal(count("{ entryPath: fileURLToPath(import.meta.url), shutdown }"), 1, "入口が、終わり始めた印を並列の実行へ渡していません");
 });

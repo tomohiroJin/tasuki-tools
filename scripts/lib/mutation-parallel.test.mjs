@@ -21,7 +21,7 @@ import {
  * `scripts/lib/mutation-parallel.mjs` の自己テスト（#481）。
  *
  * 1 つのジョブの中で、作業ツリー（`git worktree`）を分けて変異を並列に流す仕組みの判定の部分を見る。
- * 実際に作業ツリーを作って流す配線（`mutation-check.mjs` の runInWorktrees）は I/O の塊なので、
+ * 実際に作業ツリーを作って流す配線（`lib/mutation-worktrees.mjs` の runInWorktrees）は I/O の塊なので、
  * ここでは扱わない（CI の実行そのものが確かめる）。
  */
 

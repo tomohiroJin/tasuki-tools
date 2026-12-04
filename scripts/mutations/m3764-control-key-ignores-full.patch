@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-runner.mjs b/scripts/lib/mutation-runner.mjs
+index c7f359b..08f905e 100644
+--- a/scripts/lib/mutation-runner.mjs
++++ b/scripts/lib/mutation-runner.mjs
+@@ -142,7 +142,7 @@ export function runTests(mutation, full, testWorkers = null) {
+ /** 対照実行の使い回しの鍵。cwd（pkg）と、実際に流すコマンドと引数。 */
+ export function controlKeyOf(mutation, full, testWorkers = null) {
+   const runner = detectRunner(path.join(WORKSPACE_ROOT, mutation.pkg));
+-  return JSON.stringify([mutation.pkg, buildCommand(runner, mutation, full, testWorkers)]);
++  return JSON.stringify([mutation.pkg, buildCommand(runner, mutation, false, testWorkers)]);
+ }
+ 
+ /**

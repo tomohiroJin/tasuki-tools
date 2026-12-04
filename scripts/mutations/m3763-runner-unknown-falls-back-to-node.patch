@@ -1,0 +1,15 @@
+diff --git a/scripts/lib/mutation-runner.mjs b/scripts/lib/mutation-runner.mjs
+index c7f359b..1484bd5 100644
+--- a/scripts/lib/mutation-runner.mjs
++++ b/scripts/lib/mutation-runner.mjs
+@@ -67,9 +67,7 @@ export function detectRunner(pkgDir) {
+   if (testScript.includes("bun test")) return "bun";
+   if (/^node --test\b/.test(testScript)) return "node";
+   if (testScript.includes("vitest")) return "vitest";
+-  throw new Error(
+-    `未知のテストランナーです。scripts.test の内容から判定できません: "${testScript}"（${pkgJsonPath}）`,
+-  );
++  return "node";
+ }
+ 
+ /**

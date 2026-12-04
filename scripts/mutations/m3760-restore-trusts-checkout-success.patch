@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/mutation-restore.mjs b/scripts/lib/mutation-restore.mjs
+index 3ff603b..110b53a 100644
+--- a/scripts/lib/mutation-restore.mjs
++++ b/scripts/lib/mutation-restore.mjs
+@@ -41,6 +41,7 @@ export function restoreWithRetry(
+   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+     try {
+       checkoutFn();
++      return { restored: true, attempts: attempt };
+     } catch {
+       // 投げても即座には諦めない。index.lock の競合は一過性であり得るため、
+       // 最終判定は下の isRestoredFn に委ねる（コマンドの成否では判定しない）。

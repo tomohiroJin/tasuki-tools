@@ -16,7 +16,7 @@
   `MUTATIONS` を export する入口です（#723 で割った。1 ファイルの末尾へ全員が足して衝突していたため）
 - 予約の帯の文言（`RESERVED_*`）: 1 つの pkg だけが使うものはその pkg のファイルの冒頭、複数の pkg が使うものは `scripts/lib/mutation-declarations/reservations.mjs`
 - パッチ: `scripts/mutations/m<ID>-<短い名前>.patch`
-- 宣言とパッチは 1 対 1（`scripts/mutation-check.mjs` の `assertMutationPatchesBijective` が実行の初めに見る）
+- 宣言とパッチは 1 対 1（`scripts/lib/mutation-preflight.mjs` の `assertMutationPatchesBijective` を、入口 `scripts/mutation-check.mjs` が実行の初めに呼ぶ）
 
 ## 足す
 
@@ -89,6 +89,9 @@ git apply --check scripts/mutations/m<ID>-<短い名前>.patch
 ```
 
 - `tests` には**その性質を守るテストのファイルだけ**を書く。パッケージの全テストを並べると、どのテストが守っているかが記録に残らない
+- **`scripts/mutation-check.test.mjs` は `tests` に指せない。** 配線を見るために本物の置き場（`scripts/mutations/` の下）へロックを置くので、
+  流している最中の変異検査のロックと重なって対照実行が落ちる。変異検査の機構の判定を守るときは、lib の隣の軽いテスト
+  （`scripts/lib/mutation-restore.test.mjs`・`scripts/lib/mutation-runner.test.mjs` など）を指す（#723）
 - **重いファイル（子プロセスを何十回も走らせるもの）を `tests` に置かない**（#544）。対照実行は `tests` の組ごとに使い回す（`groupByControl`、#387）が、
   検出の実行は変異ごとに 1 回流れる。同じ重いファイルを指す変異が同じワーカーに寄ると、そのシャードだけが長くなる。
   重いファイルは検査スクリプトごとに分け（`scripts/wiring-*.test.mjs`）、関係するファイルだけを指す。
@@ -216,7 +219,7 @@ git apply --check scripts/mutations/m<ID>-*.patch
   表に無い組はこれで見積もります
 - **重い組の表**（`scripts/lib/mutation-weights.mjs` の `MEASURED_GROUPS`。行は `pkg`・`tests`・`control`・`mutation`。鍵は対照の組の鍵 `controlGroupKey` と同じで、表の下で作る）。
   組（`pkg` と `tests` の並びが同じ変異の束。対照実行を使い回す単位）によって 1 回 0.1 秒から 60 秒まで開くので、**重い組だけ**を実測で載せます。
-  `weightOfGroup` が表を優先し、`isHeavyGroup` が表の行を重い組の印にします（軽い組まで持つと、テストを足すたびに腐るため）
+  `weightOfGroup` が表を優先し、`isHeavyGroup` が表の行を重い組の印にします（どちらも `scripts/lib/mutation-runner.mjs`。軽い組まで持つと、テストを足すたびに腐るため）
 
 分け方（`scripts/lib/mutation-partition.mjs`）は、**表に載った組**を重い印として、置き場を問わず
 重い順に「いま最も軽い分け前」へ入れ（LPT）、残りの軽い組を置き場ごとに散らします（見積もりだけが大きい組は印にしません。
