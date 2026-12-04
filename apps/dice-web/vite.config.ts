@@ -2,8 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { hubRedirectPlugin } from '@tasuki/dev-hub-redirect';
 
-// サブパス /dice/ 配信（#725）。公開パスは `apps/landing/src/tools.ts`・`deploy/dice/app.env` の
-// PUBLIC_PATH・Caddy 断片と揃える（1 つでも取り残すと白画面か 404。玄関・deploy は後の Task が足す）。
+// サブパス /dice/ 配信（#725）。公開パスは `deploy/dice/app.env` の PUBLIC_PATH・`deploy/dice/caddy/85-dice.conf`・
+// `apps/landing/vite.config.ts` の dev 転送（`/dice`）・e2e の公開パスと揃える（1 つでも取り残すと白画面か 404）。
+// ダイスは玄関の `TOOLS`（`apps/landing/src/tools.ts`）には載らないので、そちらとは揃えない。
 export default defineConfig({
   base: '/dice/',
   // hubRedirectPlugin: :5181 を直接開いたときの無限リロード対策（dev のみ・詳細は
