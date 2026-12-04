@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elapsedNow, isSettled, traysOf } from '../src/dice-view';
+import { elapsedNow, isHiddenRoll, isSettled, traysOf } from '../src/dice-view';
 import { diceView, hiddenRoll, rollView } from './support/dice-states';
 
 /**
@@ -35,6 +35,28 @@ describe('isSettled', () => {
 
   it('Given 受け取った経過が既に durationMs / When 時計が 0 / Then 止まっている', () => {
     expect(isSettled(rollView({ elapsedMs: 1000 }), 0)).toBe(true);
+  });
+});
+
+describe('isHiddenRoll', () => {
+  it('Given 値と合計のある通常の振り / When 見る / Then 隠さない', () => {
+    expect(isHiddenRoll(rollView(), 'p2')).toBe(false);
+  });
+
+  it('Given 合計の無い振り（サーバーが投影で落とした） / When 見る / Then 隠す', () => {
+    expect(isHiddenRoll(hiddenRoll(), 'p1')).toBe(true);
+  });
+
+  it('Given 他人の伏せた未公開の振り（値が載っていても） / When 見る / Then 隠す', () => {
+    expect(isHiddenRoll(rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false }), 'p1')).toBe(true);
+  });
+
+  it('Given 自分の伏せた未公開の振り / When 見る / Then 隠さない', () => {
+    expect(isHiddenRoll(rollView({ secret: true, revealed: false }), 'p1')).toBe(false);
+  });
+
+  it('Given 公開された伏せ振り / When 見る / Then 隠さない', () => {
+    expect(isHiddenRoll(rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: true }), 'p1')).toBe(false);
   });
 });
 
@@ -87,6 +109,22 @@ describe('traysOf', () => {
     const [tray] = traysOf(diceView([hiddenRoll()]), 0);
     expect(tray?.dice).toEqual([{ sides: 20, color: 'ruby', value: null }]);
     expect(tray?.owner).toBe('ゆう');
+  });
+
+  it('Given 伏せた他人の未公開の振りに値が載っている / When 盤を作る / Then value は null（画面は出さない）', () => {
+    const leaked = rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false, elapsedMs: 1000 });
+    const [tray] = traysOf(diceView([leaked]), 0);
+    expect(tray?.dice.map((d) => d.value)).toEqual([null, null]);
+  });
+
+  it('Given 自分の伏せた未公開の振り・公開された他人の振り / When 盤を作る / Then 値は残る', () => {
+    const own = rollView({ id: 'a', secret: true, revealed: false, elapsedMs: 1000 });
+    const revealed = rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: true, elapsedMs: 1000 });
+    const trays = traysOf(diceView([own, revealed]), 0);
+    expect(trays.map((t) => t.dice.map((d) => d.value))).toEqual([
+      [4, 3],
+      [4, 3],
+    ]);
   });
 
   it('Given 受け取った経過が既に durationMs / When 時計が 0 / Then elapsedMs は durationMs', () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { RollView } from '@tasuki/dice-core';
@@ -68,16 +68,67 @@ describe('ダイスのルーム', () => {
     expect(sent).toEqual([{ command: 'dice.roll', terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 3, secret: true }]);
   });
 
-  it('Given 転がっている振りを受けた / When 時計が進む / Then ログの合計は止まるまで出ず、止まると出る', () => {
+  it('Given 転がっている振りを受けた / When 時計が進む / Then ログの行は止まるまで出ず、止まると行と合計が出る', () => {
     renderRoom([rollView({ elapsedMs: 0 })]);
     const log = screen.getByRole('region', { name: /ログ/ });
-    expect(log).not.toHaveTextContent(TOTAL_LABEL);
+    expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
     advance(500);
-    expect(log).not.toHaveTextContent(TOTAL_LABEL);
+    expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
     advance(499);
     expect(log).not.toHaveTextContent(TOTAL_LABEL);
+    expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
     advance(1);
-    expect(log).toHaveTextContent(`${TOTAL_LABEL} 8`);
+    expect(within(log).getByRole('listitem', { name: /あや/ })).toHaveTextContent(`${TOTAL_LABEL} 8`);
+  });
+
+  it('Given 押した直後 / When 返事が来ない間 / Then 「振る」は押せず、自分の振りの dice フレームで戻る', () => {
+    renderRoom([]);
+    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '1d6' } });
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    expect(latestSocket().sentJson().filter((m) => m.command === 'dice.roll')).toHaveLength(1);
+    act(() => {
+      latestSocket().deliver(diceFrame([rollView({ elapsedMs: 1000 })]));
+    });
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 押した直後 / When エラーフレームが届く / Then 「振る」は押せる状態に戻る', () => {
+    renderRoom([]);
+    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '1d6' } });
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeDisabled();
+    act(() => {
+      latestSocket().deliver({ type: 'error', code: 'RATE_LIMITED', message: 'しばらく待ってから操作してください' });
+    });
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 押した直後 / When 返事が来ないまま切れて入り直す / Then 押せないまま固まらない', () => {
+    renderRoom([]);
+    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '1d6' } });
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    act(() => {
+      latestSocket().drop();
+    });
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeDisabled();
+    act(() => {
+      latestSocket().deliver(JOINED);
+    });
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 他人の伏せた振りに値と合計が誤って載っている / When 受ける / Then ログにも盤にも出ない', () => {
+    const leaked = hiddenRoll({
+      elapsedMs: 800,
+      dice: [{ sides: 20, color: 'ruby', value: 17 }],
+      total: 17,
+    });
+    renderRoom([leaked]);
+    expect(screen.getByRole('region', { name: /ログ/ })).not.toHaveTextContent('17');
+    expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
   });
 
   it('Given 転がっている振りを受けた / When 時計が進む / Then 盤の札は待ちの表示から、止まると数字になる', () => {

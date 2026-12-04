@@ -54,8 +54,8 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
     );
   }
 
-  // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）
-  const rolling = view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false;
+  // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
+  const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
   // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
   const trays = view === null ? [] : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
 
@@ -81,7 +81,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
                 <NumbersStage trays={trays} quality="lite" />
               </div>
               <div className="ui-workspace-side dice-column">
-                <RollLog rolls={view.rolls} sinceReceivedMs={since} reducedMotion={reducedMotion} />
+                <RollLog rolls={view.rolls} you={view.you} sinceReceivedMs={since} reducedMotion={reducedMotion} />
               </div>
             </div>
           )}

@@ -54,6 +54,8 @@ export interface DiceSync {
   readonly dice: DiceView | null;
   /** その状態を受け取った時刻（`performance.now()`）。`dice` フレームを受けるたびに更新する */
   readonly receivedAt: number;
+  /** 振ってから返事（`dice` フレームか失敗）がまだ届いていない（「振る」を押させない） */
+  readonly sending: boolean;
   readonly error: string | null;
   readonly retryNotice: string | null;
   clearError(): void;
@@ -69,6 +71,8 @@ export function useDiceSync(roomCode: string): DiceSync {
   const [slot, setSlot] = useState<{ view: DiceView; receivedAt: number } | null>(null);
   /** 自分の操作を送ってから、その返事（フレームか失敗）をまだ受けていない */
   const awaitingReplyRef = useRef(false);
+  /** 画面が見る「送信中」（二重押しを止める）。返事（dice フレーム・失敗）か入り直し（`room.joined`）で下りる */
+  const [awaiting, setAwaiting] = useState(false);
 
   const room = useToolRoomSync({
     roomCode,
@@ -83,12 +87,17 @@ export function useDiceSync(roomCode: string): DiceSync {
           // 失敗の表示は、自分の次の操作が通ったときだけ下ろす（他の人の振りで届いた分では下ろさない）
           if (awaitingReplyRef.current) handlers.clearError();
           awaitingReplyRef.current = false;
+          setAwaiting(false);
           return;
         case 'room.joined':
+          // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
+          awaitingReplyRef.current = false;
+          setAwaiting(false);
           handlers.joined(msg);
           return;
         case 'error':
           awaitingReplyRef.current = false;
+          setAwaiting(false);
           handlers.failed(msg.code, msg.message);
           return;
         default:
@@ -103,6 +112,7 @@ export function useDiceSync(roomCode: string): DiceSync {
     () =>
       (spec: RollSpec, secret: boolean): void => {
         awaitingReplyRef.current = true;
+        setAwaiting(true);
         const command: DiceCommand = {
           command: 'dice.roll',
           terms: spec.terms.map((term) => ({ count: term.count, sides: term.sides, color: term.color })),
@@ -128,6 +138,7 @@ export function useDiceSync(roomCode: string): DiceSync {
       inviteUrl: room.inviteUrl,
       dice: slot?.view ?? null,
       receivedAt: slot?.receivedAt ?? 0,
+      sending: awaiting,
       error: room.error,
       retryNotice: room.retryNotice,
       clearError: room.clearError,
@@ -135,6 +146,6 @@ export function useDiceSync(roomCode: string): DiceSync {
       dismissCall: room.dismissCall,
       roll,
     }),
-    [room, slot, roll],
+    [room, slot, roll, awaiting],
   );
 }

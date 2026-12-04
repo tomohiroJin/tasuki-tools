@@ -18,6 +18,16 @@ export function isSettled(roll: RollView, sinceReceivedMs: number): boolean {
 }
 
 /**
+ * 出目と合計を描いてはいけない振りか。**どちらかが真なら隠す**:
+ * - サーバーが投影で落とした（`total` が無い）
+ * - 他人の伏せた未公開の振り（サーバーの投影が誤って値を載せてきても、画面は出さない）
+ * ログ（`RollLog`）と盤（`traysOf`）が同じ判定を使う。
+ */
+export function isHiddenRoll(roll: RollView, viewerId: string): boolean {
+  return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
+}
+
+/**
  * 盤の区画。**転がっている振り**と、**各参加者の最新の振り**（止まった後も残る。止まったら見た目を変えない）を、
  * 古い順に並べる。区画の割り方・上限・狭い幅の扱いは画面の PR が入れる（設計 §4.5）。
  * 他人の伏せた未公開の振りは `value` が無いので `null`（数字を描かない）。
@@ -37,7 +47,9 @@ export function traysOf(view: DiceView, sinceReceivedMs: number): StageTray[] {
     .map((roll) => ({
       key: roll.id,
       owner: roll.by.name,
-      dice: roll.dice.map((die): StageDie => ({ sides: die.sides, color: die.color, value: die.value ?? null })),
+      dice: roll.dice.map(
+        (die): StageDie => ({ sides: die.sides, color: die.color, value: isHiddenRoll(roll, view.you) ? null : (die.value ?? null) }),
+      ),
       durationMs: roll.durationMs,
       elapsedMs: elapsedNow(roll, sinceReceivedMs),
     }));

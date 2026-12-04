@@ -39,7 +39,6 @@ export const LOG_EMPTY = 'まだ振られていません';
 export const SECRET_ROLL_TEXT = 'ふせて振った';
 /** 自分の伏せた未公開の振りの印（出目は本人には見える） */
 export const SECRET_MARK = 'ふせ中';
-export const ROLLING_TEXT = 'ころがっています…';
 export const TOTAL_LABEL = '合計';
 
 /** ダイスの色の名前。色だけに頼らず、札・ログに名前でも出す */
