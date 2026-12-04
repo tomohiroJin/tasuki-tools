@@ -39,8 +39,10 @@ describe('readVersionedList', () => {
   });
 
   it('いまの版の保存は、項目を検証せずに生のまま返す（合わない項目も落とさない）', () => {
+    // Given
     const items = [{ id: 'a' }, 42, null, 's', { future: true }];
     const s = memoryStorage(JSON.stringify({ version: 1, items }));
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(s, KEY, 1, NO_MIGRATIONS)).toEqual({ kind: 'ok', rawItems: items });
   });
 
@@ -56,27 +58,35 @@ describe('readVersionedList', () => {
     ['items が無い', '{"version":1}'],
     ['items が配列でない', '{"version":1,"items":{"a":1}}'],
   ])('%s は読めない保存（unreadable）', (_name, text) => {
+    // Given（表の各行が、保存されている文字列）
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(memoryStorage(text), KEY, 1, NO_MIGRATIONS)).toEqual({ kind: 'unreadable' });
   });
 
   it('getItem が投げても、投げずに unreadable を返す', () => {
+    // Given
     const s = memoryStorage(JSON.stringify({ version: 1, items: [] }));
     s.failGet = true;
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(s, KEY, 1, NO_MIGRATIONS)).toEqual({ kind: 'unreadable' });
   });
 
   it('古い版は、migrations を順に当てて、いまの版の形で読む', () => {
+    // Given
     const s = memoryStorage(JSON.stringify({ version: 0, list: ['a', 'b'] }));
     const migrations: Migrations = {
       0: (raw) => ({ version: 1, entries: (raw as { list: string[] }).list }),
       1: (raw) => ({ version: 2, items: (raw as { entries: string[] }).entries.map((id) => ({ id })) }),
     };
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(s, KEY, 2, migrations)).toEqual({ kind: 'ok', rawItems: [{ id: 'a' }, { id: 'b' }] });
   });
 
   it('いまの版の保存には、migrations を当てない', () => {
+    // Given
     const step = vi.fn((raw: unknown) => raw);
     const s = memoryStorage(JSON.stringify({ version: 1, items: [1] }));
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(s, KEY, 1, { 1: step, 0: step })).toEqual({ kind: 'ok', rawItems: [1] });
     expect(step).not.toHaveBeenCalled();
   });
@@ -91,16 +101,20 @@ describe('readVersionedList', () => {
     ['null', '{"version":null,"items":[1]}'],
     ['配列 [0]', '{"version":[0],"items":[1]}'],
   ])('版が数でない（%s）保存は、同じ鍵の移行があっても移さず、読めない保存にする', (_name, text) => {
+    // Given
     const step = vi.fn(() => ({ version: 1, items: ['migrated'] }));
     const migrations = { 0: step, false: step, null: step } as unknown as Migrations;
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(memoryStorage(text), KEY, 1, migrations)).toEqual({ kind: 'unreadable' });
     expect(step).not.toHaveBeenCalled();
   });
 
   it('移行の結果の版が数でなければ、続きの移行を当てず、読めない保存にする', () => {
+    // Given
     const second = vi.fn(() => ({ version: 2, items: ['migrated'] }));
     const migrations: Migrations = { 0: () => ({ version: '1', items: [1] }), 1: second };
     const s = memoryStorage(JSON.stringify({ version: 0, items: [1] }));
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(s, KEY, 2, migrations)).toEqual({ kind: 'unreadable' });
     expect(second).not.toHaveBeenCalled();
   });
@@ -112,7 +126,9 @@ describe('readVersionedList', () => {
     ['移行が版を進めない（止まらない）', { 0: (raw) => raw }],
     ['移行の結果の items が配列でない', { 0: () => ({ version: 1, items: 'x' }) }],
   ])('%s ときは unreadable（投げない・止まる）', (_name, migrations) => {
+    // Given
     const s = memoryStorage(JSON.stringify({ version: 0, items: [1] }));
+    // When / Then（読んだ結果をその場で見るので、呼び出しと検証が同じ式になる）
     expect(readVersionedList(s, KEY, 1, migrations)).toEqual({ kind: 'unreadable' });
   });
 
@@ -124,21 +140,28 @@ describe('readVersionedList', () => {
 
 describe('writeVersionedList', () => {
   it('版と項目の列を、この順の鍵で書く', () => {
+    // Given
     const s = memoryStorage();
+    // When / Then（書けたかの戻り値をその場で見るので、呼び出しと検証が同じ式になる）
     expect(writeVersionedList(s, KEY, 3, [{ id: 'a' }, 7, null])).toBe(true);
     expect(s.getItem(KEY)).toBe('{"version":3,"items":[{"id":"a"},7,null]}');
   });
 
   it('書いたものを同じ版で読み戻せる', () => {
+    // Given
     const s = memoryStorage();
+    // When
     writeVersionedList(s, KEY, 1, [{ id: 'a' }]);
+    // Then
     expect(readVersionedList(s, KEY, 1, NO_MIGRATIONS)).toEqual({ kind: 'ok', rawItems: [{ id: 'a' }] });
   });
 
   it('setItem が投げたら（容量超過・保存禁止）、投げずに false を返し、前の中身を残す', () => {
+    // Given
     const before = JSON.stringify({ version: 1, items: [{ id: 'keep' }] });
     const s = memoryStorage(before);
     s.failSet = true;
+    // When / Then（書けたかの戻り値をその場で見るので、呼び出しと検証が同じ式になる）
     expect(writeVersionedList(s, KEY, 1, [])).toBe(false);
     expect(s.getItem(KEY)).toBe(before);
   });
@@ -152,9 +175,11 @@ describe('safeLocalStorage', () => {
   });
 
   it('取得そのものが投げる環境（保存禁止）では null', () => {
+    // Given
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new Error('SecurityError');
     });
+    // When / Then（safeLocalStorage は環境を読むだけなので、呼び出しと検証が同じ式になる）
     expect(safeLocalStorage()).toBe(null);
   });
 });

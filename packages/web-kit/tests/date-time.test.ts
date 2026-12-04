@@ -30,6 +30,8 @@ describe('formatDateTime', () => {
     [-1, 0, '1969-12-31 23:59'],
     [0, 0, '1970-01-01 00:00'],
   ])('%d ms・UTC から %d 分 → %s', (wallMs, tzOffsetMin, expected) => {
+    // Given（表の各行が、時刻・時間帯のずれ・期待する字の組）
+    // When / Then（formatDateTime は純粋関数なので呼び出しと検証が同じ式になる）
     expect(formatDateTime(wallMs, tzOffsetMin)).toBe(expected);
   });
 
@@ -38,8 +40,10 @@ describe('formatDateTime', () => {
   });
 
   it('1 年のすべての日で、Date の UTC の暦と同じ日付になる（うるう年と平年）', () => {
+    // Given（うるう年と平年の、すべての日の正午）
     for (const year of [2023, 2024]) {
       for (let ms = Date.UTC(year, 0, 1, 12); ms < Date.UTC(year + 1, 0, 1); ms += 24 * 60 * 60_000) {
+        // When / Then（formatDateTime は純粋関数なので呼び出しと検証が同じ式になる）
         expect(formatDateTime(ms, 0)).toBe(new Date(ms).toISOString().slice(0, 16).replace('T', ' '));
       }
     }
