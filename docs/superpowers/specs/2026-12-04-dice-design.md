@@ -1,5 +1,7 @@
 # ダイス（ルームの全員が同じ出目を見る）設計
 
+> マージ後の節は書き換えない。後から分かったことは末尾の補遺の節に書き、置き換えた古い節の末尾に改定の印を足す（`docs/guides/design-doc-revision.md`）。
+
 - **日付**: 2026-12-04
 - **関連**: [#725](https://github.com/tomohiroJin/tasuki-tools/issues/725) /
   [`docs/adr/0026`](../../adr/0026-facilitator-roulette.md)（乱数の権威・経過を配る） /
