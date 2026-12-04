@@ -1,0 +1,130 @@
+/* ============================================================
+   Tasuki ダイス（#725）
+   共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはダイス固有のものだけを置く。
+   **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
+   段組み（2 段）は部品（`.ui-workspace`）が持つ。縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+   ============================================================ */
+
+@import '@tasuki/ui';
+
+/* 共通の見出し（`RoomHeader`）と中身の間（track-web と同じ理由で、部品層には置かない） */
+.ui-room-header {
+  margin-block-end: var(--space-5);
+}
+
+/* ── 画面の骨組み ─────────────────────────────────────────── */
+/* 失敗の一言 → 段組みを縦に積む。区画どうしの間 */
+.dice-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+/* 段の中の区画どうしの間 */
+.dice-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-content: start;
+}
+.dice-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+.dice-hint {
+  margin: 0;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
+}
+
+/* ── 振る欄 ───────────────────────────────────────────────── */
+.dice-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.dice-field {
+  display: grid;
+  gap: var(--space-2);
+}
+/* 伏せ振りのチェック。押せる大きさを保つ（色だけに頼らず、字でも示す） */
+.dice-secret {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+}
+
+/* ── 盤（数字だけ）────────────────────────────────────────── */
+.dice-stage {
+  display: grid;
+  gap: var(--space-4);
+}
+.dice-tray {
+  display: grid;
+  gap: var(--space-2);
+}
+.dice-tray-owner {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+.dice-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dice-card {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  min-inline-size: 5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--ivory-dim);
+  border-radius: var(--radius-md);
+}
+.dice-card-kind {
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+/* 数字は桁の幅を揃える（待ちの表示から数字に替わっても横に揺れない） */
+.dice-card-value {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ── ログ ─────────────────────────────────────────────────── */
+.dice-entries {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dice-entry {
+  display: grid;
+  gap: var(--space-1);
+}
+.dice-entry-head,
+.dice-entry-total {
+  margin: 0;
+}
+.dice-entry-dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+.dice-entry-value,
+.dice-entry-total {
+  font-variant-numeric: tabular-nums lining-nums;
+}

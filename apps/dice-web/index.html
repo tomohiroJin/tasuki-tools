@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tasuki ダイス</title>
+    <meta name="description" content="ルームの全員が同じ出目を見るダイス" />
+    <meta name="theme-color" content="#0a2b21" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+  </head>
+  <body>
+    <!--
+      React 起動前を埋める静的なプレースホルダ。色は packages/ui/src/tokens/palette.css の
+      --felt-950 / --ivory と一致させる（他アプリと同じ値）。
+      公開用の紹介（OGP）は玄関・deploy を足す後の Task で、tools.ts との一致と合わせて足す。
+    -->
+    <div id="root">
+      <div
+        role="status"
+        aria-live="polite"
+        style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #071f18; color: #f5efdd; font-family: system-ui, -apple-system, sans-serif"
+      >
+        読み込んでいます…
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

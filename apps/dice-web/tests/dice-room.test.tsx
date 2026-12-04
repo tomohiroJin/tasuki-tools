@@ -1,0 +1,140 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveResumeIdentity } from '@tasuki/sync-client';
+import type { RollView } from '@tasuki/dice-core';
+import { App } from '../src/App';
+import { CLOSE_BUTTON, NOTATION_LABEL, PENDING_VALUE, ROLL_BUTTON, SECRET_LABEL, TOTAL_LABEL } from '../src/copy';
+import { redirectTo } from '../src/router';
+import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
+
+vi.mock('../src/router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/router')>()),
+  redirectTo: vi.fn(),
+}));
+
+beforeEach(() => {
+  ScriptedWebSocket.instances = [];
+  vi.stubGlobal('WebSocket', ScriptedWebSocket);
+  localStorage.clear();
+  window.history.replaceState(null, '', '/dice/?room=R1');
+  // 偽の時計。画面の時計（performance.now とタイマー）だけを進める
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function renderRoom(rolls: RollView[] | null): void {
+  saveResumeIdentity(RESUME);
+  render(<App />);
+  act(() => {
+    latestSocket().open();
+    if (rolls === null) return;
+    latestSocket().deliver(JOINED);
+    latestSocket().deliver(ROSTER_FRAME);
+    latestSocket().deliver(diceFrame(rolls));
+  });
+}
+
+const advance = (ms: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+
+/**
+ * @requirements #725 設計 §4.3〜4.6（ルームの画面。経過は受け取った時刻から画面の時計で進める）
+ */
+describe('ダイスのルーム', () => {
+  it('Given 参加の途中 / When 見る / Then 式の入力はまだ無い', () => {
+    renderRoom(null);
+    expect(screen.queryByLabelText(NOTATION_LABEL)).not.toBeInTheDocument();
+  });
+
+  it('Given 振りが無い / When 参加する / Then 入力と「振る」が出る', () => {
+    renderRoom([]);
+    expect(screen.getByLabelText(NOTATION_LABEL)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 式を打つ / When 振る / Then dice.roll を項・修正値・secret つきで送る', () => {
+    renderRoom([]);
+    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '2d6+3' } });
+    fireEvent.click(screen.getByLabelText(SECRET_LABEL));
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    const sent = latestSocket().sentJson().filter((m) => m.command === 'dice.roll');
+    expect(sent).toEqual([{ command: 'dice.roll', terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 3, secret: true }]);
+  });
+
+  it('Given 転がっている振りを受けた / When 時計が進む / Then ログの合計は止まるまで出ず、止まると出る', () => {
+    renderRoom([rollView({ elapsedMs: 0 })]);
+    const log = screen.getByRole('region', { name: /ログ/ });
+    expect(log).not.toHaveTextContent(TOTAL_LABEL);
+    advance(500);
+    expect(log).not.toHaveTextContent(TOTAL_LABEL);
+    advance(499);
+    expect(log).not.toHaveTextContent(TOTAL_LABEL);
+    advance(1);
+    expect(log).toHaveTextContent(`${TOTAL_LABEL} 8`);
+  });
+
+  it('Given 転がっている振りを受けた / When 時計が進む / Then 盤の札は待ちの表示から、止まると数字になる', () => {
+    renderRoom([rollView({ elapsedMs: 0 })]);
+    const stage = screen.getByRole('group', { name: /あや/ });
+    expect(stage).toHaveTextContent(PENDING_VALUE);
+    advance(1000);
+    expect(screen.getByRole('group', { name: /あや/ })).not.toHaveTextContent(PENDING_VALUE);
+    expect(screen.getByRole('group', { name: /あや/ })).toHaveTextContent('4');
+  });
+
+  it('Given 自分の振りが転がっている / When 止まる / Then 「振る」は止まるまで押せず、止まると押せる', () => {
+    renderRoom([rollView({ elapsedMs: 0 })]);
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeDisabled();
+    advance(1000);
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 他人の振りが転がっている / When 見る / Then 自分の「振る」は押せる', () => {
+    renderRoom([rollView({ id: 'r9', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 })]);
+    expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 動きを減らす設定 / When 転がっている振りを受ける / Then 直後からログに合計が出る', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderRoom([rollView({ elapsedMs: 0 })]);
+    expect(screen.getByRole('region', { name: /ログ/ })).toHaveTextContent(`${TOTAL_LABEL} 8`);
+    expect(screen.getByRole('group', { name: /あや/ })).not.toHaveTextContent(PENDING_VALUE);
+  });
+
+  it('Given 他人の伏せた振り / When 止まる時計まで進める / Then 合計も出目も出ない', () => {
+    renderRoom([hiddenRoll({ elapsedMs: 0 })]);
+    advance(5000);
+    const log = screen.getByRole('region', { name: /ログ/ });
+    expect(log).not.toHaveTextContent(TOTAL_LABEL);
+    expect(log).toHaveTextContent('1D20');
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
+  });
+
+  it('Given サーバーの失敗（振りすぎ・転がっている間） / When 届く / Then 文言を画面に出し、閉じられる', () => {
+    renderRoom([]);
+    act(() => {
+      latestSocket().deliver({ type: 'error', code: 'RATE_LIMITED', message: 'しばらく待ってから操作してください' });
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('しばらく待ってから操作してください');
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_BUTTON }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('Given ルームのコードの無い URL / When 開く / Then 玄関へ送り返す', () => {
+    window.history.replaceState(null, '', '/dice/');
+    render(<App />);
+    expect(redirectTo).toHaveBeenCalledWith('/');
+  });
+});

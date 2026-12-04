@@ -1,0 +1,71 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { RollForm } from '../src/components/RollForm';
+import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy';
+
+function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
+  const onRoll = vi.fn();
+  render(<RollForm canOperate={props.canOperate ?? true} rolling={props.rolling ?? false} onRoll={onRoll} />);
+  const input = screen.getByLabelText(NOTATION_LABEL);
+  const button = screen.getByRole('button', { name: ROLL_BUTTON });
+  return { onRoll, input, button };
+}
+
+/**
+ * @requirements #725 設計 §4.6（式を打って振る・伏せて振る）
+ */
+describe('RollForm', () => {
+  it('Given 読める式 / When 振る / Then 項と修正値を secret: false で渡す', () => {
+    const { onRoll, input, button } = setup();
+    fireEvent.change(input, { target: { value: '2d6+3' } });
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledTimes(1);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 3 }, false);
+  });
+
+  it('Given 伏せて振るにチェック / When 振る / Then secret: true で渡す', () => {
+    const { onRoll, input, button } = setup();
+    fireEvent.change(input, { target: { value: '1D20' } });
+    fireEvent.click(screen.getByLabelText(SECRET_LABEL));
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 20, color: 'ruby' }], modifier: 0 }, true);
+  });
+
+  it('Given 読めない式 / When 振る / Then 文言を出し、送らない', () => {
+    const { onRoll, input, button } = setup();
+    fireEvent.change(input, { target: { value: 'abc' } });
+    fireEvent.click(button);
+    expect(onRoll).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('ダイスの式が読めません');
+  });
+
+  it('Given 空の式 / When 振る / Then 文言を出し、送らない', () => {
+    const { onRoll, button } = setup();
+    fireEvent.click(button);
+    expect(onRoll).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('Given 読めない式で出た文言 / When 式を直して振る / Then 文言が消えて送られる', () => {
+    const { onRoll, input, button } = setup();
+    fireEvent.change(input, { target: { value: 'abc' } });
+    fireEvent.click(button);
+    fireEvent.change(input, { target: { value: '1d4' } });
+    fireEvent.click(button);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(onRoll).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given 自分の振りが転がっている / When 見る / Then 「振る」は押せない', () => {
+    const { onRoll, input, button } = setup({ rolling: true });
+    fireEvent.change(input, { target: { value: '1d6' } });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onRoll).not.toHaveBeenCalled();
+  });
+
+  it('Given 切断中 / When 見る / Then 「振る」は押せない', () => {
+    const { button } = setup({ canOperate: false });
+    expect(button).toBeDisabled();
+  });
+});
