@@ -12,6 +12,7 @@ import { LiveRouletteClient } from "./roulette-client";
 import { LiveAgendaClient } from "./agenda-client";
 import { LiveCheckinClient } from "./checkin-client";
 import { LiveTrackClient } from "./track-client";
+import { LiveDiceClient } from "./dice-client";
 
 /** 起動中の同期サーバーと、そこへ繋いだクライアント群。 */
 export class LiveSyncServer {
@@ -23,6 +24,7 @@ export class LiveSyncServer {
   private readonly agendaClients: LiveAgendaClient[] = [];
   private readonly checkinClients: LiveCheckinClient[] = [];
   private readonly trackClients: LiveTrackClient[] = [];
+  private readonly diceClients: LiveDiceClient[] = [];
 
   constructor(private readonly server: SyncServer) {}
 
@@ -176,6 +178,17 @@ export class LiveSyncServer {
     return client;
   }
 
+  /** **ダイスとして**（`?tool=dice`）新しい WebSocket 接続を開く（#725）。{@link connectCheckin} の写し。 */
+  async connectDice(
+    label = `dice-${this.diceClients.length + 1}`,
+    headers: Record<string, string> = {},
+  ): Promise<LiveDiceClient> {
+    const ws = await openSocket(label, `ws://127.0.0.1:${this.port}/ws?tool=dice`, headers);
+    const client = new LiveDiceClient(label, ws);
+    this.diceClients.push(client);
+    return client;
+  }
+
   /**
    * 全クライアントを閉じ、サーバーを停止する（afterEach から呼ぶ）。
    *
@@ -192,6 +205,7 @@ export class LiveSyncServer {
       ...this.agendaClients,
       ...this.checkinClients,
       ...this.trackClients,
+      ...this.diceClients,
     ];
     this.clients.length = 0;
     this.pokerClients.length = 0;
@@ -201,6 +215,7 @@ export class LiveSyncServer {
     this.agendaClients.length = 0;
     this.checkinClients.length = 0;
     this.trackClients.length = 0;
+    this.diceClients.length = 0;
     const failures: unknown[] = [];
     try {
       const results = await Promise.allSettled(all.map((client) => client.close()));

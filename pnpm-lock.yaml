@@ -397,6 +397,9 @@ importers:
       '@tasuki/checkin-core':
         specifier: workspace:*
         version: link:../../packages/checkin-core
+      '@tasuki/dice-core':
+        specifier: workspace:*
+        version: link:../../packages/dice-core
       '@tasuki/poker-core':
         specifier: workspace:*
         version: link:../../packages/poker-core
