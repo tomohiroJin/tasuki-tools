@@ -8,7 +8,7 @@ Tasuki の文書は目的ごとに置き場が分かれています。まずこ�
 
 - **憲法**（[`docs/constitution.md`](./constitution.md)） — 何を守るか
 - **横断 ADR**（[`docs/adr/`](./adr/)、アプリ固有は `docs/<app>/adr/`） — なぜそう決まっているか
-- **ガイド**（[`docs/guides/`](./guides/)） — 今日どう書くか。繰り返す作業の手順書（[`docs/guides/procedures/`](./guides/procedures/README.md)）もガイドに含む
+- **ガイド**（[`docs/guides/`](./guides/README.md)） — 今日どう書くか。繰り返す作業の手順書（[`docs/guides/procedures/`](./guides/procedures/README.md)）もガイドに含む
 
 **マニフェスト**（[`docs/ai-manifesto.md`](./ai-manifesto.md)）は、AI と開発するときの価値観を 1 枚に
 まとめた要約です。**規範の正本ではなく、新しい義務を持ちません。** 各項目は憲法か ADR を指し、
@@ -34,9 +34,11 @@ AI 向けの規則の正本はリポジトリ直下の [`AGENTS.md`](../AGENTS.m
 | 守るべき原則 | [憲法](./constitution.md) |
 | AI と開発するときの価値観・AI への規則 | [マニフェスト](./ai-manifesto.md)・[`AGENTS.md`](../AGENTS.md) |
 | なぜそう決まっているか | [`docs/adr/`](./adr/)（横断）・`docs/<app>/adr/`（例: [`docs/timer/adr/`](./timer/adr/)・[`docs/poker/adr/`](./poker/adr/)、アプリ固有） |
-| 今日どう書くか（DoD・EARS・振り返り・アーキテクチャ・開発手順・セキュリティ・PR の粒度・設計文書の改定）。数える・書く規律は [`counting-and-writing.md`](./guides/counting-and-writing.md)、機能を選ぶ物差しは [`product-positioning.md`](./guides/product-positioning.md) | [`docs/guides/`](./guides/) |
-| 繰り返す作業の手順（敵対的レビュー・実画面で確かめる・変異の足し方・並行実装のまとめ役） | [`docs/guides/procedures/`](./guides/procedures/README.md) |
-| 機能の設計経緯 | [`docs/superpowers/specs/`](./superpowers/specs/)・[`docs/superpowers/plans/`](./superpowers/plans/) |
-| 過去の SDD 記録 | [`docs/plans/`](./plans/) |
+| 今日どう書くか（ガイドの一覧と、どれをいつ読むか） | [`docs/guides/README.md`](./guides/README.md) |
+| 繰り返す作業の手順（敵対的レビュー・実画面で確かめる・変異の足し方ほか。一覧は右の README） | [`docs/guides/procedures/`](./guides/procedures/README.md) |
+| 機能の設計経緯 | [`docs/superpowers/specs/`](./superpowers/specs/)・[`docs/superpowers/plans/`](./superpowers/plans/)（置き方と直し方は [`docs/superpowers/README.md`](./superpowers/README.md)。日付つきの名前なので、`git ls-files docs/superpowers` を日付か語で絞って探す） |
+| 終えた epic・大きめの ISSUE の教訓（踏んだ罠・検査の穴） | [`docs/retrospectives/`](./retrospectives/README.md) |
+| 過去の SDD 記録 | [`docs/plans/`](./plans/README.md) |
+| アプリごとの概要（書いた当時の記録を含む） | timer: [`docs/timer/README.md`](./timer/README.md)・[`docs/timer/ARCHITECTURE.md`](./timer/ARCHITECTURE.md)、poker: [`docs/poker/README.md`](./poker/README.md)・[`docs/poker/specs/`](./poker/specs/) |
 | timer の実験記録 | [`docs/timer/experiments/`](./timer/experiments/) |
-| デプロイしたい | [`deploy/README.md`](../deploy/README.md) |
+| デプロイしたい・前の回にどう配ったか | [`deploy/README.md`](../deploy/README.md)・[`deploy/RELEASES.md`](../deploy/RELEASES.md) |

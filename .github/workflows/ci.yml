@@ -70,7 +70,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         if: steps.scope.outputs.code == 'true'
 
-      # 単一のタスクグラフで全 6 パッケージを検証する
+      # 単一のタスクグラフ（turbo）でワークスペースの全パッケージを検証する（数は書かない。pnpm-workspace.yaml の packages が決める）
       - run: pnpm typecheck
         if: steps.scope.outputs.code == 'true'
       - run: pnpm lint
@@ -113,7 +113,7 @@ jobs:
       - run: corepack enable
         if: steps.scope.outputs.code == 'true'
 
-      # sync サーバーは両方とも Bun で起動する。
+      # 同期サーバー（apps/tasuki-sync。e2e/harness/sync.ts が 1 本起動する）は Bun で起動する。
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         if: steps.scope.outputs.code == 'true'
         with:
@@ -158,7 +158,7 @@ jobs:
       - run: pnpm e2e
         if: steps.scope.outputs.code == 'true'
 
-      # 落ちたときに原因が追えるように、Caddy と 2 つの sync のログまで残す。
+      # 落ちたときに原因が追えるように、Caddy と同期サーバーのログまで残す。
       - name: Upload E2E artifacts
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -335,6 +335,10 @@ jobs:
 
       # Codex の設定（.codex/hooks.json）が、本番デプロイを deny で止める入口へ配線されているか（#578・docs/adr/0032 の追記）。
       - run: node scripts/audit-codex-guard.mjs
+
+      # ADR の索引（各置き場の README の一覧・主題別の地図・docs/adr/addenda.md）が ADR の実体と合っているか（#723・docs/adr/0030 決定 2）。
+      # 索引も ADR も *.md なので、plan-gate と同じ理由で quality ジョブへ置かない。pnpm install も要らない（git ls-files とファイル読み取りだけ）。
+      - run: node scripts/audit-adr-index.mjs
 
   # 変異検査。**全件を毎回流す**（PR でも main でも。絞り込まない）。
   # 1 本で直列に流すと 13〜19 分かかり CI 全体の律速だった（#481）。そこで 2 段に分ける

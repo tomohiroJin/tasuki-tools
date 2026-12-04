@@ -9,6 +9,8 @@ import {
   FORBIDDEN,
   FORBIDDEN_PATTERNS,
   findForbiddenCalls,
+  SHARED_PURE_DIRS,
+  collectSharedPureProblems,
 } from "./audit-domain-side-effects.mjs";
 
 /**
@@ -133,6 +135,66 @@ describe("宣言: 走査対象と除外", () => {
     for (const pkg of DOMAIN_PACKAGES) {
       assert.ok(!excluded.has(pkg), `${pkg} が走査対象と除外の両方にある`);
     }
+  });
+});
+
+/**
+ * web アプリをまたぐ共有の純粋な置き場（`@tasuki/web-kit/pure`）も、時計・乱数・環境の値を読まない
+ * （`docs/adr/0015` の追記（2026-11-30・#723）の決定 1・3。#723 のレビュー）。
+ *
+ * ドメインではないので、当てるのは字面の語（`FORBIDDEN`）だけ。`FORBIDDEN_PATTERNS`（投げない・モジュールの状態）は
+ * ドメインの決まり（`docs/adr/0005`・#364）で、この置き場の決まりではない。
+ */
+describe("共有の純粋な置き場（SHARED_PURE_DIRS・#723）", () => {
+  /** 射程の写し。置き場を宣言から落とす変更を赤にする（上の REQUIRED_FORBIDDEN と同じ考え） */
+  const REQUIRED_SHARED_PURE_DIRS = ["packages/web-kit/src/pure"];
+
+  test("決めた置き場がすべて SHARED_PURE_DIRS に入っていて、理由がある", () => {
+    const dirs = SHARED_PURE_DIRS.map((d) => d.dir);
+    for (const dir of REQUIRED_SHARED_PURE_DIRS) {
+      assert.ok(dirs.includes(dir), `${dir} が SHARED_PURE_DIRS から落ちている`);
+    }
+    for (const d of SHARED_PURE_DIRS) {
+      assert.ok(typeof d.reason === "string" && d.reason.length > 0, `${d.dir} に理由が無い`);
+    }
+  });
+
+  test("置き場は、ドメインパッケージの下に無い（二重に走査しない）", () => {
+    for (const { dir } of SHARED_PURE_DIRS) {
+      assert.ok(!DOMAIN_PACKAGES.some((pkg) => dir.startsWith(`${pkg}/`)), `${dir} はドメインパッケージの下にある`);
+    }
+  });
+
+  test("WHEN 置き場のファイルが時計を読む THE 検査 SHALL その行を返す", () => {
+    // Given
+    const scanned = new Map([
+      ["packages/web-kit/src/pure/a.ts", "export const a = 1;\n"],
+      ["packages/web-kit/src/pure/b.ts", ["export const b = 1;", "export const now = () => Date.now();"].join("\n")],
+    ]);
+    // When / Then
+    assert.deepEqual(
+      collectSharedPureProblems(scanned).map((f) => [f.path, f.line, f.token]),
+      [["packages/web-kit/src/pure/b.ts", 2, "Date.now("]],
+    );
+  });
+
+  test("規範の語彙（REQUIRED_FORBIDDEN）をそれぞれ検出する", () => {
+    for (const token of REQUIRED_FORBIDDEN) {
+      const found = collectSharedPureProblems(new Map([["p.ts", `const x = ${token});`]]));
+      assert.deepEqual(found.map((f) => f.token), [token], `${token} を検出できていない`);
+    }
+  });
+
+  test("ドメインの決まり（throw・トップレベルの let・可変な Map/Set）は当てない", () => {
+    // Given: ドメインなら 3 行とも拾う本文
+    const src = ['throw new Error("x");', "let counter = 0;", "const cache = new Map<string, string>();"].join("\n");
+    assert.equal(findForbiddenCalls(src, "p.ts", []).length, 3);
+    // When / Then
+    assert.deepEqual(collectSharedPureProblems(new Map([["p.ts", src]])), []);
+  });
+
+  test("違反が無ければ空を返す", () => {
+    assert.deepEqual(collectSharedPureProblems(new Map([["p.ts", "export const a = Math.floor(1.5);\n"]])), []);
   });
 });
 

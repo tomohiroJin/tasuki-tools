@@ -6,12 +6,11 @@
  * いるか**で絞り込む。位置や CSS クラスでの決め打ちはしない。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { invitedUrlText, toolCard } from './hub';
 import { parseFrames } from './ws-frames';
 
-/** 選択画面のツールの札。ここから各ツールへ入る（#95 S5a・R1）。 */
-function toolCard(page: Page, name: string): Locator {
-  return page.getByRole('list', { name: 'ツール' }).getByRole('link', { name: new RegExp(name) });
-}
+// 招待パネルが画面に出している参加 URL（定義は `./hub`。spec はここから読む）
+export { invitedUrlText };
 
 /**
  * 玄関でルームを作って poker を開き、**そのルームの参加用 URL を返す**。
@@ -48,17 +47,6 @@ export async function joinRoom(page: Page, roomUrl: string, name: string): Promi
   await page.getByRole('button', { name: '参加する' }).click();
   await toolCard(page, 'Planning Poker').click();
   await expect(page.getByRole('heading', { name: 'プランニングポーカー' })).toBeVisible();
-}
-
-/**
- * 招待パネルが画面に出している参加 URL。
- *
- * この要素（`RoomHeader`（`packages/invite-ui`）の `.ui-invite-url`）は素の `<span>` でアクセシブル名を
- * 持たないため、**可視テキストの形で掴む**しかない（timer の `invitedUrlText` と同じ）。
- * 範囲を狭めるために「`http` で始まる文字列」という形そのものを条件にしている。
- */
-export function invitedUrlText(page: Page): Locator {
-  return page.getByText(/^https?:\/\/\S+$/);
 }
 
 /**

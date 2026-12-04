@@ -6,7 +6,25 @@ import { MAX_PICK, type RouletteMode, type RouletteView } from '@tasuki/roulette
 import { MODE_NAME } from './result-markdown';
 import { RECENT_MODE_KEPT_TEXT, recentSettingText } from './copy';
 import { modeOf, pickCountOf } from './roulette-view';
-import type { RecentContent, RecentGroup } from './storage/recent';
+
+/**
+ * 最近のメンツの 1 件。形はここ（純粋判断）が持ち、保存の層（`storage/recent.ts`・端末 I/O）が読んで同じ名前で出し直す
+ * （純粋判断は端末 I/O を読まない。層の向き・#723）。
+ */
+export interface RecentGroup {
+  readonly id: string;
+  /** 最後に回した時刻（壁時計の ms）。並びと表示にだけ使う */
+  readonly usedAtMs: number;
+  /** 回したときのゲストの名前（正規化済み・並びのまま） */
+  readonly names: readonly string[];
+  /** 選ぶ人数（1〜MAX_PICK） */
+  readonly pickCount: number;
+  /** 決め方 */
+  readonly method: RouletteMode;
+}
+
+/** 同じ中身かを比べる部分 */
+export type RecentContent = Pick<RecentGroup, 'names' | 'pickCount' | 'method'>;
 
 /**
  * 回したときに残す中身。ゲストがいなければ戻す名前が無いので残さない（null）。外した人・名簿の人（参加者）は覚えない（外したゲストは名前の列に入れない。全員外していれば残さない）。

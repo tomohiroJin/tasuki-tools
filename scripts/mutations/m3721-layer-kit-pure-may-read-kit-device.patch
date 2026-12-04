@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/layer-direction.mjs b/scripts/lib/layer-direction.mjs
+index f2e561a..56fa9ff 100644
+--- a/scripts/lib/layer-direction.mjs
++++ b/scripts/lib/layer-direction.mjs
+@@ -83,7 +83,7 @@ export const WEB_HOOK_FILES = new Set([
+  * （純粋判断は pure だけ、端末 I/O・同期フック・画面は両方）、読み元としては pure は何も読まず、device は pure だけを読む。
+  */
+ export const LAYER_ALLOWED = {
+-  "web-kit/pure": [],
++  "web-kit/pure": ["web-kit/device"],
+   "web-kit/device": ["web-kit/pure"],
+   "web/pure": ["domain", "protocol", "web-kit/pure"],
+   "web/io": ["domain", "web/pure", "web-kit/pure", "web-kit/device"],

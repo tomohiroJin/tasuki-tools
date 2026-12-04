@@ -300,7 +300,7 @@ describe("手順書の正当な形（現物から）", () => {
   const docs = {
     "docs/guides/procedures/adversarial-review.md": ["git checkout origin/main -- <テストのファイル>", "git checkout HEAD -- <テストのファイル>"],
     "docs/guides/procedures/live-check.md": ["git restore --staged -- <一時ファイル>"],
-    "docs/guides/development.md": ["git checkout -- pnpm-lock.yaml <書き換わった package.json>", "git checkout -- pnpm-workspace.yaml pnpm-lock.yaml"],
+    "docs/guides/dependency-overrides.md": ["git checkout -- pnpm-lock.yaml <書き換わった package.json>", "git checkout -- pnpm-workspace.yaml pnpm-lock.yaml"],
   };
   // 変更があっても聞かない戻し方（#603: mutations.md は git checkout -- をやめ、作ったパッチを git apply -R で逆に当てる）
   const passing = {

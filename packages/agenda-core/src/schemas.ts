@@ -49,7 +49,7 @@ const scenarioTitleStr = v.pipe(
 
 const timeoutBehavior = v.picklist(["wait", "advance"]);
 
-export const StepInputSchema = v.strictObject({
+const StepInputSchema = v.strictObject({
   name: stepNameStr,
   durationSec: v.pipe(
     v.number(),

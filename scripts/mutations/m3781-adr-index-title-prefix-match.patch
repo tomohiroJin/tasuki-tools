@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..a2170cb 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -248,7 +248,7 @@ export function checkIndex({ dir, readme, adrs }) {
+       problems.push(`${at} 行の番号 ${row.number} が、リンク先 ${row.file} の番号と違います`);
+     }
+     const header = parseAdrHeader(adr.text, dir);
+-    if (header.title !== null && header.title !== row.title) {
++    if (header.title !== null && !row.title.startsWith(header.title)) {
+       problems.push(`${at} 題が ADR の H1 と違います → ${row.file}（一覧: ${row.title} / H1: ${header.title}）`);
+     }
+     const rowStatus = parseStatus(row.status, dir);

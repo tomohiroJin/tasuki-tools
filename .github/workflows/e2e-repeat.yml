@@ -2,7 +2,7 @@ name: E2E repeat
 
 # E2E の不安定さを測る、手動起動だけのワークフロー（#562・#495）。
 # **push・pull_request では走らない。CI の合否にも、PR の検査にも入れない。**
-# 起こし方と結果の読み方は docs/guides/development.md の「E2E の不安定さを測る」。
+# 起こし方と結果の読み方は docs/guides/testing.md の「E2E の不安定さを測る」。
 on:
   workflow_dispatch:
     inputs:
@@ -105,7 +105,7 @@ jobs:
           FAILURES: ${{ github.workspace }}/e2e-repeat-results/failures.txt
         run: node scripts/summarize-e2e-repeat.mjs "$RESULTS" --failures-out "$FAILURES" >> "$GITHUB_STEP_SUMMARY"
 
-      # 結果の JSON・落ちたテストの一覧・失敗時の成果物（Caddy と 2 つの sync のログ・trace・動画）。
+      # 結果の JSON・落ちたテストの一覧・失敗時の成果物（Caddy と同期サーバーのログ・trace・動画）。
       - name: Upload E2E repeat results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

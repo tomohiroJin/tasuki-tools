@@ -10,6 +10,7 @@
  * 鍵の網羅を型（`Record<AcceptedProtocol, …>`）が要求するので、足し忘れは型検査が落とす。
  * このアプリの中で道具を足すときに手で足す場所は、生テキストを受ける道具なら `adapters/ws/raw-tools.ts` の docstring に手順（7 つ）で書いてある
  * （`RawToolFrames`・`RAW_BROADCAST`・`log/vocabulary.ts`・`assembly/<道具>.ts`・`create-sync-server.ts` の `ToolParts` ほか・監査の `parts`）。
+ * メッセージ層の入口の流れ（境界の検め・`room.join`・ほかのハブの言葉の拒否）は `tool-message-handler.ts` の 1 つを呼び、道具ごとに写さない（#723）。
  * 足し忘れの多くは型検査が落とす。アプリの外では、玄関（`apps/landing/src/tools.ts` の `TOOLS` と
  * そのテストの置き場の表）・E2E（`e2e/specs/site-exterior.spec.ts` の `PAGES`）・監査の許可リスト（`scripts/audit-*.mjs`）を別に足す。
  *

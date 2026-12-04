@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/layer-direction.mjs b/scripts/lib/layer-direction.mjs
+index f2e561a..e93b56d 100644
+--- a/scripts/lib/layer-direction.mjs
++++ b/scripts/lib/layer-direction.mjs
+@@ -84,7 +84,7 @@ export const WEB_HOOK_FILES = new Set([
+  */
+ export const LAYER_ALLOWED = {
+   "web-kit/pure": [],
+-  "web-kit/device": ["web-kit/pure"],
++  "web-kit/device": ["web-kit/pure", "web-kit/sync"],
+   "web/pure": ["domain", "protocol", "web-kit/pure"],
+   "web/io": ["domain", "web/pure", "web-kit/pure", "web-kit/device"],
+   "web/hook": ["domain", "protocol", "web/pure", "web/io", "sync-client", "web-kit/sync", "web-kit/room", "web-kit/reader", "web-kit/pure", "web-kit/device", "markdown", "invite-ui"],

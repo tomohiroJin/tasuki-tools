@@ -19,7 +19,10 @@
  *   1. `application/tool-id.ts` の `TOOL_IDS` へ足す（`?tool=` の許可リスト・`Protocol`・お題の配信先が追従する）
  *   2. この表: {@link RawToolFrames} に 1 行、{@link RAW_BROADCAST} に 1 行（受け手ごとに中身が違うなら false）
  *   3. `application/log/vocabulary.ts` の `PROTOCOL_LOG_NAMES` に 1 行（ログの語彙。型が足し忘れを落とす）
- *   4. `assembly/<道具>.ts` を作る（保管・配信・ハンドラ・猶予・破棄。`destroy` と `close` を返す）
+ *   4. `assembly/<道具>.ts` を作る（保管・配信・ハンドラ・猶予・破棄。`destroy` と `close` を返す）。
+ *      ハンドラ（`application/<道具>-handlers.ts`）の `handleMessage` は `application/tool-message-handler.ts` の
+ *      `makeToolMessageHandler` で作る（境界の検め・`room.join`・ほかのハブの言葉の拒否は写さない。#723）。
+ *      道具が書くのは、コマンドのスキーマ・`fail`・コマンドの処理・参加の後の 1 通だけ（ハブは別。`hub-handlers.ts`）
  *   5. `create-sync-server.ts` へ、`ToolParts` の 1 行・`assembleXxx` の呼び出し・`parts` への 1 行・`raw:` の 1 行・破棄の束への 1 行
  *   6. `scripts/audit-assembly-wiring.mjs` の `parts` へ 1 行（`audit-assembly-wiring.test.mjs` が `assembly/` の実体と照合する）
  *   7. 玄関・E2E・監査の許可リスト（アプリの外。`tool-id.ts` の docstring を参照）

@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..11f89a2 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -143,7 +143,7 @@ export function parseStatus(text, dir) {
+ }
+ 
+ function formatStatus(status) {
+-  return status.kind === "Superseded" ? `Superseded by ${status.target}` : status.kind;
++  return status.kind;
+ }
+ 
+ /**

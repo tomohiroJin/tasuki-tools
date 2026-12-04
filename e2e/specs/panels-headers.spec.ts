@@ -16,30 +16,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { resolveColors } from '../support/a11y';
+import { toolCard } from '../support/hub';
 import { joinRoom } from '../support/poker';
+import { resolveStyle } from '../support/style';
 import { openTopicTool, setTopic } from '../support/topic';
 
 const BACK_LINK = '選択画面へ戻る';
-
-/** トークンを画面上で解いて、その性質の計算値にする（`resolveColors` の性質を選べる版）。 */
-async function resolveStyle(page: Page, property: string, token: string): Promise<string> {
-  return page.evaluate(
-    ([prop, tok]) => {
-      const probe = document.createElement('div');
-      document.body.append(probe);
-      probe.style.setProperty(prop, `var(${tok})`);
-      const value = getComputedStyle(probe).getPropertyValue(prop);
-      probe.remove();
-      return value;
-    },
-    [property, token] as const,
-  );
-}
-
-/** 選択画面のツールの札（`support/topic.ts` の引き方と同じ）。 */
-function toolCard(page: Page, name: string): Locator {
-  return page.getByRole('list', { name: 'ツール' }).getByRole('link', { name: new RegExp(name) });
-}
 
 /** パネルの面（部品 `.ui-panel` が持つ値）が当たっていること。 */
 async function expectPanelFace(page: Page, panel: Locator, label: string): Promise<void> {

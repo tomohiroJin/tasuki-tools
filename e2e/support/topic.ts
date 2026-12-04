@@ -5,21 +5,16 @@
  * 入口が壊れている。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { joinToolByInvite, openToolFromLanding } from './hub';
 
-/** 選択画面のツールの札（poker・timer の支援と同じ引き方）。 */
-function toolCard(page: Page, name: string): Locator {
-  return page.getByRole('list', { name: 'ツール' }).getByRole('link', { name: new RegExp(name) });
+/** お題ツールの画面が開いていること（見出し）。 */
+async function expectTopicOpen(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1, name: 'お題', exact: true })).toBeVisible();
 }
 
 /** 玄関でルームを作ってお題ツールを開き、**招待パネルが出している参加用 URL** を返す。 */
 export async function openTopicTool(page: Page, name: string): Promise<string> {
-  await page.goto('/');
-  await page.getByLabel('あなたの名前').fill(name);
-  await page.getByRole('button', { name: 'ルームを作る' }).click();
-  const inviteUrl = await page.getByLabel('参加用 URL').inputValue();
-  await toolCard(page, 'Topic Board').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'お題', exact: true })).toBeVisible();
-  return inviteUrl;
+  return openToolFromLanding(page, name, 'Topic Board', expectTopicOpen);
 }
 
 /**
@@ -29,11 +24,7 @@ export async function openTopicTool(page: Page, name: string): Promise<string> {
  * timer・poker の画面を測る前に、同じルームでお題を掲げるために使う。
  */
 export async function joinTopicTool(page: Page, url: string, name: string): Promise<void> {
-  await page.goto(url);
-  await page.getByLabel('あなたの名前').fill(name);
-  await page.getByRole('button', { name: '参加する' }).click();
-  await toolCard(page, 'Topic Board').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'お題', exact: true })).toBeVisible();
+  await joinToolByInvite(page, url, name, 'Topic Board', expectTopicOpen);
 }
 
 /** お題ツールの読む面の領域（名前は「お題」。タブ「場のお題」「下書き」のどちらでも同じ・#316）。 */

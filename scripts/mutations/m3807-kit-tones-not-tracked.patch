@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -83,7 +83,7 @@
+       const osc = ctx.createOscillator();
+       const g = ctx.createGain();
+       osc.type = type;
+-      track?.push(osc);
++      void track;
+       osc.frequency.value = freq;
+       osc.connect(g);
+       g.connect(ctx.destination);

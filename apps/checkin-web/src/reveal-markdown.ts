@@ -5,38 +5,17 @@
  *   画面の小札と同じ名前を山ごとに書く。誰がどれを出したかは、画面の山と同じ粒度でしか分からない
  * - 山は `orderedPiles` で札の定義の順に並べ直す（サーバーの順に頼らない）。数のやり方は画面の山の下と同じく意味を添える
  * - 時刻は引数で受ける（`Date` を読まない。呼ぶ側が渡すのは「この端末が、その回が開いたのを最初に受け取った時刻」）。時間帯は呼ぶ側が UTC からの進み（分）で渡す。日付の計算は
- *   track-core の `toMarkdown` と同じ手順（先発グレゴリオ暦）。見出しは poker の記録（`## …の記録`）と同じ段
+ *   `@tasuki/web-kit/pure` の `formatDateTime`（track-core の `toMarkdown` と同じ手順・先発グレゴリオ暦）。見出しは poker の記録（`## …の記録`）と同じ段
  * - 名前は Markdown の本文として安全にする（poker の記録の題と同じ逃がし方に、表の区切り `|` を足す。改行は空白 1 つ）
  */
 import { METHODS, type MethodId, type PileView, type Visibility } from '@tasuki/checkin-core';
+import { formatDateTime } from '@tasuki/web-kit/pure';
 import { MD_HEADING, MD_VISIBILITY_LABEL, SIDE_LABEL, VISIBILITY_LABEL, mdPeople } from './copy';
 import { METHOD_COPY } from './method-copy';
 import { NUMERIC_METHODS, orderedPiles, summaryLine } from './reveal-view';
 
-const MS_PER_MIN = 60_000;
-const MS_PER_DAY = 24 * 60 * MS_PER_MIN;
-const pad2 = (n: number): string => String(n).padStart(2, '0');
-
-/** 日の通し番号（1970-01-01 を 0 とする）を暦の年月日にする（Howard Hinnant の days-to-civil の手順）。 */
-function civilOf(day: number): { year: number; month: number; date: number } {
-  const z = day + 719_468;
-  const era = Math.floor(z / 146_097);
-  const dayOfEra = z - era * 146_097;
-  const yearOfEra = Math.floor((dayOfEra - Math.floor(dayOfEra / 1_460) + Math.floor(dayOfEra / 36_524) - Math.floor(dayOfEra / 146_096)) / 365);
-  const dayOfYear = dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
-  const shiftedMonth = Math.floor((5 * dayOfYear + 2) / 153);
-  const month = shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9;
-  return { year: yearOfEra + era * 400 + (month <= 2 ? 1 : 0), month, date: dayOfYear - Math.floor((153 * shiftedMonth + 2) / 5) + 1 };
-}
-
-/** `2026-11-23 19:15`（分未満は切り捨て）。 */
-export function formatDateTime(wallMs: number, tzOffsetMin: number): string {
-  const local = wallMs + tzOffsetMin * MS_PER_MIN;
-  const day = Math.floor(local / MS_PER_DAY);
-  const minuteOfDay = Math.floor((local - day * MS_PER_DAY) / MS_PER_MIN);
-  const { year, month, date } = civilOf(day);
-  return `${year}-${pad2(month)}-${pad2(date)} ${pad2(Math.floor(minuteOfDay / 60))}:${pad2(minuteOfDay % 60)}`;
-}
+/** `2026-11-23 19:15`（分未満は切り捨て）。実体は `@tasuki/web-kit/pure`（#723）。記録の一覧（`screens/Records.tsx`）も同じ名前で使う */
+export { formatDateTime };
 
 /**
  * 名前を Markdown の本文として安全にする。強調・リンク・見出し・HTML・表に読まれる記号を逃がし、改行は空白にする。

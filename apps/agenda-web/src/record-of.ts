@@ -6,10 +6,24 @@
  */
 import type { AgendaView } from '@tasuki/agenda-core';
 import { RECORDS_UNTITLED } from './copy';
-import type { AgendaRecord } from './storage/records';
 import { summaryMarkdown, type SummaryMoment } from './summary-markdown';
 
 const MIN = 60_000;
+
+/**
+ * 端末の記録の 1 件。形はここ（純粋判断）が持ち、保存の層（`storage/records.ts`・端末 I/O）が読んで同じ名前で出し直す
+ * （純粋判断は端末 I/O を読まない。層の向き・#723）。
+ */
+export interface AgendaRecord {
+  /** 一覧の中での識別（消す対象を選ぶ）。残した時刻から作る */
+  readonly id: string;
+  /** 残した時刻（epoch ms）。並びにだけ使う */
+  readonly savedAtMs: number;
+  /** 一覧の 1 行に出す見出し（会の名前） */
+  readonly title: string;
+  /** 「Markdown でコピー」と同じ文 */
+  readonly markdown: string;
+}
 
 export function recordOf(view: AgendaView, at: SummaryMoment, savedAtMs: number): AgendaRecord {
   const title = view.title.trim();

@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/pure/date-time.ts b/packages/web-kit/src/pure/date-time.ts
+index 94c5940..b304c58 100644
+--- a/packages/web-kit/src/pure/date-time.ts
++++ b/packages/web-kit/src/pure/date-time.ts
+@@ -15,7 +15,7 @@ function civilOf(day: number): { year: number; month: number; date: number } {
+   const z = day + 719_468;
+   const era = Math.floor(z / 146_097);
+   const dayOfEra = z - era * 146_097;
+-  const yearOfEra = Math.floor((dayOfEra - Math.floor(dayOfEra / 1_460) + Math.floor(dayOfEra / 36_524) - Math.floor(dayOfEra / 146_096)) / 365);
++  const yearOfEra = Math.floor((dayOfEra - Math.floor(dayOfEra / 1_460) - Math.floor(dayOfEra / 146_096)) / 365);
+   const dayOfYear = dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
+   const shiftedMonth = Math.floor((5 * dayOfYear + 2) / 153);
+   const month = shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9;

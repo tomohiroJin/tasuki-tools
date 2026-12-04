@@ -16,13 +16,15 @@
 | [敵対的レビュー](./adversarial-review.md) | 実装した PR を、実装したのとは別のエージェント（か人）が確かめるとき | `docs/adr/0030` 決定 5・憲法 原則 V・VII |
 | [実画面で確かめる](./live-check.md) | 画面・同期の振る舞いを、テストの外の実経路で確かめるとき | 憲法 原則 V・DoD 5 |
 | [変異の足し方・作り直し方](./mutations.md) | 検査を足した・実装を書き換えたとき。変異のパッチが当たらなくなったとき | 憲法 原則 VII・DoD 3・4・`docs/adr/0006` 決定 4 |
+| [同じ ISSUE の先行する作業を確かめる](./prior-work.md) | 作業の始めと、PR を立てる前・終わりを報告する前 | `docs/adr/0030` 決定 5・`docs/adr/0032` の追記（#504・#622） |
 | [並行実装のまとめ役](./orchestration.md) | 複数のエージェントに実装・レビューを分けて頼み、束ねるとき | `docs/adr/0030` 決定 3・5・憲法 原則 IX |
 
 既にガイドがある作業は、そちらが手順書を兼ねます（ここに写しません）。
 
 | 作業 | 行き先 |
 |---|---|
-| アプリの起動・テスト・検査のコマンド | [`docs/guides/development.md`](../development.md) |
+| アプリの起動・テストのコマンド | [`docs/guides/development.md`](../development.md) |
+| 検査のコマンド・CI の読み方 | [`docs/guides/checks.md`](../checks.md)・[`docs/guides/ci.md`](../ci.md) |
 | ISSUE の起票（振る舞いの書き方） | [`docs/guides/ears-writing.md`](../ears-writing.md)・`.github/ISSUE_TEMPLATE/` |
 | 実装計画を書く | [`docs/guides/plan-writing.md`](../plan-writing.md) |
 | ADR を書く | [`docs/adr/template.md`](../../adr/template.md)・[`docs/adr/README.md`](../../adr/README.md) |
@@ -31,12 +33,12 @@
 | 完了の条件 | [`docs/guides/definition-of-done.md`](../definition-of-done.md) |
 
 #489 の候補のうち「PR を緑にして merge できる状態まで運ぶ」は、まだ手順書にしていません。
-CI の読み方は [`docs/guides/development.md`](../development.md) の「CI」、変異の作り直しは
+CI の読み方は [`docs/guides/ci.md`](../ci.md) の「CI」、変異の作り直しは
 [変異の足し方・作り直し方](./mutations.md) にあります。繰り返して形が固まったら足します（憲法 原則 X）。
 
 ## 検査の出力をパイプにつなぐとき
 
-検査のコマンドと段の使い分けは [`docs/guides/development.md`](../development.md) の「CI」を参照します。
+検査のコマンドと段の使い分けは [`docs/guides/ci.md`](../ci.md) の「CI」を参照します。
 手で検査を `tail` や `tee` へつなぐときは、Bash で **`set -o pipefail` を先に設定**します（#505）。
 設定しないと、検査が失敗しても末尾のコマンドが成功すればパイプ全体が成功扱いになり、後ろの `&& git commit` まで進みます。
 

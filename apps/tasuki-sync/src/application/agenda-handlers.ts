@@ -7,6 +7,7 @@
  * ## ルームへの入り方はハブ・お題・ルーレットと共有する
  *
  * 参加・復帰は `join-tool-room.ts` を通し、**ここに写しを書かない**。ルームは作らない（`room.create` は拒む）。
+ * 境界の検め・参加・ハブの言葉の拒否の流れは、道具に共通の骨組み（`tool-message-handler.ts`）が持つ。
  *
  * ## 自動で次へ進む期限
  *
@@ -19,9 +20,6 @@
  *
  * ステップの名前・会の名前・表示名は利用者の入力である（`docs/adr/0012`）。**このファイルはログを書かない。**
  */
-import * as v from "valibot";
-import { HubCommandSchema, isHubCommand, type HubCommand } from "@tasuki/room-core";
-import { parseBoundaryMessage } from "@tasuki/protocol";
 import {
   advanceIfDue,
   agendaErrorMessageFor,
@@ -48,16 +46,9 @@ import type { AgendaBroadcaster } from "./agenda-broadcast.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
-import { joinToolRoom } from "./join-tool-room.js";
+import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_AGENDA } from "./tool-id.js";
 import type { Logger } from "./log/logger.js";
-import { boundaryErrorCode } from "./connection-errors.js";
-
-/**
- * 進行タイマーの接続が受け取る言葉。**ハブの言葉（`room.join` のため）と進行タイマーのコマンドの和**。
- * ハブの言葉のうち `room.join` 以外（`isHubCommand`）も境界は通るが、下の振り分けで既定で拒む。
- */
-const AgendaConnectionMessageSchema = v.union([HubCommandSchema, AgendaCommandSchema]);
 
 export interface AgendaHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   agendas: AgendaStore;
@@ -121,17 +112,6 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
     commit(roomCode, advanced);
   }
 
-  function handleJoin(connId: string, cmd: Extract<HubCommand, { command: "room.join" }>): void {
-    // 参加の後に、いまの状態を本人へ 1 通。**状態が無ければここで既定の状態を置く**。
-    joinToolRoom(deps, {
-      connId,
-      cmd,
-      tool: TOOL_AGENDA,
-      reply: (msg) => send(connId, msg),
-      afterJoin: () => broadcaster.sendCurrent(connId, cmd.code),
-    });
-  }
-
   function handleAgendaCommand(connId: string, cmd: AgendaCommand): void {
     // この接続が**進行タイマーとして**在席しているルームだけ（名簿を引いて決める）。
     const room = findRoomByToolConnection(deps.store, connId, TOOL_AGENDA);
@@ -184,24 +164,16 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
   }
 
   return {
-    async handleMessage(connId: string, raw: string): Promise<void> {
-      const parsed = parseBoundaryMessage(AgendaConnectionMessageSchema, raw);
-      if (parsed.isErr()) {
-        fail(connId, boundaryErrorCode(parsed.error.stage));
-        return;
-      }
-      const cmd = parsed.value;
-      if (cmd.command === "room.join") {
-        handleJoin(connId, cmd);
-        return;
-      }
-      // 進行タイマーの接続はルームを作らず、生死も照会しない（どちらも玄関の仕事）。
-      if (isHubCommand(cmd)) {
-        fail(connId, "INVALID_COMMAND");
-        return;
-      }
-      handleAgendaCommand(connId, cmd);
-    },
+    // 境界の検め・`room.join`・ほかのハブの言葉の拒否は、道具に共通の骨組みが持つ（`tool-message-handler.ts`）。
+    handleMessage: makeToolMessageHandler(deps, {
+      tool: TOOL_AGENDA,
+      commandSchema: AgendaCommandSchema,
+      reply: send,
+      // 参加の後に、いまの状態を本人へ 1 通。**状態が無ければここで既定の状態を置く**。
+      sendCurrent: (connId, roomCode) => broadcaster.sendCurrent(connId, roomCode),
+      fail,
+      handleCommand: handleAgendaCommand,
+    }),
     onDue,
   };
 }

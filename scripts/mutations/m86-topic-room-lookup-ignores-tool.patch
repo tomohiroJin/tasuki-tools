@@ -16,24 +16,24 @@
 # `?tool=topic` による振り分け）が壊れると、timer やハブの接続として在席している
 # 接続がお題を掲げ・下ろせてしまう（m83 が 1 段目を壊す変異）。
 diff --git a/apps/tasuki-sync/src/application/topic-handlers.ts b/apps/tasuki-sync/src/application/topic-handlers.ts
-index 132ad34..c72a6a1 100644
+index c5480f5..82bb280 100644
 --- a/apps/tasuki-sync/src/application/topic-handlers.ts
 +++ b/apps/tasuki-sync/src/application/topic-handlers.ts
-@@ -46,7 +46,7 @@ import type { SaveRosterDeps } from "./save-roster.js";
+@@ -41,7 +41,7 @@ import type { SaveRosterDeps } from "./save-roster.js";
  import { constantTimeEqual } from "./secure-compare.js";
  import { topicStateOrInitial, type TopicBroadcaster } from "./topic-broadcast.js";
  import type { TopicGenerator } from "./topic-generation.js";
 -import { findRoomByToolConnection } from "./room-lookup.js";
 +import { findRoomByConnId, findRoomByToolConnection } from "./room-lookup.js";
- import { joinToolRoom } from "./join-tool-room.js";
+ import { makeToolMessageHandler } from "./tool-message-handler.js";
  import { TOOL_TOPIC } from "./tool-id.js";
- import { boundaryErrorCode } from "./connection-errors.js";
-@@ -105,7 +105,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
+
+@@ -77,7 +77,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
      // **お題の接続として在席しているルームだけを数える**（spec T4 の 2 段目）。1 段目は ws-adapter が
      // `?tool=topic` の接続だけをこのハンドラへ振り分けることで、ここはその振り分けが壊れたときの備え ——
      // 接続 ID だけで引くと、timer やハブの接続として在席している接続がお題を変えられてしまう。
 -    return findRoomByToolConnection(deps.store, connId, TOOL_TOPIC)?.code;
 +    return findRoomByConnId(deps.store, connId)?.code;
    }
- 
+
    /** いまの状態を読む。無ければ既定の状態を置いてから返す（`topic-broadcast.ts` と同じ 1 つの関数）。 */

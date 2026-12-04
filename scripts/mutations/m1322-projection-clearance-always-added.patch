@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - apps/agenda-web/tests/use-projection-clearance.test.tsx
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。重ならない広い画面でも余白を足して盤が動く）
+#   - e2e/specs/agenda-projection-dock.spec.ts（実際の見え方。変異検査の外。重ならない広い画面でも余白を足して盤が動く）
 #
 # #554 のレビュー。帯が中身に重ならなくても余白を足す（重なりが 0 なら何もしない、が崩れる）。
 #

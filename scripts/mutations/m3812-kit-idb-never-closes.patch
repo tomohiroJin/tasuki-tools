@@ -1,0 +1,10 @@
+--- a/packages/web-kit/src/device/indexed-db.ts
++++ b/packages/web-kit/src/device/indexed-db.ts
+@@ -37,6 +37,6 @@
+     const request = ask(tx.objectStore(storeName));
+     request.onsuccess = () => resolve(onSuccess(request));
+     request.onerror = () => reject(request.error);
+-    tx.oncomplete = () => db.close();
++    tx.oncomplete = () => void db;
+   });
+ }

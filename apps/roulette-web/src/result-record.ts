@@ -9,7 +9,26 @@ import type { RouletteView } from '@tasuki/roulette-core';
 import { recordTitleText } from './copy';
 import { MODE_NAME, type RouletteResult } from './result-markdown';
 import { picksOf, type OrderStage } from './roulette-view';
-import type { ResultRecord } from './storage/records';
+
+/**
+ * 端末の記録の 1 件。形はここ（純粋判断）が持ち、保存の層（`storage/records.ts`・端末 I/O）が読んで同じ名前で出し直す
+ * （純粋判断は端末 I/O を読まない。層の向き・#723）。
+ */
+export interface ResultRecord {
+  /** 項目の識別子（消すときの鍵）。ルームのコードや結果の番号は入れない */
+  readonly id: string;
+  /** 残した時刻（壁時計の ms） */
+  readonly savedAtMs: number;
+  /** 一覧の 1 行に出す短い見出し */
+  readonly title: string;
+  /** 「結果をコピー」と同じ文字列 */
+  readonly markdown: string;
+  /**
+   * 結果の回転の通し番号（任意）。同じ結果を 2 回残さない判定にだけ使う。部屋ごとに 1 から数えるので、
+   * これだけでは同じ結果と決めない（中身と時間も見る）。少人数の 1 人選びで続けて同じ人が当たった別の回を落とさないために持つ。
+   */
+  readonly seq?: number | undefined;
+}
 
 export function recordOf(result: RouletteResult, markdown: string, savedAtMs: number, id: string): ResultRecord {
   return {

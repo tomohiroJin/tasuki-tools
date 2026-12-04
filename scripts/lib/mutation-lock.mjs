@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { MUTATIONS_DIR } from "./mutation-paths.mjs";
 import { isProcessAlive, parsePid } from "./process-alive.mjs";
 
 /** ロックの置き場（リポジトリからの相対）。拒む理由の文言に出す。 */
@@ -33,4 +36,50 @@ export function lockRefusalReason(rawLockText, isAlive = isProcessAlive) {
     "残ることがあります。終わるのを待ってから再実行してください。\n\n" +
     `そのプロセスがもう居ないと分かっている場合だけ、${LOCK_LABEL} を消してください。`
   );
+}
+
+/**
+ * 同時実行を拒むためのロック。自分の PID を書く。ここから下はロックのファイルの I/O（取る・外す）で、入口から出した（#723）。
+ *
+ * **マーカー（`.applied`）とは役目が違う。** あちらは「異常終了した過去の実行」の
+ * 後始末で、こちらは「いま並走している別の実行」を止める。片方だけでは、
+ * 2 つが同時に走って互いの復元を潰し合う経路（入口 `mutation-check.mjs` のヘッダの docstring）を塞げない。
+ */
+const LOCK_PATH = path.join(MUTATIONS_DIR, ".lock");
+
+/**
+ * ロックを取る。
+ * @returns {boolean} 取れたら true。取れなければ理由を出して false（呼び出し側が `exitCode` を立てて戻る）
+ */
+export function acquireLock() {
+  const raw = fs.existsSync(LOCK_PATH) ? fs.readFileSync(LOCK_PATH, "utf8") : null;
+  const reason = lockRefusalReason(raw);
+  if (reason !== null) {
+    console.error(reason);
+    return false;
+  }
+  if (raw !== null) {
+    console.error(
+      `[mutation-check] 前回の実行が残したロックを引き取ります（中身: ${JSON.stringify(raw.trim())}）。`,
+    );
+  }
+  // 置き場が無いことがある（エントリ判定のテストはこのスクリプトだけを一時ディレクトリへ
+  // 複製して起動する）。ロックが取れないせいで main() に入れないのは筋が違うので作る。
+  fs.mkdirSync(path.dirname(LOCK_PATH), { recursive: true });
+  fs.writeFileSync(LOCK_PATH, String(process.pid), "utf8");
+  // **exit で必ず外す。** main() は複数の場所で終わる（戻る・シグナルの `exitAfterFlush`）ので、
+  // 呼び出し箇所ごとに解放を書くと必ずどれかが漏れる。
+  process.on("exit", releaseLock);
+  return true;
+}
+
+/** ロックを外す。**自分が書いたものだけ**を消す。 */
+function releaseLock() {
+  try {
+    if (!fs.existsSync(LOCK_PATH)) return;
+    if (fs.readFileSync(LOCK_PATH, "utf8").trim() !== String(process.pid)) return;
+    fs.rmSync(LOCK_PATH);
+  } catch {
+    // 解放に失敗しても終了は妨げない。次の実行が「死んだ PID のロック」として引き取る。
+  }
 }

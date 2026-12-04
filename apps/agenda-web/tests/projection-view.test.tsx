@@ -114,6 +114,21 @@ describe('映す表示', () => {
     expect(screen.getByText('Talk')).toBeInTheDocument();
   });
 
+  it('Given 映す表示 / When 右の列の終了見込みを読む / Then 手元の時計の「時:分」で、盤の下の一行と同じ時刻になる', () => {
+    // 右の列（ProjectionView）と盤の下の一行（Dial）は、別々に時刻を字にする関数を渡している（#723）。
+    // 盤の側の時刻が正しいことは dial.test が見るので、ここは右の列がそれと食い違わないことを見る（渡す関数の取り違えを拾う）
+    // Given
+    projecting();
+    // When
+    const end = document.querySelector('.projection-end')?.textContent ?? '';
+    // Then
+    expect(end).toMatch(/^\d{1,2}:\d{2}$/);
+    const footerEnd = document.querySelector('.dial--stage .dial-footer-end')?.textContent ?? '';
+    expect(footerEnd).toContain(end);
+    // 「4:05」が「14:05」に含まれる、のような部分一致で通さない
+    expect(footerEnd.match(/\d{1,2}:\d{2}/)?.[0]).toBe(end);
+  });
+
   it('Given 映す表示・s-2 へ移った / When → を押す / Then いまの s-2 を載せた agenda.next を送る', () => {
     projecting();
     deliverAgenda({ ...runningAgenda(1000), currentId: 's-2' });

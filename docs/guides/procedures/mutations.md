@@ -7,13 +7,16 @@
 - **変異のパッチが当たらなくなったとき**: 作り直す（下の「作り直す」）
 
 変異検査の仕組み・選び方の指定（`--changed`・`--id`・`--pkg`・`--jobs`・`--shard`）・段ごとの使い分けの正本は
-[`docs/guides/development.md`](../development.md) の「検査系」です。ここは変異を足す・作り直すときの手順です。
+[`docs/guides/checks.md`](../checks.md) の「検査系」です。ここは変異を足す・作り直すときの手順です。
 
 置き場:
 
-- 宣言の表: `scripts/lib/mutation-declarations.mjs` の `MUTATIONS`
+- 宣言の表: `MUTATIONS`。実体は置き場（`pkg`）ごとのファイル `scripts/lib/mutation-declarations/<pkg の / を - に替えた名前>.mjs`
+  （例: `apps/agenda-web` → `apps-agenda-web.mjs`・`scripts` → `scripts.mjs`）にあり、`scripts/lib/mutation-declarations.mjs` がそれを束ねて
+  `MUTATIONS` を export する入口です（#723 で割った。1 ファイルの末尾へ全員が足して衝突していたため）
+- 予約の帯の文言（`RESERVED_*`）: 1 つの pkg だけが使うものはその pkg のファイルの冒頭、複数の pkg が使うものは `scripts/lib/mutation-declarations/reservations.mjs`
 - パッチ: `scripts/mutations/m<ID>-<短い名前>.patch`
-- 宣言とパッチは 1 対 1（`scripts/mutation-check.mjs` の `assertMutationPatchesBijective` が実行の初めに見る）
+- 宣言とパッチは 1 対 1（`scripts/lib/mutation-preflight.mjs` の `assertMutationPatchesBijective` を、入口 `scripts/mutation-check.mjs` が実行の初めに呼ぶ）
 
 ## 足す
 
@@ -26,18 +29,18 @@
   `throw` を差し込むような、どのテストでも落ちる壊し方は何も確かめない
 - **閾値・回数は、増やす向きと減らす向きの両方を当てる。** 設定値を外へ出したら、その値を端（0・上限・上限超え）で動かして確かめる
 - **等価な変異にしない。** 壊しても出力が変わらないなら、テストが足りないのではなく変異が意味を持たない。
-  怪しいときは入力を生成して元と変異後の出力を比べ、差 0 件なら変異にしない（`MUTATIONS` の id 48 のコメントが例）
+  怪しいときは入力を生成して元と変異後の出力を比べ、差 0 件なら変異にしない（`scripts/lib/mutation-declarations/packages-room-core.mjs` の id 48 のコメントが例）
 - **足した字や名前を使うパッチが、既存にあるときは、足した後に既存のパッチを引く。** 書体の base 層に字を足すと、その字を使う既存のパッチの前提が変わって死ぬ
 - **自動のセキュリティレビューが、変異の当たった製品コードを脆弱性として報告したら、まず `git status` と対応するパッチを確かめる。** 変異が当たったまま残っている疑いがある
 
 ### 2. 番号を決める
 
 ```bash
-grep -o 'id: [0-9]*' scripts/lib/mutation-declarations.mjs | awk '{print $2}' | sort -n | tail -1
+grep -rho 'id: [0-9]*' scripts/lib/mutation-declarations/ | awk '{print $2}' | sort -n | tail -1
 ```
 
-いまの最大に 1 を足します。**番号は詰めない・使い回さない**（過去の記録が番号で変異を指している）。
-複数の作業を並行に進めるときは、ISSUE で範囲を割り当ててから使います（表の頭の `RESERVED_*` が例）。
+いまの最大に 1 を足します（番号は表全体で一意なので、割った先の全部のファイルを引く）。**番号は詰めない・使い回さない**（過去の記録が番号で変異を指している）。
+複数の作業を並行に進めるときは、ISSUE で範囲を割り当ててから使います（各ファイルの頭と `reservations.mjs` の `RESERVED_*` が例）。
 範囲は最初から**多めに**予約します。並行の作業は、思ったより変異を足します（[並行実装のまとめ役](./orchestration.md)）。
 同じ番号が別のブランチで使われていたら、後から merge する側が付け直します。
 
@@ -70,7 +73,9 @@ git apply --check scripts/mutations/m<ID>-<短い名前>.patch
 
 ### 4. 宣言を足す
 
-`MUTATIONS` の末尾に足します。
+**その `pkg` のファイル**（`scripts/lib/mutation-declarations/<pkg の / を - に替えた名前>.mjs`）の配列の末尾に足します。
+新しい `pkg` の最初の変異なら、同じ形のファイルを足し、入口（`scripts/lib/mutation-declarations.mjs`）の import と `MUTATIONS` に 1 行ずつ足します。
+帯の文言（`RESERVED_*`）を足すときは、その pkg のファイルの冒頭に置きます。別の pkg のファイルからも使うなら `reservations.mjs` に `export` 付きで置き、使う側で import します。
 
 ```js
 {
@@ -84,6 +89,9 @@ git apply --check scripts/mutations/m<ID>-<短い名前>.patch
 ```
 
 - `tests` には**その性質を守るテストのファイルだけ**を書く。パッケージの全テストを並べると、どのテストが守っているかが記録に残らない
+- **`scripts/mutation-check.test.mjs` は `tests` に指せない。** 配線を見るために本物の置き場（`scripts/mutations/` の下）へロックを置くので、
+  流している最中の変異検査のロックと重なって対照実行が落ちる。変異検査の機構の判定を守るときは、lib の隣の軽いテスト
+  （`scripts/lib/mutation-restore.test.mjs`・`scripts/lib/mutation-runner.test.mjs` など）を指す（#723）
 - **重いファイル（子プロセスを何十回も走らせるもの）を `tests` に置かない**（#544）。対照実行は `tests` の組ごとに使い回す（`groupByControl`、#387）が、
   検出の実行は変異ごとに 1 回流れる。同じ重いファイルを指す変異が同じワーカーに寄ると、そのシャードだけが長くなる。
   重いファイルは検査スクリプトごとに分け（`scripts/wiring-*.test.mjs`）、関係するファイルだけを指す。
@@ -96,7 +104,7 @@ git apply --check scripts/mutations/m<ID>-<短い名前>.patch
 node scripts/mutation-check.mjs --id <ID>
 ```
 
-- 作業ツリーは、宣言の表・パッチ・入口（`DIRTY_CHECK_EXCLUDES`）のほかは綺麗にしておく。それ以外の変更は先にコミットする
+- 作業ツリーは、宣言の表（束ねる入口と、割った先の `scripts/lib/mutation-declarations/`）・パッチ・入口（`DIRTY_CHECK_EXCLUDES`）のほかは綺麗にしておく。それ以外の変更は先にコミットする
 - 別の作業ツリー（`git worktree add`）で流すときは、**別の作業ツリーの `node_modules` を symlink で共有しない。**
   `.gitignore` の `node_modules/` はディレクトリにしか当たらないので、symlink は未追跡（`?? node_modules`）に見え、
   `mutation-check` が「未コミットの変更があります」で起動を拒む（#491 の振り返りの罠 7）。
@@ -107,13 +115,13 @@ node scripts/mutation-check.mjs --id <ID>
   **変異を弱めたり消したりして通さない**（検査を弱める変更。`AGENTS.md`「AI 運用規則」）
 - 対照実行（変異を当てる前の実行）が落ちたら、変異ではなくテストかランナーが壊れている。先にそちらを直す
 
-最後に、関係する変異をまとめて流します（PR を出す前の段。`docs/guides/development.md` の段の表）。
+最後に、関係する変異をまとめて流します（PR を出す前の段。`docs/guides/checks.md` の段の表）。
 
 ```bash
 node scripts/mutation-check.mjs --changed
 ```
 
-宣言の表を書き足した枝は「機構の変更」に当たり、`--changed` は全件に倒れます。流し始める前に件数・見込みの時間と、
+宣言の表（割った先のどのファイルでも）を書き足した枝は「機構の変更」に当たり、`--changed` は全件に倒れます。流し始める前に件数・見込みの時間と、
 手元で絞る `--id` の候補が出ます（`--plan` を足すと見込みだけを出して終わる）。手元はその `--id` で絞り、全件は CI に任せます。
 
 ## 途中で止める
@@ -198,7 +206,8 @@ git apply --check scripts/mutations/m<ID>-*.patch
 権限の確認そのものが消えた）と、等価な変異だと分かったときだけです。
 
 - 消すのは検査を弱める変更に当たるので、**人の承認を得てから**消す（`AGENTS.md`「AI 運用規則」・`docs/adr/0030` 決定 1）
-- 宣言を消した場所に、消した理由と番号をコメントで残す。**番号は詰めない**（`MUTATIONS` の id 2・5・48 のコメントが例）
+- 宣言を消した場所（その `pkg` のファイルの中）に、消した理由と番号をコメントで残す。**番号は詰めない**
+  （`scripts/lib/mutation-declarations/apps-tasuki-sync.mjs` の id 2・5、`packages-room-core.mjs` の id 48 のコメントが例）
 - パッチのファイルも消す（宣言とパッチは 1 対 1）
 
 ## 重い組の実測の表（#546・#550。ランナーごとの既定値も同じ手順）
@@ -210,7 +219,7 @@ git apply --check scripts/mutations/m<ID>-*.patch
   表に無い組はこれで見積もります
 - **重い組の表**（`scripts/lib/mutation-weights.mjs` の `MEASURED_GROUPS`。行は `pkg`・`tests`・`control`・`mutation`。鍵は対照の組の鍵 `controlGroupKey` と同じで、表の下で作る）。
   組（`pkg` と `tests` の並びが同じ変異の束。対照実行を使い回す単位）によって 1 回 0.1 秒から 60 秒まで開くので、**重い組だけ**を実測で載せます。
-  `weightOfGroup` が表を優先し、`isHeavyGroup` が表の行を重い組の印にします（軽い組まで持つと、テストを足すたびに腐るため）
+  `weightOfGroup` が表を優先し、`isHeavyGroup` が表の行を重い組の印にします（どちらも `scripts/lib/mutation-runner.mjs`。軽い組まで持つと、テストを足すたびに腐るため）
 
 分け方（`scripts/lib/mutation-partition.mjs`）は、**表に載った組**を重い印として、置き場を問わず
 重い順に「いま最も軽い分け前」へ入れ（LPT）、残りの軽い組を置き場ごとに散らします（見積もりだけが大きい組は印にしません。

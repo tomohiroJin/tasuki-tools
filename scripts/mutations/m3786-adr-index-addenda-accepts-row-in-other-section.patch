@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..ae3fab6 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -388,7 +388,7 @@ export function checkAddenda({ dir, addendaPath, addenda, adrs }) {
+         problems.push(`${here} 索引の行のリンク先が ADR のファイルではありません → ${file}`);
+         continue;
+       }
+-      if (target !== owner) {
++      if (target !== owner && target.headings.length === 0) {
+         problems.push(`${here} 別の ADR の節に置かれた行です → ${file} へのリンクが「## ${number} …」の節にある`);
+         continue;
+       }

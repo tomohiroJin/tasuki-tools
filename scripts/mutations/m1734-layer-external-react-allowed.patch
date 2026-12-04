@@ -5,12 +5,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m1734-*.patch
 
+diff --git a/scripts/lib/layer-direction.mjs b/scripts/lib/layer-direction.mjs
+index f2e561a..6196c41 100644
 --- a/scripts/lib/layer-direction.mjs
 +++ b/scripts/lib/layer-direction.mjs
-@@ -79,7 +79,7 @@ export const LAYER_TYPE_ONLY_ALLOWED = {
-  * `react`・`react-dom`（サブパス含む）・`partysocket`。**これ以外の外部パッケージは見ない**。
+@@ -110,7 +110,7 @@ export const LAYER_TYPE_ONLY_ALLOWED = {
+  * アプリをまたぐ共有先（`web-kit/pure`・`web-kit/device`）も同じ（React を読まないことが、純粋判断・端末 I/O から読める条件。#723）。
   */
- const FORBIDDEN_EXTERNAL_LAYERS = new Set(["web/pure", "web/io"]);
+ const FORBIDDEN_EXTERNAL_LAYERS = new Set(["web/pure", "web/io", "web-kit/pure", "web-kit/device"]);
 -const FORBIDDEN_EXTERNAL = /^(react|react-dom|partysocket)(\/|$)/;
 +const FORBIDDEN_EXTERNAL = /^(partysocket)(\/|$)/;
  

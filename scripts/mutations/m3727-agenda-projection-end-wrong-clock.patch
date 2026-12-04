@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+index 1b134de..47f5801 100644
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -143,7 +143,7 @@ export function ProjectionView({ view, wallNow, reducedMotion, striking, canOper
+                 <ProjectedEndMark view={view} />
+                 {PROJECTED_END_LABEL}
+               </dt>
+-              <dd className="projection-end">{projectedEndClock(view, wallNow, wallClockText)}</dd>
++              <dd className="projection-end">{projectedEndClock(view, wallNow, (ms) => wallClockText(ms + 3_600_000))}</dd>
+             </div>
+           </dl>
+         )}

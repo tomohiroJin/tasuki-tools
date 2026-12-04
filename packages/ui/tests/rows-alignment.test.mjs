@@ -1,7 +1,7 @@
 /**
  * 一覧の行の並びの契約（#556・#479 A）。
  *
- * 見た目の合否は E2E（`e2e/specs/rows-alignment.spec.ts`・`buttons.spec.ts`）が矩形で測る。ここは、その前提になる
+ * 見た目の合否は E2E（`e2e/specs/rows-alignment.spec.ts`・`buttons-timer.spec.ts`）が矩形で測る。ここは、その前提になる
  * **画面の CSS の約束**を字面で固定する（変異検査が走らせられるのは node:test と vitest だけなので、壊して確かめる場所）。
  */
 import { test } from 'node:test';

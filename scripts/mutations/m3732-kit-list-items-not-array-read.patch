@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/device/versioned-list.ts b/packages/web-kit/src/device/versioned-list.ts
+index 4dff6bc..3f37005 100644
+--- a/packages/web-kit/src/device/versioned-list.ts
++++ b/packages/web-kit/src/device/versioned-list.ts
+@@ -46,7 +46,7 @@ export function readVersionedList(storage: Storage, key: string, version: number
+     const text = storage.getItem(key);
+     if (text === null) return { kind: 'ok', rawItems: [] };
+     const doc = migrateToCurrent(JSON.parse(text), version, migrations);
+-    if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
++    if (!isRecord(doc)) return { kind: 'unreadable' };
+     return { kind: 'ok', rawItems: doc.items as unknown[] };
+   } catch {
+     return { kind: 'unreadable' };

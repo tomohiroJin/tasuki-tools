@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - apps/agenda-web/tests/run-controls-opaque.test.ts
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。844×390 で帯の実高が変数を超えて赤）
+#   - e2e/specs/agenda-projection-dock.spec.ts（実際の見え方。変異検査の外。844×390 で帯の実高が変数を超えて赤）
 #
 # #554 のレビュー。40rem 以上の帯の高さの変数が実測（69px）より低く、余白が足りず中身が帯に隠れる。
 #

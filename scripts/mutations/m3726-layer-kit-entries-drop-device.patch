@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/layer-direction.mjs b/scripts/lib/layer-direction.mjs
+index f2e561a..056e21d 100644
+--- a/scripts/lib/layer-direction.mjs
++++ b/scripts/lib/layer-direction.mjs
+@@ -116,7 +116,7 @@ const CORE_DIR = /^packages\/[a-z-]+-core$/;
+ const SYNC_DIR = "apps/tasuki-sync";
+ const WEB_KIT_DIR = "packages/web-kit";
+ /** web-kit の入口（`package.json` の `exports` のサブパスと `src` の下のディレクトリ名が同じ）。ここに無い名前は `web-kit/other` */
+-const WEB_KIT_ENTRIES = /^(sync|room|reader|pure|device)$/;
++const WEB_KIT_ENTRIES = /^(sync|room|reader|pure)$/;
+ // テストの判定は他の検査と同じ形
+ const isTestFile = (f) => /\.(test|spec)\.[cm]?[tj]sx?$/.test(f) || /(^|\/)(tests?|e2e)\//.test(f);
+ 

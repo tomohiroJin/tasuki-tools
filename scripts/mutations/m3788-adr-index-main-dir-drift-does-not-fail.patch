@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..efb06a7 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -506,7 +506,7 @@ function main() {
+     console.error(`[${NAME}] ADR の索引が実体とずれています（直すのは索引の側。ADR の本文は書き換えない）:`);
+     for (const p of problems) console.error(`  ${p}`);
+   }
+-  if (hasTargetDrift(diff) || problems.length > 0) {
++  if (problems.length > 0) {
+     process.exitCode = 1;
+     return;
+   }

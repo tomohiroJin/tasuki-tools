@@ -12,7 +12,8 @@
  * 許可表（{@link LAYER_ALLOWED}）に無い**層**（`@tasuki/*` と相対 import の読み先）は、未知の層も含めて違反に倒す。
  * 同期サーバーの組み立て（`src` 直下・`assembly/`。層 `sync/assembly`）は、読み先としては許可表のどの行にも無いので、
  * ports・application・adapters が読むと違反になる。**解決できない相対 import も違反**（rule `unresolved`）にする。
- * 層を持たない読み元（テスト・型宣言・web でないパッケージ・組み立て・web の設定）は、層の向きを裁かない
+ * 層を持たない読み元（テスト・型宣言・web でないパッケージ・組み立て・web の設定）と、許可表に行の無い層の読み元
+ * （`web-kit` の sync・room・reader）は、層の向きを裁かない
  * （入口外の参照と、解決できない相対 import だけは見る）。層を持たない読み先（css・json などのコードでないファイル、型宣言）は飛ばす。
  *
  * import の取り方は、字面ではなく TypeScript の字句解析（`typescript` の `createSourceFile`）で行う
@@ -58,6 +59,30 @@ export const WEB_IO_FILES = new Set([
   "apps/timer-web/src/platform/sound.ts",
   "apps/timer-web/src/prefs/local-prefs.ts",
   "apps/timer-web/src/records/indexeddb.ts",
+  // #723: `@tasuki/web-kit/device`（版つきの保存の読み書き・端末の保存先）を読むファイルと、それを使う保存のファイル
+  "apps/agenda-web/src/storage/device-storage.ts",
+  "apps/agenda-web/src/storage/recent.ts",
+  "apps/agenda-web/src/storage/records.ts",
+  "apps/agenda-web/src/storage/versioned-list.ts",
+  "apps/checkin-web/src/storage/records.ts",
+  "apps/roulette-web/src/storage/list-store.ts",
+  "apps/roulette-web/src/storage/recent.ts",
+  "apps/roulette-web/src/storage/records.ts",
+  // #723 のレビュー: ブラウザの大域（`window`・`document`・`localStorage`・`indexedDB`・`Notification`）に本文で触れているのに、
+  // 宣言に無く純粋判断として数えられていた 7 本
+  "apps/landing/src/hub/navigate.ts",
+  "apps/landing/src/hub/recent-room-names-store.ts",
+  "apps/track-web/src/platform/document-pip.ts",
+  "apps/track-web/src/platform/download.ts",
+  "apps/track-web/src/platform/mini-window.ts",
+  "apps/track-web/src/platform/notify.ts",
+  "apps/track-web/src/storage/saved-store.ts",
+  // 同じ調べで見つけた、端末の時間帯を読む 1 本（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は上にある）
+  "apps/roulette-web/src/platform/timezone.ts",
+  // #723（続き）: 渡された時刻を手元の時間帯で字にする 2 本（`Date` の手元の時間帯の getter・`timeZone` を渡さない `Intl`）。
+  // 純粋判断（`agenda-view.ts`・`estimate-log-text.ts`）の中にあったものを出した。純粋判断の側は関数を引数で受ける
+  "apps/agenda-web/src/platform/wall-clock.ts",
+  "apps/poker-web/src/platform/entry-time.ts",
 ]);
 
 /**
@@ -75,13 +100,19 @@ export const WEB_HOOK_FILES = new Set([
 /**
  * 層 → 読んでよい層。**同じ層の中は常に可**（表に書かない）。ここに無い層（組み立て・テスト・設定）は見ない。
  * 読む先の層名: `domain`（`*-core`・`room-core`）・`protocol`・`rate-limit`・`sync-client`・`ui`・`invite-ui`・`markdown`・
- * `web-kit/{sync,room,reader,other}`・`web/*`・`sync/*`（`sync/assembly` は組み立て。読み元としては何でも読める）。
+ * `web-kit/{pure,device,sync,room,reader,other}`・`web/*`・`sync/*`（`sync/assembly` は組み立て。読み元としては何でも読める）。
+ *
+ * `web-kit/pure`・`web-kit/device` は、web アプリをまたいで共有する純粋判断と端末 I/O の置き場
+ * （`docs/adr/0015` の追記（2026-11-30・#723））。読み先としては web の純粋判断・端末 I/O と同じ段に置き
+ * （純粋判断は pure だけ、端末 I/O・同期フック・画面は両方）、読み元としては pure は何も読まず、device は pure だけを読む。
  */
 export const LAYER_ALLOWED = {
-  "web/pure": ["domain", "protocol"],
-  "web/io": ["domain", "web/pure"],
-  "web/hook": ["domain", "protocol", "web/pure", "web/io", "sync-client", "web-kit/sync", "web-kit/room", "web-kit/reader", "markdown", "invite-ui"],
-  "web/screen": ["domain", "web/hook", "web/pure", "web/io", "web-kit/reader", "web-kit/room", "invite-ui", "ui"],
+  "web-kit/pure": [],
+  "web-kit/device": ["web-kit/pure"],
+  "web/pure": ["domain", "protocol", "web-kit/pure"],
+  "web/io": ["domain", "web/pure", "web-kit/pure", "web-kit/device"],
+  "web/hook": ["domain", "protocol", "web/pure", "web/io", "sync-client", "web-kit/sync", "web-kit/room", "web-kit/reader", "web-kit/pure", "web-kit/device", "markdown", "invite-ui"],
+  "web/screen": ["domain", "web/hook", "web/pure", "web/io", "web-kit/reader", "web-kit/room", "web-kit/pure", "web-kit/device", "invite-ui", "ui"],
   "sync/ports": ["domain"],
   "sync/application": ["domain", "protocol", "sync/ports", "rate-limit"],
   "sync/adapters": ["domain", "protocol", "sync/ports", "sync/application", "rate-limit"],
@@ -100,12 +131,16 @@ export const LAYER_TYPE_ONLY_ALLOWED = {
 /**
  * 純粋判断・端末 I/O が読んではいけない外部パッケージ（React と WebSocket の持ち物は画面・同期フックだけ。ADR 0015 の追記の表）。
  * `react`・`react-dom`（サブパス含む）・`partysocket`。**これ以外の外部パッケージは見ない**。
+ * アプリをまたぐ共有先（`web-kit/pure`・`web-kit/device`）も同じ（React を読まないことが、純粋判断・端末 I/O から読める条件。#723）。
  */
-const FORBIDDEN_EXTERNAL_LAYERS = new Set(["web/pure", "web/io"]);
+const FORBIDDEN_EXTERNAL_LAYERS = new Set(["web/pure", "web/io", "web-kit/pure", "web-kit/device"]);
 const FORBIDDEN_EXTERNAL = /^(react|react-dom|partysocket)(\/|$)/;
 
 const CORE_DIR = /^packages\/[a-z-]+-core$/;
 const SYNC_DIR = "apps/tasuki-sync";
+const WEB_KIT_DIR = "packages/web-kit";
+/** web-kit の入口（`package.json` の `exports` のサブパスと `src` の下のディレクトリ名が同じ）。ここに無い名前は `web-kit/other` */
+const WEB_KIT_ENTRIES = /^(sync|room|reader|pure|device)$/;
 // テストの判定は他の検査と同じ形
 const isTestFile = (f) => /\.(test|spec)\.[cm]?[tj]sx?$/.test(f) || /(^|\/)(tests?|e2e)\//.test(f);
 
@@ -119,6 +154,12 @@ export function layerOfFile(file, ctx) {
   if (isTestFile(file) || file.endsWith(".d.ts")) return null;
   const pkg = pkgOf(file);
   if (pkg === null) return null;
+  if (pkg === WEB_KIT_DIR) {
+    // 入口のディレクトリで分ける。許可表に行があるのは pure・device だけで、ほかの入口は読み元としては裁かない（読み先としての層だけを持つ）
+    if (!file.startsWith(`${WEB_KIT_DIR}/src/`) || !/\.tsx?$/.test(file)) return null;
+    const entry = file.slice(`${WEB_KIT_DIR}/src/`.length).split("/");
+    return entry.length > 1 && WEB_KIT_ENTRIES.test(entry[0]) ? `web-kit/${entry[0]}` : "web-kit/other";
+  }
   if (pkg === SYNC_DIR) {
     const m = /^apps\/tasuki-sync\/src\/(application|ports|adapters)\//.exec(file);
     if (m) return `sync/${m[1]}`;
@@ -144,8 +185,8 @@ function layerOfPackageDir(dir, sub) {
     case "packages/invite-ui": return "invite-ui";
     case "packages/markdown": return "markdown";
     case "packages/web-kit": {
-      const m = /^\.\/(sync|room|reader)$/.exec(sub);
-      return m ? `web-kit/${m[1]}` : "web-kit/other";
+      const entry = sub.startsWith("./") ? sub.slice(2) : "";
+      return WEB_KIT_ENTRIES.test(entry) ? `web-kit/${entry}` : "web-kit/other";
     }
     default: return `package:${dir}`; // 許可表のどの行にも無い。読む側が許さない限り違反に倒す
   }

@@ -1,9 +1,14 @@
 /**
  * シナリオの端末への保存（#429 spec §5）。localStorage に版つきで持ち、読むときに最新の形へ移す。
  * 読み込みは決して投げない（壊れた JSON は空、合わない項目は読み飛ばす）。
+ * 版つきの読み書き（移行・読めない保存の見分け）は `@tasuki/web-kit/device`（写しを持たない。#723）。
  */
 import { MAX_SCENARIO_TITLE, ScenarioInputSchema, hasControlChars, type ScenarioInput } from '@tasuki/agenda-core';
+import { readVersionedList, writeVersionedList, type Migrations, type VersionedListRead } from '@tasuki/web-kit/device';
 import * as v from 'valibot';
+
+/** 版 N の生の中身を版 N+1 へ移す。キーは移す元の版。 */
+export type { Migrations };
 
 export const SAVED_SCENARIOS_KEY = 'tasuki.agenda.scenarios';
 export const CURRENT_VERSION = 1;
@@ -14,9 +19,6 @@ export interface SavedScenario {
   readonly savedAt: number;
   readonly scenario: ScenarioInput;
 }
-
-/** 版 N の生の中身を版 N+1 へ移す。キーは移す元の版。 */
-export type Migrations = Record<number, (raw: unknown) => unknown>;
 
 /**
  * 版 N → N+1 の移行。いまは空。回数（`rounds`）は省略できる項目なので、版は 1 のまま上げない
@@ -40,36 +42,12 @@ function parseItem(raw: unknown): SavedScenario | null {
   return { name, savedAt, scenario };
 }
 
-/** 版が現在に届くまで migrations を順に当てる。届かない・途中で欠けたら null */
-function migrateToCurrent(raw: unknown, migrations: Migrations): unknown {
-  let cur: unknown = raw;
-  for (let guard = 0; guard < 100; guard++) {
-    if (!isRecord(cur) || typeof cur.version !== 'number') return null;
-    if (cur.version === CURRENT_VERSION) return cur;
-    const step = migrations[cur.version];
-    if (step === undefined) return null;
-    cur = step(cur);
-  }
-  return null;
-}
-
-type ReadResult =
-  | { readonly kind: 'ok'; readonly rawItems: readonly unknown[] }
-  /** 読めない（壊れた JSON・移行できない版・移行が投げた・getItem が投げた）。上書きしてはいけない */
-  | { readonly kind: 'unreadable' };
-
-/** 保存の中身を最新の版の形で読む。項目の検証はしない（合わない項目も生のまま残すため） */
-function readDocument(storage: Storage, migrations: Migrations): ReadResult {
-  try {
-    const text = storage.getItem(SAVED_SCENARIOS_KEY);
-    if (text === null) return { kind: 'ok', rawItems: [] };
-    const doc = migrateToCurrent(JSON.parse(text), migrations);
-    if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
-    return { kind: 'ok', rawItems: doc.items as unknown[] };
-  } catch {
-    return { kind: 'unreadable' };
-  }
-}
+/**
+ * 保存の中身を最新の版の形で読む。項目の検証はしない（合わない項目も生のまま残すため）。
+ * 読めない（壊れた JSON・移行できない版・移行が投げた・getItem が投げた）ときは `unreadable`。上書きしてはいけない
+ */
+const readDocument = (storage: Storage, migrations: Migrations): VersionedListRead =>
+  readVersionedList(storage, SAVED_SCENARIOS_KEY, CURRENT_VERSION, migrations);
 
 const validItems = (rawItems: readonly unknown[]): SavedScenario[] =>
   rawItems.flatMap((it) => {
@@ -92,14 +70,8 @@ export type SaveResult =
   | { readonly ok: true; readonly items: SavedScenario[] }
   | { readonly ok: false; readonly reason: 'invalid' | 'unreadable' | 'write-failed' };
 
-function writeBack(storage: Storage, kept: readonly unknown[]): boolean {
-  try {
-    storage.setItem(SAVED_SCENARIOS_KEY, JSON.stringify({ version: CURRENT_VERSION, items: kept }));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const writeBack = (storage: Storage, kept: readonly unknown[]): boolean =>
+  writeVersionedList(storage, SAVED_SCENARIOS_KEY, CURRENT_VERSION, kept);
 
 /** 同じ名前の（検証を通る）項目を除く。合わない項目は生のまま残す */
 const withoutName = (rawItems: readonly unknown[], name: string): unknown[] =>

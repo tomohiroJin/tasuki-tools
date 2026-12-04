@@ -1,0 +1,101 @@
+# テストと E2E
+
+テストを書くときの注意・ランダムな順のテスト・E2E（不安定さの測り方を含む）です。
+テストの流し方（`pnpm test` ほか）は [`development.md`](./development.md) の「テスト」、検査の一覧と段の表は [`checks.md`](./checks.md) にあります。入口は [`development.md`](./development.md)（「どこに何があるか」の表）です。
+
+## テストを書くときの注意
+
+- **グローバルの差し替えは、戻る経路を確かめる。** `vi.stubGlobal` は `vi.unstubAllGlobals()` で戻るが、
+  `Object.defineProperty(document, …)` で入れた値は戻らず、後続のテストへ漏れる（偽の緑になる）。
+  記述子を `Object.getOwnPropertyDescriptor` で控えて `afterEach` で戻す（例: `apps/poker-web/tests/room-page-back.test.tsx` の `restoreExecCommand`）
+- **時間の上限を持つテストは、線形の実装と、遅くなった実装（O(N²) など）の両方を実測してから上限を置く。** 入力を倍にして差を開ける。
+  CI は手元より 10 倍以上遅いことがあり、手元で緑でも CI の既定の時間切れに掛かる。**timeout は延ばさない。**
+  網羅（全角度×全席のような組）は、描き方を純粋関数へ切り出してその上で回し、DOM は代表の局面だけにする。減らした後も、関係する変異が赤のままか確かめる
+- **ブラウザで作りにくい状態**（時間に依存する・サーバー側の状態）は、最小の WebSocket クライアントで確定的に作り、サーバーを実際に起動する試験（`apps/tasuki-sync/test/support/` のヘルパ）で受ける
+- **ヘルパを作る前に、既存を探す。** `grep -rn "export function" apps/tasuki-sync/test/support/` のように、置き場を引いてから作る（同名のものを作り直して多数のテストを壊した例がある）
+- **アプリに関わる検証は、Playwright の `e2e` タスク（`cache: false`）へ置く。** `@tasuki/e2e#test`（`e2e/` の単体テスト）は `turbo.json` で `inputs` を宣言しておらず、既定でパッケージ（`e2e/`）の中だけを見るので、`apps/` の変更ではキャッシュが外れず、偽の緑になる。
+  ユニットテストから、引数なしの `turbo run build` を呼ばない
+- **`// Given / When` を 1 行に書くと、When と数えられない。** ADR 0006 が許す 1 行の形は `// When / Then（理由）` だけ。区切りは行を分ける
+- **bun test の癖**（Bun 1.3.14 での実測。いまの版は `toolchain.json`。版が変わったら測り直す）:
+  fake timer は一部だけを選べず全部が偽になる。偽の間は `setImmediate` と `Bun.sleep` が止まるので、実 I/O の完了を待つ試験と両立しない。
+  非 TTY では `(pass)` の行が出ないので、grep で件数を数えると 0 件になる。
+  `Bun.serve` の `server.stop()` の Promise は、サーバー側から閉じた接続が 1 つでもあると解決しないので待たない（`server.stop(true)` は同期的に効く）。
+  bind の失敗（EADDRINUSE）は `Bun.serve` が同期的に throw する。`maxPayloadLength` の既定は 16MB（`ws` は 100MB）。`ws` の `pause()` と `autoPong: false` は効かない。
+  WS の防御（Origin・半開き接続）を試すなら、通常のクライアントでは作れないので、ハンドシェイクを手で行う生の TCP クライアントを使う
+
+## ランダムな順のテスト（#524）
+
+テストを毎回同じ順で流すだけでは、前のテストの状態に頼るテスト（順番依存）が入っても気づけません（#496 の調査・#499）。
+**全件の段に置きます**（CI の `shuffle` ジョブ。`pnpm check:full` に入り、`pnpm check:fast` には入りません。
+実装中の速さを守るため。#488 の決まり: 速い段は差分の周りだけ、全件の段は CI の検査をすべて）。
+CI では `ci`・`e2e` と並列の別ジョブなので、`ci` の臨界経路は伸びません（`ci` の後ろに足さない）。
+
+- 中身は `node scripts/test-shuffled.mjs --all`（指定が無いと何も流さず使い方を出して終わる。`entry-point-wiring.test.mjs` が引数なしで起動するため、重い検査を無指定で走らせない。先に `check-toolchain test` を通し、版が合わなければ始めない。飛ばす指定は無い）（部品は `scripts/lib/shuffled-tests.mjs`）。各パッケージの `test` スクリプトに指定を足して 1 つずつ流します:
+  vitest は `--sequence.shuffle --sequence.seed=<種>`、`apps/tasuki-sync`（bun）は `--randomize --seed=<種>`。
+  **`node --test` のパッケージ（`packages/ui`。`scripts/` の自己テストもワークスペースの外で同じ）は対象外**です（Node 26 には `--test-randomize` があるが、まだ入れていない）。
+  知らないランナーが足されたら黙って飛ばさず落ちます（指定を決めて `shuffled-tests.mjs` に足す）
+- **種は毎回変えて、ログの先頭に出します**（`--seed <整数>` で固定もできる）。固定すると 1 通りの順しか見ず、新しく入った順番依存を取りこぼすためです。
+  代わりに「落ちたら同じ種で手元で再現できる」ことを守ります: 落ちたパッケージごとに `cd <dir> && pnpm exec vitest run --sequence.shuffle --sequence.seed=<種>` の形の再現コマンドが最後に出ます。
+  パッケージ 1 つだけを流すなら `node scripts/test-shuffled.mjs --pkg <dir> --seed <種>`。ワークスペースの列挙は pnpm 自身に任せます（yaml は手で読まない）。合計の行に流した件数と対象外の件数を出し、流したのが 0 件なら緑にしません
+- 落ちたら、まず再現コマンドを流します。再現すれば順番依存、再現しなければ順番ではなく別の不安定さです。
+  **見つけた順番依存はその PR で直さず、ISSUE を切ります**（#499 が例）
+- 時間: 手元（他の検査と同居する 4 CPU）で 23 パッケージを順に流して約 5 分（最大は `apps/timer-web` の約 100 秒）。
+  負荷の少ない環境では #496 の調査の約 3.5 分が目安です。CI ではこれに install・build の時間が加わりますが、並列の別ジョブなので全体の待ちは変異検査（約 5 分のシャード）と同程度に収まる見込みです
+- 検査自体は `scripts/test-shuffled.test.mjs` が、わざと順番依存にした小さなワークスペースで「赤くなり、ログの種とコマンドで同じ失敗が出る」ことを確かめます。配線の手書きの変異は 950〜959
+
+## E2E
+
+本番と同一の Caddy 断片・実ビルド成果物・実 sync サーバーをローカルに立ち上げ、
+玄関（`/`）と、札から開くすべてのツールの公開パス（`/timer/`・`/agenda/` など）が外から見て正しく振る舞うことを確認します。
+
+```bash
+pnpm build            # web アプリのビルドが必要（^build として依存）
+pnpm e2e              # ローカル環境に立てて全シナリオを実行
+pnpm e2e -- --grep @smoke   # @smoke タグのシナリオだけ実行
+```
+
+E2E は実行ごとに空きポート・設定・ログの置き場を分けるため、`pnpm dev` や
+別の E2E と同時実行できます。同じ checkout で並行する場合は、実行中にソースや
+`apps/*/dist` を変更・再ビルドしないでください。先に `pnpm build` を単独で済ませ、
+キャッシュが有効な状態で開始します。編集を伴う並行開発は別 checkout を使います。
+
+SIGKILL ではプロセスが残る場合があります。次回の実行は別 UUID を使うため残骸を
+自動検出・削除しません。共有の `/etc/caddy` や `/var/www` は使いません。
+
+シナリオ・タグの一覧、本番向け実行（`pnpm e2e:prod`）、終了後の確認コマンド、
+異常終了時の詳しい復旧手順は [`e2e/README.md`](../../e2e/README.md) を参照してください
+（詳細の正本はそちらです。ここでは二重管理しません）。
+
+### E2E の不安定さを測る（手動起動）
+
+`.github/workflows/e2e-repeat.yml`（#562）は、E2E の各テストを繰り返し流して、揺れるテストを数えるための**手動起動だけ**のワークフローです。
+`push`・`pull_request` では走らず、CI の合否・PR の検査・`pnpm check:full` には入りません（手元の全件の段は `ci.yml` からだけ導く）。
+Chromium が取れない環境（クラウドのセッションなど）でも、CI の runner で流せます（`docs/adr/0033`）。
+
+**`workflow_dispatch` は、既定のブランチ（main）にワークフローのファイルがあるときだけ起こせます**（マージ後に使う）。
+
+**起こし方**（GitHub の Actions タブ → `E2E repeat` → Run workflow。または `gh`）:
+
+```bash
+gh workflow run e2e-repeat.yml --ref <ブランチ> -f repeat=5   # repeat は 3・5・10・20 から選ぶ（既定 5）
+gh run list --workflow e2e-repeat.yml --limit 1               # 起こした実行の確認
+```
+
+中身は `ci.yml` の `e2e` ジョブと同じ準備（action の固定・Chromium と Caddy の取得とキャッシュ・`pnpm build`）のあと、
+`pnpm e2e -- --repeat-each=<回数> --retries=0 --trace=retain-on-failure --reporter=list,json` を流します。再試行（CI の設定では 1 回）で揺れが隠れないよう 0 にし、
+`--max-failures` は付けずに最後まで流します。落ちた回の trace を残すため `--trace=retain-on-failure` を付けます（設定の既定は retries 0 では trace を作りません）。`ci.yml` との写しがずれたら `scripts/e2e-repeat-workflow.test.mjs` が落ちます（準備を composite action に寄せなかったのは、`pnpm check:full` が `ci.yml` の段からコマンドを導いており、寄せるとその前提が崩れて変更が `ci.yml` 全体に広がるためです）。
+所要時間の上限（`timeout-minutes`）は「15 分 + 回数 × 6 分」を、回数ごとの表で引きます（式に算術が無いため）（`ci.yml` の E2E は 1 回で約 4.5 分）。
+
+**結果の読み方**:
+
+- 実行画面の **Summary**（`scripts/summarize-e2e-repeat.mjs` が書く）に、テストごとの成功・失敗の回数が出ます。数え方は Playwright の判定（`test.fail()` の期待どおりの失敗は成功）です。
+  「揺れた」は成功も失敗もあったテスト、「いつも落ちた」は繰り返しのすべての回で落ちたテスト（揺れではなく、その環境の失敗）、「一部だけ落ちた」は落ちた回はあるが残りが飛ばし・止められた回・未実行で判断できないテストです。
+  止められた回（interrupted）と結果の無い回（読み込み後に止まった実行）は、失敗にも揺れにも数えず、警告として別に出ます。実行された回が 0 のときは測定になっておらず、集計の段が赤になります。
+  「いつも落ちた」が多いときは、揺れの測定の前に、その失敗の原因を見ます。
+  落ちた回が終わったのが、実行の開始から何分のところだったか（開始＋所要時間。時刻順。表の「落ちた時点」、`failures.txt` の「開始から」）も出ます。JSON に周の番号（`repeatEachIndex`）は無く、並び順は周の順と保証されないため、周の代わりに時刻で見ます。
+  **後半に偏るルーム作成の失敗は、同期サーバーのルームの枠を疑います。** E2E の同期サーバーは枠（`E2E_MAX_ROOMS`=1000）と、アイドルのルームを消す時間（`ROOM_IDLE_TTL_MS` 30 分）を持ち、1 周でおよそ 100 ルームを作ります（`e2e/harness/sync.ts`）。回数を増やすと枠に当たりえます（`timer-sync-loss.spec.ts` に、repeat-each 60 でルーム作成の段が落ちた記録があります）。枠はこのワークフローでは変えません。後半に作成の失敗が偏るときは、揺れではなく枠の問題として分けて ISSUE にします。
+- artifact `e2e-repeat-results`（14 日）に、作業ツリーの直下の `e2e-repeat-results/`（reporter の生の出力 `results.json`・落ちたテストの一覧 `failures.txt`）と、失敗時の成果物（e2e の test-results の下。ログ・trace・動画）が、この並びで入ります。
+- 結果の JSON が無い・壊れているときは集計の段が赤になります（空の要約で緑にはしません）。
+- 見つけた不安定なテストは ISSUE に起こします（このワークフローでは直しません）。記録には、流したコマンド・回数・所要時間（Summary の「所要時間」と実行画面の時間）を残します。
+
+手元で集計だけを確かめるときは `node scripts/summarize-e2e-repeat.mjs <results.json> [--failures-out <path>]` です。

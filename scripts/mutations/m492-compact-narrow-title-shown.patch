@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - packages/ui/tests/room-header-wide-toggle.test.mjs（40rem 未満の詰めた見た目の道具名の規則を読む）
-#   - e2e/specs/layout.spec.ts（390×844 の timer のセッション。実際の見え方。変異検査の外・手元では赤を見ていない）
+#   - e2e/specs/layout-timer.spec.ts（390×844 の timer のセッション。実際の見え方。変異検査の外・手元では赤を見ていない）
 #
 # #447 段 2。40rem 未満の詰めた見た目で道具名を隠す規則を消す。見出しが 2 行（約 90px）になり、390×844 の timer のセッションで計器が下端の帯に潜る。
 #

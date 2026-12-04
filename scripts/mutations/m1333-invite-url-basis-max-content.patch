@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - packages/ui/tests/dock-and-narrow-header.test.mjs
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。広い幅で URL が自分の行へ落ち、見出しが main より高くなって赤）
+#   - e2e/specs/header-invite-rows.spec.ts（実際の見え方。変異検査の外。広い幅で URL が自分の行へ落ち、見出しが main より高くなって赤）
 #
 # #554 のレビュー。URL の基準を max-content に戻すと、広い幅で URL が自分の行へ落ちて 3 段になり、見出しが main より高くなる。
 #

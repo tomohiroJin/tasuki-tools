@@ -1,0 +1,385 @@
+/**
+ * 変異の宣言のうち、置き場（`pkg`）が `packages/poker-core` のもの（#723 で `scripts/lib/mutation-declarations.mjs` から pkg ごとに割った）。
+ *
+ * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
+ * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
+ */
+import {
+  RESERVED_2050_2079,
+} from "./reservations.mjs";
+
+const RESERVED_960_964 =
+  "**対応表より後に足した変異。** 960〜964 は #533 に割り当てた範囲。";
+
+const RESERVED_935_939 =
+  "**対応表より後に足した変異。** 935〜939 は #522 の poker-core に割り当てた範囲。";
+
+const RESERVED_3320_3339 =
+  "**対応表より後に足した変異。** 3320〜3339 は #670（開票の演出の第 2 段の判定）に割り当てた範囲（最初は 2970〜2989 を予約したが、先にマージされた #669 と重なったので付け直した）。";
+
+export const PKG_MUTATIONS = [
+  {
+    id: 24,
+    label: "shouldAutoReveal から「接続中が 0 人なら立たない」の番人を外す",
+    patch: "m24-should-auto-reveal-empty-roster.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note:
+      "#95 S4a で名簿を poker-core の外へ出し、`shouldAutoReveal` は在室者を**引数で**" +
+      "受け取るようになった（設計正本 §6.4）。`every` は空集合で真になるので、" +
+      "`connected.length > 0` の番人が無いと**名簿を渡し忘れた／空の名簿しか渡さない**" +
+      "呼び出しが全部『全員投票済み』になる。番人そのものを外すのがこの変異で、" +
+      "殺す 1 本は「接続中が 0 人なら自動公開しない」である。" +
+      "**番人が無い実装でも、空でない名簿しか渡さないテストは全部緑のまま通る** —— " +
+      "この変異は、その恒真化を殺す 1 本が実在することだけを見る。",
+  },
+  {
+    id: 270,
+    label: "見積もりの割れの閾値を超えたときだけにする（2 段で割れない）",
+    patch: "m270-spread-threshold-exclusive.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/spread.test.ts"],
+    note: "#405。**対応表より後に足した変異。** 270〜279 は #405 に割り当てた（#402 の並行作業とぶつからないよう 267〜269 を空けた）。3 と 8 のように 2 段離れた票で促しが出ない。",
+  },
+  {
+    id: 271,
+    label: "見積もりの割れを段ではなく札の値の差で比べる",
+    patch: "m271-spread-compares-values.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/spread.test.ts"],
+    note: "#405。**対応表より後に足した変異。** 270〜279 は #405 に割り当てた（#402 の並行作業とぶつからないよう 267〜269 を空けた）。13 と 21 のような隣同士が割れに数えられる。",
+  },
+  {
+    id: 272,
+    label: "見積もりの割れで、同じ札を出した人を 1 人に絞る",
+    patch: "m272-spread-keeps-one-voter.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/spread.test.ts"],
+    note: "#405。**対応表より後に足した変異。** 270〜279 は #405 に割り当てた（#402 の並行作業とぶつからないよう 267〜269 を空けた）。最大や最小を複数人が出したとき、先に出した人だけが名指しされる。",
+  },
+  {
+    id: 360,
+    label: "recordReveal が閉じた束のあとでも末尾の束に行を足す",
+    patch: "m360-core-record-appends-to-closed-group.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/estimate-log.test.ts"],
+    note: "#93。**対応表より後に足した変異。** 360〜369 は #93 に割り当てた（300〜319 と 340〜359 は #401 の帯・#422 のレビュー）。閉じた束に次の開票が混ざり、アイテムごとの束が崩れる。",
+  },
+  {
+    id: 361,
+    label: "上限で落とすときに束の ID を振り直す",
+    patch: "m361-core-trim-renumbers-groups.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/estimate-log.test.ts"],
+    note: "#93。画面の束の同一性（key・ポイントの入れ直しの宛先）が揺れる。",
+  },
+  {
+    id: 362,
+    label: "自動公開が記録を足さない",
+    patch: "m362-core-auto-reveal-skips-log.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#93。全員投票の自動公開だけ記録が落ちる（手動公開は記録される）。",
+  },
+  {
+    id: 363,
+    label: "再投票が item を空にする",
+    patch: "m363-core-revote-clears-item.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#93。再投票でアイテム名が消える。",
+  },
+  {
+    id: 390,
+    label: "自動公開が見学者を分母から外さない",
+    patch: "m390-core-auto-reveal-counts-spectators.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#419。**対応表より後に足した変異。** 390〜399 は #419 に割り当てた。見学者が票を入れないので、残りが全員投票しても自動公開が立たない。",
+  },
+  {
+    id: 391,
+    label: "見学に切り替えても投票中の票を捨てない",
+    patch: "m391-core-spectate-keeps-vote.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#419。**対応表より後に足した変異。** 390〜399 は #419 に割り当てた。見学者の票が集計に残る。",
+  },
+  {
+    id: 392,
+    label: "見学者の票を受ける",
+    patch: "m392-core-cast-vote-accepts-spectator.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#419。**対応表より後に足した変異。** 390〜399 は #419 に割り当てた。spectating を返さず、見学者が投票できてしまう。",
+  },
+  {
+    id: 393,
+    label: "退出で見学の集合から外さない",
+    patch: "m393-core-discard-keeps-spectator.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#419。**対応表より後に足した変異。** 390〜399 は #419 に割り当てた。退出した人が見学に残り、再入室しても見学のままになる。",
+  },
+  {
+    id: 410,
+    label: "記録しない間も開票で行を足す",
+    patch: "m410-core-reveal-records-when-off.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#427 設計 D。**対応表より後に足した変異。** 410〜419 は #427 に割り当てた。記録のスイッチが開票に効かない。",
+  },
+  {
+    id: 411,
+    label: "切り替えで open の束を閉じない",
+    patch: "m411-core-set-recording-keeps-open-group.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/round.test.ts"],
+    note: "#427 J7。しない間の行が前の束に混ざる。",
+  },
+  {
+    id: 412,
+    label: "束の名前の書き換えが最後の行だけを変える",
+    patch: "m412-core-set-group-item-last-entry-only.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/estimate-log.test.ts"],
+    note: "#427 設計 E。古い行の名前が残る。",
+  },
+  {
+    id: 540,
+    label: "役の判定で A-2-3-4-5 をストレートと認めない",
+    patch: "m540-wheel-straight-not-recognized.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/hand-rank.test.ts"],
+    note: "#403。A を 1 として使うストレートがハイカードに落ちる。",
+  },
+  {
+    id: 541,
+    label: "ゲームの投影で、開く前の手を全員へ載せる",
+    patch: "m541-table-leaks-hands-before-show.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/snapshot-game.test.ts"],
+    note: "#403 G-3。配った瞬間に他人の札が手元の JS に届く（隠しモードの手の秘匿が崩れる）。",
+  },
+  {
+    id: 542,
+    label: "全員 ☕ の開票 1 回でゲームを始める",
+    patch: "m542-coffee-entry-starts-on-first.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/coffee-entry.test.ts"],
+    note: "#403 E-1・E-2。普段の見積もりで全員がコーヒーブレイクを出しただけで隠しモードに入る。",
+  },
+  {
+    id: 543,
+    label: "チェンジを何度でも受ける",
+    patch: "m543-exchange-twice.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game.test.ts"],
+    note: "#403 G-6。1 回だけの約束が崩れ、引き直しで役を作れる。",
+  },
+  {
+    id: 546,
+    label: "切れた人を猶予なしで待たない",
+    patch: "m546-reveal-ignores-away-grace.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game.test.ts"],
+    note: "#403 G-8a。一瞬の切断で、その人のチェンジを待たずに全員の手が開く（コードレビュー 2026-10-28 の指摘 2）。",
+  },
+  {
+    id: 549,
+    label: "切断の猶予の締切が過ぎても予約を返す",
+    patch: "m549-away-deadline-includes-past.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game.test.ts"],
+    note: "#403 G-8a。残り 0 の予約がその場で発火し続け、同期サーバーがスタックの溢れで落ちる（コードレビュー 2026-10-29 の Critical）。sync の `test/poker/card-game-grace.test.ts` も本物の Scheduler で同じ場面を見る。",
+  },
+  // card-game.ts:77 の範囲の検査（`i >= 0 && i < hand.length`）を壊す 6 件（filter を外す・条件を true・&& を ||・
+  // 下端の検査を true・上端の検査を true・上端を <=）は、**等価変異なので宣言しない**（#522）。結果の `drop` は
+  // `hand.filter((_, i) => drop.has(i))` で位置 0〜4 だけを引くので、範囲外の番号が `drop` に入っても振る舞いが変わらない。
+  // 無作為に生成した入力（fast-check。種 1・20,000 runs。±1e300・2**53・4.999999・±MIN_VALUE・任意の double・1〜10 人の連続したチェンジ）で、元と出力の差は 0 件だった。
+  // 範囲の両端そのもの（`> 0`・`hand.length - 1` 未満）は既存のテストが殺すので、これも代表にしない。
+  {
+    id: 935,
+    label: "山札が足りているときも捨て札を切り直して山に足す（:81 の条件を常に真にする）",
+    patch: "m935-poker-exchange-deck-always-reshuffles-discards.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-bounds.test.ts"],
+    note: RESERVED_935_939 + " " + "#522。山の残りに前の人の捨て札が混ざり、捨て札が空になる。既存のテストでは生き残る形（調査の 2.5 の 81 行目の `true`）。",
+  },
+  {
+    id: 936,
+    label: "山札がちょうど足りるときにも捨て札を切り直して山に足す（:81 を <= にする）",
+    patch: "m936-poker-exchange-deck-exact-reshuffles-discards.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-bounds.test.ts"],
+    note: RESERVED_935_939 + " " + "#522。山の残りと捨て札の中身が仕様とずれる。既存のテストでは生き残る形（2.5 の 81 行目の `<=`）。",
+  },
+  {
+    id: 937,
+    label: "山札と捨て札を合わせてちょうど足りるときにも、今捨てた札を山へ戻す（:85 を <= にする）",
+    patch: "m937-poker-exchange-pool-exact-reshuffles-thrown.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-bounds.test.ts"],
+    note: RESERVED_935_939 + " " + "#522。捨てた札が捨て札に残らず山へ戻る。既存のテストでは生き残る形（2.5 の 85 行目の `<=`）。",
+  },
+  {
+    id: 938,
+    label: "山札が 1 枚足りないときに捨て札を切り直さない（:81 を thrown.length - 1 未満にする）",
+    patch: "m938-poker-exchange-deck-one-short-undefined-card.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-bounds.test.ts"],
+    note: RESERVED_935_939 + " " + "#522。山が 1 枚足りないのに捨て札を足さず、手に undefined の札が入る。既存のテストでは生き残る。",
+  },
+  {
+    id: 939,
+    label: "山札と捨て札を合わせて 1 枚足りないときに、今捨てた札を山へ戻さない（:85 を thrown.length - 1 未満にする）",
+    patch: "m939-poker-exchange-pool-one-short-undefined-card.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-bounds.test.ts"],
+    note: RESERVED_935_939 + " " + "#522。山と捨て札を合わせて 1 枚足りないのに戻さず、手に undefined の札が入る。既存のテストでは生き残る。",
+  },
+  {
+    id: 960,
+    label: "チェンジで山が足りないとき、捨て札を切り直さず捨てた順のまま山へ足す（:82 の shuffle を外す）",
+    patch: "m960-poker-exchange-discards-not-reshuffled.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-reshuffle.test.ts"],
+    note: RESERVED_960_964 + " " + "#533。直前の人が捨てた札の順で次の人が引くので、引く札が読める。既存のテストは乱数に identity を渡すので生き残る形。",
+  },
+  {
+    id: 961,
+    label: "チェンジで捨て札でも足りないとき、今捨てた札を切り直さず捨てた順のまま山へ足す（:86 の shuffle を外す）",
+    patch: "m961-poker-exchange-thrown-not-reshuffled.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-reshuffle.test.ts"],
+    note: RESERVED_960_964 + " " + "#533。今捨てた札が捨てた順で戻り、引く札が読める。既存のテストでは生き残る形。",
+  },
+  {
+    id: 962,
+    label: "捨て札の切り直しが、注入された乱数を捨てて常に 0 を返す乱数を使う（:82）",
+    patch: "m962-poker-exchange-discards-shuffle-ignores-random.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-reshuffle.test.ts"],
+    note: RESERVED_960_964 + " " + "#533。乱数の注入が効かず、捨て札が毎回同じ並べ替えで戻る。レビューで、乱数の列が常に 0 のテストでは生き残ると分かり、0 以外を含む列に直した。並べ替えない乱数（`(n) => n - 1`）に替える形も、同じテストで赤くなる（手で確かめた）。",
+  },
+  {
+    id: 963,
+    label: "今捨てた札の切り直しが、注入された乱数を捨てて常に 0 を返す乱数を使う（:86）",
+    patch: "m963-poker-exchange-thrown-shuffle-ignores-random.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-reshuffle.test.ts"],
+    note: RESERVED_960_964 + " " + "#533。乱数の注入が効かず、今捨てた札が毎回同じ並べ替えで戻る。0 以外を含む列で赤くなる。並べ替えない乱数（`(n) => n - 1`）に替える形も同じテストで赤くなる（手で確かめた）。",
+  },
+  {
+    id: 964,
+    label: "捨て札の切り直しの結果を逆順にして山へ足す（:82）",
+    patch: "m964-poker-exchange-discards-reshuffle-reversed.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/card-game-reshuffle.test.ts"],
+    note: RESERVED_960_964 + " " + "#533。乱数のとおりの並びにならず、決まった乱数から並びを求められない。",
+  },
+  {
+    id: 2050,
+    label: "全員一致の下限（2 票）を外し、1 票だけでも一致にする",
+    patch: "m2050-agreement-unanimous-single-vote.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement.test.ts"],
+    note: RESERVED_2050_2079 + " " + "#639。agreement.ts。1 人だけの開票で「全員同じ」の演出が出る。",
+  },
+  {
+    id: 2051,
+    label: "全員バラバラの下限（3 票）を 2 票へ下げる",
+    patch: "m2051-agreement-scatter-two-votes.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement.test.ts"],
+    note: RESERVED_2050_2079 + " " + "#639。agreement.ts。2 人で違うだけ（よくある）のに「全員バラバラ」の演出が出る。",
+  },
+  {
+    id: 2052,
+    label: "? と ☕ が混ざっていても判定する（数字の札だけにしない）",
+    patch: "m2052-agreement-question-coffee-allowed.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement.test.ts"],
+    note: RESERVED_2050_2079 + " " + "#639。agreement.ts。全員が ? や ☕ のときに「全員同じ」と祝う。",
+  },
+  {
+    id: 3320,
+    label: "全員休憩の下限を 2 票から 1 票へ下げる",
+    patch: "m3320-poker-break-min-votes-one.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement-break-near.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。☕ を出した人が 1 人だけの回でも「全員休憩」の演出が出る。",
+  },
+  {
+    id: 3321,
+    label: "全員休憩の判定を「全部が ☕」から「1 枚でも ☕」へ緩める",
+    patch: "m3321-poker-all-break-accepts-some-coffee.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement-break-near.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。数字や ? が混ざった回でも「全員休憩」と祝われる。",
+  },
+  {
+    id: 3322,
+    label: "ほぼ同じの下限を 3 票から 2 票へ下げる",
+    patch: "m3322-poker-near-min-votes-two.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement-break-near.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。2 人で違っただけ（よくあること）なのに「ほぼ同じ」が出る。",
+  },
+  {
+    id: 3323,
+    label: "ほぼ同じの判定が ? と ☕ の混在を除外しない",
+    patch: "m3323-poker-near-accepts-question-and-coffee.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement-break-near.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。棄権や休憩が混ざった回を「ほぼ同じ」と祝う（? の人が 1 人だけ違う人として扱われる）。",
+  },
+  {
+    id: 3324,
+    label: "ほぼ同じの「片方がちょうど 1 枚」を「片方が 2 枚以下」へ緩める",
+    patch: "m3324-poker-near-accepts-two-card-minority.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement-break-near.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。2 対 2 のように、本当に割れた回が「ほぼ同じ」になる。",
+  },
+  {
+    id: 3325,
+    label: "ほぼ同じの「札がちょうど 2 種類」を「2 種類以上」へ緩める",
+    patch: "m3325-poker-near-accepts-three-kinds.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/agreement-break-near.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。3 種類以上に散った回で、1 枚の札があれば「ほぼ同じ」になる。",
+  },
+  {
+    id: 3326,
+    label: "全員同じの連続の数え方が、途切れた行で止まらず数え続ける",
+    patch: "m3326-poker-streak-skips-broken-row.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/unanimous-streak.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。間に割れた回があっても、全員同じの回を全部足して「N 回続けて」と出る。",
+  },
+  {
+    id: 3327,
+    label: "全員同じの連続が、1 枚だけの行（1 票）も数える",
+    patch: "m3327-poker-streak-counts-single-card-row.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/unanimous-streak.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。1 人だけの開票が「全員同じ」として連続に数えられる。",
+  },
+  {
+    id: 3328,
+    label: "全員同じの連続が、☕ や ? だけの行も数える",
+    patch: "m3328-poker-streak-counts-non-number-row.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/unanimous-streak.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。全員休憩・全員 ? の回が、見積もりが一致した連続に数えられる。",
+  },
+  {
+    id: 3329,
+    label: "全員同じの連続が、末尾の束の中だけを数える",
+    patch: "m3329-poker-streak-last-group-only.patch",
+    pkg: "packages/poker-core",
+    tests: ["tests/unanimous-streak.test.ts"],
+    note: RESERVED_3320_3339 + " " + "#670。アイテムが変わって束がまたがると、連続が 1 から数え直しになる。",
+  },
+];

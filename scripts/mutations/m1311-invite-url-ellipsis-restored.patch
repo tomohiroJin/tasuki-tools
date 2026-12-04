@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - packages/ui/tests/dock-and-narrow-header.test.mjs
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。長い URL が省略されて赤）
+#   - e2e/specs/header-invite-rows.spec.ts（実際の見え方。変異検査の外。長い URL が省略されて赤）
 #
 # #554 のレビュー。URL の末尾が「…」で隠れ、クリップボードが使えない端末で全文を読めない。
 #

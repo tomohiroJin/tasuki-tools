@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - apps/agenda-web/tests/run-controls-opaque.test.ts
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。1280×720・文字 200% で帯が中身を覆って赤）
+#   - e2e/specs/agenda-projection-dock.spec.ts（実際の見え方。変異検査の外。1280×720・文字 200% で帯が中身を覆って赤）
 #
 # #554 のレビュー。余白の規則を 64rem 未満の幅の条件に戻し、広い画面で文字を 200% にしたとき不透明な帯が中身を覆い、送っても出せない（WCAG 1.4.4）。
 #

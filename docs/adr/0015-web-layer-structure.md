@@ -2,6 +2,7 @@
 
 - **ステータス**: Accepted（2026-08-17）
   - 末尾の追記（2026-11-14・#598。対応表の web の行を実体に合わせる）は **Accepted**（2026-11-14）
+  - 末尾の追記（2026-11-30・#723。アプリをまたぐ純粋判断と端末 I/O の共有先）は **Accepted**（2026-12-01）
 - **関連**: [#72](https://github.com/tomohiroJin/tasuki-tools/issues/72)（ADR に沿ったリファクタリング、
   親 epic [#67](https://github.com/tomohiroJin/tasuki-tools/issues/67)）/
   [`docs/adr/0004`](./0004-sync-server-ports-and-adapters.md)（同期サーバー側の対応する標準）/
@@ -292,3 +293,153 @@ ISSUE #598 の完了条件「許可表を新しい対応表に合わせると、
 - 調査のスクリプト（`a-dependency-edges.mjs`）が出す `web/pure -> sync-client`（型）の 3 辺は、許す側として読む（スクリプトは型と値を分けないので、違反の数に残る）
 - この追記と同じ PR で、対応表（`docs/guides/architecture.md`）の「web の純粋判断」の行に、同期クライアントの型だけを許すことを足した
 - 採択されなかったとき（Rejected）は、対応表の行と `LAYER_TYPE_ONLY_ALLOWED` を元に戻し、3 本の型の読み方を別に決める
+
+## 追記（2026-11-30・#723）— アプリをまたぐ純粋判断と端末 I/O の共有先（Accepted）
+
+- **ステータス**: Accepted（2026-12-01。利用者が採択した。#723）
+- **関連**: [#723](https://github.com/tomohiroJin/tasuki-tools/issues/723)（リファクタリング）/
+  上の追記（2026-11-14・#598。許可表）/
+  [`docs/adr/0007`](./0007-abstraction-criteria.md)（抽象の導入基準）/
+  [`docs/adr/0017`](./0017-bounded-contexts-and-packages.md)（core はどの `@tasuki/*` にも依存しない）/
+  [`docs/guides/architecture.md`](../guides/architecture.md)（対応表の正本）
+
+### 背景
+
+追記（#598）の許可表では、web の純粋判断が読めるのはドメインと protocol、web の端末 I/O が読めるのはドメインと純粋判断だけである。
+どちらも**そのアプリの中**の層なので、web アプリをまたいで同じ純粋な関数・同じ端末 I/O を共有する置き場が無かった。
+`packages/web-kit` の入口（`./sync`・`./room`・`./reader`）は React の部品で、純粋判断・端末 I/O からは読めない。
+その結果、同じ知識の写しがアプリごとに増えていた。
+
+実測（2026-11-30・`d189453`。関数の塊を行で切り出し、字下げ・鍵の定数名・関数名をならして字面を比べた）:
+
+| 知識 | 写しの本数と行数 | 置き場 |
+|---|---|---|
+| 日の通し番号を暦の年月日にする `civilOf` | 10 行 × 4 本（字面は 1 種類） | `apps/agenda-web/src/summary-markdown.ts`・`apps/checkin-web/src/reveal-markdown.ts`・`apps/roulette-web/src/result-markdown.ts`・`packages/track-core/src/markdown.ts` |
+| 「YYYY-MM-DD HH:MM」の書式（`civilOf` を使う） | 7 行 × 3 本（字面は 1 種類） | 上の web の 3 本（`dateTimeText`・`formatDateTime`・`stampText`） |
+| 版つきの保存を現在の版まで移す `migrateToCurrent` | 11 行 × 4 本（字面は 2 種類: 3 本と 1 本） | `apps/roulette-web/src/storage/regulars.ts`・`apps/checkin-web/src/storage/records.ts`・`apps/agenda-web/src/storage/saved-scenarios.ts`・`apps/roulette-web/src/storage/list-store.ts` |
+| 保存の中身を読む（`readDocument`・`read`・`readList`） | 11 行 × 5 本（字面は 3 種類: 3 本・1 本・1 本） | 上の 4 本と `apps/agenda-web/src/storage/versioned-list.ts` |
+| 版つきで書く（`writeBack`・`writeList`） | 8 行 × 4 本（字面は 2 種類: 3 本と 1 本） | `regulars.ts`・`records.ts`・`saved-scenarios.ts`・`versioned-list.ts` |
+| 端末の保存先を取る（`safeLocalStorage`・`deviceStorage`） | 7 行 × 3 本（字面は 1 種類） | `apps/roulette-web/src/storage/list-store.ts`・`apps/checkin-web/src/storage/records.ts`・`apps/agenda-web/src/storage/device-storage.ts` |
+
+日付の側は `civilOf` と書式で 1 本あたり 17 行、保存の側は移す・読む・書くで 1 本あたり 30 行で、どちらも
+`docs/adr/0007` の基準（利用者 2 つ以上・20 行以上の重複）に当たる。置き場が無いので寄せられなかった。
+
+### 決定
+
+1. **`packages/web-kit` に入口を 2 つ足す。**
+   - `@tasuki/web-kit/pure` — 純粋な関数だけ。React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口を読まない
+   - `@tasuki/web-kit/device` — 端末 I/O（`localStorage` など）。React を読まない。web-kit の中では `pure` だけを読める
+2. **許可表に足す**（正本は `scripts/lib/layer-direction.mjs` の `LAYER_ALLOWED`。既存の辺は変えない）。
+
+   | 読む側 | 足す読み先 |
+   |---|---|
+   | web の純粋判断（`web/pure`） | `web-kit/pure` |
+   | web の端末 I/O（`web/io`） | `web-kit/pure`・`web-kit/device` |
+   | web の同期フック（`web/hook`） | `web-kit/pure`・`web-kit/device` |
+   | web の画面（`web/screen`） | `web-kit/pure`・`web-kit/device` |
+   | `web-kit/pure`（新しい行） | なし |
+   | `web-kit/device`（新しい行） | `web-kit/pure` |
+
+   同期フックと画面に足すのは、アプリの中の純粋判断・端末 I/O を読めるのと同じ理屈による。
+   純粋判断は `web-kit/device` を読まない（型だけでも読まない）。同期サーバーの層はどちらも読まない。
+3. **入れてよいものの基準。** 次の全部に当たるものだけを置く。
+   - `docs/adr/0007` の基準に当たる（利用者になる web アプリが 2 つ以上・20 行以上の同じ知識）
+   - `pure` は純粋である（同じ引数に同じ値を返し、環境に触らない）。`device` は端末 I/O で、React を読まない
+   - ドメインの語彙を持たない（web-kit は core に依存しない。`scripts/audit-dependency-direction.mjs` の `ALLOWED`）。
+     鍵・版・項目の検証・移行は、使う側が引数で渡す
+   - アプリごとに違う所（並び・ID の接頭辞・上限）は寄せない。寄せるのは字面まで同じ部分だけで、違いを片方に揃えない
+     （揃えると、端末に保存済みのデータの読み書きの結果が変わる）
+4. **core は対象外。** core はどの `@tasuki/*` にも依存しない（`docs/adr/0017`）ので、`packages/track-core/src/markdown.ts` の `civilOf` は写しのまま残す。
+
+### 影響
+
+- **検査**: `scripts/lib/layer-direction.mjs` が、web-kit の `src` のファイルにも入口のディレクトリで層を付ける
+  （`web-kit/pure`・`web-kit/device`・`web-kit/sync`・`web-kit/room`・`web-kit/reader`、ほかは `web-kit/other`）。
+  許可表に行があるのは `pure` と `device` で、相対 import でほかの入口を読む辺・`@tasuki/*` を読む辺が違反になる。
+  `react`・`react-dom`・`partysocket` を読む辺は、純粋判断・端末 I/O と同じ規則（rule `external`）で止まる。
+  `sync`・`room`・`reader` は許可表に行を持たず、読み元としては裁かない（これまでと同じ）
+- **検査（本文）**: `scripts/audit-domain-side-effects.mjs` が、`packages/web-kit/src/pure` の `.ts` に
+  時計・乱数・環境の値の語（`Date.now(`・`Math.random(`・`new Date(`・`performance.now(`・`crypto.`・`process.env`。
+  正本は同スクリプトの `FORBIDDEN`）が字面として現れないことを見る（宣言は `SHARED_PURE_DIRS`。コメントの中の語も拾う）。
+  ドメインに当てている「投げない・モジュールの状態を持たない」の検査（`FORBIDDEN_PATTERNS`）は当てない
+- **検査が見ていないこと**（決定 1・3 のうち、機械では守っていない部分。レビューで守る）:
+  - `pure` が **DOM に触らないこと**（`window`・`document`・`localStorage`・`navigator` などを本文で使うこと）。
+    上の語彙に DOM の語は無く、許可表が見るのは import の辺だけなので、どの検査も赤にならない
+  - `pure` が**同じ引数に同じ値を返すこと**そのもの。見るのは上の語の字面だけで、別名（`const D = Date`）・
+    計算プロパティ（`globalThis["Date"]`）・モジュールの状態（最上位の `let`・可変な `Map`）はすり抜ける。`.tsx` も走査しない。
+    語彙に無い環境の読み方（Vite の `import.meta.env`・`timeZone` を渡さない `Intl`・`Date` の手元の時間帯の getter）も通る
+  - `pure`・`device` が読む**外部パッケージ**。止めるのは `react`・`react-dom`・`partysocket` の 3 つだけで、
+    `valibot` や `node:fs` を import しても赤にならない（依存に足せば `package.json` の差分には出る）
+  - `device` の本文。端末 I/O の置き場なので、時計・乱数・DOM のどれも見ない
+  - 決定 3 の基準（利用者が 2 つ以上・20 行以上・ドメインの語彙を持たない）に当たるかどうか
+- **端末 I/O の宣言**: `@tasuki/web-kit/device` を読むアプリのファイルは、`WEB_IO_FILES`（名指しの宣言）に載っていないと、
+  純粋判断として裁かれて違反になる。読むことにしたファイルは宣言に足す。
+  **逆向き（本文でブラウザの大域に触れているのに宣言に無いファイル）は、検査が見ていない。** 宣言は名指しで、
+  本文の字面から層を推し量らない（追記（#598）の作り）ので、宣言に無いファイルは純粋判断として数えられ、どの検査も赤にならない。
+  この追記のレビューで、web アプリの `src` の純粋判断に数えられていた `.ts` 108 本を TypeScript の字句解析で調べ
+  （`window`・`document`・`localStorage`・`sessionStorage`・`indexedDB`・`navigator`・`location`・`Notification` を、
+  コメント・文字列・型の位置・プロパティ名を除いて識別子として使うもの）、当たった 7 本と、
+  端末の時間帯を読む 1 本を宣言に足した（24 本 → 32 本。足しても違反になる辺は無かった）。
+  - `apps/landing/src/hub/navigate.ts`・`apps/landing/src/hub/recent-room-names-store.ts`
+  - `apps/track-web/src/platform/document-pip.ts`・`download.ts`・`mini-window.ts`・`notify.ts`、`apps/track-web/src/storage/saved-store.ts`
+  - `apps/roulette-web/src/platform/timezone.ts`（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は宣言済みだった）
+
+  **調べたのは上の 8 語だけで、端末の時間帯を暗に読むもの（渡された時刻を、`Date` の手元の時間帯の getter や `timeZone` を渡さない `Intl` で
+  整形するもの）は調べの外だった。** レビューでこの形が純粋判断に 2 本見つかったので、整形の関数を端末 I/O のファイルへ出して宣言に足した（32 本 → 34 本）。
+  純粋判断の側は、その関数を引数で受ける（呼ぶのは画面）。
+  - `apps/agenda-web/src/platform/wall-clock.ts`（`wallClockText`。`agenda-view.ts` の `projectedEndClock`・`footerParts` が引数で受ける）
+  - `apps/poker-web/src/platform/entry-time.ts`（`estimateEntryTime`。`estimate-log-text.ts` の `estimateLogMarkdown` が引数で受ける）
+
+  ルーレットとうちわけは、時間帯を `platform/timezone.ts` で読んで**値**として渡す形にしている。上の 2 本を**関数**で渡す形にしたのは、
+  その時刻の時間帯で読む（夏時間の切り替えをまたいでも、その時刻の手元の時計になる）という、いまの振る舞いを変えないためである。
+  この形（時間帯を暗に読む整形）を検査は見ていない。新しく書くときは、端末 I/O のファイルに置いて宣言に足す
+- **変異**: 足した辺と層の判定は、変異 3720〜3726（`scripts/lib/mutation-declarations/scripts.mjs`）で壊して、
+  `scripts/lib/layer-direction.test.mjs` が赤になることを確かめる。
+  `pure` の本文の検査は変異 3740〜3743（同じファイル）で壊して、`scripts/audit-domain-side-effects.test.mjs` と
+  `scripts/wiring-audit-domain-side-effects.test.mjs` が赤になることを確かめる。
+  寄せた先の実装は、寄せる前に各アプリの写しを壊していた変異を、同じ壊し方のまま寄せた先で作り直して守る（宣言の `pkg`・`tests` はアプリのまま）
+- **対応表**: 同じ作業で `docs/guides/architecture.md` の web の 4 行に読み先を足し、共有先の 2 行を足した
+
+### やらないこと
+
+- 既存の入口（`./sync`・`./room`・`./reader`）の中の向きは決めない。許可表に行を足さない
+- React のフックや部品は `pure`・`device` に置かない（置き場は既存の入口）
+- 音（`apps/timer-web/src/platform/sound.ts`・`apps/agenda-web/src/platform/sound.ts`）と
+  IndexedDB（`apps/timer-web/src/records/indexeddb.ts`・`apps/track-web/src/storage/saved-store.ts`）の写しは寄せていない。
+  利用者の数（どちらも 2 つ）は決定 3 の基準に届いているので、理由は数ではない。
+  - **写した側が、3 つ目の利用者が来るまで共通化しないと決めている。** agenda の音は #669 の D7（原則 X）、
+    track の保存は #476 第 2 段（原則 X）で、どちらもファイルの冒頭に書いてある。この追記はその判断を覆さない
+  - **字面まで同じ部分に収まらない。** 音は、timer だけが音量の設定・振動・カウントダウンの読み上げ・`new Audio().play()` を持ち、
+    agenda は音量を固定してファイルの音も AudioContext で鳴らす。IndexedDB は、DB 名・ストア・索引（timer だけが `completedAt` の索引を持つ）のほかに、
+    書き込みが解決する時点（timer の `saveRecord` は要求の成功、track は取引の確定）と、上限を超えた分を同じ取引で消すこと（track だけ）が違う。
+    決定 3 は「寄せるのは字面まで同じ部分だけで、違いを片方に揃えない」としている
+
+  この追記は置き場を決めるもので、3 つ目の利用者が来たときに寄せるかどうかは、決定 3 の基準で改めて決める
+
+  > **追記（2026-12-01・#723 の第 3 段）— 上の箇条（音と IndexedDB は寄せない）を改めた。**
+  > 利用者の指示により、**同じ知識の部分だけを `@tasuki/web-kit/device` へ寄せた**。
+  > 利用者の数（どちらも 2 つ）も重複の行数も決定 3 の基準に届いていたので、「3 つ目の利用者まで共通化しない」という判断を改めた。
+  > 上の箇条は当時の判断の記録として残す。いまの実体は下のとおり。
+
+  実測（2026-12-01・`94dbfb9`。関数の塊を行で数えた。音は前置きのコメントを含み、IndexedDB は含まない）:
+
+  | 知識 | 寄せる前の行数 | 寄せた先 |
+  |---|---|---|
+  | AudioContext のコンストラクタを探す・1 つ作って使い回す・最初の操作（pointerdown・keydown・touchstart）を 1 度だけ聞く・音列を予約する（`scheduleTones`） | timer 68 行（7・14・16・31）・agenda 70 行（4・16・18・32） | `packages/web-kit/src/device/audio-context.ts`（`audioContextCtor`・`createSharedAudioContext`・`createFirstGestureHook`・`scheduleTones`） |
+  | IndexedDB を開く・取引を 1 つ開いて、要求の成功で解決する | timer 50 行（開く 16・保存 11・読む 12・1 件の削除 11）・track 21 行（開く 11・読む 10） | `packages/web-kit/src/device/indexed-db.ts`（`openDatabase`・`requestInStore`） |
+
+  書き方が違っていた所は、**引数で受けて、片方に揃えていない**（決定 3）。最初の操作で何をするか・聞くのをやめるかは使う側が返す
+  （timer は resume して必ずやめる。agenda は音の切り替えの上の押下では解錠せず聞き続け、解錠ではデコードと購読者への知らせも行う）。
+  AudioContext を作ったときの処理（agenda の `statechange` の購読）・`scheduleTones` の `track`（agenda の試聴だけが渡す）・
+  ストアと索引の作り方（timer だけが `completedAt` の索引を持つ）・読んだ値の検証も、使う側が渡す。
+  基準の実装と寄せた後の実装に同じ偽の AudioContext・偽の indexedDB を与えて、呼び出しの列・引数・Promise の決着の時点を比べ、差が無いことを確かめた
+
+  **寄せていないもの**（どれも、揃えると振る舞いが変わるか、利用者が 1 つしかない）:
+  - **取引の確定を待って解決する書き込み。** timer の `clearRecords`（16 行）と track の `write`（13 行）は「確定で解決し、失敗・中断で拒否する」点は同じだが、
+    失敗の伝え方が違う: timer は要求の失敗も聞き、`tx.error` が無いときは代わりの例外を作る。track は `tx.error` をそのまま渡す（null のこともある）。
+    揃えると拒否の値が変わる
+  - **書き込みが解決する時点。** timer の `saveRecord`・`deleteRecord` は要求の成功、track の `saveRecord`・`deleteSaved`・`deleteMany` は取引の確定で解決する。
+    上限を超えた分を同じ取引で消すのは track だけ。どちらも、そのまま各アプリに残した
+  - **道具ごとに違う音の中身。** timer の音量の設定・振動・カウントダウンの音と読み上げ・`new Audio().play()` で鳴らすファイルの音、
+    agenda の解錠の状態の購読・ファイルの音のデコード（`fetch` → `decodeAudioData`）と試聴。利用者はそれぞれ 1 つ
+  - **音の一覧（`CHIMES` の id と label）。** 並び・既定・型が違い、道具の語彙なので、agenda は timer の写しのまま持つ

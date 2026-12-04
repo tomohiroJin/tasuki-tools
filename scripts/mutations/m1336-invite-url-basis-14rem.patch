@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - packages/ui/tests/dock-and-narrow-header.test.mjs
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。日本語の長い URL の 744〜765px で見出しが main より高くなって赤）
+#   - e2e/specs/header-invite-rows.spec.ts（実際の見え方。変異検査の外。日本語の長い URL の 744〜765px で見出しが main より高くなって赤）
 #
 # #554 のレビュー。基準が小さく、日本語の長い URL が行の中で 6 行に折れて、見出しが main より高くなる。
 #

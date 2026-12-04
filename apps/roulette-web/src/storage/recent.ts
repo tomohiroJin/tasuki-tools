@@ -5,6 +5,7 @@
  */
 import { MAX_DISPLAY_NAME, normalizeDisplayName, rendersAsNothing } from '@tasuki/room-core';
 import { MAX_GUESTS, MAX_PICK, type RouletteMode } from '@tasuki/roulette-core';
+import type { RecentContent, RecentGroup } from '../recent-view';
 import { sameMemberName } from '../regulars-rules';
 import { createListStore, defaultNewId, safeLocalStorage, type StoreResult } from './list-store';
 
@@ -15,22 +16,10 @@ export const RECENT_VERSION = 1;
 /** 持つ件数。超えたら古いものから落とす */
 export const MAX_RECENT = 5;
 
-export interface RecentGroup {
-  readonly id: string;
-  /** 最後に回した時刻（壁時計の ms）。並びと表示にだけ使う */
-  readonly usedAtMs: number;
-  /** 回したときのゲストの名前（正規化済み・並びのまま） */
-  readonly names: readonly string[];
-  /** 選ぶ人数（1〜MAX_PICK） */
-  readonly pickCount: number;
-  /** 決め方 */
-  readonly method: RouletteMode;
-}
+// 1 件の形と、比べる部分の形は純粋判断の `../recent-view.ts` が持つ（純粋判断がこの端末 I/O のファイルを読まずに済むように。層の向き・#723）
+export type { RecentContent, RecentGroup };
 
 export type RecentResult = StoreResult<RecentGroup>;
-
-/** 同じ中身かを比べる部分 */
-export type RecentContent = Pick<RecentGroup, 'names' | 'pickCount' | 'method'>;
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isMethod = (x: unknown): x is RouletteMode => x === 'once' || x === 'order' || x === 'press';

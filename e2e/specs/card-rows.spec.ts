@@ -9,6 +9,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../support/checkin';
 import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom, resultsSection, turnRecordingOn } from '../support/poker';
+import { settle } from '../support/style';
 
 type OpenPeer = (label: string) => Promise<{ page: Page }>;
 
@@ -16,18 +17,6 @@ type OpenPeer = (label: string) => Promise<{ page: Page }>;
 const LONG_NAME = 'ながいなまえのさんかしゃでございますよろしくおねがいします';
 /** 名前を 3 行で切る（`line-clamp`）。 */
 const NAME_LINES = 3;
-
-/**
- * 幅を変えた直後の移り変わり（段組みの列・傾きの戻り）が終わるまで待つ。
- * 状態を替えた直後は移り変わりがまだ始まっていないので、2 フレーム進めてから待つ。取り消された移り変わりは reject するので、握りつぶす
- * （`layout.spec.ts` の `settleWorkspace` と同じ待ち方）。
- */
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
-  });
-}
 
 /** 席の最大の幅（10rem）。これを超えて引き伸ばされない（席が 1 枚で全幅、などにならない）。 */
 const SEAT_MAX_REM = 10;

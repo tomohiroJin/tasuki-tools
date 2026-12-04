@@ -3,7 +3,7 @@
  *
  * ## poker の `check-room` と関門の扱いが逆である
  *
- * poker の `handleCheckRoom`（`poker-handlers.ts`）は合言葉の関門（`mayEnter`）を通す。
+ * poker の `handleCheckRoom`（`poker-room-entry.ts`）は合言葉の関門（`mayEnter`）を通す。
  * **poker の wire には合言葉の項目が無く**、保護ルームへの poker からの新規参加は
  * そもそも成立しないためで、通さないと「入れないルームが実在するか」を教える神託になる
  * （`docs/adr/0011` 決定2 の #95 S5b 追記）。

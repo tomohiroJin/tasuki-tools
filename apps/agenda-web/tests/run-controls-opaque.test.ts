@@ -1,7 +1,7 @@
 /**
  * 手元の操作の帯と映す表示の帯の地は不透明で、帯の下の余白は帯の高さ ＋ ホームバーの高さ（#554・#479 の #2。帯の約束は `packages/ui/README.md`）。
  * jsdom は描かないので、書いてある宣言そのものを見る。実際の見え方（字の点を帯が受ける・不透明・最下部で隠れない）は E2E の
- * `e2e/specs/header-and-dock.spec.ts` が見る。CSS を読む関数は部品の試験と共有する（`@tasuki/test-css`。試験の側だけが読める私的なパッケージで、製品コードが読まないことは依存の向きの監査が見る）。
+ * `e2e/specs/header-and-dock.spec.ts`（手元の帯）と `agenda-projection-dock.spec.ts`（映す表示の帯）が見る。CSS を読む関数は部品の試験と共有する（`@tasuki/test-css`。試験の側だけが読める私的なパッケージで、製品コードが読まないことは依存の向きの監査が見る）。
  * @requirements #554 帯の字の後ろに中身が透けて重なり、最下部で最後の行が帯に隠れた
  */
 import { readFileSync } from 'node:fs';

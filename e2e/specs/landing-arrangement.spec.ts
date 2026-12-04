@@ -12,6 +12,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
+import { settle } from '../support/style';
 
 /** 幅と、その幅で 1 段に並ぶ札の最大の枚数・札が縦長（扇）か。段の境目（40rem・64rem）の 1px 手前も測る。 */
 const WIDTHS: readonly { width: number; maxPerRow: number; fan: boolean }[] = [
@@ -25,14 +26,6 @@ const WIDTHS: readonly { width: number; maxPerRow: number; fan: boolean }[] = [
   { width: 1280, maxPerRow: 4, fan: true },
   { width: 1920, maxPerRow: 4, fan: true },
 ];
-
-/** 幅を変えた直後の移り変わり（配る動き・傾きの戻り）が終わるまで待つ（`card-rows.spec.ts` の `settle` と同じ待ち方）。 */
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
-  });
-}
 
 /**
  * 段の割り方の期待値。**画面の実装（`apps/landing/src/hand-rows.ts`）を読まずに、ここで独立に出す**

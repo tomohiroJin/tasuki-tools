@@ -2,7 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - apps/agenda-web/tests/use-projection-clearance.test.tsx
-#   - e2e/specs/header-and-dock.spec.ts（実際の見え方。変異検査の外。帯が出ている間に中身が伸びたとき最下部で隠れて赤）
+#   - e2e/specs/agenda-projection-dock.spec.ts（実際の見え方。変異検査の外。帯が出ている間に中身が伸びたとき最下部で隠れて赤）
 #
 # #554 のレビュー。中身（body とその子）の大きさの変化を見ず、帯が出ている間に中身が伸びても測り直さない。
 #

@@ -1,6 +1,6 @@
 /**
  * main（#554 の前）の見出しの段数の実測（`support/header-rows.ts` の物差し）。招待の行を「仲間を招く」で開いた状態で、main の UI のソースで測った。
- * px の高さは書体・Chromium の版で揺れるので持たない。見出しが main より悪くならないことを `header-and-dock.spec.ts` が段数で比べる。
+ * px の高さは書体・Chromium の版で揺れるので持たない。見出しが main より悪くならないことを `header-invite-rows.spec.ts` が段数で比べる。
  * URL: actual = 実際の URL（E2E のローカルの 35 字）・prod39 = 本番相当の 39 字・ascii90 = ASCII 90 字・jp74 = 日本語 74 字。
  *   - MAIN_HEADER_ROWS: 6 アプリ × URL 4 種 × 幅 13
  *   - MAIN_HEADER_ROWS_FINE: poker × URL 4 種 × 640〜900px の 4px 刻み

@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/device/audio-context.ts
++++ b/packages/web-kit/src/device/audio-context.ts
+@@ -73,7 +73,7 @@
+   opts: { type?: OscillatorType; gap?: number; gain?: number; track?: { stop(when?: number): void }[] | undefined } = {},
+ ): Promise<void> {
+   const { type = 'sine', gap = 0.14, gain = 0.5, track } = opts;
+-  const peak = Math.max(0.0001, gain * volume);
++  const peak = gain * volume;
+   try {
+     // 自動で suspend された場合、resume 完了を待ってから予約しないと無音になる（timer #1）
+     if (ctx.state === 'suspended') await ctx.resume();

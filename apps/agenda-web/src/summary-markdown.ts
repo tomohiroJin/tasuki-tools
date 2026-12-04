@@ -6,6 +6,7 @@
  * 日時は呼ぶ側が渡す（壁時計の ms と UTC からの進み・分）。端末の時計も時間帯もここでは読まない。
  */
 import { summaryOf, type AgendaView } from '@tasuki/agenda-core';
+import { formatDateTime } from '@tasuki/web-kit/pure';
 import { clockStyleOf, durationClock, signedDuration, summaryTotals } from './agenda-view';
 import {
   DRIFT_LABEL,
@@ -23,7 +24,6 @@ import {
 } from './copy';
 
 const MIN = 60_000;
-const DAY = 24 * MIN * 60;
 
 /** 書き出した日時。`tzOffsetMin` は UTC からの進み（分。日本時間は 540） */
 export interface SummaryMoment {
@@ -31,31 +31,8 @@ export interface SummaryMoment {
   readonly tzOffsetMin: number;
 }
 
-const pad2 = (n: number): string => String(n).padStart(2, '0');
-
-/**
- * 日の通し番号（1970-01-01 を 0 とする）を暦の年月日にする（Howard Hinnant の days-to-civil）。
- * `Date` を使わないのは、純関数が環境（時計・時間帯）に触らないことを保つため。
- */
-function civilOf(day: number): { year: number; month: number; date: number } {
-  const z = day + 719_468;
-  const era = Math.floor(z / 146_097);
-  const dayOfEra = z - era * 146_097;
-  const yearOfEra = Math.floor((dayOfEra - Math.floor(dayOfEra / 1_460) + Math.floor(dayOfEra / 36_524) - Math.floor(dayOfEra / 146_096)) / 365);
-  const dayOfYear = dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
-  const shiftedMonth = Math.floor((5 * dayOfYear + 2) / 153);
-  const month = shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9;
-  return { year: yearOfEra + era * 400 + (month <= 2 ? 1 : 0), month, date: dayOfYear - Math.floor((153 * shiftedMonth + 2) / 5) + 1 };
-}
-
-/** 「2026-11-23 14:05」（分未満は切り捨て） */
-function dateTimeText({ wallMs, tzOffsetMin }: SummaryMoment): string {
-  const local = wallMs + tzOffsetMin * MIN;
-  const day = Math.floor(local / DAY);
-  const minuteOfDay = Math.floor((local - day * DAY) / MIN);
-  const { year, month, date } = civilOf(day);
-  return `${year}-${pad2(month)}-${pad2(date)} ${pad2(Math.floor(minuteOfDay / 60))}:${pad2(minuteOfDay % 60)}`;
-}
+/** 「2026-11-23 14:05」（分未満は切り捨て）。暦の計算は `@tasuki/web-kit/pure`（`Date` を使わない。#723） */
+const dateTimeText = ({ wallMs, tzOffsetMin }: SummaryMoment): string => formatDateTime(wallMs, tzOffsetMin);
 
 /**
  * 会の名前・ステップ名を Markdown の本文として安全にする。改行は空白 1 つにし、表の区切り（`|`）と、

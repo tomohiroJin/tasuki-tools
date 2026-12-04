@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-adr-index.mjs b/scripts/audit-adr-index.mjs
+index 2c93e14..44cbb1e 100644
+--- a/scripts/audit-adr-index.mjs
++++ b/scripts/audit-adr-index.mjs
+@@ -491,7 +491,7 @@ function main() {
+   }
+ 
+   // C-3: 0 件（空振り）は、出力する走査量の内訳ごとに見る（docs/adr/0014 決定 8）
+-  for (const label of findEmptyScanDimensions(volume)) {
++  for (const label of findEmptyScanDimensions([])) {
+     problems.push(`走査対象が 0 件です（${label}）。検査が空振りしています`);
+   }
+ 

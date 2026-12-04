@@ -1,6 +1,17 @@
 # @tasuki/web-kit
 
-web アプリが共有する React の部品（#360 の波 2・設計正本 §5.8）。
+web アプリが共有する React の部品（#360 の波 2・設計正本 §5.8）と、React を読まない共有の関数（`./pure`・`./device`。#723）。
+
+| 入口 | 中身 | 読んでよい層 |
+|---|---|---|
+| `./sync` | 同期フックの部品（React） | 同期フック |
+| `./reader` | 読む面の部品（React） | 同期フック・画面 |
+| `./room` | ルーム画面の部品（React） | 同期フック・画面 |
+| `./pure` | 純粋な関数（React・DOM・時計を読まない） | 純粋判断・端末 I/O・同期フック・画面 |
+| `./device` | 端末 I/O（React を読まない） | 端末 I/O・同期フック・画面（純粋判断は読まない） |
+
+向きは `scripts/lib/layer-direction.mjs` の許可表が見る（`docs/adr/0015` の追記（2026-11-14・#598）と（2026-11-30・#723））。
+許可表が見るのは import の辺で、本文は見ない（`./pure`・`./device` で検査が見るもの・見ていないものは、下のそれぞれの節）。
 
 ## `@tasuki/web-kit/sync`（同期フックの部品）
 
@@ -57,6 +68,60 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 - `ROOM_GATE_TEXT` — 入室の門の文 5 つの正本。書体の base 層に収まるかは `tests/room-gate-copy-fits-font-base.test.ts` が測る
 
 種類を決める規則（諦めるまでの回数を含む）は `@tasuki/sync-client` の `connectionNoticeKind` で、同期フックが引いて `notice` として返す。
+
+## `@tasuki/web-kit/pure`（アプリをまたぐ純粋な関数・#723）
+
+web アプリの純粋判断からも読める。**ここに置くものは何も読まない**（React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口）。
+
+このうち検査が見るのは、import の辺（`@tasuki/*`・web-kit のほかの入口・`react`・`react-dom`・`partysocket`。`scripts/lib/layer-direction.mjs`）と、
+時計・乱数・環境の値の語（`Date.now(`・`Math.random(`・`new Date(`・`performance.now(`・`crypto.`・`process.env`。
+`scripts/audit-domain-side-effects.mjs` の `SHARED_PURE_DIRS`。コメントの中の語も拾う）。
+**DOM に触らないこと（`window`・`document`・`localStorage` など）と、ほかの外部パッケージを読まないことは、検査が見ていない。** 書いても赤にならないので、レビューで守る。
+
+- `formatDateTime(wallMs, tzOffsetMin)` — 壁時計の ms と UTC からの進み（分）を「YYYY-MM-DD HH:MM」にする（分未満は切り捨て。`Date` を使わない）。
+  agenda・checkin・roulette の「Markdown でコピー」の見出しと、記録の一覧の日時が使う。
+  `packages/track-core/src/markdown.ts` にも同じ日付の計算があるが、core は `@tasuki/*` に依存しないので写しのまま残る（`docs/adr/0017`）
+
+## `@tasuki/web-kit/device`（アプリをまたぐ端末 I/O・#723）
+
+web アプリの端末 I/O・同期フック・画面から読める。**純粋判断からは読まない。** React を読まず、web-kit の中では `./pure` だけを読める。
+これを読むアプリのファイルは、端末 I/O の名指しの宣言（`scripts/lib/layer-direction.mjs` の `WEB_IO_FILES`）に載せる。
+検査が見るのは import の辺だけで（`./pure` 以外の `@tasuki/*`・web-kit のほかの入口・`react`・`react-dom`・`partysocket`）、
+本文（時計・乱数・DOM の使い方）とほかの外部パッケージは見ていない。
+
+- `safeLocalStorage()` — `window.localStorage`。取得そのものが投げる環境（保存禁止・プライベートモード）では `null`
+- `readVersionedList(storage, key, version, migrations)` — `{ version, items: [...] }` の形の保存を、版 `version` の形で読む。
+  古い版は `migrations`（移す元の版 → 次の版への関数）を順に当てる。**投げない。** 読めない保存（壊れた JSON・移せない版・`items` が配列でない・
+  移行や `getItem` が投げた）は `{ kind: 'unreadable' }` で、呼ぶ側は上書きしない。項目は検証せず生のまま返す
+- `writeVersionedList(storage, key, version, items)` — 版つきで書く。書けなければ（容量超過・保存禁止）`false`。投げない
+
+鍵・版・移行・項目の検証は使う側が持つ。**並び・上限・ID の作り方は道具ごとに違うので、ここには寄せていない**
+（roulette のいつものメンツと checkin の記録は元の位置に書き戻し、roulette の `list-store.ts` は合う項目を前・合わない項目を後ろに書く。
+揃えると、端末に保存済みのデータの読み書きの結果が変わる）。
+
+音の土台（`audio-context.ts`。timer の交代のチャイムと agenda の時間切れの音が使う）:
+
+- `audioContextCtor()` — その環境の AudioContext のコンストラクタ（古い Safari は `webkitAudioContext`）。無ければ `undefined`
+- `createSharedAudioContext(onCreate?)` — AudioContext を 1 つだけ作って使い回す入れ物。`get()` は無ければ作り（作れなければ `null`。失敗は覚えない）、
+  `peek()` は作らずに見る。**モジュールの状態は持たない**ので、使う側のモジュールが 1 つ作って持つ
+- `createFirstGestureHook(onGesture)` — 最初の操作（pointerdown・keydown・touchstart）を聞き始める関数を作る（冪等）。
+  `onGesture` が `true` を返した操作で聞くのをやめ、`false` なら聞き続ける
+- `scheduleTones(ctx, freqs, volume, opts?)` — 音列を予約する。`suspended` なら resume を待つ。投げない。`opts.track` に作ったオシレーターを足す
+
+鳴らす音・音量・解錠で何をするか・解錠の状態の知らせ方・ファイルの音の鳴らし方（timer は `new Audio().play()`、agenda は AudioContext でデコード）は
+道具ごとに違うので、各アプリの `platform/sound.ts` が持つ。
+
+IndexedDB の土台（`indexed-db.ts`。timer の完成記録と track の端末の保存が使う）:
+
+- `openDatabase(name, version, upgrade)` — DB を開く。版が上がるとき（最初に開いたときを含む）は `upgrade(db)` を呼ぶ。開けなければ拒否する（投げない）
+- `requestInStore(db, storeName, mode, ask, onSuccess)` — 取引を 1 つ開き、`ask(store)` が出した要求の**成功で**解決する（値は `onSuccess(request)`）。
+  要求の失敗で拒否し、取引の確定で DB を閉じる。取引の失敗・中断は聞かない
+
+**取引の確定を待って解決する書き込みは置いていない**（timer の全削除・track の書き込み）。失敗の伝え方が道具ごとに違い、揃えると拒否の値が変わる。
+timer の保存は要求の成功で、track の保存は取引の確定で解決する違いも、各アプリに残してある。
+
+`./pure`・`./device` に入れてよいのは、2 つ以上のアプリが使う 20 行以上の同じ知識で、ドメインの語彙を持たないものだけ
+（`docs/adr/0015` の追記（2026-11-30・#723）の決定 3）。
 
 依存してよいのは `react`（peer）・`@tasuki/sync-client`・`@tasuki/markdown` だけ（`scripts/audit-dependency-direction.mjs`）。
 ドメインの core には依存しない。`@tasuki/invite-ui` は同期に依存しないと決めてある（`docs/adr/0020`）ので、

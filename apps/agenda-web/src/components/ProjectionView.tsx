@@ -11,6 +11,7 @@ import type { AgendaView } from '@tasuki/agenda-core';
 import { useMeasuredBlockSize } from '../hooks/use-measured-block-size';
 import { useProjectionClearance } from '../hooks/use-projection-clearance';
 import { driftShort, driftTone, nextStepName, projectedEndClock } from '../agenda-view';
+import { wallClockText } from '../platform/wall-clock';
 import {
   DRIFT_LABEL,
   NEXT_BUTTON,
@@ -21,7 +22,8 @@ import {
   PROJECT_KEYS_HINT,
   RESUME_BUTTON,
 } from '../copy';
-import { Dial, ProjectedEndMark } from './Dial';
+import { Dial } from './Dial';
+import { ProjectedEndMark } from './dial-parts';
 
 /** マウスを動かしてから操作帯を出しておく長さ */
 export const STRIP_SHOWN_MS = 3000;
@@ -141,7 +143,7 @@ export function ProjectionView({ view, wallNow, reducedMotion, striking, canOper
                 <ProjectedEndMark view={view} />
                 {PROJECTED_END_LABEL}
               </dt>
-              <dd className="projection-end">{projectedEndClock(view, wallNow)}</dd>
+              <dd className="projection-end">{projectedEndClock(view, wallNow, wallClockText)}</dd>
             </div>
           </dl>
         )}

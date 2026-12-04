@@ -2,9 +2,13 @@
  * 端末の localStorage に「版つきの項目の列」を持つ共通の道具（#671 の記録・#672 の最近のメンツが使う）。
  * 作法は `regulars.ts` と同じ: 読み込みは決して投げない（壊れた JSON は空、合わない項目は読み飛ばす）。
  * 読めない保存（壊れた JSON・移せない版・getItem が投げる）は上書きしない。合わない項目は消さずに生のまま書き戻す。
+ *
+ * 版つきの読み書きそのもの（移行・読めない保存の見分け・書けないときの扱い）は `@tasuki/web-kit/device`（#723）。
+ * ここが持つのは、この道具の並べ方（合う項目を並べて前に、合わない項目を後ろに書く）・上限・ID の作り方。
  */
+import { readVersionedList, safeLocalStorage, writeVersionedList, type Migrations, type VersionedListRead } from '@tasuki/web-kit/device';
 
-export type Migrations = Record<number, (raw: unknown) => unknown>;
+export type { Migrations };
 
 /** 失敗のときは保存の中身に触れていない（unreadable）か、書けなかった（write-failed） */
 export type StoreResult<T> =
@@ -35,16 +39,8 @@ export interface ListStore<T> {
   update(storage: Storage | null, change: (items: readonly T[]) => readonly T[] | null): StoreResult<T>;
 }
 
-const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-
-/** `window.localStorage` の取得そのものが投げる環境（保存禁止）では null */
-export function safeLocalStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+// 端末の保存先の取り方（取得そのものが投げる環境では null）。実体は `@tasuki/web-kit/device`（#723）
+export { safeLocalStorage };
 
 /** 項目の ID。`crypto.randomUUID` は安全でない文脈（http の LAN など）で未定義なので、無ければ時刻と乱数から作る（保存の関数は投げない） */
 export function defaultNewId(): string {
@@ -55,31 +51,7 @@ export function defaultNewId(): string {
 export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
   const { key, version, max, parse, order, migrations = {} } = options;
 
-  function migrateToCurrent(raw: unknown): unknown {
-    let cur: unknown = raw;
-    for (let guard = 0; guard < 100; guard++) {
-      if (!isRecord(cur) || typeof cur.version !== 'number') return null;
-      if (cur.version === version) return cur;
-      const step = migrations[cur.version];
-      if (step === undefined) return null;
-      cur = step(cur);
-    }
-    return null;
-  }
-
-  type Read = { readonly kind: 'ok'; readonly rawItems: readonly unknown[] } | { readonly kind: 'unreadable' };
-
-  function read(storage: Storage): Read {
-    try {
-      const text = storage.getItem(key);
-      if (text === null) return { kind: 'ok', rawItems: [] };
-      const doc = migrateToCurrent(JSON.parse(text));
-      if (!isRecord(doc) || !Array.isArray(doc.items)) return { kind: 'unreadable' };
-      return { kind: 'ok', rawItems: doc.items as unknown[] };
-    } catch {
-      return { kind: 'unreadable' };
-    }
-  }
+  const read = (storage: Storage): VersionedListRead => readVersionedList(storage, key, version, migrations);
 
   /** 合う項目（並び済み）と、合わない生の項目に分ける */
   function split(rawItems: readonly unknown[]): { valid: T[]; rest: unknown[] } {
@@ -110,11 +82,7 @@ export function createListStore<T>(options: ListStoreOptions<T>): ListStore<T> {
       const next = change(valid);
       if (next === null) return { ok: true, items: valid.slice(0, max) };
       const items = [...next].sort(order).slice(0, max);
-      try {
-        storage.setItem(key, JSON.stringify({ version, items: [...items, ...rest] }));
-      } catch {
-        return { ok: false, reason: 'write-failed' };
-      }
+      if (!writeVersionedList(storage, key, version, [...items, ...rest])) return { ok: false, reason: 'write-failed' };
       return { ok: true, items };
     },
   };

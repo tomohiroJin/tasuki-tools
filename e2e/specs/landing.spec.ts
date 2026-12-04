@@ -553,7 +553,7 @@ test.describe('玄関の同期サーバーへ繋がらないことが画面か�
  * ⚠ **このシナリオは入室の枠を 1 つ使う。** `room.check` は資源を引く前にレート判定を
  * 通り、**無かったときだけ** `consume` する。存在しないコードを指す照会は必ず
  * `ROOM_NOT_FOUND` で終わるので、そのぶんを消費する。枠は **IP 単位**で全 worker が
- * 1 つのバケツを共有している（`timer.spec.ts` の同じ注記を参照）。
+ * 1 つのバケツを共有している（`timer-sync-loss.spec.ts` の同じ注記を参照）。
  */
 test.describe('@core 見つからないルームの参加用 URL', () => {
   test('Given 存在しないルームコード / When 玄関を開く / Then 名乗らされずに知らされる', async ({

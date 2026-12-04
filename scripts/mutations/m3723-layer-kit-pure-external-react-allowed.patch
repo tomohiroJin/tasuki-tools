@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/layer-direction.mjs b/scripts/lib/layer-direction.mjs
+index f2e561a..717ce00 100644
+--- a/scripts/lib/layer-direction.mjs
++++ b/scripts/lib/layer-direction.mjs
+@@ -109,7 +109,7 @@ export const LAYER_TYPE_ONLY_ALLOWED = {
+  * `react`・`react-dom`（サブパス含む）・`partysocket`。**これ以外の外部パッケージは見ない**。
+  * アプリをまたぐ共有先（`web-kit/pure`・`web-kit/device`）も同じ（React を読まないことが、純粋判断・端末 I/O から読める条件。#723）。
+  */
+-const FORBIDDEN_EXTERNAL_LAYERS = new Set(["web/pure", "web/io", "web-kit/pure", "web-kit/device"]);
++const FORBIDDEN_EXTERNAL_LAYERS = new Set(["web/pure", "web/io", "web-kit/device"]);
+ const FORBIDDEN_EXTERNAL = /^(react|react-dom|partysocket)(\/|$)/;
+ 
+ const CORE_DIR = /^packages\/[a-z-]+-core$/;
