@@ -176,8 +176,8 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 走らせてください。
 入口・宣言の表・パッチの置き場（`scripts/mutation-check.mjs`・`scripts/lib/mutation-declarations.mjs`・`scripts/lib/mutation-declarations/`・`scripts/mutations/`）の
 未コミットの変更は除外して見るので、宣言とパッチを書き足した直後でも流せます（除外の一覧は `scripts/lib/mutation-git.mjs` の `DIRTY_CHECK_EXCLUDES`）。
-入口から出した機構の lib（`scripts/lib/mutation-*.mjs`。#723。何をどこへ出したかは入口の冒頭のコメント）は除外に入れていないので、未コミットの編集があれば起動を拒みます。
-入口は変異のパッチで書き換えない決まりで（除外した場所は、戻ったかの確かめからも外れるため）、変異で守りたい判定は lib の側に置きます。
+入口から出した機構の lib（`scripts/lib/mutation-git.mjs`・`mutation-restore.mjs` など。宣言の表は含まない。#723。何をどこへ出したかは入口の冒頭のコメント）は除外に入れていないので、未コミットの編集があれば起動を拒みます。
+入口は変異のパッチで書き換えない決まりで（除外した場所は、起動時と対照の使い回しの直前の汚れの検査から外れ、変異が残っていても次の起動が止まらないため）、変異で守りたい判定は lib の側に置きます。
 
 **変異検査の対象はパッケージに限りません。`scripts/` 配下の検査本体も対象です**
 （#174）。変異ごとのランナーは対象ディレクトリの `package.json` の `scripts.test` から

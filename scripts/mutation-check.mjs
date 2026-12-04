@@ -132,7 +132,7 @@ let currentlyAppliedFiles = [];
 /**
  * `restoreCurrentMutation` 本体。判定は `decideMutationRestore`（→
  * `verifyRestoreAndClearMarker`）に委ねてあり、そちらは単体テストで直接検証している
- * （`mutation-check.test.mjs` の「マーカーを消すタイミング」「通常サイクルの復元判定」節）。
+ * （`lib/mutation-restore.test.mjs` の「マーカーを消すタイミング」「通常サイクルの復元判定」節）。
  *
  * **この関数自体は単体テストの対象に入っていない。** モジュール内変数
  * （`currentlyAppliedFiles`）と実 `execFileSync`・実 `fs` に
