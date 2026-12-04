@@ -3871,6 +3871,14 @@ export const PKG_MUTATIONS = [
     note: RESERVED_3780_3799 + " " + "#723。新しい置き場 docs/<app>/adr/ を足しても検査が緑のままで、その置き場の一覧が照合の対象外になる。",
   },
   {
+    id: 3789,
+    label: "audit-adr-index が、ステータスの語の後ろに括弧なしで続く字を見ない（語だけを読む）",
+    patch: "m3789-adr-index-status-ignores-trailing-text.patch",
+    pkg: "scripts",
+    tests: ["audit-adr-index.test.mjs"],
+    note: RESERVED_3780_3799 + " " + "#723 のレビュー。一覧に「Accepted → Rejected」と書いても緑のままで、読み手が違うステータスを読む。",
+  },
+  {
     id: 3760,
     label: "変異の復元（restoreWithRetry）が、checkout が例外を投げなければ、戻ったかを確かめずに「戻った」とする",
     patch: "m3760-restore-trusts-checkout-success.patch",
