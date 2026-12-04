@@ -249,6 +249,19 @@ export const ALLOWED = {
     "@tasuki/ui",
     "@tasuki/web-kit",
   ],
+  // ダイス（#725）。track-web と同じ形（自分の core だけを使い、他のツールの core を知らない）。
+  "apps/dice-web": [
+    "@tasuki/dev-hub-redirect",
+    "@tasuki/dice-core",
+    "@tasuki/invite-ui",
+    "@tasuki/protocol",
+    "@tasuki/room-core",
+    "@tasuki/sync-client",
+    "@tasuki/test-css",
+    "@tasuki/topic-core",
+    "@tasuki/ui",
+    "@tasuki/web-kit",
+  ],
   // #95 S2 で apps/timer-sync と apps/poker-sync がここへ統合された。
   // poker-core が加わったのはそのため（統合前は poker-sync 側の依存）。
   // 進行タイマー（#429）の合成ルートが agenda-core を呼ぶ。チェックイン（#406）のハンドラと配信が checkin-core を呼ぶ。

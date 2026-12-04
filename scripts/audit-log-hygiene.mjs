@@ -65,6 +65,8 @@ export const SCANNED_PACKAGES = [
   "apps/checkin-web",
   // #476 で新設（うちわけ）。
   "apps/track-web",
+  // #725 で新設（ダイス）。
+  "apps/dice-web",
   "packages/dev-hub-redirect",
   "packages/poker-core",
   // 進行タイマーの文脈（#429）。

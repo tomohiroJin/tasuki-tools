@@ -149,6 +149,8 @@ export const SCANNED_PACKAGES = [
   { pkg: "apps/checkin-web", src: "src", test: "tests", entry: "main.tsx" },
   // #476 で新設（うちわけ）。
   { pkg: "apps/track-web", src: "src", test: "tests", entry: "main.tsx" },
+  // #725 で新設（ダイス）。
+  { pkg: "apps/dice-web", src: "src", test: "tests", entry: "main.tsx" },
   { pkg: "e2e", src: null, test: "tests", entry: null },
 ];
 

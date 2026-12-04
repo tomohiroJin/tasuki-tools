@@ -193,6 +193,14 @@ export const WEB_APPS = [
     allowedImporters: [],
     wsHolders: [],
   },
+  {
+    app: "apps/dice-web",
+    // #725。track-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
+    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が dice-web の中で持つ。
+    syncModules: [],
+    allowedImporters: [],
+    wsHolders: [],
+  },
 ];
 
 /**
