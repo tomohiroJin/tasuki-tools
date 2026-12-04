@@ -6,6 +6,23 @@
     <title>Tasuki ダイス</title>
     <meta name="description" content="ルームの全員が同じ出目を見るダイス" />
     <meta name="theme-color" content="#0a2b21" />
+    <!--
+      Slack に出る紹介（OGP・Twitter Card）。他のアプリと同じ形に揃え、
+      apps/landing/tests/index-html-exterior.test.ts が全ページ共通の値を固定している。
+      ダイスは玄関の札（tools.ts）に載せないので、紹介の文言は札の写しではない。
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tasuki" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:title" content="Dice — Tasuki" />
+    <meta property="og:description" content="ルームの全員が同じ出目を見るダイス" />
+    <meta property="og:image" content="https://tasuki.niku9.click/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tasuki — 緑の卓に置かれたトランプの札" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Dice — Tasuki" />
+    <meta name="twitter:description" content="ルームの全員が同じ出目を見るダイス" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -15,7 +32,6 @@
     <!--
       React 起動前を埋める静的なプレースホルダ。色は packages/ui/src/tokens/palette.css の
       --felt-950 / --ivory と一致させる（他アプリと同じ値）。
-      公開用の紹介（OGP）は玄関・deploy を足す後の Task で、tools.ts との一致と合わせて足す。
     -->
     <div id="root">
       <div

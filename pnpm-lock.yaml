@@ -744,6 +744,9 @@ importers:
       '@tasuki/checkin-web':
         specifier: workspace:*
         version: link:../apps/checkin-web
+      '@tasuki/dice-web':
+        specifier: workspace:*
+        version: link:../apps/dice-web
       '@tasuki/landing':
         specifier: workspace:*
         version: link:../apps/landing
