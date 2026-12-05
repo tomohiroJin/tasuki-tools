@@ -1,0 +1,22 @@
+# 変異 3911: dice-input-remove-keeps-empty-term
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 「へらす」で個数が 0 になっても項を消さない（個数 0 の項が残る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3911-*.patch
+# 復元: git apply -R scripts/mutations/m3911-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -119,7 +119,7 @@
+   const at = lastIndexOfSides(terms, sides);
+   const target = terms[at];
+   if (target === undefined) return draft;
+-  if (target.count <= 1) return withTerms(draft, terms.filter((_, i) => i !== at));
++  if (target.count < 1) return withTerms(draft, terms.filter((_, i) => i !== at));
+   return withTerms(
+     draft,
+     terms.map((t, i) => (i === at ? { ...t, count: t.count - 1 } : t)),

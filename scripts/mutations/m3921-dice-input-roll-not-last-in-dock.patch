@@ -1,0 +1,29 @@
+# 変異 3921: dice-input-roll-not-last-in-dock
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 操作の帯で「振る」を最後でなく先頭へ置く（「やり直す」が最後になる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3921-*.patch
+# 復元: git apply -R scripts/mutations/m3921-*.patch
+diff --git a/apps/dice-web/src/components/RollForm.tsx b/apps/dice-web/src/components/RollForm.tsx
+--- a/apps/dice-web/src/components/RollForm.tsx
++++ b/apps/dice-web/src/components/RollForm.tsx
+@@ -112,12 +112,12 @@
+       </div>
+       {/* 操作の帯はフォームの最後の子（狭い幅では下端に留まる。「振る」は帯の最後） */}
+       <div className="ui-actions ui-actions--dock">
+-        <button type="button" className="ui-button ui-button--secondary" onClick={() => apply(emptyDraft(draft.faceColors))}>
+-          {CLEAR_BUTTON_INPUT}
+-        </button>
+         <button type="submit" className="ui-button ui-button--lg" disabled={!canOperate || rolling}>
+           {ROLL_BUTTON}
+         </button>
++        <button type="button" className="ui-button ui-button--secondary" onClick={() => apply(emptyDraft(draft.faceColors))}>
++          {CLEAR_BUTTON_INPUT}
++        </button>
+       </div>
+     </form>
+   );

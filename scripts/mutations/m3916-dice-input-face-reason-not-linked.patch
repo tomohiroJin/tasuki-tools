@@ -1,0 +1,22 @@
+# 変異 3916: dice-input-face-reason-not-linked
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 押せない面の「足す」ボタンを、理由の欄に aria-describedby で結ばない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3916-*.patch
+# 復元: git apply -R scripts/mutations/m3916-*.patch
+diff --git a/apps/dice-web/src/components/input/FaceButtons.tsx b/apps/dice-web/src/components/input/FaceButtons.tsx
+--- a/apps/dice-web/src/components/input/FaceButtons.tsx
++++ b/apps/dice-web/src/components/input/FaceButtons.tsx
+@@ -46,7 +46,7 @@
+                 type="button"
+                 className="ui-button ui-button--secondary ui-button--sm"
+                 aria-label={addLabel(sides)}
+-                aria-describedby={block === null ? undefined : reasonId}
++                aria-describedby={undefined}
+                 disabled={block !== null}
+                 onClick={() => onAdd(sides)}
+               >

@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/components/RollForm.tsx b/apps/dice-web/src/components/RollForm.tsx
 --- a/apps/dice-web/src/components/RollForm.tsx
 +++ b/apps/dice-web/src/components/RollForm.tsx
-@@ -27,7 +27,7 @@
+@@ -67,7 +67,7 @@
 
    const submit = (event: FormEvent): void => {
      event.preventDefault();
 -    if (!canOperate || rolling) return;
 +    if (!canOperate) return;
-     const parsed = parseNotation(text);
+     const parsed = fromNotation(draft, text);
      if (parsed.isErr()) {
        setError(diceErrorMessageFor(parsed.error.code));

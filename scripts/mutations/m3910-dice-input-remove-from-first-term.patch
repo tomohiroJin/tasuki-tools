@@ -1,0 +1,22 @@
+# 変異 3910: dice-input-remove-from-first-term
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 「へらす」を、その面の最後の項でなく最初の項から減らす。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3910-*.patch
+# 復元: git apply -R scripts/mutations/m3910-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -116,7 +116,7 @@
+ /** その面の最後の項から 1 個減らし、0 になったら項を消す。その面が無ければ同じ参照 */
+ export function removeDie(draft: Draft, sides: DiceSides): Draft {
+   const terms = draft.spec.terms;
+-  const at = lastIndexOfSides(terms, sides);
++  const at = terms.findIndex((t) => t.sides === sides);
+   const target = terms[at];
+   if (target === undefined) return draft;
+   if (target.count <= 1) return withTerms(draft, terms.filter((_, i) => i !== at));

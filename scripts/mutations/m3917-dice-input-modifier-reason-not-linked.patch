@@ -1,0 +1,22 @@
+# 変異 3917: dice-input-modifier-reason-not-linked
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 押せない修正値の「+1」ボタンを、理由の欄に aria-describedby で結ばない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3917-*.patch
+# 復元: git apply -R scripts/mutations/m3917-*.patch
+diff --git a/apps/dice-web/src/components/input/ModifierControl.tsx b/apps/dice-web/src/components/input/ModifierControl.tsx
+--- a/apps/dice-web/src/components/input/ModifierControl.tsx
++++ b/apps/dice-web/src/components/input/ModifierControl.tsx
+@@ -41,7 +41,7 @@
+           type="button"
+           className="ui-button ui-button--secondary ui-button--sm"
+           disabled={upBlock !== null}
+-          aria-describedby={upBlock === null ? undefined : reasonId}
++          aria-describedby={undefined}
+           onClick={() => onShift(1)}
+         >
+           {MODIFIER_UP_TEXT}

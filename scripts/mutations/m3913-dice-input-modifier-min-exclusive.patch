@@ -1,0 +1,22 @@
+# 変異 3913: dice-input-modifier-min-exclusive
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 修正値の下側の止まる位置を 1 つ下へずらす（-999 でも「-1」が押せる。<= を < に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3913-*.patch
+# 復元: git apply -R scripts/mutations/m3913-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -135,7 +135,7 @@
+ export function modifierBlockOf(draft: Draft, delta: 1 | -1): ModifierBlock | null {
+   if (draft.spec.terms.length === 0) return 'no-dice';
+   if (delta === 1 && draft.spec.modifier >= MAX_MODIFIER_ABS) return 'modifier-max';
+-  if (delta === -1 && draft.spec.modifier <= -MAX_MODIFIER_ABS) return 'modifier-min';
++  if (delta === -1 && draft.spec.modifier < -MAX_MODIFIER_ABS) return 'modifier-min';
+   return null;
+ }
+

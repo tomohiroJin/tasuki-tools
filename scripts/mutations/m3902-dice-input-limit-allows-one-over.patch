@@ -1,0 +1,22 @@
+# 変異 3902: dice-input-limit-allows-one-over
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 個数の上限を超える 1 個（11 個目）まで足せることにする（上限に 1 を足して比べる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3902-*.patch
+# 復元: git apply -R scripts/mutations/m3902-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -55,7 +55,7 @@
+  * 両方に当たるときは、利用者が数えている個数の理由を出す。
+  */
+ function blockOfAddingOne(draft: Draft, sides: DiceSides): AddBlock | null {
+-  return physicalCountOf(draft.spec) + physicalOne(sides) > MAX_PHYSICAL_DICE ? 'too-many-dice' : null;
++  return physicalCountOf(draft.spec) + physicalOne(sides) > MAX_PHYSICAL_DICE + 1 ? 'too-many-dice' : null;
+ }
+
+ function withTerms(draft: Draft, terms: readonly Term[]): Draft {

@@ -1,0 +1,22 @@
+# 変異 3903: dice-input-variant-appended-at-end
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 色ちがいで足す項を、その項のすぐ下でなく式の末尾へ入れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3903-*.patch
+# 復元: git apply -R scripts/mutations/m3903-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -110,7 +110,7 @@
+   if (term === undefined || variantBlockOf(draft, termIndex) !== null) return draft;
+   const added: Term = { count: 1, sides: term.sides, color: nextVariantColor(draft, term.sides) };
+   const terms = draft.spec.terms;
+-  return withTerms(draft, [...terms.slice(0, termIndex + 1), added, ...terms.slice(termIndex + 1)]);
++  return withTerms(draft, [...terms, added]);
+ }
+
+ /** その面の最後の項から 1 個減らし、0 になったら項を消す。その面が無ければ同じ参照 */

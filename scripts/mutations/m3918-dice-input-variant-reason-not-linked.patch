@@ -1,0 +1,22 @@
+# 変異 3918: dice-input-variant-reason-not-linked
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 押せない「色ちがいで足す」ボタンを、理由の欄に aria-describedby で結ばない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3918-*.patch
+# 復元: git apply -R scripts/mutations/m3918-*.patch
+diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
+--- a/apps/dice-web/src/components/input/DicePreview.tsx
++++ b/apps/dice-web/src/components/input/DicePreview.tsx
+@@ -93,7 +93,7 @@
+                   type="button"
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={variantLabel(term.sides)}
+-                  aria-describedby={block === null ? undefined : reasonId}
++                  aria-describedby={undefined}
+                   disabled={block !== null}
+                   onClick={() => {
+                     pendingFocus.current = index + 1;
