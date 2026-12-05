@@ -21,7 +21,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
   const baseId = useId();
   const headingId = `${baseId}-heading`;
   return (
-    <section className="dice-block ui-stack ui-stack--tight" aria-labelledby={headingId}>
+    <section className="dice-block ui-stack ui-stack--tight" data-slot="dice-faces" aria-labelledby={headingId}>
       <h2 id={headingId} className="dice-block-heading">
         {FACES_HEADING}
       </h2>
