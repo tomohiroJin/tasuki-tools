@@ -1,0 +1,233 @@
+/**
+ * ダイスの玄関まわり（#725 の外回り）。
+ *
+ * **ダイスは玄関の札に載っていない**。札の脇の小道具「Dice」から入る・在席の表示に名前が出る・「みんなを呼ぶ」の行き先に入る、の 3 つを
+ * 実ブラウザで見る（決めは `docs/superpowers/plans/2026-12-05-dice-exterior.md`）。
+ *
+ * - `@core` — 玄関の小道具を押すとそのルームのダイスへ入り、名乗り直さずに振れること。
+ *   **本番にダイスが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/dice/` がまだ無い。`deploy/dice/NOTES.md`）。
+ *   タグは describe のタイトルの先頭に置く（`e2e/tests/spec-tags.test.ts`）。
+ * - タグ無し — 在席・呼びかけ・戻る道・小道具の置き場（`local` 専用。実ルームの枠を使う）。
+ *
+ * 凍結した `support/dice.ts`・`specs/dice.spec.ts` は直さない（玄関から入る道はここ・`support/dice-hub.ts`）。
+ */
+import { expect, test } from '../fixtures/test';
+import { expectScreenAcrossWidths } from '../support/a11y';
+import {
+  createHubRoom,
+  expectDiceScreen,
+  joinHubRoom,
+  neighborRects,
+  overlapArea,
+  propAndCardRects,
+  propLink,
+  PROP_NAME,
+  roomCodeOf,
+  rosterRow,
+} from '../support/dice-hub';
+import { logEntries, rollButton, roll } from '../support/dice';
+import { toolCard } from '../support/hub';
+import { settle } from '../support/style';
+
+const NAME_A = 'e2e-hub-a';
+const NAME_B = 'e2e-hub-b';
+
+/** 転がりが止まるまでの余裕を含めた待ち。 */
+const SETTLE_TIMEOUT_MS = 10_000;
+
+/** 小道具の置き場を測る 4 つの幅（扇は 1280 以上）。 */
+const WIDTHS = [320, 768, 1280, 1920] as const;
+
+/**
+ * @requirements #725
+ */
+test.describe('@core 玄関の小道具からダイスへ入れる', () => {
+  test('Given ルームを作った / When 玄関の小道具「Dice」を押す / Then /dice/?room=CODE が開き、名乗り直さずに入り、振れる', async ({ page }) => {
+    // Given
+    const inviteUrl = await createHubRoom(page, NAME_A);
+    const code = roomCodeOf(inviteUrl);
+    await expect(propLink(page)).toHaveAttribute('href', `/dice/?room=${encodeURIComponent(code)}`);
+
+    // When
+    await propLink(page).click();
+
+    // Then: 同じルームのダイスに入り、名前は聞かれない
+    await expectDiceScreen(page, code);
+    await expect(page.getByLabel('あなたの名前'), '名乗りをやり直さない').toHaveCount(0);
+    await expect(rollButton(page)).toBeEnabled();
+
+    // Then: 振ると、止まった行が出る
+    await roll(page, '1D6');
+    await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(page).first()).toContainText(NAME_A);
+  });
+});
+
+test.describe('ダイスの玄関まわり', () => {
+  test('Given ふたりが同じルームで、片方がダイスを開く / When もう片方が玄関の選択画面を見る / Then 参加者に「Dice にいます」と出る', async ({
+    page,
+    openPeer,
+  }) => {
+    // Given
+    const inviteUrl = await createHubRoom(page, NAME_A);
+    const code = roomCodeOf(inviteUrl);
+    const peer = await openPeer('dice-hub-b');
+    await joinHubRoom(peer.page, inviteUrl, NAME_B);
+    await expect(rosterRow(page, NAME_B)).toBeVisible();
+
+    // When: B が小道具からダイスへ入る
+    await propLink(peer.page).click();
+    await expectDiceScreen(peer.page, code);
+
+    // Then: A の選択画面の B の行に、道具の名前で出る（生の綴り dice ではない）
+    await expect(rosterRow(page, NAME_B)).toContainText('Dice にいます');
+    await expect(rosterRow(page, NAME_B)).not.toContainText('dice にいます');
+  });
+
+  test('Given ふたりが選択画面 / When 片方が「呼ぶ道具」で Dice を選んで呼んで移る / Then 呼んだ側は /dice/ に移り、もう片方に「Dice」への知らせが出て、移ると同じルームのダイスに入る', async ({
+    page,
+    openPeer,
+  }) => {
+    // Given
+    const inviteUrl = await createHubRoom(page, NAME_A);
+    const code = roomCodeOf(inviteUrl);
+    const peer = await openPeer('dice-hub-call');
+    await joinHubRoom(peer.page, inviteUrl, NAME_B);
+    await expect(rosterRow(page, NAME_B)).toBeVisible();
+
+    // When
+    await page.getByLabel('呼ぶ道具').selectOption({ label: PROP_NAME });
+    await page.getByRole('button', { name: '呼んで移る' }).click();
+
+    // Then: 呼んだ人はダイスへ移る
+    await expectDiceScreen(page, code);
+
+    // Then: もう片方には知らせが出る。自動では移らない
+    const notice = peer.page.locator('.ui-call');
+    await expect(notice).toContainText(NAME_A);
+    await expect(notice).toContainText('さんが Dice に呼んでいます');
+    expect(new URL(peer.page.url()).pathname, '呼びかけは自動では移さない').toBe('/');
+
+    // Then: 「移る」で同じルームのダイスに入る
+    await notice.getByRole('link', { name: '移る' }).click();
+    await expectDiceScreen(peer.page, code);
+  });
+
+  test('Given ダイスの画面 / When 共通の見出しの戻るリンクを押す / Then 同じルームの選択画面に戻り、札から別の道具（timer）へ移れる', async ({
+    page,
+  }) => {
+    // Given
+    const inviteUrl = await createHubRoom(page, NAME_A);
+    const code = roomCodeOf(inviteUrl);
+    await propLink(page).click();
+    await expectDiceScreen(page, code);
+
+    // When
+    await page.getByRole('link', { name: '選択画面へ戻る' }).click();
+
+    // Then: 同じルームの選択画面（ルームコードが同じ）
+    await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+    await expect(page.locator('.hub-room-code')).toHaveText(code);
+
+    // Then: 札から別の道具へ移れる
+    await toolCard(page, 'TDD Mob Pro Timer').click();
+    await expect.poll(() => new URL(page.url()).pathname, { message: '別の道具へ移る' }).toBe('/timer/');
+    expect(new URL(page.url()).searchParams.get('room')).toBe(code);
+  });
+
+  test('Given 選択画面 / When 札の一覧と「記録を見る」を見る / Then ダイスの札は無く、札は 7 枚のまま、小道具は札の一覧の外にある', async ({ page }) => {
+    // Given / When
+    await createHubRoom(page, NAME_A);
+    const tools = page.getByRole('list', { name: 'ツール' });
+
+    // Then
+    await expect(tools.getByRole('listitem'), '札は 7 枚').toHaveCount(7);
+    await expect(tools.getByRole('link', { name: /Dice/ }), '札の一覧にダイスの札は無い').toHaveCount(0);
+    await expect(propLink(page), '小道具は 1 つ').toHaveCount(1);
+    await expect(tools.locator('.hub-prop'), '小道具は札の一覧の外').toHaveCount(0);
+
+    // Then: 「記録を見る」にダイスは出ない
+    await page.getByRole('button', { name: '記録を見る' }).click();
+    await expect(page.getByRole('link', { name: /の記録$/ }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Dice.*の記録$/ }), '記録の道にダイスは無い').toHaveCount(0);
+  });
+});
+
+test.describe('玄関の小道具の置き場', () => {
+  test('Given 選択画面 / When 幅 320・768・1280・1920 で測る / Then 小道具は札のどれとも、ほかの部品とも重ならず、押せる操作は 44px 以上で、横に溢れない', async ({
+    page,
+  }) => {
+    // Given
+    await createHubRoom(page, NAME_A);
+    // 手をかざした札は持ち上がる。測る前にポインタを札の外へ出す
+    await page.mouse.move(0, 0);
+
+    // When / Then: 押せる操作の大きさ・当たりの重なり・横のはみ出し（札 7 枚と小道具を含む）
+    await expectScreenAcrossWidths(page, '玄関の選択画面（小道具つき）', 8);
+
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const where = `幅 ${String(width)}`;
+      const { prop, cards } = await propAndCardRects(page);
+
+      // 小道具そのものが押せる大きさ（44px 以上）で、画面の横に収まる
+      expect(prop.right - prop.left, `${where}: 小道具の幅`).toBeGreaterThanOrEqual(44);
+      expect(prop.bottom - prop.top, `${where}: 小道具の高さ`).toBeGreaterThanOrEqual(44);
+      expect(prop.left, `${where}: 小道具の左端`).toBeGreaterThanOrEqual(0);
+      expect(prop.right, `${where}: 小道具の右端`).toBeLessThanOrEqual(width);
+
+      // 札のどれとも重ならない（札は傾くので外接矩形で測る。多めに見える側）
+      cards.forEach((card, index) => {
+        expect(overlapArea(prop, card), `${where}: 小道具と ${String(index + 1)} 枚目の札の重なり`).toBe(0);
+      });
+
+      // 札以外の部品（見出し・場のお題・パネル・記録を見る）とも重ならない
+      for (const neighbor of await neighborRects(page)) {
+        expect(overlapArea(prop, neighbor.rect), `${where}: 小道具と ${neighbor.name} の重なり`).toBe(0);
+      }
+    }
+  });
+
+  test('Given 扇（幅 1920）の選択画面 / When 札の並びを見る / Then 札は 7 枚で、傾きは段の両端だけのまま、小道具は札の右下の空きにある', async ({ page }) => {
+    // Given
+    await createHubRoom(page, NAME_A);
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await page.mouse.move(0, 0);
+    await settle(page);
+
+    // When
+    const edges = await page.locator('.hub-tools .hand > li').evaluateAll((items) => items.map((li) => li.getAttribute('data-row-edge')));
+
+    // Then: 4 + 3 の段で、各段の両端だけが傾く（札の割り方は変わっていない）
+    expect(edges, '札の段の端の印（札 7 枚）').toEqual(['start', null, null, 'end', 'start', null, 'end']);
+
+    // Then: 小道具は 2 段目の札（短い段）の右の空きにあり、最後の札より右・下の段の高さの内にある
+    const { prop, cards } = await propAndCardRects(page);
+    const lastCard = cards[cards.length - 1]!;
+    expect(prop.left, '小道具は最後の札より右にある').toBeGreaterThanOrEqual(lastCard.right - 0.5);
+    expect(prop.bottom, '小道具は 2 段目の札の下端あたりに置かれる').toBeGreaterThanOrEqual(lastCard.top);
+  });
+
+  test('Given 扇（幅 1920）の選択画面 / When 札の 1 枚ずつに手をかざして持ち上げる / Then 持ち上がった札は小道具と重ならない', async ({ page }) => {
+    // Given
+    await createHubRoom(page, NAME_A);
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await settle(page);
+    const cards = page.locator('.hub-tools .hand .tool-card');
+    await expect(cards).toHaveCount(7);
+
+    for (let index = 0; index < 7; index += 1) {
+      // When: 手をかざす → 持ち上がって傾きが戻るまで待つ（固定の待ちでなく、計算値で見る）
+      const card = cards.nth(index);
+      await card.hover();
+      await expect
+        .poll(() => card.evaluate((el) => getComputedStyle(el).transform), { message: `${String(index + 1)} 枚目が持ち上がる` })
+        .toBe('matrix(1, 0, 0, 1, 0, -14)');
+
+      // Then
+      const { prop, cards: rects } = await propAndCardRects(page);
+      expect(overlapArea(prop, rects[index]!), `持ち上がった ${String(index + 1)} 枚目と小道具の重なり`).toBe(0);
+    }
+  });
+});
