@@ -158,6 +158,11 @@ describe('組んでいる式（draft）', () => {
       expect(d.spec.terms).toEqual([term(2, 6, 'ruby'), term(1, 6, 'sapphire')]);
     });
 
+    it('Given 2D6（ruby）+1D4（amber） / When 項 0 に addColorVariant / Then 足した項は項 0 のすぐ下で、D4 の項は後ろのまま', () => {
+      const d = addColorVariant(draftOf([term(2, 6, 'ruby'), term(1, 4, 'amber')]), 0);
+      expect(d.spec.terms).toEqual([term(2, 6, 'ruby'), term(1, 6, 'sapphire'), term(1, 4, 'amber')]);
+    });
+
     it('Given D6 に [amber, emerald] を覚えている・2D6 amber / When 項 0 に addColorVariant / Then 足した項は emerald', () => {
       let d = addDie(emptyDraft({ 6: ['amber', 'emerald'] }), 6);
       d = addDie(d, 6);
