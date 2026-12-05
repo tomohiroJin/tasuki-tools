@@ -36,7 +36,7 @@ export interface Draft {
   readonly usedColors: FaceColors;
 }
 
-/** 開いたときと「やり直す」・空の欄の後の式。式はいつも空（覚えた色と、この画面で使った色の控えは保つ） */
+/** 開いたときと「やり直す」・空の欄の後の式。式はいつも空で、覚えた色は保つ。この画面で使った色の控えは、渡されたときだけ保つ（空の欄は渡す。「やり直す」は渡さず、控えも空に戻す） */
 export function emptyDraft(faceColors: FaceColors, usedColors: FaceColors = {}): Draft {
   return { spec: { terms: [], modifier: 0 }, faceColors, usedColors };
 }
