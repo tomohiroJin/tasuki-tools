@@ -36,14 +36,16 @@ import { hubPathFor, redirectTo } from '../router';
 import { StageHost } from '../stage/StageHost';
 
 /**
- * 盤の区画の割り当てを、前の描画の割り当てを引き継いで進める（前の描画と比べて状態を調整する React の型）。
- * 割り当ては純粋なので、同じ入力なら状態は変わらず、描き直しは増えない。
+ * 画面の時計と、盤の区画の割り当て。割り当ては前の描画の割り当てを引き継いで進める（前の描画と比べて状態を調整する React の型）。
+ * 割り当ては純粋なので、同じ入力なら状態は変わらず、描き直しは増えない。時計は、転がっている振りと
+ * 閉じる時刻を待つ盤（前の割り当てが覚えている）があるあいだだけ進む。
  */
-function useTrayPlan(view: DiceView | null, sinceReceivedMs: number, narrow: boolean): TrayPlan {
+function useRoomClock(view: DiceView | null, receivedAt: number, narrow: boolean): { since: number; plan: TrayPlan } {
   const [previous, setPrevious] = useState<TrayPlan>(EMPTY_PLAN);
-  const plan = planTrays({ rolls: view?.rolls ?? [], sinceReceivedMs, previous, narrow });
+  const since = useDiceClock(view, receivedAt, previous);
+  const plan = planTrays({ rolls: view?.rolls ?? [], sinceReceivedMs: since, nowMs: receivedAt + since, previous, narrow });
   if (!samePlan(plan, previous)) setPrevious(plan);
-  return plan;
+  return { since, plan };
 }
 
 export function DiceRoom({ roomCode }: { roomCode: string }) {
@@ -51,8 +53,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   const reducedMotion = usePrefersReducedMotion();
   const narrow = useNarrowStage();
   const view = sync.dice;
-  const since = useDiceClock(view, sync.receivedAt);
-  const plan = useTrayPlan(view, since, narrow);
+  const { since, plan } = useRoomClock(view, sync.receivedAt, narrow);
   const cutInCue = useRollCutIn(sync.joined, view?.rolls ?? [], since);
   // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
   useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'dice', hubPathFor, redirectTo });

@@ -7,7 +7,12 @@ import { diceView, hiddenRoll, rollView } from './support/dice-states';
 
 /** 盤の札の並びだけを見る（区画の決め方の試験は `tray-plan.test.ts`） */
 const trayList = (view: DiceView, sinceReceivedMs: number): StageTray[] =>
-  traysFromPlan(planTrays({ rolls: view.rolls, sinceReceivedMs, previous: EMPTY_PLAN, narrow: false }), view, sinceReceivedMs, false);
+  traysFromPlan(
+    planTrays({ rolls: view.rolls, sinceReceivedMs, nowMs: sinceReceivedMs, previous: EMPTY_PLAN, narrow: false }),
+    view,
+    sinceReceivedMs,
+    false,
+  );
 
 /**
  * @requirements #725 設計 §4.3〜4.6（経過は受け取った時刻から画面の時計で進める）
@@ -137,8 +142,15 @@ describe('盤の札（planTrays と traysFromPlan）', () => {
     expect(trayList(diceView([rollView({ elapsedMs: 100 })]), 0).map((t) => t.slot)).toEqual([0]);
   });
 
-  it('Given 5 人の止まった振り / When 盤を作る / Then 古い方の 4 つ（盤に入れるかは届いた順で 1 度だけ決まる）で slot は重ならない', () => {
+  it('Given 5 人の止まった振りを一度に受ける / When 盤を作る / Then 最新の 1 件だけ（届いた時に止まっていた振りは盤に入れない）', () => {
     const trays = trayList(diceView(people(5)), 0);
+    expect(trays.map((t) => t.key)).toEqual(['u5']);
+    expect(trays.map((t) => t.slot)).toEqual([0]);
+  });
+
+  it('Given 5 人の転がっている振り / When 盤を作る / Then 古い方の 4 つ（盤に入れるかは届いた順で 1 度だけ決まる）で slot は重ならない', () => {
+    const rolling = people(5).map((r) => ({ ...r, elapsedMs: 0 }));
+    const trays = trayList(diceView(rolling), 0);
     expect(trays.map((t) => t.key)).toEqual(['u1', 'u2', 'u3', 'u4']);
     expect(trays.map((t) => t.slot)).toEqual([0, 1, 2, 3]);
   });
@@ -149,16 +161,22 @@ describe('盤の札（planTrays と traysFromPlan）', () => {
     expect(trayList(diceView([old, latest]), 0).map((t) => t.key)).toEqual(['latest']);
   });
 
-  it('Given 各参加者の止まった振り / When 盤を作る / Then 止まった後も残り、古い順に並ぶ', () => {
-    const a = rollView({ id: 'a', elapsedMs: 1000 });
-    const b = rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 1000 });
+  it('Given 各参加者の転がっている振り / When 盤を作る / Then 古い順に並ぶ', () => {
+    const a = rollView({ id: 'a', elapsedMs: 0 });
+    const b = rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 });
     expect(trayList(diceView([a, b]), 0).map((t) => t.key)).toEqual(['a', 'b']);
   });
 
-  it('Given 止まった振りと転がっている振り / When 盤を作る / Then 両方が古い順に出る', () => {
+  it('Given 止まった 2 人の振りを一度に受ける / When 盤を作る / Then 最新の 1 件だけ', () => {
+    const a = rollView({ id: 'a', elapsedMs: 1000 });
+    const b = rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 1000 });
+    expect(trayList(diceView([a, b]), 0).map((t) => t.key)).toEqual(['b']);
+  });
+
+  it('Given 止まった振りと転がっている振りを一度に受ける / When 盤を作る / Then 転がっている振りだけが出る', () => {
     const settled = rollView({ id: 'a', elapsedMs: 1000 });
     const rolling = rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 });
-    expect(trayList(diceView([settled, rolling]), 0).map((t) => t.key)).toEqual(['a', 'b']);
+    expect(trayList(diceView([settled, rolling]), 0).map((t) => t.key)).toEqual(['b']);
   });
 
   it('Given 他人の伏せた未公開の振り / When 盤を作る / Then 各ダイスの value は null', () => {

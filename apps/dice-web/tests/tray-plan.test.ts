@@ -14,8 +14,53 @@ function roll(id: string, owner: string, over: Partial<RollView> = {}): RollView
   return rollView({ id, by: { id: owner, name: owner }, elapsedMs: 0, dice: d6(2), ...over });
 }
 
-function plan(rolls: RollView[], over: Partial<{ since: number; previous: TrayPlan; narrow: boolean }> = {}): TrayPlan {
-  return planTrays({ rolls, sinceReceivedMs: over.since ?? 0, previous: over.previous ?? EMPTY_PLAN, narrow: over.narrow ?? false });
+/** `since` は受け取ってからの時間。`now`（端末の時計）の既定は `since`（受け取ったのが時計 0 のとき） */
+function plan(rolls: RollView[], over: Partial<{ since: number; now: number; previous: TrayPlan; narrow: boolean }> = {}): TrayPlan {
+  const since = over.since ?? 0;
+  return planTrays({ rolls, sinceReceivedMs: since, nowMs: over.now ?? since, previous: over.previous ?? EMPTY_PLAN, narrow: over.narrow ?? false });
+}
+
+/** 盤の割り当てを手で作る（`endsAt` は無し） */
+const tp = (layout: TrayPlan['layout'], placed: TrayPlan['placed'], judged: readonly string[], endsAt: TrayPlan['endsAt'] = {}): TrayPlan => ({
+  layout,
+  placed,
+  judged,
+  endsAt,
+});
+
+/** 端末 1 台。フレームを受け取った時刻と、時計の進みを持つ（毎回、直前の結果を `previous` に渡す＝実際に届く順） */
+interface Started {
+  readonly id: string;
+  readonly owner: string;
+  readonly startedAt: number;
+  readonly durationMs?: number;
+}
+function device() {
+  let previous = EMPTY_PLAN;
+  let frame: RollView[] = [];
+  let receivedAt = 0;
+  const at = (now: number): TrayPlan => {
+    previous = planTrays({ rolls: frame, sinceReceivedMs: now - receivedAt, nowMs: now, previous, narrow: false });
+    return previous;
+  };
+  return {
+    /** サーバーが `now` に送るフレームを受け取る（経過は `durationMs` で頭打ち） */
+    receive(now: number, started: readonly Started[]): TrayPlan {
+      frame = started.map((s) => {
+        const durationMs = s.durationMs ?? 1000;
+        return roll(s.id, s.owner, { durationMs, elapsedMs: Math.min(durationMs, Math.max(0, now - s.startedAt)) });
+      });
+      receivedAt = now;
+      return at(now);
+    },
+    at,
+    /** `from` から `to` まで `step` ごとに時計を進めて割る（画面の時計の 100ms の刻み） */
+    run(from: number, to: number, step = 100): TrayPlan {
+      let last = previous;
+      for (let t = from; t <= to; t += step) last = at(t);
+      return last;
+    },
+  };
 }
 
 const slotsOf = (p: TrayPlan): Record<string, number> => Object.fromEntries(p.placed.map((x) => [x.rollId, x.slot]));
@@ -44,10 +89,12 @@ describe('planTrays', () => {
   });
 
   it('Given あやの盤が slot 0・ゆうの盤が slot 1 / When あやが振り直す / Then ゆうは slot 1 のまま・あやの新しい振りは slot 0', () => {
-    const rolls = [roll('a', 'あや', { elapsedMs: 1000 }), roll('b', 'ゆう', { elapsedMs: 1000 })];
-    const before = plan(rolls);
+    const rolling = [roll('a', 'あや'), roll('b', 'ゆう')];
+    const before = plan(rolling);
     expect(slotsOf(before)).toEqual({ a: 0, b: 1 });
-    const after = plan([...rolls, roll('a2', 'あや')], { previous: before, since: 100 });
+    // 2 人とも止まった後のフレームで、あやが振り直す
+    const settled = [roll('a', 'あや', { elapsedMs: 1000 }), roll('b', 'ゆう', { elapsedMs: 1000 })];
+    const after = plan([...settled, roll('a2', 'あや')], { previous: before, since: 100 });
     expect(slotsOf(after)).toEqual({ b: 1, a2: 0 });
     expect(after.layout).toBe('pair');
   });
@@ -108,28 +155,17 @@ describe('planTrays', () => {
       roll('d', 'まい', { durationMs: 20000 }),
     ];
     const before = plan(four);
-    // 5 人目のフレームを受けた時点で、a は止まって 4 秒たっている（フレームの elapsedMs は受け取った時点の経過）
-    const after = plan(
-      [
-        roll('a', 'あや', { durationMs: 1000, elapsedMs: 1000 }),
-        roll('b', 'ゆう', { durationMs: 20000, elapsedMs: 5000 }),
-        roll('c', 'しん', { durationMs: 20000, elapsedMs: 5000 }),
-        roll('d', 'まい', { durationMs: 20000, elapsedMs: 5000 }),
-        roll('e', 'れん', { durationMs: 20000, elapsedMs: 0 }),
-      ],
-      { previous: before, since: 0 },
-    );
-    // a は elapsedMs が durationMs で頭打ち（止まってからの時間は since でしか進まない）ので、時計を進めて確かめる
-    const later = plan(
-      [
-        roll('a', 'あや', { durationMs: 1000, elapsedMs: 1000 }),
-        roll('b', 'ゆう', { durationMs: 20000, elapsedMs: 5000 }),
-        roll('c', 'しん', { durationMs: 20000, elapsedMs: 5000 }),
-        roll('d', 'まい', { durationMs: 20000, elapsedMs: 5000 }),
-        roll('e', 'れん', { durationMs: 20000, elapsedMs: 0 }),
-      ],
-      { previous: before, since: TRAY_LINGER_MS },
-    );
+    // a は時計 1000 に止まっている（`before` が見込んだ）。5 人目のフレームを、a が止まって 4 秒たつ直前・ちょうどに受ける
+    // （フレームの elapsedMs は受け取った時点の経過。a は durationMs で頭打ち）
+    const frame = [
+      roll('a', 'あや', { durationMs: 1000, elapsedMs: 1000 }),
+      roll('b', 'ゆう', { durationMs: 20000, elapsedMs: 5000 }),
+      roll('c', 'しん', { durationMs: 20000, elapsedMs: 5000 }),
+      roll('d', 'まい', { durationMs: 20000, elapsedMs: 5000 }),
+      roll('e', 'れん', { durationMs: 20000, elapsedMs: 0 }),
+    ];
+    const after = plan(frame, { previous: before, since: 0, now: 1000 + TRAY_LINGER_MS - 1 });
+    const later = plan(frame, { previous: before, since: 0, now: 1000 + TRAY_LINGER_MS });
     expect(slotsOf(after)).toEqual({ a: 0, b: 1, c: 2, d: 3 });
     expect(slotsOf(later)).toEqual({ b: 1, c: 2, d: 3, e: 0 });
   });
@@ -158,7 +194,7 @@ describe('planTrays', () => {
   });
 
   it('Given pair で slot 0 が止まって TRAY_LINGER_MS を過ぎた・slot 1 が転がっている / When 新しい振り / Then 新しい振りは slot 0 に入り、slot 1 は動かない', () => {
-    const before: TrayPlan = { layout: 'pair', placed: [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], judged: ['a', 'b'] };
+    const before = tp('pair', [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], ['a', 'b']);
     const rolls = [
       roll('a', 'あや', { durationMs: 1000, elapsedMs: 1000 }),
       roll('b', 'ゆう', { durationMs: 20000, elapsedMs: 5000 }),
@@ -170,7 +206,7 @@ describe('planTrays', () => {
   });
 
   it('Given 全部止まって TRAY_LINGER_MS も過ぎた / When 割る / Then 最新の 1 件が single', () => {
-    const before: TrayPlan = { layout: 'pair', placed: [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], judged: ['a', 'b'] };
+    const before = tp('pair', [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], ['a', 'b']);
     const rolls = [roll('a', 'あや', { elapsedMs: 1000 }), roll('b', 'ゆう', { elapsedMs: 1000 })];
     const after = plan(rolls, { previous: before, since: TRAY_LINGER_MS });
     expect(after.layout).toBe('single');
@@ -178,15 +214,15 @@ describe('planTrays', () => {
   });
 
   it('Given 全部止まり、2 つは TRAY_LINGER_MS を過ぎて 1 つだけ未満 / When 割る / Then 閉じた盤を外し、残る 1 つを slot 0 に詰め直す', () => {
-    const before: TrayPlan = {
-      layout: 'quad',
-      placed: [
+    const before = tp(
+      'quad',
+      [
         { rollId: 'a', slot: 0 },
         { rollId: 'b', slot: 1 },
         { rollId: 'c', slot: 3 },
       ],
-      judged: ['a', 'b', 'c'],
-    };
+      ['a', 'b', 'c'],
+    );
     const rolls = [
       roll('a', 'あや', { durationMs: 1000, elapsedMs: 1000 }),
       roll('b', 'ゆう', { durationMs: 1000, elapsedMs: 1000 }),
@@ -212,7 +248,7 @@ describe('planTrays', () => {
   });
 
   it('Given slot 0 の盤が閉じて slot 1 の盤が残っている / When slot 1 の人が振り直す / Then 空いている小さい slot 0 でなく、その人の slot 1 に入る', () => {
-    const before: TrayPlan = { layout: 'pair', placed: [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], judged: ['a', 'b'] };
+    const before = tp('pair', [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], ['a', 'b']);
     const rolls = [
       // あやの盤は止まって TRAY_LINGER_MS を過ぎて閉じている。ゆうの盤は止まって 1 秒（まだ残っている）
       roll('a', 'あや', { durationMs: 1000, elapsedMs: 1000 }),
@@ -225,7 +261,7 @@ describe('planTrays', () => {
   });
 
   it('Given 盤の割り当てがログの外の id を持つ / When 割る / Then ログに残る id だけを持つ', () => {
-    const before: TrayPlan = { layout: 'pair', placed: [{ rollId: 'gone', slot: 1 }], judged: ['gone'] };
+    const before = tp('pair', [{ rollId: 'gone', slot: 1 }], ['gone']);
     const next = plan([roll('a', 'あや')], { previous: before });
     expect(next.judged).toEqual(['a']);
     expect(idsOf(next)).toEqual(['a']);
@@ -235,6 +271,117 @@ describe('planTrays', () => {
     const rolls = [roll('a', 'あや'), roll('b', 'ゆう')];
     const once = plan(rolls);
     expect(plan(rolls, { previous: once })).toEqual(once);
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.7（盤を閉じる時刻は、止まった時刻から数える。フレームが届いても戻らない。
+ * 受けた時点で止まっていた振りは盤に入れない）。サーバーは経過を `durationMs` で頭打ちにして送る
+ */
+describe('planTrays（実際に届く順・盤を閉じる時刻）', () => {
+  const people = ['あや', 'ゆう', 'しん', 'まい', 'れん'];
+
+  it('Given 止まった 5 人分のログ / When 最初のフレームを受ける / Then 最新の 1 件だけが single で出る（古い 4 人は並ばない）', () => {
+    const d = device();
+    const started = people.map((owner, i) => ({ id: `r${i + 1}`, owner, startedAt: 0 }));
+    const first = d.receive(10000, started);
+    expect(idsOf(first)).toEqual(['r5']);
+    expect(first.layout).toBe('single');
+    expect(idsOf(d.run(10100, 20000))).toEqual(['r5']);
+  });
+
+  it('Given あやが止まって TRAY_LINGER_MS を過ぎた / When ゆうが振る / Then ゆうの盤だけが single で出る（あやは残らない）', () => {
+    const d = device();
+    d.receive(0, [{ id: 'a', owner: 'あや', startedAt: 0 }]);
+    d.run(100, 30000);
+    const after = d.receive(30000, [
+      { id: 'a', owner: 'あや', startedAt: 0 },
+      { id: 'b', owner: 'ゆう', startedAt: 30000 },
+    ]);
+    expect(idsOf(after)).toEqual(['b']);
+    expect(after.layout).toBe('single');
+  });
+
+  it('Given あやが止まった後、時計が刻まれないまま 30 秒たった / When ゆうが振る / Then あやの盤は止まった時刻から数えて閉じている', () => {
+    const d = device();
+    d.receive(0, [{ id: 'a', owner: 'あや', startedAt: 0 }]);
+    d.at(900); // あやはまだ転がっている（止まる時刻の見込みは 1000）
+    const after = d.receive(30000, [
+      { id: 'a', owner: 'あや', startedAt: 0 },
+      { id: 'b', owner: 'ゆう', startedAt: 30000 },
+    ]);
+    expect(idsOf(after)).toEqual(['b']);
+  });
+
+  it('Given あやが止まった後、ゆう・しん・まいが 3 秒おきに振る / When 時計が進む / Then あやの盤は止まってから TRAY_LINGER_MS で閉じる', () => {
+    const d = device();
+    const log: Started[] = [{ id: 'a', owner: 'あや', startedAt: 0 }];
+    const later = [{ id: 'b', owner: 'ゆう' }, { id: 'c', owner: 'しん' }, { id: 'd', owner: 'まい' }];
+    const idsAt = new Map<number, string[]>();
+    for (let t = 0; t <= 12000; t += 100) {
+      const next = later[t / 3000 - 1];
+      if (t % 3000 === 0 && next !== undefined) {
+        log.push({ ...next, startedAt: t });
+        idsAt.set(t, idsOf(d.receive(t, log)));
+      } else if (t === 0) {
+        idsAt.set(t, idsOf(d.receive(t, log)));
+      } else {
+        idsAt.set(t, idsOf(d.at(t)));
+      }
+    }
+    // あやは 1000 に止まっている → 5000 に閉じる（後から振る人が来ても時間は戻らない）
+    expect(idsAt.get(4900)).toContain('a');
+    expect(idsAt.get(5000)).not.toContain('a');
+    expect(idsAt.get(5000)).toContain('b');
+  });
+
+  it('Given あやの盤と転がり続けるゆうの盤 / When フレームを何度受け直しても / Then あやの盤は止まってから TRAY_LINGER_MS で閉じ、延びない', () => {
+    const d = device();
+    const log: Started[] = [
+      { id: 'a', owner: 'あや', startedAt: 0 },
+      { id: 'b', owner: 'ゆう', startedAt: 0, durationMs: 60000 },
+    ];
+    d.receive(0, log);
+    d.run(100, 1400);
+    for (const t of [1500, 2500, 3500]) {
+      d.receive(t, log);
+      d.run(t + 100, t + 900);
+    }
+    d.receive(4500, log);
+    d.run(4600, 4800);
+    expect(idsOf(d.at(4900))).toEqual(['a', 'b']);
+    d.receive(4950, log); // さらにフレームを受け直す
+    expect(idsOf(d.at(5000))).toEqual(['b']);
+  });
+
+  it('Given 5 人が転がっている最中に順に届く / When 割る / Then 届いた順の 4 つ（5 人目は入らない）', () => {
+    const d = device();
+    const log: Started[] = [];
+    let last: TrayPlan = EMPTY_PLAN;
+    for (const [i, owner] of people.entries()) {
+      log.push({ id: `r${i + 1}`, owner, startedAt: i * 100, durationMs: 20000 });
+      last = d.receive(i * 100, log);
+    }
+    expect(idsOf(last)).toEqual(['r1', 'r2', 'r3', 'r4']);
+  });
+
+  it('Given あやの盤が転がっている / When 止まって見ていない間に届いたゆうの止まった振り / Then ゆうの盤は入らない', () => {
+    const d = device();
+    d.receive(0, [{ id: 'a', owner: 'あや', startedAt: 0, durationMs: 20000 }]);
+    const after = d.receive(500, [
+      { id: 'a', owner: 'あや', startedAt: 0, durationMs: 20000 },
+      { id: 'b', owner: 'ゆう', startedAt: -5000, durationMs: 1000 },
+    ]);
+    expect(idsOf(after)).toEqual(['a']);
+  });
+
+  it('Given 止まった盤の閉じる時刻が時計より先にある / When 時計が戻った後 / Then 戻った時刻から TRAY_LINGER_MS で閉じる（残り続けない）', () => {
+    const before = tp('pair', [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], ['a', 'b'], { a: 9000 });
+    const rolls = [roll('a', 'あや', { elapsedMs: 1000 }), roll('b', 'ゆう', { durationMs: 60000, elapsedMs: 0 })];
+    const regressed = plan(rolls, { previous: before, since: 0, now: 2000 });
+    expect(idsOf(regressed)).toEqual(['a', 'b']);
+    expect(regressed.endsAt['a']).toBe(2000);
+    expect(idsOf(plan(rolls, { previous: regressed, since: TRAY_LINGER_MS, now: 2000 + TRAY_LINGER_MS }))).toEqual(['b']);
   });
 });
 
@@ -281,7 +428,7 @@ describe('traysFromPlan', () => {
 
   it('Given 割り当てにあるがログに無い振り / When traysFromPlan / Then 盤を作らない', () => {
     const view = diceView([]);
-    const stale: TrayPlan = { layout: 'single', placed: [{ rollId: 'ghost', slot: 0 }], judged: ['ghost'] };
+    const stale = tp('single', [{ rollId: 'ghost', slot: 0 }], ['ghost']);
     expect(traysFromPlan(stale, view, 0, false)).toEqual([]);
   });
 });
@@ -345,7 +492,7 @@ describe('planTrays の不変条件（操作列 20 本）', () => {
         }
       }
       const rolls = frameAt(world, now);
-      const p = planTrays({ rolls, sinceReceivedMs: 0, previous, narrow: false });
+      const p = planTrays({ rolls, sinceReceivedMs: 0, nowMs: now, previous, narrow: false });
       const byId = new Map(rolls.map((x) => [x.id, x]));
       // slot は重ならず、layout の位置の数未満
       const slots = p.placed.map((x) => x.slot);

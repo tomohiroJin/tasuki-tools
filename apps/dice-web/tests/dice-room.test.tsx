@@ -219,7 +219,9 @@ describe('ダイスのルーム', () => {
   });
 
   it('Given 止まった盤 / When TRAY_LINGER_MS 過ぎる / Then 別の人の盤が残っていなければ最新の 1 件が single で残り続ける', () => {
-    renderRoom([rollView({ id: 'a', elapsedMs: 1000 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 1000 })]);
+    renderRoom([rollView({ id: 'a', elapsedMs: 0 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 })]);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
+    advance(1000); // 止まったところ。止まって間もない盤は閉じない
     expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
     advance(TRAY_LINGER_MS);
     expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'single');
