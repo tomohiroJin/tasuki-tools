@@ -8,6 +8,7 @@
  * 凍結した `dice.spec.ts`・`support/dice.ts` は変えず、補助は `support/dice-input.ts`。ルームは `support/dice.ts` で作る。
  * ログの行は止まってから出る（待ちは固定の sleep でなく、行が出るのを待つ）。出目は乱数なので値は見ず、色の名前と式を見る。
  */
+import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectFieldsAtLeast16px } from '../support/a11y';
 import { expectDockPinned, expectScreen, scrollToBottom } from '../support/buttons';
@@ -22,6 +23,7 @@ import {
   termColorSelect,
   variantButton,
 } from '../support/dice-input';
+import { stage } from '../support/dice-result';
 
 const NAME_A = 'e2e-input-a';
 const NAME_B = 'e2e-input-b';
@@ -219,5 +221,79 @@ test.describe('ダイスの入力の帯は狭い幅で下端に留まり、押�
     // Then: 部品のボタンの契約（素のボタンが無い・主は帯の最後）と、4 つの幅での当たり・重なり・溢れ
     await expectScreen(page, 'ダイスの入力', 20, { scope: '.dice-form' });
     await expectFieldsAtLeast16px(page);
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.2・§12.7（入力と盤は同じ画面で見える）・`docs/adr/0025`（脇にログが並ぶ幅）
+ */
+test.describe('ダイスの入力は広い幅で、スクロールしなくても盤まで 1 画面に収まる', () => {
+  const WIDE_VIEWPORTS = [
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+  ] as const;
+
+  /** 入力の部品（よく使う式・7 種の面・足し引き・記法の欄・振る）と盤が、スクロール 0 のまま画面に全部入っている。 */
+  const expectInputAndStageInView = async (page: Page, label: string): Promise<void> => {
+    expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
+    await expect(presetButton(page, '2D6'), `${label}: よく使う式`).toBeInViewport({ ratio: 1 });
+    for (const sides of [4, 6, 8, 10, 12, 20, 100]) {
+      await expect(addDieButton(page, sides), `${label}: D${sides} の足す`).toBeInViewport({ ratio: 1 });
+    }
+    await expect(modifierUpButton(page), `${label}: 足し引き`).toBeInViewport({ ratio: 1 });
+    await expect(notationInput(page), `${label}: 記法の欄`).toBeInViewport({ ratio: 1 });
+    await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
+    await expect(stage(page), `${label}: 盤`).toBeInViewport({ ratio: 1 });
+  };
+
+  test('Given 広い幅（1280×800・1920×1080） / When 何もスクロールせずに開く / Then よく使う式・面のボタン 7 種・足し引き・記法の欄・振る・盤が画面の中にある', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+
+    // When / Then
+    for (const viewport of WIDE_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectInputAndStageInView(page, `${viewport.width}×${viewport.height}`);
+    }
+  });
+
+  test('Given ダイスを 10 個まで足して「これから振るダイス」が 10 項になる / When 見る / Then 記法の欄・振る・盤は画面の中に残る（項の並びは中でスクロールする）', async ({ page }) => {
+    // Given: 6 種を 1 つずつ足し、色ちがいで 4 項を増やす（後ろの項から。前の項の番号が動かない）
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    for (const sides of [4, 6, 8, 10, 12, 20]) await addDieButton(page, sides).click();
+    for (const [nth, sides] of [
+      [4, 10],
+      [3, 8],
+      [2, 6],
+      [1, 4],
+    ] as const) {
+      await variantButton(page, nth, `1D${sides}`).click();
+    }
+    await expect(page.locator('.dice-preview-term')).toHaveCount(10);
+
+    // When / Then
+    for (const viewport of WIDE_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      expect(await page.evaluate(() => window.scrollY), 'スクロールしていない').toBe(0);
+      await expect(notationInput(page), `${viewport.width}: 記法の欄`).toBeInViewport({ ratio: 1 });
+      await expect(rollButton(page), `${viewport.width}: 振る`).toBeInViewport({ ratio: 1 });
+      await expect(stage(page), `${viewport.width}: 盤`).toBeInViewport({ ratio: 1 });
+    }
+  });
+
+  test('Given 10D6 を組んで押せない理由が全部の面に出る / When 見る / Then 入力の部品と盤は画面の中にある', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await notationInput(page).fill('10D6');
+    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+
+    // When / Then
+    for (const viewport of WIDE_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectInputAndStageInView(page, `理由あり ${viewport.width}×${viewport.height}`);
+    }
   });
 });
