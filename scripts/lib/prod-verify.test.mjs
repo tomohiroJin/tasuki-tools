@@ -350,7 +350,8 @@ describe("verifyProd", () => {
 
     test("Given 手元の dist/assets の一覧が読めない・空 / Then 「一致」と出さず NG", async () => {
       for (const list of [() => null, () => []]) {
-        const report = await run(healthyPages(dice), list);
+        // 入口が塊を指さない本文にして、一覧の欠けだけが NG の理由になる形にする
+        const report = await run(healthyPages(dice), list, entryImports([]));
         const row = report.checks.find((c) => c.label === "dice");
         assert.equal(row.ok, false);
         assert.match(row.detail, /dist\/assets/);
