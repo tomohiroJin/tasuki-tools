@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
 --- a/apps/dice-web/src/input/draft.ts
 +++ b/apps/dice-web/src/input/draft.ts
-@@ -55,7 +55,7 @@
+@@ -60,7 +60,7 @@ const physicalOne = (sides: DiceSides): number => (sides === 100 ? 2 : 1);
   * 両方に当たるときは、利用者が数えている個数の理由を出す。
   */
  function blockOfAddingOne(draft: Draft, sides: DiceSides): AddBlock | null {
 -  return physicalCountOf(draft.spec) + physicalOne(sides) > MAX_PHYSICAL_DICE ? 'too-many-dice' : null;
 +  return physicalCountOf(draft.spec) + physicalOne(sides) > MAX_PHYSICAL_DICE + 1 ? 'too-many-dice' : null;
  }
-
- function withTerms(draft: Draft, terms: readonly Term[]): Draft {
+ 
+ /**

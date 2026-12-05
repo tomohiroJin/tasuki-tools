@@ -11,10 +11,12 @@
 diff --git a/apps/dice-web/src/input/presets.ts b/apps/dice-web/src/input/presets.ts
 --- a/apps/dice-web/src/input/presets.ts
 +++ b/apps/dice-web/src/input/presets.ts
-@@ -22,5 +22,5 @@
- /** 式をこの組み合わせ 1 項に置き換える（修正値は 0）。色はその面の覚えた並びの 1 つ目、無ければ既定の順 */
+@@ -23,7 +23,7 @@ export const PRESETS: readonly Preset[] = [
  export function applyPreset(draft: Draft, preset: Preset): Draft {
    const color = draft.faceColors[preset.sides]?.[0] ?? defaultColorAt(0);
--  return { spec: { terms: [{ count: preset.count, sides: preset.sides, color }], modifier: 0 }, faceColors: draft.faceColors };
-+  return { spec: { terms: [...draft.spec.terms, { count: preset.count, sides: preset.sides, color }], modifier: 0 }, faceColors: draft.faceColors };
- }
+   return {
+-    spec: { terms: [{ count: preset.count, sides: preset.sides, color }], modifier: 0 },
++    spec: { terms: [...draft.spec.terms, { count: preset.count, sides: preset.sides, color }], modifier: 0 },
+     faceColors: draft.faceColors,
+     usedColors: draft.usedColors,
+   };

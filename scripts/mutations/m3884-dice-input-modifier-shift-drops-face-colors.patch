@@ -1,0 +1,22 @@
+# 変異 3884: dice-input-modifier-shift-drops-face-colors
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 修正値を動かすと、端末に覚えた色の並びが消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3884-*.patch
+# 復元: git apply -R scripts/mutations/m3884-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -167,7 +167,7 @@ export function modifierBlockOf(draft: Draft, delta: 1 | -1): ModifierBlock | nu
+ 
+ export function shiftModifier(draft: Draft, delta: 1 | -1): Draft {
+   if (modifierBlockOf(draft, delta) !== null) return draft;
+-  return { ...draft, spec: { terms: draft.spec.terms, modifier: draft.spec.modifier + delta } };
++  return { ...draft, faceColors: {}, spec: { terms: draft.spec.terms, modifier: draft.spec.modifier + delta } };
+ }
+ 
+ /** その項の色だけを変える。覚えるのは振ったときなので `faceColors` は変えない */
