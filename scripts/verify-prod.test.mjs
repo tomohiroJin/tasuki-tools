@@ -63,6 +63,8 @@ function runFixture({ tweak = () => {}, args = [], env = { TASUKI_E2E_BASE_URL: 
       fs.writeFileSync(path.join(root, "deploy", a.name, "app.env"), `APP_NAME=${a.name}\nSTATIC_ONLY=1\nWEB_DIST=${dist}\nPUBLIC_PATH=${a.publicPath}\n`);
       fs.mkdirSync(path.join(root, dist), { recursive: true });
       fs.writeFileSync(path.join(root, dist, "index.html"), html(JS));
+      fs.mkdirSync(path.join(root, dist, "assets"), { recursive: true });
+      fs.writeFileSync(path.join(root, dist, JS), "export {}");
       if (a.state.startsWith("公開中")) {
         pages[`${BASE}${a.publicPath}`] = { status: 200, contentType: "text/html", body: html(JS) };
         pages[`${BASE}${a.publicPath}${JS}`] = { status: 200, contentType: "text/javascript", body: "export {}" };
@@ -160,6 +162,38 @@ describe("verify-prod の確かめ", () => {
     });
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /NG\s+timer/);
+  });
+
+  test("手元の dist に index.html に載らない塊があり、配信が返さなければ、名指しして exit 1（偽の木と偽の配信）", () => {
+    const lazy = "assets/DiceStage3D-CCCC3333.js";
+    const r = runFixture({
+      tweak: ({ root }) => {
+        fs.writeFileSync(path.join(root, "apps/timer-web/dist", lazy), "export {}");
+      },
+    });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /NG\s+timer/);
+    assert.match(r.stdout, /DiceStage3D-CCCC3333\.js/);
+    assert.match(r.stdout, /OK\s+landing/);
+  });
+
+  test("その塊を配信が JavaScript で返せば exit 0 で、塊の本数を出す", () => {
+    const lazy = "assets/DiceStage3D-CCCC3333.js";
+    const r = runFixture({
+      tweak: ({ root, pages }) => {
+        fs.writeFileSync(path.join(root, "apps/timer-web/dist", lazy), "export {}");
+        pages[`${BASE}/timer/${lazy}`] = { status: 200, contentType: "text/javascript", body: "export {}" };
+      },
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /遅延読み込みの塊 1 本/);
+  });
+
+  test("手元の dist/assets が無ければ「一致」と出さず exit 1", () => {
+    const r = runFixture({ tweak: ({ root }) => fs.rmSync(path.join(root, "apps/timer-web/dist/assets"), { recursive: true }) });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /NG\s+timer/);
+    assert.doesNotMatch(r.stdout, /timer.*一致/);
   });
 
   test("表に無い道具があれば、取得を始めずに名指しして exit 1", () => {
