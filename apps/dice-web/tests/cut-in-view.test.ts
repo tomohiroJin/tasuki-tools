@@ -67,6 +67,16 @@ describe('nextCutIn', () => {
     expect(step(fired.watch, [sixes()], 1000).fire).toBeNull();
   });
 
+  it('Given 出した後 / When 同じ振りが再び転がって止まる（フレームの受け直し）/ Then 2 度目は fire が null', () => {
+    const rolling = step(EMPTY_WATCH, [sixes()], 0);
+    const fired = step(rolling.watch, [sixes()], 1000);
+    expect(fired.fire).toBe('s');
+    // 同じ id がもう一度「転がっている」と見え、また止まる
+    const again = step(fired.watch, [sixes()], 0);
+    expect(again.fire).toBeNull();
+    expect(step(again.watch, [sixes()], 1000).fire).toBeNull();
+  });
+
   it('Given 転がっている間に切れて入り直す / When 止まる / Then fire は null', () => {
     const rolling = step(EMPTY_WATCH, [sixes()], 0);
     const dropped = step(rolling.watch, [sixes()], 300, false);
