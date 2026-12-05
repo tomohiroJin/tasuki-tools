@@ -799,4 +799,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/tray-plan.test.ts"],
     note: RESERVED_3830_3899 + " " + "結果の PR のレビューの直しで、結果の帯 3930〜3979 を使い切ったため、この帯の空きを使う。#725。端末の時計が戻ると、止まった盤が閉じずに残り続ける。",
   },
+  {
+    id: 3892,
+    label: "面のボタンの一覧（.dice-faces）を複数列の格子（auto-fill）でなく 1 列にする",
+    patch: "m3892-dice-input-faces-grid-single-column.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-form.test.tsx"],
+    note: RESERVED_3830_3899 + " " + "結果の PR の段組みの直しで、この帯の空きを使う。#725。広い幅で入力と盤が 1 画面に収まらず、「振る」と盤が画面の外へ出る（収まるかそのものは E2E が測る）。",
+  },
 ];

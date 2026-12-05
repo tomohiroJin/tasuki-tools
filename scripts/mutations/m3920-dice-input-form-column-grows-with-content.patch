@@ -19,4 +19,4 @@ diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 +  grid-template-columns: 1fr;
    gap: var(--space-3);
  }
- .dice-field {
+ /* 脇にログが並ぶ幅（64rem 以上・`docs/adr/0025`）では、入力の欄を 2 段組みにして、入力と盤を 1 画面に収める（#725・設計 §12.7）。
