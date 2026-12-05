@@ -56,6 +56,15 @@ function listLocalAssets(webDist) {
   }
 }
 
+/** `<webDist>/assets/<名前>` の本文（入口の js から遅延読み込みの塊を辿るのに使う）。読めなければ null。 */
+function readLocalAsset(webDist, name) {
+  try {
+    return fs.readFileSync(path.join(REPO_ROOT, webDist, "assets", name), "utf8");
+  } catch {
+    return null;
+  }
+}
+
 /** `deploy/` の下で `app.env` を持つディレクトリ（道具）を集める。 */
 function readAppEnvs() {
   const deployDir = path.join(REPO_ROOT, "deploy");
@@ -94,7 +103,7 @@ async function main() {
   console.log(`${TAG} ${base.baseUrl} の ${plan.targets.length} 本（${plan.targets.map((t) => t.app).join("・")}）と /ws を読みます`);
   if (plan.skipped.length > 0) console.log(`${TAG} 未公開なので飛ばします: ${plan.skipped.join("・")}（deploy/README.md の「アプリ一覧」）`);
 
-  const report = await verifyProd({ baseUrl: base.baseUrl, targets: plan.targets, readLocalIndex, listLocalAssets, fetchText });
+  const report = await verifyProd({ baseUrl: base.baseUrl, targets: plan.targets, readLocalIndex, listLocalAssets, readLocalAsset, fetchText });
   console.log(formatReport(report));
   if (!report.ok) {
     if (runE2e) console.log(`${TAG} 揃っていないので、E2E は流しません`);

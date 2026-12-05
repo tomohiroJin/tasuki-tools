@@ -6,9 +6,12 @@ import {
   parseAppStates,
   planTargets,
   extractAssets,
-  verifyProd,
+  verifyProd as verifyProdWith,
   formatReport,
 } from "./prod-verify.mjs";
+
+/** 手元の js の本文を渡さない試験は、塊を指さない本文（空）を読めたことにする。 */
+const verifyProd = (deps) => verifyProdWith({ readLocalAsset: () => "", ...deps });
 
 /** `scripts/lib/prod-verify.mjs` の自己テスト（#675）。取得と手元の読み取りは偽物を渡し、ネットワークを叩かない。 */
 
@@ -184,7 +187,7 @@ describe("verifyProd", () => {
 
   test("揃っていれば、道具ごとの一致と /ws の 426 を ok で返す", async () => {
     const { fetchText, calls } = fakeFetch(healthyPages(apps));
-    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText });
+    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText });
     assert.equal(report.ok, true, formatReport(report));
     assert.deepEqual(report.checks.map((c) => [c.label, c.ok]), [["landing", true], ["timer", true], ["/ws", true]]);
     // 公開パスの応答・js と css の 1 本ずつ・/ws を、道具ごとに実際に取りに行っている
@@ -196,7 +199,7 @@ describe("verifyProd", () => {
     const pages = healthyPages(apps);
     pages[`${BASE}/timer/`] = { status: 200, contentType: "text/html", body: html(OTHER_JS, CSS) };
     pages[`${BASE}/timer/${OTHER_JS}`] = { status: 200, contentType: "text/javascript", body: "" };
-    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText: fakeFetch(pages).fetchText });
+    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
     assert.equal(report.ok, false);
     const timer = report.checks.find((c) => c.label === "timer");
     assert.equal(timer.ok, false);
@@ -208,7 +211,7 @@ describe("verifyProd", () => {
   test("css だけが違っても、ずれとして名指しする", async () => {
     const pages = healthyPages(apps);
     pages[`${BASE}/timer/`] = { status: 200, contentType: "text/html", body: html(JS, "assets/index-CCCC3333.css") };
-    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText: fakeFetch(pages).fetchText });
+    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
     assert.equal(report.checks.find((c) => c.label === "timer").ok, false);
   });
 
@@ -240,7 +243,7 @@ describe("verifyProd", () => {
   test("公開パスが 200 でなければ、本文にハッシュがあっても通さない", async () => {
     const pages = healthyPages(apps);
     pages[`${BASE}/timer/`] = { status: 503, contentType: "text/html", body: html(JS, CSS) };
-    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText: fakeFetch(pages).fetchText });
+    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
     const timer = report.checks.find((c) => c.label === "timer");
     assert.equal(timer.ok, false);
     assert.match(timer.detail, /503/);
@@ -259,7 +262,7 @@ describe("verifyProd", () => {
       for (const broken of brokens) {
         const pages = healthyPages(apps);
         pages[`${BASE}/timer/${name}`] = broken;
-        const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText: fakeFetch(pages).fetchText });
+        const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
         const timer = report.checks.find((c) => c.label === "timer");
         assert.equal(timer.ok, false, `${name} ${JSON.stringify(broken)}`);
         assert.match(timer.detail, new RegExp(name.replace(".", "\\.")));
@@ -272,7 +275,7 @@ describe("verifyProd", () => {
     for (const status of [200, 404, 502]) {
       const pages = healthyPages(apps);
       pages[`${BASE}/ws`] = { status, contentType: "text/html", body: "" };
-      const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText: fakeFetch(pages).fetchText });
+      const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
       assert.equal(report.ok, false, String(status));
       const ws = report.checks.find((c) => c.label === "/ws");
       assert.equal(ws.ok, false);
@@ -284,7 +287,7 @@ describe("verifyProd", () => {
     const pages = healthyPages(apps);
     pages[`${BASE}/timer/`] = new Error("fetch failed");
     pages[`${BASE}/ws`] = new Error("timeout");
-    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText: fakeFetch(pages).fetchText });
+    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
     assert.deepEqual(report.checks.map((c) => [c.label, c.ok]), [["landing", true], ["timer", false], ["/ws", false]]);
     assert.match(report.checks[1].detail, /fetch failed/);
   });
@@ -297,8 +300,14 @@ describe("verifyProd", () => {
       pages[`${BASE}/dice/${LAZY}`] = lazyResponse;
       return pages;
     };
-    const run = (pages, list = lazyList) =>
-      verifyProd({ baseUrl: BASE, targets: dice, readLocalIndex: healthyLocal(dice), listLocalAssets: list, fetchText: fakeFetch(pages).fetchText });
+    const base = (name) => name.replace(/^assets\//, "");
+    /** 入口の js の本文（Vite の出力と同じ `./名前.js` の動的 import）が、渡した塊を指す。ほかの js の本文は `bodies` で足す */
+    const entryImports = (names, bodies = {}) => (webDist, file) => {
+      if (file === base(JS)) return names.map((n) => `import(\`./${base(n)}\`)`).join(";");
+      return bodies[file] ?? "";
+    };
+    const run = (pages, list = lazyList, readLocalAsset = entryImports([LAZY])) =>
+      verifyProdWith({ baseUrl: BASE, targets: dice, readLocalIndex: healthyLocal(dice), listLocalAssets: list, readLocalAsset, fetchText: fakeFetch(pages).fetchText });
 
     test("Given 手元の dist/assets に index.html に載らない DiceStage3D-xxxx.js / When 配信がそれを 404 で返す / Then dice の行が NG で、名前を出す", async () => {
       const report = await run(withLazy({ status: 404, contentType: "text/plain", body: "" }));
@@ -333,7 +342,7 @@ describe("verifyProd", () => {
     });
 
     test("Given 塊を持たない道具 / Then 今までと同じ OK の文", async () => {
-      const report = await run(healthyPages(dice), healthyList(dice));
+      const report = await run(healthyPages(dice), healthyList(dice), entryImports([]));
       const row = report.checks.find((c) => c.label === "dice");
       assert.equal(row.ok, true, formatReport(report));
       assert.equal(row.detail, "/dice/ 一致（2 本: assets/index-AAAA1111.js, assets/index-BBBB2222.css）");
@@ -361,6 +370,57 @@ describe("verifyProd", () => {
       assert.equal(report.ok, true, formatReport(report));
       assert.equal(calls.some((u) => /Stage-DDDD4444/.test(u)), false);
     });
+
+    test("Given 手元の dist/assets に前のビルドの js が残り、入口はそれを指さない / Then 取りに行かず、OK で本数にも数えない", async () => {
+      const { fetchText, calls } = fakeFetch(healthyPages(dice));
+      const report = await verifyProdWith({
+        baseUrl: BASE,
+        targets: dice,
+        readLocalIndex: healthyLocal(dice),
+        listLocalAssets: healthyList(dice, [JS, CSS], ["assets/DiceStage3D-OLD00000.js", "assets/index-OLD11111.js"]),
+        readLocalAsset: entryImports([]),
+        fetchText,
+      });
+      assert.equal(report.ok, true, formatReport(report));
+      assert.equal(calls.some((u) => /OLD/.test(u)), false, "古いビルドの js を取りに行った");
+      assert.doesNotMatch(report.checks.find((c) => c.label === "dice").detail, /遅延読み込みの塊/);
+    });
+
+    test("Given 入口が指す塊が、さらに別の塊を指す / Then 推移で辿り、奥の塊が届かなければ NG（古い塊は取りに行かない）", async () => {
+      const INNER = "assets/Dice3DInner-EEEE5555.js";
+      const OLD = "assets/Old-FFFF6666.js";
+      const list = healthyList(dice, [JS, CSS], [LAZY, INNER, OLD]);
+      const reader = entryImports([LAZY], { [base(LAZY)]: `import("./${base(INNER)}")` });
+      const pages = withLazy({ status: 200, contentType: "text/javascript", body: "" });
+      pages[`${BASE}/dice/${INNER}`] = { status: 404, contentType: "text/plain", body: "" };
+      const missing = await run(pages, list, reader);
+      const row = missing.checks.find((c) => c.label === "dice");
+      assert.equal(row.ok, false);
+      assert.match(row.detail, /Dice3DInner-EEEE5555\.js/);
+
+      pages[`${BASE}/dice/${INNER}`] = { status: 200, contentType: "text/javascript", body: "" };
+      const { fetchText, calls } = fakeFetch(pages);
+      const fine = await verifyProdWith({ baseUrl: BASE, targets: dice, readLocalIndex: healthyLocal(dice), listLocalAssets: list, readLocalAsset: reader, fetchText });
+      assert.equal(fine.ok, true, formatReport(fine));
+      assert.match(fine.checks.find((c) => c.label === "dice").detail, /遅延読み込みの塊 2 本/);
+      assert.equal(calls.some((u) => /Old-FFFF6666/.test(u)), false);
+    });
+
+    test("Given 入口が塊を名指しするのに、手元の dist/assets に無い / Then NG（ビルドが不完全）", async () => {
+      const report = await run(healthyPages(dice), healthyList(dice), entryImports([LAZY]));
+      const row = report.checks.find((c) => c.label === "dice");
+      assert.equal(row.ok, false);
+      assert.match(row.detail, /DiceStage3D-CCCC3333\.js/);
+      assert.match(row.detail, /手元/);
+    });
+
+    test("Given 手元の入口の js の本文を読めない / Then 「一致」と出さず NG", async () => {
+      const report = await run(healthyPages(dice), healthyList(dice), () => null);
+      const row = report.checks.find((c) => c.label === "dice");
+      assert.equal(row.ok, false);
+      assert.match(row.detail, /本文を読めません/);
+      assert.doesNotMatch(row.detail, /一致/);
+    });
   });
 
   test("対象が 0 本なら ok にしない", async () => {
@@ -374,7 +434,7 @@ describe("formatReport", () => {
     const apps = [target("landing", "/"), target("timer")];
     const pages = healthyPages(apps);
     pages[`${BASE}/ws`] = { status: 200, contentType: "text/html", body: "" };
-    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps),fetchText: fakeFetch(pages).fetchText });
+    const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
     const text = formatReport(report);
     assert.match(text, /OK\s+landing/);
     assert.match(text, /OK\s+timer/);

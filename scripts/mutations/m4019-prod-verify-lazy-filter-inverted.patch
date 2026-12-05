@@ -1,13 +1,22 @@
+# 変異 4019: prod-verify-lazy-filter-inverted
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #725 入口から辿った塊を取りに行かず、入口に載っている資材だけを取りに行く（遅延読み込みの塊を見逃す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4019-*.patch
+# 復元: git apply -R scripts/mutations/m4019-*.patch
 diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
-index 97689e81..69bf9653 100644
 --- a/scripts/lib/prod-verify.mjs
 +++ b/scripts/lib/prod-verify.mjs
-@@ -200,7 +200,7 @@ async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, l
+@@ -233,7 +233,7 @@ async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, l
    }
-   const lazy = localFiles
-     .map((file) => `assets/${file}`)
--    .filter((name) => isJs(name) && !local.includes(name))
-+    .filter((name) => isJs(name) && local.includes(name))
-     .sort();
+   const traced = traceLazyChunks({ webDist, entries: local.filter(isJs), localFiles, readLocalAsset });
+   if (traced.problem !== null) return fail(traced.problem);
+-  const lazy = traced.lazy;
++  const lazy = traced.lazy.filter((name) => local.includes(name));
    const brokenLazy = (await Promise.all(lazy.map((name) => checkAsset(pageUrl, name, fetchText)))).filter((p) => p !== null);
    if (brokenLazy.length > 0) return fail(`遅延読み込みの塊が届いていません: ${brokenLazy.join(" / ")}`);
+   const lazyNote = lazy.length > 0 ? `。遅延読み込みの塊 ${lazy.length} 本: ${lazy.join(", ")}` : "";

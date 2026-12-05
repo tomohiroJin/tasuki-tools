@@ -1,11 +1,20 @@
+# 変異 2907: prod-verify-zero-targets-ok
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #725 対象が 0 本でも ok を返す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m2907-*.patch
+# 復元: git apply -R scripts/mutations/m2907-*.patch
 diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
-index 97689e81..38d03bff 100644
 --- a/scripts/lib/prod-verify.mjs
 +++ b/scripts/lib/prod-verify.mjs
-@@ -236,7 +236,7 @@ async function checkWs(baseUrl, fetchText) {
+@@ -269,7 +269,7 @@ async function checkWs(baseUrl, fetchText) {
   */
- export async function verifyProd({ baseUrl, targets, readLocalIndex, listLocalAssets, fetchText }) {
-   const checks = await Promise.all([...targets.map((t) => checkApp(baseUrl, t, readLocalIndex, listLocalAssets, fetchText)), checkWs(baseUrl, fetchText)]);
+ export async function verifyProd({ baseUrl, targets, readLocalIndex, listLocalAssets, readLocalAsset, fetchText }) {
+   const checks = await Promise.all([...targets.map((t) => checkApp(baseUrl, t, readLocalIndex, listLocalAssets, readLocalAsset, fetchText)), checkWs(baseUrl, fetchText)]);
 -  return { ok: targets.length > 0 && checks.every((c) => c.ok), baseUrl, checks };
 +  return { ok: checks.every((c) => c.ok), baseUrl, checks };
  }

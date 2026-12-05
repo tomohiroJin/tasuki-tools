@@ -10,8 +10,9 @@
  *   - 公開パスが 200 を返す
  *   - 配信の `index.html` が指す `assets/` の js・css の名前（ビルドのハッシュつき）が、手元の `dist/index.html` と同じ
  *   - その js・css の 1 本ずつが 200 で、名前どおりの種類として返る（SPA のフォールバックに吸われて html が返っていない）
- *   - 手元の `dist/assets/` の js のうち `index.html` に載らないもの（動的 import の塊。3D など）も、同じく 200 で JavaScript として返る（#725）。
- *     手元の一覧が読めない・空なら「一致」と言わず NG
+ *   - `index.html` が読む js の本文から（推移で）辿れる、`index.html` に載らない js（動的 import の塊。3D など）も、同じく 200 で JavaScript として返る（#725）。
+ *     手元の `dist/assets/` に前のビルドの js が残っていても、入口から辿れないものは取りに行かない。
+ *     手元の一覧が読めない・空・入口の本文が読めない・入口が名指しする塊が手元に無いなら「一致」と言わず NG。入口が塊を指さない道具は、塊 0 本で OK
  * - **`/ws` が 426**（唯一の WebSocket の入口。200 なら SPA のフォールバックに吸われている）
  *
  * ## 「一致」と言わない形（過去に、空どうしの比較で偽の「一致」が出た）
@@ -163,8 +164,39 @@ async function checkAsset(pageUrl, name, fetchText) {
   return null;
 }
 
+/** js の本文が指す、同じ階層の js の名前（`./名前.js`・`assets/名前.js`。Vite の動的 import の出力）。 */
+function referencedJs(body) {
+  return [...new Set([...String(body).matchAll(/(?:\.\/|assets\/)([A-Za-z0-9_.-]+\.js)\b/g)].map((m) => m[1]))];
+}
+
+/**
+ * 入口の js（`index.html` が読むもの）から、本文の参照を推移で辿って届くはずの塊（js）を集める。
+ * 入口が塊を指さなければ空（問題なし）。指しているのに手元に無い・本文を読めないときは problem を返す。
+ * @returns {{ lazy: string[], problem: string | null }} `lazy` は `assets/<名前>` の形・並べ替え済み
+ */
+function traceLazyChunks({ webDist, entries, localFiles, readLocalAsset }) {
+  const present = new Set(localFiles);
+  const entryNames = entries.map((name) => name.replace(/^assets\//, ""));
+  const seen = new Set(entryNames);
+  const queue = [...entryNames];
+  const lazy = [];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    const body = readLocalAsset(webDist, file);
+    if (body === null) return { lazy, problem: `手元の ${webDist}/assets/${file} の本文を読めません（遅延読み込みの塊を辿れません。先に pnpm build）` };
+    for (const ref of referencedJs(body)) {
+      if (seen.has(ref)) continue;
+      seen.add(ref);
+      if (!present.has(ref)) return { lazy, problem: `${file} が名指しする assets/${ref} が、手元の ${webDist}/assets/ にありません（ビルドが不完全）` };
+      lazy.push(`assets/${ref}`);
+      queue.push(ref);
+    }
+  }
+  return { lazy: lazy.sort(), problem: null };
+}
+
 /** 道具 1 つを確かめる。 */
-async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, listLocalAssets, fetchText) {
+async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, listLocalAssets, readLocalAsset, fetchText) {
   const fail = (detail) => ({ label: app, ok: false, detail: `${publicPath} ${detail}` });
 
   const localHtml = readLocalIndex(webDist);
@@ -193,15 +225,15 @@ async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, l
   const broken = (await Promise.all(remote.map((name) => checkAsset(pageUrl, name, fetchText)))).filter((p) => p !== null);
   if (broken.length > 0) return fail(broken.join(" / "));
 
-  // index.html に載らない遅延読み込みの塊（動的 import。3D など）。名前は手元の dist/assets/ から引く（#725）
+  // index.html に載らない遅延読み込みの塊（動的 import。3D など）。入口の js の本文から辿れるものだけを確かめる（#725）。
+  // 手元の dist/assets/ に前のビルドの js が残っていても、本番に無いその名前を取りに行かない
   const localFiles = listLocalAssets(webDist);
   if (localFiles === null || localFiles.length === 0) {
     return fail(`手元の ${webDist}/assets/ の一覧を読めません（無い・空。遅延読み込みの塊を確かめられません。先に pnpm build）`);
   }
-  const lazy = localFiles
-    .map((file) => `assets/${file}`)
-    .filter((name) => isJs(name) && !local.includes(name))
-    .sort();
+  const traced = traceLazyChunks({ webDist, entries: local.filter(isJs), localFiles, readLocalAsset });
+  if (traced.problem !== null) return fail(traced.problem);
+  const lazy = traced.lazy;
   const brokenLazy = (await Promise.all(lazy.map((name) => checkAsset(pageUrl, name, fetchText)))).filter((p) => p !== null);
   if (brokenLazy.length > 0) return fail(`遅延読み込みの塊が届いていません: ${brokenLazy.join(" / ")}`);
   const lazyNote = lazy.length > 0 ? `。遅延読み込みの塊 ${lazy.length} 本: ${lazy.join(", ")}` : "";
@@ -231,11 +263,12 @@ async function checkWs(baseUrl, fetchText) {
  *   listLocalAssets: (webDist: string) => string[] | null,
  *   fetchText: (url: string) => Promise<{ status: number, contentType: string | null, body: string }>,
  * }} deps `readLocalIndex` は `<webDist>/index.html` の中身（無ければ null）。
- *   `listLocalAssets` は `<webDist>/assets/` の下のファイル名（index.html に載らない塊も含む。読めなければ null）
+ *   `listLocalAssets` は `<webDist>/assets/` の下のファイル名（index.html に載らない塊も含む。読めなければ null）。
+ *   `readLocalAsset` は `<webDist>/assets/<名前>` の本文（読めなければ null）。入口の js から塊を辿るのに使う
  * @returns {Promise<{ ok: boolean, baseUrl: string, checks: { label: string, ok: boolean, detail: string }[] }>}
  */
-export async function verifyProd({ baseUrl, targets, readLocalIndex, listLocalAssets, fetchText }) {
-  const checks = await Promise.all([...targets.map((t) => checkApp(baseUrl, t, readLocalIndex, listLocalAssets, fetchText)), checkWs(baseUrl, fetchText)]);
+export async function verifyProd({ baseUrl, targets, readLocalIndex, listLocalAssets, readLocalAsset, fetchText }) {
+  const checks = await Promise.all([...targets.map((t) => checkApp(baseUrl, t, readLocalIndex, listLocalAssets, readLocalAsset, fetchText)), checkWs(baseUrl, fetchText)]);
   return { ok: targets.length > 0 && checks.every((c) => c.ok), baseUrl, checks };
 }
 
