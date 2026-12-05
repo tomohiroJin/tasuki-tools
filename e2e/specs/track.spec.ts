@@ -277,6 +277,12 @@ test.describe('@core うちわけは全員の画面で同じ内訳を積み上�
 
     // 前に許可した端末を写す（許可の確認が出ない＝押した結果は画面にしか出ない。#720 で利用者が「何も起きない」と見た状況）
     await context.grantPermissions(['notifications'], { origin: new URL(page.url()).origin });
+    // Playwright の headless shell の Chromium では、許可を付けても `Notification.permission` が常に 'denied' のまま
+    // （`requestPermission()` と `permissions.query` は 'granted'）。実のブラウザでは許可の後は 'granted' と読めるので、
+    // 開き直した画面が「許可が取り消された」と読まないよう、許可した端末の値を写す（実測は PR #728。取り消しの側は単体が見る）
+    await context.addInitScript(() => {
+      Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
+    });
 
     // When: 押す → 入（字・押した状態・条件の文が変わる）
     await toggle.click();
