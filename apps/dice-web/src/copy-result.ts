@@ -55,5 +55,20 @@ export const CUTIN_TITLES: Record<DiceCutInKind, string> = {
 /** カットインの上の小さな英字の見出し */
 export const CUTIN_KICKER = 'DICE';
 
+// ── 出力（Markdown でコピー・CSV で保存。うちわけの文言に揃える）──────
+export const COPY_BUTTON = 'Markdown でコピー';
+export const COPY_DONE = 'コピーしました';
+export const COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください。';
+export const COPY_MANUAL_FIELD = 'ダイスのログの Markdown';
+export const CSV_BUTTON = 'CSV で保存';
+export const CSV_DONE = '保存しました';
+/** Markdown の見出し（`## ダイスのログ（2026-12-05 14:05）`） */
+export const MD_HEADING = 'ダイスのログ';
+/**
+ * Markdown の表の列（順・振った人・式・出た数・足す数・合計・集計）。
+ * 「目」「修」は書体の base 層に無いので、「出目」は「出た数」、「修正値」は「足す数」に言い換えている
+ */
+export const MD_COLUMNS = ['順', '振った人', '式', '出た数', '足す数', '合計', '集計'] as const;
+
 /** 盤・ログの 1 件の見出し（名前と式） */
 export const rollLabel = (name: string, expr: string): string => `${name} ${expr}`;

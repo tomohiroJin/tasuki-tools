@@ -9,6 +9,8 @@
  * - **ログは自分の領域の中でスクロールする**（画面全体を伸ばさない）。名前がちょうど「ログ」の region は外側の区画の 1 つだけで、
  *   スクロールの領域は別の名前（`LOG_SCROLL_LABEL`）でキーボードから動かせる。読んでいる位置は、
  *   見えている先頭の行の id と位置（錨。`result/log-scroll.ts`）で守る
+ * - 見出しの行に「Markdown でコピー」「CSV で保存」（`LogExport`）。出す行はログの行と同じ見える行で、
+ *   未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
  *   動きを減らす設定では止まる前から行が出るので、行が出ていることを条件にしない
  */
@@ -20,7 +22,9 @@ import { CUTIN_TITLES, LOG_EMPTY, LOG_SCROLL_LABEL, SECRET_MARK, SECRET_ROLL_TEX
 import { isHiddenRoll, isSettled } from '../dice-view';
 import { anchorOf, restoreScrollTop } from '../result/log-scroll';
 import type { LogAnchor, LogRowBox } from '../result/log-scroll';
+import { exportRowsOf } from '../result/export-rows';
 import { LOG_HEADING_ID, LogHeader } from './result/LogHeader';
+import { LogExport } from './result/LogExport';
 import { RevealControl } from './result/RevealControl';
 import { RollStats } from './result/RollStats';
 
@@ -93,7 +97,10 @@ function measureRows(region: HTMLElement): LogRowBox[] {
 }
 
 export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal }: RollLogProps) {
-  const shown = [...rolls].reverse().filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
+  const isShown = (roll: RollView): boolean => reducedMotion || isSettled(roll, sinceReceivedMs);
+  const shown = [...rolls].reverse().filter(isShown);
+  // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
+  const exportRows = exportRowsOf(rolls, isShown);
   const regionRef = useRef<HTMLDivElement>(null);
   /** 前の描画の終わり（またはスクロール）で覚えた、見えている先頭の行 */
   const anchorRef = useRef<LogAnchor | null>(null);
@@ -111,7 +118,9 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
 
   return (
     <section className="dice-log ui-stack" aria-labelledby={LOG_HEADING_ID}>
-      <LogHeader />
+      <LogHeader>
+        <LogExport rows={exportRows} />
+      </LogHeader>
       <div
         ref={regionRef}
         className="dice-log-scroll"
