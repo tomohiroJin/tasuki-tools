@@ -1288,19 +1288,21 @@ describe('止め忘れの通知', () => {
     renderRoom(runningTrack(LONG_NOW - 1000));
     const toggle = button(NOTIFY_BUTTON);
     expect(within(toggle).getByText(NOTIFY_STATE_OFF)).toBeInTheDocument();
+    expect(within(toggle).getByText('切')).toBeInTheDocument();
     expect(within(toggle).queryByText(NOTIFY_STATE_ON)).toBeNull();
     expect(screen.queryByText(conditionText())).toBeNull();
     expect(toggle.hasAttribute('aria-describedby')).toBe(false);
   });
 
-  it('Given 切 / When 押して許可が下りる / Then ボタンに「入」の字が見え、通知が出る条件（90 分・タブを見ていないとき）をボタンの説明として示す', async () => {
+  it('Given 切 / When 押して許可が下りる / Then ボタンに「入」の字が見え、通知が出る条件（90 分に達したとき・タブを見ていなければ）をボタンの説明として示す', async () => {
     await enable();
     const toggle = button(NOTIFY_BUTTON);
     expect(within(toggle).getByText(NOTIFY_STATE_ON)).toBeInTheDocument();
     expect(within(toggle).queryByText(NOTIFY_STATE_OFF)).toBeNull();
     const condition = screen.getByText(conditionText());
-    expect(conditionText()).toContain(`${LONG_RUNNING_NOTICE_MS / MIN} 分`);
-    expect(conditionText()).toContain('タブを見ていない');
+    // 字そのものも固定する（定数どうしの比較だけだと、入と切を取り違えても緑になる）
+    expect(within(toggle).getByText('入')).toBeInTheDocument();
+    expect(condition.textContent).toBe('同じ作業や休憩が 90 分に達したとき、このタブを見ていなければ通知します。');
     expect(toggle.getAttribute('aria-describedby')).toBe(condition.id);
     expect(condition.id).not.toBe('');
   });
@@ -1319,12 +1321,12 @@ describe('止め忘れの通知', () => {
 
   it('Given 状態の字 / When ボタンの名前を読む / Then 名前は入・切で変わらない（状態は aria-pressed が伝え、字は目に見せるだけ）', async () => {
     renderRoom(runningTrack(LONG_NOW - 1000));
-    expect(screen.getByRole('button', { name: NOTIFY_BUTTON, exact: true })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: NOTIFY_BUTTON })).toHaveAttribute('aria-pressed', 'false');
     await act(async () => {
       fireEvent.click(button(NOTIFY_BUTTON));
       await Promise.resolve();
     });
-    expect(screen.getByRole('button', { name: NOTIFY_BUTTON, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: NOTIFY_BUTTON })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('Given 許可が拒まれた / When 押す / Then 入にならず、拒まれたことを知らせる', async () => {

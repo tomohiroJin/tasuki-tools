@@ -164,9 +164,13 @@ export const NOTIFY_BUTTON = '長く続いたら通知する';
 /** ボタンの中に目で見せる入・切の字（#720）。状態は `aria-pressed` が読み上げに伝えるので、ボタンの名前には入れない */
 export const NOTIFY_STATE_ON = '入';
 export const NOTIFY_STATE_OFF = '切';
-/** 入の間だけ出す、通知が出る条件（#720）。休憩が長く続いても通知するので「作業や休憩」 */
+/**
+ * 入の間だけ出す、通知が出る条件（#720）。休憩が長く続いても通知するので「作業や休憩」。
+ * 通知は**知らせが出る瞬間**（その分数に達したとき）にタブが裏なら 1 回だけ出る（`hooks/use-long-running-notify.ts`）。
+ * 「続いていて見ていないとき」と書くと、達した後に裏へ回したときも出ると読めるので、「達したとき」と書く
+ */
 export const notifyConditionText = (minutes: number): string =>
-  `同じ作業や休憩が ${minutes} 分続き、このタブを見ていないときに通知します。`;
+  `同じ作業や休憩が ${minutes} 分に達したとき、このタブを見ていなければ通知します。`;
 export const NOTIFY_DENIED_TEXT = '通知が許可されませんでした。ブラウザの設定で許可すると使えます。';
 export const NOTIFY_UNAVAILABLE_TEXT = 'この端末では通知を使えません。';
 export const longRunningBreakNotifyTitle = (minutes: number): string => `休憩が ${minutes} 分続いています`;

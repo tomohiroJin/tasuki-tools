@@ -230,17 +230,40 @@ test.describe('@core うちわけは全員の画面で同じ内訳を積み上�
     await expect(switchPanel(page).getByRole('button', { name: '切り替える', exact: true })).toBeVisible();
   });
 
-  test('Given 通知を許可したブラウザ / When 「長く続いたら通知する」を押して開き直し、もう一度押す / Then 入・切が字と押した状態で示され、入の間は通知が出る条件を示し、開き直しても入のまま（#720）', async ({
+  test('Given 計測中のうちわけ / When ページが非表示になってすぐ表に戻り、通知の設定を押して開き直し、もう一度押す / Then 計測は続いて離れていたときの問いかけは出ず、通知の設定は既定の切から入・切が字と押した状態で示され、入の間は条件を示し、開き直しても入のまま（#720）', async ({
     page,
     context,
     browserName,
   }) => {
-    await openTrackTool(page, 'e2e-track-notify');
-    const toggle = page.getByRole('button', { name: '長く続いたら通知する', exact: true });
-    const condition = page.getByText('同じ作業や休憩が 90 分続き、このタブを見ていないときに通知します。', { exact: true });
+    // Given: 計測中（90 分と 10 分の実時間は待てない。条件に当たる側は `apps/track-web` の単体が持つ）。
+    // 受信フレームの記録は、玄関へ入る前に始める（最初のハンドシェイクの後に始めても、取り直しの返事は拾えるが、揃えておく）
+    const received = watchWebSocketFrames(page);
+    await openTrackTool(page, 'e2e-track-away');
+    await startWork(page, '調べもの');
+    await expect(nowName(page)).toHaveText('調べもの');
+    const framesBefore = trackStates(received).length;
 
-    // 既定は切: 字は「切」・条件の文は無い（通知に未対応のブラウザではトグルを出さない）
+    // When: ページの状態を偽装して、非表示 → 表示の順に変える
+    const setVisibility = (state: 'hidden' | 'visible') =>
+      page.evaluate((next) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => next });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, state);
+    await setVisibility('hidden');
+    await setVisibility('visible');
+
+    // Then: 戻ったときの取り直し（track.sync）の写しが届いた＝判定が済んだ後で、問いかけが 0 件であることを測る
+    await expect
+      .poll(() => trackStates(received).length, { message: '表に戻ったら写しを取り直し、新しい写しが届く' })
+      .toBeGreaterThan(framesBefore);
+    await expect(page.getByRole('button', { name: 'そのまま残す' })).toHaveCount(0);
+    await expect(nowName(page)).toHaveText('調べもの');
+
+    // 通知の設定は既定で切（押すまで許可を求めない）。ブラウザが通知に対応するかで、期待を分けて必ず確かめる
+    // （ルームを増やさないため、#720 の入・切の表示もこの流れで見る。本番の @core のルーム枠を使い増やさない）
     const supportsNotification = await page.evaluate(() => typeof Notification !== 'undefined');
+    const toggle = page.getByRole('button', { name: '長く続いたら通知する', exact: true });
+    const condition = page.getByText('同じ作業や休憩が 90 分に達したとき、このタブを見ていなければ通知します。', { exact: true });
     if (!supportsNotification) {
       await expect(toggle).toHaveCount(0);
       return;
@@ -276,40 +299,5 @@ test.describe('@core うちわけは全員の画面で同じ内訳を積み上�
     await expect(toggle).toContainText('切');
     await expect(condition).toHaveCount(0);
     expect(await markFill(), '切の印は枠だけ').toBe('rgba(0, 0, 0, 0)');
-  });
-
-  test('Given 計測中のうちわけ / When ページが非表示になってすぐ表に戻る / Then 計測は続いて離れていたときの問いかけは出ず、通知の設定は切のまま', async ({ page }) => {
-    // Given: 計測中（90 分と 10 分の実時間は待てない。条件に当たる側は `apps/track-web` の単体が持つ）。
-    // 受信フレームの記録は、玄関へ入る前に始める（最初のハンドシェイクの後に始めても、取り直しの返事は拾えるが、揃えておく）
-    const received = watchWebSocketFrames(page);
-    await openTrackTool(page, 'e2e-track-away');
-    await startWork(page, '調べもの');
-    await expect(nowName(page)).toHaveText('調べもの');
-    const framesBefore = trackStates(received).length;
-
-    // When: ページの状態を偽装して、非表示 → 表示の順に変える
-    const setVisibility = (state: 'hidden' | 'visible') =>
-      page.evaluate((next) => {
-        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => next });
-        document.dispatchEvent(new Event('visibilitychange'));
-      }, state);
-    await setVisibility('hidden');
-    await setVisibility('visible');
-
-    // Then: 戻ったときの取り直し（track.sync）の写しが届いた＝判定が済んだ後で、問いかけが 0 件であることを測る
-    await expect
-      .poll(() => trackStates(received).length, { message: '表に戻ったら写しを取り直し、新しい写しが届く' })
-      .toBeGreaterThan(framesBefore);
-    await expect(page.getByRole('button', { name: 'そのまま残す' })).toHaveCount(0);
-    await expect(nowName(page)).toHaveText('調べもの');
-
-    // 通知の設定は既定で切（押すまで許可を求めない）。ブラウザが通知に対応するかで、期待を分けて必ず確かめる
-    const supportsNotification = await page.evaluate(() => typeof Notification !== 'undefined');
-    const toggle = page.getByRole('button', { name: '長く続いたら通知する' });
-    if (supportsNotification) {
-      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    } else {
-      await expect(toggle).toHaveCount(0);
-    }
   });
 });

@@ -54,7 +54,9 @@ describe('幅の段とトークンの約束', () => {
   });
 
   it('Given 「長く続いたら通知する」 / When 規則を読む / Then 入は地と内側の線・印の塗りで示す（色だけに頼らない。押せる高さは部品の --sm が持つ）', () => {
-    expect(foundBody(rulesOf(css, ".track-notify-toggle[aria-pressed='true']"), '入の通知')).toMatch(/box-shadow:\s*inset/);
+    const pressed = foundBody(rulesOf(css, ".track-notify-toggle[aria-pressed='true']"), '入の通知');
+    expect(pressed).toMatch(/background:\s*var\(--gold-tint\);/);
+    expect(pressed).toMatch(/box-shadow:\s*inset/);
     // 印は切で枠だけ、入で塗る（形で示す）
     expect(foundBody(rulesOf(css, '.track-notify-mark'), '通知の印')).toMatch(/border:\s*[^;]*currentColor/);
     expect(foundBody(rulesOf(css, ".track-notify-toggle[aria-pressed='true'] .track-notify-mark"), '入の印')).toMatch(/background:\s*currentColor;/);
