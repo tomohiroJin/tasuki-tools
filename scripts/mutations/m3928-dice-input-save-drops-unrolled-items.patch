@@ -1,0 +1,20 @@
+# 変異 3928: dice-input-save-drops-unrolled-items
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-colors.test.ts
+#
+# #725 書くときに、振っていない面の生の項目（別の版の画面が書いたものを含む）を残さず、振った面だけにする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3928-*.patch
+# 復元: git apply -R scripts/mutations/m3928-*.patch
+diff --git a/apps/dice-web/src/input/face-color-items.ts b/apps/dice-web/src/input/face-color-items.ts
+--- a/apps/dice-web/src/input/face-color-items.ts
++++ b/apps/dice-web/src/input/face-color-items.ts
+@@ -41,5 +41,5 @@
+     return sides === null || !rolledSides.has(sides);
+   });
+   const written = [...rolledSides].map((sides) => ({ sides, colors: rolled[sides] ?? [] }));
+-  return [...kept, ...written];
++  return written;
+ }

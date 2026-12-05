@@ -1,0 +1,22 @@
+# 変異 3882: dice-input-from-notation-drops-face-colors
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 欄の式が読めると、端末に覚えた色の並びが消え、次に面を足したときの色が既定の順に戻る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3882-*.patch
+# 復元: git apply -R scripts/mutations/m3882-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -205,7 +205,7 @@ export function fromNotation(prev: Draft, text: string) {
+     });
+     return {
+       spec: { terms, modifier: spec.modifier },
+-      faceColors: prev.faceColors,
++      faceColors: {},
+       usedColors: recordColors(prev.usedColors, terms),
+     };
+   });

@@ -1,0 +1,22 @@
+# 変異 3923: dice-input-stored-unknown-color-kept
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-face-color-items.test.ts
+#
+# #725 端末から読んだ色が DICE_COLORS の外でも（文字列なら）採る（知らない色を捨てない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3923-*.patch
+# 復元: git apply -R scripts/mutations/m3923-*.patch
+diff --git a/apps/dice-web/src/input/face-color-items.ts b/apps/dice-web/src/input/face-color-items.ts
+--- a/apps/dice-web/src/input/face-color-items.ts
++++ b/apps/dice-web/src/input/face-color-items.ts
+@@ -12,7 +12,7 @@
+
+ const isSides = (x: unknown): x is DiceSides => DICE_SIDES.some((s) => s === x);
+
+-const isColor = (x: unknown): x is DiceColor => DICE_COLORS.some((c) => c === x);
++const isColor = (x: unknown): x is DiceColor => typeof x === 'string';
+
+ /** 生の項目 1 つの面。面が `DICE_SIDES` の外・記録の形でないなら null（その面の項目ではない） */
+ function sidesOf(raw: unknown): DiceSides | null {

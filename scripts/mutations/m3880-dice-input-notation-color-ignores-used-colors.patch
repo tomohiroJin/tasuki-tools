@@ -1,0 +1,23 @@
+# 変異 3880: dice-input-notation-color-ignores-used-colors
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 欄を打ち直す途中で項が一度消えると、色ちがいの組の色が戻らない（記法から読む項の色を、この画面で使った色の控えから引かない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3880-*.patch
+# 復元: git apply -R scripts/mutations/m3880-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -200,7 +200,7 @@ export function fromNotation(prev: Draft, text: string) {
+     const terms = spec.terms.map((t) => {
+       const k = seen.get(t.sides) ?? 0;
+       seen.set(t.sides, k + 1);
+-      const before = prev.spec.terms.filter((p) => p.sides === t.sides)[k]?.color ?? prev.usedColors[t.sides]?.[k];
++      const before = prev.spec.terms.filter((p) => p.sides === t.sides)[k]?.color;
+       return before === undefined ? t : { ...t, color: before };
+     });
+     return {

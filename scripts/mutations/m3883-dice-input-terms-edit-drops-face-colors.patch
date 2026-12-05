@@ -1,0 +1,22 @@
+# 変異 3883: dice-input-terms-edit-drops-face-colors
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 足す・へらす・色ちがい・色の変更のどれかを通ると、端末に覚えた色の並びが消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3883-*.patch
+# 復元: git apply -R scripts/mutations/m3883-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -83,7 +83,7 @@ function recordColors(used: FaceColors, terms: readonly Term[]): FaceColors {
+ function withTerms(draft: Draft, terms: readonly Term[]): Draft {
+   return {
+     spec: { terms, modifier: draft.spec.modifier },
+-    faceColors: draft.faceColors,
++    faceColors: {},
+     usedColors: recordColors(draft.usedColors, terms),
+   };
+ }

@@ -1,0 +1,22 @@
+# 変異 3918: dice-input-variant-reason-not-linked
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 スクリーンリーダーの利用者に、色ちがいで足せない理由（個数の上限）が伝わらない（aria-describedby で結ばない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3918-*.patch
+# 復元: git apply -R scripts/mutations/m3918-*.patch
+diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
+--- a/apps/dice-web/src/components/input/DicePreview.tsx
++++ b/apps/dice-web/src/components/input/DicePreview.tsx
+@@ -93,7 +93,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
+                   type="button"
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={variantLabel(index + 1, expr)}
+-                  aria-describedby={block === null ? undefined : reasonId}
++                  aria-describedby={undefined}
+                   aria-disabled={block !== null ? 'true' : undefined}
+                   onClick={() => {
+                     // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない

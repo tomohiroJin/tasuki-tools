@@ -1,0 +1,22 @@
+# 変異 3927: dice-input-save-overwrites-unreadable
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-colors.test.ts
+#
+# #725 読めない保存（unreadable）でも書く（空の項目の列から作り直して上書きする）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3927-*.patch
+# 復元: git apply -R scripts/mutations/m3927-*.patch
+diff --git a/apps/dice-web/src/storage/dice-colors.ts b/apps/dice-web/src/storage/dice-colors.ts
+--- a/apps/dice-web/src/storage/dice-colors.ts
++++ b/apps/dice-web/src/storage/dice-colors.ts
+@@ -29,6 +29,6 @@
+   const target = storageOf(storage);
+   if (target === null) return false;
+   const read = readVersionedList(target, DICE_COLORS_KEY, DICE_COLORS_VERSION, {});
+-  if (read.kind === 'unreadable') return false;
+-  return writeVersionedList(target, DICE_COLORS_KEY, DICE_COLORS_VERSION, itemsAfterRoll(read.rawItems, spec));
++  const rawItems = read.kind === 'unreadable' ? [] : read.rawItems;
++  return writeVersionedList(target, DICE_COLORS_KEY, DICE_COLORS_VERSION, itemsAfterRoll(rawItems, spec));
+ }

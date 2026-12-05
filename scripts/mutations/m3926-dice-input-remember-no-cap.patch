@@ -1,0 +1,22 @@
+# 変異 3926: dice-input-remember-no-cap
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 覚える色の並びを 6 色で止めない（7 項以上の式を振ると並びが 7 色以上になる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3926-*.patch
+# 復元: git apply -R scripts/mutations/m3926-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -199,7 +199,6 @@
+     next[sides] = spec.terms
+       .filter((t) => t.sides === sides)
+-      .map((t) => t.color)
+-      .slice(0, MAX_REMEMBERED_COLORS);
++      .map((t) => t.color);
+   }
+   return next;
+ }

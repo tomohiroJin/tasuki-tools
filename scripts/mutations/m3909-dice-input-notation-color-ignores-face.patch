@@ -1,0 +1,22 @@
+# 変異 3909: dice-input-notation-color-ignores-face
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 記法から読んだ項の色を、前の式の同じ面の k 番目でなく、前の式の全体の項の k 番目（面を問わない）から引く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3909-*.patch
+# 復元: git apply -R scripts/mutations/m3909-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -200,7 +200,7 @@ export function fromNotation(prev: Draft, text: string) {
+     const terms = spec.terms.map((t) => {
+       const k = seen.get(t.sides) ?? 0;
+       seen.set(t.sides, k + 1);
+-      const before = prev.spec.terms.filter((p) => p.sides === t.sides)[k]?.color ?? prev.usedColors[t.sides]?.[k];
++      const before = prev.spec.terms[k]?.color ?? prev.usedColors[t.sides]?.[k];
+       return before === undefined ? t : { ...t, color: before };
+     });
+     return {

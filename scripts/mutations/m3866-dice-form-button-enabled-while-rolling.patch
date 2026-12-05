@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/components/RollForm.tsx b/apps/dice-web/src/components/RollForm.tsx
 --- a/apps/dice-web/src/components/RollForm.tsx
 +++ b/apps/dice-web/src/components/RollForm.tsx
-@@ -76,7 +76,7 @@
-         )}
-       </div>
-       <div className="ui-actions">
--        <button type="submit" className="ui-button" disabled={!canOperate || rolling}>
-+        <button type="submit" className="ui-button" disabled={!canOperate}>
+@@ -115,7 +115,7 @@
+         <button type="button" className="ui-button ui-button--secondary" onClick={() => apply(emptyDraft(draft.faceColors))}>
+           {CLEAR_BUTTON_INPUT}
+         </button>
+-        <button type="submit" className="ui-button ui-button--lg" disabled={!canOperate || rolling}>
++        <button type="submit" className="ui-button ui-button--lg" disabled={!canOperate}>
            {ROLL_BUTTON}
          </button>
        </div>

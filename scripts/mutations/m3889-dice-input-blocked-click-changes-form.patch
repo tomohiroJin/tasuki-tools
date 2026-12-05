@@ -1,0 +1,65 @@
+# 変異 3889: dice-input-blocked-click-changes-form
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 押せない姿のボタンを押すと何かが起きる（へらす・足す・±1 は欄の読めない文字を書き直し、色ちがいは別の項へフォーカスを動かす）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3889-*.patch
+# 復元: git apply -R scripts/mutations/m3889-*.patch
+diff --git a/apps/dice-web/src/components/input/FaceButtons.tsx b/apps/dice-web/src/components/input/FaceButtons.tsx
+--- a/apps/dice-web/src/components/input/FaceButtons.tsx
++++ b/apps/dice-web/src/components/input/FaceButtons.tsx
+@@ -40,7 +40,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                 aria-label={removeLabel(sides)}
+                 aria-disabled={count === 0 ? 'true' : undefined}
+                 onClick={() => {
+-                  if (count > 0) onRemove(sides);
++                  onRemove(sides);
+                 }}
+               >
+                 {REMOVE_TEXT}
+@@ -52,7 +52,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                 aria-describedby={block === null ? undefined : reasonId}
+                 aria-disabled={block !== null ? 'true' : undefined}
+                 onClick={() => {
+-                  if (block === null) onAdd(sides);
++                  onAdd(sides);
+                 }}
+               >
+                 {ADD_TEXT}
+diff --git a/apps/dice-web/src/components/input/ModifierControl.tsx b/apps/dice-web/src/components/input/ModifierControl.tsx
+--- a/apps/dice-web/src/components/input/ModifierControl.tsx
++++ b/apps/dice-web/src/components/input/ModifierControl.tsx
+@@ -32,7 +32,7 @@ export function ModifierControl({ draft, onShift }: ModifierControlProps) {
+           aria-disabled={downBlock !== null ? 'true' : undefined}
+           aria-describedby={downBlock === null ? undefined : reasonId}
+           onClick={() => {
+-            if (downBlock === null) onShift(-1);
++            onShift(-1);
+           }}
+         >
+           {MODIFIER_DOWN_TEXT}
+@@ -46,7 +46,7 @@ export function ModifierControl({ draft, onShift }: ModifierControlProps) {
+           aria-disabled={upBlock !== null ? 'true' : undefined}
+           aria-describedby={upBlock === null ? undefined : reasonId}
+           onClick={() => {
+-            if (upBlock === null) onShift(1);
++            onShift(1);
+           }}
+         >
+           {MODIFIER_UP_TEXT}
+diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
+--- a/apps/dice-web/src/components/input/DicePreview.tsx
++++ b/apps/dice-web/src/components/input/DicePreview.tsx
+@@ -97,8 +97,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
+                   aria-disabled={block !== null ? 'true' : undefined}
+                   onClick={() => {
+                     // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない
+-                    if (block !== null) return;
+-                    pendingFocus.current = index + 1;
++                                        pendingFocus.current = index + 1;
+                     onVariant(index);
+                   }}
+                 >
