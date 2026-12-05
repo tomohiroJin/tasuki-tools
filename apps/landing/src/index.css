@@ -559,8 +559,7 @@
 
 /*
   札に載せない道具（ダイス）。札の並び（`.hand`）の直後に置く 1 つのリンクで、`.hand` の項目ではない。
-  狭い幅では、札の並びの下に小さく、行の終わりに寄せる。扇（下の `@container hub-tools`）では、札の並びと同じ格子の区画に重ね、
-  2 段目の札 3 枚の右に空く所（半枚ぶん + 札の間）へ置く。絵は静止画で、配る演出は付けない。
+  狭い幅では、札の並びの下に小さく、行の終わりに寄せる。扇（下の `@container hub-tools`）では、同じ格子の札の並びの次の行（箱の外）に、右寄せで置く。絵は静止画で、配る演出は付けない。
 */
 .hub-prop {
   position: relative;
@@ -665,17 +664,18 @@
     /* 縦長の札は箱の幅で並びを変えない（上の 16rem の規則に当てない） */
     container-type: normal;
   }
-  /* 小道具は札の並びと同じ区画（見出しの次の行）に重ね、右下に置く。2 段目の札 3 枚の右には半枚ぶん以上が空く */
-  .hand,
-  .hub-prop {
+  /* 小道具は札の並びの箱の外（次の行）に置き、右に寄せる。札の並びとは重ねない */
+  .hand {
     grid-row: 2;
     grid-column: 1;
   }
   .hub-prop {
-    align-self: end;
+    grid-row: 3;
+    grid-column: 1;
+    align-self: start;
     flex-direction: column;
     inline-size: 6.5rem;
-    margin: 0;
+    margin: var(--space-4) 0 0;
     padding: var(--space-2);
     text-align: center;
   }

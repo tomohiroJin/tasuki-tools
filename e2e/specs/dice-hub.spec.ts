@@ -189,7 +189,7 @@ test.describe('玄関の小道具の置き場', () => {
     }
   });
 
-  test('Given 扇（幅 1920）の選択画面 / When 札の並びを見る / Then 札は 7 枚で、傾きは段の両端だけのまま、小道具は札の右下の空きにある', async ({ page }) => {
+  test('Given 扇（幅 1920）の選択画面 / When 札の並びを見る / Then 札は 7 枚で、傾きは段の両端だけのまま、小道具は札の並びの下・右寄せにある', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
     await page.setViewportSize({ width: 1920, height: 900 });
@@ -202,11 +202,25 @@ test.describe('玄関の小道具の置き場', () => {
     // Then: 4 + 3 の段で、各段の両端だけが傾く（札の割り方は変わっていない）
     expect(edges, '札の段の端の印（札 7 枚）').toEqual(['start', null, null, 'end', 'start', null, 'end']);
 
-    // Then: 小道具は 2 段目の札（短い段）の右の空きにあり、最後の札より右・下の段の高さの内にある
-    const { prop, cards } = await propAndCardRects(page);
-    const lastCard = cards[cards.length - 1]!;
-    expect(prop.left, '小道具は最後の札より右にある').toBeGreaterThanOrEqual(lastCard.right - 0.5);
-    expect(prop.bottom, '小道具は 2 段目の札の下端あたりに置かれる').toBeGreaterThanOrEqual(lastCard.top);
+    // Then: 小道具は札の並びの箱の外、その真下の右寄せにある。上下・左右の両側を縛る
+    const { prop } = await propAndCardRects(page);
+    const hand = await page.locator('.hub-tools ul.hand').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    });
+    expect(prop.top, '小道具の上端は札の並びの下端より下（箱の外）').toBeGreaterThanOrEqual(hand.bottom);
+    expect(prop.top - hand.bottom, '小道具の上端は札の並びの下端のすぐ下（段が遠くへ落ちない）').toBeLessThanOrEqual(40);
+    expect(prop.right, '小道具の右端は札の並びの右端と揃う').toBeLessThanOrEqual(hand.right + 0.5);
+    expect(hand.right - prop.right, '小道具の右端は札の並びの右端と揃う（許容つき）').toBeLessThanOrEqual(8);
+    expect(prop.left, '小道具は札の並びの左半分に入らない').toBeGreaterThan((hand.left + hand.right) / 2);
+    // 小道具の次に来る部品（お題の欄。お題が無ければ、札の列の箱の次の部品）より上で、縦の間が 8px 以上
+    const next = await page.locator('.hub-tools .hub-prop').evaluate((el) => {
+      const target = el.nextElementSibling ?? el.closest('.hub-tools')?.nextElementSibling ?? null;
+      if (target === null) throw new Error('小道具の次の部品が無い（判定が空振りする）');
+      const r = target.getBoundingClientRect();
+      return { name: target.className, top: r.top };
+    });
+    expect(next.top - prop.bottom, `小道具と次の部品（${next.name}）の縦の間は 8px 以上`).toBeGreaterThanOrEqual(8);
   });
 
   test('Given 扇（幅 1920）の選択画面 / When 札の 1 枚ずつに手をかざして持ち上げる / Then 持ち上がった札は小道具と重ならない', async ({ page }) => {
