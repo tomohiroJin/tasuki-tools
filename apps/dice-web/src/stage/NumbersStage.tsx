@@ -19,7 +19,7 @@ function valueText(die: StageDie, isSettled: boolean): string {
 function Tray({ tray }: { tray: StageTray }) {
   const isSettled = tray.elapsedMs >= tray.durationMs;
   return (
-    <div role="group" aria-label={tray.owner} className="dice-tray">
+    <div role="group" aria-label={tray.owner} className="dice-tray" data-slot={tray.slot}>
       <p className="dice-tray-owner">{tray.owner}</p>
       <ul className="dice-cards">
         {tray.dice.map((die, index) => (
@@ -35,9 +35,10 @@ function Tray({ tray }: { tray: StageTray }) {
 }
 
 // `quality` はこの部品では使わない（3D の部品が受け取る引数で、数字の盤の見た目は変えない）
-export function NumbersStage({ trays }: StageProps) {
+// `layout` は根の `data-layout` に出すだけ（位置を決める CSS は結果の PR が足す）
+export function NumbersStage({ trays, layout }: StageProps) {
   return (
-    <section className="dice-stage" aria-label={STAGE_LABEL}>
+    <section className="dice-stage" aria-label={STAGE_LABEL} data-layout={layout}>
       {trays.length === 0 ? <p className="dice-hint ui-note">{STAGE_EMPTY}</p> : trays.map((tray) => <Tray key={tray.key} tray={tray} />)}
     </section>
   );

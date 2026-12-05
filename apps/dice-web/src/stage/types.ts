@@ -13,6 +13,29 @@ export interface StageDie {
   readonly value: number | null;
 }
 
+/** 盤の割り方（設計 §4.5・§12.7）。1 つは全面・2 つは左右・3〜4 つは 2×2 */
+export type StageLayout = 'single' | 'pair' | 'quad';
+
+/** 割り方の中の位置。single は 0、pair は 0（左）・1（右）、quad は 0（左上）・1（右上）・2（左下）・3（右下） */
+export type StageSlot = 0 | 1 | 2 | 3;
+
+/** 割り方ごとの位置の数（single 1・pair 2・quad 4）。盤の数の上限は quad の 4 */
+export function slotCountOf(layout: StageLayout): 1 | 2 | 4 {
+  if (layout === 'single') return 1;
+  return layout === 'pair' ? 2 : 4;
+}
+
+/**
+ * 盤 1 枚ぶん。
+ *
+ * 契約:
+ * - `trays` の `slot` は重ならず、`slotCountOf(layout)` 未満。空いた位置は空のまま描く（詰めない）
+ * - **`slot` は盤の置き場。転がっている盤の `slot` を保つ保証は、結果の PR の `planTrays` が入れる。
+ *   下ごしらえの時点では保証しない**（`traysOf` は古い順に詰めるだけなので、別の振りが来ると位置が変わりうる。
+ *   5 人目が振ると、転がっている最も古い盤が外れうる）
+ * - **他人の伏せた振りの札の `value` は、公開（`revealed`）の後も `null`**（設計 §4.4・§12.4）。
+ *   3D の舞台もこの契約を守り、`value` が `null` の札に数字を出さない
+ */
 export interface StageTray {
   /** 振りの id */
   readonly key: string;
@@ -22,11 +45,19 @@ export interface StageTray {
   readonly durationMs: number;
   /** 受け取った経過 ＋ 受け取ってからの時間 */
   readonly elapsedMs: number;
+  /** 割り方の中の位置 */
+  readonly slot: StageSlot;
 }
 
 export type StageQuality = 'crystal' | 'lite';
 
+/**
+ * 舞台の入力。`layout` は転がっている間に大きくなりうる（設計 §12.7）。
+ * 舞台は盤の中の転がりをやり直さず、区画の大きさに合わせて描き直す。
+ * `trays` の契約は `StageTray` を参照。
+ */
 export interface StageProps {
   readonly trays: readonly StageTray[];
   readonly quality: StageQuality;
+  readonly layout: StageLayout;
 }

@@ -7,7 +7,7 @@
  *
  * - 切断中（`sync.joined` が偽）は「振る」を押させない。接続の告知を帯で出す
  * - 経過は、フレームを受け取った時刻から画面の時計（`useDiceClock`）で進める
- * - 盤は `StageProps` の形で渡す。3D の部品は後の PR が差し替える（動きを減らす設定では数字だけの盤に戻す）
+ * - 盤は `StageHost`（舞台の差し込み口）に札と区画の割り方だけを渡す。3D の部品は後の PR が `StageHost` の中で差し替える
  */
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {
@@ -26,7 +26,7 @@ import { isSettled, traysOf } from '../dice-view';
 import { useDiceClock } from '../hooks/use-dice-clock';
 import { useDiceSync } from '../hooks/use-dice-sync';
 import { hubPathFor, redirectTo } from '../router';
-import { NumbersStage } from '../stage/NumbersStage';
+import { StageHost } from '../stage/StageHost';
 
 export function DiceRoom({ roomCode }: { roomCode: string }) {
   const sync = useDiceSync(roomCode);
@@ -57,7 +57,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
   const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
   // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
-  const trays = view === null ? [] : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
+  const { trays, layout } = view === null ? { trays: [], layout: 'single' as const } : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
 
   return (
     <>
@@ -78,7 +78,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
             <div className="ui-workspace ui-workspace--side-end">
               <div className="ui-workspace-main dice-column">
                 <RollForm canOperate={sync.joined} rolling={rolling} onRoll={sync.roll} />
-                <NumbersStage trays={trays} quality="lite" />
+                <StageHost trays={trays} layout={layout} />
               </div>
               <div className="ui-workspace-side dice-column">
                 <RollLog rolls={view.rolls} you={view.you} sinceReceivedMs={since} reducedMotion={reducedMotion} />

@@ -133,6 +133,19 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
   });
 
+  it('Given 他人の伏せた未公開の振りが盤に残っている / When 公開のフレーム（revealed・値つき）を受ける / Then 盤の札は「？」のまま、ログの行は出目つきに変わる', () => {
+    renderRoom([hiddenRoll({ elapsedMs: 800 })]);
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
+    act(() => {
+      latestSocket().deliver(
+        diceFrame([hiddenRoll({ elapsedMs: 800, revealed: true, dice: [{ sides: 20, color: 'ruby', value: 17 }], total: 17 })]),
+      );
+    });
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
+    expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
+    expect(screen.getByRole('region', { name: /ログ/ })).toHaveTextContent(`${TOTAL_LABEL} 17`);
+  });
+
   it('Given 転がっている振りを受けた / When 時計が進む / Then 盤の札は待ちの表示から、止まると数字になる', () => {
     renderRoom([rollView({ elapsedMs: 0 })]);
     const stage = screen.getByRole('group', { name: /あや/ });

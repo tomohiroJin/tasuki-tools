@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NumbersStage } from '../src/stage/NumbersStage';
 import type { StageTray } from '../src/stage/types';
 import { COLOR_NAMES } from '../src/copy';
-import { HIDDEN_VALUE, PENDING_VALUE } from '../src/copy-result';
+import { HIDDEN_VALUE, PENDING_VALUE, STAGE_LABEL } from '../src/copy-result';
 
 function tray(over: Partial<StageTray> = {}): StageTray {
   return {
@@ -15,6 +15,7 @@ function tray(over: Partial<StageTray> = {}): StageTray {
     ],
     durationMs: 1000,
     elapsedMs: 1000,
+    slot: 0,
     ...over,
   };
 }
@@ -24,12 +25,12 @@ function tray(over: Partial<StageTray> = {}): StageTray {
  */
 describe('NumbersStage', () => {
   it('Given 盤が無い / When 見る / Then 区画は出ない', () => {
-    render(<NumbersStage trays={[]} quality="lite" />);
+    render(<NumbersStage trays={[]} layout="single" quality="lite" />);
     expect(screen.queryAllByRole('group')).toEqual([]);
   });
 
   it('Given 止まった盤 / When 見る / Then 名前と、面の数・色の名前・数字の札が出る', () => {
-    render(<NumbersStage trays={[tray()]} quality="crystal" />);
+    render(<NumbersStage trays={[tray()]} layout="single" quality="crystal" />);
     const group = screen.getByRole('group', { name: /あや/ });
     expect(group).toHaveTextContent('あや');
     expect(group).toHaveTextContent('D6');
@@ -41,30 +42,36 @@ describe('NumbersStage', () => {
   });
 
   it('Given 転がっている盤 / When まだ止まらない / Then 数字は待ちの表示で、止まると数字になる', () => {
-    const { rerender } = render(<NumbersStage trays={[tray({ elapsedMs: 999 })]} quality="lite" />);
+    const { rerender } = render(<NumbersStage trays={[tray({ elapsedMs: 999 })]} layout="single" quality="lite" />);
     const group = screen.getByRole('group', { name: /あや/ });
     expect(group).toHaveTextContent(PENDING_VALUE);
     expect(group).not.toHaveTextContent('17');
-    rerender(<NumbersStage trays={[tray({ elapsedMs: 1000 })]} quality="lite" />);
+    rerender(<NumbersStage trays={[tray({ elapsedMs: 1000 })]} layout="single" quality="lite" />);
     expect(screen.getByRole('group', { name: /あや/ })).not.toHaveTextContent(PENDING_VALUE);
     expect(screen.getByRole('group', { name: /あや/ })).toHaveTextContent('17');
   });
 
   it('Given 伏せた他人の振り（value が null） / When 止まっても / Then 「？」で、数字は出ない', () => {
-    render(<NumbersStage trays={[tray({ owner: 'ゆう', dice: [{ sides: 20, color: 'ruby', value: null }] })]} quality="lite" />);
+    render(<NumbersStage trays={[tray({ owner: 'ゆう', dice: [{ sides: 20, color: 'ruby', value: null }] })]} layout="single" quality="lite" />);
     const group = screen.getByRole('group', { name: /ゆう/ });
     expect(group).toHaveTextContent(HIDDEN_VALUE);
     expect(group).not.toHaveTextContent(PENDING_VALUE);
   });
 
   it('Given 品質の指定 / When crystal と lite / Then 見た目（出る文字）は変わらない', () => {
-    const { container: a } = render(<NumbersStage trays={[tray()]} quality="crystal" />);
-    const { container: b } = render(<NumbersStage trays={[tray()]} quality="lite" />);
+    const { container: a } = render(<NumbersStage trays={[tray()]} layout="single" quality="crystal" />);
+    const { container: b } = render(<NumbersStage trays={[tray()]} layout="single" quality="lite" />);
     expect(a.innerHTML).toBe(b.innerHTML);
   });
 
   it('Given 2 つの盤 / When 見る / Then 順に出る', () => {
-    render(<NumbersStage trays={[tray({ key: 'a', owner: 'あや' }), tray({ key: 'b', owner: 'ゆう' })]} quality="lite" />);
+    render(<NumbersStage trays={[tray({ key: 'a', owner: 'あや' }), tray({ key: 'b', owner: 'ゆう' })]} layout="single" quality="lite" />);
     expect(screen.getAllByRole('group').map((g) => g.textContent?.slice(0, 2))).toEqual(['あや', 'ゆう']);
+  });
+
+  it('Given layout pair と slot 1 の盤 / When NumbersStage を描く / Then 根の data-layout は pair・盤の data-slot は 1', () => {
+    render(<NumbersStage trays={[tray({ key: 'b', owner: 'ゆう', slot: 1 })]} layout="pair" quality="lite" />);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '1');
   });
 });
