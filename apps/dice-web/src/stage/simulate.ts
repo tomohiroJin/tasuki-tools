@@ -8,10 +8,10 @@
  */
 import type { DiceSides } from '@tasuki/dice-core';
 import { Body, ContactMaterial, ConvexPolyhedron, Material, Plane, Quaternion as CannonQuaternion, Vec3 as CannonVec3, World } from 'cannon-es';
-import { topOf, type Quat } from './pose';
+import { readableTiltDeg, topOf, type Quat } from './pose';
 import { convexShape, shapeOf, type ShapeKind } from './shapes';
 import { boardFor, throwPerRow, type BoardSize } from './board';
-import { PHYSICS, RECORD, SETTLE, THROW, TILT_MAX_DEG } from './stage-params';
+import { PHYSICS, RECORD, SETTLE, THROW } from './stage-params';
 
 /** 物理のダイス 1 個。**値を持たない** */
 export interface DieSpec {
@@ -45,7 +45,7 @@ export interface Recording {
   readonly settledAtMs: number | null;
   /** 止まった時点の、ダイスごとの上の置き場（面。D4 は頂点） */
   readonly topIndices: readonly number[];
-  /** どれかが水平でなく傾いて止まった（上の面の法線と鉛直のなす角が `TILT_MAX_DEG` を超えた） */
+  /** どれかが傾いて止まった（上の面の法線と鉛直のなす角が、上の面が読める限り `readableTiltDeg` を超えた） */
   readonly tilted: boolean;
 }
 
@@ -114,6 +114,19 @@ function convexBody(kind: ShapeKind, material: Material): Body {
   });
 }
 
+/**
+ * 投げ込みの基準の初速。投げ込みの位置（奥行き方向の座標。盤の中央が 0）の平均だけ進む初速
+ * （進む距離 ≈ `travelLinear` × 初速 ＋ `travelQuad` × 初速²。二次方程式の正の解）。
+ * 止まった位置の重心が盤の中央に寄る。下限は `speedFloor`。
+ */
+export function throwSpeedOf(startZs: readonly number[]): number {
+  if (startZs.length === 0) return THROW.speedFloor;
+  const mean = startZs.reduce((sum, z) => sum + z, 0) / startZs.length;
+  const { travelLinear: a, travelQuad: b } = THROW;
+  const speed = (-a + Math.sqrt(a * a + 4 * b * Math.max(0, mean))) / (2 * b);
+  return Math.max(THROW.speedFloor, speed);
+}
+
 /** 盤（床と 4 方の壁）。平面は無限に広いので、ダイスは盤の外へ出ない */
 function addBoard(world: World, material: Material, board: BoardSize): void {
   const plane = (normal: 'up' | 'east' | 'west' | 'north' | 'south', x: number, z: number): void => {
@@ -152,6 +165,8 @@ export function simulate(dice: readonly DieSpec[], random: () => number, limitMs
   const board = boardFor(dice.length);
   addBoard(world, boardMaterial, board);
   const perRow = throwPerRow(board);
+  const startZOf = (i: number): number => board.depth / 2 - THROW.edgeMargin - Math.floor(i / perRow) * THROW.rowGap;
+  const baseSpeed = throwSpeedOf(dice.map((_, i) => startZOf(i)));
 
   const bodies = dice.map((die, i) => {
     const body = convexBody(die.kind, dieMaterial);
@@ -159,11 +174,11 @@ export function simulate(dice: readonly DieSpec[], random: () => number, limitMs
     const rowCount = Math.min(perRow, dice.length - row * perRow);
     const column = i % perRow;
     const x = (column - (rowCount - 1) / 2) * THROW.spacing + (random() - 0.5) * 0.2;
-    const z = board.depth / 2 - THROW.edgeMargin - row * THROW.rowGap;
+    const z = startZOf(i);
     const y = THROW.height + row * 0.3 + random() * 0.4;
     body.position.set(x, y, z);
     body.quaternion.copy(randomQuaternion(random));
-    const speed = lerp(THROW.speedMin, THROW.speedMax, random());
+    const speed = baseSpeed * lerp(1 - THROW.speedSpread, 1 + THROW.speedSpread, random());
     const lateral = (random() * 2 - 1) * THROW.lateralRatio * speed;
     body.velocity.set(lateral, 0, -speed);
     const spin = lerp(THROW.spinMin, THROW.spinMax, random());
@@ -207,14 +222,14 @@ export function simulate(dice: readonly DieSpec[], random: () => number, limitMs
   return { frames, settledAtMs, ...describeResting(dice, frames[frames.length - 1] as Float32Array) };
 }
 
-/** 止まった時点の 1 コマから、ダイスごとの上の置き場と、傾きがあるか（上の面の法線と鉛直のなす角が `TILT_MAX_DEG` を超えた） */
+/** 止まった時点の 1 コマから、ダイスごとの上の置き場と、傾きがあるか（上の面の法線と鉛直のなす角が `readableTiltDeg` を超えた） */
 export function describeResting(dice: readonly DieSpec[], frame: Float32Array): { readonly topIndices: readonly number[]; readonly tilted: boolean } {
   let tilted = false;
   const topIndices = dice.map((die, i) => {
     const o = i * RECORD.floatsPerDie;
     const q: Quat = [frame[o + 3] as number, frame[o + 4] as number, frame[o + 5] as number, frame[o + 6] as number];
     const top = topOf(die.kind, q);
-    if (top.tiltDeg > TILT_MAX_DEG) tilted = true;
+    if (top.tiltDeg > readableTiltDeg(die.kind)) tilted = true;
     return top.index;
   });
   return { topIndices, tilted };

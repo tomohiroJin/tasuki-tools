@@ -7,11 +7,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { START_CHOICE, isAcceptable, stepChoice, type ChoiceProgress, type StepChoiceInput } from '../src/stage/choose-roll';
 import { faceValueOf, labelingFor, splitD100 } from '../src/stage/labeling';
 import { placedPose } from '../src/stage/place';
-import { rotateByQuaternion, topOf, type Quat } from '../src/stage/pose';
+import { readableTiltDeg, rotateByQuaternion, topOf, type Quat } from '../src/stage/pose';
 import { convexShape, shapeOf, type ShapeKind } from '../src/stage/shapes';
-import { describeResting, isQuiet, physicalDiceOf, simulate, type DieSpec, type Recording } from '../src/stage/simulate';
+import { describeResting, isQuiet, physicalDiceOf, simulate, throwSpeedOf, type DieSpec, type Recording } from '../src/stage/simulate';
 import { boardFor } from '../src/stage/board';
-import { PHYSICS, PLAYBACK, RECORD, RETRY, SETTLE, THROW, TILT_MAX_DEG } from '../src/stage/stage-params';
+import { PHYSICS, PLAYBACK, RECORD, RETRY, SETTLE, THROW, TILT_MARGIN, TILT_MAX_DEG } from '../src/stage/stage-params';
 import { len, sub, type Vec3 } from '../src/stage/vec3';
 
 // 呼び出しの回数を数えるため、本物の simulate を包む（実装はそのまま通す）
@@ -228,10 +228,54 @@ describe('isQuiet と describeResting', () => {
     return Float32Array.from([0, 0.5, 0, Math.sin(half), 0, 0, Math.cos(half)]);
   };
 
-  it(`Given 傾き 5° で止まった記録 / When describeResting / Then 傾き（${TILT_MAX_DEG}° を超える）。3° なら傾きではない`, () => {
-    expect(describeResting([{ kind: 'd6' }], tiltedFrame(5)).tilted).toBe(true);
-    expect(describeResting([{ kind: 'd6' }], tiltedFrame(3)).tilted).toBe(false);
+  it(`Given 傾き 20° で止まった記録 / When describeResting / Then 傾き（形ごとの限り ${TILT_MAX_DEG}° 以内を超える）。もたれた 10° は傾きではない`, () => {
+    expect(describeResting([{ kind: 'd6' }], tiltedFrame(20)).tilted).toBe(true);
+    expect(describeResting([{ kind: 'd6' }], tiltedFrame(10)).tilted).toBe(false);
     expect(describeResting([{ kind: 'd6' }], tiltedFrame(0)).tilted).toBe(false);
+  });
+
+  it.each(KINDS)('Given %s / When 傾きの限りちょうどと、1° 超えを見る / Then 限りちょうどは傾きでなく、1° 超えは傾き', (kind) => {
+    const limit = readableTiltDeg(kind);
+    const upright = placedPose([{ kind }], seeded(1)).pose;
+    const tiltBy = (angleDeg: number): Float32Array => {
+      const [x, y, z, w] = [upright[3] as number, upright[4] as number, upright[5] as number, upright[6] as number];
+      const half = (angleDeg * Math.PI) / 360;
+      const [sx, cw] = [Math.sin(half), Math.cos(half)];
+      return Float32Array.from([0, 0.5, 0, cw * x + sx * w, cw * y - sx * z, cw * z + sx * y, cw * w - sx * x]);
+    };
+    expect(describeResting([{ kind }], tiltBy(limit - 0.1)).tilted).toBe(false);
+    expect(describeResting([{ kind }], tiltBy(limit + 1)).tilted).toBe(true);
+  });
+
+  describe('readableTiltDeg（上の面が一意に読める傾きの限り）', () => {
+    it.each(KINDS)('Given %s / When 限りを見る / Then 0 より大きく、見た目の上限（TILT_MAX_DEG）以下', (kind) => {
+      expect(readableTiltDeg(kind)).toBeGreaterThan(0);
+      expect(readableTiltDeg(kind)).toBeLessThanOrEqual(TILT_MAX_DEG);
+    });
+
+    it('Given 形 / When 限りを見る / Then 隣り合う置き場が近い D20 だけが上限より小さい（D20 ≈ 14.6°。ほかは 15°）', () => {
+      expect(readableTiltDeg('d20')).toBeCloseTo((TILT_MARGIN * 41.81) / 2, 1);
+      for (const kind of ['d4', 'd6', 'd8', 'd10', 'd12'] as const) expect(readableTiltDeg(kind)).toBe(TILT_MAX_DEG);
+    });
+
+    it.each(KINDS)('Given 上の面 0 を立てた %s / When 限りまでどの向きへ傾けても / Then 上の面は 0 のまま（出目が一意に読める）', (kind) => {
+      const { pose } = placedPose([{ kind }], seeded(2));
+      const [x, y, z, w] = [pose[3] as number, pose[4] as number, pose[5] as number, pose[6] as number];
+      const limit = readableTiltDeg(kind);
+      const half = (limit * Math.PI) / 360;
+      for (let azimuth = 0; azimuth < 360; azimuth += 15) {
+        // 水平な軸（向きは azimuth）のまわりに limit だけ傾ける: 軸 (ax, 0, az) の回転 (s ax, 0, s az, c) を左から掛ける
+        const a = (azimuth * Math.PI) / 180;
+        const [sx, sz, cw] = [Math.sin(half) * Math.cos(a), Math.sin(half) * Math.sin(a), Math.cos(half)];
+        const tilted: Quat = [
+          cw * x + sx * w - sz * y,
+          cw * y + sz * x - sx * z,
+          cw * z + sz * w + sx * y,
+          cw * w - sx * x - sz * z,
+        ];
+        expect(topOf(kind, tilted).index).toBe(0);
+      }
+    });
   });
 
   it.each(KINDS)('Given 上の面 0 を鉛直に立てた %s を x 軸まわりに 5° 傾けた / When topOf / Then 上は面 0 のまま、傾きは 5°', (kind) => {
@@ -253,6 +297,53 @@ describe('isQuiet と describeResting', () => {
       expect(top.index).toBe(0);
       expect(top.tiltDeg).toBeLessThan(0.05);
     }
+  });
+});
+
+describe('投げ込みの初速と、止まった位置の重心', () => {
+  it('Given 投げ込みの位置が奥へ深い盤ほど / When throwSpeedOf / Then 初速は速くなり、下限（speedFloor）を割らない', () => {
+    const near = throwSpeedOf([1.35]);
+    const far = throwSpeedOf([5.1, 3.5]);
+    expect(far).toBeGreaterThan(near);
+    expect(near).toBeGreaterThanOrEqual(THROW.speedFloor);
+    expect(throwSpeedOf([])).toBe(THROW.speedFloor);
+    expect(throwSpeedOf([0.01])).toBe(THROW.speedFloor);
+    expect(throwSpeedOf([-3])).toBe(THROW.speedFloor);
+  });
+
+  it('Given 進む距離の式（0.4 v + 0.036 v²） / When 初速から進む距離を戻す / Then 投げ込みの位置の平均に等しい', () => {
+    const zs = [3.6, 2];
+    const v = throwSpeedOf(zs);
+    expect(THROW.travelLinear * v + THROW.travelQuad * v * v).toBeCloseTo(2.8, 6);
+  });
+
+  it.each([
+    ['2 個', 6, 2],
+    ['4 個', 6, 4],
+    ['10 個', 6, 10],
+    ['10 個の D12', 12, 10],
+  ] as const)('Given %s の振りを 8 回（種を変えて） / When 止まった位置の重心を見る / Then 盤の奥に寄らず、中央の近くに散る', (_label, sides, count) => {
+    const dice = dicesOf(sides === 6 ? 'd6' : 'd12', count);
+    const board = boardFor(count);
+    const centroids: number[] = [];
+    let front = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const recording = simulate(dice, seeded(seed * 101), PHYSICS.limitMs);
+      const last = recording.frames[recording.frames.length - 1] as Float32Array;
+      let sumZ = 0;
+      for (let i = 0; i < count; i++) {
+        const z = positionOf(last, i)[2];
+        sumZ += z;
+        total += 1;
+        if (z > 0) front += 1;
+      }
+      centroids.push(sumZ / count / board.depth);
+    }
+    const mean = centroids.reduce((a, b) => a + b, 0) / centroids.length;
+    // 奥の壁ぎわ（−0.5）でなく、中央（0）の近く。手前の半分にも、全体のおよそ 2 割以上が止まる（初速を盤に合わせる前は 1〜2 割・重心は −0.2 前後）
+    expect(Math.abs(mean)).toBeLessThan(0.1);
+    expect(front / total).toBeGreaterThan(0.2);
   });
 });
 
