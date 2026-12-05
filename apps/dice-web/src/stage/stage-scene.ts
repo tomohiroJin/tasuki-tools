@@ -28,6 +28,7 @@ import {
   type Material,
   type Texture,
 } from 'three';
+import type { BoardSize } from './board';
 import { fitDistance, type SlotRect } from './camera-fit';
 import type { FaceText, TrayLabels } from './face-labels';
 import type { RenderSettings } from './quality-settings';
@@ -38,11 +39,11 @@ import type { TokenColor, StageTokens } from './stage-colors';
 import { BOARD, CAMERA, RECORD, RENDER } from './stage-params';
 
 /** ライトの強さ（物理の単位。環境の地図が主で、これは影と陰の向きを足す） */
-const LIGHT = { key: 2.4, ambient: 0.55, keyPosition: [4, 10, 6] as const, shadowSpan: 12, wall: 0.4 } as const;
+const LIGHT = { key: 2.4, ambient: 0.55, keyPosition: [4, 10, 6] as const, shadowSpan: 12 } as const;
 
 /** 材質の定数（色ではない数。クリスタル版・軽量版） */
 const MATERIAL = {
-  crystal: { transmission: 0.9, roughness: 0.08, ior: 1.5, thickness: 0.8 },
+  crystal: { transmission: 0.4, roughness: 0.08, ior: 1.5, thickness: 0.8 },
   lite: { roughness: 0.3, opacity: 0.9 },
   /** ダイスの下の暗い丸の半径と濃さ（軽量版） */
   blob: { radius: 0.62, opacity: 0.32 },
@@ -117,28 +118,28 @@ function diceMaterial(settings: RenderSettings, color: number, map: Texture | nu
   return new MeshStandardMaterial({ color, map, envMap, envMapIntensity, metalness: 0, transparent: true, ...MATERIAL.lite });
 }
 
-export function createTrayScene(assets: SceneAssets, settings: RenderSettings, tokens: StageTokens): TrayScene {
+export function createTrayScene(assets: SceneAssets, settings: RenderSettings, tokens: StageTokens, board: BoardSize): TrayScene {
   const bag = createResourceBag();
   const scene = new Scene();
   const camera = new PerspectiveCamera(CAMERA.fovDeg, 1, 0.1, 200);
 
   // 盤（床と 4 方の縁）
   const floor = new Mesh(
-    bag.add(new PlaneGeometry(BOARD.width, BOARD.depth)),
+    bag.add(new PlaneGeometry(board.width, board.depth)),
     bag.add(new MeshStandardMaterial({ color: tokens.floor.value, roughness: 0.95, metalness: 0 })),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = settings.shadows;
   scene.add(floor);
   const wallMaterial = bag.add(new MeshStandardMaterial({ color: tokens.wall.value, roughness: 0.9, metalness: 0 }));
-  const t = LIGHT.wall;
-  const longWall = bag.add(new BoxGeometry(BOARD.width + 2 * t, BOARD.wallHeight, t));
-  const shortWall = bag.add(new BoxGeometry(t, BOARD.wallHeight, BOARD.depth));
+  const t = BOARD.wallThickness;
+  const longWall = bag.add(new BoxGeometry(board.width + 2 * t, BOARD.wallHeight, t));
+  const shortWall = bag.add(new BoxGeometry(t, BOARD.wallHeight, board.depth));
   for (const [geometry, x, z] of [
-    [longWall, 0, -(BOARD.depth / 2 + t / 2)],
-    [longWall, 0, BOARD.depth / 2 + t / 2],
-    [shortWall, -(BOARD.width / 2 + t / 2), 0],
-    [shortWall, BOARD.width / 2 + t / 2, 0],
+    [longWall, 0, -(board.depth / 2 + t / 2)],
+    [longWall, 0, board.depth / 2 + t / 2],
+    [shortWall, -(board.width / 2 + t / 2), 0],
+    [shortWall, board.width / 2 + t / 2, 0],
   ] as const) {
     const wall = new Mesh(geometry, wallMaterial);
     wall.position.set(x, BOARD.wallHeight / 2, z);
@@ -207,7 +208,7 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
       });
     },
     fit(rect: Pick<SlotRect, 'width' | 'height'>): void {
-      const distance = fitDistance({ board: { width: BOARD.width, depth: BOARD.depth }, rect, fovDeg: CAMERA.fovDeg, tiltDeg: CAMERA.tiltDeg });
+      const distance = fitDistance({ board, rect, fovDeg: CAMERA.fovDeg, tiltDeg: CAMERA.tiltDeg });
       const tilt = (CAMERA.tiltDeg * Math.PI) / 180;
       camera.aspect = rect.height > 0 ? rect.width / rect.height : 1;
       camera.position.set(0, distance * Math.cos(tilt), distance * Math.sin(tilt));

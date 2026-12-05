@@ -48,7 +48,7 @@ export function slotRects(input: { width: number; height: number; gap: number; l
 
 /**
  * 区画の矩形（CSS の px）に、盤が切れずに収まるカメラの距離。カメラは盤の中心を見て、鉛直から `tiltDeg` 手前へ傾ける。
- * 盤の床の 4 隅と、縁の上の 4 隅が、縦の画角（`fovDeg`）と区画の縦横比から決まる視錐に入る最小の距離（に余白をかけたもの）。
+ * 盤の床と縁の外側（厚みまで）の 4 隅と、縁の上の 4 隅が、縦の画角（`fovDeg`）と区画の縦横比から決まる視錐に入る最小の距離（に余白をかけたもの）。
  */
 export function fitDistance(input: {
   board: { width: number; depth: number };
@@ -68,7 +68,8 @@ export function fitDistance(input: {
   for (const y of [0, BOARD.wallHeight]) {
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const p = [(sx * board.width) / 2, y, (sz * board.depth) / 2] as const;
+        // 縁の厚み（床の外側）まで入れる
+        const p = [sx * (board.width / 2 + BOARD.wallThickness), y, sz * (board.depth / 2 + BOARD.wallThickness)] as const;
         const along = p[1] * forward[1] + p[2] * forward[2];
         const vertical = Math.abs(p[1] * up[1] + p[2] * up[2]);
         distance = Math.max(distance, Math.abs(p[0]) / tanH - along, vertical / tanV - along);

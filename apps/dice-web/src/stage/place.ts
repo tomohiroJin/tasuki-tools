@@ -8,7 +8,8 @@
 import { Quaternion, Vector3 } from 'three';
 import { rotateByQuaternion, type Quat } from './pose';
 import { convexShape, labelAnchors } from './shapes';
-import { BOARD, RECORD } from './stage-params';
+import { boardFor } from './board';
+import { RECORD } from './stage-params';
 import type { DieSpec } from './simulate';
 import { len, type Vec3 } from './vec3';
 
@@ -24,7 +25,8 @@ export function placedPose(dice: readonly DieSpec[], random: () => number): { po
 
   const radius = Math.max(...dice.map((die) => Math.max(...convexShape(die.kind).vertices.map((v) => len(v)))));
   const cell = 2 * radius + GAP;
-  const columns = Math.max(1, Math.min(dice.length, Math.floor((BOARD.width - 2 * MARGIN) / cell)));
+  const board = boardFor(dice.length);
+  const columns = Math.max(1, Math.min(dice.length, Math.floor((board.width - 2 * MARGIN) / cell)));
   const rows = Math.ceil(dice.length / columns);
   const up = new Vector3(0, 1, 0);
 

@@ -10,7 +10,8 @@ import type { DiceSides } from '@tasuki/dice-core';
 import { Body, ContactMaterial, ConvexPolyhedron, Material, Plane, Quaternion as CannonQuaternion, Vec3 as CannonVec3, World } from 'cannon-es';
 import { topOf, type Quat } from './pose';
 import { convexShape, shapeOf, type ShapeKind } from './shapes';
-import { BOARD, PHYSICS, RECORD, SETTLE, THROW, TILT_MAX_DEG } from './stage-params';
+import { boardFor, throwPerRow, type BoardSize } from './board';
+import { PHYSICS, RECORD, SETTLE, THROW, TILT_MAX_DEG } from './stage-params';
 
 /** 物理のダイス 1 個。**値を持たない** */
 export interface DieSpec {
@@ -114,7 +115,7 @@ function convexBody(kind: ShapeKind, material: Material): Body {
 }
 
 /** 盤（床と 4 方の壁）。平面は無限に広いので、ダイスは盤の外へ出ない */
-function addBoard(world: World, material: Material): void {
+function addBoard(world: World, material: Material, board: BoardSize): void {
   const plane = (normal: 'up' | 'east' | 'west' | 'north' | 'south', x: number, z: number): void => {
     const body = new Body({ mass: 0, material, shape: new Plane(), position: new CannonVec3(x, 0, z) });
     // Plane の面は +z 向き。向きを回して、盤の内側を向ける
@@ -126,10 +127,10 @@ function addBoard(world: World, material: Material): void {
     world.addBody(body);
   };
   plane('up', 0, 0);
-  plane('east', -BOARD.width / 2, 0);
-  plane('west', BOARD.width / 2, 0);
-  plane('north', 0, -BOARD.depth / 2);
-  plane('south', 0, BOARD.depth / 2);
+  plane('east', -board.width / 2, 0);
+  plane('west', board.width / 2, 0);
+  plane('north', 0, -board.depth / 2);
+  plane('south', 0, board.depth / 2);
 }
 
 /**
@@ -148,15 +149,17 @@ export function simulate(dice: readonly DieSpec[], random: () => number, limitMs
   ] as const) {
     world.addContactMaterial(new ContactMaterial(pair[0], pair[1], { friction: PHYSICS.friction, restitution: PHYSICS.restitution }));
   }
-  addBoard(world, boardMaterial);
+  const board = boardFor(dice.length);
+  addBoard(world, boardMaterial, board);
+  const perRow = throwPerRow(board);
 
   const bodies = dice.map((die, i) => {
     const body = convexBody(die.kind, dieMaterial);
-    const row = Math.floor(i / THROW.perRow);
-    const rowCount = Math.min(THROW.perRow, dice.length - row * THROW.perRow);
-    const column = i % THROW.perRow;
+    const row = Math.floor(i / perRow);
+    const rowCount = Math.min(perRow, dice.length - row * perRow);
+    const column = i % perRow;
     const x = (column - (rowCount - 1) / 2) * THROW.spacing + (random() - 0.5) * 0.2;
-    const z = BOARD.depth / 2 - THROW.edgeMargin - row * THROW.rowGap;
+    const z = board.depth / 2 - THROW.edgeMargin - row * THROW.rowGap;
     const y = THROW.height + row * 0.3 + random() * 0.4;
     body.position.set(x, y, z);
     body.quaternion.copy(randomQuaternion(random));

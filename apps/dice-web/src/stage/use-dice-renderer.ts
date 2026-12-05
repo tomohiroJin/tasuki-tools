@@ -110,7 +110,7 @@ export function createDiceRenderer(
         live.add(frame.key);
         let tray = scenes.get(frame.key);
         if (tray === undefined) {
-          tray = createTrayScene(assets, settings, tokens);
+          tray = createTrayScene(assets, settings, tokens, frame.board);
           scenes.set(frame.key, tray);
         }
         if (frame.build !== null && !tray.hasDice) tray.addDice(frame.build);

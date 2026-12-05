@@ -9,7 +9,7 @@
  * 途中参加・再読み込み・`durationMs` の後でも、最後に上を向く面は割り付けた出目と必ず一致する。
  */
 import type { ChosenRoll } from './choose-roll';
-import { RECORD, SETTLED_ON_ARRIVAL_MS } from './stage-params';
+import { PLAYBACK, RECORD, SETTLED_ON_ARRIVAL_MS } from './stage-params';
 import type { Recording } from './simulate';
 
 /** いまの再生の時刻（ミリ秒）。札の経過（props を受けた時点）に、その後の時間を足し、`durationMs` で止める。0 より前にならない */
@@ -79,9 +79,32 @@ export function poseAt(recording: Recording, ms: number): Float32Array {
   return out;
 }
 
-/** 選んだ転がり（または置いた状態）の、時刻のダイスごとの位置と向き。置いた状態は時刻に依らない */
-export function poseOf(chosen: ChosenRoll, ms: number): Float32Array {
-  return chosen.kind === 'rolled' ? poseAt(chosen.recording, ms) : chosen.pose;
+/**
+ * 記録を `durationMs` に合わせて伸縮する倍率（記録の 1 ミリ秒あたりの、再生の進み。1 より大きいと速める）。
+ * 止まり始め（`settledAtMs`）を `durationMs - PLAYBACK.marginMs` に重ねる倍率 `settledAtMs / (durationMs - marginMs)` を、
+ * 遅くする側の限り（`PLAYBACK.minSpeed`）で止める。**記録と `durationMs` だけから決まる**（端末の速さ・時計に依らない）。
+ * 止まらなかった記録（`null`）・余白を引くと 0 以下の `durationMs` は等倍。
+ */
+export function playbackRate(settledAtMs: number | null, durationMs: number): number {
+  const target = durationMs - PLAYBACK.marginMs;
+  if (settledAtMs === null || !(settledAtMs > 0) || !(target > 0)) return 1;
+  return Math.max(PLAYBACK.minSpeed, settledAtMs / target);
+}
+
+/** 速める側の限り（`PLAYBACK.maxSpeedUp`）の内か。外の記録は採らずに選び直す（`isAcceptable`）。限りちょうどは内 */
+export function isWithinSpeedUp(settledAtMs: number | null, durationMs: number): boolean {
+  return playbackRate(settledAtMs, durationMs) <= PLAYBACK.maxSpeedUp;
+}
+
+/**
+ * 選んだ転がり（または置いた状態）の、再生の時刻 `ms` のダイスごとの位置と向き。置いた状態は時刻に依らない。
+ * 記録は `playbackRate` で一様に伸縮して引き、**`durationMs` に届いたら記録の最後のコマ**（`topIndicesOf` と同じ姿）。
+ * 途中参加・再読み込み・`durationMs` の後でも、全員の画面で同じ時刻に同じ姿になる。
+ */
+export function poseOf(chosen: ChosenRoll, ms: number, durationMs: number): Float32Array {
+  if (chosen.kind !== 'rolled') return chosen.pose;
+  if (ms >= durationMs) return poseAt(chosen.recording, Number.POSITIVE_INFINITY);
+  return poseAt(chosen.recording, ms * playbackRate(chosen.recording.settledAtMs, durationMs));
 }
 
 /** 選んだ転がり（または置いた状態）で、止まったときに上を向く置き場（面。D4 は頂点） */

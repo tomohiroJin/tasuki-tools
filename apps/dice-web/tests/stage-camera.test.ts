@@ -3,7 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fitDistance, lengthToPx, slotRects, type SlotRect } from '../src/stage/camera-fit';
-import { BOARD, CAMERA } from '../src/stage/stage-params';
+import { boardFor, type BoardSize } from '../src/stage/board';
+import { BOARD, BOARD_TIERS, CAMERA } from '../src/stage/stage-params';
 import { slotCountOf, type StageLayout } from '../src/stage/types';
 
 const overlaps = (a: SlotRect, b: SlotRect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -73,16 +74,16 @@ describe('lengthToPx', () => {
 });
 
 /** 実装とは別の道で、カメラから見た盤の隅が視錐の中か（行列でなく、角度で見る） */
-function cornersInside(distance: number, rect: { width: number; height: number }, y: number): boolean {
+function cornersInside(distance: number, rect: { width: number; height: number }, y: number, board: BoardSize = boardFor(2)): boolean {
   const tilt = (CAMERA.tiltDeg * Math.PI) / 180;
   const camera = { y: distance * Math.cos(tilt), z: distance * Math.sin(tilt) };
   const tanV = Math.tan((CAMERA.fovDeg * Math.PI) / 360);
   const tanH = tanV * (rect.width / rect.height);
   return [-1, 1].every((sx) =>
     [-1, 1].every((sz) => {
-      const dx = (sx * BOARD.width) / 2;
+      const dx = sx * (board.width / 2 + BOARD.wallThickness);
       const dy = y - camera.y;
-      const dz = (sz * BOARD.depth) / 2 - camera.z;
+      const dz = sz * (board.depth / 2 + BOARD.wallThickness) - camera.z;
       // カメラの向きへの成分（奥行）と、上向きの成分
       const depth = dy * -Math.cos(tilt) + dz * -Math.sin(tilt);
       const vertical = dy * Math.sin(tilt) + dz * -Math.cos(tilt);
@@ -92,15 +93,15 @@ function cornersInside(distance: number, rect: { width: number; height: number }
 }
 
 describe('fitDistance', () => {
-  const fit = (rect: { width: number; height: number }): number =>
-    fitDistance({ board: { width: BOARD.width, depth: BOARD.depth }, rect, fovDeg: CAMERA.fovDeg, tiltDeg: CAMERA.tiltDeg });
+  const fit = (rect: { width: number; height: number }, board: BoardSize = boardFor(2)): number =>
+    fitDistance({ board, rect, fovDeg: CAMERA.fovDeg, tiltDeg: CAMERA.tiltDeg });
 
   it.each([
     [800, 600],
     [400, 600],
     [1280, 300],
     [320, 240],
-  ])('Given 盤 16×12・矩形 %i×%i / When fitDistance / Then 盤の 4 隅が視錐の中', (width, height) => {
+  ])('Given 2 個の盤・矩形 %i×%i / When fitDistance / Then 盤の 4 隅が視錐の中', (width, height) => {
     const distance = fit({ width, height });
     expect(cornersInside(distance, { width, height }, 0)).toBe(true);
   });
@@ -116,5 +117,49 @@ describe('fitDistance', () => {
   it('Given 縮めた距離 / When 視錐に当てる / Then 余白を引いたぎりぎりより外れる（収まる最小に近い）', () => {
     const rect = { width: 800, height: 600 };
     expect(cornersInside(fit(rect) / CAMERA.padding - 0.2, rect, BOARD.wallHeight)).toBe(false);
+  });
+});
+
+/**
+ * ダイスの見かけの大きさ（#725 3D の見た目の直し）。盤が広いとダイスが縮んで読めなかった（16×12 の盤で 2D6 が短い辺の約 9%・約 50px）。
+ * D6 の辺（1.0）が、盤の床の中心で何 px に写るか（縦の画角から。カメラは盤の中心を見る）を、個数ごとの下限で固定する。
+ */
+describe('ダイスの見かけの大きさ', () => {
+  const tanV = Math.tan((CAMERA.fovDeg * Math.PI) / 360);
+  /** 床の中心で、長さ 1 が写る px */
+  const unitPx = (rect: { width: number; height: number }, board: BoardSize): number => {
+    const distance = fitDistance({ board, rect, fovDeg: CAMERA.fovDeg, tiltDeg: CAMERA.tiltDeg });
+    return rect.height / (2 * tanV * distance);
+  };
+  /** 1280 幅の 1 盤・同じく 4 人の区画の 1 つ・320 幅の 1 盤（区画の矩形。`dice.spec` の画面の実測の大きさに近い値） */
+  const RECTS = { single1280: { width: 770, height: 578 }, quadCell1280: { width: 395, height: 296 }, single320: { width: 290, height: 218 } } as const;
+
+  it.each([
+    [1, 0.18, 0.25],
+    [2, 0.18, 0.25],
+    [10, 0.1, 0.14],
+  ])('Given %i 個 / When 盤の短い辺に対する辺の長さ / Then %f 以上 %f 以下', (count, min, max) => {
+    const ratio = 1 / boardFor(count).depth;
+    expect(ratio).toBeGreaterThanOrEqual(min);
+    expect(ratio).toBeLessThanOrEqual(max);
+  });
+
+  it.each([1, 2, 4, 6, 10, 20])('Given %i 個の 1280 の 1 盤 / When D6 の辺の見かけの幅 / Then 40px 以上（数字が読める下限）', (count) => {
+    expect(unitPx(RECTS.single1280, boardFor(count))).toBeGreaterThanOrEqual(40);
+  });
+
+  it('Given 2 個 / When 1280 の 1 盤・4 人の区画・320 幅の 1 盤 / Then D6 の辺の見かけの幅は 90px 以上・45px 以上・35px 以上', () => {
+    const board = boardFor(2);
+    expect(unitPx(RECTS.single1280, board)).toBeGreaterThanOrEqual(90);
+    expect(unitPx(RECTS.quadCell1280, board)).toBeGreaterThanOrEqual(45);
+    expect(unitPx(RECTS.single320, board)).toBeGreaterThanOrEqual(35);
+  });
+
+  it('Given 個数が増える / When 盤の奥行き / Then 増えるだけで減らない（段の表は小さい個数ほど狭い）', () => {
+    const depths = Array.from({ length: 24 }, (_, i) => boardFor(i).depth);
+    depths.slice(1).forEach((depth, i) => expect(depth).toBeGreaterThanOrEqual(depths[i] as number));
+    expect(boardFor(0).depth).toBe(BOARD_TIERS[0]!.depth);
+    expect(boardFor(999).depth).toBe(BOARD_TIERS[BOARD_TIERS.length - 1]!.depth);
+    expect(boardFor(3).width / boardFor(3).depth).toBeCloseTo(BOARD.aspect, 10);
   });
 });

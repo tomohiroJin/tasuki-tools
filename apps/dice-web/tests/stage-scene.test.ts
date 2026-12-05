@@ -4,6 +4,7 @@
  */
 import { Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Texture, type Material } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { boardFor } from '../src/stage/board';
 import type { TrayLabels } from '../src/stage/face-labels';
 import { addFaceUv } from '../src/stage/face-uv';
 import { settingsOf } from '../src/stage/quality-settings';
@@ -71,7 +72,7 @@ const diceMeshes = (scene: ReturnType<typeof createTrayScene>): Mesh[] => {
 describe('createTrayScene', () => {
   it('Given 値が null の札（labels none） / When ダイスを足す / Then 格子を引かず、どの材質にもテクスチャが無い', () => {
     const atlasFor = vi.fn(() => new Texture());
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens);
+    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }, atlasFor));
     expect(atlasFor).not.toHaveBeenCalled();
     const meshes = diceMeshes(scene);
@@ -83,7 +84,7 @@ describe('createTrayScene', () => {
 
   it('Given 値つきの札（labels） / When ダイスを足す / Then ダイスごとに格子を 1 枚引き、平らな面の材質だけに貼る（色は白）', () => {
     const atlasFor = vi.fn(() => new Texture());
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens);
+    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
     scene.addDice(build(labelsFor6, atlasFor));
     expect(atlasFor).toHaveBeenCalledTimes(2);
     const calls = atlasFor.mock.calls as unknown as [ShapeKind, unknown, { css: string }][];
@@ -98,7 +99,7 @@ describe('createTrayScene', () => {
   });
 
   it('Given 同じ場面に 2 度ダイスを足す / When addDice / Then 2 度目は無視する（描き直しで姿・字を変えない）', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens);
+    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));
     scene.addDice(build(labelsFor6));
     expect(diceMeshes(scene)).toHaveLength(2);
@@ -106,7 +107,7 @@ describe('createTrayScene', () => {
   });
 
   it('Given crystal / When 材質を見る / Then 透過のある物理材質で、影を落とす', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens);
+    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));
     const mesh = diceMeshes(scene)[0] as Mesh;
     expect((mesh.material as Material[])[0]).toBeInstanceOf(MeshPhysicalMaterial);
@@ -115,7 +116,7 @@ describe('createTrayScene', () => {
   });
 
   it('Given lite / When 材質を見る / Then 透過なしの半透明の材質で、影の地図は無く、ダイスの下に暗い丸', () => {
-    const scene = createTrayScene(assets(), settingsOf('lite'), tokens);
+    const scene = createTrayScene(assets(), settingsOf('lite'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));
     const mesh = diceMeshes(scene)[0] as Mesh;
     const flat = (mesh.material as Material[])[0] as MeshStandardMaterial;
@@ -127,7 +128,7 @@ describe('createTrayScene', () => {
   });
 
   it('Given 記録 1 コマ / When applyPose / Then ダイスの位置と向きが入る', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens);
+    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));
     const pose = new Float32Array(2 * RECORD.floatsPerDie);
     pose.set([1, 2, 3, 0, 0, 0, 1, -1, 0.5, 2, 0, 1, 0, 0]);
@@ -138,7 +139,7 @@ describe('createTrayScene', () => {
   });
 
   it('Given 空の盤（ダイス無し） / When applyPose・fit / Then 落ちず、カメラは盤の上手前', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens);
+    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
     expect(scene.hasDice).toBe(false);
     scene.applyPose(new Float32Array(14));
     scene.fit({ width: 800, height: 600 });
@@ -149,7 +150,7 @@ describe('createTrayScene', () => {
 
   it('Given 場面 / When dispose / Then 場面の材質は全部解かれ、場面の外の形・テクスチャは解かない', () => {
     const shared = assets();
-    const scene = createTrayScene(shared, settingsOf('crystal'), tokens);
+    const scene = createTrayScene(shared, settingsOf('crystal'), tokens, boardFor(2));
     const texture = new Texture();
     const textureDispose = vi.spyOn(texture, 'dispose');
     scene.addDice(build(labelsFor6, vi.fn(() => texture)));

@@ -10,7 +10,8 @@ import { placedPose } from '../src/stage/place';
 import { rotateByQuaternion, topOf, type Quat } from '../src/stage/pose';
 import { convexShape, shapeOf, type ShapeKind } from '../src/stage/shapes';
 import { describeResting, isQuiet, physicalDiceOf, simulate, type DieSpec, type Recording } from '../src/stage/simulate';
-import { BOARD, RECORD, RETRY, SETTLE, THROW, TILT_MAX_DEG } from '../src/stage/stage-params';
+import { boardFor } from '../src/stage/board';
+import { PHYSICS, PLAYBACK, RECORD, RETRY, SETTLE, THROW, TILT_MAX_DEG } from '../src/stage/stage-params';
 import { len, sub, type Vec3 } from '../src/stage/vec3';
 
 // 呼び出しの回数を数えるため、本物の simulate を包む（実装はそのまま通す）
@@ -147,8 +148,8 @@ describe('simulate', () => {
     for (let i = 0; i < 2; i++) {
       const [x, y, z] = positionOf(first, i);
       expect(y).toBeGreaterThanOrEqual(THROW.height);
-      expect(Math.abs(x)).toBeLessThan(BOARD.width / 2);
-      expect(z).toBeLessThan(BOARD.depth / 2);
+      expect(Math.abs(x)).toBeLessThan(boardFor(2).width / 2);
+      expect(z).toBeLessThan(boardFor(2).depth / 2);
     }
     expect(recording.settledAtMs).not.toBeNull();
     // 最後のコマは、止まり始めから窓の長さ（holdSec）だけ後
@@ -162,8 +163,8 @@ describe('simulate', () => {
       for (const frame of recording.frames) {
         for (let i = 0; i < 4; i++) {
           const [x, y, z] = positionOf(frame, i);
-          expect(Math.abs(x)).toBeLessThan(BOARD.width / 2);
-          expect(Math.abs(z)).toBeLessThan(BOARD.depth / 2);
+          expect(Math.abs(x)).toBeLessThan(boardFor(4).width / 2);
+          expect(Math.abs(z)).toBeLessThan(boardFor(4).depth / 2);
           expect(y).toBeGreaterThan(0.2);
         }
       }
@@ -285,7 +286,7 @@ describe('stepChoice', () => {
     vi.mocked(simulate).mockClear();
     stepChoice(START_CHOICE, input);
     expect(simulate).toHaveBeenCalledTimes(1);
-    expect(simulate).toHaveBeenCalledWith(input.dice, input.random, 2200);
+    expect(simulate).toHaveBeenCalledWith(input.dice, input.random, PHYSICS.limitMs);
   });
 
   it('Given 1 回目で採れる偽の結果 / When stepChoice / Then rolled で試行は 1 回。採った記録をそのまま返す', () => {
@@ -306,14 +307,33 @@ describe('stepChoice', () => {
     expect((done as { done: { kind: string; attempts: number } }).done).toMatchObject({ kind: 'rolled', attempts: 2 });
   });
 
-  it('Given durationMs 2200 と settledAtMs 2500 の記録 / When stepChoice / Then 捨てる', () => {
-    expect(isAcceptable(fakeRecording({ settledAtMs: 2500 }), 2200)).toBe(false);
-    expect('next' in stepChoice(START_CHOICE, base(fakeMeasure(fakeRecording({ settledAtMs: 2500 }), 5)))).toBe(true);
+  it('Given durationMs 2200 と、速める倍率が限りを超える settledAtMs の記録 / When stepChoice / Then 捨てる', () => {
+    const tooLate = Math.ceil(PLAYBACK.maxSpeedUp * (2200 - PLAYBACK.marginMs)) + 1;
+    expect(isAcceptable(fakeRecording({ settledAtMs: tooLate }), 2200)).toBe(false);
+    expect('next' in stepChoice(START_CHOICE, base(fakeMeasure(fakeRecording({ settledAtMs: tooLate }), 5)))).toBe(true);
   });
 
-  it('Given settledAtMs がちょうど durationMs / When isAcceptable / Then 採る。null は捨てる', () => {
-    expect(isAcceptable(fakeRecording({ settledAtMs: 2200 }), 2200)).toBe(true);
+  it('Given durationMs を超える settledAtMs でも、速める倍率が限りの内 / When isAcceptable / Then 採る（再生が伸縮して合わせる。D12・D20 が選び直しで落ちない）', () => {
+    expect(isAcceptable(fakeRecording({ settledAtMs: 2500 }), 2200)).toBe(true);
+    expect(isAcceptable(fakeRecording({ settledAtMs: 3000 }), 2200)).toBe(true);
+  });
+
+  it('Given 速める倍率がちょうど限り / When isAcceptable / Then 採る。1 ミリ秒過ぎれば捨てる。null は捨てる', () => {
+    const edge = PLAYBACK.maxSpeedUp * (2200 - PLAYBACK.marginMs);
+    expect(isAcceptable(fakeRecording({ settledAtMs: edge }), 2200)).toBe(true);
+    expect(isAcceptable(fakeRecording({ settledAtMs: edge + 1 }), 2200)).toBe(false);
     expect(isAcceptable(fakeRecording({ settledAtMs: null }), 2200)).toBe(false);
+  });
+
+  it('Given durationMs が短い・長い / When 本物の物理を回す / Then 物理の計算の上限は durationMs と切り離した固定（PHYSICS.limitMs）', () => {
+    const calls: number[] = [];
+    const spy = vi.mocked(simulate);
+    spy.mockClear();
+    for (const durationMs of [800, 2200, 9000]) {
+      stepChoice(START_CHOICE, { dice: dicesOf('d6', 1), durationMs, random: seeded(3), measureMs: (run) => ({ recording: run(), ms: 1 }) });
+      calls.push(spy.mock.calls.at(-1)![2]);
+    }
+    expect(calls).toEqual([PHYSICS.limitMs, PHYSICS.limitMs, PHYSICS.limitMs]);
   });
 
   it('Given 傾いた記録 / When stepChoice / Then 捨てる。傾かない記録は採る', () => {
@@ -367,8 +387,8 @@ describe('placedPose', () => {
     const radius = (kind: ShapeKind): number => Math.max(...convexShape(kind).vertices.map((v) => len(v)));
     MIXED.forEach((die, i) => {
       const p = positionOf(pose, i);
-      expect(Math.abs(p[0]) + radius(die.kind)).toBeLessThanOrEqual(BOARD.width / 2);
-      expect(Math.abs(p[2]) + radius(die.kind)).toBeLessThanOrEqual(BOARD.depth / 2);
+      expect(Math.abs(p[0]) + radius(die.kind)).toBeLessThanOrEqual(boardFor(MIXED.length).width / 2);
+      expect(Math.abs(p[2]) + radius(die.kind)).toBeLessThanOrEqual(boardFor(MIXED.length).depth / 2);
       // 上の面 0 が上: 別の道で引いた上の面が 0 で、傾きが無い
       expect(independentTop(die.kind, quatOf(pose, i))).toBe(0);
       expect(topOf(die.kind, quatOf(pose, i)).tiltDeg).toBeLessThan(0.05);

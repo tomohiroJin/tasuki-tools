@@ -13,6 +13,7 @@
  */
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { DiceColor } from '@tasuki/dice-core';
+import { boardFor, type BoardSize } from './board';
 import { stepChoice, START_CHOICE, type ChoiceProgress, type ChosenRoll } from './choose-roll';
 import { labelsForTray } from './face-labels';
 import { needsFrame, mayCompute } from './frame-loop';
@@ -27,6 +28,8 @@ import type { StageDie, StageSlot, StageTray } from './types';
 export interface TrayDraw {
   readonly key: string;
   readonly slot: StageSlot;
+  /** 盤の床の広さ（物理のダイスの個数で決まる。選ぶあいだの空の盤も同じ広さ） */
+  readonly board: BoardSize;
   readonly build: DieBuild | null;
   readonly pose: Float32Array | null;
 }
@@ -169,11 +172,12 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
     let anyRolling = false;
     const frames: TrayDraw[] = latest.trays.map((tray) => {
       const entry = cacheGet(cache, tray.key);
-      if (entry === undefined) return { key: tray.key, slot: tray.slot, build: null, pose: null };
+      const board = boardFor(physicalDiceOf(tray.dice).length);
+      if (entry === undefined) return { key: tray.key, slot: tray.slot, board, build: null, pose: null };
       const ms = playbackMs({ trayElapsedMs: tray.elapsedMs, propsAtMs: latest.atMs, nowMs: now, durationMs: tray.durationMs });
       if (entry.chosen.kind === 'rolled' && ms < tray.durationMs) anyRolling = true;
       const build = buildFor(tray.key);
-      return { key: tray.key, slot: tray.slot, build, pose: build === null ? null : poseOf(entry.chosen, ms) };
+      return { key: tray.key, slot: tray.slot, board, build, pose: build === null ? null : poseOf(entry.chosen, ms, tray.durationMs) };
     });
     // 大きさの変化は、この描きで受けた。描いている最中に新しく届いたぶんだけを、次のフレームの理由にする
     resized = false;
