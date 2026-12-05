@@ -1,0 +1,22 @@
+# 変異 3876: dice-trays-no-cap
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 traysOf で、盤を 4 つまでに頭打ちする `slice` を外す（5 人以上が振ると slot が重なる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3876-*.patch
+# 復元: git apply -R scripts/mutations/m3876-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -63,7 +63,7 @@
+     seenOwners.add(roll.by.id);
+     latestIds.add(roll.id);
+   }
+-  const shown = view.rolls.filter((roll) => latestIds.has(roll.id) || !isSettled(roll, sinceReceivedMs)).slice(-MAX_TRAYS);
++  const shown = view.rolls.filter((roll) => latestIds.has(roll.id) || !isSettled(roll, sinceReceivedMs));
+   const trays = shown.map((roll, index) => ({
+     key: roll.id,
+     owner: roll.by.name,

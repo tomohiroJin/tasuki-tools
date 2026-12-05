@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -110,5 +110,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/dice-room.test.tsx"],
     note: RESERVED_3830_3899 + " " + "#725 のレビュー。動きを減らす設定でも、受け取った直後の盤が待ちの表示のままになる。",
+  },
+  {
+    id: 3876,
+    label: "traysOf で、盤を 4 つまでに頭打ちする slice を外す",
+    patch: "m3876-dice-trays-no-cap.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-view.test.ts"],
+    note: RESERVED_3876_3889 + " " + "#725。5 人以上が振ると、盤の slot が重なる（区画の数を超える）。",
+  },
+  {
+    id: 3877,
+    label: "isHiddenOnStage が、公開（revealed）された他人の伏せた振りを隠さなくなる（revealed を見る）",
+    patch: "m3877-dice-stage-hidden-ignores-reveal.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-view.test.ts", "tests/dice-room.test.tsx"],
+    note: RESERVED_3876_3889 + " " + "#725。他人の伏せた振りを公開すると、盤の札の「？」が数字に変わる（盤は変えない契約が破れる）。",
+  },
+  {
+    id: 3878,
+    label: "isHiddenOnStage が、本人の伏せた振りも隠す（本人かどうかを見ない）",
+    patch: "m3878-dice-stage-hides-own-secret.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-view.test.ts"],
+    note: RESERVED_3876_3889 + " " + "#725。自分の伏せた振りでも、自分の盤に値が出ず「？」になる。",
   },
 ];

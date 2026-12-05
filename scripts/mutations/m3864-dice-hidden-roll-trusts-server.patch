@@ -11,8 +11,8 @@
 diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
 --- a/apps/dice-web/src/dice-view.ts
 +++ b/apps/dice-web/src/dice-view.ts
-@@ -24,7 +24,7 @@
-  * ログ（`RollLog`）と盤（`traysOf`）が同じ判定を使う。
+@@ -25,7 +25,7 @@
+  * ログ（`RollLog`）が使う判定。盤は公開の後も他人の伏せた振りを隠すので、別の `isHiddenOnStage` を使う。
   */
  export function isHiddenRoll(roll: RollView, viewerId: string): boolean {
 -  return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
