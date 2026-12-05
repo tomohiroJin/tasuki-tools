@@ -2,7 +2,6 @@ export {
   SIDES,
   VISIBILITIES,
   METHOD_IDS,
-  METHOD_IDS_BEFORE_635,
   METHODS,
   methodsOf,
   GROUP_IDS,
@@ -20,7 +19,6 @@ export type { CheckinDomainErrorCode, CheckinError } from "./errors.js";
 export {
   chooseMethod,
   drawMethod,
-  drawMethodForOldClients,
   drawMethodInGroup,
   playCard,
   setVisibility,

@@ -609,7 +609,7 @@ describe("公開の仕方を変えた直後の札・置き換える回の取り�
     h.sent.length = 0;
 
     await h.handle("b", { command: "checkin.method.choose", seq: 1, method: "roti" });
-    await h.handle("b", { command: "checkin.method.draw", seq: 1, side: "checkout" });
+    await h.handle("b", { command: "checkin.method.draw-side", seq: 1, side: "checkout" });
 
     expect(h.checkins.get(ROOM)).toBe(before);
     expect(errorsTo(h, "b")).toEqual([]);
@@ -622,18 +622,13 @@ describe("くじ", () => {
   it("乱数 0 のくじは候補の先頭を選ぶ", async () => {
     const h = await twoPlayers();
 
-    await h.handle("a", { command: "checkin.method.draw", seq: 0, side: "checkin" });
+    await h.handle("a", { command: "checkin.method.draw-side", seq: 0, side: "checkin" });
 
     expect(lastView(h, "b").round).toMatchObject({ method: "weather", seq: 1 });
   });
 
-  it("古い画面の側のくじ（method.draw）は #635 より前のやり方から、新しい画面の側のくじ（method.draw-side）は側の全部から引く", async () => {
-    // 乱数は候補の末尾。古い画面の候補（7）の末尾は mood-start、側の全部（13）の末尾は worry
-    const old = setup((n) => n - 1);
-    await joined(old, "a", "Alice");
-    await old.handle("a", { command: "checkin.method.draw", seq: 0, side: "checkin" });
-    expect(lastView(old, "a").round).toMatchObject({ method: "mood-start", seq: 1 });
-
+  it("側のくじ（method.draw-side）は側の全部から引く（#635 で足したやり方も候補にする）", async () => {
+    // 乱数は候補の末尾。側の全部（13）の末尾は #635 で足した worry
     const all = setup((n) => n - 1);
     await joined(all, "a", "Alice");
     await all.handle("a", { command: "checkin.method.draw-side", seq: 0, side: "checkin" });
@@ -656,7 +651,7 @@ describe("くじ", () => {
     await joined(h, "a", "Alice");
     const before = h.checkins.get(ROOM);
 
-    await h.handle("a", { command: "checkin.method.draw", seq: 0, side: "checkin" });
+    await h.handle("a", { command: "checkin.method.draw-side", seq: 0, side: "checkin" });
 
     expect(errorsTo(h, "a")).toEqual(["INTERNAL_ERROR"]);
     expect(h.sent).toHaveLength(1);
