@@ -7,7 +7,8 @@
  * - `value` が `null`（他人の伏せた未公開の振り）は「？」
  * - `quality` は 3D の部品のための引数で、この部品の見た目は変えない
  */
-import { COLOR_NAMES, HIDDEN_VALUE, PENDING_VALUE, STAGE_EMPTY, STAGE_LABEL, dieLabel } from '../copy';
+import { COLOR_NAMES, dieLabel } from '../copy';
+import { HIDDEN_VALUE, PENDING_VALUE, STAGE_EMPTY, STAGE_LABEL } from '../copy-result';
 import type { StageDie, StageProps, StageTray } from './types';
 
 function valueText(die: StageDie, isSettled: boolean): string {

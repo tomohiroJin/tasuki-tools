@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { collectRules, foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-rules';
 
-const css = read('src/index.css');
+/** 4 つの CSS（共通の骨組み・入力・結果・舞台）をつないだ文字列。移した先の契約もここで見る */
+const css = ['src/index.css', 'src/input.css', 'src/result.css', 'src/stage.css'].map((file) => read(file)).join('\n');
 /** コメントを除いた CSS（説明の字を規則と取り違えない） */
 const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
 

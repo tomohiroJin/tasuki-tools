@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
-import { CLOSE_BUTTON, NOTATION_LABEL, PENDING_VALUE, ROLL_BUTTON, SECRET_LABEL, TOTAL_LABEL } from '../src/copy';
+import { CLOSE_BUTTON } from '../src/copy';
+import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
+import { PENDING_VALUE, TOTAL_LABEL } from '../src/copy-result';
 import { redirectTo } from '../src/router';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
 

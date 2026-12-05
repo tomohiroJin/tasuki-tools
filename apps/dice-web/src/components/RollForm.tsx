@@ -7,7 +7,7 @@
  */
 import { useId, useState, type FormEvent } from 'react';
 import { diceErrorMessageFor, parseNotation, type RollSpec } from '@tasuki/dice-core';
-import { NOTATION_HINT, NOTATION_LABEL, NOTATION_PLACEHOLDER, ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../copy';
+import { NOTATION_HINT, NOTATION_LABEL, NOTATION_PLACEHOLDER, ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../copy-input';
 
 export interface RollFormProps {
   /** 接続中か（切断中は押させない） */

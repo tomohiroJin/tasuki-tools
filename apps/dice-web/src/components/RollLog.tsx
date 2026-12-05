@@ -8,7 +8,8 @@
  *   判定は `isHiddenRoll`（`total` が無い・または他人の伏せた未公開の振り。誤って値が載っていても出さない）
  */
 import type { RollView } from '@tasuki/dice-core';
-import { COLOR_NAMES, LOG_EMPTY, LOG_HEADING, SECRET_MARK, SECRET_ROLL_TEXT, TOTAL_LABEL, dieLabel, modifierLabel, rollLabel } from '../copy';
+import { COLOR_NAMES, dieLabel } from '../copy';
+import { LOG_EMPTY, LOG_HEADING, SECRET_MARK, SECRET_ROLL_TEXT, TOTAL_LABEL, modifierLabel, rollLabel } from '../copy-result';
 import { isHiddenRoll, isSettled } from '../dice-view';
 
 export interface RollLogProps {

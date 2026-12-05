@@ -4,7 +4,8 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { RollView } from '@tasuki/dice-core';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { App } from '../src/App';
-import { NOTATION_LABEL, PAGE_HEADING, ROLL_BUTTON } from '../src/copy';
+import { PAGE_HEADING } from '../src/copy';
+import { NOTATION_LABEL, ROLL_BUTTON } from '../src/copy-input';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
 
 vi.mock('../src/router', async (importOriginal) => ({

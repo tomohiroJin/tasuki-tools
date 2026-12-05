@@ -3,9 +3,13 @@
    共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはダイス固有のものだけを置く。
    **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
    段組み（2 段）は部品（`.ui-workspace`）が持つ。縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+   ここは画面の骨組みだけ。振る欄は `input.css`、盤とログは `result.css`、舞台は `stage.css`。
    ============================================================ */
 
 @import '@tasuki/ui';
+@import './input.css';
+@import './result.css';
+@import './stage.css';
 
 /* 共通の見出し（`RoomHeader`）と中身の間（track-web と同じ理由で、部品層には置かない） */
 .ui-room-header {
@@ -38,104 +42,4 @@
   margin: 0;
   color: var(--ivory-dim);
   font-size: var(--font-size-xs);
-}
-
-/* ── 振る欄 ───────────────────────────────────────────────── */
-.dice-form {
-  display: grid;
-  gap: var(--space-3);
-}
-.dice-field {
-  display: grid;
-  gap: var(--space-2);
-}
-/* 伏せ振りのチェック。押せる大きさを保つ（色だけに頼らず、字でも示す）。
-   ⚠ 要素層の `label` は縦積み（flex-direction: column）。箱とラベルを横に並べ、左へ寄せる */
-.dice-secret {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-target);
-}
-/* 知らせの置き場。文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
-   折り返す狭い幅では伸びてよい */
-.dice-notice {
-  min-block-size: 1lh;
-}
-.dice-notice-text {
-  margin: 0;
-}
-
-/* ── 盤（数字だけ）────────────────────────────────────────── */
-.dice-stage {
-  display: grid;
-  gap: var(--space-4);
-}
-.dice-tray {
-  display: grid;
-  gap: var(--space-2);
-}
-.dice-tray-owner {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--ivory-dim);
-}
-.dice-cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dice-card {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: center;
-  min-inline-size: 5rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--ivory-dim);
-  border-radius: var(--radius-md);
-}
-.dice-card-kind {
-  font-size: var(--font-size-xs);
-  color: var(--ivory-dim);
-}
-/* 数字は桁の幅を揃える（待ちの表示から数字に替わっても横に揺れない） */
-.dice-card-value {
-  font-family: var(--font-display);
-  font-size: var(--font-size-xl);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-/* ── ログ ─────────────────────────────────────────────────── */
-.dice-entries {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dice-entry {
-  display: grid;
-  gap: var(--space-1);
-}
-.dice-entry-head,
-.dice-entry-total {
-  margin: 0;
-}
-.dice-entry-dice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--font-size-sm);
-}
-.dice-entry-value,
-.dice-entry-total {
-  font-variant-numeric: tabular-nums lining-nums;
 }

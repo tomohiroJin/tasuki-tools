@@ -7,14 +7,18 @@
 import { describe, expect, it } from 'vitest';
 import { DICE_ERROR_CODES, diceErrorMessageFor } from '@tasuki/dice-core';
 import * as copy from '../src/copy';
+import * as copyInput from '../src/copy-input';
+import * as copyResult from '../src/copy-result';
+import * as copyStage from '../src/copy-stage';
 import { baseFaces, outsideBase } from '@tasuki/test-css/font-base';
 
 /**
- * 文言の一覧。`copy.ts` の文字列・表と、名前などを差し込む関数（**ASCII の仮の値で呼んだ結果**。
- * 利用者の入力は判定の外）を平たくする。
+ * 文言の一覧。共通（`copy.ts`）・入力・結果・舞台の 4 つの文言のモジュールの文字列・表と、
+ * 名前などを差し込む関数（**ASCII の仮の値で呼んだ結果**。利用者の入力は判定の外）を平たくする。
+ * 並列の PR はモジュールの中身を足すだけで、この試験を触らない。
  */
 function allTexts(): string[] {
-  const fromCopy = Object.values(copy).flatMap((value) => {
+  const fromCopy = [copy, copyInput, copyResult, copyStage].flatMap((mod) => Object.values(mod)).flatMap((value) => {
     if (typeof value === 'string') return [value];
     if (typeof value === 'function') return [(value as (...args: unknown[]) => string)('Ab', 2, 3)];
     if (typeof value === 'object' && value !== null) return Object.values(value).filter((v): v is string => typeof v === 'string');

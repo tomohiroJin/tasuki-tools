@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NumbersStage } from '../src/stage/NumbersStage';
 import type { StageTray } from '../src/stage/types';
-import { COLOR_NAMES, HIDDEN_VALUE, PENDING_VALUE } from '../src/copy';
+import { COLOR_NAMES } from '../src/copy';
+import { HIDDEN_VALUE, PENDING_VALUE } from '../src/copy-result';
 
 function tray(over: Partial<StageTray> = {}): StageTray {
   return {
