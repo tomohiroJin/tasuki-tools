@@ -441,13 +441,17 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     page,
     openPeer,
   }) => {
-    // Given
+    // Given: 見る画面（A）の時計だけを止める（ソフトウェア描画の全件の並列では、先に振った盤が閉じる 6.2 秒を実時間で待てない）
+    await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('stage-b');
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+    await expectStage3d(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
 
-    // When: 2 人が同時に振る（ソフトウェア描画の 2 画面で 1 人ずつ操作すると、先に振った盤が閉じる 6.2 秒を超えうる）
-    await Promise.all([roll(page, '2D6'), roll(peer.page, '2D6')]);
+    // When: 2 人が振る（A は時計が止まっているので、押す操作は `dispatchEvent` で送る）
+    await notationInput(page).fill('2D6');
+    await Promise.all([rollButton(page).dispatchEvent('click'), roll(peer.page, '2D6')]);
     await expect(stageNames(page)).toHaveCount(2);
 
     // Then: pair（左右）で、名前と数字の盤の slot が同じ

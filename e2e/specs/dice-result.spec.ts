@@ -42,17 +42,24 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     openPeer,
   }) => {
     // Given
+    await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-b');
     const b = peer.page;
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
 
-    // When: 転がっている間は公開の操作が無く、止まると出る
-    await roll(page, '2D6+1', { secret: true });
+    // When: 転がっている間は公開の操作が無く、止まると出る。
+    // 転がっている間に「無い」を見る間だけ、振る側の時計を止める（3D の舞台のソフトウェア描画は遅く、実時間では見る前に止まりうる）。
+    // 止めた時計の上では `click()` が固まりうるので、押す操作は `dispatchEvent` で送る
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await notationInput(page).fill('2D6+1');
+    await secretCheckbox(page).dispatchEvent('click');
+    await rollButton(page).dispatchEvent('click');
     // フレームが届いて転がっている（盤が出て「振る」が押せない）ことを先に確かめてから、公開の操作が無いことを見る
     await expect(trays(page)).toHaveCount(1);
     await expect(rollButton(page)).toBeDisabled();
     await expect(revealButton(page)).toHaveCount(0);
+    await page.clock.resume();
     const entryA = logEntries(page).first();
     const entryB = logEntries(b).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
@@ -86,15 +93,23 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
 
 test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では最新の 1 つだけになる', () => {
   test('Given 2 人 / When 2 人が続けて振る / Then 両方の画面で盤が 2 つ（data-layout は pair）・名前が出る。320px では盤は 1 つ', async ({ page, openPeer }) => {
-    // Given
+    // Given: 2 画面とも時計を止める（3D の舞台はソフトウェア描画で遅く、全件の並列では「転がっている間」「盤が残る 4 秒」を実時間で待てない）。
+    // 止めた時計の上では盤は転がりの途中・止まった直後のままで、実時間に頼らず盤の数を見られる
+    await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-pair');
     const b = peer.page;
+    await b.clock.install();
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await b.clock.pauseAt(new Date((await b.evaluate(() => Date.now())) + 100));
 
-    // When: 転がっている間に、もう 1 人が振る（10D6 は 3.1 秒転がる。盤は止まって 4 秒残るので、2 人目は 1 人目が閉じる前に振れる）。
-    // 2 人は同時に振る（3D の舞台は、ソフトウェア描画の 2 画面で 1 人ずつ操作すると遅く、1 人目の盤が閉じる 7.1 秒を超えうる）
-    await Promise.all([roll(page, '10D6'), roll(b, '10D6')]);
+    // When: 転がっている間に、もう 1 人が振る（10D6 は 3.1 秒転がる）。止めた時計の上では `click()` が固まりうるので、押す操作は `dispatchEvent` で送る
+    for (const p of [page, b]) await notationInput(p).fill('10D6');
+    // A が先、B が後（狭い幅の「最新の 1 つ」は B になる）。止めた時計の上なので、B が A の盤を見てから振っても閉じない
+    await rollButton(page).dispatchEvent('click');
+    await expect(trays(b)).toHaveCount(1);
+    await rollButton(b).dispatchEvent('click');
 
     // Then: どちらの画面にも盤が 2 つ並び、振った人の名前が出る
     for (const p of [page, b]) {
