@@ -96,6 +96,16 @@ export const TOOLS = [
   },
 ] as const satisfies readonly ToolSpec[];
 
+/**
+ * 玄関の札に載せない道具（#725）。URL を直接開いて使う道具で、札の割り方（`hand-rows.ts`）にも
+ * 「記録を見る」にも出ない。ここに載るのは、玄関から**戻す先の許可の一覧**（`return-to-tool.ts`）に入れるためだけ。
+ * 公開パスは `TOOLS` と同じく web 側の `base`・`deploy/<app>/app.env`・Caddy 断片と揃える
+ * （`tests/tool-public-paths.test.ts` が見る）。
+ */
+export const OFF_HAND_TOOLS = [
+  { id: "dice", href: "/dice/" },
+] as const satisfies readonly { readonly id: string; readonly href: string }[];
+
 /** 札（`TOOLS` の要素）。`id`・`href` などはリテラルの型になる。 */
 export type Tool = (typeof TOOLS)[number];
 /** 玄関に並ぶ道具の識別子。`TOOLS` の `id` から導く（手で共用体を書かない）。 */

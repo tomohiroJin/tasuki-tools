@@ -38,6 +38,23 @@ describe('returnPathFor', () => {
     expect(returnPathFor(href, 'R1')).toBeNull();
   });
 
+  it('Given 札に載せない道具（dice）が運んだ URL / When 行き先を引く / Then ダイスへ同じルームで戻す（直接 URL から入った人の戻り先）', () => {
+    expect(returnPathFor(`${ORIGIN}/?room=ABCDE&from=dice`, 'ABCDE')).toBe('/dice/?room=ABCDE');
+  });
+
+  it('Given from=dice に退出の告知がある / When 行き先を引く / Then 戻さない', () => {
+    expect(returnPathFor(`${ORIGIN}/?room=ABCDE&left=removed&from=dice`, 'ABCDE')).toBeNull();
+  });
+
+  it.each([
+    ['パスを混ぜた dice', `${ORIGIN}/?room=R1&from=dice/../x`],
+    ['スキームなしの外部', `${ORIGIN}/?room=R1&from=//evil.example`],
+    ['外部の URL', `${ORIGIN}/?room=R1&from=https://evil.example/dice/`],
+    ['大文字の DICE', `${ORIGIN}/?room=R1&from=DICE`],
+  ])('Given %s / When 行き先を引く / Then 戻さない（許可の一覧に無い値）', (_label, href) => {
+    expect(returnPathFor(href, 'R1')).toBeNull();
+  });
+
   it('Given 退出の告知を持つ URL / When 行き先を引く / Then 戻さない（外された人が入り直して外される往復を作らない）', () => {
     expect(returnPathFor(`${ORIGIN}/?room=R1&left=removed&from=timer`, 'R1')).toBeNull();
   });

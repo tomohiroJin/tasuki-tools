@@ -8,7 +8,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TOOLS } from '../src/tools.js';
+import { OFF_HAND_TOOLS, TOOLS } from '../src/tools.js';
 import { LOCATIONS } from './support/tool-locations.js';
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
@@ -39,6 +39,36 @@ describe.each(TOOLS.map((tool) => [tool.id, tool.href] as const))('%s の公開�
     expect(base).toBe(href);
     expect(publicPath).toBe(href);
     expect(fragments).toContain(`handle_path ${href}*`);
+  });
+});
+
+/**
+ * 札に載せない道具（`OFF_HAND_TOOLS`）の公開パスも、現物（vite の base・app.env・Caddy 断片）と揃える（#725）。
+ * 戻り先の許可の一覧に載せた値が現物とずれると、名乗ったあとに 404 へ戻してしまう。
+ */
+const OFF_HAND_LOCATIONS: Readonly<
+  Record<(typeof OFF_HAND_TOOLS)[number]['id'], { readonly app: string; readonly deploy: string }>
+> = {
+  dice: { app: 'dice-web', deploy: 'dice' },
+};
+
+describe.each(OFF_HAND_TOOLS.map((tool) => [tool.id, tool.href] as const))('札に載せない %s の公開パス', (id, href) => {
+  it('Given 札に載せない道具の表 / When vite の base・app.env・Caddy 断片を読む / Then どれも同じ公開パスを指す', () => {
+    // Given
+    const where = OFF_HAND_LOCATIONS[id];
+    // When
+    const base = /base:\s*['"]([^'"]+)['"]/.exec(read(`apps/${where.app}/vite.config.ts`))?.[1];
+    const publicPath = /^PUBLIC_PATH=(.+)$/m.exec(read(`deploy/${where.deploy}/app.env`))?.[1];
+    const caddyDir = path.join(REPO_ROOT, 'deploy', where.deploy, 'caddy');
+    const fragments = readdirSync(caddyDir).map((name) => readFileSync(path.join(caddyDir, name), 'utf8')).join('\n');
+    // Then
+    expect(base).toBe(href);
+    expect(publicPath).toBe(href);
+    expect(fragments).toContain(`handle_path ${href}*`);
+  });
+
+  it('Given 札に載せない道具 / When 札の ID と比べる / Then 札と ID が重ならない', () => {
+    expect(TOOLS.map((tool): string => tool.id)).not.toContain(id);
   });
 });
 
