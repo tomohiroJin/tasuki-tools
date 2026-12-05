@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { TOOL_DESTINATIONS, toolDestination } from '@tasuki/web-kit/room';
-import { OFF_HAND_TOOLS, TOOLS, type ToolId } from '../src/tools';
+import { OFF_HAND_TOOLS, TOOLS, toolNameOf, type ToolId } from '../src/tools';
 
 describe('TOOLS', () => {
   it('id に重複が無い', () => {
@@ -36,6 +36,16 @@ describe('TOOLS', () => {
   it('OFF_HAND_TOOLS は札（TOOLS）の ID と重ならない', () => {
     const cardIds: string[] = TOOLS.map((tool) => tool.id);
     for (const tool of OFF_HAND_TOOLS) expect(cardIds).not.toContain(tool.id);
+  });
+
+  it('Given toolNameOf / When timer と dice と zzz を引く / Then 札の名前・"Dice"・undefined', () => {
+    expect(toolNameOf('timer')).toBe('TDD Mob Pro Timer');
+    expect(toolNameOf('track')).toBe('Uchiwake');
+    expect(toolNameOf('dice')).toBe('Dice');
+    expect(toolNameOf('zzz')).toBeUndefined();
+    // 原型のプロパティ名を道具として引かない
+    expect(toolNameOf('constructor')).toBeUndefined();
+    expect(toolNameOf('')).toBeUndefined();
   });
 
   it('TOOLS に無い綴りは ToolId に代入できない', () => {

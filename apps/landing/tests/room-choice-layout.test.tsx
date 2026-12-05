@@ -51,6 +51,25 @@ describe('どのツールに居るか', () => {
     expect(screen.queryByText(/roulette にいます/)).toBeNull();
   });
 
+  /** 札に載せない道具（#725）の名前も引ける。在席の表示に出る名前は、札と札に載せない道具の両方から引く */
+  it('Given ダイスに居る人 / When 選択画面を開く / Then Dice にいますと名前で出て、dice にいますは無い', () => {
+    const roster = { code: 'R1', participants: [
+      { participantId: 'a', displayName: 'あや', presence: 'online' as const, tools: ['dice'] },
+    ] };
+    render(<RoomChoice code="R1" inviteUrl="https://example.test/?room=R1" roster={roster} connection="online" topicTitle={null} passphraseProtected={false} onSetPassphrase={() => undefined} />);
+    expect(screen.getByText('Dice にいます')).toBeVisible();
+    expect(screen.queryByText(/dice にいます/)).toBeNull();
+  });
+
+  /** 知らない綴り（配布の窓で古い玄関が新しい名簿を受ける逆の形）は隠さず生のまま出す。今の振る舞いを保つ */
+  it('Given 知らない綴り zzz に居る人 / When 選択画面を開く / Then zzz にいますと生の綴りのまま出る', () => {
+    const roster = { code: 'R1', participants: [
+      { participantId: 'a', displayName: 'あや', presence: 'online' as const, tools: ['zzz', 'timer'] },
+    ] };
+    render(<RoomChoice code="R1" inviteUrl="https://example.test/?room=R1" roster={roster} connection="online" topicTitle={null} passphraseProtected={false} onSetPassphrase={() => undefined} />);
+    expect(screen.getByText('zzz / TDD Mob Pro Timer にいます')).toBeVisible();
+  });
+
   /** m449 の対象: 札の ID が同期サーバーの綴り（`agenda`）とずれると、生の綴りのまま出る */
   it('Given 進行タイマーに居る人 / When 選択画面を開く / Then Agenda Timer にいますと札の名前で出る', () => {
     // Given
