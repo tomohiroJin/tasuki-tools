@@ -1,0 +1,477 @@
+/**
+ * 3D の舞台の物理の計算と転がりの選び方（#725 3D の Task 3）。cannon-es は Node で動く。乱数は引数で固定する。
+ * 試験の環境の速さ・値は実機の値ではない（計算の時間の目安は測らない）。
+ */
+import { DICE_SIDES, type DiceSides } from '@tasuki/dice-core';
+import { describe, expect, it, vi } from 'vitest';
+import { START_CHOICE, isAcceptable, stepChoice, type ChoiceProgress, type StepChoiceInput } from '../src/stage/choose-roll';
+import { faceValueOf, labelingFor, splitD100 } from '../src/stage/labeling';
+import { placedPose } from '../src/stage/place';
+import { rotateByQuaternion, topOf, type Quat } from '../src/stage/pose';
+import { convexShape, shapeOf, type ShapeKind } from '../src/stage/shapes';
+import { describeResting, isQuiet, physicalDiceOf, simulate, type DieSpec, type Recording } from '../src/stage/simulate';
+import { BOARD, RECORD, RETRY, SETTLE, THROW, TILT_MAX_DEG } from '../src/stage/stage-params';
+import { len, sub, type Vec3 } from '../src/stage/vec3';
+
+// 呼び出しの回数を数えるため、本物の simulate を包む（実装はそのまま通す）
+vi.mock('../src/stage/simulate', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/stage/simulate')>();
+  return { ...actual, simulate: vi.fn(actual.simulate) };
+});
+
+const KINDS: readonly ShapeKind[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'];
+const FLOATS = RECORD.floatsPerDie;
+
+/** 固定の種の擬似乱数（mulberry32）。試験の名前に種の番号を入れない */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const quatOf = (frame: Float32Array, die: number): Quat => {
+  const o = die * FLOATS;
+  return [frame[o + 3] as number, frame[o + 4] as number, frame[o + 5] as number, frame[o + 6] as number];
+};
+const positionOf = (frame: Float32Array, die: number): Vec3 => {
+  const o = die * FLOATS;
+  return [frame[o] as number, frame[o + 1] as number, frame[o + 2] as number];
+};
+
+/** 実装とは別の道で上を引く: D4 は y が最大の頂点・ほかは y が最大の面（面の頂点の高さの平均） */
+function independentTop(kind: ShapeKind, q: Quat): number {
+  const { vertices, faces } = convexShape(kind);
+  const rotated = vertices.map((v) => rotateByQuaternion(q, v));
+  if (kind === 'd4') return rotated.reduce((best, v, i) => (v[1] > (rotated[best] as Vec3)[1] ? i : best), 0);
+  const heights = faces.map((face) => face.reduce((sum, k) => sum + (rotated[k] as Vec3)[1], 0) / face.length);
+  return heights.reduce((best, h, i) => (h > (heights[best] as number) ? i : best), 0);
+}
+
+const dicesOf = (kind: ShapeKind, count: number): DieSpec[] => Array.from({ length: count }, () => ({ kind }));
+const RANGE: Readonly<Record<ShapeKind, readonly [number, number]>> = { d4: [1, 4], d6: [1, 6], d8: [1, 8], d10: [0, 9], d12: [1, 12], d20: [1, 20] };
+
+/** 偽の記録（選び方の試験用。物理を回さない） */
+const fakeRecording = (overrides: Partial<Recording> = {}): Recording => ({
+  frames: [new Float32Array(FLOATS)],
+  settledAtMs: 1000,
+  topIndices: [0],
+  tilted: false,
+  ...overrides,
+});
+
+/** 偽の計測（`run` は呼ばず、渡した記録と時間を返す） */
+const fakeMeasure =
+  (recording: Recording, ms: number): StepChoiceInput['measureMs'] =>
+  () => ({ recording, ms });
+
+/** done になるまで進める。呼んだ回数と、最後の結果を返す */
+function runToDone(input: StepChoiceInput): { calls: number; done: ReturnType<typeof stepChoice> & { done: unknown } } {
+  let progress: ChoiceProgress = START_CHOICE;
+  for (let calls = 1; calls <= 50; calls++) {
+    const result = stepChoice(progress, input);
+    if ('done' in result) return { calls, done: result as never };
+    progress = result.next;
+  }
+  throw new Error('終わらない');
+}
+
+/**
+ * @requirements #725 設計 §2 の失敗の形 2（画面の上の面とサーバーの出目の食い違い）・設計 §6.4
+ */
+describe('simulate', () => {
+  it.each(KINDS)('Given %s を 2 個 / When 種を変えて 20 回 simulate し、出た上の面に labelingFor で全部の値を割り付ける / Then 止まった回は、実際に上を向いた面の値がどれも割り付けた値', (kind) => {
+    let settledCount = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const recording = simulate(dicesOf(kind, 2), seeded(seed), 8000);
+      if (recording.settledAtMs === null) continue;
+      settledCount++;
+      const last = recording.frames[recording.frames.length - 1] as Float32Array;
+      recording.topIndices.forEach((top, i) => {
+        // 実装の上の面は、別の道で引いた上の面と同じ
+        expect(top).toBe(independentTop(kind, quatOf(last, i)));
+        const [min, max] = RANGE[kind];
+        for (let value = min; value <= max; value++) {
+          expect(labelingFor(kind, top, value)![independentTop(kind, quatOf(last, i))]).toBe(value);
+        }
+      });
+    }
+    expect(settledCount).toBeGreaterThanOrEqual(15);
+  });
+
+  it.each(KINDS)('Given %s / When 同じ乱数で 2 回 simulate / Then コマごとに同じ記録（端末の速さ・呼び出しの回数に依らない）', (kind) => {
+    const a = simulate(dicesOf(kind, 3), seeded(7), 3000);
+    const b = simulate(dicesOf(kind, 3), seeded(7), 3000);
+    expect(b.settledAtMs).toBe(a.settledAtMs);
+    expect(b.topIndices).toEqual(a.topIndices);
+    expect(b.frames).toHaveLength(a.frames.length);
+    a.frames.forEach((frame, i) => expect(Array.from(b.frames[i] as Float32Array)).toEqual(Array.from(frame)));
+  });
+
+  it('Given 違う乱数 / When simulate / Then 違う転がり', () => {
+    const a = simulate(dicesOf('d6', 2), seeded(1), 2000);
+    const b = simulate(dicesOf('d6', 2), seeded(2), 2000);
+    expect(Array.from(a.frames[30] as Float32Array)).not.toEqual(Array.from(b.frames[30] as Float32Array));
+  });
+
+  it('Given 値つきの札と値 null の札 / When 同じ乱数で simulate / Then 記録はコマごとに同じ（値で姿勢が変わらない。Review Focus 1）', () => {
+    const plain: DieSpec[] = [{ kind: 'd6' }, { kind: 'd20' }];
+    // 値を渡しても読まれない（引数に値が無いことは、関数の引数の数でも固定する）
+    const withValue = [
+      { kind: 'd6', value: 3 },
+      { kind: 'd20', value: 17 },
+    ] as unknown as DieSpec[];
+    const hidden = [
+      { kind: 'd6', value: null },
+      { kind: 'd20', value: null },
+    ] as unknown as DieSpec[];
+    expect(simulate.length).toBe(3);
+    expect(stepChoice.length).toBe(2);
+    const a = simulate(plain, seeded(11), 3000);
+    for (const dice of [withValue, hidden]) {
+      const b = simulate(dice, seeded(11), 3000);
+      expect(b.frames).toHaveLength(a.frames.length);
+      a.frames.forEach((frame, i) => expect(Array.from(b.frames[i] as Float32Array)).toEqual(Array.from(frame)));
+      expect(b.topIndices).toEqual(a.topIndices);
+    }
+  });
+
+  it('Given 2 個 / When 記録を見る / Then 1 コマ 7 個の数 × 2 で、先頭は投げ込みの高さ・盤の内側。止まったら記録を打ち切る', () => {
+    const recording = simulate(dicesOf('d6', 2), seeded(5), 6000);
+    for (const frame of recording.frames) expect(frame).toHaveLength(2 * FLOATS);
+    const first = recording.frames[0] as Float32Array;
+    for (let i = 0; i < 2; i++) {
+      const [x, y, z] = positionOf(first, i);
+      expect(y).toBeGreaterThanOrEqual(THROW.height);
+      expect(Math.abs(x)).toBeLessThan(BOARD.width / 2);
+      expect(z).toBeLessThan(BOARD.depth / 2);
+    }
+    expect(recording.settledAtMs).not.toBeNull();
+    // 最後のコマは、止まり始めから窓の長さ（holdSec）だけ後
+    const windowFrames = Math.ceil(SETTLE.holdSec / RECORD.stepSec);
+    expect(recording.frames.length - 1).toBe(Math.round(recording.settledAtMs! / (RECORD.stepSec * 1000)) + windowFrames);
+  });
+
+  it('Given 全部のコマ / When ダイスの位置を見る / Then 盤の内側（床の上・壁の内）に収まる', () => {
+    for (const kind of KINDS) {
+      const recording = simulate(dicesOf(kind, 4), seeded(3), 3000);
+      for (const frame of recording.frames) {
+        for (let i = 0; i < 4; i++) {
+          const [x, y, z] = positionOf(frame, i);
+          expect(Math.abs(x)).toBeLessThan(BOARD.width / 2);
+          expect(Math.abs(z)).toBeLessThan(BOARD.depth / 2);
+          expect(y).toBeGreaterThan(0.2);
+        }
+      }
+    }
+  });
+
+  it('Given 上限までに止まらない短い上限 / When simulate / Then settledAtMs は null', () => {
+    const recording = simulate(dicesOf('d6', 2), seeded(1), 400);
+    expect(recording.settledAtMs).toBeNull();
+  });
+});
+
+describe('isQuiet と describeResting', () => {
+  const still = (n: number, dice = 1): Float32Array[] =>
+    Array.from({ length: n }, () => {
+      const frame = new Float32Array(dice * FLOATS);
+      for (let i = 0; i < dice; i++) frame.set([i, 0.5, 0, 0, 0, 0, 1], i * FLOATS);
+      return frame;
+    });
+  const WINDOW = Math.ceil(SETTLE.holdSec / RECORD.stepSec);
+
+  it('Given 窓の長さより短い記録 / When isQuiet / Then 偽（窓が満ちるまで止まったと見なさない）', () => {
+    expect(isQuiet(still(WINDOW), 1, WINDOW)).toBe(false);
+    expect(isQuiet(still(WINDOW + 1), 1, WINDOW)).toBe(true);
+  });
+
+  it('Given 窓のあいだ 0.004 だけ動いた / When isQuiet / Then 真。0.01 動いたら偽（平均の速さ 0.02 の境）', () => {
+    const near = still(WINDOW + 1);
+    (near[3] as Float32Array)[0] = 0.004;
+    expect(isQuiet(near, 1, WINDOW)).toBe(true);
+    const far = still(WINDOW + 1);
+    (far[3] as Float32Array)[0] = 0.01;
+    expect(isQuiet(far, 1, WINDOW)).toBe(false);
+  });
+
+  it('Given 窓のあいだ 0.005 rad 回った / When isQuiet / Then 真。0.03 rad なら偽', () => {
+    const turned = (angle: number): Float32Array[] => {
+      const frames = still(WINDOW + 1);
+      (frames[2] as Float32Array).set([0, 0.5, 0, Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)], 0);
+      return frames;
+    };
+    expect(isQuiet(turned(0.005), 1, WINDOW)).toBe(true);
+    expect(isQuiet(turned(0.03), 1, WINDOW)).toBe(false);
+  });
+
+  it('Given 2 個のうち 1 個だけまだ動いている / When isQuiet / Then 偽（全部が止まるまで待つ）', () => {
+    const frames = still(WINDOW + 1, 2);
+    (frames[0] as Float32Array)[FLOATS] = 0.5;
+    expect(isQuiet(frames, 2, WINDOW)).toBe(false);
+  });
+
+  it('Given q と -q は同じ向き / When isQuiet / Then 真（符号の反転を動きと見ない）', () => {
+    const frames = still(WINDOW + 1);
+    (frames[1] as Float32Array).set([0, 0.5, 0, 0, 0, 0, -1], 0);
+    expect(isQuiet(frames, 1, WINDOW)).toBe(true);
+  });
+
+  /** 上を向いた状態から、x 軸のまわりに angleDeg だけ傾けた 1 コマ */
+  const tiltedFrame = (angleDeg: number): Float32Array => {
+    const half = (angleDeg * Math.PI) / 360;
+    return Float32Array.from([0, 0.5, 0, Math.sin(half), 0, 0, Math.cos(half)]);
+  };
+
+  it(`Given 傾き 5° で止まった記録 / When describeResting / Then 傾き（${TILT_MAX_DEG}° を超える）。3° なら傾きではない`, () => {
+    expect(describeResting([{ kind: 'd6' }], tiltedFrame(5)).tilted).toBe(true);
+    expect(describeResting([{ kind: 'd6' }], tiltedFrame(3)).tilted).toBe(false);
+    expect(describeResting([{ kind: 'd6' }], tiltedFrame(0)).tilted).toBe(false);
+  });
+
+  it.each(KINDS)('Given 上の面 0 を鉛直に立てた %s を x 軸まわりに 5° 傾けた / When topOf / Then 上は面 0 のまま、傾きは 5°', (kind) => {
+    const { pose } = placedPose([{ kind }], seeded(1));
+    const [x, y, z, w] = [pose[3] as number, pose[4] as number, pose[5] as number, pose[6] as number];
+    const half = (5 * Math.PI) / 360;
+    const [sx, cw] = [Math.sin(half), Math.cos(half)];
+    // 傾け（x 軸まわり）を左から掛ける: (sx, 0, 0, cw) * (x, y, z, w)
+    const tilted: Quat = [cw * x + sx * w, cw * y - sx * z, cw * z + sx * y, cw * w - sx * x];
+    const top = topOf(kind, tilted);
+    expect(top.index).toBe(0);
+    expect(top.tiltDeg).toBeCloseTo(5, 1);
+  });
+
+  it('Given 上の面 0 を鉛直に立てた向き / When topOf / Then index 0・傾きはほぼ 0（記録は単精度なので 0.05° まで）', () => {
+    for (const kind of KINDS) {
+      const { pose } = placedPose([{ kind }], seeded(1));
+      const top = topOf(kind, [pose[3] as number, pose[4] as number, pose[5] as number, pose[6] as number]);
+      expect(top.index).toBe(0);
+      expect(top.tiltDeg).toBeLessThan(0.05);
+    }
+  });
+});
+
+describe('stepChoice', () => {
+  const tiltedRecording = fakeRecording({ tilted: true });
+  const base = (measureMs: StepChoiceInput['measureMs']): StepChoiceInput => ({ dice: dicesOf('d6', 2), durationMs: 2200, random: seeded(1), measureMs });
+
+  it('Given 必ず傾く偽の結果・1 回 10ms / When stepChoice を done まで進める / Then 8 回目の後に placed', () => {
+    const { calls, done } = runToDone(base(fakeMeasure(tiltedRecording, 10)));
+    expect(calls).toBe(RETRY.maxAttempts);
+    expect((done as { done: { kind: string } }).done.kind).toBe('placed');
+  });
+
+  it('Given 1 回 120ms / When 進める / Then 3 回目の後（合計 360ms）に placed（時間の上限が先に効く）', () => {
+    const { calls, done } = runToDone(base(fakeMeasure(tiltedRecording, 120)));
+    expect(calls).toBe(3);
+    expect((done as { done: { kind: string } }).done.kind).toBe('placed');
+  });
+
+  it('Given 1 回 100ms / When 進める / Then 合計がちょうど 300ms の 3 回目では続け、4 回目で placed（300ms まで・超えたら）', () => {
+    expect(runToDone(base(fakeMeasure(tiltedRecording, 100))).calls).toBe(4);
+  });
+
+  it('Given 1 回の stepChoice / When 呼ぶ / Then simulate はちょうど 1 回（1 フレームに 1 回の試行）', () => {
+    const input: StepChoiceInput = {
+      dice: dicesOf('d6', 2),
+      durationMs: 2200,
+      random: seeded(1),
+      measureMs: (run) => ({ recording: run(), ms: 1 }),
+    };
+    vi.mocked(simulate).mockClear();
+    stepChoice(START_CHOICE, input);
+    expect(simulate).toHaveBeenCalledTimes(1);
+    expect(simulate).toHaveBeenCalledWith(input.dice, input.random, 2200);
+  });
+
+  it('Given 1 回目で採れる偽の結果 / When stepChoice / Then rolled で試行は 1 回。採った記録をそのまま返す', () => {
+    const recording = fakeRecording({ settledAtMs: 2000 });
+    const result = stepChoice(START_CHOICE, base(fakeMeasure(recording, 5)));
+    expect(result).toEqual({ done: { kind: 'rolled', recording, attempts: 1 } });
+  });
+
+  it('Given 2 回目で採れる / When 進める / Then attempts は 2', () => {
+    let first = true;
+    const measureMs: StepChoiceInput['measureMs'] = () => {
+      const recording = first ? tiltedRecording : fakeRecording();
+      first = false;
+      return { recording, ms: 5 };
+    };
+    const { calls, done } = runToDone(base(measureMs));
+    expect(calls).toBe(2);
+    expect((done as { done: { kind: string; attempts: number } }).done).toMatchObject({ kind: 'rolled', attempts: 2 });
+  });
+
+  it('Given durationMs 2200 と settledAtMs 2500 の記録 / When stepChoice / Then 捨てる', () => {
+    expect(isAcceptable(fakeRecording({ settledAtMs: 2500 }), 2200)).toBe(false);
+    expect('next' in stepChoice(START_CHOICE, base(fakeMeasure(fakeRecording({ settledAtMs: 2500 }), 5)))).toBe(true);
+  });
+
+  it('Given settledAtMs がちょうど durationMs / When isAcceptable / Then 採る。null は捨てる', () => {
+    expect(isAcceptable(fakeRecording({ settledAtMs: 2200 }), 2200)).toBe(true);
+    expect(isAcceptable(fakeRecording({ settledAtMs: null }), 2200)).toBe(false);
+  });
+
+  it('Given 傾いた記録 / When stepChoice / Then 捨てる。傾かない記録は採る', () => {
+    expect('next' in stepChoice(START_CHOICE, base(fakeMeasure(tiltedRecording, 5)))).toBe(true);
+    expect('done' in stepChoice(START_CHOICE, base(fakeMeasure(fakeRecording(), 5)))).toBe(true);
+  });
+
+  it('Given 途中の状態 / When 外れる / Then 回数と使った時間を足した次の状態を返す', () => {
+    const result = stepChoice({ attempts: 2, spentMs: 40 }, base(fakeMeasure(tiltedRecording, 7)));
+    expect(result).toEqual({ next: { attempts: 3, spentMs: 47 } });
+  });
+
+  it('Given 同じ種で、速い端末と遅い端末（計測の時間だけが違う）/ When 1 回目で採れる / Then 同じ転がり（端末の速さに依らない）', () => {
+    const dice = dicesOf('d6', 2);
+    const probe = simulate(dice, seeded(21), 3000);
+    expect(isAcceptable(probe, 3000)).toBe(true);
+    const run = (ms: number) =>
+      stepChoice(START_CHOICE, { dice, durationMs: 3000, random: seeded(21), measureMs: (fn) => ({ recording: fn(), ms }) }) as { done: { kind: 'rolled'; recording: Recording } };
+    const fast = run(1);
+    const slow = run(250);
+    expect(fast.done.kind).toBe('rolled');
+    expect(slow.done.kind).toBe('rolled');
+    expect(slow.done.recording.frames.map((f) => Array.from(f))).toEqual(fast.done.recording.frames.map((f) => Array.from(f)));
+    expect(slow.done.recording.settledAtMs).toBe(fast.done.recording.settledAtMs);
+  });
+
+  it('Given 上限で placed / When 結果を見る / Then 置いた状態で、全部の上の置き場は 0', () => {
+    const { done } = runToDone(base(fakeMeasure(tiltedRecording, 200)));
+    const placed = (done as { done: { kind: 'placed'; pose: Float32Array; topIndices: number[] } }).done;
+    expect(placed.kind).toBe('placed');
+    expect(placed.pose).toHaveLength(2 * FLOATS);
+    expect(placed.topIndices).toEqual([0, 0]);
+  });
+
+  it('Given 本物の物理で 2 個 / When done まで進める / Then rolled か placed のどちらかで終わり、rolled なら採れる記録', () => {
+    const dice = dicesOf('d6', 2);
+    const { done } = runToDone({ dice, durationMs: 2200, random: seeded(4), measureMs: (run) => ({ recording: run(), ms: 20 }) });
+    const chosen = (done as { done: { kind: 'rolled' | 'placed'; recording?: Recording } }).done;
+    if (chosen.kind === 'rolled') expect(isAcceptable(chosen.recording!, 2200)).toBe(true);
+    else expect(chosen.kind).toBe('placed');
+  });
+});
+
+describe('placedPose', () => {
+  const MIXED: DieSpec[] = [{ kind: 'd4' }, { kind: 'd6' }, { kind: 'd8' }, { kind: 'd10' }, { kind: 'd12' }, { kind: 'd20' }, { kind: 'd6' }, { kind: 'd10' }, { kind: 'd20' }, { kind: 'd4' }];
+
+  it('Given placedPose で 10 個 / When 見る / Then 重ならず、盤の内側で、上の面 0 の法線が鉛直', () => {
+    const { pose, topIndices } = placedPose(MIXED, seeded(9));
+    expect(pose).toHaveLength(10 * FLOATS);
+    expect(topIndices).toEqual(Array.from({ length: 10 }, () => 0));
+    const radius = (kind: ShapeKind): number => Math.max(...convexShape(kind).vertices.map((v) => len(v)));
+    MIXED.forEach((die, i) => {
+      const p = positionOf(pose, i);
+      expect(Math.abs(p[0]) + radius(die.kind)).toBeLessThanOrEqual(BOARD.width / 2);
+      expect(Math.abs(p[2]) + radius(die.kind)).toBeLessThanOrEqual(BOARD.depth / 2);
+      // 上の面 0 が上: 別の道で引いた上の面が 0 で、傾きが無い
+      expect(independentTop(die.kind, quatOf(pose, i))).toBe(0);
+      expect(topOf(die.kind, quatOf(pose, i)).tiltDeg).toBeLessThan(0.05);
+      // 床に接している（いちばん低い頂点の高さが 0）
+      const lowest = Math.min(...convexShape(die.kind).vertices.map((v) => p[1] + rotateByQuaternion(quatOf(pose, i), v)[1]));
+      expect(lowest).toBeCloseTo(0, 5);
+      for (let j = i + 1; j < MIXED.length; j++) {
+        const gap = len(sub(p, positionOf(pose, j)));
+        expect(gap).toBeGreaterThan(radius(die.kind) + radius(MIXED[j]!.kind));
+      }
+    });
+  });
+
+  it('Given 同じ乱数 / When 2 回置く / Then 同じ姿勢。0 個は空', () => {
+    expect(Array.from(placedPose(MIXED, seeded(2)).pose)).toEqual(Array.from(placedPose(MIXED, seeded(2)).pose));
+    expect(placedPose([], seeded(2))).toEqual({ pose: new Float32Array(0), topIndices: [] });
+  });
+
+  it('Given 20 個 / When 置く / Then 重ならない', () => {
+    const dice = Array.from({ length: 20 }, (_, i) => ({ kind: KINDS[i % KINDS.length] as ShapeKind }));
+    const { pose } = placedPose(dice, seeded(1));
+    for (let i = 0; i < dice.length; i++) {
+      for (let j = i + 1; j < dice.length; j++) expect(len(sub(positionOf(pose, i), positionOf(pose, j)))).toBeGreaterThan(1);
+    }
+  });
+});
+
+/**
+ * @requirements #725 設計 §4.1（D100 は十の位・一の位の d10 が 2 個）
+ */
+describe('D100', () => {
+  it('Given D100 を 1 個 / When physicalDiceOf / Then 物理のダイスは d10 が 2 個（十の位・一の位）で、元の番号は同じ', () => {
+    expect(physicalDiceOf([{ sides: 100 }])).toEqual([
+      { kind: 'd10', source: 0, role: 'tens' },
+      { kind: 'd10', source: 0, role: 'ones' },
+    ]);
+  });
+
+  it('Given D6・D100・D20 / When physicalDiceOf / Then 4 個で、D100 の組は並びの上で隣り合う', () => {
+    const dice = physicalDiceOf([{ sides: 6 }, { sides: 100 }, { sides: 20 }]);
+    expect(dice.map((d) => [d.kind, d.source, d.role])).toEqual([
+      ['d6', 0, 'single'],
+      ['d10', 1, 'tens'],
+      ['d10', 1, 'ones'],
+      ['d20', 2, 'single'],
+    ]);
+  });
+
+  it('Given D100 を 1 個 / When 選ぶ / Then 物理のダイスは d10 が 2 個で、隣り合って投げ込まれる', () => {
+    const dice = physicalDiceOf([{ sides: 100 }]);
+    const { done } = runToDone({ dice, durationMs: 3000, random: seeded(8), measureMs: (run) => ({ recording: run(), ms: 1 }) });
+    const chosen = (done as { done: { kind: string; recording?: Recording; pose?: Float32Array } }).done;
+    const first = chosen.kind === 'rolled' ? (chosen.recording!.frames[0] as Float32Array) : (chosen.pose as Float32Array);
+    expect(first).toHaveLength(2 * FLOATS);
+    const gap = len(sub(positionOf(first, 0), positionOf(first, 1)));
+    expect(gap).toBeLessThan(THROW.spacing + 0.5);
+    expect(gap).toBeGreaterThan(0.5);
+    // 投げ込みの最初のコマも、隣り合う（並びの隣どうしの間隔）
+    const thrown = simulate(dice, seeded(8), 200).frames[0] as Float32Array;
+    expect(len(sub(positionOf(thrown, 0), positionOf(thrown, 1)))).toBeLessThan(THROW.spacing + 0.5);
+  });
+});
+
+/**
+ * 全部の面の種類（D4・D6・D8・D10・D12・D20・D100）× 全部の出目 で、置いた状態の上の面に出目が出る（設計 §2 の失敗の形 2）。
+ * 上の面は、割り付けの側の索引でなく、姿勢から別の道で引く。
+ */
+describe('全部の面の種類 × 全部の出目', () => {
+  /** 画面の 1 個のダイスの出目を、止まった姿勢の上の面から読み戻す（Task 6 の貼り方と同じ道: faceValueOf・splitD100・labelingFor） */
+  function readBack(sides: DiceSides, value: number, pose: Float32Array, dice: ReturnType<typeof physicalDiceOf>, topIndices: readonly number[]): number {
+    const faceLabels = dice.map((die, i) => {
+      const faceValue = die.role === 'single' ? faceValueOf(value, die.kind) : die.role === 'tens' ? splitD100(value)!.tens : splitD100(value)!.ones;
+      const labels = labelingFor(die.kind, topIndices[i]!, faceValue!);
+      expect(labels, `${sides} ${value} ${die.role}`).not.toBeNull();
+      // 実際に上を向いた面の字を読む（姿勢から別の道で引いた上の面）
+      return labels![independentTop(die.kind, quatOf(pose, i))] as number;
+    });
+    if (sides === 100) return faceLabels[0] === 0 && faceLabels[1] === 0 ? 100 : (faceLabels[0] as number) * 10 + (faceLabels[1] as number);
+    // d10 の面の 0 は出目 10
+    return sides === 10 && faceLabels[0] === 0 ? 10 : (faceLabels[0] as number);
+  }
+
+  it.each(DICE_SIDES)('Given d%i の全部の出目 / When 置いた状態に割り付けて上の面の字を読む / Then 出目に戻る', (sides) => {
+    const dice = physicalDiceOf([{ sides }]);
+    expect(dice.map((d) => d.kind)).toEqual(sides === 100 ? ['d10', 'd10'] : [shapeOf(sides)]);
+    const { pose, topIndices } = placedPose(dice, seeded(sides));
+    for (let value = 1; value <= sides; value++) {
+      expect(readBack(sides, value, pose, dice, topIndices), `d${sides} 出目 ${value}`).toBe(value);
+    }
+  });
+
+  it.each(DICE_SIDES)('Given d%i / When 転がして止まった姿勢に全部の出目を割り付ける / Then 出目に戻る', (sides) => {
+    const dice = physicalDiceOf([{ sides }]);
+    let checked = 0;
+    for (let seed = 1; seed <= 6 && checked < 2; seed++) {
+      const recording = simulate(dice, seeded(seed * 13), 8000);
+      if (recording.settledAtMs === null || recording.tilted) continue;
+      checked++;
+      const last = recording.frames[recording.frames.length - 1] as Float32Array;
+      for (let value = 1; value <= sides; value++) {
+        expect(readBack(sides, value, last, dice, recording.topIndices), `d${sides} 出目 ${value}`).toBe(value);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});

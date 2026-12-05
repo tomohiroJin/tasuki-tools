@@ -56,7 +56,11 @@ export const THROW = {
   lateralRatio: 0.25,
 } as const;
 
-/** 止まった判定: 全部の速さ・回転が閾値を下回る状態が `holdSec` 続く */
+/**
+ * 止まった判定: 全部の速さ（0.02）・回転（0.05 rad/s）が閾値を下回る状態が `holdSec` 続く。
+ * 瞬間の速さでなく、窓の中の動き（`speed × holdSec` の距離・`spin × holdSec` の角度）で見る（`simulate.ts` の `isQuiet`）。
+ * 瞬間の速さで見ると、面の上で接点が切り替わるたびに 0.02 をまたぎ（実測 0.001〜0.03）、D12・D20 が止まったと見なされなかった。
+ */
 export const SETTLE = {
   speed: 0.02,
   spin: 0.05,
