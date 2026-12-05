@@ -527,6 +527,8 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     test.setTimeout(120_000);
 
     // Given: 文脈を数える。ふたりが同時に振り、pair の盤が 2 つ出る
+    // 見る画面（A）の時計は手で進める（全件の並列のソフトウェア描画で、盤が出ている間を実時間で待てない）
+    await page.clock.install();
     await trackWebglContexts(page);
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('stage-b');
@@ -534,12 +536,16 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     await expectStage3d(page);
     const created = await liveWebglContexts(page);
     expect(created.live, '描画器の文脈が 1 つ（対応の確かめの文脈は手放されている）').toBe(1);
-    await Promise.all([roll(page, '2D6'), roll(peer.page, '2D6')]);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await notationInput(page).fill('2D6');
+    await Promise.all([rollButton(page).dispatchEvent('click'), roll(peer.page, '2D6')]);
     await expect(stageNames(page)).toHaveCount(2);
     await expect(stageRoot(page)).toHaveAttribute('data-layout', 'pair');
 
-    // When: 止まって数秒たつと、盤が閉じて 1 つに替わる（区画の割り方が pair から single へ）
-    await expect(stageNames(page)).toHaveCount(1, { timeout: 20_000 });
+    // When: 止まって 4 秒たつと（2200ms + 4000ms を進める）、盤が閉じて 1 つに替わる（区画の割り方が pair から single へ）
+    await page.clock.runFor(2_300);
+    await page.clock.runFor(4_200);
+    await expect(stageNames(page)).toHaveCount(1);
     await expect(stageRoot(page)).toHaveAttribute('data-layout', 'single');
 
     // Then: 残る盤は、組み替えの 1 コマが済んだら動かない（転がり直していない）。絵はバイトで同じ
