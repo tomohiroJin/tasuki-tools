@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+index 97689e81..60675984 100644
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -195,7 +195,7 @@ async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, l
+ 
+   // index.html に載らない遅延読み込みの塊（動的 import。3D など）。名前は手元の dist/assets/ から引く（#725）
+   const localFiles = listLocalAssets(webDist);
+-  if (localFiles === null || localFiles.length === 0) {
++  if (localFiles === null) {
+     return fail(`手元の ${webDist}/assets/ の一覧を読めません（無い・空。遅延読み込みの塊を確かめられません。先に pnpm build）`);
+   }
+   const lazy = localFiles

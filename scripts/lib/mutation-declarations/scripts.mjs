@@ -15,6 +15,7 @@ import {
   RESERVED_2930_2949,
   RESERVED_1760_1779,
   RESERVED_3720_3759,
+  RESERVED_4010_4029,
 } from "./reservations.mjs";
 
 const RESERVED_3760_3779 =
@@ -3917,5 +3918,29 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["lib/mutation-runner.test.mjs"],
     note: RESERVED_3760_3779 + " " + "#723。鍵が実際に流すコマンドと食い違い、違うコマンドの対照の結果を使い回す形へ崩れても気づけない（対照は「同じコマンドが素のコードで通る」ことの確かめ。#387）。",
+  },
+  {
+    id: 4019,
+    label: "本番の確かめが、index.html に載らない遅延読み込みの塊でなく、載っている資材だけを取りに行く",
+    patch: "m4019-prod-verify-lazy-filter-inverted.patch",
+    pkg: "scripts",
+    tests: ["lib/prod-verify.test.mjs"],
+    note: RESERVED_4010_4029 + " " + "#725。配られていない遅延読み込みの塊（3D）を見逃し、「一致」と出たまま古い画面が数字の盤に落ちる。",
+  },
+  {
+    id: 4020,
+    label: "本番の確かめが、手元の dist/assets/ の一覧が空でも「一致」を返す",
+    patch: "m4020-prod-verify-empty-asset-list-ok.patch",
+    pkg: "scripts",
+    tests: ["lib/prod-verify.test.mjs"],
+    note: RESERVED_4010_4029 + " " + "#725。塊の一覧が空のとき、塊を確かめないまま OK と出る（確かめの空振り）。",
+  },
+  {
+    id: 4021,
+    label: "pnpm verify:prod が、手元の塊の一覧を dist/assets/ でなく dist 直下から引く",
+    patch: "m4021-verify-prod-lists-dist-not-assets.patch",
+    pkg: "scripts",
+    tests: ["verify-prod.test.mjs"],
+    note: RESERVED_4010_4029 + " " + "#725。起動の配線が違う場所を読み、塊を 1 本も取りに行かないまま exit 0 で終わる。",
   },
 ];

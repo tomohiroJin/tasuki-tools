@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+index 97689e81..69bf9653 100644
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -200,7 +200,7 @@ async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, l
+   }
+   const lazy = localFiles
+     .map((file) => `assets/${file}`)
+-    .filter((name) => isJs(name) && !local.includes(name))
++    .filter((name) => isJs(name) && local.includes(name))
+     .sort();
+   const brokenLazy = (await Promise.all(lazy.map((name) => checkAsset(pageUrl, name, fetchText)))).filter((p) => p !== null);
+   if (brokenLazy.length > 0) return fail(`遅延読み込みの塊が届いていません: ${brokenLazy.join(" / ")}`);
