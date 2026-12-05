@@ -1,0 +1,18 @@
+# 変異 3963: dice-log-export-includes-rolling
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-log.test.tsx
+#
+# #725 出力（Markdown・CSV）に入れる行を、ログに見えている行でなく全部の振りにする（転がっている振りが出力に入る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3963-*.patch
+# 復元: git apply -R scripts/mutations/m3963-*.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -102,3 +102,3 @@
+   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
+-  const exportRows = exportRowsOf(rolls, isShown);
++  const exportRows = exportRowsOf(rolls, () => true);
+   const regionRef = useRef<HTMLDivElement>(null);

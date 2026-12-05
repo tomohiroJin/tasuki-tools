@@ -4,6 +4,7 @@ import {
   DICE_SIDES,
   MAX_MODIFIER_ABS,
   MAX_PHYSICAL_DICE,
+  MAX_STAGE_DICE,
   MAX_TERMS,
   formatExpr,
   physicalCountOf,
@@ -32,6 +33,7 @@ describe("上限の値", () => {
     expect(MAX_PHYSICAL_DICE).toBe(10);
     expect(MAX_TERMS).toBe(10);
     expect(MAX_MODIFIER_ABS).toBe(999);
+    expect(MAX_STAGE_DICE).toBe(20);
   });
 });
 

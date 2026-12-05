@@ -1,12 +1,23 @@
-diff --git a/apps/dice-web/src/screens/DiceRoom.tsx b/apps/dice-web/src/screens/DiceRoom.tsx
---- a/apps/dice-web/src/screens/DiceRoom.tsx
-+++ b/apps/dice-web/src/screens/DiceRoom.tsx
-@@ -57,7 +57,7 @@
-   // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
-   const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
-   // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
--  const { trays, layout } = view === null ? { trays: [], layout: 'single' as const } : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
-+  const { trays, layout } = view === null ? { trays: [], layout: 'single' as const } : traysOf(view, reducedMotion ? since : since);
-
-   return (
-     <>
+# 変異 3874: dice-reduced-motion-trays-finite
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-room.test.tsx
+#
+# #725 のレビュー。動きを減らす設定（settleAll）のとき、盤へ渡す経過を durationMs でなく通常の経過にする
+# （動きを減らす設定でも、受け取った直後の盤が待ちの表示のままになる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3874-*.patch
+# 復元: git apply -R scripts/mutations/m3874-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -158,7 +158,7 @@
+         owner: roll.by.name,
+         dice: roll.dice.map((die): StageDie => ({ sides: die.sides, color: die.color, value: hidden ? null : (die.value ?? null) })),
+         durationMs: roll.durationMs,
+-        elapsedMs: settleAll ? roll.durationMs : elapsedNow(roll, sinceReceivedMs),
++        elapsedMs: elapsedNow(roll, sinceReceivedMs),
+         slot: placed.slot,
+       },
+     ];

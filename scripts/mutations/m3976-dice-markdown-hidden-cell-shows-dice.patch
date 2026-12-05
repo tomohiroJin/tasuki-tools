@@ -1,0 +1,19 @@
+# 変異 3976: dice-markdown-hidden-cell-shows-dice
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-markdown.test.ts
+#
+# #725 Markdown の出目の欄で、未公開の伏せた行の文言が「ふせて振った」にならない（出目の欄の組み立てを素通りする）。
+# 出目そのものの漏れは m3977（出力の行の hidden の分岐）が守る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3976-*.patch
+# 復元: git apply -R scripts/mutations/m3976-*.patch
+diff --git a/apps/dice-web/src/result/log-markdown.ts b/apps/dice-web/src/result/log-markdown.ts
+--- a/apps/dice-web/src/result/log-markdown.ts
++++ b/apps/dice-web/src/result/log-markdown.ts
+@@ -47,3 +47,3 @@
+     escapeName(row.expr),
+-    hidden ? SECRET_ROLL_TEXT : diceCell(row.dice),
++    diceCell(row.dice),
+     row.modifier !== 0 ? modifierLabel(row.modifier) : '',

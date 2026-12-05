@@ -1,0 +1,18 @@
+# 変異 3930: dice-summary-counts-single-die-groups
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/summary.test.ts
+#
+# #725 集計を 2 個以上の面だけでなく、1 個の面にも出す（count >= 2 の条件を 1 にする）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3930-*.patch
+# 復元: git apply -R scripts/mutations/m3930-*.patch
+diff --git a/packages/dice-core/src/summary.ts b/packages/dice-core/src/summary.ts
+--- a/packages/dice-core/src/summary.ts
++++ b/packages/dice-core/src/summary.ts
+@@ -48,3 +48,3 @@
+   }
+-  return [...groups].filter(([, values]) => values.length >= 2).map(([sides, values]) => summaryOf(sides, values));
++  return [...groups].filter(([, values]) => values.length >= 1).map(([sides, values]) => summaryOf(sides, values));
+ }

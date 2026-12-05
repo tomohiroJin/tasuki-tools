@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/screens/RoomChoice.tsx b/apps/landing/src/screens/RoomChoice.tsx
+index 151d7c4b..a1752760 100644
+--- a/apps/landing/src/screens/RoomChoice.tsx
++++ b/apps/landing/src/screens/RoomChoice.tsx
+@@ -60,7 +60,7 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
+   const [showQr, setShowQr] = useState(false);
+   const qr = useInviteQr(inviteUrl, showQr);
+   const qrId = useId();
+-  const placements = handPlacements(TOOLS.length);
++  const placements = handPlacements(TOOLS.length + OFF_HAND_TOOLS.length);
+ 
+   return (
+     <main className="ui-page landing landing-choice">

@@ -1,0 +1,18 @@
+# 変異 3969: dice-csv-number-column-sanitized
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-csv.test.ts
+#
+# #725 CSV の数の列（seq・modifier・total）にも文字の列と同じ無害化をかける（負の修正値・負の合計が '-2 になり、数として読めない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3969-*.patch
+# 復元: git apply -R scripts/mutations/m3969-*.patch
+diff --git a/apps/dice-web/src/result/log-csv.ts b/apps/dice-web/src/result/log-csv.ts
+--- a/apps/dice-web/src/result/log-csv.ts
++++ b/apps/dice-web/src/result/log-csv.ts
+@@ -34,3 +34,3 @@
+ function csvNumber(value: number | undefined): string {
+-  return value === undefined ? '""' : `"${value}"`;
++  return value === undefined ? '""' : csvField(String(value));
+ }

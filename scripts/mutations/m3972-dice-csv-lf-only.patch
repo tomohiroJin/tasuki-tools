@@ -1,0 +1,17 @@
+# 変異 3972: dice-csv-lf-only
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-csv.test.ts
+#
+# #725 CSV の行末を CRLF でなく LF だけにする（うちわけ（track-core）の形と揃わず、一部の表計算で行が割れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3972-*.patch
+# 復元: git apply -R scripts/mutations/m3972-*.patch
+diff --git a/apps/dice-web/src/result/log-csv.ts b/apps/dice-web/src/result/log-csv.ts
+--- a/apps/dice-web/src/result/log-csv.ts
++++ b/apps/dice-web/src/result/log-csv.ts
+@@ -19,2 +19,2 @@
+-const EOL = '\r\n';
++const EOL = '\n';
+

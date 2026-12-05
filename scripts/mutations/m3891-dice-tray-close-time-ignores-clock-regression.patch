@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+index 405b47c8..f4ae3a6a 100644
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -110,7 +110,7 @@ export function planTrays(input: {
+       ends = nowMs - since + roll.durationMs - roll.elapsedMs;
+     } else if (known !== undefined) {
+       // 止まったら固定する。時計が戻ったときは、いまの時刻へ寄せる（盤が残り続けない）
+-      ends = Math.min(known, nowMs);
++      ends = known;
+     } else {
+       ends = Math.min(nowMs, nowMs - since + roll.durationMs - roll.elapsedMs);
+     }

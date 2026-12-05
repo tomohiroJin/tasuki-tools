@@ -1,11 +1,21 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
+import { CUTIN_DURATION_MS } from '@tasuki/web-kit/room';
 import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
 import { CLOSE_BUTTON } from '../src/copy';
 import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
-import { PENDING_VALUE, TOTAL_LABEL } from '../src/copy-result';
+import {
+  CUTIN_ALL_MAX,
+  LOG_HEADING,
+  PENDING_VALUE,
+  REVEAL_BUTTON,
+  REVEAL_CONFIRM_YES,
+  STAGE_LABEL,
+  TOTAL_LABEL,
+} from '../src/copy-result';
+import { TRAY_LINGER_MS } from '../src/result/tray-plan';
 import { redirectTo } from '../src/router';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
 
@@ -72,7 +82,7 @@ describe('ダイスのルーム', () => {
 
   it('Given 転がっている振りを受けた / When 時計が進む / Then ログの行は止まるまで出ず、止まると行と合計が出る', () => {
     renderRoom([rollView({ elapsedMs: 0 })]);
-    const log = screen.getByRole('region', { name: /ログ/ });
+    const log = screen.getByRole('region', { name: LOG_HEADING });
     expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
     advance(500);
     expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
@@ -128,7 +138,7 @@ describe('ダイスのルーム', () => {
       total: 17,
     });
     renderRoom([leaked]);
-    expect(screen.getByRole('region', { name: /ログ/ })).not.toHaveTextContent('17');
+    expect(screen.getByRole('region', { name: LOG_HEADING })).not.toHaveTextContent('17');
     expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
   });
@@ -143,7 +153,7 @@ describe('ダイスのルーム', () => {
     });
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
     expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
-    expect(screen.getByRole('region', { name: /ログ/ })).toHaveTextContent(`${TOTAL_LABEL} 17`);
+    expect(screen.getByRole('region', { name: LOG_HEADING })).toHaveTextContent(`${TOTAL_LABEL} 17`);
   });
 
   it('Given 転がっている振りを受けた / When 時計が進む / Then 盤の札は待ちの表示から、止まると数字になる', () => {
@@ -175,17 +185,48 @@ describe('ダイスのルーム', () => {
       removeEventListener: () => undefined,
     }));
     renderRoom([rollView({ elapsedMs: 0 })]);
-    expect(screen.getByRole('region', { name: /ログ/ })).toHaveTextContent(`${TOTAL_LABEL} 8`);
+    expect(screen.getByRole('region', { name: LOG_HEADING })).toHaveTextContent(`${TOTAL_LABEL} 8`);
     expect(screen.getByRole('group', { name: /あや/ })).not.toHaveTextContent(PENDING_VALUE);
   });
 
   it('Given 他人の伏せた振り / When 止まる時計まで進める / Then 合計も出目も出ない', () => {
     renderRoom([hiddenRoll({ elapsedMs: 0 })]);
     advance(5000);
-    const log = screen.getByRole('region', { name: /ログ/ });
+    const log = screen.getByRole('region', { name: LOG_HEADING });
     expect(log).not.toHaveTextContent(TOTAL_LABEL);
     expect(log).toHaveTextContent('1D20');
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
+  });
+
+  it('Given 2 人が転がっている / When 見る / Then 盤は 2 つで pair、あやは slot 0・ゆうは slot 1', () => {
+    renderRoom([rollView({ id: 'a', elapsedMs: 0 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 })]);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
+    expect(screen.getByRole('group', { name: /あや/ })).toHaveAttribute('data-slot', '0');
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '1');
+  });
+
+  it('Given 2 人が転がっている・幅が 40rem 未満 / When 見る / Then 盤は新しい方の 1 つだけ', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(width < 40rem)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderRoom([rollView({ id: 'a', elapsedMs: 0 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 })]);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'single');
+    expect(screen.queryByRole('group', { name: /あや/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '0');
+  });
+
+  it('Given 止まった盤 / When TRAY_LINGER_MS 過ぎる / Then 別の人の盤が残っていなければ最新の 1 件が single で残り続ける', () => {
+    renderRoom([rollView({ id: 'a', elapsedMs: 0 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 })]);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
+    advance(1000); // 止まったところ。止まって間もない盤は閉じない
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
+    advance(TRAY_LINGER_MS);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'single');
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '0');
   });
 
   it('Given サーバーの失敗（振りすぎ・転がっている間） / When 届く / Then 文言を画面に出し、閉じられる', () => {
@@ -198,9 +239,180 @@ describe('ダイスのルーム', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('Given 自分の伏せた未公開の止まった振り / When 見せる→見せる / Then dice.reveal を送り、返事が来るまで押せない', () => {
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
+    expect(latestSocket().sentJson().filter((m) => m.command === 'dice.reveal')).toEqual([{ command: 'dice.reveal', rollId: 'r1' }]);
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeDisabled();
+    act(() => {
+      latestSocket().deliver(diceFrame([rollView({ secret: true, revealed: true, elapsedMs: 1000 })]));
+    });
+    expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem', { name: /あや/ })).toHaveLength(1);
+  });
+
+  it('Given 公開をサーバーが拒む / When 失敗のフレームが届く / Then 文言を出し、「みんなに見せる」を押し直せる', () => {
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
+    act(() => {
+      latestSocket().deliver({ type: 'error', code: 'DICE_STILL_ROLLING', message: 'まだ転がっています' });
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('まだ転がっています');
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 動きを減らす設定で自分の伏せた振りが転がっている / When 時計が止まる時刻まで進む / Then 止まるまでは「みんなに見せる」が無く、止まると出る', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 0 })]);
+    expect(screen.getByRole('listitem', { name: /あや/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
+    advance(1000);
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeInTheDocument();
+  });
+
+  it('Given 切断中 / When 自分の伏せた止まった振りを見る / Then 「みんなに見せる」は押せない', () => {
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    act(() => {
+      latestSocket().drop();
+    });
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeDisabled();
+  });
+
+  it('Given ログ / When 見る / Then 名前がちょうど「ログ」の region は 1 つ（e2e の logRegion が 1 つに当たる）', () => {
+    renderRoom([rollView({ elapsedMs: 1000 })]);
+    expect(screen.getAllByRole('region', { name: LOG_HEADING })).toHaveLength(1);
+  });
+
   it('Given ルームのコードの無い URL / When 開く / Then 玄関へ送り返す', () => {
     window.history.replaceState(null, '', '/dice/');
     render(<App />);
     expect(redirectTo).toHaveBeenCalledWith('/');
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.6（カットイン。当たった振りが止まったときだけ・1 度だけ・伏せた振りには出さない）
+ */
+describe('ダイスのルームのカットイン', () => {
+  const dice = (values: number[]) => values.map((value) => ({ sides: 6 as const, color: 'ruby' as const, value }));
+  const sixes = (over: Partial<RollView> = {}): RollView =>
+    rollView({ id: 's', expr: '2D6', dice: dice([6, 6]), modifier: 0, total: 12, ...over });
+  const plain = (over: Partial<RollView> = {}): RollView =>
+    rollView({ id: 'p', expr: '2D6', dice: dice([2, 5]), modifier: 0, total: 7, ...over });
+  const layer = (): Element | null => document.body.querySelector('.ui-cutin');
+  // 合図が決まった描画の後で `CutIn` が張る setTimeout（待ち 0）まで、続けて進める
+  const advance = (ms: number): void => {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+  };
+
+  beforeEach(() => {
+    // `CutIn` は層を出す・消すのに setTimeout を使うので、この場面だけ setTimeout も偽の時計に乗せる
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'performance'] });
+  });
+
+  it('Given 転がっている 2D6 の 6・6 を受けた / When 時計が止まる時刻まで進む / Then 層に「全部最大」と名前が出て、転がっている間は出ない', () => {
+    renderRoom([sixes({ elapsedMs: 0 })]);
+    advance(500);
+    expect(layer()).toBeNull();
+    advance(500);
+    expect(layer()).not.toBeNull();
+    expect(layer()).toHaveTextContent(CUTIN_ALL_MAX);
+    expect(layer()).toHaveTextContent('あや');
+    expect(layer()).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('Given 当たった振りの層が出ている / When 当たらない振りが止まる / Then 層は消えない（CUTIN_DURATION_MS が過ぎるまで残る）', () => {
+    renderRoom([sixes({ elapsedMs: 0 }), plain({ by: { id: 'p2', name: 'ゆう' }, durationMs: 1500, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toHaveTextContent(CUTIN_ALL_MAX);
+    advance(500);
+    expect(layer()).toHaveTextContent(CUTIN_ALL_MAX);
+    advance(CUTIN_DURATION_MS);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 当たった振りに出した後 / When 同じフレームを受け直す / Then 層を出し直さない', () => {
+    renderRoom([sixes({ elapsedMs: 0 })]);
+    advance(1000);
+    advance(CUTIN_DURATION_MS);
+    expect(layer()).toBeNull();
+    act(() => {
+      latestSocket().deliver(diceFrame([sixes({ elapsedMs: 1000 })]));
+    });
+    advance(100);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 最初のフレームで既に止まっている当たりの振り / When 見る / Then 層は出ない', () => {
+    renderRoom([sixes({ elapsedMs: 1000 })]);
+    advance(100);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 自分の伏せた 2D6 の 6・6 / When 止まる・公開される / Then 層は出ない', () => {
+    renderRoom([sixes({ secret: true, revealed: false, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toBeNull();
+    act(() => {
+      latestSocket().deliver(diceFrame([sixes({ secret: true, revealed: true, elapsedMs: 1000 })]));
+    });
+    advance(100);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 他人の伏せた振りに値が誤って載っている / When 止まる / Then 層は出ない', () => {
+    renderRoom([sixes({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toBeNull();
+    expect(document.body.innerHTML).not.toContain(CUTIN_ALL_MAX);
+  });
+
+  it('Given 先に振った 10D6 と後から振った 2D6 がどちらも当たる / When 同じ描画で止まる / Then 後に止まる 10D6 の層', () => {
+    const big = rollView({
+      id: 'big',
+      expr: '10D6',
+      dice: dice(Array(10).fill(6)),
+      modifier: 0,
+      total: 60,
+      by: { id: 'p2', name: 'ゆう' },
+      durationMs: 1800,
+      elapsedMs: 0,
+    });
+    renderRoom([big, sixes({ durationMs: 1000, elapsedMs: 0 })]);
+    advance(1800);
+    expect(layer()).toHaveTextContent('ゆう');
+  });
+
+  it('Given 名前が HTML の形 / When 層が出る / Then 文字のまま出て、要素にならない', () => {
+    renderRoom([sixes({ by: { id: 'p1', name: '<b>あや</b>' }, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()?.querySelector('b')).toBeNull();
+    expect(layer()).toHaveTextContent('<b>あや</b>');
+  });
+
+  it('Given 動きを減らす設定 / When 当たった振りが止まる / Then 層は出ず、ログの行の印が代わり', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderRoom([sixes({ elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toBeNull();
+    expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MAX);
   });
 });

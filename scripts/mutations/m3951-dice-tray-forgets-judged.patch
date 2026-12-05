@@ -1,0 +1,18 @@
+# 変異 3951: dice-tray-forgets-judged
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 盤に入れるかを届いた時点で 1 度だけ決める記録（judged）を引き継がない（入れなかった振りが、後から空くと途中から盤に現れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3951-*.patch
+# 復元: git apply -R scripts/mutations/m3951-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -81,3 +81,3 @@
+   const byId = new Map(rolls.map((r) => [r.id, r]));
+-  const judged = new Set(previous.judged.filter((id) => byId.has(id)));
++  const judged = new Set<string>();
+   const indexOf = new Map(rolls.map((r, i) => [r.id, i]));

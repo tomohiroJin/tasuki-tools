@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/tool-destinations.ts b/packages/web-kit/src/room/tool-destinations.ts
+index db035abe..5914aea9 100644
+--- a/packages/web-kit/src/room/tool-destinations.ts
++++ b/packages/web-kit/src/room/tool-destinations.ts
+@@ -27,7 +27,7 @@ export const TOOL_DESTINATIONS = {
+   checkin: { name: 'Check-in Cards', href: '/checkin/' },
+   track: { name: 'Uchiwake', href: '/track/' },
+   // 玄関の札には載せない道具（#725）。名前と公開パスは `apps/landing/src/tools.ts` の `OFF_HAND_TOOLS` にも写しがある。
+-  dice: { name: 'Dice', href: '/dice/' },
++  dice: { name: 'Dice', href: '/dice' },
+ } as const satisfies Readonly<Record<string, ToolDestination>>;
+ 
+ /** 表にある道具の ID。 */

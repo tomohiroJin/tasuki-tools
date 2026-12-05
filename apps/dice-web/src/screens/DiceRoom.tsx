@@ -12,6 +12,7 @@
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {
   ConnectionBanner,
+  CutIn,
   LoadingView,
   RoomCallNotice,
   RoomGoneView,
@@ -19,21 +20,41 @@ import {
   useHubRedirect,
   usePrefersReducedMotion,
 } from '@tasuki/web-kit/room';
+import { useState } from 'react';
+import type { DiceView } from '@tasuki/dice-core';
 import { RollForm } from '../components/RollForm';
 import { RollLog } from '../components/RollLog';
 import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
-import { isSettled, traysOf } from '../dice-view';
+import { isSettled } from '../dice-view';
 import { useDiceClock } from '../hooks/use-dice-clock';
 import { useDiceSync } from '../hooks/use-dice-sync';
+import { useNarrowStage } from '../hooks/use-narrow-stage';
+import { useRollCutIn } from '../hooks/use-roll-cut-in';
+import { EMPTY_PLAN, planTrays, samePlan, traysFromPlan } from '../result/tray-plan';
+import type { TrayPlan } from '../result/tray-plan';
 import { hubPathFor, redirectTo } from '../router';
 import { StageHost } from '../stage/StageHost';
+
+/**
+ * 画面の時計と、盤の区画の割り当て。割り当ては前の描画の割り当てを引き継いで進める（前の描画と比べて状態を調整する React の型）。
+ * 割り当ては純粋なので、同じ入力なら状態は変わらず、描き直しは増えない。時計は、転がっている振りと
+ * 閉じる時刻を待つ盤（前の割り当てが覚えている）があるあいだだけ進む。
+ */
+function useRoomClock(view: DiceView | null, receivedAt: number, narrow: boolean): { since: number; plan: TrayPlan } {
+  const [previous, setPrevious] = useState<TrayPlan>(EMPTY_PLAN);
+  const since = useDiceClock(view, receivedAt, previous);
+  const plan = planTrays({ rolls: view?.rolls ?? [], sinceReceivedMs: since, nowMs: receivedAt + since, previous, narrow });
+  if (!samePlan(plan, previous)) setPrevious(plan);
+  return { since, plan };
+}
 
 export function DiceRoom({ roomCode }: { roomCode: string }) {
   const sync = useDiceSync(roomCode);
   const reducedMotion = usePrefersReducedMotion();
+  const narrow = useNarrowStage();
   const view = sync.dice;
-  const since = useDiceClock(view, sync.receivedAt);
-
+  const { since, plan } = useRoomClock(view, sync.receivedAt, narrow);
+  const cutInCue = useRollCutIn(sync.joined, view?.rolls ?? [], since);
   // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
   useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'dice', hubPathFor, redirectTo });
 
@@ -56,12 +77,13 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
 
   // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
   const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
-  // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
-  const { trays, layout } = view === null ? { trays: [], layout: 'single' as const } : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
+  // 動きを減らす設定では受け取った直後から結果を出す（盤の経過を終わりまで進める。区画の決め方は実際の時計のまま）
+  const trays = view === null ? [] : traysFromPlan(plan, view, since, reducedMotion);
 
   return (
     <>
       <ConnectionBanner kind={sync.notice} />
+      <CutIn cue={cutInCue} />
       {sync.call !== null && <RoomCallNotice call={sync.call} roomCode={roomCode} onDismiss={sync.dismissCall} />}
       <main className="ui-page ui-page--wide">
         <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
@@ -78,10 +100,17 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
             <div className="ui-workspace ui-workspace--side-end">
               <div className="ui-workspace-main dice-column">
                 <RollForm canOperate={sync.joined} rolling={rolling} onRoll={sync.roll} />
-                <StageHost trays={trays} layout={layout} />
+                <StageHost trays={trays} layout={plan.layout} />
               </div>
               <div className="ui-workspace-side dice-column">
-                <RollLog rolls={view.rolls} you={view.you} sinceReceivedMs={since} reducedMotion={reducedMotion} />
+                <RollLog
+                  rolls={view.rolls}
+                  you={view.you}
+                  sinceReceivedMs={since}
+                  reducedMotion={reducedMotion}
+                  canOperate={sync.joined && !sync.sending}
+                  onReveal={sync.reveal}
+                />
               </div>
             </div>
           )}

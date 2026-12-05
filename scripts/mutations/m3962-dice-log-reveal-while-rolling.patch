@@ -1,0 +1,18 @@
+# 変異 3962: dice-log-reveal-while-rolling
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-log.test.tsx
+#
+# #725 「みんなに見せる」の条件から「止まった（実際の時計）」を外す（動きを減らす設定で転がっている間に行が出ていると、公開のボタンも出てサーバーに拒まれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3962-*.patch
+# 復元: git apply -R scripts/mutations/m3962-*.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -142,3 +142,3 @@
+                 isHidden={isHiddenRoll(roll, you)}
+-                canReveal={roll.by.id === you && roll.secret && !roll.revealed && isSettled(roll, sinceReceivedMs)}
++                canReveal={roll.by.id === you && roll.secret && !roll.revealed}
+                 canOperate={canOperate}

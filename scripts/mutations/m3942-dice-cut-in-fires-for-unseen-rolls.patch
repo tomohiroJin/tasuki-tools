@@ -1,0 +1,18 @@
+# 変異 3942: dice-cut-in-fires-for-unseen-rolls
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/cut-in-view.test.ts
+#
+# #725 転がっているのを見ずに止まっていた振り（途中参加・再読み込み）にもカットインを出す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3942-*.patch
+# 復元: git apply -R scripts/mutations/m3942-*.patch
+diff --git a/apps/dice-web/src/result/cut-in-view.ts b/apps/dice-web/src/result/cut-in-view.ts
+--- a/apps/dice-web/src/result/cut-in-view.ts
++++ b/apps/dice-web/src/result/cut-in-view.ts
+@@ -80,3 +80,3 @@
+     // 見届けた（転がっているのを見ていた）振りだけが対象。見ずに止まっていた振りは出さない
+-    if (!watch.rolling.has(roll.id) || fired.has(roll.id) || cutInFor(roll) === null) continue;
++    if (fired.has(roll.id) || cutInFor(roll) === null) continue;
+     // 同じ時刻ならログで新しい方（後ろにある方）が勝つので、`>=` で置き換える

@@ -3,7 +3,7 @@
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/dice-room.test.tsx
 #
-# #725 「振る」を、押してから返事が届くまでの間（送信中）も押せるままにする（二重押しで 2 回送る）。
+# #725 「振る」を、押してから返事が届くまでの間（送信中）も押せるままにする（二重押しで同じ振りを 2 回送る）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3867-*.patch
@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/screens/DiceRoom.tsx b/apps/dice-web/src/screens/DiceRoom.tsx
 --- a/apps/dice-web/src/screens/DiceRoom.tsx
 +++ b/apps/dice-web/src/screens/DiceRoom.tsx
-@@ -55,7 +55,7 @@
+@@ -75,7 +75,7 @@
    }
 
    // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
 -  const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
 +  const rolling = view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false;
-   // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
-   const { trays, layout } = view === null ? { trays: [], layout: 'single' as const } : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
+   // 動きを減らす設定では受け取った直後から結果を出す（盤の経過を終わりまで進める。区画の決め方は実際の時計のまま）
+   const trays = view === null ? [] : traysFromPlan(plan, view, since, reducedMotion);
 

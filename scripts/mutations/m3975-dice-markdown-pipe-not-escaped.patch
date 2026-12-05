@@ -1,0 +1,18 @@
+# 変異 3975: dice-markdown-pipe-not-escaped
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-markdown.test.ts
+#
+# #725 Markdown の名前の逃がしから「|」を外す（a|b という名前が表の欄を割り、列がずれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3975-*.patch
+# 復元: git apply -R scripts/mutations/m3975-*.patch
+diff --git a/apps/dice-web/src/result/log-markdown.ts b/apps/dice-web/src/result/log-markdown.ts
+--- a/apps/dice-web/src/result/log-markdown.ts
++++ b/apps/dice-web/src/result/log-markdown.ts
+@@ -23,3 +23,3 @@
+     .trim()
+-    .replace(/[\\`*_[\]<>#~&!.:@|]/g, '\\$&')
++    .replace(/[\\`*_[\]<>#~&!.:@]/g, '\\$&')
+     .replace(/^[-+]/, '\\$&')

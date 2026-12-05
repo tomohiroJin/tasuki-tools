@@ -48,6 +48,8 @@ export const WEB_IO_FILES = new Set([
   "apps/agenda-web/src/storage/saved-scenarios.ts",
   "apps/checkin-web/src/router.ts",
   "apps/dice-web/src/router.ts",
+  "apps/dice-web/src/platform/download.ts",
+  "apps/dice-web/src/platform/timezone.ts",
   "apps/poker-web/src/router.ts",
   "apps/roulette-web/src/router.ts",
   "apps/roulette-web/src/storage/regulars.ts",

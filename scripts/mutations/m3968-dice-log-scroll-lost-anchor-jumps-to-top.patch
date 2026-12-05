@@ -1,0 +1,18 @@
+# 変異 3968: dice-log-scroll-lost-anchor-jumps-to-top
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scroll.test.ts
+#
+# #725 錨の行が頭打ち（50 件）で消えたとき、最後の行に合わせず先頭へ戻す（下の方を読んでいた人が、突然いちばん上へ飛ぶ）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3968-*.patch
+# 復元: git apply -R scripts/mutations/m3968-*.patch
+diff --git a/apps/dice-web/src/result/log-scroll.ts b/apps/dice-web/src/result/log-scroll.ts
+--- a/apps/dice-web/src/result/log-scroll.ts
++++ b/apps/dice-web/src/result/log-scroll.ts
+@@ -38,3 +38,3 @@
+   const row = rows.find((candidate) => candidate.id === anchor.rowId);
+-  if (row === undefined) return Math.max(0, rows[rows.length - 1]?.top ?? 0);
++  if (row === undefined) return 0;
+   return Math.max(0, row.top - anchor.offsetPx);

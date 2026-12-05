@@ -1,0 +1,18 @@
+# 変異 3954: dice-tray-compacts-while-rolling
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 全部が止まるのを待たずに、転がっている間も slot を詰め直す（転がっている盤の slot が別の振りの到着で動く）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3954-*.patch
+# 復元: git apply -R scripts/mutations/m3954-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -127,3 +127,3 @@
+   let placed: readonly PlacedTray[] = live;
+-  if (nothingRolling) {
++  if (nothingRolling || true) {
+     if (live.length === 0) {

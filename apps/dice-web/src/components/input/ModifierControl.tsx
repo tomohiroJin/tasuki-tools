@@ -21,7 +21,7 @@ export function ModifierControl({ draft, onShift }: ModifierControlProps) {
   const downBlock = modifierBlockOf(draft, -1);
   const modifier = draft.spec.modifier;
   return (
-    <section className="dice-block ui-stack ui-stack--tight" aria-labelledby={headingId}>
+    <section className="dice-block ui-stack ui-stack--tight" data-slot="dice-modifier" aria-labelledby={headingId}>
       <h2 id={headingId} className="dice-block-heading">
         {MODIFIER_LABEL}
       </h2>

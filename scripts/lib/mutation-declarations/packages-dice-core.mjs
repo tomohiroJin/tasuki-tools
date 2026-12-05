@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3930_3979 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -166,5 +166,85 @@ export const PKG_MUTATIONS = [
     pkg: "packages/dice-core",
     tests: ["tests/notation.test.ts"],
     note: RESERVED_3830_3899 + " " + "#725。長い文字列を読まずに拒む守りが消え、正規表現に長い入力が渡る。",
+  },
+  {
+    id: 3930,
+    label: "集計を 2 個以上の面だけでなく 1 個の面にも出す（count >= 2 の条件を 1 にする）",
+    patch: "m3930-dice-summary-counts-single-die-groups.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/summary.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。1 個しか無い面にも、平均・中央値・最大・最小が出て、意味の無い集計の行が並ぶ。",
+  },
+  {
+    id: 3931,
+    label: "集計を面ごとにまとめず、全部のダイスを 1 つの組にする（面の違うダイスの値が混ざる）",
+    patch: "m3931-dice-summary-groups-all-sides-together.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/summary.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。3D6+1D20 の集計に D20 の値が混ざり、面ごとの平均・最大が嘘になる。",
+  },
+  {
+    id: 3932,
+    label: "集計の平均を四捨五入でなく切り捨てにする（Math.round を Math.floor にする）",
+    patch: "m3932-dice-summary-mean-floors.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/summary.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。平均が小数第 1 位で 0.1 低く出る。",
+  },
+  {
+    id: 3933,
+    label: "偶数個の中央値を、中の 2 つの平均でなく大きい方の 1 つにする",
+    patch: "m3933-dice-summary-median-takes-upper-middle.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/summary.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。2D6 の 3・4 の中央値が 3.5 でなく 4 になる。",
+  },
+  {
+    id: 3934,
+    label: "集計の並べ替えを数の大小でなく文字の並びにする（.sort((a, b) => a - b) を .sort() にする）",
+    patch: "m3934-dice-summary-sorts-as-text.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/summary.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。D100 のような 2 桁・3 桁の値で、最大・最小・中央値が文字の順で決まって外れる。",
+  },
+  {
+    id: 3935,
+    label: "値が欠けたダイスがあるとき、空を返さず欠けたダイスを飛ばして集計する",
+    patch: "m3935-dice-summary-skips-missing-values.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/summary.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。他人の伏せた振りに一部の値が載ってくると、その値から集計が出て伏せた出目が漏れる。",
+  },
+  {
+    id: 3936,
+    label: "カットインの判定を 2 個以上でなく 1 個の振りからにする（dice.length < 2 を < 1 にする）",
+    patch: "m3936-dice-cut-in-fires-for-single-die.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/cut-in.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。1D6 の 6 だけで「全部最大」のカットインが出る。",
+  },
+  {
+    id: 3937,
+    label: "ゾロ目を、全部最大・全部 1 より先に判定する",
+    patch: "m3937-dice-cut-in-doubles-before-extremes.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/cut-in.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。2D6 の 6・6 が「ゾロ目」になり、いちばん珍しい「全部最大」が出ない。",
+  },
+  {
+    id: 3938,
+    label: "ゾロ目の判定で、ダイスの面が同じかを見ない",
+    patch: "m3938-dice-cut-in-doubles-ignores-sides.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/cut-in.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。1D6 と 1D8 の 3・3 のように面が違うのに、ゾロ目のカットインが出る。",
+  },
+  {
+    id: 3939,
+    label: "カットインの判定で、値が欠けたダイスがあるとき null を返さず、欠けたダイスを飛ばして判定する",
+    patch: "m3939-dice-cut-in-skips-missing-values.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/cut-in.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。他人の伏せた振り（値が全部欠けている）が「ゾロ目」と判定され、当たったことが漏れる。",
   },
 ];

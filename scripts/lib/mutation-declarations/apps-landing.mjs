@@ -10,6 +10,7 @@ import {
   RESERVED_2600_2629,
   RESERVED_3640_3669,
   RESERVED_3830_3899,
+  RESERVED_4010_4029,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
 } from "./reservations.mjs";
@@ -36,7 +37,7 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/room-choice-layout.test.tsx"],
     note:
-      "#91 PR 2。`whereLabel` が `TOOLS.find` によるツール ID 引きをやめ、" +
+      "#91 PR 2。`whereLabel` が `toolNameOf`（表の ID 引き）をやめ、" +
       "`['timer', 'poker']` という古い並び順の添字で名前を引くようになる。この表に" +
       "お題ツールは無いので `indexOf('topic')` が -1 になり、`TOOLS[-1]` は undefined で" +
       "名前の代わりに生の ID「topic」が出る（「Topic Board」と出ない）。",
@@ -756,5 +757,61 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/hub/return-to-tool.test.ts"],
     note: RESERVED_3830_3899 + " " + "#725。URL を直接開いてダイスに入った人が、玄関で名乗ってもダイスへ戻らず玄関に残る。",
+  },
+  {
+    id: 4010,
+    label: "道具の名前を ID で引く関数が、札に載せない道具（dice）を探さない",
+    patch: "m4010-tool-name-of-ignores-off-hand.patch",
+    pkg: "apps/landing",
+    tests: ["tests/tools.test.ts"],
+    note: RESERVED_4010_4029 + " " + "#725。ダイスに居る人が、玄関の名簿で「Dice」でなく生の綴り「dice」と出る。",
+  },
+  {
+    id: 4011,
+    label: "玄関の whereLabel が、知らない綴りを名簿から隠す（生の綴りで出さない）",
+    patch: "m4011-where-label-hides-unknown.patch",
+    pkg: "apps/landing",
+    tests: ["tests/room-choice-layout.test.tsx"],
+    note: RESERVED_4010_4029 + " " + "#725。増えた道具（古い玄関が知らない綴り）に居る人が、名簿から黙って消える。",
+  },
+  {
+    id: 4014,
+    label: "札に載せない道具（dice）の公開パスから末尾の / を外す",
+    patch: "m4014-off-hand-dice-path-no-slash.patch",
+    pkg: "apps/landing",
+    tests: ["tests/tools.test.ts"],
+    note: RESERVED_4010_4029 + " " + "#725。小道具の行き先が行き先の表（`TOOL_DESTINATIONS`）とずれ、配信は末尾の / を前提にしているのでダイスへ入れない。",
+  },
+  {
+    id: 4015,
+    label: "玄関の小道具（Dice）のリンクから、ルームコード（?room=）を外す",
+    patch: "m4015-prop-href-without-room.patch",
+    pkg: "apps/landing",
+    tests: ["tests/room-choice-prop.test.tsx"],
+    note: RESERVED_4010_4029 + " " + "#725。小道具から入るとルームが無く、名乗りからやり直しになる。",
+  },
+  {
+    id: 4016,
+    label: "玄関の小道具（Dice）のリンクが、ルームコードを encodeURIComponent に通さない",
+    patch: "m4016-prop-href-not-encoded.patch",
+    pkg: "apps/landing",
+    tests: ["tests/room-choice-prop.test.tsx"],
+    note: RESERVED_4010_4029 + " " + "#725。コードに記号が入ると行き先の URL が壊れ、別のルームや不在の画面へ着く。",
+  },
+  {
+    id: 4017,
+    label: "玄関の小道具（Dice）を、札の一覧（ul.hand）の中に置く",
+    patch: "m4017-prop-inside-hand-list.patch",
+    pkg: "apps/landing",
+    tests: ["tests/room-choice-prop.test.tsx"],
+    note: RESERVED_4010_4029 + " " + "#725。小道具が札の並びの一員になり、段の割り方・扇の傾き・配る演出に巻き込まれる。",
+  },
+  {
+    id: 4018,
+    label: "玄関の札の割り方（handPlacements）に、札に載せない道具の数も渡す",
+    patch: "m4018-hand-placements-count-off-hand.patch",
+    pkg: "apps/landing",
+    tests: ["tests/room-choice-hub-arrangement.test.tsx"],
+    note: RESERVED_4010_4029 + " " + "#725。札は 7 枚のままなのに 8 枚の割り方になり、段の端の印・始まりの列がずれて扇が崩れる。",
   },
 ];

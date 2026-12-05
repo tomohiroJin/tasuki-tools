@@ -1,13 +1,37 @@
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RollView } from '@tasuki/dice-core';
 import { RollLog } from '../src/components/RollLog';
 import { COLOR_NAMES } from '../src/copy';
-import { LOG_EMPTY, SECRET_ROLL_TEXT, TOTAL_LABEL } from '../src/copy-result';
+import {
+  CUTIN_ALL_MAX,
+  CUTIN_ALL_MIN,
+  CUTIN_DOUBLES,
+  LOG_EMPTY,
+  LOG_HEADING,
+  LOG_SCROLL_LABEL,
+  REVEAL_BUTTON,
+  REVEAL_CONFIRM_NO,
+  REVEAL_CONFIRM_YES,
+  SECRET_ROLL_TEXT,
+  TOTAL_LABEL,
+} from '../src/copy-result';
 import { hiddenRoll, rollView } from './support/dice-states';
 
-function renderLog(rolls: RollView[], over: Partial<{ since: number; reducedMotion: boolean; you: string }> = {}) {
-  return render(<RollLog rolls={rolls} you={over.you ?? 'p1'} sinceReceivedMs={over.since ?? 0} reducedMotion={over.reducedMotion ?? false} />);
+function renderLog(
+  rolls: RollView[],
+  over: Partial<{ since: number; reducedMotion: boolean; you: string; canOperate: boolean; onReveal: (rollId: string) => void }> = {},
+) {
+  return render(
+    <RollLog
+      rolls={rolls}
+      you={over.you ?? 'p1'}
+      sinceReceivedMs={over.since ?? 0}
+      reducedMotion={over.reducedMotion ?? false}
+      canOperate={over.canOperate ?? true}
+      onReveal={over.onReveal ?? (() => undefined)}
+    />,
+  );
 }
 
 /**
@@ -116,8 +140,177 @@ describe('RollLog', () => {
     expect(screen.getByRole('listitem', { name: /ゆう/ })).toHaveTextContent(`${TOTAL_LABEL} 8`);
   });
 
+  describe('集計と印（1 回の振りの中。見えている行にだけ）', () => {
+    const dice = (sides: 6 | 20, values: number[]) => values.map((value) => ({ sides, color: 'ruby' as const, value }));
+    const sixes = (over: Partial<RollView> = {}) =>
+      rollView({ id: 's', expr: '2D6', dice: dice(6, [6, 6]), modifier: 0, total: 12, elapsedMs: 1000, ...over });
+    const other = { id: 'p2', name: 'ゆう' };
+
+    it('Given 自分の 3D6 の 4・4・5 / When 止まる / Then 行に「D6 3 個: 平均 4.3・中央値 4・最大 5・最小 4」', () => {
+      renderLog([rollView({ expr: '3D6', dice: dice(6, [4, 4, 5]), modifier: 0, total: 13, elapsedMs: 0 })], { since: 1000 });
+      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent('D6 3つ: 平均 4.3・中間値 4・最大 5・最少 4');
+    });
+
+    it('Given 面が 1 個だけの振り / When 見る / Then 集計は出ない', () => {
+      const { container } = renderLog([rollView({ expr: '1D6', dice: dice(6, [4]), modifier: 0, total: 4, elapsedMs: 1000 })]);
+      expect(container.querySelector('.dice-entry-stats')).toBeNull();
+    });
+
+    it('Given 他人の伏せた未公開の振りに値が載っている / When 止まる / Then 集計も印も DOM に無い', () => {
+      const { container } = renderLog([sixes({ by: other, secret: true, revealed: false })]);
+      expect(container.querySelector('.dice-entry-stats')).toBeNull();
+      expect(container.querySelector('.dice-entry-mark')).toBeNull();
+      expect(container.innerHTML).not.toContain(CUTIN_ALL_MAX);
+      expect(container.innerHTML).not.toMatch(/平均|最大|data-kind/);
+    });
+
+    it('Given 値の無い他人の伏せた振り / When 止まる / Then 集計も印も DOM に無い', () => {
+      const { container } = renderLog([hiddenRoll({ elapsedMs: 800 })], { since: 5000 });
+      expect(container.querySelector('.dice-entry-stats')).toBeNull();
+      expect(container.querySelector('.dice-entry-mark')).toBeNull();
+    });
+
+    it('Given 自分の伏せた未公開の 2D6 の 6・6 / When 止まる / Then 行に「全部最大」の印が出る', () => {
+      renderLog([sixes({ secret: true, revealed: false })]);
+      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MAX);
+    });
+
+    it('Given 公開された他人の 2D6 の 3・3 / When 見る / Then 「ゾロ目」の印が出る', () => {
+      renderLog([sixes({ by: other, secret: true, revealed: true, dice: dice(6, [3, 3]), total: 6 })]);
+      expect(screen.getByRole('listitem', { name: /ゆう/ })).toHaveTextContent(CUTIN_DOUBLES);
+    });
+
+    it('Given 2D6 の 1・1 / When 見る / Then 「全部 1」の印が出る', () => {
+      renderLog([sixes({ dice: dice(6, [1, 1]), total: 2 })]);
+      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MIN);
+    });
+
+    it('Given 判定に当たらない振り / When 見る / Then 印は出ない', () => {
+      const { container } = renderLog([sixes({ dice: dice(6, [2, 5]), total: 7 })]);
+      expect(container.querySelector('.dice-entry-mark')).toBeNull();
+    });
+
+    it('Given 集計のある行 / When 見る / Then 出目と合計の要素（.dice-entry-value・.dice-entry-total）は出目ごとの数と合計だけを持つ', () => {
+      const { container } = renderLog([rollView({ expr: '3D6', dice: dice(6, [4, 4, 5]), modifier: 0, total: 13, elapsedMs: 1000 })]);
+      expect([...container.querySelectorAll('.dice-entry-value')].map((el) => el.textContent)).toEqual(['4', '4', '5']);
+      expect(container.querySelector('.dice-entry-total')?.textContent).toBe(`${TOTAL_LABEL} 13`);
+    });
+  });
+
   it('Given 修正値が負 / When 見る / Then 符号つきで出る', () => {
     renderLog([rollView({ modifier: -2, total: 5, expr: '2D6-2', elapsedMs: 1000 })]);
     expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent('-2');
+  });
+
+  describe('スクロールする領域', () => {
+    it('Given ログ / When 見る / Then 名前がちょうど「ログ」の region は 1 つで、その中に名前「ログの一覧」・tabindex 0 の領域', () => {
+      renderLog([rollView({ elapsedMs: 1000 })]);
+      const logs = screen.getAllByRole('region', { name: LOG_HEADING });
+      expect(logs).toHaveLength(1);
+      const scroll = within(logs[0]!).getByRole('region', { name: LOG_SCROLL_LABEL });
+      expect(scroll).toHaveAttribute('tabindex', '0');
+      expect(within(scroll).getByRole('listitem', { name: /あや/ })).toBeInTheDocument();
+    });
+
+    it('Given 振りが無い / When 見る / Then 空の文言も領域の中にあり、領域は残る', () => {
+      renderLog([]);
+      expect(within(screen.getByRole('region', { name: LOG_SCROLL_LABEL })).getByText(LOG_EMPTY)).toBeInTheDocument();
+    });
+
+    describe('読んでいる位置', () => {
+      // jsdom は配置を持たない。各行の高さを 100px として、DOM の順に積んだ位置を返す
+      const defineLayout = () => {
+        Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+          configurable: true,
+          get(this: HTMLElement) {
+            return this.dataset.roll === undefined ? 0 : [...(this.parentElement?.children ?? [])].indexOf(this) * 100;
+          },
+        });
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+          configurable: true,
+          get(this: HTMLElement) {
+            return this.dataset.roll === undefined ? 0 : 100;
+          },
+        });
+      };
+      afterEach(() => {
+        Reflect.deleteProperty(HTMLElement.prototype, 'offsetTop');
+        Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight');
+      });
+      const at = (id: string, extra: Partial<RollView> = {}) => rollView({ id, elapsedMs: 1000, ...extra });
+      const scrollTo = (region: HTMLElement, scrollTop: number) => {
+        Object.defineProperty(region, 'scrollTop', { configurable: true, writable: true, value: scrollTop });
+        fireEvent.scroll(region);
+      };
+
+      it('Given 2 行目を読んでいる / When 上に新しい行が足される / Then 見えている先頭の行の位置が動かない', () => {
+        defineLayout();
+        const { rerender } = renderLog([at('a'), at('b'), at('c')]);
+        const region = screen.getByRole('region', { name: LOG_SCROLL_LABEL });
+        // 新しい順 c・b・a。b は top 100。150 まで読み進めると b が先頭で、上へ 50 はみ出している
+        scrollTo(region, 150);
+        rerender(
+          <RollLog rolls={[at('a'), at('b'), at('c'), at('d')]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />,
+        );
+        // d が先頭に入り、b の top は 200。同じ位置（50 はみ出し）に合わせる
+        expect(region.scrollTop).toBe(250);
+      });
+
+      it('Given いちばん上を見ている / When 新しい行が足される / Then 位置は 0 のまま（新しい行が見える）', () => {
+        defineLayout();
+        const { rerender } = renderLog([at('a'), at('b')]);
+        const region = screen.getByRole('region', { name: LOG_SCROLL_LABEL });
+        scrollTo(region, 0);
+        rerender(<RollLog rolls={[at('a'), at('b'), at('c')]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+        expect(region.scrollTop).toBe(0);
+      });
+    });
+  });
+
+  describe('みんなに見せる（伏せ振りの公開）', () => {
+    const mine = (over: Partial<RollView> = {}) => rollView({ secret: true, revealed: false, elapsedMs: 1000, ...over });
+
+    it('Given 自分の伏せた未公開の止まった振り / When 見せる→見せる / Then その振りの id で onReveal を呼ぶ', () => {
+      const onReveal = vi.fn();
+      renderLog([mine()], { onReveal });
+      fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+      expect(onReveal).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
+      expect(onReveal).toHaveBeenCalledExactlyOnceWith('r1');
+    });
+
+    it('Given 確かめを開く / When やめる / Then 送らず、フォーカスは「みんなに見せる」へ戻る', () => {
+      const onReveal = vi.fn();
+      renderLog([mine()], { onReveal });
+      fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+      expect(screen.getByRole('button', { name: REVEAL_CONFIRM_NO })).toHaveFocus();
+      fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_NO }));
+      expect(onReveal).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toHaveFocus();
+    });
+
+    it('Given 他人の伏せた振り・自分の公開済み・伏せていない振り / When 見る / Then 「みんなに見せる」は無い', () => {
+      renderLog([
+        hiddenRoll({ id: 'x', elapsedMs: 1000 }),
+        mine({ id: 'y', revealed: true }),
+        rollView({ id: 'z', elapsedMs: 1000 }),
+        mine({ id: 'w', by: { id: 'p2', name: 'ゆう' }, dice: [{ sides: 6, color: 'ruby', value: 3 }] }),
+      ]);
+      expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
+    });
+
+    it('Given 動きを減らす設定で、自分の伏せた振りが転がっている（行は出ている） / When 見る / Then 「みんなに見せる」は無い。時計が止まる時刻を過ぎると出る', () => {
+      const rolling = mine({ elapsedMs: 0 });
+      const { rerender } = renderLog([rolling], { reducedMotion: true, since: 500 });
+      expect(screen.getByRole('listitem', { name: /あや/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
+      rerender(<RollLog rolls={[rolling]} you="p1" sinceReceivedMs={1000} reducedMotion canOperate onReveal={() => undefined} />);
+      expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeInTheDocument();
+    });
+
+    it('Given 切断中・送信中 / When 見る / Then 「みんなに見せる」は押せない', () => {
+      renderLog([mine()], { canOperate: false });
+      expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeDisabled();
+    });
   });
 });
