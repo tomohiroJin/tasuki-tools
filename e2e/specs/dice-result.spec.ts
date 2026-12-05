@@ -49,6 +49,9 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
 
     // When: 転がっている間は公開の操作が無く、止まると出る
     await roll(page, '2D6+1', { secret: true });
+    // フレームが届いて転がっている（盤が出て「振る」が押せない）ことを先に確かめてから、公開の操作が無いことを見る
+    await expect(trays(page)).toHaveCount(1);
+    await expect(rollButton(page)).toBeDisabled();
     await expect(revealButton(page)).toHaveCount(0);
     const entryA = logEntries(page).first();
     const entryB = logEntries(b).first();
@@ -89,9 +92,9 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
     const b = peer.page;
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
 
-    // When: 転がっている間に、もう 1 人が振る
-    await roll(page, '1D6');
-    await roll(b, '1D6');
+    // When: 転がっている間に、もう 1 人が振る（10D6 は 5 秒転がる。盤は止まって 4 秒残るので、2 人目は 1 人目が閉じる前に振れる）
+    await roll(page, '10D6');
+    await roll(b, '10D6');
 
     // Then: どちらの画面にも盤が 2 つ並び、振った人の名前が出る
     for (const p of [page, b]) {
@@ -101,10 +104,14 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
       await expect(trays(p).filter({ hasText: NAME_B })).toHaveCount(1);
     }
 
-    // Then: 狭い幅（40rem 未満）では最新の 1 つだけ
+    // Then: 狭い幅（40rem 未満）では最新の 1 つだけ。2 人とも転がっている間（B の「振る」が押せない間）に狭め、
+    // 狭める前は広い幅で 2 つだったことを確かめてから見る（時間で 1 つに戻るのと見分ける）
+    await expect(rollButton(b)).toBeDisabled();
+    await expect(trays(b)).toHaveCount(2);
     await b.setViewportSize({ width: 320, height: 800 });
     await expect(trays(b)).toHaveCount(1);
     await expect(stage(b)).toHaveAttribute('data-layout', 'single');
+    await expect(trays(b).filter({ hasText: NAME_B })).toHaveCount(1);
   });
 });
 
@@ -124,13 +131,16 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
     // When
     await roll(page, '2D6');
 
-    // Then: 止まると、両方の画面に層が出て、ログの行に印と 6・6 が出る
-    for (const p of [page, b]) {
-      await expect(cutIn(p, '全部最大')).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-      await expect(cutIn(p, '全部最大').locator('.ui-cutin-sub')).toHaveText(NAME_A);
-      await expect(logEntries(p).first()).toContainText('全部最大');
-      expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
-    }
+    // Then: 止まると、両方の画面に層が出て、ログの行に印と 6・6 が出る。
+    // 層は一定時間で消えるので、2 つの画面の確かめは並べる（片方を見ている間にもう片方の層が消えない）
+    await Promise.all(
+      [page, b].map(async (p) => {
+        await expect(cutIn(p, '全部最大')).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+        await expect(cutIn(p, '全部最大').locator('.ui-cutin-sub')).toHaveText(NAME_A);
+        await expect(logEntries(p).first()).toContainText('全部最大');
+        expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
+      }),
+    );
 
     // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る
     await page.reload();
