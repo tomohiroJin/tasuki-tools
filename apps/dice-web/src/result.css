@@ -99,3 +99,44 @@
 .dice-entry-total {
   font-variant-numeric: tabular-nums lining-nums;
 }
+/* 1 回の振りの中の集計（面ごとの 1 行）と、ゾロ目・全部最大・全部 1 の印（小さな字。色だけに頼らず文字で出す） */
+.dice-entry-stats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+.dice-entry-mark {
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+
+/* ログの行の色の印（項ごと）。色は 6 色のトークンを読み、色の名前（文字）は残す（色だけに頼らない） */
+.dice-entry-die::before {
+  content: '';
+  display: inline-block;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  margin-inline-end: var(--space-1);
+  border-radius: var(--radius-full);
+  background-color: var(--dice-mark);
+}
+.dice-entry-die[data-color='ruby'] {
+  --dice-mark: var(--dice-ruby);
+}
+.dice-entry-die[data-color='sapphire'] {
+  --dice-mark: var(--dice-sapphire);
+}
+.dice-entry-die[data-color='emerald'] {
+  --dice-mark: var(--dice-emerald);
+}
+.dice-entry-die[data-color='amethyst'] {
+  --dice-mark: var(--dice-amethyst);
+}
+.dice-entry-die[data-color='amber'] {
+  --dice-mark: var(--dice-amber);
+}
+.dice-entry-die[data-color='clear'] {
+  --dice-mark: var(--dice-clear);
+}

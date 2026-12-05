@@ -7,10 +7,12 @@
  * - 他人の伏せた未公開の振りは「ふせて振った」と式だけ。出目も合計も DOM に作らない。
  *   判定は `isHiddenRoll`（`total` が無い・または他人の伏せた未公開の振り。誤って値が載っていても出さない）
  */
+import { cutInKindOf } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
 import { COLOR_NAMES, dieLabel } from '../copy';
-import { LOG_EMPTY, LOG_HEADING, SECRET_MARK, SECRET_ROLL_TEXT, TOTAL_LABEL, modifierLabel, rollLabel } from '../copy-result';
+import { CUTIN_TITLES, LOG_EMPTY, LOG_HEADING, SECRET_MARK, SECRET_ROLL_TEXT, TOTAL_LABEL, modifierLabel, rollLabel } from '../copy-result';
 import { isHiddenRoll, isSettled } from '../dice-view';
+import { RollStats } from './result/RollStats';
 
 export interface RollLogProps {
   /** 古い順（サーバーの並び）。表示は新しい順にする */
@@ -23,11 +25,14 @@ export interface RollLogProps {
 }
 
 function Entry({ roll, isHidden }: { roll: RollView; isHidden: boolean }) {
+  // 集計と印は、出目が見えている行にだけ計算して出す（他人の伏せた未公開の行には、値が誤って届いていても出さない）
+  const cutIn = isHidden ? null : cutInKindOf(roll.dice);
   return (
     <li className="dice-entry" data-roll={roll.id} aria-label={rollLabel(roll.by.name, roll.expr)}>
       <p className="dice-entry-head">
         <strong>{roll.by.name}</strong> <span className="dice-entry-expr">{roll.expr}</span>
         {roll.secret && !roll.revealed && !isHidden && <span className="dice-entry-mark"> {SECRET_MARK}</span>}
+        {cutIn !== null && <span className="dice-entry-mark"> {CUTIN_TITLES[cutIn]}</span>}
       </p>
       {isHidden ? (
         <p className="dice-hint">{SECRET_ROLL_TEXT}</p>
@@ -44,6 +49,7 @@ function Entry({ roll, isHidden }: { roll: RollView; isHidden: boolean }) {
             {roll.modifier !== 0 && <span>{modifierLabel(roll.modifier)} </span>}
             {TOTAL_LABEL} {roll.total}
           </p>
+          <RollStats dice={roll.dice} />
         </>
       )}
     </li>

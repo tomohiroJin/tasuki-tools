@@ -4,6 +4,8 @@
  * 共通の文言（見出し・色の名前・面の表記）は `copy.ts`。
  */
 
+import type { DiceCutInKind } from '@tasuki/dice-core';
+
 // ── 盤 ───────────────────────────────────────────────────────
 export const STAGE_LABEL = 'ダイスの数字';
 export const STAGE_EMPTY = 'まだ振られていません';
@@ -22,6 +24,25 @@ export const TOTAL_LABEL = '合計';
 
 /** 修正値の表記（`+1`・`-2`）。0 は出さない呼び出し側の判断 */
 export const modifierLabel = (modifier: number): string => (modifier >= 0 ? `+${modifier}` : `${modifier}`);
+
+/**
+ * 1 回の振りの中の集計の 1 行（面ごと）。`mean`・`median` は `formatStat` の文字列を渡す。
+ * 出す場所は、出目が見えている行だけ（他人の伏せた未公開の行には出さない）
+ */
+export const statsText = (sides: number | string, count: number, mean: string, median: string, max: number, min: number): string =>
+  `D${sides} ${count}つ: 平均 ${mean}・中間値 ${median}・最大 ${max}・最少 ${min}`;
+
+// ── 当たりの印（ログの行・カットインの題）──────────────────────
+// 「個」「央」「小」「目」は書体の base 層に無いので、「つ」「中間値」「最少」「同じ数」に言い換えている
+export const CUTIN_DOUBLES = '同じ数';
+export const CUTIN_ALL_MAX = '全部最大';
+export const CUTIN_ALL_MIN = '全部 1';
+/** 判定の種類（`dice-core` の `cutInKindOf`）ごとの文言 */
+export const CUTIN_TITLES: Record<DiceCutInKind, string> = {
+  'all-max': CUTIN_ALL_MAX,
+  'all-min': CUTIN_ALL_MIN,
+  doubles: CUTIN_DOUBLES,
+};
 
 /** 盤・ログの 1 件の見出し（名前と式） */
 export const rollLabel = (name: string, expr: string): string => `${name} ${expr}`;

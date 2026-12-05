@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { RollView } from '@tasuki/dice-core';
 import { RollLog } from '../src/components/RollLog';
 import { COLOR_NAMES } from '../src/copy';
-import { LOG_EMPTY, SECRET_ROLL_TEXT, TOTAL_LABEL } from '../src/copy-result';
+import { CUTIN_ALL_MAX, CUTIN_ALL_MIN, CUTIN_DOUBLES, LOG_EMPTY, SECRET_ROLL_TEXT, TOTAL_LABEL } from '../src/copy-result';
 import { hiddenRoll, rollView } from './support/dice-states';
 
 function renderLog(rolls: RollView[], over: Partial<{ since: number; reducedMotion: boolean; you: string }> = {}) {
@@ -114,6 +114,63 @@ describe('RollLog', () => {
   it('Given 公開された元・伏せ振り / When 見る / Then ふつうの振りと同じに出目と合計が出る', () => {
     renderLog([rollView({ id: 'x', by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: true, elapsedMs: 1000 })]);
     expect(screen.getByRole('listitem', { name: /ゆう/ })).toHaveTextContent(`${TOTAL_LABEL} 8`);
+  });
+
+  describe('集計と印（1 回の振りの中。見えている行にだけ）', () => {
+    const dice = (sides: 6 | 20, values: number[]) => values.map((value) => ({ sides, color: 'ruby' as const, value }));
+    const sixes = (over: Partial<RollView> = {}) =>
+      rollView({ id: 's', expr: '2D6', dice: dice(6, [6, 6]), modifier: 0, total: 12, elapsedMs: 1000, ...over });
+    const other = { id: 'p2', name: 'ゆう' };
+
+    it('Given 自分の 3D6 の 4・4・5 / When 止まる / Then 行に「D6 3 個: 平均 4.3・中央値 4・最大 5・最小 4」', () => {
+      renderLog([rollView({ expr: '3D6', dice: dice(6, [4, 4, 5]), modifier: 0, total: 13, elapsedMs: 0 })], { since: 1000 });
+      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent('D6 3つ: 平均 4.3・中間値 4・最大 5・最少 4');
+    });
+
+    it('Given 面が 1 個だけの振り / When 見る / Then 集計は出ない', () => {
+      const { container } = renderLog([rollView({ expr: '1D6', dice: dice(6, [4]), modifier: 0, total: 4, elapsedMs: 1000 })]);
+      expect(container.querySelector('.dice-entry-stats')).toBeNull();
+    });
+
+    it('Given 他人の伏せた未公開の振りに値が載っている / When 止まる / Then 集計も印も DOM に無い', () => {
+      const { container } = renderLog([sixes({ by: other, secret: true, revealed: false })]);
+      expect(container.querySelector('.dice-entry-stats')).toBeNull();
+      expect(container.querySelector('.dice-entry-mark')).toBeNull();
+      expect(container.innerHTML).not.toContain(CUTIN_ALL_MAX);
+      expect(container.innerHTML).not.toMatch(/平均|最大|data-kind/);
+    });
+
+    it('Given 値の無い他人の伏せた振り / When 止まる / Then 集計も印も DOM に無い', () => {
+      const { container } = renderLog([hiddenRoll({ elapsedMs: 800 })], { since: 5000 });
+      expect(container.querySelector('.dice-entry-stats')).toBeNull();
+      expect(container.querySelector('.dice-entry-mark')).toBeNull();
+    });
+
+    it('Given 自分の伏せた未公開の 2D6 の 6・6 / When 止まる / Then 行に「全部最大」の印が出る', () => {
+      renderLog([sixes({ secret: true, revealed: false })]);
+      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MAX);
+    });
+
+    it('Given 公開された他人の 2D6 の 3・3 / When 見る / Then 「ゾロ目」の印が出る', () => {
+      renderLog([sixes({ by: other, secret: true, revealed: true, dice: dice(6, [3, 3]), total: 6 })]);
+      expect(screen.getByRole('listitem', { name: /ゆう/ })).toHaveTextContent(CUTIN_DOUBLES);
+    });
+
+    it('Given 2D6 の 1・1 / When 見る / Then 「全部 1」の印が出る', () => {
+      renderLog([sixes({ dice: dice(6, [1, 1]), total: 2 })]);
+      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MIN);
+    });
+
+    it('Given 判定に当たらない振り / When 見る / Then 印は出ない', () => {
+      const { container } = renderLog([sixes({ dice: dice(6, [2, 5]), total: 7 })]);
+      expect(container.querySelector('.dice-entry-mark')).toBeNull();
+    });
+
+    it('Given 集計のある行 / When 見る / Then 出目と合計の要素（.dice-entry-value・.dice-entry-total）は出目ごとの数と合計だけを持つ', () => {
+      const { container } = renderLog([rollView({ expr: '3D6', dice: dice(6, [4, 4, 5]), modifier: 0, total: 13, elapsedMs: 1000 })]);
+      expect([...container.querySelectorAll('.dice-entry-value')].map((el) => el.textContent)).toEqual(['4', '4', '5']);
+      expect(container.querySelector('.dice-entry-total')?.textContent).toBe(`${TOTAL_LABEL} 13`);
+    });
   });
 
   it('Given 修正値が負 / When 見る / Then 符号つきで出る', () => {
