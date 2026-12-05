@@ -1,6 +1,6 @@
 --- a/apps/landing/src/index.css
 +++ b/apps/landing/src/index.css
-@@ -201,7 +201,7 @@
+@@ -655,7 +655,7 @@
  @container hub-tools (width >= 64.5rem) {
    .hand {
      /* 札 1 枚 = 列 2 本 + 間 1 つ = 15rem */
@@ -8,4 +8,4 @@
 +    grid-template-columns: repeat(8, calc((12.5rem - var(--space-5)) / 2));
      gap: var(--space-5);
      justify-content: center;
-   }
+     /* 小道具（下の `.hub-prop`）が次の行に来るので、札の並びは 2 行目・1 列目に置く */
