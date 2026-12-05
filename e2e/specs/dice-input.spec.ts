@@ -1,0 +1,223 @@
+/**
+ * ダイスの入力（#725 の入力の PR）。**ボタンが主役で、記法は近道**。
+ *
+ * - `@core` — ボタンだけで色ちがいの 2 つの項を組んで振ると、両方のログに 2 つの色の名前が出ること。
+ *   **本番にダイスが入った後の `pnpm e2e:prod` が見る前提**（`dice.spec.ts` と同じ。タグは describe の題の先頭）。
+ * - タグ無し — 記法との行き来・選ぶだけの組み合わせ・上限で押せなくなる理由・色の組み合わせの記憶・狭い幅の帯・押せる大きさ（`local` 専用）。
+ *
+ * 凍結した `dice.spec.ts`・`support/dice.ts` は変えず、補助は `support/dice-input.ts`。ルームは `support/dice.ts` で作る。
+ * ログの行は止まってから出る（待ちは固定の sleep でなく、行が出るのを待つ）。出目は乱数なので値は見ず、色の名前と式を見る。
+ */
+import { expect, test } from '../fixtures/test';
+import { expectFieldsAtLeast16px } from '../support/a11y';
+import { expectDockPinned, expectScreen, scrollToBottom } from '../support/buttons';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, rollButton, secretCheckbox } from '../support/dice';
+import {
+  addDice,
+  addDieButton,
+  expectTabTargetClearOfDock,
+  inputDock,
+  modifierUpButton,
+  presetButton,
+  termColorSelect,
+  variantButton,
+} from '../support/dice-input';
+
+const NAME_A = 'e2e-input-a';
+const NAME_B = 'e2e-input-b';
+
+/** 転がりが止まるまでの余裕を含めた待ち。 */
+const SETTLE_TIMEOUT_MS = 10_000;
+
+/**
+ * @requirements #725 設計 §4.2・§4.9・§12.2（ボタンだけで色ちがいの項を組める）
+ */
+test.describe('@core ダイスの入力はボタンだけで色ちがいの項を組んで振れる', () => {
+  test('Given 2 人が同じルーム / When 片方がボタンだけでルビーの 2D6 と、色ちがいで足したサファイアの 2D6 を組んで振る / Then 欄は 2D6+2D6 で、両方のログにルビーとサファイアの 2 つの色の名前が出る', async ({
+    page,
+    openPeer,
+  }) => {
+    // Given
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('dice-input-b');
+    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+
+    // When: 欄に打たず、ボタンだけで組む（足す 2 回 → 色ちがいで足す → 足す 1 回で、その色ちがいの項が 2 つになる）
+    await addDice(page, 6, 2);
+    await variantButton(page, 1, '2D6').click();
+    await addDice(page, 6, 1);
+    await expect(notationInput(page)).toHaveValue('2D6+2D6');
+    await rollButton(page).click();
+
+    // Then: 止まったら両方のログに、4 つのダイスと 2 つの色の名前が出る
+    for (const viewer of [page, peer.page]) {
+      await expect(logEntries(viewer).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      await expect(logEntries(viewer).first().locator('.dice-entry-die')).toHaveCount(4);
+      await expect(logRegion(viewer)).toContainText('ルビー');
+      await expect(logRegion(viewer)).toContainText('サファイア');
+    }
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.2（記法との行き来・選ぶだけの組み合わせ）
+ */
+test.describe('ダイスの入力は記法・選ぶだけの組み合わせ・色の選択が同じ 1 つの式を指す', () => {
+  test('Given 記法で 2D6+1D4 を打ち、並びで D4 の項の色をアメジストにする / When 振る / Then ログの D4 はアメジスト', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    await notationInput(page).fill('2D6+1D4');
+    await termColorSelect(page, 2, '1D4').selectOption('amethyst');
+
+    // When
+    await rollButton(page).click();
+
+    // Then
+    await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(page).first().locator('.dice-entry-die[data-color="amethyst"]')).toContainText('D4 アメジスト');
+    await expect(logEntries(page).first().locator('.dice-entry-die')).toHaveCount(3);
+  });
+
+  test('Given よく使う式の 2D6 / When 押してそのまま振る / Then 両方のログに 2D6 の行が出る', async ({ page, openPeer }) => {
+    // Given
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('dice-input-b');
+    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+
+    // When
+    await presetButton(page, '2D6').click();
+    await expect(notationInput(page)).toHaveValue('2D6');
+    await rollButton(page).click();
+
+    // Then
+    for (const viewer of [page, peer.page]) {
+      await expect(logEntries(viewer).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      await expect(logEntries(viewer).first().locator('.dice-entry-expr')).toHaveText('2D6');
+    }
+  });
+
+  test('Given ボタンで 2D6 と色ちがいの 2D6 を組み、並びで色をアンバーとエメラルドにして振った / When 開き直して、ボタンだけで同じ押し方をする / Then 並びはアンバーの 2D6 とエメラルドの 2D6', async ({
+    page,
+  }) => {
+    // Given: 既定の順（ルビー・サファイア）と違う色にして振る
+    await createRoomAndOpenDice(page, NAME_A);
+    await addDice(page, 6, 2);
+    await termColorSelect(page, 1, '2D6').selectOption('amber');
+    await variantButton(page, 1, '2D6').click();
+    await termColorSelect(page, 2, '1D6').selectOption('emerald');
+    await addDice(page, 6, 1);
+    await expect(notationInput(page)).toHaveValue('2D6+2D6');
+    await rollButton(page).click();
+    await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(rollButton(page)).toBeEnabled();
+
+    // When: 開き直して、同じ押し方をする（色は選び直さない）
+    await page.reload();
+    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+    await addDice(page, 6, 2);
+    await variantButton(page, 1, '2D6').click();
+    await addDice(page, 6, 1);
+
+    // Then: 覚えた色の組み合わせに戻る（1 番の 2D6 と 2 番の 2D6 は名前で 1 つずつに決まる）
+    await expect(notationInput(page)).toHaveValue('2D6+2D6');
+    await expect(termColorSelect(page, 1, '2D6')).toHaveValue('amber');
+    await expect(termColorSelect(page, 2, '2D6')).toHaveValue('emerald');
+  });
+
+  test('Given 色ちがいの 2D6+2D6（ルビーとエメラルド） / When 欄を 2D6+2 まで消してから 2D6+2D6 まで 1 字ずつ打ち直す / Then 色はルビーとエメラルドのまま', async ({
+    page,
+  }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    await notationInput(page).fill('2D6+2D6');
+    await termColorSelect(page, 2, '2D6').selectOption('emerald');
+
+    // When: 後ろから 1 字ずつ消し（2D6+2 は「2D6 に修正値 +2」と読める）、打ち直す
+    await notationInput(page).press('End');
+    for (let i = 0; i < 2; i += 1) await notationInput(page).press('Backspace');
+    await expect(notationInput(page)).toHaveValue('2D6+2');
+    await expect(termColorSelect(page, 2, '2D6')).toHaveCount(0);
+    await notationInput(page).pressSequentially('D6');
+
+    // Then
+    await expect(notationInput(page)).toHaveValue('2D6+2D6');
+    await expect(termColorSelect(page, 1, '2D6')).toHaveValue('ruby');
+    await expect(termColorSelect(page, 2, '2D6')).toHaveValue('emerald');
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.2（上限に達したら押せなくして理由を出す）
+ */
+test.describe('ダイスの入力は押せないボタンの理由を押す前に出す', () => {
+  test('Given 10D6 を組む / When D6 の足すを見る / Then 押せず、理由の一言が見える', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    await notationInput(page).fill('10D6');
+
+    // When / Then: 押せず、押す前に読める理由（aria-describedby の先）が個数の上限を言う。上限の数は画面から読む（ここに写さない）
+    const add = addDieButton(page, 6);
+    // 押せない姿は `disabled` でなく `aria-disabled`（押してもフォーカスが落ちず、理由が読まれる）
+    await expect(add).toHaveAttribute('aria-disabled', 'true');
+    await expect(add).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+    // 押しても何も起きない（式は 10D6 のまま）・フォーカスも残る
+    await add.focus();
+    await add.click({ force: true });
+    await expect(notationInput(page)).toHaveValue('10D6');
+    await expect(add).toBeFocused();
+    await expect(page.locator('.dice-reason').filter({ hasText: 'ダイスは 1 回に' }).first()).toBeVisible();
+    // 押せない間も、式は読めるままで振れる
+    await expect(rollButton(page)).toBeEnabled();
+  });
+
+  test('Given 開いた直後 / When 修正値の +1 を見る / Then 押せず、理由の一言が見える', async ({ page }) => {
+    // Given / When
+    await createRoomAndOpenDice(page, NAME_A);
+
+    // Then
+    const up = modifierUpButton(page);
+    await expect(up).toHaveAttribute('aria-disabled', 'true');
+    await expect(up).toHaveAccessibleDescription('先にダイスを選んでください');
+    await expect(page.locator('.dice-reason').filter({ hasText: '先にダイスを選んでください' }).first()).toBeVisible();
+    // 押しても何も起きない（修正値は 0 のまま）
+    await up.click({ force: true });
+    await expect(page.locator('[data-slot="dice-modifier-value"]')).toHaveText('0');
+
+    // ダイスを選ぶと押せる
+    await addDice(page, 6, 1);
+    await expect(up).not.toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.2（「振る」を目立たせ、狭い幅では帯を下端に留める）・#316（押せる大きさ）
+ */
+test.describe('ダイスの入力の帯は狭い幅で下端に留まり、押せる操作は大きさを満たす', () => {
+  test('Given 320px / When 入力の区画を下へスクロールする / Then 帯が下端に留まり、最下部で中身を隠さない', async ({ page }) => {
+    // Given: 低い画面（入力の区画はスクロールが要る高さ）
+    await page.setViewportSize({ width: 320, height: 460 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await addDice(page, 6, 1);
+    const dock = inputDock(page);
+    await expect(dock).toBeVisible();
+
+    // Then
+    await expectDockPinned(page, dock, 'ダイスの入力（320）', page.locator('.dice-form'));
+    await expectTabTargetClearOfDock(page, dock, secretCheckbox(page), 'ダイスの入力（320）');
+  });
+
+  test('Given 入力の区画 / When 320・768・1280・1920 で測る / Then 押せる操作は 44px 以上で重ならず、欄の字は 16px 以上', async ({ page }) => {
+    // Given: 項が 1 つある状態（色の選択まで描かれる）で測る
+    await createRoomAndOpenDice(page, NAME_A);
+    await presetButton(page, '2D6').click();
+    await expect(termColorSelect(page, 1, '2D6')).toBeVisible();
+    // 狭い幅の帯は画面の下端に留まり、先頭の位置では帯の下に潜る操作（足し引きの行など）と箱が重なって見える。
+    // 帯が中身を隠さない最下部（`expectDockPinned` が見る状態）へ送ってから測る。幅・対象・下限は緩めない
+    await page.setViewportSize({ width: 320, height: 900 });
+    await scrollToBottom(page);
+
+    // Then: 部品のボタンの契約（素のボタンが無い・主は帯の最後）と、4 つの幅での当たり・重なり・溢れ
+    await expectScreen(page, 'ダイスの入力', 20, { scope: '.dice-form' });
+    await expectFieldsAtLeast16px(page);
+  });
+});

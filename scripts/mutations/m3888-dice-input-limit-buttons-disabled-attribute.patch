@@ -1,0 +1,64 @@
+# 変異 3888: dice-input-limit-buttons-disabled-attribute
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 上限で押せなくなるボタンが `disabled` になり、押した瞬間にフォーカスが落ちて、理由が読まれない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3888-*.patch
+# 復元: git apply -R scripts/mutations/m3888-*.patch
+diff --git a/apps/dice-web/src/components/input/FaceButtons.tsx b/apps/dice-web/src/components/input/FaceButtons.tsx
+--- a/apps/dice-web/src/components/input/FaceButtons.tsx
++++ b/apps/dice-web/src/components/input/FaceButtons.tsx
+@@ -38,7 +38,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                 type="button"
+                 className="ui-button ui-button--secondary ui-button--sm"
+                 aria-label={removeLabel(sides)}
+-                aria-disabled={count === 0 ? 'true' : undefined}
++                disabled={count === 0}
+                 onClick={() => {
+                   if (count > 0) onRemove(sides);
+                 }}
+@@ -50,7 +50,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                 className="ui-button ui-button--secondary ui-button--sm"
+                 aria-label={addLabel(sides)}
+                 aria-describedby={block === null ? undefined : reasonId}
+-                aria-disabled={block !== null ? 'true' : undefined}
++                disabled={block !== null}
+                 onClick={() => {
+                   if (block === null) onAdd(sides);
+                 }}
+diff --git a/apps/dice-web/src/components/input/ModifierControl.tsx b/apps/dice-web/src/components/input/ModifierControl.tsx
+--- a/apps/dice-web/src/components/input/ModifierControl.tsx
++++ b/apps/dice-web/src/components/input/ModifierControl.tsx
+@@ -29,7 +29,7 @@ export function ModifierControl({ draft, onShift }: ModifierControlProps) {
+         <button
+           type="button"
+           className="ui-button ui-button--secondary ui-button--sm"
+-          aria-disabled={downBlock !== null ? 'true' : undefined}
++          disabled={downBlock !== null}
+           aria-describedby={downBlock === null ? undefined : reasonId}
+           onClick={() => {
+             if (downBlock === null) onShift(-1);
+@@ -43,7 +43,7 @@ export function ModifierControl({ draft, onShift }: ModifierControlProps) {
+         <button
+           type="button"
+           className="ui-button ui-button--secondary ui-button--sm"
+-          aria-disabled={upBlock !== null ? 'true' : undefined}
++          disabled={upBlock !== null}
+           aria-describedby={upBlock === null ? undefined : reasonId}
+           onClick={() => {
+             if (upBlock === null) onShift(1);
+diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
+--- a/apps/dice-web/src/components/input/DicePreview.tsx
++++ b/apps/dice-web/src/components/input/DicePreview.tsx
+@@ -94,7 +94,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={variantLabel(index + 1, expr)}
+                   aria-describedby={block === null ? undefined : reasonId}
+-                  aria-disabled={block !== null ? 'true' : undefined}
++                  disabled={block !== null}
+                   onClick={() => {
+                     // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない
+                     if (block !== null) return;

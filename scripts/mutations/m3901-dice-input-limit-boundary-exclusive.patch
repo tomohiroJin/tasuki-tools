@@ -1,0 +1,22 @@
+# 変異 3901: dice-input-limit-boundary-exclusive
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 足した後の個数が上限ちょうど（10 個）でも足せないことにする（> を >= に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3901-*.patch
+# 復元: git apply -R scripts/mutations/m3901-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -60,7 +60,7 @@ const physicalOne = (sides: DiceSides): number => (sides === 100 ? 2 : 1);
+  * 両方に当たるときは、利用者が数えている個数の理由を出す。
+  */
+ function blockOfAddingOne(draft: Draft, sides: DiceSides): AddBlock | null {
+-  return physicalCountOf(draft.spec) + physicalOne(sides) > MAX_PHYSICAL_DICE ? 'too-many-dice' : null;
++  return physicalCountOf(draft.spec) + physicalOne(sides) >= MAX_PHYSICAL_DICE ? 'too-many-dice' : null;
+ }
+ 
+ /**

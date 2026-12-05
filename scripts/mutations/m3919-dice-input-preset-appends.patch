@@ -1,0 +1,22 @@
+# 変異 3919: dice-input-preset-appends
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-presets.test.ts
+#
+# #725 選ぶだけの組み合わせが、式を置き換えず、いまの式の後ろへ足し込む。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3919-*.patch
+# 復元: git apply -R scripts/mutations/m3919-*.patch
+diff --git a/apps/dice-web/src/input/presets.ts b/apps/dice-web/src/input/presets.ts
+--- a/apps/dice-web/src/input/presets.ts
++++ b/apps/dice-web/src/input/presets.ts
+@@ -23,7 +23,7 @@ export const PRESETS: readonly Preset[] = [
+ export function applyPreset(draft: Draft, preset: Preset): Draft {
+   const color = draft.faceColors[preset.sides]?.[0] ?? defaultColorAt(0);
+   return {
+-    spec: { terms: [{ count: preset.count, sides: preset.sides, color }], modifier: 0 },
++    spec: { terms: [...draft.spec.terms, { count: preset.count, sides: preset.sides, color }], modifier: 0 },
+     faceColors: draft.faceColors,
+     usedColors: draft.usedColors,
+   };

@@ -1,0 +1,22 @@
+# 変異 3900: dice-input-d100-counted-as-one
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 足すときの個数の数え方で、D100 を 2 個でなく 1 個と数える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3900-*.patch
+# 復元: git apply -R scripts/mutations/m3900-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -47,7 +47,7 @@
+ export type ModifierBlock = 'no-dice' | 'modifier-max' | 'modifier-min';
+
+ /** 物理のダイス 1 個ぶんの数え方（D100 は 10 の位と 1 の位で 2 個） */
+-const physicalOne = (sides: DiceSides): number => (sides === 100 ? 2 : 1);
++const physicalOne = (sides: DiceSides): number => (sides === 100 ? 1 : 1);
+
+ /**
+  * 1 個足した後に個数の上限を超えるか。

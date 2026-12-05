@@ -1,0 +1,22 @@
+# 変異 3922: dice-input-stored-unknown-sides-kept
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-face-color-items.test.ts
+#
+# #725 端末から読んだ項目の面が DICE_SIDES の外でも（数なら）採る（知らない面を捨てない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3922-*.patch
+# 復元: git apply -R scripts/mutations/m3922-*.patch
+diff --git a/apps/dice-web/src/input/face-color-items.ts b/apps/dice-web/src/input/face-color-items.ts
+--- a/apps/dice-web/src/input/face-color-items.ts
++++ b/apps/dice-web/src/input/face-color-items.ts
+@@ -10,7 +10,7 @@
+
+ const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+-const isSides = (x: unknown): x is DiceSides => DICE_SIDES.some((s) => s === x);
++const isSides = (x: unknown): x is DiceSides => typeof x === 'number';
+
+ const isColor = (x: unknown): x is DiceColor => DICE_COLORS.some((c) => c === x);
+

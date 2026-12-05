@@ -1,0 +1,22 @@
+# 変異 3920: dice-input-form-column-grows-with-content
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 振る欄（.dice-form）の列を minmax(0, 1fr) でなく 1fr にする（子の最小幅で列が広がり、狭い幅で帯ごと横に溢れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3920-*.patch
+# 復元: git apply -R scripts/mutations/m3920-*.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -7,7 +7,7 @@
+ .dice-form {
+   display: grid;
+   /* 列は箱の幅に収める（暗黙の auto の列だと、子の最小幅に合わせて広がり、狭い幅で帯ごと横に溢れる） */
+-  grid-template-columns: minmax(0, 1fr);
++  grid-template-columns: 1fr;
+   gap: var(--space-3);
+ }
+ .dice-field {

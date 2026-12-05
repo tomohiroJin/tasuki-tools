@@ -1,0 +1,22 @@
+# 変異 3907: dice-input-add-ignores-remembered-color
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 面を足したときの色を、覚えた並びの 1 つ目でなく既定の順にする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3907-*.patch
+# 復元: git apply -R scripts/mutations/m3907-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -84,7 +84,7 @@
+       terms.map((t, i) => (i === at ? { ...t, count: t.count + 1 } : t)),
+     );
+   }
+-  const color = draft.faceColors[sides]?.[0] ?? defaultColorAt(terms.length);
++  const color = defaultColorAt(terms.length);
+   return withTerms(draft, [...terms, { count: 1, sides, color }]);
+ }
+

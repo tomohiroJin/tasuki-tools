@@ -1,0 +1,22 @@
+# 変異 3885: dice-input-color-label-without-nth
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 同じ式の項が並ぶと、色の選択が同じ名前で 2 つできて、読み上げで区別できない（名前に項の番目を入れない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3885-*.patch
+# 復元: git apply -R scripts/mutations/m3885-*.patch
+diff --git a/apps/dice-web/src/copy-input.ts b/apps/dice-web/src/copy-input.ts
+--- a/apps/dice-web/src/copy-input.ts
++++ b/apps/dice-web/src/copy-input.ts
+@@ -24,7 +24,7 @@ export const addLabel = (sides: number): string => `D${sides} を 1 つ足す`;
+ export const removeLabel = (sides: number): string => `D${sides} を 1 つへらす`;
+ /** 同じ式の項が並んでも名前が重ならないよう、項の番目（1 始まり）を入れる */
+ // 「目」は base 層の外なので「番」で言う
+-export const termColorLabel = (nth: number, expr: string): string => `${nth} 番の ${expr} のいろ`;
++export const termColorLabel = (nth: number, expr: string): string => `${expr} のいろ`;
+ /** 見える字（`VARIANT_BUTTON`）をそのまま含める（WCAG 2.5.3）。続けて、どの項かを言う */
+ export const variantLabel = (nth: number, expr: string): string => `${VARIANT_BUTTON}（${nth} 番の ${expr}）`;
+ /** 面の行のボタンの見える字（読み上げの名前は `addLabel`・`removeLabel`） */
