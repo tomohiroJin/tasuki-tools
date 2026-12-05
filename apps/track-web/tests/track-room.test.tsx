@@ -65,6 +65,9 @@ import {
   NOTIFY_BUTTON,
   NOTIFY_DENIED_TEXT,
   NOTIFY_UNAVAILABLE_TEXT,
+  NOTIFY_STATE_OFF,
+  NOTIFY_STATE_ON,
+  notifyConditionText,
   UNDO_BUTTON,
   UNDO_NOTE_AWAY,
   UNNAMED_NAME,
@@ -1278,6 +1281,52 @@ describe('止め忘れの通知', () => {
     expect(localStorage.getItem(NOTIFY_PREFERENCE_KEY)).toBe('1');
   });
 
+  /** 通知の条件の文（入の間だけ出る） */
+  const conditionText = (): string => notifyConditionText(LONG_RUNNING_NOTICE_MS / MIN);
+
+  it('Given 既定（切） / When 画面を描く / Then ボタンに「切」の字が見え、通知の条件の文は出ない', () => {
+    renderRoom(runningTrack(LONG_NOW - 1000));
+    const toggle = button(NOTIFY_BUTTON);
+    expect(within(toggle).getByText(NOTIFY_STATE_OFF)).toBeInTheDocument();
+    expect(within(toggle).queryByText(NOTIFY_STATE_ON)).toBeNull();
+    expect(screen.queryByText(conditionText())).toBeNull();
+    expect(toggle.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('Given 切 / When 押して許可が下りる / Then ボタンに「入」の字が見え、通知が出る条件（90 分・タブを見ていないとき）をボタンの説明として示す', async () => {
+    await enable();
+    const toggle = button(NOTIFY_BUTTON);
+    expect(within(toggle).getByText(NOTIFY_STATE_ON)).toBeInTheDocument();
+    expect(within(toggle).queryByText(NOTIFY_STATE_OFF)).toBeNull();
+    const condition = screen.getByText(conditionText());
+    expect(conditionText()).toContain(`${LONG_RUNNING_NOTICE_MS / MIN} 分`);
+    expect(conditionText()).toContain('タブを見ていない');
+    expect(toggle.getAttribute('aria-describedby')).toBe(condition.id);
+    expect(condition.id).not.toBe('');
+  });
+
+  it('Given 入 / When もう一度押す / Then 「切」の字に戻り、条件の文を下げ、端末の設定を消す（許可は求め直さない）', async () => {
+    await enable();
+    fireEvent.click(button(NOTIFY_BUTTON));
+    const toggle = button(NOTIFY_BUTTON);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(within(toggle).getByText(NOTIFY_STATE_OFF)).toBeInTheDocument();
+    expect(screen.queryByText(conditionText())).toBeNull();
+    expect(toggle.hasAttribute('aria-describedby')).toBe(false);
+    expect(localStorage.getItem(NOTIFY_PREFERENCE_KEY)).toBeNull();
+    expect(requested).toBe(1);
+  });
+
+  it('Given 状態の字 / When ボタンの名前を読む / Then 名前は入・切で変わらない（状態は aria-pressed が伝え、字は目に見せるだけ）', async () => {
+    renderRoom(runningTrack(LONG_NOW - 1000));
+    expect(screen.getByRole('button', { name: NOTIFY_BUTTON, exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await act(async () => {
+      fireEvent.click(button(NOTIFY_BUTTON));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('button', { name: NOTIFY_BUTTON, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('Given 許可が拒まれた / When 押す / Then 入にならず、拒まれたことを知らせる', async () => {
     nextAnswer = 'denied';
     renderRoom(runningTrack(LONG_NOW - 1000));
@@ -1377,6 +1426,9 @@ describe('止め忘れの通知', () => {
     localStorage.setItem(NOTIFY_PREFERENCE_KEY, '1');
     renderRoom(runningTrack(LONG_NOW - 1000));
     expect(button(NOTIFY_BUTTON)).toHaveAttribute('aria-pressed', 'true');
+    // 開き直しても、押して入にしたときと同じ表示（「入」の字と条件の文）
+    expect(within(button(NOTIFY_BUTTON)).getByText(NOTIFY_STATE_ON)).toBeInTheDocument();
+    expect(screen.getByText(conditionText())).toBeInTheDocument();
   });
 
   it('Given 入を覚えたが許可が取り消された / When 画面を開く / Then 切として読む', () => {

@@ -230,6 +230,46 @@ test.describe('@core うちわけは全員の画面で同じ内訳を積み上�
     await expect(switchPanel(page).getByRole('button', { name: '切り替える', exact: true })).toBeVisible();
   });
 
+  test('Given 通知を許可したブラウザ / When 「長く続いたら通知する」を押して開き直し、もう一度押す / Then 入・切が字と押した状態で示され、入の間は通知が出る条件を示し、開き直しても入のまま（#720）', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    // 前に許可した端末を写す（許可の確認が出ない＝押した結果は画面にしか出ない。#720 で利用者が「何も起きない」と見た状況）
+    test.skip(browserName === 'webkit', 'WebKit は通知の許可を付けられない（grantPermissions が notifications を受けない）');
+    await openTrackTool(page, 'e2e-track-notify');
+    await context.grantPermissions(['notifications'], { origin: new URL(page.url()).origin });
+    const toggle = page.getByRole('button', { name: '長く続いたら通知する', exact: true });
+    const condition = page.getByText('同じ作業や休憩が 90 分続き、このタブを見ていないときに通知します。', { exact: true });
+
+    // 既定は切: 字は「切」・条件の文は無い
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toggle).toContainText('切');
+    await expect(condition).toHaveCount(0);
+
+    // When: 押す → 入（字・押した状態・条件の文が変わる）
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toContainText('入');
+    await expect(condition).toBeVisible();
+    // 見た目も変わる（色だけでなく、印が塗られる）
+    const markFill = () => toggle.locator('.track-notify-mark').evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await markFill(), '入の印は塗られる').not.toBe('rgba(0, 0, 0, 0)');
+
+    // 開き直しても入のまま（同じ表示）
+    await page.reload();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toContainText('入');
+    await expect(condition).toBeVisible();
+
+    // もう一度押す → 切（字・押した状態・条件の文が戻る）
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toggle).toContainText('切');
+    await expect(condition).toHaveCount(0);
+    expect(await markFill(), '切の印は枠だけ').toBe('rgba(0, 0, 0, 0)');
+  });
+
   test('Given 計測中のうちわけ / When ページが非表示になってすぐ表に戻る / Then 計測は続いて離れていたときの問いかけは出ず、通知の設定は切のまま', async ({ page }) => {
     // Given: 計測中（90 分と 10 分の実時間は待てない。条件に当たる側は `apps/track-web` の単体が持つ）。
     // 受信フレームの記録は、玄関へ入る前に始める（最初のハンドシェイクの後に始めても、取り直しの返事は拾えるが、揃えておく）
