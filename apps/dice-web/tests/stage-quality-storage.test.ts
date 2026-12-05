@@ -1,7 +1,7 @@
 /**
  * 舞台の品質の記憶（#725 3D の Task 5）。偽の `Storage` で端末 I/O を見る。
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, loadStageQuality, saveStageQuality } from '../src/storage/stage-quality';
 
 /** 最小の偽の保存先 */
@@ -90,6 +90,18 @@ describe('舞台の品質の記憶', () => {
   it("Given 保存先が無い（null） / When 読む・書く / Then 'crystal'・false", () => {
     expect(loadStageQuality(null)).toBe('crystal');
     expect(saveStageQuality('lite', null)).toBe(false);
+  });
+
+  it("Given window.localStorage の取得そのものが投げる環境 / When 引数なしで読む・書く / Then 'crystal'・false で、例外を出さない", () => {
+    const denied = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    try {
+      expect(loadStageQuality()).toBe('crystal');
+      expect(saveStageQuality('lite')).toBe(false);
+    } finally {
+      denied.mockRestore();
+    }
   });
 
   it('Given 書いた値 / When 保存の中身を見る / Then 品質の 1 語（crystal か lite の文字列）だけ', () => {
