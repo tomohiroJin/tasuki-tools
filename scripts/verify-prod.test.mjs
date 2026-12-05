@@ -164,10 +164,11 @@ describe("verify-prod の確かめ", () => {
     assert.match(r.stdout, /NG\s+timer/);
   });
 
-  test("手元の dist に index.html に載らない塊があり、配信が返さなければ、名指しして exit 1（偽の木と偽の配信）", () => {
+  test("入口の js が指す塊（index.html に載らない）を配信が返さなければ、名指しして exit 1（偽の木と偽の配信）", () => {
     const lazy = "assets/DiceStage3D-CCCC3333.js";
     const r = runFixture({
       tweak: ({ root }) => {
+        fs.writeFileSync(path.join(root, "apps/timer-web/dist", JS), "import(`./DiceStage3D-CCCC3333.js`)");
         fs.writeFileSync(path.join(root, "apps/timer-web/dist", lazy), "export {}");
       },
     });
@@ -181,12 +182,23 @@ describe("verify-prod の確かめ", () => {
     const lazy = "assets/DiceStage3D-CCCC3333.js";
     const r = runFixture({
       tweak: ({ root, pages }) => {
+        fs.writeFileSync(path.join(root, "apps/timer-web/dist", JS), "import(`./DiceStage3D-CCCC3333.js`)");
         fs.writeFileSync(path.join(root, "apps/timer-web/dist", lazy), "export {}");
         pages[`${BASE}/timer/${lazy}`] = { status: 200, contentType: "text/javascript", body: "export {}" };
       },
     });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /遅延読み込みの塊 1 本/);
+  });
+
+  test("手元の dist に前のビルドの js が残り、入口がそれを指さなければ、取りに行かず exit 0", () => {
+    const r = runFixture({
+      tweak: ({ root }) => {
+        fs.writeFileSync(path.join(root, "apps/timer-web/dist", "assets/DiceStage3D-OLD00000.js"), "export {}");
+      },
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /OLD00000|遅延読み込みの塊/);
   });
 
   test("手元の dist/assets が無ければ「一致」と出さず exit 1", () => {
