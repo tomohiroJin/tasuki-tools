@@ -111,6 +111,42 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、ふ�
   });
 });
 
+/**
+ * @requirements #725（直接 URL から入った人が、玄関で名乗ったあとダイスへ戻る）
+ */
+test.describe('@core ダイスの URL を直接開いた人は、玄関で名乗るとダイスへ戻る', () => {
+  test('Given あかりがルームを作った / When ルームに入ったことのない人が /dice/?room=CODE を直接開いて玄関で名乗る / Then ダイスの同じルームへ戻り、振った出目があかりの画面にも届く', async ({
+    page,
+    openPeer,
+  }) => {
+    // Given
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const code = new URL(inviteUrl).searchParams.get('room');
+    if (code === null || code === '') throw new Error(`参加用 URL にルームのコードが無い: ${inviteUrl}`);
+    // ルームに入ったことのない新しいブラウザの文脈
+    const peer = await openPeer('dice-direct');
+    const b = peer.page;
+
+    // When: 復帰の組を持たないまま、ダイスの URL を直接開く → 玄関の参加画面へ送られる
+    await b.goto(`/dice/?room=${encodeURIComponent(code)}`);
+    await expect.poll(() => new URL(b.url()).pathname, { message: '玄関へ送り返される' }).toBe('/');
+    await b.getByLabel('あなたの名前').fill(NAME_B);
+    await b.getByRole('button', { name: '参加する' }).click();
+
+    // Then: ダイスの同じルームへ戻る
+    await expect.poll(() => new URL(b.url()).pathname, { message: 'ダイスの公開パスへ戻る' }).toBe('/dice/');
+    await expect.poll(() => new URL(b.url()).searchParams.get('room'), { message: '戻り先の room' }).toBe(code);
+    await expect(b.getByRole('heading', { level: 1, name: 'ダイス', exact: true })).toBeVisible();
+    await expect(rollButton(b)).toBeEnabled();
+
+    // Then: 振ると、あかりの画面にも同じ行が届く
+    await roll(b, '1D6');
+    await expect(logEntries(b).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(page).first()).toContainText(NAME_B);
+  });
+});
+
 test.describe('ダイスの画面の回帰', () => {
   test('Given Caddy 越しの /dice/ / When 開いて振る / Then コンソールに CSP の違反もエラーも出ない', async ({ page, consoleWatcher }) => {
     // Given / When
