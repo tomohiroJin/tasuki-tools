@@ -88,6 +88,15 @@
   text-align: center;
 }
 
+/* 押せないボタンは `disabled` でなく `aria-disabled="true"`（押した瞬間にフォーカスが落ちない）。
+   `packages/ui` の無効の見た目は `:disabled` にだけ当たるので、同じ姿をここで当てる（押し込みと hover の明るさも止める） */
+.dice-form .ui-button[aria-disabled='true'] {
+  filter: grayscale(0.6) brightness(0.75);
+  cursor: not-allowed;
+  transform: none;
+  background: transparent;
+}
+
 /* これから振るダイス（振る前の確かめ）。静止した札を並べる。**色の印はこの中にだけ当てる**（盤の札・ログの出目は結果の持ち物） */
 .dice-preview-term {
   display: flex;

@@ -73,7 +73,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
                 <span className="dice-preview-expr">{expr}</span>
                 <select
                   className="ui-select"
-                  aria-label={termColorLabel(expr)}
+                  aria-label={termColorLabel(index + 1, expr)}
                   value={term.color}
                   ref={(node) => {
                     if (node === null) selects.current.delete(index);
@@ -92,10 +92,12 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
                 <button
                   type="button"
                   className="ui-button ui-button--secondary ui-button--sm"
-                  aria-label={variantLabel(term.sides)}
+                  aria-label={variantLabel(index + 1, expr)}
                   aria-describedby={block === null ? undefined : reasonId}
-                  disabled={block !== null}
+                  aria-disabled={block !== null ? 'true' : undefined}
                   onClick={() => {
+                    // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない
+                    if (block !== null) return;
                     pendingFocus.current = index + 1;
                     onVariant(index);
                   }}

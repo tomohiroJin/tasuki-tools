@@ -134,6 +134,12 @@ function addDice(sides: number, times: number): void {
   for (let i = 0; i < times; i += 1) fireEvent.click(screen.getByRole('button', { name: addLabel(sides) }));
 }
 
+/** 押せない姿か（`disabled` でなく `aria-disabled="true"`。フォーカスを保つため） */
+function isBlocked(button: HTMLElement): boolean {
+  expect(button).toBeEnabled(); // `disabled` 属性は付けない
+  return button.getAttribute('aria-disabled') === 'true';
+}
+
 /** 押せないボタンの理由（aria-describedby の先の文言）。指していなければ null */
 function reasonOf(button: HTMLElement): string | null {
   const id = button.getAttribute('aria-describedby');
@@ -161,15 +167,15 @@ describe('RollForm（ボタンで式を組む）', () => {
     setup();
     addDice(6, MAX_PHYSICAL_DICE);
     const add = screen.getByRole('button', { name: addLabel(6) });
-    expect(add).toBeDisabled();
+    expect(isBlocked(add)).toBe(true);
     expect(reasonOf(add)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
   });
 
   it('Given 4D100+1D6 / When 見る / Then D100 は押せず、D6 は押せる（10 個ちょうど）', () => {
     const { input } = setup();
     fireEvent.change(input, { target: { value: '4D100+1D6' } });
-    expect(screen.getByRole('button', { name: addLabel(100) })).toBeDisabled();
-    expect(screen.getByRole('button', { name: addLabel(6) })).toBeEnabled();
+    expect(isBlocked(screen.getByRole('button', { name: addLabel(100) }))).toBe(true);
+    expect(isBlocked(screen.getByRole('button', { name: addLabel(6) }))).toBe(false);
   });
 
   it('Given 2D6 / When 欄を "2D6+1D4" に書き換える / Then D4 の個数は 1 になり、これから振るダイスに D4 の札が 1 枚増える', () => {
@@ -203,7 +209,7 @@ describe('RollForm（ボタンで式を組む）', () => {
   it('Given 2D6 の項の色の選択 / When サファイアを選んで振る / Then terms の color は sapphire', () => {
     const { onRoll, button } = setup();
     addDice(6, 2);
-    fireEvent.change(screen.getByLabelText(termColorLabel('2D6')), { target: { value: 'sapphire' } });
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '2D6')), { target: { value: 'sapphire' } });
     fireEvent.click(button);
     expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'sapphire' }], modifier: 0 }, false);
     expect(screen.getAllByText(COLOR_NAMES.sapphire).length).toBeGreaterThan(0);
@@ -212,7 +218,7 @@ describe('RollForm（ボタンで式を組む）', () => {
   it('Given D6 を 2 回 / When 2D6 の行の「色ちがいで足す」→ D6 を 1 回 → 振る / Then 赤の 2D6 と青の 2D6 で、式の欄は "2D6+2D6"', () => {
     const { onRoll, input, button } = setup();
     addDice(6, 2);
-    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(1, '2D6') }));
     addDice(6, 1);
     expect(input).toHaveValue('2D6+2D6');
     fireEvent.click(button);
@@ -231,25 +237,39 @@ describe('RollForm（ボタンで式を組む）', () => {
   it('Given 色ちがいで足した / When 見る / Then フォーカスは新しい項の色の選択へ移る', () => {
     setup();
     addDice(6, 1);
-    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
-    const selects = screen.getAllByLabelText(termColorLabel('1D6'));
-    expect(selects).toHaveLength(2);
-    expect(selects[1]).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(1, '1D6') }));
+    expect(screen.getByLabelText(termColorLabel(1, '1D6'))).toBeInTheDocument();
+    expect(screen.getByLabelText(termColorLabel(2, '1D6'))).toHaveFocus();
   });
 
-  it('Given 10D6 / When 見る / Then 「色ちがいで足す」は disabled で、aria-describedby の先に個数の上限の一言', () => {
+  it('Given 同じ式の項が並ぶ（2D6+2D6） / When 色の選択と「色ちがいで足す」を名前で引く / Then どちらも項ごとに 1 つだけ（名前が重ならず、見える字を含む）', () => {
+    const { input } = setup();
+    fireEvent.change(input, { target: { value: '2D6+2D6' } });
+    for (const nth of [1, 2]) {
+      expect(screen.getAllByLabelText(termColorLabel(nth, '2D6'))).toHaveLength(1);
+      const variant = screen.getAllByRole('button', { name: variantLabel(nth, '2D6') });
+      expect(variant).toHaveLength(1);
+      // 見える字を、読み上げの名前が含む（WCAG 2.5.3）
+      expect(variant[0]?.getAttribute('aria-label')).toContain(VARIANT_BUTTON);
+      expect(variant[0]).toHaveTextContent(VARIANT_BUTTON);
+    }
+    expect(termColorLabel(1, '2D6')).not.toBe(termColorLabel(2, '2D6'));
+    expect(variantLabel(1, '2D6')).not.toBe(variantLabel(2, '2D6'));
+  });
+
+  it('Given 10D6 / When 見る / Then 「色ちがいで足す」は aria-disabled で、aria-describedby の先に個数の上限の一言', () => {
     setup();
     addDice(6, MAX_PHYSICAL_DICE);
-    const variant = screen.getByRole('button', { name: variantLabel(6) });
+    const variant = screen.getByRole('button', { name: variantLabel(1, '10D6') });
     expect(variant).toHaveTextContent(VARIANT_BUTTON);
-    expect(variant).toBeDisabled();
+    expect(isBlocked(variant)).toBe(true);
     expect(reasonOf(variant)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
   });
 
-  it('Given 開いた直後（項が無い） / When 見る / Then 修正値の +1・-1 は disabled で、aria-describedby の先に「先にダイスを選んでください」', () => {
+  it('Given 開いた直後（項が無い） / When 見る / Then 修正値の +1・-1 は aria-disabled で、aria-describedby の先に「先にダイスを選んでください」', () => {
     setup();
     const up = screen.getByRole('button', { name: MODIFIER_UP_TEXT });
-    expect(up).toBeDisabled();
+    expect(isBlocked(up)).toBe(true);
     expect(reasonOf(up)).toBe(MODIFIER_NO_DICE);
     expect(reasonOf(screen.getByRole('button', { name: '-1' }))).toBe(MODIFIER_NO_DICE);
   });
@@ -267,7 +287,7 @@ describe('RollForm（ボタンで式を組む）', () => {
     const { input } = setup();
     fireEvent.change(input, { target: { value: '1D6+999' } });
     const up = screen.getByRole('button', { name: MODIFIER_UP_TEXT });
-    expect(up).toBeDisabled();
+    expect(isBlocked(up)).toBe(true);
     expect(reasonOf(up)).toContain('999');
   });
 
@@ -287,7 +307,7 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(input).toHaveValue('1D6');
     fireEvent.click(screen.getByRole('button', { name: removeLabel(6) }));
     expect(input).toHaveValue('');
-    expect(screen.getByRole('button', { name: removeLabel(6) })).toBeDisabled();
+    expect(isBlocked(screen.getByRole('button', { name: removeLabel(6) }))).toBe(true);
   });
 
   it('Given よく使う式 / When 2D6 を押してそのまま振る / Then 式を置き換えて振る', () => {
@@ -346,7 +366,7 @@ describe('RollForm（色の並びを覚える）', () => {
   it('Given D6 をサファイアにして振る / When 開き直す / Then D6 を足すとサファイア', () => {
     const { button } = setup();
     addDice(6, 1);
-    fireEvent.change(screen.getByLabelText(termColorLabel('1D6')), { target: { value: 'sapphire' } });
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '1D6')), { target: { value: 'sapphire' } });
     fireEvent.click(button);
     const again = reopen();
     addDice(6, 1);
@@ -357,9 +377,9 @@ describe('RollForm（色の並びを覚える）', () => {
   it('Given 2D6 amber + 2D6 emerald を振った / When 開き直して D6 を 2 回・色ちがいで足す・D6 を 1 回 / Then terms は amber の 2D6 と emerald の 2D6', () => {
     const { onRoll, button } = setup();
     addDice(6, 2);
-    fireEvent.change(screen.getByLabelText(termColorLabel('2D6')), { target: { value: 'amber' } });
-    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
-    fireEvent.change(screen.getAllByLabelText(termColorLabel('1D6'))[0] as HTMLElement, { target: { value: 'emerald' } });
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '2D6')), { target: { value: 'amber' } });
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(1, '2D6') }));
+    fireEvent.change(screen.getByLabelText(termColorLabel(2, '1D6')), { target: { value: 'emerald' } });
     addDice(6, 1);
     fireEvent.click(button);
     expect(onRoll).toHaveBeenCalledWith(
@@ -374,7 +394,7 @@ describe('RollForm（色の並びを覚える）', () => {
     );
     const again = reopen();
     addDice(6, 2);
-    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(1, '2D6') }));
     addDice(6, 1);
     fireEvent.click(again.button);
     expect(again.onRoll).toHaveBeenCalledWith(
@@ -392,7 +412,7 @@ describe('RollForm（色の並びを覚える）', () => {
   it('Given 並びで色を変えただけ / When 開き直す / Then 覚えていない', () => {
     setup();
     addDice(6, 1);
-    fireEvent.change(screen.getByLabelText(termColorLabel('1D6')), { target: { value: 'sapphire' } });
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '1D6')), { target: { value: 'sapphire' } });
     expect(localStorage.getItem(DICE_COLORS_KEY)).toBeNull();
     const again = reopen();
     addDice(6, 1);
@@ -415,7 +435,7 @@ describe('RollForm（色の並びを覚える）', () => {
     });
     const { onRoll, button } = setup();
     addDice(6, 1);
-    fireEvent.change(screen.getByLabelText(termColorLabel('1D6')), { target: { value: 'amber' } });
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '1D6')), { target: { value: 'amber' } });
     fireEvent.click(button);
     fireEvent.click(screen.getByRole('button', { name: CLEAR_BUTTON_INPUT }));
     addDice(6, 1);
@@ -431,6 +451,158 @@ describe('RollForm（色の並びを覚える）', () => {
     expect(localStorage.getItem(DICE_COLORS_KEY)).toBeNull();
   });
 });
+
+/** @requirements #725 設計 §12.2（欄を打ち直す途中で、色ちがいの組の色が失われない） */
+describe('RollForm（欄を 1 字ずつ打ち直す）', () => {
+  const typeInto = typeNotation;
+  const colorOf = (nth: number, expr: string): string => (screen.getByLabelText(termColorLabel(nth, expr)) as HTMLSelectElement).value;
+
+  it('Given ルビーの 2D6 とエメラルドに変えた 2D6 / When 欄を後ろから 1 字ずつ消して 2D6+2 を通り、1 字ずつ打って 2D6+2D6 に戻す / Then 色はルビーとエメラルドのまま', () => {
+    const { onRoll, input, button } = setup();
+    typeInto(input, '2D6+2D6');
+    fireEvent.change(screen.getByLabelText(termColorLabel(2, '2D6')), { target: { value: 'emerald' } });
+    expect(input).toHaveValue('2D6+2D6');
+    for (const step of ['2D6+2D', '2D6+2', '2D6+', '2D6+2']) typeInto(input, step);
+    // 2D6+2 は「2D6 に修正値 +2」と読める（エメラルドの項は式から消える）
+    expect(screen.queryByLabelText(termColorLabel(2, '2D6'))).not.toBeInTheDocument();
+    expect(colorOf(1, '2D6')).toBe('ruby');
+    for (const step of ['2D6+2D', '2D6+2D6']) typeInto(input, step);
+    expect(colorOf(1, '2D6')).toBe('ruby');
+    expect(colorOf(2, '2D6')).toBe('emerald');
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith(
+      {
+        terms: [
+          { count: 2, sides: 6, color: 'ruby' },
+          { count: 2, sides: 6, color: 'emerald' },
+        ],
+        modifier: 0,
+      },
+      false,
+    );
+  });
+
+  it('Given 2D6 を組んでいる / When 欄を 2D にして振る / Then onRoll は呼ばれず、古い式（2D6）も送らず、理由が出る', () => {
+    const { onRoll, input, button } = setup();
+    addDice(6, 2);
+    typeInto(input, '2D');
+    fireEvent.click(button);
+    expect(onRoll).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('ダイスの式が読めません');
+    expect(localStorage.getItem(DICE_COLORS_KEY)).toBeNull();
+  });
+});
+
+/** @requirements #725 設計 §12.2（押せなくなる瞬間にフォーカスを失わず、理由を読ませる） */
+describe('RollForm（上限で押せなくなってもフォーカスが残る）', () => {
+  /** クリックの前にフォーカスを置く（ブラウザでは押すとボタンにフォーカスが移る） */
+  const press = (button: HTMLElement): void => {
+    button.focus();
+    fireEvent.click(button);
+  };
+
+  it('Given 9D6 / When 10 個目を足す / Then 「足す」にフォーカスが残り、理由が aria-describedby の先に出て、もう一度押しても 10 個のまま', () => {
+    const { input } = setup();
+    addDice(6, MAX_PHYSICAL_DICE - 1);
+    const add = screen.getByRole('button', { name: addLabel(6) });
+    press(add);
+    expect(input).toHaveValue(`${MAX_PHYSICAL_DICE}D6`);
+    expect(add).toHaveFocus();
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(reasonOf(add)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
+    press(add);
+    expect(input).toHaveValue(`${MAX_PHYSICAL_DICE}D6`);
+    expect(add).toHaveFocus();
+  });
+
+  it('Given 1D6 / When D6 を 0 個にする / Then 「へらす」にフォーカスが残り、もう一度押しても式は空のまま', () => {
+    const { input } = setup();
+    addDice(6, 1);
+    const remove = screen.getByRole('button', { name: removeLabel(6) });
+    press(remove);
+    expect(input).toHaveValue('');
+    expect(remove).toHaveFocus();
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    press(remove);
+    expect(input).toHaveValue('');
+    expect(remove).toHaveFocus();
+  });
+
+  it('Given 1D6+998 / When +1 で 999 にする / Then 「+1」にフォーカスが残り、理由が出て、もう一度押しても 999 のまま', () => {
+    const { input } = setup();
+    typeNotation(input, '1D6+998');
+    const up = screen.getByRole('button', { name: MODIFIER_UP_TEXT });
+    press(up);
+    expect(input).toHaveValue('1D6+999');
+    expect(up).toHaveFocus();
+    expect(up).toHaveAttribute('aria-disabled', 'true');
+    expect(reasonOf(up)).toContain('999');
+    press(up);
+    expect(input).toHaveValue('1D6+999');
+    expect(up).toHaveFocus();
+  });
+
+  it('Given 1D6-998 / When -1 で -999 にする / Then 「-1」にフォーカスが残り、もう一度押しても -999 のまま', () => {
+    const { input } = setup();
+    typeNotation(input, '1D6-998');
+    const down = screen.getByRole('button', { name: '-1' });
+    press(down);
+    expect(input).toHaveValue('1D6-999');
+    expect(down).toHaveFocus();
+    expect(down).toHaveAttribute('aria-disabled', 'true');
+    expect(reasonOf(down)).toContain('999');
+    press(down);
+    expect(input).toHaveValue('1D6-999');
+    expect(down).toHaveFocus();
+  });
+
+  it('Given 9D6 / When 「色ちがいで足す」で 10 個目を足す / Then 新しい項の色の選択へフォーカスが移り、上限になった項の「色ちがいで足す」は押しても何も起きない', () => {
+    const { input } = setup();
+    addDice(6, MAX_PHYSICAL_DICE - 1);
+    press(screen.getByRole('button', { name: variantLabel(1, `${MAX_PHYSICAL_DICE - 1}D6`) }));
+    expect(input).toHaveValue(`${MAX_PHYSICAL_DICE - 1}D6+1D6`);
+    expect(screen.getByLabelText(termColorLabel(2, '1D6'))).toHaveFocus();
+    const variant = screen.getByRole('button', { name: variantLabel(2, '1D6') });
+    expect(variant).toHaveAttribute('aria-disabled', 'true');
+    expect(reasonOf(variant)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
+    press(variant);
+    expect(input).toHaveValue(`${MAX_PHYSICAL_DICE - 1}D6+1D6`);
+    expect(variant).toHaveFocus();
+  });
+
+  it('Given 9D6+1D6（上限） / When 1 番の項の押せない「色ちがいで足す」を押す / Then フォーカスはそのまま（2 番の色の選択へ移らない）', () => {
+    const { input } = setup();
+    typeNotation(input, `${MAX_PHYSICAL_DICE - 1}D6+1D6`);
+    const variant = screen.getByRole('button', { name: variantLabel(1, `${MAX_PHYSICAL_DICE - 1}D6`) });
+    press(variant);
+    expect(variant).toHaveFocus();
+    expect(input).toHaveValue(`${MAX_PHYSICAL_DICE - 1}D6+1D6`);
+    expect(reasonOf(variant)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
+  });
+
+  it('Given 欄が読めない途中（2D） / When 押せない「へらす」・「+1」・「-1」を押す / Then 欄の文字は書き直されない', () => {
+    const { input } = setup();
+    typeNotation(input, '2D');
+    press(screen.getByRole('button', { name: removeLabel(6) }));
+    expect(input).toHaveValue('2D');
+    press(screen.getByRole('button', { name: MODIFIER_UP_TEXT }));
+    press(screen.getByRole('button', { name: '-1' }));
+    expect(input).toHaveValue('2D');
+  });
+
+  it('Given 10D6 のあと欄が読めない途中（10D6+） / When 押せない「足す」を押す / Then 欄の文字は書き直されない', () => {
+    const { input } = setup();
+    typeNotation(input, `${MAX_PHYSICAL_DICE}D6`);
+    typeNotation(input, `${MAX_PHYSICAL_DICE}D6+`);
+    press(screen.getByRole('button', { name: addLabel(6) }));
+    expect(input).toHaveValue(`${MAX_PHYSICAL_DICE}D6+`);
+  });
+});
+
+/** 欄へ 1 回の入力として文字列を入れる（読めた式は式に反映される） */
+function typeNotation(input: HTMLElement, value: string): void {
+  fireEvent.change(input, { target: { value } });
+}
 
 /** @requirements #725 設計 §4.9（振る前の確かめは式だけから描き、出目を読まない） */
 describe('入力の部品の境', () => {

@@ -10,14 +10,14 @@ export function addDieButton(page: Page, sides: number): Locator {
   return page.getByRole('button', { name: `D${sides} を 1 つ足す`, exact: true });
 }
 
-/** 面の行の「いろちがいで足す」ボタン（項が複数あるときは `nth` で選ぶ）。 */
-export function variantButton(page: Page, sides: number): Locator {
-  return page.getByRole('button', { name: `D${sides} をいろちがいで 1 つ足す`, exact: true });
+/** 項の「いろちがいで足す」ボタン（読み上げの名前は「いろちがいで足す（1 番の 2D6）」。項の番目は 1 始まりで、同じ式の項が並んでも 1 つに決まる）。 */
+export function variantButton(page: Page, nth: number, expr: string): Locator {
+  return page.getByRole('button', { name: `いろちがいで足す（${nth} 番の ${expr}）`, exact: true });
 }
 
-/** 項の色の選択（ラベルは「2D6 のいろ」の形。同じ式の項が並ぶときは `nth` で選ぶ）。 */
-export function termColorSelect(page: Page, expr: string): Locator {
-  return page.getByLabel(`${expr} のいろ`, { exact: true });
+/** 項の色の選択（ラベルは「1 番の 2D6 のいろ」の形。項の番目は 1 始まりで、同じ式の項が並んでも 1 つに決まる）。 */
+export function termColorSelect(page: Page, nth: number, expr: string): Locator {
+  return page.getByLabel(`${nth} 番の ${expr} のいろ`, { exact: true });
 }
 
 /** 修正値の「+1」ボタン。 */

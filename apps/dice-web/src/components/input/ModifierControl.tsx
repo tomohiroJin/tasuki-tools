@@ -1,5 +1,6 @@
 /**
- * 修正値（#725 設計 §12.2）。「-1」「+1」と現在の値。項が無いあいだと ±上限では押せず、理由を出す。
+ * 修正値（#725 設計 §12.2）。「-1」「+1」と現在の値。項が無いあいだと ±上限では押せず（`aria-disabled="true"`・押しても何もしない。
+ * `disabled` にすると押した瞬間にフォーカスが落ちる）、理由を出す。
  * 理由の欄は 1 つ（押せないボタンが `aria-describedby` で同じ欄を指す。押せるのが片方だけのとき、欄は押せない方の理由）。
  */
 import { useId } from 'react';
@@ -28,9 +29,11 @@ export function ModifierControl({ draft, onShift }: ModifierControlProps) {
         <button
           type="button"
           className="ui-button ui-button--secondary ui-button--sm"
-          disabled={downBlock !== null}
+          aria-disabled={downBlock !== null ? 'true' : undefined}
           aria-describedby={downBlock === null ? undefined : reasonId}
-          onClick={() => onShift(-1)}
+          onClick={() => {
+            if (downBlock === null) onShift(-1);
+          }}
         >
           {MODIFIER_DOWN_TEXT}
         </button>
@@ -40,9 +43,11 @@ export function ModifierControl({ draft, onShift }: ModifierControlProps) {
         <button
           type="button"
           className="ui-button ui-button--secondary ui-button--sm"
-          disabled={upBlock !== null}
+          aria-disabled={upBlock !== null ? 'true' : undefined}
           aria-describedby={upBlock === null ? undefined : reasonId}
-          onClick={() => onShift(1)}
+          onClick={() => {
+            if (upBlock === null) onShift(1);
+          }}
         >
           {MODIFIER_UP_TEXT}
         </button>

@@ -1,6 +1,7 @@
 /**
  * 面ごとの個数（#725 設計 §4.2・§12.2）。面ごとに 1 行（面・個数・「へらす」「足す」）。
- * 押せないときは `disabled` にし、行の下の理由の欄に理由を出して `aria-describedby` で指す。
+ * 押せないときは `aria-disabled="true"` にし（`disabled` にすると、押した瞬間にフォーカスが落ちる）、押しても何もしない。
+ * 行の下の理由の欄に理由を出して `aria-describedby` で指す。
  * 理由の欄は文言が無くても 1 行の高さを持つ（出入りで下の部品が動かない）。
  */
 import { useId } from 'react';
@@ -37,8 +38,10 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
                 type="button"
                 className="ui-button ui-button--secondary ui-button--sm"
                 aria-label={removeLabel(sides)}
-                disabled={count === 0}
-                onClick={() => onRemove(sides)}
+                aria-disabled={count === 0 ? 'true' : undefined}
+                onClick={() => {
+                  if (count > 0) onRemove(sides);
+                }}
               >
                 {REMOVE_TEXT}
               </button>
@@ -47,8 +50,10 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
                 className="ui-button ui-button--secondary ui-button--sm"
                 aria-label={addLabel(sides)}
                 aria-describedby={block === null ? undefined : reasonId}
-                disabled={block !== null}
-                onClick={() => onAdd(sides)}
+                aria-disabled={block !== null ? 'true' : undefined}
+                onClick={() => {
+                  if (block === null) onAdd(sides);
+                }}
               >
                 {ADD_TEXT}
               </button>

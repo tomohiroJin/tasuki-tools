@@ -48,8 +48,8 @@ describe('入力の画面の文字は書体の常用の層に収まる', () => {
   it('Given 色を変えた・色ちがいで足した / When 描く / Then 外れる字は無い', () => {
     open();
     click(addLabel(6));
-    fireEvent.change(screen.getByLabelText(termColorLabel('1D6')), { target: { value: 'amethyst' } });
-    click(variantLabel(6));
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '1D6')), { target: { value: 'amethyst' } });
+    click(variantLabel(1, '1D6'));
     expect(outsideBase([renderedText()])).toEqual([]);
   });
 

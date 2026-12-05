@@ -22,8 +22,11 @@ export const VARIANT_BUTTON = 'いろちがいで足す';
 
 export const addLabel = (sides: number): string => `D${sides} を 1 つ足す`;
 export const removeLabel = (sides: number): string => `D${sides} を 1 つへらす`;
-export const termColorLabel = (expr: string): string => `${expr} のいろ`;
-export const variantLabel = (sides: number): string => `D${sides} をいろちがいで 1 つ足す`;
+/** 同じ式の項が並んでも名前が重ならないよう、項の番目（1 始まり）を入れる */
+// 「目」は base 層の外なので「番」で言う
+export const termColorLabel = (nth: number, expr: string): string => `${nth} 番の ${expr} のいろ`;
+/** 見える字（`VARIANT_BUTTON`）をそのまま含める（WCAG 2.5.3）。続けて、どの項かを言う */
+export const variantLabel = (nth: number, expr: string): string => `${VARIANT_BUTTON}（${nth} 番の ${expr}）`;
 /** 面の行のボタンの見える字（読み上げの名前は `addLabel`・`removeLabel`） */
 export const ADD_TEXT = '足す';
 export const REMOVE_TEXT = 'へらす';
