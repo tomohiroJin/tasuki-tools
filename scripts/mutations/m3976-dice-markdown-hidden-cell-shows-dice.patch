@@ -3,7 +3,8 @@
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/log-markdown.test.ts
 #
-# #725 Markdown の出目の欄で、未公開の伏せた行を「ふせて振った」にせず、持っている出目をそのまま書く。
+# #725 Markdown の出目の欄で、未公開の伏せた行の文言が「ふせて振った」にならない（出目の欄の組み立てを素通りする）。
+# 出目そのものの漏れは m3977（出力の行の hidden の分岐）が守る。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3976-*.patch

@@ -13,21 +13,13 @@
 diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
 --- a/apps/dice-web/src/result/tray-plan.ts
 +++ b/apps/dice-web/src/result/tray-plan.ts
-@@ -33,7 +33,7 @@
- export const EMPTY_PLAN: TrayPlan = { layout: 'single', placed: [], judged: [] };
-
+@@ -45,3 +45,3 @@
  const LAYOUT_STEPS: readonly StageLayout[] = ['single', 'pair', 'quad'];
 -const MAX_TRAYS = slotCountOf('quad');
 +const MAX_TRAYS = Number.POSITIVE_INFINITY;
 
- /** 止まってからの時間（ms）。止まる前は負になりうる。受け取った経過は `durationMs` で頭打ちなので、止まった後の時間は時計でしか進まない */
- export function stoppedForMs(roll: RollView, sinceReceivedMs: number): number {
-@@ -117,7 +117,7 @@
-       layout = LAYOUT_STEPS[LAYOUT_STEPS.indexOf(layout) + 1]!;
-       slot = freeIn(layout);
+@@ -144,3 +144,3 @@
      }
 -    if (slot === undefined) continue;
 +    slot ??= 3;
      live.push({ rollId: roll.id, slot });
-     ownerSlot.set(owner, slot);
-   }

@@ -433,11 +433,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3976,
-    label: "Markdown の出目の欄で、未公開の伏せた行を「ふせて振った」にせず、持っている出目を書く",
+    label: "Markdown の出目の欄で、未公開の伏せた行の文言が「ふせて振った」にならない（出目の欄の組み立てを素通りする）",
     patch: "m3976-dice-markdown-hidden-cell-shows-dice.patch",
     pkg: "apps/dice-web",
     tests: ["tests/log-markdown.test.ts"],
-    note: RESERVED_3930_3979 + " " + "#725。伏せた振りの出目が Markdown に入って、貼り付けた先の全員に見える。",
+    note: RESERVED_3930_3979 + " " + "#725。ふせた行の欄が「ふせて振った」でなくなる。出目そのものの漏れは 3977（出力の行の hidden の分岐）が守る。",
   },
   {
     id: 3977,
@@ -454,5 +454,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
     note: RESERVED_3930_3979 + " " + "#725。色の名前と印の色が合わない。",
+  },
+  {
+    id: 3979,
+    label: "止まった盤の閉じる時刻を、フレームを受けるたびに受け取った時刻から数え直す（止まった時刻を覚えない）",
+    patch: "m3979-dice-tray-close-time-resets-on-frame.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/tray-plan.test.ts"],
+    note: RESERVED_3930_3979 + " " + "#725。サーバーの経過は durationMs で頭打ちなので、他の人が続けて振ると止まった盤の閉じる時刻が毎回延び、盤が閉じない・5 人目以降が盤を持てない。",
   },
 ];

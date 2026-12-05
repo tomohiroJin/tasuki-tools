@@ -11,8 +11,8 @@
 diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
 --- a/apps/dice-web/src/result/tray-plan.ts
 +++ b/apps/dice-web/src/result/tray-plan.ts
-@@ -78,3 +78,3 @@
+@@ -90,3 +90,3 @@
    // 狭い幅は最新の 1 件だけ（新しい振りが来たら差し替える）。ほかの振りも「決め終えた」ことにする
--  if (narrow) return { layout: 'single', placed: [{ rollId: latest.id, slot: 0 }], judged: rolls.map((r) => r.id) };
-+  if (narrow) return { layout: 'single', placed: [{ rollId: rolls[0]!.id, slot: 0 }], judged: rolls.map((r) => r.id) };
+-  if (narrow) return { layout: 'single', placed: [{ rollId: latest.id, slot: 0 }], judged: rolls.map((r) => r.id), endsAt: {} };
++  if (narrow) return { layout: 'single', placed: [{ rollId: rolls[0]!.id, slot: 0 }], judged: rolls.map((r) => r.id), endsAt: {} };
 
