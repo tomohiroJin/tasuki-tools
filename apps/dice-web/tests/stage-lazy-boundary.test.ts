@@ -169,10 +169,16 @@ describe('舞台が読んでよいもの（伏せた出目を漏らさない）'
 describe('CSP を変えないための禁止', () => {
   const BANNED_IDENTIFIERS = new Set(['eval', 'Worker', 'SharedWorker', 'Blob', 'WebAssembly', 'importScripts', 'createObjectURL']);
 
+  // 結果の書き出し（CSV の保存）だけが Blob のリンクを 1 度だけ押す。スクリプトを実行する経路ではないので CSP に触れない。
+  // 許すのは `platform/download.ts` の Blob・createObjectURL だけ（Worker・eval などは同じ場所でも許さない）。
+  const BLOB_DOWNLOAD_FILE = 'platform/download.ts';
+  const BLOB_IDENTIFIERS = new Set(['Blob', 'createObjectURL']);
+
   function bannedUses(file: string): string[] {
     const hits: string[] = [];
+    const allowBlob = rel(file) === BLOB_DOWNLOAD_FILE;
     const visit = (node: ts.Node): void => {
-      if (ts.isIdentifier(node) && BANNED_IDENTIFIERS.has(node.text)) hits.push(node.text);
+      if (ts.isIdentifier(node) && BANNED_IDENTIFIERS.has(node.text) && !(allowBlob && BLOB_IDENTIFIERS.has(node.text))) hits.push(node.text);
       if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'Function') hits.push('new Function');
       ts.forEachChild(node, visit);
     };
