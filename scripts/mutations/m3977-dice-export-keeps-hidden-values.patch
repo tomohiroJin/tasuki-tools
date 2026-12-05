@@ -1,0 +1,19 @@
+# 変異 3977: dice-export-keeps-hidden-values
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-csv.test.ts
+#   - apps/dice-web/tests/log-markdown.test.ts
+#
+# #725 出力の行で、未公開の伏せた振りの出目と合計を落とさない（本人の端末で値が見えていると、CSV・Markdown にその値が入って共有される）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3977-*.patch
+# 復元: git apply -R scripts/mutations/m3977-*.patch
+diff --git a/apps/dice-web/src/result/export-rows.ts b/apps/dice-web/src/result/export-rows.ts
+--- a/apps/dice-web/src/result/export-rows.ts
++++ b/apps/dice-web/src/result/export-rows.ts
+@@ -45,3 +45,3 @@
+       const base = { seq: index + 1, roller: roll.by.name, expr: roll.expr, modifier: roll.modifier, state };
+-      if (state === 'hidden') {
++      if (false) {
+         return { ...base, dice: roll.dice.map((die) => ({ sides: die.sides, color: die.color })), summary: [] };

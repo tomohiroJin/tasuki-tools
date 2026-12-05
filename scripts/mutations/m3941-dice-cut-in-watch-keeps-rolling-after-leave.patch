@@ -1,0 +1,18 @@
+# 変異 3941: dice-cut-in-watch-keeps-rolling-after-leave
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/cut-in-view.test.ts
+#
+# #725 接続が切れたとき、転がっていると見た振りの記憶を捨てない（再接続の間に止まった振りにカットインが出る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3941-*.patch
+# 復元: git apply -R scripts/mutations/m3941-*.patch
+diff --git a/apps/dice-web/src/result/cut-in-view.ts b/apps/dice-web/src/result/cut-in-view.ts
+--- a/apps/dice-web/src/result/cut-in-view.ts
++++ b/apps/dice-web/src/result/cut-in-view.ts
+@@ -70,3 +70,3 @@
+   const fired = new Set([...watch.fired].filter((id) => inLog.has(id)));
+-  if (!joined) return { watch: { rolling: new Set(), fired }, fire: null };
++  if (!joined) return { watch: { rolling: watch.rolling, fired }, fire: null };
+

@@ -1,0 +1,18 @@
+# 変異 3939: dice-cut-in-skips-missing-values
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/cut-in.test.ts
+#
+# #725 値が欠けたダイスがあるとき、null を返さず欠けたダイスを飛ばして判定する（他人の伏せた振りが「ゾロ目」と見える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3939-*.patch
+# 復元: git apply -R scripts/mutations/m3939-*.patch
+diff --git a/packages/dice-core/src/cut-in.ts b/packages/dice-core/src/cut-in.ts
+--- a/packages/dice-core/src/cut-in.ts
++++ b/packages/dice-core/src/cut-in.ts
+@@ -22,3 +22,3 @@
+   for (const die of dice) {
+-    if (die.value === undefined) return null;
++    if (die.value === undefined) continue;
+     if (die.value !== die.sides) allMax = false;

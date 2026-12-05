@@ -1,0 +1,18 @@
+# 変異 3957: dice-tray-narrow-picks-oldest
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 狭い幅で盤に出す 1 つを、最新の振りでなく最も古い振りにする（新しい振りが来ても盤が差し替わらない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3957-*.patch
+# 復元: git apply -R scripts/mutations/m3957-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -78,3 +78,3 @@
+   // 狭い幅は最新の 1 件だけ（新しい振りが来たら差し替える）。ほかの振りも「決め終えた」ことにする
+-  if (narrow) return { layout: 'single', placed: [{ rollId: latest.id, slot: 0 }], judged: rolls.map((r) => r.id) };
++  if (narrow) return { layout: 'single', placed: [{ rollId: rolls[0]!.id, slot: 0 }], judged: rolls.map((r) => r.id) };
+

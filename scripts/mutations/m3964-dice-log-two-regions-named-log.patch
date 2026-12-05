@@ -1,0 +1,18 @@
+# 変異 3964: dice-log-two-regions-named-log
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-log.test.tsx
+#
+# #725 ログのスクロール領域の名前を「ログの一覧」でなく見出しと同じ「ログ」にする（名前がちょうど「ログ」の region が 2 つになる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3964-*.patch
+# 復元: git apply -R scripts/mutations/m3964-*.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -127,3 +127,3 @@
+         role="region"
+-        aria-label={LOG_SCROLL_LABEL}
++        aria-labelledby={LOG_HEADING_ID}
+         tabIndex={0}

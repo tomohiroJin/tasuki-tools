@@ -1,0 +1,18 @@
+# 変異 3947: dice-tray-counts-d100-as-one
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 盤のダイスの数で D100 を 2 個でなく 1 個と数える（盤に出るダイスの数が MAX_STAGE_DICE を超える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3947-*.patch
+# 復元: git apply -R scripts/mutations/m3947-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -49,3 +49,3 @@
+ function stageDiceOf(roll: RollView): number {
+-  return roll.dice.reduce((sum, die) => sum + (die.sides === 100 ? 2 : 1), 0);
++  return roll.dice.reduce((sum, die) => sum + 1, 0);
+ }

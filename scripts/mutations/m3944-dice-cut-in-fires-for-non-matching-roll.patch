@@ -1,0 +1,18 @@
+# 変異 3944: dice-cut-in-fires-for-non-matching-roll
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/cut-in-view.test.ts
+#
+# #725 当たらない（カットインの無い）振りが止まったときも fire を返す（表示中の当たりの層が、当たらない振りで差し替わって消える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3944-*.patch
+# 復元: git apply -R scripts/mutations/m3944-*.patch
+diff --git a/apps/dice-web/src/result/cut-in-view.ts b/apps/dice-web/src/result/cut-in-view.ts
+--- a/apps/dice-web/src/result/cut-in-view.ts
++++ b/apps/dice-web/src/result/cut-in-view.ts
+@@ -80,3 +80,3 @@
+     // 見届けた（転がっているのを見ていた）振りだけが対象。見ずに止まっていた振りは出さない
+-    if (!watch.rolling.has(roll.id) || fired.has(roll.id) || cutInFor(roll) === null) continue;
++    if (!watch.rolling.has(roll.id) || fired.has(roll.id)) continue;
+     // 同じ時刻ならログで新しい方（後ろにある方）が勝つので、`>=` で置き換える

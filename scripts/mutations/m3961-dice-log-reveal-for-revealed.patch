@@ -1,0 +1,18 @@
+# 変異 3961: dice-log-reveal-for-revealed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-log.test.tsx
+#
+# #725 「みんなに見せる」の条件から「未公開」を外す（公開済みの自分の伏せた振りにも公開のボタンが出る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3961-*.patch
+# 復元: git apply -R scripts/mutations/m3961-*.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -142,3 +142,3 @@
+                 isHidden={isHiddenRoll(roll, you)}
+-                canReveal={roll.by.id === you && roll.secret && !roll.revealed && isSettled(roll, sinceReceivedMs)}
++                canReveal={roll.by.id === you && roll.secret && isSettled(roll, sinceReceivedMs)}
+                 canOperate={canOperate}

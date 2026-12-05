@@ -1,0 +1,18 @@
+# 変異 3950: dice-tray-judges-newest-first
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 盤に入れる振りを、古い順でなく新しい順に決める（同じ並びを見る全員の画面で、盤に出る振りが古い順の決めとずれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3950-*.patch
+# 復元: git apply -R scripts/mutations/m3950-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -98,3 +98,3 @@
+   // まだ決めていない振り（新しく届いた振り）を古い順に決める
+-  for (const roll of rolls) {
++  for (const roll of [...rolls].reverse()) {
+     if (judged.has(roll.id)) continue;

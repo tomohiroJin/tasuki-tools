@@ -1,0 +1,18 @@
+# 変異 3973: dice-csv-formula-lead-drops-whitespace
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-csv.test.ts
+#
+# #725 CSV の無害化の対象から、タブ・CR・LF で始まる値を外す（タブで始まる名前が表計算で数式として読まれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3973-*.patch
+# 復元: git apply -R scripts/mutations/m3973-*.patch
+diff --git a/apps/dice-web/src/result/log-csv.ts b/apps/dice-web/src/result/log-csv.ts
+--- a/apps/dice-web/src/result/log-csv.ts
++++ b/apps/dice-web/src/result/log-csv.ts
+@@ -24,3 +24,3 @@
+ /** 表計算が数式として読む字で始まる値（`=` `+` `-` `@` タブ CR LF） */
+-const FORMULA_LEAD = /^[=+\-@\t\r\n]/;
++const FORMULA_LEAD = /^[=+\-@]/;
+

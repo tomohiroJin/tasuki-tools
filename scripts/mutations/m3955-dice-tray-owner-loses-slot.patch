@@ -1,0 +1,18 @@
+# 変異 3955: dice-tray-owner-loses-slot
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 同じ人の新しい振りが、その人の前の盤の slot を引き継がない（空いている小さい slot に入り、盤の位置が人についてこない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3955-*.patch
+# 復元: git apply -R scripts/mutations/m3955-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -113,3 +113,3 @@
+     let slot: StageSlot | undefined;
+-    if (preferred !== undefined && preferred < slotCountOf(layout) && !taken.has(preferred)) slot = preferred;
++    if (false && preferred !== undefined && preferred < slotCountOf(layout) && !taken.has(preferred)) slot = preferred;
+     else slot = freeIn(layout);

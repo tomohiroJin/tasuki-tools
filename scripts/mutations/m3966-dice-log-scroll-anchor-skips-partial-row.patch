@@ -1,0 +1,18 @@
+# 変異 3966: dice-log-scroll-anchor-skips-partial-row
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scroll.test.ts
+#
+# #725 錨の行を、一部でも見えている先頭の行でなく、上端がちょうど見えている範囲より下にある行にする（上にはみ出して読んでいる行が錨にならず、位置が 1 行ずれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3966-*.patch
+# 復元: git apply -R scripts/mutations/m3966-*.patch
+diff --git a/apps/dice-web/src/result/log-scroll.ts b/apps/dice-web/src/result/log-scroll.ts
+--- a/apps/dice-web/src/result/log-scroll.ts
++++ b/apps/dice-web/src/result/log-scroll.ts
+@@ -27,3 +27,3 @@
+   // 下端が見えている範囲の上端より下にある、最初の行。無ければ（末尾を越えて読んでいる）最後の行
+-  const row = rows.find((candidate) => candidate.top + candidate.height > scrollTop) ?? last;
++  const row = rows.find((candidate) => candidate.top >= scrollTop) ?? last;
+   return { rowId: row.id, offsetPx: row.top - scrollTop };

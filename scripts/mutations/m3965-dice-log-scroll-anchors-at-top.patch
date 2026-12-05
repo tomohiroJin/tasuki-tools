@@ -1,0 +1,18 @@
+# 変異 3965: dice-log-scroll-anchors-at-top
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scroll.test.ts
+#
+# #725 いちばん上（scrollTop 0）を見ているときも錨を持つ（新しい行が足されても上へ戻らず、読んでいた行に留まって新しい行が見えない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3965-*.patch
+# 復元: git apply -R scripts/mutations/m3965-*.patch
+diff --git a/apps/dice-web/src/result/log-scroll.ts b/apps/dice-web/src/result/log-scroll.ts
+--- a/apps/dice-web/src/result/log-scroll.ts
++++ b/apps/dice-web/src/result/log-scroll.ts
+@@ -23,3 +23,3 @@
+ export function anchorOf(rows: readonly LogRowBox[], scrollTop: number): LogAnchor | null {
+-  if (scrollTop <= 0) return null;
++  if (scrollTop < 0) return null;
+   const last = rows[rows.length - 1];
