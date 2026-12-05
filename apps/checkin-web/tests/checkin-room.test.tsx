@@ -45,7 +45,7 @@ describe('回が無いとき', () => {
     expect(commands()).toEqual([{ command: 'checkin.method.choose', seq: 0, method: 'weather' }]);
   });
 
-  it('Given 回が無い / When ランダムを押す / Then draw-side に側を載せる（古い画面の draw とは別のコマンド・#635）', () => {
+  it('Given 回が無い / When ランダムを押す / Then draw-side に側を載せる（#635）', () => {
     enter(IDLE_CHECKIN);
     fireEvent.click(screen.getByRole('button', { name: 'ランダム' }));
     expect(commands()).toEqual([{ command: 'checkin.method.draw-side', seq: 0, side: 'checkin' }]);

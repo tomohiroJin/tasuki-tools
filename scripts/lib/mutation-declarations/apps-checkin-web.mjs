@@ -289,11 +289,15 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 2324,
-    label: "新しい画面の側のランダムが、古い画面のコマンド（checkin.method.draw）を送る",
-    patch: "m2324-hook-side-random-sends-old-draw.patch",
+    label: "画面の側のランダムが、渡された側でなく、いつもチェックインの側を送る",
+    patch: "m2324-hook-side-random-fixed-side.patch",
     pkg: "apps/checkin-web",
     tests: ["tests/use-checkin-sync.test.tsx", "tests/checkin-room.test.tsx"],
-    note: RESERVED_2300_2339 + " " + "#635 の PR の敵対的検証 1 の直し。新しい画面の「おまかせ」が #635 で足したやり方を引かなくなる。",
+    note:
+      RESERVED_2300_2339 +
+      " " +
+      "#655 で作り直した（利用者の判断）。元は #635 の PR の敵対的検証 1 の直しで「古い画面のコマンドを送る」壊し方だったが、#655 でそのコマンドを外したので、" +
+      "同じ行（側のランダムが送るコマンド）の別の壊し方に置き換えた。チェックアウトの「ランダム」がチェックインのやり方を引く。",
   },
   {
     id: 2021,

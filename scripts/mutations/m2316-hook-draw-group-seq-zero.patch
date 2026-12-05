@@ -1,10 +1,9 @@
 diff --git a/apps/checkin-web/src/hooks/use-checkin-sync.ts b/apps/checkin-web/src/hooks/use-checkin-sync.ts
-index 32c762f..dab10ee 100644
 --- a/apps/checkin-web/src/hooks/use-checkin-sync.ts
 +++ b/apps/checkin-web/src/hooks/use-checkin-sync.ts
-@@ -146,7 +146,7 @@ export function useCheckinSync(roomCode: string): CheckinSync {
+@@ -151,7 +151,7 @@
        chooseMethod: (seq: number, method: MethodId) => sendCommand({ command: 'checkin.method.choose', seq, method }),
-       // 側の全部から引く新しいコマンド。`checkin.method.draw` は #635 より前の画面のもので、#635 より前のやり方からしか引かない
+       // 側の全部から引く（#635。#635 より前の画面のための側のくじは #655 で外した）
        drawMethod: (seq: number, side: Side) => sendCommand({ command: 'checkin.method.draw-side', seq, side }),
 -      drawMethodInGroup: (seq: number, group: GroupId) => sendCommand({ command: 'checkin.method.draw-group', seq, group }),
 +      drawMethodInGroup: (seq: number, group: GroupId) => sendCommand({ command: 'checkin.method.draw-group', seq: 0, group }),

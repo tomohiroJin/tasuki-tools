@@ -213,12 +213,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/schemas.test.ts"],
     note: RESERVED_2300_2339 + " " + "#635。境界で拒むべき値がドメインまで届き、METHOD_GROUPS の引き当てで落ちる。",
   },
-  {
-    id: 2322,
-    label: "古い画面のための側のくじが、#635 で足したやり方も候補にする",
-    patch: "m2322-old-client-draw-includes-new-methods.patch",
-    pkg: "packages/checkin-core",
-    tests: ["tests/checkin.test.ts"],
-    note: RESERVED_2300_2339 + " " + "#635 の PR の敵対的検証 1。同期サーバーを先に配ると、古い画面のランダムが知らないやり方を引き、その画面はフレームを捨てて止まる。",
-  },
+  // id 2322（古い画面のための側のくじが、#635 で足したやり方も候補にする）は #655 で削除した。
+  // #635 より前の画面のための側のくじ（drawMethodForOldClients・METHOD_IDS_BEFORE_635）を外し、守っていた性質が概念ごと無くなったためである。
+  // 番号は詰めない —— 過去の記録が id で変異を指しているため。
 ];

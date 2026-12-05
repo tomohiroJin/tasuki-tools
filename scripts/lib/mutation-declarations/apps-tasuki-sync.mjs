@@ -1051,14 +1051,9 @@ export const PKG_MUTATIONS = [
     tests: ["test/checkin-handlers.test.ts"],
     note: RESERVED_2300_2339 + " " + "#635。どの小見出しのランダムを押しても、同じ小見出しから引かれる。",
   },
-  {
-    id: 2323,
-    label: "同期サーバーが、古い画面のくじ（checkin.method.draw）を側の全部から引く",
-    patch: "m2323-sync-old-draw-uses-whole-side.patch",
-    pkg: "apps/tasuki-sync",
-    tests: ["test/checkin-handlers.test.ts"],
-    note: RESERVED_2300_2339 + " " + "#635 の PR の敵対的検証 1。2122 と同じく、古い画面だけのルームでも進行が止まる。",
-  },
+  // id 2323（同期サーバーが、古い画面の側のくじを側の全部から引く）は #655 で削除した。
+  // #635 より前の画面のための側のくじのコマンドを接続から外し、守っていた性質が概念ごと無くなったためである。
+  // 番号は詰めない —— 過去の記録が id で変異を指しているため。
   {
     id: 1760,
     label: "お題の合言葉（ai.unlock）のレート判定へ、単調時計でなく壁時計の now を渡す",
