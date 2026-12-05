@@ -11,11 +11,11 @@ diff --git a/apps/landing/src/hub/return-to-tool.ts b/apps/landing/src/hub/retur
 index fefbf2ab..15f65196 100644
 --- a/apps/landing/src/hub/return-to-tool.ts
 +++ b/apps/landing/src/hub/return-to-tool.ts
-@@ -21,7 +21,6 @@ export function returnPathFor(href: string): string | null {
+@@ -27,7 +27,6 @@ export function returnPathFor(href: string, joinedCode: string): string | null {
    const url = new URL(href);
    const code = readRoomParam(href);
    if (code === null) return null;
 -  if (url.searchParams.has(DEPARTURE_PARAM)) return null;
    const from = url.searchParams.get(RETURN_PARAM);
-   const tool = TOOLS.find((candidate) => candidate.id === from);
+   const tool = [...TOOLS, ...OFF_HAND_TOOLS].find((candidate) => candidate.id === from);
    if (tool === undefined) return null;
