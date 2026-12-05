@@ -1,0 +1,22 @@
+# 変異 4023: prod-verify-fetches-stale-local-js
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #725 入口から辿れない前のビルドの js まで取りに行き、本番に無いファイルで偽の NG を出す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4023-*.patch
+# 復元: git apply -R scripts/mutations/m4023-*.patch
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -233,7 +233,7 @@ async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, l
+   }
+   const traced = traceLazyChunks({ webDist, entries: local.filter(isJs), localFiles, readLocalAsset });
+   if (traced.problem !== null) return fail(traced.problem);
+-  const lazy = traced.lazy;
++  const lazy = localFiles.map((file) => `assets/${file}`).filter((name) => isJs(name) && !local.includes(name)).sort();
+   const brokenLazy = (await Promise.all(lazy.map((name) => checkAsset(pageUrl, name, fetchText)))).filter((p) => p !== null);
+   if (brokenLazy.length > 0) return fail(`遅延読み込みの塊が届いていません: ${brokenLazy.join(" / ")}`);
+   const lazyNote = lazy.length > 0 ? `。遅延読み込みの塊 ${lazy.length} 本: ${lazy.join(", ")}` : "";

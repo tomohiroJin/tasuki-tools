@@ -10,6 +10,7 @@ import {
   RESERVED_3300_3319,
   RESERVED_2000_2049,
   RESERVED_3720_3759,
+  RESERVED_4010_4029,
 } from "./reservations.mjs";
 
 const RESERVED_3800_3829 =
@@ -455,5 +456,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/indexed-db.test.ts"],
     note: RESERVED_3800_3829 + " " + "#723。容量超過などで書けなかったとき、保存の Promise が決着せず、画面が失敗を伝えられないまま待ち続ける。",
+  },
+  {
+    id: 4012,
+    label: "行き先の表から、札に載せない道具（dice）を外す",
+    patch: "m4012-tool-destination-dice-missing.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-call.test.tsx"],
+    note: RESERVED_4010_4029 + " " + "#725。「みんなを呼ぶ」の行き先にダイスが出ず、ダイスへの呼びかけの知らせも「知らない道具」として描かれない。",
+  },
+  {
+    id: 4013,
+    label: "行き先の表のダイスの公開パスから末尾の / を外す",
+    patch: "m4013-tool-destination-dice-path-no-slash.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-call.test.tsx"],
+    note: RESERVED_4010_4029 + " " + "#725。呼びかけの知らせの「移る」と呼んだ人の移動が /dice?room=… へ向かい、配信（末尾の / を前提）に当たらない。",
   },
 ];

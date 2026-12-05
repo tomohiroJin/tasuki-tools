@@ -5,7 +5,7 @@
  * その字が出た瞬間に拡張の層（約 210KB）を取りに行き、代替字形が一瞬見える（#406）。
  */
 import { describe, expect, it } from 'vitest';
-import { TOOLS } from '../src/tools';
+import { OFF_HAND_TOOLS, TOOLS } from '../src/tools';
 import { baseFaces, outsideBase } from '@tasuki/test-css/font-base';
 
 /**
@@ -27,6 +27,13 @@ describe('玄関の札の文言は書体の常用の層に収まる', () => {
     // 札を足したら文言も増える。列挙が空振りしても緑にしない
     expect(texts.length).toBe(TOOLS.length * 3);
     expect(texts.length).toBeGreaterThanOrEqual(18);
+  });
+
+  it('Given 札に載せない道具の name・summary / When 常用の層に当てる / Then 外れる字は無い', () => {
+    const texts = OFF_HAND_TOOLS.flatMap((tool) => [tool.name, tool.summary]);
+    expect(outsideBase(texts)).toEqual([]);
+    expect(texts.length).toBe(OFF_HAND_TOOLS.length * 2);
+    expect(texts.length).toBeGreaterThanOrEqual(2);
   });
 
   it('Given 範囲外の字（base 層に無い字）/ When 判定する / Then 空でない（判定が恒に空を返さない対照）', () => {

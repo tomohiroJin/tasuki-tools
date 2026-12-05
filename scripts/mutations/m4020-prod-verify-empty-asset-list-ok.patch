@@ -1,0 +1,22 @@
+# 変異 4020: prod-verify-empty-asset-list-ok
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #725 手元の dist/assets/ の一覧が空でも「一致」を返す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4020-*.patch
+# 復元: git apply -R scripts/mutations/m4020-*.patch
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -228,7 +228,7 @@ async function checkApp(baseUrl, { app, publicPath, webDist }, readLocalIndex, l
+   // index.html に載らない遅延読み込みの塊（動的 import。3D など）。入口の js の本文から辿れるものだけを確かめる（#725）。
+   // 手元の dist/assets/ に前のビルドの js が残っていても、本番に無いその名前を取りに行かない
+   const localFiles = listLocalAssets(webDist);
+-  if (localFiles === null || localFiles.length === 0) {
++  if (localFiles === null) {
+     return fail(`手元の ${webDist}/assets/ の一覧を読めません（無い・空。遅延読み込みの塊を確かめられません。先に pnpm build）`);
+   }
+   const traced = traceLazyChunks({ webDist, entries: local.filter(isJs), localFiles, readLocalAsset });
