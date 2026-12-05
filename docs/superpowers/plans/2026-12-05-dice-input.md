@@ -10,7 +10,7 @@
 
 **Tech Stack:** TypeScript・React 19・Vite・vitest・Testing Library・Playwright。**新しい依存を足さない。**
 
-**Spec:** [`docs/superpowers/specs/2026-12-04-dice-design.md`](../specs/2026-12-04-dice-design.md)（以下「設計」）の §12.2 と §4.9（色）。§12.7 が §4.2 を置き換えている。土台の計画は [`2026-12-05-dice-foundation.md`](2026-12-05-dice-foundation.md)。並ぶ「結果」の計画は [`2026-12-05-dice-result.md`](2026-12-05-dice-result.md)。
+**Spec:** [`docs/superpowers/specs/2026-12-04-dice-design.md`](../specs/2026-12-04-dice-design.md)（以下「設計」）の §12.2 と §4.9（色）。§12.8 が §4.2 を置き換えている。土台の計画は [`2026-12-05-dice-foundation.md`](2026-12-05-dice-foundation.md)。並ぶ「結果」の計画は [`2026-12-05-dice-result.md`](2026-12-05-dice-result.md)。
 
 **進め方（PR の順）:** 土台（#727）をマージ → **下ごしらえの PR**（枝 `chore/725-dice-split`。この計画の Task 0a・0b が正本）をマージ → main から 3D・入力・結果の 3 本の枝を切って並列に進める（外回りも並列）。この計画の Task 1〜6 は、そのうちの「入力」。
 
@@ -28,7 +28,7 @@
 | VI. 依存は内向き | 通過 | 純粋判断（`src/input/`）は `dice-core` だけを読む。端末の保存は `src/storage/` に分け、`WEB_IO_FILES` に載せる |
 | VII. 検査は壊して確かめる | 通過 | Task 6 で変異を宣言し、`--id` で検出を確かめる。0a・0b は当たらなくなった変異のパッチを作り直す |
 | VIII. 記録が正本 | 通過 | 上限の値の正本は `dice-core` の `limits.ts` のまま。画面は読むだけで写さない |
-| IX. 小さく回す | 通過 | 下ごしらえを 1 本の小さな PR に分け、並列の 3 本の衝突を先に減らす。配布は全部が揃ってから利用者が 1 回で行う（設計 §12.7） |
+| IX. 小さく回す | 通過 | 下ごしらえを 1 本の小さな PR に分け、並列の 3 本の衝突を先に減らす。配布は全部が揃ってから利用者が 1 回で行う（設計 §12.8） |
 | X. 抽象は実需で | 通過 | 新しい共有の部品を作らない。端末の保存は `@tasuki/web-kit/device` の既存の関数を使う |
 | XI. 秘密と個人情報を持ち込まない | 通過 | この PR は出目に触らない。端末に覚えるのは面ごとの色だけで、出目・名前・伏せたか・式を覚えない |
 
@@ -102,7 +102,7 @@ export interface StageTray { /* 既存の key・owner・dice・durationMs・elap
 export interface StageProps { /* 既存の trays・quality */ readonly layout: StageLayout }
 ```
 
-- 契約（docstring に書く）: `trays` の `slot` は重ならず、`slotCountOf(layout)` 未満。空いた位置は空のまま描く（詰めない）。**転がっている盤の `slot` は、その振りが止まるまで変わらない**。`layout` が転がっている間に大きくなるかどうかは、結果の計画の「利用者の確認を待つ決め」で決まる（いまの決めでは大きくなりうる。舞台は盤の中の転がりを区画の大きさに合わせて描き直し、転がりをやり直さない）
+- 契約（docstring に書く）: `trays` の `slot` は重ならず、`slotCountOf(layout)` 未満。空いた位置は空のまま描く（詰めない）。**転がっている盤の `slot` は、その振りが止まるまで変わらない**。`layout` が転がっている間に大きくなるかどうかは、結果の計画の「利用者が決めたこと」で決まった（案 A で確定。大きくなりうる。舞台は盤の中の転がりを区画の大きさに合わせて描き直し、転がりをやり直さない）
 - 土台の `traysOf`（`src/dice-view.ts`）を、今までの盤の集め方（転がっている振りと参加者ごとの最新）のまま、古い順に `slot` を 0 から振り、数で `layout` を決める形にする（1 → single・2 → pair・3〜4 → quad）。**振る舞いの変わる点は 1 つだけ**: 盤が 5 つ以上になる場面（5 人以上が振った後）では、新しい方の 4 つだけを出す（`slot` を重ねないため）
 - `NumbersStage`: 根に `data-layout`、盤に `data-slot` を付けるだけ（位置を決める CSS は結果の PR）。数字・名前・「？」・待ちの表示は土台のまま
 - 試験（現物の値）: `Given 転がっている 1 件 / When traysOf / Then slot 0・layout single`・`Given 3 人の最新 / When traysOf / Then slot は 0・1・2 で layout は quad`・`Given 5 人の最新 / When traysOf / Then 新しい方の 4 つで slot は重ならない`・`Given layout pair と slot 1 の盤 / When NumbersStage を描く / Then 根の data-layout は pair・盤の data-slot は 1`。型の変更に追従する既存の試験（`dice-view.test.ts`・`dice-room.test.tsx`・`numbers-stage.test.tsx`）を直す
