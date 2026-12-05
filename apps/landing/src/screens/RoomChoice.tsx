@@ -3,7 +3,8 @@ import { useId, useState, type CSSProperties } from 'react';
 import { useCopyText, useInviteQr } from '@tasuki/invite-ui';
 import { RoomCallNotice } from '@tasuki/web-kit/room';
 import { handPlacements, type HandPlacement } from '../hand-rows.js';
-import { TOOLS } from '../tools.js';
+import { DiceProp } from '../DiceProp.js';
+import { OFF_HAND_TOOLS, TOOLS } from '../tools.js';
 import { ToolMark } from '../ToolMark.js';
 import { HistoryLink } from './HistoryLink.js';
 import { RoomCallPanel } from './RoomCallPanel.js';
@@ -96,6 +97,16 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
               </li>
             ))}
           </ul>
+          {/* 札に載せない道具（#725）。札の一覧（`.hand`）の外に置く。行き先は渡されたルームコードから作る（URL の値は使わない） */}
+          {OFF_HAND_TOOLS.map((tool) => (
+            <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
+              <DiceProp />
+              <span className="hub-prop-text">
+                <span className="hub-prop-name">{tool.name}</span>
+                <span className="hub-prop-summary">{tool.summary}</span>
+              </span>
+            </a>
+          ))}
           {topicTitle !== null && (
             <p className="hub-topic">
               <span className="hub-label">場のお題</span>
