@@ -631,8 +631,10 @@ describe('入力の部品の境', () => {
 
   it('Given input.css / When .dice-faces を見る / Then 面の一覧は幅があれば複数列の格子に並び（広い幅で入力と盤が 1 画面に収まる）、1 面ぶんの幅を下限にして狭い幅では 1 列になる（収まるかは E2E が測る）', () => {
     const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const rule = /\.dice-faces\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    // 40rem 未満は 1 列に固定（格子は 40rem 以上の @media の中だけ）。外に書くと 430px 前後で 2 列になる
+    const rule = /@media \(width >= 40rem\)\s*\{\s*\.dice-faces\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(12rem,\s*1fr\)\)/);
+    expect(/\.dice-faces\s*\{[^}]*grid-template-columns/.exec(css.replace(/@media[^{]*\{\s*\.dice-faces\s*\{[^}]*\}/g, ''))).toBeNull();
   });
 
   it('Given input.css / When 色の印の規則を集める / Then [data-color] を含む規則のセレクタはどれも .dice-preview で始まる', () => {

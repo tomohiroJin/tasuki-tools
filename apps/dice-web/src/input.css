@@ -10,7 +10,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
-/* 脇にログが並ぶ幅（64rem 以上・`docs/adr/0025`）では、入力の欄を 2 段組みにして、入力と盤を 1 画面に収める（#725・設計 §12.7）。
+/* 脇にログが並ぶ幅（64rem 以上・`docs/adr/0025`）では、入力の欄を 2 段組みにして、入力と盤を 1 画面に収める（#725）。
+   根拠は設計 §12.3 の「ページ全体は、ログが 50 件あっても入力と盤が画面から押し出されない」と §12.2 の「振る」は組んだ式のすぐ下。
+   広い幅で 1 画面に収める段組みは設計に無く、まとめ役の決め（2026-12-06）。
    DOM の順・読み上げの順・フォーカスの順は変えない（見える位置だけを格子で決める）。並びは行ごとに左から右:
    よく使う式 / ダイスを選ぶ / 足し引き・これから振るダイス / 記法の欄・（伏せ振り・知らせ・操作の帯）。
    狭い幅は 1 列のまま（操作の帯は下端に留まる） */
@@ -42,7 +44,10 @@
     grid-area: preview;
     max-block-size: 9rem;
     overflow-y: auto;
-    padding: var(--space-1);
+    /* フォーカスの輪（2px＋離れ 3px）と、小さいボタンの押せる範囲の広げ（上下 5px）が欄の外へ出て切れないよう、8px 取る。
+       キーで欄の端の部品へ進んだときも、同じ余白を残してスクロールする */
+    padding: var(--space-2);
+    scroll-padding: var(--space-2);
   }
   .dice-form > .dice-field {
     grid-area: notation;
@@ -50,6 +55,8 @@
   .dice-form > .dice-secret {
     grid-area: secret;
   }
+  /* 知らせは半分の幅の列に入る。この欄に出うる文（記法・上限の誤りと「前のダイスが止まるまで」）は最長でも 17 字で、
+     最も狭い 64rem でも 1 行に収まる（実測）。1 行ぶんの確保（下の `.dice-notice`）で、出入りで「振る」が動かない（設計 §12.2） */
   .dice-form > .dice-notice {
     grid-area: notice;
   }
@@ -106,19 +113,14 @@
   padding: 0;
   list-style: none;
 }
-/* 面の一覧は幅があれば複数列の格子に並べる（広い幅で入力と盤が 1 画面に収まるように・#725）。
-   1 面ぶんの幅（面・個数・へらす・足す が折り返さずに入る）を下限にし、狭い幅では 1 列のまま。DOM の順（D4 → D100）は変えない */
-.dice-faces {
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: var(--space-2);
-}
-/* 面の行: 面・個数・へらす・足す を 1 段、理由の欄を行の下に置く。理由は文言が無くても 1 行の高さを持つ */
+/* 面の行: 面・個数・へらす・足す を 1 段、理由の欄を行の下に置く。理由は文言が無くても 1 行の高さを持つ。
+   最後の 1fr の列は理由の欄に行の全幅を渡すためのもの（無いと理由は 4 つの列の幅で折り返す）。
+   2 つのボタンの間は 10px 以上（`packages/ui` のボタンの約束。小さいボタンの押せる範囲の広げが隣に重ならない） */
 .dice-face-row {
   display: grid;
-  grid-template-columns: 2.5rem var(--space-5) auto auto;
+  grid-template-columns: 2.5rem var(--space-5) auto auto minmax(0, 1fr);
   align-items: center;
-  justify-content: start;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
 }
 /* 面の行のボタンは、格子の 1 つぶんに収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
@@ -127,8 +129,13 @@
   padding-inline: var(--space-2);
   white-space: nowrap;
 }
-/* 格子の列は狭いので、理由の文（「ダイスは 1 回に N つまで（…）」）は 2 行になる。理由が出ても行が跳ねないよう 2 行ぶん確保する（1 列の幅は従来のまま） */
+/* 面の一覧は 40rem 以上で複数列の格子に並べる（広い幅で入力と盤が 1 画面に収まるように・#725）。狭い幅は 1 列のまま。
+   1 面ぶんの幅（面・個数・へらす・足す が折り返さずに入る）を列の下限にする。DOM の順（D4 → D100）は変えない。
+   格子の列は狭く、理由の文（「ダイスは 1 回に N つまで（…）」）は複数行になる。理由が出ても行が跳ねないよう、その行数ぶん確保する */
 @media (width >= 40rem) {
+  .dice-faces {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  }
   .dice-faces .dice-reason {
     min-block-size: 2lh;
   }
