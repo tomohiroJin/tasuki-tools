@@ -2,10 +2,15 @@
  * 面の数字のテクスチャ（#725 3D の Task 6）。偽の `document.fonts.load` と偽の 2D コンテキストで、
  * 書体を待つ上限（800ms）・**後から書体が届いても描き直さない**（止まった後に見た目を変えない。U6）・描く内容を見る。
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DICE_COLORS } from '@tasuki/dice-core';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawAtlas, type AtlasContext, type AtlasStyle } from '../src/stage/face-atlas';
 import type { FaceText } from '../src/stage/face-labels';
+import { DIE_COLOR_TOKENS, contrastRatio, parseTokenColor } from '../src/stage/stage-colors';
 import { createFaceTextureStore, fontFallback, useDisplayFont, FONT_WAIT_MS } from '../src/stage/use-face-textures';
 import { fakeContext } from './support/stage-canvas';
 
@@ -135,6 +140,40 @@ describe('createFaceTextureStore', () => {
     expect(spyA).toHaveBeenCalledTimes(1);
     expect(spyB).toHaveBeenCalledTimes(1);
   });
+
+  /** 描いた面の地・字・縁の色（描く関数を呼んだ時点の様式を拾う） */
+  function paintedColors(cellPx: number, color: { css: string; value: number }): { face: number; ink: number; outline: number } {
+    const { ctx } = fakeContext();
+    const seen: Record<string, string> = {};
+    ctx.fillRect = () => void (seen.face = String(ctx.fillStyle));
+    ctx.fillText = () => void (seen.ink = String(ctx.fillStyle));
+    ctx.strokeText = () => void (seen.outline = String(ctx.strokeStyle));
+    const store = createFaceTextureStore({ ...deps(ctx), cellPx });
+    store.atlasFor('d20', texts(['1', '6', '9', '20']), color);
+    const num = (css: string | undefined): number => parseTokenColor(css ?? '') as number;
+    return { face: num(seen.face), ink: num(seen.ink), outline: num(seen.outline) };
+  }
+
+  const PALETTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../packages/ui/src/tokens/palette.css');
+  const paletteValue = (token: string): number => {
+    const match = new RegExp('^\\s*' + token + ':\\s*([^;]+);', 'm').exec(readFileSync(PALETTE, 'utf8'));
+    return parseTokenColor((match as RegExpExecArray)[1] as string) as number;
+  };
+
+  it.each([256, 128] as const)(
+    'Given クリスタル版・軽量版（マス %i px）で、palette.css の全部の宝石の色 / When 数字を描く / Then 描いた地と字のコントラスト比が 4.5 以上で、縁は字と反対',
+    (cellPx) => {
+      const ivory = paletteValue('--ivory');
+      const coal = paletteValue('--coal');
+      for (const name of DICE_COLORS) {
+        const value = paletteValue(DIE_COLOR_TOKENS[name]);
+        const painted = paintedColors(cellPx, { css: '#' + value.toString(16).padStart(6, '0'), value });
+        expect(contrastRatio(painted.face, painted.ink), name + ' の字と地').toBeGreaterThanOrEqual(4.5);
+        expect([ivory, coal]).toContain(painted.ink);
+        expect(painted.outline).toBe(painted.ink === ivory ? coal : ivory);
+      }
+    },
+  );
 
   it('Given 2D の描画面が作れない / When 引く / Then 投げる（親が数字の盤へ戻す）', () => {
     const store = createFaceTextureStore(deps(null));

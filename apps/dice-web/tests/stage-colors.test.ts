@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DICE_COLORS } from '@tasuki/dice-core';
 import { describe, expect, it } from 'vitest';
-import { DIE_COLOR_TOKENS, parseTokenColor, stageTokensFrom } from '../src/stage/stage-colors';
+import { DIE_COLOR_TOKENS, FACE_CONTRAST_TARGET, contrastRatio, cssOfColor, facePaintFor, parseTokenColor, relativeLuminance, stageTokensFrom } from '../src/stage/stage-colors';
 
 const PALETTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../packages/ui/src/tokens/palette.css');
 
@@ -87,5 +87,62 @@ describe('parseTokenColor', () => {
 
   it.each(['rgba(1,2,3,0.5)', '', '#fff', '#12345g', 'var(--x)', '#c65f4580'])('Given %j / When 読む / Then null（別の色で代えない）', (value) => {
     expect(parseTokenColor(value)).toBeNull();
+  });
+});
+
+/**
+ * 数字と面の地のコントラスト（#725 3D の見た目の直し）。標準の見た目の数字が灰色で鈍く、読めなかった。
+ * 材質の元の色（palette.css の値）で測る。光の当たりで変わる分は、目標（5）が WCAG AA（4.5）に足した余裕で受ける。画面の見え方は E2E の撮影で確かめる。
+ */
+describe('コントラスト比', () => {
+  it('Given 黒と白 / When 比 / Then 21。順序に依らない。同じ色は 1', () => {
+    expect(contrastRatio(0x000000, 0xffffff)).toBeCloseTo(21, 5);
+    expect(contrastRatio(0xffffff, 0x000000)).toBeCloseTo(21, 5);
+    expect(contrastRatio(0x808080, 0x808080)).toBe(1);
+    expect(relativeLuminance(0xffffff)).toBeCloseTo(1, 10);
+    expect(relativeLuminance(0x000000)).toBe(0);
+  });
+
+  it('Given 色の数 / When css にする / Then 6 桁の #rrggbb（先頭の 0 を落とさない）', () => {
+    expect(cssOfColor(0x0a0b0c)).toBe('#0a0b0c');
+    expect(cssOfColor(0x000000)).toBe('#000000');
+  });
+});
+
+describe('facePaintFor（数字が読める面の地）', () => {
+  const css = readFileSync(PALETTE, 'utf8');
+  const tokenValue = (token: string): number => {
+    const match = new RegExp(`^\\s*${token}:\\s*([^;]+);`, 'm').exec(css);
+    return parseTokenColor((match as RegExpExecArray)[1] as string) as number;
+  };
+  const IVORY = tokenValue('--ivory');
+  const COAL = tokenValue('--coal');
+
+  it.each([...DICE_COLORS])('Given palette.css の %s / When facePaintFor / Then 字と地のコントラストが 4.5 以上（目標は 5）で、字は象牙か炭、縁は反対', (color) => {
+    const base = tokenValue(DIE_COLOR_TOKENS[color]);
+    const paint = facePaintFor(base, IVORY, COAL);
+    expect(contrastRatio(paint.face, paint.ink)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(paint.face, paint.ink)).toBeGreaterThanOrEqual(FACE_CONTRAST_TARGET);
+    expect([IVORY, COAL]).toContain(paint.ink);
+    expect(paint.outline).toBe(paint.ink === IVORY ? COAL : IVORY);
+    // 縁は字と反対の端にあり、字が地から浮く
+    expect(contrastRatio(paint.ink, paint.outline)).toBeGreaterThan(10);
+  });
+
+  it('Given 6 色 / When 地を見る / Then 元の色から動かす量が小さい（色の名前が変わるほど塗り替えない）。すでに足りる色は動かさない', () => {
+    for (const color of DICE_COLORS) {
+      const base = tokenValue(DIE_COLOR_TOKENS[color]);
+      const paint = facePaintFor(base, IVORY, COAL);
+      const distance = Math.hypot(...[16, 8, 0].map((shift) => ((paint.face >> shift) & 0xff) - ((base >> shift) & 0xff)));
+      expect(distance, `${color} を動かしすぎ`).toBeLessThan(150);
+    }
+    expect(facePaintFor(0x000000, IVORY, COAL)).toEqual({ face: 0x000000, ink: IVORY, outline: COAL });
+    expect(facePaintFor(0xffffff, IVORY, COAL)).toEqual({ face: 0xffffff, ink: COAL, outline: IVORY });
+  });
+
+  it('Given 地と字がどちらも途中の灰色 / When facePaintFor / Then 目標へ届くまで地を寄せる（届かない設定でも投げない）', () => {
+    const paint = facePaintFor(0x808080, 0x909090, 0x707070);
+    expect(paint.face).toBeGreaterThanOrEqual(0);
+    expect([0x909090, 0x707070]).toContain(paint.ink);
   });
 });

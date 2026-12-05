@@ -11,7 +11,7 @@ import { CanvasTexture, SRGBColorSpace, type Texture } from 'three';
 import { atlasSize, drawAtlas, type AtlasContext } from './face-atlas';
 import type { FaceText } from './face-labels';
 import type { ShapeKind } from './shapes';
-import type { StageTokens, TokenColor } from './stage-colors';
+import { cssOfColor, facePaintFor, type StageTokens, type TokenColor } from './stage-colors';
 
 /** 書体を待つ上限（ミリ秒） */
 export const FONT_WAIT_MS = 800;
@@ -91,10 +91,12 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       const canvas = deps.createCanvas(width, height);
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('2D の描画面を作れない');
+      // 地はダイスの色を、数字が読めるコントラストまで濃くする（または淡くする）。字・縁もそれに合わせて選ぶ
+      const paint = facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
       drawAtlas(ctx as unknown as AtlasContext, kind, texts, deps.cellPx, {
-        background: color.css,
-        ink: deps.tokens.ink.css,
-        outline: deps.tokens.outline.css,
+        background: cssOfColor(paint.face),
+        ink: cssOfColor(paint.ink),
+        outline: cssOfColor(paint.outline),
         fontFamily: deps.fontFamily,
       });
       const texture = new CanvasTexture(canvas);

@@ -45,6 +45,63 @@ export function parseTokenColor(value: string): number | null {
   return match === null ? null : Number.parseInt(match[1] as string, 16);
 }
 
+const channels = (rgb: number): readonly [number, number, number] => [(rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff];
+
+/** WCAG の相対輝度（sRGB の `0xrrggbb`。0〜1） */
+export function relativeLuminance(rgb: number): number {
+  const [r, g, b] = channels(rgb).map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG のコントラスト比（1〜21。順序に依らない） */
+export function contrastRatio(a: number, b: number): number {
+  const [high, low] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x) as [number, number];
+  return (high + 0.05) / (low + 0.05);
+}
+
+/** `0xrrggbb` → `#rrggbb`（canvas の `fillStyle` 用） */
+export function cssOfColor(rgb: number): string {
+  return `#${rgb.toString(16).padStart(6, '0')}`;
+}
+
+/** 2 色の sRGB の線形補間（`t` は 0〜1。0 は `from`・1 は `to`） */
+function mixColor(from: number, to: number, t: number): number {
+  const [a, b] = [channels(from), channels(to)];
+  return (((Math.round(a[0] + (b[0] - a[0]) * t) & 0xff) << 16) | ((Math.round(a[1] + (b[1] - a[1]) * t) & 0xff) << 8) | (Math.round(a[2] + (b[2] - a[2]) * t) & 0xff)) >>> 0;
+}
+
+/** 数字と面の地のコントラスト比の目標（WCAG AA の 4.5 に余裕を足す。材質の元の色で測る。光の当たりで変わる分の余裕） */
+export const FACE_CONTRAST_TARGET = 5;
+
+/** 面の地と、字・縁の色 */
+export interface FacePaint {
+  readonly face: number;
+  readonly ink: number;
+  readonly outline: number;
+}
+
+/**
+ * ダイスの色（`base`）から、数字が読める面の地と字・縁の色を決める。
+ * 字は明るい色（`light` = `--ivory`）か暗い色（`dark` = `--coal`）で、**地を字と反対へ寄せて**コントラスト比が `FACE_CONTRAST_TARGET` に届くまで
+ * 最小限に動かす（宝石の色の名前は変えず、濃さだけを変える）。明るい字・暗い字の両方を試し、地を動かす量が小さい方を採る。縁は字と反対の色。
+ */
+export function facePaintFor(base: number, light: number, dark: number): FacePaint {
+  const attempt = (ink: number, towards: number): { paint: FacePaint; t: number } => {
+    for (let step = 0; step <= 100; step++) {
+      const t = step / 100;
+      const face = mixColor(base, towards, t);
+      if (contrastRatio(face, ink) >= FACE_CONTRAST_TARGET) return { paint: { face, ink, outline: ink === light ? dark : light }, t };
+    }
+    return { paint: { face: towards, ink, outline: ink === light ? dark : light }, t: 1 };
+  };
+  const withLight = attempt(light, dark);
+  const withDark = attempt(dark, light);
+  return withDark.t < withLight.t ? withDark.paint : withLight.paint;
+}
+
 function tokenColor(read: (token: string) => string, token: string): TokenColor | null {
   const css = read(token).trim();
   const value = parseTokenColor(css);
