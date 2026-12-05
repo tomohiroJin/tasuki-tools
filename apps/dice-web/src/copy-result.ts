@@ -44,5 +44,8 @@ export const CUTIN_TITLES: Record<DiceCutInKind, string> = {
   doubles: CUTIN_DOUBLES,
 };
 
+/** カットインの上の小さな英字の見出し */
+export const CUTIN_KICKER = 'DICE';
+
 /** 盤・ログの 1 件の見出し（名前と式） */
 export const rollLabel = (name: string, expr: string): string => `${name} ${expr}`;

@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
+import { CUTIN_DURATION_MS } from '@tasuki/web-kit/room';
 import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
 import { CLOSE_BUTTON } from '../src/copy';
 import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
-import { PENDING_VALUE, STAGE_LABEL, TOTAL_LABEL } from '../src/copy-result';
+import { CUTIN_ALL_MAX, PENDING_VALUE, STAGE_LABEL, TOTAL_LABEL } from '../src/copy-result';
 import { TRAY_LINGER_MS } from '../src/result/tray-plan';
 import { redirectTo } from '../src/router';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
@@ -232,5 +233,125 @@ describe('ダイスのルーム', () => {
     window.history.replaceState(null, '', '/dice/');
     render(<App />);
     expect(redirectTo).toHaveBeenCalledWith('/');
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.6（カットイン。当たった振りが止まったときだけ・1 度だけ・伏せた振りには出さない）
+ */
+describe('ダイスのルームのカットイン', () => {
+  const dice = (values: number[]) => values.map((value) => ({ sides: 6 as const, color: 'ruby' as const, value }));
+  const sixes = (over: Partial<RollView> = {}): RollView =>
+    rollView({ id: 's', expr: '2D6', dice: dice([6, 6]), modifier: 0, total: 12, ...over });
+  const plain = (over: Partial<RollView> = {}): RollView =>
+    rollView({ id: 'p', expr: '2D6', dice: dice([2, 5]), modifier: 0, total: 7, ...over });
+  const layer = (): Element | null => document.body.querySelector('.ui-cutin');
+  // 合図が決まった描画の後で `CutIn` が張る setTimeout（待ち 0）まで、続けて進める
+  const advance = (ms: number): void => {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+  };
+
+  beforeEach(() => {
+    // `CutIn` は層を出す・消すのに setTimeout を使うので、この場面だけ setTimeout も偽の時計に乗せる
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'performance'] });
+  });
+
+  it('Given 転がっている 2D6 の 6・6 を受けた / When 時計が止まる時刻まで進む / Then 層に「全部最大」と名前が出て、転がっている間は出ない', () => {
+    renderRoom([sixes({ elapsedMs: 0 })]);
+    advance(500);
+    expect(layer()).toBeNull();
+    advance(500);
+    expect(layer()).not.toBeNull();
+    expect(layer()).toHaveTextContent(CUTIN_ALL_MAX);
+    expect(layer()).toHaveTextContent('あや');
+    expect(layer()).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('Given 当たった振りの層が出ている / When 当たらない振りが止まる / Then 層は消えない（CUTIN_DURATION_MS が過ぎるまで残る）', () => {
+    renderRoom([sixes({ elapsedMs: 0 }), plain({ by: { id: 'p2', name: 'ゆう' }, durationMs: 1500, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toHaveTextContent(CUTIN_ALL_MAX);
+    advance(500);
+    expect(layer()).toHaveTextContent(CUTIN_ALL_MAX);
+    advance(CUTIN_DURATION_MS);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 当たった振りに出した後 / When 同じフレームを受け直す / Then 層を出し直さない', () => {
+    renderRoom([sixes({ elapsedMs: 0 })]);
+    advance(1000);
+    advance(CUTIN_DURATION_MS);
+    expect(layer()).toBeNull();
+    act(() => {
+      latestSocket().deliver(diceFrame([sixes({ elapsedMs: 1000 })]));
+    });
+    advance(100);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 最初のフレームで既に止まっている当たりの振り / When 見る / Then 層は出ない', () => {
+    renderRoom([sixes({ elapsedMs: 1000 })]);
+    advance(100);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 自分の伏せた 2D6 の 6・6 / When 止まる・公開される / Then 層は出ない', () => {
+    renderRoom([sixes({ secret: true, revealed: false, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toBeNull();
+    act(() => {
+      latestSocket().deliver(diceFrame([sixes({ secret: true, revealed: true, elapsedMs: 1000 })]));
+    });
+    advance(100);
+    expect(layer()).toBeNull();
+  });
+
+  it('Given 他人の伏せた振りに値が誤って載っている / When 止まる / Then 層は出ない', () => {
+    renderRoom([sixes({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toBeNull();
+    expect(document.body.innerHTML).not.toContain(CUTIN_ALL_MAX);
+  });
+
+  it('Given 先に振った 10D6 と後から振った 2D6 がどちらも当たる / When 同じ描画で止まる / Then 後に止まる 10D6 の層', () => {
+    const big = rollView({
+      id: 'big',
+      expr: '10D6',
+      dice: dice(Array(10).fill(6)),
+      modifier: 0,
+      total: 60,
+      by: { id: 'p2', name: 'ゆう' },
+      durationMs: 1800,
+      elapsedMs: 0,
+    });
+    renderRoom([big, sixes({ durationMs: 1000, elapsedMs: 0 })]);
+    advance(1800);
+    expect(layer()).toHaveTextContent('ゆう');
+  });
+
+  it('Given 名前が HTML の形 / When 層が出る / Then 文字のまま出て、要素にならない', () => {
+    renderRoom([sixes({ by: { id: 'p1', name: '<b>あや</b>' }, elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()?.querySelector('b')).toBeNull();
+    expect(layer()).toHaveTextContent('<b>あや</b>');
+  });
+
+  it('Given 動きを減らす設定 / When 当たった振りが止まる / Then 層は出ず、ログの行の印が代わり', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderRoom([sixes({ elapsedMs: 0 })]);
+    advance(1000);
+    expect(layer()).toBeNull();
+    expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MAX);
   });
 });

@@ -12,6 +12,7 @@
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {
   ConnectionBanner,
+  CutIn,
   LoadingView,
   RoomCallNotice,
   RoomGoneView,
@@ -28,6 +29,7 @@ import { isSettled } from '../dice-view';
 import { useDiceClock } from '../hooks/use-dice-clock';
 import { useDiceSync } from '../hooks/use-dice-sync';
 import { useNarrowStage } from '../hooks/use-narrow-stage';
+import { useRollCutIn } from '../hooks/use-roll-cut-in';
 import { EMPTY_PLAN, planTrays, samePlan, traysFromPlan } from '../result/tray-plan';
 import type { TrayPlan } from '../result/tray-plan';
 import { hubPathFor, redirectTo } from '../router';
@@ -51,6 +53,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   const view = sync.dice;
   const since = useDiceClock(view, sync.receivedAt);
   const plan = useTrayPlan(view, since, narrow);
+  const cutInCue = useRollCutIn(sync.joined, view?.rolls ?? [], since);
   // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
   useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'dice', hubPathFor, redirectTo });
 
@@ -79,6 +82,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   return (
     <>
       <ConnectionBanner kind={sync.notice} />
+      <CutIn cue={cutInCue} />
       {sync.call !== null && <RoomCallNotice call={sync.call} roomCode={roomCode} onDismiss={sync.dismissCall} />}
       <main className="ui-page ui-page--wide">
         <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
