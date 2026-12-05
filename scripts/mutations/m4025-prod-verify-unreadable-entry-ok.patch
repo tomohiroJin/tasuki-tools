@@ -1,0 +1,23 @@
+# 変異 4025: prod-verify-unreadable-entry-ok
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #725 手元の入口の js の本文を読めなくても NG にせず、塊 0 本の「一致」にする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4025-*.patch
+# 復元: git apply -R scripts/mutations/m4025-*.patch
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -183,7 +183,8 @@ function traceLazyChunks({ webDist, entries, localFiles, readLocalAsset }) {
+   while (queue.length > 0) {
+     const file = queue.shift();
+     const body = readLocalAsset(webDist, file);
+-    if (body === null) return { lazy, problem: `手元の ${webDist}/assets/${file} の本文を読めません（遅延読み込みの塊を辿れません。先に pnpm build）` };
++    if (body === null) continue;
++    if (false) return { lazy, problem: `手元の ${webDist}/assets/${file} の本文を読めません（遅延読み込みの塊を辿れません。先に pnpm build）` };
+     for (const ref of referencedJs(body)) {
+       if (seen.has(ref)) continue;
+       seen.add(ref);

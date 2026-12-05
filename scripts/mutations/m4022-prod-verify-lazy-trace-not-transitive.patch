@@ -1,0 +1,21 @@
+# 変異 4022: prod-verify-lazy-trace-not-transitive
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #725 塊の辿りが 1 段で止まり、塊が指す奥の塊（3D の中身）を確かめない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4022-*.patch
+# 復元: git apply -R scripts/mutations/m4022-*.patch
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -189,7 +189,6 @@ function traceLazyChunks({ webDist, entries, localFiles, readLocalAsset }) {
+       seen.add(ref);
+       if (!present.has(ref)) return { lazy, problem: `${file} が名指しする assets/${ref} が、手元の ${webDist}/assets/ にありません（ビルドが不完全）` };
+       lazy.push(`assets/${ref}`);
+-      queue.push(ref);
+     }
+   }
+   return { lazy: lazy.sort(), problem: null };

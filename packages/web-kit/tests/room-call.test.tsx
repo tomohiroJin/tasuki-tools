@@ -18,12 +18,13 @@ describe('道具の行き先の表', () => {
     ['agenda', 'Agenda Timer', '/agenda/'],
     ['checkin', 'Check-in Cards', '/checkin/'],
     ['track', 'Uchiwake', '/track/'],
+    ['dice', 'Dice', '/dice/'],
   ])('Given %s / When 引く / Then 名前 %s・公開パス %s', (id, name, href) => {
     expect(toolDestination(id)).toEqual({ name, href });
   });
 
-  it('Given 表 / When 鍵を数える / Then 7 道具', () => {
-    expect(Object.keys(TOOL_DESTINATIONS)).toHaveLength(7);
+  it('Given 表 / When 鍵を数える / Then 8 道具', () => {
+    expect(Object.keys(TOOL_DESTINATIONS)).toHaveLength(8);
   });
 
   it.each(['', 'unknown', 'Timer', 'toString', '__proto__', 'constructor'])('Given 知らない ID「%s」/ When 引く / Then undefined', (id) => {
@@ -50,6 +51,12 @@ describe('RoomCallNotice', () => {
     render(<RoomCallNotice call={{ ...call, tool: 'agenda' }} roomCode="ABC" onDismiss={() => undefined} />);
     expect(screen.getByRole('link', { name: '移る' }).getAttribute('href')).toBe('/agenda/?room=ABC');
     expect(screen.getByRole('status').textContent).toContain('Agenda Timer');
+  });
+
+  it('Given dice への呼びかけ / When 知らせを描く / Then 「Dice」へ移るリンクの先は /dice/?room=CODE', () => {
+    render(<RoomCallNotice call={{ ...call, tool: 'dice' }} roomCode="CODE" onDismiss={() => undefined} />);
+    expect(screen.getByRole('link', { name: '移る' }).getAttribute('href')).toBe('/dice/?room=CODE');
+    expect(screen.getByRole('status').querySelector('p')?.textContent).toBe('あやさんが Dice に呼んでいます');
   });
 
   it('Given 描いた / When 「閉じる」を押す / Then onDismiss を 1 回呼ぶ（リンクは動かさない）', () => {

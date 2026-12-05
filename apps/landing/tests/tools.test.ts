@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { TOOL_DESTINATIONS, toolDestination } from '@tasuki/web-kit/room';
-import { TOOLS, type ToolId } from '../src/tools';
+import { OFF_HAND_TOOLS, TOOLS, toolNameOf, type ToolId } from '../src/tools';
 
 describe('TOOLS', () => {
   it('id に重複が無い', () => {
@@ -19,16 +19,33 @@ describe('TOOLS', () => {
     }
   });
 
-  it('Given 行き先の表（web-kit） / When 札の名前と公開パスを見る / Then 表と同じ（同じ値を 2 か所が持つので、ずれをここで止める・#677）', () => {
+  it('Given 行き先の表 / When 札と札に載せない道具を並べて比べる / Then ID は timer…track・dice の順で同じ、名前と公開パスも同じ（同じ値を 2 か所が持つので、ずれをここで止める・#677・#725）', () => {
     const tableIds = Object.keys(TOOL_DESTINATIONS);
-    const cardIds = TOOLS.map((tool) => tool.id);
-    // 表に無い札・札に無い表の行が無い（順も同じ）
-    expect(cardIds.filter((id) => !tableIds.includes(id))).toEqual([]);
-    expect(tableIds.filter((id) => !cardIds.includes(id as ToolId))).toEqual([]);
-    expect(cardIds).toEqual(tableIds);
-    for (const tool of TOOLS) {
+    const all = [...TOOLS, ...OFF_HAND_TOOLS];
+    const allIds: string[] = all.map((tool) => tool.id);
+    // 表に無い道具・道具に無い表の行が無い（順も同じ）
+    expect(allIds.filter((id) => !tableIds.includes(id))).toEqual([]);
+    expect(tableIds.filter((id) => !allIds.includes(id))).toEqual([]);
+    expect(allIds).toEqual(tableIds);
+    expect(allIds).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'dice']);
+    for (const tool of all) {
       expect({ name: tool.name, href: tool.href }).toEqual(toolDestination(tool.id));
     }
+  });
+
+  it('OFF_HAND_TOOLS は札（TOOLS）の ID と重ならない', () => {
+    const cardIds: string[] = TOOLS.map((tool) => tool.id);
+    for (const tool of OFF_HAND_TOOLS) expect(cardIds).not.toContain(tool.id);
+  });
+
+  it('Given toolNameOf / When timer と dice と zzz を引く / Then 札の名前・"Dice"・undefined', () => {
+    expect(toolNameOf('timer')).toBe('TDD Mob Pro Timer');
+    expect(toolNameOf('track')).toBe('Uchiwake');
+    expect(toolNameOf('dice')).toBe('Dice');
+    expect(toolNameOf('zzz')).toBeUndefined();
+    // 原型のプロパティ名を道具として引かない
+    expect(toolNameOf('constructor')).toBeUndefined();
+    expect(toolNameOf('')).toBeUndefined();
   });
 
   it('TOOLS に無い綴りは ToolId に代入できない', () => {

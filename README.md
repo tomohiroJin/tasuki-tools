@@ -125,6 +125,16 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   - 記録は保存しない（揮発インメモリ）。全員が離れると区切りを閉じ、戻った人に再開するかを尋ねる
 - 設計判断: [`docs/adr/0038`](docs/adr/0038-track-uchiwake.md)・設計正本 [`docs/superpowers/specs/2026-11-23-track-uchiwake-design.md`](docs/superpowers/specs/2026-11-23-track-uchiwake-design.md)
 
+### 9. ダイス（Dice）
+
+ルームの全員が同じ出目を同時に見られるダイスの道具。誰かが振ると、クリスタルのダイスが盤の上を転がり、全員の画面に同じ出目が出て、その場のログに残る。玄関の札の脇に置いた小道具（卓の上のダイス）から開く（札には並べない）。**未公開**（4 本が揃ってから、まとめて配る。配布の手順は [`deploy/dice/NOTES.md`](deploy/dice/NOTES.md)・[#725](https://github.com/tomohiroJin/tasuki-tools/issues/725)）。
+
+- **構成**
+  - [`packages/dice-core`](packages/dice-core/) — ドメインロジック（出目の決め方・式の解釈・境界のスキーマ）
+  - [`apps/dice-web`](apps/dice-web/) — フロントエンド（React + Vite・`base=/dice/`・dev は :5181）
+  - [`apps/tasuki-sync`](apps/tasuki-sync/) — リアルタイム同期サーバー（共用。`?tool=dice`。出目は同期サーバーが決める）
+- 設計判断: [`docs/adr/0039`](docs/adr/0039-dice.md)・設計正本 [`docs/superpowers/specs/2026-12-04-dice-design.md`](docs/superpowers/specs/2026-12-04-dice-design.md)
+
 ## 🔗 ライブデモ
 
 **<https://tasuki.niku9.click/>** — 玄関（ツール選択 LP）が開きます。玄関でルームを作り、札からツールを選んでください

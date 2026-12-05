@@ -148,7 +148,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0015](./0015-web-layer-structure.md) | web 層は「純粋関数・同期フック・画面」に責務を分ける | Accepted | 追記（#598・#592・#723）も Accepted。#723 はアプリをまたぐ純粋判断と端末 I/O の共有先（`@tasuki/web-kit/pure`・`@tasuki/web-kit/device`）。適用範囲の正本は 0019 |
 | [0016](./0016-core-domain-representation.md) | ドメインの表現は選択制とし、揃える点を定める | Accepted | 追記（#600）は Rejected。追記（#723。決定 1 の記録先の読み方）は Accepted |
 | [0017](./0017-bounded-contexts-and-packages.md) | 文脈を 3 つに割り、メンバーシップを上流に置く | Accepted | 文脈は追記で増えている（題の数は採択時のもの）。追記（#599・#476・#725）も Accepted |
-| [0018](./0018-single-entry-and-url-scheme.md) | 入口を LP に一本化し、URL 体系を揃える | Accepted | 追記（#638・#476・#725・#725 の 2。戻す先の許可の一覧を札に載せない道具へ広げる）も Accepted |
+| [0018](./0018-single-entry-and-url-scheme.md) | 入口を LP に一本化し、URL 体系を揃える | Accepted | 追記（#638・#476・#725・#725 の 2。戻す先の許可の一覧を札に載せない道具へ広げる・#725 の 3。在席の表示に札に載せない道具の名前を出す）も Accepted |
 | [0019](./0019-web-layer-scope-includes-landing.md) | web 層の規範の適用範囲に `apps/landing` を含める | Accepted | |
 | [0020](./0020-invite-browser-operations.md) | 招待のブラウザ操作を共有フックに集める | Accepted | 決定の一部（スタイル）を 0022 が置換（#320 の追記）。#447 の追記がルームの見出しの扱いを変えた |
 | [0021](./0021-topic-as-shared-context.md) | お題を 4 つ目の文脈にし、ルームの全接続へ同じフレームで配る | Accepted | 決定 7 の一部を追記（#371）が改めた |

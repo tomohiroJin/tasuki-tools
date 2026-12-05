@@ -5,7 +5,7 @@
  * @requirements #677
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { RoomChoice, type RoomChoiceProps } from '../src/screens/RoomChoice.js';
 
@@ -48,6 +48,22 @@ describe('選択画面のみんなを呼ぶ', () => {
     fireEvent.click(callButton());
 
     expect(onCall).toHaveBeenCalledExactlyOnceWith('agenda');
+  });
+
+  it('Given 呼ぶ道具の欄 / When 選択肢を見る / Then 最後に「Dice」がある', () => {
+    showChoice();
+
+    const labels = within(select()).getAllByRole('option').map((o) => o.textContent);
+    expect(labels.at(-1)).toBe('Dice');
+  });
+
+  it('Given Dice を選んで呼んで移る / When 押す / Then onCall(dice)', () => {
+    const { onCall } = showChoice();
+
+    fireEvent.change(select(), { target: { value: 'dice' } });
+    fireEvent.click(callButton());
+
+    expect(onCall).toHaveBeenCalledExactlyOnceWith('dice');
   });
 
   it('Given 受け付けを待っている / When 見る / Then 押せず、送信しても呼ばない', () => {
