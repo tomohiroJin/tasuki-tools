@@ -1,0 +1,23 @@
+# 変異 3983: face-value-d10-ten-not-zero
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-face-labels.test.ts
+#   - apps/dice-web/tests/stage-labeling.test.ts
+#
+# #725 d10 の出目 10 を面の 0 に写さず、10 のまま割り付けへ渡す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3983-*.patch
+# 復元: git apply -R scripts/mutations/m3983-*.patch
+diff --git a/apps/dice-web/src/stage/labeling.ts b/apps/dice-web/src/stage/labeling.ts
+--- a/apps/dice-web/src/stage/labeling.ts
++++ b/apps/dice-web/src/stage/labeling.ts
+@@ -98,7 +98,7 @@
+ export function faceValueOf(value: number, kind: ShapeKind): number | null {
+   if (!Number.isInteger(value)) return null;
+   if (kind === 'd10') {
+-    if (value === 10) return 0;
++    if (value === 10) return 10;
+     return value >= 1 && value <= 9 ? value : null;
+   }
+   const max = LABEL_RANGE[kind][1];

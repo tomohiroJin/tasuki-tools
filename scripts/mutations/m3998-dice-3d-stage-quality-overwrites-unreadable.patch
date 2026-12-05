@@ -1,0 +1,20 @@
+# 変異 3998: stage-quality-overwrites-unreadable
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-quality-storage.test.ts
+#
+# #725 品質を書くとき、読めない保存（壊れている・別の版）を確かめずに上書きする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3998-*.patch
+# 復元: git apply -R scripts/mutations/m3998-*.patch
+diff --git a/apps/dice-web/src/storage/stage-quality.ts b/apps/dice-web/src/storage/stage-quality.ts
+--- a/apps/dice-web/src/storage/stage-quality.ts
++++ b/apps/dice-web/src/storage/stage-quality.ts
+@@ -32,6 +32,5 @@
+   const target = storageOf(storage);
+   if (target === null) return false;
+   const read = readVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, {});
+-  if (read.kind === 'unreadable') return false;
+   return writeVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, [quality]);
+ }

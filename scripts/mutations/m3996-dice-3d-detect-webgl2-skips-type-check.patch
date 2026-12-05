@@ -1,0 +1,21 @@
+# 変異 3996: detect-webgl2-skips-type-check
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-host.test.tsx
+#
+# #725 WebGL2 の判定で、WebGL2 の型そのものが無い環境でも文脈を作って確かめる（型の有無の確認を外す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3996-*.patch
+# 復元: git apply -R scripts/mutations/m3996-*.patch
+diff --git a/apps/dice-web/src/stage/use-stage-mode.ts b/apps/dice-web/src/stage/use-stage-mode.ts
+--- a/apps/dice-web/src/stage/use-stage-mode.ts
++++ b/apps/dice-web/src/stage/use-stage-mode.ts
+@@ -8,7 +8,6 @@
+ 
+ export function detectWebgl2(): boolean {
+   // WebGL2 の型そのものが無い環境（古い端末・WebGL を持たない描画環境）は、文脈を作らずに false
+-  if (typeof WebGL2RenderingContext === 'undefined') return false;
+   try {
+     const canvas = document.createElement('canvas');
+     const context = canvas.getContext('webgl2');

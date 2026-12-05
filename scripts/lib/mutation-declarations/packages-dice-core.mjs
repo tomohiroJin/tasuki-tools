@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3930_3979 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3930_3979, RESERVED_3980_4009 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -246,5 +246,13 @@ export const PKG_MUTATIONS = [
     pkg: "packages/dice-core",
     tests: ["tests/cut-in.test.ts"],
     note: RESERVED_3930_3979 + " " + "#725。他人の伏せた振り（値が全部欠けている）が「ゾロ目」と判定され、当たったことが漏れる。",
+  },
+  {
+    id: 4009,
+    label: "転がる時間が伸びる個数の上限を 8 から 9 にする",
+    patch: "m4009-dice-3d-roll-duration-cap-raised.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/spec.test.ts"],
+    note: RESERVED_3980_4009 + " " + "#725。9 個の振りの durationMs が 1 個分長くなり、同期サーバーの連打の判定と画面の演出の長さが、記録した計画とずれる（wire の値が変わる）。",
   },
 ];

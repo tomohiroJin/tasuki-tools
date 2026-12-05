@@ -1,0 +1,22 @@
+# 変異 4004: face-contrast-target-lowered
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-colors.test.ts
+#
+# #725 数字と面の地のコントラスト比の目標を 5 から 2 に下げる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4004-*.patch
+# 復元: git apply -R scripts/mutations/m4004-*.patch
+diff --git a/apps/dice-web/src/stage/stage-colors.ts b/apps/dice-web/src/stage/stage-colors.ts
+--- a/apps/dice-web/src/stage/stage-colors.ts
++++ b/apps/dice-web/src/stage/stage-colors.ts
+@@ -74,7 +74,7 @@
+ }
+ 
+ /** 数字と面の地のコントラスト比の目標（WCAG AA の 4.5 に余裕を足す。材質の元の色で測る。光の当たりで変わる分の余裕） */
+-export const FACE_CONTRAST_TARGET = 5;
++export const FACE_CONTRAST_TARGET = 2;
+ 
+ /** 面の地と、字・縁の色 */
+ export interface FacePaint {

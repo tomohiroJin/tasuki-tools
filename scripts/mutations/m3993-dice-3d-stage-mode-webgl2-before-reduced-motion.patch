@@ -1,0 +1,23 @@
+# 変異 3993: stage-mode-webgl2-before-reduced-motion
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-mode.test.ts
+#
+# #725 数字の盤へ戻る理由の優先で、WebGL2 なしを動きを減らす設定より先にする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3993-*.patch
+# 復元: git apply -R scripts/mutations/m3993-*.patch
+diff --git a/apps/dice-web/src/stage/stage-mode.ts b/apps/dice-web/src/stage/stage-mode.ts
+--- a/apps/dice-web/src/stage/stage-mode.ts
++++ b/apps/dice-web/src/stage/stage-mode.ts
+@@ -23,8 +23,8 @@
+ 
+ /** 数字の盤へ戻る理由。3D のままなら null */
+ export function fallbackReasonOf(input: StageModeInput): FallbackReason | null {
+-  if (input.reducedMotion) return 'reducedMotion';
+   if (!input.webgl2) return 'webgl2';
++  if (input.reducedMotion) return 'reducedMotion';
+   if (input.contextLost) return 'contextLost';
+   if (input.importFailed) return 'importFailed';
+   if (input.labelFailed) return 'labelFailed';

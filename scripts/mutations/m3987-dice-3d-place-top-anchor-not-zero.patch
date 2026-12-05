@@ -1,0 +1,23 @@
+# 変異 3987: place-top-anchor-not-zero
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-physics.test.ts
+#   - apps/dice-web/tests/stage-playback.test.ts
+#
+# #725 置いた状態で、上に向ける面を 0 番でなく 1 番にする（記録する上の面 0 とずれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3987-*.patch
+# 復元: git apply -R scripts/mutations/m3987-*.patch
+diff --git a/apps/dice-web/src/stage/place.ts b/apps/dice-web/src/stage/place.ts
+--- a/apps/dice-web/src/stage/place.ts
++++ b/apps/dice-web/src/stage/place.ts
+@@ -34,7 +34,7 @@
+     const row = Math.floor(i / columns);
+     const rowCount = Math.min(columns, dice.length - row * columns);
+     const column = i % columns;
+-    const anchor = labelAnchors(die.kind)[0] as Vec3;
++    const anchor = labelAnchors(die.kind)[1] as Vec3;
+     // 「上の面 0」を上へ向け、上の軸まわりに乱数で散らす
+     const align = new Quaternion().setFromUnitVectors(new Vector3(anchor[0], anchor[1], anchor[2]), up);
+     const yaw = new Quaternion().setFromAxisAngle(up, random() * 2 * Math.PI);

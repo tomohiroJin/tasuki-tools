@@ -1,0 +1,22 @@
+# 変異 4005: choose-roll-accepts-tilted
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-physics.test.ts
+#
+# #725 転がりを採る条件から、傾いて止まったダイスが無いことを外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4005-*.patch
+# 復元: git apply -R scripts/mutations/m4005-*.patch
+diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+--- a/apps/dice-web/src/stage/choose-roll.ts
++++ b/apps/dice-web/src/stage/choose-roll.ts
+@@ -36,7 +36,7 @@
+  * 止まる時刻は `durationMs` と切り離した計算の上限（`PHYSICS.limitMs`）で決まり、再生が `durationMs` に合わせて伸縮する（`playbackRate`）
+  */
+ export function isAcceptable(recording: Recording, durationMs: number): boolean {
+-  return recording.settledAtMs !== null && isWithinSpeedUp(recording.settledAtMs, durationMs) && !recording.tilted;
++  return recording.settledAtMs !== null && isWithinSpeedUp(recording.settledAtMs, durationMs);
+ }
+ 
+ /** 1 回だけ試す。採れれば rolled。外れたら次の状態。上限（回数・時間の合計）を超えたら placed */

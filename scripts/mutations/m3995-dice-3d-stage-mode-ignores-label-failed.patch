@@ -1,0 +1,21 @@
+# 変異 3995: stage-mode-ignores-label-failed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-mode.test.ts
+#
+# #725 数字の盤へ戻る条件から、数字の割り付けの失敗を外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3995-*.patch
+# 復元: git apply -R scripts/mutations/m3995-*.patch
+diff --git a/apps/dice-web/src/stage/stage-mode.ts b/apps/dice-web/src/stage/stage-mode.ts
+--- a/apps/dice-web/src/stage/stage-mode.ts
++++ b/apps/dice-web/src/stage/stage-mode.ts
+@@ -27,7 +27,6 @@
+   if (!input.webgl2) return 'webgl2';
+   if (input.contextLost) return 'contextLost';
+   if (input.importFailed) return 'importFailed';
+-  if (input.labelFailed) return 'labelFailed';
+   return null;
+ }
+ 

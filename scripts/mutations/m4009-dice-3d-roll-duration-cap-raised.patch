@@ -1,0 +1,22 @@
+# 変異 4009: roll-duration-cap-raised
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/spec.test.ts
+#
+# #725 転がる時間が伸びる個数の上限を 8 から 9 にする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4009-*.patch
+# 復元: git apply -R scripts/mutations/m4009-*.patch
+diff --git a/packages/dice-core/src/spec.ts b/packages/dice-core/src/spec.ts
+--- a/packages/dice-core/src/spec.ts
++++ b/packages/dice-core/src/spec.ts
+@@ -54,7 +54,7 @@
+ }
+ 
+ /** 転がる時間が個数に応じて伸びる個数の上限（これを超えても長くならない。D6 を多く振ると止まってから結果が出るまでに空白ができたため） */
+-const DURATION_COUNT_CAP = 8;
++const DURATION_COUNT_CAP = 9;
+ 
+ /**
+  * 振りの演出の長さ（ms）。`1900 + 150 × min(個数, 8)`（2050〜3100ms）。個数で単調に増え、8 個で頭打ちになる。

@@ -1,0 +1,22 @@
+# 変異 4008: choose-roll-ignores-time-cap
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-physics.test.ts
+#
+# #725 計算し直しを打ち切る条件から、計算に使った時間の合計（300ms）を外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4008-*.patch
+# 復元: git apply -R scripts/mutations/m4008-*.patch
+diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+--- a/apps/dice-web/src/stage/choose-roll.ts
++++ b/apps/dice-web/src/stage/choose-roll.ts
+@@ -46,7 +46,7 @@
+   const attempts = progress.attempts + 1;
+   if (isAcceptable(recording, durationMs)) return { done: { kind: 'rolled', recording, attempts } };
+   const next: ChoiceProgress = { attempts, spentMs: progress.spentMs + ms };
+-  if (next.attempts >= RETRY.maxAttempts || next.spentMs > RETRY.maxSpentMs) {
++  if (next.attempts >= RETRY.maxAttempts) {
+     return { done: { kind: 'placed', ...placedPose(dice, random) } };
+   }
+   return { next };

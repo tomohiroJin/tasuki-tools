@@ -1,0 +1,22 @@
+# 変異 3990: playback-rate-no-slow-limit
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-playback.test.ts
+#
+# #725 再生の倍率で、遅くする側の限り（0.75）を外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3990-*.patch
+# 復元: git apply -R scripts/mutations/m3990-*.patch
+diff --git a/apps/dice-web/src/stage/playback.ts b/apps/dice-web/src/stage/playback.ts
+--- a/apps/dice-web/src/stage/playback.ts
++++ b/apps/dice-web/src/stage/playback.ts
+@@ -88,7 +88,7 @@
+ export function playbackRate(settledAtMs: number | null, durationMs: number): number {
+   const target = durationMs - PLAYBACK.marginMs;
+   if (settledAtMs === null || !(settledAtMs > 0) || !(target > 0)) return 1;
+-  return Math.max(PLAYBACK.minSpeed, settledAtMs / target);
++  return settledAtMs / target;
+ }
+ 
+ /** 速める側の限り（`PLAYBACK.maxSpeedUp`）の内か。外の記録は採らずに選び直す（`isAcceptable`）。限りちょうどは内 */

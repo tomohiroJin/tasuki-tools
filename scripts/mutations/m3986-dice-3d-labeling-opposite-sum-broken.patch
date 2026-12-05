@@ -1,0 +1,22 @@
+# 変異 3986: labeling-opposite-sum-broken
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-labeling.test.ts
+#
+# #725 既定の並びで、向かい合う面の和を min + max に保たない（max - next にする）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3986-*.patch
+# 復元: git apply -R scripts/mutations/m3986-*.patch
+diff --git a/apps/dice-web/src/stage/labeling.ts b/apps/dice-web/src/stage/labeling.ts
+--- a/apps/dice-web/src/stage/labeling.ts
++++ b/apps/dice-web/src/stage/labeling.ts
+@@ -32,7 +32,7 @@
+     const opposite = anchors.findIndex((a, j) => j !== i && dot(a, anchors[i]!) < -0.999999);
+     labels[i] = next;
+     // 向かい合う面の和は min + max（d6 は 7・d8 は 9・d10 は 9・d12 は 13・d20 は 21）
+-    if (opposite >= 0) labels[opposite] = min + max - next;
++    if (opposite >= 0) labels[opposite] = max - next;
+     next++;
+   }
+   return labels;

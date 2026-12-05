@@ -1,0 +1,22 @@
+# 変異 4003: board-tier-small-depth-doubled
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-camera.test.ts
+#
+# #725 盤の最小の段（2 個まで）の奥行きを 2 倍にする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4003-*.patch
+# 復元: git apply -R scripts/mutations/m4003-*.patch
+diff --git a/apps/dice-web/src/stage/stage-params.ts b/apps/dice-web/src/stage/stage-params.ts
+--- a/apps/dice-web/src/stage/stage-params.ts
++++ b/apps/dice-web/src/stage/stage-params.ts
+@@ -24,7 +24,7 @@
+  * 狭いほど読みやすいが、転がりが壁・ダイスに当たって傾いて止まりやすくなる（`placed` の割合・止まる時刻は PR 本文の計測の表）
+  */
+ export const BOARD_TIERS = [
+-  { maxDice: 2, depth: 4.5 },
++  { maxDice: 2, depth: 9 },
+   { maxDice: 4, depth: 6 },
+   { maxDice: 6, depth: 7 },
+   { maxDice: 10, depth: 9 },

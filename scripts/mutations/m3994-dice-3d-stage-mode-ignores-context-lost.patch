@@ -1,0 +1,21 @@
+# 変異 3994: stage-mode-ignores-context-lost
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-mode.test.ts
+#
+# #725 数字の盤へ戻る条件から、文脈を失ったことを外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3994-*.patch
+# 復元: git apply -R scripts/mutations/m3994-*.patch
+diff --git a/apps/dice-web/src/stage/stage-mode.ts b/apps/dice-web/src/stage/stage-mode.ts
+--- a/apps/dice-web/src/stage/stage-mode.ts
++++ b/apps/dice-web/src/stage/stage-mode.ts
+@@ -25,7 +25,6 @@
+ export function fallbackReasonOf(input: StageModeInput): FallbackReason | null {
+   if (input.reducedMotion) return 'reducedMotion';
+   if (!input.webgl2) return 'webgl2';
+-  if (input.contextLost) return 'contextLost';
+   if (input.importFailed) return 'importFailed';
+   if (input.labelFailed) return 'labelFailed';
+   return null;

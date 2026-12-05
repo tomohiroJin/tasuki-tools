@@ -1,0 +1,23 @@
+# 変異 4002: board-tier-boundary-exclusive
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-camera.test.ts
+#   - apps/dice-web/tests/stage-physics.test.ts
+#
+# #725 盤の段の境で、個数ちょうどを上の段に入れる（<= を < に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4002-*.patch
+# 復元: git apply -R scripts/mutations/m4002-*.patch
+diff --git a/apps/dice-web/src/stage/board.ts b/apps/dice-web/src/stage/board.ts
+--- a/apps/dice-web/src/stage/board.ts
++++ b/apps/dice-web/src/stage/board.ts
+@@ -16,7 +16,7 @@
+ 
+ /** 物理のダイスの個数から、盤の床の広さ。0 個以下は最小の段、段の上限を超える個数は最大の段 */
+ export function boardFor(physicalCount: number): BoardSize {
+-  const tier = BOARD_TIERS.find((candidate) => physicalCount <= candidate.maxDice) ?? BOARD_TIERS[BOARD_TIERS.length - 1];
++  const tier = BOARD_TIERS.find((candidate) => physicalCount < candidate.maxDice) ?? BOARD_TIERS[BOARD_TIERS.length - 1];
+   const depth = (tier as (typeof BOARD_TIERS)[number]).depth;
+   return { width: depth * BOARD.aspect, depth };
+ }

@@ -1,0 +1,23 @@
+# 変異 3992: pose-after-duration-keeps-moving
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-playback.test.ts
+#
+# #725 durationMs を過ぎたとき、記録の最後のコマへ固定せず、倍率で引き続ける（ms >= durationMs の分岐を外す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3992-*.patch
+# 復元: git apply -R scripts/mutations/m3992-*.patch
+diff --git a/apps/dice-web/src/stage/playback.ts b/apps/dice-web/src/stage/playback.ts
+--- a/apps/dice-web/src/stage/playback.ts
++++ b/apps/dice-web/src/stage/playback.ts
+@@ -103,8 +103,7 @@
+  */
+ export function poseOf(chosen: ChosenRoll, ms: number, durationMs: number): Float32Array {
+   if (chosen.kind !== 'rolled') return chosen.pose;
+-  if (ms >= durationMs) return poseAt(chosen.recording, Number.POSITIVE_INFINITY);
+-  return poseAt(chosen.recording, ms * playbackRate(chosen.recording.settledAtMs, durationMs));
++    return poseAt(chosen.recording, ms * playbackRate(chosen.recording.settledAtMs, durationMs));
+ }
+ 
+ /** 選んだ転がり（または置いた状態）で、止まったときに上を向く置き場（面。D4 は頂点） */
