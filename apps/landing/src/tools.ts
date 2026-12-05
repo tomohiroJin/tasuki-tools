@@ -103,8 +103,8 @@ export const TOOLS = [
  * （`tests/tool-public-paths.test.ts` が見る）。
  */
 export const OFF_HAND_TOOLS = [
-  { id: "dice", href: "/dice/" },
-] as const satisfies readonly { readonly id: string; readonly href: string }[];
+  { id: "dice", name: "Dice", summary: "全員で同じ結果を見る", href: "/dice/" },
+] as const satisfies readonly { readonly id: string; readonly name: string; readonly summary: string; readonly href: string }[];
 
 /** 札（`TOOLS` の要素）。`id`・`href` などはリテラルの型になる。 */
 export type Tool = (typeof TOOLS)[number];

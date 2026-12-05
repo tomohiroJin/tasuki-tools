@@ -66,7 +66,7 @@ afterEach(() => {
 });
 
 describe('玄関のみんなを呼ぶ（呼ぶ側）', () => {
-  it('Given 選択画面 / When 道具の欄を見る / Then 行き先の表の 7 道具が名前で並び、知らない道具は無い', () => {
+  it('Given 選択画面 / When 道具の欄を見る / Then 行き先の表の 8 道具が名前で並び、知らない道具は無い', () => {
     joinedRoom();
 
     const options = within(screen.getByLabelText('呼ぶ道具')).getAllByRole('option').map((o) => o.textContent);
@@ -79,6 +79,7 @@ describe('玄関のみんなを呼ぶ（呼ぶ側）', () => {
       'Agenda Timer',
       'Check-in Cards',
       'Uchiwake',
+      'Dice',
     ]);
   });
 
