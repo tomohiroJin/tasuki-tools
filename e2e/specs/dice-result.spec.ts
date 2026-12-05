@@ -92,9 +92,9 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
     const b = peer.page;
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
 
-    // When: 転がっている間に、もう 1 人が振る（10D6 は 5 秒転がる。盤は止まって 4 秒残るので、2 人目は 1 人目が閉じる前に振れる）
-    await roll(page, '10D6');
-    await roll(b, '10D6');
+    // When: 転がっている間に、もう 1 人が振る（10D6 は 3.1 秒転がる。盤は止まって 4 秒残るので、2 人目は 1 人目が閉じる前に振れる）。
+    // 2 人は同時に振る（3D の舞台は、ソフトウェア描画の 2 画面で 1 人ずつ操作すると遅く、1 人目の盤が閉じる 7.1 秒を超えうる）
+    await Promise.all([roll(page, '10D6'), roll(b, '10D6')]);
 
     // Then: どちらの画面にも盤が 2 つ並び、振った人の名前が出る
     for (const p of [page, b]) {

@@ -7,13 +7,14 @@
  * - **WebGL2 が取れることを前提にする**（E2E の Chromium はソフトウェア描画で取れる）。取れなければ 3D を前提にする場面は失敗する
  *   （`test.skip` で飛ばさない）。
  * - 待ちは固定の sleep でなく、状態が出るのを待つ。止まった後に絵が変わらないことだけは、撮り続けて時間を使う（`expectBoardStill`）。
- * - 他人の伏せた振りの値は、3D の DOM（属性と字）にも出ない。**「公開」の操作は画面にまだ無い**（結果の PR の範囲）ので、
- *   公開した後も変わらないことは `tests/dice-view.test.ts`（`isHiddenOnStage`）と `tests/stage-3d.test.tsx` が守る。
+ * - 他人の伏せた振りの値は、3D の DOM（属性と字）にも出ない。公開の前後とも、他人の画面の盤の絵と DOM は変わらない
+ *   （場面として下に置く。判定は `tests/dice-view.test.ts` の `isHiddenOnStage` も守る）。
  * - 出目は乱数なので値は固定せず、ログの行（`readEntry`）との一致を見る。
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, readEntry, roll, rollButton } from '../support/dice';
+import { revealButton } from '../support/dice-result';
 import {
   FALLBACK_NOTE,
   STAGE_CHUNK,
@@ -43,7 +44,7 @@ const NAME_B = 'stage-b';
 const NAME_C = 'stage-c';
 const NAME_D = 'stage-d';
 
-/** 転がりが止まるまでの余裕を含めた待ち（`2D6` は 2200ms・`5D6` は 3250ms）。 */
+/** 転がりが止まるまでの余裕を含めた待ち（`2D6` は 2200ms・`5D6` は 2650ms）。 */
 const SETTLE_TIMEOUT_MS = 10_000;
 
 /** 止まった後に絵が変わらないことを見続ける長さ。 */
@@ -122,7 +123,7 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
     const later = await shootBoard(page);
     expect(later.equals(early), '転がっている間に絵が動く').toBe(false);
 
-    // Then: `durationMs`（4300ms）を超えて進めると止まり、ログの行が出る。その後は何度進めても、撮った絵がバイトで同じ
+    // Then: `durationMs`（3100ms）を超えて進めると止まり、ログの行が出る。その後は何度進めても、撮った絵がバイトで同じ
     await page.clock.runFor(4_500);
     await expect(logEntries(page).first()).toBeVisible();
     const settled = await shootBoard(page);
@@ -191,6 +192,52 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     // 振った側には出目が見える（隠すのは他人の画面だけ。対照。A は実時間のまま、止まるのを待つ）
     const reading = await settledEntry(page);
     await expectNumbersValues(page, reading.values);
+  });
+
+  test('Given 止まった後、振った本人が「みんなに見せる」で公開する / When もう片方の舞台を公開の前後で見る / Then ログの行には出目が出るが、もう片方の盤の絵と DOM は変わらず「？」のまま。本人の盤は数字のまま変わらない', async ({
+    page,
+    openPeer,
+  }) => {
+    // 公開のあとも絵をバイトで比べ続ける（ソフトウェア描画の 2 画面）。既定の 60 秒を超えうる
+    test.setTimeout(120_000);
+
+    // Given: A がふせて振り、B（時計は実時間のまま）も A も止まった。A の行に「みんなに見せる」が出ている
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('stage-b');
+    const b = peer.page;
+    await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    await expectStage3d(page);
+    await expectStage3d(b);
+    await roll(page, '2D6', { secret: true });
+    const reading = await settledEntry(page);
+    await expect(logEntries(b).first()).toContainText('ふせて振った', { timeout: SETTLE_TIMEOUT_MS });
+    await expect(revealButton(page)).toBeVisible();
+    await expectStage3d(b);
+    await expect(numbersValues(b)).toHaveText(['？', '？']);
+    await expectStageDomHidesValues(b, [NAME_A]);
+    await expectNumbersValues(page, reading.values);
+    const beforeB = await shootBoard(b);
+    const beforeA = await shootBoard(page);
+
+    // When: 公開する（確かめの「見せる」まで）
+    await revealButton(page).click();
+    await page.getByRole('button', { name: '見せる', exact: true }).click();
+
+    // Then: B のログの同じ行に出目が出る（公開の反映を、ログの行で待ってから、盤を見る）
+    const entryB = logEntries(b).first();
+    await expect(entryB.locator('.dice-entry-value')).toHaveCount(2, { timeout: SETTLE_TIMEOUT_MS });
+    expect((await readEntry(entryB)).values, '公開で B のログに出た出目が、本人が見ていた出目').toEqual(reading.values);
+
+    // Then: B の盤は「？」のまま・舞台の DOM に出目が無い・盤の絵はバイトで同じ（公開で変わるのはログの行だけ）
+    await expect(numbersValues(b)).toHaveText(['？', '？']);
+    await expectStageDomHidesValues(b, [NAME_A]);
+    await expectBoardStill(b, 1_000);
+    expect((await shootBoard(b)).equals(beforeB), '公開の前後で、B の盤の絵が変わった').toBe(true);
+
+    // Then: 本人の盤（A）は数字のまま・絵も変わらない
+    await expectNumbersValues(page, reading.values);
+    await expectBoardStill(page, 1_000);
+    expect((await shootBoard(page)).equals(beforeA), '公開の前後で、本人の盤の絵が変わった').toBe(true);
   });
 });
 
@@ -399,9 +446,8 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     const peer = await openPeer('stage-b');
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
 
-    // When
-    await roll(page, '2D6');
-    await roll(peer.page, '2D6');
+    // When: 2 人が同時に振る（ソフトウェア描画の 2 画面で 1 人ずつ操作すると、先に振った盤が閉じる 6.2 秒を超えうる）
+    await Promise.all([roll(page, '2D6'), roll(peer.page, '2D6')]);
     await expect(stageNames(page)).toHaveCount(2);
 
     // Then: pair（左右）で、名前と数字の盤の slot が同じ
@@ -414,7 +460,9 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
   });
 
   test('Given 4 人がそれぞれ 5 個ずつ振る / When 見る / Then 区画は quad で、4 つの盤の名前が重ならず、数字の盤と同じ並びになる', async ({ page, openPeer }) => {
-    // Given
+    // Given: 見る画面（A）の時計だけを止める。ソフトウェア描画の 4 画面は 1 人ずつ操作すると遅く、先に振った盤が閉じる（止まって 4 秒）までに
+    // 4 人目が振れないことがある。見る画面の時計が止まっていれば、4 つの盤は実時間に頼らず出たまま残る
+    await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peers = [];
     for (const [label, name] of [['stage-b', NAME_B], ['stage-c', NAME_C], ['stage-d', NAME_D]] as const) {
@@ -422,10 +470,12 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
       await joinRoomAndOpenDice(peer.page, inviteUrl, name);
       peers.push({ page: peer.page, name });
     }
+    await expectStage3d(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
 
-    // When: 5D6 は 3250ms。4 人が続けて振る（先に振った盤が消える前に 4 つ揃う）
-    await roll(page, '5D6');
-    for (const peer of peers) await roll(peer.page, '5D6');
+    // When: 5D6 は 2650ms。4 人が振る（A は時計が止まっているので、`fill` のあとの押す操作は `dispatchEvent` で送る）
+    await notationInput(page).fill('5D6');
+    await Promise.all([rollButton(page).dispatchEvent('click'), ...peers.map((peer) => roll(peer.page, '5D6'))]);
     await expect(stageNames(page)).toHaveCount(4);
 
     // Then: quad
@@ -464,6 +514,40 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
         expect(overlapX > 0.5 && overlapY > 0.5, `${(boxes[i] as (typeof boxes)[number]).owner} と ${(boxes[j] as (typeof boxes)[number]).owner} の名前が重なる`).toBe(false);
       }
     }
+  });
+
+  test('Given ふたりが同時に振って止まった / When 先の盤が閉じて区画の割り方が替わる / Then 描画器は作り直されず（文脈は 1 つのまま）、残る盤は転がり直さず絵が落ち着いて変わらない', async ({
+    page,
+    openPeer,
+  }) => {
+    test.setTimeout(120_000);
+
+    // Given: 文脈を数える。ふたりが同時に振り、pair の盤が 2 つ出る
+    await trackWebglContexts(page);
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('stage-b');
+    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+    await expectStage3d(page);
+    const created = await liveWebglContexts(page);
+    expect(created.live, '描画器の文脈が 1 つ（対応の確かめの文脈は手放されている）').toBe(1);
+    await Promise.all([roll(page, '2D6'), roll(peer.page, '2D6')]);
+    await expect(stageNames(page)).toHaveCount(2);
+    await expect(stageRoot(page)).toHaveAttribute('data-layout', 'pair');
+
+    // When: 止まって数秒たつと、盤が閉じて 1 つに替わる（区画の割り方が pair から single へ）
+    await expect(stageNames(page)).toHaveCount(1, { timeout: 20_000 });
+    await expect(stageRoot(page)).toHaveAttribute('data-layout', 'single');
+
+    // Then: 残る盤は、組み替えの 1 コマが済んだら動かない（転がり直していない）。絵はバイトで同じ
+    await expect
+      .poll(async () => (await shootBoard(page)).equals(await shootBoard(page)), { message: '組み替えの後、絵が落ち着く', timeout: 3_000 })
+      .toBe(true);
+    await expectBoardStill(page, 1_500);
+
+    // Then: 描画器は作り直されていない（盤が出たときに作った文脈のまま、新しく作られず、失われていない）
+    const contexts = await liveWebglContexts(page);
+    expect(contexts.total, '文脈を作り直していない').toBe(created.total);
+    expect(contexts.live, '文脈は失われていない').toBe(1);
   });
 });
 
@@ -510,3 +594,4 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
     }
   });
 });
+
