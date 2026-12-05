@@ -1,0 +1,18 @@
+# 変異 3943: dice-cut-in-fires-twice-for-same-roll
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/cut-in-view.test.ts
+#
+# #725 既にカットインを出した振りを数えない（同じフレームを受け直して、同じ振りが再び転がって止まると 2 度出る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3943-*.patch
+# 復元: git apply -R scripts/mutations/m3943-*.patch
+diff --git a/apps/dice-web/src/result/cut-in-view.ts b/apps/dice-web/src/result/cut-in-view.ts
+--- a/apps/dice-web/src/result/cut-in-view.ts
++++ b/apps/dice-web/src/result/cut-in-view.ts
+@@ -80,3 +80,3 @@
+     // 見届けた（転がっているのを見ていた）振りだけが対象。見ずに止まっていた振りは出さない
+-    if (!watch.rolling.has(roll.id) || fired.has(roll.id) || cutInFor(roll) === null) continue;
++    if (!watch.rolling.has(roll.id) || cutInFor(roll) === null) continue;
+     // 同じ時刻ならログで新しい方（後ろにある方）が勝つので、`>=` で置き換える

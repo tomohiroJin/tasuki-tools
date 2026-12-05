@@ -1,22 +1,25 @@
 # 変異 3876: dice-trays-no-cap
 #
 # 検出を期待するテスト:
-#   - apps/dice-web/tests/dice-view.test.ts
+#   - apps/dice-web/tests/tray-plan.test.ts
 #
-# #725 traysOf で、盤を 4 つまでに頭打ちする `slice` を外す（5 人以上が振ると slot が重なる）。
+# #725 planTrays で、盤を 4 つまでに頭打ちする 2 つの守り（盤の数の上限・空いた slot が無ければ入れない）を外す
+# （5 人以上が振ると slot が重なる）。守りは二重なので、2 か所を同時に外す。
+# 元の traysOf の slice(-MAX_TRAYS) の頭打ちは、planTrays（盤の数と空き slot）へ移った。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3876-*.patch
 # 復元: git apply -R scripts/mutations/m3876-*.patch
-diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
---- a/apps/dice-web/src/dice-view.ts
-+++ b/apps/dice-web/src/dice-view.ts
-@@ -63,7 +63,7 @@
-     seenOwners.add(roll.by.id);
-     latestIds.add(roll.id);
-   }
--  const shown = view.rolls.filter((roll) => latestIds.has(roll.id) || !isSettled(roll, sinceReceivedMs)).slice(-MAX_TRAYS);
-+  const shown = view.rolls.filter((roll) => latestIds.has(roll.id) || !isSettled(roll, sinceReceivedMs));
-   const trays = shown.map((roll, index) => ({
-     key: roll.id,
-     owner: roll.by.name,
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -45,3 +45,3 @@
+ const LAYOUT_STEPS: readonly StageLayout[] = ['single', 'pair', 'quad'];
+-const MAX_TRAYS = slotCountOf('quad');
++const MAX_TRAYS = Number.POSITIVE_INFINITY;
+
+@@ -144,3 +144,3 @@
+     }
+-    if (slot === undefined) continue;
++    slot ??= 3;
+     live.push({ rollId: roll.id, slot });

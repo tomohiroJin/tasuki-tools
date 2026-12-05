@@ -1,0 +1,20 @@
+# 変異 3892: dice-input-faces-grid-single-column
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 面のボタンの一覧（.dice-faces）を複数列の格子（auto-fill）でなく 1 列にする（広い幅で入力と盤が 1 画面に収まらず、「振る」と盤が画面の外へ出る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3892-*.patch
+# 復元: git apply -R scripts/mutations/m3892-*.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -135,5 +135,5 @@
+ @media (width >= 40rem) {
+   .dice-faces {
+-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
++    grid-template-columns: minmax(0, 1fr);
+   }
+   .dice-faces .dice-reason {

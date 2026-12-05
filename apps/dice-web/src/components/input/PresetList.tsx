@@ -12,7 +12,7 @@ export interface PresetListProps {
 export function PresetList({ onPick }: PresetListProps) {
   const headingId = useId();
   return (
-    <section className="dice-block ui-stack ui-stack--tight" aria-labelledby={headingId}>
+    <section className="dice-block ui-stack ui-stack--tight" data-slot="dice-presets" aria-labelledby={headingId}>
       <h2 id={headingId} className="dice-block-heading">
         {PRESETS_HEADING}
       </h2>

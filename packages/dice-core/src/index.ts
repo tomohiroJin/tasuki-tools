@@ -3,6 +3,7 @@ export {
   MAX_MODIFIER_ABS,
   MAX_NOTATION_LENGTH,
   MAX_PHYSICAL_DICE,
+  MAX_STAGE_DICE,
   MAX_ROLL_ID_LENGTH,
   MAX_TERMS,
 } from "./limits.js";
@@ -15,6 +16,10 @@ export { parseNotation } from "./notation.js";
 export { INITIAL_DICE_STATE, reveal, roll } from "./dice.js";
 export type { DiceState, Roll, RolledDie } from "./dice.js";
 export { toView } from "./projection.js";
+export { formatStat, summarizeBySides } from "./summary.js";
+export type { SidesSummary } from "./summary.js";
+export { cutInKindOf } from "./cut-in.js";
+export type { DiceCutInKind } from "./cut-in.js";
 export type { DieView, DiceView, RollView } from "./projection.js";
 export { DICE_ERROR_CODES, DiceCommandSchema, DiceErrorFrameSchema, DiceFrameSchema } from "./schemas.js";
 export type { DiceCommand, DiceErrorCode } from "./schemas.js";

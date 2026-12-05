@@ -1,0 +1,18 @@
+# 変異 3935: dice-summary-skips-missing-values
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/summary.test.ts
+#
+# #725 値が欠けたダイスがあるとき、空を返さず欠けたダイスを飛ばして集計する（他人の伏せた振りの一部の値から集計が出る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3935-*.patch
+# 復元: git apply -R scripts/mutations/m3935-*.patch
+diff --git a/packages/dice-core/src/summary.ts b/packages/dice-core/src/summary.ts
+--- a/packages/dice-core/src/summary.ts
++++ b/packages/dice-core/src/summary.ts
+@@ -43,3 +43,3 @@
+   for (const die of dice) {
+-    if (die.value === undefined) return [];
++    if (die.value === undefined) continue;
+     const values = groups.get(die.sides);

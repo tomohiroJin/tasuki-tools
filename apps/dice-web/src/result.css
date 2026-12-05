@@ -12,6 +12,30 @@
 .dice-tray {
   display: grid;
   gap: var(--space-2);
+  /* 区画が狭くなっても、中の札が折り返して収まる（格子の子の既定の最小幅を外す） */
+  min-inline-size: 0;
+}
+/* 区画の割り方（`data-layout`）と位置（`data-slot`）。DOM の順は渡された順のまま（読み上げの順を変えない）で、
+   見える位置だけを格子で決める。空いた位置は空のまま描く（詰めない）。single は 1 面・pair は左右・quad は 2×2 */
+.dice-stage[data-layout='pair'],
+.dice-stage[data-layout='quad'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dice-tray[data-slot='0'] {
+  grid-column: 1;
+  grid-row: 1;
+}
+.dice-tray[data-slot='1'] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.dice-tray[data-slot='2'] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.dice-tray[data-slot='3'] {
+  grid-column: 2;
+  grid-row: 2;
 }
 .dice-tray-owner {
   margin: 0;
@@ -74,4 +98,104 @@
 .dice-entry-value,
 .dice-entry-total {
   font-variant-numeric: tabular-nums lining-nums;
+}
+/* 1 回の振りの中の集計（面ごとの 1 行）と、ゾロ目・全部最大・全部 1 の印（小さな字。色だけに頼らず文字で出す） */
+.dice-entry-stats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+.dice-entry-mark {
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+
+/* ログの行の色の印（項ごと）。色は 6 色のトークンを読み、色の名前（文字）は残す（色だけに頼らない） */
+.dice-entry-die::before {
+  content: '';
+  display: inline-block;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  margin-inline-end: var(--space-1);
+  border-radius: var(--radius-full);
+  background-color: var(--dice-mark);
+}
+.dice-entry-die[data-color='ruby'] {
+  --dice-mark: var(--dice-ruby);
+}
+.dice-entry-die[data-color='sapphire'] {
+  --dice-mark: var(--dice-sapphire);
+}
+.dice-entry-die[data-color='emerald'] {
+  --dice-mark: var(--dice-emerald);
+}
+.dice-entry-die[data-color='amethyst'] {
+  --dice-mark: var(--dice-amethyst);
+}
+.dice-entry-die[data-color='amber'] {
+  --dice-mark: var(--dice-amber);
+}
+.dice-entry-die[data-color='clear'] {
+  --dice-mark: var(--dice-clear);
+}
+
+/* ── ログのスクロールと公開の操作 ─────────────────────────────── */
+/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。入力と盤の下に積む幅（64rem 未満）は、
+   領域の高さを画面の 7 割までにして、入力と盤を画面から押し出さない。
+   `position: relative` は、各行の `offsetTop` を領域の中身の上端から測るため（錨の計算の基準）。
+   ブラウザのスクロールの錨は切る（Safari は持たないので、`result/log-scroll.ts` の錨に 1 本化して挙動を揃える） */
+.dice-log-scroll {
+  position: relative;
+  min-block-size: 0;
+  max-block-size: 70dvh;
+  overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+}
+/* 脇に並ぶ幅（64rem 以上）は、脇の区画の高さを `.ui-reader`・poker の記録の脇と同じ式で抑え、領域が残りを取ってスクロールする */
+@media (width >= 64rem) {
+  .dice-log {
+    max-block-size: calc(100dvh - 14rem);
+  }
+  .dice-log-scroll {
+    flex: 1 1 auto;
+    max-block-size: none;
+  }
+}
+/* 「みんなに見せる」は行の左端に寄せる（行は格子で、子は既定で横いっぱいに伸びる） */
+.dice-reveal {
+  justify-self: start;
+}
+.dice-reveal-confirm {
+  display: grid;
+  gap: var(--space-2);
+}
+.dice-reveal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ── 出力（Markdown でコピー・CSV で保存）──────────────────────── */
+/* 見出しの行（`.ui-section-head`）の中に置く。ボタンが並び、知らせと選べる欄は下の行へ全幅で落ちる */
+.dice-log-export {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dice-log-export-status {
+  flex: 1 1 100%;
+  min-block-size: 1lh;
+  margin: 0;
+}
+.dice-log-export-manual {
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  inline-size: 100%;
+  font-family: var(--font-mono);
+  resize: vertical;
 }

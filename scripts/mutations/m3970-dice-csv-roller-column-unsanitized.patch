@@ -1,0 +1,18 @@
+# 変異 3970: dice-csv-roller-column-unsanitized
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-csv.test.ts
+#
+# #725 CSV の文字の列（振った人の名前）を無害化せずに囲むだけにする（=1+1 などの名前が表計算で数式として実行される）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3970-*.patch
+# 復元: git apply -R scripts/mutations/m3970-*.patch
+diff --git a/apps/dice-web/src/result/log-csv.ts b/apps/dice-web/src/result/log-csv.ts
+--- a/apps/dice-web/src/result/log-csv.ts
++++ b/apps/dice-web/src/result/log-csv.ts
+@@ -40,3 +40,3 @@
+     csvNumber(row.seq),
+-    csvField(row.roller),
++    `"${row.roller}"`,
+     csvField(row.expr),

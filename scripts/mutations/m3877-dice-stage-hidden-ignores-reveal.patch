@@ -12,7 +12,7 @@
 diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
 --- a/apps/dice-web/src/dice-view.ts
 +++ b/apps/dice-web/src/dice-view.ts
-@@ -33,7 +33,7 @@
+@@ -31,7 +31,7 @@
   * ログの `isHiddenRoll`（公開されたら出す）とは別の判定。
   */
  export function isHiddenOnStage(roll: RollView, viewerId: string): boolean {
@@ -20,4 +20,4 @@ diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
 +  return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
  }
 
- /** 盤の数の上限（`slotCountOf('quad')`）。5 つ以上になったら新しい方だけを出す */
+ // 盤の区画の割り当て（どの振りをどの `slot` に置くか）と、盤の札の組み立ては `result/tray-plan.ts`（`planTrays`・`traysFromPlan`）。

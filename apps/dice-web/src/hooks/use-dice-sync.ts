@@ -64,6 +64,8 @@ export interface DiceSync {
   dismissCall(): void;
   /** 振る。`secret` が真なら伏せて振る */
   roll(spec: RollSpec, secret: boolean): void;
+  /** 自分の伏せた振りを公開する（`dice.reveal`）。止まっていない振り・他人の振りはサーバーが拒む */
+  reveal(rollId: string): void;
 }
 
 export function useDiceSync(roomCode: string): DiceSync {
@@ -124,6 +126,18 @@ export function useDiceSync(roomCode: string): DiceSync {
     [send],
   );
 
+  // 伏せた振りを公開する。送信中の扱いは `roll` と同じ（返事の `dice` フレームか失敗で下りる）
+  const reveal = useMemo(
+    () =>
+      (rollId: string): void => {
+        awaitingReplyRef.current = true;
+        setAwaiting(true);
+        const command: DiceCommand = { command: 'dice.reveal', rollId };
+        send(command as unknown as Record<string, unknown>);
+      },
+    [send],
+  );
+
   return useMemo(
     () => ({
       status: room.status,
@@ -145,7 +159,8 @@ export function useDiceSync(roomCode: string): DiceSync {
       call: room.call,
       dismissCall: room.dismissCall,
       roll,
+      reveal,
     }),
-    [room, slot, roll, awaiting],
+    [room, slot, roll, reveal, awaiting],
   );
 }

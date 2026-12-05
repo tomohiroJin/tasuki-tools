@@ -1,0 +1,19 @@
+# 変異 3979: dice-tray-close-time-resets-on-frame
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 止まった盤の閉じる時刻を、覚えた止まった時刻でなく、フレームを受け取った時刻から数え直す
+# （サーバーの経過は durationMs で頭打ちなので、フレームのたびに閉じる時刻が延びる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3979-*.patch
+# 復元: git apply -R scripts/mutations/m3979-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -112,3 +112,3 @@
+       // 止まったら固定する。時計が戻ったときは、いまの時刻へ寄せる（盤が残り続けない）
+-      ends = Math.min(known, nowMs);
++      ends = nowMs - since;
+     } else {

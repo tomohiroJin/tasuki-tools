@@ -1,0 +1,20 @@
+# 変異 3946: dice-cut-in-hook-clears-cue-without-fire
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-room.test.tsx
+#
+# #725 fire が null の描画で合図を空にする（表示中のカットインの層が、当たらない振りが止まっただけで消える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3946-*.patch
+# 復元: git apply -R scripts/mutations/m3946-*.patch
+diff --git a/apps/dice-web/src/hooks/use-roll-cut-in.ts b/apps/dice-web/src/hooks/use-roll-cut-in.ts
+--- a/apps/dice-web/src/hooks/use-roll-cut-in.ts
++++ b/apps/dice-web/src/hooks/use-roll-cut-in.ts
+@@ -25,3 +25,5 @@
+     if (roll !== undefined && cutIn !== null) setCue({ id: roll.id, ...cutIn });
+-  }
++  } else if (cue !== null) {
++    setCue(null);
++  }
+   return cue;

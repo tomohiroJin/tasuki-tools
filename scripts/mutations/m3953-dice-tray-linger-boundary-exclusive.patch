@@ -1,0 +1,18 @@
+# 変異 3953: dice-tray-linger-boundary-exclusive
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 盤を閉じられる境界を、止まってちょうど TRAY_LINGER_MS の時刻では閉じない（< を <= に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3953-*.patch
+# 復元: git apply -R scripts/mutations/m3953-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -117,3 +117,3 @@
+     endsAt.set(placed.rollId, ends);
+-    if (nowMs - ends < TRAY_LINGER_MS) live.push(placed);
++    if (nowMs - ends <= TRAY_LINGER_MS) live.push(placed);
+   }

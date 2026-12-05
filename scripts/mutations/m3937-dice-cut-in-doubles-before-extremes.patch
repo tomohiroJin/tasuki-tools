@@ -1,0 +1,22 @@
+# 変異 3937: dice-cut-in-doubles-before-extremes
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/cut-in.test.ts
+#
+# #725 ゾロ目を、全部最大・全部 1 より先に判定する（2D6 の 6・6 が「ゾロ目」になり、全部最大が出ない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3937-*.patch
+# 復元: git apply -R scripts/mutations/m3937-*.patch
+diff --git a/packages/dice-core/src/cut-in.ts b/packages/dice-core/src/cut-in.ts
+--- a/packages/dice-core/src/cut-in.ts
++++ b/packages/dice-core/src/cut-in.ts
+@@ -27,5 +27,5 @@
+   }
+-  if (allMax) return "all-max";
+-  if (allMin) return "all-min";
+-  return sameFace ? "doubles" : null;
++  if (sameFace) return "doubles";
++  if (allMax) return "all-max";
++  return allMin ? "all-min" : null;
+ }

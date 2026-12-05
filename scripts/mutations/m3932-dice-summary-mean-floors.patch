@@ -1,0 +1,18 @@
+# 変異 3932: dice-summary-mean-floors
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/summary.test.ts
+#
+# #725 平均を四捨五入でなく切り捨てにする（Math.round を Math.floor にする）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3932-*.patch
+# 復元: git apply -R scripts/mutations/m3932-*.patch
+diff --git a/packages/dice-core/src/summary.ts b/packages/dice-core/src/summary.ts
+--- a/packages/dice-core/src/summary.ts
++++ b/packages/dice-core/src/summary.ts
+@@ -29,3 +29,3 @@
+     count,
+-    mean: Math.round((sum * 10) / count) / 10,
++    mean: Math.floor((sum * 10) / count) / 10,
+     median,

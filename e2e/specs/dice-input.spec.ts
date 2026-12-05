@@ -8,6 +8,7 @@
  * 凍結した `dice.spec.ts`・`support/dice.ts` は変えず、補助は `support/dice-input.ts`。ルームは `support/dice.ts` で作る。
  * ログの行は止まってから出る（待ちは固定の sleep でなく、行が出るのを待つ）。出目は乱数なので値は見ず、色の名前と式を見る。
  */
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectFieldsAtLeast16px } from '../support/a11y';
 import { expectDockPinned, expectScreen, scrollToBottom } from '../support/buttons';
@@ -22,6 +23,7 @@ import {
   termColorSelect,
   variantButton,
 } from '../support/dice-input';
+import { stage } from '../support/dice-result';
 
 const NAME_A = 'e2e-input-a';
 const NAME_B = 'e2e-input-b';
@@ -219,5 +221,212 @@ test.describe('ダイスの入力の帯は狭い幅で下端に留まり、押�
     // Then: 部品のボタンの契約（素のボタンが無い・主は帯の最後）と、4 つの幅での当たり・重なり・溢れ
     await expectScreen(page, 'ダイスの入力', 20, { scope: '.dice-form' });
     await expectFieldsAtLeast16px(page);
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.3（入力と盤を画面から押し出さない）・まとめ役の決め（2026-12-06: 広い幅で入力と盤を 1 画面に収める）・`docs/adr/0025`（脇にログが並ぶ幅）
+ */
+test.describe('ダイスの入力は広い幅で、スクロールしなくても盤まで 1 画面に収まる', () => {
+  const WIDE_VIEWPORTS = [
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+  ] as const;
+
+  /** 入力の部品（よく使う式・7 種の面・足し引き・記法の欄・振る）と盤が、スクロール 0 のまま画面に全部入っている。 */
+  const expectInputAndStageInView = async (page: Page, label: string): Promise<void> => {
+    expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
+    await expect(presetButton(page, '2D6'), `${label}: よく使う式`).toBeInViewport({ ratio: 1 });
+    for (const sides of [4, 6, 8, 10, 12, 20, 100]) {
+      await expect(addDieButton(page, sides), `${label}: D${sides} の足す`).toBeInViewport({ ratio: 1 });
+    }
+    await expect(modifierUpButton(page), `${label}: 足し引き`).toBeInViewport({ ratio: 1 });
+    await expect(notationInput(page), `${label}: 記法の欄`).toBeInViewport({ ratio: 1 });
+    await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
+    await expect(stage(page), `${label}: 盤`).toBeInViewport({ ratio: 1 });
+  };
+
+  test('Given 広い幅（1280×800・1920×1080） / When 何もスクロールせずに開く / Then よく使う式・面のボタン 7 種・足し引き・記法の欄・振る・盤が画面の中にある', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+
+    // When / Then
+    for (const viewport of WIDE_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectInputAndStageInView(page, `${viewport.width}×${viewport.height}`);
+    }
+  });
+
+  test('Given ダイスを 10 個まで足して「これから振るダイス」が 10 項になる / When 見る / Then 記法の欄・振る・盤は画面の中に残る（項の並びは中でスクロールする）', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await buildTenTerms(page);
+
+    // When / Then
+    for (const viewport of WIDE_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      expect(await page.evaluate(() => window.scrollY), 'スクロールしていない').toBe(0);
+      await expect(notationInput(page), `${viewport.width}: 記法の欄`).toBeInViewport({ ratio: 1 });
+      await expect(rollButton(page), `${viewport.width}: 振る`).toBeInViewport({ ratio: 1 });
+      await expect(stage(page), `${viewport.width}: 盤`).toBeInViewport({ ratio: 1 });
+    }
+  });
+
+  test('Given 10D6 を組んで押せない理由が全部の面に出る / When 見る / Then 入力の部品と盤は画面の中にある', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await notationInput(page).fill('10D6');
+    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+
+    // When / Then
+    for (const viewport of WIDE_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectInputAndStageInView(page, `理由あり ${viewport.width}×${viewport.height}`);
+    }
+  });
+});
+
+/** 色ちがいで 10 項（1 つずつ 10 個）まで足した状態にする（後ろの項から足すので、前の項の番号が動かない）。 */
+async function buildTenTerms(page: Page): Promise<void> {
+  for (const sides of [4, 6, 8, 10, 12, 20]) await addDieButton(page, sides).click();
+  for (const [nth, sides] of [
+    [4, 10],
+    [3, 8],
+    [2, 6],
+    [1, 4],
+  ] as const) {
+    await variantButton(page, nth, `1D${sides}`).click();
+  }
+  await expect(page.locator('.dice-preview-term')).toHaveCount(10);
+}
+
+/** 横スクロールが出ない。 */
+async function expectNoHorizontalScroll(page: Page, label: string): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `${label}: 横スクロールが出ない`).toBeLessThanOrEqual(0);
+}
+
+/** 面の行が折り返さない（面・個数・へらす・足す が同じ段にあり、行の右端を越えない）。 */
+async function expectFaceRowsOnOneLine(page: Page, label: string): Promise<void> {
+  const broken = await page.evaluate(() =>
+    [...document.querySelectorAll('.dice-face-row')].flatMap((row) => {
+      const box = row.getBoundingClientRect();
+      const cells = [...row.children].filter((child) => !child.classList.contains('dice-reason')).map((child) => child.getBoundingClientRect());
+      const centers = cells.map((cell) => cell.top + cell.height / 2);
+      const wrapped = Math.max(...centers) - Math.min(...centers) > 2;
+      const over = cells.some((cell) => cell.right > box.right + 0.5);
+      return wrapped || over ? [row.getAttribute('data-sides') ?? '?'] : [];
+    }),
+  );
+  expect(broken, `${label}: 折り返す・はみ出す面の行`).toEqual([]);
+}
+
+/** 要素の上端（ページの上からの位置。押す・フォーカスでスクロールが動いても比べられる）。 */
+async function pageTop(locator: Locator): Promise<number> {
+  return locator.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+}
+
+/** 面ごとの「足す」の上端（ページの上からの位置）。 */
+async function faceTops(page: Page): Promise<number[]> {
+  const out: number[] = [];
+  for (const sides of [4, 6, 8, 10, 12, 20, 100]) out.push(await pageTop(addDieButton(page, sides)));
+  return out;
+}
+
+/**
+ * @requirements #725 まとめ役の決め（2026-12-06: 広い幅で入力と盤を 1 画面に収める）・設計 §12.2（知らせの出入りで位置が動かない）
+ */
+test.describe('ダイスの入力は境の幅でも崩れず、理由や知らせの出入りで位置が動かない', () => {
+  test('Given 境の幅（1024・1023・640・639・430） / When 開く / Then 横スクロールが出ず、面の行が折り返さない', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    await notationInput(page).fill('10D6');
+    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+
+    // When / Then
+    for (const [width, height] of [
+      [1024, 768],
+      [1023, 768],
+      [640, 800],
+      [639, 800],
+      [430, 800],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expectNoHorizontalScroll(page, `${width}`);
+      await expectFaceRowsOnOneLine(page, `${width}`);
+    }
+  });
+
+  test('Given 9D6 / When 10D6 にして上限の理由が出る / Then 面のボタンと「振る」の位置が動かない（430・1280）', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    for (const width of [430, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await notationInput(page).fill('9D6');
+      await expect(addDieButton(page, 6)).not.toHaveAttribute('aria-disabled', 'true');
+      const before = await faceTops(page);
+      // 「振る」は狭い幅では下端に留まる帯なので、位置を比べるのは脇にログが並ぶ幅（帯が留まらない）だけ
+      const rollBefore = await pageTop(rollButton(page));
+
+      // When
+      await notationInput(page).fill('10D6');
+      await expect(addDieButton(page, 6)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+
+      // Then
+      const after = await faceTops(page);
+      after.forEach((top, index) => expect(top, `${width}: ${index + 1} 番目の面が理由の出入りで動かない`).toBeCloseTo(before[index] ?? Number.NaN, 0));
+      if (width >= 1024) expect(await pageTop(rollButton(page)), `${width}: 「振る」が動かない`).toBeCloseTo(rollBefore, 0);
+    }
+  });
+
+  test('Given 広い幅（1024・1280） / When 知らせが出る / Then 「振る」の位置が動かず、いちばん長い知らせも欄に収まる', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const before = await pageTop(rollButton(page));
+
+      // When: 何も選ばずに振って、「振るダイスを選んでください」を出す
+      await rollButton(page).click();
+      const text = page.locator('.dice-notice-text');
+      await expect(text).toBeVisible();
+
+      // Then: 位置が動かない。この欄に出うる文のうち最長のもの（`error-messages.ts` の DICE_INVALID_MODIFIER と、`copy-input.ts` の ROLLING_HINT。
+      // どちらも 17 字）を同じ要素に当てても動かない（サーバーの応答の DICE_INVALID_RANDOM などは、この欄には出ない）
+      expect(await pageTop(rollButton(page)), `${width}: 知らせが出ても動かない`).toBeCloseTo(before, 0);
+      for (const longest of ['足す数・引く数は 999 までです', '前のダイスが止まるまで振れません']) {
+        await text.evaluate((el, message) => {
+          el.textContent = message;
+        }, longest);
+        expect(await pageTop(rollButton(page)), `${width}: 「${longest}」でも動かない`).toBeCloseTo(before, 0);
+      }
+    }
+  });
+
+  test('Given 10 項 / When 最後の項の色の選択と「いろちがいで足す」へ Tab で進む / Then 部品と輪が欄の中に全部見える', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await buildTenTerms(page);
+
+    // When / Then: 輪（2px＋離れ 3px）と小さいボタンの押せる範囲の広げ（5px）を足した範囲が、欄の中に収まる
+    const select = termColorSelect(page, 10, '1D20');
+    await select.focus();
+    for (const target of [select, variantButton(page, 10, '1D20')]) {
+      if (target !== select) await page.keyboard.press('Tab');
+      await expect(target).toBeFocused();
+      const clearance = await target.evaluate((el) => {
+        const scroller = el.closest('.dice-preview');
+        if (scroller === null) throw new Error('.dice-preview が無い');
+        const box = el.getBoundingClientRect();
+        const frame = scroller.getBoundingClientRect();
+        return { top: box.top - frame.top, bottom: frame.bottom - box.bottom };
+      });
+      expect(clearance.top, '上に輪の分の余白').toBeGreaterThanOrEqual(5);
+      expect(clearance.bottom, '下に輪の分の余白').toBeGreaterThanOrEqual(5);
+    }
   });
 });

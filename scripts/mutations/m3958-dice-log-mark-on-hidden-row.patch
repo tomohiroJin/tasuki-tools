@@ -1,0 +1,18 @@
+# 変異 3958: dice-log-mark-on-hidden-row
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-log.test.tsx
+#
+# #725 ログの印（ゾロ目・全部最大・全部 1）の判定が、isHiddenRoll を通らない（他人の伏せた未公開の行に、誤って値が載ってくると印で当たりが漏れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3958-*.patch
+# 復元: git apply -R scripts/mutations/m3958-*.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -58,3 +58,3 @@
+   // 集計と印は、出目が見えている行にだけ計算して出す（他人の伏せた未公開の行には、値が誤って届いていても出さない）
+-  const cutIn = isHidden ? null : cutInKindOf(roll.dice);
++  const cutIn = cutInKindOf(roll.dice);
+   return (

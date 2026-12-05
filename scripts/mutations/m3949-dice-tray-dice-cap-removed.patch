@@ -1,0 +1,18 @@
+# 変異 3949: dice-tray-dice-cap-removed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 盤のダイスの合計の上限（MAX_STAGE_DICE）を見ない（合わせて 20 個を超えても盤に入れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3949-*.patch
+# 復元: git apply -R scripts/mutations/m3949-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -108,3 +108,3 @@
+     const used = live.reduce((sum, p) => sum + stageDiceOf(byId.get(p.rollId)!), 0);
+-    if (live.length >= MAX_TRAYS || used + stageDiceOf(roll) > MAX_STAGE_DICE) continue;
++    if (live.length >= MAX_TRAYS) continue;
+     const taken = new Set<number>(live.map((p) => p.slot));

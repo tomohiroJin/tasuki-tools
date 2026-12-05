@@ -1,0 +1,20 @@
+# 変異 3931: dice-summary-groups-all-sides-together
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/summary.test.ts
+#
+# #725 集計を面ごとにまとめず、全部のダイスを 1 つの組にする（面の違うダイスの値が混ざる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3931-*.patch
+# 復元: git apply -R scripts/mutations/m3931-*.patch
+diff --git a/packages/dice-core/src/summary.ts b/packages/dice-core/src/summary.ts
+--- a/packages/dice-core/src/summary.ts
++++ b/packages/dice-core/src/summary.ts
+@@ -44,4 +44,4 @@
+     if (die.value === undefined) return [];
+-    const values = groups.get(die.sides);
+-    if (values === undefined) groups.set(die.sides, [die.value]);
++    const values = groups.get(0 as DiceSides);
++    if (values === undefined) groups.set(0 as DiceSides, [die.value]);
+     else values.push(die.value);

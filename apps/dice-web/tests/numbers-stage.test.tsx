@@ -65,8 +65,15 @@ describe('NumbersStage', () => {
   });
 
   it('Given 2 つの盤 / When 見る / Then 順に出る', () => {
-    render(<NumbersStage trays={[tray({ key: 'a', owner: 'あや' }), tray({ key: 'b', owner: 'ゆう' })]} layout="single" quality="lite" />);
+    render(<NumbersStage trays={[tray({ key: 'a', owner: 'あや', slot: 0 }), tray({ key: 'b', owner: 'ゆう', slot: 1 })]} layout="pair" quality="lite" />);
     expect(screen.getAllByRole('group').map((g) => g.textContent?.slice(0, 2))).toEqual(['あや', 'ゆう']);
+  });
+
+  it('Given quad で slot 3 と slot 0 の順に渡す / When NumbersStage を描く / Then DOM は渡した順のまま、各盤の data-slot は 3・0', () => {
+    render(<NumbersStage trays={[tray({ key: 'a', owner: 'あや', slot: 3 }), tray({ key: 'b', owner: 'ゆう', slot: 0 })]} layout="quad" quality="lite" />);
+    const groups = screen.getAllByRole('group');
+    expect(groups.map((g) => g.textContent?.slice(0, 2))).toEqual(['あや', 'ゆう']);
+    expect(groups.map((g) => g.getAttribute('data-slot'))).toEqual(['3', '0']);
   });
 
   it('Given layout pair と slot 1 の盤 / When NumbersStage を描く / Then 根の data-layout は pair・盤の data-slot は 1', () => {

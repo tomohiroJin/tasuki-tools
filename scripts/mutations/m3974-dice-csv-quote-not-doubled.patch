@@ -1,0 +1,18 @@
+# 変異 3974: dice-csv-quote-not-doubled
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-csv.test.ts
+#
+# #725 CSV の欄の中の " を二重にしない（" を含む名前で欄が途中で閉じ、列がずれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3974-*.patch
+# 復元: git apply -R scripts/mutations/m3974-*.patch
+diff --git a/apps/dice-web/src/result/log-csv.ts b/apps/dice-web/src/result/log-csv.ts
+--- a/apps/dice-web/src/result/log-csv.ts
++++ b/apps/dice-web/src/result/log-csv.ts
+@@ -29,3 +29,3 @@
+   const safe = FORMULA_LEAD.test(value) ? `'${value}` : value;
+-  return `"${safe.replace(/"/g, '""')}"`;
++  return `"${safe}"`;
+ }

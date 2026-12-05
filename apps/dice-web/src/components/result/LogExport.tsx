@@ -1,0 +1,88 @@
+/**
+ * ログの出力（#725・設計 §12.5）。ログの見出しの行に「Markdown でコピー」「CSV で保存」を置く。
+ * 文言と振る舞いは、うちわけ（`apps/track-web/src/components/TakeHome.tsx`）に揃える。
+ *
+ * - **出す行（`rows`）は呼ぶ側が決める**（ログの行と同じ。止まった行・動きを減らす設定では全部。未公開の伏せた出目は
+ *   `exportRowsOf` が本人の端末でも落としている）。出す行が無いときは押せない
+ * - 知らせは `role="status"` の 1 か所（最後に押した方の結果）。コピーに失敗したら、同じ文を選べる欄（`<textarea readonly>`）に出す
+ * - 時刻と時間帯は、押す操作に使う文を作るとき（出す行が変わったとき）に端末の時計から取る。CSV の名前は押したときに読む。
+ *   端末には保存しない（その場でファイルに落とすだけ）
+ */
+import { useEffect, useState } from 'react';
+import { useCopyText } from '@tasuki/invite-ui';
+import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../../copy-result';
+import { downloadTextFile } from '../../platform/download';
+import { localTzOffsetMin } from '../../platform/timezone';
+import type { ExportRow } from '../../result/export-rows';
+import { csvFileName, logCsv } from '../../result/log-csv';
+import { logMarkdown } from '../../result/log-markdown';
+
+/** 出す行の中身の識別（行が変わったら、見出しの時刻を取り直す） */
+function signatureOf(rows: readonly ExportRow[]): string {
+  return JSON.stringify(rows);
+}
+
+export function LogExport({ rows }: { rows: readonly ExportRow[] }) {
+  const signature = signatureOf(rows);
+  const [stamp, setStamp] = useState(() => ({ signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() }));
+  // 出す行が変わったら、文の見出しの時刻を取り直す（描き直しだけでは取り直さない）
+  if (stamp.signature !== signature) setStamp({ signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() });
+  const markdown = logMarkdown(rows, stamp);
+  const { copy, state } = useCopyText(markdown, { keepFailure: true });
+  // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。行が変わって state が idle に戻っても開いたまま残す
+  const [manualKept, setManualKept] = useState(false);
+  useEffect(() => {
+    if (state === 'failed') setManualKept(true);
+    else if (state === 'done') setManualKept(false);
+  }, [state]);
+  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
+  // 知らせの欄に出す結果の持ち主（最後に押した方）
+  const [last, setLast] = useState<'copy' | 'csv'>('copy');
+  const [csvDone, setCsvDone] = useState(false);
+  const empty = rows.length === 0;
+
+  return (
+    <div className="dice-log-export">
+      <button
+        type="button"
+        className="ui-button ui-button--secondary ui-button--sm"
+        disabled={empty}
+        onClick={() => {
+          setLast('copy');
+          void copy();
+        }}
+      >
+        {COPY_BUTTON}
+      </button>
+      <button
+        type="button"
+        className="ui-button ui-button--secondary ui-button--sm"
+        disabled={empty}
+        onClick={() => {
+          setLast('csv');
+          downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), logCsv(rows));
+          setCsvDone(true);
+        }}
+      >
+        {CSV_BUTTON}
+      </button>
+      <p role="status" className="ui-note dice-log-export-status">
+        {last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : ''}
+      </p>
+      {manualOpen && (
+        <textarea
+          aria-label={COPY_MANUAL_FIELD}
+          className="ui-input dice-log-export-manual"
+          readOnly
+          rows={6}
+          value={markdown}
+          onFocus={(event) => {
+            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
+            event.currentTarget.select();
+            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
+          }}
+        />
+      )}
+    </div>
+  );
+}

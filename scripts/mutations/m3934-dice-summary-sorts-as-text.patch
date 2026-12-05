@@ -1,0 +1,18 @@
+# 変異 3934: dice-summary-sorts-as-text
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/summary.test.ts
+#
+# #725 集計の並べ替えを数の大小でなく文字の並びにする（D100 の 2 桁・3 桁の値で最大・最小・中央値がずれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3934-*.patch
+# 復元: git apply -R scripts/mutations/m3934-*.patch
+diff --git a/packages/dice-core/src/summary.ts b/packages/dice-core/src/summary.ts
+--- a/packages/dice-core/src/summary.ts
++++ b/packages/dice-core/src/summary.ts
+@@ -21,3 +21,3 @@
+ function summaryOf(sides: DiceSides, values: readonly number[]): SidesSummary {
+-  const sorted = [...values].sort((a, b) => a - b);
++  const sorted = [...values].sort();
+   const count = sorted.length;

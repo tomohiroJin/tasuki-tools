@@ -1,0 +1,18 @@
+# 変異 3938: dice-cut-in-doubles-ignores-sides
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/cut-in.test.ts
+#
+# #725 ゾロ目の判定で面が同じかを見ない（1D6 と 1D8 の 3・3 が「ゾロ目」になる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3938-*.patch
+# 復元: git apply -R scripts/mutations/m3938-*.patch
+diff --git a/packages/dice-core/src/cut-in.ts b/packages/dice-core/src/cut-in.ts
+--- a/packages/dice-core/src/cut-in.ts
++++ b/packages/dice-core/src/cut-in.ts
+@@ -25,3 +25,3 @@
+     if (die.value !== 1) allMin = false;
+-    if (die.sides !== first.sides || die.value !== first.value) sameFace = false;
++    if (die.value !== first.value) sameFace = false;
+   }

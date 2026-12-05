@@ -1,0 +1,18 @@
+# 変異 3971: dice-csv-without-bom
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-csv.test.ts
+#
+# #725 CSV の先頭の BOM を付けない（表計算で日本語の名前が文字化けする）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3971-*.patch
+# 復元: git apply -R scripts/mutations/m3971-*.patch
+diff --git a/apps/dice-web/src/result/log-csv.ts b/apps/dice-web/src/result/log-csv.ts
+--- a/apps/dice-web/src/result/log-csv.ts
++++ b/apps/dice-web/src/result/log-csv.ts
+@@ -51,3 +51,3 @@
+ export function logCsv(rows: readonly ExportRow[]): string {
+-  return BOM + [CSV_COLUMNS.join(','), ...rows.map(lineOf)].map((line) => line + EOL).join('');
++  return [CSV_COLUMNS.join(','), ...rows.map(lineOf)].map((line) => line + EOL).join('');
+ }

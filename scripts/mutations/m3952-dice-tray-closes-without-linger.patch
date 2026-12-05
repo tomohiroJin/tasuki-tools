@@ -1,0 +1,18 @@
+# 変異 3952: dice-tray-closes-without-linger
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/tray-plan.test.ts
+#
+# #725 盤を閉じる条件から TRAY_LINGER_MS の待ちを外す（止まってすぐ、止まって間もない盤が外されて次の振りに場所を譲る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3952-*.patch
+# 復元: git apply -R scripts/mutations/m3952-*.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -117,3 +117,3 @@
+     endsAt.set(placed.rollId, ends);
+-    if (nowMs - ends < TRAY_LINGER_MS) live.push(placed);
++    if (nowMs - ends < 0) live.push(placed);
+   }

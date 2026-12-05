@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -50,7 +50,7 @@
+@@ -97,7 +97,7 @@
  }
 
- export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion }: RollLogProps) {
--  const shown = [...rolls].reverse().filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
-+  const shown = [...rolls].reverse().filter((roll) => isSettled(roll, sinceReceivedMs));
-   return (
-     <section className="dice-log ui-stack" aria-labelledby="dice-log-heading">
-       <h2 id="dice-log-heading">{LOG_HEADING}</h2>
+ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal }: RollLogProps) {
+-  const isShown = (roll: RollView): boolean => reducedMotion || isSettled(roll, sinceReceivedMs);
++  const isShown = (roll: RollView): boolean => isSettled(roll, sinceReceivedMs);
+   const shown = [...rolls].reverse().filter(isShown);
+   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
+   const exportRows = exportRowsOf(rolls, isShown);
