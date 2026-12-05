@@ -70,6 +70,28 @@ export const SETTLE = {
 /** 傾きの判定: 上の面（D4 は下の面）の法線と鉛直のなす角がこれを超えたら傾き（度） */
 export const TILT_MAX_DEG = 4;
 
+/** 止まった振りを初めて見たとき、残りがこれ未満なら計算せずに置いた状態で出す（ミリ秒。途中参加・再接続で一瞬だけ動く見え方を避ける） */
+export const SETTLED_ON_ARRIVAL_MS = 400;
+
+/** カメラ（鉛直から傾けた透視。設計 U5「ほぼ真上」） */
+export const CAMERA = {
+  /** 画角（縦。度） */
+  fovDeg: 30,
+  /** 鉛直からの傾き（度） */
+  tiltDeg: 12,
+  /** 盤が区画に収まるときの余白（距離にかける倍率） */
+  padding: 1.04,
+} as const;
+
+/** 描画（端末の画素比の上限は品質の表 `quality-settings.ts` が持つ） */
+export const RENDER = {
+  /** 影の地図の大きさ（クリスタル版） */
+  shadowMapSize: 1024,
+  /** 環境の映り込みの強さ（平らな面・稜と角） */
+  flatEnvIntensity: 0.35,
+  edgeEnvIntensity: 1.0,
+} as const;
+
 /** 計算し直しの上限。どちらかを超えたら置いた状態から出す（設計 §6.4）。時間の上限が先に効く */
 export const RETRY = {
   maxAttempts: 8,
