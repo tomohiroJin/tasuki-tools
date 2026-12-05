@@ -2,6 +2,7 @@
 #
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/dice-view.test.ts
+#   - apps/dice-web/tests/dice-room.test.tsx
 #
 # #725 isHiddenOnStage が、公開（revealed）された他人の伏せた振りを隠さなくなる（ログの判定と同じにする）。
 #

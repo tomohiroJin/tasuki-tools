@@ -86,6 +86,13 @@ describe('isHiddenOnStage', () => {
     expect(isHiddenOnStage(hiddenRoll(), 'p1')).toBe(true);
   });
 
+  it('Given 伏せていない振りで合計だけが無い / When 見る / Then 出さない（伏せ振りの条件とは別に、合計の有無で隠す）', () => {
+    const { total, ...withoutTotal } = rollView();
+    expect(total).toBe(8);
+    expect(withoutTotal.secret).toBe(false);
+    expect(isHiddenOnStage(withoutTotal, 'p1')).toBe(true);
+  });
+
   it('Given 他人の伏せた未公開の振り / When 見る / Then 出さない', () => {
     expect(isHiddenOnStage(rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false }), 'p1')).toBe(true);
   });
@@ -188,6 +195,13 @@ describe('traysOf', () => {
   it('Given 伏せた他人の未公開の振りに値が載っている / When 盤を作る / Then value は null（画面は出さない）', () => {
     const leaked = rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false, elapsedMs: 1000 });
     const [tray] = trayList(diceView([leaked]), 0);
+    expect(tray?.dice.map((d) => d.value)).toEqual([null, null]);
+  });
+
+  it('Given 伏せていない・合計が無い・出目の値は載っている振り / When traysOf / Then 盤の札は value null', () => {
+    const { total, ...withoutTotal } = rollView({ elapsedMs: 1000 });
+    expect(total).toBe(8);
+    const [tray] = trayList(diceView([withoutTotal]), 0);
     expect(tray?.dice.map((d) => d.value)).toEqual([null, null]);
   });
 

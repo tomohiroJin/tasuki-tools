@@ -135,4 +135,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/dice-view.test.ts"],
     note: RESERVED_3876_3889 + " " + "#725。自分の伏せた振りでも、自分の盤に値が出ず「？」になる。",
   },
+  {
+    id: 3879,
+    label: "isHiddenOnStage から「合計が無い」の条件を外す（盤が合計の無い振りを信じる）",
+    patch: "m3879-dice-stage-trusts-missing-total.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-view.test.ts"],
+    note: RESERVED_3876_3889 + " " + "#725 のレビュー。サーバーが投影で落とした（合計の無い）振りに出目の値が載っていても、盤がそのまま数字を出す。",
+  },
 ];

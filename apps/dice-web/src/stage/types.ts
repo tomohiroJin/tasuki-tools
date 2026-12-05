@@ -9,7 +9,7 @@ import type { DiceColor, DiceSides } from '@tasuki/dice-core';
 export interface StageDie {
   readonly sides: DiceSides;
   readonly color: DiceColor;
-  /** `null` は数字を描かない（他人の伏せた未公開の振り） */
+  /** `null` は数字を描かない。他人が伏せて振った振りは、公開の後も盤では `null` のまま（設計 §4.4。判定は `isHiddenOnStage`） */
   readonly value: number | null;
 }
 
@@ -32,7 +32,7 @@ export function slotCountOf(layout: StageLayout): 1 | 2 | 4 {
  * - `trays` の `slot` は重ならず、`slotCountOf(layout)` 未満。空いた位置は空のまま描く（詰めない）
  * - **`slot` は盤の置き場。転がっている盤の `slot` を保つ保証は、結果の PR の `planTrays` が入れる。
  *   下ごしらえの時点では保証しない**（`traysOf` は古い順に詰めるだけなので、別の振りが来ると位置が変わりうる。
- *   5 人目が振ると、転がっている最も古い盤が外れうる）
+ *   5 人目が振ると、転がっている最も古い盤が外れうる。5 つ目の振りが来ると、残る盤の `slot` が 1 つずつずれうる）
  * - **他人の伏せた振りの札の `value` は、公開（`revealed`）の後も `null`**（設計 §4.4・§12.4）。
  *   3D の舞台もこの契約を守り、`value` が `null` の札に数字を出さない
  */

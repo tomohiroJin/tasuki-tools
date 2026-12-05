@@ -1,0 +1,22 @@
+# 変異 3879: dice-stage-trusts-missing-total
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 isHiddenOnStage から「合計が無い（サーバーが投影で落とした）」の条件を外す（盤が合計の無い振りを信じる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3879-*.patch
+# 復元: git apply -R scripts/mutations/m3879-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -33,7 +33,7 @@
+  * ログの `isHiddenRoll`（公開されたら出す）とは別の判定。
+  */
+ export function isHiddenOnStage(roll: RollView, viewerId: string): boolean {
+-  return roll.total === undefined || (roll.secret && roll.by.id !== viewerId);
++  return roll.secret && roll.by.id !== viewerId;
+ }
+
+ /** 盤の数の上限（`slotCountOf('quad')`）。5 つ以上になったら新しい方だけを出す */
