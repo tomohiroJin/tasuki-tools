@@ -11,12 +11,10 @@
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -109,7 +109,7 @@
- /* 面の一覧は幅があれば複数列の格子に並べる（広い幅で入力と盤が 1 画面に収まるように・#725）。
-    1 面ぶんの幅（面・個数・へらす・足す が折り返さずに入る）を下限にし、狭い幅では 1 列のまま。DOM の順（D4 → D100）は変えない */
- .dice-faces {
--  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-+  grid-template-columns: minmax(0, 1fr);
-   gap: var(--space-2);
- }
- /* 面の行: 面・個数・へらす・足す を 1 段、理由の欄を行の下に置く。理由は文言が無くても 1 行の高さを持つ */
+@@ -135,5 +135,5 @@
+ @media (width >= 40rem) {
+   .dice-faces {
+-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
++    grid-template-columns: minmax(0, 1fr);
+   }
+   .dice-faces .dice-reason {
