@@ -10,7 +10,7 @@
  */
 import { expect, test } from '../fixtures/test';
 import { expectFieldsAtLeast16px } from '../support/a11y';
-import { expectDockPinned, expectScreen } from '../support/buttons';
+import { expectDockPinned, expectScreen, scrollToBottom } from '../support/buttons';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, rollButton, secretCheckbox } from '../support/dice';
 import {
   addDice,
@@ -183,6 +183,10 @@ test.describe('ダイスの入力の帯は狭い幅で下端に留まり、押�
     await createRoomAndOpenDice(page, NAME_A);
     await presetButton(page, '2D6').click();
     await expect(termColorSelect(page, '2D6')).toBeVisible();
+    // 狭い幅の帯は画面の下端に留まり、先頭の位置では帯の下に潜る操作（足し引きの行など）と箱が重なって見える。
+    // 帯が中身を隠さない最下部（`expectDockPinned` が見る状態）へ送ってから測る。幅・対象・下限は緩めない
+    await page.setViewportSize({ width: 320, height: 900 });
+    await scrollToBottom(page);
 
     // Then: 部品のボタンの契約（素のボタンが無い・主は帯の最後）と、4 つの幅での当たり・重なり・溢れ
     await expectScreen(page, 'ダイスの入力', 20, { scope: '.dice-form' });

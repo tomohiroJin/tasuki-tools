@@ -451,6 +451,12 @@ describe('入力の部品の境', () => {
     }
   });
 
+  it('Given input.css / When .dice-form を見る / Then 列は minmax(0, 1fr) で、子の最小幅で広がって帯ごと横に溢れない（幅は E2E が測る）', () => {
+    const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = /\.dice-form\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  });
+
   it('Given input.css / When 色の印の規則を集める / Then [data-color] を含む規則のセレクタはどれも .dice-preview で始まる', () => {
     const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => (m[1] ?? '').trim()).filter((s) => s.includes('[data-color'));

@@ -6,6 +6,8 @@
 
 .dice-form {
   display: grid;
+  /* 列は箱の幅に収める（暗黙の auto の列だと、子の最小幅に合わせて広がり、狭い幅で帯ごと横に溢れる） */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .dice-field {
