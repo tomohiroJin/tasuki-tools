@@ -12,6 +12,30 @@
 .dice-tray {
   display: grid;
   gap: var(--space-2);
+  /* 区画が狭くなっても、中の札が折り返して収まる（格子の子の既定の最小幅を外す） */
+  min-inline-size: 0;
+}
+/* 区画の割り方（`data-layout`）と位置（`data-slot`）。DOM の順は渡された順のまま（読み上げの順を変えない）で、
+   見える位置だけを格子で決める。空いた位置は空のまま描く（詰めない）。single は 1 面・pair は左右・quad は 2×2 */
+.dice-stage[data-layout='pair'],
+.dice-stage[data-layout='quad'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dice-tray[data-slot='0'] {
+  grid-column: 1;
+  grid-row: 1;
+}
+.dice-tray[data-slot='1'] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.dice-tray[data-slot='2'] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.dice-tray[data-slot='3'] {
+  grid-column: 2;
+  grid-row: 2;
 }
 .dice-tray-owner {
   margin: 0;

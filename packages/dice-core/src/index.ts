@@ -3,6 +3,7 @@ export {
   MAX_MODIFIER_ABS,
   MAX_NOTATION_LENGTH,
   MAX_PHYSICAL_DICE,
+  MAX_STAGE_DICE,
   MAX_ROLL_ID_LENGTH,
   MAX_TERMS,
 } from "./limits.js";

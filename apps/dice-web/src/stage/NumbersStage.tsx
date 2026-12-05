@@ -35,7 +35,7 @@ function Tray({ tray }: { tray: StageTray }) {
 }
 
 // `quality` はこの部品では使わない（3D の部品が受け取る引数で、数字の盤の見た目は変えない）
-// `layout` は根の `data-layout` に出すだけ（位置を決める CSS は結果の PR が足す）
+// `layout` は根の `data-layout` に出すだけ（位置は `result.css` が `data-layout`・`data-slot` から格子で決める）
 export function NumbersStage({ trays, layout }: StageProps) {
   return (
     <section className="dice-stage" aria-label={STAGE_LABEL} data-layout={layout}>

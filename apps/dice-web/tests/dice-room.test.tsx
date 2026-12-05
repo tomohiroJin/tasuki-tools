@@ -5,7 +5,8 @@ import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
 import { CLOSE_BUTTON } from '../src/copy';
 import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
-import { PENDING_VALUE, TOTAL_LABEL } from '../src/copy-result';
+import { PENDING_VALUE, STAGE_LABEL, TOTAL_LABEL } from '../src/copy-result';
+import { TRAY_LINGER_MS } from '../src/result/tray-plan';
 import { redirectTo } from '../src/router';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
 
@@ -186,6 +187,35 @@ describe('ダイスのルーム', () => {
     expect(log).not.toHaveTextContent(TOTAL_LABEL);
     expect(log).toHaveTextContent('1D20');
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
+  });
+
+  it('Given 2 人が転がっている / When 見る / Then 盤は 2 つで pair、あやは slot 0・ゆうは slot 1', () => {
+    renderRoom([rollView({ id: 'a', elapsedMs: 0 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 })]);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
+    expect(screen.getByRole('group', { name: /あや/ })).toHaveAttribute('data-slot', '0');
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '1');
+  });
+
+  it('Given 2 人が転がっている・幅が 40rem 未満 / When 見る / Then 盤は新しい方の 1 つだけ', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(width < 40rem)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderRoom([rollView({ id: 'a', elapsedMs: 0 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 })]);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'single');
+    expect(screen.queryByRole('group', { name: /あや/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '0');
+  });
+
+  it('Given 止まった盤 / When TRAY_LINGER_MS 過ぎる / Then 別の人の盤が残っていなければ最新の 1 件が single で残り続ける', () => {
+    renderRoom([rollView({ id: 'a', elapsedMs: 1000 }), rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 1000 })]);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
+    advance(TRAY_LINGER_MS);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'single');
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '0');
   });
 
   it('Given サーバーの失敗（振りすぎ・転がっている間） / When 届く / Then 文言を画面に出し、閉じられる', () => {
