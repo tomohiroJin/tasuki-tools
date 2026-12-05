@@ -1,0 +1,22 @@
+# 変異 3916: dice-input-face-reason-not-linked
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 スクリーンリーダーの利用者に、足すが押せない理由（個数の上限）が伝わらない（aria-describedby で結ばない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3916-*.patch
+# 復元: git apply -R scripts/mutations/m3916-*.patch
+diff --git a/apps/dice-web/src/components/input/FaceButtons.tsx b/apps/dice-web/src/components/input/FaceButtons.tsx
+--- a/apps/dice-web/src/components/input/FaceButtons.tsx
++++ b/apps/dice-web/src/components/input/FaceButtons.tsx
+@@ -49,7 +49,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                 type="button"
+                 className="ui-button ui-button--secondary ui-button--sm"
+                 aria-label={addLabel(sides)}
+-                aria-describedby={block === null ? undefined : reasonId}
++                aria-describedby={undefined}
+                 aria-disabled={block !== null ? 'true' : undefined}
+                 onClick={() => {
+                   if (block === null) onAdd(sides);

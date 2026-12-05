@@ -1,0 +1,22 @@
+# 変異 3925: dice-input-remember-first-term-only
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 覚える色の並びを、その面の項の順の全部でなく最初の項の色だけにする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3925-*.patch
+# 復元: git apply -R scripts/mutations/m3925-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -199,7 +199,7 @@
+     next[sides] = spec.terms
+       .filter((t) => t.sides === sides)
+       .map((t) => t.color)
+-      .slice(0, MAX_REMEMBERED_COLORS);
++      .slice(0, 1);
+   }
+   return next;
+ }

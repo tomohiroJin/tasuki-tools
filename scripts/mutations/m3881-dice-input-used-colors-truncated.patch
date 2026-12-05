@@ -1,0 +1,22 @@
+# 変異 3881: dice-input-used-colors-truncated
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 項が減ると色の控えも削れ、打ち直しで 2 つ目以降の色が戻らない（控えを式の項で置き換える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3881-*.patch
+# 復元: git apply -R scripts/mutations/m3881-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -73,7 +73,7 @@ function recordColors(used: FaceColors, terms: readonly Term[]): FaceColors {
+   for (const t of terms) {
+     const k = seen.get(t.sides) ?? 0;
+     seen.set(t.sides, k + 1);
+-    const row = [...(next[t.sides] ?? [])];
++    const row = k === 0 ? [] : [...(next[t.sides] ?? [])];
+     row[k] = t.color;
+     next[t.sides] = row;
+   }

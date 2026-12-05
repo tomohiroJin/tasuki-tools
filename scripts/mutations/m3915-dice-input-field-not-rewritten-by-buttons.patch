@@ -1,0 +1,22 @@
+# 変異 3915: dice-input-field-not-rewritten-by-buttons
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 ボタンで式を変えても、記法の欄の文字を書き直さない（欄と式が食い違う）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3915-*.patch
+# 復元: git apply -R scripts/mutations/m3915-*.patch
+diff --git a/apps/dice-web/src/components/RollForm.tsx b/apps/dice-web/src/components/RollForm.tsx
+--- a/apps/dice-web/src/components/RollForm.tsx
++++ b/apps/dice-web/src/components/RollForm.tsx
+@@ -49,7 +49,7 @@
+   /** ボタンで式を変える。欄の文字は式から書き直す */
+   const apply = (next: Draft): void => {
+     setDraft(next);
+-    setText(notationOf(next));
++    setText(text);
+     setError(null);
+   };
+

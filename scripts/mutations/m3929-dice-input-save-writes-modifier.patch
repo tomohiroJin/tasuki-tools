@@ -1,0 +1,21 @@
+# 変異 3929: dice-input-save-writes-modifier
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-colors.test.ts
+#
+# #725 端末に書く項目へ、色の並びのほかに修正値（振った式の中身）まで入れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3929-*.patch
+# 復元: git apply -R scripts/mutations/m3929-*.patch
+diff --git a/apps/dice-web/src/input/face-color-items.ts b/apps/dice-web/src/input/face-color-items.ts
+--- a/apps/dice-web/src/input/face-color-items.ts
++++ b/apps/dice-web/src/input/face-color-items.ts
+@@ -40,6 +40,6 @@
+     const sides = sidesOf(raw);
+     return sides === null || !rolledSides.has(sides);
+   });
+-  const written = [...rolledSides].map((sides) => ({ sides, colors: rolled[sides] ?? [] }));
++  const written = [...rolledSides].map((sides) => ({ sides, colors: rolled[sides] ?? [], modifier: spec.modifier }));
+   return [...kept, ...written];
+ }

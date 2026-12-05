@@ -1,0 +1,21 @@
+# 変異 3914: dice-input-modifier-without-dice
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-draft.test.ts
+#
+# #725 項が無いあいだも修正値を動かせることにする（修正値だけの式を組める）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3914-*.patch
+# 復元: git apply -R scripts/mutations/m3914-*.patch
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -133,7 +133,6 @@
+
+ /** 項が無いあいだは動かせない（修正値だけの式は振れない）。上下は絶対値の上限で止まる */
+ export function modifierBlockOf(draft: Draft, delta: 1 | -1): ModifierBlock | null {
+-  if (draft.spec.terms.length === 0) return 'no-dice';
+   if (delta === 1 && draft.spec.modifier >= MAX_MODIFIER_ABS) return 'modifier-max';
+   if (delta === -1 && draft.spec.modifier <= -MAX_MODIFIER_ABS) return 'modifier-min';
+   return null;
