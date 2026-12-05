@@ -22,13 +22,14 @@ import {
   type Draft,
   type FaceColors,
 } from '../src/input/draft';
+import { applyPreset } from '../src/input/presets';
 
 function term(count: number, sides: DiceSides, color: DiceColor): Term {
   return { count, sides, color };
 }
 
-function draftOf(terms: readonly Term[], modifier = 0, faceColors: FaceColors = {}): Draft {
-  return { spec: { terms, modifier }, faceColors };
+function draftOf(terms: readonly Term[], modifier = 0, faceColors: FaceColors = {}, usedColors: FaceColors = {}): Draft {
+  return { spec: { terms, modifier }, faceColors, usedColors };
 }
 
 function colorsOf(draft: Draft): string[] {
@@ -106,6 +107,86 @@ describe('組んでいる式（draft）', () => {
     const result = fromNotation(EMPTY_DRAFT, 'abc');
     expect(result.isErr()).toBe(true);
     if (result.isErr()) expect(result.error.code).toBe('DICE_INVALID_NOTATION');
+  });
+
+  describe('欄を打ち直す途中の色（この画面で使った色の控え）', () => {
+    it('Given ruby と emerald の 2D6+2D6 / When 欄を 1 字ずつ消して 2D6+2 を通り、打ち直して 2D6+2D6 に戻す / Then 色は ruby・emerald のまま', () => {
+      let d = parsed(EMPTY_DRAFT, '2D6+2D6');
+      d = setTermColor(d, 1, 'emerald');
+      expect(notationOf(d)).toBe('2D6+2D6');
+      // 読めない途中（2D6+2D）では式は変わらない（RollForm は読めたときだけ差し替える）
+      expect(fromNotation(d, '2D6+2D').isErr()).toBe(true);
+      d = parsed(d, '2D6+2');
+      expect(d.spec.terms).toEqual([term(2, 6, 'ruby')]);
+      expect(d.spec.modifier).toBe(2);
+      expect(fromNotation(d, '2D6+2D').isErr()).toBe(true);
+      d = parsed(d, '2D6+2D6');
+      expect(colorsOf(d)).toEqual(['ruby', 'emerald']);
+    });
+
+    it('Given 控えに D6 の 2 つ目が emerald / When 前の式に 2 つ目が無い式を読む / Then 控えの 2 番目から引く（前の式が先）', () => {
+      const d = draftOf([term(2, 6, 'ruby')], 0, {}, { 6: ['amber', 'emerald'] });
+      // 前の式の同じ面の 1 つ目（ruby）が先で、控えの 1 つ目（amber）より優先される
+      expect(colorsOf(parsed(d, '2D6+2D6'))).toEqual(['ruby', 'emerald']);
+    });
+
+    it('Given 控えは端末の並び（faceColors）と別 / When 欄を読む / Then 控えがあれば端末の並びより控えが先', () => {
+      const d = draftOf([], 0, { 6: ['amber', 'amber'] }, { 6: ['ruby', 'clear'] });
+      expect(colorsOf(parsed(d, '2D6+2D6'))).toEqual(['ruby', 'clear']);
+    });
+
+    it('Given 控えが無い面 / When 欄を読む / Then 既定の順の色（端末の並びは使わない）', () => {
+      const d = draftOf([], 0, { 6: ['amber', 'emerald'] });
+      expect(colorsOf(parsed(d, '2D6+2D6'))).toEqual(['ruby', 'sapphire']);
+    });
+
+    it('Given 色ちがいで足した項の色を変えた / When 項が消えても / Then 控えは削らず、足し直すと同じ色', () => {
+      let d = addDie(EMPTY_DRAFT, 6);
+      d = addColorVariant(d, 0);
+      d = setTermColor(d, 1, 'amber');
+      d = removeDie(removeDie(d, 6), 6);
+      expect(d.spec.terms).toEqual([]);
+      expect(colorsOf(parsed(d, '1D6+1D6'))).toEqual(['ruby', 'amber']);
+    });
+
+    it('Given 空の欄 / When 読む・やり直す / Then 控えは残る', () => {
+      let d = parsed(EMPTY_DRAFT, '1D6+1D6');
+      d = setTermColor(d, 1, 'clear');
+      expect(parsed(d, '').usedColors[6]).toEqual(['ruby', 'clear']);
+      expect(colorsOf(parsed(parsed(d, ''), '1D6+1D6'))).toEqual(['ruby', 'clear']);
+    });
+
+    it('Given 控え / When 控えを更新する / Then 前の控えを書き換えない', () => {
+      const d = draftOf([term(1, 6, 'ruby')], 0, {}, { 6: ['amber', 'clear'] });
+      const next = setTermColor(d, 0, 'emerald');
+      expect(d.usedColors).toEqual({ 6: ['amber', 'clear'] });
+      expect(next.usedColors).toEqual({ 6: ['emerald', 'clear'] });
+    });
+
+    it('Given 控え / When 式の置き換え（よく使う式）/ Then 控えを変えない', () => {
+      const d = draftOf([term(1, 6, 'ruby')], 0, {}, { 6: ['amber', 'clear'] });
+      expect(applyPreset(d, { count: 2, sides: 6 }).usedColors).toBe(d.usedColors);
+    });
+  });
+
+  describe('覚えた色（faceColors）は各操作を通っても残る', () => {
+    const remembered: FaceColors = { 6: ['amber', 'emerald'], 4: ['clear'] };
+    const start = (): Draft => draftOf([term(1, 8, 'ruby')], 0, remembered);
+
+    it.each([
+      ['fromNotation（読めた式）', (d: Draft) => parsed(d, '2D8+1')],
+      ['shiftModifier', (d: Draft) => shiftModifier(d, 1)],
+      ['removeDie', (d: Draft) => removeDie(d, 8)],
+      ['addColorVariant', (d: Draft) => addColorVariant(d, 0)],
+      ['addDie', (d: Draft) => addDie(d, 8)],
+      ['setTermColor', (d: Draft) => setTermColor(d, 0, 'clear')],
+      ['空の欄', (d: Draft) => parsed(d, '')],
+    ])('Given 覚えた並び / When %s を通る / Then 面を足すと覚えた並びの 1 つ目の色', (_name, through) => {
+      const next = through(start());
+      expect(next.faceColors).toEqual(remembered);
+      expect(addDie(next, 6).spec.terms.find((t) => t.sides === 6)?.color).toBe('amber');
+      expect(addDie(next, 4).spec.terms.find((t) => t.sides === 4)?.color).toBe('clear');
+    });
   });
 
   describe('個数の上限', () => {

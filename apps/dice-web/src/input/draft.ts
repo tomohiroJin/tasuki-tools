@@ -29,11 +29,16 @@ export interface Draft {
   readonly spec: RollSpec;
   /** 開いたときに端末から読んだ色。振るまで変えない */
   readonly faceColors: FaceColors;
+  /**
+   * この画面で使った色の控え（面ごとの色の並び。項が消えても残す）。端末には書かない。
+   * 欄を 1 字ずつ打ち直す途中で項が一度消えても、同じ面の k 番目の項の色が戻るために持つ。
+   */
+  readonly usedColors: FaceColors;
 }
 
-/** 開いたときと「やり直す」の後の式。式はいつも空（覚えた色は保つ） */
-export function emptyDraft(faceColors: FaceColors): Draft {
-  return { spec: { terms: [], modifier: 0 }, faceColors };
+/** 開いたときと「やり直す」・空の欄の後の式。式はいつも空（覚えた色と、この画面で使った色の控えは保つ） */
+export function emptyDraft(faceColors: FaceColors, usedColors: FaceColors = {}): Draft {
+  return { spec: { terms: [], modifier: 0 }, faceColors, usedColors };
 }
 
 export const EMPTY_DRAFT: Draft = emptyDraft({});
@@ -58,8 +63,29 @@ function blockOfAddingOne(draft: Draft, sides: DiceSides): AddBlock | null {
   return physicalCountOf(draft.spec) + physicalOne(sides) > MAX_PHYSICAL_DICE ? 'too-many-dice' : null;
 }
 
+/**
+ * 式の項の色を控えへ重ねる。面ごとに、k 番目の項の色で控えの k 番目を書き換える。
+ * 項が減っても控えは削らない（控えのほうが長ければ後ろはそのまま）。前の控えは書き換えない。
+ */
+function recordColors(used: FaceColors, terms: readonly Term[]): FaceColors {
+  const next: Partial<Record<DiceSides, readonly DiceColor[]>> = { ...used };
+  const seen = new Map<DiceSides, number>();
+  for (const t of terms) {
+    const k = seen.get(t.sides) ?? 0;
+    seen.set(t.sides, k + 1);
+    const row = [...(next[t.sides] ?? [])];
+    row[k] = t.color;
+    next[t.sides] = row;
+  }
+  return next;
+}
+
 function withTerms(draft: Draft, terms: readonly Term[]): Draft {
-  return { spec: { terms, modifier: draft.spec.modifier }, faceColors: draft.faceColors };
+  return {
+    spec: { terms, modifier: draft.spec.modifier },
+    faceColors: draft.faceColors,
+    usedColors: recordColors(draft.usedColors, terms),
+  };
 }
 
 function lastIndexOfSides(terms: readonly Term[], sides: DiceSides): number {
@@ -141,7 +167,7 @@ export function modifierBlockOf(draft: Draft, delta: 1 | -1): ModifierBlock | nu
 
 export function shiftModifier(draft: Draft, delta: 1 | -1): Draft {
   if (modifierBlockOf(draft, delta) !== null) return draft;
-  return { spec: { terms: draft.spec.terms, modifier: draft.spec.modifier + delta }, faceColors: draft.faceColors };
+  return { ...draft, spec: { terms: draft.spec.terms, modifier: draft.spec.modifier + delta } };
 }
 
 /** その項の色だけを変える。覚えるのは振ったときなので `faceColors` は変えない */
@@ -159,24 +185,29 @@ export function notationOf(draft: Draft): string {
 }
 
 /**
- * 記法の欄の文字を読んで式にする。色は既定の順で返る記法を、前の式の同じ面の同じ番目の項の色で保つ
- * （その面の項が式に残っているあいだ、ボタンや並びの上で選んだ色を保つ。設計 §12.2）。覚えた色は使わない。
- * 空文字・空白だけは空の式で ok。
+ * 記法の欄の文字を読んで式にする。色は既定の順で返る記法を、次の順で引き直す（面ごとの k 番目の項）。
+ * ① 前の式の同じ面の k 番目 → ② この画面で使った色の控え（`usedColors`）の k 番目 → ③ 既定の順。
+ * 欄を打ち直す途中で項が一度消えても色が戻る（設計 §12.2）。端末に覚えた色（`faceColors`）は使わない。
+ * 空文字・空白だけは空の式（覚えた色と控えは保つ）で ok。
  *
  * `dice-web` は `neverthrow` を直接の依存に持たないので、Result は `parseNotation` の返す型から作る
  * （空の式は「必ず読める記法」の結果を写し替えて返す）。
  */
 export function fromNotation(prev: Draft, text: string) {
-  if (text.trim() === '') return parseNotation('1D6').map(() => emptyDraft(prev.faceColors));
+  if (text.trim() === '') return parseNotation('1D6').map(() => emptyDraft(prev.faceColors, prev.usedColors));
   return parseNotation(text).map((spec): Draft => {
     const seen = new Map<DiceSides, number>();
     const terms = spec.terms.map((t) => {
       const k = seen.get(t.sides) ?? 0;
       seen.set(t.sides, k + 1);
-      const before = prev.spec.terms.filter((p) => p.sides === t.sides)[k];
-      return before === undefined ? t : { ...t, color: before.color };
+      const before = prev.spec.terms.filter((p) => p.sides === t.sides)[k]?.color ?? prev.usedColors[t.sides]?.[k];
+      return before === undefined ? t : { ...t, color: before };
     });
-    return { spec: { terms, modifier: spec.modifier }, faceColors: prev.faceColors };
+    return {
+      spec: { terms, modifier: spec.modifier },
+      faceColors: prev.faceColors,
+      usedColors: recordColors(prev.usedColors, terms),
+    };
   });
 }
 

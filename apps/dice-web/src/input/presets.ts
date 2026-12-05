@@ -19,8 +19,12 @@ export const PRESETS: readonly Preset[] = [
   { count: 1, sides: 100 },
 ];
 
-/** 式をこの組み合わせ 1 項に置き換える（修正値は 0）。色はその面の覚えた並びの 1 つ目、無ければ既定の順 */
+/** 式をこの組み合わせ 1 項に置き換える（修正値は 0）。色はその面の覚えた並びの 1 つ目、無ければ既定の順。この画面で使った色の控えは残す */
 export function applyPreset(draft: Draft, preset: Preset): Draft {
   const color = draft.faceColors[preset.sides]?.[0] ?? defaultColorAt(0);
-  return { spec: { terms: [{ count: preset.count, sides: preset.sides, color }], modifier: 0 }, faceColors: draft.faceColors };
+  return {
+    spec: { terms: [{ count: preset.count, sides: preset.sides, color }], modifier: 0 },
+    faceColors: draft.faceColors,
+    usedColors: draft.usedColors,
+  };
 }
