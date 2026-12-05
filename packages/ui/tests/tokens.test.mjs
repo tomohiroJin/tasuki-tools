@@ -106,3 +106,14 @@ test('押せる大きさのトークンは 2.75rem（44px 相当・WCAG 2.5.5 �
   // Then: 値を変えると、押せる範囲を広げる `calc((100% - var(--tap-target)) / 2)` ごと見た目が変わる
   assert.match(css, /^\s*--tap-target:\s*2\.75rem;/m);
 });
+
+test('ダイスの 6 色は、どれも不透明な #rrggbb の 6 桁で定義する（3D の舞台が実行時に読んで材質の色にする。#725）', () => {
+  // Given: 印（画面の CSS）と舞台（three の材質）が、同じトークン 1 組を共用する
+  const names = ['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'clear'].map((n) => `--dice-${n}`);
+  // When
+  const css = tokensLayer();
+  // Then: rgba・var() の別名・透明度つきの形は、材質の色として読めない
+  for (const name of names) {
+    assert.match(css, new RegExp(`^\\s*${name}:\\s*#[0-9a-fA-F]{6};`, 'm'), `${name} が #rrggbb の 6 桁でない`);
+  }
+});

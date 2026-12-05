@@ -128,13 +128,14 @@
   --court-hair: #6a4425; /* 絵札の髪・髭 */
 
   /* ダイスの 6 色（#725）。**字ではなく印の色**なので AA の対象外（ただし印には必ず色の名前を添える）。
-   * felt-800 の上で印として見分けられる彩度を選んだ。3D の舞台の色の値とは別に持つ（実際の色の値は舞台が持つ）。 */
+   * felt-800 の上で印として見分けられる彩度を選んだ。**どれも不透明な #rrggbb**（3D の舞台が実行時に読んで
+   * 材質の色にするので、印と舞台で 1 組を共用する。rgba・var() の別名にしない。`packages/ui/tests/tokens.test.mjs` が見る）。 */
   --dice-ruby: #e0405a;
   --dice-sapphire: #4a7fe0;
   --dice-emerald: #2fbf71;
   --dice-amethyst: #a56be0;
   --dice-amber: #e8a33a;
-  --dice-clear: var(--ivory-faint);
+  --dice-clear: #a7b1a0; /* --ivory-faint を felt-800 に重ねた色に近い、不透明な淡い色（舞台が材質の色として読むため透明度を持たせない） */
 
   /* 在室状況（色 + テキスト/アイコン併記で色のみに頼らない。timer が `--color-presence-*` で使う） */
   --presence-online: #16a34a;
