@@ -1,19 +1,93 @@
 /**
- * 舞台の差し込み口（#725）。`DiceRoom.tsx` は舞台としてこれだけを描き、`NumbersStage` を直接読まない。
+ * 舞台の差し込み口（#725）。`DiceRoom.tsx` は舞台としてこれだけを描き、`NumbersStage` を直接読まない（外の署名は変えない）。
  *
- * いまは `quality` を `'lite'` にして `NumbersStage` を描くだけ。3D の PR が、この中（`src/stage/**`）で
- * 舞台の遅延読み込み・動きを減らす設定と WebGL なしの退避（`NumbersStage` に戻す）・軽量版の切り替えを入れる。
- * `quality` は `StageHost` が決める（`DiceRoom.tsx` からは渡さない）。
+ * 3D（`DiceStage3D`）か、数字だけの盤（`NumbersStage`）かを出し分ける。判断は純粋関数（`fallbackReasonOf`）が持ち、ここは入力を集めて描くだけ。
+ * 次のどれかなら数字の盤（**出目が数字の盤で読める。空の盤・壊れた表示にしない**）:
+ * - 動きを減らす設定（途中で切り替えたときも、3D を外して片付け、数字の盤に戻る）
+ * - WebGL2 が取れない・文脈を失った・3D の塊の読み込みに失敗した（配り直しで古い塊が消えた）・描画で例外が出た・面への割り付けに失敗した
+ *
+ * **3D の塊は `React.lazy` の動的 import の先にだけ置く**。数字の盤のとき（動きを減らす設定・WebGL2 なし）は塊を読みに行かない。
+ * この中では three・cannon-es を読まない（`tests/stage-lazy-boundary.test.ts` が見る）。
+ * 数字の盤へ戻した理由は、動きを減らす設定のとき以外、一言で伝える（`FALLBACK_NOTES`）。
+ * 軽量版の切り替えは 3D を描いているときだけ出し、選びを端末に覚える（`src/storage/stage-quality.ts`）。
+ * 区画（`layout`・`slot`）は決めない（受けた札と `layout` をそのまま渡す）。経過（`elapsedMs`）も進めない。
  */
-import type { ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useState, type ReactNode } from 'react';
+import { usePrefersReducedMotion } from '@tasuki/web-kit/room';
+import { FALLBACK_NOTES } from '../copy-stage';
+import { loadStageQuality, saveStageQuality } from '../storage/stage-quality';
 import { NumbersStage } from './NumbersStage';
-import type { StageLayout, StageTray } from './types';
+import { QualityToggle } from './QualityToggle';
+import { fallbackReasonOf } from './stage-mode';
+import type { StageLayout, StageQuality, StageTray } from './types';
+import { useWebgl2Support } from './use-stage-mode';
 
 export interface StageHostProps {
   readonly trays: readonly StageTray[];
   readonly layout: StageLayout;
 }
 
+/** 3D の塊。ここが唯一の入口（動的 import）。 */
+const DiceStage3D = lazy(() => import('./DiceStage3D'));
+
+/** 子（3D の塊）の読み込み・描画の例外を受けて、親へ知らせる。知らせたあとは何も描かない（親が数字の盤へ替える） */
+class StageBoundary extends Component<{ readonly onError: () => void; readonly children: ReactNode }, { readonly failed: boolean }> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  override componentDidCatch(): void {
+    this.props.onError();
+  }
+
+  override render(): ReactNode {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 export function StageHost({ trays, layout }: StageHostProps): ReactNode {
-  return <NumbersStage trays={trays} layout={layout} quality="lite" />;
+  const reducedMotion = usePrefersReducedMotion();
+  const webgl2 = useWebgl2Support();
+  const [contextLost, setContextLost] = useState(false);
+  const [importFailed, setImportFailed] = useState(false);
+  const [labelFailed, setLabelFailed] = useState(false);
+  const [quality, setQuality] = useState<StageQuality>(() => loadStageQuality());
+
+  // 失敗は、同じページの中では 3D に戻さない（行き来で見た目が揺れない）
+  const onContextLost = useCallback(() => setContextLost(true), []);
+  const onLabelFailed = useCallback(() => setLabelFailed(true), []);
+  const onRenderFailed = useCallback(() => setImportFailed(true), []);
+  const changeQuality = useCallback((next: StageQuality) => {
+    setQuality(next);
+    saveStageQuality(next);
+  }, []);
+
+  const reason = fallbackReasonOf({ reducedMotion, webgl2, contextLost, importFailed, labelFailed });
+  if (reason !== null) {
+    return (
+      <>
+        <NumbersStage trays={trays} layout={layout} quality="lite" />
+        {reason === 'reducedMotion' ? null : <p className="dice-hint ui-note">{FALLBACK_NOTES[reason]}</p>}
+      </>
+    );
+  }
+  return (
+    <>
+      <StageBoundary onError={onRenderFailed}>
+        <Suspense fallback={<NumbersStage trays={trays} layout={layout} quality={quality} />}>
+          <DiceStage3D
+            trays={trays}
+            layout={layout}
+            quality={quality}
+            onContextLost={onContextLost}
+            onLabelFailed={onLabelFailed}
+            onRenderFailed={onRenderFailed}
+          />
+        </Suspense>
+      </StageBoundary>
+      <QualityToggle quality={quality} onChange={changeQuality} />
+    </>
+  );
 }
