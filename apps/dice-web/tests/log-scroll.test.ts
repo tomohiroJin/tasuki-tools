@@ -28,6 +28,10 @@ describe('anchorOf', () => {
     expect(anchorOf(base, 50)).toEqual({ rowId: 'b', offsetPx: -10 });
   });
 
+  it('Given 3 行あり 2 行目の途中まで読み進めた / When 錨を取る / Then 上にはみ出している 2 行目が錨（次の行ではない）', () => {
+    expect(anchorOf(rows({ a: 40, b: 40, c: 40 }), 50)).toEqual({ rowId: 'b', offsetPx: -10 });
+  });
+
   it('Given 行が無い / When 錨を取る / Then null', () => {
     expect(anchorOf([], 30)).toBeNull();
   });

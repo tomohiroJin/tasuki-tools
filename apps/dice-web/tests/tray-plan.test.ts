@@ -211,6 +211,19 @@ describe('planTrays', () => {
     expect(next.placed).toEqual([{ rollId: 'a2', slot: 0 }]);
   });
 
+  it('Given slot 0 の盤が閉じて slot 1 の盤が残っている / When slot 1 の人が振り直す / Then 空いている小さい slot 0 でなく、その人の slot 1 に入る', () => {
+    const before: TrayPlan = { layout: 'pair', placed: [{ rollId: 'a', slot: 0 }, { rollId: 'b', slot: 1 }], judged: ['a', 'b'] };
+    const rolls = [
+      // あやの盤は止まって TRAY_LINGER_MS を過ぎて閉じている。ゆうの盤は止まって 1 秒（まだ残っている）
+      roll('a', 'あや', { durationMs: 1000, elapsedMs: 1000 }),
+      roll('b', 'ゆう', { durationMs: 8000, elapsedMs: 5000 }),
+      roll('b2', 'ゆう', { durationMs: 20000, elapsedMs: 0 }),
+    ];
+    const after = plan(rolls, { previous: before, since: TRAY_LINGER_MS });
+    expect(slotsOf(after)).toEqual({ b2: 1 });
+    expect(after.layout).toBe('pair');
+  });
+
   it('Given 盤の割り当てがログの外の id を持つ / When 割る / Then ログに残る id だけを持つ', () => {
     const before: TrayPlan = { layout: 'pair', placed: [{ rollId: 'gone', slot: 1 }], judged: ['gone'] };
     const next = plan([roll('a', 'あや')], { previous: before });
