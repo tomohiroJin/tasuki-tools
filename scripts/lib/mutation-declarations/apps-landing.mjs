@@ -37,7 +37,7 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/room-choice-layout.test.tsx"],
     note:
-      "#91 PR 2。`whereLabel` が `TOOLS.find` によるツール ID 引きをやめ、" +
+      "#91 PR 2。`whereLabel` が `toolNameOf`（表の ID 引き）をやめ、" +
       "`['timer', 'poker']` という古い並び順の添字で名前を引くようになる。この表に" +
       "お題ツールは無いので `indexOf('topic')` が -1 になり、`TOOLS[-1]` は undefined で" +
       "名前の代わりに生の ID「topic」が出る（「Topic Board」と出ない）。",
