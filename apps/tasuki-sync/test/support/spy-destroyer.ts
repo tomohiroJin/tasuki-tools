@@ -25,6 +25,8 @@ import type { AgendaStore } from "../../src/ports/agenda-store.js";
 import { InMemoryCheckinStore } from "../../src/adapters/in-memory-checkin-store.js";
 import { InMemoryTrackStore } from "../../src/adapters/in-memory-track-store.js";
 import type { TrackStore } from "../../src/ports/track-store.js";
+import { InMemoryDiceStore } from "../../src/adapters/in-memory-dice-store.js";
+import type { DiceStore } from "../../src/ports/dice-store.js";
 import type { CheckinStore } from "../../src/ports/checkin-store.js";
 import type { InMemoryRoomStore } from "../../src/adapters/in-memory-room-store.js";
 import type { InMemoryTimerStore } from "../../src/adapters/in-memory-timer-store.js";
@@ -48,6 +50,7 @@ export interface SpyDestroyer {
  * @param agendas 進行タイマーの状態の保管（#429）。`roulettes` と同じく省略してよい。
  * @param checkins チェックインの状態の保管（#406）。`agendas` と同じく省略してよい。
  * @param tracks うちわけの状態の保管（#476）。`checkins` と同じく省略してよい。
+ * @param dices ダイスの状態の保管（#725）。`tracks` と同じく省略してよい。
  */
 export function spyDestroyer(
   store: InMemoryRoomStore,
@@ -58,6 +61,7 @@ export function spyDestroyer(
   agendas: AgendaStore = new InMemoryAgendaStore(),
   checkins: CheckinStore = new InMemoryCheckinStore(),
   tracks: TrackStore = new InMemoryTrackStore(),
+  dices: DiceStore = new InMemoryDiceStore(),
 ): SpyDestroyer {
   const calls: string[] = [];
   const destroy = createRoomDestroyer({
@@ -69,6 +73,7 @@ export function spyDestroyer(
     agendas,
     checkins,
     tracks,
+    dices,
     agendaDeadlines: { clear: (c) => calls.push(`agendaDeadlines.clear:${c}`) },
     checkinGrace: { clearRoom: (c) => calls.push(`checkinGrace.clearRoom:${c}`) },
     trackAutoStop: { clearRoom: (c) => calls.push(`trackAutoStop.clearRoom:${c}`) },

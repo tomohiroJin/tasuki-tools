@@ -1,0 +1,22 @@
+# 変異 3844: dice-elapsed-uncapped
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/projection.test.ts
+#
+# #725 投影の経過（elapsedMs）の durationMs での頭打ちを外す（止まった後も経過が伸び続ける）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3844-*.patch
+# 復元: git apply -R scripts/mutations/m3844-*.patch
+diff --git a/packages/dice-core/src/projection.ts b/packages/dice-core/src/projection.ts
+--- a/packages/dice-core/src/projection.ts
++++ b/packages/dice-core/src/projection.ts
+@@ -46,7 +46,7 @@
+     secret: r.secret,
+     revealed: r.revealed,
+     durationMs,
+-    elapsedMs: Math.min(durationMs, Math.max(0, Math.floor(now - r.startedAt))),
++    elapsedMs: Math.max(0, Math.floor(now - r.startedAt)),
+   };
+   return hidden ? base : { ...base, total: r.total };
+ }

@@ -1,0 +1,92 @@
+/**
+ * ダイスのルームの画面（#725）。
+ *
+ * 参加中・ルームなし・玄関への送り返し・共通の見出し・失敗の一言に、振る欄・数字だけの盤・ログを組む。
+ * ここで名前は聞かない（名乗りは玄関に 1 つだけ・`docs/adr/0018`）。端末に同一性が無い・合言葉を求められたら
+ * 玄関のそのルームへ送り返す（コードは落とさない）。
+ *
+ * - 切断中（`sync.joined` が偽）は「振る」を押させない。接続の告知を帯で出す
+ * - 経過は、フレームを受け取った時刻から画面の時計（`useDiceClock`）で進める
+ * - 盤は `StageProps` の形で渡す。3D の部品は後の PR が差し替える（動きを減らす設定では数字だけの盤に戻す）
+ */
+import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
+import {
+  ConnectionBanner,
+  LoadingView,
+  RoomCallNotice,
+  RoomGoneView,
+  RoomJoiningView,
+  useHubRedirect,
+  usePrefersReducedMotion,
+} from '@tasuki/web-kit/room';
+import { RollForm } from '../components/RollForm';
+import { RollLog } from '../components/RollLog';
+import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
+import { isSettled, traysOf } from '../dice-view';
+import { useDiceClock } from '../hooks/use-dice-clock';
+import { useDiceSync } from '../hooks/use-dice-sync';
+import { hubPathFor, redirectTo } from '../router';
+import { NumbersStage } from '../stage/NumbersStage';
+
+export function DiceRoom({ roomCode }: { roomCode: string }) {
+  const sync = useDiceSync(roomCode);
+  const reducedMotion = usePrefersReducedMotion();
+  const view = sync.dice;
+  const since = useDiceClock(view, sync.receivedAt);
+
+  // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
+  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'dice', hubPathFor, redirectTo });
+
+  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する）
+  if (sync.gone) return <RoomGoneView />;
+  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
+
+  if (!sync.joined && view === null) {
+    return (
+      <RoomJoiningView
+        backHref={hubPathFor(roomCode)}
+        backLabel={ROOM_HEADER_TEXT.back}
+        retryNotice={sync.retryNotice}
+        error={sync.error}
+        notice={sync.notice}
+        bannerPlacement="after-header"
+      />
+    );
+  }
+
+  // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
+  const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
+  // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
+  const trays = view === null ? [] : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
+
+  return (
+    <>
+      <ConnectionBanner kind={sync.notice} />
+      {sync.call !== null && <RoomCallNotice call={sync.call} roomCode={roomCode} onDismiss={sync.dismissCall} />}
+      <main className="ui-page ui-page--wide">
+        <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
+        <div className="dice-room">
+          {sync.error && (
+            <p className="dice-error ui-note ui-note--error" role="alert">
+              {sync.error}
+              <button type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={sync.clearError}>
+                {CLOSE_BUTTON}
+              </button>
+            </p>
+          )}
+          {view !== null && (
+            <div className="ui-workspace ui-workspace--side-end">
+              <div className="ui-workspace-main dice-column">
+                <RollForm canOperate={sync.joined} rolling={rolling} onRoll={sync.roll} />
+                <NumbersStage trays={trays} quality="lite" />
+              </div>
+              <div className="ui-workspace-side dice-column">
+                <RollLog rolls={view.rolls} you={view.you} sinceReceivedMs={since} reducedMotion={reducedMotion} />
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    </>
+  );
+}

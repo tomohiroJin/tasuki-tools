@@ -1,0 +1,22 @@
+# 変異 3871: dice-settled-boundary-exclusive
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 「止まった」の境界を、経過が durationMs にちょうど届いた時刻では止まったと数えない（`>=` を `>` に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3871-*.patch
+# 復元: git apply -R scripts/mutations/m3871-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -14,7 +14,7 @@
+
+ /** 止まったか（経過が `durationMs` に届いた） */
+ export function isSettled(roll: RollView, sinceReceivedMs: number): boolean {
+-  return elapsedNow(roll, sinceReceivedMs) >= roll.durationMs;
++  return elapsedNow(roll, sinceReceivedMs) > roll.durationMs;
+ }
+
+ /**

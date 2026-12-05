@@ -1,0 +1,22 @@
+# 変異 3848: dice-notation-many-modifiers
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/notation.test.ts
+#
+# #725 記法の修正値は末尾に 1 つまで、の守りを外す（`?` を `*` に。`2D6+1+2` の途中の修正値が黙って消える）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3848-*.patch
+# 復元: git apply -R scripts/mutations/m3848-*.patch
+diff --git a/packages/dice-core/src/notation.ts b/packages/dice-core/src/notation.ts
+--- a/packages/dice-core/src/notation.ts
++++ b/packages/dice-core/src/notation.ts
+@@ -12,7 +12,7 @@
+
+ const TERM = "[0-9]*D[0-9]+";
+ /** 項を `+` でつなぎ、末尾に修正値を 1 つまで。 */
+-const NOTATION = new RegExp(`^(${TERM}(?:\\+${TERM})*)([+-][0-9]+)?$`);
++const NOTATION = new RegExp(`^(${TERM}(?:\\+${TERM})*)([+-][0-9]+)*$`);
+
+ const invalid = (): Result<RollSpec, DiceError> => err({ code: "DICE_INVALID_NOTATION" });
+

@@ -18,6 +18,7 @@
  */
 import { PKG_MUTATIONS as appsAgendaWeb } from "./mutation-declarations/apps-agenda-web.mjs";
 import { PKG_MUTATIONS as appsCheckinWeb } from "./mutation-declarations/apps-checkin-web.mjs";
+import { PKG_MUTATIONS as appsDiceWeb } from "./mutation-declarations/apps-dice-web.mjs";
 import { PKG_MUTATIONS as appsLanding } from "./mutation-declarations/apps-landing.mjs";
 import { PKG_MUTATIONS as appsPokerWeb } from "./mutation-declarations/apps-poker-web.mjs";
 import { PKG_MUTATIONS as appsRouletteWeb } from "./mutation-declarations/apps-roulette-web.mjs";
@@ -28,6 +29,7 @@ import { PKG_MUTATIONS as appsTrackWeb } from "./mutation-declarations/apps-trac
 import { PKG_MUTATIONS as e2e } from "./mutation-declarations/e2e.mjs";
 import { PKG_MUTATIONS as packagesAgendaCore } from "./mutation-declarations/packages-agenda-core.mjs";
 import { PKG_MUTATIONS as packagesCheckinCore } from "./mutation-declarations/packages-checkin-core.mjs";
+import { PKG_MUTATIONS as packagesDiceCore } from "./mutation-declarations/packages-dice-core.mjs";
 import { PKG_MUTATIONS as packagesInviteUi } from "./mutation-declarations/packages-invite-ui.mjs";
 import { PKG_MUTATIONS as packagesMarkdown } from "./mutation-declarations/packages-markdown.mjs";
 import { PKG_MUTATIONS as packagesPokerCore } from "./mutation-declarations/packages-poker-core.mjs";
@@ -59,6 +61,7 @@ import { PKG_MUTATIONS as scripts } from "./mutation-declarations/scripts.mjs";
 export const MUTATIONS = [
   ...appsAgendaWeb,
   ...appsCheckinWeb,
+  ...appsDiceWeb,
   ...appsLanding,
   ...appsPokerWeb,
   ...appsRouletteWeb,
@@ -69,6 +72,7 @@ export const MUTATIONS = [
   ...e2e,
   ...packagesAgendaCore,
   ...packagesCheckinCore,
+  ...packagesDiceCore,
   ...packagesInviteUi,
   ...packagesMarkdown,
   ...packagesPokerCore,

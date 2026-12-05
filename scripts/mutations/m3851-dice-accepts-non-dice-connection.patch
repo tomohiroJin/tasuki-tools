@@ -1,0 +1,31 @@
+# 変異 3851: dice-accepts-non-dice-connection
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #725 ダイス以外のツール（timer など）として在席している接続からも dice.* を通す（ツールを問わずルームを引く）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3851-*.patch
+# 復元: git apply -R scripts/mutations/m3851-*.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -37,7 +37,7 @@
+ import type { DiceBroadcaster } from "./dice-broadcast.js";
+ import type { JoinRoomDeps } from "./join-room.js";
+ import type { SaveRosterDeps } from "./save-roster.js";
+-import { findRoomByToolConnection } from "./room-lookup.js";
++import { findRoomByConnId } from "./room-lookup.js";
+ import { makeToolMessageHandler } from "./tool-message-handler.js";
+ import { TOOL_DICE } from "./tool-id.js";
+
+@@ -82,7 +82,7 @@
+
+   function handleDiceCommand(connId: string, cmd: DiceCommand): void {
+     // この接続が**ダイスとして**在席しているルームだけ（他のツールの接続は操作できない）。
+-    const room = findRoomByToolConnection(deps.store, connId, TOOL_DICE);
++    const room = findRoomByConnId(deps.store, connId);
+     const me = room === undefined ? undefined : findParticipantByConnId(room, connId);
+     if (room === undefined || me === undefined) {
+       fail(connId, "NOT_IN_ROOM");

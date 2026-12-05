@@ -1,0 +1,22 @@
+# 変異 3847: dice-notation-accepts-fullwidth
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/notation.test.ts
+#
+# #725 記法の読み取りで全角を半角に直して受ける（`normalize("NFKC")`。全角は受けない決まりを破る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3847-*.patch
+# 復元: git apply -R scripts/mutations/m3847-*.patch
+diff --git a/packages/dice-core/src/notation.ts b/packages/dice-core/src/notation.ts
+--- a/packages/dice-core/src/notation.ts
++++ b/packages/dice-core/src/notation.ts
+@@ -20,7 +20,7 @@
+ export function parseNotation(text: string): Result<RollSpec, DiceError> {
+   if (text.length > MAX_NOTATION_LENGTH) return invalid();
+
+-  const compact = text.replace(/[ \t\r\n]+/g, "").toUpperCase();
++  const compact = text.normalize("NFKC").replace(/[ \t\r\n]+/g, "").toUpperCase();
+   const m = NOTATION.exec(compact);
+   if (m === null) return invalid();
+

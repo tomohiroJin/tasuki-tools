@@ -1,0 +1,22 @@
+# 変異 3869: dice-elapsed-now-uncapped
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#
+# #725 画面の経過（elapsedNow）の durationMs での頭打ちを外す（盤へ durationMs を超えた経過が渡る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3869-*.patch
+# 復元: git apply -R scripts/mutations/m3869-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -9,7 +9,7 @@
+
+ /** いまの経過（`durationMs` で頭打ち。負の時間は 0 として受け取った経過より戻さない） */
+ export function elapsedNow(roll: RollView, sinceReceivedMs: number): number {
+-  return Math.min(roll.durationMs, roll.elapsedMs + Math.max(0, sinceReceivedMs));
++  return roll.elapsedMs + Math.max(0, sinceReceivedMs);
+ }
+
+ /** 止まったか（経過が `durationMs` に届いた） */

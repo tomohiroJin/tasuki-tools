@@ -31,6 +31,7 @@ import type { HubServerMsg, RoomCallFrame } from "@tasuki/room-core";
 import { TOOL_IDS, type KnownToolId } from "../../application/tool-id.js";
 import type { AgendaOwnFrame, AgendaServerMsg } from "../../ports/agenda-server-msg.js";
 import type { CheckinOwnFrame, CheckinServerMsg } from "../../ports/checkin-server-msg.js";
+import type { DiceOwnFrame, DiceServerMsg } from "../../ports/dice-server-msg.js";
 import type { RouletteOwnFrame, RouletteServerMsg } from "../../ports/roulette-server-msg.js";
 import type { TopicOwnFrame, TopicServerMsg } from "../../ports/topic-server-msg.js";
 import type { TrackOwnFrame, TrackServerMsg } from "../../ports/track-server-msg.js";
@@ -65,6 +66,7 @@ export interface RawToolFrames {
   agenda: { own: AgendaOwnFrame; out: AgendaServerMsg };
   checkin: { own: CheckinOwnFrame; out: CheckinServerMsg };
   track: { own: TrackOwnFrame; out: TrackServerMsg };
+  dice: { own: DiceOwnFrame; out: DiceServerMsg };
 }
 
 /** 一覧から導いた鍵のすべてに、表の行があること（型だけの断言）。 */
@@ -76,6 +78,7 @@ export type NoExtraRawToolFrames = AssertNever<Exclude<keyof RawToolFrames, RawT
 /**
  * 全員へ同じものを送る口（`broadcast`）を持つか。**型と実行時の形（`WsAdapter#to`）の両方がこの 1 つの値から導かれる。**
  * チェックインは受け手ごとに中身が違う（匿名を送らないことで守る）ので、全員へ同じものを送る口は**作らない**（#406）。
+ * ダイスも同じ（伏せた出目は本人以外へ送らない）ので作らない（#725）。
  * 鍵の過不足は `satisfies Record<RawToolId, boolean>` が両向きに落とす（リテラルへの余剰検査を含む）。
  */
 export const RAW_BROADCAST = {
@@ -85,6 +88,7 @@ export const RAW_BROADCAST = {
   agenda: true,
   checkin: false,
   track: true,
+  dice: false,
 } as const satisfies Record<RawToolId, boolean>;
 
 /** 生テキストを渡すメッセージ層。**パース前の文字列を渡す。** 境界の検証はメッセージ層に置き、接続層は経路とサイズだけを見る。 */

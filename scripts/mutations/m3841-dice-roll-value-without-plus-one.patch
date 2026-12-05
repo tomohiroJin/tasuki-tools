@@ -1,0 +1,22 @@
+# 変異 3841: dice-roll-value-without-plus-one
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/dice.test.ts
+#
+# #725 乱数（0 以上 n 未満）を出目（1 以上 n 以下）に直す `+ 1` を外す（0 の目が出る・最大の目が出ない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3841-*.patch
+# 復元: git apply -R scripts/mutations/m3841-*.patch
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -57,7 +57,7 @@
+ /** 乱数源が契約（`[0, n)` の整数）を破ったら undefined */
+ const drawDie = (randomInt: (n: number) => number, sides: number): number | undefined => {
+   const v = randomInt(sides);
+-  return Number.isInteger(v) && v >= 0 && v < sides ? v + 1 : undefined;
++  return Number.isInteger(v) && v >= 0 && v < sides ? v : undefined;
+ };
+
+ export function roll(

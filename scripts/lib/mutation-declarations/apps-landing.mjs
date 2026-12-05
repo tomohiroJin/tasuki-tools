@@ -9,6 +9,7 @@ import {
   RESERVED_2400_2429,
   RESERVED_2600_2629,
   RESERVED_3640_3669,
+  RESERVED_3830_3899,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
 } from "./reservations.mjs";
@@ -747,5 +748,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/history-link.test.tsx"],
     note: RESERVED_3640_3669 + " " + "#671。玄関の「記録を見る」を、最初から開いた状態で描く。",
+  },
+  {
+    id: 3875,
+    label: "玄関の戻り先の許可の一覧から、札に載せない道具（dice）を外す（from=dice が戻らなくなる）",
+    patch: "m3875-landing-return-off-hand-tool-dropped.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/return-to-tool.test.ts"],
+    note: RESERVED_3830_3899 + " " + "#725。URL を直接開いてダイスに入った人が、玄関で名乗ってもダイスへ戻らず玄関に残る。",
   },
 ];

@@ -317,3 +317,19 @@ ISSUE の完了条件にある「`audit-structure` の対象に入る」は（�
 
 決定 1 の見出しは「3 つに割る」のまま残す（決定当時の記録である）。**依存の向きの現況は
 `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。** ここへ表を写さない。
+
+## 追記（2026-12-05・#725） — 文脈を 9 つにする（Accepted）
+
+> この追記は [`docs/adr/0039`](./0039-dice.md) と一緒に採択した（2026-12-05）。
+
+[#725](https://github.com/tomohiroJin/tasuki-tools/issues/725) で**ダイスの文脈** = `packages/dice-core`
+（記法の解釈・式の検証・振り・伏せ振りの投影・ログ・境界のスキーマ・上限と `durationMs`）が加わる。決定と理由は
+[`docs/adr/0039`](./0039-dice.md) にある。
+
+**決定 1〜5 はそのまま当てはまる。** この文脈はツールのドメインと同格で、**`room-core` を含むどの `@tasuki/*` にも依存しない**
+（参加者を知らない。誰が振ったかは名前の写しと参加者 ID の文字列で受け、ルームの型を読まない）。ほかのツールのドメインは `dice-core` に依存しない。
+名簿・乱数・時計と、ダイスの状態をつなぐ合成は、アプリ層（`apps/tasuki-sync`・`apps/dice-web`）が行う（決定 3 の形）。
+`dice-core` の表現の記録（`docs/adr/0016` 決定 1）は `docs/adr/0039` 決定 1 である。
+
+3D の描画と物理の依存（three.js・cannon-es）は文脈に入らない。`apps/dice-web/src/stage/` に閉じ、`dice-core` は読まない（`docs/adr/0039` 決定 4）。
+依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。

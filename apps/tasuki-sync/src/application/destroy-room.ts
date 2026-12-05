@@ -34,6 +34,7 @@ import type { RouletteStore } from "../ports/roulette-store.js";
 import type { AgendaStore } from "../ports/agenda-store.js";
 import type { CheckinStore } from "../ports/checkin-store.js";
 import type { TrackStore } from "../ports/track-store.js";
+import type { DiceStore } from "../ports/dice-store.js";
 import type { AgendaDeadlines } from "./agenda-deadlines.js";
 
 export interface RoomDestroyerDeps {
@@ -104,6 +105,12 @@ export interface RoomDestroyerDeps {
    */
   trackAutoStop: { clearRoom(roomCode: string): void };
   /**
+   * ダイスの状態の実体（#725）。**名簿と対で消す**（`tracks` と同じ規律）。
+   *
+   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
+   */
+  dices: Pick<DiceStore, "delete">;
+  /**
    * 呼びかけの連打の歯止めの時刻（#677）。破棄で捨てる（消えたルームの時刻を残さない・憲法 III）。
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
@@ -139,6 +146,7 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
     checkinGrace,
     tracks,
     trackAutoStop,
+    dices,
     roomCalls,
     scheduler,
     topicGenerator,
@@ -165,5 +173,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
     agendas.remove(roomCode);
     checkins.delete(roomCode);
     tracks.remove(roomCode);
+    dices.delete(roomCode);
   };
 }

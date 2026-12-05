@@ -1,0 +1,21 @@
+# 変異 3837: dice-reveal-rolling-boundary-inclusive
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/dice.test.ts
+#
+# #725 reveal の「転がっている」の境界を、ちょうど長さが経った時刻も転がり中に数える（`<` を `<=` に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3837-*.patch
+# 復元: git apply -R scripts/mutations/m3837-*.patch
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -108,6 +108,6 @@
+   if (target.by.id !== input.by) return fail("ROLL_NOT_YOURS");
+   // 伏せていない・公開済みは何も変えない（転がっている最中でも拒まない）
+   if (!target.secret || target.revealed) return ok(s);
+-  if (isRolling(target, input.now)) return fail("DICE_STILL_ROLLING");
++  if (input.now - target.startedAt <= durationOf(target)) return fail("DICE_STILL_ROLLING");
+   return ok({ ...s, rolls: s.rolls.map((r) => (r === target ? { ...r, revealed: true } : r)) });
+ }

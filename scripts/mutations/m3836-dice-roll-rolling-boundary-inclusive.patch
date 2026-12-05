@@ -1,0 +1,22 @@
+# 変異 3836: dice-roll-rolling-boundary-inclusive
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/dice.test.ts
+#
+# #725 roll の「転がっている」の境界を、ちょうど長さが経った時刻も転がり中に数える（`<` を `<=` に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3836-*.patch
+# 復元: git apply -R scripts/mutations/m3836-*.patch
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -75,7 +75,7 @@
+   const spec = normalize(valid.value);
+
+   const previous = [...s.rolls].reverse().find((r) => r.by.id === input.by.id);
+-  if (previous !== undefined && isRolling(previous, input.now)) return fail("DICE_STILL_ROLLING");
++  if (previous !== undefined && input.now - previous.startedAt <= durationOf(previous)) return fail("DICE_STILL_ROLLING");
+
+   const dice: RolledDie[] = [];
+   for (const t of spec.terms) {

@@ -46,6 +46,8 @@ export const WEB_ROOTS: readonly WebRoot[] = [
   { link: '/var/www/tasuki-checkin', dist: path.join(REPO_ROOT, 'apps/checkin-web/dist') },
   // #476
   { link: '/var/www/tasuki-track', dist: path.join(REPO_ROOT, 'apps/track-web/dist') },
+  // #725
+  { link: '/var/www/tasuki-dice', dist: path.join(REPO_ROOT, 'apps/dice-web/dist') },
 ];
 
 /** 経路の正本。ローカルコピーの上流と配信元だけを変換する。 */
@@ -65,6 +67,8 @@ export const FRAGMENT_SOURCES: readonly string[] = [
   'deploy/checkin/caddy/70-checkin.conf',
   // #476
   'deploy/track/caddy/80-track.conf',
+  // #725
+  'deploy/dice/caddy/85-dice.conf',
   'deploy/landing/caddy/90-landing.conf',
 ].map((rel) => path.join(REPO_ROOT, rel));
 

@@ -92,6 +92,8 @@ export const DOMAIN_PACKAGES = [
   "packages/checkin-core",
   // うちわけの文脈（#476）。時計は引数で受ける。
   "packages/track-core",
+  // ダイスの文脈（#725）。時計と乱数は引数で受ける。
+  "packages/dice-core",
   "packages/timer-core",
   // #91 PR 3 で新設。純粋な関数のみ（Date.now() や Math.random() を置いたら赤になるべき）。
   "packages/markdown",
@@ -106,6 +108,7 @@ export const EXCLUDED_PACKAGES = [
   { pkg: "apps/agenda-web", reason: "アプリ層。副作用を置いてよい境界" },
   { pkg: "apps/checkin-web", reason: "アプリ層。副作用を置いてよい境界" },
   { pkg: "apps/track-web", reason: "アプリ層。副作用を置いてよい境界" },
+  { pkg: "apps/dice-web", reason: "アプリ層。副作用を置いてよい境界" },
   {
     pkg: "apps/tasuki-sync",
     reason:

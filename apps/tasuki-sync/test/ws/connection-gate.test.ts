@@ -31,6 +31,7 @@ describe("protocolFromRequestUrl（?tool= の判定）", () => {
     ["?tool=agenda", "agenda"],
     ["?tool=checkin", "checkin"],
     ["?tool=track", "track"],
+    ["?tool=dice", "dice"],
     ["?tool=hub", "unknown"],
     ["?tool=Timer", "unknown"],
     ["?tool=timerx", "unknown"],

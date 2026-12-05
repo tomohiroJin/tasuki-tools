@@ -17,7 +17,7 @@ function tagsOf(html: string, name: 'meta' | 'link'): Array<Record<string, strin
 }
 
 /** 玄関と、すべてのツールのページ。 */
-const PAGES = ['/', '/timer/', '/poker/', '/topic/', '/roulette/', '/agenda/', '/checkin/', '/track/'] as const;
+const PAGES = ['/', '/timer/', '/poker/', '/topic/', '/roulette/', '/agenda/', '/checkin/', '/track/', '/dice/'] as const;
 
 test.describe('@smoke サイトの外側', () => {
   test('Given 稼働中のサイト / When /robots.txt を GET / Then 200・text/plain で Disallow: / を含む', async ({

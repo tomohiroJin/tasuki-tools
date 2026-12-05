@@ -2,18 +2,19 @@
  * 道具の入口から送り返された人を、通ったあとに戻す行き先（#638）。
  *
  * 名乗りと合言葉は玄関に 1 つだけある（`docs/adr/0018`）。道具（timer・poker・topic・roulette・agenda・
- * checkin）は、復帰の組を持たない人や合言葉を求められた人を玄関の参加画面へ送り返す。そのとき道具は
+ * checkin・dice）は、復帰の組を持たない人や合言葉を求められた人を玄関の参加画面へ送り返す。そのとき道具は
  * `?from=<道具の ID>` を運ぶ（綴りの正本は `@tasuki/room-core` の `RETURN_PARAM`）。玄関は入れたあと、
  * その道具の同じルームへ戻す。
  *
- * **URL をそのまま信じて遷移しない。** 行き先は玄関の札の一覧（`TOOLS`）から引く。知らない値・
+ * **URL をそのまま信じて遷移しない。** 行き先は許可の一覧（玄関の札 `TOOLS` と、札に載せない道具
+ * `OFF_HAND_TOOLS`＝dice。`docs/adr/0018` の追記〈#725 の 2・Accepted〉）から引く。知らない値・
  * 外部の URL・パスを混ぜた値は戻さない（オープンリダイレクトにしない）。
  * **退出の告知（`?left=`）を持つ人は戻さない** —— 外された人が入り直してまた外される往復を作らない。
  *
  * 副作用の無い純粋な判断である（`docs/adr/0015` MUST 1）。遷移は `departure.ts` の `redirectTo`。
  */
 import { DEPARTURE_PARAM, RETURN_PARAM } from '@tasuki/room-core';
-import { TOOLS } from '../tools.js';
+import { OFF_HAND_TOOLS, TOOLS } from '../tools.js';
 import { readRoomParam } from './room-param.js';
 
 /**
@@ -28,7 +29,7 @@ export function returnPathFor(href: string, joinedCode: string): string | null {
   if (code === null) return null;
   if (url.searchParams.has(DEPARTURE_PARAM)) return null;
   const from = url.searchParams.get(RETURN_PARAM);
-  const tool = TOOLS.find((candidate) => candidate.id === from);
+  const tool = [...TOOLS, ...OFF_HAND_TOOLS].find((candidate) => candidate.id === from);
   if (tool === undefined) return null;
   return `${tool.href}?room=${encodeURIComponent(joinedCode)}`;
 }

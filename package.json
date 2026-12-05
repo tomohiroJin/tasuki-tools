@@ -8,7 +8,7 @@
     "test:unit": "turbo run test:unit",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "dev": "turbo run dev --continue",
+    "dev": "turbo run dev --continue --concurrency=20",
     "e2e": "node scripts/check-toolchain.mjs e2e && turbo run e2e",
     "e2e:webkit": "node scripts/check-toolchain.mjs e2e-webkit && turbo run e2e:webkit",
     "e2e:prod": "turbo run e2e:prod",

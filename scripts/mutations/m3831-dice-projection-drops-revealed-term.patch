@@ -1,0 +1,22 @@
+# 変異 3831: dice-projection-drops-revealed-term
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/projection.test.ts
+#
+# #725 他人の伏せた振りを隠す条件から「未公開か（!revealed）」の項を外す（公開しても隠れたまま）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3831-*.patch
+# 復元: git apply -R scripts/mutations/m3831-*.patch
+diff --git a/packages/dice-core/src/projection.ts b/packages/dice-core/src/projection.ts
+--- a/packages/dice-core/src/projection.ts
++++ b/packages/dice-core/src/projection.ts
+@@ -32,7 +32,7 @@
+   rolls: RollView[];
+ }
+
+-const isHiddenFrom = (r: Roll, viewerId: string): boolean => r.secret && !r.revealed && r.by.id !== viewerId;
++const isHiddenFrom = (r: Roll, viewerId: string): boolean => r.secret && r.by.id !== viewerId;
+
+ function viewOf(r: Roll, viewerId: string, now: number): RollView {
+   const durationMs = rollDurationMs(physicalCountOf(r.spec));

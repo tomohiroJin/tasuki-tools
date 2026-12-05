@@ -242,7 +242,8 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
   // track の document-pip・download・mini-window・notify・saved-store）と、端末の時間帯を読む 1 本（roulette の platform/timezone）を足した
   // #723（続き）: 渡された時刻を手元の時間帯で字にする 2 本（agenda の platform/wall-clock・poker の platform/entry-time）。
   // 純粋判断（agenda-view・estimate-log-text）の中にあったものを、端末 I/O のファイルへ出した
-  assert.equal(WEB_IO_FILES.size, 34);
+  // #725: ダイス（dice-web）の router.ts（location.replace を持つ）を足した（35 本）。
+  assert.equal(WEB_IO_FILES.size, 35);
   for (const f of [
     "apps/agenda-web/src/platform/wall-clock.ts",
     "apps/poker-web/src/platform/entry-time.ts",

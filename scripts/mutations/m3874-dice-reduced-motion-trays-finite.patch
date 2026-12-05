@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/screens/DiceRoom.tsx b/apps/dice-web/src/screens/DiceRoom.tsx
+index 4e8ec26d..8b5e5411 100644
+--- a/apps/dice-web/src/screens/DiceRoom.tsx
++++ b/apps/dice-web/src/screens/DiceRoom.tsx
+@@ -57,7 +57,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
+   // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
+   const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
+   // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
+-  const trays = view === null ? [] : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
++  const trays = view === null ? [] : traysOf(view, reducedMotion ? since : since);
+ 
+   return (
+     <>

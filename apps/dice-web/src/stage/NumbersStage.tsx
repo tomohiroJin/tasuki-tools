@@ -1,0 +1,43 @@
+/**
+ * 数字だけの盤（#725）。`StageProps` を受け、盤ごとに名前と、ダイス 1 個ずつの札（面の数・色の名前・数字）を出す。
+ *
+ * **動きを減らす設定・WebGL なしのときの表示として、3D の部品が入った後も残る。**
+ * - 札の数字は止まる（`elapsedMs` が `durationMs` に届く）まで待ちの表示にし、止まると数字になる。
+ *   止まった後に見た目は変えない（光らせない・動かさない）
+ * - `value` が `null`（他人の伏せた未公開の振り）は「？」
+ * - `quality` は 3D の部品のための引数で、この部品の見た目は変えない
+ */
+import { COLOR_NAMES, HIDDEN_VALUE, PENDING_VALUE, STAGE_EMPTY, STAGE_LABEL, dieLabel } from '../copy';
+import type { StageDie, StageProps, StageTray } from './types';
+
+function valueText(die: StageDie, isSettled: boolean): string {
+  if (die.value === null) return HIDDEN_VALUE;
+  return isSettled ? String(die.value) : PENDING_VALUE;
+}
+
+function Tray({ tray }: { tray: StageTray }) {
+  const isSettled = tray.elapsedMs >= tray.durationMs;
+  return (
+    <div role="group" aria-label={tray.owner} className="dice-tray">
+      <p className="dice-tray-owner">{tray.owner}</p>
+      <ul className="dice-cards">
+        {tray.dice.map((die, index) => (
+          // 1 つの振りの中のダイスは並びが変わらないので、位置を鍵にしてよい
+          <li key={index} className="dice-card" data-color={die.color}>
+            <span className="dice-card-kind">{dieLabel(die.sides, COLOR_NAMES[die.color])}</span>
+            <span className="dice-card-value">{valueText(die, isSettled)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// `quality` はこの部品では使わない（3D の部品が受け取る引数で、数字の盤の見た目は変えない）
+export function NumbersStage({ trays }: StageProps) {
+  return (
+    <section className="dice-stage" aria-label={STAGE_LABEL}>
+      {trays.length === 0 ? <p className="dice-hint ui-note">{STAGE_EMPTY}</p> : trays.map((tray) => <Tray key={tray.key} tray={tray} />)}
+    </section>
+  );
+}

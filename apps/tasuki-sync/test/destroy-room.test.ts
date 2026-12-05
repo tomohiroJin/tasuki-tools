@@ -26,6 +26,8 @@ import { InMemoryAgendaStore } from "../src/adapters/in-memory-agenda-store.js";
 import { INITIAL_CHECKIN_STATE } from "@tasuki/checkin-core";
 import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
 import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
+import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
+import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
 import { INITIAL_TOPIC_STATE } from "@tasuki/topic-core";
 import { createTrackState } from "@tasuki/track-core";
 import { createRoomCallGate } from "../src/application/room-call.js";
@@ -152,6 +154,24 @@ describe("createRoomDestroyer", () => {
     expect(tracks.get("KKK")).toBe(kept);
   });
 
+  it("破棄の後にダイスの状態が無く、ほかのルームの状態は残る（#725）", () => {
+    // Given: 名簿とダイスの状態が同じルームコードにぶら下がっている
+    const store = new InMemoryRoomStore();
+    const timers = new InMemoryTimerStore();
+    const dices = new InMemoryDiceStore();
+    store.put({ code: "NNN", createdAt: 0, participants: [] });
+    dices.put("NNN", INITIAL_DICE_STATE);
+    dices.put("OOO", INITIAL_DICE_STATE);
+    const { destroy } = spyDestroyer(store, timers, undefined, undefined, undefined, undefined, undefined, undefined, dices);
+
+    // When
+    destroy("NNN");
+
+    // Then: 破棄したルームの状態だけが消える
+    expect(dices.get("NNN")).toBeUndefined();
+    expect(dices.get("OOO")).toBe(INITIAL_DICE_STATE);
+  });
+
   it("呼びかけの歯止めの時刻が、破棄したルームの分だけ消える（#677）", () => {
     // Given: 2 つのルームで呼びかけを受け付けた直後（5 秒の歯止めが掛かっている）
     const gate = createRoomCallGate({ now: () => 1_000 });
@@ -169,6 +189,7 @@ describe("createRoomDestroyer", () => {
       agendaDeadlines: { clear: () => {} },
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
+      dices: new InMemoryDiceStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: gate,
       topicGenerator: { cancel: () => {} },
@@ -207,6 +228,7 @@ describe("createRoomDestroyer", () => {
       agendaDeadlines: { clear: () => {} },
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
+      dices: new InMemoryDiceStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       topicGenerator: { cancel: () => {} },

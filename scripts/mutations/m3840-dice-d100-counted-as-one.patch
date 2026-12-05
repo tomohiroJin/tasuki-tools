@@ -1,0 +1,22 @@
+# 変異 3840: dice-d100-counted-as-one
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/spec.test.ts
+#
+# #725 D100 の 1 個を 2 個（10 の位と 1 の位）と数える勘定を、1 個と数える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3840-*.patch
+# 復元: git apply -R scripts/mutations/m3840-*.patch
+diff --git a/packages/dice-core/src/spec.ts b/packages/dice-core/src/spec.ts
+--- a/packages/dice-core/src/spec.ts
++++ b/packages/dice-core/src/spec.ts
+@@ -13,7 +13,7 @@
+
+ /** D100 の 1 個は 10 の位と 1 の位の 2 個。 */
+ export function physicalCountOf(spec: RollSpec): number {
+-  return spec.terms.reduce((sum, t) => sum + t.count * (t.sides === 100 ? 2 : 1), 0);
++  return spec.terms.reduce((sum, t) => sum + t.count * (t.sides === 100 ? 1 : 1), 0);
+ }
+
+ /**

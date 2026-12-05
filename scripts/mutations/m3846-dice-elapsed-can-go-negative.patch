@@ -1,0 +1,22 @@
+# 変異 3846: dice-elapsed-can-go-negative
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/projection.test.ts
+#
+# #725 投影の経過（elapsedMs）の 0 での下限（Math.max(0, …)）を外す（時計が戻ると負の経過が載る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3846-*.patch
+# 復元: git apply -R scripts/mutations/m3846-*.patch
+diff --git a/packages/dice-core/src/projection.ts b/packages/dice-core/src/projection.ts
+--- a/packages/dice-core/src/projection.ts
++++ b/packages/dice-core/src/projection.ts
+@@ -46,7 +46,7 @@
+     secret: r.secret,
+     revealed: r.revealed,
+     durationMs,
+-    elapsedMs: Math.min(durationMs, Math.max(0, Math.floor(now - r.startedAt))),
++    elapsedMs: Math.min(durationMs, Math.floor(now - r.startedAt)),
+   };
+   return hidden ? base : { ...base, total: r.total };
+ }

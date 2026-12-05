@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/return-to-tool.ts b/apps/landing/src/hub/return-to-tool.ts
+index 4fad3c65..3323f4a2 100644
+--- a/apps/landing/src/hub/return-to-tool.ts
++++ b/apps/landing/src/hub/return-to-tool.ts
+@@ -29,7 +29,7 @@ export function returnPathFor(href: string, joinedCode: string): string | null {
+   if (code === null) return null;
+   if (url.searchParams.has(DEPARTURE_PARAM)) return null;
+   const from = url.searchParams.get(RETURN_PARAM);
+-  const tool = [...TOOLS, ...OFF_HAND_TOOLS].find((candidate) => candidate.id === from);
++  const tool = [...TOOLS].find((candidate) => candidate.id === from);
+   if (tool === undefined) return null;
+   return `${tool.href}?room=${encodeURIComponent(joinedCode)}`;
+ }
