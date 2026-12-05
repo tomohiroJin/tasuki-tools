@@ -463,4 +463,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/tray-plan.test.ts"],
     note: RESERVED_3930_3979 + " " + "#725。サーバーの経過は durationMs で頭打ちなので、他の人が続けて振ると止まった盤の閉じる時刻が毎回延び、盤が閉じない・5 人目以降が盤を持てない。",
   },
+  {
+    id: 3890,
+    label: "受けた時点で既に止まっていた振りも盤に入れる（届いた時点の止まっている判定を外す）",
+    patch: "m3890-dice-tray-admits-already-settled-roll.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/tray-plan.test.ts"],
+    note: RESERVED_3830_3899 + " " + "結果の PR のレビューの直しで、結果の帯 3930〜3979 を使い切ったため、この帯の空きを使う。#725。途中参加・再読み込みで、いつ止まったか分からない古い振りが盤に並ぶ。",
+  },
+  {
+    id: 3891,
+    label: "止まった盤の閉じる時刻を、時計が戻ったときにいまの時刻へ寄せない（min(覚えた時刻, いま) を外す）",
+    patch: "m3891-dice-tray-close-time-ignores-clock-regression.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/tray-plan.test.ts"],
+    note: RESERVED_3830_3899 + " " + "結果の PR のレビューの直しで、結果の帯 3930〜3979 を使い切ったため、この帯の空きを使う。#725。端末の時計が戻ると、止まった盤が閉じずに残り続ける。",
+  },
 ];
