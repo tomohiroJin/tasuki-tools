@@ -235,17 +235,25 @@ test.describe('@core うちわけは全員の画面で同じ内訳を積み上�
     context,
     browserName,
   }) => {
-    // 前に許可した端末を写す（許可の確認が出ない＝押した結果は画面にしか出ない。#720 で利用者が「何も起きない」と見た状況）
-    test.skip(browserName === 'webkit', 'WebKit は通知の許可を付けられない（grantPermissions が notifications を受けない）');
     await openTrackTool(page, 'e2e-track-notify');
-    await context.grantPermissions(['notifications'], { origin: new URL(page.url()).origin });
     const toggle = page.getByRole('button', { name: '長く続いたら通知する', exact: true });
     const condition = page.getByText('同じ作業や休憩が 90 分続き、このタブを見ていないときに通知します。', { exact: true });
 
-    // 既定は切: 字は「切」・条件の文は無い
+    // 既定は切: 字は「切」・条件の文は無い（通知に未対応のブラウザではトグルを出さない）
+    const supportsNotification = await page.evaluate(() => typeof Notification !== 'undefined');
+    if (!supportsNotification) {
+      await expect(toggle).toHaveCount(0);
+      return;
+    }
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(toggle).toContainText('切');
     await expect(condition).toHaveCount(0);
+    // WebKit では Playwright が通知の許可を付けられない（grantPermissions が notifications を受けない）。
+    // 押した後（入・開き直し・切）は Chromium の段が見る。WebKit は既定の切の表示までを見る
+    if (browserName === 'webkit') return;
+
+    // 前に許可した端末を写す（許可の確認が出ない＝押した結果は画面にしか出ない。#720 で利用者が「何も起きない」と見た状況）
+    await context.grantPermissions(['notifications'], { origin: new URL(page.url()).origin });
 
     // When: 押す → 入（字・押した状態・条件の文が変わる）
     await toggle.click();
