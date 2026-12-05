@@ -1,4 +1,57 @@
 /* ============================================================
    Tasuki ダイス（#725）の舞台（3D の盤）
-   いまは空。3D の PR が足す。`index.css` から読み込まれる。**生の色を書かない**。
+   `index.css` から読み込まれる。**生の色を書かない**。字の大きさは 5 段のトークン。
+   **区画の格子は書かない**（区画の矩形は `src/stage/camera-fit.ts` の `slotRects` 1 か所。名前の位置もそこから付ける）。
+   縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
    ============================================================ */
+
+/* 3D の舞台の根。隠した数字の盤（`.ui-visually-hidden`）の基準 */
+.dice-stage3d {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+}
+.dice-stage3d-board {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  max-block-size: 70dvh;
+  min-block-size: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+/* canvas は飾り（操作もフォーカスも受けない。出目は隠した数字の盤が読み上げる） */
+.dice-stage3d-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  pointer-events: none;
+}
+/* 区画の左上の名前（DOM の字。位置は `slotRects` から style の left・top で付ける） */
+.dice-stage3d-name {
+  position: absolute;
+  max-inline-size: 50%;
+  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 軽量版の切り替え（3D を描いているときだけ出す）。説明は `.dice-hint`（index.css） */
+.dice-quality {
+  display: grid;
+  gap: var(--space-1);
+}
+.dice-quality-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+}

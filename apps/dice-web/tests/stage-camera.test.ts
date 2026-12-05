@@ -2,7 +2,7 @@
  * 3D の舞台の区画とカメラ（#725 3D の Task 4）。区画の格子は `slotRects` の 1 か所（`stage.css` に書かない）。
  */
 import { describe, expect, it } from 'vitest';
-import { fitDistance, slotRects, type SlotRect } from '../src/stage/camera-fit';
+import { fitDistance, lengthToPx, slotRects, type SlotRect } from '../src/stage/camera-fit';
 import { BOARD, CAMERA } from '../src/stage/stage-params';
 import { slotCountOf, type StageLayout } from '../src/stage/types';
 
@@ -55,6 +55,20 @@ describe('slotRects', () => {
       expect(r.width).toBeGreaterThanOrEqual(0);
       expect(r.height).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe('lengthToPx', () => {
+  it.each([
+    ['0.5rem', 16, 8],
+    [' 8px ', 16, 8],
+    ['1.5rem', 10, 15],
+  ])('Given %j（ルートの字 %i px） / When px にする / Then %f', (value, root, expected) => {
+    expect(lengthToPx(value, root)).toBe(expected);
+  });
+
+  it.each(['', 'auto', '1em', 'calc(1px + 2px)', '8'])('Given %j / When px にする / Then null', (value) => {
+    expect(lengthToPx(value, 16)).toBeNull();
   });
 });
 

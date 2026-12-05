@@ -21,6 +21,14 @@ export interface SlotRect {
 
 const SLOTS: readonly StageSlot[] = [0, 1, 2, 3];
 
+/** CSS の長さ（`0.5rem`・`8px`）を px にする（トークン `--space-2` を実行時に読んで区画の間にする）。読めなければ null */
+export function lengthToPx(value: string, rootFontPx: number): number | null {
+  const match = /^(-?\d*\.?\d+)(rem|px)$/.exec(value.trim());
+  if (match === null) return null;
+  const amount = Number(match[1]);
+  return match[2] === 'rem' ? amount * rootFontPx : amount;
+}
+
 /** 舞台の大きさと割り方から、`slot` ごとの区画の矩形（CSS の px）。間は引数。重ならず、舞台の中に収まる */
 export function slotRects(input: { width: number; height: number; gap: number; layout: StageLayout }): readonly SlotRect[] {
   const { width, height, layout } = input;

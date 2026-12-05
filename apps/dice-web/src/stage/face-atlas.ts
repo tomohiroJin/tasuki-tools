@@ -1,0 +1,130 @@
+/**
+ * 面の数字の格子（アトラス）の描き方（#725 3D の Task 6）。純粋判断（描く先の 2D コンテキストは引数。大域に触れない）。
+ *
+ * 数字は canvas の 2D で描く（画像ファイルも取得もしない。CSP を変えない）。
+ * 地は**ダイスの色**（材質の色は白にして、この地が色を持つ）。字は象牙（`--ivory`）に濃い縁（`--coal`）。
+ * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%）。幅が足りなければ縮める
+ * - 1 桁の 6 と 9 には下線（上下を取り違えないため）
+ * - D4: 面の 3 つの角に、その角の頂点の数字を描く（角の外へ向けて字の上を向ける）
+ */
+import { atlasGrid, faceCells, type FaceCell } from './face-uv';
+import type { FaceText } from './face-labels';
+import type { ShapeKind } from './shapes';
+
+/** 描く先の 2D コンテキストのうち、使うものだけ（`CanvasRenderingContext2D` が満たす。試験では記録する偽物を渡す） */
+export interface AtlasContext {
+  fillStyle: string | CanvasGradient | CanvasPattern;
+  strokeStyle: string | CanvasGradient | CanvasPattern;
+  lineWidth: number;
+  lineJoin: CanvasLineJoin;
+  lineCap: CanvasLineCap;
+  font: string;
+  textAlign: CanvasTextAlign;
+  textBaseline: CanvasTextBaseline;
+  fillRect(x: number, y: number, w: number, h: number): void;
+  fillText(text: string, x: number, y: number): void;
+  strokeText(text: string, x: number, y: number): void;
+  measureText(text: string): { readonly width: number };
+  beginPath(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  stroke(): void;
+  save(): void;
+  restore(): void;
+  translate(x: number, y: number): void;
+  rotate(angle: number): void;
+}
+
+export interface AtlasStyle {
+  /** ダイスの色（地。CSS の色の文字列） */
+  readonly background: string;
+  /** 字の色（`--ivory`）と縁の色（`--coal`） */
+  readonly ink: string;
+  readonly outline: string;
+  /** `font` の書体の並び（`--font-display` を実行時に読んだもの、または読み込めなかったときの代わり） */
+  readonly fontFamily: string;
+}
+
+/** 字の太さ（Fraunces 600） */
+const FONT_WEIGHT = 600;
+/** 字の大きさ: 面の内接円の直径に対する割合 */
+const TEXT_RATIO = 0.62;
+/** 縁の太さ: 字の大きさに対する割合 */
+const OUTLINE_RATIO = 0.08;
+
+/** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */
+export function atlasSize(kind: ShapeKind, cellPx: number): { readonly width: number; readonly height: number } {
+  const { cols, rows } = atlasGrid(faceCells(kind).length);
+  return { width: cols * cellPx, height: rows * cellPx };
+}
+
+function drawText(ctx: AtlasContext, text: string, underline: boolean, x: number, y: number, fontPx: number, maxWidth: number, style: AtlasStyle): void {
+  let size = fontPx;
+  ctx.font = `${FONT_WEIGHT} ${size}px ${style.fontFamily}`;
+  const width = ctx.measureText(text).width;
+  if (width > maxWidth && width > 0) {
+    size = (size * maxWidth) / width;
+    ctx.font = `${FONT_WEIGHT} ${size}px ${style.fontFamily}`;
+  }
+  ctx.lineWidth = Math.max(1, size * OUTLINE_RATIO);
+  ctx.strokeStyle = style.outline;
+  ctx.fillStyle = style.ink;
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+  if (underline) {
+    const half = (ctx.measureText(text).width * 0.5) * 0.9;
+    const lineY = y + size * 0.5;
+    for (const [color, extra] of [
+      [style.outline, ctx.lineWidth * 2],
+      [style.ink, 0],
+    ] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1, size * 0.06) + extra;
+      ctx.beginPath();
+      ctx.moveTo(x - half, lineY);
+      ctx.lineTo(x + half, lineY);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawFace(ctx: AtlasContext, kind: ShapeKind, cell: FaceCell, texts: readonly FaceText[], faceIndex: number, originX: number, originY: number, cellPx: number, style: AtlasStyle): void {
+  const diameter = 2 * cell.inradius * cellPx;
+  if (kind === 'd4') {
+    // 角の数字: 中心から角へ向けて 55% の所に、字の上を角へ向けて描く
+    cell.polygon.forEach((corner, k) => {
+      const face = texts[cell.vertexIds[k] as number];
+      if (face === undefined) return;
+      const dx = corner[0] - cell.center[0];
+      const dy = corner[1] - cell.center[1];
+      ctx.save();
+      ctx.translate(originX + (cell.center[0] + dx * 0.55) * cellPx, originY + (cell.center[1] + dy * 0.55) * cellPx);
+      ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+      drawText(ctx, face.text, face.underline, 0, 0, diameter * 0.5, diameter * 0.5, style);
+      ctx.restore();
+    });
+    return;
+  }
+  const face = texts[faceIndex];
+  if (face === undefined) return;
+  const box = diameter * TEXT_RATIO;
+  drawText(ctx, face.text, face.underline, originX + cell.center[0] * cellPx, originY + cell.center[1] * cellPx, box * (face.text.length > 1 ? 0.95 : 1.15), box, style);
+}
+
+/**
+ * 格子の全部のマスを描く。`texts` は置き場ごと（面。D4 は頂点）の字。描くのは 1 度だけ（後から描き直さない）。
+ */
+export function drawAtlas(ctx: AtlasContext, kind: ShapeKind, texts: readonly FaceText[], cellPx: number, style: AtlasStyle): void {
+  const cells = faceCells(kind);
+  const { width, height } = atlasSize(kind, cellPx);
+  const { cols } = atlasGrid(cells.length);
+  ctx.fillStyle = style.background;
+  ctx.fillRect(0, 0, width, height);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  cells.forEach((cell, i) => {
+    drawFace(ctx, kind, cell, texts, i, (i % cols) * cellPx, Math.floor(i / cols) * cellPx, cellPx, style);
+  });
+}

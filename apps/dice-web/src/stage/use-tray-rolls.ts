@@ -1,0 +1,265 @@
+/**
+ * 盤ごとの転がりを選び、描くループを回す（#725 3D の Task 6）。同期フックの層（時計・`requestAnimationFrame`・
+ * `document.visibilityState`・乱数に触れる）。判断は純粋関数（`stepChoice`・`placeOnArrival`・`playbackMs`・`poseOf`・
+ * `labelsForTray`・`needsFrame`・`mayCompute`・`cachePut`）に出してあり、ここはそれを順に呼ぶだけ。
+ *
+ * - 新しい盤の鍵を見たら、止まる間際（`placeOnArrival`）なら置いた状態、そうでなければ `stepChoice` を **1 フレームに 1 回の試行ずつ**
+ *   進める（盤をまたいで 1 フレームに 1 回）。選ぶあいだその盤は空の盤（受け皿だけ）を描く
+ * - **裏のタブの間は進めない**（`mayCompute`）。描くループも止め、戻ったとき（`visibilitychange`）に、その時の経過で判定し直して再開する
+ * - 選んだ転がりと貼る字は、鍵ごとに覚える（`TrayCache`。このフックの持ち物で、部品が外れれば消える）。
+ *   同じ鍵の盤は、品質・区画・`slot`・文脈が変わっても計算し直さず、貼る字も変えない（U6）
+ * - 字は選び終えた時点の札の値で 1 度だけ決める（`labelsForTray`）。**始めに `null` だった盤は、後から値が来ても数字を足さない**
+ * - 転がっている盤・選ぶ途中の盤・区画の大きさが変わった直後のどれかがあるあいだだけ描く（`needsFrame`）
+ */
+import { useEffect, useLayoutEffect, useState } from 'react';
+import type { DiceColor } from '@tasuki/dice-core';
+import { stepChoice, START_CHOICE, type ChoiceProgress, type ChosenRoll } from './choose-roll';
+import { labelsForTray } from './face-labels';
+import { needsFrame, mayCompute } from './frame-loop';
+import { placedPose } from './place';
+import { placeOnArrival, playbackMs, poseOf, topIndicesOf } from './playback';
+import { physicalDiceOf, type PhysicalDie } from './simulate';
+import type { DieBuild } from './stage-scene';
+import { EMPTY_TRAY_CACHE, cacheGet, cachePut, type TrayCache } from './tray-cache';
+import type { StageDie, StageSlot, StageTray } from './types';
+
+/** 1 盤ぶんの描く内容。`build` が null の間は空の盤（受け皿だけ）。`pose` はダイスごとの位置と向き */
+export interface TrayDraw {
+  readonly key: string;
+  readonly slot: StageSlot;
+  readonly build: DieBuild | null;
+  readonly pose: Float32Array | null;
+}
+
+export interface TrayEngineCallbacks {
+  /** 描く。描画器が無いあいだは何もしない関数でよい。投げたら `onFailure` */
+  readonly draw: (frames: readonly TrayDraw[]) => void;
+  /** 数字のテクスチャを引く関数。書体が決まるまで null（数字を貼る盤は空の盤のまま待つ） */
+  readonly atlasFor: DieBuild['atlasFor'] | null;
+  /** 割り付けに失敗した（舞台全体を数字の盤へ戻す） */
+  readonly onLabelFailed: () => void;
+  /** 描画で例外が出た（数字の盤へ戻す） */
+  readonly onFailure: () => void;
+}
+
+/** 時計・予約・乱数など、大域に触れるものの受け口（試験では差し替える） */
+export interface TrayEngineDeps {
+  readonly now: () => number;
+  readonly requestFrame: (callback: () => void) => number;
+  readonly cancelFrame: (handle: number) => void;
+  readonly visibility: () => DocumentVisibilityState;
+  readonly random: () => number;
+}
+
+export interface TrayEngine {
+  setCallbacks(callbacks: TrayEngineCallbacks): void;
+  /** 受けた札（経過は受けた時点のもの）。新しい鍵は選び始め、外れた鍵の選びかけは捨てる */
+  setTrays(trays: readonly StageTray[]): void;
+  /** 描きたい（区画の大きさが変わった・描画器を作り直した・`slot` が変わった・書体が決まった）。裏のタブなら戻ったときに */
+  requestFrame(resized?: boolean): void;
+  /** 予約を取り消す（部品が外れる）。覚えは持ったまま */
+  stop(): void;
+}
+
+interface Choosing {
+  readonly physical: readonly PhysicalDie[];
+  /** 選び始めた時点の札のダイス（字はこの値で決める。後から値が来ても変えない） */
+  readonly dice: readonly StageDie[];
+  readonly progress: ChoiceProgress;
+}
+
+interface Meta {
+  readonly physical: readonly PhysicalDie[];
+  readonly colors: readonly DiceColor[];
+}
+
+export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallbacks): TrayEngine {
+  let callbacks = initial;
+  let cache: TrayCache = EMPTY_TRAY_CACHE;
+  const choosing = new Map<string, Choosing>();
+  const metas = new Map<string, Meta>();
+  const builds = new Map<string, { readonly atlasFor: DieBuild['atlasFor'] | null; readonly build: DieBuild }>();
+  let latest: { readonly trays: readonly StageTray[]; readonly atMs: number } = { trays: [], atMs: 0 };
+  let handle = 0;
+  let resized = false;
+  let lastSignature = '';
+
+  const elapsedNow = (tray: StageTray, now: number): number => tray.elapsedMs + Math.max(0, now - latest.atMs);
+
+  function finish(key: string, started: Choosing, chosen: ChosenRoll): void {
+    const labels = labelsForTray({ previous: undefined, dice: started.dice, physical: started.physical, topIndices: topIndicesOf(chosen) });
+    cache = cachePut(cache, key, { chosen, labels });
+    metas.set(key, { physical: started.physical, colors: started.physical.map((die) => (started.dice[die.source] as StageDie).color) });
+    builds.delete(key);
+    choosing.delete(key);
+    if (labels.kind === 'failed') callbacks.onLabelFailed();
+  }
+
+  function begin(tray: StageTray): void {
+    const physical = physicalDiceOf(tray.dice);
+    const started: Choosing = { physical, dice: tray.dice, progress: START_CHOICE };
+    if (physical.length === 0 || placeOnArrival(tray.elapsedMs, tray.durationMs)) {
+      finish(tray.key, started, { kind: 'placed', ...placedPose(physical, deps.random) });
+    } else {
+      choosing.set(tray.key, started);
+    }
+  }
+
+  /** 選ぶ計算を 1 回だけ進める（盤をまたいで 1 フレームに 1 回の試行） */
+  function stepOnce(now: number): void {
+    const first = choosing.entries().next();
+    if (first.done === true) return;
+    const [key, started] = first.value;
+    const tray = latest.trays.find((t) => t.key === key);
+    if (tray === undefined) {
+      choosing.delete(key);
+      return;
+    }
+    if (placeOnArrival(elapsedNow(tray, now), tray.durationMs)) {
+      finish(key, started, { kind: 'placed', ...placedPose(started.physical, deps.random) });
+      return;
+    }
+    const result = stepChoice(started.progress, {
+      dice: started.physical,
+      durationMs: tray.durationMs,
+      random: deps.random,
+      measureMs: (run) => {
+        const t0 = deps.now();
+        const recording = run();
+        return { recording, ms: deps.now() - t0 };
+      },
+    });
+    if ('done' in result) {
+      finish(key, started, result.done);
+      return;
+    }
+    // 次の盤にも順番が回るよう、後ろへ回す
+    choosing.delete(key);
+    choosing.set(key, { ...started, progress: result.next });
+  }
+
+  function buildFor(key: string): DieBuild | null {
+    const entry = cacheGet(cache, key);
+    const meta = metas.get(key);
+    if (entry === undefined || meta === undefined || entry.labels.kind === 'failed') return null;
+    const atlasFor = callbacks.atlasFor;
+    // 数字を貼る盤は、書体が決まって格子を作れるまで空の盤のまま待つ（数字の無い盤は待たない）
+    if (entry.labels.kind === 'labels' && atlasFor === null) return null;
+    const cached = builds.get(key);
+    if (cached !== undefined && cached.atlasFor === atlasFor) return cached.build;
+    const build: DieBuild = {
+      physical: meta.physical,
+      colors: meta.colors,
+      labels: entry.labels,
+      atlasFor:
+        atlasFor ??
+        (() => {
+          throw new Error('数字の無い盤に格子を引いた');
+        }),
+    };
+    builds.set(key, { atlasFor, build });
+    return build;
+  }
+
+  function tick(): void {
+    handle = 0;
+    const now = deps.now();
+    const visible = mayCompute(deps.visibility());
+    if (visible) stepOnce(now);
+    let anyRolling = false;
+    const frames: TrayDraw[] = latest.trays.map((tray) => {
+      const entry = cacheGet(cache, tray.key);
+      if (entry === undefined) return { key: tray.key, slot: tray.slot, build: null, pose: null };
+      const ms = playbackMs({ trayElapsedMs: tray.elapsedMs, propsAtMs: latest.atMs, nowMs: now, durationMs: tray.durationMs });
+      if (entry.chosen.kind === 'rolled' && ms < tray.durationMs) anyRolling = true;
+      const build = buildFor(tray.key);
+      return { key: tray.key, slot: tray.slot, build, pose: build === null ? null : poseOf(entry.chosen, ms) };
+    });
+    // 大きさの変化は、この描きで受けた。描いている最中に新しく届いたぶんだけを、次のフレームの理由にする
+    resized = false;
+    try {
+      callbacks.draw(frames);
+    } catch {
+      callbacks.onFailure();
+      return;
+    }
+    // 裏のタブでは回し続けない（戻ったとき `requestFrame` が再開する）
+    if (visible && needsFrame({ anyRolling, anyChoosing: choosing.size > 0, resized })) {
+      handle = deps.requestFrame(tick);
+    }
+  }
+
+  const engine: TrayEngine = {
+    setCallbacks(next): void {
+      const atlasChanged = next.atlasFor !== callbacks.atlasFor;
+      callbacks = next;
+      if (atlasChanged) engine.requestFrame();
+    },
+    setTrays(trays): void {
+      latest = { trays, atMs: deps.now() };
+      const keys = new Set(trays.map((tray) => tray.key));
+      for (const key of [...choosing.keys()]) if (!keys.has(key)) choosing.delete(key);
+      let started = false;
+      for (const tray of trays) {
+        if (cacheGet(cache, tray.key) === undefined && !choosing.has(tray.key)) {
+          begin(tray);
+          started = true;
+        }
+      }
+      const signature = trays.map((tray) => `${tray.key}:${tray.slot}`).join('|');
+      if (started || signature !== lastSignature) engine.requestFrame();
+      lastSignature = signature;
+    },
+    requestFrame(isResize = false): void {
+      if (isResize) resized = true;
+      if (handle !== 0) return;
+      // 裏のタブでは予約しない（戻ったとき `visibilitychange` から呼ばれる）
+      if (!mayCompute(deps.visibility())) return;
+      handle = deps.requestFrame(tick);
+    },
+    stop(): void {
+      if (handle !== 0) deps.cancelFrame(handle);
+      handle = 0;
+    },
+  };
+  return engine;
+}
+
+/** ブラウザの時計・予約・乱数（大域に触れるのはここだけ） */
+function browserDeps(): TrayEngineDeps {
+  return {
+    now: () => performance.now(),
+    requestFrame: (callback) => window.requestAnimationFrame(callback),
+    cancelFrame: (handle) => window.cancelAnimationFrame(handle),
+    visibility: () => document.visibilityState,
+    random: () => Math.random(),
+  };
+}
+
+export interface UseTrayRollsOptions extends TrayEngineCallbacks {
+  readonly trays: readonly StageTray[];
+}
+
+/**
+ * 盤ごとの転がりを選んで描くループ。返す `requestFrame` は、区画の大きさが変わったとき・描画器を作り直したときに呼ぶ。
+ * 描く内容は `draw` に渡す（描画器が決めた区画へ描く）。
+ */
+export function useTrayRolls(options: UseTrayRollsOptions): { readonly requestFrame: (resized?: boolean) => void } {
+  const { trays, draw, atlasFor, onLabelFailed, onFailure } = options;
+  const [engine] = useState(() => createTrayEngine(browserDeps(), { draw, atlasFor, onLabelFailed, onFailure }));
+  useLayoutEffect(() => {
+    engine.setCallbacks({ draw, atlasFor, onLabelFailed, onFailure });
+  }, [engine, draw, atlasFor, onLabelFailed, onFailure]);
+  useLayoutEffect(() => {
+    engine.setTrays(trays);
+  }, [engine, trays]);
+  useEffect(() => {
+    const onVisible = (): void => engine.requestFrame();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      engine.stop();
+    };
+  }, [engine]);
+  return { requestFrame: engine.requestFrame };
+}
