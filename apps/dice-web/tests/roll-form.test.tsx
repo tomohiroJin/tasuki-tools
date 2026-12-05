@@ -1,7 +1,25 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RollForm } from '../src/components/RollForm';
-import { NOTATION_LABEL, ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../src/copy-input';
+import {
+  CLEAR_BUTTON_INPUT,
+  MODIFIER_NO_DICE,
+  MODIFIER_UP_TEXT,
+  NOTATION_LABEL,
+  PREVIEW_EMPTY,
+  ROLL_BUTTON,
+  ROLLING_HINT,
+  SECRET_LABEL,
+  VARIANT_BUTTON,
+  addLabel,
+  removeLabel,
+  termColorLabel,
+  tooManyDiceText,
+  variantLabel,
+} from '../src/copy-input';
+import { COLOR_NAMES } from '../src/copy';
+import { MAX_PHYSICAL_DICE } from '@tasuki/dice-core';
 
 function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
   const onRoll = vi.fn();
@@ -103,5 +121,240 @@ describe('RollForm', () => {
   it('Given 切断中 / When 見る / Then 「振る」は押せない', () => {
     const { button } = setup({ canOperate: false });
     expect(button).toBeDisabled();
+  });
+});
+
+/** 面の行の「足す」を n 回押す */
+function addDice(sides: number, times: number): void {
+  for (let i = 0; i < times; i += 1) fireEvent.click(screen.getByRole('button', { name: addLabel(sides) }));
+}
+
+/** 押せないボタンの理由（aria-describedby の先の文言）。指していなければ null */
+function reasonOf(button: HTMLElement): string | null {
+  const id = button.getAttribute('aria-describedby');
+  if (id === null) return null;
+  return document.getElementById(id)?.textContent ?? '';
+}
+
+/** @requirements #725 設計 §4.2・§12.2（ボタンが主役で、記法は近道） */
+describe('RollForm（ボタンで式を組む）', () => {
+  it('Given 開いた直後 / When 見る / Then 式の欄は空で、これから振るダイスは空のときの一言', () => {
+    setup();
+    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('');
+    expect(screen.getByText(PREVIEW_EMPTY)).toBeInTheDocument();
+  });
+
+  it('Given 空の式 / When D6 の足すを 2 回押す / Then 式の欄は "2D6" で、振ると terms [{ count: 2, sides: 6, color: ruby }] を渡す', () => {
+    const { onRoll, input, button } = setup();
+    addDice(6, 2);
+    expect(input).toHaveValue('2D6');
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 0 }, false);
+  });
+
+  it('Given 10D6 / When 見る / Then D6 の足すは disabled で、aria-describedby の先に個数の上限が出ている', () => {
+    setup();
+    addDice(6, MAX_PHYSICAL_DICE);
+    const add = screen.getByRole('button', { name: addLabel(6) });
+    expect(add).toBeDisabled();
+    expect(reasonOf(add)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
+  });
+
+  it('Given 4D100+1D6 / When 見る / Then D100 は押せず、D6 は押せる（10 個ちょうど）', () => {
+    const { input } = setup();
+    fireEvent.change(input, { target: { value: '4D100+1D6' } });
+    expect(screen.getByRole('button', { name: addLabel(100) })).toBeDisabled();
+    expect(screen.getByRole('button', { name: addLabel(6) })).toBeEnabled();
+  });
+
+  it('Given 2D6 / When 欄を "2D6+1D4" に書き換える / Then D4 の個数は 1 になり、これから振るダイスに D4 の札が 1 枚増える', () => {
+    const { input } = setup();
+    addDice(6, 2);
+    expect(document.querySelectorAll('.dice-tile')).toHaveLength(2);
+    fireEvent.change(input, { target: { value: '2D6+1D4' } });
+    const row = document.querySelector('[data-sides="4"].dice-face-row');
+    expect(row?.querySelector('.dice-face-count')).toHaveTextContent('1');
+    expect(document.querySelectorAll('.dice-tile')).toHaveLength(3);
+    expect(document.querySelectorAll('.dice-tile[data-sides="4"]')).toHaveLength(1);
+  });
+
+  it('Given 欄が "2D" / When D6 の足すを押す / Then 欄は最後に読めた式に 1 個足した記法に書き直される', () => {
+    const { input } = setup();
+    fireEvent.change(input, { target: { value: '2D6' } });
+    fireEvent.change(input, { target: { value: '2D' } });
+    addDice(6, 1);
+    expect(input).toHaveValue('3D6');
+  });
+
+  it('Given 読めない式を打ち始めた / When 欄から離れる / Then その時にエラーの文言を出す（打っている間は出さない）', () => {
+    const { input } = setup();
+    fireEvent.change(input, { target: { value: '2D' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.blur(input);
+    expect(screen.getByRole('alert')).toHaveTextContent('ダイスの式が読めません');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('Given 2D6 の項の色の選択 / When サファイアを選んで振る / Then terms の color は sapphire', () => {
+    const { onRoll, button } = setup();
+    addDice(6, 2);
+    fireEvent.change(screen.getByLabelText(termColorLabel('2D6')), { target: { value: 'sapphire' } });
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'sapphire' }], modifier: 0 }, false);
+    expect(screen.getAllByText(COLOR_NAMES.sapphire).length).toBeGreaterThan(0);
+  });
+
+  it('Given D6 を 2 回 / When 2D6 の行の「色ちがいで足す」→ D6 を 1 回 → 振る / Then 赤の 2D6 と青の 2D6 で、式の欄は "2D6+2D6"', () => {
+    const { onRoll, input, button } = setup();
+    addDice(6, 2);
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
+    addDice(6, 1);
+    expect(input).toHaveValue('2D6+2D6');
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith(
+      {
+        terms: [
+          { count: 2, sides: 6, color: 'ruby' },
+          { count: 2, sides: 6, color: 'sapphire' },
+        ],
+        modifier: 0,
+      },
+      false,
+    );
+  });
+
+  it('Given 色ちがいで足した / When 見る / Then フォーカスは新しい項の色の選択へ移る', () => {
+    setup();
+    addDice(6, 1);
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
+    const selects = screen.getAllByLabelText(termColorLabel('1D6'));
+    expect(selects).toHaveLength(2);
+    expect(selects[1]).toHaveFocus();
+  });
+
+  it('Given 10D6 / When 見る / Then 「色ちがいで足す」は disabled で、aria-describedby の先に個数の上限の一言', () => {
+    setup();
+    addDice(6, MAX_PHYSICAL_DICE);
+    const variant = screen.getByRole('button', { name: variantLabel(6) });
+    expect(variant).toHaveTextContent(VARIANT_BUTTON);
+    expect(variant).toBeDisabled();
+    expect(reasonOf(variant)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
+  });
+
+  it('Given 開いた直後（項が無い） / When 見る / Then 修正値の +1・-1 は disabled で、aria-describedby の先に「先にダイスを選んでください」', () => {
+    setup();
+    const up = screen.getByRole('button', { name: MODIFIER_UP_TEXT });
+    expect(up).toBeDisabled();
+    expect(reasonOf(up)).toBe(MODIFIER_NO_DICE);
+    expect(reasonOf(screen.getByRole('button', { name: '-1' }))).toBe(MODIFIER_NO_DICE);
+  });
+
+  it('Given 1D6 / When 修正値を +1 する / Then 欄は "1D6+1" で、振ると modifier 1 を渡す', () => {
+    const { onRoll, input, button } = setup();
+    addDice(6, 1);
+    fireEvent.click(screen.getByRole('button', { name: MODIFIER_UP_TEXT }));
+    expect(input).toHaveValue('1D6+1');
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 6, color: 'ruby' }], modifier: 1 }, false);
+  });
+
+  it('Given 修正値 999 / When 見る / Then +1 は押せず、理由が出る', () => {
+    const { input } = setup();
+    fireEvent.change(input, { target: { value: '1D6+999' } });
+    const up = screen.getByRole('button', { name: MODIFIER_UP_TEXT });
+    expect(up).toBeDisabled();
+    expect(reasonOf(up)).toContain('999');
+  });
+
+  it('Given 2D6+1 / When やり直す / Then 式の欄は空・修正値は 0', () => {
+    const { input } = setup();
+    fireEvent.change(input, { target: { value: '2D6+1' } });
+    fireEvent.click(screen.getByRole('button', { name: CLEAR_BUTTON_INPUT }));
+    expect(input).toHaveValue('');
+    expect(screen.getByText(PREVIEW_EMPTY)).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="dice-modifier-value"]')).toHaveTextContent('0');
+  });
+
+  it('Given 2D6 / When D6 をへらす / Then 1D6、もう一度で式は空', () => {
+    const { input } = setup();
+    addDice(6, 2);
+    fireEvent.click(screen.getByRole('button', { name: removeLabel(6) }));
+    expect(input).toHaveValue('1D6');
+    fireEvent.click(screen.getByRole('button', { name: removeLabel(6) }));
+    expect(input).toHaveValue('');
+    expect(screen.getByRole('button', { name: removeLabel(6) })).toBeDisabled();
+  });
+
+  it('Given よく使う式 / When 2D6 を押してそのまま振る / Then 式を置き換えて振る', () => {
+    const { onRoll, input, button } = setup();
+    fireEvent.change(input, { target: { value: '1D20+4' } });
+    fireEvent.click(screen.getByRole('button', { name: '2D6' }));
+    expect(input).toHaveValue('2D6');
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 0 }, false);
+  });
+
+  it('Given 自分の振りが転がっている / When よく使う式を押す / Then 式は変わるが「振る」は押せない', () => {
+    const { onRoll, input, button } = setup({ rolling: true });
+    fireEvent.click(screen.getByRole('button', { name: '3D6' }));
+    expect(input).toHaveValue('3D6');
+    addDice(4, 1);
+    expect(input).toHaveValue('3D6+1D4');
+    expect(button).toBeDisabled();
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+    expect(onRoll).not.toHaveBeenCalled();
+  });
+
+  it('Given 切断中 / When ボタンで式を組む / Then 式は組めるが「振る」は押せない', () => {
+    const { input, button } = setup({ canOperate: false });
+    addDice(6, 1);
+    expect(input).toHaveValue('1D6');
+    expect(button).toBeDisabled();
+  });
+
+  it('Given 赤の 2D6 を振った / When 続けて振る / Then 同じ式が残っていて、そのまま振り直せる', () => {
+    const { onRoll, button } = setup();
+    addDice(6, 2);
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledTimes(2);
+    expect(onRoll.mock.calls[1]?.[0]).toEqual(onRoll.mock.calls[0]?.[0]);
+  });
+
+  it('Given 帯 / When 見る / Then 「振る」は ui-actions--dock の最後の子で、フォームの最後の子が帯', () => {
+    const { button } = setup();
+    const dock = button.parentElement as HTMLElement;
+    expect(dock).toHaveClass('ui-actions', 'ui-actions--dock');
+    expect(dock.lastElementChild).toBe(button);
+    expect(dock.closest('form')?.lastElementChild).toBe(dock);
+  });
+});
+
+/** @requirements #725 設計 §4.9（振る前の確かめは式だけから描き、出目を読まない） */
+describe('入力の部品の境', () => {
+  const dirs = [`${import.meta.dirname}/../src/components/input`, `${import.meta.dirname}/../src/input`, `${import.meta.dirname}/../src/components`];
+
+  it('Given 入力の部品のファイル / When import を読む / Then DiceView・RollView・盤・ログを読まない', () => {
+    const files = [
+      ...dirs.slice(0, 2).flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`)),
+      `${dirs[2]}/RollForm.tsx`,
+    ].filter((path) => /\.tsx?$/.test(path));
+    expect(files.length).toBeGreaterThan(8);
+    for (const path of files) {
+      const imports = readFileSync(path, 'utf8')
+        .split('\n')
+        .filter((line) => /^\s*(import|export)\b.*\bfrom\b|^\s*\} from\b/.test(line))
+        .join('\n');
+      expect(imports, path).not.toMatch(/DiceView|RollView|dice-view|RollLog|stage\//);
+    }
+  });
+
+  it('Given input.css / When 色の印の規則を集める / Then [data-color] を含む規則のセレクタはどれも .dice-preview で始まる', () => {
+    const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => (m[1] ?? '').trim()).filter((s) => s.includes('[data-color'));
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const selector of selectors) {
+      for (const part of selector.split(',')) expect(part.trim(), selector).toMatch(/^\.dice-preview\b/);
+    }
   });
 });

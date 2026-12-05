@@ -30,3 +30,122 @@
 .dice-notice-text {
   margin: 0;
 }
+
+/* ── ボタンで組む部品（選ぶだけの組み合わせ・面ごとの個数・修正値・これから振るダイス） ──
+   見出しと中身の間はブロックの中（`.ui-stack--tight` が `--space-2`）。区画の中のブロックどうしは `.dice-form` の `gap` */
+.dice-block-heading {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+.dice-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dice-presets > li {
+  margin: 0;
+}
+.dice-faces,
+.dice-preview-terms {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 面の行: 面・個数・へらす・足す を 1 段、理由の欄を行の下に置く。理由は文言が無くても 1 行の高さを持つ */
+.dice-face-row {
+  display: grid;
+  grid-template-columns: var(--tap-target) var(--space-6) auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.dice-face-count {
+  text-align: end;
+}
+.dice-reason {
+  grid-column: 1 / -1;
+  margin: 0;
+  min-block-size: 1lh;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
+}
+.dice-modifier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dice-modifier-value {
+  min-inline-size: var(--space-6);
+  text-align: center;
+}
+
+/* これから振るダイス（振る前の確かめ）。静止した札を並べる。**色の印はこの中にだけ当てる**（盤の札・ログの出目は結果の持ち物） */
+.dice-preview-term {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.dice-preview-term > .dice-tiles,
+.dice-preview-term > .dice-reason {
+  flex: 1 1 100%;
+}
+.dice-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.dice-tile-pair {
+  display: inline-flex;
+  gap: 0;
+}
+.dice-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--tap-target);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--ivory-inset);
+  font-size: var(--font-size-xs);
+  color: var(--ivory);
+}
+.dice-preview [data-color='ruby'] .dice-tile,
+.dice-preview .dice-tile[data-color='ruby'] {
+  border-color: var(--dice-ruby);
+  box-shadow: inset 0 calc(var(--space-1) * -1) 0 var(--dice-ruby);
+}
+.dice-preview [data-color='sapphire'] .dice-tile,
+.dice-preview .dice-tile[data-color='sapphire'] {
+  border-color: var(--dice-sapphire);
+  box-shadow: inset 0 calc(var(--space-1) * -1) 0 var(--dice-sapphire);
+}
+.dice-preview [data-color='emerald'] .dice-tile,
+.dice-preview .dice-tile[data-color='emerald'] {
+  border-color: var(--dice-emerald);
+  box-shadow: inset 0 calc(var(--space-1) * -1) 0 var(--dice-emerald);
+}
+.dice-preview [data-color='amethyst'] .dice-tile,
+.dice-preview .dice-tile[data-color='amethyst'] {
+  border-color: var(--dice-amethyst);
+  box-shadow: inset 0 calc(var(--space-1) * -1) 0 var(--dice-amethyst);
+}
+.dice-preview [data-color='amber'] .dice-tile,
+.dice-preview .dice-tile[data-color='amber'] {
+  border-color: var(--dice-amber);
+  box-shadow: inset 0 calc(var(--space-1) * -1) 0 var(--dice-amber);
+}
+.dice-preview [data-color='clear'] .dice-tile,
+.dice-preview .dice-tile[data-color='clear'] {
+  border-color: var(--dice-clear);
+  box-shadow: inset 0 calc(var(--space-1) * -1) 0 var(--dice-clear);
+}
