@@ -5,13 +5,12 @@
  * - 欄を打つと `fromNotation` で読み、読めれば式を差し替える。読めない間は最後に読めた式を保つ
  *   （その間にボタンを押すと、最後に読めた式に足して欄を書き直す）。エラーの文言は送信か欄から離れたときに出す
  * - 自分の振りが転がっている間は「振る」を押せない（式はボタンで組める。サーバーが `DICE_STILL_ROLLING` で拒むのを先に止める）
- * - 振った後も式は残す。振ったとき、面ごとの色の並びを覚えた色へ重ねる（端末への書き込みは別の PR）
+ * - 振った後も式は残す。振ったとき、面ごとの色の並びを覚えた色へ重ね、端末にも書く（開いたときに端末から読む）
  */
 import { useId, useState, type FormEvent } from 'react';
 import { diceErrorMessageFor, validateSpec, type RollSpec } from '@tasuki/dice-core';
 import { CLEAR_BUTTON_INPUT, ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../copy-input';
 import {
-  EMPTY_DRAFT,
   addColorVariant,
   addDie,
   emptyDraft,
@@ -24,6 +23,7 @@ import {
   type Draft,
 } from '../input/draft';
 import { applyPreset } from '../input/presets';
+import { loadFaceColors, saveRolledColors } from '../storage/dice-colors';
 import { DicePreview } from './input/DicePreview';
 import { FaceButtons } from './input/FaceButtons';
 import { ModifierControl } from './input/ModifierControl';
@@ -39,7 +39,8 @@ export interface RollFormProps {
 }
 
 export function RollForm({ canOperate, rolling, onRoll }: RollFormProps) {
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  // 開いたときに端末から面ごとの色の並びを読む（読めなければ空＝既定の順。読み込みは 1 回だけ）
+  const [draft, setDraft] = useState<Draft>(() => emptyDraft(loadFaceColors()));
   const [text, setText] = useState('');
   const [secret, setSecret] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +80,8 @@ export function RollForm({ canOperate, rolling, onRoll }: RollFormProps) {
     }
     setError(null);
     onRoll(valid.value, secret);
+    // 端末に覚えるのは振ったときだけ（読めない保存・書けない端末では書かない。失敗は知らせず、このタブの中では覚える）
+    saveRolledColors(valid.value);
     setDraft((current) => ({ ...current, faceColors: rememberColors(current.faceColors, valid.value) }));
   };
 

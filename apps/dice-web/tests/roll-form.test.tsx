@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RollForm } from '../src/components/RollForm';
+import { DICE_COLORS_KEY } from '../src/storage/dice-colors';
 import {
   CLEAR_BUTTON_INPUT,
   MODIFIER_NO_DICE,
@@ -20,6 +21,10 @@ import {
 } from '../src/copy-input';
 import { COLOR_NAMES } from '../src/copy';
 import { MAX_PHYSICAL_DICE } from '@tasuki/dice-core';
+
+/** 画面ごとに端末の保存を空に戻す（振ると色の並びを覚えるため、試験の間で持ち越さない） */
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
 
 function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
   const onRoll = vi.fn();
@@ -327,6 +332,103 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(dock).toHaveClass('ui-actions', 'ui-actions--dock');
     expect(dock.lastElementChild).toBe(button);
     expect(dock.closest('form')?.lastElementChild).toBe(dock);
+  });
+});
+
+/** @requirements #725 設計 §4.9（面ごとに最後に使った色の並びを端末に覚える） */
+describe('RollForm（色の並びを覚える）', () => {
+  /** 画面を閉じて開き直す（端末の保存は残る） */
+  const reopen = () => {
+    cleanup();
+    return setup();
+  };
+
+  it('Given D6 をサファイアにして振る / When 開き直す / Then D6 を足すとサファイア', () => {
+    const { button } = setup();
+    addDice(6, 1);
+    fireEvent.change(screen.getByLabelText(termColorLabel('1D6')), { target: { value: 'sapphire' } });
+    fireEvent.click(button);
+    const again = reopen();
+    addDice(6, 1);
+    fireEvent.click(again.button);
+    expect(again.onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 6, color: 'sapphire' }], modifier: 0 }, false);
+  });
+
+  it('Given 2D6 amber + 2D6 emerald を振った / When 開き直して D6 を 2 回・色ちがいで足す・D6 を 1 回 / Then terms は amber の 2D6 と emerald の 2D6', () => {
+    const { onRoll, button } = setup();
+    addDice(6, 2);
+    fireEvent.change(screen.getByLabelText(termColorLabel('2D6')), { target: { value: 'amber' } });
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
+    fireEvent.change(screen.getAllByLabelText(termColorLabel('1D6'))[0] as HTMLElement, { target: { value: 'emerald' } });
+    addDice(6, 1);
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledWith(
+      {
+        terms: [
+          { count: 2, sides: 6, color: 'amber' },
+          { count: 2, sides: 6, color: 'emerald' },
+        ],
+        modifier: 0,
+      },
+      false,
+    );
+    const again = reopen();
+    addDice(6, 2);
+    fireEvent.click(screen.getByRole('button', { name: variantLabel(6) }));
+    addDice(6, 1);
+    fireEvent.click(again.button);
+    expect(again.onRoll).toHaveBeenCalledWith(
+      {
+        terms: [
+          { count: 2, sides: 6, color: 'amber' },
+          { count: 2, sides: 6, color: 'emerald' },
+        ],
+        modifier: 0,
+      },
+      false,
+    );
+  });
+
+  it('Given 並びで色を変えただけ / When 開き直す / Then 覚えていない', () => {
+    setup();
+    addDice(6, 1);
+    fireEvent.change(screen.getByLabelText(termColorLabel('1D6')), { target: { value: 'sapphire' } });
+    expect(localStorage.getItem(DICE_COLORS_KEY)).toBeNull();
+    const again = reopen();
+    addDice(6, 1);
+    fireEvent.click(again.button);
+    expect(again.onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 6, color: 'ruby' }], modifier: 0 }, false);
+  });
+
+  it('Given 読めない保存 / When 振る / Then 振りは送られ、保存は上書きされない', () => {
+    localStorage.setItem(DICE_COLORS_KEY, '{broken');
+    const { onRoll, button } = setup();
+    addDice(6, 2);
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(DICE_COLORS_KEY)).toBe('{broken');
+  });
+
+  it('Given 保存が書けない端末 / When 同じタブで振った後に続けて足す / Then 振っても例外を出さず、そのタブの中では覚える', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const { onRoll, button } = setup();
+    addDice(6, 1);
+    fireEvent.change(screen.getByLabelText(termColorLabel('1D6')), { target: { value: 'amber' } });
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole('button', { name: CLEAR_BUTTON_INPUT }));
+    addDice(6, 1);
+    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledTimes(2);
+    expect(onRoll.mock.calls[1]?.[0]).toEqual({ terms: [{ count: 1, sides: 6, color: 'amber' }], modifier: 0 });
+  });
+
+  it('Given 読めない式のまま / When 振ろうとする / Then 送らず、覚えもしない', () => {
+    const { input, button } = setup();
+    fireEvent.change(input, { target: { value: 'abc' } });
+    fireEvent.click(button);
+    expect(localStorage.getItem(DICE_COLORS_KEY)).toBeNull();
   });
 });
 
