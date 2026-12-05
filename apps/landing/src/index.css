@@ -535,6 +535,11 @@
   /* 扇に切り替える幅を測る箱（ファイルの末尾の `@container hub-tools`）。幅だけを測る */
   .hub-tools {
     container: hub-tools / inline-size;
+    /* 小道具（`.hub-prop`）を札の並びと同じ区画に重ねられるよう、格子にする（扇の節が区画を決める） */
+    display: grid;
+  }
+  .hub-prop {
+    justify-self: end;
   }
   .hub-tools .hub-section-title {
     margin-bottom: var(--space-6);
@@ -548,6 +553,91 @@
   .hub-tools {
     padding: 0;
   }
+}
+
+/* ---------- 卓の小道具（#725） ---------- */
+
+/*
+  札に載せない道具（ダイス）。札の並び（`.hand`）の直後に置く 1 つのリンクで、`.hand` の項目ではない。
+  狭い幅では、札の並びの下に小さく、行の終わりに寄せる。扇（下の `@container hub-tools`）では、同じ格子の札の並びの次の行（箱の外）に、右寄せで置く。絵は静止画で、配る演出は付けない。
+*/
+.hub-prop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--tap-target);
+  margin: var(--space-4) 0 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--felt-sink);
+  color: var(--ivory);
+  text-decoration: none;
+}
+
+.hub-prop:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--gold),
+    var(--shadow-popover);
+}
+
+/* 押すと持ち上がる（札の `:hover` と同じ向き）。動きを減らす設定では持ち上げない */
+@media (prefers-reduced-motion: no-preference) {
+  .hub-prop {
+    transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  }
+  .hub-prop:hover,
+  .hub-prop:focus-visible {
+    transform: translateY(-4px);
+  }
+}
+
+.hub-prop-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.hub-prop-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: var(--font-size-base);
+  line-height: var(--line-tight);
+  color: var(--ivory);
+}
+
+.hub-prop-summary {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-normal);
+  color: var(--ivory-dim);
+  text-wrap: pretty;
+}
+
+.dice-prop {
+  flex: none;
+  inline-size: 3.5rem;
+  block-size: auto;
+}
+
+/* 面は象牙、目と縁は炭、影は卓より一段沈んだ敷き。色はトークンだけを読む */
+.dice-prop-face {
+  fill: var(--ivory);
+  stroke: var(--coal);
+  stroke-width: 1.5;
+}
+
+.dice-prop-pip {
+  fill: var(--coal);
+  stroke: none;
+}
+
+.dice-prop-shadow {
+  fill: var(--felt-sink);
+  stroke: none;
 }
 
 /* ---------- 札の扇（4 列）。**上の幅の段の規則より後ろに置く**（同じ詳細度なので、前に置くと 3 列の規則に負けて扇にならない） ---------- */
@@ -568,11 +658,25 @@
     grid-template-columns: repeat(8, calc((15rem - var(--space-5)) / 2));
     gap: var(--space-5);
     justify-content: center;
+    /* 小道具（下の `.hub-prop`）が次の行に来るので、札の並びは 2 行目・1 列目に置く */
+    grid-row: 2;
+    grid-column: 1;
   }
   .hand li {
     grid-column: var(--hand-start-4, auto) / span 2;
     /* 縦長の札は箱の幅で並びを変えない（上の 16rem の規則に当てない） */
     container-type: normal;
+  }
+  /* 小道具は札の並びの箱の外（次の行）に置き、右に寄せる。札の並びとは重ねない */
+  .hub-prop {
+    grid-row: 3;
+    grid-column: 1;
+    align-self: start;
+    flex-direction: column;
+    inline-size: 6.5rem;
+    margin: var(--space-4) 0 0;
+    padding: var(--space-2);
+    text-align: center;
   }
   /*
     実物大の札。5:7 はトランプの比率。札の面の組み方もトランプに倣う: 図案が中央、名前は下端。

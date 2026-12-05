@@ -1,0 +1,13 @@
+diff --git a/scripts/verify-prod.mjs b/scripts/verify-prod.mjs
+index d51868a5..176a6012 100644
+--- a/scripts/verify-prod.mjs
++++ b/scripts/verify-prod.mjs
+@@ -48,7 +48,7 @@ function readLocalIndex(webDist) {
+ 
+ /** `<webDist>/assets/` の下のファイル名（index.html に載らない遅延読み込みの塊を含む）。読めなければ null。 */
+ function listLocalAssets(webDist) {
+-  const dir = path.join(REPO_ROOT, webDist, "assets");
++  const dir = path.join(REPO_ROOT, webDist);
+   try {
+     return fs.readdirSync(dir);
+   } catch {

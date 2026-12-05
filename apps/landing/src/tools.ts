@@ -103,8 +103,16 @@ export const TOOLS = [
  * （`tests/tool-public-paths.test.ts` が見る）。
  */
 export const OFF_HAND_TOOLS = [
-  { id: "dice", href: "/dice/" },
-] as const satisfies readonly { readonly id: string; readonly href: string }[];
+  { id: "dice", name: "Dice", summary: "全員で同じ結果を見る", href: "/dice/" },
+] as const satisfies readonly { readonly id: string; readonly name: string; readonly summary: string; readonly href: string }[];
+
+/**
+ * 道具の名前（札と、札に載せない道具の両方から ID で引く・#725）。知らない綴りは undefined。
+ * 在席の表示（`RoomChoice.tsx`）が使う。並び順でなく ID で引く（#91 PR 2）。
+ */
+export function toolNameOf(id: string): string | undefined {
+  return [...TOOLS, ...OFF_HAND_TOOLS].find((tool) => tool.id === id)?.name;
+}
 
 /** 札（`TOOLS` の要素）。`id`・`href` などはリテラルの型になる。 */
 export type Tool = (typeof TOOLS)[number];

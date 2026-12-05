@@ -16,11 +16,11 @@
 diff --git a/apps/landing/src/screens/RoomChoice.tsx b/apps/landing/src/screens/RoomChoice.tsx
 --- a/apps/landing/src/screens/RoomChoice.tsx
 +++ b/apps/landing/src/screens/RoomChoice.tsx
-@@ -130,6 +130,6 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle }:
+@@ -187,6 +187,6 @@ function placementStyle(placement: HandPlacement | undefined, index: number): CS
   * 知らない綴りはそのまま出す —— 隠すと、増えたツールが黙って消える。
   */
  function whereLabel(tools: readonly string[]): string {
--  const names = tools.map((id) => TOOLS.find((tool) => tool.id === id)?.name ?? id);
+-  const names = tools.map((id) => toolNameOf(id) ?? id);
 +  const names = tools.map((id) => TOOLS[['timer', 'poker'].indexOf(id)]?.name ?? id);
    return `${names.join(' / ')} にいます`;
  }

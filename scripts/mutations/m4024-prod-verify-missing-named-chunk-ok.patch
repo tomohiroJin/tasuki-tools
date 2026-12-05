@@ -1,0 +1,23 @@
+# 変異 4024: prod-verify-missing-named-chunk-ok
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #725 入口が名指しする塊が手元に無くても NG にせず、確かめないまま「一致」と出す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4024-*.patch
+# 復元: git apply -R scripts/mutations/m4024-*.patch
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -187,7 +187,8 @@ function traceLazyChunks({ webDist, entries, localFiles, readLocalAsset }) {
+     for (const ref of referencedJs(body)) {
+       if (seen.has(ref)) continue;
+       seen.add(ref);
+-      if (!present.has(ref)) return { lazy, problem: `${file} が名指しする assets/${ref} が、手元の ${webDist}/assets/ にありません（ビルドが不完全）` };
++      if (!present.has(ref)) continue;
++      if (false) return { lazy, problem: `${file} が名指しする assets/${ref} が、手元の ${webDist}/assets/ にありません（ビルドが不完全）` };
+       lazy.push(`assets/${ref}`);
+       queue.push(ref);
+     }
