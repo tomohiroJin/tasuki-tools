@@ -21,6 +21,14 @@ export const SECRET_ROLL_TEXT = 'ふせて振った';
 /** 自分の伏せた未公開の振りの印（出目は本人には見える） */
 export const SECRET_MARK = 'ふせ中';
 export const TOTAL_LABEL = '合計';
+/** スクロールする領域の名前。外側の区画の名前（`LOG_HEADING`）とは別にする（名前がちょうど「ログ」の region は 1 つ） */
+export const LOG_SCROLL_LABEL = 'ログの一覧';
+
+// ── 伏せ振りの公開 ───────────────────────────────────────────
+export const REVEAL_BUTTON = 'みんなに見せる';
+export const REVEAL_CONFIRM_TEXT = '見せると、ふせた状態には戻せません';
+export const REVEAL_CONFIRM_YES = '見せる';
+export const REVEAL_CONFIRM_NO = 'やめる';
 
 /** 修正値の表記（`+1`・`-2`）。0 は出さない呼び出し側の判断 */
 export const modifierLabel = (modifier: number): string => (modifier >= 0 ? `+${modifier}` : `${modifier}`);

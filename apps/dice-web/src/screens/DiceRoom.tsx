@@ -102,7 +102,14 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
                 <StageHost trays={trays} layout={plan.layout} />
               </div>
               <div className="ui-workspace-side dice-column">
-                <RollLog rolls={view.rolls} you={view.you} sinceReceivedMs={since} reducedMotion={reducedMotion} />
+                <RollLog
+                  rolls={view.rolls}
+                  you={view.you}
+                  sinceReceivedMs={since}
+                  reducedMotion={reducedMotion}
+                  canOperate={sync.joined && !sync.sending}
+                  onReveal={sync.reveal}
+                />
               </div>
             </div>
           )}

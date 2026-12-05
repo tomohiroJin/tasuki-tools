@@ -18,7 +18,7 @@ describe('描いた結果の文字は書体の常用の層に収まる', () => {
     ['全部 1 の印', rollView({ expr: '2D6', dice: dice(6, [1, 1]), modifier: 0, total: 2, elapsedMs: 1000 })],
     ['そろった印', rollView({ expr: '2D6', dice: dice(6, [3, 3]), modifier: 0, total: 6, elapsedMs: 1000 })],
   ])('Given %s / When ログを描く / Then 外れる字は無く、描けている', (_label, roll) => {
-    const { container } = render(<RollLog rolls={[roll]} you="p1" sinceReceivedMs={0} reducedMotion={false} />);
+    const { container } = render(<RollLog rolls={[roll]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
     expect(outsideBase([container.textContent ?? ''])).toEqual([]);
     expect(container.textContent?.length).toBeGreaterThan(5);
   });

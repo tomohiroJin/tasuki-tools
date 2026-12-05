@@ -6,7 +6,15 @@ import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
 import { CLOSE_BUTTON } from '../src/copy';
 import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
-import { CUTIN_ALL_MAX, PENDING_VALUE, STAGE_LABEL, TOTAL_LABEL } from '../src/copy-result';
+import {
+  CUTIN_ALL_MAX,
+  LOG_HEADING,
+  PENDING_VALUE,
+  REVEAL_BUTTON,
+  REVEAL_CONFIRM_YES,
+  STAGE_LABEL,
+  TOTAL_LABEL,
+} from '../src/copy-result';
 import { TRAY_LINGER_MS } from '../src/result/tray-plan';
 import { redirectTo } from '../src/router';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
@@ -74,7 +82,7 @@ describe('ダイスのルーム', () => {
 
   it('Given 転がっている振りを受けた / When 時計が進む / Then ログの行は止まるまで出ず、止まると行と合計が出る', () => {
     renderRoom([rollView({ elapsedMs: 0 })]);
-    const log = screen.getByRole('region', { name: /ログ/ });
+    const log = screen.getByRole('region', { name: LOG_HEADING });
     expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
     advance(500);
     expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
@@ -130,7 +138,7 @@ describe('ダイスのルーム', () => {
       total: 17,
     });
     renderRoom([leaked]);
-    expect(screen.getByRole('region', { name: /ログ/ })).not.toHaveTextContent('17');
+    expect(screen.getByRole('region', { name: LOG_HEADING })).not.toHaveTextContent('17');
     expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
   });
@@ -145,7 +153,7 @@ describe('ダイスのルーム', () => {
     });
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
     expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
-    expect(screen.getByRole('region', { name: /ログ/ })).toHaveTextContent(`${TOTAL_LABEL} 17`);
+    expect(screen.getByRole('region', { name: LOG_HEADING })).toHaveTextContent(`${TOTAL_LABEL} 17`);
   });
 
   it('Given 転がっている振りを受けた / When 時計が進む / Then 盤の札は待ちの表示から、止まると数字になる', () => {
@@ -177,14 +185,14 @@ describe('ダイスのルーム', () => {
       removeEventListener: () => undefined,
     }));
     renderRoom([rollView({ elapsedMs: 0 })]);
-    expect(screen.getByRole('region', { name: /ログ/ })).toHaveTextContent(`${TOTAL_LABEL} 8`);
+    expect(screen.getByRole('region', { name: LOG_HEADING })).toHaveTextContent(`${TOTAL_LABEL} 8`);
     expect(screen.getByRole('group', { name: /あや/ })).not.toHaveTextContent(PENDING_VALUE);
   });
 
   it('Given 他人の伏せた振り / When 止まる時計まで進める / Then 合計も出目も出ない', () => {
     renderRoom([hiddenRoll({ elapsedMs: 0 })]);
     advance(5000);
-    const log = screen.getByRole('region', { name: /ログ/ });
+    const log = screen.getByRole('region', { name: LOG_HEADING });
     expect(log).not.toHaveTextContent(TOTAL_LABEL);
     expect(log).toHaveTextContent('1D20');
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
@@ -227,6 +235,57 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('しばらく待ってから操作してください');
     fireEvent.click(screen.getByRole('button', { name: CLOSE_BUTTON }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('Given 自分の伏せた未公開の止まった振り / When 見せる→見せる / Then dice.reveal を送り、返事が来るまで押せない', () => {
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
+    expect(latestSocket().sentJson().filter((m) => m.command === 'dice.reveal')).toEqual([{ command: 'dice.reveal', rollId: 'r1' }]);
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeDisabled();
+    act(() => {
+      latestSocket().deliver(diceFrame([rollView({ secret: true, revealed: true, elapsedMs: 1000 })]));
+    });
+    expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem', { name: /あや/ })).toHaveLength(1);
+  });
+
+  it('Given 公開をサーバーが拒む / When 失敗のフレームが届く / Then 文言を出し、「みんなに見せる」を押し直せる', () => {
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
+    act(() => {
+      latestSocket().deliver({ type: 'error', code: 'DICE_STILL_ROLLING', message: 'まだ転がっています' });
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('まだ転がっています');
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 動きを減らす設定で自分の伏せた振りが転がっている / When 時計が止まる時刻まで進む / Then 止まるまでは「みんなに見せる」が無く、止まると出る', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 0 })]);
+    expect(screen.getByRole('listitem', { name: /あや/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
+    advance(1000);
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeInTheDocument();
+  });
+
+  it('Given 切断中 / When 自分の伏せた止まった振りを見る / Then 「みんなに見せる」は押せない', () => {
+    renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    act(() => {
+      latestSocket().drop();
+    });
+    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeDisabled();
+  });
+
+  it('Given ログ / When 見る / Then 名前がちょうど「ログ」の region は 1 つ（e2e の logRegion が 1 つに当たる）', () => {
+    renderRoom([rollView({ elapsedMs: 1000 })]);
+    expect(screen.getAllByRole('region', { name: LOG_HEADING })).toHaveLength(1);
   });
 
   it('Given ルームのコードの無い URL / When 開く / Then 玄関へ送り返す', () => {
