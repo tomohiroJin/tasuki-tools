@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/stage/NumbersStage.tsx b/apps/dice-web/src/stage/NumbersStage.tsx
 --- a/apps/dice-web/src/stage/NumbersStage.tsx
 +++ b/apps/dice-web/src/stage/NumbersStage.tsx
-@@ -16,7 +16,7 @@
+@@ -17,7 +17,7 @@
  }
 
  function Tray({ tray }: { tray: StageTray }) {
 -  const isSettled = tray.elapsedMs >= tray.durationMs;
 +  const isSettled = tray.elapsedMs > tray.durationMs;
    return (
-     <div role="group" aria-label={tray.owner} className="dice-tray">
+     <div role="group" aria-label={tray.owner} className="dice-tray" data-slot={tray.slot}>
        <p className="dice-tray-owner">{tray.owner}</p>

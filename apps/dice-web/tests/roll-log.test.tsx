@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { RollView } from '@tasuki/dice-core';
 import { RollLog } from '../src/components/RollLog';
-import { COLOR_NAMES, LOG_EMPTY, SECRET_ROLL_TEXT, TOTAL_LABEL } from '../src/copy';
+import { COLOR_NAMES } from '../src/copy';
+import { LOG_EMPTY, SECRET_ROLL_TEXT, TOTAL_LABEL } from '../src/copy-result';
 import { hiddenRoll, rollView } from './support/dice-states';
 
 function renderLog(rolls: RollView[], over: Partial<{ since: number; reducedMotion: boolean; you: string }> = {}) {

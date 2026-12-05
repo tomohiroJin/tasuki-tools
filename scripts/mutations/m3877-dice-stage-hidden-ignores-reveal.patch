@@ -1,0 +1,23 @@
+# 変異 3877: dice-stage-hidden-ignores-reveal
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-view.test.ts
+#   - apps/dice-web/tests/dice-room.test.tsx
+#
+# #725 isHiddenOnStage が、公開（revealed）された他人の伏せた振りを隠さなくなる（ログの判定と同じにする）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3877-*.patch
+# 復元: git apply -R scripts/mutations/m3877-*.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -33,7 +33,7 @@
+  * ログの `isHiddenRoll`（公開されたら出す）とは別の判定。
+  */
+ export function isHiddenOnStage(roll: RollView, viewerId: string): boolean {
+-  return roll.total === undefined || (roll.secret && roll.by.id !== viewerId);
++  return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
+ }
+
+ /** 盤の数の上限（`slotCountOf('quad')`）。5 つ以上になったら新しい方だけを出す */

@@ -18,5 +18,5 @@ diff --git a/apps/dice-web/src/screens/DiceRoom.tsx b/apps/dice-web/src/screens/
 -  const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
 +  const rolling = view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false;
    // 動きを減らす設定では受け取った直後から結果を出す（経過を終わりまで進めて渡す）
-   const trays = view === null ? [] : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
+   const { trays, layout } = view === null ? { trays: [], layout: 'single' as const } : traysOf(view, reducedMotion ? Number.POSITIVE_INFINITY : since);
 

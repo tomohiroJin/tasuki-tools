@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RollForm } from '../src/components/RollForm';
-import { NOTATION_LABEL, ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../src/copy';
+import { NOTATION_LABEL, ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../src/copy-input';
 
 function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
   const onRoll = vi.fn();

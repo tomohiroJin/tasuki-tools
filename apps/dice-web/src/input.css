@@ -1,0 +1,32 @@
+/* ============================================================
+   Tasuki ダイス（#725）の「振る欄」
+   `index.css` から読み込まれる。**生の色を書かない**（語彙のトークンを使う）。
+   縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+   ============================================================ */
+
+.dice-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.dice-field {
+  display: grid;
+  gap: var(--space-2);
+}
+/* 伏せ振りのチェック。押せる大きさを保つ（色だけに頼らず、字でも示す）。
+   ⚠ 要素層の `label` は縦積み（flex-direction: column）。箱とラベルを横に並べ、左へ寄せる */
+.dice-secret {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+}
+/* 知らせの置き場。文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
+   折り返す狭い幅では伸びてよい */
+.dice-notice {
+  min-block-size: 1lh;
+}
+.dice-notice-text {
+  margin: 0;
+}
