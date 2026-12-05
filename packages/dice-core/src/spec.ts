@@ -53,7 +53,13 @@ export function formatExpr(spec: RollSpec): string {
   return body;
 }
 
-/** 振りの演出の長さ（ms）。個数で単調に増える。仮の値で、3D の PR が実機で直す（設計 §11）。 */
+/** 転がる時間が個数に応じて伸びる個数の上限（これを超えても長くならない。D6 を多く振ると止まってから結果が出るまでに空白ができたため） */
+const DURATION_COUNT_CAP = 8;
+
+/**
+ * 振りの演出の長さ（ms）。`1900 + 150 × min(個数, 8)`（2050〜3100ms）。個数で単調に増え、8 個で頭打ちになる。
+ * 3D の PR が実機で測って決めた式（設計 §11・ADR 0039）。
+ */
 export function rollDurationMs(physicalCount: number): number {
-  return 1500 + 350 * physicalCount;
+  return 1900 + 150 * Math.min(physicalCount, DURATION_COUNT_CAP);
 }
