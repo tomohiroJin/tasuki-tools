@@ -13,7 +13,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, readEntry, roll } from '../support/dice';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, readEntry, roll, rollButton } from '../support/dice';
 import {
   FALLBACK_NOTE,
   STAGE_CHUNK,
@@ -102,13 +102,17 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
 
   test('Given 時計を止めて 8D6 を振る / When 時計を進めて撮る / Then 転がる間は絵が動き、止まった後は時計をどれだけ進めても絵がバイトで同じ（U6）', async ({ page }) => {
     // Given: ページの時計（rAF・performance.now・タイマー）を手で進める。撮る処理が全件の並列で遅れても、転がりの途中を確かに撮れる
+    // 全件を並列で流すと、撮る 1 枚ごとに秒単位で遅れる（ソフトウェア描画）。既定の 60 秒を超える
+    test.setTimeout(150_000);
     await page.clock.install();
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
 
-    // When: 振る。盤が出て（待ちの表示）、選ぶ計算を終えるぶんだけ少し進める
-    await roll(page, '8D6');
+    // When: 振る。盤が出て（待ちの表示）、選ぶ計算を終えるぶんだけ少し進める。
+    // 時計が止まっている間の `click()` は、箱が安定するのをページの rAF で待つので固まりうる。押す操作は `dispatchEvent` で送る
+    await notationInput(page).fill('8D6');
+    await rollButton(page).dispatchEvent('click');
     await expect(numbersValues(page)).toHaveCount(8);
     await page.clock.runFor(200);
 
@@ -122,7 +126,7 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
     await page.clock.runFor(4_500);
     await expect(logEntries(page).first()).toBeVisible();
     const settled = await shootBoard(page);
-    for (const step of [1_000, 2_000, 2_000]) {
+    for (const step of [1_000, 4_000]) {
       await page.clock.runFor(step);
       expect((await shootBoard(page)).equals(settled), `止まった後に ${step}ms 進めて絵が変わった`).toBe(true);
     }
@@ -354,6 +358,9 @@ test.describe('3D の品質は切り替えられ、端末に覚える', () => {
     page,
     consoleWatcher,
   }) => {
+    // 20 回の作り直しは、全件を並列で流すと 1 回ごとに秒単位で遅れる（ソフトウェア描画の文脈の用意）。既定の 60 秒を超える
+    test.setTimeout(180_000);
+
     // Given: 作られた WebGL2 の文脈を全部覚えておく（GC に頼らず、手放されたかを数える）
     await trackWebglContexts(page);
     await createRoomAndOpenDice(page, NAME_A);
@@ -365,7 +372,7 @@ test.describe('3D の品質は切り替えられ、端末に覚える', () => {
       const lite = i % 2 === 0;
       await (lite ? qualityToggle(page).check() : qualityToggle(page).uncheck());
       await expect(qualityToggle(page)).toBeChecked({ checked: lite });
-      await expect(created).toHaveCount(1);
+      await expect(created).toHaveCount(1, { timeout: 20_000 });
     }
 
     // Then: 20 回作り直した（作った文脈が 20 を超える）のに、失われていない文脈は今の canvas の 1 つだけ

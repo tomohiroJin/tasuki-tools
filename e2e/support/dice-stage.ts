@@ -88,9 +88,18 @@ export async function expectNumbersValues(page: Page, values: readonly number[])
   await expect(numbersValues(page)).toHaveText(values.map(String));
 }
 
-/** 盤の絵（canvas と名前）を撮る。 */
+/**
+ * 盤の絵（canvas と名前）を撮る。
+ *
+ * `locator.screenshot()` は撮る前に「箱が安定するまで」ページの `requestAnimationFrame` を待つので、ページの時計を止めた場面
+ * （`page.clock.pauseAt`）で固まる。盤を画面の中央へ送り、箱を測って、その範囲を `page.screenshot` で撮る（待つものが無い）。
+ */
 export async function shootBoard(page: Page): Promise<Buffer> {
-  return stageBoard(page).screenshot();
+  const board = stageBoard(page);
+  await board.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const box = await board.boundingBox();
+  if (box === null) throw new Error('盤の箱が測れない');
+  return page.screenshot({ clip: box });
 }
 
 /**
