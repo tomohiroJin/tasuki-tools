@@ -9,6 +9,9 @@ import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_39
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
 
+const RESERVED_4040_4059 =
+  "**対応表より後に足した変異。** 4040〜4059 は #725（ダイス）のフィードバック（見た目 3 つ・おまかせの色・盤の合計 10 個）に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   {
     id: 3861,
@@ -1153,5 +1156,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_4030_4039 + " " + "#725 のレビュー。高さ 640px 台の画面で、盤と「振る」が画面の外へ出る（収まるかそのものは E2E が測る）。",
+  },
+  {
+    id: 4044,
+    label: "版 1 の保存の「crystal」を、「standard」へ読み替えず「crystal」のまま読む",
+    patch: "m4044-dice-quality-v1-crystal-kept.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-quality-storage.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。前の既定（今の「ふつう」）を覚えていた端末が、開くと重い透明のクリスタルに変わる。",
+  },
+  {
+    id: 4045,
+    label: "クリスタルの描画の設定から、数字の札（plates）を外す",
+    patch: "m4045-dice-crystal-without-plates.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-quality-settings.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。透きとおったガラスの面に数字が直に貼られ、出目が読めなくなる。",
   },
 ];

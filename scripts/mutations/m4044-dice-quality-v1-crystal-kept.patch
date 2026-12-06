@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/storage/stage-quality.ts b/apps/dice-web/src/storage/stage-quality.ts
+index 78fba110..a313d092 100644
+--- a/apps/dice-web/src/storage/stage-quality.ts
++++ b/apps/dice-web/src/storage/stage-quality.ts
+@@ -24,7 +24,7 @@ const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
+ const MIGRATIONS: Migrations = {
+   1: (raw) => {
+     if (!isRecord(raw) || !Array.isArray(raw.items)) return null;
+-    return { version: 2, items: (raw.items as unknown[]).map((item) => (item === 'crystal' ? 'standard' : item)) };
++    return { version: 2, items: (raw.items as unknown[]).map((item) => (item === 'crystal' ? 'crystal' : item)) };
+   },
+ };
+ 
