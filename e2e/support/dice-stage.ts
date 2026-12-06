@@ -46,6 +46,77 @@ export function stageNames(page: Page): Locator {
   return page.locator('.dice-stage3d-name');
 }
 
+/**
+ * いま画面に見えている盤: 3D の盤の箱、または数字の盤（動きを減らす設定・3D を出せないとき）。
+ * 3D のときの数字の盤は読み上げ用に視覚的に隠れている（1px に切ってある）ので、見える盤としては数えない。
+ * 画面に収まるか・入力の隣に並ぶかは、この盤の箱で見る。
+ */
+export function visibleBoard(page: Page): Locator {
+  return page.locator('.dice-stage-area > .dice-stage3d > .dice-stage3d-board, .dice-stage-area > .dice-stage');
+}
+
+/** ページの上端からの箱（スクロールしても比べられる）。 */
+export interface PageBox {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** 段組みの 4 区画の箱: 見える盤・盤の区画（盤と軽量版の切り替え）・入力（`.dice-form`）・ログ（`.dice-log`）。 */
+export interface LayoutBoxes {
+  readonly board: PageBox;
+  readonly area: PageBox;
+  readonly form: PageBox;
+  readonly log: PageBox;
+}
+
+/** 段組みの 4 区画の箱を、ページの上端からの位置で読む（無い区画があれば投げる）。 */
+export async function layoutBoxes(page: Page): Promise<LayoutBoxes> {
+  return page.evaluate(() => {
+    const read = (selector: string): PageBox => {
+      const element = document.querySelector(selector);
+      if (element === null) throw new Error(`${selector} が無い`);
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left + window.scrollX, top: rect.top + window.scrollY, right: rect.right + window.scrollX, bottom: rect.bottom + window.scrollY };
+    };
+    const boards = document.querySelectorAll('.dice-stage-area > .dice-stage3d > .dice-stage3d-board, .dice-stage-area > .dice-stage');
+    if (boards.length !== 1) throw new Error(`見える盤が 1 つでない（${boards.length}）`);
+    const board = boards[0] as Element;
+    const rect = board.getBoundingClientRect();
+    return {
+      board: { left: rect.left + window.scrollX, top: rect.top + window.scrollY, right: rect.right + window.scrollX, bottom: rect.bottom + window.scrollY },
+      area: read('.dice-stage-area'),
+      form: read('.dice-form'),
+      log: read('.dice-log'),
+    };
+  });
+}
+
+/** 2 つの箱の位置と大きさが同じ（`tolerance` px 以内）。`edges` で見る辺を絞れる（中身で高さが変わる箱は下端を外す）。 */
+export function expectSameBox(
+  actual: PageBox,
+  expected: PageBox,
+  label: string,
+  tolerance = 0.5,
+  edges: readonly (keyof PageBox)[] = ['left', 'top', 'right', 'bottom'],
+): void {
+  for (const edge of edges) {
+    expect(Math.abs(actual[edge] - expected[edge]), `${label}: ${edge}（${actual[edge]} と ${expected[edge]}）`).toBeLessThanOrEqual(tolerance);
+  }
+}
+
+/**
+ * 広い幅（64rem 以上）の段組み: 盤が左・入力が右の列で横に並び（盤の右端 ≤ 入力の左端・上端がほぼ揃う・下端が揃う）、
+ * ログは盤と入力の両方より下の全幅の段にある。
+ */
+export function expectBoardBesideForm(boxes: LayoutBoxes, label: string): void {
+  expect(boxes.board.right, `${label}: 盤の右端が入力の左端以下（横に並ぶ）`).toBeLessThanOrEqual(boxes.form.left + 0.5);
+  expect(Math.abs(boxes.board.top - boxes.form.top), `${label}: 盤と入力の上端が揃う`).toBeLessThanOrEqual(2);
+  expect(Math.abs(boxes.area.bottom - boxes.form.bottom), `${label}: 盤の区画と入力の下端が揃う`).toBeLessThanOrEqual(1);
+  expect(boxes.log.top, `${label}: ログは盤と入力の下`).toBeGreaterThanOrEqual(Math.max(boxes.area.bottom, boxes.form.bottom) - 0.5);
+}
+
 /** 数字の盤（名前「ダイスの数字」の region。3D のときは視覚的に隠れ、読み上げが読む）。 */
 export function numbersRegion(page: Page): Locator {
   return page.getByRole('region', { name: 'ダイスの数字', exact: true });

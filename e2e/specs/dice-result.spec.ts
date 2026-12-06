@@ -28,6 +28,7 @@ import {
   stage,
   trays,
 } from '../support/dice-result';
+import { expectBoardBesideForm, expectSameBox, layoutBoxes, visibleBoard } from '../support/dice-stage';
 import { expectScreenAcrossWidths } from '../support/a11y';
 
 const NAME_A = 'e2e-dres-a';
@@ -182,8 +183,9 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
 });
 
 test.describe('ダイスのログは自分の領域の中でスクロールし、読んでいる位置は新しい振りや公開で動かない', () => {
-  test('Given 中継で 50 件のログを届ける / When 見る / Then 入力と盤は画面の中に残り、ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
+  test('Given 中継で 50 件のログを届ける / When 見る / Then ログは盤と入力の下の段で、盤と入力の位置と大きさはログが 0 件のときと同じ。ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
     page,
+    openPeer,
   }) => {
     // Given
     await relayDice(page, { padTo: 50 });
@@ -195,12 +197,29 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect(logRegion(page), '名前がちょうど「ログ」の region は 1 つ').toHaveCount(1);
     const scroller = logScroller(page);
     await expect(scroller).toHaveAttribute('tabindex', '0');
-    const wide = await scroller.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, section: el.closest('.dice-log')?.getBoundingClientRect().height ?? NaN }));
+    const wide = await scroller.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, height: el.clientHeight }));
     expect(wide.scrolls, 'ログの中身は領域より高く、領域がスクロールする').toBe(true);
-    // 脇に並ぶ幅では、ログの区画の高さは 100dvh - 14rem まで（入力と盤を画面から押し出さない）
-    expect(wide.section).toBeLessThanOrEqual(800 - 14 * 16 + 0.5);
-    await expect(notationInput(page)).toBeInViewport();
-    await expect(stage(page)).toBeInViewport();
+    // 広い幅でも、ログの領域の高さは画面の 7 割まで（ページが際限なく伸びない）
+    expect(wide.height).toBeLessThanOrEqual(800 * 0.7 + 1);
+
+    // 広い幅では、ログは盤と入力の下の全幅の段。ページの先頭のまま、盤と入力は画面の中にある
+    expect(await page.evaluate(() => window.scrollY), 'スクロールしていない').toBe(0);
+    await expect(notationInput(page)).toBeInViewport({ ratio: 1 });
+    await expect(rollButton(page)).toBeInViewport({ ratio: 1 });
+    await expect(visibleBoard(page)).toBeInViewport({ ratio: 1 });
+    const filled = await layoutBoxes(page);
+    expectBoardBesideForm(filled, '50 件');
+
+    // ログが 0 件の別の画面と比べて、盤と入力の位置と大きさが変わらない（ログの件数が上の段を押し出さない）
+    const empty = (await openPeer('dice-result-empty')).page;
+    await empty.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(empty, NAME_B);
+    await expect(logEntries(empty)).toHaveCount(0);
+    const none = await layoutBoxes(empty);
+    expectSameBox(filled.board, none.board, '盤');
+    expectSameBox(filled.area, none.area, '盤の区画');
+    expectSameBox(filled.form, none.form, '入力');
+    expect(Math.abs(filled.log.top - none.log.top), 'ログの上端も同じ').toBeLessThanOrEqual(0.5);
 
     // 積む幅（64rem 未満）では領域の高さは画面の 7 割まで
     await page.setViewportSize({ width: 390, height: 800 });

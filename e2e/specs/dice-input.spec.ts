@@ -23,7 +23,7 @@ import {
   termColorSelect,
   variantButton,
 } from '../support/dice-input';
-import { stage } from '../support/dice-result';
+import { visibleBoard } from '../support/dice-stage';
 
 const NAME_A = 'e2e-input-a';
 const NAME_B = 'e2e-input-b';
@@ -225,12 +225,14 @@ test.describe('ダイスの入力の帯は狭い幅で下端に留まり、押�
 });
 
 /**
- * @requirements #725 設計 §12.3（入力と盤を画面から押し出さない）・まとめ役の決め（2026-12-06: 広い幅で入力と盤を 1 画面に収める）・`docs/adr/0025`（脇にログが並ぶ幅）
+ * @requirements #725 設計 §12.3（入力と盤を画面から押し出さない）・§12.2 の改定（2026-12-06: 広い幅は盤を左・入力を右の列・ログを下に置き、盤と入力を 1 画面に収める）・`docs/adr/0025`（64rem 以上）
  */
 test.describe('ダイスの入力は広い幅で、スクロールしなくても盤まで 1 画面に収まる', () => {
+  /** 1024×768 は 64rem ちょうど（入力が右の列に入る最小の幅）。 */
   const WIDE_VIEWPORTS = [
     { width: 1280, height: 800 },
     { width: 1920, height: 1080 },
+    { width: 1024, height: 768 },
   ] as const;
 
   /** 入力の部品（よく使う式・7 種の面・足し引き・記法の欄・振る）と盤が、スクロール 0 のまま画面に全部入っている。 */
@@ -243,10 +245,10 @@ test.describe('ダイスの入力は広い幅で、スクロールしなくて�
     await expect(modifierUpButton(page), `${label}: 足し引き`).toBeInViewport({ ratio: 1 });
     await expect(notationInput(page), `${label}: 記法の欄`).toBeInViewport({ ratio: 1 });
     await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
-    await expect(stage(page), `${label}: 盤`).toBeInViewport({ ratio: 1 });
+    await expect(visibleBoard(page), `${label}: 盤`).toBeInViewport({ ratio: 1 });
   };
 
-  test('Given 広い幅（1280×800・1920×1080） / When 何もスクロールせずに開く / Then よく使う式・面のボタン 7 種・足し引き・記法の欄・振る・盤が画面の中にある', async ({ page }) => {
+  test('Given 広い幅（1280×800・1920×1080・1024×768） / When 何もスクロールせずに開く / Then よく使う式・面のボタン 7 種・足し引き・記法の欄・振る・盤が画面の中にある', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
@@ -270,16 +272,17 @@ test.describe('ダイスの入力は広い幅で、スクロールしなくて�
       expect(await page.evaluate(() => window.scrollY), 'スクロールしていない').toBe(0);
       await expect(notationInput(page), `${viewport.width}: 記法の欄`).toBeInViewport({ ratio: 1 });
       await expect(rollButton(page), `${viewport.width}: 振る`).toBeInViewport({ ratio: 1 });
-      await expect(stage(page), `${viewport.width}: 盤`).toBeInViewport({ ratio: 1 });
+      await expect(visibleBoard(page), `${viewport.width}: 盤`).toBeInViewport({ ratio: 1 });
     }
   });
 
-  test('Given 10D6 を組んで押せない理由が全部の面に出る / When 見る / Then 入力の部品と盤は画面の中にある', async ({ page }) => {
+  test('Given 10D6 を組んで押せない理由が出る / When 見る / Then 入力の部品と盤は画面の中にある', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
     await notationInput(page).fill('10D6');
     await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+    await expect(page.locator('.dice-reason').filter({ hasText: 'ダイスは 1 回に' }).first()).toBeVisible();
 
     // When / Then
     for (const viewport of WIDE_VIEWPORTS) {
@@ -340,7 +343,7 @@ async function faceTops(page: Page): Promise<number[]> {
  * @requirements #725 まとめ役の決め（2026-12-06: 広い幅で入力と盤を 1 画面に収める）・設計 §12.2（知らせの出入りで位置が動かない）
  */
 test.describe('ダイスの入力は境の幅でも崩れず、理由や知らせの出入りで位置が動かない', () => {
-  test('Given 境の幅（1024・1023・640・639・430） / When 開く / Then 横スクロールが出ず、面の行が折り返さない', async ({ page }) => {
+  test('Given 境の幅（1920・1280・1024・1023・640・639・430） / When 開く / Then 横スクロールが出ず、面の行が折り返さない', async ({ page }) => {
     // Given
     await createRoomAndOpenDice(page, NAME_A);
     await notationInput(page).fill('10D6');
@@ -348,6 +351,8 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
 
     // When / Then
     for (const [width, height] of [
+      [1920, 1080],
+      [1280, 800],
       [1024, 768],
       [1023, 768],
       [640, 800],
@@ -368,7 +373,10 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
       await notationInput(page).fill('9D6');
       await expect(addDieButton(page, 6)).not.toHaveAttribute('aria-disabled', 'true');
       const before = await faceTops(page);
-      // 「振る」は狭い幅では下端に留まる帯なので、位置を比べるのは脇にログが並ぶ幅（帯が留まらない）だけ
+      // 理由は面の一覧の下に 1 つ。出入りで、その下の足し引き・記法の欄も動かない
+      const modifierBefore = await pageTop(modifierUpButton(page));
+      const notationBefore = await pageTop(notationInput(page));
+      // 「振る」は狭い幅では下端に留まる帯なので、位置を比べるのは入力が右の列に入る幅（帯が留まらない）だけ
       const rollBefore = await pageTop(rollButton(page));
 
       // When
@@ -378,6 +386,8 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
       // Then
       const after = await faceTops(page);
       after.forEach((top, index) => expect(top, `${width}: ${index + 1} 番目の面が理由の出入りで動かない`).toBeCloseTo(before[index] ?? Number.NaN, 0));
+      expect(await pageTop(modifierUpButton(page)), `${width}: 足し引きが理由の出入りで動かない`).toBeCloseTo(modifierBefore, 0);
+      expect(await pageTop(notationInput(page)), `${width}: 記法の欄が理由の出入りで動かない`).toBeCloseTo(notationBefore, 0);
       if (width >= 1024) expect(await pageTop(rollButton(page)), `${width}: 「振る」が動かない`).toBeCloseTo(rollBefore, 0);
     }
   });
@@ -430,3 +440,4 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
     }
   });
 });
+

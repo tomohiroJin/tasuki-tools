@@ -25,7 +25,7 @@ describe('余白の持ち主の約束（画面の CSS）', () => {
 
   it('Given 区画の並び / When 規則を読む / Then 画面の骨組みと段の中は、区画どうしの間（--space-5）を gap で持つ', () => {
     expect(foundBody(rulesOf(css, '.dice-room'), '.dice-room')).toMatch(/gap:\s*var\(--space-5\);/);
-    expect(foundBody(rulesOf(css, '.dice-column'), '.dice-column')).toMatch(/gap:\s*var\(--space-5\);/);
+    expect(foundBody(rulesOf(css, '.dice-workspace'), '.dice-workspace')).toMatch(/gap:\s*var\(--space-5\);/);
   });
 });
 

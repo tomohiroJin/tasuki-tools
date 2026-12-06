@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { foundBody, rulesOf } from '@tasuki/test-css/css-rules';
 import { RollForm } from '../src/components/RollForm';
 import { DICE_COLORS_KEY } from '../src/storage/dice-colors';
 import {
@@ -631,10 +632,38 @@ describe('入力の部品の境', () => {
 
   it('Given input.css / When .dice-faces を見る / Then 面の一覧は幅があれば複数列の格子に並び（広い幅で入力と盤が 1 画面に収まる）、1 面ぶんの幅を下限にして狭い幅では 1 列になる（収まるかは E2E が測る）', () => {
     const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    // 40rem 未満は 1 列に固定（格子は 40rem 以上の @media の中だけ）。外に書くと 430px 前後で 2 列になる
+    // 40rem 未満は 1 列に固定（格子は @media の中だけ）。外に書くと 430px 前後で 2 列になる
     const rule = /@media \(width >= 40rem\)\s*\{\s*\.dice-faces\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(12rem,\s*1fr\)\)/);
-    expect(/\.dice-faces\s*\{[^}]*grid-template-columns/.exec(css.replace(/@media[^{]*\{\s*\.dice-faces\s*\{[^}]*\}/g, ''))).toBeNull();
+    // 64rem 以上は入力が右の列（34rem）に入るので、列の幅に 3 列で入る下限（10.5rem）に詰める（40rem 以上の規則の次に書き、上書きする）
+    const columns = rulesOf(css, '.dice-faces').flatMap((body) => /grid-template-columns:\s*([^;]+);/.exec(body)?.[1] ?? []);
+    expect(columns).toEqual(['repeat(auto-fill, minmax(12rem, 1fr))', 'repeat(auto-fill, minmax(10.5rem, 1fr))']);
+    // @media の外には列の指定が無い
+    expect(/\.dice-faces\s*\{[^}]*grid-template-columns/.exec(css.replace(/@media[^{]*\{[\s\S]*?\n\}/g, ''))).toBeNull();
+  });
+
+  it('Given input.css / When 64rem 以上の .dice-form を見る / Then 盤の区画と同じ高さ（--dice-stage-h）に収め、「これから振るダイス」が余りを取って中でスクロールする（入力が盤の右の列に収まる）', () => {
+    const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const form = foundBody(rulesOf(css, '.dice-form'), '.dice-form');
+    // 列の高さは盤の区画と同じ変数。固定の px を書かない。収まらないときは重ならず伸びる
+    expect(form).toMatch(/block-size:\s*var\(--dice-stage-h\);/);
+    expect(form).toMatch(/min-block-size:\s*min-content;/);
+    // 行: 2 列・行ごとの並び。余りを取るのは「これから振るダイス」の行（3 行目）
+    expect(form).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+    expect(form).toMatch(/grid-template-rows:\s*auto auto minmax\(var\(--dice-preview-min\),\s*1fr\) auto auto auto;/);
+    expect(form).toMatch(/'modifier preview'/);
+    expect(form).toMatch(/'dock dock'/);
+    const preview = foundBody(rulesOf(css, '.dice-form > .dice-preview'), '.dice-form > .dice-preview');
+    expect(preview).toMatch(/overflow-y:\s*auto;/);
+    expect(preview).toMatch(/min-block-size:\s*0;/);
+    expect(preview).toMatch(/align-self:\s*stretch;/);
+    expect(preview).not.toMatch(/max-block-size/);
+  });
+
+  it('Given input.css / When 面の一覧の理由を見る / Then 理由は一覧の下に 1 つで、幅が狭いときは 2 行ぶん・40rem 以上は 1 行ぶん確保する（出入りで上の面の行も下の部品も動かない）', () => {
+    const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const bodies = rulesOf(css, "[data-slot='dice-faces'] > .dice-reason");
+    expect(bodies.map((body) => /min-block-size:\s*(\d)lh;/.exec(body)?.[1])).toEqual(['2', '1']);
   });
 
   it('Given input.css / When 色の印の規則を集める / Then [data-color] を含む規則のセレクタはどれも .dice-preview で始まる', () => {

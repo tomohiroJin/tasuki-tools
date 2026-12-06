@@ -71,6 +71,21 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
   });
 
+  it('Given 参加した / When DOM の順を見る / Then 入力 → 盤 → ログの順で、3 つが段組みの直下の子（広い幅の置き場は CSS だけで決め、読み上げと Tab の順は変えない）', () => {
+    renderRoom([]);
+    const workspace = document.querySelector('.dice-workspace');
+    expect(workspace).not.toBeNull();
+    const children = [...(workspace?.children ?? [])];
+    const form = screen.getByLabelText(NOTATION_LABEL).closest('form');
+    const stage = screen.getByRole('region', { name: STAGE_LABEL }).closest('.dice-stage-area');
+    const log = screen.getByRole('heading', { name: LOG_HEADING }).closest('section.dice-log');
+    expect(children).toEqual([form, stage, log]);
+    // Tab で辿る先頭（記法の欄）は盤より前・ログの出力の操作は盤の後
+    const position = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(position(screen.getByLabelText(NOTATION_LABEL), screen.getByRole('region', { name: STAGE_LABEL }))).toBe(true);
+    expect(position(screen.getByRole('region', { name: STAGE_LABEL }), screen.getByRole('button', { name: 'CSV で保存' }))).toBe(true);
+  });
+
   it('Given 式を打つ / When 振る / Then dice.roll を項・修正値・secret つきで送る', () => {
     renderRoom([]);
     fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '2d6+3' } });

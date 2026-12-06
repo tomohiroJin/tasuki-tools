@@ -18,12 +18,15 @@ import { revealButton } from '../support/dice-result';
 import {
   FALLBACK_NOTE,
   STAGE_CHUNK,
+  expectBoardBesideForm,
   expectBoardStill,
   expectNumbersOnly,
   expectNumbersValues,
   expectStage3d,
+  expectSameBox,
   expectStageDomHidesValues,
   fallbackNote,
+  layoutBoxes,
   numbersSlotOf,
   numbersValues,
   qualityToggle,
@@ -35,6 +38,7 @@ import {
   stageNames,
   stageRoot,
   trackWebglContexts,
+  visibleBoard,
   watchScripts,
 } from '../support/dice-stage';
 
@@ -602,6 +606,215 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
         )
         .toBe('ok');
     }
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.2 の改定（2026-12-06・利用者の決め: 広い幅は盤を左に大きく・入力を右の列に・ログを下に置く）・
+ * `docs/adr/0025`（64rem 以上）・§12.3（入力と盤を画面から押し出さない）
+ */
+test.describe('広い幅では盤が左・入力が右の列・ログが下に並び、盤の箱は CSS が決めて 3D がそれに追従する', () => {
+  /** canvas の描画の大きさ（属性）と、見えている箱の大きさの比。箱が変わっても、この比は変わらない。 */
+  const bufferRatio = async (page: Page): Promise<number> => {
+    const [box, attributes] = await Promise.all([
+      stageCanvas(page).boundingBox(),
+      stageCanvas(page).evaluate((element) => ({ width: (element as HTMLCanvasElement).width, height: (element as HTMLCanvasElement).height })),
+    ]);
+    if (box === null) throw new Error('canvas の箱が測れない');
+    expect(attributes.height / box.height, '描画の縦横の比が箱と同じ').toBeCloseTo(attributes.width / box.width, 1);
+    return attributes.width / box.width;
+  };
+
+  test('Given 振った後 / When 1280×800・1920×1080・1024×768 で見る / Then 盤は入力の左に並んで画面の中に収まり、ログは下の段。canvas は盤の箱を満たし、描画の大きさは箱に追従する', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await expectStage3d(page);
+
+    // When / Then
+    let firstRatio: number | null = null;
+    let lastWidth = 0;
+    for (const [width, height] of [
+      [1280, 800],
+      [1920, 1080],
+      [1024, 768],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const label = `${width}×${height}`;
+      await expect(stageBoard(page), `${label}: 盤の全体が画面の中`).toBeInViewport({ ratio: 1 });
+      await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
+      const boxes = await layoutBoxes(page);
+      expectBoardBesideForm(boxes, label);
+      expect(boxes.board.bottom, `${label}: 盤の下端が画面の中`).toBeLessThanOrEqual(height);
+      expect(boxes.board.right - boxes.board.left, `${label}: 盤の幅が小さすぎない`).toBeGreaterThanOrEqual(340);
+      expect(boxes.board.bottom - boxes.board.top, `${label}: 盤の高さが小さすぎない`).toBeGreaterThanOrEqual(440);
+
+      // canvas は盤の箱を満たし、描画の大きさは箱に追従する（箱が変わっても描画の比は変わらない）
+      await expect
+        .poll(async () => {
+          const [board, canvas] = await Promise.all([stageBoard(page).boundingBox(), stageCanvas(page).boundingBox()]);
+          if (board === null || canvas === null) return 'no-box';
+          return Math.abs(canvas.width - board.width) <= 1 && Math.abs(canvas.height - board.height) <= 1 ? 'ok' : `canvas ${canvas.width}x${canvas.height} board ${board.width}x${board.height}`;
+        }, { message: `${label}: canvas が盤の箱を満たす` })
+        .toBe('ok');
+      const ratio = await bufferRatio(page);
+      firstRatio ??= ratio;
+      expect(ratio, `${label}: 描画の大きさが箱に追従している`).toBeCloseTo(firstRatio, 1);
+      expect(boxes.board.right - boxes.board.left, `${label}: 幅ごとに盤の箱の大きさが違う（測り方が空振りしていない）`).not.toBe(lastWidth);
+      lastWidth = boxes.board.right - boxes.board.left;
+    }
+  });
+
+  test('Given 画面の高さを変える / When 1280 の幅で 600・800・900 の高さにする / Then 盤の箱は高さに合わせて大きさを変え（下限と上限の中）、入力と同じ高さで、ログと重ならない', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await expectStage3d(page);
+
+    // When / Then
+    const heights: number[] = [];
+    for (const height of [600, 800, 900]) {
+      await page.setViewportSize({ width: 1280, height });
+      const boxes = await layoutBoxes(page);
+      expectBoardBesideForm(boxes, `1280×${height}`);
+      heights.push(boxes.board.bottom - boxes.board.top);
+      // 描画も箱に追従する
+      await expect
+        .poll(async () => {
+          const [board, canvas] = await Promise.all([stageBoard(page).boundingBox(), stageCanvas(page).boundingBox()]);
+          return board === null || canvas === null ? 'no-box' : Math.abs(canvas.height - board.height) <= 1 ? 'ok' : `${canvas.height} ${board.height}`;
+        })
+        .toBe('ok');
+      // 画面の高さが十分なら、入力の「振る」も盤も画面の中。低い画面（600）は下限で止まり、ページがスクロールする
+      if (height >= 800) await expect(rollButton(page), `1280×${height}: 振る`).toBeInViewport({ ratio: 1 });
+    }
+    expect(heights[1], '低い画面より高い画面のほうが盤が高い').toBeGreaterThan(heights[0] ?? Number.POSITIVE_INFINITY);
+    expect(heights[2], '高い画面は上限で止まる（800 より高いが、画面いっぱいには伸びない）').toBeGreaterThan(heights[1] ?? Number.POSITIVE_INFINITY);
+    expect(heights[2], '上限（42rem から切り替えの分を引いた高さ）を越えない').toBeLessThanOrEqual(42 * 16);
+  });
+
+  test('Given 振った後 / When 幅の境（1025・1024・1023）で見る / Then 横スクロールが出ず、1024 以上は盤が入力の左に並び、1023 は入力 → 盤 → ログの 1 列に積む', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await expectStage3d(page);
+
+    // When / Then
+    for (const width of [1025, 1024, 1023]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `${width}: 横スクロールが出ない` }).toBeLessThanOrEqual(0);
+      const boxes = await layoutBoxes(page);
+      if (width >= 1024) {
+        expectBoardBesideForm(boxes, `${width}`);
+      } else {
+        // 積む幅: 入力 → 盤の区画 → ログの順に縦に並ぶ
+        expect(boxes.area.top, `${width}: 盤は入力の下`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
+        expect(boxes.log.top, `${width}: ログは盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
+      }
+    }
+  });
+
+  test('Given 4 人が同じルーム / When 4 人が振って盤が 4 つになる / Then 盤の箱は 1 人のときと同じ位置と大きさで、4 つの名前は同じ箱の中に割れる', async ({ page, openPeer }) => {
+    // Given: 見る画面（A）の時計だけを止める（4 つの盤が実時間に頼らず出たまま残る）
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.clock.install();
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peers = [];
+    for (const [label, name] of [['stage-b', NAME_B], ['stage-c', NAME_C], ['stage-d', NAME_D]] as const) {
+      const peer = await openPeer(label);
+      await joinRoomAndOpenDice(peer.page, inviteUrl, name);
+      peers.push(peer.page);
+    }
+    await expectStage3d(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    const alone = await layoutBoxes(page);
+
+    // When
+    await notationInput(page).fill('5D6');
+    await Promise.all([rollButton(page).dispatchEvent('click'), ...peers.map((peer) => roll(peer, '5D6'))]);
+    await expect(stageNames(page)).toHaveCount(4);
+    await expect(stageRoot(page)).toHaveAttribute('data-layout', 'quad');
+
+    // Then: 盤・盤の区画・入力・ログの上端が、1 人のときと同じ
+    const quad = await layoutBoxes(page);
+    expectSameBox(quad.board, alone.board, '盤の箱');
+    expectSameBox(quad.area, alone.area, '盤の区画');
+    expectSameBox(quad.form, alone.form, '入力');
+    expect(Math.abs(quad.log.top - alone.log.top), 'ログの上端').toBeLessThanOrEqual(0.5);
+    // 4 つの名前は、その同じ箱の中（左右 2 列・上下 2 段）に収まる
+    const names = await stageNames(page).evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left + window.scrollX, top: rect.top + window.scrollY, right: rect.right + window.scrollX, bottom: rect.bottom + window.scrollY };
+      }),
+    );
+    expect(names).toHaveLength(4);
+    for (const name of names) {
+      expect(name.left, '名前が盤の左に出ない').toBeGreaterThanOrEqual(quad.board.left - 0.5);
+      expect(name.right, '名前が盤の右に出ない').toBeLessThanOrEqual(quad.board.right + 0.5);
+      expect(name.bottom, '名前が盤の下に出ない').toBeLessThanOrEqual(quad.board.bottom + 0.5);
+    }
+    expect(new Set(names.map((name) => Math.round(name.top))).size, '名前は 2 段').toBe(2);
+  });
+});
+
+/**
+ * @requirements #725 設計 §4.7（数字の盤へ退く）・§12.2 の改定・§12.3（入力と盤を画面から押し出さない）
+ */
+test.describe('数字の盤でも、広い幅の段組みは同じで、入力と「振る」は画面の中にあり、振っても入力やログは動かない', () => {
+  /** 数字の盤で開いた画面を 1280×800 で測る。振る前と振った後で、入力・盤の区画・ログの上端が動かない。 */
+  const expectNumbersLayoutStable = async (page: Page): Promise<void> => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectNumbersOnly(page);
+    const before = await layoutBoxes(page);
+    expectBoardBesideForm(before, '振る前');
+    await expect(notationInput(page)).toBeInViewport({ ratio: 1 });
+    await expect(rollButton(page)).toBeInViewport({ ratio: 1 });
+    await expect(visibleBoard(page)).toBeInViewport({ ratio: 1 });
+
+    await roll(page, '2D6');
+    const reading = await settledEntry(page);
+    await expectNumbersValues(page, reading.values);
+    const after = await layoutBoxes(page);
+    expectBoardBesideForm(after, '振った後');
+    expect(await page.evaluate(() => window.scrollY), 'スクロールしていない').toBe(0);
+    await expect(notationInput(page)).toBeInViewport({ ratio: 1 });
+    await expect(rollButton(page)).toBeInViewport({ ratio: 1 });
+    await expect(visibleBoard(page)).toBeInViewport({ ratio: 1 });
+    // 数字の盤の高さは札の数で変わる（下端は見ない）。左・上・右は動かない
+    expectSameBox(after.board, before.board, '数字の盤', 0.5, ['left', 'top', 'right']);
+    expectSameBox(after.area, before.area, '盤の区画');
+    expectSameBox(after.form, before.form, '入力');
+    expect(Math.abs(after.log.top - before.log.top), 'ログの上端').toBeLessThanOrEqual(0.5);
+  };
+
+  test.describe('動きを減らす設定', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('Given 動きを減らす設定 / When 開いて振る / Then 数字の盤が盤の区画の左上に出て、入力と「振る」は画面の中。振っても入力・盤の区画・ログは動かない', async ({ page }) => {
+      await expectNumbersLayoutStable(page);
+    });
+  });
+
+  test('Given getContext(webgl2) が null を返す / When 開いて振る / Then 数字の盤が同じ位置に出て、入力と「振る」は画面の中。振っても入力・盤の区画・ログは動かない', async ({ page }) => {
+    // Given: WebGL2 を取れない端末（文書の読み込みより前に差し替える）
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        return type === 'webgl2' ? null : original.call(this, type, ...rest);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
+
+    // When / Then
+    await expectNumbersLayoutStable(page);
   });
 });
 
