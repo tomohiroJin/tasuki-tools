@@ -26,8 +26,20 @@ export function cacheGet(cache: TrayCache, key: string): TrayCacheEntry | undefi
   return cache.entries.find(([k]) => k === key)?.[1];
 }
 
-/** 入れる（同じ鍵なら入れ替えて先頭へ）。`MAX_ENTRIES` を超えたら、最も古いものを落とす */
-export function cachePut(cache: TrayCache, key: string, entry: TrayCacheEntry): TrayCache {
-  const rest = cache.entries.filter(([k]) => k !== key);
-  return { entries: [[key, entry] as const, ...rest].slice(0, MAX_ENTRIES) };
+/**
+ * 入れる（同じ鍵なら入れ替えて先頭へ）。`MAX_ENTRIES` を超えたら、最も古いものを落とす。
+ * `keep`（いま表示中の盤の鍵）は、古くても落とさない（落とすと選び直して、止まった後の見た目が変わる）。
+ * 守る鍵のぶんだけ、守らない古い鍵が先に落ち、全体は `MAX_ENTRIES` に収まる（守る鍵が上限より多いときだけ超える）。
+ */
+export function cachePut(cache: TrayCache, key: string, entry: TrayCacheEntry, keep: ReadonlySet<string> = new Set()): TrayCache {
+  const all = [[key, entry] as const, ...cache.entries.filter(([k]) => k !== key)];
+  const kept = all.filter(([k]) => k === key || keep.has(k));
+  let room = Math.max(0, MAX_ENTRIES - kept.length);
+  const entries = all.filter(([k]) => {
+    if (k === key || keep.has(k)) return true;
+    if (room <= 0) return false;
+    room -= 1;
+    return true;
+  });
+  return { entries };
 }

@@ -45,6 +45,23 @@ describe('TrayCache', () => {
     expect(EMPTY_TRAY_CACHE.entries).toHaveLength(0);
   });
 
+  it('Given 表示中の盤の鍵を守る / When 上限を超えて入れる / Then 古くても表示中の盤は落ちない', () => {
+    let cache = EMPTY_TRAY_CACHE;
+    for (let i = 0; i < MAX_ENTRIES + 3; i++) cache = cachePut(cache, `r${i}`, entry(i), new Set(['r0']));
+    expect(cacheGet(cache, 'r0')).toBeDefined();
+    // 守る鍵のぶんだけ、守らない鍵が先に落ちる（全体は上限＋守った数を超えない）
+    expect(cache.entries.length).toBeLessThanOrEqual(MAX_ENTRIES);
+    expect(cacheGet(cache, `r${MAX_ENTRIES + 2}`)).toBeDefined();
+    expect(cacheGet(cache, 'r1')).toBeUndefined();
+  });
+
+  it('Given 守る鍵が上限より多い / When 入れる / Then 守る鍵は全部残る', () => {
+    const keys = Array.from({ length: MAX_ENTRIES + 2 }, (_, i) => `r${i}`);
+    let cache = EMPTY_TRAY_CACHE;
+    for (const key of keys) cache = cachePut(cache, key, entry(1), new Set(keys));
+    expect(cache.entries).toHaveLength(MAX_ENTRIES + 2);
+  });
+
   it('Given ふたつの覚え / When 片方で入れる / Then もう片方には無い（モジュールに状態を持たない）', () => {
     const a = cachePut(EMPTY_TRAY_CACHE, 'r1', entry(1));
     const b = EMPTY_TRAY_CACHE;

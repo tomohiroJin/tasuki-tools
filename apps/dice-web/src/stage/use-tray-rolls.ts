@@ -18,7 +18,7 @@ import { stepChoice, START_CHOICE, type ChoiceProgress, type ChosenRoll } from '
 import { labelsForTray } from './face-labels';
 import { needsFrame, mayCompute } from './frame-loop';
 import { placedPose } from './place';
-import { placeOnArrival, playbackMs, poseOf, topIndicesOf } from './playback';
+import { monotonicMs, placeOnArrival, playbackMs, poseOf, topIndicesOf } from './playback';
 import { physicalDiceOf, type PhysicalDie } from './simulate';
 import type { DieBuild } from './stage-scene';
 import { EMPTY_TRAY_CACHE, cacheGet, cachePut, type TrayCache } from './tray-cache';
@@ -82,16 +82,38 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
   const choosing = new Map<string, Choosing>();
   const metas = new Map<string, Meta>();
   const builds = new Map<string, { readonly atlasFor: DieBuild['atlasFor'] | null; readonly build: DieBuild }>();
+  /** 盤ごとに出した再生の時刻の最大（札が届くたびの基準の置き直しで、時刻が戻らないように。盤が外れたら消す） */
+  const peaks = new Map<string, number>();
   let latest: { readonly trays: readonly StageTray[]; readonly atMs: number } = { trays: [], atMs: 0 };
   let handle = 0;
   let resized = false;
   let lastSignature = '';
+  /** 選ぶ計算・描きのどれかが投げた後。以後は進めず、`onFailure`（数字の盤への退避）を繰り返さない */
+  let failed = false;
 
   const elapsedNow = (tray: StageTray, now: number): number => tray.elapsedMs + Math.max(0, now - latest.atMs);
 
+  /** 例外を数字の盤への退避へ倒す（1 度だけ。選びかけを捨て、予約を取り消す） */
+  function fail(): void {
+    if (failed) return;
+    failed = true;
+    choosing.clear();
+    if (handle !== 0) deps.cancelFrame(handle);
+    handle = 0;
+    callbacks.onFailure();
+  }
+
   function finish(key: string, started: Choosing, chosen: ChosenRoll): void {
     const labels = labelsForTray({ previous: undefined, dice: started.dice, physical: started.physical, topIndices: topIndicesOf(chosen) });
-    cache = cachePut(cache, key, { chosen, labels });
+    const before = cache;
+    cache = cachePut(cache, key, { chosen, labels }, new Set(latest.trays.map((tray) => tray.key)));
+    // 覚えから外れた鍵の控え（メタ・組み立て）も消す
+    for (const [oldKey] of before.entries) {
+      if (cacheGet(cache, oldKey) === undefined) {
+        metas.delete(oldKey);
+        builds.delete(oldKey);
+      }
+    }
     metas.set(key, { physical: started.physical, colors: started.physical.map((die) => (started.dice[die.source] as StageDie).color) });
     builds.delete(key);
     choosing.delete(key);
@@ -166,25 +188,31 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
 
   function tick(): void {
     handle = 0;
+    if (failed) return;
     const now = deps.now();
     const visible = mayCompute(deps.visibility());
-    if (visible) stepOnce(now);
     let anyRolling = false;
-    const frames: TrayDraw[] = latest.trays.map((tray) => {
-      const entry = cacheGet(cache, tray.key);
-      const board = boardFor(physicalDiceOf(tray.dice).length);
-      if (entry === undefined) return { key: tray.key, slot: tray.slot, board, build: null, pose: null };
-      const ms = playbackMs({ trayElapsedMs: tray.elapsedMs, propsAtMs: latest.atMs, nowMs: now, durationMs: tray.durationMs });
-      if (entry.chosen.kind === 'rolled' && ms < tray.durationMs) anyRolling = true;
-      const build = buildFor(tray.key);
-      return { key: tray.key, slot: tray.slot, board, build, pose: build === null ? null : poseOf(entry.chosen, ms, tray.durationMs) };
-    });
-    // 大きさの変化は、この描きで受けた。描いている最中に新しく届いたぶんだけを、次のフレームの理由にする
-    resized = false;
     try {
+      if (visible) stepOnce(now);
+      const frames: TrayDraw[] = latest.trays.map((tray) => {
+        const entry = cacheGet(cache, tray.key);
+        const board = boardFor(physicalDiceOf(tray.dice).length);
+        if (entry === undefined) return { key: tray.key, slot: tray.slot, board, build: null, pose: null };
+        const ms = monotonicMs(
+          peaks.get(tray.key),
+          playbackMs({ trayElapsedMs: tray.elapsedMs, propsAtMs: latest.atMs, nowMs: now, durationMs: tray.durationMs }),
+        );
+        peaks.set(tray.key, ms);
+        if (entry.chosen.kind === 'rolled' && ms < tray.durationMs) anyRolling = true;
+        const build = buildFor(tray.key);
+        return { key: tray.key, slot: tray.slot, board, build, pose: build === null ? null : poseOf(entry.chosen, ms, tray.durationMs) };
+      });
+      // 大きさの変化は、この描きで受けた。描いている最中に新しく届いたぶんだけを、次のフレームの理由にする
+      resized = false;
       callbacks.draw(frames);
     } catch {
-      callbacks.onFailure();
+      // 選ぶ計算・字の割り付け・姿の補間・描きのどれが投げても、数字の盤へ退避する（空の盤のまま同じ例外を繰り返さない）
+      fail();
       return;
     }
     // 裏のタブでは回し続けない（戻ったとき `requestFrame` が再開する）
@@ -200,15 +228,23 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
       if (atlasChanged) engine.requestFrame();
     },
     setTrays(trays): void {
+      if (failed) return;
       latest = { trays, atMs: deps.now() };
       const keys = new Set(trays.map((tray) => tray.key));
       for (const key of [...choosing.keys()]) if (!keys.has(key)) choosing.delete(key);
+      for (const key of [...peaks.keys()]) if (!keys.has(key)) peaks.delete(key);
       let started = false;
-      for (const tray of trays) {
-        if (cacheGet(cache, tray.key) === undefined && !choosing.has(tray.key)) {
-          begin(tray);
-          started = true;
+      try {
+        for (const tray of trays) {
+          if (cacheGet(cache, tray.key) === undefined && !choosing.has(tray.key)) {
+            begin(tray);
+            started = true;
+          }
         }
+      } catch {
+        // 置いた状態の計算・字の割り付けが投げた（レイアウト効果の中。投げ返さず、数字の盤へ退避する）
+        fail();
+        return;
       }
       const signature = trays.map((tray) => `${tray.key}:${tray.slot}`).join('|');
       if (started || signature !== lastSignature) engine.requestFrame();

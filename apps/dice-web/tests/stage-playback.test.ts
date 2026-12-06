@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { START_CHOICE, stepChoice, type ChosenRoll } from '../src/stage/choose-roll';
 import { labelingFor } from '../src/stage/labeling';
-import { isWithinSpeedUp, placeOnArrival, playbackMs, playbackRate, poseAt, poseOf, topIndicesOf } from '../src/stage/playback';
+import { isWithinSpeedUp, monotonicMs, placeOnArrival, playbackMs, playbackRate, poseAt, poseOf, topIndicesOf } from '../src/stage/playback';
 import { placedPose } from '../src/stage/place';
 import { topOf, type Quat } from '../src/stage/pose';
 import type { ShapeKind } from '../src/stage/shapes';
@@ -70,7 +70,18 @@ describe('playbackMs', () => {
   });
 });
 
-describe('placeOnArrival', () => {
+describe('monotonicMs', () => {
+  it('Given 出した最大より小さい時刻 / When 単調にする / Then 最大のまま戻らない', () => {
+    expect(monotonicMs(550, 500)).toBe(550);
+  });
+
+  it('Given 最大より大きい時刻・まだ出していない盤 / When 単調にする / Then その時刻', () => {
+    expect(monotonicMs(550, 600)).toBe(600);
+    expect(monotonicMs(undefined, 0)).toBe(0);
+  });
+});
+
+describe('placeOnArrival',() => {
   it('Given durationMs 5000 / When 経過 4700 で初めて見る / Then 真（残り 300ms）', () => {
     expect(placeOnArrival(4700, 5000)).toBe(true);
   });

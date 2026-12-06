@@ -5,6 +5,8 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as chooseRoll from '../src/stage/choose-roll';
+import * as faceLabels from '../src/stage/face-labels';
+import * as playback from '../src/stage/playback';
 import { createTrayEngine, useTrayRolls, type TrayDraw, type TrayEngineCallbacks, type TrayEngineDeps } from '../src/stage/use-tray-rolls';
 import type { StageTray } from '../src/stage/types';
 import { hiddenStageTray, seeded, stageTray } from './support/stage-states';
@@ -12,6 +14,16 @@ import { hiddenStageTray, seeded, stageTray } from './support/stage-states';
 vi.mock('../src/stage/choose-roll', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/stage/choose-roll')>();
   return { ...actual, stepChoice: vi.fn(actual.stepChoice) };
+});
+
+vi.mock('../src/stage/face-labels', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/stage/face-labels')>();
+  return { ...actual, labelsForTray: vi.fn(actual.labelsForTray) };
+});
+
+vi.mock('../src/stage/playback', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/stage/playback')>();
+  return { ...actual, poseOf: vi.fn(actual.poseOf) };
 });
 
 /** 偽の時計・予約の列。`flush()` で予約されている 1 フレームを流す */
@@ -65,6 +77,8 @@ function harness(seed = 1) {
 }
 
 const stepChoice = chooseRoll.stepChoice as unknown as ReturnType<typeof vi.fn>;
+const labelsForTray = faceLabels.labelsForTray as unknown as ReturnType<typeof vi.fn>;
+const poseOf = playback.poseOf as unknown as ReturnType<typeof vi.fn>;
 
 /** 転がりを選び終えるまで、1 フレームずつ流す（最大 12） */
 function flushUntilChosen(h: ReturnType<typeof harness>): void {
@@ -177,12 +191,109 @@ describe('描くループの予約', () => {
     expect(h.pending()).toBe(0);
   });
 
+  it('Given 選ぶ計算（物理）が投げる / When 1 フレーム進める / Then onFailure を 1 回だけ呼び、予約を続けない（同じ例外を毎フレーム出さない）', () => {
+    const h = harness();
+    stepChoice.mockImplementationOnce(() => {
+      throw new Error('物理が投げた');
+    });
+    h.engine.setTrays([stageTray({ durationMs: 2200 })]);
+    h.flush();
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+    expect(h.pending()).toBe(0);
+    h.engine.requestFrame();
+    h.flush();
+    expect(stepChoice).toHaveBeenCalledTimes(1);
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given 選び終えた直後の字の割り付けが投げる / When 1 フレーム進める / Then onFailure を呼び、予約を続けない', () => {
+    const h = harness();
+    stepChoice.mockImplementationOnce(() => ({ done: { kind: 'placed', pose: new Float32Array(14), topIndices: [0, 0] } }));
+    labelsForTray.mockImplementationOnce(() => {
+      throw new Error('割り付けが投げた');
+    });
+    h.engine.setTrays([stageTray({ durationMs: 2200 })]);
+    h.flush();
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+    expect(h.pending()).toBe(0);
+  });
+
+  it('Given 置いた状態で出す盤の字の割り付けが投げる / When setTrays / Then 投げ返さず、onFailure を呼ぶ', () => {
+    const h = harness();
+    labelsForTray.mockImplementationOnce(() => {
+      throw new Error('割り付けが投げた');
+    });
+    expect(() => h.engine.setTrays([stageTray({ durationMs: 1000, elapsedMs: 1500 })])).not.toThrow();
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+    expect(h.pending()).toBe(0);
+  });
+
+  it('Given 姿の補間が投げる / When 1 フレーム進める / Then onFailure を呼び、予約を続けない', () => {
+    const h = harness();
+    poseOf.mockImplementationOnce(() => {
+      throw new Error('補間が投げた');
+    });
+    h.engine.setTrays([stageTray({ durationMs: 1000, elapsedMs: 1500 })]);
+    h.flush();
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+    expect(h.pending()).toBe(0);
+  });
+
   it('Given 予約がある / When stop / Then 取り消す', () => {
     const h = harness();
     h.engine.setTrays([stageTray({ durationMs: 2200 })]);
     expect(h.pending()).toBe(1);
     h.engine.stop();
     expect(h.pending()).toBe(0);
+  });
+});
+
+describe('再生の時刻', () => {
+  it('Given 札が 100ms ごとの時計で遅れて届く / When 基準を置き直しても / Then 出した再生の時刻は戻らない', () => {
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 300 })]);
+    flushUntilChosen(h);
+    h.advance(250);
+    h.engine.requestFrame();
+    h.flush();
+    const before = poseOf.mock.calls.at(-1)?.[1] as number;
+    expect(before).toBeGreaterThanOrEqual(550);
+    // 10ms 後に届いた札の経過は 400（100ms の時計の刻みの手前。素の計算だと 400 へ戻る）
+    h.advance(10);
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 400 })]);
+    h.engine.requestFrame();
+    h.flush();
+    const after = poseOf.mock.calls.at(-1)?.[1] as number;
+    expect(after).toBeGreaterThanOrEqual(before);
+  });
+
+  it('Given 盤が外れて同じ鍵で戻る / When 経過が小さい札が届く / Then 外れる前の最大には縛られない', () => {
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 1500 })]);
+    h.engine.requestFrame();
+    h.flush();
+    h.engine.setTrays([]);
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 100 })]);
+    h.engine.requestFrame();
+    h.flush();
+    expect(poseOf.mock.calls.at(-1)?.[1] as number).toBeLessThan(1500);
+  });
+});
+
+describe('覚えの片付け', () => {
+  it('Given 17 盤を順に選び終えた / When 表示中の盤が最も古い / Then 表示中の盤は選び直さず、同じ姿のまま', () => {
+    const h = harness();
+    const trays = (keys: readonly string[]): StageTray[] => keys.map((key, i) => stageTray({ key, slot: (i % 2) as 0 | 1, durationMs: 1000, elapsedMs: 1500 }));
+    h.engine.setTrays(trays(['k0']));
+    const first = h.draws.length;
+    h.flush();
+    const pose0 = Array.from(h.draws.at(-1)?.[0]?.pose ?? []);
+    expect(h.draws.length).toBe(first + 1);
+    // k0 を表示したまま、新しい盤を 17 個足す（置いた状態で出す盤は選び直さず入る）
+    for (let i = 1; i <= 17; i++) h.engine.setTrays(trays(['k0', `k${i}`]));
+    h.engine.requestFrame();
+    h.flush();
+    expect(Array.from(h.draws.at(-1)?.[0]?.pose ?? [])).toEqual(pose0);
   });
 });
 
