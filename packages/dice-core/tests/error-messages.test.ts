@@ -30,12 +30,12 @@ describe("ダイスのエラーの文言", () => {
   });
 
   it("DICE_INVALID_MODIFIER は足す側・引く側の上限を MAX_MODIFIER_ABS から作る", () => {
-    expect(diceErrorMessageFor("DICE_INVALID_MODIFIER")).toBe(`足す数・引く数は ${MAX_MODIFIER_ABS} までです`);
+    expect(diceErrorMessageFor("DICE_INVALID_MODIFIER")).toBe(`修正値は ${MAX_MODIFIER_ABS} までです`);
     expect(diceErrorMessageFor("DICE_INVALID_MODIFIER")).toContain("999");
   });
 
   it("DICE_INVALID_COLOR は書体の常用の層に収まる字（「色」を使わない）で書く", () => {
-    expect(diceErrorMessageFor("DICE_INVALID_COLOR")).toBe("このダイスのいろは使えません");
+    expect(diceErrorMessageFor("DICE_INVALID_COLOR")).toBe("このダイスの色は使えません");
   });
 
   it("DICE_STILL_ROLLING は待つことを伝える", () => {
