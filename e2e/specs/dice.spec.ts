@@ -79,12 +79,12 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、ふ�
     const reading = await readEntry(entryA);
     expect(reading.values).toHaveLength(2);
     expect(reading.total, '合計 = 出目の和 + 修正値').toBe(reading.values.reduce((sum, value) => sum + value, 0) + 1);
-    await expect(entryA).toContainText('ふせ中');
+    await expect(entryA).toContainText('伏せ中');
 
     // Then: もう片方には「ふせて振った」と式だけ（行が出るのを待ってから、無いものを確かめる）
     const entryB = logEntries(b).first();
     await expect(entryB).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-    await expect(entryB).toContainText('ふせて振った');
+    await expect(entryB).toContainText('伏せて振った');
     await expect(entryB).toContainText(NAME_A);
     await expect(entryB).toContainText(/2D6\+1/);
     await expect(logEntries(b)).toHaveCount(1);

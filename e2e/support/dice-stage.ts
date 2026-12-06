@@ -24,7 +24,7 @@ export const FALLBACK_NOTE = {
 } as const;
 
 /** 軽量版の切り替えのラベル */
-export const QUALITY_LABEL = 'シンプル表示にする';
+export const QUALITY_LABEL = '軽い表示にする';
 
 /** 舞台の根（3D を描いているときだけ在る）。 */
 export function stageRoot(page: Page): Locator {

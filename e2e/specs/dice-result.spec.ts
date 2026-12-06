@@ -64,7 +64,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     const entryA = logEntries(page).first();
     const entryB = logEntries(b).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-    await expect(entryB).toContainText('ふせて振った', { timeout: SETTLE_TIMEOUT_MS });
+    await expect(entryB).toContainText('伏せて振った', { timeout: SETTLE_TIMEOUT_MS });
     await expect(revealButton(page)).toBeVisible();
     // 相手には、ふせた行に公開の操作が無い
     await expect(revealButton(b)).toHaveCount(0);
@@ -73,7 +73,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     // その場で確かめる: やめると送らず、見せると公開する
     await revealButton(page).click();
     await page.getByRole('button', { name: 'やめる', exact: true }).click();
-    await expect(entryB).toContainText('ふせて振った');
+    await expect(entryB).toContainText('伏せて振った');
     await revealButton(page).click();
     await page.getByRole('button', { name: '見せる', exact: true }).click();
 
@@ -85,7 +85,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     await expect(logEntries(b)).toHaveCount(1);
     await expect(logEntries(page)).toHaveCount(1);
     await expect(revealButton(page), '公開した後は操作が消える').toHaveCount(0);
-    await expect(entryA).not.toContainText('ふせ中');
+    await expect(entryA).not.toContainText('伏せ中');
 
     // Then: 相手の盤の札は「？」のまま（公開で変わるのはログの行だけ）
     await expect(stage(b).locator('.dice-card-value')).toHaveText(['？', '？']);
@@ -309,7 +309,7 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
     expect(lines[3], '末尾は改行で終わる').toBe('');
   });
 
-  test('Given ログ / When Markdown でコピー / Then クリップボードに表の見出しの行があり、ふせた行は「ふせて振った」で合計が空', async ({ page, context }) => {
+  test('Given ログ / When Markdown でコピー / Then クリップボードに表の見出しの行があり、ふせた行は「伏せて振った」で合計が空', async ({ page, context }) => {
     // Given
     await openLogWithHiddenRoll(page);
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
@@ -321,8 +321,8 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
     await expect(page.locator('.dice-log-export-status')).toHaveText('コピーしました');
     const lines = (await page.evaluate(() => navigator.clipboard.readText())).split('\n');
     expect(lines[0]).toMatch(/^## ダイスのログ（\d{4}-\d{2}-\d{2} \d{2}:\d{2}）$/);
-    expect(lines[2]).toBe('| 順 | 振った人 | 式 | 出た数 | 足す数 | 合計 | 集計 |');
-    expect(lines[4], 'ふせた行').toBe(`| 1 | ${NAME_OUT} | 2D6 | ふせて振った |  |  |  |`);
+    expect(lines[2]).toBe('| 順 | 振った人 | 式 | 出目 | 修正値 | 合計 | 集計 |');
+    expect(lines[4], 'ふせた行').toBe(`| 1 | ${NAME_OUT} | 2D6 | 伏せて振った |  |  |  |`);
     expect(lines[5], '伏せていない行').toMatch(new RegExp(`^\\| 2 \\| ${NAME_OUT} \\| 1D4 \\| .+ \\| \\d+ \\|`));
   });
 });

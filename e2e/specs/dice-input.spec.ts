@@ -161,7 +161,7 @@ test.describe('ダイスの入力は押せないボタンの理由を押す前�
     const add = addDieButton(page, 6);
     // 押せない姿は `disabled` でなく `aria-disabled`（押してもフォーカスが落ちず、理由が読まれる）
     await expect(add).toHaveAttribute('aria-disabled', 'true');
-    await expect(add).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+    await expect(add).toHaveAccessibleDescription(/ダイスは 1 回に \d+ 個まで/);
     // 押しても何も起きない（式は 10D6 のまま）・フォーカスも残る
     await add.focus();
     await add.click({ force: true });
@@ -281,7 +281,7 @@ test.describe('ダイスの入力は広い幅で、スクロールしなくて�
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
     await notationInput(page).fill('10D6');
-    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ 個まで/);
     await expect(page.locator('.dice-reason').filter({ hasText: 'ダイスは 1 回に' }).first()).toBeVisible();
 
     // When / Then
@@ -358,7 +358,7 @@ test.describe('ダイスの入力は広い幅で高さが 640px 以上あれば�
     await page.setViewportSize(LOW_VIEWPORTS[0]);
     await createRoomAndOpenDice(page, NAME_A);
     await notationInput(page).fill('10D6');
-    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ 個まで/);
     const reason = page.locator('.dice-reason').filter({ hasText: 'ダイスは 1 回に' }).first();
     await expect(reason).toBeVisible();
 
@@ -528,7 +528,7 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
     // Given
     await createRoomAndOpenDice(page, NAME_A);
     await notationInput(page).fill('10D6');
-    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+    await expect(addDieButton(page, 4)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ 個まで/);
 
     // When / Then
     for (const [width, height] of [
@@ -562,7 +562,7 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
 
       // When
       await notationInput(page).fill('10D6');
-      await expect(addDieButton(page, 6)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ つまで/);
+      await expect(addDieButton(page, 6)).toHaveAccessibleDescription(/ダイスは 1 回に \d+ 個まで/);
 
       // Then
       const after = await faceTops(page);
@@ -597,7 +597,7 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
     }
   });
 
-  test('Given 10 項 / When 最後の項の色の選択と「いろちがいで足す」へ Tab で進む / Then 部品と輪が欄の中に全部見える', async ({ page }) => {
+  test('Given 10 項 / When 最後の項の色の選択と「色ちがいで足す」へ Tab で進む / Then 部品と輪が欄の中に全部見える', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
