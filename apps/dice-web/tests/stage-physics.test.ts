@@ -419,6 +419,30 @@ describe('stepChoice', () => {
     }
   });
 
+  it('Given 1 フレームに 1 切れ・各 100ms の計測で、試行が複数のフレームにまたがる / When 進める / Then 途中のフレームの時間も合計へ足され、試行が終わった時点で 300ms を超えていれば 1 回の試行で placed', () => {
+    // durationMs 400 は、どの記録も速める倍率が限りを超える（採れない）ので、試行が終わったら上限だけで決まる
+    const dice = dicesOf('d6', 2);
+    const oneSlice: StepChoiceInput['measureMs'] = (run) => ({ recording: run(), ms: 100 });
+    vi.mocked(createSimulation).mockClear();
+    let progress: ChoiceProgress = START_CHOICE;
+    let frames = 0;
+    let done: ChosenRoll | null = null;
+    while (done === null && frames < 5000) {
+      frames += 1;
+      const result = stepChoice(progress, { dice, durationMs: 400, random: seeded(9), measureMs: oneSlice });
+      if ('done' in result) done = result.done;
+      else {
+        progress = result.next;
+        // 途中のフレーム（running がある）は、使った時間の合計がフレーム数 × 100ms
+        if (progress.running !== undefined) expect(progress.spentMs, `${frames} フレーム目の合計`).toBe(frames * 100);
+      }
+    }
+    expect(frames, '試行は 4 フレーム以上（合計 300ms を超える）にまたがる').toBeGreaterThan(4);
+    expect(done?.kind).toBe('placed');
+    expect(createSimulation, '2 回目の試行へ進まない（途中のフレームの時間も上限へ数える）').toHaveBeenCalledTimes(1);
+    expect(RETRY.maxSpentMs).toBe(300);
+  });
+
   it('Given 刻みの数を変えて進める / When 同じ種で createSimulation を進める / Then 何刻みずつ分けても、同じ記録（コマ・止まり始め・上の面・傾き）', () => {
     for (const kind of ['d6', 'd12', 'd20'] as const) {
       const dice = dicesOf(kind, 4);

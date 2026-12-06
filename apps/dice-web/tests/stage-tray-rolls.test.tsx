@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as chooseRoll from '../src/stage/choose-roll';
 import * as faceLabels from '../src/stage/face-labels';
 import * as playback from '../src/stage/playback';
+import { COMPUTE } from '../src/stage/stage-params';
+import { MAX_ENTRIES } from '../src/stage/tray-cache';
 import { createTrayEngine, useTrayRolls, type TrayDraw, type TrayEngineCallbacks, type TrayEngineDeps } from '../src/stage/use-tray-rolls';
 import type { StageTray } from '../src/stage/types';
 import { hiddenStageTray, seeded, stageTray } from './support/stage-states';
@@ -69,6 +71,7 @@ function harness(seed = 1) {
     advance: (ms: number): void => {
       time += ms;
     },
+    clock: (): number => time,
     setPerRead: (ms: number): void => {
       perRead = ms;
     },
@@ -215,6 +218,21 @@ describe('描くループの予約', () => {
     expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
   });
 
+  it('Given 選ぶ計算が投げて退避した後 / When 新しい盤が届く / Then 同じ計算を繰り返さず、onFailure も 1 回のまま（退避した後は進めない）', () => {
+    const h = harness();
+    stepChoice.mockImplementationOnce(() => {
+      throw new Error('物理が投げた');
+    });
+    h.engine.setTrays([stageTray({ key: 'a', durationMs: 2200 })]);
+    h.flush();
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+    h.engine.setTrays([stageTray({ key: 'b', durationMs: 2200 })]);
+    expect(h.pending()).toBe(0);
+    h.flush();
+    expect(stepChoice).toHaveBeenCalledTimes(1);
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+  });
+
   it('Given 選び終えた直後の字の割り付けが投げる / When 1 フレーム進める / Then onFailure を呼び、予約を続けない', () => {
     const h = harness();
     stepChoice.mockImplementationOnce(() => ({ done: { kind: 'placed', pose: new Float32Array(14), topIndices: [0, 0] } }));
@@ -267,18 +285,43 @@ describe('計算の分け方（1 フレームの予算）', () => {
     return h;
   }
 
-  it('Given 計算が時間を食う端末 / When 選ぶ / Then 1 回の試行が複数のフレームに分かれ、1 フレームの計算は予算（8ms）を大きく超えない', () => {
+  /** 1 フレームを流し、そのフレームで進んだ計算の切れの数・偽の時計で測った 1 フレームの時間・試行が続いたか（途中の状態を返したか）を返す */
+  async function flushCounted(h: ReturnType<typeof harness>): Promise<{ slices: number; frameMs: number; continued: boolean }> {
+    const actual = await vi.importActual<typeof import('../src/stage/choose-roll')>('../src/stage/choose-roll');
+    let slices = 0;
+    let continued = false;
+    stepChoice.mockImplementationOnce((progress: chooseRoll.ChoiceProgress, input: chooseRoll.StepChoiceInput) => {
+      const result = actual.stepChoice(progress, {
+        ...input,
+        measureMs: (run) =>
+          input.measureMs(() => {
+            slices += 1;
+            return run();
+          }),
+      });
+      continued = 'next' in result;
+      return result;
+    });
+    const before = h.clock();
+    h.flush();
+    return { slices, frameMs: h.clock() - before, continued };
+  }
+
+  it('Given 計算が時間を食う端末 / When 選ぶ / Then 1 回の試行が複数のフレームに分かれ、1 フレームの計算は予算（COMPUTE.frameBudgetMs）を大きく超えず、予算が余っているあいだは同じフレームで続けて進む', async () => {
     const h = chooseSliced();
-    let frameCount = 0;
-    while (h.pending() > 0 && frameCount < 400) {
-      const before = stepChoice.mock.results.length;
-      h.flush();
-      frameCount += 1;
-      if (h.draws.at(-1)?.[0]?.pose !== null) break;
-      expect(stepChoice.mock.results.length - before, '1 フレームに stepChoice は 1 回').toBeLessThanOrEqual(1);
+    let continuedFrames = 0;
+    for (let frameCount = 0; h.pending() > 0 && frameCount < 400; frameCount++) {
+      const { slices, frameMs, continued } = await flushCounted(h);
+      if (!continued) break;
+      continuedFrames += 1;
+      // 時計は読むたびに 1ms 進む。予算が尽きるまで続けて進める（1 フレーム 1 切れに縮めない）
+      expect(slices, '予算の内で続けて進む切れの数').toBeGreaterThanOrEqual(COMPUTE.frameBudgetMs - 1);
+      expect(slices, '予算を超えて進まない').toBeLessThanOrEqual(COMPUTE.frameBudgetMs + 1);
+      // 1 フレームの時計の進み（読み取りの数 ≒ 予算 ＋ 数回）が予算を大きく超えない
+      expect(frameMs, '1 フレームの時間').toBeLessThanOrEqual(COMPUTE.frameBudgetMs + 4);
     }
-    // 1 フレームの予算は 8 回の読み取り（8ms）で尽きる。1 回の試行（10D6）は数十の切れなので、何フレームにも分かれる
-    expect(frameCount).toBeGreaterThan(3);
+    // 1 回の試行（10D6）は数十の切れなので、何フレームにも分かれる
+    expect(continuedFrames).toBeGreaterThan(3);
   });
 
   it('Given 試行の途中 / When 盤が外れる / Then 続きは進めない（選びかけを捨てる）', () => {
@@ -346,7 +389,7 @@ describe('再生の時刻', () => {
 });
 
 describe('覚えの片付け', () => {
-  it('Given 17 盤を順に選び終えた / When 表示中の盤が最も古い / Then 表示中の盤は選び直さず、同じ姿のまま', () => {
+  it('Given 覚えの上限（MAX_ENTRIES）を超える数の盤を順に選び終えた / When 表示中の盤が最も古い / Then 表示中の盤は選び直さず、同じ姿のまま', () => {
     const h = harness();
     const trays = (keys: readonly string[]): StageTray[] => keys.map((key, i) => stageTray({ key, slot: (i % 2) as 0 | 1, durationMs: 1000, elapsedMs: 1500 }));
     h.engine.setTrays(trays(['k0']));
@@ -354,8 +397,8 @@ describe('覚えの片付け', () => {
     h.flush();
     const pose0 = Array.from(h.draws.at(-1)?.[0]?.pose ?? []);
     expect(h.draws.length).toBe(first + 1);
-    // k0 を表示したまま、新しい盤を 17 個足す（置いた状態で出す盤は選び直さず入る）
-    for (let i = 1; i <= 17; i++) h.engine.setTrays(trays(['k0', `k${i}`]));
+    // k0 を表示したまま、新しい盤を上限より 1 つ多く足す（置いた状態で出す盤は選び直さず入る）
+    for (let i = 1; i <= MAX_ENTRIES + 1; i++) h.engine.setTrays(trays(['k0', `k${i}`]));
     h.engine.requestFrame();
     h.flush();
     expect(Array.from(h.draws.at(-1)?.[0]?.pose ?? [])).toEqual(pose0);

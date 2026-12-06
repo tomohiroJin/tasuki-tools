@@ -10,12 +10,32 @@ const css = ['src/index.css', 'src/input.css', 'src/result.css', 'src/stage.css'
 /** コメントを除いた CSS（説明の字を規則と取り違えない） */
 const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
+const LOW_SCREEN = '(width >= 64rem) and (height < 48rem)';
+
+/** 指した @media の中身（波括弧の対応で切り出す）。無ければ空文字 */
+function mediaBlock(source: string, query: string): string {
+  const start = source.indexOf(`@media ${query} {`);
+  if (start < 0) return '';
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1;
+    if (source[i] === '}') depth -= 1;
+    if (depth === 0) return source.slice(open + 1, i);
+  }
+  return '';
+}
+
 describe('余白の持ち主の約束（画面の CSS）', () => {
   it('Given ダイスの CSS / When 規則を読む / Then 縦の間は親の gap が持ち、子に縦の外側の余白（margin-block・margin-top・margin-bottom）を持たせない', () => {
     const rules = collectRules(css);
     // 例外は共通の見出しと中身の間の 2 つだけ（track-web と同じ理由で、部品層には置けない）。通常と、広い幅で高さが 48rem 未満のときの詰めた間（`index.css`）
     const withBlockMargin = rules.filter((rule) => /margin-(block|top|bottom)/.test(rule.body)).map((rule) => rule.selectors.join(', '));
     expect(withBlockMargin).toEqual(['.ui-room-header', '.ui-room-header']);
+    // 2 つ目（縦の余白を詰める規則）は、低い画面の @media の中にある（外に書くと、通常の画面でも詰まる）
+    const inLow = collectRules(mediaBlock(read('src/index.css').replace(/\/\*[\s\S]*?\*\//g, ''), LOW_SCREEN)).filter((rule) => /margin-(block|top|bottom)/.test(rule.body));
+    expect(inLow.map((rule) => rule.selectors.join(', '))).toEqual(['.ui-room-header']);
+    expect(inLow[0]?.body).toMatch(/margin-block-end:\s*var\(--space-3\);/);
     // `margin` の一括は 0 へ戻す形だけ（要素層の既定を消す）
     const shorthand = rules.flatMap((rule) => [...rule.body.matchAll(/(?:^|[;\s])margin:\s*([^;]+);/g)].map((m) => m[1]));
     expect(new Set(shorthand)).toEqual(new Set(['0']));
