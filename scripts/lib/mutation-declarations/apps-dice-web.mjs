@@ -204,7 +204,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3887,
-    label: "「いろちがいで足す」の読み上げの名前を、見える字（色ちがいで足す）を含まない言い方にする",
+    label: "「色ちがいで足す」の読み上げの名前を、見える字（色ちがいで足す）を含まない言い方にする",
     patch: "m3887-dice-input-variant-label-without-visible-text.patch",
     pkg: "apps/dice-web",
     tests: ["tests/roll-form.test.tsx"],
