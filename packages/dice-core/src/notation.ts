@@ -8,7 +8,7 @@ import { err, type Result } from "neverthrow";
 import type { DiceError } from "./errors.js";
 import { MAX_NOTATION_LENGTH } from "./limits.js";
 import { validateSpec } from "./spec.js";
-import { DICE_COLORS, type DiceSides, type RollSpec } from "./types.js";
+import { AUTO_COLOR, type DiceSides, type RollSpec } from "./types.js";
 
 const TERM = "[0-9]*D[0-9]+";
 /** 項を `+` でつなぎ、末尾に修正値を 1 つまで。 */
@@ -25,16 +25,13 @@ export function parseNotation(text: string): Result<RollSpec, DiceError> {
   if (m === null) return invalid();
 
   const terms: RollSpec["terms"][number][] = [];
-  for (const [i, part] of (m[1] ?? "").split("+").entries()) {
+  for (const part of (m[1] ?? "").split("+")) {
     const [countText = "", sidesText = ""] = part.split("D");
     const count = countText === "" ? 1 : Number(countText);
     const sides = Number(sidesText);
     if (!Number.isSafeInteger(count) || !Number.isSafeInteger(sides)) return invalid();
-    terms.push({
-      count,
-      sides: sides as DiceSides,
-      color: DICE_COLORS[i % DICE_COLORS.length] ?? "ruby",
-    });
+    // 記法に色は無いので、どの項もおまかせ（1 個ずつ色が変わる。割り振りは `assignDiceColors`）
+    terms.push({ count, sides: sides as DiceSides, color: AUTO_COLOR });
   }
 
   let modifier = 0;

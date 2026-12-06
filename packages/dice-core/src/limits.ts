@@ -11,7 +11,7 @@ export const MAX_MODIFIER_ABS = 999;
 /** ルームに残す振りの履歴の件数。 */
 export const LOG_LIMIT = 50;
 /** 画面に同時に出すダイスの数（盤の合計）。D100 は 2 個と数える（`physicalCountOf` と同じ数え方）。 */
-export const MAX_STAGE_DICE = 20;
+export const MAX_STAGE_DICE = 10;
 /** 記法の文字列の長さの上限。これを超えたら読まずに拒む。 */
 export const MAX_NOTATION_LENGTH = 64;
 /** `dice.reveal` の `rollId` の長さの上限。巨大な文字列を検証の前に落とす。 */

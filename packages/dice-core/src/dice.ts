@@ -7,7 +7,7 @@
 import { err, ok, type Result } from "neverthrow";
 import type { DiceError } from "./errors.js";
 import { LOG_LIMIT } from "./limits.js";
-import { physicalCountOf, rollDurationMs, validateSpec } from "./spec.js";
+import { assignDiceColors, physicalCountOf, rollDurationMs, validateSpec } from "./spec.js";
 import type { DiceColor, DiceSides, RollSpec } from "./types.js";
 
 export interface RolledDie {
@@ -77,12 +77,14 @@ export function roll(
   const previous = [...s.rolls].reverse().find((r) => r.by.id === input.by.id);
   if (previous !== undefined && isRolling(previous, input.now)) return fail("DICE_STILL_ROLLING");
 
+  // おまかせの項は、振りの中の通し番号で 1 個ずつ具体的な色にする（配るダイスはいつも具体的な色を持つ）
+  const colors = assignDiceColors(spec.terms);
   const dice: RolledDie[] = [];
   for (const t of spec.terms) {
     for (let i = 0; i < t.count; i++) {
       const value = drawDie(input.randomInt, t.sides);
       if (value === undefined) return fail("DICE_INVALID_RANDOM");
-      dice.push({ sides: t.sides, color: t.color, value });
+      dice.push({ sides: t.sides, color: colors[dice.length] ?? "ruby", value });
     }
   }
 

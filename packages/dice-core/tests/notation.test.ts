@@ -1,9 +1,9 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
-  DICE_COLORS,
   DICE_SIDES,
   MAX_NOTATION_LENGTH,
+  TERM_COLORS,
   formatExpr,
   parseNotation,
   validateSpec,
@@ -16,12 +16,12 @@ const codeOf = (text: string): string | undefined => {
 };
 
 describe("parseNotation の例示", () => {
-  it("2D6+1D4+2 を読む（色は先頭から割り当てる）", () => {
+  it("2D6+1D4+2 を読む（色はどの項もおまかせ）", () => {
     const r = parseNotation("2D6+1D4+2");
     expect(r._unsafeUnwrap()).toEqual({
       terms: [
-        { count: 2, sides: 6, color: "ruby" },
-        { count: 1, sides: 4, color: "sapphire" },
+        { count: 2, sides: 6, color: "auto" },
+        { count: 1, sides: 4, color: "auto" },
       ],
       modifier: 2,
     });
@@ -43,12 +43,6 @@ describe("parseNotation の例示", () => {
       expect(Object.is(spec.modifier, 0)).toBe(true);
       expect(formatExpr(spec)).toBe("1D20");
     }
-  });
-
-  it("7 項目で色は先頭へ戻る", () => {
-    const r = parseNotation("1D4+1D4+1D4+1D4+1D4+1D4+1D4")._unsafeUnwrap();
-    expect(r.terms[6]?.color).toBe("ruby");
-    expect(r.terms[5]?.color).toBe("clear");
   });
 
   it("上限ちょうど（5D100・10D6）は通る", () => {
@@ -96,7 +90,7 @@ describe("parseNotation の性質", () => {
   const termArb = fc.record({
     count: fc.integer({ min: 1, max: 5 }),
     sides: fc.constantFrom(...DICE_SIDES),
-    color: fc.constantFrom(...DICE_COLORS),
+    color: fc.constantFrom(...TERM_COLORS),
   });
   const specArb = fc.record({
     terms: fc.array(termArb, { minLength: 1, maxLength: 3 }),

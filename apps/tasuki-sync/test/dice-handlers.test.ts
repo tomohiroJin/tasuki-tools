@@ -236,6 +236,22 @@ describe("振る", () => {
     expect(h.dices.get(ROOM)?.rolls).toHaveLength(1);
   });
 
+  it("おまかせ（auto）の項は 1 個ずつ違う色で全員へ配られる。伏せた振りでも、他人には色が見え、出目は見えない", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+
+    // When
+    await h.handle("a-1", { command: "dice.roll", terms: [{ count: 3, sides: 6, color: "auto" }], modifier: 0, secret: true });
+
+    // Then
+    const vb = lastView(h, "b-1");
+    expect(vb.rolls[0]?.dice.map((d) => d.color)).toEqual(["ruby", "sapphire", "emerald"]);
+    expect(vb.rolls[0]?.dice.every((d) => !("value" in d))).toBe(true);
+    expect(lastView(h, "a-1").rolls[0]?.dice.map((d) => d.color)).toEqual(["ruby", "sapphire", "emerald"]);
+  });
+
   it("同じ人が転がっている間にもう一度振ると DICE_STILL_ROLLING。別の人は通り、ログは届いた順", async () => {
     // Given
     const h = setup();

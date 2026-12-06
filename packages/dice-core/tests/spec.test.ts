@@ -6,16 +6,17 @@ import {
   MAX_PHYSICAL_DICE,
   MAX_STAGE_DICE,
   MAX_TERMS,
+  assignDiceColors,
   formatExpr,
   physicalCountOf,
   rollDurationMs,
   validateSpec,
-  type DiceColor,
   type DiceSides,
   type RollSpec,
+  type TermColor,
 } from "../src/index.js";
 
-const term = (count: number, sides: DiceSides, color: DiceColor = "ruby") => ({
+const term = (count: number, sides: DiceSides, color: TermColor = "ruby") => ({
   count,
   sides,
   color,
@@ -33,7 +34,36 @@ describe("上限の値", () => {
     expect(MAX_PHYSICAL_DICE).toBe(10);
     expect(MAX_TERMS).toBe(10);
     expect(MAX_MODIFIER_ABS).toBe(999);
-    expect(MAX_STAGE_DICE).toBe(20);
+    expect(MAX_STAGE_DICE).toBe(10);
+  });
+});
+
+describe("assignDiceColors", () => {
+  it("おまかせは 1 個ずつ DICE_COLORS の順に回り、色の数を超えたら最初へ戻る", () => {
+    const colors = assignDiceColors([{ count: 7, color: "auto" }]);
+    expect(colors).toEqual(["ruby", "sapphire", "emerald", "amethyst", "amber", "clear", "ruby"]);
+  });
+
+  it("選んだ色の項はそのまま・おまかせの通し番号は選んだ項のダイスも数える", () => {
+    expect(
+      assignDiceColors([
+        { count: 1, color: "auto" },
+        { count: 2, color: "clear" },
+        { count: 2, color: "auto" },
+      ]),
+    ).toEqual(["ruby", "clear", "clear", "amethyst", "amber"]);
+  });
+
+  it("項が無ければ空・個数ぶんだけ返す", () => {
+    expect(assignDiceColors([])).toEqual([]);
+    expect(assignDiceColors([{ count: 3, color: "sapphire" }])).toHaveLength(3);
+  });
+});
+
+describe("項の色の検証", () => {
+  it("おまかせ（auto）は通り、知らない色は DICE_INVALID_COLOR", () => {
+    expect(codeOf(specOf([term(2, 6, "auto")]))).toBeUndefined();
+    expect(codeOf(specOf([term(2, 6, "pink" as unknown as TermColor)]))).toBe("DICE_INVALID_COLOR");
   });
 });
 
@@ -122,7 +152,7 @@ describe("validateSpec", () => {
   });
 
   it("色が一覧に無ければ DICE_INVALID_COLOR", () => {
-    expect(codeOf(specOf([{ count: 1, sides: 6, color: "pink" as DiceColor }]))).toBe(
+    expect(codeOf(specOf([{ count: 1, sides: 6, color: "pink" as TermColor }]))).toBe(
       "DICE_INVALID_COLOR",
     );
   });

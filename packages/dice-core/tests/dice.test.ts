@@ -75,6 +75,26 @@ describe("roll", () => {
     expect(Object.keys(s.rolls[0]!.spec.terms[0]!).sort()).toEqual(["color", "count", "sides"]);
   });
 
+  it("おまかせの項は 1 個ずつ色が変わり、配られるダイスは具体的な色を持つ（式にはおまかせのまま残る）", () => {
+    const auto: RollSpec = { terms: [{ count: 3, sides: 6, color: "auto" }], modifier: 0 };
+    const s = mustRoll(INITIAL_DICE_STATE, { spec: auto, values: [0, 1, 2] });
+    expect(s.rolls[0]!.dice.map((d) => d.color)).toEqual(["ruby", "sapphire", "emerald"]);
+    expect(s.rolls[0]!.spec.terms[0]!.color).toBe("auto");
+  });
+
+  it("色を選んだ項はその色のまま・おまかせの項は通し番号で色が決まる（選んだ項のダイスも数える）", () => {
+    const spec: RollSpec = {
+      terms: [
+        { count: 2, sides: 6, color: "amber" },
+        { count: 2, sides: 4, color: "auto" },
+        { count: 1, sides: 100, color: "auto" },
+      ],
+      modifier: 0,
+    };
+    const s = mustRoll(INITIAL_DICE_STATE, { spec });
+    expect(s.rolls[0]!.dice.map((d) => d.color)).toEqual(["amber", "amber", "emerald", "amethyst", "amber"]);
+  });
+
   it("入力の状態は変えない", () => {
     const before = JSON.stringify(INITIAL_DICE_STATE);
     mustRoll(INITIAL_DICE_STATE);
