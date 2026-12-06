@@ -11,9 +11,9 @@
 diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
 --- a/apps/dice-web/src/input/draft.ts
 +++ b/apps/dice-web/src/input/draft.ts
-@@ -110,7 +110,7 @@
+@@ -153,7 +153,7 @@
    if (term === undefined || variantBlockOf(draft, termIndex) !== null) return draft;
-   const added: Term = { count: 1, sides: term.sides, color: nextVariantColor(draft, term.sides) };
+   const added: Term = { count: 1, sides: term.sides, color: nextVariantColor(draft, termIndex) };
    const terms = draft.spec.terms;
 -  return withTerms(draft, [...terms.slice(0, termIndex + 1), added, ...terms.slice(termIndex + 1)]);
 +  return withTerms(draft, [...terms, added]);

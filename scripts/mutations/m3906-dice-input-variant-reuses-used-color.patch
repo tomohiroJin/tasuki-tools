@@ -9,15 +9,12 @@
 #       git apply scripts/mutations/m3906-*.patch
 # 復元: git apply -R scripts/mutations/m3906-*.patch
 diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
-index 88cea64b..fd04c1bc 100644
 --- a/apps/dice-web/src/input/draft.ts
 +++ b/apps/dice-web/src/input/draft.ts
-@@ -139,7 +139,7 @@ export function nextVariantColor(draft: Draft, sides: DiceSides): DiceColor {
-   }
-   const remembered = draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
+@@ -134,5 +134,6 @@ export function nextVariantColor(draft: Draft, termIndex: number): DiceColor {
    // 色ちがいは具体的な色を足す（おまかせを足しても、ただ同じ項が増えるだけ）
--  if (remembered !== undefined && remembered !== AUTO_COLOR && !used.includes(remembered)) return remembered;
+   const candidates: readonly DiceColor[] = remembered !== undefined && remembered !== AUTO_COLOR ? [remembered, ...DICE_COLORS] : DICE_COLORS;
 +  if (remembered !== undefined && remembered !== AUTO_COLOR) return remembered;
-   return DICE_COLORS.find((c) => !used.includes(c)) ?? DICE_COLORS[0];
- }
- 
+   let best: DiceColor = DICE_COLORS[0];
+   let bestOverlap = Number.POSITIVE_INFINITY;
+   for (const color of candidates) {

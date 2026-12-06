@@ -9,15 +9,13 @@
 #       git apply scripts/mutations/m3905-*.patch
 # 復元: git apply -R scripts/mutations/m3905-*.patch
 diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
-index 88cea64b..e54c6294 100644
 --- a/apps/dice-web/src/input/draft.ts
 +++ b/apps/dice-web/src/input/draft.ts
-@@ -137,7 +137,7 @@ export function nextVariantColor(draft: Draft, sides: DiceSides): DiceColor {
-       if (t.sides === sides && color !== undefined) used.push(color);
-     }
-   }
--  const remembered = draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
-+  const remembered = draft.faceColors[sides]?.[0];
+@@ -131,6 +131,6 @@ export function nextVariantColor(draft: Draft, termIndex: number): DiceColor {
+   const terms = draft.spec.terms;
+   const sides = terms[termIndex]?.sides;
+-  const remembered = sides === undefined ? undefined : draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
++  const remembered = sides === undefined ? undefined : draft.faceColors[sides]?.[0];
    // 色ちがいは具体的な色を足す（おまかせを足しても、ただ同じ項が増えるだけ）
-   if (remembered !== undefined && remembered !== AUTO_COLOR && !used.includes(remembered)) return remembered;
-   return DICE_COLORS.find((c) => !used.includes(c)) ?? DICE_COLORS[0];
+   const candidates: readonly DiceColor[] = remembered !== undefined && remembered !== AUTO_COLOR ? [remembered, ...DICE_COLORS] : DICE_COLORS;
+   let best: DiceColor = DICE_COLORS[0];
