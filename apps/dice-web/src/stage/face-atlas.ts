@@ -29,6 +29,8 @@ export interface AtlasContext {
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
   stroke(): void;
+  arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
+  fill(): void;
   save(): void;
   restore(): void;
   translate(x: number, y: number): void;
@@ -43,6 +45,11 @@ export interface AtlasStyle {
   readonly outline: string;
   /** `font` の書体の並び（`--font-display` を実行時に読んだもの、または読み込めなかったときの代わり） */
   readonly fontFamily: string;
+  /**
+   * 札（透きとおったダイス用）。格子の地は塗らず（透明のまま。ダイスのガラスが見える）、数字ごとに**透けない下地の円**を `background` で塗ってから字を描く。
+   * 字と下地のコントラスト比は、`background` を決める側（`facePaintFor`）が保つ。
+   */
+  readonly plate?: boolean;
 }
 
 /** 字の太さ（Fraunces 600） */
@@ -51,6 +58,8 @@ const FONT_WEIGHT = 600;
 const TEXT_RATIO = 0.62;
 /** 縁の太さ: 字の大きさに対する割合 */
 const OUTLINE_RATIO = 0.08;
+/** 札の下地の円の余白: 字の大きさに対する割合 */
+const PLATE_MARGIN_RATIO = 0.12;
 
 /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */
 export function atlasSize(kind: ShapeKind, cellPx: number): { readonly width: number; readonly height: number } {
@@ -65,6 +74,14 @@ function drawText(ctx: AtlasContext, text: string, underline: boolean, x: number
   if (width > maxWidth && width > 0) {
     size = (size * maxWidth) / width;
     ctx.font = `${FONT_WEIGHT} ${size}px ${style.fontFamily}`;
+  }
+  if (style.plate === true) {
+    // 字の外接に、字の大きさの 12% の余白を足した円（透けない下地）。面の内接円に収まる大きさに縮めた字の外側に描く
+    const radius = Math.hypot(Math.min(width, maxWidth) / 2, size * 0.4) + size * PLATE_MARGIN_RATIO;
+    ctx.fillStyle = style.background;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.lineWidth = Math.max(1, size * OUTLINE_RATIO);
   ctx.strokeStyle = style.outline;
@@ -118,8 +135,11 @@ export function drawAtlas(ctx: AtlasContext, kind: ShapeKind, texts: readonly Fa
   const cells = faceCells(kind);
   const { width, height } = atlasSize(kind, cellPx);
   const { cols } = atlasGrid(cells.length);
-  ctx.fillStyle = style.background;
-  ctx.fillRect(0, 0, width, height);
+  // 札のときは地を塗らない（透明のまま）。それ以外は、格子ぜんぶをダイスの色で塗る
+  if (style.plate !== true) {
+    ctx.fillStyle = style.background;
+    ctx.fillRect(0, 0, width, height);
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';

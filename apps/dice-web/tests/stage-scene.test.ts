@@ -1,8 +1,8 @@
 /**
  * 場面の組み立て（#725 3D の Task 6）。WebGL を作らず（three の部品を組むだけ）、
- * **伏せた札の面に何も貼らないこと**・品質ごとの材質・資源の後片付けを見る。
+ * **伏せた札の面に何も貼らないこと**・見た目（ふつう・クリスタル・軽い）ごとの材質・資源の後片付けを見る。
  */
-import { Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Texture, type Material } from 'three';
+import { Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Texture, type Material } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { boardFor } from '../src/stage/board';
 import type { TrayLabels } from '../src/stage/face-labels';
@@ -72,7 +72,7 @@ const diceMeshes = (scene: ReturnType<typeof createTrayScene>): Mesh[] => {
 describe('createTrayScene', () => {
   it('Given 値が null の札（labels none） / When ダイスを足す / Then 格子を引かず、どの材質にもテクスチャが無い', () => {
     const atlasFor = vi.fn(() => new Texture());
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+    const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }, atlasFor));
     expect(atlasFor).not.toHaveBeenCalled();
     const meshes = diceMeshes(scene);
@@ -84,7 +84,7 @@ describe('createTrayScene', () => {
 
   it('Given 値つきの札（labels） / When ダイスを足す / Then ダイスごとに格子を 1 枚引き、平らな面の材質だけに貼る（色は白）', () => {
     const atlasFor = vi.fn(() => new Texture());
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+    const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
     scene.addDice(build(labelsFor6, atlasFor));
     expect(atlasFor).toHaveBeenCalledTimes(2);
     const calls = atlasFor.mock.calls as unknown as [ShapeKind, unknown, { css: string }][];
@@ -99,20 +99,93 @@ describe('createTrayScene', () => {
   });
 
   it('Given 同じ場面に 2 度ダイスを足す / When addDice / Then 2 度目は無視する（描き直しで姿・字を変えない）', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+    const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));
     scene.addDice(build(labelsFor6));
     expect(diceMeshes(scene)).toHaveLength(2);
     expect(scene.hasDice).toBe(true);
   });
 
-  it('Given crystal / When 材質を見る / Then 透過のある物理材質で、影を落とす', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+  it('Given standard / When 材質を見る / Then 透過 0.4 の物理材質で、影を落とす（前の既定のまま）', () => {
+    const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));
     const mesh = diceMeshes(scene)[0] as Mesh;
     expect((mesh.material as Material[])[0]).toBeInstanceOf(MeshPhysicalMaterial);
-    expect(((mesh.material as MeshPhysicalMaterial[])[0] as MeshPhysicalMaterial).transmission).toBeGreaterThan(0);
+    expect(((mesh.material as MeshPhysicalMaterial[])[0] as MeshPhysicalMaterial).transmission).toBe(0.4);
     expect(mesh.castShadow).toBe(true);
+  });
+
+  describe('クリスタル（透きとおったガラス）', () => {
+    const glassOf = (mesh: Mesh): MeshPhysicalMaterial => (mesh.material as MeshPhysicalMaterial[])[0] as MeshPhysicalMaterial;
+    /** ガラスのダイス本体（材質が物理材質のもの）と、数字の札（基本の材質のもの） */
+    const split = (scene: ReturnType<typeof createTrayScene>): { bodies: Mesh[]; plates: Mesh[] } => {
+      const all = diceMeshes(scene);
+      return { bodies: all.filter((m) => (m.material as Material[])[0] instanceof MeshPhysicalMaterial), plates: all.filter((m) => !((m.material as Material[])[0] instanceof MeshPhysicalMaterial)) };
+    };
+
+    it('Given 数字の無い札 / When ダイスを足す / Then 透過 1 のガラスで、色は白・ダイスの色は吸収の色（ふつうの 0.4 より透ける）。札の面は無い', () => {
+      const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+      scene.addDice(build({ kind: 'none' }));
+      const { bodies, plates } = split(scene);
+      expect(bodies).toHaveLength(2);
+      expect(plates).toHaveLength(0);
+      const [flat, edge] = bodies[0]!.material as MeshPhysicalMaterial[];
+      expect(flat!.transmission).toBe(1);
+      expect(flat!.color.getHex()).toBe(0xffffff);
+      expect(flat!.attenuationColor.getHex()).toBe(0xe0405a);
+      expect(flat!.map).toBeNull();
+      expect(edge!.map).toBeNull();
+      expect(glassOf(bodies[1]!).attenuationColor.getHex()).toBe(0x4a7fe0);
+      expect(bodies[0]!.castShadow).toBe(true);
+    });
+
+    it('Given 値つきの札 / When ダイスを足す / Then ガラスには数字を貼らず、同じ形の札の面に数字の格子を貼る（札は透明を使い、稜と角の群は見えない）', () => {
+      const atlasFor = vi.fn(() => new Texture());
+      const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+      scene.addDice(build(labelsFor6, atlasFor));
+      expect(atlasFor).toHaveBeenCalledTimes(2);
+      const { bodies, plates } = split(scene);
+      expect(bodies).toHaveLength(2);
+      expect(plates).toHaveLength(2);
+      for (const body of bodies) for (const material of body.material as MeshPhysicalMaterial[]) expect(material.map).toBeNull();
+      for (const plate of plates) {
+        const [flat, edge] = plate.material as MeshBasicMaterial[];
+        expect(flat!.map).not.toBeNull();
+        expect(flat!.transparent).toBe(true);
+        expect(flat!.depthWrite).toBe(false);
+        expect(edge!.visible).toBe(false);
+        expect(plate.castShadow).toBe(false);
+        expect(plate.scale.x).toBeGreaterThan(1);
+        expect(plate.scale.x).toBeLessThan(1.01);
+      }
+    });
+
+    it('Given 札のあるダイス / When applyPose / Then 札の面もダイスと同じ位置・向きに付いてくる', () => {
+      const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+      scene.addDice(build(labelsFor6));
+      const pose = new Float32Array(2 * RECORD.floatsPerDie);
+      pose.set([1, 2, 3, 0, 0, 0, 1, -1, 0.5, 2, 0, 1, 0, 0]);
+      scene.applyPose(pose);
+      const { bodies, plates } = split(scene);
+      expect(plates[0]!.position.toArray()).toEqual(bodies[0]!.position.toArray());
+      expect(plates[1]!.quaternion.y).toBe(1);
+    });
+
+    it('Given 場面を解く / When dispose / Then 札の材質も 1 度ずつ解かれ、格子のテクスチャは解かない', () => {
+      const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+      const texture = new Texture();
+      const textureDispose = vi.spyOn(texture, 'dispose');
+      scene.addDice(build(labelsFor6, vi.fn(() => texture)));
+      const materials = new Set<Material>();
+      scene.scene.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) materials.add(m);
+      });
+      const spies = [...materials].map((m) => vi.spyOn(m, 'dispose'));
+      scene.dispose();
+      for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
+      expect(textureDispose).not.toHaveBeenCalled();
+    });
   });
 
   it('Given lite / When 材質を見る / Then 透過なしの半透明の材質で、影の地図は無く、ダイスの下に暗い丸', () => {
@@ -128,7 +201,7 @@ describe('createTrayScene', () => {
   });
 
   it('Given 記録 1 コマ / When applyPose / Then ダイスの位置と向きが入る', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+    const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));
     const pose = new Float32Array(2 * RECORD.floatsPerDie);
     pose.set([1, 2, 3, 0, 0, 0, 1, -1, 0.5, 2, 0, 1, 0, 0]);
@@ -139,7 +212,7 @@ describe('createTrayScene', () => {
   });
 
   it('Given 空の盤（ダイス無し） / When applyPose・fit / Then 落ちず、カメラは盤の上手前', () => {
-    const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+    const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
     expect(scene.hasDice).toBe(false);
     scene.applyPose(new Float32Array(14));
     scene.fit({ width: 800, height: 600 });
@@ -150,7 +223,7 @@ describe('createTrayScene', () => {
 
   it('Given 場面 / When dispose / Then 場面の材質は全部解かれ、場面の外の形・テクスチャは解かない', () => {
     const shared = assets();
-    const scene = createTrayScene(shared, settingsOf('crystal'), tokens, boardFor(2));
+    const scene = createTrayScene(shared, settingsOf('standard'), tokens, boardFor(2));
     const texture = new Texture();
     const textureDispose = vi.spyOn(texture, 'dispose');
     scene.addDice(build(labelsFor6, vi.fn(() => texture)));

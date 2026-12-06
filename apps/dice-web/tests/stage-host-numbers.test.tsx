@@ -7,7 +7,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FALLBACK_NOTES, QUALITY_LITE_LABEL } from '../src/copy-stage';
+import { FALLBACK_NOTES, QUALITY_LABEL } from '../src/copy-stage';
 import { HIDDEN_VALUE, PENDING_VALUE, STAGE_LABEL } from '../src/copy-result';
 import { StageHost } from '../src/stage/StageHost';
 import type { DiceStage3DProps } from '../src/stage/DiceStage3D';
@@ -100,7 +100,7 @@ describe('数字の盤になる場面（3D の塊を読みに行かない）', (
   it('Given 数字の盤 / When 見る / Then 品質の切り替えは無い', () => {
     webgl2 = false;
     render(<StageHost {...props()} />);
-    expect(screen.queryByLabelText(QUALITY_LITE_LABEL)).toBeNull();
+    expect(screen.queryByLabelText(QUALITY_LABEL)).toBeNull();
   });
 
   it('Given 数字の盤 / When 受けた trays と layout / Then そのまま NumbersStage に渡す（区画を自分で決めない）', () => {

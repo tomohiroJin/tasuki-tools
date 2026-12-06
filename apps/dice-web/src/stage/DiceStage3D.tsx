@@ -36,7 +36,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   const [size, setSize] = useState({ width: 0, height: 0 });
   const handleRef = useRef<RendererHandle | null>(null);
   const settings = settingsOf(quality);
-  // canvas と、それを作ったときの設定を組で持つ。品質が変わると canvas ごと替わる（この参照も品質が変わるときだけ変わる）
+  // canvas と、それを作ったときの設定を組で持つ。見た目が変わると canvas ごと替わる（この参照も品質が変わるときだけ変わる）
   const attachCanvas = useCallback(
     (element: HTMLCanvasElement | null): void => {
       setSurface(element === null ? null : { canvas: element, settings });
@@ -47,7 +47,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   const tokenSet = useStageTokens(boardRef, onRenderFailed);
   const tokens = tokenSet === null ? null : tokenSet.tokens;
   const gapPx = tokenSet === null ? 0 : tokenSet.gapPx;
-  const faces = useFaceTextures(tokens, settings.labelPx);
+  const faces = useFaceTextures(tokens, settings.labelPx, settings.plates);
 
   const rects = useMemo<readonly SlotRect[]>(() => slotRects({ width: size.width, height: size.height, gap: gapPx, layout }), [size.width, size.height, gapPx, layout]);
   const rectsRef = useRef(rects);

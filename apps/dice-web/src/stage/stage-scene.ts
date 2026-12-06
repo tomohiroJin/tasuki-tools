@@ -41,9 +41,20 @@ import { BOARD, CAMERA, RECORD, RENDER } from './stage-params';
 /** ライトの強さ（物理の単位。環境の地図が主で、これは影と陰の向きを足す） */
 const LIGHT = { key: 2.4, ambient: 0.55, keyPosition: [4, 10, 6] as const, shadowSpan: 12 } as const;
 
-/** 材質の定数（色ではない数。クリスタル版・軽量版） */
+/** 材質の定数（色ではない数。ふつう・クリスタル・軽い） */
 const MATERIAL = {
-  crystal: { transmission: 0.4, roughness: 0.08, ior: 1.5, thickness: 0.8 },
+  standard: { transmission: 0.4, roughness: 0.08, ior: 1.5, thickness: 0.8 },
+  /**
+   * 透きとおったガラス。透過 1（中が抜けて、床や隣のダイスが見える）・色は体積の吸収（`attenuationColor`。ダイスの色を、厚みを通るほど濃く）で付ける
+   * （面の色は白のまま。色を面に掛けると、透過した光が濁る）。映り込みを強めて、角に光を乗せる。
+   * 数字の札（`plate`）は、同じ形を 0.4% 外へふくらませた別の面に、透けない下地の円と字だけを描いて重ねる（ガラスの面は透けたまま）。
+   */
+  glass: {
+    physical: { transmission: 1, roughness: 0.04, ior: 1.5, thickness: 1, attenuationDistance: 0.9 },
+    flatEnvIntensity: 1.4,
+    edgeEnvIntensity: 2.4,
+    plateScale: 1.004,
+  },
   lite: { roughness: 0.3, opacity: 0.9 },
   /** ダイスの下の暗い丸の半径と濃さ（軽量版） */
   blob: { radius: 0.62, opacity: 0.32 },
@@ -111,9 +122,14 @@ export interface TrayScene {
   dispose(): void;
 }
 
+/** 透きとおったガラス（クリスタル）。面の色は白で、色は体積の吸収で付ける */
+function glassMaterial(color: number, envMap: Texture | null, envMapIntensity: number): Material {
+  return new MeshPhysicalMaterial({ color: 0xffffff, attenuationColor: new Color(color), envMap, envMapIntensity, metalness: 0, ...MATERIAL.glass.physical });
+}
+
 function diceMaterial(settings: RenderSettings, color: number, map: Texture | null, envMap: Texture | null, envMapIntensity: number): Material {
   if (settings.transmission) {
-    return new MeshPhysicalMaterial({ color, map, envMap, envMapIntensity, metalness: 0, ...MATERIAL.crystal });
+    return new MeshPhysicalMaterial({ color, map, envMap, envMapIntensity, metalness: 0, ...MATERIAL.standard });
   }
   return new MeshStandardMaterial({ color, map, envMap, envMapIntensity, metalness: 0, transparent: true, ...MATERIAL.lite });
 }
@@ -163,6 +179,8 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
   const dice = new Group();
   scene.add(dice);
   const meshes: Mesh[] = [];
+  /** 数字の札の面（クリスタルのときだけ。ダイスごと。数字の無い札は `null`） */
+  const plates: (Mesh | null)[] = [];
   const blobs: Mesh[] = [];
   let added = false;
 
@@ -180,10 +198,32 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         // 数字は `labels` のときだけ貼る。`none`（伏せた札）は色だけで、どの面にも何も貼らない
         const texts = build.labels.kind === 'labels' ? build.labels.perDie[i] : undefined;
         const map = texts === undefined ? null : build.atlasFor(die.kind, texts, color);
-        // 数字の格子はダイスの色を地に持つので、貼る面の材質の色は白にする
-        const flat = bag.add(diceMaterial(settings, map === null ? color.value : 0xffffff, map, assets.envMap, RENDER.flatEnvIntensity));
-        const edge = bag.add(diceMaterial(settings, color.value, null, assets.envMap, RENDER.edgeEnvIntensity));
-        const mesh = new Mesh(assets.geometryFor(die.kind), [flat, edge]);
+        const geometry = assets.geometryFor(die.kind);
+        let mesh: Mesh;
+        if (settings.glass) {
+          // 透きとおったガラス。数字は別の面（札）に描き、ガラスの面そのものは数字の有無によらず透けたまま
+          const flat = bag.add(glassMaterial(color.value, assets.envMap, MATERIAL.glass.flatEnvIntensity));
+          const edge = bag.add(glassMaterial(color.value, assets.envMap, MATERIAL.glass.edgeEnvIntensity));
+          mesh = new Mesh(geometry, [flat, edge]);
+          if (map !== null) {
+            // 面の群は [平らな面, 稜と角]。札は平らな面にだけ重ね、稜と角の群は描かない
+            const plate = new Mesh(geometry, [
+              bag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+              bag.add(new MeshBasicMaterial({ visible: false })),
+            ]);
+            plate.scale.setScalar(MATERIAL.glass.plateScale);
+            dice.add(plate);
+            plates.push(plate);
+          } else {
+            plates.push(null);
+          }
+        } else {
+          // 数字の格子はダイスの色を地に持つので、貼る面の材質の色は白にする
+          const flat = bag.add(diceMaterial(settings, map === null ? color.value : 0xffffff, map, assets.envMap, RENDER.flatEnvIntensity));
+          const edge = bag.add(diceMaterial(settings, color.value, null, assets.envMap, RENDER.edgeEnvIntensity));
+          mesh = new Mesh(geometry, [flat, edge]);
+          plates.push(null);
+        }
         mesh.castShadow = settings.shadows;
         dice.add(mesh);
         meshes.push(mesh);
@@ -204,6 +244,11 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         if (o + RECORD.floatsPerDie > pose.length) return;
         mesh.position.set(pose[o] as number, pose[o + 1] as number, pose[o + 2] as number);
         mesh.quaternion.set(pose[o + 3] as number, pose[o + 4] as number, pose[o + 5] as number, pose[o + 6] as number);
+        const plate = plates[i];
+        if (plate !== null && plate !== undefined) {
+          plate.position.copy(mesh.position);
+          plate.quaternion.copy(mesh.quaternion);
+        }
         blobs[i]?.position.set(pose[o] as number, 0.02, pose[o + 2] as number);
       });
     },

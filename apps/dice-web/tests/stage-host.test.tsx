@@ -7,7 +7,7 @@
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FALLBACK_NOTES, QUALITY_LITE_LABEL } from '../src/copy-stage';
+import { FALLBACK_NOTES, QUALITY_LABEL } from '../src/copy-stage';
 import { STAGE_LABEL } from '../src/copy-result';
 import { STAGE_QUALITY_KEY } from '../src/storage/stage-quality';
 import { StageHost } from '../src/stage/StageHost';
@@ -73,39 +73,63 @@ describe('3D が出る場面', () => {
     expect(spy.imports).toBe(1);
     expect(threeDProps().trays).toBe(p.trays);
     expect(threeDProps().layout).toBe('pair');
-    expect(threeDProps().quality).toBe('crystal');
+    expect(threeDProps().quality).toBe('standard');
     // 数字の盤の理由は出さない
     expect(document.body.textContent).not.toContain('数字だけで表示');
   });
 
-  it('Given 3D が出ている / When 描く / Then 軽量版の切り替えがあり、外れている', async () => {
+  it('Given 3D が出ている / When 描く / Then 見た目の選択は 3 つ（ふつう・クリスタル・軽い）で、「ふつう」を選んでいる', async () => {
     render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');
-    expect(screen.getByLabelText(QUALITY_LITE_LABEL)).not.toBeChecked();
+    const select = screen.getByLabelText(QUALITY_LABEL) as HTMLSelectElement;
+    expect(select.value).toBe('standard');
+    expect([...select.options].map((option) => option.textContent)).toEqual(['ふつう', 'クリスタル', '軽い']);
   });
 
-  it("Given 保存が 'lite' / When 描く / Then DiceStage3D は quality 'lite' を受け、切り替えはチェック済み", async () => {
-    localStorage.setItem(STAGE_QUALITY_KEY, JSON.stringify({ version: 1, items: ['lite'] }));
+  it("Given 保存が 'lite' / When 描く / Then DiceStage3D は quality 'lite' を受け、選択も「軽い」", async () => {
+    localStorage.setItem(STAGE_QUALITY_KEY, JSON.stringify({ version: 2, items: ['lite'] }));
     render(<StageHost {...props()} />);
     expect((await screen.findByTestId('stage3d')).getAttribute('data-quality')).toBe('lite');
-    expect(screen.getByLabelText(QUALITY_LITE_LABEL)).toBeChecked();
+    expect((screen.getByLabelText(QUALITY_LABEL) as HTMLSelectElement).value).toBe('lite');
   });
 
-  it("Given 切り替えを押す / When 外す・付ける / Then 保存に書き、3D は新しい品質を受ける", async () => {
+  it("Given 版 1 の保存（'crystal' = 前の既定） / When 描く / Then 「ふつう」で出る（新しいクリスタルにはならない）", async () => {
+    localStorage.setItem(STAGE_QUALITY_KEY, JSON.stringify({ version: 1, items: ['crystal'] }));
+    render(<StageHost {...props()} />);
+    expect((await screen.findByTestId('stage3d')).getAttribute('data-quality')).toBe('standard');
+  });
+
+  it('Given 見た目を選ぶ / When クリスタル・軽い・ふつうへ変える / Then そのつど保存に書き、3D は新しい見た目を受ける', async () => {
     render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');
-    fireEvent.click(screen.getByLabelText(QUALITY_LITE_LABEL));
-    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 1, items: ['lite'] });
-    expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('lite');
-    fireEvent.click(screen.getByLabelText(QUALITY_LITE_LABEL));
-    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 1, items: ['crystal'] });
+    const select = screen.getByLabelText(QUALITY_LABEL);
+    fireEvent.change(select, { target: { value: 'crystal' } });
+    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 2, items: ['crystal'] });
     expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('crystal');
+    fireEvent.change(select, { target: { value: 'lite' } });
+    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 2, items: ['lite'] });
+    expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('lite');
+    fireEvent.change(select, { target: { value: 'standard' } });
+    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 2, items: ['standard'] });
+    expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('standard');
   });
 
-  it('Given 切り替えの説明 / When aria-describedby を辿る / Then 説明の文', async () => {
+  it('Given 知らない値が選ばれた / When 変える / Then 見た目も保存も変えない', async () => {
     render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');
-    expect(screen.getByLabelText(QUALITY_LITE_LABEL)).toHaveAccessibleDescription(/動きが重いとき/);
+    const select = screen.getByLabelText(QUALITY_LABEL) as HTMLSelectElement;
+    const option = document.createElement('option');
+    option.value = 'gold';
+    select.append(option);
+    fireEvent.change(select, { target: { value: 'gold' } });
+    expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('standard');
+    expect(localStorage.getItem(STAGE_QUALITY_KEY)).toBeNull();
+  });
+
+  it('Given 選択の説明 / When aria-describedby を辿る / Then 説明の文', async () => {
+    render(<StageHost {...props()} />);
+    await screen.findByTestId('stage3d');
+    expect(screen.getByLabelText(QUALITY_LABEL)).toHaveAccessibleDescription(/動きが重いとき/);
   });
 
   it('Given 3D が出ている / When 文脈の喪失を知らせる / Then NumbersStage に戻り、理由を出し、切り替えは消える', async () => {
@@ -115,7 +139,7 @@ describe('3D が出る場面', () => {
     expect(screen.queryByTestId('stage3d')).toBeNull();
     expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_NOTES.contextLost)).toBeInTheDocument();
-    expect(screen.queryByLabelText(QUALITY_LITE_LABEL)).toBeNull();
+    expect(screen.queryByLabelText(QUALITY_LABEL)).toBeNull();
   });
 
   it('Given 3D が出ている / When 割り付けの失敗を知らせる / Then NumbersStage に戻り、数字の無いダイスのまま残らない', async () => {

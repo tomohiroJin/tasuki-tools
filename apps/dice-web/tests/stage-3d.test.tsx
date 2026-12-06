@@ -129,9 +129,9 @@ afterEach(() => {
 
 const handlers = () => ({ onContextLost: vi.fn(), onLabelFailed: vi.fn(), onRenderFailed: vi.fn() });
 
-function stage(trays: readonly StageTray[], over: Partial<{ quality: 'crystal' | 'lite'; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
+function stage(trays: readonly StageTray[], over: Partial<{ quality: 'standard' | 'crystal' | 'lite'; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
   const element = (
-    <DiceStage3D trays={trays} quality={over.quality ?? 'crystal'} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} />
+    <DiceStage3D trays={trays} quality={over.quality ?? 'standard'} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} />
   );
   return { element, h };
 }

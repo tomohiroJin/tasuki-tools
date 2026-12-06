@@ -2,9 +2,9 @@
 import { vi } from 'vitest';
 import type { AtlasContext } from '../../src/stage/face-atlas';
 
-/** 描いた文字・下線・書体を記録する偽の 2D コンテキスト（幅は 1 字 10px） */
+/** 描いた文字・下線・書体・地の塗り・札の円を記録する偽の 2D コンテキスト（幅は 1 字 10px） */
 export function fakeContext() {
-  const log = { fillText: [] as string[], strokeText: [] as string[], lines: 0, fonts: [] as string[] };
+  const log = { fillText: [] as string[], strokeText: [] as string[], lines: 0, fonts: [] as string[], fillRect: 0, arcs: [] as { radius: number }[], fills: [] as string[] };
   const ctx: AtlasContext = {
     fillStyle: '',
     strokeStyle: '',
@@ -19,7 +19,7 @@ export function fakeContext() {
     set font(value: string) {
       log.fonts.push(value);
     },
-    fillRect: vi.fn(),
+    fillRect: () => void (log.fillRect += 1),
     fillText: (text) => void log.fillText.push(text),
     strokeText: (text) => void log.strokeText.push(text),
     measureText: (text) => ({ width: text.length * 10 }),
@@ -27,6 +27,8 @@ export function fakeContext() {
     moveTo: vi.fn(),
     lineTo: () => void (log.lines += 1),
     stroke: vi.fn(),
+    arc: (_x, _y, radius) => void log.arcs.push({ radius }),
+    fill: () => void log.fills.push(String(ctx.fillStyle)),
     save: vi.fn(),
     restore: vi.fn(),
     translate: vi.fn(),
