@@ -359,7 +359,7 @@ async function dumpStage(page: Page): Promise<readonly DumpedElement[]> {
 }
 
 /** 舞台の DOM に出てよい属性の名前。ここに無い属性（`data-value` など）が付いたら赤になる。 */
-const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine']);
+const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-quality']);
 
 /**
  * 他人が伏せた振りの 3D の舞台の DOM（属性と字）に、出目が出ていない。
@@ -376,6 +376,7 @@ export async function expectStageDomHidesValues(page: Page, owners: readonly str
     for (const [name, value] of Object.entries(el.attrs)) {
       expect(ALLOWED_ATTRIBUTES.has(name), `舞台の DOM に許可の無い属性 ${el.tag}[${name}=${value}]`).toBe(true);
       if (name === 'style') expect(value, `style は区画の位置だけ（${el.tag}）`).toMatch(/^left: [\d.]+px; top: [\d.]+px;$/);
+      if (name === 'data-quality') expect(value, `data-quality は見た目の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|lite)$/);
       if (name === 'aria-label') expect(labels.has(value), `aria-label が持ち主の名前でも数字の盤の名前でもない: ${value}`).toBe(true);
     }
     for (const text of el.texts) {

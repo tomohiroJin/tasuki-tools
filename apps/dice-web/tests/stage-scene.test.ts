@@ -1,8 +1,25 @@
 /**
  * 場面の組み立て（#725 3D の Task 6）。WebGL を作らず（three の部品を組むだけ）、
- * **伏せた札の面に何も貼らないこと**・見た目（ふつう・クリスタル・軽い）ごとの材質・資源の後片付けを見る。
+ * **伏せた札の面に何も貼らないこと**・見た目（ふつう・クリスタル・軽い）ごとの材質・光・描画器の設定・資源の後片付けを見る。
+ * クリスタルは試作（設計 U5）の作りの移植: 透過の描画（transmission 1）・色つきの光・トーン補正・自前の環境。
  */
-import { BackSide, FrontSide, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Texture, type Material } from 'three';
+import {
+  ACESFilmicToneMapping,
+  AmbientLight,
+  BackSide,
+  DirectionalLight,
+  DoubleSide,
+  FrontSide,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  NoToneMapping,
+  PointLight,
+  Texture,
+  type Material,
+  type ToneMapping,
+} from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { boardFor } from '../src/stage/board';
 import type { TrayLabels } from '../src/stage/face-labels';
@@ -11,8 +28,8 @@ import { settingsOf } from '../src/stage/quality-settings';
 import { physicalDiceOf } from '../src/stage/simulate';
 import { roundedGeometry, type ShapeKind } from '../src/stage/shapes';
 import { stageTokensFrom, type StageTokens } from '../src/stage/stage-colors';
-import { DIE, RECORD } from '../src/stage/stage-params';
-import { buildEnvironmentScene, createBlobGeometry, createTrayScene, type DieBuild, type SceneAssets } from '../src/stage/stage-scene';
+import { CRYSTAL, DIE, RECORD } from '../src/stage/stage-params';
+import { applyLook, buildCrystalEnvironmentScene, buildEnvironmentScene, createBlobGeometry, createTrayScene, type DieBuild, type SceneAssets } from '../src/stage/stage-scene';
 
 const VALUES: Record<string, string> = {
   '--felt-800': '#10382a',
@@ -60,7 +77,7 @@ const labelsFor6: TrayLabels = {
   perDie: [0, 1].map(() => ['1', '2', '3', '4', '5', '6'].map((text) => ({ text, underline: text === '6' }))),
 };
 
-/** 場面の中のダイスのメッシュ（材質が配列のもの） */
+/** 場面の中のダイスのメッシュ（材質が配列のもの。クリスタルの数字の札も含む） */
 const diceMeshes = (scene: ReturnType<typeof createTrayScene>): Mesh[] => {
   const found: Mesh[] = [];
   scene.scene.traverse((o) => {
@@ -117,89 +134,113 @@ describe('createTrayScene', () => {
     expect(mesh.castShadow).toBe(true);
   });
 
-  describe('クリスタル（色ガラス: 半透明の材質を、裏の面と表の面の 2 つの網で重ねる）', () => {
-    const matsOf = (mesh: Mesh): MeshPhysicalMaterial[] => mesh.material as MeshPhysicalMaterial[];
-    const isGlass = (m: Mesh): boolean => matsOf(m)[0] instanceof MeshPhysicalMaterial;
-    /** 表のガラス（FrontSide）・裏のガラス（BackSide）・数字の札（基本の材質） */
-    const split = (scene: ReturnType<typeof createTrayScene>): { fronts: Mesh[]; backs: Mesh[]; plates: Mesh[] } => {
-      const all = diceMeshes(scene);
-      return {
-        fronts: all.filter((m) => isGlass(m) && matsOf(m)[0]!.side === FrontSide),
-        backs: all.filter((m) => isGlass(m) && matsOf(m)[0]!.side === BackSide),
-        plates: all.filter((m) => !isGlass(m)),
-      };
-    };
+  it('Given standard / When 光を見る / Then 白の環境光とキーの光だけ（色つきの点光源は無い・前の既定のまま）', () => {
+    const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
+    const lights = scene.scene.children.filter((o) => o.type.endsWith('Light'));
+    expect(lights.filter((o) => o instanceof AmbientLight)).toHaveLength(1);
+    expect(lights.filter((o) => o instanceof PointLight)).toHaveLength(0);
+    const key = lights.find((o) => o instanceof DirectionalLight) as DirectionalLight;
+    expect([key.color.getHex(), key.intensity, key.position.toArray()]).toEqual([0xffffff, 2.4, [4, 10, 6]]);
+  });
 
-    it('Given 数字の無い札 / When ダイスを足す / Then ダイスごとに裏と表の 2 つの網。どちらも半透明の色ガラスで、transmission は使わない。数字の網は無い', () => {
+  describe('クリスタル（試作の作り: 透過の描画・丸めた形・平らな面だけ映り込みを弱める）', () => {
+    const matsOf = (mesh: Mesh): MeshPhysicalMaterial[] => mesh.material as MeshPhysicalMaterial[];
+    const isBody = (m: Mesh): boolean => matsOf(m)[0] instanceof MeshPhysicalMaterial;
+
+    it('Given 数字の無い札 / When ダイスを足す / Then ダイスごとに 1 つの網で、試作の値の透過の材質（transmission 1・屈折・分散・減衰・クリアコート・虹色）。数字の網は無い', () => {
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       scene.addDice(build({ kind: 'none' }));
-      const { fronts, backs, plates } = split(scene);
-      expect(fronts).toHaveLength(2);
-      expect(backs).toHaveLength(2);
-      expect(plates).toHaveLength(0);
-      for (const mesh of [...fronts, ...backs]) {
-        for (const m of matsOf(mesh)) {
-          expect(m.transmission, 'three の透過のパスに頼らない').toBe(0);
-          expect(m.transparent).toBe(true);
-          expect(m.opacity).toBeGreaterThanOrEqual(0.3);
-          expect(m.opacity).toBeLessThanOrEqual(0.55);
-          expect(m.depthWrite, '半透明の面は深度を書かない（裏が表に隠れて消えない）').toBe(false);
-          expect(m.roughness).toBeLessThanOrEqual(0.1);
-          expect(m.clearcoat).toBeGreaterThan(0);
-          expect(m.map).toBeNull();
+      const meshes = diceMeshes(scene);
+      expect(meshes).toHaveLength(2);
+      const m = CRYSTAL.material;
+      for (const mesh of meshes) {
+        expect(isBody(mesh)).toBe(true);
+        expect(mesh.castShadow).toBe(true);
+        const [flat, edge] = matsOf(mesh) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
+        for (const material of [flat, edge]) {
+          expect([material.transmission, material.thickness, material.ior, material.dispersion]).toEqual([1, 0.9, 1.6, 1.6]);
+          expect([material.roughness, material.clearcoatRoughness, material.attenuationDistance]).toEqual([0.015, 0.01, 3]);
+          expect([material.iridescence, material.iridescenceIOR, material.envMapIntensity]).toEqual([0.25, 1.3, 1.5]);
+          expect(material.side, '裏の面も描く（奥の面が手前ごしに屈折して見える）').toBe(DoubleSide);
+          expect(material.transparent, '半透明の代用でなく、透過の描画').toBe(false);
+          expect(material.map).toBeNull();
+          expect(material.color.getHex()).toBe(0xffffff);
+          expect(material.attenuationDistance).toBe(m.attenuationDistance);
         }
+        // 平らな面だけ映り込み（鏡面・クリアコート）を弱める。稜と角はそのまま
+        expect(edge.specularIntensity).toBe(1);
+        expect(edge.clearcoat).toBe(1);
+        expect(flat.specularIntensity).toBeCloseTo(CRYSTAL.flatShine, 6);
+        expect(flat.clearcoat).toBeCloseTo(CRYSTAL.flatShine, 6);
       }
-      // 色は、ダイスの色で色づける（ダイスの色ごとに変わる）
-      expect(matsOf(fronts[0]!)[0]!.color.getHex()).toBe(0xe0405a);
-      expect(matsOf(backs[0]!)[0]!.color.getHex()).toBe(0xe0405a);
-      expect(matsOf(fronts[1]!)[0]!.color.getHex()).toBe(0x4a7fe0);
-      // 平らな面より稜と角の方が、映り込みが強い
-      const [flat, edge] = matsOf(fronts[0]!);
-      expect(edge!.envMapIntensity).toBeGreaterThan(flat!.envMapIntensity);
-      // 描く順: 裏 → 表。床の影は表の網が落とす
-      expect(Math.max(...backs.map((m) => m.renderOrder))).toBeLessThan(Math.min(...fronts.map((m) => m.renderOrder)));
-      expect(fronts.every((m) => m.castShadow)).toBe(true);
-      expect(backs.every((m) => !m.castShadow)).toBe(true);
+      // 厚みで乗る色はダイスの色（ダイスの色ごとに変わる）
+      expect(matsOf(meshes[0]!)[0]!.attenuationColor.getHex()).toBe(0xe0405a);
+      expect(matsOf(meshes[1]!)[1]!.attenuationColor.getHex()).toBe(0x4a7fe0);
     });
 
-    it('Given 値つきの札 / When ダイスを足す / Then ガラスには数字を貼らず、表の網のさらに外の札の面に数字の格子を貼る（最後に描き、稜と角の群は見えない）', () => {
+    it('Given 値つきの札 / When ダイスを足す / Then ガラスには数字を貼らず、ダイスの子の札（表の面だけ・トーン補正なし）に数字の格子を貼る。稜と角の群は見えない', () => {
       const atlasFor = vi.fn(() => new Texture());
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       scene.addDice(build(labelsFor6, atlasFor));
       expect(atlasFor).toHaveBeenCalledTimes(2);
-      const { fronts, backs, plates } = split(scene);
-      expect(fronts).toHaveLength(2);
-      expect(backs).toHaveLength(2);
+      const all = diceMeshes(scene);
+      const bodies = all.filter(isBody);
+      const plates = all.filter((mesh) => !isBody(mesh));
+      expect(bodies).toHaveLength(2);
       expect(plates).toHaveLength(2);
-      for (const body of [...fronts, ...backs]) for (const material of matsOf(body)) expect(material.map).toBeNull();
+      for (const body of bodies) for (const material of matsOf(body)) expect(material.map).toBeNull();
       for (const plate of plates) {
+        expect(bodies, '札はダイスの子（位置・向きが付いてくる）').toContain(plate.parent);
         const [flat, edge] = plate.material as MeshBasicMaterial[];
         expect(flat!.map).not.toBeNull();
         expect(flat!.transparent).toBe(true);
         expect(flat!.depthWrite).toBe(false);
-        expect(flat!.side, '裏の面の数字は描かない（表の数字に混ざらない）').toBe(FrontSide);
+        expect(flat!.toneMapped, '数字の色はトーン補正で変えない').toBe(false);
+        expect(flat!.side, '裏の面の数字は描かない').toBe(FrontSide);
         expect(edge!.visible).toBe(false);
         expect(plate.castShadow).toBe(false);
-        expect(plate.scale.x).toBeGreaterThan(1);
-        expect(plate.scale.x).toBeLessThan(1.01);
-        expect(plate.renderOrder).toBeGreaterThan(Math.max(...fronts.map((m) => m.renderOrder)));
+        expect(plate.scale.x).toBeCloseTo(CRYSTAL.plateScale, 6);
       }
     });
 
-    it('Given 札のあるダイス / When applyPose / Then 表・裏・札の網がダイスと同じ位置・向きに付いてくる', () => {
+    it('Given 札のあるダイス / When applyPose / Then ダイスと札が同じ位置・向きになる（札は子なので世界でも一致）', () => {
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       scene.addDice(build(labelsFor6));
       const pose = new Float32Array(2 * RECORD.floatsPerDie);
       pose.set([1, 2, 3, 0, 0, 0, 1, -1, 0.5, 2, 0, 1, 0, 0]);
       scene.applyPose(pose);
-      const { fronts, backs, plates } = split(scene);
-      expect(plates[0]!.position.toArray()).toEqual(fronts[0]!.position.toArray());
-      expect(backs[0]!.position.toArray()).toEqual([1, 2, 3]);
-      expect(backs[1]!.quaternion.y).toBe(1);
-      expect(plates[1]!.quaternion.y).toBe(1);
+      scene.scene.updateMatrixWorld(true);
+      const all = diceMeshes(scene);
+      const bodies = all.filter(isBody);
+      const plates = all.filter((mesh) => !isBody(mesh));
+      expect(bodies[0]!.position.toArray()).toEqual([1, 2, 3]);
+      expect(bodies[1]!.quaternion.y).toBe(1);
+      expect(plates[0]!.getWorldPosition(plates[0]!.position.clone()).toArray()).toEqual([1, 2, 3]);
+      expect(plates[1]!.getWorldQuaternion(plates[1]!.quaternion.clone()).y).toBeCloseTo(1, 6);
     });
 
-    it('Given 場面を解く / When dispose / Then 裏・表・札の材質も 1 度ずつ解かれ、格子のテクスチャは解かない', () => {
+    it('Given クリスタル / When 光を見る / Then 暖色のキー・暖色と寒色の点光源（試作の光）で、環境光は無い', () => {
+      const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
+      const lights = scene.scene.children.filter((o) => o.type.endsWith('Light'));
+      expect(lights.filter((o) => o instanceof AmbientLight)).toHaveLength(0);
+      const key = lights.find((o) => o instanceof DirectionalLight) as DirectionalLight;
+      expect([key.color.getHex(), key.intensity, key.position.toArray(), key.castShadow]).toEqual([0xfff1d6, 2.6, [-8, 22, 10], true]);
+      const points = lights.filter((o) => o instanceof PointLight) as PointLight[];
+      expect(points.map((p) => [p.color.getHex(), p.intensity, p.distance])).toEqual([
+        [0xffc56e, 60, 60],
+        [0x7fb7ff, 40, 60],
+      ]);
+    });
+
+    it('Given 環境の地図 / When クリスタルの場面を作る / Then 環境の光が盤にも当たる（scene.environment）。ふつう・軽いの場面には置かない', () => {
+      const envMap = new Texture();
+      const withEnv = { ...assets(), envMap };
+      expect(createTrayScene(withEnv, settingsOf('crystal'), tokens, boardFor(2)).scene.environment).toBe(envMap);
+      expect(createTrayScene(withEnv, settingsOf('standard'), tokens, boardFor(2)).scene.environment).toBeNull();
+      expect(createTrayScene(withEnv, settingsOf('lite'), tokens, boardFor(2)).scene.environment).toBeNull();
+    });
+
+    it('Given 場面を解く / When dispose / Then 材質は 1 度ずつ解かれ、格子のテクスチャは解かない', () => {
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       const texture = new Texture();
       const textureDispose = vi.spyOn(texture, 'dispose');
@@ -273,10 +314,41 @@ describe('createTrayScene', () => {
   });
 });
 
+describe('applyLook（描画器のトーン補正）', () => {
+  const target = () => ({ toneMapping: NoToneMapping as ToneMapping, toneMappingExposure: 1 });
+
+  it('Given クリスタル / When 当てる / Then ACES のトーン補正と、試作の露出', () => {
+    const renderer = target();
+    applyLook(renderer, settingsOf('crystal'));
+    expect([renderer.toneMapping, renderer.toneMappingExposure]).toEqual([ACESFilmicToneMapping, 1.1]);
+  });
+
+  it.each(['standard', 'lite'] as const)('Given %s / When 当てる / Then トーン補正は無いまま（前と同じ見え方）', (quality) => {
+    const renderer = target();
+    applyLook(renderer, settingsOf(quality));
+    expect([renderer.toneMapping, renderer.toneMappingExposure]).toEqual([NoToneMapping, 1]);
+  });
+});
+
 describe('buildEnvironmentScene', () => {
   it('Given 環境の場面 / When 作って解く / Then 面があり、dispose は例外なく通る', () => {
     const env = buildEnvironmentScene();
     expect(env.scene.children.length).toBeGreaterThan(2);
+    expect(() => env.dispose()).not.toThrow();
+  });
+});
+
+describe('buildCrystalEnvironmentScene（試作の「映り込みの素」を three の本体だけで組む）', () => {
+  it('Given クリスタルの環境 / When 作る / Then 裏向きの暗い大きな箱と、色つきの強く光る板（大きい板 5 枚＋小さい板の輪）。解いても例外なし', () => {
+    const env = buildCrystalEnvironmentScene();
+    const meshes = env.scene.children.filter((o): o is Mesh => o instanceof Mesh);
+    expect(meshes).toHaveLength(1 + CRYSTAL.studio.panels.length + CRYSTAL.studio.ring.count);
+    const room = meshes[0]!;
+    expect((room.material as MeshBasicMaterial).side).toBe(BackSide);
+    for (const panel of meshes.slice(1)) {
+      const color = (panel.material as MeshBasicMaterial).color;
+      expect(Math.max(color.r, color.g, color.b), '板は 1 を超えて光る（きらめきの元）').toBeGreaterThan(5);
+    }
     expect(() => env.dispose()).not.toThrow();
   });
 });

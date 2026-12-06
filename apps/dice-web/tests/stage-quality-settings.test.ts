@@ -10,16 +10,16 @@ describe('settingsOf', () => {
     expect([...STAGE_QUALITIES]).toEqual(['standard', 'crystal', 'lite']);
   });
 
-  it('Given standard / When settingsOf / Then アンチエイリアスあり・画素比 2 まで・影と透過あり・ガラスと札は無い・テクスチャ 256（前の既定と同じ）', () => {
-    expect(settingsOf('standard')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, glass: false, plates: false, blobShadow: false, labelPx: 256 });
+  it('Given standard / When settingsOf / Then アンチエイリアスあり・画素比 2 まで・影と透過 0.4 あり・クリスタルの作りは無い・テクスチャ 256（前の既定と同じ）', () => {
+    expect(settingsOf('standard')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, crystal: false, blobShadow: false, labelPx: 256 });
   });
 
-  it('Given crystal / When settingsOf / Then ふつうの描画の質に、ガラスと縁取りの数字の札が加わる。three の透過のパス（transmission）は使わない', () => {
-    expect(settingsOf('crystal')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: false, glass: true, plates: true, blobShadow: false, labelPx: 256 });
+  it('Given crystal / When settingsOf / Then ふつうと同じ描画の質（アンチエイリアス・画素比 2・影）で、試作の作り（crystal: 透過の描画・トーン補正・色つきの光・自前の環境）を使う', () => {
+    expect(settingsOf('crystal')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: false, crystal: true, blobShadow: false, labelPx: 256 });
   });
 
-  it('Given lite / When settingsOf / Then antialias 偽・画素比 1・影の地図なし・透過なし・暗い丸あり・テクスチャ 128', () => {
-    expect(settingsOf('lite')).toEqual({ antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, glass: false, plates: false, blobShadow: true, labelPx: 128 });
+  it('Given lite / When settingsOf / Then antialias 偽・画素比 1・影の地図なし・透過なし・暗い丸あり・テクスチャ 128・クリスタルの作りは無い', () => {
+    expect(settingsOf('lite')).toEqual({ antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, crystal: false, blobShadow: true, labelPx: 128 });
   });
 });
 

@@ -3,7 +3,7 @@
  *
  * 数字は canvas の 2D で描く（画像ファイルも取得もしない。CSP を変えない）。
  * 地は**ダイスの色**（材質の色は白にして、この地が色を持つ）。字は象牙（`--ivory`）に濃い縁（`--coal`）。
- * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 14% とにじみ 30%）。幅が足りなければ縮める
+ * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 16%）。幅が足りなければ縮める
  * - 1 桁の 6 と 9 には下線（上下を取り違えないため）
  * - D4: 面の 3 つの角に、その角の頂点の数字を描く（角の外へ向けて字の上を向ける）
  */
@@ -29,8 +29,6 @@ export interface AtlasContext {
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
   stroke(): void;
-  arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
-  fill(): void;
   save(): void;
   restore(): void;
   translate(x: number, y: number): void;
@@ -47,7 +45,7 @@ export interface AtlasStyle {
   readonly fontFamily: string;
   /**
    * 札（透きとおったダイス用）。格子の地は塗らず（透明のまま。ダイスのガラスが見える）、下地の円も塗らない。
-   * 字は `ink`（象牙）で、周りに `outline`（暗い色）の濃い縁と、さらに広い透ける暗いにじみを付ける（字と縁のコントラストで読ませる。`background` は使わない）。
+   * 字は `ink`（象牙）で、周りに `outline`（暗い色）の濃い縁を付ける（試作と同じ。字と縁のコントラストで読ませる。`background` は使わない）。
    */
   readonly plate?: boolean;
 }
@@ -58,19 +56,8 @@ const FONT_WEIGHT = 600;
 const TEXT_RATIO = 0.62;
 /** 縁の太さ: 字の大きさに対する割合 */
 const OUTLINE_RATIO = 0.08;
-/** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合 */
-const PLATE_OUTLINE_RATIO = 0.14;
-/** 札の暗いにじみの太さ（字の大きさに対する割合）と濃さ */
-const PLATE_HALO_RATIO = 0.3;
-const PLATE_HALO_ALPHA = 0.4;
-
-/** `#rrggbb` に不透明度を付けた `rgba(...)`（`#rrggbb` でなければそのまま返す） */
-function withAlpha(hex: string, alpha: number): string {
-  const match = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (match === null) return hex;
-  const n = Number.parseInt(match[1] as string, 16);
-  return `rgba(${(n >> 16) & 0xff}, ${(n >> 8) & 0xff}, ${n & 0xff}, ${alpha})`;
-}
+/** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
+const PLATE_OUTLINE_RATIO = 0.16;
 
 /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */
 export function atlasSize(kind: ShapeKind, cellPx: number): { readonly width: number; readonly height: number } {
@@ -87,12 +74,6 @@ function drawText(ctx: AtlasContext, text: string, underline: boolean, x: number
     ctx.font = `${FONT_WEIGHT} ${size}px ${style.fontFamily}`;
   }
   const plate = style.plate === true;
-  if (plate) {
-    // 暗いにじみ（字より少し広く、透ける暗い色）。ガラス越しの明るい色の上でも、象牙の字の周りが沈む
-    ctx.lineWidth = Math.max(1, size * PLATE_HALO_RATIO);
-    ctx.strokeStyle = withAlpha(style.outline, PLATE_HALO_ALPHA);
-    ctx.strokeText(text, x, y);
-  }
   ctx.lineWidth = Math.max(1, size * (plate ? PLATE_OUTLINE_RATIO : OUTLINE_RATIO));
   ctx.strokeStyle = style.outline;
   ctx.fillStyle = style.ink;

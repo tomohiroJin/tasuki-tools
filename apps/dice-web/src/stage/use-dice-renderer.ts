@@ -18,7 +18,7 @@ import { addFaceUv } from './face-uv';
 import { roundedGeometry, type ShapeKind } from './shapes';
 import { DIE } from './stage-params';
 import type { StageTokens } from './stage-colors';
-import { buildEnvironmentScene, createBlobGeometry, createTrayScene, type TrayScene } from './stage-scene';
+import { applyLook, buildCrystalEnvironmentScene, buildEnvironmentScene, createBlobGeometry, createTrayScene, type TrayScene } from './stage-scene';
 import type { TrayDraw } from './use-tray-rolls';
 
 export interface RendererHandle {
@@ -31,11 +31,12 @@ export interface RendererHandle {
 }
 
 /** 環境の映り込みの地図（箱と明るい面だけの場面を変換する。外のファイルを読まない） */
-function createEnvironmentMap(renderer: WebGLRenderer): WebGLCubeRenderTarget {
-  const environment = buildEnvironmentScene();
+function createEnvironmentMap(renderer: WebGLRenderer, settings: RenderSettings): WebGLCubeRenderTarget {
+  // クリスタルは試作の「映り込みの素」（ぼかさず、鋭い光の板をそのまま映す）。ふつう・軽いは前のまま
+  const environment = settings.crystal ? buildCrystalEnvironmentScene() : buildEnvironmentScene();
   const pmrem = new PMREMGenerator(renderer);
   try {
-    return pmrem.fromScene(environment.scene, 0.04);
+    return pmrem.fromScene(environment.scene, settings.crystal ? 0 : 0.04);
   } finally {
     pmrem.dispose();
     environment.dispose();
@@ -61,7 +62,8 @@ export function createDiceRenderer(
     renderer.autoClear = false;
     renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = settings.shadows;
-    env = bag.add(createEnvironmentMap(renderer));
+    applyLook(renderer, settings);
+    env = bag.add(createEnvironmentMap(renderer, settings));
   } catch {
     renderer.dispose();
     renderer.forceContextLoss();

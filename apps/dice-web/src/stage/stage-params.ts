@@ -147,6 +147,56 @@ export const RENDER = {
 } as const;
 
 /**
+ * クリスタルの見た目の定数（試作 `dice-spike/main.js` の最終値の移植。設計 U5・§6.4・§8）。
+ * 色（ダイスの色・盤）はトークンから読む。ここにあるのは、トークンに無い光の色と、材質・光・トーン補正・環境の数。
+ * 光の位置は世界の単位（D6 の辺が約 1。試作の盤〈半分の幅 8×5〉と本番の盤〈10 個で 12×9〉は同じ桁なので、そのまま使える）。
+ */
+export const CRYSTAL = {
+  /** ACES のトーン補正の露出 */
+  toneMappingExposure: 1.1,
+  /** 透過の材質（`MeshPhysicalMaterial`）。ダイスの色は `attenuationColor`（厚みで乗る色）に入れる */
+  material: {
+    transmission: 1,
+    thickness: 0.9,
+    ior: 1.6,
+    dispersion: 1.6,
+    roughness: 0.015,
+    attenuationDistance: 3.0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.01,
+    iridescence: 0.25,
+    iridescenceIOR: 1.3,
+    envMapIntensity: 1.5,
+    specularIntensity: 1,
+  },
+  /** 平らな面の鏡面反射とクリアコートの強さ（稜と角は 1）。面が鏡のようにならず、稜と角のきらめきが目立つ */
+  flatShine: 0.22,
+  /** 数字の札を、ダイスの形より外へふくらませる割合 */
+  plateScale: 1.004,
+  light: {
+    key: { color: 0xfff1d6, intensity: 2.6, position: [-8, 22, 10] as const, shadow: { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 60, bias: -0.0005 } },
+    warm: { color: 0xffc56e, intensity: 60, distance: 60, position: [10, 9, -6] as const },
+    cool: { color: 0x7fb7ff, intensity: 40, distance: 60, position: [-11, 8, 6] as const },
+  },
+  /**
+   * 映り込みの素（`PMREMGenerator` へ渡す場面）: 暗い大きな箱の中に、強く光る板をいくつか置く。面ごとに鋭い光が入り、きらめきになる。
+   * 板は `[幅, 高さ, 位置, 色, 強さ]`（原点を向く）。外のファイルも `three/addons`（RoomEnvironment）も使わず、three の本体だけで組む。
+   */
+  studio: {
+    room: { size: 60, color: 0x3a3f4a },
+    panels: [
+      [14, 5, [0, 28, 0], 0xffffff, 14],
+      [5, 10, [-26, 12, 8], 0xfff0d0, 18],
+      [4, 9, [26, 10, -10], 0xd8e8ff, 16],
+      [9, 3, [6, 14, 27], 0xffffff, 12],
+      [7, 3, [-10, 9, -27], 0xffd9a0, 12],
+    ] as readonly (readonly [number, number, readonly [number, number, number], number, number])[],
+    /** 周りの小さな光の板の輪（暖色と寒色が交互。高さは 3 段） */
+    ring: { count: 14, radius: 24, baseHeight: 16, heightStep: 4, size: 1.2, power: 40, warm: 0xfff2cc, cool: 0xcfe4ff },
+  },
+} as const;
+
+/**
  * 選ぶ計算を、メインスレッドの上で何フレームにも分けて進める。1 回の試行は 20 個で 100〜270ms（Node の実測。遅い端末ではもっと長い）かかり、
  * 1 フレームで続けて回すと長いタスクになって画面が止まる。
  * 1 フレームには `frameBudgetMs` だけ計算し（残りは描画と入力に空ける）、時計は `sliceSteps` 刻みごとに見る。

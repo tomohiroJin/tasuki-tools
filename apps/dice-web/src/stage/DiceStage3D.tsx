@@ -47,7 +47,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   const tokenSet = useStageTokens(boardRef, onRenderFailed);
   const tokens = tokenSet === null ? null : tokenSet.tokens;
   const gapPx = tokenSet === null ? 0 : tokenSet.gapPx;
-  const faces = useFaceTextures(tokens, settings.labelPx, settings.plates);
+  const faces = useFaceTextures(tokens, settings.labelPx, settings.crystal);
 
   const rects = useMemo<readonly SlotRect[]>(() => slotRects({ width: size.width, height: size.height, gap: gapPx, layout }), [size.width, size.height, gapPx, layout]);
   const rectsRef = useRef(rects);
@@ -83,7 +83,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   }, []);
 
   return (
-    <div className="dice-stage3d" data-layout={layout}>
+    <div className="dice-stage3d" data-layout={layout} data-quality={quality}>
       {/* 盤が 1 つも無いあいだは、CSS が空の盤（床と縁）を描き、まだ振られていない旨を飾りの字で出す（読み上げは下の数字の盤が同じ文を持つので二重にしない） */}
       <div className={trays.length === 0 ? 'dice-stage3d-board dice-stage3d-board--empty' : 'dice-stage3d-board'} ref={boardRef}>
         {/* 品質が変わるとアンチエイリアスの設定が変わるので、canvas ごと作り直す（文脈の設定は作った後に変えられない） */}

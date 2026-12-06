@@ -186,19 +186,11 @@ describe('createFaceTextureStore', () => {
       const store = createFaceTextureStore({ ...deps(ctx), plate: true });
       store.atlasFor('d6', texts(['1', '2', '3', '4', '5', '6']), { css: '#' + value.toString(16).padStart(6, '0'), value });
       expect(log.fillRect, name + ' の地は塗らない（透明）').toBe(0);
-      expect(log.arcs, name + ' に不透明な下地の円は無い').toHaveLength(0);
-      expect(log.fills, name + ' に塗りつぶしは無い').toHaveLength(0);
       // ダイスの色（ガラス越しの色）に関わらず、字は象牙で固定する（地の色に合わせて字の明暗を変えない）
       expect(new Set(log.textFills.map((c) => parseTokenColor(c))), name + ' の字は象牙').toEqual(new Set([ivory]));
-      // 縁取りは、にじみ（太く薄い）→ 濃い縁（細く濃い）の順に字ごと 2 回。濃い縁は不透明な `--coal`
-      expect(log.strokeTexts, name + ' の縁取りは字ごとに 2 回').toHaveLength(12);
-      const solid = log.strokeTexts.filter((_, i) => i % 2 === 1);
-      const halo = log.strokeTexts.filter((_, i) => i % 2 === 0);
-      for (const s of solid) expect(parseTokenColor(s.style), name + ' の濃い縁').toBe(coal);
-      halo.forEach((h, i) => {
-        expect(h.style, name + ' のにじみは透ける暗い色').toMatch(/^rgba\(38, 35, 28, 0\.\d+\)$/);
-        expect(h.width, name + ' のにじみは濃い縁より太い').toBeGreaterThan((solid[i] as { width: number }).width);
-      });
+      // 縁取りは試作と同じく、字ごとに 1 回の濃い縁（不透明な `--coal`）。にじみは描かない
+      expect(log.strokeTexts, name + ' の縁取りは字ごとに 1 回').toHaveLength(6);
+      for (const s of log.strokeTexts) expect(parseTokenColor(s.style), name + ' の濃い縁').toBe(coal);
     }
   });
 
@@ -238,32 +230,27 @@ describe('drawAtlas', () => {
     const { ctx, log } = fakeContext();
     drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, STYLE);
     expect(log.fillRect).toBe(1);
-    expect(log.arcs).toHaveLength(0);
   });
 
-  it('Given 札を指定 / When 描く / Then 地も下地の円も塗らず、字ごとに「暗いにじみ → 濃い縁 → 象牙の字」の順で描く（D4 は 12 個）', () => {
+  it('Given 札を指定 / When 描く / Then 地も下地の円も塗らず、字ごとに「濃い縁 → 象牙の字」の順で描く（D4 は 12 個）', () => {
     const { ctx, log } = fakeContext();
     drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, { ...STYLE, plate: true });
     expect(log.fillRect).toBe(0);
-    expect(log.arcs).toHaveLength(0);
-    expect(log.fills).toHaveLength(0);
     expect(log.fillText).toEqual(['1', '2', '3', '4', '5', '6']);
-    expect(log.strokeText).toEqual(['1', '1', '2', '2', '3', '3', '4', '4', '5', '5', '6', '6']);
+    expect(log.strokeText).toEqual(['1', '2', '3', '4', '5', '6']);
     expect(log.textFills.every((c) => c === STYLE.ink)).toBe(true);
     const d4 = fakeContext();
     drawAtlas(d4.ctx, 'd4', texts(['1', '2', '3', '4']), 128, { ...STYLE, plate: true });
     expect(d4.log.fillText).toHaveLength(12);
-    expect(d4.log.strokeText).toHaveLength(24);
+    expect(d4.log.strokeText).toHaveLength(12);
   });
 
-  it('Given 札の縁取り / When 太さを見る / Then 濃い縁は字の大きさの 12% 以上、にじみはさらに太く、どちらも面の内接円に収まる大きさ', () => {
+  it('Given 札の縁取り / When 太さを見る / Then 濃い縁は字の大きさの 14% 以上で、面の内接円に収まる大きさ', () => {
     const { ctx, log } = fakeContext();
     drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, { ...STYLE, plate: true });
     const sizes = log.fonts.map((f) => Number(/(\d+(?:\.\d+)?)px/.exec(f)?.[1]));
     log.strokeTexts.forEach((s, i) => {
-      const size = sizes[Math.floor(i / 2)] as number;
-      if (i % 2 === 1) expect(s.width).toBeGreaterThanOrEqual(size * 0.12);
-      else expect(s.width).toBeGreaterThan(size * 0.2);
+      expect(s.width).toBeGreaterThanOrEqual((sizes[i] as number) * 0.14);
       expect(s.width).toBeLessThan(64);
     });
   });

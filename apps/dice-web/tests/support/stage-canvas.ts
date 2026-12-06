@@ -14,8 +14,6 @@ export function fakeContext() {
     lines: 0,
     fonts: [] as string[],
     fillRect: 0,
-    arcs: [] as { radius: number }[],
-    fills: [] as string[],
   };
   const ctx: AtlasContext = {
     fillStyle: '',
@@ -45,8 +43,6 @@ export function fakeContext() {
     moveTo: vi.fn(),
     lineTo: () => void (log.lines += 1),
     stroke: vi.fn(),
-    arc: (_x, _y, radius) => void log.arcs.push({ radius }),
-    fill: () => void log.fills.push(String(ctx.fillStyle)),
     save: vi.fn(),
     restore: vi.fn(),
     translate: vi.fn(),
