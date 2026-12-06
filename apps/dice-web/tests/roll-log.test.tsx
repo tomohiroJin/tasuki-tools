@@ -93,7 +93,7 @@ describe('RollLog', () => {
     expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(`${TOTAL_LABEL} 8`);
   });
 
-  it('Given 他人の伏せた未公開の振り / When 止まった後に見る / Then 「ふせて振った」と式だけで、出目も合計も DOM に無い', () => {
+  it('Given 他人の伏せた未公開の振り / When 止まった後に見る / Then 「伏せて振った」と式だけで、出目も合計も DOM に無い', () => {
     const { container } = renderLog([hiddenRoll({ elapsedMs: 800 })], { since: 5000 });
     const item = screen.getByRole('listitem', { name: /ゆう/ });
     expect(item).toHaveTextContent(SECRET_ROLL_TEXT);
@@ -148,7 +148,7 @@ describe('RollLog', () => {
 
     it('Given 自分の 3D6 の 4・4・5 / When 止まる / Then 行に「D6 3 個: 平均 4.3・中央値 4・最大 5・最小 4」', () => {
       renderLog([rollView({ expr: '3D6', dice: dice(6, [4, 4, 5]), modifier: 0, total: 13, elapsedMs: 0 })], { since: 1000 });
-      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent('D6 3つ: 平均 4.3・中間値 4・最大 5・最少 4');
+      expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent('D6 3 個: 平均 4.3・中央値 4・最大 5・最小 4');
     });
 
     it('Given 面が 1 個だけの振り / When 見る / Then 集計は出ない', () => {

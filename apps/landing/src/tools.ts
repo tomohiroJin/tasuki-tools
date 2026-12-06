@@ -103,7 +103,7 @@ export const TOOLS = [
  * （`tests/tool-public-paths.test.ts` が見る）。
  */
 export const OFF_HAND_TOOLS = [
-  { id: "dice", name: "Dice", summary: "全員で同じ結果を見る", href: "/dice/" },
+  { id: "dice", name: "Dice", summary: "みんなで同じ出目を見る", href: "/dice/" },
 ] as const satisfies readonly { readonly id: string; readonly name: string; readonly summary: string; readonly href: string }[];
 
 /**

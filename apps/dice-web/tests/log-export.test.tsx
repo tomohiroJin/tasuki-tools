@@ -111,7 +111,7 @@ describe('LogExport（ログの見出しの行）', () => {
     expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent('12');
     await press(COPY_BUTTON);
     const text = (writeText.mock.calls[0] as unknown as [string])[0];
-    expect(text).toContain('ふせて振った');
+    expect(text).toContain('伏せて振った');
     expect(text).not.toContain('ルビー 6');
     expect(text).not.toContain(' 12 ');
     expect(text).not.toContain('平均');

@@ -22,7 +22,7 @@ function click(name: string): void {
  */
 describe('入力の画面の文字は書体の常用の層に収まる', () => {
   it('対照: 検査は base 層に無い字を拾う', () => {
-    expect(outsideBase(['色ちがい'])).not.toEqual([]);
+    expect(outsideBase(['議論'])).not.toEqual([]);
   });
 
   it('Given 項が無い / When 描く / Then 外れる字は無く、描けている', () => {
