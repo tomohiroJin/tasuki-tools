@@ -8,6 +8,7 @@
  * - 切断中（`sync.joined` が偽）は「振る」を押させない。接続の告知を帯で出す
  * - 経過は、フレームを受け取った時刻から画面の時計（`useDiceClock`）で進める
  * - 盤は `StageHost`（舞台の差し込み口）に札と区画の割り方だけを渡す。3D の部品は後の PR が `StageHost` の中で差し替える
+ * - 段組み: 積む幅（64rem 未満）は 入力 → 盤 → ログ の 1 列。広い幅（64rem 以上）は盤を左・入力を右の列・ログを下（`index.css`）
  */
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {
@@ -97,21 +98,21 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
             </p>
           )}
           {view !== null && (
-            <div className="ui-workspace ui-workspace--side-end">
-              <div className="ui-workspace-main dice-column">
-                <RollForm canOperate={sync.joined} rolling={rolling} onRoll={sync.roll} />
+            // DOM の順は 入力 → 盤 → ログ（読み上げと Tab の順）。64rem 以上は `index.css` が格子の置き場だけで、
+            // 盤を左・入力を右の列・ログを下に並べる（#725 設計 §12.2 の改定）
+            <div className="dice-workspace">
+              <RollForm canOperate={sync.joined} rolling={rolling} onRoll={sync.roll} />
+              <div className="dice-stage-area">
                 <StageHost trays={trays} layout={plan.layout} />
               </div>
-              <div className="ui-workspace-side dice-column">
-                <RollLog
-                  rolls={view.rolls}
-                  you={view.you}
-                  sinceReceivedMs={since}
-                  reducedMotion={reducedMotion}
-                  canOperate={sync.joined && !sync.sending}
-                  onReveal={sync.reveal}
-                />
-              </div>
+              <RollLog
+                rolls={view.rolls}
+                you={view.you}
+                sinceReceivedMs={since}
+                reducedMotion={reducedMotion}
+                canOperate={sync.joined && !sync.sending}
+                onReveal={sync.reveal}
+              />
             </div>
           )}
         </div>

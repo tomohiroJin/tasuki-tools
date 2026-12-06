@@ -9,6 +9,12 @@
   display: grid;
   gap: var(--space-4);
 }
+/* 広い幅（64rem 以上）では盤の区画が決まった高さを持つ（`index.css`）。数字の盤はその上端から詰めて並べ、余りで行を引き伸ばさない */
+@media (width >= 64rem) {
+  .dice-stage {
+    align-content: start;
+  }
+}
 .dice-tray {
   display: grid;
   gap: var(--space-2);
@@ -142,8 +148,8 @@
 }
 
 /* ── ログのスクロールと公開の操作 ─────────────────────────────── */
-/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。入力と盤の下に積む幅（64rem 未満）は、
-   領域の高さを画面の 7 割までにして、入力と盤を画面から押し出さない。
+/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。どの幅でも入力と盤の下（広い幅は全幅の下の段）に置くので、
+   領域の高さは画面の 7 割まで（広い幅も同じ。入力と盤の位置と大きさはログの件数に依らない・`index.css`）。
    `position: relative` は、各行の `offsetTop` を領域の中身の上端から測るため（錨の計算の基準）。
    ブラウザのスクロールの錨は切る（Safari は持たないので、`result/log-scroll.ts` の錨に 1 本化して挙動を揃える） */
 .dice-log-scroll {
@@ -153,16 +159,6 @@
   overflow-y: auto;
   overflow-anchor: none;
   scrollbar-gutter: stable;
-}
-/* 脇に並ぶ幅（64rem 以上）は、脇の区画の高さを `.ui-reader`・poker の記録の脇と同じ式で抑え、領域が残りを取ってスクロールする */
-@media (width >= 64rem) {
-  .dice-log {
-    max-block-size: calc(100dvh - 14rem);
-  }
-  .dice-log-scroll {
-    flex: 1 1 auto;
-    max-block-size: none;
-  }
 }
 /* 「みんなに見せる」は行の左端に寄せる（行は格子で、子は既定で横いっぱいに伸びる） */
 .dice-reveal {

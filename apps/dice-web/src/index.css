@@ -2,7 +2,8 @@
    Tasuki ダイス（#725）
    共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはダイス固有のものだけを置く。
    **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
-   段組み（2 段）は部品（`.ui-workspace`）が持つ。縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+   段組みは入力・盤・ログの 3 区画（`.dice-workspace`）。積む幅は 1 列、64rem 以上は盤を左・入力を右の列・ログを下（下の「画面の骨組み」）。
+   縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
    ここは画面の骨組みだけ。振る欄は `input.css`、盤とログは `result.css`、舞台は `stage.css`。
    ============================================================ */
 
@@ -23,12 +24,47 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
-/* 段の中の区画どうしの間 */
-.dice-column {
+/* 入力・盤・ログの 3 区画。積む幅（64rem 未満）は DOM の順（入力 → 盤 → ログ）のまま 1 列。区画どうしの間 */
+.dice-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-content: start;
+}
+/* 盤の区画（3D の盤と軽量版の切り替え、または数字の盤と一言）。中の並びは縦 1 列 */
+.dice-stage-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+}
+/* 広い幅（64rem 以上・`docs/adr/0025`）は、盤を左上に大きく・入力を右の列に・ログを下に置く（設計 §12.2 の改定・2026-12-06）。
+   3D の盤は縦に約 520px 要り、入力の下に置くと振った結果がスクロールなしで見えないため。
+   DOM の順（入力 → 盤 → ログ）は変えず、格子の置き場だけで見た目を変える（Tab の順は 入力 → 盤の下の切り替え → ログ）。
+   盤の区画と入力の列は、同じ高さ `--dice-stage-h`（画面の高さから見出し・招待の行・余白を引いた残り。下限・上限つき）に揃える。
+   入力の列の高さは、収まらない分を「これから振るダイス」の欄の中のスクロールで吸収する（`input.css`） */
+@media (width >= 64rem) {
+  .dice-workspace {
+    --dice-form-w: 34rem;
+    --dice-stage-h: clamp(36rem, calc(100dvh - 11rem), 42rem);
+    grid-template-columns: minmax(0, 1fr) var(--dice-form-w);
+    grid-template-areas:
+      'stage form'
+      'log log';
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+  .dice-workspace > .dice-form {
+    grid-area: form;
+  }
+  .dice-workspace > .dice-stage-area {
+    grid-area: stage;
+    block-size: var(--dice-stage-h);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .dice-workspace > .dice-log {
+    grid-area: log;
+  }
 }
 .dice-error {
   display: flex;
