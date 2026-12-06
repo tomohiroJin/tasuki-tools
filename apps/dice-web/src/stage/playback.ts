@@ -18,14 +18,6 @@ export function playbackMs(input: { trayElapsedMs: number; propsAtMs: number; no
   return Math.min(input.durationMs, Math.max(0, input.trayElapsedMs + sinceProps));
 }
 
-/**
- * 再生の時刻を単調にする。札が届くたびに基準（`propsAtMs`）が置き直され、経過は 100ms ごとの時計から来るため、
- * 時計の刻みの手前で置き直すと計算した時刻が少し戻りうる。盤ごとに、出した時刻の最大より戻さない。
- */
-export function monotonicMs(previousMs: number | undefined, ms: number): number {
-  return previousMs === undefined ? ms : Math.max(previousMs, ms);
-}
-
 /** 初めて見た盤を、計算せずに置いた状態で出すか（残りが `SETTLED_ON_ARRIVAL_MS` 未満） */
 export function placeOnArrival(trayElapsedMs: number, durationMs: number): boolean {
   return durationMs - trayElapsedMs < SETTLED_ON_ARRIVAL_MS;
@@ -123,4 +115,12 @@ export function topIndicesOf(chosen: ChosenRoll): readonly number[] {
 /** 転がりが止まったか（再生の時刻が `durationMs` に届いた） */
 export function isSettledAt(ms: number, durationMs: number): boolean {
   return ms >= durationMs;
+}
+
+/**
+ * 再生の時刻を単調にする。札が届くたびに基準（`propsAtMs`）が置き直され、経過は 100ms ごとの時計から来るため、
+ * 時計の刻みの手前で置き直すと計算した時刻が少し戻りうる。盤ごとに、出した時刻の最大より戻さない。
+ */
+export function monotonicMs(previousMs: number | undefined, ms: number): number {
+  return previousMs === undefined ? ms : Math.max(previousMs, ms);
 }
