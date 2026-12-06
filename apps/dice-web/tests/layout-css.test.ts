@@ -41,7 +41,7 @@ describe('低い画面（広い幅で高さ 48rem 未満）の詰め方（設計
     expect(low).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
   });
 
-  it('Given 低い画面の入力の列 / When input.css の条件を読む / Then 知らせは式の欄の行へ重ね（行を持たない）、面と足し引きの理由は見出しの行の右端へ置き、式の欄の入力は押せる高さのまま余白を詰める', () => {
+  it('Given 低い画面の入力の列 / When input.css の条件を読む / Then 知らせは式の欄の行へ重ね（行を持たない）、面と修正値の理由は見出しの行の右端へ置き、式の欄の入力は押せる高さのまま余白を詰める', () => {
     const low = mediaBlock(inputCode, LOW);
     expect(low).not.toBe('');
     expect(low).toMatch(/grid-template-areas:\s*'presets presets'\s+'faces faces'\s+'modifier preview'\s+'notation preview'\s+'secret dock';/);

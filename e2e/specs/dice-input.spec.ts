@@ -457,7 +457,7 @@ test.describe('ダイスの入力は広い幅で高さが 640px 以上あれば�
       await notationInput(page).fill('2D6+5000');
       await rollButton(page).click();
       await expect(page.locator('.dice-notice-text'), `${label}: 上限の知らせ`).toBeVisible();
-      await expectNoticeFits(page, `${label} 上限`, /修正値は 999 までです/);
+      await expectNoticeFits(page, `${label} 上限`, /修正値は ±999 までです/);
       expect(await rollButton(page).boundingBox(), `${label}: 上限の知らせで「振る」が動かない`).toEqual(rollBefore);
 
       // When / Then: 前のダイスが止まるまで振れない（振った直後から止まるまで出る。16 字）
@@ -586,9 +586,9 @@ test.describe('ダイスの入力は境の幅でも崩れず、理由や知ら�
       await expect(text).toBeVisible();
 
       // Then: 位置が動かない。この欄に出うる文のうち最長のもの（`error-messages.ts` の DICE_INVALID_MODIFIER と、`copy-input.ts` の ROLLING_HINT。
-      // どちらも 17 字）を同じ要素に当てても動かない（サーバーの応答の DICE_INVALID_RANDOM などは、この欄には出ない）
+      // 字数は 14 字と 16 字）を同じ要素に当てても動かない（サーバーの応答の DICE_INVALID_RANDOM などは、この欄には出ない）
       expect(await pageTop(rollButton(page)), `${width}: 知らせが出ても動かない`).toBeCloseTo(before, 0);
-      for (const longest of ['修正値は 999 までです', '前のダイスが止まるまで振れません']) {
+      for (const longest of ['修正値は ±999 までです', '前のダイスが止まるまで振れません']) {
         await text.evaluate((el, message) => {
           el.textContent = message;
         }, longest);

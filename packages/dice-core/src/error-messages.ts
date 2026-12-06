@@ -20,7 +20,7 @@ const DICE_ERROR_MESSAGES: Record<DiceErrorCode, string> = {
   DICE_TOO_MANY: "ダイスが多すぎます",
   DICE_INVALID_SIDES: "このダイスは使えません",
   DICE_INVALID_COLOR: "このダイスの色は使えません",
-  DICE_INVALID_MODIFIER: `修正値は ${MAX_MODIFIER_ABS} までです`,
+  DICE_INVALID_MODIFIER: `修正値は ±${MAX_MODIFIER_ABS} までです`,
   DICE_STILL_ROLLING: "前のダイスが止まるまで待ってください",
   DICE_INVALID_RANDOM: "ダイスを振れませんでした。もう一度試してください",
   ROLL_NOT_FOUND: "この振りは見つかりません",
