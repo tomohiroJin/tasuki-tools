@@ -5,6 +5,7 @@ import { foundBody, rulesOf } from '@tasuki/test-css/css-rules';
 import { RollForm } from '../src/components/RollForm';
 import { DICE_COLORS_KEY } from '../src/storage/dice-colors';
 import {
+  AUTO_COLOR_LABEL,
   CLEAR_BUTTON_INPUT,
   MODIFIER_NO_DICE,
   MODIFIER_UP_TEXT,
@@ -44,7 +45,7 @@ describe('RollForm', () => {
     fireEvent.change(input, { target: { value: '2d6+3' } });
     fireEvent.click(button);
     expect(onRoll).toHaveBeenCalledTimes(1);
-    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 3 }, false);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 3 }, false);
   });
 
   it('Given 伏せて振るにチェック / When 振る / Then secret: true で渡す', () => {
@@ -52,7 +53,7 @@ describe('RollForm', () => {
     fireEvent.change(input, { target: { value: '1D20' } });
     fireEvent.click(screen.getByLabelText(SECRET_LABEL));
     fireEvent.click(button);
-    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 20, color: 'ruby' }], modifier: 0 }, true);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 20, color: 'auto' }], modifier: 0 }, true);
   });
 
   it('Given 読めない式 / When 振る / Then 文言を出し、送らない', () => {
@@ -161,7 +162,7 @@ describe('RollForm（ボタンで式を組む）', () => {
     addDice(6, 2);
     expect(input).toHaveValue('2D6');
     fireEvent.click(button);
-    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 0 }, false);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 }, false);
   });
 
   it('Given 10D6 / When 見る / Then D6 の足すは disabled で、aria-describedby の先に個数の上限が出ている', () => {
@@ -228,7 +229,25 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(screen.getAllByText(COLOR_NAMES.sapphire).length).toBeGreaterThan(0);
   });
 
-  it('Given D6 を 2 回 / When 2D6 の行の「色ちがいで足す」→ D6 を 1 回 → 振る / Then 赤の 2D6 と青の 2D6 で、式の欄は "2D6+2D6"', () => {
+  it('Given 3D6 を選んだだけ / When 振る前の「これから振るダイス」を見る / Then 色は「色はおまかせ」で、札は 1 個ずつ違う色', () => {
+    setup();
+    addDice(6, 3);
+    const select = screen.getByLabelText(termColorLabel(1, '3D6')) as HTMLSelectElement;
+    expect(select.value).toBe('auto');
+    expect(screen.getByRole('option', { name: AUTO_COLOR_LABEL })).toBeInTheDocument();
+    const tiles = [...document.querySelectorAll('.dice-tile')].map((tile) => tile.getAttribute('data-color'));
+    expect(tiles).toEqual(['ruby', 'sapphire', 'emerald']);
+  });
+
+  it('Given 3D6 の 1 個目の項をエメラルドにした / When 見る / Then 札は全部エメラルド（選んだ色は全部その色）', () => {
+    setup();
+    addDice(6, 3);
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '3D6')), { target: { value: 'emerald' } });
+    const tiles = [...document.querySelectorAll('.dice-tile')].map((tile) => tile.getAttribute('data-color'));
+    expect(tiles).toEqual(['emerald', 'emerald', 'emerald']);
+  });
+
+  it('Given D6 を 2 回 / When 2D6 の行の「色ちがいで足す」→ D6 を 1 回 → 振る / Then おまかせの 2D6 とエメラルドの 2D6 で、式の欄は "2D6+2D6"', () => {
     const { onRoll, input, button } = setup();
     addDice(6, 2);
     fireEvent.click(screen.getByRole('button', { name: variantLabel(1, '2D6') }));
@@ -238,8 +257,8 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(onRoll).toHaveBeenCalledWith(
       {
         terms: [
-          { count: 2, sides: 6, color: 'ruby' },
-          { count: 2, sides: 6, color: 'sapphire' },
+          { count: 2, sides: 6, color: 'auto' },
+          { count: 2, sides: 6, color: 'emerald' },
         ],
         modifier: 0,
       },
@@ -293,7 +312,7 @@ describe('RollForm（ボタンで式を組む）', () => {
     fireEvent.click(screen.getByRole('button', { name: MODIFIER_UP_TEXT }));
     expect(input).toHaveValue('1D6+1');
     fireEvent.click(button);
-    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 6, color: 'ruby' }], modifier: 1 }, false);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 1 }, false);
   });
 
   it('Given 修正値 999 / When 見る / Then +1 は押せず、理由が出る', () => {
@@ -329,7 +348,7 @@ describe('RollForm（ボタンで式を組む）', () => {
     fireEvent.click(screen.getByRole('button', { name: '2D6' }));
     expect(input).toHaveValue('2D6');
     fireEvent.click(button);
-    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 0 }, false);
+    expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 }, false);
   });
 
   it('Given 自分の振りが転がっている / When よく使う式を押す / Then 式は変わるが「振る」は押せない', () => {
@@ -430,7 +449,7 @@ describe('RollForm（色の並びを覚える）', () => {
     const again = reopen();
     addDice(6, 1);
     fireEvent.click(again.button);
-    expect(again.onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 6, color: 'ruby' }], modifier: 0 }, false);
+    expect(again.onRoll).toHaveBeenCalledWith({ terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 }, false);
   });
 
   it('Given 読めない保存 / When 振る / Then 振りは送られ、保存は上書きされない', () => {
@@ -473,6 +492,7 @@ describe('RollForm（欄を 1 字ずつ打ち直す）', () => {
   it('Given ルビーの 2D6 とエメラルドに変えた 2D6 / When 欄を後ろから 1 字ずつ消して 2D6+2 を通り、1 字ずつ打って 2D6+2D6 に戻す / Then 色はルビーとエメラルドのまま', () => {
     const { onRoll, input, button } = setup();
     typeInto(input, '2D6+2D6');
+    fireEvent.change(screen.getByLabelText(termColorLabel(1, '2D6')), { target: { value: 'ruby' } });
     fireEvent.change(screen.getByLabelText(termColorLabel(2, '2D6')), { target: { value: 'emerald' } });
     expect(input).toHaveValue('2D6+2D6');
     for (const step of ['2D6+2D', '2D6+2', '2D6+', '2D6+2']) typeInto(input, step);

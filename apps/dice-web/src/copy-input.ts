@@ -19,6 +19,8 @@ export const PREVIEW_HEADING = 'これから振るダイス';
 export const PREVIEW_EMPTY = 'ダイスを選ぶか、式を打ってください';
 export const CLEAR_BUTTON_INPUT = 'やり直す';
 export const VARIANT_BUTTON = '色ちがいで足す';
+/** 項の色の選択肢のうち、既定の「おまかせ」（1 個ずつ色を変える）。具体的な色の名前は `copy.ts` の `COLOR_NAMES` */
+export const AUTO_COLOR_LABEL = '色はおまかせ';
 
 export const addLabel = (sides: number): string => `D${sides} を 1 個足す`;
 export const removeLabel = (sides: number): string => `D${sides} を 1 個へらす`;

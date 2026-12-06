@@ -20,7 +20,7 @@ describe('選ぶだけの組み合わせ', () => {
   it('Given 1D20 の式 / When 2D6 を選ぶ / Then 式は 2D6 だけ（修正値 0）', () => {
     const prev: Draft = { spec: { terms: [{ count: 1, sides: 20, color: 'ruby' }], modifier: 4 }, faceColors: {}, usedColors: {} };
     const next = applyPreset(prev, preset(2, 6));
-    expect(next.spec).toEqual({ terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 0 });
+    expect(next.spec).toEqual({ terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 });
     expect(notationOf(next)).toBe('2D6');
   });
 

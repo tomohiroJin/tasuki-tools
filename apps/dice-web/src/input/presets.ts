@@ -2,7 +2,7 @@
  * 選ぶだけの組み合わせ（#725 設計 §12.2）。押すと式を置き換える（足し込まない）。
  */
 import type { DiceSides } from '@tasuki/dice-core';
-import { defaultColorAt, type Draft } from './draft';
+import { DEFAULT_TERM_COLOR, type Draft } from './draft';
 
 export interface Preset {
   readonly count: number;
@@ -19,9 +19,9 @@ export const PRESETS: readonly Preset[] = [
   { count: 1, sides: 100 },
 ];
 
-/** 式をこの組み合わせ 1 項に置き換える（修正値は 0）。色はその面の覚えた並びの 1 つ目、無ければ既定の順。この画面で使った色の控えは残す */
+/** 式をこの組み合わせ 1 項に置き換える（修正値は 0）。色はその面の覚えた並びの 1 つ目、無ければおまかせ。この画面で使った色の控えは残す */
 export function applyPreset(draft: Draft, preset: Preset): Draft {
-  const color = draft.faceColors[preset.sides]?.[0] ?? defaultColorAt(0);
+  const color = draft.faceColors[preset.sides]?.[0] ?? DEFAULT_TERM_COLOR;
   return {
     spec: { terms: [{ count: preset.count, sides: preset.sides, color }], modifier: 0 },
     faceColors: draft.faceColors,

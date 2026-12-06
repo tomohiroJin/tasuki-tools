@@ -12,6 +12,10 @@ describe('faceColorsFromItems', () => {
     ).toEqual({ 6: ['amber', 'emerald'], 100: ['clear'] });
   });
 
+  it('Given おまかせ（auto）を覚えた面 / When 取り出す / Then おまかせも色として残る', () => {
+    expect(faceColorsFromItems([{ sides: 6, colors: ['auto', 'amber'] }])).toEqual({ 6: ['auto', 'amber'] });
+  });
+
   it('Given 知らない面・知らない色・型の違う項目 / When 取り出す / Then その項目・その色だけ捨てる', () => {
     expect(
       faceColorsFromItems([

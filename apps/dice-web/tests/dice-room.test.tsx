@@ -92,7 +92,7 @@ describe('ダイスのルーム', () => {
     fireEvent.click(screen.getByLabelText(SECRET_LABEL));
     fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
     const sent = latestSocket().sentJson().filter((m) => m.command === 'dice.roll');
-    expect(sent).toEqual([{ command: 'dice.roll', terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 3, secret: true }]);
+    expect(sent).toEqual([{ command: 'dice.roll', terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 3, secret: true }]);
   });
 
   it('Given 転がっている振りを受けた / When 時計が進む / Then ログの行は止まるまで出ず、止まると行と合計が出る', () => {
