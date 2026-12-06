@@ -1106,3 +1106,78 @@ test.describe('広い幅では、開いた直後も空の盤が見え、2 つの
     });
   }
 });
+
+/**
+ * @requirements #725 設計 §4.7（見た目の選びは端末ごと。wire に乗せない）・利用者の決め（2026-12-07: GPU の弱い人は軽く、強い人はきれいに）
+ */
+test.describe('見た目の選びはその人の端末だけのもので、ほかの人の画面には効かない', () => {
+  test('Given A が「クリスタル」・B が「軽い」 / When A が振る / Then A の舞台はクリスタル・B の舞台は軽いのまま。一方が替えても他方は変わらず、開き直しても各自の選びが残る', async ({
+    page,
+    openPeer,
+    consoleWatcher,
+  }) => {
+    test.setTimeout(120_000);
+    // Given: 2 人が同じルームに入り、それぞれ自分の端末で見た目を選ぶ
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('stage-b');
+    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+    await expectStage3d(page);
+    await expectStage3d(peer.page);
+    await qualityToggle(page).selectOption('crystal');
+    await qualityToggle(peer.page).selectOption('lite');
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
+
+    // When: A が振る（B の画面にも A の盤が出る）
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await settledEntry(peer.page);
+    await expect(stageNames(peer.page)).toHaveCount(1);
+
+    // Then: 振った後も、A はクリスタル・B は軽い（A が振ったことは B の見た目を変えない）
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(qualityToggle(page)).toHaveValue('crystal');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
+    await expect(qualityToggle(peer.page)).toHaveValue('lite');
+
+    // When: B が「ふつう」に替える
+    await qualityToggle(peer.page).selectOption('standard');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'standard');
+
+    // Then: A は変わらない
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(qualityToggle(page)).toHaveValue('crystal');
+
+    // When: 両方を開き直す
+    await page.reload();
+    await peer.page.reload();
+    await expectStage3d(page);
+    await expectStage3d(peer.page);
+
+    // Then: それぞれの選びが残る
+    await expect(qualityToggle(page)).toHaveValue('crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(qualityToggle(peer.page)).toHaveValue('standard');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'standard');
+    for (const watcher of [consoleWatcher, peer.console]) {
+      expect(watcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+      expect(watcher.errors, 'コンソールのエラー').toEqual([]);
+    }
+  });
+
+  test('Given クリスタルで開く / When 2D6 を振る / Then 止まるまで描かれ、CSP の違反もコンソールのエラーも無い（透過の描画・自前の環境でも本番と同じ CSP のまま）', async ({ page, consoleWatcher }) => {
+    test.setTimeout(120_000);
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectStage3d(page);
+    await qualityToggle(page).selectOption('crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    const empty = await shootBoard(page);
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await expectStage3d(page);
+    expect((await shootBoard(page)).equals(empty), '振った後の盤の絵が、空の盤のまま').toBe(false);
+    await expect(fallbackNote(page, FALLBACK_NOTE.contextLost)).toHaveCount(0);
+    expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+    expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
+  });
+});

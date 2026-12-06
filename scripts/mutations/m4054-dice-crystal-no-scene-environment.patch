@@ -1,0 +1,10 @@
+diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+--- a/apps/dice-web/src/stage/stage-scene.ts
++++ b/apps/dice-web/src/stage/stage-scene.ts
+@@ -185,6 +185,5 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+   const camera = new PerspectiveCamera(CAMERA.fovDeg, 1, 0.1, 200);
+   // クリスタルは試作と同じく、環境の光を盤（床・縁）にも当てる（光の板が床を照らす。無いと床が沈んで暗い）。ふつう・軽いは前のまま
+-  if (settings.crystal) scene.environment = assets.envMap;
+
+   // 盤（床と 4 方の縁）
+   const floor = new Mesh(
