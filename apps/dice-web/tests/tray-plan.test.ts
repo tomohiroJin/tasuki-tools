@@ -170,26 +170,36 @@ describe('planTrays', () => {
     expect(slotsOf(later)).toEqual({ b: 1, c: 2, d: 3, e: 0 });
   });
 
-  it('Given 8 個と 8 個が転がっている / When 6 個の振りが来る / Then 盤を持たない（22 個になる）', () => {
-    const base = [roll('a', 'あや', { dice: d6(8) }), roll('b', 'ゆう', { dice: d6(8) })];
+  it('Given 5 個と 5 個が転がっている / When 2 個の振りが来る / Then 盤を持たない（12 個になる）', () => {
+    const base = [roll('a', 'あや', { dice: d6(5) }), roll('b', 'ゆう', { dice: d6(5) })];
     const before = plan(base);
-    const after = plan([...base, roll('c', 'しん', { dice: d6(6) })], { previous: before });
+    expect(idsOf(before)).toEqual(['a', 'b']);
+    const after = plan([...base, roll('c', 'しん', { dice: d6(2) })], { previous: before });
     expect(idsOf(after)).toEqual(['a', 'b']);
   });
 
-  it('Given 8 個と 8 個が転がっている / When 4 個の振りが来る / Then 入る（20 個ちょうど）', () => {
-    const base = [roll('a', 'あや', { dice: d6(8) }), roll('b', 'ゆう', { dice: d6(8) })];
+  it('Given 5 個と 4 個が転がっている / When 1 個の振りが来る / Then 入る（10 個ちょうど）', () => {
+    const base = [roll('a', 'あや', { dice: d6(5) }), roll('b', 'ゆう', { dice: d6(4) })];
     const before = plan(base);
-    const after = plan([...base, roll('c', 'しん', { dice: d6(4) })], { previous: before });
+    const after = plan([...base, roll('c', 'しん', { dice: d6(1) })], { previous: before });
     expect(idsOf(after)).toEqual(['a', 'b', 'c']);
   });
 
-  it('Given D100 を 4 個（物理 8 個）と 10D6 / When 3 個の振りが来る / Then 盤を持たない（21 個）', () => {
-    const d100s: DieView[] = Array.from({ length: 4 }, () => ({ sides: 100, color: 'ruby', value: 50 }));
-    const base = [roll('a', 'あや', { dice: d100s }), roll('b', 'ゆう', { dice: d6(10) })];
+  it('Given 10 個の振りが転がっている / When 別の人が 1 個振る / Then 盤は 10 個の 1 人だけ（single のまま）', () => {
+    const base = [roll('a', 'あや', { dice: d6(10) })];
+    const before = plan(base);
+    expect(idsOf(before)).toEqual(['a']);
+    const after = plan([...base, roll('b', 'ゆう', { dice: d6(1) })], { previous: before });
+    expect(idsOf(after)).toEqual(['a']);
+    expect(after.layout).toBe('single');
+  });
+
+  it('Given D100 を 2 個（物理 4 個）と 6D6 / When 1 個の振りが来る / Then 盤を持たない（11 個）', () => {
+    const d100s: DieView[] = Array.from({ length: 2 }, () => ({ sides: 100, color: 'ruby', value: 50 }));
+    const base = [roll('a', 'あや', { dice: d100s }), roll('b', 'ゆう', { dice: d6(6) })];
     const before = plan(base);
     expect(idsOf(before)).toEqual(['a', 'b']);
-    const after = plan([...base, roll('c', 'しん', { dice: d6(3) })], { previous: before });
+    const after = plan([...base, roll('c', 'しん', { dice: d6(1) })], { previous: before });
     expect(idsOf(after)).toEqual(['a', 'b']);
   });
 
@@ -498,7 +508,7 @@ describe('planTrays の不変条件（操作列 20 本）', () => {
       const slots = p.placed.map((x) => x.slot);
       expect(new Set(slots).size).toBe(slots.length);
       for (const s of slots) expect(s).toBeLessThan(slotCountOf(p.layout));
-      // ダイスの和は 20 以下
+      // ダイスの和は 10 以下
       const total = p.placed.reduce((sum, x) => sum + byId.get(x.rollId)!.dice.length, 0);
       expect(total).toBeLessThanOrEqual(MAX_STAGE_DICE);
       // 転がっていた盤は、止まるまで slot が同じ
