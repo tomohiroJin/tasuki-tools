@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3836-*.patch
 # 復元: git apply -R scripts/mutations/m3836-*.patch
 diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+index 21a693e0..76d279a8 100644
 --- a/packages/dice-core/src/dice.ts
 +++ b/packages/dice-core/src/dice.ts
-@@ -75,7 +75,7 @@
+@@ -75,7 +75,7 @@ export function roll(
    const spec = normalize(valid.value);
-
+ 
    const previous = [...s.rolls].reverse().find((r) => r.by.id === input.by.id);
 -  if (previous !== undefined && isRolling(previous, input.now)) return fail("DICE_STILL_ROLLING");
 +  if (previous !== undefined && input.now - previous.startedAt <= durationOf(previous)) return fail("DICE_STILL_ROLLING");
-
-   const dice: RolledDie[] = [];
-   for (const t of spec.terms) {
+ 
+   // おまかせの項は、振りの中の通し番号で 1 個ずつ具体的な色にする（配るダイスはいつも具体的な色を持つ）
+   const colors = assignDiceColors(spec.terms);

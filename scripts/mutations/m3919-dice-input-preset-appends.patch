@@ -9,11 +9,12 @@
 #       git apply scripts/mutations/m3919-*.patch
 # 復元: git apply -R scripts/mutations/m3919-*.patch
 diff --git a/apps/dice-web/src/input/presets.ts b/apps/dice-web/src/input/presets.ts
+index 97896e30..a8799e86 100644
 --- a/apps/dice-web/src/input/presets.ts
 +++ b/apps/dice-web/src/input/presets.ts
 @@ -23,7 +23,7 @@ export const PRESETS: readonly Preset[] = [
  export function applyPreset(draft: Draft, preset: Preset): Draft {
-   const color = draft.faceColors[preset.sides]?.[0] ?? defaultColorAt(0);
+   const color = draft.faceColors[preset.sides]?.[0] ?? DEFAULT_TERM_COLOR;
    return {
 -    spec: { terms: [{ count: preset.count, sides: preset.sides, color }], modifier: 0 },
 +    spec: { terms: [...draft.spec.terms, { count: preset.count, sides: preset.sides, color }], modifier: 0 },

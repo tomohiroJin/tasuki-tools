@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3905-*.patch
 # 復元: git apply -R scripts/mutations/m3905-*.patch
 diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+index 88cea64b..e54c6294 100644
 --- a/apps/dice-web/src/input/draft.ts
 +++ b/apps/dice-web/src/input/draft.ts
-@@ -99,7 +99,7 @@
-  */
- export function nextVariantColor(draft: Draft, sides: DiceSides): DiceColor {
-   const used = draft.spec.terms.filter((t) => t.sides === sides).map((t) => t.color);
--  const remembered = draft.faceColors[sides]?.[used.length];
+@@ -137,7 +137,7 @@ export function nextVariantColor(draft: Draft, sides: DiceSides): DiceColor {
+       if (t.sides === sides && color !== undefined) used.push(color);
+     }
+   }
+-  const remembered = draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
 +  const remembered = draft.faceColors[sides]?.[0];
-   if (remembered !== undefined && !used.includes(remembered)) return remembered;
+   // 色ちがいは具体的な色を足す（おまかせを足しても、ただ同じ項が増えるだけ）
+   if (remembered !== undefined && remembered !== AUTO_COLOR && !used.includes(remembered)) return remembered;
    return DICE_COLORS.find((c) => !used.includes(c)) ?? DICE_COLORS[0];
- }

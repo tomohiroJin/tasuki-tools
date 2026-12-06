@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3907-*.patch
 # 復元: git apply -R scripts/mutations/m3907-*.patch
 diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+index 88cea64b..ce7816dc 100644
 --- a/apps/dice-web/src/input/draft.ts
 +++ b/apps/dice-web/src/input/draft.ts
-@@ -84,7 +84,7 @@
+@@ -111,7 +111,7 @@ export function addDie(draft: Draft, sides: DiceSides): Draft {
        terms.map((t, i) => (i === at ? { ...t, count: t.count + 1 } : t)),
      );
    }
--  const color = draft.faceColors[sides]?.[0] ?? defaultColorAt(terms.length);
-+  const color = defaultColorAt(terms.length);
+-  const color = draft.faceColors[sides]?.[0] ?? DEFAULT_TERM_COLOR;
++  const color = DEFAULT_TERM_COLOR;
    return withTerms(draft, [...terms, { count: 1, sides, color }]);
  }
-
+ 
