@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+--- a/apps/dice-web/src/stage/stage-scene.ts
++++ b/apps/dice-web/src/stage/stage-scene.ts
+@@ -137,7 +137,7 @@ const MATERIAL = {
+ /** 色ガラス（クリスタル）の 1 枚。ダイスの色の半透明（裏の面か表の面）。深度は書かない */
+ function glassMaterial(color: number, side: Side, envMap: Texture | null, envMapIntensity: number): Material {
+   const opacity = side === BackSide ? MATERIAL.glass.backOpacity : MATERIAL.glass.frontOpacity;
+-  return new MeshPhysicalMaterial({ color, side, opacity, transparent: true, depthWrite: false, envMap, envMapIntensity, metalness: 0, ...MATERIAL.glass.physical });
++  return new MeshPhysicalMaterial({ color, side, opacity: 1, transparent: false, depthWrite: true, envMap, envMapIntensity, metalness: 0, ...MATERIAL.glass.physical });
+ }
+
+ function diceMaterial(settings: RenderSettings, color: number, map: Texture | null, envMap: Texture | null, envMapIntensity: number): Material {

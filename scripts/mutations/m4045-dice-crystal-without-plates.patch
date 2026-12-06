@@ -1,13 +1,12 @@
 diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
-index d1b74cbe..ea295541 100644
 --- a/apps/dice-web/src/stage/quality-settings.ts
 +++ b/apps/dice-web/src/stage/quality-settings.ts
-@@ -25,7 +25,7 @@ export interface RenderSettings {
+@@ -26,7 +26,7 @@ export interface RenderSettings {
  }
- 
+
  const STANDARD: RenderSettings = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, glass: false, plates: false, blobShadow: false, labelPx: 256 };
--const CRYSTAL: RenderSettings = { ...STANDARD, glass: true, plates: true };
-+const CRYSTAL: RenderSettings = { ...STANDARD, glass: true, plates: false };
+-const CRYSTAL: RenderSettings = { ...STANDARD, transmission: false, glass: true, plates: true };
++const CRYSTAL: RenderSettings = { ...STANDARD, transmission: false, glass: true, plates: false };
  const LITE: RenderSettings = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, glass: false, plates: false, blobShadow: true, labelPx: 128 };
- 
+
  export function settingsOf(quality: StageQuality): RenderSettings {

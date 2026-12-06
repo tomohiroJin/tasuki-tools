@@ -1171,6 +1171,22 @@ export const PKG_MUTATIONS = [
     patch: "m4045-dice-crystal-without-plates.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-quality-settings.test.ts"],
-    note: RESERVED_4040_4059 + " " + "#725。透きとおったガラスの面に数字が直に貼られ、出目が読めなくなる。",
+    note: RESERVED_4040_4059 + " " + "#725。クリスタルの数字の札が出ず、色ガラスの面に数字が無くなる（出目が読めなくなる）。",
+  },
+  {
+    id: 4046,
+    label: "クリスタルの裏の面の網を場面に足さない（表の網だけの、中が抜けない色つきの箱になる）",
+    patch: "m4046-dice-crystal-back-faces-not-drawn.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。色ガラスの奥の稜線が見えず、ガラスに見えなくなる。",
+  },
+  {
+    id: 4047,
+    label: "クリスタルのガラスを不透明にする（不透明度 1・透明の指定なし・深度を書く）",
+    patch: "m4047-dice-crystal-opaque.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。クリスタルが灰色や色つきの不透明な箱に戻り、中が透けない。",
   },
 ];
