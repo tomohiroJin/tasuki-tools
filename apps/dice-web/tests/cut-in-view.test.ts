@@ -21,7 +21,7 @@ const step = (watch: CutInWatch, rolls: RollView[], sinceReceivedMs: number, joi
  * @requirements #725 設計 §12.6（カットイン。接続中に見届けた当たりの振りに 1 度だけ）
  */
 describe('cutInFor', () => {
-  it('Given 全部最大・全部 1・同じ数 / When 判定する / Then 題と振った人の名前・gold の色が付く', () => {
+  it('Given 全部最大・全部 1・ゾロ目 / When 判定する / Then 題と振った人の名前・gold の色が付く', () => {
     expect(cutInFor(sixes())).toEqual({ title: CUTIN_ALL_MAX, sub: 'あや', kicker: 'DICE', tone: 'gold' });
     expect(cutInFor(sixes({ dice: dice(6, [1, 1]), total: 2 }))?.title).toBe(CUTIN_ALL_MIN);
     expect(cutInFor(sixes({ dice: dice(6, [3, 3]), total: 6 }))?.title).toBe(CUTIN_DOUBLES);

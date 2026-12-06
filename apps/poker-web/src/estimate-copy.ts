@@ -2,7 +2,7 @@
  * 見積もりの記録（#93・spec §4.1）の画面の文言。
  *
  * **書体の base 層に収める**（2026-10-17 に実測。`tests/estimate-copy-fits-font-base.test.ts` が守る）。
- * 「点」「目」「枚」「時刻」「上限」「無」「長」は base 層に無いので使わない。
+ * 「点」「枚」「限」は base 層に無いので使わない（「目」は #725 で、「無」「長」「時」「刻」「上」はそれ以前から、いまは base 層にある。2026-12-06 に実測。この文言は変えていない）。
  * サーバーのエラー文言（`estimate-not-found` / `estimate-open`）は `poker-core` の
  * `messageForRoundError` が持つので、ここには置かない。
  */

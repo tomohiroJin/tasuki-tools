@@ -26,6 +26,9 @@ import {
   RESERVED_3300_3319,
 } from "./reservations.mjs";
 
+const RESERVED_4030_4039 =
+  "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直しに割り当てた範囲（書体の範囲の重なりもここ）。";
+
 const RESERVED_1230_1239 =
   "**対応表より後に足した変異。** 1230〜1239 は #556 に追加で割り当てた範囲。";
 
@@ -1027,5 +1030,13 @@ export const PKG_MUTATIONS = [
     pkg: "packages/ui",
     tests: ["tests/cut-in.test.mjs"],
     note: RESERVED_3300_3319 + " " + "#670 のレビュー。折り返しても、添え書きの両端が画面の外に出て切れる。",
+  },
+  {
+    id: 4037,
+    label: "ext 層の unicode-range に、base 層にもある字（足）を戻す",
+    patch: "m4037-font-ext-range-overlaps-base.patch",
+    pkg: "packages/ui",
+    tests: ["tests/font-ranges.test.mjs"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。base と ext の範囲が重なり、重なった字を 400・500 で出しただけで ext（約 210KB）を引く（ext を引かないはずのダイス・玄関で、代替字形が一瞬見える）。",
   },
 ];

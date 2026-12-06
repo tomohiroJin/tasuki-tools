@@ -197,7 +197,7 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     await expectStage3d(b);
     await expect(numbersValues(b)).toHaveText(['？', '？']);
     await expectStageDomHidesValues(b, [NAME_A]);
-    await expect(logEntries(b).first()).toContainText('ふせて振った');
+    await expect(logEntries(b).first()).toContainText('伏せて振った');
 
     // 振った側には出目が見える（隠すのは他人の画面だけ。対照。A は実時間のまま、止まるのを待つ）
     const reading = await settledEntry(page);
@@ -220,7 +220,7 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     await expectStage3d(b);
     await roll(page, '2D6', { secret: true });
     const reading = await settledEntry(page);
-    await expect(logEntries(b).first()).toContainText('ふせて振った', { timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(b).first()).toContainText('伏せて振った', { timeout: SETTLE_TIMEOUT_MS });
     await expect(revealButton(page)).toBeVisible();
     await expectStage3d(b);
     await expect(numbersValues(b)).toHaveText(['？', '？']);
@@ -388,7 +388,7 @@ test.describe('3D を出せないときは、数字の盤へ戻って出目が�
  * @requirements #725 設計 §4.7（軽い表示は端末に覚える）・§6.5（描画器の後片付け）
  */
 test.describe('3D の品質は切り替えられ、端末に覚える', () => {
-  test('Given シンプル表示にする / When 再読み込み / Then チェック済みのまま、3D は出たまま', async ({ page }) => {
+  test('Given 軽い表示にする / When 再読み込み / Then チェック済みのまま、3D は出たまま', async ({ page }) => {
     // Given
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
@@ -1048,12 +1048,12 @@ test.describe('数字の盤でも、積む幅の盤は入力の上にあり、�
 /**
  * @requirements #725 設計 §12.9 の改定（2026-12-06）・§12.3（入力と盤を画面から押し出さない）・§4.7（盤が 1 つも無いときは空の盤を描く）
  */
-test.describe('広い幅では、開いた直後も空の盤が見え、2 つのダイスの項（色の選択と「いろちがいで足す」）が切れずに入力の欄に収まる', () => {
+test.describe('広い幅では、開いた直後も空の盤が見え、2 つのダイスの項（色の選択と「色ちがいで足す」）が切れずに入力の欄に収まる', () => {
   for (const [width, height] of [
     [1280, 800],
     [1024, 768],
   ] as const) {
-    test(`Given ${width}×${height} / When 開いて 2D6 を入れる / Then 空の盤が盤の区画に見え、項の色の選択と「いろちがいで足す」は欄の中に全体が見えて、欄はスクロールしない`, async ({ page }) => {
+    test(`Given ${width}×${height} / When 開いて 2D6 を入れる / Then 空の盤が盤の区画に見え、項の色の選択と「色ちがいで足す」は欄の中に全体が見えて、欄はスクロールしない`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await createRoomAndOpenDice(page, NAME_A);
       await expectStage3d(page);
@@ -1067,7 +1067,7 @@ test.describe('広い幅では、開いた直後も空の盤が見え、2 つの
       const select = termColorSelect(page, 1, '2D6');
       const variant = variantButton(page, 1, '2D6');
       await expect(select, '項の色の選択').toBeInViewport({ ratio: 1 });
-      await expect(variant, '「いろちがいで足す」').toBeInViewport({ ratio: 1 });
+      await expect(variant, '「色ちがいで足す」').toBeInViewport({ ratio: 1 });
       const preview = page.locator('.dice-preview');
       const [frame, selectBox, variantBox, scroll] = await Promise.all([
         preview.boundingBox(),
@@ -1077,7 +1077,7 @@ test.describe('広い幅では、開いた直後も空の盤が見え、2 つの
       ]);
       if (frame === null || selectBox === null || variantBox === null) throw new Error('欄・色の選択・ボタンの箱が測れない');
       expect(selectBox.y, '色の選択の上端は欄の中').toBeGreaterThanOrEqual(frame.y);
-      expect(variantBox.y + variantBox.height, '「いろちがいで足す」の下端は欄の中（切れない）').toBeLessThanOrEqual(frame.y + frame.height);
+      expect(variantBox.y + variantBox.height, '「色ちがいで足す」の下端は欄の中（切れない）').toBeLessThanOrEqual(frame.y + frame.height);
       expect(scroll.scrollHeight, '欄の中身は、スクロールせずに収まる').toBeLessThanOrEqual(scroll.clientHeight);
       // 項を入れても、入力の列の高さは盤の区画と同じまま（「振る」が画面の中にある）
       const filled = await layoutBoxes(page);

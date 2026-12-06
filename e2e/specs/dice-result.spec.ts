@@ -28,6 +28,7 @@ import {
   stage,
   trays,
 } from '../support/dice-result';
+import { addDice, modifierUpButton, variantButton } from '../support/dice-input';
 import { expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
 import { expectScreenAcrossWidths } from '../support/a11y';
 
@@ -64,7 +65,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     const entryA = logEntries(page).first();
     const entryB = logEntries(b).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-    await expect(entryB).toContainText('ふせて振った', { timeout: SETTLE_TIMEOUT_MS });
+    await expect(entryB).toContainText('伏せて振った', { timeout: SETTLE_TIMEOUT_MS });
     await expect(revealButton(page)).toBeVisible();
     // 相手には、ふせた行に公開の操作が無い
     await expect(revealButton(b)).toHaveCount(0);
@@ -73,7 +74,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     // その場で確かめる: やめると送らず、見せると公開する
     await revealButton(page).click();
     await page.getByRole('button', { name: 'やめる', exact: true }).click();
-    await expect(entryB).toContainText('ふせて振った');
+    await expect(entryB).toContainText('伏せて振った');
     await revealButton(page).click();
     await page.getByRole('button', { name: '見せる', exact: true }).click();
 
@@ -85,7 +86,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     await expect(logEntries(b)).toHaveCount(1);
     await expect(logEntries(page)).toHaveCount(1);
     await expect(revealButton(page), '公開した後は操作が消える').toHaveCount(0);
-    await expect(entryA).not.toContainText('ふせ中');
+    await expect(entryA).not.toContainText('伏せ中');
 
     // Then: 相手の盤の札は「？」のまま（公開で変わるのはログの行だけ）
     await expect(stage(b).locator('.dice-card-value')).toHaveText(['？', '？']);
@@ -309,7 +310,7 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
     expect(lines[3], '末尾は改行で終わる').toBe('');
   });
 
-  test('Given ログ / When Markdown でコピー / Then クリップボードに表の見出しの行があり、ふせた行は「ふせて振った」で合計が空', async ({ page, context }) => {
+  test('Given ログ / When Markdown でコピー / Then クリップボードに表の見出しの行があり、ふせた行は「伏せて振った」で合計が空', async ({ page, context }) => {
     // Given
     await openLogWithHiddenRoll(page);
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
@@ -321,8 +322,8 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
     await expect(page.locator('.dice-log-export-status')).toHaveText('コピーしました');
     const lines = (await page.evaluate(() => navigator.clipboard.readText())).split('\n');
     expect(lines[0]).toMatch(/^## ダイスのログ（\d{4}-\d{2}-\d{2} \d{2}:\d{2}）$/);
-    expect(lines[2]).toBe('| 順 | 振った人 | 式 | 出た数 | 足す数 | 合計 | 集計 |');
-    expect(lines[4], 'ふせた行').toBe(`| 1 | ${NAME_OUT} | 2D6 | ふせて振った |  |  |  |`);
+    expect(lines[2]).toBe('| 順 | 振った人 | 式 | 出目 | 修正値 | 合計 | 集計 |');
+    expect(lines[4], 'ふせた行').toBe(`| 1 | ${NAME_OUT} | 2D6 | 伏せて振った |  |  |  |`);
     expect(lines[5], '伏せていない行').toMatch(new RegExp(`^\\| 2 \\| ${NAME_OUT} \\| 1D4 \\| .+ \\| \\d+ \\|`));
   });
 });
@@ -336,5 +337,34 @@ test.describe('ダイスのログの操作は、どの幅でも押せる大き�
 
     // When / Then
     await expectScreenAcrossWidths(page, 'ダイスのログ', 3, '.dice-log');
+  });
+});
+
+/**
+ * ダイスの画面の字は常用の層（base）だけで足り、ext 層（`zkgn-*-ext.woff2`）を引かない（ほかの道具の同種の検査と同じ。#725 設計 §12.10）。
+ * base と ext の `unicode-range` が重なると、重なった字を 400・500 で出しただけで ext を引く（`packages/ui/tests/font-ranges.test.mjs` が重なりを見る）。
+ */
+test.describe('ダイスの画面は ext 層の書体を引かない', () => {
+  test('Given 利用者名が英数 / When 全種類のダイスを足し・色ちがいの項を足し・修正値を付け・伏せて振って公開する / Then ログが出るまで ext の woff2 を 1 度も要求しない', async ({ page }) => {
+    // Given
+    const fonts: string[] = [];
+    page.on('request', (request) => { if (request.url().endsWith('.woff2')) fonts.push(request.url().split('/').pop() ?? request.url()); });
+    await createRoomAndOpenDice(page, 'e2e-dext-a');
+
+    // When
+    for (const sides of [4, 6, 8, 10, 12, 20, 100]) await addDice(page, sides, 1);
+    await variantButton(page, 1, '1D4').click();
+    await modifierUpButton(page).click();
+    await secretCheckbox(page).check();
+    await rollButton(page).click();
+    await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await revealButton(page).click();
+    await page.getByRole('button', { name: '見せる', exact: true }).click();
+    await expect(revealButton(page)).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+
+    // Then: 書体は読まれている（数えられている）うえで、ext は 1 つも無い
+    expect(fonts.length, '書体の要求を数えられている').toBeGreaterThan(0);
+    expect(fonts.filter((name) => /-ext[.-]/.test(name)), '常用の層に無い字が画面に出ている').toEqual([]);
   });
 });

@@ -18,9 +18,9 @@ describe('logMarkdown', () => {
     const md = mdOf([rollView()]);
     expect(md[0]).toBe('## ダイスのログ（2026-12-05 14:05）');
     expect(md[1]).toBe('');
-    expect(md[2]).toBe('| 順 | 振った人 | 式 | 出た数 | 足す数 | 合計 | 集計 |');
+    expect(md[2]).toBe('| 順 | 振った人 | 式 | 出目 | 修正値 | 合計 | 集計 |');
     expect(md[3]).toBe('| --- | --- | --- | --- | --- | --- | --- |');
-    expect(md[4]).toBe('| 1 | あや | 2D6+1 | ルビー 4 3 | +1 | 8 | D6 2つ: 平均 3.5・中間値 3.5・最大 4・最少 3 |');
+    expect(md[4]).toBe('| 1 | あや | 2D6+1 | ルビー 4 3 | +1 | 8 | D6 2 個: 平均 3.5・中央値 3.5・最大 4・最小 3 |');
   });
 
   it('Given 色違いの項 / When Markdown にする / Then 出目は色の名前ごとに「・」でつなぐ', () => {
@@ -41,11 +41,11 @@ describe('logMarkdown', () => {
 
   it('Given 同じ面が 2 個以上 / When Markdown にする / Then 集計の欄に「／」でつないだ集計が入る', () => {
     const md = mdOf([rollView()]);
-    // 4・3 の 2D6: 平均 3.5・中間値 3.5・最大 4・最少 3
-    expect(md[4]).toContain('D6 2つ: 平均 3.5・中間値 3.5・最大 4・最少 3');
+    // 4・3 の 2D6: 平均 3.5・中央値 3.5・最大 4・最小 3
+    expect(md[4]).toContain('D6 2 個: 平均 3.5・中央値 3.5・最大 4・最小 3');
   });
 
-  it('Given 自分の伏せた未公開の振り（値が見えている） / When Markdown にする / Then 出目は「ふせて振った」・合計と集計は空で、値はどこにも出ない', () => {
+  it('Given 自分の伏せた未公開の振り（値が見えている） / When Markdown にする / Then 出目は「伏せて振った」・合計と集計は空で、値はどこにも出ない', () => {
     const md = mdOf([
       rollView({
         expr: '2D6',
@@ -59,7 +59,7 @@ describe('logMarkdown', () => {
         ],
       }),
     ]);
-    expect(md[4]).toBe('| 1 | あや | 2D6 | ふせて振った |  |  |  |');
+    expect(md[4]).toBe('| 1 | あや | 2D6 | 伏せて振った |  |  |  |');
     expect(md.join('\n')).not.toContain(' 12 ');
     expect(md.join('\n')).not.toContain('平均');
   });

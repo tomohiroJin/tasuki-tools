@@ -53,9 +53,9 @@ export function rollButton(page: Page): Locator {
   return page.getByRole('button', { name: '振る', exact: true });
 }
 
-/** 「ふせて振る」のチェック。 */
+/** 「伏せて振る」のチェック。 */
 export function secretCheckbox(page: Page): Locator {
-  return page.getByLabel('ふせて振る', { exact: true });
+  return page.getByLabel('伏せて振る', { exact: true });
 }
 
 /** 式を入れて振る。 */

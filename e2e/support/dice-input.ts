@@ -5,19 +5,19 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { measureDock } from './buttons';
 
-/** 面ごとの「足す」ボタン（読み上げの名前は「D6 を 1 つ足す」）。 */
+/** 面ごとの「足す」ボタン（読み上げの名前は「D6 を 1 個足す」）。 */
 export function addDieButton(page: Page, sides: number): Locator {
-  return page.getByRole('button', { name: `D${sides} を 1 つ足す`, exact: true });
+  return page.getByRole('button', { name: `D${sides} を 1 個足す`, exact: true });
 }
 
-/** 項の「いろちがいで足す」ボタン（読み上げの名前は「いろちがいで足す（1 番の 2D6）」。項の番目は 1 始まりで、同じ式の項が並んでも 1 つに決まる）。 */
+/** 項の「色ちがいで足す」ボタン（読み上げの名前は「色ちがいで足す（1 番目の 2D6）」。項の番目は 1 始まりで、同じ式の項が並んでも 1 つに決まる）。 */
 export function variantButton(page: Page, nth: number, expr: string): Locator {
-  return page.getByRole('button', { name: `いろちがいで足す（${nth} 番の ${expr}）`, exact: true });
+  return page.getByRole('button', { name: `色ちがいで足す（${nth} 番目の ${expr}）`, exact: true });
 }
 
-/** 項の色の選択（ラベルは「1 番の 2D6 のいろ」の形。項の番目は 1 始まりで、同じ式の項が並んでも 1 つに決まる）。 */
+/** 項の色の選択（ラベルは「1 番目の 2D6 の色」の形。項の番目は 1 始まりで、同じ式の項が並んでも 1 つに決まる）。 */
 export function termColorSelect(page: Page, nth: number, expr: string): Locator {
-  return page.getByLabel(`${nth} 番の ${expr} のいろ`, { exact: true });
+  return page.getByLabel(`${nth} 番目の ${expr} の色`, { exact: true });
 }
 
 /** 修正値の「+1」ボタン。 */
