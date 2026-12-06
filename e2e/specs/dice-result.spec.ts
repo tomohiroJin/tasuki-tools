@@ -28,7 +28,7 @@ import {
   stage,
   trays,
 } from '../support/dice-result';
-import { expectBoardBesideForm, expectSameBox, layoutBoxes, visibleBoard } from '../support/dice-stage';
+import { expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
 import { expectScreenAcrossWidths } from '../support/a11y';
 
 const NAME_A = 'e2e-dres-a';
@@ -51,11 +51,11 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
 
     // When: 転がっている間は公開の操作が無く、止まると出る。
     // 転がっている間に「無い」を見る間だけ、振る側の時計を止める（3D の舞台のソフトウェア描画は遅く、実時間では見る前に止まりうる）。
-    // 止めた時計の上では `click()` が固まりうるので、押す操作は `dispatchEvent` で送る
+    // 止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
     await notationInput(page).fill('2D6+1');
-    await secretCheckbox(page).dispatchEvent('click');
-    await rollButton(page).dispatchEvent('click');
+    await pressUnderFrozenClock(secretCheckbox(page));
+    await pressUnderFrozenClock(rollButton(page));
     // フレームが届いて転がっている（盤が出て「振る」が押せない）ことを先に確かめてから、公開の操作が無いことを見る
     await expect(trays(page)).toHaveCount(1);
     await expect(rollButton(page)).toBeDisabled();
@@ -105,12 +105,12 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
     await b.clock.pauseAt(new Date((await b.evaluate(() => Date.now())) + 100));
 
-    // When: 転がっている間に、もう 1 人が振る（10D6 は 3.1 秒転がる）。止めた時計の上では `click()` が固まりうるので、押す操作は `dispatchEvent` で送る
+    // When: 転がっている間に、もう 1 人が振る（10D6 は 3.1 秒転がる）。止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock` で行う
     for (const p of [page, b]) await notationInput(p).fill('10D6');
     // A が先、B が後（狭い幅の「最新の 1 つ」は B になる）。止めた時計の上なので、B が A の盤を見てから振っても閉じない
-    await rollButton(page).dispatchEvent('click');
+    await pressUnderFrozenClock(rollButton(page));
     await expect(trays(b)).toHaveCount(1);
-    await rollButton(b).dispatchEvent('click');
+    await pressUnderFrozenClock(rollButton(b));
 
     // Then: どちらの画面にも盤が 2 つ並び、振った人の名前が出る
     for (const p of [page, b]) {

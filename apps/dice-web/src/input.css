@@ -144,12 +144,13 @@
   padding: 0;
   list-style: none;
 }
-/* 面の行: 面・個数・へらす・足す を 1 段、理由の欄を行の下に置く。理由は文言が無くても 1 行の高さを持つ。
-   最後の 1fr の列は理由の欄に行の全幅を渡すためのもの（無いと理由は 4 つの列の幅で折り返す）。
+/* 面の行: 面・個数・へらす・足す の 4 つを 1 段に置く（押せない理由は行ごとでなく、一覧の下に 1 つ。`FaceButtons`）。
    2 つのボタンの間は 10px 以上（`packages/ui` のボタンの約束。小さいボタンの押せる範囲の広げが隣に重ならない） */
 .dice-face-row {
   display: grid;
-  grid-template-columns: 2.5rem var(--space-5) auto auto minmax(0, 1fr);
+  grid-template-columns: 2.5rem var(--space-5) auto auto;
+  /* 余りで列を広げない（広い幅の規則だけが、余りを列の間へ配る） */
+  justify-content: start;
   align-items: center;
   gap: var(--space-1) var(--space-3);
   margin: 0;
@@ -216,7 +217,6 @@
   text-align: end;
 }
 .dice-reason {
-  grid-column: 1 / -1;
   margin: 0;
   min-block-size: 1lh;
   color: var(--ivory-dim);

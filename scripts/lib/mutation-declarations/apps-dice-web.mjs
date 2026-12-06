@@ -805,7 +805,7 @@ export const PKG_MUTATIONS = [
     patch: "m3892-dice-input-faces-grid-single-column.patch",
     pkg: "apps/dice-web",
     tests: ["tests/roll-form.test.tsx"],
-    note: RESERVED_3830_3899 + " " + "結果の PR の段組みの直しで、この帯の空きを使う。#725。広い幅で入力と盤が 1 画面に収まらず、「振る」と盤が画面の外へ出る（収まるかそのものは E2E が測る）。2026-12-06 の段組みの作り直しで、当て先を 64rem 以上の規則へ移した（壊し方の意味は同じ）。",
+    note: RESERVED_3830_3899 + " " + "結果の PR の段組みの直しで、この帯の空きを使う。#725。広い幅で入力と盤が 1 画面に収まらず、「振る」と盤が画面の外へ出る（収まるかそのものは E2E が測る）。2026-12-06 の段組みの作り直しで、当て先を 64rem 以上の規則（minmax(10.5rem, 1fr)）へ移した。40rem 以上 64rem 未満の規則（minmax(12rem, 1fr)）を 1 列にする変異は無く、そちらは変異で守られていない（壊し方の意味が半分しか引き継がれていない）。",
   },
   {
     id: 3893,
@@ -829,7 +829,7 @@ export const PKG_MUTATIONS = [
     patch: "m3895-dice-layout-board-keeps-aspect-ratio.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。盤の箱の大きさを盤の区画の高さが決められず、入力の列と高さが揃わない。",
+    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。盤の箱の大きさを盤の区画の高さが決められず、入力の列と高さが揃わない。壊し方は stage.css の 64rem 以上の規則 .dice-stage3d-board の block-size: auto を var(--dice-board-h) に戻すこと（パッチのファイル名の keeps-aspect-ratio は壊し方と合わない。名前の付け替えは作業ツリーを持つまとめ役の作業）。",
   },
   {
     id: 3896,
@@ -861,7 +861,7 @@ export const PKG_MUTATIONS = [
     patch: "m3899-dice-input-preview-not-scrollable.patch",
     pkg: "apps/dice-web",
     tests: ["tests/roll-form.test.tsx"],
-    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。項が増えると欄の外へはみ出して下の記法の欄と重なる（収まるかそのものは E2E が測る）。",
+    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。項が増えると欄の外へはみ出して、下の段（「振る」の操作の帯）と重なる（収まるかそのものは E2E が測る）。",
   },
   {
     id: 3980,

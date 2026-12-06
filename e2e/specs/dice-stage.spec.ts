@@ -27,6 +27,7 @@ import {
   expectStage3d,
   expectSameBox,
   expectStageDomHidesValues,
+  pressUnderFrozenClock,
   fallbackNote,
   layoutBoxes,
   type LayoutBoxes,
@@ -120,9 +121,9 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
 
     // When: 振る。盤が出て（待ちの表示）、選ぶ計算を終えるぶんだけ少し進める。
-    // 時計が止まっている間の `click()` は、箱が安定するのをページの rAF で待つので固まりうる。押す操作は `dispatchEvent` で送る
+    // 時計が止まっている間の `click()` は、箱が安定するのをページの rAF で待つので固まりうる。押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
     await notationInput(page).fill('8D6');
-    await rollButton(page).dispatchEvent('click');
+    await pressUnderFrozenClock(rollButton(page));
     await expect(numbersValues(page)).toHaveCount(8);
     await page.clock.runFor(200);
 
@@ -458,9 +459,9 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     await expectStage3d(page);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
 
-    // When: 2 人が振る（A は時計が止まっているので、押す操作は `dispatchEvent` で送る）
+    // When: 2 人が振る（A は時計が止まっているので、押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う）
     await notationInput(page).fill('2D6');
-    await Promise.all([rollButton(page).dispatchEvent('click'), roll(peer.page, '2D6')]);
+    await Promise.all([pressUnderFrozenClock(rollButton(page)), roll(peer.page, '2D6')]);
     await expect(stageNames(page)).toHaveCount(2);
 
     // Then: pair（左右）で、名前と数字の盤の slot が同じ
@@ -486,9 +487,9 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     await expectStage3d(page);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
 
-    // When: 5D6 は 2650ms。4 人が振る（A は時計が止まっているので、`fill` のあとの押す操作は `dispatchEvent` で送る）
+    // When: 5D6 は 2650ms。4 人が振る（A は時計が止まっているので、`fill` のあとの押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う）
     await notationInput(page).fill('5D6');
-    await Promise.all([rollButton(page).dispatchEvent('click'), ...peers.map((peer) => roll(peer.page, '5D6'))]);
+    await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer.page, '5D6'))]);
     await expect(stageNames(page)).toHaveCount(4);
 
     // Then: quad
@@ -547,7 +548,7 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     expect(created.live, '描画器の文脈が 1 つ（対応の確かめの文脈は手放されている）').toBe(1);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
     await notationInput(page).fill('2D6');
-    await Promise.all([rollButton(page).dispatchEvent('click'), roll(peer.page, '2D6')]);
+    await Promise.all([pressUnderFrozenClock(rollButton(page)), roll(peer.page, '2D6')]);
     await expect(stageNames(page)).toHaveCount(2);
     await expect(stageRoot(page)).toHaveAttribute('data-layout', 'pair');
 
@@ -780,7 +781,7 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
 
     // When
     await notationInput(page).fill('5D6');
-    await Promise.all([rollButton(page).dispatchEvent('click'), ...peers.map((peer) => roll(peer, '5D6'))]);
+    await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer, '5D6'))]);
     await expect(stageNames(page)).toHaveCount(4);
     await expect(stageRoot(page)).toHaveAttribute('data-layout', 'quad');
 
@@ -899,9 +900,9 @@ test.describe('数字の盤に盤の上限（20 個）まで振っても、盤�
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
     const before = await layoutBoxes(page);
 
-    // When: 止めた時計の上では `click()` が固まりうるので、A の押す操作は `dispatchEvent` で送る
+    // When: 止めた時計の上では `click()` が固まりうるので、A の押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
     await notationInput(page).fill(`${dice}D6`);
-    await Promise.all([rollButton(page).dispatchEvent('click'), ...peers.map((peer) => roll(peer, `${dice}D6`))]);
+    await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer, `${dice}D6`))]);
     await expect(visibleBoard(page)).toHaveAttribute('data-layout', layout);
 
     // Then

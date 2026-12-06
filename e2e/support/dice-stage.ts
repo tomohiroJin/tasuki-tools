@@ -126,9 +126,40 @@ export const STAGE_EMPTY_TEXT = 'まだ振られていません';
  * 積む幅の「ページの先頭のまま振る」場面では使わない。押した位置にボタンが無ければ（他の要素が覆っていれば）押せずに失敗する。
  */
 export async function rollInPlace(page: Page): Promise<void> {
-  const box = await page.getByRole('button', { name: '振る', exact: true }).boundingBox();
+  const button = page.getByRole('button', { name: '振る', exact: true });
+  // `click()` の押せる状態の確かめ（有効・押す位置が覆われていない）を自分で行う（押した位置に他の要素があれば、押す前に失敗する）
+  await expect(button).toBeEnabled();
+  const box = await button.boundingBox();
   if (box === null) throw new Error('「振る」の箱が測れない');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const covered = await button.evaluate((element, point) => {
+    const hit = document.elementFromPoint(point.x, point.y);
+    return hit === null || !(hit === element || element.contains(hit));
+  }, { x, y });
+  expect(covered, '「振る」の中心が他の要素に覆われていない').toBe(false);
+  await page.mouse.click(x, y);
+}
+
+/**
+ * 時計を止めた（`page.clock.pauseAt`）画面で、要素を押す。止めた時計の上では `locator.click()` が固まる
+ * （押せる状態か確かめる待ちが `requestAnimationFrame` を使うため）ので、その確かめを自分でして、本物のマウスで押す:
+ * 有効であること・押す位置（要素の中心）が他の要素に覆われていないこと（`elementFromPoint` がその要素自身か中身に当たる）を
+ * 見てから、中心を押す。`dispatchEvent('click')` は覆われていても有効でなくても効いてしまうので、使わない。
+ */
+export async function pressUnderFrozenClock(locator: Locator): Promise<void> {
+  await expect(locator).toBeEnabled();
+  await locator.evaluate((element) => element.scrollIntoView({ block: 'center', inline: 'center' }));
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error('押す要素の箱が測れない');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const covered = await locator.evaluate((element, point) => {
+    const hit = document.elementFromPoint(point.x, point.y);
+    return hit === null || !(hit === element || element.contains(hit));
+  }, { x, y });
+  expect(covered, '押す位置が他の要素に覆われていない').toBe(false);
+  await locator.page().mouse.click(x, y);
 }
 
 /** まだ振られていない 3D の盤: 床と縁の箱（`--empty`）が盤で、その中に飾りの文が見える（読み上げは隠した数字の盤が持つ）。 */
