@@ -77,7 +77,7 @@ export interface FaceTextureDeps {
   readonly fontFamily: string;
   /** マス 1 つの大きさ（px。ふつう・クリスタル 256・軽い 128） */
   readonly cellPx: number;
-  /** 数字を透けない下地の札の上に描く（クリスタル。地は塗らず透明）。省けば、地をダイスの色で塗る */
+  /** 数字を縁取りの札として描く（クリスタル。地も下地も塗らず透明。字は象牙）。省けば、地をダイスの色で塗る */
   readonly plate?: boolean;
 }
 
@@ -94,13 +94,15 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('2D の描画面を作れない');
       // 地はダイスの色を、数字が読めるコントラストまで濃くする（または淡くする）。字・縁もそれに合わせて選ぶ
-      const paint = facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
+      // 札（クリスタル）は地を持たない。字は常に象牙・縁は暗い色（`--coal`）で、ガラス越しの色に依らず読ませる
+      const plate = deps.plate === true;
+      const paint = plate ? { face: color.value, ink: deps.tokens.ink.value, outline: deps.tokens.outline.value } : facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
       drawAtlas(ctx as unknown as AtlasContext, kind, texts, deps.cellPx, {
         background: cssOfColor(paint.face),
         ink: cssOfColor(paint.ink),
         outline: cssOfColor(paint.outline),
         fontFamily: deps.fontFamily,
-        plate: deps.plate === true,
+        plate,
       });
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;

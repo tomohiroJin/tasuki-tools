@@ -14,8 +14,8 @@ describe('settingsOf', () => {
     expect(settingsOf('standard')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, glass: false, plates: false, blobShadow: false, labelPx: 256 });
   });
 
-  it('Given crystal / When settingsOf / Then ふつうの描画の質に、ガラスと数字の下地の札が加わる', () => {
-    expect(settingsOf('crystal')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, glass: true, plates: true, blobShadow: false, labelPx: 256 });
+  it('Given crystal / When settingsOf / Then ふつうの描画の質に、ガラスと縁取りの数字の札が加わる。three の透過のパス（transmission）は使わない', () => {
+    expect(settingsOf('crystal')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: false, glass: true, plates: true, blobShadow: false, labelPx: 256 });
   });
 
   it('Given lite / When settingsOf / Then antialias 偽・画素比 1・影の地図なし・透過なし・暗い丸あり・テクスチャ 128', () => {

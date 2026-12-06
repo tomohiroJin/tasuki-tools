@@ -2,7 +2,7 @@
  * 場面の組み立て（#725 3D の Task 6）。WebGL を作らず（three の部品を組むだけ）、
  * **伏せた札の面に何も貼らないこと**・見た目（ふつう・クリスタル・軽い）ごとの材質・資源の後片付けを見る。
  */
-import { Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Texture, type Material } from 'three';
+import { BackSide, FrontSide, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Texture, type Material } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { boardFor } from '../src/stage/board';
 import type { TrayLabels } from '../src/stage/face-labels';
@@ -111,67 +111,95 @@ describe('createTrayScene', () => {
     scene.addDice(build({ kind: 'none' }));
     const mesh = diceMeshes(scene)[0] as Mesh;
     expect((mesh.material as Material[])[0]).toBeInstanceOf(MeshPhysicalMaterial);
-    expect(((mesh.material as MeshPhysicalMaterial[])[0] as MeshPhysicalMaterial).transmission).toBe(0.4);
+    const flat = (mesh.material as MeshPhysicalMaterial[])[0] as MeshPhysicalMaterial;
+    expect([flat.transmission, flat.roughness, flat.ior, flat.thickness, flat.transparent, flat.side]).toEqual([0.4, 0.08, 1.5, 0.8, false, FrontSide]);
+    expect(diceMeshes(scene)).toHaveLength(2);
     expect(mesh.castShadow).toBe(true);
   });
 
-  describe('クリスタル（透きとおったガラス）', () => {
-    const glassOf = (mesh: Mesh): MeshPhysicalMaterial => (mesh.material as MeshPhysicalMaterial[])[0] as MeshPhysicalMaterial;
-    /** ガラスのダイス本体（材質が物理材質のもの）と、数字の札（基本の材質のもの） */
-    const split = (scene: ReturnType<typeof createTrayScene>): { bodies: Mesh[]; plates: Mesh[] } => {
+  describe('クリスタル（色ガラス: 半透明の材質を、裏の面と表の面の 2 つの網で重ねる）', () => {
+    const matsOf = (mesh: Mesh): MeshPhysicalMaterial[] => mesh.material as MeshPhysicalMaterial[];
+    const isGlass = (m: Mesh): boolean => matsOf(m)[0] instanceof MeshPhysicalMaterial;
+    /** 表のガラス（FrontSide）・裏のガラス（BackSide）・数字の札（基本の材質） */
+    const split = (scene: ReturnType<typeof createTrayScene>): { fronts: Mesh[]; backs: Mesh[]; plates: Mesh[] } => {
       const all = diceMeshes(scene);
-      return { bodies: all.filter((m) => (m.material as Material[])[0] instanceof MeshPhysicalMaterial), plates: all.filter((m) => !((m.material as Material[])[0] instanceof MeshPhysicalMaterial)) };
+      return {
+        fronts: all.filter((m) => isGlass(m) && matsOf(m)[0]!.side === FrontSide),
+        backs: all.filter((m) => isGlass(m) && matsOf(m)[0]!.side === BackSide),
+        plates: all.filter((m) => !isGlass(m)),
+      };
     };
 
-    it('Given 数字の無い札 / When ダイスを足す / Then 透過 1 のガラスで、色は白・ダイスの色は吸収の色（ふつうの 0.4 より透ける）。札の面は無い', () => {
+    it('Given 数字の無い札 / When ダイスを足す / Then ダイスごとに裏と表の 2 つの網。どちらも半透明の色ガラスで、transmission は使わない。数字の網は無い', () => {
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       scene.addDice(build({ kind: 'none' }));
-      const { bodies, plates } = split(scene);
-      expect(bodies).toHaveLength(2);
+      const { fronts, backs, plates } = split(scene);
+      expect(fronts).toHaveLength(2);
+      expect(backs).toHaveLength(2);
       expect(plates).toHaveLength(0);
-      const [flat, edge] = bodies[0]!.material as MeshPhysicalMaterial[];
-      expect(flat!.transmission).toBe(1);
-      expect(flat!.color.getHex()).toBe(0xffffff);
-      expect(flat!.attenuationColor.getHex()).toBe(0xe0405a);
-      expect(flat!.map).toBeNull();
-      expect(edge!.map).toBeNull();
-      expect(glassOf(bodies[1]!).attenuationColor.getHex()).toBe(0x4a7fe0);
-      expect(bodies[0]!.castShadow).toBe(true);
+      for (const mesh of [...fronts, ...backs]) {
+        for (const m of matsOf(mesh)) {
+          expect(m.transmission, 'three の透過のパスに頼らない').toBe(0);
+          expect(m.transparent).toBe(true);
+          expect(m.opacity).toBeGreaterThanOrEqual(0.3);
+          expect(m.opacity).toBeLessThanOrEqual(0.55);
+          expect(m.depthWrite, '半透明の面は深度を書かない（裏が表に隠れて消えない）').toBe(false);
+          expect(m.roughness).toBeLessThanOrEqual(0.1);
+          expect(m.clearcoat).toBeGreaterThan(0);
+          expect(m.map).toBeNull();
+        }
+      }
+      // 色は、ダイスの色で色づける（ダイスの色ごとに変わる）
+      expect(matsOf(fronts[0]!)[0]!.color.getHex()).toBe(0xe0405a);
+      expect(matsOf(backs[0]!)[0]!.color.getHex()).toBe(0xe0405a);
+      expect(matsOf(fronts[1]!)[0]!.color.getHex()).toBe(0x4a7fe0);
+      // 平らな面より稜と角の方が、映り込みが強い
+      const [flat, edge] = matsOf(fronts[0]!);
+      expect(edge!.envMapIntensity).toBeGreaterThan(flat!.envMapIntensity);
+      // 描く順: 裏 → 表。床の影は表の網が落とす
+      expect(Math.max(...backs.map((m) => m.renderOrder))).toBeLessThan(Math.min(...fronts.map((m) => m.renderOrder)));
+      expect(fronts.every((m) => m.castShadow)).toBe(true);
+      expect(backs.every((m) => !m.castShadow)).toBe(true);
     });
 
-    it('Given 値つきの札 / When ダイスを足す / Then ガラスには数字を貼らず、同じ形の札の面に数字の格子を貼る（札は透明を使い、稜と角の群は見えない）', () => {
+    it('Given 値つきの札 / When ダイスを足す / Then ガラスには数字を貼らず、表の網のさらに外の札の面に数字の格子を貼る（最後に描き、稜と角の群は見えない）', () => {
       const atlasFor = vi.fn(() => new Texture());
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       scene.addDice(build(labelsFor6, atlasFor));
       expect(atlasFor).toHaveBeenCalledTimes(2);
-      const { bodies, plates } = split(scene);
-      expect(bodies).toHaveLength(2);
+      const { fronts, backs, plates } = split(scene);
+      expect(fronts).toHaveLength(2);
+      expect(backs).toHaveLength(2);
       expect(plates).toHaveLength(2);
-      for (const body of bodies) for (const material of body.material as MeshPhysicalMaterial[]) expect(material.map).toBeNull();
+      for (const body of [...fronts, ...backs]) for (const material of matsOf(body)) expect(material.map).toBeNull();
       for (const plate of plates) {
         const [flat, edge] = plate.material as MeshBasicMaterial[];
         expect(flat!.map).not.toBeNull();
         expect(flat!.transparent).toBe(true);
         expect(flat!.depthWrite).toBe(false);
+        expect(flat!.side, '裏の面の数字は描かない（表の数字に混ざらない）').toBe(FrontSide);
         expect(edge!.visible).toBe(false);
         expect(plate.castShadow).toBe(false);
         expect(plate.scale.x).toBeGreaterThan(1);
         expect(plate.scale.x).toBeLessThan(1.01);
+        expect(plate.renderOrder).toBeGreaterThan(Math.max(...fronts.map((m) => m.renderOrder)));
       }
     });
 
-    it('Given 札のあるダイス / When applyPose / Then 札の面もダイスと同じ位置・向きに付いてくる', () => {
+    it('Given 札のあるダイス / When applyPose / Then 表・裏・札の網がダイスと同じ位置・向きに付いてくる', () => {
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       scene.addDice(build(labelsFor6));
       const pose = new Float32Array(2 * RECORD.floatsPerDie);
       pose.set([1, 2, 3, 0, 0, 0, 1, -1, 0.5, 2, 0, 1, 0, 0]);
       scene.applyPose(pose);
-      const { bodies, plates } = split(scene);
-      expect(plates[0]!.position.toArray()).toEqual(bodies[0]!.position.toArray());
+      const { fronts, backs, plates } = split(scene);
+      expect(plates[0]!.position.toArray()).toEqual(fronts[0]!.position.toArray());
+      expect(backs[0]!.position.toArray()).toEqual([1, 2, 3]);
+      expect(backs[1]!.quaternion.y).toBe(1);
       expect(plates[1]!.quaternion.y).toBe(1);
     });
 
-    it('Given 場面を解く / When dispose / Then 札の材質も 1 度ずつ解かれ、格子のテクスチャは解かない', () => {
+    it('Given 場面を解く / When dispose / Then 裏・表・札の材質も 1 度ずつ解かれ、格子のテクスチャは解かない', () => {
       const scene = createTrayScene(assets(), settingsOf('crystal'), tokens, boardFor(2));
       const texture = new Texture();
       const textureDispose = vi.spyOn(texture, 'dispose');
@@ -195,6 +223,8 @@ describe('createTrayScene', () => {
     const flat = (mesh.material as Material[])[0] as MeshStandardMaterial;
     expect(flat).not.toBeInstanceOf(MeshPhysicalMaterial);
     expect(flat.transparent).toBe(true);
+    expect([flat.roughness, flat.opacity]).toEqual([0.3, 0.9]);
+    expect(diceMeshes(scene)).toHaveLength(2);
     expect(mesh.castShadow).toBe(false);
     const blobs = scene.scene.children.flatMap((c) => c.children).filter((o) => o instanceof Mesh && !Array.isArray(o.material));
     expect(blobs).toHaveLength(2);

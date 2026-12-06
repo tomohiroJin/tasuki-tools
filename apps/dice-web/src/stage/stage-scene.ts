@@ -24,8 +24,10 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
+  FrontSide,
   type BufferGeometry,
   type Material,
+  type Side,
   type Texture,
 } from 'three';
 import type { BoardSize } from './board';
@@ -45,15 +47,25 @@ const LIGHT = { key: 2.4, ambient: 0.55, keyPosition: [4, 10, 6] as const, shado
 const MATERIAL = {
   standard: { transmission: 0.4, roughness: 0.08, ior: 1.5, thickness: 0.8 },
   /**
-   * 透きとおったガラス。透過 1（中が抜けて、床や隣のダイスが見える）・色は体積の吸収（`attenuationColor`。ダイスの色を、厚みを通るほど濃く）で付ける
-   * （面の色は白のまま。色を面に掛けると、透過した光が濁る）。映り込みを強めて、角に光を乗せる。
-   * 数字の札（`plate`）は、同じ形を 0.4% 外へふくらませた別の面に、透けない下地の円と字だけを描いて重ねる（ガラスの面は透けたまま）。
+   * 色ガラス。three の透過のパス（`transmission`）には頼らず（0 のまま。環境で見え方が割れ、重い）、ダイスの色の半透明の材質を、
+   * 同じ形の「裏の面（`BackSide`）→ 表の面（`FrontSide`）」の 2 つの網で重ねる（中が抜けて、奥の稜線と床が透ける）。半透明の面は深度を書かない。
+   * 低い粗さ・クリアコート・強い映り込み（稜と角はさらに強く）で、面と角に光を乗せる。
+   * 数字の札（`plate`）は、同じ形を 0.4% 外へふくらませた別の網（表だけ）に、縁取りの字だけを描き、最後に重ねる。
    */
   glass: {
-    physical: { transmission: 1, roughness: 0.04, ior: 1.5, thickness: 1, attenuationDistance: 0.9 },
-    flatEnvIntensity: 1.4,
-    edgeEnvIntensity: 2.4,
+    physical: { transmission: 0, roughness: 0.06, clearcoat: 0.6, clearcoatRoughness: 0.04 },
+    /** 表の面は薄く（奥が透ける）、裏の面は濃く（奥の稜線と面がはっきり見える） */
+    frontOpacity: 0.38,
+    backOpacity: 0.55,
+    flatEnvIntensity: 0.9,
+    edgeEnvIntensity: 3.4,
+    /** 裏の平らな面は映り込みを抑える（奥の面に、細かい縞の映り込みが乗らないように） */
+    backFlatEnvIntensity: 0.3,
     plateScale: 1.004,
+    /** 描く順（小さい方が先）: 裏 → 表 → 数字の札。ダイスをまたいでも、この順に揃う */
+    backOrder: 1,
+    frontOrder: 2,
+    plateOrder: 3,
   },
   lite: { roughness: 0.3, opacity: 0.9 },
   /** ダイスの下の暗い丸の半径と濃さ（軽量版） */
@@ -122,9 +134,10 @@ export interface TrayScene {
   dispose(): void;
 }
 
-/** 透きとおったガラス（クリスタル）。面の色は白で、色は体積の吸収で付ける */
-function glassMaterial(color: number, envMap: Texture | null, envMapIntensity: number): Material {
-  return new MeshPhysicalMaterial({ color: 0xffffff, attenuationColor: new Color(color), envMap, envMapIntensity, metalness: 0, ...MATERIAL.glass.physical });
+/** 色ガラス（クリスタル）の 1 枚。ダイスの色の半透明（裏の面か表の面）。深度は書かない */
+function glassMaterial(color: number, side: Side, envMap: Texture | null, envMapIntensity: number): Material {
+  const opacity = side === BackSide ? MATERIAL.glass.backOpacity : MATERIAL.glass.frontOpacity;
+  return new MeshPhysicalMaterial({ color, side, opacity, transparent: true, depthWrite: false, envMap, envMapIntensity, metalness: 0, ...MATERIAL.glass.physical });
 }
 
 function diceMaterial(settings: RenderSettings, color: number, map: Texture | null, envMap: Texture | null, envMapIntensity: number): Material {
@@ -179,8 +192,8 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
   const dice = new Group();
   scene.add(dice);
   const meshes: Mesh[] = [];
-  /** 数字の札の面（クリスタルのときだけ。ダイスごと。数字の無い札は `null`） */
-  const plates: (Mesh | null)[] = [];
+  /** 表のメッシュに位置・向きを合わせて付いてくる網（クリスタルの裏のガラスと数字の札。ダイスごと。無ければ空） */
+  const followers: Mesh[][] = [];
   const blobs: Mesh[] = [];
   let added = false;
 
@@ -201,28 +214,34 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         const geometry = assets.geometryFor(die.kind);
         let mesh: Mesh;
         if (settings.glass) {
-          // 透きとおったガラス。数字は別の面（札）に描き、ガラスの面そのものは数字の有無によらず透けたまま
-          const flat = bag.add(glassMaterial(color.value, assets.envMap, MATERIAL.glass.flatEnvIntensity));
-          const edge = bag.add(glassMaterial(color.value, assets.envMap, MATERIAL.glass.edgeEnvIntensity));
-          mesh = new Mesh(geometry, [flat, edge]);
+          // 色ガラス。同じ形を「裏の面 → 表の面」の 2 つの網で重ねる。数字は別の網（札）に描き、ガラスは数字の有無によらず同じ
+          // 面の群は [平らな面, 稜と角]（映り込みの強さが違う）
+          const glassOf = (side: Side): Material[] =>
+            [side === BackSide ? MATERIAL.glass.backFlatEnvIntensity : MATERIAL.glass.flatEnvIntensity, MATERIAL.glass.edgeEnvIntensity].map((intensity) => bag.add(glassMaterial(color.value, side, assets.envMap, intensity)));
+          mesh = new Mesh(geometry, glassOf(FrontSide));
+          mesh.renderOrder = MATERIAL.glass.frontOrder;
+          const back = new Mesh(geometry, glassOf(BackSide));
+          back.renderOrder = MATERIAL.glass.backOrder;
+          dice.add(back);
+          const attached: Mesh[] = [back];
           if (map !== null) {
-            // 面の群は [平らな面, 稜と角]。札は平らな面にだけ重ね、稜と角の群は描かない
+            // 面の群は [平らな面, 稜と角]。札は平らな面にだけ重ね、稜と角の群は描かない。表の面だけ（裏の面の数字は描かない）
             const plate = new Mesh(geometry, [
-              bag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+              bag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
               bag.add(new MeshBasicMaterial({ visible: false })),
             ]);
             plate.scale.setScalar(MATERIAL.glass.plateScale);
+            plate.renderOrder = MATERIAL.glass.plateOrder;
             dice.add(plate);
-            plates.push(plate);
-          } else {
-            plates.push(null);
+            attached.push(plate);
           }
+          followers.push(attached);
         } else {
           // 数字の格子はダイスの色を地に持つので、貼る面の材質の色は白にする
           const flat = bag.add(diceMaterial(settings, map === null ? color.value : 0xffffff, map, assets.envMap, RENDER.flatEnvIntensity));
           const edge = bag.add(diceMaterial(settings, color.value, null, assets.envMap, RENDER.edgeEnvIntensity));
           mesh = new Mesh(geometry, [flat, edge]);
-          plates.push(null);
+          followers.push([]);
         }
         mesh.castShadow = settings.shadows;
         dice.add(mesh);
@@ -244,10 +263,9 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         if (o + RECORD.floatsPerDie > pose.length) return;
         mesh.position.set(pose[o] as number, pose[o + 1] as number, pose[o + 2] as number);
         mesh.quaternion.set(pose[o + 3] as number, pose[o + 4] as number, pose[o + 5] as number, pose[o + 6] as number);
-        const plate = plates[i];
-        if (plate !== null && plate !== undefined) {
-          plate.position.copy(mesh.position);
-          plate.quaternion.copy(mesh.quaternion);
+        for (const follower of followers[i] ?? []) {
+          follower.position.copy(mesh.position);
+          follower.quaternion.copy(mesh.quaternion);
         }
         blobs[i]?.position.set(pose[o] as number, 0.02, pose[o + 2] as number);
       });

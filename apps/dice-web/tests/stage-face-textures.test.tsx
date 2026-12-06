@@ -175,7 +175,7 @@ describe('createFaceTextureStore', () => {
     },
   );
 
-  it('Given クリスタル（札）で、palette.css の全部の宝石の色 / When 数字を描く / Then 下地の円の色と字のコントラスト比が 4.5 以上で、格子の地は塗らない', () => {
+  it('Given クリスタル（札）で、palette.css の全部の宝石の色 / When 数字を描く / Then 字は象牙・縁は暗い色の濃い縁取り（コントラスト比 4.5 以上）で、地も下地の円も塗らない', () => {
     const ivory = paletteValue('--ivory');
     const coal = paletteValue('--coal');
     for (const name of DICE_COLORS) {
@@ -184,10 +184,20 @@ describe('createFaceTextureStore', () => {
       const store = createFaceTextureStore({ ...deps(ctx), plate: true });
       store.atlasFor('d6', texts(['1', '2', '3', '4', '5', '6']), { css: '#' + value.toString(16).padStart(6, '0'), value });
       expect(log.fillRect, name + ' の地は塗らない（透明）').toBe(0);
-      expect(log.arcs, name + ' の札は面ごと').toHaveLength(6);
-      const plate = parseTokenColor(log.fills[0] ?? '') as number;
-      expect(new Set(log.fills).size, '札の色は全部同じ').toBe(1);
-      expect(contrastRatio(plate, ivory) >= 4.5 || contrastRatio(plate, coal) >= 4.5, name + ' の札と字').toBe(true);
+      expect(log.arcs, name + ' に不透明な下地の円は無い').toHaveLength(0);
+      expect(log.fills, name + ' に塗りつぶしは無い').toHaveLength(0);
+      // ダイスの色（ガラス越しの色）に関わらず、字は象牙で固定する（地の色に合わせて字の明暗を変えない）
+      expect(new Set(log.textFills.map((c) => parseTokenColor(c))), name + ' の字は象牙').toEqual(new Set([ivory]));
+      // 縁取りは、にじみ（太く薄い）→ 濃い縁（細く濃い）の順に字ごと 2 回。濃い縁は不透明な `--coal`
+      expect(log.strokeTexts, name + ' の縁取りは字ごとに 2 回').toHaveLength(12);
+      const solid = log.strokeTexts.filter((_, i) => i % 2 === 1);
+      const halo = log.strokeTexts.filter((_, i) => i % 2 === 0);
+      for (const s of solid) expect(parseTokenColor(s.style), name + ' の濃い縁').toBe(coal);
+      expect(contrastRatio(ivory, coal)).toBeGreaterThanOrEqual(4.5);
+      halo.forEach((h, i) => {
+        expect(h.style, name + ' のにじみは透ける暗い色').toMatch(/^rgba\(38, 35, 28, 0\.\d+\)$/);
+        expect(h.width, name + ' のにじみは濃い縁より太い').toBeGreaterThan((solid[i] as { width: number }).width);
+      });
     }
   });
 
@@ -230,24 +240,31 @@ describe('drawAtlas', () => {
     expect(log.arcs).toHaveLength(0);
   });
 
-  it('Given 札を指定 / When 描く / Then 地は塗らず、字ごとに下地の円を下地の色で塗ってから字を描く（D4 は 12 個）', () => {
+  it('Given 札を指定 / When 描く / Then 地も下地の円も塗らず、字ごとに「暗いにじみ → 濃い縁 → 象牙の字」の順で描く（D4 は 12 個）', () => {
     const { ctx, log } = fakeContext();
     drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, { ...STYLE, plate: true });
     expect(log.fillRect).toBe(0);
-    expect(log.arcs).toHaveLength(6);
-    expect(log.fills).toEqual(Array.from({ length: 6 }, () => STYLE.background));
+    expect(log.arcs).toHaveLength(0);
+    expect(log.fills).toHaveLength(0);
+    expect(log.fillText).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(log.strokeText).toEqual(['1', '1', '2', '2', '3', '3', '4', '4', '5', '5', '6', '6']);
+    expect(log.textFills.every((c) => c === STYLE.ink)).toBe(true);
     const d4 = fakeContext();
     drawAtlas(d4.ctx, 'd4', texts(['1', '2', '3', '4']), 128, { ...STYLE, plate: true });
-    expect(d4.log.arcs).toHaveLength(12);
+    expect(d4.log.fillText).toHaveLength(12);
+    expect(d4.log.strokeText).toHaveLength(24);
   });
 
-  it('Given 札の円 / When 大きさを見る / Then 字の外接より大きく、面の内接円（格子のマス 128px の半分）に収まる', () => {
+  it('Given 札の縁取り / When 太さを見る / Then 濃い縁は字の大きさの 12% 以上、にじみはさらに太く、どちらも面の内接円に収まる大きさ', () => {
     const { ctx, log } = fakeContext();
     drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, { ...STYLE, plate: true });
-    for (const arc of log.arcs) {
-      expect(arc.radius).toBeGreaterThan(10);
-      expect(arc.radius).toBeLessThanOrEqual(64);
-    }
+    const sizes = log.fonts.map((f) => Number(/(\d+(?:\.\d+)?)px/.exec(f)?.[1]));
+    log.strokeTexts.forEach((s, i) => {
+      const size = sizes[Math.floor(i / 2)] as number;
+      if (i % 2 === 1) expect(s.width).toBeGreaterThanOrEqual(size * 0.12);
+      else expect(s.width).toBeGreaterThan(size * 0.2);
+      expect(s.width).toBeLessThan(64);
+    });
   });
 
   it('Given 幅が足りない長い字 / When 描く / Then 字の大きさを縮めて収める', () => {
