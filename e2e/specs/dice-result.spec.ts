@@ -106,8 +106,8 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
     await b.clock.pauseAt(new Date((await b.evaluate(() => Date.now())) + 100));
 
-    // When: 転がっている間に、もう 1 人が振る（10D6 は 3.1 秒転がる）。止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock` で行う
-    for (const p of [page, b]) await notationInput(p).fill('10D6');
+    // When: 転がっている間に、もう 1 人が振る（5D6 は 2.65 秒転がる。2 人で 10 個＝盤の上限ちょうど）。止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock` で行う
+    for (const p of [page, b]) await notationInput(p).fill('5D6');
     // A が先、B が後（狭い幅の「最新の 1 つ」は B になる）。止めた時計の上なので、B が A の盤を見てから振っても閉じない
     await pressUnderFrozenClock(rollButton(page));
     await expect(trays(b)).toHaveCount(1);

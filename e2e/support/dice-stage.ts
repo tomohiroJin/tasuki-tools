@@ -23,8 +23,8 @@ export const FALLBACK_NOTE = {
   importFailed: '3D 表示を読み込めなかったため、数字だけで表示しています',
 } as const;
 
-/** 軽量版の切り替えのラベル */
-export const QUALITY_LABEL = '軽い表示にする';
+/** ダイスの見た目の選択のラベル */
+export const QUALITY_LABEL = 'ダイスの見た目';
 
 /** 舞台の根（3D を描いているときだけ在る）。 */
 export function stageRoot(page: Page): Locator {
@@ -195,7 +195,7 @@ export function numbersValues(page: Page): Locator {
   return numbersRegion(page).locator('.dice-card-value');
 }
 
-/** 軽量版の切り替え（3D を描いているときだけ在る）。 */
+/** ダイスの見た目の選択（`select`。ふつう・クリスタル・軽い。3D を描いているときだけ在る）。 */
 export function qualityToggle(page: Page): Locator {
   return page.getByLabel(QUALITY_LABEL, { exact: true });
 }
