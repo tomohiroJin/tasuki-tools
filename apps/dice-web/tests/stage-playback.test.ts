@@ -28,6 +28,13 @@ const frameOf = (x: number, angle: number): Float32Array => Float32Array.from([x
 
 const recordingOf = (frames: Float32Array[]): Recording => ({ frames, settledAtMs: 100, topIndices: [0], tilted: false });
 
+/** 1 回の試行を最後まで進める計測（時間は 10ms とみなす。試行は何フレームにも分かれうるので、ここでは 1 回の呼び出しで終える） */
+const wholeAttempt = (run: () => Recording | null): { recording: Recording; ms: number } => {
+  let recording = run();
+  while (recording === null) recording = run();
+  return { recording, ms: 10 };
+};
+
 /** 実際の道（`stepChoice` を done まで 1 回ずつ進める）で転がりを選ぶ */
 function choose(kind: ShapeKind, seed: number): ChosenRoll {
   const random = seeded(seed);
@@ -37,7 +44,7 @@ function choose(kind: ShapeKind, seed: number): ChosenRoll {
       dice: [{ kind }],
       durationMs: DURATION_MS,
       random,
-      measureMs: (run) => ({ recording: run(), ms: 10 }),
+      measureMs: wholeAttempt,
     });
     if ('done' in result) return result.done;
     progress = result.next;
@@ -166,7 +173,7 @@ describe('止まった姿は出目と一致する', () => {
     let progress = START_CHOICE;
     let done: ChosenRoll | null = null;
     for (let guard = 0; guard < 20 && done === null; guard++) {
-      const result = stepChoice(progress, { dice: [{ kind: 'd20' }], durationMs: 400, random, measureMs: (run) => ({ recording: run(), ms: 10 }) });
+      const result = stepChoice(progress, { dice: [{ kind: 'd20' }], durationMs: 400, random, measureMs: wholeAttempt });
       if ('done' in result) done = result.done;
       else progress = result.next;
     }
