@@ -13,9 +13,9 @@ const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
 describe('余白の持ち主の約束（画面の CSS）', () => {
   it('Given ダイスの CSS / When 規則を読む / Then 縦の間は親の gap が持ち、子に縦の外側の余白（margin-block・margin-top・margin-bottom）を持たせない', () => {
     const rules = collectRules(css);
-    // 例外は共通の見出しと中身の間の 1 つだけ（track-web と同じ理由で、部品層には置けない）
+    // 例外は共通の見出しと中身の間の 2 つだけ（track-web と同じ理由で、部品層には置けない）。通常と、広い幅で高さが 48rem 未満のときの詰めた間（`index.css`）
     const withBlockMargin = rules.filter((rule) => /margin-(block|top|bottom)/.test(rule.body)).map((rule) => rule.selectors.join(', '));
-    expect(withBlockMargin).toEqual(['.ui-room-header']);
+    expect(withBlockMargin).toEqual(['.ui-room-header', '.ui-room-header']);
     // `margin` の一括は 0 へ戻す形だけ（要素層の既定を消す）
     const shorthand = rules.flatMap((rule) => [...rule.body.matchAll(/(?:^|[;\s])margin:\s*([^;]+);/g)].map((m) => m[1]));
     expect(new Set(shorthand)).toEqual(new Set(['0']));
@@ -30,9 +30,12 @@ describe('余白の持ち主の約束（画面の CSS）', () => {
 });
 
 describe('幅の段とトークンの約束', () => {
-  it('Given ダイスの CSS / When @media を探す / Then 幅の境目を自前で持たない（段組みは部品が持つ。書くなら範囲構文だけ）', () => {
+  it('Given ダイスの CSS / When @media を探す / Then 幅の境目を自前で持たない（段組みは部品が持つ。書くなら範囲構文だけ）。足してよい高さの条件は 1 つだけ（広い幅で 48rem 未満・設計 §12.9）', () => {
     const queries = [...code.matchAll(/@media\s*([^{]+)\{/g)].map((m) => m[1]!.trim());
-    expect(queries.filter((q) => !/^\(width (>=|<) (40|64|90)rem\)$/.test(q))).toEqual([]);
+    const allowed = [/^\(width (>=|<) (40|64|90)rem\)$/, /^\(width >= 64rem\) and \(height < 48rem\)$/];
+    expect(queries.filter((q) => !allowed.some((pattern) => pattern.test(q)))).toEqual([]);
+    // 高さの条件は低い画面の 1 つの形だけ（`input.css` と `index.css` の 2 か所）
+    expect(queries.filter((q) => /height/.test(q))).toEqual(['(width >= 64rem) and (height < 48rem)', '(width >= 64rem) and (height < 48rem)']);
   });
 
   it('Given ダイスの CSS / When 色と字の大きさを探す / Then 生の色（#・rgb・hsl）と px・rem の字の大きさを書かない', () => {

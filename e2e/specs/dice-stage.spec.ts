@@ -704,7 +704,7 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
     expect(heights[2], '上限（42rem から切り替えの分を引いた高さ）を越えない').toBeLessThanOrEqual(42 * 16);
   });
 
-  test('Given ノート PC のブラウザの高さ / When 1366×768 と、それより低い 1366×650・1280×650・1440×700・1280×720 で振った後を見る / Then 768 はスクロールせず盤と「振る」が画面の中。低い高さは、盤と入力が重ならず・横に溢れず、ページのスクロールで盤の全体と「振る」に届く', async ({ page }) => {
+  test('Given ノート PC のブラウザの高さ / When 1366×768・1366×650・1280×650・1440×700・1280×720・1280×640 と、守らない 1280×600 で振った後を見る / Then 640 以上はスクロールせず盤の全体と「振る」が画面の中。600 は、盤と入力が重ならず・横に溢れず、ページのスクロールで盤の全体と「振る」に届く', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 1366, height: 650 });
     await createRoomAndOpenDice(page, NAME_A);
@@ -718,22 +718,26 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
       [1280, 650],
       [1440, 700],
       [1280, 720],
+      [1280, 640],
       [1366, 768],
       [1024, 768],
       [1280, 800],
+      [1280, 600],
     ] as const) {
       await page.setViewportSize({ width, height });
       const label = `${width}×${height}`;
       const boxes = await layoutBoxes(page);
       expectBoardBesideForm(boxes, label);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `${label}: 横スクロールが出ない` }).toBeLessThanOrEqual(0);
-      if (height >= 768) {
-        // 守る高さ: 盤と「振る」が、スクロールなしで画面の中
+      if (height >= 640) {
+        // 守る高さ（設計 §12.9）: 盤と「振る」が、スクロールなしで画面の中
         await expect(stageBoard(page), `${label}: 盤の全体が画面の中`).toBeInViewport({ ratio: 1 });
         await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
+        // 低い高さでも盤は小さくなりすぎない（盤の箱の高さの下限 22rem）
+        expect(boxes.board.bottom - boxes.board.top, `${label}: 盤の高さが小さすぎない`).toBeGreaterThanOrEqual(22 * 16);
       } else {
-        // 守らない高さ（入力の列の高さ 594px は、見出しと招待の行の下に収まらない）: ページがスクロールして、盤の全体にも「振る」にも届く
+        // 守らない高さ（640 未満。入力の列の最小の高さは見出しと招待の行の下に収まらない）: ページがスクロールして、盤の全体にも「振る」にも届く
         await stageBoard(page).scrollIntoViewIfNeeded();
         await expect(stageBoard(page), `${label}: スクロールすれば盤の全体が見える`).toBeInViewport({ ratio: 0.99 });
         await rollButton(page).scrollIntoViewIfNeeded();
