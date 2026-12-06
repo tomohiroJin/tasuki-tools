@@ -4,12 +4,12 @@
  */
 import { DICE_SIDES, type DiceSides } from '@tasuki/dice-core';
 import { describe, expect, it, vi } from 'vitest';
-import { START_CHOICE, isAcceptable, stepChoice, type ChoiceProgress, type StepChoiceInput } from '../src/stage/choose-roll';
+import { START_CHOICE, isAcceptable, stepChoice, type ChoiceProgress, type ChosenRoll, type StepChoiceInput } from '../src/stage/choose-roll';
 import { faceValueOf, labelingFor, splitD100 } from '../src/stage/labeling';
 import { placedPose } from '../src/stage/place';
 import { readableTiltDeg, rotateByQuaternion, topOf, type Quat } from '../src/stage/pose';
 import { convexShape, shapeOf, type ShapeKind } from '../src/stage/shapes';
-import { describeResting, isQuiet, physicalDiceOf, simulate, throwSpeedOf, type DieSpec, type Recording } from '../src/stage/simulate';
+import { createSimulation, describeResting, isQuiet, physicalDiceOf, simulate, throwSpeedOf, type DieSpec, type Recording } from '../src/stage/simulate';
 import { boardFor } from '../src/stage/board';
 import { PHYSICS, PLAYBACK, RECORD, RETRY, SETTLE, THROW, TILT_MARGIN, TILT_MAX_DEG } from '../src/stage/stage-params';
 import { len, sub, type Vec3 } from '../src/stage/vec3';
@@ -17,7 +17,7 @@ import { len, sub, type Vec3 } from '../src/stage/vec3';
 // 呼び出しの回数を数えるため、本物の simulate を包む（実装はそのまま通す）
 vi.mock('../src/stage/simulate', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/stage/simulate')>();
-  return { ...actual, simulate: vi.fn(actual.simulate) };
+  return { ...actual, simulate: vi.fn(actual.simulate), createSimulation: vi.fn(actual.createSimulation) };
 });
 
 const KINDS: readonly ShapeKind[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'];
@@ -69,6 +69,15 @@ const fakeRecording = (overrides: Partial<Recording> = {}): Recording => ({
 const fakeMeasure =
   (recording: Recording, ms: number): StepChoiceInput['measureMs'] =>
   () => ({ recording, ms });
+
+/** 1 回の試行を最後まで進める計測（時間は `ms` とみなす）。1 回の `stepChoice` で試行が終わる */
+const wholeAttempt =
+  (ms: number): StepChoiceInput['measureMs'] =>
+  (run) => {
+    let recording = run();
+    while (recording === null) recording = run();
+    return { recording, ms };
+  };
 
 /** done になるまで進める。呼んだ回数と、最後の結果を返す */
 function runToDone(input: StepChoiceInput): { calls: number; done: ReturnType<typeof stepChoice> & { done: unknown } } {
@@ -367,17 +376,75 @@ describe('stepChoice', () => {
     expect(runToDone(base(fakeMeasure(tiltedRecording, 100))).calls).toBe(4);
   });
 
-  it('Given 1 回の stepChoice / When 呼ぶ / Then simulate はちょうど 1 回（1 フレームに 1 回の試行）', () => {
+  it('Given 試行を最後まで進める計測で 1 回の stepChoice / When 呼ぶ / Then 計算の準備（createSimulation）はちょうど 1 回', () => {
     const input: StepChoiceInput = {
       dice: dicesOf('d6', 2),
       durationMs: 2200,
       random: seeded(1),
-      measureMs: (run) => ({ recording: run(), ms: 1 }),
+      measureMs: wholeAttempt(1),
     };
-    vi.mocked(simulate).mockClear();
+    vi.mocked(createSimulation).mockClear();
     stepChoice(START_CHOICE, input);
-    expect(simulate).toHaveBeenCalledTimes(1);
-    expect(simulate).toHaveBeenCalledWith(input.dice, input.random, PHYSICS.limitMs);
+    expect(createSimulation).toHaveBeenCalledTimes(1);
+    expect(createSimulation).toHaveBeenCalledWith(input.dice, input.random, PHYSICS.limitMs);
+  });
+
+  it('Given 1 回の呼び出しで 1 切れ（sliceSteps 刻み）しか進めない計測 / When done まで呼ぶ / Then 試行は何回にも分かれ（途中は running を持つ next）、準備は 1 回で、分けずに計算した記録と同じ（分け方に依らない）', () => {
+    const dice = dicesOf('d6', 3);
+    const whole = simulate(dice, seeded(31), PHYSICS.limitMs);
+    let slices = 0;
+    const oneSlice: StepChoiceInput['measureMs'] = (run) => {
+      slices += 1;
+      return { recording: run(), ms: 1 };
+    };
+    vi.mocked(createSimulation).mockClear();
+    let progress: ChoiceProgress = START_CHOICE;
+    let done: ChosenRoll | null = null;
+    for (let calls = 0; calls < 5000 && done === null; calls++) {
+      const result = stepChoice(progress, { dice, durationMs: 3000, random: seeded(31), measureMs: oneSlice });
+      if ('done' in result) done = result.done;
+      else {
+        progress = result.next;
+        // 途中の状態は、試行の回数を進めず、計算の続きを持つ
+        if (progress.running !== undefined) expect(progress.attempts).toBe(0);
+      }
+    }
+    expect(slices, '1 回の試行が複数の呼び出しに分かれる').toBeGreaterThan(5);
+    expect(createSimulation).toHaveBeenCalledTimes(1);
+    expect(done).not.toBeNull();
+    if (done !== null && done.kind === 'rolled') {
+      expect(done.recording.frames.map((f) => Array.from(f))).toEqual(whole.frames.map((f) => Array.from(f)));
+      expect(done.recording.settledAtMs).toBe(whole.settledAtMs);
+      expect(done.recording.topIndices).toEqual(whole.topIndices);
+    }
+  });
+
+  it('Given 刻みの数を変えて進める / When 同じ種で createSimulation を進める / Then 何刻みずつ分けても、同じ記録（コマ・止まり始め・上の面・傾き）', () => {
+    for (const kind of ['d6', 'd12', 'd20'] as const) {
+      const dice = dicesOf(kind, 4);
+      const whole = simulate(dice, seeded(41), 3000);
+      for (const slice of [1, 3, 7, 16]) {
+        const simulation = createSimulation(dice, seeded(41), 3000);
+        while (!simulation.advance(slice)) {
+          // 切れごとに進める
+        }
+        const split = simulation.finish();
+        expect(split.settledAtMs, `${kind} ${slice} 刻みずつ`).toBe(whole.settledAtMs);
+        expect(split.topIndices).toEqual(whole.topIndices);
+        expect(split.tilted).toBe(whole.tilted);
+        expect(split.frames).toHaveLength(whole.frames.length);
+        split.frames.forEach((frame, i) => expect(Array.from(frame)).toEqual(Array.from(whole.frames[i] as Float32Array)));
+      }
+    }
+  });
+
+  it('Given 終わった計算 / When さらに advance / Then 何も進まず、記録は同じ', () => {
+    const simulation = createSimulation(dicesOf('d6', 2), seeded(5), 3000);
+    expect(simulation.advance(100000)).toBe(true);
+    const before = simulation.finish();
+    expect(simulation.advance(100)).toBe(true);
+    const after = simulation.finish();
+    expect(after.frames).toHaveLength(before.frames.length);
   });
 
   it('Given 1 回目で採れる偽の結果 / When stepChoice / Then rolled で試行は 1 回。採った記録をそのまま返す', () => {
@@ -418,10 +485,10 @@ describe('stepChoice', () => {
 
   it('Given durationMs が短い・長い / When 本物の物理を回す / Then 物理の計算の上限は durationMs と切り離した固定（PHYSICS.limitMs）', () => {
     const calls: number[] = [];
-    const spy = vi.mocked(simulate);
+    const spy = vi.mocked(createSimulation);
     spy.mockClear();
     for (const durationMs of [800, 2200, 9000]) {
-      stepChoice(START_CHOICE, { dice: dicesOf('d6', 1), durationMs, random: seeded(3), measureMs: (run) => ({ recording: run(), ms: 1 }) });
+      stepChoice(START_CHOICE, { dice: dicesOf('d6', 1), durationMs, random: seeded(3), measureMs: wholeAttempt(1) });
       calls.push(spy.mock.calls.at(-1)![2]);
     }
     expect(calls).toEqual([PHYSICS.limitMs, PHYSICS.limitMs, PHYSICS.limitMs]);
@@ -442,7 +509,7 @@ describe('stepChoice', () => {
     const probe = simulate(dice, seeded(21), 3000);
     expect(isAcceptable(probe, 3000)).toBe(true);
     const run = (ms: number) =>
-      stepChoice(START_CHOICE, { dice, durationMs: 3000, random: seeded(21), measureMs: (fn) => ({ recording: fn(), ms }) }) as { done: { kind: 'rolled'; recording: Recording } };
+      stepChoice(START_CHOICE, { dice, durationMs: 3000, random: seeded(21), measureMs: wholeAttempt(ms) }) as { done: { kind: 'rolled'; recording: Recording } };
     const fast = run(1);
     const slow = run(250);
     expect(fast.done.kind).toBe('rolled');
@@ -461,7 +528,7 @@ describe('stepChoice', () => {
 
   it('Given 本物の物理で 2 個 / When done まで進める / Then rolled か placed のどちらかで終わり、rolled なら採れる記録', () => {
     const dice = dicesOf('d6', 2);
-    const { done } = runToDone({ dice, durationMs: 2200, random: seeded(4), measureMs: (run) => ({ recording: run(), ms: 20 }) });
+    const { done } = runToDone({ dice, durationMs: 2200, random: seeded(4), measureMs: wholeAttempt(20) });
     const chosen = (done as { done: { kind: 'rolled' | 'placed'; recording?: Recording } }).done;
     if (chosen.kind === 'rolled') expect(isAcceptable(chosen.recording!, 2200)).toBe(true);
     else expect(chosen.kind).toBe('placed');
@@ -530,7 +597,7 @@ describe('D100', () => {
 
   it('Given D100 を 1 個 / When 選ぶ / Then 物理のダイスは d10 が 2 個で、隣り合って投げ込まれる', () => {
     const dice = physicalDiceOf([{ sides: 100 }]);
-    const { done } = runToDone({ dice, durationMs: 3000, random: seeded(8), measureMs: (run) => ({ recording: run(), ms: 1 }) });
+    const { done } = runToDone({ dice, durationMs: 3000, random: seeded(8), measureMs: wholeAttempt(1) });
     const chosen = (done as { done: { kind: string; recording?: Recording; pose?: Float32Array } }).done;
     const first = chosen.kind === 'rolled' ? (chosen.recording!.frames[0] as Float32Array) : (chosen.pose as Float32Array);
     expect(first).toHaveLength(2 * FLOATS);

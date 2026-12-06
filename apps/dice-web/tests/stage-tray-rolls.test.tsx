@@ -32,8 +32,14 @@ function harness(seed = 1) {
   let visibility: DocumentVisibilityState = 'visible';
   let next = 1;
   const queue = new Map<number, () => void>();
+  /** 時計を読むたびに進める量（既定は 0。計算が時間を食う端末を、読むたびに 1ms 進めて真似る） */
+  let perRead = 0;
   const deps: TrayEngineDeps = {
-    now: () => time,
+    now: () => {
+      const value = time;
+      time += perRead;
+      return value;
+    },
     requestFrame: (callback) => {
       queue.set(next, callback);
       return next++;
@@ -62,6 +68,9 @@ function harness(seed = 1) {
     draws,
     advance: (ms: number): void => {
       time += ms;
+    },
+    setPerRead: (ms: number): void => {
+      perRead = ms;
     },
     setVisibility: (value: DocumentVisibilityState): void => {
       visibility = value;
@@ -245,6 +254,62 @@ describe('描くループの予約', () => {
     expect(h.pending()).toBe(1);
     h.engine.stop();
     expect(h.pending()).toBe(0);
+  });
+});
+
+describe('計算の分け方（1 フレームの予算）', () => {
+  /** 10D6 の盤を、時計が読むたびに 1ms 進む環境で、選び終えるまで 1 フレームずつ流す */
+  function chooseSliced() {
+    const h = harness(3);
+    h.setPerRead(1);
+    const dice = Array.from({ length: 10 }, () => ({ sides: 6 as const, color: 'ruby' as const, value: 3 }));
+    h.engine.setTrays([stageTray({ durationMs: 30000, elapsedMs: 0, dice })]);
+    return h;
+  }
+
+  it('Given 計算が時間を食う端末 / When 選ぶ / Then 1 回の試行が複数のフレームに分かれ、1 フレームの計算は予算（8ms）を大きく超えない', () => {
+    const h = chooseSliced();
+    let frameCount = 0;
+    while (h.pending() > 0 && frameCount < 400) {
+      const before = stepChoice.mock.results.length;
+      h.flush();
+      frameCount += 1;
+      if (h.draws.at(-1)?.[0]?.pose !== null) break;
+      expect(stepChoice.mock.results.length - before, '1 フレームに stepChoice は 1 回').toBeLessThanOrEqual(1);
+    }
+    // 1 フレームの予算は 8 回の読み取り（8ms）で尽きる。1 回の試行（10D6）は数十の切れなので、何フレームにも分かれる
+    expect(frameCount).toBeGreaterThan(3);
+  });
+
+  it('Given 試行の途中 / When 盤が外れる / Then 続きは進めない（選びかけを捨てる）', () => {
+    const h = chooseSliced();
+    h.flush();
+    expect(h.pending()).toBe(1);
+    h.engine.setTrays([]);
+    const calls = stepChoice.mock.calls.length;
+    h.flush();
+    expect(stepChoice.mock.calls.length).toBe(calls);
+  });
+
+  it('Given 試行の途中 / When 部品が外れる（stop） / Then 予約を取り消し、続きは進めない', () => {
+    const h = chooseSliced();
+    h.flush();
+    h.engine.stop();
+    expect(h.pending()).toBe(0);
+    const calls = stepChoice.mock.calls.length;
+    h.flush();
+    expect(stepChoice.mock.calls.length).toBe(calls);
+  });
+
+  it('Given 試行の途中で止まる間際まで時間が進んだ / When 次のフレーム / Then 計算を続けず、置いた状態で出す', () => {
+    const h = chooseSliced();
+    h.flush();
+    h.setPerRead(0);
+    h.advance(29900);
+    const calls = stepChoice.mock.calls.length;
+    h.flush();
+    expect(stepChoice.mock.calls.length, '続きを進めない').toBe(calls);
+    expect(h.draws.at(-1)?.[0]?.pose).not.toBeNull();
   });
 });
 

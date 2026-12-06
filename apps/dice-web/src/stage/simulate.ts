@@ -147,12 +147,23 @@ function addBoard(world: World, material: Material, board: BoardSize): void {
 }
 
 /**
- * 転がりを 1 回計算する。`limitMs` までに全部が止まれば、止まり始めた時刻を記録する。
+ * 途中の状態を持つ、1 回ぶんの転がりの計算。`advance` で刻みを進め（何回に分けてもよい）、終わったら `finish` で記録を取る。
+ * **乱数は作るときにだけ引く**（投げ込みの位置・向き・速さ）。以後の刻みは決まった計算で、分け方に依らず同じ記録になる。
+ */
+export interface Simulation {
+  /** 物理の刻みを最大 `steps` 回進める。止まった（または上限に届いた）らそこで止め、終わったかを返す。終わった後は何もしない */
+  advance(steps: number): boolean;
+  /** 記録を取る。終わる前に呼べば、そこまでの記録（止まり始めは null）。何度呼んでも同じ記録 */
+  finish(): Recording;
+}
+
+/**
+ * 転がりを 1 回ぶん計算する準備をする（乱数を引いて、ダイスを投げ込む）。`limitMs` までに全部が止まれば、止まり始めた時刻を記録する。
  *
  * 投げ込みは盤の手前の縁から中央へ。ダイスは並びの順に左右へ並べて投げる（D100 の組は並びの上で隣り合うので、隣り合って投げ込まれる）。
  * 乱数は `random` の呼び出し順だけに依る（同じ列なら同じ記録）。
  */
-export function simulate(dice: readonly DieSpec[], random: () => number, limitMs: number): Recording {
+export function createSimulation(dice: readonly DieSpec[], random: () => number, limitMs: number): Simulation {
   const world = new World({ gravity: new CannonVec3(0, -PHYSICS.gravity, 0) });
   const dieMaterial = new Material('die');
   const boardMaterial = new Material('board');
@@ -208,18 +219,35 @@ export function simulate(dice: readonly DieSpec[], random: () => number, limitMs
   const totalSteps = Math.floor(limitMs / 1000 / PHYSICS.stepSec);
   const windowFrames = Math.ceil(SETTLE.holdSec / RECORD.stepSec);
   let settledAtMs: number | null = null;
-  for (let step = 1; step <= totalSteps; step++) {
-    world.step(PHYSICS.stepSec);
-    if (step % stepsPerFrame !== 0) continue;
-    snapshot();
-    // 直近の `holdSec` のあいだ、全部のダイスが動かなかったら止まった。止まり始めた時刻は、その窓の頭
-    if (isQuiet(frames, dice.length, windowFrames)) {
-      settledAtMs = Math.round((frames.length - 1 - windowFrames) * RECORD.stepSec * 1000);
-      break;
-    }
-  }
+  let step = 0;
+  let finished = totalSteps <= 0;
+  return {
+    advance(steps): boolean {
+      for (let i = 0; i < steps && !finished; i++) {
+        step += 1;
+        world.step(PHYSICS.stepSec);
+        if (step >= totalSteps) finished = true;
+        if (step % stepsPerFrame !== 0) continue;
+        snapshot();
+        // 直近の `holdSec` のあいだ、全部のダイスが動かなかったら止まった。止まり始めた時刻は、その窓の頭
+        if (isQuiet(frames, dice.length, windowFrames)) {
+          settledAtMs = Math.round((frames.length - 1 - windowFrames) * RECORD.stepSec * 1000);
+          finished = true;
+        }
+      }
+      return finished;
+    },
+    finish(): Recording {
+      return { frames, settledAtMs, ...describeResting(dice, frames[frames.length - 1] as Float32Array) };
+    },
+  };
+}
 
-  return { frames, settledAtMs, ...describeResting(dice, frames[frames.length - 1] as Float32Array) };
+/** 転がりを 1 回、最後まで計算する（`createSimulation` を続けて進める。分けて進めても同じ記録） */
+export function simulate(dice: readonly DieSpec[], random: () => number, limitMs: number): Recording {
+  const simulation = createSimulation(dice, random, limitMs);
+  simulation.advance(Number.MAX_SAFE_INTEGER);
+  return simulation.finish();
 }
 
 /** 止まった時点の 1 コマから、ダイスごとの上の置き場と、傾きがあるか（上の面の法線と鉛直のなす角が `readableTiltDeg` を超えた） */

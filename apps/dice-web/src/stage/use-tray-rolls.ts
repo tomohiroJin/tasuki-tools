@@ -3,8 +3,9 @@
  * `document.visibilityState`・乱数に触れる）。判断は純粋関数（`stepChoice`・`placeOnArrival`・`playbackMs`・`poseOf`・
  * `labelsForTray`・`needsFrame`・`mayCompute`・`cachePut`）に出してあり、ここはそれを順に呼ぶだけ。
  *
- * - 新しい盤の鍵を見たら、止まる間際（`placeOnArrival`）なら置いた状態、そうでなければ `stepChoice` を **1 フレームに 1 回の試行ずつ**
- *   進める（盤をまたいで 1 フレームに 1 回）。選ぶあいだその盤は空の盤（受け皿だけ）を描く
+ * - 新しい盤の鍵を見たら、止まる間際（`placeOnArrival`）なら置いた状態、そうでなければ `stepChoice` を **1 フレームに 1 回の呼び出し**
+ *   （計算は `COMPUTE.frameBudgetMs` の予算の内で進む。1 回の試行は何フレームにも分かれる）で進める（盤をまたいで 1 フレームに 1 回）。
+ *   選ぶあいだその盤は空の盤（受け皿だけ）を描く。計算が投げたら `onFailure`（数字の盤へ退避）
  * - **裏のタブの間は進めない**（`mayCompute`）。描くループも止め、戻ったとき（`visibilitychange`）に、その時の経過で判定し直して再開する
  * - 選んだ転がりと貼る字は、鍵ごとに覚える（`TrayCache`。このフックの持ち物で、部品が外れれば消える）。
  *   同じ鍵の盤は、品質・区画・`slot`・文脈が変わっても計算し直さず、貼る字も変えない（U6）
@@ -20,6 +21,7 @@ import { needsFrame, mayCompute } from './frame-loop';
 import { placedPose } from './place';
 import { monotonicMs, placeOnArrival, playbackMs, poseOf, topIndicesOf } from './playback';
 import { physicalDiceOf, type PhysicalDie } from './simulate';
+import { COMPUTE } from './stage-params';
 import type { DieBuild } from './stage-scene';
 import { EMPTY_TRAY_CACHE, cacheGet, cachePut, type TrayCache } from './tray-cache';
 import type { StageDie, StageSlot, StageTray } from './types';
@@ -148,9 +150,11 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
       dice: started.physical,
       durationMs: tray.durationMs,
       random: deps.random,
+      // 1 フレームの予算（`COMPUTE.frameBudgetMs`）の内で、試行を少しずつ進める（終わらなければ次のフレームで続ける）
       measureMs: (run) => {
         const t0 = deps.now();
-        const recording = run();
+        let recording = run();
+        while (recording === null && deps.now() - t0 < COMPUTE.frameBudgetMs) recording = run();
         return { recording, ms: deps.now() - t0 };
       },
     });
