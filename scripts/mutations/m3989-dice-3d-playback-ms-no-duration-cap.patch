@@ -1,0 +1,22 @@
+# 変異 3989: playback-ms-no-duration-cap
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-playback.test.ts
+#
+# #725 再生の時刻を durationMs で止めない（上限の Math.min を外す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3989-*.patch
+# 復元: git apply -R scripts/mutations/m3989-*.patch
+diff --git a/apps/dice-web/src/stage/playback.ts b/apps/dice-web/src/stage/playback.ts
+--- a/apps/dice-web/src/stage/playback.ts
++++ b/apps/dice-web/src/stage/playback.ts
+@@ -15,7 +15,7 @@
+ /** いまの再生の時刻（ミリ秒）。札の経過（props を受けた時点）に、その後の時間を足し、`durationMs` で止める。0 より前にならない */
+ export function playbackMs(input: { trayElapsedMs: number; propsAtMs: number; nowMs: number; durationMs: number }): number {
+   const sinceProps = Math.max(0, input.nowMs - input.propsAtMs);
+-  return Math.min(input.durationMs, Math.max(0, input.trayElapsedMs + sinceProps));
++  return Math.max(0, input.trayElapsedMs + sinceProps);
+ }
+ 
+ /** 初めて見た盤を、計算せずに置いた状態で出すか（残りが `SETTLED_ON_ARRIVAL_MS` 未満） */

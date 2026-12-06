@@ -1,0 +1,23 @@
+# 変異 3988: readable-tilt-not-halved
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-physics.test.ts
+#   - apps/dice-web/tests/stage-shapes.test.ts
+#
+# #725 傾きの限りを、隣り合う置き場の角の半分でなく全部にする（/ 2 を外す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3988-*.patch
+# 復元: git apply -R scripts/mutations/m3988-*.patch
+diff --git a/apps/dice-web/src/stage/pose.ts b/apps/dice-web/src/stage/pose.ts
+--- a/apps/dice-web/src/stage/pose.ts
++++ b/apps/dice-web/src/stage/pose.ts
+@@ -51,7 +51,7 @@
+  * 見た目の上限（`TILT_MAX_DEG`）の小さいほう。D20 は隣の面が近いので、ほかより小さくなる。
+  */
+ export function readableTiltDeg(kind: ShapeKind): number {
+-  return Math.min(TILT_MAX_DEG, (TILT_MARGIN * minAnchorAngleDeg(kind)) / 2);
++  return Math.min(TILT_MAX_DEG, TILT_MARGIN * minAnchorAngleDeg(kind));
+ }
+ 
+ /**

@@ -9,6 +9,40 @@
   display: grid;
   gap: var(--space-4);
 }
+/* 数字の盤は上端から詰めて並べ、余りで行を引き伸ばさない。
+   広い幅（64rem 以上）は盤の区画が決まった高さを持つ（`index.css`）。積む幅は盤が入力の上にあるので、振る前後・3D の塊が届く前後（読み込み中は
+   この数字の盤が代わりに出る）で入力が跳ねないよう、3D の盤と同じ最低の高さ（`--dice-board-h`）を取る（札が増えれば伸びる） */
+.dice-stage {
+  align-content: start;
+}
+@media (width < 64rem) {
+  .dice-stage {
+    min-block-size: var(--dice-board-h);
+  }
+}
+/* 広い幅は区画が決まった高さを持つので、札が収まらない分（盤の上限 20 個を 4 人で分けた 1024 幅など）は盤の中でスクロールする
+   （区画の下のログと入力に重ならない）。スクロールする箱はキーでも入れる（Chromium 130 以降・Firefox。切り替えの下の隠した数字の盤は対象外） */
+@media (width >= 64rem) {
+  .dice-stage-area > .dice-stage {
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+  .dice-stage-area > .dice-stage:focus-visible {
+    outline-offset: calc(var(--space-1) * -1);
+  }
+}
+/* まだ振られていないときは、3D の空の盤（`stage.css`）と同じ床と縁の箱の中に文を出す（空白に見えず、3D へ替わる前後で見た目が跳ねない）。
+   広い幅でも同じ（空の盤の床と縁を 3D の空の盤と揃える） */
+.dice-stage:has(> .dice-hint) {
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  padding: var(--space-3);
+  border: var(--space-3) solid var(--felt-950);
+  border-radius: var(--radius-md);
+  background: var(--felt-800);
+  text-align: center;
+}
 .dice-tray {
   display: grid;
   gap: var(--space-2);
@@ -142,8 +176,8 @@
 }
 
 /* ── ログのスクロールと公開の操作 ─────────────────────────────── */
-/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。入力と盤の下に積む幅（64rem 未満）は、
-   領域の高さを画面の 7 割までにして、入力と盤を画面から押し出さない。
+/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。どの幅でも入力と盤の下（広い幅は全幅の下の段）に置くので、
+   領域の高さは画面の 7 割まで（広い幅も同じ。入力と盤の位置と大きさはログの件数に依らない・`index.css`）。
    `position: relative` は、各行の `offsetTop` を領域の中身の上端から測るため（錨の計算の基準）。
    ブラウザのスクロールの錨は切る（Safari は持たないので、`result/log-scroll.ts` の錨に 1 本化して挙動を揃える） */
 .dice-log-scroll {
@@ -153,16 +187,6 @@
   overflow-y: auto;
   overflow-anchor: none;
   scrollbar-gutter: stable;
-}
-/* 脇に並ぶ幅（64rem 以上）は、脇の区画の高さを `.ui-reader`・poker の記録の脇と同じ式で抑え、領域が残りを取ってスクロールする */
-@media (width >= 64rem) {
-  .dice-log {
-    max-block-size: calc(100dvh - 14rem);
-  }
-  .dice-log-scroll {
-    flex: 1 1 auto;
-    max-block-size: none;
-  }
 }
 /* 「みんなに見せる」は行の左端に寄せる（行は格子で、子は既定で横いっぱいに伸びる） */
 .dice-reveal {

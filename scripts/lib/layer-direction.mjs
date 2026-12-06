@@ -87,6 +87,8 @@ export const WEB_IO_FILES = new Set([
   // 純粋判断（`agenda-view.ts`・`estimate-log-text.ts`）の中にあったものを出した。純粋判断の側は関数を引数で受ける
   "apps/agenda-web/src/platform/wall-clock.ts",
   "apps/poker-web/src/platform/entry-time.ts",
+  // #725: ダイスの舞台の品質（クリスタル版・軽量版）の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
+  "apps/dice-web/src/storage/stage-quality.ts",
 ]);
 
 /**

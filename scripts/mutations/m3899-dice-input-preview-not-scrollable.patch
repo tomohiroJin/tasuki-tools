@@ -1,0 +1,21 @@
+# 変異 3899: dice-input-preview-not-scrollable
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 広い幅で、入力の列の「これから振るダイス」の欄が中でスクロールしない（項が増えると欄の外へはみ出して、下の記法の欄と重なる。
+# 重ならずに収まるかそのものは E2E が測る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3899-*.patch
+# 復元: git apply -R scripts/mutations/m3899-*.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -74,6 +74,5 @@
+        左の段の高さは左の部品だけで決まり、余りは最後の段（知らせの下）に出る */
+     contain: size;
+-    overflow-y: auto;
+     /* フォーカスの輪（2px＋離れ 3px）と、小さいボタンの押せる範囲の広げ（上下 5px）が欄の外へ出て切れないよう、8px 取る。
+        キーで欄の端の部品へ進んだときも、同じ余白を残してスクロールする */
+     padding: var(--space-2);

@@ -1,0 +1,65 @@
+/**
+ * 盤 1 つに貼る字の割り付け（#725 3D の Task 6）。純粋判断。
+ *
+ * **伏せた出目を 3D から漏らさない判断は、すべてここに置く**（試験の無いフックの中に置かない）。
+ * - 札の `value` が `null`（他人の伏せた振り・公開の後も `null`）なら `none`: 数字のテクスチャを作らず、面に何も貼らない。
+ *   転がりの計算・選び方・止まる向きは値を引数に取らない（`simulate`・`stepChoice`）ので、`none` の盤と値つきの盤で姿勢は同じ
+ * - 最初に `none` で決めた盤は、後から値が来ても `none` のまま（0b の契約: 盤を変えない）。決めた字（`previous`）は、
+ *   品質・区画・描き直しで変えない（止まった後に見た目を変えない。U6）
+ * - 割り付けに失敗したら `failed`（舞台全体を数字の盤へ戻す。黙って数字の無いダイスにしない）
+ */
+import { faceText, faceValueOf, labelingFor, splitD100 } from './labeling';
+import type { PhysicalDie } from './simulate';
+import type { StageDie } from './types';
+
+/** 面に描く字と下線 */
+export interface FaceText {
+  readonly text: string;
+  readonly underline: boolean;
+}
+
+/**
+ * 盤 1 つに貼る字の並び。`labels.perDie[i]` は物理のダイス i の、置き場（面。D4 は頂点）ごとの字。
+ * `none` は貼らない（数字の無いダイス）。`failed` は割り付けに失敗（舞台全体を数字の盤へ戻す）。
+ */
+export type TrayLabels =
+  | { readonly kind: 'labels'; readonly perDie: readonly (readonly FaceText[])[] }
+  | { readonly kind: 'none' }
+  | { readonly kind: 'failed' };
+
+const NONE: TrayLabels = { kind: 'none' };
+const FAILED: TrayLabels = { kind: 'failed' };
+
+export interface LabelsInput {
+  /** 前に決めた字。あればそれをそのまま返す */
+  readonly previous: TrayLabels | undefined;
+  readonly dice: readonly StageDie[];
+  /** 物理のダイス（`physicalDiceOf(dice)`。D100 は 2 個） */
+  readonly physical: readonly PhysicalDie[];
+  /** 止まった時点の、物理のダイスごとの上の置き場 */
+  readonly topIndices: readonly number[];
+}
+
+export function labelsForTray(input: LabelsInput): TrayLabels {
+  const { previous, dice, physical, topIndices } = input;
+  if (previous !== undefined) return previous;
+  if (dice.some((die) => die.value === null)) return NONE;
+  if (topIndices.length < physical.length) return FAILED;
+  const perDie: (readonly FaceText[])[] = [];
+  for (const [i, die] of physical.entries()) {
+    const value = (dice[die.source] as StageDie).value as number;
+    const label = faceLabelOf(die, value);
+    const labels = label === null ? null : labelingFor(die.kind, topIndices[i] as number, label);
+    if (labels === null) return FAILED;
+    perDie.push(labels.map((l) => faceText(die.kind, l, die.role)));
+  }
+  return { kind: 'labels', perDie };
+}
+
+/** 物理のダイス 1 個の、上の面に来る数字（D10 の 10 は 0・D100 は十の位か一の位）。形に無ければ null */
+function faceLabelOf(die: PhysicalDie, value: number): number | null {
+  if (die.role === 'single') return faceValueOf(value, die.kind);
+  const split = splitD100(value);
+  if (split === null) return null;
+  return die.role === 'tens' ? split.tens : split.ones;
+}

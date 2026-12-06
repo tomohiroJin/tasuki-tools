@@ -438,8 +438,8 @@ const roll1d6: DiceCommand = {
 
 /**
  * 転がり終わるたびにすぐ振り続け、枠（`RATE_LIMITED`）で拒まれるまでに**通った**回数を返す。
- * 1D6 は 1850ms で止まり、補充は 4 秒に 1 回（0.4625 回分）なので、1 回ごとに 0.5375 回分ずつ減る。
- * 容量 10 から: 17 回目まで通り（残り 0.4）、18 回目の前は 0.4 + 0.4625 = 0.8625 < 1 で拒まれる。
+ * 1D6 は 2050ms で止まり、補充は 4 秒に 1 回（0.5125 回分）なので、1 回ごとに 0.4875 回分ずつ減る。
+ * 容量 10 から: k 回目の前の残りは 10 - 0.4875 × (k - 1)。19 回目の前は 1.225 で通り、20 回目の前は 0.7375 < 1 で拒まれる。
  */
 async function rollUntilLimited(h: Harness, connId: string): Promise<number> {
   for (let passed = 0; passed < 100; passed++) {
@@ -455,7 +455,7 @@ async function rollUntilLimited(h: Harness, connId: string): Promise<number> {
  * @requirements #725 振るコマンドの歯止め（設計 §4.8）
  */
 describe("振るコマンドの歯止め（参加者ごとのトークンバケツ）", () => {
-  it("転がり終わるたびに振り続けると、17 回通って 18 回目が RATE_LIMITED。状態は変わらず、乱数も引かれない", async () => {
+  it("転がり終わるたびに振り続けると、19 回通って 20 回目が RATE_LIMITED。状態は変わらず、乱数も引かれない", async () => {
     // Given
     const h = setup();
     await joined(h, "a-1", "Alice");
@@ -464,12 +464,12 @@ describe("振るコマンドの歯止め（参加者ごとのトークンバケ�
     const passed = await rollUntilLimited(h, "a-1");
 
     // Then
-    expect(passed).toBe(17);
+    expect(passed).toBe(19);
     const err = h.sent.find((s) => s.msg.type === "error")?.msg;
     expect(err).toEqual({ type: "error", code: "RATE_LIMITED", message: "しばらく待ってから操作してください" });
     expect(viewsTo(h, "a-1")).toEqual([]);
-    expect(h.dices.get(ROOM)?.rolls).toHaveLength(17);
-    expect(h.randomCalls()).toBe(17);
+    expect(h.dices.get(ROOM)?.rolls).toHaveLength(19);
+    expect(h.randomCalls()).toBe(19);
   });
 
   it("拒まれた後、4 秒進めると 1 回通る", async () => {
@@ -485,7 +485,7 @@ describe("振るコマンドの歯止め（参加者ごとのトークンバケ�
 
     // Then
     expect(errorsTo(h, "a-1")).toEqual([]);
-    expect(h.dices.get(ROOM)?.rolls).toHaveLength(18);
+    expect(h.dices.get(ROOM)?.rolls).toHaveLength(20);
   });
 
   it("別の参加者は影響を受けない", async () => {
@@ -501,7 +501,7 @@ describe("振るコマンドの歯止め（参加者ごとのトークンバケ�
 
     // Then
     expect(errorsTo(h, "b-1")).toEqual([]);
-    expect(lastView(h, "b-1").rolls).toHaveLength(18);
+    expect(lastView(h, "b-1").rolls).toHaveLength(20);
   });
 
   it("別のルームの同じ参加者 ID は影響を受けない（鍵はルームコード + 参加者 ID）", async () => {
@@ -537,11 +537,11 @@ describe("振るコマンドの歯止め（参加者ごとのトークンバケ�
     expect(errorsTo(h, "a-1")).toEqual(Array.from({ length: 30 }, () => "DICE_STILL_ROLLING"));
     h.advance(D1);
 
-    // When: 続けて振り続ける（最初の 1 回は通ったので、残りの通る回数は 16）
+    // When: 続けて振り続ける（最初の 1 回は通ったので、残りの通る回数は 18）
     const passed = await rollUntilLimited(h, "a-1");
 
     // Then
-    expect(passed).toBe(16);
+    expect(passed).toBe(18);
   });
 
   it("dice.reveal には掛けない（枠が空でも自分の振りを公開できる）", async () => {

@@ -1,0 +1,22 @@
+# 変異 3981: face-labels-previous-none-reused
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-face-labels.test.ts
+#
+# #725 最初に貼らないと決めた盤（none）を、後から値が来たら割り付け直す（previous の none を覚えない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3981-*.patch
+# 復元: git apply -R scripts/mutations/m3981-*.patch
+diff --git a/apps/dice-web/src/stage/face-labels.ts b/apps/dice-web/src/stage/face-labels.ts
+--- a/apps/dice-web/src/stage/face-labels.ts
++++ b/apps/dice-web/src/stage/face-labels.ts
+@@ -42,7 +42,7 @@
+ 
+ export function labelsForTray(input: LabelsInput): TrayLabels {
+   const { previous, dice, physical, topIndices } = input;
+-  if (previous !== undefined) return previous;
++  if (previous !== undefined && previous.kind !== 'none') return previous;
+   if (dice.some((die) => die.value === null)) return NONE;
+   if (topIndices.length < physical.length) return FAILED;
+   const perDie: (readonly FaceText[])[] = [];

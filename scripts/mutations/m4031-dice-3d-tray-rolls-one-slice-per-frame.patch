@@ -1,0 +1,22 @@
+# 変異 4031: tray-rolls-one-slice-per-frame
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-tray-rolls.test.tsx
+#
+# #725 1 フレームの予算のループを 1 フレーム 1 切れに縮める（予算が余っていても続けて進まない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4031-*.patch
+# 復元: git apply -R scripts/mutations/m4031-*.patch
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -154,7 +154,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
+       measureMs: (run) => {
+         const t0 = deps.now();
+         let recording = run();
+-        while (recording === null && deps.now() - t0 < COMPUTE.frameBudgetMs) recording = run();
++        while (recording === null && deps.now() - t0 < 0) recording = run();
+         return { recording, ms: deps.now() - t0 };
+       },
+     });

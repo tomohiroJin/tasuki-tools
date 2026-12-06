@@ -1,0 +1,23 @@
+# 変異 3985: labeling-top-face-off-by-one
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-labeling.test.ts
+#   - apps/dice-web/tests/stage-face-labels.test.ts
+#
+# #725 割り付けが、上の面でなく隣の置き場に値を置く（topIndex を 1 つずらす）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3985-*.patch
+# 復元: git apply -R scripts/mutations/m3985-*.patch
+diff --git a/apps/dice-web/src/stage/labeling.ts b/apps/dice-web/src/stage/labeling.ts
+--- a/apps/dice-web/src/stage/labeling.ts
++++ b/apps/dice-web/src/stage/labeling.ts
+@@ -86,7 +86,7 @@
+     permutation.forEach((to, from) => {
+       labels[to] = canonical[from] as number;
+     });
+-    if (labels[topIndex] === value) return labels;
++    if (labels[(topIndex + 1) % labels.length] === value) return labels;
+   }
+   return null;
+ }

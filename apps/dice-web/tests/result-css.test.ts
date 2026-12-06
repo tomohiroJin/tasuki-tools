@@ -25,8 +25,14 @@ describe('ログの行の色の印', () => {
     expect(body).toMatch(/overflow-anchor:\s*none;/);
     expect(body).toMatch(/position:\s*relative;/);
     expect(body).toMatch(/max-block-size:\s*70dvh;/);
-    expect(code).toMatch(/max-block-size:\s*calc\(100dvh - 14rem\);/);
     expect(code).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
+  });
+
+  it('Given ログの領域 / When 幅ごとの上書きを探す / Then どの幅でも同じ上限（画面の 7 割）で、広い幅でログの高さを別の式で持たない（ログは入力と盤の下の全幅の段で、件数に依らず上の段を動かさない）', () => {
+    // 広い幅（64rem 以上）でログを脇に置いていた頃の「脇の区画の高さを 100dvh - 14rem に抑える」規則は無い
+    expect(code).not.toMatch(/100dvh - 14rem/);
+    expect(rulesOf(css, '.dice-log')).toEqual([]);
+    expect(rulesOf(css, '.dice-log-scroll')).toHaveLength(1);
   });
 
   it('Given 色の印の本体 / When 規則を読む / Then 印はトークンの変数を背景に当て、色の名前（文字）は残す', () => {

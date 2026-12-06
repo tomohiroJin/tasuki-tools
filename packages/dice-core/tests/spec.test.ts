@@ -60,15 +60,20 @@ describe("formatExpr", () => {
 });
 
 describe("rollDurationMs", () => {
-  it("1500 + 350 × 個数", () => {
+  it("1900 + 150 × min(個数, 8)", () => {
+    expect(rollDurationMs(1)).toBe(2050);
     expect(rollDurationMs(2)).toBe(2200);
-    expect(rollDurationMs(10)).toBe(5000);
+    expect(rollDurationMs(8)).toBe(3100);
   });
-  it("個数で単調に増え、整数である", () => {
-    for (let n = 1; n < 20; n++) {
-      expect(rollDurationMs(n + 1)).toBeGreaterThan(rollDurationMs(n));
-      expect(Number.isInteger(rollDurationMs(n))).toBe(true);
-    }
+  it("8 個を超えても伸びない（上限は 3100ms）", () => {
+    expect(rollDurationMs(9)).toBe(3100);
+    expect(rollDurationMs(10)).toBe(3100);
+    expect(rollDurationMs(40)).toBe(3100);
+  });
+  it("8 個までは個数で単調に増え、その先は同じ。どれも整数である", () => {
+    for (let n = 1; n < 8; n++) expect(rollDurationMs(n + 1)).toBeGreaterThan(rollDurationMs(n));
+    for (let n = 8; n < 20; n++) expect(rollDurationMs(n + 1)).toBe(rollDurationMs(n));
+    for (let n = 1; n <= 20; n++) expect(Number.isInteger(rollDurationMs(n))).toBe(true);
   });
 });
 

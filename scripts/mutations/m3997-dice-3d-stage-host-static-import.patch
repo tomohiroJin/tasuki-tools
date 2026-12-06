@@ -1,0 +1,22 @@
+# 変異 3997: stage-host-static-import
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-lazy-boundary.test.ts
+#
+# #725 StageHost が 3D の塊を動的 import でなく静的に読む。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3997-*.patch
+# 復元: git apply -R scripts/mutations/m3997-*.patch
+diff --git a/apps/dice-web/src/stage/StageHost.tsx b/apps/dice-web/src/stage/StageHost.tsx
+--- a/apps/dice-web/src/stage/StageHost.tsx
++++ b/apps/dice-web/src/stage/StageHost.tsx
+@@ -28,7 +28,7 @@
+ }
+ 
+ /** 3D の塊。ここが唯一の入口（動的 import）。 */
+-const DiceStage3D = lazy(() => import('./DiceStage3D'));
++import DiceStage3D from './DiceStage3D';
+ 
+ /** 子（3D の塊）の読み込み・描画の例外を受けて、親へ知らせる。知らせたあとは何も描かない（親が数字の盤へ替える） */
+ class StageBoundary extends Component<{ readonly onError: () => void; readonly children: ReactNode }, { readonly failed: boolean }> {

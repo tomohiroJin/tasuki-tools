@@ -1,0 +1,22 @@
+# 変異 3980: face-labels-null-only-if-all
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-face-labels.test.ts
+#
+# #725 字の割り付けで、値が null の札が 1 つでもあれば貼らない条件を、全部が null のときだけにする（some を every に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3980-*.patch
+# 復元: git apply -R scripts/mutations/m3980-*.patch
+diff --git a/apps/dice-web/src/stage/face-labels.ts b/apps/dice-web/src/stage/face-labels.ts
+--- a/apps/dice-web/src/stage/face-labels.ts
++++ b/apps/dice-web/src/stage/face-labels.ts
+@@ -43,7 +43,7 @@
+ export function labelsForTray(input: LabelsInput): TrayLabels {
+   const { previous, dice, physical, topIndices } = input;
+   if (previous !== undefined) return previous;
+-  if (dice.some((die) => die.value === null)) return NONE;
++  if (dice.every((die) => die.value === null)) return NONE;
+   if (topIndices.length < physical.length) return FAILED;
+   const perDie: (readonly FaceText[])[] = [];
+   for (const [i, die] of physical.entries()) {

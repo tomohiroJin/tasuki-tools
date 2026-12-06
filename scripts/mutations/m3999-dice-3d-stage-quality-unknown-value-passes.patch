@@ -1,0 +1,22 @@
+# 変異 3999: stage-quality-unknown-value-passes
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-quality-storage.test.ts
+#
+# #725 品質の保存の知らない値を、既定の crystal へ直さずそのまま返す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3999-*.patch
+# 復元: git apply -R scripts/mutations/m3999-*.patch
+diff --git a/apps/dice-web/src/storage/stage-quality.ts b/apps/dice-web/src/storage/stage-quality.ts
+--- a/apps/dice-web/src/storage/stage-quality.ts
++++ b/apps/dice-web/src/storage/stage-quality.ts
+@@ -24,7 +24,7 @@
+   if (target === null) return DEFAULT_QUALITY;
+   const read = readVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, {});
+   if (read.kind !== 'ok') return DEFAULT_QUALITY;
+-  return read.rawItems[0] === 'lite' ? 'lite' : DEFAULT_QUALITY;
++  return (read.rawItems[0] as StageQuality | undefined) ?? DEFAULT_QUALITY;
+ }
+ 
+ /** 書く。読めない保存（壊れている・別の版）・保存先が無い・書けないときは false（知らせない。品質の好みで、失っても困らない） */

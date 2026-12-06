@@ -28,6 +28,7 @@ import {
   stage,
   trays,
 } from '../support/dice-result';
+import { expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
 import { expectScreenAcrossWidths } from '../support/a11y';
 
 const NAME_A = 'e2e-dres-a';
@@ -42,17 +43,24 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     openPeer,
   }) => {
     // Given
+    await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-b');
     const b = peer.page;
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
 
-    // When: 転がっている間は公開の操作が無く、止まると出る
-    await roll(page, '2D6+1', { secret: true });
+    // When: 転がっている間は公開の操作が無く、止まると出る。
+    // 転がっている間に「無い」を見る間だけ、振る側の時計を止める（3D の舞台のソフトウェア描画は遅く、実時間では見る前に止まりうる）。
+    // 止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await notationInput(page).fill('2D6+1');
+    await pressUnderFrozenClock(secretCheckbox(page));
+    await pressUnderFrozenClock(rollButton(page));
     // フレームが届いて転がっている（盤が出て「振る」が押せない）ことを先に確かめてから、公開の操作が無いことを見る
     await expect(trays(page)).toHaveCount(1);
     await expect(rollButton(page)).toBeDisabled();
     await expect(revealButton(page)).toHaveCount(0);
+    await page.clock.resume();
     const entryA = logEntries(page).first();
     const entryB = logEntries(b).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
@@ -86,15 +94,23 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
 
 test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では最新の 1 つだけになる', () => {
   test('Given 2 人 / When 2 人が続けて振る / Then 両方の画面で盤が 2 つ（data-layout は pair）・名前が出る。320px では盤は 1 つ', async ({ page, openPeer }) => {
-    // Given
+    // Given: 2 画面とも時計を止める（3D の舞台はソフトウェア描画で遅く、全件の並列では「転がっている間」「盤が残る 4 秒」を実時間で待てない）。
+    // 止めた時計の上では盤は転がりの途中・止まった直後のままで、実時間に頼らず盤の数を見られる
+    await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-pair');
     const b = peer.page;
+    await b.clock.install();
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await b.clock.pauseAt(new Date((await b.evaluate(() => Date.now())) + 100));
 
-    // When: 転がっている間に、もう 1 人が振る（10D6 は 5 秒転がる。盤は止まって 4 秒残るので、2 人目は 1 人目が閉じる前に振れる）
-    await roll(page, '10D6');
-    await roll(b, '10D6');
+    // When: 転がっている間に、もう 1 人が振る（10D6 は 3.1 秒転がる）。止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock` で行う
+    for (const p of [page, b]) await notationInput(p).fill('10D6');
+    // A が先、B が後（狭い幅の「最新の 1 つ」は B になる）。止めた時計の上なので、B が A の盤を見てから振っても閉じない
+    await pressUnderFrozenClock(rollButton(page));
+    await expect(trays(b)).toHaveCount(1);
+    await pressUnderFrozenClock(rollButton(b));
 
     // Then: どちらの画面にも盤が 2 つ並び、振った人の名前が出る
     for (const p of [page, b]) {
@@ -167,8 +183,9 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
 });
 
 test.describe('ダイスのログは自分の領域の中でスクロールし、読んでいる位置は新しい振りや公開で動かない', () => {
-  test('Given 中継で 50 件のログを届ける / When 見る / Then 入力と盤は画面の中に残り、ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
+  test('Given 中継で 50 件のログを届ける / When 見る / Then ログは盤と入力の下の段で、盤と入力の位置と大きさはログが 0 件のときと同じ。ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
     page,
+    openPeer,
   }) => {
     // Given
     await relayDice(page, { padTo: 50 });
@@ -180,12 +197,29 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect(logRegion(page), '名前がちょうど「ログ」の region は 1 つ').toHaveCount(1);
     const scroller = logScroller(page);
     await expect(scroller).toHaveAttribute('tabindex', '0');
-    const wide = await scroller.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, section: el.closest('.dice-log')?.getBoundingClientRect().height ?? NaN }));
+    const wide = await scroller.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, height: el.clientHeight }));
     expect(wide.scrolls, 'ログの中身は領域より高く、領域がスクロールする').toBe(true);
-    // 脇に並ぶ幅では、ログの区画の高さは 100dvh - 14rem まで（入力と盤を画面から押し出さない）
-    expect(wide.section).toBeLessThanOrEqual(800 - 14 * 16 + 0.5);
-    await expect(notationInput(page)).toBeInViewport();
-    await expect(stage(page)).toBeInViewport();
+    // 広い幅でも、ログの領域の高さは画面の 7 割まで（ページが際限なく伸びない）
+    expect(wide.height).toBeLessThanOrEqual(800 * 0.7 + 1);
+
+    // 広い幅では、ログは盤と入力の下の全幅の段。ページの先頭のまま、盤と入力は画面の中にある
+    expect(await page.evaluate(() => window.scrollY), 'スクロールしていない').toBe(0);
+    await expect(notationInput(page)).toBeInViewport({ ratio: 1 });
+    await expect(rollButton(page)).toBeInViewport({ ratio: 1 });
+    await expect(visibleBoard(page)).toBeInViewport({ ratio: 1 });
+    const filled = await layoutBoxes(page);
+    expectBoardBesideForm(filled, '50 件');
+
+    // ログが 0 件の別の画面と比べて、盤と入力の位置と大きさが変わらない（ログの件数が上の段を押し出さない）
+    const empty = (await openPeer('dice-result-empty')).page;
+    await empty.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(empty, NAME_B);
+    await expect(logEntries(empty)).toHaveCount(0);
+    const none = await layoutBoxes(empty);
+    expectSameBox(filled.board, none.board, '盤');
+    expectSameBox(filled.area, none.area, '盤の区画');
+    expectSameBox(filled.form, none.form, '入力');
+    expect(Math.abs(filled.log.top - none.log.top), 'ログの上端も同じ').toBeLessThanOrEqual(0.5);
 
     // 積む幅（64rem 未満）では領域の高さは画面の 7 割まで
     await page.setViewportSize({ width: 390, height: 800 });

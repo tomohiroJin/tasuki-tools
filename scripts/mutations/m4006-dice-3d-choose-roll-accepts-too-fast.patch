@@ -1,0 +1,23 @@
+# 変異 4006: choose-roll-accepts-too-fast
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-physics.test.ts
+#
+# #725 転がりを採る条件から、速める倍率の限りを外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4006-*.patch
+# 復元: git apply -R scripts/mutations/m4006-*.patch
+diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+index f7d07902..27ff3e0f 100644
+--- a/apps/dice-web/src/stage/choose-roll.ts
++++ b/apps/dice-web/src/stage/choose-roll.ts
+@@ -45,7 +45,7 @@ export interface StepChoiceInput {
+  * 止まる時刻は `durationMs` と切り離した計算の上限（`PHYSICS.limitMs`）で決まり、再生が `durationMs` に合わせて伸縮する（`playbackRate`）
+  */
+ export function isAcceptable(recording: Recording, durationMs: number): boolean {
+-  return recording.settledAtMs !== null && isWithinSpeedUp(recording.settledAtMs, durationMs) && !recording.tilted;
++  return recording.settledAtMs !== null && !recording.tilted;
+ }
+ 
+ /**

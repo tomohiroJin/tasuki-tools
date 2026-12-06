@@ -1,0 +1,23 @@
+# 変異 3898: dice-input-face-reason-from-first-face-only
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-form.test.tsx
+#
+# #725 面の一覧の下の 1 つの理由を、押せない面のうち最初の面でなく、先頭の面（D4）の理由にする
+# （先頭の面は押せるが D100 だけが押せない式では、押せない「足す」が指す理由の欄が空になる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3898-*.patch
+# 復元: git apply -R scripts/mutations/m3898-*.patch
+diff --git a/apps/dice-web/src/components/input/FaceButtons.tsx b/apps/dice-web/src/components/input/FaceButtons.tsx
+--- a/apps/dice-web/src/components/input/FaceButtons.tsx
++++ b/apps/dice-web/src/components/input/FaceButtons.tsx
+@@ -64,7 +64,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+         })}
+       </ul>
+       <p id={reasonId} className="dice-reason ui-note">
+-        {addReasonText(blocks.find((block) => block !== null) ?? null)}
++        {addReasonText(blocks[0] ?? null)}
+       </p>
+     </section>
+   );

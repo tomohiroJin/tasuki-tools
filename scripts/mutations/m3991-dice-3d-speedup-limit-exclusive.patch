@@ -1,0 +1,22 @@
+# 変異 3991: speedup-limit-exclusive
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-playback.test.ts
+#
+# #725 速める側の限り（1.5）ちょうどの記録を採らない（<= を < に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3991-*.patch
+# 復元: git apply -R scripts/mutations/m3991-*.patch
+diff --git a/apps/dice-web/src/stage/playback.ts b/apps/dice-web/src/stage/playback.ts
+--- a/apps/dice-web/src/stage/playback.ts
++++ b/apps/dice-web/src/stage/playback.ts
+@@ -93,7 +93,7 @@
+ 
+ /** 速める側の限り（`PLAYBACK.maxSpeedUp`）の内か。外の記録は採らずに選び直す（`isAcceptable`）。限りちょうどは内 */
+ export function isWithinSpeedUp(settledAtMs: number | null, durationMs: number): boolean {
+-  return playbackRate(settledAtMs, durationMs) <= PLAYBACK.maxSpeedUp;
++  return playbackRate(settledAtMs, durationMs) < PLAYBACK.maxSpeedUp;
+ }
+ 
+ /**

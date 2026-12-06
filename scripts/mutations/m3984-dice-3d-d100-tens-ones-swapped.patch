@@ -1,0 +1,20 @@
+# 変異 3984: d100-tens-ones-swapped
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-face-labels.test.ts
+#
+# #725 D100 の十の位のダイスに一の位を、一の位のダイスに十の位を貼る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3984-*.patch
+# 復元: git apply -R scripts/mutations/m3984-*.patch
+diff --git a/apps/dice-web/src/stage/face-labels.ts b/apps/dice-web/src/stage/face-labels.ts
+--- a/apps/dice-web/src/stage/face-labels.ts
++++ b/apps/dice-web/src/stage/face-labels.ts
+@@ -61,5 +61,5 @@
+   if (die.role === 'single') return faceValueOf(value, die.kind);
+   const split = splitD100(value);
+   if (split === null) return null;
+-  return die.role === 'tens' ? split.tens : split.ones;
++  return die.role === 'tens' ? split.ones : split.tens;
+ }

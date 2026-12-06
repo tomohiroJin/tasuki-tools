@@ -45,6 +45,7 @@
     { "matchUpdateTypes": ["lockFileMaintenance"], "minimumReleaseAge": null },
     { "matchDepNames": ["bun", "@types/bun"], "groupName": "Bun", "groupSlug": "bun", "dependencyDashboardApproval": true },
     { "matchDepNames": ["node"], "matchManagers": ["custom.regex"], "groupName": "Node", "groupSlug": "node", "dependencyDashboardApproval": true },
-    { "matchDepNames": ["node"], "matchManagers": ["npm"], "enabled": false }
+    { "matchDepNames": ["node"], "matchManagers": ["npm"], "enabled": false },
+    { "matchDepNames": ["three", "cannon-es", "@types/three"], "groupName": "3D（three・cannon-es）", "groupSlug": "dice-3d", "dependencyDashboardApproval": true }
   ]
 }

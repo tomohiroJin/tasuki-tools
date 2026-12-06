@@ -1,0 +1,22 @@
+# 変異 4001: slot-rects-ignore-gap-in-cell
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-camera.test.ts
+#
+# #725 区画の幅を、間を引かずに割る（区画が重なり、舞台からはみ出す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4001-*.patch
+# 復元: git apply -R scripts/mutations/m4001-*.patch
+diff --git a/apps/dice-web/src/stage/camera-fit.ts b/apps/dice-web/src/stage/camera-fit.ts
+--- a/apps/dice-web/src/stage/camera-fit.ts
++++ b/apps/dice-web/src/stage/camera-fit.ts
+@@ -35,7 +35,7 @@
+   const gap = Math.max(0, input.gap);
+   const columns = layout === 'single' ? 1 : 2;
+   const rows = layout === 'quad' ? 2 : 1;
+-  const cellWidth = Math.max(0, (width - gap * (columns - 1)) / columns);
++  const cellWidth = Math.max(0, width / columns);
+   const cellHeight = Math.max(0, (height - gap * (rows - 1)) / rows);
+   return SLOTS.slice(0, slotCountOf(layout)).map((slot) => ({
+     slot,

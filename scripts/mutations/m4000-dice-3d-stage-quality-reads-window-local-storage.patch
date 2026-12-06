@@ -1,0 +1,22 @@
+# 変異 4000: stage-quality-reads-window-local-storage
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-quality-storage.test.ts
+#
+# #725 保存先を安全に取る関数でなく window.localStorage を直接読む（取得が投げる環境で落ちる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4000-*.patch
+# 復元: git apply -R scripts/mutations/m4000-*.patch
+diff --git a/apps/dice-web/src/storage/stage-quality.ts b/apps/dice-web/src/storage/stage-quality.ts
+--- a/apps/dice-web/src/storage/stage-quality.ts
++++ b/apps/dice-web/src/storage/stage-quality.ts
+@@ -16,7 +16,7 @@
+ const DEFAULT_QUALITY: StageQuality = 'crystal';
+ 
+ /** 保存先を決める。引数が無ければ端末の localStorage（取得が投げる環境・`null` を渡したときは保存先なし） */
+-const storageOf = (storage: Storage | null | undefined): Storage | null => (storage === undefined ? safeLocalStorage() : storage);
++const storageOf = (storage: Storage | null | undefined): Storage | null => (storage === undefined ? window.localStorage : storage);
+ 
+ /** 開いたときに読む。読めなければ（保存先が無い・壊れている・版が違う・知らない値・投げる）`'crystal'` */
+ export function loadStageQuality(storage?: Storage | null): StageQuality {

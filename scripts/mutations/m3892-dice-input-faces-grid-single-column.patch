@@ -3,7 +3,9 @@
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/roll-form.test.tsx
 #
-# #725 面のボタンの一覧（.dice-faces）を複数列の格子（auto-fill）でなく 1 列にする（広い幅で入力と盤が 1 画面に収まらず、「振る」と盤が画面の外へ出る）。
+# #725 広い幅（64rem 以上）の入力の列で、面のボタンの一覧（.dice-faces）を 3 列の格子（auto-fill）でなく 1 列にする
+# （入力が盤の右の列の高さに収まらず、「振る」と記法の欄が画面の外へ出る。収まるかそのものは E2E が測る）。
+# 盤を左・入力を右の列に置く段組みの直しで、40rem 以上の規則から 64rem 以上の規則へ置き換えた（壊し方の意味は同じ）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3892-*.patch
@@ -11,10 +13,12 @@
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -135,5 +135,5 @@
- @media (width >= 40rem) {
+@@ -167,7 +167,7 @@
+     padding-inline: var(--space-1);
+   }
    .dice-faces {
--    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
 +    grid-template-columns: minmax(0, 1fr);
    }
-   .dice-faces .dice-reason {
+   .dice-face-row {
+     grid-template-columns: 2.25rem 1.25rem auto auto;

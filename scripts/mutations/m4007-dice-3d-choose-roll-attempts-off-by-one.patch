@@ -1,0 +1,23 @@
+# 変異 4007: choose-roll-attempts-off-by-one
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-physics.test.ts
+#
+# #725 計算し直しの回数の上限を 1 回多くする（>= を > に）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4007-*.patch
+# 復元: git apply -R scripts/mutations/m4007-*.patch
+diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+index f7d07902..ddadc9c4 100644
+--- a/apps/dice-web/src/stage/choose-roll.ts
++++ b/apps/dice-web/src/stage/choose-roll.ts
+@@ -61,7 +61,7 @@ export function stepChoice(progress: ChoiceProgress, input: StepChoiceInput): {
+   const attempts = progress.attempts + 1;
+   if (isAcceptable(recording, durationMs)) return { done: { kind: 'rolled', recording, attempts } };
+   const next: ChoiceProgress = { attempts, spentMs: progress.spentMs + ms };
+-  if (next.attempts >= RETRY.maxAttempts || next.spentMs > RETRY.maxSpentMs) {
++  if (next.attempts > RETRY.maxAttempts || next.spentMs > RETRY.maxSpentMs) {
+     return { done: { kind: 'placed', ...placedPose(dice, random) } };
+   }
+   return { next };

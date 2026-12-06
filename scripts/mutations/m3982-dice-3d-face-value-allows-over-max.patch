@@ -1,0 +1,23 @@
+# 変異 3982: face-value-allows-over-max
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-face-labels.test.ts
+#   - apps/dice-web/tests/stage-labeling.test.ts
+#
+# #725 単独のダイスの出目の上限を 1 つ緩める（d6 の 7 を面の数字として通す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3982-*.patch
+# 復元: git apply -R scripts/mutations/m3982-*.patch
+diff --git a/apps/dice-web/src/stage/labeling.ts b/apps/dice-web/src/stage/labeling.ts
+--- a/apps/dice-web/src/stage/labeling.ts
++++ b/apps/dice-web/src/stage/labeling.ts
+@@ -102,7 +102,7 @@
+     return value >= 1 && value <= 9 ? value : null;
+   }
+   const max = LABEL_RANGE[kind][1];
+-  return value >= 1 && value <= max ? value : null;
++  return value >= 1 && value <= max + 1 ? value : null;
+ }
+ 
+ /**
