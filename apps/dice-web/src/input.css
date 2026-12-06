@@ -213,6 +213,60 @@
     inline-size: auto;
   }
 }
+/* 広い幅で高さが 48rem 未満（`index.css` の同じ条件）は、入力の列を約 498px に詰める（通常は約 594px）。守る高さは 640px 以上（設計 §12.9）。
+   DOM の順・読み上げ・フォーカスの順は変えない。同時に出ない・短い一言を、場所を取らない所へ置くだけ:
+   ① 面の理由・足し引きの理由は、見出しの行の右端へ（見出しの行は理由の 1 行ぶんの高さを常に持つので、出入りで下が動かない）
+   ② 知らせ（記法・上限の誤り・「前のダイスが止まるまで」）は、式の欄の「式」の行の右端へ重ねる（その行は 1 字の見出しだけで空いている。重ねても欄の高さは変わらない）
+   ③ 式の欄の入力は押せる高さ 44px 以上のまま、上下の余白を詰める。
+   記法の説明（2 行）は、半分の幅の列の中で折り返すまま（文言は変えない）。盤は変わらず、「これから振るダイス」の欄は短くなり、収まらない分は中でスクロールする */
+@media (width >= 64rem) and (height < 48rem) {
+  .dice-form {
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas:
+      'presets presets'
+      'faces faces'
+      'modifier preview'
+      'notation preview'
+      'secret dock';
+  }
+  .dice-form > [data-slot='dice-faces'],
+  .dice-form > [data-slot='dice-modifier'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dice-form > [data-slot='dice-faces'] > .dice-block-heading,
+  .dice-form > [data-slot='dice-modifier'] > .dice-block-heading {
+    grid-area: 1 / 1;
+  }
+  .dice-form > [data-slot='dice-faces'] > .dice-reason,
+  .dice-form > [data-slot='dice-modifier'] > .dice-reason {
+    grid-area: 1 / 2;
+    min-block-size: 1lh;
+    font-size: var(--font-size-xs);
+    text-align: end;
+  }
+  .dice-form > [data-slot='dice-faces'] > .dice-faces,
+  .dice-form > [data-slot='dice-modifier'] > .dice-modifier {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .dice-form > .dice-notice {
+    grid-area: notation;
+    align-self: start;
+    justify-self: end;
+    min-block-size: 0;
+    max-inline-size: calc(100% - var(--space-5));
+    pointer-events: none;
+  }
+  .dice-form > .dice-notice .dice-notice-text {
+    font-size: var(--font-size-xs);
+    text-align: end;
+  }
+  .dice-form > .dice-field .ui-input {
+    padding-block: var(--space-2);
+  }
+}
 .dice-face-count {
   text-align: end;
 }
