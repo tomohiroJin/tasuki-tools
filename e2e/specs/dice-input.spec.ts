@@ -402,6 +402,75 @@ test.describe('ダイスの入力は広い幅で高さが 640px 以上あれば�
       expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
     }
   });
+
+  /** 知らせの文の箱と、重ならないはずの式の欄の入力・見出しの字を、1 度の評価で（ずれずに）測る。 */
+  const probeNotice = (page: Page) =>
+    page.evaluate(() => {
+      const text = document.querySelector('.dice-notice-text');
+      const input = document.querySelector('.dice-field .ui-input');
+      const label = document.querySelector('.dice-field label');
+      if (text === null || input === null || label === null) return null;
+      const lineRects = (element: Element): number => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      };
+      const labelRange = document.createRange();
+      labelRange.selectNodeContents(label);
+      const box = (rect: DOMRect) => ({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+      return {
+        text: text.textContent ?? '',
+        lines: lineRects(text),
+        overflow: text.scrollWidth - text.clientWidth,
+        notice: box(text.getBoundingClientRect()),
+        input: box(input.getBoundingClientRect()),
+        labelText: box(labelRange.getBoundingClientRect()),
+      };
+    });
+
+  /** 知らせが 1 行に収まり（折り返さず・省略せず）、式の欄の入力と見出しの字に重ならず、画面の中にある。 */
+  const expectNoticeFits = async (page: Page, label: string, expected: RegExp): Promise<void> => {
+    const probe = await probeNotice(page);
+    if (probe === null) throw new Error(`${label}: 知らせか式の欄が見つからない`);
+    expect(probe.text, `${label}: 知らせの文`).toMatch(expected);
+    expect(probe.lines, `${label}: 知らせは 1 行（折り返さない）`).toBe(1);
+    expect(probe.overflow, `${label}: 知らせは省略されない`).toBeLessThanOrEqual(1);
+    expect(probe.notice.y + probe.notice.height, `${label}: 知らせは入力の上（重ならない）`).toBeLessThanOrEqual(probe.input.y + 0.5);
+    expect(probe.notice.x, `${label}: 知らせは見出しの字の右（重ならない）`).toBeGreaterThanOrEqual(probe.labelText.x + probe.labelText.width - 0.5);
+    expect(probe.notice.x + probe.notice.width, `${label}: 知らせは列の右端を越えない`).toBeLessThanOrEqual(probe.input.x + probe.input.width + 0.5);
+    await expect(page.locator('.dice-notice-text'), `${label}: 知らせが画面の中`).toBeInViewport({ ratio: 1 });
+  };
+
+  test('Given 低い広い画面（1366×650・1280×650） / When いちばん長い知らせ（足す数・引く数の上限・前のダイスが止まるまで振れない）が出る / Then 1 行に収まり、式の入力・見出しの字に重ならず、「振る」は動かない', async ({ page }) => {
+    // Given
+    await page.setViewportSize(LOW_VIEWPORTS[0]);
+    await createRoomAndOpenDice(page, NAME_A);
+
+    for (const viewport of [LOW_VIEWPORTS[0], LOW_VIEWPORTS[1]]) {
+      await page.setViewportSize(viewport);
+      const label = `${viewport.width}×${viewport.height}`;
+      await page.getByRole('button', { name: 'やり直す', exact: true }).click();
+      await expect(page.locator('.dice-notice-text'), `${label}: 知らせは消えている`).toHaveCount(0);
+      const rollBefore = await rollButton(page).boundingBox();
+
+      // When / Then: 足す数・引く数の上限（いちばん長い誤りの知らせ。17 字）
+      await notationInput(page).fill('2D6+5000');
+      await rollButton(page).click();
+      await expect(page.locator('.dice-notice-text'), `${label}: 上限の知らせ`).toBeVisible();
+      await expectNoticeFits(page, `${label} 上限`, /足す数・引く数は 999 までです/);
+      expect(await rollButton(page).boundingBox(), `${label}: 上限の知らせで「振る」が動かない`).toEqual(rollBefore);
+
+      // When / Then: 前のダイスが止まるまで振れない（振った直後から止まるまで出る。16 字）
+      await page.getByRole('button', { name: 'やり直す', exact: true }).click();
+      await presetButton(page, '2D6').click();
+      await rollButton(page).click();
+      await expect(page.locator('.dice-notice-text'), `${label}: 振っている間の知らせ`).toBeVisible();
+      await expectNoticeFits(page, `${label} 振っている間`, /前のダイスが止まるまで振れません/);
+      expect(await rollButton(page).boundingBox(), `${label}: 振っている間の知らせで「振る」が動かない`).toEqual(rollBefore);
+      // 止まって知らせが消えてから、次の幅へ
+      await expect(page.locator('.dice-notice-text'), `${label}: 止まったら知らせは消える`).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
+    }
+  });
 });
 
 /** 色ちがいで 10 項（1 つずつ 10 個）まで足した状態にする（後ろの項から足すので、前の項の番号が動かない）。 */
