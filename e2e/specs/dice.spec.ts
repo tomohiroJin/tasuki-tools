@@ -1,7 +1,7 @@
 /**
  * ダイス（#725）。
  *
- * - `@core` — 全員の画面に同じ出目と合計が出ること・ふせて振ると他の人の画面に出目も合計も届かないこと。
+ * - `@core` — 全員の画面に同じ出目と合計が出ること・伏せて振ると他の人の画面に出目も合計も届かないこと。
  *   **本番にダイスが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/dice/` がまだ無い。
  *   `deploy/dice`）。タグは describe のタイトルの先頭に置く（`e2e/tests/spec-tags.test.ts`）。
  * - タグ無し — CSP の違反が出ないこと・途中で入った画面にも止まった振りが出ること・転がっている間は振れないこと（`local` 専用）。
@@ -24,7 +24,7 @@ const SETTLE_TIMEOUT_MS = 10_000;
 /**
  * @requirements #725
  */
-test.describe('@core ダイスは全員の画面に同じ出目を出し、ふせて振った出目は他の人に届けない', () => {
+test.describe('@core ダイスは全員の画面に同じ出目を出し、伏せて振った出目は他の人に届けない', () => {
   test('Given 2 人が同じルームでダイスを開く / When 片方が 2D6+1 を振る / Then 両方のログに同じ出目と合計が出る', async ({ page, openPeer }) => {
     // Given
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
@@ -59,7 +59,7 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、ふ�
     await expect(entryB).toContainText(NAME_A);
   });
 
-  test('Given 2 人が同じルームでダイスを開く / When 片方がふせて振る / Then 振った側には出目と合計、もう片方には「ふせて振った」と式だけで、出目も合計も画面にも通信にも無い', async ({
+  test('Given 2 人が同じルームでダイスを開く / When 片方が伏せて振る / Then 振った側には出目と合計、もう片方には「伏せて振った」と式だけで、出目も合計も画面にも通信にも無い', async ({
     page,
     openPeer,
   }) => {
@@ -81,7 +81,7 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、ふ�
     expect(reading.total, '合計 = 出目の和 + 修正値').toBe(reading.values.reduce((sum, value) => sum + value, 0) + 1);
     await expect(entryA).toContainText('伏せ中');
 
-    // Then: もう片方には「ふせて振った」と式だけ（行が出るのを待ってから、無いものを確かめる）
+    // Then: もう片方には「伏せて振った」と式だけ（行が出るのを待ってから、無いものを確かめる）
     const entryB = logEntries(b).first();
     await expect(entryB).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(entryB).toContainText('伏せて振った');
