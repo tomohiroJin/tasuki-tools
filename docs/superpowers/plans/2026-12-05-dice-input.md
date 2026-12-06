@@ -259,6 +259,7 @@ export function rememberColors(prev: FaceColors, spec: RollSpec): FaceColors;
 4. **これから振るダイス**（`DicePreview`・`<div class="dice-preview">`・設計 §4.9 の振る前の確かめ）: 項ごとに、色・面の札を個数ぶん静止して並べ（色の印と色の名前の両方。D100 は D10 の札 2 個を組で）、**項ごとの色を `<select class="ui-select">` で変える**（ラベルは「`2D6` の色」の形。設計 §4.9「項ごとに色を変える操作は、この並びの上で行う」）。各項の行に**「色ちがいで足す」**（`.ui-button--secondary .ui-button--sm`・`addColorVariant`）を置き、押せないときは `disabled` にして理由を 2 と同じ形で `aria-describedby` に結ぶ。足した後は新しい項の色の選択へフォーカスを移す。項が無いときは空のときの一言
 5. **式**（`NotationField`）: 土台の欄を保つ（ラベル `NOTATION_LABEL`・`aria-describedby` に説明）。**説明を欄のそばに常に出す**。ボタンで式が変わると欄の文字を `notationOf` で書き直す。欄を打つと `fromNotation` で読み、読めれば式を差し替える。読めない間は式を差し替えず（最後に読めた式を保つ）、エラーの文言は送信か欄から離れたとき（`blur`）に出す（打っている途中で叱らない）
 6. 「ふせて振る」のチェック（土台のまま）・知らせの置き場（土台の `.dice-notice` のまま）
+7. **【改定 2026-12-06・設計 §12.9】64rem 以上の入力は、盤の右の列（34rem・盤と同じ高さ）に置く 2 段組みになり、面の理由は一覧の下の 1 つになった。以下は改定前の記録。**
 7. **操作の並び**: `<div class="ui-actions ui-actions--dock">` を**フォームの最後の子**に置く（帯はその範囲の中で留まる。`packages/ui/README.md`「`.ui-actions--dock`」・ADR-0036）。中身は「やり直す」（副・`emptyDraft(faceColors)` に戻す）と「振る」（主・`.ui-button--lg`・最後）の 2 つ。40rem 未満では 2 列の格子で「副 主」の 1 段
 
 - 「振る」は、土台のとおり `!canOperate || rolling` で押せない。**式が空でも押せる**（押すと土台と同じく `DICE_EMPTY` の文言を出して送らない。土台の試験「空の式」を保つ）
