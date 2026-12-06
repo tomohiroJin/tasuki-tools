@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/m4009-*.patch
 # 復元: git apply -R scripts/mutations/m4009-*.patch
 diff --git a/packages/dice-core/src/spec.ts b/packages/dice-core/src/spec.ts
+index d4346366..9c6da27e 100644
 --- a/packages/dice-core/src/spec.ts
 +++ b/packages/dice-core/src/spec.ts
-@@ -54,7 +54,7 @@
+@@ -54,7 +54,7 @@ export function formatExpr(spec: RollSpec): string {
  }
  
  /** 転がる時間が個数に応じて伸びる個数の上限（これを超えても長くならない。D6 を多く振ると止まってから結果が出るまでに空白ができたため） */
@@ -19,4 +20,4 @@ diff --git a/packages/dice-core/src/spec.ts b/packages/dice-core/src/spec.ts
 +const DURATION_COUNT_CAP = 9;
  
  /**
-  * 振りの演出の長さ（ms）。`1900 + 150 × min(個数, 8)`（2050〜3100ms）。個数で単調に増え、8 個で頭打ちになる。
+  * 振りの演出の長さ（ms）。`1900 + 150 × min(個数, 8)`（2050〜3100ms）。個数が増えても短くならず、8 個で頭打ちになる（狭義の単調ではない）。

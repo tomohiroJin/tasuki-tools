@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/m4008-*.patch
 # 復元: git apply -R scripts/mutations/m4008-*.patch
 diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+index f7d07902..5e46ff48 100644
 --- a/apps/dice-web/src/stage/choose-roll.ts
 +++ b/apps/dice-web/src/stage/choose-roll.ts
-@@ -46,7 +46,7 @@
+@@ -61,7 +61,7 @@ export function stepChoice(progress: ChoiceProgress, input: StepChoiceInput): {
    const attempts = progress.attempts + 1;
    if (isAcceptable(recording, durationMs)) return { done: { kind: 'rolled', recording, attempts } };
    const next: ChoiceProgress = { attempts, spentMs: progress.spentMs + ms };
