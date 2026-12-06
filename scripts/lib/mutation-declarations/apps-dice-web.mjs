@@ -826,10 +826,10 @@ export const PKG_MUTATIONS = [
   {
     id: 3895,
     label: "広い幅でも 3D の盤の高さを、積む幅の固定の高さ（--dice-board-h・画面の 3 割台）のままにする",
-    patch: "m3895-dice-layout-board-keeps-aspect-ratio.patch",
+    patch: "m3895-dice-layout-board-ignores-region-height.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。盤の箱の大きさを盤の区画の高さが決められず、入力の列と高さが揃わない。壊し方は stage.css の 64rem 以上の規則 .dice-stage3d-board の block-size: auto を var(--dice-board-h) に戻すこと（パッチのファイル名の keeps-aspect-ratio は壊し方と合わない。名前の付け替えは作業ツリーを持つまとめ役の作業）。",
+    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。盤の箱の大きさを盤の区画の高さが決められず、入力の列と高さが揃わない。壊し方は stage.css の 64rem 以上の規則 .dice-stage3d-board の block-size: auto を var(--dice-board-h) に戻すこと。",
   },
   {
     id: 3896,

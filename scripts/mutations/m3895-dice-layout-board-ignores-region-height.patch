@@ -1,4 +1,4 @@
-# 変異 3895: dice-layout-board-keeps-aspect-ratio
+# 変異 3895: dice-layout-board-ignores-region-height
 #
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/layout-css.test.ts
