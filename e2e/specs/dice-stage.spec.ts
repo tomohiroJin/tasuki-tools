@@ -925,6 +925,8 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
     await notationInput(page).fill(`${dice}D6`);
     await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer, `${dice}D6`))]);
     await expect(visibleBoard(page)).toHaveAttribute('data-layout', layout);
+    // `data-layout=quad` は盤が 3 つ以上で付くので、4 人目の盤が出る前に測りうる。盤の数が人数に揃うのを待つ
+    await expect(visibleBoard(page).locator('.dice-tray')).toHaveCount(players);
 
     // Then
     const after = await layoutBoxes(page);
