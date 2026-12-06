@@ -7,7 +7,7 @@ import { act, render, screen } from '@testing-library/react';
 import { Texture } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as chooseRoll from '../src/stage/choose-roll';
-import { STAGE_LABEL, HIDDEN_VALUE } from '../src/copy-result';
+import { STAGE_EMPTY, STAGE_LABEL, HIDDEN_VALUE } from '../src/copy-result';
 import DiceStage3D from '../src/stage/DiceStage3D';
 import type { StageTray } from '../src/stage/types';
 import { fakeContext } from './support/stage-canvas';
@@ -335,5 +335,40 @@ describe('描く', () => {
     frames(3);
     expect(container.querySelectorAll('.dice-stage3d-name')).toHaveLength(0);
     expect(Texture).toBeDefined();
+  });
+});
+
+describe('まだ振られていない盤（空の盤）', () => {
+  it('Given 盤が 1 つも無い / When 描く / Then 空の盤（--empty）の箱の中に「まだ振られていません」が飾りの字で出る（読み上げは数字の盤が持つので二重にしない）', () => {
+    const { element } = stage([]);
+    const { container } = render(element);
+    const board = container.querySelector('.dice-stage3d-board') as HTMLElement;
+    expect(board.classList.contains('dice-stage3d-board--empty')).toBe(true);
+    const note = board.querySelector('.dice-stage3d-empty') as HTMLElement;
+    expect(note.textContent).toBe(STAGE_EMPTY);
+    expect(note.getAttribute('aria-hidden')).toBe('true');
+    // 読み上げの側（隠した数字の盤）は同じ文を持つ。その文を読ませるのはこちらの 1 か所
+    const region = screen.getByRole('region', { name: STAGE_LABEL });
+    expect(region.textContent).toBe(STAGE_EMPTY);
+    expect(region.closest('.ui-visually-hidden')).not.toBeNull();
+  });
+
+  it('Given 盤が出た / When 描く / Then 空の盤の箱と字は無く、盤の名前だけが出る', () => {
+    const { element } = stage([stageTray({ durationMs: 60000 })]);
+    const { container } = render(element);
+    const board = container.querySelector('.dice-stage3d-board') as HTMLElement;
+    expect(board.classList.contains('dice-stage3d-board--empty')).toBe(false);
+    expect(container.querySelector('.dice-stage3d-empty')).toBeNull();
+  });
+
+  it('Given 盤が無い状態から盤が出る / When 描き直す / Then 空の盤の字が消え、描画器は作り直されない', () => {
+    const empty = stage([]);
+    const { container, rerender } = render(empty.element);
+    frames(3);
+    expect(fake.renderers).toHaveLength(1);
+    rerender(stage([stageTray({ durationMs: 60000 })]).element);
+    frames(3);
+    expect(container.querySelector('.dice-stage3d-empty')).toBeNull();
+    expect(fake.renderers).toHaveLength(1);
   });
 });

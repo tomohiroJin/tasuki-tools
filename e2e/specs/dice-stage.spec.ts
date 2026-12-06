@@ -14,12 +14,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, readEntry, roll, rollButton } from '../support/dice';
+import { presetButton, termColorSelect, variantButton } from '../support/dice-input';
 import { revealButton } from '../support/dice-result';
 import {
   FALLBACK_NOTE,
   STAGE_CHUNK,
   expectBoardBesideForm,
   expectBoardStill,
+  expectEmptyBoard3d,
   expectNumbersOnly,
   expectNumbersValues,
   expectStage3d,
@@ -27,12 +29,15 @@ import {
   expectStageDomHidesValues,
   fallbackNote,
   layoutBoxes,
+  type LayoutBoxes,
   numbersSlotOf,
   numbersValues,
   qualityToggle,
+  rollInPlace,
   shootBoard,
   liveWebglContexts,
   slotOfName,
+  STAGE_EMPTY_TEXT,
   stageBoard,
   stageCanvas,
   stageNames,
@@ -698,7 +703,7 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
     expect(heights[2], '上限（42rem から切り替えの分を引いた高さ）を越えない').toBeLessThanOrEqual(42 * 16);
   });
 
-  test('Given 振った後 / When 幅の境（1025・1024・1023）で見る / Then 横スクロールが出ず、1024 以上は盤が入力の左に並び、1023 は入力 → 盤 → ログの 1 列に積む', async ({ page }) => {
+  test('Given 振った後 / When 幅の境（1025・1024・1023）で見る / Then 横スクロールが出ず、1024 以上は盤が入力の左に並び、1023 は 盤 → 入力 → ログの 1 列に積む', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
@@ -714,9 +719,9 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
       if (width >= 1024) {
         expectBoardBesideForm(boxes, `${width}`);
       } else {
-        // 積む幅: 入力 → 盤の区画 → ログの順に縦に並ぶ
-        expect(boxes.area.top, `${width}: 盤は入力の下`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
-        expect(boxes.log.top, `${width}: ログは盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
+        // 積む幅: 盤の区画 → 入力 → ログの順に縦に並ぶ（見た目の順。DOM の順は 入力 → 盤 → ログ のまま）
+        expect(boxes.form.top, `${width}: 入力は盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
+        expect(boxes.log.top, `${width}: ログは入力の下`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
       }
     }
   });
@@ -818,3 +823,153 @@ test.describe('数字の盤でも、広い幅の段組みは同じで、入力�
   });
 });
 
+/**
+ * 積む幅（64rem 未満）の最初の画面: ページの先頭のまま、盤の全体・入力の先頭（よく使う式）・下端の「振る」が画面の中にあり、
+ * 見た目の順は 盤 → 入力 → ログ（DOM の順は 入力 → 盤 → ログ のまま。Tab は DOM の順）。箱を返す。
+ */
+async function expectFirstScreen(page: Page, label: string): Promise<LayoutBoxes> {
+  expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
+  await expect(visibleBoard(page), `${label}: 盤の全体が画面の中`).toBeInViewport({ ratio: 1 });
+  await expect(presetButton(page, '2D6'), `${label}: 入力の先頭（よく使う式）が画面の中`).toBeInViewport({ ratio: 1 });
+  await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
+  const boxes = await layoutBoxes(page);
+  expect(boxes.form.top, `${label}: 入力は盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
+  expect(boxes.log.top, `${label}: ログは入力の下`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
+  return boxes;
+}
+
+/**
+ * @requirements #725 設計 §12.9 の改定（2026-12-06・積む幅の決め: 盤を入力の上に置き、振った結果をスクロールなしで見せる）・§4.7（盤が 1 つも無いときは空の盤を描く）
+ */
+test.describe('積む幅では、盤が入力の上にあり、ページの先頭のまま盤・入力の先頭・「振る」が見え、振っても知らせが出ても跳ねない', () => {
+  for (const [width, height] of [
+    [320, 800],
+    [390, 844],
+    [768, 1024],
+  ] as const) {
+    test(`Given ${width}×${height} / When 開いて 2D6 を振る / Then 空の盤が先頭の画面に見え、振った後も先頭のまま盤の中に結果が出て、盤と入力は動かず、知らせが出ても動かない`, async ({ page }) => {
+      // Given: 開いた直後（まだ振られていない）。空の盤（床と縁）に文が見え、盤・入力の先頭・「振る」が先頭の画面にある
+      await page.setViewportSize({ width, height });
+      await createRoomAndOpenDice(page, NAME_A);
+      await expectStage3d(page);
+      await expectEmptyBoard3d(page);
+      const before = await expectFirstScreen(page, '振る前');
+      expect(before.board.bottom - before.board.top, '盤の高さが小さすぎない（12rem 以上）').toBeGreaterThanOrEqual(12 * 16 - 1);
+      expect(before.board.bottom - before.board.top, '盤の高さが画面の半分を越えない').toBeLessThanOrEqual(height / 2);
+      expect(before.board.right - before.board.left, '盤は列いっぱいの幅').toBeGreaterThanOrEqual(width - 2 * 48);
+
+      // When: 先頭のまま（ページを動かさず）振る
+      await presetButton(page, '2D6').click();
+      await rollInPlace(page);
+      const reading = await settledEntry(page);
+
+      // Then: 盤の中に結果（3D の canvas と盤の名前。読み上げの数字の盤はログと同じ出目）が出て、空の盤の箱と字は消える
+      await expectNumbersValues(page, reading.values);
+      await expect(stageNames(page)).toHaveCount(1);
+      await expect(stageBoard(page)).not.toHaveClass(/dice-stage3d-board--empty/);
+      await expect(page.locator('.dice-stage3d-empty')).toHaveCount(0);
+      await expect(stageCanvas(page)).toBeInViewport({ ratio: 1 });
+      const after = await expectFirstScreen(page, '振った後');
+      // 盤と入力は跳ねない（入力の下端は、振る前の確かめが出て伸びる）
+      expectSameBox(after.board, before.board, '盤');
+      expectSameBox(after.area, before.area, '盤の区画');
+      expectSameBox(after.form, before.form, '入力', 0.5, ['left', 'top', 'right']);
+
+      // 知らせの出入りでも動かない（読めない式を入れて欄を離れると、知らせの置き場に誤りが出る）
+      await notationInput(page).fill('zzz');
+      await notationInput(page).blur();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const noticed = await layoutBoxes(page);
+      expectSameBox(noticed.board, before.board, '知らせが出た後の盤');
+      expectSameBox(noticed.form, before.form, '知らせが出た後の入力', 0.5, ['left', 'top', 'right']);
+      await expect(rollButton(page), '知らせが出た後の「振る」').toBeInViewport({ ratio: 1 });
+    });
+  }
+});
+
+/**
+ * @requirements #725 設計 §12.9 の改定（2026-12-06・積む幅の決め）・§4.7（数字の盤へ退く）
+ */
+test.describe('数字の盤でも、積む幅の盤は入力の上にあり、先頭のまま見え、振っても入力は動かない', () => {
+  const expectNumbersNarrowStable = async (page: Page, width: number, height: number): Promise<void> => {
+    await page.setViewportSize({ width, height });
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectNumbersOnly(page);
+    const before = await expectFirstScreen(page, '振る前');
+    // 数字の盤も、3D の盤と同じ最低の高さを持つ（3D の塊が届く前後・数字へ退いた前後で、入力の位置が跳ねない）
+    expect(before.board.bottom - before.board.top, '数字の盤の高さが 12rem 以上').toBeGreaterThanOrEqual(12 * 16 - 1);
+    // 振る前は、3D の空の盤と同じ床と縁の箱の中に「まだ振られていません」が出る（空白に見えない）
+    await expect(visibleBoard(page)).toContainText(STAGE_EMPTY_TEXT);
+    const background = await visibleBoard(page).evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(background, '空の数字の盤に床の色がある').not.toBe('rgba(0, 0, 0, 0)');
+    await presetButton(page, '2D6').click();
+    await rollInPlace(page);
+    const reading = await settledEntry(page);
+    await expectNumbersValues(page, reading.values);
+    const after = await expectFirstScreen(page, '振った後');
+    expectSameBox(after.board, before.board, '数字の盤');
+    expectSameBox(after.area, before.area, '盤の区画');
+    expectSameBox(after.form, before.form, '入力', 0.5, ['left', 'top', 'right']);
+  };
+
+  test.describe('動きを減らす設定', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('Given 動きを減らす設定の 320×800 / When 開いて 2D6 を振る / Then 数字の盤が入力の上で先頭のまま見え、入力は動かない', async ({ page }) => {
+      await expectNumbersNarrowStable(page, 320, 800);
+    });
+  });
+
+  test('Given getContext(webgl2) が null の 390×844 / When 開いて 2D6 を振る / Then 数字の盤が入力の上で先頭のまま見え、入力は動かない', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        return type === 'webgl2' ? null : original.call(this, type, ...rest);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
+    await expectNumbersNarrowStable(page, 390, 844);
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.9 の改定（2026-12-06）・§12.3（入力と盤を画面から押し出さない）・§4.7（盤が 1 つも無いときは空の盤を描く）
+ */
+test.describe('広い幅では、開いた直後も空の盤が見え、2 つのダイスの項（色の選択と「いろちがいで足す」）が切れずに入力の欄に収まる', () => {
+  for (const [width, height] of [
+    [1280, 800],
+    [1024, 768],
+  ] as const) {
+    test(`Given ${width}×${height} / When 開いて 2D6 を入れる / Then 空の盤が盤の区画に見え、項の色の選択と「いろちがいで足す」は欄の中に全体が見えて、欄はスクロールしない`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await createRoomAndOpenDice(page, NAME_A);
+      await expectStage3d(page);
+      await expectEmptyBoard3d(page);
+      const empty = await layoutBoxes(page);
+      expectBoardBesideForm(empty, '開いた直後');
+      expect(empty.board.right - empty.board.left, '空の盤の幅').toBeGreaterThanOrEqual(340);
+      expect(empty.board.bottom - empty.board.top, '空の盤の高さ').toBeGreaterThanOrEqual(440);
+
+      await presetButton(page, '2D6').click();
+      const select = termColorSelect(page, 1, '2D6');
+      const variant = variantButton(page, 1, '2D6');
+      await expect(select, '項の色の選択').toBeInViewport({ ratio: 1 });
+      await expect(variant, '「いろちがいで足す」').toBeInViewport({ ratio: 1 });
+      const preview = page.locator('.dice-preview');
+      const [frame, selectBox, variantBox, scroll] = await Promise.all([
+        preview.boundingBox(),
+        select.boundingBox(),
+        variant.boundingBox(),
+        preview.evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight })),
+      ]);
+      if (frame === null || selectBox === null || variantBox === null) throw new Error('欄・色の選択・ボタンの箱が測れない');
+      expect(selectBox.y, '色の選択の上端は欄の中').toBeGreaterThanOrEqual(frame.y);
+      expect(variantBox.y + variantBox.height, '「いろちがいで足す」の下端は欄の中（切れない）').toBeLessThanOrEqual(frame.y + frame.height);
+      expect(scroll.scrollHeight, '欄の中身は、スクロールせずに収まる').toBeLessThanOrEqual(scroll.clientHeight);
+      // 項を入れても、入力の列の高さは盤の区画と同じまま（「振る」が画面の中にある）
+      const filled = await layoutBoxes(page);
+      expectBoardBesideForm(filled, '2D6 を入れた後');
+      await expect(rollButton(page), '振る').toBeInViewport({ ratio: 1 });
+    });
+  }
+});

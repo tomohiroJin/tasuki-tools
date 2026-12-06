@@ -117,6 +117,43 @@ export function expectBoardBesideForm(boxes: LayoutBoxes, label: string): void {
   expect(boxes.log.top, `${label}: ログは盤と入力の下`).toBeGreaterThanOrEqual(Math.max(boxes.area.bottom, boxes.form.bottom) - 0.5);
 }
 
+/** まだ振られていない盤の文（`copy-result.ts` の `STAGE_EMPTY`）。 */
+export const STAGE_EMPTY_TEXT = 'まだ振られていません';
+
+/**
+ * 「振る」を、画面に出ている位置のまま押す（ボタンの中心を実際のマウスで押す）。
+ * `locator.click()` は、下端に留まる帯（`scroll-padding-block-end` を持つ）の中のボタンを「見えていない」と見てページをスクロールしてしまうので、
+ * 積む幅の「ページの先頭のまま振る」場面では使わない。押した位置にボタンが無ければ（他の要素が覆っていれば）押せずに失敗する。
+ */
+export async function rollInPlace(page: Page): Promise<void> {
+  const box = await page.getByRole('button', { name: '振る', exact: true }).boundingBox();
+  if (box === null) throw new Error('「振る」の箱が測れない');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+/** まだ振られていない 3D の盤: 床と縁の箱（`--empty`）が盤で、その中に飾りの文が見える（読み上げは隠した数字の盤が持つ）。 */
+export async function expectEmptyBoard3d(page: Page): Promise<void> {
+  const board = stageBoard(page);
+  await expect(board).toHaveClass(/dice-stage3d-board--empty/);
+  const note = page.locator('.dice-stage3d-empty');
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(STAGE_EMPTY_TEXT);
+  await expect(note).toHaveAttribute('aria-hidden', 'true');
+  // 床（地の色）と縁（枠）がある（箱が背景に溶けて、何も無い空白に見えない）
+  const paint = await board.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, border: Number.parseFloat(style.borderTopWidth) };
+  });
+  expect(paint.background, '床の色がある').not.toBe('rgba(0, 0, 0, 0)');
+  expect(paint.border, '縁がある').toBeGreaterThan(0);
+  const [boardBox, noteBox] = await Promise.all([board.boundingBox(), note.boundingBox()]);
+  if (boardBox === null || noteBox === null) throw new Error('空の盤か文の箱が測れない');
+  expect(noteBox.x, '文は盤の中（左）').toBeGreaterThanOrEqual(boardBox.x);
+  expect(noteBox.x + noteBox.width, '文は盤の中（右）').toBeLessThanOrEqual(boardBox.x + boardBox.width);
+  expect(noteBox.y, '文は盤の中（上）').toBeGreaterThanOrEqual(boardBox.y);
+  expect(noteBox.y + noteBox.height, '文は盤の中（下）').toBeLessThanOrEqual(boardBox.y + boardBox.height);
+}
+
 /** 数字の盤（名前「ダイスの数字」の region。3D のときは視覚的に隠れ、読み上げが読む）。 */
 export function numbersRegion(page: Page): Locator {
   return page.getByRole('region', { name: 'ダイスの数字', exact: true });

@@ -660,12 +660,14 @@ describe('入力の部品の境', () => {
     // 列の高さは盤の区画と同じ変数。固定の px を書かない。収まらないときは重ならず伸びる
     expect(form).toMatch(/block-size:\s*var\(--dice-stage-h\);/);
     expect(form).toMatch(/min-block-size:\s*min-content;/);
-    // 行: 2 列・行ごとの並び。余りを取るのは「これから振るダイス」の行（3 行目）
+    // 行: 2 列・行ごとの並び。「これから振るダイス」は右の列で、足し引き〜知らせの 3 行ぶんの高さを使う（2 つの項が切れずに入る）。
+    // 余りは左の最後の段（知らせ）の行が持つ。伏せ振りは最後の行の左・操作の帯は右
     expect(form).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
-    expect(form).toMatch(/grid-template-rows:\s*auto auto minmax\(var\(--dice-preview-min\),\s*1fr\) auto auto auto;/);
-    expect(form).toMatch(/'modifier preview'/);
-    expect(form).toMatch(/'dock dock'/);
+    expect(form).toMatch(/grid-template-rows:\s*auto auto auto auto 1fr auto;/);
+    expect(form).toMatch(/'modifier preview'\s+'notation preview'\s+'notice preview'\s+'secret dock'/);
     const preview = foundBody(rulesOf(css, '.dice-form > .dice-preview'), '.dice-form > .dice-preview');
+    // 中身の高さを左の段へ配らない（contain: size）。無いと、項が増えたとき左の段が伸びて「振る」を押し出す
+    expect(preview).toMatch(/contain:\s*size;/);
     expect(preview).toMatch(/overflow-y:\s*auto;/);
     expect(preview).toMatch(/min-block-size:\s*0;/);
     expect(preview).toMatch(/align-self:\s*stretch;/);

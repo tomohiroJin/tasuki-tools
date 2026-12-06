@@ -825,7 +825,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3895,
-    label: "広い幅でも 3D の盤の縦横比（4:3）と高さの上限（画面の 7 割）を外さない",
+    label: "広い幅でも 3D の盤の高さを、積む幅の固定の高さ（--dice-board-h・画面の 3 割台）のままにする",
     patch: "m3895-dice-layout-board-keeps-aspect-ratio.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],

@@ -11,6 +11,7 @@
  * - 失敗は親へ知らせる（`onContextLost`・`onLabelFailed`・`onRenderFailed`）。親が数字の盤へ戻す
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { STAGE_EMPTY } from '../copy-result';
 import { NumbersStage } from './NumbersStage';
 import { slotRects, type SlotRect } from './camera-fit';
 import { settingsOf, type RenderSettings } from './quality-settings';
@@ -83,9 +84,15 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
 
   return (
     <div className="dice-stage3d" data-layout={layout}>
-      <div className="dice-stage3d-board" ref={boardRef}>
+      {/* 盤が 1 つも無いあいだは、CSS が空の盤（床と縁）を描き、まだ振られていない旨を飾りの字で出す（読み上げは下の数字の盤が同じ文を持つので二重にしない） */}
+      <div className={trays.length === 0 ? 'dice-stage3d-board dice-stage3d-board--empty' : 'dice-stage3d-board'} ref={boardRef}>
         {/* 品質が変わるとアンチエイリアスの設定が変わるので、canvas ごと作り直す（文脈の設定は作った後に変えられない） */}
         <canvas key={quality} ref={attachCanvas}className="dice-stage3d-canvas" aria-hidden="true" />
+        {trays.length === 0 && (
+          <p className="dice-stage3d-empty" aria-hidden="true">
+            {STAGE_EMPTY}
+          </p>
+        )}
         {trays.map((tray) => {
           const rect = rects.find((r) => r.slot === tray.slot);
           return rect === undefined ? null : (

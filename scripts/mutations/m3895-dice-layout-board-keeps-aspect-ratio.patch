@@ -3,7 +3,7 @@
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/layout-css.test.ts
 #
-# #725 広い幅でも 3D の盤の縦横比（4:3）と高さの上限（画面の 7 割）を外さない（盤の箱の大きさを盤の区画の高さが決められず、
+# #725 広い幅でも 3D の盤の高さを、積む幅の固定の高さ（--dice-board-h・画面の 3 割台）のままにする（盤の箱の大きさを盤の区画の高さが決められず、
 # 入力の列と高さが揃わない。canvas が箱に追従するかそのものは E2E が測る）。
 #
 # 適用: リポジトリルートから
@@ -12,14 +12,12 @@
 diff --git a/apps/dice-web/src/stage.css b/apps/dice-web/src/stage.css
 --- a/apps/dice-web/src/stage.css
 +++ b/apps/dice-web/src/stage.css
-@@ -29,8 +29,8 @@
+@@ -45,6 +45,6 @@
      min-block-size: 0;
    }
    .dice-stage3d-board {
--    aspect-ratio: auto;
--    max-block-size: none;
-+    aspect-ratio: 4 / 3;
-+    max-block-size: 70dvh;
+-    block-size: auto;
++    block-size: var(--dice-board-h);
    }
  }
  /* canvas は飾り（操作もフォーカスも受けない。出目は隠した数字の盤が読み上げる） */

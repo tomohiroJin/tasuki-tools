@@ -13,7 +13,7 @@ diff --git a/apps/dice-web/src/index.css b/apps/dice-web/src/index.css
 --- a/apps/dice-web/src/index.css
 +++ b/apps/dice-web/src/index.css
 @@ -49,7 +49,7 @@
-     --dice-stage-h: clamp(36rem, calc(100dvh - 11rem), 42rem);
+     --dice-stage-h: clamp(38rem, calc(100dvh - 11rem), 42rem);
      grid-template-columns: minmax(0, 1fr) var(--dice-form-w);
      grid-template-areas:
 -      'stage form'

@@ -11,14 +11,30 @@
   display: grid;
   gap: var(--space-2);
 }
+/* 積む幅（64rem 未満）の盤の箱の高さは `--dice-board-h`（`index.css`。盤は入力の上に置く）。幅は列いっぱい */
 .dice-stage3d-board {
   position: relative;
   inline-size: 100%;
-  aspect-ratio: 4 / 3;
-  max-block-size: 70dvh;
+  block-size: var(--dice-board-h);
   min-block-size: 0;
   overflow: hidden;
   border-radius: var(--radius-md);
+}
+/* まだ振られていないときの空の盤（床と縁）。盤が 1 つも無いあいだ CSS だけで描く（3D の塊は読まない・描かない）。
+   床と縁は 3D の盤と同じトークン（床 `--felt-800`・縁 `--felt-950`）。文は飾り（読み上げは隠した数字の盤が持つ） */
+.dice-stage3d-board--empty {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  border: var(--space-3) solid var(--felt-950);
+  background: var(--felt-800);
+}
+.dice-stage3d-empty {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+  text-align: center;
 }
 /* 広い幅（64rem 以上）は、盤の箱の大きさを CSS が決める。盤の区画（`.dice-stage-area`・`index.css`）の高さ `--dice-stage-h` から
    軽量版の切り替えの分を引いた残りを、幅いっぱいに取る（縦横比は決めない）。canvas と数字の盤はこの箱を満たし、
@@ -29,8 +45,7 @@
     min-block-size: 0;
   }
   .dice-stage3d-board {
-    aspect-ratio: auto;
-    max-block-size: none;
+    block-size: auto;
   }
 }
 /* canvas は飾り（操作もフォーカスも受けない。出目は隠した数字の盤が読み上げる） */

@@ -8,7 +8,7 @@
  * - 切断中（`sync.joined` が偽）は「振る」を押させない。接続の告知を帯で出す
  * - 経過は、フレームを受け取った時刻から画面の時計（`useDiceClock`）で進める
  * - 盤は `StageHost`（舞台の差し込み口）に札と区画の割り方だけを渡す。3D の部品は後の PR が `StageHost` の中で差し替える
- * - 段組み: 積む幅（64rem 未満）は 入力 → 盤 → ログ の 1 列。広い幅（64rem 以上）は盤を左・入力を右の列・ログを下（`index.css`）
+ * - 段組み（見た目の順。DOM の順は 入力 → 盤 → ログ のまま）: 積む幅（64rem 未満）は 盤 → 入力 → ログ の 1 列。広い幅（64rem 以上）は盤を左・入力を右の列・ログを下（`index.css`）
  */
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {

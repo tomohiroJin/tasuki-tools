@@ -10,29 +10,50 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
+/* 中くらいの幅（40rem 以上 64rem 未満）でも、操作の帯（やり直す・振る）を画面の下端に留める。
+   `packages/ui` の帯は 40rem 未満でだけ下端に留まる（`actions.css`）が、積む幅では盤が入力の上にあり、入力の最後（帯）は最初の画面の外になる。
+   盤を見ながら「振る」を押せるよう、40rem 以上の積む幅も同じ形（器の余白まで広げた不透明の帯・上に縁）で留める（帯の約束は `actions.css`）。
+   帯の高さぶんの余白は、フォーカスで送るときの下の余白（`html` の `scroll-padding-block-end`）にも取る */
+@media (width >= 40rem) {
+  @media (width < 64rem) {
+    .dice-form > .ui-actions--dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      margin-inline: calc(clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) * -1);
+      padding: var(--space-3) clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) calc(var(--space-3) + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--dock-edge);
+      background: var(--dock-ground);
+    }
+    html:has(.dice-form > .ui-actions--dock) {
+      scroll-padding-block-end: calc(var(--dock-max-height) + env(safe-area-inset-bottom));
+    }
+  }
+}
+
 /* 広い幅（64rem 以上・`docs/adr/0025`）では、入力は盤の右の列に置く（盤を左上に大きく・入力を右の列に・ログを下に。設計 §12.2 の改定・2026-12-06。
    列の幅と高さは `index.css` の `.dice-workspace`）。列は 2 段組みで、**列の高さ（盤の区画と同じ `--dice-stage-h`）に収める**:
    「これから振るダイス」の欄が余りを取り、収まらない分はその中でスクロールする（振る前の確かめが長くなっても、記法の欄と「振る」を画面から押し出さない）。
    DOM の順・読み上げの順・フォーカスの順は変えない（見える位置だけを格子で決める）。並びは行ごとに左から右:
-   よく使う式 / ダイスを選ぶ / 足し引き・これから振るダイス / 記法の欄・（伏せ振り・知らせ）/ 操作の帯（「振る」は列の下端・右端）。
+   左の列は よく使う式 / ダイスを選ぶ / 足し引き / 記法の欄 / 知らせ、右の列は「これから振るダイス」（足し引き〜知らせの 3 段ぶんの高さを使い、2 つの項が切れずに入る）。
+   最後の行は 伏せ振り（左）・操作の帯（右。「振る」は列の下端・右端）。
    狭い幅は 1 列のまま（操作の帯は下端に留まる） */
 @media (width >= 64rem) {
   .dice-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto minmax(var(--dice-preview-min), 1fr) auto auto auto;
+    grid-template-rows: auto auto auto auto 1fr auto;
     grid-template-areas:
       'presets presets'
       'faces faces'
       'modifier preview'
-      'notation secret'
-      'notation notice'
-      'dock dock';
+      'notation preview'
+      'notice preview'
+      'secret dock';
     align-items: start;
     gap: var(--space-2) var(--space-4);
     block-size: var(--dice-stage-h);
     /* 内容が列の高さに収まらない（極端に大きな字・低い画面）ときは、重ならずに列が伸びる */
     min-block-size: min-content;
-    --dice-preview-min: 5rem;
   }
   .dice-form > [data-slot='dice-presets'] {
     grid-area: presets;
@@ -49,6 +70,9 @@
     grid-area: preview;
     align-self: stretch;
     min-block-size: 0;
+    /* 右の列は足し引き・記法の欄・知らせの 3 段ぶんの高さを 1 つで使う。中身の高さを左の 3 段に配らない（`contain: size`）。
+       左の段の高さは左の部品だけで決まり、余りは最後の段（知らせの下）に出る */
+    contain: size;
     overflow-y: auto;
     /* フォーカスの輪（2px＋離れ 3px）と、小さいボタンの押せる範囲の広げ（上下 5px）が欄の外へ出て切れないよう、8px 取る。
        キーで欄の端の部品へ進んだときも、同じ余白を残してスクロールする */
@@ -60,6 +84,7 @@
   }
   .dice-form > .dice-secret {
     grid-area: secret;
+    align-self: center;
   }
   /* 知らせは半分の幅の列に入る。この欄に出うる文（記法・上限の誤りと「前のダイスが止まるまで」）は最長でも 17 字で、
      最も狭い 64rem でも 1 行に収まる（実測）。1 行ぶんの確保（下の `.dice-notice`）で、出入りで「振る」が動かない（設計 §12.2） */

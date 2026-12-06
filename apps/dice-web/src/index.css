@@ -24,12 +24,29 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
-/* 入力・盤・ログの 3 区画。積む幅（64rem 未満）は DOM の順（入力 → 盤 → ログ）のまま 1 列。区画どうしの間 */
+/* 入力・盤・ログの 3 区画。積む幅（64rem 未満）は 1 列で、**見た目の順は 盤 → 入力 → ログ**（設計 §12.9 の改定・2026-12-06 の積む幅の決め）。
+   振った結果がスクロールなしで見えるよう、盤を入力の上に置く。DOM の順（入力 → 盤 → ログ。読み上げと Tab の順）は変えず、格子の置き場だけで入れ替える
+   （見た目と Tab の順が食い違う: Tab は入力 → 盤の下の切り替え → ログ）。区画どうしの間 */
 .dice-workspace {
+  /* 盤の高さ（積む幅）。画面の高さの 3 割台で、盤・入力の先頭（よく使う式）・下端の「振る」が最初の画面に入る。小さい画面も大きい画面も上下限で止める */
+  --dice-board-h: clamp(12rem, 34dvh, 22rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'stage'
+    'form'
+    'log';
   gap: var(--space-5);
   align-content: start;
+}
+.dice-workspace > .dice-stage-area {
+  grid-area: stage;
+}
+.dice-workspace > .dice-form {
+  grid-area: form;
+}
+.dice-workspace > .dice-log {
+  grid-area: log;
 }
 /* 盤の区画（3D の盤と軽量版の切り替え、または数字の盤と一言）。中の並びは縦 1 列 */
 .dice-stage-area {
@@ -46,7 +63,7 @@
 @media (width >= 64rem) {
   .dice-workspace {
     --dice-form-w: 34rem;
-    --dice-stage-h: clamp(36rem, calc(100dvh - 11rem), 42rem);
+    --dice-stage-h: clamp(38rem, calc(100dvh - 11rem), 42rem);
     grid-template-columns: minmax(0, 1fr) var(--dice-form-w);
     grid-template-areas:
       'stage form'
@@ -54,16 +71,9 @@
     column-gap: var(--space-5);
     align-items: start;
   }
-  .dice-workspace > .dice-form {
-    grid-area: form;
-  }
   .dice-workspace > .dice-stage-area {
-    grid-area: stage;
     block-size: var(--dice-stage-h);
     grid-template-rows: minmax(0, 1fr) auto;
-  }
-  .dice-workspace > .dice-log {
-    grid-area: log;
   }
 }
 .dice-error {

@@ -9,10 +9,26 @@
   display: grid;
   gap: var(--space-4);
 }
-/* 広い幅（64rem 以上）では盤の区画が決まった高さを持つ（`index.css`）。数字の盤はその上端から詰めて並べ、余りで行を引き伸ばさない */
-@media (width >= 64rem) {
+/* 数字の盤は上端から詰めて並べ、余りで行を引き伸ばさない。
+   広い幅（64rem 以上）は盤の区画が決まった高さを持つ（`index.css`）。積む幅は盤が入力の上にあるので、振る前後・3D の塊が届く前後（読み込み中は
+   この数字の盤が代わりに出る）で入力が跳ねないよう、3D の盤と同じ最低の高さ（`--dice-board-h`）を取る（札が増えれば伸びる） */
+.dice-stage {
+  align-content: start;
+}
+@media (width < 64rem) {
   .dice-stage {
-    align-content: start;
+    min-block-size: var(--dice-board-h);
+  }
+  /* まだ振られていないときは、3D の空の盤（`stage.css`）と同じ床と縁の箱の中に文を出す（空白に見えず、3D へ替わる前後で見た目が跳ねない） */
+  .dice-stage:has(> .dice-hint) {
+    box-sizing: border-box;
+    align-content: center;
+    justify-items: center;
+    padding: var(--space-3);
+    border: var(--space-3) solid var(--felt-950);
+    border-radius: var(--radius-md);
+    background: var(--felt-800);
+    text-align: center;
   }
 }
 .dice-tray {
