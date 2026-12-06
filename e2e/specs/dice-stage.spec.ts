@@ -719,6 +719,8 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
       [1440, 700],
       [1280, 720],
       [1366, 768],
+      [1024, 768],
+      [1280, 800],
     ] as const) {
       await page.setViewportSize({ width, height });
       const label = `${width}×${height}`;
