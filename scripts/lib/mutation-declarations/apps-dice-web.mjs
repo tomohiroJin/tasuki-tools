@@ -1208,7 +1208,7 @@ export const PKG_MUTATIONS = [
     patch: "m4051-dice-tray-plan-stage-cap-eleven.patch",
     pkg: "apps/dice-web",
     tests: ["tests/tray-plan.test.ts"],
-    note: RESERVED_4040_4059 + " " + "#725 のレビュー。4043 と同じ変更を、画面側の盤の割り当ての試験でも落とす（4043 の `pkg` は dice-core で、別パッケージの試験は `tests` に置けないため、別の宣言にした）。上限ちょうどは盤に出て、1 個超えると新しい振りは盤を持たない。",
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。4043 と同じ変更を、画面側の盤の割り当ての試験でも落とす（4043 の `pkg` は dice-core で、別パッケージの試験は `tests` に置けないため、別の宣言にした）。実際に落とすのは `tray-plan.test.ts` の決め打ちの場面（5 個と 4 個に 1 個で 10 個ちょうど・10 個の振りに 1 個で盤を持たない・D100 を 2 個と 6D6 で 11 個）で、`MAX_STAGE_DICE` から導いた境界の試験は上限を変えても同じ向きに動くので落とさない。",
   },
   {
     id: 4052,
@@ -1241,5 +1241,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/stage-scene.test.ts"],
     note: RESERVED_4040_4059 + " " + "#725。ACES で数字の象牙と縁の色が変わり、数字が沈む。",
+  },
+  {
+    id: 4056,
+    label: "環境の地図を作る場面の選びを逆にする（クリスタルがふつうの環境、ふつう・軽いがクリスタルの環境になる）",
+    patch: "m4056-dice-environment-map-inverted.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-3d.test.tsx"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。クリスタルの光の板が映らず、ふつうの見た目に鋭い光の板が映る（sigma は見た目に従うので、場面だけが入れ替わる）。",
   },
 ];
