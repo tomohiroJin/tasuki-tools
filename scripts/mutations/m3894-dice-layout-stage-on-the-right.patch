@@ -1,0 +1,23 @@
+# 変異 3894: dice-layout-stage-on-the-right
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #725 広い幅の格子の置き場で、盤を左でなく右へ置く（利用者の決めは「盤を左上に大きく・入力を右の列に」。
+# DOM の順は入力 → 盤 → ログのままなので、見た目だけが逆になる。並びそのものは E2E が測る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3894-*.patch
+# 復元: git apply -R scripts/mutations/m3894-*.patch
+diff --git a/apps/dice-web/src/index.css b/apps/dice-web/src/index.css
+--- a/apps/dice-web/src/index.css
++++ b/apps/dice-web/src/index.css
+@@ -49,7 +49,7 @@
+     --dice-stage-h: clamp(36rem, calc(100dvh - 11rem), 42rem);
+     grid-template-columns: minmax(0, 1fr) var(--dice-form-w);
+     grid-template-areas:
+-      'stage form'
++      'form stage'
+       'log log';
+     column-gap: var(--space-5);
+     align-items: start;

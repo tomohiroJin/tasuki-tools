@@ -1,0 +1,26 @@
+# 変異 3896: dice-layout-stage-before-input-in-dom
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-room.test.tsx
+#
+# #725 DOM の順を 盤 → 入力 → ログ にする（広い幅で見た目が左から右になる代わりに、読み上げと Tab の順が入力より先に盤になる。
+# 段組みは格子の置き場だけで変え、DOM の順は 入力 → 盤 → ログ のまま保つ約束）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m3896-*.patch
+# 復元: git apply -R scripts/mutations/m3896-*.patch
+diff --git a/apps/dice-web/src/screens/DiceRoom.tsx b/apps/dice-web/src/screens/DiceRoom.tsx
+--- a/apps/dice-web/src/screens/DiceRoom.tsx
++++ b/apps/dice-web/src/screens/DiceRoom.tsx
+@@ -101,10 +101,10 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
+             // DOM の順は 入力 → 盤 → ログ（読み上げと Tab の順）。64rem 以上は `index.css` が格子の置き場だけで、
+             // 盤を左・入力を右の列・ログを下に並べる（#725 設計 §12.2 の改定）
+             <div className="dice-workspace">
+-              <RollForm canOperate={sync.joined} rolling={rolling} onRoll={sync.roll} />
+               <div className="dice-stage-area">
+                 <StageHost trays={trays} layout={plan.layout} />
+               </div>
++              <RollForm canOperate={sync.joined} rolling={rolling} onRoll={sync.roll} />
+               <RollLog
+                 rolls={view.rolls}
+                 you={view.you}
