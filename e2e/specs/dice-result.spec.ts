@@ -28,6 +28,7 @@ import {
   stage,
   trays,
 } from '../support/dice-result';
+import { addDice, modifierUpButton, variantButton } from '../support/dice-input';
 import { expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
 import { expectScreenAcrossWidths } from '../support/a11y';
 
@@ -336,5 +337,34 @@ test.describe('ダイスのログの操作は、どの幅でも押せる大き�
 
     // When / Then
     await expectScreenAcrossWidths(page, 'ダイスのログ', 3, '.dice-log');
+  });
+});
+
+/**
+ * ダイスの画面の字は常用の層（base）だけで足り、ext 層（`zkgn-*-ext.woff2`）を引かない（ほかの道具の同種の検査と同じ。#725 設計 §12.10）。
+ * base と ext の `unicode-range` が重なると、重なった字を 400・500 で出しただけで ext を引く（`packages/ui/tests/font-ranges.test.mjs` が重なりを見る）。
+ */
+test.describe('ダイスの画面は ext 層の書体を引かない', () => {
+  test('Given 利用者名が英数 / When 全種類のダイスを足し・色ちがいの項を足し・修正値を付け・伏せて振って公開する / Then ログが出るまで ext の woff2 を 1 度も要求しない', async ({ page }) => {
+    // Given
+    const fonts: string[] = [];
+    page.on('request', (request) => { if (request.url().endsWith('.woff2')) fonts.push(request.url().split('/').pop() ?? request.url()); });
+    await createRoomAndOpenDice(page, 'e2e-dext-a');
+
+    // When
+    for (const sides of [4, 6, 8, 10, 12, 20, 100]) await addDice(page, sides, 1);
+    await variantButton(page, 1, '1D4').click();
+    await modifierUpButton(page).click();
+    await secretCheckbox(page).check();
+    await rollButton(page).click();
+    await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await revealButton(page).click();
+    await page.getByRole('button', { name: '見せる', exact: true }).click();
+    await expect(revealButton(page)).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+
+    // Then: 書体は読まれている（数えられている）うえで、ext は 1 つも無い
+    expect(fonts.length, '書体の要求を数えられている').toBeGreaterThan(0);
+    expect(fonts.filter((name) => /-ext[.-]/.test(name)), '常用の層に無い字が画面に出ている').toEqual([]);
   });
 });
