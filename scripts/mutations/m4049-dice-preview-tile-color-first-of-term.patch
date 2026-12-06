@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
+--- a/apps/dice-web/src/components/input/DicePreview.tsx
++++ b/apps/dice-web/src/components/input/DicePreview.tsx
+@@ -63,7 +63,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
+               <li key={index} className="dice-preview-term" data-color={term.color}>
+                 <span className="dice-tiles" aria-hidden="true">
+                   {Array.from({ length: term.count }, (_, i) => {
+-                    const color = dieColors[(firstDieOf[index] ?? 0) + i] ?? 'ruby';
++                    const color = dieColors[firstDieOf[index] ?? 0] ?? 'ruby';
+                     return term.sides === 100 ? (
+                       <span key={i} className="dice-tile-pair">
+                         <Tile sides={100} color={color} />

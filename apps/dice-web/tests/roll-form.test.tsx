@@ -239,6 +239,14 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(tiles).toEqual(['ruby', 'sapphire', 'emerald']);
   });
 
+  it('Given おまかせの 2D6 と 1D4 / When 振る前の「これから振るダイス」を見る / Then 札の色は式の通し番号で続く（2 つ目の項は 3 番目の色から）', () => {
+    setup();
+    addDice(6, 2);
+    addDice(4, 1);
+    const tiles = [...document.querySelectorAll('.dice-tile')].map((tile) => tile.getAttribute('data-color'));
+    expect(tiles).toEqual(['ruby', 'sapphire', 'emerald']);
+  });
+
   it('Given 3D6 の 1 個目の項をエメラルドにした / When 見る / Then 札は全部エメラルド（選んだ色は全部その色）', () => {
     setup();
     addDice(6, 3);

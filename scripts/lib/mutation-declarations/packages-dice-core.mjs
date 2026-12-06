@@ -4,10 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3930_3979, RESERVED_3980_4009 } from "./reservations.mjs";
-
-const RESERVED_4040_4059 =
-  "**対応表より後に足した変異。** 4040〜4059 は #725（ダイス）のフィードバック（見た目 3 つ・おまかせの色・盤の合計 10 個）に割り当てた範囲。";
+import { RESERVED_3830_3899, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {

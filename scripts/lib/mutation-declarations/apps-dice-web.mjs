@@ -4,13 +4,10 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
-
-const RESERVED_4040_4059 =
-  "**対応表より後に足した変異。** 4040〜4059 は #725（ダイス）のフィードバック（見た目 3 つ・おまかせの色・盤の合計 10 個）に割り当てた範囲。";
 
 export const PKG_MUTATIONS = [
   {
@@ -1188,5 +1185,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/stage-scene.test.ts"],
     note: RESERVED_4040_4059 + " " + "#725。クリスタルが灰色や色つきの不透明な箱に戻り、中が透けない。",
+  },
+  {
+    id: 4048,
+    label: "色ちがいで足す項の色を選ぶとき、足す項を差し込む位置でなく末尾に足した並びで割り振りを試す",
+    patch: "m4048-dice-variant-color-ignores-insertion.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/input-draft.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。後ろの項の通し番号が 1 つずれ、足した項がおまかせのダイスと同じ色になる。",
+  },
+  {
+    id: 4049,
+    label: "「これから振るダイス」の札の色を、項のダイスごとでなく項の最初のダイスの色にする",
+    patch: "m4049-dice-preview-tile-color-first-of-term.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-form.test.tsx"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。おまかせの項の札が全部同じ色になり、振った後の色（サーバーの割り振り）と食い違う。",
+  },
+  {
+    id: 4051,
+    label: "盤の合計の上限（MAX_STAGE_DICE）を 10 から 11 にして、盤の割り当て（tray-plan）の振る舞いで見る",
+    patch: "m4051-dice-tray-plan-stage-cap-eleven.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/tray-plan.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。4043 と同じ変更を、画面側の盤の割り当ての試験でも落とす（4043 の `pkg` は dice-core で、別パッケージの試験は `tests` に置けないため、別の宣言にした）。上限ちょうどは盤に出て、1 個超えると新しい振りは盤を持たない。",
   },
 ];

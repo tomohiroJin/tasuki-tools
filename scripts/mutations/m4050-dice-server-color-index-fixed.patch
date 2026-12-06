@@ -1,0 +1,12 @@
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -84,7 +84,7 @@ export function roll(
+     for (let i = 0; i < t.count; i++) {
+       const value = drawDie(input.randomInt, t.sides);
+       if (value === undefined) return fail("DICE_INVALID_RANDOM");
+-      dice.push({ sides: t.sides, color: colors[dice.length] ?? "ruby", value });
++      dice.push({ sides: t.sides, color: colors[0] ?? "ruby", value });
+     }
+   }
+

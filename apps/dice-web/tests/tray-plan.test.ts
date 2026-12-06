@@ -194,6 +194,15 @@ describe('planTrays', () => {
     expect(after.layout).toBe('single');
   });
 
+  it('Given 盤の合計の上限（MAX_STAGE_DICE）まで 1 人が振っている / When 別の人が 1 個振る / Then 盤に入らない。1 個少なければ入る（上限の値から導いた場面）', () => {
+    const full = [roll('a', 'あや', { dice: d6(MAX_STAGE_DICE) })];
+    const overflow = plan([...full, roll('b', 'ゆう', { dice: d6(1) })], { previous: plan(full) });
+    expect(idsOf(overflow)).toEqual(['a']);
+    const room = [roll('a', 'あや', { dice: d6(MAX_STAGE_DICE - 1) })];
+    const fits = plan([...room, roll('b', 'ゆう', { dice: d6(1) })], { previous: plan(room) });
+    expect(idsOf(fits)).toEqual(['a', 'b']);
+  });
+
   it('Given D100 を 2 個（物理 4 個）と 6D6 / When 1 個の振りが来る / Then 盤を持たない（11 個）', () => {
     const d100s: DieView[] = Array.from({ length: 2 }, () => ({ sides: 100, color: 'ruby', value: 50 }));
     const base = [roll('a', 'あや', { dice: d100s }), roll('b', 'ゆう', { dice: d6(6) })];
