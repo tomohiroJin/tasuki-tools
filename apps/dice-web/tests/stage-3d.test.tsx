@@ -4,6 +4,7 @@
  * 転がりを計算し直さないこと・後片付けを見る。
  */
 import { act, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { Texture } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as chooseRoll from '../src/stage/choose-roll';
@@ -258,6 +259,24 @@ describe('後片付け', () => {
     expect(fake.renderers).toHaveLength(21);
     expect(alive).toHaveLength(1);
     expect(fake.renderers.filter((r) => r.lost === 1)).toHaveLength(20);
+  });
+});
+
+describe('React の StrictMode（開発時の二重の effect）', () => {
+  it('Given StrictMode で描く / When 描いたあとアンマウントする / Then 描画器は 1 つだけ作り、描いている間に文脈を手放さず、アンマウントで 1 度だけ手放す（捨てた canvas に作り直さない）', () => {
+    const { element, h } = stage([stageTray({ durationMs: 60000 })]);
+    const view = render(<StrictMode>{element}</StrictMode>);
+    frames(3);
+    // 描画器は canvas ごとに 1 つ。表面（canvas）が決まる前の二重の effect は何も作らず、決まった後は 1 回だけ作る
+    expect(fake.renderers).toHaveLength(1);
+    const [renderer] = fake.renderers as [(typeof fake.renderers)[number]];
+    expect(renderer.disposed, '描いている間は解かない').toBe(0);
+    expect(renderer.lost, '描いている間は文脈を手放さない').toBe(0);
+    expect(h.onContextLost).not.toHaveBeenCalled();
+    expect(h.onRenderFailed).not.toHaveBeenCalled();
+    view.unmount();
+    expect(renderer.disposed).toBe(1);
+    expect(renderer.lost).toBe(1);
   });
 });
 
