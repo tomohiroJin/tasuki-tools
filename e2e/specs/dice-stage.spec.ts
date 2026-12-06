@@ -703,6 +703,43 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
     expect(heights[2], '上限（42rem から切り替えの分を引いた高さ）を越えない').toBeLessThanOrEqual(42 * 16);
   });
 
+  test('Given ノート PC のブラウザの高さ / When 1366×768 と、それより低い 1366×650・1280×650・1440×700・1280×720 で振った後を見る / Then 768 はスクロールせず盤と「振る」が画面の中。低い高さは、盤と入力が重ならず・横に溢れず、ページのスクロールで盤の全体と「振る」に届く', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await expectStage3d(page);
+
+    // When / Then
+    for (const [width, height] of [
+      [1366, 650],
+      [1280, 650],
+      [1440, 700],
+      [1280, 720],
+      [1366, 768],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const label = `${width}×${height}`;
+      const boxes = await layoutBoxes(page);
+      expectBoardBesideForm(boxes, label);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `${label}: 横スクロールが出ない` }).toBeLessThanOrEqual(0);
+      if (height >= 768) {
+        // 守る高さ: 盤と「振る」が、スクロールなしで画面の中
+        await expect(stageBoard(page), `${label}: 盤の全体が画面の中`).toBeInViewport({ ratio: 1 });
+        await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
+      } else {
+        // 守らない高さ（入力の列の高さ 594px は、見出しと招待の行の下に収まらない）: ページがスクロールして、盤の全体にも「振る」にも届く
+        await stageBoard(page).scrollIntoViewIfNeeded();
+        await expect(stageBoard(page), `${label}: スクロールすれば盤の全体が見える`).toBeInViewport({ ratio: 0.99 });
+        await rollButton(page).scrollIntoViewIfNeeded();
+        await expect(rollButton(page), `${label}: スクロールすれば「振る」が見える`).toBeInViewport({ ratio: 0.99 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
+    }
+  });
+
   test('Given 振った後 / When 幅の境（1025・1024・1023）で見る / Then 横スクロールが出ず、1024 以上は盤が入力の左に並び、1023 は 盤 → 入力 → ログの 1 列に積む', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -781,6 +818,16 @@ test.describe('数字の盤でも、広い幅の段組みは同じで、入力�
     await expectNumbersOnly(page);
     const before = await layoutBoxes(page);
     expectBoardBesideForm(before, '振る前');
+    // 振る前は、広い幅でも 3D の空の盤と同じ（床と縁の箱が区画を満たし、その中に「まだ振られていません」）
+    await expect(visibleBoard(page)).toContainText(STAGE_EMPTY_TEXT);
+    const emptyStyle = await visibleBoard(page).evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, borderWidth: style.borderTopWidth };
+    });
+    expect(emptyStyle.background, '空の数字の盤に床の色がある').not.toBe('rgba(0, 0, 0, 0)');
+    expect(emptyStyle.borderWidth, '空の数字の盤に縁がある').not.toBe('0px');
+    expect(before.board.bottom - before.board.top, '空の数字の盤は 3D の空の盤と同じ大きさ（高さ）').toBeGreaterThanOrEqual(440);
+    expect(before.board.right - before.board.left, '空の数字の盤は 3D の空の盤と同じ大きさ（幅）').toBeGreaterThanOrEqual(340);
     await expect(notationInput(page)).toBeInViewport({ ratio: 1 });
     await expect(rollButton(page)).toBeInViewport({ ratio: 1 });
     await expect(visibleBoard(page)).toBeInViewport({ ratio: 1 });
@@ -821,6 +868,65 @@ test.describe('数字の盤でも、広い幅の段組みは同じで、入力�
     // When / Then
     await expectNumbersLayoutStable(page);
   });
+});
+
+/**
+ * @requirements #725 設計 §4.7（数字の盤へ退く）・§12.7（4 人の区画）・§12.9（広い幅の区画は決まった高さを持つ）
+ */
+test.describe('数字の盤に盤の上限（20 個）まで振っても、盤は区画の中に収まり、入力とログに重ならない', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  // 盤に出せるダイスは全部で 20 個まで（`MAX_STAGE_DICE`）。2 人 × 10 個（pair）と 4 人 × 5 個（quad）を、広い幅の下限（1024）と 1280 で見る
+  for (const { players, layout, width, height } of [
+    { players: 2, layout: 'pair', width: 1280, height: 800 },
+    { players: 2, layout: 'pair', width: 1024, height: 768 },
+    { players: 4, layout: 'quad', width: 1024, height: 768 },
+  ] as const) {
+  const dice = players === 2 ? 10 : 5;
+  test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤は区画からはみ出さず、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
+    // Given
+    // 見る画面（A）の時計だけを止める（盤が実時間に頼らず出たまま残る。3D の 4 人の場面と同じ）
+    await page.setViewportSize({ width, height });
+    await page.clock.install();
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peers = [];
+    for (const [label, name] of ([['stage-b', NAME_B], ['stage-c', NAME_C], ['stage-d', NAME_D]] as const).slice(0, players - 1)) {
+      const peer = await openPeer(label);
+      await joinRoomAndOpenDice(peer.page, inviteUrl, name);
+      peers.push(peer.page);
+    }
+    await expectNumbersOnly(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    const before = await layoutBoxes(page);
+
+    // When: 止めた時計の上では `click()` が固まりうるので、A の押す操作は `dispatchEvent` で送る
+    await notationInput(page).fill(`${dice}D6`);
+    await Promise.all([rollButton(page).dispatchEvent('click'), ...peers.map((peer) => roll(peer, `${dice}D6`))]);
+    await expect(visibleBoard(page)).toHaveAttribute('data-layout', layout);
+
+    // Then
+    const after = await layoutBoxes(page);
+    expectBoardBesideForm(after, `${players} 人 × ${dice} 個`);
+    expectSameBox(after.area, before.area, '盤の区画');
+    expectSameBox(after.form, before.form, '入力');
+    expect(Math.abs(after.log.top - before.log.top), 'ログの上端').toBeLessThanOrEqual(0.5);
+    const board = await visibleBoard(page).evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const trays = [...element.querySelectorAll('.dice-tray')].map((tray) => tray.getBoundingClientRect().bottom + window.scrollY);
+      return { bottom: rect.bottom + window.scrollY, scrollHeight: element.scrollHeight, clientHeight: element.clientHeight, overflowY: style.overflowY, trays };
+    });
+    expect(board.trays).toHaveLength(players);
+    // 4 人 × 5 個の 1024 幅は札が区画に収まらない（測り方が空振りしていない）。そのぶんは盤の中でスクロールする
+    if (players === 4) expect(board.scrollHeight, '札が区画より高い').toBeGreaterThan(board.clientHeight);
+    expect(after.board.bottom, '盤の箱が区画の下端を越えない').toBeLessThanOrEqual(after.area.bottom + 0.5);
+    // はみ出す札は盤の中でスクロールで届く（切り捨てず、外へ溢れない）
+    expect(['auto', 'scroll'], '盤は縦にスクロールできる').toContain(board.overflowY);
+    // 4 人ぶんの最後の札まで、スクロールで見える
+    await visibleBoard(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(numbersValues(page).last()).toBeInViewport({ ratio: 1 });
+  });
+  }
 });
 
 /**

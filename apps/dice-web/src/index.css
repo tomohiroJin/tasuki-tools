@@ -63,6 +63,9 @@
 @media (width >= 64rem) {
   .dice-workspace {
     --dice-form-w: 34rem;
+    /* 下限 38rem（608px）は入力の列の最小の高さ（左の列の部品の合計 約 594px。右の「これから振るダイス」だけが中でスクロールして縮む）。
+       これより低くすると入力が区画から溢れてログに重なる（1366×650 で 29rem にして実測）。見出しと招待の行の下に収まる高さ（約 765px 以上）は
+       盤と「振る」がスクロールなしで見え、それより低い画面はページがスクロールする（盤の下端 約 679px・「振る」の下端 約 761px） */
     --dice-stage-h: clamp(38rem, calc(100dvh - 11rem), 42rem);
     grid-template-columns: minmax(0, 1fr) var(--dice-form-w);
     grid-template-areas:

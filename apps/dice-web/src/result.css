@@ -19,17 +19,29 @@
   .dice-stage {
     min-block-size: var(--dice-board-h);
   }
-  /* まだ振られていないときは、3D の空の盤（`stage.css`）と同じ床と縁の箱の中に文を出す（空白に見えず、3D へ替わる前後で見た目が跳ねない） */
-  .dice-stage:has(> .dice-hint) {
-    box-sizing: border-box;
-    align-content: center;
-    justify-items: center;
-    padding: var(--space-3);
-    border: var(--space-3) solid var(--felt-950);
-    border-radius: var(--radius-md);
-    background: var(--felt-800);
-    text-align: center;
+}
+/* 広い幅は区画が決まった高さを持つので、札が収まらない分（盤の上限 20 個を 4 人で分けた 1024 幅など）は盤の中でスクロールする
+   （区画の下のログと入力に重ならない）。スクロールする箱はキーでも入れる（Chromium 130 以降・Firefox。切り替えの下の隠した数字の盤は対象外） */
+@media (width >= 64rem) {
+  .dice-stage-area > .dice-stage {
+    min-block-size: 0;
+    overflow-y: auto;
   }
+  .dice-stage-area > .dice-stage:focus-visible {
+    outline-offset: calc(var(--space-1) * -1);
+  }
+}
+/* まだ振られていないときは、3D の空の盤（`stage.css`）と同じ床と縁の箱の中に文を出す（空白に見えず、3D へ替わる前後で見た目が跳ねない）。
+   広い幅でも同じ（空の盤の床と縁を 3D の空の盤と揃える） */
+.dice-stage:has(> .dice-hint) {
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  padding: var(--space-3);
+  border: var(--space-3) solid var(--felt-950);
+  border-radius: var(--radius-md);
+  background: var(--felt-800);
+  text-align: center;
 }
 .dice-tray {
   display: grid;
