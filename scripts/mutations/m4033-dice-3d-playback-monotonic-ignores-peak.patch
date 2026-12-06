@@ -1,0 +1,20 @@
+# 変異 4033: playback-monotonic-ignores-peak
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-playback.test.ts
+#
+# #725 再生の時刻を単調にする関数が、前に出した最大を見ない（時刻が戻る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4033-*.patch
+# 復元: git apply -R scripts/mutations/m4033-*.patch
+diff --git a/apps/dice-web/src/stage/playback.ts b/apps/dice-web/src/stage/playback.ts
+--- a/apps/dice-web/src/stage/playback.ts
++++ b/apps/dice-web/src/stage/playback.ts
+@@ -122,5 +122,5 @@ export function isSettledAt(ms: number, durationMs: number): boolean {
+  * 時計の刻みの手前で置き直すと計算した時刻が少し戻りうる。盤ごとに、出した時刻の最大より戻さない。
+  */
+ export function monotonicMs(previousMs: number | undefined, ms: number): number {
+-  return previousMs === undefined ? ms : Math.max(previousMs, ms);
++  return ms;
+ }

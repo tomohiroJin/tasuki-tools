@@ -1,0 +1,22 @@
+# 変異 4030: choose-roll-spent-ignores-partial-frames
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-physics.test.ts
+#
+# #725 試行が終わらないフレーム（途中のフレーム）で使った時間を、計算に使った時間の合計へ足さない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4030-*.patch
+# 復元: git apply -R scripts/mutations/m4030-*.patch
+diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+--- a/apps/dice-web/src/stage/choose-roll.ts
++++ b/apps/dice-web/src/stage/choose-roll.ts
+@@ -57,7 +57,7 @@ export function stepChoice(progress: ChoiceProgress, input: StepChoiceInput): {
+   const { dice, durationMs, random, measureMs } = input;
+   const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs);
+   const { recording, ms } = measureMs(() => (simulation.advance(COMPUTE.sliceSteps) ? simulation.finish() : null));
+-  if (recording === null) return { next: { attempts: progress.attempts, spentMs: progress.spentMs + ms, running: simulation } };
++  if (recording === null) return { next: { attempts: progress.attempts, spentMs: progress.spentMs, running: simulation } };
+   const attempts = progress.attempts + 1;
+   if (isAcceptable(recording, durationMs)) return { done: { kind: 'rolled', recording, attempts } };
+   const next: ChoiceProgress = { attempts, spentMs: progress.spentMs + ms };

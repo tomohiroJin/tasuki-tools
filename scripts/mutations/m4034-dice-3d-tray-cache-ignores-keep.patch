@@ -1,0 +1,22 @@
+# 変異 4034: tray-cache-ignores-keep
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-tray-cache.test.ts
+#
+# #725 覚えを上限で落とすとき、表示中の盤の鍵（keep）を守らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4034-*.patch
+# 復元: git apply -R scripts/mutations/m4034-*.patch
+diff --git a/apps/dice-web/src/stage/tray-cache.ts b/apps/dice-web/src/stage/tray-cache.ts
+--- a/apps/dice-web/src/stage/tray-cache.ts
++++ b/apps/dice-web/src/stage/tray-cache.ts
+@@ -36,7 +36,7 @@ export function cachePut(cache: TrayCache, key: string, entry: TrayCacheEntry,
+   const kept = all.filter(([k]) => k === key || keep.has(k));
+   let room = Math.max(0, MAX_ENTRIES - kept.length);
+   const entries = all.filter(([k]) => {
+-    if (k === key || keep.has(k)) return true;
++    if (k === key) return true;
+     if (room <= 0) return false;
+     room -= 1;
+     return true;

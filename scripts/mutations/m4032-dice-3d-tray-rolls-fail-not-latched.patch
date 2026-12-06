@@ -1,0 +1,21 @@
+# 変異 4032: tray-rolls-fail-not-latched
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-tray-rolls.test.tsx
+#
+# #725 例外で数字の盤へ退避したあと、failed を立てない（新しい盤が届くと同じ計算を繰り返す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4032-*.patch
+# 復元: git apply -R scripts/mutations/m4032-*.patch
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -98,7 +98,6 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
+   /** 例外を数字の盤への退避へ倒す（1 度だけ。選びかけを捨て、予約を取り消す） */
+   function fail(): void {
+     if (failed) return;
+-    failed = true;
+     choosing.clear();
+     if (handle !== 0) deps.cancelFrame(handle);
+     handle = 0;

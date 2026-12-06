@@ -6,6 +6,9 @@
  */
 import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009 } from "./reservations.mjs";
 
+const RESERVED_4030_4039 =
+  "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   {
     id: 3861,
@@ -1094,5 +1097,61 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/stage-physics.test.ts"],
     note: RESERVED_3980_4009 + " " + "#725。重い盤（多い個数）で、計算の時間の上限が効かず、主スレッドが長く止まる。",
+  },
+  {
+    id: 4030,
+    label: "試行が終わらないフレーム（途中のフレーム）で使った時間を、計算に使った時間の合計へ足さない",
+    patch: "m4030-dice-3d-choose-roll-spent-ignores-partial-frames.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-physics.test.ts"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。試行が何フレームにもまたがると合計の時間が 1 フレームぶんしか数えられず、上限（300ms）が効かないまま計算し直しが続く。",
+  },
+  {
+    id: 4031,
+    label: "1 フレームの予算のループを 1 フレーム 1 切れに縮める（予算が余っていても続けて進まない）",
+    patch: "m4031-dice-3d-tray-rolls-one-slice-per-frame.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-tray-rolls.test.tsx"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。1 回の試行が予算の何倍ものフレームにまたがり、転がりが選べるまでの間、空の盤が長く続く。",
+  },
+  {
+    id: 4032,
+    label: "選ぶ計算や描きが投げて数字の盤へ退避したあと、failed を立てない（新しい盤が届くと同じ計算を繰り返す）",
+    patch: "m4032-dice-3d-tray-rolls-fail-not-latched.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-tray-rolls.test.tsx"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。退避した後も投げる計算と onFailure を盤が届くたびに繰り返す。",
+  },
+  {
+    id: 4033,
+    label: "再生の時刻を単調にする関数（monotonicMs）が、前に出した最大を見ない（時刻が戻る）",
+    patch: "m4033-dice-3d-playback-monotonic-ignores-peak.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-playback.test.ts"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。札が届くたびに基準が置き直され、転がるダイスが一瞬巻き戻って見える。",
+  },
+  {
+    id: 4034,
+    label: "覚え（cachePut）を上限で落とすとき、表示中の盤の鍵（keep）を守らない",
+    patch: "m4034-dice-3d-tray-cache-ignores-keep.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-tray-cache.test.ts"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。表示中の古い盤の覚えが落ち、選び直されて止まった後の見た目が変わる。",
+  },
+  {
+    id: 4035,
+    label: "低い画面の詰め方の @media の条件から高さ（height < 48rem）を外す",
+    patch: "m4035-dice-layout-low-media-height-dropped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts", "tests/spacing-css.test.ts"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。広い幅なら高さが十分な画面でも、余白が詰まり、盤の区画の下限が 31.5rem に下がる。",
+  },
+  {
+    id: 4036,
+    label: "低い画面の盤の区画の高さの下限（31.5rem）を、通常の下限（38rem）へ戻す",
+    patch: "m4036-dice-layout-low-stage-floor-reverted.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_4030_4039 + " " + "#725 のレビュー。高さ 640px 台の画面で、盤と「振る」が画面の外へ出る（収まるかそのものは E2E が測る）。",
   },
 ];
