@@ -179,6 +179,18 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(isBlocked(screen.getByRole('button', { name: addLabel(6) }))).toBe(false);
   });
 
+  it('Given 4D100+1D6（D100 だけが押せず、先頭の D4 は押せる） / When 見る / Then 面の一覧の下の 1 つの理由は、押せない面（D100）の理由で、D100 の足すがそれを指し、D4 の足すは何も指さない', () => {
+    const { input } = setup();
+    fireEvent.change(input, { target: { value: '4D100+1D6' } });
+    const d100 = screen.getByRole('button', { name: addLabel(100) });
+    expect(isBlocked(screen.getByRole('button', { name: addLabel(4) }))).toBe(false);
+    expect(reasonOf(screen.getByRole('button', { name: addLabel(4) }))).toBeNull();
+    expect(reasonOf(d100)).toBe(tooManyDiceText(MAX_PHYSICAL_DICE));
+    // 理由は面の行の中でなく一覧の下に 1 つだけ（面ごとに出すと、入力の列の高さに収まらない）
+    expect(document.querySelectorAll('[data-slot="dice-faces"] .dice-reason')).toHaveLength(1);
+    expect(document.querySelector('.dice-face-row .dice-reason')).toBeNull();
+  });
+
   it('Given 2D6 / When 欄を "2D6+1D4" に書き換える / Then D4 の個数は 1 になり、これから振るダイスに D4 の札が 1 枚増える', () => {
     const { input } = setup();
     addDice(6, 2);
