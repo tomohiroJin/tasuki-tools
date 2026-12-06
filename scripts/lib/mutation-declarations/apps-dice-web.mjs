@@ -999,7 +999,7 @@ export const PKG_MUTATIONS = [
     label: "WebGL2 の判定で、WebGL2 の型そのものが無い環境でも文脈を作って確かめる（型の有無の確認を外す）",
     patch: "m3996-dice-3d-detect-webgl2-skips-type-check.patch",
     pkg: "apps/dice-web",
-    tests: ["tests/stage-host.test.tsx"],
+    tests: ["tests/stage-host-numbers.test.tsx"],
     note: RESERVED_3980_4009 + " " + "#725。WebGL2 を持たない描画環境で、文脈を作って確かめに行き、確かめ方次第で 3D を出そうとして空の盤になる（型が無ければ文脈を作らずに数字の盤）。",
   },
   {
