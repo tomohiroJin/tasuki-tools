@@ -894,14 +894,18 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
 
   // 盤に出せるダイスは全部で 10 個まで（`MAX_STAGE_DICE`。2026-12-07 に 20 個から）。1 人 × 10 個（single）・2 人 × 5 個（pair）・4 人 × 2 個（quad）を、広い幅の下限（1024）と 1280 で見る。
   // 1 人が 10 個を振ると、盤はその 1 人だけになる（`MAX_STAGE_DICE` に届くので、別の人の振りは盤に入らない）
-  for (const { players, dice, layout, width, height } of [
-    { players: 1, dice: 10, layout: 'single', width: 1280, height: 800 },
-    { players: 1, dice: 10, layout: 'single', width: 1024, height: 768 },
-    { players: 2, dice: 5, layout: 'pair', width: 1280, height: 800 },
-    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 768 },
-    { players: 4, dice: 2, layout: 'quad', width: 1024, height: 768 },
+  for (const { players, dice, layout, width, height, overflows } of [
+    { players: 1, dice: 10, layout: 'single', width: 1280, height: 800, overflows: false },
+    { players: 1, dice: 10, layout: 'single', width: 1024, height: 768, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1280, height: 800, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 768, overflows: false },
+    { players: 4, dice: 2, layout: 'quad', width: 1024, height: 768, overflows: false },
+    // 低い画面（区画の高さの下限 31.5rem）。2 人 × 5 個だけが区画（492px）より高くなる（実測: 中身 528px）。ここだけ中のスクロールで届く
+    { players: 1, dice: 10, layout: 'single', width: 1024, height: 640, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 640, overflows: true },
+    { players: 4, dice: 2, layout: 'quad', width: 1024, height: 640, overflows: false },
   ] as const) {
-  test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤は区画からはみ出さず、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
+  test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤の箱は区画からはみ出さず（中身が高ければ盤の中で最後の札まで届き）、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
     // Given
     // 見る画面（A）の時計だけを止める（盤が実時間に頼らず出たまま残る。3D の 4 人の場面と同じ）
     await page.setViewportSize({ width, height });
@@ -936,11 +940,18 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
     });
     expect(board.trays).toHaveLength(players);
     expect(after.board.bottom, '盤の箱が区画の下端を越えない').toBeLessThanOrEqual(after.area.bottom + 0.5);
-    // はみ出す札は盤の中でスクロールで届く（切り捨てず、外へ溢れない）
     expect(['auto', 'scroll'], '盤は縦にスクロールできる').toContain(board.overflowY);
-    // 4 人ぶんの最後の札まで、スクロールで見える
-    await visibleBoard(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    await expect(numbersValues(page).last()).toBeInViewport({ ratio: 1 });
+    if (overflows) {
+      // はみ出す場面（測り方が空振りしていない確かめ）。はみ出す札は盤の中のスクロールで最後の札まで届く（切り捨てず、外へ溢れない）
+      expect(board.scrollHeight, `${players} 人 × ${dice} 個（${width}×${height}）: 札が区画より高い`).toBeGreaterThan(board.clientHeight);
+      await expect(numbersValues(page).last(), 'スクロール前は最後の札が見えない').not.toBeInViewport({ ratio: 1 });
+      await visibleBoard(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+      await expect(numbersValues(page).last()).toBeInViewport({ ratio: 1 });
+    } else {
+      // はみ出さない場面。スクロールせずに、最後の札まで区画の中に収まる
+      expect(board.scrollHeight, `${players} 人 × ${dice} 個（${width}×${height}）: 盤の中身が区画に収まる`).toBeLessThanOrEqual(board.clientHeight);
+      await expect(numbersValues(page).last(), 'スクロールしなくても最後の札が見える').toBeInViewport({ ratio: 1 });
+    }
   });
   }
 });
