@@ -178,6 +178,8 @@ describe('createFaceTextureStore', () => {
   it('Given クリスタル（札）で、palette.css の全部の宝石の色 / When 数字を描く / Then 字は象牙・縁は暗い色の濃い縁取り（コントラスト比 4.5 以上）で、地も下地の円も塗らない', () => {
     const ivory = paletteValue('--ivory');
     const coal = paletteValue('--coal');
+    // 字（象牙）と縁（暗い色）の組はダイスの色に依らない。色のループの外で 1 度だけ見る
+    expect(contrastRatio(ivory, coal)).toBeGreaterThanOrEqual(4.5);
     for (const name of DICE_COLORS) {
       const value = paletteValue(DIE_COLOR_TOKENS[name]);
       const { ctx, log } = fakeContext();
@@ -193,7 +195,6 @@ describe('createFaceTextureStore', () => {
       const solid = log.strokeTexts.filter((_, i) => i % 2 === 1);
       const halo = log.strokeTexts.filter((_, i) => i % 2 === 0);
       for (const s of solid) expect(parseTokenColor(s.style), name + ' の濃い縁').toBe(coal);
-      expect(contrastRatio(ivory, coal)).toBeGreaterThanOrEqual(4.5);
       halo.forEach((h, i) => {
         expect(h.style, name + ' のにじみは透ける暗い色').toMatch(/^rgba\(38, 35, 28, 0\.\d+\)$/);
         expect(h.width, name + ' のにじみは濃い縁より太い').toBeGreaterThan((solid[i] as { width: number }).width);
