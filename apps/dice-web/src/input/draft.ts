@@ -121,33 +121,37 @@ export function variantBlockOf(draft: Draft, termIndex: number): AddBlock | null
 }
 
 /**
- * 色ちがいで足す項の色。その面の項の数を k とし、覚えた並びの k 番目がまだ使っていない色ならそれ。
- * そうでなければ、その面でまだ使っていない色を `DICE_COLORS` の順で最初の 1 つ。使い切っていれば重複を許す。
- * 「使っている色」は、おまかせの項のダイスが振りの中の通し番号で受け取る色（`assignDiceColors`）も数える。
+ * 色ちがいで足す項（項 `termIndex` のすぐ下に差し込む）の色。
+ * 候補は、その面の項の数を k とした覚えた並びの k 番目（具体的な色のとき）→ `DICE_COLORS` の順。
+ * 候補ごとに、**差し込んだ後の項の並び**へ `assignDiceColors` を当て（後ろにあるおまかせの項は通し番号が 1 つずれて色が変わる）、
+ * 足したダイスと同じ色のダイスがほかに 1 つも無い最初の候補を選ぶ。
+ * 色が尽きている（どの候補も、ほかのダイスと重なる）ときは、重なる数がいちばん少ない候補（同数なら候補の先のもの）。
  */
-export function nextVariantColor(draft: Draft, sides: DiceSides): DiceColor {
+export function nextVariantColor(draft: Draft, termIndex: number): DiceColor {
   const terms = draft.spec.terms;
-  // 使っている色は、おまかせの項が 1 個ずつ受け取る色も含めて数える（足した色が、おまかせの 1 個と重ならないように）
-  const assigned = assignDiceColors(terms);
-  const used: DiceColor[] = [];
-  let at = 0;
-  for (const t of terms) {
-    for (let i = 0; i < t.count; i += 1, at += 1) {
-      const color = assigned[at];
-      if (t.sides === sides && color !== undefined) used.push(color);
+  const sides = terms[termIndex]?.sides;
+  const remembered = sides === undefined ? undefined : draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
+  // 色ちがいは具体的な色を足す（おまかせを足しても、ただ同じ項が増えるだけ）
+  const candidates: readonly DiceColor[] = remembered !== undefined && remembered !== AUTO_COLOR ? [remembered, ...DICE_COLORS] : DICE_COLORS;
+  let best: DiceColor = DICE_COLORS[0];
+  let bestOverlap = Number.POSITIVE_INFINITY;
+  for (const color of candidates) {
+    const trial = [...terms.slice(0, termIndex + 1), { count: 1, color }, ...terms.slice(termIndex + 1)];
+    const overlap = assignDiceColors(trial).filter((c) => c === color).length - 1;
+    if (overlap === 0) return color;
+    if (overlap < bestOverlap) {
+      best = color;
+      bestOverlap = overlap;
     }
   }
-  const remembered = draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
-  // 色ちがいは具体的な色を足す（おまかせを足しても、ただ同じ項が増えるだけ）
-  if (remembered !== undefined && remembered !== AUTO_COLOR && !used.includes(remembered)) return remembered;
-  return DICE_COLORS.find((c) => !used.includes(c)) ?? DICE_COLORS[0];
+  return best;
 }
 
 /** 項 termIndex と同じ面で、個数 1・色ちがいの項をすぐ下に足す。押せないときは同じ参照 */
 export function addColorVariant(draft: Draft, termIndex: number): Draft {
   const term = draft.spec.terms[termIndex];
   if (term === undefined || variantBlockOf(draft, termIndex) !== null) return draft;
-  const added: Term = { count: 1, sides: term.sides, color: nextVariantColor(draft, term.sides) };
+  const added: Term = { count: 1, sides: term.sides, color: nextVariantColor(draft, termIndex) };
   const terms = draft.spec.terms;
   return withTerms(draft, [...terms.slice(0, termIndex + 1), added, ...terms.slice(termIndex + 1)]);
 }

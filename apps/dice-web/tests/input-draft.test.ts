@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DICE_COLORS, MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_TERMS, formatExpr, type DiceSides, type Term, type TermColor } from '@tasuki/dice-core';
+import { DICE_COLORS, MAX_MODIFIER_ABS, assignDiceColors, MAX_PHYSICAL_DICE, MAX_TERMS, formatExpr, type DiceSides, type Term, type TermColor } from '@tasuki/dice-core';
 import {
   DEFAULT_TERM_COLOR,
   EMPTY_DRAFT,
@@ -263,7 +263,7 @@ describe('組んでいる式（draft）', () => {
 
     it('Given 1D6 を色ちがいで 6 項 / When 項 0 に addColorVariant / Then 足した 7 項目の色は ruby（重複を許す）', () => {
       const d = draftOf(['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'clear'].map((c) => term(1, 6, c as TermColor)));
-      expect(nextVariantColor(d, 6)).toBe('ruby');
+      expect(nextVariantColor(d, 0)).toBe('ruby');
       const next = addColorVariant(d, 0);
       expect(next.spec.terms).toHaveLength(7);
       expect(next.spec.terms[1]?.color).toBe('ruby');
@@ -384,6 +384,44 @@ describe('組んでいる式（draft）', () => {
     it('Given おまかせの 2D6（ruby・sapphire になる） / When 色ちがいで足す / Then 足す項は具体的な色で、おまかせの 2 個と重ならない', () => {
       const d = addColorVariant(draftOf([term(2, 6, 'auto')], 0, { 6: ['auto', 'auto'] }), 0);
       expect(d.spec.terms).toEqual([term(2, 6, 'auto'), term(1, 6, 'emerald')]);
+    });
+
+    /** 差し込んだ後の式の、振りの中のダイスごとの色（サーバーと同じ割り振り） */
+    const dieColorsOf = (d: Draft): string[] => assignDiceColors(d.spec.terms);
+
+    it('Given おまかせの 1D6+1D6 / When 1 項目で色ちがいで足す / Then 差し込んだ後の 3 個の色がすべて違う（後ろの項の通し番号がずれても重ならない）', () => {
+      const d = addColorVariant(draftOf([term(1, 6, 'auto'), term(1, 6, 'auto')]), 0);
+      const colors = dieColorsOf(d);
+      expect(colors).toHaveLength(3);
+      expect(new Set(colors).size).toBe(3);
+      expect(d.spec.terms[1]?.color).toBe('sapphire');
+      expect(colors[2]).toBe('emerald');
+    });
+
+    it('Given おまかせの 3 項 / When 真ん中の項で色ちがいで足す / Then 足した項の色は、ほかのどのダイスとも重ならない', () => {
+      const d = addColorVariant(draftOf([term(2, 6, 'auto'), term(1, 4, 'auto'), term(2, 8, 'auto')]), 1);
+      const colors = dieColorsOf(d);
+      const added = d.spec.terms[2]?.color as string;
+      expect(colors.filter((c) => c === added)).toHaveLength(1);
+    });
+
+    it('Given 色を選んだ項とおまかせの項が混ざった式 / When 色ちがいで足す / Then 選んだ色・おまかせのダイスとも重ならない', () => {
+      const d = addColorVariant(draftOf([term(1, 6, 'ruby'), term(1, 4, 'auto'), term(1, 6, 'auto'), term(1, 8, 'auto')]), 0);
+      const added = d.spec.terms[1]?.color as string;
+      expect(dieColorsOf(d).filter((c) => c === added)).toHaveLength(1);
+      expect(added).not.toBe('ruby');
+    });
+
+    it('Given 覚えた色がおまかせのダイスと重なる / When 色ちがいで足す / Then 覚えた色は使わず、重ならない色を選ぶ', () => {
+      // 1D6 auto（ruby）+1D6 auto。差し込むと 3 個目が emerald になる。覚えた 2 番目は emerald
+      const d = addColorVariant(draftOf([term(1, 6, 'auto'), term(1, 6, 'auto')], 0, { 6: ['auto', 'emerald'] }), 0);
+      expect(d.spec.terms[1]?.color).not.toBe('emerald');
+      expect(new Set(dieColorsOf(d)).size).toBe(3);
+    });
+
+    it('Given 6 色が使われ ruby だけ 2 個 / When 色ちがいで足す / Then 色が尽きたので、いちばん使われていない色（同数なら DICE_COLORS の順で先）を選ぶ', () => {
+      const d = draftOf([term(2, 6, 'ruby'), ...(['sapphire', 'emerald', 'amethyst', 'amber', 'clear'] as const).map((c) => term(1, 6, c))]);
+      expect(nextVariantColor(d, 0)).toBe('sapphire');
     });
 
     it('Given 2D6 ruby / When 色をおまかせに戻す / Then その項だけ auto になる', () => {
