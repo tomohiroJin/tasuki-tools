@@ -196,19 +196,19 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3886,
-    label: "「いろちがいで足す」の読み上げの名前から、項の番目を外す（同じ式の項が同じ名前になる）",
+    label: "「色ちがいで足す」の読み上げの名前から、項の番目を外す（同じ式の項が同じ名前になる）",
     patch: "m3886-dice-input-variant-label-without-nth.patch",
     pkg: "apps/dice-web",
     tests: ["tests/roll-form.test.tsx"],
-    note: RESERVED_3876_3889 + " " + "#725 のレビュー。2D6+2D6 で「いろちがいで足す」のボタンが同じ名前で 2 つでき、どの項かが分からない。",
+    note: RESERVED_3876_3889 + " " + "#725 のレビュー。2D6+2D6 で「色ちがいで足す」のボタンが同じ名前で 2 つでき、どの項かが分からない。",
   },
   {
     id: 3887,
-    label: "「いろちがいで足す」の読み上げの名前を、見える字（いろちがいで足す）を含まない言い方にする",
+    label: "「いろちがいで足す」の読み上げの名前を、見える字（色ちがいで足す）を含まない言い方にする",
     patch: "m3887-dice-input-variant-label-without-visible-text.patch",
     pkg: "apps/dice-web",
     tests: ["tests/roll-form.test.tsx"],
-    note: RESERVED_3876_3889 + " " + "#725 のレビュー（WCAG 2.5.3）。画面の字を読んで音声操作する利用者が、「いろちがいで足す」と言っても押せない。",
+    note: RESERVED_3876_3889 + " " + "#725 のレビュー（WCAG 2.5.3）。画面の字を読んで音声操作する利用者が、「色ちがいで足す」と言っても押せない。",
   },
   {
     id: 3888,
@@ -756,11 +756,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3976,
-    label: "Markdown の出目の欄で、未公開の伏せた行の文言が「ふせて振った」にならない（出目の欄の組み立てを素通りする）",
+    label: "Markdown の出目の欄で、未公開の伏せた行の文言が「伏せて振った」にならない（出目の欄の組み立てを素通りする）",
     patch: "m3976-dice-markdown-hidden-cell-shows-dice.patch",
     pkg: "apps/dice-web",
     tests: ["tests/log-markdown.test.ts"],
-    note: RESERVED_3930_3979 + " " + "#725。ふせた行の欄が「ふせて振った」でなくなる。出目そのものの漏れは 3977（出力の行の hidden の分岐）が守る。",
+    note: RESERVED_3930_3979 + " " + "#725。ふせた行の欄が「伏せて振った」でなくなる。出目そのものの漏れは 3977（出力の行の hidden の分岐）が守る。",
   },
   {
     id: 3977,
