@@ -1,9 +1,8 @@
 diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
-index 595b9ded..e79489d1 100644
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -118,7 +118,6 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
-           setPresses((n) => n + 1);
+@@ -129,7 +129,6 @@
+           setPressedMarkdown(markdown);
            // すでに結果の字が出ているときだけ、一度「入れています…」を経る（同じ結果が続いても、目に反応が出る）。
            // 元の字のときは、返事が来るまでの間に字が替わるので要らない（早い返事を遅らせない）。
 -          if (shown !== 'idle') setFlashing(true);

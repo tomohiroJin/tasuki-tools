@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -112,7 +112,7 @@
+   }, [key, status]);
+ 
+   const failure = status === 'too-large' || status === 'full' || status === 'too-soon' || status === 'failed';
+-  const settled = settledKey === key || (failure && markdown !== pressedMarkdown);
++  const settled = settledKey === key;
+   const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;
+   const detail = settled ? '' : detailText(status);
+ 

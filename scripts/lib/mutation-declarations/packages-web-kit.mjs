@@ -620,4 +620,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V2）。送っている間、見た目も読み上げも「押せる」のままで、押しても何も起きない理由が分からない。",
   },
+  {
+    id: 4469,
+    label: "持ち帰りの失敗の字も、4 秒で元の字へ戻す",
+    patch: "m4469-takeaway-failure-label-reverts-by-clock.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V5）。失敗の字（いっぱいです・コピーで持ち帰って等）が、読む前に消える。",
+  },
+  {
+    id: 4470,
+    label: "持ち帰りの失敗の字を、送る中身が変わっても残す",
+    patch: "m4470-takeaway-failure-label-kept-after-content-change.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V5）。記録を直して小さくなっても「コピーで持ち帰って」のまま残り、もう入るのに入らないように見える。",
+  },
 ];
