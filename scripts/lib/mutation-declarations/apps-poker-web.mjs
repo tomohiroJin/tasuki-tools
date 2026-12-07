@@ -1335,4 +1335,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-table-keyboard.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743 のレビュー。手のカードのボタンの textContent が番号つきになり、textContent で見分ける検査が落ちる。",
   },
+  {
+    id: 4129,
+    label: "キーの知らせの要素を付け直さない",
+    patch: "m4129-poker-keys-notice-not-remounted.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/room-page-keyboard.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743 のレビュー。同じ理由が続くと DOM が変わらず、読み上げ器が 2 回目以降を読まない。",
+  },
 ];

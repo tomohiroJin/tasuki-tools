@@ -127,7 +127,9 @@ export function RoomPage({ roomId, sync }: Props) {
   // キーボードの近道（#743）。**早い return より前**で呼ぶ（フックの順を保つ）。入・切は端末に覚える（書けなくても画面の状態は替える）。
   // 判定は純粋関数（`estimate-keys.ts`）。操作はボタンと同じ関数を呼ぶ。「次のアイテムへ」だけは帯が持つ点数を添えるため、帯が関数を ref へ置く
   const [keyboardOn, setKeyboardOn] = useState(() => loadKeyboardEnabled());
-  const [keyNotice, setKeyNotice] = useState('');
+  // 知らせは文と通し番号で持つ。同じ文が続いても要素を付け直し（`key={seq}`）、読み上げ器が毎回読めるようにする
+  const [keyNotice, setKeyNoticeState] = useState({ text: '', seq: 0 });
+  const setKeyNotice = (text: string): void => setKeyNoticeState((prev) => ({ text, seq: prev.seq + 1 }));
   const nextItemRef = useRef<(() => void) | null>(null);
   const toggleKeyboard = (): void => {
     const next = !keyboardOn;
@@ -264,7 +266,7 @@ export function RoomPage({ roomId, sync }: Props) {
       <ErrorNote error={sync.error} onClose={sync.clearError} />
       {/* キーで操作した結果・拒んだ理由の読み上げ（#743）。キーではフォーカスが動かないので、ボタンの押した状態の変化が読まれない */}
       <p className="ui-visually-hidden key-notice" role="status">
-        {keyNotice}
+        <span key={keyNotice.seq}>{keyNotice.text}</span>
       </p>
       {/* 段組み（#316・ADR 0025）。64rem 以上は左に読む面（お題）・右に操作の面（場 → 手札 → 結果）。
           DOM は狭い幅で見せたい順（お題 → 場 → 手札 → 記録の足）。脇（`.room-side`）は、お題か記録があるときに出し、中にお題の札（隠すのは札の包みだけ。

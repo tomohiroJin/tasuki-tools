@@ -96,7 +96,7 @@
 | ★`src/keyboard-copy.ts` | web の純粋判断（文言） | 初回 | 一覧・切り替え・見積もりの理由の文言と `votedSpeech(card)` |
 | ★`src/storage/keyboard-pref.ts` | web の端末 I/O（`WEB_IO_FILES` に名指し） | 初回 | `loadKeyboardEnabled(storage?)`・`saveKeyboardEnabled(enabled, storage?)` |
 | ★`src/hooks/use-shortcut-keys.ts` | web の同期フック（名前の規則 `use…`。`document` に聞き手を付ける） | 初回 | `useShortcutKeys({ enabled, onKey })` |
-| ★`src/components/KeyboardPanel.tsx`・★`src/components/keyboard.css` | web の画面 | 初回 | 開くボタン・一覧・切り替え。番号の見た目（`.card-key`） |
+| ★`src/components/KeyboardPanel.tsx`・★`src/components/keyboard.css` | web の画面 | 初回 | 開くボタン・一覧・切り替え。番号の見た目（`.card-face[data-key]::after`。番号は属性で持ち、文字の子要素にしない） |
 | ★`src/card-table-keys.ts` | web の純粋判断 | **遅延**（`CardTable.tsx` だけが読む） | `TableKeyState`・`TableKeyAction`・`tableKeyAction(key, state)`・`TABLE_KEY_ROWS` |
 | ★`src/card-table-key-copy.ts` | web の純粋判断（文言） | **遅延** | 隠しモードの行・理由の文言と `pickSpeech(card, picked)` |
 | `src/components/CardHand.tsx` | web の画面 | 初回 | 任意の `keyHints?: boolean` で番号と `aria-keyshortcuts` |
@@ -187,8 +187,8 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 ### 3.4 RoomPage の配線
 
 - `const [keyboardOn, setKeyboardOn] = useState(() => loadKeyboardEnabled())`。切り替えで `saveKeyboardEnabled` を呼ぶ（書けなくても画面の状態は替える。知らせない）
-- 読み上げ: `const [keyNotice, setKeyNotice] = useState('')`。`<p className="ui-visually-hidden" role="status">{keyNotice}</p>` を `<ErrorNote>` の直後に置く。拒んだときは理由、札を出したときは `votedSpeech(card)`、そのほかの操作では空に戻す。CardTable へも `announce` として渡す
-  - 同じ文が続くと読み直されないことがある（読み上げ器による）。受け入れる（数え方を足すと、文言の正しさを測る試験が複雑になるわりに得が小さい）
+- 読み上げ: `const [keyNotice, setKeyNoticeState] = useState({ text: '', seq: 0 })`（文と通し番号）。`<p className="ui-visually-hidden key-notice" role="status"><span key={keyNotice.seq}>{keyNotice.text}</span></p>` を `<ErrorNote>` の直後に置く。拒んだときは理由、札を出したときは `votedSpeech(card)`、そのほかの操作では空に戻す。CardTable へも同じ `setKeyNotice(text)`（`seq` を 1 足して文を替える）を `announce` として渡す
+  - 同じ文が続くと、DOM が変わらないので読み上げ器はどれも読まない（前の回と同じ札を出す・`R` を 2 回、で再現した。2026-12-07 のレビュー）。押すたびに `seq` が進み、`<span>` が付け直される（見える文は同じ）。隠しモードの `announce` も同じ関数を通るので同じ
 - `useShortcutKeys` は**早い return（ルームなし・入室待ち）より前**で呼ぶ（フックの順を保つ）。`phase` は `snapshot` が無い・ルームが違う・`room-not-found` なら `absent`、`snapshot.table` があれば `table`
 - 操作の割り当ては、ボタンと同じ関数: `vote` → `sync.vote(card)`、`reveal` → `sync.reveal()`、`revote` → `sync.revote()`、`next` → `nextItemRef.current?.()`
 - `nextItemRef`（`useRef<(() => void) | null>(null)`）: `RevealedDock` に渡し、帯は「次のアイテムへ」の `onClick` と同じ関数（点数を送って空へ戻す）を `useEffect` で入れ、外れるときに `null` へ戻す
@@ -200,7 +200,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 
 - 新しい任意の prop `keyboard?: { enabled: boolean; onToggle: () => void; announce: (text: string) => void }`。無ければ聞き手も一覧も番号も無い（既存のテストは変えない）
 - 聞き手は `useShortcutKeys({ enabled: keyboard?.enabled ?? false, onKey })`。`onKey` は `tableKeyAction` の結果を、ボタンと同じ道で行う: `toggle(i)`（読み上げ `pickSpeech`）・`once(() => onExchange(picks))`・`once(() => onExchange([]))`・`once(onDealAgain)`・`once(onClose)`。**`once` を通す**ので、返事を待つ間の 2 回目は送られない（既存の m547・m550 が守る封鎖をキーでも使う）
-- 番号: 選べる手のボタンの中に `<span className="ct-key" aria-hidden="true">{i + 1}</span>`、ボタンに `aria-keyshortcuts={String(i + 1)}`。操作のボタンに `Enter`・`K`・`A`（「このまま／チェンジする」のボタンは `Enter K`）
+- 番号: 選べる手のボタンに `data-key={String(i + 1)}`（CSS の `.ct-pick[data-key]::after` が描く。文字の子要素にしない。札のボタンの `textContent` が変わると、`textContent` で札を見分ける既存の E2E〔`e2e/support/buttons.ts`〕が落ちるため。2026-12-07 のレビュー）と `aria-keyshortcuts={String(i + 1)}`。操作のボタンに `Enter`・`K`・`A`（「このまま／チェンジする」のボタンは `Enter K`）
 - 一覧は `.ct-actions` の後に `<KeyboardPanel rows={TABLE_KEY_ROWS} … />`
 
 ### 3.6 文言（2026-12-07 に `outsideBase` で 31 件すべて base 層に収まると実測）
@@ -339,7 +339,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 
 - 触る: `apps/poker-web/src/components/CardHand.tsx`・★`apps/poker-web/src/components/keyboard.css`・★`apps/poker-web/tests/card-hand-keys.test.tsx`
 - Red:
-  - 「Given 近道が入 / When 手札を描く / Then 10 枚に 1〜9・0 の番号が出て、読み上げからは隠れ、札に近道のキーが付く」（`.card-key` の字・`aria-hidden="true"`・`aria-keyshortcuts`）
+  - 「Given 近道が入 / When 手札を描く / Then 10 枚に 1〜9・0 の番号が出て、読み上げからは隠れ、札に近道のキーが付く」（`.card-face` の `data-key`・`aria-keyshortcuts`。札のボタンの `textContent` は値だけ）
   - 「Given 近道が入 / When 札の読み上げ名を見る / Then 札の値だけで番号を含まない」（`getByRole('button', { name: '5' })` が 1 つ）
   - 「Given 近道が切か指定なし / When 描く / Then 番号も近道のキーも無い」
 - 実装: `keyHints?: boolean`（既定は偽）。番号は `deckKeyHint(i)`。CSS は札の右下（`position: absolute; bottom: 5px; right: 7px`）。字の大きさは隅のピップと同じ `0.6rem` で、同じ行に `/* scale-exempt: 札の隅の番号。左上のピップ（packages/ui の card.css）と同じ大きさ */`。色は `var(--coal-soft)`。`pointer-events: none`

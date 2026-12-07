@@ -146,6 +146,29 @@ describe('見積もりのキーボード操作', () => {
     expect(notice()).toBe(REASON_ALREADY_REVEALED);
   });
 
+  it('Given 開票後 / When R を 2 回押して同じ理由が続く / Then 知らせの要素が付け直され、読み上げ器が 2 回目も読める', () => {
+    const sync = makeSync(snapshot('revealed'));
+    render(<RoomPage roomId={ROOM_ID} sync={sync} />);
+    const region = document.querySelector('.key-notice')!;
+    const seen: Node[] = [];
+    // 読み上げ器は、領域へ足された要素や変わった文を読む。2 回目に何も足されなければ読まれない
+    const observer = new MutationObserver((records) => {
+      for (const record of records) for (const added of record.addedNodes) seen.push(added);
+    });
+    observer.observe(region, { childList: true, subtree: true, characterData: true });
+    press('r');
+    const afterFirst = observer.takeRecords();
+    for (const record of afterFirst) for (const added of record.addedNodes) seen.push(added);
+    expect(notice()).toBe(REASON_ALREADY_REVEALED);
+    const firstCount = seen.length;
+    press('r');
+    for (const record of observer.takeRecords()) for (const added of record.addedNodes) seen.push(added);
+    observer.disconnect();
+    expect(notice()).toBe(REASON_ALREADY_REVEALED);
+    expect(firstCount).toBeGreaterThan(0);
+    expect(seen.length).toBeGreaterThan(firstCount);
+  });
+
   it('Given 接続が切れている / When 5 を押す / Then 何も送らず、接続していないと読み上げる', () => {
     const sync = makeSync(snapshot('voting'), { status: 'closed' as PokerSync['status'] });
     render(<RoomPage roomId={ROOM_ID} sync={sync} />);
