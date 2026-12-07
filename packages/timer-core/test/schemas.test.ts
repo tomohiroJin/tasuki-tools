@@ -795,3 +795,47 @@ describe("時間切れのルールの wire（#742）", () => {
     });
   });
 });
+
+describe("時間を足す命令と snapshot の extension の wire（#742・段 2）", () => {
+  it("Given driverId つきの session.extend / When 検証する / Then 通り、出力に残る", () => {
+    const r = v.safeParse(CommandSchema, { command: "session.extend", driverId: "p_alice" });
+
+    expect(r.success && r.output).toEqual({ command: "session.extend", driverId: "p_alice" });
+  });
+
+  it.each([
+    ["driverId が空", { command: "session.extend", driverId: "" }],
+    ["driverId が無い", { command: "session.extend" }],
+    ["driverId が数", { command: "session.extend", driverId: 1 }],
+  ])("Given %s / When 検証する / Then 落ちる", (_label, cmd) => {
+    expect(v.safeParse(CommandSchema, cmd).success).toBe(false);
+  });
+
+  const ext = { usedThisTurn: 1, secondsThisTurn: 60, totalCount: 2, totalSeconds: 120 };
+
+  it("Given session.extension のある snapshot / When 検証する / Then 通り、出力に残る", () => {
+    const room = validRoom();
+
+    const r = v.safeParse(RoomSchema, { ...room, session: { ...room.session, extension: ext } });
+
+    expect(r.success && r.output.session.extension).toEqual(ext);
+  });
+
+  it("Given session.extension の無い古い snapshot / When 検証する / Then 通り、項目は無いまま", () => {
+    const r = v.safeParse(RoomSchema, validRoom());
+
+    expect(r.success && "extension" in r.output.session).toBe(false);
+  });
+
+  it.each([
+    ["この番の回数が負", { ...ext, usedThisTurn: -1 }],
+    ["この番の秒が負", { ...ext, secondsThisTurn: -1 }],
+    ["回数の合計が負", { ...ext, totalCount: -1 }],
+    ["秒の合計が負", { ...ext, totalSeconds: -1 }],
+    ["回数が小数", { ...ext, usedThisTurn: 0.5 }],
+  ])("Given %s / When 検証する / Then 落ちる", (_label, bad) => {
+    const room = validRoom();
+
+    expect(v.safeParse(RoomSchema, { ...room, session: { ...room.session, extension: bad } }).success).toBe(false);
+  });
+});

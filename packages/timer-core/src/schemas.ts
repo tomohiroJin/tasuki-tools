@@ -227,6 +227,13 @@ const DriverAssignCommand = v.object({
   participantId,
 });
 
+// 時間を足す（#742）。driverId は足す番の運転者の席の識別子（押した人ではない）。
+// 古いサーバーは未知のコマンドとして INVALID_COMMAND で返す（画面は古いサーバーには送らない）。
+const SessionExtendCommand = v.object({
+  command: v.literal("session.extend"),
+  driverId: participantId,
+});
+
 const PresencePingCommand = v.object({
   command: v.literal("presence.ping"),
 });
@@ -266,6 +273,7 @@ export const CommandSchema = v.variant("command", [
   DriverSkipCommand,
   DriverResumeCommand,
   DriverAssignCommand,
+  SessionExtendCommand,
   PresencePingCommand,
   TimePingCommand,
 ]);
@@ -344,6 +352,17 @@ const SessionStateSchema = v.object({
       since: v.nullable(v.number()),
       suggestedAtSwitches: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
       suggestedAtElapsedMs: v.optional(v.nullable(v.pipe(v.number(), v.minValue(0)))),
+    }),
+  ),
+  // #742: 時間切れのルールの回数。**任意にする**（`break` と同じ判断。画面が先に配られる窓で旧サーバーの
+  // snapshot を捨てない）。無ければ画面は、ルールの欄も時間を足す操作も出さない（旧サーバーは足せない）。
+  // 方針は `config.extension` が運ぶ。ここは「この番の回数・秒」と「会の合計」だけ。
+  extension: v.optional(
+    v.object({
+      usedThisTurn: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      secondsThisTurn: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalCount: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalSeconds: v.pipe(v.number(), v.integer(), v.minValue(0)),
     }),
   ),
 });
