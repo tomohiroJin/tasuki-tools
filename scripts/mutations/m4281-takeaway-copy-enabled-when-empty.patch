@@ -1,13 +1,12 @@
 diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
-index 41d8a01e..bd0b3848 100644
+index 5ff422de..af6639ac 100644
 --- a/apps/landing/src/screens/TakeawayPanel.tsx
 +++ b/apps/landing/src/screens/TakeawayPanel.tsx
-@@ -118,7 +118,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
-         onChange={(e) => setTitle(e.target.value)}
-       />
-       <div className="ui-actions">
--        <button type="button" className="ui-button ui-button--secondary" disabled={empty} onClick={() => void copy.copy()}>
-+        <button type="button" className="ui-button ui-button--secondary" onClick={() => void copy.copy()}>
-           {TAKEAWAY_PANEL_TEXT.copy}
-         </button>
-         <button type="button" className="ui-button ui-button--secondary" disabled={empty} onClick={save}>
+@@ -135,7 +135,6 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
+         <button
+           type="button"
+           className="ui-button ui-button--secondary"
+-          disabled={empty}
+           onClick={() => {
+             setCopyPresses((n) => n + 1);
+             void copy.copy();
