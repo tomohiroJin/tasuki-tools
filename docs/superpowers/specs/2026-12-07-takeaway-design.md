@@ -22,7 +22,7 @@
 7. データの扱い（原則 III・XI）
 8. Constitution Check
 9. 実装計画（段とタスク）
-10. 変異の割り振り
+10. 変異の宣言
 11. E2E と実画面で確かめる項目
 12. 検証の時間の見積もり
 13. 足したときに当たらなくなりうる既存の変異・監査
@@ -84,7 +84,7 @@ ID は `TK-<番号>`。テストの名前には番号を入れない（SC029）�
 
 - **TK-1**: 利用者が道具の画面の「持ち帰りに入れる」を押したとき、システムは、同じ画面の「Markdown でコピー」と同じ文字列を、その道具と枠の節として、ルームの持ち帰り箱に入れること
 - **TK-2**: 同じ道具・同じ枠の節が既に箱にあるとき、システムはそれを新しい中身と時刻で置き換え、箱の中の位置を保つこと
-- **TK-3**: 箱に入れたとき、システムは押した画面に「持ち帰りに入れました」を `aria-live="polite"` の要素で出すこと（役割 `status` は名乗らない。画面ごとの既存の知らせが「読み上げの領域は 1 つ」を前提にしているため）
+- **TK-3**: 箱に入れたとき、システムは押した画面に、結果を**ボタンの字そのもの**（「持ち帰りに入れました」）で示し、詳しい案内（「最初の画面で見られます」など）を、常に目に見えない `aria-live="polite"` の領域へ流すこと。流れの中に知らせの要素を出さない（周りのボタン・本文が動くため。#741 の 3 回目の直し）。役割 `status` は名乗らない（画面ごとの既存の知らせが「読み上げの領域は 1 つ」を前提にしているため）
 - **TK-4**: 節が 1 節の上限（16,000 字）か、送る前のバイト数の上限（60KiB）を超えるとき、システムは送らずに「大きすぎて入れられません。コピーで持ち帰ってください」を出すこと
 - **TK-5**: 箱が節の数か全体の字数の上限に達していて入らないとき、システムは箱を変えずに「持ち帰りがいっぱいです。最初の画面で外してから入れてください」を出すこと
 - **TK-6**: 同じ参加者の入れる・外すがレート制限に当たったとき、システムは箱を変えずに「少し待ってから押してください」を出すこと
@@ -136,7 +136,7 @@ ID は `TK-<番号>`。テストの名前には番号を入れない（SC029）�
 | 新しいサーバー ＋ 古い玄関 | `takeaway` フレームが届く。古い玄関の `classifyHubFrame` は契約に合わないフレームを黙って捨てる（`drop`） | 無い（区画が無いだけ） |
 | 新しいサーバー ＋ 古い道具の画面 | 古い画面は `takeaway.put` を送らない。`takeaway.receipt` は送った接続にだけ返るので、古い画面には届かない | 無い |
 | 古いサーバー ＋ 新しい玄関 | `takeaway` フレームが来ないので区画を描かない（TK-19） | 無い |
-| 古いサーバー ＋ 新しい道具の画面 | `takeaway.put` を道具の接続が `INVALID_COMMAND`（poker は `invalid-message`）で拒み、画面の上の失敗の帯に出る。受け取りは返らない。持ち帰りの知らせは「入れています…」のまま待つが、10 秒（`TAKEAWAY_RECEIPT_TIMEOUT_MS`）で「入れられませんでした」に倒れて押し直せる | 押した人に失敗の帯が出て、約 10 秒「入れています…」が出る。**配る順を守れば起きない** |
+| 古いサーバー ＋ 新しい道具の画面 | `takeaway.put` を道具の接続が `INVALID_COMMAND`（poker は `invalid-message`）で拒み、画面の上の失敗の帯に出る。受け取りは返らない。ボタンの字は「入れています…」のまま待つが、10 秒（`TAKEAWAY_RECEIPT_TIMEOUT_MS`）で「入れられませんでした」に倒れて押し直せる | 押した人に失敗の帯が出て、約 10 秒「入れています…」が出る。**配る順を守れば起きない** |
 
 **配る順は標準どおり、同期サーバーが先・画面が後**（`docs/guides/architecture.md`「wire に足す項目は任意」）。
 同期サーバーを含む `timer` を先頭に置き、そのあと `landing` と道具の画面（poker・topic・roulette・agenda・checkin・track・dice）を流す。
@@ -190,11 +190,11 @@ web-kit は room-core・protocol を読めない（`audit-dependency-direction`�
 |---|---|---|
 | `@tasuki/web-kit/sync` | `src/sync/use-takeaway-put.ts`（新） | `useTakeawayPut({ sendIfOpen, encode })`。返すのは `port`（`put(slot, markdown)`・`statusOf(slot)`）と、同期フックが呼ぶ `onReceipt(receipt)`・`onClosed()`。`encode` は道具の側の `takeawayPutCommand`（上限の内なら命令、外なら null） |
 | `@tasuki/web-kit/sync` | `src/sync/use-tool-room-sync.ts`（差し込み） | 任意の `takeaway?: { encode; parseReceipt }` を受け、`parseCall` の隣で受け取りの返事を道具の `parse` より先に見分け、戻り値に `takeaway: TakeawayPort | null` を足す。閉じたら `onClosed` |
-| `@tasuki/web-kit/room` | `src/room/takeaway-put-button.tsx`（新） | `TakeawayPutButton`（`port`・`slot`・`markdown`・`disabled`）。押すと `port.put`。状態の文を `role="status"` で出す。文言は同じファイルの定数 |
+| `@tasuki/web-kit/room` | `src/room/takeaway-put-button.tsx`（新） | `TakeawayPutButton`（`port`・`slot`・`markdown`・`disabled`）。押すと `port.put`。結果は**ボタンの字**で見せ（全部の字を同じ grid のセルに重ね、見せる 1 つ以外は `visibility: hidden`・`aria-hidden`。幅と高さは状態で変わらず、数秒後か次の変化で元の字へ戻る）、詳しい文は常に目に見えない `aria-live="polite"` の領域へ流す（役割 `status` は名乗らない。押すたびに中身を付け直す）。文言は同じファイルの定数（詳しい文 `TAKEAWAY_PUT_TEXT`・ボタンの字 `TAKEAWAY_PUT_LABEL`） |
 | `@tasuki/web-kit/room` | `src/room/takeaway-view.ts`（新） | web-kit が自分で持つ型 `TakeawayPort`・`TakeawayPutStatus`（`idle`・`sending`・`stored`・`too-large`・`full`・`too-soon`・`failed`） |
 | `@tasuki/web-kit/room` | `src/room/index.ts`（差し込み） | 2 行の export |
 
-- 部品のクラスは既存の `ui-button ui-button--secondary` と `ui-note` を使い、新しい CSS を足さない。`scripts/audit-ui-components.mjs` の `SHARED_UI_ENTRIES` に `TakeawayPutButton` を 1 行足す
+- 部品のクラスは既存の `ui-button ui-button--secondary` と `ui-visually-hidden` を使い、新しい CSS を足さない（字を重ねる grid は inline style）。`scripts/audit-ui-components.mjs` の `SHARED_UI_ENTRIES` に `TakeawayPutButton` を 1 行足す
 - 文言は書体の常用の層（base）で測った（§9 の T6 にテストを置く）。**「節」「玄関」「各」は base に無い**（2026-12-07 に `outsideBase` で実測）ので、画面の文言に使わない
 
 ### 4.4 玄関（`apps/landing`）
@@ -230,8 +230,13 @@ function takeawayHeading(dateText: string, title: string): string  // => '# 2026
 /** ダウンロードの名前。'tasuki-takeaway-2026-12-07-1530.md'（ルームのコードは入れない） */
 function takeawayFileName(dateTimeText: string): string
 
-/** 節の見出し（一覧に出す）。最初の空でない行が '## ' で始まればその後ろ、無ければ道具の名前。60 字で切る */
+/** 節の見出し（一覧に出す）。最初の空でない行が '## ' で始まればその後ろ、始まらなければその行そのもの（timer の「セッションまとめ」）。
+ *  空の行しか無ければ道具の名前。checkin だけ、枠（checkin・checkout）で「チェックインの記録」「チェックアウトの記録」に分ける。60 字で切る。
+ *  一覧は道具の名前の隣に並べるので、道具の名前を繰り返さず、全部の枠で見出しが重ならない（テストが 8 道具・9 枠の表で固定する） */
 function sectionLabel(section, toolName): string
+
+/** 節の終わりで開いたままのコードフェンスを、同じ記号・同じ長さの閉じ 1 行で閉じる（CommonMark に沿う。引用・リストの中までは追わない） */
+function closeOpenFence(markdown: string): string
 
 /** その端末でまだ持ち帰っていない節の数。印は `${tool}/${slot}@${putAt}` */
 function pendingCount(sections, taken: ReadonlySet<string>): number
@@ -245,7 +250,7 @@ function takenMarks(sections): Set<string>
 3. **見出しの段**: 各節は 2 段目（`## `）から始まる前提にする。いまの道具の出力は timer を除いて `## ` で始まる（§6.1）。**最初の空でない行が `## ` で始まらない節は、前に `## <道具の名前>` と空行を足す**（timer の「セッションまとめ」がこれに当たる）。節の中の `#` の段は書き換えない（節を作る側の責任。お題の本文は topic の節を作る関数が下げる。§6.1）
 4. **区切り**: 節の末尾の空白と改行を落とし、題の後と節の間に空行 1 つ。全文の末尾に改行 1 つ
 5. **空のとき**: 節が 0 なら `''`
-6. 中身の文字は**逃がさない・書き換えない**（貼る先で Markdown として読まれる文字列であり、画面では描かない）
+6. 中身の文字は**逃がさない・書き換えない**（貼る先で Markdown として読まれる文字列であり、画面では描かない）。**ただし、節の終わりで開いたままのコードフェンスだけは閉じる**（topic の本文が ```` ```js ```` で終わると、後ろの節の `## …` が全部コードの中になるため。どの道具の節でも、玄関が節ごとに閉じる）
 
 例（checkin・poker・agenda・timer の順に入れた箱）:
 
@@ -430,7 +435,7 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
   - `Given 知らない result の受け取り / Then failed`
   - `Given sending の枠 / When 接続が閉じる / Then failed`
   - `useToolRoomSync`: `Given takeaway の見分けを渡した / When 受け取りの返事が届く / Then 道具の parse へ渡さず 同期の告知（syncStale）を変えない`
-  - 部品: 押すと `port.put(slot, markdown)`・`disabled` なら押せない・状態ごとの文が `role="status"` に出る
+  - 部品: 押すと `port.put(slot, markdown)`・`disabled` なら押せない・状態ごとにボタンの字が替わり（幅と高さは同じ）、詳しい文が目に見えない `aria-live` の領域に出る（役割 `status` は名乗らない）
   - 書体: 部品の文言（§2 の TK-3〜TK-7 の文と「持ち帰りに入れる」「入れています…」）が `outsideBase` で空
 - 実装: §4.3。文言の定数は部品のファイルに置く
 - 検査: `pnpm -C /home/vscode/wt/741/packages/web-kit test`・`typecheck`・`lint`
@@ -510,64 +515,110 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
 - シナリオは §11
 - コミットの題: `test(e2e): cover the takeaway box across tools (#741)`
 
-## 10. 変異の割り振り（帯 4230〜4319）
+## 10. 変異の宣言（帯 4230〜4319 と、レビューで足した 4440〜4459）
 
-| ID | pkg | 壊し方 | 守るテスト |
+宣言（`scripts/lib/mutation-declarations/`）から作った表（#741 の 3 回目の直しで、実物と全行を突き合わせた。件数は 97）。
+番号は帯の中で実装役が決めたので、最初の割り振りの案とは違う。壊し方の正本は宣言の `label` とパッチ。
+
+| ID | pkg | 壊し方（宣言の label） | 守るテスト |
 |---|---|---|---|
-| 4230 | packages/room-core | 入れ直しで位置を保たず末尾へ移す | `tests/takeaway.test.ts` |
-| 4231 | packages/room-core | 同じ道具の別の枠を上書きする（鍵を道具だけにする） | 同上 |
-| 4232 | packages/room-core | 節の数の上限を `>` と `>=` で取り違える（1 つずれ） | 同上 |
-| 4233 | packages/room-core | 合計の上限を入れ直しで数えない | 同上 |
-| 4234 | packages/room-core | 送る前のバイト数の検めを外す | 同上 |
-| 4235 | packages/room-core | `takeaway.put` を非 strict にする | 同上 |
-| 4236 | packages/room-core | 枠の綴りの規則を外す | 同上 |
-| 4237 | packages/room-core | `HUB_COMMAND_NAMES` から `takeaway.remove` を落とす（道具の接続が外せる） | `tests/wire.test.ts` |
-| 4240 | apps/tasuki-sync | 破棄で箱を捨てない | `test/destroy-room.test.ts` |
-| 4241 | apps/tasuki-sync | `claim` が字の無い本文も解析する（偽物の数で検出） | `test/takeaway-handlers.test.ts` |
-| 4242 | apps/tasuki-sync | 読めない JSON で真を返す（`INVALID_JSON` が返らない） | 同上 |
-| 4243 | apps/tasuki-sync | 道具を問わずに在席を引く（`findRoomByConnId`） | 同上 |
-| 4244 | apps/tasuki-sync | 受け取りの返事をハブの全接続へ送る | 同上 |
-| 4245 | apps/tasuki-sync | 箱を送った接続にだけ配る（ハブへ配らない） | 同上 |
-| 4246 | apps/tasuki-sync | レート制限を掛けない | 同上 |
-| 4247 | apps/tasuki-sync | レート制限の鍵からルームを落とす（参加者 ID だけ） | 同上 |
-| 4248 | apps/tasuki-sync | `full` でも保管する | 同上 |
-| 4249 | apps/tasuki-sync | 外す枠が無いとき箱の全体を返す | `test/hub-takeaway.test.ts` |
-| 4250 | apps/tasuki-sync | 参加の後に箱を送らない | 同上 |
-| 4251 | apps/tasuki-sync | 外すで道具の綴りの実在を見ない | 同上 |
-| 4252 | apps/tasuki-sync | 受け口が `claim` の真でも渡す先を呼ぶ | `test/ws/tool-channel.test.ts` |
-| 4253 | apps/tasuki-sync | 受け口が大きさの上限の前に `claim` を呼ぶ | 同上 |
-| 4254 | apps/tasuki-sync | poker の受け口に `claim` を渡さない | `test/live-ws.takeaway.test.ts` |
-| 4255 | apps/tasuki-sync | timer の受け口に `claim` を渡さない | 同上 |
-| 4256 | apps/tasuki-sync | ハブの受け口にも `claim` を渡す（ハブから入れられる） | 同上 |
-| 4440 | apps/tasuki-sync | 外す枠が無い空振りで枠を使わない（#741 のレビュー・追加の帯 4440〜4459） | `test/hub-takeaway.test.ts` |
-| 4441 | apps/tasuki-sync | `clearRoom`（破棄で箱を捨てる処理）を何もしない形にする（本番の配線の live の試験で守る） | `test/live-ws.takeaway.test.ts` |
-| 4442 | apps/tasuki-sync | ルーム全体の上限（64,000 字）を倍にする（箱のフレームの最悪の値の試験で守る） | `test/takeaway-handlers.test.ts` |
-| 4260 | packages/web-kit | `sendIfOpen` でなく溜める `send` で送る | `tests/use-takeaway-put.test.ts` |
-| 4261 | packages/web-kit | `encode` が null でも送る | 同上 |
-| 4262 | packages/web-kit | 受け取りの返事で全部の枠を替える | 同上 |
-| 4263 | packages/web-kit | 閉じても `sending` のまま | 同上 |
-| 4264 | packages/web-kit | 知らない `result` を `stored` にする | 同上 |
-| 4265 | packages/web-kit | `useToolRoomSync` が受け取りの返事を道具の `parse` へ渡す | `tests/use-tool-room-sync.test.ts` |
-| 4266 | packages/web-kit | 部品が `disabled` を無視する | `tests/takeaway-put-button.test.tsx` |
-| 4443 | packages/web-kit | 返事の時間切れの予約をしない（#741 のレビュー） | `tests/use-takeaway-put.test.ts` |
-| 4444 | packages/web-kit | 入れ直したとき、前の送信の時間切れの予約を外さない | 同上 |
-| 4270 | apps/landing | 見出しの無い節に道具の名前を足さない | `tests/hub/takeaway-markdown.test.ts` |
-| 4271 | apps/landing | 題の改行を残す | 同上 |
-| 4272 | apps/landing | 空の題で「会のまとめ」を出さない | 同上 |
-| 4273 | apps/landing | 節の間の空行を落とす | 同上 |
-| 4274 | apps/landing | 「まだ」の印から `putAt` を落とす（入れ直しを数えない） | 同上 |
-| 4275 | apps/landing | 節が 0 でも題を返す | 同上 |
-| 4276 | apps/landing | `classifyHubFrame` が `takeaway` を見分けない | `tests/hub/hub-frames.test.ts` |
-| 4280 | apps/landing | 箱を受け取る前から区画を描く | `tests/takeaway-panel.test.tsx` |
-| 4281 | apps/landing | 空の箱でコピーを押せる | 同上 |
-| 4282 | apps/landing | コピーの失敗でも数を 0 にする | 同上 |
-| 4283 | apps/landing | 保存で数を 0 にしない | 同上 |
-| 4284 | apps/landing | 全文を `textarea` でなく要素として描く | 同上 |
-| 4285 | apps/landing | 外すで道具の綴りと枠を取り違える | `tests/hub/hub-takeaway.test.tsx` |
-| 4286 | apps/landing | 閉じた接続でも外すを溜める | 同上 |
-| 4287 | apps/landing | 箱のフレームで同期の状態（呼びかけ・お題）を消す | 同上 |
-| 4290〜4314 | 各道具の web | 道具ごとに 3 本（T14 の topic は 4 本）: 枠の綴りの取り違え・コピーと違う文字列を送る・端末の記録の画面にも描く、のうち道具に合うもの。T10 は匿名の回で名前を入れる、T13 は伏せた出目を入れる、T14 は本文の見出しを下げない、T15・T16 は受け取りの返事を契約の後で見分ける | 各タスクのテスト |
-| 4315〜4319 | 予備 | レビューで見つかった欠けを塞ぐ変異 | — |
+| 4230 | packages/room-core | 持ち帰り箱の入れ直しが位置を保たず、節を末尾へ移す | `tests/takeaway.test.ts` |
+| 4231 | packages/room-core | 持ち帰り箱の節の鍵を道具だけにする（同じ道具の別の枠を上書きする） | `tests/takeaway.test.ts` |
+| 4232 | packages/room-core | 持ち帰り箱の節の数の上限の比較を 1 つずらす（>= を > にする） | `tests/takeaway.test.ts` |
+| 4233 | packages/room-core | 持ち帰り箱の合計字数の上限を、入れ直しでは数えない | `tests/takeaway.test.ts` |
+| 4234 | packages/room-core | 持ち帰りの送る前のバイト数の検めを外す | `tests/takeaway.test.ts` |
+| 4235 | packages/room-core | 持ち帰りの節を入れるコマンド（takeaway.put）のスキーマを strict でない v.object にする | `tests/takeaway.test.ts` |
+| 4236 | packages/room-core | 持ち帰りの枠の綴りの規則（小文字ではじまる 24 字以内の英数とハイフン）を外す | `tests/takeaway.test.ts` |
+| 4237 | packages/room-core | HUB_COMMAND_NAMES から takeaway.remove を落とす（道具の接続が節を外せる） | `tests/wire.test.ts` |
+| 4240 | apps/tasuki-sync | ルームの破棄で持ち帰り箱を捨てない | `test/destroy-room.test.ts` |
+| 4241 | apps/tasuki-sync | 持ち帰りの claim が、本文に takeaway.put の字が無くても JSON を解析する | `test/takeaway-handlers.test.ts` |
+| 4242 | apps/tasuki-sync | 持ち帰りの claim が、読めない JSON でも真を返す（INVALID_JSON が返らない） | `test/takeaway-handlers.test.ts` |
+| 4243 | apps/tasuki-sync | 持ち帰りの claim が、受け口の道具として在席しているかを見ずに、接続のいるルームを引く | `test/takeaway-handlers.test.ts` |
+| 4244 | apps/tasuki-sync | 持ち帰りの入れた結果（takeaway.receipt）を、送った接続でなくハブの全接続へ送る | `test/takeaway-handlers.test.ts` |
+| 4245 | apps/tasuki-sync | 持ち帰りの箱の中身を、ハブの接続へ配らない | `test/takeaway-handlers.test.ts` |
+| 4246 | apps/tasuki-sync | 持ち帰りの入れるに、レート制限を掛けない | `test/takeaway-handlers.test.ts` |
+| 4247 | apps/tasuki-sync | 持ち帰りのレート制限の鍵から、ルームコードを落とす（参加者 ID だけにする） | `test/takeaway-handlers.test.ts` |
+| 4248 | apps/tasuki-sync | 持ち帰りの箱がいっぱい（full）でも、節を保管してしまう | `test/takeaway-handlers.test.ts` |
+| 4249 | apps/tasuki-sync | 持ち帰りの外すで、外す節が無いとき、送った接続に箱の全体を返す | `test/hub-takeaway.test.ts` |
+| 4250 | apps/tasuki-sync | ハブからの参加の後に、いまの持ち帰りの箱を送らない | `test/hub-takeaway.test.ts` |
+| 4251 | apps/tasuki-sync | 持ち帰りの外すで、道具の綴りが実在するかを見ない | `test/hub-takeaway.test.ts` |
+| 4252 | apps/tasuki-sync | 受け口が、claim が真でも渡す先（道具の処理）を呼ぶ | `test/ws/tool-channel.test.ts` |
+| 4253 | apps/tasuki-sync | 受け口が、大きさの上限の前に claim を呼ぶ | `test/ws/tool-channel.test.ts` |
+| 4254 | apps/tasuki-sync | poker の受け口に claim を渡さない | `test/live-ws.takeaway.test.ts` |
+| 4255 | apps/tasuki-sync | timer の受け口に claim を渡さない | `test/live-ws.takeaway.test.ts` |
+| 4256 | apps/tasuki-sync | ハブの受け口にも claim を渡す（ハブの接続から節を入れられる） | `test/live-ws.takeaway.test.ts` |
+| 4260 | packages/web-kit | 命令を作れない（上限の外）のに送ろうとする | `tests/use-takeaway-put.test.ts` |
+| 4261 | packages/web-kit | 知らない結果の受け取りを「入れた」にする | `tests/use-takeaway-put.test.ts` |
+| 4262 | packages/web-kit | 返事を待っていない枠にも受け取りで状態を作る | `tests/use-takeaway-put.test.ts` |
+| 4263 | packages/web-kit | 接続が閉じても返事待ちの枠を失敗にしない | `tests/use-takeaway-put.test.ts` |
+| 4264 | packages/web-kit | 持ち帰りの受け取りを、道具のフレームとしても解析に回す | `tests/use-tool-room-sync.test.ts` |
+| 4265 | packages/web-kit | 送っている間もボタンを押せる | `tests/takeaway-put-button.test.tsx` |
+| 4266 | packages/web-kit | 入れた後の文から、見られる場所の案内を外す | `tests/takeaway-put-button.test.tsx` |
+| 4270 | apps/landing | 見出しの無い節（timer の形）に道具の名前の見出しを足さない | `tests/hub/takeaway-markdown.test.ts` |
+| 4271 | apps/landing | 節と節の間を空行にせず改行 1 つで繋ぐ | `tests/hub/takeaway-markdown.test.ts` |
+| 4272 | apps/landing | 題が空のとき「会のまとめ」を入れない | `tests/hub/takeaway-markdown.test.ts` |
+| 4273 | apps/landing | 題の中の改行を空白に替えない | `tests/hub/takeaway-markdown.test.ts` |
+| 4274 | apps/landing | 「まだ持ち帰っていない」の印に入れた時刻を含めない | `tests/hub/takeaway-markdown.test.ts` |
+| 4275 | apps/landing | ハブの受信の見分けから takeaway の枝を外す | `tests/hub/hub-frames.test.ts` |
+| 4276 | apps/landing | 外す命令で道具の綴りと枠を取り違える | `tests/hub/hub-commands.test.ts` |
+| 4280 | apps/landing | 箱を受け取っていないのに区画を描く | `tests/takeaway-panel.test.tsx` |
+| 4281 | apps/landing | 箱が空でもまとめてコピーを押せる | `tests/takeaway-panel.test.tsx` |
+| 4282 | apps/landing | 全文の欄を読むだけにしない | `tests/takeaway-panel.test.tsx` |
+| 4283 | apps/landing | 保存しても「まだ持ち帰っていない数」が減らない | `tests/takeaway-panel.test.tsx` |
+| 4284 | apps/landing | コピーに失敗しても「持ち帰った」とする | `tests/takeaway-panel.test.tsx` |
+| 4285 | apps/landing | 外す命令が送れなくても失敗の文を出さない | `tests/takeaway-panel.test.tsx` |
+| 4286 | apps/landing | 題の欄の値を全文に入れない | `tests/takeaway-panel.test.tsx` |
+| 4287 | apps/landing | 同期フックが箱のフレームを受けても状態にしない | `tests/hub/hub-takeaway.test.tsx` |
+| 4288 | apps/landing | 全文の欄の字の大きさを 16px 未満の段にする | `tests/takeaway-panel.test.tsx` |
+| 4290 | apps/agenda-web | 持ち帰りに入れるの枠の綴りを summary でなく別の綴りにする | `tests/takeaway.test.tsx` |
+| 4291 | apps/agenda-web | 持ち帰りに入れる文字列をコピーと違うもの（末尾に改行を足したもの）にする | `tests/takeaway.test.tsx` |
+| 4292 | apps/agenda-web | 持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる） | `tests/takeaway.test.tsx` |
+| 4293 | apps/checkin-web | 持ち帰りに入れるの枠を、やり方の側によらず checkin に固定する | `tests/takeaway.test.tsx` |
+| 4294 | apps/checkin-web | 持ち帰りに入れる文字列を、匿名の回でも名前つきの回として作る | `tests/takeaway.test.tsx` |
+| 4295 | apps/checkin-web | 持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる） | `tests/takeaway.test.tsx` |
+| 4296 | apps/roulette-web | 持ち帰りに入れるの枠の綴りを result でなく別の綴りにする | `tests/takeaway.test.tsx` |
+| 4297 | apps/roulette-web | 持ち帰りに入れる文字列をコピーと違うもの（末尾に改行を足したもの）にする | `tests/takeaway.test.tsx` |
+| 4298 | apps/roulette-web | 持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる） | `tests/takeaway.test.tsx` |
+| 4299 | apps/track-web | 持ち帰りに入れるの枠の綴りを breakdown でなく別の綴りにする | `tests/takeaway.test.tsx` |
+| 4300 | apps/track-web | 記録が無くても持ち帰りに入れるを押せる | `tests/takeaway.test.tsx` |
+| 4301 | apps/track-web | 持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる） | `tests/takeaway.test.tsx` |
+| 4302 | apps/dice-web | 持ち帰りに入れるの枠の綴りを log でなく別の綴りにする | `tests/takeaway.test.tsx` |
+| 4303 | apps/dice-web | 見える行が無くても持ち帰りに入れるを押せる | `tests/takeaway.test.tsx` |
+| 4304 | apps/dice-web | 持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる） | `tests/takeaway.test.tsx` |
+| 4305 | apps/topic-web | 場のお題の Markdown で、本文の見出しを 3 段でなく 2 段しか下げない | `tests/topic-markdown.test.ts` |
+| 4306 | apps/topic-web | 場のお題の Markdown で、フェンスコードの開きを覚えない（コードの中の # の行も見出しとして下げる） | `tests/topic-markdown.test.ts` |
+| 4307 | apps/topic-web | 持ち帰りに入れるの枠の綴りを topic でなく別の綴りにする | `tests/takeaway.test.tsx` |
+| 4308 | apps/topic-web | 持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる） | `tests/takeaway.test.tsx` |
+| 4309 | apps/timer-web | 持ち帰りの受け取りを timer の契約より先に見分けない | `test/sync/dispatch-takeaway.test.ts`、`test/ui/takeaway.test.tsx` |
+| 4310 | apps/timer-web | 接続が閉じても、返事を待つ持ち帰りを失敗にしない | `test/ui/takeaway.test.tsx` |
+| 4311 | apps/timer-web | セッションのまとめを session 以外の枠で持ち帰りに入れる | `test/ui/takeaway.test.tsx` |
+| 4312 | apps/poker-web | 見積もりの記録を estimates 以外の枠で持ち帰りに入れる | `tests/takeaway.test.tsx` |
+| 4313 | apps/poker-web | 接続が閉じても、返事を待つ持ち帰りを失敗にしない | `tests/takeaway.test.tsx` |
+| 4314 | apps/poker-web | 持ち帰りの受け取りを poker の契約より先に見分けない | `tests/takeaway.test.tsx` |
+| 4315 | apps/topic-web | 場のお題の Markdown で、題の Markdown の記号を逃がさない | `tests/topic-markdown.test.ts` |
+| 4316 | packages/web-kit | 持ち帰りの知らせに role=status を付ける | `tests/takeaway-put-button.test.tsx` |
+| 4317 | packages/web-kit | 持ち帰りの読み上げの領域を、目に見える作りにして流れへ戻す | `tests/takeaway-put-button.test.tsx` |
+| 4318 | apps/poker-web | 足の記録の持ち帰りに入れるを、シートが出るとき（4 件以上）だけにする | `tests/takeaway.test.tsx` |
+| 4319 | apps/dice-web | 持ち帰りに入れるを CSV のボタンより後ろに置く | `tests/takeaway.test.tsx` |
+| 4440 | apps/tasuki-sync | 持ち帰りの外すで、外す節が無い（空振り）とき、枠を使わない | `test/hub-takeaway.test.ts` |
+| 4441 | apps/tasuki-sync | 持ち帰りの clearRoom（ルームの破棄で箱を捨てる処理そのもの）を何もしない形にする | `test/live-ws.takeaway.test.ts` |
+| 4442 | apps/tasuki-sync | 持ち帰り箱のルーム全体の上限（64,000 字）を倍にする | `test/takeaway-handlers.test.ts` |
+| 4443 | packages/web-kit | 持ち帰りに入れる同期の部品が、返事の時間切れの予約をしない | `tests/use-takeaway-put.test.ts` |
+| 4444 | packages/web-kit | 持ち帰りに入れ直したとき、前の送信の時間切れの予約を外さない | `tests/use-takeaway-put.test.ts` |
+| 4445 | packages/web-kit | 持ち帰りのボタンの結果の字を重ねず、状態で幅が変わる | `tests/takeaway-put-button.test.tsx` |
+| 4446 | packages/web-kit | 持ち帰りの失敗が続いても、読み上げの中身を付け直さない | `tests/takeaway-put-button.test.tsx` |
+| 4447 | packages/web-kit | 持ち帰りの結果が続いたとき、押し直しをボタンの字に出さない | `tests/takeaway-put-button.test.tsx` |
+| 4448 | packages/web-kit | 持ち帰りのボタンの見せない字を、読み上げから隠さない | `tests/takeaway-put-button.test.tsx` |
+| 4449 | packages/web-kit | 持ち帰りの結果の字が、いつまでも元に戻らない | `tests/takeaway-put-button.test.tsx` |
+| 4450 | apps/poker-web | 足の記録の持ち帰りに入れるを、札の外の別の行でなく札の中へ戻す | `tests/takeaway.test.tsx` |
+| 4451 | apps/landing | 持ち帰りの節の見出しを、文字でなく HTML として描く（dangerouslySetInnerHTML） | `tests/takeaway-panel.test.tsx` |
+| 4452 | apps/landing | 持ち帰りの節の見出しの言い換えが枠を見ず、チェックアウトもチェックインの見出しになる | `tests/hub/takeaway-markdown.test.ts` |
+| 4453 | apps/landing | 持ち帰りの節の見出しで、## の無い 1 行目を使わず道具の名前にする（timer の同語反復） | `tests/hub/takeaway-markdown.test.ts`、`tests/takeaway-panel.test.tsx` |
+| 4454 | apps/landing | 持ち帰りの全文で、節の終わりの開いたままのコードフェンスを閉じない | `tests/hub/takeaway-markdown.test.ts` |
+| 4455 | apps/landing | 持ち帰りのフェンスの閉じを、開きより短い並びでも閉じとして数える | `tests/hub/takeaway-markdown.test.ts` |
+| 4456 | apps/landing | 持ち帰りの「外す」の読み上げ名を節ごとに分けず、どれも「外す」にする | `tests/takeaway-panel.test.tsx` |
+| 4457 | apps/landing | 持ち帰りの項目を、格子でなく折り返す flex に戻す | `tests/takeaway-panel.test.tsx` |
+| 4458 | apps/landing | 持ち帰りのコピーの失敗の領域が aria-live を持たない | `tests/takeaway-panel.test.tsx` |
 
 段 4 の ID は道具のタスクの表の帯の中で、実装役が 1 本ずつ決める（ラベル・パッチの名前は `docs/guides/procedures/mutations.md` の形）。
 
@@ -659,4 +710,4 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
 2. **計画の置き場**: 指示どおり設計と計画をこの 1 つの文書（`docs/superpowers/specs/`）に置いた。`docs/guides/plan-writing.md` は実装計画を `docs/superpowers/plans/` に置き、検査 `audit-plan-gate` がそちらの Constitution Check を見る。計画を plans へ分けるなら、§8〜§13 を移す
 3. **PR の分け方**: 段 1〜3 と段 4 の 8 つの道具を 1 本にすると差分が大きい（変異 50 本ほど）。案は「段 1〜3 で 1 本・段 4 で 1 本」の 2 本。段 1 だけで配っても画面は変わらない（wire は任意）
 4. **ADR の番号**: 0040 を使った。並行の #738・#739 が新しい ADR を足すなら、後からマージする側が付け直す
-5. **入れたときに「最初の画面で見られます」と案内するか**: 道具の画面に玄関への道は既にある（戻るのリンク）。知らせの文は「持ち帰りに入れました」だけにした。足すなら T6 の文言で決める
+5. **入れたときに「最初の画面で見られます」と案内するか**: 道具の画面に玄関への道は既にある（戻るのリンク）。見える字は「持ち帰りに入れました」だけにし、「最初の画面で見られます」は読み上げの文（`TAKEAWAY_PUT_TEXT.stored`）に入れた（変異 4266 が守る）
