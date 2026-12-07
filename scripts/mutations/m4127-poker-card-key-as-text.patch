@@ -1,0 +1,11 @@
+diff --git a/apps/poker-web/src/components/CardHand.tsx b/apps/poker-web/src/components/CardHand.tsx
+--- a/apps/poker-web/src/components/CardHand.tsx
++++ b/apps/poker-web/src/components/CardHand.tsx
+@@ -39,6 +39,7 @@ export function CardHand({ selected, onSelect, disabled, keyHints = false }: Pro
+             <span className="card-face" data-key={hint ?? undefined}>
+               {label}
+             </span>
++            {hint !== null && <span className="card-key">{hint}</span>}
+           </button>
+         );
+       })}

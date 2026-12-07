@@ -1319,4 +1319,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-table-keyboard.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743。Enter を続けて押すと、返事を待たずに 2 回送られ、「1 回だけです」のエラーが出る。",
   },
+  {
+    id: 4127,
+    label: "見積もりの札の番号を文字の子要素として足す",
+    patch: "m4127-poker-card-key-as-text.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-hand-keys.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743 のレビュー。札の textContent が番号つきになり、textContent で札を見分ける検査（Tab で札に届くか）が落ちる。",
+  },
+  {
+    id: 4128,
+    label: "隠しモードの手の番号を文字の子要素として足す",
+    patch: "m4128-poker-table-key-as-text.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keyboard.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743 のレビュー。手のカードのボタンの textContent が番号つきになり、textContent で見分ける検査が落ちる。",
+  },
 ];
