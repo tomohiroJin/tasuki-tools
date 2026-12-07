@@ -811,9 +811,9 @@ S1（見知らぬ第三者の入室）と S9（権限のなりすまし）は変
   **揮発のみ**（ルームの破棄で消える）・**最大 50 件**・サーバーのログへは出さない・配信はする。端末側の記録は第 1 段では持たない
 - **持ち出し**: ログの Markdown のコピーは端末内で完結し、その端末に見えている内容だけを書き出す（他人の伏せた出目は入らない）。貼り付け先は利用者が選ぶ
 
-## 追記（2026-12-07・#741） — 持ち帰り箱の節をデータ分類に置き、コマンドが脅威表の射程に入る（Proposed）
+## 追記（2026-12-07・#741） — 持ち帰り箱の節をデータ分類に置き、コマンドが脅威表の射程に入る（Accepted）
 
-> この追記は [`docs/adr/0040`](./0040-takeaway-box.md) と一緒に採択を待つ（Proposed）。設計は [`docs/superpowers/specs/2026-12-07-takeaway-design.md`](../superpowers/specs/2026-12-07-takeaway-design.md)。
+> この追記は [`docs/adr/0040`](./0040-takeaway-box.md) と一緒に、利用者が採択した（Accepted・2026-12-08）。設計は [`docs/superpowers/specs/2026-12-07-takeaway-design.md`](../superpowers/specs/2026-12-07-takeaway-design.md)。
 
 [#741](https://github.com/tomohiroJin/tasuki-tools/issues/741) で、ルームに揮発の「持ち帰り箱」が加わる。道具の画面が、利用者の押したときに Markdown の節を預け、玄関が 1 本にまとめる。
 脅威表の行は増やさず、既存の行の射程に新しいコマンドが入ることと、預かる値の分類を記録する。決定は [`docs/adr/0040`](./0040-takeaway-box.md)。
