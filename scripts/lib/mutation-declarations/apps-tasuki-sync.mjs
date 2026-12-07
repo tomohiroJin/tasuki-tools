@@ -19,6 +19,7 @@ import {
   RESERVED_3830_3899,
   RESERVED_4040_4059,
   RESERVED_4230_4319,
+  RESERVED_4440_4459,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -1741,11 +1742,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4249,
-    label: "持ち帰りの外すで、外す節が無いとき、送った接続に何も返さない",
-    patch: "m4249-takeaway-remove-missing-sends-nothing.patch",
+    label: "持ち帰りの外すで、外す節が無いとき、送った接続に箱の全体を返す",
+    patch: "m4249-takeaway-remove-missing-sends-box.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/hub-takeaway.test.ts"],
-    note: RESERVED_4230_4319 + " " + "#741。ほかの玄関が先に外していたとき、押した玄関の表示が古い箱のまま直らない。",
+    note: RESERVED_4230_4319 + " " + "#741 のレビュー。存在しない節を外す要求を連打すると、毎回箱の全体（最大約 384KB）が返り、1,000 回で 6,400 万字級の返事になる（当初は「何も返さない」を守る変異だった。空振りは何も返さない形に直した）。",
   },
   {
     id: 4250,
@@ -1802,5 +1803,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.takeaway.test.ts"],
     note: RESERVED_4230_4319 + " " + "#741。入れるのは道具の画面だけ、が崩れ、玄関から道具の名前を騙って節を入れる経路ができる。",
+  },
+  {
+    id: 4440,
+    label: "持ち帰りの外すで、外す節が無い（空振り）とき、枠を使わない",
+    patch: "m4440-takeaway-remove-missing-no-consume.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/hub-takeaway.test.ts"],
+    note: RESERVED_4440_4459 + " " + "#741 のレビュー。存在しない節を外す要求が枠を使わず、連打の歯止めが空振りに効かない。",
   },
 ];

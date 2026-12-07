@@ -116,15 +116,48 @@ describe("ハブの takeaway.remove", () => {
     expect(h.takeaways.get(ROOM)).toHaveLength(2);
   });
 
-  it("Given 無い枠 / When 外す / Then 箱は変わらず 送った接続にだけ箱を 1 通返す", async () => {
+  it("Given 無い枠 / When 外す / Then 箱は変わらず 何も返さない（箱の全体を返さない・#741 のレビュー）", async () => {
     const h = setup();
 
     await h.remove("a-hub", "poker", "nothing");
 
     expect(h.takeaways.get(ROOM)).toHaveLength(2);
-    expect(h.sent).toHaveLength(1);
-    expect(h.sent[0]?.connIds).toEqual(["a-hub"]);
-    expect(h.sent[0]?.frame).toMatchObject({ type: "takeaway" });
+    expect(h.sent).toEqual([]);
+  });
+
+  it("Given 無い枠 / When 容量の数だけ外して もう一度 実在の節を外す / Then 空振りも枠を使うので歯止めのエラーになり 箱は変わらない", async () => {
+    const h = setup();
+    for (let i = 0; i < TAKEAWAY_PUT_CAPACITY; i += 1) await h.remove("a-hub", "poker", "nothing");
+
+    await h.remove("a-hub", "poker", "estimates");
+
+    expect(h.sent).toEqual([
+      { connIds: ["a-hub"], frame: { type: "error", code: "TAKEAWAY_TOO_SOON", message: expect.any(String) } },
+    ]);
+    expect(h.takeaways.get(ROOM)).toHaveLength(2);
+  });
+
+  it("Given 上限いっぱいの大きな箱 / When 無い枠を 1,000 回外す / Then 返る通数は容量を引いた数で、どの返事も箱の大きさに依らない小ささ", async () => {
+    const h = setup({ seeded: false });
+    const big = "あ".repeat(16_000);
+    h.takeaways.put(ROOM, [
+      { tool: "poker", slot: "estimates", markdown: big, putAt: 1 },
+      { tool: "timer", slot: "session", markdown: big, putAt: 2 },
+      { tool: "topic", slot: "topic", markdown: big, putAt: 3 },
+      { tool: "agenda", slot: "summary", markdown: big, putAt: 4 },
+    ]);
+
+    for (let i = 0; i < 1_000; i += 1) await h.remove("a-hub", "poker", "nothing");
+
+    const bytes = h.sent.reduce((sum, s) => sum + JSON.stringify(s.frame).length, 0);
+    // 実測の控え: 直す前は箱の全体を毎回返して 1,000 通・合計 64,265,000 字。直した後は 990 通・合計 71,280 字（1 通 72 字）。
+    expect(h.sent).toHaveLength(1_000 - TAKEAWAY_PUT_CAPACITY);
+    for (const s of h.sent) {
+      expect(s.connIds).toEqual(["a-hub"]);
+      expect(s.frame).toMatchObject({ type: "error", code: "TAKEAWAY_TOO_SOON" });
+      expect(JSON.stringify(s.frame).length).toBeLessThan(200);
+    }
+    expect(bytes).toBeLessThan(200 * 1_000);
   });
 
   it("Given 知らない道具の綴り / When 外す / Then INVALID_COMMAND を返し 箱は変わらない", async () => {

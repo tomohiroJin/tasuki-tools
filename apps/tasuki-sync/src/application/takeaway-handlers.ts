@@ -21,7 +21,8 @@
  * ## 歯止め
  *
  * 1 回の入れるで、ハブの全接続へ最大 192KB を配る（増幅）ので、ルームと参加者ごとのトークンバケツを掛ける。
- * 判定 → 処理 → **箱が変わったときだけ**消費する（invalid・full・not-in-room の拒みは枠を減らさない）。
+ * 判定 → 処理 → 消費する。**入れる**は箱が変わったときだけ（invalid・too-large・full・not-in-room の拒みは小さな返事 1 通で、
+ * 箱を配らないので枠を減らさない）。**外す**は箱が変わらない空振りでも消費する（返事は無いが、連打で判定と探す手間を稼がせない）。
  * 参加の総当たり用・ダイスの振りとは別のインスタンスを受け取る（意味が違い、枠を食い合う）。
  */
 import * as v from "valibot";
@@ -86,7 +87,7 @@ export interface TakeawayHandlers {
    * @param tool 受け口が宣言する道具の綴り（接続の宣言と一致していなければ `not-in-room`）。
    */
   claim(connId: string, tool: string, text: string): boolean;
-  /** ハブの接続からの `takeaway.remove`。節を外してハブの接続すべてへ箱を配る（無ければ送った接続にだけ 1 通）。 */
+  /** ハブの接続からの `takeaway.remove`。節を外してハブの接続すべてへ箱を配る（無ければ何も返さない。空振りも枠を使う）。 */
   handleRemove(connId: string, cmd: Extract<HubCommand, { command: "takeaway.remove" }>): void;
   /** ハブの接続へ、いまの箱を 1 通送る（作成・参加の後。空なら空の並び）。 */
   sendCurrent(connId: string, roomCode: string): void;
@@ -194,8 +195,9 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
       const box = takeaways.get(room.code);
       const next = removeSection(box, cmd.tool, cmd.slot);
       if (next === box) {
-        // 外す節が無い。送った接続にだけ、いまの箱を返す（玄関は箱の到着で表示を直す）。
-        send([connId], { type: "takeaway", sections: box.map((s) => ({ ...s })) });
+        // 外す節が無い（すでに外れている）。箱は変わらず、玄関は外れた時点の配信で表示を直しているので、何も返さない。
+        // 空振りも枠を 1 回ぶん使う（返さなくても、判定と探す手間を連打で稼がせない。#741 のレビュー）。
+        limiter.consume(key, now);
         return;
       }
       takeaways.put(room.code, next);

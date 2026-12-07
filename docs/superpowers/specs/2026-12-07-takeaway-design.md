@@ -65,7 +65,7 @@
 | 上限: ルーム全体 | **64,000 字**（全節の `markdown` の長さの合計） | 箱をハブへ 1 通で配るので、1 通を 192KB（全部 3 バイトの字）以下に抑える。メモリはルーム 1 つで最大 128KB（JS の文字列は 2 バイト/字）、ルーム数の上限 100（`MAX_ROOMS` の既定）で 12.8MB |
 | 上書きで超える | 上書きの後の合計が上限を超えるなら入れない（箱は変えない） | 上限の検めを足す・替えるで分けない |
 | 空の中身 | 1 字以上（空白だけでも受ける。画面は空の文を送らない） | 境界で落とすのは形だけにする |
-| レート制限 | `takeaway.put` と `takeaway.remove` に、**ルームと参加者ごとのトークンバケツ（容量 10・3 秒に 1 回補充）**。参加の総当たり用・dice の振りとは別のインスタンス | 1 回の入れるで、ハブの全接続へ最大 192KB を配る（増幅）。dice（`docs/adr/0039` 決定 6）と同じ形で、普通の使い方（数分に 1 回）には当たらない |
+| レート制限 | `takeaway.put` と `takeaway.remove` に、**ルームと参加者ごとのトークンバケツ（容量 10・3 秒に 1 回補充）**。参加の総当たり用・dice の振りとは別のインスタンス | 1 回の入れるで、ハブの全接続へ最大 192KB を配る（増幅）。dice（`docs/adr/0039` 決定 6）と同じ形で、普通の使い方（数分に 1 回）には当たらない。**消費の規則:** 入れるは箱が変わったときだけ（拒み〔invalid・too-large・full・not-in-room〕は小さな返事 1 通で、箱を配らない）。**外すは、外す節が無い空振りでも 1 回ぶん消費し、何も返さない**（空振りで箱の全体を返すと、70 バイトの要求の連打で 1,000 回に 192MB を返させられた＝#741 のレビュー） |
 | ハブのコマンドの名前 | `takeaway.remove`（`HubCommand` に足す） | ハブの言葉は `isHubCommand` で道具の接続から既定で拒まれる（`tool-message-handler.ts`）。外すのは玄関だけ、が型と既存の拒否で守られる |
 | 道具の接続のコマンド | `takeaway.put`（`{ command, slot, markdown }`・strict）。**道具の core・スキーマに足さない** | 8 つの道具の core（timer-core・poker-core ほか）を触らずに済む。受け口は §4.2 の「前段で見分ける」 |
 | フレーム | `takeaway`（箱の中身。**ハブの接続にだけ**配る）・`takeaway.receipt`（入れた結果。**送った接続にだけ**返す） | 道具の画面は箱を見ない。受け取りの返事を 1 つの形にして、道具ごとのエラーの語彙（poker のケバブ記法ほか）に触らない |
@@ -97,7 +97,7 @@ ID は `TK-<番号>`。テストの名前には番号を入れない（SC029）�
 - **TK-12**: `takeaway.put` の形が契約に合わない（余剰の項目・枠の綴り・空・長すぎる）とき、システムは箱を変えずに `takeaway.receipt`（`invalid`、長すぎるなら `too-large`）を送った接続にだけ返すこと
 - **TK-13**: ハブの接続から `takeaway.put` が届いたとき、システムはハブの言葉の検めで `INVALID_COMMAND` として拒むこと
 - **TK-14**: 道具の接続から `takeaway.remove` が届いたとき、システムは既存のハブの言葉の拒否で `INVALID_COMMAND` として拒むこと
-- **TK-15**: ハブの接続から `takeaway.remove` が届いたとき、システムはその道具と枠の節を外し、ハブの接続すべてへ箱の中身を配ること。外す節が無いときは、送った接続にだけ箱の中身を 1 通返すこと
+- **TK-15**: ハブの接続から `takeaway.remove` が届いたとき、システムはその道具と枠の節を外し、ハブの接続すべてへ箱の中身を配ること。外す節が無いときは、箱を変えず何も返さず、流量の枠だけ 1 回ぶん使うこと（連打に掛かったときは `TAKEAWAY_TOO_SOON` のエラーを送った接続にだけ返す）
 - **TK-16**: ハブの接続がルームを作った・参加したとき、システムはその接続へいまの箱の中身（空なら空の並び）を 1 通送ること
 - **TK-17**: ルームが破棄されたとき、システムは箱とレート制限の枠を捨てること
 - **TK-18**: システムは箱の中身・枠の綴り・入れた人をログへ書かないこと
@@ -386,7 +386,7 @@ function takenMarks(sections): Set<string>
   - `Given ルームに居ない接続 / Then not-in-room`・`Given timer として在席する接続が topic の受け口から送る / Then not-in-room`（道具として在席するルームで引く）
   - `Given 容量を使い切った参加者 / When もう一度入れる / Then too-soon で箱を変えない`・`Given 別の参加者 / Then 受け付ける`
   - `Given 箱がいっぱい / Then full`
-  - ハブ: `Given 箱に節がある / When ハブが takeaway.remove を送る / Then 外してハブの接続すべてへ配る`・`Given 無い枠 / Then 送った接続にだけ箱を 1 通返す`・`Given 知らない道具の綴り / Then INVALID_COMMAND`・`Given ルームに居ないハブの接続 / Then NOT_IN_ROOM`
+  - ハブ: `Given 箱に節がある / When ハブが takeaway.remove を送る / Then 外してハブの接続すべてへ配る`・`Given 無い枠 / Then 何も返さない`・`Given 無い枠を容量の数だけ外した / Then 次は歯止め`・`Given 無い枠を 1,000 回外す / Then 返事は容量を引いた通数で小さい`・`Given 知らない道具の綴り / Then INVALID_COMMAND`・`Given ルームに居ないハブの接続 / Then NOT_IN_ROOM`
   - `Given ハブの接続 / When ルームを作る・参加する / Then いまの箱（空なら空の並び）を 1 通送る`
   - `Given 道具の接続 / When takeaway.remove を送る / Then INVALID_COMMAND`（topic・roulette・agenda・checkin・track・dice の既存の拒否で落ちることを 1 つ確かめる）
   - ログ: 入れる・外す・拒む のどれでもロガーへ 1 行も書かない
@@ -529,7 +529,7 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
 | 4246 | apps/tasuki-sync | レート制限を掛けない | 同上 |
 | 4247 | apps/tasuki-sync | レート制限の鍵からルームを落とす（参加者 ID だけ） | 同上 |
 | 4248 | apps/tasuki-sync | `full` でも保管する | 同上 |
-| 4249 | apps/tasuki-sync | 外す枠が無いとき何も返さない | `test/hub-takeaway.test.ts` |
+| 4249 | apps/tasuki-sync | 外す枠が無いとき箱の全体を返す | `test/hub-takeaway.test.ts` |
 | 4250 | apps/tasuki-sync | 参加の後に箱を送らない | 同上 |
 | 4251 | apps/tasuki-sync | 外すで道具の綴りの実在を見ない | 同上 |
 | 4252 | apps/tasuki-sync | 受け口が `claim` の真でも渡す先を呼ぶ | `test/ws/tool-channel.test.ts` |
@@ -537,6 +537,7 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
 | 4254 | apps/tasuki-sync | poker の受け口に `claim` を渡さない | `test/live-ws.takeaway.test.ts` |
 | 4255 | apps/tasuki-sync | timer の受け口に `claim` を渡さない | 同上 |
 | 4256 | apps/tasuki-sync | ハブの受け口にも `claim` を渡す（ハブから入れられる） | 同上 |
+| 4440 | apps/tasuki-sync | 外す枠が無い空振りで枠を使わない（#741 のレビュー・追加の帯 4440〜4459） | `test/hub-takeaway.test.ts` |
 | 4260 | packages/web-kit | `sendIfOpen` でなく溜める `send` で送る | `tests/use-takeaway-put.test.ts` |
 | 4261 | packages/web-kit | `encode` が null でも送る | 同上 |
 | 4262 | packages/web-kit | 受け取りの返事で全部の枠を替える | 同上 |
