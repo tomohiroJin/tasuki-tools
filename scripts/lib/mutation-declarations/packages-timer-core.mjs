@@ -848,4 +848,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/extension.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742 のレビュー。足した後に時間リセットを押すと、満タンなのに円が進んだ状態で始まる。",
   },
+  {
+    id: 4180,
+    label: "時間リセットが、過ぎた時間を積み上げへ足さずに消す",
+    patch: "m4180-restart-drops-overtime-from-tally.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/overtime.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742 のレビュー。「交代を待つ」で過ぎた時間が、時間リセットで記録（まとめ）から消える。",
+  },
 ];

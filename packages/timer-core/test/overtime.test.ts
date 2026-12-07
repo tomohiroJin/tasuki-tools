@@ -122,6 +122,28 @@ describe("番を閉じるときの過ぎた時間の積み上げ", () => {
     expect(after.session.extension.tally[0]?.overtimeSeconds).toBe(40);
   });
 
+  it("Given 交代を待つ・3 分過ぎた / When 時間リセットしてから交代する / Then 時間リセットで消えた 3 分も積み上げに残る", () => {
+    // 時間リセットは過ぎた時間を 0 に戻す。戻す前に、その人の積み上げへ足す（足さないと記録から消える）
+    const restarted = run(startedWith(wait), act("RESTART"), at(240));
+    expect(restarted.session.extension.tally).toEqual([{ id: "Alice", count: 0, seconds: 0, overtimeSeconds: 180 }]);
+
+    const after = run(restarted, act("SWITCH"), at(250));
+
+    expect(after.session.extension.tally).toEqual([{ id: "Alice", count: 0, seconds: 0, overtimeSeconds: 180 }]);
+  });
+
+  it("Given 交代を待つ・時間切れの前 / When 時間リセットする / Then 積み上げは増えない", () => {
+    const after = run(startedWith(wait), act("RESTART"), at(30));
+
+    expect(after.session.extension.tally).toEqual([]);
+  });
+
+  it("Given 交代を待つ以外・時間切れの後 / When 時間リセットする / Then 過ぎた時間は積み上げない", () => {
+    const after = run(startedWith(free), act("RESTART"), at(240));
+
+    expect(after.session.extension.tally).toEqual([]);
+  });
+
   it("Given 交代を待つ・時間切れの前 / When 交代する / Then 積み上げは増えない", () => {
     const after = run(startedWith(wait), act("SWITCH"), at(30));
 

@@ -118,12 +118,21 @@ function addToTally(
  * 数え直さないと、続く運転者の番にも同じ過ぎた時間が乗って二重に数える。
  */
 export function closeTurn(agg: Aggregate, now: number): { extension: ExtensionState; clock: ServerClock } {
-  const ext = agg.session.extension;
-  const outgoing = currentDriverId(agg);
-  const over = ext.policy.kind === "wait" && outgoing !== undefined ? overtimeSeconds(agg.clock, now) : 0;
-  const tally = over > 0 && outgoing !== undefined ? addToTally(ext.tally, outgoing, { count: 0, seconds: 0, overtimeSeconds: over }) : ext.tally;
+  const { extension, over } = settleOvertime(agg, now);
   const clock = over > 0 ? restartOvertimeCount(agg.clock, now) : agg.clock;
-  return { extension: { ...ext, usedThisTurn: 0, secondsThisTurn: 0, tally }, clock };
+  return { extension: { ...extension, usedThisTurn: 0, secondsThisTurn: 0 }, clock };
+}
+
+/**
+ * 「交代を待つ」で、いま過ぎている時間を、いまの運転者の積み上げへ足す（回数・秒は触らない）。足した秒を `over` で返す。
+ * 時計の過ぎた時間を消す操作（交代・時間リセット）は、消す前にこれを通す。通さないと、その時間は記録から消える。
+ */
+export function settleOvertime(agg: Aggregate, now: number): { extension: ExtensionState; over: number } {
+  const ext = agg.session.extension;
+  const driver = currentDriverId(agg);
+  const over = ext.policy.kind === "wait" && driver !== undefined ? overtimeSeconds(agg.clock, now) : 0;
+  if (over <= 0 || driver === undefined) return { extension: ext, over: 0 };
+  return { extension: { ...ext, tally: addToTally(ext.tally, driver, { count: 0, seconds: 0, overtimeSeconds: over }) }, over };
 }
 
 /** 過ぎた時間を 0 から数え直す時計（残りは 0 のまま。稼働の累計には触らない） */

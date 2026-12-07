@@ -18,7 +18,7 @@ import {
 import { driverSwitchedEvent } from "./driver-switch.js";
 import type { DomainEvent } from "./events.js";
 import { overtimeSeconds } from "./extension.js";
-import { applyExtension, clearOvertime, closeTurn, withOvertime } from "./extension-turn.js";
+import { applyExtension, clearOvertime, closeTurn, settleOvertime, withOvertime } from "./extension-turn.js";
 
 /**
  * 走行中の clock を「現在の残量で停止（凍結）」した状態にする純粋ヘルパ（F1/F2・v2.3）。
@@ -351,7 +351,8 @@ function evolveDriverTimerReset(agg: Aggregate, now: number): Aggregate {
     agg.clock.runningSince !== null ? now - agg.clock.runningSince : 0;
   return {
     // 持ち時間を最初からやり直すので、この番に足した秒は 0 に戻す（回数・積み上げは事実の記録なので戻さない。#742）
-    session: { ...agg.session, isPaused: false, extension: { ...agg.session.extension, secondsThisTurn: 0 } },
+    // 消す前に、過ぎた時間を積み上げへ足す（「交代を待つ」。足さないと記録から消える）。
+    session: { ...agg.session, isPaused: false, extension: { ...settleOvertime(agg, now).extension, secondsThisTurn: 0 } },
     clock: {
       ...clearOvertime(agg.clock),
       running: true,
