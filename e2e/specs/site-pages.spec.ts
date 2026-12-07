@@ -26,8 +26,8 @@ const SITE_PAGES = [
   { id: 'contact', title: 'お問い合わせ', href: '/contact/' },
 ] as const;
 
-/** 8 つの道具の公開パス。 */
-const TOOL_PATHS = ['/timer/', '/poker/', '/roulette/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/'] as const;
+/** 9 つの道具の公開パス。 */
+const TOOL_PATHS = ['/timer/', '/poker/', '/roulette/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/amida/'] as const;
 
 /** 幅を 4 つ測る。 */
 const WIDTHS = [320, 768, 1280, 1920] as const;
