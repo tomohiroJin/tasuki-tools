@@ -744,4 +744,28 @@ export const PKG_MUTATIONS = [
     tests: ["test/extension.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742。外した人の足した回数が、次の運転者の番に残る。",
   },
+  {
+    id: 4164,
+    label: "「足さない」でも時間リセットを許す",
+    patch: "m4164-forbid-allows-restart.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension-restart.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。足さないと決めたチームで時間リセットが持ち時間を満タンに戻す。",
+  },
+  {
+    id: 4165,
+    label: "「回数を決めて足す」でも時間リセットを許す",
+    patch: "m4165-limited-allows-restart.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension-restart.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。回数の上限が時間リセットで抜けられる。",
+  },
+  {
+    id: 4166,
+    label: "「交代を待つ」で時間リセットを断る",
+    patch: "m4166-wait-refuses-restart.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension-restart.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。交代を待つチームで、過ぎた時間を持ち時間に戻す操作が使えなくなる。",
+  },
 ];
