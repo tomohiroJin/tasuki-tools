@@ -1270,4 +1270,37 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-page-keyboard.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743。キーを切にしても、開き直すと入に戻る。",
   },
+  // 4121〜4124: 隠しモードの近道の判定（4125・4126 は画面の配線）。隠しモードの Esc は割り当てないので、その変異は無い（番号は詰めない）
+  {
+    id: 4121,
+    label: "チェンジ済みでも数字のキーで選びを変える",
+    patch: "m4121-poker-table-keys-pick-after-exchange.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。チェンジが済んだ後も数字で選びが変わり、送れない選びが画面に残る。",
+  },
+  {
+    id: 4122,
+    label: "全員の手が開く前の A で、もう一度を送る",
+    patch: "m4122-poker-table-keys-again-before-shown.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。ゲームの途中で A を押すと、まだ終わっていないゲームが配り直される。",
+  },
+  {
+    id: 4123,
+    label: "返事を待つ間も近道の操作を送る",
+    patch: "m4123-poker-table-keys-ignore-waiting.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。チェンジを送った直後に Enter を押すと、二重に送られて「1 回だけです」のエラーが出る。",
+  },
+  {
+    id: 4124,
+    label: "6 のキーで手の外（6 番目）を選ぶ",
+    patch: "m4124-poker-table-keys-six-picks.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。手に無い 6 番目の位置が選ばれ、チェンジの送信が拒まれる。",
+  },
 ];

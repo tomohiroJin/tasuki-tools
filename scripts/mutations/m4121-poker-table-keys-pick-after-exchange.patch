@@ -1,0 +1,12 @@
+diff --git a/apps/poker-web/src/card-table-keys.ts b/apps/poker-web/src/card-table-keys.ts
+index cdac004b..33b95388 100644
+--- a/apps/poker-web/src/card-table-keys.ts
++++ b/apps/poker-web/src/card-table-keys.ts
+@@ -46,7 +46,6 @@ export function tableKeyAction(key: ShortcutKey, state: TableKeyState): TableKey
+   if (key === 'a') return state.shown ? { type: 'again' } : REFUSE(TABLE_REASON_NOT_SHOWN);
+   if (state.shown) return REFUSE(TABLE_REASON_SHOWN);
+   if (!state.player) return REFUSE(TABLE_REASON_NOT_PLAYER);
+-  if (!state.canExchange) return REFUSE(TABLE_REASON_EXCHANGED);
+   if (pickIndex >= 0) return { type: 'toggle', index: pickIndex };
+   return key === 'enter' ? { type: 'exchange' } : { type: 'keep' };
+ }
