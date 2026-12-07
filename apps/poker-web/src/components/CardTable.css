@@ -200,7 +200,7 @@
   top: 100%;
   margin-top: var(--space-1);
   text-align: center;
-  font-size: 0.6rem; /* scale-exempt: 札の隅の番号。見積もりの札の番号（keyboard.css の .card-key）と同じ大きさ */
+  font-size: 0.6rem; /* scale-exempt: 札の隅の番号。見積もりの札の番号（keyboard.css の .card-face[data-key]::after）と同じ大きさ */
   line-height: 1;
   color: var(--ivory-dim);
   pointer-events: none;
