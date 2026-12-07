@@ -222,12 +222,29 @@ describe("番の切れ目", () => {
     expect(after.session.extension.tally).toEqual([{ id: "Alice", count: 1, seconds: 60, overtimeSeconds: 0 }]);
   });
 
-  it("Given 足した番 / When 運転中の人を外す / Then この番の回数が 0 に戻る", () => {
+  it("Given 足した番 / When 運転中の人を外す / Then この番の回数が 0 に戻る（残りを引き継ぐので足した秒は残る）", () => {
     const after = run(afterOneExtend(), { command: "member.remove", index: 0 }, SWITCH_AT);
 
     expect(after.session.extension.usedThisTurn).toBe(0);
-    expect(after.session.extension.secondsThisTurn).toBe(0);
+    expect(after.session.extension.secondsThisTurn).toBe(60);
     expect(after.session.extension.tally).toEqual([{ id: "Alice", count: 1, seconds: 60, overtimeSeconds: 0 }]);
+  });
+
+  it("Given 間隔 3 分・3 分足した直後 / When 運転中の人を外す / Then 次の人は残りを引き継ぎ、足した秒も引き継ぐので画面の上限が残りと合う", () => {
+    // 間隔 3 分（180 秒）・開始から 2 秒後に 3 分足す → 残り 358 秒。1 秒後に外す → 残り 357 秒
+    const agg = anAggregate().withExtension(free(3)).withIntervalMinutes(3).running().build();
+    const extended = run(agg, extend("Alice"), NOW + 2_000);
+
+    const after = run(extended, { command: "member.remove", index: 0 }, NOW + 3_000);
+
+    const left = secondsLeft(after.clock, NOW + 3_000);
+    expect(left).toBe(357);
+    // 画面の残りは min(間隔 + この番で足した秒, 残り)。足した秒を引き継がないと 180 で止まって見える
+    expect(Math.min(after.clock.intervalSeconds + after.session.extension.secondsThisTurn, left)).toBe(left);
+    expect(after.session.extension.secondsThisTurn).toBe(180);
+    // この番の回数は引き継がず、積み上げは足した人のまま
+    expect(after.session.extension.usedThisTurn).toBe(0);
+    expect(after.session.extension.tally).toEqual([{ id: "Alice", count: 1, seconds: 180, overtimeSeconds: 0 }]);
   });
 
   it("Given 足した番 / When 運転中でない人を外す / Then この番の回数は残る", () => {

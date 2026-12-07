@@ -115,7 +115,7 @@ base = clock.overtimeSecondsAtAnchor ?? 0
 |---|---|---|---|
 | `DriverTimeExtended`（新） | 走行中: `anchorServerTime = now`・`secondsLeftAtAnchor = R + 秒`・`overtimeSecondsAtAnchor = 0`。止まっていれば `secondsLeftAtAnchor += 秒`・`overtimeSecondsAtAnchor = 0`。**`accumulatedElapsedMs`・`runningSince` は触らない** | `usedThisTurn + 1`・`secondsThisTurn + 秒`・`tally[driverId]` の `count + 1`・`seconds + 秒` | 予約は次のコマンドの `reconcileSchedule` が延びた残りで置き直す |
 | `DriverSwitched`（交代・指名・時間切れ・繰り上げ・同じ人のままの再アンカー） | 既存の再アンカーに `overtimeSecondsAtAnchor = 0` を足す | 番を閉じる（下の「番を閉じる」） | 既存どおり |
-| `MemberRemoved`（運転中の人を外した） | 「交代を待つ」で**残りが 0 以下**（過ぎている）なら、続く運転者は交代と同じく満タンの持ち時間から始める（アンカーを置き直し・`secondsLeftAtAnchor = intervalSeconds`・`overtimeSecondsAtAnchor` を外す。一時停止中なら止めたまま満タンにする。稼働の累計・`runningSince` は触らない）。残りがあるときは既存どおり触らない（残りを引き継ぐ） | 番を閉じる | 既存どおり（「交代を待つ」には予約が無い） |
+| `MemberRemoved`（運転中の人を外した） | 「交代を待つ」で**残りが 0 以下**（過ぎている）なら、続く運転者は交代と同じく満タンの持ち時間から始める（アンカーを置き直し・`secondsLeftAtAnchor = intervalSeconds`・`overtimeSecondsAtAnchor` を外す。一時停止中なら止めたまま満タンにする。稼働の累計・`runningSince` は触らない）。残りがあるときは既存どおり触らない（残りを引き継ぐ） | 番を閉じる。**残りを引き継ぐときは `secondsThisTurn` も引き継ぐ**（画面の残りの上限と合わせる。`usedThisTurn` は 0 に戻す） | 既存どおり（「交代を待つ」には予約が無い） |
 | `DriverTimerReset`（RESTART） | 既存の満タン再アンカーに `overtimeSecondsAtAnchor = 0` | `secondsThisTurn` を 0 に戻す（満タンからやり直すので、足した秒は残さない）。`usedThisTurn`・`tally` は戻さない（記録は事実のまま）。「交代を待つ」で過ぎていた分は、消す前に運転者の `tally.overtimeSeconds` に足す（交代と同じ積み方。足さないと記録から消える） | 既存どおり |
 | `SessionPaused`・`BreakStarted` | `freezeRunningClock` が `overtimeSecondsAtAnchor = O(now)` を焼き付ける | 変えない | 既存どおり |
 | `SessionCompleted`・`SessionAborted`・ロビーへの `PhaseSet` | 同じく焼き付ける | 変えない | **一時停止（`isPaused`）も解く**（残すと、止まった時計が「一時停止」に見えて、終わったあとの `session.extend` が通り積み上げに入る。`PhaseConflict` で断る） |
@@ -126,7 +126,7 @@ base = clock.overtimeSecondsAtAnchor ?? 0
 
 **番を閉じる**: `policy.kind = wait` なら、閉じる時点の `O`（`DriverSwitched` は適用前の時計から、`MemberRemoved` は同じく適用前）を
 出ていく人の `tally.overtimeSeconds` に足す（足す部分は `settleOvertime(agg, now)`。時間リセットも同じ関数を通す）。
-どのルールでも `usedThisTurn` と `secondsThisTurn` を 0 に戻す。`MemberRemoved` で「交代を待つ」が時間切れ（残り 0 以下）なら、
+どのルールでも `usedThisTurn` と `secondsThisTurn` を 0 に戻す（ただし `MemberRemoved` で残りを引き継ぐときは `secondsThisTurn` を残す）。`MemberRemoved` で「交代を待つ」が時間切れ（残り 0 以下）なら、
 時計を満タンで数え直す。1 つの関数 `closeTurn(agg, now)` にする。
 
 ### 3.3 サーバーの時計・予約・再接続・一時停止との組み合わせ

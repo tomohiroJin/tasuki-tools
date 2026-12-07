@@ -116,15 +116,25 @@ function addToTally(
  * どのルールでも、この番の回数と秒を 0 に戻す。「交代を待つ」なら、閉じる時点の過ぎた時間を出ていく人の積み上げに足す。
  * 過ぎた時間を足したときは、時計の過ぎた時間を数え直す（`clock`）。運転中の人を外すときは時計をアンカーし直さないので、
  * 数え直さないと、続く運転者の番にも同じ過ぎた時間が乗って二重に数える。
+ *
+ * `inheritsClock`（運転中の人を外すとき）が真で、残りがあって時計を引き継ぐなら、この番に足した秒（`secondsThisTurn`）も引き継ぐ。
+ * 画面は残りを `min(間隔 + secondsThisTurn, 残り)` で見せるので、秒を 0 に戻すと、次の人の残りが間隔を超えている間
+ * （足した分だけ）「間隔」のまま止まって見える。この番の回数（`usedThisTurn`）は次の人のものではないので引き継がない。
+ * 時計を満タンから数え直すとき（交代・過ぎた状態で外れたとき）は 0 に戻す。
  */
-export function closeTurn(agg: Aggregate, now: number): { extension: ExtensionState; clock: ServerClock } {
+export function closeTurn(
+  agg: Aggregate,
+  now: number,
+  inheritsClock = false,
+): { extension: ExtensionState; clock: ServerClock } {
   const { extension } = settleOvertime(agg, now);
   // 「交代を待つ」で時間切れ（残り 0 以下）のとき、続く運転者は交代と同じく満タンの持ち時間で始める。
   // 引き継ぐと、次の人が残り 0・過ぎた時間つきで始まる。残りがあるときは引き継ぐ（既存の動き）。
   const exhausted =
     agg.session.extension.policy.kind === "wait" && currentDriverId(agg) !== undefined && secondsLeft(agg.clock, now) <= 0;
   const clock = exhausted ? freshTurnClock(agg.clock, now) : agg.clock;
-  return { extension: { ...extension, usedThisTurn: 0, secondsThisTurn: 0 }, clock };
+  const secondsThisTurn = inheritsClock && !exhausted ? extension.secondsThisTurn : 0;
+  return { extension: { ...extension, usedThisTurn: 0, secondsThisTurn }, clock };
 }
 
 /**

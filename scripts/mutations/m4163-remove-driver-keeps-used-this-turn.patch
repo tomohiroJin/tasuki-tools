@@ -1,13 +1,12 @@
 diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
-index 51fcd093..a76ed5d5 100644
 --- a/packages/timer-core/src/evolve.ts
 +++ b/packages/timer-core/src/evolve.ts
-@@ -479,7 +479,7 @@ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: num
-       : agg.session.previousDriverId;
- 
+@@ -490,7 +490,7 @@ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: num
+
    // 運転中の人が外れたら番を閉じる（#742）。時計はアンカーし直さないので、過ぎた時間を足したときは数え直した時計になる。
--  const turn = index === currentIndex ? closeTurn(agg, now) : { extension: agg.session.extension, clock: agg.clock };
-+  const turn = index === -1 ? closeTurn(agg, now) : { extension: agg.session.extension, clock: agg.clock };
- 
+   // 残りを引き継ぐときは、この番に足した秒も引き継ぐ（第 3 引数。画面の残りの上限と合わせる）。
+-  const turn = index === currentIndex ? closeTurn(agg, now, true) : { extension: agg.session.extension, clock: agg.clock };
++  const turn = index === -1 ? closeTurn(agg, now, true) : { extension: agg.session.extension, clock: agg.clock };
+
    return {
      ...agg,

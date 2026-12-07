@@ -880,4 +880,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/extension.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742 のレビュー。一時停止のまま完成したあとも「時間を足す」が通り、まとめの合計に入る。",
   },
+  {
+    id: 4186,
+    label: "残りを引き継いで運転中の人を外すとき、この番に足した秒を 0 に戻す",
+    patch: "m4186-remove-driver-drops-seconds-this-turn.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742 の 2 回目のレビュー。足した直後に外すと、次の人の残りが間隔を超えている間「間隔」のまま止まって見える。",
+  },
 ];

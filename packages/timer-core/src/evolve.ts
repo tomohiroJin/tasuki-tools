@@ -489,7 +489,8 @@ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: num
       : agg.session.previousDriverId;
 
   // 運転中の人が外れたら番を閉じる（#742）。時計はアンカーし直さないので、過ぎた時間を足したときは数え直した時計になる。
-  const turn = index === currentIndex ? closeTurn(agg, now) : { extension: agg.session.extension, clock: agg.clock };
+  // 残りを引き継ぐときは、この番に足した秒も引き継ぐ（第 3 引数。画面の残りの上限と合わせる）。
+  const turn = index === currentIndex ? closeTurn(agg, now, true) : { extension: agg.session.extension, clock: agg.clock };
 
   return {
     ...agg,
