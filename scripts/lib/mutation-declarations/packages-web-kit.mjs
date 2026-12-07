@@ -530,4 +530,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。入れた人がどこで見られるか分からない（案内の一文は調整役の決め）。",
   },
+  {
+    id: 4316,
+    label: "持ち帰りの知らせに role=status を付ける",
+    patch: "m4316-takeaway-notice-claims-status-role.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。画面ごとの既存の知らせと数が合わなくなり、役割 status を 1 つだけ引く既存の検査・読み上げが崩れる（E2E 20 件以上が落ちた）。",
+  },
+  {
+    id: 4317,
+    label: "持ち帰りの空の知らせを見える作りのままにする",
+    patch: "m4317-takeaway-empty-notice-takes-space.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。空の間も行の高さ・余白を取り、ボタンの並びと札の高さが動く。",
+  },
 ];

@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+index d5b08937..1e2cb101 100644
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -66,7 +66,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
+       >
+         {TAKEAWAY_PUT_TEXT.button}
+       </button>
+-      <p className={text === null ? 'ui-note ui-visually-hidden' : 'ui-note'} aria-live="polite" aria-atomic="true">
++      <p className={text === null ? 'ui-note' : 'ui-note'} aria-live="polite" aria-atomic="true">
+         {text}
+       </p>
+     </>

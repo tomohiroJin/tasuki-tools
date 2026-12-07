@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import type { EstimateGroupView } from '@tasuki/poker-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { EstimateLog } from '../src/components/EstimateLog';
+import { EstimateLogFoot } from '../src/components/EstimateLogFoot';
 import { estimateLogMarkdown } from '../src/estimate-log-text';
 import { estimateEntryTime } from '../src/platform/entry-time';
 import { usePokerSync } from '../src/hooks/useSync';
@@ -53,6 +54,15 @@ describe('見積もりの記録の持ち帰り（画面）', () => {
     const { port } = fakePort();
     render(<EstimateLog groups={[]} onSetPoints={vi.fn()} onRenameGroup={vi.fn()} disabled={false} takeaway={port} />);
     expect(screen.queryByRole('button', PUT)).toBeNull();
+  });
+
+  // 足の記録（`.room-log--foot`）は狭く、持ち帰りのボタンで当たりが重なる（E2E の buttons.spec）。足には置かず、シートの中にだけ置く
+  it('Given 足の記録に口を渡す / When 画面を見る / Then 足には持ち帰りに入れるが無く、シートの中にだけ 1 つある', () => {
+    const { port } = fakePort();
+    const groups = [1, 2, 3, 4].map((id) => ({ ...GROUP, id, item: `ITEM-${id}` }));
+    render(<EstimateLogFoot groups={groups} onSetPoints={vi.fn()} onRenameGroup={vi.fn()} disabled={false} takeaway={port} />);
+    expect(screen.queryByRole('button', PUT)).toBeNull();
+    expect(screen.getAllByRole('button', { ...PUT, hidden: true })).toHaveLength(1);
   });
 
   it('Given 口を渡さない / When 画面を見る / Then 持ち帰りに入れるは描かない', () => {

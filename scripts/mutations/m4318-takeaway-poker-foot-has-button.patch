@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/components/EstimateLogFoot.tsx b/apps/poker-web/src/components/EstimateLogFoot.tsx
+index d60bb4ad..bde3749d 100644
+--- a/apps/poker-web/src/components/EstimateLogFoot.tsx
++++ b/apps/poker-web/src/components/EstimateLogFoot.tsx
+@@ -18,7 +18,7 @@ export function EstimateLogFoot({ groups, onSetPoints, onRenameGroup, disabled,
+   const hasMore = groups.length > FOOT_LOG_LIMIT;
+   return (
+     <div className="room-log--foot">
+-      <EstimateLog groups={groups} onSetPoints={onSetPoints} onRenameGroup={onRenameGroup} disabled={disabled} limit={FOOT_LOG_LIMIT} />
++      <EstimateLog groups={groups} onSetPoints={onSetPoints} onRenameGroup={onRenameGroup} disabled={disabled} limit={FOOT_LOG_LIMIT} takeaway={takeaway} />
+       {hasMore && (
+         <>
+           <button

@@ -935,4 +935,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/hub-takeaway.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。箱が届いても区画が出ず、持ち帰りが使えない。",
   },
+  {
+    id: 4288,
+    label: "全文の欄の字の大きさを 16px 未満の段にする",
+    patch: "m4288-takeaway-area-font-below-16px.patch",
+    pkg: "apps/landing",
+    tests: ["tests/takeaway-panel.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。玄関の入力欄の字が 16px を割り、iOS で欄に触れると画面が拡大する（E2E の landing-design が落ちた）。",
+  },
 ];

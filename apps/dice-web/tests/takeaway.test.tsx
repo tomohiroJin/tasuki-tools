@@ -9,7 +9,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { App } from '../src/App';
 import { RollLog } from '../src/components/RollLog';
-import { COPY_BUTTON } from '../src/copy-result';
+import { COPY_BUTTON, CSV_BUTTON } from '../src/copy-result';
 import { parseDiceTakeawayReceipt } from '../src/server-message';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, latestSocket, rollView } from './support/dice-states';
 
@@ -73,6 +73,14 @@ describe('ダイスの持ち帰り（ログ）', () => {
     });
     expect(put).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenCalledWith('log', writeText.mock.calls[0]![0]);
+  });
+
+  // 既存の約束（e2e/specs/dice-result.spec.ts）: CSV の次の Tab はログの領域。持ち帰りは CSV より前に置く
+  it('Given 止まった振り / When ボタンの順を見る / Then 「CSV」がボタンの最後で、持ち帰りに入れるはその前', () => {
+    renderLog([settled()], fakePort().port);
+    const names = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(names.at(-1)).toBe(CSV_BUTTON);
+    expect(names.indexOf('持ち帰りに入れる')).toBeLessThan(names.indexOf(CSV_BUTTON));
   });
 
   it('Given 見える行が無い / When 画面を見る / Then 持ち帰りに入れるは押せない', () => {

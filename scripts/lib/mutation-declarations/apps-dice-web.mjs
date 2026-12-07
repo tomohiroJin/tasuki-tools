@@ -1274,4 +1274,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
   },
+  {
+    id: 4319,
+    label: "持ち帰りに入れるを CSV のボタンより後ろに置く",
+    patch: "m4319-takeaway-dice-button-after-csv.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。CSV の次の Tab がログの領域でなくなる（E2E の dice-result が落ちた）。",
+  },
 ];

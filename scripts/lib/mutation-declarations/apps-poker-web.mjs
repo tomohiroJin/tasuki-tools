@@ -1124,4 +1124,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。受け取りが契約に合わないフレームとして捨てられ、「同期できていません」が出る。",
   },
+  {
+    id: 4318,
+    label: "足の記録にも持ち帰りに入れるを置く",
+    patch: "m4318-takeaway-poker-foot-has-button.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。狭い幅（320px）で足の記録の当たりが重なる（E2E の buttons.spec が落ちた）。",
+  },
 ];
