@@ -23,8 +23,21 @@ import {
   exchangeLabel,
   handOf,
 } from '../card-table-copy';
+import { tableKeyAction } from '../card-table-keys';
+import { TABLE_KEY_ROWS, pickSpeech } from '../card-table-key-copy';
+import { useShortcutKeys } from '../hooks/use-shortcut-keys';
+import type { ShortcutKey } from '../shortcut-keys';
+import { KeyboardPanel } from './KeyboardPanel';
 import { PlayingCardSvg } from './playing-card/PlayingCardSvg';
 import './CardTable.css';
+
+/** キーボードの近道（#743）。渡さなければ聞き手も一覧も番号も無い */
+export interface TableKeyboard {
+  enabled: boolean;
+  onToggle: () => void;
+  /** キーで操作した結果・拒んだ理由の読み上げ（見積もりの画面の role="status" へ出す） */
+  announce: (text: string) => void;
+}
 
 interface Props {
   table: TableView;
@@ -39,6 +52,7 @@ interface Props {
   onExchange: (discard: number[]) => void;
   onDealAgain: () => void;
   onClose: () => void;
+  keyboard?: TableKeyboard;
 }
 
 const cardKey = (c: PlayingCard) => `${c.rank}${c.suit}`;
@@ -67,7 +81,7 @@ function SeatCard({ card, index }: { card: PlayingCard | null; index: number }) 
   );
 }
 
-export function CardTable({ table, participants, you, disabled, error, onExchange, onDealAgain, onClose }: Props) {
+export function CardTable({ table, participants, you, disabled, error, onExchange, onDealAgain, onClose, keyboard }: Props) {
   const nameOf = (id: string) => participants.find((p) => p.id === id)?.name ?? '?';
   const shown = table.status === 'shown';
   // 手はプレイヤーにしか届かない（サーバーが守る）ので、`yourHand` があることがプレイヤーであることを表す
@@ -101,6 +115,37 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
     setSentFor(stateKey);
     send();
   };
+
+  // キーボードの近道（#743）。ボタンと同じ道（`toggle`・`once`）で行うので、返事を待つ間の 2 回目は送られない。
+  // `Esc`（見積もりに戻る）は割り当てない。閉じるのはボタンだけ
+  const keyHints = keyboard?.enabled === true;
+  const onShortcut = (key: ShortcutKey): boolean => {
+    const action = tableKeyAction(key, {
+      shown,
+      player: myHand !== null,
+      canExchange,
+      offline: disabled,
+      waiting: sentFor === stateKey,
+    });
+    if (action === null) return false;
+    const say = keyboard?.announce ?? (() => {});
+    if (action.type === 'refuse') {
+      say(action.reason);
+    } else if (action.type === 'toggle') {
+      const card = myHand?.[action.index];
+      if (card !== undefined) {
+        toggle(action.index);
+        say(pickSpeech(card, !picks.includes(action.index)));
+      }
+    } else {
+      say('');
+      if (action.type === 'exchange') once(() => onExchange(picks))();
+      else if (action.type === 'keep') once(() => onExchange([]))();
+      else once(onDealAgain)();
+    }
+    return true;
+  };
+  useShortcutKeys({ enabled: keyHints, onKey: onShortcut });
 
   const prompt = shown ? PROMPT_SHOWN : myHand === null ? WATCHING : canExchange ? PROMPT_CHOOSE : PROMPT_WAIT;
   const handsById = new Map(table.hands.map((h) => [h.participantId, h]));
@@ -178,6 +223,8 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
                     style={order(i)}
                     aria-label={cardSpeech(c)}
                     aria-pressed={picks.includes(i)}
+                    aria-keyshortcuts={keyHints ? String(i + 1) : undefined}
+                    data-key={keyHints ? String(i + 1) : undefined}
                     disabled={locked}
                     onClick={() => toggle(i)}
                   >
@@ -203,16 +250,29 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
           {BACK_TO_ESTIMATE}
         </button>
         {canExchange && (
-          <button type="button" className="ui-button ui-button--lg" onClick={once(() => onExchange(picks))} disabled={locked}>
+          <button
+            type="button"
+            className="ui-button ui-button--lg"
+            aria-keyshortcuts={keyHints ? (picks.length === 0 ? 'Enter K' : 'Enter') : undefined}
+            onClick={once(() => onExchange(picks))}
+            disabled={locked}
+          >
             {picks.length === 0 ? KEEP : exchangeLabel(picks.length)}
           </button>
         )}
         {shown && (
-          <button type="button" className="ui-button ui-button--lg" onClick={once(onDealAgain)} disabled={locked}>
+          <button
+            type="button"
+            className="ui-button ui-button--lg"
+            aria-keyshortcuts={keyHints ? 'A' : undefined}
+            onClick={once(onDealAgain)}
+            disabled={locked}
+          >
             {AGAIN}
           </button>
         )}
       </div>
+      {keyboard && <KeyboardPanel rows={TABLE_KEY_ROWS} enabled={keyboard.enabled} onToggle={keyboard.onToggle} />}
     </section>
   );
 }

@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/storage/keyboard-pref.ts b/apps/poker-web/src/storage/keyboard-pref.ts
+index f356b4a8..b8caa6c6 100644
+--- a/apps/poker-web/src/storage/keyboard-pref.ts
++++ b/apps/poker-web/src/storage/keyboard-pref.ts
+@@ -19,7 +19,7 @@ export function loadKeyboardEnabled(storage?: Storage | null): boolean {
+   if (target === null) return true;
+   const read = readVersionedList(target, KEYBOARD_PREF_KEY, KEYBOARD_PREF_VERSION, {});
+   if (read.kind !== 'ok') return true;
+-  return read.rawItems[0] !== 'off';
++  return true;
+ }
+ 
+ /** 書く。読めない保存・保存先が無い・書けないときは false（知らせない。好みで、失っても困らない） */

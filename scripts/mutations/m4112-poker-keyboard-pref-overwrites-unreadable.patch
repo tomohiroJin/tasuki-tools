@@ -1,0 +1,11 @@
+diff --git a/apps/poker-web/src/storage/keyboard-pref.ts b/apps/poker-web/src/storage/keyboard-pref.ts
+index f356b4a8..5986c697 100644
+--- a/apps/poker-web/src/storage/keyboard-pref.ts
++++ b/apps/poker-web/src/storage/keyboard-pref.ts
+@@ -27,6 +27,5 @@ export function saveKeyboardEnabled(enabled: boolean, storage?: Storage | null):
+   const target = storageOf(storage);
+   if (target === null) return false;
+   const read = readVersionedList(target, KEYBOARD_PREF_KEY, KEYBOARD_PREF_VERSION, {});
+-  if (read.kind === 'unreadable') return false;
+   return writeVersionedList(target, KEYBOARD_PREF_KEY, KEYBOARD_PREF_VERSION, [enabled ? 'on' : 'off']);
+ }
