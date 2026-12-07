@@ -856,4 +856,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-layout.test.ts"],
     note: RESERVED_4320_4379 + " " + "#739。区画の並びが札の並び（データの順）に引きずられ、始める → 決める → 進める → 記録する の順にならない。",
   },
+  {
+    id: 4326,
+    label: "在席の数え方が、その道具に居る人でなく名簿の全員の数を返す",
+    patch: "m4326-presence-counts-whole-roster.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-presence.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。別の道具に居る人まで札に「N 人がいます」と出て、どこに人が居るか分からなくなる。",
+  },
+  {
+    id: 4327,
+    label: "在席の文言が、0 人のときも「0 人がいます」を返す",
+    patch: "m4327-presence-label-zero.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-presence.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。誰も居ない札すべてに「0 人がいます」が出て、札の見える字が増える。",
+  },
 ];

@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/table/presence.ts b/apps/landing/src/table/presence.ts
+index f9cb573f..9b3302f0 100644
+--- a/apps/landing/src/table/presence.ts
++++ b/apps/landing/src/table/presence.ts
+@@ -15,5 +15,5 @@ export function presenceCounts(roster: RosterRoom | null): ReadonlyMap<string, n
+ 
+ /** 在席の文言。0 人（以下）のときは null（何も描かない）。 */
+ export function presenceLabel(count: number): string | null {
+-  return count > 0 ? `${count} 人がいます` : null;
++  return count >= 0 ? `${count} 人がいます` : null;
+ }
