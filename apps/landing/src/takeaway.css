@@ -1,0 +1,39 @@
+/* 区画「持ち帰り」（`screens/TakeawayPanel.tsx`・#741）。面・欄・ボタンは部品（`.ui-panel`・`.ui-input`・`.ui-button`）が持つ。
+   ここは節の一覧の並びと、全文の欄の大きさだけを置く。 */
+.hub-takeaway {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.hub-takeaway .hub-heading {
+  margin: 0;
+}
+.hub-takeaway-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hub-takeaway-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.hub-takeaway-tool {
+  font-weight: 700;
+}
+.hub-takeaway-label {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.hub-takeaway-time {
+  margin: 0;
+}
+.hub-takeaway-area {
+  min-height: 12rem;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-sm);
+}

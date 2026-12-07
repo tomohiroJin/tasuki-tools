@@ -57,6 +57,7 @@ export const WEB_IO_FILES = new Set([
   "apps/track-web/src/platform/timezone.ts",
   "apps/track-web/src/router.ts",
   "apps/landing/src/hub/departure.ts",
+  "apps/landing/src/platform/download.ts",
   "apps/timer-web/src/platform/location.ts",
   "apps/timer-web/src/platform/notify.ts",
   "apps/timer-web/src/platform/sound.ts",

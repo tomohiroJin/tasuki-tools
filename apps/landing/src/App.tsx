@@ -102,6 +102,8 @@ export function App() {
           calling={hub.calling}
           callError={hub.callError}
           onCall={hub.callRoom}
+          takeaway={hub.takeaway}
+          onRemoveTakeaway={hub.removeTakeaway}
         />
       );
     case 'gone':
