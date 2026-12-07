@@ -1,0 +1,13 @@
+diff --git a/packages/ui/src/components/site-footer.css b/packages/ui/src/components/site-footer.css
+index 795553b5..395ce793 100644
+--- a/packages/ui/src/components/site-footer.css
++++ b/packages/ui/src/components/site-footer.css
+@@ -32,7 +32,7 @@
+ .ui-site-footer a {
+   display: inline-flex;
+   align-items: center;
+-  min-block-size: var(--tap-target);
++  min-block-size: 0;
+   color: inherit;
+   text-decoration: underline;
+   text-underline-offset: 0.2em;

@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/site-footer.tsx b/packages/web-kit/src/room/site-footer.tsx
+index 47c52462..c953e01c 100644
+--- a/packages/web-kit/src/room/site-footer.tsx
++++ b/packages/web-kit/src/room/site-footer.tsx
+@@ -25,7 +25,6 @@ export function SiteFooter({ newTab = false, current }: SiteFooterProps) {
+             <li key={page.id}>
+               <a
+                 href={page.href}
+-                {...(newTab ? { target: '_blank', rel: 'noopener' } : {})}
+                 {...(current === page.id ? { 'aria-current': 'page' as const } : {})}
+               >
+                 {page.title}

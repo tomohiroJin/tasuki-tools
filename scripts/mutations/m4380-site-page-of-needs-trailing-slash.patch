@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/site-pages.ts b/packages/web-kit/src/room/site-pages.ts
+index 6696dacc..f8f3696c 100644
+--- a/packages/web-kit/src/room/site-pages.ts
++++ b/packages/web-kit/src/room/site-pages.ts
+@@ -25,7 +25,7 @@ export const SITE_PAGES: readonly SitePage[] = [
+  */
+ export function sitePageOf(pathname: string): SitePageId | null {
+   for (const page of SITE_PAGES) {
+-    if (pathname === page.href || pathname === page.href.slice(0, -1)) return page.id;
++    if (pathname === page.href) return page.id;
+   }
+   return null;
+ }

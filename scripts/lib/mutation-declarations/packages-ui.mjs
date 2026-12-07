@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4380_4439,
   RESERVED_1360_1369,
   RESERVED_1350_1359,
   RESERVED_1330_1339,
@@ -1038,5 +1039,13 @@ export const PKG_MUTATIONS = [
     pkg: "packages/ui",
     tests: ["tests/font-ranges.test.mjs"],
     note: RESERVED_4030_4039 + " " + "#725 のレビュー。base と ext の範囲が重なり、重なった字を 400・500 で出しただけで ext（約 210KB）を引く（ext を引かないはずのダイス・玄関で、代替字形が一瞬見える）。",
+  },
+  {
+    id: 4390,
+    label: "フッターのリンクの min-block-size を --tap-target から 0 にする",
+    patch: "m4390-site-footer-link-no-tap-target.patch",
+    pkg: "packages/ui",
+    tests: ["tests/site-footer.test.mjs"],
+    note: RESERVED_4380_4439 + " " + "#738。フッターのリンクの当たりが 44px を割り、スマートフォンで押しにくい。",
   },
 ];
