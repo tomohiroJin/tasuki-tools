@@ -1,6 +1,6 @@
 /** ハブ（選択画面）の接続（`/ws`）の実 WebSocket クライアント。 */
 
-import type { HubCommand, RoomCallFrame } from "@tasuki/room-core";
+import type { HubCommand, RoomCallFrame, TakeawayFrame } from "@tasuki/room-core";
 import type { TopicServerMsg } from "../../../src/ports/topic-server-msg.js";
 import { LiveWsClient } from "./ws-client";
 
@@ -19,7 +19,7 @@ import { LiveWsClient } from "./ws-client";
  * 届くため。`HubServerMsg` のままだと `m.type === "topic"` の比較が型検査で弾かれ、
  * E2（お題がハブへも届く）のテストが書けない。
  */
-export class LiveHubClient extends LiveWsClient<TopicServerMsg | RoomCallFrame> {
+export class LiveHubClient extends LiveWsClient<TopicServerMsg | RoomCallFrame | TakeawayFrame> {
   send(cmd: HubCommand): void {
     this.ws.send(JSON.stringify(cmd));
   }

@@ -23,6 +23,7 @@ import {
   RESERVED_2000_2049,
   RESERVED_1410_1419,
   RESERVED_3720_3759,
+  RESERVED_4230_4319,
 } from "./reservations.mjs";
 
 const RESERVED_1890_1929 =
@@ -1617,6 +1618,30 @@ export const PKG_MUTATIONS = [
     pkg: "apps/agenda-web",
     tests: ["tests/projection-view.test.tsx"],
     note: RESERVED_3720_3759 + " " + "#723 のレビュー。時刻を字にする関数を画面が渡す形にしたので、渡す関数を取り違えると、映す表示の右の列だけ終了見込みの時刻がずれる（盤の下の一行と食い違う）。",
+  },
+  {
+    id: 4290,
+    label: "持ち帰りに入れるの枠の綴りを summary でなく別の綴りにする",
+    patch: "m4290-agenda-takeaway-wrong-slot.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた節が別の枠の節として扱われ、同じ会の入れ直しが上書きでなく別の節として溜まる。",
+  },
+  {
+    id: 4291,
+    label: "持ち帰りに入れる文字列をコピーと違うもの（末尾に改行を足したもの）にする",
+    patch: "m4291-agenda-takeaway-sends-other-markdown.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。コピーで持ち帰る文字列と、持ち帰りに入れた文字列が食い違う。",
+  },
+  {
+    id: 4292,
+    label: "持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる）",
+    patch: "m4292-agenda-takeaway-receipt-not-recognized.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
   },
   {
     id: 4391,

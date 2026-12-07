@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/adapters/ws/tool-channel.ts b/apps/tasuki-sync/src/adapters/ws/tool-channel.ts
+index bf148452..204489d6 100644
+--- a/apps/tasuki-sync/src/adapters/ws/tool-channel.ts
++++ b/apps/tasuki-sync/src/adapters/ws/tool-channel.ts
+@@ -98,7 +98,7 @@ export function createTextChannel<Payload, Frame>(spec: TextChannelSpec<Payload,
+       const text = raw.toString();
+       if (spec.claim !== undefined) {
+         try {
+-          if (spec.claim(ws.data.connId, text)) return;
++          spec.claim(ws.data.connId, text);
+         } catch (err) {
+           logFailure(err);
+           sendIfOpen(ws, internalErrorText);

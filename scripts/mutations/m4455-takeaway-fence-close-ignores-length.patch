@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -126,7 +126,6 @@ export function closeOpenFence(markdown: string): string {
+           c !== null &&
+           c[1]!.length - open.minIndent <= 3 &&
+           c[2]!.startsWith(open.char) &&
+-          c[2]!.length >= open.length &&
+           c[3]!.trim() === ''
+         ) {
+           open = null;

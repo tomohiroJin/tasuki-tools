@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..8eb1f308 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -168,7 +168,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+       }
+       takeaways.put(room.code, next.value);
+       limiter.consume(key, now);
+-      receipt(connId, "stored", cmd.slot);
++      send(hubConnectionsOf(room), { type: "takeaway.receipt", slot: cmd.slot, result: "stored" });
+       deliverBox(room, next.value);
+       return true;
+     },

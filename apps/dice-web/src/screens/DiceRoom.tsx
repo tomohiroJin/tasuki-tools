@@ -112,6 +112,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
                 reducedMotion={reducedMotion}
                 canOperate={sync.joined && !sync.sending}
                 onReveal={sync.reveal}
+                takeaway={sync.takeaway}
               />
             </div>
           )}

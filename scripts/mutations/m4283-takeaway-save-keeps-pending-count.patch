@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
+index 41d8a01e..83d818bb 100644
+--- a/apps/landing/src/screens/TakeawayPanel.tsx
++++ b/apps/landing/src/screens/TakeawayPanel.tsx
+@@ -72,7 +72,6 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
+   const empty = sections.length === 0;
+   const save = (): void => {
+     downloadTextFile(takeawayFileName(formatDateTime(Date.now(), tzOffsetMin())), full, 'text/markdown;charset=utf-8');
+-    setTaken((prev) => new Set([...prev, ...takenMarks(sections)]));
+   };
+   const remove = (tool: string, slot: string): void => {
+     setRemoveError(!onRemove(tool, slot));

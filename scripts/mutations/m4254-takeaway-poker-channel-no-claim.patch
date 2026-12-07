@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/adapters/ws-adapter.ts b/apps/tasuki-sync/src/adapters/ws-adapter.ts
+index ad331381..ed875954 100644
+--- a/apps/tasuki-sync/src/adapters/ws-adapter.ts
++++ b/apps/tasuki-sync/src/adapters/ws-adapter.ts
+@@ -247,7 +247,7 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
+       tooLargeFrame: CONNECTION_ERROR_FRAMES.tooLarge,
+       internalErrorFrame: CONNECTION_ERROR_FRAMES.internalError,
+     }),
+-    poker: createPokerChannel(options.poker, maxMessageBytes, logger, claimFor("poker")),
++    poker: createPokerChannel(options.poker, maxMessageBytes, logger, undefined),
+   };
+ }
+ 

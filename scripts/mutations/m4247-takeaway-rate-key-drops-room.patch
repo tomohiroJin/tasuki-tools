@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..e1dd0c00 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -118,7 +118,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+ 
+   function limitKey(room: Room, connId: string): string | undefined {
+     const participant = findParticipantByConnId(room, connId);
+-    return participant === undefined ? undefined : `${room.code}:${participant.id}`;
++    return participant === undefined ? undefined : participant.id;
+   }
+ 
+   function deliverBox(room: Room, box: TakeawayBox): void {

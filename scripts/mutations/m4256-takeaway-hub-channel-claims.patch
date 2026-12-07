@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/adapters/ws-adapter.ts b/apps/tasuki-sync/src/adapters/ws-adapter.ts
+index ad331381..1bd1672f 100644
+--- a/apps/tasuki-sync/src/adapters/ws-adapter.ts
++++ b/apps/tasuki-sync/src/adapters/ws-adapter.ts
+@@ -221,7 +221,7 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
+   ): { claim?: (connId: string, text: string) => boolean } => (claim === undefined ? {} : { claim });
+   /** 生テキストを渡すツールの受け口。違いは `protocol`（ログに出る名前）と渡す先だけ。 */
+   const rawTextChannel = (protocol: RawToolId, handler: RawMessageHandler): ToolChannel => {
+-    const claim = protocol === "hub" ? undefined : claimFor(protocol);
++    const claim = claimFor(protocol);
+     return createTextChannel<string, (typeof CONNECTION_ERROR_FRAMES)[keyof typeof CONNECTION_ERROR_FRAMES]>({
+       maxMessageBytes,
+       logger,

@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/hooks/useSync.ts b/apps/poker-web/src/hooks/useSync.ts
+index 383c7684..9ac8a410 100644
+--- a/apps/poker-web/src/hooks/useSync.ts
++++ b/apps/poker-web/src/hooks/useSync.ts
+@@ -252,7 +252,7 @@ export function usePokerSync(): PokerSync & PokerRoomCall {
+ 
+     // **持ち帰りの受け取りも poker の契約より先に見分ける**（#741）。呼びかけと同じ置き方で、契約を満たすフレームの数に入れない。
+     const receipt = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+-    if (receipt.isOk()) {
++    if (false && receipt.isOk()) {
+       takeawayHandlersRef.current.onReceipt(receipt.value);
+       return;
+     }

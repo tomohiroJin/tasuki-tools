@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/application/hub-handlers.ts b/apps/tasuki-sync/src/application/hub-handlers.ts
+index d868fce2..a26e1174 100644
+--- a/apps/tasuki-sync/src/application/hub-handlers.ts
++++ b/apps/tasuki-sync/src/application/hub-handlers.ts
+@@ -270,7 +270,6 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
+         if (timer !== undefined) timers.put(timer);
+         // いまのお題を本人へ 1 通（E4）。**名簿の保管のあとに呼ぶ**（ルームの在否を名簿で見るため）。
+         topicBroadcaster.sendCurrent(connId, cmd.code);
+-        deps.takeaway.sendCurrent(connId, cmd.code);
+       },
+     });
+   }

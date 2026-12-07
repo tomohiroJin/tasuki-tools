@@ -1,0 +1,16 @@
+diff --git a/apps/poker-web/src/components/EstimateLogFoot.tsx b/apps/poker-web/src/components/EstimateLogFoot.tsx
+index 82f70a19..8b65be64 100644
+--- a/apps/poker-web/src/components/EstimateLogFoot.tsx
++++ b/apps/poker-web/src/components/EstimateLogFoot.tsx
+@@ -23,10 +23,9 @@ export function EstimateLogFoot({ groups, onSetPoints, onRenameGroup, disabled,
+   const markdown = useMemo(() => estimateLogMarkdown(groups, estimateEntryTime), [groups]);
+   return (
+     <div className="room-log--foot">
+-      <EstimateLog groups={groups} onSetPoints={onSetPoints} onRenameGroup={onRenameGroup} disabled={disabled} limit={FOOT_LOG_LIMIT} />
++      <EstimateLog groups={groups} onSetPoints={onSetPoints} onRenameGroup={onRenameGroup} disabled={disabled} limit={FOOT_LOG_LIMIT} takeaway={takeaway} />
+       {/* 持ち帰りに入れる（#741）。記録が 1 件でもあれば足に出す（64rem 未満の入口。シートは 4 件以上のときだけ出る）。
+           札の外の別の行に置き、「記録をコピー」の行と詰めない（320px で当たりが重ならない） */}
+-      {takeaway && groups.length > 0 && <EstimateTakeaway port={takeaway} markdown={markdown} />}
+       {hasMore && (
+         <>
+           <button

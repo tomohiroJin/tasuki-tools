@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/CurrentTopic.tsx b/apps/topic-web/src/components/CurrentTopic.tsx
+index 91a5d91d..bf472ef0 100644
+--- a/apps/topic-web/src/components/CurrentTopic.tsx
++++ b/apps/topic-web/src/components/CurrentTopic.tsx
+@@ -138,7 +138,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
+       </div>
+       {takeaway && topic !== null && active === 'current' && (
+         <div className="topic-reader-takeaway">
+-          <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
++          <TakeawayPutButton port={takeaway} slot="current" markdown={topicMarkdown(topic)} />
+         </div>
+       )}
+       </div>

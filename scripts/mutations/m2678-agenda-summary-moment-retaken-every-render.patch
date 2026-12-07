@@ -6,8 +6,8 @@ index 098f9a16..5473c328 100644
                {FINISHED_LABEL}
              </h2>
              <SummaryTable view={view} />
--            {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} />}
-+            {summaryAt !== null && <SummaryCopy view={view} at={{ wallMs: wallNow.getTime(), tzOffsetMin: summaryAt.tzOffsetMin }} />}
+-            {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} takeaway={takeaway} />}
++            {summaryAt !== null && <SummaryCopy view={view} at={{ wallMs: wallNow.getTime(), tzOffsetMin: summaryAt.tzOffsetMin }} takeaway={takeaway} />}
              {historyHref !== undefined && (
                <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
                  {RECORDS_LINK}

@@ -31,12 +31,12 @@ import {
   saveDefaultDisplayName,
   saveResumeIdentity,
 } from '@tasuki/sync-client';
-import type { HubCommand, RoomCall, RosterRoom } from '@tasuki/room-core';
+import type { HubCommand, RoomCall, RosterRoom, TakeawayBox } from '@tasuki/room-core';
 import { readRoomParam } from './room-param.js';
 import { returnPathFor } from './return-to-tool.js';
 import { departureHubPath, redirectTo } from './departure.js';
 import { navigateTo } from './navigate.js';
-import { classifyHubFrame, planHubError } from './hub-frames.js';
+import { classifyHubFrame, isTakeawayError, planHubError } from './hub-frames.js';
 import {
   callCommand,
   checkCommand,
@@ -44,6 +44,7 @@ import {
   joinCommand,
   lastJoinOf,
   passphraseCommand,
+  removeTakeawayCommand,
   resumeCommand,
   retryCommand,
   type LastJoin,
@@ -52,6 +53,9 @@ import { useDefaultDisplayName } from './use-default-display-name.js';
 import { useRecentRoomNames } from './use-recent-room-names.js';
 import { useJoinRetry } from '@tasuki/web-kit/sync';
 import { toolDestination } from '@tasuki/web-kit/room';
+
+/** 「外す」を送ってから、持ち帰りの専用でないエラー（ルームに入っていない等）を持ち帰りのものとみなす時間（ms）。 */
+const TAKEAWAY_ERROR_WINDOW_MS = 5_000;
 
 /** 同期サーバーへの URL。**ハブの入口は `/ws`** で、LP の base（`/`）直下にある。 */
 export function buildHubSyncUrl(location: { protocol: string; host: string }): string {
@@ -98,6 +102,16 @@ export interface HubSync {
   readonly settingPassphrase: boolean;
   /** 受け取った呼びかけ（最新の 1 つ。無ければ null・#677）。閉じるまで、新しいものが来るまで残る。 */
   readonly roomCall: RoomCall | null;
+  /**
+   * 持ち帰りの箱（#741）。参加の直後に届く 1 通で決まり、箱が変わるたびに全体が置き換わる。
+   * **null は「まだ受け取っていない」**（古いサーバー・参加の前）で、空の箱（`[]`）とは別（区画を描くかどうかが変わる）。
+   */
+  readonly takeaway: TakeawayBox | null;
+  /**
+   * 持ち帰りの「外す」へのサーバーのエラー（無ければ null）。**合言葉の欄などへは出さず、持ち帰りの区画の中で知らせる**（#741 の 4 回目）。
+   * `seq` は同じ文が続いても読み上げを付け直すための通し番号。次に外す・箱が変わると消える。
+   */
+  readonly takeawayError: { readonly message: string; readonly seq: number } | null;
   /** 呼びかけを送って、受け付けを待っているか（#677）。待つ間は次を送らない。 */
   readonly calling: boolean;
   /** 呼びかけの失敗の文言（無ければ null・#677）。 */
@@ -130,6 +144,11 @@ export interface HubSync {
   callRoom(tool: string): void;
   /** 受け取った呼びかけの知らせを閉じる（#677）。 */
   dismissRoomCall(): void;
+  /**
+   * 持ち帰りの箱から 1 節を外す（#741）。**その場で送れたときだけ** true（溜めない。繋ぎ直しの後に古い操作が流れない）。
+   * 外れたかどうかは、サーバーが配り直す箱で分かる。
+   */
+  removeTakeaway(tool: string, slot: string): boolean;
 }
 
 export function useHubSync(): HubSync {
@@ -185,6 +204,13 @@ export function useHubSync(): HubSync {
   const [error, setError] = useState<string | null>(null);
   /** 受け取った呼びかけ（最新の 1 つ・#677）。 */
   const [roomCall, setRoomCall] = useState<RoomCall | null>(null);
+  /** 持ち帰りの箱（#741）。まだ受け取っていなければ null。 */
+  const [takeaway, setTakeaway] = useState<TakeawayBox | null>(null);
+  /** 「外す」へのサーバーのエラー（{@link HubSync.takeawayError}）と、通し番号。 */
+  const [takeawayError, setTakeawayError] = useState<{ readonly message: string; readonly seq: number } | null>(null);
+  const takeawayErrorSeqRef = useRef(0);
+  /** 最後に「外す」を送った時刻（ms）。持ち帰りの専用でないエラーを、外した直後のものとして見分ける（{@link isTakeawayError}）。 */
+  const removeSentAtRef = useRef<number | null>(null);
   /**
    * 呼びかけを送って受け付けを待っているときの道具の ID（待っていなければ null・#677）。
    * **移るのは、これを待っている間に `room.called` を受けたときだけ**（頼んでいない受け付けでは動かない）。
@@ -320,6 +346,11 @@ export function useHubSync(): HubSync {
           setRoomCall(frame.call);
           return;
         }
+        if (frame.kind === 'takeaway') {
+          setTakeaway(frame.sections);
+          setTakeawayError(null);
+          return;
+        }
         if (frame.kind === 'drop') return;
         const msg = frame.msg;
 
@@ -375,6 +406,19 @@ export function useHubSync(): HubSync {
             url.searchParams.set('room', msg.code);
             window.history.replaceState(null, '', url.toString());
           }
+          return;
+        }
+        // 持ち帰りの「外す」へのエラーは、持ち帰りの区画の中で知らせる（#741 の 4 回目）。**合言葉・呼びかけ・作成の待ちを降ろさず**、
+        // 合言葉の欄にも出さない（判断は `isTakeawayError`）。入る前のエラーは持ち帰りのものでない。
+        if (
+          joinedRef.current &&
+          isTakeawayError(msg.code, {
+            takeawayRecent: removeSentAtRef.current !== null && Date.now() - removeSentAtRef.current < TAKEAWAY_ERROR_WINDOW_MS,
+            otherPending: pendingCallRef.current !== null || pendingPassphraseRef.current,
+          })
+        ) {
+          takeawayErrorSeqRef.current += 1;
+          setTakeawayError({ message: msg.message, seq: takeawayErrorSeqRef.current });
           return;
         }
         // エラー
@@ -562,6 +606,13 @@ export function useHubSync(): HubSync {
 
   const dismissRoomCall = useCallback(() => setRoomCall(null), []);
 
+  const removeTakeaway = useCallback((tool: string, slot: string): boolean => {
+    setTakeawayError(null);
+    const sent = connRef.current?.sendIfOpen(removeTakeawayCommand(tool, slot) as unknown as Record<string, unknown>) ?? false;
+    if (sent) removeSentAtRef.current = Date.now();
+    return sent;
+  }, []);
+
   return {
     code,
     joined,
@@ -579,6 +630,8 @@ export function useHubSync(): HubSync {
     passphraseError,
     settingPassphrase,
     roomCall,
+    takeaway,
+    takeawayError,
     calling,
     callError,
     connection,
@@ -589,5 +642,6 @@ export function useHubSync(): HubSync {
     setPassphrase,
     callRoom,
     dismissRoomCall,
+    removeTakeaway,
   };
 }

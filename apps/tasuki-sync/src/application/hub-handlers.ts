@@ -43,6 +43,7 @@ import { applyRoomPassphrase } from "./room-passphrase.js";
 import { buildRoster } from "./roster-dto.js";
 import { joinToolRoom } from "./join-tool-room.js";
 import { CALL_TOO_SOON_MESSAGE, callRecipients, type RoomCallGate } from "./room-call.js";
+import type { TakeawayHandlers } from "./takeaway-handlers.js";
 import { TOOL_HUB, isKnownToolId } from "./tool-id.js";
 import type { TopicBroadcaster } from "./topic-broadcast.js";
 
@@ -78,6 +79,14 @@ export interface HubHandlerDeps extends CreateRoomDeps, JoinRoomDeps, SaveRoster
    * お題の配信（`topic-broadcast.ts`）と同じ置き方で、実体は WS アダプタの `to.hub.broadcast`。
    */
   sendCall: (connIds: string[], frame: RoomCallFrame) => void;
+  /**
+   * 持ち帰り箱（#741）。外す（`takeaway.remove`）をここへ渡し、作成・参加の後にいまの箱を本人へ 1 通送る。
+   * 箱の保管・歯止め・配るところは `takeaway-handlers.ts` が持つ（ここは呼ぶだけ）。
+   *
+   * **必須にしてある**（`topicBroadcaster` と同じ理由）。省略可にすると、本番の配線から落ちても全テストが緑のまま、
+   * 玄関に箱が届かず節も外せない。
+   */
+  takeaway: Pick<TakeawayHandlers, "handleRemove" | "sendCurrent">;
 }
 
 export interface HubHandlers {
@@ -161,6 +170,7 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
     saveRoster(deps, membership);
     // いまのお題（作った直後は「お題なし」）を本人へ（E4）。お題の状態はここで置かれる。
     topicBroadcaster.sendCurrent(connId, code);
+    deps.takeaway.sendCurrent(connId, code);
   }
 
   /**
@@ -260,6 +270,7 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
         if (timer !== undefined) timers.put(timer);
         // いまのお題を本人へ 1 通（E4）。**名簿の保管のあとに呼ぶ**（ルームの在否を名簿で見るため）。
         topicBroadcaster.sendCurrent(connId, cmd.code);
+        deps.takeaway.sendCurrent(connId, cmd.code);
       },
     });
   }
@@ -289,6 +300,10 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
       }
       if (cmd.command === "room.call") {
         handleCall(connId, cmd);
+        return;
+      }
+      if (cmd.command === "takeaway.remove") {
+        deps.takeaway.handleRemove(connId, cmd);
         return;
       }
       handleJoin(connId, cmd);

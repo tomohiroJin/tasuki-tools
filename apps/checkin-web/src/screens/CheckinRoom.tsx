@@ -230,7 +230,7 @@ export function CheckinRoom({ roomCode }: { roomCode: string }) {
               <SeatRow seats={round.seats} selfId={view.you} spectatorCount={view.spectatorCount} />
               {/* 結果の持ち出し（#676）。開いた後だけ。回ごとに作り直す（前の回の失敗の欄を持ち越さない） */}
               {revealExport !== null && (
-                <RevealCopy key={round.seq} roomCode={roomCode} recordFailed={recordFailed} method={round.method} visibility={round.visibility} piles={round.piles} session={revealExport} />
+                <RevealCopy key={round.seq} roomCode={roomCode} recordFailed={recordFailed} method={round.method} visibility={round.visibility} piles={round.piles} session={revealExport} takeaway={sync.takeaway} />
               )}
             </>
           )}

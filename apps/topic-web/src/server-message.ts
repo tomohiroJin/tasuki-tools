@@ -7,7 +7,7 @@
  * お題のコマンドの失敗（`GENERATION_COOLDOWN` 等）もハブの `error` の形（コードは非空文字列）に収まる。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
+import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { TopicFrameSchema, type TopicState } from '@tasuki/topic-core';
 
 export type TopicWebMessage = { type: 'topic'; state: TopicState } | HubServerMsg;
@@ -24,4 +24,10 @@ export function parseTopicWebMessage(raw: string): TopicWebMessage | null {
 export function parseTopicRoomCall(raw: string): RoomCall | null {
   const parsed = parseBoundaryMessage(RoomCallFrameSchema, raw);
   return parsed.isOk() ? parsed.value.call : null;
+}
+
+/** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+export function parseTopicTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+  const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+  return parsed.isOk() ? parsed.value : null;
 }

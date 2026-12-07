@@ -9,16 +9,15 @@
 #       git apply scripts/mutations/m2703-*.patch
 # 復元: git apply -R scripts/mutations/m2703-*.patch
 diff --git a/apps/checkin-web/src/components/RevealCopy.tsx b/apps/checkin-web/src/components/RevealCopy.tsx
-index 563e1d1a..23b37e73 100644
+index ff7649d7..bffcbe8f 100644
 --- a/apps/checkin-web/src/components/RevealCopy.tsx
 +++ b/apps/checkin-web/src/components/RevealCopy.tsx
-@@ -39,7 +39,7 @@ export function RevealCopy({ method, visibility, piles }: Props) {
+@@ -54,7 +54,7 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles,
            {MD_COPY_BUTTON}
          </button>
          <p role="status" className="reveal-copy-status">
 -          {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
 +          {state === 'done' || state === 'failed' ? MD_COPY_DONE : ''}
          </p>
+         {takeaway && <TakeawayPutButton port={takeaway} slot={METHODS[method].side} markdown={markdown} />}
          {/* 新しいタブで開く。同じタブで卓を離れると、ルームの接続が切れて席を外れる */}
-         <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
-           {RECORDS_LINK}

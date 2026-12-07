@@ -102,6 +102,12 @@ export interface WsAdapterOptions {
    */
   poker: PokerMessageHandlers;
   /**
+   * 持ち帰り（#741）の前段。**道具の受け口（timer・poker を含む。ハブを除く）**が、大きさの上限の後・解析の前に
+   * `claim(connId, 受け口の道具の綴り, 本文)` を呼び、真なら渡す先へ渡さない。接続層はコマンドを解析しない
+   * （`claim` はアプリケーション層の関数）。省略すると前段は無い（持ち帰りを持たない構成）。
+   */
+  takeaway?: { claim(connId: string, tool: string, text: string): boolean } | undefined;
+  /**
    * 接続が閉じたときに呼ばれる（入場の判定で弾いた接続と、poker の接続は除く。
    * 弾いた接続は「受け入れていない接続」なのでアプリ層へ通知しない）。
    *
@@ -202,17 +208,31 @@ export type ConnectionErrorFramesFitRawTools = AssertNever<
  */
 function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProtocol, ToolChannel>> {
   const { maxMessageBytes, logger } = options;
+  /**
+   * 持ち帰りの前段（#741）。**ハブの受け口には渡さない**（ハブから届く `takeaway.put` は、ハブの言葉の検めが
+   * `INVALID_COMMAND` で拒む）。道具の受け口には、その受け口の道具の綴りを束ねて渡す（綴りは接続が決める）。
+   */
+  const takeaway = options.takeaway;
+  const claimFor = (tool: string): ((connId: string, text: string) => boolean) | undefined =>
+    takeaway === undefined ? undefined : (connId, text) => takeaway.claim(connId, tool, text);
+  /** `exactOptionalPropertyTypes` のため、無いときはキーごと渡さない。 */
+  const optionalClaim = (
+    claim: ((connId: string, text: string) => boolean) | undefined,
+  ): { claim?: (connId: string, text: string) => boolean } => (claim === undefined ? {} : { claim });
   /** 生テキストを渡すツールの受け口。違いは `protocol`（ログに出る名前）と渡す先だけ。 */
-  const rawTextChannel = (protocol: RawToolId, handler: RawMessageHandler): ToolChannel =>
-    createTextChannel<string, (typeof CONNECTION_ERROR_FRAMES)[keyof typeof CONNECTION_ERROR_FRAMES]>({
+  const rawTextChannel = (protocol: RawToolId, handler: RawMessageHandler): ToolChannel => {
+    const claim = protocol === "hub" ? undefined : claimFor(protocol);
+    return createTextChannel<string, (typeof CONNECTION_ERROR_FRAMES)[keyof typeof CONNECTION_ERROR_FRAMES]>({
       maxMessageBytes,
       logger,
       protocol,
+      ...optionalClaim(claim),
       parse: (text) => ok(text),
       deliver: (connId, raw) => handler.handleMessage(connId, raw),
       tooLargeFrame: CONNECTION_ERROR_FRAMES.tooLarge,
       internalErrorFrame: CONNECTION_ERROR_FRAMES.internalError,
     });
+  };
   // 行の鍵と渡す名前の取り違えは、鍵そのものを `protocol` に渡すので起きない（以前は行ごとに手で書いていた）。
   const raw = mapRawTools((id) => rawTextChannel(id, options.raw[id]));
   return {
@@ -221,12 +241,13 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
       maxMessageBytes,
       logger,
       protocol: "timer",
+      ...optionalClaim(claimFor("timer")),
       parse: parseTimerCommand,
       deliver: (connId, cmd) => options.timer.handleMessage(connId, cmd),
       tooLargeFrame: CONNECTION_ERROR_FRAMES.tooLarge,
       internalErrorFrame: CONNECTION_ERROR_FRAMES.internalError,
     }),
-    poker: createPokerChannel(options.poker, maxMessageBytes, logger),
+    poker: createPokerChannel(options.poker, maxMessageBytes, logger, claimFor("poker")),
   };
 }
 

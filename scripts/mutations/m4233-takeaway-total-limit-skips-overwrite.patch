@@ -1,0 +1,13 @@
+diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeaway.ts
+index d9c2d45c..1de3eaf5 100644
+--- a/packages/room-core/src/takeaway.ts
++++ b/packages/room-core/src/takeaway.ts
+@@ -112,7 +112,7 @@ export function putSection(box: TakeawayBox, section: TakeawaySection): Result<T
+   const index = box.findIndex((s) => s.tool === section.tool && s.slot === section.slot);
+   if (index === -1 && box.length >= MAX_TAKEAWAY_SECTIONS) return err("full");
+   const others = index === -1 ? box : box.filter((_, i) => i !== index);
+-  if (totalLength(others) + section.markdown.length > MAX_TAKEAWAY_TOTAL_LENGTH) return err("full");
++  if (index === -1 && totalLength(others) + section.markdown.length > MAX_TAKEAWAY_TOTAL_LENGTH) return err("full");
+   if (index === -1) return ok([...box, section]);
+   return ok(box.map((s, i) => (i === index ? section : s)));
+ }

@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/sync/use-timer-sync.ts b/apps/timer-web/src/sync/use-timer-sync.ts
+index b1317069..f4e9b31d 100644
+--- a/apps/timer-web/src/sync/use-timer-sync.ts
++++ b/apps/timer-web/src/sync/use-timer-sync.ts
+@@ -424,7 +424,7 @@ export function useTimerSync(banner: BannerController): TimerSync {
+       onDisconnected: () => {
+         showBanner("接続が切れました。再接続しています...", "warn", { autoDismiss: false });
+         // 返事を待っている「持ち帰りに入れる」は届かない（#741）
+-        onTakeawayClosed();
++        void onTakeawayClosed;
+       },
+       onConnectionChange: (s) => setConnState(s),
+       onReconnected: () => handlersRef.current.handleReconnected(newClient),

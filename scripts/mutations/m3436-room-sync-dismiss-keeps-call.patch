@@ -1,9 +1,9 @@
 diff --git a/packages/web-kit/src/sync/use-tool-room-sync.ts b/packages/web-kit/src/sync/use-tool-room-sync.ts
-index 3d43e82b..37d80a79 100644
+index dfb219a2..e3c607b5 100644
 --- a/packages/web-kit/src/sync/use-tool-room-sync.ts
 +++ b/packages/web-kit/src/sync/use-tool-room-sync.ts
-@@ -264,7 +264,7 @@ export function useToolRoomSync<Frame>(options: ToolRoomSyncOptions<Frame>): Too
-   }, [roomCode, rateLimited, cancelRetry, resetRetry]);
+@@ -303,7 +303,7 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
+   }, [roomCode, rateLimited, cancelRetry, resetRetry, onTakeawayReceipt, onTakeawayClosed]);
  
    const clearError = useCallback(() => setError(null), []);
 -  const dismissCall = useCallback(() => setCall(null), []);

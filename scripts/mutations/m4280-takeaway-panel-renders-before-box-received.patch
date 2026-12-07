@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
+index 41d8a01e..a2451873 100644
+--- a/apps/landing/src/screens/TakeawayPanel.tsx
++++ b/apps/landing/src/screens/TakeawayPanel.tsx
+@@ -67,7 +67,6 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
+     // eslint-disable-next-line react-hooks/exhaustive-deps -- 成功した瞬間の箱だけを覚える
+   }, [copy.state]);
+ 
+-  if (sections === null) return null;
+ 
+   const empty = sections.length === 0;
+   const save = (): void => {

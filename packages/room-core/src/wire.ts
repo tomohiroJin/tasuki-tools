@@ -20,6 +20,7 @@
 
 import * as v from "valibot";
 import { MAX_PASSPHRASE } from "./passphrase.js";
+import { TakeawaySlotSchema } from "./takeaway.js";
 
 const nonEmptyString = v.pipe(v.string(), v.minLength(1));
 
@@ -112,7 +113,12 @@ export type HubCommand =
    * 合言葉の設定と同じく、**宛先は接続が決める**ので `code` を持たない。役割は無いので（#95）、在室者なら誰でも呼べる。
    * 道具の綴りが実在するかはサーバーが見る（この文脈は綴りを知らない・冒頭の規律）。
    */
-  | { command: "room.call"; tool: string };
+  | { command: "room.call"; tool: string }
+  /**
+   * 持ち帰り箱の節を外す（#741）。**玄関（ハブの接続）だけが送る。** 宛先は接続が決めるので `code` を持たない。
+   * 節を入れる `takeaway.put` は道具の接続の言葉で、ここには入れない（`takeaway.ts`）。
+   */
+  | { command: "takeaway.remove"; tool: string; slot: string };
 
 /**
  * 呼びかけの道具の綴りの長さの上限（#677）。綴りの実在はサーバーが見るので、ここは長すぎる値を境界で落とすだけ。
@@ -158,6 +164,12 @@ export const HubCommandSchema: v.GenericSchema<HubCommand> = v.variant("command"
     command: v.literal("room.call"),
     tool: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_CALL_TOOL_LENGTH)),
   }),
+  // 新設のコマンドなので strict から始める（#741）。
+  v.strictObject({
+    command: v.literal("takeaway.remove"),
+    tool: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_CALL_TOOL_LENGTH)),
+    slot: TakeawaySlotSchema,
+  }),
 ]);
 
 /**
@@ -170,6 +182,7 @@ const HUB_COMMAND_NAMES: Record<HubCommand["command"], true> = {
   "room.check": true,
   "room.passphrase.set": true,
   "room.call": true,
+  "takeaway.remove": true,
 };
 
 /**

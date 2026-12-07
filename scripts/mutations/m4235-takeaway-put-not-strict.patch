@@ -1,0 +1,13 @@
+diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeaway.ts
+index d9c2d45c..4c7f241d 100644
+--- a/packages/room-core/src/takeaway.ts
++++ b/packages/room-core/src/takeaway.ts
+@@ -55,7 +55,7 @@ export type TakeawayPutCommand = {
+   markdown: string;
+ };
+ 
+-export const TakeawayPutCommandSchema: v.GenericSchema<TakeawayPutCommand> = v.strictObject({
++export const TakeawayPutCommandSchema: v.GenericSchema<TakeawayPutCommand> = v.object({
+   command: v.literal("takeaway.put"),
+   slot: TakeawaySlotSchema,
+   markdown: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_TAKEAWAY_SECTION_LENGTH)),

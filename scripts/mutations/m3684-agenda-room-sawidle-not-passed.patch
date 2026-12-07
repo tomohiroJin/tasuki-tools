@@ -11,7 +11,7 @@
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
-@@ -194,7 +194,7 @@
+@@ -194,8 +194,8 @@
            onProjectingChange={onProjectingChange}
            consumeStartArrival={consumeStartArrival}
            historyHref={historyPathFor(roomCode)}
@@ -19,4 +19,5 @@ diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/sc
 +          sawIdle={false}
            soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
            banner={banner}
+           takeaway={sync.takeaway}
          />

@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -107,7 +107,7 @@
+   // 元へ戻る時計は成功だけ。失敗の字は、読む前に消えないよう、次に押すか中身が変わるまで残す
+   useEffect(() => {
+     if (status !== 'stored') return;
+-    const id = setTimeout(() => setSettledKey(key), TAKEAWAY_PUT_SETTLE_MS);
++    const id = setTimeout(() => undefined, TAKEAWAY_PUT_SETTLE_MS);
+     return () => clearTimeout(id);
+   }, [key, status]);
+ 

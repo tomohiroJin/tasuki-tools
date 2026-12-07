@@ -412,6 +412,7 @@ export function makeTestHandlers(overrides?: TestHandlerOverrides): TestHandlers
       scheduler: overrides?.scheduler,
       // 呼びかけの歯止めも timer のハンドラは持たない。破棄の配線だけ揃える（#677）。
       roomCalls: { clearRoom: () => {} },
+      takeaways: { clearRoom: () => {} },
       presence,
       releaseRoom: handlers.releaseRoom,
     });

@@ -230,6 +230,7 @@ function RoomBody({ roomCode, view, sync }: { roomCode: string; view: TrackView;
             onSave={() => void saved.save()}
             onCsv={() => downloadTextFile(csvFileName(view.epochWallMs + getNow(), tzOffsetMin), toCsv(view, getNow(), tzOffsetMin))}
             savedHref={savedPathFor(roomCode)}
+            takeaway={sync.takeaway}
           />
         </div>
       </div>

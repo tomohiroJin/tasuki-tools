@@ -16,13 +16,14 @@
  * - **コマンドに、誰が操作したかを表す項目は無い**（設計 §6）
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DepartureReason, RoomCall, RosterRoom } from '@tasuki/room-core';
+import { takeawayPutCommand, type DepartureReason, type RoomCall, type RosterRoom } from '@tasuki/room-core';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import type { TopicState } from '@tasuki/topic-core';
 import type { BackMinutes, SegmentEdge, SegmentKind, TrackCommand, TrackView } from '@tasuki/track-core';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
-import { parseTrackRoomCall, parseTrackWebMessage } from '../server-message';
+import { parseTrackRoomCall, parseTrackTakeawayReceipt, parseTrackWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function trackSyncUrl(location: { protocol: string; host: string }): string {
@@ -88,6 +89,8 @@ export interface TrackSync extends TrackActions {
   readonly call: RoomCall | null;
   /** 知らせを閉じる（#677） */
   dismissCall(): void;
+  /** 持ち帰りに入れる口（#741） */
+  readonly takeaway: TakeawayPort;
 }
 
 export function useTrackSync(roomCode: string): TrackSync {
@@ -102,6 +105,7 @@ export function useTrackSync(roomCode: string): TrackSync {
     roomCode,
     syncUrl: trackSyncUrl,
     parseCall: parseTrackRoomCall,
+    takeaway: { encode: takeawayPutCommand, parseReceipt: parseTrackTakeawayReceipt },
     parse: parseTrackWebMessage,
     texts: TEXTS,
     onFrame: (msg, handlers) => {
@@ -187,6 +191,7 @@ export function useTrackSync(roomCode: string): TrackSync {
       clearError: room.clearError,
       call: room.call,
       dismissCall: room.dismissCall,
+      takeaway: room.takeaway,
       ...actions,
     }),
     [room, slot, roster, topic, actions],

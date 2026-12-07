@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/sync/use-takeaway-put.ts b/packages/web-kit/src/sync/use-takeaway-put.ts
+index 3152699a..83866f6a 100644
+--- a/packages/web-kit/src/sync/use-takeaway-put.ts
++++ b/packages/web-kit/src/sync/use-takeaway-put.ts
+@@ -74,7 +74,6 @@ export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
+         for (const [slot, status] of Object.entries(s)) if (status === 'sending') next[slot] = 'failed';
+         return next;
+       }
+-      if (s[receipt.slot] !== 'sending') return s;
+       next[receipt.slot] = statusOfResult(receipt.result);
+       return next;
+     });

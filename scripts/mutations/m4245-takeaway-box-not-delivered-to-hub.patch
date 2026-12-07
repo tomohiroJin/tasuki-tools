@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..e593f764 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -122,7 +122,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+   }
+ 
+   function deliverBox(room: Room, box: TakeawayBox): void {
+-    send(hubConnectionsOf(room), { type: "takeaway", sections: box.map((s) => ({ ...s })) });
++    send([], { type: "takeaway", sections: box.map((s) => ({ ...s })) });
+   }
+ 
+   return {

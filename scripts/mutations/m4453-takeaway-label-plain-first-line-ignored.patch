@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index f656b6b4..7fbeaf9f 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -75,7 +75,7 @@ export function sectionLabel(section: TakeawaySectionView, toolName: (id: string
+   const own = first.startsWith('## ') ? first.slice(3).trim() : first;
+   const rewrite = SLOT_LABEL_REWRITE[`${section.tool}/${section.slot}`];
+   const label = rewrite === undefined ? own : own.replace(rewrite[0], rewrite[1]);
+-  return clip(label === '' ? name : label, MAX_LABEL_LENGTH);
++  return clip(first.startsWith('## ') && label !== '' ? label : name, MAX_LABEL_LENGTH);
+ }
+ 
+ /** 末尾の空白と改行を落とす。 */

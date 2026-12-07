@@ -1,0 +1,13 @@
+diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeaway.ts
+index d9c2d45c..592cec16 100644
+--- a/packages/room-core/src/takeaway.ts
++++ b/packages/room-core/src/takeaway.ts
+@@ -29,7 +29,7 @@ export const MAX_TAKEAWAY_SECTIONS = 12;
+ export const TAKEAWAY_PUT_MAX_BYTES = 61_440;
+ 
+ /** 枠の綴り。道具の画面が選ぶ短い名前で、サーバーは意味を解釈しない。 */
+-export const TakeawaySlotSchema = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,23}$/));
++export const TakeawaySlotSchema = v.string();
+ 
+ /** 箱の 1 節。 */
+ export interface TakeawaySection {

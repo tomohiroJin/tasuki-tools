@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index 53c9f534..da9ae53d 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -34,7 +34,7 @@ function clip(text: string, max: number): string {
+ 
+ /** 改行（CR・LF・U+2028・U+2029）の連なりを空白 1 つにし、前後の空白を落とす。 */
+ function oneLine(text: string): string {
+-  return text.replace(/[\r\n\u2028\u2029]+/g, ' ').trim();
++  return text.trim();
+ }
+ 
+ /** 題の 1 行。 */

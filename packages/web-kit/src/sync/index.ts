@@ -5,6 +5,7 @@
  * **`export *` を書かない**（`scripts/audit-public-surface.mjs`）。公開する記号はここに列挙する。
  */
 export { useJoinRetry, type JoinRetry, type JoinRetryTexts } from './use-join-retry.js';
+export { useTakeawayPut, type TakeawayPut, type TakeawayPutOptions, type TakeawayReceiptView } from './use-takeaway-put.js';
 export {
   useToolRoomSync,
   type ToolRoomDeparture,

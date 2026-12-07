@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import type { JoinErrorPlan } from '@tasuki/sync-client';
-import { classifyHubFrame, planHubError as plan } from '../../src/hub/hub-frames.js';
+import { classifyHubFrame, isTakeawayError, planHubError as plan } from '../../src/hub/hub-frames.js';
 
 /**
  * `planForJoinError` の結果の写し（同期クライアントの値は純粋判断の検査にも持ち込まない）。
@@ -55,6 +55,24 @@ describe('受信フレームの見分け', () => {
   it('Given 呼びかけの知らせ / When 見分ける / Then 呼びかけの中身を取り出す', () => {
     const call = { tool: 'poker', fromParticipantId: 'p2', fromName: 'いお' };
     expect(classifyHubFrame(JSON.stringify({ type: 'room.call', call }))).toEqual({ kind: 'call', call });
+  });
+
+  // #741: 持ち帰りの箱はハブの言葉ではない（ハブの接続だけへ届く別のフレーム）。ハブの言葉より先に見分ける。
+  it('Given 持ち帰りの箱のフレーム / When 見分ける / Then 節の並びを取り出す', () => {
+    const sections = [{ tool: 'poker', slot: 'estimates', markdown: '## a', putAt: 5 }];
+    expect(classifyHubFrame(JSON.stringify({ type: 'takeaway', sections }))).toEqual({ kind: 'takeaway', sections });
+  });
+
+  it('Given 空の箱 / When 見分ける / Then 空の並びを返す（空の箱は「ある」）', () => {
+    expect(classifyHubFrame(JSON.stringify({ type: 'takeaway', sections: [] }))).toEqual({ kind: 'takeaway', sections: [] });
+  });
+
+  it.each([
+    ['節が配列でない', { type: 'takeaway', sections: 'x' }],
+    ['節に putAt が無い', { type: 'takeaway', sections: [{ tool: 'poker', slot: 'a', markdown: 'x' }] }],
+    ['putAt が数でない', { type: 'takeaway', sections: [{ tool: 'poker', slot: 'a', markdown: 'x', putAt: 'now' }] }],
+  ])('Given 壊れた箱（%s） / When 見分ける / Then 捨てる', (_label, frame) => {
+    expect(classifyHubFrame(JSON.stringify(frame))).toEqual({ kind: 'drop' });
   });
 
   it('Given 形の崩れた呼びかけ / When 見分ける / Then 捨てる', () => {
@@ -123,6 +141,19 @@ describe('エラーの扱いの決め方', () => {
       kind: 'show',
       message: 'm',
     });
+  });
+
+  it('Given 持ち帰りの「外す」への返事 / When 持ち主を決める / Then 少し待ってはいつでも持ち帰りのもの。入る前・ルームに入っていないは、ほかを待っていないときだけ（#741 の 4 回目・V4）', () => {
+    const idle = { takeawayRecent: true, otherPending: false };
+    expect(isTakeawayError('TAKEAWAY_TOO_SOON', { takeawayRecent: false, otherPending: true })).toBe(true);
+    for (const code of ['NOT_IN_ROOM', 'INVALID_COMMAND']) {
+      expect(isTakeawayError(code, idle), code).toBe(true);
+      expect(isTakeawayError(code, { takeawayRecent: false, otherPending: false }), `${code}（外していない）`).toBe(false);
+      expect(isTakeawayError(code, { takeawayRecent: true, otherPending: true }), `${code}（呼びかけ・合言葉の応答を待つ）`).toBe(false);
+    }
+    for (const code of ['PASSPHRASE_MISMATCH', 'JOIN_RATE_LIMITED', 'ROOM_NOT_FOUND', 'WHAT']) {
+      expect(isTakeawayError(code, idle), code).toBe(false);
+    }
   });
 
   it('Given 知らないコード / When 決める / Then サーバーの文を見せる', () => {

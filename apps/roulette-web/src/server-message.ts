@@ -7,7 +7,7 @@
  * 非空文字列）に収まるので、ルーレットのエラーのスキーマでは検めない（topic-web と同じ形）。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
+import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { RouletteFrameSchema, type RouletteView } from '@tasuki/roulette-core';
 import { TopicFrameSchema, type TopicState } from '@tasuki/topic-core';
 
@@ -30,4 +30,10 @@ export function parseRouletteWebMessage(raw: string): RouletteWebMessage | null 
 export function parseRouletteRoomCall(raw: string): RoomCall | null {
   const parsed = parseBoundaryMessage(RoomCallFrameSchema, raw);
   return parsed.isOk() ? parsed.value.call : null;
+}
+
+/** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+export function parseRouletteTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+  const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+  return parsed.isOk() ? parsed.value : null;
 }

@@ -15,7 +15,7 @@ index 1eebebd9..bb1c972a 100644
 @@ -28,7 +28,8 @@ interface Props {
  }
 
- export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, session }: Props) {
+ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, session, takeaway }: Props) {
 -  const { at, manualKept, setManualKept } = session;
 +  const { manualKept, setManualKept } = session;
 +  const at = Date.now();

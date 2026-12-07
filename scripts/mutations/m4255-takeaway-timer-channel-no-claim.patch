@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/adapters/ws-adapter.ts b/apps/tasuki-sync/src/adapters/ws-adapter.ts
+index ad331381..91e014cf 100644
+--- a/apps/tasuki-sync/src/adapters/ws-adapter.ts
++++ b/apps/tasuki-sync/src/adapters/ws-adapter.ts
+@@ -241,7 +241,6 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
+       maxMessageBytes,
+       logger,
+       protocol: "timer",
+-      ...optionalClaim(claimFor("timer")),
+       parse: parseTimerCommand,
+       deliver: (connId, cmd) => options.timer.handleMessage(connId, cmd),
+       tooLargeFrame: CONNECTION_ERROR_FRAMES.tooLarge,

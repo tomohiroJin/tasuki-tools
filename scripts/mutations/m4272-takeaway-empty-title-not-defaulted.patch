@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index 53c9f534..06329bf7 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -40,7 +40,7 @@ function oneLine(text: string): string {
+ /** 題の 1 行。 */
+ export function takeawayHeading(dateText: string, title: string): string {
+   const t = clip(oneLine(title), MAX_LABEL_LENGTH).trim();
+-  return `# ${dateText} ${t === '' ? DEFAULT_TITLE : t}（Tasuki）`;
++  return `# ${dateText} ${t}（Tasuki）`;
+ }
+ 
+ /** ダウンロードの名前。引数は日時だけ（ルームのコードは入れない）。`'2026-12-07 15:30'` → `tasuki-takeaway-2026-12-07-1530.md` */

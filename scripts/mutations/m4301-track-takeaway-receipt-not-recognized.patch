@@ -1,0 +1,11 @@
+diff --git a/apps/track-web/src/server-message.ts b/apps/track-web/src/server-message.ts
+index 03756cb6..fb837930 100644
+--- a/apps/track-web/src/server-message.ts
++++ b/apps/track-web/src/server-message.ts
+@@ -31,5 +31,5 @@ export function parseTrackRoomCall(raw: string): RoomCall | null {
+ /** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+ export function parseTrackTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+   const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+-  return parsed.isOk() ? parsed.value : null;
++  return parsed.isOk() ? null : null;
+ }

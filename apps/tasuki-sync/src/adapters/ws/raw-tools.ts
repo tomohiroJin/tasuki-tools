@@ -27,7 +27,7 @@
  *   6. `scripts/audit-assembly-wiring.mjs` の `parts` へ 1 行（`audit-assembly-wiring.test.mjs` が `assembly/` の実体と照合する）
  *   7. 玄関・E2E・監査の許可リスト（アプリの外。`tool-id.ts` の docstring を参照）
  */
-import type { HubServerMsg, RoomCallFrame } from "@tasuki/room-core";
+import type { HubServerMsg, RoomCallFrame, TakeawayFrame, TakeawayReceiptFrame } from "@tasuki/room-core";
 import { TOOL_IDS, type KnownToolId } from "../../application/tool-id.js";
 import type { AgendaOwnFrame, AgendaServerMsg } from "../../ports/agenda-server-msg.js";
 import type { CheckinOwnFrame, CheckinServerMsg } from "../../ports/checkin-server-msg.js";
@@ -60,7 +60,9 @@ export type RawToolId = "hub" | Exclude<KnownToolId, "timer" | "poker">;
 export interface RawToolFrames {
   // 呼びかけの知らせ（#677）はルームの全接続へ届く（宛先の選び方は `application/room-call.ts`）。
   // 道具の行ではなくハブの口で送る（お題の `topic` フレームがお題の口で全接続へ配られるのと同じ置き方）。
-  hub: { own: HubServerMsg; out: HubServerMsg | RoomCallFrame };
+  // 持ち帰り箱の中身と入れた結果（#741）も同じ置き方。箱は**ハブの接続だけ**へ、受け取りの返事は**送った道具の接続だけ**へ
+  // 届くので、宛先の選び方は `application/takeaway-handlers.ts` が持つ（この口は任意の接続へ送れる）。
+  hub: { own: HubServerMsg; out: HubServerMsg | RoomCallFrame | TakeawayFrame | TakeawayReceiptFrame };
   topic: { own: TopicOwnFrame; out: TopicServerMsg };
   roulette: { own: RouletteOwnFrame; out: RouletteServerMsg };
   agenda: { own: AgendaOwnFrame; out: AgendaServerMsg };

@@ -7,6 +7,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { EstimateGroupView, NumberCardValue } from '@tasuki/poker-core';
 import { useCopyText } from '@tasuki/invite-ui';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import {
   ESTIMATE_CHANGE_POINTS,
   ESTIMATE_LOG_COPIED,
@@ -41,6 +42,8 @@ export interface EstimateLogProps {
   labelledBy?: string;
   /** 束が溢れてスクロールする置き場所（脇）で、キーボードでもスクロールできるようにする */
   scrollable?: boolean;
+  /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
+  takeaway?: TakeawayPort | undefined;
 }
 
 function selectManualCopy(field: HTMLTextAreaElement): void {
@@ -48,7 +51,7 @@ function selectManualCopy(field: HTMLTextAreaElement): void {
   field.setSelectionRange(0, field.value.length);
 }
 
-export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limit, className, labelledBy, scrollable = false }: EstimateLogProps) {
+export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limit, className, labelledBy, scrollable = false, takeaway }: EstimateLogProps) {
   const headingId = useId();
   const markdown = useMemo(() => estimateLogMarkdown(groups, estimateEntryTime), [groups]);
   // 失敗の表示は残す（手で選ぶ前に 2 秒で消えない）。記録が変わると state は idle に戻るが、手で選ぶ欄は下の manualOpen が残す
@@ -192,6 +195,21 @@ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limi
           </ol>
         )}
       </div>
+      {/* 持ち帰りに入れる（#741）。見出しとコピーの行には入れない（その行の位置と折り返しを変えない）。
+          足の記録（`.room-log--foot`）は札の外の別の行に置く（`EstimateLogFoot`）ので、足では渡さない */}
+      {takeaway && groups.length > 0 && <EstimateTakeaway port={takeaway} markdown={markdown} />}
     </section>
+  );
+}
+
+/**
+ * 持ち帰りに入れる行（#741）。脇・シートの記録の札の中と、足の記録の札の外（`EstimateLogFoot`）で同じものを置く。
+ * 枠は `estimates`。Markdown は「記録をコピー」へ渡しているものと同じ文字列。
+ */
+export function EstimateTakeaway({ port, markdown }: { port: TakeawayPort; markdown: string }) {
+  return (
+    <div className="estimate-log-takeaway">
+      <TakeawayPutButton port={port} slot="estimates" markdown={markdown} />
+    </div>
   );
 }

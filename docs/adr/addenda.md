@@ -120,6 +120,7 @@
 - [追記（2026-11-26・#476 第 2 段） — うちわけの記録を押した人の端末に残し、CSV で持ち出す（Accepted）](./0011-threat-model-and-data-classification.md#追記2026-11-26476-第-2-段--うちわけの記録を押した人の端末に残しcsv-で持ち出すaccepted)
 - [追記（2026-11-29・#671・#672） — agenda・roulette・checkin の実施内容と最近使った入力を、その場にいた端末に自動で残す（Accepted）](./0011-threat-model-and-data-classification.md#追記2026-11-29671672--agendaroulettecheckin-の実施内容と最近使った入力をその場にいた端末に自動で残すaccepted)
 - [追記（2026-12-05・#725） — ダイスの伏せた出目と、ログに残る表示名をデータ分類に置く（Accepted）](./0011-threat-model-and-data-classification.md#追記2026-12-05725--ダイスの伏せた出目とログに残る表示名をデータ分類に置くaccepted)
+- [追記（2026-12-07・#741） — 持ち帰り箱の節をデータ分類に置き、コマンドが脅威表の射程に入る（Proposed）](./0011-threat-model-and-data-classification.md#追記2026-12-07741--持ち帰り箱の節をデータ分類に置きコマンドが脅威表の射程に入るproposed)
 - 本文の中:
   - 冒頭のステータスの行: 本文の改訂の履歴（どの決定・表を、いつ、どの ISSUE で直したか）
   - 決定 1: 「ソルトの位置づけ（2026-08-15 追記・#103 最終レビュー）」の段

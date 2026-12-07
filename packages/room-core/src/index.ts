@@ -59,3 +59,23 @@ export type { RosterParticipant, RosterRoom, HubCommand, HubServerMsg } from "./
 // 呼びかけ（#677）: ルームの全接続へ届く知らせ。各画面が自分の契約より先に見分ける。
 export { MAX_CALL_TOOL_LENGTH, RoomCallFrameSchema } from "./wire.js";
 export type { RoomCall, RoomCallFrame } from "./wire.js";
+
+// ./takeaway —— 持ち帰り箱（#741）: 会で使った道具の結果をルームの揮発の箱へ入れ、玄関で 1 本にまとめる。
+export {
+  MAX_TAKEAWAY_SECTIONS,
+  MAX_TAKEAWAY_TOTAL_LENGTH,
+  putSection,
+  removeSection,
+  takeawayPutCommand,
+  TakeawayPutCommandSchema,
+  TakeawaySlotSchema,
+  TakeawayFrameSchema,
+  TakeawayReceiptFrameSchema,
+} from "./takeaway.js";
+export type {
+  TakeawayBox,
+  TakeawaySection,
+  TakeawayPutCommand,
+  TakeawayFrame,
+  TakeawayReceiptFrame,
+} from "./takeaway.js";

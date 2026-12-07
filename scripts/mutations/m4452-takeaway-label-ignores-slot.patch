@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index f656b6b4..75d932c8 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -73,7 +73,7 @@ export function sectionLabel(section: TakeawaySectionView, toolName: (id: string
+   const name = toolName(section.tool) ?? section.tool;
+   const first = firstLine(section.markdown).trim();
+   const own = first.startsWith('## ') ? first.slice(3).trim() : first;
+-  const rewrite = SLOT_LABEL_REWRITE[`${section.tool}/${section.slot}`];
++  const rewrite = SLOT_LABEL_REWRITE[`${section.tool}/checkin`];
+   const label = rewrite === undefined ? own : own.replace(rewrite[0], rewrite[1]);
+   return clip(label === '' ? name : label, MAX_LABEL_LENGTH);
+ }

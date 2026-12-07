@@ -15,6 +15,7 @@ import {
   RESERVED_1410_1419,
   RESERVED_2080_2109,
   RESERVED_2110_2129,
+  RESERVED_4230_4319,
 } from "./reservations.mjs";
 
 const RESERVED_1870_1889 =
@@ -1163,5 +1164,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/roulette-web",
     tests: ["tests/records-room.test.tsx"],
     note: RESERVED_3580_3619 + " " + "#671。回転の始まりから見ていても、結果の記録が端末に残らない。",
+  },
+  {
+    id: 4296,
+    label: "持ち帰りに入れるの枠の綴りを result でなく別の綴りにする",
+    patch: "m4296-roulette-takeaway-wrong-slot.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた節が別の枠の節として扱われ、同じ会の入れ直しが上書きでなく別の節として溜まる。",
+  },
+  {
+    id: 4297,
+    label: "持ち帰りに入れる文字列をコピーと違うもの（末尾に改行を足したもの）にする",
+    patch: "m4297-roulette-takeaway-sends-other-markdown.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。コピーで持ち帰る文字列と、持ち帰りに入れた文字列が食い違う。",
+  },
+  {
+    id: 4298,
+    label: "持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる）",
+    patch: "m4298-roulette-takeaway-receipt-not-recognized.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
   },
 ];

@@ -9,6 +9,7 @@
 import React, { useState } from "react";
 import { Trophy, Sparkles, Check } from "lucide-react";
 import type { CompletionRecord } from "@tasuki/timer-core";
+import type { TakeawayPort } from "@tasuki/web-kit/room";
 import { Card } from "./primitives.js";
 import { RecordMarkdownCopy } from "./components/RecordMarkdownCopy.js";
 import { formatDuration } from "../records/record-markdown.js";
@@ -23,9 +24,11 @@ interface SummaryProps {
   record: CompletionRecord | null;
   onNewSession: () => void;
   onSaveRecord: (record: CompletionRecord) => void;
+  /** 持ち帰りに入れる口（#741）。完成の記録の Markdown コピーの隣に置く */
+  takeaway?: TakeawayPort | undefined;
 }
 
-export function Summary({ endType, record, onNewSession, onSaveRecord }: SummaryProps) {
+export function Summary({ endType, record, onNewSession, onSaveRecord, takeaway }: SummaryProps) {
   const isComplete = endType === "complete";
   // 時間切れのルール（#742）。項目の無い古い記録は null で、何も足さない
   const extension = record ? extensionSummary(record) : null;
@@ -145,7 +148,7 @@ export function Summary({ endType, record, onNewSession, onSaveRecord }: Summary
             </span>
           </button>
         )}
-        {isComplete && record && <RecordMarkdownCopy record={record} />}
+        {isComplete && record && <RecordMarkdownCopy record={record} takeaway={takeaway} />}
         <button type="button" className="ui-button ui-button--lg" onClick={onNewSession}>
           <span className="summary-button-label">
             <Sparkles className="summary-new-icon" aria-hidden="true" /> 新しいセッション

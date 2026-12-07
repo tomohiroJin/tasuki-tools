@@ -1,0 +1,16 @@
+diff --git a/apps/landing/src/takeaway.css b/apps/landing/src/takeaway.css
+--- a/apps/landing/src/takeaway.css
++++ b/apps/landing/src/takeaway.css
+@@ -52,6 +52,12 @@
+ /* 画面の幅（メディアクエリ）で、区画の中の列を決めない。区画の幅は画面の幅でなく玄関の段組みで決まる
+    （画面 640px で区画 286px・768px で 345px）ので、広い画面で 4 列にすると見出しの列が潰れる（#741 の 4 回目）。
+    どの幅でも 2 列（見出しと時刻 | 「外す」）。 */
++@media (width >= 40rem) {
++  .hub-takeaway-item {
++    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) 4rem auto;
++    grid-template-areas: 'tool label time remove';
++  }
++}
+ .hub-takeaway-area {
+   min-height: 12rem;
+   font-family: var(--font-mono, monospace);

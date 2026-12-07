@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
 import type { AgendaView } from '@tasuki/agenda-core';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { SUMMARY_COPY_BUTTON, SUMMARY_COPY_DONE, SUMMARY_COPY_FAILED, SUMMARY_COPY_MANUAL_FIELD } from '../copy';
 import { summaryMarkdown, type SummaryMoment } from '../summary-markdown';
 
@@ -16,9 +17,11 @@ interface Props {
   view: AgendaView;
   /** 見出しに書く日時（この端末が会の終了を最初に受け取った時刻） */
   at: SummaryMoment;
+  /** 持ち帰りに入れる口（#741）。渡さなければ「持ち帰りに入れる」は出さない */
+  takeaway?: TakeawayPort | undefined;
 }
 
-export function SummaryCopy({ view, at }: Props) {
+export function SummaryCopy({ view, at, takeaway }: Props) {
   const markdown = useMemo(() => summaryMarkdown(view, at), [view, at]);
   const { copy, state } = useCopyText(markdown, { keepFailure: true });
   // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。文が変わって state が idle に戻っても開いたまま残す（選んでいる途中で欄が消えない）
@@ -38,6 +41,7 @@ export function SummaryCopy({ view, at }: Props) {
         <p role="status" className="summary-copy-status">
           {state === 'done' ? SUMMARY_COPY_DONE : state === 'failed' ? SUMMARY_COPY_FAILED : ''}
         </p>
+        {takeaway && <TakeawayPutButton port={takeaway} slot="summary" markdown={markdown} />}
       </div>
       {manualOpen && (
         <textarea

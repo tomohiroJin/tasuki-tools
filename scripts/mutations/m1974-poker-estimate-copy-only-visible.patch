@@ -1,9 +1,10 @@
 diff --git a/apps/poker-web/src/components/EstimateLog.tsx b/apps/poker-web/src/components/EstimateLog.tsx
+index ce416947..1d141efe 100644
 --- a/apps/poker-web/src/components/EstimateLog.tsx
 +++ b/apps/poker-web/src/components/EstimateLog.tsx
-@@ -44,7 +44,7 @@ export interface EstimateLogProps {
+@@ -53,7 +53,7 @@ function selectManualCopy(field: HTMLTextAreaElement): void {
  
- export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limit, className, labelledBy, scrollable = false }: EstimateLogProps) {
+ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limit, className, labelledBy, scrollable = false, takeaway }: EstimateLogProps) {
    const headingId = useId();
 -  const markdown = useMemo(() => estimateLogMarkdown(groups, estimateEntryTime), [groups]);
 +  const markdown = useMemo(() => estimateLogMarkdown(limit === undefined ? groups : groups.slice(-limit), estimateEntryTime), [groups, limit]);

@@ -7,7 +7,7 @@
  * 非空文字列）に収まるので、ハブの応答として受ける（ルーレット・topic-web と同じ形）。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
+import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { AgendaFrameSchema, type AgendaView } from '@tasuki/agenda-core';
 import { TopicFrameSchema, type TopicState } from '@tasuki/topic-core';
 
@@ -30,4 +30,10 @@ export function parseAgendaWebMessage(raw: string): AgendaWebMessage | null {
 export function parseAgendaRoomCall(raw: string): RoomCall | null {
   const parsed = parseBoundaryMessage(RoomCallFrameSchema, raw);
   return parsed.isOk() ? parsed.value.call : null;
+}
+
+/** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+export function parseAgendaTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+  const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+  return parsed.isOk() ? parsed.value : null;
 }

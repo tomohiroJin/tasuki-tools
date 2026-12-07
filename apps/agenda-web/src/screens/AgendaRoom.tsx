@@ -197,6 +197,7 @@ function PhaseView({
           sawIdle={sawIdleRef.current}
           soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
           banner={banner}
+          takeaway={sync.takeaway}
         />
       )}
       <p className="ui-visually-hidden agenda-live" aria-live="polite">

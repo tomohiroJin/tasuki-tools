@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -96,7 +96,7 @@
+   /** 最後に押したときの中身（失敗の字は、中身が変わったら元へ戻す）。押す前は、いまの中身。 */
+   const [pressedMarkdown, setPressedMarkdown] = useState(markdown);
+   /** 押した回数と状態の組。どちらかが変われば別の出来事として扱う（失敗が続いても付け直す）。 */
+-  const key = `${presses}:${status}`;
++  const key = `${status}`;
+ 
+   useEffect(() => {
+     if (!flashing) return;

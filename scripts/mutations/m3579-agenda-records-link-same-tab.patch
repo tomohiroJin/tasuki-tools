@@ -13,7 +13,7 @@ diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/
 +++ b/apps/agenda-web/src/components/RunScreen.tsx
 @@ -162,7 +162,7 @@
              <SummaryTable view={view} />
-             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} />}
+             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} takeaway={takeaway} />}
              {historyHref !== undefined && (
 -              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
 +              <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref}>

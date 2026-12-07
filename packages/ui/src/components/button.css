@@ -35,21 +35,26 @@
   transition: transform 0.12s, box-shadow 0.12s, filter 0.2s;
 }
 
-.ui-button:where(:hover:not(:disabled)) {
+.ui-button:where(:hover:not(:disabled, [aria-disabled='true'])) {
   filter: brightness(1.06);
 }
 
 /* 押し込みは影の厚みを削って表現する（チップを卓へ押す感じ） */
-.ui-button:where(:active:not(:disabled)) {
+.ui-button:where(:active:not(:disabled, [aria-disabled='true'])) {
   transform: translateY(2px);
   box-shadow: 0 0 0 var(--gold-deep), var(--shadow-button-pressed);
 }
 
 /* 無効は最後（hover / active より後ろ。:disabled は :where の外なので詳細度 (0,2,0) で hover に勝つ） */
-.ui-button:disabled {
+.ui-button:disabled,
+.ui-button[aria-disabled='true'] {
   filter: grayscale(0.6) brightness(0.75);
   cursor: not-allowed;
 }
+
+/* `aria-disabled="true"` は「いまは押しても何も起きない」だが、`disabled` と違いフォーカスを持ったまま・キーボードで届く
+   （送信中にフォーカスが外れて、続けて Enter を押せなくなるのを避ける・#741）。見た目は `:disabled` と同じにして、
+   hover・active の反応も出さない（上の `:where(:hover:not(:disabled, [aria-disabled='true']))`）。 */
 
 /* --- 大きさ ------------------------------------------------ */
 
@@ -84,11 +89,11 @@
   color: var(--gold-bright);
 }
 
-.ui-button--secondary:where(:hover:not(:disabled)) {
+.ui-button--secondary:where(:hover:not(:disabled, [aria-disabled='true'])) {
   background: var(--gold-tint);
 }
 
-.ui-button--secondary:where(:active:not(:disabled)) {
+.ui-button--secondary:where(:active:not(:disabled, [aria-disabled='true'])) {
   box-shadow: none;
 }
 
@@ -104,7 +109,7 @@
   text-underline-offset: 3px;
 }
 
-.ui-button--quiet:where(:active:not(:disabled)) {
+.ui-button--quiet:where(:active:not(:disabled, [aria-disabled='true'])) {
   box-shadow: none;
 }
 
@@ -118,12 +123,12 @@
 
 /* ホバーの敷き（rose-tint）の上では rose-bright が 4.01:1（felt-800）で AA を割るので、字を rose-pale にする（6.67:1 / felt-950 は 8.77:1）。
    象牙の札の上は下の規則が字を card-back に固定し、rose-tint の敷きの上でも sheen 7.09:1 / shade 5.70:1 で足りるので触らない */
-.ui-button--danger:where(:hover:not(:disabled)) {
+.ui-button--danger:where(:hover:not(:disabled, [aria-disabled='true'])) {
   background: var(--rose-tint);
   color: var(--rose-pale);
 }
 
-.ui-button--danger:where(:active:not(:disabled)) {
+.ui-button--danger:where(:active:not(:disabled, [aria-disabled='true'])) {
   box-shadow: none;
 }
 

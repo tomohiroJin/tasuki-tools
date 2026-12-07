@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..602fecf7 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -182,7 +182,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+         return;
+       }
+       // 道具の綴りの実在はここで見る（room-core は綴りを知らない）。
+-      if (!isKnownToolId(cmd.tool)) {
++      if (false && !isKnownToolId(cmd.tool)) {
+         fail("INVALID_COMMAND", CONNECTION_ERROR_TEXT.INVALID_COMMAND);
+         return;
+       }
