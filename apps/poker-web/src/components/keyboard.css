@@ -47,7 +47,8 @@
 .key-panel-note {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: var(--coal-soft);
+  /* 羅紗（暗い面）の上の弱い字。--coal-soft は象牙の札の上の色で、ここでは 2.14:1 と読めない */
+  color: var(--ivory-dim);
 }
 
 /* 札の右下の番号。左上のコーナーピップと同じ大きさで、札の値・選んだ札の持ち上がりと重ならない隅に置く */
