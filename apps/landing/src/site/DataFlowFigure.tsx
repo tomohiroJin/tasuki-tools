@@ -20,12 +20,12 @@ export function DataFlowFigure() {
         <li className="site-flow-node ui-panel">
           <h3>Tasuki のサーバー</h3>
           <p>ルームの名前・参加者の名前・道具の中身</p>
-          <p className="site-flow-when">メモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
+          <p className="site-flow-when">ルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
         </li>
         <li className="site-flow-node ui-panel">
           <h3>Anthropic の API</h3>
           <p>AI でお題を作るときだけ</p>
-          <p>言語・むずかしさ・お題の種類と、決まった指示</p>
+          <p>言語・むずかしさ・お題の種類から作る決まった指示と、動かしている場所の情報・使われ方</p>
         </li>
       </ol>
     </figure>

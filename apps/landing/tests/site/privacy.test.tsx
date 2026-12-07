@@ -36,6 +36,25 @@ describe('データの行方のページ', () => {
     expect(nodes).toEqual(['あなたの端末', 'Tasuki のサーバー', 'Anthropic の API']);
   });
 
+  it('Given データの行方のページ / When まとめを読む / Then 「データベースにもファイルにも書かない」はルームの中身に限り、言い切りの「ありません」は無い', () => {
+    render(<PrivacyPage />);
+
+    const text = sectionOf('まとめ').textContent ?? '';
+    expect(text).toContain('ルームの中身（名前・票・お題・記録）をメモリにだけ置き、データベースにもファイルにも書きません');
+    expect(text).not.toContain('データベースもファイルもありません');
+  });
+
+  it('Given データの行方のページ / When AI の節を読む / Then Claude の CLI を動かすこと・ディスクに記録が残ることがあること・環境の情報を Anthropic へ出すことを書く', () => {
+    render(<PrivacyPage />);
+
+    const text = sectionOf('AI でお題を作るとき').textContent ?? '';
+    expect(text).toContain('Claude の CLI');
+    expect(text).toContain('サーバーのディスクに残すことがあります');
+    expect(text).toContain('OS・日付など');
+    expect(text).toContain('あなたが書いた字・名前・ルームのコードは入りません');
+    expect(text).not.toContain('だけです');
+  });
+
   it('Given データの行方のページ / When 消えるときを読む / Then 30・1・31 が room-lifetime.ts の値から出る', () => {
     render(<PrivacyPage />);
 

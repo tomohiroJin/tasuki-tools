@@ -848,6 +848,22 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4380_4439 + " " + "#738 の直し。main の取り込みで #743 の保存の名前が増えたのに、ページの一覧に載らないまま「全部です」と書いてある状態を、突き合わせのテストが止める。",
   },
   {
+    id: 4409,
+    label: "データの行方の AI の節から「動かした記録をサーバーのディスクに残すことがある」の箇条を消す",
+    patch: "m4409-privacy-ai-disk-record-dropped.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/privacy.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。AI のお題の生成で CLI がサーバーのディスクに記録を残す事実が、ページから黙って消える。",
+  },
+  {
+    id: 4410,
+    label: "お題の生成の CLI の引数に --no-session-persistence を足す（実装が変わる）",
+    patch: "m4410-ai-cli-no-session-persistence.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/ai-provider-facts.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。実装が記録を残さなくなったのに、ページが「ディスクに残すことがある」と書いたままになる（ページを直す番だと気づかせる）。",
+  },
+  {
     id: 4385,
     label: "ROOM_IDLE_MINUTES を 60 にする（同期サーバーの既定は 30 分）",
     patch: "m4385-room-idle-minutes-60.patch",

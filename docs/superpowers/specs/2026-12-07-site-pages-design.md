@@ -48,7 +48,7 @@ Tasuki には道具そのもの以外のページが無い（ISSUE 本文）。�
 | アクセスログを出さない | 出さない（MUST NOT） | `docs/adr/0012` 決定 D3 |
 | IP は HMAC にした値だけを処理の間だけ持つ | その通り。レート制限器のエントリと接続の長い方まで。ソルトは起動ごと | `docs/adr/0012` 決定 D3・`packages/rate-limit/src/client-key.ts` |
 | 「アイドル 30 分でルームが消える」 | **既定 30 分。** 全員が offline になってからの経過で、60 秒おきに見回る。ほかに、名簿の最後の 1 人の退出で即時に消え、再起動でも消える。本番の env の値はリポジトリからは測れない（`env.example` は 30 分） | `apps/tasuki-sync/src/config.ts` の `roomIdleTtlMs: intEnv(env["ROOM_IDLE_TTL_MS"], 1_800_000)`・`apps/tasuki-sync/src/create-sync-server.ts` の `RECLAIM_SWEEP_MS = 60_000`・`apps/tasuki-sync/src/application/destroy-room.ts` の docstring・`deploy/timer/env.example` の `ROOM_IDLE_TTL_MS=1800000` |
-| AI 生成で「入力した文言」を送る | **送らない。** プロンプトに入るのは許可リストの言語・難しさ・種類だけで、利用者が書いたタイトル・本文は入らない。送るのは同期サーバー（`claude -p`・API キー）で、利用者のブラウザからではない。しかも **AI は合言葉（`AI_UNLOCK_KEY`）で解錠したルームでだけ**使える | `packages/topic-core/src/prompt.ts` の `buildTopicPrompt`（docstring「利用者が手で書いたタイトル・本文はここへ入らない」）・`docs/adr/0012` の追記（#459）・`apps/tasuki-sync/src/config.ts` の `aiUnlockKey` |
+| AI 生成で「入力した文言」を送る | **送らない。** プロンプトは許可リストの言語・難しさ・種類から作る決まったもので、利用者が書いたタイトル・本文は入らない（利用者に由来する情報は入らない）。ただし CLI が動かした記録をサーバーのディスクに残すことがあり、動作環境の情報と利用状況も Anthropic へ出す（`claude-cli-topic-provider.ts` の引数に `--no-session-persistence` が無い。W2）。送るのは同期サーバー（`claude -p`・API キー）で、利用者のブラウザからではない。しかも **AI は合言葉（`AI_UNLOCK_KEY`）で解錠したルームでだけ**使える | `packages/topic-core/src/prompt.ts` の `buildTopicPrompt`（docstring「利用者が手で書いたタイトル・本文はここへ入らない」）・`docs/adr/0012` の追記（#459）・`apps/tasuki-sync/src/config.ts` の `aiUnlockKey` |
 | 端末に残る記録は「押したときだけ残す（IndexedDB）」 | **一部だけ。** うちわけ（IndexedDB）は押したときだけ。timer の完成記録（IndexedDB）は**完成したとき自動で**残り、参加者の表示名と**ルームのコード**（`roomId`）を含む。agenda・roulette・checkin も自動で localStorage に残す（#671・#672） | `apps/timer-web/src/sync/use-timer-sync.ts` の `persistRecordIfComplete("complete", rec, saveRecord)`・`apps/tasuki-sync/src/application/apply-room-level-event.ts` の `buildCompletionRecord(…, room.code)`・`docs/adr/0011` の追記（2026-11-29） |
 | Discussions は無効 | 無効（`has_discussions: false`）。Issues は有効 | `gh api repos/tomohiroJin/tasuki-tools --jq '{has_discussions, has_issues}'`（2026-12-07） |
 | 脆弱性の窓口 | `security.txt` → `SECURITY.md`。**ただし非公開の報告窓口は「準備中」**（private vulnerability reporting が無効） | `apps/landing/public/.well-known/security.txt`・`SECURITY.md` |
@@ -169,12 +169,12 @@ topic の画面は、表の 1・2 のほかに端末へ何も残さない（`git
     <li class="site-flow-node ui-panel">
       <h3>Tasuki のサーバー</h3>
       <p>ルームの名前・参加者の名前・道具の中身</p>
-      <p class="site-flow-when">メモリだけ。全員が離れて約 30 分で消える</p>
+      <p class="site-flow-when">ルームの中身はメモリだけ。全員が離れて約 30 分で消える</p>
     </li>
     <li class="site-flow-node ui-panel">
       <h3>Anthropic の API</h3>
       <p>AI でお題を作るときだけ</p>
-      <p>言語・むずかしさ・お題の種類と、決まった指示</p>
+      <p>言語・むずかしさ・お題の種類から作る決まった指示と、動かしている場所の情報・使われ方</p>
     </li>
   </ol>
 </figure>
@@ -251,7 +251,7 @@ createRoot(document.getElementById('root')!).render(
 
 - **登録は要りません** — アカウントもログインもありません。名前を入れれば、すぐに使えます。
 - **その場の全員が同時に見られます** — タイマーの残り時間・開いた見積もりの札・ルーレットの結果は、サーバーから全員の画面へ同時に出ます。
-- **記録を残しません** — ルームの中身はサーバーのメモリにだけ置き、全員が離れてしばらくすると消えます。サーバーのログにも、名前や書いた字は残しません。（「データの行方」へのリンク）
+- **ルームの中身は消えます** — ルームの中身（名前・票・お題・記録）は、サーバーのデータベースにもファイルにも書かず、メモリにだけ置きます。全員が離れてしばらくすると消えます。サーバーのログにも、名前や書いた字は残しません。（「データの行方」へのリンク）
 
 **道具の一覧**（h2）
 
@@ -320,11 +320,11 @@ createRoot(document.getElementById('root')!).render(
 
 **まとめ**（h2）。箇条書き
 
-- サーバーは、ルームの中身をメモリにだけ置きます。データベースもファイルもありません。
+- サーバーは、ルームの中身（名前・票・お題・記録）をメモリにだけ置き、データベースにもファイルにも書きません。
 - ルームは、全員の接続が切れてから約 {ROOM_IDLE_MINUTES} 分で消えます。最後の 1 人が退出したとき、同期サーバーを止めたとき・新しくしたときも消えます。
 - サーバーのログには、名前・ルームのコード・書いた字・IP アドレスを残しません。アクセスログも出していません。
 - あなたの端末（ブラウザ）には、名前や設定、道具によっては結果の記録が残ります。あなたが消すまで残ります。
-- AI でお題を作るときだけ、サーバーから Anthropic の API へ、決まった指示を出します。あなたが書いた字や名前は出しません。
+- AI でお題を作るときだけ、サーバーの中で Anthropic の道具（Claude の CLI）を動かし、決まった指示を出します。あなたが書いた字・名前・ルームのコードは入りません。その道具は、動かした記録をサーバーのディスクに残すことがあります（下の「AI でお題を作るとき」）。
 - Cookie もアクセスを数える道具も使っていません。画面に出すものは、どれもこのサイトから出しています。
 
 **どこに何が置かれ、いつ消えるか**（h2）— §2.5 の図
@@ -363,7 +363,15 @@ createRoot(document.getElementById('root')!).render(
 
 **AI でお題を作るとき**（h2）
 
-> Topic Board の「AI で作る」は、合言葉でルームの AI を使えるようにしたときだけ使えます。押すと、サーバーが Anthropic の API へ、決まった指示を出します。指示に入るのは、選んだ言語・むずかしさ・お題の種類だけです。あなたが書いたお題・名前・ルームのコードは出しません。出した先でどう使われるかは、Anthropic の API の定めによります。
+> Topic Board の「AI で作る」は、合言葉でルームの AI を使えるようにしたときだけ使えます。押すと、サーバーの中で Anthropic の道具（Claude の CLI）を動かして、お題を作ります。
+
+- 道具に出す指示は、選んだ言語・むずかしさ・お題の種類から作る、決まったものです。あなたが書いた字・名前・ルームのコードは入りません。
+- その道具は、動かした記録（指示と作ったお題）を、サーバーのディスクに残すことがあります。あなたが書いた字・名前・ルームのコードは、そこにも入りません。
+- その道具は、動かしている場所の情報（OS・日付など）と使われ方も、Anthropic へ出します。
+
+> 出した先でどう使われるかは、Anthropic の定めによります。
+
+（W2 の事実: 生成は `apps/tasuki-sync/src/adapters/claude-cli-topic-provider.ts` が `claude -p` を子プロセスで動かす。引数に `--no-session-persistence` が無く、CLI は既定でセッションの記録を `HOME` の下に書く。同期サーバーの引数はこの枝で変えない〔本番の CLI の版で通るか確かめられない。通らないと生成が毎回失敗して定型に落ちる〕。字は §2.4 の base 層に収める。`ai-provider-facts.test.ts` が、引数にその指定が足されたらページを直す番だと止める。）
 
 （実装役へ: 「AI で作る」は topic の画面のボタンの今の字に合わせる。`apps/topic-web/src/components/TopicMaker.tsx` で確かめる）
 
@@ -836,7 +844,7 @@ cd /home/vscode/wt/738 && node scripts/check-links.mjs
 
 ## 9. ISSUE 本文との食い違い（まとめ）
 
-1. **AI 生成で外へ出すもの**: ISSUE は「入力した文言」を送る前提で書くが、送るのは許可リストの言語・難しさ・種類と決まった指示だけ（`buildTopicPrompt`）。送り手は同期サーバーで、合言葉で解錠したルームでだけ使える
+1. **AI 生成で外へ出すもの**: ISSUE は「入力した文言」を送る前提で書くが、指示は許可リストの言語・難しさ・種類から作る決まったもので、利用者に由来する情報は入らない（`buildTopicPrompt`）。ただし CLI は動かした記録（指示と生成したお題）をサーバーのディスクに残すことがあり、動作環境の情報と利用状況も Anthropic へ出す（W2・`--no-session-persistence` が無い）。送り手は同期サーバーで、合言葉で解錠したルームでだけ使える
 2. **端末に残る記録**: ISSUE は「押したときだけ残す記録（IndexedDB）」と書くが、押したときだけなのはうちわけだけ。timer の完成記録（IndexedDB）は完成したとき自動で残り、参加者の名前と**ルームのコード**を含む。agenda・roulette・checkin も自動で localStorage に残す
 3. **「アイドル 30 分」**: 既定の値。正確には「全員 offline から 30 分・60 秒おきの見回り（最大で約 31 分）」で、ほかに最後の 1 人の退出で即時・再起動で消える。本番の env の値はリポジトリから測れない
 4. **脆弱性の窓口**: `security.txt` → `SECURITY.md` は正しいが、非公開の報告窓口は「準備中」。お問い合わせのページもそう書く
