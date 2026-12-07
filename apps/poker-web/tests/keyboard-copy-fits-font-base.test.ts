@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { FIBONACCI_DECK } from '@tasuki/poker-core';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import * as copy from '../src/keyboard-copy';
+import * as tableCopy from '../src/card-table-key-copy';
 
 describe('見積もりのキーボード操作の文言は書体の常用の層に収まる', () => {
   it('Given 見積もりのキー操作の全文言・行・札を出した読み上げ / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {
@@ -49,5 +50,36 @@ describe('見積もりのキーボード操作の文言は書体の常用の層�
     expect(copy.votedSpeech(five)).toBe('「5」を選びました');
     expect(copy.votedSpeech(question)).toBe('「?」を選びました');
     expect(copy.votedSpeech(coffee)).toBe('「コーヒー」を選びました');
+  });
+});
+
+describe('隠しモードのキーボード操作の文言は書体の常用の層に収まる', () => {
+  it('Given 隠しモードのキー操作の全文言・行・カードの読み上げ / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {
+    // Given
+    const constants: string[] = [];
+    for (const v of Object.values(tableCopy)) if (typeof v === 'string') constants.push(v);
+    const texts = [
+      ...constants,
+      ...tableCopy.TABLE_KEY_ROWS.flatMap((row) => [row.keys, row.label]),
+      ...(['S', 'H', 'D', 'C'] as const).flatMap((suit) => [
+        tableCopy.pickSpeech({ suit, rank: 14 }, true),
+        tableCopy.pickSpeech({ suit, rank: 10 }, false),
+      ]),
+    ];
+    // 対照: 定数が 1 つも拾えないまま空配列で緑に倒れるのを防ぐ
+    expect(constants.length).toBeGreaterThanOrEqual(5);
+    // When / Then
+    expect(outsideBase(texts)).toEqual([]);
+  });
+
+  it('Given 文言 / When 読む / Then 設計で決めた値である', () => {
+    expect(tableCopy.TABLE_REASON_EXCHANGED).toBe('チェンジは済んでいます');
+    expect(tableCopy.TABLE_REASON_NOT_PLAYER).toBe('この手には加わっていません');
+    expect(tableCopy.TABLE_REASON_NOT_SHOWN).toBe('全員の手が開いてから押せます');
+    expect(tableCopy.TABLE_REASON_SHOWN).toBe('全員の手が開きました');
+    expect(tableCopy.TABLE_REASON_WAITING).toBe('結果を待っています');
+    expect(tableCopy.TABLE_KEY_ROWS.map((r) => r.keys)).toEqual(['1〜5', 'Enter', 'K', 'A']);
+    expect(tableCopy.pickSpeech({ suit: 'H', rank: 14 }, true)).toBe('ハートのAを選びました');
+    expect(tableCopy.pickSpeech({ suit: 'H', rank: 14 }, false)).toBe('ハートのAを外しました');
   });
 });
