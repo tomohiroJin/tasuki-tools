@@ -142,8 +142,10 @@ function expectHand(m: HandMetrics, width: number, label: string): void {
     expect(new Set(z.cardTops).size, `${where}: 札は上から下へ並ぶ`).toBe(z.cardTops.length);
     expect(new Set(z.cardWidths).size, `${where}: 札の幅が揃う ${z.cardWidths.join(',')}`).toBe(1);
     expect(z.tilted.some(Boolean), `${where}: 札は傾かない（扇は #739 でやめた）`).toBe(false);
-    // 横長の札は 1 枚が低い（絵を上に回す幅 18.5rem 未満は別。ここでは 18.5rem 以上だけ見る）
-    if (z.cardWidths[0]! >= 18.5 * 16) expect(z.cardHeights[0]!, `${where}: 横長の札は 1 枚が低い`).toBeLessThanOrEqual(8 * 16);
+    // 横長の札は 1 枚が低い。絵を上に回す境目は、幅 40rem 未満で 18rem・40rem 以上で 18.5rem（index.css）。
+    // 境目を 1 つ（18.5rem）にすると、幅 320 の横長の札（幅 18rem）がこの確かめから外れる
+    const landscapeFrom = (width < 640 ? 18 : 18.5) * 16;
+    if (z.cardWidths[0]! >= landscapeFrom) expect(z.cardHeights[0]!, `${where}: 横長の札は 1 枚が低い`).toBeLessThanOrEqual(8 * 16);
   }
   expectZonesIntact(m, label);
   if (width < 640) expect(m.handHeight, `${label}: 並びの高さ（${m.handHeight.toFixed(0)}px）は ${String(MAX_ZONES_HEIGHT_NARROW)}px 以下`).toBeLessThanOrEqual(MAX_ZONES_HEIGHT_NARROW);
