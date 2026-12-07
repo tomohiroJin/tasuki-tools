@@ -1062,6 +1062,28 @@ importers:
         specifier: ^18.0.0
         version: 18.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
 
+  packages/vote-core:
+    dependencies:
+      neverthrow:
+        specifier: ^8.1.1
+        version: 8.2.0
+      valibot:
+        specifier: ^1.0.0
+        version: 1.5.0(typescript@6.0.3)
+    devDependencies:
+      '@tasuki/test-css':
+        specifier: workspace:*
+        version: link:../test-css
+      '@vitest/coverage-v8':
+        specifier: ^4.1.11
+        version: 4.1.12(vitest@4.1.12)
+      fast-check:
+        specifier: ^4.8.0
+        version: 4.11.0
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.12(@types/node@26.6.11)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3)(vite@8.4.0(@types/node@26.6.11))
+
   packages/web-kit:
     dependencies:
       '@tasuki/markdown':
