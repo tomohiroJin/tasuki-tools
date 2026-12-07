@@ -17,6 +17,7 @@ import {
   RESERVED_3400_3499,
   RESERVED_2050_2079,
   RESERVED_2000_2049,
+  RESERVED_4440_4459,
 } from "./reservations.mjs";
 
 const RESERVED_2440_2469 =
@@ -1126,10 +1127,18 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4318,
-    label: "足の記録にも持ち帰りに入れるを置く",
+    label: "足の記録の持ち帰りに入れるを、シートが出るとき（4 件以上）だけにする",
     patch: "m4318-takeaway-poker-foot-has-button.patch",
     pkg: "apps/poker-web",
     tests: ["tests/takeaway.test.tsx"],
-    note: RESERVED_4230_4319 + " " + "#741。狭い幅（320px）で足の記録の当たりが重なる（E2E の buttons.spec が落ちた）。",
+    note: RESERVED_4230_4319 + " " + "#741（3 回目の直しで作り直した）。64rem 未満で記録が 1〜3 件のとき、入れる所がどこにも無い（シートは 4 件以上でしか出ない）。",
+  },
+  {
+    id: 4450,
+    label: "足の記録の持ち帰りに入れるを、札の外の別の行でなく札の中へ戻す",
+    patch: "m4450-takeaway-poker-foot-button-inside-card.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U2）。足の札の中は狭く、320px で「記録をコピー」の行と当たりが重なった（E2E の buttons.spec が落ちた）。",
   },
 ];

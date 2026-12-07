@@ -1,13 +1,13 @@
 diff --git a/apps/poker-web/src/components/EstimateLog.tsx b/apps/poker-web/src/components/EstimateLog.tsx
-index cc75606d..16c3b183 100644
+index 557ae4fc..0eb35aaa 100644
 --- a/apps/poker-web/src/components/EstimateLog.tsx
 +++ b/apps/poker-web/src/components/EstimateLog.tsx
-@@ -199,7 +199,7 @@ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limi
-           足の記録（`.room-log--foot`）は狭く当たりが重なるので渡さない。脇とシートにだけ置く */}
-       {takeaway && groups.length > 0 && (
-         <div className="estimate-log-takeaway">
--          <TakeawayPutButton port={takeaway} slot="estimates" markdown={markdown} />
-+          <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} />
-         </div>
-       )}
-     </section>
+@@ -209,7 +209,7 @@ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limi
+ export function EstimateTakeaway({ port, markdown }: { port: TakeawayPort; markdown: string }) {
+   return (
+     <div className="estimate-log-takeaway">
+-      <TakeawayPutButton port={port} slot="estimates" markdown={markdown} />
++      <TakeawayPutButton port={port} slot="log" markdown={markdown} />
+     </div>
+   );
+ }
