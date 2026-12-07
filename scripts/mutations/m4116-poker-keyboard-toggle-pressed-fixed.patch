@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/components/KeyboardPanel.tsx b/apps/poker-web/src/components/KeyboardPanel.tsx
+index 0fed6990..d92c26ff 100644
+--- a/apps/poker-web/src/components/KeyboardPanel.tsx
++++ b/apps/poker-web/src/components/KeyboardPanel.tsx
+@@ -42,7 +42,7 @@ export function KeyboardPanel({ rows, enabled, onToggle }: Props) {
+             ))}
+           </dl>
+           <p className="key-panel-note">{KEYBOARD_NOTE}</p>
+-          <button type="button" className="ui-button ui-button--secondary ui-button--sm" aria-pressed={enabled} onClick={onToggle}>
++          <button type="button" className="ui-button ui-button--secondary ui-button--sm" aria-pressed={true}onClick={onToggle}>
+             {KEYBOARD_TOGGLE}
+           </button>
+         </section>

@@ -1230,4 +1230,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-hand-keys.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743。キーで操作する設定を切にしても、札に番号が出たままで、使えないキーを案内する。",
   },
+  {
+    id: 4116,
+    label: "切り替えの押された状態をいつも真にする",
+    patch: "m4116-poker-keyboard-toggle-pressed-fixed.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/keyboard-panel.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743。切にしたのに、切り替えのボタンが入のままに見え・読み上げられる。",
+  },
 ];
