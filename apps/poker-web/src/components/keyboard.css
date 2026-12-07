@@ -1,0 +1,12 @@
+/* キーボードの近道（#743）。札の位置の番号と、一覧の見た目 */
+
+/* 札の右下の番号。左上のコーナーピップと同じ大きさで、札の値・選んだ札の持ち上がりと重ならない隅に置く */
+.card-key {
+  position: absolute;
+  bottom: 5px;
+  right: 7px;
+  font-size: 0.6rem; /* scale-exempt: 札の隅の番号。左上のピップ（packages/ui の card.css）と同じ大きさ */
+  line-height: 1;
+  color: var(--coal-soft);
+  pointer-events: none;
+}
