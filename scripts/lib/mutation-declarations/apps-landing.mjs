@@ -984,4 +984,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/takeaway-markdown.test.ts"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U7）。4 つのフェンスの中の ``` を閉じと誤り、開いたままの外側を閉じ損ねる（CommonMark の規則）。",
   },
+  {
+    id: 4456,
+    label: "持ち帰りの「外す」の読み上げ名を節ごとに分けず、どれも「外す」にする",
+    patch: "m4456-takeaway-remove-button-name-not-per-section.patch",
+    pkg: "apps/landing",
+    tests: ["tests/takeaway-panel.test.tsx"],
+    note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U4）。読み上げで「外す」が何個も並び、どの節のものか分からない。",
+  },
+  {
+    id: 4457,
+    label: "持ち帰りの項目を、格子でなく折り返す flex に戻す",
+    patch: "m4457-takeaway-item-back-to-wrapping-flex.patch",
+    pkg: "apps/landing",
+    tests: ["tests/takeaway-panel.test.tsx"],
+    note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U4）。幅 390・8 件で、時刻と「外す」が項目ごとに次の行の左へ落ちたり右に残ったりして、どの「外す」がどの節のものか読み違える。",
+  },
+  {
+    id: 4458,
+    label: "持ち帰りのコピーの失敗の領域が aria-live を持たない",
+    patch: "m4458-takeaway-copy-failure-not-live.patch",
+    pkg: "apps/landing",
+    tests: ["tests/takeaway-panel.test.tsx"],
+    note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U6）。コピーの失敗が読み上げで知らされない（役割 status・alert は既存の E2E が数を前提にするので使えない）。",
+  },
 ];
