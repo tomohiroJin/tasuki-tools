@@ -87,6 +87,11 @@ describe('映す表示', () => {
     expect(top.querySelector('.projection-dial')).toBeNull();
   });
 
+  it('Given 映す表示 / When 描く / Then 根の要素が data-hides-site-footer を持つ（全面を覆うので、裏のフッターのリンクへ Tab が届かない・#738）', () => {
+    projecting();
+    expect(document.querySelector('.projection')).toHaveAttribute('data-hides-site-footer');
+  });
+
   it('Given 映す表示で接続が生きている / When 画面を見る / Then 帯は無く、音の切り替えの隅は映す表示の中にある', () => {
     projecting();
     expect(document.querySelector('.ui-banner')).toBeNull();
