@@ -1,0 +1,50 @@
+/**
+ * 投票（`?tool=vote`・Quick Vote）の組み立て（#573）。
+ */
+import { InMemoryVoteStore } from "../adapters/in-memory-vote-store.js";
+import { makeVoteBroadcaster } from "../application/vote-broadcast.js";
+import { makeVoteHandlers, type VoteHandlers } from "../application/vote-handlers.js";
+import type { VoteServerMsg } from "../ports/vote-server-msg.js";
+import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
+
+export interface VotePart extends ToolPartBase {
+  /** WS アダプタへ渡すメッセージ層。 */
+  readonly layer: VoteHandlers;
+  /** 破棄の共通経路へ渡す分。猶予・予約は持たない。 */
+  readonly destroy: { readonly votes: InMemoryVoteStore };
+}
+
+/**
+ * 投票のメッセージ層と配信（#573）。
+ *
+ * **参加の守りはチェックインと同じく `join-room.ts` を通し、レート制限のゲートも {@link TimerSide.rateLimitGate}
+ * を渡す。新しく作らない**。配信は受け手ごとに中身が違う投影で、接続 1 本ずつへ送る。
+ *
+ * 名簿が配られるたびに（{@link ToolPartBase.onRosterBroadcast}）去った人の票を落とし、在席の一覧を配り直す。
+ * 猶予・予約が無いので `close` は無い。
+ */
+export function assembleVote(base: AssemblyBase, timer: TimerSide): VotePart {
+  const { store, timers, clock, codeGen, tokens, monotonicClock, ws } = base;
+  const votes = new InMemoryVoteStore();
+  const send = (connId: string, msg: VoteServerMsg): void => ws.get().to.vote.send(connId, msg);
+  const broadcaster = makeVoteBroadcaster({ store, votes, send });
+  const layer = makeVoteHandlers({
+    store,
+    timerBroadcaster: base.timerBroadcaster,
+    monotonicClock,
+    timers,
+    clock,
+    codeGen,
+    tokenStore: tokens,
+    rateLimitGate: timer.rateLimitGate,
+    hub: base.hubBroadcaster,
+    votes,
+    broadcaster,
+    send,
+  });
+  return {
+    layer,
+    destroy: { votes },
+    onRosterBroadcast: (roomCode) => layer.rosterChanged(roomCode),
+  };
+}
