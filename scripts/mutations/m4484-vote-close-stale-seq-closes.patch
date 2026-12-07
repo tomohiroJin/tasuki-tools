@@ -1,0 +1,21 @@
+# 変異 4484: vote-close-stale-seq-closes
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/vote.test.ts
+#
+# #573 closePoll で seq が今の投票と違っても、同じ参照を返さずに締め切る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4484-*.patch
+# 復元: git apply -R scripts/mutations/m4484-*.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -93,7 +93,6 @@
+ ): Result<VoteState, VoteError<"VOTE_NO_POLL" | "VOTE_CLOSED">> {
+   const poll = s.poll;
+   if (poll === null) return fail("VOTE_NO_POLL");
+-  if (poll.seq !== input.seq) return ok(s);
+   if (poll.status === "closed") return fail("VOTE_CLOSED");
+   const closedSeats = input.seats
+     .filter((x) => x.present)

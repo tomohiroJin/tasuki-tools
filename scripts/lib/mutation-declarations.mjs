@@ -41,6 +41,7 @@ import { PKG_MUTATIONS as packagesTimerCore } from "./mutation-declarations/pack
 import { PKG_MUTATIONS as packagesTopicCore } from "./mutation-declarations/packages-topic-core.mjs";
 import { PKG_MUTATIONS as packagesTrackCore } from "./mutation-declarations/packages-track-core.mjs";
 import { PKG_MUTATIONS as packagesUi } from "./mutation-declarations/packages-ui.mjs";
+import { PKG_MUTATIONS as packagesVoteCore } from "./mutation-declarations/packages-vote-core.mjs";
 import { PKG_MUTATIONS as packagesWebKit } from "./mutation-declarations/packages-web-kit.mjs";
 import { PKG_MUTATIONS as scripts } from "./mutation-declarations/scripts.mjs";
 
@@ -84,6 +85,7 @@ export const MUTATIONS = [
   ...packagesTopicCore,
   ...packagesTrackCore,
   ...packagesUi,
+  ...packagesVoteCore,
   ...packagesWebKit,
   ...scripts,
 ];

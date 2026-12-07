@@ -172,7 +172,7 @@ describe("closePoll", () => {
     ]);
   });
 
-  it("匿名なら名前を写さない〈m4481〉", () => {
+  it("匿名なら名前を写さない〈m4486〉", () => {
     const s = close(cast(opened(), "p-a", [0]));
     expect(s.poll!.closedNames).toBeUndefined();
     expect("closedNames" in s.poll!).toBe(false);
@@ -198,7 +198,7 @@ describe("closePoll", () => {
     expect(codeOf(closePoll(close(opened()), { seq: 1, seats }))).toBe("VOTE_CLOSED");
   });
 
-  it("seq が違えば同じ参照を返す〈m4483〉", () => {
+  it("seq が違えば同じ参照を返す〈m4484〉", () => {
     const s = opened();
     expect(closePoll(s, { seq: 2, seats })._unsafeUnwrap()).toBe(s);
   });

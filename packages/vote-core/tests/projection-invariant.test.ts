@@ -117,7 +117,7 @@ describe("性質 (b): 匿名の closed の投影に names のキーが無い〈m
   });
 });
 
-describe("性質 (c): 締め切った後に入れ直し・退出・改名をしても result が変わらない〈m4482〉", () => {
+describe("性質 (c): 締め切った後に入れ直し・退出・改名をしても result が変わらない〈m4482・m4485・m4489〉", () => {
   it("castVote・prune・seats を変えた toView の後も、どの受け手の result も voters も同じ", () => {
     fc.assert(
       fc.property(
