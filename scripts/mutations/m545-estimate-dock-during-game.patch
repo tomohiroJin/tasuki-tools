@@ -9,12 +9,12 @@
 #       git apply scripts/mutations/m545-*.patch
 # 復元: git apply -R scripts/mutations/m545-*.patch
 diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
-index c1c8b2b..f31ad8a 100644
+index 9df34ce8..d8864f7a 100644
 --- a/apps/poker-web/src/pages/RoomPage.tsx
 +++ b/apps/poker-web/src/pages/RoomPage.tsx
-@@ -246,7 +246,7 @@ export function RoomPage({ roomId, sync }: Props) {
+@@ -315,7 +315,7 @@ export function RoomPage({ roomId, sync }: Props) {
            {recording && (
-             <EstimateLogFoot groups={estimateLog} onSetPoints={sync.setPoints} onRenameGroup={sync.renameGroup} disabled={offline} />
+             <EstimateLogFoot groups={estimateLog} onSetPoints={sync.setPoints} onRenameGroup={sync.renameGroup} disabled={offline} takeaway={sync.takeaway} />
            )}
 -          {table ? null : isVoting ? (
 +          {isVoting ? (

@@ -6,6 +6,7 @@
  */
 import {
   RESERVED_900_909,
+  RESERVED_4230_4319,
   RESERVED_1200_1209,
   RESERVED_1210_1219,
   RESERVED_1250_1259,
@@ -1098,5 +1099,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/poker-web",
     tests: ["tests/room-view.test.ts"],
     note: RESERVED_2990_3019 + " " + "#670 のまとめ役の確認。全員が違う数字の札は必ず割れにも当たるので、#639 の「全員バラバラ」が数字だけの回で一度も出なくなる。",
+  },
+  {
+    id: 4312,
+    label: "見積もりの記録を estimates 以外の枠で持ち帰りに入れる",
+    patch: "m4312-poker-takeaway-wrong-slot.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。枠が違うと、サーバーに断られるか別の節として積まれる。",
+  },
+  {
+    id: 4313,
+    label: "接続が閉じても、返事を待つ持ち帰りを失敗にしない",
+    patch: "m4313-poker-takeaway-not-failed-on-close.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。返事が来ないまま「入れています」が残り続ける。",
+  },
+  {
+    id: 4314,
+    label: "持ち帰りの受け取りを poker の契約より先に見分けない",
+    patch: "m4314-poker-takeaway-receipt-not-dispatched.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。受け取りが契約に合わないフレームとして捨てられ、「同期できていません」が出る。",
   },
 ];
