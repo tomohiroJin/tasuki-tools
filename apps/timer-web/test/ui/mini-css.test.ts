@@ -51,10 +51,18 @@ describe("ミニ表示の窓の CSS", () => {
     expect(all).toMatch(/transition:\s*none;/);
   });
 
-  it("Given 窓の描画先 / When 規則を読む / Then 窓の大きさに収め、はみ出しを隠す", () => {
+  it("Given 窓の描画先 / When 規則を読む / Then 窓の大きさに収め、収まらないときは隠さずにスクロールさせる（操作を窓の外へ失わない）", () => {
+    // 実画面（2026-12-07・#736）: 320×200 で文字を 200% にすると、`overflow: hidden` の根が［一時停止］を窓の外で切り、押せる部品が消えた
     const body = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-root"), ".timer-mini-root");
-    expect(body).toMatch(/overflow:\s*hidden;/);
+    expect(body).toMatch(/overflow:\s*auto;/);
+    expect(body).not.toMatch(/overflow:\s*hidden;/);
     expect(body).toMatch(/padding:\s*var\(--space-\d\);/);
+  });
+
+  it("Given 窓の中身 / When 規則を読む / Then 縮むのは名前の段だけで、残り時間の段と操作の段は高さを保つ", () => {
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-mini"), ".timer-mini")).toMatch(/grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)\s+auto;/);
+    expect(foundBody(rulesOf(css, ".timer-mini-people"), ".timer-mini-people")).toMatch(/overflow:\s*hidden;/);
   });
 
   it("Given 窓の中身 / When 規則を読む / Then 縦の間は親の gap がトークンで持ち、子へ外側の縦の余白を足さない", () => {

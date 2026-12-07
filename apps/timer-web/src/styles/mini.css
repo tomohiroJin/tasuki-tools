@@ -4,17 +4,19 @@
  * 縦の間は親の `gap` が持ち、子へ外側の縦の余白を足さない（`docs/guides/definition-of-done.md` の作法 1）。
  * 状態は色だけに頼らない: 札は文字と枠で、急ぎは「残りわずか」の文字で、一時停止は札の文字で分かる。 */
 
+/* 収まらないとき（文字を大きくした・窓を縮めた）は、隠さずにスクロールさせる。隠すと［一時停止］が窓の外で切れて押せなくなる */
 .timer-mini-root {
   box-sizing: border-box;
   height: 100vh;
   padding: var(--space-3);
-  overflow: hidden;
+  overflow: auto;
 }
 
+/* 段は 残り時間・名前・操作 の 3 つ。高さが足りないとき縮むのは名前の段だけにし、残り時間と操作は高さを保つ */
 .timer-mini {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: space-between;
   gap: var(--space-2);
   height: 100%;
   min-width: 0;
@@ -78,8 +80,10 @@
 .timer-mini-people {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-content: center;
   gap: var(--space-2);
   min-width: 0;
+  overflow: hidden;
 }
 
 .timer-mini-person {

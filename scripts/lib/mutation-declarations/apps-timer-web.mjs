@@ -1583,4 +1583,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/glance-view.test.ts"],
     note: RESERVED_4480_4579 + " " + "#736。飛ばされる席があると、ミニ表示と映す画面の「次」がメインの画面と食い違う（#276 と同じ誤り）。",
   },
+  {
+    id: 4563,
+    label: "映す画面の残り時間の大きさを、幅（vw）の上限で抑えない",
+    patch: "m4563-timer-display-digits-not-capped-by-width.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/display-css.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。まとめ役の実画面の確かめで見つけた崩れ。320px・文字 200% で、残り時間の数字が左右に 29px はみ出して切れる。",
+  },
+  {
+    id: 4564,
+    label: "ミニ表示の窓の根が、収まらない中身を隠す（スクロールさせない）",
+    patch: "m4564-timer-mini-root-hides-overflow.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/mini-css.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。まとめ役の実画面の確かめで見つけた崩れ。320×200 の窓で文字を 200% にすると、［一時停止］が窓の外で切れて押せない。",
+  },
 ];

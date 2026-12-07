@@ -60,6 +60,13 @@ describe("映す画面の CSS", () => {
 
   it("Given 残り時間 / When 規則を読む / Then 字の大きさは幅に追従する（clamp）", () => {
     const body = foundBody(rulesOf(read(CSS_PATH), ".timer-display-remaining"), ".timer-display-remaining");
-    expect(body).toMatch(/font-size:\s*clamp\(/);
+    expect(body).toMatch(/font-size:\s*(min\()?clamp\(/);
+  });
+
+  it("Given 320px で文字を 200% にした映す画面 / When 残り時間の大きさを読む / Then 下限も幅で抑え、5 字（mm:ss）が横にはみ出さない", () => {
+    // 実画面（2026-12-07・#736）: clamp の下限 4rem が文字 200% で 128px になり、320px で数字が左右に 29px はみ出した。
+    // 下限を rem だけで持つと文字の拡大で幅を越えるので、全体を幅（vw）の上限で抑える
+    const body = foundBody(rulesOf(read(CSS_PATH), ".timer-display-remaining"), ".timer-display-remaining");
+    expect(body).toMatch(/font-size:\s*min\(\s*clamp\([^;]*\),\s*\d+(\.\d+)?vw\s*\)/);
   });
 });
