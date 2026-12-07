@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/ViewOptions.tsx b/apps/timer-web/src/ui/components/ViewOptions.tsx
+index e752677..9ceba74 100644
+--- a/apps/timer-web/src/ui/components/ViewOptions.tsx
++++ b/apps/timer-web/src/ui/components/ViewOptions.tsx
+@@ -19,7 +19,7 @@ export function ViewOptions({ roomCode, children }: ViewOptionsProps) {
+   return (
+     <section className="view-options" aria-label={DISPLAY_TEXT.viewOptions}>
+       <div className="ui-actions">
+-        <a className="ui-button ui-button--secondary" href={displayHref(roomCode)} target="_blank" rel="noopener">
++        <a className="ui-button ui-button--secondary" href={displayHref(roomCode)} rel="noopener">
+           {DISPLAY_TEXT.openDisplay}
+           <span className="ui-visually-hidden">{DISPLAY_TEXT.newTab}</span>
+         </a>

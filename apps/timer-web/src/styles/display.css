@@ -1,0 +1,132 @@
+/* 映す画面（`Display.tsx`・#736）と、セッション画面の見せ方の区画（`ViewOptions.tsx`）。
+ * 会議室のモニターに映して遠くから読むので、残り時間・名前・札は幅に追従して大きくする（`clamp()`）。
+ * 縦の間は親の `gap` が持ち、子へ外側の縦の余白を足さない（`docs/guides/definition-of-done.md` の作法 1）。
+ * 状態は色だけに頼らない: 札は文字と枠で、急ぎは「残りわずか」の文字で分かる。 */
+
+.timer-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  min-height: 80vh;
+  text-align: center;
+}
+
+.timer-display-title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--bone-muted);
+}
+
+.timer-display-message {
+  font-size: clamp(1.25rem, 0.9rem + 2vw, 3rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+  line-height: 1.4;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.timer-display-connection {
+  font-size: var(--font-size-lg);
+  color: var(--bone-muted);
+}
+
+.timer-display-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+}
+
+/* 状態の札の並び（状態・急ぎ）。折り返した段の間も --space-2 */
+.timer-display-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.timer-display-badge {
+  border: 2px solid currentColor;
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-4);
+  padding-block: var(--space-1);
+  font-size: clamp(1.25rem, 0.9rem + 1.6vw, 2.5rem); /* scale-exempt: 映す画面の札は遠くから読むので段の外（幅に追従） */
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.timer-display-badge-urgent {
+  color: var(--urgent);
+}
+
+/* 残り時間（主役）。急ぎは朱の点滅、一時停止は半透明（`data-urgent` / `data-paused`）。点滅は `session.css` の `pulse` */
+.timer-display-remaining {
+  font-size: clamp(4rem, 1rem + 16vw, 16rem); /* scale-exempt: 映す画面の主役の数字は段の外（幅に追従して遠くから読む） */
+  line-height: 1;
+  font-weight: 900;
+}
+
+.timer-display-remaining[data-urgent] {
+  color: var(--urgent);
+  animation-name: pulse;
+  animation-duration: 2s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  animation-iteration-count: infinite;
+}
+
+.timer-display-remaining[data-paused] {
+  opacity: 0.5;
+}
+
+.timer-display-overtime {
+  font-size: clamp(1.25rem, 0.9rem + 2vw, 3rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+  font-weight: 700;
+}
+
+/* いまのドライバー・次の人。広い幅では横に並び、狭い幅では折り返す */
+.timer-display-people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5) var(--space-6);
+  max-width: 100%;
+}
+
+.timer-display-person {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.timer-display-person-label {
+  font-size: clamp(1rem, 0.8rem + 1vw, 2rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+  color: var(--bone-muted);
+}
+
+.timer-display-person-name {
+  font-size: clamp(1.5rem, 0.8rem + 4vw, 5rem); /* scale-exempt: 映す画面の名前は遠くから読むので段の外（幅に追従） */
+  line-height: 1.2;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* セッション画面の見せ方の区画（`ViewOptions.tsx`）。並びは部品の `.ui-actions` が持つ */
+.view-options {
+  min-width: 0;
+}
+
+/* 動きを減らす設定では、映す画面の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
+ * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない） */
+@media (prefers-reduced-motion: reduce) {
+  .timer-display-remaining[data-urgent] {
+    animation: none;
+  }
+
+  .timer-display * {
+    animation: none;
+    transition: none;
+  }
+}

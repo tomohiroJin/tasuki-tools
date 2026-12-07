@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/App.tsx b/apps/timer-web/src/App.tsx
+index b00e38a..b02aa85 100644
+--- a/apps/timer-web/src/App.tsx
++++ b/apps/timer-web/src/App.tsx
+@@ -105,7 +105,7 @@ export default function App() {
+ 
+   // 映す画面（#736）。読むだけの画面なので、上端の帯・見出し（戻る・招待）・呼びかけの知らせ・セッション画面
+   // （音・通知のフックを持つ）を描かず、操作の関数を渡さない。入り方はルームの画面と同じ（同期フックの入口）
+-  if (entry.kind === "display") {
++  if (entry.kind === "display" && sync.needsJoin) {
+     return (
+       <Stage page="wide">
+         <Display

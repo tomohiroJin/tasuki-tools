@@ -23,6 +23,7 @@ import {
   RESERVED_2000_2049,
   RESERVED_1420_1429,
   RESERVED_1410_1419,
+  RESERVED_4480_4579,
 } from "./reservations.mjs";
 
 const RESERVED_1660_1679 =
@@ -1412,5 +1413,70 @@ export const PKG_MUTATIONS = [
     pkg: "apps/timer-web",
     tests: ["test/ui/spacing-css.test.ts"],
     note: "#742 の E2E の 2 回目の直し。ルールの 1 行と「次: …」の間が 0px（隣り合うブロックの間の E2E が見つけた）。",
+  },
+
+  {
+    id: 4530,
+    label: "入口の判定が ?view=display を読まず、映す画面の URL をルームの画面として開く",
+    patch: "m4530-timer-display-entry-ignored.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/entry.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。会議室の画面に映したつもりが、操作の部品・音・通知のある普通の画面が出る。",
+  },
+  {
+    id: 4531,
+    label: "映す画面の URL を組むとき、ルームのコードを符号化しない",
+    patch: "m4531-timer-display-href-not-encoded.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/entry.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。日本語や & を含むルーム名で、映す画面が別のルーム・別の画面を開く。",
+  },
+  {
+    id: 4532,
+    label: "映す画面の本体に、進行中だけ一時停止のボタンを出す（押せる部品が出る）",
+    patch: "m4532-timer-display-shows-pause-button.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Display.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。読むだけの画面に押せる部品が出て、映した画面に触れた人が取り違えて操作する。",
+  },
+  {
+    id: 4533,
+    label: "サイトのフッターを置くかの判定が、映す画面でも置く",
+    patch: "m4533-timer-display-keeps-site-footer.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/entry.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。映す画面の DOM にフッターのリンク（押せる部品）が残る。",
+  },
+  {
+    id: 4534,
+    label: "映す画面を同一性の無い端末で開くと、案内を出さずに玄関へ自動で送る",
+    patch: "m4534-timer-display-redirects-without-identity.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/App.display.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。名乗った後の戻り先は操作できるルームの画面なので、会議室の端末が映す画面へ戻れない。",
+  },
+  {
+    id: 4535,
+    label: "動きを減らす設定で、映す画面の急ぎの残り時間の点滅を none にしない",
+    patch: "m4535-timer-display-blinks-with-reduced-motion.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/display-css.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。.timer-display * は急ぎの規則より詳細度が低く効かないので、動きを減らした人にも残り時間が点滅する。",
+  },
+  {
+    id: 4536,
+    label: "App が同一性のある映す画面を描かず、ルームの画面（セッション画面・上端の帯・見出し）を描く",
+    patch: "m4536-timer-display-renders-session-screen.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/App.display.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。映す画面で操作の部品が出て、交代の音・通知も鳴る（セッション画面が知らせのフックを持つ）。",
+  },
+  {
+    id: 4537,
+    label: "「映す画面を開く」が新しいタブで開かない（target を落とす）",
+    patch: "m4537-timer-display-link-same-tab.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/ViewOptions.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。押した人のセッション画面が映す画面に置き換わり、操作できなくなる。",
   },
 ];
