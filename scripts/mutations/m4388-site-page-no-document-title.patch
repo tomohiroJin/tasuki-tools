@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/site/SitePage.tsx b/apps/landing/src/site/SitePage.tsx
+index d6e71bf5..ebf1036d 100644
+--- a/apps/landing/src/site/SitePage.tsx
++++ b/apps/landing/src/site/SitePage.tsx
+@@ -19,7 +19,7 @@ export function SitePage({ id, children }: SitePageProps) {
+   if (!page) throw new Error(`知らないページです: ${id}`);
+ 
+   useEffect(() => {
+-    document.title = `${page.title} | Tasuki`;
++    void page.title;
+   }, [page.title]);
+ 
+   return (

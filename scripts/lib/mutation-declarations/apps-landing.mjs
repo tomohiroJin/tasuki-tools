@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4380_4439,
   RESERVED_900_909,
   RESERVED_2400_2429,
   RESERVED_2600_2629,
@@ -813,5 +814,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/room-choice-hub-arrangement.test.tsx"],
     note: RESERVED_4010_4029 + " " + "#725。札は 7 枚のままなのに 8 枚の割り方になり、段の端の印・始まりの列がずれて扇が崩れる。",
+  },
+  {
+    id: 4383,
+    label: "Root が説明のページの分岐を飛ばし、いつも App（玄関）を描く",
+    patch: "m4383-root-always-renders-hub.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/root.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。説明のページを開いただけでルームに接続し、名簿に載ってしまう。",
+  },
+  {
+    id: 4388,
+    label: "SitePage が document.title を設定しない",
+    patch: "m4388-site-page-no-document-title.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/site-pages.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。説明のページのタブの題が玄関のまま（Tasuki）になり、どのページか分からない。",
   },
 ];
