@@ -2,9 +2,9 @@ diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeawa
 index d9c2d45c..4c7f241d 100644
 --- a/packages/room-core/src/takeaway.ts
 +++ b/packages/room-core/src/takeaway.ts
-@@ -52,7 +52,7 @@ export interface TakeawayPutCommand {
+@@ -55,7 +55,7 @@ export type TakeawayPutCommand = {
    markdown: string;
- }
+ };
  
 -export const TakeawayPutCommandSchema: v.GenericSchema<TakeawayPutCommand> = v.strictObject({
 +export const TakeawayPutCommandSchema: v.GenericSchema<TakeawayPutCommand> = v.object({
