@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/extension.ts b/packages/timer-core/src/extension.ts
+index cbe6d336..1c55adc1 100644
+--- a/packages/timer-core/src/extension.ts
++++ b/packages/timer-core/src/extension.ts
+@@ -94,7 +94,7 @@ export function overtimeSeconds(clock: ServerClock, now: number, offset = 0): nu
+   const base = clock.overtimeSecondsAtAnchor ?? 0;
+   if (!clock.running) return base;
+   const elapsed = (now + offset - clock.anchorServerTime) / 1000;
+-  return base + Math.max(0, elapsed - clock.secondsLeftAtAnchor);
++  return base + (elapsed - clock.secondsLeftAtAnchor);
+ }
+ 
+ /** この番であと何回足せるか。limited は `perTurn − 使った回数`（下限 0）、free は無限、ほかは 0 */

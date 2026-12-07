@@ -13,6 +13,9 @@ import {
 const RESERVED_220_229 =
   "**対応表より後に足した変異。** 200〜249 は 2026-10-15 の並列修正（#373・#374・#376・#381・#382）に 10 ずつ割り当てた予約の範囲（#376 は 220〜229）。";
 
+const RESERVED_4150_4189 =
+  "**対応表より後に足した変異。** 4150〜4189 は #742（時間を足すルール）の段 1（timer-core）に割り当てた範囲。";
+
 const RESERVED_965_969 =
   "**対応表より後に足した変異。** 965〜969 は #534 に割り当てた範囲。";
 
@@ -604,5 +607,45 @@ export const PKG_MUTATIONS = [
     pkg: "packages/timer-core",
     tests: ["test/random-rotation.test.ts"],
     note: RESERVED_2830_2879 + " " + "#660 の 4 巡目のレビュー。完成のあとロビーへ戻った間に運転中の席を外すと、袋の予告と違う席が先頭になる。",
+  },
+  {
+    id: 4150,
+    label: "overtimeSeconds の max(0, …) を外す（時間切れの前に負の過ぎた時間）",
+    patch: "m4150-overtime-seconds-no-floor.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension-policy.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。時間切れの前に過ぎた時間が負になり、画面の「時間を過ぎています」が早く出る・合計が減る。",
+  },
+  {
+    id: 4151,
+    label: "switchesAtTimeUp が「交代を待つ」でも真を返す",
+    patch: "m4151-switches-at-time-up-always.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension-policy.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。「交代を待つ」でも時間切れで自動交代の予約が残り、待たずに交代する（同期サーバーの試験も守る）。",
+  },
+  {
+    id: 4152,
+    label: "isValidExtensionPolicy が 1 回に足す分の範囲を見ない",
+    patch: "m4152-extension-policy-minutes-unchecked.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension-policy.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。範囲の外の長さ（0 分・4 分・小数）が設定に通り、足す操作が 0 秒や長すぎる時間になる。",
+  },
+  {
+    id: 4175,
+    label: "設定のスキーマから extension を落とす",
+    patch: "m4175-config-schema-drops-extension.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/schemas.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。ロビーで選んだルールが境界で捨てられ、全員が「自由に足す」のまま始まる。",
+  },
+  {
+    id: 4176,
+    label: "時間切れのルールのスキーマの v.check（長さ・回数の範囲）を外す",
+    patch: "m4176-extension-schema-no-check.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/schemas.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。room.create は decide を通らないので、範囲の外の長さ・回数が設定に入る。",
   },
 ];
