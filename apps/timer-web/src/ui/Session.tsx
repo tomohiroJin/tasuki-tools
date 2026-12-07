@@ -342,6 +342,7 @@ export function Session({
               overtime={overtime}
               canSwitch={running}
               driverId={currentDriverId}
+              extendedCount={extension?.totalCount ?? 0}
               notice={extAlert.notice}
               announcement={extAlert.announcement}
               reducedMotion={reducedMotion}

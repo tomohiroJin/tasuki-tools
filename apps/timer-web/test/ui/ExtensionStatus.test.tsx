@@ -4,11 +4,11 @@
  * @requirements #742
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import type { ExtensionPolicy } from "@tasuki/timer-core";
-import { ExtensionStatus, type ExtensionStatusProps } from "../../src/ui/components/ExtensionStatus.js";
+import { EXTEND_PENDING_MS, ExtensionStatus, type ExtensionStatusProps } from "../../src/ui/components/ExtensionStatus.js";
 
 const policy = (kind: ExtensionPolicy["kind"], minutes = 1, perTurn = 1): ExtensionPolicy => ({ kind, minutes, perTurn });
 
@@ -22,6 +22,7 @@ function renderStatus(over: Partial<ExtensionStatusProps> = {}) {
     overtime: 0,
     canSwitch: true,
     driverId: "p-alice",
+    extendedCount: 0,
     notice: null,
     announcement: "",
     reducedMotion: false,
@@ -60,6 +61,60 @@ describe("ExtensionStatus（足す操作）", () => {
     await userEvent.click(screen.getByRole("button", { name: "時間を1分足す" }));
     // Then
     expect(props.onExtend).toHaveBeenCalledWith("p-alice");
+  });
+
+  describe("押したあと、結果が届くまで", () => {
+    const offer = { visible: true, exhausted: false, left: Infinity, minutes: 1 };
+    const name = "時間を1分足す";
+
+    it("Given 足せる / When 続けて 2 回押す / Then 送るのは 1 回で、ボタンは押せなくなる", () => {
+      const { props } = renderStatus({ offer });
+      const button = screen.getByRole("button", { name });
+
+      fireEvent.click(button);
+      fireEvent.click(button);
+
+      expect(props.onExtend).toHaveBeenCalledTimes(1);
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("Given 押した / When 足した回数が増えた snapshot が届く / Then また押せる", () => {
+      const { props, rerender } = renderStatus({ offer, extendedCount: 0 });
+      fireEvent.click(screen.getByRole("button", { name }));
+
+      rerender(<ExtensionStatus {...props} extendedCount={1} />);
+
+      const button = screen.getByRole("button", { name }) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+      fireEvent.click(button);
+      expect(props.onExtend).toHaveBeenCalledTimes(2);
+    });
+
+    it("Given 押した / When 番が替わった snapshot が届く / Then 次の人の番ではまた押せる", () => {
+      const { props, rerender } = renderStatus({ offer });
+      fireEvent.click(screen.getByRole("button", { name }));
+
+      rerender(<ExtensionStatus {...props} driverId="p-bob" />);
+
+      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("Given 押した / When snapshot が届かない（断り・接続が切れた） / Then 一定時間のあとまた押せる", () => {
+      vi.useFakeTimers();
+      try {
+        renderStatus({ offer });
+        fireEvent.click(screen.getByRole("button", { name }));
+        expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+
+        act(() => {
+          vi.advanceTimersByTime(EXTEND_PENDING_MS);
+        });
+
+        expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("Given 出す時機でない / When 描く / Then 操作は出ない", () => {

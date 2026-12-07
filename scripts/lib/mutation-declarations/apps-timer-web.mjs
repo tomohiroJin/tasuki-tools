@@ -1297,4 +1297,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/use-extension-alert.test.ts"],
     note: RESERVED_4205_4229 + " " + "#742 のレビュー。通知を切った人にも音・振動が出る。",
   },
+  {
+    id: 4227,
+    label: "「+N 分」を押したあとも、結果が届くまでボタンを押せるままにする",
+    patch: "m4227-extend-button-not-held-while-pending.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/ExtensionStatus.test.tsx"],
+    note: RESERVED_4205_4229 + " " + "#742 のレビュー。連打すると 2 回分の時間が足される。",
+  },
+  {
+    id: 4228,
+    label: "「+N 分」の押せない状態が、足した回数が増えた・番が替わった snapshot で外れない",
+    patch: "m4228-extend-button-not-released-by-snapshot.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/ExtensionStatus.test.tsx"],
+    note: RESERVED_4205_4229 + " " + "#742 のレビュー。足したあと数秒間、次の人の番でも押せない。",
+  },
 ];

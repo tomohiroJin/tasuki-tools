@@ -8,7 +8,7 @@
  * 読み上げは、役割を名乗らない `aria-live="polite"` の要素へ流す。`role="status"` の領域を増やさない
  * （既存の画面と E2E が、その領域は 1 つという前提で知らせを読んでいる）。
  */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { ExtensionPolicy } from "@tasuki/timer-core";
 import {
@@ -37,6 +37,8 @@ export interface ExtensionStatusProps {
   canSwitch: boolean;
   /** いまの運転者の席の識別子（押した人ではない。行き違いの検出に使う） */
   driverId: string;
+  /** 会の合計の足した回数（`session.extension.totalCount`）。増えたら、押した結果が届いたとみなす */
+  extendedCount: number;
   /** 足した知らせ（表示と読み上げ）。無ければ null */
   notice: string | null;
   /** 過ぎた時間の読み上げ。無ければ空文字 */
@@ -46,6 +48,12 @@ export interface ExtensionStatusProps {
   onSwitch: () => void;
 }
 
+/**
+ * 押してから、結果が届かなくても操作を戻すまでの時間(ms)。断り（バナーが出る）と、接続が切れて snapshot が来ない場合の保険。
+ * 通常は次の snapshot（足した回数が増える・番が替わる）で先に戻る。
+ */
+export const EXTEND_PENDING_MS = 3000;
+
 export function ExtensionStatus({
   policy,
   offer,
@@ -53,12 +61,29 @@ export function ExtensionStatus({
   overtime,
   canSwitch,
   driverId,
+  extendedCount,
   notice,
   announcement,
   reducedMotion,
   onExtend,
   onSwitch,
 }: ExtensionStatusProps) {
+  // 押したあと、次の snapshot（足した回数・番の変化）が届くまで操作を止める。連打で 2 回分足されるのを防ぐ。
+  // 押した時点の（運転者, 足した回数）を覚え、どちらかが変われば自動で外れる。届かないときは時間で外す
+  const extendKey = `${driverId}:${extendedCount}`;
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const pending = pendingKey === extendKey;
+  useEffect(() => {
+    if (pendingKey === null) return;
+    const id = setTimeout(() => setPendingKey(null), EXTEND_PENDING_MS);
+    return () => clearTimeout(id);
+  }, [pendingKey]);
+  const handleExtend = () => {
+    if (pending) return;
+    setPendingKey(extendKey);
+    onExtend(driverId);
+  };
+
   return (
     <div className="extension-status">
       <p className="extension-rule">{extensionRuleLine(policy)}</p>
@@ -69,7 +94,8 @@ export function ExtensionStatus({
             type="button"
             className="ui-button ui-button--secondary"
             aria-label={extendButtonAriaLabel(offer.minutes)}
-            onClick={() => onExtend(driverId)}
+            disabled={pending}
+            onClick={handleExtend}
           >
             {extendButtonLabel(offer.minutes)}
           </button>

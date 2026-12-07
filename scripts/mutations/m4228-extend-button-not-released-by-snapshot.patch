@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/components/ExtensionStatus.tsx b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+--- a/apps/timer-web/src/ui/components/ExtensionStatus.tsx
++++ b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+@@ -70,7 +70,7 @@ export function ExtensionStatus({
+ }: ExtensionStatusProps) {
+   // 押したあと、次の snapshot（足した回数・番の変化）が届くまで操作を止める。連打で 2 回分足されるのを防ぐ。
+   // 押した時点の（運転者, 足した回数）を覚え、どちらかが変われば自動で外れる。届かないときは時間で外す
+-  const extendKey = `${driverId}:${extendedCount}`;
++  const extendKey = "held";
+   const [pendingKey, setPendingKey] = useState<string | null>(null);
+   const pending = pendingKey === extendKey;
+   useEffect(() => {

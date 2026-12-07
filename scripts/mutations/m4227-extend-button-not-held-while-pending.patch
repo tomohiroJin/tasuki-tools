@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/components/ExtensionStatus.tsx b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+--- a/apps/timer-web/src/ui/components/ExtensionStatus.tsx
++++ b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+@@ -72,7 +72,7 @@ export function ExtensionStatus({
+   // 押した時点の（運転者, 足した回数）を覚え、どちらかが変われば自動で外れる。届かないときは時間で外す
+   const extendKey = `${driverId}:${extendedCount}`;
+   const [pendingKey, setPendingKey] = useState<string | null>(null);
+-  const pending = pendingKey === extendKey;
++  const pending = false;
+   useEffect(() => {
+     if (pendingKey === null) return;
+     const id = setTimeout(() => setPendingKey(null), EXTEND_PENDING_MS);
