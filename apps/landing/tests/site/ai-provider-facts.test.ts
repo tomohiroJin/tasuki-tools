@@ -24,6 +24,14 @@ describe('AI のお題の節は同期サーバーの実装と合っている', (
     expect(read(PROVIDER)).not.toContain('--no-session-persistence');
   });
 
+  it('Given お題の生成の adapter / When 子プロセスの env の鍵を読む / Then PATH・HOME・ANTHROPIC_API_KEY の 3 つだけ（増えたら、ページの「ディスクに残す」「Anthropic へ出す」の文を見直す）', () => {
+    const text = read(PROVIDER);
+    const block = text.match(/this\.spawnFn\(\s*"claude",\s*args,\s*\{\s*env:\s*\{([\s\S]*?)\n\s*\},\s*stdio/);
+    expect(block, 'spawnFn の env のブロックが見つからない').not.toBeNull();
+    const keys = [...block![1]!.matchAll(/^\s*([A-Z][A-Z0-9_]*):/gm)].map((m) => m[1]);
+    expect(keys).toEqual(['PATH', 'HOME', 'ANTHROPIC_API_KEY']);
+  });
+
   it('Given 指示を組む関数 / When 引数を読む / Then 言語・むずかしさ・種類の 3 つだけ（自由な字を受けない）', () => {
     const m = read('packages/topic-core/src/prompt.ts').match(/export function buildTopicPrompt\(([^)]*)\)/);
     expect(m, 'prompt.ts に buildTopicPrompt が見つからない').not.toBeNull();

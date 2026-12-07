@@ -864,6 +864,14 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4380_4439 + " " + "#738 の直し。実装が記録を残さなくなったのに、ページが「ディスクに残すことがある」と書いたままになる（ページを直す番だと気づかせる）。",
   },
   {
+    id: 4413,
+    label: "お題の生成の CLI の子プロセスの env に CLAUDE_CONFIG_DIR を足す（HOME の向け替えなど、記録の置き場が変わる）",
+    patch: "m4413-ai-cli-env-key-added.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/ai-provider-facts.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。子プロセスの env の鍵の集合（PATH・HOME・ANTHROPIC_API_KEY）が変わったのに、ページの「ディスクに残すことがある」「Anthropic へ出す」が見直されないまま残る。",
+  },
+  {
     id: 4385,
     label: "ROOM_IDLE_MINUTES を 60 にする（同期サーバーの既定は 30 分）",
     patch: "m4385-room-idle-minutes-60.patch",
