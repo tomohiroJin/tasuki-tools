@@ -7,6 +7,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { EstimateGroupView, NumberCardValue } from '@tasuki/poker-core';
 import { useCopyText } from '@tasuki/invite-ui';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import {
   ESTIMATE_CHANGE_POINTS,
   ESTIMATE_LOG_COPIED,
@@ -41,6 +42,8 @@ export interface EstimateLogProps {
   labelledBy?: string;
   /** 束が溢れてスクロールする置き場所（脇）で、キーボードでもスクロールできるようにする */
   scrollable?: boolean;
+  /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
+  takeaway?: TakeawayPort | undefined;
 }
 
 function selectManualCopy(field: HTMLTextAreaElement): void {
@@ -48,7 +51,7 @@ function selectManualCopy(field: HTMLTextAreaElement): void {
   field.setSelectionRange(0, field.value.length);
 }
 
-export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limit, className, labelledBy, scrollable = false }: EstimateLogProps) {
+export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limit, className, labelledBy, scrollable = false, takeaway }: EstimateLogProps) {
   const headingId = useId();
   const markdown = useMemo(() => estimateLogMarkdown(groups, estimateEntryTime), [groups]);
   // 失敗の表示は残す（手で選ぶ前に 2 秒で消えない）。記録が変わると state は idle に戻るが、手で選ぶ欄は下の manualOpen が残す
@@ -104,6 +107,7 @@ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limi
               {/* 失敗の知らせは読み上げ（live region）にだけ残し、見た目は隠す。ボタンと見出しの行を動かさない。
                   目に見える文は、本体の頭の欄の上に置く（live region にしない。読み上げの二重を避ける） */}
               <span role="status" className={copyState === 'done' ? 'estimate-log-copy-status' : 'ui-visually-hidden'}>{copyStatus}</span>
+              {takeaway && <TakeawayPutButton port={takeaway} slot="estimates" markdown={markdown} />}
             </div>
           )}
         </div>
