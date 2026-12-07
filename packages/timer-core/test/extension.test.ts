@@ -109,6 +109,28 @@ describe("session.extend の判定", () => {
     expect(errorOf(agg, extend("Alice"), AT_50_LEFT + 1000)).toMatchObject({ type: "PhaseConflict" });
   });
 
+  it("Given 一時停止のまま完成した / When 足す / Then PhaseConflict で、積み上げは増えない", () => {
+    const paused = run(anAggregate().withExtension(free()).running().build(), { command: "session.act", action: "PAUSE" }, AT_50_LEFT);
+    const done = run(paused, { command: "session.complete", topicTitle: null }, AT_50_LEFT + 1000);
+
+    expect(errorOf(done, extend("Alice"), AT_50_LEFT + 2000)).toMatchObject({ type: "PhaseConflict" });
+    expect(done.session.extension.tally).toEqual([]);
+  });
+
+  it("Given 一時停止のまま中断した / When 足す / Then PhaseConflict", () => {
+    const paused = run(anAggregate().withExtension(free()).running().build(), { command: "session.act", action: "PAUSE" }, AT_50_LEFT);
+    const aborted = evolve(paused, { type: "SessionAborted", now: AT_50_LEFT + 1000 }, AT_50_LEFT + 1000);
+
+    expect(errorOf(aborted, extend("Alice"), AT_50_LEFT + 2000)).toMatchObject({ type: "PhaseConflict" });
+  });
+
+  it("Given 一時停止のままロビーへ戻った / When 足す / Then PhaseConflict", () => {
+    const paused = run(anAggregate().withExtension(free()).running().build(), { command: "session.act", action: "PAUSE" }, AT_50_LEFT);
+    const lobby = run(paused, { command: "phase.set", phase: "lobby" }, AT_50_LEFT + 1000);
+
+    expect(errorOf(lobby, extend("Alice"), AT_50_LEFT + 2000)).toMatchObject({ type: "PhaseConflict" });
+  });
+
   it("Given 空の輪 / When 足す / Then EmptyRotation", () => {
     const agg = initialAggregate({ intervalMinutes: 5 }, []);
 

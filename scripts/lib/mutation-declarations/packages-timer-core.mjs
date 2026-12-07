@@ -872,4 +872,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/overtime.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742 のレビュー。一時停止中に外すと、再開した次の人の残りが 0 のまま。",
   },
+  {
+    id: 4183,
+    label: "完成・中断・ロビーへの戻りで、一時停止を解かない",
+    patch: "m4183-session-ended-keeps-paused.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742 のレビュー。一時停止のまま完成したあとも「時間を足す」が通り、まとめの合計に入る。",
+  },
 ];

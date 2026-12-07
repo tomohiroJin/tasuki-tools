@@ -405,7 +405,8 @@ function evolveBreakSuggested(agg: Aggregate): Aggregate {
 
 /** 完成・中断（#402 設計 §3.5）。時計を止め、休憩を畳む。それまでは完成後のロビーでも時計が走り、自動交代が予約されていた */
 function evolveSessionEnded(agg: Aggregate, now: number): Aggregate {
-  return { session: { ...agg.session, break: INITIAL_BREAK_STATE }, clock: freezeRunningClock(agg.clock, now) };
+  // 一時停止も解く（残すと、完成・ロビーのあとも「止まっているが一時停止」に見え、足す命令が通る。#742）
+  return { session: { ...agg.session, break: INITIAL_BREAK_STATE, isPaused: false }, clock: freezeRunningClock(agg.clock, now) };
 }
 
 /**
