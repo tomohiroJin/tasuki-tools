@@ -115,16 +115,19 @@ base = clock.overtimeSecondsAtAnchor ?? 0
 |---|---|---|---|
 | `DriverTimeExtended`（新） | 走行中: `anchorServerTime = now`・`secondsLeftAtAnchor = R + 秒`・`overtimeSecondsAtAnchor = 0`。止まっていれば `secondsLeftAtAnchor += 秒`・`overtimeSecondsAtAnchor = 0`。**`accumulatedElapsedMs`・`runningSince` は触らない** | `usedThisTurn + 1`・`secondsThisTurn + 秒`・`tally[driverId]` の `count + 1`・`seconds + 秒` | 予約は次のコマンドの `reconcileSchedule` が延びた残りで置き直す |
 | `DriverSwitched`（交代・指名・時間切れ・繰り上げ・同じ人のままの再アンカー） | 既存の再アンカーに `overtimeSecondsAtAnchor = 0` を足す | 番を閉じる（下の「番を閉じる」） | 既存どおり |
-| `MemberRemoved`（運転中の人を外した） | 既存どおり（時計は触らない） | 番を閉じる | 既存どおり |
-| `DriverTimerReset`（RESTART） | 既存の満タン再アンカーに `overtimeSecondsAtAnchor = 0` | 変えない（番は続く） | 既存どおり |
-| `SessionPaused`・`BreakStarted`・`SessionCompleted`・`SessionAborted`・ロビーへの `PhaseSet` | `freezeRunningClock` が `overtimeSecondsAtAnchor = O(now)` を焼き付ける | 変えない | 既存どおり |
+| `MemberRemoved`（運転中の人を外した） | 「交代を待つ」で**残りが 0 以下**（過ぎている）なら、続く運転者は交代と同じく満タンの持ち時間から始める（アンカーを置き直し・`secondsLeftAtAnchor = intervalSeconds`・`overtimeSecondsAtAnchor` を外す。一時停止中なら止めたまま満タンにする。稼働の累計・`runningSince` は触らない）。残りがあるときは既存どおり触らない（残りを引き継ぐ） | 番を閉じる | 既存どおり（「交代を待つ」には予約が無い） |
+| `DriverTimerReset`（RESTART） | 既存の満タン再アンカーに `overtimeSecondsAtAnchor = 0` | `secondsThisTurn` を 0 に戻す（満タンからやり直すので、足した秒は残さない）。`usedThisTurn`・`tally` は戻さない（記録は事実のまま）。「交代を待つ」で過ぎていた分は、消す前に運転者の `tally.overtimeSeconds` に足す（交代と同じ積み方。足さないと記録から消える） | 既存どおり |
+| `SessionPaused`・`BreakStarted` | `freezeRunningClock` が `overtimeSecondsAtAnchor = O(now)` を焼き付ける | 変えない | 既存どおり |
+| `SessionCompleted`・`SessionAborted`・ロビーへの `PhaseSet` | 同じく焼き付ける | 変えない | **一時停止（`isPaused`）も解く**（残すと、止まった時計が「一時停止」に見えて、終わったあとの `session.extend` が通り積み上げに入る。`PhaseConflict` で断る） |
 | `SessionResumed`・`BreakEnded` | 既存どおり（`overtimeSecondsAtAnchor` は保つので、過ぎた時間は続きから数える） | 変えない | 既存どおり |
 | `SessionStarted` | 既存どおり（開始は残り・回数を畳まない。`session-start.ts`） | 変えない | 既存どおり |
 | `SessionReset` | 新しい時計（項目なし＝0） | `policy` は引き継ぎ、ほかは初期値 | 既存どおり |
 | `ConfigSet` | 既存どおり | `config.extension` があれば `policy` を書き換える | — |
 
 **番を閉じる**: `policy.kind = wait` なら、閉じる時点の `O`（`DriverSwitched` は適用前の時計から、`MemberRemoved` は同じく適用前）を
-出ていく人の `tally.overtimeSeconds` に足す。どのルールでも `usedThisTurn` と `secondsThisTurn` を 0 に戻す。1 つの関数 `closeTurn(agg, now)` にする。
+出ていく人の `tally.overtimeSeconds` に足す（足す部分は `settleOvertime(agg, now)`。時間リセットも同じ関数を通す）。
+どのルールでも `usedThisTurn` と `secondsThisTurn` を 0 に戻す。`MemberRemoved` で「交代を待つ」が時間切れ（残り 0 以下）なら、
+時計を満タンで数え直す。1 つの関数 `closeTurn(agg, now)` にする。
 
 ### 3.3 サーバーの時計・予約・再接続・一時停止との組み合わせ
 
@@ -170,6 +173,9 @@ base = clock.overtimeSecondsAtAnchor ?? 0
 - **R16** 完成したとき、システムは記録にルール・席ごとの足した回数・足した時間の合計・「交代を待つ」で過ぎた時間の合計を残すこと。Markdown とまとめの画面に出すこと
 - **R17** 項目の無い古い記録（端末の保存・サーバーの記録）を読んだとき、システムは壊れず、足した回数の行を出さないこと
 - **R18** 同期サーバーが `session.extension` を配らないとき（古いサーバー）、システムはルールの欄も足す操作も出さないこと
+- **R19** ルールが「交代を待つ」で、画面が開いたまま時計が走って残りが 0 を跨いだとき、システムは交代の知らせと同じ手段（音・振動・OS 通知。個人の通知の設定に従う）で 1 回だけ知らせること。全画面の演出は出さない（交代していない）。入り直した直後・すでに過ぎている状態で開いた画面・一時停止中は鳴らさない（レビューで足した）
+- **R20** 「+N 分」を押したあと、システムは次の snapshot（足した回数・番の変化）か 3 秒たつまで、ボタンを押せなくすること（連打で 2 回分足されない。レビューで足した）
+- **R21** 完成・中断・ロビーへの戻りのあと、システムは一時停止も解き、`session.extend` を断ること。時間リセットは、この番に足した秒を 0 に戻し、「交代を待つ」で過ぎていた分は記録に残すこと。「交代を待つ」で時間切れのまま運転中の人が外れたときは、続く運転者を満タンの持ち時間で始めること（レビューで足した）
 
 ## 5. wire の差分と配る順
 
@@ -208,7 +214,7 @@ base = clock.overtimeSecondsAtAnchor ?? 0
 | | `apps/timer-web/src/ui/extension-text.ts`（新規） | §7 の文言（`random-rotation-text.ts` と同じ置き方） |
 | | `apps/timer-web/src/ui/components/ExtensionSettings.tsx`（新規） | ロビーのルールの欄（型 → 長さ → 回数の 3 段。`BreakSettings` と同じ部品のクラス） |
 | | `apps/timer-web/src/ui/components/ExtensionStatus.tsx`（新規） | セッションのルールの 1 行・「+N 分」の操作・使い切りの字・過ぎた時間の帯と「交代する」・知らせの `aria-live` |
-| | `apps/timer-web/src/ui/use-extension-alert.ts`（新規） | `totalCount` の増加（同じ運転者のまま）を見て知らせを出す・音・過ぎた時間の 0 → 正・2 分超えの読み上げ |
+| | `apps/timer-web/src/ui/use-extension-alert.ts`（新規） | `totalCount` の増加（同じ運転者のまま）を見て知らせを出す・音・過ぎた時間の 0 → 正・2 分超えの読み上げ・「交代を待つ」で時間切れを跨いだ瞬間の音・振動・OS 通知（R19） |
 | | `Session.tsx` | `ExtensionStatus` を円の下に 1 つ置く・`displayRemainingSeconds` に足した秒を渡す・時間リセットの `disabled` と添え書き。**数行の差し込みに留める** |
 | | `session-view.ts` | `displayRemainingSeconds(interval, left, extraSeconds = 0)`・`progressPercent` の分母も同じ上限 |
 | | `SessionConfigPanel.tsx`・`Lobby.tsx` | 交代間隔の下に `ExtensionSettings` を置く。`session.extension` が無ければ出さない（`extensionSupported` の印を Lobby から渡す） |
@@ -479,15 +485,17 @@ snapshot の項目は DTO と対で段 2 に置く）。一方、設定の `exte
 時間の進め方: サーバーの時計は進められない（`e2e/harness/sync.ts` に時計の口は無い）。画面の時計を `page.clock.install()`（入室の前）と
 `page.clock.setSystemTime(…)`（タイマーを発火させずに時刻だけ動かす）で進め、**画面の導く値**（残り・過ぎた時間・操作の出し入れ）を確かめる。
 足す操作はサーバーが秒で断らない（ADR 0012 決定 9）ので、画面の時計だけを進めた状態で押せる。サーバーの時間切れの扱い（交代を待つで交代しない）は
-同期サーバーの試験（Task 2.2）が見る（#660 の時間切れの E2E と同じ判断）。`clockOffset` は `time.ping` の 10 秒ごとの中央値なので、
-時刻を動かしてから 50 秒以内に確かめる（それより長いと補正が追いつく。**推測**。最初のシナリオで実測して spec の注記に書く）。
+同期サーバーの試験（Task 2.2）が見る（#660 の時間切れの E2E と同じ判断）。既存の timer の spec（`timer-markdown.spec.ts` の `page.clock.install()` ほか）も
+サーバーの時間切れを起こさず、画面の時計だけを差し替える作法で、それに揃えた。`clockOffset` は `time.ping` の 10 秒ごとの最大 10 サンプルの中央値で、
+接続して最初の 10 秒はサンプルが 1 つ以下なので、時刻を動かしたあとに ping が 1 回届くと動かした分が打ち消される。**そのため spec は `addInitScript` で
+`WebSocket#send` を包み、`time.ping` だけを送らない**（`e2e/README.md` の F-4 と同じ手法。`routeWebSocket` は同期を取りこぼすことがあるので使わない）。
 
 | シナリオ（題の形は Given / When / Then） | 確かめること |
 |---|---|
 | 2 人のロビーで、一人が「回数を決めて足す」2 分・2 回を選ぶ | もう一人のロビーで同じ型・長さ・回数が `aria-pressed`。開始後、両方のセッションにルールの 1 行 |
 | 「足さない」のセッション | 両方で「時間リセット」が `disabled` で添え書きがある。画面の時計を残り 50 秒へ進めても「+1 分」が出ない |
 | 「回数を決めて足す」1 分・1 回のセッションで、A の画面の時計を残り 50 秒へ進める | A に「+1 分」と「この番であと1回」。押すと A は「この番の分は使い切りました」、B の画面で知らせ（`aria-live` の字）が出て、B の残りが交代間隔を超えて出る（3 分の間隔で 3:3x 以上） |
-| 「交代を待つ」のセッションで、A の画面の時計を時間切れの 10 秒後へ進める | A に「時間を過ぎています」「交代を待っています」「交代する」。さらに 2 分超えへ進めると「2分を過ぎました」と印。「交代する」で A・B とも運転者が替わる |
+| 「交代を待つ」のセッションで、A の画面の時計を時間切れの 10 秒後へ進める | A に「時間を過ぎています」「交代を待っています」「交代する」（帯の中で引く。同じ文は見えない読み上げの領域にも流れる）。運転者は A のまま。さらに 2 分超えへ進めると「2分を過ぎました」と印。「交代する」で A・B とも運転者が替わる |
 | 足したあとに完成する | まとめの Markdown に「時間を足した回数：1回（合計1分）」 |
 | 320px の幅でロビーの欄と「+1 分」・過ぎた時間の帯 | はみ出さない・操作の帯に隠れない（`e2e/specs/layout-timer.spec.ts` の測り方を写す） |
 
