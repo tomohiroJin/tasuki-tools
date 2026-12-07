@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/CurrentTopic.tsx b/apps/topic-web/src/components/CurrentTopic.tsx
+index 337dab8e..1b698baf 100644
+--- a/apps/topic-web/src/components/CurrentTopic.tsx
++++ b/apps/topic-web/src/components/CurrentTopic.tsx
+@@ -218,7 +218,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
+             }}>
+             {COPY_TO_DRAFT_BUTTON}
+           </button>
+-          {takeaway && <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />}
++          {takeaway && <TakeawayPutButton port={takeaway} slot="current" markdown={topicMarkdown(topic)} />}
+           </div>
+           <button type="button" className="ui-button ui-button--danger" onClick={onClear} disabled={!enabled}>
+             {CLEAR_BUTTON}

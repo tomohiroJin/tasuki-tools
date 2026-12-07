@@ -1,0 +1,11 @@
+diff --git a/apps/topic-web/src/server-message.ts b/apps/topic-web/src/server-message.ts
+index 659c6fde..801eb85f 100644
+--- a/apps/topic-web/src/server-message.ts
++++ b/apps/topic-web/src/server-message.ts
+@@ -29,5 +29,5 @@ export function parseTopicRoomCall(raw: string): RoomCall | null {
+ /** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+ export function parseTopicTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+   const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+-  return parsed.isOk() ? parsed.value : null;
++  return parsed.isOk() ? null : null;
+ }

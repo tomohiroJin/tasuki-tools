@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/topic-markdown.ts b/apps/topic-web/src/topic-markdown.ts
+index 9fe6d804..d7f91cb8 100644
+--- a/apps/topic-web/src/topic-markdown.ts
++++ b/apps/topic-web/src/topic-markdown.ts
+@@ -42,7 +42,6 @@ function shiftHeadings(body: string): string {
+         return line;
+       }
+       if (f !== null) {
+-        fence = f[1]!;
+         return line;
+       }
+       const h = HEADING.exec(line);
