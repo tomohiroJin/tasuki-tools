@@ -29,11 +29,11 @@ describe("休憩の覆いとサイトのフッター", () => {
     expect(screen.getByRole("dialog")).toHaveAttribute("data-hides-site-footer");
   });
 
-  it("Given break.css / When 覆いが出ているときの規則を読む / Then data-hides-site-footer を持つ根の下の .ui-site-footer は display: none（@media の外）", () => {
+  it("Given break.css / When 覆いが出ているときの規則を読む / Then data-hides-site-footer を持つ根の下のフッター（#root > footer）は display: none（@media の外）", () => {
     const css = readFileSync(path.resolve(__dirname, "../../src/styles/break.css"), "utf8");
 
     const bodies = rules(outsideMedia(css))
-      .filter((r) => r.selector === ":root:has([data-hides-site-footer]) .ui-site-footer")
+      .filter((r) => r.selector === ":root:has([data-hides-site-footer]) #root > footer")
       .map((r) => r.body);
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatch(/display:\s*none;/);

@@ -105,7 +105,8 @@ html:has(.break-suggest-band) {
 
 
 /* サイトのフッター（#738）。休憩の覆い（`.break-overlay`）は全面を覆う。覆いの裏のリンクに Tab が届くと、見えない所へフォーカスが行く（WCAG 2.4.11）ので、フッターごと隠す。
-   `:root:has(...)` は部品層（packages/ui）に書けないので、全面を覆う 3 つの画面のアプリが同じ規則を持つ（`packages/ui/README.md` の `.ui-site-footer`） */
-:root:has([data-hides-site-footer]) .ui-site-footer {
+   `:root:has(...)` は部品層（packages/ui）に書けないので、全面を覆う 3 つの画面のアプリが同じ規則を持つ（`packages/ui/README.md` の `.ui-site-footer`）。
+   timer の CSS は部品層のクラスを名指しできない（`audit-timer-classes` の D1・D3）ので、根の直下の `footer` として指す（`main.tsx` が `App` の後ろに置く） */
+:root:has([data-hides-site-footer]) #root > footer {
   display: none;
 }
