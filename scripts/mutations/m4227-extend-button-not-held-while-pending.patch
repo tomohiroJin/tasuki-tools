@@ -7,6 +7,6 @@ diff --git a/apps/timer-web/src/ui/components/ExtensionStatus.tsx b/apps/timer-w
    const [pendingKey, setPendingKey] = useState<string | null>(null);
 -  const pending = pendingKey === extendKey;
 +  const pending = false;
+   // 描き直す前の 2 回目の押下は、state（古い pending）では見えない。送った直後の鍵を ref にも持つ
+   const sentKeyRef = useRef<string | null>(null);
    useEffect(() => {
-     if (pendingKey === null) return;
-     const id = setTimeout(() => setPendingKey(null), EXTEND_PENDING_MS);

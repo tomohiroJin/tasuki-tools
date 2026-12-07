@@ -8,7 +8,7 @@
  * 読み上げは、役割を名乗らない `aria-live="polite"` の要素へ流す。`role="status"` の領域を増やさない
  * （既存の画面と E2E が、その領域は 1 つという前提で知らせを読んでいる）。
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { ExtensionPolicy } from "@tasuki/timer-core";
 import {
@@ -73,13 +73,19 @@ export function ExtensionStatus({
   const extendKey = `${driverId}:${extendedCount}`;
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const pending = pendingKey === extendKey;
+  // 描き直す前の 2 回目の押下は、state（古い pending）では見えない。送った直後の鍵を ref にも持つ
+  const sentKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (pendingKey === null) return;
-    const id = setTimeout(() => setPendingKey(null), EXTEND_PENDING_MS);
+    const id = setTimeout(() => {
+      sentKeyRef.current = null;
+      setPendingKey(null);
+    }, EXTEND_PENDING_MS);
     return () => clearTimeout(id);
   }, [pendingKey]);
   const handleExtend = () => {
-    if (pending) return;
+    if (pending || sentKeyRef.current === extendKey) return;
+    sentKeyRef.current = extendKey;
     setPendingKey(extendKey);
     onExtend(driverId);
   };

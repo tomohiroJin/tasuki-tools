@@ -78,6 +78,19 @@ describe("ExtensionStatus（足す操作）", () => {
       expect((button as HTMLButtonElement).disabled).toBe(true);
     });
 
+    it("Given 足せる / When 描き直しを挟まず（同じ処理の中で）2 回押す / Then 送るのは 1 回", () => {
+      const { props } = renderStatus({ offer });
+      const button = screen.getByRole("button", { name }) as HTMLButtonElement;
+
+      // 1 つの act の中なので、1 回目の setState の描き直し（ボタンの disabled）は 2 回目の前に起きない
+      act(() => {
+        button.click();
+        button.click();
+      });
+
+      expect(props.onExtend).toHaveBeenCalledTimes(1);
+    });
+
     it("Given 押した / When 足した回数が増えた snapshot が届く / Then また押せる", () => {
       const { props, rerender } = renderStatus({ offer, extendedCount: 0 });
       fireEvent.click(screen.getByRole("button", { name }));

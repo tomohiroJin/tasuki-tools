@@ -1314,6 +1314,14 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4205_4229 + " " + "#742 のレビュー。足したあと数秒間、次の人の番でも押せない。",
   },
   {
+    id: 4194,
+    label: "「+N 分」を、描き直しを挟まない 2 回目の押下でも送る（送った直後を ref で持たない）",
+    patch: "m4194-extend-double-click-in-one-render.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/ExtensionStatus.test.tsx"],
+    note: "**対応表より後に足した変異。** 4194 は #742（時間を足すルール）の 4190〜4204 の帯から。 #742 の 2 回目のレビュー。同じ処理の中で 2 回押すと、古い pending を読んで 2 回送られ、2 回分の時間が足される。",
+  },
+  {
     id: 4229,
     label: "ロビーの時間切れのルールの型の選択肢が、折り返した段の間を 4px に戻す",
     patch: "m4229-extension-options-gap-4px.patch",
