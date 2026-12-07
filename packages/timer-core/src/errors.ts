@@ -69,6 +69,26 @@ export interface NotOnBreak {
   type: "NotOnBreak";
 }
 
+/** 時間を足せないルール（足さない・交代を待つ）で session.extend が届いた（#742） */
+export interface ExtensionNotAllowed {
+  type: "ExtensionNotAllowed";
+}
+
+/** 回数を決めて足すルールで、この番の回数を使い切っている（#742） */
+export interface ExtensionLimitReached {
+  type: "ExtensionLimitReached";
+}
+
+/** session.extend が指す運転者が、いまの運転者と違う（番が変わった・行き違い。#742） */
+export interface ExtensionTurnChanged {
+  type: "ExtensionTurnChanged";
+}
+
+/** 時間リセット（RESTART）を許さないルール（足さない・回数を決めて足す）で届いた（#742） */
+export interface RestartNotAllowed {
+  type: "RestartNotAllowed";
+}
+
 /** ドメインエラーの合併型 */
 export type DomainError =
   | EmptyName
@@ -80,7 +100,11 @@ export type DomainError =
   | InvalidInterval
   | InvalidIndex
   | OnBreak
-  | NotOnBreak;
+  | NotOnBreak
+  | ExtensionNotAllowed
+  | ExtensionLimitReached
+  | ExtensionTurnChanged
+  | RestartNotAllowed;
 
 /**
  * **同期サーバー層（`apps/sync`）が固有に発行する失敗の種類**（FR-101）。

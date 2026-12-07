@@ -17,6 +17,7 @@ import {
 } from "./aggregate.js";
 import { driverSwitchedEvent } from "./driver-switch.js";
 import type { DomainEvent } from "./events.js";
+import { applyExtension, closeTurn } from "./extension-turn.js";
 
 /**
  * 走行中の clock を「現在の残量で停止（凍結）」した状態にする純粋ヘルパ（F1/F2・v2.3）。
@@ -166,7 +167,7 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
       return evolveMemberAdded(agg, event.participantId);
 
     case "MemberRemoved": {
-      const removed = evolveMemberRemoved(agg, event.index, event.nextDriverIndex);
+      const removed = evolveMemberRemoved(agg, event.index, event.nextDriverIndex, event.now);
       // 席が外れなかった（範囲外の添字）なら、イベントの袋も使わない
       return removed === agg ? agg : withRandomRotation(removed, event.randomRotation);
     }
@@ -185,6 +186,9 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
 
     case "BreakSuggested":
       return evolveBreakSuggested(agg);
+
+    case "DriverTimeExtended":
+      return applyExtension(agg, event);
 
     case "SessionCompleted":
     case "SessionAborted":
@@ -281,8 +285,11 @@ function evolveDriverSwitched(
     runningSince: now,
   };
 
+  // 番を閉じる（#742）。同じ人のままの再アンカーも番の切れ目（この番の回数を戻す）。
+  const extension = closeTurn(agg, now).extension;
+
   if (nextIndex === prevIndex) {
-    return { session: agg.session, clock: reanchoredClock };
+    return { session: { ...agg.session, extension }, clock: reanchoredClock };
   }
 
   const newDriverCounts = [...agg.session.driverCounts];
@@ -300,6 +307,7 @@ function evolveDriverSwitched(
       driverCounts: newDriverCounts,
       totalSwitches: agg.session.totalSwitches + 1,
       previousDriverId: prevEntry !== undefined ? rotationEntryId(prevEntry) : agg.session.previousDriverId,
+      extension,
     },
     clock: reanchoredClock,
   };
@@ -447,7 +455,7 @@ function evolveMemberAdded(agg: Aggregate, participantId: string): Aggregate {
  * 運転中の人を外したら、次の担当は出す側が資格の規則で選んだ `nextDriverIndex`（外した後の添字）にする。
  * 運転中でない人を外したら、手前の席が抜けたときだけ 1 つ詰める。
  */
-function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: number): Aggregate {
+function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: number, now: number): Aggregate {
   const { rotation, driverCounts, currentIndex } = agg.session;
   if (!isSeatIndex(index, rotation.length)) return agg;
   if (!isCurrentIndexFor(nextDriverIndex, rotation.length - 1)) return agg;
@@ -470,6 +478,9 @@ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: num
       ? rotationEntryId(removedEntry)
       : agg.session.previousDriverId;
 
+  // 運転中の人が外れたら番を閉じる（#742）。時計はアンカーし直さないので、過ぎた時間を足したときは数え直した時計になる。
+  const turn = index === currentIndex ? closeTurn(agg, now) : { extension: agg.session.extension, clock: agg.clock };
+
   return {
     ...agg,
     session: {
@@ -478,7 +489,9 @@ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: num
       currentIndex: newIndex,
       driverCounts: driverCounts.filter((_, i) => i !== index),
       previousDriverId,
+      extension: turn.extension,
     },
+    clock: turn.clock,
   };
 }
 

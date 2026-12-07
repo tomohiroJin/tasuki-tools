@@ -196,6 +196,17 @@ interface DriverResumed {
   now: number;
 }
 
+/**
+ * 時間を足した（#742）。いまの運転者の持ち時間を `seconds` だけ延ばす。
+ * `driverId` は足した番の運転者の席の識別子（押した人ではない）。evolve はいまの運転者と違えば無視する。
+ */
+interface DriverTimeExtended {
+  type: "DriverTimeExtended";
+  driverId: string;
+  seconds: number;
+  now: number;
+}
+
 /** ドメインイベントの合併型 */
 export type DomainEvent =
   | SessionStarted
@@ -219,4 +230,5 @@ export type DomainEvent =
   | ProxyMemberAdded
   | ParticipantRenamed
   | DriverSkipped
-  | DriverResumed;
+  | DriverResumed
+  | DriverTimeExtended;

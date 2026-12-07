@@ -59,6 +59,11 @@ export const ERROR_MESSAGES: Record<string, string> = {
   // 休憩（#402）。「休」「憩」は書体の base 層に無いが、休憩を使うルームでしか届かない（設計 D9）。
   OnBreak: "休憩中はこの操作はできません。",
   NotOnBreak: "いまは休憩中ではありません。",
+  // 時間切れのルール（#742）。字は書体の base 層に収める（`apps/timer-web/test/ui/extension-copy-fits-font-base.test.ts`。「延」「禁」「限」「超」は外れる）
+  ExtensionNotAllowed: "このルールでは時間を足せません。",
+  ExtensionLimitReached: "この番で足せる回数を使い切りました。",
+  ExtensionTurnChanged: "時間を足せる番が変わりました。",
+  RestartNotAllowed: "このルールでは時間リセットは使えません。",
   DuplicateName: "その名前はすでに使われています。",
   EmptyName: "名前を入力してください。",
   MemberLimitExceeded: "メンバーが上限に達しています。",
