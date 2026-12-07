@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+index 018daec8..b7feb79f 100644
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -696,7 +696,7 @@
+    映す表示（`.projection`）は全面を覆う。覆いの裏のリンクに Tab が届くと、見えない所へフォーカスが行く（WCAG 2.4.11）ので、フッターごと隠す。
+    `:root:has(...)` は部品層（packages/ui）に書けないので、全面を覆う 3 つの画面のアプリが同じ規則を持つ（`packages/ui/README.md` の `.ui-site-footer`） */
+ :root:has([data-hides-site-footer]) .ui-site-footer {
+-  display: none;
++  display: block;
+ }
+ 
+ /* 帯（`.run-controls`・64rem 未満は下端に固定）は `.run` の下の余白で中身を避けているが、`.run` の後ろに来るフッターは避けられない。

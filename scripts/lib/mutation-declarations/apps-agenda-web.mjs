@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4380_4439,
   RESERVED_900_909,
   RESERVED_1360_1369,
   RESERVED_1350_1359,
@@ -1616,5 +1617,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/agenda-web",
     tests: ["tests/projection-view.test.tsx"],
     note: RESERVED_3720_3759 + " " + "#723 のレビュー。時刻を字にする関数を画面が渡す形にしたので、渡す関数を取り違えると、映す表示の右の列だけ終了見込みの時刻がずれる（盤の下の一行と食い違う）。",
+  },
+  {
+    id: 4391,
+    label: "映す表示の根から data-hides-site-footer を外す",
+    patch: "m4391-projection-keeps-site-footer.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/projection-view.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。映す表示（全面を覆う）の裏のフッターのリンクへ Tab が届き、見えない所にフォーカスが行く。",
+  },
+  {
+    id: 4394,
+    label: "映す表示のときにフッターを隠す規則を、display: none から block に変える",
+    patch: "m4394-agenda-projection-footer-shown.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/site-footer-placement.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。映す表示の下にフッターが出たままになり、全面の表示が崩れる。",
+  },
+  {
+    id: 4395,
+    label: "64rem 未満で固定の帯がある間、フッターを隠さず表示する",
+    patch: "m4395-agenda-footer-behind-dock.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/site-footer-placement.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。スマートフォンの進行の画面で、フッターのリンクの当たりが固定の帯のボタンと重なる。",
   },
 ];

@@ -1,0 +1,10 @@
+diff --git a/apps/timer-web/src/styles/break.css b/apps/timer-web/src/styles/break.css
+--- a/apps/timer-web/src/styles/break.css
++++ b/apps/timer-web/src/styles/break.css
+@@ -108,5 +108,5 @@ html:has(.break-suggest-band) {
+    `:root:has(...)` は部品層（packages/ui）に書けないので、全面を覆う 3 つの画面のアプリが同じ規則を持つ（`packages/ui/README.md` の `.ui-site-footer`）。
+    timer の CSS は部品層のクラスを名指しできない（`audit-timer-classes` の D1・D3）ので、根の直下の `footer` として指す（`main.tsx` が `App` の後ろに置く） */
+ :root:has([data-hides-site-footer]) #root > footer {
+-  display: none;
++  display: block;
+ }

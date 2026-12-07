@@ -19,6 +19,15 @@
   padding-inline: clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5));
 }
 
+/* 64rem 以上: 下の余白（4rem）の中に、後ろに続くサイトのフッター（`--site-footer-block-size`・#738）を収める。
+   画面の高さに収める約束のある画面（読む面・お題ツールの札の式 `100dvh - 14rem`）で、フッターの分だけページが画面より高くならないように、
+   器の下の余白からフッターの高さを引く（器＋フッターの合計は、フッターが無かった頃の器と同じ）。64rem 未満はページが伸びてよいので引かない。 */
+@media (width >= 64rem) {
+  .ui-page {
+    padding-block-end: calc(var(--space-6) * 2 - var(--site-footer-block-size, 0rem));
+  }
+}
+
 /* 読む・入力する画面。1 行の長さを抑える。 */
 .ui-page--prose {
   max-width: 40rem;

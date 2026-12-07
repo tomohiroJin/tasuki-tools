@@ -118,7 +118,7 @@ export function ProjectionView({ view, wallNow, reducedMotion, striking, canOper
 
   const following = nextStepName(view);
   return (
-    <div ref={rootRef} className="projection" tabIndex={-1} onMouseMove={reveal}>
+    <div ref={rootRef} className="projection" data-hides-site-footer tabIndex={-1} onMouseMove={reveal}>
       <div className="projection-top">{banner}</div>
       <div className="projection-corner">{soundToggle}</div>
       <div ref={bodyRef} className="projection-body">

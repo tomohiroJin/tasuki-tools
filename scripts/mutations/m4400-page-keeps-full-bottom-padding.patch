@@ -1,0 +1,12 @@
+diff --git a/packages/ui/src/components/layout.css b/packages/ui/src/components/layout.css
+--- a/packages/ui/src/components/layout.css
++++ b/packages/ui/src/components/layout.css
+@@ -24,7 +24,7 @@
+    器の下の余白からフッターの高さを引く（器＋フッターの合計は、フッターが無かった頃の器と同じ）。64rem 未満はページが伸びてよいので引かない。 */
+ @media (width >= 64rem) {
+   .ui-page {
+-    padding-block-end: calc(var(--space-6) * 2 - var(--site-footer-block-size, 0rem));
++    padding-block-end: calc(var(--space-6) * 2);
+   }
+ }
+

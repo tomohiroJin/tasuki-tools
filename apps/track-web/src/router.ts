@@ -29,6 +29,14 @@ export function parseRoute(pathname: string, search = ''): Route {
   return route;
 }
 
+/**
+ * サイトのフッター（#738）を DOM に置くか。映す画面は全面を覆い、押せる部品を置かない画面（設計 §5 D1）なので置かない。
+ * CSS で隠すだけだと、リンクが DOM に残る（画面の検査が `a[href]` を数える）。
+ */
+export function showsSiteFooter(route: Route): boolean {
+  return route.name !== 'display';
+}
+
 /** 映す画面の URL（ルームの画面から新しいタブで開く）。 */
 export function displayPathFor(roomCode: string): string {
   return `${BASE}/?room=${encodeURIComponent(roomCode)}&view=${DISPLAY_VIEW}`;

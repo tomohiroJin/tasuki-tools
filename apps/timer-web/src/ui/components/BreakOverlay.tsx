@@ -55,6 +55,7 @@ export function BreakOverlay({
       aria-modal="true"
       aria-labelledby="break-overlay-heading"
       className="break-overlay"
+      data-hides-site-footer
     >
       <h2 id="break-overlay-heading" ref={headingRef} tabIndex={-1} className="break-overlay-heading">
         {BREAK_TEXT.overlayHeading}

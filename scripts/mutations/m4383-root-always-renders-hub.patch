@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/site/Root.tsx b/apps/landing/src/site/Root.tsx
+index d3deaebb..060cf00c 100644
+--- a/apps/landing/src/site/Root.tsx
++++ b/apps/landing/src/site/Root.tsx
+@@ -23,7 +23,7 @@ const PAGE_OF: Record<SitePageId, ComponentType> = {
+  */
+ export function Root() {
+   const id = sitePageOf(window.location.pathname);
+-  if (id !== null) {
++  if (id === undefined) {
+     const Page = PAGE_OF[id];
+     return <Page />;
+   }

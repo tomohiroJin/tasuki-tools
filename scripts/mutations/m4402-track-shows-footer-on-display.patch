@@ -1,0 +1,12 @@
+diff --git a/apps/track-web/src/router.ts b/apps/track-web/src/router.ts
+--- a/apps/track-web/src/router.ts
++++ b/apps/track-web/src/router.ts
+@@ -34,7 +34,7 @@
+  * CSS で隠すだけだと、リンクが DOM に残る（画面の検査が `a[href]` を数える）。
+  */
+ export function showsSiteFooter(route: Route): boolean {
+-  return route.name !== 'display';
++  return route.name !== 'display' || true;
+ }
+
+ /** 映す画面の URL（ルームの画面から新しいタブで開く）。 */

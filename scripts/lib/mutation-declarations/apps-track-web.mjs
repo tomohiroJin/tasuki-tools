@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4380_4439,
   RESERVED_2470_2599,
   RESERVED_3150_3179,
   RESERVED_3210_3229,
@@ -1065,5 +1066,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/now-panel-stable.test.tsx"],
     note: RESERVED_3520_3539 + " " + "#706。帯が画面より高くなると、帯の上の文がスクロールしても見えない。",
+  },
+  {
+    id: 4393,
+    label: "映す画面の中身ありの main から data-hides-site-footer を外す",
+    patch: "m4393-track-display-content-keeps-site-footer.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/track-display.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。うちわけの映す画面（押せる部品を置かない）の裏にフッターのリンクが残る。",
+  },
+  {
+    id: 4396,
+    label: "映す画面が出ているときにフッターを隠す規則を、display: none から block に変える",
+    patch: "m4396-track-display-footer-shown.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/site-footer-placement.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。うちわけの映す画面の下にサイトのフッターが出たままになる。",
+  },
+  {
+    id: 4402,
+    label: "映す画面でもサイトのフッターを DOM に置く（showsSiteFooter が常に true）",
+    patch: "m4402-track-shows-footer-on-display.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/site-footer-placement.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。映す画面は「押せる部品を置かない」画面（`a[href]` が 0 件）。CSS で隠すだけではリンクが DOM に残り、既存の E2E が赤になる。",
   },
 ];
