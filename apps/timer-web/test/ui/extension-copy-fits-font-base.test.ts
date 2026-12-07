@@ -1,0 +1,74 @@
+import { describe, it, expect } from "vitest";
+import { baseFaces } from "@tasuki/test-css/font-base";
+import { EXTENSION_KINDS } from "@tasuki/timer-core";
+import {
+  EXTENSION_KIND_HINT,
+  EXTENSION_KIND_LABEL,
+  EXTENSION_TEXT,
+  extendButtonAriaLabel,
+  extendButtonLabel,
+  extendedNotice,
+  extendsLeftLabel,
+  extensionMinutes,
+  extensionTimes,
+  overtimeLabel,
+} from "../../src/ui/extension-text.js";
+import { extensionRuleLine, formatOvertime } from "../../src/ui/extension-view.js";
+
+/** 画面に出る時間切れのルールの文言のすべて（関数の文言は、数を入れた形で測る） */
+function allCopy(): string[] {
+  const rules = EXTENSION_KINDS.map((kind) => extensionRuleLine({ kind, minutes: 3, perTurn: 3 }));
+  return [
+    ...Object.values(EXTENSION_TEXT),
+    ...Object.values(EXTENSION_KIND_LABEL),
+    ...Object.values(EXTENSION_KIND_HINT),
+    ...rules,
+    extensionMinutes(3),
+    extensionTimes(3),
+    extendButtonLabel(3),
+    extendButtonAriaLabel(3),
+    extendsLeftLabel(3),
+    extendedNotice("Alice", 3),
+    overtimeLabel(formatOvertime(83)),
+  ];
+}
+
+/**
+ * 時間切れのルールの文言は、書体の常用の層（base 層）に収める。外れる字を許さない。
+ * 「延」「禁」「限」「超」は base 層に無いので、言い換えている（設計 2026-12-07 §7）。
+ *
+ * @requirements #742
+ */
+describe("時間切れのルールの文言は書体の常用の層に収まる", () => {
+  it("Given 常用の層の面 / When 読む / Then 3 つの太さが見つかる（0 面だと下が緑に倒れる）", () => {
+    expect([...baseFaces().keys()].sort()).toEqual(["zkgn-400-base.woff2", "zkgn-500-base.woff2", "zkgn-700-base.woff2"]);
+  });
+
+  it("Given 時間切れのルールの文言のすべて / When 常用の層の範囲に当てる / Then 外れる字が無い", () => {
+    // Given
+    const texts = allCopy();
+    const outside = new Set<string>();
+    // When
+    for (const [, ranges] of baseFaces()) {
+      for (const text of texts) {
+        for (const ch of text) {
+          const cp = ch.codePointAt(0) ?? 0;
+          if (cp > 0x7e && !ranges.some(([a, b]) => cp >= a && cp <= b)) outside.add(ch);
+        }
+      }
+    }
+    // Then
+    expect([...outside]).toEqual([]);
+  });
+
+  it("Given 文言の一覧 / When 集める / Then 実際に測られている（空振りでない）", () => {
+    const texts = allCopy();
+    expect(texts.length).toBeGreaterThanOrEqual(20);
+    for (const text of texts) expect(text.length).toBeGreaterThan(0);
+  });
+
+  it("Given 文言の一覧 / When 数える / Then 4 つの型のどれにも名前と添え書きがある", () => {
+    expect(Object.keys(EXTENSION_KIND_LABEL).sort()).toEqual([...EXTENSION_KINDS].sort());
+    expect(Object.keys(EXTENSION_KIND_HINT).sort()).toEqual([...EXTENSION_KINDS].sort());
+  });
+});
