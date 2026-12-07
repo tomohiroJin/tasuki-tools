@@ -42,7 +42,7 @@
 6. **玄関だけ**変える。`packages/ui` の共有の背景（`reset.css` の `body`）は変えない。卓の部品は landing の CSS に置く
 7. 設計文書に残す。ADR は、区画の決めが `docs/adr/0025` などの決定を変えるときだけ追記を Proposed で書く
 8. フッターと説明のページへのリンクは #738 が置く。ルームを作る前の画面の下端にフッターの入る場所を空けておく
-- 小道具（ダイス）の置き場と、主役の札（大）の置き場（項目の型と置き場の仕組みだけ。空のときは何も描かない）
+- 小道具（ダイス）の置き場。主役の札（大）の置き場は作らない（まとめ役の決め・2026-12-07: 主役の札の置き場は作らない。いま使う道具が無く、原則 X に当たるため。変異 4323・4329 は欠番）
 - 動きを減らす設定で演出を省く。320px では区画を縦に積み、札は 2 列以下
 
 ### 2.2 区画と道具の割り当て（設計役の判断。決め 2 の細目）
@@ -65,7 +65,7 @@
 
 `始める`・`決める`・`進める`・`記録する` の 4 つ。設計の段で書体の常用の層（base）に当てて、4 つとも外れる字が無いことを確かめた
 （`@tasuki/test-css/font-base` の `outsideBase`。`振り返る` は「返」が、`卓` は字そのものが base に無い。だから見出しは「記録する」にし、画面の文言に「卓」を使わない）。
-**実装役は単体のテスト（Task 1）で同じ判定を流して固定する。** 在席の文言 `N 人がいます` と、主役の置き場の名前 `主役の道具` も同じく外れる字が無いことを確かめた（Task 3・4 で固定）。
+**実装役は単体のテスト（Task 1）で同じ判定を流して固定する。** 在席の文言 `N 人がいます` も同じく外れる字が無いことを確かめた（Task 3 で固定）。
 
 ### 2.4 `tools.ts` の項目の形
 
@@ -84,8 +84,6 @@ interface ToolSpec {
   // …いまの項目…
   /** 置く区画（#739）。1 つの道具は 1 つの区画にだけ置く。 */
   readonly zone: ZoneId;
-  /** 主役の札（大）として卓の中央に置くか（#739）。いまは使う道具が無い。立てた道具は区画には置かない。 */
-  readonly featured?: true;
 }
 ```
 
@@ -99,7 +97,6 @@ interface ToolSpec {
 |---|---|---|
 | 横長（既定） | いまの横長の札（絵が左・名前と一行説明が右） | 札の幅が 16rem 以上 |
 | 絵が上 | いまの `@container (width < 16rem)` の形（絵を上に回し、文字の列に全幅を渡す） | 札の幅が 16rem 未満（文字を大きくした 320px など） |
-| 主役（大） | 型と置き場だけ。中身の形は使う道具が来たときに決める | `featured: true` の道具（いまは無い） |
 
 **縦長の実物大の扇（4 列・±4° の傾き）はやめる。** 区画に分けると 1 つの区画の幅は器（72rem）の半分以下になり、実物大（15rem）の札が 4 枚並ぶ幅が無い（§4 の計算で 1280px でも区画の中身は 27.9rem）。
 扇を残すと、区画を縦に積むしかなく、高さが 4 区画 ×（札 336px＋見出し）で 1600px を超える。§11.1（#684）の扇の決めを置き換える（§6）。
@@ -123,10 +120,10 @@ interface ToolSpec {
 - 字の色: 札の中は `--coal-soft`（象牙の札の上）、小道具の中は `--ivory-dim`。字の大きさは `--font-size-xs`
 - 純粋な関数に置く（`src/table/presence.ts`。`presenceCounts(roster)`・`presenceLabel(count)`）。web の純粋判断の層（`docs/guides/architecture.md`）
 
-### 2.7 小道具と主役の札の置き場
+### 2.7 小道具の置き場
 
 - **小道具**は、その区画の札の一覧（`ul.hand`）の**直後**、区画の中に置く（札の一覧の外。`docs/adr/0018` の #725 の追記「札の一覧に載せない」はそのまま）。区画の右端に寄せる
-- **主役の札**は、区画の並びの上に `ul.table-feature[aria-label="主役の道具"]` として置く。`featured: true` の道具が無いときは**要素ごと描かない**。
+- **主役の札の置き場は作らない**（`featured`・`ul.table-feature` は入れない）（まとめ役の決め・2026-12-07: 主役の札の置き場は作らない。いま使う道具が無く、原則 X に当たるため。変異 4323・4329 は欠番）
   いまは使う道具が無いので、置き場の仕組みは、合成の並び（テストの中で作る）でだけ描いて確かめる
 
 ### 2.8 卓の部品の描き方
@@ -177,7 +174,7 @@ interface ToolSpec {
 - 札の中身（絵・名前・一行説明・左上の一語）は変えない（§5.7）。足すのは在席の 1 行だけ
 - ルームを作る前の画面（`CreateRoom.tsx`）の DOM は変えない。変わるのは背景の起伏だけ（`body::before` が玄関の全画面に乗る）。伏せた札の山などの飾りは今回入れない
 - `packages/ui`（`reset.css`・トークン）・各道具の画面は変えない
-- 性質の印・裏の説明・主役の札の中身の形・新しい道具は入れない
+- 性質の印・裏の説明・主役の札（置き場も）・新しい道具は入れない
 - `hand-rows.ts` は変えない
 
 ## 3. 振る舞い（EARS）
@@ -188,7 +185,6 @@ interface ToolSpec {
 - **E4** ある区画に道具が 1 つも無いとき、システムはその区画を描かないこと
 - **E5** 選択画面で、システムは札と小道具ごとに、その道具にいま居る参加者の数を「N 人がいます」で示し、0 人のときは何も示さないこと
 - **E6** 小道具は、その区画の札の一覧の外・直後に置くこと
-- **E7** 主役の道具が無いとき、システムは主役の置き場を描かないこと。主役の道具があるとき、区画の並びの上に置き、その道具を区画には置かないこと
 - **E8** 幅が 40rem 未満のとき、システムは区画を縦に積み、札を 2 列以下にし、札の左右を下の欄（参加者・招待）の左右に揃えること
 - **E9** 幅が 64rem 以上のとき、システムは区画を 2 × 2 に並べること
 - **E10** 区画の中身の幅が 32.75rem 以上のとき札を 2 列、49.5rem 以上のとき 3 列にし、どの幅でも札の幅が 16rem を割るときは絵を上に回すこと
@@ -278,8 +274,6 @@ interface ToolSpec {
 ```html
 <section class="hub-tools felt-table" aria-labelledby="hub-tools-heading">
   <h2 class="hub-section-title" id="hub-tools-heading">道具を選ぶ</h2>
-  <!-- 主役の道具があるときだけ -->
-  <ul class="table-feature" aria-label="主役の道具">…</ul>
   <ul class="table-zones" aria-label="ツール">
     <li class="table-zone" data-zone="start">
       <h3 class="table-zone-title" id="…">始める</h3>
@@ -314,11 +308,11 @@ interface ToolSpec {
 | ファイル | 新規・変更 | 中身 |
 |---|---|---|
 | `apps/landing/src/table/zones.ts` | 新規 | `ZONES`・`ZoneId` |
-| `apps/landing/src/table/table-layout.ts` | 新規 | 純粋な関数 `tableLayout(cards, props)` → `{ featured, zones: [{ zone, cards, props }] }`（空の区画を落とす） |
+| `apps/landing/src/table/table-layout.ts` | 新規 | 純粋な関数 `tableLayout(cards, props)` → `{ zones: [{ zone, cards, props }] }`（空の区画を落とす） |
 | `apps/landing/src/table/presence.ts` | 新規 | 純粋な関数 `presenceCounts(roster)`・`presenceLabel(count)` |
-| `apps/landing/src/table/TableZones.tsx` | 新規 | 主役の置き場・区画・札・小道具・在席を描く部品（受け取って描くだけ） |
+| `apps/landing/src/table/TableZones.tsx` | 新規 | 区画・札・小道具・在席を描く部品（受け取って描くだけ） |
 | `apps/landing/src/table/table.css` | 新規 | 卓の部品（起伏・レール・象嵌・縫い目・区画の格子）と印刷・強制カラー・コントラストの設定 |
-| `apps/landing/src/tools.ts` | 変更 | `ToolSpec` に `zone`・`featured`、各項目に `zone` の 1 行、`OFF_HAND_TOOLS` の型と dice の行に `zone` |
+| `apps/landing/src/tools.ts` | 変更 | `ToolSpec` に `zone`、各項目に `zone` の 1 行、`OFF_HAND_TOOLS` の型と dice の行に `zone` |
 | `apps/landing/src/screens/RoomChoice.tsx` | 変更 | `ul.hand` と小道具の塊（いまの 85〜109 行）を `<TableZones …/>` に置き換え、`section` に `felt-table` を足す。**ほかの行（見出し・`.hub-room`・`.hub-foot`）は触らない** |
 | `apps/landing/src/index.css` | 変更 | `@import './table/table.css';` を `@import '@tasuki/ui';` の次に 1 行。「手札」「札の並び（幅ごと）」「扇」の節を区画のコンテナクエリに書き換え、`.hub-prop` の外側の余白を区画の `gap` へ移す。冒頭と手札の節のコメントを卓の語に直す |
 | `apps/landing/src/App.tsx` | 変更 | 冒頭のコメント（「手札にしている意匠は変えていない」）だけを直す |
@@ -363,14 +357,10 @@ interface ToolSpec {
 | VII. 検査は壊して確かめる | 通過 | 新しい検査ごとに変異を足す（§10.2）。壊れる既存のパッチは作り直す（§10.1） |
 | VIII. 記録が正本 | 通過 | 決めはこの文書。置き換える §11.1 には改定の印を足す。ADR の決定は変えない（§6） |
 | IX. 小さく回す | 通過 | PR 1 本（玄関の見た目と並べ方の 1 つの論理的変更）。配布は伴わない |
-| X. 抽象は実需で | 逸脱 | 主役の札の置き場（`featured`・`ul.table-feature`）は、いま使う道具が無い。下の Complexity Tracking |
+| X. 抽象は実需で | 通過 | 主役の札の置き場は作らない（まとめ役の決め。いま使う道具が無い）。型の項目も足さない |
 | XI. 秘密と個人情報を持ち込まない | 該当なし | 名簿の数を数えるだけで、名前を新しく出さない・送らない |
 
-**Complexity Tracking で 1 件を正当化する。**
-
-| 逸脱 | 理由 | 小さくする工夫 | より単純な案を採らない理由 |
-|---|---|---|---|
-| 主役の札の置き場（原則 X） | まとめ役の決め（「項目の型と置き場の仕組みだけ」）。ISSUE の完了条件「小道具と主役の札の置き場所がある」 | 型の任意項目 1 つ・並べ方の関数の分岐 1 つ・部品の描き分け 1 つに留め、中身の形（大きさ・絵）は作らない。空のときは要素ごと描かない | 置き場を作らないと完了条件を満たさない。外すかはまとめ役に確かめる（§12 の 3） |
+逸脱は無い（Complexity Tracking は空）。
 
 ## 8. 実装計画
 
@@ -409,13 +399,11 @@ interface ToolSpec {
 - **Red**:
   - `Given いまの札と小道具 / When 並べる / Then 区画は ZONES の順で、区画の中は札の並びの順（start: roulette・checkin …）`
   - `Given 道具が 1 つも無い区画 / When 並べる / Then その区画は出ない`
-  - `Given 主役の印の付いた札（テストで作る） / When 並べる / Then 主役に入り、区画には入らない`
-  - `Given 主役の印の付いた札が無い / When 並べる / Then 主役は空`
   - `Given 小道具 / When 並べる / Then その区画の props に入る（ほかの区画には入らない）`
   - `Given 札を 1 枚足した並び（テストで作る。区画 run） / When 並べる / Then run だけが 1 枚増え、ほかの区画は同じ`
-  - `Given 札の並び / When 並べる / Then 全部の札が主役か区画のどれか 1 つにだけ出る（数が保たれる）`
+  - `Given 札の並び / When 並べる / Then 全部の札が区画のどれか 1 つにだけ出る（数が保たれる）`
 - **実装**: 引数は札と小道具の並び（`TOOLS`・`OFF_HAND_TOOLS` を直接読まず、受け取る。テストで合成の並びを渡せる）
-- **変異**: 4322 `道具の無い区画も出す`・4323 `主役の札を区画にも置く`・4324 `小道具を最初の区画に置く`・4325 `区画の順を札に最初に出た順にする（ZONES の順を使わない）`（tests: `tests/table-layout.test.ts`）
+- **変異**: 4322 `道具の無い区画も出す`・4324 `小道具を最初の区画に置く`・4325 `区画の順を札に最初に出た順にする（ZONES の順を使わない）`（tests: `tests/table-layout.test.ts`）
 - **コミット**: `feat(landing): add the pure table layout for zones (#739)`
 
 ### Task 3: 在席の人数（純粋な関数）
@@ -439,7 +427,6 @@ interface ToolSpec {
   - `Given 区画ごとの札 / When 描く / Then 札ごとに、区画の枚数で出した置き場所（--hand-start-2・--hand-start-3）が付き、--hand-index は区画をまたいで 0 から通しで数える`
   - `Given 決めるの区画 / When 描く / Then Dice の小道具は札の一覧の外・直後で、行き先は /dice/?room=<encodeURIComponent したコード>`
   - `Given poker に 2 人 / When 描く / Then Planning Poker の札のリンクの中に「2 人がいます」があり、ほかの札には在席の行が無い`。小道具にも同じ（dice に 1 人で「1 人がいます」）
-  - `Given 主役の道具が無い / When 描く / Then 主役の置き場（主役の道具）は無い`・`Given 主役の道具（テストで作る） / When 描く / Then 区画の並びの前に主役の道具の一覧があり、その札は区画に無い`
   - `room-choice-presence.test.tsx`: `Given 名簿で poker に 1 人 / When 選択画面を開く / Then Planning Poker の札に「1 人がいます」`
 - **既存のテストの書き換え**（守っている性質は残し、区画の形に合わせる）:
   - `room-choice-hub-arrangement.test.tsx` の「札の置き場所を CSS へ渡す」: 全体の `handPlacements(TOOLS.length)` でなく、区画ごとの `handPlacements(区画の枚数)` と比べる。空振りの歯止め（段の頭が 1 つ以上）は残す。`data-row-edge` の検査は扇の撤去で外す（§12 の 1）
@@ -447,7 +434,7 @@ interface ToolSpec {
   - `App.test.tsx` の「札のリンクが同じ順で並ぶ」: 区画の順（roulette・checkin・poker・dice・timer・topic・agenda・track）。題も区画の順と書き直す
 - **実装**: `RoomChoice.tsx` は `tableLayout(TOOLS, OFF_HAND_TOOLS)` と `presenceCounts(roster)` を渡すだけ。`section` に `felt-table` を足す。`handPlacements`・`DiceProp`・`placementStyle` の使い場所は `TableZones.tsx` へ移す。`whereLabel` は `RoomChoice.tsx` に残す
 - **作り直す既存の変異**（同じ ID・同じ性質。壊す先を `TableZones.tsx` へ移し、`tests` を新しいテストに向ける）: m2605（3 列の始まりの列を渡さない）・m4015（小道具の行き先にルームを付けない）・m4016（小道具の行き先をエンコードしない）・m4017（小道具を札の一覧の中に置く）・m4018（札の置き場所を札と小道具の合計の枚数で出す → 区画の枚数でなく全体の枚数で出す、に読み替える）
-- **新しい変異**: 4328 `区画の札の一覧を見出しで名付けない`・4329 `主役の道具が無くても置き場を描く`・4330 `--hand-index を区画ごとに 0 から数え直す`・4331 `小道具に在席の数を渡さない`（tests: `tests/table-zones-render.test.tsx`）・4332 `選択画面が名簿から数えた在席を部品に渡さない`（tests: `tests/room-choice-presence.test.tsx`）
+- **新しい変異**: 4328 `区画の札の一覧を見出しで名付けない`・4330 `--hand-index を区画ごとに 0 から数え直す`・4331 `小道具に在席の数を渡さない`（tests: `tests/table-zones-render.test.tsx`）・4332 `選択画面が名簿から数えた在席を部品に渡さない`（tests: `tests/room-choice-presence.test.tsx`）
 - **コミット**: `feat(landing): render tools in table zones with presence counts (#739)`
 
 ### Task 5: 区画の並びの CSS（`index.css` の書き換え）
@@ -516,7 +503,7 @@ interface ToolSpec {
 
 | 題（先頭） | 見るもの |
 |---|---|
-| （無し）`Given 選択画面 / When 幅 1280 で開く / Then 区画は 始める・決める・進める・記録する の順で、札と小道具は割り当て表のとおり` | 期待は spec の中に表で書く（`tools.ts` から導かない）。主役の置き場が無い |
+| （無し）`Given 選択画面 / When 幅 1280 で開く / Then 区画は 始める・決める・進める・記録する の順で、札と小道具は割り当て表のとおり` | 期待は spec の中に表で書く（`tools.ts` から導かない） |
 | `@webkit Given 選択画面 / When 幅 320・390 で開く / Then 区画は縦に積まれ、札は 1 列で、横にはみ出さない` | 区画の上端が前の区画の下端より下・札の列 ≤ 2・`scrollWidth` |
 | （無し）`Given 選択画面 / When 幅 320・639・640・768・1023・1024・1280・1440・1920 で開く / Then 64rem 以上で 2 × 2、同じ段の区画は高さが揃い、区画どうしは重ならず 8px 以上離れる` | 区画の矩形 |
 | （無し）`Given ふたりのルームで片方が Planning Poker に入る / When もう片方が選択画面を見る / Then Planning Poker の札だけに「1 人がいます」が出て、戻ると消える` | 在席 |
@@ -560,13 +547,11 @@ interface ToolSpec {
 | 4320 | checkin の区画を run にする | `apps/landing/tests/table-zones.test.ts` | 1 |
 | 4321 | 「記録する」を「振り返る」にする | 同 | 1 |
 | 4322 | 道具の無い区画も出す | `apps/landing/tests/table-layout.test.ts` | 2 |
-| 4323 | 主役の札を区画にも置く | 同 | 2 |
 | 4324 | 小道具を最初の区画に置く | 同 | 2 |
 | 4325 | 区画の順を札に最初に出た順にする | 同 | 2 |
 | 4326 | 名簿の全員を数える | `apps/landing/tests/table-presence.test.ts` | 3 |
 | 4327 | 0 人でも文言を返す | 同 | 3 |
 | 4328 | 区画の札の一覧を見出しで名付けない | `apps/landing/tests/table-zones-render.test.tsx` | 4 |
-| 4329 | 主役の道具が無くても置き場を描く | 同 | 4 |
 | 4330 | `--hand-index` を区画ごとに数え直す | 同 | 4 |
 | 4331 | 小道具に在席を渡さない | 同 | 4 |
 | 4332 | 選択画面が在席を部品に渡さない | `apps/landing/tests/room-choice-presence.test.tsx` | 4 |
@@ -603,7 +588,7 @@ interface ToolSpec {
 1. **扇をやめるので、変異 3 本（m2604・m2612・m2615）の宣言を消すことになる。** 宣言の削除は「検査を弱める変更」として人の承認を待つ操作（`AGENTS.md`）。扇が無くなるので守る対象も無くなる。
    承認をもらってから Task 4・5 に入るのが安全（承認が無いと、当たらないパッチが残り、変異検査が止まる）。あわせて、`hand-rows.ts` の `start4`・`edge4` は使わなくなるが、今回は消さない（消すと単体と m2602 の宣言も消すことになり、承認がもう 1 つ要る）。消すなら別に決めてほしい
 2. **起伏の層は文字の下にも乗る（暗くする向きだけ）。** 決め 5 を「地を明るくしない（AA を守る）」と読んだ。字義どおり「文字の面の明るさを一切変えない」なら、起伏はやめ、レールと縫い目だけにする
-3. **主役の札の置き場は、使う道具が無い**（原則 X の逸脱。§7 の Complexity Tracking）。決めのとおり入れる設計にしたが、外す（型の項目も作らない）ほうが憲法には沿う
+3. （解決済み・まとめ役の決め）主役の札の置き場は作らない。型の項目も足さない
 4. **既存の E2E の spec を書き換える**（§9.1。「新しい spec に足す」の決まりの例外）。また、#738・#741 が新しい spec で札を数えるときは、`getByRole('list', { name: 'ツール' }).getByRole('listitem')` でなく `.tool-card` で数えるよう伝えてほしい（#739 の後は区画も項目に数えられる）
 5. `card-rows.spec.ts` の #21 の「札の並びの高さ ≤ 1100px」（320・390）は、区画の見出しと縫い目のぶん高くなる。札・見出し・余白の高さを足し上げた見込みでは 320px で約 990px（札 7 枚・見出し 4・小道具 1）で収まるが、在席の行が付くと増える。まとめ役の実測で超えたら、上限を変えるか（検査を弱めることになるので人の承認）、区画の余白を詰めるかを決めたい
 6. 実装計画はこの設計文書に同居させた（指示のとおり）。`docs/superpowers/plans/` に置く形ではないので、`audit-plan-gate` の対象外になる（Constitution Check の節は §7 に置いた）。plans へ分けるなら指示してほしい

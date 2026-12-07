@@ -11,35 +11,38 @@
 #       git apply scripts/mutations/m480-*.patch
 # 復元: git apply -R scripts/mutations/m480-*.patch
 diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
+index 5d95cb79..3f308f02 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
-@@ -51,6 +51,14 @@
+@@ -56,6 +56,15 @@ export const TOOLS = [
+     zone: "decide",
      mark: "spade",
    },
-   {
++  {
 +    id: "topic",
 +    pip: "お題",
 +    name: "Topic Board",
 +    summary: "お題を用意して全員に見せる",
 +    href: "/topic/",
++    zone: "run",
 +    mark: "flag",
 +  },
-+  {
+   {
      id: "roulette",
      pip: "進行",
-     name: "Facilitator Roulette",
-@@ -58,14 +66,6 @@
-     href: "/roulette/",
+@@ -66,15 +75,6 @@ export const TOOLS = [
      mark: "wheel",
      recordsView: "history",
--  },
+   },
 -  {
 -    id: "topic",
 -    pip: "お題",
 -    name: "Topic Board",
 -    summary: "お題を用意して全員に見せる",
 -    href: "/topic/",
+-    zone: "run",
 -    mark: "flag",
-   },
+-  },
    {
      id: "agenda",
+     pip: "予定",

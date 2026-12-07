@@ -11,6 +11,7 @@ import {
   RESERVED_3640_3669,
   RESERVED_3830_3899,
   RESERVED_4010_4029,
+  RESERVED_4320_4379,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
 } from "./reservations.mjs";
@@ -813,5 +814,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/room-choice-hub-arrangement.test.tsx"],
     note: RESERVED_4010_4029 + " " + "#725。札は 7 枚のままなのに 8 枚の割り方になり、段の端の印・始まりの列がずれて扇が崩れる。",
+  },
+  {
+    id: 4320,
+    label: "Check-in Cards の区画を「始める」から「進める」（run）にする",
+    patch: "m4320-checkin-in-run-zone.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-zones.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。割り当て表とずれ、Check-in Cards が「進める」の区画に載って、始める区画の札が 1 枚になる。",
+  },
+  {
+    id: 4321,
+    label: "区画「記録する」の見出しを、書体の base 層に無い字を含む「振り返る」にする",
+    patch: "m4321-record-zone-title-outside-base.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-zones.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。見出しの字が拡張の層（約 210KB）を呼び込み、代替字形が一瞬見える。",
   },
 ];
