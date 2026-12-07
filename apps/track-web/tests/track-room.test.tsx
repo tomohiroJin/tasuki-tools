@@ -142,7 +142,7 @@ const clock = (view: TrackView, posMs: number): string => clockOf(view, posMs, t
 const region = (name: string): HTMLElement => screen.getByRole('region', { name });
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
 /** 持ち帰りの欄の中の結果の status（通知の欄など、ほかの status が同じ画面に出ても数えない） */
-const takeHomeStatus = (): HTMLElement => within(button(COPY_BUTTON).closest('section') as HTMLElement).getByRole('status');
+const takeHomeStatus = (): HTMLElement => within(button(COPY_BUTTON).closest('section') as HTMLElement).getAllByRole('status').find((el) => el.classList.contains('track-copy-status'))!;
 
 /**
  * @requirements #476 FR-1・FR-20
