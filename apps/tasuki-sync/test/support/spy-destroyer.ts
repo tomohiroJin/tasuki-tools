@@ -27,6 +27,8 @@ import { InMemoryTrackStore } from "../../src/adapters/in-memory-track-store.js"
 import type { TrackStore } from "../../src/ports/track-store.js";
 import { InMemoryDiceStore } from "../../src/adapters/in-memory-dice-store.js";
 import type { DiceStore } from "../../src/ports/dice-store.js";
+import { InMemoryTakeawayStore } from "../../src/adapters/in-memory-takeaway-store.js";
+import type { TakeawayStore } from "../../src/ports/takeaway-store.js";
 import type { CheckinStore } from "../../src/ports/checkin-store.js";
 import type { InMemoryRoomStore } from "../../src/adapters/in-memory-room-store.js";
 import type { InMemoryTimerStore } from "../../src/adapters/in-memory-timer-store.js";
@@ -51,6 +53,7 @@ export interface SpyDestroyer {
  * @param checkins チェックインの状態の保管（#406）。`agendas` と同じく省略してよい。
  * @param tracks うちわけの状態の保管（#476）。`checkins` と同じく省略してよい。
  * @param dices ダイスの状態の保管（#725）。`tracks` と同じく省略してよい。
+ * @param takeaways 持ち帰り箱の保管（#741）。`dices` と同じく省略してよい（破棄の後に消えたことを見るなら同じインスタンスを渡す）。
  */
 export function spyDestroyer(
   store: InMemoryRoomStore,
@@ -62,6 +65,7 @@ export function spyDestroyer(
   checkins: CheckinStore = new InMemoryCheckinStore(),
   tracks: TrackStore = new InMemoryTrackStore(),
   dices: DiceStore = new InMemoryDiceStore(),
+  takeaways: TakeawayStore = new InMemoryTakeawayStore(),
 ): SpyDestroyer {
   const calls: string[] = [];
   const destroy = createRoomDestroyer({
@@ -78,6 +82,12 @@ export function spyDestroyer(
     checkinGrace: { clearRoom: (c) => calls.push(`checkinGrace.clearRoom:${c}`) },
     trackAutoStop: { clearRoom: (c) => calls.push(`trackAutoStop.clearRoom:${c}`) },
     roomCalls: { clearRoom: (c) => calls.push(`roomCalls.clearRoom:${c}`) },
+    takeaways: {
+      clearRoom: (c) => {
+        calls.push(`takeaways.clearRoom:${c}`);
+        takeaways.remove(c);
+      },
+    },
     scheduler: { clear: (c) => calls.push(`scheduler.clear:${c}`) },
     topicGenerator: { cancel: (c) => calls.push(`topicGenerator.cancel:${c}`) },
     presence: { clearRoomTimers: (c) => calls.push(`presence.clearRoomTimers:${c}`) },

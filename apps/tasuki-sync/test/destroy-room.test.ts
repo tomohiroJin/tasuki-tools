@@ -27,6 +27,7 @@ import { INITIAL_CHECKIN_STATE } from "@tasuki/checkin-core";
 import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
 import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
 import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
+import { InMemoryTakeawayStore } from "../src/adapters/in-memory-takeaway-store.js";
 import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
 import { INITIAL_TOPIC_STATE } from "@tasuki/topic-core";
 import { createTrackState } from "@tasuki/track-core";
@@ -51,6 +52,7 @@ describe("createRoomDestroyer", () => {
       "checkinGrace.clearRoom:AAA",
       "trackAutoStop.clearRoom:AAA",
       "roomCalls.clearRoom:AAA",
+      "takeaways.clearRoom:AAA",
       "topicGenerator.cancel:AAA",
       "presence.clearRoomTimers:AAA",
       "releaseRoom:AAA",
@@ -77,6 +79,22 @@ describe("createRoomDestroyer", () => {
     expect(timers.get("BBB")).toBeUndefined();
     expect(rounds.get("BBB")).toBeUndefined();
     expect(topics.get("BBB")).toBeUndefined();
+  });
+
+  it("Given 箱のあるルーム / When 破棄する / Then 箱を捨て ほかのルームの箱は残る（#741）", () => {
+    const store = new InMemoryRoomStore();
+    const timers = new InMemoryTimerStore();
+    const takeaways = new InMemoryTakeawayStore();
+    store.put({ code: "TTT", createdAt: 0, participants: [] });
+    const box = [{ tool: "poker", slot: "estimates", markdown: "## x", putAt: 1 }];
+    takeaways.put("TTT", box);
+    takeaways.put("UUU", box);
+    const { destroy } = spyDestroyer(store, timers, undefined, undefined, undefined, undefined, undefined, undefined, undefined, takeaways);
+
+    destroy("TTT");
+
+    expect(takeaways.get("TTT")).toEqual([]);
+    expect(takeaways.get("UUU")).toEqual(box);
   });
 
   it("破棄の後にルーレットの状態が無い", () => {
@@ -192,6 +210,7 @@ describe("createRoomDestroyer", () => {
       dices: new InMemoryDiceStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: gate,
+      takeaways: { clearRoom: () => {} },
       topicGenerator: { cancel: () => {} },
       releaseRoom: () => {},
     });
@@ -231,6 +250,7 @@ describe("createRoomDestroyer", () => {
       dices: new InMemoryDiceStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
+      takeaways: { clearRoom: () => {} },
       topicGenerator: { cancel: () => {} },
       releaseRoom: (c) => released.push(c),
     });

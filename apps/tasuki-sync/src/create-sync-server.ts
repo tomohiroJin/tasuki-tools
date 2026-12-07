@@ -58,6 +58,7 @@ import { createTimerCommandReceiver } from "./application/timer-command-receiver
 import { createTokenStore } from "./application/token-store.js";
 import type { KnownToolId } from "./application/tool-id.js";
 import type { RoomDestroyerDeps } from "./application/destroy-room.js";
+import { InMemoryTakeawayStore } from "./adapters/in-memory-takeaway-store.js";
 import type { InMemoryRoundStore } from "./adapters/poker-in-memory-round-store.js";
 import type { AssertNever } from "./adapters/ws/raw-tools.js";
 import { assembleAgenda, type AgendaPart } from "./assembly/agenda.js";
@@ -238,6 +239,8 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   };
   // 呼びかけの連打の歯止め（#677）。時刻はルームごとにメモリに持ち、下の破棄の束で消す。
   const roomCalls = createRoomCallGate(monotonicClock);
+  // 持ち帰り箱（#741）。ルームごとに揮発のメモリへ持ち、下の破棄の束で消す。
+  const takeawayStore = new InMemoryTakeawayStore();
   const hub = assembleHub(base, timerSide, topicResources.broadcaster, roomCalls);
   const topic = assembleTopic(base, timerSide, topicResources, ai);
   const roulette = assembleRoulette(base, timerSide);
@@ -261,6 +264,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     timers,
     ...toolDestroy,
     roomCalls,
+    takeaways: { clearRoom: (roomCode) => takeawayStore.remove(roomCode) },
     scheduler,
     presence: presenceManager,
     releaseRoom: handlers.releaseRoom,
