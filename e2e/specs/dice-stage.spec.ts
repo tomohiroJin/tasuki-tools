@@ -959,6 +959,49 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
 });
 
 /**
+ * @requirements #725 設計 §4.7（数字の盤へ退く・盤が 1 つも無いときは空の盤を描く）・§12.9（広い幅の区画は決まった高さを持つ）
+ *
+ * 動きを減らす設定では、共通の reset が全要素の遷移の長さを 0.01ms にする。数字の盤が値の遷移を切っていないと、空の盤（床・縁・内側の余白）から
+ * 札へ替わったフレームに内側の余白と床の色が残り、区画の決まった高さより中身が高くなる（#743: 1024×640 の 4 人 × 2 個で 492px の盤に 493px）。
+ * フレームの間に測ると揺れるので、札が入った DOM の変化と同じタスク（MutationObserver の呼び戻し）で盤の箱を読み、決め打ちで見る。
+ */
+test.describe('数字の盤は、空の盤から札へ替わったその瞬間から、空の盤の余白と床を残さない', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('Given 動きを減らす設定の 1024×640 で空の数字の盤 / When 2D6 を振って札が入る / Then 札が入った DOM の変化と同じタスクで、盤の内側の余白は 0・床の色は無く・遷移は 1 つも走らず、中身は盤に収まる', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectNumbersOnly(page);
+    await expect(visibleBoard(page).locator('.dice-hint'), '振る前は空の盤').toHaveCount(1);
+    await visibleBoard(page).evaluate((element) => {
+      const store = window as unknown as { __diceSwap?: unknown };
+      const observer = new MutationObserver(() => {
+        if (element.querySelector('.dice-tray') === null) return;
+        observer.disconnect();
+        const style = getComputedStyle(element);
+        store.__diceSwap = {
+          paddingTop: style.paddingTop,
+          paddingBottom: style.paddingBottom,
+          background: style.backgroundColor,
+          transitions: element.getAnimations().length,
+          fits: element.scrollHeight <= element.clientHeight,
+        };
+      });
+      observer.observe(element, { childList: true });
+    });
+
+    // When
+    await roll(page, '2D6');
+    await expect(visibleBoard(page).locator('.dice-tray')).toHaveCount(1);
+
+    // Then
+    const swap = await page.evaluate(() => (window as unknown as { __diceSwap?: unknown }).__diceSwap);
+    expect(swap, '札が入った瞬間の盤').toEqual({ paddingTop: '0px', paddingBottom: '0px', background: 'rgba(0, 0, 0, 0)', transitions: 0, fits: true });
+  });
+});
+
+/**
  * 積む幅（64rem 未満）の最初の画面: ページの先頭のまま、盤の全体・入力の先頭（よく使う式）・下端の「振る」が画面の中にあり、
  * 見た目の順は 盤 → 入力 → ログ（DOM の順は 入力 → 盤 → ログ のまま。Tab は DOM の順）。箱を返す。
  */

@@ -40,3 +40,10 @@ describe('ログの行の色の印', () => {
     expect(body).toMatch(/background-color:\s*var\(--dice-mark\);/);
   });
 });
+
+describe('数字の盤の遷移', () => {
+  it('Given 数字の盤 / When 規則を読む / Then 値の遷移を切る（動きを減らす設定の reset が遷移の長さを 0.01ms にしても、空の盤の余白と床が札の出たフレームに残らない。#743）', () => {
+    const body = foundBody(rulesOf(css, '.dice-stage'), '.dice-stage');
+    expect(body).toMatch(/transition-property:\s*none;/);
+  });
+});
