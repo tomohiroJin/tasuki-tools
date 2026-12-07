@@ -6,6 +6,8 @@
 /* フッターを画面の下端に見せる（玄関も説明のページも）。`.landing`（index.css・玄関の本体）は書き換えない。 */
 .site-shell {
   display: grid;
+  /* 列は minmax(0, 1fr)。既定の auto だと、長い名前の札など折り返せない中身の幅まで列が広がり、320px で横にはみ出す */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
   min-block-size: 100dvh;
 }

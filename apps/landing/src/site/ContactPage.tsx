@@ -14,7 +14,7 @@ export function ContactPage() {
           GitHub の Issues で聞いています。ほしいものと困りごとには、書く欄を用意しています。GitHub のアカウントが要ります。
         </p>
         <p>
-          <a href={NEW_ISSUE_URL}>
+          <a className="ui-button ui-button--secondary" href={NEW_ISSUE_URL}>
             Issues を開く
           </a>
         </p>
@@ -29,7 +29,7 @@ export function ContactPage() {
           Issues には書かないでください。SECURITY.md に、知らせ方を書いています。人に見られずに知らせる道は、いま用意しているところです。
         </p>
         <p>
-          <a href={SECURITY_URL}>
+          <a className="ui-button ui-button--secondary" href={SECURITY_URL}>
             SECURITY.md を読む
           </a>
         </p>

@@ -871,4 +871,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site/site-links.test.ts"],
     note: RESERVED_4380_4439 + " " + "#738。お問い合わせのページのセキュリティの案内が、security.txt の連絡先と別の（存在しない）ページを指す。",
   },
+  {
+    id: 4404,
+    label: ".site-shell の列指定（minmax(0, 1fr)）を外す",
+    patch: "m4404-site-shell-column-auto.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/site-shell-css.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。列が auto に戻ると、長い名前の札の幅まで列が広がり、320px の玄関が横にはみ出す。",
+  },
+  {
+    id: 4405,
+    label: "お問い合わせの Issues へのリンクを押せる部品（ui-button）にしない",
+    patch: "m4405-contact-links-plain.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/contact.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。段落にリンクだけがあると行内のリンクと読まれず、当たりが 24px の高さになる（320px の E2E で測った値）。",
+  },
 ];

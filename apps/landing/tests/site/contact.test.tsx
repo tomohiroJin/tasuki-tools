@@ -18,6 +18,15 @@ describe('お問い合わせのページ', () => {
     expect(hrefs.filter((h) => h?.startsWith('mailto:'))).toEqual([]);
   });
 
+  it('Given お問い合わせのページ / When 行き先のリンクを見る / Then 段落にリンクだけがあるので、押せる部品（ui-button）にして当たりを 44px 以上にする', () => {
+    render(<ContactPage />);
+
+    for (const url of [NEW_ISSUE_URL, SECURITY_URL]) {
+      const link = screen.getAllByRole('link').find((a) => a.getAttribute('href') === url);
+      expect(link?.className).toContain('ui-button');
+    }
+  });
+
   it('Given お問い合わせのページ / When 本文を読む / Then メールアドレスの形の字が無い', () => {
     render(<ContactPage />);
 

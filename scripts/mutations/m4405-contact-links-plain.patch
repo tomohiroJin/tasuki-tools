@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/ContactPage.tsx
+--- a/apps/landing/src/site/ContactPage.tsx
++++ b/apps/landing/src/site/ContactPage.tsx
+@@ -14,6 +14,6 @@
+         </p>
+         <p>
+-          <a className="ui-button ui-button--secondary" href={NEW_ISSUE_URL}>
++          <a href={NEW_ISSUE_URL}>
+             Issues を開く
+           </a>
+         </p>
