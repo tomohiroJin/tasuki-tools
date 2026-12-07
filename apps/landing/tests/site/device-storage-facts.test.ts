@@ -20,6 +20,8 @@ const NOT_STORAGE: ReadonlyArray<{ readonly text: string; readonly reason: strin
   { text: 'tdd-mob:notify-changed', reason: '同じタブの中の知らせのイベント名（local-prefs.ts の NOTIFY_CHANGED_EVENT）' },
   { text: 'tasuki-track-long-running', reason: 'OS の通知の tag（track-web の notify.ts）' },
   { text: 'tasuki-dev-hub-redirect', reason: 'dev サーバーのプラグイン名（本番に入らない）' },
+  { text: 'tasuki-takeaway-', reason: '持ち帰りの「.md で保存」のダウンロードの名前の頭（takeaway-markdown.ts。利用者が押したときにファイルを渡すだけで、ブラウザの保存領域には書かない。#741）' },
+  { text: 'tasuki-takeaway-2026-12-07-1530.md', reason: '上のダウンロードの名前の例（takeaway-markdown.ts の注釈の中）' },
 ];
 
 function productFiles(dir: string, out: string[] = []): string[] {
