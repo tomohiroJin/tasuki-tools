@@ -103,3 +103,9 @@ html:has(.break-suggest-band) {
   scroll-padding-block-start: 7rem;
 }
 
+
+/* サイトのフッター（#738）。休憩の覆い（`.break-overlay`）は全面を覆う。覆いの裏のリンクに Tab が届くと、見えない所へフォーカスが行く（WCAG 2.4.11）ので、フッターごと隠す。
+   `:root:has(...)` は部品層（packages/ui）に書けないので、全面を覆う 3 つの画面のアプリが同じ規則を持つ（`packages/ui/README.md` の `.ui-site-footer`） */
+:root:has([data-hides-site-footer]) .ui-site-footer {
+  display: none;
+}
