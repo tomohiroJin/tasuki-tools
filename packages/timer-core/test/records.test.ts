@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { buildCompletionRecord, createRecordIdGenerator } from "../src/records.js";
 import { INITIAL_BREAK_STATE, elapsedMs } from "../src/aggregate.js";
+import { decide } from "../src/decide.js";
 import { evolve } from "../src/evolve.js";
 import { DEFAULT_EXTENSION_POLICY } from "../src/extension.js";
 import type { Aggregate } from "../src/aggregate.js";
@@ -245,5 +246,81 @@ describe("buildCompletionRecord: 周回数とドライバー回数", () => {
     const rec = buildCompletionRecord(agg, "T", memberNames, 1000000, nextId);
     // Then
     expect(rec.rounds).toBe(0);
+  });
+});
+
+describe("buildCompletionRecord: 時間切れのルール（#742）", () => {
+  const NOW0 = 1_000_000;
+  const at = (s: number) => NOW0 + s * 1000;
+  const limited = { kind: "limited", minutes: 1, perTurn: 3 } as const;
+  const waiting = { kind: "wait", minutes: 1, perTurn: 1 } as const;
+  const run = (agg: Aggregate, cmd: Parameters<typeof decide>[0], now: number): Aggregate =>
+    decide(cmd, agg, now)._unsafeUnwrap().reduce((a, e) => evolve(a, e, now), agg);
+  const ids = ["Alice", "Bob", "Charlie"];
+
+  it("Given 足した回数がある / When 記録を作る / Then 方針と、members と同じ順の回数・合計を載せる", () => {
+    // Given: Alice が 1 回、Bob が 2 回足した
+    let agg = anAggregate().withExtension(limited).running().build();
+    agg = run(agg, { command: "session.extend", driverId: "Alice" }, at(250));
+    agg = run(agg, { command: "session.act", action: "SWITCH" }, at(260));
+    agg = run(agg, { command: "session.extend", driverId: "Bob" }, at(500));
+    agg = run(agg, { command: "session.extend", driverId: "Bob" }, at(501));
+    // When
+    const record = buildCompletionRecord(agg, null, ids, at(510), nextId);
+    // Then
+    expect(record.extension).toEqual({ policy: limited, counts: [1, 2, 0], totalCount: 3, totalSeconds: 180, overtimeSeconds: 0 });
+  });
+
+  it("Given 輪から外れた人が足していた / When 記録を作る / Then 合計には入り、回数の並びには出ない", () => {
+    let agg = anAggregate().withExtension(limited).running().build();
+    agg = run(agg, { command: "session.extend", driverId: "Alice" }, at(250));
+    agg = run(agg, { command: "member.remove", index: 0 }, at(260));
+    const record = buildCompletionRecord(agg, null, ["Bob", "Charlie"], at(270), nextId);
+
+    expect(record.extension).toMatchObject({ counts: [0, 0], totalCount: 1, totalSeconds: 60 });
+  });
+
+  it("Given 交代を待つで時間を過ぎている運転者 / When 完成して記録を作る / Then 過ぎた時間が合計に入る", () => {
+    let agg = anAggregate().withExtension(waiting).running().build();
+    agg = { ...agg, clock: { ...agg.clock, secondsLeftAtAnchor: 60 } };
+    agg = run(agg, { command: "session.act", action: "SWITCH" }, at(70)); // Alice が 10 秒過ぎた
+    agg = { ...agg, clock: { ...agg.clock, secondsLeftAtAnchor: 60 } };
+    const completeAt = NOW0 + 70_000 + 100_000; // Bob は 40 秒過ぎている
+    const record = buildCompletionRecord(agg, null, ids, completeAt, nextId);
+
+    expect(record.extension?.overtimeSeconds).toBe(50);
+  });
+
+  it("Given 完成の evolve のあとの断面 / When 記録を作る / Then 過ぎた時間は二重に数えない", () => {
+    let agg = anAggregate().withExtension(waiting).running().build();
+    agg = { ...agg, clock: { ...agg.clock, secondsLeftAtAnchor: 60 } };
+    agg = run(agg, { command: "session.complete", topicTitle: null }, at(90));
+
+    expect(buildCompletionRecord(agg, null, ids, at(90), nextId).extension?.overtimeSeconds).toBe(30);
+  });
+
+  it("Given 小数の秒の過ぎた時間 / When 記録を作る / Then 小数のまま合計する", () => {
+    let agg = anAggregate().withExtension(waiting).running().build();
+    agg = { ...agg, clock: { ...agg.clock, secondsLeftAtAnchor: 60 } };
+
+    const record = buildCompletionRecord(agg, null, ids, NOW0 + 60_500.5, nextId);
+
+    expect(record.extension?.overtimeSeconds).toBeCloseTo(0.5005, 6);
+  });
+
+  it("Given extension を持たない古い形の断面 / When 記録を作る / Then 記録に extension を載せない", () => {
+    const agg = anAggregate().build();
+    const legacy = { session: { ...agg.session, extension: undefined }, clock: agg.clock };
+
+    const record = buildCompletionRecord(legacy, null, ids, at(10), nextId);
+
+    expect("extension" in record).toBe(false);
+  });
+
+  it("Given 席でない要素の輪（wire の投影） / When 記録を作る / Then extension を載せない", () => {
+    const agg = anAggregate().build();
+    const projected = { session: { ...agg.session, rotation: ["a", "b", "c"] }, clock: agg.clock };
+
+    expect("extension" in buildCompletionRecord(projected, null, ids, at(10), nextId)).toBe(false);
   });
 });

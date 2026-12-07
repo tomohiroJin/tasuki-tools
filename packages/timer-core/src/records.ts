@@ -4,7 +4,10 @@
  */
 
 import type { CompletionRecord, ServerClock } from "./aggregate.js";
-import { elapsedMs } from "./aggregate.js";
+import { elapsedMs, rotationEntryId } from "./aggregate.js";
+import type { RotationEntry } from "./aggregate.js";
+import type { ExtensionRecord, ExtensionState } from "./extension.js";
+import { extensionRecordOf } from "./extension-turn.js";
 
 /**
  * 記録の ID を作る関数。`now` を受けて `時刻36進-連番36進5桁` を返す。
@@ -42,6 +45,8 @@ interface RecordSource {
     rotation: readonly unknown[];
     driverCounts: readonly number[];
     totalSwitches: number;
+    /** 時間切れのルールと足した回数（#742）。無い古い形の断面では記録に extension を載せない */
+    extension?: ExtensionState | undefined;
   };
   clock: ServerClock;
 }
@@ -78,5 +83,20 @@ export function buildCompletionRecord(
     // 振り返り用: ドライバー別回数（rotation と同順）と周回数。
     driverCounts: [...agg.session.driverCounts],
     rounds: rotationLen > 0 ? Math.floor(agg.session.totalSwitches / rotationLen) : 0,
+    ...extensionPart(agg, now),
   };
+}
+
+/** 席（`RotationEntry`）の並びなら、その識別子。wire の投影（文字列）など席でない要素があれば undefined */
+function seatIds(rotation: readonly unknown[]): string[] | undefined {
+  const isSeat = (e: unknown): e is RotationEntry =>
+    typeof e === "object" && e !== null && "kind" in e && (e.kind === "member" || e.kind === "proxy");
+  return rotation.every(isSeat) ? rotation.map(rotationEntryId) : undefined;
+}
+
+/** 記録の `extension`。集約に無い・輪の要素が席でないときは載せない（#742） */
+function extensionPart(agg: RecordSource, now: number): { extension?: ExtensionRecord } {
+  const ids = seatIds(agg.session.rotation);
+  if (agg.session.extension === undefined || ids === undefined) return {};
+  return { extension: extensionRecordOf(agg.session.extension, agg.clock, now, ids) };
 }

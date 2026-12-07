@@ -12,6 +12,7 @@ import type { DomainEvent } from "./events.js";
 import {
   allowsExtend,
   overtimeSeconds,
+  type ExtensionRecord,
   type ExtensionState,
   type ExtensionTally,
 } from "./extension.js";
@@ -130,4 +131,27 @@ function restartOvertimeCount(clock: ServerClock, now: number): ServerClock {
   return clock.running
     ? { ...clearOvertime(clock), anchorServerTime: now, secondsLeftAtAnchor: 0 }
     : clearOvertime(clock);
+}
+
+/**
+ * 完成記録の `extension`（#742）。`memberIds` は記録の `members` と同じ順の席の識別子。
+ * 輪から外れた人の回数も合計に入る。「交代を待つ」なら、完成の時点の運転者の過ぎた時間
+ * （時計に残っている分。止めた時計なら焼き付けた値）も合計に入る。
+ */
+export function extensionRecordOf(
+  extension: ExtensionState,
+  clock: ServerClock,
+  now: number,
+  memberIds: readonly string[],
+): ExtensionRecord {
+  const { policy, tally } = extension;
+  const settled = tally.reduce((sum, t) => sum + t.overtimeSeconds, 0);
+  const pending = policy.kind === "wait" ? overtimeSeconds(clock, now) : 0;
+  return {
+    policy,
+    counts: memberIds.map((id) => tally.find((t) => t.id === id)?.count ?? 0),
+    totalCount: tally.reduce((sum, t) => sum + t.count, 0),
+    totalSeconds: tally.reduce((sum, t) => sum + t.seconds, 0),
+    overtimeSeconds: settled + pending,
+  };
 }
