@@ -1,0 +1,202 @@
+/* ============================================================
+   Tasuki 玄関 — 卓の部品（#739）
+   道具を選ぶ画面の背景と区画を、カジノの卓の物らしく描く。
+   羅紗の地と織り目は @tasuki/ui（reset.css の body・body::after）が持つ。ここは玄関だけの上塗り:
+     1. 起伏（body::before）  羅紗の下の凹凸。**暗くする向きにしか描かない**（地を明るくしない）
+     2. レール・象嵌（.felt-table）  道具を選ぶ区画の縁。文字の無い縁にだけ描く
+     3. 区画・縫い目（.table-zone）  会の場面ごとの区画。線だけで、地は塗らない
+   新しい色は足さない（トークンだけを読む）。
+   ============================================================ */
+
+/* ---------- 1. 起伏 ---------- */
+
+/*
+  ページ全体の羅紗の下に、緩い凹凸の影を敷く。**暗くする向きだけ**で、光の照り返し（明るくする層）は足さない。
+  暗い羅紗に象牙の字を置く配色では、地が暗くなるほどコントラストは上がる。
+
+  色は CSS のトークン（--felt-sink）に出し、凹凸の形だけをマスクに作らせる（reset.css の織り目と同じ作り・#296）。
+  マスクは feTurbulence → feDiffuseLighting → 明るさを透明度へ → 影の側だけを残す、の静的な SVG を 1 タイル分だけ描く。
+  コントラスト検査は「全面に乗る場合と乗らない場合の幅」で読む（e2e/support/contrast.ts の masked）。
+
+  ⚠ position: fixed と background-attachment: fixed にしてはいけない（文字のアンチエイリアスが落ち、スクロールのたびに再描画する）。
+  absolute にして、持ち主の body（position: relative・isolation: isolate）の中に閉じ込める。
+*/
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--felt-sink);
+  opacity: 0.6;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='r' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018' numOctaves='3' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2' lighting-color='white'%3E%3CfeDistantLight azimuth='270' elevation='55'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix type='luminanceToAlpha'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='-4' intercept='3.3'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23r)'/%3E%3C/svg%3E");
+}
+
+/* 印刷・強制カラー・コントラストを上げる設定では、起伏を描かない（紙・システムの色・読みやすさを優先する） */
+@media print {
+  body::before {
+    display: none;
+  }
+  .felt-table {
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  body::before {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  body::before {
+    display: none;
+  }
+}
+
+/* ---------- 2. レール・象嵌（道具を選ぶ区画） ---------- */
+
+/*
+  縁は border で描く（外へはみ出す影の広がりでは描かない。器の外の余白が 320px で 16px しか無い）。
+  レールは --coal、象嵌は内側の細い真鍮の線、外の縁は --line、落ち影は --shadow-panel。
+  **40rem 未満は上下だけ**: 左右のレールと左右の内側の余白を持たない（札の左右を下の欄に揃える・#21）。角も丸めない。
+  卓にも区画にも地は塗らない（地を塗ると、コントラスト検査がその地で止まり、下の羅紗を測らなくなる）。
+*/
+.felt-table {
+  --table-rail: var(--coal);
+  --table-inlay: var(--gold-deep);
+  --table-edge: var(--line);
+  border-style: solid;
+  border-color: var(--table-rail);
+  border-block-width: var(--space-1);
+  border-inline-width: 0;
+  padding-inline: 0;
+}
+
+/* 既存の .hub-tools の余白（index.css）より強く、上下の余白だけを持つ */
+.hub-tools.felt-table {
+  padding-block: var(--space-3);
+}
+
+@media (width >= 40rem) {
+  .felt-table {
+    border-width: var(--space-3);
+    border-radius: calc(var(--radius-lg) * 3);
+    padding-inline: var(--space-4);
+    box-shadow:
+      inset 0 0 0 1px var(--table-inlay),
+      0 0 0 1px var(--table-edge),
+      var(--shadow-panel);
+  }
+  .hub-tools.felt-table {
+    padding-block: var(--space-4);
+  }
+}
+
+@media (width >= 64rem) {
+  .felt-table {
+    padding-inline: var(--space-5);
+  }
+  .hub-tools.felt-table {
+    padding-block: var(--space-5);
+  }
+}
+
+/* ---------- 3. 区画・縫い目 ---------- */
+
+/*
+  区画は縦に積む（間は親が gap で持つ）。上辺に破線の縫い目を引く。
+  64rem 以上は 2 × 2 の格子で、区画を細い線と内側の破線の縫い目で囲む。区画の中の札の列は区画の幅で決める（コンテナ名 table-zone）。
+*/
+.table-zones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.table-zone {
+  container: table-zone / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px dashed var(--gold-veil);
+}
+
+/* 見出しの大きさ・色・太さは要素層の h3 が持つ。要素層の余白は 0 に戻す（縦の間は区画の gap が持つ） */
+.table-zone-title {
+  margin: 0;
+}
+
+/*
+  在席の人数（札の中の 1 行・「N 人がいます」）。字の色は面に合わせる: 札の中は象牙の札の上なので --coal-soft、
+  小道具の中は卓の上の暗い面なので --ivory-dim（逆にするとコントラストが足りない）。
+  札の絵を上に回す幅（札の幅が 18rem 未満（40rem 以上の幅の段では 18.5rem 未満））では、名前・説明と同じく全幅を使う。容器は index.css の `.hand li`。
+*/
+.tool-presence {
+  grid-column: 2;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-normal);
+  color: var(--coal-soft);
+}
+
+.hub-prop-presence {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-normal);
+  color: var(--ivory-dim);
+}
+
+@container (width < 18rem) {
+  .tool-presence {
+    grid-column: 1;
+  }
+}
+
+/* 40rem 以上の幅の段では 18.5rem（`index.css` の絵を上に回す境目と同じ） */
+@media (width >= 40rem) {
+  @container (width < 18.5rem) {
+    .tool-presence {
+      grid-column: 1;
+    }
+  }
+}
+
+/*
+  40rem 以上は 2 つの段（列）に流す。段の高さは釣り合うように割られる（「始める・決める」と「進める・記録する」）。
+  段の最小の幅は rem で持つ（`columns: 2 15rem`）。文字を大きくすると rem が伸びて、段が足りなくなれば自動で 1 つの段になる
+  （ビューポートの幅だけで決めると、文字 200% の 640px で段が 8rem になり、小道具や名前が潰れる）。
+  15rem は 100% の 640px（段が 15.9rem）を 2 つの段に保てる最大の値。
+*/
+@media (width >= 40rem) {
+  .table-zones {
+    display: block;
+    columns: 2 15rem;
+    column-gap: var(--space-5);
+  }
+  .table-zone {
+    break-inside: avoid;
+    margin-block-end: var(--space-5);
+  }
+}
+
+/* 64rem 以上は 2 × 2 の格子にして、区画を細い線と内側の破線の縫い目で囲む */
+@media (width >= 64rem) {
+  .table-zones {
+    display: grid;
+    columns: auto;
+    /* 2 列。1 列の幅は 24rem 以上（足りなければ 1 列。文字を大きくした幅の保険）。半分を下限に含めるので 3 列にはならない */
+    grid-template-columns: repeat(auto-fit, minmax(max(24rem, calc((100% - var(--space-5)) / 2)), 1fr));
+  }
+  .table-zone {
+    margin-block-end: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    outline: 1px dashed var(--gold-veil);
+    outline-offset: calc(var(--space-1) * -1);
+  }
+}

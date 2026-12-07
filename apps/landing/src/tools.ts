@@ -6,6 +6,8 @@
  * `vite.config.ts` の `base`・`deploy/<app>/app.env` の `PUBLIC_PATH`・
  * Caddy 断片を必ず揃える（1 つでも取り残すと白画面か 404 になる）。
  */
+import type { ZoneId } from "./table/zones.js";
+
 /** 札 1 枚の形。`TOOLS` の要素がこれを満たすことを `satisfies` で確かめる。 */
 interface ToolSpec {
   /**
@@ -22,6 +24,8 @@ interface ToolSpec {
   readonly summary: string;
   /** 公開パス */
   readonly href: string;
+  /** 置く区画（#739）。1 つの道具は 1 つの区画にだけ置く。書き忘れると型検査で落ちる。 */
+  readonly zone: ZoneId;
   /** 札の中央に出る意匠 */
   readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars";
   /**
@@ -39,6 +43,7 @@ export const TOOLS = [
     name: "TDD Mob Pro Timer",
     summary: "ドライバーの交代を計る",
     href: "/timer/",
+    zone: "run",
     mark: "ring",
     recordsView: "history",
   },
@@ -48,6 +53,7 @@ export const TOOLS = [
     name: "Planning Poker",
     summary: "見積もりを揃える",
     href: "/poker/",
+    zone: "decide",
     mark: "spade",
   },
   {
@@ -56,6 +62,7 @@ export const TOOLS = [
     name: "Facilitator Roulette",
     summary: "その場で進行役を決める",
     href: "/roulette/",
+    zone: "start",
     mark: "wheel",
     recordsView: "history",
   },
@@ -65,6 +72,7 @@ export const TOOLS = [
     name: "Topic Board",
     summary: "お題を用意して全員に見せる",
     href: "/topic/",
+    zone: "run",
     mark: "flag",
   },
   {
@@ -73,6 +81,7 @@ export const TOOLS = [
     name: "Agenda Timer",
     summary: "ステップを順に計って進める",
     href: "/agenda/",
+    zone: "run",
     mark: "watch",
     recordsView: "history",
   },
@@ -82,6 +91,7 @@ export const TOOLS = [
     name: "Check-in Cards",
     summary: "始めと終わりに札を出し合う",
     href: "/checkin/",
+    zone: "start",
     mark: "cards",
     recordsView: "history",
   },
@@ -91,20 +101,21 @@ export const TOOLS = [
     name: "Uchiwake",
     summary: "何に何分使ったかを記録する",
     href: "/track/",
+    zone: "record",
     mark: "bars",
     recordsView: "saved",
   },
 ] as const satisfies readonly ToolSpec[];
 
 /**
- * 玄関の札に載せない道具（#725）。URL を直接開いて使う道具で、札の割り方（`hand-rows.ts`）にも
+ * 玄関の札に載せない道具（#725）。URL を直接開いて使う道具で、札の並びにも
  * 「記録を見る」にも出ない。ここに載るのは、玄関から**戻す先の許可の一覧**（`return-to-tool.ts`）に入れるためだけ。
  * 公開パスは `TOOLS` と同じく web 側の `base`・`deploy/<app>/app.env`・Caddy 断片と揃える
  * （`tests/tool-public-paths.test.ts` が見る）。
  */
 export const OFF_HAND_TOOLS = [
-  { id: "dice", name: "Dice", summary: "みんなで同じ出目を見る", href: "/dice/" },
-] as const satisfies readonly { readonly id: string; readonly name: string; readonly summary: string; readonly href: string }[];
+  { id: "dice", name: "Dice", summary: "みんなで同じ出目を見る", href: "/dice/", zone: "decide" },
+] as const satisfies readonly { readonly id: string; readonly name: string; readonly summary: string; readonly href: string; readonly zone: ZoneId }[];
 
 /**
  * 道具の名前（札と、札に載せない道具の両方から ID で引く・#725）。知らない綴りは undefined。

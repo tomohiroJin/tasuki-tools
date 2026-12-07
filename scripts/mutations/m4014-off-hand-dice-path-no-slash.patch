@@ -1,13 +1,13 @@
 diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
-index cdca0c76..9a94cde7 100644
+index 5d95cb79..3e8142f2 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
-@@ -103,7 +103,7 @@ export const TOOLS = [
+@@ -114,7 +114,7 @@ export const TOOLS = [
   * （`tests/tool-public-paths.test.ts` が見る）。
   */
  export const OFF_HAND_TOOLS = [
--  { id: "dice", name: "Dice", summary: "みんなで同じ出目を見る", href: "/dice/" },
-+  { id: "dice", name: "Dice", summary: "みんなで同じ出目を見る", href: "/dice" },
- ] as const satisfies readonly { readonly id: string; readonly name: string; readonly summary: string; readonly href: string }[];
+-  { id: "dice", name: "Dice", summary: "みんなで同じ出目を見る", href: "/dice/", zone: "decide" },
++  { id: "dice", name: "Dice", summary: "みんなで同じ出目を見る", href: "/dice", zone: "decide" },
+ ] as const satisfies readonly { readonly id: string; readonly name: string; readonly summary: string; readonly href: string; readonly zone: ZoneId }[];
  
  /**

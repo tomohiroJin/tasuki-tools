@@ -1,13 +1,13 @@
-diff --git a/apps/landing/src/screens/RoomChoice.tsx b/apps/landing/src/screens/RoomChoice.tsx
-index 151d7c4b..44ce676f 100644
---- a/apps/landing/src/screens/RoomChoice.tsx
-+++ b/apps/landing/src/screens/RoomChoice.tsx
-@@ -99,7 +99,7 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
-           </ul>
-           {/* 札に載せない道具（#725）。札の一覧（`.hand`）の外に置く。行き先は渡されたルームコードから作る（URL の値は使わない） */}
-           {OFF_HAND_TOOLS.map((tool) => (
--            <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
-+            <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${code}`}>
-               <DiceProp />
-               <span className="hub-prop-text">
-                 <span className="hub-prop-name">{tool.name}</span>
+diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
+index cbc3c446..1489b8df 100644
+--- a/apps/landing/src/table/TableZones.tsx
++++ b/apps/landing/src/table/TableZones.tsx
+@@ -55,7 +55,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
+             {props.map((tool) => {
+               const label = presenceLabel(presence.get(tool.id) ?? 0);
+               return (
+-                <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
++                <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${code}`}>
+                   <DiceProp />
+                   <span className="hub-prop-text">
+                     <span className="hub-prop-name">{tool.name}</span>

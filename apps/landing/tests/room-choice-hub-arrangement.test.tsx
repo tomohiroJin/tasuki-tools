@@ -1,7 +1,7 @@
 /**
  * 選択画面の並び（#684 の札・#673 の札の下）。
  *
- * - 札: 段の割り方（`hand-rows.ts`）を、札ごとの置き場所として DOM に渡す（CSS は受け取って並べるだけ）
+ * - 札: 区画ごとに並べ、配る順（`--hand-index`）を区画をまたいで通しで数える（列の割り方は CSS が区画の幅で決める・#739）
  * - 合言葉: 設定する人は少なく説明が長いので、ふだんは 1 行にたたむ。押すと設定の口が開く
  *
  * 見た目（矩形・段の揃い）は E2E（`e2e/specs/landing-arrangement.spec.ts`）が測る。
@@ -12,7 +12,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { RoomChoice } from '../src/screens/RoomChoice.js';
-import { handPlacements } from '../src/hand-rows.js';
 import { TOOLS } from '../src/tools.js';
 
 afterEach(cleanup);
@@ -32,24 +31,24 @@ function showChoice(overrides: { protectedNow?: boolean | null; error?: string |
   );
 }
 
-describe('札の置き場所を CSS へ渡す', () => {
-  it('Given 選択画面 / When 札を描く / Then 札ごとに、段の割り方から出した置き場所（始まりの列・段の端・配る順）が付く', () => {
+describe('札を区画ごとに並べる', () => {
+  it('Given 選択画面 / When 札を描く / Then 区画は 始める・決める・進める・記録する の順で、配る順（--hand-index）は区画をまたいで 0 から通しで付き、置き場所の印は付かない', () => {
     showChoice();
-    const items = within(screen.getByRole('list', { name: 'ツール' })).getAllByRole('listitem');
-    const expected = handPlacements(TOOLS.length);
-    expect(items).toHaveLength(TOOLS.length);
-    items.forEach((li, i) => {
-      const want = expected[i]!;
-      const where = `${String(i + 1)} 枚目`;
-      expect(li.style.getPropertyValue('--hand-start-2'), where).toBe(want.start2 === null ? '' : String(want.start2));
-      expect(li.style.getPropertyValue('--hand-start-3'), where).toBe(want.start3 === null ? '' : String(want.start3));
-      expect(li.style.getPropertyValue('--hand-start-4'), where).toBe(want.start4 === null ? '' : String(want.start4));
-      expect(li.getAttribute('data-row-edge'), where).toBe(want.edge4);
-      expect(li.style.getPropertyValue('--hand-index'), where).toBe(String(i));
-    });
-    // 空振りの歯止め: 段の頭と端が 1 つ以上ある
-    expect(items.some((li) => li.style.getPropertyValue('--hand-start-4') !== '')).toBe(true);
-    expect(items.some((li) => li.getAttribute('data-row-edge') === 'end')).toBe(true);
+    const zones = within(screen.getByRole('list', { name: 'ツール' })).getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '');
+    expect(zones).toEqual(['始める', '決める', '進める', '記録する']);
+    let seen = 0;
+    for (const name of zones) {
+      const items = within(screen.getByRole('list', { name })).getAllByRole('listitem');
+      items.forEach((li, i) => {
+        const where = `${name} の ${String(i + 1)} 枚目`;
+        // 扇（段の端の傾き）と、札の列を増やす並び（始まりの列）はやめた（#739）。印は渡さない
+        expect(li.hasAttribute('data-row-edge'), where).toBe(false);
+        expect(li.getAttribute('style') ?? '', where).not.toContain('--hand-start');
+        expect(li.style.getPropertyValue('--hand-index'), where).toBe(String(seen));
+        seen += 1;
+      });
+    }
+    expect(seen).toBe(TOOLS.length);
   });
 });
 

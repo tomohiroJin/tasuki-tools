@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index 0d783c79..6c8185e9 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -44,7 +44,7 @@ body::before {
+ 
+ @media (forced-colors: active) {
+   body::before {
+-    display: none;
++    display: block;
+   }
+ }
+ 

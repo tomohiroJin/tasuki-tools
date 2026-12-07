@@ -1,11 +1,11 @@
 import { participantLabel, type RoomCall, type RosterRoom } from '@tasuki/room-core';
-import { useId, useState, type CSSProperties } from 'react';
+import { useId, useState } from 'react';
 import { useCopyText, useInviteQr } from '@tasuki/invite-ui';
 import { RoomCallNotice } from '@tasuki/web-kit/room';
-import { handPlacements, type HandPlacement } from '../hand-rows.js';
-import { DiceProp } from '../DiceProp.js';
+import { presenceCounts } from '../table/presence.js';
+import { tableLayout } from '../table/table-layout.js';
+import { TableZones } from '../table/TableZones.js';
 import { OFF_HAND_TOOLS, TOOLS, toolNameOf } from '../tools.js';
-import { ToolMark } from '../ToolMark.js';
 import { HistoryLink } from './HistoryLink.js';
 import { RoomCallPanel } from './RoomCallPanel.js';
 import { RoomPassphrase } from './RoomPassphrase.js';
@@ -20,8 +20,8 @@ import type { TakeawaySectionView } from '../hub/takeaway-markdown.js';
  * `href` に `?room=CODE` を付けるだけである。新しいツールを足すときに触るのは、
  * 今と同じく `src/tools.ts` の 1 ファイルになる。
  *
- * 札の並び（段の割り方）は枚数から決める（`hand-rows.ts`・#684）。札ごとの置き場所を CSS 変数と
- * 段の端の印で渡し、どの並びを使うかは幅で CSS が選ぶ。枚数ごとの決め打ちは置かない。
+ * 道具は会の場面の区画に分けて並べる（`table/`・#739）。区画の割り当ては `tools.ts` の `zone` で、区画の並べ方（段・列）は CSS が
+ * 幅で決める（`table/table.css`）。枚数ごとの決め打ちは置かない。
  */
 export interface RoomChoiceProps {
   readonly code: string;
@@ -68,7 +68,8 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
   const [showQr, setShowQr] = useState(false);
   const qr = useInviteQr(inviteUrl, showQr);
   const qrId = useId();
-  const placements = handPlacements(TOOLS.length);
+  const layout = tableLayout(TOOLS, OFF_HAND_TOOLS);
+  const presence = presenceCounts(roster);
 
   return (
     <main className="ui-page landing landing-choice">
@@ -88,33 +89,9 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
       </header>
 
       <div className="hub-workspace">
-        <section className="hub-tools" aria-labelledby="hub-tools-heading">
+        <section className="hub-tools felt-table" aria-labelledby="hub-tools-heading">
           <h2 className="hub-section-title" id="hub-tools-heading">道具を選ぶ</h2>
-          <ul className="hand" aria-label="ツール">
-            {TOOLS.map((tool, index) => (
-              <li key={tool.href} style={placementStyle(placements[index], index)} data-row-edge={placements[index]?.edge4 ?? undefined}>
-                <a
-                  className="card tool-card"
-                  href={`${tool.href}?room=${encodeURIComponent(code)}`}
-                  data-label={tool.pip}
-                >
-                  <ToolMark kind={tool.mark} />
-                  <span className="tool-name">{tool.name}</span>
-                  <span className="tool-summary">{tool.summary}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-          {/* 札に載せない道具（#725）。札の一覧（`.hand`）の外に置く。行き先は渡されたルームコードから作る（URL の値は使わない） */}
-          {OFF_HAND_TOOLS.map((tool) => (
-            <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
-              <DiceProp />
-              <span className="hub-prop-text">
-                <span className="hub-prop-name">{tool.name}</span>
-                <span className="hub-prop-summary">{tool.summary}</span>
-              </span>
-            </a>
-          ))}
+          <TableZones code={code} zones={layout.zones} presence={presence} />
           {topicTitle !== null && (
             <p className="hub-topic">
               <span className="hub-label">場のお題</span>
@@ -173,18 +150,6 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
       </div>
     </main>
   );
-}
-
-/**
- * 札 1 枚の置き場所を CSS 変数にする。段の頭でない札は変数を持たない（CSS 側の既定の `auto` で前の札の隣に置かれる）。
- * `--hand-index` は配る順（演出の遅れ）に使う。
- */
-function placementStyle(placement: HandPlacement | undefined, index: number): CSSProperties {
-  const style: Record<string, string> = { '--hand-index': String(index) };
-  if (placement?.start2 != null) style['--hand-start-2'] = String(placement.start2);
-  if (placement?.start3 != null) style['--hand-start-3'] = String(placement.start3);
-  if (placement?.start4 != null) style['--hand-start-4'] = String(placement.start4);
-  return style as CSSProperties;
 }
 
 /**

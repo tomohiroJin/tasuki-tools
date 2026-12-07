@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
+index cbc3c446..3903fbb5 100644
+--- a/apps/landing/src/table/TableZones.tsx
++++ b/apps/landing/src/table/TableZones.tsx
+@@ -53,7 +53,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
+               })}
+             </ul>
+             {props.map((tool) => {
+-              const label = presenceLabel(presence.get(tool.id) ?? 0);
++              const label = presenceLabel(0);
+               return (
+                 <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
+                   <DiceProp />

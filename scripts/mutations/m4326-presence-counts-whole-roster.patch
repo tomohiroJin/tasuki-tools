@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/presence.ts b/apps/landing/src/table/presence.ts
+index f9cb573f..052ec2d1 100644
+--- a/apps/landing/src/table/presence.ts
++++ b/apps/landing/src/table/presence.ts
+@@ -8,7 +8,7 @@ import type { RosterRoom } from '@tasuki/room-core';
+ export function presenceCounts(roster: RosterRoom | null): ReadonlyMap<string, number> {
+   const counts = new Map<string, number>();
+   for (const participant of roster?.participants ?? []) {
+-    for (const id of participant.tools) counts.set(id, (counts.get(id) ?? 0) + 1);
++    for (const id of participant.tools) counts.set(id, roster?.participants.length ?? 0);
+   }
+   return counts;
+ }
