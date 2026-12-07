@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/sync/use-takeaway-put.ts b/packages/web-kit/src/sync/use-takeaway-put.ts
+index 3152699a..aef95d18 100644
+--- a/packages/web-kit/src/sync/use-takeaway-put.ts
++++ b/packages/web-kit/src/sync/use-takeaway-put.ts
+@@ -57,7 +57,7 @@ export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
+   const put = useCallback(
+     (slot: string, markdown: string): void => {
+       const command = encode(slot, markdown);
+-      if (command === null) {
++      if (command === null && false) {
+         setStatuses((s) => ({ ...s, [slot]: 'too-large' }));
+         return;
+       }

@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/sync/use-tool-room-sync.ts b/packages/web-kit/src/sync/use-tool-room-sync.ts
+index dfb219a2..150853c0 100644
+--- a/packages/web-kit/src/sync/use-tool-room-sync.ts
++++ b/packages/web-kit/src/sync/use-tool-room-sync.ts
+@@ -253,7 +253,6 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
+       const receipt = optionsRef.current.takeaway?.parseReceipt(raw) ?? null;
+       if (receipt !== null) {
+         onTakeawayReceipt(receipt);
+-        return;
+       }
+       const frame = optionsRef.current.parse(raw);
+       if (frame === null) {

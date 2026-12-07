@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/sync/use-takeaway-put.ts b/packages/web-kit/src/sync/use-takeaway-put.ts
+index 3152699a..8a14375b 100644
+--- a/packages/web-kit/src/sync/use-takeaway-put.ts
++++ b/packages/web-kit/src/sync/use-takeaway-put.ts
+@@ -44,7 +44,7 @@ function statusOfResult(result: string): TakeawayPutStatus {
+     case 'too-soon':
+       return 'too-soon';
+     default:
+-      return 'failed';
++      return 'stored';
+   }
+ }
+ 
