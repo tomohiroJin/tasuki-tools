@@ -105,10 +105,42 @@ describe('TakeawayPutButton', () => {
     expect(cells.map((c) => c.textContent)).toContain('入れられませんでした');
   });
 
-  it('Given sending / When 描く / Then 押せない', () => {
-    const { p } = port('sending');
+  it('Given sending / When 描く / Then `disabled` でなく aria-disabled（フォーカスを持ったまま・押しても送らない）', () => {
+    const { p, put } = port('sending');
     render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
-    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+    const button = screen.getByRole('button') as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('Given 押せる状態 / When 描く / Then aria-disabled を付けない', () => {
+    for (const status of ['idle', 'stored', 'too-large', 'full', 'too-soon', 'failed'] as const) {
+      render(<TakeawayPutButton port={port(status).p} slot="log" markdown="x" />);
+      expect(screen.getByRole('button').hasAttribute('aria-disabled')).toBe(false);
+      cleanup();
+    }
+  });
+
+  it('Given キーボードで押す / When 押す・送信中・成功の後 / Then フォーカスはボタンに残り、送信中の 2 回目は送らない（#741 の 4 回目・V2）', () => {
+    const { p, put, state } = mutablePort('idle');
+    const { rerender } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    const button = screen.getByRole('button') as HTMLButtonElement;
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    state.status = 'sending';
+    fireEvent.click(button);
+    expect(put).toHaveBeenCalledTimes(1);
+    rerender(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(put).toHaveBeenCalledTimes(1);
+    state.status = 'stored';
+    rerender(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(put).toHaveBeenCalledTimes(2);
   });
 
   it('Given disabled 指定 / When 描く / Then 押せない', () => {

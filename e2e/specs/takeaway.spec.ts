@@ -228,6 +228,27 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await expect(items(hub).nth(0).locator('.hub-takeaway-tool')).toHaveText('Planning Poker');
   });
 
+  test('Given 幅 390 の poker の足の「持ち帰りに入れる」にフォーカス / When Enter で 2 回続けて押す / Then フォーカスはボタンに残り、2 回とも結果の字が出る（#741 の 4 回目・V2）', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createRoom(page, NAME_C);
+    await turnRecordingOn(page);
+    await chooseCard(page, '5');
+    await expect(resultsSection(page)).toBeVisible();
+
+    const foot = page.locator('.room-log--foot');
+    const put = foot.locator('.estimate-log-takeaway button');
+    await put.focus();
+    await expect(put).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(storedButton(foot)).toBeVisible();
+    await expect(put).toBeFocused();
+    // 結果の字が出ている間に、続けて Enter（送信中の間も、結果の後も、フォーカスは外れない）
+    await page.keyboard.press('Enter');
+    await expect(storedButton(foot)).toBeVisible();
+    await expect(put).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON');
+  });
+
   test('Given 8 件が並ぶ一覧 / When 幅 320〜1280 の 7 通りで測る / Then 見出しの箱は 120px 以上で 1 件の高さは 160px 以下・「外す」の左端が揃い・横にはみ出さない（#741 の 4 回目・V1）', async ({ page, openPeer }) => {
     const { hub } = await fillBox(page, openPeer, 'tk-8');
     await expect(items(hub)).toHaveCount(2);

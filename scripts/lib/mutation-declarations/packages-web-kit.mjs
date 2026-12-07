@@ -13,6 +13,7 @@ import {
   RESERVED_4010_4029,
   RESERVED_4230_4319,
   RESERVED_4440_4459,
+  RESERVED_4460_4479,
 } from "./reservations.mjs";
 
 const RESERVED_3800_3829 =
@@ -602,5 +603,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U1）。「持ち帰りに入れました」のまま残り、次に押せるボタンだと分からない。",
+  },
+  {
+    id: 4461,
+    label: "持ち帰りのボタンが、送っている間 disabled になる（aria-disabled でなく）",
+    patch: "m4461-takeaway-button-sending-uses-disabled.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V2）。Enter で押した人のフォーカスが body へ落ち、続けて Enter を押しても何も起きない。",
+  },
+  {
+    id: 4462,
+    label: "持ち帰りのボタンが、送っている間も押せる見た目のまま（aria-disabled を付けない）",
+    patch: "m4462-takeaway-button-sending-not-aria-disabled.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V2）。送っている間、見た目も読み上げも「押せる」のままで、押しても何も起きない理由が分からない。",
   },
 ];

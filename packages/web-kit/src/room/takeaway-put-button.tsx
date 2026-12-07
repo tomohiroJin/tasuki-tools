@@ -82,7 +82,8 @@ const cellStyle = (visible: boolean): CSSProperties => ({
  *   読み上げ名は見えている字と一致する
  * - 詳しい案内の文は、**常に目に見えない**読み上げの領域（`aria-live="polite"`・役割は名乗らない）へ流す。
  *   同じ文が続いても読まれるよう、押すたびに中身を付け直す
- * - 送っている間は押せない（二重に送らない）
+ * - 送っている間は押しても送らない（二重に送らない）。**`disabled` にしない**（`aria-disabled="true"`）。`disabled` にすると、
+ *   Enter で押した人のフォーカスが `body` へ落ち、続けて Enter を押せなくなる（#741 の 4 回目・V2）。見た目は部品が無効と同じにする
  */
 export function TakeawayPutButton({ port, slot, markdown, disabled = false }: TakeawayPutButtonProps) {
   const status = port.statusOf(slot);
@@ -113,8 +114,10 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
       <button
         type="button"
         className="ui-button ui-button--secondary"
-        disabled={disabled || status === 'sending'}
+        disabled={disabled}
+        aria-disabled={status === 'sending' ? true : undefined}
         onClick={() => {
+          if (status === 'sending') return;
           setPresses((n) => n + 1);
           // すでに結果の字が出ているときだけ、一度「入れています…」を経る（同じ結果が続いても、目に反応が出る）。
           // 元の字のときは、返事が来るまでの間に字が替わるので要らない（早い返事を遅らせない）。
