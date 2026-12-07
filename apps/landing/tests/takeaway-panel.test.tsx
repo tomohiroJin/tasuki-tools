@@ -6,6 +6,8 @@
  *
  * @requirements #741
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TakeawayPanel, type TakeawayPanelProps } from '../src/screens/TakeawayPanel.js';
@@ -44,6 +46,8 @@ function show(overrides: Partial<TakeawayPanelProps> = {}) {
 }
 
 const FULL = '# 2026-12-07 会のまとめ（Tasuki）\n\n## 見積もりの記録\n- A: 3\n\n## TDD Mob Pro Timer\n\nセッションまとめ\n- 5 分\n';
+/** 「まだ持ち帰っていないもの」の件数の知らせ。役割 `status` ではなく `aria-live` で引く（玄関の画面の `status` を増やさない） */
+const pendingNote = (): HTMLElement => document.querySelector<HTMLElement>('.hub-takeaway [aria-live="polite"]')!;
 const area = () => screen.getByLabelText('持ち帰る Markdown') as HTMLTextAreaElement;
 const copyButton = () => screen.getByRole('button', { name: 'まとめてコピー' }) as HTMLButtonElement;
 const saveButton = () => screen.getByRole('button', { name: /^\.md で保存/ }) as HTMLButtonElement;
@@ -96,7 +100,7 @@ describe('区画「持ち帰り」', () => {
 
   it('Given まだ持ち帰っていない 2 件 / When 描く / Then 数を出す', () => {
     show();
-    expect(screen.getByRole('status')).toHaveTextContent('まだ持ち帰っていないもの: 2 件');
+    expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 2 件');
   });
 
   it('Given コピーに成功 / When まとめてコピーを押す / Then 全文を書き、持ち帰っていない数が 0 になる（TK-22）', async () => {
@@ -104,7 +108,7 @@ describe('区画「持ち帰り」', () => {
 
     fireEvent.click(copyButton());
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
+    await waitFor(() => expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
     expect(clipboard.writeText).toHaveBeenCalledExactlyOnceWith(FULL);
   });
 
@@ -116,7 +120,7 @@ describe('区画「持ち帰り」', () => {
     fireEvent.click(copyButton());
 
     await waitFor(() => expect(screen.getByText('コピーできませんでした。下の欄から選んでコピーしてください')).toBeInTheDocument());
-    expect(screen.getByRole('status')).toHaveTextContent('まだ持ち帰っていないもの: 2 件');
+    expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 2 件');
   });
 
   it('Given 保存を押す / When 押す / Then ダウンロードを名前と全文で 1 回呼び、数が 0 になる（TK-23）', () => {
@@ -125,17 +129,17 @@ describe('区画「持ち帰り」', () => {
     fireEvent.click(saveButton());
 
     expect(downloadTextFile).toHaveBeenCalledExactlyOnceWith('tasuki-takeaway-2026-12-07-1102.md', FULL, 'text/markdown;charset=utf-8');
-    expect(screen.getByRole('status')).toHaveTextContent('まだ持ち帰っていないもの: 0 件');
+    expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件');
   });
 
   it('Given コピーした後に 1 節が入れ直された / When 描く / Then その 1 節だけ「まだ」に戻る', async () => {
     const { rerender, onRemove } = show();
     fireEvent.click(copyButton());
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
+    await waitFor(() => expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
 
     rerender(<TakeawayPanel sections={[SECTIONS[0]!, { ...SECTIONS[1]!, putAt: AT + 120_000 }]} connection="online" onRemove={onRemove} />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('まだ持ち帰っていないもの: 1 件');
+    expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 1 件');
   });
 
   it('Given 外すを押す / When 押す / Then その節の道具と枠で外す口を呼ぶ（TK-25）', () => {
@@ -170,5 +174,14 @@ describe('区画「持ち帰り」', () => {
   it('Given 全文に参加者の名前 / When 見る / Then 玄関は名前もコードも足さない', () => {
     show();
     expect(area().value).not.toMatch(/朝会|ab12/);
+  });
+});
+
+describe('区画「持ち帰り」の CSS', () => {
+  it('Given 全文の欄の規則 / When 読む / Then 字の大きさを書かない（部品 .ui-input の 16px の下限を割らない・iOS の拡大）', () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, '../src/takeaway.css'), 'utf8');
+    const rule = /\.hub-takeaway-area\s*\{([^}]*)\}/.exec(css);
+    expect(rule, '全文の欄の規則がある').not.toBeNull();
+    expect(rule![1]!.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/font-size/);
   });
 });

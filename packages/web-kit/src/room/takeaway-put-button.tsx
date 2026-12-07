@@ -45,7 +45,10 @@ export interface TakeawayPutButtonProps {
 }
 
 /**
- * 「持ち帰りに入れる」ボタンと、入れた結果の知らせ（`role="status"`）。
+ * 「持ち帰りに入れる」ボタンと、入れた結果の知らせ（`aria-live="polite"`）。
+ *
+ * 知らせは**役割 `status` を名乗らない**（画面ごとの既存の知らせ・検査が「読み上げの領域は 1 つ」を前提にしている）。
+ * 空の間は見えない作り（`ui-visually-hidden`）で、行の高さ・折り返し・余白を変えない。
  *
  * コピーのボタンの隣に 1 行置く。見た目は部品層の `ui-button`・`ui-note`（新しい CSS を足さない）。
  * 送っている間は押せない（二重に送らない）。
@@ -63,7 +66,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
       >
         {TAKEAWAY_PUT_TEXT.button}
       </button>
-      <p className="ui-note" role="status">
+      <p className={text === null ? 'ui-note ui-visually-hidden' : 'ui-note'} aria-live="polite" aria-atomic="true">
         {text}
       </p>
     </>

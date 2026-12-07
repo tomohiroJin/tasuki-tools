@@ -125,7 +125,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
           {TAKEAWAY_PANEL_TEXT.save}
         </button>
       </div>
-      <p className="ui-note" role="status">
+      <p className="ui-note" aria-live="polite" aria-atomic="true">
         {TAKEAWAY_PANEL_TEXT.pending(pendingCount(sections, taken))}
       </p>
       {copy.state === 'failed' && <p className="ui-note ui-note--error">{TAKEAWAY_PANEL_TEXT.copyFailed}</p>}

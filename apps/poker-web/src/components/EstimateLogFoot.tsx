@@ -18,7 +18,7 @@ export function EstimateLogFoot({ groups, onSetPoints, onRenameGroup, disabled, 
   const hasMore = groups.length > FOOT_LOG_LIMIT;
   return (
     <div className="room-log--foot">
-      <EstimateLog groups={groups} onSetPoints={onSetPoints} onRenameGroup={onRenameGroup} disabled={disabled} limit={FOOT_LOG_LIMIT} takeaway={takeaway} />
+      <EstimateLog groups={groups} onSetPoints={onSetPoints} onRenameGroup={onRenameGroup} disabled={disabled} limit={FOOT_LOG_LIMIT} />
       {hasMore && (
         <>
           <button

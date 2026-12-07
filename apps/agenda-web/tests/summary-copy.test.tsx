@@ -56,9 +56,6 @@ function joinedRoom(state: unknown): void {
   });
 }
 
-/** コピーの結果の知らせ。持ち帰りに入れる（#741）の知らせも `role="status"` なので、コピーのほうを指す */
-const copyStatus = () => screen.getAllByRole('status').find((el) => el.classList.contains('summary-copy-status'))!;
-
 const finished = () => new Driver([1, 2], '朝会').next(90_000).next(250_000).view(250_000);
 const expected = () => summaryMarkdown(finished(), { wallMs: NOW, tzOffsetMin: -new Date(NOW).getTimezoneOffset() });
 
@@ -80,7 +77,7 @@ describe('終了の一覧の Markdown コピー', () => {
     });
     expect(writeText).toHaveBeenCalledWith(expected());
     expect(writeText.mock.calls[0]![0]).toContain('## 進行タイマー（');
-    expect(copyStatus()).toHaveTextContent(SUMMARY_COPY_DONE);
+    expect(screen.getByRole('status')).toHaveTextContent(SUMMARY_COPY_DONE);
     expect(screen.queryByRole('textbox', { name: SUMMARY_COPY_MANUAL_FIELD })).toBeNull();
   });
 
@@ -92,8 +89,8 @@ describe('終了の一覧の Markdown コピー', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: SUMMARY_COPY_BUTTON }));
     });
-    expect(copyStatus()).toHaveTextContent(SUMMARY_COPY_FAILED);
-    expect(copyStatus()).not.toHaveTextContent(SUMMARY_COPY_DONE);
+    expect(screen.getByRole('status')).toHaveTextContent(SUMMARY_COPY_FAILED);
+    expect(screen.getByRole('status')).not.toHaveTextContent(SUMMARY_COPY_DONE);
     const manual = screen.getByRole('textbox', { name: SUMMARY_COPY_MANUAL_FIELD });
     expect(manual).toHaveValue(expected());
     expect(manual).toHaveAttribute('readonly');
@@ -113,7 +110,7 @@ describe('終了の一覧の Markdown コピー', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: SUMMARY_COPY_BUTTON }));
     });
-    expect(copyStatus()).toHaveTextContent(SUMMARY_COPY_DONE);
+    expect(screen.getByRole('status')).toHaveTextContent(SUMMARY_COPY_DONE);
     expect(screen.queryByRole('textbox', { name: SUMMARY_COPY_MANUAL_FIELD })).toBeNull();
     await act(async () => {
       vi.advanceTimersByTime(2500);

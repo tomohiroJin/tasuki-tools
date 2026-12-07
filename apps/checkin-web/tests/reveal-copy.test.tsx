@@ -60,9 +60,6 @@ function reveal(visibility: 'named' | 'anonymous', seq: number) {
   act(() => latestSocket().deliver({ type: 'checkin', state: { ...s, round: { ...s.round, visibility, status: 'revealed', seq, seats, piles } } }));
 }
 
-/** コピーの結果の知らせ。持ち帰りに入れる（#741）の知らせも `role="status"` なので、コピーのほうを指す */
-const copyStatus = () => screen.getAllByRole('status').find((el) => el.classList.contains('reveal-copy-status'))!;
-
 async function pressCopy() {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: MD_COPY_BUTTON }));
@@ -84,7 +81,7 @@ describe('結果の Markdown のコピー', () => {
     const text = writeText.mock.calls[0]![0] as string;
     expect(text).toContain('### チェックイン: 今日の天気');
     expect(text).toContain('- 晴れ: 2 人\n  - あや\n  - ゆう');
-    expect(copyStatus()).toHaveTextContent(MD_COPY_DONE);
+    expect(screen.getByRole('status')).toHaveTextContent(MD_COPY_DONE);
     expect(screen.queryByRole('textbox', { name: MD_COPY_MANUAL_FIELD })).toBeNull();
   });
 
@@ -103,7 +100,7 @@ describe('結果の Markdown のコピー', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
     enter({ visibility: 'named', seq: 3 });
     await pressCopy();
-    expect(copyStatus()).toHaveTextContent(MD_COPY_FAILED);
+    expect(screen.getByRole('status')).toHaveTextContent(MD_COPY_FAILED);
     const manual = screen.getByRole('textbox', { name: MD_COPY_MANUAL_FIELD });
     expect(manual).toHaveAttribute('readonly');
     expect((manual as HTMLTextAreaElement).value).toContain('- 晴れ: 2 人');
@@ -121,7 +118,7 @@ describe('結果の Markdown のコピー', () => {
     // 新しい回が開いても、前の失敗は引き継がない
     reveal('named', 4);
     expect(screen.queryByRole('textbox', { name: MD_COPY_MANUAL_FIELD })).toBeNull();
-    expect(copyStatus()).toHaveTextContent('');
+    expect(screen.getByRole('status')).toHaveTextContent('');
   });
   it('Given 失敗の欄が出ている / When 開く前を挟まず別の回が開いたと届く / Then 前の回の失敗の欄は残らない', async () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
@@ -130,7 +127,7 @@ describe('結果の Markdown のコピー', () => {
     expect(screen.getByRole('textbox', { name: MD_COPY_MANUAL_FIELD })).toBeInTheDocument();
     reveal('named', 4);
     expect(screen.queryByRole('textbox', { name: MD_COPY_MANUAL_FIELD })).toBeNull();
-    expect(copyStatus()).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
   it('Given 名前つきで開いて失敗した / When 別のやり方を開いていまの回に戻る / Then 見出しの日時も失敗の欄も変わらない（時刻は回ごとに 1 度）', async () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });

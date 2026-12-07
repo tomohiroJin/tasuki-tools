@@ -11,13 +11,35 @@ function port(status: TakeawayPutStatus) {
   return { p, put };
 }
 
+/** 知らせの要素（読み上げの領域）。役割 `status` ではなく `aria-live` で引く。 */
+const liveNote = (container: HTMLElement): HTMLElement => container.querySelector<HTMLElement>('[aria-live="polite"]')!;
+
 describe('TakeawayPutButton', () => {
   it('Given idle / When 押す / Then 枠と Markdown をそのまま渡し、知らせは空', () => {
     const { p, put } = port('idle');
-    render(<TakeawayPutButton port={p} slot="log" markdown="# 題" />);
+    const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="# 題" />);
     fireEvent.click(screen.getByRole('button', { name: '持ち帰りに入れる' }));
     expect(put).toHaveBeenCalledWith('log', '# 題');
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(liveNote(container).textContent).toBe('');
+  });
+
+  it('Given どの状態でも / When 描く / Then 役割 status を名乗らず、読み上げの領域は先に在る（既存の画面の「status は 1 つ」を崩さない）', () => {
+    for (const status of ['idle', 'sending', 'stored', 'failed'] as const) {
+      const { p } = port(status);
+      const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+      expect(screen.queryAllByRole('status')).toEqual([]);
+      expect(container.querySelectorAll('[role="alert"]')).toHaveLength(0);
+      expect(liveNote(container).getAttribute('aria-atomic')).toBe('true');
+      cleanup();
+    }
+  });
+
+  it('Given 空の間と文のある間 / When 描く / Then 空の間は目に見えず（行の高さを変えない）、文があれば見える', () => {
+    const idle = render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    expect(liveNote(idle.container).classList.contains('ui-visually-hidden')).toBe(true);
+    cleanup();
+    const stored = render(<TakeawayPutButton port={port('stored').p} slot="log" markdown="x" />);
+    expect(liveNote(stored.container).classList.contains('ui-visually-hidden')).toBe(false);
   });
 
   it('Given sending / When 描く / Then 押せない', () => {
@@ -40,7 +62,7 @@ describe('TakeawayPutButton', () => {
     ['failed', '入れられませんでした。もう一度押してください'],
   ] as const)('Given %s / When 描く / Then 知らせの文', (status, text) => {
     const { p } = port(status);
-    render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
-    expect(screen.getByRole('status').textContent).toBe(text);
+    const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    expect(liveNote(container).textContent).toBe(text);
   });
 });

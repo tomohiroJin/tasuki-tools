@@ -112,6 +112,9 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
       {/* 見出しは region の名前と読み上げのために残し、目には出さない（すぐ下のタブが何を見ているかを示すので）。
           名前は「お題」で、どちらのタブを見ていても当たる（「いまのお題」だと下書きの間に食い違う） */}
       <h2 id={`${baseId}-heading`} className="ui-visually-hidden topic-reader-heading">{READER_HEADING}</h2>
+      {/* タブの行。右に「持ち帰りに入れる」（#741）を置く。札の下端の行（下書きにコピー・場から下げる）には足さない
+          （その行の左右の並びと札の高さを変えない）。タブの役割（tablist）の子はタブだけに保つ */}
+      <div className="topic-reader-bar">
       <div className="topic-reader-tabs" role="tablist" aria-label={READER_TABS_LABEL}>
         {TABS.map((t, i) => {
           const selected = t.id === active;
@@ -132,6 +135,12 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
             </button>
           );
         })}
+      </div>
+      {takeaway && topic !== null && active === 'current' && (
+        <div className="topic-reader-takeaway">
+          <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
+        </div>
+      )}
       </div>
       {/* 選ばれていないパネルは描かない（同じタイトルが 2 つの見出しにならない）。属性だけ残して hidden にする */}
       {TABS.map((t) => (
@@ -218,7 +227,6 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
             }}>
             {COPY_TO_DRAFT_BUTTON}
           </button>
-          {takeaway && <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />}
           </div>
           <button type="button" className="ui-button ui-button--danger" onClick={onClear} disabled={!enabled}>
             {CLEAR_BUTTON}

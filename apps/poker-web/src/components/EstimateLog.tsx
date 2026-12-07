@@ -107,7 +107,6 @@ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limi
               {/* 失敗の知らせは読み上げ（live region）にだけ残し、見た目は隠す。ボタンと見出しの行を動かさない。
                   目に見える文は、本体の頭の欄の上に置く（live region にしない。読み上げの二重を避ける） */}
               <span role="status" className={copyState === 'done' ? 'estimate-log-copy-status' : 'ui-visually-hidden'}>{copyStatus}</span>
-              {takeaway && <TakeawayPutButton port={takeaway} slot="estimates" markdown={markdown} />}
             </div>
           )}
         </div>
@@ -196,6 +195,13 @@ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limi
           </ol>
         )}
       </div>
+      {/* 持ち帰りに入れる（#741）。見出しとコピーの行には入れない（その行の位置と折り返しを変えない）。
+          足の記録（`.room-log--foot`）は狭く当たりが重なるので渡さない。脇とシートにだけ置く */}
+      {takeaway && groups.length > 0 && (
+        <div className="estimate-log-takeaway">
+          <TakeawayPutButton port={takeaway} slot="estimates" markdown={markdown} />
+        </div>
+      )}
     </section>
   );
 }

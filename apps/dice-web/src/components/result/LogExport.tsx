@@ -44,6 +44,8 @@ export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; take
 
   return (
     <div className="dice-log-export">
+      {/* 持ち帰りに入れる（#741）。Tab の順で「CSV」の次はログの領域（既存の約束）なので、コピー・CSV の前に置く */}
+      {takeaway && <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />}
       <button
         type="button"
         className="ui-button ui-button--secondary ui-button--sm"
@@ -70,7 +72,6 @@ export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; take
       <p role="status" className="ui-note dice-log-export-status">
         {last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : ''}
       </p>
-      {takeaway && <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />}
       {manualOpen && (
         <textarea
           aria-label={COPY_MANUAL_FIELD}

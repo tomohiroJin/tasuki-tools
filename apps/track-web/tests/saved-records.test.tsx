@@ -61,8 +61,6 @@ afterEach(() => {
 });
 
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
-/** コピー・保存の結果の知らせ。持ち帰りに入れる（#741）の知らせも `role="status"` なので、この欄のほうを指す */
-const copyStatus = (): HTMLElement => screen.getAllByRole('status').find((el) => el.classList.contains('track-copy-status'))!;
 const stored = (): Map<string, unknown> => fake.stores.get('saved-records') ?? new Map();
 
 function renderRoom(state: TrackView = EMPTY_TRACK) {
@@ -130,7 +128,7 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_DONE));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE));
     const [record] = [...stored().values()] as SavedRecord[];
     expect(Object.keys(record!).sort()).toEqual(['epochWallMs', 'id', 'savedAtMs', 'segments', 'version']);
     // 残した時刻は時刻軸から求める（端末の時計は読まない）
@@ -170,7 +168,7 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_FAILED));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_FAILED));
   });
 
   it('Given 49 件 / When 画面を描く / Then 上限の知らせは出さない', async () => {
@@ -187,7 +185,7 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_DONE));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE));
     expect(stored().size).toBe(MAX_SAVED_RECORDS);
     expect(stored().has('r1')).toBe(false);
   });
@@ -220,11 +218,11 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(COPY_BUTTON));
     });
-    expect(copyStatus()).toHaveTextContent(COPY_FAILED);
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_DONE));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE));
   });
 
   it('Given 同じ記録 / When 残すを 2 回押す / Then 端末に残るのは 1 件で、残しましたをもう一度出す', async () => {
@@ -232,14 +230,14 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_DONE));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE));
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
       // 2 回目の保存が（あれば）端末へ書き終えるまで、未了の要求の数で待つ
       await fake.idle();
     });
     expect(stored().size).toBe(1);
-    expect(copyStatus()).toHaveTextContent(SAVE_DONE);
+    expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE);
   });
 
   it('Given 計測中に残した / When 時計が進んでもう一度残す / Then その時点の写しを新しく残す（rev は変わらなくても同じ記録とみなさない）', async () => {
@@ -247,7 +245,7 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_DONE));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE));
     nowMs += 30 * MIN;
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
@@ -263,7 +261,7 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_DONE));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE));
     deliver(stoppedTrack(60 * MIN, { epochWallMs: Date.UTC(2026, 10, 24, 1, 0, 0) }));
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
@@ -277,9 +275,9 @@ describe('ルームの持ち帰り: 端末に残す・CSV', () => {
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
-    await waitFor(() => expect(copyStatus()).toHaveTextContent(SAVE_DONE));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(SAVE_DONE));
     deliver(stoppedTrack(60 * MIN, { rev: 9 }));
-    expect(copyStatus()).not.toHaveTextContent(SAVE_DONE);
+    expect(screen.getByRole('status')).not.toHaveTextContent(SAVE_DONE);
     await act(async () => {
       fireEvent.click(button(SAVE_BUTTON));
     });
@@ -367,7 +365,7 @@ describe('この端末の記録の画面', () => {
     });
     const view = viewOfRecord(record);
     expect(writeText).toHaveBeenCalledWith(toMarkdown(view, view.nowMs, tz));
-    expect(copyStatus()).toHaveTextContent(COPY_DONE);
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
   });
 
   it('Given 開いた記録 / When CSV で保存 / Then その記録の CSV を、残した時刻の名前で保存する', async () => {
