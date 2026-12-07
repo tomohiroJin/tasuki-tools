@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TakeawayPanel, type TakeawayPanelProps } from '../src/screens/TakeawayPanel.js';
 import { downloadTextFile } from '../src/platform/download.js';
 
@@ -127,6 +127,11 @@ describe('区画「持ち帰り」', () => {
     // 見える文もある（読み上げからは隠れている）
     const visible = screen.getAllByText(COPY_FAILED).filter((el) => el.getAttribute('aria-hidden') === 'true');
     expect(visible).toHaveLength(1);
+    // 失敗の文が出た描画の後の処理（effect と、それが起こす描き直し）まで流し切ってから数を見る。
+    // 流さずに見ると、「失敗でも持ち帰ったと数える」壊し方（変異 4284）が、数え直しの前に通ってしまう（CI で取り逃がした）
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 2 件');
   });
 
