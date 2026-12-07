@@ -363,7 +363,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 
 - 触る: `apps/poker-web/src/pages/RoomPage.tsx`・★`apps/poker-web/tests/room-page-keyboard.test.tsx`
 - Red（`room-page-estimate.test.tsx` の `snapshot`・`makeSync` の形を写す。`beforeEach` で `localStorage` の `tasuki.poker.keyboard` を消す）:
-  - 「Given 投票中 / When 5 を押す / Then 5 番目の札（3）を出し、選んだと読み上げる」
+  - 「Given 投票中 / When 5 を押す / Then 5 番目の札（5）を出し、選んだと読み上げる」
   - 「Given 投票中 / When R を押す / Then 票を公開する」
   - 「Given 開票後に点数 5 を選んだ / When N を押す / Then 点数 5 を添えて次のアイテムへ進む」
   - 「Given 開票後 / When V を押す / Then 再投票する」
@@ -437,7 +437,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 ### Task 13: 変異の棚卸し
 
 - 全パッチの当たり: `cd /home/vscode/wt/743 && node --test scripts/mutation-check.test.mjs`（2026-12-07 に 39 件・約 2 分）の「宣言した変異が当たること」が通る
-- 足した 27 件（4100〜4126）を `--id 4100,4101,…,4126` でまとめて流し、すべて「検出」
+- 足した 34 件（4100〜4133。うち 4127〜4133 はレビューの直しで足した）を `--id 4100,4101,…,4133` でまとめて流し、すべて「検出」
 - 作り直した既存の変異があれば、番号を §9 と PR 本文に書く
 - コミット: 宣言とパッチは各 Task で入れる。ここで直したものだけ `test(poker): rebuild mutations broken by keyboard shortcuts (#743)`
 
@@ -447,8 +447,8 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 
 2 つ目の文脈を使う確認ではないが、隠しモードを含み本番の枠を使うので、`poker-card-table.spec.ts` と同じくタグを付けない。
 
-1. 「Given 1 人のルーム / When 数字・R・V・R・N をキーで押す / Then 札が出て、公開・再投票・次のアイテムへが進む」
-   - `5` → 「3」の札が `aria-pressed="true"`。札に `1`〜`0` の番号が見える
+1. 「Given 2 人のルーム / When 数字・R・V・N をキーで押す / Then 札が出て、公開・再投票・次のアイテムへが進む」
+   - `5` → 「5」の札が `aria-pressed="true"`。札に `1`〜`0` の番号が見える
    - `r` → 結果の区画。`v` → 投票中に戻る。もう一度 `5`・`r` の後 `n` → 投票中（次のアイテム）
 2. 「Given 記録が入でアイテム名を入力中 / When r を打つ / Then 公開されず、欄に r が入る」
 3. 「Given 一覧で切った / When 5 を押して、再読み込みしてもう一度押す / Then どちらも札は出ず、番号も無い」
@@ -494,7 +494,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 | IV. 境界の型安全 | 該当なし | wire に触れない（D1 で取り消しの項目を足さない）。端末の保存は版つきで読み、知らない値は既定へ倒す |
 | V. 実画面検証 | 通過 | §5 の E2E と実画面の項目をまとめ役が流す |
 | VI. 依存は内向き | 通過 | 判定は web の純粋判断、聞き手は同期フックの層（名前の規則）、保存は端末 I/O（`WEB_IO_FILES` に名指し）。`audit-dependency-direction` で確かめる |
-| VII. 検査は壊して確かめる | 通過 | 新しい試験ごとに変異を足す（4100〜4126）。`WEB_IO_FILES` の宣言は、足さずに監査が赤くなるのを見てから足す |
+| VII. 検査は壊して確かめる | 通過 | 新しい試験ごとに変異を足す（4100〜4133）。`WEB_IO_FILES` の宣言は、足さずに監査が赤くなるのを見てから足す |
 | VIII. 記録が正本 | 通過 | 決めと細目はこの文書。ISSUE への決めの転記はまとめ役（完了条件の 1 つ目） |
 | IX. 小さく回す | 通過 | PR 1 本・Task ごとにコミット。配布を伴わない（wire 不変なので、配るときも順の制約は無い） |
 | X. 抽象は実需で | 通過 | ほかの道具へ広げず、共通部品にしない（決め 7）。track-web の `keys.ts` と形は似るが、使い手が 2 つになっても、割り当ても状態も違うので寄せない |
