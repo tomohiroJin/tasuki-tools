@@ -96,10 +96,10 @@ ID は `TK-<番号>`。テストの名前には番号を入れない（SC029）�
 - **TK-11**: 道具の接続から `takeaway.put` が届いたとき、システムは、その接続が**その道具として**在席しているルームの箱へ入れ、送った接続にだけ `takeaway.receipt`（`stored`）を返し、そのルームの**ハブの接続すべて**へ箱の中身（`takeaway` フレーム）を配ること
 - **TK-12**: `takeaway.put` の形が契約に合わない（余剰の項目・枠の綴り・空・長すぎる）とき、システムは箱を変えずに `takeaway.receipt`（`invalid`、長すぎるなら `too-large`）を送った接続にだけ返すこと
 - **TK-13**: ハブの接続から `takeaway.put` が届いたとき、システムはハブの言葉の検めで `INVALID_COMMAND` として拒むこと
-- **TK-14**: 道具の接続から `takeaway.remove` が届いたとき、システムは既存のハブの言葉の拒否で `INVALID_COMMAND` として拒むこと
+- **TK-14**: 道具の接続から `takeaway.remove` が届いたとき、システムは既存のハブの言葉の拒否で拒むこと（timer・topic・roulette・agenda・checkin・track・dice は `INVALID_COMMAND`、poker の接続は poker の契約の `invalid-message`）
 - **TK-15**: ハブの接続から `takeaway.remove` が届いたとき、システムはその道具と枠の節を外し、ハブの接続すべてへ箱の中身を配ること。外す節が無いときは、箱を変えず何も返さず、流量の枠だけ 1 回ぶん使うこと（連打に掛かったときは `TAKEAWAY_TOO_SOON` のエラーを送った接続にだけ返す）
 - **TK-16**: ハブの接続がルームを作った・参加したとき、システムはその接続へいまの箱の中身（空なら空の並び）を 1 通送ること
-- **TK-17**: ルームが破棄されたとき、システムは箱とレート制限の枠を捨てること
+- **TK-17**: ルームが破棄されたとき、システムは箱を捨てること（流量の記録は、満タンに戻ると自分で消えるので、破棄では消さない）
 - **TK-18**: システムは箱の中身・枠の綴り・入れた人をログへ書かないこと
 
 ### 玄関
@@ -369,7 +369,7 @@ function takenMarks(sections): Set<string>
 #### T2 同期サーバー: 保管と破棄
 
 - 触るファイル: `apps/tasuki-sync/src/ports/takeaway-store.ts`（新）・`src/adapters/in-memory-takeaway-store.ts`（新）・`src/application/destroy-room.ts`・`test/destroy-room.test.ts`・`test/support/spy-destroyer.ts`（呼びかけの時と同じく、破棄の束の型が増えるので）
-- 先に書くテスト: `Given 箱のあるルーム / When 破棄する / Then 箱とレート制限の枠を捨てる`（`destroy-room.test.ts` に足す）・保管の get / put / remove の往復
+- 先に書くテスト: `Given 箱のあるルーム / When 破棄する / Then 箱を捨てる`（`destroy-room.test.ts` に足す）・保管の get / put / remove の往復
 - 実装: `RoomDestroyerDeps` に `takeaways: { clearRoom(roomCode: string): void }`（**必須**。省略可にすると本番の配線から落ちても全テストが緑のまま）
 - 検査: `pnpm -C /home/vscode/wt/741/apps/tasuki-sync test`・`typecheck`・`lint`
 - 変異: 4240（§10）
