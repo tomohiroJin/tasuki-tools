@@ -48,6 +48,9 @@ function show(overrides: Partial<TakeawayPanelProps> = {}) {
 const FULL = '# 2026-12-07 会のまとめ（Tasuki）\n\n## 見積もりの記録\n- A: 3\n\n## TDD Mob Pro Timer\n\nセッションまとめ\n- 5 分\n';
 /** 「まだ持ち帰っていないもの」の件数の知らせ。役割 `status` ではなく `aria-live` で引く（玄関の画面の `status` を増やさない） */
 const pendingNote = (): HTMLElement => document.querySelector<HTMLElement>('.hub-takeaway [aria-live="polite"]')!;
+const COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください';
+/** コピーの失敗の読み上げの領域（常に在る。1 つ目は件数の知らせ、2 つ目がこれ）。 */
+const failedLive = (): HTMLElement => document.querySelectorAll<HTMLElement>('.hub-takeaway [aria-live="polite"]')[1]!;
 const area = () => screen.getByLabelText('持ち帰る Markdown') as HTMLTextAreaElement;
 const copyButton = () => screen.getByRole('button', { name: 'まとめてコピー' }) as HTMLButtonElement;
 const saveButton = () => screen.getByRole('button', { name: /^\.md で保存/ }) as HTMLButtonElement;
@@ -120,8 +123,41 @@ describe('区画「持ち帰り」', () => {
 
     fireEvent.click(copyButton());
 
-    await waitFor(() => expect(screen.getByText('コピーできませんでした。下の欄から選んでコピーしてください')).toBeInTheDocument());
+    await waitFor(() => expect(failedLive()).toHaveTextContent(COPY_FAILED));
+    // 見える文もある（読み上げからは隠れている）
+    const visible = screen.getAllByText(COPY_FAILED).filter((el) => el.getAttribute('aria-hidden') === 'true');
+    expect(visible).toHaveLength(1);
     expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 2 件');
+  });
+
+  it('Given コピーの失敗 / When 読み上げの経路を見る / Then 常に在る aria-live の領域へ流し、役割 status・alert は増やさない（U6）', async () => {
+    clipboard.writeText.mockRejectedValue(new Error('denied'));
+    document.execCommand = vi.fn(() => false);
+    const { container } = show();
+    const live = failedLive();
+    expect(live).toHaveTextContent('');
+    expect(live.classList.contains('ui-visually-hidden')).toBe(true);
+    expect(live.getAttribute('role')).toBeNull();
+
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(failedLive()).toHaveTextContent(COPY_FAILED));
+    // 領域は押す前から在った同じ要素（後から挿入された要素は読まれない）
+    expect(failedLive()).toBe(live);
+    expect(container.querySelectorAll('[role="status"], [role="alert"]')).toHaveLength(0);
+  });
+
+  it('Given コピーの失敗が続く / When もう一度押す / Then 2 回目も読み上げの中身が付け直される', async () => {
+    clipboard.writeText.mockRejectedValue(new Error('denied'));
+    document.execCommand = vi.fn(() => false);
+    show();
+
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(failedLive()).toHaveTextContent(COPY_FAILED));
+    const first = failedLive().firstElementChild;
+
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(failedLive().firstElementChild).not.toBe(first));
+    expect(failedLive()).toHaveTextContent(COPY_FAILED);
   });
 
   it('Given 保存を押す / When 押す / Then ダウンロードを名前と全文で 1 回呼び、数が 0 になる（TK-23）', () => {
@@ -141,6 +177,14 @@ describe('区画「持ち帰り」', () => {
     rerender(<TakeawayPanel sections={[SECTIONS[0]!, { ...SECTIONS[1]!, putAt: AT + 120_000 }]} connection="online" onRemove={onRemove} />);
 
     expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 1 件');
+  });
+
+  it('Given 2 節 / When 外すの読み上げ名を見る / Then 節ごとに分かれ、見えている字「外す」を含む（U4）', () => {
+    show();
+    const names = screen.getAllByRole('listitem').map((li) => within(li).getByRole('button', { name: /外す/ }).getAttribute('aria-label'));
+    expect(names).toEqual(['Planning Pokerの見積もりの記録を外す', 'TDD Mob Pro Timerのセッションまとめを外す']);
+    expect(new Set(names).size).toBe(names.length);
+    for (const li of screen.getAllByRole('listitem')) expect(within(li).getByRole('button', { name: /外す/ }).textContent).toBe('外す');
   });
 
   it('Given 外すを押す / When 押す / Then その節の道具と枠で外す口を呼ぶ（TK-25）', () => {
@@ -175,6 +219,33 @@ describe('区画「持ち帰り」', () => {
   it('Given 全文に参加者の名前 / When 見る / Then 玄関は名前もコードも足さない', () => {
     show();
     expect(area().value).not.toMatch(/朝会|ab12/);
+  });
+});
+
+describe('区画「持ち帰り」の一覧の CSS（U4）', () => {
+  const css = readFileSync(path.resolve(import.meta.dirname, '../src/takeaway.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (selector: string): string => {
+    const escaped = selector.replace(/[.+>*]/g, '\\$&');
+    const m = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm').exec(css);
+    expect(m, `${selector} の規則がある`).not.toBeNull();
+    return m![1]!;
+  };
+
+  it('Given 項目の規則 / When 読む / Then 格子で、見出しの列は縮めてよく、「外す」の列は右端に固定する', () => {
+    const item = rule('.hub-takeaway-item');
+    expect(item).toMatch(/display:\s*grid/);
+    expect(item).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
+    expect(item).toMatch(/'tool remove'[\s\S]*'label remove'[\s\S]*'time remove'/);
+    expect(item).not.toMatch(/flex-wrap/);
+    expect(rule('.hub-takeaway-item > .ui-button')).toMatch(/grid-area:\s*remove/);
+  });
+
+  it('Given 広い幅の規則 / When 読む / Then 道具・見出し・時刻・外すを 1 行の固定の列に並べる', () => {
+    expect(css).toMatch(/@media \(width >= 40rem\)\s*\{[\s\S]*'tool label time remove'[\s\S]*\}/);
+  });
+
+  it('Given 項目どうし / When 読む / Then 区切りの線で分ける（間の差だけにしない）', () => {
+    expect(rule('.hub-takeaway-item + .hub-takeaway-item')).toMatch(/border-top:\s*1px solid var\(--line\)/);
   });
 });
 

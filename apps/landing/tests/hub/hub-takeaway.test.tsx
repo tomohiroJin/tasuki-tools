@@ -74,7 +74,7 @@ describe('玄関の持ち帰りの区画（配線）', () => {
     act(() => socket().deliver(BOX));
     const item = screen.getAllByRole('listitem').find((li) => li.className.includes('hub-takeaway-item'))!;
 
-    fireEvent.click(within(item).getByRole('button', { name: '外す' }));
+    fireEvent.click(within(item).getByRole('button', { name: 'Planning Pokerの見積もりの記録を外す' }));
 
     expect(sentRemoves()).toEqual([{ command: 'takeaway.remove', tool: 'poker', slot: 'estimates' }]);
   });
@@ -85,7 +85,7 @@ describe('玄関の持ち帰りの区画（配線）', () => {
     act(() => socket().drop());
     const item = screen.getAllByRole('listitem').find((li) => li.className.includes('hub-takeaway-item'))!;
 
-    fireEvent.click(within(item).getByRole('button', { name: '外す' }));
+    fireEvent.click(within(item).getByRole('button', { name: 'Planning Pokerの見積もりの記録を外す' }));
 
     expect(sentRemoves()).toEqual([]);
     expect(screen.getByText('接続し直しています。もう一度押してください。')).toBeInTheDocument();

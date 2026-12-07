@@ -11,26 +11,51 @@
 .hub-takeaway-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* 項目は格子で並べる。右の「外す」は、狭くても広くても項目の右端の同じ列（折り返しで次の行の左へ落ちない）。
+   狭いときは、左の列に「道具の名前・見出し・時刻」を縦に積み、見出しだけが折り返してよい。
+   項目どうしは区切りの線で分ける（玄関の参加者の一覧と同じ作法）ので、どの「外す」がどの節のものか読み違えない。 */
 .hub-takeaway-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'tool remove'
+    'label remove'
+    'time remove';
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-3) 0;
+}
+.hub-takeaway-item + .hub-takeaway-item {
+  border-top: 1px solid var(--line);
 }
 .hub-takeaway-tool {
+  grid-area: tool;
   font-weight: 700;
 }
 .hub-takeaway-label {
-  flex: 1 1 10rem;
+  grid-area: label;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .hub-takeaway-time {
+  grid-area: time;
   margin: 0;
+}
+.hub-takeaway-item > .ui-button {
+  grid-area: remove;
+}
+/* 広いときは 1 行（道具の名前・見出し・時刻・外す）。列の幅を固定して、項目どうしで縦に揃える。 */
+@media (width >= 40rem) {
+  .hub-takeaway-item {
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) 4rem auto;
+    grid-template-areas: 'tool label time remove';
+    column-gap: var(--space-3);
+  }
 }
 .hub-takeaway-area {
   min-height: 12rem;

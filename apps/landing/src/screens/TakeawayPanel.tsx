@@ -27,6 +27,12 @@ export const TAKEAWAY_PANEL_TEXT = {
   pending: (n: number): string => `まだ持ち帰っていないもの: ${n} 件`,
 } as const;
 
+/**
+ * 「外す」ボタンの読み上げ名（節ごと）。見えている字「外す」を含む（WCAG の「ラベルを名前に含める」）。
+ * 画面には出ないので、書体の層の検査の外（`TAKEAWAY_PANEL_TEXT` に入れない）。
+ */
+export const removeButtonLabel = (toolName: string, label: string): string => `${toolName}の${label}を${TAKEAWAY_PANEL_TEXT.remove}`;
+
 /** 題の最大の字数。 */
 const MAX_TITLE = 60;
 
@@ -52,6 +58,8 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
   const [title, setTitle] = useState('');
   const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
   const [removeError, setRemoveError] = useState(false);
+  /** 「まとめてコピー」を押した回数。失敗が続いても、読み上げの中身を付け直して 2 回目も読ませる。 */
+  const [copyPresses, setCopyPresses] = useState(0);
   const headingId = useId();
   const titleId = useId();
   const areaId = useId();
@@ -92,7 +100,13 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
                 <span className="hub-takeaway-tool">{toolNameOf(s.tool) ?? s.tool}</span>
                 <span className="hub-takeaway-label">{sectionLabel(s, toolNameOf)}</span>
                 <span className="hub-takeaway-time ui-note">{formatDateTime(s.putAt, tzOffsetMin()).slice(11)}</span>
-                <button type="button" className="ui-button ui-button--quiet" onClick={() => remove(s.tool, s.slot)}>
+                {/* 見えている字は「外す」のまま。読み上げ名は節ごとに分ける（一覧の外へ出ても、どの節のものか分かる） */}
+                <button
+                  type="button"
+                  className="ui-button ui-button--quiet"
+                  aria-label={removeButtonLabel(toolNameOf(s.tool) ?? s.tool, sectionLabel(s, toolNameOf))}
+                  onClick={() => remove(s.tool, s.slot)}
+                >
                   {TAKEAWAY_PANEL_TEXT.remove}
                 </button>
               </li>
@@ -118,7 +132,15 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
         onChange={(e) => setTitle(e.target.value)}
       />
       <div className="ui-actions">
-        <button type="button" className="ui-button ui-button--secondary" disabled={empty} onClick={() => void copy.copy()}>
+        <button
+          type="button"
+          className="ui-button ui-button--secondary"
+          disabled={empty}
+          onClick={() => {
+            setCopyPresses((n) => n + 1);
+            void copy.copy();
+          }}
+        >
           {TAKEAWAY_PANEL_TEXT.copy}
         </button>
         <button type="button" className="ui-button ui-button--secondary" disabled={empty} onClick={save}>
@@ -128,7 +150,16 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
       <p className="ui-note" aria-live="polite" aria-atomic="true">
         {TAKEAWAY_PANEL_TEXT.pending(pendingCount(sections, taken))}
       </p>
-      {copy.state === 'failed' && <p className="ui-note ui-note--error">{TAKEAWAY_PANEL_TEXT.copyFailed}</p>}
+      {/* コピーの失敗は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
+          見える文は読み上げから隠す（二重に読まれない）。押すたびに中身を付け直す */}
+      <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
+        {copy.state === 'failed' ? <span key={copyPresses}>{TAKEAWAY_PANEL_TEXT.copyFailed}</span> : null}
+      </p>
+      {copy.state === 'failed' && (
+        <p className="ui-note ui-note--error" aria-hidden="true">
+          {TAKEAWAY_PANEL_TEXT.copyFailed}
+        </p>
+      )}
       <label className="hub-field" htmlFor={areaId}>
         <span className="hub-label">{TAKEAWAY_PANEL_TEXT.areaLabel}</span>
       </label>
