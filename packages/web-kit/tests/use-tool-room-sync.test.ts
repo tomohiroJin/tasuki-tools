@@ -336,8 +336,9 @@ describe('useToolRoomSync の持ち帰り（#741）', () => {
         syncUrl: (location) => `ws://${location.host}/ws?tool=x`,
         parseCall,
         parse: (raw) => {
+          // 道具の契約は受け取りを知らない（渡ってきたら契約外として捨てる＝同期が古い印が立つ）
           const value = JSON.parse(raw) as { type?: unknown };
-          return typeof value.type === 'string' ? (value as Frame) : null;
+          return value.type === 'room.joined' || value.type === 'state' || value.type === 'error' ? (value as Frame) : null;
         },
         onFrame: (frame, handlers) => {
           if (frame.type === 'state') states.push(frame.value);
