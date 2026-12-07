@@ -1,0 +1,29 @@
+import { MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from "./limits.js";
+import type { VoteErrorCode } from "./schemas.js";
+
+/**
+ * 投票の接続へ返すエラーの文言（#573）。
+ *
+ * **画面に出す文なので、書体の常用の層（base）に収める**（`tests/error-messages.test.ts` が守る）。
+ * 共通のコードは同期サーバーの正本（`apps/tasuki-sync/src/application/connection-errors.ts`）と同じ文にする。
+ * 全コードの文言を `Record` で必須にして、コードを足したときの漏れを型で止める。
+ */
+const VOTE_ERROR_MESSAGES: Record<VoteErrorCode, string> = {
+  INVALID_JSON: "JSON の形式が不正です",
+  INVALID_COMMAND: "コマンドの形式が不正です",
+  NOT_IN_ROOM: "ルームに参加していません",
+  RATE_LIMITED: "しばらく待ってから操作してください",
+  MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
+  INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
+  // 「締」「文」は base 層に無いので使わない（締め切る → 終える）
+  VOTE_ALREADY_OPEN: "投票中です。終えてから始めてください",
+  VOTE_NO_POLL: "まだ投票が始まっていません",
+  VOTE_CLOSED: "もう投票は終わっています",
+  VOTE_INVALID_QUESTION: `問いは 1〜${MAX_QUESTION_LENGTH} 字で書いてください`,
+  VOTE_INVALID_OPTIONS: `候補は ${MIN_OPTIONS}〜${MAX_OPTIONS} 個、それぞれ 1〜${MAX_OPTION_LENGTH} 字で、同じ候補を重ねずに書いてください`,
+  VOTE_INVALID_CHOICES: "選び方が投票の型に合いません",
+};
+
+export function voteErrorMessageFor(code: VoteErrorCode): string {
+  return VOTE_ERROR_MESSAGES[code];
+}

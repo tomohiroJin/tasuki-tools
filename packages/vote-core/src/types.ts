@@ -1,0 +1,40 @@
+/** 投票の状態の型（#573・設計 §4・計画「文脈の契約」）。 */
+
+export const VISIBILITIES = ["anonymous", "named"] as const;
+/** 見え方。始めるときに決め、始めた後は変えない（既定は匿名。既定は画面が持つ） */
+export type Visibility = (typeof VISIBILITIES)[number];
+
+/** 締め切った時点の在席の写し（凍結） */
+export interface ClosedSeat {
+  readonly id: string;
+  readonly name: string;
+  readonly voted: boolean;
+}
+
+export interface Poll {
+  /** 1 から。新しい投票ごとに +1 */
+  readonly seq: number;
+  /** 前後の空白を落とした問い */
+  readonly question: string;
+  /** 前後の空白を落とした選択肢（2〜10 個・互いに違う） */
+  readonly options: readonly string[];
+  readonly multiple: boolean;
+  readonly visibility: Visibility;
+  /** 始めた時点の、始めた人の名前 */
+  readonly openedByName: string;
+  readonly status: "open" | "closed";
+  /** 参加者 ID → 選んだ添字（昇順・重複なし） */
+  readonly ballots: ReadonlyMap<string, readonly number[]>;
+  /** closed のときだけ。締め切った時点の在席の人（seats の並び） */
+  readonly closedSeats?: readonly ClosedSeat[];
+  /** closed かつ named のときだけ。票を持つ人の ID → 締め切った時点の名前（seats の並び） */
+  readonly closedNames?: ReadonlyMap<string, string>;
+}
+
+export interface VoteState {
+  readonly poll: Poll | null;
+  /** 最後に始めた投票の番号。投票を置き換えても戻らない（古い操作の取り違え防止） */
+  readonly lastSeq: number;
+}
+
+export const INITIAL_VOTE_STATE: VoteState = { poll: null, lastSeq: 0 };
