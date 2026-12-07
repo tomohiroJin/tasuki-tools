@@ -6,6 +6,7 @@
  */
 import { expect, test } from '../fixtures/test';
 import type { Locator, Page } from '@playwright/test';
+import { expectReadable, resolveColors, scanContrast } from '../support/a11y';
 import { chooseCard, createRoom, joinRoom, resultsSection, seatCard, turnRecordingOn } from '../support/poker';
 
 const table = (page: Page) => page.getByRole('region', { name: 'トランプのポーカー' });
@@ -18,8 +19,21 @@ const KEY_TOGGLE = 'キーで操作する';
 const cardKeys = (page: Page) => page.locator('.card-hand [data-key]');
 /** 記録の上の「いま見積もっているもの」の題（記録が入のときだけ出る） */
 const currentTitle = (page: Page) => page.locator('.estimate-item:not(.estimate-item--inline) .estimate-item-title');
-/** 要素の番号（`data-key`）を前から順に */
+/** 要素の番号（`data-key`）を前から順に。属性の値を読むだけで、画面に描かれたかは見ない（描画は {@link paintedKeysOf}） */
 const keysOf = (locator: Locator) => locator.evaluateAll((els) => els.map((el) => el.getAttribute('data-key')));
+/**
+ * 要素の `::after` が**実際に描く内容**（計算値の `content`）を前から順に。
+ * CSS のセレクタを壊すと `none` か `normal` になる。値の形（引用符つきか）は決め打ちせず、呼び側で見る
+ */
+const paintedOf = (locator: Locator) => locator.evaluateAll((els) => els.map((el) => getComputedStyle(el, '::after').content));
+/** 描かれた内容が「何かを描いている」か（`none`・`normal`・空でない）。番号の字を含むことも見る */
+function expectPainted(painted: readonly string[], keys: readonly string[]): void {
+  expect(painted).toHaveLength(keys.length);
+  painted.forEach((content, i) => {
+    expect(['none', 'normal', ''], `::after の content が空: ${content}`).not.toContain(content);
+    expect(content, `番号 ${keys[i]} の字が描かれていない`).toContain(keys[i]!);
+  });
+}
 
 /** 1 人のルームで ☕ → 開く → 再投票 → ☕ → 開くまでをキー（`0`・`v`）で進める（入口・設計 E-2） */
 async function enterByKeys(page: Page): Promise<void> {
@@ -42,8 +56,10 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await expect(currentTitle(page)).toHaveText('見積もり 1');
     await expect(currentTitle(peer)).toHaveText('見積もり 1');
 
-    // 札に位置の番号が見える（1〜9・0）
-    await expect.poll(() => keysOf(cardKeys(page))).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
+    // 札に位置の番号が付く（1〜9・0）。さらに、CSS の `::after` が番号を実際に描いている（属性だけでは描画を保証しない）
+    const estimateKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+    await expect.poll(() => keysOf(cardKeys(page))).toEqual(estimateKeys);
+    expectPainted(await paintedOf(cardKeys(page)), estimateKeys);
 
     // 5 → 5 番目の札（5）が選ばれる。もう 1 人は投票していないので開票されない
     await page.keyboard.press('5');
@@ -91,6 +107,10 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(cardKeys(page)).toHaveCount(0);
+    // 切のときは札の `::after` も何も描かない（10 枚とも `none`）
+    const offPainted = await paintedOf(page.locator('.card-hand .card-face'));
+    expect(offPainted).toHaveLength(10);
+    expect(offPainted.every((content) => content === 'none')).toBe(true);
 
     // フォーカスをボタンから外して 5 を押す。続けてボタンで 8 を出す（1 人なので出た札で開票される）。
     // 5 が効いていたら、先に 5 で開票されて 8 のボタンは押せない。効かなければ 8 だけが出る
@@ -116,8 +136,10 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await createRoom(page, 'kb-table');
     await enterByKeys(page);
     await expect(pickable(page)).toHaveCount(5);
-    // 手のカードに番号が見える
-    await expect.poll(() => keysOf(table(page).locator('[data-key]'))).toEqual(['1', '2', '3', '4', '5']);
+    // 手のカードに番号が付き、`::after` が実際に描いている
+    const handKeys = ['1', '2', '3', '4', '5'];
+    await expect.poll(() => keysOf(table(page).locator('[data-key]'))).toEqual(handKeys);
+    expectPainted(await paintedOf(table(page).locator('[data-key]')), handKeys);
 
     // 1 と 4 を選び（キー）、Enter でチェンジ。1 人なので全員の手がすぐ開く
     await page.keyboard.press('1');
@@ -141,6 +163,31 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await expect(pickable(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
     await expect(pickable(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(table(page)).toBeVisible();
+  });
+
+  test('Given 一覧を開いた / When 見積もりと隠しモードの両方で字の色を測る / Then 注記を含め AA を満たす', async ({ page }) => {
+    await createRoom(page, 'kb-contrast');
+    const [ivoryDim] = await resolveColors(page, ['--ivory-dim']);
+    // 一覧の注記は羅紗（暗い面）の上の弱い字。`--coal-soft` では 2.14:1 だった（羅紗の重なりの先頭は body の `::after`）
+    const noteOnFelt = `${ivoryDim!} on ::after`;
+
+    // 見積もり
+    await page.getByRole('button', { name: KEY_BUTTON }).click();
+    await expect(page.locator('.key-panel-note')).toBeVisible();
+    const estimate = await scanContrast(page, 10);
+    expectReadable(estimate, 8, []);
+    expect([...estimate.pairs].some((p) => p.startsWith(noteOnFelt)), `一覧の注記（${noteOnFelt}）を測っていない`).toBe(true);
+
+    // 隠しモード（一覧を閉じた状態で入り、隠しモード側の一覧を開く）
+    await page.getByRole('button', { name: KEY_BUTTON }).click();
+    // ボタンにフォーカスがあるとキーは効かない。外してから ☕ のキーで入る
+    await page.locator('body').click({ position: { x: 0, y: 0 } });
+    await enterByKeys(page);
+    await page.getByRole('button', { name: KEY_BUTTON }).click();
+    await expect(table(page).locator('.key-panel-note')).toBeVisible();
+    const hidden = await scanContrast(page, 10);
+    expectReadable(hidden, 8, []);
+    expect([...hidden.pairs].some((p) => p.startsWith(noteOnFelt)), `隠しモードの一覧の注記（${noteOnFelt}）を測っていない`).toBe(true);
   });
 
   test('Given ルームに入った直後 / When 隠しモードに入る前 / Then CardTable の塊を取りに行っていない（入った後は取りに行く）', async ({ page }) => {
