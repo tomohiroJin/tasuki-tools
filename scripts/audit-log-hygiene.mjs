@@ -77,6 +77,8 @@ export const SCANNED_PACKAGES = [
   "packages/track-core",
   // ダイスの文脈（#725）。
   "packages/dice-core",
+  // 投票の文脈（#573）。
+  "packages/vote-core",
   "packages/protocol",
   "packages/rate-limit",
   "packages/room-core",

@@ -94,6 +94,8 @@ export const DOMAIN_PACKAGES = [
   "packages/track-core",
   // ダイスの文脈（#725）。時計と乱数は引数で受ける。
   "packages/dice-core",
+  // 投票の文脈（#573）。時計も乱数も使わない。
+  "packages/vote-core",
   "packages/timer-core",
   // #91 PR 3 で新設。純粋な関数のみ（Date.now() や Math.random() を置いたら赤になるべき）。
   "packages/markdown",

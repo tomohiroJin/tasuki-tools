@@ -124,6 +124,8 @@ export const SCANNED_PACKAGES = [
   { pkg: "packages/track-core", src: "src", test: "tests", entry: "index.ts" },
   // ダイスの文脈（#725）。9 つ目の境界づけられた文脈。
   { pkg: "packages/dice-core", src: "src", test: "tests", entry: "index.ts" },
+  // 投票の文脈（#573）。10 個目の境界づけられた文脈。
+  { pkg: "packages/vote-core", src: "src", test: "tests", entry: "index.ts" },
   { pkg: "packages/rate-limit", src: "src", test: "tests", entry: "index.ts" },
   // #95 S5a で新設（同期クライアントの接続部分・D18）。
   { pkg: "packages/sync-client", src: "src", test: "tests", entry: "index.ts" },

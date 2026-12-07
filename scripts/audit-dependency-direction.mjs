@@ -113,6 +113,8 @@ export const ALLOWED = {
   "packages/track-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
   // ダイスの文脈（#725）。製品コードは **@tasuki/* に依存しない**（他の文脈にも依存しない。試験だけが @tasuki/test-css を読む・決まり 5）。
   "packages/dice-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
+  // 投票の文脈（#573）。製品コードは **@tasuki/* に依存しない**（room-core を含む他の文脈にも依存しない。試験だけが @tasuki/test-css を読む・決まり 5）。
+  "packages/vote-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
   // 同期クライアントの接続部分（#95 S5a・D18）。**@tasuki/* に依存しない** ——
   // ツールの語彙を持たないことが、4 つの web アプリから使える条件である。
   "packages/sync-client": [],
