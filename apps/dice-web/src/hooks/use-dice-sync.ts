@@ -16,11 +16,12 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import type { DiceCommand, DiceView, RollSpec } from '@tasuki/dice-core';
-import type { DepartureReason, RoomCall } from '@tasuki/room-core';
+import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki/room-core';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
-import { parseDiceRoomCall, parseDiceWebMessage } from '../server-message';
+import { parseDiceRoomCall, parseDiceTakeawayReceipt, parseDiceWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function diceSyncUrl(location: { protocol: string; host: string }): string {
@@ -62,6 +63,8 @@ export interface DiceSync {
   /** 呼びかけの知らせ（最新の 1 つ・#677）。無ければ null */
   readonly call: RoomCall | null;
   dismissCall(): void;
+  /** 持ち帰りに入れる口（#741） */
+  readonly takeaway: TakeawayPort;
   /** 振る。`secret` が真なら伏せて振る */
   roll(spec: RollSpec, secret: boolean): void;
   /** 自分の伏せた振りを公開する（`dice.reveal`）。止まっていない振り・他人の振りはサーバーが拒む */
@@ -80,6 +83,7 @@ export function useDiceSync(roomCode: string): DiceSync {
     roomCode,
     syncUrl: diceSyncUrl,
     parseCall: parseDiceRoomCall,
+    takeaway: { encode: takeawayPutCommand, parseReceipt: parseDiceTakeawayReceipt },
     parse: parseDiceWebMessage,
     texts: TEXTS,
     onFrame: (msg, handlers) => {
@@ -158,6 +162,7 @@ export function useDiceSync(roomCode: string): DiceSync {
       clearError: room.clearError,
       call: room.call,
       dismissCall: room.dismissCall,
+      takeaway: room.takeaway,
       roll,
       reveal,
     }),

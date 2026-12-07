@@ -11,7 +11,7 @@
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
 import { DiceFrameSchema, type DiceView } from '@tasuki/dice-core';
-import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
+import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { TopicFrameSchema, type TopicState } from '@tasuki/topic-core';
 
 export type DiceWebMessage = { type: 'topic'; state: TopicState } | { type: 'dice'; state: DiceView } | HubServerMsg;
@@ -32,4 +32,10 @@ export function parseDiceWebMessage(raw: string): DiceWebMessage | null {
 export function parseDiceRoomCall(raw: string): RoomCall | null {
   const parsed = parseBoundaryMessage(RoomCallFrameSchema, raw);
   return parsed.isOk() ? parsed.value.call : null;
+}
+
+/** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+export function parseDiceTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+  const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+  return parsed.isOk() ? parsed.value : null;
 }

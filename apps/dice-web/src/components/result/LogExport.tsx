@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../../copy-result';
 import { downloadTextFile } from '../../platform/download';
 import { localTzOffsetMin } from '../../platform/timezone';
@@ -22,7 +23,7 @@ function signatureOf(rows: readonly ExportRow[]): string {
   return JSON.stringify(rows);
 }
 
-export function LogExport({ rows }: { rows: readonly ExportRow[] }) {
+export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; takeaway?: TakeawayPort | undefined }) {
   const signature = signatureOf(rows);
   const [stamp, setStamp] = useState(() => ({ signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() }));
   // 出す行が変わったら、文の見出しの時刻を取り直す（描き直しだけでは取り直さない）
@@ -69,6 +70,7 @@ export function LogExport({ rows }: { rows: readonly ExportRow[] }) {
       <p role="status" className="ui-note dice-log-export-status">
         {last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : ''}
       </p>
+      {takeaway && <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />}
       {manualOpen && (
         <textarea
           aria-label={COPY_MANUAL_FIELD}
