@@ -6,7 +6,7 @@
  */
 import { expect, test } from '../fixtures/test';
 import type { Locator, Page } from '@playwright/test';
-import { createRoom, joinRoom, resultsSection, turnRecordingOn } from '../support/poker';
+import { chooseCard, createRoom, joinRoom, resultsSection, seatCard, turnRecordingOn } from '../support/poker';
 
 const table = (page: Page) => page.getByRole('region', { name: 'トランプのポーカー' });
 const pickable = (page: Page) => table(page).getByRole('group', { name: 'あなたの手' }).getByRole('button');
@@ -16,6 +16,8 @@ const KEY_TOGGLE = 'キーで操作する';
 
 /** 札の番号を持つ要素（番号は `data-key` 属性で、CSS の疑似要素が描く。札の textContent には入れない） */
 const cardKeys = (page: Page) => page.locator('.card-hand [data-key]');
+/** 記録の上の「いま見積もっているもの」の題（記録が入のときだけ出る） */
+const currentTitle = (page: Page) => page.locator('.estimate-item:not(.estimate-item--inline) .estimate-item-title');
 /** 要素の番号（`data-key`）を前から順に */
 const keysOf = (locator: Locator) => locator.evaluateAll((els) => els.map((el) => el.getAttribute('data-key')));
 
@@ -35,6 +37,10 @@ test.describe('poker のキーボードの近道（#743）', () => {
     const peer = (await openPeer('kb-b')).page;
     await joinRoom(peer, roomUrl, 'kb-b');
     await expect(page.getByRole('heading', { name: '参加者（2人）' })).toBeVisible();
+    // 記録を入にする。いま見積もっているものの題（見積もり N）で、再投票（v）と次のアイテムへ（n）を見分ける
+    await turnRecordingOn(page);
+    await expect(currentTitle(page)).toHaveText('見積もり 1');
+    await expect(currentTitle(peer)).toHaveText('見積もり 1');
 
     // 札に位置の番号が見える（1〜9・0）
     await expect.poll(() => keysOf(cardKeys(page))).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
@@ -48,18 +54,21 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await expect(resultsSection(page)).toBeVisible();
     await expect(resultsSection(peer)).toBeVisible();
 
-    // v → 投票中に戻る
+    // v → 投票中に戻る。再投票なので、アイテムは同じ「見積もり 1」のまま
     await page.keyboard.press('v');
     await expect(page.getByRole('button', { name: '票を公開する' })).toBeVisible();
     await expect(resultsSection(page)).toHaveCount(0);
+    await expect(currentTitle(page)).toHaveText('見積もり 1');
 
-    // もう一度 5・r の後に n → 次のアイテム（投票中）
+    // もう一度 5・r の後に n → 次のアイテム（投票中）。アイテムが「見積もり 2」へ進む（v では進まない）
     await page.keyboard.press('5');
     await page.keyboard.press('r');
     await expect(resultsSection(page)).toBeVisible();
     await page.keyboard.press('n');
     await expect(page.getByRole('button', { name: '票を公開する' })).toBeVisible();
     await expect(resultsSection(page)).toHaveCount(0);
+    await expect(currentTitle(page)).toHaveText('見積もり 2');
+    await expect(currentTitle(peer)).toHaveText('見積もり 2');
   });
 
   test('Given 記録が入でアイテム名を入力中 / When r を打つ / Then 公開されず、欄に r が入る', async ({ page }) => {
@@ -83,19 +92,24 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(cardKeys(page)).toHaveCount(0);
 
-    // フォーカスをボタンから外して 5 を押す。札は出ない（1 人なので出ていたら開票される）
+    // フォーカスをボタンから外して 5 を押す。続けてボタンで 8 を出す（1 人なので出た札で開票される）。
+    // 5 が効いていたら、先に 5 で開票されて 8 のボタンは押せない。効かなければ 8 だけが出る
     await page.locator('body').click({ position: { x: 0, y: 0 } });
     await page.keyboard.press('5');
-    await expect(card(page, '5')).toHaveAttribute('aria-pressed', 'false');
-    await expect(resultsSection(page)).toHaveCount(0);
+    await chooseCard(page, '8');
+    await expect(resultsSection(page)).toBeVisible();
+    await expect(seatCard(page, 'kb-off')).toHaveAccessibleName('8');
 
-    // 再読み込み後も切のまま
+    // 再投票（ボタン）して再読み込み。切のまま（番号も無い）。同じく 5 を押してからボタンで 13 を出す
+    await page.getByRole('button', { name: '再投票' }).click();
+    await expect(page.getByRole('button', { name: '票を公開する' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'プランニングポーカー' })).toBeVisible();
     await expect(cardKeys(page)).toHaveCount(0);
     await page.keyboard.press('5');
-    await expect(card(page, '5')).toHaveAttribute('aria-pressed', 'false');
-    await expect(resultsSection(page)).toHaveCount(0);
+    await chooseCard(page, '13');
+    await expect(resultsSection(page)).toBeVisible();
+    await expect(seatCard(page, 'kb-off')).toHaveAccessibleName('13');
   });
 
   test('Given ☕ で隠しモードに入る / When 1・4・Enter・A をキーで押す / Then チェンジ・もう一度が進み、Escape を押しても閉じない', async ({ page }) => {
@@ -118,8 +132,14 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await expect(table(page).getByText('全員の手が開きました')).toHaveCount(0);
     await expect(pickable(page)).toHaveCount(5);
 
-    // Escape では見積もりに戻らない（閉じるのはボタンだけ）
+    // Escape では見積もりに戻らない（閉じるのはボタンだけ）。先に数字が効くことを取り、
+    // Escape の後にも数字が効き（テーブルが残っている）、先の選びも残っていることを見る
+    await page.keyboard.press('2');
+    await expect(pickable(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
+    await page.keyboard.press('3');
+    await expect(pickable(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await expect(pickable(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(table(page)).toBeVisible();
   });
 
