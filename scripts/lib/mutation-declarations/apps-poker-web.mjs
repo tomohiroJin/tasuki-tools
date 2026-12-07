@@ -1190,4 +1190,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/estimate-keys.test.ts"],
     note: RESERVED_4100_4149 + " " + "#743。隠しモードで数字や R を押すと、見積もりの札や公開の操作も一緒に送られる。",
   },
+  {
+    id: 4111,
+    label: "覚えた切を読まず、いつも入にする",
+    patch: "m4111-poker-keyboard-pref-ignores-off.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/keyboard-pref.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。キーボード操作を切にしても、開き直すと入に戻る。",
+  },
+  {
+    id: 4112,
+    label: "読めない保存を上書きする",
+    patch: "m4112-poker-keyboard-pref-overwrites-unreadable.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/keyboard-pref.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。先の版が書いた保存を、古い版の画面が壊す。",
+  },
 ];
