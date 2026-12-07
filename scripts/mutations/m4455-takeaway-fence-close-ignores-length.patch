@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index 62e71a43..e1242822 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -102,7 +102,7 @@ export function closeOpenFence(markdown: string): string {
+       const fence = m[1]!;
+       if (fence.startsWith('`') && m[2]!.includes('`')) continue;
+       open = { char: fence[0]!, length: fence.length };
+-    } else if (m !== null && m[1]!.startsWith(open.char) && m[1]!.length >= open.length && m[2]!.trim() === '') {
++    } else if (m !== null && m[1]!.startsWith(open.char) && m[2]!.trim() === '') {
+       open = null;
+     }
+   }
