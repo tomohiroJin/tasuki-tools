@@ -7,11 +7,18 @@
    **全面を覆う画面**（agenda の映す表示・timer の休憩・うちわけの映す画面）は、根の要素に
    `data-hides-site-footer` を付け、フッターごと隠す規則を**その 3 つのアプリの CSS が持つ**
    （`:root:has(...)` は部品層に書けない。覆いの裏のリンクに Tab が届かないようにする）。
+
+   **高さ（`--site-footer-block-size`）**: 1 行のとき、上の余白（`margin-block-start`）＋ 上下の詰め＋リンクの当たり
+   ＝ 0.5 + 0.25 × 2 + 2.75 = 3.75rem。この値は `.ui-page` が 64rem 以上で下の余白から差し引く（`layout.css`）ので、
+   画面の高さに収める約束のある画面（poker・お題ツール）は、フッターが増えてもページが画面より高くならない。ここを変えたらトークンも変える
+   （`packages/ui/tests/site-footer.test.mjs` が合計を見る）。
+   リンクは `ul` に入れず、素の `a` を並べる（`listitem` を数える画面の検査・読み上げの数に、フッターの 4 件を混ぜない）。
    ============================================================ */
 
 .ui-site-footer {
   box-sizing: border-box;
   inline-size: 100%;
+  margin-block-start: var(--space-2);
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
   font-size: var(--font-size-sm);
@@ -19,20 +26,21 @@
   color: var(--ivory-dim);
 }
 
-.ui-site-footer ul {
+.ui-site-footer nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  /* 折り返したとき、行どうしを 8px 空ける（隣り合うブロックの間の下限は 4px） */
+  gap: var(--space-2) var(--space-4);
 }
 
 .ui-site-footer a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* 当たりは縦も横も 44px 以上。短い字（「使い方」は約 39px）は幅が足りなくなる */
   min-block-size: var(--tap-target);
+  min-inline-size: var(--tap-target);
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.2em;

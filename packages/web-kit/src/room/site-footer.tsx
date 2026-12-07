@@ -20,20 +20,17 @@ export function SiteFooter({ newTab = false, current }: SiteFooterProps) {
   return (
     <footer className="ui-site-footer">
       <nav aria-label={SITE_FOOTER_TEXT.navLabel}>
-        <ul>
-          {SITE_PAGES.map((page) => (
-            <li key={page.id}>
-              <a
-                href={page.href}
-                {...(newTab ? { target: '_blank', rel: 'noopener' } : {})}
-                {...(current === page.id ? { 'aria-current': 'page' as const } : {})}
-              >
-                {page.title}
-                {newTab ? <span className="ui-visually-hidden">{SITE_FOOTER_TEXT.newTabNote}</span> : null}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {SITE_PAGES.map((page) => (
+          <a
+            key={page.id}
+            href={page.href}
+            {...(newTab ? { target: '_blank', rel: 'noopener' } : {})}
+            {...(current === page.id ? { 'aria-current': 'page' as const } : {})}
+          >
+            {page.title}
+            {newTab ? <span className="ui-visually-hidden">{SITE_FOOTER_TEXT.newTabNote}</span> : null}
+          </a>
+        ))}
       </nav>
     </footer>
   );

@@ -17,6 +17,12 @@ describe('SiteFooter', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual(SITE_PAGES.map((p) => p.href));
   });
 
+  it('Given 既定のフッター / When 描く / Then 箇条書き（list・listitem）を作らない（画面の listitem の数に 4 件を混ぜない）', () => {
+    render(<SiteFooter />);
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(screen.queryAllByRole('list')).toHaveLength(0);
+  });
+
   it('Given newTab / When 描く / Then 4 つのリンクが target=_blank・rel に noopener を持ち、名前に「（新しいタブで開きます）」を含む', () => {
     render(<SiteFooter newTab />);
     const links = within(screen.getByRole('contentinfo')).getAllByRole('link');

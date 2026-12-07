@@ -498,4 +498,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site-footer.test.tsx"],
     note: RESERVED_4380_4439 + " " + "#738。説明のページで、いま読んでいるページが読み上げに伝わらない。",
   },
+  {
+    id: 4403,
+    label: "SiteFooter のリンクを ul で包む（画面の list・listitem の数にフッターが混ざる）",
+    patch: "m4403-site-footer-links-in-a-list.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。agenda の記録の画面などが `getByRole('listitem')` で件数を数える。フッターが listitem を 4 件足すと、既存の検査が赤になる。",
+  },
 ];

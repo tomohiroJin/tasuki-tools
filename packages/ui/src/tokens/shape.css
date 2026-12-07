@@ -30,11 +30,15 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.35);
   --shadow-popover: 0 10px 15px rgba(0, 0, 0, 0.45);
   --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.5); /* 計器パネルの落ち影（timer） */
-  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.6); /* 確認ダイアログの落ち影（timer） */
-  --shadow-crown: drop-shadow(0 1px 2px #0000001a) drop-shadow(0 1px 1px #0000000f); /* 王冠の落ち影（timer・filter の値。Tailwind の drop-shadow の写し） */
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.6); /* 確認ダイアログの落ち影（timer） */  --shadow-crown: drop-shadow(0 1px 2px #0000001a) drop-shadow(0 1px 1px #0000000f); /* 王冠の落ち影（timer・filter の値。Tailwind の drop-shadow の写し） */
   --shadow-chip: 0 2px 5px rgba(0, 0, 0, 0.45); /* 小さな札（poker の伏せた席のカード） */
   --shadow-lift-near: 0 2px 3px rgba(0, 0, 0, 0.3); /* 持ち上げた札の足元の影 */
   --shadow-lift-far: 0 14px 24px rgba(0, 0, 0, 0.45); /* 持ち上げた札の遠い影 */
   --shadow-button: 0 6px 14px rgba(0, 0, 0, 0.35); /* ボタンの落ち影 */
   --shadow-button-pressed: 0 3px 8px rgba(0, 0, 0, 0.35); /* 押し込んだボタンの落ち影 */
+
+  /* サイトのフッター（`.ui-site-footer`・#738）が 1 行のときの高さ ＝ 上の余白 0.5 ＋ 上下の詰め 0.25×2 ＋ リンクの当たり 2.75（rem）。
+   * 64rem 以上では、器（`.ui-page`）が下の余白（4rem）からこの高さを引く。フッターが下の余白に収まるので、画面の高さに収める約束のある画面は、
+   * ページが伸びない（`site-footer.css`・`layout.css`）。 */
+  --site-footer-block-size: 3.75rem;
 }
