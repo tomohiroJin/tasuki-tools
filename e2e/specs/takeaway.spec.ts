@@ -228,6 +228,43 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await expect(items(hub).nth(0).locator('.hub-takeaway-tool')).toHaveText('Planning Poker');
   });
 
+  test('Given 8 件が並ぶ一覧 / When 幅 320〜1280 の 7 通りで測る / Then 見出しの箱は 120px 以上で 1 件の高さは 160px 以下・「外す」の左端が揃い・横にはみ出さない（#741 の 4 回目・V1）', async ({ page, openPeer }) => {
+    const { hub } = await fillBox(page, openPeer, 'tk-8');
+    await expect(items(hub)).toHaveCount(2);
+    // 実在の 2 件を写して 8 件にする（節を 8 つ入れるには 8 つの道具の操作が要る。測るのは並び方なので、写しで足りる）。
+    // 見出しは、実際に出うる長さの上のほう（30 字）にして、折り返しを含めて測る
+    await hub.evaluate(() => {
+      const list = document.querySelector('.hub-takeaway-list');
+      const first = list?.querySelector('.hub-takeaway-item');
+      if (!list || !first) throw new Error('一覧が無い');
+      for (let i = 0; i < 6; i += 1) {
+        const copy = first.cloneNode(true) as HTMLElement;
+        const label = copy.querySelector('.hub-takeaway-label');
+        if (label) label.textContent = `長い見出しの試験${i}・あいうえおかきくけこさしすせそたちつてと`;
+        list.appendChild(copy);
+      }
+    });
+    await expect(items(hub)).toHaveCount(8);
+
+    for (const width of [320, 390, 640, 768, 900, 1023, 1280]) {
+      await hub.setViewportSize({ width, height: 900 });
+      const m = await hub.evaluate(() =>
+        [...document.querySelectorAll('.hub-takeaway-item')].map((li) => {
+          const label = li.querySelector('.hub-takeaway-label')!.getBoundingClientRect();
+          const remove = li.querySelector('button')!.getBoundingClientRect();
+          return { label: label.width, height: li.getBoundingClientRect().height, removeLeft: remove.left, overRight: remove.right - li.getBoundingClientRect().right };
+        }),
+      );
+      const overflow = await hub.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const lefts = m.map((r) => r.removeLeft);
+      expect(Math.min(...m.map((r) => r.label)), `幅 ${width}: 見出しの箱の幅`).toBeGreaterThanOrEqual(120);
+      expect(Math.max(...m.map((r) => r.height)), `幅 ${width}: 1 件の高さ`).toBeLessThanOrEqual(160);
+      expect(Math.max(...lefts) - Math.min(...lefts), `幅 ${width}: 「外す」の左端の揃い`).toBeLessThanOrEqual(1);
+      expect(Math.max(...m.map((r) => r.overRight)), `幅 ${width}: 「外す」が項目の右に出ない`).toBeLessThanOrEqual(1);
+      expect(overflow, `幅 ${width}: 横のはみ出し`).toBeLessThanOrEqual(0);
+    }
+  });
+
   test('Given 節の中に <img src=x onerror=…> を含む poker のアイテム名 / When 入れる / Then 玄関に img 要素が無く、欄に字のまま出る', async ({ page, openPeer }) => {
     const { hub } = await fillBox(page, openPeer, 'tk-6', '<img src=x onerror=alert(1)>');
     await expect(items(hub)).toHaveCount(2);

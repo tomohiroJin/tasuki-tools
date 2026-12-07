@@ -240,8 +240,11 @@ describe('区画「持ち帰り」の一覧の CSS（U4）', () => {
     expect(rule('.hub-takeaway-item > .ui-button')).toMatch(/grid-area:\s*remove/);
   });
 
-  it('Given 広い幅の規則 / When 読む / Then 道具・見出し・時刻・外すを 1 行の固定の列に並べる', () => {
-    expect(css).toMatch(/@media \(width >= 40rem\)\s*\{[\s\S]*'tool label time remove'[\s\S]*\}/);
+  it('Given CSS 全体 / When 読む / Then 区画の中の列を画面の幅のメディアクエリで変えない（区画の幅は段組みで決まり、4 列にすると見出しの列が潰れる・#741 の 4 回目）', () => {
+    expect(css).not.toMatch(/@media/);
+    expect(css).not.toMatch(/'tool label time remove'/);
+    // 見出しの列は 0 まで縮められるが、「外す」の列だけが固定の幅（auto）
+    expect(rule('.hub-takeaway-item')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
   });
 
   it('Given 項目どうし / When 読む / Then 区切りの線で分ける（間の差だけにしない）', () => {

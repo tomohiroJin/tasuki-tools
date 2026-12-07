@@ -13,6 +13,7 @@ import {
   RESERVED_4010_4029,
   RESERVED_4230_4319,
   RESERVED_4440_4459,
+  RESERVED_4460_4479,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
 } from "./reservations.mjs";
@@ -1007,5 +1008,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/takeaway-panel.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U6）。コピーの失敗が読み上げで知らされない（役割 status・alert は既存の E2E が数を前提にするので使えない）。",
+  },
+  {
+    id: 4460,
+    label: "持ち帰りの項目を、画面の幅が 40rem 以上なら 4 列にする（見出しの列が区画の幅で潰れる）",
+    patch: "m4460-takeaway-item-four-columns-by-viewport.patch",
+    pkg: "apps/landing",
+    tests: ["tests/takeaway-panel.test.tsx"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V1）。区画の幅は画面の幅でなく玄関の段組みで決まる（画面 640px で区画 286px）ので、見出しの列が 0px に潰れて 1 字ずつ縦に並ぶ。実画面の測りは E2E（`takeaway.spec.ts`）。",
   },
 ];
