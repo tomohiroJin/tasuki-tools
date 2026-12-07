@@ -67,7 +67,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
             場のお題 → 書く・作る。64rem 以上では -side-end で右の列へ、画面に留まる。 */}
         <div className="ui-workspace ui-workspace--reader ui-workspace--side-end">
           <div className="ui-workspace-side">
-            <CurrentTopic state={sync.topicState} enabled={enabled} draft={draft} onCopyToDraft={(topic) => setFillRequest({ ...topic })} onClear={sync.clearTopic} />
+            <CurrentTopic state={sync.topicState} enabled={enabled} draft={draft} onCopyToDraft={(topic) => setFillRequest({ ...topic })} onClear={sync.clearTopic} takeaway={sync.takeaway} />
           </div>
           <div className="ui-workspace-main topic-tools">
             {/* 書くが主役。作るはその下のたためる欄（最初はたたむ）。#313 構成案 1 は作るが先だったが、

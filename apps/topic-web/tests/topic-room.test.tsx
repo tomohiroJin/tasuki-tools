@@ -45,6 +45,8 @@ function enterWith(state: object = IDLE_STATE): void {
 
 const lastSent = () => latestSocket().sentJson().at(-1);
 const setButton = () => screen.getByRole('button', { name: copy.SET_BUTTON });
+/** 中身のある知らせ。持ち帰りに入れる（#741）の知らせは、押すまで空のまま `role="status"` で置かれるので数えない */
+const notices = (): HTMLElement[] => screen.queryAllByRole('status').filter((n) => n.textContent !== '');
 
 /**
  * @requirements #91 E10 spec §5.4
@@ -80,14 +82,14 @@ describe('場のお題', () => {
     enterWith({ ...IDLE_STATE, topic: FIZZ });
     // Then
     expect(screen.getByRole('region', { name: copy.READER_HEADING })).toHaveAttribute('aria-busy', 'false');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(notices()).toEqual([]);
     expect(screen.queryByText(copy.GENERATING_TEXT)).toBeNull();
   });
 
   it('Given 生成していない・解錠済み / When 画面を見る / Then 知らせは無く、見えている「作っています…」も無い（幅のために隠した文言は数えない）', () => {
     enterWith({ ...IDLE_STATE, topic: FIZZ, aiUnlocked: true });
     expect(screen.getByRole('region', { name: copy.READER_HEADING })).toHaveAttribute('aria-busy', 'false');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(notices()).toEqual([]);
     const visible = screen.queryAllByText(copy.GENERATING_TEXT).filter((n) => n.getAttribute('aria-hidden') !== 'true');
     expect(visible).toEqual([]);
   });
@@ -100,7 +102,7 @@ describe('場のお題', () => {
     fireEvent.click(screen.getByRole('tab', { name: copy.TAB_CURRENT }));
     // Then: 知らせ（role="status"）は 1 つだけ（ボタンの文言は知らせではない）
     expect(screen.getByRole('region', { name: copy.READER_HEADING })).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getAllByRole('status').map((n) => n.textContent)).toEqual([copy.GENERATING_TEXT]);
+    expect(notices().map((n) => n.textContent)).toEqual([copy.GENERATING_TEXT]);
     // 自分で書いたお題へ切り替える道は残す（押すと進行中の生成をサーバーが中断する・E11）
     expect(setButton()).toBeEnabled();
     expect(screen.getByRole('button', { name: copy.CLEAR_BUTTON })).toBeEnabled();
@@ -213,7 +215,8 @@ describe('場のお題', () => {
     // When: 画面を見る（`aria-busy` の内容変化は支援技術が busy の間は無視してよい・レビュー指摘）
     enterWith({ ...IDLE_STATE, generating: true, topic: FIZZ });
     // Then
-    expect(screen.getByRole('status').closest('[aria-busy="true"]')).toBeNull();
+    expect(notices()).toHaveLength(1);
+    expect(notices()[0]!.closest('[aria-busy="true"]')).toBeNull();
   });
 
   it('Given 定型に落ちた / When 画面を見る / Then 定型にしたと伝える', () => {
@@ -407,7 +410,8 @@ describe('書く', () => {
     // Then: DOM の順が左から右の順（下書きにコピーは `.ui-actions-start` の中で左端に離れる）
     expect(foot).toBe(within(reader).getByRole('button', { name: copy.CLEAR_BUTTON }).closest('.ui-actions'));
     const buttons = within(foot as HTMLElement).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual([copy.COPY_TO_DRAFT_BUTTON, copy.CLEAR_BUTTON]);
+    // 持ち帰りに入れる（#741）は下書きにコピーの隣（左の群の中）に並ぶ
+    expect(buttons.map((b) => b.textContent)).toEqual([copy.COPY_TO_DRAFT_BUTTON, '持ち帰りに入れる', copy.CLEAR_BUTTON]);
   });
 
   it('Given 下書きのタブ / When 下端を見る / Then 添え書きだけが出て、下書きにコピーも場から下げるも無い', () => {

@@ -15,6 +15,8 @@ import {
   TAB_DRAFT,
 } from '../copy';
 import { Markdown, useReaderDrawer } from '@tasuki/web-kit/reader';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
+import { topicMarkdown } from '../topic-markdown';
 import { isDraftBlank, readerTabForDraft, type ReaderTab } from '../topic-view';
 
 export interface Draft {
@@ -29,6 +31,8 @@ interface Props {
   /** 場のお題を書く欄へ写す。押した時点のお題を渡す（書く欄は届いたお題では動かない） */
   onCopyToDraft(topic: { title: string; body: string }): void;
   onClear(): void;
+  /** 持ち帰りに入れる口（#741）。渡さなければ置かない。お題が無いときは「場のお題」のタブごと描かれないので押せない */
+  readonly takeaway?: TakeawayPort | undefined;
 }
 
 const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
@@ -65,7 +69,7 @@ const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
  * **受け入れた限界**: シートを開いたまま 64rem 以上へ広げたとき、またはお題が下ろされて
  * アンマウントされたときは、フォーカスが body に落ちる（poker と同じ・直さない）。
  */
-export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear }: Props) {
+export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, takeaway }: Props) {
   const topic = state?.topic ?? null;
   const baseId = useId();
   // 開閉と、閉じたときに「続きを読む」へフォーカスを戻す処理は共有のフック（`@tasuki/web-kit/reader`）
@@ -214,6 +218,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear }: 
             }}>
             {COPY_TO_DRAFT_BUTTON}
           </button>
+          {takeaway && <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />}
           </div>
           <button type="button" className="ui-button ui-button--danger" onClick={onClear} disabled={!enabled}>
             {CLEAR_BUTTON}
