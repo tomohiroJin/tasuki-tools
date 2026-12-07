@@ -189,6 +189,7 @@ export default function App() {
           record={endType === "complete" ? record : null}
           onNewSession={sync.newSession}
           onSaveRecord={(rec) => sync.saveRecordManually(rec)}
+          takeaway={sync.takeaway}
         />
       );
     }

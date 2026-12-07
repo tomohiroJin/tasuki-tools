@@ -15,7 +15,7 @@ import { dispatchServerMessage, type Identity } from "./dispatch.js";
 import type { NoticeSignal } from "./notice-message.js";
 import type { Room } from "@tasuki/timer-core";
 import type { TopicState } from "@tasuki/topic-core";
-import type { RoomCall } from "@tasuki/room-core";
+import type { RoomCall, TakeawayReceiptFrame } from "@tasuki/room-core";
 
 export type RoomCallback = (room: Room) => void;
 export type ErrorCallback = (code: string, message: string) => void;
@@ -43,6 +43,8 @@ export interface SyncClientOptions {
   onTopic?: (state: TopicState) => void;
   /** 呼びかけの知らせ（#677）。timer は出すだけ */
   onRoomCall?: (call: RoomCall) => void;
+  /** 持ち帰りの受け取り（#741） */
+  onTakeawayReceipt?: (receipt: TakeawayReceiptFrame) => void;
 }
 
 export class SyncClient {
@@ -89,6 +91,14 @@ export class SyncClient {
     this.connection.send(cmd);
   }
 
+  /**
+   * その場で送れるときだけ送る（溜めない）。送れたら true（#741）。
+   * 繋ぎ直しの後に古い中身が流れて新しい中身を上書きしない・押した人にその場で結果が分かる。
+   */
+  sendIfOpen(cmd: Record<string, unknown>): boolean {
+    return this.connection.sendIfOpen(cmd);
+  }
+
   dispose(): void {
     this.stopPingLoop();
     this.connection.dispose();
@@ -104,6 +114,7 @@ export class SyncClient {
       onInvalidFrame: (paths) => this.options.onInvalidFrame?.(paths),
       onTopic: (state) => this.options.onTopic?.(state),
       onRoomCall: (call) => this.options.onRoomCall?.(call),
+      onTakeawayReceipt: (receipt) => this.options.onTakeawayReceipt?.(receipt),
     });
   }
 
