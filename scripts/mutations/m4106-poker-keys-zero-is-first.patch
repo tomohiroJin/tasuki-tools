@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/estimate-keys.ts b/apps/poker-web/src/estimate-keys.ts
+index 3054ae7a..c6a72b5a 100644
+--- a/apps/poker-web/src/estimate-keys.ts
++++ b/apps/poker-web/src/estimate-keys.ts
+@@ -31,7 +31,7 @@ const REFUSE = (reason: string): EstimateKeyAction => ({ type: 'refuse', reason
+ 
+ /** `1`〜`9` は前から 1〜9 枚目、`0` は 10 枚目 */
+ function deckIndexOf(key: ShortcutKey): number {
+-  return key === '0' ? 9 : Number(key) - 1;
++  return key === '0' ? 0 : Number(key) - 1;
+ }
+ 
+ export function estimateKeyAction(key: ShortcutKey, state: EstimateKeyState): EstimateKeyAction | null {

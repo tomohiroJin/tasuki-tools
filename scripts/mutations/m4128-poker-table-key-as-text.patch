@@ -1,0 +1,11 @@
+diff --git a/apps/poker-web/src/components/CardTable.tsx b/apps/poker-web/src/components/CardTable.tsx
+--- a/apps/poker-web/src/components/CardTable.tsx
++++ b/apps/poker-web/src/components/CardTable.tsx
+@@ -229,6 +229,7 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
+                     onClick={() => toggle(i)}
+                   >
+                     <PlayingCardSvg card={c} decorative />
++                    {keyHints && <span className="ct-key">{i + 1}</span>}
+                   </button>
+                 ))}
+               </div>

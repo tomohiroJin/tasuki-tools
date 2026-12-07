@@ -1,0 +1,8 @@
+diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
+--- a/apps/poker-web/src/pages/RoomPage.tsx
++++ b/apps/poker-web/src/pages/RoomPage.tsx
+@@ -342,3 +342,3 @@ export function RoomPage({ roomId, sync }: Props) {
+                 onClose={sync.closeGame}
+-                keyboard={{ enabled: keyboardOn, onToggle: toggleKeyboard, announce: setKeyNotice }}
++                keyboard={{ enabled: true, onToggle: toggleKeyboard, announce: setKeyNotice }}
+               />

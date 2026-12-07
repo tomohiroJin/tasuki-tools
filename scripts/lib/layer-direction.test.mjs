@@ -246,7 +246,8 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
   // #725（入力）: ダイスの面ごとの色の保存（storage/dice-colors.ts）を足した（36 本）。
   // #725（結果）: ダイスのログの出力の 2 本（platform/download.ts・platform/timezone.ts）を足した（38 本）。
   // #725（3D の舞台）: dice-web の storage/stage-quality.ts を足した（39 本）。
-  assert.equal(WEB_IO_FILES.size, 39);
+  // #743: poker の近道の入・切の保存（storage/keyboard-pref.ts）を足した（40 本）。
+  assert.equal(WEB_IO_FILES.size, 40);
   for (const f of [
     "apps/agenda-web/src/platform/wall-clock.ts",
     "apps/poker-web/src/platform/entry-time.ts",

@@ -1,0 +1,12 @@
+diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
+index ee48f006..37385764 100644
+--- a/apps/poker-web/src/pages/RoomPage.tsx
++++ b/apps/poker-web/src/pages/RoomPage.tsx
+@@ -132,7 +132,6 @@ export function RoomPage({ roomId, sync }: Props) {
+   const toggleKeyboard = (): void => {
+     const next = !keyboardOn;
+     setKeyboardOn(next);
+-    saveKeyboardEnabled(next);
+   };
+   const keySnapshot = sync.snapshot;
+   const keyPhase =
