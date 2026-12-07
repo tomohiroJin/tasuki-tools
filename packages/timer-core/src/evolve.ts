@@ -17,7 +17,8 @@ import {
 } from "./aggregate.js";
 import { driverSwitchedEvent } from "./driver-switch.js";
 import type { DomainEvent } from "./events.js";
-import { applyExtension, closeTurn } from "./extension-turn.js";
+import { overtimeSeconds } from "./extension.js";
+import { applyExtension, clearOvertime, closeTurn, withOvertime } from "./extension-turn.js";
 
 /**
  * 走行中の clock を「現在の残量で停止（凍結）」した状態にする純粋ヘルパ（F1/F2・v2.3）。
@@ -33,7 +34,8 @@ function freezeRunningClock(clock: ServerClock, now: number): ServerClock {
   const elapsedSinceAnchor = (now - clock.anchorServerTime) / 1000;
   const frozen = Math.max(0, clock.secondsLeftAtAnchor - elapsedSinceAnchor);
   return {
-    ...clock,
+    // 「交代を待つ」で時間切れのあとも走っている時計は、過ぎた時間も焼き付ける（#742）
+    ...withOvertime(clock, overtimeSeconds(clock, now)),
     running: false,
     secondsLeftAtAnchor: frozen,
     anchorServerTime: now,
@@ -122,7 +124,8 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
       // リセットは並び順を保ったまま最初から走り直す。rotation は参加者IDの配列なので
       // config（表示名の一覧）からは復元できず、現在の並びをそのまま引き継ぐ（D6b）。
       // 間隔は集約の秒をそのまま使う（設定の真実源は `TimerState.config` であって集約ではない）。
-      const fresh = initialAggregateInSeconds(agg.clock.intervalSeconds, agg.session.rotation);
+      // 時間切れのルール（#742）は設定なので、リセットで既定へ戻さない（回数・積み上げは空に戻る）。
+      const fresh = initialAggregateInSeconds(agg.clock.intervalSeconds, agg.session.rotation, agg.session.extension.policy);
       // 交代先の決め方は設定なので、リセットで輪の順へ戻さない（#660）。先頭の運転者から周を始め直す。
       // 袋は decide が作ってイベントに載せる。載っていなければ、引く順は今のままにする。
       const random = agg.session.randomRotation;
@@ -278,7 +281,7 @@ function evolveDriverSwitched(
   const addedMs =
     agg.clock.runningSince !== null ? now - agg.clock.runningSince : 0;
   const reanchoredClock = {
-    ...agg.clock,
+    ...clearOvertime(agg.clock),
     anchorServerTime: now,
     secondsLeftAtAnchor: agg.clock.intervalSeconds,
     accumulatedElapsedMs: agg.clock.accumulatedElapsedMs + addedMs,
@@ -349,7 +352,7 @@ function evolveDriverTimerReset(agg: Aggregate, now: number): Aggregate {
   return {
     session: { ...agg.session, isPaused: false },
     clock: {
-      ...agg.clock,
+      ...clearOvertime(agg.clock),
       running: true,
       anchorServerTime: now,
       secondsLeftAtAnchor: agg.clock.intervalSeconds,
@@ -417,7 +420,11 @@ function evolveConfigSet(
   partial: Partial<TimerConfig>,
   _now: number,
 ): Aggregate {
-  const session = agg.session;
+  // 時間切れのルール（#742）。設定の方針を集約へ写す（回数・積み上げは触らない）。
+  const session =
+    partial.extension === undefined
+      ? agg.session
+      : { ...agg.session, extension: { ...agg.session.extension, policy: partial.extension } };
   let clock = agg.clock;
 
   // intervalMinutes 指定時のみ clock を更新する。
