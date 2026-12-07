@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/hooks/use-shortcut-keys.ts b/apps/poker-web/src/hooks/use-shortcut-keys.ts
+index 4eb686b5..48dacd60 100644
+--- a/apps/poker-web/src/hooks/use-shortcut-keys.ts
++++ b/apps/poker-web/src/hooks/use-shortcut-keys.ts
+@@ -25,7 +25,7 @@ export function useShortcutKeys(options: ShortcutKeyOptions): void {
+       const target = event.target instanceof Element ? event.target : document.body;
+       const key = shortcutKeyOf(event, {
+         editable: isEditableTarget(target),
+-        dialogOpen: document.querySelector('dialog[open]') !== null,
++        dialogOpen: false,
+         onActivator: activatesOnEnter(target),
+       });
+       if (key === null) return;

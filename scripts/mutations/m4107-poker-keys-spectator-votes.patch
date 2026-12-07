@@ -1,0 +1,12 @@
+diff --git a/apps/poker-web/src/estimate-keys.ts b/apps/poker-web/src/estimate-keys.ts
+index 3054ae7a..34d9553c 100644
+--- a/apps/poker-web/src/estimate-keys.ts
++++ b/apps/poker-web/src/estimate-keys.ts
+@@ -42,7 +42,6 @@ export function estimateKeyAction(key: ShortcutKey, state: EstimateKeyState): Es
+   const voting = state.phase === 'voting';
+   if (isDigit) {
+     if (!voting) return REFUSE(REASON_AFTER_REVEAL);
+-    if (state.spectating) return REFUSE(REASON_SPECTATING);
+     const card = FIBONACCI_DECK[deckIndexOf(key)];
+     return card === undefined ? null : { type: 'vote', card };
+   }

@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/shortcut-keys.ts b/apps/poker-web/src/shortcut-keys.ts
+index d1e497ca..ac3d21e0 100644
+--- a/apps/poker-web/src/shortcut-keys.ts
++++ b/apps/poker-web/src/shortcut-keys.ts
+@@ -34,7 +34,7 @@ const LETTERS: ReadonlySet<string> = new Set(['r', 'v', 'n', 'k', 'a']);
+ 
+ export function shortcutKeyOf(input: KeyInput, context: KeyContext): ShortcutKey | null {
+   if (context.editable || context.dialogOpen) return null;
+-  if (input.ctrlKey || input.metaKey || input.altKey || input.repeat || input.defaultPrevented) return null;
++  if (input.ctrlKey || input.metaKey || input.altKey ||input.defaultPrevented) return null;
+   if (input.isComposing || input.keyCode === IME_KEY_CODE) return null;
+   if (/^[0-9]$/.test(input.key)) return input.key as ShortcutKey;
+   if (input.key === 'Enter') return context.onActivator ? null : 'enter';

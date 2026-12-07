@@ -1,0 +1,8 @@
+diff --git a/apps/poker-web/src/components/CardTable.tsx b/apps/poker-web/src/components/CardTable.tsx
+--- a/apps/poker-web/src/components/CardTable.tsx
++++ b/apps/poker-web/src/components/CardTable.tsx
+@@ -266,3 +266,3 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
+             className="ui-button ui-button--lg"
+-            aria-keyshortcuts={keyHints ? 'A' : undefined}
++            aria-keyshortcuts={undefined}
+             onClick={once(onDealAgain)}

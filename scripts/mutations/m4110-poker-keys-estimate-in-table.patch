@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/estimate-keys.ts b/apps/poker-web/src/estimate-keys.ts
+index 3054ae7a..fcdbf1df 100644
+--- a/apps/poker-web/src/estimate-keys.ts
++++ b/apps/poker-web/src/estimate-keys.ts
+@@ -35,7 +35,7 @@ function deckIndexOf(key: ShortcutKey): number {
+ }
+ 
+ export function estimateKeyAction(key: ShortcutKey, state: EstimateKeyState): EstimateKeyAction | null {
+-  if (state.phase !== 'voting' && state.phase !== 'revealed') return null;
++  if (state.phase === 'absent') return null;
+   const isDigit = DIGITS.has(key);
+   if (!isDigit && key !== 'r' && key !== 'v' && key !== 'n') return null;
+   if (state.offline) return REFUSE(REASON_OFFLINE);
