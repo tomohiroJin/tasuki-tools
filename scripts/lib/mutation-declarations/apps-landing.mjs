@@ -831,4 +831,29 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-zones.test.ts"],
     note: RESERVED_4320_4379 + " " + "#739。見出しの字が拡張の層（約 210KB）を呼び込み、代替字形が一瞬見える。",
   },
+  {
+    id: 4322,
+    label: "卓の並べ方が、道具の無い区画も出す（空の区画を落とさない）",
+    patch: "m4322-layout-keeps-empty-zones.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-layout.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。道具が 1 つも無い区画が見出しだけで描かれる。",
+  },
+  // 4323（主役の札を区画にも置く）は欠番。主役の札の置き場は作らないと決めた（まとめ役の決め・#739）。番号は詰めない。
+  {
+    id: 4324,
+    label: "卓の並べ方が、小道具を最初の区画に置く",
+    patch: "m4324-layout-props-in-first-zone.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-layout.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。ダイスが「始める」の区画に出て、割り当て（決める）とずれる。",
+  },
+  {
+    id: 4325,
+    label: "卓の並べ方が、区画の順を札に最初に出た順にする（ZONES の順を使わない）",
+    patch: "m4325-layout-zones-in-first-seen-order.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-layout.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。区画の並びが札の並び（データの順）に引きずられ、始める → 決める → 進める → 記録する の順にならない。",
+  },
 ];

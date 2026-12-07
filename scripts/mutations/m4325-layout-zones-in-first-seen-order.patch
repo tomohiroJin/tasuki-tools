@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table-layout.ts b/apps/landing/src/table/table-layout.ts
+index e5162c27..9f4495fd 100644
+--- a/apps/landing/src/table/table-layout.ts
++++ b/apps/landing/src/table/table-layout.ts
+@@ -18,7 +18,7 @@ export function tableLayout<C extends { readonly zone: ZoneId }, P extends { rea
+   cards: readonly C[],
+   props: readonly P[],
+ ): { readonly zones: readonly ZoneContent<C, P>[] } {
+-  const zones = ZONES.map((zone) => ({
++  const zones = [...ZONES].sort((a, b) => cards.findIndex((c) => c.zone === a.id) - cards.findIndex((c) => c.zone === b.id)).map((zone) => ({
+     zone,
+     cards: cards.filter((card) => card.zone === zone.id),
+     props: props.filter((prop) => prop.zone === zone.id),

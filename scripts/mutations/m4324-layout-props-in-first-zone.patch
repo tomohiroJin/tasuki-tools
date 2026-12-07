@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table-layout.ts b/apps/landing/src/table/table-layout.ts
+index e5162c27..e8805e04 100644
+--- a/apps/landing/src/table/table-layout.ts
++++ b/apps/landing/src/table/table-layout.ts
+@@ -21,7 +21,7 @@ export function tableLayout<C extends { readonly zone: ZoneId }, P extends { rea
+   const zones = ZONES.map((zone) => ({
+     zone,
+     cards: cards.filter((card) => card.zone === zone.id),
+-    props: props.filter((prop) => prop.zone === zone.id),
++    props: zone.id === ZONES[0].id ? props : [],
+   })).filter((content) => content.cards.length > 0 || content.props.length > 0);
+   return { zones };
+ }
