@@ -3,6 +3,7 @@
  * オラクルは実装の定数を引かない。
  */
 import { describe, expect, it } from 'vitest';
+import { outsideBase } from '@tasuki/test-css/font-base';
 import {
   composeTakeaway,
   pendingCount,
@@ -96,16 +97,69 @@ describe('sectionLabel', () => {
     expect(sectionLabel(section('poker', 'x', '\n## 見積もりの記録\n本文'), toolName)).toBe('見積もりの記録');
   });
 
-  it('Given ## で始まらない / Then 道具の名前', () => {
-    expect(sectionLabel(section('timer', 'x', 'セッションまとめ'), toolName)).toBe('TDD Mob Pro Timer');
+  it('Given ## で始まらない / Then その行そのもの（道具の名前を繰り返さない）', () => {
+    expect(sectionLabel(section('timer', 'x', 'セッションまとめ'), toolName)).toBe('セッションまとめ');
   });
 
-  it('Given 知らない道具で ## も無い / Then 綴り', () => {
-    expect(sectionLabel(section('zzz', 'x', '本文'), toolName)).toBe('zzz');
+  it('Given 空の行しか無い / Then 道具の名前（知らなければ綴り）', () => {
+    expect(sectionLabel(section('timer', 'x', '\n  \n'), toolName)).toBe('TDD Mob Pro Timer');
+    expect(sectionLabel(section('zzz', 'x', ''), toolName)).toBe('zzz');
   });
 
   it('Given 60 字を超える見出し / Then 60 字で切る', () => {
     expect(sectionLabel(section('poker', 'x', `## ${'あ'.repeat(70)}`), toolName)).toBe('あ'.repeat(60));
+  });
+});
+
+/**
+ * 8 道具・全部の枠の見出し（一覧で道具の名前の隣に並ぶ）。各道具の Markdown の 1 行目は、手で写した（玄関は道具の関数を読めない）。
+ * 見出しが重複せず、道具の名前を繰り返さないことを固定する（#741 の 3 回目の直し）。
+ */
+describe('sectionLabel: 8 道具・全部の枠の見出し', () => {
+  const ALL_NAMES: Record<string, string> = {
+    agenda: 'Agenda Timer',
+    checkin: 'Check-in Cards',
+    dice: 'Dice',
+    poker: 'Planning Poker',
+    roulette: 'Facilitator Roulette',
+    timer: 'TDD Mob Pro Timer',
+    topic: 'Topic Board',
+    track: 'Uchiwake',
+  };
+  const allNames = (id: string): string | undefined => ALL_NAMES[id];
+  /** [道具, 枠, 道具が作る Markdown の 1 行目, 一覧の見出し] */
+  const TABLE: readonly (readonly [string, string, string, string])[] = [
+    ['agenda', 'summary', '## 進行タイマー（2026-12-07 10:48）', '進行タイマー（2026-12-07 10:48）'],
+    ['checkin', 'checkin', '## チェックイン・チェックアウトの記録（2026-12-07 10:02）', 'チェックインの記録（2026-12-07 10:02）'],
+    ['checkin', 'checkout', '## チェックイン・チェックアウトの記録（2026-12-07 10:30）', 'チェックアウトの記録（2026-12-07 10:30）'],
+    ['dice', 'log', '## ダイスのログ（2026-12-07 14:05）', 'ダイスのログ（2026-12-07 14:05）'],
+    ['poker', 'estimates', '## 見積もりの記録', '見積もりの記録'],
+    ['roulette', 'result', '## 進行役ルーレットの結果（2026-12-07 11:00）', '進行役ルーレットの結果（2026-12-07 11:00）'],
+    ['timer', 'session', 'セッションまとめ', 'セッションまとめ'],
+    ['topic', 'topic', '## お題', 'お題'],
+    ['track', 'breakdown', '## うちわけ（2026-12-07 09:00–10:00）', 'うちわけ（2026-12-07 09:00–10:00）'],
+  ];
+  const labels = TABLE.map(([tool, slot, first]) => sectionLabel(section(tool, slot, `${first}\n\n本文`), allNames));
+
+  it('Given 8 道具・9 つの枠 / When 見出しを引く / Then 手で書いた見出しと一致する', () => {
+    expect(labels).toEqual(TABLE.map((row) => row[3]));
+    expect(new Set(TABLE.map((row) => row[0])).size).toBe(8);
+  });
+
+  it('Given 全部の見出し / When 比べる / Then 重複が無い（チェックインとチェックアウトも別の字）', () => {
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it('Given 全部の見出し / When 道具の名前と比べる / Then 道具の名前と同じ字・道具の名前から始まる字は無い（同語反復を作らない）', () => {
+    TABLE.forEach(([tool], i) => {
+      const name = allNames(tool)!;
+      expect(labels[i], `${tool} の見出しが道具の名前と同じ`).not.toBe(name);
+      expect(labels[i]!.startsWith(name), `${tool} の見出しが道具の名前で始まる`).toBe(false);
+    });
+  });
+
+  it('Given 全部の見出し / When 常用の層の範囲に当てる / Then 外れる字は無い（210KB の ext 層を読み込ませない）', () => {
+    expect(outsideBase(labels)).toEqual([]);
   });
 });
 

@@ -54,14 +54,28 @@ function firstLine(markdown: string): string {
   return markdown.split(/\r\n|\r|\n/).find((line) => line.trim() !== '') ?? '';
 }
 
-/** 節の見出し（一覧に出す）。最初の空でない行が `## ` で始まればその後ろ、無ければ道具の名前（知らなければ綴り）。 */
+/**
+ * 同じ道具が枠ごとに同じ見出しの節を入れるときの、枠ごとの言い換え（`道具/枠` → [前, 後]）。
+ * checkin はチェックインとチェックアウトの記録が同じ見出しなので、一覧では「チェックインの記録」「チェックアウトの記録」に分ける。
+ * 節の中身（全文）は書き換えない。
+ */
+const SLOT_LABEL_REWRITE: Readonly<Record<string, readonly [from: string, to: string]>> = {
+  'checkin/checkin': ['チェックイン・チェックアウト', 'チェックイン'],
+  'checkin/checkout': ['チェックイン・チェックアウト', 'チェックアウト'],
+};
+
+/**
+ * 節の見出し（一覧に出す。道具の名前の隣に並ぶので、道具の名前と同じ字にしない）。
+ * 最初の空でない行が `## ` で始まればその後ろ、始まらなければその行そのもの（timer の「セッションまとめ」）。
+ * 空の行しか無ければ、道具の名前（知らなければ綴り）。
+ */
 export function sectionLabel(section: TakeawaySectionView, toolName: (id: string) => string | undefined): string {
-  const first = firstLine(section.markdown);
-  if (first.startsWith('## ')) {
-    const label = first.slice(3).trim();
-    if (label !== '') return clip(label, MAX_LABEL_LENGTH);
-  }
-  return clip(toolName(section.tool) ?? section.tool, MAX_LABEL_LENGTH);
+  const name = toolName(section.tool) ?? section.tool;
+  const first = firstLine(section.markdown).trim();
+  const own = first.startsWith('## ') ? first.slice(3).trim() : first;
+  const rewrite = SLOT_LABEL_REWRITE[`${section.tool}/${section.slot}`];
+  const label = rewrite === undefined ? own : own.replace(rewrite[0], rewrite[1]);
+  return clip(label === '' ? name : label, MAX_LABEL_LENGTH);
 }
 
 /** 末尾の空白と改行を落とす。 */

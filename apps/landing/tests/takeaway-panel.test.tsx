@@ -76,8 +76,9 @@ describe('区画「持ち帰り」', () => {
     expect(within(items[0]!).getByText('見積もりの記録')).toBeInTheDocument();
     expect(within(items[0]!).getByText('10:02')).toBeInTheDocument();
     expect(within(items[0]!).getByRole('button', { name: /外す/ })).toBeInTheDocument();
-    // 見出しの無い節（timer）は、見出しも道具の名前になる
-    expect(within(items[1]!).getAllByText('TDD Mob Pro Timer')).toHaveLength(2);
+    // 見出しの無い節（timer）は、1 行目の字が見出しになる（道具の名前を 2 回並べない）
+    expect(within(items[1]!).getAllByText('TDD Mob Pro Timer')).toHaveLength(1);
+    expect(within(items[1]!).getByText('セッションまとめ')).toBeInTheDocument();
     expect(within(items[1]!).getByText('10:03')).toBeInTheDocument();
     expect(area().readOnly).toBe(true);
     expect(area().value).toBe(FULL);
