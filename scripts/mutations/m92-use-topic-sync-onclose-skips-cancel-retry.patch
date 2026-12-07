@@ -15,14 +15,14 @@
 # の送信と合わせて `room.join` が 2 通流れる（2 通目はサーバーが「コマンドの形式が
 # 不正です」で拒む）。コメントが説明している性質そのものが崩れる。
 diff --git a/packages/web-kit/src/sync/use-tool-room-sync.ts b/packages/web-kit/src/sync/use-tool-room-sync.ts
-index cafab27..1039818 100644
+index dfb219a2..49e31fa0 100644
 --- a/packages/web-kit/src/sync/use-tool-room-sync.ts
 +++ b/packages/web-kit/src/sync/use-tool-room-sync.ts
-@@ -224,7 +224,6 @@ export function useToolRoomSync<Frame>(options: ToolRoomSyncOptions<Frame>): Too
+@@ -278,7 +278,6 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
          // **待っている入り直しを畳む。** 切断中に発火すると `room.join` が送信キューに溜まり、
          // 再接続で `onReconnected` の分と合わせて 2 通流れる（2 通目はサーバーが拒み、
          // 「コマンドの形式が不正です」が出る）。入り直しは `onReconnected` が 1 回だけ行う。
 -        cancelRetry();
+         onTakeawayClosed();
          setStatus('closed');
          setFailedAttempts((n) => n + 1);
-         // 新しい接続はサーバー側で未参加から始まる。捨てたフレームの告知も前の接続のもの。
