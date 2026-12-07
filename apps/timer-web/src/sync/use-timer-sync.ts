@@ -500,13 +500,13 @@ export function useTimerSync(banner: BannerController): TimerSync {
     connState,
     syncStale,
     joinTimedOut,
+    needsJoin,
     clockOffset: client?.clockOffset ?? 0,
     topic,
     roomCall,
     dismissRoomCall: () => setRoomCall(null),
     takeaway: takeaway.port,
     commands,
-    needsJoin,
     ...actions,
   };
 }
