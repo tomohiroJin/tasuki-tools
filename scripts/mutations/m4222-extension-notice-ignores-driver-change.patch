@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/use-extension-alert.ts b/apps/timer-web/src/ui/use-extension-alert.ts
+index c9881de4..93222879 100644
+--- a/apps/timer-web/src/ui/use-extension-alert.ts
++++ b/apps/timer-web/src/ui/use-extension-alert.ts
+@@ -58,7 +58,7 @@ export function useExtensionAlert(input: ExtensionAlertInput): ExtensionAlertSta
+ 
+     // 足した知らせ。別の番へ替わった snapshot の増分は、その番の分ではないので出さない
+     const addedSeconds = totalSeconds - prev.totalSeconds;
+-    if (totalCount > prev.totalCount && driverIndex === prev.driverIndex && addedSeconds > 0) {
++    if (totalCount > prev.totalCount && addedSeconds > 0) {
+       setNotice(spoken(extendedNotice(driverName, addedSeconds / 60)));
+       if (notify.enabled) playChime(notify.soundId, notify.volume);
+     }

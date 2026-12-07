@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/ExtensionStatus.tsx b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+index bbe757e0..3d26d017 100644
+--- a/apps/timer-web/src/ui/components/ExtensionStatus.tsx
++++ b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+@@ -96,7 +96,7 @@ export function ExtensionStatus({
+ 
+       {/* 足した知らせ（表示と読み上げ）。領域は空のときも残す（後から入る文言が読み上げられる） */}
+       <p
+-        aria-live="polite"
++        aria-live="off"
+         className={notice !== null && !reducedMotion ? "extension-notice extension-notice-motion" : "extension-notice"}
+       >
+         {notice}
