@@ -292,4 +292,57 @@ test.describe('timer の時間切れのルールは、320px でも溢れず、�
     await expectNoHorizontalOverflowSettled(page);
     expect(await overlapsDock(page, '.extension-extend button'), '「+1 分」が下端の帯に隠れている').toBe(false);
   });
+
+  test('Given 「回数を決めて足す」のロビーとセッション / When 幅 320・390・文字 100%・200% で選択肢の高さと、ルールの 1 行と「次: …」の間を測る / Then 選択肢は 44px 以上で、間は 8px 以上', async ({
+    page,
+    openPeer,
+  }) => {
+    // Given
+    await page.clock.install();
+    await dropTimePings(page);
+    const code = await createRoom(page, HOST);
+    const guest = await openPeer('timer-extension-guest');
+    await joinAsDriver(guest.page, code, GUEST);
+    await expect(lobbyRotationRow(page, GUEST, 2)).toHaveCount(1);
+    await intervalButton(page, '3分').click();
+    await chooseRule(page, '回数を決めて足す');
+    const groups = ['時間切れのルール', '1回に足す時間', '1人の番で足せる回数'];
+
+    // When / Then: ロビーの選択肢（折り返しで行を詰めても当たりが 44px を割らない）
+    for (const scale of ['100%', '200%']) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = v;
+      }, scale);
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const name of groups) {
+          const heights = await page
+            .getByRole('group', { name, exact: true })
+            .getByRole('button')
+            .evaluateAll((els) => els.map((el) => ({ text: el.textContent ?? '', h: el.getBoundingClientRect().height })));
+          expect(heights.length, `${name}（${width}・${scale}）の選択肢が見つからない`).toBeGreaterThan(0);
+          for (const { text, h } of heights) {
+            expect(h, `${name}「${text}」（幅 ${width}・文字 ${scale}）の高さ`).toBeGreaterThanOrEqual(44);
+          }
+        }
+      }
+    }
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
+
+    // When / Then: セッション（ルールの 1 行と「次: …」が 0px で接しない）
+    await page.getByRole('button', { name: 'セッションを開始' }).click();
+    await expect(page.getByRole('timer')).toBeVisible();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      const gap = await page.evaluate(() => {
+        const status = document.querySelector('.extension-status');
+        const next = document.querySelector('.session-next');
+        if (status === null || next === null) throw new Error('.extension-status か .session-next が無い（判定が空振りする）');
+        return next.getBoundingClientRect().top - status.getBoundingClientRect().bottom;
+      });
+      expect(gap, `ルールの 1 行と「次: …」の間（幅 ${width}）`).toBeGreaterThanOrEqual(8);
+    }
+  });
 });

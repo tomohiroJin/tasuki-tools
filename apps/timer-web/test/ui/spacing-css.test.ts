@@ -49,6 +49,13 @@ describe('余白の持ち主の約束（画面の CSS）', () => {
     const option = foundBody(rulesOf(css, '.extension-settings-options .session-config-interval'), '.extension-settings-options .session-config-interval');
     expect(option).toMatch(/white-space:\s*normal;/);
     expect(option).toMatch(/overflow-wrap:\s*anywhere;/);
+    // 折り返しで行の高さを詰めても当たりは 44px 以上（詰めると 42px・文字 200% で 43.83px に割れた）
+    expect(option).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+  });
+
+  it('Given timer のセッション画面のルールの区画 / When .extension-status を読む / Then 下に --space-3 の間を持つ（下の「次: …」と 0px で隣り合わない・隣り合うブロックの間の下限 8px 以上）', () => {
+    const body = foundBody(rulesOf(read('src/styles/extension.css'), '.extension-status'), '.extension-status');
+    expect(body).toMatch(/margin-bottom:\s*var\(--space-3\);/);
   });
 
   it('Given timer のロビーの時間切れのルールの型の選択肢 / When ExtensionSettings を読む / Then 型の組だけが折り返せる並び（extension-settings-options）を使う', () => {

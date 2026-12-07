@@ -1321,4 +1321,22 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/spacing-css.test.ts"],
     note: RESERVED_4205_4229 + " " + "#742 のレビュー。折り返した段が 4px で接する（隣り合うブロックの間の E2E が見つけた）。",
   },
+
+  {
+    id: 4184,
+    label: "ロビーの時間切れのルールの型の選択肢が、折り返しで詰めた行の高さのまま当たりの下限を持たない",
+    patch: "m4184-extension-options-no-tap-target.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/spacing-css.test.ts"],
+    note: "#742 の E2E の 2 回目の直し。選択肢が 42px（文字 200% で 43.83px）になり、44px の当たりを割る。",
+  },
+
+  {
+    id: 4185,
+    label: "セッション画面のルールの 1 行の区画が、下の「次: …」との間を持たず 0px で接する",
+    patch: "m4185-extension-status-no-bottom-gap.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/spacing-css.test.ts"],
+    note: "#742 の E2E の 2 回目の直し。ルールの 1 行と「次: …」の間が 0px（隣り合うブロックの間の E2E が見つけた）。",
+  },
 ];
