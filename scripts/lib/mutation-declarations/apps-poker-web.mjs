@@ -1206,4 +1206,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/keyboard-pref.test.ts"],
     note: RESERVED_4100_4149 + " " + "#743。先の版が書いた保存を、古い版の画面が壊す。",
   },
+  {
+    id: 4113,
+    label: "近道が切でも、聞き手がキーを届ける",
+    patch: "m4113-poker-keys-hook-ignores-enabled.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/use-shortcut-keys.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743。キーで操作する設定を切にしても、キーを押すと札が出たり公開されたりする。",
+  },
+  {
+    id: 4114,
+    label: "開いた dialog を見ずに近道を届ける",
+    patch: "m4114-poker-keys-hook-no-dialog-check.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/use-shortcut-keys.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743。招待の QR などを開いている間に、後ろの画面の札や公開が動く。",
+  },
 ];

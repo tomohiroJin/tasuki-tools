@@ -1,0 +1,12 @@
+diff --git a/apps/poker-web/src/hooks/use-shortcut-keys.ts b/apps/poker-web/src/hooks/use-shortcut-keys.ts
+index 4eb686b5..5c5cb261 100644
+--- a/apps/poker-web/src/hooks/use-shortcut-keys.ts
++++ b/apps/poker-web/src/hooks/use-shortcut-keys.ts
+@@ -21,7 +21,6 @@ export function useShortcutKeys(options: ShortcutKeyOptions): void {
+   useEffect(() => {
+     const onKeyDown = (event: KeyboardEvent): void => {
+       const current = latest.current;
+-      if (!current.enabled) return;
+       const target = event.target instanceof Element ? event.target : document.body;
+       const key = shortcutKeyOf(event, {
+         editable: isEditableTarget(target),
