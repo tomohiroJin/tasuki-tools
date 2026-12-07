@@ -1265,4 +1265,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/Summary.test.tsx"],
     note: RESERVED_4205_4229 + " " + "#742。Markdown にはあるのに、画面のまとめには出ない。",
   },
+  {
+    id: 4223,
+    label: "既定のルールのまま何も足さなかった記録にも、時間切れのルールの行を出す",
+    patch: "m4223-record-lines-for-untouched-default.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/records/record-extension.test.ts", "test/records/record-markdown.test.ts", "test/ui/Summary.test.tsx"],
+    note: RESERVED_4205_4229 + " " + "#742。この機能に触れなかった会のまとめと Markdown が、毎回今までと変わる（既存の Markdown の試験が落ちる）。",
+  },
 ];
