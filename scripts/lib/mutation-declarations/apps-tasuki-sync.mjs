@@ -1722,7 +1722,7 @@ export const PKG_MUTATIONS = [
     patch: "m4246-takeaway-put-no-rate-limit.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/takeaway-handlers.test.ts"],
-    note: RESERVED_4230_4319 + " " + "#741。連打でハブの全接続へ最大 192KB を何度も配る増幅の歯止めが外れる。",
+    note: RESERVED_4230_4319 + " " + "#741。連打でハブの全接続へ最大約 384KB を何度も配る増幅の歯止めが外れる。",
   },
   {
     id: 4247,
@@ -1819,5 +1819,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.takeaway.test.ts"],
     note: RESERVED_4440_4459 + " " + "#741 のレビュー。破棄の束の呼び出し（4240）は残っても、処理が空なら箱がメモリに残る。単体の spy の破棄は箱のストアを直接消すので、本番の配線を通る live の試験でだけ守れる。",
+  },
+  {
+    id: 4442,
+    label: "持ち帰り箱のルーム全体の上限（64,000 字）を倍にする",
+    patch: "m4442-takeaway-total-length-doubled.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/takeaway-handlers.test.ts"],
+    note: RESERVED_4440_4459 + " " + "#741 のレビュー。箱を配る 1 通の最悪（約 384KB と文書に書いた値）が、上限を倍にしても守られているように見える（文書の数字の根拠が崩れる）。",
   },
 ];

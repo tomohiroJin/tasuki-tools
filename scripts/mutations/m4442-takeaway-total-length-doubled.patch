@@ -1,0 +1,11 @@
+diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeaway.ts
+--- a/packages/room-core/src/takeaway.ts
++++ b/packages/room-core/src/takeaway.ts
+@@ -23,6 +23,6 @@
+ export const MAX_TAKEAWAY_SECTION_LENGTH = 16_000;
+ /** ルーム全体の上限（全節の `markdown` の長さの合計）。箱をハブへ 1 通で配るので、1 通を抑える。 */
+-export const MAX_TAKEAWAY_TOTAL_LENGTH = 64_000;
++export const MAX_TAKEAWAY_TOTAL_LENGTH = 128_000;
+ /** 節の数の上限。道具 8 つ＋checkin の 2 枠目＝9 枠に、将来の道具 3 つ分の余り。 */
+ export const MAX_TAKEAWAY_SECTIONS = 12;
+ /**

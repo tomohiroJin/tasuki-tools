@@ -148,6 +148,32 @@ describe("takeaway.put を受け付ける", () => {
   });
 });
 
+describe("箱のフレームの最大の大きさ（#741 のレビュー）", () => {
+  it("Given 制御文字だけの節 6 つで ルーム全体の上限（64,000 字）いっぱい / When 配る / Then JSON のフレームは 384KB 台で 書いた最悪の値（約 384KB）を越えない", () => {
+    const h = setup();
+    // 制御文字は JSON で `\u0001` の 6 バイトに逃がされる。字数が同じでも、日本語（3 バイト）より大きくなる最悪の形。
+    const lengths = [10_666, 10_666, 10_666, 10_666, 10_668, 10_668];
+    expect(lengths.reduce((a, b) => a + b, 0)).toBe(64_000);
+    lengths.forEach((n, i) => {
+      expect(h.handlers.claim("a-poker", "poker", put(`s${i}`, "\u0001".repeat(n)))).toBe(true);
+      expect(h.receiptsTo("a-poker").at(-1)).toMatchObject({ result: "stored" });
+    });
+
+    // 上限いっぱいなので、もう 1 字足す節は入らない（最悪の値は、この上限があって初めて言える）
+    h.advance(10_000);
+    h.handlers.claim("a-poker", "poker", put("s6", "\u0001"));
+    expect(h.receiptsTo("a-poker").at(-1)).toMatchObject({ slot: "s6", result: "full" });
+
+    const last = h.boxFrames().at(-1);
+    expect(last?.frame.sections).toHaveLength(6);
+    const bytes = Buffer.byteLength(JSON.stringify(last?.frame));
+    // 文書の「約 384KB」の根拠（本文 384,000 ＋ 節の枠組み。実測 384,422）。
+    // 下限は、この形が本当に最悪（1 字 6 バイト）まで届いていることの確かめ。
+    expect(bytes).toBeGreaterThan(384_000);
+    expect(bytes).toBeLessThanOrEqual(385_000);
+  });
+});
+
 describe("claim の見分け", () => {
   it("Given 本文に takeaway.put の字が無い / When claim する / Then 偽を返し 解析しない", () => {
     let parsed = 0;

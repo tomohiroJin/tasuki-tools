@@ -16,7 +16,10 @@
 import { err, ok, type Result } from "neverthrow";
 import * as v from "valibot";
 
-/** 1 節の上限（UTF-16 の単位）。全部が 3 バイトの字でも 48,000 バイトで、1 通の上限 64KiB に収まる。 */
+/**
+ * 1 節の上限（UTF-16 の単位）。全部が 3 バイトの字（日本語）なら 48,000 バイトで、1 通の上限 64KiB に収まる。
+ * 制御文字は JSON で 6 バイトに逃がされ 96,000 バイトになりうるので、送る前のバイト数の上限（下の `TAKEAWAY_PUT_MAX_BYTES`）でも止める。
+ */
 export const MAX_TAKEAWAY_SECTION_LENGTH = 16_000;
 /** ルーム全体の上限（全節の `markdown` の長さの合計）。箱をハブへ 1 通で配るので、1 通を抑える。 */
 export const MAX_TAKEAWAY_TOTAL_LENGTH = 64_000;
