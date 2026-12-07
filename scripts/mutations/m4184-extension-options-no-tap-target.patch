@@ -1,0 +1,11 @@
+diff --git a/apps/timer-web/src/styles/extension.css b/apps/timer-web/src/styles/extension.css
+--- a/apps/timer-web/src/styles/extension.css
++++ b/apps/timer-web/src/styles/extension.css
+@@ -14,7 +14,6 @@
+   overflow-wrap: anywhere;
+   line-height: 1.3;
+   /* 折り返しで行の高さを 1.3 に詰めると、既定（nowrap の 1 行）より低くなり当たりが 44px を割る（42px・文字 200% で 43.83px）。下限を当たりのトークンで持つ */
+-  min-block-size: var(--tap-target);
+ }
+
+ /* ロビーの欄: 長さ・回数の段の見出しの上の間（休憩の `break-settings-sublabel` と同じ） */

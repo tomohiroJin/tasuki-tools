@@ -9,7 +9,7 @@ import {
   Crown, ArrowRight, Play, Pause, SkipForward, TimerReset,
 } from "lucide-react";
 import { secondsLeft, elapsedMs } from "@tasuki/timer-core/aggregate";
-import type { Room } from "@tasuki/timer-core";
+import { extensionPolicyOf, overtimeSeconds, type Room } from "@tasuki/timer-core";
 import type { Topic } from "@tasuki/topic-core";
 import { Card } from "./primitives.js";
 import { TopicCard } from "./components/TopicCard.js";
@@ -45,6 +45,10 @@ import { Tabs } from "./components/Tabs.js";
 import { NotifyHint } from "./components/NotifyHint.js";
 import { roomChoiceHref } from "./room-heading.js";
 import { RANDOM_ROTATION_TEXT } from "./random-rotation-text.js";
+import { ExtensionStatus } from "./components/ExtensionStatus.js";
+import { EXTENSION_TEXT } from "./extension-text.js";
+import { extendOffer, overtimeBand, restartAllowed } from "./extension-view.js";
+import { useExtensionAlert } from "./use-extension-alert.js";
 import { loadNotifyHintSeen, saveNotifyHintSeen } from "../prefs/local-prefs.js";
 
 interface SessionProps {
@@ -61,6 +65,8 @@ interface SessionProps {
   /** 手で休憩に入る／休憩を終える（#402）。休憩の条件があるルームだけが押せる */
   onStartBreak: () => void;
   onEndBreak: () => void;
+  /** 時間を足す（#742）。引数は**いまの運転者の席**（押した人ではない）。無ければ足す操作を出さない */
+  onExtend?: (driverId: string) => void;
   onAbort: () => void;
   onReset: () => void;
   /** 在席一覧（RosterPanel）の操作ハンドラ（FR-046/047/048/051）。
@@ -101,6 +107,7 @@ export function Session({
   onComplete,
   onStartBreak,
   onEndBreak,
+  onExtend,
   onAbort,
   onReset,
   onRenameParticipant,
@@ -139,9 +146,12 @@ export function Session({
   // 交代＝サーバーの新アンカー snapshot で「ドライバー変更」と「時間リセット」が同時に
   // 反映されるため、二重リセットや先走りロールオーバーは行わない（⑥ 致命傷の修正）。
   // 上限は間隔で抑える（`session-view.ts` の `displayRemainingSeconds`）。
+  // 時間を足したあと（#742）は、上限が「間隔 + この番で足した秒」まで上がる。旧サーバーは項目が無く 0
+  const extension = room.session.extension;
+  const extraSeconds = extension?.secondsThisTurn ?? 0;
   const displayRemaining = useMemo(
-    () => displayRemainingSeconds(room.clock.intervalSeconds, secondsLeft(room.clock, now, clockOffset)),
-    [room.clock, now, clockOffset],
+    () => displayRemainingSeconds(room.clock.intervalSeconds, secondsLeft(room.clock, now, clockOffset), extraSeconds),
+    [room.clock, now, clockOffset, extraSeconds],
   );
 
   const currentParticipant = room.participants.find(
@@ -207,12 +217,42 @@ export function Session({
     { index: room.session.currentIndex, name: currentDriverName },
     notifyPrefs,
   );
+  // 時間切れのルール（#742）。旧サーバー（session.extension が無い）では何も出さない・時間リセットも今までどおり。
+  const extSupported = extension !== undefined;
+  const extPolicy = extensionPolicyOf(room.config);
+  const overtime = overtimeSeconds(room.clock, now, clockOffset);
+  const extOffer = extendOffer({
+    supported: extSupported,
+    policy: extPolicy,
+    secondsLeft: displayRemaining,
+    usedThisTurn: extension?.usedThisTurn ?? 0,
+  });
+  const extBand = overtimeBand({
+    supported: extSupported,
+    policy: extPolicy,
+    secondsLeft: displayRemaining,
+    overtime,
+    running: room.clock.running,
+  });
+  const extAlert = useExtensionAlert({
+    supported: extSupported,
+    totalCount: extension?.totalCount ?? 0,
+    totalSeconds: extension?.totalSeconds ?? 0,
+    driverIndex: room.session.currentIndex,
+    driverName: currentDriverName,
+    bandVisible: extBand.visible,
+    tier: extBand.tier,
+    running: room.clock.running,
+    clockHasTime: room.clock.secondsLeftAtAnchor > 0,
+    notify: notifyPrefs,
+  });
+  const restartOk = restartAllowed(extSupported, extPolicy);
   const othersOffline = room.participants
     .filter((p) => p.participantId !== participantId && !p.isPlaceholder)
     .every((p) => p.presence === "offline");
   useLastOneGuard(onBreak && othersOffline);
 
-  const progress = progressPercent(room.clock.intervalSeconds, displayRemaining);
+  const progress = progressPercent(room.clock.intervalSeconds, displayRemaining, extraSeconds);
   const isPaused = room.session.isPaused;
   const running = room.clock.running;
 
@@ -294,6 +334,24 @@ export function Session({
           </div>
           )}
 
+          {/* 時間切れのルール（#742）。円の下の 1 区画。操作の帯には置かない（帯は 4 つまで） */}
+          {extSupported && !onBreak && (
+            <ExtensionStatus
+              policy={extPolicy}
+              offer={onExtend ? extOffer : { ...extOffer, visible: false }}
+              band={extBand}
+              overtime={overtime}
+              canSwitch={running}
+              driverId={currentDriverId}
+              extendedCount={extension?.totalCount ?? 0}
+              notice={extAlert.notice}
+              announcement={extAlert.announcement}
+              reducedMotion={reducedMotion}
+              onExtend={(id) => onExtend?.(id)}
+              onSwitch={onSkip}
+            />
+          )}
+
           <div className="session-next boot-reveal" style={{ animationDelay: "150ms" }}>
             <ArrowRight className="session-next-arrow" aria-hidden="true" />
             次: <span className="session-next-name">{nextDriverName}</span>
@@ -342,6 +400,8 @@ export function Session({
             type="button"
             className="ui-button ui-button--secondary"
             onClick={onRestartTimer}
+            disabled={!restartOk}
+            aria-describedby={restartOk ? undefined : "extension-restart-hint"}
             title="同じドライバーのまま、持ち時間を最初からやり直します"
           >
             <span className="session-action-label"><TimerReset className="session-action-icon" aria-hidden="true" /> 時間リセット</span>
@@ -371,6 +431,7 @@ export function Session({
           )}
         </div>
         {isBreakEnabled(room.config) && <p className="session-config-hint">{BREAK_TEXT.startHint}</p>}
+        {!restartOk && <p id="extension-restart-hint" className="session-config-hint">{EXTENSION_TEXT.restartDisabled}</p>}
       </Card>
 
       {/* 終了系3操作の隔離ゾーン（完成/中断/リセット・確認つき・FR-018/019/044）。

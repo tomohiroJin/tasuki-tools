@@ -1,0 +1,162 @@
+/* 時間切れのルール（`ExtensionSettings.tsx`・`ExtensionStatus.tsx`・#742）。
+ * ロビーの欄はボタンの見た目を `session-config-*` から使い回す。足りないのは段の間の余白だけ。
+ * 色はトークンだけ。 */
+
+/* ロビーの欄: 型の選択肢（長い字が 4 つ）は、幅に収まらないと折り返す。折り返した段の間は 8px（既定の 4px だと隣り合うブロックの
+ * 間の下限に足りない）で、字は箱の中で折り返す（文字 200% で字が箱をはみ出さない。`session-config-interval` の既定は折り返さない）。
+ * 当たり（高さ・最小幅）は `session-config-interval` のまま 44px 以上。 */
+.session-config-intervals.extension-settings-options {
+  gap: var(--space-2);
+}
+
+.extension-settings-options .session-config-interval {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  /* 折り返しで行の高さを 1.3 に詰めると、既定（nowrap の 1 行）より低くなり当たりが 44px を割る（42px・文字 200% で 43.83px）。下限を当たりのトークンで持つ */
+  min-block-size: var(--tap-target);
+}
+
+/* ロビーの欄: 長さ・回数の段の見出しの上の間（休憩の `break-settings-sublabel` と同じ） */
+.extension-settings-sublabel {
+  margin-top: var(--space-3);
+}
+
+/* セッションの区画（`ExtensionStatus.tsx`）。円の下の 1 つの列。操作の帯には置かない（帯は 4 つまで）。
+ * 子の間は `margin-top` で持つ。空の知らせの領域（読み上げのために残す）が間を作らないよう、空のときは外す。 */
+.extension-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: var(--space-3);
+  /* 下の「次: …」との間（隣り合うブロックの間の下限 8px 以上。上と同じ 12px） */
+  margin-bottom: var(--space-3);
+  text-align: center;
+}
+
+.extension-status > * + * {
+  margin-top: var(--space-2);
+}
+
+/* ルールの 1 行（全員に見せる約束）。長い文は折り返す */
+.extension-rule {
+  max-width: 100%;
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--bone-subtle);
+}
+
+.extension-extend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.extension-left,
+.extension-exhausted {
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  color: var(--bone-muted);
+}
+
+/* 「交代を待つ」で時間を過ぎている間の帯。ふつうは地味な枠、2 分を越えたら（`data-tier="alert"`）
+ * 太い朱の枠と字と印で目立たせる。色だけに頼らない（字「2分を過ぎました」と印を足す） */
+.extension-overtime {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--panel-2);
+}
+
+.extension-overtime > * + * {
+  margin-top: var(--space-2);
+}
+
+.extension-overtime-time {
+  font-size: var(--font-size-lg);
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--bone);
+}
+
+.extension-overtime-wait {
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  color: var(--bone-muted);
+}
+
+.extension-overtime[data-tier="alert"] {
+  border: 3px solid var(--urgent);
+}
+
+.extension-overtime-alert {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-base);
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--urgent);
+}
+
+.extension-overtime-mark {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* 足した知らせ。動きは「動きを減らす」でない設定のときだけクラスで付ける（Session が決める）。
+ * 設定を読めない環境の備えに、メディアクエリでも止める */
+.extension-notice {
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  color: var(--signal);
+}
+
+.extension-notice:empty {
+  margin: 0;
+}
+
+.extension-notice-motion {
+  animation: extension-notice-in 240ms ease-out;
+}
+
+@keyframes extension-notice-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .extension-notice-motion {
+    animation: none;
+  }
+}
+
+/* まとめの画面の時間切れのルール（`Summary.tsx`）。ドライバー別の札と同じ幅・同じ寄せ（左）。
+ * 2 列の配置は `.summary` の直下の子（既定は 2 列にまたがる）に任せ、ここでは触れない。 */
+.summary-extension {
+  width: 100%;
+  text-align: left;
+}
+
+.summary-extension-list > li {
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--bone-muted);
+}
+
+.summary-extension-list > li + li {
+  margin-top: var(--space-1);
+}

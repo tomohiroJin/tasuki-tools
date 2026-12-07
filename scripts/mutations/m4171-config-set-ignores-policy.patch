@@ -1,0 +1,16 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index 65e75e24..a8208f44 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -421,10 +421,7 @@ function evolveConfigSet(
+   _now: number,
+ ): Aggregate {
+   // 時間切れのルール（#742）。設定の方針を集約へ写す（回数・積み上げは触らない）。
+-  const session =
+-    partial.extension === undefined
+-      ? agg.session
+-      : { ...agg.session, extension: { ...agg.session.extension, policy: partial.extension } };
++  const session = agg.session;
+   let clock = agg.clock;
+ 
+   // intervalMinutes 指定時のみ clock を更新する。

@@ -45,6 +45,11 @@ export function notifyDriverChange(driverName: string): void {
   }
 }
 
+/** 「交代を待つ」で時間切れになった知らせ（#742）。背面タブ時のみ出す。 */
+export function notifyTimeUp(title: string): void {
+  notifyBreak(title);
+}
+
 /** 休憩の知らせ（#402）。背面タブ時のみ出す。 */
 export function notifyBreak(title: string): void {
   if (typeof Notification === "undefined") return;

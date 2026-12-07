@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/ExtensionStatus.tsx b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+index bbe757e0..34778b22 100644
+--- a/apps/timer-web/src/ui/components/ExtensionStatus.tsx
++++ b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+@@ -82,7 +82,7 @@ export function ExtensionStatus({
+         <div className="extension-overtime" data-tier={band.tier}>
+           <p className="extension-overtime-time tabular">{overtimeLabel(formatOvertime(overtime))}</p>
+           <p className="extension-overtime-wait">{EXTENSION_TEXT.waitingForSwitch}</p>
+-          {band.tier === "alert" && (
++          {false && (
+             <p className="extension-overtime-alert">
+               <TriangleAlert className="extension-overtime-mark" aria-hidden="true" />
+               <span>{EXTENSION_TEXT.overtimeAlert}</span>

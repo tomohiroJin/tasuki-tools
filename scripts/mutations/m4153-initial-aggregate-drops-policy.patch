@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/aggregate.ts b/packages/timer-core/src/aggregate.ts
+index eb4c55b1..129fb4ed 100644
+--- a/packages/timer-core/src/aggregate.ts
++++ b/packages/timer-core/src/aggregate.ts
+@@ -331,7 +331,7 @@ export function elapsedMs(
+  * 呼び出し側が「誰が輪に並ぶか」を席として渡す（D6b・#95 S4a）。
+  */
+ export function initialAggregate(config: TimerConfig, rotation: readonly RotationEntry[]): Aggregate {
+-  const agg = initialAggregateInSeconds(config.intervalMinutes * 60, rotation, config.extension);
++  const agg = initialAggregateInSeconds(config.intervalMinutes * 60, rotation);
+   if (config.rotationMode !== "random") return agg;
+   // 作成の時点では乱数を受けない（`room.create` は decide を通らない）。引く順は空で始め、開始（START）で作る。
+   return { ...agg, session: { ...agg.session, randomRotation: freshRandomRotation(agg.session, undefined) } };

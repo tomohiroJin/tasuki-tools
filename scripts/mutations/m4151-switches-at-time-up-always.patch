@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/extension.ts b/packages/timer-core/src/extension.ts
+index cbe6d336..8df8ab6b 100644
+--- a/packages/timer-core/src/extension.ts
++++ b/packages/timer-core/src/extension.ts
+@@ -80,7 +80,7 @@ export function allowsRestart(p: ExtensionPolicy): boolean {
+ 
+ /** 時間切れで自動的に交代する型（交代を待つ以外） */
+ export function switchesAtTimeUp(p: ExtensionPolicy): boolean {
+-  return p.kind !== "wait";
++  return p.kind !== "wait" || p.minutes > 0;
+ }
+ 
+ /**
