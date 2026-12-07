@@ -1,0 +1,13 @@
+diff --git a/e2e/harness/paths.ts b/e2e/harness/paths.ts
+index 32ad6651..4a3769ea 100644
+--- a/e2e/harness/paths.ts
++++ b/e2e/harness/paths.ts
+@@ -71,8 +71,6 @@ export const FRAGMENT_SOURCES: readonly string[] = [
+   'deploy/track/caddy/80-track.conf',
+   // #725
+   'deploy/dice/caddy/85-dice.conf',
+-  // #735
+-  'deploy/amida/caddy/87-amida.conf',
+   'deploy/landing/caddy/90-landing.conf',
+ ].map((rel) => path.join(REPO_ROOT, rel));
+ 

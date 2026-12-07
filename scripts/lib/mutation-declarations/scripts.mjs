@@ -16,6 +16,7 @@ import {
   RESERVED_1760_1779,
   RESERVED_3720_3759,
   RESERVED_4010_4029,
+  RESERVED_4500_4699,
 } from "./reservations.mjs";
 
 const RESERVED_3760_3779 =
@@ -3974,5 +3975,13 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["lib/prod-verify.test.mjs"],
     note: RESERVED_4010_4029 + " " + "#725。本文を読めないまま塊 0 本として通り、塊を確かめない「一致」になる。",
+  },
+  {
+    id: 4669,
+    label: "deploy/README.md の「アプリ一覧」から amida の行を消す",
+    patch: "m4669-deploy-readme-drops-amida-row.patch",
+    pkg: "scripts",
+    tests: ["verify-prod.test.mjs"],
+    note: RESERVED_4500_4699 + " " + "#735。deploy/amida/app.env はあるのに表に行が無く、pnpm verify:prod があみだを公開中とも未公開とも決められない。",
   },
 ];

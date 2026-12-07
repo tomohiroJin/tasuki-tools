@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
+index 28bba62c..3b1d7d52 100644
+--- a/apps/landing/src/tools.ts
++++ b/apps/landing/src/tools.ts
+@@ -111,7 +111,7 @@ export const TOOLS = [
+     name: "Amida",
+     // 「係」「当」は書体の base 層に無い（tests/tools-copy-fits-font-base.test.ts）。「役目」「役割」で言い換える
+     summary: "進行役や役目を一度に割り振る",
+-    href: "/amida/",
++    href: "/amida",
+     zone: "decide",
+     mark: "ladder",
+   },

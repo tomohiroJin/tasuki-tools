@@ -15,6 +15,7 @@ import {
   RESERVED_4230_4319,
   RESERVED_4440_4459,
   RESERVED_4460_4479,
+  RESERVED_4500_4699,
 } from "./reservations.mjs";
 
 const RESERVED_3800_3829 =
@@ -668,5 +669,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/site-footer.test.tsx"],
     note: RESERVED_4380_4439 + " " + "#738 の直し。agenda の記録の画面などが `getByRole('listitem')` で件数を数える。フッターが listitem を 4 件足すと、既存の検査が赤になる。",
+  },
+  {
+    id: 4665,
+    label: "行き先の表から amida を消す",
+    patch: "m4665-tool-destination-amida-missing.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-call.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735。「みんなを呼ぶ」の行き先にあみだが出ず、あみだへの呼びかけの知らせも「知らない道具」として描かれない。",
+  },
+  {
+    id: 4666,
+    label: "行き先の表のあみだの公開パスから末尾の / を外す",
+    patch: "m4666-tool-destination-amida-path-no-slash.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-call.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735。呼びかけの知らせの「移る」と呼んだ人の移動が /amida?room=… へ向かい、配信（末尾の / を前提）に当たらない。",
   },
 ];
