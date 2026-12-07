@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+index a824d14d..8be4679c 100644
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -122,7 +122,7 @@ export function closeTurn(agg: Aggregate, now: number): { extension: ExtensionSt
+   const over = ext.policy.kind === "wait" && outgoing !== undefined ? overtimeSeconds(agg.clock, now) : 0;
+   const tally = over > 0 && outgoing !== undefined ? addToTally(ext.tally, outgoing, { count: 0, seconds: 0, overtimeSeconds: over }) : ext.tally;
+   const clock = over > 0 ? restartOvertimeCount(agg.clock, now) : agg.clock;
+-  return { extension: { ...ext, usedThisTurn: 0, secondsThisTurn: 0, tally }, clock };
++  return { extension: { ...ext, usedThisTurn: ext.usedThisTurn, secondsThisTurn: 0, tally }, clock };
+ }
+ 
+ /** 過ぎた時間を 0 から数え直す時計（残りは 0 のまま。稼働の累計には触らない） */

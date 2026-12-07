@@ -1,0 +1,12 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+index a824d14d..cb4f6b7f 100644
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -74,7 +74,6 @@ export function applyExtension(agg: Aggregate, event: DriverTimeExtended): Aggre
+   const extended: ServerClock = clock.running
+     ? {
+         ...clock,
+-        anchorServerTime: event.now,
+         secondsLeftAtAnchor: secondsLeft(clock, event.now) + event.seconds,
+       }
+     : { ...clock, secondsLeftAtAnchor: clock.secondsLeftAtAnchor + event.seconds };
