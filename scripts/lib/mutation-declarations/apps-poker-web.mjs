@@ -1222,4 +1222,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/use-shortcut-keys.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743。招待の QR などを開いている間に、後ろの画面の札や公開が動く。",
   },
+  {
+    id: 4115,
+    label: "近道が切でも札に番号と近道のキーを出す",
+    patch: "m4115-poker-card-key-shown-when-off.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-hand-keys.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743。キーで操作する設定を切にしても、札に番号が出たままで、使えないキーを案内する。",
+  },
 ];
