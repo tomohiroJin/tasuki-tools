@@ -259,6 +259,7 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
                 key={`${result.seq}-${result.names.length}`}
                 result={result}
                 roomCode={roomCode}
+                takeaway={sync.takeaway}
                 // 端末の記録に残すのは、この端末が回転の始まりを見ていた回で、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
                 recordable={startedSeqs.has(result.seq) && recordableOf({ view: current, order, result })}
               />

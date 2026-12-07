@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { localTzOffsetMin } from '../platform/timezone';
 import { resultMarkdown, type RouletteResult } from '../result-markdown';
 import { recordOf } from '../result-record';
@@ -15,7 +16,7 @@ import { HISTORY_LINK, HISTORY_UNAVAILABLE, RESULT_COPY_BUTTON, RESULT_COPY_DONE
  * コピーに失敗したら、コピーするはずだった同じ文を選べる欄（`<textarea readonly>`）に出す
  * （poker の記録 #653・うちわけ #476 と同じ作法。失敗の表示は 2 秒で消さない）。
  */
-export function ResultCopy({ result, roomCode, recordable }: { result: RouletteResult; roomCode: string; recordable: boolean }) {
+export function ResultCopy({ result, roomCode, recordable, takeaway }: { result: RouletteResult; roomCode: string; recordable: boolean; takeaway?: TakeawayPort | undefined }) {
   // 時刻は部品を作ったとき（この端末でこの結果を最初に出したとき）に 1 度だけ取る。描き直しでは取り直さない
   const [stamp] = useState(() => ({ wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() }));
   const markdown = resultMarkdown(result, stamp.wallMs, stamp.tzOffsetMin);
@@ -40,6 +41,7 @@ export function ResultCopy({ result, roomCode, recordable }: { result: RouletteR
       <p role="status" className="ui-note roulette-result-copy-status">
         {state === 'done' ? RESULT_COPY_DONE : state === 'failed' ? RESULT_COPY_FAILED : ''}
       </p>
+      {takeaway && <TakeawayPutButton port={takeaway} slot="result" markdown={markdown} />}
       {manualOpen && (
         <textarea
           aria-label={RESULT_COPY_MANUAL_FIELD}
