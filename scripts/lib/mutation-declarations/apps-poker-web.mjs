@@ -1343,4 +1343,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-page-keyboard.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743 のレビュー。同じ理由が続くと DOM が変わらず、読み上げ器が 2 回目以降を読まない。",
   },
+  {
+    id: 4130,
+    label: "隠しモードへ近道の入・切を渡さず、いつも入にする",
+    patch: "m4130-poker-table-keyboard-enabled-fixed.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/room-page-keyboard.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743 のレビュー。近道を切にしても、隠しモードの間だけ数字キーで手のカードが動き、番号が出る。",
+  },
+  {
+    id: 4131,
+    label: "隠しモードの操作の読み上げを RoomPage へ渡さず捨てる",
+    patch: "m4131-poker-table-keyboard-announce-dropped.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/room-page-keyboard.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743 のレビュー。隠しモードでキーでカードを選んでも何も読み上げられず、スクリーンリーダーの利用者に結果が伝わらない。",
+  },
 ];

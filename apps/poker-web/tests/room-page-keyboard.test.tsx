@@ -3,7 +3,7 @@
  *
  * @requirements #743 K-1〜K-8, K-17, K-18
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
 import type { RoomStateMessage, TableView } from '@tasuki/poker-core';
@@ -11,7 +11,7 @@ import { RoomPage } from '../src/pages/RoomPage';
 import type { PokerSync } from '../src/hooks/useSync';
 import { ESTIMATE_POINTS_LABEL, ESTIMATE_ITEM_LABEL, NEXT_ITEM, REVOTE } from '../src/estimate-copy';
 import { KEYBOARD_OPEN, KEYBOARD_TOGGLE, REASON_ALREADY_REVEALED, REASON_OFFLINE } from '../src/keyboard-copy';
-import { KEYBOARD_PREF_KEY } from '../src/storage/keyboard-pref';
+import { KEYBOARD_PREF_KEY, saveKeyboardEnabled } from '../src/storage/keyboard-pref';
 
 const ROOM_ID = 'ABCD1234';
 const participants = [
@@ -226,5 +226,39 @@ describe('見積もりのキーボード操作', () => {
     expect(sync.vote).not.toHaveBeenCalled();
     expect(sync.reveal).not.toHaveBeenCalled();
     expect(notice()).toBe('');
+  });
+});
+
+// 隠しモードは遅延読み込みの塊。RoomPage から CardTable への配線（入・切と読み上げ）を、塊を実際に読み込んで確かめる
+const LAZY_WAIT = { timeout: 10_000 };
+
+beforeAll(async () => {
+  await import('../src/components/CardTable');
+});
+
+describe('隠しモードのキーボード操作の配線（RoomPage → CardTable）', () => {
+  const handButtons = async (): Promise<HTMLElement[]> => {
+    const group = await screen.findByRole('group', { name: 'あなたの手' }, LAZY_WAIT);
+    return [...group.querySelectorAll<HTMLElement>('button')];
+  };
+
+  it('Given 近道が入 / When 隠しモードで 1 を押す / Then 手の 1 枚目が選ばれ、選んだと読み上げる', async () => {
+    render(<RoomPage roomId={ROOM_ID} sync={makeSync(snapshot('voting', playing))} />);
+    const buttons = await handButtons();
+    press('1');
+    expect(buttons[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(notice()).toMatch(/を選びました$/);
+  });
+
+  it('Given 近道が切 / When 隠しモードで 1 を押す / Then 手のカードは選ばれず、何も読み上げない', async () => {
+    saveKeyboardEnabled(false);
+    render(<RoomPage roomId={ROOM_ID} sync={makeSync(snapshot('voting', playing))} />);
+    const buttons = await handButtons();
+    press('1');
+    expect(buttons[0]!.getAttribute('aria-pressed')).toBe('false');
+    expect(notice()).toBe('');
+    // 切のときの対照: ボタンでは選べる（手が操作できる状態だったこと）
+    fireEvent.click(buttons[1]!);
+    expect(buttons[1]!.getAttribute('aria-pressed')).toBe('true');
   });
 });
