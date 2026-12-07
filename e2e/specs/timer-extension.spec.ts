@@ -200,7 +200,8 @@ test.describe('timer の「交代を待つ」は、時間切れの画面で過�
     await expect(band.getByText('交代を待っています')).toBeVisible();
     await expect(band.getByRole('button', { name: '交代する', exact: true })).toBeVisible();
     await expect(band.getByText('2分を過ぎました')).toHaveCount(0);
-    // 運転者は替わっていない（時間切れで自動の交代が起きない。両方の画面で）
+    // 運転者の表示は、画面の時計だけを進めた後もそのまま（両方の画面で）。サーバーが自動で交代しないことは、
+    // この spec では見られない（サーバーの時計は進めていない）ので、同期サーバーの試験が守る（冒頭の注記）
     for (const [label, target] of screens(page, guest)) {
       await expect(currentDriverRow(target), `${label}の画面`).toContainText(HOST);
     }
