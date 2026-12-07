@@ -26,18 +26,13 @@ interface ExtensionSettingsProps {
   onChange: (policy: ExtensionPolicy) => void;
 }
 
-const optionClass = (selected: boolean) =>
-  selected
-    ? "tabular session-config-interval session-config-interval-selected"
-    : "tabular session-config-interval session-config-interval-idle";
-
 export function ExtensionSettings({ policy, onChange }: ExtensionSettingsProps) {
   const current = policy ?? DEFAULT_EXTENSION_POLICY;
   const showMinutes = current.kind === "limited" || current.kind === "free";
   const showPerTurn = current.kind === "limited";
 
   return (
-    <div className="extension-settings">
+    <div>
       <p className="instrument-label session-config-label">{EXTENSION_TEXT.settingsLabel}</p>
       <div className="session-config-intervals" role="group" aria-label={EXTENSION_TEXT.settingsLabel}>
         {EXTENSION_KINDS.map((kind) => (
@@ -46,7 +41,11 @@ export function ExtensionSettings({ policy, onChange }: ExtensionSettingsProps) 
             type="button"
             aria-pressed={current.kind === kind}
             onClick={() => onChange({ ...current, kind })}
-            className={optionClass(current.kind === kind)}
+            className={
+                  current.kind === kind
+                    ? "tabular session-config-interval session-config-interval-selected"
+                    : "tabular session-config-interval session-config-interval-idle"
+                }
           >
             {EXTENSION_KIND_LABEL[kind]}
           </button>
@@ -64,7 +63,11 @@ export function ExtensionSettings({ policy, onChange }: ExtensionSettingsProps) 
                 type="button"
                 aria-pressed={current.minutes === minutes}
                 onClick={() => onChange({ ...current, minutes })}
-                className={optionClass(current.minutes === minutes)}
+                className={
+                  current.minutes === minutes
+                    ? "tabular session-config-interval session-config-interval-selected"
+                    : "tabular session-config-interval session-config-interval-idle"
+                }
               >
                 {extensionMinutes(minutes)}
               </button>
@@ -83,7 +86,11 @@ export function ExtensionSettings({ policy, onChange }: ExtensionSettingsProps) 
                 type="button"
                 aria-pressed={current.perTurn === perTurn}
                 onClick={() => onChange({ ...current, perTurn })}
-                className={optionClass(current.perTurn === perTurn)}
+                className={
+                  current.perTurn === perTurn
+                    ? "tabular session-config-interval session-config-interval-selected"
+                    : "tabular session-config-interval session-config-interval-idle"
+                }
               >
                 {extensionTimes(perTurn)}
               </button>
