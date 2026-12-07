@@ -315,6 +315,8 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     maxMessageBytes: config.maxMessageBytes,
     maxFrameBytes: config.maxFrameBytes,
     poker: poker.layer,
+    // 持ち帰りの前段（#741）。道具の受け口（ハブを除く）が、解析の前に `takeaway.put` を見分ける。
+    takeaway,
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     heartbeatMaxMisses: config.heartbeatMaxMisses,
     logger,
