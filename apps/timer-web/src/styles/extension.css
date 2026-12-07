@@ -1,0 +1,8 @@
+/* 時間切れのルール（`ExtensionSettings.tsx`・`ExtensionStatus.tsx`・#742）。
+ * ロビーの欄はボタンの見た目を `session-config-*` から使い回す。足りないのは段の間の余白だけ。
+ * 色はトークンだけ。 */
+
+/* ロビーの欄: 長さ・回数の段の見出しの上の間（休憩の `break-settings-sublabel` と同じ） */
+.extension-settings-sublabel {
+  margin-top: var(--space-3);
+}

@@ -11,6 +11,7 @@ import type { Topic } from "@tasuki/topic-core";
 import { Card, SectionHeader } from "./primitives.js";
 import { TopicCard } from "./components/TopicCard.js";
 import { SessionConfigPanel } from "./components/SessionConfigPanel.js";
+import { extensionSupported } from "./extension-view.js";
 import { EmptyHint } from "./components/EmptyHint.js";
 import { NotifySettingsPanel } from "./components/NotifySettingsPanel.js";
 import { participantLabel } from "@tasuki/room-core";
@@ -139,6 +140,7 @@ export function Lobby({
             config={room.config}
             eligibleSeats={room.session.seats.filter((s) => s.skipReason === null).length}
             onChange={(patch) => onConfigSet?.(patch)}
+            extensionSupported={extensionSupported(room)}
           />
         </Card>
         {/* 通知設定カード。セッション開始前に音通知を整えておける。 */}
