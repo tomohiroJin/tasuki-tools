@@ -35,6 +35,13 @@ export interface ExtensionAlertInput {
   tier: OvertimeTier;
   /** 時計が走っているか（一時停止中は時間切れを知らせない） */
   running: boolean;
+  /**
+   * サーバーの時計の事実として、アンカーの時点で残りがあるか（`secondsLeftAtAnchor > 0`）。
+   * 帯が消えたと数えてよいのは、これが true（交代・時間リセット・足した）のときだけ。
+   * 一時停止から再開した最初の描画は、画面の時計（`now`）がまだ古く、帯が 1 描画だけ消える。それを消えたと数えると、
+   * 続く描画で立ち上がりと取り違えて時間切れを知らせ直す
+   */
+  clockHasTime: boolean;
   notify: NotifyPreferences;
 }
 
@@ -46,11 +53,13 @@ export interface ExtensionAlertState {
 }
 
 export function useExtensionAlert(input: ExtensionAlertInput): ExtensionAlertState {
-  const { supported, totalCount, totalSeconds, driverIndex, driverName, bandVisible, tier, running, notify } = input;
+  const { supported, totalCount, totalSeconds, driverIndex, driverName, bandVisible: bandShown, tier, running, clockHasTime, notify } = input;
   const [notice, setNotice] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const seqRef = useRef(0);
-  const prevRef = useRef({ totalCount, totalSeconds, driverIndex, bandVisible, tier });
+  const prevRef = useRef({ totalCount, totalSeconds, driverIndex, bandVisible: bandShown, tier });
+  // 時計に残りが無いのに帯が消えたのは、画面の時計の一時的な古さ。出たままとして扱う
+  const bandVisible = bandShown || (prevRef.current.bandVisible && !clockHasTime);
 
   useEffect(() => {
     const prev = prevRef.current;

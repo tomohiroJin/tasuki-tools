@@ -7,6 +7,11 @@ vi.mock("../../src/platform/notify.js", () => ({ notifyTimeUp: vi.fn() }));
 import { playChime, vibrateSwitch } from "../../src/platform/sound.js";
 import { notifyTimeUp } from "../../src/platform/notify.js";
 import { useExtensionAlert, type ExtensionAlertInput } from "../../src/ui/use-extension-alert.js";
+import { secondsLeft } from "@tasuki/timer-core/aggregate";
+import { overtimeSeconds, type ServerClock } from "@tasuki/timer-core";
+import { displayRemainingSeconds } from "../../src/ui/session-view.js";
+import { overtimeBand } from "../../src/ui/extension-view.js";
+import { useNowTick } from "../../src/ui/use-now-tick.js";
 
 const on = { enabled: true, soundId: "bell", osNotify: true, volume: 0.4, countdownEnabled: false, countdownSeconds: 15, countdownMode: "tone" as const, countdownVoiceId: "voice-male" as const };
 const off = { ...on, enabled: false };
@@ -20,6 +25,7 @@ const base: ExtensionAlertInput = {
   bandVisible: false,
   tier: "none",
   running: true,
+  clockHasTime: true,
   notify: on,
 };
 
@@ -224,5 +230,78 @@ describe("useExtensionAlert（交代を待つ・時間切れの知らせ）", ()
     rerender({ ...base, supported: false, bandVisible: true });
 
     expect(playChime).not.toHaveBeenCalled();
+  });
+
+  it("Given 知らせた / When 時間リセットや交代で残りが戻り（時計に残りがある）もう一度時間切れ / Then もう一度鳴らす", () => {
+    const { rerender } = setup({ clockHasTime: true });
+    rerender({ ...base, clockHasTime: false, bandVisible: true });
+    expect(playChime).toHaveBeenCalledTimes(1);
+
+    rerender({ ...base, clockHasTime: true, bandVisible: false });
+    rerender({ ...base, clockHasTime: true, bandVisible: true });
+
+    expect(playChime).toHaveBeenCalledTimes(2);
+  });
+});
+
+/** 再開の最初の描画では画面の時計（now）がまだ古く、帯が 1 描画だけ消える。Session と同じ組み合わせで通す */
+describe("useExtensionAlert（一時停止から再開しても時間切れを知らせ直さない・#742）", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.useRealTimers());
+
+  const policy = { kind: "wait" } as unknown as Parameters<typeof overtimeBand>[0]["policy"];
+
+  function useScreen(clock: ServerClock) {
+    const now = useNowTick(clock.running, clock.anchorServerTime);
+    const remaining = displayRemainingSeconds(300, secondsLeft(clock, now, 0), 0);
+    const band = overtimeBand({
+      supported: true,
+      policy,
+      secondsLeft: remaining,
+      overtime: overtimeSeconds(clock, now, 0),
+      running: clock.running,
+    });
+    useExtensionAlert({
+      ...base,
+      bandVisible: band.visible,
+      tier: band.tier,
+      running: clock.running,
+      clockHasTime: clock.secondsLeftAtAnchor > 0,
+    });
+    return band.visible;
+  }
+
+  const clockOf = (over: Partial<ServerClock>): ServerClock =>
+    ({ running: true, anchorServerTime: 0, secondsLeftAtAnchor: 0, intervalSeconds: 300, overtimeSecondsAtAnchor: 0, ...over }) as ServerClock;
+
+  it("Given 時間切れを知らせた / When 一時停止して 60 秒後に再開 / Then 知らせは合計 1 回", () => {
+    // Given: 時間切れのあと 30 秒走った
+    vi.useFakeTimers();
+    vi.setSystemTime(100_000);
+    const { rerender } = renderHook((c: ServerClock) => useScreen(c), {
+      initialProps: clockOf({ running: true, anchorServerTime: 100_000, secondsLeftAtAnchor: 1 }),
+    });
+    act(() => {
+      vi.setSystemTime(101_000);
+      vi.advanceTimersByTime(1000);
+    });
+    expect(playChime).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.setSystemTime(130_000);
+      vi.advanceTimersByTime(200);
+    });
+    // When: T で一時停止（帯は出たまま）
+    rerender(clockOf({ running: false, anchorServerTime: 130_000, secondsLeftAtAnchor: 0, overtimeSecondsAtAnchor: 29 }));
+    // T+60 秒に再開
+    act(() => {
+      vi.setSystemTime(190_000);
+    });
+    rerender(clockOf({ running: true, anchorServerTime: 190_000, secondsLeftAtAnchor: 0, overtimeSecondsAtAnchor: 29 }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    // Then
+    expect(playChime).toHaveBeenCalledTimes(1);
+    expect(notifyTimeUp).toHaveBeenCalledTimes(1);
   });
 });

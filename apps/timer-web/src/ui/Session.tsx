@@ -243,6 +243,7 @@ export function Session({
     bandVisible: extBand.visible,
     tier: extBand.tier,
     running: room.clock.running,
+    clockHasTime: room.clock.secondsLeftAtAnchor > 0,
     notify: notifyPrefs,
   });
   const restartOk = restartAllowed(extSupported, extPolicy);

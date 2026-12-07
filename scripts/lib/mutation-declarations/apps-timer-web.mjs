@@ -1274,6 +1274,14 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4205_4229 + " " + "#742。この機能に触れなかった会のまとめと Markdown が、毎回今までと変わる（既存の Markdown の試験が落ちる）。",
   },
   {
+    id: 4187,
+    label: "一時停止から再開した最初の描画で帯が 1 描画だけ消えたのを「消えた」と数え、時間切れの知らせを鳴らし直す",
+    patch: "m4187-time-up-rerings-after-resume.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/use-extension-alert.test.ts"],
+    note: "**対応表より後に足した変異。** 4187〜4189 は #742 の直し（再開で時間切れの知らせが二度出る）に割り当てた範囲。再開の snapshot の最初の描画は画面の時計（now）がまだ古く、残りがあるように見える。",
+  },
+  {
     id: 4224,
     label: "「交代を待つ」の時間切れの知らせが、一時停止中（時計が止まっているとき）にも鳴る",
     patch: "m4224-time-up-rings-while-paused.patch",
