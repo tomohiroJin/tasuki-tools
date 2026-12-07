@@ -10,10 +10,10 @@
 # 復元: git checkout -- <対象ファイル>（同じくリポジトリルートから）
 #
 diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
-index 8fbfac1..3f2fefe 100644
+index 65e75e24..e7111cf4 100644
 --- a/packages/timer-core/src/evolve.ts
 +++ b/packages/timer-core/src/evolve.ts
-@@ -18,8 +18,7 @@ function freezeRunningClock(clock: ServerClock, now: number): ServerClock {
+@@ -31,8 +31,7 @@ function freezeRunningClock(clock: ServerClock, now: number): ServerClock {
      return { ...clock, running: false, runningSince: null };
    }
    const addedMs = clock.runningSince !== null ? now - clock.runningSince : 0;
@@ -21,5 +21,5 @@ index 8fbfac1..3f2fefe 100644
 -  const frozen = Math.max(0, clock.secondsLeftAtAnchor - elapsedSinceAnchor);
 +  const frozen = clock.intervalSeconds;
    return {
-     ...clock,
-     running: false,
+     // 「交代を待つ」で時間切れのあとも走っている時計は、過ぎた時間も焼き付ける（#742）
+     ...withOvertime(clock, overtimeSeconds(clock, now)),
