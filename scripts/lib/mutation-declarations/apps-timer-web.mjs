@@ -29,6 +29,9 @@ const RESERVED_1660_1679 =
 const RESERVED_3500_3519 =
   "**対応表より後に足した変異。** 3500〜3519 は #705（timer のランダム交代の帯の番号とナビの強調）に割り当てた範囲。";
 
+const RESERVED_4205_4229 =
+  "**対応表より後に足した変異。** 4205〜4229 は #742（時間を足すルール）の段 3（timer-web の画面）に割り当てた範囲。";
+
 const RESERVED_1850_1869 =
   "**対応表より後に足した変異。** 1850〜1869 は #595（RosterPanel を責務で分ける）に割り当てた範囲。";
 
@@ -1117,5 +1120,45 @@ export const PKG_MUTATIONS = [
     pkg: "apps/timer-web",
     tests: ["test/ui/RosterPanel.test.tsx"],
     note: RESERVED_3500_3519 + " " + "#705。輪の中の人かどうかが、読み上げで伝わらない。",
+  },
+  {
+    id: 4205,
+    label: "足す操作を出す残りの秒が 60 秒でなく 120 秒になる",
+    patch: "m4205-extend-window-doubled.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/extension-view.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742。残り 2 分を切ったところで足す操作が出て、「キリのいいところまで」でなく早出しになる。",
+  },
+  {
+    id: 4206,
+    label: "足す操作の可否がルールの型を見ない（足さない・交代を待つも許す）",
+    patch: "m4206-extend-offered-for-any-rule.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/extension-view.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742。足さない・交代を待つで使い切りの字が出る（回数 0 を使い切りと取り違える）。",
+  },
+  {
+    id: 4207,
+    label: "回数を使い切っても足す操作を出す",
+    patch: "m4207-extend-offered-when-exhausted.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/extension-view.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742。使い切った番で押せるボタンが出て、押すと ExtensionLimitReached で断られる。",
+  },
+  {
+    id: 4208,
+    label: "残りの数字の上限が、足した秒を無視して間隔のままになる",
+    patch: "m4208-display-remaining-ignores-extra.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/session-view.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742。足した直後も残りが交代間隔で頭打ちになり、足した分が画面に出ない。",
+  },
+  {
+    id: 4209,
+    label: "時間切れのルールの文言に、書体の base 層に無い字（「延」）が入る",
+    patch: "m4209-copy-uses-char-outside-base.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/extension-copy-fits-font-base.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742。その字のためだけに書体の拡張の層（210KB）を読みに行く。",
   },
 ];
