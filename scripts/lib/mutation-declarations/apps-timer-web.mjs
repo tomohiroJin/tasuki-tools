@@ -1273,4 +1273,28 @@ export const PKG_MUTATIONS = [
     tests: ["test/records/record-extension.test.ts", "test/records/record-markdown.test.ts", "test/ui/Summary.test.tsx"],
     note: RESERVED_4205_4229 + " " + "#742。この機能に触れなかった会のまとめと Markdown が、毎回今までと変わる（既存の Markdown の試験が落ちる）。",
   },
+  {
+    id: 4224,
+    label: "「交代を待つ」の時間切れの知らせが、一時停止中（時計が止まっているとき）にも鳴る",
+    patch: "m4224-time-up-rings-while-paused.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/use-extension-alert.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742 のレビュー。止めている間に鳴り、利用者が時間切れと取り違える。",
+  },
+  {
+    id: 4225,
+    label: "「交代を待つ」の時間切れの知らせが、帯が出ている間は再描画のたびに鳴る",
+    patch: "m4225-time-up-rings-every-render.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/use-extension-alert.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742 のレビュー。入り直した直後・2 分を越えたときにも鳴る。",
+  },
+  {
+    id: 4226,
+    label: "「交代を待つ」の時間切れの知らせが、利用者の通知の設定（切）を見ずに鳴る",
+    patch: "m4226-time-up-ignores-notify-setting.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/use-extension-alert.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742 のレビュー。通知を切った人にも音・振動が出る。",
+  },
 ];

@@ -34,6 +34,8 @@ export const EXTENSION_TEXT = {
   waitingForSwitch: "交代を待っています",
   switchButton: "交代する",
   overtimeAlert: "2分を過ぎました",
+  /** 「交代を待つ」で時間切れになったときの OS 通知の見出し（音・振動と同時） */
+  timeUpNotice: "時間を過ぎました。交代を待っています",
   /** 時間リセットを押せないときの添え書き */
   restartDisabled: "このルールでは時間リセットは使えません",
 } as const;

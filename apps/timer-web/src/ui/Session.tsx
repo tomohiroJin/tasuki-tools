@@ -242,6 +242,7 @@ export function Session({
     driverName: currentDriverName,
     bandVisible: extBand.visible,
     tier: extBand.tier,
+    running: room.clock.running,
     notify: notifyPrefs,
   });
   const restartOk = restartAllowed(extSupported, extPolicy);

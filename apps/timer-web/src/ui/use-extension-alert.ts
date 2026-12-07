@@ -5,12 +5,15 @@
  * - **足した知らせ**: 会の合計の回数（`totalCount`）が、同じ運転者のまま増えたとき。足した秒は合計の秒の差から出す
  *   （続けて足されて 1 回の snapshot にまとまっても、分は合う）。最初の描画（入り直した直後）は前の値を今の値で始めるので出さない
  * - **過ぎた時間の読み上げ**: 「交代を待つ」の帯が出たとき・過ぎた時間が 2 分を越えたとき
+ * - **時間切れの知らせ**: 「交代を待つ」で時計が走ったまま帯が出た瞬間に、交代の知らせと同じ手段（音・振動・OS 通知。
+ *   個人の通知の設定に従う）で 1 回だけ。全画面の演出は出さない（交代していない）。入り直した直後・一時停止中は鳴らさない
  *
  * 読み上げは、役割を名乗らない `aria-live="polite"` の要素へ流す（既存の `role="status"` の領域を増やさない）。
  * 同じ文言が続いても読み直されるよう、末尾にゼロ幅スペースを交互に付ける（`use-discrete-announcement.ts` と同じ）。
  */
 import { useEffect, useRef, useState } from "react";
-import { playChime } from "../platform/sound.js";
+import { notifyTimeUp } from "../platform/notify.js";
+import { playChime, vibrateSwitch } from "../platform/sound.js";
 import type { NotifyPreferences } from "../prefs/local-prefs.js";
 import { EXTENSION_TEXT, extendedNotice } from "./extension-text.js";
 import type { OvertimeTier } from "./extension-view.js";
@@ -30,6 +33,8 @@ export interface ExtensionAlertInput {
   /** 「交代を待つ」の帯が出ているか */
   bandVisible: boolean;
   tier: OvertimeTier;
+  /** 時計が走っているか（一時停止中は時間切れを知らせない） */
+  running: boolean;
   notify: NotifyPreferences;
 }
 
@@ -41,7 +46,7 @@ export interface ExtensionAlertState {
 }
 
 export function useExtensionAlert(input: ExtensionAlertInput): ExtensionAlertState {
-  const { supported, totalCount, totalSeconds, driverIndex, driverName, bandVisible, tier, notify } = input;
+  const { supported, totalCount, totalSeconds, driverIndex, driverName, bandVisible, tier, running, notify } = input;
   const [notice, setNotice] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const seqRef = useRef(0);
@@ -63,6 +68,14 @@ export function useExtensionAlert(input: ExtensionAlertInput): ExtensionAlertSta
       if (notify.enabled) playChime(notify.soundId, notify.volume);
     }
 
+    // 「交代を待つ」で時間が切れた瞬間の知らせ（交代の知らせと同じ手段・利用者の通知の設定に従う）。
+    // 交代していないので全画面の演出は出さない。入り直した直後（最初から帯が出ている）・一時停止中は鳴らさない。
+    if (bandVisible && !prev.bandVisible && running && notify.enabled) {
+      playChime(notify.soundId, notify.volume);
+      vibrateSwitch();
+      if (notify.osNotify) notifyTimeUp(EXTENSION_TEXT.timeUpNotice);
+    }
+
     // 過ぎた時間の読み上げ
     const parts: string[] = [];
     if (bandVisible && !prev.bandVisible) parts.push(`${EXTENSION_TEXT.overtimeHeading}。${EXTENSION_TEXT.waitingForSwitch}`);
@@ -70,7 +83,7 @@ export function useExtensionAlert(input: ExtensionAlertInput): ExtensionAlertSta
     if (parts.length > 0) setAnnouncement(spoken(parts.join("。")));
     // 通知の設定は音の可否だけに効くので、変わっても知らせは出し直さない（prev との比べで決まる）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supported, totalCount, totalSeconds, driverIndex, bandVisible, tier]);
+  }, [supported, totalCount, totalSeconds, driverIndex, bandVisible, tier, running]);
 
   // 表示だけを消す（読み上げは表示の有無に依らない）。検知の effect と分けて、表示中に別の値が変わっても消える時刻を延ばさない
   useEffect(() => {

@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
 vi.mock("../../src/platform/sound.js", () => ({ playChime: vi.fn(), vibrateSwitch: vi.fn() }));
+vi.mock("../../src/platform/notify.js", () => ({ notifyTimeUp: vi.fn() }));
 
-import { playChime } from "../../src/platform/sound.js";
+import { playChime, vibrateSwitch } from "../../src/platform/sound.js";
+import { notifyTimeUp } from "../../src/platform/notify.js";
 import { useExtensionAlert, type ExtensionAlertInput } from "../../src/ui/use-extension-alert.js";
 
 const on = { enabled: true, soundId: "bell", osNotify: true, volume: 0.4, countdownEnabled: false, countdownSeconds: 15, countdownMode: "tone" as const, countdownVoiceId: "voice-male" as const };
@@ -17,6 +19,7 @@ const base: ExtensionAlertInput = {
   driverName: "Alice",
   bandVisible: false,
   tier: "none",
+  running: true,
   notify: on,
 };
 
@@ -147,5 +150,79 @@ describe("useExtensionAlert（過ぎた時間の読み上げ）", () => {
     rerender({ ...base, bandVisible: true, tier: "alert" });
     // Then
     expect(result.current.announcement).toBe(first);
+  });
+});
+
+/** @requirements #742 */
+describe("useExtensionAlert（交代を待つ・時間切れの知らせ）", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("Given 走っている / When 帯が出る（時間切れを跨ぐ） / Then 音・振動・OS 通知で 1 回だけ知らせる", () => {
+    // Given
+    const { rerender } = setup();
+    // When
+    rerender({ ...base, bandVisible: true });
+    rerender({ ...base, bandVisible: true, tier: "over" });
+    // Then
+    expect(playChime).toHaveBeenCalledTimes(1);
+    expect(playChime).toHaveBeenCalledWith("bell", 0.4);
+    expect(vibrateSwitch).toHaveBeenCalledTimes(1);
+    expect(notifyTimeUp).toHaveBeenCalledTimes(1);
+    expect(notifyTimeUp).toHaveBeenCalledWith("時間を過ぎました。交代を待っています");
+  });
+
+  it("Given 最初から帯が出ている（入り直した・すでに過ぎている） / When 描く / Then 鳴らさない", () => {
+    setup({ bandVisible: true, tier: "over" });
+
+    expect(playChime).not.toHaveBeenCalled();
+    expect(notifyTimeUp).not.toHaveBeenCalled();
+  });
+
+  it("Given 一時停止中（時計が止まっている） / When 帯が出る / Then 鳴らさない", () => {
+    const { rerender } = setup({ running: false });
+
+    rerender({ ...base, running: false, bandVisible: true });
+
+    expect(playChime).not.toHaveBeenCalled();
+    expect(vibrateSwitch).not.toHaveBeenCalled();
+    expect(notifyTimeUp).not.toHaveBeenCalled();
+  });
+
+  it("Given 通知の設定が切 / When 帯が出る / Then 鳴らさない（読み上げは出る）", () => {
+    const { result, rerender } = setup({ notify: off });
+
+    rerender({ ...base, notify: off, bandVisible: true });
+
+    expect(playChime).not.toHaveBeenCalled();
+    expect(notifyTimeUp).not.toHaveBeenCalled();
+    expect(plain(result.current.announcement)).toBe("時間を過ぎています。交代を待っています");
+  });
+
+  it("Given OS 通知が切 / When 帯が出る / Then 音と振動だけ", () => {
+    const quiet = { ...on, osNotify: false };
+    const { rerender } = setup({ notify: quiet });
+
+    rerender({ ...base, notify: quiet, bandVisible: true });
+
+    expect(playChime).toHaveBeenCalledTimes(1);
+    expect(notifyTimeUp).not.toHaveBeenCalled();
+  });
+
+  it("Given 知らせた / When 2 分を越える / Then 時間切れの知らせは重ねない（読み上げだけ）", () => {
+    const { rerender } = setup();
+    rerender({ ...base, bandVisible: true, tier: "over" });
+
+    rerender({ ...base, bandVisible: true, tier: "alert" });
+
+    expect(playChime).toHaveBeenCalledTimes(1);
+    expect(notifyTimeUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("Given サーバーが配らない（旧サーバー） / When 帯が出る / Then 鳴らさない", () => {
+    const { rerender } = setup({ supported: false });
+
+    rerender({ ...base, supported: false, bandVisible: true });
+
+    expect(playChime).not.toHaveBeenCalled();
   });
 });
