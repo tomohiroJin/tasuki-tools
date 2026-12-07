@@ -171,12 +171,14 @@ describe('useTakeawayPut', () => {
         const { hook } = setup();
         act(() => hook.result.current.port.put('a', '1'));
         act(() => void vi.advanceTimersByTime(TAKEAWAY_RECEIPT_TIMEOUT_MS - 1_000));
-        act(() => hook.result.current.onReceipt({ slot: 'a', result: 'too-soon' }));
+        // 返事が来ないまま押し直された（部品の口は、送っている間の押し直しも止めない）
         act(() => hook.result.current.port.put('a', '2'));
 
         act(() => void vi.advanceTimersByTime(1_000));
-
         expect(hook.result.current.port.statusOf('a')).toBe('sending');
+
+        act(() => void vi.advanceTimersByTime(TAKEAWAY_RECEIPT_TIMEOUT_MS - 1_000));
+        expect(hook.result.current.port.statusOf('a')).toBe('failed');
       } finally {
         vi.useRealTimers();
       }
