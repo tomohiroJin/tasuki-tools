@@ -4,7 +4,7 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useTakeawayPut } from '../src/sync/use-takeaway-put.js';
+import { TAKEAWAY_RECEIPT_TIMEOUT_MS, useTakeawayPut } from '../src/sync/use-takeaway-put.js';
 
 const encode = (slot: string, markdown: string): Record<string, unknown> | null =>
   markdown.length > 10 ? null : { command: 'takeaway.put', slot, markdown };
@@ -114,6 +114,100 @@ describe('useTakeawayPut', () => {
 
     expect(hook.result.current.port.statusOf('a')).toBe('failed');
     expect(hook.result.current.port.statusOf('b')).toBe('stored');
+  });
+
+  describe('返事が来ないとき（古い同期サーバーは受け取りを返さない・#741 のレビュー）', () => {
+    it('Given sending の枠 / When 時間切れまで返事が来ない / Then failed になり ボタンは押し直せる', () => {
+      vi.useFakeTimers();
+      try {
+        const { hook, sendIfOpen } = setup();
+        act(() => hook.result.current.port.put('a', '1'));
+
+        act(() => void vi.advanceTimersByTime(TAKEAWAY_RECEIPT_TIMEOUT_MS - 1));
+        expect(hook.result.current.port.statusOf('a')).toBe('sending');
+        act(() => void vi.advanceTimersByTime(1));
+        expect(hook.result.current.port.statusOf('a')).toBe('failed');
+
+        act(() => hook.result.current.port.put('a', '2'));
+        expect(sendIfOpen).toHaveBeenCalledTimes(2);
+        expect(hook.result.current.port.statusOf('a')).toBe('sending');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Given 時間を渡した / When その時間が過ぎる / Then 既定でなく渡した時間で failed になる', () => {
+      vi.useFakeTimers();
+      try {
+        const hook = renderHook(() => useTakeawayPut({ sendIfOpen: () => true, encode, receiptTimeoutMs: 500 }));
+        act(() => hook.result.current.port.put('a', '1'));
+
+        act(() => void vi.advanceTimersByTime(500));
+
+        expect(hook.result.current.port.statusOf('a')).toBe('failed');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Given 返事が時間内に届いた / When 時間が過ぎる / Then stored のまま（時間切れが結果を上書きしない）', () => {
+      vi.useFakeTimers();
+      try {
+        const { hook } = setup();
+        act(() => hook.result.current.port.put('a', '1'));
+        act(() => hook.result.current.onReceipt({ slot: 'a', result: 'stored' }));
+
+        act(() => void vi.advanceTimersByTime(TAKEAWAY_RECEIPT_TIMEOUT_MS * 2));
+
+        expect(hook.result.current.port.statusOf('a')).toBe('stored');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Given 入れ直した / When 前の送信の時間切れの時刻が来る / Then 新しい送信はまだ sending（前の予約を外す）', () => {
+      vi.useFakeTimers();
+      try {
+        const { hook } = setup();
+        act(() => hook.result.current.port.put('a', '1'));
+        act(() => void vi.advanceTimersByTime(TAKEAWAY_RECEIPT_TIMEOUT_MS - 1_000));
+        act(() => hook.result.current.onReceipt({ slot: 'a', result: 'too-soon' }));
+        act(() => hook.result.current.port.put('a', '2'));
+
+        act(() => void vi.advanceTimersByTime(1_000));
+
+        expect(hook.result.current.port.statusOf('a')).toBe('sending');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Given 送れなかった枠 / When 時間が過ぎる / Then 予約は無く failed のまま', () => {
+      vi.useFakeTimers();
+      try {
+        const { hook } = setup(false);
+        act(() => hook.result.current.port.put('a', '1'));
+
+        expect(vi.getTimerCount()).toBe(0);
+        expect(hook.result.current.port.statusOf('a')).toBe('failed');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Given sending の枠 / When 画面が外れる / Then 予約を残さない', () => {
+      vi.useFakeTimers();
+      try {
+        const { hook } = setup();
+        act(() => hook.result.current.port.put('a', '1'));
+
+        hook.unmount();
+
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('Given stored の枠 / When もう一度 put する / Then sending に戻る（入れ直せる）', () => {

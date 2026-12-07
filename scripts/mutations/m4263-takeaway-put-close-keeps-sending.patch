@@ -1,8 +1,7 @@
 diff --git a/packages/web-kit/src/sync/use-takeaway-put.ts b/packages/web-kit/src/sync/use-takeaway-put.ts
-index 3152699a..374f350d 100644
 --- a/packages/web-kit/src/sync/use-takeaway-put.ts
 +++ b/packages/web-kit/src/sync/use-takeaway-put.ts
-@@ -84,7 +84,7 @@ export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
+@@ -124,7 +124,7 @@ export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
      setStatuses((s) => {
        if (!Object.values(s).includes('sending')) return s;
        const next: Record<string, TakeawayPutStatus> = {};
@@ -10,4 +9,4 @@ index 3152699a..374f350d 100644
 +      for (const [slot, status] of Object.entries(s)) next[slot] = status;
        return next;
      });
-   }, []);
+   }, [cancelTimer]);

@@ -12,6 +12,7 @@ import {
   RESERVED_3720_3759,
   RESERVED_4010_4029,
   RESERVED_4230_4319,
+  RESERVED_4440_4459,
 } from "./reservations.mjs";
 
 const RESERVED_3800_3829 =
@@ -545,5 +546,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。空の間も行の高さ・余白を取り、ボタンの並びと札の高さが動く。",
+  },
+  {
+    id: 4443,
+    label: "持ち帰りに入れる同期の部品が、返事の時間切れの予約をしない",
+    patch: "m4443-takeaway-put-no-receipt-timeout.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-takeaway-put.test.ts"],
+    note: RESERVED_4440_4459 + " " + "#741 のレビュー。古い同期サーバーは受け取りを返さず、「入れています…」のまま固まってボタンも押せない。",
+  },
+  {
+    id: 4444,
+    label: "持ち帰りに入れ直したとき、前の送信の時間切れの予約を外さない",
+    patch: "m4444-takeaway-put-keeps-old-timeout.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-takeaway-put.test.ts"],
+    note: RESERVED_4440_4459 + " " + "#741 のレビュー。入れ直した新しい送信が、前の送信の時間切れで早すぎるうちに「入れられませんでした」になる。",
   },
 ];
