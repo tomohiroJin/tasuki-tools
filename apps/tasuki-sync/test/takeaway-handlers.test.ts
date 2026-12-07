@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "bun:test";
 import { createTokenBucketLimiter } from "@tasuki/rate-limit";
+import { MAX_TAKEAWAY_SECTIONS, MAX_TAKEAWAY_TOTAL_LENGTH, takeawayPutCommand } from "@tasuki/room-core";
 import type { Participant, TakeawayFrame, TakeawayReceiptFrame } from "@tasuki/room-core";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryTakeawayStore } from "../src/adapters/in-memory-takeaway-store.js";
@@ -149,7 +150,41 @@ describe("takeaway.put を受け付ける", () => {
 });
 
 describe("箱のフレームの最大の大きさ（#741 のレビュー）", () => {
-  it("Given 制御文字だけの節 6 つで ルーム全体の上限（64,000 字）いっぱい / When 配る / Then JSON のフレームは 384KB 台で 書いた最悪の値（約 384KB）を越えない", () => {
+  it("Given 上限の定数（節 12・枠の綴り 24 字・全体 64,000 字）から組んだ最悪の箱 / When 配る / Then JSON のフレームは 385KB 台で、書いた最悪の値（約 390KB 以下）を越えない（#741 の 4 回目・V6）", () => {
+    const h = setup();
+    const worstTool = "roulette"; // 一覧（tool-id.ts の TOOL_IDS）でいちばん長い綴り（8 字）
+    h.store.put({
+      code: "ROOM-W",
+      createdAt: 0,
+      participants: [person("w", "ウ", { "w-hub": null, "w-tool": worstTool })],
+    });
+    // 全体の上限 64,000 字を節 12 に割る（制御文字は JSON で 1 字 6 バイトに逃がされる最悪）
+    const each = Math.floor(MAX_TAKEAWAY_TOTAL_LENGTH / MAX_TAKEAWAY_SECTIONS);
+    const lengths = Array.from({ length: MAX_TAKEAWAY_SECTIONS }, (_, i) => (i === 0 ? MAX_TAKEAWAY_TOTAL_LENGTH - each * (MAX_TAKEAWAY_SECTIONS - 1) : each));
+    expect(lengths.reduce((a, b) => a + b, 0)).toBe(MAX_TAKEAWAY_TOTAL_LENGTH);
+    // 枠の綴りの最大の長さを、契約（コマンドを作る関数）に通る最長として測る。24 字でなくなったら、文書の数字（約 390KB 以下）を見直す
+    let maxSlotLength = 0;
+    for (let n = 1; n <= 100; n += 1) if (takeawayPutCommand("a".repeat(n), "x") !== null) maxSlotLength = n;
+    expect(maxSlotLength).toBe(24);
+    // 最大の長さで、12 枠が互いに違う
+    const slots = Array.from({ length: MAX_TAKEAWAY_SECTIONS }, (_, i) => `s${String(i).padStart(2, "0")}${"a".repeat(maxSlotLength - 3)}`);
+    expect(new Set(slots).size).toBe(MAX_TAKEAWAY_SECTIONS);
+    expect(slots.every((s) => s.length === maxSlotLength)).toBe(true);
+    slots.forEach((slot, i) => {
+      h.advance(10_000);
+      expect(h.handlers.claim("w-tool", worstTool, put(slot, "\u0001".repeat(lengths[i]!)))).toBe(true);
+      expect(h.receiptsTo("w-tool").at(-1)).toMatchObject({ result: "stored" });
+    });
+
+    const last = h.boxFrames().at(-1);
+    expect(last?.frame.sections).toHaveLength(MAX_TAKEAWAY_SECTIONS);
+    const bytes = Buffer.byteLength(JSON.stringify(last?.frame));
+    // 下限は、この形が本当に最悪（本文 384,000 ＋ 12 節の枠組み）まで届いていることの確かめ。上限は、文書に書いた「約 390KB 以下」
+    expect(bytes).toBeGreaterThan(385_000);
+    expect(bytes).toBeLessThanOrEqual(390_000);
+  });
+
+  it("Given 制御文字だけの節 6 つで ルーム全体の上限（64,000 字）いっぱい / When 配る / Then JSON のフレームは 384KB 台（節が少ない形。最悪は上の節 12 の形）", () => {
     const h = setup();
     // 制御文字は JSON で `\u0001` の 6 バイトに逃がされる。字数が同じでも、日本語（3 バイト）より大きくなる最悪の形。
     const lengths = [10_666, 10_666, 10_666, 10_666, 10_668, 10_668];
@@ -167,8 +202,8 @@ describe("箱のフレームの最大の大きさ（#741 のレビュー）", ()
     const last = h.boxFrames().at(-1);
     expect(last?.frame.sections).toHaveLength(6);
     const bytes = Buffer.byteLength(JSON.stringify(last?.frame));
-    // 文書の「約 384KB」の根拠（本文 384,000 ＋ 節の枠組み。実測 384,422）。
-    // 下限は、この形が本当に最悪（1 字 6 バイト）まで届いていることの確かめ。
+    // 6 節の形の実測は 384,422（本文 384,000 ＋ 節の枠組み）。節が増えると枠組みが増えるので、最悪は上の節 12 の形（385,112）。
+    // 下限は、この形が本当に 1 字 6 バイトまで届いていることの確かめ。
     expect(bytes).toBeGreaterThan(384_000);
     expect(bytes).toBeLessThanOrEqual(385_000);
   });

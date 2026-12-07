@@ -20,6 +20,7 @@ import {
   RESERVED_4040_4059,
   RESERVED_4230_4319,
   RESERVED_4440_4459,
+  RESERVED_4460_4479,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -1722,7 +1723,7 @@ export const PKG_MUTATIONS = [
     patch: "m4246-takeaway-put-no-rate-limit.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/takeaway-handlers.test.ts"],
-    note: RESERVED_4230_4319 + " " + "#741。連打でハブの全接続へ最大約 384KB を何度も配る増幅の歯止めが外れる。",
+    note: RESERVED_4230_4319 + " " + "#741。連打でハブの全接続へ最大約 390KB 以下を何度も配る増幅の歯止めが外れる。",
   },
   {
     id: 4247,
@@ -1746,7 +1747,7 @@ export const PKG_MUTATIONS = [
     patch: "m4249-takeaway-remove-missing-sends-box.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/hub-takeaway.test.ts"],
-    note: RESERVED_4230_4319 + " " + "#741 のレビュー。存在しない節を外す要求を連打すると、毎回箱の全体（最大約 384KB）が返り、1,000 回で 6,400 万字級の返事になる（当初は「何も返さない」を守る変異だった。空振りは何も返さない形に直した）。",
+    note: RESERVED_4230_4319 + " " + "#741 のレビュー。存在しない節を外す要求を連打すると、毎回箱の全体（最大約 390KB 以下）が返り、1,000 回で 6,400 万字級の返事になる（当初は「何も返さない」を守る変異だった。空振りは何も返さない形に直した）。",
   },
   {
     id: 4250,
@@ -1826,6 +1827,14 @@ export const PKG_MUTATIONS = [
     patch: "m4442-takeaway-total-length-doubled.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/takeaway-handlers.test.ts"],
-    note: RESERVED_4440_4459 + " " + "#741 のレビュー。箱を配る 1 通の最悪（約 384KB と文書に書いた値）が、上限を倍にしても守られているように見える（文書の数字の根拠が崩れる）。",
+    note: RESERVED_4440_4459 + " " + "#741 のレビュー。箱を配る 1 通の最悪（約 390KB 以下と文書に書いた値）が、上限を倍にしても守られているように見える（文書の数字の根拠が崩れる）。",
+  },
+  {
+    id: 4471,
+    label: "持ち帰りの枠の綴りの上限（24 字）を倍にする",
+    patch: "m4471-takeaway-slot-length-doubled.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/takeaway-handlers.test.ts"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V6）。箱を配る 1 通の最悪（約 390KB 以下と文書に書いた値の根拠の 1 つ）が、枠の綴りを長くしても守られているように見える（文書の数字の根拠が崩れる）。",
   },
 ];

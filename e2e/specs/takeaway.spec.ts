@@ -75,9 +75,12 @@ async function setItem(page: Page, item: string): Promise<void> {
 /**
  * poker の記録を持ち帰りに入れ、入れた結果（ボタンの字）が出るまで待つ。
  * 直前に入れた結果の字が残っていることがあるので、ボタンは名前でなく置き場所（`.estimate-log-takeaway`）で引く。
+ * **押す前に、字が元（「持ち帰りに入れる」）へ戻ったのを待つ**。前の「持ち帰りに入れました」が残っていると、
+ * 押した後の待ち（同じ字が出る）が押す前に満たされ、入った前に先へ進んでしまう（#741 の 4 回目・V7）。
  */
 async function putPoker(poker: Page): Promise<void> {
   const button = pokerLog(poker).locator('.estimate-log-takeaway button');
+  await expect(button).toHaveAccessibleName(PUT.name, { timeout: 10_000 });
   await button.click();
   await expect(storedButton(pokerLog(poker))).toBeVisible();
   await expect(storedNote(pokerLog(poker))).toHaveCount(1);

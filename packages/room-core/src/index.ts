@@ -62,6 +62,8 @@ export type { RoomCall, RoomCallFrame } from "./wire.js";
 
 // ./takeaway —— 持ち帰り箱（#741）: 会で使った道具の結果をルームの揮発の箱へ入れ、玄関で 1 本にまとめる。
 export {
+  MAX_TAKEAWAY_SECTIONS,
+  MAX_TAKEAWAY_TOTAL_LENGTH,
   putSection,
   removeSection,
   takeawayPutCommand,
