@@ -1,13 +1,12 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
-index 1be1ab5a..449863a1 100644
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -577,7 +577,7 @@ export function useHubSync(): HubSync {
+@@ -604,7 +604,7 @@ export function useHubSync(): HubSync {
      [settleCall],
    );
- 
+
 -  const dismissRoomCall = useCallback(() => setRoomCall(null), []);
 +  const dismissRoomCall = useCallback(() => undefined, []);
- 
-   const removeTakeaway = useCallback(
-     (tool: string, slot: string): boolean =>
+
+   const removeTakeaway = useCallback((tool: string, slot: string): boolean => {
+     setTakeawayError(null);
