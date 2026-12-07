@@ -1,0 +1,12 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -142,7 +142,7 @@ export function settleOvertime(agg: Aggregate, now: number): { extension: Extens
+ /** 満タンの持ち時間から数え直す時計（過ぎた時間は 0。稼働の累計には触らない。止まっていれば止めたまま満タンにする） */
+ function freshTurnClock(clock: ServerClock, now: number): ServerClock {
+   const fresh = { ...clearOvertime(clock), secondsLeftAtAnchor: clock.intervalSeconds };
+-  return clock.running ? { ...fresh, anchorServerTime: now } : fresh;
++  return clock.running ? { ...fresh, anchorServerTime: now } : clock;
+ }
+
+ /**

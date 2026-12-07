@@ -13,6 +13,7 @@ import {
   SESSION_ACTIONS,
 } from "./aggregate.js";
 import { BREAK_TRIGGERS, BREAK_MODES, isValidBreakPolicy } from "./break-policy.js";
+import { EXTENSION_KINDS, isValidExtensionPolicy } from "./extension.js";
 // ─── 共通 ───────────────────────────────────────────────────────────────────
 
 const nonEmptyString = v.pipe(v.string(), v.minLength(1));
@@ -78,6 +79,17 @@ const BreakPolicySchema = v.pipe(
   v.check(isValidBreakPolicy),
 );
 
+// 時間切れのルール（#742）。長さ・回数は型を問わず選択肢の中だけを許す（読まない型でも値の範囲は守る）。
+// room.create は decide を通らないので、検証はここが唯一の境界になる。
+const ExtensionPolicySchema = v.pipe(
+  v.object({
+    kind: v.picklist(EXTENSION_KINDS),
+    minutes: v.pipe(v.number(), v.integer()),
+    perTurn: v.pipe(v.number(), v.integer()),
+  }),
+  v.check(isValidExtensionPolicy),
+);
+
 const SessionConfigSchema = v.object({
   intervalMinutes: v.picklist(VALID_INTERVAL_MINUTES),
   navigatorEnabled: v.optional(v.boolean()),
@@ -85,6 +97,8 @@ const SessionConfigSchema = v.object({
   assertiveSwitch: v.optional(v.boolean()),
   // 交代先の決め方（#660）。任意なので、古い画面の config.set・room.create はそのまま通る（省略は輪の順）。
   rotationMode: v.optional(v.picklist(ROTATION_MODES)),
+  // 時間切れのルール（#742）。任意なので、古い画面の config.set・room.create はそのまま通る（省略は「自由に足す」）。
+  extension: v.optional(ExtensionPolicySchema),
 });
 
 // ─── Command スキーマ ────────────────────────────────────────────────────────
@@ -213,6 +227,13 @@ const DriverAssignCommand = v.object({
   participantId,
 });
 
+// 時間を足す（#742）。driverId は足す番の運転者の席の識別子（押した人ではない）。
+// 古いサーバーは未知のコマンドとして INVALID_COMMAND で返す（画面は古いサーバーには送らない）。
+const SessionExtendCommand = v.object({
+  command: v.literal("session.extend"),
+  driverId: participantId,
+});
+
 const PresencePingCommand = v.object({
   command: v.literal("presence.ping"),
 });
@@ -252,6 +273,7 @@ export const CommandSchema = v.variant("command", [
   DriverSkipCommand,
   DriverResumeCommand,
   DriverAssignCommand,
+  SessionExtendCommand,
   PresencePingCommand,
   TimePingCommand,
 ]);
@@ -285,6 +307,8 @@ const ServerClockSchema = v.object({
   secondsLeftAtAnchor: v.number(),
   accumulatedElapsedMs: v.number(),
   runningSince: v.nullable(v.number()),
+  // #742: 「交代を待つ」で過ぎた時間の焼き付け。任意（古いサーバーの snapshot には無い。無ければ 0）。
+  overtimeSecondsAtAnchor: v.optional(v.pipe(v.number(), v.minValue(0))),
 });
 
 // #276 D2: displayName に nonEmptyString を使わない。名簿から引けない席は
@@ -330,6 +354,17 @@ const SessionStateSchema = v.object({
       suggestedAtElapsedMs: v.optional(v.nullable(v.pipe(v.number(), v.minValue(0)))),
     }),
   ),
+  // #742: 時間切れのルールの回数。**任意にする**（`break` と同じ判断。画面が先に配られる窓で旧サーバーの
+  // snapshot を捨てない）。無ければ画面は、ルールの欄も時間を足す操作も出さない（旧サーバーは足せない）。
+  // 方針は `config.extension` が運ぶ。ここは「この番の回数・秒」と「会の合計」だけ。
+  extension: v.optional(
+    v.object({
+      usedThisTurn: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      secondsThisTurn: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalCount: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalSeconds: v.pipe(v.number(), v.integer(), v.minValue(0)),
+    }),
+  ),
 });
 
 // T057: 自ファイル内でのみ使われるため export を外した（FR-119③・SC-039）。
@@ -345,6 +380,17 @@ const CompletionRecordSchema = v.object({
   completedAt: v.number(),
   driverCounts: v.optional(v.array(v.pipe(v.number(), v.integer(), v.minValue(0)))),
   rounds: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  // #742: 時間切れのルールと足した回数・時間。任意（古い記録・古いサーバーの記録には無い）。
+  // `counts` は `members` と同じ順・同じ長さのはずだが、長さは境界で縛らない（1 件の欠陥で snapshot 全体を落とさない・#276 D2）。
+  extension: v.optional(
+    v.object({
+      policy: ExtensionPolicySchema,
+      counts: v.array(v.pipe(v.number(), v.integer(), v.minValue(0))),
+      totalCount: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalSeconds: v.pipe(v.number(), v.minValue(0)),
+      overtimeSeconds: v.pipe(v.number(), v.minValue(0)),
+    }),
+  ),
 });
 
 export const RoomSchema = v.object({

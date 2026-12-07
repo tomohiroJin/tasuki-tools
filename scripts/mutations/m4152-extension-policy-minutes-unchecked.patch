@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/extension.ts b/packages/timer-core/src/extension.ts
+index cbe6d336..aa5f2830 100644
+--- a/packages/timer-core/src/extension.ts
++++ b/packages/timer-core/src/extension.ts
+@@ -63,7 +63,7 @@ export function extensionPolicyOf(config: TimerConfig): ExtensionPolicy {
+  */
+ export function isValidExtensionPolicy(p: ExtensionPolicy): boolean {
+   return (
+-    (EXTENSION_MINUTES as readonly number[]).includes(p.minutes) &&
++    Number.isInteger(p.minutes) &&
+     (EXTENSION_PER_TURN as readonly number[]).includes(p.perTurn)
+   );
+ }

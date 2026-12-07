@@ -24,10 +24,11 @@ const GUEST = 'e2e-b';
  * 単体テストが `navigateTo` の引数しか見ていなかったので、誰も気づかなかった。
  *
  * **1 本目は「交代したうえで一時停止してから完成」させる**（レビュー ①）。
- * `session.complete` は一時停止中でも通り、`SessionCompleted` は集約を畳み込まないので、
- * 完了したルームには `running: false` / `isPaused: true` / 進んだ `currentIndex` が残る。
- * ここで `session.act START` を送ると、**前の残り時間から・前のドライバーから・
- * 「一時停止中」の表示のまま**次が走り出す。素直に完成させるだけではその枝を通らない。
+ * `session.complete` は一時停止中でも通り、`SessionCompleted` は時計を止めて一時停止も解く
+ * （`isPaused: false`。#742）が、そのほかは畳み込まないので、完了したルームには
+ * `running: false` / 止めた時計の残りと稼働の累計（`accumulatedElapsedMs > 0`） / 進んだ `currentIndex` が残る。
+ * ここで `session.act START` を送ると、**前の残り時間から・前のドライバーから**次が走り出す。
+ * 素直に完成させるだけではその枝（交代を挟んで一時停止してから完成）を通らない。
  *
  * **いまはこうなっている（#290）**: ルームが生きているなら、押した人も他の全員と
  * 同じく `phase.set` の snapshot でロビーへ戻るだけで、玄関へは送らない。かつては

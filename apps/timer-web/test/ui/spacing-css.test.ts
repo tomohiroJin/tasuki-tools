@@ -42,6 +42,27 @@ describe('余白の持ち主の約束（画面の CSS）', () => {
     for (const body of rulesMatching(css, /(^|[\s>+~])\.section-header$/)) expect(body).not.toMatch(/gap\s*:/);
   });
 
+  it('Given timer のロビーの時間切れのルールの選択肢（長い字が 4 つ） / When 規則を読む / Then 折り返した段の間は --space-2（8px）で、字は折り返せる（文字 200% で字が箱をはみ出さない・#742 のレビュー）', () => {
+    const css = read('src/styles/extension.css');
+    const group = foundBody(rulesOf(css, '.session-config-intervals.extension-settings-options'), '.session-config-intervals.extension-settings-options');
+    expect(group).toMatch(/gap:\s*var\(--space-2\);/);
+    const option = foundBody(rulesOf(css, '.extension-settings-options .session-config-interval'), '.extension-settings-options .session-config-interval');
+    expect(option).toMatch(/white-space:\s*normal;/);
+    expect(option).toMatch(/overflow-wrap:\s*anywhere;/);
+    // 折り返しで行の高さを詰めても当たりは 44px 以上（詰めると 42px・文字 200% で 43.83px に割れた）
+    expect(option).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+  });
+
+  it('Given timer のセッション画面のルールの区画 / When .extension-status を読む / Then 下に --space-3 の間を持つ（下の「次: …」と 0px で隣り合わない・隣り合うブロックの間の下限 8px 以上）', () => {
+    const body = foundBody(rulesOf(read('src/styles/extension.css'), '.extension-status'), '.extension-status');
+    expect(body).toMatch(/margin-bottom:\s*var\(--space-3\);/);
+  });
+
+  it('Given timer のロビーの時間切れのルールの型の選択肢 / When ExtensionSettings を読む / Then 型の組だけが折り返せる並び（extension-settings-options）を使う', () => {
+    const source = read('src/ui/components/ExtensionSettings.tsx');
+    expect(source.match(/extension-settings-options/g)?.length).toBe(1);
+  });
+
   it('Given timer のロビーの参加者の行（折り返し可） / When .lobby-participant を読む / Then 折り返した段の間を --space-2 で持つ。名前の段と操作の段が 6px に詰まらない（#557 のレビューで block-gaps が見つけた）', () => {
     const body = foundBody(rulesOf(read('src/styles/lobby.css'), '.lobby-participant'), '.lobby-participant');
     expect(body).toMatch(/row-gap:\s*var\(--space-2\);/);

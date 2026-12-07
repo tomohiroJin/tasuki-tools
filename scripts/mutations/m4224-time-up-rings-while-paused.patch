@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/use-extension-alert.ts b/apps/timer-web/src/ui/use-extension-alert.ts
+--- a/apps/timer-web/src/ui/use-extension-alert.ts
++++ b/apps/timer-web/src/ui/use-extension-alert.ts
+@@ -70,7 +70,7 @@ export function useExtensionAlert(input: ExtensionAlertInput): ExtensionAlertSta
+
+     // 「交代を待つ」で時間が切れた瞬間の知らせ（交代の知らせと同じ手段・利用者の通知の設定に従う）。
+     // 交代していないので全画面の演出は出さない。入り直した直後（最初から帯が出ている）・一時停止中は鳴らさない。
+-    if (bandVisible && !prev.bandVisible && running && notify.enabled) {
++    if (bandVisible && !prev.bandVisible && notify.enabled) {
+       playChime(notify.soundId, notify.volume);
+       vibrateSwitch();
+       if (notify.osNotify) notifyTimeUp(EXTENSION_TEXT.timeUpNotice);

@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/session-view.ts b/apps/timer-web/src/ui/session-view.ts
+index bf673683..43076f2d 100644
+--- a/apps/timer-web/src/ui/session-view.ts
++++ b/apps/timer-web/src/ui/session-view.ts
+@@ -16,7 +16,7 @@ export const URGENT_THRESHOLD_SECONDS = 10;
+  */
+ export function displayRemainingSeconds(intervalSeconds: number, secondsLeft: number, extraSeconds = 0): number {
+   // 時間を足したあと（#742）は、上限が「間隔 + この番で足した秒」まで上がる
+-  return Math.min(intervalSeconds + extraSeconds, secondsLeft);
++  return Math.min(intervalSeconds, secondsLeft);
+ }
+ 
+ export interface DriverNamesInput {

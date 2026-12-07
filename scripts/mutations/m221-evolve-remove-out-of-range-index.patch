@@ -9,12 +9,12 @@
 #
 # #376（PR #392 のレビュー）。誰も外さずに現ドライバーの番号だけを詰める。decide の InvalidIndex が止めるので、evolve へ直接渡すテストで殺す。
 diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
-index 86a4459..ff46fab 100644
+index 51fcd093..b8686f60 100644
 --- a/packages/timer-core/src/evolve.ts
 +++ b/packages/timer-core/src/evolve.ts
-@@ -372,7 +372,6 @@ function evolveMemberAdded(agg: Aggregate, participantId: string): Aggregate {
+@@ -457,7 +457,6 @@ function evolveMemberAdded(agg: Aggregate, participantId: string): Aggregate {
   */
- function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: number): Aggregate {
+ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: number, now: number): Aggregate {
    const { rotation, driverCounts, currentIndex } = agg.session;
 -  if (!isSeatIndex(index, rotation.length)) return agg;
    if (!isCurrentIndexFor(nextDriverIndex, rotation.length - 1)) return agg;

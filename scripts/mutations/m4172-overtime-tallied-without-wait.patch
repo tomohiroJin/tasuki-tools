@@ -1,0 +1,12 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -130,7 +130,7 @@ export function closeTurn(agg: Aggregate, now: number): { extension: ExtensionSt
+ export function settleOvertime(agg: Aggregate, now: number): { extension: ExtensionState; over: number } {
+   const ext = agg.session.extension;
+   const driver = currentDriverId(agg);
+-  const over = ext.policy.kind === "wait" && driver !== undefined ? overtimeSeconds(agg.clock, now) : 0;
++  const over = driver !== undefined ? overtimeSeconds(agg.clock, now) : 0;
+   if (over <= 0 || driver === undefined) return { extension: ext, over: 0 };
+   return { extension: { ...ext, tally: addToTally(ext.tally, driver, { count: 0, seconds: 0, overtimeSeconds: over }) }, over };
+ }

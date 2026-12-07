@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/extension-view.ts b/apps/timer-web/src/ui/extension-view.ts
+index 589fe1aa..23fadd0c 100644
+--- a/apps/timer-web/src/ui/extension-view.ts
++++ b/apps/timer-web/src/ui/extension-view.ts
+@@ -55,7 +55,7 @@ export function extendOffer({ supported, policy, secondsLeft, usedThisTurn }: Ex
+ 
+ /** 時間リセット（RESTART）を押せるか。旧サーバー（ルールを配らない）では今までどおり押せる */
+ export function restartAllowed(supported: boolean, policy: ExtensionPolicy): boolean {
+-  return !supported || allowsRestart(policy);
++  return !supported || allowsRestart(policy) || policy.kind === "limited";
+ }
+ 
+ export type OvertimeTier = "none" | "over" | "alert";

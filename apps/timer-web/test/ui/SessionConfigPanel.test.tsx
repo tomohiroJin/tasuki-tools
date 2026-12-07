@@ -74,3 +74,45 @@ describe("SessionConfigPanel", () => {
     expect(screen.queryByText(/休憩リマインダ/)).toBeNull();
   });
 });
+
+/** @requirements #742 */
+describe("SessionConfigPanel × 時間切れのルール", () => {
+  it("Given サーバーがルールを配る / When 描く / Then 交代間隔の下（詳細設定の外）にルールの欄が出る", () => {
+    // Given / When
+    const { container } = render(
+      <SessionConfigPanel config={config} eligibleSeats={1} onChange={vi.fn()} extensionSupported />,
+    );
+    // Then
+    const field = screen.getByRole("group", { name: "時間切れのルール" });
+    expect(field).toBeTruthy();
+    expect(container.querySelector("details")?.contains(field)).toBe(false);
+  });
+
+  it("Given サーバーがルールを配らない（旧サーバー） / When 描く / Then 欄を出さない", () => {
+    render(<SessionConfigPanel config={config} eligibleSeats={1} onChange={vi.fn()} />);
+    expect(screen.queryByRole("group", { name: "時間切れのルール" })).toBeNull();
+    expect(screen.queryByText("回数を決めて足す")).toBeNull();
+  });
+
+  it("Given ルールの欄 / When 型を選ぶ / Then config.set の差分に extension だけを載せる", () => {
+    // Given
+    const onChange = vi.fn();
+    render(<SessionConfigPanel config={config} eligibleSeats={1} onChange={onChange} extensionSupported />);
+    // When
+    fireEvent.click(screen.getByRole("button", { name: "交代を待つ" }));
+    // Then
+    expect(onChange).toHaveBeenCalledWith({ extension: { kind: "wait", minutes: 1, perTurn: 1 } });
+  });
+
+  it("Given 設定に extension がある / When 描く / Then その型が選ばれている", () => {
+    render(
+      <SessionConfigPanel
+        config={{ ...config, extension: { kind: "limited", minutes: 2, perTurn: 2 } }}
+        eligibleSeats={1}
+        onChange={vi.fn()}
+        extensionSupported
+      />,
+    );
+    expect(screen.getByRole("button", { name: "回数を決めて足す" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});

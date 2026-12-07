@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/extension-view.ts b/apps/timer-web/src/ui/extension-view.ts
+index 589fe1aa..57bdd9e8 100644
+--- a/apps/timer-web/src/ui/extension-view.ts
++++ b/apps/timer-web/src/ui/extension-view.ts
+@@ -46,7 +46,7 @@ export function extendOffer({ supported, policy, secondsLeft, usedThisTurn }: Ex
+   const left = extendsLeftThisTurn({ policy, usedThisTurn });
+   const allowed = supported && allowsExtend(policy);
+   return {
+-    visible: allowed && left > 0 && secondsLeft < EXTEND_WINDOW_SECONDS,
++    visible: allowed && left > 0 && secondsLeft < EXTEND_WINDOW_SECONDS * 2,
+     exhausted: allowed && left <= 0,
+     left,
+     minutes: policy.minutes,

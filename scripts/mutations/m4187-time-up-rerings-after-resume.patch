@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/use-extension-alert.ts b/apps/timer-web/src/ui/use-extension-alert.ts
+--- a/apps/timer-web/src/ui/use-extension-alert.ts
++++ b/apps/timer-web/src/ui/use-extension-alert.ts
+@@ -59,7 +59,7 @@ export function useExtensionAlert(input: ExtensionAlertInput): ExtensionAlertSta
+   const seqRef = useRef(0);
+   const prevRef = useRef({ totalCount, totalSeconds, driverIndex, bandVisible: bandShown, tier });
+   // 時計に残りが無いのに帯が消えたのは、画面の時計の一時的な古さ。出たままとして扱う
+-  const bandVisible = bandShown || (prevRef.current.bandVisible && !clockHasTime);
++  const bandVisible = bandShown;
+
+   useEffect(() => {
+     const prev = prevRef.current;

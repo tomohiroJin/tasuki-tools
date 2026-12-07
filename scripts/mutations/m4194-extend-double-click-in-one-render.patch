@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/components/ExtensionStatus.tsx b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+--- a/apps/timer-web/src/ui/components/ExtensionStatus.tsx
++++ b/apps/timer-web/src/ui/components/ExtensionStatus.tsx
+@@ -84,7 +84,7 @@ export function ExtensionStatus({
+     return () => clearTimeout(id);
+   }, [pendingKey]);
+   const handleExtend = () => {
+-    if (pending || sentKeyRef.current === extendKey) return;
++    if (pending) return;
+     sentKeyRef.current = extendKey;
+     setPendingKey(extendKey);
+     onExtend(driverId);

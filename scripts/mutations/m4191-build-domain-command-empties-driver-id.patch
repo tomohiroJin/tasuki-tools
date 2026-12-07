@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/build-domain-command.ts b/apps/tasuki-sync/src/application/build-domain-command.ts
+index 4b495fc6..6cee2836 100644
+--- a/apps/tasuki-sync/src/application/build-domain-command.ts
++++ b/apps/tasuki-sync/src/application/build-domain-command.ts
+@@ -86,7 +86,7 @@ export function buildDomainCommand(cmd: RoomScopedCommand) {
+       return { command: "driver.assign" as const, index: -1 };
+     case "session.extend":
+       // 時間を足す（#742）。足す番の運転者は wire の driverId をそのまま渡し、decide が現運転者と照らす。
+-      return { command: "session.extend" as const, driverId: cmd.driverId };
++      return { command: "session.extend" as const, driverId: "" };
+     case "break.start":
+       return { command: "break.start" as const };
+     case "break.end":

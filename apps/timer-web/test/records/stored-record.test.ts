@@ -99,3 +99,49 @@ describe("IndexedDB から読んだ値の列を畳む", () => {
     expect(records.map((r) => [r.id, r.topicTitle])).toEqual([["old", "FizzBuzz"], ["new", null]]);
   });
 });
+
+/** @requirements #742（保存した記録の時間切れのルール。項目の無い古い記録は今までどおり読める） */
+describe("端末に保存された記録の時間切れのルール（#742）", () => {
+  const validExtension = () => ({
+    policy: { kind: "limited", minutes: 2, perTurn: 3 },
+    counts: [2, 0],
+    totalCount: 2,
+    totalSeconds: 240,
+    overtimeSeconds: 12.5,
+  });
+
+  it("Given extension を持つ記録 / When 読む / Then 方針・席ごとの回数・合計・過ぎた時間を保つ", () => {
+    const record = normalizeStoredRecord(aStored({ members: ["あや", "ボブ"], extension: validExtension() }));
+    expect(record?.extension).toEqual(validExtension());
+  });
+
+  it("Given extension の無い古い記録 / When 読む / Then extension の項目を持たない", () => {
+    const record = normalizeStoredRecord(aStored({ members: ["あや", "ボブ"] }));
+    expect(record).not.toBeNull();
+    expect(record).not.toHaveProperty("extension");
+  });
+
+  it("Given counts の長さが members と違う / When 読む / Then extension だけを落とし、記録は残す", () => {
+    const record = normalizeStoredRecord(aStored({ members: ["あや"], extension: validExtension() }));
+    expect(record).not.toBeNull();
+    expect(record?.members).toEqual(["あや"]);
+    expect(record).not.toHaveProperty("extension");
+  });
+
+  it.each([
+    ["方針の型が未知", { policy: { kind: "unknown", minutes: 1, perTurn: 1 } }],
+    ["方針の長さが範囲外", { policy: { kind: "free", minutes: 9, perTurn: 1 } }],
+    ["回数が負", { counts: [-1, 0] }],
+    ["合計が文字列", { totalCount: "2" }],
+    ["過ぎた時間が負", { overtimeSeconds: -1 }],
+  ])("Given %s / When 読む / Then extension だけを落とし、記録は残す", (_name, broken) => {
+    const record = normalizeStoredRecord(aStored({ members: ["あや", "ボブ"], extension: { ...validExtension(), ...broken } }));
+    expect(record).not.toBeNull();
+    expect(record).not.toHaveProperty("extension");
+  });
+
+  it("Given extension に知らない項目が混ざる / When 読む / Then 知っている項目だけを保つ", () => {
+    const record = normalizeStoredRecord(aStored({ members: ["あや", "ボブ"], extension: { ...validExtension(), future: "x" } }));
+    expect(record?.extension).toEqual(validExtension());
+  });
+});
