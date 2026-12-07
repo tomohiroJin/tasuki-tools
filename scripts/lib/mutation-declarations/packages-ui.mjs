@@ -1080,4 +1080,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site-footer.test.mjs"],
     note: RESERVED_4380_4439 + " " + "#738 の直し。トークンが実際の高さより低いと、器の下の余白から引く分が足りず、ページが画面より高くなる。",
   },
+  {
+    id: 4411,
+    label: "フッターの上の余白を auto にしない（固定の 0.5rem に戻す）",
+    patch: "m4411-site-footer-margin-not-auto.patch",
+    pkg: "packages/ui",
+    tests: ["tests/site-footer.test.mjs"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し（W4）。中身が短い道具の画面で、フッターが列の最後（画面の下端）へ下がらず、中ほどに浮く（レビューの実測: poker のロビーで下に 152〜232px の空き）。",
+  },
+  {
+    id: 4412,
+    label: "根（#root）の列から min-height: 100dvh を外す",
+    patch: "m4412-root-column-min-height-dropped.patch",
+    pkg: "packages/ui",
+    tests: ["tests/site-footer.test.mjs"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し（W4）。根の高さが中身の高さのままになり、余りが無いのでフッターの auto の余白が効かず、フッターが画面の中ほどに浮く。",
+  },
 ];

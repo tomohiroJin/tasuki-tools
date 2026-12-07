@@ -51,8 +51,26 @@ test('Given site-footer.css / When 並びの規則を読む / Then リンクは 
 test('Given site-footer.css と shape.css / When 1 行の高さを足す / Then --site-footer-block-size（3.75rem）に等しい', () => {
   const footer = foundBody(rulesOf(css, '.ui-site-footer'), '.ui-site-footer');
   const link = foundBody(rulesOf(css, '.ui-site-footer a'), '.ui-site-footer a');
-  const total = declaredRem(footer, 'margin-block-start') + 2 * declaredRem(footer, 'padding-block') + declaredRem(link, 'min-block-size');
+  // 上の余白は auto（余りを取って下端へ下がる）。直前の中身との間は上の詰めが持つので、高さは上の詰め＋下の詰め＋リンクの当たり
+  const pad = /padding-block:\s*var\((--[a-z0-9-]+)\)\s+var\((--[a-z0-9-]+)\);/.exec(footer);
+  assert.ok(pad, `padding-block が「上 下」の 2 値の var(--…) で書かれていない:\n${footer}`);
+  const total = remOf(pad[1]) + remOf(pad[2]) + declaredRem(link, 'min-block-size');
   assert.equal(remOf('--site-footer-block-size'), total);
+});
+
+test('Given site-footer.css / When 上の余白を読む / Then margin-block-start は auto（列の最後で、余った高さを取って画面の下端へ下がる）', () => {
+  const footer = foundBody(rulesOf(css, '.ui-site-footer'), '.ui-site-footer');
+  assert.match(footer, /margin-block-start:\s*auto;/);
+});
+
+test('Given reset.css / When 根の規則を読む / Then フッターが根の直下に続く画面だけ、根を縦の列・画面いっぱい以上の高さにする', () => {
+  const reset = read('packages/ui/src/elements/reset.css');
+  const body = foundBody(rulesOf(reset, '#root:has(> .ui-site-footer)'), '#root:has(> .ui-site-footer)');
+  assert.match(body, /display:\s*flex;/);
+  assert.match(body, /flex-direction:\s*column;/);
+  assert.match(body, /min-height:\s*100dvh;/);
+  // 中身を伸ばさない（中身の高さ・位置を変えない）: 子へ flex-grow を掛ける規則を、根の直下には書かない
+  assert.equal(/#root\s*>\s*\*\s*\{[^}]*flex/.test(reset), false);
 });
 
 test('Given layout.css / When 器の規則を読む / Then 64rem 以上で、下の余白（4rem）からフッターの高さを引く', () => {

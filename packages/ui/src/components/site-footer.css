@@ -2,24 +2,30 @@
    Tasuki UI — サイトのフッター（#738・ADR 0022）
    玄関と全道具の画面の下端に置く、説明のページ（紹介・使い方・データの行方・お問い合わせ）へのリンク。
    9 つの画面が使うので部品層に置く。道具の画面の高さを食わないよう、1 行・小さな字・詰めた余白にする
-   （リンクの当たりだけは 44px を保つ）。timer は要素層を読まないので、リンクの色・下線・フォーカスの輪は部品が持つ。
-   フォーカスの輪は要素層の `:focus-visible` が持つ（部品に outline を書かない・`audit-ui-components`）。
+   （リンクの当たりだけは 44px を保つ）。timer は要素層を読まないので、リンクの色・下線は部品が持つ。
+   フォーカスの輪は部品に書かない（部品層は outline を書けない・`audit-ui-components`）。要素層の `:focus-visible`
+   （timer は自前の `base.css` の同じ規則）が持つ。
    **全面を覆う画面**（agenda の映す表示・timer の休憩・うちわけの映す画面）は、根の要素に
    `data-hides-site-footer` を付け、フッターごと隠す規則を**その 3 つのアプリの CSS が持つ**
    （`:root:has(...)` は部品層に書けない。覆いの裏のリンクに Tab が届かないようにする）。
 
-   **高さ（`--site-footer-block-size`）**: 1 行のとき、上の余白（`margin-block-start`）＋ 上下の詰め＋リンクの当たり
-   ＝ 0.5 + 0.25 × 2 + 2.75 = 3.75rem。この値は `.ui-page` が 64rem 以上で下の余白から差し引く（`layout.css`）ので、
-   画面の高さに収める約束のある画面（poker・お題ツール）は、フッターが増えてもページが画面より高くならない。ここを変えたらトークンも変える
-   （`packages/ui/tests/site-footer.test.mjs` が合計を見る）。
+   **位置**: 上の余白は `margin-block-start: auto`。列（flex・grid）の最後なら、余った高さを全部取って画面の下端へ下がる
+   （根の列は要素層の `#root:has(> .ui-site-footer)`・`reset.css`）。余りが無ければ 0 で、直前の中身との間は `padding-block-start`
+   （0.75rem）が持つ。
+
+   **高さ（`--site-footer-block-size`）**: 1 行のとき、上の詰め ＋ 下の詰め ＋ リンクの当たり
+   ＝ 0.75 + 0.25 + 2.75 = 3.75rem。この値は `.ui-page` が 64rem 以上で下の余白から差し引く（`layout.css`）ので、
+   画面の高さに収める約束のある画面（poker・お題ツール）は、フッターが増えてもページが画面より高くならない。
+   **ただし timer は `.stage-inner` が縦の余白を自前で持ち、引き算が効かない**ので、64rem 以上で中身が画面より高いときは、
+   フッターの高さぶんページが伸びる。ここを変えたらトークンも変える（`packages/ui/tests/site-footer.test.mjs` が合計を見る）。
    リンクは `ul` に入れず、素の `a` を並べる（`listitem` を数える画面の検査・読み上げの数に、フッターの 4 件を混ぜない）。
    ============================================================ */
 
 .ui-site-footer {
   box-sizing: border-box;
   inline-size: 100%;
-  margin-block-start: var(--space-2);
-  padding-block: var(--space-1);
+  margin-block-start: auto;
+  padding-block: var(--space-3) var(--space-1);
   padding-inline: var(--space-3);
   font-size: var(--font-size-sm);
   line-height: 1.4;
