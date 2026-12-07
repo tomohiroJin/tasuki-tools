@@ -196,12 +196,20 @@ export function EstimateLog({ groups, onSetPoints, onRenameGroup, disabled, limi
         )}
       </div>
       {/* 持ち帰りに入れる（#741）。見出しとコピーの行には入れない（その行の位置と折り返しを変えない）。
-          足の記録（`.room-log--foot`）は狭く当たりが重なるので渡さない。脇とシートにだけ置く */}
-      {takeaway && groups.length > 0 && (
-        <div className="estimate-log-takeaway">
-          <TakeawayPutButton port={takeaway} slot="estimates" markdown={markdown} />
-        </div>
-      )}
+          足の記録（`.room-log--foot`）は札の外の別の行に置く（`EstimateLogFoot`）ので、足では渡さない */}
+      {takeaway && groups.length > 0 && <EstimateTakeaway port={takeaway} markdown={markdown} />}
     </section>
+  );
+}
+
+/**
+ * 持ち帰りに入れる行（#741）。脇・シートの記録の札の中と、足の記録の札の外（`EstimateLogFoot`）で同じものを置く。
+ * 枠は `estimates`。Markdown は「記録をコピー」へ渡しているものと同じ文字列。
+ */
+export function EstimateTakeaway({ port, markdown }: { port: TakeawayPort; markdown: string }) {
+  return (
+    <div className="estimate-log-takeaway">
+      <TakeawayPutButton port={port} slot="estimates" markdown={markdown} />
+    </div>
   );
 }

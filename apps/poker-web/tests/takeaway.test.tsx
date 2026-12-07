@@ -56,13 +56,42 @@ describe('見積もりの記録の持ち帰り（画面）', () => {
     expect(screen.queryByRole('button', PUT)).toBeNull();
   });
 
-  // 足の記録（`.room-log--foot`）は狭く、持ち帰りのボタンで当たりが重なる（E2E の buttons.spec）。足には置かず、シートの中にだけ置く
-  it('Given 足の記録に口を渡す / When 画面を見る / Then 足には持ち帰りに入れるが無く、シートの中にだけ 1 つある', () => {
+  // 64rem 未満の入口は足の記録。シートは 4 件以上のときだけ出るので、1〜3 件のときも足から入れられなければならない（#741 の 3 回目の直し）
+  const footGroups = (n: number) => Array.from({ length: n }, (_, i) => ({ ...GROUP, id: i + 1, item: `ITEM-${i + 1}` }));
+  const renderFoot = (n: number, port: TakeawayPort) =>
+    render(<EstimateLogFoot groups={footGroups(n)} onSetPoints={vi.fn()} onRenameGroup={vi.fn()} disabled={false} takeaway={port} />);
+
+  it.each([1, 2, 3])('Given 足の記録が %i 件（シートは出ない） / When 画面を見る / Then 足の見えるところに持ち帰りに入れるが 1 つある', (n) => {
+    const { port, put } = fakePort();
+    renderFoot(n, port);
+    const buttons = screen.getAllByRole('button', PUT);
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]!);
+    expect(put).toHaveBeenCalledExactlyOnceWith('estimates', estimateLogMarkdown(footGroups(n), estimateEntryTime));
+  });
+
+  it('Given 足の記録が 4 件（シートが出る） / When 画面を見る / Then 見えるのは足の 1 つで、シートの中（閉じている）にもう 1 つある', () => {
     const { port } = fakePort();
-    const groups = [1, 2, 3, 4].map((id) => ({ ...GROUP, id, item: `ITEM-${id}` }));
-    render(<EstimateLogFoot groups={groups} onSetPoints={vi.fn()} onRenameGroup={vi.fn()} disabled={false} takeaway={port} />);
-    expect(screen.queryByRole('button', PUT)).toBeNull();
-    expect(screen.getAllByRole('button', { ...PUT, hidden: true })).toHaveLength(1);
+    renderFoot(4, port);
+    expect(screen.getAllByRole('button', PUT)).toHaveLength(1);
+    expect(screen.getAllByRole('button', { ...PUT, hidden: true })).toHaveLength(2);
+  });
+
+  it('Given 足の記録 / When 持ち帰りに入れるの場所を見る / Then 札（記録をコピーの行）の外の別の行にある（その行と詰めない）', () => {
+    const { port } = fakePort();
+    const { container } = renderFoot(2, port);
+    const button = screen.getByRole('button', PUT);
+    expect(button.closest('.estimate-log')).toBeNull();
+    expect(button.closest('.estimate-log-copy')).toBeNull();
+    expect(button.closest('.room-log--foot')).toBe(container.querySelector('.room-log--foot'));
+    expect(button.parentElement?.className).toBe('estimate-log-takeaway');
+    expect(button.parentElement?.previousElementSibling?.classList.contains('estimate-log')).toBe(true);
+  });
+
+  it('Given 足の記録が 0 件 / When 画面を見る / Then 持ち帰りに入れるは出ない', () => {
+    const { port } = fakePort();
+    renderFoot(0, port);
+    expect(screen.queryByRole('button', { ...PUT, hidden: true })).toBeNull();
   });
 
   it('Given 口を渡さない / When 画面を見る / Then 持ち帰りに入れるは描かない', () => {

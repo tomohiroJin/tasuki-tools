@@ -725,6 +725,11 @@
   gap: var(--space-2);
 }
 
+/* 足の記録（64rem 未満）では、札の外の別の行。札と「すべて見る」から間を取り、「記録をコピー」の行と詰めない（320px の当たり） */
+.room-log--foot > .estimate-log-takeaway {
+  margin-block-start: var(--space-3);
+}
+
 /* コピーの結果が出ても、ボタンと記録の位置を保つ。 */
 .estimate-log-copy-status {
   position: absolute;
