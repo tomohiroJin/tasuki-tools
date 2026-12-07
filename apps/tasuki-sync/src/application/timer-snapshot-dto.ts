@@ -111,6 +111,21 @@
  *    「新画面 × 旧サーバー」では、旧サーバーのスキーマが `config.set` の `rotationMode` を捨てるので、
  *    切り替えても輪の順のまま回る。どちらもパースは落ちない。
  *
+ * ★ **#742 で wire が変わった点も、この台帳に続けて書く。** 配る順は同期サーバーが先
+ *（`deploy/timer/NOTES.md` の「#742（時間を足すルール）を配布するときの順」）。
+ *
+ * 15. **`config.extension?: { kind, minutes, perTurn }`（時間切れのルール）を任意項目として足した**
+ *    （`aggregate.ts` の `TimerConfig.extension`）。省略は「自由に足す（1 回 1 分）」。
+ *    「旧画面 × 新サーバー」では、旧画面は未知の `extension` を捨てる（非 strict）ので、ルールの欄も足す操作も出ない。
+ *    「新画面 × 旧サーバー」では、旧サーバーのスキーマが `config.set` の `extension` を捨てる。
+ * 16. **`session.extension?: { usedThisTurn, secondsThisTurn, totalCount, totalSeconds }`（この番の回数・秒と会の合計）を
+ *    任意項目として足した。** 明示列挙で、方針と席ごとの積み上げは載せない。**これが無い snapshot（旧サーバー）では、
+ *    新画面はルールの欄も足す操作も出さない**（旧サーバーは足せない）。旧画面は未知の項目を捨てる。
+ * 17. **`clock.overtimeSecondsAtAnchor?`（「交代を待つ」で過ぎた時間の焼き付け・秒）を任意項目として足した**
+ *    （`aggregate.ts` の `ServerClock`）。`clock: timer.clock` をそのまま渡すので、集約に足せば載る。
+ *    無ければ 0。画面は残りと同じく時計から過ぎた時間を導く。完成記録の `extension?` も任意（旧記録には無い）。
+ *    新しい命令 `session.extend` は旧サーバーでは `INVALID_COMMAND` になる（画面は旧サーバーには送らない）。
+ *
  * 代理（`isPlaceholder`）はここで**合成される**。名簿には居らず、輪の上の席
  * （`RotationEntry` の `kind: "proxy"`）としてだけ存在するためである。
  */
@@ -393,6 +408,14 @@ export function buildTimerSnapshotRoom(membership: MembershipRoom, timer: TimerS
         // 知らせた時点の稼働の累計。現状維持の交代では回数が進まないので、帯の出し入れと 2 回目以降の
         // 知らせの検知に要る（PR #416 の再レビュー）
         suggestedAtElapsedMs: timer.session.break.suggestedAt?.elapsedMs ?? null,
+      },
+      // #742: 時間切れのルールの回数。**方針（`config.extension` が運ぶ）と積み上げ（席ごと・過ぎた時間）は載せない**。
+      // 画面が要るのは「この番の分」と「会の合計」だけ（合計は輪から外れた人の分も含む）。
+      extension: {
+        usedThisTurn: timer.session.extension.usedThisTurn,
+        secondsThisTurn: timer.session.extension.secondsThisTurn,
+        totalCount: timer.session.extension.tally.reduce((sum, t) => sum + t.count, 0),
+        totalSeconds: timer.session.extension.tally.reduce((sum, t) => sum + t.seconds, 0),
       },
     },
     clock: timer.clock,

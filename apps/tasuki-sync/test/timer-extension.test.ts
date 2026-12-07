@@ -192,3 +192,63 @@ describe("時間切れのルール（同期サーバー）", () => {
     expect(roomViewOf(store, timers, code).onBreak).toBe(true);
   });
 });
+
+describe("時間切れのルール: 完成記録（同期サーバー）", () => {
+  it("Given 足してから完成した / When 記録を見る / Then 方針・席ごとの回数・合計が記録に入る", async () => {
+    const store = new InMemoryRoomStore();
+    const timers = new InMemoryTimerStore();
+    const clock = new FakeClock(START_MS);
+    const handlers = makeTestHandlers({ store, timers, clock, broadcaster: new SpyBroadcaster(), codeGen: new FakeCodeGen() });
+    const created = await handlers.handleCommand("host-conn", {
+      command: "room.create",
+      displayName: "Alice",
+      config: { intervalMinutes: 5, extension: policy("limited", 2, 2) },
+    });
+    if (!created.isOk()) throw new Error("create failed");
+    const code = store.list().at(-1)!.code;
+    await handlers.handleCommand("host-conn", { command: "phase.set", phase: "session" });
+    await handlers.handleCommand("host-conn", { command: "session.act", action: "START" });
+    clock.advance(250_000);
+    const extended = await handlers.handleCommand("host-conn", {
+      command: "session.extend",
+      driverId: participantIdOfConn(store, "host-conn"),
+    });
+    expect(extended.isOk()).toBe(true);
+
+    await handlers.handleCommand("host-conn", { command: "session.complete" });
+
+    const record = roomViewOf(store, timers, code).sessionRecords[0]!;
+    expect(record.extension).toEqual({
+      policy: policy("limited", 2, 2),
+      counts: [1],
+      totalCount: 1,
+      totalSeconds: 120,
+      overtimeSeconds: 0,
+    });
+  });
+
+  it("Given 足していない完成 / When 記録を見る / Then 合計 0 の extension が載る", async () => {
+    const store = new InMemoryRoomStore();
+    const timers = new InMemoryTimerStore();
+    const handlers = makeTestHandlers({
+      store,
+      timers,
+      clock: new FakeClock(START_MS),
+      broadcaster: new SpyBroadcaster(),
+      codeGen: new FakeCodeGen(),
+    });
+    await handlers.handleCommand("host-conn", { command: "room.create", displayName: "Alice" });
+    const code = store.list().at(-1)!.code;
+    await handlers.handleCommand("host-conn", { command: "phase.set", phase: "session" });
+    await handlers.handleCommand("host-conn", { command: "session.act", action: "START" });
+
+    await handlers.handleCommand("host-conn", { command: "session.complete" });
+
+    expect(roomViewOf(store, timers, code).sessionRecords[0]!.extension).toMatchObject({
+      policy: { kind: "free", minutes: 1, perTurn: 1 },
+      counts: [0],
+      totalCount: 0,
+      totalSeconds: 0,
+    });
+  });
+});

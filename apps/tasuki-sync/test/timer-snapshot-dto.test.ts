@@ -148,6 +148,50 @@ describe("timer のスナップショット DTO（wire の同形性）", () => {
     expect(room.onBreak).toBe(false);
   });
 
+  it("Given 足した回数のある集約 / When snapshot を組む / Then session.extension にこの番の回数・秒と合計だけが載る（方針と積み上げは載らない）", () => {
+    // Given: この番で 1 回・60 秒、会の合計は 2 回・150 秒（過去の番の分を含む）
+    const policy = { kind: "limited", minutes: 1, perTurn: 2 } as const;
+    const extended: TimerState = {
+      ...timer,
+      config: { ...timer.config, extension: policy },
+      session: {
+        ...timer.session,
+        extension: {
+          policy,
+          usedThisTurn: 1,
+          secondsThisTurn: 60,
+          tally: [
+            { id: "p_alice", count: 1, seconds: 60, overtimeSeconds: 7 },
+            { id: "p_gone", count: 1, seconds: 90, overtimeSeconds: 0 },
+          ],
+        },
+      },
+    };
+    // When
+    const room = buildTimerSnapshotRoom(membership, extended);
+    // Then
+    expect(room.session.extension).toEqual({ usedThisTurn: 1, secondsThisTurn: 60, totalCount: 2, totalSeconds: 150 });
+    expect(room.config.extension).toEqual(policy);
+    expect(JSON.stringify(room.session)).not.toContain("tally");
+    expect(JSON.stringify(room.session)).not.toContain("perTurn");
+    expect(v.safeParse(RoomSchema, room).success).toBe(true);
+  });
+
+  it("Given 時計に過ぎた時間がある / When snapshot を組む / Then clock にそのまま載る", () => {
+    const overdue: TimerState = { ...timer, clock: { ...timer.clock, overtimeSecondsAtAnchor: 12.5 } };
+
+    const room = buildTimerSnapshotRoom(membership, overdue);
+
+    expect(room.clock.overtimeSecondsAtAnchor).toBe(12.5);
+    expect(v.safeParse(RoomSchema, room).success).toBe(true);
+  });
+
+  it("Given 足したことの無い集約 / When snapshot を組む / Then extension は 0 で載る", () => {
+    const room = buildTimerSnapshotRoom(membership, timer);
+
+    expect(room.session.extension).toEqual({ usedThisTurn: 0, secondsThisTurn: 0, totalCount: 0, totalSeconds: 0 });
+  });
+
   it("名簿の参加者が wire の participants に写る", () => {
     // Given: 名簿に 2 人、ローテーションに 1 人と代理 1 席
     // When
