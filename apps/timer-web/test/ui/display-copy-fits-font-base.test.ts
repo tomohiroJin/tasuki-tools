@@ -2,14 +2,15 @@ import { describe, it, expect } from "vitest";
 import { baseFaces } from "@tasuki/test-css/font-base";
 import { DISPLAY_TEXT } from "../../src/ui/display-text.js";
 import { GLANCE_TEXT } from "../../src/ui/glance-view.js";
+import { MINI_TEXT } from "../../src/ui/mini-text.js";
 
-/** 映す画面・見せ方の区画・横目で見る表示の札に出る文言のすべて */
+/** 映す画面・見せ方の区画・ミニ表示・横目で見る表示の札に出る文言のすべて */
 function allCopy(): string[] {
-  return [...Object.values(DISPLAY_TEXT), ...Object.values(GLANCE_TEXT)];
+  return [...Object.values(DISPLAY_TEXT), ...Object.values(GLANCE_TEXT), ...Object.values(MINI_TEXT)];
 }
 
 /**
- * 映す画面（#736）の文言は、書体の常用の層（base 層）に収める。外れる字を許さない。
+ * 映す画面とミニ表示（#736）の文言は、書体の常用の層（base 層）に収める。外れる字を許さない。
  * 会議室の大きな画面で、字だけ別の書体に落ちると目立つ。
  *
  * @requirements #736
