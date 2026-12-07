@@ -43,6 +43,23 @@ export function classifyHubFrame(raw: string): HubFrame {
   return { kind: 'hub', msg: parsed.value };
 }
 
+/** 持ち帰りの「外す」を連打したときの、サーバーの綴り（`apps/tasuki-sync` の `TAKEAWAY_TOO_SOON_CODE`。玄関は同期サーバーを読まないので写す）。 */
+const TAKEAWAY_TOO_SOON_CODE = 'TAKEAWAY_TOO_SOON';
+/** 外す命令が玄関の接続へ返しうる、持ち帰りの専用でないエラーの綴り（ルームに入っていない・命令の形が合わない）。 */
+const TAKEAWAY_SHARED_CODES: readonly string[] = ['NOT_IN_ROOM', 'INVALID_COMMAND'];
+
+/**
+ * 玄関の接続へ届いたエラーが、持ち帰りの「外す」への返事か（#741 の 4 回目）。
+ *
+ * エラーのフレームは、どの操作へのものか分かる手がかりを持たない。**持ち帰りの専用の綴り（少し待って）は、いつでも持ち帰りのもの**
+ * （呼びかけ・合言葉の待ちを降ろさない）。ほかの操作でも出る綴りは、**外す操作の直後で、呼びかけ・合言葉の応答を待っていないとき**だけ
+ * 持ち帰りのものとして扱う。違う持ち主のエラーを持ち帰りの区画へ出さず、持ち帰りのエラーを合言葉の欄へ出さないための判断。
+ */
+export function isTakeawayError(code: string, ctx: { readonly takeawayRecent: boolean; readonly otherPending: boolean }): boolean {
+  if (code === TAKEAWAY_TOO_SOON_CODE) return true;
+  return ctx.takeawayRecent && !ctx.otherPending && TAKEAWAY_SHARED_CODES.includes(code);
+}
+
 /** エラーを受けたときの次の一手。 */
 export type HubErrorIntent =
   /** 抜けた・外された。組を捨てて接続を畳み、理由を持って玄関へ戻る（#427）。 */

@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import type { JoinErrorPlan } from '@tasuki/sync-client';
-import { classifyHubFrame, planHubError as plan } from '../../src/hub/hub-frames.js';
+import { classifyHubFrame, isTakeawayError, planHubError as plan } from '../../src/hub/hub-frames.js';
 
 /**
  * `planForJoinError` の結果の写し（同期クライアントの値は純粋判断の検査にも持ち込まない）。
@@ -141,6 +141,19 @@ describe('エラーの扱いの決め方', () => {
       kind: 'show',
       message: 'm',
     });
+  });
+
+  it('Given 持ち帰りの「外す」への返事 / When 持ち主を決める / Then 少し待ってはいつでも持ち帰りのもの。入る前・ルームに入っていないは、ほかを待っていないときだけ（#741 の 4 回目・V4）', () => {
+    const idle = { takeawayRecent: true, otherPending: false };
+    expect(isTakeawayError('TAKEAWAY_TOO_SOON', { takeawayRecent: false, otherPending: true })).toBe(true);
+    for (const code of ['NOT_IN_ROOM', 'INVALID_COMMAND']) {
+      expect(isTakeawayError(code, idle), code).toBe(true);
+      expect(isTakeawayError(code, { takeawayRecent: false, otherPending: false }), `${code}（外していない）`).toBe(false);
+      expect(isTakeawayError(code, { takeawayRecent: true, otherPending: true }), `${code}（呼びかけ・合言葉の応答を待つ）`).toBe(false);
+    }
+    for (const code of ['PASSPHRASE_MISMATCH', 'JOIN_RATE_LIMITED', 'ROOM_NOT_FOUND', 'WHAT']) {
+      expect(isTakeawayError(code, idle), code).toBe(false);
+    }
   });
 
   it('Given 知らないコード / When 決める / Then サーバーの文を見せる', () => {

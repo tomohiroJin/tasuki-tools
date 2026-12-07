@@ -56,11 +56,13 @@ export interface RoomChoiceProps {
   readonly takeaway?: readonly TakeawaySectionView[] | null;
   /** 持ち帰りの節を外す（#741）。その場で送れたら true。 */
   onRemoveTakeaway?(tool: string, slot: string): boolean;
+  /** 持ち帰りの「外す」へのサーバーのエラー（区画の中で知らせる・#741）。 */
+  readonly takeawayError?: { readonly message: string; readonly seq: number } | null;
 }
 
 const noop = (): void => undefined;
 
-export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, passphraseProtected, passphraseError = null, settingPassphrase = false, onSetPassphrase, roomCall = null, onDismissRoomCall = noop, calling = false, callError = null, onCall = noop, takeaway = null, onRemoveTakeaway = () => false }: RoomChoiceProps) {
+export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, passphraseProtected, passphraseError = null, settingPassphrase = false, onSetPassphrase, roomCall = null, onDismissRoomCall = noop, calling = false, callError = null, onCall = noop, takeaway = null, onRemoveTakeaway = () => false, takeawayError = null }: RoomChoiceProps) {
   const participants = roster?.participants ?? [];
   const copy = useCopyText(inviteUrl);
   const [showQr, setShowQr] = useState(false);
@@ -160,7 +162,7 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
             </div>
           </section>
           <RoomPassphrase protectedNow={passphraseProtected} error={passphraseError} connection={connection} busy={calling || settingPassphrase} onSet={onSetPassphrase} />
-          <TakeawayPanel sections={takeaway} connection={connection} onRemove={onRemoveTakeaway} />
+          <TakeawayPanel sections={takeaway} connection={connection} onRemove={onRemoveTakeaway} serverError={takeawayError} />
         </div>
         {/* ルームに入ったままでも端末の記録は見られる（撤去した旧入口（timer の `Setup`）の性質を保つ）。
             戻り先を持たせて、見終わったら同じルームの選択画面へ戻れるようにする。

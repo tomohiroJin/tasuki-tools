@@ -1,0 +1,8 @@
+diff --git a/apps/landing/src/hub/hub-frames.ts b/apps/landing/src/hub/hub-frames.ts
+--- a/apps/landing/src/hub/hub-frames.ts
++++ b/apps/landing/src/hub/hub-frames.ts
+@@ -58,4 +58,3 @@
+ export function isTakeawayError(code: string, ctx: { readonly takeawayRecent: boolean; readonly otherPending: boolean }): boolean {
+-  if (code === TAKEAWAY_TOO_SOON_CODE) return true;
+   return ctx.takeawayRecent && !ctx.otherPending && TAKEAWAY_SHARED_CODES.includes(code);
+ }

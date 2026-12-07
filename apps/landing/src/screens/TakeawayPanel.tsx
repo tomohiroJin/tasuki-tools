@@ -42,6 +42,11 @@ export interface TakeawayPanelProps {
   readonly connection: 'online' | 'reconnecting';
   /** 節を外す。その場で送れたら true（溜めない・#741）。 */
   onRemove(tool: string, slot: string): boolean;
+  /**
+   * 「外す」へのサーバーのエラー（連打の「少し待って」など・#741 の 4 回目）。区画の中で、見える文と目に見えない読み上げの領域で知らせる
+   * （役割 `status`・`alert` は名乗らない）。`seq` が変わるたびに読み上げを付け直す。
+   */
+  readonly serverError?: { readonly message: string; readonly seq: number } | null;
 }
 
 /** この端末の時間帯（UTC からの進み・分。日本時間は 540）。 */
@@ -54,7 +59,7 @@ const tzOffsetMin = (): number => -new Date().getTimezoneOffset();
  * - 題は**この端末のメモリだけ**（送らない・残さない）。空なら「会のまとめ」
  * - 「まだ持ち帰っていないもの」は、コピー・保存で持ち帰った節の印（道具・枠・入れた時刻）を覚えて数える。入れ直された節は戻る
  */
-export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelProps) {
+export function TakeawayPanel({ sections, connection, onRemove, serverError = null }: TakeawayPanelProps) {
   const [title, setTitle] = useState('');
   const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
   const [removeError, setRemoveError] = useState(false);
@@ -158,6 +163,15 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
       {copy.state === 'failed' && (
         <p className="ui-note ui-note--error" aria-hidden="true">
           {TAKEAWAY_PANEL_TEXT.copyFailed}
+        </p>
+      )}
+      {/* 「外す」へのサーバーのエラー（連打の「少し待って」など）も、コピーの失敗と同じ作り（常に在る読み上げの領域へ流し、見える文は読み上げから隠す） */}
+      <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
+        {serverError === null ? null : <span key={serverError.seq}>{serverError.message}</span>}
+      </p>
+      {serverError !== null && (
+        <p className="ui-note ui-note--error" aria-hidden="true">
+          {serverError.message}
         </p>
       )}
       <label className="hub-field" htmlFor={areaId}>

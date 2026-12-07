@@ -1,0 +1,9 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -607,5 +607,4 @@
+
+   const removeTakeaway = useCallback((tool: string, slot: string): boolean => {
+-    setTakeawayError(null);
+     const sent = connRef.current?.sendIfOpen(removeTakeawayCommand(tool, slot) as unknown as Record<string, unknown>) ?? false;
+     if (sent) removeSentAtRef.current = Date.now();

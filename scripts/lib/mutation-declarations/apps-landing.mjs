@@ -1041,4 +1041,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/takeaway-markdown.test.ts"],
     note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V3）。引用の外へ出た行のあとに閉じを足し、後ろの節が空のフェンスの中に入る。",
   },
+  {
+    id: 4466,
+    label: "持ち帰りの「少し待って」を、持ち帰りのエラーとして見分けない（合言葉の欄に出る）",
+    patch: "m4466-takeaway-too-soon-goes-to-passphrase-field.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/hub-frames.test.ts", "tests/hub/hub-takeaway.test.tsx"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V4）。玄関の「外す」を連打すると、「少し待って…」が合言葉の欄の下に出る。",
+  },
+  {
+    id: 4467,
+    label: "持ち帰りの外す直後のエラーを、呼びかけ・合言葉の応答を待っていても持ち帰りのものにする",
+    patch: "m4467-takeaway-error-ignores-other-pending.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/hub-frames.test.ts"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V4）。合言葉の設定の失敗（ルームに入っていない等）が、持ち帰りの区画に出て、合言葉の欄には出ない。",
+  },
+  {
+    id: 4468,
+    label: "持ち帰りのエラーの文を、次に外しても消さない",
+    patch: "m4468-takeaway-error-kept-after-next-remove.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/hub-takeaway.test.tsx"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V4）。押し直して通ったのに、前の「少し待って」が残る。",
+  },
 ];

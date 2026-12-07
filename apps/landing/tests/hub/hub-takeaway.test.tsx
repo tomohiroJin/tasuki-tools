@@ -91,6 +91,53 @@ describe('玄関の持ち帰りの区画（配線）', () => {
     expect(screen.getByText('接続し直しています。もう一度押してください。')).toBeInTheDocument();
   });
 
+  describe('外すへのサーバーのエラーは持ち帰りの区画の中で知らせる（#741 の 4 回目・V4）', () => {
+    const pressRemove = (): void => {
+      const item = screen.getAllByRole('listitem').find((li) => li.className.includes('hub-takeaway-item'))!;
+      fireEvent.click(within(item).getByRole('button', { name: 'Planning Pokerの見積もりの記録を外す' }));
+    };
+    const region = (): HTMLElement => screen.getByRole('region', { name: '持ち帰り' });
+
+    it.each([
+      ['TAKEAWAY_TOO_SOON', '少し待ってから操作してください。'],
+      ['NOT_IN_ROOM', 'ルームに入っていません。'],
+      ['INVALID_COMMAND', '命令の形が正しくありません。'],
+    ])('Given 外すを押した直後に %s / When 届く / Then 文は区画の中だけに出て（見える文と読み上げの領域）、合言葉の欄などほかへは出ない', (code, message) => {
+      joinedRoom();
+      act(() => socket().deliver(BOX));
+      pressRemove();
+      act(() => socket().deliver({ type: 'error', code, message }));
+
+      const found = screen.getAllByText(message);
+      expect(found.length).toBeGreaterThanOrEqual(1);
+      for (const el of found) expect(region().contains(el), `${code}: 区画の外に出ている`).toBe(true);
+      // 読み上げの領域（役割は名乗らない）に入る
+      expect(found.some((el) => el.closest('[aria-live="polite"]') !== null)).toBe(true);
+      expect(region().querySelectorAll('[role="status"], [role="alert"]')).toHaveLength(0);
+    });
+
+    it('Given 箱に何も無いのに NOT_IN_ROOM だけ届いた（外していない） / When 見る / Then 持ち帰りの文にしない', () => {
+      joinedRoom();
+      act(() => socket().deliver(BOX));
+      act(() => socket().deliver({ type: 'error', code: 'NOT_IN_ROOM', message: 'ルームに入っていません。' }));
+      expect(within(region()).queryByText('ルームに入っていません。')).toBeNull();
+    });
+
+    it('Given エラーの文が出ている / When 次に外すを押す・箱が変わる / Then 消える', () => {
+      joinedRoom();
+      act(() => socket().deliver(BOX));
+      pressRemove();
+      act(() => socket().deliver({ type: 'error', code: 'TAKEAWAY_TOO_SOON', message: '少し待ってから操作してください。' }));
+      expect(screen.getAllByText('少し待ってから操作してください。').length).toBeGreaterThan(0);
+      pressRemove();
+      expect(screen.queryAllByText('少し待ってから操作してください。')).toHaveLength(0);
+
+      act(() => socket().deliver({ type: 'error', code: 'TAKEAWAY_TOO_SOON', message: '少し待ってから操作してください。' }));
+      act(() => socket().deliver({ type: 'takeaway', sections: [BOX.sections[1]] }));
+      expect(screen.queryAllByText('少し待ってから操作してください。')).toHaveLength(0);
+    });
+  });
+
   it('Given 契約に合わない箱 / When 届く / Then 捨てて区画は出ない', () => {
     joinedRoom();
     act(() => socket().deliver({ type: 'takeaway', sections: 'x' }));
