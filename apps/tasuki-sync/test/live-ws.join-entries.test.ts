@@ -221,6 +221,10 @@ const EXPECTED: Record<string, unknown> = {
         "degraded": false,
         "aiUnlocked": false
       }
+    },
+    {
+      "type": "takeaway",
+      "sections": []
     }
   ],
   "hub / 復帰する": [
@@ -261,6 +265,10 @@ const EXPECTED: Record<string, unknown> = {
         "degraded": false,
         "aiUnlocked": false
       }
+    },
+    {
+      "type": "takeaway",
+      "sections": []
     }
   ],
   "hub / 2 度目の参加": [

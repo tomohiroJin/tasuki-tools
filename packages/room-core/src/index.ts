@@ -66,6 +66,7 @@ export {
   removeSection,
   takeawayPutCommand,
   TakeawayPutCommandSchema,
+  TakeawaySlotSchema,
   TakeawayFrameSchema,
   TakeawayReceiptFrameSchema,
 } from "./takeaway.js";

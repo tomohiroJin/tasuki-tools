@@ -59,6 +59,11 @@ import { createTokenStore } from "./application/token-store.js";
 import type { KnownToolId } from "./application/tool-id.js";
 import type { RoomDestroyerDeps } from "./application/destroy-room.js";
 import { InMemoryTakeawayStore } from "./adapters/in-memory-takeaway-store.js";
+import {
+  TAKEAWAY_PUT_CAPACITY,
+  TAKEAWAY_PUT_REFILL_INTERVAL_MS,
+  makeTakeawayHandlers,
+} from "./application/takeaway-handlers.js";
 import type { InMemoryRoundStore } from "./adapters/poker-in-memory-round-store.js";
 import type { AssertNever } from "./adapters/ws/raw-tools.js";
 import { assembleAgenda, type AgendaPart } from "./assembly/agenda.js";
@@ -239,9 +244,21 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   };
   // 呼びかけの連打の歯止め（#677）。時刻はルームごとにメモリに持ち、下の破棄の束で消す。
   const roomCalls = createRoomCallGate(monotonicClock);
-  // 持ち帰り箱（#741）。ルームごとに揮発のメモリへ持ち、下の破棄の束で消す。
-  const takeawayStore = new InMemoryTakeawayStore();
-  const hub = assembleHub(base, timerSide, topicResources.broadcaster, roomCalls);
+  // 持ち帰り箱（#741）。ルームごとに揮発のメモリへ持ち、下の破棄の束で消す。入れる口（道具の受け口の前段）・外す口（ハブ）・
+  // 配信は同じ 1 つの処理が持つ。**歯止めは持ち帰り専用の 1 本**（参加の総当たり用・ダイスの振りとは枠を食い合わせない）。
+  // 鍵は ルームコード:参加者 ID。エントリは満タンに戻ると limiter が捨てる（件数しきい値で掃除）ので、破棄で消す口は持たない。
+  const takeaway = makeTakeawayHandlers({
+    store,
+    takeaways: new InMemoryTakeawayStore(),
+    clock,
+    monotonicClock,
+    limiter: createTokenBucketLimiter({
+      capacity: TAKEAWAY_PUT_CAPACITY,
+      refillPerSec: 1000 / TAKEAWAY_PUT_REFILL_INTERVAL_MS,
+    }),
+    send: (connIds, frame) => ws.get().to.hub.broadcast(connIds, frame),
+  });
+  const hub = assembleHub(base, timerSide, topicResources.broadcaster, roomCalls, takeaway);
   const topic = assembleTopic(base, timerSide, topicResources, ai);
   const roulette = assembleRoulette(base, timerSide);
   const agenda = assembleAgenda(base, timerSide);
@@ -264,7 +281,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     timers,
     ...toolDestroy,
     roomCalls,
-    takeaways: { clearRoom: (roomCode) => takeawayStore.remove(roomCode) },
+    takeaways: takeaway,
     scheduler,
     presence: presenceManager,
     releaseRoom: handlers.releaseRoom,
