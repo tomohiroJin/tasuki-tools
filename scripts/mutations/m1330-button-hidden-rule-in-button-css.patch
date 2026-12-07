@@ -19,6 +19,6 @@ diff --git a/packages/ui/src/components/button.css b/packages/ui/src/components/
 +  display: none;
 +}
 +
- .ui-button:where(:hover:not(:disabled)) {
+ .ui-button:where(:hover:not(:disabled, [aria-disabled='true'])) {
    filter: brightness(1.06);
  }
