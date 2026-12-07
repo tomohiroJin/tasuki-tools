@@ -19,7 +19,7 @@ describe('TOOLS', () => {
     }
   });
 
-  it('Given 行き先の表 / When 札と札に載せない道具を並べて比べる / Then ID は timer…track・dice の順で同じ、名前と公開パスも同じ（同じ値を 2 か所が持つので、ずれをここで止める・#677・#725）', () => {
+  it('Given 行き先の表 / When 札と札に載せない道具を並べて比べる / Then ID は timer…track・amida・dice の順で同じ、名前と公開パスも同じ（同じ値を 2 か所が持つので、ずれをここで止める・#677・#725・#735）', () => {
     const tableIds = Object.keys(TOOL_DESTINATIONS);
     const all = [...TOOLS, ...OFF_HAND_TOOLS];
     const allIds: string[] = all.map((tool) => tool.id);
@@ -27,7 +27,7 @@ describe('TOOLS', () => {
     expect(allIds.filter((id) => !tableIds.includes(id))).toEqual([]);
     expect(tableIds.filter((id) => !allIds.includes(id))).toEqual([]);
     expect(allIds).toEqual(tableIds);
-    expect(allIds).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'dice']);
+    expect(allIds).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'amida', 'dice']);
     for (const tool of all) {
       expect({ name: tool.name, href: tool.href }).toEqual(toolDestination(tool.id));
     }
@@ -41,6 +41,7 @@ describe('TOOLS', () => {
   it('Given toolNameOf / When timer と dice と zzz を引く / Then 札の名前・"Dice"・undefined', () => {
     expect(toolNameOf('timer')).toBe('TDD Mob Pro Timer');
     expect(toolNameOf('track')).toBe('Uchiwake');
+    expect(toolNameOf('amida')).toBe('Amida');
     expect(toolNameOf('dice')).toBe('Dice');
     expect(toolNameOf('zzz')).toBeUndefined();
     // 原型のプロパティ名を道具として引かない
