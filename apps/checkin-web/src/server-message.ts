@@ -10,7 +10,7 @@
  * ここは形を検めるだけで、見せる・隠す判断は持たない。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
+import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { CheckinFrameSchema, type CheckinView } from '@tasuki/checkin-core';
 import { TopicFrameSchema, type TopicState } from '@tasuki/topic-core';
 
@@ -35,4 +35,10 @@ export function parseCheckinWebMessage(raw: string): CheckinWebMessage | null {
 export function parseCheckinRoomCall(raw: string): RoomCall | null {
   const parsed = parseBoundaryMessage(RoomCallFrameSchema, raw);
   return parsed.isOk() ? parsed.value.call : null;
+}
+
+/** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+export function parseCheckinTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+  const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+  return parsed.isOk() ? parsed.value : null;
 }
