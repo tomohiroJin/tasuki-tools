@@ -15,8 +15,8 @@
 ### 1.1 まとめ役の決め（写し）
 
 1. WCAG 2.1.4 は **A**: 既定で入・設定で切れる・端末に覚える（localStorage。既存の端末設定の置き方に合わせる）
-2. 割り当ては ISSUE の表のとおり。札は**位置**で選ぶ（`1`〜`9`・`0`）。`R` 公開・`V` 再投票・`N` 次へ・`Esc` 取り消し。
-   隠しモードは `1`〜`5`・`Enter`・`K`・`A`・`Esc`。修飾キー（Ctrl・Meta・Alt）つき・IME の変換中（`isComposing`）・
+2. 割り当ては ISSUE の表のとおり。札は**位置**で選ぶ（`1`〜`9`・`0`）。`R` 公開・`V` 再投票・`N` 次へ（`Esc` 取り消しは割り当てない。D1）。
+   隠しモードは `1`〜`5`・`Enter`・`K`・`A`（`Esc` は割り当てない。D12）。修飾キー（Ctrl・Meta・Alt）つき・IME の変換中（`isComposing`）・
    入力欄や contenteditable にフォーカスがあるとき・ダイアログが開いているときは働かせない。ボタンにフォーカスがあるときの `Enter` はボタンの既定の動きを優先する
 3. 札の番号は、近道が入のときだけ小さく出す（`aria-hidden`。読み上げ名には `aria-keyshortcuts` を使う）。札の見た目を崩さない
 4. 一覧は**ボタン**で開く（「キーボードの近道」）。開くキーは置かない（`?` は札）。一覧の中に入・切の切り替えを置く
@@ -38,6 +38,7 @@
 | D8 | 押しっぱなし（`repeat`）・既に他の処理が扱ったキー（`defaultPrevented`）は拾わない | `R` を押し続けて公開を何度も送らない。招待の QR を閉じる `Esc`（`packages/invite-ui/src/RoomHeader.tsx`）は `preventDefault` と `stopPropagation` をするので、隠しモードの「見積もりに戻る」と重ならない |
 | D9 | `Enter` を譲る相手は、ボタン・リンク（`a[href]`）・`summary`・`[role="button"]` | どれも Enter で既定の動きを持つ |
 | D10 | 札の番号は、隠しモードの手（5 枚）にも出す（1〜5） | 見積もりと同じ規則。手の SVG の外（ボタンの下端）に置く |
+| D12 | **隠しモードの `Esc`（見積もりに戻る）は割り当てない**（まとめ役の決め。相談 3 への答え） | 1 キーでルームの全員のゲームが閉じるのは、誤操作の害が大きい。閉じるのはボタンだけにする。一覧にも載せない。これに伴い `ShortcutKey` から `escape` を外し、K-13・`close` の操作・関係する試験と変異を計画から外した（変異の番号は詰めない） |
 | D11 | ☕ の読み上げの文は「コーヒー」と書く | ☕（U+2615）は base 層に無い。読み上げ専用の要素でも、字を描けば拡張の層を取りに行く |
 
 ### 1.3 ISSUE 本文との食い違い（実行して確かめた）
@@ -70,7 +71,7 @@
 - **K-10** チェンジできる人が `Enter` を押したとき、システムは「チェンジする（N）」（選びが 0 なら「このまま」）のボタンと同じ操作を行うこと
 - **K-11** チェンジできる人が `K` を押したとき、システムは選びに依らず空のチェンジ（このまま）を送ること
 - **K-12** 全員の手が開いた後に `A` を押したとき、システムは「もう一度」のボタンと同じ操作を行うこと
-- **K-13** `Esc` を押したとき、システムは「見積もりに戻る」のボタンと同じ操作を行うこと
+- **K-13** （欠番。隠しモードの `Esc` は割り当てない。D12）
 - **K-14** 送った操作の返事を待つ間（ボタンが押せない間）に近道を押したとき、システムは何も送らず理由を読み上げること
 
 ### 共通
@@ -118,12 +119,12 @@ export interface KeyContext {
   readonly dialogOpen: boolean;      // 開いた <dialog> がある
   readonly onActivator: boolean;     // フォーカスが Enter で既定の動きを持つ要素（D9）
 }
-export type ShortcutKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'r' | 'v' | 'n' | 'k' | 'a' | 'enter' | 'escape';
+export type ShortcutKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'r' | 'v' | 'n' | 'k' | 'a' | 'enter';
 export function shortcutKeyOf(input: KeyInput, context: KeyContext): ShortcutKey | null;
 ```
 
 - 拾わない: `editable`・`dialogOpen`・修飾キー・`repeat`・`defaultPrevented`・`isComposing`・`keyCode === 229`。`Enter` は `onActivator` のとき拾わない
-- 字は `key` で見る（`code` は見ない）。英字は小文字にそろえる（CapsLock・Shift の `R`）。`Escape` と古い `Esc` を `escape` にする。数字はテンキーも同じ `key` になる。Shift つきの数字は記号になるので拾わない
+- 字は `key` で見る（`code` は見ない）。英字は小文字にそろえる（CapsLock・Shift の `R`）。`Escape` は割り当てないので拾わない（D12）。数字はテンキーも同じ `key` になる。Shift つきの数字は記号になるので拾わない
 
 ```ts
 // src/estimate-keys.ts
@@ -146,7 +147,7 @@ export function deckKeyHint(index: number): string | null; // 0..8 → '1'..'9'�
 | `r` | null | 拒む: 接続 | `reveal` | 拒む: 「もう公開しています」 |
 | `v` | null | 拒む: 接続 | 拒む: 「まだ公開していません」 | `revote` |
 | `n` | null | 拒む: 接続 | 拒む: 「まだ公開していません」 | `next` |
-| `k`・`a`・`enter`・`escape` | null | null | null | null |
+| `k`・`a`・`enter` | null | null | null | null |
 
 ```ts
 // src/card-table-keys.ts（遅延の塊）
@@ -160,7 +161,7 @@ export interface TableKeyState {
 }
 export type TableKeyAction =
   | { readonly type: 'toggle'; readonly index: number } | { readonly type: 'exchange' } | { readonly type: 'keep' }
-  | { readonly type: 'again' } | { readonly type: 'close' } | { readonly type: 'refuse'; readonly reason: string };
+  | { readonly type: 'again' } | { readonly type: 'refuse'; readonly reason: string };
 export function tableKeyAction(key: ShortcutKey, state: TableKeyState): TableKeyAction | null;
 ```
 
@@ -170,7 +171,6 @@ export function tableKeyAction(key: ShortcutKey, state: TableKeyState): TableKey
 |---|---|---|
 | `1`〜`5`・`enter`・`k` | `shown`: 「全員の手が開きました」／`!player`: 「この手には加わっていません」／`!canExchange`: 「チェンジは済んでいます」 | `toggle`（i = 数字 − 1）・`exchange`（選んだ位置。0 個なら「このまま」と同じ）・`keep` |
 | `a` | `!shown`: 「全員の手が開いてから押せます」 | `again` |
-| `escape` | なし | `close` |
 
 ### 3.3 聞き手のフック
 
@@ -200,7 +200,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 
 - 新しい任意の prop `keyboard?: { enabled: boolean; onToggle: () => void; announce: (text: string) => void }`。無ければ聞き手も一覧も番号も無い（既存のテストは変えない）
 - 聞き手は `useShortcutKeys({ enabled: keyboard?.enabled ?? false, onKey })`。`onKey` は `tableKeyAction` の結果を、ボタンと同じ道で行う: `toggle(i)`（読み上げ `pickSpeech`）・`once(() => onExchange(picks))`・`once(() => onExchange([]))`・`once(onDealAgain)`・`once(onClose)`。**`once` を通す**ので、返事を待つ間の 2 回目は送られない（既存の m547・m550 が守る封鎖をキーでも使う）
-- 番号: 選べる手のボタンの中に `<span className="ct-key" aria-hidden="true">{i + 1}</span>`、ボタンに `aria-keyshortcuts={String(i + 1)}`。操作のボタンに `Enter`・`K`・`A`・`Escape`（「このまま／チェンジする」のボタンは `Enter K`）
+- 番号: 選べる手のボタンの中に `<span className="ct-key" aria-hidden="true">{i + 1}</span>`、ボタンに `aria-keyshortcuts={String(i + 1)}`。操作のボタンに `Enter`・`K`・`A`（「このまま／チェンジする」のボタンは `Enter K`）
 - 一覧は `.ct-actions` の後に `<KeyboardPanel rows={TABLE_KEY_ROWS} … />`
 
 ### 3.6 文言（2026-12-07 に `outsideBase` で 31 件すべて base 層に収まると実測）
@@ -213,7 +213,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 | 見積もりの行 | `1〜9・0` カードを選ぶ（前から順に）／`R` 票を公開する／`V` 再投票／`N` 次のアイテムへ | 同上（`ESTIMATE_KEY_ROWS`。操作の字は既存の定数 `NEXT_ITEM`・`REVOTE` を使う） |
 | 理由 | いまは操作できません（接続していません）／見学中は投票できません／公開のあとはカードを選べません／もう公開しています／まだ公開していません | 同上 |
 | 札を出した | 「<札>」を選びました（☕ は「コーヒー」） | 同上（`votedSpeech`） |
-| 隠しモードの行 | `1〜5` チェンジするカードを選ぶ・外す／`Enter` 選んだカードでチェンジする（選ばなければこのまま）／`K` このまま／`A` もう一度／`Esc` 見積もりに戻る | `card-table-key-copy.ts` |
+| 隠しモードの行 | `1〜5` チェンジするカードを選ぶ・外す／`Enter` 選んだカードでチェンジする（選ばなければこのまま）／`K` このまま／`A` もう一度 | `card-table-key-copy.ts` |
 | 隠しモードの理由 | チェンジは済んでいます／この手には加わっていません／全員の手が開いてから押せます／全員の手が開きました／結果を待っています（接続は見積もりと同じ字を写しで持つ） | 同上 |
 | 手のカード | <カードの読み上げ>を選びました／<カードの読み上げ>を外しました | 同上（`pickSpeech`。読み上げは `cardSpeech`） |
 
@@ -245,11 +245,11 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 - Red（`describe('押したキーを近道に直す')`）:
   - 「Given 何も押していない / When r・R・V・n を押す / Then 小文字の近道になる」→ `'r'`・`'r'`・`'v'`・`'n'`
   - 「Given 数字 / When 0〜9 を押す / Then 同じ数字の近道になる」
-  - 「Given Escape と Esc / When 押す / Then どちらも取り消しの近道になる」
+  - 「Given Escape / When 押す / Then 拾わない（割り当てがない）」
   - 「Given Ctrl・Meta・Alt のどれかを押している / When r を押す / Then 拾わない」→ `null`（3 通り）
   - 「Given 変換中（isComposing か keyCode 229） / When 1 を押す / Then 拾わない」
   - 「Given 押しっぱなし / When r が繰り返し届く / Then 拾わない」
-  - 「Given ほかの処理が既定の動きを止めた / When Escape が届く / Then 拾わない」
+  - 「Given ほかの処理が既定の動きを止めた / When r が届く / Then 拾わない」
   - 「Given 入力欄にいる / When r を押す / Then 拾わない」・「Given ダイアログが開いている / When r を押す / Then 拾わない」
   - 「Given ボタンにいる / When Enter を押す / Then 拾わず、r は拾う」
   - 「Given 本文にいる / When Enter を押す / Then 拾う」
@@ -289,7 +289,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
   - 「Given 開票後 / When V・N を押す / Then 再投票・次へになる」
   - 「Given 接続が切れている / When 5・R・V・N を押す / Then 送らず、接続していないと伝える」
   - 「Given 隠しモード・入室前 / When 5・R を押す / Then 何もしない」
-  - 「Given 見積もり / When K・A・Enter・Escape を押す / Then 何もしない」
+  - 「Given 見積もり / When K・A・Enter を押す / Then 何もしない」
   - 「Given 札の位置 / When 番号を引く / Then 1〜9 と 0、範囲の外は無し」
 - 実装: §3.2
 - 検査: 単体・型・lint
@@ -390,9 +390,8 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
   - 「Given チェンジ済み / When 1・Enter・K を押す / Then 済んでいると伝える」
   - 「Given 手に加わっていない / When 1 を押す / Then 加わっていないと伝える」
   - 「Given 開く前 / When A を押す / Then 開いてから押せると伝える」・「Given 開いた後 / When A・1 を押す / Then もう一度・開いたと伝える」
-  - 「Given いつでも / When Escape を押す / Then 見積もりに戻る」
-  - 「Given 返事を待っている / When Escape・A・1 を押す / Then 送らず、待っていると伝える」
-  - 「Given 接続が切れている / When Escape を押す / Then 送らず、接続していないと伝える」
+  - 「Given 返事を待っている / When A・1 を押す / Then 送らず、待っていると伝える」
+  - 「Given 接続が切れている / When A を押す / Then 送らず、接続していないと伝える」
   - 「Given 隠しモード / When R・V・N を押す / Then 何もしない」
   - 文言: 「Given 隠しモードのキー操作の全文言・行・カードの読み上げ / When 常用の層の範囲に当てる / Then 外れる字は無い」
 - 実装: §3.2・§3.6。**`card-table-keys.ts` と `card-table-key-copy.ts` を `CardTable.tsx` 以外から import しない**（初回の塊へ入る）
@@ -411,7 +410,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
   - 「Given 配られた / When 1 と 4 を押して Enter / Then 選んだ 2 つの位置でチェンジを送り、選びを読み上げる」
   - 「Given 配られた / When 2 を押して K / Then 空のチェンジを送る」
   - 「Given 配られた / When Enter を 2 回押す / Then 返事が来るまで 2 回目は送らない」
-  - 「Given 開いた / When A / Then もう一度を送る」・「Given 最中 / When Escape / Then 見積もりに戻るを送る」
+  - 「Given 開いた / When A / Then もう一度を送る」
   - 「Given 近道が入 / When 手を描く / Then 5 枚に 1〜5 の番号と近道のキーが付く」
   - 「Given keyboard を渡さない / When 1 を押す / Then 何もしない」（既存の使い方を壊さない）
   - 「Given ボタンにいる / When Enter / Then 近道ではなくそのボタンが働く」（フォーカスした「見積もりに戻る」で Enter → `onExchange` は呼ばない側を見る。ボタンのクリックは jsdom では起きないので、近道として送られないことだけを見る）
@@ -453,7 +452,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
    - `r` → 結果の区画。`v` → 投票中に戻る。もう一度 `5`・`r` の後 `n` → 投票中（次のアイテム）
 2. 「Given 記録が入でアイテム名を入力中 / When r を打つ / Then 公開されず、欄に r が入る」
 3. 「Given 一覧で切った / When 5 を押して、再読み込みしてもう一度押す / Then どちらも札は出ず、番号も無い」
-4. 「Given ☕ で隠しモードに入る / When 1・4・Enter・A・Escape をキーで押す / Then チェンジ・もう一度・見積もりに戻るが進む」（入口の手順は `0` と `r`・`v` のキーで行う）
+4. 「Given ☕ で隠しモードに入る / When 1・4・Enter・A をキーで押す / Then チェンジ・もう一度が進む。Escape を押しても閉じない」（入口の手順は `0` と `r`・`v` のキーで行う）
 5. 「Given ルームに入った直後 / When 隠しモードに入る前 / Then `CardTable-*.js` を取りに行っていない」（`page.on('request')` で記録。入った後に取りに行くことを対照に見る）
 
 ### 実画面で確かめる項目（まとめ役が `docs/guides/procedures/live-check.md` で）
@@ -461,7 +460,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 - 320px・768px・1280px で、札の番号が札の値・左上のピップ・選んだ札の持ち上がりと重ならない。隠しモードの手でも同じ
 - 「キーボード操作」の一覧を開いた状態で、帯（dock）が一覧の末尾を覆わない
 - スクリーンリーダー（手元に無ければ Chromium のアクセシビリティツリー）で、札の名前が値だけで、`aria-keyshortcuts` が付く
-- 招待の QR を開いて `Esc` で閉じたとき、隠しモードが閉じない
+- 招待の QR を開いて `Esc` で閉じたとき、隠しモードが閉じない（隠しモードは `Esc` を拾わない）
 - 動きを減らす設定で、番号の表示に動きが無い
 
 ## 6. 検証の実行時間の見積もり
@@ -505,7 +504,7 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 
 ## 8. 決めた範囲の外
 
-- 見積もりの `Esc`（D1・相談 1）
+- 見積もりの `Esc`（D1・相談 1）・隠しモードの `Esc`（D12・相談 3）
 - 割り当てを利用者が変える機能・ほかの道具への近道（ISSUE のスコープ外）
 - 一覧を開くキー（決め 4）
 
@@ -524,6 +523,8 @@ export function useShortcutKeys(options: { enabled: boolean; onKey: (key: Shortc
 作り直すときは `label` を変えず、文脈だけを合わせる（`docs/guides/procedures/mutations.md` の「作り直す」）。
 
 ## 10. まとめ役への相談
+
+**答え（まとめ役）**: 1 は案 A。2 は「キーボード操作」でよい。3 は**割り当てない**（D12。1 キーで全員のゲームが閉じる害が大きいので、閉じるのはボタンだけ）。4 は置き場のままでよい。
 
 1. **見積もりの `Esc`（取り消し）が成り立たない。** 票を取り消す操作が wire にも画面にも無い（D1）。代案:
    - **A（推す）**: 見積もりの `Esc` は割り当てない。一覧にも載せない。ボタンに無い操作をキーだけに足さない（決め 5「押せる人・押せるものはボタンと同じ」とも合う）
