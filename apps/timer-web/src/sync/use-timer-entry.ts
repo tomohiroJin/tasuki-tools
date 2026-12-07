@@ -44,6 +44,11 @@ export function useTimerEntry(
     if (entryAppliedRef.current) return;
     entryAppliedRef.current = true;
     const entry = decideEntry(currentSearch());
+    // 映す画面は自動では玄関へ送らない（名乗った後に映す画面へは戻れない）。画面が案内を出す
+    if (entry.kind === "display" && !shouldResumeOnLoad(loadResumeIdentity(entry.code), entry.code)) {
+      needsJoinRef.current(entry.code);
+      return;
+    }
     if (entry.kind === "redirect") {
       redirectTo(entry.to);
       return;
@@ -53,11 +58,6 @@ export function useTimerEntry(
 
     const saved = loadResumeIdentity(code);
     if (!shouldResumeOnLoad(saved, code)) {
-      if (entry.kind === "display") {
-        // 映す画面は自動では玄関へ送らない（名乗った後に映す画面へは戻れない）。画面が案内を出す
-        needsJoinRef.current(code);
-        return;
-      }
       // 名乗りはハブに 1 つだけある。**コードは落とさずに運ぶ** —— 落とすと、
       // リンクで来た人が入りたかったルームを失う。
       redirectTo(hubRoomPath(code, undefined, "timer"));
