@@ -44,13 +44,23 @@ describe('データの行方のページ', () => {
     expect(text).not.toContain('データベースもファイルもありません');
   });
 
+  it('Given データの行方のページ / When まとめを読む / Then 言い切りの直後に、AI のお題だけは道具がディスクに記録を残すことがある但し書きがあり、道具が指示を Anthropic の API へ出すと明示する', () => {
+    render(<PrivacyPage />);
+
+    const text = sectionOf('まとめ').textContent ?? '';
+    expect(text).toMatch(/ファイルにも書きません。ただし、AI\s*で作ったお題だけは別です。作るのに使う道具が、サーバーのディスクに記録を残すことがあります/);
+    expect(text).toMatch(/その道具が、決まった指示を Anthropic の API へ出して、お題をもらいます/);
+  });
+
   it('Given データの行方のページ / When AI の節を読む / Then Claude の CLI を動かすこと・ディスクに記録が残ることがあること・環境の情報を Anthropic へ出すことを書く', () => {
     render(<PrivacyPage />);
 
     const text = sectionOf('AI でお題を作るとき').textContent ?? '';
     expect(text).toContain('Claude の CLI');
     expect(text).toContain('サーバーのディスクに残すことがあります');
-    expect(text).toContain('OS・日付など');
+    expect(text).toMatch(/その道具が、決まった指示を Anthropic\s*の API へ出して、お題をもらいます/);
+    expect(text).toContain('サーバーの OS・日付などと、使われ方の情報も、Anthropic へ出します');
+    expect(text).not.toContain('動かしている場所');
     expect(text).toContain('あなたが書いた字・名前・ルームのコードは入りません');
     expect(text).not.toContain('だけです');
   });

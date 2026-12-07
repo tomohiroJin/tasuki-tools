@@ -25,7 +25,7 @@ export function DataFlowFigure() {
         <li className="site-flow-node ui-panel">
           <h3>Anthropic の API</h3>
           <p>AI でお題を作るときだけ</p>
-          <p>言語・むずかしさ・お題の種類から作る決まった指示と、動かしている場所の情報・使われ方</p>
+          <p>言語・むずかしさ・お題の種類から作る決まった指示。ほかに、サーバーの OS・日付などと、使われ方の情報</p>
         </li>
       </ol>
     </figure>

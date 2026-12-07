@@ -1,13 +1,13 @@
 diff --git a/apps/landing/src/site/PrivacyPage.tsx b/apps/landing/src/site/PrivacyPage.tsx
 --- a/apps/landing/src/site/PrivacyPage.tsx
 +++ b/apps/landing/src/site/PrivacyPage.tsx
-@@ -118,9 +118,6 @@ export function PrivacyPage() {
+@@ -119,9 +119,6 @@ export function PrivacyPage() {
            <li>
              道具に出す指示は、選んだ言語・むずかしさ・お題の種類から作る、決まったものです。あなたが書いた字・名前・ルームのコードは入りません。
            </li>
 -          <li>
 -            その道具は、動かした記録（指示と作ったお題）を、サーバーのディスクに残すことがあります。あなたが書いた字・名前・ルームのコードは、そこにも入りません。
 -          </li>
-           <li>その道具は、動かしている場所の情報（OS・日付など）と使われ方も、Anthropic へ出します。</li>
+           <li>その道具は、サーバーの OS・日付などと、使われ方の情報も、Anthropic へ出します。</li>
          </ul>
          <p>出した先でどう使われるかは、Anthropic の定めによります。</p>
