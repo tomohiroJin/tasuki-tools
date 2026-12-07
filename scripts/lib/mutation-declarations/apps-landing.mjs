@@ -535,21 +535,14 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hand-rows.test.ts"],
     note: RESERVED_2600_2629 + " " + "#684。多い段が下に来て、扇が逆さになる。",
   },
-  {
-    id: 2604,
-    label: "選択画面の札に、段の端の印（data-row-edge）を付けない",
-    patch: "m2604-landing-choice-no-row-edge.patch",
-    pkg: "apps/landing",
-    tests: ["tests/room-choice-hub-arrangement.test.tsx"],
-    note: RESERVED_2600_2629 + " " + "#684。扇の札が 1 枚も傾かず、配った見た目にならない。",
-  },
+  // 2604（選択画面の札に段の端の印 data-row-edge を付けない）は削除。扇（縦長の実物大の札を 4 列に置き、段の両端を傾ける）は、道具を区画に分けて 1 区画の幅が足りなくなったのでやめた（#739）。守っていた性質の対象が概念ごと無くなったので消した。利用者の承認（2026-12-08・「お勧めでいい」）を得ている。番号は詰めない。
   {
     id: 2605,
     label: "選択画面の札に、3 列の並びの始まりの列（--hand-start-3）を渡さない",
     patch: "m2605-landing-choice-no-start-3.patch",
     pkg: "apps/landing",
     tests: ["tests/room-choice-hub-arrangement.test.tsx"],
-    note: RESERVED_2600_2629 + " " + "#684。3 列の幅で短い段が中央に寄らず、左に詰まる。",
+    note: RESERVED_2600_2629 + " " + "#684。3 列の幅で短い段が中央に寄らず、左に詰まる。 #739 で壊す先を `table/TableZones.tsx`（区画の部品）へ移した。壊し方は同じ。",
   },
   {
     id: 2606,
@@ -789,7 +782,7 @@ export const PKG_MUTATIONS = [
     patch: "m4015-prop-href-without-room.patch",
     pkg: "apps/landing",
     tests: ["tests/room-choice-prop.test.tsx"],
-    note: RESERVED_4010_4029 + " " + "#725。小道具から入るとルームが無く、名乗りからやり直しになる。",
+    note: RESERVED_4010_4029 + " " + "#725。小道具から入るとルームが無く、名乗りからやり直しになる。 #739 で壊す先を `table/TableZones.tsx` へ移した。壊し方は同じ。",
   },
   {
     id: 4016,
@@ -797,7 +790,7 @@ export const PKG_MUTATIONS = [
     patch: "m4016-prop-href-not-encoded.patch",
     pkg: "apps/landing",
     tests: ["tests/room-choice-prop.test.tsx"],
-    note: RESERVED_4010_4029 + " " + "#725。コードに記号が入ると行き先の URL が壊れ、別のルームや不在の画面へ着く。",
+    note: RESERVED_4010_4029 + " " + "#725。コードに記号が入ると行き先の URL が壊れ、別のルームや不在の画面へ着く。 #739 で壊す先を `table/TableZones.tsx` へ移した。壊し方は同じ。",
   },
   {
     id: 4017,
@@ -805,7 +798,7 @@ export const PKG_MUTATIONS = [
     patch: "m4017-prop-inside-hand-list.patch",
     pkg: "apps/landing",
     tests: ["tests/room-choice-prop.test.tsx"],
-    note: RESERVED_4010_4029 + " " + "#725。小道具が札の並びの一員になり、段の割り方・扇の傾き・配る演出に巻き込まれる。",
+    note: RESERVED_4010_4029 + " " + "#725。小道具が札の並びの一員になり、段の割り方・扇の傾き・配る演出に巻き込まれる。 #739 で壊す先を `table/TableZones.tsx` へ移した（札の一覧は区画の中の `ul.hand`）。壊し方は同じ。",
   },
   {
     id: 4018,
@@ -813,7 +806,7 @@ export const PKG_MUTATIONS = [
     patch: "m4018-hand-placements-count-off-hand.patch",
     pkg: "apps/landing",
     tests: ["tests/room-choice-hub-arrangement.test.tsx"],
-    note: RESERVED_4010_4029 + " " + "#725。札は 7 枚のままなのに 8 枚の割り方になり、段の端の印・始まりの列がずれて扇が崩れる。",
+    note: RESERVED_4010_4029 + " " + "#725。札は 7 枚のままなのに 8 枚の割り方になり、段の端の印・始まりの列がずれて扇が崩れる。 #739 で壊す先を `table/TableZones.tsx` へ移した。区画の枚数でなく、区画の札と小道具の合計の枚数で割る壊し方に読み替えた（扇は #739 でやめた）。",
   },
   {
     id: 4320,
@@ -960,5 +953,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_4320_4379 + " " + "#739。象牙の札の上に薄い象牙の字が乗り、コントラストが足りず読めない。",
+  },
+  {
+    id: 4332,
+    label: "選択画面が、名簿から数えた在席の人数を区画の部品に渡さない（空の表を渡す）",
+    patch: "m4332-choice-drops-presence.patch",
+    pkg: "apps/landing",
+    tests: ["tests/room-choice-presence.test.tsx"],
+    note: RESERVED_4320_4379 + " " + "#739。部品も数え方も正しいのに、選択画面の札に「N 人がいます」が出ない。",
   },
 ];

@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4320_4379,
   RESERVED_1360_1369,
   RESERVED_1350_1359,
   RESERVED_1330_1339,
@@ -951,21 +952,14 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-rows.test.mjs"],
     note: RESERVED_1400_1409 + " " + "#555。席の並びの幅を人数で絞る足場が戻り、横にはみ出す形に戻りやすくなる（契約で禁止）。",
   },
-  {
-    id: 2612,
-    label: "扇の段の右端の札を、左端と同じ向きに傾ける",
-    patch: "m2612-landing-fan-tilts-row-end-same-way.patch",
-    pkg: "packages/ui",
-    tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。段の両端が同じ向きに傾き、扇にならない。",
-  },
+  // 2612（扇の段の右端の札を左端と同じ向きに傾ける）は削除。扇（縦長の実物大の札を 4 列に置き、段の両端を傾ける）は、道具を区画に分けて 1 区画の幅が足りなくなったのでやめた（#739）。守っていた性質の対象が概念ごと無くなったので消した。利用者の承認（2026-12-08・「お勧めでいい」）を得ている。番号は詰めない。
   {
     id: 2613,
     label: "2 列の並びで、段の頭の札の始まりの列を受け取らない",
     patch: "m2613-landing-two-columns-ignore-row-start.patch",
     pkg: "packages/ui",
     tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。2 列の幅で、1 枚だけの段が中央に来ず左に置かれる。",
+    note: RESERVED_2600_2629 + " " + "#684 のレビュー。2 列の幅で、1 枚だけの段が中央に来ず左に置かれる。 #739 で壊す先を `@container table-zone (width >= 32.75rem)` の規則へ移した（2 列の境目は区画の幅で決める）。壊し方は同じ。",
   },
   {
     id: 2614,
@@ -975,14 +969,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-rows.test.mjs"],
     note: RESERVED_2600_2629 + " " + "#673 のレビュー。下に全幅の合言葉の行が続くので、2 枚の下端がずれて崩れて見える。",
   },
-  {
-    id: 2615,
-    label: "扇の札を実物大（15rem）より小さい 12.5rem で並べる",
-    patch: "m2615-landing-fan-card-smaller-than-real-size.patch",
-    pkg: "packages/ui",
-    tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。札の一行説明が 2 行に折り返す。",
-  },
+  // 2615（扇の札を実物大より小さい 12.5rem で並べる）は削除。扇（縦長の実物大の札を 4 列に置き、段の両端を傾ける）は、道具を区画に分けて 1 区画の幅が足りなくなったのでやめた（#739）。守っていた性質の対象が概念ごと無くなったので消した。利用者の承認（2026-12-08・「お勧めでいい」）を得ている。番号は詰めない。
   {
     id: 3306,
     label: "`.ui-cutin` の pointer-events: none を外す",
@@ -1038,5 +1025,29 @@ export const PKG_MUTATIONS = [
     pkg: "packages/ui",
     tests: ["tests/font-ranges.test.mjs"],
     note: RESERVED_4030_4039 + " " + "#725 のレビュー。base と ext の範囲が重なり、重なった字を 400・500 で出しただけで ext（約 210KB）を引く（ext を引かないはずのダイス・玄関で、代替字形が一瞬見える）。",
+  },
+  {
+    id: 4333,
+    label: "区画の札が 2 列に切り替わる区画の幅を 32.75rem から 30rem にする",
+    patch: "m4333-two-columns-at-30rem.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739。札の幅が 16rem を割って名前の列が細くなり、一行説明が折り返す。",
+  },
+  {
+    id: 4334,
+    label: "区画の並び（.table-zones）を 64rem でなく 40rem の段で 2 列にする",
+    patch: "m4334-zones-two-columns-at-40rem.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739。40〜64rem の幅で区画の中身が狭くなり、札が 1 列に潰れて、高さが伸びる。",
+  },
+  {
+    id: 4335,
+    label: "区画（.table-zone）がコンテナ（container: table-zone / inline-size）を名乗らない",
+    patch: "m4335-zone-not-a-container.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739。区画の幅の規則（2 列・3 列）が効かず、どの幅でも 1 列のまま札が縦に積まれる。",
   },
 ];

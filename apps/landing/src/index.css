@@ -2,8 +2,8 @@
    Tasuki — 玄関（ツール選択）
    共通の世界観は @tasuki/ui。ここには LP 固有のものだけを置く。
 
-   狙い: ツール選択そのものを「手札」にする。並ぶのは poker と同じ象牙の札で、
-   名前の由来である襷掛け（たすきがけ）を思わせる逆向きの傾きで卓に配る。
+   狙い: ツール選択そのものを「卓」にする。並ぶのは poker と同じ象牙の札で、
+   会の場面（始める・決める・進める・記録する）の区画に分けて卓へ配る（#739。卓の部品は table/table.css）。
    ============================================================ */
 
 @import '@tasuki/ui';
@@ -49,20 +49,19 @@
   line-height: var(--line-normal);
 }
 
-/* ---------- 手札 ---------- */
+/* ---------- 札の並び（区画の中） ---------- */
 
 /*
   札の並びは格子で、段の割り方は `hand-rows.ts` が枚数から決める（#684）。札 1 枚が格子の列 2 本ぶんを取り、
   段の頭の札だけが始まりの列（`--hand-start-N`）を持つ。短い段は半枚ぶんずつ内へ寄って中央に来る。
   **枚数ごとの決め打ち（`nth-child(5)` など）をここに書かない** —— 札を足すたびに並びが崩れる（7 枚目で 3 + 3 + 1 になった）。
 
-  並びは 4 つ:
-    - 40rem 未満: 1 列（横長の札）
-    - 40rem 以上: 2 列（横長の札）
-    - 64rem 以上: 3 列（横長の札）
-    - 札の列の箱（`.hub-tools`）が 64.5rem 以上: 4 列の扇（縦長の実物大の札。両端を傾ける）
-  縦長の札は 15rem を割ると名前と一行説明が折り返すので、4 枚が実物大で入る幅でだけ使う。それより狭い幅は横長にして、
-  道具選びが 1 画面に収まるようにする（縦長を 1 列に積むと札だけで 2400px を超えた）。
+  並びは 3 つで、**区画の中身の幅**（コンテナ `table-zone`・`table/table.css`）で決める。幅の段（40・64rem）ではない（#739）:
+    - 32.75rem 未満: 1 列（横長の札）
+    - 32.75rem 以上: 2 列（横長の札。16rem × 2 + 列の間）
+    - 49.5rem 以上: 3 列（横長の札。16rem × 3 + 列の間 × 2）
+  札の幅が 16rem を割るときは、絵を上に回して文字の列に全幅を渡す（下の `@container (width < 16rem)`）。
+  縦長の実物大の扇（4 列・両端を傾ける）は、区画に分けると 1 つの区画の幅が足りないのでやめた（#739）。
 */
 .hand {
   list-style: none;
@@ -71,7 +70,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  perspective: 900px;
 }
 
 .hand li {
@@ -86,7 +84,7 @@
 
 /*
   札。@tasuki/ui の .card から地・内枠・コーナーピップ・浮き上がりを継承し、ここでは寸法と中身の並びだけを足す。
-  既定は横長（絵が左・名前と一行説明が右）。縦長の実物大は下の扇の節が上書きする。
+  既定は横長（絵が左・名前と一行説明が右）。
 */
 .tool-card {
   width: 100%;
@@ -185,11 +183,30 @@
   }
 }
 
-/* ---------- 札の並び（幅ごと） ---------- */
+/* ---------- 札の並び（区画の幅ごと） ---------- */
 
-/* 2 列（40rem 以上）と 3 列（64rem 以上）は、下の「選択画面の幅ごとの並び」の同じ幅の段にまとめて置く（幅の段ごとに @media を 1 つにする）。 */
+/*
+  区画（`.table-zone`・`table/table.css`）がコンテナ `table-zone` を名乗り、中身の幅で列の数を決める。
+  32.75rem = 16rem × 2 + `--space-3`、49.5rem = 16rem × 3 + `--space-3` × 2。`--space-3` を変えるなら、この境目も合わせる
+  （`packages/ui/tests/card-rows.test.mjs` が固定する）。札 1 枚が格子の列 2 本ぶんを取る。
+*/
+@container table-zone (width >= 32.75rem) {
+  .hand {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hand li {
+    grid-column: var(--hand-start-2, auto) / span 2;
+  }
+}
 
-/* 扇（4 列・縦長の札）は、ファイルの末尾に置く。同じ詳細度の 2 列・3 列の規則（下の幅の段）より後ろに無いと負ける。 */
+@container table-zone (width >= 49.5rem) {
+  .hand {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .hand li {
+    grid-column: var(--hand-start-3, auto) / span 2;
+  }
+}
 
 /* ---------- 玄関の共通部品（`.hub-*` は玄関配下のどの画面でも共有する。
               画面名で節を切ると使用箇所とずれるので、役割で切っている） ---------- */
@@ -509,13 +526,6 @@
 
 /* ---------- 選択画面の幅ごとの並び ---------- */
 @media (width >= 40rem) {
-  /* 札は 2 列（格子は 4 本・札 1 枚が 2 本ぶん） */
-  .hand {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .hand li {
-    grid-column: var(--hand-start-2, auto) / span 2;
-  }
   .hub-room {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -525,25 +535,8 @@
 }
 
 @media (width >= 64rem) {
-  /* 札は 3 列（格子は 6 本） */
-  .hand {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  .hand li {
-    grid-column: var(--hand-start-3, auto) / span 2;
-  }
-  /* 扇に切り替える幅を測る箱（ファイルの末尾の `@container hub-tools`）。幅だけを測る */
-  .hub-tools {
-    container: hub-tools / inline-size;
-    /* 小道具（`.hub-prop`）を札の並びと同じ区画に重ねられるよう、格子にする（扇の節が区画を決める） */
-    display: grid;
-  }
-  .hub-prop {
-    justify-self: end;
-  }
   .hub-tools .hub-section-title {
-    margin-bottom: var(--space-6);
+    margin-bottom: var(--space-5);
   }
 }
 
@@ -551,16 +544,13 @@
   .hub-form {
     padding: var(--space-5);
   }
-  .hub-tools {
-    padding: 0;
-  }
 }
 
 /* ---------- 卓の小道具（#725） ---------- */
 
 /*
-  札に載せない道具（ダイス）。札の並び（`.hand`）の直後に置く 1 つのリンクで、`.hand` の項目ではない。
-  狭い幅では、札の並びの下に小さく、行の終わりに寄せる。扇（下の `@container hub-tools`）では、同じ格子の札の並びの次の行（箱の外）に、右寄せで置く。絵は静止画で、配る演出は付けない。
+  札に載せない道具（ダイス）。区画の中の札の並び（`.hand`）の直後に置く 1 つのリンクで、`.hand` の項目ではない。
+  区画の右端（行の終わり）に寄せる。縦の間は区画の `gap` が持つ。絵は静止画で、配る演出は付けない。
 */
 .hub-prop {
   position: relative;
@@ -570,7 +560,7 @@
   inline-size: fit-content;
   max-inline-size: 100%;
   min-block-size: var(--tap-target);
-  margin: var(--space-4) 0 0 auto;
+  margin-inline-start: auto;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--felt-sink);
@@ -641,79 +631,8 @@
   stroke: none;
 }
 
-/* ---------- 札の扇（4 列）。**上の幅の段の規則より後ろに置く**（同じ詳細度なので、前に置くと 3 列の規則に負けて扇にならない） ---------- */
-
-/*
-  扇。札の列の箱に、実物大（15rem）の札が 4 枚と間 3 つ入る幅（64.5rem）があるときだけ。
-  幅の段（40・64・90rem）でなく箱の幅で決める —— 器の幅は 72rem で頭打ちなので、画面の幅では「4 枚入るか」を言えない
-  （コンテナクエリは幅の段の対象外・`docs/adr/0025` 決定 1）。容器は、上の 64rem 以上の幅の段で名乗る `.hub-tools`。
-  64.5rem は「15rem × 4 + 間（`--space-5` = 1.5rem）× 3」。`--space-5` を変えるなら、この境目も合わせる（`packages/ui/tests/card-rows.test.mjs` が固定する）。
-
-  段の両端の札を逆向きに傾け、あいだは正位置に置く。狙いは「並べた」ではなく「配った」に見せること。
-  名前の由来（襷＝斜めに掛けるもの）とも響く。傾ける札は段ごとに決める（`data-row-edge`）——
-  並び全体の最初と最後を傾けると、段をまたいで離れた 2 枚だけが傾く。
-*/
-@container hub-tools (width >= 64.5rem) {
-  .hand {
-    /* 札 1 枚 = 列 2 本 + 間 1 つ = 15rem */
-    grid-template-columns: repeat(8, calc((15rem - var(--space-5)) / 2));
-    gap: var(--space-5);
-    justify-content: center;
-    /* 小道具（下の `.hub-prop`）が次の行に来るので、札の並びは 2 行目・1 列目に置く */
-    grid-row: 2;
-    grid-column: 1;
-  }
-  .hand li {
-    grid-column: var(--hand-start-4, auto) / span 2;
-    /* 縦長の札は箱の幅で並びを変えない（上の 16rem の規則に当てない） */
-    container-type: normal;
-  }
-  /* 小道具は札の並びの箱の外（次の行）に置き、右に寄せる。札の並びとは重ねない */
-  .hub-prop {
-    grid-row: 3;
-    grid-column: 1;
-    align-self: start;
-    flex-direction: column;
-    inline-size: 6.5rem;
-    margin: var(--space-4) 0 0;
-    padding: var(--space-2);
-    text-align: center;
-  }
-  /*
-    実物大の札。5:7 はトランプの比率。札の面の組み方もトランプに倣う: 図案が中央、名前は下端。
-    1fr の行が図案を上半分の中心に置き、名前と一行説明が足元に落ち着く。
-  */
-  .tool-card {
-    aspect-ratio: 5 / 7;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto;
-    justify-items: center;
-    row-gap: var(--space-2);
-    padding: var(--space-5) var(--space-4) var(--space-6);
-    text-align: center;
-  }
-  .tool-mark {
-    grid-row: auto;
-  }
-  .tool-name,
-  .tool-summary {
-    grid-column: 1;
-  }
-  .hand li[data-row-edge='start'] .tool-card {
-    transform: rotate(-4deg);
-  }
-  .hand li[data-row-edge='end'] .tool-card {
-    transform: rotate(4deg);
-  }
-  /* 傾けて配った札は、手をかざすと起き上がって前に出る（傾きを 0 に戻す） */
-  .hand li .tool-card:hover,
-  .hand li .tool-card:focus-visible {
-    transform: translateY(-14px) rotate(0deg);
-  }
-}
-
 /* 動きを減らす設定では、札に手をかざしても持ち上げない（#739）。要素層（card.css）の `.card:hover` の持ち上げ・傾きも、
-   上の規則と同じ詳細度でここが後ろから上書きする。**ファイルの末尾に置く**（前に置くと上の規則に負ける） */
+   上の規則と同じ詳細度でここが後ろから上書きする。**同じ詳細度の規則より後ろに置く**（前に置くと上の規則に負ける） */
 @media (prefers-reduced-motion: reduce) {
   .hand li .tool-card:hover,
   .hand li .tool-card:focus-visible {

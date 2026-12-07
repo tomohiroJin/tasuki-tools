@@ -1,13 +1,13 @@
-diff --git a/apps/landing/src/screens/RoomChoice.tsx b/apps/landing/src/screens/RoomChoice.tsx
-index 151d7c4b..a1752760 100644
---- a/apps/landing/src/screens/RoomChoice.tsx
-+++ b/apps/landing/src/screens/RoomChoice.tsx
-@@ -60,7 +60,7 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
-   const [showQr, setShowQr] = useState(false);
-   const qr = useInviteQr(inviteUrl, showQr);
-   const qrId = useId();
--  const placements = handPlacements(TOOLS.length);
-+  const placements = handPlacements(TOOLS.length + OFF_HAND_TOOLS.length);
- 
+diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
+index cbc3c446..f372505a 100644
+--- a/apps/landing/src/table/TableZones.tsx
++++ b/apps/landing/src/table/TableZones.tsx
+@@ -30,7 +30,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
    return (
-     <main className="ui-page landing landing-choice">
+     <ul className="table-zones" aria-label="ツール">
+       {zones.map(({ zone, cards, props }) => {
+-        const placements = handPlacements(cards.length);
++        const placements = handPlacements(cards.length + props.length);
+         const first = dealt;
+         dealt += cards.length;
+         const titleId = `${baseId}-${zone.id}`;

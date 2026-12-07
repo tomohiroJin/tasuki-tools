@@ -156,12 +156,6 @@ body::before {
   }
 }
 
-/* 小道具は区画の右端に寄せる。縦の間は区画の gap が持つので、外側の余白は持たない */
-.table-zone .hub-prop {
-  margin: 0;
-  margin-inline-start: auto;
-}
-
 @media (width >= 64rem) {
   .table-zones {
     display: grid;
