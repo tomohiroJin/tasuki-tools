@@ -14,7 +14,8 @@ const tableCss = read('table/table.css');
 describe('玄関の CSS の読み込み（#739）', () => {
   it('Given index.css / When 読み込みを読む / Then @tasuki/ui の次に ./table/table.css を読む', () => {
     const imports = [...stripComments(indexCss).matchAll(/@import\s+['"]([^'"]+)['"]\s*;/g)].map((m) => m[1]);
-    expect(imports).toEqual(['@tasuki/ui', './table/table.css']);
+    // 3 つ目は #741 の持ち帰りの区画（main で足された）。読み込みの全部と順を固定する
+    expect(imports).toEqual(['@tasuki/ui', './table/table.css', './takeaway.css']);
   });
 });
 
