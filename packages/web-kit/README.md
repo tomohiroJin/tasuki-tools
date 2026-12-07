@@ -63,6 +63,10 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 - `RoomJoiningView` — 最初の入室が成立するまでの画面（h1・戻るリンク・混雑の知らせ・失敗の一言）。戻るリンクの文（`backLabel`）は web-kit が invite-ui に依存しないので呼ぶ側が渡す。帯は `notice`（接続の告知の種類）を受け取って中で描き、位置は `bannerPlacement`（`before-main`: roulette・topic、`after-header`: agenda・checkin。揃えてはいない）
 - `useHubRedirect` — 玄関のそのルームへ送り返す（理由つきの `departed` を先に、次に `needsHub`）。`hubPathFor`・`redirectTo` は各アプリの `router.ts` のものを渡す
 - `usePrefersReducedMotion` — 動きを減らす設定か（変化を購読）。timer-web の `use-reduced-motion` は書き方が違うので寄せていない
+- `useMiniWindow({ rootClassName })`（#736）— ミニ表示の窓（`./device` の `mini-window.ts`）の寿命を持つフック。返すのは `{ supported, container, open, close }`。
+  開くと元のページの見た目を窓へ写し、窓の `<body>` に描画先の `div`（クラス名は `rootClassName`。窓の中の見た目は道具の CSS がこれで決める）を置き、`container` で返す（画面は `createPortal` で描く）。
+  利用者が窓を閉じたら（`pagehide`）描画先を手放し、画面を外したら窓も閉じる。開いていれば開き直さず前に出し、開く要求の最中は重ねて頼まない。
+  いま使っているのはうちわけ（track。`rootClassName: 'track-mini-root'`）で、timer はこの後の作業で使う予定。web-kit の中で `./device` を読むのはこのフックだけ（相対 import `../device/mini-window.js`）
 - `CutIn` — 画面の全体に重なるカットイン（#670。`{ cue }` を渡す。`CutInCue` は `id`・`title`（9 字以下）・`kicker`・`sub`・`tone`（`gold`・`rose`・`jade`・`ivory`）・`delayMs`）。
   `id` が新しくなるたびに、`delayMs` 後に出し、`CUTIN_DURATION_MS`（1800ms）後に DOM から外す（同じ `id` の間は出し直さない。`cue` が null になる・`id` が替わると前の分はすぐ外し、新しい `id` は待ちからやり直す）。
   **操作を奪わない**: `document.body` への portal・`pointer-events: none`・`aria-hidden`・中にフォーカスできる物なし。**動きを減らす設定では何も描かない**ので、読み上げ（`role="status"` など）と静かな 1 行は使う側が持つ。見た目は `packages/ui` の `.ui-cutin`
@@ -121,6 +125,17 @@ IndexedDB の土台（`indexed-db.ts`。timer の完成記録と track の端末
 
 **取引の確定を待って解決する書き込みは置いていない**（timer の全削除・track の書き込み）。失敗の伝え方が道具ごとに違い、揃えると拒否の値が変わる。
 timer の保存は要求の成功で、track の保存は取引の確定で解決する違いも、各アプリに残してある。
+
+ミニ表示の窓の土台（`mini-window.ts`。Document Picture-in-Picture。うちわけの #476 で作り、#736 で移した。いま使っているのはうちわけ（track）で、timer はこの後の作業で使う予定）:
+
+- `isMiniWindowSupported()` — ミニ表示の窓を出せるブラウザか（`window.documentPictureInPicture.requestWindow` があるか）。
+  **偽なら画面は「ミニ表示で出す」を出さない。非対応のブラウザへ代わりの道（`window.open` ほか）は作らない**（`docs/adr/0038` 追記の決定 3）
+- `requestMiniWindow()` — `MINI_WINDOW_SIZE`（320×200）で窓を開く。非対応・利用者が許さなかった・開けなかったときは `null`（投げない・ログも書かない）
+- `copyStylesInto(source, target)` — 元のページの見た目を窓の文書へ写す（`<html>` の属性・開いたページを指す `<base>`・場所を持つシートは絶対 URL の `<link>`・場所を持たない `<style>` は規則を書き換えずに写す）。
+  本番では CSP の `base-uri 'none'` で `<base>` は効かず、`<link>` で引き直すだけで足りる（詳しくは本文のコメント）
+- `copyRootAttributes(source, target)`・`watchRootAttributes(source, target)` — 元の `<html>` の属性（`lang`・`data-theme` ほか）を窓へ写す・変わったら写し直す（返す関数で見張りを止める）
+
+窓の寿命と React の描画先は `./room` の `useMiniWindow`。窓の中に何を出すか・押せる操作は道具ごとに決める。
 
 `./pure`・`./device` に入れてよいのは、2 つ以上のアプリが使う 20 行以上の同じ知識で、ドメインの語彙を持たないものだけ
 （`docs/adr/0015` の追記（2026-11-30・#723）の決定 3）。

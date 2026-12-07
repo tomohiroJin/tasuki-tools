@@ -1,6 +1,6 @@
 /**
  * `@tasuki/web-kit/room` —— ルームの画面向けの部品（#471・#463-C2）。画面から読んでよい（同期の入口 `./sync` とは別）。
- * sync-client は型（`import type`）だけを読む。
+ * sync-client は型（`import type`）だけを読む。ミニ表示のフック（`useMiniWindow`）は窓の API を `../device/mini-window.js` から読む（#736）。
  *
  * **`export *` を書かない**（`scripts/audit-public-surface.mjs`）。
  */
@@ -20,4 +20,5 @@ export { SITE_FOOTER_TEXT, SiteFooter, type SiteFooterProps } from './site-foote
 export { SITE_PAGES, sitePageOf, type SitePage, type SitePageId } from './site-pages.js';
 export { TOOL_DESTINATIONS, toolDestination, type ToolDestination, type ToolDestinationId } from './tool-destinations.js';
 export { useHubRedirect, type HubRedirectOptions } from './use-hub-redirect.js';
+export { useMiniWindow, type MiniWindow, type MiniWindowOptions } from './use-mini-window.js';
 export { usePrefersReducedMotion } from './use-prefers-reduced-motion.js';

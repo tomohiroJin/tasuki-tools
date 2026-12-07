@@ -1,17 +1,18 @@
 # 変異 3187: track-mini-support-always-true
 #
 # 検出を期待するテスト:
-#   - apps/track-web/tests/mini-window-platform.test.ts
+#   - packages/web-kit/tests/mini-window-platform.test.ts
 #
 # #476 ミニ表示の対応の有無を、API を見ずに「対応」と答える。D3。非対応のブラウザで窓の入口が出る。
+#
+# #736 で `packages/web-kit` へ移した（番号はそのまま）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3187-*.patch
 # 復元: git apply -R scripts/mutations/m3187-*.patch
-diff --git a/apps/track-web/src/platform/mini-window.ts b/apps/track-web/src/platform/mini-window.ts
-index 2d60e344..45ed4a3b 100644
---- a/apps/track-web/src/platform/mini-window.ts
-+++ b/apps/track-web/src/platform/mini-window.ts
+diff --git a/packages/web-kit/src/device/mini-window.ts b/packages/web-kit/src/device/mini-window.ts
+--- a/packages/web-kit/src/device/mini-window.ts
++++ b/packages/web-kit/src/device/mini-window.ts
 @@ -21,7 +21,7 @@ const apiOf = (): DocumentPictureInPicture | null => {
  
  /** ミニ表示の窓を出せるブラウザか。 */

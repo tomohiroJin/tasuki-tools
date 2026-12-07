@@ -1,15 +1,15 @@
 /**
- * ミニ表示の窓（Document Picture-in-Picture・端末 I/O。#476 第 2 段・設計 §5 D3）。
+ * ミニ表示の窓（Document Picture-in-Picture・端末 I/O。うちわけの #476 第 2 段・設計 §5 D3 で作り、#736 で道具をまたいで共有するためここへ移した）。
  *
- * ブラウザの API（`window.documentPictureInPicture`）に触れるのはここだけ。
+ * ブラウザの API（`window.documentPictureInPicture`）に触れるのはここだけ（ミニ表示を出す道具はすべてここを通す）。
  * **対応の有無を見るのもここ。非対応のブラウザへ代わりの道（`window.open` ほか）は作らない**（`docs/adr/0038` 追記の決定 3）。
- * 画面は `isMiniWindowSupported()` が偽なら「ミニ表示で出す」を出さない。
+ * 各道具の画面は `isMiniWindowSupported()` が偽なら「ミニ表示で出す」を出さない。
  */
 
-/** ミニ表示の窓の大きさ（CSS px。ブラウザが収まる範囲へ寄せる） */
+/** ミニ表示の窓の大きさ（CSS px。ブラウザが収まる範囲へ寄せる。ミニ表示を出す道具はどれもこの大きさ） */
 export const MINI_WINDOW_SIZE = { width: 320, height: 200 } as const;
 
-/** この画面が使う範囲の Document Picture-in-Picture の型（lib.dom にまだ無い） */
+/** ミニ表示が使う範囲の Document Picture-in-Picture の型（lib.dom にまだ無い） */
 interface DocumentPictureInPicture {
   requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
 }

@@ -7,7 +7,6 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { TrackView } from '@tasuki/track-core';
 import { App } from '../src/App';
 import { BACK_FIELD, BREAK_BUTTON, DISPLAY_LINK, MINI_OFFLINE, MINI_CLOSE_BUTTON, MINI_OPEN_BUTTON, MINI_RESUME_BUTTON, NOW_IDLE, STOP_BUTTON, TIMELINE_HEADING, TOTALS_HEADING } from '../src/copy';
-import * as miniPlatform from '../src/platform/mini-window';
 import { EMPTY_TRACK, JOINED, MIN, RESUME, ROSTER_FRAME, ScriptedWebSocket, latestSocket, runningTrack, seg, stoppedTrack, trackFrame, trackView } from './support/track-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -15,23 +14,26 @@ vi.mock('../src/router', async (importOriginal) => ({
   redirectTo: vi.fn(),
 }));
 
-vi.mock('../src/platform/mini-window', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/platform/mini-window')>()),
-  isMiniWindowSupported: vi.fn(),
-  requestMiniWindow: vi.fn(),
-}));
+/**
+ * ミニ表示の窓の部品は `@tasuki/web-kit`（#736）。ここではブラウザの API（`window.documentPictureInPicture`）だけを差し替える
+ * （無ければ非対応。jsdom には無い）。
+ */
+function stubMiniWindowApi(win: unknown): void {
+  Object.defineProperty(window, 'documentPictureInPicture', { configurable: true, value: { requestWindow: vi.fn().mockResolvedValue(win) } });
+}
 
 beforeEach(() => {
   ScriptedWebSocket.instances = [];
   vi.stubGlobal('WebSocket', ScriptedWebSocket);
   vi.spyOn(performance, 'now').mockReturnValue(50_000);
   localStorage.clear();
-  vi.mocked(miniPlatform.isMiniWindowSupported).mockReturnValue(false);
+  Reflect.deleteProperty(window, 'documentPictureInPicture');
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(window, 'documentPictureInPicture');
 });
 
 function renderAt(search: string, state: TrackView | null = EMPTY_TRACK) {
@@ -185,9 +187,8 @@ describe('ミニ表示', () => {
   });
 
   async function openMini(state: TrackView, afterRender?: () => void) {
-    vi.mocked(miniPlatform.isMiniWindowSupported).mockReturnValue(true);
     const mini = fakeMini();
-    vi.mocked(miniPlatform.requestMiniWindow).mockResolvedValue(mini.win as unknown as Window);
+    stubMiniWindowApi(mini.win);
     const utils = renderAt('?room=R1', state);
     afterRender?.();
     await act(async () => {
@@ -197,7 +198,9 @@ describe('ミニ表示', () => {
   }
 
   it('Given 対応・計測中 / When 開く / Then 窓の中に作業名と経過と 3 つの操作を描く', async () => {
-    const { panel } = await openMini(runningTrack());
+    const { panel, doc } = await openMini(runningTrack());
+    // 描画先はうちわけの CSS（`.track-mini-root`）が効くクラス名を持つ（#736 でクラス名は道具が渡す形になった）
+    expect(doc.body.querySelector('.track-mini-root')?.contains(panel.getByText('Build'))).toBe(true);
     expect(panel.getByText('Build')).toBeTruthy();
     expect(panel.getByText('0:15:00')).toBeTruthy();
     expect(panel.getByRole('button', { name: STOP_BUTTON })).toBeTruthy();
