@@ -1161,4 +1161,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/extension-copy-fits-font-base.test.ts"],
     note: RESERVED_4205_4229 + " " + "#742。その字のためだけに書体の拡張の層（210KB）を読みに行く。",
   },
+  {
+    id: 4210,
+    label: "ロビーの欄が、回数を決めて足すでも 1 人の番で足せる回数の段を出さない",
+    patch: "m4210-extension-settings-hides-per-turn.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/ExtensionSettings.test.tsx"],
+    note: RESERVED_4205_4229 + " " + "#742。回数を選べず、「回数を決めて足す」が常に 1 回のままになる。",
+  },
+  {
+    id: 4211,
+    label: "旧サーバー（session.extension を配らない）でもロビーにルールの欄を出す",
+    patch: "m4211-config-panel-shows-rule-without-support.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/SessionConfigPanel.test.tsx"],
+    note: RESERVED_4205_4229 + " " + "#742。選んでも旧サーバーが捨てる欄が出て、選べたつもりになる。",
+  },
 ];

@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/ExtensionSettings.tsx b/apps/timer-web/src/ui/components/ExtensionSettings.tsx
+index 035148bd..7d7da299 100644
+--- a/apps/timer-web/src/ui/components/ExtensionSettings.tsx
++++ b/apps/timer-web/src/ui/components/ExtensionSettings.tsx
+@@ -34,7 +34,7 @@ const optionClass = (selected: boolean) =>
+ export function ExtensionSettings({ policy, onChange }: ExtensionSettingsProps) {
+   const current = policy ?? DEFAULT_EXTENSION_POLICY;
+   const showMinutes = current.kind === "limited" || current.kind === "free";
+-  const showPerTurn = current.kind === "limited";
++  const showPerTurn = false;
+ 
+   return (
+     <div className="extension-settings">
