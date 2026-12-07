@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index 65e75e24..53b4b936 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -352,7 +352,7 @@ function evolveDriverTimerReset(agg: Aggregate, now: number): Aggregate {
+   return {
+     session: { ...agg.session, isPaused: false },
+     clock: {
+-      ...clearOvertime(agg.clock),
++      ...agg.clock,
+       running: true,
+       anchorServerTime: now,
+       secondsLeftAtAnchor: agg.clock.intervalSeconds,

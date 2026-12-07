@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index 65e75e24..7280b2d0 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -35,7 +35,7 @@ function freezeRunningClock(clock: ServerClock, now: number): ServerClock {
+   const frozen = Math.max(0, clock.secondsLeftAtAnchor - elapsedSinceAnchor);
+   return {
+     // 「交代を待つ」で時間切れのあとも走っている時計は、過ぎた時間も焼き付ける（#742）
+-    ...withOvertime(clock, overtimeSeconds(clock, now)),
++    ...clearOvertime(clock),
+     running: false,
+     secondsLeftAtAnchor: frozen,
+     anchorServerTime: now,
