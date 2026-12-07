@@ -55,6 +55,7 @@ src/
 | `.ui-reader` | 読む面。象牙の札に見出し（固定）と本文 `.ui-reader-body`（64rem 以上だけ・札の中でスクロール）を載せる。64rem 未満は本文の代わりに 3 行の写し `.ui-reader-preview`（`inert`）を見せ、`.ui-reader-more`（続きを読む）で `.ui-drawer` を開く | なし |
 | `.ui-drawer` | 下からせり上がるシート（`<dialog>`）。`.ui-drawer-head`（見出しと閉じる）・`.ui-drawer-body`（スクロールする本文）を持つ。地と字は `.ui-reader` と同じ | なし |
 | `.ui-cutin` | 画面の全体に重なるカットインの層（格闘ゲームの必殺技の見せ方。斜めの帯・集中線・大きな字・火花）。描くのは `CutIn`（`@tasuki/web-kit/room`）。色は `data-tone`（`gold`・`rose`・`jade`・`ivory`）が `color` だけを決める。中の `.ui-cutin-*` は `CutIn` が組む | なし |
+| `.ui-site-footer` | 玄関と全道具の画面の下端の、説明のページ 4 つへのリンク（1 行・小さな字・リンクの当たりは 44px）。描くのは `SiteFooter`（`@tasuki/web-kit/room`）。**全面を覆う画面**（agenda の映す表示・timer の休憩・うちわけの映す画面）は根の要素に `data-hides-site-footer` を付け、フッターを隠す規則はその 3 アプリの CSS が持つ（`:root:has(...)` は部品層に書けない） | なし |
 | `.ui-visually-hidden` | 目に出さず、支援技術には残す文字（読み上げだけに渡す見出し・状態の言葉・ライブリージョン）。#371 で 3 つのアプリの写しを 1 つにした | なし |
 
 **使い方**

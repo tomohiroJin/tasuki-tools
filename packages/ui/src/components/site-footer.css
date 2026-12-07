@@ -1,0 +1,43 @@
+/* ============================================================
+   Tasuki UI — サイトのフッター（#738・ADR 0022）
+   玄関と全道具の画面の下端に置く、説明のページ（紹介・使い方・データの行方・お問い合わせ）へのリンク。
+   9 つの画面が使うので部品層に置く。道具の画面の高さを食わないよう、1 行・小さな字・詰めた余白にする
+   （リンクの当たりだけは 44px を保つ）。timer は要素層を読まないので、リンクの色・下線・フォーカスの輪は部品が持つ。
+   フォーカスの輪は要素層の `:focus-visible` が持つ（部品に outline を書かない・`audit-ui-components`）。
+   **全面を覆う画面**（agenda の映す表示・timer の休憩・うちわけの映す画面）は、根の要素に
+   `data-hides-site-footer` を付け、フッターごと隠す規則を**その 3 つのアプリの CSS が持つ**
+   （`:root:has(...)` は部品層に書けない。覆いの裏のリンクに Tab が届かないようにする）。
+   ============================================================ */
+
+.ui-site-footer {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  color: var(--ivory-dim);
+}
+
+.ui-site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.ui-site-footer a:hover {
+  color: var(--ivory);
+}
