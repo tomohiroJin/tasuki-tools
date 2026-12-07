@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
+index eac4051..0f67101 100644
+--- a/apps/landing/src/tools.ts
++++ b/apps/landing/src/tools.ts
+@@ -103,6 +103,7 @@ export const TOOLS = [
+     summary: "その場で問いを出して票を集める",
+     href: "/vote/",
+     mark: "ballot",
++    recordsView: "history",
+   },
+ ] as const satisfies readonly ToolSpec[];
+ 
