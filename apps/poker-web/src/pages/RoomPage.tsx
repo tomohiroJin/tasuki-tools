@@ -338,6 +338,7 @@ export function RoomPage({ roomId, sync }: Props) {
                 onExchange={sync.exchangeCards}
                 onDealAgain={sync.dealAgain}
                 onClose={sync.closeGame}
+                keyboard={{ enabled: keyboardOn, onToggle: toggleKeyboard, announce: setKeyNotice }}
               />
             </Suspense>
             </CardTableBoundary>

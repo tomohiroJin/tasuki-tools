@@ -188,6 +188,27 @@
   transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 
+/* 手の札の番号（#743）。札の SVG の外（ボタンの下端の下）に置き、札の持ち上がり・縁の光と重ならない */
+.ct-pick {
+  position: relative;
+}
+
+.ct-key {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  margin-top: var(--space-1);
+  text-align: center;
+  font-size: 0.6rem; /* scale-exempt: 札の隅の番号。見積もりの札の番号（keyboard.css の .card-key）と同じ大きさ */
+  line-height: 1;
+  color: var(--ivory-dim);
+  pointer-events: none;
+}
+
+.ct-hand:has(.ct-key) {
+  padding-block-end: var(--space-4);
+}
+
 .ct-pick:hover:not(:disabled) {
   transform: translateY(-6px);
 }
