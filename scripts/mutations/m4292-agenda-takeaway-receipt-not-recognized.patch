@@ -1,0 +1,11 @@
+diff --git a/apps/agenda-web/src/server-message.ts b/apps/agenda-web/src/server-message.ts
+index 92124c0e..ba2a5ca6 100644
+--- a/apps/agenda-web/src/server-message.ts
++++ b/apps/agenda-web/src/server-message.ts
+@@ -35,5 +35,5 @@ export function parseAgendaRoomCall(raw: string): RoomCall | null {
+ /** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+ export function parseAgendaTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+   const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+-  return parsed.isOk() ? parsed.value : null;
++  return null;
+ }
