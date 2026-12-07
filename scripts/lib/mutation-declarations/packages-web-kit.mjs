@@ -626,7 +626,7 @@ export const PKG_MUTATIONS = [
     patch: "m4469-takeaway-failure-label-reverts-by-clock.patch",
     pkg: "packages/web-kit",
     tests: ["tests/takeaway-put-button.test.tsx"],
-    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V5）。失敗の字（いっぱいです・コピーで持ち帰って等）が、読む前に消える。",
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V5）。失敗の字（先に外してください・コピーで持ち帰って等）が、読む前に消える。",
   },
   {
     id: 4470,

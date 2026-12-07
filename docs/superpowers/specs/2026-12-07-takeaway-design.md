@@ -516,7 +516,7 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
 - シナリオは §11
 - コミットの題: `test(e2e): cover the takeaway box across tools (#741)`
 
-## 10. 変異の宣言（帯 4230〜4319 と、レビューで足した 4440〜4459）
+## 10. 変異の宣言（帯 4230〜4319 と、レビューで足した 4440〜4471）
 
 宣言（`scripts/lib/mutation-declarations/`）から作った表（#741 の 3 回目の直しで、実物と全行を突き合わせた。件数は 97）。
 番号は帯の中で実装役が決めたので、最初の割り振りの案とは違う。壊し方の正本は宣言の `label` とパッチ。
@@ -620,6 +620,18 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
 | 4456 | apps/landing | 持ち帰りの「外す」の読み上げ名を節ごとに分けず、どれも「外す」にする | `tests/takeaway-panel.test.tsx` |
 | 4457 | apps/landing | 持ち帰りの項目を、格子でなく折り返す flex に戻す | `tests/takeaway-panel.test.tsx` |
 | 4458 | apps/landing | 持ち帰りのコピーの失敗の領域が aria-live を持たない | `tests/takeaway-panel.test.tsx` |
+| 4460 | apps/landing | 持ち帰りの項目を、画面の幅が 40rem 以上なら 4 列にする（見出しの列が区画の幅で潰れる） | `tests/takeaway-panel.test.tsx` |
+| 4461 | packages/web-kit | 持ち帰りのボタンが、送っている間 disabled になる（aria-disabled でなく） | `tests/takeaway-put-button.test.tsx` |
+| 4462 | packages/web-kit | 持ち帰りのボタンが、送っている間も押せる見た目のまま（aria-disabled を付けない） | `tests/takeaway-put-button.test.tsx` |
+| 4463 | apps/landing | 持ち帰りのフェンスを閉じる行を、リストの項目の中でも行頭に足す | `tests/hub/takeaway-markdown.test.ts` |
+| 4464 | apps/landing | 持ち帰りのフェンスを、リストの項目より浅い行が来ても閉じたとみなさない | `tests/hub/takeaway-markdown.test.ts` |
+| 4465 | apps/landing | 持ち帰りのフェンスを、引用が終わっても閉じたとみなさない | `tests/hub/takeaway-markdown.test.ts` |
+| 4466 | apps/landing | 持ち帰りの「少し待って」を、持ち帰りのエラーとして見分けない（合言葉の欄に出る） | `tests/hub/hub-frames.test.ts`、`tests/hub/hub-takeaway.test.tsx` |
+| 4467 | apps/landing | 持ち帰りの外す直後のエラーを、呼びかけ・合言葉の応答を待っていても持ち帰りのものにする | `tests/hub/hub-frames.test.ts` |
+| 4468 | apps/landing | 持ち帰りのエラーの文を、次に外しても消さない | `tests/hub/hub-takeaway.test.tsx` |
+| 4469 | packages/web-kit | 持ち帰りの失敗の字も、4 秒で元の字へ戻す | `tests/takeaway-put-button.test.tsx` |
+| 4470 | packages/web-kit | 持ち帰りの失敗の字を、送る中身が変わっても残す | `tests/takeaway-put-button.test.tsx` |
+| 4471 | apps/tasuki-sync | 持ち帰りの枠の綴りの上限（24 字）を倍にする | `test/takeaway-handlers.test.ts` |
 
 段 4 の ID は道具のタスクの表の帯の中で、実装役が 1 本ずつ決める（ラベル・パッチの名前は `docs/guides/procedures/mutations.md` の形）。
 

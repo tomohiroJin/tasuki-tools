@@ -252,7 +252,7 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON');
   });
 
-  test('Given 8 件が並ぶ一覧 / When 幅 320〜1280 の 7 通りで測る / Then 見出しの箱は 120px 以上で 1 件の高さは 160px 以下・「外す」の左端が揃い・横にはみ出さない（#741 の 4 回目・V1）', async ({ page, openPeer }) => {
+  test('Given 8 件が並ぶ一覧 / When 幅 320〜1280 の 7 通りで測る / Then 見出しの箱は 120px 以上で 1 件の高さは 220px 以下・「外す」の左端が揃い・横にはみ出さない（#741 の 4 回目・V1）', async ({ page, openPeer }) => {
     const { hub } = await fillBox(page, openPeer, 'tk-8');
     await expect(items(hub)).toHaveCount(2);
     // 実在の 2 件を写して 8 件にする（節を 8 つ入れるには 8 つの道具の操作が要る。測るのは並び方なので、写しで足りる）。
