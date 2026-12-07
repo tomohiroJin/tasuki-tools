@@ -2,7 +2,7 @@
  * キーボードの近道（#743）。判定は `shortcut-keys.ts`（純粋）。ここは `document` に聞き手を付ける同期フック。
  *
  * 聞き手は 1 つだけ付け、最新の操作は ref から読む（描き直すたびに付け外ししない）。
- * 開いた `<dialog>`（招待の QR など）がある間は拾わない。`onKey` が真を返したら（操作した・拒んで読み上げた）既定の動きを止める。
+ * 開いた `<dialog>`（下からのシート・人を外す確認）がある間は拾わない。招待の QR は `<dialog>` ではないので、開いたままでも近道は働く。`onKey` が真を返したら（操作した・拒んで読み上げた）既定の動きを止める。
  */
 import { useEffect, useRef } from 'react';
 import { activatesOnEnter, isEditableTarget, shortcutKeyOf, type ShortcutKey } from '../shortcut-keys';

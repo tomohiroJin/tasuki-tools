@@ -1132,7 +1132,7 @@ export const PKG_MUTATIONS = [
     patch: "m4103-poker-keys-dialog-passes.patch",
     pkg: "apps/poker-web",
     tests: ["tests/shortcut-keys.test.ts"],
-    note: RESERVED_4100_4149 + " " + "#743。招待の QR などのダイアログを開いている間に、後ろの札や公開が動く。",
+    note: RESERVED_4100_4149 + " " + "#743。下からのシートや人を外す確認（`<dialog>`）を開いている間に、後ろの札や公開が動く。",
   },
   {
     id: 4104,
@@ -1220,7 +1220,7 @@ export const PKG_MUTATIONS = [
     patch: "m4114-poker-keys-hook-no-dialog-check.patch",
     pkg: "apps/poker-web",
     tests: ["tests/use-shortcut-keys.test.tsx"],
-    note: RESERVED_4100_4149 + " " + "#743。招待の QR などを開いている間に、後ろの画面の札や公開が動く。",
+    note: RESERVED_4100_4149 + " " + "#743。開いた `<dialog>`（下からのシートや人を外す確認）の間に、後ろの画面の札や公開が動く。",
   },
   {
     id: 4115,
