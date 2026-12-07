@@ -816,4 +816,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/overtime.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742。予約が遅れた交代の遅れが「交代待ちで過ぎた時間」としてまとめに載る。",
   },
+  {
+    id: 4173,
+    label: "記録の足した回数を、members の順でなく積み上げの順で並べる",
+    patch: "m4173-record-counts-in-tally-order.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/records.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。まとめの「参加者ごとの足した回数」が別の人の行に付く。",
+  },
+  {
+    id: 4174,
+    label: "完成のときの運転者の過ぎた時間を、記録の合計に入れない",
+    patch: "m4174-record-omits-pending-overtime.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/records.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。最後の番で交代を待たせた時間が「交代待ちで過ぎた時間」に載らない。",
+  },
 ];

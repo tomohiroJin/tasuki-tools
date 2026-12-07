@@ -271,6 +271,19 @@ describe("buildCompletionRecord: 時間切れのルール（#742）", () => {
     expect(record.extension).toEqual({ policy: limited, counts: [1, 2, 0], totalCount: 3, totalSeconds: 180, overtimeSeconds: 0 });
   });
 
+  it("Given 輪の後ろの人が先に足した / When 記録を作る / Then 足した順でなく members の順に並べる", () => {
+    let agg = anAggregate().withExtension(limited).running().build();
+    agg = run(agg, { command: "driver.assign", index: 2 }, at(10));
+    agg = run(agg, { command: "session.extend", driverId: "Charlie" }, at(250));
+    agg = run(agg, { command: "driver.assign", index: 0 }, at(260));
+    agg = run(agg, { command: "session.extend", driverId: "Alice" }, at(500));
+    agg = run(agg, { command: "session.extend", driverId: "Alice" }, at(501));
+
+    const record = buildCompletionRecord(agg, null, ids, at(510), nextId);
+
+    expect(record.extension?.counts).toEqual([2, 0, 1]);
+  });
+
   it("Given 輪から外れた人が足していた / When 記録を作る / Then 合計には入り、回数の並びには出ない", () => {
     let agg = anAggregate().withExtension(limited).running().build();
     agg = run(agg, { command: "session.extend", driverId: "Alice" }, at(250));
