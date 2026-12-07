@@ -13,7 +13,6 @@ import {
   type ExtensionPolicy,
   type Room,
 } from "@tasuki/timer-core";
-import { EXTENSION_KIND_LABEL, EXTENSION_TEXT, extensionMinutes, extensionTimes } from "./extension-text.js";
 
 /** サーバーが時間切れのルールを配るか。無いのは旧サーバーで、その場合ルールの欄も足す操作も出さない（ADR 0012 決定 8） */
 export function extensionSupported(room: Room): boolean {
@@ -97,16 +96,5 @@ export function overtimeBand({ supported, policy, secondsLeft, overtime, running
   return { visible, tier: overtimeTier(overtime) };
 }
 
-/** セッション中のルールの 1 行（例: 時間切れのルール：回数を決めて足す（1回1分・1人の番で1回まで）） */
-export function extensionRuleLine(policy: ExtensionPolicy): string {
-  const head = `${EXTENSION_TEXT.settingsLabel}：${EXTENSION_KIND_LABEL[policy.kind]}`;
-  switch (policy.kind) {
-    case "limited":
-      return `${head}（1回${extensionMinutes(policy.minutes)}・1人の番で${extensionTimes(policy.perTurn)}まで）`;
-    case "free":
-      return `${head}（1回${extensionMinutes(policy.minutes)}）`;
-    case "forbid":
-    case "wait":
-      return head;
-  }
-}
+// セッション中のルールの 1 行は、まとめ・Markdown と同じ文を出すので、記録の側が正本（`records/record-extension.ts`）
+export { extensionRuleLine } from "../records/record-extension.js";

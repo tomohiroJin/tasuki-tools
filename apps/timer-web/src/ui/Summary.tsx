@@ -12,6 +12,7 @@ import type { CompletionRecord } from "@tasuki/timer-core";
 import { Card } from "./primitives.js";
 import { RecordMarkdownCopy } from "./components/RecordMarkdownCopy.js";
 import { formatDuration } from "../records/record-markdown.js";
+import { extensionSummary } from "../records/record-extension.js";
 
 // 型の正本は records/end-type.ts（内側。層の向きのため #592）
 import type { EndType } from "../records/end-type.js";
@@ -26,6 +27,8 @@ interface SummaryProps {
 
 export function Summary({ endType, record, onNewSession, onSaveRecord }: SummaryProps) {
   const isComplete = endType === "complete";
+  // 時間切れのルール（#742）。項目の無い古い記録は null で、何も足さない
+  const extension = record ? extensionSummary(record) : null;
   // 保存ボタンの押下フィードバック（無反応に見えていた #4 の修正）。
   const [saved, setSaved] = useState(false);
 
@@ -100,6 +103,17 @@ export function Summary({ endType, record, onNewSession, onSaveRecord }: Summary
                     </li>
                   );
                 })}
+              </ul>
+            </Card>
+          )}
+
+          {/* 時間切れのルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
+          {extension && (
+            <Card className="summary-extension">
+              <ul className="summary-extension-list">
+                <li>{extension.rule}</li>
+                {extension.extended && <li>{extension.extended}</li>}
+                {extension.overtime && <li>{extension.overtime}</li>}
               </ul>
             </Card>
           )}

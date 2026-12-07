@@ -14,6 +14,28 @@ import {
   overtimeLabel,
 } from "../../src/ui/extension-text.js";
 import { extensionRuleLine, formatOvertime } from "../../src/ui/extension-view.js";
+import { extensionSummary } from "../../src/records/record-extension.js";
+
+/**
+ * まとめの画面の行（ルール・足した回数・過ぎた時間）。種類ごとに 1 件ずつ作る。
+ * Markdown はクリップボードへ渡す文字列で、書体を通さないので測らない（既存の「担当」も base 層に無い）
+ */
+function summaryCopy(): string[] {
+  const record = (kind: "limited" | "wait") => ({
+    id: "r",
+    topicTitle: null,
+    elapsedSeconds: 300,
+    members: ["A", "B"],
+    totalSwitches: 2,
+    completedAt: 1,
+    driverCounts: [1, 1],
+    extension: { policy: { kind, minutes: 2, perTurn: 2 }, counts: [1, 0], totalCount: 1, totalSeconds: 90, overtimeSeconds: 250 },
+  });
+  return (["limited", "wait"] as const).flatMap((kind) => {
+    const summary = extensionSummary(record(kind));
+    return [summary?.rule ?? "", summary?.extended ?? "", summary?.overtime ?? ""];
+  });
+}
 
 /** 画面に出る時間切れのルールの文言のすべて（関数の文言は、数を入れた形で測る） */
 function allCopy(): string[] {
@@ -30,6 +52,7 @@ function allCopy(): string[] {
     extendsLeftLabel(3),
     extendedNotice("Alice", 3),
     overtimeLabel(formatOvertime(83)),
+    ...summaryCopy(),
   ];
 }
 

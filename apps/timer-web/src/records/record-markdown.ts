@@ -1,4 +1,5 @@
 import type { CompletionRecord } from "@tasuki/timer-core";
+import { extensionCountAt, extensionSummary } from "./record-extension.js";
 
 export const NO_TOPIC_LABEL = "お題なし";
 
@@ -52,9 +53,14 @@ export function formatRecordMarkdown(record: CompletionRecord): string {
   const participants = record.members.map((name, index) => {
     const count = record.driverCounts?.[index];
     const assignment = count === undefined ? "担当回数は未記録" : `担当${count}回`;
-    return `  - 「${markdownText(name)}」（${assignment}）`;
+    // 時間を足した回数（#742）。足した人だけに添える
+    const extended = extensionCountAt(record, index);
+    return `  - 「${markdownText(name)}」（${assignment}${extended >= 1 ? `・足した回数${extended}回` : ""}）`;
   });
   const rounds = record.rounds === undefined ? "未記録" : `${record.rounds}周`;
+  // 時間切れのルール（#742）。項目の無い古い記録は 0 行で、Markdown は今までと変わらない
+  const ext = extensionSummary(record);
+  const extensionLines = ext === null ? [] : [ext.rule, ext.extended, ext.overtime].filter((l): l is string => l !== null).map((l) => `- ${l}`);
 
   return [
     "セッションまとめ",
@@ -63,6 +69,7 @@ export function formatRecordMarkdown(record: CompletionRecord): string {
     `- 所要時間：${formatDuration(record.elapsedSeconds)}`,
     `- 交代回数：${record.totalSwitches}回`,
     `- 周回数：${rounds}`,
+    ...extensionLines,
     `- 参加者（${record.members.length}人）`,
     ...participants,
   ].join("\n");

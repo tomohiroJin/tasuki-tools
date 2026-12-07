@@ -7,14 +7,10 @@
  * 「延」「禁」「限」「超」「守」「誰」は base 層に無いので、言い換えて書く（設計 2026-12-07 §7）。
  */
 import type { ExtensionKind } from "@tasuki/timer-core";
+import { EXTENSION_RULE_LABEL } from "../records/record-extension.js";
 
-/** 型の名前（ロビーの選択肢・ルールの 1 行） */
-export const EXTENSION_KIND_LABEL: Record<ExtensionKind, string> = {
-  forbid: "足さない",
-  limited: "回数を決めて足す",
-  wait: "交代を待つ",
-  free: "自由に足す",
-};
+// 型の名前・数え方は、記録の側（まとめと Markdown も同じ文を出す）が正本。画面はここから同じものを使う
+export { EXTENSION_KIND_LABEL, extensionMinutes, extensionTimes } from "../records/record-extension.js";
 
 /** 型の添え書き（ロビーの欄の下に出す） */
 export const EXTENSION_KIND_HINT: Record<ExtensionKind, string> = {
@@ -26,7 +22,7 @@ export const EXTENSION_KIND_HINT: Record<ExtensionKind, string> = {
 
 export const EXTENSION_TEXT = {
   /** ロビーの欄の見出し */
-  settingsLabel: "時間切れのルール",
+  settingsLabel: EXTENSION_RULE_LABEL,
   /** 1 回に足す時間の見出し */
   minutesLabel: "1回に足す時間",
   /** 1 人の番で足せる回数の見出し */
@@ -40,15 +36,7 @@ export const EXTENSION_TEXT = {
   overtimeAlert: "2分を過ぎました",
   /** 時間リセットを押せないときの添え書き */
   restartDisabled: "このルールでは時間リセットは使えません",
-  /** まとめ・Markdown の見出しの語 */
-  summaryRuleLabel: "時間切れのルール",
-  summaryExtendLabel: "時間を足した回数",
-  summaryOvertimeLabel: "交代待ちで過ぎた時間",
 } as const;
-
-/** 「3分」「1回」などの数え方 */
-export const extensionMinutes = (n: number): string => `${n}分`;
-export const extensionTimes = (n: number): string => `${n}回`;
 
 /** 足す操作の見た目の字（agenda の「+1 分」と同じ形） */
 export const extendButtonLabel = (minutes: number): string => `+${minutes} 分`;

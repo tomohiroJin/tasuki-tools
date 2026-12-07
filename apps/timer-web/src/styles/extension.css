@@ -126,3 +126,20 @@
     animation: none;
   }
 }
+
+/* まとめの画面の時間切れのルール（`Summary.tsx`）。ドライバー別の札と同じ幅・同じ寄せ（左）。
+ * 2 列の配置は `.summary` の直下の子（既定は 2 列にまたがる）に任せ、ここでは触れない。 */
+.summary-extension {
+  width: 100%;
+  text-align: left;
+}
+
+.summary-extension-list > li {
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--bone-muted);
+}
+
+.summary-extension-list > li + li {
+  margin-top: var(--space-1);
+}
