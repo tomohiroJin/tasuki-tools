@@ -840,6 +840,14 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4380_4439 + " " + "#738。端末に残るものの全部と書いたページが、ダイスの見た目の設定を載せないまま嘘になる。",
   },
   {
+    id: 4408,
+    label: "DEVICE_STORAGE から tasuki.poker.keyboard の行を消す",
+    patch: "m4408-device-storage-drops-poker-keyboard.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/device-storage-facts.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。main の取り込みで #743 の保存の名前が増えたのに、ページの一覧に載らないまま「全部です」と書いてある状態を、突き合わせのテストが止める。",
+  },
+  {
     id: 4385,
     label: "ROOM_IDLE_MINUTES を 60 にする（同期サーバーの既定は 30 分）",
     patch: "m4385-room-idle-minutes-60.patch",

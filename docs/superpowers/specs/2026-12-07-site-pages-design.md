@@ -81,6 +81,7 @@ Tasuki には道具そのもの以外のページが無い（ISSUE 本文）。�
 | 17 | `tasuki-track` | IndexedDB | Uchiwake | 残した記録（作業の名前・始めと終わりの時刻。50 件まで） | 「この端末に残す」を押したとき | `apps/track-web/src/storage/saved-store.ts` の `DB_NAME`・`saved-record.ts` の `MAX_SAVED_RECORDS = 50` |
 | 18 | `tasuki.dice.face-colors` | localStorage | Dice | 面ごとに最後に振った色の並び | 振ったとき | `apps/dice-web/src/storage/dice-colors.ts` の `DICE_COLORS_KEY` |
 | 19 | `tasuki.dice.stage-quality` | localStorage | Dice | 見た目の設定 | 選んだとき | `apps/dice-web/src/storage/stage-quality.ts` の `STAGE_QUALITY_KEY` |
+| 20 | `tasuki.poker.keyboard` | localStorage | Planning Poker | キーボード操作の入・切 | 切り替えたとき | `apps/poker-web/src/storage/keyboard-pref.ts` の `KEYBOARD_PREF_KEY`（#743。main の取り込みで加わった。ページでは「トップの画面」の次に並べる） |
 
 保存ではない一致（ページに載せない。§4.3 の検査の除外の表に理由つきで置く）:
 
@@ -91,7 +92,7 @@ Tasuki には道具そのもの以外のページが無い（ISSUE 本文）。�
 | `tasuki-track-long-running` | OS の通知の `tag` | `apps/track-web/src/platform/notify.ts` |
 | `tasuki-dev-hub-redirect` | dev サーバーのプラグイン名（本番に入らない） | `packages/dev-hub-redirect/src/index.ts` |
 
-poker・topic の画面は、表の 1・2 のほかに端末へ何も残さない（`git grep` で 0 件）。
+topic の画面は、表の 1・2 のほかに端末へ何も残さない（`git grep` で 0 件）。poker は 1・2 のほかに表の 20（キーボード操作の入・切）だけを残す。
 
 ### 1.4 サーバーが持つもの（揮発のメモリだけ）
 
@@ -468,7 +469,7 @@ contact_links:
 | `apps/landing/src/site/SitePage.tsx` | 画面 | 枠（題字・トップへ戻る・`main.ui-page.ui-page--prose`・h1・`document.title`・フッター） |
 | `apps/landing/src/site/AboutPage.tsx`・`GuidePage.tsx`・`PrivacyPage.tsx`・`ContactPage.tsx` | 画面 | 本文（§3） |
 | `apps/landing/src/site/DataFlowFigure.tsx` | 画面 | §2.5 の図 |
-| `apps/landing/src/site/device-storage.ts` | 純粋判断（データ） | `DEVICE_STORAGE`（§1.3 の 19 件。`key`・`place`・`screen`・`what`・`when`） |
+| `apps/landing/src/site/device-storage.ts` | 純粋判断（データ） | `DEVICE_STORAGE`（§1.3 の 20 件。`key`・`place`・`screen`・`what`・`when`） |
 | `apps/landing/src/site/room-lifetime.ts` | 純粋判断（データ） | `ROOM_IDLE_MINUTES = 30`・`RECLAIM_SWEEP_MINUTES = 1` |
 | `apps/landing/src/site/tool-guide.ts` | 純粋判断（データ） | `TOOL_GUIDE`（§3.2 の表。ID → 文） |
 | `apps/landing/src/site/site-links.ts` | 純粋判断（データ） | `REPO_URL`・`NEW_ISSUE_URL`・`SECURITY_URL` |
@@ -499,7 +500,7 @@ contact_links:
 
 | 検査 | 作るか | 理由 |
 |---|---|---|
-| 端末の保存の名前の突き合わせ（`device-storage-facts.test.ts`） | **作る** | 道具を足すたびに保存の名前が増える（#671・#672・#725 で増えた）。ページを直し忘れると、「全部です」と書いたページが黙って嘘になる。抽象ではなくテストなので原則 X の対象外。読み方: `apps/*/src`・`packages/*/src` の `.ts`・`.tsx`（テストを除く）から §1.3 の数え方と同じ字面を引き、除外の表（§1.3 の 4 件。理由つき）を引いた集合が `DEVICE_STORAGE` の `key` の集合と等しい。`tasuki:resume:` は接頭辞のまま 1 件で数える。引いた件数が 19 以上であること（空振りで緑にしない） |
+| 端末の保存の名前の突き合わせ（`device-storage-facts.test.ts`） | **作る** | 道具を足すたびに保存の名前が増える（#671・#672・#725 で増えた）。ページを直し忘れると、「全部です」と書いたページが黙って嘘になる。抽象ではなくテストなので原則 X の対象外。読み方: `apps/*/src`・`packages/*/src` の `.ts`・`.tsx`（テストを除く）から §1.3 の数え方と同じ字面を引き、除外の表（§1.3 の 4 件。理由つき）を引いた集合が `DEVICE_STORAGE` の `key` の集合と等しい。`tasuki:resume:` は接頭辞のまま 1 件で数える。引いた件数が 20 以上であること（空振りで緑にしない） |
 | ルームの寿命の突き合わせ（`room-lifetime-facts.test.ts`） | **作る** | 「30 分」はページのいちばん大事な数字。`apps/tasuki-sync/src/config.ts` の `ROOM_IDLE_TTL_MS` の既定（`1_800_000`）・`create-sync-server.ts` の `RECLAIM_SWEEP_MS`（`60_000`）・`deploy/timer/env.example` の `ROOM_IDLE_TTL_MS=` を字で読み、`room-lifetime.ts` と比べる。landing は tasuki-sync を import できない（層）ので字で読む（`caddy-fragment-order.test.ts` が `deploy/` を読むのと同じ形） |
 | 道具の一覧が `tools.ts` から来る（`about.test.tsx`） | **作る** | 写しを作らない（ISSUE）。描いた名前と一行の説明が `TOOLS`＋`OFF_HAND_TOOLS` と一致 |
 | 使い方の文が全道具ぶんある（`guide.test.tsx`） | **作る** | 道具を足して `TOOL_GUIDE` を足し忘れると、その道具の節が黙って消える。キーの集合が `TOOLS`＋`OFF_HAND_TOOLS` の ID と等しい。「記録を見る」の段落に `recordsView` を持つ札の名前が全部ある |
@@ -663,7 +664,7 @@ cd /home/vscode/wt/738 && node scripts/audit-ui-components.mjs
 
 - `device-storage-facts.test.ts`
   - 「Given apps と packages の製品コード / When 保存の名前の字面を引き、除外の表を引く / Then DEVICE_STORAGE の key の集合と等しい」
-  - 「Given 引いた字面 / When 数える / Then 19 以上（走査が空振りしていない）」
+  - 「Given 引いた字面 / When 数える / Then 20 以上（走査が空振りしていない）」
   - 「Given 除外の表 / When 各行を見る / Then どれも理由を持ち、どれも製品コードに実在する」（死んだ除外を残さない）
 - `room-lifetime-facts.test.ts`
   - 「Given 同期サーバーの config.ts / When ROOM_IDLE_TTL_MS の既定を字で読む / Then ROOM_IDLE_MINUTES × 60000 と等しい」

@@ -64,9 +64,9 @@ describe('端末に残るものの一覧はコードの保存の名前と一致�
     expect(stored).toEqual(DEVICE_STORAGE.map((e) => e.key).sort());
   });
 
-  it('Given 引いた字面 / When 数える / Then 19 以上（走査が空振りしていない）', () => {
-    expect(found.size).toBeGreaterThanOrEqual(19);
-    expect(DEVICE_STORAGE.length).toBeGreaterThanOrEqual(19);
+  it('Given 引いた字面 / When 数える / Then 20 以上（走査が空振りしていない）', () => {
+    expect(found.size).toBeGreaterThanOrEqual(20);
+    expect(DEVICE_STORAGE.length).toBeGreaterThanOrEqual(20);
   });
 
   it('Given 除外の表 / When 各行を見る / Then どれも理由を持ち、どれも製品コードに実在する', () => {

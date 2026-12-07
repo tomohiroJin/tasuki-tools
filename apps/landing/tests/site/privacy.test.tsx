@@ -16,7 +16,7 @@ describe('データの行方のページ', () => {
     render(<PrivacyPage />);
 
     const text = sectionOf('端末に残るもの').textContent ?? '';
-    expect(DEVICE_STORAGE.length).toBeGreaterThanOrEqual(19);
+    expect(DEVICE_STORAGE.length).toBeGreaterThanOrEqual(20);
     for (const entry of DEVICE_STORAGE) expect(text, entry.key).toContain(entry.key);
   });
 

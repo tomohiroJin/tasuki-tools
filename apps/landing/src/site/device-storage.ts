@@ -24,6 +24,7 @@ export interface DeviceStorageEntry {
 export const STORAGE_SCREENS = [
   'すべての道具',
   'トップの画面',
+  'Planning Poker',
   'TDD Mob Pro Timer',
   'Agenda Timer',
   'Facilitator Roulette',
@@ -53,6 +54,13 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     screen: 'トップの画面',
     what: '前に作ったルームの名前（新しい順に 5 件まで）',
     when: 'ルームを作ったとき',
+  },
+  {
+    key: 'tasuki.poker.keyboard',
+    place: 'localStorage',
+    screen: 'Planning Poker',
+    what: 'キーボード操作の入・切',
+    when: '切り替えたとき',
   },
   {
     key: 'tdd-mob:notify:v1',
