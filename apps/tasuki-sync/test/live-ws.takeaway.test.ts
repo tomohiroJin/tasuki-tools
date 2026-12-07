@@ -11,6 +11,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
+  createRoom,
   joinRoom,
   startLiveSyncServer,
   type LiveClient,
@@ -171,6 +172,25 @@ describe("持ち帰り箱（実 WebSocket）", () => {
     await alice.expectSilence();
     const last = framesOf(alice.received, "takeaway").at(-1);
     expect(last?.sections).toHaveLength(1);
+  });
+
+  it("Given 箱に節があるルーム / When 最後の 1 人が抜けてルームが破棄される / Then 本番の配線のまま箱が空になり 別のルームの箱は残る（#741 のレビュー）", async () => {
+    const solo = await server.connect("solo");
+    const created = await createRoom(solo, "ひとり");
+    solo.sendRaw(putText("session", "個人に紐づく値"));
+    await untilFrames(solo, "takeaway.receipt", 1, "受け取り");
+    expect(server.takeaways.get(created.code)).toHaveLength(1);
+    // 別のルームの箱（破棄に巻き込まれないこと）
+    const other = await cast();
+    other.bob.sendRaw(putText("session", "別の部屋"));
+    await untilFrames(other.bob, "takeaway.receipt", 1, "別の部屋の受け取り");
+
+    solo.send({ command: "participant.remove", participantId: created.participantId });
+    const left = await solo.take("error");
+    expect(left.code).toBe("LEFT_ROOM");
+
+    expect(server.takeaways.get(created.code)).toEqual([]);
+    expect(server.takeaways.get(other.code)).toHaveLength(1);
   });
 
   it("Given 形が合わない命令 / When 道具の接続から送る / Then invalid の受け取りが本人にだけ返る", async () => {

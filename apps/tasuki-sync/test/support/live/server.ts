@@ -53,6 +53,11 @@ export class LiveSyncServer {
     return this.server.timers.get(code) !== undefined;
   }
 
+  /** 持ち帰り箱の保管（ルームの破棄で消えることを本番の配線のまま確かめるときだけ使う・#741）。 */
+  get takeaways(): SyncServer["takeaways"] {
+    return this.server.takeaways;
+  }
+
   /** そのルームに poker のラウンドがあるか（#95 S5b。{@link hasTimerState} と同じ理由）。 */
   hasRound(code: string): boolean {
     return this.server.rounds.get(code) !== undefined;

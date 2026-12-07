@@ -1812,4 +1812,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/hub-takeaway.test.ts"],
     note: RESERVED_4440_4459 + " " + "#741 のレビュー。存在しない節を外す要求が枠を使わず、連打の歯止めが空振りに効かない。",
   },
+  {
+    id: 4441,
+    label: "持ち帰りの clearRoom（ルームの破棄で箱を捨てる処理そのもの）を何もしない形にする",
+    patch: "m4441-takeaway-clear-room-noop.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/live-ws.takeaway.test.ts"],
+    note: RESERVED_4440_4459 + " " + "#741 のレビュー。破棄の束の呼び出し（4240）は残っても、処理が空なら箱がメモリに残る。単体の spy の破棄は箱のストアを直接消すので、本番の配線を通る live の試験でだけ守れる。",
+  },
 ];

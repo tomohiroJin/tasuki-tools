@@ -93,6 +93,8 @@ export interface SyncServer {
    * timer の `timers` と同じ位置づけで、名簿とはルームコードで対になる。
    */
   readonly rounds: InMemoryRoundStore;
+  /** 持ち帰り箱の保管（#741）。ルームの破棄で消えることを、本番の配線のまま覗いて確かめるために公開する。 */
+  readonly takeaways: InMemoryTakeawayStore;
   /** 実際に bind したポート。`PORT=0` 起動のときはここが正しい値。 */
   readonly port: number;
   /**
@@ -247,9 +249,10 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   // 持ち帰り箱（#741）。ルームごとに揮発のメモリへ持ち、下の破棄の束で消す。入れる口（道具の受け口の前段）・外す口（ハブ）・
   // 配信は同じ 1 つの処理が持つ。**歯止めは持ち帰り専用の 1 本**（参加の総当たり用・ダイスの振りとは枠を食い合わせない）。
   // 鍵は ルームコード:参加者 ID。エントリは満タンに戻ると limiter が捨てる（件数しきい値で掃除）ので、破棄で消す口は持たない。
+  const takeawayStore = new InMemoryTakeawayStore();
   const takeaway = makeTakeawayHandlers({
     store,
-    takeaways: new InMemoryTakeawayStore(),
+    takeaways: takeawayStore,
     clock,
     monotonicClock,
     limiter: createTokenBucketLimiter({
@@ -372,6 +375,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     store,
     timers,
     rounds: poker.rounds,
+    takeaways: takeawayStore,
     port: wsAdapter.port,
     aiReady: ai.aiReady,
     close: async () => {

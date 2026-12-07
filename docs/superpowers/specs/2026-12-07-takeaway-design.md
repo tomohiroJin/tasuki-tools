@@ -538,6 +538,7 @@ sync-client は変えない（`sendIfOpen` が既にある・#677）。
 | 4255 | apps/tasuki-sync | timer の受け口に `claim` を渡さない | 同上 |
 | 4256 | apps/tasuki-sync | ハブの受け口にも `claim` を渡す（ハブから入れられる） | 同上 |
 | 4440 | apps/tasuki-sync | 外す枠が無い空振りで枠を使わない（#741 のレビュー・追加の帯 4440〜4459） | `test/hub-takeaway.test.ts` |
+| 4441 | apps/tasuki-sync | `clearRoom`（破棄で箱を捨てる処理）を何もしない形にする（本番の配線の live の試験で守る） | `test/live-ws.takeaway.test.ts` |
 | 4260 | packages/web-kit | `sendIfOpen` でなく溜める `send` で送る | `tests/use-takeaway-put.test.ts` |
 | 4261 | packages/web-kit | `encode` が null でも送る | 同上 |
 | 4262 | packages/web-kit | 受け取りの返事で全部の枠を替える | 同上 |
