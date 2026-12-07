@@ -840,4 +840,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/schemas.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742。この番の回数・会の合計が画面に届かず、「あと何回」が出ない（段 2 の wire）。",
   },
+  {
+    id: 4179,
+    label: "時間リセットで、この番に足した秒を 0 に戻さない",
+    patch: "m4179-restart-keeps-seconds-this-turn.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742 のレビュー。足した後に時間リセットを押すと、満タンなのに円が進んだ状態で始まる。",
+  },
 ];

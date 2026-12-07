@@ -350,7 +350,8 @@ function evolveDriverTimerReset(agg: Aggregate, now: number): Aggregate {
   const addedMs =
     agg.clock.runningSince !== null ? now - agg.clock.runningSince : 0;
   return {
-    session: { ...agg.session, isPaused: false },
+    // 持ち時間を最初からやり直すので、この番に足した秒は 0 に戻す（回数・積み上げは事実の記録なので戻さない。#742）
+    session: { ...agg.session, isPaused: false, extension: { ...agg.session.extension, secondsThisTurn: 0 } },
     clock: {
       ...clearOvertime(agg.clock),
       running: true,

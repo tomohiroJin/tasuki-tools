@@ -226,13 +226,25 @@ describe("番の切れ目", () => {
     ]);
   });
 
-  it("Given 足した番 / When 時間リセット / Then この番の回数は戻らない", () => {
+  it("Given 足した番 / When 時間リセット / Then この番の回数と積み上げは戻らず、足した秒だけ 0 に戻る", () => {
     // 時間リセットを許すルール（自由に足す）で確かめる
     const extended = run(anAggregate().withExtension(free()).running().build(), extend("Alice"), AT_50_LEFT);
 
     const after = run(extended, { command: "session.act", action: "RESTART" }, SWITCH_AT);
 
+    // 回数と合計は事実の記録なので戻さない。秒は「いまの持ち時間に足した分」なので、満タンのやり直しで 0 に戻す
     expect(after.session.extension.usedThisTurn).toBe(1);
-    expect(after.session.extension.secondsThisTurn).toBe(60);
+    expect(after.session.extension.secondsThisTurn).toBe(0);
+    expect(after.session.extension.tally).toEqual([{ id: "Alice", count: 1, seconds: 60, overtimeSeconds: 0 }]);
+  });
+
+  it("Given 足した後に時間リセット / When 画面の分母を見る / Then 足した分が残らず 0% から始まる", () => {
+    const extended = run(anAggregate().withExtension(free()).running().build(), extend("Alice"), AT_50_LEFT);
+
+    const after = run(extended, { command: "session.act", action: "RESTART" }, SWITCH_AT);
+
+    // 画面の分母は「間隔 + この番で足した秒」（Session.tsx）。0 のままなら円は満タンの 0% になる
+    expect(after.clock.intervalSeconds + after.session.extension.secondsThisTurn).toBe(after.clock.intervalSeconds);
+    expect(secondsLeft(after.clock, SWITCH_AT)).toBe(after.clock.intervalSeconds);
   });
 });
