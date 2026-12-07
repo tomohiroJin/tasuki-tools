@@ -110,21 +110,21 @@ test('Given landing の道具の札 / When 札の幅が 16rem に満たない（
   assert.equal(ruleDecls(list, '.tool-name, .tool-summary').get('grid-column'), '1');
 });
 
-test('Given landing の道具の札の並び / When 区画の幅の規則を読む / Then 格子は 1 列が既定で、区画の中身が 32.75rem 以上で 2 列・49.5rem 以上で 3 列に、札を 2 本ぶんで置く（#684・#739）', () => {
+test('Given landing の道具の札の並び / When 区画の幅の規則を読む / Then 格子は 1 列が既定で、区画の中身が 37.75rem 以上で 2 列・57rem 以上で 3 列に、札を 2 本ぶんで置く（#684・#739）', () => {
   // 段の割り方（短い段を中央へ寄せる始まりの列）は `apps/landing/src/hand-rows.ts` が決め、CSS は `--hand-start-N` を受け取るだけ
   assert.equal(ruleDecls(rules(outsideMedia(LANDING)), '.hand').get('grid-template-columns'), 'minmax(0, 1fr)');
-  // 境目は「札 16rem（横長のまま名前の列が足りる幅）× 列の数 + 列の間」。間のトークンを変えると、境目の幅から札が 16rem を割る
+  // 境目は「札 18.5rem（一行説明が 1 行に収まる幅）× 列の数 + 列の間」。間のトークンを変えると、境目の幅から札が 18.5rem を割る
   const gapRem = Number(/--space-3:\s*([0-9.]+)rem/.exec(read('packages/ui/src/tokens/shape.css'))?.[1]);
-  assert.equal(16 * 2 + gapRem, 32.75, '2 列の境目が、札 2 枚と間 1 つの幅と合っている');
-  assert.equal(16 * 3 + gapRem * 2, 49.5, '3 列の境目が、札 3 枚と間 2 つの幅と合っている');
-  const two = rules(mediaBlock(LANDING, '@container table-zone (width >= 32.75rem)'));
+  assert.equal(18.5 * 2 + gapRem, 37.75, '2 列の境目が、札 2 枚と間 1 つの幅と合っている');
+  assert.equal(18.5 * 3 + gapRem * 2, 57, '3 列の境目が、札 3 枚と間 2 つの幅と合っている');
+  const two = rules(mediaBlock(LANDING, '@container table-zone (width >= 37.75rem)'));
   assert.equal(ruleDecls(two, '.hand').get('grid-template-columns'), 'repeat(4, minmax(0, 1fr))');
   assert.equal(ruleDecls(two, '.hand li').get('grid-column'), 'var(--hand-start-2, auto) / span 2');
-  const three = rules(mediaBlock(LANDING, '@container table-zone (width >= 49.5rem)'));
+  const three = rules(mediaBlock(LANDING, '@container table-zone (width >= 57rem)'));
   assert.equal(ruleDecls(three, '.hand').get('grid-template-columns'), 'repeat(6, minmax(0, 1fr))');
   assert.equal(ruleDecls(three, '.hand li').get('grid-column'), 'var(--hand-start-3, auto) / span 2');
   // 3 列の規則は 2 列の規則（同じ詳細度）より後ろ。前に置くと負けて、広い区画でも 2 列のままになる
-  assert.ok(LANDING.indexOf('@container table-zone (width >= 49.5rem)') > LANDING.indexOf('@container table-zone (width >= 32.75rem)'));
+  assert.ok(LANDING.indexOf('@container table-zone (width >= 57rem)') > LANDING.indexOf('@container table-zone (width >= 37.75rem)'));
   // 札の列の数は幅の段（@media）で決めない（区画の幅で決める）
   for (const head of ['@media (width >= 40rem)', '@media (width >= 64rem)']) {
     assert.doesNotMatch(mediaBlocks(LANDING, head), /\.hand\b/, `${head} は札の列を決めない`);

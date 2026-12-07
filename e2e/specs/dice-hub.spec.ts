@@ -141,10 +141,11 @@ test.describe('ダイスの玄関まわり', () => {
     const tools = page.getByRole('list', { name: 'ツール' });
 
     // Then
-    await expect(tools.getByRole('listitem'), '札は 7 枚').toHaveCount(7);
-    await expect(tools.getByRole('link', { name: /Dice/ }), '札の一覧にダイスの札は無い').toHaveCount(0);
+    // 札は `.tool-card` で数える（外側の「ツール」の一覧の項目は #739 で区画になった）
+    await expect(page.locator('.tool-card'), '札は 7 枚').toHaveCount(7);
+    await expect(tools.locator('ul.hand').getByRole('link', { name: /Dice/ }), '札の一覧にダイスの札は無い').toHaveCount(0);
     await expect(propLink(page), '小道具は 1 つ').toHaveCount(1);
-    await expect(tools.locator('.hub-prop'), '小道具は札の一覧の外').toHaveCount(0);
+    await expect(tools.locator('ul.hand .hub-prop'), '小道具は札の一覧の外').toHaveCount(0);
 
     // Then: 「記録を見る」にダイスは出ない
     await page.getByRole('button', { name: '記録を見る' }).click();
@@ -189,41 +190,57 @@ test.describe('玄関の小道具の置き場', () => {
     }
   });
 
-  test('Given 扇（幅 1920）の選択画面 / When 札の並びを見る / Then 札は 7 枚で、傾きは段の両端だけのまま、小道具は札の並びの下・右寄せにある', async ({ page }) => {
+  test('Given 選択画面（幅 1280・1920） / When 札の並びを見る / Then 札は 7 枚で傾かず、小道具は「決める」の区画の中・札の一覧の下・右寄せにあり、札とも見出しとも重ならない', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
-    await page.setViewportSize({ width: 1920, height: 900 });
     await page.mouse.move(0, 0);
-    await settle(page);
 
-    // When
-    const edges = await page.locator('.hub-tools .hand > li').evaluateAll((items) => items.map((li) => li.getAttribute('data-row-edge')));
+    for (const width of [1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const where = `幅 ${String(width)}`;
 
-    // Then: 4 + 3 の段で、各段の両端だけが傾く（札の割り方は変わっていない）
-    expect(edges, '札の段の端の印（札 7 枚）').toEqual(['start', null, null, 'end', 'start', null, 'end']);
+      // When / Then: 札は傾かない（扇は #739 でやめた）
+      await expect(page.locator('.tool-card'), `${where}: 札は 7 枚`).toHaveCount(7);
+      const edges = await page.locator('.hub-tools .hand > li').evaluateAll((items) => items.map((li) => li.getAttribute('data-row-edge')));
+      expect(edges.every((edge) => edge === null), `${where}: 段の端の印は無い`).toBe(true);
 
-    // Then: 小道具は札の並びの箱の外、その真下の右寄せにある。上下・左右の両側を縛る
-    const { prop } = await propAndCardRects(page);
-    const hand = await page.locator('.hub-tools ul.hand').evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-    });
-    expect(prop.top, '小道具の上端は札の並びの下端より下（箱の外）').toBeGreaterThanOrEqual(hand.bottom);
-    expect(prop.top - hand.bottom, '小道具の上端は札の並びの下端のすぐ下（段が遠くへ落ちない）').toBeLessThanOrEqual(40);
-    expect(prop.right, '小道具の右端は札の並びの右端と揃う').toBeLessThanOrEqual(hand.right + 0.5);
-    expect(hand.right - prop.right, '小道具の右端は札の並びの右端と揃う（許容つき）').toBeLessThanOrEqual(8);
-    expect(prop.left, '小道具は札の並びの左半分に入らない').toBeGreaterThan((hand.left + hand.right) / 2);
-    // 小道具の次に来る部品（お題の欄。お題が無ければ、札の列の箱の次の部品）より上で、縦の間が 8px 以上
-    const next = await page.locator('.hub-tools .hub-prop').evaluate((el) => {
-      const target = el.nextElementSibling ?? el.closest('.hub-tools')?.nextElementSibling ?? null;
-      if (target === null) throw new Error('小道具の次の部品が無い（判定が空振りする）');
-      const r = target.getBoundingClientRect();
-      return { name: target.className, top: r.top };
-    });
-    expect(next.top - prop.bottom, `小道具と次の部品（${next.name}）の縦の間は 8px 以上`).toBeGreaterThanOrEqual(8);
+      // Then: 小道具は「決める」の区画の中で、その札の一覧の箱の外・真下の右寄せにある。上下・左右の両側を縛る
+      const { prop, cards } = await propAndCardRects(page);
+      const zone = page.locator('.hub-tools .table-zone[data-zone="decide"]');
+      await expect(zone.locator('.hub-prop'), `${where}: 小道具は「決める」の区画の中`).toHaveCount(1);
+      const hand = await zone.locator('ul.hand').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      });
+      expect(prop.top, `${where}: 小道具の上端は札の並びの下端より下（箱の外）`).toBeGreaterThanOrEqual(hand.bottom);
+      expect(prop.top - hand.bottom, `${where}: 小道具の上端は札の並びの下端のすぐ下`).toBeLessThanOrEqual(40);
+      expect(prop.right, `${where}: 小道具の右端は区画の右端を越えない`).toBeLessThanOrEqual(hand.right + 0.5);
+      expect(hand.right - prop.right, `${where}: 小道具の右端は札の並びの右端と揃う（許容つき）`).toBeLessThanOrEqual(8);
+      for (const [index, card] of cards.entries()) {
+        expect(overlapArea(prop, card), `${where}: 小道具と ${String(index + 1)} 枚目の重なり`).toBe(0);
+      }
+      for (const neighbor of await page.locator('.table-zone-title').evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        }),
+      )) {
+        expect(overlapArea(prop, neighbor), `${where}: 小道具と区画の見出しの重なり`).toBe(0);
+      }
+      // 小道具の次に来る部品（お題の欄。お題が無ければ、卓の次の部品）より上で、縦の間が 8px 以上
+      const next = await page.locator('.hub-tools .hub-prop').evaluate((el) => {
+        const tools = el.closest('.hub-tools');
+        const target = tools?.querySelector('.hub-topic') ?? tools?.nextElementSibling ?? null;
+        if (target === null) throw new Error('小道具の次の部品が無い（判定が空振りする）');
+        const r = target.getBoundingClientRect();
+        return { name: target.className, top: r.top };
+      });
+      expect(next.top - prop.bottom, `${where}: 小道具と次の部品（${next.name}）の縦の間は 8px 以上`).toBeGreaterThanOrEqual(8);
+    }
   });
 
-  test('Given 扇（幅 1920）の選択画面 / When 札の 1 枚ずつに手をかざして持ち上げる / Then 持ち上がった札は小道具と重ならない', async ({ page }) => {
+  test('Given 選択画面（幅 1920） / When 札の 1 枚ずつに手をかざして持ち上げる / Then 持ち上がった札は小道具と重ならない', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
     await page.setViewportSize({ width: 1920, height: 900 });
@@ -232,12 +249,12 @@ test.describe('玄関の小道具の置き場', () => {
     await expect(cards).toHaveCount(7);
 
     for (let index = 0; index < 7; index += 1) {
-      // When: 手をかざす → 持ち上がって傾きが戻るまで待つ（固定の待ちでなく、計算値で見る）
+      // When: 手をかざす → 持ち上がるまで待つ（固定の待ちでなく、計算値で見る）。持ち上げは 8px（傾きは無い）
       const card = cards.nth(index);
       await card.hover();
       await expect
         .poll(() => card.evaluate((el) => getComputedStyle(el).transform), { message: `${String(index + 1)} 枚目が持ち上がる` })
-        .toBe('matrix(1, 0, 0, 1, 0, -14)');
+        .toBe('matrix(1, 0, 0, 1, 0, -8)');
 
       // Then
       const { prop, cards: rects } = await propAndCardRects(page);

@@ -959,7 +959,7 @@ export const PKG_MUTATIONS = [
     patch: "m2613-landing-two-columns-ignore-row-start.patch",
     pkg: "packages/ui",
     tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。2 列の幅で、1 枚だけの段が中央に来ず左に置かれる。 #739 で壊す先を `@container table-zone (width >= 32.75rem)` の規則へ移した（2 列の境目は区画の幅で決める）。壊し方は同じ。",
+    note: RESERVED_2600_2629 + " " + "#684 のレビュー。2 列の幅で、1 枚だけの段が中央に来ず左に置かれる。 #739 で壊す先を `@container table-zone (width >= 37.75rem)` の規則へ移した（2 列の境目は区画の幅で決める）。壊し方は同じ。",
   },
   {
     id: 2614,
@@ -1028,7 +1028,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4333,
-    label: "区画の札が 2 列に切り替わる区画の幅を 32.75rem から 30rem にする",
+    label: "区画の札が 2 列に切り替わる区画の幅を 37.75rem から 30rem にする",
     patch: "m4333-two-columns-at-30rem.patch",
     pkg: "packages/ui",
     tests: ["tests/card-rows.test.mjs"],

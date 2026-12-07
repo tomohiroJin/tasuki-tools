@@ -142,7 +142,8 @@ for (const width of [1280, 1024, 768, 640, 320]) {
     // 札は、定義した枚数ぶん描かれている（期待値は札の定義から数える。画面から数えた件数とは比べない）
     expect(TOOL_COUNT, '札の定義を数えられている').toBeGreaterThan(0);
     const toolCount = TOOL_COUNT;
-    await expect(page.getByRole('list', { name: 'ツール' }).getByRole('listitem')).toHaveCount(toolCount);
+    // 札の数は `.tool-card` で数える（外側の「ツール」の一覧の項目は #739 で区画になった）
+    await expect(page.locator('.tool-card')).toHaveCount(toolCount);
     // 横長の札を並べる幅（扇にならない幅）では、札の幅がどの札も揃う。並びそのもの（段の割り方）は `landing-arrangement.spec.ts` が見る
     if (width < 1024) {
       const widths = await page.locator('.hub-tools .tool-card').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));

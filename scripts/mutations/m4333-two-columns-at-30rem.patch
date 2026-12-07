@@ -1,12 +1,12 @@
 diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
-index 83c7dbff..2f28dc44 100644
+index 883ac687..1f65194c 100644
 --- a/apps/landing/src/index.css
 +++ b/apps/landing/src/index.css
-@@ -190,7 +190,7 @@
-   32.75rem = 16rem × 2 + `--space-3`、49.5rem = 16rem × 3 + `--space-3` × 2。`--space-3` を変えるなら、この境目も合わせる
+@@ -191,7 +191,7 @@
+   37.75rem = 18.5rem × 2 + `--space-3`、57rem = 18.5rem × 3 + `--space-3` × 2。`--space-3` を変えるなら、この境目も合わせる
    （`packages/ui/tests/card-rows.test.mjs` が固定する）。札 1 枚が格子の列 2 本ぶんを取る。
  */
--@container table-zone (width >= 32.75rem) {
+-@container table-zone (width >= 37.75rem) {
 +@container table-zone (width >= 30rem) {
    .hand {
      grid-template-columns: repeat(4, minmax(0, 1fr));

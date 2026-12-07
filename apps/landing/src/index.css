@@ -57,10 +57,11 @@
   **枚数ごとの決め打ち（`nth-child(5)` など）をここに書かない** —— 札を足すたびに並びが崩れる（7 枚目で 3 + 3 + 1 になった）。
 
   並びは 3 つで、**区画の中身の幅**（コンテナ `table-zone`・`table/table.css`）で決める。幅の段（40・64rem）ではない（#739）:
-    - 32.75rem 未満: 1 列（横長の札）
-    - 32.75rem 以上: 2 列（横長の札。16rem × 2 + 列の間）
-    - 49.5rem 以上: 3 列（横長の札。16rem × 3 + 列の間 × 2）
-  札の幅が 16rem を割るときは、絵を上に回して文字の列に全幅を渡す（下の `@container (width < 16rem)`）。
+    - 37.75rem 未満: 1 列（横長の札）
+    - 37.75rem 以上: 2 列（横長の札。18.5rem × 2 + 列の間）
+    - 57rem 以上: 3 列（横長の札。18.5rem × 3 + 列の間 × 2）
+  札の幅の下限 18.5rem は、一行説明（最長 13 字・`--font-size-xs`）が 1 行に収まる幅（絵・左右の余白・列の間を引いた文字の列が 169px 以上）。
+  札の幅が 16rem を割るとき（文字を大きくした 320px など）は、絵を上に回して文字の列に全幅を渡す（下の `@container (width < 16rem)`）。
   縦長の実物大の扇（4 列・両端を傾ける）は、区画に分けると 1 つの区画の幅が足りないのでやめた（#739）。
 */
 .hand {
@@ -187,10 +188,10 @@
 
 /*
   区画（`.table-zone`・`table/table.css`）がコンテナ `table-zone` を名乗り、中身の幅で列の数を決める。
-  32.75rem = 16rem × 2 + `--space-3`、49.5rem = 16rem × 3 + `--space-3` × 2。`--space-3` を変えるなら、この境目も合わせる
+  37.75rem = 18.5rem × 2 + `--space-3`、57rem = 18.5rem × 3 + `--space-3` × 2。`--space-3` を変えるなら、この境目も合わせる
   （`packages/ui/tests/card-rows.test.mjs` が固定する）。札 1 枚が格子の列 2 本ぶんを取る。
 */
-@container table-zone (width >= 32.75rem) {
+@container table-zone (width >= 37.75rem) {
   .hand {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -199,7 +200,7 @@
   }
 }
 
-@container table-zone (width >= 49.5rem) {
+@container table-zone (width >= 57rem) {
   .hand {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
