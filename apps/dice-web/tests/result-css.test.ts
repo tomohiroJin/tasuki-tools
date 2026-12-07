@@ -46,4 +46,12 @@ describe('数字の盤の遷移', () => {
     const body = foundBody(rulesOf(css, '.dice-stage'), '.dice-stage');
     expect(body).toMatch(/transition-property:\s*none;/);
   });
+
+  it('Given 数字の盤 / When 最初の規則（@media の外）を読む / Then 遷移を切る宣言はそこにある（幅で絞った規則へ移すと、広い画面で効かない）', () => {
+    // `rulesOf` は `@media` の中の規則も集める。ファイルの順で最初の `.dice-stage` が、どの幅にも効く @media の外の規則
+    const first = rulesOf(css, '.dice-stage')[0];
+    expect(first).toMatch(/transition-property:\s*none;/);
+    // 行頭から始まる規則（字下げが無い＝ @media の外）であること
+    expect(css).toMatch(/^\.dice-stage \{/m);
+  });
 });
