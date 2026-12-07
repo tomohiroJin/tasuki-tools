@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+index 1be1ab5a..4e5eda3e 100644
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -334,7 +334,6 @@ export function useHubSync(): HubSync {
+           return;
+         }
+         if (frame.kind === 'takeaway') {
+-          setTakeaway(frame.sections);
+           return;
+         }
+         if (frame.kind === 'drop') return;

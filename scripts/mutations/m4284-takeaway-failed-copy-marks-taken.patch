@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
+index 41d8a01e..ceb0b720 100644
+--- a/apps/landing/src/screens/TakeawayPanel.tsx
++++ b/apps/landing/src/screens/TakeawayPanel.tsx
+@@ -63,7 +63,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
+ 
+   // コピーに成功したら、そのとき見えていた節を「持ち帰った」とする
+   useEffect(() => {
+-    if (copy.state === 'done') setTaken((prev) => new Set([...prev, ...takenMarks(box)]));
++    if (copy.state !== 'idle') setTaken((prev) => new Set([...prev, ...takenMarks(box)]));
+     // eslint-disable-next-line react-hooks/exhaustive-deps -- 成功した瞬間の箱だけを覚える
+   }, [copy.state]);
+ 
