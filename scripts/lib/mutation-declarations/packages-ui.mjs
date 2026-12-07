@@ -953,14 +953,7 @@ export const PKG_MUTATIONS = [
     note: RESERVED_1400_1409 + " " + "#555。席の並びの幅を人数で絞る足場が戻り、横にはみ出す形に戻りやすくなる（契約で禁止）。",
   },
   // 2612（扇の段の右端の札を左端と同じ向きに傾ける）は削除。扇（縦長の実物大の札を 4 列に置き、段の両端を傾ける）は、道具を区画に分けて 1 区画の幅が足りなくなったのでやめた（#739）。守っていた性質の対象が概念ごと無くなったので消した。利用者の承認（2026-12-08・「お勧めでいい」）を得ている。番号は詰めない。
-  {
-    id: 2613,
-    label: "2 列の並びで、段の頭の札の始まりの列を受け取らない",
-    patch: "m2613-landing-two-columns-ignore-row-start.patch",
-    pkg: "packages/ui",
-    tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。2 列の幅で、1 枚だけの段が中央に来ず左に置かれる。 #739 で壊す先を `@container table-zone (width >= 37.75rem)` の規則へ移した（2 列の境目は区画の幅で決める）。壊し方は同じ。",
-  },
+  // 2613 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   {
     id: 2614,
     label: "参加者と招待の欄の高さを揃えない（align-items: start を戻す）",
@@ -1026,21 +1019,14 @@ export const PKG_MUTATIONS = [
     tests: ["tests/font-ranges.test.mjs"],
     note: RESERVED_4030_4039 + " " + "#725 のレビュー。base と ext の範囲が重なり、重なった字を 400・500 で出しただけで ext（約 210KB）を引く（ext を引かないはずのダイス・玄関で、代替字形が一瞬見える）。",
   },
-  {
-    id: 4333,
-    label: "区画の札が 2 列に切り替わる区画の幅を 37.75rem から 30rem にする",
-    patch: "m4333-two-columns-at-30rem.patch",
-    pkg: "packages/ui",
-    tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_4320_4379 + " " + "#739。札の幅が 16rem を割って名前の列が細くなり、一行説明が折り返す。",
-  },
+  // 4333 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   {
     id: 4334,
-    label: "区画の並び（.table-zones）を 64rem でなく 40rem の段で 2 列にする",
+    label: "40rem 以上の区画の並び（.table-zones）を、2 つの段（columns: 2）にしない",
     patch: "m4334-zones-two-columns-at-40rem.patch",
     pkg: "packages/ui",
     tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_4320_4379 + " " + "#739。40〜64rem の幅で区画の中身が狭くなり、札が 1 列に潰れて、高さが伸びる。",
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 1 回目（F2）。640〜682px で区画が 1 列に積まれ、並びの高さが 1000px になる（旧の上限 800 を越える）。",
   },
   {
     id: 4335,
@@ -1048,6 +1034,14 @@ export const PKG_MUTATIONS = [
     patch: "m4335-zone-not-a-container.patch",
     pkg: "packages/ui",
     tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_4320_4379 + " " + "#739。区画の幅の規則（2 列・3 列）が効かず、どの幅でも 1 列のまま札が縦に積まれる。",
+    note: RESERVED_4320_4379 + " " + "#739。区画の中の札の絵を上に回す規則（@container (width < 16rem)）が効かず、狭い区画で一行説明が折り返す。",
+  },
+  {
+    id: 4345,
+    label: "40rem 以上の区画（.table-zone）が段をまたいで割れる（break-inside: avoid を外す）",
+    patch: "m4345-zone-splits-across-columns.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 1 回目（F2）。区画の見出しや札が段の境で割れて、別の段へ送られる。",
   },
 ];

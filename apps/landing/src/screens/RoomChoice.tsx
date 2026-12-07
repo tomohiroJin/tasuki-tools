@@ -18,8 +18,8 @@ import { RoomPassphrase } from './RoomPassphrase.js';
  * `href` に `?room=CODE` を付けるだけである。新しいツールを足すときに触るのは、
  * 今と同じく `src/tools.ts` の 1 ファイルになる。
  *
- * 道具は会の場面の区画に分けて並べる（`table/`・#739）。区画の割り当ては `tools.ts` の `zone` で、区画の中の札の段の割り方は
- * 枚数から決める（`hand-rows.ts`・#684）。枚数ごとの決め打ちは置かない。
+ * 道具は会の場面の区画に分けて並べる（`table/`・#739）。区画の割り当ては `tools.ts` の `zone` で、区画の並べ方（段・列）は CSS が
+ * 幅で決める（`table/table.css`）。枚数ごとの決め打ちは置かない。
  */
 export interface RoomChoiceProps {
   readonly code: string;

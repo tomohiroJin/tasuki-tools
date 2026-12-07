@@ -76,7 +76,7 @@ test.describe('玄関の卓の区画', () => {
     await expect(page.locator('.table-feature')).toHaveCount(0);
   });
 
-  test('@webkit Given 選択画面 / When 幅 320・390 で開く / Then 区画は縦に積まれ、札は 2 列以下で、横にはみ出さない', async ({ page }) => {
+  test('@webkit Given 選択画面 / When 幅 320・390 で開く / Then 区画は縦に積まれ、札は 1 列で、横にはみ出さない', async ({ page }) => {
     await createHubRoom(page, NAME_A);
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -91,12 +91,12 @@ test.describe('玄関の卓の区画', () => {
       const columns = await page.evaluate(() =>
         [...document.querySelectorAll('.table-zone .hand')].map((hand) => new Set([...hand.querySelectorAll<HTMLElement>('.tool-card')].map((card) => Math.round(card.getBoundingClientRect().left))).size),
       );
-      for (const count of columns) expect(count, `${where}: 札の列`).toBeLessThanOrEqual(2);
+      for (const count of columns) expect(count, `${where}: 札の列`).toBe(1);
       expect(await overflow(page), `${where}: 横にはみ出さない`).toBeLessThanOrEqual(0);
     }
   });
 
-  test('Given 選択画面 / When 幅 320・639・640・768・1023・1024・1280・1440・1920 で開く / Then 64rem 以上で 2 × 2、同じ段の区画は高さが揃い、区画どうしは重ならず 8px 以上離れる', async ({ page }) => {
+  test('Given 選択画面 / When 幅 320・639・640・768・1023・1024・1280・1440・1920 で開く / Then 640px 未満は縦に積み、640〜1023 は 2 つの段（始める・決める ／ 進める・記録する）、1024 以上は 2 × 2 で、区画どうしは重ならず 8px 以上離れる', async ({ page }) => {
     await createHubRoom(page, NAME_A);
     for (const width of [320, 639, 640, 768, 1023, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -113,6 +113,11 @@ test.describe('玄関の卓の区画', () => {
         expect(Math.abs(boxes[2]!.height - boxes[3]!.height), `${where}: 下の段の高さ`).toBeLessThanOrEqual(1);
         expect(boxes[1]!.left - boxes[0]!.right, `${where}: 横の間`).toBeGreaterThanOrEqual(8);
         expect(boxes[2]!.top - boxes[0]!.bottom, `${where}: 縦の間`).toBeGreaterThanOrEqual(8);
+      } else if (width >= 640) {
+        // 2 つの段: 始める・決めるが左の段、進める・記録するが右の段（段の中は縦に積み、間が 8px 以上）
+        expect(boxes[1]!.top - boxes[0]!.bottom, `${where}: 左の段の 2 つの間`).toBeGreaterThanOrEqual(8);
+        expect(boxes[3]!.top - boxes[2]!.bottom, `${where}: 右の段の 2 つの間`).toBeGreaterThanOrEqual(8);
+        expect(boxes[2]!.left - boxes[0]!.right, `${where}: 段の間`).toBeGreaterThanOrEqual(8);
       } else {
         // 縦に積む。区画どうしは重ならず、間が 8px 以上
         for (let i = 1; i < boxes.length; i += 1) {
@@ -120,6 +125,54 @@ test.describe('玄関の卓の区画', () => {
         }
       }
       expect(await overflow(page), `${where}: 横にはみ出さない`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('Given 選択画面 / When 幅 640・768・1024・1280・1920 で開く / Then 区画の外形と卓の内側の縁の間は、その幅の余白（40rem 以上で 16px・64rem 以上で 24px）以上あり、札の角は卓の丸い角に食い込まない', async ({ page }) => {
+    await createHubRoom(page, NAME_A);
+    await page.mouse.move(0, 0);
+    for (const width of [640, 768, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const where = `幅 ${String(width)}`;
+      const m = await page.evaluate(() => {
+        const table = document.querySelector<HTMLElement>('.felt-table');
+        if (table === null) throw new Error('卓が描かれていない（判定が空振りする）');
+        const style = getComputedStyle(table);
+        const box = table.getBoundingClientRect();
+        const bl = parseFloat(style.borderLeftWidth);
+        const br = parseFloat(style.borderRightWidth);
+        const bt = parseFloat(style.borderTopWidth);
+        const bb = parseFloat(style.borderBottomWidth);
+        // 卓の内側の縁（枠の内側）の丸みの半径。外側の半径から枠の太さを引く
+        const outer = parseFloat(style.borderBottomLeftRadius);
+        const inner = Math.max(0, outer - Math.max(bl, bb));
+        const edge = { left: box.left + bl, right: box.right - br, top: box.top + bt, bottom: box.bottom - bb };
+        const zones = [...document.querySelectorAll('.table-zone')].map((z) => z.getBoundingClientRect());
+        const corners = [...document.querySelectorAll('.table-zone .tool-card, .table-zone .hub-prop')].flatMap((el) => {
+          const r = el.getBoundingClientRect();
+          return [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]] as [number, number][];
+        });
+        // 角の点が、丸い角の内側にあるか（四隅の円の外なら食い込み）
+        const bites = corners.filter(([x, y]) => {
+          const cx = x < edge.left + inner ? edge.left + inner : x > edge.right - inner ? edge.right - inner : x;
+          const cy = y < edge.top + inner ? edge.top + inner : y > edge.bottom - inner ? edge.bottom - inner : y;
+          return Math.hypot(x - cx, y - cy) > inner + 0.5;
+        }).length;
+        return {
+          padLeft: parseFloat(style.paddingLeft),
+          padRight: parseFloat(style.paddingRight),
+          left: Math.min(...zones.map((z) => z.left)) - edge.left,
+          right: edge.right - Math.max(...zones.map((z) => z.right)),
+          bites,
+        };
+      });
+      const want = width >= 1024 ? 24 : 16;
+      expect(m.padLeft, `${where}: 卓の左の内側の余白`).toBeGreaterThanOrEqual(want);
+      expect(m.padRight, `${where}: 卓の右の内側の余白`).toBeGreaterThanOrEqual(want);
+      expect(m.left, `${where}: 区画の左端と卓の内側の縁の間`).toBeGreaterThanOrEqual(want);
+      expect(m.right, `${where}: 区画の右端と卓の内側の縁の間`).toBeGreaterThanOrEqual(want);
+      expect(m.bites, `${where}: 卓の丸い角に食い込む札・小道具の角の数`).toBe(0);
     }
   });
 

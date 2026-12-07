@@ -156,12 +156,28 @@ body::before {
   }
 }
 
+/* 40rem 以上は 2 つの段（列）に流す。段の高さは釣り合うように割られる（「始める・決める」と「進める・記録する」）。 */
+@media (width >= 40rem) {
+  .table-zones {
+    display: block;
+    columns: 2;
+    column-gap: var(--space-5);
+  }
+  .table-zone {
+    break-inside: avoid;
+    margin-block-end: var(--space-5);
+  }
+}
+
+/* 64rem 以上は 2 × 2 の格子にして、区画を細い線と内側の破線の縫い目で囲む */
 @media (width >= 64rem) {
   .table-zones {
     display: grid;
+    columns: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .table-zone {
+    margin-block-end: 0;
     padding: var(--space-3);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);

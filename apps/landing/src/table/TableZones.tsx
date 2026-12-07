@@ -1,5 +1,4 @@
 import { useId, type CSSProperties } from 'react';
-import { handPlacements, type HandPlacement } from '../hand-rows.js';
 import { DiceProp } from '../DiceProp.js';
 import type { OFF_HAND_TOOLS, Tool } from '../tools.js';
 import { ToolMark } from '../ToolMark.js';
@@ -22,7 +21,7 @@ export interface TableZonesProps {
  *
  * 外側の一覧の名前「ツール」を残す（E2E が「選択画面に着いた」目印に使う）。区画の中の札の一覧は、区画の見出しで名付ける。
  * 小道具は、その区画の札の一覧の**外・直後**に置く（札の割り方・配る演出に巻き込まない・#725）。
- * 札の置き場所（`--hand-start-N`）は区画の枚数で割る。配る順（`--hand-index`）は区画をまたいで通しで数える。
+ * 配る順（`--hand-index`）は区画をまたいで通しで数える。
  */
 export function TableZones({ code, zones, presence }: TableZonesProps) {
   const baseId = useId();
@@ -30,7 +29,6 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
   return (
     <ul className="table-zones" aria-label="ツール">
       {zones.map(({ zone, cards, props }) => {
-        const placements = handPlacements(cards.length);
         const first = dealt;
         dealt += cards.length;
         const titleId = `${baseId}-${zone.id}`;
@@ -41,7 +39,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
               {cards.map((tool, index) => {
                 const label = presenceLabel(presence.get(tool.id) ?? 0);
                 return (
-                  <li key={tool.href} style={placementStyle(placements[index], first + index)}>
+                  <li key={tool.href} style={{ '--hand-index': String(first + index) } as CSSProperties}>
                     <a className="card tool-card" href={`${tool.href}?room=${encodeURIComponent(code)}`} data-label={tool.pip}>
                       <ToolMark kind={tool.mark} />
                       <span className="tool-name">{tool.name}</span>
@@ -70,15 +68,4 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
       })}
     </ul>
   );
-}
-
-/**
- * 札 1 枚の置き場所を CSS 変数にする。段の頭でない札は変数を持たない（CSS 側の既定の `auto` で前の札の隣に置かれる）。
- * `--hand-index` は配る順（演出の遅れ）に使う。
- */
-function placementStyle(placement: HandPlacement | undefined, index: number): CSSProperties {
-  const style: Record<string, string> = { '--hand-index': String(index) };
-  if (placement?.start2 != null) style['--hand-start-2'] = String(placement.start2);
-  if (placement?.start3 != null) style['--hand-start-3'] = String(placement.start3);
-  return style as CSSProperties;
 }

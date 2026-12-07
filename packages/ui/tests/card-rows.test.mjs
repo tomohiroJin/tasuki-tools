@@ -110,35 +110,38 @@ test('Given landing の道具の札 / When 札の幅が 16rem に満たない（
   assert.equal(ruleDecls(list, '.tool-name, .tool-summary').get('grid-column'), '1');
 });
 
-test('Given landing の道具の札の並び / When 区画の幅の規則を読む / Then 格子は 1 列が既定で、区画の中身が 37.75rem 以上で 2 列・57rem 以上で 3 列に、札を 2 本ぶんで置く（#684・#739）', () => {
-  // 段の割り方（短い段を中央へ寄せる始まりの列）は `apps/landing/src/hand-rows.ts` が決め、CSS は `--hand-start-N` を受け取るだけ
+test('Given landing の道具の札の並び / When 札の列の規則を読む / Then 区画の中の札は 1 列で、札の列を増やす規則（@container table-zone の 2 列・3 列）は置かない（#684・#739）', () => {
+  // 区画は 40rem 以上で 2 つの段に流れる（table.css）ので、区画の中身が 2 列の最小（18.5rem × 2 + 間 = 37.75rem）に届く幅が無い。使われない規則は残さない
   assert.equal(ruleDecls(rules(outsideMedia(LANDING)), '.hand').get('grid-template-columns'), 'minmax(0, 1fr)');
-  // 境目は「札 18.5rem（一行説明が 1 行に収まる幅）× 列の数 + 列の間」。間のトークンを変えると、境目の幅から札が 18.5rem を割る
-  const gapRem = Number(/--space-3:\s*([0-9.]+)rem/.exec(read('packages/ui/src/tokens/shape.css'))?.[1]);
-  assert.equal(18.5 * 2 + gapRem, 37.75, '2 列の境目が、札 2 枚と間 1 つの幅と合っている');
-  assert.equal(18.5 * 3 + gapRem * 2, 57, '3 列の境目が、札 3 枚と間 2 つの幅と合っている');
-  const two = rules(mediaBlock(LANDING, '@container table-zone (width >= 37.75rem)'));
-  assert.equal(ruleDecls(two, '.hand').get('grid-template-columns'), 'repeat(4, minmax(0, 1fr))');
-  assert.equal(ruleDecls(two, '.hand li').get('grid-column'), 'var(--hand-start-2, auto) / span 2');
-  const three = rules(mediaBlock(LANDING, '@container table-zone (width >= 57rem)'));
-  assert.equal(ruleDecls(three, '.hand').get('grid-template-columns'), 'repeat(6, minmax(0, 1fr))');
-  assert.equal(ruleDecls(three, '.hand li').get('grid-column'), 'var(--hand-start-3, auto) / span 2');
-  // 3 列の規則は 2 列の規則（同じ詳細度）より後ろ。前に置くと負けて、広い区画でも 2 列のままになる
-  assert.ok(LANDING.indexOf('@container table-zone (width >= 57rem)') > LANDING.indexOf('@container table-zone (width >= 37.75rem)'));
-  // 札の列の数は幅の段（@media）で決めない（区画の幅で決める）
-  for (const head of ['@media (width >= 40rem)', '@media (width >= 64rem)']) {
+  assert.doesNotMatch(LANDING, /@container table-zone/);
+  assert.doesNotMatch(LANDING, /--hand-start/);
+  // 札の列の数は幅の段（@media）でも決めない
+  for (const head of ['@media (width >= 40rem)']) {
     assert.doesNotMatch(mediaBlocks(LANDING, head), /\.hand\b/, `${head} は札の列を決めない`);
   }
 });
 
-test('Given landing の区画 / When 規則を読む / Then .table-zone は container: table-zone / inline-size を名乗り、縦の並び（gap は --space-3）で、区画の並びは 1 列が既定・64rem 以上で 2 列（40rem の段では 2 列にしない・#739）', () => {
+test('Given landing の区画 / When 規則を読む / Then .table-zone は container: table-zone / inline-size を名乗り、区画の並びは 1 列が既定・40rem 以上で 2 つの段・64rem 以上で 2 × 2 の格子（#739）', () => {
   const zone = ruleDecls(rules(outsideMedia(TABLE)), '.table-zone');
   assert.equal(zone.get('container'), 'table-zone / inline-size');
   assert.equal(zone.get('flex-direction'), 'column');
   assert.equal(zone.get('gap'), 'var(--space-3)');
-  assert.equal(ruleDecls(rules(outsideMedia(TABLE)), '.table-zones').has('grid-template-columns'), false);
-  assert.equal(ruleDecls(rules(mediaBlocks(TABLE, '@media (width >= 64rem)')), '.table-zones').get('grid-template-columns'), 'repeat(2, minmax(0, 1fr))');
-  assert.equal(rules(mediaBlocks(TABLE, '@media (width >= 40rem)')).some((r) => r.selector === '.table-zones'), false);
+  const zones = ruleDecls(rules(outsideMedia(TABLE)), '.table-zones');
+  assert.equal(zones.get('flex-direction'), 'column');
+  assert.equal(zones.has('grid-template-columns'), false);
+  assert.equal(zones.has('columns'), false);
+  // 40rem 以上: 2 つの段に流し、区画は段をまたがない。段の高さは釣り合う（格子だと段の高い方に行が揃い、640px で 850px を越える）
+  const mid = rules(mediaBlocks(TABLE, '@media (width >= 40rem)'));
+  assert.equal(ruleDecls(mid, '.table-zones').get('display'), 'block');
+  assert.equal(ruleDecls(mid, '.table-zones').get('columns'), '2');
+  assert.equal(ruleDecls(mid, '.table-zones').get('column-gap'), 'var(--space-5)');
+  assert.equal(ruleDecls(mid, '.table-zone').get('break-inside'), 'avoid');
+  // 64rem 以上: 2 × 2 の格子（段の指定は外す）
+  const wide = rules(mediaBlocks(TABLE, '@media (width >= 64rem)'));
+  assert.equal(ruleDecls(wide, '.table-zones').get('display'), 'grid');
+  assert.equal(ruleDecls(wide, '.table-zones').get('columns'), 'auto');
+  assert.equal(ruleDecls(wide, '.table-zones').get('grid-template-columns'), 'repeat(2, minmax(0, 1fr))');
+  assert.equal(ruleDecls(wide, '.table-zone').get('margin-block-end'), '0');
 });
 
 test('Given landing の CSS / When 扇の規則を探す / Then 扇の箱・段の端の印・実物大の札の傾きは無い（区画に分けたのでやめた・#739）', () => {

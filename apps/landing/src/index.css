@@ -52,16 +52,12 @@
 /* ---------- 札の並び（区画の中） ---------- */
 
 /*
-  札の並びは格子で、段の割り方は `hand-rows.ts` が枚数から決める（#684）。札 1 枚が格子の列 2 本ぶんを取り、
-  段の頭の札だけが始まりの列（`--hand-start-N`）を持つ。短い段は半枚ぶんずつ内へ寄って中央に来る。
-  **枚数ごとの決め打ち（`nth-child(5)` など）をここに書かない** —— 札を足すたびに並びが崩れる（7 枚目で 3 + 3 + 1 になった）。
-
-  並びは 3 つで、**区画の中身の幅**（コンテナ `table-zone`・`table/table.css`）で決める。幅の段（40・64rem）ではない（#739）:
-    - 37.75rem 未満: 1 列（横長の札）
-    - 37.75rem 以上: 2 列（横長の札。18.5rem × 2 + 列の間）
-    - 57rem 以上: 3 列（横長の札。18.5rem × 3 + 列の間 × 2）
+  区画の中の札は 1 列に積む（横長の札・#739）。札の列を増やす並び（2 列・3 列）は置かない:
+  道具の区画は 40rem 以上で 2 つの段に流れる（`table/table.css`）ので、区画の中身の幅が 2 列の最小（札 18.5rem × 2 + 間 = 37.75rem）に届く幅が無い
+  （40rem 未満は区画が 1 つの段で、中身は 36.7rem まで）。使われない規則は残さない。
+  **枚数ごとの決め打ち（`nth-child(5)` など）をここに書かない** —— 札を足すたびに並びが崩れる。
   札の幅の下限 18.5rem は、一行説明（最長 13 字・`--font-size-xs`）が 1 行に収まる幅（絵・左右の余白・列の間を引いた文字の列が 169px 以上）。
-  札の幅が 16rem を割るとき（文字を大きくした 320px など）は、絵を上に回して文字の列に全幅を渡す（下の `@container (width < 16rem)`）。
+  札の幅が 16rem を割るとき（文字を大きくした 320px など・2 つの段の 640px）は、絵を上に回して文字の列に全幅を渡す（下の `@container (width < 16rem)`）。
   縦長の実物大の扇（4 列・両端を傾ける）は、区画に分けると 1 つの区画の幅が足りないのでやめた（#739）。
 */
 .hand {
@@ -181,31 +177,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-/* ---------- 札の並び（区画の幅ごと） ---------- */
-
-/*
-  区画（`.table-zone`・`table/table.css`）がコンテナ `table-zone` を名乗り、中身の幅で列の数を決める。
-  37.75rem = 18.5rem × 2 + `--space-3`、57rem = 18.5rem × 3 + `--space-3` × 2。`--space-3` を変えるなら、この境目も合わせる
-  （`packages/ui/tests/card-rows.test.mjs` が固定する）。札 1 枚が格子の列 2 本ぶんを取る。
-*/
-@container table-zone (width >= 37.75rem) {
-  .hand {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .hand li {
-    grid-column: var(--hand-start-2, auto) / span 2;
-  }
-}
-
-@container table-zone (width >= 57rem) {
-  .hand {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .hand li {
-    grid-column: var(--hand-start-3, auto) / span 2;
   }
 }
 
@@ -337,7 +308,8 @@
 
 .hub-tools {
   min-width: 0;
-  padding: var(--space-5) 0;
+  /* 縦だけ。左右の余白は卓の縁（.felt-table）が持つ。ここで横も 0 にすると卓の余白が負ける（#739） */
+  padding-block: var(--space-5);
 }
 .hub-tools .hub-section-title {
   text-align: center;
@@ -532,12 +504,6 @@
   }
   .hub-passphrase {
     grid-column: 1 / -1;
-  }
-}
-
-@media (width >= 64rem) {
-  .hub-tools .hub-section-title {
-    margin-bottom: var(--space-5);
   }
 }
 

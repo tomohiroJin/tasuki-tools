@@ -190,12 +190,12 @@ test.describe('玄関の小道具の置き場', () => {
     }
   });
 
-  test('Given 選択画面（幅 1280・1920） / When 札の並びを見る / Then 札は 7 枚で傾かず、小道具は「決める」の区画の中・札の一覧の下・右寄せにあり、札とも見出しとも重ならない', async ({ page }) => {
+  test('Given 選択画面（幅 640・768・1018・1280・1920） / When 札の並びを見る / Then 札は 7 枚で傾かず、小道具は「決める」の区画の中・札の一覧の下にあり、右端は直前の札（Planning Poker）の右端に揃い、札とも見出しとも重ならない', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
     await page.mouse.move(0, 0);
 
-    for (const width of [1280, 1920]) {
+    for (const width of [640, 768, 1018, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await settle(page);
       const where = `幅 ${String(width)}`;
@@ -217,6 +217,9 @@ test.describe('玄関の小道具の置き場', () => {
       expect(prop.top - hand.bottom, `${where}: 小道具の上端は札の並びの下端のすぐ下`).toBeLessThanOrEqual(40);
       expect(prop.right, `${where}: 小道具の右端は区画の右端を越えない`).toBeLessThanOrEqual(hand.right + 0.5);
       expect(hand.right - prop.right, `${where}: 小道具の右端は札の並びの右端と揃う（許容つき）`).toBeLessThanOrEqual(8);
+      // 2 つの段の幅でも、小道具は直前の札（Planning Poker）の右端に揃う（区画の右端で札から離れて浮かない）
+      const poker = await zone.locator('.hand .tool-card').first().evaluate((el) => el.getBoundingClientRect().right);
+      expect(Math.abs(prop.right - poker), `${where}: 小道具の右端（${prop.right.toFixed(1)}）は Planning Poker の右端（${poker.toFixed(1)}）に揃う`).toBeLessThanOrEqual(1);
       for (const [index, card] of cards.entries()) {
         expect(overlapArea(prop, card), `${where}: 小道具と ${String(index + 1)} 枚目の重なり`).toBe(0);
       }
@@ -228,15 +231,10 @@ test.describe('玄関の小道具の置き場', () => {
       )) {
         expect(overlapArea(prop, neighbor), `${where}: 小道具と区画の見出しの重なり`).toBe(0);
       }
-      // 小道具の次に来る部品（お題の欄。お題が無ければ、卓の次の部品）より上で、縦の間が 8px 以上
-      const next = await page.locator('.hub-tools .hub-prop').evaluate((el) => {
-        const tools = el.closest('.hub-tools');
-        const target = tools?.querySelector('.hub-topic') ?? tools?.nextElementSibling ?? null;
-        if (target === null) throw new Error('小道具の次の部品が無い（判定が空振りする）');
-        const r = target.getBoundingClientRect();
-        return { name: target.className, top: r.top };
-      });
-      expect(next.top - prop.bottom, `${where}: 小道具と次の部品（${next.name}）の縦の間は 8px 以上`).toBeGreaterThanOrEqual(8);
+      // 小道具の下は、その区画の下の縁（区画の外形の下端）。区画の中に収まり、64rem 以上（区画に枠がある幅）では縁との間が 8px 以上
+      const zoneBottom = await zone.evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(zoneBottom - prop.bottom, `${where}: 小道具は区画の中に収まる`).toBeGreaterThanOrEqual(0);
+      if (width >= 1024) expect(zoneBottom - prop.bottom, `${where}: 小道具と区画の下の縁の間は 8px 以上`).toBeGreaterThanOrEqual(8);
     }
   });
 

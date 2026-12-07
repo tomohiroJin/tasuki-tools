@@ -503,47 +503,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/hub-passphrase.test.tsx"],
     note: RESERVED_2000_2049 + " " + "#638 の code-review。設定がサーバーに拒まれても何も出ず、押した人は設定したと思う。",
   },
-  {
-    id: 2600,
-    label: "札を段に割るとき、前の段から最大の枚数で詰める（7 枚・3 列が 3 + 3 + 1 になる）",
-    patch: "m2600-landing-hand-rows-greedy.patch",
-    pkg: "apps/landing",
-    tests: ["tests/hand-rows.test.ts"],
-    note: RESERVED_2600_2629 + " " + "#684。最後の段だけ 1 枚に余り、並びの釣り合いが崩れる（直す前の崩れそのもの）。",
-  },
-  {
-    id: 2601,
-    label: "短い段の頭の札を、内へ寄せずに 1 本目の列から置く",
-    patch: "m2601-landing-hand-rows-short-row-not-centered.patch",
-    pkg: "apps/landing",
-    tests: ["tests/hand-rows.test.ts"],
-    note: RESERVED_2600_2629 + " " + "#684。短い段が左に寄り、右が空く。",
-  },
-  {
-    id: 2602,
-    label: "1 枚だけの段の札にも、段の端の印を付ける",
-    patch: "m2602-landing-hand-rows-single-card-row-tilted.patch",
-    pkg: "apps/landing",
-    tests: ["tests/hand-rows.test.ts"],
-    note: RESERVED_2600_2629 + " " + "#684。1 枚だけの段の札が片側へ傾く。",
-  },
-  {
-    id: 2603,
-    label: "段の差の 1 枚を、後ろの段へ足す（7 枚・4 列が 3 + 4 になる）",
-    patch: "m2603-landing-hand-rows-longer-rows-last.patch",
-    pkg: "apps/landing",
-    tests: ["tests/hand-rows.test.ts"],
-    note: RESERVED_2600_2629 + " " + "#684。多い段が下に来て、扇が逆さになる。",
-  },
+  // 2600 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
+  // 2601 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
+  // 2602 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
+  // 2603 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   // 2604（選択画面の札に段の端の印 data-row-edge を付けない）は削除。扇（縦長の実物大の札を 4 列に置き、段の両端を傾ける）は、道具を区画に分けて 1 区画の幅が足りなくなったのでやめた（#739）。守っていた性質の対象が概念ごと無くなったので消した。利用者の承認（2026-12-08・「お勧めでいい」）を得ている。番号は詰めない。
-  {
-    id: 2605,
-    label: "選択画面の札に、3 列の並びの始まりの列（--hand-start-3）を渡さない",
-    patch: "m2605-landing-choice-no-start-3.patch",
-    pkg: "apps/landing",
-    tests: ["tests/room-choice-hub-arrangement.test.tsx"],
-    note: RESERVED_2600_2629 + " " + "#684。3 列の幅で短い段が中央に寄らず、左に詰まる。 #739 で壊す先を `table/TableZones.tsx`（区画の部品）へ移した。壊し方は同じ。",
-  },
+  // 2605 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   {
     id: 2606,
     label: "「記録を見る」を、作業領域の外（画面の末尾）に置く",
@@ -576,14 +541,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-choice-hub-arrangement.test.tsx"],
     note: RESERVED_2600_2629 + " " + "#673。口を閉じたあとに届いた失敗が見えず、設定できたと思い込む。",
   },
-  {
-    id: 2610,
-    label: "短い段を、足りない枚数に依らず半枚ぶんしか内へ寄せない",
-    patch: "m2610-landing-hand-rows-half-card-only.patch",
-    pkg: "apps/landing",
-    tests: ["tests/hand-rows.test.ts"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。2 枚以上足りない段（5 枚・4 列の 2 段目など）が中央に来ず、左へ寄る。",
-  },
+  // 2610 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   {
     id: 2611,
     label: "合言葉の口を閉じても、入れかけた値を捨てない",
@@ -800,14 +758,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-choice-prop.test.tsx"],
     note: RESERVED_4010_4029 + " " + "#725。小道具が札の並びの一員になり、段の割り方・扇の傾き・配る演出に巻き込まれる。 #739 で壊す先を `table/TableZones.tsx` へ移した（札の一覧は区画の中の `ul.hand`）。壊し方は同じ。",
   },
-  {
-    id: 4018,
-    label: "玄関の札の割り方（handPlacements）に、札に載せない道具の数も渡す",
-    patch: "m4018-hand-placements-count-off-hand.patch",
-    pkg: "apps/landing",
-    tests: ["tests/room-choice-hub-arrangement.test.tsx"],
-    note: RESERVED_4010_4029 + " " + "#725。札は 7 枚のままなのに 8 枚の割り方になり、段の端の印・始まりの列がずれて扇が崩れる。 #739 で壊す先を `table/TableZones.tsx` へ移した。区画の枚数でなく、区画の札と小道具の合計の枚数で割る壊し方に読み替えた（扇は #739 でやめた）。",
-  },
+  // 4018 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   {
     id: 4320,
     label: "Check-in Cards の区画を「始める」から「進める」（run）にする",
@@ -961,5 +912,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/room-choice-presence.test.tsx"],
     note: RESERVED_4320_4379 + " " + "#739。部品も数え方も正しいのに、選択画面の札に「N 人がいます」が出ない。",
+  },
+  {
+    id: 4344,
+    label: "`.hub-tools` の padding を横も 0 に戻す（卓の左右の内側の余白に勝つ）",
+    patch: "m4344-hub-tools-zero-inline-padding.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 1 回目（F1）。卓の左右の内側の余白が宣言どおり 0px になり、札と区画が卓の縁・丸い角に食い込む。",
   },
 ];

@@ -62,9 +62,21 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(base).toMatch(/padding-inline:\s*0\s*;/);
     expect(base).toMatch(/border-block-width:\s*var\(--space-1\)\s*;/);
     // 40rem 以上で四辺のレールと内側の余白を持つ（下の段で足される）
-    const wide = only(rules(mediaBlock(tableCss, '@media (width >= 40rem)')), '.felt-table');
+    const wide = only(rules(mediaBlocks(tableCss, '@media (width >= 40rem)')), '.felt-table');
     expect(wide).toMatch(/border-width:\s*var\(--space-3\)\s*;/);
     expect(wide).toMatch(/padding-inline:\s*var\(--space-4\)\s*;/);
+    expect(only(rules(mediaBlocks(tableCss, '@media (width >= 64rem)')), '.felt-table')).toMatch(/padding-inline:\s*var\(--space-5\)\s*;/);
+  });
+
+  it('Given 卓の左右の内側の余白 / When 同じ要素に当たる .hub-tools の規則を読む / Then 横の余白を 0 に上書きしない（宣言が書いてあっても、後ろの規則に負けて 0px だった・#739）', () => {
+    // `.felt-table` と `.hub-tools` は同じ要素（RoomChoice の section）。`.hub-tools` は同じ詳細度で index.css が後ろなので、
+    // ここが padding の短縮形や padding-inline / left / right を持つと、卓の左右の余白（40rem 以上で --space-4・64rem 以上で --space-5）が効かなくなる
+    for (const list of [rules(outsideMedia(indexCss)), ...['@media (width >= 40rem)', '@media (width < 40rem)'].map((head) => rules(mediaBlocks(indexCss, head)))]) {
+      for (const rule of list.filter((r) => r.selector === '.hub-tools')) {
+        expect(rule.body, '.hub-tools は横の余白を決めない（縦は padding-block）').not.toMatch(/(?:^|[;\s])padding(?:-inline(?:-start|-end)?|-left|-right)?\s*:/);
+      }
+    }
+    expect(only(rules(outsideMedia(indexCss)), '.hub-tools')).toMatch(/padding-block:\s*var\(--space-5\)\s*;/);
   });
 
   it('Given 区画 / When 規則を読む / Then .table-zone はコンテナ table-zone を名乗り、縦の並びで gap は --space-3', () => {
@@ -74,13 +86,17 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(zone).toMatch(/gap:\s*var\(--space-3\)\s*;/);
   });
 
-  it('Given 区画の並び / When 規則を読む / Then 既定は縦に積み、64rem 以上で 2 列の格子（40rem の段では 2 列にしない）', () => {
+  it('Given 区画の並び / When 規則を読む / Then 既定は縦に積み、40rem 以上で 2 つの段（columns）・64rem 以上で 2 × 2 の格子', () => {
     const base = only(rules(outsideMedia(tableCss)), '.table-zones');
     expect(base).toMatch(/flex-direction:\s*column\s*;/);
-    expect(base).not.toMatch(/grid-template-columns/);
-    // 64rem の段は節ごとに分けて書いてあるので、同じ頭を全部つないで読む
-    expect(only(rules(mediaBlocks(tableCss, '@media (width >= 64rem)')), '.table-zones')).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*;/);
-    expect(rules(mediaBlock(tableCss, '@media (width >= 40rem)')).map((r) => r.selector)).not.toContain('.table-zones');
+    expect(base).not.toMatch(/grid-template-columns|columns:/);
+    // 同じ頭の段は節ごとに分けて書いてあるので、全部つないで読む
+    const mid = rules(mediaBlocks(tableCss, '@media (width >= 40rem)'));
+    expect(only(mid, '.table-zones')).toMatch(/columns:\s*2\s*;/);
+    expect(only(mid, '.table-zone')).toMatch(/break-inside:\s*avoid\s*;/);
+    const wide = rules(mediaBlocks(tableCss, '@media (width >= 64rem)'));
+    expect(only(wide, '.table-zones')).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*;/);
+    expect(only(wide, '.table-zones')).toMatch(/columns:\s*auto\s*;/);
   });
 
   it('Given 在席の行 / When 規則を読む / Then 札の中は --coal-soft・小道具の中は --ivory-dim で、字の大きさは --font-size-xs', () => {

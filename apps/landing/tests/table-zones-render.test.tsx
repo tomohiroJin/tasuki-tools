@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { TableZones } from '../src/table/TableZones.js';
 import { tableLayout } from '../src/table/table-layout.js';
-import { handPlacements } from '../src/hand-rows.js';
 import { OFF_HAND_TOOLS, TOOLS } from '../src/tools.js';
 
 afterEach(cleanup);
@@ -31,7 +30,7 @@ describe('区画（#739）', () => {
     expect(within(outer).getByRole('list', { name: '進める' }).querySelectorAll('li')).toHaveLength(3);
   });
 
-  it('Given 区画ごとの札 / When 描く / Then 札ごとに、区画の枚数で出した置き場所が付き、--hand-index は区画をまたいで 0 から通しで数える', () => {
+  it('Given 区画ごとの札 / When 描く / Then --hand-index は区画をまたいで 0 から通しで数える（置き場所の印は付かない）', () => {
     show();
 
     const lists = ['始める', '決める', '進める', '記録する'].map((name) => screen.getByRole('list', { name }));
@@ -39,19 +38,14 @@ describe('区画（#739）', () => {
     expect(sizes).toEqual([2, 1, 3, 1]);
     let seen = 0;
     lists.forEach((list, z) => {
-      const expected = handPlacements(sizes[z]!);
       [...list.querySelectorAll<HTMLElement>(':scope > li')].forEach((li, i) => {
         const where = `${String(z)} 区画の ${String(i)} 枚目`;
-        expect(li.style.getPropertyValue('--hand-start-2'), where).toBe(expected[i]!.start2 === null ? '' : String(expected[i]!.start2));
-        expect(li.style.getPropertyValue('--hand-start-3'), where).toBe(expected[i]!.start3 === null ? '' : String(expected[i]!.start3));
         expect(li.style.getPropertyValue('--hand-index'), where).toBe(String(seen));
+        expect(li.getAttribute('style') ?? '', where).not.toContain('--hand-start');
         seen += 1;
       });
     });
     expect(seen).toBe(TOOLS.length);
-    // 空振りの歯止め: 段の頭の印が付いた札がある（2 列の始まりが 2 の札・3 列の始まりが 3 の札）
-    const heads = [...document.querySelectorAll<HTMLElement>('.hand > li')];
-    expect(heads.some((li) => li.style.getPropertyValue('--hand-start-2') !== '')).toBe(true);
   });
 
   it('Given 決めるの区画 / When 描く / Then Dice の小道具は札の一覧の外・直後で、行き先は /dice/?room=<encodeURIComponent したコード>', () => {

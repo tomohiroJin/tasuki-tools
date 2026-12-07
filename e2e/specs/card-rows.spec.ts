@@ -250,7 +250,8 @@ test.describe('landing の道具の札', () => {
       const m = await page.evaluate(() => {
         const cards = [...document.querySelectorAll('.hub-tools .tool-card')].map((el) => el.getBoundingClientRect());
         const panel = document.querySelector('.hub-panel')?.getBoundingClientRect();
-        const hand = document.querySelector('.hub-tools .hand')?.getBoundingClientRect();
+        // 区画の並び全体（`.table-zones`）で測る。`.hand` は区画ごとにあり、最初の 1 つだけ測ると全体の高さの上限が空振りする（#739）
+        const hand = document.querySelector('.hub-tools .table-zones')?.getBoundingClientRect();
         if (panel === undefined || hand === undefined || cards.length === 0) throw new Error('札か欄が描かれていない（判定が空振りする）');
         return {
           lefts: cards.map((c) => c.left - panel.left),
