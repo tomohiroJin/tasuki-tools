@@ -6,6 +6,7 @@
  */
 import {
   RESERVED_900_909,
+  RESERVED_4230_4319,
   RESERVED_1260_1269,
   RESERVED_1220_1229,
   RESERVED_1200_1209,
@@ -1117,5 +1118,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/timer-web",
     tests: ["test/ui/RosterPanel.test.tsx"],
     note: RESERVED_3500_3519 + " " + "#705。輪の中の人かどうかが、読み上げで伝わらない。",
+  },
+  {
+    id: 4309,
+    label: "持ち帰りの受け取りを timer の契約より先に見分けない",
+    patch: "m4309-timer-takeaway-receipt-not-dispatched.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/sync/dispatch-takeaway.test.ts", "test/ui/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。受け取りが契約に合わないフレームとして捨てられ、押した人は結果を知れず「同期できていません」が出る。",
+  },
+  {
+    id: 4310,
+    label: "接続が閉じても、返事を待つ持ち帰りを失敗にしない",
+    patch: "m4310-timer-takeaway-not-failed-on-close.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。返事が来ないまま「入れています」が残り続ける。",
+  },
+  {
+    id: 4311,
+    label: "セッションのまとめを session 以外の枠で持ち帰りに入れる",
+    patch: "m4311-timer-takeaway-wrong-slot.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。枠が違うと、サーバーに断られるか別の節として積まれる。",
   },
 ];

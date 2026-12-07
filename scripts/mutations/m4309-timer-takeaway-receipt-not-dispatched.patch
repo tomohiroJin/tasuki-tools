@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/sync/dispatch.ts b/apps/timer-web/src/sync/dispatch.ts
+index 80b74b94..ba99c101 100644
+--- a/apps/timer-web/src/sync/dispatch.ts
++++ b/apps/timer-web/src/sync/dispatch.ts
+@@ -101,7 +101,7 @@ export function dispatchServerMessage(
+ 
+   // **持ち帰りの受け取りも timer の契約より先に見分ける**（#741）。呼びかけと同じ置き方。
+   const takeawayReceipt = v.safeParse(TakeawayReceiptFrameSchema, json);
+-  if (takeawayReceipt.success) {
++  if (false && takeawayReceipt.success) {
+     cb.onTakeawayReceipt?.(takeawayReceipt.output);
+     return;
+   }
