@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
+index d06e46ac..5b9fa7bb 100644
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -165,7 +165,7 @@
+    一行説明と名前が横長のまま 1 行に収まる最小の幅は 18.5rem（文字の列が 169px 以上）。これ未満は絵を上に回す（#270 の後退を防ぐ）。
+    上の規則と同じ本体を、この幅の段にだけ 18.5rem で重ねる */
+ @media (width >= 40rem) {
+-  @container (width < 18.5rem) {
++  @container (width < 16rem) {
+     .tool-card {
+       grid-template-columns: minmax(0, 1fr);
+       grid-template-rows: auto;

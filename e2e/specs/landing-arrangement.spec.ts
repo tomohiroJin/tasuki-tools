@@ -8,7 +8,8 @@
  * - 区画: 40rem（640px）未満は 1 つの段、40rem 以上は 2 つの段（始める・決める ／ 進める・記録する）、64rem 以上は 2 × 2。
  *   **640px 以上で区画の並び全体の高さは 800px 以下**（#21 の旧の上限。区画が 1 列に積まれると 640〜682px で 1000px を越えた）
  * - 札: 区画の中は 1 列（札の列を増やす規則は、区画の幅が足りず使われないので置かない）・どの札も同じ幅・傾かない・
- *   **枚数を変えても崩れない**（枚数ごとの決め打ちが無い）
+ *   **枚数を変えても崩れない**（枚数ごとの決め打ちが無い。札 1 枚の高さが揃い・区画が段の途中で割れず・区画どうしが重ならない。
+ *   高さの上限は**いまの 7 枚に対して**置く。枚数を足すと 640px で上限を越える（設計 §14 の表）ので、札を足すときは上限か並びを見直す）
  * - 札の下: 参加者と招待は段と高さが揃い、合言葉はその下に全幅でたたまれ、「記録を見る」は右端に揃う。
  *   合言葉を開いても上の 2 枚は動かない
  */
@@ -22,6 +23,9 @@ const WIDTHS: readonly number[] = [320, 390, 639, 640, 682, 683, 768, 960, 1023,
 /** 640px 以上での、区画の並び全体の高さの上限（px。#21 の旧の上限。main と同じ） */
 const MAX_ZONES_HEIGHT = 800;
 
+/** 640px 未満での、区画の並び全体の高さの上限（px。`card-rows.spec.ts` の #21 と同じ） */
+const MAX_ZONES_HEIGHT_NARROW = 1100;
+
 interface ZoneMetrics {
   /** 区画の見出し */
   title: string;
@@ -29,8 +33,11 @@ interface ZoneMetrics {
   left: number;
   /** 区画の右端（px） */
   right: number;
-  /** 区画の上端（ページの座標） */
+  /** 区画の上端・下端（ページの座標） */
   top: number;
+  bottom: number;
+  /** 区画の箱の断片の数（段の途中で割れると 2 以上） */
+  fragments: number;
   /** 札の左端・右端（並び順） */
   cardLefts: number[];
   cardRights: number[];
@@ -70,6 +77,8 @@ async function handMetrics(page: Page): Promise<HandMetrics> {
         left: zoneBox.left,
         right: zoneBox.right,
         top: zoneBox.top + window.scrollY,
+        bottom: zoneBox.bottom + window.scrollY,
+        fragments: zone.getClientRects().length,
         cardLefts: boxes.map((b) => b.left),
         cardRights: boxes.map((b) => b.right),
         cardTops: boxes.map((b) => b.top),
@@ -81,6 +90,21 @@ async function handMetrics(page: Page): Promise<HandMetrics> {
     const all = document.querySelector<HTMLElement>('.hub-tools .table-zones')!.getBoundingClientRect();
     return { zones, handHeight: all.height, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
+}
+
+/** 区画どうしが重ならず、どの区画も段の途中で割れず、同じ区画の札は高さが揃う（枚数を変えても守る形の期待）。 */
+function expectZonesIntact(m: HandMetrics, label: string): void {
+  for (const z of m.zones) {
+    expect(z.fragments, `${label}・${z.title}: 区画が段の途中で割れない`).toBe(1);
+    expect(new Set(z.cardHeights).size, `${label}・${z.title}: 同じ区画の札の高さが揃う ${z.cardHeights.join(',')}`).toBe(1);
+  }
+  for (const [i, a] of m.zones.entries()) {
+    for (const b of m.zones.slice(i + 1)) {
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      expect(w > 0.5 && h > 0.5, `${label}: 区画 ${a.title} と ${b.title} は重ならない`).toBe(false);
+    }
+  }
 }
 
 /** 区画の並びの期待（幅 `width` で、`m` がこの形になっている）。 */
@@ -118,9 +142,11 @@ function expectHand(m: HandMetrics, width: number, label: string): void {
     expect(new Set(z.cardTops).size, `${where}: 札は上から下へ並ぶ`).toBe(z.cardTops.length);
     expect(new Set(z.cardWidths).size, `${where}: 札の幅が揃う ${z.cardWidths.join(',')}`).toBe(1);
     expect(z.tilted.some(Boolean), `${where}: 札は傾かない（扇は #739 でやめた）`).toBe(false);
-    // 横長の札は 1 枚が低い（絵を上に回す幅 16rem 未満は別。ここでは 16rem 以上だけ見る）
-    if (z.cardWidths[0]! >= 16 * 16) expect(z.cardHeights[0]!, `${where}: 横長の札は 1 枚が低い`).toBeLessThanOrEqual(8 * 16);
+    // 横長の札は 1 枚が低い（絵を上に回す幅 18.5rem 未満は別。ここでは 18.5rem 以上だけ見る）
+    if (z.cardWidths[0]! >= 18.5 * 16) expect(z.cardHeights[0]!, `${where}: 横長の札は 1 枚が低い`).toBeLessThanOrEqual(8 * 16);
   }
+  expectZonesIntact(m, label);
+  if (width < 640) expect(m.handHeight, `${label}: 並びの高さ（${m.handHeight.toFixed(0)}px）は ${String(MAX_ZONES_HEIGHT_NARROW)}px 以下`).toBeLessThanOrEqual(MAX_ZONES_HEIGHT_NARROW);
   expect(m.overflow, `${label}: 横にはみ出さない`).toBe(0);
 }
 
@@ -164,6 +190,7 @@ test.describe('landing の道具の札の並び（#684・#739）', () => {
         expect(new Set(run.cardLefts.map(Math.round)).size, `${String(count)} 枚・幅 ${String(width)}: 札は 1 列`).toBe(1);
         expect(new Set(run.cardTops).size, `${String(count)} 枚・幅 ${String(width)}: 札は上から下へ並ぶ`).toBe(count);
         expect(new Set(run.cardWidths).size, `${String(count)} 枚・幅 ${String(width)}: 札の幅が揃う`).toBe(1);
+        expectZonesIntact(m, `${String(count)} 枚・幅 ${String(width)}`);
         expect(m.overflow, `${String(count)} 枚・幅 ${String(width)}: 横にはみ出さない`).toBe(0);
       }
     }

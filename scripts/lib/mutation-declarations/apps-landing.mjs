@@ -756,7 +756,7 @@ export const PKG_MUTATIONS = [
     patch: "m4017-prop-inside-hand-list.patch",
     pkg: "apps/landing",
     tests: ["tests/room-choice-prop.test.tsx"],
-    note: RESERVED_4010_4029 + " " + "#725。小道具が札の並びの一員になり、段の割り方・扇の傾き・配る演出に巻き込まれる。 #739 で壊す先を `table/TableZones.tsx` へ移した（札の一覧は区画の中の `ul.hand`）。壊し方は同じ。",
+    note: RESERVED_4010_4029 + " " + "#725。小道具が札の一覧（ul.hand）の一員になり、札の数え方・配る演出（--hand-index）に巻き込まれる。 #739 で壊す先を `table/TableZones.tsx` へ移した（札の一覧は区画の中の `ul.hand`）。壊し方は同じ。",
   },
   // 4018 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   {

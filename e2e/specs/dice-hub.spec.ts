@@ -235,6 +235,12 @@ test.describe('玄関の小道具の置き場', () => {
       const zoneBottom = await zone.evaluate((el) => el.getBoundingClientRect().bottom);
       expect(zoneBottom - prop.bottom, `${where}: 小道具は区画の中に収まる`).toBeGreaterThanOrEqual(0);
       if (width >= 1024) expect(zoneBottom - prop.bottom, `${where}: 小道具と区画の下の縁の間は 8px 以上`).toBeGreaterThanOrEqual(8);
+      // 区画に枠が無い幅（1024 未満）では区画の下端＝小道具の下端（間は 0）。代わりに、卓の内側の下の縁との間を測る（札の列の下に余白がある）
+      const tableGap = await page.locator('.felt-table').evaluate((el, bottom) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom - parseFloat(getComputedStyle(el).borderBottomWidth) - bottom;
+      }, prop.bottom);
+      expect(tableGap, `${where}: 小道具と卓の内側の下の縁の間（${tableGap.toFixed(1)}px）は 8px 以上`).toBeGreaterThanOrEqual(8);
     }
   });
 

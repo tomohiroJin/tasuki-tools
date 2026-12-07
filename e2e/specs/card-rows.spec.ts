@@ -303,6 +303,51 @@ test.describe('landing の道具の札（文字 200%）', () => {
   });
 });
 
+test.describe('landing の道具の札と小道具（文字 200%・幅 640 と 1280）', () => {
+  test('Given 文字を 200% にした道具を選ぶ画面 / When 幅 640・1280 で開く / Then Dice の小道具は幅が高さより大きく、札の名前は単語の途中で割れず、横にはみ出さない（区画を段に流す条件が字の大きさを見る・#739）', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('あなたの名前').fill('ホスト');
+    await page.getByRole('button', { name: 'ルームを作る' }).click();
+    await expect(page.getByRole('heading', { name: '道具を選ぶ' })).toBeVisible();
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const width of [640, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      await page.mouse.move(0, 0);
+      const m = await page.evaluate(() => {
+        const prop = document.querySelector('.hub-prop')?.getBoundingClientRect();
+        if (prop === undefined) throw new Error('小道具が描かれていない（判定が空振りする）');
+        // 単語ごとの Range が 1 行に収まるか（単語の途中で割れていれば、その単語の Range は 2 行以上になる）
+        const broken: string[] = [];
+        for (const el of document.querySelectorAll('.hub-tools .tool-name, .hub-tools .hub-prop-name')) {
+          const node = el.firstChild;
+          if (node === null || node.nodeType !== Node.TEXT_NODE) continue;
+          const text = node.textContent ?? '';
+          for (const match of text.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index ?? 0);
+            range.setEnd(node, (match.index ?? 0) + match[0].length);
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(match[0]);
+          }
+        }
+        const cards = [...document.querySelectorAll('.hub-tools .tool-card')].map((el) => el.getBoundingClientRect());
+        return {
+          propWidth: prop.width,
+          propHeight: prop.height,
+          broken,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          cardOverflow: Math.max(...cards.map((c) => c.right - window.innerWidth)),
+        };
+      });
+      const where = `幅 ${String(width)}・文字 200%`;
+      expect(m.propWidth, `${where}: Dice の幅（${m.propWidth.toFixed(0)}）は高さ（${m.propHeight.toFixed(0)}）より大きい`).toBeGreaterThan(m.propHeight);
+      expect(m.broken, `${where}: 単語の途中で割れた名前`).toEqual([]);
+      expect(m.overflow, `${where}: 横にはみ出さない`).toBeLessThanOrEqual(0);
+      expect(m.cardOverflow, `${where}: 札が画面からはみ出さない`).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
 test.describe('checkin の札の並びと行', () => {
   test('Given 1・2・3・6・12・20 人 / When 幅 320〜1920 で開く / Then 1 行目の席の数は main と同じで、左右の空きが等しく、人数の行は席の並びの中央にある（右の空きと中央のずれが出ない・#9・#28）', async ({ page, openPeer }) => {
     test.setTimeout(480_000);

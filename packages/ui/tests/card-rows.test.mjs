@@ -103,11 +103,21 @@ test('Given landing の道具の札 / When 幅の段の外の規則を読む / T
   assert.equal(ruleDecls(list, '.hand li').get('container-type'), 'inline-size');
 });
 
-test('Given landing の道具の札 / When 札の幅が 16rem に満たない（文字を大きくした 320px など）/ Then 絵を上に回して文字の列に全幅を渡す（#21）', () => {
-  const list = rules(mediaBlocks(LANDING, '@container (width < 16rem)'));
+test('Given landing の道具の札 / When 札の幅が 18rem に満たない（文字を大きくした 320px など）/ Then 絵を上に回して文字の列に全幅を渡す（#21）', () => {
+  const list = rules(mediaBlocks(LANDING, '@container (width < 18rem)'));
   assert.equal(ruleDecls(list, '.tool-card').get('grid-template-columns'), 'minmax(0, 1fr)');
   assert.equal(ruleDecls(list, '.tool-mark').get('grid-row'), 'auto');
   assert.equal(ruleDecls(list, '.tool-name, .tool-summary').get('grid-column'), '1');
+});
+
+test('Given landing の道具の札 / When 40rem 以上の幅の段で札の幅が 18.5rem に満たない（区画が半分の幅の 640〜722px）/ Then 同じく絵を上に回す（横長のままだと一行説明が折れる・#270）', () => {
+  // 絵が 3.6rem に戻る 40rem 以上では、一行説明と名前が 1 行に収まる最小の札の幅は 18.5rem。16rem のままだと 16〜18.3rem の札が横長で字が折れる
+  const wide = mediaBlocks(LANDING, '@media (width >= 40rem)');
+  const list = rules(mediaBlocks(wide, '@container (width < 18.5rem)'));
+  assert.equal(ruleDecls(list, '.tool-card').get('grid-template-columns'), 'minmax(0, 1fr)');
+  assert.equal(ruleDecls(list, '.tool-mark').get('grid-row'), 'auto');
+  assert.equal(ruleDecls(list, '.tool-name, .tool-summary').get('grid-column'), '1');
+  assert.doesNotMatch(LANDING, /@container \(width < 16rem\)/);
 });
 
 test('Given landing の道具の札の並び / When 札の列の規則を読む / Then 区画の中の札は 1 列で、札の列を増やす規則（@container table-zone の 2 列・3 列）は置かない（#684・#739）', () => {
@@ -133,14 +143,16 @@ test('Given landing の区画 / When 規則を読む / Then .table-zone は cont
   // 40rem 以上: 2 つの段に流し、区画は段をまたがない。段の高さは釣り合う（格子だと段の高い方に行が揃い、640px で 850px を越える）
   const mid = rules(mediaBlocks(TABLE, '@media (width >= 40rem)'));
   assert.equal(ruleDecls(mid, '.table-zones').get('display'), 'block');
-  assert.equal(ruleDecls(mid, '.table-zones').get('columns'), '2');
+  // 段の最小の幅は rem で持つ（文字を大きくすると rem が伸び、段が足りなければ 1 つの段になる）。`columns: 2` だけだと文字 200% の 640px で段が 8rem になる
+  assert.equal(ruleDecls(mid, '.table-zones').get('columns'), '2 15rem');
   assert.equal(ruleDecls(mid, '.table-zones').get('column-gap'), 'var(--space-5)');
   assert.equal(ruleDecls(mid, '.table-zone').get('break-inside'), 'avoid');
   // 64rem 以上: 2 × 2 の格子（段の指定は外す）
   const wide = rules(mediaBlocks(TABLE, '@media (width >= 64rem)'));
   assert.equal(ruleDecls(wide, '.table-zones').get('display'), 'grid');
   assert.equal(ruleDecls(wide, '.table-zones').get('columns'), 'auto');
-  assert.equal(ruleDecls(wide, '.table-zones').get('grid-template-columns'), 'repeat(2, minmax(0, 1fr))');
+  // 1 列の幅は 24rem 以上（足りなければ 1 列）・半分を下限に含めるので 3 列にならない
+  assert.equal(ruleDecls(wide, '.table-zones').get('grid-template-columns'), 'repeat(auto-fit, minmax(max(24rem, calc((100% - var(--space-5)) / 2)), 1fr))');
   assert.equal(ruleDecls(wide, '.table-zone').get('margin-block-end'), '0');
 });
 
@@ -159,7 +171,7 @@ test('Given landing の札の下 / When 規則を読む / Then 参加者と招�
   assert.equal(base.get('grid-template-columns'), 'minmax(0, 1fr)');
   // 高さを揃える（既定の stretch）。`align-items: start` を戻すと、下に続く全幅の行の上で 2 枚の下端がずれる
   assert.equal(base.has('align-items'), false);
-  const wide = rules(mediaBlock(LANDING, '@media (width >= 40rem)'));
+  const wide = rules(mediaBlocks(LANDING, '@media (width >= 40rem)'));
   assert.equal(ruleDecls(wide, '.hub-room').get('grid-template-columns'), 'repeat(2, minmax(0, 1fr))');
   assert.equal(ruleDecls(wide, '.hub-passphrase').get('grid-column'), '1 / -1');
 });

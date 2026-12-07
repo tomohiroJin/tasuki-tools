@@ -57,7 +57,7 @@
   （40rem 未満は区画が 1 つの段で、中身は 36.7rem まで）。使われない規則は残さない。
   **枚数ごとの決め打ち（`nth-child(5)` など）をここに書かない** —— 札を足すたびに並びが崩れる。
   札の幅の下限 18.5rem は、一行説明（最長 13 字・`--font-size-xs`）が 1 行に収まる幅（絵・左右の余白・列の間を引いた文字の列が 169px 以上）。
-  札の幅が 16rem を割るとき（文字を大きくした 320px など・2 つの段の 640px）は、絵を上に回して文字の列に全幅を渡す（下の `@container (width < 16rem)`）。
+  札の幅が 18.5rem を割るとき（文字を大きくした 320px・2 つの段の 640〜740px）は、絵を上に回して文字の列に全幅を渡す（下の `@container (width < 18rem)`）。
   縦長の実物大の扇（4 列・両端を傾ける）は、区画に分けると 1 つの区画の幅が足りないのでやめた（#739）。
 */
 .hand {
@@ -144,9 +144,9 @@
   text-wrap: pretty;
 }
 
-/* 札の幅が 16rem に満たないとき（文字を大きくした 320px など）は、絵を上に回して文字の列に札の全幅を渡す。
-   16rem は、絵（3.6rem）・左右の余白・列の間を引いても、名前の列が 8rem 以上残る幅。容器は上の `.hand li` */
-@container (width < 16rem) {
+/* 札の幅が 18rem に満たないとき（文字を大きくした 320px など）は、絵を上に回して文字の列に札の全幅を渡す。
+   18rem は、320px（絵が 2.8rem に縮む幅）で一行説明（最長 13 字・`--font-size-xs`）と名前が横長のまま 1 行に収まる最小の幅。容器は上の `.hand li` */
+@container (width < 18rem) {
   .tool-card {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
@@ -158,6 +158,26 @@
   .tool-name,
   .tool-summary {
     grid-column: 1;
+  }
+}
+
+/* 40rem 以上は区画が 2 つの段に流れ、札の幅が 16〜18.3rem になる帯（640〜722px）がある。絵は 3.6rem に戻っているので、
+   一行説明と名前が横長のまま 1 行に収まる最小の幅は 18.5rem（文字の列が 169px 以上）。これ未満は絵を上に回す（#270 の後退を防ぐ）。
+   上の規則と同じ本体を、この幅の段にだけ 18.5rem で重ねる */
+@media (width >= 40rem) {
+  @container (width < 18.5rem) {
+    .tool-card {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      padding: var(--space-4);
+    }
+    .tool-mark {
+      grid-row: auto;
+    }
+    .tool-name,
+    .tool-summary {
+      grid-column: 1;
+    }
   }
 }
 

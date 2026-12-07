@@ -135,7 +135,7 @@ body::before {
 /*
   在席の人数（札の中の 1 行・「N 人がいます」）。字の色は面に合わせる: 札の中は象牙の札の上なので --coal-soft、
   小道具の中は卓の上の暗い面なので --ivory-dim（逆にするとコントラストが足りない）。
-  札の絵を上に回す幅（札の幅が 16rem 未満）では、名前・説明と同じく全幅を使う。容器は index.css の `.hand li`。
+  札の絵を上に回す幅（札の幅が 18rem 未満（40rem 以上の幅の段では 18.5rem 未満））では、名前・説明と同じく全幅を使う。容器は index.css の `.hand li`。
 */
 .tool-presence {
   grid-column: 2;
@@ -150,17 +150,31 @@ body::before {
   color: var(--ivory-dim);
 }
 
-@container (width < 16rem) {
+@container (width < 18rem) {
   .tool-presence {
     grid-column: 1;
   }
 }
 
-/* 40rem 以上は 2 つの段（列）に流す。段の高さは釣り合うように割られる（「始める・決める」と「進める・記録する」）。 */
+/* 40rem 以上の幅の段では 18.5rem（`index.css` の絵を上に回す境目と同じ） */
+@media (width >= 40rem) {
+  @container (width < 18.5rem) {
+    .tool-presence {
+      grid-column: 1;
+    }
+  }
+}
+
+/*
+  40rem 以上は 2 つの段（列）に流す。段の高さは釣り合うように割られる（「始める・決める」と「進める・記録する」）。
+  段の最小の幅は rem で持つ（`columns: 2 15rem`）。文字を大きくすると rem が伸びて、段が足りなくなれば自動で 1 つの段になる
+  （ビューポートの幅だけで決めると、文字 200% の 640px で段が 8rem になり、小道具や名前が潰れる）。
+  15rem は 100% の 640px（段が 15.9rem）を 2 つの段に保てる最大の値。
+*/
 @media (width >= 40rem) {
   .table-zones {
     display: block;
-    columns: 2;
+    columns: 2 15rem;
     column-gap: var(--space-5);
   }
   .table-zone {
@@ -174,7 +188,8 @@ body::before {
   .table-zones {
     display: grid;
     columns: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* 2 列。1 列の幅は 24rem 以上（足りなければ 1 列。文字を大きくした幅の保険）。半分を下限に含めるので 3 列にはならない */
+    grid-template-columns: repeat(auto-fit, minmax(max(24rem, calc((100% - var(--space-5)) / 2)), 1fr));
   }
   .table-zone {
     margin-block-end: 0;

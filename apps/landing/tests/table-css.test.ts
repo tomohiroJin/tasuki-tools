@@ -71,7 +71,7 @@ describe('レール・象嵌・縫い目（#739）', () => {
   it('Given 卓の左右の内側の余白 / When 同じ要素に当たる .hub-tools の規則を読む / Then 横の余白を 0 に上書きしない（宣言が書いてあっても、後ろの規則に負けて 0px だった・#739）', () => {
     // `.felt-table` と `.hub-tools` は同じ要素（RoomChoice の section）。`.hub-tools` は同じ詳細度で index.css が後ろなので、
     // ここが padding の短縮形や padding-inline / left / right を持つと、卓の左右の余白（40rem 以上で --space-4・64rem 以上で --space-5）が効かなくなる
-    for (const list of [rules(outsideMedia(indexCss)), ...['@media (width >= 40rem)', '@media (width < 40rem)'].map((head) => rules(mediaBlocks(indexCss, head)))]) {
+    for (const list of [rules(outsideMedia(indexCss)), ...['@media (width >= 40rem)', '@media (width >= 64rem)', '@media (width < 40rem)'].filter((head) => stripComments(indexCss).includes(head)).map((head) => rules(mediaBlocks(indexCss, head)))]) {
       for (const rule of list.filter((r) => r.selector === '.hub-tools')) {
         expect(rule.body, '.hub-tools は横の余白を決めない（縦は padding-block）').not.toMatch(/(?:^|[;\s])padding(?:-inline(?:-start|-end)?|-left|-right)?\s*:/);
       }
@@ -92,10 +92,10 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(base).not.toMatch(/grid-template-columns|columns:/);
     // 同じ頭の段は節ごとに分けて書いてあるので、全部つないで読む
     const mid = rules(mediaBlocks(tableCss, '@media (width >= 40rem)'));
-    expect(only(mid, '.table-zones')).toMatch(/columns:\s*2\s*;/);
+    expect(only(mid, '.table-zones')).toMatch(/columns:\s*2\s+15rem\s*;/);
     expect(only(mid, '.table-zone')).toMatch(/break-inside:\s*avoid\s*;/);
     const wide = rules(mediaBlocks(tableCss, '@media (width >= 64rem)'));
-    expect(only(wide, '.table-zones')).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*;/);
+    expect(only(wide, '.table-zones')).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(max\(24rem,/);
     expect(only(wide, '.table-zones')).toMatch(/columns:\s*auto\s*;/);
   });
 

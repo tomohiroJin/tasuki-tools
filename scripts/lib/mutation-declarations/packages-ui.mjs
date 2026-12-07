@@ -1044,4 +1044,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-rows.test.mjs"],
     note: RESERVED_4320_4379 + " " + "#739 のレビュー 1 回目（F2）。区画の見出しや札が段の境で割れて、別の段へ送られる。",
   },
+  {
+    id: 4346,
+    label: "40rem 以上の幅の段で、札を絵が上の形にする境目を 18.5rem から 16rem に戻す",
+    patch: "m4346-card-boundary-16rem.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 2 回目（G1）。644〜722px で区画が半分の幅になり、横長のままの札で名前・一行説明が 2 行に折れる（#270 の後退）。",
+  },
+  {
+    id: 4347,
+    label: "区画を 2 つの段に流す条件から、段の最小の幅（15rem）を外す（columns: 2）",
+    patch: "m4347-zone-columns-ignore-font-size.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 2 回目（G2）。文字 200% の 640px で段が 8rem になり、Dice の小道具が 1 字ずつ縦に並ぶ。",
+  },
+  {
+    id: 4348,
+    label: "64rem 以上の区画の格子を、1 列の最小幅（24rem）を持たない固定の 2 列にする",
+    patch: "m4348-zones-grid-fixed-two-columns.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 2 回目（G2）。文字 200% の 1024px 以上で区画が 2 列のままになり、中身が潰れる。",
+  },
 ];
