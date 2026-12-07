@@ -23,9 +23,9 @@ interface ToolSpec {
   /** 公開パス */
   readonly href: string;
   /** 札の中央に出る意匠 */
-  readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars";
+  readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot";
   /**
-   * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic）は持たない。
+   * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic・vote）は持たない。
    * 玄関の「記録を見る」が、持つ道具の道を `TOOLS` の順に並べる。**玄関は記録を読まない**（件数も出さない）。
    * #677 から、道具の名前と公開パスは `packages/web-kit/src/room/tool-destinations.ts` にも写しがある。道は玄関だけの項目なのでここに置く。
    */
@@ -93,6 +93,16 @@ export const TOOLS = [
     href: "/track/",
     mark: "bars",
     recordsView: "saved",
+  },
+  {
+    // 8 枚目（#573）。投票は揮発で、端末にも残さないので recordsView を持たない（設計 §2・§3 の 7）。
+    // 説明は設計 §4.7 の「問いを立てて」の「立」が書体の base 層に無いので、「問いを出して」と言い換えた。
+    id: "vote",
+    pip: "投票",
+    name: "Quick Vote",
+    summary: "その場で問いを出して票を集める",
+    href: "/vote/",
+    mark: "ballot",
   },
 ] as const satisfies readonly ToolSpec[];
 

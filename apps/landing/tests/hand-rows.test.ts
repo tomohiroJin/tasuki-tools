@@ -2,12 +2,13 @@
  * 道具の札の段の割り方（#684）。
  *
  * 札が 7 枚になって、3 列の並びが 3 + 3 + 1 に崩れた。段ごとの枚数の差を 1 枚以内に収め、
- * 枚数ごとの決め打ちを置かない（札を足す・減らすたびに CSS を直さない）。
+ * 枚数ごとの決め打ちを置かない（札を足す・減らすたびに CSS を直さない）。8 枚目（投票・#573）を足しても割り方は変えない。
  *
  * @requirements #684
  */
 import { describe, expect, it } from 'vitest';
 import { balancedRows, handPlacements } from '../src/hand-rows.js';
+import { TOOLS } from '../src/tools.js';
 
 describe('札を段に割る', () => {
   it.each([
@@ -54,6 +55,18 @@ describe('札ごとの置き場所', () => {
     const p = handPlacements(7);
     expect(p.map((x) => x.start3)).toEqual([1, null, null, 2, null, 2, null]);
     expect(p.map((x) => x.start2)).toEqual([1, null, 1, null, 1, null, 2]);
+  });
+
+  it('Given 玄関の札（TOOLS・8 枚。#573 で投票を足した） / When 置き場所を出す / Then 4 列は 4 + 4、3 列は 3 + 3 + 2、2 列は 2 + 2 + 2 + 2 で、短い段だけ中央へ寄る', () => {
+    expect(TOOLS).toHaveLength(8);
+    const p = handPlacements(TOOLS.length);
+    expect(balancedRows(TOOLS.length, 4)).toEqual([4, 4]);
+    expect(balancedRows(TOOLS.length, 3)).toEqual([3, 3, 2]);
+    expect(balancedRows(TOOLS.length, 2)).toEqual([2, 2, 2, 2]);
+    expect(p.map((x) => x.start4)).toEqual([1, null, null, null, 1, null, null, null]);
+    expect(p.map((x) => x.edge4)).toEqual(['start', null, null, 'end', 'start', null, null, 'end']);
+    expect(p.map((x) => x.start3)).toEqual([1, null, null, 1, null, null, 2, null]);
+    expect(p.map((x) => x.start2)).toEqual([1, null, 1, null, 1, null, 1, null]);
   });
 
   it('Given 1 段に 1 枚だけの段 / When 置き場所を出す / Then その札は傾けない（両端の印を付けない）', () => {
