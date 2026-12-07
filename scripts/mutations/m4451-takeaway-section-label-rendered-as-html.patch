@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
+index 65901bcf..87519b93 100644
+--- a/apps/landing/src/screens/TakeawayPanel.tsx
++++ b/apps/landing/src/screens/TakeawayPanel.tsx
+@@ -90,7 +90,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
+             {sections.map((s) => (
+               <li key={`${s.tool}/${s.slot}`} className="hub-takeaway-item">
+                 <span className="hub-takeaway-tool">{toolNameOf(s.tool) ?? s.tool}</span>
+-                <span className="hub-takeaway-label">{sectionLabel(s, toolNameOf)}</span>
++                <span className="hub-takeaway-label" dangerouslySetInnerHTML={{ __html: sectionLabel(s, toolNameOf) }} />
+                 <span className="hub-takeaway-time ui-note">{formatDateTime(s.putAt, tzOffsetMin()).slice(11)}</span>
+                 <button type="button" className="ui-button ui-button--quiet" onClick={() => remove(s.tool, s.slot)}>
+                   {TAKEAWAY_PANEL_TEXT.remove}

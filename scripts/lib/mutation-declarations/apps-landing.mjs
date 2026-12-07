@@ -12,6 +12,7 @@ import {
   RESERVED_3830_3899,
   RESERVED_4010_4029,
   RESERVED_4230_4319,
+  RESERVED_4440_4459,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
 } from "./reservations.mjs";
@@ -942,5 +943,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/takeaway-panel.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。玄関の入力欄の字が 16px を割り、iOS で欄に触れると画面が拡大する（E2E の landing-design が落ちた）。",
+  },
+  {
+    id: 4451,
+    label: "持ち帰りの節の見出しを、文字でなく HTML として描く（dangerouslySetInnerHTML）",
+    patch: "m4451-takeaway-section-label-rendered-as-html.patch",
+    pkg: "apps/landing",
+    tests: ["tests/takeaway-panel.test.tsx"],
+    note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U3）。ADR 0040 決定 4 の MUST NOT（区画を Markdown・HTML として描かない）。道具の画面から来た文字列で、玄関のオリジンでスクリプトが走る（脅威 S4）。",
   },
 ];
