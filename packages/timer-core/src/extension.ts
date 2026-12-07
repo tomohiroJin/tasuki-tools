@@ -52,6 +52,22 @@ export interface ExtensionState {
   tally: readonly ExtensionTally[];
 }
 
+/**
+ * 完成記録の時間切れのルール（#742）。任意項目で、無い古い記録は「足した回数の行を出さない」。
+ * 方針と、足した回数・時間の合計、「交代を待つ」で過ぎた時間の合計を持つ。
+ */
+export interface ExtensionRecord {
+  policy: ExtensionPolicy;
+  /** 席ごとの足した回数。`CompletionRecord.members` と同じ順・同じ長さ */
+  counts: number[];
+  /** 足した回数の合計（輪から外れた人の分も入る） */
+  totalCount: number;
+  /** 足した秒の合計 */
+  totalSeconds: number;
+  /** 「交代を待つ」で過ぎた時間の合計（秒）。完成の時点の運転者の分も入る */
+  overtimeSeconds: number;
+}
+
 /** 設定の方針を引く。無ければ既定（自由に足す 1 分） */
 export function extensionPolicyOf(config: TimerConfig): ExtensionPolicy {
   return config.extension ?? DEFAULT_EXTENSION_POLICY;

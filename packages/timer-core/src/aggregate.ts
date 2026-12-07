@@ -4,7 +4,8 @@
  */
 
 import type { BreakPolicy } from "./break-policy.js";
-import type { ExtensionPolicy } from "./extension.js";
+import { DEFAULT_EXTENSION_POLICY } from "./extension.js";
+import type { ExtensionPolicy, ExtensionRecord, ExtensionState } from "./extension.js";
 
 /**
  * ローテーションの 1 席（#95 S4a・D6）。
@@ -132,6 +133,12 @@ interface SessionState {
    * v2.10 は休憩をルームの `onBreak` に持ち、時計を止めずに食い違った。
    */
   break: BreakState;
+  /**
+   * 時間切れのルールと、この番・席ごとの足した回数（#742）。休憩と同じく集約に置く（ADR 0012 決定 1）。
+   * **必須にする**（`randomRotation` と同じ。写し忘れを型で止める）。方針は設定 `TimerConfig.extension` の写しで、
+   * 作成・`ConfigSet`・`SessionReset` だけが書く。
+   */
+  extension: ExtensionState;
 }
 
 /**
@@ -273,6 +280,8 @@ export interface CompletionRecord {
   driverCounts?: number[];
   /** ローテーションが一巡した回数（totalSwitches / rotation 長）。任意。 */
   rounds?: number;
+  /** 時間切れのルールと足した回数・時間（#742）。旧記録には無いので任意。 */
+  extension?: ExtensionRecord;
 }
 
 // ─── 導出関数 ───────────────────────────────────────────────────────────────
@@ -322,7 +331,7 @@ export function elapsedMs(
  * 呼び出し側が「誰が輪に並ぶか」を席として渡す（D6b・#95 S4a）。
  */
 export function initialAggregate(config: TimerConfig, rotation: readonly RotationEntry[]): Aggregate {
-  const agg = initialAggregateInSeconds(config.intervalMinutes * 60, rotation);
+  const agg = initialAggregateInSeconds(config.intervalMinutes * 60, rotation, config.extension);
   if (config.rotationMode !== "random") return agg;
   // 作成の時点では乱数を受けない（`room.create` は decide を通らない）。引く順は空で始め、開始（START）で作る。
   return { ...agg, session: { ...agg.session, randomRotation: freshRandomRotation(agg.session, undefined) } };
@@ -334,7 +343,11 @@ export function initialAggregate(config: TimerConfig, rotation: readonly Rotatio
  *
  * **パッケージの内側だけで使う**（`index.ts` に出さない）。
  */
-export function initialAggregateInSeconds(intervalSeconds: number, rotation: readonly RotationEntry[]): Aggregate {
+export function initialAggregateInSeconds(
+  intervalSeconds: number,
+  rotation: readonly RotationEntry[],
+  extension: ExtensionPolicy = DEFAULT_EXTENSION_POLICY,
+): Aggregate {
   return {
     session: {
       rotation: [...rotation],
@@ -345,6 +358,7 @@ export function initialAggregateInSeconds(intervalSeconds: number, rotation: rea
       previousDriverId: null,
       randomRotation: null,
       break: INITIAL_BREAK_STATE,
+      extension: { policy: extension, usedThisTurn: 0, secondsThisTurn: 0, tally: [] },
     },
     clock: {
       running: false,

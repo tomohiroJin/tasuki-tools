@@ -361,6 +361,17 @@ const CompletionRecordSchema = v.object({
   completedAt: v.number(),
   driverCounts: v.optional(v.array(v.pipe(v.number(), v.integer(), v.minValue(0)))),
   rounds: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  // #742: 時間切れのルールと足した回数・時間。任意（古い記録・古いサーバーの記録には無い）。
+  // `counts` は `members` と同じ順・同じ長さのはずだが、長さは境界で縛らない（1 件の欠陥で snapshot 全体を落とさない・#276 D2）。
+  extension: v.optional(
+    v.object({
+      policy: ExtensionPolicySchema,
+      counts: v.array(v.pipe(v.number(), v.integer(), v.minValue(0))),
+      totalCount: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalSeconds: v.pipe(v.number(), v.minValue(0)),
+      overtimeSeconds: v.pipe(v.number(), v.minValue(0)),
+    }),
+  ),
 });
 
 export const RoomSchema = v.object({

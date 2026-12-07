@@ -758,4 +758,40 @@ describe("時間切れのルールの wire（#742）", () => {
 
     expect(r.success && "overtimeSecondsAtAnchor" in r.output.clock).toBe(false);
   });
+
+  describe("完成記録の extension", () => {
+    const record = (overrides: Record<string, unknown> = {}) => ({
+      id: "r1",
+      topicTitle: null,
+      elapsedSeconds: 60,
+      members: ["アリス", "ボブ"],
+      totalSwitches: 1,
+      completedAt: 1,
+      ...overrides,
+    });
+    const extension = { policy: limited, counts: [1, 0], totalCount: 1, totalSeconds: 120, overtimeSeconds: 0 };
+    const parse = (r: unknown) => v.safeParse(RoomSchema, { ...validRoom(), sessionRecords: [r] });
+
+    it("Given extension のある記録 / When 検証する / Then 通り、出力に残る", () => {
+      const r = parse(record({ extension }));
+
+      expect(r.success && r.output.sessionRecords[0]?.extension).toEqual(extension);
+    });
+
+    it("Given extension の無い古い記録 / When 検証する / Then 通り、項目は無いまま", () => {
+      const r = parse(record());
+
+      expect(r.success && r.output.sessionRecords[0] && "extension" in r.output.sessionRecords[0]).toBe(false);
+    });
+
+    it.each([
+      ["足した回数の合計が負", { ...extension, totalCount: -1 }],
+      ["足した秒の合計が負", { ...extension, totalSeconds: -1 }],
+      ["過ぎた時間の合計が負", { ...extension, overtimeSeconds: -0.5 }],
+      ["席ごとの回数が負", { ...extension, counts: [-1, 0] }],
+      ["方針の長さが範囲の外", { ...extension, policy: { kind: "free", minutes: 9, perTurn: 1 } }],
+    ])("Given %s / When 検証する / Then 落ちる", (_label, bad) => {
+      expect(parse(record({ extension: bad })).success).toBe(false);
+    });
+  });
 });

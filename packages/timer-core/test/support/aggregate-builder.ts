@@ -19,6 +19,7 @@ import { initialAggregate } from "../../src/aggregate.js";
 import { evolve } from "../../src/evolve.js";
 import { rotationEntryId } from "../../src/aggregate.js";
 import type { Aggregate, IntervalMinutes, RotationEntry, TimerConfig } from "../../src/aggregate.js";
+import type { ExtensionPolicy } from "../../src/extension.js";
 
 /** 参加者IDの並びを「名簿を指す席」の並びへ写す（#95 S4a）。 */
 export function memberSeats(...ids: string[]): RotationEntry[] {
@@ -65,6 +66,7 @@ class AggregateBuilder {
   private clockState: ClockState = "initial";
   private anchor: number = NOW;
   private random: { order: string[]; drove: string[] | undefined } | undefined = undefined;
+  private extension: ExtensionPolicy | undefined = undefined;
 
   /** ローテーション順の参加者ID配列を設定する（D6b: 表示名一覧ではなくIDの配列）。
    *  #95 S4a で rotation は席の配列になったが、ここは ID で受けて席へ写す。 */
@@ -113,6 +115,12 @@ class AggregateBuilder {
     return this;
   }
 
+  /** 時間切れのルール（#742）を設定する。既定は「自由に足す（1 分）」。 */
+  withExtension(policy: ExtensionPolicy): this {
+    this.extension = policy;
+    return this;
+  }
+
   /** アンカー時刻（SessionStarted/SessionPaused の now）を設定する。既定は NOW。 */
   at(now: number): this {
     this.anchor = now;
@@ -132,6 +140,7 @@ class AggregateBuilder {
 
     const config: TimerConfig = {
       intervalMinutes: this.intervalMinutes,
+      ...(this.extension !== undefined && { extension: this.extension }),
     };
 
     let agg = initialAggregate(config, seats);

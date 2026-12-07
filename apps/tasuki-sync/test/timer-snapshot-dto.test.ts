@@ -14,7 +14,7 @@ import * as v from "valibot";
 import { RoomSchema } from "@tasuki/timer-core/schemas";
 import type { Room as MembershipRoom } from "@tasuki/room-core";
 import { buildTimerSnapshotRoom } from "../src/application/timer-snapshot-dto";
-import type { TimerState } from "@tasuki/timer-core";
+import { initialAggregate, type TimerState } from "@tasuki/timer-core";
 import { INITIAL_BREAK_STATE } from "@tasuki/timer-core/aggregate";
 import { TOOL_TIMER } from "../src/application/tool-id.js";
 import { TOOL_HUB } from "../src/application/tool-id.js";
@@ -49,6 +49,7 @@ const timer: TimerState = {
     previousDriverId: null,
     randomRotation: null,
     break: INITIAL_BREAK_STATE,
+    extension: initialAggregate({ intervalMinutes: 5 }, []).session.extension,
   },
   clock: {
     running: false,
