@@ -16,16 +16,13 @@ import {
   RESERVED_3230_3249,
   RESERVED_3120_3149,
   RESERVED_4230_4319,
+  RESERVED_3250_3269,
+  RESERVED_3252_3269,
+  RESERVED_4480_4579,
 } from "./reservations.mjs";
 
 const RESERVED_3520_3539 =
   "**対応表より後に足した変異。** 3520〜3539 は #706（うちわけの左の列が、状態の出入りで動かない）に割り当てた範囲。";
-
-const RESERVED_3250_3269 =
-  "**対応表より後に足した変異。** 3250〜3269 は #476 の第 2 段 D（映す画面・ミニ表示・時系列の帯）のレビューの直しに割り当てた範囲（3180〜3209 を使い切ったため）。";
-
-const RESERVED_3252_3269 =
-  "**対応表より後に足した変異。** 3252〜3269 は #476 の第 2 段 D（映す画面・ミニ表示・時系列の帯）の 2 回目のレビューの直しに割り当てた範囲。";
 
 export const PKG_MUTATIONS = [
   {
@@ -117,46 +114,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D3。押しても出ない窓の入口が残る（代わりの道を作らない決まりの破れ）。",
   },
   {
-    id: 3187,
-    label: "ミニ表示の対応の有無を、API を見ずに「対応」と答える",
-    patch: "m3187-track-mini-support-always-true.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/mini-window-platform.test.ts"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D3。非対応のブラウザで窓の入口が出る。",
-  },
-  {
-    id: 3188,
-    label: "非対応のブラウザで、window.open の別窓へ代える",
-    patch: "m3188-track-mini-fallback-window-open.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/mini-window-platform.test.ts"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D3。代わりの道を作らない決まりの破れ。",
-  },
-  {
-    id: 3189,
-    label: "利用者が窓を閉じても、描画先を手放さない",
-    patch: "m3189-track-mini-closed-window-kept.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/use-mini-window.test.tsx","tests/track-display.test.tsx"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D3。閉じた窓へ描き続け、もう一度開けない。",
-  },
-  {
-    id: 3190,
-    label: "画面を外しても、開いた小さな窓を閉じない",
-    patch: "m3190-track-mini-window-left-open-on-unmount.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/use-mini-window.test.tsx","tests/track-display.test.tsx"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D3。ルームを抜けた後も窓が残る。",
-  },
-  {
-    id: 3191,
-    label: "開いている小さな窓があっても、もう一度開こうとして重ねて頼む",
-    patch: "m3191-track-mini-reopen-opens-second-window.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/use-mini-window.test.tsx"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D3。窓が増える。",
-  },
-  {
     id: 3192,
     label: "ミニ表示の［休憩にする］が、休憩でなく作業の開始を送る",
     patch: "m3192-track-mini-break-sends-work.patch",
@@ -187,14 +144,6 @@ export const PKG_MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/track-display.test.tsx"],
     note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D4。表の行の頭の印と帯の色が対応しない。",
-  },
-  {
-    id: 3196,
-    label: "開いた小さな窓へ、元のページの見た目を写さない",
-    patch: "m3196-track-mini-styles-not-copied.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/use-mini-window.test.tsx"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D。D3。窓が素のまま（ボタンも文字も整わない）で出る。",
   },
   {
     id: 3197,
@@ -277,60 +226,12 @@ export const PKG_MUTATIONS = [
     note: RESERVED_3180_3209 + " " + "#476 第 2 段 D のレビューの直し。本体の［止める］と違い、選んだ分前から止まらない。",
   },
   {
-    id: 3207,
-    label: "ミニ表示を閉じるとき、窓の参照を手放さない",
-    patch: "m3207-track-mini-close-keeps-ref.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/use-mini-window.test.tsx"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D のレビューの直し。閉じ終わる前に「出す」を押すと、閉じかけの窓を前に出して空振りする。",
-  },
-  {
-    id: 3208,
-    label: "元の html の属性の変化（色の切り替え）を、開いた窓へ写し直さない",
-    patch: "m3208-track-mini-root-attrs-not-watched.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/use-mini-window.test.tsx"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D のレビューの直し。開いた後に色を切り替えても、窓だけ元の色のまま残る。",
-  },
-  {
-    id: 3209,
-    label: "窓の head に、開いたページの URL を指す base を置かない",
-    patch: "m3209-track-mini-css-url-not-absolutized.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/mini-window-copy.test.ts"],
-    note: RESERVED_3180_3209 + " " + "#476 第 2 段 D のレビューの直し。窓の基準 URL で読まれ、書体や画像が読めない。",
-  },
-  {
     id: 3250,
     label: "ミニ表示が、切断中であることを示さない",
     patch: "m3250-track-mini-offline-note-missing.patch",
     pkg: "apps/track-web",
     tests: ["tests/track-display.test.tsx"],
     note: RESERVED_3250_3269 + " " + "#476 第 2 段 D のレビューの直し。3 つのボタンが押せない理由が分からない。",
-  },
-  {
-    id: 3251,
-    label: "窓へ写す外部シートの link を、絶対 URL にしない",
-    patch: "m3251-track-mini-link-href-relative.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/mini-window-copy.test.ts"],
-    note: RESERVED_3250_3269 + " " + "#476 第 2 段 D のレビューの直し。相対の href が窓の基準 URL で読まれ、外部シートが読めない。",
-  },
-  {
-    id: 3252,
-    label: "窓へ写す規則の文字列を書き換える（data の値の中の入れ子の url(%23n) が壊れる）",
-    patch: "m3252-track-mini-css-rule-rewritten.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/mini-window-copy.test.ts"],
-    note: RESERVED_3252_3269 + " " + "#476 第 2 段 D の 2 回目のレビューの直し。body::after の mask-image が効かなくなる。",
-  },
-  {
-    id: 3253,
-    label: "古い窓の pagehide が、あとから開いた新しい窓の描画先も手放す",
-    patch: "m3253-track-mini-stale-pagehide-releases-new.patch",
-    pkg: "apps/track-web",
-    tests: ["tests/use-mini-window.test.tsx"],
-    note: RESERVED_3252_3269 + " " + "#476 第 2 段 D の 2 回目のレビューの直し。閉じてすぐ出すと、新しい窓が空になる。",
   },
   {
     id: 3254,
@@ -1115,5 +1016,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/site-footer-placement.test.ts"],
     note: RESERVED_4380_4439 + " " + "#738 の直し。映す画面は「押せる部品を置かない」画面（`a[href]` が 0 件）。CSS で隠すだけではリンクが DOM に残り、既存の E2E が赤になる。",
+  },
+  {
+    id: 4481,
+    label: "うちわけがミニ表示の窓へ渡す描画先のクラス名が、index.css の .track-mini-root と合わない",
+    patch: "m4481-track-mini-root-class-mismatch.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/track-display.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。窓の部品を web-kit へ移し、クラス名を道具が渡す形にした。合わないと窓の中の並び・大きさが整わない。",
   },
 ];

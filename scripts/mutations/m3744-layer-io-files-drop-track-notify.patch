@@ -1,11 +1,10 @@
 diff --git a/scripts/lib/layer-direction.mjs b/scripts/lib/layer-direction.mjs
-index 7388b03..9e085d3 100644
 --- a/scripts/lib/layer-direction.mjs
 +++ b/scripts/lib/layer-direction.mjs
-@@ -75,7 +75,6 @@ export const WEB_IO_FILES = new Set([
+@@ -79,7 +79,6 @@ export const WEB_IO_FILES = new Set([
+   "apps/landing/src/hub/recent-room-names-store.ts",
    "apps/track-web/src/platform/document-pip.ts",
    "apps/track-web/src/platform/download.ts",
-   "apps/track-web/src/platform/mini-window.ts",
 -  "apps/track-web/src/platform/notify.ts",
    "apps/track-web/src/storage/saved-store.ts",
    // 同じ調べで見つけた、端末の時間帯を読む 1 本（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は上にある）

@@ -23,7 +23,7 @@ import {
   type TrackView,
 } from '@tasuki/track-core';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, LoadingView, RoomGoneView, RoomJoiningView, useHubRedirect, usePrefersReducedMotion, RoomCallNotice } from '@tasuki/web-kit/room';
+import { ConnectionBanner, LoadingView, RoomGoneView, RoomJoiningView, useHubRedirect, useMiniWindow, usePrefersReducedMotion, RoomCallNotice } from '@tasuki/web-kit/room';
 import { MiniView } from '../components/MiniView';
 import { Notices } from '../components/Notices';
 import { NotifyToggle } from '../components/NotifyToggle';
@@ -35,7 +35,6 @@ import { TotalsPanel } from '../components/TotalsPanel';
 import { ViewTools } from '../components/ViewTools';
 import { CLOSE_BUTTON, FOOTNOTE, PAGE_HEADING, longRunningText } from '../copy';
 import { useAnnouncement } from '../hooks/use-announcement';
-import { useMiniWindow } from '../hooks/use-mini-window';
 import { useSaveToDevice } from '../hooks/use-saved-count';
 import { useLongRunningNotify } from '../hooks/use-long-running-notify';
 import { useNotifySetting } from '../hooks/use-notify-setting';
@@ -51,6 +50,8 @@ import { hubPathFor, redirectTo, savedPathFor } from '../router';
 import { awayPromptOf, isAwayPromptStillValid, nameOf, tabTitleOf, type AwayPrompt } from '../track-view';
 
 const MS_PER_MIN = 60_000;
+/** ミニ表示の窓の描画先のクラス名（窓の中の見た目は `index.css` の `.track-mini-root`） */
+const MINI_ROOT_CLASS = 'track-mini-root';
 
 export function TrackRoom({ roomCode }: { roomCode: string }) {
   const sync = useTrackSync(roomCode);
@@ -114,7 +115,7 @@ function RoomBody({ roomCode, view, sync }: { roomCode: string; view: TrackView;
   const [backMin, setBackMin] = useState<BackMinutes | null>(null);
   const tzOffsetMin = localTzOffsetMin();
   const canOperate = sync.joined;
-  const mini = useMiniWindow();
+  const mini = useMiniWindow({ rootClassName: MINI_ROOT_CLASS });
   const startButtonRef = useRef<HTMLButtonElement>(null);
   const focusStart = useCallback((): void => startButtonRef.current?.focus(), []);
 

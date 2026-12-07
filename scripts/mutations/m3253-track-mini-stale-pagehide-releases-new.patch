@@ -1,16 +1,18 @@
 # 変異 3253: track-mini-stale-pagehide-releases-new
 #
 # 検出を期待するテスト:
-#   - apps/track-web/tests/use-mini-window.test.tsx
+#   - packages/web-kit/tests/use-mini-window.test.tsx
 #
 # #476 古い窓の pagehide が、閉じてすぐ開いた新しい窓の描画先を外す（聞き手を外さず、窓の同一性も見ない）。
+#
+# #736 で `packages/web-kit` へ移した（番号はそのまま）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3253-*.patch
 # 復元: git apply -R scripts/mutations/m3253-*.patch
-diff --git a/apps/track-web/src/hooks/use-mini-window.ts b/apps/track-web/src/hooks/use-mini-window.ts
---- a/apps/track-web/src/hooks/use-mini-window.ts
-+++ b/apps/track-web/src/hooks/use-mini-window.ts
+diff --git a/packages/web-kit/src/room/use-mini-window.ts b/packages/web-kit/src/room/use-mini-window.ts
+--- a/packages/web-kit/src/room/use-mini-window.ts
++++ b/packages/web-kit/src/room/use-mini-window.ts
 @@ -34,7 +34,6 @@
  
    const release = useCallback((): void => {

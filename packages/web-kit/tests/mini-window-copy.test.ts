@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { copyRootAttributes, copyStylesInto, watchRootAttributes } from '../src/platform/mini-window';
+import { copyRootAttributes, copyStylesInto, watchRootAttributes } from '../src/device/index.js';
 
 afterEach(() => {
   document.documentElement.removeAttribute('data-theme');
