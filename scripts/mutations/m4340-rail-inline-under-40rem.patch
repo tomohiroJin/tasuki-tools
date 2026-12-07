@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index 0d783c79..4fa2bf54 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -69,7 +69,7 @@ body::before {
+   border-style: solid;
+   border-color: var(--table-rail);
+   border-block-width: var(--space-1);
+-  border-inline-width: 0;
++  border-inline-width: var(--space-3);
+   padding-inline: 0;
+ }
+ 

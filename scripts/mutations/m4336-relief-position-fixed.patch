@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index 0d783c79..c4ec9d2d 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -23,7 +23,7 @@
+ */
+ body::before {
+   content: "";
+-  position: absolute;
++  position: fixed;
+   inset: 0;
+   z-index: -1;
+   pointer-events: none;

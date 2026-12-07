@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index 0d783c79..fd2e7633 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -35,7 +35,7 @@ body::before {
+ /* 印刷・強制カラー・コントラストを上げる設定では、起伏を描かない（紙・システムの色・読みやすさを優先する） */
+ @media print {
+   body::before {
+-    display: none;
++    display: block;
+   }
+   .felt-table {
+     box-shadow: none;

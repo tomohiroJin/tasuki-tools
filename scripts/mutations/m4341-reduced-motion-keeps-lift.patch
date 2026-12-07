@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
+index ed2e1f0c..a4f9b60b 100644
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -717,6 +717,6 @@
+ @media (prefers-reduced-motion: reduce) {
+   .hand li .tool-card:hover,
+   .hand li .tool-card:focus-visible {
+-    transform: none;
++    transform: translateY(-8px);
+   }
+ }

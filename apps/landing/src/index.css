@@ -7,6 +7,7 @@
    ============================================================ */
 
 @import '@tasuki/ui';
+@import './table/table.css';
 
 /* 余白・色・角丸は共有トークンに合わせる。寸法はこの画面の配置を定める。 */
 
@@ -708,5 +709,14 @@
   .hand li .tool-card:hover,
   .hand li .tool-card:focus-visible {
     transform: translateY(-14px) rotate(0deg);
+  }
+}
+
+/* 動きを減らす設定では、札に手をかざしても持ち上げない（#739）。要素層（card.css）の `.card:hover` の持ち上げ・傾きも、
+   上の規則と同じ詳細度でここが後ろから上書きする。**ファイルの末尾に置く**（前に置くと上の規則に負ける） */
+@media (prefers-reduced-motion: reduce) {
+  .hand li .tool-card:hover,
+  .hand li .tool-card:focus-visible {
+    transform: none;
   }
 }
