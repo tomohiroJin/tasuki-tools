@@ -37,7 +37,16 @@ function fullText(page: Page): Locator {
 }
 
 function pending(page: Page, n: number): Locator {
-  return panel(page).getByRole('status').filter({ hasText: `まだ持ち帰っていないもの: ${n} 件` });
+  // 区画の件数の知らせは役割 `status` でなく `aria-live="polite"`（TakeawayPanel）
+  return panel(page).locator('[aria-live="polite"]').filter({ hasText: `まだ持ち帰っていないもの: ${n} 件` });
+}
+
+/**
+ * 「持ち帰りに入れる」の隣の知らせ。役割 `status` ではなく `aria-live="polite"` の要素（部品が役割を名乗らない）で、
+ * 入れた後の文言で引く。
+ */
+function storedNote(scope: Page | Locator): Locator {
+  return scope.locator('[aria-live="polite"]').filter({ hasText: STORED });
 }
 
 /** poker の見積もりの記録（1280 の脇）。 */
@@ -58,7 +67,7 @@ async function setItem(page: Page, item: string): Promise<void> {
 /** poker の記録を持ち帰りに入れ、入れた知らせが出るまで待つ。 */
 async function putPoker(poker: Page): Promise<void> {
   await pokerLog(poker).getByRole('button', PUT).click();
-  await expect(pokerLog(poker).getByRole('status').filter({ hasText: STORED })).toBeVisible();
+  await expect(storedNote(pokerLog(poker))).toBeVisible();
 }
 
 /** 参加用 URL を玄関で開いて名乗り、選択画面（箱の区画つき）に着く。 */
@@ -89,7 +98,7 @@ async function fillBox(page: Page, openPeer: OpenPeer, label: string, item?: str
   await handCard(page, '4').click();
   await handCard(b, '4').click();
   await page.getByRole('button', PUT).click();
-  await expect(page.getByRole('status').filter({ hasText: STORED })).toBeVisible();
+  await expect(storedNote(page)).toBeVisible();
 
   // poker: 1 人で投票して開き、記録を入れる（記録は既定で切れているので入れる）
   const poker = (await openPeer(`${label}-poker-c`)).page;
