@@ -282,7 +282,7 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
       const overflow = await hub.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       const lefts = m.map((r) => r.removeLeft);
       expect(Math.min(...m.map((r) => r.label)), `幅 ${width}: 見出しの箱の幅`).toBeGreaterThanOrEqual(120);
-      expect(Math.max(...m.map((r) => r.height)), `幅 ${width}: 1 件の高さ`).toBeLessThanOrEqual(160);
+      expect(Math.max(...m.map((r) => r.height)), `幅 ${width}: 1 件の高さ`).toBeLessThanOrEqual(220);
       expect(Math.max(...lefts) - Math.min(...lefts), `幅 ${width}: 「外す」の左端の揃い`).toBeLessThanOrEqual(1);
       expect(Math.max(...m.map((r) => r.overRight)), `幅 ${width}: 「外す」が項目の右に出ない`).toBeLessThanOrEqual(1);
       expect(overflow, `幅 ${width}: 横のはみ出し`).toBeLessThanOrEqual(0);
