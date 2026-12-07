@@ -67,11 +67,13 @@ describe('選択画面で参加 URL を配る', () => {
     // When: QR を開く。
     fireEvent.click(screen.getByRole('button', { name: 'QR コードを表示' }));
 
-    expect(await screen.findByRole('img', { name: '参加用 URL の QR コード' })).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));
+    // 本物の QR の生成（非同期）を待つ。既定の 1 秒では、混んだ CI で届かない回がある（PR #753 の CI で 1.75 秒）。
+    // 待ちの上限だけを延ばす（出たらすぐ進む。期待は変えない）
+    expect(await screen.findByRole('img', { name: '参加用 URL の QR コード' }, { timeout: 8000 })).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));
     expect(useInviteQr).toHaveBeenCalledWith(URL, true);
     fireEvent.click(screen.getByRole('button', { name: 'QR コードを閉じる' }));
     expect(screen.queryByRole('img')).toBeNull();
-  });
+  }, 10_000);
 
   it('Given QR 生成に失敗する / When QR 表示を選ぶ / Then URL の手動共有を案内する', async () => {
     // Given: 共有フックが生成失敗を返す。
