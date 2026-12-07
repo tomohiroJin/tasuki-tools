@@ -1,0 +1,26 @@
+/**
+ * 持ち帰りに入れる部品の文言（#741）は書体の常用の層（base）に収める（`packages/ui/README.md`）。
+ * 層に無い字を使うと 210KB の ext 層が読み込まれる。**「節」「玄関」「各」は層に無い**ので画面の文言に使わない。
+ *
+ * 案内の文（入れた後に「どこで見られるか」）も同じ表にある。道具の画面は玄関を「最初の画面」と呼ぶ（「玄関」は層に無い）。
+ */
+import { describe, expect, it } from 'vitest';
+import { outsideBase } from '@tasuki/test-css/font-base';
+import { TAKEAWAY_PUT_TEXT } from '../src/room/takeaway-put-button.js';
+
+describe('持ち帰りに入れる部品の文言は書体の常用の層に収まる', () => {
+  it('Given 部品の固定の文言 / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {
+    expect(outsideBase(Object.values(TAKEAWAY_PUT_TEXT))).toEqual([]);
+  });
+
+  it('Given 層に無いと実測した字 / When 文言に含まれるか見る / Then どの文言にも無い', () => {
+    const joined = Object.values(TAKEAWAY_PUT_TEXT).join('');
+    for (const ch of ['節', '玄', '各']) expect(joined).not.toContain(ch);
+    // 検査そのものが生きている（層に無い字を渡せば外れ字が返る）こと。
+    expect(outsideBase(['節玄各']).length).toBeGreaterThan(0);
+  });
+
+  it('Given 入れた後の文 / When 読む / Then どこで見られるかの案内が 1 文入っている', () => {
+    expect(TAKEAWAY_PUT_TEXT.stored).toBe('持ち帰りに入れました。最初の画面で見られます。');
+  });
+});

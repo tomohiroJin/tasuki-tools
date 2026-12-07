@@ -29,7 +29,9 @@ import {
   type SyncUrlLocation,
 } from '@tasuki/sync-client';
 import type { RoomCallView } from '../room/room-call-view.js';
+import type { TakeawayPort } from '../room/takeaway-view.js';
 import { useJoinRetry } from './use-join-retry.js';
+import { useTakeawayPut, type TakeawayReceiptView } from './use-takeaway-put.js';
 
 /** 抜けた理由（`planForJoinError` の `left`）。 */
 export type ToolRoomDeparture = Extract<JoinErrorPlan, { kind: 'left' }>['reason'];
@@ -64,6 +66,15 @@ export interface ToolRoomSyncOptions<Frame, Call extends RoomCallView = RoomCall
   readonly parse: (raw: string) => Frame | null;
   /** 契約に合ったフレーム。`room.joined` と `error` は `handlers` へ戻す。 */
   readonly onFrame: (frame: Frame, handlers: ToolRoomFrameHandlers) => void;
+  /**
+   * 持ち帰りに入れる口（#741）。無ければ持たない（`takeaway.put` は送らない）。
+   * 命令の組み立て（room-core の `takeawayPutCommand`）と受け取りの見分け（`takeaway.receipt`）は道具の純粋な層が持つ
+   * （web-kit は wire を読まない）。受け取りは道具の `parse` より先に見分ける（呼びかけと同じ）。
+   */
+  readonly takeaway?: {
+    readonly encode: (slot: string, markdown: string) => Record<string, unknown> | null;
+    readonly parseReceipt: (raw: string) => TakeawayReceiptView | null;
+  };
   readonly texts: {
     /** サーバーの文が空のときに見せる文。 */
     readonly defaultError: string;
@@ -100,6 +111,8 @@ export interface ToolRoomSync<Call extends RoomCallView = RoomCallView> {
   readonly call: Call | null;
   /** 呼びかけの知らせを閉じる。 */
   dismissCall(): void;
+  /** 持ち帰りに入れる口（#741。`takeaway` の option が無い道具では押しても `too-large` になる）。 */
+  readonly takeaway: TakeawayPort;
   clearError(): void;
   /** コマンドを送る（送る前に操作の失敗の知らせを下ろす）。 */
   send(command: Record<string, unknown>): void;
@@ -121,10 +134,20 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
   const [selfId, setSelfId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [call, setCall] = useState<Call | null>(null);
+  const connRef = useRef<SyncConnection | null>(null);
+
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const encodeTakeaway = useCallback(
+    (slot: string, markdown: string) => optionsRef.current.takeaway?.encode(slot, markdown) ?? null,
+    [],
+  );
+  const sendIfOpen = useCallback((payload: Record<string, unknown>) => connRef.current?.sendIfOpen(payload) ?? false, []);
+  const takeawayPut = useTakeawayPut({ sendIfOpen, encode: encodeTakeaway });
+  const { onReceipt: onTakeawayReceipt, onClosed: onTakeawayClosed } = takeawayPut;
 
   const retry = useJoinRetry({ waiting: options.texts.retryWaiting, exhausted: options.texts.retryExhausted });
   const { rateLimited, cancel: cancelRetry, reset: resetRetry } = retry;
-  const connRef = useRef<SyncConnection | null>(null);
   /**
    * `sendJoin` で送った直近の名前（玄関の `use-hub-sync.ts` の `lastJoinRef` と同じ考え方）。
    *
@@ -132,9 +155,6 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
    * 捨てていた場合に空の名前を拾ってしまう。**送った時点の名前をここに残し、それで保存する。**
    */
   const lastJoinRef = useRef<string | null>(null);
-  // 解析とフレームの扱いは毎回の描画で新しい関数になりうる。接続を張り直さないよう、最新を ref で読む。
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
 
   useEffect(() => {
     // ルームが変わったら、前のルームの呼びかけの知らせは消す（新しいルームの「移る」として残さない・#677 の /code-review）
@@ -229,6 +249,12 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
         setCall(roomCall);
         return;
       }
+      // 持ち帰りの受け取り（#741）も同じ扱い（道具の `parse` に渡さず、同期の告知も変えない）。
+      const receipt = optionsRef.current.takeaway?.parseReceipt(raw) ?? null;
+      if (receipt !== null) {
+        onTakeawayReceipt(receipt);
+        return;
+      }
       const frame = optionsRef.current.parse(raw);
       if (frame === null) {
         // 境界検証に落ちたフレームは画面へ渡さない（原則 IV）。**捨てたことは必ず伝える**（#212）。
@@ -253,6 +279,7 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
         // 再接続で `onReconnected` の分と合わせて 2 通流れる（2 通目はサーバーが拒み、
         // 「コマンドの形式が不正です」が出る）。入り直しは `onReconnected` が 1 回だけ行う。
         cancelRetry();
+        onTakeawayClosed();
         setStatus('closed');
         setFailedAttempts((n) => n + 1);
         // 新しい接続はサーバー側で未参加から始まる。捨てたフレームの告知も前の接続のもの。
@@ -273,7 +300,7 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
       conn.dispose();
       connRef.current = null;
     };
-  }, [roomCode, rateLimited, cancelRetry, resetRetry]);
+  }, [roomCode, rateLimited, cancelRetry, resetRetry, onTakeawayReceipt, onTakeawayClosed]);
 
   const clearError = useCallback(() => setError(null), []);
   const dismissCall = useCallback(() => setCall(null), []);
@@ -299,9 +326,10 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
       retryNotice: retry.notice,
       call,
       dismissCall,
+      takeaway: takeawayPut.port,
       clearError,
       send,
     }),
-    [status, everConnected, failedAttempts, syncStale, joined, gone, needsHub, departed, roomCode, selfId, error, retry.notice, call, dismissCall, clearError, send],
+    [takeawayPut.port, status, everConnected, failedAttempts, syncStale, joined, gone, needsHub, departed, roomCode, selfId, error, retry.notice, call, dismissCall, clearError, send],
   );
 }

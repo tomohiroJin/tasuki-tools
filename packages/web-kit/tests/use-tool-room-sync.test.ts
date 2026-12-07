@@ -319,3 +319,68 @@ describe('useToolRoomSync の呼びかけの知らせ（#677）', () => {
     expect(hook.result.current.call).toBeNull();
   });
 });
+
+describe('useToolRoomSync の持ち帰り（#741）', () => {
+  const parseReceipt = (raw: string) => {
+    const v = JSON.parse(raw) as { type?: unknown; slot?: unknown; result?: unknown };
+    return v.type === 'takeaway.receipt' && typeof v.result === 'string'
+      ? { ...(typeof v.slot === 'string' ? { slot: v.slot } : {}), result: v.result }
+      : null;
+  };
+  function setupTakeaway() {
+    saveResumeIdentity(RESUME);
+    const states: number[] = [];
+    const hook = renderHook(() =>
+      useToolRoomSync<Frame>({
+        roomCode: 'R1',
+        syncUrl: (location) => `ws://${location.host}/ws?tool=x`,
+        parseCall,
+        parse: (raw) => {
+          const value = JSON.parse(raw) as { type?: unknown };
+          return typeof value.type === 'string' ? (value as Frame) : null;
+        },
+        onFrame: (frame, handlers) => {
+          if (frame.type === 'state') states.push(frame.value);
+          if (frame.type === 'room.joined') handlers.joined(frame);
+        },
+        takeaway: { encode: (slot, markdown) => ({ command: 'takeaway.put', slot, markdown }), parseReceipt },
+        texts: TEXTS,
+      }),
+    );
+    act(() => latestSocket().open());
+    return { hook, states };
+  }
+
+  it('Given 開いた接続 / When put して受け取りが届く / Then sending から stored になり、道具の parse には渡らない', () => {
+    const { hook, states } = setupTakeaway();
+    act(() => hook.result.current.takeaway.put('log', 'abc'));
+    expect(latestSocket().sentJson().at(-1)).toEqual({ command: 'takeaway.put', slot: 'log', markdown: 'abc' });
+    expect(hook.result.current.takeaway.statusOf('log')).toBe('sending');
+
+    act(() => latestSocket().deliver({ type: 'takeaway.receipt', slot: 'log', result: 'stored' }));
+
+    expect(hook.result.current.takeaway.statusOf('log')).toBe('stored');
+    expect(hook.result.current.syncStale).toBe(false);
+    expect(states).toEqual([]);
+  });
+
+  it('Given 返事を待っている / When 接続が閉じる / Then failed になる', () => {
+    const { hook } = setupTakeaway();
+    act(() => hook.result.current.takeaway.put('log', 'abc'));
+
+    act(() => latestSocket().drop());
+
+    expect(hook.result.current.takeaway.statusOf('log')).toBe('failed');
+  });
+
+  it('Given 接続が閉じている / When put する / Then 溜めずに failed になる', () => {
+    const { hook } = setupTakeaway();
+    act(() => latestSocket().drop());
+    const before = latestSocket().sentJson().length;
+
+    act(() => hook.result.current.takeaway.put('log', 'abc'));
+
+    expect(hook.result.current.takeaway.statusOf('log')).toBe('failed');
+    expect(latestSocket().sentJson().length).toBe(before);
+  });
+});
