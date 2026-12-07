@@ -67,7 +67,8 @@ describe('お題の持ち帰り', () => {
     enterWith({ ...IDLE_STATE, topic: TOPIC });
     fireEvent.click(screen.getByRole('button', PUT));
     act(() => latestSocket().deliver({ type: 'takeaway.receipt', slot: 'topic', result: 'stored' }));
-    expect(screen.getByText(/持ち帰りに入れました/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();
+    expect(screen.getByText('持ち帰りに入れました。最初の画面で見られます。')).toBeTruthy();
     expect(warn).not.toHaveBeenCalled();
   });
 });

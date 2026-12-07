@@ -63,7 +63,8 @@ describe('うちわけの持ち帰り', () => {
     renderRoom(stoppedTrack());
     fireEvent.click(screen.getByRole('button', PUT));
     act(() => latestSocket().deliver({ type: 'takeaway.receipt', slot: 'breakdown', result: 'stored' }));
-    expect(screen.getByText(/持ち帰りに入れました/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();
+    expect(screen.getByText('持ち帰りに入れました。最初の画面で見られます。')).toBeTruthy();
     expect(warn).not.toHaveBeenCalled();
   });
 });

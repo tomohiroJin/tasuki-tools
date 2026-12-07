@@ -1,9 +1,12 @@
 /** 持ち帰りに入れるボタン（#741）。文言は手で書く（実装の定数を引かない）。 */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TakeawayPutButton, type TakeawayPort, type TakeawayPutStatus } from '../src/room/index.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function port(status: TakeawayPutStatus) {
   const put = vi.fn();
@@ -11,11 +14,34 @@ function port(status: TakeawayPutStatus) {
   return { p, put };
 }
 
-/** 知らせの要素（読み上げの領域）。役割 `status` ではなく `aria-live` で引く。 */
+/** 状態を後から替えられる口（押しても状態が変わらない「失敗が続く」ような場面を作る）。 */
+function mutablePort(first: TakeawayPutStatus) {
+  const state = { status: first };
+  const put = vi.fn();
+  const p: TakeawayPort = { put, statusOf: () => state.status };
+  return { p, put, state };
+}
+
+/** 読み上げの領域。役割 `status` ではなく `aria-live` で引く。 */
 const liveNote = (container: HTMLElement): HTMLElement => container.querySelector<HTMLElement>('[aria-live="polite"]')!;
 
+/** 部品の根の中で「流れに入る」要素（絶対配置で隠したものを除く）の並び。 */
+function flowShape(container: HTMLElement): string[] {
+  const out: string[] = [];
+  const walk = (el: Element, depth: number): void => {
+    for (const child of Array.from(el.children)) {
+      if (child.classList.contains('ui-visually-hidden')) continue;
+      out.push(`${depth}:${child.tagName}`);
+      // 結果の字の中（セル）は、状態によらず同じ数で並ぶ。
+      walk(child, depth + 1);
+    }
+  };
+  walk(container, 0);
+  return out;
+}
+
 describe('TakeawayPutButton', () => {
-  it('Given idle / When 押す / Then 枠と Markdown をそのまま渡し、知らせは空', () => {
+  it('Given idle / When 押す / Then 枠と Markdown をそのまま渡し、読み上げの領域は空', () => {
     const { p, put } = port('idle');
     const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="# 題" />);
     fireEvent.click(screen.getByRole('button', { name: '持ち帰りに入れる' }));
@@ -23,23 +49,60 @@ describe('TakeawayPutButton', () => {
     expect(liveNote(container).textContent).toBe('');
   });
 
-  it('Given どの状態でも / When 描く / Then 役割 status を名乗らず、読み上げの領域は先に在る（既存の画面の「status は 1 つ」を崩さない）', () => {
-    for (const status of ['idle', 'sending', 'stored', 'failed'] as const) {
+  it('Given どの状態でも / When 描く / Then 役割 status・alert を名乗らない（既存の画面の「status は 1 つ」を崩さない）', () => {
+    for (const status of ['idle', 'sending', 'stored', 'too-large', 'full', 'too-soon', 'failed'] as const) {
       const { p } = port(status);
       const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
       expect(screen.queryAllByRole('status')).toEqual([]);
-      expect(container.querySelectorAll('[role="alert"]')).toHaveLength(0);
+      expect(container.querySelectorAll('[role="status"], [role="alert"]')).toHaveLength(0);
       expect(liveNote(container).getAttribute('aria-atomic')).toBe('true');
       cleanup();
     }
   });
 
-  it('Given 空の間と文のある間 / When 描く / Then 空の間は目に見えず（行の高さを変えない）、文があれば見える', () => {
-    const idle = render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
-    expect(liveNote(idle.container).classList.contains('ui-visually-hidden')).toBe(true);
-    cleanup();
-    const stored = render(<TakeawayPutButton port={port('stored').p} slot="log" markdown="x" />);
-    expect(liveNote(stored.container).classList.contains('ui-visually-hidden')).toBe(false);
+  it('Given 押す前・送信中・成功・失敗 / When 流れに入る要素を並べる / Then 数も並びも同じ（知らせを流れに出さない）', () => {
+    const shapes = (['idle', 'sending', 'stored', 'too-large', 'full', 'too-soon', 'failed'] as const).map((status) => {
+      const { container } = render(<TakeawayPutButton port={port(status).p} slot="log" markdown="x" />);
+      const shape = flowShape(container);
+      cleanup();
+      return shape;
+    });
+    for (const shape of shapes) expect(shape).toEqual(shapes[0]);
+    // 部品の根の直下は「ボタン」と「目に見えない読み上げの領域」の 2 つだけ。
+    const { container } = render(<TakeawayPutButton port={port('failed').p} slot="log" markdown="x" />);
+    expect(Array.from(container.children).map((c) => c.tagName)).toEqual(['BUTTON', 'P']);
+    expect(liveNote(container).classList.contains('ui-visually-hidden')).toBe(true);
+  });
+
+  it.each([
+    ['idle', '持ち帰りに入れる'],
+    ['sending', '入れています…'],
+    ['stored', '持ち帰りに入れました'],
+    ['too-large', '大きすぎます'],
+    ['full', 'いっぱいです'],
+    ['too-soon', '少し待ってください'],
+    ['failed', '入れられませんでした'],
+  ] as const)('Given %s / When 描く / Then ボタンの読み上げ名は見えている字と一致する', (status, label) => {
+    const { p } = port(status);
+    const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    expect(screen.getByRole('button', { name: label })).toBeTruthy();
+    const button = container.querySelector('button')!;
+    // 見えている字は 1 つだけ。残りは見えず・読まれない（幅だけを取る）。
+    const cells = Array.from(button.querySelectorAll<HTMLElement>('span > span'));
+    expect(cells).toHaveLength(7);
+    const visible = cells.filter((c) => c.style.visibility === 'visible');
+    expect(visible.map((c) => c.textContent)).toEqual([label]);
+    for (const c of cells.filter((x) => !visible.includes(x))) {
+      expect(c.style.visibility).toBe('hidden');
+      expect(c.getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+
+  it('Given すべての状態 / When 字を重ねる / Then 同じセルに置き、いちばん長い字で幅を取る', () => {
+    const { container } = render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    const cells = Array.from(container.querySelectorAll<HTMLElement>('button span > span'));
+    for (const c of cells) expect(c.style.gridArea).toBe('1 / 1');
+    expect(cells.map((c) => c.textContent)).toContain('入れられませんでした');
   });
 
   it('Given sending / When 描く / Then 押せない', () => {
@@ -55,14 +118,71 @@ describe('TakeawayPutButton', () => {
   });
 
   it.each([
+    ['sending', '入れています…'],
     ['stored', '持ち帰りに入れました。最初の画面で見られます。'],
     ['too-large', '大きすぎて入れられません。コピーで持ち帰ってください'],
     ['full', '持ち帰りがいっぱいです。最初の画面で外してから入れてください'],
     ['too-soon', '少し待ってから押してください'],
     ['failed', '入れられませんでした。もう一度押してください'],
-  ] as const)('Given %s / When 描く / Then 知らせの文', (status, text) => {
+  ] as const)('Given %s / When 描く / Then 詳しい文は目に見えない読み上げの領域に入る', (status, text) => {
     const { p } = port(status);
     const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
     expect(liveNote(container).textContent).toBe(text);
+    expect(liveNote(container).classList.contains('ui-visually-hidden')).toBe(true);
+  });
+
+  it('Given 失敗のまま押しても失敗が続く / When 2 回押す / Then 2 回目も読み上げが付け直され、ボタンの字も一度「入れています…」を経る', () => {
+    vi.useFakeTimers();
+    const { p, put, state } = mutablePort('failed');
+    const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    const before = liveNote(container).firstElementChild;
+    expect(before?.textContent).toBe('入れられませんでした。もう一度押してください');
+    fireEvent.click(screen.getByRole('button'));
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(state.status).toBe('failed');
+    const after = liveNote(container).firstElementChild;
+    expect(after?.textContent).toBe('入れられませんでした。もう一度押してください');
+    expect(after).not.toBe(before);
+    expect(screen.getByRole('button', { name: '入れています…' })).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByRole('button', { name: '入れられませんでした' })).toBeTruthy();
+    const mid = liveNote(container).firstElementChild;
+    fireEvent.click(screen.getByRole('button'));
+    expect(liveNote(container).firstElementChild).not.toBe(mid);
+  });
+
+  it('Given 元の字 / When 押して返事がすぐ来る / Then 結果の字をすぐ見せる（早い返事を遅らせない）', () => {
+    const { p, state } = mutablePort('idle');
+    render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    state.status = 'stored';
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();
+  });
+
+  it('Given 結果が出た / When 数秒たつ / Then ボタンの字は元へ戻り、読み上げの領域は空になる', () => {
+    vi.useFakeTimers();
+    const { p } = port('stored');
+    const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(screen.getByRole('button', { name: '持ち帰りに入れる' })).toBeTruthy();
+    expect(liveNote(container).textContent).toBe('');
+  });
+
+  it('Given 送信中 / When 長く待つ / Then 字は戻らない（返事が来るまで「入れています…」）', () => {
+    vi.useFakeTimers();
+    render(<TakeawayPutButton port={port('sending').p} slot="log" markdown="x" />);
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByRole('button', { name: '入れています…' })).toBeTruthy();
   });
 });

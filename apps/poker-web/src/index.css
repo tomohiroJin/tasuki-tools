@@ -717,19 +717,12 @@
   position: relative;
 }
 
-/* 持ち帰りに入れる（#741）。見出しとコピーの行の下に別の行で置く。札は明るい地なので、知らせの字は札の字の色にする */
+/* 持ち帰りに入れる（#741）。見出しとコピーの行の下に別の行で置く。結果はボタンの字で見せるので、知らせの要素は流れに出ない */
 .estimate-log-takeaway {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.estimate-log-takeaway .ui-note {
-  margin: 0;
-  color: var(--coal-soft);
-  font-size: var(--font-size-xs);
-  overflow-wrap: anywhere;
 }
 
 /* コピーの結果が出ても、ボタンと記録の位置を保つ。 */
