@@ -1,0 +1,11 @@
+diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeaway.ts
+index d9c2d45c..44c9a7b0 100644
+--- a/packages/room-core/src/takeaway.ts
++++ b/packages/room-core/src/takeaway.ts
+@@ -132,6 +132,5 @@ export function takeawayPutCommand(slot: string, markdown: string): TakeawayPutC
+   const parsed = v.safeParse(TakeawayPutCommandSchema, { command: "takeaway.put", slot, markdown });
+   if (!parsed.success) return null;
+   const bytes = new TextEncoder().encode(JSON.stringify(parsed.output)).length;
+-  if (bytes > TAKEAWAY_PUT_MAX_BYTES) return null;
+   return parsed.output;
+ }

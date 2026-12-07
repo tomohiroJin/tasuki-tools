@@ -1,0 +1,13 @@
+diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeaway.ts
+index d9c2d45c..da9a49a0 100644
+--- a/packages/room-core/src/takeaway.ts
++++ b/packages/room-core/src/takeaway.ts
+@@ -109,7 +109,7 @@ function totalLength(box: TakeawayBox): number {
+  * 上限を超えるなら `full` で、箱は変えない。**箱を作り直して返す（破壊しない）。**
+  */
+ export function putSection(box: TakeawayBox, section: TakeawaySection): Result<TakeawayBox, "full"> {
+-  const index = box.findIndex((s) => s.tool === section.tool && s.slot === section.slot);
++  const index = box.findIndex((s) => s.tool === section.tool);
+   if (index === -1 && box.length >= MAX_TAKEAWAY_SECTIONS) return err("full");
+   const others = index === -1 ? box : box.filter((_, i) => i !== index);
+   if (totalLength(others) + section.markdown.length > MAX_TAKEAWAY_TOTAL_LENGTH) return err("full");

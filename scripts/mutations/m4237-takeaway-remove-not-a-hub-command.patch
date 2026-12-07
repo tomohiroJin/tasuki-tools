@@ -1,0 +1,12 @@
+diff --git a/packages/room-core/src/wire.ts b/packages/room-core/src/wire.ts
+index 86e2b21b..d8eb90f3 100644
+--- a/packages/room-core/src/wire.ts
++++ b/packages/room-core/src/wire.ts
+@@ -182,7 +182,6 @@ const HUB_COMMAND_NAMES: Record<HubCommand["command"], true> = {
+   "room.check": true,
+   "room.passphrase.set": true,
+   "room.call": true,
+-  "takeaway.remove": true,
+ };
+ 
+ /**
