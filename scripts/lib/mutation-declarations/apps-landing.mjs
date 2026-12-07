@@ -1017,4 +1017,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-panel.test.tsx"],
     note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V1）。区画の幅は画面の幅でなく玄関の段組みで決まる（画面 640px で区画 286px）ので、見出しの列が 0px に潰れて 1 字ずつ縦に並ぶ。実画面の測りは E2E（`takeaway.spec.ts`）。",
   },
+  {
+    id: 4463,
+    label: "持ち帰りのフェンスを閉じる行を、リストの項目の中でも行頭に足す",
+    patch: "m4463-takeaway-fence-close-ignores-list-indent.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/takeaway-markdown.test.ts"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V3）。リストの中の ```sh に、行頭の ``` を足すと、CommonMark ではリストを閉じて新しいフェンスを開き、後ろの節を飲み込ませる。",
+  },
+  {
+    id: 4464,
+    label: "持ち帰りのフェンスを、リストの項目より浅い行が来ても閉じたとみなさない",
+    patch: "m4464-takeaway-fence-not-closed-by-shallower-line.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/takeaway-markdown.test.ts"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V3）。次のリスト項目で終わる正しい Markdown にも閉じを足し、後ろに空のフェンスが開く。",
+  },
+  {
+    id: 4465,
+    label: "持ち帰りのフェンスを、引用が終わっても閉じたとみなさない",
+    patch: "m4465-takeaway-fence-not-closed-by-leaving-quote.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/takeaway-markdown.test.ts"],
+    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V3）。引用の外へ出た行のあとに閉じを足し、後ろの節が空のフェンスの中に入る。",
+  },
 ];

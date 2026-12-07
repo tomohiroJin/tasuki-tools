@@ -124,6 +124,40 @@ describe('closeOpenFence（開いたままのコードフェンスを節の終�
   });
 });
 
+describe('closeOpenFence（リスト・引用の中のフェンス・#741 の 4 回目 V3）', () => {
+  it.each([
+    ['リストの項目の中（2 字下げ）は同じ字下げで閉じる', '- 手順\n  ```sh\n  npm i', '- 手順\n  ```sh\n  npm i\n  ```'],
+    ['番号つきのリストの項目の中（3 字下げ）', '1. 手順\n   ```sh\n   npm i', '1. 手順\n   ```sh\n   npm i\n   ```'],
+    ['リストの項目の 1 行目にフェンス', '- ```sh\n  npm i', '- ```sh\n  npm i\n  ```'],
+    ['入れ子のリストの中', '- a\n  - b\n    ```sh\n    x', '- a\n  - b\n    ```sh\n    x\n    ```'],
+    ['引用の中は引用の印つきで閉じる', '> ```js\n> const a = 1;', '> ```js\n> const a = 1;\n> ```'],
+    ['リストが終わってから開いたフェンスは字下げなしで閉じる', '- a\n\n```js\nx', '- a\n\n```js\nx\n```'],
+  ])('Given %s / When 閉じる / Then 開きと同じ字下げ・印の閉じを足す', (_label, input, expected) => {
+    expect(closeOpenFence(input)).toBe(expected);
+  });
+
+  it.each([
+    ['次のリスト項目で終わる（正しい Markdown）', '- 手順\n  ```sh\n  npm i\n- 次の手順'],
+    ['リストの外の行で終わる', '- 手順\n  ```sh\n  npm i\nあと'],
+    ['リストの中で閉じてある', '- 手順\n  ```sh\n  npm i\n  ```'],
+    ['空の行をはさんでも次のリスト項目で終わる', '- 手順\n  ```sh\n  npm i\n\n- 次の手順'],
+    ['引用が終わる（引用の印の無い行）', '> ```js\n> const a = 1;\n\n本文'],
+    ['引用の中で閉じてある', '> ```js\n> x\n> ```'],
+    ['引用が終わる（印の無い字の行）', '> ```js\n> x\n本文'],
+  ])('Given %s / When 閉じる / Then 何も足さない（閉じとみなす）', (_label, input) => {
+    expect(closeOpenFence(input)).toBe(input);
+  });
+
+  it('Given リストの項目の中で開いたままのフェンスの節と後ろの節 / When まとめる / Then 閉じの行は項目の中にあり、後ろの ## はフェンスの外', () => {
+    const out = composeTakeaway(
+      [section('topic', 'topic', '## お題\n\n- 手順\n  ```sh\n  npm i'), section('poker', 'estimates', '## 見積もり\n- A: 3')],
+      { dateText: '2026-12-07', title: '' },
+      toolName,
+    );
+    expect(out).toContain('  npm i\n  ```\n\n## 見積もり');
+  });
+});
+
 describe('composeTakeaway: 開いたままのフェンスが後ろの節を飲み込まない', () => {
   it('Given 先の節がフェンスを閉じずに終わる / When まとめる / Then 先の節の中で閉じ、後ろの ## は外にある', () => {
     const out = composeTakeaway(

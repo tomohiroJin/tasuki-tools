@@ -91,22 +91,78 @@ function trimEnd(markdown: string): string {
  * CommonMark に沿う: 開きは行頭の字下げ 3 つまでの、バッククォート 3 つ以上かチルダ 3 つ以上
  * （バッククォートの開きは、後ろの字にバッククォートを含まない）。閉じは同じ記号で、開き以上の長さで、後ろに空白しか無い行。
  * フェンスの中にある別の記号・短い並びは中身であって、開きでも閉じでもない（入れ子のように見えても入れ子にならない）。
- * 引用・リストの中のフェンスまでは追わない（作り込まない）。
+ *
+ * 引用（`>`）とリストの項目の中のフェンスは、**最小限だけ**追う（#741 の 4 回目）。
+ * - 足す閉じの行は、開きと同じ字下げ・同じ引用の印にする（行頭に足すと、リストを閉じたうえで新しいフェンスを開いてしまう）
+ * - 引用の外へ出た行（`>` の無い行）と、リストの項目より浅い空でない行は、フェンスを閉じたとみなす
+ *   （正しい Markdown＝次のリスト項目で終わる形には、何も足さない）
+ * 作り込まない: 入れ子の引用は 1 つの印として扱う・タブは字下げに数えない・リストの項目の続き（lazy continuation）は追わない。
  */
 export function closeOpenFence(markdown: string): string {
-  let open: { readonly char: string; readonly length: number } | null = null;
+  interface OpenFence {
+    readonly char: string;
+    readonly length: number;
+    /** 閉じの行の前に付ける印（引用の印と字下げ）。 */
+    readonly prefix: string;
+    readonly quoted: boolean;
+    /** 開いたときの、リストの項目の中身の字下げ（0 ならリストの外）。 */
+    readonly minIndent: number;
+  }
+  let open: OpenFence | null = null;
+  /** いまのリストの項目の中身の字下げ（0 ならリストの外）。 */
+  let listIndent = 0;
   for (const line of markdown.split(/\r\n|\r|\n/)) {
-    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (open === null) {
-      if (m === null) continue;
-      const fence = m[1]!;
-      if (fence.startsWith('`') && m[2]!.includes('`')) continue;
-      open = { char: fence[0]!, length: fence.length };
-    } else if (m !== null && m[1]!.startsWith(open.char) && m[1]!.length >= open.length && m[2]!.trim() === '') {
+    const quote = /^( {0,3}> ?)+/.exec(line);
+    const quotePrefix = quote === null ? '' : quote[0];
+    const quoted = quote !== null;
+    const rest = line.slice(quotePrefix.length);
+    const blank = rest.trim() === '';
+    const lead = rest.length - rest.trimStart().length;
+
+    if (open !== null) {
+      // 引用の外へ出た行・リストの項目より浅い空でない行は、フェンスの終わり
+      const ended = (open.quoted && !quoted) || (open.minIndent > 0 && !blank && lead < open.minIndent);
+      if (!ended) {
+        // 引用の外で開いたフェンスの中の `>` は中身（印として剥がさない）
+        const c = /^( *)(`{3,}|~{3,})(.*)$/.exec(open.quoted ? rest : line);
+        if (
+          c !== null &&
+          c[1]!.length - open.minIndent <= 3 &&
+          c[2]!.startsWith(open.char) &&
+          c[2]!.length >= open.length &&
+          c[3]!.trim() === ''
+        ) {
+          open = null;
+        }
+        continue;
+      }
       open = null;
     }
+
+    // リストの項目の中身の字下げ（印の行で更新し、浅い空でない行で外へ出る）
+    const marker = /^( *)([-*+]|\d{1,9}[.)])( +)(?=\S)/.exec(rest);
+    if (marker !== null) {
+      const spaces = marker[3]!.length > 4 ? 1 : marker[3]!.length;
+      listIndent = marker[1]!.length + marker[2]!.length + spaces;
+    } else if (!blank && lead < listIndent) {
+      listIndent = 0;
+    }
+
+    // 印の行は印の後ろから、ほかの行は項目の中身の字下げの後ろから、フェンスの開きを探す
+    const m = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(rest.slice(listIndent));
+    if (m === null) continue;
+    const fence = m[2]!;
+    if (fence.startsWith('`') && m[3]!.includes('`')) continue;
+    // 閉じの字下げ: リストの中だけ、開きと同じにする（リストの外は行頭でよい。リストの外の字下げは上の更新で 0 になっている）
+    open = {
+      char: fence[0]!,
+      length: fence.length,
+      prefix: quotePrefix + (listIndent > 0 ? ' '.repeat(listIndent + m[1]!.length) : ''),
+      quoted,
+      minIndent: listIndent,
+    };
   }
-  return open === null ? markdown : `${markdown}\n${open.char.repeat(open.length)}`;
+  return open === null ? markdown : `${markdown}\n${open.prefix}${open.char.repeat(open.length)}`;
 }
 
 /**
