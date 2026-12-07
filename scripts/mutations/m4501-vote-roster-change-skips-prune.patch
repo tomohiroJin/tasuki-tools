@@ -1,0 +1,23 @@
+# 変異 4501: vote-roster-change-skips-prune
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#   - apps/tasuki-sync/test/live-ws.vote.test.ts
+#
+# #573。名簿の変化で prune を呼ばない。ルームを去った人が「入れ終えた」に数えられたまま残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4501-*.patch
+# 復元: git apply -R scripts/mutations/m4501-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
+--- a/apps/tasuki-sync/src/application/vote-handlers.ts
++++ b/apps/tasuki-sync/src/application/vote-handlers.ts
+@@ -116,7 +116,7 @@
+       const state = votes.get(roomCode);
+       if (room === undefined || state === undefined) return;
+       // 名簿から消えた人の票を落とす（投票中だけ）
+-      const next = prune(state, idsOf(room));
++      const next = state;
+       if (next !== state) votes.put(roomCode, next);
+       // 在席の一覧と名前は名簿から導くので、状態が同じでも画面は変わる（checkin と同じ）
+       broadcaster.publish(roomCode);
