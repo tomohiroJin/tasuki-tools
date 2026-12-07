@@ -2,18 +2,22 @@
  * timer の時間切れのルールと、時間を足す操作（#742）。タグは付けない（`local` 専用。2 人の輪を組む。
  * 本番の `e2e:prod` で古い画面・新しいサーバーの窓を踏まない）。
  *
- * **時間の進め方。** サーバーの時計は進められない（`harness/sync.ts` に時計の口は無い）。画面の時計を
- * `page.clock.install()`（入室の前）と `page.clock.setSystemTime(…)`（タイマーを発火させずに時刻だけ動かす）で進め、
- * **画面が導く値**（残り・過ぎた時間・操作の出し入れ）を確かめる。足す操作はサーバーが秒で断らない（ADR 0012 決定 9）ので、
- * 画面の時計だけを進めた状態で押せる。サーバーが「交代を待つ」で時間切れの交代を予約しないことは、同期サーバーの試験
- * （`apps/tasuki-sync/test/timer-extension.test.ts`）が見る。
+ * **時間の進め方（既存の作法に揃えた理由）。** 既存の timer の spec（`timer-session`・`timer-break`・`timer-markdown`・
+ * `timer-random-rotation`）は、サーバーの時間切れを実際に起こさない（交代の間隔は最短 3 分で、同期サーバーに時計の口も無い。
+ * `harness/sync.ts`）。時計を使う `timer-markdown.spec.ts` は、入室より前の `page.clock.install()` で**画面の時計だけ**を差し替える。
+ * ここも同じ作法で、画面の時計を `page.clock.setSystemTime(…)`（タイマーを発火させずに時刻だけ動かす）で進め、
+ * **画面が導く値**（残り・過ぎた時間・操作の出し入れ・帯）を確かめる。足す操作はサーバーが秒で断らない（ADR 0012 決定 9）ので、
+ * 画面の時計だけを進めた状態で押せる。サーバーが「交代を待つ」で時間切れの交代を予約しない（自動で交代しない）ことは、
+ * サーバーの時計を進めて見る同期サーバーの試験（`apps/tasuki-sync/test/timer-extension.test.ts`）が守る。この spec が見るのは、
+ * その状態を画面がどう見せ、「交代する」で全員の運転者が替わるところまで。
  *
- * **画面の時計の補正（`clockOffset`）は `time.ping` の 10 秒ごとの中央値で、時刻を動かしたあとの補正が追いつくまでに時間が掛かる**
- * （推測。最初に流したときに実測して、ここへ書く）。そのため、時刻を動かしたら**すぐに**画面の値を確かめる
- * （`advanceClock` のあと、待ちは `expect` の自動の再試行に任せ、`waitForTimeout` で寝かさない）。
+ * **`time.ping` は落とす。** 画面の時計の補正（`clockOffset`）は 10 秒ごとの `time.ping` の最大 10 サンプルの中央値で、
+ * 接続して最初の 10 秒はサンプルが 1 つ以下である。時刻を動かしたあとに ping が 1 回届くと、その 1 サンプルが補正になり、
+ * 動かした分が打ち消されて画面の値が元へ戻る（競合）。補正は同期サーバーと画面が同じ機械で動く E2E では 0 のままで足りるので、
+ * `addInitScript` で `WebSocket#send` を包み、`time.ping` だけを送らない（`e2e/README.md` の F-4 と同じ手法。`routeWebSocket` は
+ * 同期を取りこぼすことがあるので使わない。製品コードにテスト用の経路は作らない）。
  *
- * 実装役（#742 段 3）はこの spec を流していない（流すのはまとめ役）。流して赤なら、先に疑うのは時計の補正と、
- * 画面の下端の帯に隠れる配置である。
+ * 実装役（#742 段 3）はこの spec を流していない（流すのはまとめ役）。流して赤なら、先に疑うのは画面の下端の帯に隠れる配置である。
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
@@ -32,6 +36,20 @@ function ruleField(page: Page) {
 async function chooseRule(page: Page, kind: '足さない' | '回数を決めて足す' | '交代を待つ' | '自由に足す'): Promise<void> {
   await ruleField(page).getByRole('button', { name: kind, exact: true }).click();
   await expect(ruleField(page).getByRole('button', { name: kind, exact: true })).toHaveAttribute('aria-pressed', 'true');
+}
+
+/**
+ * 画面の `time.ping` を送らなくする（時刻を動かしたあとの補正が、動かした分を打ち消さないように。冒頭の注記）。
+ * **`goto()`（`createRoom`）より前に呼ぶ。** 後から呼ぶと、読み込み済みのページの WebSocket には効かない。
+ */
+async function dropTimePings(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const send = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (this: WebSocket, data: Parameters<WebSocket['send']>[0]): void {
+      if (typeof data === 'string' && data.includes('"time.ping"')) return;
+      send.call(this, data);
+    };
+  });
 }
 
 /** 画面の時計を `ms` 進める（タイマーは発火させない）。 */
@@ -62,6 +80,7 @@ async function startSession(
   rule?: (page: Page) => Promise<void>,
 ): Promise<Started> {
   await page.clock.install();
+  await dropTimePings(page);
   const code = await createRoom(page, HOST);
   const guest = await openPeer('timer-extension-guest');
   await joinAsDriver(guest.page, code, GUEST);
@@ -161,8 +180,9 @@ test.describe('timer の時間切れのルールは、ロビーで選び、セ�
   });
 });
 
-test.describe('timer の「交代を待つ」は、時間切れでも自動で交代せず、過ぎた時間を見せる', () => {
-  test('Given 「交代を待つ」のセッション / When 画面の時計を時間切れの 10 秒後、さらに 2 分超えへ進める / Then 過ぎた時間と印が出て、「交代する」で全員の運転者が替わる', async ({
+// 「自動で交代しない」ことそのもの（サーバーの時間切れの予約が入らない）は、サーバーの時計を進める同期サーバーの試験が守る（冒頭の注記）
+test.describe('timer の「交代を待つ」は、時間切れの画面で過ぎた時間を見せ、「交代する」で交代する', () => {
+  test('Given 「交代を待つ」のセッション / When 画面の時計を時間切れの 10 秒後、さらに 2 分超えへ進める / Then 運転者はそのまま過ぎた時間と印が出て、「交代する」で全員の運転者が替わる', async ({
     page,
     openPeer,
   }) => {
@@ -174,16 +194,22 @@ test.describe('timer の「交代を待つ」は、時間切れでも自動で�
     await advanceClock(page, 190_000);
 
     // Then: 過ぎた時間・交代を待っています・交代する
-    await expect(page.getByText(/時間を過ぎています/)).toBeVisible();
-    await expect(page.getByText('交代を待っています')).toBeVisible();
-    await expect(page.getByRole('button', { name: '交代する', exact: true })).toBeVisible();
-    await expect(page.getByText('2分を過ぎました')).toHaveCount(0);
+    // 帯の中だけを引く（同じ文は画面に見えない読み上げの領域にも流れるので、画面全体で引くと 2 要素に当たる）
+    const band = page.locator('.extension-overtime');
+    await expect(band.getByText(/時間を過ぎています/)).toBeVisible();
+    await expect(band.getByText('交代を待っています')).toBeVisible();
+    await expect(band.getByRole('button', { name: '交代する', exact: true })).toBeVisible();
+    await expect(band.getByText('2分を過ぎました')).toHaveCount(0);
+    // 運転者は替わっていない（時間切れで自動の交代が起きない。両方の画面で）
+    for (const [label, target] of screens(page, guest)) {
+      await expect(currentDriverRow(target), `${label}の画面`).toContainText(HOST);
+    }
 
     // When: さらに 2 分超えへ
     await advanceClock(page, 130_000);
 
     // Then: 字と印（色だけに頼らない）
-    await expect(page.getByText('2分を過ぎました')).toBeVisible();
+    await expect(band.getByText('2分を過ぎました')).toBeVisible();
     await expect(page.locator('.extension-overtime[data-tier="alert"] .extension-overtime-mark')).toHaveCount(1);
 
     // When / Then: 交代すると、全員の運転者が替わる
@@ -244,6 +270,7 @@ test.describe('timer の時間切れのルールは、320px でも溢れず、�
     // Given
     await page.setViewportSize({ width: 320, height: 640 });
     await page.clock.install();
+    await dropTimePings(page);
     const code = await createRoom(page, HOST);
     const guest = await openPeer('timer-extension-guest');
     await joinAsDriver(guest.page, code, GUEST);
