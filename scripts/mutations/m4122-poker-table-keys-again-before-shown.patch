@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/card-table-keys.ts b/apps/poker-web/src/card-table-keys.ts
+index cdac004b..e658fd87 100644
+--- a/apps/poker-web/src/card-table-keys.ts
++++ b/apps/poker-web/src/card-table-keys.ts
+@@ -43,7 +43,7 @@ export function tableKeyAction(key: ShortcutKey, state: TableKeyState): TableKey
+   if (!isExchangeKey && key !== 'a') return null;
+   if (state.offline) return REFUSE(REASON_OFFLINE);
+   if (state.waiting) return REFUSE(TABLE_REASON_WAITING);
+-  if (key === 'a') return state.shown ? { type: 'again' } : REFUSE(TABLE_REASON_NOT_SHOWN);
++  if (key === 'a') return { type: 'again' };
+   if (state.shown) return REFUSE(TABLE_REASON_SHOWN);
+   if (!state.player) return REFUSE(TABLE_REASON_NOT_PLAYER);
+   if (!state.canExchange) return REFUSE(TABLE_REASON_EXCHANGED);

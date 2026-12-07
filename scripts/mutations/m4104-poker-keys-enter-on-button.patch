@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/shortcut-keys.ts b/apps/poker-web/src/shortcut-keys.ts
+index d1e497ca..2953ca4f 100644
+--- a/apps/poker-web/src/shortcut-keys.ts
++++ b/apps/poker-web/src/shortcut-keys.ts
+@@ -37,7 +37,7 @@ export function shortcutKeyOf(input: KeyInput, context: KeyContext): ShortcutKey
+   if (input.ctrlKey || input.metaKey || input.altKey || input.repeat || input.defaultPrevented) return null;
+   if (input.isComposing || input.keyCode === IME_KEY_CODE) return null;
+   if (/^[0-9]$/.test(input.key)) return input.key as ShortcutKey;
+-  if (input.key === 'Enter') return context.onActivator ? null : 'enter';
++  if (input.key === 'Enter') return 'enter';
+   const lower = input.key.toLowerCase();
+   return LETTERS.has(lower) ? (lower as ShortcutKey) : null;
+ }

@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/card-table-keys.ts b/apps/poker-web/src/card-table-keys.ts
+index cdac004b..453fd728 100644
+--- a/apps/poker-web/src/card-table-keys.ts
++++ b/apps/poker-web/src/card-table-keys.ts
+@@ -35,7 +35,7 @@ export type TableKeyAction =
+ const REFUSE = (reason: string): TableKeyAction => ({ type: 'refuse', reason });
+ 
+ /** 手の位置（0〜4）を選ぶ数字 */
+-const PICK_KEYS: readonly ShortcutKey[] = ['1', '2', '3', '4', '5'];
++const PICK_KEYS: readonly ShortcutKey[] = ['1', '2', '3', '4', '5', '6'];
+ 
+ export function tableKeyAction(key: ShortcutKey, state: TableKeyState): TableKeyAction | null {
+   const pickIndex = PICK_KEYS.indexOf(key);

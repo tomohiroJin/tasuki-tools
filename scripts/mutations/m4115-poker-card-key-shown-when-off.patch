@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/components/CardHand.tsx b/apps/poker-web/src/components/CardHand.tsx
+index ce47113e..0c05bb3a 100644
+--- a/apps/poker-web/src/components/CardHand.tsx
++++ b/apps/poker-web/src/components/CardHand.tsx
+@@ -19,7 +19,7 @@ export function CardHand({ selected, onSelect, disabled, keyHints = false }: Pro
+       {FIBONACCI_DECK.map((card, index) => {
+         const isSelected = selected !== null && cardEquals(card, selected);
+         const label = cardLabel(card);
+-        const hint = keyHints ? deckKeyHint(index) : null;
++        const hint = deckKeyHint(index);
+         return (
+           <button
+             key={cardKey(card)}

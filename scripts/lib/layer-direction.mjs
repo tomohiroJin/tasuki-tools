@@ -90,6 +90,8 @@ export const WEB_IO_FILES = new Set([
   "apps/poker-web/src/platform/entry-time.ts",
   // #725: ダイスの舞台の品質（クリスタル版・軽量版）の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
   "apps/dice-web/src/storage/stage-quality.ts",
+  // #743: poker のキーボード操作の入・切の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
+  "apps/poker-web/src/storage/keyboard-pref.ts",
 ]);
 
 /**

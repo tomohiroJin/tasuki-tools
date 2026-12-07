@@ -1,0 +1,8 @@
+diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
+--- a/apps/poker-web/src/pages/RoomPage.tsx
++++ b/apps/poker-web/src/pages/RoomPage.tsx
+@@ -268,3 +268,3 @@ export function RoomPage({ roomId, sync }: Props) {
+       <p className="ui-visually-hidden key-notice" role="status">
+-        <span key={keyNotice.seq}>{keyNotice.text}</span>
++        <span>{keyNotice.text}</span>
+       </p>

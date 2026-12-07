@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/components/CardTable.tsx b/apps/poker-web/src/components/CardTable.tsx
+index 447fa2a4..6ea7b9ac 100644
+--- a/apps/poker-web/src/components/CardTable.tsx
++++ b/apps/poker-web/src/components/CardTable.tsx
+@@ -139,7 +139,7 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
+       }
+     } else {
+       say('');
+-      if (action.type === 'exchange') once(() => onExchange(picks))();
++      if (action.type === 'exchange') onExchange(picks);
+       else if (action.type === 'keep') once(() => onExchange([]))();
+       else once(onDealAgain)();
+     }

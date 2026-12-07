@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
+index ee48f006..8fdf8953 100644
+--- a/apps/poker-web/src/pages/RoomPage.tsx
++++ b/apps/poker-web/src/pages/RoomPage.tsx
+@@ -151,7 +151,7 @@ export function RoomPage({ roomId, sync }: Props) {
+     });
+     if (action === null) return false;
+     if (action.type === 'refuse') {
+-      setKeyNotice(action.reason);
++      setKeyNotice('');
+     } else if (action.type === 'vote') {
+       sync.vote(action.card);
+       setKeyNotice(votedSpeech(action.card));

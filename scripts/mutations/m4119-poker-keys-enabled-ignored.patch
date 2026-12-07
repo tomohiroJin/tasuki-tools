@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
+index ee48f006..bd88c3e5 100644
+--- a/apps/poker-web/src/pages/RoomPage.tsx
++++ b/apps/poker-web/src/pages/RoomPage.tsx
+@@ -163,7 +163,7 @@ export function RoomPage({ roomId, sync }: Props) {
+     }
+     return true;
+   };
+-  useShortcutKeys({ enabled: keyboardOn, onKey: onShortcut });
++  useShortcutKeys({ enabled: true, onKey: onShortcut });
+ 
+   // room-not-found はページ全体をエラー表示に（FR-015 / US1-AS3）
+   if (sync.error?.code === 'room-not-found') {
