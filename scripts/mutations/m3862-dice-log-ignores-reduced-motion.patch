@@ -14,7 +14,7 @@ diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/compon
 @@ -97,7 +97,7 @@
  }
 
- export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal }: RollLogProps) {
+ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
 -  const isShown = (roll: RollView): boolean => reducedMotion || isSettled(roll, sinceReceivedMs);
 +  const isShown = (roll: RollView): boolean => isSettled(roll, sinceReceivedMs);
    const shown = [...rolls].reverse().filter(isShown);

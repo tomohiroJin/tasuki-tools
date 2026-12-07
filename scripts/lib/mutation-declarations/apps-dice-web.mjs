@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -1249,5 +1249,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/stage-3d.test.tsx"],
     note: RESERVED_4040_4059 + " " + "#725 のレビュー。クリスタルの光の板が映らず、ふつうの見た目に鋭い光の板が映る（sigma は見た目に従うので、場面だけが入れ替わる）。",
+  },
+  {
+    id: 4302,
+    label: "持ち帰りに入れるの枠の綴りを log でなく別の綴りにする",
+    patch: "m4302-dice-takeaway-wrong-slot.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた節が別の枠の節として扱われ、同じ会の入れ直しが上書きでなく別の節として溜まる。",
+  },
+  {
+    id: 4303,
+    label: "見える行が無くても持ち帰りに入れるを押せる",
+    patch: "m4303-dice-takeaway-enabled-without-rows.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。見出しだけの空のログが箱に入り、持ち帰りの全文に中身の無い節が混ざる。",
+  },
+  {
+    id: 4304,
+    label: "持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる）",
+    patch: "m4304-dice-takeaway-receipt-not-recognized.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
   },
 ];
