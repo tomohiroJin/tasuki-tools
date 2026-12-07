@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+index 595b9ded..5076b872 100644
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -124,7 +124,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
+       >
+         <span style={stackStyle}>
+           {STATUSES.map((s) => (
+-            <span key={s} style={cellStyle(s === shown)} aria-hidden={s === shown ? undefined : true}>
++            <span key={s} style={cellStyle(s === shown)} aria-hidden={undefined}>
+               {TAKEAWAY_PUT_LABEL[s]}
+             </span>
+           ))}

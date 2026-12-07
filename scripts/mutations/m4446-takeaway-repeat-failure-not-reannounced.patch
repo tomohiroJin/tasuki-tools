@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+index 595b9ded..79770834 100644
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -90,7 +90,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
+   const [flashing, setFlashing] = useState(false);
+   const [settledKey, setSettledKey] = useState<string | null>(null);
+   /** 押した回数と状態の組。どちらかが変われば別の出来事として扱う（失敗が続いても付け直す）。 */
+-  const key = `${presses}:${status}`;
++  const key = `${status}`;
+ 
+   useEffect(() => {
+     if (!flashing) return;

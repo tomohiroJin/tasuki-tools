@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+index 595b9ded..a22c5622 100644
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -100,7 +100,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
+ 
+   useEffect(() => {
+     if (status === 'idle' || status === 'sending') return;
+-    const id = setTimeout(() => setSettledKey(key), TAKEAWAY_PUT_SETTLE_MS);
++    const id = setTimeout(() => undefined, TAKEAWAY_PUT_SETTLE_MS);
+     return () => clearTimeout(id);
+   }, [key, status]);
+ 

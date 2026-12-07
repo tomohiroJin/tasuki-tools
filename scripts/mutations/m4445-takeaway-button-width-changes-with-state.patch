@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
+index 595b9ded..4b9f07f9 100644
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -70,7 +70,7 @@ export interface TakeawayPutButtonProps {
+ const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };
+ const cellStyle = (visible: boolean): CSSProperties => ({
+   gridArea: '1 / 1',
+-  visibility: visible ? 'visible' : 'hidden',
++  ...(visible ? {} : { display: 'none' }),
+ });
+ 
+ /**

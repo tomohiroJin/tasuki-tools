@@ -1,13 +1,13 @@
 diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
-index 2d8d649e..5612c188 100644
+index 595b9ded..063a33ad 100644
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -58,7 +58,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
+@@ -113,7 +113,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
        <button
          type="button"
          className="ui-button ui-button--secondary"
 -        disabled={disabled || status === 'sending'}
 +        disabled={disabled}
-         onClick={() => port.put(slot, markdown)}
-       >
-         {TAKEAWAY_PUT_TEXT.button}
+         onClick={() => {
+           setPresses((n) => n + 1);
+           // すでに結果の字が出ているときだけ、一度「入れています…」を経る（同じ結果が続いても、目に反応が出る）。
