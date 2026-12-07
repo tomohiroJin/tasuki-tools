@@ -1559,4 +1559,28 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/MiniView.test.tsx"],
     note: RESERVED_4480_4579 + " " + "#736。ボタンが「閉じる」と言うのに押しても窓が残り、閉じる手段が窓の × だけになる。",
   },
+  {
+    id: 4560,
+    label: "横目で見る表示の状態で、休憩より一時停止を先に見る",
+    patch: "m4560-timer-glance-paused-before-break.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/glance-view.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。休憩中（一時停止も立つ）に、ミニ表示と映す画面が「休憩中」でなく「一時停止中」と出る。",
+  },
+  {
+    id: 4561,
+    label: "横目で見る表示が、交代待ちでないときも過ぎた時間を持つ",
+    patch: "m4561-timer-glance-overtime-always.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/glance-view.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。進行中のミニ表示と映す画面に「+0:00」が出続ける。",
+  },
+  {
+    id: 4562,
+    label: "横目で見る表示の次の人を、サーバーの nextIndex でなく輪の隣で引く",
+    patch: "m4562-timer-glance-next-is-neighbor.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/glance-view.test.ts"],
+    note: RESERVED_4480_4579 + " " + "#736。飛ばされる席があると、ミニ表示と映す画面の「次」がメインの画面と食い違う（#276 と同じ誤り）。",
+  },
 ];
