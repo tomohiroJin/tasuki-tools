@@ -21,6 +21,9 @@ import {
 const RESERVED_2440_2469 =
   "**対応表より後に足した変異。** 2440〜2459・2460〜2469 は #653（見積もりの記録のコピーが失敗したとき Markdown を手で選べる欄に出す）に割り当てた範囲。2446〜2449 は枝の中で作りを変えたときに外した（main に入ったことは無い）。";
 
+const RESERVED_4100_4149 =
+  "**対応表より後に足した変異。** 4100〜4149 は #743（poker のキーボード操作）に割り当てた範囲。";
+
 const RESERVED_2820_2829 =
   "**対応表より後に足した変異。** 2820〜2829 は #674（E2E を WebKit でも流す。試しに流して見つかった失敗の直し）に割り当てた範囲。";
 
@@ -1098,5 +1101,53 @@ export const PKG_MUTATIONS = [
     pkg: "apps/poker-web",
     tests: ["tests/room-view.test.ts"],
     note: RESERVED_2990_3019 + " " + "#670 のまとめ役の確認。全員が違う数字の札は必ず割れにも当たるので、#639 の「全員バラバラ」が数字だけの回で一度も出なくなる。",
+  },
+  {
+    id: 4100,
+    label: "近道の判定で、修飾キーの Ctrl を押していても拾う",
+    patch: "m4100-poker-keys-ctrl-passes.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/shortcut-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。Ctrl+R（再読み込み）などのブラウザの操作で、同時に票が公開される。",
+  },
+  {
+    id: 4101,
+    label: "近道の判定で、変換中の keyCode 229 を拾う",
+    patch: "m4101-poker-keys-ime-229-passes.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/shortcut-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。Safari で日本語の変換を確定したとき、変換の字が近道として扱われて札が出る。",
+  },
+  {
+    id: 4102,
+    label: "入力欄にいるときも近道を拾う",
+    patch: "m4102-poker-keys-editable-passes.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/shortcut-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。アイテム名の欄に r を打つと、字が入らず票が公開される。",
+  },
+  {
+    id: 4103,
+    label: "ダイアログが開いているときも近道を拾う",
+    patch: "m4103-poker-keys-dialog-passes.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/shortcut-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。招待の QR などのダイアログを開いている間に、後ろの札や公開が動く。",
+  },
+  {
+    id: 4104,
+    label: "ボタンにいるときの Enter も近道として拾う",
+    patch: "m4104-poker-keys-enter-on-button.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/shortcut-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。フォーカスのあるボタンを Enter で押すと、ボタンの動きの代わりに近道が働く。",
+  },
+  {
+    id: 4105,
+    label: "押しっぱなしのキーも拾う",
+    patch: "m4105-poker-keys-repeat-passes.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/shortcut-keys.test.ts"],
+    note: RESERVED_4100_4149 + " " + "#743。R を押し続けると、公開が何度も送られる。",
   },
 ];
