@@ -34,13 +34,14 @@
  * **いまのステップが変わったフレーム**（失敗の前提が変わった）だけ。送った操作が失敗で返ったら待ちを解く。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DepartureReason, RoomCall, RosterRoom } from '@tasuki/room-core';
+import { takeawayPutCommand, type DepartureReason, type RoomCall, type RosterRoom } from '@tasuki/room-core';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import { roundsOf, type AgendaCommand, type AgendaView, type ExtendMinutes, type ScenarioInput } from '@tasuki/agenda-core';
 import type { TopicState } from '@tasuki/topic-core';
 import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
-import { parseAgendaRoomCall, parseAgendaWebMessage } from '../server-message';
+import { parseAgendaRoomCall, parseAgendaTakeawayReceipt, parseAgendaWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function agendaSyncUrl(location: { protocol: string; host: string }): string {
@@ -87,6 +88,8 @@ export interface AgendaSync {
   readonly call: RoomCall | null;
   /** 知らせを閉じる（#677） */
   dismissCall(): void;
+  /** 持ち帰りに入れる口（#741） */
+  readonly takeaway: TakeawayPort;
   /** シナリオを置き換える（始まる前だけ） */
   setScenario(input: ScenarioInput): void;
   start(): void;
@@ -113,6 +116,7 @@ export function useAgendaSync(roomCode: string): AgendaSync {
     roomCode,
     syncUrl: agendaSyncUrl,
     parseCall: parseAgendaRoomCall,
+    takeaway: { encode: takeawayPutCommand, parseReceipt: parseAgendaTakeawayReceipt },
     parse: parseAgendaWebMessage,
     texts: TEXTS,
     onFrame: (msg, handlers) => {
@@ -194,6 +198,7 @@ export function useAgendaSync(roomCode: string): AgendaSync {
       clearError: room.clearError,
       call: room.call,
       dismissCall: room.dismissCall,
+      takeaway: room.takeaway,
       ...actions,
     }),
     [room, agendaSlot, roster, topic, actions],

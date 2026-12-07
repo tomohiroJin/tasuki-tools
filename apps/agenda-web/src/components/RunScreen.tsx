@@ -8,6 +8,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { AgendaView, ExtendMinutes } from '@tasuki/agenda-core';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { extensionLine } from '../agenda-view';
 import type { SummaryMoment } from '../summary-markdown';
 import { FINISHED_LABEL, PROJECT_BUTTON, RECORDS_LINK, RECORDS_UNAVAILABLE, SPEAK_SUMMARY_BUTTON } from '../copy';
@@ -58,9 +59,11 @@ interface Props {
   historyHref?: string | undefined;
   /** この端末が開始前の組む画面を見てから進行・終了へ変わったか（切れている間に始まって終わっても、開始前を見ていれば記録を残す） */
   sawIdle?: boolean;
+  /** 持ち帰りに入れる口（#741）。終了の一覧の Markdown コピーの隣に置く。渡さなければ置かない */
+  takeaway?: TakeawayPort | undefined;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -167,7 +170,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
               {FINISHED_LABEL}
             </h2>
             <SummaryTable view={view} />
-            {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} />}
+            {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} takeaway={takeaway} />}
             {historyHref !== undefined && (
               <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
                 {RECORDS_LINK}

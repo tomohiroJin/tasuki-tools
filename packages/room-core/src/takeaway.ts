@@ -45,12 +45,15 @@ export interface TakeawaySection {
 /** ルームの持ち帰り箱。節の並び（その枠を最初に入れた順）。 */
 export type TakeawayBox = readonly TakeawaySection[];
 
-/** 道具の画面が送る、節を入れるコマンド（道具の接続）。strict。 */
-export interface TakeawayPutCommand {
+/**
+ * 道具の画面が送る、節を入れるコマンド（道具の接続）。strict。
+ * `type` で書く（interface は索引シグネチャを持たず、web-kit の `encode`〔`Record<string, unknown>` を返す関数〕へそのまま渡せない）。
+ */
+export type TakeawayPutCommand = {
   command: "takeaway.put";
   slot: string;
   markdown: string;
-}
+};
 
 export const TakeawayPutCommandSchema: v.GenericSchema<TakeawayPutCommand> = v.strictObject({
   command: v.literal("takeaway.put"),
