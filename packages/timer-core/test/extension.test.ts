@@ -126,7 +126,7 @@ describe("session.extend の判定", () => {
 
   it("Given 一時停止のままロビーへ戻った / When 足す / Then PhaseConflict", () => {
     const paused = run(anAggregate().withExtension(free()).running().build(), { command: "session.act", action: "PAUSE" }, AT_50_LEFT);
-    const lobby = run(paused, { command: "phase.set", phase: "lobby" }, AT_50_LEFT + 1000);
+    const lobby = run(paused, { command: "phase.set", phase: "ready" }, AT_50_LEFT + 1000);
 
     expect(errorOf(lobby, extend("Alice"), AT_50_LEFT + 2000)).toMatchObject({ type: "PhaseConflict" });
   });
