@@ -10,7 +10,8 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
-import type { MethodId, PileView, Visibility } from '@tasuki/checkin-core';
+import { METHODS, type MethodId, type PileView, type Visibility } from '@tasuki/checkin-core';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { MD_COPY_BUTTON, MD_COPY_DONE, MD_COPY_FAILED, MD_COPY_MANUAL_FIELD, RECORDS_LINK, RECORDS_UNAVAILABLE } from '../copy';
 import { isRecordable, safeLocalStorage } from '../storage/records';
 import type { RevealExport } from '../hooks/use-reveal-export';
@@ -27,9 +28,11 @@ interface Props {
   piles: readonly PileView[];
   /** 回ごとの時刻と欄の状態（卓の出し入れで捨てられない層が持つ。`useRevealExport`） */
   session: RevealExport;
+  /** 持ち帰りに入れる口（#741）。渡さなければ置かない。枠はやり方の側（チェックイン / チェックアウト）で決まる */
+  takeaway?: TakeawayPort | undefined;
 }
 
-export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, session }: Props) {
+export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, session, takeaway }: Props) {
   const { at, manualKept, setManualKept } = session;
   // 端末の保存が使えないときは、残らないことを札の近くで知らせる（#671）
   const [recordable] = useState(() => isRecordable(safeLocalStorage()));
@@ -53,6 +56,7 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, 
         <p role="status" className="reveal-copy-status">
           {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
         </p>
+        {takeaway && <TakeawayPutButton port={takeaway} slot={METHODS[method].side} markdown={markdown} />}
         {/* 新しいタブで開く。同じタブで卓を離れると、ルームの接続が切れて席を外れる */}
         <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
           {RECORDS_LINK}

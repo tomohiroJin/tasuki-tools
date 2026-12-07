@@ -264,6 +264,36 @@ describe("呼びかけの知らせの wire", () => {
   });
 });
 
+/**
+ * 持ち帰り箱の節を外すコマンド（#741）。ハブの言葉なので、道具の接続は `isHubCommand` で既定で拒む。
+ * 宛先は接続が決めるので `code` を持たない（持つと別ルームの箱を書き換える経路になる）。
+ */
+describe("持ち帰りの節を外すコマンドの wire", () => {
+  const ok = { command: "takeaway.remove", tool: "poker", slot: "estimates" };
+
+  it("Given 道具と枠を指した命令 / When 検証する / Then 通る", () => {
+    expect(v.safeParse(HubCommandSchema, ok).success).toBe(true);
+  });
+
+  it("Given 余剰フィールド（code）を混ぜた命令 / When 検証する / Then 落ちる", () => {
+    expect(v.safeParse(HubCommandSchema, { ...ok, code: "R" }).success).toBe(false);
+  });
+
+  it("Given 道具か枠の無い命令 / When 検証する / Then 落ちる", () => {
+    expect(v.safeParse(HubCommandSchema, { command: "takeaway.remove", slot: "estimates" }).success).toBe(false);
+    expect(v.safeParse(HubCommandSchema, { command: "takeaway.remove", tool: "poker" }).success).toBe(false);
+  });
+
+  it("Given 空か長すぎる道具 / When 検証する / Then 落ちる", () => {
+    expect(v.safeParse(HubCommandSchema, { ...ok, tool: "" }).success).toBe(false);
+    expect(v.safeParse(HubCommandSchema, { ...ok, tool: "t".repeat(MAX_CALL_TOOL_LENGTH + 1) }).success).toBe(false);
+  });
+
+  it("Given 枠の綴りの規則に合わない枠 / When 検証する / Then 落ちる", () => {
+    expect(v.safeParse(HubCommandSchema, { ...ok, slot: "Estimates" }).success).toBe(false);
+  });
+});
+
 describe("名簿の合言葉の印", () => {
   it("Given passphraseProtected を持つ名簿 / When 検証する / Then 通り値が残る", () => {
     const parsed = parseRoster({ ...roster, passphraseProtected: true });
@@ -295,11 +325,13 @@ describe("isHubCommand", () => {
     ["room.check", { command: "room.check", code: "R" }],
     ["room.passphrase.set", { command: "room.passphrase.set", passphrase: "p" }],
     ["room.call", { command: "room.call", tool: "poker" }],
+    ["takeaway.remove", { command: "takeaway.remove", tool: "poker", slot: "estimates" }],
   ])("Given ハブの言葉 %s / When 見分ける / Then true", (_name, cmd) => {
     expect(isHubCommand(cmd as { command: string })).toBe(true);
   });
 
   it("Given 道具の言葉 / When 見分ける / Then false", () => {
+    expect(isHubCommand({ command: "takeaway.put" })).toBe(false);
     expect(isHubCommand({ command: "topic.set" })).toBe(false);
     expect(isHubCommand({ command: "checkin.method.choose" })).toBe(false);
   });

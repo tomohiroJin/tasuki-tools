@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/topic-markdown.ts b/apps/topic-web/src/topic-markdown.ts
+index 9fe6d804..5b003e90 100644
+--- a/apps/topic-web/src/topic-markdown.ts
++++ b/apps/topic-web/src/topic-markdown.ts
+@@ -19,7 +19,6 @@ function escapeTitle(title: string): string {
+   return title
+     .replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
+     .trim()
+-    .replace(/[\\`*_[\]<>#~&!.:@|]/g, '\\$&')
+     .replace(/^[-+]/, '\\$&')
+     .replace(/^(\d+)\)/, '$1\\)');
+ }

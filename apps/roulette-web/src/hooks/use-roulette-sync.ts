@@ -27,13 +27,14 @@
  * `canOperate`（`roulette-view.ts`）で押させない。
  */
 import { useMemo, useState } from 'react';
-import type { DepartureReason, RoomCall, RosterRoom } from '@tasuki/room-core';
+import { takeawayPutCommand, type DepartureReason, type RoomCall, type RosterRoom } from '@tasuki/room-core';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import type { RouletteCommand, RouletteMode, RouletteView } from '@tasuki/roulette-core';
 import type { TopicState } from '@tasuki/topic-core';
 import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
-import { parseRouletteRoomCall, parseRouletteWebMessage } from '../server-message';
+import { parseRouletteRoomCall, parseRouletteTakeawayReceipt, parseRouletteWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function rouletteSyncUrl(location: { protocol: string; host: string }): string {
@@ -80,6 +81,8 @@ export interface RouletteSync {
   readonly call: RoomCall | null;
   /** 知らせを閉じる（#677） */
   dismissCall(): void;
+  /** 持ち帰りに入れる口（#741） */
+  readonly takeaway: TakeawayPort;
   spin(): void;
   setIncluded(id: string, included: boolean): void;
   addGuest(name: string): void;
@@ -106,6 +109,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
     roomCode,
     syncUrl: rouletteSyncUrl,
     parseCall: parseRouletteRoomCall,
+    takeaway: { encode: takeawayPutCommand, parseReceipt: parseRouletteTakeawayReceipt },
     parse: parseRouletteWebMessage,
     texts: TEXTS,
     onFrame: (msg, handlers) => {
@@ -184,6 +188,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
       clearError: room.clearError,
       call: room.call,
       dismissCall: room.dismissCall,
+      takeaway: room.takeaway,
       ...actions,
     }),
     [room, rouletteSlot, roster, topic, actions],

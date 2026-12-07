@@ -13,6 +13,8 @@ export const PAGE_HEADING = 'お題';
 
 // 読む面（region）の名前。タブ（場のお題・下書き）のどちらを見ていても当たる名前にする（#316 最終レビュー M2）
 export const READER_HEADING = 'お題';
+/** 持ち帰りに入れる Markdown の見出し（#741）。貼った先で 2 段目の見出しになる */
+export const TOPIC_MD_HEADING = 'お題';
 export const EMPTY_TEXT = 'お題はまだありません。書くか、作ってください。';
 export const CLEAR_BUTTON = '場から下げる';
 // 読む面（#316）。右の札に 2 つのタブを持つ。書き始めると下書きへ切り替わる

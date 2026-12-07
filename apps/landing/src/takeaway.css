@@ -1,0 +1,59 @@
+/* 区画「持ち帰り」（`screens/TakeawayPanel.tsx`・#741）。面・欄・ボタンは部品（`.ui-panel`・`.ui-input`・`.ui-button`）が持つ。
+   ここは節の一覧の並びと、全文の欄の大きさだけを置く。 */
+.hub-takeaway {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.hub-takeaway .hub-heading {
+  margin: 0;
+}
+.hub-takeaway-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 項目は格子で並べる。右の「外す」は、狭くても広くても項目の右端の同じ列（折り返しで次の行の左へ落ちない）。
+   狭いときは、左の列に「道具の名前・見出し・時刻」を縦に積み、見出しだけが折り返してよい。
+   項目どうしは区切りの線で分ける（玄関の参加者の一覧と同じ作法）ので、どの「外す」がどの節のものか読み違えない。 */
+.hub-takeaway-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'tool remove'
+    'label remove'
+    'time remove';
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-3) 0;
+}
+.hub-takeaway-item + .hub-takeaway-item {
+  border-top: 1px solid var(--line);
+}
+.hub-takeaway-tool {
+  grid-area: tool;
+  font-weight: 700;
+}
+.hub-takeaway-label {
+  grid-area: label;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hub-takeaway-time {
+  grid-area: time;
+  margin: 0;
+}
+.hub-takeaway-item > .ui-button {
+  grid-area: remove;
+}
+/* 画面の幅（メディアクエリ）で、区画の中の列を決めない。区画の幅は画面の幅でなく玄関の段組みで決まる
+   （画面 640px で区画 286px・768px で 345px）ので、広い画面で 4 列にすると見出しの列が潰れる（#741 の 4 回目）。
+   どの幅でも 2 列（見出しと時刻 | 「外す」）。 */
+.hub-takeaway-area {
+  min-height: 12rem;
+  font-family: var(--font-mono, monospace);
+  /* 字の大きさは書かない（部品 `.ui-input` が 16px の下限を持つ。iOS の拡大を避ける） */
+}

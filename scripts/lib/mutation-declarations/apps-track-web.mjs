@@ -15,6 +15,7 @@ import {
   RESERVED_3270_3289,
   RESERVED_3230_3249,
   RESERVED_3120_3149,
+  RESERVED_4230_4319,
 } from "./reservations.mjs";
 
 const RESERVED_3520_3539 =
@@ -1066,6 +1067,30 @@ export const PKG_MUTATIONS = [
     pkg: "apps/track-web",
     tests: ["tests/now-panel-stable.test.tsx"],
     note: RESERVED_3520_3539 + " " + "#706。帯が画面より高くなると、帯の上の文がスクロールしても見えない。",
+  },
+  {
+    id: 4299,
+    label: "持ち帰りに入れるの枠の綴りを breakdown でなく別の綴りにする",
+    patch: "m4299-track-takeaway-wrong-slot.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた節が別の枠の節として扱われ、同じ会の入れ直しが上書きでなく別の節として溜まる。",
+  },
+  {
+    id: 4300,
+    label: "記録が無くても持ち帰りに入れるを押せる",
+    patch: "m4300-track-takeaway-enabled-without-record.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。空の記録の見出しだけの節が箱に入り、持ち帰りの全文に中身の無い節が混ざる。",
+  },
+  {
+    id: 4301,
+    label: "持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる）",
+    patch: "m4301-track-takeaway-receipt-not-recognized.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
   },
   {
     id: 4393,

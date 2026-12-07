@@ -1,0 +1,17 @@
+diff --git a/packages/web-kit/src/sync/use-takeaway-put.ts b/packages/web-kit/src/sync/use-takeaway-put.ts
+--- a/packages/web-kit/src/sync/use-takeaway-put.ts
++++ b/packages/web-kit/src/sync/use-takeaway-put.ts
+@@ -92,13 +92,6 @@ export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
+       const sent = sendIfOpen(command);
+       setStatuses((s) => ({ ...s, [slot]: sent ? 'sending' : 'failed' }));
+       if (!sent) return;
+-      timers.current.set(
+-        slot,
+-        setTimeout(() => {
+-          timers.current.delete(slot);
+-          setStatuses((s) => (s[slot] === 'sending' ? { ...s, [slot]: 'failed' } : s));
+-        }, receiptTimeoutMs),
+-      );
+     },
+     [encode, sendIfOpen, cancelTimer, receiptTimeoutMs],
+   );

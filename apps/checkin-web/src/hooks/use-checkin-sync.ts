@@ -33,13 +33,14 @@
  * 切断中に押された操作は入り直しより先に届いて `NOT_IN_ROOM` になるので、画面は押させない。
  */
 import { useMemo, useRef, useState } from 'react';
-import type { DepartureReason, RoomCall, RosterRoom } from '@tasuki/room-core';
+import { takeawayPutCommand, type DepartureReason, type RoomCall, type RosterRoom } from '@tasuki/room-core';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import type { CardId, CheckinCommand, CheckinView, GroupId, MethodId, Side, Visibility } from '@tasuki/checkin-core';
 import type { TopicState } from '@tasuki/topic-core';
 import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
-import { parseCheckinRoomCall, parseCheckinWebMessage } from '../server-message';
+import { parseCheckinRoomCall, parseCheckinTakeawayReceipt, parseCheckinWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function checkinSyncUrl(location: { protocol: string; host: string }): string {
@@ -84,6 +85,8 @@ export interface CheckinSync {
   readonly call: RoomCall | null;
   /** 知らせを閉じる（#677） */
   dismissCall(): void;
+  /** 持ち帰りに入れる口（#741） */
+  readonly takeaway: TakeawayPort;
   /** やり方を選ぶ（新しい回が始まる）。`seq` は置き換える回の番号（自分が見ている回。回が無ければ 0） */
   chooseMethod(seq: number, method: MethodId): void;
   /** 始まり／終わりの側から 1 つ引く（いまのやり方は除かれる）。`seq` は chooseMethod と同じ */
@@ -111,6 +114,7 @@ export function useCheckinSync(roomCode: string): CheckinSync {
     roomCode,
     syncUrl: checkinSyncUrl,
     parseCall: parseCheckinRoomCall,
+    takeaway: { encode: takeawayPutCommand, parseReceipt: parseCheckinTakeawayReceipt },
     parse: parseCheckinWebMessage,
     texts: TEXTS,
     onFrame: (msg, handlers) => {
@@ -182,6 +186,7 @@ export function useCheckinSync(roomCode: string): CheckinSync {
       clearError: room.clearError,
       call: room.call,
       dismissCall: room.dismissCall,
+      takeaway: room.takeaway,
       ...actions,
     }),
     [room, checkin, roster, topic, actions],

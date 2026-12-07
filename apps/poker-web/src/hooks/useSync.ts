@@ -7,7 +7,7 @@
 //
 // **送信キューをここに持たないこと。** 確立前のコマンドは `SyncConnection` が 1 つの
 // キューで溜めており、ここにもう 1 つ置くと同じコマンドが 2 回出る。
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   SyncConnection,
   buildInviteUrl,
@@ -32,7 +32,9 @@ import {
   type RoomStateMessage,
 } from '@tasuki/poker-core';
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { RoomCallFrameSchema, type DepartureReason, type RoomCall } from '@tasuki/room-core';
+import { RoomCallFrameSchema, TakeawayReceiptFrameSchema, takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki/room-core';
+import { useTakeawayPut } from '@tasuki/web-kit/sync';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { TopicFrameSchema, type Topic } from '@tasuki/topic-core';
 
 /** 接続状態（正本は `@tasuki/sync-client`。#369）。 */
@@ -92,6 +94,12 @@ export interface PokerSync {
   /** 接続の告知の種類（規則は `@tasuki/sync-client` の `connectionNoticeKind`。文と帯は画面が `@tasuki/web-kit/room` で描く） */
   notice: ConnectionNoticeKind;
   clearError: () => void;
+  /**
+   * 持ち帰りに入れる口（#741）。送るのは `sendIfOpen` だけ（溜めると、繋ぎ直しの後に古い中身が新しい中身を上書きする）。
+   * 受け取りは `takeaway.receipt` で届き（poker の契約より先に見分ける）、接続が閉じたら返事の無い枠は失敗にする。
+   * 省略可なのは、画面の検査が `PokerSync` を組み立てるため（口の無い画面は置かない）。
+   */
+  takeaway?: TakeawayPort | undefined;
   /**
    * 抜けた・外された理由（無ければ `null`。#427）。
    *
@@ -177,6 +185,12 @@ export function usePokerSync(): PokerSync & PokerRoomCall {
   const [everConnected, setEverConnected] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const connectionRef = useRef<SyncConnection | null>(null);
+  // 持ち帰りに入れる口（#741）。接続は ref から引くので、送れるかは送る時点の接続で決まる
+  const sendIfOpen = useCallback((payload: Record<string, unknown>) => connectionRef.current?.sendIfOpen(payload) ?? false, []);
+  const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand });
+  // 接続の効果は 1 度だけ作る（依存は空）ので、受け取りと閉じの口は ref 越しに引く
+  const takeawayHandlersRef = useRef(takeaway);
+  takeawayHandlersRef.current = takeaway;
   /** joined 時に識別情報を保存するため、直近の join の名前を控える */
   const pendingNameRef = useRef<string>('');
   /** 直近に入ろうとした（入った）部屋。`error` のフレームは部屋を名指ししないので、ここから引く。 */
@@ -203,6 +217,8 @@ export function usePokerSync(): PokerSync & PokerRoomCall {
         // 捨てたフレームの告知も前の接続のものなので畳む（#212）。
         // 残すと、**1 通も受け取っていない新しい接続に対して**警告が出続ける。
         setSyncStale(false);
+        // 返事を待っている「持ち帰りに入れる」は届かない（#741）
+        takeawayHandlersRef.current.onClosed();
       },
       onMessage: (raw) => handleMessage(raw),
     });
@@ -231,6 +247,13 @@ export function usePokerSync(): PokerSync & PokerRoomCall {
     const call = parseBoundaryMessage(RoomCallFrameSchema, raw);
     if (call.isOk()) {
       setRoomCall(call.value.call);
+      return;
+    }
+
+    // **持ち帰りの受け取りも poker の契約より先に見分ける**（#741）。呼びかけと同じ置き方で、契約を満たすフレームの数に入れない。
+    const receipt = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+    if (receipt.isOk()) {
+      takeawayHandlersRef.current.onReceipt(receipt.value);
       return;
     }
 
@@ -345,6 +368,7 @@ export function usePokerSync(): PokerSync & PokerRoomCall {
       topic,
       roomCall,
       dismissRoomCall: () => setRoomCall(null),
+      takeaway: takeaway.port,
       joinedThisConnection,
       error,
       departed,
@@ -359,6 +383,7 @@ export function usePokerSync(): PokerSync & PokerRoomCall {
       snapshot,
       topic,
       roomCall,
+      takeaway.port,
       joinedThisConnection,
       error,
       departed,

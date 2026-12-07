@@ -8,6 +8,7 @@ import {
   RESERVED_900_909,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
+  RESERVED_4230_4319,
 } from "./reservations.mjs";
 
 const RESERVED_2630_2649 =
@@ -200,5 +201,45 @@ export const PKG_MUTATIONS = [
     pkg: "apps/topic-web",
     tests: ["tests/room-call.test.tsx"],
     note: RESERVED_3400_3499 + " " + "#677。「閉じる」を押しても知らせが消えず、お題の画面の上端に居座る。",
+  },
+  {
+    id: 4305,
+    label: "場のお題の Markdown で、本文の見出しを 3 段でなく 2 段しか下げない",
+    patch: "m4305-topic-markdown-heading-shift-too-small.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-markdown.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。本文の見出しが持ち帰りの全文の節の見出し（2 段目）と同じ段になり、見出しの木が崩れる。",
+  },
+  {
+    id: 4306,
+    label: "場のお題の Markdown で、フェンスコードの開きを覚えない（コードの中の # の行も見出しとして下げる）",
+    patch: "m4306-topic-markdown-fence-not-tracked.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-markdown.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。コードの中のコメント（# から始まる行）が書き換わり、貼った先でコードが壊れる。",
+  },
+  {
+    id: 4307,
+    label: "持ち帰りに入れるの枠の綴りを topic でなく別の綴りにする",
+    patch: "m4307-topic-takeaway-wrong-slot.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた節が別の枠の節として扱われ、お題を替えて入れ直しても上書きでなく別の節として溜まる。",
+  },
+  {
+    id: 4308,
+    label: "持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる）",
+    patch: "m4308-topic-takeaway-receipt-not-recognized.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
+  },
+  {
+    id: 4315,
+    label: "場のお題の Markdown で、題の Markdown の記号を逃がさない",
+    patch: "m4315-topic-markdown-title-not-escaped.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-markdown.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。題の「**」「[」「#」が貼った先で強調・リンク・見出しに読まれる（予備の帯の ID。topic のレビュー前の自己点検で足した）。",
   },
 ];

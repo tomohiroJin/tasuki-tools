@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-markdown.ts b/apps/topic-web/src/topic-markdown.ts
+index 9fe6d804..e2fae0ad 100644
+--- a/apps/topic-web/src/topic-markdown.ts
++++ b/apps/topic-web/src/topic-markdown.ts
+@@ -11,7 +11,7 @@ import type { Topic } from '@tasuki/topic-core';
+ import { TOPIC_MD_HEADING } from './copy';
+ 
+ /** 本文の見出しを下げる段数。 */
+-const HEADING_SHIFT = 3;
++const HEADING_SHIFT = 2;
+ const MAX_HEADING_LEVEL = 6;
+ 
+ /** 題を Markdown の本文として安全にする。改行は空白 1 つ、記号は逃がす。 */

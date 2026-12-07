@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..c13bea6e 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -163,6 +163,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+         putAt: clock.now(),
+       });
+       if (next.isErr()) {
++        takeaways.put(room.code, [...takeaways.get(room.code), { tool, slot: cmd.slot, markdown: cmd.markdown, putAt: clock.now() }]);
+         receipt(connId, next.error, cmd.slot);
+         return true;
+       }

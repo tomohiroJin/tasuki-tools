@@ -7,6 +7,7 @@
 import {
   RESERVED_3400_3499,
   RESERVED_2000_2049,
+  RESERVED_4230_4319,
 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
@@ -169,5 +170,69 @@ export const PKG_MUTATIONS = [
     pkg: "packages/room-core",
     tests: ["tests/wire.test.ts"],
     note: RESERVED_3400_3499 + " " + "#677。名前の無い知らせ（「さんが呼んでいます」）が画面に出る。",
+  },
+  {
+    id: 4230,
+    label: "持ち帰り箱の入れ直しが位置を保たず、節を末尾へ移す",
+    patch: "m4230-takeaway-overwrite-moves-to-end.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/takeaway.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。入れ直すたびに会の流れ（最初に入れた順）が崩れる。",
+  },
+  {
+    id: 4231,
+    label: "持ち帰り箱の節の鍵を道具だけにする（同じ道具の別の枠を上書きする）",
+    patch: "m4231-takeaway-key-ignores-slot.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/takeaway.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。チェックアウトがチェックインを上書きして消す。",
+  },
+  {
+    id: 4232,
+    label: "持ち帰り箱の節の数の上限の比較を 1 つずらす（>= を > にする）",
+    patch: "m4232-takeaway-section-limit-off-by-one.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/takeaway.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。上限より 1 節多く入る。",
+  },
+  {
+    id: 4233,
+    label: "持ち帰り箱の合計字数の上限を、入れ直しでは数えない",
+    patch: "m4233-takeaway-total-limit-skips-overwrite.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/takeaway.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。入れ直しを重ねると箱が上限を超えて膨らみ、ハブへ配る 1 通が大きくなる。",
+  },
+  {
+    id: 4234,
+    label: "持ち帰りの送る前のバイト数の検めを外す",
+    patch: "m4234-takeaway-put-byte-limit-removed.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/takeaway.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。字数は内でも JSON が 64KiB を超える中身を送り、サーバーが道具ごとのエラーで落とす（持ち帰りの知らせに結びつかない）。",
+  },
+  {
+    id: 4235,
+    label: "持ち帰りの節を入れるコマンド（takeaway.put）のスキーマを strict でない v.object にする",
+    patch: "m4235-takeaway-put-not-strict.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/takeaway.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。docs/adr/0011 決定 2 の S3（余剰フィールドを拒む）が新設のコマンドで外れる。",
+  },
+  {
+    id: 4236,
+    label: "持ち帰りの枠の綴りの規則（小文字ではじまる 24 字以内の英数とハイフン）を外す",
+    patch: "m4236-takeaway-slot-pattern-removed.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/takeaway.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。任意の文字列が枠として箱に残り、玄関の一覧とファイルの中身に出る。",
+  },
+  {
+    id: 4237,
+    label: "HUB_COMMAND_NAMES から takeaway.remove を落とす（道具の接続が節を外せる）",
+    patch: "m4237-takeaway-remove-not-a-hub-command.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/wire.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。外すのは玄関だけ、が既定の拒否から外れ、道具の画面から箱を消せる。",
   },
 ];

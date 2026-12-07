@@ -10,6 +10,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import {
   CLEAR_BUTTON,
   CLEAR_CONFIRM_NO,
@@ -50,9 +51,11 @@ interface Props {
   onCsv: () => void;
   /** 「この端末の記録」の画面への道 */
   savedHref: string;
+  /** 持ち帰りに入れる口（#741）。渡さなければ置かない。記録が無いときは押せない */
+  takeaway?: TakeawayPort | undefined;
 }
 
-export function TakeHome({ markdown, hasRecord, canOperate, onClear, onCleared, error, savedCount, saveStatus, saving, onSave, onCsv, savedHref }: Props) {
+export function TakeHome({ markdown, hasRecord, canOperate, onClear, onCleared, error, savedCount, saveStatus, saving, onSave, onCsv, savedHref, takeaway }: Props) {
   const { copy, state } = useCopyText(markdown, { keepFailure: true });
   // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。記録が変わって state が idle に戻っても開いたまま残す
   // （選んでいる途中で欄が消えない。中身はそのときの文に差し替わる）
@@ -75,6 +78,7 @@ export function TakeHome({ markdown, hasRecord, canOperate, onClear, onCleared, 
           }}>
           {COPY_BUTTON}
         </button>
+        {takeaway && <TakeawayPutButton port={takeaway} slot="breakdown" markdown={markdown} disabled={!hasRecord} />}
       </div>
       <p role="status" className="track-copy-status">
         {/* 知らせの領域は 1 つ。最後に動かした操作（コピーか保存か）の結果を出す */}

@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/adapters/ws/tool-channel.ts b/apps/tasuki-sync/src/adapters/ws/tool-channel.ts
+index bf148452..521a2496 100644
+--- a/apps/tasuki-sync/src/adapters/ws/tool-channel.ts
++++ b/apps/tasuki-sync/src/adapters/ws/tool-channel.ts
+@@ -91,6 +91,7 @@ export function createTextChannel<Payload, Frame>(spec: TextChannelSpec<Payload,
+   return {
+     notifiesConnect: true,
+     receive(ws, raw, bytes) {
++      if (spec.claim?.(ws.data.connId, raw.toString()) === true) return;
+       if (bytes > spec.maxMessageBytes) {
+         sendIfOpen(ws, tooLargeText);
+         return;

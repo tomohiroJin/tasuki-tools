@@ -1,0 +1,13 @@
+diff --git a/packages/room-core/src/takeaway.ts b/packages/room-core/src/takeaway.ts
+index d9c2d45c..5816d6d0 100644
+--- a/packages/room-core/src/takeaway.ts
++++ b/packages/room-core/src/takeaway.ts
+@@ -114,7 +114,7 @@ export function putSection(box: TakeawayBox, section: TakeawaySection): Result<T
+   const others = index === -1 ? box : box.filter((_, i) => i !== index);
+   if (totalLength(others) + section.markdown.length > MAX_TAKEAWAY_TOTAL_LENGTH) return err("full");
+   if (index === -1) return ok([...box, section]);
+-  return ok(box.map((s, i) => (i === index ? section : s)));
++  return ok([...others, section]);
+ }
+ 
+ /** 節を外す。無ければ**同じ箱**を返す（呼ぶ側が「変わったか」を参照で見分けられる）。 */

@@ -25,7 +25,7 @@
  * 「記録の保存に失敗しました」を出す経路があるため、コントローラを外から渡して共有する。
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SyncClient } from "./client.js";
 import type { Identity } from "./dispatch.js";
 import { createCommands, type TimerCommands } from "./commands.js";
@@ -56,7 +56,9 @@ import { persistRecordIfComplete } from "../records/persist.js";
 import { displayMessageFor } from "@tasuki/timer-core";
 import type { CompletionRecord, Room } from "@tasuki/timer-core";
 import type { Topic } from "@tasuki/topic-core";
-import type { RoomCall } from "@tasuki/room-core";
+import { takeawayPutCommand, type RoomCall } from "@tasuki/room-core";
+import { useTakeawayPut } from "@tasuki/web-kit/sync";
+import type { TakeawayPort } from "@tasuki/web-kit/room";
 
 /** ルームの中で表示する画面（正本は `app-mode.ts`）。 */
 export type { AppMode } from "./app-mode.js";
@@ -122,6 +124,11 @@ export interface TimerSync extends TimerActions {
   roomCall: RoomCall | null;
   /** 呼びかけの知らせを閉じる（#677）。 */
   dismissRoomCall: () => void;
+  /**
+   * 持ち帰りに入れる口（#741）。**送るのは `sendIfOpen` だけ**（溜めて繋ぎ直しの後に流すと、古い中身が新しい中身を上書きする）。
+   * サーバーの受け取りは `takeaway.receipt` で届き（timer の契約より先に見分ける）、接続が閉じたら返事の無い枠は失敗にする。
+   */
+  takeaway: TakeawayPort;
 
   /** 引数をそのまま載せて送るだけの操作。 */
   commands: TimerCommands;
@@ -164,6 +171,10 @@ export function useTimerSync(banner: BannerController): TimerSync {
   const [topic, setTopic] = useState<Topic | null>(null);
   // 呼びかけの知らせ（#677）。`room.call` フレームで届く。setter だけなので `topic` と同じく handlersRef を挟まない
   const [roomCall, setRoomCall] = useState<RoomCall | null>(null);
+  // 持ち帰りに入れる口（#741）。`client` は state なので、送れるかは送る時点の接続で決める
+  const sendIfOpen = useCallback((payload: Record<string, unknown>) => client?.sendIfOpen(payload) ?? false, [client]);
+  const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand });
+  const { onReceipt: onTakeawayReceipt, onClosed: onTakeawayClosed } = takeaway;
   // 注: timer 内でのお題の作成・生成・AI 解錠は #91 PR 3 で撤去した。お題は
   // お題ツール（別アプリ）が作り、timer は `topic` フレームで読むだけになった。
 
@@ -410,8 +421,11 @@ export function useTimerSync(banner: BannerController): TimerSync {
       onIdentity: (identity) => handlersRef.current.handleIdentity(identity),
       onError: (code) => handlersRef.current.handleError(newClient, code),
       onConnected: () => clearBanner(),
-      onDisconnected: () =>
-        showBanner("接続が切れました。再接続しています...", "warn", { autoDismiss: false }),
+      onDisconnected: () => {
+        showBanner("接続が切れました。再接続しています...", "warn", { autoDismiss: false });
+        // 返事を待っている「持ち帰りに入れる」は届かない（#741）
+        onTakeawayClosed();
+      },
       onConnectionChange: (s) => setConnState(s),
       onReconnected: () => handlersRef.current.handleReconnected(newClient),
       onNotice: (notice) => handlersRef.current.handleNotice(notice),
@@ -423,6 +437,8 @@ export function useTimerSync(banner: BannerController): TimerSync {
       onTopic: (state) => setTopic(state.topic),
       // 呼びかけの知らせ（#677）。お題と同じ理由で転送を挟まない
       onRoomCall: (call) => setRoomCall(call),
+      // 持ち帰りの受け取り（#741）。`onReceipt` は identity が変わらない
+      onTakeawayReceipt: (receipt) => onTakeawayReceipt(receipt),
     });
     newClient.connect();
     setClient(newClient);
@@ -480,6 +496,7 @@ export function useTimerSync(banner: BannerController): TimerSync {
     topic,
     roomCall,
     dismissRoomCall: () => setRoomCall(null),
+    takeaway: takeaway.port,
     commands,
     ...actions,
   };

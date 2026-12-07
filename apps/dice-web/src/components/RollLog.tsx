@@ -17,6 +17,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { cutInKindOf } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
+import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { COLOR_NAMES, dieLabel } from '../copy';
 import { CUTIN_TITLES, LOG_EMPTY, LOG_SCROLL_LABEL, SECRET_MARK, SECRET_ROLL_TEXT, TOTAL_LABEL, modifierLabel, rollLabel } from '../copy-result';
 import { isHiddenRoll, isSettled } from '../dice-view';
@@ -40,6 +41,8 @@ export interface RollLogProps {
   readonly canOperate: boolean;
   /** 伏せた振りを公開する（`dice.reveal` を送る） */
   readonly onReveal: (rollId: string) => void;
+  /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
+  readonly takeaway?: TakeawayPort | undefined;
 }
 
 function Entry({
@@ -96,7 +99,7 @@ function measureRows(region: HTMLElement): LogRowBox[] {
   }));
 }
 
-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal }: RollLogProps) {
+export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
   const isShown = (roll: RollView): boolean => reducedMotion || isSettled(roll, sinceReceivedMs);
   const shown = [...rolls].reverse().filter(isShown);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
@@ -119,7 +122,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   return (
     <section className="dice-log ui-stack" aria-labelledby={LOG_HEADING_ID}>
       <LogHeader>
-        <LogExport rows={exportRows} />
+        <LogExport rows={exportRows} takeaway={takeaway} />
       </LogHeader>
       <div
         ref={regionRef}

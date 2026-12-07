@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/SummaryCopy.tsx b/apps/agenda-web/src/components/SummaryCopy.tsx
+index 90b975f7..ec807729 100644
+--- a/apps/agenda-web/src/components/SummaryCopy.tsx
++++ b/apps/agenda-web/src/components/SummaryCopy.tsx
+@@ -41,7 +41,7 @@ export function SummaryCopy({ view, at, takeaway }: Props) {
+         <p role="status" className="summary-copy-status">
+           {state === 'done' ? SUMMARY_COPY_DONE : state === 'failed' ? SUMMARY_COPY_FAILED : ''}
+         </p>
+-        {takeaway && <TakeawayPutButton port={takeaway} slot="summary" markdown={markdown} />}
++        {takeaway && <TakeawayPutButton port={takeaway} slot="summary" markdown={markdown + '\n'} />}
+       </div>
+       {manualOpen && (
+         <textarea

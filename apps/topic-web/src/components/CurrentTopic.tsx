@@ -15,6 +15,8 @@ import {
   TAB_DRAFT,
 } from '../copy';
 import { Markdown, useReaderDrawer } from '@tasuki/web-kit/reader';
+import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
+import { topicMarkdown } from '../topic-markdown';
 import { isDraftBlank, readerTabForDraft, type ReaderTab } from '../topic-view';
 
 export interface Draft {
@@ -29,6 +31,8 @@ interface Props {
   /** 場のお題を書く欄へ写す。押した時点のお題を渡す（書く欄は届いたお題では動かない） */
   onCopyToDraft(topic: { title: string; body: string }): void;
   onClear(): void;
+  /** 持ち帰りに入れる口（#741）。渡さなければ置かない。お題が無いときは「場のお題」のタブごと描かれないので押せない */
+  readonly takeaway?: TakeawayPort | undefined;
 }
 
 const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
@@ -65,7 +69,7 @@ const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
  * **受け入れた限界**: シートを開いたまま 64rem 以上へ広げたとき、またはお題が下ろされて
  * アンマウントされたときは、フォーカスが body に落ちる（poker と同じ・直さない）。
  */
-export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear }: Props) {
+export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, takeaway }: Props) {
   const topic = state?.topic ?? null;
   const baseId = useId();
   // 開閉と、閉じたときに「続きを読む」へフォーカスを戻す処理は共有のフック（`@tasuki/web-kit/reader`）
@@ -108,6 +112,9 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear }: 
       {/* 見出しは region の名前と読み上げのために残し、目には出さない（すぐ下のタブが何を見ているかを示すので）。
           名前は「お題」で、どちらのタブを見ていても当たる（「いまのお題」だと下書きの間に食い違う） */}
       <h2 id={`${baseId}-heading`} className="ui-visually-hidden topic-reader-heading">{READER_HEADING}</h2>
+      {/* タブの行。右に「持ち帰りに入れる」（#741）を置く。札の下端の行（下書きにコピー・場から下げる）には足さない
+          （その行の左右の並びと札の高さを変えない）。タブの役割（tablist）の子はタブだけに保つ */}
+      <div className="topic-reader-bar">
       <div className="topic-reader-tabs" role="tablist" aria-label={READER_TABS_LABEL}>
         {TABS.map((t, i) => {
           const selected = t.id === active;
@@ -128,6 +135,12 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear }: 
             </button>
           );
         })}
+      </div>
+      {takeaway && topic !== null && active === 'current' && (
+        <div className="topic-reader-takeaway">
+          <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
+        </div>
+      )}
       </div>
       {/* 選ばれていないパネルは描かない（同じタイトルが 2 つの見出しにならない）。属性だけ残して hidden にする */}
       {TABS.map((t) => (

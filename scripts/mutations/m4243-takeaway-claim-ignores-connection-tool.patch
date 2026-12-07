@@ -1,0 +1,22 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..f8a262b8 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -45,7 +45,7 @@ import type { RoomStore } from "../ports/room-store.js";
+ import type { TakeawayStore } from "../ports/takeaway-store.js";
+ import type { WallClock } from "../ports/wall-clock.js";
+ import { CONNECTION_ERROR_TEXT } from "./connection-errors.js";
+-import { findRoomByToolConnection } from "./room-lookup.js";
++import { findRoomByConnId, findRoomByToolConnection } from "./room-lookup.js";
+ import { TOOL_HUB, isKnownToolId } from "./tool-id.js";
+ 
+ /** 入れる・外すの枠の容量（瞬間に許す回数）。普通の使い方（数分に 1 回）には当たらない。 */
+@@ -145,7 +145,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+       }
+       const cmd = parsed.output;
+ 
+-      const room = findRoomByToolConnection(store, connId, tool);
++      const room = findRoomByConnId(store, connId);
+       const key = room === undefined ? undefined : limitKey(room, connId);
+       if (room === undefined || key === undefined) {
+         receipt(connId, "not-in-room", cmd.slot);

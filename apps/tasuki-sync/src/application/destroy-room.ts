@@ -117,6 +117,13 @@ export interface RoomDestroyerDeps {
    */
   roomCalls: { clearRoom(roomCode: string): void };
   /**
+   * 持ち帰り箱（#741）。破棄で箱を捨てる（消えたルームの節を残さない・憲法 III）。
+   * 入れる・外すの歯止めの鍵（ルーム:参加者）は limiter が満タンに戻ると自分で捨てるので、ここには載せない。
+   *
+   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
+   */
+  takeaways: { clearRoom(roomCode: string): void };
+  /**
    * お題の生成（#91・`TopicGenerator`）。破棄で進行中の生成を中断する（子プロセスを止める）。
    *
    * ⚠ **optional にしてはならない。** 省略時の構成を持たない ——
@@ -148,6 +155,7 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
     trackAutoStop,
     dices,
     roomCalls,
+    takeaways,
     scheduler,
     topicGenerator,
     presence,
@@ -160,6 +168,7 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
     checkinGrace.clearRoom(roomCode);
     trackAutoStop.clearRoom(roomCode);
     roomCalls.clearRoom(roomCode);
+    takeaways.clearRoom(roomCode);
     // 生成の中断は保管の解放より先。中断した生成が消えたルームへ書き戻さないため
     // （`TopicGenerator#write` は状態が無ければ書かないが、子プロセスは止まらない）。
     topicGenerator.cancel(roomCode);

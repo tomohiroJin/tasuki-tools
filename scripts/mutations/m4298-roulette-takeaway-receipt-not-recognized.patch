@@ -1,0 +1,11 @@
+diff --git a/apps/roulette-web/src/server-message.ts b/apps/roulette-web/src/server-message.ts
+index 304cd207..f9586472 100644
+--- a/apps/roulette-web/src/server-message.ts
++++ b/apps/roulette-web/src/server-message.ts
+@@ -35,5 +35,5 @@ export function parseRouletteRoomCall(raw: string): RoomCall | null {
+ /** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+ export function parseRouletteTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+   const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+-  return parsed.isOk() ? parsed.value : null;
++  return parsed.isOk() ? null : null;
+ }

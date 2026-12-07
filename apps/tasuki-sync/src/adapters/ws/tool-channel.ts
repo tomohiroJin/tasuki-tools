@@ -64,6 +64,12 @@ export interface TextChannelSpec<Payload, Frame> {
   readonly parse: (text: string) => Result<Payload, Frame>;
   /** 渡す先（メッセージ層）。 */
   readonly deliver: (connId: string, payload: Payload) => Promise<void>;
+  /**
+   * 前段で見分ける関数（#741。持ち帰りの `takeaway.put`）。**大きさの上限の後・解析の前**に、接続 ID と本文で呼ぶ。
+   * 真を返したら、解析も渡す先も呼ばない（その本文はこの関数が受け持った）。**接続層はコマンドを解析しない**
+   * （この関数はアプリケーション層のもので、接続層は呼ぶだけ・`docs/adr/0004`）。
+   */
+  readonly claim?: (connId: string, text: string) => boolean;
   /** 大きさの上限を超えたときに返すフレーム。 */
   readonly tooLargeFrame: Frame;
   /** 渡す先が失敗したときに返すフレーム。 */
@@ -89,7 +95,17 @@ export function createTextChannel<Payload, Frame>(spec: TextChannelSpec<Payload,
         sendIfOpen(ws, tooLargeText);
         return;
       }
-      const parsed = spec.parse(raw.toString());
+      const text = raw.toString();
+      if (spec.claim !== undefined) {
+        try {
+          if (spec.claim(ws.data.connId, text)) return;
+        } catch (err) {
+          logFailure(err);
+          sendIfOpen(ws, internalErrorText);
+          return;
+        }
+      }
+      const parsed = spec.parse(text);
       if (parsed.isErr()) {
         sendIfOpen(ws, JSON.stringify(parsed.error));
         return;
@@ -127,7 +143,13 @@ export function createTextChannel<Payload, Frame>(spec: TextChannelSpec<Payload,
  * ⚠ **超過の返し方は timer たちと違う**（`message-too-large`。`@tasuki/poker-core` の ErrorCode で、
  * wire に載る値）。片方へ寄せると相手の web が知らないコードを受け取る。文は同じ正本から取る。
  */
-export function createPokerChannel(handlers: PokerMessageHandlers, maxMessageBytes: number, logger: Logger): ToolChannel {
+export function createPokerChannel(
+  handlers: PokerMessageHandlers,
+  maxMessageBytes: number,
+  logger: Logger,
+  /** 前段で見分ける関数（{@link TextChannelSpec.claim} と同じ）。poker は本文を文字列にしてから呼ぶ。 */
+  claim?: (connId: string, text: string) => boolean,
+): ToolChannel {
   return {
     notifiesConnect: false,
     receive(ws, raw, bytes) {
@@ -139,7 +161,9 @@ export function createPokerChannel(handlers: PokerMessageHandlers, maxMessageByt
           handlers.sendError(ws, "message-too-large", CONNECTION_ERROR_TEXT.MESSAGE_TOO_LARGE);
           return;
         }
-        const result = parseClientMessage(String(raw));
+        const text = String(raw);
+        if (claim?.(ws.data.connId, text) === true) return;
+        const result = parseClientMessage(text);
         if (result.isErr()) {
           handlers.sendError(ws, result.error.code, result.error.message);
           return;

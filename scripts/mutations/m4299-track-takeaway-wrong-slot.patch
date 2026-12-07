@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/components/TakeHome.tsx b/apps/track-web/src/components/TakeHome.tsx
+index 19509597..4ce00b92 100644
+--- a/apps/track-web/src/components/TakeHome.tsx
++++ b/apps/track-web/src/components/TakeHome.tsx
+@@ -78,7 +78,7 @@ export function TakeHome({ markdown, hasRecord, canOperate, onClear, onCleared,
+           }}>
+           {COPY_BUTTON}
+         </button>
+-        {takeaway && <TakeawayPutButton port={takeaway} slot="breakdown" markdown={markdown} disabled={!hasRecord} />}
++        {takeaway && <TakeawayPutButton port={takeaway} slot="track" markdown={markdown} disabled={!hasRecord} />}
+       </div>
+       <p role="status" className="track-copy-status">
+         {/* 知らせの領域は 1 つ。最後に動かした操作（コピーか保存か）の結果を出す */}

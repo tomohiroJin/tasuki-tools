@@ -12,12 +12,13 @@ diff --git a/apps/tasuki-sync/src/adapters/ws-adapter.ts b/apps/tasuki-sync/src/
 index ccb8aea0..1e99493a 100644
 --- a/apps/tasuki-sync/src/adapters/ws-adapter.ts
 +++ b/apps/tasuki-sync/src/adapters/ws-adapter.ts
-@@ -207,7 +207,7 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
-     createTextChannel<string, (typeof CONNECTION_ERROR_FRAMES)[keyof typeof CONNECTION_ERROR_FRAMES]>({
+@@ -225,8 +225,8 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
+     return createTextChannel<string, (typeof CONNECTION_ERROR_FRAMES)[keyof typeof CONNECTION_ERROR_FRAMES]>({
        maxMessageBytes,
        logger,
 -      protocol,
 +      protocol: "hub",
+       ...optionalClaim(claim),
        parse: (text) => ok(text),
        deliver: (connId, raw) => handler.handleMessage(connId, raw),
        tooLargeFrame: CONNECTION_ERROR_FRAMES.tooLarge,

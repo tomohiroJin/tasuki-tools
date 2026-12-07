@@ -1,0 +1,91 @@
+/**
+ * 持ち帰りに入れる（#741）。場のお題の札の下端に「持ち帰りに入れる」が出て、押すと場のお題の Markdown
+ * （`topicMarkdown`）を `topic` の枠で送る。お題が無いときと下書きのタブでは出ない。
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveResumeIdentity } from '@tasuki/sync-client';
+import { App } from '../src/App';
+import * as copy from '../src/copy';
+import { parseTopicTakeawayReceipt } from '../src/server-message';
+import { topicMarkdown } from '../src/topic-markdown';
+import { IDLE_STATE, RESUME, ScriptedWebSocket, latestSocket } from './support/scripted-web-socket';
+
+vi.mock('../src/router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/router')>()),
+  redirectTo: vi.fn(),
+}));
+
+beforeEach(() => {
+  ScriptedWebSocket.instances = [];
+  vi.stubGlobal('WebSocket', ScriptedWebSocket);
+  localStorage.clear();
+  window.history.replaceState(null, '', '/topic/?room=R1');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const TOPIC = { title: 'FizzBuzz', body: '# 条件\n3 のときは Fizz を出す', source: 'manual' as const };
+
+function enterWith(state: object): void {
+  saveResumeIdentity(RESUME);
+  render(<App />);
+  act(() => {
+    latestSocket().open();
+    latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+    latestSocket().deliver({ type: 'topic', state });
+  });
+}
+
+const PUT = { name: '持ち帰りに入れる' };
+const puts = () => latestSocket().sentJson().filter((m) => m.command === 'takeaway.put');
+
+describe('お題の持ち帰り', () => {
+  it('Given 場にお題がある / When 持ち帰りに入れるを押す / Then お題の Markdown を topic の枠で送る', () => {
+    enterWith({ ...IDLE_STATE, topic: TOPIC });
+    fireEvent.click(screen.getByRole('button', PUT));
+    expect(puts()).toEqual([{ command: 'takeaway.put', slot: 'topic', markdown: topicMarkdown(TOPIC) }]);
+    expect(topicMarkdown(TOPIC)).toBe('## お題\n\n### FizzBuzz\n\n#### 条件\n3 のときは Fizz を出す');
+  });
+
+  it('Given 場にお題が無い / When 画面を見る / Then 持ち帰りに入れるは出ない', () => {
+    enterWith(IDLE_STATE);
+    expect(screen.queryByRole('button', PUT)).toBeNull();
+  });
+
+  it('Given 下書きのタブ / When 画面を見る / Then 持ち帰りに入れるは出ない（下書きは場に出ていない）', () => {
+    enterWith({ ...IDLE_STATE, topic: TOPIC });
+    fireEvent.click(screen.getByRole('tab', { name: copy.TAB_DRAFT }));
+    expect(screen.queryByRole('button', PUT)).toBeNull();
+  });
+
+  it('Given 送った / When 受け取り stored が届く / Then 入れましたを出し 同期の古い印を立てない', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    enterWith({ ...IDLE_STATE, topic: TOPIC });
+    fireEvent.click(screen.getByRole('button', PUT));
+    act(() => latestSocket().deliver({ type: 'takeaway.receipt', slot: 'topic', result: 'stored' }));
+    expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();
+    expect(screen.getByText('持ち帰りに入れました。最初の画面で見られます。')).toBeTruthy();
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('お題の受け取りの見分け', () => {
+  it('Given 受け取りのフレーム / When 見分ける / Then 枠と結果を返す', () => {
+    expect(parseTopicTakeawayReceipt(JSON.stringify({ type: 'takeaway.receipt', slot: 'topic', result: 'invalid' }))).toMatchObject({
+      slot: 'topic',
+      result: 'invalid',
+    });
+  });
+
+  it.each([
+    ['お題のフレーム', JSON.stringify({ type: 'topic', state: { topic: null } })],
+    ['結果が無い受け取り', JSON.stringify({ type: 'takeaway.receipt', slot: 'topic' })],
+    ['壊れた JSON', '{"type":'],
+  ])('Given %s / When 見分ける / Then null', (_label, raw) => {
+    expect(parseTopicTakeawayReceipt(raw)).toBeNull();
+  });
+});

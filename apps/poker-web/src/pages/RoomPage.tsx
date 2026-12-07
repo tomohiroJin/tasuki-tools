@@ -289,6 +289,7 @@ export function RoomPage({ roomId, sync }: Props) {
               onSetPoints={sync.setPoints}
               onRenameGroup={sync.renameGroup}
               disabled={offline}
+              takeaway={sync.takeaway}
             />
           )}
         </div>
@@ -366,7 +367,7 @@ export function RoomPage({ roomId, sync }: Props) {
           {/* 下端の帯（sticky）は親の範囲の中でしか留まらないので、帯は操作の面（`.room-main`）の最後の子に置き、
               足の記録はその手前に置く（帯が記録の末尾を覆わないように） */}
           {recording && (
-            <EstimateLogFoot groups={estimateLog} onSetPoints={sync.setPoints} onRenameGroup={sync.renameGroup} disabled={offline} />
+            <EstimateLogFoot groups={estimateLog} onSetPoints={sync.setPoints} onRenameGroup={sync.renameGroup} disabled={offline} takeaway={sync.takeaway} />
           )}
           {/* キーボード操作の一覧（#743）。隠しモードの分は遅延の塊が持つ。帯は最後の子のまま */}
           {table ? null : <KeyboardPanel rows={ESTIMATE_KEY_ROWS} enabled={keyboardOn} onToggle={toggleKeyboard} />}

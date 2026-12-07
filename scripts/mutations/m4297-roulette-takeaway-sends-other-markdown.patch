@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/components/ResultCopy.tsx b/apps/roulette-web/src/components/ResultCopy.tsx
+index 153ee947..e841311b 100644
+--- a/apps/roulette-web/src/components/ResultCopy.tsx
++++ b/apps/roulette-web/src/components/ResultCopy.tsx
+@@ -41,7 +41,7 @@ export function ResultCopy({ result, roomCode, recordable, takeaway }: { result:
+       <p role="status" className="ui-note roulette-result-copy-status">
+         {state === 'done' ? RESULT_COPY_DONE : state === 'failed' ? RESULT_COPY_FAILED : ''}
+       </p>
+-      {takeaway && <TakeawayPutButton port={takeaway} slot="result" markdown={markdown} />}
++      {takeaway && <TakeawayPutButton port={takeaway} slot="result" markdown={markdown + '\n'} />}
+       {manualOpen && (
+         <textarea
+           aria-label={RESULT_COPY_MANUAL_FIELD}

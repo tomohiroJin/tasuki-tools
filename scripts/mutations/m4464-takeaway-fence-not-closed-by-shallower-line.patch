@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -121,7 +121,7 @@ export function closeOpenFence(markdown: string): string {
+
+     if (open !== null) {
+       // 引用の外へ出た行・リストの項目より浅い空でない行は、フェンスの終わり
+-      const ended = (open.quoted && !quoted) || (open.minIndent > 0 && !blank && lead < open.minIndent);
++      const ended = open.quoted && !quoted;
+       if (!ended) {
+         // 引用の外で開いたフェンスの中の `>` は中身（印として剥がさない）
+         const c = /^( *)(`{3,}|~{3,})(.*)$/.exec(open.quoted ? rest : line);
