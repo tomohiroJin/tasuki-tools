@@ -5,7 +5,14 @@
  * 実行は `use-hub-sync.ts` が受け持つ。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
+import {
+  HubServerMsgSchema,
+  RoomCallFrameSchema,
+  TakeawayFrameSchema,
+  type HubServerMsg,
+  type RoomCall,
+  type TakeawayFrame,
+} from '@tasuki/room-core';
 import type { JoinErrorPlan } from '@tasuki/sync-client';
 import { TopicFrameSchema } from '@tasuki/topic-core';
 
@@ -13,13 +20,14 @@ import { TopicFrameSchema } from '@tasuki/topic-core';
 export type HubFrame =
   | { readonly kind: 'topic'; readonly title: string | null }
   | { readonly kind: 'call'; readonly call: RoomCall }
+  | { readonly kind: 'takeaway'; readonly sections: TakeawayFrame['sections'] }
   | { readonly kind: 'hub'; readonly msg: HubServerMsg }
   | { readonly kind: 'drop' };
 
 /**
  * 受信した生のテキストを分類する（**境界の検証**・原則 IV）。
  *
- * お題の状態（spec T3）と呼びかけの知らせ（#677）はハブの言葉ではないので、ハブのスキーマより先に
+ * お題の状態（spec T3）・呼びかけの知らせ（#677）・持ち帰りの箱（#741）はハブの言葉ではないので、ハブのスキーマより先に
  * それぞれのスキーマで見分ける（見分けるのはアプリ層・spec §5.5）。契約に合わないフレームは**捨てる** ——
  * 画面の状態を壊すより、更新されないほうが害が小さい。
  */
@@ -28,6 +36,8 @@ export function classifyHubFrame(raw: string): HubFrame {
   if (topic.isOk()) return { kind: 'topic', title: topic.value.state.topic?.title ?? null };
   const call = parseBoundaryMessage(RoomCallFrameSchema, raw);
   if (call.isOk()) return { kind: 'call', call: call.value.call };
+  const takeaway = parseBoundaryMessage(TakeawayFrameSchema, raw);
+  if (takeaway.isOk()) return { kind: 'takeaway', sections: takeaway.value.sections };
   const parsed = parseBoundaryMessage(HubServerMsgSchema, raw);
   if (parsed.isErr()) return { kind: 'drop' };
   return { kind: 'hub', msg: parsed.value };

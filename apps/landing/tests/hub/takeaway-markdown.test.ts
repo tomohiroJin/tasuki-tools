@@ -1,0 +1,133 @@
+/**
+ * 持ち帰りの全文の組み立て（#741・設計 §5）。純粋な関数なので、手で書いた期待の文字列と比べる。
+ * オラクルは実装の定数を引かない。
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  composeTakeaway,
+  pendingCount,
+  sectionLabel,
+  takeawayFileName,
+  takeawayHeading,
+  takenMarks,
+  type TakeawaySectionView,
+} from '../../src/hub/takeaway-markdown.js';
+
+const NAMES: Record<string, string> = { poker: 'Planning Poker', timer: 'TDD Mob Pro Timer', checkin: 'Check-in Cards' };
+const toolName = (id: string): string | undefined => NAMES[id];
+const section = (tool: string, slot: string, markdown: string, putAt = 1): TakeawaySectionView => ({ tool, slot, markdown, putAt });
+const heading = { dateText: '2026-12-07', title: '' };
+
+describe('composeTakeaway', () => {
+  it('Given 節が 0 / When まとめる / Then 空文字', () => {
+    expect(composeTakeaway([], heading, toolName)).toBe('');
+  });
+
+  it('Given 節が 2 つ / When まとめる / Then 題の行・空行・節・空行・節の順で末尾に改行 1 つ', () => {
+    const out = composeTakeaway(
+      [section('poker', 'estimates', '## 見積もり\n- A: 3\n\n\n'), section('checkin', 'checkin', '## チェックイン\n- B')],
+      { dateText: '2026-12-07', title: 'リファインメント' },
+      toolName,
+    );
+    expect(out).toBe('# 2026-12-07 リファインメント（Tasuki）\n\n## 見積もり\n- A: 3\n\n## チェックイン\n- B\n');
+  });
+
+  it('Given 1 行目が ## で始まらない節（timer の形） / When まとめる / Then 前に ## と道具の名前を足す', () => {
+    const out = composeTakeaway([section('timer', 'session', 'セッションまとめ\n- 5 分')], heading, toolName);
+    expect(out).toBe('# 2026-12-07 会のまとめ（Tasuki）\n\n## TDD Mob Pro Timer\n\nセッションまとめ\n- 5 分\n');
+  });
+
+  it('Given ## で始まる節 / When まとめる / Then 見出しを足さない', () => {
+    const out = composeTakeaway([section('poker', 'estimates', '## 見積もり\n- A')], heading, toolName);
+    expect(out).toBe('# 2026-12-07 会のまとめ（Tasuki）\n\n## 見積もり\n- A\n');
+  });
+
+  it('Given 先頭に空行のある ## の節 / When まとめる / Then 最初の空でない行で判定し足さない', () => {
+    const out = composeTakeaway([section('poker', 'estimates', '\n\n## 見積もり\n- A')], heading, toolName);
+    expect(out).not.toContain('## Planning Poker');
+  });
+
+  it('Given 節の中に # の行 / When まとめる / Then 書き換えない', () => {
+    const out = composeTakeaway([section('poker', 'x', '## 見出し\n# 大きな見出し\n### 小')], heading, toolName);
+    expect(out).toContain('\n# 大きな見出し\n### 小\n');
+  });
+
+  it('Given 知らない道具の綴り / When 見出しが要る / Then 綴りをそのまま見出しに使う', () => {
+    const out = composeTakeaway([section('futuretool', 'x', '本文')], heading, toolName);
+    expect(out).toBe('# 2026-12-07 会のまとめ（Tasuki）\n\n## futuretool\n\n本文\n');
+  });
+
+  it('Given 節の中身にコードや名前らしきもの / When まとめる / Then 書き換えず逃がさない', () => {
+    const out = composeTakeaway([section('poker', 'x', '## a\n<img src=x onerror=alert(1)> [x](javascript:1)')], heading, toolName);
+    expect(out).toContain('<img src=x onerror=alert(1)> [x](javascript:1)');
+  });
+});
+
+describe('takeawayHeading', () => {
+  it('Given 題が空 / Then 会のまとめ', () => {
+    expect(takeawayHeading('2026-12-07', '')).toBe('# 2026-12-07 会のまとめ（Tasuki）');
+  });
+
+  it('Given 空白だけの題 / Then 会のまとめ', () => {
+    expect(takeawayHeading('2026-12-07', '  \t ')).toBe('# 2026-12-07 会のまとめ（Tasuki）');
+  });
+
+  it.each(['\n', '\r\n', '\r', '\u2028', '\u2029'])('Given 題に改行 %j / Then 空白 1 つに替える', (nl) => {
+    expect(takeawayHeading('2026-12-07', `あ${nl}い`)).toBe('# 2026-12-07 あ い（Tasuki）');
+  });
+
+  it('Given 前後に空白のある題 / Then 落とす', () => {
+    expect(takeawayHeading('2026-12-07', '  題  ')).toBe('# 2026-12-07 題（Tasuki）');
+  });
+
+  it('Given 60 字を超える題 / Then 60 字で切る', () => {
+    expect(takeawayHeading('2026-12-07', 'あ'.repeat(70))).toBe(`# 2026-12-07 ${'あ'.repeat(60)}（Tasuki）`);
+  });
+});
+
+describe('takeawayFileName', () => {
+  it('Given 日時 / Then tasuki-takeaway-日付-時分.md（ルームのコードを入れない）', () => {
+    expect(takeawayFileName('2026-12-07 15:30')).toBe('tasuki-takeaway-2026-12-07-1530.md');
+  });
+});
+
+describe('sectionLabel', () => {
+  it('Given 最初の空でない行が ## / Then その後ろ', () => {
+    expect(sectionLabel(section('poker', 'x', '\n## 見積もりの記録\n本文'), toolName)).toBe('見積もりの記録');
+  });
+
+  it('Given ## で始まらない / Then 道具の名前', () => {
+    expect(sectionLabel(section('timer', 'x', 'セッションまとめ'), toolName)).toBe('TDD Mob Pro Timer');
+  });
+
+  it('Given 知らない道具で ## も無い / Then 綴り', () => {
+    expect(sectionLabel(section('zzz', 'x', '本文'), toolName)).toBe('zzz');
+  });
+
+  it('Given 60 字を超える見出し / Then 60 字で切る', () => {
+    expect(sectionLabel(section('poker', 'x', `## ${'あ'.repeat(70)}`), toolName)).toBe('あ'.repeat(60));
+  });
+});
+
+describe('pendingCount / takenMarks', () => {
+  const a = section('poker', 'estimates', '## a', 100);
+  const b = section('checkin', 'checkin', '## b', 200);
+
+  it('Given 何も持ち帰っていない / Then 全部', () => {
+    expect(pendingCount([a, b], new Set())).toBe(2);
+  });
+
+  it('Given 全部を持ち帰った / Then 0', () => {
+    expect(pendingCount([a, b], takenMarks([a, b]))).toBe(0);
+  });
+
+  it('Given コピーした後に 1 節を入れ直した（putAt が変わった） / Then 1', () => {
+    const taken = takenMarks([a, b]);
+    expect(pendingCount([a, { ...b, putAt: 300 }], taken)).toBe(1);
+  });
+
+  it('Given 同じ枠でも道具が違う / Then 別の節として数える', () => {
+    const c = section('poker', 'checkin', '## c', 200);
+    expect(pendingCount([b, c], takenMarks([b]))).toBe(1);
+  });
+});

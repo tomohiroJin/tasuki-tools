@@ -57,6 +57,24 @@ describe('受信フレームの見分け', () => {
     expect(classifyHubFrame(JSON.stringify({ type: 'room.call', call }))).toEqual({ kind: 'call', call });
   });
 
+  // #741: 持ち帰りの箱はハブの言葉ではない（ハブの接続だけへ届く別のフレーム）。ハブの言葉より先に見分ける。
+  it('Given 持ち帰りの箱のフレーム / When 見分ける / Then 節の並びを取り出す', () => {
+    const sections = [{ tool: 'poker', slot: 'estimates', markdown: '## a', putAt: 5 }];
+    expect(classifyHubFrame(JSON.stringify({ type: 'takeaway', sections }))).toEqual({ kind: 'takeaway', sections });
+  });
+
+  it('Given 空の箱 / When 見分ける / Then 空の並びを返す（空の箱は「ある」）', () => {
+    expect(classifyHubFrame(JSON.stringify({ type: 'takeaway', sections: [] }))).toEqual({ kind: 'takeaway', sections: [] });
+  });
+
+  it.each([
+    ['節が配列でない', { type: 'takeaway', sections: 'x' }],
+    ['節に putAt が無い', { type: 'takeaway', sections: [{ tool: 'poker', slot: 'a', markdown: 'x' }] }],
+    ['putAt が数でない', { type: 'takeaway', sections: [{ tool: 'poker', slot: 'a', markdown: 'x', putAt: 'now' }] }],
+  ])('Given 壊れた箱（%s） / When 見分ける / Then 捨てる', (_label, frame) => {
+    expect(classifyHubFrame(JSON.stringify(frame))).toEqual({ kind: 'drop' });
+  });
+
   it('Given 形の崩れた呼びかけ / When 見分ける / Then 捨てる', () => {
     expect(classifyHubFrame(JSON.stringify({ type: 'room.call', call: { tool: 'poker' } }))).toEqual({ kind: 'drop' });
   });

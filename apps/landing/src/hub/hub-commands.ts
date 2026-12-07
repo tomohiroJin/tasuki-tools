@@ -62,6 +62,14 @@ export function callCommand(tool: string): HubCommand {
 }
 
 /**
+ * 持ち帰りの箱から 1 節を外す（#741）。宛先のルームは接続が在席しているルームで、コードは載せない。
+ * 節は道具の綴りと枠で指す（同じ組は箱に 1 つ）。知らない綴りはサーバーが形の誤りで返す。
+ */
+export function removeTakeawayCommand(tool: string, slot: string): HubCommand {
+  return { command: 'takeaway.remove', tool, slot };
+}
+
+/**
  * 混雑で弾かれた後の送り直し。
  *
  * **`last === null` は「まだ名乗っていない」** ＝ 送ったのは照会だけである（#274）。
