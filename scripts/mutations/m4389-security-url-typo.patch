@@ -1,0 +1,10 @@
+diff --git a/apps/landing/src/site/site-links.ts b/apps/landing/src/site/site-links.ts
+index 4c20225e..e1c57640 100644
+--- a/apps/landing/src/site/site-links.ts
++++ b/apps/landing/src/site/site-links.ts
+@@ -8,4 +8,4 @@ export const REPO_URL = 'https://github.com/tomohiroJin/tasuki-tools';
+ export const NEW_ISSUE_URL = 'https://github.com/tomohiroJin/tasuki-tools/issues/new/choose';
+ 
+ /** セキュリティの問題の知らせ方（`SECURITY.md`）。 */
+-export const SECURITY_URL = 'https://github.com/tomohiroJin/tasuki-tools/blob/main/SECURITY.md';
++export const SECURITY_URL = 'https://github.com/tomohiroJin/tasuki-tools/blob/main/SECURITY.mdx';

@@ -131,3 +131,25 @@ timer の `?view=history`（端末の完成記録を見る画面）は `?room=` 
 - **決定**: 在席の表示（選択画面の「◯◯ にいます」）は、道具の名前を ID で引くとき、札（`TOOLS`）に加えて札に載せない道具（`OFF_HAND_TOOLS`）からも引く
   （`apps/landing/src/tools.ts` の `toolNameOf`）。ダイスに居る人は「Dice にいます」と出る。知らない綴りは、今までどおりそのまま出す（隠すと、増えた道具が黙って消える）
 - **変えないこと**: 札の一覧（`TOOLS`）・札の割り方・「記録を見る」にはダイスを載せない。戻す先の許可の一覧の決め（#725 の 2）はそのまま
+
+## 追記（2026-12-07・#738） — 玄関の説明のページの経路を足す（Proposed）
+
+> この追記は **Proposed**（利用者の採択を待つ）。採択されるまで、決定 2 の URL の体系は本文のままとして読む。
+
+[#738](https://github.com/tomohiroJin/tasuki-tools/issues/738) で、玄関（`apps/landing`）の中の画面として、説明のページを 4 つ足す。
+決定 2 の URL の体系（道具ごとの `/<道具>/`・同期は `/ws` の 1 本・道具はクエリ `?tool=` で宣言する）は変えず、玄関の経路を足すだけである。
+決定 1〜4 は覆さない。
+
+| 経路 | ページ |
+|---|---|
+| `/about/`（末尾の `/` なしも同じ） | Tasuki について |
+| `/guide/`（同上） | 使い方 |
+| `/privacy/`（同上） | データの行方 |
+| `/contact/`（同上） | お問い合わせ |
+
+- **ルームに接続しない。** 玄関の入口（`apps/landing/src/site/Root.tsx`）が、`App`（`useHubSync`）を描く**前**に pathname で分ける。説明のページは WebSocket を開かず、名簿に載らず、名乗りの画面を持たない
+- **判定は pathname だけ。** 上の 8 つの字面との完全一致で、大文字小文字は区別する（`/About/` は今までどおり玄関）。クエリ（`?room=` ほか）は見ない。参加用 URL は pathname が `/` なので重ならない
+- **配信の設定は足さない。** 本番の Caddy は、拡張子の無い経路を包括フォールバック（`deploy/landing/caddy/90-landing.conf` の `@spa`）で玄関の `index.html` へ書き換える。`X-Robots-Tag: noindex, nofollow` と CSP はそのまま（検索エンジンに出さない決めは変えない）
+- **経路の正本は 1 か所。** `packages/web-kit/src/room/site-pages.ts` の `SITE_PAGES`（ID・題・経路）。玄関の入口も、玄関と全道具の画面の下端のフッター（`SiteFooter`）も、ここから引く
+- **道具の画面からは新しいタブで開く。** 同じタブで離れると道具の接続が切れて在席が消える（timer は不在の猶予の後に順番を飛ばす）。玄関からは同じタブで開く
+- **拠り所**: 設計 [`docs/superpowers/specs/2026-12-07-site-pages-design.md`](../superpowers/specs/2026-12-07-site-pages-design.md) §2.1・§2.6

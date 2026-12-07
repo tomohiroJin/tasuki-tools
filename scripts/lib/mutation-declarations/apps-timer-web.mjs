@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4380_4439,
   RESERVED_900_909,
   RESERVED_4230_4319,
   RESERVED_1260_1269,
@@ -1145,6 +1146,38 @@ export const PKG_MUTATIONS = [
     pkg: "apps/timer-web",
     tests: ["test/ui/takeaway.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。枠が違うと、サーバーに断られるか別の節として積まれる。",
+  },
+  {
+    id: 4392,
+    label: "休憩の覆いから data-hides-site-footer を外す",
+    patch: "m4392-break-overlay-keeps-site-footer.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/break-overlay-hides-site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。休憩の覆い（全面）の裏のフッターのリンクへ Tab が届き、見えない所にフォーカスが行く。",
+  },
+  {
+    id: 4397,
+    label: "休憩の覆いが出ているときにフッターを隠す規則を、display: none から block に変える",
+    patch: "m4397-break-footer-shown.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/break-overlay-hides-site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。休憩の覆いの上にサイトのフッターが出たままになる。",
+  },
+  {
+    id: 4406,
+    label: "舞台（.instrument-stage）が自分で min-height: 100dvh を持つ（フッターの分だけページが画面より高くなる）",
+    patch: "m4406-timer-stage-keeps-own-100dvh.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/site-footer-fits-viewport.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。中身の短い画面でもフッターの高さぶん縦にスクロールでき、まとめの画面の要素の位置の読みが 10 回に 1 回食い違う。",
+  },
+  {
+    id: 4407,
+    label: "根（#root）が縦の列でなくなる（舞台とフッターが横に並ぶ）",
+    patch: "m4407-timer-root-not-a-column.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/site-footer-fits-viewport.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。フッターが舞台の横に並び、画面の下端に出ない。",
   },
   {
     id: 4205,

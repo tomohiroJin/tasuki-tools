@@ -168,9 +168,19 @@ body {
  * 外部画像は使わず、CSS グラデと inline SVG data-URI（ネットワーク不要）で構成する。
  * ========================================================================== */
 
+/* 根（`#root`）は、舞台（`.instrument-stage`）と、その後ろのサイトのフッター（`.ui-site-footer`・#738）を縦に並べる。
+ * 高さの 100dvh は根が持ち、舞台は余りを埋める（`flex: 1 0 auto`）。舞台が自分で `min-height: 100dvh` を持つと、
+ * 中身が短い画面でも「舞台の 100dvh ＋ フッター」でページが画面より高くなり、フッターの高さぶんだけ縦に動けてしまう
+ * （まとめの画面の「新しいセッション」の位置が、スクロールの有無で食い違う）。フッターは最初から画面の下端に在る。 */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 .instrument-stage {
   position: relative;
-  min-height: 100dvh;
+  flex: 1 0 auto;
   background-color: var(--ink);
   color: var(--bone);
   color-scheme: dark;

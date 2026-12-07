@@ -67,6 +67,7 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
   `id` が新しくなるたびに、`delayMs` 後に出し、`CUTIN_DURATION_MS`（1800ms）後に DOM から外す（同じ `id` の間は出し直さない。`cue` が null になる・`id` が替わると前の分はすぐ外し、新しい `id` は待ちからやり直す）。
   **操作を奪わない**: `document.body` への portal・`pointer-events: none`・`aria-hidden`・中にフォーカスできる物なし。**動きを減らす設定では何も描かない**ので、読み上げ（`role="status"` など）と静かな 1 行は使う側が持つ。見た目は `packages/ui` の `.ui-cutin`
 - `ROOM_GATE_TEXT` — 入室の門の文 5 つの正本。書体の base 層に収まるかは `tests/room-gate-copy-fits-font-base.test.ts` が測る
+- `SiteFooter`・`SITE_PAGES`・`sitePageOf` — 玄関と全道具の画面の下端に置く、説明のページ（`/about/`・`/guide/`・`/privacy/`・`/contact/`）へのリンク（#738）。`SITE_PAGES`（ID・題・経路）が正本で、玄関の `Root` もフッターもここから引く。道具の画面は `<SiteFooter newTab />`（新しいタブで開き、道具の接続を保つ）、玄関と説明のページは同じタブ。字は書体の base 層に収める（`tests/site-footer-copy-fits-font-base.test.ts`）
 
 種類を決める規則（諦めるまでの回数を含む）は `@tasuki/sync-client` の `connectionNoticeKind` で、同期フックが引いて `notice` として返す。
 

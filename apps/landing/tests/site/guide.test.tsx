@@ -1,0 +1,48 @@
+/**
+ * 「使い方」（#738）。道具ごとの文が全道具ぶんあること・数字がコードの定数から来ることを見る。
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { GuidePage } from '../../src/site/GuidePage.js';
+import { ROOM_IDLE_MINUTES } from '../../src/site/room-lifetime.js';
+import { TOOL_GUIDE } from '../../src/site/tool-guide.js';
+import { OFF_HAND_TOOLS, TOOLS } from '../../src/tools.js';
+
+afterEach(cleanup);
+
+/** 見出しのすぐ後ろの段落の字。 */
+function paragraphAfter(heading: HTMLElement): string {
+  return heading.nextElementSibling?.textContent ?? '';
+}
+
+describe('使い方のページ', () => {
+  it('Given TOOL_GUIDE / When キーを見る / Then TOOLS と OFF_HAND_TOOLS の ID の集合と等しい', () => {
+    const ids = [...TOOLS, ...OFF_HAND_TOOLS].map((t) => t.id).sort();
+    expect(Object.keys(TOOL_GUIDE).sort()).toEqual(ids);
+  });
+
+  it('Given 使い方のページ / When 道具ごとの使い方を読む / Then 道具の名前の見出しごとに、その道具の文が出る', () => {
+    render(<GuidePage />);
+
+    for (const tool of [...TOOLS, ...OFF_HAND_TOOLS]) {
+      const heading = screen.getByRole('heading', { level: 3, name: tool.name });
+      expect(paragraphAfter(heading)).toBe(TOOL_GUIDE[tool.id]);
+    }
+  });
+
+  it('Given 使い方のページ / When よくある質問の記録の段落を読む / Then recordsView を持つ札の名前を全部含む', () => {
+    render(<GuidePage />);
+
+    const text = paragraphAfter(screen.getByRole('heading', { level: 3, name: 'あとから結果を見られますか。' }));
+    const withRecords = TOOLS.filter((t) => 'recordsView' in t);
+    expect(withRecords.length).toBeGreaterThanOrEqual(5);
+    for (const tool of withRecords) expect(text, tool.name).toContain(tool.name);
+  });
+
+  it('Given 使い方のページ / When ルームが消える時間を読む / Then ROOM_IDLE_MINUTES の値が出る', () => {
+    render(<GuidePage />);
+
+    const text = paragraphAfter(screen.getByRole('heading', { level: 3, name: 'ルームはいつ消えますか。' }));
+    expect(text).toContain(`約 ${ROOM_IDLE_MINUTES} 分`);
+  });
+});

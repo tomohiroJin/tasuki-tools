@@ -1,0 +1,11 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -704,6 +704,6 @@
+    固定の帯がある間（進行中・64rem 未満）はフッターを出さない（64rem 以上は帯が流れの中なので出す） */
+ @media (width < 64rem) {
+   html:has(.run-controls) .ui-site-footer {
+-    display: none;
++    display: block;
+   }
+ }

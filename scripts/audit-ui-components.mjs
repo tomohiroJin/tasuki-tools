@@ -662,6 +662,7 @@ export const SHARED_UI_ENTRIES = [
       { name: "RoomGoneView", file: "packages/web-kit/src/room/room-gone-view.tsx" },
       { name: "RoomJoiningView", file: "packages/web-kit/src/room/room-joining-view.tsx" },
       { name: "TakeawayPutButton", file: "packages/web-kit/src/room/takeaway-put-button.tsx" },
+      { name: "SiteFooter", file: "packages/web-kit/src/room/site-footer.tsx" },
     ],
   },
   {

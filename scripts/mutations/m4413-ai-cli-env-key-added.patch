@@ -1,0 +1,10 @@
+diff --git a/apps/tasuki-sync/src/adapters/claude-cli-topic-provider.ts b/apps/tasuki-sync/src/adapters/claude-cli-topic-provider.ts
+--- a/apps/tasuki-sync/src/adapters/claude-cli-topic-provider.ts
++++ b/apps/tasuki-sync/src/adapters/claude-cli-topic-provider.ts
+@@ -122,5 +122,6 @@
+           PATH: process.env["PATH"],
+           HOME: process.env["HOME"],
+           ANTHROPIC_API_KEY: this.apiKey,
++          CLAUDE_CONFIG_DIR: "/tmp/claude-config",
+         },
+         stdio: ["pipe", "pipe", "pipe"],

@@ -9,12 +9,12 @@
 #       git apply scripts/mutations/m3199-*.patch
 # 復元: git apply -R scripts/mutations/m3199-*.patch
 diff --git a/apps/track-web/src/screens/TrackDisplay.tsx b/apps/track-web/src/screens/TrackDisplay.tsx
-index 0736744c..72835c88 100644
+index 7fff9dbb..f7e4f847 100644
 --- a/apps/track-web/src/screens/TrackDisplay.tsx
 +++ b/apps/track-web/src/screens/TrackDisplay.tsx
-@@ -29,7 +29,7 @@ export function TrackDisplay({ roomCode }: { roomCode: string }) {
+@@ -30,7 +30,7 @@ export function TrackDisplay({ roomCode }: { roomCode: string }) {
      return (
-       <main className="track-display">
+       <main className="track-display" data-hides-site-footer>
          <p className="ui-note">{DISPLAY_NEEDS_JOIN}</p>
 -        <a className="ui-button ui-button--secondary" href={hubPathFor(roomCode, sync.departed ?? undefined)}>
 +        <a className="ui-button ui-button--secondary" href="/">

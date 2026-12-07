@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/screens/TrackDisplay.tsx b/apps/track-web/src/screens/TrackDisplay.tsx
+index 7fff9dbb..7bb7f0a8 100644
+--- a/apps/track-web/src/screens/TrackDisplay.tsx
++++ b/apps/track-web/src/screens/TrackDisplay.tsx
+@@ -52,7 +52,7 @@ export function TrackDisplay({ roomCode }: { roomCode: string }) {
+   return (
+     <>
+       <ConnectionBanner kind={sync.notice} />
+-      <main className="track-display" data-hides-site-footer>{view !== null && <DisplayBody view={view} receivedAt={sync.receivedAt} />}</main>
++      <main className="track-display">{view !== null && <DisplayBody view={view} receivedAt={sync.receivedAt} />}</main>
+     </>
+   );
+ }
