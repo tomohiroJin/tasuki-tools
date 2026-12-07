@@ -26,6 +26,16 @@ describe('キーボード操作の一覧', () => {
     expect(screen.getByText(KEYBOARD_NOTE)).toBeTruthy();
   });
 
+  it('Given 閉じている・開いている / When 開くボタンの aria-controls を見る / Then 閉じている間は付かず、開いている間は実在する一覧を指す', () => {
+    render(<KeyboardPanel rows={ROWS} enabled onToggle={vi.fn()} />);
+    const open = screen.getByRole('button', { name: KEYBOARD_OPEN });
+    expect(open.hasAttribute('aria-controls')).toBe(false);
+    fireEvent.click(open);
+    const target = document.getElementById(open.getAttribute('aria-controls') ?? '');
+    expect(target).not.toBeNull();
+    expect(target?.querySelector('dl')).not.toBeNull();
+  });
+
   it('Given 開いている / When 行を読む / Then 渡した行のキーと操作が並ぶ', () => {
     render(<KeyboardPanel rows={ROWS} enabled onToggle={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: KEYBOARD_OPEN }));

@@ -131,6 +131,20 @@ describe('隠しモードのキーボード操作', () => {
     expect(screen.getByRole('button', { name: 'このまま' }).getAttribute('aria-keyshortcuts')).toBe('Enter K');
   });
 
+  it('Given 近道が入で手が開いた / When 「もう一度」を見る / Then 近道のキー A が付き、切では付かない', () => {
+    renderTable(shown);
+    expect(screen.getByRole('button', { name: 'もう一度' }).getAttribute('aria-keyshortcuts')).toBe('A');
+    cleanup();
+    renderTable(shown, true, false);
+    expect(screen.getByRole('button', { name: 'もう一度' }).hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+
+  it('Given 1 枚選んだ / When チェンジのボタンを見る / Then 近道のキーは Enter だけ（K は選びがあっても働くが、ボタンの字は「このまま」でない）', () => {
+    renderTable(exchanging);
+    press('1');
+    expect(screen.getByRole('button', { name: /^チェンジする/ }).getAttribute('aria-keyshortcuts')).toBe('Enter');
+  });
+
   it('Given 近道が切 / When 手を描いて 1 を押す / Then 番号も近道のキーも無く、何も選ばれない', () => {
     renderTable(exchanging, true, false);
     expect(document.querySelectorAll('[data-key]')).toHaveLength(0);

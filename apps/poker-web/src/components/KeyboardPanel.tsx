@@ -21,7 +21,7 @@ export function KeyboardPanel({ rows, enabled, onToggle }: Props) {
         type="button"
         className="ui-button ui-button--quiet ui-button--sm"
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         {KEYBOARD_OPEN}

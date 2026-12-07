@@ -1359,4 +1359,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-page-keyboard.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743 のレビュー。隠しモードでキーでカードを選んでも何も読み上げられず、スクリーンリーダーの利用者に結果が伝わらない。",
   },
+  {
+    id: 4132,
+    label: "隠しモードの「もう一度」に近道のキーを付けない",
+    patch: "m4132-poker-table-again-no-keyshortcut.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keyboard.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743 のレビュー。「もう一度」のボタンに近道 A が案内されず、スクリーンリーダーの利用者がキーを知れない。",
+  },
+  {
+    id: 4133,
+    label: "一覧を開くボタンの aria-controls を閉じている間も出す",
+    patch: "m4133-poker-keyboard-panel-controls-dangling.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/keyboard-panel.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743 のレビュー。閉じている間、開くボタンが存在しない要素を指し、支援技術が参照先を見つけられない。",
+  },
 ];

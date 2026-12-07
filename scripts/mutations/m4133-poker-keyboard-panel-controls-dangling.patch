@@ -1,0 +1,8 @@
+diff --git a/apps/poker-web/src/components/KeyboardPanel.tsx b/apps/poker-web/src/components/KeyboardPanel.tsx
+--- a/apps/poker-web/src/components/KeyboardPanel.tsx
++++ b/apps/poker-web/src/components/KeyboardPanel.tsx
+@@ -23,3 +23,3 @@ export function KeyboardPanel({ rows, enabled, onToggle }: Props) {
+         aria-expanded={open}
+-        aria-controls={open ? panelId : undefined}
++        aria-controls={panelId}
+         onClick={() => setOpen((v) => !v)}
