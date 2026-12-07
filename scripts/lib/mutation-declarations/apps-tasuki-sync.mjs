@@ -1685,4 +1685,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/build-domain-command.test.ts", "test/timer-extension.test.ts"],
     note: RESERVED_4190_4204 + " " + "#742。足す命令がすべて ExtensionTurnChanged で断られ、時間を足せない。",
   },
+  {
+    id: 4192,
+    label: "snapshot の DTO が session.extension を載せない",
+    patch: "m4192-snapshot-dto-omits-session-extension.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/timer-snapshot-dto.test.ts", "test/live-ws.timer-extension.test.ts"],
+    note: RESERVED_4190_4204 + " " + "#742。この番の回数・会の合計が画面に届かず、「あと何回」が出ない。",
+  },
+  {
+    id: 4193,
+    label: "snapshot の DTO が session.extension に方針と席ごとの積み上げをそのまま載せる",
+    patch: "m4193-snapshot-dto-exposes-policy-and-tally.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/timer-snapshot-dto.test.ts"],
+    note: RESERVED_4190_4204 + " " + "#742。明示列挙の約束（増えた項目を既定で載せない）が破れ、席ごとの内訳が wire に漏れる。",
+  },
 ];
