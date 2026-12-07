@@ -1,10 +1,10 @@
 diff --git a/packages/web-kit/src/room/tool-destinations.ts b/packages/web-kit/src/room/tool-destinations.ts
-index db035abe..5914aea9 100644
+index 397b377..74ce6ff 100644
 --- a/packages/web-kit/src/room/tool-destinations.ts
 +++ b/packages/web-kit/src/room/tool-destinations.ts
-@@ -27,7 +27,7 @@ export const TOOL_DESTINATIONS = {
-   checkin: { name: 'Check-in Cards', href: '/checkin/' },
+@@ -28,7 +28,7 @@ export const TOOL_DESTINATIONS = {
    track: { name: 'Uchiwake', href: '/track/' },
+   vote: { name: 'Quick Vote', href: '/vote/' },
    // 玄関の札には載せない道具（#725）。名前と公開パスは `apps/landing/src/tools.ts` の `OFF_HAND_TOOLS` にも写しがある。
 -  dice: { name: 'Dice', href: '/dice/' },
 +  dice: { name: 'Dice', href: '/dice' },
