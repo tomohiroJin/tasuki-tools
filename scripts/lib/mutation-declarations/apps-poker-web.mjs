@@ -1303,4 +1303,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-table-keys.test.ts"],
     note: RESERVED_4100_4149 + " " + "#743。手に無い 6 番目の位置が選ばれ、チェンジの送信が拒まれる。",
   },
+  {
+    id: 4125,
+    label: "Enter で、選んだ位置でなく空のチェンジを送る",
+    patch: "m4125-poker-table-enter-sends-empty.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keyboard.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743。数字で選んだカードを Enter でチェンジしても、選びが無視されて手が変わらない。",
+  },
+  {
+    id: 4126,
+    label: "キーの送信で封鎖（once）を通さない",
+    patch: "m4126-poker-table-keys-bypass-lock.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-keyboard.test.tsx"],
+    note: RESERVED_4100_4149 + " " + "#743。Enter を続けて押すと、返事を待たずに 2 回送られ、「1 回だけです」のエラーが出る。",
+  },
 ];
