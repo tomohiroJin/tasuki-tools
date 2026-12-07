@@ -1313,4 +1313,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/ExtensionStatus.test.tsx"],
     note: RESERVED_4205_4229 + " " + "#742 のレビュー。足したあと数秒間、次の人の番でも押せない。",
   },
+  {
+    id: 4229,
+    label: "ロビーの時間切れのルールの型の選択肢が、折り返した段の間を 4px に戻す",
+    patch: "m4229-extension-options-gap-4px.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/spacing-css.test.ts"],
+    note: RESERVED_4205_4229 + " " + "#742 のレビュー。折り返した段が 4px で接する（隣り合うブロックの間の E2E が見つけた）。",
+  },
 ];

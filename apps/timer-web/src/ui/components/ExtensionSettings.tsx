@@ -34,7 +34,7 @@ export function ExtensionSettings({ policy, onChange }: ExtensionSettingsProps) 
   return (
     <div>
       <p className="instrument-label session-config-label">{EXTENSION_TEXT.settingsLabel}</p>
-      <div className="session-config-intervals" role="group" aria-label={EXTENSION_TEXT.settingsLabel}>
+      <div className="session-config-intervals extension-settings-options" role="group" aria-label={EXTENSION_TEXT.settingsLabel}>
         {EXTENSION_KINDS.map((kind) => (
           <button
             key={kind}

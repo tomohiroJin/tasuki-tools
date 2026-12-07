@@ -2,6 +2,19 @@
  * ロビーの欄はボタンの見た目を `session-config-*` から使い回す。足りないのは段の間の余白だけ。
  * 色はトークンだけ。 */
 
+/* ロビーの欄: 型の選択肢（長い字が 4 つ）は、幅に収まらないと折り返す。折り返した段の間は 8px（既定の 4px だと隣り合うブロックの
+ * 間の下限に足りない）で、字は箱の中で折り返す（文字 200% で字が箱をはみ出さない。`session-config-interval` の既定は折り返さない）。
+ * 当たり（高さ・最小幅）は `session-config-interval` のまま 44px 以上。 */
+.session-config-intervals.extension-settings-options {
+  gap: var(--space-2);
+}
+
+.extension-settings-options .session-config-interval {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
 /* ロビーの欄: 長さ・回数の段の見出しの上の間（休憩の `break-settings-sublabel` と同じ） */
 .extension-settings-sublabel {
   margin-top: var(--space-3);
