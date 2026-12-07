@@ -155,6 +155,21 @@ describe("ミニ表示の口（見せ方の区画）", () => {
     expect(screen.getByRole("button", { name: MINI_TEXT.open })).toBeInTheDocument();
   });
 
+  it("Given 開いている / When 「ルーム」タブへ移って「セッション」タブへ戻る / Then 窓は開いたままで、中身も描かれ、ボタンは「閉じる」のまま", async () => {
+    // 敵対的レビュー（#736）: 選ばれていないタブの中身は外れるので、窓をタブの中で持つと、タブを替えただけで窓が閉じた
+    const { win, panel } = await openMini(roomWith());
+    act(() => {
+      fireEvent.click(screen.getByRole("tab", { name: "ルーム" }));
+    });
+    expect(win.close).not.toHaveBeenCalled();
+    expect(panel.getByRole("timer")).toBeInTheDocument();
+    act(() => {
+      fireEvent.click(screen.getByRole("tab", { name: "セッション" }));
+    });
+    expect(win.close).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: MINI_TEXT.close })).toBeInTheDocument();
+  });
+
   it("Given 開いている / When セッション画面を外す / Then 窓を閉じる", async () => {
     const { win, unmount } = await openMini(roomWith());
     unmount();

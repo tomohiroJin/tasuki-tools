@@ -1,8 +1,8 @@
 /**
  * ミニ表示（Document Picture-in-Picture・#736）。エディタの角に浮かべておく小さな窓。
  *
- * - `MiniViewToggle`: 見せ方の区画（`ViewOptions`）に置く「ミニ表示で出す／閉じる」のボタンと、開いた窓への描画。
- *   窓の寿命は `@tasuki/web-kit/room` の `useMiniWindow` が持つ（セッション画面が外れたら窓も閉じる）。
+ * - `useTimerMiniWindow`・`MiniViewButton`: 窓の寿命（`@tasuki/web-kit/room` の `useMiniWindow`）はセッション画面の階層（タブの外）で持ち、
+ *   見せ方の区画（`ViewOptions`）にはボタンだけを置く（セッション画面が外れたら窓も閉じる。タブを替えても閉じない）。
  *   **非対応のブラウザではボタンを出さない**（代わりの道を作らない・`docs/adr/0038` 追記の決定 3・timer の ADR 0013）
  * - `MiniView`: 窓の中身。`createPortal` で窓の描画先へ描く。出すのは残り時間・いまのドライバー・次の人・状態の札
  *   （急ぎの札・交代待ちの過ぎた時間も）だけで、判断は `glanceOf` に任せる（セッション画面と同じ規則。写しを持たない）。
@@ -17,7 +17,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useMiniWindow } from "@tasuki/web-kit/room";
+import { useMiniWindow, type MiniWindow } from "@tasuki/web-kit/room";
 import type { Room, ServerClock } from "@tasuki/timer-core";
 import { DISPLAY_TEXT } from "../display-text.js";
 import { glanceOf } from "../glance-view.js";
@@ -39,20 +39,22 @@ export interface MiniViewProps {
   readonly onResume: () => void;
 }
 
-export type MiniViewToggleProps = Omit<MiniViewProps, "container">;
+/**
+ * timer のミニ表示の窓。**セッション画面の階層（タブの外）で呼ぶ。**
+ * 選ばれていないタブの中身は外れるので、タブの中で呼ぶと、タブを替えただけで窓が閉じる（敵対的レビュー・#736）。
+ */
+export function useTimerMiniWindow(): MiniWindow {
+  return useMiniWindow({ rootClassName: MINI_ROOT_CLASS_NAME });
+}
 
-/** 見せ方の区画のボタンと、開いている間の窓の中身。非対応のブラウザでは何も描かない。 */
-export function MiniViewToggle(props: MiniViewToggleProps) {
-  const mini = useMiniWindow({ rootClassName: MINI_ROOT_CLASS_NAME });
+/** 見せ方の区画に置く「ミニ表示で出す／閉じる」。非対応のブラウザでは何も描かない。窓の中身は `MiniView` をタブの外で描く。 */
+export function MiniViewButton({ mini }: { readonly mini: MiniWindow }) {
   if (!mini.supported) return null;
   const open = mini.container !== null;
   return (
-    <>
-      <button type="button" className="ui-button ui-button--secondary" onClick={() => (open ? mini.close() : void mini.open())}>
-        {open ? MINI_TEXT.close : MINI_TEXT.open}
-      </button>
-      {mini.container !== null && <MiniView container={mini.container} {...props} />}
-    </>
+    <button type="button" className="ui-button ui-button--secondary" onClick={() => (open ? mini.close() : void mini.open())}>
+      {open ? MINI_TEXT.close : MINI_TEXT.open}
+    </button>
   );
 }
 
