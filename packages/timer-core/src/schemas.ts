@@ -13,6 +13,7 @@ import {
   SESSION_ACTIONS,
 } from "./aggregate.js";
 import { BREAK_TRIGGERS, BREAK_MODES, isValidBreakPolicy } from "./break-policy.js";
+import { EXTENSION_KINDS, isValidExtensionPolicy } from "./extension.js";
 // ─── 共通 ───────────────────────────────────────────────────────────────────
 
 const nonEmptyString = v.pipe(v.string(), v.minLength(1));
@@ -78,6 +79,17 @@ const BreakPolicySchema = v.pipe(
   v.check(isValidBreakPolicy),
 );
 
+// 時間切れのルール（#742）。長さ・回数は型を問わず選択肢の中だけを許す（読まない型でも値の範囲は守る）。
+// room.create は decide を通らないので、検証はここが唯一の境界になる。
+const ExtensionPolicySchema = v.pipe(
+  v.object({
+    kind: v.picklist(EXTENSION_KINDS),
+    minutes: v.pipe(v.number(), v.integer()),
+    perTurn: v.pipe(v.number(), v.integer()),
+  }),
+  v.check(isValidExtensionPolicy),
+);
+
 const SessionConfigSchema = v.object({
   intervalMinutes: v.picklist(VALID_INTERVAL_MINUTES),
   navigatorEnabled: v.optional(v.boolean()),
@@ -85,6 +97,8 @@ const SessionConfigSchema = v.object({
   assertiveSwitch: v.optional(v.boolean()),
   // 交代先の決め方（#660）。任意なので、古い画面の config.set・room.create はそのまま通る（省略は輪の順）。
   rotationMode: v.optional(v.picklist(ROTATION_MODES)),
+  // 時間切れのルール（#742）。任意なので、古い画面の config.set・room.create はそのまま通る（省略は「自由に足す」）。
+  extension: v.optional(ExtensionPolicySchema),
 });
 
 // ─── Command スキーマ ────────────────────────────────────────────────────────
@@ -285,6 +299,8 @@ const ServerClockSchema = v.object({
   secondsLeftAtAnchor: v.number(),
   accumulatedElapsedMs: v.number(),
   runningSince: v.nullable(v.number()),
+  // #742: 「交代を待つ」で過ぎた時間の焼き付け。任意（古いサーバーの snapshot には無い。無ければ 0）。
+  overtimeSecondsAtAnchor: v.optional(v.pipe(v.number(), v.minValue(0))),
 });
 
 // #276 D2: displayName に nonEmptyString を使わない。名簿から引けない席は

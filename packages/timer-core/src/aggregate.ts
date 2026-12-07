@@ -4,6 +4,7 @@
  */
 
 import type { BreakPolicy } from "./break-policy.js";
+import type { ExtensionPolicy } from "./extension.js";
 
 /**
  * ローテーションの 1 席（#95 S4a・D6）。
@@ -150,6 +151,12 @@ export interface ServerClock {
   accumulatedElapsedMs: number;
   /** 現在の稼働区間の開始時刻（停止中はnull） */
   runningSince: number | null;
+  /**
+   * anchor 時点で既に過ぎていた時間（秒・#742）。「交代を待つ」で時間切れのあとも走る時計の、過ぎた分を
+   * 一時停止・休憩をまたいで保つために凍結のたびに焼き付ける。交代・時間リセット・足すで 0 に戻す。
+   * 任意（無ければ 0）。古い記録・古いサーバーの snapshot にも無い。{@link ./extension.js overtimeSeconds} が読む。
+   */
+  overtimeSecondsAtAnchor?: number;
 }
 
 /** 集約 */
@@ -180,6 +187,8 @@ export interface TimerConfig {
   assertiveSwitch?: boolean;
   /** 交代先の決め方（#660）。無ければ輪の順（`"order"`） */
   rotationMode?: RotationMode;
+  /** 時間切れのルール（#742）。無ければ「自由に足す（1 分）」 */
+  extension?: ExtensionPolicy;
   // ⚠ かつてここには `language` / `difficulty`（お題を作るときの言語と難易度）と
   // お題機能を使うかの切り替えがあった。**#91 PR 3 で落とした。** お題は
   // ルームの共有資産（`@tasuki/topic-core`）になり、timer はお題を作らず、お題の有無で

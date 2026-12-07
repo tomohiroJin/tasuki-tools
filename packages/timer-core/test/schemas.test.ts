@@ -682,3 +682,80 @@ describe("交代先の決め方の wire（#660）", () => {
     expect(r.success && r.output.config.rotationMode).toBe("random");
   });
 });
+
+describe("時間切れのルールの wire（#742）", () => {
+  const limited = { kind: "limited", minutes: 2, perTurn: 3 };
+
+  it("Given room.create の extension / When 検証する / Then 通り、出力に残る", () => {
+    const r = v.safeParse(CommandSchema, {
+      command: "room.create",
+      displayName: "あや",
+      config: { intervalMinutes: 5, extension: limited },
+    });
+
+    expect(r.success).toBe(true);
+    expect(r.success && r.output.command === "room.create" && r.output.config).toEqual({
+      intervalMinutes: 5,
+      extension: limited,
+    });
+  });
+
+  it("Given config.set の extension / When 検証する / Then 通り、出力に残る", () => {
+    const r = v.safeParse(CommandSchema, { command: "config.set", config: { extension: limited } });
+
+    expect(r.success && r.output).toEqual({ command: "config.set", config: { extension: limited } });
+  });
+
+  it("Given 設定に extension がある snapshot / When 検証する / Then 通り、出力に残る", () => {
+    const room = validRoom();
+
+    const r = v.safeParse(RoomSchema, { ...room, config: { ...room.config, extension: limited } });
+
+    expect(r.success && r.output.config.extension).toEqual(limited);
+  });
+
+  it.each([
+    ["長さが 0", { kind: "limited", minutes: 0, perTurn: 1 }],
+    ["長さが 4", { kind: "limited", minutes: 4, perTurn: 1 }],
+    ["長さが小数", { kind: "limited", minutes: 1.5, perTurn: 1 }],
+    ["回数が 0", { kind: "limited", minutes: 1, perTurn: 0 }],
+    ["回数が 4", { kind: "limited", minutes: 1, perTurn: 4 }],
+    ["読まない型でも長さが範囲の外", { kind: "forbid", minutes: 9, perTurn: 1 }],
+    ["一覧に無い型", { kind: "unlimited", minutes: 1, perTurn: 1 }],
+    ["項目が足りない", { kind: "free" }],
+  ])("Given %s / When room.create・config.set・snapshot で検証する / Then どれも落ちる", (_label, extension) => {
+    const room = validRoom();
+
+    expect(v.safeParse(CommandSchema, { command: "room.create", displayName: "あや", config: { intervalMinutes: 5, extension } }).success).toBe(false);
+    expect(v.safeParse(CommandSchema, { command: "config.set", config: { extension } }).success).toBe(false);
+    expect(v.safeParse(RoomSchema, { ...room, config: { ...room.config, extension } }).success).toBe(false);
+  });
+
+  it("Given extension の無い設定（古い画面・古い snapshot） / When 検証する / Then 通り、項目は無いまま", () => {
+    const set = v.safeParse(CommandSchema, { command: "config.set", config: { intervalMinutes: 5 } });
+    const room = v.safeParse(RoomSchema, validRoom());
+
+    expect(set.success && set.output).toEqual({ command: "config.set", config: { intervalMinutes: 5 } });
+    expect(room.success && "extension" in room.output.config).toBe(false);
+  });
+
+  it("Given 時計の overtimeSecondsAtAnchor / When 検証する / Then 通り、出力に残る", () => {
+    const room = validRoom();
+
+    const r = v.safeParse(RoomSchema, { ...room, clock: { ...room.clock, overtimeSecondsAtAnchor: 12.5 } });
+
+    expect(r.success && r.output.clock.overtimeSecondsAtAnchor).toBe(12.5);
+  });
+
+  it("Given 負の overtimeSecondsAtAnchor / When 検証する / Then 落ちる", () => {
+    const room = validRoom();
+
+    expect(v.safeParse(RoomSchema, { ...room, clock: { ...room.clock, overtimeSecondsAtAnchor: -1 } }).success).toBe(false);
+  });
+
+  it("Given overtimeSecondsAtAnchor の無い時計（古い snapshot） / When 検証する / Then 通り、項目は無いまま", () => {
+    const r = v.safeParse(RoomSchema, validRoom());
+
+    expect(r.success && "overtimeSecondsAtAnchor" in r.output.clock).toBe(false);
+  });
+});
