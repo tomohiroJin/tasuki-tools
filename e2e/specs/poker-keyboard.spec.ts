@@ -5,7 +5,7 @@
  * `poker-card-table.spec.ts` と同じく付けない。
  */
 import { expect, test } from '../fixtures/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createRoom, joinRoom, resultsSection, turnRecordingOn } from '../support/poker';
 
 const table = (page: Page) => page.getByRole('region', { name: 'トランプのポーカー' });
@@ -14,8 +14,10 @@ const card = (page: Page, label: string) => page.getByRole('button', { name: lab
 const KEY_BUTTON = 'キーボード操作';
 const KEY_TOGGLE = 'キーで操作する';
 
-/** 札の番号（`.card-key`）の字を前から順に */
-const cardKeys = (page: Page) => page.locator('.card-hand .card-key');
+/** 札の番号を持つ要素（番号は `data-key` 属性で、CSS の疑似要素が描く。札の textContent には入れない） */
+const cardKeys = (page: Page) => page.locator('.card-hand [data-key]');
+/** 要素の番号（`data-key`）を前から順に */
+const keysOf = (locator: Locator) => locator.evaluateAll((els) => els.map((el) => el.getAttribute('data-key')));
 
 /** 1 人のルームで ☕ → 開く → 再投票 → ☕ → 開くまでをキー（`0`・`v`）で進める（入口・設計 E-2） */
 async function enterByKeys(page: Page): Promise<void> {
@@ -35,7 +37,7 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await expect(page.getByRole('heading', { name: '参加者（2人）' })).toBeVisible();
 
     // 札に位置の番号が見える（1〜9・0）
-    await expect(cardKeys(page)).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
+    await expect.poll(() => keysOf(cardKeys(page))).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
 
     // 5 → 5 番目の札（5）が選ばれる。もう 1 人は投票していないので開票されない
     await page.keyboard.press('5');
@@ -101,7 +103,7 @@ test.describe('poker のキーボードの近道（#743）', () => {
     await enterByKeys(page);
     await expect(pickable(page)).toHaveCount(5);
     // 手のカードに番号が見える
-    await expect(table(page).locator('.ct-key')).toHaveText(['1', '2', '3', '4', '5']);
+    await expect.poll(() => keysOf(table(page).locator('[data-key]'))).toEqual(['1', '2', '3', '4', '5']);
 
     // 1 と 4 を選び（キー）、Enter でチェンジ。1 人なので全員の手がすぐ開く
     await page.keyboard.press('1');

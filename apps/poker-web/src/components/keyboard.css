@@ -51,7 +51,8 @@
 }
 
 /* 札の右下の番号。左上のコーナーピップと同じ大きさで、札の値・選んだ札の持ち上がりと重ならない隅に置く */
-.card-key {
+.card-face[data-key]::after {
+  content: attr(data-key);
   position: absolute;
   bottom: 5px;
   right: 7px;

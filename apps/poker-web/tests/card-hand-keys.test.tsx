@@ -19,10 +19,14 @@ describe('札の位置の番号', () => {
     const buttons = renderHand(true);
     // Then
     expect(buttons).toHaveLength(10);
-    const numbers = buttons.map((b) => b.querySelector('.card-key'));
-    expect(numbers.map((n) => n?.textContent)).toEqual(EXPECTED_KEYS);
-    for (const n of numbers) expect(n?.getAttribute('aria-hidden')).toBe('true');
+    expect(buttons.map((b) => b.querySelector('.card-face')?.getAttribute('data-key'))).toEqual(EXPECTED_KEYS);
     expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(EXPECTED_KEYS);
+  });
+
+  it('Given 近道が入 / When 札のボタンの文字を読む / Then 番号を文字として持たず、札の値と一致する', () => {
+    // 札を textContent で見分ける検査（e2e/support/buttons.ts）が、番号に邪魔されないこと
+    const buttons = renderHand(true);
+    expect(buttons.map((b) => b.textContent)).toEqual(['0', '1', '2', '3', '5', '8', '13', '21', '?', '☕']);
   });
 
   it('Given 近道が入 / When 札の読み上げ名を見る / Then 札の値だけで番号を含まない', () => {
@@ -34,7 +38,7 @@ describe('札の位置の番号', () => {
   it.each([[false], [undefined]])('Given 近道が切か指定なし（%s） / When 描く / Then 番号も近道のキーも無い', (hint) => {
     const buttons = renderHand(hint);
     for (const b of buttons) {
-      expect(b.querySelector('.card-key')).toBeNull();
+      expect(b.querySelector('[data-key]')).toBeNull();
       expect(b.hasAttribute('aria-keyshortcuts')).toBe(false);
     }
   });

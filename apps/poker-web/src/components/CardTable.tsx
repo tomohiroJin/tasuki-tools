@@ -224,15 +224,11 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
                     aria-label={cardSpeech(c)}
                     aria-pressed={picks.includes(i)}
                     aria-keyshortcuts={keyHints ? String(i + 1) : undefined}
+                    data-key={keyHints ? String(i + 1) : undefined}
                     disabled={locked}
                     onClick={() => toggle(i)}
                   >
                     <PlayingCardSvg card={c} decorative />
-                    {keyHints && (
-                      <span className="ct-key" aria-hidden="true">
-                        {i + 1}
-                      </span>
-                    )}
                   </button>
                 ))}
               </div>

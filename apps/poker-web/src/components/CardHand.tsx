@@ -35,12 +35,10 @@ export function CardHand({ selected, onSelect, disabled, keyHints = false }: Pro
             disabled={disabled}
             onClick={() => onSelect(card)}
           >
-            <span className="card-face">{label}</span>
-            {hint !== null && (
-              <span className="card-key" aria-hidden="true">
-                {hint}
-              </span>
-            )}
+            {/* 番号は文字の子要素にせず、属性＋疑似要素で描く（keyboard.css）。札の textContent と読み上げ名を値だけに保つ */}
+            <span className="card-face" data-key={hint ?? undefined}>
+              {label}
+            </span>
           </button>
         );
       })}

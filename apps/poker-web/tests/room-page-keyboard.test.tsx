@@ -168,7 +168,7 @@ describe('見積もりのキーボード操作', () => {
     const first = render(<RoomPage roomId={ROOM_ID} sync={sync} />);
     fireEvent.click(screen.getByRole('button', { name: KEYBOARD_OPEN }));
     fireEvent.click(screen.getByRole('button', { name: KEYBOARD_TOGGLE }));
-    expect(document.querySelectorAll('.card-key')).toHaveLength(0);
+    expect(document.querySelectorAll('.card-face[data-key]')).toHaveLength(0);
     press('5');
     expect(sync.vote).not.toHaveBeenCalled();
     expect(localStorage.getItem(KEYBOARD_PREF_KEY)).toContain('off');
@@ -176,7 +176,7 @@ describe('見積もりのキーボード操作', () => {
     // 次に開いたとき
     const again = makeSync(snapshot('voting'));
     render(<RoomPage roomId={ROOM_ID} sync={again} />);
-    expect(document.querySelectorAll('.card-key')).toHaveLength(0);
+    expect(document.querySelectorAll('.card-face[data-key]')).toHaveLength(0);
     press('5');
     expect(again.vote).not.toHaveBeenCalled();
   });
@@ -192,7 +192,7 @@ describe('見積もりのキーボード操作', () => {
 
   it('Given 近道が入 / When 札を見る / Then 札に位置の番号が出る', () => {
     render(<RoomPage roomId={ROOM_ID} sync={makeSync(snapshot('voting'))} />);
-    expect(document.querySelectorAll('.card-key')).toHaveLength(10);
+    expect(document.querySelectorAll('.card-face[data-key]')).toHaveLength(10);
   });
 
   it('Given 隠しモード / When 5・R を押す / Then 見積もりの操作を送らない', () => {

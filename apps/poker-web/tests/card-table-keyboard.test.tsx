@@ -123,15 +123,17 @@ describe('隠しモードのキーボード操作', () => {
   it('Given 近道が入 / When 手を描く / Then 5 枚に 1〜5 の番号と近道のキーが付き、操作のボタンにもキーが付く', () => {
     renderTable(exchanging);
     const cards = myCards();
-    expect(cards.map((b) => b.querySelector('.ct-key')?.textContent)).toEqual(['1', '2', '3', '4', '5']);
+    expect(cards.map((b) => b.getAttribute('data-key'))).toEqual(['1', '2', '3', '4', '5']);
     expect(cards.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3', '4', '5']);
-    expect(cards[0]!.querySelector('.ct-key')?.getAttribute('aria-hidden')).toBe('true');
+    // 番号は文字として持たない（札のボタンの textContent を番号で汚さない）
+    // （札の絵の中の字だけが残る）
+    expect(cards.map((b) => b.textContent)).toEqual(['AA', 'KK', 'QQ', 'JJ', '1010']);
     expect(screen.getByRole('button', { name: 'このまま' }).getAttribute('aria-keyshortcuts')).toBe('Enter K');
   });
 
   it('Given 近道が切 / When 手を描いて 1 を押す / Then 番号も近道のキーも無く、何も選ばれない', () => {
     renderTable(exchanging, true, false);
-    expect(document.querySelectorAll('.ct-key')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-key]')).toHaveLength(0);
     press('1');
     expect(myCards()[0]!.getAttribute('aria-pressed')).toBe('false');
   });
@@ -140,7 +142,7 @@ describe('隠しモードのキーボード操作', () => {
     renderTable(exchanging, false);
     press('1');
     expect(myCards()[0]!.getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelectorAll('.ct-key')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-key]')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'キーボード操作' })).toBeNull();
   });
 

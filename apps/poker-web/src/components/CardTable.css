@@ -193,7 +193,8 @@
   position: relative;
 }
 
-.ct-key {
+.ct-pick[data-key]::after {
+  content: attr(data-key);
   position: absolute;
   inset-inline: 0;
   top: 100%;
@@ -205,7 +206,7 @@
   pointer-events: none;
 }
 
-.ct-hand:has(.ct-key) {
+.ct-hand:has(.ct-pick[data-key]) {
   padding-block-end: var(--space-4);
 }
 
