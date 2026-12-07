@@ -218,14 +218,17 @@ describe('見積もりのキーボード操作', () => {
     expect(document.querySelectorAll('.card-face[data-key]')).toHaveLength(10);
   });
 
-  it('Given 隠しモード / When 5・R を押す / Then 見積もりの操作を送らない', () => {
+  it('Given 隠しモード / When 5・R を押す / Then 見積もりの操作を送らず、読み上げは手札の知らせだけ', async () => {
     const sync = makeSync({ ...snapshot('voting', playing) });
     render(<RoomPage roomId={ROOM_ID} sync={sync} />);
+    // 隠しモードは遅延の塊。読み込みを待ってから押す（待たないと、塊が先に読まれているかどうか＝試験の順で結果が変わる）
+    await screen.findByRole('group', { name: 'あなたの手' }, { timeout: 10_000 });
     press('5');
     press('r');
     expect(sync.vote).not.toHaveBeenCalled();
     expect(sync.reveal).not.toHaveBeenCalled();
-    expect(notice()).toBe('');
+    // 5 は手の 5 枚目を選ぶ。見積もりの知らせ（札を出した・公開できない）は出ない
+    expect(notice()).toBe('スペードの6を選びました');
   });
 });
 
