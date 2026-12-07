@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../support/checkin';
-import { chooseCard, joinRoom, resultsSection, turnRecordingOn } from '../support/poker';
+import { chooseCard, createRoom, joinRoom, resultsSection, turnRecordingOn } from '../support/poker';
 
 type OpenPeer = (label: string) => Promise<{ page: Page }>;
 
@@ -42,8 +42,16 @@ function pending(page: Page, n: number): Locator {
 }
 
 /**
- * 「持ち帰りに入れる」の隣の知らせ。役割 `status` ではなく `aria-live="polite"` の要素（部品が役割を名乗らない）で、
- * 入れた後の文言で引く。
+ * 入れた結果は**ボタンの字**で見える（「持ち帰りに入れました」。数秒後に元の字へ戻る）。幅と高さは変わらない。
+ * 見えている字だけが読み上げ名になる（見せない字は `aria-hidden`）ので、名前で引ける。
+ */
+function storedButton(scope: Page | Locator): Locator {
+  return scope.getByRole('button', { name: STORED, exact: true });
+}
+
+/**
+ * 詳しい案内は、目に見えない `aria-live="polite"` の領域に入る（役割 `status` は名乗らない）。
+ * 目に見えない（1px）ので、見えるかどうかではなく中身で確かめる。
  */
 function storedNote(scope: Page | Locator): Locator {
   return scope.locator('[aria-live="polite"]').filter({ hasText: STORED });
@@ -64,10 +72,15 @@ async function setItem(page: Page, item: string): Promise<void> {
   await expect(title).toHaveText(item);
 }
 
-/** poker の記録を持ち帰りに入れ、入れた知らせが出るまで待つ。 */
+/**
+ * poker の記録を持ち帰りに入れ、入れた結果（ボタンの字）が出るまで待つ。
+ * 直前に入れた結果の字が残っていることがあるので、ボタンは名前でなく置き場所（`.estimate-log-takeaway`）で引く。
+ */
 async function putPoker(poker: Page): Promise<void> {
-  await pokerLog(poker).getByRole('button', PUT).click();
-  await expect(storedNote(pokerLog(poker))).toBeVisible();
+  const button = pokerLog(poker).locator('.estimate-log-takeaway button');
+  await button.click();
+  await expect(storedButton(pokerLog(poker))).toBeVisible();
+  await expect(storedNote(pokerLog(poker))).toHaveCount(1);
 }
 
 /** 参加用 URL を玄関で開いて名乗り、選択画面（箱の区画つき）に着く。 */
@@ -98,7 +111,8 @@ async function fillBox(page: Page, openPeer: OpenPeer, label: string, item?: str
   await handCard(page, '4').click();
   await handCard(b, '4').click();
   await page.getByRole('button', PUT).click();
-  await expect(storedNote(page)).toBeVisible();
+  await expect(storedButton(page)).toBeVisible();
+  await expect(storedNote(page)).toContainText('最初の画面で見られます');
 
   // poker: 1 人で投票して開き、記録を入れる（記録は既定で切れているので入れる）
   const poker = (await openPeer(`${label}-poker-c`)).page;
@@ -154,14 +168,20 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     expect(saved).toBe(await fullText(hub).inputValue());
   });
 
-  test('Given 2 件の箱 / When poker の節を外す / Then 別の玄関の画面からも 1 件になる', async ({ page, openPeer }) => {
+  test('Given 2 件の箱と、すでに開いている別の玄関の画面 / When 一方の玄関で poker の節を外す / Then 開いたままの別の玄関の画面にも 1 件に減って届く', async ({ page, openPeer }) => {
     const { hub, inviteUrl } = await fillBox(page, openPeer, 'tk-4');
-    await items(hub).filter({ hasText: 'Planning Poker' }).getByRole('button', { name: '外す', exact: true }).click();
+    // 外す前から開いている別の玄関（読み込み直さない）。外した箱が配られて届くことを見る
+    const other = (await openPeer('tk-4-hub-e')).page;
+    await joinHub(other, inviteUrl, NAME_E);
+    await expect(items(other)).toHaveCount(2);
+
+    // 「外す」の読み上げ名は節ごとに分かれる（見えている字は「外す」のまま）
+    const remove = items(hub).filter({ hasText: 'Planning Poker' }).getByRole('button', { name: /^Planning Pokerの.+を外す$/ });
+    await expect(remove).toHaveText('外す');
+    await remove.click();
     await expect(items(hub)).toHaveCount(1);
     await expect(items(hub).nth(0).locator('.hub-takeaway-tool')).toHaveText('Check-in Cards');
 
-    const other = (await openPeer('tk-4-hub-e')).page;
-    await joinHub(other, inviteUrl, NAME_E);
     await expect(items(other)).toHaveCount(1);
     await expect(items(other).nth(0).locator('.hub-takeaway-tool')).toHaveText('Check-in Cards');
   });
@@ -173,9 +193,8 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await panel(hub).getByRole('button', { name: 'まとめてコピー', exact: true }).click();
     await expect(pending(hub, 0)).toBeVisible();
 
-    // poker で名前を付けて入れ直す（中身が替わる）。3 秒の歯止めを越えてから押す
+    // poker で名前を付けて入れ直す（中身が替わる）。同じ枠への入れ直しは続けて押せる（流量の容量は 10 なので待たない）
     await setItem(poker, ITEM);
-    await poker.waitForTimeout(3_500);
     await putPoker(poker);
 
     await expect(items(hub)).toHaveCount(2);
@@ -183,6 +202,30 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await expect(fullText(hub)).not.toHaveValue(before);
     await expect(fullText(hub)).toHaveValue(/PROJ-741/);
     await expect(pending(hub, 1)).toBeVisible();
+  });
+
+  test('Given 幅 390（64rem 未満）で poker の記録が 1 件 / When 足の記録の「持ち帰りに入れる」を押す / Then 入れる口は足の 1 つで、玄関の別の画面に 1 件並ぶ', async ({ page, openPeer }) => {
+    // 脇（64rem 以上）は出ず、シートは 4 件以上でしか出ない。記録が 1〜3 件のとき、足にしか入口が無い（#741 の 3 回目の直し）
+    await page.setViewportSize({ width: 390, height: 844 });
+    const inviteUrl = await createRoom(page, NAME_C);
+    await turnRecordingOn(page);
+    await chooseCard(page, '5');
+    await expect(resultsSection(page)).toBeVisible();
+
+    const foot = page.locator('.room-log--foot');
+    await expect(foot.locator('.estimate-group')).toHaveCount(1);
+    await expect(pokerLog(page)).toBeHidden();
+    await expect(page.getByRole('button', { name: '記録をすべて見る' })).toHaveCount(0);
+    await expect(page.getByRole('button', PUT)).toHaveCount(1);
+    const put = foot.getByRole('button', PUT);
+    await expect(put).toBeVisible();
+    await put.click();
+    await expect(storedButton(foot)).toBeVisible();
+
+    const hub = (await openPeer('tk-7-hub')).page;
+    await joinHub(hub, inviteUrl, NAME_D);
+    await expect(items(hub)).toHaveCount(1);
+    await expect(items(hub).nth(0).locator('.hub-takeaway-tool')).toHaveText('Planning Poker');
   });
 
   test('Given 節の中に <img src=x onerror=…> を含む poker のアイテム名 / When 入れる / Then 玄関に img 要素が無く、欄に字のまま出る', async ({ page, openPeer }) => {
