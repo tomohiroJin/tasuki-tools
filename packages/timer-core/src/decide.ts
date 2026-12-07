@@ -20,6 +20,7 @@ import {
   sessionHasStarted,
 } from "./aggregate.js";
 import { driverSwitchedEvent } from "./driver-switch.js";
+import { allowsRestart } from "./extension.js";
 import { decideExtend } from "./extension-turn.js";
 import type { DomainEvent } from "./events.js";
 import type { DomainError } from "./errors.js";
@@ -278,6 +279,8 @@ function decideSessionAct(
       return ok([{ type: "SessionResumed", now }]);
 
     case "RESTART":
+      // 時間切れのルール（#742）。足さない・回数を決めて足すでは、時間リセットで持ち時間を戻させない。
+      if (!allowsRestart(session.extension.policy)) return err({ type: "RestartNotAllowed" });
       // 現ドライバーのまま持ち時間をやり直す（Issue #14）。走行中・一時停止中・停止中の
       // いずれでも「満タンで走り出す」は一貫して意味を持つためガードを置かない
       // （一時停止中の実行で走行再開する＝受け入れ基準。RESUME も未開始状態を受理する）。
