@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Summary.tsx b/apps/timer-web/src/ui/Summary.tsx
+index 34330fdc..ffbc23a8 100644
+--- a/apps/timer-web/src/ui/Summary.tsx
++++ b/apps/timer-web/src/ui/Summary.tsx
+@@ -108,7 +108,7 @@ export function Summary({ endType, record, onNewSession, onSaveRecord }: Summary
+           )}
+ 
+           {/* 時間切れのルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
+-          {extension && (
++          {false && extension && (
+             <Card className="summary-extension">
+               <ul className="summary-extension-list">
+                 <li>{extension.rule}</li>

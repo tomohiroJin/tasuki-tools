@@ -1,13 +1,13 @@
 diff --git a/apps/timer-web/src/records/record-markdown.ts b/apps/timer-web/src/records/record-markdown.ts
-index 9aff6085..89955008 100644
+index c84c8d58..98d370fd 100644
 --- a/apps/timer-web/src/records/record-markdown.ts
 +++ b/apps/timer-web/src/records/record-markdown.ts
-@@ -14,7 +14,7 @@ function markdownText(text: string): string {
-
+@@ -51,7 +51,7 @@ function markdownText(text: string): string {
+ 
  export function formatRecordMarkdown(record: CompletionRecord): string {
    const participants = record.members.map((name, index) => {
 -    const count = record.driverCounts?.[index];
 +    const count = record.driverCounts?.[index + 1];
      const assignment = count === undefined ? "担当回数は未記録" : `担当${count}回`;
-     return `  - 「${markdownText(name)}」（${assignment}）`;
-   });
+     // 時間を足した回数（#742）。足した人だけに添える
+     const extended = extensionCountAt(record, index);

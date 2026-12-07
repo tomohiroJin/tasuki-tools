@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/records/stored-record.ts b/apps/timer-web/src/records/stored-record.ts
+index 9df38928..ca5efb8a 100644
+--- a/apps/timer-web/src/records/stored-record.ts
++++ b/apps/timer-web/src/records/stored-record.ts
+@@ -54,7 +54,7 @@ function extensionFrom(raw: unknown, memberCount: number): { extension?: Extensi
+   if (kind === null) return {};
+   if (!(EXTENSION_MINUTES as readonly unknown[]).includes(policy.minutes)) return {};
+   if (!(EXTENSION_PER_TURN as readonly unknown[]).includes(policy.perTurn)) return {};
+-  if (!isNumberArray(e.counts) || e.counts.length !== memberCount || e.counts.some((n) => !(n >= 0))) return {};
++  if (!isNumberArray(e.counts) || e.counts.some((n) => !(n >= 0))) return {};
+   if (!isNonNegative(e.totalCount) || !isNonNegative(e.totalSeconds) || !isNonNegative(e.overtimeSeconds)) return {};
+   return {
+     extension: {
