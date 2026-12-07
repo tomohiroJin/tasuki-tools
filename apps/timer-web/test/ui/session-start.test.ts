@@ -33,7 +33,7 @@ describe("startActionFor", () => {
   });
 
   it("一時停止したまま完了していれば作り直す（時計は止まっている）", () => {
-    // Given: 一時停止 →「完成!」。`running` は false だが `isPaused` が残る
+    // Given: 一時停止の形跡が残った、止まった時計（いまの完了は `isPaused` を解くが、判定は広い側で `isPaused` も見る）
     const { session, clock } = pristine();
     const paused = { ...session, isPaused: true };
     const frozen = { ...clock, running: false, secondsLeftAtAnchor: 120, accumulatedElapsedMs: 300_000 };
