@@ -191,18 +191,30 @@ topic の画面は、表の 1・2 のほかに端末へ何も残さない（`git
 - **ページの一覧（ID・題・経路）も同じ所に 1 つだけ置く**: `packages/web-kit/src/room/site-pages.ts` の `SITE_PAGES`・`SitePageId`・`sitePageOf(pathname)`。
   玄関の `Root` もフッターも、ここから引く（正本 1 つ）
 - **見た目は部品層の `.ui-site-footer`**（`packages/ui/src/components/site-footer.css`）。9 つの画面（玄関＋8 つの道具）が使うので部品層に置く条件（2 画面以上）を満たす
-- 中身: `<footer class="ui-site-footer"><nav aria-label="このサイトについて"><ul>` に 4 つのリンク（Tasuki について・使い方・データの行方・お問い合わせ）
-- リンクの当たりは 44px 以上（`min-block-size: 2.75rem`・`inline-flex`）。字は `--font-size-sm`・色は `--ivory-dim`（`tagline` と同じ。felt の地で AA を満たす組）。timer は要素層を読まないので、リンクの色・下線・フォーカスの輪を当てる規則を部品が持つ（輪は timer の自前の `:focus-visible` が当たることを実画面で確かめる）
+- 中身（**実装での決め**）: `<footer class="ui-site-footer"><nav aria-label="このサイトについて">` の中に、**素の `<a>` を 4 つ**（Tasuki について・使い方・データの行方・お問い合わせ）並べる。**`<ul>` は使わない**（当初案は `<ul>`）。
+  理由: 画面の検査と読み上げが `listitem` を数える画面があり、フッターの 4 件が混ざると数が狂う。`.ui-site-footer ul` の規則を持たないことを `packages/ui/tests/site-footer.test.mjs` が見る（変異 4403）
+- リンクの当たりは 44px 以上（`min-block-size`・`min-inline-size` とも `--tap-target`＝2.75rem・`inline-flex`。「使い方」は字が短く、幅が 39px になるので幅も持つ）。字は `--font-size-sm`・色は `--ivory-dim`（`tagline` と同じ。felt の地で AA を満たす組）。timer は要素層を読まないので、リンクの色・下線を当てる規則を部品が持つ。**フォーカスの輪は部品に書かない**（部品層は `outline` を書けない・`audit-ui-components`）。要素層の `:focus-visible`（timer は自前の `base.css` の同じ規則）が当たる
+- **位置（W4・実装後の決め）**: フッターの上の余白は `margin-block-start: auto`（部品層）。根（`#root`）を縦の列・高さ `100dvh` 以上にする規則は、要素層の `reset.css` の `#root:has(> .ui-site-footer)`（部品層は `#root` を書けない・`audit-ui-components`）。
+  フッターは列の最後で余りを取り、中身が短い画面でも画面の下端へ下がる。**中身は伸ばさない**（列の子の `flex-grow` は 0）ので、中身の位置・ページの高さ・`100dvh - 14rem` の式・固定の帯は動かない。余りが無いときの直前の中身との間は、フッターの `padding-block-start`（`--space-3`）が持つ。
+  玄関は `.site-shell`（§2.7）、timer は自前の `base.css` の `#root`（§2.7）が同じことをするので、この規則は掛からない（根の直下にフッターが無い／要素層を読まない）。
+  2 つの規則は両方が要る: 根の列と高さ（要素層）が無いと余りが生まれず、部品の `auto` の余白が無いと余りを取る者がいない。どちらが欠けてもフッターは中ほどに浮く（単体テストが字面で見る。変異 4411・4412。見え方は E2E と実画面の確認で測る）
 - **プロップ**:
   - `newTab?: boolean` — 道具の画面では `true`。`target="_blank" rel="noopener"` を付け、リンクの中に `<span class="ui-visually-hidden">（新しいタブで開きます）</span>` を置く
   - `current?: SitePageId` — 説明のページでだけ渡す。そのリンクに `aria-current="page"`
 - **道具の画面からは新しいタブで開く（決め）。** 同じタブで離れると、道具の接続が切れて在席が消える。timer はドライバーの不在の猶予（`DRIVER_ABSENCE_GRACE_MS = 30 * 1000`・`apps/tasuki-sync/src/application/presence.ts`）の後に順番を飛ばす。読むだけのために会を乱さない
 - **玄関からは同じタブで開く。** 玄関の作成の画面はルームに居ない。選択の画面からでも、戻ればルームへ入り直せる（復帰の組）
-- **全面を覆う画面ではフッターを隠す。** 覆いの裏のリンクに Tab が届くと、見えない所にフォーカスが行く（WCAG 2.4.11）。覆いの根の要素に `data-hides-site-footer` を付け、部品の CSS が
-  `:root:has([data-hides-site-footer]) .ui-site-footer { display: none; }` で隠す。付ける所は 3 つ: agenda の映す表示（`apps/agenda-web/src/components/ProjectionView.tsx` の `.projection`）・timer の休憩の覆い（`apps/timer-web/src/ui/components/BreakOverlay.tsx` の `.break-overlay`）・うちわけの映す画面（`apps/track-web/src/screens/TrackDisplay.tsx` の 2 つの `main.track-display`。「押せる部品を置かない」画面）。
-  `audit-ui-components` がこのセレクタ（`:root` と `:has`）を部品層で拒んだら、部品の側でなく 3 つのアプリの CSS に同じ規則を `/* ui-exempt: 全面の覆いの裏にフッターのリンクを残さない */` つきで置く（Task 1 で先に流して決める）
-- **agenda の進行の画面（64rem 未満）は、下端に固定の帯（`.run-controls`）がある。** 帯は `.run` の下の余白で中身を避けているが、`.run` の後ろに来るフッターは避けないので、最下部で帯に隠れる。
-  agenda の CSS に `@media (width < 64rem) { html:has(.run-controls) .ui-site-footer { margin-block-end: var(--run-controls-height); } }` を `ui-exempt` つきで置く（Task 4）
+- **全面を覆う画面ではフッターを隠す。** 覆いの裏のリンクに Tab が届くと、見えない所にフォーカスが行く（WCAG 2.4.11）。覆いの根の要素に `data-hides-site-footer` を付け、
+  `:root:has([data-hides-site-footer]) .ui-site-footer { display: none; }` で隠す。**この規則の置き場は、部品ではなく 3 つのアプリの CSS**（実装での決め）。
+  理由: `audit-ui-components` が `:root` と `:has` を部品層で拒む。当初案の「部品の CSS が隠す」は成り立たない。3 つ: agenda の `run.css`・timer の `break.css`・うちわけ（track）の `index.css`。付ける所も 3 つ: agenda の映す表示（`apps/agenda-web/src/components/ProjectionView.tsx` の `.projection`）・timer の休憩の覆い（`apps/timer-web/src/ui/components/BreakOverlay.tsx` の `.break-overlay`）・うちわけの映す画面（`apps/track-web/src/screens/TrackDisplay.tsx` の 2 つの `main.track-display`）。
+  3 つのアプリが同じ規則を持つ重複は、部品層に書けないことの代価として受ける。
+- **フッターを出さない画面の表（実装後）**:
+
+  | 画面 | 隠し方 | 理由 |
+  |---|---|---|
+  | agenda の映す表示（`.projection`） | `data-hides-site-footer` ＋ `run.css` の `display: none` | 全面を覆う。裏のリンクへ Tab が届く |
+  | agenda の進行中の 64rem 未満 | `run.css` の `@media (width < 64rem) { html:has(.run-controls) .ui-site-footer { display: none; } }` | 下端に固定の帯（`.run-controls`）があり、フッターのリンクの当たりが帯のボタンと重なる（320px の E2E で「+3 分」と「お問い合わせ」が重なった）。余白を足して持ち上げる当初案は、画面の幅・高さでページの長さが変わると外れる。64rem 以上は帯が流れの中なので出す |
+  | timer の休憩の覆い（`.break-overlay`） | `data-hides-site-footer` ＋ `break.css` の `display: none` | 全面を覆う |
+  | うちわけの映す画面 | **DOM に置かない**（`apps/track-web/src/router.ts` の `showsSiteFooter`・`main.tsx`）。念のため `data-hides-site-footer` ＋ `index.css` の `display: none` も持つ | 押せる部品を置かない画面。CSS で隠すだけだと、`a[href]` を数える画面の検査にリンクが残る |
 
 ### 2.7 各道具の画面への置き方（1 行）
 
@@ -219,7 +231,10 @@ createRoot(document.getElementById('root')!).render(
 ```
 
 - timer は `StrictMode` を使っていないので `<><App /><SiteFooter newTab /></>`
-- フッターは `#root` の中で `<main>` の後ろに来る（`contentinfo` の目印になる）。画面が 100dvh を取る道具（timer の計器・玄関）では、フッターはスクロールした先に出る
+- フッターは `#root` の中で `<main>` の後ろに来る（`contentinfo` の目印になる）。**画面の下端に置く**（W4）: 7 つの道具（poker・agenda・roulette・topic・checkin・dice・track）は要素層の `#root:has(> .ui-site-footer)`（§2.6）、玄関は `.site-shell`、timer は下の自前の規則が受け持つ
+- **timer のフッターの位置（実装後の決め）**: timer は要素層を読まず、舞台（`.instrument-stage`）が当初 `min-height: 100dvh` を持っていた。そのままだと「舞台の 100dvh ＋ フッター」でページが画面より高くなり、中身が短い画面でもフッターの高さぶん縦に動けてしまう（まとめの画面の「新しいセッション」の位置が、スクロールの有無で食い違った）。
+  そこで `apps/timer-web/src/styles/base.css` で、**高さの `100dvh` は根（`#root`）が持ち**（`display: flex; flex-direction: column; min-height: 100dvh`）、舞台は余りを埋める（`flex: 1 0 auto`・自分では `min-height` を持たない）。フッターは根の最後の子なので、最初から画面の下端に在る（`apps/timer-web/test/site-footer-fits-viewport.test.ts` が見る）。
+  **事実（「ページが画面より高くならない」の限度）**: timer は `.stage-inner` が縦の余白を自前で持ち、器（`.ui-page`）の下の余白からフッターの高さを引く規則（§6.3）が効かない。**64rem 以上で中身が画面より高い長いページは、フッターの高さぶん伸びる。** 中身が短ければ伸びない
 - **玄関だけは、画面の下端に見せる。** `Root` が `App` を `<div class="site-shell">` で包み、`apps/landing/src/site/site.css` に
   `.site-shell { display: grid; grid-template-rows: 1fr auto; min-block-size: 100dvh; } .site-shell > .landing { min-block-size: 0; }` を置く。
   `.landing`（`apps/landing/src/index.css`・#739 が触る）は書き換えない
@@ -789,7 +804,7 @@ cd /home/vscode/wt/738 && node scripts/check-links.mjs
 | 3 | なし | Given 1 つのルーム / When 8 つの道具（timer・poker・roulette・topic・agenda・checkin・track・dice）を開く / Then どの画面にも contentinfo の中に 4 つのリンクがあり、`target=_blank` で `SITE_PAGES` の経路を指す。押すと新しいタブで開き、元の画面は接続したまま（名簿に残る） |
 | 4 | なし | Given 4 つのページ / When 320・768・1280・1920 の幅で開く / Then 横にはみ出さない（`expectNoHorizontalOverflow`）・押せる操作が 44px 以上で重ならない（`expectScreenAcrossWidths`）・字が AA（`scanContrast`・`expectReadable`）・Tab でフォーカスが見える（`expectFocusVisibleOnTab`）・h1 は 1 つ |
 | 5 | なし | Given 4 つのページ / When 開いて書体の取得を見る / Then `*-ext.woff2` を取りに行かない |
-| 6 | なし | Given agenda の進行中（390×844）/ When 最下部までスクロールする / Then フッターのリンクが帯（`.run-controls`）に隠れない。映す表示に入ると、フッターは見えず Tab でも届かない |
+| 6 | なし | Given agenda の進行中 / When 390×844 で見る / Then 64rem 未満ではフッターは出ない（固定の帯と当たりが重なるため。§2.6 の表）。64rem 以上では出る。映す表示に入ると、フッターは見えず Tab でも届かない |
 | 7 | なし | Given timer の休憩中・うちわけの映す画面 / When Tab で一周する / Then フッターのリンクに届かない |
 
 ### 6.2 まとめ役が流す実画面の確認（`docs/guides/procedures/live-check.md`）
@@ -804,7 +819,7 @@ cd /home/vscode/wt/738 && node scripts/check-links.mjs
 
 | 検査 | 見込み | 扱い |
 |---|---|---|
-| `e2e/specs/layout-poker.spec.ts` の `expectPageFitsScreen`（2 か所） | **赤になる。** ページの高さ（`scrollHeight`）がフッターの分だけ画面を超える | §10 の相談 2。勝手に直さない |
+| `e2e/specs/layout-poker.spec.ts` の `expectPageFitsScreen`（2 か所）・`topic.spec.ts` の `100dvh - 14rem` の札の式を持つ画面 | 当初の見込みは「赤になる」だった。**実装後の扱い: 検査は変えない。** 64rem 以上で `.ui-page` の下の余白（4rem）から、フッターの高さ（`--site-footer-block-size`＝3.75rem）を引く（`layout.css`・`packages/ui/tests/site-footer.test.mjs`）。器とフッターの合計は、フッターが無かった頃の器と同じなので、ページは画面より高くならない。64rem 未満はページが伸びてよい（引かない） | 変異 4400・4401 が、引き算とトークンを守る。W4 でフッターを下端へ下げる規則（§2.6）を足したが、列の子を伸ばさないので、この高さは変わらない |
 | `e2e/specs/buttons.spec.ts`・`buttons-timer.spec.ts`・`buttons-checkin-roulette.spec.ts` の `expectScreenAcrossWidths`（scope `body`） | フッターのリンクも測る。44px を満たせば緑。数の下限は増える側なので影響しない | 部品が 44px を持つ |
 | `timer-a11y.spec.ts`・`poker-a11y.spec.ts` ほかの `scanContrast` | フッターの字も測る。`--ivory-dim` が各道具の地で AA を満たせば緑 | timer の地（`--ink`）で割れたら、timer の CSS でつまみを当てる |
 | `buttons-timer.spec.ts` の「Tab で辿った要素が帯に隠れる」 | 目的の操作に着いた時点で止まるので、フッターまで進まない見込み | 赤なら測り方を見る |
