@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/components/BreakOverlay.tsx b/apps/timer-web/src/ui/components/BreakOverlay.tsx
+index 6944990a..9a8affaf 100644
+--- a/apps/timer-web/src/ui/components/BreakOverlay.tsx
++++ b/apps/timer-web/src/ui/components/BreakOverlay.tsx
+@@ -55,7 +55,6 @@ export function BreakOverlay({
+       aria-modal="true"
+       aria-labelledby="break-overlay-heading"
+       className="break-overlay"
+-      data-hides-site-footer
+     >
+       <h2 id="break-overlay-heading" ref={headingRef} tabIndex={-1} className="break-overlay-heading">
+         {BREAK_TEXT.overlayHeading}

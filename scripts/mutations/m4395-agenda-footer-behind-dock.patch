@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+index 018daec8..bb8ce99f 100644
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -702,6 +702,6 @@
+ /* 帯（`.run-controls`・64rem 未満は下端に固定）は `.run` の下の余白で中身を避けているが、`.run` の後ろに来るフッターは避けないので、最下部で帯に隠れる。帯の高さ分だけフッターを持ち上げる */
+ @media (width < 64rem) {
+   html:has(.run-controls) .ui-site-footer {
+-    margin-block-end: var(--run-controls-height);
++    margin-block-end: 0;
+   }
+ }

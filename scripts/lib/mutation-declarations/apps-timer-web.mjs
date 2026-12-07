@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4380_4439,
   RESERVED_900_909,
   RESERVED_1260_1269,
   RESERVED_1220_1229,
@@ -1117,5 +1118,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/timer-web",
     tests: ["test/ui/RosterPanel.test.tsx"],
     note: RESERVED_3500_3519 + " " + "#705。輪の中の人かどうかが、読み上げで伝わらない。",
+  },
+  {
+    id: 4392,
+    label: "休憩の覆いから data-hides-site-footer を外す",
+    patch: "m4392-break-overlay-keeps-site-footer.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/break-overlay-hides-site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。休憩の覆い（全面）の裏のフッターのリンクへ Tab が届き、見えない所にフォーカスが行く。",
+  },
+  {
+    id: 4397,
+    label: "休憩の覆いが出ているときにフッターを隠す規則を、display: none から block に変える",
+    patch: "m4397-break-footer-shown.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/break-overlay-hides-site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。休憩の覆いの上にサイトのフッターが出たままになる。",
   },
 ];
