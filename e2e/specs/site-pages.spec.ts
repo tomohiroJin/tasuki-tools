@@ -13,7 +13,6 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectFocusVisibleOnTab, expectReadable, expectScreenAcrossWidths, scanContrast } from '../support/a11y';
 import { loadSampleAndStart, openAgendaTool } from '../support/agenda';
-import { scrollToBottom } from '../support/buttons';
 import { createHubRoom, joinHubRoom, rosterRow, roomCodeOf } from '../support/dice-hub';
 import { expectNoHorizontalOverflow } from '../support/layout';
 import { createRoom, joinAsDriver, lobbyRotationRow } from '../support/timer';
@@ -192,22 +191,20 @@ test.describe('説明のページの崩れ・読みやすさ', () => {
  * @requirements #738 S7
  */
 test.describe('agenda の進行の画面と映す表示のフッター', () => {
-  test('Given agenda の進行中（390×844）/ When 最下部までスクロールする / Then フッターのリンクが帯（.run-controls）に隠れない。映す表示に入ると、フッターは見えず Tab でも届かない', async ({ page }) => {
+  test('Given agenda の進行中（390×844）/ When 帯を見る / Then 64rem 未満ではフッターは出ず、64rem 以上では出る。映す表示に入ると、フッターは見えず Tab でも届かない', async ({ page }) => {
     test.setTimeout(120_000);
     await openAgendaTool(page, NAME_A);
     await loadSampleAndStart(page);
     await page.setViewportSize({ width: 390, height: 844 });
 
-    await scrollToBottom(page);
-    const dock = await page.locator('.run-controls').boundingBox();
-    expect(dock, '固定の帯').not.toBeNull();
-    const links = footerLinks(page);
-    await expect(links).toHaveCount(4);
-    for (let i = 0; i < 4; i += 1) {
-      const box = await links.nth(i).boundingBox();
-      expect(box, `フッターのリンク ${i + 1}`).not.toBeNull();
-      expect(box!.y + box!.height, `フッターのリンク ${i + 1} の下端が帯の上端（${dock!.y}）より上`).toBeLessThanOrEqual(dock!.y + 1);
-    }
+    // 固定の帯がある間（64rem 未満）はフッターを出さない。帯のボタンと当たりが重なるため（320px の E2E で「+3 分」と重なった）
+    await expect(page.locator('.run-controls')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeHidden();
+    // 帯が流れの中に入る 64rem 以上では、フッターを出す
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(footerLinks(page)).toHaveCount(4);
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
 
     await page.getByRole('button', { name: '映す表示', exact: true }).click();
     await expect(page.getByRole('button', { name: '手元の表示に戻る', exact: true })).toBeAttached();

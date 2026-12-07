@@ -1636,10 +1636,10 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4395,
-    label: "64rem 未満のフッターの下の余白（帯の高さ）を 0 にする",
+    label: "64rem 未満で固定の帯がある間、フッターを隠さず表示する",
     patch: "m4395-agenda-footer-behind-dock.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/site-footer-placement.test.ts"],
-    note: RESERVED_4380_4439 + " " + "#738。スマートフォンの進行の画面で、フッターのリンクが固定の帯に隠れて押せない。",
+    note: RESERVED_4380_4439 + " " + "#738。スマートフォンの進行の画面で、フッターのリンクの当たりが固定の帯のボタンと重なる。",
   },
 ];

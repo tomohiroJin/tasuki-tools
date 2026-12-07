@@ -699,9 +699,11 @@
   display: none;
 }
 
-/* 帯（`.run-controls`・64rem 未満は下端に固定）は `.run` の下の余白で中身を避けているが、`.run` の後ろに来るフッターは避けないので、最下部で帯に隠れる。帯の高さ分だけフッターを持ち上げる */
+/* 帯（`.run-controls`・64rem 未満は下端に固定）は `.run` の下の余白で中身を避けているが、`.run` の後ろに来るフッターは避けられない。
+   持ち上げても、画面の幅や高さが変わってページの長さが変わると、フッターのリンクが固定の帯の下に入り、当たりが帯のボタンと重なる（320px の E2E で「+3 分」と「お問い合わせ」が重なった）。
+   固定の帯がある間（進行中・64rem 未満）はフッターを出さない（64rem 以上は帯が流れの中なので出す） */
 @media (width < 64rem) {
   html:has(.run-controls) .ui-site-footer {
-    margin-block-end: var(--run-controls-height);
+    display: none;
   }
 }

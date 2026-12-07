@@ -19,12 +19,12 @@ describe('agenda のサイトのフッター', () => {
     expect(bodies[0]).toMatch(/display:\s*none;/);
   });
 
-  it('Given run.css / When 64rem 未満の規則を読む / Then フッターの下の余白は帯の高さ（--run-controls-height）', () => {
+  it('Given run.css / When 64rem 未満の規則を読む / Then 固定の帯がある間、フッターは display: none（帯とリンクの当たりが重ならない）', () => {
     const narrow = mediaBlocks(css, '@media (width < 64rem)');
     const bodies = bodiesOf('html:has(.run-controls) .ui-site-footer', narrow);
     expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toMatch(/margin-block-end:\s*var\(--run-controls-height\);/);
-    // 64rem 以上は帯が流れの中なので、持ち上げない
+    expect(bodies[0]).toMatch(/display:\s*none;/);
+    // 64rem 以上は帯が流れの中なので、隠さない
     expect(bodiesOf('html:has(.run-controls) .ui-site-footer', outsideMedia(css))).toEqual([]);
   });
 });
