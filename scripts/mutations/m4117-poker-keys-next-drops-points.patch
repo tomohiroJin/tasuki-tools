@@ -1,0 +1,13 @@
+diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
+index ee48f006..e030eb6c 100644
+--- a/apps/poker-web/src/pages/RoomPage.tsx
++++ b/apps/poker-web/src/pages/RoomPage.tsx
+@@ -417,7 +417,7 @@ function RevealedDock({
+   };
+   // `N` のキーも同じ関数を呼ぶ（点数を添える。#743）。帯が外れたら外す
+   useEffect(() => {
+-    nextItemRef.current = nextItem;
++    nextItemRef.current = () => sync.nextItem(null);
+     return () => {
+       nextItemRef.current = null;
+     };
