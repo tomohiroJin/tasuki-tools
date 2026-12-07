@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import {
+  closeOpenFence,
   composeTakeaway,
   pendingCount,
   sectionLabel,
@@ -83,6 +84,64 @@ describe('takeawayHeading', () => {
 
   it('Given 60 字を超える題 / Then 60 字で切る', () => {
     expect(takeawayHeading('2026-12-07', 'あ'.repeat(70))).toBe(`# 2026-12-07 ${'あ'.repeat(60)}（Tasuki）`);
+  });
+});
+
+describe('closeOpenFence（開いたままのコードフェンスを節の終わりで閉じる）', () => {
+  it.each([
+    ['バッククォート 3 つ（言語つき）', '本文\n```js\nconst a = 1;', '本文\n```js\nconst a = 1;\n```'],
+    ['チルダ 3 つ', '本文\n~~~\ncode', '本文\n~~~\ncode\n~~~'],
+    ['4 つのフェンスは 4 つで閉じる', '````md\n```js\nx', '````md\n```js\nx\n````'],
+    ['5 つのチルダは 5 つで閉じる', '~~~~~\nx', '~~~~~\nx\n~~~~~'],
+    ['字下げ 3 つまでは開き', '   ```\nx', '   ```\nx\n```'],
+    ['開きだけで中身が無い', '```', '```\n```'],
+  ])('Given %s / When 閉じる / Then 開きと同じ記号・長さの閉じを 1 行足す', (_label, input, expected) => {
+    expect(closeOpenFence(input)).toBe(expected);
+  });
+
+  it.each([
+    ['閉じてある', '```js\nx\n```'],
+    ['チルダで閉じてある', '~~~\nx\n~~~'],
+    ['開きより長い閉じ', '```\nx\n`````'],
+    ['閉じの後ろの空白', '```\nx\n```  '],
+    ['フェンスが無い', '# 見出し\n本文'],
+    ['字下げ 4 つは開きでない（インデントのコード）', '    ```\nx'],
+    ['バッククォートの開きの後ろにバッククォート（インラインのコード）', '```a`b\nx'],
+    ['2 つは足りない', '``\nx'],
+    ['2 つのフェンスが続けて閉じてある', '```\na\n```\n\n~~~\nb\n~~~'],
+  ])('Given %s / When 閉じる / Then そのまま', (_label, input) => {
+    expect(closeOpenFence(input)).toBe(input);
+  });
+
+  it.each([
+    ['短い並びは閉じでない', '````\nx\n```', '````\nx\n```\n````'],
+    ['別の記号は閉じでない', '```\nx\n~~~', '```\nx\n~~~\n```'],
+    ['閉じの後ろに字がある行は閉じでない', '```\nx\n``` y', '```\nx\n``` y\n```'],
+    ['フェンスの中のチルダの開きは入れ子にならない', '```\n~~~\nx\n~~~', '```\n~~~\nx\n~~~\n```'],
+    ['閉じてから別のフェンスが開く', '```\na\n```\n~~~\nb', '```\na\n```\n~~~\nb\n~~~'],
+  ])('Given %s（入れ子のように見える形） / When 閉じる / Then 外側の開きだけを閉じる', (_label, input, expected) => {
+    expect(closeOpenFence(input)).toBe(expected);
+  });
+});
+
+describe('composeTakeaway: 開いたままのフェンスが後ろの節を飲み込まない', () => {
+  it('Given 先の節がフェンスを閉じずに終わる / When まとめる / Then 先の節の中で閉じ、後ろの ## は外にある', () => {
+    const out = composeTakeaway(
+      [section('topic', 'topic', '## お題\n\n```js\nconst a = 1;'), section('poker', 'estimates', '## 見積もり\n- A: 3')],
+      heading,
+      toolName,
+    );
+    expect(out).toBe('# 2026-12-07 会のまとめ（Tasuki）\n\n## お題\n\n```js\nconst a = 1;\n```\n\n## 見積もり\n- A: 3\n');
+  });
+
+  it('Given チルダのフェンスが開いたまま終わる / When まとめる / Then 閉じる（どの道具の節でも効く）', () => {
+    const out = composeTakeaway([section('poker', 'estimates', '## a\n~~~~\nx'), section('checkin', 'checkin', '## b')], heading, toolName);
+    expect(out).toContain('## a\n~~~~\nx\n~~~~\n\n## b\n');
+  });
+
+  it('Given timer の形（見出しの無い節）が開いたまま終わる / When まとめる / Then 道具の見出しを足したうえで閉じる', () => {
+    const out = composeTakeaway([section('timer', 'session', '```\nx'), section('poker', 'estimates', '## a')], heading, toolName);
+    expect(out).toContain('## TDD Mob Pro Timer\n\n```\nx\n```\n\n## a\n');
   });
 });
 
