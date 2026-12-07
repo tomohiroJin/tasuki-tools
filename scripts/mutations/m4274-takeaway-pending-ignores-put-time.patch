@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index 53c9f534..21591c85 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -88,7 +88,7 @@ export function composeTakeaway(
+ 
+ /** 節の印。同じ道具・同じ枠でも `putAt` が変われば別の印（入れ直した節は「まだ」に戻る）。 */
+ function markOf(section: TakeawaySectionView): string {
+-  return `${section.tool}/${section.slot}@${section.putAt}`;
++  return `${section.tool}/${section.slot}`;
+ }
+ 
+ /** いまの箱の節の印（コピー・保存のあとに「持ち帰った」として覚える）。 */

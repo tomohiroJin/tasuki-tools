@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/hub-commands.ts b/apps/landing/src/hub/hub-commands.ts
+index 5af4c616..5cda287e 100644
+--- a/apps/landing/src/hub/hub-commands.ts
++++ b/apps/landing/src/hub/hub-commands.ts
+@@ -66,7 +66,7 @@ export function callCommand(tool: string): HubCommand {
+  * 節は道具の綴りと枠で指す（同じ組は箱に 1 つ）。知らない綴りはサーバーが形の誤りで返す。
+  */
+ export function removeTakeawayCommand(tool: string, slot: string): HubCommand {
+-  return { command: 'takeaway.remove', tool, slot };
++  return { command: 'takeaway.remove', tool: slot, slot: tool };
+ }
+ 
+ /**

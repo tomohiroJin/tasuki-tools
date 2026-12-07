@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index 53c9f534..3d9825e5 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -83,7 +83,7 @@ export function composeTakeaway(
+     const body = trimEnd(s.markdown.replace(/^(\s*\n)+/, ''));
+     return firstLine(s.markdown).startsWith('## ') ? body : `## ${toolName(s.tool) ?? s.tool}\n\n${body}`;
+   });
+-  return `${takeawayHeading(heading.dateText, heading.title)}\n\n${blocks.join('\n\n')}\n`;
++  return `${takeawayHeading(heading.dateText, heading.title)}\n\n${blocks.join('\n')}\n`;
+ }
+ 
+ /** 節の印。同じ道具・同じ枠でも `putAt` が変われば別の印（入れ直した節は「まだ」に戻る）。 */

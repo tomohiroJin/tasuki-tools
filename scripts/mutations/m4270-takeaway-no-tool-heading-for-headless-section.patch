@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/takeaway-markdown.ts b/apps/landing/src/hub/takeaway-markdown.ts
+index 53c9f534..80624bf9 100644
+--- a/apps/landing/src/hub/takeaway-markdown.ts
++++ b/apps/landing/src/hub/takeaway-markdown.ts
+@@ -81,7 +81,7 @@ export function composeTakeaway(
+   if (sections.length === 0) return '';
+   const blocks = sections.map((s) => {
+     const body = trimEnd(s.markdown.replace(/^(\s*\n)+/, ''));
+-    return firstLine(s.markdown).startsWith('## ') ? body : `## ${toolName(s.tool) ?? s.tool}\n\n${body}`;
++    return body;
+   });
+   return `${takeawayHeading(heading.dateText, heading.title)}\n\n${blocks.join('\n\n')}\n`;
+ }

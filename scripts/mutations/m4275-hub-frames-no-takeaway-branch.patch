@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/hub-frames.ts b/apps/landing/src/hub/hub-frames.ts
+index bda29bac..1f0ebce5 100644
+--- a/apps/landing/src/hub/hub-frames.ts
++++ b/apps/landing/src/hub/hub-frames.ts
+@@ -37,7 +37,6 @@ export function classifyHubFrame(raw: string): HubFrame {
+   const call = parseBoundaryMessage(RoomCallFrameSchema, raw);
+   if (call.isOk()) return { kind: 'call', call: call.value.call };
+   const takeaway = parseBoundaryMessage(TakeawayFrameSchema, raw);
+-  if (takeaway.isOk()) return { kind: 'takeaway', sections: takeaway.value.sections };
+   const parsed = parseBoundaryMessage(HubServerMsgSchema, raw);
+   if (parsed.isErr()) return { kind: 'drop' };
+   return { kind: 'hub', msg: parsed.value };
