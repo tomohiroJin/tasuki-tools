@@ -18,6 +18,7 @@ import {
   RESERVED_2080_2109,
   RESERVED_3830_3899,
   RESERVED_4040_4059,
+  RESERVED_4230_4319,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -1665,5 +1666,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-handlers.test.ts"],
     note: RESERVED_4040_4059 + " " + "#725。おまかせの振りの全部のダイスが同じ色で配られ、画面の「これから振るダイス」の色と食い違う（置き場は dice-core の `dice.ts`。同期サーバーの経路で守る）。",
+  },
+  {
+    id: 4240,
+    label: "ルームの破棄で持ち帰り箱を捨てない",
+    patch: "m4240-takeaway-destroy-keeps-box.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/destroy-room.test.ts"],
+    note: RESERVED_4230_4319 + " " + "#741。消えたルームの節（個人に紐づく値）がメモリに残り続ける（憲法 III・XI）。",
   },
 ];
