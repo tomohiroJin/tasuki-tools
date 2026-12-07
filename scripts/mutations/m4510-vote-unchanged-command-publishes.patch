@@ -1,0 +1,24 @@
+# 変異 4510: vote-unchanged-command-publishes
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#
+# #573。状態が同じ参照でも全員へ配る。古い画面の操作や同じ票の入れ直しのたびに、ルームの全員へフレームが飛ぶ。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4510-*.patch
+# 復元: git apply -R scripts/mutations/m4510-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
+--- a/apps/tasuki-sync/src/application/vote-handlers.ts
++++ b/apps/tasuki-sync/src/application/vote-handlers.ts
+@@ -90,10 +90,6 @@
+       return;
+     }
+     // 変わらなければ（保管している状態と同じ参照なら）全員へは配らず、送り主にだけ今の状態を返す。
+-    if (result.value === base) {
+-      broadcaster.sendCurrent(connId, room.code);
+-      return;
+-    }
+     // 保管してから配る。**保管と配信は必ず対にする。**
+     votes.put(room.code, result.value);
+     broadcaster.publish(room.code);

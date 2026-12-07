@@ -1,0 +1,22 @@
+# 変異 4505: vote-ballot-keyed-by-connection
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#
+# #573。票を参加者 ID でなく接続 ID で持つ。同じ人の 2 つのタブが 2 票になり、本人の写しに自分の票が載らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4505-*.patch
+# 復元: git apply -R scripts/mutations/m4505-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
+--- a/apps/tasuki-sync/src/application/vote-handlers.ts
++++ b/apps/tasuki-sync/src/application/vote-handlers.ts
+@@ -83,7 +83,7 @@
+             openedByName: me.displayName,
+           })
+         : cmd.command === "vote.cast"
+-          ? castVote(state, { seq: cmd.seq, voterId: me.id, choices: cmd.choices })
++          ? castVote(state, { seq: cmd.seq, voterId: connId, choices: cmd.choices })
+           : closePoll(state, { seq: cmd.seq, seats: seatsOf(room) });
+     if (result.isErr()) {
+       fail(connId, result.error.code);

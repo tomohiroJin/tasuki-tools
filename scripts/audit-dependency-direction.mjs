@@ -268,6 +268,7 @@ export const ALLOWED = {
   // poker-core が加わったのはそのため（統合前は poker-sync 側の依存）。
   // 進行タイマー（#429）の合成ルートが agenda-core を呼ぶ。チェックイン（#406）のハンドラと配信が checkin-core を呼ぶ。
   // うちわけ（#476）のハンドラ・配信・全員切断の停止が track-core を呼ぶ。ダイス（#725）のハンドラ・配信が dice-core を呼ぶ。
+  // 投票（#573）のハンドラ・配信が vote-core を呼ぶ。
   "apps/tasuki-sync": [
     "@tasuki/agenda-core",
     "@tasuki/checkin-core",
@@ -280,6 +281,7 @@ export const ALLOWED = {
     "@tasuki/timer-core",
     "@tasuki/topic-core",
     "@tasuki/track-core",
+    "@tasuki/vote-core",
   ],
   e2e: ["@tasuki/agenda-web", "@tasuki/checkin-web", "@tasuki/dice-web", "@tasuki/landing", "@tasuki/poker-web", "@tasuki/roulette-web", "@tasuki/timer-web", "@tasuki/topic-web", "@tasuki/track-web"],
 };
