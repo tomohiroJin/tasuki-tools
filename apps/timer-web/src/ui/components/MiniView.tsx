@@ -24,7 +24,7 @@ import { glanceOf } from "../glance-view.js";
 import { MINI_TEXT } from "../mini-text.js";
 
 /** 窓の描画先のクラス名（窓の中の見た目は `styles/mini.css` の `.timer-mini-root`） */
-const MINI_ROOT_CLASS = "timer-mini-root";
+const MINI_ROOT_CLASS_NAME = "timer-mini-root";
 const MS_PER_SEC = 1000;
 /** 境目より少し後に描き直す（タイマーの早まりで、同じ秒をもう一度描かない） */
 const MARGIN_MS = 5;
@@ -43,7 +43,7 @@ export type MiniViewToggleProps = Omit<MiniViewProps, "container">;
 
 /** 見せ方の区画のボタンと、開いている間の窓の中身。非対応のブラウザでは何も描かない。 */
 export function MiniViewToggle(props: MiniViewToggleProps) {
-  const mini = useMiniWindow({ rootClassName: MINI_ROOT_CLASS });
+  const mini = useMiniWindow({ rootClassName: MINI_ROOT_CLASS_NAME });
   if (!mini.supported) return null;
   const open = mini.container !== null;
   return (
