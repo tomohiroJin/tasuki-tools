@@ -7,8 +7,20 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { outsideMedia, rules } from '@tasuki/test-css';
+import { parseRoute, showsSiteFooter } from '../src/router';
 
-const css = readFileSync(path.resolve(__dirname, '../src/index.css'), 'utf8');
+describe('うちわけのサイトのフッターを置くか', () => {
+  it('Given 映す画面の URL / When 置くかを問う / Then 置かない（CSS で隠すだけでは a[href] が DOM に残る）', () => {
+    expect(showsSiteFooter(parseRoute('/track/', '?room=R1&view=display'))).toBe(false);
+  });
+
+  it('Given ルームの画面・端末の記録の画面 / When 置くかを問う / Then 置く', () => {
+    expect(showsSiteFooter(parseRoute('/track/', '?room=R1'))).toBe(true);
+    expect(showsSiteFooter(parseRoute('/track/', '?view=saved'))).toBe(true);
+  });
+});
+
+const css =readFileSync(path.resolve(__dirname, '../src/index.css'), 'utf8');
 
 describe('うちわけのサイトのフッター', () => {
   it('Given index.css / When 映す画面のときの規則を読む / Then data-hides-site-footer を持つ根の下の .ui-site-footer は display: none（@media の外）', () => {

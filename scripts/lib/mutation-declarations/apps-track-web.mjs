@@ -1083,4 +1083,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site-footer-placement.test.ts"],
     note: RESERVED_4380_4439 + " " + "#738。うちわけの映す画面の下にサイトのフッターが出たままになる。",
   },
+  {
+    id: 4402,
+    label: "映す画面でもサイトのフッターを DOM に置く（showsSiteFooter が常に true）",
+    patch: "m4402-track-shows-footer-on-display.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/site-footer-placement.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。映す画面は「押せる部品を置かない」画面（`a[href]` が 0 件）。CSS で隠すだけではリンクが DOM に残り、既存の E2E が赤になる。",
+  },
 ];
