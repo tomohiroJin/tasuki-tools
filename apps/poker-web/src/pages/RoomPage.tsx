@@ -2,7 +2,7 @@
 //
 // **ここで名前は聞かない**（#95 S5c・R9）。名乗る場所は玄関に 1 つだけあり、
 // 端末に同一性が無いままここへ来た人は玄関の参加画面へ送り返す。
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CutIn, type CutInCue } from '@tasuki/web-kit/room';
 import { RoomHeader } from '@tasuki/invite-ui';
 import { CardHand } from '../components/CardHand';
@@ -12,11 +12,17 @@ import { ErrorNote } from '../components/ErrorNote';
 import { EstimateItemField } from '../components/EstimateItemField';
 import { EstimateLog } from '../components/EstimateLog';
 import { EstimateLogFoot } from '../components/EstimateLogFoot';
+import { KeyboardPanel } from '../components/KeyboardPanel';
 import { PointsSelect } from '../components/PointsSelect';
 import { ParticipantList, PARTICIPANTS_HEADING_ID } from '../components/ParticipantList';
 import { Results, effectAnnounceDelay } from '../components/Results';
 import type { PokerSync } from '../hooks/useSync';
 import { useRoomEntry } from '../hooks/useRoomEntry';
+import { useShortcutKeys } from '../hooks/use-shortcut-keys';
+import { estimateKeyAction } from '../estimate-keys';
+import { ESTIMATE_KEY_ROWS, votedSpeech } from '../keyboard-copy';
+import { loadKeyboardEnabled, saveKeyboardEnabled } from '../storage/keyboard-pref';
+import type { ShortcutKey } from '../shortcut-keys';
 import { ESTIMATE_POINTS_LABEL, NEXT_ITEM, RECORDING_TOGGLE, REVOTE } from '../estimate-copy';
 import { JOIN_VOTING, SPECTATE, SPECTATING_NOTE, participantsHeading } from '../spectator-copy';
 import type { Card, NumberCardValue } from '@tasuki/poker-core';
@@ -118,6 +124,47 @@ export function RoomPage({ roomId, sync }: Props) {
   // 入口の振り分け・自動の復帰・混雑の入り直し・消えたルームの組の破棄は同期フックの仕事（#369）。
   const { retryNotice } = useRoomEntry(sync, roomId);
 
+  // キーボードの近道（#743）。**早い return より前**で呼ぶ（フックの順を保つ）。入・切は端末に覚える（書けなくても画面の状態は替える）。
+  // 判定は純粋関数（`estimate-keys.ts`）。操作はボタンと同じ関数を呼ぶ。「次のアイテムへ」だけは帯が持つ点数を添えるため、帯が関数を ref へ置く
+  const [keyboardOn, setKeyboardOn] = useState(() => loadKeyboardEnabled());
+  const [keyNotice, setKeyNotice] = useState('');
+  const nextItemRef = useRef<(() => void) | null>(null);
+  const toggleKeyboard = (): void => {
+    const next = !keyboardOn;
+    setKeyboardOn(next);
+    saveKeyboardEnabled(next);
+  };
+  const keySnapshot = sync.snapshot;
+  const keyPhase =
+    sync.error?.code === 'room-not-found' || !keySnapshot || keySnapshot.roomId !== roomId
+      ? 'absent'
+      : keySnapshot.table
+        ? 'table'
+        : keySnapshot.round.status === 'voting'
+          ? 'voting'
+          : 'revealed';
+  const onShortcut = (key: ShortcutKey): boolean => {
+    const action = estimateKeyAction(key, {
+      phase: keyPhase,
+      offline: isOffline(sync.status),
+      spectating: keySnapshot?.participants.find((p) => p.id === keySnapshot.you)?.spectator === true,
+    });
+    if (action === null) return false;
+    if (action.type === 'refuse') {
+      setKeyNotice(action.reason);
+    } else if (action.type === 'vote') {
+      sync.vote(action.card);
+      setKeyNotice(votedSpeech(action.card));
+    } else {
+      setKeyNotice('');
+      if (action.type === 'reveal') sync.reveal();
+      else if (action.type === 'revote') sync.revote();
+      else nextItemRef.current?.();
+    }
+    return true;
+  };
+  useShortcutKeys({ enabled: keyboardOn, onKey: onShortcut });
+
   // room-not-found はページ全体をエラー表示に（FR-015 / US1-AS3）
   if (sync.error?.code === 'room-not-found') {
     return (
@@ -215,6 +262,10 @@ export function RoomPage({ roomId, sync }: Props) {
         }
       />
       <ErrorNote error={sync.error} onClose={sync.clearError} />
+      {/* キーで操作した結果・拒んだ理由の読み上げ（#743）。キーではフォーカスが動かないので、ボタンの押した状態の変化が読まれない */}
+      <p className="ui-visually-hidden key-notice" role="status">
+        {keyNotice}
+      </p>
       {/* 段組み（#316・ADR 0025）。64rem 以上は左に読む面（お題）・右に操作の面（場 → 手札 → 結果）。
           DOM は狭い幅で見せたい順（お題 → 場 → 手札 → 記録の足）。脇（`.room-side`）は、お題か記録があるときに出し、中にお題の札（隠すのは札の包みだけ。
           DOM に残し `data-state="closed"`・`inert`）と記録を持つ。64rem 以上は、記録の札があるときは列が動かず、無いときは 0fr ⇄ 0.75fr で滑る。64rem 未満は記録を足の側が出す
@@ -296,7 +347,7 @@ export function RoomPage({ roomId, sync }: Props) {
               {youSpectating ? (
                 <p>{SPECTATING_NOTE}</p>
               ) : (
-                <CardHand selected={snapshot.yourVote} onSelect={sync.vote} disabled={offline} />
+                <CardHand selected={snapshot.yourVote} onSelect={sync.vote} disabled={offline} keyHints={keyboardOn} />
               )}
             </section>
           ) : (
@@ -314,10 +365,12 @@ export function RoomPage({ roomId, sync }: Props) {
           {recording && (
             <EstimateLogFoot groups={estimateLog} onSetPoints={sync.setPoints} onRenameGroup={sync.renameGroup} disabled={offline} />
           )}
+          {/* キーボード操作の一覧（#743）。隠しモードの分は遅延の塊が持つ。帯は最後の子のまま */}
+          {table ? null : <KeyboardPanel rows={ESTIMATE_KEY_ROWS} enabled={keyboardOn} onToggle={toggleKeyboard} />}
           {table ? null : isVoting ? (
-            <VotingDock sync={sync} disabled={offline} />
+            <VotingDock sync={sync} disabled={offline} keyHints={keyboardOn} />
           ) : (
-            <RevealedDock sync={sync} disabled={offline} canAttachPoints={canAttachPoints} />
+            <RevealedDock sync={sync} disabled={offline} canAttachPoints={canAttachPoints} keyHints={keyboardOn} nextItemRef={nextItemRef} />
           )}
         </div>
       </div>
@@ -326,10 +379,16 @@ export function RoomPage({ roomId, sync }: Props) {
 }
 
 /** 投票中の帯。かつてはホストだけに出ていたが、#95 S3 でホストを廃止し全参加者へ開放した */
-function VotingDock({ sync, disabled }: { sync: PokerSync; disabled: boolean }) {
+function VotingDock({ sync, disabled, keyHints }: { sync: PokerSync; disabled: boolean; keyHints: boolean }) {
   return (
     <div className="ui-actions ui-actions--dock">
-      <button type="button" className="ui-button ui-button--lg" onClick={sync.reveal} disabled={disabled}>
+      <button
+        type="button"
+        className="ui-button ui-button--lg"
+        aria-keyshortcuts={keyHints ? 'R' : undefined}
+        onClick={sync.reveal}
+        disabled={disabled}
+      >
         票を公開する
       </button>
     </div>
@@ -337,9 +396,32 @@ function VotingDock({ sync, disabled }: { sync: PokerSync; disabled: boolean }) 
 }
 
 /** 開票後の帯。再投票（主・最後）と次のアイテムへ（副）は意味の違う 2 操作（#93・spec §4.3） */
-function RevealedDock({ sync, disabled, canAttachPoints }: { sync: PokerSync; disabled: boolean; canAttachPoints: boolean }) {
+function RevealedDock({
+  sync,
+  disabled,
+  canAttachPoints,
+  keyHints,
+  nextItemRef,
+}: {
+  sync: PokerSync;
+  disabled: boolean;
+  canAttachPoints: boolean;
+  keyHints: boolean;
+  nextItemRef: { current: (() => void) | null };
+}) {
   // 「次のアイテムへ」に添える点数。押したら空へ戻す（再投票で投票中へ戻ると帯ごと外れて空に戻る）
   const [points, setPoints] = useState<NumberCardValue | null>(null);
+  const nextItem = (): void => {
+    sync.nextItem(points);
+    setPoints(null);
+  };
+  // `N` のキーも同じ関数を呼ぶ（点数を添える。#743）。帯が外れたら外す
+  useEffect(() => {
+    nextItemRef.current = nextItem;
+    return () => {
+      nextItemRef.current = null;
+    };
+  });
   return (
     <div className="ui-actions ui-actions--dock">
       {canAttachPoints && (
@@ -354,15 +436,19 @@ function RevealedDock({ sync, disabled, canAttachPoints }: { sync: PokerSync; di
       <button
         type="button"
         className="ui-button ui-button--secondary ui-button--lg"
-        onClick={() => {
-          sync.nextItem(points);
-          setPoints(null);
-        }}
+        aria-keyshortcuts={keyHints ? 'N' : undefined}
+        onClick={nextItem}
         disabled={disabled}
       >
         {NEXT_ITEM}
       </button>
-      <button type="button" className="ui-button ui-button--lg" onClick={sync.revote} disabled={disabled}>
+      <button
+        type="button"
+        className="ui-button ui-button--lg"
+        aria-keyshortcuts={keyHints ? 'V' : undefined}
+        onClick={sync.revote}
+        disabled={disabled}
+      >
         {REVOTE}
       </button>
     </div>
