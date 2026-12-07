@@ -1,6 +1,6 @@
 # ADR-0012: 時間を足すルールと「交代を待つ」を集約に置く
 
-- **ステータス**: Proposed
+- **ステータス**: Accepted（2026-12-08）
 - **関連**: Issue [#742](https://github.com/tomohiroJin/tasuki-tools/issues/742) /
   設計正本 [`2026-12-07-timer-extension-rules-design.md`](../../superpowers/specs/2026-12-07-timer-extension-rules-design.md) /
   [ADR 0002](./0002-decider-pure-domain.md)（追記 #660 の `rotationMode` が同じ形の先例）・[ADR 0003](./0003-server-authoritative-clock.md)・[ADR 0011](./0011-timer-break-in-aggregate.md) /

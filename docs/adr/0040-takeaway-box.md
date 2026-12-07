@@ -1,9 +1,9 @@
 # ADR-0040: 持ち帰り箱をルームの持ち物にし、道具の画面が押されたときだけ Markdown の節を預け、玄関が 1 本にまとめる
 
-- **ステータス**: Proposed
+- **ステータス**: Accepted（2026-12-08）
 - **関連**: [#741](https://github.com/tomohiroJin/tasuki-tools/issues/741) /
   [設計と実装計画](../superpowers/specs/2026-12-07-takeaway-design.md) /
-  [`docs/adr/0011`](./0011-threat-model-and-data-classification.md)（データ分類。2026-12-07・#741 の追記〔Proposed〕） /
+  [`docs/adr/0011`](./0011-threat-model-and-data-classification.md)（データ分類。2026-12-07・#741 の追記〔Accepted〕） /
   [`docs/adr/0016`](./0016-core-domain-representation.md)（ドメインの表現の記録） /
   [`docs/adr/0017`](./0017-bounded-contexts-and-packages.md)（文脈の分割・決定 3 の合成） /
   [`docs/adr/0021`](./0021-topic-as-shared-context.md)（ルームの持ち物を全接続へ配る先例） /
