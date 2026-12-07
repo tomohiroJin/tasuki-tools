@@ -832,4 +832,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/records.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742。最後の番で交代を待たせた時間が「交代待ちで過ぎた時間」に載らない。",
   },
+  {
+    id: 4177,
+    label: "snapshot のスキーマから session.extension を落とす",
+    patch: "m4177-snapshot-schema-drops-session-extension.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/schemas.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。この番の回数・会の合計が画面に届かず、「あと何回」が出ない（段 2 の wire）。",
+  },
 ];

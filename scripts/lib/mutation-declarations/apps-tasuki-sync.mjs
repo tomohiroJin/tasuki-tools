@@ -32,6 +32,9 @@ const RESERVED_1980_1999 =
 const RESERVED_3700_3719 =
   "**対応表より後に足した変異。** 3700〜3719 は #723（道具のメッセージ層の骨組みを 1 つに寄せる）に割り当てた範囲。";
 
+const RESERVED_4190_4204 =
+  "**対応表より後に足した変異。** 4190〜4204 は #742（時間を足すルール）の段 2（同期サーバー）に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   // id 2（checkPermission の viewer 拒否を反転）と id 5（canRemoveParticipant の
   // 呼び出しを削る）は #95 S3 で削除した。役割とホストを廃止したことで、
@@ -1665,5 +1668,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-handlers.test.ts"],
     note: RESERVED_4040_4059 + " " + "#725。おまかせの振りの全部のダイスが同じ色で配られ、画面の「これから振るダイス」の色と食い違う（置き場は dice-core の `dice.ts`。同期サーバーの経路で守る）。",
+  },
+  {
+    id: 4190,
+    label: "reconcileSchedule が「交代を待つ」でも時間切れの交代を予約する",
+    patch: "m4190-reconcile-schedules-under-wait.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/timer-extension.test.ts"],
+    note: RESERVED_4190_4204 + " " + "#742。「交代を待つ」のルームで時間が切れると自動で交代してしまい、待てない。",
+  },
+  {
+    id: 4191,
+    label: "build-domain-command が session.extend の driverId を空にして渡す",
+    patch: "m4191-build-domain-command-empties-driver-id.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/build-domain-command.test.ts", "test/timer-extension.test.ts"],
+    note: RESERVED_4190_4204 + " " + "#742。足す命令がすべて ExtensionTurnChanged で断られ、時間を足せない。",
   },
 ];
