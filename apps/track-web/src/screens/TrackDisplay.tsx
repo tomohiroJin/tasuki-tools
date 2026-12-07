@@ -28,7 +28,7 @@ export function TrackDisplay({ roomCode }: { roomCode: string }) {
   // 利用者が先にこの端末でルームに入り、映す画面の URL を開き直す
   if (sync.needsHub || sync.departed !== null) {
     return (
-      <main className="track-display">
+      <main className="track-display" data-hides-site-footer>
         <p className="ui-note">{DISPLAY_NEEDS_JOIN}</p>
         <a className="ui-button ui-button--secondary" href={hubPathFor(roomCode, sync.departed ?? undefined)}>
           {DISPLAY_JOIN_LINK}
@@ -52,7 +52,7 @@ export function TrackDisplay({ roomCode }: { roomCode: string }) {
   return (
     <>
       <ConnectionBanner kind={sync.notice} />
-      <main className="track-display">{view !== null && <DisplayBody view={view} receivedAt={sync.receivedAt} />}</main>
+      <main className="track-display" data-hides-site-footer>{view !== null && <DisplayBody view={view} receivedAt={sync.receivedAt} />}</main>
     </>
   );
 }
