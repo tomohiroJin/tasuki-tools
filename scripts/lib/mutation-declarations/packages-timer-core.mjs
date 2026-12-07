@@ -648,4 +648,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/schemas.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742。room.create は decide を通らないので、範囲の外の長さ・回数が設定に入る。",
   },
+  {
+    id: 4153,
+    label: "initialAggregate が設定の時間切れのルールを集約へ写さない",
+    patch: "m4153-initial-aggregate-drops-policy.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/extension-state.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。ルームを作るとき選んだルールが集約に届かず、全員が「自由に足す」のまま始まる。",
+  },
+  {
+    id: 4178,
+    label: "完成記録のスキーマから extension を落とす",
+    patch: "m4178-record-schema-drops-extension.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/schemas.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742。足した回数・合計が記録の境界で捨てられ、まとめに出ない。",
+  },
 ];
