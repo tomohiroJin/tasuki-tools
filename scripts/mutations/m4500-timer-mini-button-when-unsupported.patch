@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index 338ea89..f250897 100644
+--- a/apps/timer-web/src/ui/components/MiniView.tsx
++++ b/apps/timer-web/src/ui/components/MiniView.tsx
+@@ -44,7 +44,6 @@ export type MiniViewToggleProps = Omit<MiniViewProps, "container">;
+ /** 見せ方の区画のボタンと、開いている間の窓の中身。非対応のブラウザでは何も描かない。 */
+ export function MiniViewToggle(props: MiniViewToggleProps) {
+   const mini = useMiniWindow({ rootClassName: MINI_ROOT_CLASS });
+-  if (!mini.supported) return null;
+   const open = mini.container !== null;
+   return (
+     <>
