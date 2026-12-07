@@ -83,6 +83,15 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(rules(mediaBlock(tableCss, '@media (width >= 40rem)')).map((r) => r.selector)).not.toContain('.table-zones');
   });
 
+  it('Given 在席の行 / When 規則を読む / Then 札の中は --coal-soft・小道具の中は --ivory-dim で、字の大きさは --font-size-xs', () => {
+    const list = rules(outsideMedia(tableCss));
+    const card = only(list, '.tool-presence');
+    const prop = only(list, '.hub-prop-presence');
+    expect(card).toMatch(/color:\s*var\(--coal-soft\)\s*;/);
+    expect(prop).toMatch(/color:\s*var\(--ivory-dim\)\s*;/);
+    for (const body of [card, prop]) expect(body).toMatch(/font-size:\s*var\(--font-size-xs\)\s*;/);
+  });
+
   it('Given 卓の部品の規則 / When 色と余白を読む / Then 生の色も生の余白も無く、トークンだけ', () => {
     // マスクのデータ URL は別の検査で読む。ここでは宣言の値だけを見る
     const plain = stripComments(tableCss).replace(/mask-image:\s*url\([^)]*\)\s*;/g, '');

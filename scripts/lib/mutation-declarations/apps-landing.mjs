@@ -928,4 +928,37 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_4320_4379 + " " + "#739。卓の部品（起伏・レール・縫い目）が画面に出ない（CSS だけの欠けで、型も他の単体も緑のまま）。",
   },
+  {
+    id: 4328,
+    label: "区画を描く部品が、区画の中の札の一覧を見出しで名付けない（aria-labelledby を外す）",
+    patch: "m4328-zone-list-unnamed.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-zones-render.test.tsx"],
+    note: RESERVED_4320_4379 + " " + "#739。区画の中の札の一覧が名前を持たず、読み上げで「どの場面の札か」が分からない（外側の「ツール」とも区別できない）。",
+  },
+  // 4329（主役の道具が無くても置き場を描く）は欠番。主役の札の置き場は作らないと決めた（まとめ役の決め・#739）。番号は詰めない。
+  {
+    id: 4330,
+    label: "区画を描く部品が、配る順（--hand-index）を区画ごとに 0 から数え直す",
+    patch: "m4330-hand-index-restarts-per-zone.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-zones-render.test.tsx"],
+    note: RESERVED_4320_4379 + " " + "#739。区画の先頭の札が同じ遅れで同時に配られ、上の区画から順に配る演出が崩れる。",
+  },
+  {
+    id: 4331,
+    label: "区画を描く部品が、小道具（Dice）に在席の人数を渡さない",
+    patch: "m4331-prop-without-presence.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-zones-render.test.tsx"],
+    note: RESERVED_4320_4379 + " " + "#739。ダイスに人が居ても、小道具だけ「N 人がいます」が出ず、札と食い違う。",
+  },
+  {
+    id: 4343,
+    label: "札の中の在席の行の色を、卓の上用（--ivory-dim）にする（象牙の札の上は --coal-soft）",
+    patch: "m4343-card-presence-light-on-ivory.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_4320_4379 + " " + "#739。象牙の札の上に薄い象牙の字が乗り、コントラストが足りず読めない。",
+  },
 ];

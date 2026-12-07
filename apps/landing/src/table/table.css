@@ -132,6 +132,30 @@ body::before {
   margin: 0;
 }
 
+/*
+  在席の人数（札の中の 1 行・「N 人がいます」）。字の色は面に合わせる: 札の中は象牙の札の上なので --coal-soft、
+  小道具の中は卓の上の暗い面なので --ivory-dim（逆にするとコントラストが足りない）。
+  札の絵を上に回す幅（札の幅が 16rem 未満）では、名前・説明と同じく全幅を使う。容器は index.css の `.hand li`。
+*/
+.tool-presence {
+  grid-column: 2;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-normal);
+  color: var(--coal-soft);
+}
+
+.hub-prop-presence {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-normal);
+  color: var(--ivory-dim);
+}
+
+@container (width < 16rem) {
+  .tool-presence {
+    grid-column: 1;
+  }
+}
+
 /* 小道具は区画の右端に寄せる。縦の間は区画の gap が持つので、外側の余白は持たない */
 .table-zone .hub-prop {
   margin: 0;

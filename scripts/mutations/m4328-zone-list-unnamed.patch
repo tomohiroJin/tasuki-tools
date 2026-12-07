@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
+index cbc3c446..ffe34d1f 100644
+--- a/apps/landing/src/table/TableZones.tsx
++++ b/apps/landing/src/table/TableZones.tsx
+@@ -37,7 +37,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
+         return (
+           <li key={zone.id} className="table-zone" data-zone={zone.id}>
+             <h3 className="table-zone-title" id={titleId}>{zone.title}</h3>
+-            <ul className="hand" aria-labelledby={titleId}>
++            <ul className="hand">
+               {cards.map((tool, index) => {
+                 const label = presenceLabel(presence.get(tool.id) ?? 0);
+                 return (
