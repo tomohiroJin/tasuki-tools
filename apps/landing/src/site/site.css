@@ -1,0 +1,43 @@
+/* ============================================================
+   Tasuki — 玄関の説明のページ（紹介・使い方・データの行方・お問い合わせ）（#738）
+   共通の世界観は @tasuki/ui（`.ui-page--prose`・`.ui-panel`・`.ui-button`）。ここには説明のページ固有のものだけを置く。
+   ============================================================ */
+
+/* フッターを画面の下端に見せる（玄関も説明のページも）。`.landing`（index.css・玄関の本体）は書き換えない。 */
+.site-shell {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-block-size: 100dvh;
+}
+
+.site-shell > .landing {
+  min-block-size: 0;
+}
+
+/* ---------- 説明のページの枠 ---------- */
+
+.site-page {
+  align-self: start;
+  inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.site-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  font-size: var(--font-size-lg);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ivory);
+  text-decoration: none;
+}
