@@ -1135,4 +1135,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/break-overlay-hides-site-footer.test.tsx"],
     note: RESERVED_4380_4439 + " " + "#738。休憩の覆いの上にサイトのフッターが出たままになる。",
   },
+  {
+    id: 4406,
+    label: "舞台（.instrument-stage）が自分で min-height: 100dvh を持つ（フッターの分だけページが画面より高くなる）",
+    patch: "m4406-timer-stage-keeps-own-100dvh.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/site-footer-fits-viewport.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。中身の短い画面でもフッターの高さぶん縦にスクロールでき、まとめの画面の要素の位置の読みが 10 回に 1 回食い違う。",
+  },
+  {
+    id: 4407,
+    label: "根（#root）が縦の列でなくなる（舞台とフッターが横に並ぶ）",
+    patch: "m4407-timer-root-not-a-column.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/site-footer-fits-viewport.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。フッターが舞台の横に並び、画面の下端に出ない。",
+  },
 ];
