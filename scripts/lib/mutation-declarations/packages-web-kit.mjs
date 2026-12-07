@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4380_4439,
   RESERVED_1400_1409,
   RESERVED_3400_3499,
   RESERVED_3300_3319,
@@ -472,5 +473,37 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/room-call.test.tsx"],
     note: RESERVED_4010_4029 + " " + "#725。呼びかけの知らせの「移る」と呼んだ人の移動が /dice?room=… へ向かい、配信（末尾の / を前提）に当たらない。",
+  },
+  {
+    id: 4380,
+    label: "sitePageOf が末尾の / の無い経路（/about など）を受けない",
+    patch: "m4380-site-page-of-needs-trailing-slash.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/site-pages.test.ts"],
+    note: RESERVED_4380_4439 + " " + "#738。/about を開くと説明のページでなく玄関が描かれ、ルームにつながってしまう。",
+  },
+  {
+    id: 4381,
+    label: "SiteFooter が newTab を見ず、リンクに target=_blank を付けない",
+    patch: "m4381-site-footer-ignores-new-tab.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。道具の画面のフッターのリンクが同じタブで開き、道具の接続が切れて在席が消える（timer は順番を飛ばす）。",
+  },
+  {
+    id: 4382,
+    label: "SiteFooter が今のページのリンクに aria-current を付けない",
+    patch: "m4382-site-footer-drops-aria-current.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738。説明のページで、いま読んでいるページが読み上げに伝わらない。",
+  },
+  {
+    id: 4403,
+    label: "SiteFooter のリンクを ul で包む（画面の list・listitem の数にフッターが混ざる）",
+    patch: "m4403-site-footer-links-in-a-list.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/site-footer.test.tsx"],
+    note: RESERVED_4380_4439 + " " + "#738 の直し。agenda の記録の画面などが `getByRole('listitem')` で件数を数える。フッターが listitem を 4 件足すと、既存の検査が赤になる。",
   },
 ];

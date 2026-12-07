@@ -51,6 +51,11 @@ describe('映す画面の入り方', () => {
     expect(screen.getByRole('link', { name: DISPLAY_JOIN_LINK }).getAttribute('href')).toBe('/?room=R1');
     expect(ScriptedWebSocket.instances).toHaveLength(0);
   });
+
+  it('Given この端末に復帰の組が無い / When 映す画面を開く / Then 案内の main も data-hides-site-footer を持つ（#738）', () => {
+    const { container } = render(<App />);
+    expect(container.querySelector('main.track-display')).toHaveAttribute('data-hides-site-footer');
+  });
 });
 
 /**

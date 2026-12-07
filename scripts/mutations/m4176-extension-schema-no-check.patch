@@ -1,0 +1,12 @@
+diff --git a/packages/timer-core/src/schemas.ts b/packages/timer-core/src/schemas.ts
+index 69810cd0..112cef9a 100644
+--- a/packages/timer-core/src/schemas.ts
++++ b/packages/timer-core/src/schemas.ts
+@@ -87,7 +87,6 @@ const ExtensionPolicySchema = v.pipe(
+     minutes: v.pipe(v.number(), v.integer()),
+     perTurn: v.pipe(v.number(), v.integer()),
+   }),
+-  v.check(isValidExtensionPolicy),
+ );
+ 
+ const SessionConfigSchema = v.object({

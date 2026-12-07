@@ -1,0 +1,187 @@
+/* ============================================================
+   Tasuki — 玄関の説明のページ（紹介・使い方・データの行方・お問い合わせ）（#738）
+   共通の世界観は @tasuki/ui（`.ui-page--prose`・`.ui-panel`・`.ui-button`）。ここには説明のページ固有のものだけを置く。
+   ============================================================ */
+
+/* フッターを画面の下端に見せる（玄関も説明のページも）。`.landing`（index.css・玄関の本体）は書き換えない。 */
+.site-shell {
+  display: grid;
+  /* 列は minmax(0, 1fr)。既定の auto だと、長い名前の札など折り返せない中身の幅まで列が広がり、320px で横にはみ出す */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  min-block-size: 100dvh;
+}
+
+.site-shell > .landing {
+  min-block-size: 0;
+}
+
+/* ---------- 説明のページの枠 ---------- */
+
+.site-page {
+  align-self: start;
+  inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.site-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  font-size: var(--font-size-lg);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ivory);
+  text-decoration: none;
+}
+
+/* 区画の間・ページの題の下は、親の gap で取る（`.ui-stack` は直下の子に縦の margin を持たせない・ADR 0035）。 */
+.site-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.site-page > * {
+  margin-block: 0;
+}
+
+.site-page-title {
+  font-size: var(--font-size-xl);
+}
+
+/* ---------- 一覧（道具・手順） ---------- */
+
+.site-tool-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.site-tool-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.site-tool-item dt {
+  font-weight: 700;
+}
+
+.site-tool-item dd {
+  margin: 0;
+}
+
+.site-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* ---------- 端末に残るもの（使う画面ごとの h3 の下に、1 件ずつの <dl>） ---------- */
+
+.site-storage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-storage-entry {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.site-storage-entry dt {
+  color: var(--ivory-dim);
+}
+
+.site-storage-entry dd {
+  margin: 0;
+}
+
+/* 保存の名前は長いので、窓の幅で折り返す（320px で横にはみ出さない）。 */
+.site-storage-entry code {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 図（データの行方） ---------- */
+
+.site-flow {
+  margin: 0;
+}
+
+.site-flow-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-flow-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.site-flow-node > * {
+  margin-block: 0;
+}
+
+.site-flow-when {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* 矢印は飾り（字を持たない）。縦に積むときは下向き、横に並べるときは右向き。 */
+.site-flow-node + .site-flow-node::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--space-5) * -0.85);
+  inset-inline-start: 50%;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-inline-end: 2px solid var(--ivory-dim);
+  border-block-end: 2px solid var(--ivory-dim);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+@media (width >= 40rem) {
+  .site-flow-nodes {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .site-flow-node {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .site-flow-node + .site-flow-node::before {
+    inset-block-start: 50%;
+    inset-inline-start: calc(var(--space-5) * -0.85);
+    transform: translateY(-50%) rotate(-45deg);
+  }
+}

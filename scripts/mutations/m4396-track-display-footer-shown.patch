@@ -1,0 +1,11 @@
+diff --git a/apps/track-web/src/index.css b/apps/track-web/src/index.css
+index 7ace7d3a..b966ede0 100644
+--- a/apps/track-web/src/index.css
++++ b/apps/track-web/src/index.css
+@@ -750,5 +750,5 @@
+ /* サイトのフッター（#738）。映す画面（`.track-display`）は全面を覆い、押せる部品を置かない。覆いの裏のリンクに Tab が届かないよう、フッターごと隠す。
+    `:root:has(...)` は部品層（packages/ui）に書けないので、全面を覆う 3 つの画面のアプリが同じ規則を持つ（`packages/ui/README.md` の `.ui-site-footer`） */
+ :root:has([data-hides-site-footer]) .ui-site-footer {
+-  display: none;
++  display: block;
+ }

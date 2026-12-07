@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/site/site.css b/apps/landing/src/site/site.css
+--- a/apps/landing/src/site/site.css
++++ b/apps/landing/src/site/site.css
+@@ -7,7 +7,6 @@
+ .site-shell {
+   display: grid;
+   /* 列は minmax(0, 1fr)。既定の auto だと、長い名前の札など折り返せない中身の幅まで列が広がり、320px で横にはみ出す */
+-  grid-template-columns: minmax(0, 1fr);
+   grid-template-rows: 1fr auto;
+   min-block-size: 100dvh;
+ }

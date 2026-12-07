@@ -1,0 +1,12 @@
+diff --git a/packages/ui/src/components/site-footer.css b/packages/ui/src/components/site-footer.css
+--- a/packages/ui/src/components/site-footer.css
++++ b/packages/ui/src/components/site-footer.css
+@@ -24,7 +24,7 @@
+ .ui-site-footer {
+   box-sizing: border-box;
+   inline-size: 100%;
+-  margin-block-start: auto;
++  margin-block-start: var(--space-2);
+   padding-block: var(--space-3) var(--space-1);
+   padding-inline: var(--space-3);
+   font-size: var(--font-size-sm);

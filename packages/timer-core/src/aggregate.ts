@@ -4,6 +4,8 @@
  */
 
 import type { BreakPolicy } from "./break-policy.js";
+import { DEFAULT_EXTENSION_POLICY } from "./extension.js";
+import type { ExtensionPolicy, ExtensionRecord, ExtensionState } from "./extension.js";
 
 /**
  * ローテーションの 1 席（#95 S4a・D6）。
@@ -131,6 +133,12 @@ interface SessionState {
    * v2.10 は休憩をルームの `onBreak` に持ち、時計を止めずに食い違った。
    */
   break: BreakState;
+  /**
+   * 時間切れのルールと、この番・席ごとの足した回数（#742）。休憩と同じく集約に置く（ADR 0012 決定 1）。
+   * **必須にする**（`randomRotation` と同じ。写し忘れを型で止める）。方針は設定 `TimerConfig.extension` の写しで、
+   * 作成・`ConfigSet`・`SessionReset` だけが書く。
+   */
+  extension: ExtensionState;
 }
 
 /**
@@ -150,6 +158,12 @@ export interface ServerClock {
   accumulatedElapsedMs: number;
   /** 現在の稼働区間の開始時刻（停止中はnull） */
   runningSince: number | null;
+  /**
+   * anchor 時点で既に過ぎていた時間（秒・#742）。「交代を待つ」で時間切れのあとも走る時計の、過ぎた分を
+   * 一時停止・休憩をまたいで保つために凍結のたびに焼き付ける。交代・時間リセット・足すで 0 に戻す。
+   * 任意（無ければ 0）。古い記録・古いサーバーの snapshot にも無い。{@link ./extension.js overtimeSeconds} が読む。
+   */
+  overtimeSecondsAtAnchor?: number;
 }
 
 /** 集約 */
@@ -180,6 +194,8 @@ export interface TimerConfig {
   assertiveSwitch?: boolean;
   /** 交代先の決め方（#660）。無ければ輪の順（`"order"`） */
   rotationMode?: RotationMode;
+  /** 時間切れのルール（#742）。無ければ「自由に足す（1 分）」 */
+  extension?: ExtensionPolicy;
   // ⚠ かつてここには `language` / `difficulty`（お題を作るときの言語と難易度）と
   // お題機能を使うかの切り替えがあった。**#91 PR 3 で落とした。** お題は
   // ルームの共有資産（`@tasuki/topic-core`）になり、timer はお題を作らず、お題の有無で
@@ -264,6 +280,8 @@ export interface CompletionRecord {
   driverCounts?: number[];
   /** ローテーションが一巡した回数（totalSwitches / rotation 長）。任意。 */
   rounds?: number;
+  /** 時間切れのルールと足した回数・時間（#742）。旧記録には無いので任意。 */
+  extension?: ExtensionRecord;
 }
 
 // ─── 導出関数 ───────────────────────────────────────────────────────────────
@@ -313,7 +331,7 @@ export function elapsedMs(
  * 呼び出し側が「誰が輪に並ぶか」を席として渡す（D6b・#95 S4a）。
  */
 export function initialAggregate(config: TimerConfig, rotation: readonly RotationEntry[]): Aggregate {
-  const agg = initialAggregateInSeconds(config.intervalMinutes * 60, rotation);
+  const agg = initialAggregateInSeconds(config.intervalMinutes * 60, rotation, config.extension);
   if (config.rotationMode !== "random") return agg;
   // 作成の時点では乱数を受けない（`room.create` は decide を通らない）。引く順は空で始め、開始（START）で作る。
   return { ...agg, session: { ...agg.session, randomRotation: freshRandomRotation(agg.session, undefined) } };
@@ -325,7 +343,11 @@ export function initialAggregate(config: TimerConfig, rotation: readonly Rotatio
  *
  * **パッケージの内側だけで使う**（`index.ts` に出さない）。
  */
-export function initialAggregateInSeconds(intervalSeconds: number, rotation: readonly RotationEntry[]): Aggregate {
+export function initialAggregateInSeconds(
+  intervalSeconds: number,
+  rotation: readonly RotationEntry[],
+  extension: ExtensionPolicy = DEFAULT_EXTENSION_POLICY,
+): Aggregate {
   return {
     session: {
       rotation: [...rotation],
@@ -336,6 +358,7 @@ export function initialAggregateInSeconds(intervalSeconds: number, rotation: rea
       previousDriverId: null,
       randomRotation: null,
       break: INITIAL_BREAK_STATE,
+      extension: { policy: extension, usedThisTurn: 0, secondsThisTurn: 0, tally: [] },
     },
     clock: {
       running: false,

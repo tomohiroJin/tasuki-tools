@@ -14,8 +14,9 @@ export const URGENT_THRESHOLD_SECONDS = 10;
  * 交代直後に clockOffset 等で残りが一瞬 interval を僅かに超え、ceil 表示で「05:01」のような
  * interval+1 秒が1フレーム出るのを防ぐ（0 下限は `secondsLeft` 側）。
  */
-export function displayRemainingSeconds(intervalSeconds: number, secondsLeft: number): number {
-  return Math.min(intervalSeconds, secondsLeft);
+export function displayRemainingSeconds(intervalSeconds: number, secondsLeft: number, extraSeconds = 0): number {
+  // 時間を足したあと（#742）は、上限が「間隔 + この番で足した秒」まで上がる
+  return Math.min(intervalSeconds + extraSeconds, secondsLeft);
 }
 
 export interface DriverNamesInput {
@@ -97,8 +98,9 @@ export function isUrgent(running: boolean, remainingSeconds: number): boolean {
 }
 
 /** 間隔のうち過ぎた割合（%）。間隔が 0 なら 1 秒として扱う（0 除算を避ける）。 */
-export function progressPercent(intervalSeconds: number, remainingSeconds: number): number {
-  const interval = intervalSeconds || 1;
+export function progressPercent(intervalSeconds: number, remainingSeconds: number, extraSeconds = 0): number {
+  // 分母も「間隔 + この番で足した秒」（#742）。足していなければ間隔のまま
+  const interval = intervalSeconds + extraSeconds || 1;
   return ((interval - remainingSeconds) / interval) * 100;
 }
 

@@ -17,6 +17,8 @@ import {
 } from "./aggregate.js";
 import { driverSwitchedEvent } from "./driver-switch.js";
 import type { DomainEvent } from "./events.js";
+import { overtimeSeconds } from "./extension.js";
+import { applyExtension, clearOvertime, closeTurn, settleOvertime, withOvertime } from "./extension-turn.js";
 
 /**
  * 走行中の clock を「現在の残量で停止（凍結）」した状態にする純粋ヘルパ（F1/F2・v2.3）。
@@ -32,7 +34,8 @@ function freezeRunningClock(clock: ServerClock, now: number): ServerClock {
   const elapsedSinceAnchor = (now - clock.anchorServerTime) / 1000;
   const frozen = Math.max(0, clock.secondsLeftAtAnchor - elapsedSinceAnchor);
   return {
-    ...clock,
+    // 「交代を待つ」で時間切れのあとも走っている時計は、過ぎた時間も焼き付ける（#742）
+    ...withOvertime(clock, overtimeSeconds(clock, now)),
     running: false,
     secondsLeftAtAnchor: frozen,
     anchorServerTime: now,
@@ -121,7 +124,8 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
       // リセットは並び順を保ったまま最初から走り直す。rotation は参加者IDの配列なので
       // config（表示名の一覧）からは復元できず、現在の並びをそのまま引き継ぐ（D6b）。
       // 間隔は集約の秒をそのまま使う（設定の真実源は `TimerState.config` であって集約ではない）。
-      const fresh = initialAggregateInSeconds(agg.clock.intervalSeconds, agg.session.rotation);
+      // 時間切れのルール（#742）は設定なので、リセットで既定へ戻さない（回数・積み上げは空に戻る）。
+      const fresh = initialAggregateInSeconds(agg.clock.intervalSeconds, agg.session.rotation, agg.session.extension.policy);
       // 交代先の決め方は設定なので、リセットで輪の順へ戻さない（#660）。先頭の運転者から周を始め直す。
       // 袋は decide が作ってイベントに載せる。載っていなければ、引く順は今のままにする。
       const random = agg.session.randomRotation;
@@ -166,7 +170,7 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
       return evolveMemberAdded(agg, event.participantId);
 
     case "MemberRemoved": {
-      const removed = evolveMemberRemoved(agg, event.index, event.nextDriverIndex);
+      const removed = evolveMemberRemoved(agg, event.index, event.nextDriverIndex, event.now);
       // 席が外れなかった（範囲外の添字）なら、イベントの袋も使わない
       return removed === agg ? agg : withRandomRotation(removed, event.randomRotation);
     }
@@ -185,6 +189,9 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
 
     case "BreakSuggested":
       return evolveBreakSuggested(agg);
+
+    case "DriverTimeExtended":
+      return applyExtension(agg, event);
 
     case "SessionCompleted":
     case "SessionAborted":
@@ -274,15 +281,18 @@ function evolveDriverSwitched(
   const addedMs =
     agg.clock.runningSince !== null ? now - agg.clock.runningSince : 0;
   const reanchoredClock = {
-    ...agg.clock,
+    ...clearOvertime(agg.clock),
     anchorServerTime: now,
     secondsLeftAtAnchor: agg.clock.intervalSeconds,
     accumulatedElapsedMs: agg.clock.accumulatedElapsedMs + addedMs,
     runningSince: now,
   };
 
+  // 番を閉じる（#742）。同じ人のままの再アンカーも番の切れ目（この番の回数を戻す）。
+  const extension = closeTurn(agg, now).extension;
+
   if (nextIndex === prevIndex) {
-    return { session: agg.session, clock: reanchoredClock };
+    return { session: { ...agg.session, extension }, clock: reanchoredClock };
   }
 
   const newDriverCounts = [...agg.session.driverCounts];
@@ -300,6 +310,7 @@ function evolveDriverSwitched(
       driverCounts: newDriverCounts,
       totalSwitches: agg.session.totalSwitches + 1,
       previousDriverId: prevEntry !== undefined ? rotationEntryId(prevEntry) : agg.session.previousDriverId,
+      extension,
     },
     clock: reanchoredClock,
   };
@@ -339,9 +350,11 @@ function evolveDriverTimerReset(agg: Aggregate, now: number): Aggregate {
   const addedMs =
     agg.clock.runningSince !== null ? now - agg.clock.runningSince : 0;
   return {
-    session: { ...agg.session, isPaused: false },
+    // 持ち時間を最初からやり直すので、この番に足した秒は 0 に戻す（回数・積み上げは事実の記録なので戻さない。#742）
+    // 消す前に、過ぎた時間を積み上げへ足す（「交代を待つ」。足さないと記録から消える）。
+    session: { ...agg.session, isPaused: false, extension: { ...settleOvertime(agg, now).extension, secondsThisTurn: 0 } },
     clock: {
-      ...agg.clock,
+      ...clearOvertime(agg.clock),
       running: true,
       anchorServerTime: now,
       secondsLeftAtAnchor: agg.clock.intervalSeconds,
@@ -392,7 +405,8 @@ function evolveBreakSuggested(agg: Aggregate): Aggregate {
 
 /** 完成・中断（#402 設計 §3.5）。時計を止め、休憩を畳む。それまでは完成後のロビーでも時計が走り、自動交代が予約されていた */
 function evolveSessionEnded(agg: Aggregate, now: number): Aggregate {
-  return { session: { ...agg.session, break: INITIAL_BREAK_STATE }, clock: freezeRunningClock(agg.clock, now) };
+  // 一時停止も解く（残すと、完成・ロビーのあとも「止まっているが一時停止」に見え、足す命令が通る。#742）
+  return { session: { ...agg.session, break: INITIAL_BREAK_STATE, isPaused: false }, clock: freezeRunningClock(agg.clock, now) };
 }
 
 /**
@@ -409,7 +423,11 @@ function evolveConfigSet(
   partial: Partial<TimerConfig>,
   _now: number,
 ): Aggregate {
-  const session = agg.session;
+  // 時間切れのルール（#742）。設定の方針を集約へ写す（回数・積み上げは触らない）。
+  const session =
+    partial.extension === undefined
+      ? agg.session
+      : { ...agg.session, extension: { ...agg.session.extension, policy: partial.extension } };
   let clock = agg.clock;
 
   // intervalMinutes 指定時のみ clock を更新する。
@@ -447,7 +465,7 @@ function evolveMemberAdded(agg: Aggregate, participantId: string): Aggregate {
  * 運転中の人を外したら、次の担当は出す側が資格の規則で選んだ `nextDriverIndex`（外した後の添字）にする。
  * 運転中でない人を外したら、手前の席が抜けたときだけ 1 つ詰める。
  */
-function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: number): Aggregate {
+function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: number, now: number): Aggregate {
   const { rotation, driverCounts, currentIndex } = agg.session;
   if (!isSeatIndex(index, rotation.length)) return agg;
   if (!isCurrentIndexFor(nextDriverIndex, rotation.length - 1)) return agg;
@@ -470,6 +488,10 @@ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: num
       ? rotationEntryId(removedEntry)
       : agg.session.previousDriverId;
 
+  // 運転中の人が外れたら番を閉じる（#742）。時計はアンカーし直さないので、過ぎた時間を足したときは数え直した時計になる。
+  // 残りを引き継ぐときは、この番に足した秒も引き継ぐ（第 3 引数。画面の残りの上限と合わせる）。
+  const turn = index === currentIndex ? closeTurn(agg, now, true) : { extension: agg.session.extension, clock: agg.clock };
+
   return {
     ...agg,
     session: {
@@ -478,7 +500,9 @@ function evolveMemberRemoved(agg: Aggregate, index: number, nextDriverIndex: num
       currentIndex: newIndex,
       driverCounts: driverCounts.filter((_, i) => i !== index),
       previousDriverId,
+      extension: turn.extension,
     },
+    clock: turn.clock,
   };
 }
 

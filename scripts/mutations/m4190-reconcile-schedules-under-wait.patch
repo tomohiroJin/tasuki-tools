@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/scheduler-sync.ts b/apps/tasuki-sync/src/application/scheduler-sync.ts
+index 60855af8..a24614dd 100644
+--- a/apps/tasuki-sync/src/application/scheduler-sync.ts
++++ b/apps/tasuki-sync/src/application/scheduler-sync.ts
+@@ -44,7 +44,7 @@ export function createScheduleSync(deps: ScheduleSyncDeps): ScheduleSync {
+     // 休憩中の予約は外れる（#402）。
+     // 「交代を待つ」（#742）は時間切れで交代しないので予約しない。運転者の不在の繰り上げ（`advanceForAbsence`）は
+     // `autoSwitch` を直接呼ぶので、このルールでも働く。
+-    if (room.clock.running && room.phase !== "celebration" && switchesAtTimeUp(room.session.extension.policy)) {
++    if (room.clock.running && room.phase !== "celebration") {
+       const left = secondsLeft(room.clock, clock.now());
+       scheduler.schedule(room.code, left, autoSwitch);
+     } else {

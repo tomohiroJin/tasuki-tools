@@ -10,14 +10,15 @@
 #
 # #374。集約が直前のドライバーを持たなければ、ナビは常に出ない（画面は分からないときに出さない）。
 diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index 51fcd093..6783b78f 100644
 --- a/packages/timer-core/src/evolve.ts
 +++ b/packages/timer-core/src/evolve.ts
-@@ -198,7 +198,7 @@
+@@ -306,7 +306,7 @@ function evolveDriverSwitched(
        currentIndex: nextIndex,
        driverCounts: newDriverCounts,
        totalSwitches: agg.session.totalSwitches + 1,
 -      previousDriverId: prevEntry !== undefined ? rotationEntryId(prevEntry) : agg.session.previousDriverId,
 +      previousDriverId: agg.session.previousDriverId,
+       extension,
      },
      clock: reanchoredClock,
-   };

@@ -1,0 +1,12 @@
+diff --git a/packages/ui/src/components/site-footer.css b/packages/ui/src/components/site-footer.css
+--- a/packages/ui/src/components/site-footer.css
++++ b/packages/ui/src/components/site-footer.css
+@@ -31,7 +31,7 @@
+   flex-wrap: wrap;
+   justify-content: center;
+   /* 折り返したとき、行どうしを 8px 空ける（隣り合うブロックの間の下限は 4px） */
+-  gap: var(--space-2) var(--space-4);
++  gap: 0 var(--space-4);
+ }
+
+ .ui-site-footer a {

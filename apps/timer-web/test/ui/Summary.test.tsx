@@ -6,6 +6,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
+import type { CompletionRecord } from "@tasuki/timer-core";
 import { Summary } from "../../src/ui/Summary.js";
 
 const baseRecord = {
@@ -229,5 +230,57 @@ describe("Summary", () => {
     );
     // Then
     expect(screen.getByRole("button", { name: /新しい|new.*session|セッション/i })).toBeTruthy();
+  });
+
+  // 時間切れのルール（#742）。Markdown と同じ行を、まとめの画面にも出す。項目の無い古い記録は今までと変わらない
+  describe("時間切れのルール（#742）", () => {
+    const withExtension: CompletionRecord = {
+      ...baseRecord,
+      driverCounts: [2, 1],
+      rounds: 1,
+      extension: {
+        policy: { kind: "limited", minutes: 2, perTurn: 2 },
+        counts: [2, 0],
+        totalCount: 2,
+        totalSeconds: 240,
+        overtimeSeconds: 0,
+      },
+    };
+    const renderSummary = (record: CompletionRecord) =>
+      render(<Summary endType="complete" record={record} onNewSession={noop} onSaveRecord={noop} />);
+
+    it("Given 足した回数のある記録 / When 描く / Then ルールと足した回数と合計の行を出す", () => {
+      renderSummary(withExtension);
+      expect(screen.getByText("時間切れのルール：回数を決めて足す（1回2分・1人の番で2回まで）")).toBeTruthy();
+      expect(screen.getByText("時間を足した回数：2回（合計4分）")).toBeTruthy();
+    });
+
+    it("Given 交代を待つの記録 / When 描く / Then 交代待ちで過ぎた時間の行を出す", () => {
+      renderSummary({
+        ...withExtension,
+        extension: { policy: { kind: "wait", minutes: 1, perTurn: 1 }, counts: [0, 0], totalCount: 0, totalSeconds: 0, overtimeSeconds: 250 },
+      });
+      expect(screen.getByText("交代待ちで過ぎた時間：4分10秒")).toBeTruthy();
+      expect(screen.queryByText(/時間を足した回数/)).toBeNull();
+    });
+
+    it("Given 既定のルールのまま何も足さなかった記録 / When 描く / Then 時間切れのルールの行は出ない", () => {
+      renderSummary({
+        ...withExtension,
+        extension: { policy: { kind: "free", minutes: 1, perTurn: 1 }, counts: [0, 0], totalCount: 0, totalSeconds: 0, overtimeSeconds: 0 },
+      });
+      expect(screen.queryByText(/時間切れのルール/)).toBeNull();
+    });
+
+    it("Given 項目の無い古い記録 / When 描く / Then 時間切れのルールの行は 1 つも出ない", () => {
+      renderSummary(baseRecord);
+      expect(screen.queryByText(/時間切れのルール/)).toBeNull();
+      expect(screen.queryByText(/時間を足した回数/)).toBeNull();
+    });
+
+    it("Given 中断 / When 描く / Then 記録が無いので行も出ない", () => {
+      render(<Summary endType="abort" record={null} onNewSession={noop} onSaveRecord={noop} />);
+      expect(screen.queryByText(/時間切れのルール/)).toBeNull();
+    });
   });
 });

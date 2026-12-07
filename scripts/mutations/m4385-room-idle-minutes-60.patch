@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/site/room-lifetime.ts b/apps/landing/src/site/room-lifetime.ts
+index 039ac7c6..4ccc41de 100644
+--- a/apps/landing/src/site/room-lifetime.ts
++++ b/apps/landing/src/site/room-lifetime.ts
+@@ -7,7 +7,7 @@
+  */
+ 
+ /** 全員の接続が切れてから、ルームが消えるまでの分（`ROOM_IDLE_TTL_MS` の既定）。 */
+-export const ROOM_IDLE_MINUTES = 30;
++export const ROOM_IDLE_MINUTES = 60;
+ 
+ /** 消えるかどうかを見回る間隔の分（`RECLAIM_SWEEP_MS`）。長くても `ROOM_IDLE_MINUTES` にこの分が足される。 */
+ export const RECLAIM_SWEEP_MINUTES = 1;

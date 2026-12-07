@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index 65e75e24..0381e24e 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -281,7 +281,7 @@ function evolveDriverSwitched(
+   const addedMs =
+     agg.clock.runningSince !== null ? now - agg.clock.runningSince : 0;
+   const reanchoredClock = {
+-    ...clearOvertime(agg.clock),
++    ...agg.clock,
+     anchorServerTime: now,
+     secondsLeftAtAnchor: agg.clock.intervalSeconds,
+     accumulatedElapsedMs: agg.clock.accumulatedElapsedMs + addedMs,

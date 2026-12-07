@@ -9,6 +9,7 @@ import { VALID_INTERVAL_MINUTES, type IntervalMinutes } from "@tasuki/timer-core
 import type { SessionConfig } from "@tasuki/timer-core";
 import { SectionHeader } from "../primitives.js";
 import { BreakSettings } from "./BreakSettings.js";
+import { ExtensionSettings } from "./ExtensionSettings.js";
 import { RANDOM_ROTATION_TEXT } from "../random-rotation-text.js";
 
 interface SessionConfigPanelProps {
@@ -16,9 +17,11 @@ interface SessionConfigPanelProps {
   /** 適格な席（番が回る席）の数。休憩の周回の目安に使う */
   eligibleSeats: number;
   onChange: (patch: Partial<SessionConfig>) => void;
+  /** サーバーが時間切れのルールを配るか（#742）。旧サーバーでは欄を出さない */
+  extensionSupported?: boolean;
 }
 
-export function SessionConfigPanel({ config, eligibleSeats, onChange }: SessionConfigPanelProps) {
+export function SessionConfigPanel({ config, eligibleSeats, onChange, extensionSupported = false }: SessionConfigPanelProps) {
   const navigatorEnabled = config.navigatorEnabled === true;
   const assertiveSwitch = config.assertiveSwitch === true;
   // 交代先の決め方（#660）。省略は輪の順
@@ -53,6 +56,10 @@ export function SessionConfigPanel({ config, eligibleSeats, onChange }: SessionC
         </div>
         <p className="session-config-hint">推奨は 5〜10 分。短いほど集中と学習が高まります。</p>
       </div>
+      {/* 時間切れのルール（#742）。詳細設定の外に置く。旧サーバー（ルールを配らない）では出さない */}
+      {extensionSupported && (
+        <ExtensionSettings policy={config.extension} onChange={(p) => onChange({ extension: p })} />
+      )}
       </div>
 
       {/* 詳細設定（オプション 2 点と休憩の条件）。最初は折りたたみ。 */}

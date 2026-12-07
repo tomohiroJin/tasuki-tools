@@ -134,6 +134,11 @@ describe('映す画面', () => {
     expect(screen.queryByRole('button', { name: STOP_BUTTON })).toBeNull();
   });
 
+  it('Given 映す画面（中身あり）/ When 描く / Then main が data-hides-site-footer を持つ（全面を覆うので、裏のフッターのリンクへ Tab が届かない・#738）', () => {
+    const { container } = renderAt('?room=R1&view=display', runningTrack());
+    expect(container.querySelector('main.track-display')).toHaveAttribute('data-hides-site-footer');
+  });
+
   it('Given 映す画面 / When 入って写しを受ける・表に戻る / Then 送るのは track.sync だけ', () => {
     renderAt('?room=R1&view=display', runningTrack());
     const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');

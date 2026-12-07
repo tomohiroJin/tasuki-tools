@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/records/record-extension.ts b/apps/timer-web/src/records/record-extension.ts
+index 196b3c99..4a633bae 100644
+--- a/apps/timer-web/src/records/record-extension.ts
++++ b/apps/timer-web/src/records/record-extension.ts
+@@ -70,7 +70,7 @@ export function extensionSummary(record: CompletionRecord): ExtensionSummary | n
+   const showOvertime = ext.policy.kind === "wait" || ext.overtimeSeconds > 0;
+   return {
+     rule: extensionRuleLine(ext.policy),
+-    extended: showExtended ? `時間を足した回数：${extensionTimes(ext.totalCount)}（合計${totalText(ext.totalSeconds)}）` : null,
++    extended: showExtended && false ? `時間を足した回数：${extensionTimes(ext.totalCount)}（合計${totalText(ext.totalSeconds)}）` : null,
+     overtime: showOvertime ? `交代待ちで過ぎた時間：${overtimeText(ext.overtimeSeconds)}` : null,
+   };
+ }

@@ -1,0 +1,11 @@
+diff --git a/packages/ui/src/components/site-footer.css b/packages/ui/src/components/site-footer.css
+--- a/packages/ui/src/components/site-footer.css
++++ b/packages/ui/src/components/site-footer.css
+@@ -40,7 +40,6 @@
+   justify-content: center;
+   /* 当たりは縦も横も 44px 以上。短い字（「使い方」は約 39px）は幅が足りなくなる */
+   min-block-size: var(--tap-target);
+-  min-inline-size: var(--tap-target);
+   color: inherit;
+   text-decoration: underline;
+   text-underline-offset: 0.2em;

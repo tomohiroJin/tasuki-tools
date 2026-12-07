@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/extension-view.ts b/apps/timer-web/src/ui/extension-view.ts
+index 589fe1aa..edf8b470 100644
+--- a/apps/timer-web/src/ui/extension-view.ts
++++ b/apps/timer-web/src/ui/extension-view.ts
+@@ -93,7 +93,7 @@ export function overtimeBand({ supported, policy, secondsLeft, overtime, running
+   visible: boolean;
+   tier: OvertimeTier;
+ } {
+-  const visible = supported && policy.kind === "wait" && secondsLeft <= 0 && (running || overtime > 0);
++  const visible = supported && secondsLeft <= 0 && (running || overtime > 0);
+   return { visible, tier: overtimeTier(overtime) };
+ }
+ 

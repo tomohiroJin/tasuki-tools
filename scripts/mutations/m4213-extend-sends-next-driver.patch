@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -341,7 +341,7 @@ export function Session({
+               band={extBand}
+               overtime={overtime}
+               canSwitch={running}
+-              driverId={currentDriverId}
++              driverId={room.session.rotation[room.session.nextIndex ?? 0] ?? ""}
+               extendedCount={extension?.totalCount ?? 0}
+               notice={extAlert.notice}
+               announcement={extAlert.announcement}

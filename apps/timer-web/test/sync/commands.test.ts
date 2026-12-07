@@ -28,6 +28,7 @@ describe("createCommands: 引数をそのまま載せる操作", () => {
     ["addMember", (c) => c.addMember("p-2"), { command: "member.add", participantId: "p-2" }],
     ["startBreak", (c) => c.startBreak(), { command: "break.start" }],
     ["endBreak", (c) => c.endBreak(), { command: "break.end" }],
+    ["extendTime", (c) => c.extendTime("p-alice"), { command: "session.extend", driverId: "p-alice" }],
     ["removeParticipant", (c) => c.removeParticipant("p-2"), { command: "participant.remove", participantId: "p-2" }],
     ["moveMember", (c) => c.moveMember(0, 2), { command: "member.move", fromIndex: 0, toIndex: 2 }],
     ["shuffleMembers", (c) => c.shuffleMembers(), { command: "member.shuffle" }],

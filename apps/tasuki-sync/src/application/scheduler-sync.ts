@@ -6,7 +6,7 @@
  * - `autoSwitch`: 予約の時刻が来たら、サーバーの側で交代し、予約し直す。ドライバー不在の猶予の後の
  *   繰り上げ（presence の不在タイマー・R2-1）も同じ処理を呼ぶ
  */
-import { advanceDriver, secondsLeft, type TimerState } from "@tasuki/timer-core";
+import { advanceDriver, secondsLeft, switchesAtTimeUp, type TimerState } from "@tasuki/timer-core";
 import type { Broadcaster } from "../ports/broadcaster.js";
 import type { RandomSource } from "../ports/random-source.js";
 import type { WallClock } from "../ports/wall-clock.js";
@@ -42,7 +42,9 @@ export function createScheduleSync(deps: ScheduleSyncDeps): ScheduleSync {
     //
     // 休憩中は時計が止まる（`evolveBreakStarted`）ので、`running` を見るだけで
     // 休憩中の予約は外れる（#402）。
-    if (room.clock.running && room.phase !== "celebration") {
+    // 「交代を待つ」（#742）は時間切れで交代しないので予約しない。運転者の不在の繰り上げ（`advanceForAbsence`）は
+    // `autoSwitch` を直接呼ぶので、このルールでも働く。
+    if (room.clock.running && room.phase !== "celebration" && switchesAtTimeUp(room.session.extension.policy)) {
       const left = secondsLeft(room.clock, clock.now());
       scheduler.schedule(room.code, left, autoSwitch);
     } else {
