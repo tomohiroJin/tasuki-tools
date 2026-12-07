@@ -12,6 +12,8 @@
  * | `?view=history`（`?room=` の有無を問わず） | 何もしない（画面側が履歴を出す） |
  * | `?room=CODE` ＋ 端末に同一性あり | `resume` を呼ぶ（保存済みの `resumeToken` で `room.join`・#76 F-3） |
  * | `?room=CODE` ＋ 同一性なし | **玄関のそのルームへ replace**（名乗りはハブに 1 つ。通ったら玄関が timer へ戻すよう、`?from=timer` を運ぶ・#638） |
+ * | `?room=CODE&view=display` ＋ 同一性あり | `resume` を呼ぶ（ルームの画面と同じ。名簿に普通の参加者として載る・#736） |
+ * | `?room=CODE&view=display` ＋ 同一性なし | **玄関へ自動では送らない**。`onNeedsJoin` を呼ぶ（画面が案内とリンクを出す。名乗った後の戻り先は操作できるルームの画面で、映す画面へは戻れないため・#736） |
  * | それ以外 | **玄関へ replace**（旧入口を撤去したので行き先が無い） |
  *
  * 送るのは `replace` である。`assign` だと、戻るボタンが行き場の無い URL へ戻り、
@@ -27,11 +29,16 @@ import { useLatestRef } from "../ui/use-latest-ref.js";
 /**
  * @param resume 端末に同一性があるときに、そのルームへ入る手順（接続を張って `room.join` を送る）。
  *   毎レンダー作り直されてよい（最新を ref で読む。このファイルの effect は mount 時の 1 回きり）。
+ * @param onNeedsJoin 映す画面を同一性の無い端末で開いたときに呼ぶ（玄関へは送らない・#736）。
  */
-export function useTimerEntry(resume: (code: string, saved: ResumeIdentity) => void): void {
+export function useTimerEntry(
+  resume: (code: string, saved: ResumeIdentity) => void,
+  onNeedsJoin: (code: string) => void,
+): void {
   // 入口の適用（`decideEntry` の結果）を mount 時の一度きりにするためのガード。
   const entryAppliedRef = useRef(false);
   const resumeRef = useLatestRef(resume);
+  const needsJoinRef = useLatestRef(onNeedsJoin);
 
   useEffect(() => {
     if (entryAppliedRef.current) return;
@@ -46,6 +53,11 @@ export function useTimerEntry(resume: (code: string, saved: ResumeIdentity) => v
 
     const saved = loadResumeIdentity(code);
     if (!shouldResumeOnLoad(saved, code)) {
+      if (entry.kind === "display") {
+        // 映す画面は自動では玄関へ送らない（名乗った後に映す画面へは戻れない）。画面が案内を出す
+        needsJoinRef.current(code);
+        return;
+      }
       // 名乗りはハブに 1 つだけある。**コードは落とさずに運ぶ** —— 落とすと、
       // リンクで来た人が入りたかったルームを失う。
       redirectTo(hubRoomPath(code, undefined, "timer"));
@@ -54,5 +66,5 @@ export function useTimerEntry(resume: (code: string, saved: ResumeIdentity) => v
     resumeRef.current(code, saved);
     // 依存は ref のみで、再生成されない。ref オブジェクトの同一性はレンダーを跨いで
     // 保たれるため、依存に挙げてもこの effect は mount 時の 1 回きり。
-  }, [resumeRef]);
+  }, [resumeRef, needsJoinRef]);
 }
