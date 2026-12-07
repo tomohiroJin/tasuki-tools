@@ -129,6 +129,21 @@ describe("時間切れのルール（同期サーバー）", () => {
     expect(currentIndex(code)).toBe(1);
   });
 
+  it("Given 交代を待つで過ぎている / When 運転中の人を外す / Then 次の運転者は満タンで始まり、予約は入らない", async () => {
+    const code = await startRoom({ intervalMinutes: 5, extension: policy("wait") });
+    advance(300_000 + 60_000);
+
+    const removed = await handlers.handleCommand("host-conn", { command: "member.remove", index: 0 });
+    expect(removed.isOk()).toBe(true);
+
+    const room = roomViewOf(store, timers, code);
+    expect(room.session.rotation.length).toBe(1);
+    expect(room.clock.secondsLeftAtAnchor).toBe(300);
+    expect(room.clock.overtimeSecondsAtAnchor).toBeUndefined();
+    advance(10_000);
+    expect(timers.get(code)!.clock.running).toBe(true);
+  });
+
   it("Given 足さない / When 時間リセットを送る / Then RestartNotAllowed で断られ、状態は変わらない", async () => {
     const code = await startRoom({ intervalMinutes: 5, extension: policy("forbid") });
     advance(100_000);

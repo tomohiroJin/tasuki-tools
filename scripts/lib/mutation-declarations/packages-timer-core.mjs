@@ -856,4 +856,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/overtime.test.ts"],
     note: RESERVED_4150_4189 + " " + "#742 のレビュー。「交代を待つ」で過ぎた時間が、時間リセットで記録（まとめ）から消える。",
   },
+  {
+    id: 4181,
+    label: "「交代を待つ」で時間切れのまま運転中の人を外すと、続く運転者が残り 0 の時計を引き継ぐ",
+    patch: "m4181-remove-driver-inherits-exhausted-clock.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/overtime.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742 のレビュー。次の人が、残り 0・過ぎた時間つきで始まる。",
+  },
+  {
+    id: 4182,
+    label: "運転中の人を外して数え直すとき、止まっている時計（一時停止中）は満タンに戻さない",
+    patch: "m4182-fresh-turn-clock-ignores-stopped.patch",
+    pkg: "packages/timer-core",
+    tests: ["test/overtime.test.ts"],
+    note: RESERVED_4150_4189 + " " + "#742 のレビュー。一時停止中に外すと、再開した次の人の残りが 0 のまま。",
+  },
 ];

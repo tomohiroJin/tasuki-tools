@@ -1,0 +1,12 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -123,7 +123,7 @@ export function closeTurn(agg: Aggregate, now: number): { extension: ExtensionSt
+   // 引き継ぐと、次の人が残り 0・過ぎた時間つきで始まる。残りがあるときは引き継ぐ（既存の動き）。
+   const exhausted =
+     agg.session.extension.policy.kind === "wait" && currentDriverId(agg) !== undefined && secondsLeft(agg.clock, now) <= 0;
+-  const clock = exhausted ? freshTurnClock(agg.clock, now) : agg.clock;
++  const clock = agg.clock;
+   return { extension: { ...extension, usedThisTurn: 0, secondsThisTurn: 0 }, clock };
+ }
+

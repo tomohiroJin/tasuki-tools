@@ -3,7 +3,7 @@
  * 番を閉じるとき、過ぎた時間を出ていく人の積み上げへ足す。
  */
 import { describe, it, expect } from "vitest";
-import type { Aggregate } from "../src/aggregate.js";
+import { secondsLeft, type Aggregate } from "../src/aggregate.js";
 import { decide } from "../src/decide.js";
 import { evolve } from "../src/evolve.js";
 import { overtimeSeconds, type ExtensionPolicy } from "../src/extension.js";
@@ -157,17 +157,40 @@ describe("番を閉じるときの過ぎた時間の積み上げ", () => {
     expect(after.session.extension.tally).toEqual([]);
   });
 
-  it("Given 交代を待つ・過ぎている / When 運転中の人を外す / Then その人に足し、続く運転者は 0 から数え直す", () => {
+  it("Given 交代を待つ・過ぎている / When 運転中の人を外す / Then その人に足し、続く運転者は満タンの持ち時間で始まる", () => {
     const after = run(startedWith(wait), { command: "member.remove", index: 0 }, at(90));
 
     expect(after.session.extension.tally).toEqual([{ id: "Alice", count: 0, seconds: 0, overtimeSeconds: 30 }]);
-    // 続く運転者の番では、外した人の分を引きずらない（二重に数えない）
-    expect(overtimeSeconds(after.clock, at(100))).toBe(10);
+    // 続く運転者は交代のときと同じく最初から（残り 0・過ぎた時間つきで始めない）。外した人の分も引きずらない
+    expect(secondsLeft(after.clock, at(90))).toBe(after.clock.intervalSeconds);
+    expect(secondsLeft(after.clock, at(100))).toBe(after.clock.intervalSeconds - 10);
+    expect(overtimeSeconds(after.clock, at(100))).toBe(0);
     const next = run(after, act("SWITCH"), at(100));
-    expect(next.session.extension.tally).toEqual([
-      { id: "Alice", count: 0, seconds: 0, overtimeSeconds: 30 },
-      { id: "Bob", count: 0, seconds: 0, overtimeSeconds: 10 },
-    ]);
+    expect(next.session.extension.tally).toEqual([{ id: "Alice", count: 0, seconds: 0, overtimeSeconds: 30 }]);
+  });
+
+  it("Given 交代を待つ・過ぎている・一時停止中 / When 運転中の人を外す / Then 続く運転者は満タンで、再開から数える", () => {
+    const paused = run(startedWith(wait), act("PAUSE"), at(90));
+
+    const after = run(paused, { command: "member.remove", index: 0 }, at(100));
+    const resumed = run(after, act("RESUME"), at(200));
+
+    expect(overtimeSeconds(resumed.clock, at(210))).toBe(0);
+    expect(secondsLeft(resumed.clock, at(210))).toBe(resumed.clock.intervalSeconds - 10);
+  });
+
+  it("Given 交代を待つ・残りがある / When 運転中の人を外す / Then 続く運転者は残りを引き継ぐ（交代でない既存の動き）", () => {
+    const after = run(startedWith(wait), { command: "member.remove", index: 0 }, at(30));
+
+    expect(secondsLeft(after.clock, at(30))).toBe(30);
+  });
+
+  it("Given 交代を待つ以外・残り 0 / When 運転中の人を外す / Then 時計は触らない（予約の交代が先に起きる）", () => {
+    const before = startedWith(free);
+
+    const after = run(before, { command: "member.remove", index: 0 }, at(60));
+
+    expect(after.clock).toEqual(before.clock);
   });
 
   it("Given 運転中の人を外した / When 稼働の累計を見る / Then 数え直しで変わらない", () => {

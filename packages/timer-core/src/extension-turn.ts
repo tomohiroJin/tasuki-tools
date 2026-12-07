@@ -118,8 +118,12 @@ function addToTally(
  * 数え直さないと、続く運転者の番にも同じ過ぎた時間が乗って二重に数える。
  */
 export function closeTurn(agg: Aggregate, now: number): { extension: ExtensionState; clock: ServerClock } {
-  const { extension, over } = settleOvertime(agg, now);
-  const clock = over > 0 ? restartOvertimeCount(agg.clock, now) : agg.clock;
+  const { extension } = settleOvertime(agg, now);
+  // 「交代を待つ」で時間切れ（残り 0 以下）のとき、続く運転者は交代と同じく満タンの持ち時間で始める。
+  // 引き継ぐと、次の人が残り 0・過ぎた時間つきで始まる。残りがあるときは引き継ぐ（既存の動き）。
+  const exhausted =
+    agg.session.extension.policy.kind === "wait" && currentDriverId(agg) !== undefined && secondsLeft(agg.clock, now) <= 0;
+  const clock = exhausted ? freshTurnClock(agg.clock, now) : agg.clock;
   return { extension: { ...extension, usedThisTurn: 0, secondsThisTurn: 0 }, clock };
 }
 
@@ -135,11 +139,10 @@ export function settleOvertime(agg: Aggregate, now: number): { extension: Extens
   return { extension: { ...ext, tally: addToTally(ext.tally, driver, { count: 0, seconds: 0, overtimeSeconds: over }) }, over };
 }
 
-/** 過ぎた時間を 0 から数え直す時計（残りは 0 のまま。稼働の累計には触らない） */
-function restartOvertimeCount(clock: ServerClock, now: number): ServerClock {
-  return clock.running
-    ? { ...clearOvertime(clock), anchorServerTime: now, secondsLeftAtAnchor: 0 }
-    : clearOvertime(clock);
+/** 満タンの持ち時間から数え直す時計（過ぎた時間は 0。稼働の累計には触らない。止まっていれば止めたまま満タンにする） */
+function freshTurnClock(clock: ServerClock, now: number): ServerClock {
+  const fresh = { ...clearOvertime(clock), secondsLeftAtAnchor: clock.intervalSeconds };
+  return clock.running ? { ...fresh, anchorServerTime: now } : fresh;
 }
 
 /**
