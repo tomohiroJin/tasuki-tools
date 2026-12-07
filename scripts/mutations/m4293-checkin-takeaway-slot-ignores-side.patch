@@ -1,0 +1,13 @@
+diff --git a/apps/checkin-web/src/components/RevealCopy.tsx b/apps/checkin-web/src/components/RevealCopy.tsx
+index ff7649d7..a8b0b2ac 100644
+--- a/apps/checkin-web/src/components/RevealCopy.tsx
++++ b/apps/checkin-web/src/components/RevealCopy.tsx
+@@ -56,7 +56,7 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles,
+         <p role="status" className="reveal-copy-status">
+           {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
+         </p>
+-        {takeaway && <TakeawayPutButton port={takeaway} slot={METHODS[method].side} markdown={markdown} />}
++        {takeaway && <TakeawayPutButton port={takeaway} slot="checkin" markdown={markdown} />}
+         {/* 新しいタブで開く。同じタブで卓を離れると、ルームの接続が切れて席を外れる */}
+         <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
+           {RECORDS_LINK}

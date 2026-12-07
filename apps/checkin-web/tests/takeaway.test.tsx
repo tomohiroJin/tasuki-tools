@@ -73,8 +73,11 @@ describe('チェックインの持ち帰り', () => {
     expect(puts()).toEqual([{ command: 'takeaway.put', slot: 'checkout', markdown: expectedMarkdown('roti', 'anonymous', rotiPiles) }]);
   });
 
-  it('Given 匿名で開いた / When 持ち帰りに入れるを押す / Then 送る文字列に参加者の名前が 1 文字も無い', () => {
-    enterRevealed({ method: 'weather', visibility: 'anonymous', piles: anonymousPiles });
+  it.each([
+    ['名前を持たない山', anonymousPiles],
+    ['名前を持っている山（サーバーの誤りでも書かない）', namedPiles],
+  ])('Given 匿名で開いた・%s / When 持ち帰りに入れるを押す / Then 送る文字列に参加者の名前が 1 文字も無い', (_label, piles) => {
+    enterRevealed({ method: 'weather', visibility: 'anonymous', piles });
     fireEvent.click(screen.getByRole('button', PUT));
     const markdown = puts()[0]!.markdown as string;
     expect(markdown).toContain('公開の仕方: 匿名');

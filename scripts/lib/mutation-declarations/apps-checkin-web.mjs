@@ -9,6 +9,7 @@ import {
   RESERVED_2300_2339,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
+  RESERVED_4230_4319,
 } from "./reservations.mjs";
 
 const RESERVED_800_809 =
@@ -716,5 +717,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/checkin-web",
     tests: ["tests/records.test.tsx"],
     note: RESERVED_3690_3699 + " " + "#671 のレビュー。失敗を重ねて成功すると、止め損ねた最初のタイマーが後から古い「消せませんでした」を入れる。",
+  },
+  {
+    id: 4293,
+    label: "持ち帰りに入れるの枠を、やり方の側によらず checkin に固定する",
+    patch: "m4293-checkin-takeaway-slot-ignores-side.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。チェックアウトの結果がチェックインの節を上書きし、会の始まりの結果が消える。",
+  },
+  {
+    id: 4294,
+    label: "持ち帰りに入れる文字列を、匿名の回でも名前つきの回として作る",
+    patch: "m4294-checkin-takeaway-anonymous-treated-as-named.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。匿名の回の持ち帰りに、参加者の名前が載る（箱に入れるとルームの全員が読める）。",
+  },
+  {
+    id: 4295,
+    label: "持ち帰りの受け取りを見分けない（契約に合わないフレームとして捨てる）",
+    patch: "m4295-checkin-takeaway-receipt-not-recognized.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
   },
 ];
