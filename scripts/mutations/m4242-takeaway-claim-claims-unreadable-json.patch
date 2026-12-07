@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..8ac54908 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -132,7 +132,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+       try {
+         raw = parseJson(text);
+       } catch {
+-        return false;
++        return true;
+       }
+       if (!isRecord(raw) || raw["command"] !== PUT_COMMAND_NAME) return false;
+ 

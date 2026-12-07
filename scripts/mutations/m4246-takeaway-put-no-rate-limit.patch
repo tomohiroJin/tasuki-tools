@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..6382e1a3 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -152,7 +152,7 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+         return true;
+       }
+       const now = monotonicClock.now();
+-      if (limiter.shouldReject(key, now)) {
++      if (limiter.shouldReject(key, now) && false) {
+         receipt(connId, "too-soon", cmd.slot);
+         return true;
+       }

@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/application/takeaway-handlers.ts b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+index ce31545a..7c8393c2 100644
+--- a/apps/tasuki-sync/src/application/takeaway-handlers.ts
++++ b/apps/tasuki-sync/src/application/takeaway-handlers.ts
+@@ -195,7 +195,6 @@ export function makeTakeawayHandlers(deps: TakeawayHandlerDeps): TakeawayHandler
+       const next = removeSection(box, cmd.tool, cmd.slot);
+       if (next === box) {
+         // 外す節が無い。送った接続にだけ、いまの箱を返す（玄関は箱の到着で表示を直す）。
+-        send([connId], { type: "takeaway", sections: box.map((s) => ({ ...s })) });
+         return;
+       }
+       takeaways.put(room.code, next);
