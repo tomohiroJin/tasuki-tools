@@ -1,5 +1,7 @@
 # 持ち帰り（会で使った道具の結果を 1 本の Markdown にまとめる）の設計と実装計画（#741）
 
+> マージ後の節は書き換えない。後から分かったことは末尾の補遺の節に書き、置き換えた古い節の末尾に改定の印を足す（`docs/guides/design-doc-revision.md`）。
+
 - ISSUE: [#741](https://github.com/tomohiroJin/tasuki-tools/issues/741)
 - ADR の案: [`docs/adr/0040`](../../adr/0040-takeaway-box.md)（Proposed）・[`docs/adr/0011`](../../adr/0011-threat-model-and-data-classification.md) の追記（2026-12-07・#741。Proposed）
 - 作業ツリー・枝: `/home/vscode/wt/741`・`feature/741-takeaway`（main `55ce9ca9` から）
