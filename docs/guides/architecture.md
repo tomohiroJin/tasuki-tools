@@ -33,7 +33,7 @@ S2〜S4a では poker 側の入れ子（src/poker 配下。**S4b で畳みまし
 | 層 | 置き場 | 依存してよいもの |
 |---|---|---|
 | ドメイン（メンバーシップ文脈） | `packages/room-core` | なし（純粋関数と型のみ） |
-| ドメイン（ツール） | `packages/timer-core` `packages/poker-core` `packages/topic-core` `packages/roulette-core` `packages/agenda-core` `packages/checkin-core` `packages/track-core` `packages/dice-core` | なし（純粋関数と型のみ。例外として `packages/poker-core` だけが境界のパースのため `packages/protocol` に依存する）。**#95 S1 で生じた `packages/timer-core` → `packages/room-core` の期限つき一時依存は S4b（#246）で解消した** —— 表示名の規約は `room-core` に残し、境界で適用する場所を `apps/tasuki-sync/src/application/normalize-command-names.ts` へ移した（`docs/adr/0017` の追記 2026-09-11）。`scripts/audit-dependency-direction.mjs` の許可表からも行が消えている |
+| ドメイン（ツール） | `packages/timer-core` `packages/poker-core` `packages/topic-core` `packages/roulette-core` `packages/agenda-core` `packages/checkin-core` `packages/track-core` `packages/dice-core` `packages/amida-core` | なし（純粋関数と型のみ。例外として `packages/poker-core` だけが境界のパースのため `packages/protocol` に依存する）。**#95 S1 で生じた `packages/timer-core` → `packages/room-core` の期限つき一時依存は S4b（#246）で解消した** —— 表示名の規約は `room-core` に残し、境界で適用する場所を `apps/tasuki-sync/src/application/normalize-command-names.ts` へ移した（`docs/adr/0017` の追記 2026-09-11）。`scripts/audit-dependency-direction.mjs` の許可表からも行が消えている |
 | プロトコル契約 | `packages/protocol`・各 core の `protocol.ts`（例: `packages/poker-core/src/protocol.ts`） | `packages/protocol` はなし（`@tasuki/*` に依存しない。境界のパースはコードも文言も決め打ちしない）。各 core の `protocol.ts` はその core の型 |
 | 共有ユーティリティ（sync 専用） | `packages/rate-limit` | なし（node 標準ライブラリのみ。ドメインの型にも依存しない） |
 | アプリケーション | `apps/*-sync/src/application` | ドメイン・プロトコル契約・ポート・`packages/rate-limit` |
@@ -123,7 +123,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
    乱数生成などの副作用はすべてアダプタ（`apps/*-sync/src/adapters`）に置き、
    ポートの型で上位層へ注入します。
 2. **複数アプリで使う純粋ロジックか？ → core。ただし ADR 0007 の抽出基準を
-   先に確認。** `packages/timer-core` / `packages/poker-core` / `packages/topic-core` / `packages/roulette-core` / `packages/agenda-core` / `packages/checkin-core` / `packages/track-core` / `packages/dice-core` に
+   先に確認。** `packages/timer-core` / `packages/poker-core` / `packages/topic-core` / `packages/roulette-core` / `packages/agenda-core` / `packages/checkin-core` / `packages/track-core` / `packages/dice-core` / `packages/amida-core` に
    置けるのは純粋関数・型のみです。抽出してよいかどうかは
    [`docs/adr/0007`](../adr/0007-abstraction-criteria.md)（抽象化の基準。
    憲法 原則 X「抽象は実需で」）を先に確認します。呼び出し箇所が 1 つしか
@@ -169,6 +169,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 | チェックイン・チェックアウト | **会の始まりと終わりに、全員が絞り込んだ札から 1 枚を伏せて出し、一斉に開くツール**（`packages/checkin-core`・接続の種類 `?tool=checkin`・公開パス `/checkin/`）。**匿名はサーバーが送らないことで守る**: 写し（`toView`）は受け手ごとに作り、開く前は他人の札の中身を、匿名で開いた後は誰がどの山かを載せない。操作は回の番号 `seq` で指し、違う回の操作は何もしない。「全員」はこの道具に在席し見学でない人で、名簿の変化は `hub.broadcastRoster` の口で受けて測り直す。見学者はこの道具が自前で持つ。やり方の札の絵・開く動きは `apps/checkin-web` が持つ（[ADR-0028](../adr/0028-checkin-cards.md)） |
 | うちわけ | **ルームの全員で「いまやっていること」を切り替え、作業の内訳（何に何分使ったか）を積み上げるツール**（`packages/track-core`・接続の種類 `?tool=track`・公開パス `/track/`）。**区切り**（`Segment`。種類は作業か休憩）を開始の昇順で重ならない列として持ち、位置は**時刻軸**（状態を最初に置いた時点を 0 とする ms・サーバーの単調時計で測る）で表す。区切りの間の**隙間**は止めていた時間で、どの合計にも入らない。**誰が操作したかは持たない**（状態・写し・書き出し・ログのどれにも載せない）。取り消しは直前の 1 操作の写しで行い、番号 `rev` で指す。「全員の切断」は名簿の全員の不在で数え、猶予の後に最後の切断の時刻で区切りを閉じる。候補・集計・Markdown の組み立ては純粋関数で、画面・キーボード・タブタイトルは `apps/track-web` が持つ（[ADR-0038](../adr/0038-track-uchiwake.md)） |
 | ダイス | **ルームの全員が同じ出目を同時に見られるダイスの道具**（`packages/dice-core`・接続の種類 `?tool=dice`・公開パス `/dice/`。玄関の札には載せない）。**出目はサーバーが決め**、サーバーが配るのは振り（誰が・式・各ダイスの出目・合計）と、送る時点で計った経過 `elapsedMs`・振りの長さ `durationMs` だけで、転がりの軌道は配らず端末ごとに計算する。**伏せた振り**は受け手ごとの投影（`toView`）で守り、本人以外へは `value`・`total` のキーを送らない。式は項（個数・面・色）の並び `RollSpec` で、記法の解釈と検証は純粋関数。ログは揮発で直近 50 件。画面と 3D の舞台（three.js・cannon-es。`apps/dice-web/src/stage/` だけが読む）は `apps/dice-web` が持つ（[ADR-0039](../adr/0039-dice.md)） |
+| あみだくじ | **「人の並び × 行き先の並び」を一度に割り振るあみだくじの道具**（`packages/amida-core`・接続の種類 `?tool=amida`・公開パス `/amida/`。玄関の札の「決める」に並べる）。参加者が縦線を選び、全部の縦線が埋まった時に、**サーバーが並べ替えを一様に引き**、それを実現する横線を組む（選んでいる間は対応がどこにも無い）。**伏せた行き先**は受け手ごとの投影（`toView`）で守り、開く前は `destinations` のキーごと送らない。配るのは横線・並べ替え・担当と、送る時点で計った経過 `elapsedMs`・演出の長さ `durationMs`。手直しは全員へ同期し、くじの結果と違う行に印を残す。状態は揮発で直近の 1 回だけ。画面（SVG の図・持ち出し・端末のテンプレート）は `apps/amida-web` が持つ（[ADR-0041](../adr/0041-amida.md)） |
 
 ### 語と識別子の対応（#597）
 
