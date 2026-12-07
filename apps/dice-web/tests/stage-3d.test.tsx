@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as chooseRoll from '../src/stage/choose-roll';
 import { STAGE_EMPTY, STAGE_LABEL, HIDDEN_VALUE } from '../src/copy-result';
 import DiceStage3D from '../src/stage/DiceStage3D';
+import { buildCrystalEnvironmentScene, buildEnvironmentScene } from '../src/stage/stage-scene';
 import type { StageTray } from '../src/stage/types';
 import { fakeContext } from './support/stage-canvas';
 import { hiddenStageTray, stageTray } from './support/stage-states';
@@ -18,6 +19,8 @@ const fake = vi.hoisted(() => ({
   renderers: [] as { calls: string[]; viewports: number[][]; rendered: number; disposed: number; lost: number; sizes: number[][] }[],
   failConstruct: false,
   failEnvironment: false,
+  /** 偽の `fromScene` に渡された環境の場面の網の数と sigma */
+  environments: [] as { meshes: number; sigma: number | undefined }[],
 }));
 
 vi.mock('three', async (importOriginal) => {
@@ -59,7 +62,8 @@ vi.mock('three', async (importOriginal) => {
     }
   }
   class FakePmrem {
-    fromScene() {
+    fromScene(scene: { children: readonly unknown[] }, sigma?: number) {
+      fake.environments.push({ meshes: scene.children.length, sigma });
       if (fake.failEnvironment) throw new Error('環境の地図が作れない');
       return { texture: new actual.Texture(), dispose: vi.fn() };
     }
@@ -107,6 +111,7 @@ beforeEach(() => {
   fake.renderers.length = 0;
   fake.failConstruct = false;
   fake.failEnvironment = false;
+  fake.environments.length = 0;
   queue = new Map();
   let next = 1;
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
@@ -129,9 +134,9 @@ afterEach(() => {
 
 const handlers = () => ({ onContextLost: vi.fn(), onLabelFailed: vi.fn(), onRenderFailed: vi.fn() });
 
-function stage(trays: readonly StageTray[], over: Partial<{ quality: 'crystal' | 'lite'; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
+function stage(trays: readonly StageTray[], over: Partial<{ quality: 'standard' | 'crystal' | 'lite'; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
   const element = (
-    <DiceStage3D trays={trays} quality={over.quality ?? 'crystal'} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} />
+    <DiceStage3D trays={trays} quality={over.quality ?? 'standard'} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} />
   );
   return { element, h };
 }
@@ -354,6 +359,33 @@ describe('描く', () => {
     frames(3);
     expect(container.querySelectorAll('.dice-stage3d-name')).toHaveLength(0);
     expect(Texture).toBeDefined();
+  });
+});
+
+describe('環境の地図の作り分け', () => {
+  /** 場面の網の数（2 つの環境を見分ける性質）。作った場面は解く */
+  function meshesOf(build: typeof buildEnvironmentScene): number {
+    const environment = build();
+    const count = environment.scene.children.length;
+    environment.dispose();
+    return count;
+  }
+  const standardMeshes = meshesOf(buildEnvironmentScene);
+  const crystalMeshes = meshesOf(buildCrystalEnvironmentScene);
+
+  it('前提: 2 つの環境の場面は網の数で見分けられる', () => {
+    expect(standardMeshes).not.toBe(crystalMeshes);
+  });
+
+  it.each([
+    ['standard', standardMeshes, 0.04],
+    ['lite', standardMeshes, 0.04],
+    ['crystal', crystalMeshes, 0],
+  ] as const)('Given 見た目 %s / When 描画器を作る / Then 環境の地図は、その見た目の場面と sigma 1 回だけで作る', (quality, meshes, sigma) => {
+    const { element } = stage([stageTray({ durationMs: 60000 })], { quality });
+    render(element);
+    frames(2);
+    expect(fake.environments).toEqual([{ meshes, sigma }]);
   });
 });
 

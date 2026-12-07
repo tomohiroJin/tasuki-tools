@@ -5,19 +5,19 @@
  * 項ごとの色を選ぶ。各項に「色ちがいで足す」を置く。**式（面・個数・色）だけから描き、出目・ログ・盤を読まない**。
  */
 import { useEffect, useId, useRef } from 'react';
-import { DICE_COLORS, type DiceColor, type DiceSides } from '@tasuki/dice-core';
+import { AUTO_COLOR, DICE_COLORS, TERM_COLORS, assignDiceColors, type DiceColor, type DiceSides, type TermColor } from '@tasuki/dice-core';
 import { COLOR_NAMES, sidesLabel } from '../../copy';
-import { PREVIEW_EMPTY, PREVIEW_HEADING, VARIANT_BUTTON, termColorLabel, variantLabel } from '../../copy-input';
+import { AUTO_COLOR_LABEL, PREVIEW_EMPTY, PREVIEW_HEADING, VARIANT_BUTTON, termColorLabel, variantLabel } from '../../copy-input';
 import { variantBlockOf, type Draft } from '../../input/draft';
 import { addReasonText } from './reasons';
 
 export interface DicePreviewProps {
   readonly draft: Draft;
-  readonly onColor: (termIndex: number, color: DiceColor) => void;
+  readonly onColor: (termIndex: number, color: TermColor) => void;
   readonly onVariant: (termIndex: number) => void;
 }
 
-const isDiceColor = (value: string): value is DiceColor => (DICE_COLORS as readonly string[]).includes(value);
+const isTermColor = (value: string): value is TermColor => (TERM_COLORS as readonly string[]).includes(value);
 
 /** 札 1 個ぶん。色の印は CSS が `data-color` で当て、字は面の表記（色だけに頼らない） */
 function Tile({ sides, color }: { sides: DiceSides; color: DiceColor }) {
@@ -42,6 +42,9 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
   });
 
   const terms = draft.spec.terms;
+  // 振る前から、サーバーと同じ割り振りで 1 個ずつの色を見せる（おまかせの項は 1 個ずつ違う色）
+  const dieColors = assignDiceColors(terms);
+  const firstDieOf = terms.map((_, index) => terms.slice(0, index).reduce((sum, t) => sum + t.count, 0));
   return (
     <section className="dice-preview ui-stack ui-stack--tight" aria-labelledby={headingId}>
       <h2 id={headingId} className="dice-block-heading">
@@ -59,16 +62,17 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
               // 項は位置で識別する（同じ面・同じ色の項が並びうる）
               <li key={index} className="dice-preview-term" data-color={term.color}>
                 <span className="dice-tiles" aria-hidden="true">
-                  {Array.from({ length: term.count }, (_, i) =>
-                    term.sides === 100 ? (
+                  {Array.from({ length: term.count }, (_, i) => {
+                    const color = dieColors[(firstDieOf[index] ?? 0) + i] ?? 'ruby';
+                    return term.sides === 100 ? (
                       <span key={i} className="dice-tile-pair">
-                        <Tile sides={100} color={term.color} />
-                        <Tile sides={100} color={term.color} />
+                        <Tile sides={100} color={color} />
+                        <Tile sides={100} color={color} />
                       </span>
                     ) : (
-                      <Tile key={i} sides={term.sides} color={term.color} />
-                    ),
-                  )}
+                      <Tile key={i} sides={term.sides} color={color} />
+                    );
+                  })}
                 </span>
                 <span className="dice-preview-expr">{expr}</span>
                 <select
@@ -80,9 +84,10 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
                     else selects.current.set(index, node);
                   }}
                   onChange={(event) => {
-                    if (isDiceColor(event.target.value)) onColor(index, event.target.value);
+                    if (isTermColor(event.target.value)) onColor(index, event.target.value);
                   }}
                 >
+                  <option value={AUTO_COLOR}>{AUTO_COLOR_LABEL}</option>
                   {DICE_COLORS.map((color) => (
                     <option key={color} value={color}>
                       {COLOR_NAMES[color]}

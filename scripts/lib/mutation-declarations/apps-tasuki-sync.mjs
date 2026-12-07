@@ -17,6 +17,7 @@ import {
   RESERVED_1760_1779,
   RESERVED_2080_2109,
   RESERVED_3830_3899,
+  RESERVED_4040_4059,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -1656,5 +1657,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-broadcast.test.ts"],
     note: RESERVED_3830_3899 + " " + "#725 のレビュー。ハブ・timer など、ダイスでない接続へ dice フレームが届く（軽い単体で守る。実 WS の試験は重い）。",
+  },
+  {
+    id: 4050,
+    label: "サーバーが配るダイスの色を、振りの中の通し番号でなく 0 番の色にする（colors[dice.length] を colors[0] にする）",
+    patch: "m4050-dice-server-color-index-fixed.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。おまかせの振りの全部のダイスが同じ色で配られ、画面の「これから振るダイス」の色と食い違う（置き場は dice-core の `dice.ts`。同期サーバーの経路で守る）。",
   },
 ];

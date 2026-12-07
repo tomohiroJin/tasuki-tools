@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -1153,5 +1153,101 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_4030_4039 + " " + "#725 のレビュー。高さ 640px 台の画面で、盤と「振る」が画面の外へ出る（収まるかそのものは E2E が測る）。",
+  },
+  {
+    id: 4044,
+    label: "版 1 の保存の「crystal」を、「standard」へ読み替えず「crystal」のまま読む",
+    patch: "m4044-dice-quality-v1-crystal-kept.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-quality-storage.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。前の既定（今の「ふつう」）を覚えていた端末が、開くと重い透明のクリスタルに変わる。",
+  },
+  {
+    id: 4045,
+    label: "クリスタルの描画の設定から、クリスタルの作り（crystal）を外す",
+    patch: "m4045-dice-crystal-setting-off.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-quality-settings.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。クリスタルを選んでも透過の材質・色つきの光・トーン補正・数字の札が効かず、ふつうと同じ見た目になる（試作の品質が出ない）。以前の「数字の札を外す」（半透明の代用の作り）を、試作の作りの同じ意味の壊し方へ作り直した。",
+  },
+  {
+    id: 4046,
+    label: "クリスタルの材質の裏の面を描かない（DoubleSide を FrontSide にする）",
+    patch: "m4046-dice-crystal-front-side-only.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。奥の面の映り込みが手前ごしに屈折して見えず、ガラスの中の奥行きが消える。以前の「裏の面の網を足さない」を、試作の作り（1 つの網の両面描画）へ作り直した。",
+  },
+  {
+    id: 4047,
+    label: "クリスタルの材質の透過（transmission）を 0 にする",
+    patch: "m4047-dice-crystal-no-transmission.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。クリスタルが透けず、色つきの不透明な箱になる（前の「灰色の箱」と同じ見え方）。以前の「不透明にする」を、試作の作りの同じ意味の壊し方へ作り直した。",
+  },
+  {
+    id: 4048,
+    label: "色ちがいで足す項の色を選ぶとき、足す項を差し込む位置でなく末尾に足した並びで割り振りを試す",
+    patch: "m4048-dice-variant-color-ignores-insertion.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/input-draft.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。後ろの項の通し番号が 1 つずれ、足した項がおまかせのダイスと同じ色になる。",
+  },
+  {
+    id: 4049,
+    label: "「これから振るダイス」の札の色を、項のダイスごとでなく項の最初のダイスの色にする",
+    patch: "m4049-dice-preview-tile-color-first-of-term.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-form.test.tsx"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。おまかせの項の札が全部同じ色になり、振った後の色（サーバーの割り振り）と食い違う。",
+  },
+  {
+    id: 4051,
+    label: "盤の合計の上限（MAX_STAGE_DICE）を 10 から 11 にして、盤の割り当て（tray-plan）の振る舞いで見る",
+    patch: "m4051-dice-tray-plan-stage-cap-eleven.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/tray-plan.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。4043 と同じ変更を、画面側の盤の割り当ての試験でも落とす（4043 の `pkg` は dice-core で、別パッケージの試験は `tests` に置けないため、別の宣言にした）。実際に落とすのは `tray-plan.test.ts` の決め打ちの場面（5 個と 4 個に 1 個で 10 個ちょうど・10 個の振りに 1 個で盤を持たない・D100 を 2 個と 6D6 で 11 個）で、`MAX_STAGE_DICE` から導いた境界の試験は上限を変えても同じ向きに動くので落とさない。",
+  },
+  {
+    id: 4052,
+    label: "トーン補正（ACES・露出）を、クリスタルかどうかを見ずに全部の見た目へ当てる",
+    patch: "m4052-dice-tone-mapping-on-standard.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。ふつう・軽いの色味と明るさが変わる（「今の表示も残して」の利用者の決めを破る）。",
+  },
+  {
+    id: 4053,
+    label: "クリスタルの平らな面の映り込み（鏡面・クリアコート）を弱めず、稜と角と同じ強さにする",
+    patch: "m4053-dice-crystal-flat-shine-full.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。平らな面が鏡のようになり、稜と角のきらめきが埋もれる（設計 U5「平らな面だけ映り込みを弱める」）。",
+  },
+  {
+    id: 4054,
+    label: "クリスタルの場面に環境の光（scene.environment）を置かない",
+    patch: "m4054-dice-crystal-no-scene-environment.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。盤（床・縁）に光の板の光が当たらず、床が沈んで暗くなる。",
+  },
+  {
+    id: 4055,
+    label: "クリスタルの数字の札をトーン補正の対象にする（toneMapped を真）",
+    patch: "m4055-dice-crystal-plate-tone-mapped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。ACES で数字の象牙と縁の色が変わり、数字が沈む。",
+  },
+  {
+    id: 4056,
+    label: "環境の地図を作る場面の選びを逆にする（クリスタルがふつうの環境、ふつう・軽いがクリスタルの環境になる）",
+    patch: "m4056-dice-environment-map-inverted.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-3d.test.tsx"],
+    note: RESERVED_4040_4059 + " " + "#725 のレビュー。クリスタルの光の板が映らず、ふつうの見た目に鋭い光の板が映る（sigma は見た目に従うので、場面だけが入れ替わる）。",
   },
 ];

@@ -70,16 +70,8 @@
   pointer-events: none;
 }
 
-/* 軽量版の切り替え（3D を描いているときだけ出す）。説明は `.dice-hint`（index.css） */
+/* ダイスの見た目の選択（3D を描いているときだけ出す）。説明は `.dice-hint`（index.css）。選ぶ箱は `.ui-select` が 44px 以上にする */
 .dice-quality {
   display: grid;
   gap: var(--space-1);
-}
-.dice-quality-label {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-2);
-  min-height: var(--tap-target);
 }

@@ -19,8 +19,9 @@ export const BOARD = {
 
 /**
  * 個数ごとの床の奥行き（幅は奥行き × `BOARD.aspect`）。`maxDice` 以下の個数がその段。
- * D6 の辺（1.0）÷ 盤の短い辺（奥行き）は、1〜2 個で 22%・4 個で 17%・6 個で 14%・10 個で 11%・20 個で 8%。
- * 1280 の 1 盤（770×578）での D6 の辺の見かけの幅は、2 個で約 101px・10 個で約 55px・20 個で約 42px（`stage-camera.test.ts` が下限を固定）。
+ * D6 の辺（1.0）÷ 盤の短い辺（奥行き）は、1〜2 個で 22%・4 個で 17%・6 個で 14%・10 個で 11%。
+ * 1280 の 1 盤（770×578）での D6 の辺の見かけの幅は、2 個で約 101px・10 個で約 55px（`stage-camera.test.ts` が下限を固定）。
+ * 1 回に振れる物理のダイスは 10 個まで（`MAX_PHYSICAL_DICE`）なので、段は 10 個で終わる（盤の合計 `MAX_STAGE_DICE` も 10。2026-12-07 に 11〜20 個の段を外した）。
  * 狭いほど読みやすいが、転がりが壁・ダイスに当たって傾いて止まりやすくなる（`placed` の割合・止まる時刻は PR 本文の計測の表）
  */
 export const BOARD_TIERS = [
@@ -28,7 +29,6 @@ export const BOARD_TIERS = [
   { maxDice: 4, depth: 6 },
   { maxDice: 6, depth: 7 },
   { maxDice: 10, depth: 9 },
-  { maxDice: 20, depth: 12 },
 ] as const;
 
 /** ダイスの大きさ。D6 の辺を 1.0 とし、ほかの形は同じ体積に合わせる（`shapes.ts`） */
@@ -144,6 +144,56 @@ export const RENDER = {
   /** 環境の映り込みの強さ（平らな面・稜と角） */
   flatEnvIntensity: 0.35,
   edgeEnvIntensity: 1.0,
+} as const;
+
+/**
+ * クリスタルの見た目の定数（試作 `dice-spike/main.js` の最終値の移植。設計 U5・§6.4・§8）。
+ * 色（ダイスの色・盤）はトークンから読む。ここにあるのは、トークンに無い光の色と、材質・光・トーン補正・環境の数。
+ * 光の位置は世界の単位（D6 の辺が約 1。試作の盤〈半分の幅 8×5〉と本番の盤〈10 個で 12×9〉は同じ桁なので、そのまま使える）。
+ */
+export const CRYSTAL = {
+  /** ACES のトーン補正の露出 */
+  toneMappingExposure: 1.1,
+  /** 透過の材質（`MeshPhysicalMaterial`）。ダイスの色は `attenuationColor`（厚みで乗る色）に入れる */
+  material: {
+    transmission: 1,
+    thickness: 0.9,
+    ior: 1.6,
+    dispersion: 1.6,
+    roughness: 0.015,
+    attenuationDistance: 3.0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.01,
+    iridescence: 0.25,
+    iridescenceIOR: 1.3,
+    envMapIntensity: 1.5,
+    specularIntensity: 1,
+  },
+  /** 平らな面の鏡面反射とクリアコートの強さ（稜と角は 1）。面が鏡のようにならず、稜と角のきらめきが目立つ */
+  flatShine: 0.22,
+  /** 数字の札を、ダイスの形より外へふくらませる割合 */
+  plateScale: 1.004,
+  light: {
+    key: { color: 0xfff1d6, intensity: 2.6, position: [-8, 22, 10] as const, shadow: { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 60, bias: -0.0005 } },
+    warm: { color: 0xffc56e, intensity: 60, distance: 60, position: [10, 9, -6] as const },
+    cool: { color: 0x7fb7ff, intensity: 40, distance: 60, position: [-11, 8, 6] as const },
+  },
+  /**
+   * 映り込みの素（`PMREMGenerator` へ渡す場面）: 暗い大きな箱の中に、強く光る板をいくつか置く。面ごとに鋭い光が入り、きらめきになる。
+   * 板は `[幅, 高さ, 位置, 色, 強さ]`（原点を向く）。外のファイルも `three/addons`（RoomEnvironment）も使わず、three の本体だけで組む。
+   */
+  studio: {
+    room: { size: 60, color: 0x3a3f4a },
+    panels: [
+      [14, 5, [0, 28, 0], 0xffffff, 14],
+      [5, 10, [-26, 12, 8], 0xfff0d0, 18],
+      [4, 9, [26, 10, -10], 0xd8e8ff, 16],
+      [9, 3, [6, 14, 27], 0xffffff, 12],
+      [7, 3, [-10, 9, -27], 0xffd9a0, 12],
+    ] as readonly (readonly [number, number, readonly [number, number, number], number, number])[],
+    /** 周りの小さな光の板の輪（暖色と寒色が交互。高さは 3 段） */
+    ring: { count: 14, radius: 24, baseHeight: 16, heightStep: 4, size: 1.2, power: 40, warm: 0xfff2cc, cool: 0xcfe4ff },
+  },
 } as const;
 
 /**

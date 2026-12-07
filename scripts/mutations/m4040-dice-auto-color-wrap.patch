@@ -1,0 +1,13 @@
+diff --git a/packages/dice-core/src/spec.ts b/packages/dice-core/src/spec.ts
+index 132edb9f..b490153a 100644
+--- a/packages/dice-core/src/spec.ts
++++ b/packages/dice-core/src/spec.ts
+@@ -54,7 +54,7 @@ export function assignDiceColors(terms: readonly Pick<Term, "count" | "color">[]
+   const colors: DiceColor[] = [];
+   for (const t of terms) {
+     for (let i = 0; i < t.count; i++) {
+-      colors.push(t.color === AUTO_COLOR ? (DICE_COLORS[colors.length % DICE_COLORS.length] ?? "ruby") : t.color);
++      colors.push(t.color === AUTO_COLOR ? (DICE_COLORS[colors.length % (DICE_COLORS.length - 1)] ?? "ruby") : t.color);
+     }
+   }
+   return colors;

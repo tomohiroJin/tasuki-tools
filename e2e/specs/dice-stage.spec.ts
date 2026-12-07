@@ -387,28 +387,36 @@ test.describe('3D を出せないときは、数字の盤へ戻って出目が�
 /**
  * @requirements #725 設計 §4.7（軽い表示は端末に覚える）・§6.5（描画器の後片付け）
  */
-test.describe('3D の品質は切り替えられ、端末に覚える', () => {
-  test('Given 軽い表示にする / When 再読み込み / Then チェック済みのまま、3D は出たまま', async ({ page }) => {
-    // Given
+test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚える', () => {
+  test('Given 3 つの見た目 / When それぞれを選んで再読み込み / Then 選んだ見た目のまま、3D は出たまま（初めは「ふつう」）', async ({ page }) => {
+    // Given: 初めは「ふつう」。選べるのは「ふつう」「クリスタル」「軽い」の 3 つ
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
-    await expect(qualityToggle(page)).not.toBeChecked();
-    await qualityToggle(page).check();
-    await expect(qualityToggle(page)).toBeChecked();
+    await expect(qualityToggle(page)).toHaveValue('standard');
+    await expect(qualityToggle(page).locator('option')).toHaveText(['ふつう', 'クリスタル', '軽い']);
 
-    // When
+    // When / Then: 選んで再読み込みしても、選んだ見た目のまま
+    for (const value of ['lite', 'crystal', 'standard']) {
+      await qualityToggle(page).selectOption(value);
+      await expect(qualityToggle(page)).toHaveValue(value);
+      await page.reload();
+      await expect(qualityToggle(page)).toBeVisible();
+      await expect(qualityToggle(page)).toHaveValue(value);
+      await expectStage3d(page);
+    }
+  });
+
+  test('Given 前の版（軽量版・クリスタル版の 2 つだった頃）で「軽い」を覚えている / When 開く / Then 「軽い」のまま。前の「crystal」は「ふつう」で出る', async ({ page }) => {
+    // Given: 版 1 の保存（'lite'）を端末に置いてから開く
+    await createRoomAndOpenDice(page, NAME_A);
+    await page.evaluate(() => localStorage.setItem('tasuki.dice.stage-quality', JSON.stringify({ version: 1, items: ['lite'] })));
+
+    // When / Then
     await page.reload();
-
-    // Then
-    await expect(qualityToggle(page)).toBeVisible();
-    await expect(qualityToggle(page)).toBeChecked();
-    await expectStage3d(page);
-
-    // 戻すと、再読み込みの後も戻ったまま
-    await qualityToggle(page).uncheck();
+    await expect(qualityToggle(page)).toHaveValue('lite');
+    await page.evaluate(() => localStorage.setItem('tasuki.dice.stage-quality', JSON.stringify({ version: 1, items: ['crystal'] })));
     await page.reload();
-    await expect(qualityToggle(page)).toBeVisible();
-    await expect(qualityToggle(page)).not.toBeChecked();
+    await expect(qualityToggle(page)).toHaveValue('standard');
   });
 
   test('Given 品質を 20 回切り替える / When 文脈とコンソールを見る / Then 生きた文脈は現在の 1 つだけで、"Too many active WebGL contexts" が無く、3D のまま', async ({
@@ -425,10 +433,11 @@ test.describe('3D の品質は切り替えられ、端末に覚える', () => {
     const created = page.locator('.dice-stage3d-canvas[data-engine]');
 
     // When: 切り替えのたびに canvas が作り直される。新しい canvas に描画器（three が `data-engine` を付ける）ができるのを待つ
+    const looks = ['lite', 'crystal', 'standard'] as const;
     for (let i = 0; i < 20; i += 1) {
-      const lite = i % 2 === 0;
-      await (lite ? qualityToggle(page).check() : qualityToggle(page).uncheck());
-      await expect(qualityToggle(page)).toBeChecked({ checked: lite });
+      const look = looks[i % looks.length] as (typeof looks)[number];
+      await qualityToggle(page).selectOption(look);
+      await expect(qualityToggle(page)).toHaveValue(look);
       await expect(created).toHaveCount(1, { timeout: 20_000 });
     }
 
@@ -473,7 +482,7 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     expect(slotB, `${NAME_B} の区画`).toBe(await numbersSlotOf(page, NAME_B));
   });
 
-  test('Given 4 人がそれぞれ 5 個ずつ振る / When 見る / Then 区画は quad で、4 つの盤の名前が重ならず、数字の盤と同じ並びになる', async ({ page, openPeer }) => {
+  test('Given 4 人がそれぞれ 2 個ずつ振る（盤の上限 10 個の内） / When 見る / Then 区画は quad で、4 つの盤の名前が重ならず、数字の盤と同じ並びになる', async ({ page, openPeer }) => {
     // Given: 見る画面（A）の時計だけを止める。ソフトウェア描画の 4 画面は 1 人ずつ操作すると遅く、先に振った盤が閉じる（止まって 4 秒）までに
     // 4 人目が振れないことがある。見る画面の時計が止まっていれば、4 つの盤は実時間に頼らず出たまま残る
     await page.clock.install();
@@ -487,9 +496,9 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     await expectStage3d(page);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
 
-    // When: 5D6 は 2650ms。4 人が振る（A は時計が止まっているので、`fill` のあとの押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う）
-    await notationInput(page).fill('5D6');
-    await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer.page, '5D6'))]);
+    // When: 2D6 は 2200ms（4 人で 8 個。盤の上限 10 個の内）。4 人が振る（A は時計が止まっているので、`fill` のあとの押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う）
+    await notationInput(page).fill('2D6');
+    await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer.page, '2D6'))]);
     await expect(stageNames(page)).toHaveCount(4);
 
     // Then: quad
@@ -585,8 +594,8 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
     await expectStage3d(page);
 
     // When / Then: 幅ごとに、盤と canvas の箱が画面の横の範囲に収まり、ページが横に溢れず、
-    // 切り替え（チェックボックスは当たりの走査の対象外なので、ラベルの箱をここで測る）は 44px 以上で盤と重ならない
-    const toggleLabel = page.locator('.dice-quality-label');
+    // 見た目の選択（`select`）の箱は 44px 以上で盤と重ならない
+    const toggleLabel = qualityToggle(page);
     for (const width of [320, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await expect
@@ -786,8 +795,8 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
     const alone = await layoutBoxes(page);
 
     // When
-    await notationInput(page).fill('5D6');
-    await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer, '5D6'))]);
+    await notationInput(page).fill('2D6');
+    await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer, '2D6'))]);
     await expect(stageNames(page)).toHaveCount(4);
     await expect(stageRoot(page)).toHaveAttribute('data-layout', 'quad');
 
@@ -880,17 +889,23 @@ test.describe('数字の盤でも、広い幅の段組みは同じで、入力�
 /**
  * @requirements #725 設計 §4.7（数字の盤へ退く）・§12.7（4 人の区画）・§12.9（広い幅の区画は決まった高さを持つ）
  */
-test.describe('数字の盤に盤の上限（20 個）まで振っても、盤は区画の中に収まり、入力とログに重ならない', () => {
+test.describe('数字の盤に盤の上限（10 個）まで振っても、盤は区画の中に収まり、入力とログに重ならない', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  // 盤に出せるダイスは全部で 20 個まで（`MAX_STAGE_DICE`）。2 人 × 10 個（pair）と 4 人 × 5 個（quad）を、広い幅の下限（1024）と 1280 で見る
-  for (const { players, layout, width, height } of [
-    { players: 2, layout: 'pair', width: 1280, height: 800 },
-    { players: 2, layout: 'pair', width: 1024, height: 768 },
-    { players: 4, layout: 'quad', width: 1024, height: 768 },
+  // 盤に出せるダイスは全部で 10 個まで（`MAX_STAGE_DICE`。2026-12-07 に 20 個から）。1 人 × 10 個（single）・2 人 × 5 個（pair）・4 人 × 2 個（quad）を、広い幅の下限（1024）と 1280 で見る。
+  // 1 人が 10 個を振ると、盤はその 1 人だけになる（`MAX_STAGE_DICE` に届くので、別の人の振りは盤に入らない）
+  for (const { players, dice, layout, width, height, overflows } of [
+    { players: 1, dice: 10, layout: 'single', width: 1280, height: 800, overflows: false },
+    { players: 1, dice: 10, layout: 'single', width: 1024, height: 768, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1280, height: 800, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 768, overflows: false },
+    { players: 4, dice: 2, layout: 'quad', width: 1024, height: 768, overflows: false },
+    // 低い画面（区画の高さの下限 31.5rem）。2 人 × 5 個だけが区画（492px）より高くなる（実測: 中身 528px）。ここだけ中のスクロールで届く
+    { players: 1, dice: 10, layout: 'single', width: 1024, height: 640, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 640, overflows: true },
+    { players: 4, dice: 2, layout: 'quad', width: 1024, height: 640, overflows: false },
   ] as const) {
-  const dice = players === 2 ? 10 : 5;
-  test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤は区画からはみ出さず、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
+  test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤の箱は区画からはみ出さず（中身が高ければ盤の中で最後の札まで届き）、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
     // Given
     // 見る画面（A）の時計だけを止める（盤が実時間に頼らず出たまま残る。3D の 4 人の場面と同じ）
     await page.setViewportSize({ width, height });
@@ -910,6 +925,8 @@ test.describe('数字の盤に盤の上限（20 個）まで振っても、盤�
     await notationInput(page).fill(`${dice}D6`);
     await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer, `${dice}D6`))]);
     await expect(visibleBoard(page)).toHaveAttribute('data-layout', layout);
+    // `data-layout=quad` は盤が 3 つ以上で付くので、4 人目の盤が出る前に測りうる。盤の数が人数に揃うのを待つ
+    await expect(visibleBoard(page).locator('.dice-tray')).toHaveCount(players);
 
     // Then
     const after = await layoutBoxes(page);
@@ -924,14 +941,19 @@ test.describe('数字の盤に盤の上限（20 個）まで振っても、盤�
       return { bottom: rect.bottom + window.scrollY, scrollHeight: element.scrollHeight, clientHeight: element.clientHeight, overflowY: style.overflowY, trays };
     });
     expect(board.trays).toHaveLength(players);
-    // 4 人 × 5 個の 1024 幅は札が区画に収まらない（測り方が空振りしていない）。そのぶんは盤の中でスクロールする
-    if (players === 4) expect(board.scrollHeight, '札が区画より高い').toBeGreaterThan(board.clientHeight);
     expect(after.board.bottom, '盤の箱が区画の下端を越えない').toBeLessThanOrEqual(after.area.bottom + 0.5);
-    // はみ出す札は盤の中でスクロールで届く（切り捨てず、外へ溢れない）
     expect(['auto', 'scroll'], '盤は縦にスクロールできる').toContain(board.overflowY);
-    // 4 人ぶんの最後の札まで、スクロールで見える
-    await visibleBoard(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    await expect(numbersValues(page).last()).toBeInViewport({ ratio: 1 });
+    if (overflows) {
+      // はみ出す場面（測り方が空振りしていない確かめ）。はみ出す札は盤の中のスクロールで最後の札まで届く（切り捨てず、外へ溢れない）
+      expect(board.scrollHeight, `${players} 人 × ${dice} 個（${width}×${height}）: 札が区画より高い`).toBeGreaterThan(board.clientHeight);
+      await expect(numbersValues(page).last(), 'スクロール前は最後の札が見えない').not.toBeInViewport({ ratio: 1 });
+      await visibleBoard(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+      await expect(numbersValues(page).last()).toBeInViewport({ ratio: 1 });
+    } else {
+      // はみ出さない場面。スクロールせずに、最後の札まで区画の中に収まる
+      expect(board.scrollHeight, `${players} 人 × ${dice} 個（${width}×${height}）: 盤の中身が区画に収まる`).toBeLessThanOrEqual(board.clientHeight);
+      await expect(numbersValues(page).last(), 'スクロールしなくても最後の札が見える').toBeInViewport({ ratio: 1 });
+    }
   });
   }
 });
@@ -1085,4 +1107,79 @@ test.describe('広い幅では、開いた直後も空の盤が見え、2 つの
       await expect(rollButton(page), '振る').toBeInViewport({ ratio: 1 });
     });
   }
+});
+
+/**
+ * @requirements #725 設計 §4.7（見た目の選びは端末ごと。wire に乗せない）・利用者の決め（2026-12-07: GPU の弱い人は軽く、強い人はきれいに）
+ */
+test.describe('見た目の選びはその人の端末だけのもので、ほかの人の画面には効かない', () => {
+  test('Given A が「クリスタル」・B が「軽い」 / When A が振る / Then A の舞台はクリスタル・B の舞台は軽いのまま。一方が替えても他方は変わらず、開き直しても各自の選びが残る', async ({
+    page,
+    openPeer,
+    consoleWatcher,
+  }) => {
+    test.setTimeout(120_000);
+    // Given: 2 人が同じルームに入り、それぞれ自分の端末で見た目を選ぶ
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('stage-b');
+    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+    await expectStage3d(page);
+    await expectStage3d(peer.page);
+    await qualityToggle(page).selectOption('crystal');
+    await qualityToggle(peer.page).selectOption('lite');
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
+
+    // When: A が振る（B の画面にも A の盤が出る）
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await settledEntry(peer.page);
+    await expect(stageNames(peer.page)).toHaveCount(1);
+
+    // Then: 振った後も、A はクリスタル・B は軽い（A が振ったことは B の見た目を変えない）
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(qualityToggle(page)).toHaveValue('crystal');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
+    await expect(qualityToggle(peer.page)).toHaveValue('lite');
+
+    // When: B が「ふつう」に替える
+    await qualityToggle(peer.page).selectOption('standard');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'standard');
+
+    // Then: A は変わらない
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(qualityToggle(page)).toHaveValue('crystal');
+
+    // When: 両方を開き直す
+    await page.reload();
+    await peer.page.reload();
+    await expectStage3d(page);
+    await expectStage3d(peer.page);
+
+    // Then: それぞれの選びが残る
+    await expect(qualityToggle(page)).toHaveValue('crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(qualityToggle(peer.page)).toHaveValue('standard');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'standard');
+    for (const watcher of [consoleWatcher, peer.console]) {
+      expect(watcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+      expect(watcher.errors, 'コンソールのエラー').toEqual([]);
+    }
+  });
+
+  test('Given クリスタルで開く / When 2D6 を振る / Then 止まるまで描かれ、CSP の違反もコンソールのエラーも無い（透過の描画・自前の環境でも本番と同じ CSP のまま）', async ({ page, consoleWatcher }) => {
+    test.setTimeout(120_000);
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectStage3d(page);
+    await qualityToggle(page).selectOption('crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    const empty = await shootBoard(page);
+    await roll(page, '2D6');
+    await settledEntry(page);
+    await expectStage3d(page);
+    expect((await shootBoard(page)).equals(empty), '振った後の盤の絵が、空の盤のまま').toBe(false);
+    await expect(fallbackNote(page, FALLBACK_NOTE.contextLost)).toHaveCount(0);
+    expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+    expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
+  });
 });

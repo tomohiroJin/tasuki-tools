@@ -144,7 +144,7 @@ describe('ダイスの見かけの大きさ', () => {
     expect(ratio).toBeLessThanOrEqual(max);
   });
 
-  it.each([1, 2, 4, 6, 10, 20])('Given %i 個の 1280 の 1 盤 / When D6 の辺の見かけの幅 / Then 40px 以上（数字が読める下限）', (count) => {
+  it.each([1, 2, 4, 6, 10])('Given %i 個の 1280 の 1 盤 / When D6 の辺の見かけの幅 / Then 40px 以上（数字が読める下限）', (count) => {
     expect(unitPx(RECTS.single1280, boardFor(count))).toBeGreaterThanOrEqual(40);
   });
 

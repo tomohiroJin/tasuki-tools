@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3930_3979, RESERVED_3980_4009 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -254,5 +254,37 @@ export const PKG_MUTATIONS = [
     pkg: "packages/dice-core",
     tests: ["tests/spec.test.ts"],
     note: RESERVED_3980_4009 + " " + "#725。9 個の振りの durationMs が 1 個分長くなり、同期サーバーの連打の判定と画面の演出の長さが、記録した計画とずれる（wire の値が変わる）。",
+  },
+  {
+    id: 4040,
+    label: "おまかせの色の割り振りで、色の数を超えたときに最初へ戻る周期を 6 から 5 にする",
+    patch: "m4040-dice-auto-color-wrap.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/spec.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。7 個目以降の色がずれ、6 色を使い切った後の色の並びが画面とサーバーで合っていても期待と違う（既定の色が 1 個ずつ変わる約束が崩れる）。",
+  },
+  {
+    id: 4041,
+    label: "項に色を選んでも、そのダイスの色を選んだ色にせず、おまかせと同じ通し番号の色にする",
+    patch: "m4041-dice-chosen-color-ignored.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/spec.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。色を選んだのに別の色で出る（選んだ色が効かない）。",
+  },
+  {
+    id: 4042,
+    label: "おまかせの色の通し番号を、振り全体ではなく項の中の番号にする",
+    patch: "m4042-dice-auto-color-index-per-term.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/spec.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。2 つ目の項のダイスが 1 つ目と同じ色から始まり、色を選んだ項があるとほかの項の色も動く。",
+  },
+  {
+    id: 4043,
+    label: "盤に同時に出すダイスの合計の上限（MAX_STAGE_DICE）を 10 から 11 にする",
+    patch: "m4043-dice-stage-cap-eleven.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/spec.test.ts"],
+    note: RESERVED_4040_4059 + " " + "#725。盤の合計が 10 個を超えて出る（利用者が決めた 10 個の上限が 1 個ずれる）。",
   },
 ];

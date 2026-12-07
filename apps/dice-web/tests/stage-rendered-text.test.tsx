@@ -60,7 +60,7 @@ describe('描いた舞台の文字は書体の常用の層に収まる', () => {
     expect(outsideBase([renderedText(container)])).toEqual([]);
   });
 
-  it.each([['crystal' as const], ['lite' as const]])('Given 品質 %s / When 切り替えを描く / Then 外れる字は無い', (quality) => {
+  it.each([['standard' as const], ['crystal' as const], ['lite' as const]])('Given 見た目 %s / When 選択を描く / Then 外れる字は無い', (quality) => {
     const { container } = render(<QualityToggle quality={quality} onChange={vi.fn()} />);
     expect(renderedText(container).length).toBeGreaterThan(5);
     expect(outsideBase([renderedText(container)])).toEqual([]);

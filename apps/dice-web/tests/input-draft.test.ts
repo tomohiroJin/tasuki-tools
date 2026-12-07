@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_TERMS, formatExpr, type DiceColor, type DiceSides, type Term } from '@tasuki/dice-core';
+import { DICE_COLORS, MAX_MODIFIER_ABS, assignDiceColors, MAX_PHYSICAL_DICE, MAX_TERMS, formatExpr, type DiceSides, type Term, type TermColor } from '@tasuki/dice-core';
 import {
+  DEFAULT_TERM_COLOR,
   EMPTY_DRAFT,
   MAX_REMEMBERED_COLORS,
   addBlockOf,
   addColorVariant,
   addDie,
   countOf,
-  defaultColorAt,
   emptyDraft,
   fromNotation,
   isRollable,
@@ -24,7 +24,7 @@ import {
 } from '../src/input/draft';
 import { applyPreset } from '../src/input/presets';
 
-function term(count: number, sides: DiceSides, color: DiceColor): Term {
+function term(count: number, sides: DiceSides, color: TermColor): Term {
   return { count, sides, color };
 }
 
@@ -52,12 +52,12 @@ describe('組んでいる式（draft）', () => {
     expect(EMPTY_DRAFT).toEqual(emptyDraft({}));
   });
 
-  it('Given 空の式・覚えた色なし / When D6 を 2 回・D4 を 1 回足す / Then notationOf は "2D6+1D4" で、色は ruby・sapphire', () => {
+  it('Given 空の式・覚えた色なし / When D6 を 2 回・D4 を 1 回足す / Then notationOf は "2D6+1D4" で、色はどちらもおまかせ', () => {
     let d = addDie(EMPTY_DRAFT, 6);
     d = addDie(d, 6);
     d = addDie(d, 4);
     expect(notationOf(d)).toBe('2D6+1D4');
-    expect(colorsOf(d)).toEqual(['ruby', 'sapphire']);
+    expect(colorsOf(d)).toEqual(['auto', 'auto']);
     expect(isRollable(d)).toBe(true);
   });
 
@@ -66,15 +66,15 @@ describe('組んでいる式（draft）', () => {
     expect(colorsOf(d)).toEqual(['amber']);
   });
 
-  it('Given D6 に [amber] を覚えている / When 記法 "2D6" を読む / Then 色は ruby（記法は既定の順）', () => {
+  it('Given D6 に [amber] を覚えている / When 記法 "2D6" を読む / Then 色はおまかせ（記法は色を持たない）', () => {
     const d = parsed(emptyDraft({ 6: ['amber'] }), '2D6');
-    expect(colorsOf(d)).toEqual(['ruby']);
+    expect(colorsOf(d)).toEqual(['auto']);
   });
 
-  it('Given 2D6（emerald に変えた）+1D4 / When 記法 "3D6+1D8" を読む / Then D6 の項は emerald のまま・D8 の項は既定の順の sapphire', () => {
+  it('Given 2D6（emerald に変えた）+1D4 / When 記法 "3D6+1D8" を読む / Then D6 の項は emerald のまま・D8 の項はおまかせ', () => {
     const prev = draftOf([term(2, 6, 'emerald'), term(1, 4, 'sapphire')]);
     const d = parsed(prev, '3D6+1D8');
-    expect(d.spec.terms).toEqual([term(3, 6, 'emerald'), term(1, 8, 'sapphire')]);
+    expect(d.spec.terms).toEqual([term(3, 6, 'emerald'), term(1, 8, 'auto')]);
   });
 
   it('Given 2D6 ruby + 2D6 sapphire / When 欄を "2D6+2D6+1" にする / Then 色は ruby・sapphire のまま', () => {
@@ -84,11 +84,10 @@ describe('組んでいる式（draft）', () => {
     expect(d.spec.modifier).toBe(1);
   });
 
-  it('Given 2D6 amber + 2D6 emerald / When 欄を "2D6+2D6+2D6" にする / Then 色は amber・emerald・既定の順の emerald', () => {
+  it('Given 2D6 amber + 2D6 emerald / When 欄を "2D6+2D6+2D6" にする / Then 色は amber・emerald・おまかせ', () => {
     const prev = draftOf([term(2, 6, 'amber'), term(2, 6, 'emerald')]);
     const d = parsed(prev, '2D6+2D6+2D6');
-    expect(colorsOf(d)).toEqual(['amber', 'emerald', defaultColorAt(2)]);
-    expect(defaultColorAt(2)).toBe('emerald');
+    expect(colorsOf(d)).toEqual(['amber', 'emerald', 'auto']);
   });
 
   it('Given 空文字・空白だけ / When 読む / Then 覚えた色を保った空の式で ok', () => {
@@ -112,6 +111,7 @@ describe('組んでいる式（draft）', () => {
   describe('欄を打ち直す途中の色（この画面で使った色の控え）', () => {
     it('Given ruby と emerald の 2D6+2D6 / When 欄を 1 字ずつ消して 2D6+2 を通り、打ち直して 2D6+2D6 に戻す / Then 色は ruby・emerald のまま', () => {
       let d = parsed(EMPTY_DRAFT, '2D6+2D6');
+      d = setTermColor(d, 0, 'ruby');
       d = setTermColor(d, 1, 'emerald');
       expect(notationOf(d)).toBe('2D6+2D6');
       // 読めない途中（2D6+2D）では式は変わらない（RollForm は読めたときだけ差し替える）
@@ -135,9 +135,9 @@ describe('組んでいる式（draft）', () => {
       expect(colorsOf(parsed(d, '2D6+2D6'))).toEqual(['ruby', 'clear']);
     });
 
-    it('Given 控えが無い面 / When 欄を読む / Then 既定の順の色（端末の並びは使わない）', () => {
+    it('Given 控えが無い面 / When 欄を読む / Then おまかせ（端末の並びは使わない）', () => {
       const d = draftOf([], 0, { 6: ['amber', 'emerald'] });
-      expect(colorsOf(parsed(d, '2D6+2D6'))).toEqual(['ruby', 'sapphire']);
+      expect(colorsOf(parsed(d, '2D6+2D6'))).toEqual(['auto', 'auto']);
     });
 
     it('Given 色ちがいで足した項の色を変えた / When 項が消えても / Then 控えは削らず、足し直すと同じ色', () => {
@@ -146,14 +146,14 @@ describe('組んでいる式（draft）', () => {
       d = setTermColor(d, 1, 'amber');
       d = removeDie(removeDie(d, 6), 6);
       expect(d.spec.terms).toEqual([]);
-      expect(colorsOf(parsed(d, '1D6+1D6'))).toEqual(['ruby', 'amber']);
+      expect(colorsOf(parsed(d, '1D6+1D6'))).toEqual(['auto', 'amber']);
     });
 
     it('Given 空の欄 / When 読む・やり直す / Then 控えは残る', () => {
       let d = parsed(EMPTY_DRAFT, '1D6+1D6');
       d = setTermColor(d, 1, 'clear');
-      expect(parsed(d, '').usedColors[6]).toEqual(['ruby', 'clear']);
-      expect(colorsOf(parsed(parsed(d, ''), '1D6+1D6'))).toEqual(['ruby', 'clear']);
+      expect(parsed(d, '').usedColors[6]).toEqual(['auto', 'clear']);
+      expect(colorsOf(parsed(parsed(d, ''), '1D6+1D6'))).toEqual(['auto', 'clear']);
     });
 
     it('Given 控え / When 控えを更新する / Then 前の控えを書き換えない', () => {
@@ -220,7 +220,7 @@ describe('組んでいる式（draft）', () => {
     });
 
     it('Given 1D6 を色ちがいで 10 項（項 10・個数 10） / When variantBlockOf と addBlockOf（D4） / Then どちらも too-many-dice で、addColorVariant は同じ参照', () => {
-      const terms = Array.from({ length: MAX_TERMS }, (_, i) => term(1, 6, defaultColorAt(i)));
+      const terms = Array.from({ length: MAX_TERMS }, (_, i) => term(1, 6, DICE_COLORS[i % DICE_COLORS.length] ?? 'ruby'));
       const d = draftOf(terms);
       expect(variantBlockOf(d, 0)).toBe('too-many-dice');
       expect(addBlockOf(d, 4)).toBe('too-many-dice');
@@ -262,8 +262,8 @@ describe('組んでいる式（draft）', () => {
     });
 
     it('Given 1D6 を色ちがいで 6 項 / When 項 0 に addColorVariant / Then 足した 7 項目の色は ruby（重複を許す）', () => {
-      const d = draftOf(['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'clear'].map((c) => term(1, 6, c as DiceColor)));
-      expect(nextVariantColor(d, 6)).toBe('ruby');
+      const d = draftOf(['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'clear'].map((c) => term(1, 6, c as TermColor)));
+      expect(nextVariantColor(d, 0)).toBe('ruby');
       const next = addColorVariant(d, 0);
       expect(next.spec.terms).toHaveLength(7);
       expect(next.spec.terms[1]?.color).toBe('ruby');
@@ -363,7 +363,7 @@ describe('組んでいる式（draft）', () => {
     });
 
     it('Given 1D6 を色ちがいで 7 項 / When rememberColors / Then D6 の並びは先頭の 6 色', () => {
-      const terms = Array.from({ length: 7 }, (_, i) => term(1, 6, defaultColorAt(i)));
+      const terms = Array.from({ length: 7 }, (_, i) => term(1, 6, DICE_COLORS[i % DICE_COLORS.length] ?? 'ruby'));
       const next = rememberColors({}, { terms, modifier: 0 });
       expect(next[6]).toHaveLength(MAX_REMEMBERED_COLORS);
       expect(next[6]).toEqual(terms.slice(0, 6).map((t) => t.color));
@@ -376,9 +376,63 @@ describe('組んでいる式（draft）', () => {
     });
   });
 
-  it('Given 項の位置 / When defaultColorAt / Then DICE_COLORS を回る', () => {
-    expect(defaultColorAt(0)).toBe('ruby');
-    expect(defaultColorAt(5)).toBe('clear');
-    expect(defaultColorAt(6)).toBe('ruby');
+  it('Given 項の既定の色 / When 見る / Then おまかせ（1 個ずつ色を変える）', () => {
+    expect(DEFAULT_TERM_COLOR).toBe('auto');
+  });
+
+  describe('おまかせの色', () => {
+    it('Given おまかせの 2D6（ruby・sapphire になる） / When 色ちがいで足す / Then 足す項は具体的な色で、おまかせの 2 個と重ならない', () => {
+      const d = addColorVariant(draftOf([term(2, 6, 'auto')], 0, { 6: ['auto', 'auto'] }), 0);
+      expect(d.spec.terms).toEqual([term(2, 6, 'auto'), term(1, 6, 'emerald')]);
+    });
+
+    /** 差し込んだ後の式の、振りの中のダイスごとの色（サーバーと同じ割り振り） */
+    const dieColorsOf = (d: Draft): string[] => assignDiceColors(d.spec.terms);
+
+    it('Given おまかせの 1D6+1D6 / When 1 項目で色ちがいで足す / Then 差し込んだ後の 3 個の色がすべて違う（後ろの項の通し番号がずれても重ならない）', () => {
+      const d = addColorVariant(draftOf([term(1, 6, 'auto'), term(1, 6, 'auto')]), 0);
+      const colors = dieColorsOf(d);
+      expect(colors).toHaveLength(3);
+      expect(new Set(colors).size).toBe(3);
+      expect(d.spec.terms[1]?.color).toBe('sapphire');
+      expect(colors[2]).toBe('emerald');
+    });
+
+    it('Given おまかせの 3 項 / When 真ん中の項で色ちがいで足す / Then 足した項の色は、ほかのどのダイスとも重ならない', () => {
+      const d = addColorVariant(draftOf([term(2, 6, 'auto'), term(1, 4, 'auto'), term(2, 8, 'auto')]), 1);
+      const colors = dieColorsOf(d);
+      const added = d.spec.terms[2]?.color as string;
+      expect(colors.filter((c) => c === added)).toHaveLength(1);
+    });
+
+    it('Given 色を選んだ項とおまかせの項が混ざった式 / When 色ちがいで足す / Then 選んだ色・おまかせのダイスとも重ならない', () => {
+      const d = addColorVariant(draftOf([term(1, 6, 'ruby'), term(1, 4, 'auto'), term(1, 6, 'auto'), term(1, 8, 'auto')]), 0);
+      const added = d.spec.terms[1]?.color as string;
+      expect(dieColorsOf(d).filter((c) => c === added)).toHaveLength(1);
+      expect(added).not.toBe('ruby');
+    });
+
+    it('Given 覚えた色がおまかせのダイスと重なる / When 色ちがいで足す / Then 覚えた色は使わず、重ならない色を選ぶ', () => {
+      // 1D6 auto（ruby）+1D6 auto。差し込むと 3 個目が emerald になる。覚えた 2 番目は emerald
+      const d = addColorVariant(draftOf([term(1, 6, 'auto'), term(1, 6, 'auto')], 0, { 6: ['auto', 'emerald'] }), 0);
+      expect(d.spec.terms[1]?.color).not.toBe('emerald');
+      expect(new Set(dieColorsOf(d)).size).toBe(3);
+    });
+
+    it('Given 6 色が使われ ruby だけ 2 個 / When 色ちがいで足す / Then 色が尽きたので、いちばん使われていない色（同数なら DICE_COLORS の順で先）を選ぶ', () => {
+      const d = draftOf([term(2, 6, 'ruby'), ...(['sapphire', 'emerald', 'amethyst', 'amber', 'clear'] as const).map((c) => term(1, 6, c))]);
+      expect(nextVariantColor(d, 0)).toBe('sapphire');
+    });
+
+    it('Given 2D6 ruby / When 色をおまかせに戻す / Then その項だけ auto になる', () => {
+      const d = setTermColor(draftOf([term(2, 6, 'ruby'), term(1, 4, 'amber')]), 0, 'auto');
+      expect(colorsOf(d)).toEqual(['auto', 'amber']);
+    });
+
+    it('Given おまかせの 2D6 を振った / When rememberColors / Then おまかせも覚える（次に足した D6 もおまかせ）', () => {
+      const remembered = rememberColors({}, { terms: [term(2, 6, 'auto')], modifier: 0 });
+      expect(remembered[6]).toEqual(['auto']);
+      expect(colorsOf(addDie(emptyDraft(remembered), 6))).toEqual(['auto']);
+    });
   });
 });

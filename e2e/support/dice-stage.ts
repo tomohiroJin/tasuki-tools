@@ -23,8 +23,8 @@ export const FALLBACK_NOTE = {
   importFailed: '3D 表示を読み込めなかったため、数字だけで表示しています',
 } as const;
 
-/** 軽量版の切り替えのラベル */
-export const QUALITY_LABEL = '軽い表示にする';
+/** ダイスの見た目の選択のラベル */
+export const QUALITY_LABEL = 'ダイスの見た目';
 
 /** 舞台の根（3D を描いているときだけ在る）。 */
 export function stageRoot(page: Page): Locator {
@@ -195,7 +195,7 @@ export function numbersValues(page: Page): Locator {
   return numbersRegion(page).locator('.dice-card-value');
 }
 
-/** 軽量版の切り替え（3D を描いているときだけ在る）。 */
+/** ダイスの見た目の選択（`select`。ふつう・クリスタル・軽い。3D を描いているときだけ在る）。 */
 export function qualityToggle(page: Page): Locator {
   return page.getByLabel(QUALITY_LABEL, { exact: true });
 }
@@ -359,7 +359,7 @@ async function dumpStage(page: Page): Promise<readonly DumpedElement[]> {
 }
 
 /** 舞台の DOM に出てよい属性の名前。ここに無い属性（`data-value` など）が付いたら赤になる。 */
-const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine']);
+const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-quality']);
 
 /**
  * 他人が伏せた振りの 3D の舞台の DOM（属性と字）に、出目が出ていない。
@@ -376,6 +376,7 @@ export async function expectStageDomHidesValues(page: Page, owners: readonly str
     for (const [name, value] of Object.entries(el.attrs)) {
       expect(ALLOWED_ATTRIBUTES.has(name), `舞台の DOM に許可の無い属性 ${el.tag}[${name}=${value}]`).toBe(true);
       if (name === 'style') expect(value, `style は区画の位置だけ（${el.tag}）`).toMatch(/^left: [\d.]+px; top: [\d.]+px;$/);
+      if (name === 'data-quality') expect(value, `data-quality は見た目の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|lite)$/);
       if (name === 'aria-label') expect(labels.has(value), `aria-label が持ち主の名前でも数字の盤の名前でもない: ${value}`).toBe(true);
     }
     for (const text of el.texts) {

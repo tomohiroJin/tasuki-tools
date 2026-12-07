@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3999-*.patch
 # 復元: git apply -R scripts/mutations/m3999-*.patch
 diff --git a/apps/dice-web/src/storage/stage-quality.ts b/apps/dice-web/src/storage/stage-quality.ts
+index 78fba110..982afa59 100644
 --- a/apps/dice-web/src/storage/stage-quality.ts
 +++ b/apps/dice-web/src/storage/stage-quality.ts
-@@ -24,7 +24,7 @@
-   if (target === null) return DEFAULT_QUALITY;
-   const read = readVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, {});
+@@ -40,7 +40,7 @@ export function loadStageQuality(storage?: Storage | null): StageQuality {
+   const read = readVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, MIGRATIONS);
    if (read.kind !== 'ok') return DEFAULT_QUALITY;
--  return read.rawItems[0] === 'lite' ? 'lite' : DEFAULT_QUALITY;
-+  return (read.rawItems[0] as StageQuality | undefined) ?? DEFAULT_QUALITY;
+   const first = read.rawItems[0];
+-  return isQuality(first) ? first : DEFAULT_QUALITY;
++  return (first as StageQuality | undefined) ?? DEFAULT_QUALITY;
  }
  
- /** 書く。読めない保存（壊れている・別の版）・保存先が無い・書けないときは false（知らせない。品質の好みで、失っても困らない） */
+ /** 書く。読めない保存（壊れている・先の版）・保存先が無い・書けないときは false（知らせない。見た目の好みで、失っても困らない） */

@@ -3,7 +3,7 @@
  *
  * 数字は canvas の 2D で描く（画像ファイルも取得もしない。CSP を変えない）。
  * 地は**ダイスの色**（材質の色は白にして、この地が色を持つ）。字は象牙（`--ivory`）に濃い縁（`--coal`）。
- * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%）。幅が足りなければ縮める
+ * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 16%）。幅が足りなければ縮める
  * - 1 桁の 6 と 9 には下線（上下を取り違えないため）
  * - D4: 面の 3 つの角に、その角の頂点の数字を描く（角の外へ向けて字の上を向ける）
  */
@@ -43,6 +43,11 @@ export interface AtlasStyle {
   readonly outline: string;
   /** `font` の書体の並び（`--font-display` を実行時に読んだもの、または読み込めなかったときの代わり） */
   readonly fontFamily: string;
+  /**
+   * 札（透きとおったダイス用）。格子の地は塗らず（透明のまま。ダイスのガラスが見える）、下地の円も塗らない。
+   * 字は `ink`（象牙）で、周りに `outline`（暗い色）の濃い縁を付ける（試作と同じ。字と縁のコントラストで読ませる。`background` は使わない）。
+   */
+  readonly plate?: boolean;
 }
 
 /** 字の太さ（Fraunces 600） */
@@ -51,6 +56,8 @@ const FONT_WEIGHT = 600;
 const TEXT_RATIO = 0.62;
 /** 縁の太さ: 字の大きさに対する割合 */
 const OUTLINE_RATIO = 0.08;
+/** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
+const PLATE_OUTLINE_RATIO = 0.16;
 
 /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */
 export function atlasSize(kind: ShapeKind, cellPx: number): { readonly width: number; readonly height: number } {
@@ -66,7 +73,8 @@ function drawText(ctx: AtlasContext, text: string, underline: boolean, x: number
     size = (size * maxWidth) / width;
     ctx.font = `${FONT_WEIGHT} ${size}px ${style.fontFamily}`;
   }
-  ctx.lineWidth = Math.max(1, size * OUTLINE_RATIO);
+  const plate = style.plate === true;
+  ctx.lineWidth = Math.max(1, size * (plate ? PLATE_OUTLINE_RATIO : OUTLINE_RATIO));
   ctx.strokeStyle = style.outline;
   ctx.fillStyle = style.ink;
   ctx.strokeText(text, x, y);
@@ -118,8 +126,11 @@ export function drawAtlas(ctx: AtlasContext, kind: ShapeKind, texts: readonly Fa
   const cells = faceCells(kind);
   const { width, height } = atlasSize(kind, cellPx);
   const { cols } = atlasGrid(cells.length);
-  ctx.fillStyle = style.background;
-  ctx.fillRect(0, 0, width, height);
+  // 札のときは地を塗らない（透明のまま）。それ以外は、格子ぜんぶをダイスの色で塗る
+  if (style.plate !== true) {
+    ctx.fillStyle = style.background;
+    ctx.fillRect(0, 0, width, height);
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';

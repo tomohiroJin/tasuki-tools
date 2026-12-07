@@ -1,0 +1,10 @@
+diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+--- a/apps/dice-web/src/stage/stage-scene.ts
++++ b/apps/dice-web/src/stage/stage-scene.ts
+@@ -264,5 +264,5 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+         if (crystal) {
+           // 色ガラス（試作の移植）。面の群は [平らな面, 稜と角]。平らな面だけ映り込みを弱める。数字はガラスに貼らず、子の札に描く
+-          mesh = new Mesh(geometry, [bag.add(crystalMaterial(color.value, assets.envMap, CRYSTAL.flatShine)), bag.add(crystalMaterial(color.value, assets.envMap, 1))]);
++          mesh = new Mesh(geometry, [bag.add(crystalMaterial(color.value, assets.envMap, 1)), bag.add(crystalMaterial(color.value, assets.envMap, 1))]);
+           if (map !== null) {
+             // 札は平らな面にだけ重ね、稜と角の群は描かない。表の面だけ（裏の面の数字は描かない）。透過の先に写らない（透明な物）ので、最後に重なる

@@ -5,7 +5,9 @@
  * React と端末を読まない（読むのは `@tasuki/dice-core` だけ）。上限の値は `dice-core` の `limits.ts` が正本で、ここに写さない。
  */
 import {
+  AUTO_COLOR,
   DICE_COLORS,
+  assignDiceColors,
   MAX_MODIFIER_ABS,
   MAX_PHYSICAL_DICE,
   formatExpr,
@@ -16,10 +18,11 @@ import {
   type DiceSides,
   type RollSpec,
   type Term,
+  type TermColor,
 } from '@tasuki/dice-core';
 
-/** 面ごとに覚えた色の並び（その面の項の順。1〜6 色）。無い面は既定の順の色を使う */
-export type FaceColors = Readonly<Partial<Record<DiceSides, readonly DiceColor[]>>>;
+/** 面ごとに覚えた色の並び（その面の項の順。1〜6 色。おまかせも覚える）。無い面は既定（おまかせ）を使う */
+export type FaceColors = Readonly<Partial<Record<DiceSides, readonly TermColor[]>>>;
 
 /** 色の並びをこれより長く覚えない（`DICE_COLORS` の数） */
 export const MAX_REMEMBERED_COLORS = DICE_COLORS.length;
@@ -43,10 +46,8 @@ export function emptyDraft(faceColors: FaceColors, usedColors: FaceColors = {}):
 
 export const EMPTY_DRAFT: Draft = emptyDraft({});
 
-/** 既定の順の色。項の位置 i に `DICE_COLORS[i % 6]`（`parseNotation` の割り当てと同じ） */
-export function defaultColorAt(termIndex: number): DiceColor {
-  return DICE_COLORS[termIndex % DICE_COLORS.length] ?? 'ruby';
-}
+/** 項の既定の色。おまかせ（1 個ずつ色を変える。割り振りは `assignDiceColors`。`parseNotation` と同じ） */
+export const DEFAULT_TERM_COLOR: TermColor = AUTO_COLOR;
 
 export type AddBlock = 'too-many-dice';
 export type ModifierBlock = 'no-dice' | 'modifier-max' | 'modifier-min';
@@ -68,7 +69,7 @@ function blockOfAddingOne(draft: Draft, sides: DiceSides): AddBlock | null {
  * 項が減っても控えは削らない（控えのほうが長ければ後ろはそのまま）。前の控えは書き換えない。
  */
 function recordColors(used: FaceColors, terms: readonly Term[]): FaceColors {
-  const next: Partial<Record<DiceSides, readonly DiceColor[]>> = { ...used };
+  const next: Partial<Record<DiceSides, readonly TermColor[]>> = { ...used };
   const seen = new Map<DiceSides, number>();
   for (const t of terms) {
     const k = seen.get(t.sides) ?? 0;
@@ -110,7 +111,7 @@ export function addDie(draft: Draft, sides: DiceSides): Draft {
       terms.map((t, i) => (i === at ? { ...t, count: t.count + 1 } : t)),
     );
   }
-  const color = draft.faceColors[sides]?.[0] ?? defaultColorAt(terms.length);
+  const color = draft.faceColors[sides]?.[0] ?? DEFAULT_TERM_COLOR;
   return withTerms(draft, [...terms, { count: 1, sides, color }]);
 }
 
@@ -120,21 +121,37 @@ export function variantBlockOf(draft: Draft, termIndex: number): AddBlock | null
 }
 
 /**
- * 色ちがいで足す項の色。その面の項の数を k とし、覚えた並びの k 番目がまだ使っていない色ならそれ。
- * そうでなければ、その面でまだ使っていない色を `DICE_COLORS` の順で最初の 1 つ。使い切っていれば重複を許す。
+ * 色ちがいで足す項（項 `termIndex` のすぐ下に差し込む）の色。
+ * 候補は、その面の項の数を k とした覚えた並びの k 番目（具体的な色のとき）→ `DICE_COLORS` の順。
+ * 候補ごとに、**差し込んだ後の項の並び**へ `assignDiceColors` を当て（後ろにあるおまかせの項は通し番号が 1 つずれて色が変わる）、
+ * 足したダイスと同じ色のダイスがほかに 1 つも無い最初の候補を選ぶ。
+ * 色が尽きている（どの候補も、ほかのダイスと重なる）ときは、重なる数がいちばん少ない候補（同数なら候補の先のもの）。
  */
-export function nextVariantColor(draft: Draft, sides: DiceSides): DiceColor {
-  const used = draft.spec.terms.filter((t) => t.sides === sides).map((t) => t.color);
-  const remembered = draft.faceColors[sides]?.[used.length];
-  if (remembered !== undefined && !used.includes(remembered)) return remembered;
-  return DICE_COLORS.find((c) => !used.includes(c)) ?? DICE_COLORS[0];
+export function nextVariantColor(draft: Draft, termIndex: number): DiceColor {
+  const terms = draft.spec.terms;
+  const sides = terms[termIndex]?.sides;
+  const remembered = sides === undefined ? undefined : draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
+  // 色ちがいは具体的な色を足す（おまかせを足しても、ただ同じ項が増えるだけ）
+  const candidates: readonly DiceColor[] = remembered !== undefined && remembered !== AUTO_COLOR ? [remembered, ...DICE_COLORS] : DICE_COLORS;
+  let best: DiceColor = DICE_COLORS[0];
+  let bestOverlap = Number.POSITIVE_INFINITY;
+  for (const color of candidates) {
+    const trial = [...terms.slice(0, termIndex + 1), { count: 1, color }, ...terms.slice(termIndex + 1)];
+    const overlap = assignDiceColors(trial).filter((c) => c === color).length - 1;
+    if (overlap === 0) return color;
+    if (overlap < bestOverlap) {
+      best = color;
+      bestOverlap = overlap;
+    }
+  }
+  return best;
 }
 
 /** 項 termIndex と同じ面で、個数 1・色ちがいの項をすぐ下に足す。押せないときは同じ参照 */
 export function addColorVariant(draft: Draft, termIndex: number): Draft {
   const term = draft.spec.terms[termIndex];
   if (term === undefined || variantBlockOf(draft, termIndex) !== null) return draft;
-  const added: Term = { count: 1, sides: term.sides, color: nextVariantColor(draft, term.sides) };
+  const added: Term = { count: 1, sides: term.sides, color: nextVariantColor(draft, termIndex) };
   const terms = draft.spec.terms;
   return withTerms(draft, [...terms.slice(0, termIndex + 1), added, ...terms.slice(termIndex + 1)]);
 }
@@ -171,7 +188,7 @@ export function shiftModifier(draft: Draft, delta: 1 | -1): Draft {
 }
 
 /** その項の色だけを変える。覚えるのは振ったときなので `faceColors` は変えない */
-export function setTermColor(draft: Draft, termIndex: number, color: DiceColor): Draft {
+export function setTermColor(draft: Draft, termIndex: number, color: TermColor): Draft {
   if (draft.spec.terms[termIndex] === undefined) return draft;
   return withTerms(
     draft,
@@ -224,7 +241,7 @@ export function isRollable(draft: Draft): boolean {
  * 前の並びは書き換えない。
  */
 export function rememberColors(prev: FaceColors, spec: RollSpec): FaceColors {
-  const next: Partial<Record<DiceSides, readonly DiceColor[]>> = { ...prev };
+  const next: Partial<Record<DiceSides, readonly TermColor[]>> = { ...prev };
   const faces = new Set(spec.terms.map((t) => t.sides));
   for (const sides of faces) {
     next[sides] = spec.terms

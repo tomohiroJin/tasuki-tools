@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3838-*.patch
 # 復元: git apply -R scripts/mutations/m3838-*.patch
 diff --git a/packages/dice-core/src/spec.ts b/packages/dice-core/src/spec.ts
+index 132edb9f..a7985a67 100644
 --- a/packages/dice-core/src/spec.ts
 +++ b/packages/dice-core/src/spec.ts
-@@ -36,7 +36,7 @@
-     if (!(DICE_COLORS as readonly unknown[]).includes(t.color)) return fail("DICE_INVALID_COLOR");
+@@ -36,7 +36,7 @@ export function validateSpec(spec: RollSpec): Result<RollSpec, DiceError> {
+     if (!(TERM_COLORS as readonly unknown[]).includes(t.color)) return fail("DICE_INVALID_COLOR");
    }
-
+ 
 -  if (physicalCountOf(spec) > MAX_PHYSICAL_DICE) return fail("DICE_TOO_MANY");
 +  if (physicalCountOf(spec) >= MAX_PHYSICAL_DICE) return fail("DICE_TOO_MANY");
-
+ 
    const m = raw.modifier;
    if (typeof m !== "number" || !Number.isInteger(m) || Math.abs(m) > MAX_MODIFIER_ABS) {

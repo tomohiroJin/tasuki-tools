@@ -2,9 +2,19 @@
 import { vi } from 'vitest';
 import type { AtlasContext } from '../../src/stage/face-atlas';
 
-/** 描いた文字・下線・書体を記録する偽の 2D コンテキスト（幅は 1 字 10px） */
+/** 描いた文字・下線・書体・地の塗り・円・字の縁取り（色と太さ）を記録する偽の 2D コンテキスト（幅は 1 字 10px） */
 export function fakeContext() {
-  const log = { fillText: [] as string[], strokeText: [] as string[], lines: 0, fonts: [] as string[] };
+  const log = {
+    fillText: [] as string[],
+    strokeText: [] as string[],
+    /** 字の縁取り（`strokeText` を呼んだ時点の色と太さ。呼んだ順） */
+    strokeTexts: [] as { style: string; width: number }[],
+    /** 字（`fillText`）を塗った色 */
+    textFills: [] as string[],
+    lines: 0,
+    fonts: [] as string[],
+    fillRect: 0,
+  };
   const ctx: AtlasContext = {
     fillStyle: '',
     strokeStyle: '',
@@ -19,9 +29,15 @@ export function fakeContext() {
     set font(value: string) {
       log.fonts.push(value);
     },
-    fillRect: vi.fn(),
-    fillText: (text) => void log.fillText.push(text),
-    strokeText: (text) => void log.strokeText.push(text),
+    fillRect: () => void (log.fillRect += 1),
+    fillText: (text) => {
+      log.fillText.push(text);
+      log.textFills.push(String(ctx.fillStyle));
+    },
+    strokeText: (text) => {
+      log.strokeText.push(text);
+      log.strokeTexts.push({ style: String(ctx.strokeStyle), width: ctx.lineWidth });
+    },
     measureText: (text) => ({ width: text.length * 10 }),
     beginPath: vi.fn(),
     moveTo: vi.fn(),

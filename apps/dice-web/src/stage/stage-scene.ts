@@ -9,6 +9,7 @@
  */
 import type { DiceColor } from '@tasuki/dice-core';
 import {
+  ACESFilmicToneMapping,
   AmbientLight,
   BackSide,
   BoxGeometry,
@@ -23,10 +24,13 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
+  PointLight,
   Scene,
+  FrontSide,
   type BufferGeometry,
   type Material,
   type Texture,
+  type ToneMapping,
 } from 'three';
 import type { BoardSize } from './board';
 import { fitDistance, type SlotRect } from './camera-fit';
@@ -36,14 +40,14 @@ import { createResourceBag } from './resource-bag';
 import type { PhysicalDie } from './simulate';
 import type { ShapeKind } from './shapes';
 import type { TokenColor, StageTokens } from './stage-colors';
-import { BOARD, CAMERA, RECORD, RENDER } from './stage-params';
+import { BOARD, CAMERA, CRYSTAL, RECORD, RENDER } from './stage-params';
 
 /** ライトの強さ（物理の単位。環境の地図が主で、これは影と陰の向きを足す） */
 const LIGHT = { key: 2.4, ambient: 0.55, keyPosition: [4, 10, 6] as const, shadowSpan: 12 } as const;
 
-/** 材質の定数（色ではない数。クリスタル版・軽量版） */
+/** 材質の定数（色ではない数。ふつう・クリスタル・軽い） */
 const MATERIAL = {
-  crystal: { transmission: 0.4, roughness: 0.08, ior: 1.5, thickness: 0.8 },
+  standard: { transmission: 0.4, roughness: 0.08, ior: 1.5, thickness: 0.8 },
   lite: { roughness: 0.3, opacity: 0.9 },
   /** ダイスの下の暗い丸の半径と濃さ（軽量版） */
   blob: { radius: 0.62, opacity: 0.32 },
@@ -71,6 +75,36 @@ export function buildEnvironmentScene(): { readonly scene: Scene; readonly dispo
     scene.add(mesh);
   }
   return { scene, dispose: () => bag.disposeAll() };
+}
+
+/**
+ * クリスタルの環境の映り込み（試作の `buildStudio` の移植）。暗い大きな箱の中に、強く光る板を置く。
+ * 面ごとに鋭い光が入り、クリスタルのきらめきになる。`three/addons` の `RoomEnvironment` は読まず（ADR 0039 決定 4）、three の本体だけで組む
+ */
+export function buildCrystalEnvironmentScene(): { readonly scene: Scene; readonly dispose: () => void } {
+  const bag = createResourceBag();
+  const scene = new Scene();
+  const { room, panels, ring } = CRYSTAL.studio;
+  scene.add(new Mesh(bag.add(new BoxGeometry(room.size, room.size, room.size)), bag.add(new MeshBasicMaterial({ color: room.color, side: BackSide }))));
+  const addPanel = (width: number, height: number, position: readonly [number, number, number], color: number, power: number): void => {
+    const mesh = new Mesh(bag.add(new PlaneGeometry(width, height)), bag.add(new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), side: DoubleSide })));
+    mesh.position.set(...position);
+    mesh.lookAt(0, 0, 0);
+    scene.add(mesh);
+  };
+  for (const [width, height, position, color, power] of panels) addPanel(width, height, position, color, power);
+  for (let i = 0; i < ring.count; i += 1) {
+    const angle = (i / ring.count) * Math.PI * 2;
+    addPanel(ring.size, ring.size, [Math.cos(angle) * ring.radius, ring.baseHeight + (i % 3) * ring.heightStep, Math.sin(angle) * ring.radius], i % 2 === 1 ? ring.warm : ring.cool, ring.power);
+  }
+  return { scene, dispose: () => bag.disposeAll() };
+}
+
+/** 描画器へ当てる、見た目ごとのトーン補正（クリスタルだけ ACES。ふつう・軽いは前のまま補正なし） */
+export function applyLook(renderer: { toneMapping: ToneMapping; toneMappingExposure: number }, settings: RenderSettings): void {
+  if (!settings.crystal) return;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = CRYSTAL.toneMappingExposure;
 }
 
 /** 場面の外が持つもの（描画器の持ち物）。形・環境の地図・数字のテクスチャ */
@@ -111,9 +145,36 @@ export interface TrayScene {
   dispose(): void;
 }
 
+/**
+ * クリスタルの材質（試作の移植）。透過の描画で、ダイスの色は厚みで乗る色（`attenuationColor`）。裏の面も描く（`DoubleSide`）。
+ * `shine` は平らな面の鏡面反射・クリアコートの強さ（稜と角は 1。試作の「平らな面だけ弱める」マップと同じ効き）
+ */
+function crystalMaterial(color: number, envMap: Texture | null, shine: number): Material {
+  const m = CRYSTAL.material;
+  return new MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    transmission: m.transmission,
+    thickness: m.thickness,
+    ior: m.ior,
+    dispersion: m.dispersion,
+    roughness: m.roughness,
+    attenuationColor: new Color(color),
+    attenuationDistance: m.attenuationDistance,
+    clearcoat: m.clearcoat * shine,
+    clearcoatRoughness: m.clearcoatRoughness,
+    iridescence: m.iridescence,
+    iridescenceIOR: m.iridescenceIOR,
+    envMap,
+    envMapIntensity: m.envMapIntensity,
+    specularIntensity: m.specularIntensity * shine,
+    side: DoubleSide,
+  });
+}
+
 function diceMaterial(settings: RenderSettings, color: number, map: Texture | null, envMap: Texture | null, envMapIntensity: number): Material {
   if (settings.transmission) {
-    return new MeshPhysicalMaterial({ color, map, envMap, envMapIntensity, metalness: 0, ...MATERIAL.crystal });
+    return new MeshPhysicalMaterial({ color, map, envMap, envMapIntensity, metalness: 0, ...MATERIAL.standard });
   }
   return new MeshStandardMaterial({ color, map, envMap, envMapIntensity, metalness: 0, transparent: true, ...MATERIAL.lite });
 }
@@ -122,6 +183,8 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
   const bag = createResourceBag();
   const scene = new Scene();
   const camera = new PerspectiveCamera(CAMERA.fovDeg, 1, 0.1, 200);
+  // クリスタルは試作と同じく、環境の光を盤（床・縁）にも当てる（光の板が床を照らす。無いと床が沈んで暗い）。ふつう・軽いは前のまま
+  if (settings.crystal) scene.environment = assets.envMap;
 
   // 盤（床と 4 方の縁）
   const floor = new Mesh(
@@ -147,18 +210,34 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
     scene.add(wall);
   }
 
-  // ライト（白。色ではなく明るさだけ）
-  scene.add(bag.add(new AmbientLight(0xffffff, LIGHT.ambient)));
-  const key = bag.add(new DirectionalLight(0xffffff, LIGHT.key));
-  key.position.set(...LIGHT.keyPosition);
+  // ライト。ふつう・軽いは白（色ではなく明るさだけ）。クリスタルは試作の光（暖色のキーと、暖色・寒色の点光源。環境光なし）
+  const crystal = settings.crystal;
+  const light = CRYSTAL.light;
+  if (!crystal) scene.add(bag.add(new AmbientLight(0xffffff, LIGHT.ambient)));
+  const key = bag.add(crystal ? new DirectionalLight(light.key.color, light.key.intensity) : new DirectionalLight(0xffffff, LIGHT.key));
+  const [keyX, keyY, keyZ] = crystal ? light.key.position : LIGHT.keyPosition;
+  key.position.set(keyX, keyY, keyZ);
   if (settings.shadows) {
     key.castShadow = true;
     key.shadow.mapSize.set(RENDER.shadowMapSize, RENDER.shadowMapSize);
-    const span = LIGHT.shadowSpan;
-    Object.assign(key.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 40 });
+    if (crystal) {
+      const { bias, ...camera } = light.key.shadow;
+      Object.assign(key.shadow.camera, camera);
+      key.shadow.bias = bias;
+    } else {
+      const span = LIGHT.shadowSpan;
+      Object.assign(key.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 40 });
+    }
     key.shadow.camera.updateProjectionMatrix();
   }
   scene.add(key);
+  if (crystal) {
+    for (const spec of [light.warm, light.cool]) {
+      const point = bag.add(new PointLight(spec.color, spec.intensity, spec.distance));
+      point.position.set(spec.position[0], spec.position[1], spec.position[2]);
+      scene.add(point);
+    }
+  }
 
   const dice = new Group();
   scene.add(dice);
@@ -180,10 +259,26 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         // 数字は `labels` のときだけ貼る。`none`（伏せた札）は色だけで、どの面にも何も貼らない
         const texts = build.labels.kind === 'labels' ? build.labels.perDie[i] : undefined;
         const map = texts === undefined ? null : build.atlasFor(die.kind, texts, color);
-        // 数字の格子はダイスの色を地に持つので、貼る面の材質の色は白にする
-        const flat = bag.add(diceMaterial(settings, map === null ? color.value : 0xffffff, map, assets.envMap, RENDER.flatEnvIntensity));
-        const edge = bag.add(diceMaterial(settings, color.value, null, assets.envMap, RENDER.edgeEnvIntensity));
-        const mesh = new Mesh(assets.geometryFor(die.kind), [flat, edge]);
+        const geometry = assets.geometryFor(die.kind);
+        let mesh: Mesh;
+        if (crystal) {
+          // 色ガラス（試作の移植）。面の群は [平らな面, 稜と角]。平らな面だけ映り込みを弱める。数字はガラスに貼らず、子の札に描く
+          mesh = new Mesh(geometry, [bag.add(crystalMaterial(color.value, assets.envMap, CRYSTAL.flatShine)), bag.add(crystalMaterial(color.value, assets.envMap, 1))]);
+          if (map !== null) {
+            // 札は平らな面にだけ重ね、稜と角の群は描かない。表の面だけ（裏の面の数字は描かない）。透過の先に写らない（透明な物）ので、最後に重なる
+            const plate = new Mesh(geometry, [
+              bag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+              bag.add(new MeshBasicMaterial({ visible: false })),
+            ]);
+            plate.scale.setScalar(CRYSTAL.plateScale);
+            mesh.add(plate);
+          }
+        } else {
+          // 数字の格子はダイスの色を地に持つので、貼る面の材質の色は白にする
+          const flat = bag.add(diceMaterial(settings, map === null ? color.value : 0xffffff, map, assets.envMap, RENDER.flatEnvIntensity));
+          const edge = bag.add(diceMaterial(settings, color.value, null, assets.envMap, RENDER.edgeEnvIntensity));
+          mesh = new Mesh(geometry, [flat, edge]);
+        }
         mesh.castShadow = settings.shadows;
         dice.add(mesh);
         meshes.push(mesh);

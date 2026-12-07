@@ -53,7 +53,12 @@ export interface StageTray {
   readonly slot: StageSlot;
 }
 
-export type StageQuality = 'crystal' | 'lite';
+/**
+ * ダイスの見た目（3 つ）。`standard` は色のついた、ほとんど透けないダイス（既定）・`crystal` は透きとおったガラスのダイス（重い）・
+ * `lite` は透過も影の地図も使わない軽い表示。選びは端末に覚える（`storage/stage-quality.ts`）。
+ */
+export const STAGE_QUALITIES = ['standard', 'crystal', 'lite'] as const;
+export type StageQuality = (typeof STAGE_QUALITIES)[number];
 
 /**
  * 舞台の入力。`layout` は転がっている間に大きくなりうる（設計 §12.7）。

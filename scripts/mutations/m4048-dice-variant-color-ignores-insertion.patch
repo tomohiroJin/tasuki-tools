@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
+--- a/apps/dice-web/src/input/draft.ts
++++ b/apps/dice-web/src/input/draft.ts
+@@ -136,7 +136,7 @@ export function nextVariantColor(draft: Draft, termIndex: number): DiceColor {
+   let best: DiceColor = DICE_COLORS[0];
+   let bestOverlap = Number.POSITIVE_INFINITY;
+   for (const color of candidates) {
+-    const trial = [...terms.slice(0, termIndex + 1), { count: 1, color }, ...terms.slice(termIndex + 1)];
++    const trial = [...terms, { count: 1, color }];
+     const overlap = assignDiceColors(trial).filter((c) => c === color).length - 1;
+     if (overlap === 0) return color;
+     if (overlap < bestOverlap) {

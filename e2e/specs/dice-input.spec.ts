@@ -1,7 +1,7 @@
 /**
  * ダイスの入力（#725 の入力の PR）。**ボタンが主役で、記法は近道**。
  *
- * - `@core` — ボタンだけで色ちがいの 2 つの項を組んで振ると、両方のログに 2 つの色の名前が出ること。
+ * - `@core` — ボタンだけで色ちがいの 2 つの項を組んで振ると、両方のログに 3 つの色の名前（おまかせの 2 個とエメラルド）が出ること。
  *   **本番にダイスが入った後の `pnpm e2e:prod` が見る前提**（`dice.spec.ts` と同じ。タグは describe の題の先頭）。
  * - タグ無し — 記法との行き来・選ぶだけの組み合わせ・上限で押せなくなる理由・色の組み合わせの記憶・狭い幅の帯・押せる大きさ（`local` 専用）。
  *
@@ -35,7 +35,7 @@ const SETTLE_TIMEOUT_MS = 10_000;
  * @requirements #725 設計 §4.2・§4.9・§12.2（ボタンだけで色ちがいの項を組める）
  */
 test.describe('@core ダイスの入力はボタンだけで色ちがいの項を組んで振れる', () => {
-  test('Given 2 人が同じルーム / When 片方がボタンだけでルビーの 2D6 と、色ちがいで足したサファイアの 2D6 を組んで振る / Then 欄は 2D6+2D6 で、両方のログにルビーとサファイアの 2 つの色の名前が出る', async ({
+  test('Given 2 人が同じルーム / When 片方がボタンだけでおまかせの 2D6 と、色ちがいで足したエメラルドの 2D6 を組んで振る / Then 欄は 2D6+2D6 で、両方のログにルビー・サファイア・エメラルドの 3 つの色の名前が出る', async ({
     page,
     openPeer,
   }) => {
@@ -51,13 +51,65 @@ test.describe('@core ダイスの入力はボタンだけで色ちがいの項�
     await expect(notationInput(page)).toHaveValue('2D6+2D6');
     await rollButton(page).click();
 
-    // Then: 止まったら両方のログに、4 つのダイスと 2 つの色の名前が出る
+    // Then: 止まったら両方のログに、4 つのダイスと 3 つの色の名前が出る（おまかせの 2 個がルビーとサファイア・色ちがいの項はエメラルド）
     for (const viewer of [page, peer.page]) {
       await expect(logEntries(viewer).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
       await expect(logEntries(viewer).first().locator('.dice-entry-die')).toHaveCount(4);
       await expect(logRegion(viewer)).toContainText('ルビー');
       await expect(logRegion(viewer)).toContainText('サファイア');
+      await expect(logRegion(viewer)).toContainText('エメラルド');
     }
+  });
+});
+
+/**
+ * @requirements #725 設計 §12.11（既定は 1 個ずつ色を変える。色を選べばその項は全部その色）
+ */
+test.describe('ダイスの色は既定で 1 個ずつ変わり、選べばその項は全部その色になる', () => {
+  /** 振る前の札（「これから振るダイス」）の色の並び */
+  const tileColors = (page: Page): Promise<(string | null)[]> =>
+    page.locator('.dice-preview .dice-tile').evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('data-color')));
+
+  test('Given 3D6 を選ぶ / When 振る前の札を見て、振る / Then 札は 1 個ずつ違う色で、両方のログにルビー・サファイア・エメラルドが 1 個ずつ出る', async ({ page, openPeer }) => {
+    // Given
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('dice-input-b');
+    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+
+    // When: 色は選んでいない（「色はおまかせ」のまま）
+    await presetButton(page, '3D6').click();
+    await expect(termColorSelect(page, 1, '3D6')).toHaveValue('auto');
+    expect(await tileColors(page), '振る前から 1 個ずつ違う色').toEqual(['ruby', 'sapphire', 'emerald']);
+    await rollButton(page).click();
+
+    // Then
+    for (const viewer of [page, peer.page]) {
+      await expect(logEntries(viewer).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      const dice = logEntries(viewer).first().locator('.dice-entry-die');
+      await expect(dice).toHaveCount(3);
+      await expect(dice.nth(0)).toHaveAttribute('data-color', 'ruby');
+      await expect(dice.nth(1)).toHaveAttribute('data-color', 'sapphire');
+      await expect(dice.nth(2)).toHaveAttribute('data-color', 'emerald');
+    }
+  });
+
+  test('Given おまかせの 3D6 / When 色をアンバーにして振る / Then 札も振った 3 個も全部アンバー', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    await presetButton(page, '3D6').click();
+
+    // When
+    await termColorSelect(page, 1, '3D6').selectOption('amber');
+    expect(await tileColors(page)).toEqual(['amber', 'amber', 'amber']);
+    await rollButton(page).click();
+
+    // Then
+    await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(page).first().locator('.dice-entry-die[data-color="amber"]')).toHaveCount(3);
+
+    // 「色はおまかせ」に戻すと、また 1 個ずつ違う色になる
+    await termColorSelect(page, 1, '3D6').selectOption('auto');
+    expect(await tileColors(page)).toEqual(['ruby', 'sapphire', 'emerald']);
   });
 });
 
@@ -101,7 +153,7 @@ test.describe('ダイスの入力は記法・選ぶだけの組み合わせ・�
   test('Given ボタンで 2D6 と色ちがいの 2D6 を組み、並びで色をアンバーとエメラルドにして振った / When 開き直して、ボタンだけで同じ押し方をする / Then 並びはアンバーの 2D6 とエメラルドの 2D6', async ({
     page,
   }) => {
-    // Given: 既定の順（ルビー・サファイア）と違う色にして振る
+    // Given: おまかせ（1 個ずつ色を変える）でなく、色を選んで振る
     await createRoomAndOpenDice(page, NAME_A);
     await addDice(page, 6, 2);
     await termColorSelect(page, 1, '2D6').selectOption('amber');
@@ -126,7 +178,7 @@ test.describe('ダイスの入力は記法・選ぶだけの組み合わせ・�
     await expect(termColorSelect(page, 2, '2D6')).toHaveValue('emerald');
   });
 
-  test('Given 色ちがいの 2D6+2D6（ルビーとエメラルド） / When 欄を 2D6+2 まで消してから 2D6+2D6 まで 1 字ずつ打ち直す / Then 色はルビーとエメラルドのまま', async ({
+  test('Given 色ちがいの 2D6+2D6（おまかせとエメラルド） / When 欄を 2D6+2 まで消してから 2D6+2D6 まで 1 字ずつ打ち直す / Then 色はおまかせとエメラルドのまま', async ({
     page,
   }) => {
     // Given
@@ -143,7 +195,7 @@ test.describe('ダイスの入力は記法・選ぶだけの組み合わせ・�
 
     // Then
     await expect(notationInput(page)).toHaveValue('2D6+2D6');
-    await expect(termColorSelect(page, 1, '2D6')).toHaveValue('ruby');
+    await expect(termColorSelect(page, 1, '2D6')).toHaveValue('auto');
     await expect(termColorSelect(page, 2, '2D6')).toHaveValue('emerald');
   });
 });

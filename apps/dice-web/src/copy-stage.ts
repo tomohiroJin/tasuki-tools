@@ -5,9 +5,16 @@
  * 3D を出せない理由の文は、「応・描・絵」を足さず、今の言い回しのまま（足す字は実際に使う分だけ）。
  */
 
-/** 軽量版の切り替え（チェックボックス 1 つ） */
-export const QUALITY_LITE_LABEL = '軽い表示にする';
-export const QUALITY_LITE_HINT = '動きが重いときに。透明感と影を省きます';
+import type { StageQuality } from './stage/types';
+
+/** ダイスの見た目の選択（3 つ。`select`）。「ふつう」は前の既定の見た目・「クリスタル」は透きとおったダイス・「軽い」は前の軽い表示 */
+export const QUALITY_LABEL = 'ダイスの見た目';
+export const QUALITY_OPTION_LABELS: Readonly<Record<StageQuality, string>> = {
+  standard: 'ふつう',
+  crystal: 'クリスタル',
+  lite: '軽い',
+};
+export const QUALITY_HINT = '動きが重いときは「軽い」に。透明感と影を省きます';
 
 /**
  * 3D を出せず、数字だけの盤へ戻した理由（利用者に見せる一言）。

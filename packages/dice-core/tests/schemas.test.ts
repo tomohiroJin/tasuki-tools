@@ -61,6 +61,10 @@ describe("DiceCommandSchema", () => {
     expect(ok({ ...roll, terms: [{ ...term, sides: 100, color: "clear" }] })).toBe(true);
   });
 
+  it("color はおまかせ（auto）も取る", () => {
+    expect(ok({ ...roll, terms: [{ ...term, color: "auto" }] })).toBe(true);
+  });
+
   it("modifier は絶対値 MAX_MODIFIER_ABS までの整数", () => {
     for (const modifier of [MAX_MODIFIER_ABS + 1, -MAX_MODIFIER_ABS - 1, 0.5, "1", Number.NaN]) {
       expect(ok({ ...roll, modifier }), String(modifier)).toBe(false);
@@ -104,6 +108,10 @@ describe("DiceFrameSchema", () => {
 
   it("サーバーが足した項目は捨てない（非 strict）", () => {
     expect(v.safeParse(DiceFrameSchema, { ...frame(rollView), future: 1 }).success).toBe(true);
+  });
+
+  it("配られるダイスの色は具体的な色だけ（おまかせは来ない）", () => {
+    expect(v.safeParse(DiceFrameSchema, frame({ ...rollView, dice: [{ sides: 6, color: "auto" }] })).success).toBe(false);
   });
 
   it("型の違うフレームは拒む", () => {

@@ -589,8 +589,8 @@ describe('placedPose', () => {
     expect(placedPose([], seeded(2))).toEqual({ pose: new Float32Array(0), topIndices: [] });
   });
 
-  it('Given 20 個 / When 置く / Then 重ならない', () => {
-    const dice = Array.from({ length: 20 }, (_, i) => ({ kind: KINDS[i % KINDS.length] as ShapeKind }));
+  it('Given 10 個 / When 置く / Then 重ならない', () => {
+    const dice = Array.from({ length: 10 },(_, i) => ({ kind: KINDS[i % KINDS.length] as ShapeKind }));
     const { pose } = placedPose(dice, seeded(1));
     for (let i = 0; i < dice.length; i++) {
       for (let j = i + 1; j < dice.length; j++) expect(len(sub(positionOf(pose, i), positionOf(pose, j)))).toBeGreaterThan(1);

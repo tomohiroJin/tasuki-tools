@@ -5,14 +5,15 @@
  * 読むときは検証して捨て、書くときは振った面の項目だけを差し替えて、ほかの生の項目はそのまま残す
  * （別の版の画面が書いた項目を壊さない。`@tasuki/web-kit/device` の `versioned-list.ts` の契約）。
  */
-import { DICE_COLORS, DICE_SIDES, type DiceColor, type DiceSides, type RollSpec } from '@tasuki/dice-core';
+import { DICE_SIDES, TERM_COLORS, type DiceSides, type RollSpec, type TermColor } from '@tasuki/dice-core';
 import { MAX_REMEMBERED_COLORS, rememberColors, type FaceColors } from './draft';
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 const isSides = (x: unknown): x is DiceSides => DICE_SIDES.some((s) => s === x);
 
-const isColor = (x: unknown): x is DiceColor => DICE_COLORS.some((c) => c === x);
+/** 覚えた色の 1 つ。色の名前か、おまかせ（`auto`） */
+const isColor = (x: unknown): x is TermColor => TERM_COLORS.some((c) => c === x);
 
 /** 生の項目 1 つの面。面が `DICE_SIDES` の外・記録の形でないなら null（その面の項目ではない） */
 function sidesOf(raw: unknown): DiceSides | null {
@@ -21,7 +22,7 @@ function sidesOf(raw: unknown): DiceSides | null {
 
 /** 生の項目の列から、検証を通った色の並びを取り出す。知らない面・知らない色は捨て、並びが空になった面は無いものとし、7 色目からは捨てる */
 export function faceColorsFromItems(rawItems: readonly unknown[]): FaceColors {
-  const result: Partial<Record<DiceSides, readonly DiceColor[]>> = {};
+  const result: Partial<Record<DiceSides, readonly TermColor[]>> = {};
   for (const raw of rawItems) {
     const sides = sidesOf(raw);
     if (sides === null || !isRecord(raw) || !Array.isArray(raw.colors)) continue;

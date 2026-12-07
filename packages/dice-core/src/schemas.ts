@@ -8,12 +8,13 @@
 import * as v from "valibot";
 import { DICE_DOMAIN_ERROR_CODES } from "./errors.js";
 import { MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_ROLL_ID_LENGTH, MAX_TERMS } from "./limits.js";
-import { DICE_COLORS, DICE_SIDES } from "./types.js";
+import { DICE_COLORS, DICE_SIDES, TERM_COLORS } from "./types.js";
 
 const termSchema = v.strictObject({
   count: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_PHYSICAL_DICE)),
   sides: v.picklist(DICE_SIDES),
-  color: v.picklist(DICE_COLORS),
+  /** 色の名前か、おまかせ（`auto`）。受けるコマンドだけがおまかせを取る（配られるダイスは具体的な色） */
+  color: v.picklist(TERM_COLORS),
 });
 
 /** 項の並び。**要素を調べる前に長さで落とす**（巨大な配列を走査させない） */

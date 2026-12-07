@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3923-*.patch
 # 復元: git apply -R scripts/mutations/m3923-*.patch
 diff --git a/apps/dice-web/src/input/face-color-items.ts b/apps/dice-web/src/input/face-color-items.ts
+index 4dbf3dd9..fd164e01 100644
 --- a/apps/dice-web/src/input/face-color-items.ts
 +++ b/apps/dice-web/src/input/face-color-items.ts
-@@ -12,7 +12,7 @@
-
+@@ -13,7 +13,7 @@ const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
  const isSides = (x: unknown): x is DiceSides => DICE_SIDES.some((s) => s === x);
-
--const isColor = (x: unknown): x is DiceColor => DICE_COLORS.some((c) => c === x);
-+const isColor = (x: unknown): x is DiceColor => typeof x === 'string';
-
+ 
+ /** 覚えた色の 1 つ。色の名前か、おまかせ（`auto`） */
+-const isColor = (x: unknown): x is TermColor => TERM_COLORS.some((c) => c === x);
++const isColor = (x: unknown): x is TermColor => typeof x === 'string';
+ 
  /** 生の項目 1 つの面。面が `DICE_SIDES` の外・記録の形でないなら null（その面の項目ではない） */
  function sidesOf(raw: unknown): DiceSides | null {

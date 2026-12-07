@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3922-*.patch
 # 復元: git apply -R scripts/mutations/m3922-*.patch
 diff --git a/apps/dice-web/src/input/face-color-items.ts b/apps/dice-web/src/input/face-color-items.ts
+index 4dbf3dd9..5ac19c89 100644
 --- a/apps/dice-web/src/input/face-color-items.ts
 +++ b/apps/dice-web/src/input/face-color-items.ts
-@@ -10,7 +10,7 @@
-
+@@ -10,7 +10,7 @@ import { MAX_REMEMBERED_COLORS, rememberColors, type FaceColors } from './draft'
+ 
  const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-
+ 
 -const isSides = (x: unknown): x is DiceSides => DICE_SIDES.some((s) => s === x);
 +const isSides = (x: unknown): x is DiceSides => typeof x === 'number';
-
- const isColor = (x: unknown): x is DiceColor => DICE_COLORS.some((c) => c === x);
-
+ 
+ /** 覚えた色の 1 つ。色の名前か、おまかせ（`auto`） */
+ const isColor = (x: unknown): x is TermColor => TERM_COLORS.some((c) => c === x);

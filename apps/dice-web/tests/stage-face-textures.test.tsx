@@ -175,6 +175,25 @@ describe('createFaceTextureStore', () => {
     },
   );
 
+  it('Given クリスタル（札）で、palette.css の全部の宝石の色 / When 数字を描く / Then 字は象牙・縁は暗い色の濃い縁取り（コントラスト比 4.5 以上）で、地も下地の円も塗らない', () => {
+    const ivory = paletteValue('--ivory');
+    const coal = paletteValue('--coal');
+    // 字（象牙）と縁（暗い色）の組はダイスの色に依らない。色のループの外で 1 度だけ見る
+    expect(contrastRatio(ivory, coal)).toBeGreaterThanOrEqual(4.5);
+    for (const name of DICE_COLORS) {
+      const value = paletteValue(DIE_COLOR_TOKENS[name]);
+      const { ctx, log } = fakeContext();
+      const store = createFaceTextureStore({ ...deps(ctx), plate: true });
+      store.atlasFor('d6', texts(['1', '2', '3', '4', '5', '6']), { css: '#' + value.toString(16).padStart(6, '0'), value });
+      expect(log.fillRect, name + ' の地は塗らない（透明）').toBe(0);
+      // ダイスの色（ガラス越しの色）に関わらず、字は象牙で固定する（地の色に合わせて字の明暗を変えない）
+      expect(new Set(log.textFills.map((c) => parseTokenColor(c))), name + ' の字は象牙').toEqual(new Set([ivory]));
+      // 縁取りは試作と同じく、字ごとに 1 回の濃い縁（不透明な `--coal`）。にじみは描かない
+      expect(log.strokeTexts, name + ' の縁取りは字ごとに 1 回').toHaveLength(6);
+      for (const s of log.strokeTexts) expect(parseTokenColor(s.style), name + ' の濃い縁').toBe(coal);
+    }
+  });
+
   it('Given 2D の描画面が作れない / When 引く / Then 投げる（親が数字の盤へ戻す）', () => {
     const store = createFaceTextureStore(deps(null));
     expect(() => store.atlasFor('d6', texts(['1', '2', '3', '4', '5', '6']), COLOR)).toThrow();
@@ -205,6 +224,35 @@ describe('drawAtlas', () => {
     expect(log.fillText).toHaveLength(12);
     // どの面にも、自分の向かいの頂点の字は無い（面 i は頂点 i の向かい）ので、4 つの字がそれぞれ 3 回
     for (const label of ['1', '2', '3', '4']) expect(log.fillText.filter((t) => t === label)).toHaveLength(3);
+  });
+
+  it('Given 札の指定なし / When 描く / Then 地を 1 度塗り、札の円は描かない（ふつう・軽いは今までどおり）', () => {
+    const { ctx, log } = fakeContext();
+    drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, STYLE);
+    expect(log.fillRect).toBe(1);
+  });
+
+  it('Given 札を指定 / When 描く / Then 地も下地の円も塗らず、字ごとに「濃い縁 → 象牙の字」の順で描く（D4 は 12 個）', () => {
+    const { ctx, log } = fakeContext();
+    drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, { ...STYLE, plate: true });
+    expect(log.fillRect).toBe(0);
+    expect(log.fillText).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(log.strokeText).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(log.textFills.every((c) => c === STYLE.ink)).toBe(true);
+    const d4 = fakeContext();
+    drawAtlas(d4.ctx, 'd4', texts(['1', '2', '3', '4']), 128, { ...STYLE, plate: true });
+    expect(d4.log.fillText).toHaveLength(12);
+    expect(d4.log.strokeText).toHaveLength(12);
+  });
+
+  it('Given 札の縁取り / When 太さを見る / Then 濃い縁は字の大きさの 14% 以上で、面の内接円に収まる大きさ', () => {
+    const { ctx, log } = fakeContext();
+    drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, { ...STYLE, plate: true });
+    const sizes = log.fonts.map((f) => Number(/(\d+(?:\.\d+)?)px/.exec(f)?.[1]));
+    log.strokeTexts.forEach((s, i) => {
+      expect(s.width).toBeGreaterThanOrEqual((sizes[i] as number) * 0.14);
+      expect(s.width).toBeLessThan(64);
+    });
   });
 
   it('Given 幅が足りない長い字 / When 描く / Then 字の大きさを縮めて収める', () => {

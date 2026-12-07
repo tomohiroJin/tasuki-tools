@@ -5,7 +5,7 @@
 import { err, ok, type Result } from "neverthrow";
 import type { DiceError } from "./errors.js";
 import { MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_TERMS } from "./limits.js";
-import { DICE_COLORS, DICE_SIDES, type RollSpec } from "./types.js";
+import { AUTO_COLOR, DICE_COLORS, DICE_SIDES, TERM_COLORS, type DiceColor, type RollSpec, type Term } from "./types.js";
 
 const fail = (code: DiceError["code"]): Result<RollSpec, DiceError> => err({ code });
 
@@ -33,7 +33,7 @@ export function validateSpec(spec: RollSpec): Result<RollSpec, DiceError> {
       return fail("DICE_EMPTY");
     }
     if (!(DICE_SIDES as readonly unknown[]).includes(t.sides)) return fail("DICE_INVALID_SIDES");
-    if (!(DICE_COLORS as readonly unknown[]).includes(t.color)) return fail("DICE_INVALID_COLOR");
+    if (!(TERM_COLORS as readonly unknown[]).includes(t.color)) return fail("DICE_INVALID_COLOR");
   }
 
   if (physicalCountOf(spec) > MAX_PHYSICAL_DICE) return fail("DICE_TOO_MANY");
@@ -43,6 +43,21 @@ export function validateSpec(spec: RollSpec): Result<RollSpec, DiceError> {
     return fail("DICE_INVALID_MODIFIER");
   }
   return ok(spec);
+}
+
+/**
+ * ダイス 1 個ずつの色（項の順に展開。D100 は 1 個）。**サーバーと画面が同じ割り振りを使う**。
+ * 色を選んだ項のダイスはその色のまま。おまかせ（`auto`）の項のダイスは、振りの中の通し番号 i に `DICE_COLORS[i % 色の数]` を当てる。
+ * 通し番号は選んだ色の項のダイスも数える（飛ばさない）ので、色を選び直しても、ほかの項の色は動かない。
+ */
+export function assignDiceColors(terms: readonly Pick<Term, "count" | "color">[]): DiceColor[] {
+  const colors: DiceColor[] = [];
+  for (const t of terms) {
+    for (let i = 0; i < t.count; i++) {
+      colors.push(t.color === AUTO_COLOR ? (DICE_COLORS[colors.length % DICE_COLORS.length] ?? "ruby") : t.color);
+    }
+  }
+  return colors;
 }
 
 /** `2D6+1D4+2` の形に書く。修正値 0 は書かず、色は出さない。 */

@@ -11,12 +11,11 @@
 diff --git a/apps/dice-web/src/input/draft.ts b/apps/dice-web/src/input/draft.ts
 --- a/apps/dice-web/src/input/draft.ts
 +++ b/apps/dice-web/src/input/draft.ts
-@@ -99,7 +99,7 @@
-  */
- export function nextVariantColor(draft: Draft, sides: DiceSides): DiceColor {
-   const used = draft.spec.terms.filter((t) => t.sides === sides).map((t) => t.color);
--  const remembered = draft.faceColors[sides]?.[used.length];
-+  const remembered = draft.faceColors[sides]?.[0];
-   if (remembered !== undefined && !used.includes(remembered)) return remembered;
-   return DICE_COLORS.find((c) => !used.includes(c)) ?? DICE_COLORS[0];
- }
+@@ -131,6 +131,6 @@ export function nextVariantColor(draft: Draft, termIndex: number): DiceColor {
+   const terms = draft.spec.terms;
+   const sides = terms[termIndex]?.sides;
+-  const remembered = sides === undefined ? undefined : draft.faceColors[sides]?.[terms.filter((t) => t.sides === sides).length];
++  const remembered = sides === undefined ? undefined : draft.faceColors[sides]?.[0];
+   // 色ちがいは具体的な色を足す（おまかせを足しても、ただ同じ項が増えるだけ）
+   const candidates: readonly DiceColor[] = remembered !== undefined && remembered !== AUTO_COLOR ? [remembered, ...DICE_COLORS] : DICE_COLORS;
+   let best: DiceColor = DICE_COLORS[0];

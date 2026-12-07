@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+--- a/apps/dice-web/src/stage/stage-scene.ts
++++ b/apps/dice-web/src/stage/stage-scene.ts
+@@ -154,7 +154,7 @@ function crystalMaterial(color: number, envMap: Texture | null, shine: number): Material {
+   return new MeshPhysicalMaterial({
+     color: 0xffffff,
+     metalness: 0,
+-    transmission: m.transmission,
++    transmission: 0,
+     thickness: m.thickness,
+     ior: m.ior,
+     dispersion: m.dispersion,

@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/use-dice-renderer.ts b/apps/dice-web/src/stage/use-dice-renderer.ts
+--- a/apps/dice-web/src/stage/use-dice-renderer.ts
++++ b/apps/dice-web/src/stage/use-dice-renderer.ts
+@@ -33,7 +33,7 @@
+ /** 環境の映り込みの地図（箱と明るい面だけの場面を変換する。外のファイルを読まない） */
+ function createEnvironmentMap(renderer: WebGLRenderer, settings: RenderSettings): WebGLCubeRenderTarget {
+   // クリスタルは試作の「映り込みの素」（ぼかさず、鋭い光の板をそのまま映す）。ふつう・軽いは前のまま
+-  const environment = settings.crystal ? buildCrystalEnvironmentScene() : buildEnvironmentScene();
++  const environment = !settings.crystal ? buildCrystalEnvironmentScene() : buildEnvironmentScene();
+   const pmrem = new PMREMGenerator(renderer);
+   try {
+     return pmrem.fromScene(environment.scene, settings.crystal ? 0 : 0.04);
