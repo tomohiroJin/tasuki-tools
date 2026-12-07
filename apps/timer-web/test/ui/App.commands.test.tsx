@@ -65,6 +65,7 @@ const ARGS: Record<string, unknown[]> = {
   onDriverResume: ["p-2"],
   onDriverAssign: ["p-2"],
   onAddProxy: ["代理さん"],
+  onExtend: ["p-2"],
 };
 
 vi.mock("../../src/ui/Lobby.js", () => ({ Lobby: propHarness("lobby") }));
@@ -162,6 +163,7 @@ const SESSION_CASES: Array<[string, Record<string, unknown>]> = [
   ["onRemoveParticipant", { command: "participant.remove", participantId: "p-2" }],
   ["onMoveRotation", { command: "member.move", fromIndex: 0, toIndex: 1 }],
   ["onShuffle", { command: "member.shuffle" }],
+  ["onExtend", { command: "session.extend", driverId: "p-2" }],
 ];
 
 describe("App が子画面へ渡すコールバックと WS コマンドの対応（ロビー）", () => {

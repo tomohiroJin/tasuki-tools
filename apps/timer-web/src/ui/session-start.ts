@@ -17,16 +17,20 @@
  * ## 時計が走っているかだけでは足りない（レビュー ①）
  *
  * 完了時に時計が走っているとは限らない。`session.complete` は一時停止中でも休憩中でも
- * 通る（`decide.ts` に抑止は無い）ので、**「一時停止 → 完成」なら `running: false` かつ
- * `isPaused: true` のまま**ロビーへ戻る。ここを `clock.running` だけで判定すると
+ * 通る（`decide.ts` に抑止は無い）。完了・中断は時計を止めて**一時停止も解く**（`evolveSessionEnded`・#742。
+ * 残すと、止まった時計が「一時停止」に見えて、終わったあとの `session.extend` が通る）ので、
+ * 「一時停止 → 完成」でも完了後は `running: false` かつ `isPaused: false` になる。
+ * 前のセッションの形跡は、**止めた時計の残り・稼働の累計（`accumulatedElapsedMs > 0`）・
+ * `currentIndex`・`totalSwitches`・`driverCounts`** に残る。ここを `clock.running` だけで判定すると
  * `"start"` に落ち、
  *
  * 1. 前セッションの残り時間から始まり
- * 2. ドライバーの順と担当回数を引きずり
- * 3. **`running: true` かつ `isPaused: true`** になる
+ * 2. ドライバーの順と担当回数を引きずる
  *
- * 3 は `evolveBreakEnded` が「表示は停止中なのに裏で進む矛盾」として明示的に避けている
- * 状態そのもので、画面は再開ボタンを描きながら時計だけ進む。
+ * （`SessionStarted` は残り・順・回数を畳まない）。`session.isPaused` を見る項は、いまの完了では
+ * 立たないが、下の「迷ったら `"reset"` へ倒す」ため広い側に残してある（一時停止のまま `"start"` を送ると
+ * `running: true` かつ `isPaused: true` という、`evolveBreakEnded` が明示的に避けている
+ * 「表示は停止中なのに裏で進む」状態になる）。
  *
  * ## 迷ったら `"reset"` へ倒す
  *

@@ -1,0 +1,14 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+index a824d14d..45c85c4e 100644
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -36,9 +36,6 @@ export function decideExtend(driverId: string, agg: Aggregate, now: number): Res
+   const { session, clock } = agg;
+   if (session.rotation.length === 0) return err({ type: "EmptyRotation" });
+   // 開始前・完成のあと（時計が止まり、一時停止でもない）には足す時計が無い
+-  if (!clock.running && !session.isPaused) {
+-    return err({ type: "PhaseConflict", currentPhase: "stopped", requiredPhase: "session" });
+-  }
+   const { policy, usedThisTurn } = session.extension;
+   if (!allowsExtend(policy)) return err({ type: "ExtensionNotAllowed" });
+   if (driverId !== currentDriverId(agg)) return err({ type: "ExtensionTurnChanged" });

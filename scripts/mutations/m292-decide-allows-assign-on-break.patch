@@ -8,15 +8,15 @@
 #
 # #402。休憩中に担当の指定で時計が走り出す。
 diff --git a/packages/timer-core/src/decide.ts b/packages/timer-core/src/decide.ts
-index b26bba22..a324deae 100644
+index d3bff2d1..c1e460de 100644
 --- a/packages/timer-core/src/decide.ts
 +++ b/packages/timer-core/src/decide.ts
-@@ -69,7 +69,7 @@ export function decide(
+@@ -85,7 +85,7 @@ export function decide(
    // 空の輪の判定（decideSessionAct）より先に来るので、空の輪で休憩中なら OnBreak が先に返る。
    if (
      isOnBreak(agg.session) &&
--    (cmd.command === "session.act" || cmd.command === "driver.assign" || cmd.command === "break.start")
-+    (cmd.command === "session.act" || cmd.command === "break.start")
+-    (cmd.command === "session.act" || cmd.command === "driver.assign" || cmd.command === "break.start" || cmd.command === "session.extend")
++    (cmd.command === "session.act" || cmd.command === "break.start" || cmd.command === "session.extend")
    ) {
      return err({ type: "OnBreak" });
    }

@@ -74,6 +74,13 @@ const TRANSLATIONS: Record<RoomScopedCommand["command"], readonly Case[]> = {
       expected: { command: "handoff.note.set", text: "次はテストから" },
     },
   ],
+  // 足す番の運転者の識別子をそのまま渡す（#742）
+  "session.extend": [
+    {
+      input: { command: "session.extend", driverId: "p_alice" },
+      expected: { command: "session.extend", driverId: "p_alice" },
+    },
+  ],
   "break.start": [{ input: { command: "break.start" }, expected: { command: "break.start" } }],
   "break.end": [{ input: { command: "break.end" }, expected: { command: "break.end" } }],
   "participant.addProxy": [

@@ -5,7 +5,13 @@
  * いまの記録は `topicTitle`（null 可）を持つ。**`topicTitle` の有無で見分ける** ——
  * null を「無い」と取り違えると、お題なしの新しい記録を旧い記録として読んでしまう。
  */
-import type { CompletionRecord } from "@tasuki/timer-core";
+import {
+  EXTENSION_KINDS,
+  EXTENSION_MINUTES,
+  EXTENSION_PER_TURN,
+  type CompletionRecord,
+  type ExtensionRecord,
+} from "@tasuki/timer-core";
 
 export function normalizeStoredRecord(raw: unknown): CompletionRecord | null {
   if (typeof raw !== "object" || raw === null) return null;
@@ -30,7 +36,39 @@ export function normalizeStoredRecord(raw: unknown): CompletionRecord | null {
     completedAt: r.completedAt,
     ...(isNumberArray(r.driverCounts) ? { driverCounts: [...r.driverCounts] } : {}),
     ...(typeof r.rounds === "number" ? { rounds: r.rounds } : {}),
+    ...extensionFrom(r.extension, r.members.length),
   };
+}
+
+/**
+ * 記録の時間切れのルール（#742）を、知っている項目だけで読む。無い・形が合わないときは項目ごと外す
+ * （**記録は残す**。`counts` の長さが `members` と違うと別人の回数が並ぶので、そのときも `extension` だけを落とす）。
+ */
+function extensionFrom(raw: unknown, memberCount: number): { extension?: ExtensionRecord } {
+  if (typeof raw !== "object" || raw === null) return {};
+  const e = raw as Record<string, unknown>;
+  const p = e.policy;
+  if (typeof p !== "object" || p === null) return {};
+  const policy = p as Record<string, unknown>;
+  const kind = (EXTENSION_KINDS as readonly unknown[]).includes(policy.kind) ? (policy.kind as ExtensionRecord["policy"]["kind"]) : null;
+  if (kind === null) return {};
+  if (!(EXTENSION_MINUTES as readonly unknown[]).includes(policy.minutes)) return {};
+  if (!(EXTENSION_PER_TURN as readonly unknown[]).includes(policy.perTurn)) return {};
+  if (!isNumberArray(e.counts) || e.counts.length !== memberCount || e.counts.some((n) => !(n >= 0))) return {};
+  if (!isNonNegative(e.totalCount) || !isNonNegative(e.totalSeconds) || !isNonNegative(e.overtimeSeconds)) return {};
+  return {
+    extension: {
+      policy: { kind, minutes: policy.minutes as number, perTurn: policy.perTurn as number },
+      counts: [...e.counts],
+      totalCount: e.totalCount,
+      totalSeconds: e.totalSeconds,
+      overtimeSeconds: e.overtimeSeconds,
+    },
+  };
+}
+
+function isNonNegative(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 /**

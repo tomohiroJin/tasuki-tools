@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index 65e75e24..59d1e2bf 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -125,7 +125,7 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
+       // config（表示名の一覧）からは復元できず、現在の並びをそのまま引き継ぐ（D6b）。
+       // 間隔は集約の秒をそのまま使う（設定の真実源は `TimerState.config` であって集約ではない）。
+       // 時間切れのルール（#742）は設定なので、リセットで既定へ戻さない（回数・積み上げは空に戻る）。
+-      const fresh = initialAggregateInSeconds(agg.clock.intervalSeconds, agg.session.rotation, agg.session.extension.policy);
++      const fresh = initialAggregateInSeconds(agg.clock.intervalSeconds, agg.session.rotation);
+       // 交代先の決め方は設定なので、リセットで輪の順へ戻さない（#660）。先頭の運転者から周を始め直す。
+       // 袋は decide が作ってイベントに載せる。載っていなければ、引く順は今のままにする。
+       const random = agg.session.randomRotation;

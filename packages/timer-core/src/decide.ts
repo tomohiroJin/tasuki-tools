@@ -20,6 +20,8 @@ import {
   sessionHasStarted,
 } from "./aggregate.js";
 import { driverSwitchedEvent } from "./driver-switch.js";
+import { allowsRestart } from "./extension.js";
+import { decideExtend } from "./extension-turn.js";
 import type { DomainEvent } from "./events.js";
 import type { DomainError } from "./errors.js";
 
@@ -65,7 +67,9 @@ type DecideCommand =
   | { command: "participant.rename"; participantId: string; displayName: string }
   | { command: "driver.skip"; participantId: string }
   | { command: "driver.resume"; participantId: string }
-  | { command: "driver.assign"; index: number };
+  | { command: "driver.assign"; index: number }
+  // 時間を足す（#742）。driverId は足す番の運転者（行き違いで次の人の番を延ばさないため）。
+  | { command: "session.extend"; driverId: string };
 
 /**
  * コマンドを受け取り、DomainEvent[] または DomainError を返す純粋関数
@@ -82,7 +86,7 @@ export function decide(
   // 空の輪の判定（decideSessionAct）より先に来るので、空の輪で休憩中なら OnBreak が先に返る。
   if (
     isOnBreak(agg.session) &&
-    (cmd.command === "session.act" || cmd.command === "driver.assign" || cmd.command === "break.start")
+    (cmd.command === "session.act" || cmd.command === "driver.assign" || cmd.command === "break.start" || cmd.command === "session.extend")
   ) {
     return err({ type: "OnBreak" });
   }
@@ -161,6 +165,9 @@ export function decide(
 
     case "driver.assign":
       return decideDriverAssign(cmd.index, agg, now);
+
+    case "session.extend":
+      return decideExtend(cmd.driverId, agg, now);
   }
 }
 
@@ -272,6 +279,8 @@ function decideSessionAct(
       return ok([{ type: "SessionResumed", now }]);
 
     case "RESTART":
+      // 時間切れのルール（#742）。足さない・回数を決めて足すでは、時間リセットで持ち時間を戻させない。
+      if (!allowsRestart(session.extension.policy)) return err({ type: "RestartNotAllowed" });
       // 現ドライバーのまま持ち時間をやり直す（Issue #14）。走行中・一時停止中・停止中の
       // いずれでも「満タンで走り出す」は一貫して意味を持つためガードを置かない
       // （一時停止中の実行で走行再開する＝受け入れ基準。RESUME も未開始状態を受理する）。
@@ -501,6 +510,7 @@ function decideConfigSet(
     ...(partial.break !== undefined && { break: partial.break }),
     ...(partial.assertiveSwitch !== undefined && { assertiveSwitch: partial.assertiveSwitch }),
     ...(partial.rotationMode !== undefined && { rotationMode: partial.rotationMode }),
+    ...(partial.extension !== undefined && { extension: partial.extension }),
   };
 
   return ok([{ type: "ConfigSet", config: validatedPartial, ...(randomRotation !== undefined && { randomRotation }), now }]);

@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/extension-view.ts b/apps/timer-web/src/ui/extension-view.ts
+index 589fe1aa..23e70c5f 100644
+--- a/apps/timer-web/src/ui/extension-view.ts
++++ b/apps/timer-web/src/ui/extension-view.ts
+@@ -44,7 +44,7 @@ export interface ExtendOffer {
+ /** 足す操作を出すか。残りが 60 秒を切り、許すルールで、この番の回数を使い切っていないときだけ出す */
+ export function extendOffer({ supported, policy, secondsLeft, usedThisTurn }: ExtendOfferInput): ExtendOffer {
+   const left = extendsLeftThisTurn({ policy, usedThisTurn });
+-  const allowed = supported && allowsExtend(policy);
++  const allowed = supported;
+   return {
+     visible: allowed && left > 0 && secondsLeft < EXTEND_WINDOW_SECONDS,
+     exhausted: allowed && left <= 0,

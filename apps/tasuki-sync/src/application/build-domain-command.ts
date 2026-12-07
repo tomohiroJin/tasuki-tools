@@ -84,6 +84,9 @@ export function buildDomainCommand(cmd: RoomScopedCommand) {
     case "driver.assign":
       // index は handleRoomCommand が participantId から解決して埋める（-1 はプレースホルダ）。
       return { command: "driver.assign" as const, index: -1 };
+    case "session.extend":
+      // 時間を足す（#742）。足す番の運転者は wire の driverId をそのまま渡し、decide が現運転者と照らす。
+      return { command: "session.extend" as const, driverId: cmd.driverId };
     case "break.start":
       return { command: "break.start" as const };
     case "break.end":

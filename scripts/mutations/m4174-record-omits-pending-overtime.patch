@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+index 54d228c6..f7a223c1 100644
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -146,7 +146,7 @@ export function extensionRecordOf(
+ ): ExtensionRecord {
+   const { policy, tally } = extension;
+   const settled = tally.reduce((sum, t) => sum + t.overtimeSeconds, 0);
+-  const pending = policy.kind === "wait" ? overtimeSeconds(clock, now) : 0;
++  const pending = 0;
+   return {
+     policy,
+     counts: memberIds.map((id) => tally.find((t) => t.id === id)?.count ?? 0),

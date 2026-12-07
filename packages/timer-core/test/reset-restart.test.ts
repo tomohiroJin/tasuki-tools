@@ -7,6 +7,7 @@
 
 import { describe, it, expect } from "vitest";
 import { evolve } from "../src/evolve.js";
+import { DEFAULT_EXTENSION_POLICY } from "../src/extension.js";
 import { INITIAL_BREAK_STATE, secondsLeft } from "../src/aggregate.js";
 import type { Aggregate } from "../src/aggregate.js";
 import { anAggregate } from "./support/aggregate-builder.js";
@@ -83,6 +84,8 @@ describe("F3: リセットを最初から再スタートにする", () => {
         // 輪の順のモードのまま（#660）
         randomRotation: null,
         break: INITIAL_BREAK_STATE,
+        // 方針は引き継ぎ、回数と積み上げは空（#742）
+        extension: { policy: DEFAULT_EXTENSION_POLICY, usedThisTurn: 0, secondsThisTurn: 0, tally: [] },
       },
       clock: {
         running: true,

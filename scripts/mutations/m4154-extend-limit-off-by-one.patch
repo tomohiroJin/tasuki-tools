@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/extension-turn.ts b/packages/timer-core/src/extension-turn.ts
+index a824d14d..9ed8d988 100644
+--- a/packages/timer-core/src/extension-turn.ts
++++ b/packages/timer-core/src/extension-turn.ts
+@@ -42,7 +42,7 @@ export function decideExtend(driverId: string, agg: Aggregate, now: number): Res
+   const { policy, usedThisTurn } = session.extension;
+   if (!allowsExtend(policy)) return err({ type: "ExtensionNotAllowed" });
+   if (driverId !== currentDriverId(agg)) return err({ type: "ExtensionTurnChanged" });
+-  if (policy.kind === "limited" && usedThisTurn >= policy.perTurn) return err({ type: "ExtensionLimitReached" });
++  if (policy.kind === "limited" && usedThisTurn > policy.perTurn) return err({ type: "ExtensionLimitReached" });
+   return ok([{ type: "DriverTimeExtended", driverId, seconds: policy.minutes * 60, now }]);
+ }
+ 

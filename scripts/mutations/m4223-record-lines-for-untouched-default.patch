@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/records/record-extension.ts b/apps/timer-web/src/records/record-extension.ts
+index 8933fcf5..42d5643e 100644
+--- a/apps/timer-web/src/records/record-extension.ts
++++ b/apps/timer-web/src/records/record-extension.ts
+@@ -82,7 +82,7 @@ export function extensionSummary(record: CompletionRecord): ExtensionSummary | n
+     ext.policy.minutes === DEFAULT_EXTENSION_POLICY.minutes &&
+     ext.totalCount === 0 &&
+     ext.overtimeSeconds === 0;
+-  if (untouched) return null;
++  if (untouched && false) return null;
+   const showExtended = allowsExtend(ext.policy) || ext.totalCount > 0;
+   const showOvertime = ext.policy.kind === "wait" || ext.overtimeSeconds > 0;
+   return {

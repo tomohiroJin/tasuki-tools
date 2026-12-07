@@ -21,6 +21,15 @@ describe("displayRemainingSeconds", () => {
   ])("間隔 %i 秒・残り %f 秒 → %f 秒（間隔を上限に抑える）", (interval, left, expected) => {
     expect(displayRemainingSeconds(interval, left)).toBe(expected);
   });
+
+  // 時間を足したあと（#742）。上限は「間隔 + この番で足した秒」
+  it.each([
+    [300, 60, 359, 359],
+    [300, 60, 360.6, 360],
+    [300, 180, 470, 470],
+  ])("間隔 %i 秒・足した %i 秒・残り %f 秒 → %f 秒（足した分だけ上限が上がる）", (interval, extra, left, expected) => {
+    expect(displayRemainingSeconds(interval, left, extra)).toBe(expected);
+  });
 });
 
 describe("driverNames", () => {
@@ -104,6 +113,15 @@ describe("progressPercent", () => {
     [0, 0, 100],
   ])("間隔 %i 秒・残り %i 秒 → %i%（間隔 0 は 1 秒として扱う）", (interval, remaining, expected) => {
     expect(progressPercent(interval, remaining)).toBe(expected);
+  });
+
+  // 時間を足したあと（#742）。分母も「間隔 + この番で足した秒」
+  it.each([
+    [60, 60, 120, 0],
+    [60, 60, 60, 50],
+    [60, 60, 0, 100],
+  ])("間隔 %i 秒・足した %i 秒・残り %i 秒 → %i%（分母に足した分を入れる）", (interval, extra, remaining, expected) => {
+    expect(progressPercent(interval, remaining, extra)).toBe(expected);
   });
 });
 

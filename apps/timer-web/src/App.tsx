@@ -163,6 +163,7 @@ export default function App() {
           onComplete={sync.complete}
           onStartBreak={commands.startBreak}
           onEndBreak={commands.endBreak}
+          onExtend={commands.extendTime}
           onAbort={sync.abort}
           onReset={commands.resetSession}
           onHandoffNoteSet={commands.setHandoffNote}
