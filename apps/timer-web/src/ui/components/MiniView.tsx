@@ -1,0 +1,140 @@
+/**
+ * ミニ表示（Document Picture-in-Picture・#736）。エディタの角に浮かべておく小さな窓。
+ *
+ * - `MiniViewToggle`: 見せ方の区画（`ViewOptions`）に置く「ミニ表示で出す／閉じる」のボタンと、開いた窓への描画。
+ *   窓の寿命は `@tasuki/web-kit/room` の `useMiniWindow` が持つ（セッション画面が外れたら窓も閉じる）。
+ *   **非対応のブラウザではボタンを出さない**（代わりの道を作らない・`docs/adr/0038` 追記の決定 3・timer の ADR 0013）
+ * - `MiniView`: 窓の中身。`createPortal` で窓の描画先へ描く。出すのは残り時間・いまのドライバー・次の人・状態の札
+ *   （急ぎの札・交代待ちの過ぎた時間も）だけで、判断は `glanceOf` に任せる（セッション画面と同じ規則。写しを持たない）。
+ *   お題・共有メモ・ナビは出さない（画面共有に映っても、全員に見えている名前と時間だけ）
+ *
+ * **押せるのは一時停止・再開だけ**（交代・休憩・時間リセットは置かない。誤操作を増やさない）。送るものはメインの画面と同じ
+ * `onPause`（PAUSE）・`onResume`（RESUME）で、出し分けもメインの画面と同じ（`isPaused || !running` なら再開、そうでなければ一時停止）。
+ * 休憩中はどちらも押せない（休憩の終わりはメインの画面の覆いで行う）。
+ *
+ * 残り時間は、**窓のタイマー**（`container.ownerDocument.defaultView`）で、表示の秒が変わる境目に描き直す
+ * （元のタブが裏にあると、元のページのタイマーは間引かれる。窓は表に出ている。うちわけの `MiniView` と同じ考え）。
+ */
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useMiniWindow } from "@tasuki/web-kit/room";
+import type { Room, ServerClock } from "@tasuki/timer-core";
+import { DISPLAY_TEXT } from "../display-text.js";
+import { glanceOf } from "../glance-view.js";
+import { MINI_TEXT } from "../mini-text.js";
+
+/** 窓の描画先のクラス名（窓の中の見た目は `styles/mini.css` の `.timer-mini-root`） */
+const MINI_ROOT_CLASS_NAME = "timer-mini-root";
+const MS_PER_SEC = 1000;
+/** 境目より少し後に描き直す（タイマーの早まりで、同じ秒をもう一度描かない） */
+const MARGIN_MS = 5;
+
+export interface MiniViewProps {
+  /** 窓の中の描画先（`useMiniWindow` が置く） */
+  readonly container: HTMLElement;
+  readonly room: Room;
+  /** サーバー時刻との差（セッション画面と同じ値） */
+  readonly clockOffset: number;
+  readonly onPause: () => void;
+  readonly onResume: () => void;
+}
+
+export type MiniViewToggleProps = Omit<MiniViewProps, "container">;
+
+/** 見せ方の区画のボタンと、開いている間の窓の中身。非対応のブラウザでは何も描かない。 */
+export function MiniViewToggle(props: MiniViewToggleProps) {
+  const mini = useMiniWindow({ rootClassName: MINI_ROOT_CLASS_NAME });
+  if (!mini.supported) return null;
+  const open = mini.container !== null;
+  return (
+    <>
+      <button type="button" className="ui-button ui-button--secondary" onClick={() => (open ? mini.close() : void mini.open())}>
+        {open ? MINI_TEXT.close : MINI_TEXT.open}
+      </button>
+      {mini.container !== null && <MiniView container={mini.container} {...props} />}
+    </>
+  );
+}
+
+export function MiniView({ container, ...body }: MiniViewProps) {
+  return createPortal(<MiniBody container={container} {...body} />, container);
+}
+
+/** 次に表示の秒（残りは切り上げ・過ぎた時間は切り捨て。どちらも同じ境目）が変わるまでの ms（1〜1000）。 */
+function msToNextSecond(clock: ServerClock, now: number, clockOffset: number): number {
+  const msLeft = clock.secondsLeftAtAnchor * MS_PER_SEC - (now + clockOffset - clock.anchorServerTime);
+  const rest = ((msLeft % MS_PER_SEC) + MS_PER_SEC) % MS_PER_SEC;
+  return rest === 0 ? MS_PER_SEC : rest;
+}
+
+function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewProps) {
+  const [, setTick] = useState(0);
+  const now = Date.now();
+  const g = glanceOf(room, now, clockOffset);
+  const running = room.clock.running;
+  const isPaused = room.session.isPaused;
+  const onBreak = g.state === "break";
+
+  useEffect(() => {
+    if (!running) return;
+    // 窓のタイマーを使う（元のページが裏でも、窓は表に出ている）。次に表示の秒が変わる境目まで待つ
+    const win = container.ownerDocument.defaultView ?? window;
+    const id = win.setTimeout(() => setTick((n) => n + 1), msToNextSecond(room.clock, Date.now(), clockOffset) + MARGIN_MS);
+    return () => win.clearTimeout(id);
+    // 描くたびに（`tick` が進むたびに・写しが届くたびに）次の境目を組み直す
+  });
+
+  return (
+    <section className="timer-mini" aria-label={MINI_TEXT.region}>
+      <div className="timer-mini-head">
+        <p
+          className="timer-mini-remaining tabular"
+          role="timer"
+          aria-live="off"
+          data-urgent={g.urgent ? "" : undefined}
+          data-paused={g.state === "paused" ? "" : undefined}
+        >
+          <span className="ui-visually-hidden">{DISPLAY_TEXT.remaining} </span>
+          {g.remainingText}
+        </p>
+        <p className="timer-mini-badges">
+          <span className="timer-mini-badge" data-state={g.state}>
+            {g.stateLabel}
+          </span>
+          {g.urgentLabel !== null && <span className="timer-mini-badge timer-mini-badge-urgent">{g.urgentLabel}</span>}
+          {g.overtimeText !== null && (
+            <span className="timer-mini-overtime" data-testid="mini-overtime">
+              <span className="ui-visually-hidden">{DISPLAY_TEXT.overtime} </span>
+              <span className="tabular">{g.overtimeText}</span>
+            </span>
+          )}
+        </p>
+      </div>
+      <dl className="timer-mini-people">
+        <div className="timer-mini-person">
+          <dt className="timer-mini-person-label">{DISPLAY_TEXT.driver}</dt>
+          <dd className="timer-mini-person-name" data-testid="mini-driver">
+            {g.driver}
+          </dd>
+        </div>
+        <div className="timer-mini-person">
+          <dt className="timer-mini-person-label">{DISPLAY_TEXT.next}</dt>
+          <dd className="timer-mini-person-name" data-testid="mini-next">
+            {g.next}
+          </dd>
+        </div>
+      </dl>
+      <div className="timer-mini-actions">
+        {isPaused || !running ? (
+          <button type="button" className="ui-button ui-button--sm" onClick={onResume} disabled={!isPaused || onBreak}>
+            {MINI_TEXT.resume}
+          </button>
+        ) : (
+          <button type="button" className="ui-button ui-button--sm" onClick={onPause} disabled={onBreak}>
+            {MINI_TEXT.pause}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

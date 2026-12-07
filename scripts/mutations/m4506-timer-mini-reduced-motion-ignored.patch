@@ -1,0 +1,18 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+index ac8b0f3..5b0aff1 100644
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -108,13 +108,3 @@
+ 
+ /* 動きを減らす設定では、窓の中の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
+  * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない） */
+-@media (prefers-reduced-motion: reduce) {
+-  .timer-mini-remaining[data-urgent] {
+-    animation: none;
+-  }
+-
+-  .timer-mini-root * {
+-    animation: none;
+-    transition: none;
+-  }
+-}

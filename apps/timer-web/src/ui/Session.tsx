@@ -26,6 +26,8 @@ import {
 } from "./session-view.js";
 import { RosterPanel } from "./components/RosterPanel.js";
 import { EndSessionZone } from "./components/EndSessionZone.js";
+import { ViewOptions } from "./components/ViewOptions.js";
+import { MiniViewToggle } from "./components/MiniView.js";
 import { SelfDriverToggle } from "./components/SelfDriverToggle.js";
 import { SwitchAlert } from "./components/SwitchAlert.js";
 import { BreakOverlay } from "./components/BreakOverlay.js";
@@ -433,6 +435,11 @@ export function Session({
         {isBreakEnabled(room.config) && <p className="session-config-hint">{BREAK_TEXT.startHint}</p>}
         {!restartOk && <p id="extension-restart-hint" className="session-config-hint">{EXTENSION_TEXT.restartDisabled}</p>}
       </Card>
+
+      {/* 見せ方（映す画面・ミニ表示・#736）。計器の後、終える区画の前。ミニ表示の窓はこの画面が外れると閉じる */}
+      <ViewOptions roomCode={room.code}>
+        <MiniViewToggle room={room} clockOffset={clockOffset} onPause={onPause} onResume={onResume} />
+      </ViewOptions>
 
       {/* 終了系3操作の隔離ゾーン（完成/中断/リセット・確認つき・FR-018/019/044）。
           誰にでも提示する（FR-081・#95 S3）。 */}

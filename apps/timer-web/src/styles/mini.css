@@ -1,0 +1,120 @@
+/* ミニ表示の窓（`components/MiniView.tsx`・#736）。窓（320×200）へは `copyStylesInto` が元のページの見た目を写す。
+ * 描画先は `.timer-mini-root`（`useMiniWindow` に渡すクラス名）。地と字の色は土台の `body` が窓でも持つ。
+ * 小さな窓なので詰めた見た目にし、はみ出さない（名前は 1 行で省略・根ではみ出しを隠す）。
+ * 縦の間は親の `gap` が持ち、子へ外側の縦の余白を足さない（`docs/guides/definition-of-done.md` の作法 1）。
+ * 状態は色だけに頼らない: 札は文字と枠で、急ぎは「残りわずか」の文字で、一時停止は札の文字で分かる。 */
+
+.timer-mini-root {
+  box-sizing: border-box;
+  height: 100vh;
+  padding: var(--space-3);
+  overflow: hidden;
+}
+
+.timer-mini {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 100%;
+  min-width: 0;
+}
+
+/* 残り時間（主役）と札を横に並べる（縦の高さを節約する） */
+.timer-mini-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* 急ぎは朱の点滅、一時停止は半透明（`data-urgent` / `data-paused`）。点滅は `session.css` の `pulse` */
+.timer-mini-remaining {
+  font-size: var(--font-size-xl);
+  line-height: var(--line-tight);
+  font-weight: 900;
+  color: var(--signal);
+}
+
+.timer-mini-remaining[data-urgent] {
+  color: var(--urgent);
+  animation-name: pulse;
+  animation-duration: 2s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  animation-iteration-count: infinite;
+}
+
+.timer-mini-remaining[data-paused] {
+  opacity: 0.5;
+}
+
+.timer-mini-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.timer-mini-badge {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-normal);
+  font-weight: 700;
+}
+
+.timer-mini-badge-urgent {
+  color: var(--urgent);
+}
+
+.timer-mini-overtime {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+/* いまのドライバー・次の人。横に 2 つ並べ、狭ければ名前を省略する */
+.timer-mini-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.timer-mini-person {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.timer-mini-person-label {
+  font-size: var(--font-size-xs);
+  color: var(--bone-muted);
+}
+
+.timer-mini-person-name {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 押せるのは一時停止・再開の 1 つだけ（窓の下端に寄せるのは親の `justify-content`） */
+.timer-mini-actions {
+  display: flex;
+}
+
+/* 動きを減らす設定では、窓の中の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
+ * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない） */
+@media (prefers-reduced-motion: reduce) {
+  .timer-mini-remaining[data-urgent] {
+    animation: none;
+  }
+
+  .timer-mini-root * {
+    animation: none;
+    transition: none;
+  }
+}
