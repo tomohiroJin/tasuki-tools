@@ -5,7 +5,7 @@
  * `stage-host-numbers.test.tsx` へ分けた（`vi.mock` の工場は塊を初めて読んだときに 1 度だけ走る）。
  * 読み込みの失敗は `stage-host-import-failed.test.tsx`（別の塊の差し替えが要る）。
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FALLBACK_NOTES, QUALITY_LABEL } from '../src/copy-stage';
 import { STAGE_LABEL } from '../src/copy-result';
@@ -173,9 +173,14 @@ describe('3D が出る場面', () => {
     spy.throwOnRender = true;
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     render(<StageHost {...props()} />);
-    await waitFor(() => expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument());
+    // 待つのは理由の文（例外を受けた後にだけ出る）。数字の盤（region）は待たない:
+    // 3D の塊がまだ解決していない回（このテストがファイルの最初に来た回）は、Suspense の代わりの表示も同じ NumbersStage で、
+    // 例外の前に region が見えてしまう
+    expect(await screen.findByText(FALLBACK_NOTES.importFailed)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument();
     expect(screen.queryByTestId('stage3d')).toBeNull();
-    expect(screen.getByText(FALLBACK_NOTES.importFailed)).toBeInTheDocument();
+    // 読み込み中の表示でなく、戻した後の盤（切り替えは 3D のときだけ出る）
+    expect(screen.queryByLabelText(QUALITY_LABEL)).toBeNull();
     errors.mockRestore();
   });
 

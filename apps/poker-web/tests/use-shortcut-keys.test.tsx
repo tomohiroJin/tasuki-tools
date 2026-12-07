@@ -91,6 +91,27 @@ describe('文書のキーを近道として聞く', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
+  it('Given 部品が画面に出た確定（commit）の中 / When r を押す / Then もう届く（描いた後の別の仕事を待たない）', () => {
+    // 遅延の塊（隠しモードの手）が出た直後に押したキーが捨てられないこと。後ろの兄弟の ref は、前の兄弟の
+    // layout の効果の後・passive の効果（useEffect）の前に付く。ここで押して届けば、聞き手は画面と同じ確定で付いている
+    const onKey = vi.fn(() => true);
+    let pressedAtCommit = false;
+    const pressAtCommit = (node: HTMLElement | null): void => {
+      if (node === null || pressedAtCommit) return;
+      pressedAtCommit = true;
+      // 確定の最中なので act で包まない（fireEvent は act で包む）
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+    };
+    render(
+      <>
+        <Probe enabled onKey={onKey} />
+        <span ref={pressAtCommit} />
+      </>,
+    );
+    expect(pressedAtCommit).toBe(true);
+    expect(onKey).toHaveBeenCalledWith('r');
+  });
+
   it('Given 部品を外した / When r を押す / Then 何も届かない', () => {
     const onKey = vi.fn(() => true);
     const { unmount } = render(<Probe enabled onKey={onKey} />);
