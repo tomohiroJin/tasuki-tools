@@ -156,6 +156,11 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 >
 > Slack などに URL を貼ると、Tasuki の紹介（題名・一行の説明・画像）が出ます（[#434](https://github.com/tomohiroJin/tasuki-tools/issues/434)）。
 > 検索エンジンには出しません（`robots.txt` と `X-Robots-Tag: noindex`）。
+>
+> 玄関と各道具の画面の下端のフッターから、説明のページを開けます（[#738](https://github.com/tomohiroJin/tasuki-tools/issues/738)・**配布するまで本番にはありません**）:
+> [Tasuki について](https://tasuki.niku9.click/about/)・[使い方](https://tasuki.niku9.click/guide/)・
+> [データの行方](https://tasuki.niku9.click/privacy/)・[お問い合わせ](https://tasuki.niku9.click/contact/)。
+> 玄関の中の画面で、ルームには接続しません。お問い合わせの窓口は GitHub の Issues（ほしいもの・困りごとのテンプレートがあります）です。
 
 ## クイックスタート
 
