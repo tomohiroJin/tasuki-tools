@@ -56,6 +56,14 @@ describe("完成記録の Markdown の時間切れのルール（#742）", () =>
     );
   });
 
+  it("Given 既定のルールのまま何も足さなかった記録 / When Markdown にする / Then 項目の無い記録と 1 字も変わらない", () => {
+    const untouched = {
+      ...base,
+      extension: { policy: { kind: "free" as const, minutes: 1, perTurn: 1 }, counts: [0, 0], totalCount: 0, totalSeconds: 0, overtimeSeconds: 0 },
+    };
+    expect(formatRecordMarkdown(untouched)).toBe(formatRecordMarkdown(base));
+  });
+
   it("Given 自由に足すで 3 回足した記録 / When Markdown にする / Then ルール・足した回数と合計・足した人だけの回数を出す", () => {
     const markdown = formatRecordMarkdown({
       ...base,

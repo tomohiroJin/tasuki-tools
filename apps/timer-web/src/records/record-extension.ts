@@ -8,7 +8,13 @@
  *
  * 項目の無い古い記録（`extension` が無い）は、行を 1 つも出さない。
  */
-import { allowsExtend, type CompletionRecord, type ExtensionKind, type ExtensionPolicy } from "@tasuki/timer-core";
+import {
+  DEFAULT_EXTENSION_POLICY,
+  allowsExtend,
+  type CompletionRecord,
+  type ExtensionKind,
+  type ExtensionPolicy,
+} from "@tasuki/timer-core";
 
 /** 「時間切れのルール」（ロビーの欄の見出し・ルールの 1 行・まとめの行の頭） */
 export const EXTENSION_RULE_LABEL = "時間切れのルール";
@@ -62,10 +68,21 @@ export interface ExtensionSummary {
   overtime: string | null;
 }
 
-/** 記録の時間切れのルールの行。`extension` の無い古い記録は null（行を出さない） */
+/**
+ * 記録の時間切れのルールの行。次のときは null（行を出さない）。
+ * - `extension` の無い古い記録
+ * - **既定のルール（自由に足す・1 分）のまま、1 回も足さず、過ぎた時間も無い**: この機能に触れなかった会。
+ *   既定のルールの行を毎回出すと、使わなかった人のまとめと Markdown が今までと変わってしまう
+ */
 export function extensionSummary(record: CompletionRecord): ExtensionSummary | null {
   const ext = record.extension;
   if (ext === undefined) return null;
+  const untouched =
+    ext.policy.kind === DEFAULT_EXTENSION_POLICY.kind &&
+    ext.policy.minutes === DEFAULT_EXTENSION_POLICY.minutes &&
+    ext.totalCount === 0 &&
+    ext.overtimeSeconds === 0;
+  if (untouched) return null;
   const showExtended = allowsExtend(ext.policy) || ext.totalCount > 0;
   const showOvertime = ext.policy.kind === "wait" || ext.overtimeSeconds > 0;
   return {

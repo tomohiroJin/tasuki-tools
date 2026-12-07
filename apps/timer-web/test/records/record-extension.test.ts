@@ -35,6 +35,14 @@ describe("extensionSummary", () => {
     expect(extensionSummary(aRecordWith(undefined))).toBeNull();
   });
 
+  it("Given 既定のルール（自由に足す・1 分）のまま 1 回も足さず、過ぎた時間も無い / When 行を作る / Then null（この機能に触れなかった会は今までと変えない）", () => {
+    expect(extensionSummary(aRecordWith(ext(policy("free", 1, 3))))).toBeNull();
+  });
+
+  it("Given 既定の長さでない自由に足す（2 分）で 1 回も足さなかった / When 行を作る / Then ルールを出す（選んだ約束は残す）", () => {
+    expect(extensionSummary(aRecordWith(ext(policy("free", 2))))?.rule).toBe("時間切れのルール：自由に足す（1回2分）");
+  });
+
   it("Given 自由に足す・3 回・合計 3 分 / When 行を作る / Then ルールと足した回数を出し、過ぎた時間は出さない", () => {
     const summary = extensionSummary(aRecordWith(ext(policy("free"), { counts: [2, 1], totalCount: 3, totalSeconds: 180 })));
     expect(summary).toEqual({

@@ -264,6 +264,14 @@ describe("Summary", () => {
       expect(screen.queryByText(/時間を足した回数/)).toBeNull();
     });
 
+    it("Given 既定のルールのまま何も足さなかった記録 / When 描く / Then 時間切れのルールの行は出ない", () => {
+      renderSummary({
+        ...withExtension,
+        extension: { policy: { kind: "free", minutes: 1, perTurn: 1 }, counts: [0, 0], totalCount: 0, totalSeconds: 0, overtimeSeconds: 0 },
+      });
+      expect(screen.queryByText(/時間切れのルール/)).toBeNull();
+    });
+
     it("Given 項目の無い古い記録 / When 描く / Then 時間切れのルールの行は 1 つも出ない", () => {
       renderSummary(baseRecord);
       expect(screen.queryByText(/時間切れのルール/)).toBeNull();
