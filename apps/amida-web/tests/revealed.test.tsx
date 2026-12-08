@@ -6,10 +6,17 @@ import { App } from '../src/App';
 import {
   COPY_BUTTON,
   CSV_BUTTON,
-  EXPORT_WAIT,
   RESULT_TABLE_LABEL,
   SWAP_CLEARED,
   TRACING_TEXT,
+  VIEW_LIST,
+  VIEW_LADDER,
+  TRACE_PROMPT,
+  headTraceLabel,
+  footTraceLabel,
+  HIDDEN_FOOT_LABEL,
+  drawnDifferenceText,
+  traceReadoutText,
   ladderLabel,
   swapButtonLabel,
   swapDoneText,
@@ -71,7 +78,15 @@ const deliver = (msg: unknown): void => {
   });
 };
 
-const table = () => screen.queryByRole('table', { name: RESULT_TABLE_LABEL });
+/** 結果の「誰がどれか」へ切り替えてから表を探す（結果の既定は「あみだ」）。切り替えが無い（演出の途中）なら表は無い */
+const showList = (): void => {
+  const tab = screen.queryByRole('tab', { name: VIEW_LIST });
+  if (tab !== null && tab.getAttribute('aria-selected') !== 'true') fireEvent.click(tab);
+};
+const table = () => {
+  showList();
+  return screen.queryByRole('table', { name: RESULT_TABLE_LABEL });
+};
 const swaps = (): Record<string, unknown>[] => latestSocket().sentJson().filter((c) => c.command === 'amida.swap');
 
 /**
@@ -80,14 +95,13 @@ const swaps = (): Record<string, unknown>[] => latestSocket().sentJson().filter(
 describe('開いた画面の演出', () => {
   it('Given 開いた直後 / When 演出の途中 / Then 図は出るが結果の表は出ず、持ち出しは押せない', () => {
     renderRoom(revealedRound());
-    expect(screen.getByRole('img', { name: ladderLabel(2) })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: ladderLabel(2) })).toBeInTheDocument();
     advance(2599);
     expect(table()).not.toBeInTheDocument();
     expect(screen.getByText(TRACING_TEXT)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: COPY_BUTTON })).toBeDisabled();
     expect(screen.getByRole('button', { name: CSV_BUTTON })).toBeDisabled();
     expect(screen.getByRole('button', { name: '持ち帰りに入れる' })).toBeDisabled();
-    expect(screen.getByText(EXPORT_WAIT)).toBeInTheDocument();
   });
 
   it('Given 開いた直後 / When durationMs に達する / Then 結果の表が出て、持ち出しを押せる', () => {
@@ -116,8 +130,8 @@ describe('開いた画面の演出', () => {
     renderRoom(revealedRound());
     advance(1000);
     deliver(amidaFrame(revealedRound({}, { elapsedMs: 1000 })));
-    const moving = document.querySelectorAll<SVGPathElement>('.amida-ladder-trace--moving');
-    expect(moving[0]!.style.getPropertyValue('--amida-trace-delay')).toBe('0ms');
+    expect(document.querySelectorAll('.bd-trace--moving')).toHaveLength(3);
+    expect(document.querySelector<SVGSVGElement>('.bd-svg')!.style.getPropertyValue('--amida-trace-delay')).toBe('0ms');
     advance(1599);
     expect(table()).not.toBeInTheDocument();
     advance(1);
@@ -169,18 +183,81 @@ describe('開いた画面の演出', () => {
   it('Given 動きを減らす設定 / When 開いた直後 / Then 演出を省いて直ちに結果の表を出す（線は動かさない）', () => {
     stubReducedMotion(true);
     renderRoom(revealedRound());
+    expect(document.querySelector('.bd-svg')).toHaveAttribute('data-animate', 'false');
+    expect(document.querySelectorAll('.bd-trace--moving')).toHaveLength(0);
     expect(table()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: COPY_BUTTON })).toBeEnabled();
-    expect(screen.getByRole('img', { name: ladderLabel(2) })).toHaveAttribute('data-animate', 'false');
-    expect(document.querySelectorAll('.amida-ladder-trace--moving')).toHaveLength(0);
   });
 
   it('Given 動きを減らさない / When 演出の途中 / Then たどる線を全部の列で動かす（経過は負の遅れで渡す）', () => {
     renderRoom(revealedRound({}, { elapsedMs: 500 }));
-    const moving = document.querySelectorAll<SVGPathElement>('.amida-ladder-trace--moving');
-    expect(moving).toHaveLength(3);
-    expect(moving[0]!.style.getPropertyValue('--amida-trace-delay')).toBe('-500ms');
-    expect(moving[0]!.style.getPropertyValue('--amida-trace-ms')).toBe('2600ms');
+    expect(document.querySelectorAll('.bd-trace--moving')).toHaveLength(3);
+    const svg = document.querySelector<SVGSVGElement>('.bd-svg')!;
+    expect(svg.style.getPropertyValue('--amida-trace-delay')).toBe('-500ms');
+    expect(svg.style.getPropertyValue('--amida-trace-ms')).toBe('2600ms');
+  });
+});
+
+/**
+ * @requirements #764（結果: 名前か行き先を押すと、その人の道を太さ・縁・記号と字で示す）
+ */
+describe('結果の道をたどる', () => {
+  const settledResult = (round: RoundView = revealedRound()) => {
+    stubReducedMotion(true);
+    renderRoom(round);
+  };
+  const readout = () => screen.getByRole('status');
+
+  it('Given 結果 / When 開く / Then 自分の列（あや: 1 列目）を選んでいて、知らせに「あや（1 列目）→ お休み」と字で出る・道と始まり ● と終わり ◆ が描かれる', () => {
+    settledResult();
+    expect(screen.getByRole('button', { name: headTraceLabel('あや') })).toHaveAttribute('aria-pressed', 'true');
+    expect(readout()).toHaveTextContent(traceReadoutText('あや', 1, 'お休み'));
+    expect(document.querySelectorAll('.bd-trace--picked')).toHaveLength(1);
+    expect(document.querySelectorAll('.bd-mark--start')).toHaveLength(1);
+    expect(document.querySelectorAll('.bd-mark--end')).toHaveLength(1);
+    // 着いた行き先の札にも、選んだ印（aria-pressed と ◆）
+    expect(screen.getByRole('button', { name: footTraceLabel('お休み') })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: footTraceLabel('お休み') })).toHaveTextContent('◆');
+  });
+
+  it('Given 結果 / When ゆうの名前の札を押す / Then その道に切り替わり、行き先の札を押しても切り替わる。もう一度押すと外れる', () => {
+    settledResult();
+    fireEvent.click(screen.getByRole('button', { name: headTraceLabel('ゆう') }));
+    expect(readout()).toHaveTextContent(traceReadoutText('ゆう', 2, '朝会'));
+    expect(screen.getByRole('button', { name: headTraceLabel('あや') })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: footTraceLabel('レビュー') }));
+    expect(readout()).toHaveTextContent(traceReadoutText('けん', 3, 'レビュー'));
+    fireEvent.click(screen.getByRole('button', { name: footTraceLabel('レビュー') }));
+    expect(readout()).toHaveTextContent(TRACE_PROMPT);
+    expect(document.querySelectorAll('.bd-trace--picked')).toHaveLength(0);
+  });
+
+  it('Given 道を選んでいる / When Esc を押す / Then 外れる', () => {
+    settledResult();
+    fireEvent.keyDown(screen.getByRole('button', { name: headTraceLabel('あや') }), { key: 'Escape' });
+    expect(readout()).toHaveTextContent(TRACE_PROMPT);
+  });
+
+  it('Given 手直しした結果 / When 手直しされた行き先に着く道を選ぶ / Then 知らせに「くじ: … → …（手直しで …）」の差が出る', () => {
+    // くじではあや → お休み。手直しでお休みの担当が けん になった
+    settledResult(revealedRound({}, { owners: ['p2', 'p1', 'p3'] }));
+    expect(readout()).toHaveTextContent(drawnDifferenceText('あや', 'お休み', 'けん'));
+  });
+
+  it('Given 結果 / When あみだと誰がどれかを切り替える / Then タブの選択が変わり、矢印キーでも切り替わる', () => {
+    settledResult();
+    expect(screen.getByRole('tab', { name: VIEW_LADDER })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    expect(screen.getByRole('tab', { name: VIEW_LIST })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('tab', { name: VIEW_LIST }), { key: 'ArrowLeft' });
+    expect(screen.getByRole('tab', { name: VIEW_LADDER })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Given 演出の途中 / When 見る / Then 下の行き先は伏せた札のまま・切り替えは無い（演出の後に出る）', () => {
+    renderRoom(revealedRound());
+    expect(screen.getAllByRole('img', { name: HIDDEN_FOOT_LABEL })).toHaveLength(3);
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 });
 
@@ -192,6 +269,7 @@ describe('結果の表の手直し', () => {
     stubReducedMotion(true);
     renderRoom(revealedRound({}, owners === undefined ? {} : { owners }));
     advance(2600);
+    showList();
   };
   const swapButton = (destination: string) => screen.getByRole('button', { name: swapButtonLabel(destination) });
 
@@ -228,10 +306,10 @@ describe('結果の表の手直し', () => {
     settled();
     fireEvent.click(swapButton('朝会'));
     expect(swapButton('朝会')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText(swapPickedText('朝会'))).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(swapPickedText('朝会'));
     fireEvent.click(swapButton('お休み'));
     expect(swaps()).toEqual([{ command: 'amida.swap', a: 0, b: 2 }]);
-    expect(screen.getByText(swapDoneText('朝会', 'お休み'))).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(swapDoneText('朝会', 'お休み'));
   });
 
   it('Given 1 つ選んだ / When Esc を押す / Then 選択が外れ、次に押した行が 1 つ目になる', () => {
@@ -239,7 +317,7 @@ describe('結果の表の手直し', () => {
     fireEvent.click(swapButton('朝会'));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     expect(swapButton('朝会')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText(SWAP_CLEARED)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(SWAP_CLEARED);
     fireEvent.click(swapButton('レビュー'));
     expect(swaps()).toEqual([]);
   });

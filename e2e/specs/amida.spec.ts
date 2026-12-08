@@ -21,19 +21,23 @@ import {
   copyMarkdownButton,
   csvButton,
   destinationName,
+  emptyDestination,
   fillButton,
   fillDestinations,
-  hiddenCheckbox,
+  hiddenFeet,
+  hiddenSwitch,
   joinAmidaTool,
   lineButton,
   lineName,
-  memberCheckbox,
+  memberToggle,
   openAmidaTool,
   readResult,
   resultTable,
   setupPanel,
+  showList,
   startButton,
   swapButton,
+  templateToggle,
   tracingNotice,
   type ResultRowText,
 } from '../support/amida';
@@ -74,10 +78,10 @@ async function startHiddenRound(
   await joinAmidaTool(b, inviteUrl, NAME_B);
 
   // 割り振る人は、あみだを開いている人（既定は全員）。B が A の用意の画面に出るのを待つ
-  await expect(memberCheckbox(page, `${NAME_A}（自分）`)).toBeChecked();
-  await expect(memberCheckbox(page, NAME_B)).toBeChecked();
+  await expect(memberToggle(page, `${NAME_A}（自分）`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(memberToggle(page, NAME_B)).toHaveAttribute('aria-pressed', 'true');
   await fillDestinations(page, [{ name: SECRET, count: LINE_COUNT }]);
-  await expect(hiddenCheckbox(page), '「行き先を伏せる」の既定は入').toBeChecked();
+  await expect(hiddenSwitch(page), '「行き先を開くまで伏せる」の既定は入').toBeChecked();
   await expect(setupPanel(page)).toContainText(`くじは全部で ${LINE_COUNT} 列。1 人あたり 2 列まで選べます`);
   await startButton(page).click();
   await expect(lineButton(page, 1)).toBeVisible();
@@ -112,17 +116,18 @@ test.describe('@core あみだくじは伏せた行き先を開くまで誰に�
     // Given: B は動きを減らす設定
     const { inviteUrl, b, framesA, framesB } = await startHiddenRound(page, openPeer, 'amida-core', { reduceB: true });
 
-    // Then: 伏せている間、列の下の行き先は「？」
+    // Then: 伏せている間、列の下の行き先は伏せた札（「？」）で、名前の札は持ち主だけを持つ
     for (const p of [page, b]) {
-      for (let n = 1; n <= LINE_COUNT; n++) await expect(lineButton(p, n)).toHaveAccessibleName(lineName(n, 'あき', '？'));
+      for (let n = 1; n <= LINE_COUNT; n++) await expect(lineButton(p, n)).toHaveAccessibleName(lineName(n, 'あき'));
+      await expect(hiddenFeet(p)).toHaveCount(LINE_COUNT);
     }
     await expect(page.getByText('あと 2 列選べます', { exact: true })).toBeVisible();
 
     // When: A が 1・2 列目を選ぶ → B の画面でも埋まる
     await lineButton(page, 1).click();
-    await expect(lineButton(b, 1)).toHaveAccessibleName(lineName(1, NAME_A, '？'));
+    await expect(lineButton(b, 1)).toHaveAccessibleName(lineName(1, NAME_A));
     await lineButton(page, 2).click();
-    await expect(lineButton(b, 2)).toHaveAccessibleName(lineName(2, NAME_A, '？'));
+    await expect(lineButton(b, 2)).toHaveAccessibleName(lineName(2, NAME_A));
     await expect(lineButton(b, 1), 'B は A の列を押せない').toBeDisabled();
 
     // Then: A は枠（2 列）に達したので、空いている列は押せない。自分の列は外せる
@@ -138,13 +143,13 @@ test.describe('@core あみだくじは伏せた行き先を開くまで誰に�
     const framesC = watchWebSocketFrames(c);
     await joinAmidaTool(c, inviteUrl, NAME_C);
     await expect(c.getByText('この回の割り振りに入っていないので、見るだけです', { exact: true })).toBeVisible();
-    await expect(lineButton(c, 1)).toHaveAccessibleName(lineName(1, NAME_A, '？'));
+    await expect(lineButton(c, 1)).toHaveAccessibleName(lineName(1, NAME_A));
     for (let n = 1; n <= LINE_COUNT; n++) await expect(lineButton(c, n), `C の ${n} 列目は押せない`).toBeDisabled();
 
     // When: B が 3 列目を選ぶ → A と C の画面でも埋まる
     await lineButton(b, 3).click();
-    await expect(lineButton(page, 3)).toHaveAccessibleName(lineName(3, NAME_B, '？'));
-    await expect(lineButton(c, 3)).toHaveAccessibleName(lineName(3, NAME_B, '？'));
+    await expect(lineButton(page, 3)).toHaveAccessibleName(lineName(3, NAME_B));
+    await expect(lineButton(c, 3)).toHaveAccessibleName(lineName(3, NAME_B));
 
     // Then: 開く前までの受信に、行き先の名前が 1 つも無い（C の最初の 1 通を含む）
     const beforeReveal = { a: framesA.payloads.length, b: framesB.payloads.length, c: framesC.payloads.length };
@@ -155,21 +160,32 @@ test.describe('@core あみだくじは伏せた行き先を開くまで誰に�
     ];
     for (const { who, payloads } of hiddenSeen) {
       expect(pickingFrames(payloads).length, `${who} は選ぶ段のあみだのフレームを受けている`).toBeGreaterThan(0);
-      for (const payload of payloads) expect(payload, `${who} の受信に行き先の名前が無い`).not.toContain(SECRET);
+      for (const payload of payloads) {
+        expect(payload, `${who} の受信に行き先の名前が無い`).not.toContain(SECRET);
+        // 横線は選ぶ段から配るが、下の位置と行き先の対応（slots）・列と行き先の対応（permutation）は開くまでどの受信にも無い（#764）
+        expect(payload, `${who} の受信に slots が無い`).not.toContain('"slots"');
+        expect(payload, `${who} の受信に permutation が無い`).not.toContain('"permutation"');
+      }
+      for (const frame of pickingFrames(payloads)) {
+        expect((frame as { round?: { ladder?: { rungs?: unknown } } }).round?.ladder?.rungs, `${who} の選ぶ段のフレームに横線がある`).toBeDefined();
+      }
     }
 
     // When: B が「のこりをランダムに決める」を押す
     await fillButton(b).click();
 
     // Then: 動きを減らす B は直ちに表が出る。その時点で A（演出の途中）にはまだ表が無く、たどっている
-    await expect(resultTable(b)).toBeVisible({ timeout: IMMEDIATE_MS });
+    await showList(b, IMMEDIATE_MS);
+    await expect(resultTable(b)).toBeVisible();
     await expect(resultTable(page), 'A は演出の途中で、表はまだ無い').toHaveCount(0);
     await expect(tracingNotice(page)).toBeVisible();
     await expect(tracingNotice(c)).toBeVisible();
 
     // Then: 演出の後、A と C にも表が出て、3 人とも同じ
-    await expect(resultTable(page)).toBeVisible({ timeout: REVEAL_TIMEOUT_MS });
-    await expect(resultTable(c)).toBeVisible({ timeout: REVEAL_TIMEOUT_MS });
+    await showList(page, REVEAL_TIMEOUT_MS);
+    await showList(c, REVEAL_TIMEOUT_MS);
+    await expect(resultTable(page)).toBeVisible();
+    await expect(resultTable(c)).toBeVisible();
     const rowsA = await readResult(page);
     expect(rowsA.map((row) => row.destination), '行き先の順').toEqual(DESTINATIONS);
     expect(rowsA.filter((row) => row.member === NAME_A), 'A は 2 列').toHaveLength(2);
@@ -180,6 +196,7 @@ test.describe('@core あみだくじは伏せた行き先を開くまで誰に�
 
     // Then: 開いた後は行き先の名前が届く（上の「無い」が、見えるはずの字を見落とす検査でないこと）
     expect(framesC.payloads.slice(beforeReveal.c).some((payload) => payload.includes(SECRET)), '開いた後の C の受信に行き先がある').toBe(true);
+    expect(framesC.payloads.slice(beforeReveal.c).some((payload) => payload.includes('"slots"')), '開いた後の C の受信に slots がある').toBe(true);
   });
 });
 
@@ -193,8 +210,8 @@ test.describe('あみだくじの結果の手直しと持ち出し', () => {
     // Given: 伏せて始め、A がのこりをランダムに決めて開く（A・B とも演出の後に表が出るのを待つ）
     const { b } = await startHiddenRound(page, openPeer, 'amida-swap');
     await fillButton(page).click();
-    await expect(resultTable(page)).toBeVisible({ timeout: REVEAL_TIMEOUT_MS });
-    await expect(resultTable(b)).toBeVisible({ timeout: REVEAL_TIMEOUT_MS });
+    await showList(page, REVEAL_TIMEOUT_MS);
+    await showList(b, REVEAL_TIMEOUT_MS);
     const before = await readResult(page);
     expect(await readResult(b)).toEqual(before);
 
@@ -250,7 +267,8 @@ test.describe('あみだくじのテンプレート', () => {
       { name: '記録', count: 2 },
     ]);
 
-    // When: 名前を付けて保存する
+    // When: 名前を付けて保存する（テンプレートの欄は「テンプレート」で開く）
+    await templateToggle(page).click();
     await page.getByLabel('テンプレートの名前', { exact: true }).fill('週の始まり');
     await page.getByRole('button', { name: '名前を付けて保存', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: /^保存しました$/ })).toBeVisible();
@@ -259,17 +277,18 @@ test.describe('あみだくじのテンプレート', () => {
 
     // When: 開き直す（まだ始めていないので、行き先は空の 1 行に戻る）
     await page.reload();
-    await expect(destinationName(page, 1)).toHaveValue('');
-    await expect(destinationName(page, 2)).toHaveCount(0);
+    await expect(emptyDestination(page)).toHaveValue('');
+    await expect(destinationName(page, 1)).toHaveCount(0);
+    await templateToggle(page).click();
     const list = page.getByRole('list', { name: '保存したテンプレート', exact: true });
     await expect(list).toContainText('週の始まり');
 
     // Then: 一手で入る
     await page.getByRole('button', { name: '「週の始まり」を入れる', exact: true }).click();
     await expect(destinationName(page, 1)).toHaveValue('朝会の進行');
-    await expect(page.getByLabel('行き先 1 の回数', { exact: true })).toHaveValue('1');
+    await expect(page.getByRole('group', { name: '「朝会の進行」の回数', exact: true })).toContainText('× 1');
     await expect(destinationName(page, 2)).toHaveValue('記録');
-    await expect(page.getByLabel('行き先 2 の回数', { exact: true })).toHaveValue('2');
+    await expect(page.getByRole('group', { name: '「記録」の回数', exact: true })).toContainText('× 2');
     await expect(page.getByRole('status').filter({ hasText: /^行き先に入れました$/ })).toBeVisible();
   });
 });

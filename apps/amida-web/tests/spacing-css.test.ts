@@ -23,8 +23,11 @@ describe('余白の持ち主の約束（画面の CSS）', () => {
 });
 
 describe('幅の段とトークンの約束', () => {
-  it('Given あみだの CSS / When @media を探す / Then 幅の境目を自前で持たない', () => {
-    expect([...code.matchAll(/@media\s*([^{]+)\{/g)]).toEqual([]);
+  it('Given あみだの CSS / When @media を探す / Then 幅の境目は共通の 2 つ（40rem・64rem）の範囲構文だけで、ほかは動きと色の設定だけ', () => {
+    const queries = [...code.matchAll(/@media\s*([^{]+)\{/g)].map((m) => (m[1] ?? '').trim());
+    const allowed = ['(width < 40rem)', '(width >= 40rem)', '(width >= 64rem)', '(prefers-reduced-motion: reduce)', '(forced-colors: active)'];
+    expect(queries.filter((query) => !allowed.includes(query))).toEqual([]);
+    expect(queries.length).toBeGreaterThan(3);
   });
 
   it('Given あみだの CSS / When 色と字の大きさを探す / Then 生の色と px・rem の字の大きさを書かない', () => {
@@ -34,26 +37,36 @@ describe('幅の段とトークンの約束', () => {
     expect(fontSizes.filter((value) => !/^var\(--font-size-(xs|sm|base|lg|xl)\)$/.test(value ?? ''))).toEqual([]);
   });
 
-  it('Given 押せる部品（チェック・列のボタン） / When 規則を読む / Then 押せる大きさ（--tap-target）を下回らない', () => {
-    expect(foundBody(rulesOf(css, '.amida-check'), '.amida-check')).toMatch(/min-height:\s*var\(--tap-target\);/);
-    expect(foundBody(rulesOf(css, '.amida-line'), '.amida-line')).toMatch(/min-height:\s*var\(--tap-target\);/);
+  it('Given 押せる部品（割り振る人の札・切り替え・回数・名前の札の置き場） / When 規則を読む / Then 押せる大きさ（--tap-target）を下回らない', () => {
+    expect(foundBody(rulesOf(css, '.su-member'), '.su-member')).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    expect(foundBody(rulesOf(css, '.amida-view'), '.amida-view')).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    expect(foundBody(rulesOf(css, '.su-switch'), '.su-switch')).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    expect(foundBody(rulesOf(css, '.su-step'), '.su-step')).toMatch(/block-size:\s*var\(--tap-target\);/);
   });
 
-  it('Given 列の並び・図・表 / When 規則を読む / Then 狭い幅で横に送れる（横のスクロール）', () => {
-    expect(foundBody(rulesOf(css, '.amida-scroll'), '.amida-scroll')).toMatch(/overflow-x:\s*auto;/);
+  it('Given 盤 / When 規則を読む / Then 横には送らない（盤の置き場は横にはみ出さない）・縦の送りだけを許す', () => {
+    const host = foundBody(rulesOf(css, '.amida-board-host'), '.amida-board-host');
+    expect(host).toMatch(/overflow-x:\s*hidden;/);
+    expect(host).toMatch(/overflow-y:\s*auto;/);
+    expect(host).toMatch(/scrollbar-gutter:\s*stable;/);
+  });
+
+  it('Given 舞台 / When 規則を読む / Then 高さは画面の高さから決める（段で変わらない）・用意の段だけ狭い幅で自然に伸びる', () => {
+    expect(foundBody(rulesOf(css, '.amida-stage'), '.amida-stage')).toMatch(/block-size:\s*clamp\(20rem, calc\(100dvh - var\(--amida-chrome\)\), 54rem\);/);
+    expect(code).toMatch(/\.amida-frame\[data-step='setup'\] \.amida-stage\s*\{\s*block-size:\s*auto;/);
   });
 
   it('Given たどる線 / When 規則を読む / Then 動かすのは修飾のときだけで、長さと遅れは変数から読む（既定は描き終えた姿）', () => {
-    expect(foundBody(rulesOf(css, '.amida-ladder-trace'), '.amida-ladder-trace')).toMatch(/stroke-dashoffset:\s*0;/);
-    expect(foundBody(rulesOf(css, '.amida-ladder-trace'), '.amida-ladder-trace')).not.toMatch(/animation/);
-    expect(foundBody(rulesOf(css, '.amida-ladder-trace--moving'), '.amida-ladder-trace--moving')).toMatch(
+    expect(foundBody(rulesOf(css, '.bd-trace--run'), '.bd-trace--run')).toMatch(/stroke-dashoffset:\s*0;/);
+    expect(foundBody(rulesOf(css, '.bd-trace--run'), '.bd-trace--run')).not.toMatch(/animation/);
+    expect(foundBody(rulesOf(css, '.bd-trace--moving'), '.bd-trace--moving')).toMatch(
       /animation:\s*amida-trace var\(--amida-trace-ms\) linear var\(--amida-trace-delay\) both;/,
     );
   });
 
-  it('Given 結果の表 / When 規則を読む / Then 見出しと「入れ替える」の列は折り返さない（折り返すと 320px で行き先とメンバーの列が 1 字ずつの幅に縮む。#735 の実画面）', () => {
-    expect(foundBody(rulesOf(css, '.amida-table thead th'), '.amida-table thead th')).toMatch(/white-space:\s*nowrap;/);
-    expect(foundBody(rulesOf(css, '.amida-table-swap'), '.amida-table-swap')).toMatch(/white-space:\s*nowrap;/);
+  it('Given 知らせ・帯 / When 規則を読む / Then 知らせは高さが固定・帯は押せる大きさの 1 段分を常に確保する（段の間で枠が動かない）', () => {
+    expect(foundBody(rulesOf(css, '.amida-readout'), '.amida-readout')).toMatch(/block-size:\s*3\.5rem;/);
+    expect(foundBody(rulesOf(css, '.amida-actions'), '.amida-actions')).toMatch(/min-block-size:\s*var\(--tap-target\);/);
   });
 
   it('Given 知らせの置き場 / When 規則を読む / Then 文言が無いときも 1 行分の高さを持つ', () => {

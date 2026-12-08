@@ -4,7 +4,7 @@ import type { RoundView } from '@tasuki/amida-core';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { App } from '../src/App';
-import { swapButtonLabel } from '../src/copy';
+import { CLEAR_ALL, TEMPLATE_TOGGLE, VIEW_LIST, swapButtonLabel } from '../src/copy';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, amidaFrame, latestSocket, pickingRound, revealedRound } from './support/amida-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -69,11 +69,21 @@ describe('描いたあみだくじの文字は書体の常用の層に収まる'
 
   it('Given 結果の表 / When 入れ替えを選ぶ・Esc で外す / Then 読み上げの字も外れない', () => {
     renderWith(revealedRound(), true);
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
     fireEvent.click(screen.getByRole('button', { name: swapButtonLabel('朝会') }));
     expect(outsideBase([renderedText()])).toEqual([]);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: swapButtonLabel('朝会') }));
     fireEvent.click(screen.getByRole('button', { name: swapButtonLabel('お休み') }));
+    expect(outsideBase([renderedText()])).toEqual([]);
+  });
+
+  it('Given 用意の画面 / When テンプレートを開き、行き先を入れて全部消す / Then 読み上げの字も外れない', () => {
+    renderWith(null);
+    fireEvent.click(screen.getByRole('button', { name: TEMPLATE_TOGGLE }));
+    fireEvent.change(screen.getByLabelText('行き先を足す'), { target: { value: '朝会' } });
+    expect(outsideBase([renderedText()])).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: CLEAR_ALL }));
     expect(outsideBase([renderedText()])).toEqual([]);
   });
 

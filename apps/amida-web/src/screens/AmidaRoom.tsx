@@ -1,5 +1,5 @@
 /**
- * あみだくじのルームの画面（#735）。
+ * あみだくじのルームの画面（#735・#764）。
  *
  * 参加中・ルームなし・玄関への送り返し・共通の見出し・失敗の一言に、段ごとの画面（用意・選ぶ・開いた）を組む（dice と同じ骨組み）。
  * ここで名前は聞かない（名乗りは玄関に 1 つだけ・`docs/adr/0018`）。端末に同一性が無い・合言葉を求められたら
@@ -86,7 +86,9 @@ export function AmidaRoom({ roomCode }: { roomCode: string }) {
             />
           ) : (
             <RevealedPanel
+              key={round.seq}
               round={round}
+              selfId={sync.selfId}
               clock={clock}
               reducedMotion={reducedMotion}
               canOperate={canOperate}

@@ -4,13 +4,15 @@
  * - 中身は amida-core の `toMarkdown`・`toCsv`（行は `resultRows`）。手直しの印は両方に残る
  * - **演出が終わるまで押せない**（`ready` が偽の間は 3 つとも押せない）
  * - CSV は BOM 付き UTF-8・名前は `amida-YYYYMMDD-HHMM.csv`（`result/csv-file.ts`）
- * - 知らせは `role="status"` の 1 か所（最後に押した方の結果）。コピーに失敗したら、同じ文を選べる欄に出す
+ * - 知らせは枠の知らせ（`AmidaFrame` の `role="status"`）へ `onStatus` で渡す（最後に押した方の結果）。コピーに失敗したら、同じ文を選べる欄に出す
+ *   （枠の高さを動かさないよう、欄は画面の下端に浮かせる）
+ * - 帯の中に置く（`ui-actions--dock` の子として並ぶ）
  */
 import { useEffect, useState } from 'react';
 import { toCsv, toMarkdown, type ResultRow } from '@tasuki/amida-core';
 import { useCopyText } from '@tasuki/invite-ui';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
-import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE, EXPORT_WAIT } from '../copy';
+import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../copy';
 import { downloadTextFile } from '../platform/download';
 import { localTzOffsetMin } from '../platform/timezone';
 import { csvFileName, withBom } from '../result/csv-file';
@@ -24,9 +26,11 @@ export interface ResultExportProps {
   /** 演出が終わった（押してよい） */
   readonly ready: boolean;
   readonly takeaway?: TakeawayPort | undefined;
+  /** 知らせの字（空なら知らせ無し） */
+  onStatus(text: string): void;
 }
 
-export function ResultExport({ rows, seq, ready, takeaway }: ResultExportProps) {
+export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExportProps) {
   const markdown = toMarkdown(rows, seq);
   const { copy, state } = useCopyText(markdown, { keepFailure: true });
   const [manualKept, setManualKept] = useState(false);
@@ -39,37 +43,37 @@ export function ResultExport({ rows, seq, ready, takeaway }: ResultExportProps) 
   const [csvDone, setCsvDone] = useState(false);
   const disabled = !ready || rows.length === 0;
 
+  const statusText = !ready ? '' : last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
+  useEffect(() => {
+    if (statusText !== '') onStatus(statusText);
+  }, [statusText, onStatus]);
+
   return (
-    <div className="ui-stack ui-stack--tight amida-export">
-      <div className="amida-export-actions">
-        {takeaway && <TakeawayPutButton port={takeaway} slot={TAKEAWAY_SLOT} markdown={markdown} disabled={disabled} />}
-        <button
-          type="button"
-          className="ui-button ui-button--secondary"
-          disabled={disabled}
-          onClick={() => {
-            setLast('copy');
-            void copy();
-          }}
-        >
-          {COPY_BUTTON}
-        </button>
-        <button
-          type="button"
-          className="ui-button ui-button--secondary"
-          disabled={disabled}
-          onClick={() => {
-            setLast('csv');
-            downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), withBom(toCsv(rows)));
-            setCsvDone(true);
-          }}
-        >
-          {CSV_BUTTON}
-        </button>
-      </div>
-      <p role="status" className="ui-note amida-notice">
-        {!ready ? EXPORT_WAIT : last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : ''}
-      </p>
+    <>
+      {takeaway && <TakeawayPutButton port={takeaway} slot={TAKEAWAY_SLOT} markdown={markdown} disabled={disabled} />}
+      <button
+        type="button"
+        className="ui-button ui-button--secondary"
+        disabled={disabled}
+        onClick={() => {
+          setLast('copy');
+          void copy();
+        }}
+      >
+        {COPY_BUTTON}
+      </button>
+      <button
+        type="button"
+        className="ui-button ui-button--secondary"
+        disabled={disabled}
+        onClick={() => {
+          setLast('csv');
+          downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), withBom(toCsv(rows)));
+          setCsvDone(true);
+        }}
+      >
+        {CSV_BUTTON}
+      </button>
       {manualOpen && (
         <textarea
           aria-label={COPY_MANUAL_FIELD}
@@ -84,6 +88,6 @@ export function ResultExport({ rows, seq, ready, takeaway }: ResultExportProps) 
           }}
         />
       )}
-    </div>
+    </>
   );
 }
