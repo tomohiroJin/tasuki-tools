@@ -83,9 +83,15 @@ export function shortLabel(text: string, max = LABEL_UNITS): string {
 const LABEL_UNITS = 8;
 const ELLIPSIS = '…';
 
-/** 字の幅の目安。半角（ASCII・ラテン文字・半角カナ）は 1、それ以外（全角・「…」）は 2 */
+/**
+ * 字の幅の目安。全角・「…」は 2、半角（ASCII・ラテン文字・半角カナ）は 1。ただし半角でも幅の広い字は広く数える:
+ * m・w・M・W・@・% は 2、ほかの大文字は 1.5（実際の書体の 0.82rem で、YAMAMOTO が 69px・mmmmmmmm が 88px。#735 の差分レビューの指摘 2）
+ */
 function charUnits(ch: string): number {
   const code = ch.codePointAt(0) ?? 0;
   if (ch === ELLIPSIS) return 2;
+  if (WIDE_HALF.has(ch)) return 2;
+  if (ch !== ch.toLowerCase()) return 1.5;
   return code < 0x1100 || (code >= 0xff61 && code <= 0xff9f) ? 1 : 2;
 }
+const WIDE_HALF = new Set(['m', 'w', 'M', 'W', '@', '%']);

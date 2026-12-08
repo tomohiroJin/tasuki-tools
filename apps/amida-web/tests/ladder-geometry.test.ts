@@ -50,7 +50,16 @@ describe('図のたどる線', () => {
     // 全角 5 字は、小さい字（最大 0.82rem ≒ 13px）で 65px を超え、列の間の 64px に収まらない
     expect(shortLabel('朝会の進行')).toBe('朝会の…');
     expect(shortLabel('scribe12')).toBe('scribe12');
-    expect(shortLabel('e2e-amida-a')).toBe('e2e-am…');
+    expect(shortLabel('e2e-amida-a')).toBe('e2e-a…');
     expect(shortLabel('ﾚﾋﾞｭｰ係')).toBe('ﾚﾋﾞｭｰ係');
+  });
+
+  it('Given 幅の広いラテン文字（大文字・m・w） / When 図の名前にする / Then 広く数え、64px を超える 8 字はそのまま出さない（#735 の差分レビューの指摘 2。実際の書体で YAMAMOTO は 69px）', () => {
+    // M・m・W は 2、ほかの大文字は 1.5、「…」は 2 と数え、8 に収める
+    expect(shortLabel('YAMAMOTO')).toBe('YAM…');
+    expect(shortLabel('NAKAMURA')).toBe('NAKA…');
+    expect(shortLabel('mmmmmmmm')).toBe('mmm…');
+    expect(shortLabel('Wakamatsu')).toBe('Waka…');
+    expect(shortLabel('scribe12')).toBe('scribe12');
   });
 });

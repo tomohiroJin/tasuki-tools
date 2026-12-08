@@ -143,4 +143,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/spacing-css.test.ts"],
     note: RESERVED_4500_4699 + " " + "#735 の実画面で再現。320px で行き先とメンバーの列が 1 字ずつの幅に縮み、縦書きのように並ぶ。",
   },
+  {
+    id: 4685,
+    label: "演出の時計で、読んだ時刻が前と同じなら箱を作り直さない（描き直さず、待ち直しも掛からない）",
+    patch: "m4685-amida-web-reveal-tick-same-value.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735 の差分レビューの指摘 1。刻みの粗い時計（指紋対策のブラウザ）で、演出のある画面に結果の表が出ないまま止まる。",
+  },
+  {
+    id: 4686,
+    label: "図の名前を切る幅で、大文字を半角 1 字と数える",
+    patch: "m4686-amida-web-label-capitals-narrow.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/ladder-geometry.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735 の差分レビューの指摘 2。大文字のローマ字の名前が 64px を超え、図の上で隣と重なる。",
+  },
 ];

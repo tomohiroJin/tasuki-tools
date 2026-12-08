@@ -1,0 +1,10 @@
+diff --git a/apps/amida-web/src/hooks/use-reveal-clock.ts b/apps/amida-web/src/hooks/use-reveal-clock.ts
+--- a/apps/amida-web/src/hooks/use-reveal-clock.ts
++++ b/apps/amida-web/src/hooks/use-reveal-clock.ts
+@@ -57,5 +57,5 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
+   useEffect(() => {
+     if (!revealing || settled) return;
+-    const id = setTimeout(() => setTick({ now: performance.now() }), Math.max(1, Math.ceil(endAt - performance.now())));
++    const id = setTimeout(() => setTick((prev) => (prev.now === performance.now() ? prev : { now: performance.now() })), Math.max(1, Math.ceil(endAt - performance.now())));
+     return () => clearTimeout(id);
+   }, [revealing, settled, endAt, tick]);

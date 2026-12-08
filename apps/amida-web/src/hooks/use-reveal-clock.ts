@@ -34,7 +34,9 @@ const NOT_REVEALED: RevealClock = { done: false, settled: false, initialElapsedM
 export function useRevealClock(round: RoundView | null, receivedAt: number, reducedMotion: boolean): RevealClock {
   const result = round?.phase === 'revealed' ? round.result : undefined;
   const [anchor, setAnchor] = useState<Anchor | null>(null);
-  const [now, setNow] = useState(() => performance.now());
+  // 読んだ時刻は毎回新しい箱に入れる。同じ値でも描き直させ、待ち直しの効果を掛け直すため（刻みの粗い時計では、待ち直しても同じ値が返る）
+  const [tick, setTick] = useState(() => ({ now: performance.now() }));
+  const now = tick.now;
 
   // 前の描画と比べて状態を調整する React の型（回が変わったときだけ基準を取る）
   const fresh: Anchor | null =
@@ -50,12 +52,13 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
   const endAt = current === null ? 0 : current.startAt + current.durationMs;
 
   // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）。
-  // 鳴ったのに終わりの手前だったら（setTimeout は端数の遅れを切り捨てる）、`now` が変わるので待ち直す。待ち直さないと表が出ないまま止まる
+  // 鳴ったのに終わりの手前だったら（setTimeout は端数の遅れを切り捨てる・時計の刻みが粗い）、`tick` が変わるので待ち直す。
+  // 待ち直さないと表が出ないまま止まる。待ちは 1ms 以上なので、刻みが進むまで空回りしない
   useEffect(() => {
     if (!revealing || settled) return;
-    const id = setTimeout(() => setNow(performance.now()), Math.max(0, Math.ceil(endAt - performance.now())));
+    const id = setTimeout(() => setTick({ now: performance.now() }), Math.max(1, Math.ceil(endAt - performance.now())));
     return () => clearTimeout(id);
-  }, [revealing, settled, endAt, now]);
+  }, [revealing, settled, endAt, tick]);
 
   if (!revealing) return NOT_REVEALED;
   return { done, settled, initialElapsedMs: current.initialElapsedMs };

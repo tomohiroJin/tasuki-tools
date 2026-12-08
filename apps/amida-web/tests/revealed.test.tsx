@@ -147,6 +147,25 @@ describe('開いた画面の演出', () => {
     expect(table()).toBeInTheDocument();
   });
 
+  it.each([
+    [16.67, 0],
+    [16.67, 37],
+    [100, 37],
+    [100, 1260],
+  ])(
+    'Given 刻みの粗い時計（%s ms 刻み・経過 %s ms） / When 待ち直したタイマーが同じ刻みの値を読む / Then それでも待ち直し続け、結果の表を出す（#735 の差分レビューの指摘 1）',
+    (bucket, elapsedMs) => {
+      // 粗い時計（指紋対策のブラウザ）では、待ち直しても performance.now() が前と同じ値を返し、同じ値の setState は描き直されない
+      const fakeNow = performance.now.bind(performance);
+      const base = fakeNow();
+      vi.spyOn(performance, 'now').mockImplementation(() => base + Math.floor((fakeNow() - base) / bucket) * bucket);
+      renderRoom(revealedRound({}, { elapsedMs }));
+      // 実ブラウザと同じく、鳴るたびに描き直しと効果の掛け直しが済んでから次を進める（1 回の act で進めると掛け直しを見ない）
+      for (let waited = 0; waited < 2600 - elapsedMs + bucket; waited += 10) advance(10);
+      expect(table()).toBeInTheDocument();
+    },
+  );
+
   it('Given 動きを減らす設定 / When 開いた直後 / Then 演出を省いて直ちに結果の表を出す（線は動かさない）', () => {
     stubReducedMotion(true);
     renderRoom(revealedRound());
