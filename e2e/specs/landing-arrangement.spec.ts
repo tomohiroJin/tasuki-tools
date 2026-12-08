@@ -6,10 +6,11 @@
  * 見るのは要素の矩形どうしの関係だけ（画像の比較は入れない。ADR 0034 決定 4）。
  *
  * - 区画: 40rem（640px）未満は 1 つの段、40rem 以上は 2 つの段（始める・決める ／ 進める・記録する）、64rem 以上は 2 × 2。
- *   **640px 以上で区画の並び全体の高さは 800px 以下**（#21 の旧の上限。区画が 1 列に積まれると 640〜682px で 1000px を越えた）
+ *   **640px 以上で区画の並び全体の高さは 950px 以下**（#21 の旧の上限は 800。区画が 1 列に積まれると 640〜682px で 1000px を越えた。
+ *   #735 の 9 枚目で 950 にした。下の MAX_ZONES_HEIGHT）
  * - 札: 区画の中は 1 列（札の列を増やす規則は、区画の幅が足りず使われないので置かない）・どの札も同じ幅・傾かない・
  *   **枚数を変えても崩れない**（枚数ごとの決め打ちが無い。札 1 枚の高さが揃い・区画が段の途中で割れず・区画どうしが重ならない。
- *   高さの上限は**いまの 8 枚に対して**置く。枚数を足すと上限を越えうる（設計 §14・§16 の表）ので、札を足すときは上限か並びを見直す）
+ *   高さの上限は**いまの 9 枚に対して**置く。枚数を足すと上限を越えうる（設計 §14・§16 の表）ので、札を足すときは上限か並びを見直す）
  * - 札の下: 参加者と招待は段と高さが揃い、合言葉はその下に全幅でたたまれ、「記録を見る」は右端に揃う。
  *   合言葉を開いても上の 2 枚は動かない
  */
@@ -20,15 +21,20 @@ import { settle } from '../support/style';
 /** 測る幅。段の境目（40rem = 640px・64rem = 1024px）の 1px 手前と、2 つの段の窓（640〜）の両端も測る。 */
 const WIDTHS: readonly number[] = [320, 390, 639, 640, 682, 683, 768, 960, 1023, 1024, 1280, 1920];
 
-/** 640px 以上での、区画の並び全体の高さの上限（px。#21 の旧の上限。main と同じ） */
-const MAX_ZONES_HEIGHT = 800;
+/**
+ * 640px 以上での、区画の並び全体の高さの上限（px）。初めは #21 の旧の上限の 800。
+ * #735 で 9 枚目（あみだくじ）を足し、640〜723px が 928px・1024px 以上が 812px になったので、
+ * 利用者の承認（2026-12-08）で 800 から 950 にした（設計 §17）。
+ */
+const MAX_ZONES_HEIGHT = 950;
 
 /**
  * 640px 未満での、区画の並び全体の高さの上限（px）。
  * #573 で 8 枚目（投票）を足し、639px が 1104px になったので、利用者の承認（2026-12-08）で 1100 から 1150 にした（設計 §16）。
- * 320・390 は `card-rows.spec.ts` の #21 の 1100 のまま（実測 995）。
+ * #735 で 9 枚目（あみだくじ）を足し、639px が 1207px になったので、利用者の承認（2026-12-08）で 1150 から 1250 にした（設計 §17）。
+ * 320・390 は `card-rows.spec.ts` の #21 の 1100 のまま（実測 1087）。
  */
-const MAX_ZONES_HEIGHT_NARROW = 1150;
+const MAX_ZONES_HEIGHT_NARROW = 1250;
 
 interface ZoneMetrics {
   /** 区画の見出し */
@@ -137,7 +143,7 @@ function expectHand(m: HandMetrics, width: number, label: string): void {
       expect(record.left, `${label}: 進めると記録するは同じ段`).toBeCloseTo(run.left, 0);
       expect(run.left, `${label}: 進めるは始めるの右の段`).toBeGreaterThan(start.right);
     }
-    expect(m.handHeight, `${label}: 並びの高さ（${m.handHeight.toFixed(0)}px）は ${String(MAX_ZONES_HEIGHT)}px 以下（main の上限）`).toBeLessThanOrEqual(MAX_ZONES_HEIGHT);
+    expect(m.handHeight, `${label}: 並びの高さ（${m.handHeight.toFixed(0)}px）は ${String(MAX_ZONES_HEIGHT)}px 以下（設計 §17）`).toBeLessThanOrEqual(MAX_ZONES_HEIGHT);
   }
   for (const z of m.zones) {
     const where = `${label}・${z.title}`;
@@ -166,7 +172,7 @@ async function openChoice(page: Page): Promise<void> {
 }
 
 test.describe('landing の道具の札の並び（#684・#739）', () => {
-  test('Given 道具を選ぶ画面 / When 幅 320〜1920 で開く / Then 区画は 640px 未満で 1 つの段・以上で 2 つの段になり、並び全体は 640px 以上で 800px 以下で、札は区画の中で 1 列に並び傾かない', async ({ page }) => {
+  test('Given 道具を選ぶ画面 / When 幅 320〜1920 で開く / Then 区画は 640px 未満で 1 つの段・以上で 2 つの段になり、並び全体は 640px 以上で 950px 以下で、札は区画の中で 1 列に並び傾かない', async ({ page }) => {
     await openChoice(page);
     expect(await page.locator('.hub-tools .hand > li').count()).toBeGreaterThan(0);
     for (const width of WIDTHS) {
