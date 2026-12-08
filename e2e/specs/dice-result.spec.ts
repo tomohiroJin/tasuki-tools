@@ -234,7 +234,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await page.setViewportSize({ width: 390, height: 800 });
     await openLog(page);
     await expect.poll(() => scroller.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(800 * 0.6 + 1);
-    expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight), '狭い幅でも領域の中でスクロールする').toBe(true);
+    await expect.poll(() => scroller.evaluate((el) => el.scrollHeight > el.clientHeight), { message: '狭い幅でも領域の中でスクロールする（行が描かれるのを待つ）' }).toBe(true);
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1280, height: 800 });
     await openLog(page);

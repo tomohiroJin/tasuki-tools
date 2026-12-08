@@ -13,7 +13,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { closeSheets, createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, readEntry, roll, rollButton } from '../support/dice';
+import { closeSheets, createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, readEntry, roll, rollButton, rollNow } from '../support/dice';
 import { pickPattern, termColorSelect, variantButton } from '../support/dice-input';
 import { revealButton } from '../support/dice-result';
 import {
@@ -65,7 +65,10 @@ async function settledEntry(page: Page) {
   await openLog(page);
   const entry = logEntries(page).first();
   await expect(entry).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-  return readEntry(entry);
+  const reading = await readEntry(entry);
+  // 積む幅のログは下からのシート（開いたままだと背景が操作できない）。読んだら閉じる
+  await closeSheets(page);
+  return reading;
 }
 
 /**
@@ -915,9 +918,9 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
     { players: 4, dice: 2, layout: 'quad', width: 1024, height: 768, overflows: false },
     // 低い画面（区画の高さの下限 31.5rem）。2 人 × 5 個だけが区画（492px）より高くなる（実測: 中身 528px）。ここだけ中のスクロールで届く
     { players: 1, dice: 10, layout: 'single', width: 1024, height: 640, overflows: false },
-    // #769: 盤が大きくなり、2 人 × 5 個は収まるようになった（はみ出す場面は 4 人 × 5 個で保つ）
+    // #769: 盤の札が区画に合わせて縮み、2 人 × 5 個は最小の区画（30rem・1024×560）でも収まる。はみ出して中でスクロールする場面は今は無い（下の分岐は残す。まとめ役へ報告）
     { players: 2, dice: 5, layout: 'pair', width: 1024, height: 640, overflows: false },
-    { players: 4, dice: 5, layout: 'pair', width: 1024, height: 640, overflows: true },
+    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 560, overflows: false },
     { players: 4, dice: 2, layout: 'quad', width: 1024, height: 640, overflows: false },
   ] as const) {
   test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤の箱は区画からはみ出さず（中身が高ければ盤の中で最後の札まで届き）、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
@@ -1070,8 +1073,9 @@ test.describe('積む幅では、盤が入力の上にあり、ページの先�
       expectSameBox(after.form, before.form, '入力', 0.5, ['left', 'top', 'right']);
 
       // 知らせの出入りでも動かない（読めない式を入れて欄を離れると、知らせの置き場に誤りが出る）
+      // #769: 読めない式の知らせは、欄を離れたときでなく「振る」を押したときに出る
       await notationInput(page).fill('zzz');
-      await notationInput(page).blur();
+      await rollNow(page);
       await expect(page.getByRole('alert')).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
       const noticed = await layoutBoxes(page);
