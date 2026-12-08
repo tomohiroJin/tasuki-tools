@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/PickingPanel.tsx b/apps/amida-web/src/components/PickingPanel.tsx
+index 848295ad..f6eeba6b 100644
+--- a/apps/amida-web/src/components/PickingPanel.tsx
++++ b/apps/amida-web/src/components/PickingPanel.tsx
+@@ -59,7 +59,7 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
+             const free = line.owner === null;
+             const ownerText = free ? FREE_LINE : nameOf(line.owner!);
+             const bottom = bottomLabelOf(round, index);
+-            const pressable = canOperate && isMember && (own || (free && remaining > 0));
++            const pressable = canOperate && (own || (free && remaining > 0));
+             return (
+               <li key={index} className="amida-line-item">
+                 <button

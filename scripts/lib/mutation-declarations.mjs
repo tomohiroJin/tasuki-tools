@@ -17,6 +17,7 @@
  * どちらも `mutation-check.test.mjs` の「宣言の表の置き場（#380）」が見る。
  */
 import { PKG_MUTATIONS as appsAgendaWeb } from "./mutation-declarations/apps-agenda-web.mjs";
+import { PKG_MUTATIONS as appsAmidaWeb } from "./mutation-declarations/apps-amida-web.mjs";
 import { PKG_MUTATIONS as appsCheckinWeb } from "./mutation-declarations/apps-checkin-web.mjs";
 import { PKG_MUTATIONS as appsDiceWeb } from "./mutation-declarations/apps-dice-web.mjs";
 import { PKG_MUTATIONS as appsLanding } from "./mutation-declarations/apps-landing.mjs";
@@ -61,6 +62,7 @@ import { PKG_MUTATIONS as scripts } from "./mutation-declarations/scripts.mjs";
  */
 export const MUTATIONS = [
   ...appsAgendaWeb,
+  ...appsAmidaWeb,
   ...appsCheckinWeb,
   ...appsDiceWeb,
   ...appsLanding,

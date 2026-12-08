@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/hooks/use-reveal-clock.ts b/apps/amida-web/src/hooks/use-reveal-clock.ts
+index ea872a84..bed1689c 100644
+--- a/apps/amida-web/src/hooks/use-reveal-clock.ts
++++ b/apps/amida-web/src/hooks/use-reveal-clock.ts
+@@ -34,7 +34,7 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
+ 
+   // 前の描画と比べて状態を調整する React の型（回が変わったときだけ基準を取る）
+   const fresh: Anchor | null =
+-    result !== undefined && round !== null && (anchor === null || anchor.seq !== round.seq)
++    result !== undefined && round !== null && (anchor === null || anchor.seq !== round.seq || anchor.initialElapsedMs !== result.elapsedMs)
+       ? { seq: round.seq, startAt: receivedAt - result.elapsedMs, initialElapsedMs: result.elapsedMs, durationMs: result.durationMs }
+       : null;
+   if (fresh !== null) setAnchor(fresh);

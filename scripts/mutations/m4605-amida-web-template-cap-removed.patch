@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/storage/templates.ts b/apps/amida-web/src/storage/templates.ts
+index 4a10f30b..4f46d4cb 100644
+--- a/apps/amida-web/src/storage/templates.ts
++++ b/apps/amida-web/src/storage/templates.ts
+@@ -89,7 +89,6 @@ export function saveTemplate(
+   return mutate(storage, (rawItems) => {
+     const items = validItems(rawItems);
+     if (items.some((item) => item.name === name)) return { reason: 'name-taken' };
+-    if (items.length >= MAX_TEMPLATES) return { reason: 'full' };
+     const item: AmidaTemplate = { id: newId(), name, savedAt: now, rows };
+     return { kept: [...rawItems, item] };
+   });
