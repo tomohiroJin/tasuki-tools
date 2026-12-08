@@ -190,9 +190,17 @@ describe('選ぶ画面', () => {
   });
 
   it('Given 割り振る人でない（後から来た） / When 見る / Then 列は押せず「見るだけ」と出る', () => {
-    renderRoom(pickingRound({ members: [YUU, KEN], lines: [{ owner: null }, { owner: null }, { owner: 'p2' }, { owner: null }] }));
+    // 空いた列が残り、取り分の上でも 1 本空いている形（割り振る人なら押せる。見るだけの人は押せないことを見る）
+    renderRoom(
+      pickingRound({
+        members: [YUU, KEN],
+        lineCount: 5,
+        quota: 3,
+        lines: [{ owner: 'p2' }, { owner: 'p2' }, { owner: 'p3' }, { owner: 'p3' }, { owner: null }],
+      }),
+    );
     expect(screen.getByText(VIEW_ONLY_TEXT)).toBeInTheDocument();
-    for (const index of [0, 1, 3]) expect(lineButton(index)).toBeDisabled();
+    expect(lineButton(4)).toBeDisabled();
   });
 
   it('Given 選ぶ段 / When 「ランダムに当てはめる」「やり直す」を押す / Then fill・reset を送る', () => {
