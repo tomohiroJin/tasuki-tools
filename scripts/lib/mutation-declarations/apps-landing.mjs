@@ -18,6 +18,7 @@ import {
   RESERVED_4460_4479,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
+  RESERVED_4500_4699,
 } from "./reservations.mjs";
 
 const RESERVED_1780_1799 =
@@ -1276,5 +1277,45 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/site/contact.test.tsx"],
     note: RESERVED_4380_4439 + " " + "#738 の直し。段落にリンクだけがあると行内のリンクと読まれず、当たりが 24px の高さになる（320px の E2E で測った値）。",
+  },
+  {
+    id: 4660,
+    label: "玄関の札（TOOLS）から amida の札を消す",
+    patch: "m4660-landing-amida-card-dropped.patch",
+    pkg: "apps/landing",
+    tests: ["tests/tools.test.ts", "tests/table-zones.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735。玄関の「決める」にあみだの札が出ず、戻す先の許可の一覧・在席の名前からも黙って消える。",
+  },
+  {
+    id: 4661,
+    label: "amida の札の区画を「決める」でなく「始める」にする",
+    patch: "m4661-landing-amida-in-start-zone.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-zones.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735。設計 §5（区画は「決める」）と違う区画に札が並ぶ。",
+  },
+  {
+    id: 4662,
+    label: "amida の札の公開パスから末尾の / を外す",
+    patch: "m4662-landing-amida-href-no-slash.patch",
+    pkg: "apps/landing",
+    tests: ["tests/tools.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735。札が /amida?room=… を指し、配信（末尾の / を前提）と行き先の表の写しがずれる。",
+  },
+  {
+    id: 4663,
+    label: "玄関の dev の転送から /amida を消す",
+    patch: "m4663-landing-dev-proxy-drops-amida.patch",
+    pkg: "apps/landing",
+    tests: ["tests/dev-proxy.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735。dev で札を押しても玄関の index.html が 200 で返り、玄関が描き直されるだけになる（エラーにならない）。",
+  },
+  {
+    id: 4664,
+    label: "TOOL_GUIDE から amida の文を消す",
+    patch: "m4664-tool-guide-drops-amida.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/guide.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735。使い方のページの Amida の節が、文の無いまま（または黙って）消える。",
   },
 ];

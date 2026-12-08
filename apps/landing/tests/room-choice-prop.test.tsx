@@ -53,14 +53,14 @@ describe('玄関の小道具', () => {
     expect(prop.textContent).toBe(`${dice.name}${dice.summary}`);
   });
 
-  it('Given 選択画面 / When 札を数える / Then 札は区画の中の札の一覧の項目の合計（7）で、小道具はどの札の一覧の中にも無く、「決める」の札の一覧の直後にある', () => {
+  it('Given 選択画面 / When 札を数える / Then 札は区画の中の札の一覧の項目の合計（8）で、小道具はどの札の一覧の中にも無く、「決める」の札の一覧の直後にある', () => {
     showChoice();
 
     const outer = screen.getByRole('list', { name: 'ツール' });
     const hands = [...outer.querySelectorAll<HTMLElement>('ul.hand')];
     const cards = hands.flatMap((hand) => [...hand.querySelectorAll(':scope > li')]);
     expect(cards).toHaveLength(TOOLS.length);
-    expect(TOOLS).toHaveLength(7);
+    expect(TOOLS).toHaveLength(8);
     const prop = screen.getByRole('link', { name: /^Dice/ });
     for (const hand of hands) expect(hand).not.toContainElement(prop);
     // 小道具は「決める」の札の一覧の直後（同じ区画の中）にある

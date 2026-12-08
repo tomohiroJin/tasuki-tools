@@ -10,6 +10,7 @@ import {
   RESERVED_2930_2949,
   RESERVED_1420_1429,
   RESERVED_1410_1419,
+  RESERVED_4500_4699,
 } from "./reservations.mjs";
 
 const RESERVED_1120_1129 =
@@ -397,5 +398,21 @@ export const PKG_MUTATIONS = [
     pkg: "e2e",
     tests: ["tests/turbo-env.test.ts"],
     note: RESERVED_2930_2949 + " " + "#674 のレビュー。本番向けの変数が残ったシェルで pnpm e2e:webkit を流しても、取り違えの検査が発火しない（e2e タスクで実際に起きた壊れ方と同じ）。",
+  },
+  {
+    id: 4667,
+    label: "ハーネスの断片の一覧（FRAGMENT_SOURCES）から 87-amida.conf を消す",
+    patch: "m4667-e2e-fragment-sources-drop-amida.patch",
+    pkg: "e2e",
+    tests: ["tests/fragment-sources.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735。E2E の Caddy に /amida/ の断片が載らず、/amida/ が包括フォールバック（玄関）に吸われる。",
+  },
+  {
+    id: 4668,
+    label: "ハーネスの配信元（WEB_ROOTS）から /var/www/tasuki-amida を消す",
+    patch: "m4668-e2e-web-roots-drop-amida.patch",
+    pkg: "e2e",
+    tests: ["tests/build.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735。断片が指す配信元が dist に置き換わらず、E2E の /amida/ が空の web root を指す。ビルドの対象（e2e の workspace 依存）ともずれる。",
   },
 ];

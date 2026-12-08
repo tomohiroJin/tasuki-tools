@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@tasuki/agenda-web": "workspace:*",
+    "@tasuki/amida-web": "workspace:*",
     "@tasuki/checkin-web": "workspace:*",
     "@tasuki/dice-web": "workspace:*",
     "@tasuki/track-web": "workspace:*",

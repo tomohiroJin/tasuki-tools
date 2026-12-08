@@ -42,6 +42,10 @@ describe('returnPathFor', () => {
     expect(returnPathFor(`${ORIGIN}/?room=ABCDE&from=dice`, 'ABCDE')).toBe('/dice/?room=ABCDE');
   });
 
+  it('Given あみだ（amida）が運んだ URL / When 行き先を引く / Then あみだへ同じルームで戻す（期待値は手で書く・#735）', () => {
+    expect(returnPathFor(`${ORIGIN}/?room=ABCDE&from=amida`, 'ABCDE')).toBe('/amida/?room=ABCDE');
+  });
+
   it('Given from=dice に退出の告知がある / When 行き先を引く / Then 戻さない', () => {
     expect(returnPathFor(`${ORIGIN}/?room=ABCDE&left=removed&from=dice`, 'ABCDE')).toBeNull();
   });
