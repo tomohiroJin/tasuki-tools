@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input/patterns.ts
++++ b/apps/dice-web/src/input/patterns.ts
+@@ -33,7 +33,7 @@
+ 
+ /** 名前を整える。前後の空白を除き、{@link MAX_PATTERN_NAME} 字（コードポイント）までに切る */
+ export function normalizePatternName(raw: string): string {
+-  return [...raw.trim()].slice(0, MAX_PATTERN_NAME).join('');
++  return [...raw].slice(0, MAX_PATTERN_NAME).join('');
+ }
+ 
+ /** パターンの式の字（`1D20+5`）。色は出さない */

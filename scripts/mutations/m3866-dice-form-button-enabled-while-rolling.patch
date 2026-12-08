@@ -1,22 +1,11 @@
-# 変異 3866: dice-form-button-enabled-while-rolling
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/roll-form.test.tsx
-#
-# #725 転がっている間も「振る」ボタンを押せるままにする（disabled から rolling を外す）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3866-*.patch
-# 復元: git apply -R scripts/mutations/m3866-*.patch
-diff --git a/apps/dice-web/src/components/RollForm.tsx b/apps/dice-web/src/components/RollForm.tsx
---- a/apps/dice-web/src/components/RollForm.tsx
-+++ b/apps/dice-web/src/components/RollForm.tsx
-@@ -115,7 +115,7 @@
-         <button type="button" className="ui-button ui-button--secondary" onClick={() => apply(emptyDraft(draft.faceColors))}>
-           {CLEAR_BUTTON_INPUT}
-         </button>
--        <button type="submit" className="ui-button ui-button--lg" disabled={!canOperate || rolling}>
-+        <button type="submit" className="ui-button ui-button--lg" disabled={!canOperate}>
-           {ROLL_BUTTON}
-         </button>
-       </div>
+--- a/apps/dice-web/src/hooks/use-roll-draft.ts
++++ b/apps/dice-web/src/hooks/use-roll-draft.ts
+@@ -90,7 +90,7 @@
+     text,
+     secret,
+     error,
+-    canRoll: canOperate && !rolling,
++    canRoll: canOperate,
+     rolling,
+     setSecret,
+     apply,

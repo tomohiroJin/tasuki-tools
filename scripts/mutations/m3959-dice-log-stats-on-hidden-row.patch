@@ -1,21 +1,10 @@
-# 変異 3959: dice-log-stats-on-hidden-row
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/roll-log.test.tsx
-#
-# #725 ログの集計（平均・中央値・最大・最小）を、他人の伏せた未公開の行にも描く（誤って値が載ってくると集計で出目が漏れる）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3959-*.patch
-# 復元: git apply -R scripts/mutations/m3959-*.patch
-diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -67,3 +67,6 @@
-       {isHidden ? (
--        <p className="dice-hint">{SECRET_ROLL_TEXT}</p>
-+        <>
-+          <p className="dice-hint">{SECRET_ROLL_TEXT}</p>
+@@ -101,6 +101,7 @@
+             {HIDDEN_VALUE}
+           </p>
+           <p className="dice-entry-secret">{SECRET_ROLL_TEXT}</p>
 +          <RollStats dice={roll.dice} />
-+        </>
+         </>
        ) : (
+         <>

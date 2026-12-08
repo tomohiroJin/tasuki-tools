@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/storage/dice-patterns.ts
++++ b/apps/dice-web/src/storage/dice-patterns.ts
+@@ -34,7 +34,7 @@
+  */
+ export function loadPatterns(storage?: Storage | null): readonly Pattern[] {
+   const target = storageOf(storage);
+-  if (target === null || !hasKey(target)) return INITIAL_PATTERNS;
++  if (target === null) return INITIAL_PATTERNS;
+   const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
+   if (read.kind === 'unreadable') return INITIAL_PATTERNS;
+   return read.rawItems.flatMap((raw) => {

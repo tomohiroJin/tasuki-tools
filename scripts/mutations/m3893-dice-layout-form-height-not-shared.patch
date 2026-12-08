@@ -1,22 +1,10 @@
-# 変異 3893: dice-layout-form-height-not-shared
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/roll-form.test.tsx
-#
-# #725 広い幅の入力の列の高さを、盤の区画と同じ高さ（--dice-stage-h）に揃えない（入力が内容の高さのまま伸び、
-# 「これから振るダイス」が余りを取って中でスクロールする作りが効かず、記法の欄と「振る」が画面の外へ出る。収まるかそのものは E2E が測る）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3893-*.patch
-# 復元: git apply -R scripts/mutations/m3893-*.patch
-diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -51,7 +51,6 @@
-       'secret dock';
-     align-items: start;
-     gap: var(--space-2) var(--space-4);
--    block-size: var(--dice-stage-h);
-     /* 内容が列の高さに収まらない（極端に大きな字・低い画面）ときは、重ならずに列が伸びる */
-     min-block-size: min-content;
-   }
+@@ -121,7 +121,6 @@
+   flex-direction: column;
+   gap: var(--space-2);
+   /* 札の数・ログの行の数で脇の高さを押し広げない（残りの高さを取り、中だけがスクロールする）。下限は 8rem */
+-  contain: size;
+   min-block-size: 8rem;
+   overflow: hidden;
+ }

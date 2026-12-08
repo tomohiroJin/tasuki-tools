@@ -1,22 +1,22 @@
-# 変異 3924: dice-input-color-change-saves
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/roll-form.test.tsx
-#
-# #725 並びで色を変えただけで、色の並びを端末に書く（覚えるのは振ったときだけ）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3924-*.patch
-# 復元: git apply -R scripts/mutations/m3924-*.patch
-diff --git a/apps/dice-web/src/components/RollForm.tsx b/apps/dice-web/src/components/RollForm.tsx
---- a/apps/dice-web/src/components/RollForm.tsx
-+++ b/apps/dice-web/src/components/RollForm.tsx
-@@ -92,7 +92,7 @@
-       <ModifierControl draft={draft} onShift={(delta) => apply(shiftModifier(draft, delta))} />
-       <DicePreview
-         draft={draft}
--        onColor={(index, color) => apply(setTermColor(draft, index, color))}
-+        onColor={(index, color) => { saveRolledColors(setTermColor(draft, index, color).spec); apply(setTermColor(draft, index, color)); }}
-         onVariant={(index) => apply(addColorVariant(draft, index))}
-       />
-       <NotationField value={text} invalid={error !== null} errorId={errorId} onChange={typeNotation} onBlur={leaveNotation} />
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -38,6 +38,7 @@
+ import type { Sheet } from '../../hooks/use-sheet';
+ import { addColorVariant, addDie, removeDie, setTermColor, shiftModifier } from '../../input/draft';
+ import { MAX_PATTERNS, MAX_PATTERN_NAME, applyPattern, patternExpr, patternLabel, type Pattern } from '../../input/patterns';
++import { saveRolledColors } from '../../storage/dice-colors';
+ import { DicePreview } from '../input/DicePreview';
+ import { FaceButtons } from '../input/FaceButtons';
+ import { ModifierControl } from '../input/ModifierControl';
+@@ -166,7 +167,10 @@
+               <ModifierControl draft={draft} onShift={(delta) => roll.apply(shiftModifier(draft, delta))} />
+               <DicePreview
+                 draft={draft}
+-                onColor={(index, color) => roll.apply(setTermColor(draft, index, color))}
++                onColor={(index, color) => {
++                  saveRolledColors(setTermColor(draft, index, color).spec);
++                  roll.apply(setTermColor(draft, index, color));
++                }}
+                 onVariant={(index) => roll.apply(addColorVariant(draft, index))}
+               />
+               <div ref={onQualitySlot} className="dice-panel-quality" />
