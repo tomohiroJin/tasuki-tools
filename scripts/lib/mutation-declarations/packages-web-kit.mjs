@@ -20,6 +20,7 @@ import {
   RESERVED_3252_3269,
   RESERVED_4700_4799,
   RESERVED_4540_4699,
+  RESERVED_4800_4849,
 } from "./reservations.mjs";
 
 const RESERVED_3800_3829 =
@@ -795,5 +796,13 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/room-call.test.tsx"],
     note: RESERVED_4540_4699 + " " + "#735。呼びかけの知らせの「移る」と呼んだ人の移動が /amida?room=… へ向かい、配信（末尾の / を前提）に当たらない。",
+  },
+  {
+    id: 4801,
+    label: "「持ち帰りに入れる」の左寄せの指定（alignSelf・justifySelf）を外す",
+    patch: "m4801-takeaway-put-button-stretches.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_4800_4849 + " " + "#763。縦に積む枠（timer・roulette）でボタンが横いっぱいに伸び、道具ごとに大きさが変わる。",
   },
 ];

@@ -41,6 +41,14 @@ function flowShape(container: HTMLElement): string[] {
 }
 
 describe('TakeawayPutButton', () => {
+  it('Given どの置き場でも / When 描く / Then 縦に積む枠で横いっぱいに伸びないよう、自分で左に寄せる（置き場の CSS に頼らない・#763）', () => {
+    render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    const button = screen.getByRole('button', { name: '持ち帰りに入れる' });
+    expect(button.style.alignSelf).toBe('flex-start');
+    expect(button.style.justifySelf).toBe('start');
+    expect(button.className).toBe('ui-button ui-button--secondary');
+  });
+
   it('Given idle / When 押す / Then 枠と Markdown をそのまま渡し、読み上げの領域は空', () => {
     const { p, put } = port('idle');
     const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="# 題" />);

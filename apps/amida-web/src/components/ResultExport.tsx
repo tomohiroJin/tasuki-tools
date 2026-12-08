@@ -45,7 +45,7 @@ export function ResultExport({ rows, seq, ready, takeaway }: ResultExportProps) 
         {takeaway && <TakeawayPutButton port={takeaway} slot={TAKEAWAY_SLOT} markdown={markdown} disabled={disabled} />}
         <button
           type="button"
-          className="ui-button ui-button--secondary ui-button--sm"
+          className="ui-button ui-button--secondary"
           disabled={disabled}
           onClick={() => {
             setLast('copy');
@@ -56,7 +56,7 @@ export function ResultExport({ rows, seq, ready, takeaway }: ResultExportProps) 
         </button>
         <button
           type="button"
-          className="ui-button ui-button--secondary ui-button--sm"
+          className="ui-button ui-button--secondary"
           disabled={disabled}
           onClick={() => {
             setLast('csv');

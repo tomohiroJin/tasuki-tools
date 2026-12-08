@@ -155,4 +155,11 @@ describe('LogExport（ログの見出しの行）', () => {
     await press(CSV_BUTTON);
     expect(vi.mocked(downloadTextFile).mock.calls[0]![1]).toContain('"1","あや","1D4","2"');
   });
+
+  it('Given ログの出力のボタン / When 描く / Then 「Markdown でコピー」「CSV で保存」は小さい変種にしない（隣の「持ち帰りに入れる」と背を揃える・#763）', () => {
+    renderLog([rollView({ id: 'a', expr: '1D4', elapsedMs: 0, dice: [{ sides: 4, color: 'ruby', value: 2 }], total: 2, modifier: 0 })]);
+    for (const name of [COPY_BUTTON, CSV_BUTTON]) {
+      expect(screen.getByRole('button', { name }).className).toBe('ui-button ui-button--secondary');
+    }
+  });
 });

@@ -35,7 +35,7 @@ export function SummaryCopy({ view, at, takeaway }: Props) {
   return (
     <div className="summary-copy">
       <div className="summary-copy-actions">
-        <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={() => void copy()}>
+        <button type="button" className="ui-button ui-button--secondary" onClick={() => void copy()}>
           {SUMMARY_COPY_BUTTON}
         </button>
         <p role="status" className="summary-copy-status">

@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -1281,5 +1281,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。CSV の次の Tab がログの領域でなくなる（E2E の dice-result が落ちた）。",
+  },
+  {
+    id: 4802,
+    label: "ログの「Markdown でコピー」を小さい変種に戻す（隣の「持ち帰りに入れる」と背が揃わない）",
+    patch: "m4802-dice-export-small-buttons.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-export.test.tsx"],
+    note: RESERVED_4800_4849 + " " + "#763。ログの出力のボタンの背が 36px に戻り、「持ち帰りに入れる」（44px）と揃わない。",
   },
 ];
