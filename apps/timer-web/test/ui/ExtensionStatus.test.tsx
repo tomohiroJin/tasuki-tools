@@ -147,7 +147,7 @@ describe("ExtensionStatus（過ぎた時間の帯）", () => {
 
   it("Given 時間切れ / When 描く / Then 過ぎた時間・交代を待っています・交代するを出す", () => {
     renderStatus(wait);
-    expect(screen.getByText("時間を超過しています（+1:23）")).toBeTruthy();
+    expect(screen.getByText("超過しています（+1:23）")).toBeTruthy();
     expect(screen.getByText("交代を待っています")).toBeTruthy();
     expect(screen.getByRole("button", { name: "交代する" })).toBeTruthy();
   });

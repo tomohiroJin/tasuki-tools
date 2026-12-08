@@ -614,7 +614,7 @@ export const PKG_MUTATIONS = [
     patch: "m4150-overtime-seconds-no-floor.patch",
     pkg: "packages/timer-core",
     tests: ["test/extension-policy.test.ts"],
-    note: RESERVED_4150_4189 + " " + "#742。時間切れの前に過ぎた時間が負になり、画面の「時間を超過しています」が早く出る・合計が減る。",
+    note: RESERVED_4150_4189 + " " + "#742。時間切れの前に過ぎた時間が負になり、画面の「超過しています」が早く出る・合計が減る。",
   },
   {
     id: 4151,

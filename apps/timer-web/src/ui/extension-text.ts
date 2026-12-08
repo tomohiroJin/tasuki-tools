@@ -31,7 +31,7 @@ export const EXTENSION_TEXT = {
   /** 使い切り */
   exhausted: "この番の延長は使い切りました",
   /** 超過の帯 */
-  overtimeHeading: "時間を超過しています",
+  overtimeHeading: "超過しています",
   waitingForSwitch: "交代を待っています",
   switchButton: "交代する",
   overtimeAlert: "2分を超過しました",
@@ -50,5 +50,5 @@ export const extendsLeftLabel = (left: number): string => `この番であと${l
 /** 足した知らせ（表示と読み上げ） */
 export const extendedNotice = (driverName: string, minutes: number): string =>
   `${driverName}の番を${minutes}分延長しました`;
-/** 過ぎた時間の見出し（例: 時間を超過しています（+1:23）） */
+/** 過ぎた時間の見出し（例: 超過しています（+1:23）） */
 export const overtimeLabel = (clock: string): string => `${EXTENSION_TEXT.overtimeHeading}（${clock}）`;

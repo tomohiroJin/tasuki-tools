@@ -208,7 +208,7 @@ describe("Session × 時間リセット", () => {
 describe("Session × 交代を待つ（過ぎた時間）", () => {
   it("Given 交代を待つ・時間切れから 83 秒 / When 描く / Then 過ぎた時間・交代を待っています・交代するが出る", () => {
     render(<Session {...props(roomWith({ policy: policy("wait"), overdue: 83 }))} />);
-    expect(screen.getByText("時間を超過しています（+1:23）")).toBeTruthy();
+    expect(screen.getByText("超過しています（+1:23）")).toBeTruthy();
     expect(screen.getByText("交代を待っています")).toBeTruthy();
     expect(screen.getByRole("button", { name: "交代する" })).toBeTruthy();
   });

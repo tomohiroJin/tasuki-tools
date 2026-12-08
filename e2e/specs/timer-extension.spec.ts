@@ -196,7 +196,7 @@ test.describe('timer の「交代を待つ」は、時間切れの画面で過�
     // Then: 過ぎた時間・交代を待っています・交代する
     // 帯の中だけを引く（同じ文は画面に見えない読み上げの領域にも流れるので、画面全体で引くと 2 要素に当たる）
     const band = page.locator('.extension-overtime');
-    await expect(band.getByText(/時間を超過しています/)).toBeVisible();
+    await expect(band.getByText(/超過しています/)).toBeVisible();
     await expect(band.getByText('交代を待っています')).toBeVisible();
     await expect(band.getByRole('button', { name: '交代する', exact: true })).toBeVisible();
     await expect(band.getByText('2分を超過しました')).toHaveCount(0);

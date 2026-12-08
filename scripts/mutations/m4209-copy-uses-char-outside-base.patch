@@ -8,5 +8,5 @@ diff --git a/apps/timer-web/src/ui/extension-text.ts b/apps/timer-web/src/ui/ext
 -  exhausted: "この番の延長は使い切りました",
 +  exhausted: "この番の延長は使い尽くしました",
    /** 超過の帯 */
-   overtimeHeading: "時間を超過しています",
+   overtimeHeading: "超過しています",
    waitingForSwitch: "交代を待っています",

@@ -130,7 +130,7 @@ describe("useExtensionAlert（過ぎた時間の読み上げ）", () => {
     // When
     rerender({ ...base, bandVisible: true });
     // Then
-    expect(plain(result.current.announcement)).toBe("時間を超過しています。交代を待っています");
+    expect(plain(result.current.announcement)).toBe("超過しています。交代を待っています");
   });
 
   it("Given 最初から帯が出ている（入り直した） / When 描く / Then 読み上げない", () => {
@@ -201,7 +201,7 @@ describe("useExtensionAlert（交代を待つ・時間切れの知らせ）", ()
 
     expect(playChime).not.toHaveBeenCalled();
     expect(notifyTimeUp).not.toHaveBeenCalled();
-    expect(plain(result.current.announcement)).toBe("時間を超過しています。交代を待っています");
+    expect(plain(result.current.announcement)).toBe("超過しています。交代を待っています");
   });
 
   it("Given OS 通知が切 / When 帯が出る / Then 音と振動だけ", () => {
