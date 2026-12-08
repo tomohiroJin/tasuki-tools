@@ -100,9 +100,11 @@ export async function openPanel(page: Page): Promise<Locator> {
   const panel = page.getByRole('dialog', { name: '式を組む・保存する' });
   if (await panel.isVisible()) return panel;
   await showPatterns(page);
-  const wide = page.getByRole('button', { name: '式を組む・保存', exact: true });
-  if ((await wide.count()) > 0) await wide.click();
-  else await page.getByRole('button', { name: '式を組む', exact: true }).click();
+  // 広い幅は「式を組む・保存」・積む幅は「式を組む」（読み込み直した直後は、どちらかが描かれるまで待つ）
+  await page
+    .getByRole('button', { name: '式を組む・保存', exact: true })
+    .or(page.getByRole('button', { name: '式を組む', exact: true }))
+    .click();
   await expect(panel).toBeVisible();
   return panel;
 }
