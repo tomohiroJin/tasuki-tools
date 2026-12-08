@@ -169,6 +169,13 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     when: '振ったとき',
   },
   {
+    key: 'tasuki.dice.patterns',
+    place: 'localStorage',
+    screen: 'Dice',
+    what: '保存したパターン（名前と式。20 件まで）',
+    when: '保存・直す・消すを選んだとき',
+  },
+  {
     key: 'tasuki.dice.stage-quality',
     place: 'localStorage',
     screen: 'Dice',
