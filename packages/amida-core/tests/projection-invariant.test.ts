@@ -1,0 +1,126 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  INITIAL_AMIDA_STATE,
+  claim,
+  fill,
+  reset,
+  start,
+  swap,
+  toView,
+  unclaim,
+  type AmidaState,
+} from "../src/index.js";
+import { seeded } from "./support.js";
+
+// 名前と ID は「宛先」を含まない形にする（行き先の名前の検査に混ざらないように）
+const people = ["p-a", "p-b", "p-c", "p-d"].map((id) => ({ id, name: `name-${id}` }));
+const viewers = [...people.map((p) => p.id), "p-outsider"];
+
+/** 行き先の名前。どれも「宛先」で始め、互いに違う */
+const destinationsArb = fc
+  .uniqueArray(fc.string({ minLength: 0, maxLength: 6 }), { minLength: 1, maxLength: 6 })
+  .map((xs) => xs.map((x, i) => `宛先${i}${x}`.trim()));
+
+const opArb = fc.oneof(
+  fc.record({ kind: fc.constant("claim" as const), line: fc.integer({ min: -1, max: 7 }), who: fc.integer({ min: 0, max: 4 }) }),
+  fc.record({ kind: fc.constant("unclaim" as const), line: fc.integer({ min: 0, max: 7 }), who: fc.integer({ min: 0, max: 4 }) }),
+  fc.record({ kind: fc.constant("fill" as const) }),
+  fc.record({ kind: fc.constant("swap" as const), a: fc.integer({ min: 0, max: 7 }), b: fc.integer({ min: 0, max: 7 }) }),
+  fc.record({ kind: fc.constant("reset" as const) }),
+  fc.record({ kind: fc.constant("start" as const), hidden: fc.boolean() }),
+  fc.record({ kind: fc.constant("wait" as const), ms: fc.integer({ min: 0, max: 10_000 }) }),
+);
+
+/** JSON の中に現れる形（`"` や制御文字は逃がされる） */
+const needle = (name: string): string => JSON.stringify(name).slice(1, -1);
+
+const reach = { hiddenPicking: 0, revealed: 0 };
+
+describe("性質: 投影", () => {
+  it("伏せた選ぶ段の投影は、どの行き先の名前も含まない。選ぶ段は result を持たない", () => {
+    fc.assert(
+      fc.property(
+        destinationsArb,
+        fc.subarray(people, { minLength: 1 }),
+        fc.boolean(),
+        fc.array(opArb, { maxLength: 30 }),
+        fc.integer(),
+        (destinations, members, hidden, ops, seed) => {
+          const random = seeded(seed);
+          let now = 0;
+          const begin = (s: AmidaState, h: boolean): AmidaState => {
+            const r = start(s, { destinations, memberIds: members.map((m) => m.id), hidden: h }, { by: people[0]!, present: people });
+            return r.isOk() ? r.value : s;
+          };
+          let s = begin(INITIAL_AMIDA_STATE, hidden);
+          const check = (): void => {
+            const round = s.round;
+            for (const viewer of viewers) {
+              const v = toView(s, viewer, now);
+              if (round === null) {
+                expect(v).toBeNull();
+                continue;
+              }
+              const text = JSON.stringify(v);
+              if (round.phase === "picking") {
+                expect("result" in v!).toBe(false);
+                expect(text).not.toContain("rungs");
+                expect(text).not.toContain("permutation");
+                if (round.hidden) {
+                  reach.hiddenPicking++;
+                  expect("destinations" in v!).toBe(false);
+                  for (const d of destinations) expect(text).not.toContain(needle(d));
+                } else {
+                  expect(v!.destinations).toEqual(round.destinations);
+                }
+              } else {
+                reach.revealed++;
+                expect(v!.destinations).toEqual(round.destinations);
+                expect(v!.result!.elapsedMs).toBeGreaterThanOrEqual(0);
+                expect(v!.result!.elapsedMs).toBeLessThanOrEqual(v!.result!.durationMs);
+                expect(Number.isInteger(v!.result!.elapsedMs)).toBe(true);
+              }
+            }
+          };
+          check();
+          for (const op of ops) {
+            const ctx = { random, nowMs: now };
+            const who = (i: number) => viewers[i]!;
+            let r;
+            switch (op.kind) {
+              case "claim":
+                r = claim(s, op.line, who(op.who), ctx);
+                break;
+              case "unclaim":
+                r = unclaim(s, op.line, who(op.who));
+                break;
+              case "fill":
+                r = fill(s, ctx);
+                break;
+              case "swap":
+                r = swap(s, op.a, op.b, now);
+                break;
+              case "reset":
+                r = reset(s);
+                break;
+              case "start":
+                s = begin(s, op.hidden);
+                check();
+                continue;
+              case "wait":
+                now += op.ms;
+                check();
+                continue;
+            }
+            if (r.isOk()) s = r.value;
+            check();
+          }
+        },
+      ),
+      { numRuns: 400 },
+    );
+    expect(reach.hiddenPicking).toBeGreaterThanOrEqual(1000);
+    expect(reach.revealed).toBeGreaterThanOrEqual(1000);
+  }, 60_000);
+});

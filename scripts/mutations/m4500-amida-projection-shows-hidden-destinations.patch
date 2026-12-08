@@ -1,0 +1,24 @@
+# 変異 4500: amida-projection-shows-hidden-destinations
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/projection.test.ts
+#   - packages/amida-core/tests/projection-invariant.test.ts
+#
+# #735 投影で行き先を載せる条件の段を取り違え、伏せた選ぶ段でも行き先の名前を載せる（`=== "revealed"` を `=== "picking"`）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4500-*.patch
+# 復元: git apply -R scripts/mutations/m4500-*.patch
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+index b27326ca..6ea9573a 100644
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -67,7 +67,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
+     lines: round.claims.map((owner) => ({ owner })),
+     startedBy: { id: round.startedBy.id, name: round.startedBy.name },
+   };
+-  const showDestinations = !round.hidden || round.phase === "revealed";
++  const showDestinations = !round.hidden || round.phase === "picking";
+   const withDestinations = showDestinations ? { ...base, destinations: [...round.destinations] } : base;
+   return round.phase === "revealed" ? { ...withDestinations, result: resultOf(round.reveal, nowMs) } : withDestinations;
+ }

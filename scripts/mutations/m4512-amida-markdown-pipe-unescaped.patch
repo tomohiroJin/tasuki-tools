@@ -1,0 +1,23 @@
+# 変異 4512: amida-markdown-pipe-unescaped
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/export.test.ts
+#
+# #735 Markdown のセルで表の区切り（|）を逃がさない（行き先や名前に | があると表の列が割れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4512-*.patch
+# 復元: git apply -R scripts/mutations/m4512-*.patch
+diff --git a/packages/amida-core/src/export.ts b/packages/amida-core/src/export.ts
+index 5a021304..7cb311d8 100644
+--- a/packages/amida-core/src/export.ts
++++ b/packages/amida-core/src/export.ts
+@@ -47,7 +47,7 @@ export function resultRows(round: ResultSource): ResultRow[] {
+ 
+ /** 表のセルとして安全にする。改行は空白に寄せ（行が割れない）、表の区切り（`|`）と強調・リンク・見出し・HTML の記号を逃がす */
+ function markdownCell(text: string): string {
+-  return text.replace(/\r\n|\r|\n/g, " ").replace(/[\\`*_[\]<>#~|]/g, "\\$&");
++  return text.replace(/\r\n|\r|\n/g, " ").replace(/[\\`*_[\]<>#~]/g, "\\$&");
+ }
+ 
+ const destinationText = (row: ResultRow): string => row.destination ?? NO_DUTY_TEXT;
