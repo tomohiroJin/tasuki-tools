@@ -103,7 +103,7 @@ export {
   type BreakTrigger,
   type BreakMode,
 } from "./break-policy.js";
-// 時間切れのルール（#742）。判定の本体（`decideExtend` など）は decide を通るので出さない
+// 延長のルール（#742）。判定の本体（`decideExtend` など）は decide を通るので出さない
 export {
   EXTENSION_KINDS,
   EXTENSION_MINUTES,

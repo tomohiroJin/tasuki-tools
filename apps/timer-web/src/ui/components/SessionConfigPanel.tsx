@@ -17,7 +17,7 @@ interface SessionConfigPanelProps {
   /** 適格な席（番が回る席）の数。休憩の周回の目安に使う */
   eligibleSeats: number;
   onChange: (patch: Partial<SessionConfig>) => void;
-  /** サーバーが時間切れのルールを配るか（#742）。旧サーバーでは欄を出さない */
+  /** サーバーが延長のルールを配るか（#742）。旧サーバーでは欄を出さない */
   extensionSupported?: boolean;
 }
 
@@ -56,7 +56,7 @@ export function SessionConfigPanel({ config, eligibleSeats, onChange, extensionS
         </div>
         <p className="session-config-hint">推奨は 5〜10 分。短いほど集中と学習が高まります。</p>
       </div>
-      {/* 時間切れのルール（#742）。詳細設定の外に置く。旧サーバー（ルールを配らない）では出さない */}
+      {/* 延長のルール（#742）。詳細設定の外に置く。旧サーバー（ルールを配らない）では出さない */}
       {extensionSupported && (
         <ExtensionSettings policy={config.extension} onChange={(p) => onChange({ extension: p })} />
       )}

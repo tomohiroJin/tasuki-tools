@@ -1,5 +1,5 @@
 /**
- * 時間切れのルール（時間を足す・交代を待つ）の同期サーバー側の振る舞い（#742）。
+ * 延長のルール（時間を足す・交代を待つ）の同期サーバー側の振る舞い（#742）。
  *
  * 時計は差し替える（`FakeClock` と偽のタイマー）。本物の時間には頼らない。
  */
@@ -18,7 +18,7 @@ import { FakeCodeGen } from "./support/fake-code-gen.js";
 const START_MS = 1_000_000;
 const policy = (kind: ExtensionPolicy["kind"], minutes = 1, perTurn = 1): ExtensionPolicy => ({ kind, minutes, perTurn });
 
-describe("時間切れのルール（同期サーバー）", () => {
+describe("延長のルール（同期サーバー）", () => {
   let store: InMemoryRoomStore;
   let timers: InMemoryTimerStore;
   let clock: FakeClock;
@@ -81,7 +81,7 @@ describe("時間切れのルール（同期サーバー）", () => {
     expect(timers.get(code)!.clock.running).toBe(true);
   });
 
-  it("Given 自由に足す / When 持ち時間が過ぎる / Then 自動で交代する（予約は今までどおり）", async () => {
+  it("Given 自由 / When 持ち時間が過ぎる / Then 自動で交代する（予約は今までどおり）", async () => {
     const code = await startRoom({ intervalMinutes: 5, extension: policy("free") });
 
     advance(300_000 + 1_000);
@@ -89,7 +89,7 @@ describe("時間切れのルール（同期サーバー）", () => {
     expect(currentIndex(code)).toBe(1);
   });
 
-  it("Given 方針の無い設定（古い画面が作ったルーム） / When 持ち時間が過ぎる / Then 自由に足す扱いで自動交代する", async () => {
+  it("Given 方針の無い設定（古い画面が作ったルーム） / When 持ち時間が過ぎる / Then 自由扱いで自動交代する", async () => {
     const code = await startRoom({ intervalMinutes: 5 });
 
     advance(300_000 + 1_000);
@@ -144,7 +144,7 @@ describe("時間切れのルール（同期サーバー）", () => {
     expect(timers.get(code)!.clock.running).toBe(true);
   });
 
-  it("Given 足さない / When 時間リセットを送る / Then RestartNotAllowed で断られ、状態は変わらない", async () => {
+  it("Given 禁止 / When 時間リセットを送る / Then RestartNotAllowed で断られ、状態は変わらない", async () => {
     const code = await startRoom({ intervalMinutes: 5, extension: policy("forbid") });
     advance(100_000);
     const before = timers.get(code)!;
@@ -156,7 +156,7 @@ describe("時間切れのルール（同期サーバー）", () => {
     expect(broadcaster.hasErrorCode("host-conn", "RestartNotAllowed")).toBe(true);
   });
 
-  it("Given 足さない / When 時間を足す / Then ExtensionNotAllowed", async () => {
+  it("Given 禁止 / When 時間を足す / Then ExtensionNotAllowed", async () => {
     await startRoom({ intervalMinutes: 5, extension: policy("forbid") });
 
     const result = await handlers.handleCommand("host-conn", { command: "session.extend", driverId: alice() });
@@ -164,7 +164,7 @@ describe("時間切れのルール（同期サーバー）", () => {
     expect(result.isErr() && result.error).toBe("ExtensionNotAllowed");
   });
 
-  it("Given 回数を決めて足す（1 回） / When 2 回足す / Then 2 回目は ExtensionLimitReached", async () => {
+  it("Given 上限つき（1 回） / When 2 回足す / Then 2 回目は ExtensionLimitReached", async () => {
     await startRoom({ intervalMinutes: 5, extension: policy("limited", 1, 1) });
     advance(250_000);
 
@@ -208,7 +208,7 @@ describe("時間切れのルール（同期サーバー）", () => {
   });
 });
 
-describe("時間切れのルール: 完成記録（同期サーバー）", () => {
+describe("延長のルール: 完成記録（同期サーバー）", () => {
   it("Given 足してから完成した / When 記録を見る / Then 方針・席ごとの回数・合計が記録に入る", async () => {
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();

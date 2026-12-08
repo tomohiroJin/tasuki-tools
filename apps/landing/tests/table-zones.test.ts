@@ -40,7 +40,7 @@ describe('ZONES（#739）', () => {
 
   it('Given 区画の見出し / When 書体の常用の層に当てる / Then 外れる字は無い', () => {
     expect(outsideBase(ZONES.map((zone) => zone.title))).toEqual([]);
-    // 判定が恒に空を返さない対照（「返」は base に無い）
-    expect(outsideBase(['振り返る']).length).toBeGreaterThan(0);
+    // 判定が恒に空を返さない対照（「憂」は base に無い。「返」は 2026-12-08 に base へ足したので使わない）
+    expect(outsideBase(['振り憂る']).length).toBeGreaterThan(0);
   });
 });

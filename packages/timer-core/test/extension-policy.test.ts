@@ -15,7 +15,7 @@ import {
 const policy = (kind: ExtensionPolicy["kind"], minutes = 1, perTurn = 1): ExtensionPolicy => ({ kind, minutes, perTurn });
 
 describe("extensionPolicyOf", () => {
-  it("Given 方針の無い設定 / When 引く / Then 自由に足す 1 分", () => {
+  it("Given 方針の無い設定 / When 引く / Then 自由 1 分", () => {
     expect(extensionPolicyOf({ intervalMinutes: 5 })).toEqual(DEFAULT_EXTENSION_POLICY);
     expect(DEFAULT_EXTENSION_POLICY).toEqual({ kind: "free", minutes: 1, perTurn: 1 });
   });
@@ -109,12 +109,12 @@ describe("overtimeSeconds", () => {
 });
 
 describe("extendsLeftThisTurn", () => {
-  it("Given 回数を決めて足す / When あと何回か / Then 上限から使った分を引く（下限 0）", () => {
+  it("Given 上限つき / When あと何回か / Then 上限から使った分を引く（下限 0）", () => {
     expect(extendsLeftThisTurn({ policy: policy("limited", 1, 3), usedThisTurn: 1 })).toBe(2);
     expect(extendsLeftThisTurn({ policy: policy("limited", 1, 3), usedThisTurn: 3 })).toBe(0);
     expect(extendsLeftThisTurn({ policy: policy("limited", 1, 1), usedThisTurn: 5 })).toBe(0);
   });
-  it("Given 自由に足す / When あと何回か / Then 無限", () => {
+  it("Given 自由 / When あと何回か / Then 無限", () => {
     expect(extendsLeftThisTurn({ policy: policy("free"), usedThisTurn: 99 })).toBe(Infinity);
   });
   it.each<ExtensionPolicy["kind"]>(["forbid", "wait"])("Given %s / When あと何回か / Then 0", (kind) => {

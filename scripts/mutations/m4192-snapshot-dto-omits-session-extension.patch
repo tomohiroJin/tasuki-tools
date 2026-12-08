@@ -4,7 +4,7 @@ index 0efb5787..d1660265 100644
 +++ b/apps/tasuki-sync/src/application/timer-snapshot-dto.ts
 @@ -411,12 +411,6 @@ export function buildTimerSnapshotRoom(membership: MembershipRoom, timer: TimerS
        },
-       // #742: 時間切れのルールの回数。**方針（`config.extension` が運ぶ）と積み上げ（席ごと・過ぎた時間）は載せない**。
+       // #742: 延長のルールの回数。**方針（`config.extension` が運ぶ）と積み上げ（席ごと・過ぎた時間）は載せない**。
        // 画面が要るのは「この番の分」と「会の合計」だけ（合計は輪から外れた人の分も含む）。
 -      extension: {
 -        usedThisTurn: timer.session.extension.usedThisTurn,

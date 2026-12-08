@@ -100,8 +100,8 @@ describe("IndexedDB から読んだ値の列を畳む", () => {
   });
 });
 
-/** @requirements #742（保存した記録の時間切れのルール。項目の無い古い記録は今までどおり読める） */
-describe("端末に保存された記録の時間切れのルール（#742）", () => {
+/** @requirements #742（保存した記録の延長のルール。項目の無い古い記録は今までどおり読める） */
+describe("端末に保存された記録の延長のルール（#742）", () => {
   const validExtension = () => ({
     policy: { kind: "limited", minutes: 2, perTurn: 3 },
     counts: [2, 0],

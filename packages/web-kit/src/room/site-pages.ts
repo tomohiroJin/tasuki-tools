@@ -1,5 +1,5 @@
 /**
- * 説明のページ（紹介・使い方・データの行方・お問い合わせ）の一覧（#738）。
+ * 説明のページ（紹介・使い方・データの扱い・お問い合わせ）の一覧（#738）。
  * 玄関の `Root` もフッターも、ここを正本にする（経路・題の写しを作らない）。
  */
 export type SitePageId = 'about' | 'guide' | 'privacy' | 'contact';
@@ -15,7 +15,7 @@ export interface SitePage {
 export const SITE_PAGES: readonly SitePage[] = [
   { id: 'about', title: 'Tasuki について', href: '/about/' },
   { id: 'guide', title: '使い方', href: '/guide/' },
-  { id: 'privacy', title: 'データの行方', href: '/privacy/' },
+  { id: 'privacy', title: 'データの扱い', href: '/privacy/' },
   { id: 'contact', title: 'お問い合わせ', href: '/contact/' },
 ];
 

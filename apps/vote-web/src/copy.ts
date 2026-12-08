@@ -3,7 +3,7 @@
  *
  * **画面（`.tsx`）に日本語を直書きしない。** `tests/copy-fits-font-base.test.ts` が、ここにある
  * 文言（関数は仮の名前で呼んだ結果）を書体の常用の層（base）に当てて守っている。
- * **「締」「文」「肢」「立」は base 層に無い。** 締め切る → 開票する、選択肢 → 候補、問いを立てる → 問いを出す、と書く。
+ * **「締」「肢」「立」は base 層に無い**（「文」は 2026-12-08 に足した。言葉はそのまま）。 締め切る → 開票する、選択肢 → 候補、問いを立てる → 問いを出す、と書く。
  * 足す・変えるときは `outsideBase` で実測してから使う。
  */
 import { MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
@@ -46,7 +46,7 @@ export const KIND_LABEL = { single: '1 つ選ぶ', multiple: 'いくつでも選
 export const VISIBILITY_LEGEND = '見え方';
 export const VISIBILITY_LABEL = { anonymous: '匿名', named: '記名' } as const;
 export const VISIBILITY_HINT = {
-  // 「誰」は base 層に無い（だれ と書く）
+  // 「誰」はいまは base 層にある（2026-12-08 に足した）。言葉はそのまま（だれ と書く）
   anonymous: 'だれが何に入れたかは、だれにも分かりません',
   named: '開票の後、だれが何に入れたかが全員に見えます',
 } as const;

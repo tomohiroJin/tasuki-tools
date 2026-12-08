@@ -45,7 +45,7 @@ interface RecordSource {
     rotation: readonly unknown[];
     driverCounts: readonly number[];
     totalSwitches: number;
-    /** 時間切れのルールと足した回数（#742）。無い古い形の断面では記録に extension を載せない */
+    /** 延長のルールと足した回数（#742）。無い古い形の断面では記録に extension を載せない */
     extension?: ExtensionState | undefined;
   };
   clock: ServerClock;

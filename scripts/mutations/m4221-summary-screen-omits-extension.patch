@@ -5,7 +5,7 @@ index 34330fdc..ffbc23a8 100644
 @@ -108,7 +108,7 @@ export function Summary({ endType, record, onNewSession, onSaveRecord }: Summary
            )}
  
-           {/* 時間切れのルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
+           {/* 延長のルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
 -          {extension && (
 +          {false && extension && (
              <Card className="summary-extension">

@@ -1,5 +1,5 @@
 /**
- * timer の時間切れのルールと、時間を足す操作（#742）。タグは付けない（`local` 専用。2 人の輪を組む。
+ * timer の延長のルールと、時間を足す操作（#742）。タグは付けない（`local` 専用。2 人の輪を組む。
  * 本番の `e2e:prod` で古い画面・新しいサーバーの窓を踏まない）。
  *
  * **時間の進め方（既存の作法に揃えた理由）。** 既存の timer の spec（`timer-session`・`timer-break`・`timer-markdown`・
@@ -27,13 +27,13 @@ import { createRoom, currentDriverRow, intervalButton, joinAsDriver, lobbyRotati
 const HOST = 'e2e-a';
 const GUEST = 'e2e-b';
 
-/** ロビーの時間切れのルールの欄（型の選択肢の群）。 */
+/** ロビーの延長のルールの欄（型の選択肢の群）。 */
 function ruleField(page: Page) {
-  return page.getByRole('group', { name: '時間切れのルール', exact: true });
+  return page.getByRole('group', { name: '延長のルール', exact: true });
 }
 
 /** ロビーのルールの欄から、型のボタンを選ぶ。 */
-async function chooseRule(page: Page, kind: '足さない' | '回数を決めて足す' | '交代を待つ' | '自由に足す'): Promise<void> {
+async function chooseRule(page: Page, kind: '禁止' | '上限つき' | '交代を待つ' | '自由'): Promise<void> {
   await ruleField(page).getByRole('button', { name: kind, exact: true }).click();
   await expect(ruleField(page).getByRole('button', { name: kind, exact: true })).toHaveAttribute('aria-pressed', 'true');
 }
@@ -93,22 +93,22 @@ async function startSession(
   return { guest: guest.page };
 }
 
-test.describe('timer の時間切れのルールは、ロビーで選び、セッション中は全員に見せる', () => {
-  test('Given 2 人のロビー / When 一人が「回数を決めて足す」2 分・2 回を選ぶ / Then もう一人のロビーにも同じ選択が出て、開始後は両方にルールの 1 行が出る', async ({
+test.describe('timer の延長のルールは、ロビーで選び、セッション中は全員に見せる', () => {
+  test('Given 2 人のロビー / When 一人が「上限つき」2 分・2 回を選ぶ / Then もう一人のロビーにも同じ選択が出て、開始後は両方にルールの 1 行が出る', async ({
     page,
     openPeer,
   }) => {
     // Given / When
     const { guest } = await startSession(page, openPeer, async (p) => {
-      await chooseRule(p, '回数を決めて足す');
-      await p.getByRole('group', { name: '1回に足す時間' }).getByRole('button', { name: '2分', exact: true }).click();
-      await p.getByRole('group', { name: '1人の番で足せる回数' }).getByRole('button', { name: '2回', exact: true }).click();
+      await chooseRule(p, '上限つき');
+      await p.getByRole('group', { name: '1回の延長の長さ' }).getByRole('button', { name: '2分', exact: true }).click();
+      await p.getByRole('group', { name: '1人の番での延長の回数' }).getByRole('button', { name: '2回', exact: true }).click();
     });
 
     // Then: 開始後の両方の画面にルールの 1 行（ロビーの選択がもう一人へ届いた結果）
     for (const [label, target] of screens(page, guest)) {
       await expect(
-        target.getByText('時間切れのルール：回数を決めて足す（1回2分・1人の番で2回まで）'),
+        target.getByText('延長のルール：上限つき（1回2分・1人の番で2回まで）'),
         `${label}の画面`,
       ).toBeVisible();
     }
@@ -123,27 +123,27 @@ test.describe('timer の時間切れのルールは、ロビーで選び、セ�
     await expect(lobbyRotationRow(page, GUEST, 2)).toHaveCount(1);
 
     // When
-    await chooseRule(page, '回数を決めて足す');
-    await page.getByRole('group', { name: '1回に足す時間' }).getByRole('button', { name: '3分', exact: true }).click();
-    await page.getByRole('group', { name: '1人の番で足せる回数' }).getByRole('button', { name: '2回', exact: true }).click();
+    await chooseRule(page, '上限つき');
+    await page.getByRole('group', { name: '1回の延長の長さ' }).getByRole('button', { name: '3分', exact: true }).click();
+    await page.getByRole('group', { name: '1人の番での延長の回数' }).getByRole('button', { name: '2回', exact: true }).click();
 
     // Then
     const field = ruleField(guest.page);
-    await expect(field.getByRole('button', { name: '回数を決めて足す', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(field.getByRole('button', { name: '上限つき', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(
-      guest.page.getByRole('group', { name: '1回に足す時間' }).getByRole('button', { name: '3分', exact: true }),
+      guest.page.getByRole('group', { name: '1回の延長の長さ' }).getByRole('button', { name: '3分', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
     await expect(
-      guest.page.getByRole('group', { name: '1人の番で足せる回数' }).getByRole('button', { name: '2回', exact: true }),
+      guest.page.getByRole('group', { name: '1人の番での延長の回数' }).getByRole('button', { name: '2回', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('Given 「足さない」のセッション / When 画面の時計を残り 50 秒へ進める / Then 時間リセットは押せず理由があり、「+1 分」は出ない', async ({
+  test('Given 「禁止」のセッション / When 画面の時計を残り 50 秒へ進める / Then 時間リセットは押せず理由があり、「+1 分」は出ない', async ({
     page,
     openPeer,
   }) => {
     // Given
-    const { guest } = await startSession(page, openPeer, (p) => chooseRule(p, '足さない'));
+    const { guest } = await startSession(page, openPeer, (p) => chooseRule(p, '禁止'));
     for (const [label, target] of screens(page, guest)) {
       await expect(target.getByRole('button', { name: /時間リセット/ }), `${label}の画面`).toBeDisabled();
       await expect(target.getByText('このルールでは時間リセットは使えません').first(), `${label}の画面`).toBeVisible();
@@ -154,17 +154,17 @@ test.describe('timer の時間切れのルールは、ロビーで選び、セ�
 
     // Then: 残りが 1 分を切ったことを見てから、操作が出ないことを見る（先に見ると空振りする）
     await expect.poll(() => remainingSeconds(page)).toBeLessThan(60);
-    await expect(page.getByRole('button', { name: /時間を\d分足す/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /\d分延長する/ })).toHaveCount(0);
   });
 
-  test('Given 「回数を決めて足す」1 分・1 回 / When 画面の時計を残り 50 秒へ進めて足す / Then 使い切りになり、もう一人の画面に知らせと間隔を超えた残りが出る', async ({
+  test('Given 「上限つき」1 分・1 回 / When 画面の時計を残り 50 秒へ進めて足す / Then 使い切りになり、もう一人の画面に知らせと間隔を超えた残りが出る', async ({
     page,
     openPeer,
   }) => {
     // Given
-    const { guest } = await startSession(page, openPeer, (p) => chooseRule(p, '回数を決めて足す'));
+    const { guest } = await startSession(page, openPeer, (p) => chooseRule(p, '上限つき'));
     await advanceClock(page, 130_000);
-    const extend = page.getByRole('button', { name: '時間を1分足す' });
+    const extend = page.getByRole('button', { name: '1分延長する' });
 
     // When
     await expect(extend).toBeVisible();
@@ -173,9 +173,9 @@ test.describe('timer の時間切れのルールは、ロビーで選び、セ�
     await extend.click();
 
     // Then: 足した人は使い切り。もう一人の画面に知らせと、交代間隔（3 分）を超えた残り
-    await expect(page.getByText('この番の分は使い切りました')).toBeVisible();
-    await expect(page.getByRole('button', { name: /時間を\d分足す/ })).toHaveCount(0);
-    await expect(guest.getByText(`${HOST}の番に1分足しました`)).toBeVisible();
+    await expect(page.getByText('この番の延長は使い切りました')).toBeVisible();
+    await expect(page.getByRole('button', { name: /\d分延長する/ })).toHaveCount(0);
+    await expect(guest.getByText(`${HOST}の番を1分延長しました`)).toBeVisible();
     await expect.poll(() => remainingSeconds(guest), { message: '足した分で、残りが交代間隔（3 分）を超える' }).toBeGreaterThan(180);
   });
 });
@@ -196,10 +196,10 @@ test.describe('timer の「交代を待つ」は、時間切れの画面で過�
     // Then: 過ぎた時間・交代を待っています・交代する
     // 帯の中だけを引く（同じ文は画面に見えない読み上げの領域にも流れるので、画面全体で引くと 2 要素に当たる）
     const band = page.locator('.extension-overtime');
-    await expect(band.getByText(/時間を過ぎています/)).toBeVisible();
+    await expect(band.getByText(/超過しています/)).toBeVisible();
     await expect(band.getByText('交代を待っています')).toBeVisible();
     await expect(band.getByRole('button', { name: '交代する', exact: true })).toBeVisible();
-    await expect(band.getByText('2分を過ぎました')).toHaveCount(0);
+    await expect(band.getByText('2分を超過しました')).toHaveCount(0);
     // 運転者の表示は、画面の時計だけを進めた後もそのまま（両方の画面で）。サーバーが自動で交代しないことは、
     // この spec では見られない（サーバーの時計は進めていない）ので、同期サーバーの試験が守る（冒頭の注記）
     for (const [label, target] of screens(page, guest)) {
@@ -210,7 +210,7 @@ test.describe('timer の「交代を待つ」は、時間切れの画面で過�
     await advanceClock(page, 130_000);
 
     // Then: 字と印（色だけに頼らない）
-    await expect(band.getByText('2分を過ぎました')).toBeVisible();
+    await expect(band.getByText('2分を超過しました')).toBeVisible();
     await expect(page.locator('.extension-overtime[data-tier="alert"] .extension-overtime-mark')).toHaveCount(1);
 
     // When / Then: 交代すると、全員の運転者が替わる
@@ -222,7 +222,7 @@ test.describe('timer の「交代を待つ」は、時間切れの画面で過�
 });
 
 test.describe('timer のまとめは、足した回数を残す', () => {
-  test('Given 自由に足すで 1 回足した / When 完成して Markdown をコピーする / Then 足した回数と合計が入る', async ({
+  test('Given 自由で 1 回足した / When 完成して Markdown をコピーする / Then 足した回数と合計が入る', async ({
     page,
     context,
     openPeer,
@@ -230,8 +230,8 @@ test.describe('timer のまとめは、足した回数を残す', () => {
     // Given: 残り 50 秒で足す
     await startSession(page, openPeer);
     await advanceClock(page, 130_000);
-    await page.getByRole('button', { name: '時間を1分足す' }).click();
-    await expect(page.getByText(/足しました/)).toBeVisible();
+    await page.getByRole('button', { name: '1分延長する' }).click();
+    await expect(page.getByText(/延長しました/)).toBeVisible();
 
     // When
     await page.getByRole('button', { name: '完成!', exact: true }).click();
@@ -243,15 +243,15 @@ test.describe('timer のまとめは、足した回数を残す', () => {
 
     // Then
     const markdown = await page.evaluate(() => navigator.clipboard.readText());
-    expect(markdown).toContain('- 時間切れのルール：自由に足す（1回1分）');
-    expect(markdown).toContain('- 時間を足した回数：1回（合計1分）');
-    expect(markdown).toMatch(/「e2e-a」（担当\d回・足した回数1回）/);
+    expect(markdown).toContain('- 延長のルール：自由（1回1分）');
+    expect(markdown).toContain('- 延長の回数：1回（合計1分）');
+    expect(markdown).toMatch(/「e2e-a」（担当\d回・延長1回）/);
     // まとめの画面にも同じ行
-    await expect(page.getByText('時間を足した回数：1回（合計1分）')).toBeVisible();
+    await expect(page.getByText('延長の回数：1回（合計1分）')).toBeVisible();
   });
 });
 
-test.describe('timer の時間切れのルールは、320px でも溢れず、操作の帯に隠れない', () => {
+test.describe('timer の延長のルールは、320px でも溢れず、操作の帯に隠れない', () => {
   /** 画面の中で矩形が交わるか（隠れの検出）。 */
   async function overlapsDock(page: Page, selector: string): Promise<boolean> {
     return page.evaluate((sel) => {
@@ -264,7 +264,7 @@ test.describe('timer の時間切れのルールは、320px でも溢れず、�
     }, selector);
   }
 
-  test('Given 幅 320 / When 「回数を決めて足す」のロビーと、足せるセッションを見る / Then 横に溢れず、「+1 分」は操作の帯に隠れない', async ({
+  test('Given 幅 320 / When 「上限つき」のロビーと、足せるセッションを見る / Then 横に溢れず、「+1 分」は操作の帯に隠れない', async ({
     page,
     openPeer,
   }) => {
@@ -279,22 +279,22 @@ test.describe('timer の時間切れのルールは、320px でも溢れず、�
     await intervalButton(page, '3分').click();
 
     // When / Then: ロビー（型・長さ・回数の 3 段が出ている）
-    await chooseRule(page, '回数を決めて足す');
-    await expect(page.getByRole('group', { name: '1人の番で足せる回数' })).toBeVisible();
+    await chooseRule(page, '上限つき');
+    await expect(page.getByRole('group', { name: '1人の番での延長の回数' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     // When / Then: セッション
     await page.getByRole('button', { name: 'セッションを開始' }).click();
     await expect(page.getByRole('timer')).toBeVisible();
     await advanceClock(page, 130_000);
-    const extend = page.getByRole('button', { name: '時間を1分足す' });
+    const extend = page.getByRole('button', { name: '1分延長する' });
     await expect(extend).toBeVisible();
     await extend.scrollIntoViewIfNeeded();
     await expectNoHorizontalOverflowSettled(page);
     expect(await overlapsDock(page, '.extension-extend button'), '「+1 分」が下端の帯に隠れている').toBe(false);
   });
 
-  test('Given 「回数を決めて足す」のロビーとセッション / When 幅 320・390・文字 100%・200% で選択肢の高さと、ルールの 1 行と「次: …」の間を測る / Then 選択肢は 44px 以上で、間は 8px 以上', async ({
+  test('Given 「上限つき」のロビーとセッション / When 幅 320・390・文字 100%・200% で選択肢の高さと、ルールの 1 行と「次: …」の間を測る / Then 選択肢は 44px 以上で、間は 8px 以上', async ({
     page,
     openPeer,
   }) => {
@@ -306,8 +306,8 @@ test.describe('timer の時間切れのルールは、320px でも溢れず、�
     await joinAsDriver(guest.page, code, GUEST);
     await expect(lobbyRotationRow(page, GUEST, 2)).toHaveCount(1);
     await intervalButton(page, '3分').click();
-    await chooseRule(page, '回数を決めて足す');
-    const groups = ['時間切れのルール', '1回に足す時間', '1人の番で足せる回数'];
+    await chooseRule(page, '上限つき');
+    const groups = ['延長のルール', '1回の延長の長さ', '1人の番での延長の回数'];
 
     // When / Then: ロビーの選択肢（折り返しで行を詰めても当たりが 44px を割らない）
     for (const scale of ['100%', '200%']) {

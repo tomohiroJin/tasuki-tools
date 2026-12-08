@@ -5,7 +5,7 @@ import { memberSeats } from "./support/aggregate-builder.js";
 
 const SEATS = memberSeats("A", "B");
 
-describe("集約の時間切れのルール（作り方）", () => {
+describe("集約の延長のルール（作り方）", () => {
   it("Given 設定に方針がある / When 集約を作る / Then 方針を集約へ写す", () => {
     // Given
     const extension: ExtensionPolicy = { kind: "limited", minutes: 2, perTurn: 1 };
@@ -15,7 +15,7 @@ describe("集約の時間切れのルール（作り方）", () => {
     expect(agg.session.extension.policy).toEqual(extension);
   });
 
-  it("Given 方針の無い設定 / When 集約を作る / Then 自由に足すになる", () => {
+  it("Given 方針の無い設定 / When 集約を作る / Then 自由になる", () => {
     const agg = initialAggregate({ intervalMinutes: 5 }, SEATS);
 
     expect(agg.session.extension.policy).toEqual(DEFAULT_EXTENSION_POLICY);

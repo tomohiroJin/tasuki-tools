@@ -24,11 +24,11 @@ describe("完成記録の Markdown の URL（#408）", () => {
 });
 
 /**
- * 時間切れのルール（#742）。足した回数・合計・過ぎた時間を出し、項目の無い古い記録は今までと 1 字も変えない。
+ * 延長のルール（#742）。足した回数・合計・過ぎた時間を出し、項目の無い古い記録は今までと 1 字も変えない。
  *
  * @requirements #742
  */
-describe("完成記録の Markdown の時間切れのルール（#742）", () => {
+describe("完成記録の Markdown の延長のルール（#742）", () => {
   const base = {
     id: "record",
     topicTitle: "FizzBuzz",
@@ -64,7 +64,7 @@ describe("完成記録の Markdown の時間切れのルール（#742）", () =>
     expect(formatRecordMarkdown(untouched)).toBe(formatRecordMarkdown(base));
   });
 
-  it("Given 自由に足すで 3 回足した記録 / When Markdown にする / Then ルール・足した回数と合計・足した人だけの回数を出す", () => {
+  it("Given 自由で 3 回足した記録 / When Markdown にする / Then ルール・足した回数と合計・足した人だけの回数を出す", () => {
     const markdown = formatRecordMarkdown({
       ...base,
       extension: {
@@ -83,10 +83,10 @@ describe("完成記録の Markdown の時間切れのルール（#742）", () =>
         "- 所要時間：5分00秒",
         "- 交代回数：2回",
         "- 周回数：2周",
-        "- 時間切れのルール：自由に足す（1回1分）",
-        "- 時間を足した回数：3回（合計3分）",
+        "- 延長のルール：自由（1回1分）",
+        "- 延長の回数：3回（合計3分）",
         "- 参加者（2人）",
-        "  - 「Alice」（担当2回・足した回数3回）",
+        "  - 「Alice」（担当2回・延長3回）",
         "  - 「Bob」（担当1回）",
       ].join("\n"),
     );
@@ -103,9 +103,9 @@ describe("完成記録の Markdown の時間切れのルール（#742）", () =>
         overtimeSeconds: 250.4,
       },
     });
-    expect(markdown).toContain("- 時間切れのルール：交代を待つ\n- 交代待ちで過ぎた時間：4分10秒\n- 参加者（2人）");
-    expect(markdown).not.toContain("時間を足した回数");
-    expect(markdown).not.toContain("足した回数1回");
+    expect(markdown).toContain("- 延長のルール：交代を待つ\n- 交代待ちの超過時間：4分10秒\n- 参加者（2人）");
+    expect(markdown).not.toContain("延長の回数");
+    expect(markdown).not.toContain("延長1回");
   });
 
   it("Given 担当回数が未記録で足した人がいる / When Markdown にする / Then 未記録のまま足した回数を添える", () => {
@@ -121,6 +121,6 @@ describe("完成記録の Markdown の時間切れのルール（#742）", () =>
       },
     });
     expect(markdown).toContain("  - 「Alice」（担当回数は未記録）");
-    expect(markdown).toContain("  - 「Bob」（担当回数は未記録・足した回数1回）");
+    expect(markdown).toContain("  - 「Bob」（担当回数は未記録・延長1回）");
   });
 });

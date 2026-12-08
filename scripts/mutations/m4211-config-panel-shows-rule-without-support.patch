@@ -5,7 +5,7 @@ index 02c8c5ed..04bf6ec4 100644
 @@ -57,7 +57,7 @@ export function SessionConfigPanel({ config, eligibleSeats, onChange, extensionS
          <p className="session-config-hint">推奨は 5〜10 分。短いほど集中と学習が高まります。</p>
        </div>
-       {/* 時間切れのルール（#742）。詳細設定の外に置く。旧サーバー（ルールを配らない）では出さない */}
+       {/* 延長のルール（#742）。詳細設定の外に置く。旧サーバー（ルールを配らない）では出さない */}
 -      {extensionSupported && (
 +      {true && (
          <ExtensionSettings policy={config.extension} onChange={(p) => onChange({ extension: p })} />

@@ -115,7 +115,7 @@ class AggregateBuilder {
     return this;
   }
 
-  /** 時間切れのルール（#742）を設定する。既定は「自由に足す（1 分）」。 */
+  /** 延長のルール（#742）を設定する。既定は「自由（1 分）」。 */
   withExtension(policy: ExtensionPolicy): this {
     this.extension = policy;
     return this;

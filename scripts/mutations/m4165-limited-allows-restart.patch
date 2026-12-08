@@ -4,7 +4,7 @@ index 9c99f98d..6f9472bd 100644
 +++ b/packages/timer-core/src/extension.ts
 @@ -91,7 +91,7 @@ export function allowsExtend(p: ExtensionPolicy): boolean {
  
- /** 時間リセット（RESTART）を許す型（交代を待つ・自由に足す） */
+ /** 時間リセット（RESTART）を許す型（交代を待つ・自由） */
  export function allowsRestart(p: ExtensionPolicy): boolean {
 -  return p.kind === "wait" || p.kind === "free";
 +  return p.kind === "wait" || p.kind === "free" || p.kind === "limited";

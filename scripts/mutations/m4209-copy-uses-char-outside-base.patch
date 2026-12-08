@@ -1,13 +1,12 @@
 diff --git a/apps/timer-web/src/ui/extension-text.ts b/apps/timer-web/src/ui/extension-text.ts
-index a2f785d2..9ae8efa2 100644
 --- a/apps/timer-web/src/ui/extension-text.ts
 +++ b/apps/timer-web/src/ui/extension-text.ts
-@@ -32,7 +32,7 @@ export const EXTENSION_TEXT = {
-   /** 1 人の番で足せる回数の見出し */
-   perTurnLabel: "1人の番で足せる回数",
+@@ -29,7 +29,7 @@ export const EXTENSION_TEXT = {
+   /** 1 人の番での延長の回数の見出し */
+   perTurnLabel: "1人の番での延長の回数",
    /** 使い切り */
--  exhausted: "この番の分は使い切りました",
-+  exhausted: "この番の延長は使い切りました",
-   /** 過ぎた時間の帯 */
-   overtimeHeading: "時間を過ぎています",
+-  exhausted: "この番の延長は使い切りました",
++  exhausted: "この番の延長は使い尽くしました",
+   /** 超過の帯 */
+   overtimeHeading: "超過しています",
    waitingForSwitch: "交代を待っています",

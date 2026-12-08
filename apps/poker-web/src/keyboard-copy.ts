@@ -3,13 +3,14 @@
  * 隠しモードの文言は遅延の塊に入れるため、ここには置かない（`card-table-key-copy.ts`）。
  *
  * 画面の字は書体の base 層に収める（`tests/keyboard-copy-fits-font-base.test.ts`）。
- * 「近」「☕」などは base 層に無いので使わない。
+ * 「近」は 2026-12-08 に base 層へ足した（開くボタンの字は決めどおり「キーボードの近道」）。
+ * 「☕」などは base 層に無いので使わない。
  */
 import type { Card } from '@tasuki/poker-core';
 import { NEXT_ITEM, REVOTE } from './estimate-copy';
 
 /** 一覧を開くボタンの字と、一覧の見出し */
-export const KEYBOARD_OPEN = 'キーボード操作';
+export const KEYBOARD_OPEN = 'キーボードの近道';
 /** 入・切の切り替え（`aria-pressed`） */
 export const KEYBOARD_TOGGLE = 'キーで操作する';
 export const KEYBOARD_NOTE = '入力の欄にいる間と、ダイアログが開いている間は使えません。';

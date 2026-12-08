@@ -614,7 +614,7 @@ export const PKG_MUTATIONS = [
     patch: "m4150-overtime-seconds-no-floor.patch",
     pkg: "packages/timer-core",
     tests: ["test/extension-policy.test.ts"],
-    note: RESERVED_4150_4189 + " " + "#742。時間切れの前に過ぎた時間が負になり、画面の「時間を過ぎています」が早く出る・合計が減る。",
+    note: RESERVED_4150_4189 + " " + "#742。時間切れの前に過ぎた時間が負になり、画面の「超過しています」が早く出る・合計が減る。",
   },
   {
     id: 4151,
@@ -638,11 +638,11 @@ export const PKG_MUTATIONS = [
     patch: "m4175-config-schema-drops-extension.patch",
     pkg: "packages/timer-core",
     tests: ["test/schemas.test.ts"],
-    note: RESERVED_4150_4189 + " " + "#742。ロビーで選んだルールが境界で捨てられ、全員が「自由に足す」のまま始まる。",
+    note: RESERVED_4150_4189 + " " + "#742。ロビーで選んだルールが境界で捨てられ、全員が「自由」のまま始まる。",
   },
   {
     id: 4176,
-    label: "時間切れのルールのスキーマの v.check（長さ・回数の範囲）を外す",
+    label: "延長のルールのスキーマの v.check（長さ・回数の範囲）を外す",
     patch: "m4176-extension-schema-no-check.patch",
     pkg: "packages/timer-core",
     tests: ["test/schemas.test.ts"],
@@ -650,11 +650,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4153,
-    label: "initialAggregate が設定の時間切れのルールを集約へ写さない",
+    label: "initialAggregate が設定の延長のルールを集約へ写さない",
     patch: "m4153-initial-aggregate-drops-policy.patch",
     pkg: "packages/timer-core",
     tests: ["test/extension-state.test.ts"],
-    note: RESERVED_4150_4189 + " " + "#742。ルームを作るとき選んだルールが集約に届かず、全員が「自由に足す」のまま始まる。",
+    note: RESERVED_4150_4189 + " " + "#742。ルームを作るとき選んだルールが集約に届かず、全員が「自由」のまま始まる。",
   },
   {
     id: 4178,
@@ -666,7 +666,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4154,
-    label: "回数を決めて足すの上限の比較が 1 つずれる（>= → >）",
+    label: "上限つきの上限の比較が 1 つずれる（>= → >）",
     patch: "m4154-extend-limit-off-by-one.patch",
     pkg: "packages/timer-core",
     tests: ["test/extension.test.ts"],
@@ -674,7 +674,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4155,
-    label: "「足さない」でも時間を足せる",
+    label: "「禁止」でも時間を足せる",
     patch: "m4155-forbid-allows-extend.patch",
     pkg: "packages/timer-core",
     tests: ["test/extension.test.ts"],
@@ -746,7 +746,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4164,
-    label: "「足さない」でも時間リセットを許す",
+    label: "「禁止」でも時間リセットを許す",
     patch: "m4164-forbid-allows-restart.patch",
     pkg: "packages/timer-core",
     tests: ["test/extension-restart.test.ts"],
@@ -754,7 +754,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4165,
-    label: "「回数を決めて足す」でも時間リセットを許す",
+    label: "「上限つき」でも時間リセットを許す",
     patch: "m4165-limited-allows-restart.patch",
     pkg: "packages/timer-core",
     tests: ["test/extension-restart.test.ts"],
@@ -798,7 +798,7 @@ export const PKG_MUTATIONS = [
     patch: "m4170-session-reset-drops-policy.patch",
     pkg: "packages/timer-core",
     tests: ["test/overtime.test.ts"],
-    note: RESERVED_4150_4189 + " " + "#742。最初からを押すと、選んだルールが「自由に足す」に戻る。",
+    note: RESERVED_4150_4189 + " " + "#742。最初からを押すと、選んだルールが「自由」に戻る。",
   },
   {
     id: 4171,
@@ -814,7 +814,7 @@ export const PKG_MUTATIONS = [
     patch: "m4172-overtime-tallied-without-wait.patch",
     pkg: "packages/timer-core",
     tests: ["test/overtime.test.ts"],
-    note: RESERVED_4150_4189 + " " + "#742。予約が遅れた交代の遅れが「交代待ちで過ぎた時間」としてまとめに載る。",
+    note: RESERVED_4150_4189 + " " + "#742。予約が遅れた交代の遅れが「交代待ちの超過時間」としてまとめに載る。",
   },
   {
     id: 4173,
@@ -830,7 +830,7 @@ export const PKG_MUTATIONS = [
     patch: "m4174-record-omits-pending-overtime.patch",
     pkg: "packages/timer-core",
     tests: ["test/records.test.ts"],
-    note: RESERVED_4150_4189 + " " + "#742。最後の番で交代を待たせた時間が「交代待ちで過ぎた時間」に載らない。",
+    note: RESERVED_4150_4189 + " " + "#742。最後の番で交代を待たせた時間が「交代待ちの超過時間」に載らない。",
   },
   {
     id: 4177,

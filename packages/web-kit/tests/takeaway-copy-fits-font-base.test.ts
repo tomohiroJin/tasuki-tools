@@ -1,8 +1,8 @@
 /**
  * 持ち帰りに入れる部品の文言（#741）は書体の常用の層（base）に収める（`packages/ui/README.md`）。
- * 層に無い字を使うと 210KB の ext 層が読み込まれる。**「節」「玄関」「各」は層に無い**ので画面の文言に使わない。
+ * 層に無い字を使うと 210KB の ext 層が読み込まれる。**「節」「各」は層に無い**ので画面の文言に使わない（「玄関」の「玄」「関」は 2026-12-08 に層へ足した。言葉はそのまま）。
  *
- * 案内の文（入れた後に「どこで見られるか」）も同じ表にある。道具の画面は玄関を「最初の画面」と呼ぶ（「玄関」は層に無い）。
+ * 案内の文（入れた後に「どこで見られるか」）も同じ表にある。道具の画面は玄関を「最初の画面」と呼ぶ（「玄関」の字はいまは層にある。2026-12-08 に足した。言葉はそのまま）。
  * ボタンの見える字（`TAKEAWAY_PUT_LABEL`）も同じ。
  */
 import { describe, expect, it } from 'vitest';
@@ -20,9 +20,10 @@ describe('持ち帰りに入れる部品の文言は書体の常用の層に収�
 
   it('Given 層に無いと実測した字 / When 文言に含まれるか見る / Then どの文言にも無い', () => {
     const joined = [...Object.values(TAKEAWAY_PUT_TEXT), ...Object.values(TAKEAWAY_PUT_LABEL)].join('');
-    for (const ch of ['節', '玄', '各']) expect(joined).not.toContain(ch);
+    // 「玄」は 2026-12-08 に base 層へ足したので、いまも無い字だけを並べる
+    for (const ch of ['節', '各']) expect(joined).not.toContain(ch);
     // 検査そのものが生きている（層に無い字を渡せば外れ字が返る）こと。
-    expect(outsideBase(['節玄各']).length).toBeGreaterThan(0);
+    expect(outsideBase(['節各']).length).toBeGreaterThan(0);
   });
 
   it('Given 入れた後の文 / When 読む / Then どこで見られるかの案内が 1 文入っている', () => {

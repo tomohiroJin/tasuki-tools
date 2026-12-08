@@ -43,7 +43,7 @@ describe('SiteFooter', () => {
     }
   });
 
-  it('Given current=privacy / When 描く / Then データの行方のリンクだけが aria-current=page', () => {
+  it('Given current=privacy / When 描く / Then データの扱いのリンクだけが aria-current=page', () => {
     render(<SiteFooter current="privacy" />);
     const links = within(screen.getByRole('contentinfo')).getAllByRole('link');
     const current = links.filter((a) => a.getAttribute('aria-current') === 'page');

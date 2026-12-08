@@ -26,7 +26,7 @@ describe('見積もりのキーボード操作の文言は書体の常用の層�
   });
 
   it('Given 文言 / When 読む / Then 設計で決めた値である', () => {
-    expect(copy.KEYBOARD_OPEN).toBe('キーボード操作');
+    expect(copy.KEYBOARD_OPEN).toBe('キーボードの近道');
     expect(copy.KEYBOARD_TOGGLE).toBe('キーで操作する');
     expect(copy.KEYBOARD_NOTE).toBe('入力の欄にいる間と、ダイアログが開いている間は使えません。');
     expect(copy.REASON_OFFLINE).toBe('いまは操作できません（接続していません）');

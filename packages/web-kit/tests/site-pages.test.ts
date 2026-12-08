@@ -33,6 +33,6 @@ describe('SITE_PAGES', () => {
   });
 
   it('Given SITE_PAGES / When 題を見る / Then 4 つの題が決めどおり', () => {
-    expect(SITE_PAGES.map((p) => p.title)).toEqual(['Tasuki について', '使い方', 'データの行方', 'お問い合わせ']);
+    expect(SITE_PAGES.map((p) => p.title)).toEqual(['Tasuki について', '使い方', 'データの扱い', 'お問い合わせ']);
   });
 });

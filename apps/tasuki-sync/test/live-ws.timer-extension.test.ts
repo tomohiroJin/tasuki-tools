@@ -11,7 +11,7 @@ afterEach(async () => {
   server = undefined;
 });
 
-describe("実 WS 越しの時間切れのルール", () => {
+describe("実 WS 越しの延長のルール", () => {
   it("room.create の extension が全員の snapshot に載り、session.extend で全員の残りが同じだけ延びる", async () => {
     // Given
     server = startLiveSyncServer();
@@ -60,6 +60,6 @@ describe("実 WS 越しの時間切れのルール", () => {
 
     const error = await host.take("error");
     expect(error.code).toBe("ExtensionLimitReached");
-    expect(error.message).toBe("この番で足せる回数を使い切りました。");
+    expect(error.message).toBe("この番で延長できる回数を使い切りました。");
   });
 });

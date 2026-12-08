@@ -4,7 +4,7 @@
  * **画面（`.tsx`）に日本語を直書きしない。** `tests/copy-fits-font-base.test.ts` が、ここにある
  * 文言だけを書体の常用の層（base）に当てて守っている。直書きした文言はその検査を素通りする。
  *
- * spec の「掲げる」「本文」は base 層に無い字（掲・本・文）を含むので、画面では
+ * spec の「掲げる」「本文」は base 層に無い字（掲・本。「文」は 2026-12-08 に足した）を含むので、画面では
  * 「場に出す」「説明」と言う（計画「実測で spec から外したこと」・spec §10）。
  */
 import type { Category, Difficulty } from '@tasuki/topic-core';
@@ -32,7 +32,7 @@ export const DEGRADED_TEXT = 'AI で作れなかったため、定型のお題�
 export const WRITE_HEADING = 'お題を書く';
 export const TITLE_LABEL = 'タイトル';
 export const BODY_LABEL = '説明（なくてもよい）';
-/** 説明の欄の下の添え書き（#313）。「字」「文」は base 層の外なので使わない。 */
+/** 説明の欄の下の添え書き（#313）。「字」は base 層の外なので使わない（「文」は 2026-12-08 に足した。言葉はそのまま）。 */
 export const BODY_HINT = 'Markdown で書けます';
 // 説明の出し方の切り替え（#313 PR 2）。並べる幅では切り替えを出さず、プレビューの列の名前だけを出す
 export const COMPOSE_MODE_LABEL = '説明の出し方';

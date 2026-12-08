@@ -37,7 +37,7 @@ function summaryCopy(): string[] {
   });
 }
 
-/** 画面に出る時間切れのルールの文言のすべて（関数の文言は、数を入れた形で測る） */
+/** 画面に出る延長のルールの文言のすべて（関数の文言は、数を入れた形で測る） */
 function allCopy(): string[] {
   const rules = EXTENSION_KINDS.map((kind) => extensionRuleLine({ kind, minutes: 3, perTurn: 3 }));
   return [
@@ -57,17 +57,17 @@ function allCopy(): string[] {
 }
 
 /**
- * 時間切れのルールの文言は、書体の常用の層（base 層）に収める。外れる字を許さない。
- * 「延」「禁」「限」「超」は base 層に無いので、言い換えている（設計 2026-12-07 §7）。
+ * 延長のルールの文言は、書体の常用の層（base 層）に収める。外れる字を許さない。
+ * 「延」「禁」「限」「超」「誰」は 2026-12-08 に base 層へ足した（設計 2026-12-07 §7 の改定。昔は言い換えていた）。
  *
  * @requirements #742
  */
-describe("時間切れのルールの文言は書体の常用の層に収まる", () => {
+describe("延長のルールの文言は書体の常用の層に収まる", () => {
   it("Given 常用の層の面 / When 読む / Then 3 つの太さが見つかる（0 面だと下が緑に倒れる）", () => {
     expect([...baseFaces().keys()].sort()).toEqual(["zkgn-400-base.woff2", "zkgn-500-base.woff2", "zkgn-700-base.woff2"]);
   });
 
-  it("Given 時間切れのルールの文言のすべて / When 常用の層の範囲に当てる / Then 外れる字が無い", () => {
+  it("Given 延長のルールの文言のすべて / When 常用の層の範囲に当てる / Then 外れる字が無い", () => {
     // Given
     const texts = allCopy();
     const outside = new Set<string>();

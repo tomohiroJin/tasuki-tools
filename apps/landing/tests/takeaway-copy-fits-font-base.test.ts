@@ -1,6 +1,6 @@
 /**
  * 区画「持ち帰り」の文言（#741）は書体の常用の層（base）に収める（`packages/ui/README.md`）。
- * **「節」「玄関」「各」は層に無い**ので画面の文言に使わない。数を入れる文は 0・1・12 を当てる。
+ * **「節」「各」は層に無い**ので画面の文言に使わない（「玄関」の字はいまは層にある。2026-12-08 に足した。言葉はそのまま）。数を入れる文は 0・1・12 を当てる。
  */
 import { describe, expect, it } from 'vitest';
 import { outsideBase } from '@tasuki/test-css/font-base';

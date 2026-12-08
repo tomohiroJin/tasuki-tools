@@ -1,5 +1,5 @@
 /**
- * 時間切れのルールの性質（#742）。任意の操作の列で、ルールの約束が成り立つ。
+ * 延長のルールの性質（#742）。任意の操作の列で、ルールの約束が成り立つ。
  * 時間は単調に進める（途中で時計を戻さない）。
  */
 import { describe, it, expect } from "vitest";
@@ -76,8 +76,8 @@ function simulate(
 
 const runs = { numRuns: 200 };
 
-describe("時間切れのルールの性質", () => {
-  it("Given 回数を決めて足す / When 任意の操作の列 / Then この番の回数は perTurn を超えない", () => {
+describe("延長のルールの性質", () => {
+  it("Given 上限つき / When 任意の操作の列 / Then この番の回数は perTurn を超えない", () => {
     fc.assert(
       fc.property(policyArb("limited"), fc.array(stepArb, { maxLength: 40 }), (policy, steps) => {
         let worst = 0;
@@ -134,7 +134,7 @@ describe("時間切れのルールの性質", () => {
     );
   });
 
-  it("Given 足さない / When 任意の操作の列 / Then 時間を足すイベントも時間リセットのイベントも出ない", () => {
+  it("Given 禁止 / When 任意の操作の列 / Then 時間を足すイベントも時間リセットのイベントも出ない", () => {
     fc.assert(
       fc.property(policyArb("forbid"), fc.array(stepArb, { maxLength: 40 }), (policy, steps) => {
         const seen = new Set<string>();

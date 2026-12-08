@@ -9,9 +9,9 @@ export function ContactPage() {
   return (
     <SitePage id="contact">
       <section className="ui-stack">
-        <h2>ほしいもの・困りごと・質問</h2>
+        <h2>要望・困りごと・質問</h2>
         <p>
-          GitHub の Issues で聞いています。ほしいものと困りごとには、書く欄を用意しています。GitHub のアカウントが要ります。
+          GitHub の Issues で聞いています。要望と困りごとには、書く欄を用意しています。GitHub のアカウントが要ります。
         </p>
         <p>
           <a className="ui-button ui-button--secondary" href={NEW_ISSUE_URL}>
@@ -24,7 +24,7 @@ export function ContactPage() {
       </section>
 
       <section className="ui-stack">
-        <h2>セキュリティの問題に気づいたとき</h2>
+        <h2>脆弱性に気づいたとき</h2>
         <p>
           Issues には書かないでください。SECURITY.md に、知らせ方を書いています。人に見られずに知らせる道は、いま用意しているところです。
         </p>
@@ -36,8 +36,8 @@ export function ContactPage() {
       </section>
 
       <section className="ui-stack">
-        <h2>時間がかかることがあります</h2>
-        <p>個人が空いた時間で動かしているため、時間がかかることがあります。</p>
+        <h2>返事に時間がかかることがあります</h2>
+        <p>個人が空いた時間で動かしているため、返事に時間がかかることがあります。</p>
       </section>
     </SitePage>
   );

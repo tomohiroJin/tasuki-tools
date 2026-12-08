@@ -1,8 +1,8 @@
 /**
- * 時間切れのルール（時間を足す・交代を待つ）の設定と導く関数（#742）。純粋関数だけを置く。
+ * 延長のルール（時間を足す・交代を待つ）の設定と導く関数（#742）。純粋関数だけを置く。
  *
  * 設定はルームの設定（`TimerConfig.extension`）にあり、集約へ写される（`SessionState.extension.policy`）。
- * 無ければ「自由に足す（1 分）」と同じ。決定は `docs/timer/adr/0012`。
+ * 無ければ「自由（1 分）」と同じ。決定は `docs/timer/adr/0012`。
  *
  * **このファイルは `aggregate.ts` の値を import しない**（型だけ）。`aggregate.ts` が既定の方針を引くので、
  * 値を引き合うと循環する。集約を読み書きする判定（`decideExtend`・`closeTurn` など）は `extension-turn.ts` に置く。
@@ -28,7 +28,7 @@ export interface ExtensionPolicy {
   perTurn: number;
 }
 
-/** 方針の無いルーム・設定を、「自由に足す（1 回 1 分）」として読む */
+/** 方針の無いルーム・設定を、「自由（1 回 1 分）」として読む */
 export const DEFAULT_EXTENSION_POLICY: ExtensionPolicy = { kind: "free", minutes: 1, perTurn: 1 };
 
 /** 席ごとの積み上げ（席の識別子で持つ。並べ替え・外すで揃え直さない） */
@@ -53,7 +53,7 @@ export interface ExtensionState {
 }
 
 /**
- * 完成記録の時間切れのルール（#742）。任意項目で、無い古い記録は「足した回数の行を出さない」。
+ * 完成記録の延長のルール（#742）。任意項目で、無い古い記録は「足した回数の行を出さない」。
  * 方針と、足した回数・時間の合計、「交代を待つ」で過ぎた時間の合計を持つ。
  */
 export interface ExtensionRecord {
@@ -68,7 +68,7 @@ export interface ExtensionRecord {
   overtimeSeconds: number;
 }
 
-/** 設定の方針を引く。無ければ既定（自由に足す 1 分） */
+/** 設定の方針を引く。無ければ既定（自由 1 分） */
 export function extensionPolicyOf(config: TimerConfig): ExtensionPolicy {
   return config.extension ?? DEFAULT_EXTENSION_POLICY;
 }
@@ -84,12 +84,12 @@ export function isValidExtensionPolicy(p: ExtensionPolicy): boolean {
   );
 }
 
-/** 時間を足す操作を許す型（回数を決めて足す・自由に足す） */
+/** 時間を足す操作を許す型（上限つき・自由） */
 export function allowsExtend(p: ExtensionPolicy): boolean {
   return p.kind === "limited" || p.kind === "free";
 }
 
-/** 時間リセット（RESTART）を許す型（交代を待つ・自由に足す） */
+/** 時間リセット（RESTART）を許す型（交代を待つ・自由） */
 export function allowsRestart(p: ExtensionPolicy): boolean {
   return p.kind === "wait" || p.kind === "free";
 }

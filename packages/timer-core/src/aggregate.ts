@@ -134,7 +134,7 @@ interface SessionState {
    */
   break: BreakState;
   /**
-   * 時間切れのルールと、この番・席ごとの足した回数（#742）。休憩と同じく集約に置く（ADR 0012 決定 1）。
+   * 延長のルールと、この番・席ごとの足した回数（#742）。休憩と同じく集約に置く（ADR 0012 決定 1）。
    * **必須にする**（`randomRotation` と同じ。写し忘れを型で止める）。方針は設定 `TimerConfig.extension` の写しで、
    * 作成・`ConfigSet`・`SessionReset` だけが書く。
    */
@@ -194,7 +194,7 @@ export interface TimerConfig {
   assertiveSwitch?: boolean;
   /** 交代先の決め方（#660）。無ければ輪の順（`"order"`） */
   rotationMode?: RotationMode;
-  /** 時間切れのルール（#742）。無ければ「自由に足す（1 分）」 */
+  /** 延長のルール（#742）。無ければ「自由（1 分）」 */
   extension?: ExtensionPolicy;
   // ⚠ かつてここには `language` / `difficulty`（お題を作るときの言語と難易度）と
   // お題機能を使うかの切り替えがあった。**#91 PR 3 で落とした。** お題は
@@ -280,7 +280,7 @@ export interface CompletionRecord {
   driverCounts?: number[];
   /** ローテーションが一巡した回数（totalSwitches / rotation 長）。任意。 */
   rounds?: number;
-  /** 時間切れのルールと足した回数・時間（#742）。旧記録には無いので任意。 */
+  /** 延長のルールと足した回数・時間（#742）。旧記録には無いので任意。 */
   extension?: ExtensionRecord;
 }
 

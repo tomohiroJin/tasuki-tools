@@ -1,5 +1,5 @@
 /**
- * この端末（ブラウザ）の localStorage と IndexedDB に置くものの全部（#738）。「データの行方」のページが並べる。
+ * この端末（ブラウザ）の localStorage と IndexedDB に置くものの全部（#738）。「データの扱い」のページが並べる。
  *
  * **コードから数えた事実だけを書く。** 道具を足して保存の名前が増えたら、ここも足す
  * （`tests/site/device-storage-facts.test.ts` が、製品コードの保存の名前の字面と突き合わせる）。
@@ -23,7 +23,7 @@ export interface DeviceStorageEntry {
 /** ページで画面ごとに分けて並べる順（この並びが、そのまま見出しの順）。 */
 export const STORAGE_SCREENS = [
   'すべての道具',
-  'トップの画面',
+  '玄関',
   'Planning Poker',
   'TDD Mob Pro Timer',
   'Agenda Timer',
@@ -52,7 +52,7 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
   {
     key: 'tasuki:recent-room-names',
     place: 'localStorage',
-    screen: 'トップの画面',
+    screen: '玄関',
     what: '前に作ったルームの名前（新しい順に 5 件まで）',
     when: 'ルームを作ったとき',
   },
@@ -60,7 +60,7 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     key: 'tasuki.poker.keyboard',
     place: 'localStorage',
     screen: 'Planning Poker',
-    what: 'キーボード操作の入・切',
+    what: 'キーボードの近道の入・切',
     when: '切り替えたとき',
   },
   {

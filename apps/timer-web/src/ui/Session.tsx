@@ -221,7 +221,7 @@ export function Session({
     { index: room.session.currentIndex, name: currentDriverName },
     notifyPrefs,
   );
-  // 時間切れのルール（#742）。旧サーバー（session.extension が無い）では何も出さない・時間リセットも今までどおり。
+  // 延長のルール（#742）。旧サーバー（session.extension が無い）では何も出さない・時間リセットも今までどおり。
   const extSupported = extension !== undefined;
   const extPolicy = extensionPolicyOf(room.config);
   const overtime = overtimeSeconds(room.clock, now, clockOffset);
@@ -338,7 +338,7 @@ export function Session({
           </div>
           )}
 
-          {/* 時間切れのルール（#742）。円の下の 1 区画。操作の帯には置かない（帯は 4 つまで） */}
+          {/* 延長のルール（#742）。円の下の 1 区画。操作の帯には置かない（帯は 4 つまで） */}
           {extSupported && !onBreak && (
             <ExtensionStatus
               policy={extPolicy}

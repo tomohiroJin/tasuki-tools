@@ -175,7 +175,7 @@ export const SPEAK_SUMMARY_BUTTON = '読み上げ';
 export const SPENT_LABEL = 'かかった時間';
 export const PLANNED_LABEL = '予定';
 export const SUMMARY_STEP_LABEL = 'ステップ';
-/** 延長の列（「延長」の字は base 層の外） */
+/** 延長の列（「延長」の字はいまは base 層にある。2026-12-08 に足した。言葉はそのまま） */
 export const SUMMARY_EXTENSION_LABEL = '追加';
 export const extensionCell = (minutes: number): string => `+${minutes} 分`;
 export const SUMMARY_TOTAL_LABEL = '合計';

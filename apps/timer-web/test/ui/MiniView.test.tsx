@@ -211,7 +211,7 @@ describe("ミニ表示の中身", () => {
     const buttons = panel.getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual([MINI_TEXT.pause]);
     expect(doc.body.querySelectorAll("button, a[href], input, select, textarea")).toHaveLength(1);
-    expect(panel.queryByRole("button", { name: /スキップ|交代|休憩|時間リセット|足す/ })).toBeNull();
+    expect(panel.queryByRole("button", { name: /スキップ|交代|休憩|時間リセット|延長/ })).toBeNull();
   });
 });
 

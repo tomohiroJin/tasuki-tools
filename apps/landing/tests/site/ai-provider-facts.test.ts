@@ -1,5 +1,5 @@
 /**
- * 「データの行方」の AI の節が、同期サーバーの実装と食い違わないことを確かめる（#738・W2）。
+ * 「データの扱い」の AI の節が、同期サーバーの実装と食い違わないことを確かめる（#738・W2）。
  * ページは「Claude の CLI をサーバーの中で動かす・CLI は動かした記録をサーバーのディスクに残すことがある」と書く。
  * 実装が変わったら（記録を残さない引数が足されたなど）、ページの字を直す番だと気づけるように、字で読む
  * （landing は tasuki-sync を import できない。`room-lifetime-facts.test.ts` と同じ形）。
@@ -24,7 +24,7 @@ describe('AI のお題の節は同期サーバーの実装と合っている', (
     expect(read(PROVIDER)).not.toContain('--no-session-persistence');
   });
 
-  it('Given お題の生成の adapter / When 子プロセスの env の鍵を読む / Then PATH・HOME・ANTHROPIC_API_KEY の 3 つだけ（増えたら、ページの「ディスクに残す」「Anthropic へ出す」の文を見直す）', () => {
+  it('Given お題の生成の adapter / When 子プロセスの env の鍵を読む / Then PATH・HOME・ANTHROPIC_API_KEY の 3 つだけ（増えたら、ページの「ディスクに残す」「Anthropic へ送る」の文を見直す）', () => {
     const text = read(PROVIDER);
     const block = text.match(/this\.spawnFn\(\s*"claude",\s*args,\s*\{\s*env:\s*\{([\s\S]*?)\n\s*\},\s*stdio/);
     expect(block, 'spawnFn の env のブロックが見つからない').not.toBeNull();

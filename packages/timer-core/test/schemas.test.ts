@@ -683,7 +683,7 @@ describe("交代先の決め方の wire（#660）", () => {
   });
 });
 
-describe("時間切れのルールの wire（#742）", () => {
+describe("延長のルールの wire（#742）", () => {
   const limited = { kind: "limited", minutes: 2, perTurn: 3 };
 
   it("Given room.create の extension / When 検証する / Then 通り、出力に残る", () => {

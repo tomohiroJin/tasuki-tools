@@ -775,7 +775,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4321,
-    label: "区画「記録する」の見出しを、書体の base 層に無い字を含む「振り返る」にする",
+    label: "区画「記録する」の見出しを、書体の base 層に無い字（憂）を含む「振り憂る」にする",
     patch: "m4321-record-zone-title-outside-base.patch",
     pkg: "apps/landing",
     tests: ["tests/table-zones.test.ts"],
@@ -1209,7 +1209,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4409,
-    label: "データの行方の AI の節から「動かした記録をサーバーのディスクに残すことがある」の箇条を消す",
+    label: "データの扱いの AI の節から「動かした記録をサーバーのディスクに残すことがある」の箇条を消す",
     patch: "m4409-privacy-ai-disk-record-dropped.patch",
     pkg: "apps/landing",
     tests: ["tests/site/privacy.test.tsx"],
