@@ -5,7 +5,7 @@
  * （札の上では線の太さが世界観に直結する）。
  */
 interface Props {
-  readonly kind: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot";
+  readonly kind: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot" | "ladder";
 }
 
 export function ToolMark({ kind }: Props) {
@@ -18,6 +18,22 @@ export function ToolMark({ kind }: Props) {
           <path d="M16 26H10a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2V28a2 2 0 0 0-2-2h-6" />
           <path d="M18 29V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v20" />
           <path d="M20.5 17l2.5 2.5 4.5-5" />
+        </g>
+      </svg>
+    );
+  }
+
+  if (kind === "ladder") {
+    // あみだくじ。3 本の縦線と、段をずらした 3 本の横線（#735）。線の太さは他の意匠と同じ 2.5。
+    return (
+      <svg viewBox="0 0 48 48" className="tool-mark" aria-hidden="true" focusable="false">
+        <g strokeWidth="2.5" strokeLinecap="round">
+          <line x1="12" y1="7" x2="12" y2="41" />
+          <line x1="24" y1="7" x2="24" y2="41" />
+          <line x1="36" y1="7" x2="36" y2="41" />
+          <line x1="12" y1="15" x2="24" y2="15" />
+          <line x1="24" y1="24" x2="36" y2="24" />
+          <line x1="12" y1="33" x2="24" y2="33" />
         </g>
       </svg>
     );

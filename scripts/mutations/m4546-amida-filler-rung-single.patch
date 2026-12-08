@@ -1,0 +1,23 @@
+# 変異 4546: amida-filler-rung-single
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/ladder.test.ts
+#
+# #735 buildRungs の打ち消しの横線を 2 段でなく 1 段だけ差し込む（打ち消し合わず、たどった結果が並べ替えとずれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4546-*.patch
+# 復元: git apply -R scripts/mutations/m4546-*.patch
+diff --git a/packages/amida-core/src/ladder.ts b/packages/amida-core/src/ladder.ts
+index 5c9f00be..c0a8451c 100644
+--- a/packages/amida-core/src/ladder.ts
++++ b/packages/amida-core/src/ladder.ts
+@@ -76,7 +76,7 @@ export function buildRungs(permutation: readonly number[], random: RandomSource)
+     if (group.length === 0) continue;
+     const at = drawIndex(random, blocks.length + 1);
+     if (at === undefined) return err(invalidRandom());
+-    blocks.splice(at, 0, [group, group]);
++    blocks.splice(at, 0, [group]);
+   }
+ 
+   const layers = blocks.flat();

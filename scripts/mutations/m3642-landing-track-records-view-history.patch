@@ -1,5 +1,5 @@
 diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
-index 5d95cb79..5e7319e1 100644
+index 28bba62c..baca7548 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
 @@ -103,7 +103,7 @@ export const TOOLS = [

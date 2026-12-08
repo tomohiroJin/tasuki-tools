@@ -1,0 +1,289 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADJUSTED_TEXT, markdownHeading, type RoundView } from '@tasuki/amida-core';
+import { saveResumeIdentity } from '@tasuki/sync-client';
+import { App } from '../src/App';
+import {
+  COPY_BUTTON,
+  CSV_BUTTON,
+  EXPORT_WAIT,
+  RESULT_TABLE_LABEL,
+  SWAP_CLEARED,
+  TRACING_TEXT,
+  ladderLabel,
+  swapButtonLabel,
+  swapDoneText,
+  swapPickedText,
+} from '../src/copy';
+import { downloadTextFile } from '../src/platform/download';
+import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, amidaFrame, latestSocket, revealedRound } from './support/amida-states';
+
+vi.mock('../src/router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/router')>()),
+  redirectTo: vi.fn(),
+}));
+vi.mock('../src/platform/download', () => ({ downloadTextFile: vi.fn() }));
+
+beforeEach(() => {
+  ScriptedWebSocket.instances = [];
+  vi.stubGlobal('WebSocket', ScriptedWebSocket);
+  localStorage.clear();
+  window.history.replaceState(null, '', '/amida/?room=R1');
+  // 偽の時計。演出の時計（performance.now とタイマー）だけを進める
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function stubReducedMotion(reduced: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+function renderRoom(round: RoundView): void {
+  saveResumeIdentity(RESUME);
+  render(<App />);
+  act(() => {
+    latestSocket().open();
+    latestSocket().deliver(JOINED);
+    latestSocket().deliver(ROSTER_FRAME);
+    latestSocket().deliver(amidaFrame(round));
+  });
+}
+
+const advance = (ms: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+
+const deliver = (msg: unknown): void => {
+  act(() => {
+    latestSocket().deliver(msg);
+  });
+};
+
+const table = () => screen.queryByRole('table', { name: RESULT_TABLE_LABEL });
+const swaps = (): Record<string, unknown>[] => latestSocket().sentJson().filter((c) => c.command === 'amida.swap');
+
+/**
+ * @requirements #735 設計 §4.4（開く: 演出が終わるまで結果を出さない・途中で入った人は経過から・動きを減らす設定では省く）
+ */
+describe('開いた画面の演出', () => {
+  it('Given 開いた直後 / When 演出の途中 / Then 図は出るが結果の表は出ず、持ち出しは押せない', () => {
+    renderRoom(revealedRound());
+    expect(screen.getByRole('img', { name: ladderLabel(2) })).toBeInTheDocument();
+    advance(2599);
+    expect(table()).not.toBeInTheDocument();
+    expect(screen.getByText(TRACING_TEXT)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: COPY_BUTTON })).toBeDisabled();
+    expect(screen.getByRole('button', { name: CSV_BUTTON })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '持ち帰りに入れる' })).toBeDisabled();
+    expect(screen.getByText(EXPORT_WAIT)).toBeInTheDocument();
+  });
+
+  it('Given 開いた直後 / When durationMs に達する / Then 結果の表が出て、持ち出しを押せる', () => {
+    renderRoom(revealedRound());
+    advance(2600);
+    const rows = within(table()!).getAllByRole('row');
+    // 見出し ＋ 行き先の順に 3 行（朝会 → ゆう・レビュー → けん・お休み → あや）
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('行き先メンバー手直し'),
+      expect.stringContaining('朝会ゆう'),
+      expect.stringContaining('レビューけん'),
+      expect.stringContaining('お休みあや'),
+    ]);
+    expect(screen.getByRole('button', { name: COPY_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 途中で入った（経過 2000ms） / When 残りの 600ms を進める / Then そこで結果が出る（経過の位置から数える）', () => {
+    renderRoom(revealedRound({}, { elapsedMs: 2000 }));
+    advance(599);
+    expect(table()).not.toBeInTheDocument();
+    advance(1);
+    expect(table()).toBeInTheDocument();
+  });
+
+  it('Given 同じ回の後のフレーム（経過が進んだ） / When 受ける / Then 基準を取り直さず、線の遅れも最初のまま（取り直すと描いている線が先へ飛ぶ）', () => {
+    renderRoom(revealedRound());
+    advance(1000);
+    deliver(amidaFrame(revealedRound({}, { elapsedMs: 1000 })));
+    const moving = document.querySelectorAll<SVGPathElement>('.amida-ladder-trace--moving');
+    expect(moving[0]!.style.getPropertyValue('--amida-trace-delay')).toBe('0ms');
+    advance(1599);
+    expect(table()).not.toBeInTheDocument();
+    advance(1);
+    expect(table()).toBeInTheDocument();
+  });
+
+  it('Given 回が始まる前から開いていた画面 / When しばらく後に開いた回を受ける / Then durationMs で結果が出る（遅れない）', () => {
+    renderRoom(revealedRound({ phase: 'picking', result: undefined } as never));
+    advance(60_000);
+    deliver(amidaFrame(revealedRound()));
+    advance(2599);
+    expect(table()).not.toBeInTheDocument();
+    advance(1);
+    expect(table()).toBeInTheDocument();
+  });
+
+  it('Given 終わる時刻のタイマーが、端末の時計が終わりに届く前に鳴る / When 鳴る / Then 待ち直して、届いたところで結果の表を出す（止まったままにしない）', () => {
+    // 実ブラウザの setTimeout は端数の遅れを切り捨てるので、performance.now() が終わりの時刻の手前で鳴ることがある（#735 の E2E で再現）
+    const fakeNow = performance.now.bind(performance);
+    let lag = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => fakeNow() - lag);
+    renderRoom(revealedRound());
+    lag = 0.5;
+    advance(2600);
+    expect(table()).not.toBeInTheDocument();
+    advance(1);
+    expect(table()).toBeInTheDocument();
+  });
+
+  it.each([
+    [16.67, 0],
+    [16.67, 37],
+    [100, 37],
+    [100, 1260],
+  ])(
+    'Given 刻みの粗い時計（%s ms 刻み・経過 %s ms） / When 待ち直したタイマーが同じ刻みの値を読む / Then それでも待ち直し続け、結果の表を出す（#735 の差分レビューの指摘 1）',
+    (bucket, elapsedMs) => {
+      // 粗い時計（指紋対策のブラウザ）では、待ち直しても performance.now() が前と同じ値を返し、同じ値の setState は描き直されない
+      const fakeNow = performance.now.bind(performance);
+      const base = fakeNow();
+      vi.spyOn(performance, 'now').mockImplementation(() => base + Math.floor((fakeNow() - base) / bucket) * bucket);
+      renderRoom(revealedRound({}, { elapsedMs }));
+      // 実ブラウザと同じく、鳴るたびに描き直しと効果の掛け直しが済んでから次を進める（1 回の act で進めると掛け直しを見ない）
+      for (let waited = 0; waited < 2600 - elapsedMs + bucket; waited += 10) advance(10);
+      expect(table()).toBeInTheDocument();
+    },
+  );
+
+  it('Given 動きを減らす設定 / When 開いた直後 / Then 演出を省いて直ちに結果の表を出す（線は動かさない）', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    expect(table()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: COPY_BUTTON })).toBeEnabled();
+    expect(screen.getByRole('img', { name: ladderLabel(2) })).toHaveAttribute('data-animate', 'false');
+    expect(document.querySelectorAll('.amida-ladder-trace--moving')).toHaveLength(0);
+  });
+
+  it('Given 動きを減らさない / When 演出の途中 / Then たどる線を全部の列で動かす（経過は負の遅れで渡す）', () => {
+    renderRoom(revealedRound({}, { elapsedMs: 500 }));
+    const moving = document.querySelectorAll<SVGPathElement>('.amida-ladder-trace--moving');
+    expect(moving).toHaveLength(3);
+    expect(moving[0]!.style.getPropertyValue('--amida-trace-delay')).toBe('-500ms');
+    expect(moving[0]!.style.getPropertyValue('--amida-trace-ms')).toBe('2600ms');
+  });
+});
+
+/**
+ * @requirements #735 設計 §4.5（手直し: 印・入れ替えの 3 つの操作・読み上げ）
+ */
+describe('結果の表の手直し', () => {
+  const settled = (owners?: string[]) => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound({}, owners === undefined ? {} : { owners }));
+    advance(2600);
+  };
+  const swapButton = (destination: string) => screen.getByRole('button', { name: swapButtonLabel(destination) });
+
+  it('Given 動きを減らす設定で開いた直後 / When durationMs の前と後 / Then 表は直ちに出るが、入れ替えはサーバーが受ける durationMs まで押せない', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    expect(table()).toBeInTheDocument();
+    advance(2599);
+    expect(swapButton('朝会')).toBeDisabled();
+    advance(1);
+    expect(swapButton('朝会')).toBeEnabled();
+  });
+
+  it('Given 手直しした行 / When 見る / Then その行にだけ字の印（「あり」）が出る', () => {
+    settled(['p3', 'p2', 'p1']);
+    const rows = within(table()!).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveTextContent(ADJUSTED_TEXT);
+    expect(rows[1]).toHaveTextContent(ADJUSTED_TEXT);
+    expect(rows[2]).not.toHaveTextContent(ADJUSTED_TEXT);
+    expect(rows[0]).toHaveAttribute('data-adjusted', 'true');
+  });
+
+  it('Given 手直しの無い結果 / When 見る / Then 印は無い', () => {
+    settled();
+    expect(within(table()!).queryByText(ADJUSTED_TEXT)).not.toBeInTheDocument();
+  });
+
+  it('Given 結果の表 / When 「入れ替える」の欄を見る / Then 折り返さない欄の印（amida-table-swap）が付く（規則は spacing-css.test.ts が見る）', () => {
+    settled();
+    expect(swapButton('朝会').closest('td')).toHaveClass('amida-table-swap');
+  });
+
+  it('Given 「入れ替える」を 2 つ押す / When 押す / Then amida.swap { a, b } を送り、読み上げる', () => {
+    settled();
+    fireEvent.click(swapButton('朝会'));
+    expect(swapButton('朝会')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(swapPickedText('朝会'))).toBeInTheDocument();
+    fireEvent.click(swapButton('お休み'));
+    expect(swaps()).toEqual([{ command: 'amida.swap', a: 0, b: 2 }]);
+    expect(screen.getByText(swapDoneText('朝会', 'お休み'))).toBeInTheDocument();
+  });
+
+  it('Given 1 つ選んだ / When Esc を押す / Then 選択が外れ、次に押した行が 1 つ目になる', () => {
+    settled();
+    fireEvent.click(swapButton('朝会'));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(swapButton('朝会')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText(SWAP_CLEARED)).toBeInTheDocument();
+    fireEvent.click(swapButton('レビュー'));
+    expect(swaps()).toEqual([]);
+  });
+
+  it('Given 1 つ選んだ / When 同じボタンをもう一度押す / Then 選択が外れ、送らない', () => {
+    settled();
+    fireEvent.click(swapButton('朝会'));
+    fireEvent.click(swapButton('朝会'));
+    expect(swapButton('朝会')).toHaveAttribute('aria-pressed', 'false');
+    expect(swaps()).toEqual([]);
+  });
+
+  it('Given マウス / When 行をドラッグして別の行に落とす / Then amida.swap を送る（同じ行に落としても送らない）', () => {
+    settled();
+    const rows = within(table()!).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveAttribute('draggable', 'true');
+    fireEvent.dragStart(rows[2]!);
+    // 実ブラウザは、dragover の既定を取り消した要素にだけ drop を起こす。jsdom の drop はそれに依らず発火するので、
+    // 取り消したこと（fireEvent が false を返す）をここで見る（#735 の敵対的レビュー B の指摘 4）
+    expect(fireEvent.dragOver(rows[0]!)).toBe(false);
+    fireEvent.drop(rows[0]!);
+    fireEvent.dragStart(rows[1]!);
+    fireEvent.drop(rows[1]!);
+    expect(swaps()).toEqual([{ command: 'amida.swap', a: 2, b: 0 }]);
+  });
+});
+
+describe('結果の持ち出し', () => {
+  it('Given 演出の後 / When CSV で保存 / Then BOM 付きの CSV を amida-…csv の名前で保存する', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: CSV_BUTTON }));
+    const [name, text] = vi.mocked(downloadTextFile).mock.calls[0]!;
+    expect(name).toMatch(/^amida-\d{8}-\d{4}\.csv$/);
+    expect(text.charCodeAt(0)).toBe(0xfeff);
+    expect(text).toContain('"朝会","ゆう",""');
+  });
+
+  it('Given 演出の後 / When 持ち帰りに入れる / Then result の枠に、見出しが第 N 回の Markdown を送る', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: '持ち帰りに入れる' }));
+    const put = latestSocket().sentJson().find((c) => c.command === 'takeaway.put');
+    expect(put).toMatchObject({ slot: 'result' });
+    expect(String(put?.markdown).split('\n')[0]).toBe(markdownHeading(2));
+  });
+});

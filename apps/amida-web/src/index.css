@@ -1,0 +1,264 @@
+/* ============================================================
+   Tasuki あみだくじ（#735）
+   共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはあみだ固有のものだけを置く。
+   **生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
+   縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+   狭い幅（スマホ）で列が多いときは、列の並び・図・表を横に送る（`.amida-scroll`。設計 §8 の「30 列が狭い幅で読めるか」）。
+   ============================================================ */
+
+@import '@tasuki/ui';
+
+/* 共通の見出し（`RoomHeader`）と中身の間（dice・track と同じ理由で、部品層には置かない） */
+.ui-room-header {
+  margin-block-end: var(--space-5);
+}
+
+/* ── 画面の骨組み ─────────────────────────────────────────── */
+/* 失敗の一言 → 段の画面を縦に積む。区画どうしの間 */
+.amida-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+/* 段の画面は読みやすい幅で中央に置く（器は段が変わっても `--wide` のまま。`packages/ui/README.md`「器の選び方」） */
+.amida-setup,
+.amida-picking,
+.amida-revealed {
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  justify-self: center;
+}
+.amida-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* 知らせの置き場。文言が無くても 1 行分を確保する（出入りで下の部品が動かない・dice と同じやり方） */
+.amida-notice {
+  min-block-size: 1lh;
+}
+
+/* ── 用意 ─────────────────────────────────────────────────── */
+.amida-fieldset {
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.amida-fieldset > legend {
+  padding: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+.amida-rows {
+  list-style: none;
+  padding: 0;
+}
+/* 1 行 = 名前・回数・操作。狭い幅では操作を次の行へ落とす */
+.amida-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.amida-row-name {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+.amida-row-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.amida-row-count-field {
+  inline-size: 5rem;
+}
+.amida-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+/* 要素層の label（縦積み）を横に戻し、左へ寄せる。押せる大きさ（--tap-target）を下回らない */
+.amida-check {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  font-size: var(--font-size-base);
+}
+.amida-members {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.amida-template-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.amida-template-save > .ui-input {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+.amida-template-list {
+  list-style: none;
+  padding: 0;
+}
+.amida-template {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.amida-template-name {
+  overflow-wrap: anywhere;
+}
+
+/* ── 横に送る器（列の並び・図・表）────────────────────────── */
+.amida-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  max-inline-size: 100%;
+}
+
+/* ── 選ぶ ─────────────────────────────────────────────────── */
+.amida-lines {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: var(--space-1);
+  inline-size: max-content;
+  margin-inline: auto;
+}
+/* 1 列 = 上の名前・縦の棒・下の行き先。押せる大きさ（--tap-target）を下回らない */
+.amida-line {
+  display: grid;
+  grid-template-rows: auto 6rem auto;
+  justify-items: center;
+  gap: var(--space-1);
+  inline-size: 4.5rem;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ivory);
+  font-family: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.amida-line:disabled {
+  cursor: default;
+}
+.amida-line-owner,
+.amida-line-destination {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.amida-line-bar {
+  inline-size: 3px;
+  block-size: 100%;
+  background: var(--ivory-faint);
+}
+/* 選ばれた列（他の人）と自分の列。色だけでなく枠の太さと名前の字でも分かる */
+.amida-line--taken {
+  border-color: var(--line-strong);
+}
+.amida-line--own {
+  border: 2px solid var(--gold);
+  background: var(--gold-veil);
+}
+.amida-line--own > .amida-line-bar {
+  background: var(--gold);
+}
+
+/* ── 開いた（図）──────────────────────────────────────────── */
+.amida-ladder {
+  display: block;
+  margin-inline: auto;
+}
+.amida-ladder-rail,
+.amida-ladder-rung {
+  stroke: var(--ivory-faint);
+  stroke-width: 3;
+}
+.amida-ladder-name,
+.amida-ladder-destination {
+  fill: var(--ivory);
+  font-size: var(--font-size-xs);
+}
+/* たどる線。`pathLength` を 1 にして、描いた割合を `stroke-dashoffset` で表す。描き終えた姿が既定（動きを減らす設定・演出の後） */
+.amida-ladder-trace {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-opacity: 0.85;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+/* 動かすときだけ、長さ `--amida-trace-ms`・負の遅れ `--amida-trace-delay`（途中で入った人は経過の位置から）で描く */
+.amida-ladder-trace--moving {
+  animation: amida-trace var(--amida-trace-ms) linear var(--amida-trace-delay) both;
+}
+@keyframes amida-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── 開いた（結果の表・持ち出し）─────────────────────────── */
+.amida-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-base);
+}
+.amida-table th,
+.amida-table td {
+  padding: var(--space-2);
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+/*
+ * 見出しと「入れ替える」は折り返さない。折り返すと、狭い幅（320px）で表の自動の幅決めが行き先とメンバーの列を
+ * 1 字ずつの幅まで縮め、縦書きのように読めなくなる（#735 の実画面）。収まらない分は器（.amida-scroll）で横に送る
+ */
+.amida-table thead th,
+.amida-table-swap {
+  white-space: nowrap;
+}
+.amida-table-row[draggable='true'] {
+  cursor: grab;
+}
+/* 手直しした行。印は字（「あり」）でも出す（色だけに頼らない） */
+.amida-table-row--adjusted {
+  background: var(--gold-veil);
+}
+.amida-adjusted-mark {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-full);
+  color: var(--gold-bright);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+.amida-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

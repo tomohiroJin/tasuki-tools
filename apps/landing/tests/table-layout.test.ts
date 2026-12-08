@@ -15,7 +15,7 @@ describe('tableLayout（#739）', () => {
     expect(zones.map((z) => z.zone.id)).toEqual(['start', 'decide', 'run', 'record']);
     expect(zones.map((z) => z.cards.map((c) => c.id))).toEqual([
       ['roulette', 'checkin'],
-      ['poker', 'vote'],
+      ['poker', 'vote', 'amida'],
       ['timer', 'topic', 'agenda'],
       ['track'],
     ]);

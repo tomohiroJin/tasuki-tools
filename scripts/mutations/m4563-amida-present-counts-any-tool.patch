@@ -1,0 +1,24 @@
+# 変異 4563: amida-present-counts-any-tool
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-broadcast.test.ts
+#   - apps/tasuki-sync/test/amida-handlers.test.ts
+#
+# #735 あみだを開いている参加者（present）に、ハブ・ダイスなど他の道具の接続だけを持つ人も数える
+# （あみだを開いていない人を割り振る人に選べ、その人の縦線は誰も選べない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4563-*.patch
+# 復元: git apply -R scripts/mutations/m4563-*.patch
+diff --git a/apps/tasuki-sync/src/application/amida-broadcast.ts b/apps/tasuki-sync/src/application/amida-broadcast.ts
+--- a/apps/tasuki-sync/src/application/amida-broadcast.ts
++++ b/apps/tasuki-sync/src/application/amida-broadcast.ts
+@@ -45,7 +45,7 @@
+  */
+ export function presentOf(room: Room): AmidaPresentPerson[] {
+   return room.participants.flatMap((p) =>
+-    [...p.connections.values()].some((tool) => tool === TOOL_AMIDA) ? [{ id: p.id, name: p.displayName }] : [],
++    [...p.connections.values()].some((tool) => tool === TOOL_AMIDA || tool !== TOOL_AMIDA) ? [{ id: p.id, name: p.displayName }] : [],
+   );
+ }
+

@@ -10,7 +10,7 @@ import { OFF_HAND_TOOLS, TOOLS } from '../src/tools';
 /** 割り当て表（設計 §2.2）。区画の中の並びは見ない（並びは table-layout のテストが見る）。 */
 const EXPECTED: Record<string, readonly string[]> = {
   start: ['roulette', 'checkin'],
-  decide: ['poker', 'vote', 'dice'], // vote は #573
+  decide: ['poker', 'vote', 'amida', 'dice'], // vote は #573・amida は #735
   run: ['timer', 'topic', 'agenda'],
   record: ['track'],
 };
@@ -28,7 +28,7 @@ describe('ZONES（#739）', () => {
       expect([...ids].sort()).toEqual([...(EXPECTED[zone.id] ?? [])].sort());
     }
     // 空振りの歯止め: 全部の道具がどこかに置かれている
-    expect(all.length).toBe(9);
+    expect(all.length).toBe(10);
   });
 
   it('Given 札と小道具の区画 / When ZONES と突き合わせる / Then どれも ZONES のどれか', () => {

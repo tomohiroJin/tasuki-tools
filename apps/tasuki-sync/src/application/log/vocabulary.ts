@@ -94,4 +94,5 @@ export const PROTOCOL_LOG_NAMES = {
   track: publicText("track"), // log-hygiene:allow 語彙定義
   dice: publicText("dice"), // log-hygiene:allow 語彙定義
   vote: publicText("vote"), // log-hygiene:allow 語彙定義
+  amida: publicText("amida"), // log-hygiene:allow 語彙定義
 } as const satisfies Record<AcceptedProtocol, LogSafe>;

@@ -1,0 +1,22 @@
+# 変異 4560: amida-publish-first-viewer
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-broadcast.test.ts
+#
+# #735 配信が、接続ごとの参加者でなく、名簿の最初の参加者に向けた投影を全員へ送る（受け手ごとの投影が崩れる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4560-*.patch
+# 復元: git apply -R scripts/mutations/m4560-*.patch
+diff --git a/apps/tasuki-sync/src/application/amida-broadcast.ts b/apps/tasuki-sync/src/application/amida-broadcast.ts
+--- a/apps/tasuki-sync/src/application/amida-broadcast.ts
++++ b/apps/tasuki-sync/src/application/amida-broadcast.ts
+@@ -69,7 +69,7 @@
+       for (const p of room.participants) {
+         for (const [connId, tool] of p.connections) {
+           if (tool !== TOOL_AMIDA) continue;
+-          deps.send(connId, frameFor(state, p.id, present, now));
++          deps.send(connId, frameFor(state, room.participants[0]?.id ?? p.id, present, now));
+         }
+       }
+     },

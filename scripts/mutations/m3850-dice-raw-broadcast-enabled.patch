@@ -18,5 +18,6 @@ diff --git a/apps/tasuki-sync/src/adapters/ws/raw-tools.ts b/apps/tasuki-sync/sr
 -  dice: false,
 +  dice: true,
    vote: false,
+   amida: false,
  } as const satisfies Record<RawToolId, boolean>;
 

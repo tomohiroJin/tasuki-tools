@@ -2,9 +2,9 @@ diff --git a/apps/landing/src/site/tool-guide.ts b/apps/landing/src/site/tool-gu
 index 50f32e0..039c445 100644
 --- a/apps/landing/src/site/tool-guide.ts
 +++ b/apps/landing/src/site/tool-guide.ts
-@@ -16,5 +16,4 @@ export const TOOL_GUIDE: Readonly<Record<string, string>> = {
-   track: 'ルームの全員で、いまやっていることを切り替えながら、何に何分使ったかを積み上げます。',
-   // 「選択肢」「締め切る」の肢・締は base 層に無いので、候補・開票すると言い換えた（#573）
+@@ -18,5 +18,4 @@ export const TOOL_GUIDE: Readonly<Record<string, string>> = {
    vote: '問いと候補を書いて、ルームの全員に票を入れてもらいます。開票するまで、だれがどれに入れたかは伏せたままです。開票すると、全員の画面に同じ結果が出ます。名前を出さないやり方も選べます。',
+   amida:
+     'あみだくじで、進行役や役目を一度に割り振ります。全員が自分の場所を選び終わると、たどる動きと結果を全員の画面に同時に出します。結果はサーバーが決めます。',
 -  dice: 'ルームの全員が、同じ出目を同時に見られます。出目はサーバーが決めます。',
  };

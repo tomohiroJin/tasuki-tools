@@ -31,6 +31,7 @@ export const STORAGE_SCREENS = [
   'Check-in Cards',
   'Uchiwake',
   'Dice',
+  'Amida',
 ] as const;
 
 export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
@@ -173,5 +174,19 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     screen: 'Dice',
     what: '見た目の設定',
     when: '選んだとき',
+  },
+  {
+    key: 'tasuki.amida.templates',
+    place: 'localStorage',
+    screen: 'Amida',
+    what: '保存したテンプレート（名前・行き先の名前と回数の並び。20 件まで）',
+    when: '保存を選んだとき',
+  },
+  {
+    key: 'tasuki.amida.last-destinations',
+    place: 'localStorage',
+    screen: 'Amida',
+    what: '前に始めた行き先（名前と回数の並び）',
+    when: '始めたとき（自動）',
   },
 ];

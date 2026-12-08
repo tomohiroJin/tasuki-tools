@@ -288,8 +288,14 @@ test.describe('landing の道具の札（文字 200%）', () => {
         const cards = [...document.querySelectorAll('.hub-tools .tool-card')].map((el) => el.getBoundingClientRect());
         const panel = document.querySelector('.hub-panel')?.getBoundingClientRect();
         if (names.length === 0 || summaries.length === 0 || panel === undefined) throw new Error('札か欄が描かれていない（判定が空振りする）');
+        // 名前の列の幅は、札の格子の名前の列（最後の列）の幅で測る。名前の要素は左寄せ（justify-items: start）で字の幅しか無く、
+        // 短い名前（#735 の Amida・5 字）では列が細くなくても要素が細く見える（要素の幅で測ると 92px・列は細くなっていない）
+        const columns = [...document.querySelectorAll('.hub-tools .tool-card')].map((el) => {
+          const tracks = getComputedStyle(el).gridTemplateColumns.split(' ');
+          return parseFloat(tracks[tracks.length - 1] ?? '0');
+        });
         return {
-          nameWidth: Math.min(...names.map((el) => el.getBoundingClientRect().width)),
+          nameWidth: Math.min(...columns),
           nameLines: Math.max(...names.map(lines)),
           summaryLines: Math.max(...summaries.map(lines)),
           overflow: Math.max(...cards.map((c) => c.right - panel.right)),
@@ -297,7 +303,7 @@ test.describe('landing の道具の札（文字 200%）', () => {
       });
       expect(m.nameLines, `幅 ${String(width)}・文字 200%: 名前の行数（main は 2 行）`).toBeLessThanOrEqual(3);
       expect(m.summaryLines, `幅 ${String(width)}・文字 200%: 説明の行数`).toBeLessThanOrEqual(5);
-      expect(m.nameWidth, `幅 ${String(width)}・文字 200%: 名前の列の幅（main は 152px）`).toBeGreaterThanOrEqual(120);
+      expect(m.nameWidth, `幅 ${String(width)}・文字 200%: 名前の列の幅（格子の最後の列。#21 の壊れでは 36px）`).toBeGreaterThanOrEqual(120);
       expect(m.overflow, `幅 ${String(width)}・文字 200%: 札が欄からはみ出さない`).toBeLessThanOrEqual(1);
     }
   });

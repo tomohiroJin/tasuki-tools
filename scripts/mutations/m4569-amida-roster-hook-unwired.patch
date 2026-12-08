@@ -1,0 +1,20 @@
+# 変異 4569: amida-roster-hook-unwired
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/live-ws.amida.test.ts
+#
+# #735 名簿の配信のたびに配り直す口（onRosterBroadcast）をつながない（切断・退出で開いている参加者が古いまま残る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4569-*.patch
+# 復元: git apply -R scripts/mutations/m4569-*.patch
+diff --git a/apps/tasuki-sync/src/assembly/amida.ts b/apps/tasuki-sync/src/assembly/amida.ts
+--- a/apps/tasuki-sync/src/assembly/amida.ts
++++ b/apps/tasuki-sync/src/assembly/amida.ts
+@@ -62,6 +62,5 @@
+   return {
+     layer,
+     destroy: { amidas },
+-    onRosterBroadcast: (roomCode) => broadcaster.publish(roomCode),
+   };
+ }

@@ -10,7 +10,7 @@ export default defineConfig({
   server: {
     // 既定ポートを明示する。画面のアプリを同時に起動するため、既定（5173）のままだと
     // 取り合いになって毎回別のポートに逃げ、起動手順を書けなくなる。
-    // 値は @tasuki/dev-hub-redirect の HUB_PORT と共有する（timer / poker / topic / roulette / agenda / checkin / track / vote / dice の
+    // 値は @tasuki/dev-hub-redirect の HUB_PORT と共有する（timer / poker / topic / roulette / agenda / checkin / track / vote / dice / amida の
     // dev-only リダイレクト先と同じ値を 2 箇所に書くと食い違うため）。
     port: HUB_PORT,
     // 全インターフェース(IPv4含む)で待受。コンテナ/WSL からホスト側ブラウザへ
@@ -22,7 +22,7 @@ export default defineConfig({
     proxy: {
       // 開発時、LP は本番の Caddy と同じ「玄関」の役割を担う。
       //
-      // これが無いと、LP の札（/timer/ ・ /poker/ ・ /topic/ ・ /roulette/ ・ /agenda/ ・ /checkin/ ・ /track/ ・ /vote/ を指す。/dice/ は札に載せないが、開く先として同じ転送が要る）をクリックしても
+      // これが無いと、LP の札（/timer/ ・ /poker/ ・ /topic/ ・ /roulette/ ・ /agenda/ ・ /checkin/ ・ /track/ ・ /vote/ ・ /amida/ を指す。/dice/ は札に載せないが、開く先として同じ転送が要る）をクリックしても
       // Vite の SPA フォールバックが LP 自身の index.html を 200 で返すため、
       // LP が再描画されるだけで移動できない（エラーにならないので気づきにくい）。
       //
@@ -42,6 +42,7 @@ export default defineConfig({
       '/track': { target: 'http://127.0.0.1:5180', changeOrigin: true, ws: true },
       '/dice': { target: 'http://127.0.0.1:5181', changeOrigin: true, ws: true },
       '/vote': { target: 'http://127.0.0.1:5182', changeOrigin: true, ws: true },
+      '/amida': { target: 'http://127.0.0.1:5183', changeOrigin: true, ws: true },
     },
   },
 });

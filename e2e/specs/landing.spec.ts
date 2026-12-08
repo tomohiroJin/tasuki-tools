@@ -74,6 +74,8 @@ test.describe('選択画面の札から各ツールへ移動できる', () => {
     { card: 'Uchiwake', path: '/track/', landmark: /^Markdown でコピー$/ },
     // 投票（#573）。目印は始める形の「始める」（名前ちょうどで当てる。玄関にも他のツールの入った直後の画面にも無い）
     { card: 'Quick Vote', path: '/vote/', landmark: /^始める$/ },
+    // あみだくじ（#735）。目印は用意の画面の「行き先を足す」（玄関にも他のツールにも無い。`apps/amida-web/src/copy.ts` の ADD_DESTINATION）
+    { card: 'Amida', path: '/amida/', landmark: /^行き先を足す$/ },
   ] as const;
 
   for (const tool of TOOLS) {

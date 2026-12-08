@@ -1,0 +1,20 @@
+# 変異 4567: amida-destroy-keeps-state
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/destroy-room.test.ts
+#
+# #735 ルームの破棄であみだくじの状態を消さない（同じコードで作り直したルームに前の回が残る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4567-*.patch
+# 復元: git apply -R scripts/mutations/m4567-*.patch
+diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
+--- a/apps/tasuki-sync/src/application/destroy-room.ts
++++ b/apps/tasuki-sync/src/application/destroy-room.ts
+@@ -200,6 +200,5 @@
+     tracks.remove(roomCode);
+     dices.delete(roomCode);
+     votes.delete(roomCode);
+-    amidas.delete(roomCode);
+   };
+ }

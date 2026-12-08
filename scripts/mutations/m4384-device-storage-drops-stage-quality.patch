@@ -1,8 +1,7 @@
 diff --git a/apps/landing/src/site/device-storage.ts b/apps/landing/src/site/device-storage.ts
-index fbb9956a..2a763ff6 100644
 --- a/apps/landing/src/site/device-storage.ts
 +++ b/apps/landing/src/site/device-storage.ts
-@@ -159,11 +159,4 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
+@@ -168,11 +168,4 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
      what: '面ごとに最後に振った色の並び',
      when: '振ったとき',
    },
@@ -13,4 +12,4 @@ index fbb9956a..2a763ff6 100644
 -    what: '見た目の設定',
 -    when: '選んだとき',
 -  },
- ];
+   {

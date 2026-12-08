@@ -88,7 +88,7 @@ test("declaredPathsOf の出力に timer/poker 双方の宣言パスが含まれ
 
 test("WEB_APPS は web アプリすべてを宣言している（片側検査を避ける）", () => {
   const apps = WEB_APPS.map((a) => a.app).sort();
-  assert.deepEqual(apps, ["apps/agenda-web", "apps/checkin-web", "apps/dice-web", "apps/landing", "apps/poker-web", "apps/roulette-web", "apps/timer-web", "apps/topic-web", "apps/track-web", "apps/vote-web"]);
+  assert.deepEqual(apps, ["apps/agenda-web", "apps/amida-web", "apps/checkin-web", "apps/dice-web", "apps/landing", "apps/poker-web", "apps/roulette-web", "apps/timer-web", "apps/topic-web", "apps/track-web", "apps/vote-web"]);
 });
 
 test("wsHolders が空の宣言は「どこにも書いてはいけない」を意味する", () => {

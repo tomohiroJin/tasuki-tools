@@ -348,3 +348,18 @@ ISSUE の完了条件にある「`audit-structure` の対象に入る」は（�
 `vote-core` の表現の記録（`docs/adr/0016` 決定 1）は `docs/adr/0041` 決定 1 である。時計と乱数を使わない。
 
 依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。
+
+## 追記（2026-12-07・#735） — 文脈を 11 にする（Proposed）
+
+> この追記は [`docs/adr/0042`](./0042-amida.md) と一緒に採択を待つ（Proposed）。
+
+[#735](https://github.com/tomohiroJin/tasuki-tools/issues/735) で**あみだくじの文脈** = `packages/amida-core`
+（行き先と割り振る人の検め・縦線の枠・選ぶ・ランダムに当てはめる・並べ替えと横線の組み立て・たどる・手直し・受け手ごとの投影・境界のスキーマ・上限と `durationMs`・持ち出しの形）が加わる。
+決定と理由は [`docs/adr/0042`](./0042-amida.md) にある。
+
+**決定 1〜5 はそのまま当てはまる。** この文脈はツールのドメインと同格で、**`room-core` を含むどの `@tasuki/*` にも依存しない**
+（参加者を知らない。割り振る人は名前の写しと参加者 ID の文字列で受け、ルームの型を読まない）。ほかのツールのドメインは `amida-core` に依存しない。
+名簿・乱数・時計と、あみだの状態をつなぐ合成は、アプリ層（`apps/tasuki-sync`・`apps/amida-web`）が行う（決定 3 の形）。
+`amida-core` の表現の記録（`docs/adr/0016` 決定 1）は `docs/adr/0042` 決定 1 である。
+
+依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。

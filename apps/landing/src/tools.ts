@@ -27,9 +27,9 @@ interface ToolSpec {
   /** 置く区画（#739）。1 つの道具は 1 つの区画にだけ置く。書き忘れると型検査で落ちる。 */
   readonly zone: ZoneId;
   /** 札の中央に出る意匠 */
-  readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot";
+  readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot" | "ladder";
   /**
-   * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic・vote）は持たない。
+   * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic・vote・amida）は持たない。
    * 玄関の「記録を見る」が、持つ道具の道を `TOOLS` の順に並べる。**玄関は記録を読まない**（件数も出さない）。
    * #677 から、道具の名前と公開パスは `packages/web-kit/src/room/tool-destinations.ts` にも写しがある。道は玄関だけの項目なのでここに置く。
    */
@@ -116,6 +116,16 @@ export const TOOLS = [
     href: "/vote/",
     zone: "decide",
     mark: "ballot",
+  },
+  {
+    id: "amida",
+    pip: "役割",
+    name: "Amida",
+    // 「係」「当」は書体の base 層に無い（tests/tools-copy-fits-font-base.test.ts）。「役目」「役割」で言い換える
+    summary: "進行役や役目を一度に割り振る",
+    href: "/amida/",
+    zone: "decide",
+    mark: "ladder",
   },
 ] as const satisfies readonly ToolSpec[];
 

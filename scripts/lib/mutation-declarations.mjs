@@ -17,6 +17,7 @@
  * どちらも `mutation-check.test.mjs` の「宣言の表の置き場（#380）」が見る。
  */
 import { PKG_MUTATIONS as appsAgendaWeb } from "./mutation-declarations/apps-agenda-web.mjs";
+import { PKG_MUTATIONS as appsAmidaWeb } from "./mutation-declarations/apps-amida-web.mjs";
 import { PKG_MUTATIONS as appsCheckinWeb } from "./mutation-declarations/apps-checkin-web.mjs";
 import { PKG_MUTATIONS as appsDiceWeb } from "./mutation-declarations/apps-dice-web.mjs";
 import { PKG_MUTATIONS as appsLanding } from "./mutation-declarations/apps-landing.mjs";
@@ -29,6 +30,7 @@ import { PKG_MUTATIONS as appsTrackWeb } from "./mutation-declarations/apps-trac
 import { PKG_MUTATIONS as appsVoteWeb } from "./mutation-declarations/apps-vote-web.mjs";
 import { PKG_MUTATIONS as e2e } from "./mutation-declarations/e2e.mjs";
 import { PKG_MUTATIONS as packagesAgendaCore } from "./mutation-declarations/packages-agenda-core.mjs";
+import { PKG_MUTATIONS as packagesAmidaCore } from "./mutation-declarations/packages-amida-core.mjs";
 import { PKG_MUTATIONS as packagesCheckinCore } from "./mutation-declarations/packages-checkin-core.mjs";
 import { PKG_MUTATIONS as packagesDiceCore } from "./mutation-declarations/packages-dice-core.mjs";
 import { PKG_MUTATIONS as packagesInviteUi } from "./mutation-declarations/packages-invite-ui.mjs";
@@ -62,6 +64,7 @@ import { PKG_MUTATIONS as scripts } from "./mutation-declarations/scripts.mjs";
  */
 export const MUTATIONS = [
   ...appsAgendaWeb,
+  ...appsAmidaWeb,
   ...appsCheckinWeb,
   ...appsDiceWeb,
   ...appsLanding,
@@ -74,6 +77,7 @@ export const MUTATIONS = [
   ...appsVoteWeb,
   ...e2e,
   ...packagesAgendaCore,
+  ...packagesAmidaCore,
   ...packagesCheckinCore,
   ...packagesDiceCore,
   ...packagesInviteUi,

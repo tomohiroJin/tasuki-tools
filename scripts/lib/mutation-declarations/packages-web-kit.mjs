@@ -19,6 +19,7 @@ import {
   RESERVED_3250_3269,
   RESERVED_3252_3269,
   RESERVED_4700_4799,
+  RESERVED_4540_4699,
 } from "./reservations.mjs";
 
 const RESERVED_3800_3829 =
@@ -778,5 +779,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/use-mini-window.test.tsx"],
     note: RESERVED_4700_4799 + " " + "#736。うちわけ以外の道具（timer）の CSS が窓の中に効かない。",
+  },
+  {
+    id: 4665,
+    label: "行き先の表から amida を消す",
+    patch: "m4665-tool-destination-amida-missing.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-call.test.tsx"],
+    note: RESERVED_4540_4699 + " " + "#735。「みんなを呼ぶ」の行き先にあみだが出ず、あみだへの呼びかけの知らせも「知らない道具」として描かれない。",
+  },
+  {
+    id: 4666,
+    label: "行き先の表のあみだの公開パスから末尾の / を外す",
+    patch: "m4666-tool-destination-amida-path-no-slash.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-call.test.tsx"],
+    note: RESERVED_4540_4699 + " " + "#735。呼びかけの知らせの「移る」と呼んだ人の移動が /amida?room=… へ向かい、配信（末尾の / を前提）に当たらない。",
   },
 ];

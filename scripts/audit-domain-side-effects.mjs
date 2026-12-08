@@ -96,6 +96,8 @@ export const DOMAIN_PACKAGES = [
   "packages/dice-core",
   // 投票の文脈（#573）。時計も乱数も使わない。
   "packages/vote-core",
+  // あみだくじの文脈（#735）。時計と乱数は引数で受ける。
+  "packages/amida-core",
   "packages/timer-core",
   // #91 PR 3 で新設。純粋な関数のみ（Date.now() や Math.random() を置いたら赤になるべき）。
   "packages/markdown",
@@ -112,6 +114,7 @@ export const EXCLUDED_PACKAGES = [
   { pkg: "apps/track-web", reason: "アプリ層。副作用を置いてよい境界" },
   { pkg: "apps/dice-web", reason: "アプリ層。副作用を置いてよい境界" },
   { pkg: "apps/vote-web", reason: "アプリ層。副作用を置いてよい境界" },
+  { pkg: "apps/amida-web", reason: "アプリ層。副作用を置いてよい境界" },
   {
     pkg: "apps/tasuki-sync",
     reason:

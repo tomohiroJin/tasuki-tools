@@ -8,5 +8,5 @@ index eac4051..0f67101 100644
      mark: "ballot",
 +    recordsView: "history",
    },
- ] as const satisfies readonly ToolSpec[];
-
+   {
+     id: "amida",

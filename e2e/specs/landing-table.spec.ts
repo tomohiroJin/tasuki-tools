@@ -19,7 +19,7 @@ const NAME_B = 'e2e-table-b';
 /** 区画と、その中の札・小道具（設計 §2.2 の割り当て表。`tools.ts` から導かず、ここに独立に書く）。区画の中は札の並びの順。 */
 const EXPECTED_ZONES: readonly { id: string; title: string; cards: readonly string[]; props: readonly string[] }[] = [
   { id: 'start', title: '始める', cards: ['Facilitator Roulette', 'Check-in Cards'], props: [] },
-  { id: 'decide', title: '決める', cards: ['Planning Poker', 'Quick Vote'], props: ['Dice'] },
+  { id: 'decide', title: '決める', cards: ['Planning Poker', 'Quick Vote', 'Amida'], props: ['Dice'] },
   { id: 'run', title: '進める', cards: ['TDD Mob Pro Timer', 'Topic Board', 'Agenda Timer'], props: [] },
   { id: 'record', title: '記録する', cards: ['Uchiwake'], props: [] },
 ];

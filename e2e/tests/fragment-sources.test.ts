@@ -41,7 +41,7 @@ describe('FRAGMENT_SOURCES とディスク上の断片の一致', () => {
   const onDisk = fragmentsOnDisk();
   const declared = [...FRAGMENT_SOURCES];
 
-  it('Given deploy 配下 / When *.conf を走査する / Then 11 本ある（0 件で素通りしないことの固定）', () => {
+  it('Given deploy 配下 / When *.conf を走査する / Then 12 本ある（0 件で素通りしないことの固定）', () => {
     // Given / When: fragmentsOnDisk() が deploy/<app>/caddy を正しく辿れている
     // Then: 0 件だと以降の比較が常に成立してしまう（実際にこの穴を踏んだ）。
     // #95 S5c で 10-timer-ws.conf を撤去し、5 本 → 4 本になった（WS の入口が /ws の 1 本に畳まれたため）。
@@ -52,13 +52,14 @@ describe('FRAGMENT_SOURCES とディスク上の断片の一致', () => {
     // #476 で 80-track.conf が加わり、8 本 → 9 本になった。
     // #725 で 85-dice.conf が加わり、9 本 → 10 本になった。
     // #573 で 87-vote.conf が加わり、10 本 → 11 本になった。
-    expect(onDisk).toHaveLength(11);
+    // #735 で 88-amida.conf が加わり、11 本 → 12 本になった。
+    expect(onDisk).toHaveLength(12);
   });
 
-  it('Given FRAGMENT_SOURCES / When 本数を見る / Then 11 本ある', () => {
+  it('Given FRAGMENT_SOURCES / When 本数を見る / Then 12 本ある', () => {
     // Given / When
     // Then: 手書きの配列自体が空・欠落していないこと（#95 S5c で 5 本 → 4 本・#91 PR 2 で 4 本 → 5 本・#94 PR 2 で 5 本 → 6 本）
-    expect(declared).toHaveLength(11);
+    expect(declared).toHaveLength(12);
   });
 
   it('Given FRAGMENT_SOURCES とディスクの一覧 / When 集合として比べる / Then 完全一致する', () => {

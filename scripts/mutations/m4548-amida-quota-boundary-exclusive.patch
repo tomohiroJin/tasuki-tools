@@ -1,0 +1,21 @@
+# 変異 4548: amida-quota-boundary-exclusive
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #735 あと選べる数の枠（⌈L ÷ 人数⌉）の側を 1 つ緩める（枠ちょうど持っていても、もう 1 本取れる）。
+# 取り分の側が枠を兼ねない、余りが 2 以上の形（5 本・3 人）で効く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4548-*.patch
+# 復元: git apply -R scripts/mutations/m4548-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -178,5 +178,5 @@ export function claimableCount(claims: readonly (string | null)[], memberIds: re
+   const owedToOthers = memberIds
+     .filter((id) => id !== byId)
+     .reduce((sum, id) => sum + Math.max(0, share - countOf(claims, id)), 0);
+-  return Math.max(0, Math.min(quota - countOf(claims, byId), free - owedToOthers));
++  return Math.max(0, Math.min(quota - countOf(claims, byId) + 1, free - owedToOthers));
+ }

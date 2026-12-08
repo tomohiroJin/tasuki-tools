@@ -69,6 +69,8 @@ export const SCANNED_PACKAGES = [
   "apps/dice-web",
   // #573 で新設（投票）。
   "apps/vote-web",
+  // #735 で新設（あみだくじ）。
+  "apps/amida-web",
   "packages/dev-hub-redirect",
   "packages/poker-core",
   // 進行タイマーの文脈（#429）。
@@ -81,6 +83,8 @@ export const SCANNED_PACKAGES = [
   "packages/dice-core",
   // 投票の文脈（#573）。
   "packages/vote-core",
+  // あみだくじの文脈（#735）。
+  "packages/amida-core",
   "packages/protocol",
   "packages/rate-limit",
   "packages/room-core",

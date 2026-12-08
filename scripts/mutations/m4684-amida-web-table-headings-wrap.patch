@@ -1,0 +1,10 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -237,5 +237,5 @@
+ .amida-table thead th,
+ .amida-table-swap {
+-  white-space: nowrap;
++  white-space: normal;
+ }
+ .amida-table-row[draggable='true'] {

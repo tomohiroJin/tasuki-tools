@@ -1,0 +1,21 @@
+# 変異 4542: amida-claim-quota-unchecked
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #735 claim で、あと選べる数（枠 ⌈L ÷ 人数⌉ と、ほかの人の取り分）が 0 なら AMIDA_QUOTA_REACHED で拒む確認を外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4542-*.patch
+# 復元: git apply -R scripts/mutations/m4542-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -188,7 +188,6 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
+   if (!round.members.some((m) => m.id === byId)) return fail("AMIDA_NOT_MEMBER");
+   if (!inRange(line, round.claims.length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
+   if (round.claims[line] !== null) return fail("AMIDA_LINE_TAKEN");
+-  if (claimableCount(round.claims, round.members.map((m) => m.id), byId) <= 0) return fail("AMIDA_QUOTA_REACHED");
+
+   const claims = round.claims.map((c, i) => (i === line ? byId : c));
+   return settle(s, { ...round, claims }, context);
