@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/site-links.ts b/apps/landing/src/site/site-links.ts
+--- a/apps/landing/src/site/site-links.ts
++++ b/apps/landing/src/site/site-links.ts
+@@ -7,7 +7,7 @@
+ export const REPO_URL = 'https://github.com/tomohiroJin/tasuki-tools';
+ 
+ /** お問い合わせの宛て先（メール）。 */
+-export const CONTACT_EMAIL = 'contact@niku9.click';
++export const CONTACT_EMAIL = 'contact@niku9.clic';
+ 
+ /** セキュリティの問題の知らせ方（`SECURITY.md`）。 */
+ export const SECURITY_URL = 'https://github.com/tomohiroJin/tasuki-tools/blob/main/SECURITY.md';

@@ -33,6 +33,15 @@ async function expectBlocksSeparated(page: Page, label: string, opts: BlockScanO
 const LONG = 'ながいなまえのさんかしゃでございますよろしくおねがいします';
 
 test.describe('主な画面は隣り合うブロックが重ならず、縦の間が空いている', () => {
+  test('Given 説明のページ 4 つ（#767） / When 5 つの幅で開く / Then 区画・札・表の行・節が重ならず、縦の間が 8px 以上（文字 200% も）', async ({ page }) => {
+    test.setTimeout(240_000);
+    for (const [path, label] of [['/about/', '説明: Tasuki について'], ['/guide/', '説明: 使い方'], ['/privacy/', '説明: データの扱い'], ['/contact/', '説明: お問い合わせ']] as const) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expectBlocksSeparated(page, label, { minNodes: 8 });
+    }
+  });
+
   test('Given 玄関（名乗る前・ルームを作った後の道具選び） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto('/');

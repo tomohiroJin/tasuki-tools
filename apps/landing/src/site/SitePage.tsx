@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { SITE_PAGES, SiteFooter, parseReturnTo, type SitePageId } from '@tasuki/web-kit/room';
 import './site.css';
+import './site-art.css';
 
 /** 戻る操作の字（書体の base 層に収める。`tests/site/site-copy-fits-font-base.test.tsx`）。 */
 export const SITE_RETURN_TEXT = { top: 'トップへ戻る', room: 'ルームへ戻る' } as const;
@@ -20,6 +21,8 @@ export interface SitePageProps {
  * **戻る先（#763）**: ルームの中の玄関・道具から開かれたときは、URL の `?back=`（同じオリジンの経路だけ。`parseReturnTo` が検証する）に
  * 元のルームの場所が入っている。題字と「ルームへ戻る」はそこへ戻り（合言葉を持ったまま入れる）、フッターのリンクも同じ戻る先を持って移る。
  * 無い・受け取れない形のときは今まで通りトップ（`/`）へ戻る。
+ *
+ * **器は既定（72rem）**（#767・`docs/adr/0025` の追記）。絵と段組みで読む画面なので、細い 1 段（`--prose`）にしない。
  */
 export function SitePage({ id, children }: SitePageProps) {
   const page = SITE_PAGES.find((p) => p.id === id);
@@ -33,7 +36,7 @@ export function SitePage({ id, children }: SitePageProps) {
 
   return (
     <div className="site-shell">
-      <main className="ui-page ui-page--prose site-page">
+      <main className="ui-page site-page">
         <header className="site-page-head">
           <a className="site-brand" href={returnTo ?? '/'}>
             Tasuki

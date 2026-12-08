@@ -21,6 +21,7 @@ import {
   RESERVED_4480_4539,
   RESERVED_4540_4699,
   RESERVED_4800_4849,
+  RESERVED_5150_5199,
 } from "./reservations.mjs";
 
 const RESERVED_1780_1799 =
@@ -1262,7 +1263,7 @@ export const PKG_MUTATIONS = [
     patch: "m4389-security-url-typo.patch",
     pkg: "apps/landing",
     tests: ["tests/site/site-links.test.ts"],
-    note: RESERVED_4380_4439 + " " + "#738。お問い合わせのページのセキュリティの案内が、security.txt の連絡先と別の（存在しない）ページを指す。",
+    note: RESERVED_4380_4439 + " " + "#738（#767 でページからの案内は無くなったが、公開の窓口の security.txt の連絡先との突き合わせは残す）。SECURITY_URL が security.txt の連絡先と別の（存在しない）ページを指す。",
   },
   {
     id: 4404,
@@ -1274,11 +1275,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4405,
-    label: "お問い合わせの Issues へのリンクを押せる部品（ui-button）にしない",
+    label: "お問い合わせの「メールを書く」のリンクを押せる部品（ui-button）にしない",
     patch: "m4405-contact-links-plain.patch",
     pkg: "apps/landing",
     tests: ["tests/site/contact.test.tsx"],
-    note: RESERVED_4380_4439 + " " + "#738 の直し。段落にリンクだけがあると行内のリンクと読まれず、当たりが 24px の高さになる（320px の E2E で測った値）。",
+    note: RESERVED_4380_4439 + " " + "#738 の直し（#767 でメールの宛て先へ作り直した）。リンクだけを置くと行内のリンクと読まれず、当たりが 24px の高さになる（320px の E2E で測った値）。",
   },
   {
     id: 4530,
@@ -1407,5 +1408,45 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/hub-records-css.test.ts"],
     note: RESERVED_4800_4849 + " " + "#763 のレビュー。測った余白が CSS で使われず、一覧が背景の外へはみ出す。",
+  },
+  {
+    id: 5150,
+    label: "「Tasuki について」の札のリンクが「使い方」の道具の節（#t-<id>）を指さず、使い方のページの頭へ移る",
+    patch: "m5150-about-card-link-no-anchor.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/about.test.tsx"],
+    note: RESERVED_5150_5199 + " " + "#767。札を押しても同じ道具の節へ移らず、探し直しになる。",
+  },
+  {
+    id: 5151,
+    label: "道具ごとの絵図から amida の絵を落とす（キーが道具の ID とずれる）",
+    patch: "m5151-illustration-amida-dropped.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/tool-illustration.test.tsx", "tests/site/guide.test.tsx"],
+    note: RESERVED_5150_5199 + " " + "#767。使い方のあみだの節から絵が黙って消える。",
+  },
+  {
+    id: 5152,
+    label: ".site-list の印を字（disc の「•」）へ戻す",
+    patch: "m5152-site-list-disc.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/site-list-marker.test.tsx"],
+    note: RESERVED_5150_5199 + " " + "#767。箇条書きが字の印を使い、文字を拡大すると書体の拡張の層（約 210KB）を取りに行く。",
+  },
+  {
+    id: 5153,
+    label: "お問い合わせのコピーの「コピーしました」の知らせを空にする",
+    patch: "m5153-contact-copy-notice-empty.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/contact.test.tsx"],
+    note: RESERVED_5150_5199 + " " + "#767。コピーを押しても結果が読み上げにも画面にも出ない。",
+  },
+  {
+    id: 5154,
+    label: "お問い合わせの宛て先のアドレスを 1 字欠かす",
+    patch: "m5154-contact-email-typo.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/site-links.test.ts", "tests/site/contact.test.tsx"],
+    note: RESERVED_5150_5199 + " " + "#767。お問い合わせが届かない宛て先を出す。",
   },
 ];

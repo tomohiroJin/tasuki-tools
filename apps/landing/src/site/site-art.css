@@ -1,0 +1,197 @@
+/* ============================================================
+   説明のページの絵（#767）。`SiteArt.tsx`・`ToolIllustration.tsx` の SVG の色と形。
+   色はトークンだけ（値の直書きをしない）。絵は飾り（aria-hidden）で、意味は隣の文が持つ。
+   ============================================================ */
+
+.site-il {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.site-il .il-screen {
+  fill: var(--felt-900);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.site-il .il-card {
+  fill: var(--ivory);
+  stroke: var(--gold-deep);
+  stroke-width: 1;
+}
+.site-il .il-back {
+  fill: var(--gold-deep);
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+.site-il .il-coal { fill: var(--coal); }
+.site-il .il-coal-soft {
+  fill: var(--coal-soft);
+  opacity: 0.55;
+}
+.site-il .il-coal-line {
+  fill: none;
+  stroke: var(--coal);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-il .il-gold { fill: var(--gold); }
+.site-il .il-gold-deep { fill: var(--gold-deep); }
+.site-il .il-gold-veil { fill: var(--gold-veil); }
+.site-il .il-jade { fill: var(--jade); }
+.site-il .il-ivory { fill: var(--ivory); }
+.site-il .il-ivory-dim { fill: var(--ivory-dim); }
+.site-il .il-line { fill: var(--line-strong); }
+.site-il .il-row { fill: var(--felt-sink); }
+.site-il .il-seat {
+  fill: none;
+  stroke: var(--ivory-dim);
+  stroke-width: 2;
+}
+.site-il .il-seat--lit {
+  fill: var(--felt-800);
+  stroke: var(--ivory);
+}
+.site-il .il-track {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 7;
+}
+.site-il .il-track--coal {
+  stroke: var(--coal-soft);
+  opacity: 0.3;
+  stroke-width: 6;
+}
+.site-il .il-arc {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.site-il .il-arc--deep {
+  stroke: var(--gold-deep);
+  stroke-width: 6;
+}
+.site-il .il-hand {
+  stroke: var(--ivory);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.site-il .il-arrow {
+  fill: none;
+  stroke: var(--ivory-dim);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.site-il .il-arrowhead { fill: var(--ivory-dim); }
+.site-il .il-wedge { fill: var(--gold-edge); }
+.site-il .il-ring {
+  fill: none;
+  stroke: var(--ivory-dim);
+  stroke-width: 2.5;
+}
+.site-il .il-spoke {
+  stroke: var(--ivory-dim);
+  stroke-width: 2;
+}
+.site-il .il-chip { fill: var(--ivory); }
+.site-il .il-pole {
+  stroke: var(--coal);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.site-il .il-step-now {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.site-il .il-rail {
+  stroke: var(--ivory-dim);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.site-il .il-path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-il .il-rim { fill: var(--gold-deep); }
+.site-il .il-inner {
+  fill: none;
+  stroke: var(--gold-edge);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+}
+.site-il .il-stop-hi { stop-color: var(--felt-700); }
+.site-il .il-stop-lo { stop-color: var(--felt-900); }
+.site-il .il-link {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+.site-il .il-base { fill: var(--line-strong); }
+.site-il .il-fold {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+.site-il .il-seal {
+  fill: var(--coal);
+  stroke: var(--coal);
+}
+
+/* 記号（3 つの性質・まとめ）。線だけ */
+.site-glyph {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+.site-glyph-lines {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 強制カラー: 絵の線と面をシステムの色へ寄せ、形だけで読めるようにする */
+@media (forced-colors: active) {
+  /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
+  .site-il .il-screen {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
+  .site-il .il-card,
+  .site-il .il-chip {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
+  .site-il .il-gold,
+  .site-il .il-gold-deep,
+  .site-il .il-jade,
+  .site-il .il-ivory,
+  .site-il .il-ivory-dim,
+  .site-il .il-back,
+  .site-il .il-coal {
+    fill: CanvasText;
+  }
+  /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
+  .site-il .il-arc,
+  .site-il .il-path,
+  .site-il .il-link,
+  .site-il .il-rail,
+  .site-il .il-ring,
+  .site-il .il-spoke,
+  .site-il .il-seat {
+    stroke: CanvasText;
+  }
+  /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
+  .site-glyph-lines {
+    stroke: CanvasText;
+  }
+}

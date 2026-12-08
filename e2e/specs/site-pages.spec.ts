@@ -14,6 +14,7 @@ import { expect, test } from '../fixtures/test';
 import { expectFocusVisibleOnTab, expectReadable, expectScreenAcrossWidths, scanContrast } from '../support/a11y';
 import { loadSampleAndStart, openAgendaTool } from '../support/agenda';
 import { createHubRoom, joinHubRoom, rosterRow, roomCodeOf } from '../support/dice-hub';
+import { groundLayers, describePaint, measureSample, sampleInPage } from '../support/contrast';
 import { expectNoHorizontalOverflow } from '../support/layout';
 import { createRoom, joinAsDriver, lobbyRotationRow } from '../support/timer';
 import { openTrackTool, startWork } from '../support/track';
@@ -29,8 +30,11 @@ const SITE_PAGES = [
 /** 10 の道具の公開パス。 */
 const TOOL_PATHS = ['/timer/', '/poker/', '/roulette/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/'] as const;
 
-/** 幅を 4 つ測る。 */
-const WIDTHS = [320, 768, 1280, 1920] as const;
+/** 幅を 5 つ測る（#767 で 390 を足した）。 */
+const WIDTHS = [320, 390, 768, 1280, 1920] as const;
+
+/** 拡張の層の書体の取得（#767。字の印「•」など、書体の常用の層に無い字が出たときだけ取りに行く）。 */
+const EXT_FONT = /-ext[^/]*\.woff2/;
 
 const NAME_A = 'e2e-site-a';
 const NAME_B = 'e2e-site-b';
@@ -152,7 +156,7 @@ test.describe('全道具の画面のフッター', () => {
  */
 test.describe('説明のページの崩れ・読みやすさ', () => {
   for (const { id, title, href } of SITE_PAGES) {
-    test(`Given ${title} / When 320・768・1280・1920 の幅で開く / Then 横にはみ出さず、押せる操作は 44px 以上で、字は AA で、Tab でフォーカスが見え、h1 は 1 つ`, async ({ page }) => {
+    test(`Given ${title} / When 320・390・768・1280・1920 の幅で開く / Then 横にはみ出さず、押せる操作は 44px 以上で、字は AA で、Tab でフォーカスが見え、h1 は 1 つ`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.goto(href);
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
@@ -246,5 +250,130 @@ test.describe('timer の休憩・うちわけの映す画面ではフッター�
     await expect(display.getByRole('contentinfo')).toBeHidden();
     await expectTabNeverReachesFooter(display, 10, 'うちわけの映す画面');
     await display.close();
+  });
+});
+
+/**
+ * @requirements #767
+ */
+test.describe('説明のページの作り直し（#767）', () => {
+  test('Given 4 つのページ × 5 つの幅 / When 100% で開いてから文字を 110%・150%・200% にする / Then 拡張の層の書体を 1 度も取りに行かない（箇条書きの印は字でなく図形）', async ({ page }) => {
+    test.setTimeout(240_000);
+    const fonts: string[] = [];
+    page.on('request', (request) => {
+      if (EXT_FONT.test(request.url())) fonts.push(request.url());
+    });
+
+    for (const { href, title } of SITE_PAGES) {
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(href);
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForLoadState('networkidle');
+        for (const scale of [110, 150, 200]) {
+          await page.evaluate((v) => {
+            document.documentElement.style.fontSize = `${v}%`;
+          }, scale);
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForLoadState('networkidle');
+          await page.waitForTimeout(150);
+        }
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '';
+        });
+      }
+    }
+
+    expect(fonts, '拡大した間の ext 層の取得').toEqual([]);
+  });
+
+  test('Given 対照 / When 印を既定の disc に戻して 150% にする / Then 拡張の層を取りに行く（この検査が欠陥を見つけられる）', async ({ page }) => {
+    const fonts: string[] = [];
+    page.on('request', (request) => {
+      if (EXT_FONT.test(request.url())) fonts.push(request.url());
+    });
+    await page.goto('/privacy/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForLoadState('networkidle');
+    expect(fonts, '開いただけでは取りに行かない').toEqual([]);
+
+    await page.addStyleTag({ content: '.site-list { list-style: disc !important; } .site-list > li::before { display: none; } .site-list > li { padding-inline-start: 1.25em; }' });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '150%';
+    });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(300);
+
+    expect(fonts.length, 'disc の印は拡張の層を呼ぶ').toBeGreaterThan(0);
+  });
+
+  test('Given 4 つのページ / When 1280 と 1920 で開く / Then main は 1100px 以上の幅を使う（細い 1 段に戻らない）', async ({ page }) => {
+    for (const width of [1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const { href } of SITE_PAGES) {
+        await page.goto(href);
+        const box = await page.locator('main').boundingBox();
+        expect(box!.width, `${href} の main の幅（${String(width)}）`).toBeGreaterThanOrEqual(1100);
+      }
+    }
+  });
+
+  test('Given 使い方 / When 道具ごとの節を数える / Then 道具の数（札 9＋ダイス）だけ絵図があり、札のリンクは同じ道具の節へ移る', async ({ page }) => {
+    await page.goto('/guide/');
+    await expect(page.locator('.site-guide-item')).toHaveCount(TOOL_PATHS.length);
+    await expect(page.locator('.site-guide-item svg.site-il')).toHaveCount(TOOL_PATHS.length);
+
+    await page.goto('/about/');
+    await page.locator('a.site-tool-card', { hasText: 'Planning Poker' }).click();
+    await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).hash).toBe('/guide/#t-poker');
+    await expect(page.locator('#t-poker')).toBeInViewport();
+  });
+
+  test('Given お問い合わせ / When 宛て先を見てコピーを押す / Then mailto のリンクと選べる字があり、知らせ（status）に結果が出る', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/contact/');
+
+    await expect(page.getByRole('link', { name: 'メールを書く' })).toHaveAttribute('href', 'mailto:contact@niku9.click');
+    await expect(page.locator('.site-address-text')).toHaveText('contact@niku9.click');
+    await page.getByRole('button', { name: 'アドレスをコピー' }).click();
+    await expect(page.getByRole('status')).toHaveText('コピーしました。');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('contact@niku9.click');
+    await expect(page.getByRole('button', { name: 'アドレスをコピー' })).toBeVisible();
+  });
+
+  for (const { href, title } of SITE_PAGES) {
+    test(`Given ${title} / When li・td・figcaption・code の字を測る / Then コントラストの走査が測らない要素も AA（4.5:1）を満たす`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(href);
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+      const handles = await page.locator('main li:visible, main td:visible, main figcaption:visible, main code:visible, main dd:visible').elementHandles();
+      const failures: string[] = [];
+      for (const el of handles) {
+        const own = await el.evaluate((e) => Array.from(e.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').join('').trim());
+        if (own === '') continue;
+        const sample = await el.evaluate(sampleInPage);
+        const m = measureSample(sample);
+        const ground = groundLayers(sample.backgrounds).map(describePaint).join(' ← ');
+        if (m === null) failures.push(`測れない: 「${sample.text}」 ${ground}`);
+        else if (m.ratio < m.required) failures.push(`「${sample.text}」 ${m.ratio.toFixed(2)}:1 ${ground}`);
+      }
+      expect(failures).toEqual([]);
+    });
+  }
+
+  test('Given 使い方 / When 文字 200% の 320px で開く / Then 道具の節は絵と文が縦に積まれ、横にはみ出さない', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/guide/');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await expectNoHorizontalOverflow(page);
+    const art = await page.locator('.site-guide-item svg.site-il').first().boundingBox();
+    const text = await page.locator('.site-guide-item p').first().boundingBox();
+    expect(text!.y, '文は絵の下').toBeGreaterThanOrEqual(art!.y + art!.height - 1);
   });
 });
