@@ -143,7 +143,7 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
     [],
   );
   const sendIfOpen = useCallback((payload: Record<string, unknown>) => connRef.current?.sendIfOpen(payload) ?? false, []);
-  const takeawayPut = useTakeawayPut({ sendIfOpen, encode: encodeTakeaway });
+  const takeawayPut = useTakeawayPut({ sendIfOpen, encode: encodeTakeaway, roomCode });
   const { onReceipt: onTakeawayReceipt, onClosed: onTakeawayClosed } = takeawayPut;
 
   const retry = useJoinRetry({ waiting: options.texts.retryWaiting, exhausted: options.texts.retryExhausted });

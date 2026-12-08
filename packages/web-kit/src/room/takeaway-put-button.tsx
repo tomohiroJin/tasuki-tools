@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { takeawayPathFor } from './takeaway-path.js';
 import type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
 
 /**
@@ -8,12 +9,21 @@ import type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
 export const TAKEAWAY_PUT_TEXT = {
   button: '持ち帰りに入れる',
   sending: '入れています…',
-  stored: '持ち帰りに入れました。最初の画面で見られます。',
+  stored: '持ち帰りに入れました。選択画面の「持ち帰り」で見られます。',
   tooLarge: '大きすぎて入れられません。コピーで持ち帰ってください',
   full: '持ち帰りがいっぱいです。最初の画面で外してから入れてください',
   tooSoon: '少し待ってから押してください',
   failed: '入れられませんでした。もう一度押してください',
 } as const;
+
+/**
+ * 押す前から見える添え書き（どこへ入り、どこで見られるか・#766）。ボタンの `aria-describedby` で結ぶ。
+ * 書体の常用の層（base）に収める。ルームが消えると箱も消える（`docs/adr/0040`）ことを、押す前に言い切る。
+ */
+export const TAKEAWAY_PUT_NOTE = 'ルームの「持ち帰り」に入れます。ほかの道具の結果とまとめてコピー・保存できます。ルームが消えると、持ち帰りも消えます。';
+
+/** 入れた後に出す、持ち帰りのページへのリンクの字。新しいタブで開く（同じタブで離れると道具の接続が切れて席を外れる）。 */
+export const TAKEAWAY_PUT_OPEN_LINK = '持ち帰りを開く（新しいタブ）';
 
 /**
  * ボタンの見える字。結果はボタンの字そのもので見せる（流れの中に知らせの要素を出さない。周りのボタンや本文が動かない）。
@@ -69,6 +79,21 @@ export interface TakeawayPutButtonProps {
   readonly disabled?: boolean;
 }
 
+/**
+ * 根（ボタン・行き先のリンク・添え書き）。ボタンとリンクは同じ行に置き、リンクは出す前から幅を取る（出ても周りが動かない）。
+ * 寄せ（`alignSelf`・`justifySelf`）は言い切らない（横並びの行の中央揃えを上書きしないため・#763）。
+ * 幅は字の幅（`fit-content`）で、縦に積む枠・格子に置かれても横いっぱいに伸びない。左へ寄せるのは伸びる枠の側が決める。
+ */
+const rootStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 'var(--space-2) var(--space-3)',
+  inlineSize: 'fit-content',
+  maxInlineSize: '100%',
+};
+const noteStyle: CSSProperties = { flexBasis: '100%', margin: 0, maxWidth: '36rem' };
+
 /** 全部の字を同じセルに重ねる（いちばん長い字で幅を取り、状態で幅も高さも変えない）。 */
 const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };
 const cellStyle = (visible: boolean): CSSProperties => ({
@@ -90,6 +115,7 @@ const cellStyle = (visible: boolean): CSSProperties => ({
  */
 export function TakeawayPutButton({ port, slot, markdown, disabled = false }: TakeawayPutButtonProps) {
   const status = port.statusOf(slot);
+  const noteId = useId();
   const [presses, setPresses] = useState(0);
   const [flashing, setFlashing] = useState(false);
   const [settledKey, setSettledKey] = useState<string | null>(null);
@@ -117,11 +143,12 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
   const detail = settled ? '' : detailText(status);
 
   return (
-    <>
+    <div style={rootStyle} data-takeaway-put-root="">
       <button
         type="button"
         className="ui-button ui-button--secondary"
         data-takeaway-put=""
+        aria-describedby={noteId}
         disabled={disabled}
         aria-disabled={status === 'sending' ? true : undefined}
         onClick={() => {
@@ -142,9 +169,25 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
           ))}
         </span>
       </button>
+      {/* 入れた後の行き先。新しいタブで開く（同じタブで離れると、道具の接続が切れて席を外れる）。入れる前は幅だけを取って隠す
+          （`visibility: hidden` は読み上げ・Tab の順からも外れる）。件数は出さない（道具の接続は箱の中身を受け取らない・`docs/adr/0040`） */}
+      {port.roomCode !== undefined && (
+        <a
+          className="ui-button ui-button--quiet"
+          style={{ visibility: status === 'stored' ? 'visible' : 'hidden' }}
+          href={takeawayPathFor(port.roomCode)}
+          target="_blank"
+          rel="noopener"
+        >
+          {TAKEAWAY_PUT_OPEN_LINK}
+        </a>
+      )}
+      <p id={noteId} className="ui-note" style={noteStyle}>
+        {TAKEAWAY_PUT_NOTE}
+      </p>
       <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
         {detail === '' ? null : <span key={key}>{detail}</span>}
       </p>
-    </>
+    </div>
   );
 }

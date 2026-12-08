@@ -77,9 +77,10 @@ describe('TakeawayPutButton', () => {
       return shape;
     });
     for (const shape of shapes) expect(shape).toEqual(shapes[0]);
-    // 部品の根の直下は「ボタン」と「目に見えない読み上げの領域」の 2 つだけ。
+    // 部品の根（1 つの枠）の直下は「ボタン」「添え書き」「目に見えない読み上げの領域」の 3 つ（行き先のリンクは口がルームのコードを持つときだけ。下の試験）。
     const { container } = render(<TakeawayPutButton port={port('failed').p} slot="log" markdown="x" />);
-    expect(Array.from(container.children).map((c) => c.tagName)).toEqual(['BUTTON', 'P']);
+    expect(container.children).toHaveLength(1);
+    expect(Array.from(container.children[0]!.children).map((c) => c.tagName)).toEqual(['BUTTON', 'P', 'P']);
     expect(liveNote(container).classList.contains('ui-visually-hidden')).toBe(true);
   });
 
@@ -160,7 +161,7 @@ describe('TakeawayPutButton', () => {
 
   it.each([
     ['sending', '入れています…'],
-    ['stored', '持ち帰りに入れました。最初の画面で見られます。'],
+    ['stored', '持ち帰りに入れました。選択画面の「持ち帰り」で見られます。'],
     ['too-large', '大きすぎて入れられません。コピーで持ち帰ってください'],
     ['full', '持ち帰りがいっぱいです。最初の画面で外してから入れてください'],
     ['too-soon', '少し待ってから押してください'],
@@ -266,5 +267,40 @@ describe('TakeawayPutButton', () => {
       vi.advanceTimersByTime(60_000);
     });
     expect(screen.getByRole('button', { name: '入れています…' })).toBeTruthy();
+  });
+
+  it('Given どの状態でも / When 描く / Then 押す前から見える添え書きがあり、ボタンの説明（aria-describedby）として結ばれる（#766）', () => {
+    render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    const note = screen.getByText('ルームの「持ち帰り」に入れます。ほかの道具の結果とまとめてコピー・保存できます。ルームが消えると、持ち帰りも消えます。');
+    expect(note.classList.contains('ui-visually-hidden')).toBe(false);
+    expect(note.getAttribute('aria-hidden')).toBeNull();
+    expect(screen.getByRole('button').getAttribute('aria-describedby')).toBe(note.id);
+    expect(note.id).not.toBe('');
+  });
+
+  it('Given 口がルームのコードを持つ / When 入れた後（stored） / Then 新しいタブで開く行き先のリンクが見え、href は /?room=コード&view=takeaway', () => {
+    const p: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: '朝会 モブ-a1b2' };
+    render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    const link = screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/?room=%E6%9C%9D%E4%BC%9A+%E3%83%A2%E3%83%96-a1b2&view=takeaway');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.style.visibility).toBe('visible');
+  });
+
+  it('Given 口がルームのコードを持つ / When 入れる前・失敗 / Then リンクは幅だけを取って隠れ、読み上げにも Tab の順にも出ない（出ても周りが動かない）', () => {
+    for (const status of ['idle', 'sending', 'too-large', 'full', 'too-soon', 'failed'] as const) {
+      const p: TakeawayPort = { put: vi.fn(), statusOf: () => status, roomCode: 'room-1' };
+      const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+      const link = container.querySelector<HTMLAnchorElement>('a')!;
+      expect(link.style.visibility).toBe('hidden');
+      expect(screen.queryByRole('link')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('Given 口がルームのコードを持たない（試験の偽物） / When 描く / Then リンクを出さない', () => {
+    render(<TakeawayPutButton port={port('stored').p} slot="log" markdown="x" />);
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });

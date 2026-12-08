@@ -7,11 +7,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import { outsideBase } from '@tasuki/test-css/font-base';
-import { TAKEAWAY_PUT_LABEL, TAKEAWAY_PUT_TEXT } from '../src/room/takeaway-put-button.js';
+import { TAKEAWAY_PUT_LABEL, TAKEAWAY_PUT_NOTE, TAKEAWAY_PUT_OPEN_LINK, TAKEAWAY_PUT_TEXT } from '../src/room/takeaway-put-button.js';
 
 describe('持ち帰りに入れる部品の文言は書体の常用の層に収まる', () => {
   it('Given 部品の固定の文言 / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {
     expect(outsideBase(Object.values(TAKEAWAY_PUT_TEXT))).toEqual([]);
+  });
+
+  it('Given 添え書きと行き先のリンクの字（#766） / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {
+    expect(outsideBase([TAKEAWAY_PUT_NOTE, TAKEAWAY_PUT_OPEN_LINK])).toEqual([]);
   });
 
   it('Given ボタンの見える字 / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {
@@ -27,6 +31,6 @@ describe('持ち帰りに入れる部品の文言は書体の常用の層に収�
   });
 
   it('Given 入れた後の文 / When 読む / Then どこで見られるかの案内が 1 文入っている', () => {
-    expect(TAKEAWAY_PUT_TEXT.stored).toBe('持ち帰りに入れました。最初の画面で見られます。');
+    expect(TAKEAWAY_PUT_TEXT.stored).toBe('持ち帰りに入れました。選択画面の「持ち帰り」で見られます。');
   });
 });

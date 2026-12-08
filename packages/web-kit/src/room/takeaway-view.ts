@@ -18,6 +18,11 @@ export type TakeawayPutStatus =
  * 画面は部品 `TakeawayPutButton` へ渡すだけ。
  */
 export interface TakeawayPort {
+  /**
+   * このルームのコード。入れた後の「持ち帰りを開く」のリンクを作る（#766）。同期フックが作る口が持つ
+   * （道具の画面の 10 か所の呼び出しへ手で渡さない）。持たない口（試験の偽物）ではリンクを出さない。
+   */
+  readonly roomCode?: string;
   /** その枠へ、いま画面に見えている Markdown を入れる。送れなければ溜めずに `failed`。 */
   put(slot: string, markdown: string): void;
   /** その枠のいまの状態。 */
