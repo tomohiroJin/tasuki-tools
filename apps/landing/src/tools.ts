@@ -100,7 +100,7 @@ export const TOOLS = [
     id: "vote",
     pip: "投票",
     name: "Quick Vote",
-    summary: "その場で問いを出して票を集める",
+    summary: "その場の問いに票を集める",
     href: "/vote/",
     mark: "ballot",
   },

@@ -817,7 +817,7 @@ export const PKG_MUTATIONS = [
     patch: "m4018-hand-placements-count-off-hand.patch",
     pkg: "apps/landing",
     tests: ["tests/room-choice-hub-arrangement.test.tsx"],
-    note: RESERVED_4010_4029 + " " + "#725。札は 7 枚のままなのに 8 枚の割り方になり、段の端の印・始まりの列がずれて扇が崩れる。",
+    note: RESERVED_4010_4029 + " " + "#725。札の枚数（#573 から 8 枚）より 1 枚多い割り方になり、段の端の印・始まりの列がずれて扇が崩れる。",
   },
   {
     id: 4270,

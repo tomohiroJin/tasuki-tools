@@ -296,7 +296,7 @@ export const ALLOWED = {
     "@tasuki/track-core",
     "@tasuki/vote-core",
   ],
-  e2e: ["@tasuki/agenda-web", "@tasuki/checkin-web", "@tasuki/dice-web", "@tasuki/landing", "@tasuki/poker-web", "@tasuki/roulette-web", "@tasuki/timer-web", "@tasuki/topic-web", "@tasuki/track-web"],
+  e2e: ["@tasuki/agenda-web", "@tasuki/checkin-web", "@tasuki/dice-web", "@tasuki/landing", "@tasuki/poker-web", "@tasuki/roulette-web", "@tasuki/timer-web", "@tasuki/topic-web", "@tasuki/track-web", "@tasuki/vote-web"],
 };
 
 /**
