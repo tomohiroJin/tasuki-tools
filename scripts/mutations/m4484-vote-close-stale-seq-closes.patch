@@ -11,11 +11,12 @@
 diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
 --- a/packages/vote-core/src/vote.ts
 +++ b/packages/vote-core/src/vote.ts
-@@ -93,7 +93,6 @@
- ): Result<VoteState, VoteError<"VOTE_NO_POLL" | "VOTE_CLOSED">> {
+@@ -94,7 +94,7 @@
+ ): Result<VoteState, VoteError<"VOTE_NO_POLL">> {
    const poll = s.poll;
    if (poll === null) return fail("VOTE_NO_POLL");
--  if (poll.seq !== input.seq) return ok(s);
-   if (poll.status === "closed") return fail("VOTE_CLOSED");
+-  if (poll.seq !== input.seq || poll.status === "closed") return ok(s);
++  if (poll.status === "closed") return ok(s);
    const closedSeats = input.seats
      .filter((x) => x.present)
+     .map((x) => ({ id: x.id, name: x.name, voted: poll.ballots.has(x.id) }));

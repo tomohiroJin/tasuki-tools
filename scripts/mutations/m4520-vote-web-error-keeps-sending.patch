@@ -12,10 +12,10 @@
 diff --git a/apps/vote-web/src/hooks/use-vote-sync.ts b/apps/vote-web/src/hooks/use-vote-sync.ts
 --- a/apps/vote-web/src/hooks/use-vote-sync.ts
 +++ b/apps/vote-web/src/hooks/use-vote-sync.ts
-@@ -102,7 +102,6 @@
+@@ -110,7 +110,6 @@
            return;
          case 'error':
-           awaitingReplyRef.current = false;
+           pendingRef.current = null;
 -          setSending(false);
            handlers.failed(msg.code, msg.message);
            return;
