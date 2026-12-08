@@ -1,0 +1,56 @@
+/**
+ * たどる演出の時計（#735・設計 §4.4）。開いた回の経過から、演出が終わったか（結果を出してよいか）を返す。
+ *
+ * - **基準は、その回の最初のフレームで 1 度だけ決める**（`receivedAt - elapsedMs` = 端末の時計で開いた時刻）。
+ *   同じ回の後のフレーム（入れ替え・人の出入り）で基準を取り直さない。取り直すと、描いている線の経過（CSS の遅れ）とずれる
+ * - 途中で入った人は、最初のフレームの `elapsedMs` の位置から描く（`initialElapsedMs`。CSS のアニメーションの負の遅れに渡す）
+ * - 動きを減らす設定（`reducedMotion`）では、演出を省いて直ちに終わったことにする
+ * - 終わる時刻に 1 度だけタイマーで描き直す（それまで描き直さない）
+ */
+import { useEffect, useState } from 'react';
+import type { RoundView } from '@tasuki/amida-core';
+
+export interface RevealClock {
+  /** 演出が終わった（結果の表と持ち出しを出してよい） */
+  readonly done: boolean;
+  /** その回を最初に受け取ったときの経過（ms）。線の描き始めの位置 */
+  readonly initialElapsedMs: number;
+}
+
+interface Anchor {
+  readonly seq: number;
+  /** 端末の時計（`performance.now()`）で開いた時刻 */
+  readonly startAt: number;
+  readonly initialElapsedMs: number;
+  readonly durationMs: number;
+}
+
+const NOT_REVEALED: RevealClock = { done: false, initialElapsedMs: 0 };
+
+export function useRevealClock(round: RoundView | null, receivedAt: number, reducedMotion: boolean): RevealClock {
+  const result = round?.phase === 'revealed' ? round.result : undefined;
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const [now, setNow] = useState(() => performance.now());
+
+  // 前の描画と比べて状態を調整する React の型（回が変わったときだけ基準を取る）
+  const fresh: Anchor | null =
+    result !== undefined && round !== null && (anchor === null || anchor.seq !== round.seq)
+      ? { seq: round.seq, startAt: receivedAt - result.elapsedMs, initialElapsedMs: result.elapsedMs, durationMs: result.durationMs }
+      : null;
+  if (fresh !== null) setAnchor(fresh);
+  const current = fresh ?? anchor;
+
+  const revealing = result !== undefined && current !== null;
+  const done = revealing && (reducedMotion || now - current.startAt >= current.durationMs);
+  const endAt = current === null ? 0 : current.startAt + current.durationMs;
+
+  // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）
+  useEffect(() => {
+    if (!revealing || done) return;
+    const id = setTimeout(() => setNow(performance.now()), Math.max(0, endAt - performance.now()));
+    return () => clearTimeout(id);
+  }, [revealing, done, endAt]);
+
+  if (!revealing) return NOT_REVEALED;
+  return { done, initialElapsedMs: current.initialElapsedMs };
+}
