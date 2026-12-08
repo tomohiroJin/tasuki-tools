@@ -291,6 +291,22 @@
     margin-inline-start: 0;
   }
 
+  /* 名前の行は状態の札と同じ行で、幅が足りない。ドライバーの見出しの字は読み上げだけに残し、名前に幅を回す
+   * （「ドライバー」の字を出すと、窓 320×200 で全角 12 字のドライバーも「佐藤」も、数文字ぶんの幅が取れない。#768 のレビュー 2）。
+   * 並びは「ドライバー → 次の人」で、次の人には「次」の見出しが残るので、どちらがどちらかは分かる */
+  .timer-mini-person:not(.timer-mini-person-next) {
+    min-width: 4.5rem;
+  }
+
+  .timer-mini-person:not(.timer-mini-person-next) .timer-mini-person-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* 急ぎ（「残りわずか」。時間切れは含めない）の間は「進行中」の字を読み上げだけに残し、札の場所を急ぎの札に譲る（名前を潰さない）。
    * 時間切れは札そのものが「時間切れ」の字なので、このまま出す */
   .timer-mini[data-urgent]:not([data-timeup]) .timer-mini-glyph {

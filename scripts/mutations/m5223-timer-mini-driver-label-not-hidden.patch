@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -303,7 +303,7 @@
+     inline-size: 1px;
+     block-size: 1px;
+     overflow: hidden;
+-    clip-path: inset(50%);
++    clip-path: none;
+     white-space: nowrap;
+   }
+ 
