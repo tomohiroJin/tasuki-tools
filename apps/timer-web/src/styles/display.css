@@ -3,8 +3,9 @@
  * いまのドライバー（王冠）と次の人。明るい地に暗い字なので、プロジェクターで黒が浮いても読める（墨と象牙で 12:1）。
  * 会議室のモニターに映して遠くから読むので、数字・名前・札は画面に追従して大きくする（`clamp()`・`cqw`・`vh`）。
  * 縦の間は親の `gap` が持ち、子へ外側の縦の余白を足さない（`docs/guides/definition-of-done.md` の作法 1）。
- * 状態は色だけに頼らない: 札の字、急ぎ・時間切れの札の字、一時停止は札の上端の伏せ札の帯、交代待ちは札の朱の二重の縁でも分かる。
- * 一時停止で字を薄くしない。状態が変わっても札の大きさ・数字の位置は動かさない（上下の余白は常に同じ）。 */
+ * 状態は色だけに頼らない: 札の字（状態の札は 1 つ）、一時停止は札の上端の伏せ札の帯、時間切れ・交代待ちは札の朱の縁でも分かる。
+ * 一時停止で字を薄くしない。状態が変わっても札の大きさ・数字の位置は動かさない（上下の余白は常に同じ）。
+ * 名前の長さでも札の大きさ・数字の位置は動かさない（名前の箱は 2 行ぶんで固定し、長い名前は字を縮める。#768 のレビュー）。 */
 
 .timer-display {
   position: relative;
@@ -12,10 +13,11 @@
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "top top"
-    "main side";
+    "main side"
+    "conn conn";
   gap: clamp(var(--space-3), 3vh, 3rem) clamp(var(--space-3), 3vw, 3.5rem); /* scale-exempt: 映す画面は画面に追従する */
   padding: clamp(var(--space-3), 4vh, 4.5rem) clamp(var(--space-3), 4vw, 5.5rem); /* scale-exempt: 映す画面は画面に追従する */
   /* 地の色は別に書く（束ねた `background` の色の層は `none` の画像として数えられ、字と地のコントラストの検査が地を読めなくなる） */
@@ -45,13 +47,11 @@
   color: var(--gold-bright);
 }
 
-/* 状態の札の並び（急ぎ・状態）。上の行の右端。折り返した段の間も --space-2 */
+/* 状態の札（1 つだけ）。上の行の右端 */
 .timer-display-badges {
   margin-inline-start: auto;
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-2) var(--space-3);
 }
 
 .timer-display-badge {
@@ -65,8 +65,8 @@
   color: var(--ivory);
 }
 
-/* 急ぎ・時間切れの札は、朱の地に字（色だけに頼らない） */
-.timer-display-badge-urgent {
+/* 時間切れの札は、朱の地に字（色だけに頼らない） */
+.timer-display-badge[data-timeup] {
   border-color: var(--rose-bright);
   background: var(--rose-bright);
   color: var(--on-rose);
@@ -98,7 +98,7 @@
   justify-items: center;
   gap: var(--space-2);
   min-height: 0;
-  padding: clamp(3.5rem, 11vh, 9rem) var(--space-4); /* scale-exempt: 帯の分を常に空ける（画面に追従） */
+  padding: clamp(3rem, 9vh, 7rem) var(--space-4); /* scale-exempt: 帯の分を常に空ける（画面に追従） */
 }
 
 /* 札の角のスート（飾り）。左上と、180 度回した右下 */
@@ -126,24 +126,29 @@
   fill: currentColor;
 }
 
-/* 交代待ちの前置き（目に見える字。読み上げは role=timer の中の前置きが持つ） */
+/* 数字の上の 1 行。交代待ちは「交代の時刻から」、急ぎは「残りわずか」（朱の字）。字が無くても 1 行ぶんの高さを持つ
+ * （字が出入りしても数字が動かない）。読み上げは、交代待ちは role=timer の中の前置きが持つ（`aria-hidden`）、急ぎはこの字が持つ */
 .timer-display-overlabel {
+  min-block-size: 1.4em;
   font-size: clamp(1rem, 0.6rem + 1.4vw, 2.4rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+  line-height: 1.4;
   font-weight: 700;
   color: var(--suit-red);
 }
 
 /* 残り時間（主役）。数字は桁ごとに固定幅の箱（`.timer-display-glyph`）に入れ、秒が変わっても字が動かない。
- * 大きさは「札の幅から 5 字ぶん」と「画面の高さの 40%」の小さい方（6 字・7 字は縮める）。
- * 急ぎは朱の点滅（`session.css` の `pulse`）。一時停止は札の上端の帯で示し、字は薄くしない（`data-paused`） */
+ * 大きさは「札の幅から 5 字ぶん」と「画面の高さの 36%」の小さい方（6 字・7 字は縮める）。
+ * 持ち時間の減り（軌道）は疑似要素で、数字の字の下（字の箱の空き）に寄せて引く（DOM の箱にすると、字の箱との間が開いて数字から離れる）。
+ * 急ぎは朱の字（点滅は札の縁が受け持つ。字の不透明度は動かさない＝コントラストが落ちない）。一時停止は札の上端の帯で示し、字は薄くしない */
 .timer-display-remaining {
   --fit: 1;
-  display: flex;
-  justify-content: center;
+  position: relative;
+  display: grid;
+  justify-items: center;
   font-family: var(--font-display);
-  font-size: calc(min(100cqw / 3.15, 40vh) * var(--fit)); /* scale-exempt: 映す画面の主役の数字は段の外（札の幅・画面の高さに追従して遠くから読む） */
+  font-size: calc(min(100cqw / 3.15, 36vh) * var(--fit)); /* scale-exempt: 映す画面の主役の数字は段の外（札の幅・画面の高さに追従して遠くから読む） */
   font-weight: 600;
-  line-height: 1.3; /* 字の箱（上下の余白を含む）が前置きの字・軌道へ食い込まないだけの高さ（0.9 だと字の箱が上の行に重なる） */
+  line-height: 1.3; /* 字の箱（上下の余白を含む）が前置きの字へ食い込まないだけの高さ（0.9 だと字の箱が上の行に重なる） */
   -webkit-text-stroke: 0.018em currentColor; /* Fraunces は 600 だけを持つので、線を足して投影でも太く見せる */
   color: var(--coal);
 }
@@ -154,6 +159,28 @@
 
 .timer-display-remaining[data-length="7"] {
   --fit: 0.7;
+}
+
+.timer-display-digits {
+  display: flex;
+  justify-content: center;
+}
+
+.timer-display-remaining::after {
+  content: "";
+  position: absolute;
+  inset-inline: 15%;
+  inset-block-end: 0.15em;
+  block-size: clamp(4px, 0.7vh, 9px); /* scale-exempt: 軌道の太さは画面に追従する */
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--coal) calc(var(--ratio, 0) * 100%), var(--card-inline) calc(var(--ratio, 0) * 100%));
+}
+
+/* 一時停止は点線で、色でなく形でも分かる */
+.timer-display-remaining[data-paused]::after {
+  background: repeating-linear-gradient(90deg, var(--coal) 0 10px, transparent 10px 18px);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--ratio, 0) * 100%), transparent calc(var(--ratio, 0) * 100%));
+  mask-image: linear-gradient(90deg, #000 calc(var(--ratio, 0) * 100%), transparent calc(var(--ratio, 0) * 100%));
 }
 
 .timer-display-glyph {
@@ -175,32 +202,10 @@
 
 .timer-display-remaining[data-urgent] {
   color: var(--suit-red);
-  animation-name: pulse;
-  animation-duration: 2s;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
-  animation-iteration-count: infinite;
 }
 
-/* 持ち時間の減り（装飾）。一時停止は点線で、色でなく形でも分かる */
-.timer-display-rail {
-  inline-size: 70%;
-  block-size: clamp(4px, 0.7vh, 9px); /* scale-exempt: 軌道の太さは画面に追従する */
-  border-radius: var(--radius-full);
-  background: var(--card-inline);
-  overflow: hidden;
-}
-
-.timer-display-rail > span {
-  display: block;
-  block-size: 100%;
-  background: var(--coal);
-}
-
-.timer-display-body[data-state="paused"] .timer-display-rail > span {
-  background: repeating-linear-gradient(90deg, var(--coal) 0 10px, transparent 10px 18px);
-}
-
-/* 急ぎ・時間切れ: 数字・スートが朱。札の縁も朱の線にする（色だけに頼らない） */
+/* 急ぎ・時間切れ: 数字・スートが朱。札の縁も朱の線にし、その外側に朱の輪を出して脈打たせる（色だけに頼らない・字は動かさない）。
+ * 輪は疑似要素で、字を含む要素の不透明度は変えない（字と地のコントラストが点滅の途中で落ちない） */
 .timer-display-body[data-urgent] .timer-display-pip {
   color: var(--suit-red);
 }
@@ -212,6 +217,19 @@
     inset 0 0 0 calc(var(--card-rim) + 4px) var(--suit-red),
     var(--shadow-lift-near),
     var(--shadow-lift-far);
+}
+
+.timer-display-body[data-urgent]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 clamp(3px, 0.5vw, 9px) var(--rose-bright); /* scale-exempt: 輪の太さは画面に追従する */
+  animation-name: pulse;
+  animation-duration: 2s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  animation-iteration-count: infinite;
 }
 
 /* 交代待ち: 札の縁が朱の二重線。過ぎた時間を朱で大きく出す */
@@ -268,17 +286,19 @@
   display: none;
 }
 
-/* いまのドライバー・次の人。右の列に 2 枚（狭い幅では下に並べる） */
+/* いまのドライバー・次の人。右の列に 2 枚（縦長・狭い幅では下に並べる）。行は内容で伸ばさない（名前の長さで数字を押し出さない） */
 .timer-display-people {
   grid-area: side;
   display: grid;
-  grid-template-rows: 1.2fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: clamp(var(--space-3), 3vh, 2.5rem); /* scale-exempt: 札の間は画面に追従する */
   min-height: 0;
   min-width: 0;
 }
 
+/* 人の札の幅を、名前の大きさの基準にする（`cqw`） */
 .timer-display-person {
+  container-type: inline-size;
   display: grid;
   align-content: center;
   gap: var(--space-1);
@@ -298,15 +318,31 @@
   color: var(--coal-soft);
 }
 
+/* 名前の箱は 2 行ぶんで固定する（名前の長さで札の高さ・数字の位置が変わらない）。字は札の幅から 4 字ぶんが基準で、
+ * 長い名前は `--fit`（`name-fit.ts`）で縮めて 2 行に収める。収まらないほど長ければ下限まで縮めて行を増やし、箱の中で切る */
 .timer-display-person-name {
-  font-size: clamp(1.8rem, 0.6rem + 5.6vw, 8rem); /* scale-exempt: 映す画面の名前は遠くから読むので段の外（幅に追従） */
-  line-height: 1.1;
+  --base: min(24cqw, 9vh); /* scale-exempt: 映す画面の名前は遠くから読むので段の外（札の幅・画面の高さに追従） */
+  font-size: calc(var(--base) * var(--fit, 1));
+  line-height: 1.2;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  block-size: calc(var(--base) * 2.6);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
 }
 
 .timer-display-person-next .timer-display-person-name {
-  font-size: clamp(1.5rem, 0.5rem + 4.2vw, 6rem); /* scale-exempt: 映す画面の名前は遠くから読むので段の外（幅に追従） */
+  --base: min(20cqw, 8vh); /* scale-exempt: 映す画面の名前は遠くから読むので段の外（札の幅・画面の高さに追従） */
+}
+
+/* 単語の途中では折らない（長すぎる 1 語だけ、はみ出すよりは折る）。行数は箱が許すだけ（下限の大きさで 6 行） */
+.timer-display-person-name-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 /* 王冠（ドライバーの印・飾り） */
@@ -342,25 +378,28 @@
   overflow-wrap: anywhere;
 }
 
-/* 接続が切れている間の 1 行。札の下の余白に重ねて出す（札の大きさを動かさない） */
+/* 接続が切れている間の 1 行。画面の下の行（流れの中）に置き、札に重ならない。字が無くても 1 行ぶんの高さを持つ（出入りで札が動かない） */
 .timer-display-connection {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: var(--space-2);
-  font-size: var(--font-size-lg);
+  grid-area: conn;
+  min-block-size: 1.5em;
+  font-size: clamp(1rem, 0.6rem + 1vw, 1.8rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+  line-height: 1.5;
+  font-weight: 700;
   color: var(--ivory);
 }
 
-/* 狭い幅（縦長の画面・スマホ）: 札を縦に並べる。数字は札の幅いっぱい（`cqw`）で、画面の高さの 30% を上限にする */
-@media (width < 40rem) {
+/* 縦長の画面（向きが縦）・狭い幅: 札を縦に並べる。数字は札の幅いっぱい（`cqw`）で、画面の高さの 30% を上限にする。
+ * 向きで切り替える（幅だけで切り替えると、640〜1023 の縦長でも横長の段組みになり、札の幅が半分に縮んで数字が小さくなる） */
+@media (width < 40rem), (orientation: portrait) {
   .timer-display {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
+    grid-template-rows: auto auto auto auto;
     align-content: center;
     grid-template-areas:
       "top"
       "main"
-      "side";
+      "side"
+      "conn";
   }
 
   .timer-display-notice,
@@ -368,24 +407,32 @@
     grid-row: 2;
   }
 
-  /* 題字の下に状態の札を置く（状態が変わって札の数が増えても、折り返しで行が増えて札の位置が動かない） */
-  .timer-display-top {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .timer-display-badges {
-    margin-inline-start: 0;
-    justify-content: flex-start;
-  }
-
   .timer-display-people {
     grid-template-rows: none;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-3);
+  }
+
+  /* 狭い幅では接続の文が 2 行に折れる。2 行ぶんを空けておき、文が出ても札が動かない */
+  .timer-display-connection {
+    min-block-size: 3em;
   }
 
   .timer-display-remaining {
     font-size: calc(min(100cqw / 3.15, 30vh) * var(--fit)); /* scale-exempt: 映す画面の主役の数字は段の外（札の幅・画面の高さに追従） */
+  }
+}
+
+/* 強制カラー（ハイコントラスト）では、影で描いた札の縁が消える。輪郭線を出す（線の形でも状態が分かる）。
+ * 時間切れ・交代待ちは二重線にする */
+@media (forced-colors: active) {
+  .timer-display-card {
+    outline: 2px solid CanvasText;
+  }
+
+  .timer-display-body[data-urgent],
+  .timer-display-body[data-over] {
+    outline: 6px double CanvasText;
   }
 }
 
@@ -395,9 +442,9 @@
 }
 
 /* 動きを減らす設定では、映す画面の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
- * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない）。点滅を外しても、朱の字と「残りわずか」「時間切れ」の札、朱の縁で分かる */
+ * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない）。点滅を外しても、朱の字と状態の札の字、朱の縁で分かる */
 @media (prefers-reduced-motion: reduce) {
-  .timer-display-remaining[data-urgent] {
+  .timer-display-body[data-urgent]::after {
     animation: none;
   }
 

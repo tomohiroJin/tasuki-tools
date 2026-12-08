@@ -115,6 +115,7 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
     await expect.poll(async () => (await requireHtml(page)).includes('時間切れ')).toBe(true);
     html.set('時間切れ', await requireHtml(page));
     expect(html.get('時間切れ'), '時間切れでは「残りわずか」を出さない').not.toContain('残りわずか');
+    expect(html.get('時間切れ'), '時間切れでは「進行中」を並べない（状態の札は 1 つ）').not.toContain('進行中');
 
     // When / Then: 窓の大きさごと・状態ごとに測る
     const fontSizes = new Map<string, number>();
@@ -152,9 +153,23 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
       await expectFocusVisibleOnTab(copy, 2);
     });
     await withMiniCopy(page, context, SIZES[0], async (copy) => {
-      const name = (): Promise<string> => copy.locator('.timer-mini-remaining').evaluate((el) => getComputedStyle(el).animationName);
+      const name = (): Promise<string> => copy.locator('.timer-mini').evaluate((el) => getComputedStyle(el, '::after').animationName);
       await copy.emulateMedia({ reducedMotion: 'no-preference' });
-      expect(await name(), '通常は点滅する').toBe('pulse');
+      expect(await name(), '通常は窓の縁の輪が点滅する').toBe('pulse');
+      // 実画面（#768 のレビュー）: 急ぎの数字に pulse（不透明度 0.5）を掛けたので、点滅の途中で数字が淡くなった。数字は点滅の 1 周期を通して不透明
+      const opacities = new Set<string>();
+      for (let i = 0; i < 6; i += 1) {
+        const o = await copy.evaluate(() => {
+          let product = 1;
+          for (let el: Element | null = document.querySelector('.timer-mini-remaining'); el !== null; el = el.parentElement) product *= Number(getComputedStyle(el).opacity);
+          return product;
+        });
+        expect(o, `${String(i)} 回目: 数字の不透明度が 1 でない（点滅の途中で淡くなる）`).toBe(1);
+        opacities.add(await copy.locator('.timer-mini').evaluate((el) => getComputedStyle(el, '::after').opacity));
+        await copy.waitForTimeout(350);
+      }
+      expect(opacities.size, '輪が脈打っていない').toBeGreaterThan(1);
+      expectReadable(await scanContrast(copy, 3), 3, []);
       await copy.emulateMedia({ reducedMotion: 'reduce' });
       expect(await name(), '動きを減らす設定では点滅しない').toBe('none');
     }, html.get('残りわずか')!);
@@ -178,11 +193,70 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
         await expect(copy.getByRole('timer')).toHaveText(/\+1:2\d/);
         const remaining = await rectOf(copy, '.timer-mini-remaining');
         expect(remaining.height, `${label}: 過ぎた時間の箱が窓の高さの 28% 未満`).toBeGreaterThanOrEqual(size.height * 0.28);
+        // 「交代の時刻から」は目に見える添え書き（読み上げ専用でなく、窓の中に見える大きさで出る）
+        const since = copy.locator('.timer-mini-since');
+        await expect(since, `${label}: 「交代の時刻から」が見えない`).toBeVisible();
+        await expect(since).toHaveText('交代の時刻から');
+        const sinceRect = await rectOf(copy, '.timer-mini-since');
+        const root = await rectOf(copy, '.timer-mini-root');
+        expect(sinceRect.height, `${label}: 添え書きの高さ`).toBeGreaterThanOrEqual(12);
+        expect(sinceRect.y, `${label}: 添え書きが窓の上に出る`).toBeGreaterThanOrEqual(root.y);
+        expect(sinceRect.y + sinceRect.height, `${label}: 添え書きが窓の下に出る`).toBeLessThanOrEqual(root.y + root.height + 0.5);
+        const clipped = await since.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+        expect(clipped, `${label}: 添え書きの字が切れる`).toBe(false);
+        expect(await since.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)), `${label}: 添え書きの字が小さい`).toBeGreaterThanOrEqual(13);
         const skip = copy.getByRole('button', { name: 'スキップ' });
         await expect(skip).toBeEnabled();
         await expectTouchTargets(copy, label, 2);
         expectReadable(await scanContrast(copy, 3), 3, []);
       });
+    }
+  });
+
+  test('Given 全角 12 字の名前の人がいる窓 / When 3 つの大きさで測る / Then 補助の字は 13px 以上で、状態の札と 2 つの操作が窓の中に収まり、押し出されない', async ({ page, context, openPeer }) => {
+    // 実画面（#768 のレビュー）: 状態・「ドライバー」「次」の字が小さすぎた（12px 台）。字を大きくしても、長い名前で札・操作が押し出されないこと
+    test.setTimeout(180_000);
+    await startGlanceSession(page, openPeer, '交代を待つ', { host: 'たかはしけんいちろうさん', guest: 'わたなべけんいちろうさん' });
+    await openMiniWindow(page);
+    const sources = new Map<string, string>();
+    sources.set('進行中', await requireHtml(page));
+    await advanceClocks([page], 180_000 + 84_000);
+    await expect.poll(async () => (await requireHtml(page)).includes('交代待ち')).toBe(true);
+    sources.set('交代待ち', await requireHtml(page));
+
+    for (const size of SIZES) {
+      for (const [state, source] of sources) {
+        await inspect(page, context, source, size, async (copy) => {
+          const label = `${size.name}・${state}・長い名前`;
+          await expectNoHorizontalOverflow(copy);
+          for (const selector of ['.timer-mini-state', '.timer-mini-person-label']) {
+            const px = await copy.locator(selector).first().evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+            expect(px, `${label}: ${selector} の字が小さい`).toBeGreaterThanOrEqual(13);
+          }
+          const root = await rectOf(copy, '.timer-mini-root');
+          // 状態の札（字つき）が窓の中に見える。急ぎでないので「進行中」「交代待ち」のどちらかの札が見える
+          const stateLabel = copy.getByTestId('mini-state');
+          await expect(stateLabel, `${label}: 状態の札が見えない`).toBeVisible();
+          const s = await rectOf(copy, '[data-testid="mini-state"]');
+          expect(s.x + s.width, `${label}: 状態の札が窓の右へ押し出される`).toBeLessThanOrEqual(root.x + root.width + 0.5);
+          // 2 つの操作が窓の中に収まる（窓の中をスクロールせずに押せる）
+          for (const name of ['一時停止', 'スキップ']) {
+            const b = await copy.getByRole('button', { name }).boundingBox();
+            expect(b, `${label}: ［${name}］が無い`).not.toBeNull();
+            expect(b!.x + b!.width, `${label}: ［${name}］が窓の右へ押し出される`).toBeLessThanOrEqual(root.x + root.width + 0.5);
+            expect(b!.y + b!.height, `${label}: ［${name}］が窓の下へ押し出される`).toBeLessThanOrEqual(root.y + root.height + 0.5);
+          }
+          // 窓の中に縦のスクロールが出ない（文字 100% で収まる）
+          const scrolls = await copy.evaluate(() => {
+            const r = document.querySelector('.timer-mini-root')!;
+            return r.scrollHeight > r.clientHeight + 1;
+          });
+          expect(scrolls, `${label}: 窓の中に縦のスクロールが出る（段が押し出されている）`).toBe(false);
+          // 名前は 1 行で省略され、札の外へ出ない
+          const people = await rectOf(copy, '.timer-mini-people');
+          expect(people.x + people.width, `${label}: 名前の行が窓の右へ出る`).toBeLessThanOrEqual(root.x + root.width + 0.5);
+        });
+      }
     }
   });
 

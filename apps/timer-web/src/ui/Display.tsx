@@ -1,12 +1,13 @@
 /**
  * 映す画面（`/timer/?room=CODE&view=display`・#736）。会議室のモニターや画面共有の脇に置く、読むだけの画面。
  *
- * 出すのは残り時間（大）・いまのドライバー・次の人・状態の札・急ぎ（時間切れ）の札・交代待ちの過ぎた時間だけで、
+ * 出すのは残り時間（大）・いまのドライバー・次の人・状態の札（時間切れ・一時停止・交代待ち・進行中のどれか 1 つ）・補助の印（残りわずか）・交代待ちの過ぎた時間だけで、
  * 判断は `glance-view.ts` の `glanceOf` に任せる（セッション画面と同じ規則。写しを持たない）。
  *
  * 見た目は「象牙の札」（#768）。緑の卓の上に象牙の札を 3 枚並べる（大きな札に残り時間・横の 2 枚にいまのドライバー〔王冠〕と次の人）。
  * 明るい地に暗い字なので、プロジェクターで黒が浮いても読める。交代待ちでは残りの `00:00` を出さず、過ぎた時間を主役にする。
- * 一時停止は札の上端に伏せ札の帯を掛ける（字を薄くしない）。札の飾り（スート・王冠・伏せ札の帯）はすべて `aria-hidden`。
+ * 一時停止は札の上端に伏せ札の帯を掛ける（字を薄くしない）。札の飾り（スート・王冠・伏せ札の帯）と、数字の桁の見た目はすべて `aria-hidden`（読み上げは 1 つの文字列）。
+ * 名前は長さに依らず札の高さを動かさず、長い名前は字を縮める（`name-fit.ts`）。接続の行は画面の下の流れの中に置く（札に重ねない）。
  *
  * - **押せる部品を置かない**（取り違えて操作しない）。例外は、端末に同一性が無いときの玄関へのリンクだけ
  * - **操作のフレームを送らない**。props に操作の関数を受け取らない（送れる口を持たない）
@@ -23,6 +24,7 @@ import type { StatusStripState } from "./connection-status.js";
 import { DISPLAY_TEXT } from "./display-text.js";
 import { hubRoomPath } from "./entry.js";
 import { glanceOf } from "./glance-view.js";
+import { nameFit } from "./name-fit.js";
 import { ROOM_HEADING } from "./room-heading.js";
 import type { Screen } from "./screen.js";
 import { RUNNING_TICK_MS, useNowTick } from "./use-now-tick.js";
@@ -92,11 +94,13 @@ function Message({ text }: { text: string }) {
   );
 }
 
-/** 接続が切れている・表示が古いかもしれない間だけ出す 1 行（つながっている間は出さない） */
+/**
+ * 接続が切れている・表示が古いかもしれない間の 1 行。画面の下の行（流れの中）に置き、札に重ならない。
+ * つながっている間は字を出さないが、行（空の `role="status"`）は残す（出入りで札が動かない・変化が読み上げに届く）。
+ */
 function ConnectionLine({ status, hidden }: { status: StatusStripState; hidden: boolean }) {
   if (hidden) return null;
-  const text = status === "reconnecting" ? DISPLAY_TEXT.reconnecting : status === "stale" ? DISPLAY_TEXT.stale : null;
-  if (text === null) return null;
+  const text = status === "reconnecting" ? DISPLAY_TEXT.reconnecting : status === "stale" ? DISPLAY_TEXT.stale : "";
   return (
     <p className="timer-display-connection" role="status">
       {text}
@@ -104,7 +108,10 @@ function ConnectionLine({ status, hidden }: { status: StatusStripState; hidden: 
   );
 }
 
-/** 数字・コロン・符号を、桁ごとに固定幅の箱へ入れる。Fraunces は桁の幅が揃わず（tnum を持たない）、秒が変わるたびに字が動くため */
+/**
+ * 数字・コロン・符号を、桁ごとに固定幅の箱へ入れる（見た目だけ。`aria-hidden`）。Fraunces は桁の幅が揃わず（tnum を持たない）、
+ * 秒が変わるたびに字が動くため。読み上げは、呼び出し側が 1 つの文字列（`ui-visually-hidden`）で持つ（1 桁ずつ区切って読まれない）。
+ */
 function FixedGlyphs({ text }: { text: string }) {
   return (
     <>
@@ -114,6 +121,15 @@ function FixedGlyphs({ text }: { text: string }) {
         </span>
       ))}
     </>
+  );
+}
+
+/** 人の札の名前。長い名前は字を縮め（`nameFit`）、札の高さは名前の長さに依らず一定（`display.css`）。読み上げには全文。 */
+function PersonName({ name, testId }: { name: string; testId: string }) {
+  return (
+    <dd className="timer-display-person-name" data-testid={testId} style={{ "--fit": nameFit(name) } as React.CSSProperties}>
+      <span className="timer-display-person-name-text">{name}</span>
+    </dd>
   );
 }
 
@@ -140,24 +156,23 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
   const g = glanceOf(room, now, clockOffset);
   // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
   const bigText = g.overtimeText ?? g.remainingText;
+  const overtime = g.overtimeText !== null;
   return (
     <>
       <DisplayTop>
+        {/* 状態の札は 1 つだけ（時間切れ・一時停止・交代待ち・進行中のどれか）。残りわずかは、札の中の補助の印 */}
         <p className="timer-display-badges">
-          {g.urgentLabel !== null && (
-            <span className="timer-display-badge timer-display-badge-urgent">{g.urgentLabel}</span>
-          )}
-          <span className="timer-display-badge" data-state={g.state}>
+          <span className="timer-display-badge" data-state={g.state} data-timeup={g.timeUp ? "" : undefined}>
             {g.stateLabel}
           </span>
         </p>
       </DisplayTop>
       <section
         className="timer-display-body timer-display-card"
-        aria-label={DISPLAY_TEXT.remaining}
+        aria-label={overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining}
         data-state={g.state}
         data-urgent={g.urgent ? "" : undefined}
-        data-over={g.overtimeText !== null ? "" : undefined}
+        data-over={overtime ? "" : undefined}
       >
         {g.state === "paused" && (
           <p className="timer-display-strip" aria-hidden="true" data-label={g.stateLabel}>
@@ -170,11 +185,11 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
         <span className="timer-display-pip timer-display-pip-end" aria-hidden="true">
           <SpadeMark />
         </span>
-        {g.overtimeText !== null && (
-          <p className="timer-display-overlabel" aria-hidden="true">
-            {DISPLAY_TEXT.overtime}
-          </p>
-        )}
+        {/* 数字の上の 1 行（常に 1 行ぶんの高さを持つ。字が出入りしても数字が動かない）。交代待ちは「交代の時刻から」、急ぎは「残りわずか」 */}
+        <p className="timer-display-overlabel" aria-hidden={overtime ? "true" : undefined}>
+          {overtime ? DISPLAY_TEXT.overtime : (g.urgentLabel ?? "")}
+        </p>
+        {/* 読み上げは 1 つの文字列（桁は `aria-hidden` の見た目だけ）。軌道（持ち時間の減り・装飾）は疑似要素が `--ratio` で描く */}
         <p
           className="timer-display-remaining"
           role="timer"
@@ -182,24 +197,13 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
           data-length={bigText.length}
           data-urgent={g.urgent ? "" : undefined}
           data-paused={g.state === "paused" ? "" : undefined}
+          style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
         >
-          {g.overtimeText !== null ? (
-            <>
-              <span className="ui-visually-hidden">{DISPLAY_TEXT.overtime} </span>
-              <span data-testid="display-overtime">
-                <FixedGlyphs text={g.overtimeText} />
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="ui-visually-hidden">{DISPLAY_TEXT.remaining} </span>
-              <FixedGlyphs text={g.remainingText} />
-            </>
-          )}
+          <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
+          <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
+            <FixedGlyphs text={bigText} />
+          </span>
         </p>
-        <div className="timer-display-rail" aria-hidden="true">
-          <span style={{ width: `${g.remainingRatio * 100}%` }} />
-        </div>
       </section>
       <dl className="timer-display-people">
         <div className="timer-display-person timer-display-card">
@@ -209,15 +213,11 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
             </span>
             {DISPLAY_TEXT.driver}
           </dt>
-          <dd className="timer-display-person-name" data-testid="display-driver">
-            {g.driver}
-          </dd>
+          <PersonName name={g.driver} testId="display-driver" />
         </div>
         <div className="timer-display-person timer-display-card timer-display-person-next">
           <dt className="timer-display-person-label">{DISPLAY_TEXT.next}</dt>
-          <dd className="timer-display-person-name" data-testid="display-next">
-            {g.next}
-          </dd>
+          <PersonName name={g.next} testId="display-next" />
         </div>
       </dl>
     </>

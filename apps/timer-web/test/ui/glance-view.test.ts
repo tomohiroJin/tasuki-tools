@@ -50,17 +50,25 @@ function roomWith(o: Opts = {}): Room {
 }
 
 describe("glanceOf: 時間切れと持ち時間の減り（#768）", () => {
-  it("残りが 0 で走っていれば時間切れで、急ぎの札は「残りわずか」でなく「時間切れ」にする（急ぎの判定は変えない）", () => {
+  it("残りが 0 で走っていれば時間切れで、状態の札を「進行中」でなく「時間切れ」にする（急ぎの判定は変えない）", () => {
     const g = glanceOf(roomWith({ left: 0 }), NOW, 0);
     expect(g.timeUp).toBe(true);
     expect(g.urgent).toBe(true);
-    expect(g.urgentLabel).toBe(GLANCE_TEXT.timeUp);
-    expect(g.urgentLabel).not.toBe(GLANCE_TEXT.urgent);
+    expect(g.state).toBe("running");
+    expect(g.stateLabel).toBe(GLANCE_TEXT.timeUp);
+    expect(g.stateLabel).not.toBe(GLANCE_TEXT.running);
   });
 
-  it("残りが 1 秒なら時間切れではなく、札は「残りわずか」のまま", () => {
+  it("時間切れのときは補助の印（残りわずか）を出さない（状態の札が 1 つで、「進行中」「残りわずか」と並べて矛盾して見えない）", () => {
+    const g = glanceOf(roomWith({ left: 0 }), NOW, 0);
+    expect(g.urgentLabel).toBeNull();
+    expect([g.stateLabel, g.urgentLabel].filter((l) => l !== null)).toEqual([GLANCE_TEXT.timeUp]);
+  });
+
+  it("残りが 1 秒なら時間切れではなく、状態の札は「進行中」で、補助の印は「残りわずか」", () => {
     const g = glanceOf(roomWith({ left: 1 }), NOW, 0);
     expect(g.timeUp).toBe(false);
+    expect(g.stateLabel).toBe(GLANCE_TEXT.running);
     expect(g.urgentLabel).toBe(GLANCE_TEXT.urgent);
   });
 

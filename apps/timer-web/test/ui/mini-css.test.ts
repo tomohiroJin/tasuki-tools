@@ -37,15 +37,34 @@ describe("ミニ表示の窓の CSS", () => {
     expect(read("src/index.css")).toMatch(/@import '\.\/styles\/mini\.css';/);
   });
 
-  it("Given 急ぎの残り時間 / When 通常の規則を読む / Then 点滅する（対照: 下の抑止が空振りしない）", () => {
-    const body = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-remaining[data-urgent]"), ".timer-mini-remaining[data-urgent]");
+  it("Given 急ぎの窓 / When 通常の規則を読む / Then 窓の縁の輪（疑似要素）が点滅する（対照: 下の抑止が空振りしない）", () => {
+    const body = foundBody(rulesOf(read(CSS_PATH), ".timer-mini[data-urgent]::after"), ".timer-mini[data-urgent]::after");
     expect(body).toMatch(/animation-name:\s*pulse;/);
   });
 
-  it("Given 動きを減らす設定 / When 規則を読む / Then 急ぎの点滅を none にし、窓の中の transition も止める", () => {
+  it("Given 急ぎの残り時間 / When 規則を読む / Then 字（数字・添え書き）は点滅させない（不透明度が動くと、点滅の途中で字と地のコントラストが落ちる）", () => {
+    // 実画面（#768 のレビュー）: 急ぎの数字に pulse（50% で opacity 0.5）を掛けたので、点滅の途中で数字が淡くなった
+    const css = read(CSS_PATH);
+    for (const selector of [".timer-mini-remaining[data-urgent]", ".timer-mini-remaining", ".timer-mini-since"]) {
+      expect(foundBody(rulesOf(css, selector), selector), `${selector} が点滅する`).not.toMatch(/animation/);
+    }
+  });
+
+  it("Given 交代待ちの添え書きと状態の札・見出し / When 規則を読む / Then 目に見える字で、小さすぎない（--font-size-sm 以上）", () => {
+    // 実画面（#768 のレビュー）: 状態・「ドライバー」「次」が --font-size-xs（12px 台）で小さすぎた
+    const css = read(CSS_PATH);
+    for (const selector of [".timer-mini-state", ".timer-mini-person-label", ".timer-mini-since"]) {
+      expect(foundBody(rulesOf(css, selector), selector), selector).toMatch(/font-size:\s*var\(--font-size-(sm|base|lg|xl)\);/);
+    }
+    const since = foundBody(rulesOf(css, ".timer-mini-since"), ".timer-mini-since");
+    expect(since).not.toMatch(/clip|display:\s*none|visibility:\s*hidden/);
+    expect(foundBody(rulesOf(css, ".timer-mini-under"), ".timer-mini-under")).toMatch(/min-block-size:\s*1\.2rem;/);
+  });
+
+  it("Given 動きを減らす設定 / When 規則を読む / Then 急ぎの輪の点滅を none にし、窓の中の transition も止める", () => {
     const block = reducedMotionBlocks(read(CSS_PATH));
     expect(block, "prefers-reduced-motion の規則が無い").not.toBe("");
-    const urgent = foundBody(rulesOf(block, ".timer-mini-remaining[data-urgent]"), "reduced-motion の .timer-mini-remaining[data-urgent]");
+    const urgent = foundBody(rulesOf(block, ".timer-mini[data-urgent]::after"), "reduced-motion の .timer-mini[data-urgent]::after");
     expect(urgent).toMatch(/animation:\s*none;/);
     const all = foundBody(rulesOf(block, ".timer-mini-root *"), "reduced-motion の .timer-mini-root *");
     expect(all).toMatch(/animation:\s*none;/);

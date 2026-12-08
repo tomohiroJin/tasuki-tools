@@ -48,16 +48,21 @@ export interface GlanceSession {
  * 2 人の輪を組み、交代間隔を 3 分にして（`rule` があれば延長のルールも選んで）セッションを始める。
  * 入室より前に、ホストの画面の時計・`time.ping`・窓の控えを仕込む。
  */
-export async function startGlanceSession(page: Page, openPeer: OpenPeer, rule?: '禁止' | '上限つき' | '交代を待つ' | '自由'): Promise<GlanceSession> {
+export async function startGlanceSession(
+  page: Page,
+  openPeer: OpenPeer,
+  rule?: '禁止' | '上限つき' | '交代を待つ' | '自由',
+  names: { readonly host: string; readonly guest: string } = { host: HOST, guest: GUEST },
+): Promise<GlanceSession> {
   await page.clock.install();
   await page.addInitScript(DROP_PINGS);
   await page.addInitScript(CAPTURE_PIP);
   // 映す画面（同じ文脈の新しいタブ）も `time.ping` を送らない
   await page.context().addInitScript(DROP_PINGS);
-  const code = await createRoom(page, HOST);
+  const code = await createRoom(page, names.host);
   const guest = await openPeer('glance-guest');
-  await joinAsDriver(guest.page, code, GUEST);
-  await expect(lobbyRotationRow(page, GUEST, 2)).toHaveCount(1);
+  await joinAsDriver(guest.page, code, names.guest);
+  await expect(lobbyRotationRow(page, names.guest, 2)).toHaveCount(1);
   await intervalButton(page, '3分').click();
   if (rule !== undefined) {
     await page.getByRole('group', { name: '延長のルール', exact: true }).getByRole('button', { name: rule, exact: true }).click();
