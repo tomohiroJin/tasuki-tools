@@ -126,6 +126,44 @@ describe("映す画面の入口（同一性あり）", () => {
     expect(commandsSent.filter((c) => c !== "room.join")).toEqual([]);
   });
 
+  it("Given サーバーの時刻が手元より 60 秒進んでいる / When 時刻合わせ（time.pong）の後に描き直す / Then 残り時間に時刻差を足す（敵対的レビューの指摘 2）", () => {
+    // Given: 時計を手元で進める。時刻合わせの ping は接続から 10 秒ごと
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    try {
+      const anchor = Date.now();
+      const { ws, sendSpy } = openDisplayInSession();
+      expect(screen.getByRole("timer")).toHaveTextContent("05:00");
+
+      // When: 10 秒たって ping が出る。サーバーは手元より 60 秒進んだ時刻を返す（往復 0 秒）
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(sentFrames(sendSpy).map((f) => f.command)).toContain("time.ping");
+      expect(screen.getByRole("timer"), "時計が走っている間は画面が自分で進む").toHaveTextContent("04:50");
+      sendServer(ws, { type: "time.pong", serverTime: Date.now() + 60_000 });
+      // 時刻差は次の描き直しで効く（部屋の更新を同じ中身で送り直す）
+      sendServer(ws, {
+        type: "snapshot",
+        room: aRoomView({
+          code: CODE,
+          phase: "session",
+          memberNames: ["アリス", "ボブ"],
+          session: { rotation: [ME, "p-2"], driverCounts: [0, 0] },
+          participants: [
+            { participantId: ME, displayName: "アリス", presence: "online", joinedAt: 0 },
+            { participantId: "p-2", displayName: "ボブ", presence: "online", joinedAt: 0 },
+          ],
+          clock: { running: true, anchorServerTime: anchor, secondsLeftAtAnchor: 300 },
+        }),
+      });
+
+      // Then: 300 −（手元で過ぎた 10 秒 + 時刻差 60 秒）= 230 秒
+      expect(screen.getByRole("timer")).toHaveTextContent("03:50");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("Given セッション中のルーム / When 映す画面を描く / Then セッション画面・上端の帯・見出し（戻る・招待）を出さない", () => {
     const { view } = openDisplayInSession();
     expect(sessionSpy, "音・通知のフックを持つセッション画面を描いている").not.toHaveBeenCalled();

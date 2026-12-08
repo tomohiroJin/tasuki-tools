@@ -8,7 +8,7 @@
  * @requirements #736
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import React from "react";
 import type { ExtensionPolicy, Room } from "@tasuki/timer-core";
 import { Display, type DisplayProps } from "../../src/ui/Display.js";
@@ -176,6 +176,45 @@ describe("映す画面: 端末に同一性が無い", () => {
     const link = screen.getByRole("link", { name: DISPLAY_TEXT.joinLink });
     expect(link).toHaveAttribute("href", hubRoomPath(code));
     expect(interactiveCount(container), "リンクのほかに押せる部品がある").toBe(1);
+  });
+});
+
+describe("映す画面: 時刻（敵対的レビューの指摘 2）", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("Given 走っているセッション / When 3 秒たつ / Then 残り時間が 3 秒減る（画面が自分で描き直す）", () => {
+    // Given
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    render(<Display {...props({ room: roomWith({ left: 200 }) })} />);
+    expect(screen.getByRole("timer")).toHaveTextContent("03:20");
+
+    // When
+    vi.mocked(Date.now).mockReturnValue(NOW + 3000);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    // Then
+    expect(screen.getByRole("timer")).toHaveTextContent("03:17");
+  });
+
+  it("対照: Given 一時停止中 / When 3 秒たつ / Then 残り時間は動かない", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    render(<Display {...props({ room: roomWith({ paused: true, left: 200 }) })} />);
+
+    vi.mocked(Date.now).mockReturnValue(NOW + 3000);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.getByRole("timer")).toHaveTextContent("03:20");
+  });
+
+  it("Given サーバーの時刻が手元より 5 秒進んでいる / When 描く / Then 時刻差を足した残り時間を出す（メインの画面と食い違わない）", () => {
+    render(<Display {...props({ room: roomWith({ left: 200 }), clockOffset: 5000 })} />);
+    expect(screen.getByRole("timer")).toHaveTextContent("03:15");
   });
 });
 

@@ -1607,4 +1607,28 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/MiniView.test.tsx"],
     note: RESERVED_4480_4579 + " " + "#736。敵対的レビューの指摘 1。選ばれていないタブの中身は外れるので、「ルーム」タブへ移っただけでミニ表示の窓が閉じる。",
   },
+  {
+    id: 4566,
+    label: "映す画面が、時計が走っていても時刻を進めない",
+    patch: "m4566-timer-display-does-not-tick.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Display.test.tsx", "test/ui/App.display.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。敵対的レビューの指摘 2。会議室に映した残り時間が、部屋の更新が届くまで止まったまま。",
+  },
+  {
+    id: 4567,
+    label: "映す画面が、サーバーとの時刻差を足さない",
+    patch: "m4567-timer-display-ignores-clock-offset.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Display.test.tsx", "test/ui/App.display.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。敵対的レビューの指摘 2。端末の時計がずれていると、映す画面の残り時間がメインの画面と食い違う。",
+  },
+  {
+    id: 4568,
+    label: "映す画面へ、同期で測った時刻差を渡さない（App の配線）",
+    patch: "m4568-timer-display-offset-not-wired.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/App.display.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。敵対的レビューの指摘 2。画面の部品は時刻差を足せるのに、App が 0 を渡すと効かない。",
+  },
 ];
