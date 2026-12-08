@@ -135,13 +135,13 @@ test.describe('ダイスの玄関まわり', () => {
     expect(new URL(page.url()).searchParams.get('room')).toBe(code);
   });
 
-  test('Given 選択画面 / When 札の一覧と「記録を見る」を見る / Then ダイスの札は無く、札は 7 枚のまま、小道具は札の一覧の外にある', async ({ page }) => {
+  test('Given 選択画面 / When 札の一覧と「記録を見る」を見る / Then ダイスの札は無く、札は 8 枚（#573 で投票が 8 枚目に加わった）、小道具は札の一覧の外にある', async ({ page }) => {
     // Given / When
     await createHubRoom(page, NAME_A);
     const tools = page.getByRole('list', { name: 'ツール' });
 
     // Then
-    await expect(tools.getByRole('listitem'), '札は 7 枚').toHaveCount(7);
+    await expect(tools.getByRole('listitem'), '札は 8 枚').toHaveCount(8);
     await expect(tools.getByRole('link', { name: /Dice/ }), '札の一覧にダイスの札は無い').toHaveCount(0);
     await expect(propLink(page), '小道具は 1 つ').toHaveCount(1);
     await expect(tools.locator('.hub-prop'), '小道具は札の一覧の外').toHaveCount(0);
@@ -162,8 +162,8 @@ test.describe('玄関の小道具の置き場', () => {
     // 手をかざした札は持ち上がる。測る前にポインタを札の外へ出す
     await page.mouse.move(0, 0);
 
-    // When / Then: 押せる操作の大きさ・当たりの重なり・横のはみ出し（札 7 枚と小道具を含む）
-    await expectScreenAcrossWidths(page, '玄関の選択画面（小道具つき）', 8);
+    // When / Then: 押せる操作の大きさ・当たりの重なり・横のはみ出し（札 8 枚と小道具を含む）
+    await expectScreenAcrossWidths(page, '玄関の選択画面（小道具つき）', 9);
 
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
@@ -189,7 +189,7 @@ test.describe('玄関の小道具の置き場', () => {
     }
   });
 
-  test('Given 扇（幅 1920）の選択画面 / When 札の並びを見る / Then 札は 7 枚で、傾きは段の両端だけのまま、小道具は札の並びの下・右寄せにある', async ({ page }) => {
+  test('Given 扇（幅 1920）の選択画面 / When 札の並びを見る / Then 札は 8 枚で、傾きは段の両端だけのまま、小道具は札の並びの下・右寄せにある', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
     await page.setViewportSize({ width: 1920, height: 900 });
@@ -199,8 +199,8 @@ test.describe('玄関の小道具の置き場', () => {
     // When
     const edges = await page.locator('.hub-tools .hand > li').evaluateAll((items) => items.map((li) => li.getAttribute('data-row-edge')));
 
-    // Then: 4 + 3 の段で、各段の両端だけが傾く（札の割り方は変わっていない）
-    expect(edges, '札の段の端の印（札 7 枚）').toEqual(['start', null, null, 'end', 'start', null, 'end']);
+    // Then: 4 + 4 の段で、各段の両端だけが傾く（札の割り方は変わっていない。#573 で 4 + 3 から 4 + 4 になった）
+    expect(edges, '札の段の端の印（札 8 枚）').toEqual(['start', null, null, 'end', 'start', null, null, 'end']);
 
     // Then: 小道具は札の並びの箱の外、その真下の右寄せにある。上下・左右の両側を縛る
     const { prop } = await propAndCardRects(page);
@@ -229,9 +229,9 @@ test.describe('玄関の小道具の置き場', () => {
     await page.setViewportSize({ width: 1920, height: 900 });
     await settle(page);
     const cards = page.locator('.hub-tools .hand .tool-card');
-    await expect(cards).toHaveCount(7);
+    await expect(cards).toHaveCount(8);
 
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < 8; index += 1) {
       // When: 手をかざす → 持ち上がって傾きが戻るまで待つ（固定の待ちでなく、計算値で見る）
       const card = cards.nth(index);
       await card.hover();

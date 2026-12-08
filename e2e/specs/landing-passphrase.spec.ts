@@ -115,6 +115,7 @@ const TOOL_ENTRIES = [
   { name: 'agenda', path: '/agenda/', landmark: /サンプルから選ぶ/ },
   { name: 'checkin', path: '/checkin/', landmark: 'ランダム' },
   { name: 'track', path: '/track/', landmark: /^Markdown でコピー$/ },
+  { name: 'vote', path: '/vote/', landmark: /^始める$/ },
 ] as const;
 
 test.describe('合言葉の付いたルームへ各道具の URL から入ると、玄関で求められ、通ると元の道具へ戻る', () => {
