@@ -80,4 +80,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/vote-room.test.tsx"],
     note: RESERVED_4480_4539 + " " + "#573。画面を見ていない人に開票が伝わらない。",
   },
+  {
+    id: 4524,
+    label: "始める形の理由を alert で読み上げない",
+    patch: "m4524-vote-web-problems-not-announced.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: RESERVED_4480_4539 + " " + "#573 のレビュー。読み上げでは「始める」を押しても何も起きないように聞こえる。",
+  },
 ];
