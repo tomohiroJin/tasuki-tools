@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_4320_4379,
   RESERVED_4380_4439,
   RESERVED_1360_1369,
   RESERVED_1350_1359,
@@ -952,22 +953,8 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-rows.test.mjs"],
     note: RESERVED_1400_1409 + " " + "#555。席の並びの幅を人数で絞る足場が戻り、横にはみ出す形に戻りやすくなる（契約で禁止）。",
   },
-  {
-    id: 2612,
-    label: "扇の段の右端の札を、左端と同じ向きに傾ける",
-    patch: "m2612-landing-fan-tilts-row-end-same-way.patch",
-    pkg: "packages/ui",
-    tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。段の両端が同じ向きに傾き、扇にならない。",
-  },
-  {
-    id: 2613,
-    label: "2 列の並びで、段の頭の札の始まりの列を受け取らない",
-    patch: "m2613-landing-two-columns-ignore-row-start.patch",
-    pkg: "packages/ui",
-    tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。2 列の幅で、1 枚だけの段が中央に来ず左に置かれる。",
-  },
+  // 2612（扇の段の右端の札を左端と同じ向きに傾ける）は削除。扇（縦長の実物大の札を 4 列に置き、段の両端を傾ける）は、道具を区画に分けて 1 区画の幅が足りなくなったのでやめた（#739）。守っていた性質の対象が概念ごと無くなったので消した。利用者の承認（2026-12-08・「お勧めでいい」）を得ている。番号は詰めない。
+  // 2613 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
   {
     id: 2614,
     label: "参加者と招待の欄の高さを揃えない（align-items: start を戻す）",
@@ -976,14 +963,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-rows.test.mjs"],
     note: RESERVED_2600_2629 + " " + "#673 のレビュー。下に全幅の合言葉の行が続くので、2 枚の下端がずれて崩れて見える。",
   },
-  {
-    id: 2615,
-    label: "扇の札を実物大（15rem）より小さい 12.5rem で並べる",
-    patch: "m2615-landing-fan-card-smaller-than-real-size.patch",
-    pkg: "packages/ui",
-    tests: ["tests/card-rows.test.mjs"],
-    note: RESERVED_2600_2629 + " " + "#684 のレビュー。札の一行説明が 2 行に折り返す。",
-  },
+  // 2615（扇の札を実物大より小さい 12.5rem で並べる）は削除。扇（縦長の実物大の札を 4 列に置き、段の両端を傾ける）は、道具を区画に分けて 1 区画の幅が足りなくなったのでやめた（#739）。守っていた性質の対象が概念ごと無くなったので消した。利用者の承認（2026-12-08・「お勧めでいい」）を得ている。番号は詰めない。
   {
     id: 3306,
     label: "`.ui-cutin` の pointer-events: none を外す",
@@ -1039,6 +1019,55 @@ export const PKG_MUTATIONS = [
     pkg: "packages/ui",
     tests: ["tests/font-ranges.test.mjs"],
     note: RESERVED_4030_4039 + " " + "#725 のレビュー。base と ext の範囲が重なり、重なった字を 400・500 で出しただけで ext（約 210KB）を引く（ext を引かないはずのダイス・玄関で、代替字形が一瞬見える）。",
+  },
+  // 4333 は削除（#739 のレビュー 1 回目の直し F2・F4）。道具の区画を 40rem 以上で 2 つの段に流すと、区画の中身の幅が札の 2 列の最小（37.75rem）に届く幅が無くなり、札の列を増やす規則と段の割り方（hand-rows.ts）が使われなくなった。守っていた対象が概念ごと無くなったので消した。番号は詰めない。
+  {
+    id: 4334,
+    label: "40rem 以上の区画の並び（.table-zones）を、2 つの段（columns: 2）にしない",
+    patch: "m4334-zones-two-columns-at-40rem.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 1 回目（F2）。640〜682px で区画が 1 列に積まれ、並びの高さが 1000px になる（旧の上限 800 を越える）。",
+  },
+  {
+    id: 4335,
+    label: "区画（.table-zone）がコンテナ（container: table-zone / inline-size）を名乗らない",
+    patch: "m4335-zone-not-a-container.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739。区画の中の札の絵を上に回す規則（@container (width < 16rem)）が効かず、狭い区画で一行説明が折り返す。",
+  },
+  {
+    id: 4345,
+    label: "40rem 以上の区画（.table-zone）が段をまたいで割れる（break-inside: avoid を外す）",
+    patch: "m4345-zone-splits-across-columns.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 1 回目（F2）。区画の見出しや札が段の境で割れて、別の段へ送られる。",
+  },
+  {
+    id: 4346,
+    label: "40rem 以上の幅の段で、札を絵が上の形にする境目を 18.5rem から 16rem に戻す",
+    patch: "m4346-card-boundary-16rem.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 2 回目（G1）。644〜722px で区画が半分の幅になり、横長のままの札で名前・一行説明が 2 行に折れる（#270 の後退）。",
+  },
+  {
+    id: 4347,
+    label: "区画を 2 つの段に流す条件から、段の最小の幅（15rem）を外す（columns: 2）",
+    patch: "m4347-zone-columns-ignore-font-size.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 2 回目（G2）。文字 200% の 640px で段が 8rem になり、Dice の小道具が 1 字ずつ縦に並ぶ。",
+  },
+  {
+    id: 4348,
+    label: "64rem 以上の区画の格子を、1 列の最小幅（24rem）を持たない固定の 2 列にする",
+    patch: "m4348-zones-grid-fixed-two-columns.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_4320_4379 + " " + "#739 のレビュー 2 回目（G2）。文字 200% の 1024px 以上で区画が 2 列のままになり、中身が潰れる。",
   },
   {
     id: 4390,

@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index c8dda82c..09656de3 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -174,7 +174,7 @@ body::before {
+ @media (width >= 40rem) {
+   .table-zones {
+     display: block;
+-    columns: 2 15rem;
++    columns: 2;
+     column-gap: var(--space-5);
+   }
+   .table-zone {

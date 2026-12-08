@@ -1,12 +1,15 @@
 /**
- * 玄関の選択画面の並び（#684 の札・#673 の札の下）。
+ * 玄関の選択画面の並び（#684 の札・#673 の札の下・#739 の区画）。
  *
  * **タグを付けない（`local` 専用）。** 本番のルーム枠を消費して確かめる種類のものではない。
  *
  * 見るのは要素の矩形どうしの関係だけ（画像の比較は入れない。ADR 0034 決定 4）。
  *
- * - 札: 最後の段だけ 1 枚に余らない（段の差は 1 枚以内）・短い段は中央・640px 以上は 2 列以上・
- *   扇では段の両端だけが傾く・**枚数を変えても同じ規則**（枚数ごとの決め打ちが無い）
+ * - 区画: 40rem（640px）未満は 1 つの段、40rem 以上は 2 つの段（始める・決める ／ 進める・記録する）、64rem 以上は 2 × 2。
+ *   **640px 以上で区画の並び全体の高さは 800px 以下**（#21 の旧の上限。区画が 1 列に積まれると 640〜682px で 1000px を越えた）
+ * - 札: 区画の中は 1 列（札の列を増やす規則は、区画の幅が足りず使われないので置かない）・どの札も同じ幅・傾かない・
+ *   **枚数を変えても崩れない**（枚数ごとの決め打ちが無い。札 1 枚の高さが揃い・区画が段の途中で割れず・区画どうしが重ならない。
+ *   高さの上限は**いまの 7 枚に対して**置く。枚数を足すと 640px で上限を越える（設計 §14 の表）ので、札を足すときは上限か並びを見直す）
  * - 札の下: 参加者と招待は段と高さが揃い、合言葉はその下に全幅でたたまれ、「記録を見る」は右端に揃う。
  *   合言葉を開いても上の 2 枚は動かない
  */
@@ -14,104 +17,139 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { settle } from '../support/style';
 
-/** 幅と、その幅で 1 段に並ぶ札の最大の枚数・札が縦長（扇）か。段の境目（40rem・64rem）の 1px 手前も測る。 */
-const WIDTHS: readonly { width: number; maxPerRow: number; fan: boolean }[] = [
-  { width: 320, maxPerRow: 1, fan: false },
-  { width: 390, maxPerRow: 1, fan: false },
-  { width: 639, maxPerRow: 1, fan: false },
-  { width: 640, maxPerRow: 2, fan: false },
-  { width: 768, maxPerRow: 2, fan: false },
-  { width: 1023, maxPerRow: 2, fan: false },
-  { width: 1024, maxPerRow: 3, fan: false },
-  { width: 1280, maxPerRow: 4, fan: true },
-  { width: 1920, maxPerRow: 4, fan: true },
-];
+/** 測る幅。段の境目（40rem = 640px・64rem = 1024px）の 1px 手前と、2 つの段の窓（640〜）の両端も測る。 */
+const WIDTHS: readonly number[] = [320, 390, 639, 640, 682, 683, 768, 960, 1023, 1024, 1280, 1920];
 
-/**
- * 段の割り方の期待値。**画面の実装（`apps/landing/src/hand-rows.ts`）を読まずに、ここで独立に出す**
- * （同じ関数を使うと、関数が壊れても両方が同じに壊れて緑になる）。段の数は要る分だけ・差は 1 枚以内・多い段が先。
- */
-function expectedRows(count: number, maxPerRow: number): number[] {
-  const rows: number[] = [];
-  const rowCount = Math.ceil(count / maxPerRow);
-  let left = count;
-  for (let r = rowCount; r > 0; r -= 1) {
-    const size = Math.ceil(left / r);
-    rows.push(size);
-    left -= size;
-  }
-  return rows;
+/** 640px 以上での、区画の並び全体の高さの上限（px。#21 の旧の上限。main と同じ） */
+const MAX_ZONES_HEIGHT = 800;
+
+/** 640px 未満での、区画の並び全体の高さの上限（px。`card-rows.spec.ts` の #21 と同じ） */
+const MAX_ZONES_HEIGHT_NARROW = 1100;
+
+interface ZoneMetrics {
+  /** 区画の見出し */
+  title: string;
+  /** 区画の左端（px） */
+  left: number;
+  /** 区画の右端（px） */
+  right: number;
+  /** 区画の上端・下端（ページの座標） */
+  top: number;
+  bottom: number;
+  /** 区画の箱の断片の数（段の途中で割れると 2 以上） */
+  fragments: number;
+  /** 札の左端・右端（並び順） */
+  cardLefts: number[];
+  cardRights: number[];
+  /** 札の上端を丸めた値（並び順）。同じ値が 2 つあれば横に並んでいる */
+  cardTops: number[];
+  /** 札ごとに、傾いているか（並び順） */
+  tilted: boolean[];
+  /** 札の幅と高さ */
+  cardWidths: number[];
+  cardHeights: number[];
 }
 
 interface HandMetrics {
-  /** 段ごとの枚数（上から） */
-  rows: number[];
-  /** 段ごとの、並びの箱の左端からの空きと右端までの空き（px） */
-  gaps: { left: number; right: number }[];
-  /** 札ごとに、傾いているか（並び順） */
-  tilted: boolean[];
-  /** 札の（傾ける前の）幅と高さ */
-  cardWidths: number[];
-  cardHeights: number[];
+  zones: ZoneMetrics[];
+  /** 区画の並び全体（`.table-zones`）の高さ */
   handHeight: number;
   overflow: number;
 }
 
-/**
- * 札の並びを測る。**傾ける前の箱（`offset*`）で測る** —— `getBoundingClientRect()` は回転後の外接矩形を返し、
- * 傾いた札の上端が隣とずれて、同じ段の札が別の段に見える。
- */
+/** 札の並びを区画ごとに測る（`getBoundingClientRect()` の外接矩形。傾きは無いので、そのまま比べられる）。 */
 async function handMetrics(page: Page): Promise<HandMetrics> {
   return page.evaluate(() => {
-    const hand = document.querySelector<HTMLElement>('.hub-tools .hand');
-    const items = [...document.querySelectorAll<HTMLElement>('.hub-tools .hand > li')];
-    if (hand === null || items.length === 0) throw new Error('札が描かれていない（判定が空振りする）');
-    const handBox = hand.getBoundingClientRect();
-    const boxes = items.map((li) => {
-      const card = li.querySelector<HTMLElement>('.tool-card');
-      if (card === null) throw new Error('札の中身が無い');
-      // li は傾けない（傾くのは中の札）。配る動きが終わった後なので、li の矩形は置き場所そのもの
-      const r = li.getBoundingClientRect();
-      return { top: Math.round(r.top), left: r.left, right: r.right, width: card.offsetWidth, height: card.offsetHeight, transform: getComputedStyle(card).transform };
+    const zoneEls = [...document.querySelectorAll<HTMLElement>('.hub-tools .table-zone')];
+    if (zoneEls.length === 0) throw new Error('区画が描かれていない（判定が空振りする）');
+    const zones = zoneEls.map((zone) => {
+      const items = [...zone.querySelectorAll<HTMLElement>('.hand > li')];
+      if (items.length === 0) throw new Error('札が描かれていない（判定が空振りする）');
+      const zoneBox = zone.getBoundingClientRect();
+      const boxes = items.map((li) => {
+        const card = li.querySelector<HTMLElement>('.tool-card');
+        if (card === null) throw new Error('札の中身が無い');
+        const r = li.getBoundingClientRect();
+        return { top: Math.round(r.top + window.scrollY), left: r.left, right: r.right, width: card.offsetWidth, height: card.offsetHeight, transform: getComputedStyle(card).transform };
+      });
+      return {
+        title: zone.querySelector('.table-zone-title')?.textContent ?? '',
+        left: zoneBox.left,
+        right: zoneBox.right,
+        top: zoneBox.top + window.scrollY,
+        bottom: zoneBox.bottom + window.scrollY,
+        fragments: zone.getClientRects().length,
+        cardLefts: boxes.map((b) => b.left),
+        cardRights: boxes.map((b) => b.right),
+        cardTops: boxes.map((b) => b.top),
+        tilted: boxes.map((b) => b.transform !== 'none' && b.transform !== 'matrix(1, 0, 0, 1, 0, 0)'),
+        cardWidths: boxes.map((b) => b.width),
+        cardHeights: boxes.map((b) => b.height),
+      };
     });
-    const tops = [...new Set(boxes.map((b) => b.top))].sort((a, b) => a - b);
-    const rows = tops.map((t) => boxes.filter((b) => b.top === t));
-    return {
-      rows: rows.map((r) => r.length),
-      gaps: rows.map((r) => ({ left: Math.min(...r.map((b) => b.left)) - handBox.left, right: handBox.right - Math.max(...r.map((b) => b.right)) })),
-      tilted: boxes.map((b) => b.transform !== 'none' && b.transform !== 'matrix(1, 0, 0, 1, 0, 0)'),
-      cardWidths: boxes.map((b) => b.width),
-      cardHeights: boxes.map((b) => b.height),
-      handHeight: handBox.height,
-      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    };
+    const all = document.querySelector<HTMLElement>('.hub-tools .table-zones')!.getBoundingClientRect();
+    return { zones, handHeight: all.height, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
 }
 
-/** 段の割り方から、傾くはずの札（段の両端。1 枚だけの段は傾けない）を並び順で出す。 */
-function expectedTilts(rows: number[]): boolean[] {
-  return rows.flatMap((size) => Array.from({ length: size }, (_, i) => size > 1 && (i === 0 || i === size - 1)));
+/** 区画どうしが重ならず、どの区画も段の途中で割れず、同じ区画の札は高さが揃う（枚数を変えても守る形の期待）。 */
+function expectZonesIntact(m: HandMetrics, label: string): void {
+  for (const z of m.zones) {
+    expect(z.fragments, `${label}・${z.title}: 区画が段の途中で割れない`).toBe(1);
+    expect(new Set(z.cardHeights).size, `${label}・${z.title}: 同じ区画の札の高さが揃う ${z.cardHeights.join(',')}`).toBe(1);
+  }
+  for (const [i, a] of m.zones.entries()) {
+    for (const b of m.zones.slice(i + 1)) {
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      expect(w > 0.5 && h > 0.5, `${label}: 区画 ${a.title} と ${b.title} は重ならない`).toBe(false);
+    }
+  }
 }
 
-function expectHand(m: HandMetrics, count: number, at: { width: number; maxPerRow: number; fan: boolean }, label: string): void {
-  const where = `${label}・幅 ${String(at.width)}`;
-  const rows = expectedRows(count, at.maxPerRow);
-  expect(m.rows, `${where}: 段ごとの枚数`).toEqual(rows);
-  expect(Math.max(...m.rows) - Math.min(...m.rows), `${where}: 段の差は 1 枚以内（最後の段だけ余らない）`).toBeLessThanOrEqual(1);
-  for (const [i, gap] of m.gaps.entries()) {
-    expect(Math.abs(gap.left - gap.right), `${where}: ${String(i + 1)} 段目は中央（左の空き ${gap.left.toFixed(1)}・右の空き ${gap.right.toFixed(1)}）`).toBeLessThanOrEqual(1.5);
-  }
-  expect(new Set(m.cardWidths).size, `${where}: 札の幅が揃う ${m.cardWidths.join(',')}`).toBe(1);
-  expect(m.tilted, `${where}: 傾く札（扇なら段の両端・それ以外は無し）`).toEqual(at.fan ? expectedTilts(rows) : rows.flatMap((size) => Array.from({ length: size }, () => false)));
-  // 扇は縦長の実物大（幅 15rem 以上・縦が横より長い）、それ以外は横長
-  const [w, h] = [m.cardWidths[0]!, m.cardHeights[0]!];
-  if (at.fan) {
-    expect(w, `${where}: 扇の札は実物大（15rem）`).toBeGreaterThanOrEqual(15 * 16 - 1);
-    expect(h, `${where}: 扇の札は縦長`).toBeGreaterThan(w);
+/** 区画の並びの期待（幅 `width` で、`m` がこの形になっている）。 */
+function expectHand(m: HandMetrics, width: number, label: string): void {
+  const [start, decide, run, record] = m.zones as [ZoneMetrics, ZoneMetrics, ZoneMetrics, ZoneMetrics];
+  if (width < 640) {
+    // 1 つの段: 区画は縦に積まれ、左右が揃う
+    for (const z of m.zones) {
+      expect(z.left, `${label}・${z.title}: 区画の左端が揃う`).toBeCloseTo(start.left, 0);
+      expect(z.right, `${label}・${z.title}: 区画の右端が揃う`).toBeCloseTo(start.right, 0);
+    }
+    expect(decide.top, `${label}: 決めるは始めるの下`).toBeGreaterThan(start.top);
+    expect(run.top, `${label}: 進めるは決めるの下`).toBeGreaterThan(decide.top);
+    expect(record.top, `${label}: 記録するは進めるの下`).toBeGreaterThan(run.top);
   } else {
-    expect(h, `${where}: 横長の札は 1 枚が低い`).toBeLessThanOrEqual(8 * 16);
+    // 2 つの段（640〜1023）は、始める・決めるが左、進める・記録するが右（段の高さを釣り合わせて割る）。
+    // 2 × 2（1024〜）は、始める・進めるが左、決める・記録するが右。どちらも区画は 2 つの縦の線のどちらかに乗る
+    const lefts = [...new Set(m.zones.map((z) => Math.round(z.left)))];
+    expect(lefts.length, `${label}: 区画の左端は 2 種類（2 つの段）`).toBe(2);
+    if (width >= 1024) {
+      expect(run.left, `${label}: 始めると進めるは同じ線`).toBeCloseTo(start.left, 0);
+      expect(record.left, `${label}: 決めると記録するは同じ線`).toBeCloseTo(decide.left, 0);
+      expect(decide.left, `${label}: 決めるは始めるの右`).toBeGreaterThan(start.right);
+    } else {
+      expect(decide.left, `${label}: 始めると決めるは同じ段`).toBeCloseTo(start.left, 0);
+      expect(record.left, `${label}: 進めると記録するは同じ段`).toBeCloseTo(run.left, 0);
+      expect(run.left, `${label}: 進めるは始めるの右の段`).toBeGreaterThan(start.right);
+    }
+    expect(m.handHeight, `${label}: 並びの高さ（${m.handHeight.toFixed(0)}px）は ${String(MAX_ZONES_HEIGHT)}px 以下（main の上限）`).toBeLessThanOrEqual(MAX_ZONES_HEIGHT);
   }
-  expect(m.overflow, `${where}: 横にはみ出さない`).toBe(0);
+  for (const z of m.zones) {
+    const where = `${label}・${z.title}`;
+    // 区画の中は 1 列: 札はどれも同じ左端・同じ幅で、上から下へ並ぶ
+    expect(new Set(z.cardLefts.map(Math.round)).size, `${where}: 札は 1 列`).toBe(1);
+    expect(new Set(z.cardTops).size, `${where}: 札は上から下へ並ぶ`).toBe(z.cardTops.length);
+    expect(new Set(z.cardWidths).size, `${where}: 札の幅が揃う ${z.cardWidths.join(',')}`).toBe(1);
+    expect(z.tilted.some(Boolean), `${where}: 札は傾かない（扇は #739 でやめた）`).toBe(false);
+    // 横長の札は 1 枚が低い。絵を上に回す境目は、幅 40rem 未満で 18rem・40rem 以上で 18.5rem（index.css）。
+    // 境目を 1 つ（18.5rem）にすると、幅 320 の横長の札（幅 18rem）がこの確かめから外れる
+    const landscapeFrom = (width < 640 ? 18 : 18.5) * 16;
+    if (z.cardWidths[0]! >= landscapeFrom) expect(z.cardHeights[0]!, `${where}: 横長の札は 1 枚が低い`).toBeLessThanOrEqual(8 * 16);
+  }
+  expectZonesIntact(m, label);
+  if (width < 640) expect(m.handHeight, `${label}: 並びの高さ（${m.handHeight.toFixed(0)}px）は ${String(MAX_ZONES_HEIGHT_NARROW)}px 以下`).toBeLessThanOrEqual(MAX_ZONES_HEIGHT_NARROW);
+  expect(m.overflow, `${label}: 横にはみ出さない`).toBe(0);
 }
 
 async function openChoice(page: Page): Promise<void> {
@@ -119,59 +157,43 @@ async function openChoice(page: Page): Promise<void> {
   await page.getByLabel('あなたの名前').fill('ホスト');
   await page.getByRole('button', { name: 'ルームを作る' }).click();
   await expect(page.getByRole('heading', { name: '道具を選ぶ' })).toBeVisible();
-  // 手をかざした札は持ち上がって傾きが戻る。測る前にポインタを札の外へ出す
+  // 手をかざした札は持ち上がる。測る前にポインタを札の外へ出す
   await page.mouse.move(0, 0);
 }
 
-test.describe('landing の道具の札の並び（#684）', () => {
-  test('Given 道具を選ぶ画面 / When 幅 320〜1920 で開く / Then 段の差は 1 枚以内で、短い段は中央にあり、640px 以上は 2 列以上で、扇では段の両端だけが傾く', async ({ page }) => {
+test.describe('landing の道具の札の並び（#684・#739）', () => {
+  test('Given 道具を選ぶ画面 / When 幅 320〜1920 で開く / Then 区画は 640px 未満で 1 つの段・以上で 2 つの段になり、並び全体は 640px 以上で 800px 以下で、札は区画の中で 1 列に並び傾かない', async ({ page }) => {
     await openChoice(page);
-    const count = await page.locator('.hub-tools .hand > li').count();
-    expect(count).toBeGreaterThan(0);
-    for (const at of WIDTHS) {
-      await page.setViewportSize({ width: at.width, height: 900 });
+    expect(await page.locator('.hub-tools .hand > li').count()).toBeGreaterThan(0);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
       await settle(page);
-      const m = await handMetrics(page);
-      expectHand(m, count, at, `${String(count)} 枚`);
-      if (at.width >= 640) {
-        expect(Math.max(...m.rows), `幅 ${String(at.width)}: 640px 以上は 2 列以上`).toBeGreaterThanOrEqual(Math.min(2, count));
-        // 縦長の札を 1 列に積むと札だけで 2400px を超えた。横長と扇なら 2 画面（900px × 2）に収まる
-        expect(m.handHeight, `幅 ${String(at.width)}: 札の並びの高さ`).toBeLessThanOrEqual(800);
-      }
+      expectHand(await handMetrics(page), width, `幅 ${String(width)}`);
     }
   });
 
-  test('Given 札を 1 枚足した・減らした・5 枚・9 枚にした並び / When 幅 640・1024・1280 で開く / Then 同じ規則で段が割れる（枚数ごとの決め打ちが無い）', async ({ page }) => {
+  test('Given 「進める」の区画の札を 1 枚足した・減らした・5 枚・9 枚にした並び / When 幅 640・960・1280 で開く / Then 区画の中は 1 列のまま崩れず、横にはみ出さない（枚数ごとの決め打ちが無い）', async ({ page }) => {
     await openChoice(page);
-    const original = await page.locator('.hub-tools .hand > li').count();
-    for (const count of [original + 1, original - 1, 5, 9]) {
-      // 画面が札ごとに付ける置き場所（始まりの列・段の端）を、枚数を変えて付け直す。割り方はここで独立に出す
-      await page.evaluate(({ count, plans }) => {
-        const hand = document.querySelector<HTMLElement>('.hub-tools .hand');
+    const runCount = await page.locator('.hub-tools .table-zone[data-zone="run"] .hand > li').count();
+    expect(runCount).toBeGreaterThan(1);
+    for (const count of [runCount + 1, runCount - 1, 5, 9]) {
+      await page.evaluate((n) => {
+        const hand = document.querySelector<HTMLElement>('.hub-tools .table-zone[data-zone="run"] .hand');
         if (hand === null) throw new Error('札の並びが無い');
-        while (hand.children.length > count) hand.lastElementChild?.remove();
-        while (hand.children.length < count) hand.append(hand.lastElementChild!.cloneNode(true));
-        const items = [...hand.children] as HTMLElement[];
-        for (const li of items) {
-          li.removeAttribute('data-row-edge');
-          for (const max of [2, 3, 4]) li.style.removeProperty(`--hand-start-${String(max)}`);
-        }
-        for (const { max, rows } of plans) {
-          let i = 0;
-          for (const size of rows) {
-            items[i]!.style.setProperty(`--hand-start-${String(max)}`, String(max - size + 1));
-            if (max === 4 && size > 1) {
-              items[i]!.setAttribute('data-row-edge', 'start');
-              items[i + size - 1]!.setAttribute('data-row-edge', 'end');
-            }
-            i += size;
-          }
-        }
-      }, { count, plans: [2, 3, 4].map((max) => ({ max, rows: expectedRows(count, max) })) });
-      for (const at of WIDTHS.filter((w) => [640, 1024, 1280].includes(w.width))) {
-        await page.setViewportSize({ width: at.width, height: 900 });
+        while (hand.children.length > n) hand.lastElementChild?.remove();
+        while (hand.children.length < n) hand.append(hand.lastElementChild!.cloneNode(true));
+      }, count);
+      for (const width of [640, 960, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
         await settle(page);
-        expectHand(await handMetrics(page), count, at, `${String(count)} 枚に変えた並び`);
+        const m = await handMetrics(page);
+        const run = m.zones.find((z) => z.title === '進める')!;
+        expect(run.cardWidths.length, `${String(count)} 枚に変えた`).toBe(count);
+        expect(new Set(run.cardLefts.map(Math.round)).size, `${String(count)} 枚・幅 ${String(width)}: 札は 1 列`).toBe(1);
+        expect(new Set(run.cardTops).size, `${String(count)} 枚・幅 ${String(width)}: 札は上から下へ並ぶ`).toBe(count);
+        expect(new Set(run.cardWidths).size, `${String(count)} 枚・幅 ${String(width)}: 札の幅が揃う`).toBe(1);
+        expectZonesIntact(m, `${String(count)} 枚・幅 ${String(width)}`);
+        expect(m.overflow, `${String(count)} 枚・幅 ${String(width)}: 横にはみ出さない`).toBe(0);
       }
     }
   });

@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
+index bad0772d..3191e38f 100644
+--- a/apps/landing/src/table/TableZones.tsx
++++ b/apps/landing/src/table/TableZones.tsx
+@@ -39,7 +39,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
+               {cards.map((tool, index) => {
+                 const label = presenceLabel(presence.get(tool.id) ?? 0);
+                 return (
+-                  <li key={tool.href} style={{ '--hand-index': String(first + index) } as CSSProperties}>
++                  <li key={tool.href} style={{ '--hand-index': String(index) } as CSSProperties}>
+                     <a className="card tool-card" href={`${tool.href}?room=${encodeURIComponent(code)}`} data-label={tool.pip}>
+                       <ToolMark kind={tool.mark} />
+                       <span className="tool-name">{tool.name}</span>

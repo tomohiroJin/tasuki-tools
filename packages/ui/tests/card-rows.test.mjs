@@ -41,6 +41,7 @@ function assertNoFixedWidth(map, where) {
 
 const POKER = read('apps/poker-web/src/index.css');
 const LANDING = read('apps/landing/src/index.css');
+const TABLE = read('apps/landing/src/table/table.css');
 const CHECKIN = read('apps/checkin-web/src/table.css');
 const SEAT_COLUMNS = 'repeat(auto-fill, minmax(6.5rem, 1fr))';
 
@@ -93,7 +94,7 @@ test('Given poker の手札 / When 規則を読む / Then 操作の面が手札�
 });
 
 test('Given landing の道具の札 / When 幅の段の外の規則を読む / Then 札は縦長の比を外した横長（絵が左・文字が右）で、置かれたマスと同じ幅（#21・#684）', () => {
-  // 横長が既定で、縦長の実物大は扇（下の @container hub-tools）だけが上書きする。40rem 未満だけでなく、扇に満たない幅のすべてで横長にする（#684）
+  // 横長が既定（#684）。縦長の実物大の扇は #739 でやめた
   const list = rules(outsideMedia(LANDING));
   const d = ruleDecls(list, '.tool-card');
   assert.equal(d.get('aspect-ratio'), 'auto');
@@ -102,46 +103,67 @@ test('Given landing の道具の札 / When 幅の段の外の規則を読む / T
   assert.equal(ruleDecls(list, '.hand li').get('container-type'), 'inline-size');
 });
 
-test('Given landing の道具の札 / When 札の幅が 16rem に満たない（文字を大きくした 320px など）/ Then 絵を上に回して文字の列に全幅を渡す（#21）', () => {
-  const list = rules(mediaBlocks(LANDING, '@container (width < 16rem)'));
+test('Given landing の道具の札 / When 札の幅が 18rem に満たない（文字を大きくした 320px など）/ Then 絵を上に回して文字の列に全幅を渡す（#21）', () => {
+  const list = rules(mediaBlocks(LANDING, '@container (width < 18rem)'));
   assert.equal(ruleDecls(list, '.tool-card').get('grid-template-columns'), 'minmax(0, 1fr)');
   assert.equal(ruleDecls(list, '.tool-mark').get('grid-row'), 'auto');
   assert.equal(ruleDecls(list, '.tool-name, .tool-summary').get('grid-column'), '1');
 });
 
-test('Given landing の道具の札の並び / When 幅の段の規則を読む / Then 格子は 1・2・3 列で、札は段の割り方から渡された列に 2 本ぶんで置く（#684）', () => {
-  // 段の割り方（短い段を中央へ寄せる始まりの列）は `apps/landing/src/hand-rows.ts` が決め、CSS は `--hand-start-N` を受け取るだけ
-  assert.equal(ruleDecls(rules(outsideMedia(LANDING)), '.hand').get('grid-template-columns'), 'minmax(0, 1fr)');
-  const two = rules(mediaBlock(LANDING, '@media (width >= 40rem)'));
-  assert.equal(ruleDecls(two, '.hand').get('grid-template-columns'), 'repeat(4, minmax(0, 1fr))');
-  assert.equal(ruleDecls(two, '.hand li').get('grid-column'), 'var(--hand-start-2, auto) / span 2');
-  const three = rules(mediaBlock(LANDING, '@media (width >= 64rem)'));
-  assert.equal(ruleDecls(three, '.hand').get('grid-template-columns'), 'repeat(6, minmax(0, 1fr))');
-  assert.equal(ruleDecls(three, '.hand li').get('grid-column'), 'var(--hand-start-3, auto) / span 2');
+test('Given landing の道具の札 / When 40rem 以上の幅の段で札の幅が 18.5rem に満たない（区画が半分の幅の 640〜722px）/ Then 同じく絵を上に回す（横長のままだと一行説明が折れる・#270）', () => {
+  // 絵が 3.6rem に戻る 40rem 以上では、一行説明と名前が 1 行に収まる最小の札の幅は 18.5rem。16rem のままだと 16〜18.3rem の札が横長で字が折れる
+  const wide = mediaBlocks(LANDING, '@media (width >= 40rem)');
+  const list = rules(mediaBlocks(wide, '@container (width < 18.5rem)'));
+  assert.equal(ruleDecls(list, '.tool-card').get('grid-template-columns'), 'minmax(0, 1fr)');
+  assert.equal(ruleDecls(list, '.tool-mark').get('grid-row'), 'auto');
+  assert.equal(ruleDecls(list, '.tool-name, .tool-summary').get('grid-column'), '1');
+  assert.doesNotMatch(LANDING, /@container \(width < 16rem\)/);
 });
 
-test('Given landing の道具の札の扇 / When 札の列の箱が 64.5rem 以上の規則を読む / Then 実物大（15rem・5 / 7）の札を 4 列に置き、段の両端だけを逆向きに傾ける（#684）', () => {
-  const fan = rules(mediaBlock(LANDING, '@container hub-tools (width >= 64.5rem)'));
-  // 扇に切り替える箱の幅（64.5rem）は「15rem × 4 + 間 × 3」。間のトークンを変えると、並びが箱より広くなってはみ出す
-  const gapRem = Number(/--space-5:\s*([0-9.]+)rem/.exec(read('packages/ui/src/tokens/shape.css'))?.[1]);
-  assert.equal(15 * 4 + gapRem * 3, 64.5, '扇の境目が、札 4 枚と間 3 つの幅と合っている');
-  // 札 1 枚 = 列 2 本 + 間 1 つ = 15rem。15rem を割ると名前と一行説明が折り返す
-  assert.equal(ruleDecls(fan, '.hand').get('grid-template-columns'), 'repeat(8, calc((15rem - var(--space-5)) / 2))');
-  assert.equal(ruleDecls(fan, '.hand').get('gap'), 'var(--space-5)');
-  const li = ruleDecls(fan, '.hand li');
-  assert.equal(li.get('grid-column'), 'var(--hand-start-4, auto) / span 2');
-  // 縦長の札は自分の幅で並びを変えない（上の 16rem の規則に当てない）
-  assert.equal(li.get('container-type'), 'normal');
-  assert.equal(ruleDecls(fan, '.tool-card').get('aspect-ratio'), '5 / 7');
-  assert.equal(ruleDecls(fan, ".hand li[data-row-edge='start'] .tool-card").get('transform'), 'rotate(-4deg)');
-  assert.equal(ruleDecls(fan, ".hand li[data-row-edge='end'] .tool-card").get('transform'), 'rotate(4deg)');
-  // 並びの最初と最後（段をまたいで離れた 2 枚）を傾ける決め打ちを置かない
+test('Given landing の道具の札の並び / When 札の列の規則を読む / Then 区画の中の札は 1 列で、札の列を増やす規則（@container table-zone の 2 列・3 列）は置かない（#684・#739）', () => {
+  // 区画は 40rem 以上で 2 つの段に流れる（table.css）ので、区画の中身が 2 列の最小（18.5rem × 2 + 間 = 37.75rem）に届く幅が無い。使われない規則は残さない
+  assert.equal(ruleDecls(rules(outsideMedia(LANDING)), '.hand').get('grid-template-columns'), 'minmax(0, 1fr)');
+  assert.doesNotMatch(LANDING, /@container table-zone/);
+  assert.doesNotMatch(LANDING, /--hand-start/);
+  // 札の列の数は幅の段（@media）でも決めない
+  for (const head of ['@media (width >= 40rem)']) {
+    assert.doesNotMatch(mediaBlocks(LANDING, head), /\.hand\b/, `${head} は札の列を決めない`);
+  }
+});
+
+test('Given landing の区画 / When 規則を読む / Then .table-zone は container: table-zone / inline-size を名乗り、区画の並びは 1 列が既定・40rem 以上で 2 つの段・64rem 以上で 2 × 2 の格子（#739）', () => {
+  const zone = ruleDecls(rules(outsideMedia(TABLE)), '.table-zone');
+  assert.equal(zone.get('container'), 'table-zone / inline-size');
+  assert.equal(zone.get('flex-direction'), 'column');
+  assert.equal(zone.get('gap'), 'var(--space-3)');
+  const zones = ruleDecls(rules(outsideMedia(TABLE)), '.table-zones');
+  assert.equal(zones.get('flex-direction'), 'column');
+  assert.equal(zones.has('grid-template-columns'), false);
+  assert.equal(zones.has('columns'), false);
+  // 40rem 以上: 2 つの段に流し、区画は段をまたがない。段の高さは釣り合う（格子だと段の高い方に行が揃い、640px で 850px を越える）
+  const mid = rules(mediaBlocks(TABLE, '@media (width >= 40rem)'));
+  assert.equal(ruleDecls(mid, '.table-zones').get('display'), 'block');
+  // 段の最小の幅は rem で持つ（文字を大きくすると rem が伸び、段が足りなければ 1 つの段になる）。`columns: 2` だけだと文字 200% の 640px で段が 8rem になる
+  assert.equal(ruleDecls(mid, '.table-zones').get('columns'), '2 15rem');
+  assert.equal(ruleDecls(mid, '.table-zones').get('column-gap'), 'var(--space-5)');
+  assert.equal(ruleDecls(mid, '.table-zone').get('break-inside'), 'avoid');
+  // 64rem 以上: 2 × 2 の格子（段の指定は外す）
+  const wide = rules(mediaBlocks(TABLE, '@media (width >= 64rem)'));
+  assert.equal(ruleDecls(wide, '.table-zones').get('display'), 'grid');
+  assert.equal(ruleDecls(wide, '.table-zones').get('columns'), 'auto');
+  // 1 列の幅は 24rem 以上（足りなければ 1 列）・半分を下限に含めるので 3 列にならない
+  assert.equal(ruleDecls(wide, '.table-zones').get('grid-template-columns'), 'repeat(auto-fit, minmax(max(24rem, calc((100% - var(--space-5)) / 2)), 1fr))');
+  assert.equal(ruleDecls(wide, '.table-zone').get('margin-block-end'), '0');
+});
+
+test('Given landing の CSS / When 扇の規則を探す / Then 扇の箱・段の端の印・実物大の札の傾きは無い（区画に分けたのでやめた・#739）', () => {
+  assert.doesNotMatch(LANDING, /@container hub-tools/);
+  assert.doesNotMatch(LANDING, /data-row-edge/);
+  // 配る演出（@keyframes deal）の rotate(6deg) は残る。扇の傾き（±4deg）だけが無い
+  assert.doesNotMatch(LANDING, /rotate\(-?4deg\)/);
+  assert.doesNotMatch(LANDING, /--hand-start-4/);
+  // 並びの最初と最後（段をまたいで離れた 2 枚）を傾ける決め打ちも置かない
   assert.doesNotMatch(LANDING, /\.hand li:(first|last|nth)-child/);
-  // 扇の規則は、同じ詳細度の 3 列の規則（64rem 以上の幅の段）より後ろに置く。前に置くと負けて、広い幅でも 3 列のままになる
-  // 2 列（40rem 以上）の規則も同じ詳細度なので、どの幅の段よりも後ろにあることを見る
-  assert.ok(LANDING.indexOf('@container hub-tools (width >= 64.5rem)') > LANDING.lastIndexOf('@media (width >='), '扇の規則が、どの幅の段より後ろにある');
-  // 扇を測る箱は 64rem 以上でだけ名乗る（それより狭い幅では扇の規則が効かない）
-  assert.equal(ruleDecls(rules(mediaBlock(LANDING, '@media (width >= 64rem)')), '.hub-tools').get('container'), 'hub-tools / inline-size');
 });
 
 test('Given landing の札の下 / When 規則を読む / Then 参加者と招待は 40rem 以上で 2 列に並んで高さが揃い、合言葉はその下の全幅に置く（#673）', () => {
@@ -149,7 +171,7 @@ test('Given landing の札の下 / When 規則を読む / Then 参加者と招�
   assert.equal(base.get('grid-template-columns'), 'minmax(0, 1fr)');
   // 高さを揃える（既定の stretch）。`align-items: start` を戻すと、下に続く全幅の行の上で 2 枚の下端がずれる
   assert.equal(base.has('align-items'), false);
-  const wide = rules(mediaBlock(LANDING, '@media (width >= 40rem)'));
+  const wide = rules(mediaBlocks(LANDING, '@media (width >= 40rem)'));
   assert.equal(ruleDecls(wide, '.hub-room').get('grid-template-columns'), 'repeat(2, minmax(0, 1fr))');
   assert.equal(ruleDecls(wide, '.hub-passphrase').get('grid-column'), '1 / -1');
 });

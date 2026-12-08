@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index 00a6fa05..7cc91f9e 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -141,7 +141,7 @@ body::before {
+   grid-column: 2;
+   font-size: var(--font-size-xs);
+   line-height: var(--line-normal);
+-  color: var(--coal-soft);
++  color: var(--ivory-dim);
+ }
+ 
+ .hub-prop-presence {

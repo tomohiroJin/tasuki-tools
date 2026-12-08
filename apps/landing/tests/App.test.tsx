@@ -232,7 +232,7 @@ describe('選択画面', () => {
     expect(ids).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'vote']);
   });
 
-  it('Given 玄関の札 / When 選択画面を描く / Then 札のリンクが同じ順で並ぶ', () => {
+  it('Given 玄関の札 / When 選択画面を描く / Then 札と小道具のリンクが区画の順（始める・決める・進める・記録する）で並ぶ', () => {
     // Given（準備）: 名簿が届いている
     render(<RoomChoice
         code="朝会モブ-a1b2"
@@ -242,22 +242,23 @@ describe('選択画面', () => {
         topicTitle={null} passphraseProtected={false} onSetPassphrase={() => undefined}
       />);
 
-    // When（操作）: 札のリンクの遷移先を並びどおりに読む
+    // When（操作）: リンクの遷移先を画面の並びどおりに読む（区画の順。データの順 `TOOLS` ではない・#739）
     const hrefs = within(screen.getByRole('list', { name: 'ツール' }))
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
 
-    // Then: 公開パスの順が timer → poker → roulette → topic → agenda → checkin → track → vote
+    // Then: 公開パスの順が roulette → checkin → poker → vote → dice（小道具）→ timer → topic → agenda → track
     const room = `?room=${encodeURIComponent('朝会モブ-a1b2')}`;
     expect(hrefs).toEqual([
-      `/timer/${room}`,
-      `/poker/${room}`,
       `/roulette/${room}`,
+      `/checkin/${room}`,
+      `/poker/${room}`,
+      `/vote/${room}`,
+      `/dice/${room}`,
+      `/timer/${room}`,
       `/topic/${room}`,
       `/agenda/${room}`,
-      `/checkin/${room}`,
       `/track/${room}`,
-      `/vote/${room}`,
     ]);
   });
 

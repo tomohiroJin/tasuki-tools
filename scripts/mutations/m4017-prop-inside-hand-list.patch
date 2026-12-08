@@ -1,20 +1,20 @@
-diff --git a/apps/landing/src/screens/RoomChoice.tsx b/apps/landing/src/screens/RoomChoice.tsx
-index 151d7c4b..e73c0115 100644
---- a/apps/landing/src/screens/RoomChoice.tsx
-+++ b/apps/landing/src/screens/RoomChoice.tsx
-@@ -96,7 +96,6 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
+diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
+index cbc3c446..1c441b04 100644
+--- a/apps/landing/src/table/TableZones.tsx
++++ b/apps/landing/src/table/TableZones.tsx
+@@ -51,7 +51,6 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
+                   </li>
+                 );
+               })}
+-            </ul>
+             {props.map((tool) => {
+               const label = presenceLabel(presence.get(tool.id) ?? 0);
+               return (
+@@ -65,6 +64,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
                  </a>
-               </li>
-             ))}
--          </ul>
-           {/* 札に載せない道具（#725）。札の一覧（`.hand`）の外に置く。行き先は渡されたルームコードから作る（URL の値は使わない） */}
-           {OFF_HAND_TOOLS.map((tool) => (
-             <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
-@@ -107,6 +106,7 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
-               </span>
-             </a>
-           ))}
-+          </ul>
-           {topicTitle !== null && (
-             <p className="hub-topic">
-               <span className="hub-label">場のお題</span>
+               );
+             })}
++            </ul>
+           </li>
+         );
+       })}

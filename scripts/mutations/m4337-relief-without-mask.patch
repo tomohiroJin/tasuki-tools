@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index 0d783c79..a59a9aa9 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -29,7 +29,6 @@ body::before {
+   pointer-events: none;
+   background-color: var(--felt-sink);
+   opacity: 0.6;
+-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='r' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018' numOctaves='3' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2' lighting-color='white'%3E%3CfeDistantLight azimuth='270' elevation='55'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix type='luminanceToAlpha'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='-4' intercept='3.3'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23r)'/%3E%3C/svg%3E");
+ }
+ 
+ /* 印刷・強制カラー・コントラストを上げる設定では、起伏を描かない（紙・システムの色・読みやすさを優先する） */

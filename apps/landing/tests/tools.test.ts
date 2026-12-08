@@ -42,6 +42,7 @@ describe('TOOLS', () => {
       name: 'Quick Vote',
       summary: 'その場の問いに票を集める',
       href: '/vote/',
+      zone: 'decide',
       mark: 'ballot',
     });
     expect('recordsView' in vote).toBe(false);

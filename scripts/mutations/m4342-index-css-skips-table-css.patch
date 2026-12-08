@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -7,7 +7,6 @@
+    ============================================================ */
+
+ @import '@tasuki/ui';
+-@import './table/table.css';
+ @import './takeaway.css';
+
+ /* 余白・色・角丸は共有トークンに合わせる。寸法はこの画面の配置を定める。 */

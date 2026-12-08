@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/table/table.css b/apps/landing/src/table/table.css
+index 847b6791..a8939a2b 100644
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -118,7 +118,6 @@ body::before {
+ }
+ 
+ .table-zone {
+-  container: table-zone / inline-size;
+   display: flex;
+   flex-direction: column;
+   gap: var(--space-3);

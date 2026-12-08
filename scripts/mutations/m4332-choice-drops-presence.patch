@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/screens/RoomChoice.tsx b/apps/landing/src/screens/RoomChoice.tsx
+index b9f140e2..579f3dc2 100644
+--- a/apps/landing/src/screens/RoomChoice.tsx
++++ b/apps/landing/src/screens/RoomChoice.tsx
+@@ -83,7 +83,7 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
+       <div className="hub-workspace">
+         <section className="hub-tools felt-table" aria-labelledby="hub-tools-heading">
+           <h2 className="hub-section-title" id="hub-tools-heading">道具を選ぶ</h2>
+-          <TableZones code={code} zones={layout.zones} presence={presence} />
++          <TableZones code={code} zones={layout.zones} presence={new Map()} />
+           {topicTitle !== null && (
+             <p className="hub-topic">
+               <span className="hub-label">場のお題</span>

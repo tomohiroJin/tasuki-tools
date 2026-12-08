@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
+index 1ceb2b3d..4518ff56 100644
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -309,7 +309,7 @@
+ .hub-tools {
+   min-width: 0;
+   /* 縦だけ。左右の余白は卓の縁（.felt-table）が持つ。ここで横も 0 にすると卓の余白が負ける（#739） */
+-  padding-block: var(--space-5);
++  padding: var(--space-5) 0;
+ }
+ .hub-tools .hub-section-title {
+   text-align: center;

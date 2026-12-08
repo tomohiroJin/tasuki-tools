@@ -1,10 +1,10 @@
 diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
-index eac4051..05e88bb 100644
+index 5d95cb79..5e7319e1 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
-@@ -92,7 +92,7 @@ export const TOOLS = [
-     summary: "何に何分使ったかを記録する",
+@@ -103,7 +103,7 @@ export const TOOLS = [
      href: "/track/",
+     zone: "record",
      mark: "bars",
 -    recordsView: "saved",
 +    recordsView: "history",

@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/table/zones.ts b/apps/landing/src/table/zones.ts
+index e1c57334..fe7e07a5 100644
+--- a/apps/landing/src/table/zones.ts
++++ b/apps/landing/src/table/zones.ts
+@@ -8,7 +8,7 @@ export const ZONES = [
+   { id: 'start', title: '始める' },
+   { id: 'decide', title: '決める' },
+   { id: 'run', title: '進める' },
+-  { id: 'record', title: '記録する' },
++  { id: 'record', title: '振り返る' },
+ ] as const;
+ 
+ /** 区画の識別子。`ZONES` の `id` から導く。 */
