@@ -5,7 +5,8 @@
  * - 描画先のクラス名は `Session` の見せ方の区画が `useMiniWindow` へ渡す `timer-mini-root`
  * - 動きを減らす設定（`prefers-reduced-motion: reduce`）では、窓の中の点滅・動きを省く
  *   （土台の `base.css` の全体の抑止は長さを縮めるだけで、点滅の名前は残る）
- * - 窓は 320×200 なので、はみ出さない（`overflow: hidden`・名前は折り返さず省略）。縦の間は親の `gap` がトークンで持つ
+ * - 窓は 320×200 なので、はみ出さない（収まらなければ隠さずスクロール・名前は折り返さず省略）。縦の間は親の `gap` がトークンで持つ
+ * - 数字は窓の大きさに追従する（container query の `cqh`・`cqw`）。一時停止で字を薄くしない（`opacity` を使わない）。文字 200% は rem の query で縦積み（#768）
  *
  * @requirements #736
  */
@@ -59,10 +60,38 @@ describe("ミニ表示の窓の CSS", () => {
     expect(body).toMatch(/padding:\s*var\(--space-\d\);/);
   });
 
-  it("Given 窓の中身 / When 規則を読む / Then 縮むのは名前の段だけで、残り時間の段と操作の段は高さを保つ", () => {
+  it("Given 窓の中身 / When 規則を読む / Then 縮むのは残り時間の段だけで、札・名前・操作の段は高さを保つ", () => {
     const css = read(CSS_PATH);
-    expect(foundBody(rulesOf(css, ".timer-mini"), ".timer-mini")).toMatch(/grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)\s+auto;/);
+    expect(foundBody(rulesOf(css, ".timer-mini"), ".timer-mini")).toMatch(/grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)\s+auto\s+auto;/);
     expect(foundBody(rulesOf(css, ".timer-mini-people"), ".timer-mini-people")).toMatch(/overflow:\s*hidden;/);
+  });
+
+  it("Given 窓の描画先 / When 規則を読む / Then container query の基準にする（数字が窓の大きさに追従する）", () => {
+    const body = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-root"), ".timer-mini-root");
+    expect(body).toMatch(/container-type:\s*size;/);
+  });
+
+  it("Given 残り時間の数字 / When 規則を読む / Then 窓の高さ・幅（cqh・cqw）から導いた大きさで、固定の段（--font-size-*）にしない", () => {
+    // 実画面（2026-12-09・#768）: いまは `--font-size-xl` 固定で、窓を大きくしても 22〜25px から育たなかった
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-mini-remaining"), ".timer-mini-remaining")).toMatch(/font-size:\s*var\(--main\);/);
+    expect(foundBody(rulesOf(css, ".timer-mini"), ".timer-mini")).toMatch(/--main:\s*max\([^;]*cqh[^;]*cqw[^;]*\);/);
+  });
+
+  it("Given 一時停止・交代待ち / When 規則を読む / Then 字を薄くしない（opacity を使わない）。象牙の淡い色と点線の軌道で示す", () => {
+    const css = read(CSS_PATH);
+    expect(css).not.toMatch(/opacity:\s*0?\.\d+;/);
+    expect(foundBody(rulesOf(css, ".timer-mini-remaining[data-paused]"), ".timer-mini-remaining[data-paused]")).toMatch(/color:\s*var\(--bone-muted\);/);
+    expect(foundBody(rulesOf(css, '.timer-mini[data-state="paused"] .timer-mini-rail > span'), "一時停止の軌道")).toMatch(/repeating-linear-gradient/);
+  });
+
+  it("Given 文字を大きくした窓 / When 規則を読む / Then rem の container query で縦積みにし、窓の中をスクロールさせる（字は縮めない）", () => {
+    // 文字 100% の標準の窓（320×200・640×180）では当たらず、200% で当たる（rem は文字の大きさに連れて伸びる）
+    expect(read(CSS_PATH)).toMatch(/@container\s*\(\s*width\s*<\s*18rem\s*\)\s*or\s*\(\s*height\s*<\s*9rem\s*\)/);
+  });
+
+  it("Given 横長の窓 / When 規則を読む / Then 操作を右の列に置く", () => {
+    expect(read(CSS_PATH)).toMatch(/@container\s*\(\s*aspect-ratio\s*>\s*2\.4\s*\)/);
   });
 
   it("Given 窓の中身 / When 規則を読む / Then 縦の間は親の gap がトークンで持ち、子へ外側の縦の余白を足さない", () => {

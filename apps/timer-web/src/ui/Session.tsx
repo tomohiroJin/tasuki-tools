@@ -592,7 +592,7 @@ export function Session({
         />
       )}
       {mini.container !== null && (
-        <MiniView container={mini.container} room={room} clockOffset={clockOffset} onPause={onPause} onResume={onResume} />
+        <MiniView container={mini.container} room={room} clockOffset={clockOffset} onSkip={onSkip} onPause={onPause} onResume={onResume} />
       )}
       {switchAlertName && (
         <SwitchAlert
