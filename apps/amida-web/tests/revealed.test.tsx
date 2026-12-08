@@ -111,11 +111,25 @@ describe('開いた画面の演出', () => {
     expect(table()).toBeInTheDocument();
   });
 
-  it('Given 同じ回の後のフレーム（経過が進んだ） / When 受ける / Then 基準を取り直さず、最初の基準で終わる', () => {
+  it('Given 同じ回の後のフレーム（経過が進んだ） / When 受ける / Then 基準を取り直さず、線の遅れも最初のまま（取り直すと描いている線が先へ飛ぶ）', () => {
     renderRoom(revealedRound());
     advance(1000);
     deliver(amidaFrame(revealedRound({}, { elapsedMs: 1000 })));
-    advance(1600);
+    const moving = document.querySelectorAll<SVGPathElement>('.amida-ladder-trace--moving');
+    expect(moving[0]!.style.getPropertyValue('--amida-trace-delay')).toBe('0ms');
+    advance(1599);
+    expect(table()).not.toBeInTheDocument();
+    advance(1);
+    expect(table()).toBeInTheDocument();
+  });
+
+  it('Given 回が始まる前から開いていた画面 / When しばらく後に開いた回を受ける / Then durationMs で結果が出る（遅れない）', () => {
+    renderRoom(revealedRound({ phase: 'picking', result: undefined } as never));
+    advance(60_000);
+    deliver(amidaFrame(revealedRound()));
+    advance(2599);
+    expect(table()).not.toBeInTheDocument();
+    advance(1);
     expect(table()).toBeInTheDocument();
   });
 
