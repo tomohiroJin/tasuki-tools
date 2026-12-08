@@ -88,4 +88,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/open-form.test.tsx"],
     note: RESERVED_4480_4539 + " " + "#573 のレビュー。読み上げでは「始める」を押しても何も起きないように聞こえる。",
   },
+  {
+    id: 4525,
+    label: "長すぎる問いの欄に aria-invalid を付けない",
+    patch: "m4525-vote-web-long-question-not-invalid.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: RESERVED_4480_4539 + " " + "#573 のレビュー（差分の回）。読み上げで、どの欄を直すかが分からない。",
+  },
 ];

@@ -79,6 +79,8 @@ describe('始める形', () => {
     type(optionLabel(2), ' そば');
     expect(screen.getByText(problemQuestionLong(MAX_QUESTION_LENGTH))).toBeInTheDocument();
     expect(screen.getByText(problemOptionDuplicate(2))).toBeInTheDocument();
+    // 長すぎる問いの欄にも印が付く（#573 のレビュー: この分岐を外しても緑だった）
+    expect(screen.getByLabelText(QUESTION_LABEL)).toHaveAttribute('aria-invalid', 'true');
     submit();
     expect(onOpen).not.toHaveBeenCalled();
   });
