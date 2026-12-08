@@ -246,6 +246,7 @@ describe("ミニ表示の中身", () => {
     expect(since).not.toBeNull();
     expect(since).toHaveTextContent(DISPLAY_TEXT.overtime);
     expect(since?.closest(".ui-visually-hidden"), "読み上げ専用の箱の中にある").toBeNull();
+    expect(since, "hidden 属性で隠さない").not.toHaveAttribute("hidden");
     // 軌道（装飾）は出さず、同じ行をこの字が使う
     expect(doc.body.querySelector(".timer-mini-rail")).toBeNull();
     // 読み上げは role=timer の前置きが持つので、添え書きは読み上げから外す（重ねて読ませない）

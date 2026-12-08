@@ -123,7 +123,7 @@ describe("映す画面の CSS", () => {
     const css = read(CSS_PATH);
     expect(foundBody(rulesOf(css, ".timer-display-people"), ".timer-display-people")).toMatch(/grid-template-rows:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
     const name = foundBody(rulesOf(css, ".timer-display-person-name"), ".timer-display-person-name");
-    expect(name).toMatch(/block-size:\s*calc\(var\(--base\)\s*\*\s*2\.6\);/);
+    expect(name).toMatch(/(?<![-\w])block-size:\s*calc\(var\(--base\)\s*\*\s*2\.6\);/);
     expect(name).toMatch(/overflow:\s*hidden;/);
     expect(name).toMatch(/font-size:\s*calc\(var\(--base\)\s*\*\s*var\(--fit,\s*1\)\);/);
     expect(foundBody(rulesOf(css, ".timer-display-person"), ".timer-display-person")).toMatch(/container-type:\s*inline-size;/);
