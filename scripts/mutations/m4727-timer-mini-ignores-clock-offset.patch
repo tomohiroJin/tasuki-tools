@@ -1,9 +1,8 @@
 diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
-index 338ea89..217b48d 100644
 --- a/apps/timer-web/src/ui/components/MiniView.tsx
 +++ b/apps/timer-web/src/ui/components/MiniView.tsx
-@@ -70,7 +70,7 @@ function msToNextSecond(clock: ServerClock, now: number, clockOffset: number): n
- function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewProps) {
+@@ -80,7 +80,7 @@
+ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume }: MiniViewProps) {
    const [, setTick] = useState(0);
    const now = Date.now();
 -  const g = glanceOf(room, now, clockOffset);

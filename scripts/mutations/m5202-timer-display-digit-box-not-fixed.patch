@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -162,7 +162,7 @@
+ }
+ 
+ .timer-display-glyph[data-kind="digit"] {
+-  inline-size: 0.68em; /* Fraunces の数字でいちばん広い 0（1354/2000 em）に合わせる */
++  inline-size: auto; /* Fraunces の数字でいちばん広い 0（1354/2000 em）に合わせる */
+ }
+ 
+ .timer-display-glyph[data-kind="colon"] {

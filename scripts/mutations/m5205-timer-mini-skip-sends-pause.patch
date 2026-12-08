@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+--- a/apps/timer-web/src/ui/components/MiniView.tsx
++++ b/apps/timer-web/src/ui/components/MiniView.tsx
+@@ -162,7 +162,7 @@
+             {MINI_TEXT.pause}
+           </button>
+         )}
+-        <button type="button" className="ui-button ui-button--secondary timer-mini-button" onClick={onSkip} disabled={!running || onBreak}>
++        <button type="button" className="ui-button ui-button--secondary timer-mini-button" onClick={onPause} disabled={!running || onBreak}>
+           <SkipForward className="timer-mini-icon" aria-hidden="true" />
+           {MINI_TEXT.skip}
+         </button>

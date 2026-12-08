@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/glance-view.ts b/apps/timer-web/src/ui/glance-view.ts
+--- a/apps/timer-web/src/ui/glance-view.ts
++++ b/apps/timer-web/src/ui/glance-view.ts
+@@ -94,7 +94,7 @@
+     remainingRatio: Math.min(1, Math.max(0, ratio)),
+     urgent,
+     timeUp,
+-    urgentLabel: timeUp ? GLANCE_TEXT.timeUp : urgent ? GLANCE_TEXT.urgent : null,
++    urgentLabel: urgent ? GLANCE_TEXT.urgent : null,
+     overtimeText: state === "waiting-switch" ? formatOvertime(overtime) : null,
+   };
+ }
