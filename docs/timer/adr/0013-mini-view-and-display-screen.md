@@ -1,6 +1,6 @@
 # ADR-0013: ミニ表示と映す画面をブラウザの API で足し、窓の部品を web-kit に置く
 
-- **ステータス**: Proposed（2026-12-07。採択は人が決める）
+- **ステータス**: Accepted（2026-12-08）
 - **関連**: Issue [#736](https://github.com/tomohiroJin/tasuki-tools/issues/736) /
   設計正本 [`2026-12-07-timer-mini-and-display-design.md`](../../superpowers/specs/2026-12-07-timer-mini-and-display-design.md) /
   [`docs/adr/0038`](../../adr/0038-track-uchiwake.md) の追記（2026-11-26・#476 第 2 段）の決定 3 /

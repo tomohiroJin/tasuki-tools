@@ -4,7 +4,7 @@
 
 - **日付**: 2026-12-07・**実測時点**: `wt/736-d` の `9741b4c`（横目で見る表示の判断 `glance-view.ts` を足したコミット）
 - **Issue**: [#736](https://github.com/tomohiroJin/tasuki-tools/issues/736)（ISSUE の「実装時に決めること」1〜7 への答えが §2）
-- **関連**: [timer の ADR 0013](../../timer/adr/0013-mini-view-and-display-screen.md)（Proposed）/
+- **関連**: [timer の ADR 0013](../../timer/adr/0013-mini-view-and-display-screen.md)（Accepted）/
   [`docs/adr/0038`](../../adr/0038-track-uchiwake.md) の追記（2026-11-26・#476 第 2 段）の決定 3 /
   [`docs/adr/0015`](../../adr/0015-web-layer-structure.md) の追記（2026-11-30・#723）/
   [`docs/adr/0007`](../../adr/0007-abstraction-criteria.md)（抽象の導入基準）/
@@ -37,7 +37,7 @@
 | 4 | 非対応ブラウザの扱い | 「ミニ表示で出す」を**出さない**。代わりの道は作らない。タブの題名（`document.title`）に残り時間を出すかは、この段では決めず扱わない | うちわけ（`docs/adr/0038` の追記の決定 3）と揃える。題名は画面の外に出る情報で、名前を載せるかを別に決める必要がある |
 | 5 | 映す画面の入り方 | `/timer/?room=CODE&view=display`。うちわけと同じく**名乗った端末から開き、名簿には普通の参加者として載る**（同じ参加者が複数の接続を持てる。[参加者とルームの設計](./2026-09-06-shared-identity-and-rooms-design.md) の D14）。端末に同一性が無ければ、**自動では玄関へ送らず**、先にルームに入るよう案内し、玄関のそのルームへのリンクを出す | 新しい種類の接続を作らない（wire 不変）。玄関で名乗った後の戻り先は操作できるルームの画面で、映す画面へは戻れないので、自動で送ると映す画面に着かない |
 | 6 | 共通化の範囲 | ミニ表示の窓の部品をうちわけから `packages/web-kit` へ移す。DOM の API の部分（`mini-window.ts`）は `@tasuki/web-kit/device`、React のフック（`useMiniWindow`）は `@tasuki/web-kit/room`。うちわけの `document-pip.ts`（離れていたことの判定のための口）は track 固有なので残す | timer が 2 つ目の使い手になる（`docs/adr/0015` の追記（#723）の決定 3 の「利用者になる web アプリが 2 つ以上」）。写すと、色の写し方・窓の寿命の直しが片方にしか入らない |
-| 7 | ADR | timer の ADR（[`docs/timer/adr/0013`](../../timer/adr/0013-mini-view-and-display-screen.md)）を **Proposed** で書き、`docs/adr/0038` の追記の決定 3 を timer にも広げる。採択は人が決める | 決定 3 はうちわけについての決めで、timer に及ぶかが文書から読めない |
+| 7 | ADR | timer の ADR（[`docs/timer/adr/0013`](../../timer/adr/0013-mini-view-and-display-screen.md)）を **Proposed** で書き（2026-12-08 に Accepted）、`docs/adr/0038` の追記の決定 3 を timer にも広げる。採択は人が決める | 決定 3 はうちわけについての決めで、timer に及ぶかが文書から読めない |
 
 ## 3. 使い回す部品
 
