@@ -203,11 +203,17 @@
   overflow: hidden;
 }
 
+/* 2 人とも、見出しと名前の数文字ぶんの幅は必ず持つ（長いドライバーの名前が、次の人の名前を 0〜9px に押し潰さない。
+ * 窓 320×200 で全角 12 字のドライバーと「佐藤」で消えた。#768 のレビュー 2）。足りない分は長い方の名前が省略される */
 .timer-mini-person {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  min-width: 0;
+  min-width: 8.5rem;
+}
+
+.timer-mini-person-next {
+  min-width: 6.5rem;
 }
 
 /* 矢印は飾り（読み上げは見出しの語で足りる）。`dl` の中へ要素を置かず、疑似要素で出す */
@@ -285,7 +291,8 @@
     margin-inline-start: 0;
   }
 
-  /* 急ぎ・時間切れの間は「進行中」の字を読み上げだけに残し、札の場所を急ぎの札に譲る（名前を潰さない） */
+  /* 急ぎ（「残りわずか」。時間切れは含めない）の間は「進行中」の字を読み上げだけに残し、札の場所を急ぎの札に譲る（名前を潰さない）。
+   * 時間切れは札そのものが「時間切れ」の字なので、このまま出す */
   .timer-mini[data-urgent]:not([data-timeup]) .timer-mini-glyph {
     display: none;
   }

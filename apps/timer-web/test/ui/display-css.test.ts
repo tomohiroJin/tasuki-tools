@@ -145,14 +145,31 @@ describe("映す画面の CSS", () => {
     expect(body).not.toMatch(/position:\s*(absolute|fixed)/);
     expect(body).toMatch(/grid-area:\s*conn;/);
     expect(body).toMatch(/min-block-size:\s*1\.5em;/);
-    // 狭い幅は文が 2 行に折れるので 2 行ぶんを空けておく（出入りで札が動かない）
-    expect(read(CSS_PATH)).toMatch(/@media[^{]*orientation:\s*portrait[^{]*\{[\s\S]*?\.timer-display-connection\s*\{\s*min-block-size:\s*3em;/);
+    // 狭い幅（40rem 未満）だけは文が 2 行に折れるので 2 行ぶんを空けておく（出入りで札が動かない）。
+    // 幅のある縦長（正方形に近い窓を含む）は 1 行ぶんで足りる（空の行が画面の下を押し出さない。#768 のレビュー 2）
+    expect(read(CSS_PATH)).toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)\s*\{\s*\.timer-display-connection\s*\{\s*min-block-size:\s*3em;/);
     expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/"conn conn"/);
   });
 
-  it("Given 縦長の画面 / When 規則を読む / Then 幅でなく向き（portrait）でも縦並びに切り替える（640〜1023 の縦長で数字が縮まない）", () => {
+  it("Given 縦長の画面 / When 規則を読む / Then 幅でなく縦横比（4:5 より縦長）で縦並びに切り替える（640〜1023 の縦長で数字が縮まず、正方形に近い窓は縦に積まない）", () => {
     // 実画面（#768 のレビュー）: 639×900 の数字 176px が 640×900 で 112px に縮み、768×1024 でも画面の高さの 13% だった
-    expect(read(CSS_PATH)).toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)\s*,\s*\(\s*orientation:\s*portrait\s*\)/);
+    // 実画面（#768 のレビュー 2）: 向き（orientation: portrait）で切り替えたので、1080×1080 など正方形に近い窓まで縦に積まれ、
+    // 人の札が画面の下で切れた（1080×1080 でページの高さ 1266）
+    const css = read(CSS_PATH);
+    expect(css).toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)\s*,\s*\(\s*max-aspect-ratio:\s*4\s*\/\s*5\s*\)/);
+    expect(css).not.toMatch(/orientation:\s*portrait/);
+  });
+
+  it("Given 縦並び / When 規則を読む / Then 大きな札の上下の余白を画面の高さの 7% に詰める（帯の分の 3rem は残す。縦に積んだ札が画面に収まる）", () => {
+    // 実画面（#768 のレビュー 2）: 余白が 9vh のままだと、640×800 で空の接続の行の分だけ画面の下へ 30px はみ出した
+    expect(read(CSS_PATH)).toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)\s*,\s*\(\s*max-aspect-ratio:\s*4\s*\/\s*5\s*\)\s*\{[\s\S]*?\.timer-display-body\s*\{\s*padding-block:\s*clamp\(3rem,\s*7vh,\s*7rem\);/);
+  });
+
+  it("Given 低い画面 / When 規則を読む / Then 高さ 40rem 未満・36rem 未満で名前の字と数字を画面の高さに合わせて縮める（人の札・大きな札が切れない）", () => {
+    // 実画面（#768 のレビュー 2）: 1280×500〜600 で空の接続の行・人の札が画面の下に出た
+    const css = read(CSS_PATH);
+    expect(css).toMatch(/@media\s*\(\s*height\s*<\s*40rem\s*\)\s*\{\s*\.timer-display-person-name\s*\{\s*--base:\s*min\(24cqw,\s*7\.5vh\);/);
+    expect(css).toMatch(/@media\s*\(\s*height\s*<\s*36rem\s*\)\s*\{[\s\S]*?min\(100cqw\s*\/\s*3\.15,\s*28vh\)/);
   });
 
   it("Given 持ち時間の軌道 / When 規則を読む / Then 数字の疑似要素が --ratio で描く（数字の字の下に寄る）", () => {

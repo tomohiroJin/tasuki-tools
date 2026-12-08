@@ -22,7 +22,7 @@ import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../sup
 import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } from '../support/poker';
 import { addRouletteGuest, openRouletteTool } from '../support/roulette';
 import { createRoom as createTimerRoom, joinAsDriver } from '../support/timer';
-import { advanceClocks, openDisplayPage, startGlanceSession } from '../support/timer-glance';
+import { advanceClocks, advanceToRemaining, openDisplayPage, startGlanceSession } from '../support/timer-glance';
 import { openTopicTool, setTopic } from '../support/topic';
 import { castVote, doneBadge, fillOwnOptions, joinVoteTool, openPoll, openVoteTool, pollRegion } from '../support/vote';
 
@@ -189,7 +189,7 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expectBlocksSeparated(display, 'timer（映す画面・一時停止）', { minNodes: 6 });
     await guest.getByRole('button', { name: '再開', exact: true }).click();
     await expect(display.getByText('進行中', { exact: true })).toBeVisible();
-    await advanceClocks([page, display], 172_000);
+    await advanceToRemaining([page, display], 5);
     await expect(display.getByText('残りわずか', { exact: true })).toBeVisible();
     await expectBlocksSeparated(display, 'timer（映す画面・残りわずか）', { minNodes: 6 });
     await advanceClocks([page, display], 182_000);
