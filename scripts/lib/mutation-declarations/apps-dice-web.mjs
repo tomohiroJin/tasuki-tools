@@ -1290,4 +1290,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/log-export.test.tsx"],
     note: RESERVED_4800_4849 + " " + "#763。ログの出力のボタンの背が 36px に戻り、「持ち帰りに入れる」（44px）と揃わない。",
   },
+  {
+    id: 4803,
+    label: "ログの出力の箱を display: flex に戻す（見出しが高い箱の中央に落ちる）",
+    patch: "m4803-dice-log-export-box.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: RESERVED_4800_4849 + " " + "#763。見出し「ログ」が、知らせの行まで含む高い箱の中央に寄って、ボタンの行より下に落ちる。",
+  },
+  {
+    id: 4804,
+    label: "狭い幅でも見出しが 1 行を使わず、ボタンと同じ行に並ぶ",
+    patch: "m4804-dice-log-title-shares-row.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: RESERVED_4800_4849 + " " + "#763。狭い幅で見出しの横に「持ち帰りに入れる」だけが付いて、残りのボタンが折れる。",
+  },
 ];

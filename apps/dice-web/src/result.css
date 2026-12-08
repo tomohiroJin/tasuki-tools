@@ -208,13 +208,17 @@
 }
 
 /* ── 出力（Markdown でコピー・CSV で保存）──────────────────────── */
-/* 見出しの行（`.ui-section-head`）の中に置く。ボタンが並び、知らせと選べる欄は下の行へ全幅で落ちる */
+/* 見出しの行（`.ui-section-head`）の中に置く。外側の箱は作らず（`display: contents`）、ボタン・知らせ・選べる欄を見出しの行の直接の子として並べる。
+   外側の箱があると、見出しが「知らせの行」まで含む高い箱の中央に寄って、ボタンの行より下に落ちた（#763）。
+   ボタンは見出しと同じ行の中心で揃い、知らせと選べる欄は下の行へ全幅で落ちる。 */
 .dice-log-export {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+  display: contents;
+}
+/* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
+@media (width < 40rem) {
+  .dice-log-head > h2 {
+    flex: 1 1 100%;
+  }
 }
 .dice-log-export-status {
   flex: 1 1 100%;
