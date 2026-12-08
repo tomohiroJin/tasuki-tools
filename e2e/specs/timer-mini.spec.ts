@@ -283,11 +283,14 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
           await expect(names, `${label}: 名前が 2 つ無い`).toHaveCount(2);
           for (const [i, who] of ['ドライバー', '次の人'].entries()) {
             await expect(names.nth(i), `${label}: ${who}の名前が見えない`).toBeVisible();
-            const box = await names.nth(i).boundingBox();
-            expect(box, `${label}: ${who}の名前の箱が無い`).not.toBeNull();
+            // 見えている幅（名前の行の外へ出た分は切れて見えないので、名前の行との重なりで測る）
+            const visible = await names.nth(i).evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              const row = el.closest('.timer-mini-people')!.getBoundingClientRect();
+              return { width: Math.min(box.right, row.right) - Math.max(box.left, row.left), natural: el.scrollWidth };
+            });
             // 数文字ぶん（字は 14px 以上）。0〜9px に潰れると、省略記号だけで名前が読めない。名前が短ければ、全文が入る幅
-            const natural = await names.nth(i).evaluate((el) => el.scrollWidth);
-            expect(box!.width, `${label}: ${who}の名前の幅が狭い（${String(box!.width)}px）`).toBeGreaterThanOrEqual(Math.min(40, natural - 1));
+            expect(visible.width, `${label}: ${who}の名前の見えている幅が狭い（${String(visible.width)}px）`).toBeGreaterThanOrEqual(Math.min(40, visible.natural - 1));
           }
           // 状態の札と 2 つの操作は押し出されない
           const root = await rectOf(copy, '.timer-mini-root');

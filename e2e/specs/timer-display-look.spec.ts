@@ -364,6 +364,9 @@ interface NameMeasure {
 
 async function measureNames(page: Page): Promise<NameMeasure> {
   const layout = await layoutOf(page);
+  // 負荷が高いと、画面の大きさを変えた直後に、前の大きさのページの高さが残ることがある（1920×1080 → 390×844 で 1080）。
+  // 本当にはみ出していれば、待っても高いままなので、下の確かめは落ちる
+  await page.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight + 1, undefined, { timeout: 3000 }).catch(() => undefined);
   const rest = await page.evaluate(() => ({
     scrollHeight: document.documentElement.scrollHeight,
     innerHeight,
@@ -583,6 +586,8 @@ test.describe('映す画面は、接続の行が札に重ならず、縦長で�
 
 /** 画面の大きさを、いまのドライバーと次の人の札の下端・ページの高さ・数字の大きさで測る（1 回の評価で）。 */
 async function measureFit(page: Page): Promise<{ readonly over: number; readonly cardsBottom: number; readonly fontSize: number; readonly innerHeight: number; readonly cardTop: number }> {
+  // 負荷が高いと、画面の大きさを変えた直後に前の大きさのページの高さが残ることがある。本当にはみ出していれば待っても高いままで、下の確かめが落ちる
+  await page.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight + 1, undefined, { timeout: 3000 }).catch(() => undefined);
   return page.evaluate(() => {
     const cards = [...document.querySelectorAll('.timer-display-person')].map((el) => el.getBoundingClientRect());
     return {

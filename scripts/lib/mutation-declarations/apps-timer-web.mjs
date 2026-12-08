@@ -1825,4 +1825,20 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/display-css.test.ts"],
     note: RESERVED_5200_5269 + " " + "#768のレビュー 2。640×800 で空の接続の行の分だけ画面の下へ 30px はみ出す。",
   },
+  {
+    id: 5223,
+    label: "ミニ表示: 低い窓でドライバーの見出しの字を隠さない",
+    patch: "m5223-timer-mini-driver-label-not-hidden.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/mini-css.test.ts"],
+    note: RESERVED_5200_5269 + " " + "#768のレビュー 2。窓 320×200 で見出しを出すと、名前の行で次の人の名前が 1 字ぶんまで切れる。",
+  },
+  {
+    id: 5224,
+    label: "ミニ表示: 低い窓のドライバーの札の最小幅を外す",
+    patch: "m5224-timer-mini-low-driver-no-min-width.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/mini-css.test.ts"],
+    note: RESERVED_5200_5269 + " " + "#768のレビュー 2。低い窓で長いドライバーの名前が潰れる（最小幅の下限）。",
+  },
 ];

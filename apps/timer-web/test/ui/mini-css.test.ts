@@ -104,6 +104,16 @@ describe("ミニ表示の窓の CSS", () => {
     expect(foundBody(rulesOf(css, ".timer-mini-person-next"), ".timer-mini-person-next")).toMatch(/min-width:\s*6\.5rem;/);
   });
 
+  it("Given 低い窓（320×200） / When 規則を読む / Then ドライバーの見出しの字は読み上げだけに残し、名前に幅を回す（名前の幅が数文字ぶん取れる）", () => {
+    // 実画面（#768 のレビュー 2）: 見出しを出すと、名前の行（状態の札と同じ行）で次の人の名前が 1 字ぶんまで切れた
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-mini-person:not(.timer-mini-person-next)"), "ドライバー（低い窓）")).toMatch(/min-width:\s*4\.5rem;/);
+    const label = foundBody(rulesOf(css, ".timer-mini-person:not(.timer-mini-person-next) .timer-mini-person-label"), "ドライバーの見出し（低い窓）");
+    expect(label).toMatch(/clip-path:\s*inset\(50%\);/);
+    expect(label).toMatch(/position:\s*absolute;/);
+    expect(label).not.toMatch(/display:\s*none/);
+  });
+
   it("Given 急ぎ・時間切れの札 / When 規則を読む / Then 縁は枠線でなく影で描く（札の行の高さが変わって数字が動かない）", () => {
     const body = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-urgent"), ".timer-mini-urgent");
     expect(body).toMatch(/box-shadow:\s*inset/);
