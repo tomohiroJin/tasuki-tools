@@ -219,7 +219,9 @@ describe('結果の表の手直し', () => {
     const rows = within(table()!).getAllByRole('row').slice(1);
     expect(rows[0]).toHaveAttribute('draggable', 'true');
     fireEvent.dragStart(rows[2]!);
-    fireEvent.dragOver(rows[0]!);
+    // 実ブラウザは、dragover の既定を取り消した要素にだけ drop を起こす。jsdom の drop はそれに依らず発火するので、
+    // 取り消したこと（fireEvent が false を返す）をここで見る（#735 の敵対的レビュー B の指摘 4）
+    expect(fireEvent.dragOver(rows[0]!)).toBe(false);
     fireEvent.drop(rows[0]!);
     fireEvent.dragStart(rows[1]!);
     fireEvent.drop(rows[1]!);
