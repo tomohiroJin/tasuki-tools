@@ -110,7 +110,7 @@ describe('盤の向きと大きさ', () => {
   });
 
   it('Given 列の幅 / When 100px 未満 / Then 名前と行き先を縦書きにする（narrow）。100px 以上なら横書き', () => {
-    expect(layoutBoard({ width: 1200, height: 384, count: 30, scale: 1 }).narrow).toBe(true);
+    expect(layoutBoard({ width: 1500, height: 384, count: 30, scale: 1 }).narrow).toBe(true);
     expect(layoutBoard({ width: 1200, height: 384, count: 5, scale: 1 }).narrow).toBe(false);
   });
 
