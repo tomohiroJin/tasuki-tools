@@ -1,0 +1,22 @@
+# 変異 4490: vote-open-allows-duplicate-options
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/vote.test.ts
+#
+# #573 openPoll で、空白を落とすと同じ文になる選択肢を拒まない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4490-*.patch
+# 復元: git apply -R scripts/mutations/m4490-*.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -19,7 +19,7 @@
+ function validOptions(options: readonly string[]): boolean {
+   if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) return false;
+   if (!options.every((o) => within(o, MAX_OPTION_LENGTH))) return false;
+-  return new Set(options).size === options.length;
++  return true;
+ }
+ 
+ /**

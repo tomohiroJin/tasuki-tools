@@ -1,0 +1,22 @@
+# 変異 4491: vote-markdown-anonymous-writes-names
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/markdown.test.ts
+#
+# #573 結果の Markdown で、匿名でも写しが名前を持てば名前を書く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4491-*.patch
+# 復元: git apply -R scripts/mutations/m4491-*.patch
+diff --git a/packages/vote-core/src/markdown.ts b/packages/vote-core/src/markdown.ts
+--- a/packages/vote-core/src/markdown.ts
++++ b/packages/vote-core/src/markdown.ts
+@@ -27,7 +27,7 @@
+   const poll: PollView | null = view.poll;
+   if (poll === null || poll.status !== "closed" || poll.result === undefined) return null;
+   const { ballots, tallies } = poll.result;
+-  const named = poll.visibility === "named";
++  const named = poll.visibility === "named" || tallies.some((t) => t.names !== undefined);
+   const top = Math.max(...tallies.map((t) => t.count));
+   const rows = poll.options.map((option, i) => {
+     const count = tallies[i]?.count ?? 0;

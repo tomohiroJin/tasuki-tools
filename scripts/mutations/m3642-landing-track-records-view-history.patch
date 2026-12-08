@@ -9,5 +9,5 @@ index 5d95cb79..5e7319e1 100644
 -    recordsView: "saved",
 +    recordsView: "history",
    },
- ] as const satisfies readonly ToolSpec[];
- 
+   {
+     // 8 枚目（#573）。投票は揮発で、端末にも残さないので recordsView を持たない（設計 §2・§3 の 7）。

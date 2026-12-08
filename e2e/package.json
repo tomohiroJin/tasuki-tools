@@ -16,6 +16,7 @@
     "@tasuki/checkin-web": "workspace:*",
     "@tasuki/dice-web": "workspace:*",
     "@tasuki/track-web": "workspace:*",
+    "@tasuki/vote-web": "workspace:*",
     "@tasuki/landing": "workspace:*",
     "@tasuki/poker-web": "workspace:*",
     "@tasuki/roulette-web": "workspace:*",

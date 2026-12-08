@@ -1,0 +1,23 @@
+# 変異 4521: vote-web-options-sent-untrimmed
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/draft.test.ts
+#   - apps/vote-web/tests/open-form.test.tsx
+#
+# #573 送る形にするとき、候補の前後の空白を落とさない（設計 §4.1 は「前後の空白は落とす」）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4521-*.patch
+# 復元: git apply -R scripts/mutations/m4521-*.patch
+diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
+--- a/apps/vote-web/src/draft.ts
++++ b/apps/vote-web/src/draft.ts
+@@ -61,7 +61,7 @@
+ export function openInputOf(draft: Draft): OpenInput {
+   return {
+     question: draft.question.trim(),
+-    options: draft.options.map((option) => option.trim()),
++    options: [...draft.options],
+     multiple: draft.multiple,
+     visibility: draft.visibility,
+   };

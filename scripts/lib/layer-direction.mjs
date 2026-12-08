@@ -51,6 +51,8 @@ export const WEB_IO_FILES = new Set([
   "apps/dice-web/src/platform/download.ts",
   "apps/dice-web/src/platform/timezone.ts",
   "apps/poker-web/src/router.ts",
+  // #573: 投票の画面の遷移（`location.replace`）
+  "apps/vote-web/src/router.ts",
   "apps/roulette-web/src/router.ts",
   "apps/roulette-web/src/storage/regulars.ts",
   "apps/topic-web/src/router.ts",

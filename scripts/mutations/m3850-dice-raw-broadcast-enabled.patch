@@ -17,6 +17,6 @@ diff --git a/apps/tasuki-sync/src/adapters/ws/raw-tools.ts b/apps/tasuki-sync/sr
    track: true,
 -  dice: false,
 +  dice: true,
+   vote: false,
  } as const satisfies Record<RawToolId, boolean>;
 
- /** 生テキストを渡すメッセージ層。**パース前の文字列を渡す。** 境界の検証はメッセージ層に置き、接続層は経路とサイズだけを見る。 */

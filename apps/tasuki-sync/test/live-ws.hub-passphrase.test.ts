@@ -221,6 +221,28 @@ describe("ハブの合言葉の設定（#638）", () => {
     expect(joined.type).toBe("room.joined");
   });
 
+  // vote も上の it.each に足せない（接続の型の和が大きすぎて TS2590 になる）。dice と同じ手順を 1 本に分けて書く（#573）
+  it("Given vote の接続 / When 合言葉の設定を送る / Then INVALID_COMMAND で拒み、設定されない", async () => {
+    // Given
+    const owner = await server.connectHub("owner");
+    const created = await hubCreate(owner, "あや");
+    const conn = await server.connectVote("t");
+    conn.send({ command: "room.join", code: created.code, displayName: "あや", resumeToken: created.resumeToken } as never);
+    await conn.take((m: { type: string }) => m.type === "room.joined", "参加");
+
+    // When
+    conn.send({ command: "room.passphrase.set", passphrase: "ひみつ" } as never);
+    // Then 1
+    const reply = await conn.take((m: { type: string }) => m.type === "error", "応答");
+    expect((reply as { code?: string }).code).toBe("INVALID_COMMAND");
+
+    // Then 2（設定されていないので、合言葉なしで入れる）
+    const guest = await server.connectHub("guest");
+    guest.send({ command: "room.join", code: created.code, displayName: "いずみ" });
+    const joined = await guest.take((m) => m.type === "room.joined" || m.type === "error", "参加の応答");
+    expect(joined.type).toBe("room.joined");
+  });
+
   it("Given 後から入った参加者 / When その人が合言葉を設定する / Then 通る（役割は無く、在室者なら誰でも）", async () => {
     const owner = await server.connectHub("owner");
     const created = await hubCreate(owner, "あや");

@@ -27,9 +27,9 @@ interface ToolSpec {
   /** 置く区画（#739）。1 つの道具は 1 つの区画にだけ置く。書き忘れると型検査で落ちる。 */
   readonly zone: ZoneId;
   /** 札の中央に出る意匠 */
-  readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars";
+  readonly mark: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot";
   /**
-   * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic）は持たない。
+   * 端末に残った記録を見る画面の `?view=` の値（#671）。記録を持たない道具（poker・topic・vote）は持たない。
    * 玄関の「記録を見る」が、持つ道具の道を `TOOLS` の順に並べる。**玄関は記録を読まない**（件数も出さない）。
    * #677 から、道具の名前と公開パスは `packages/web-kit/src/room/tool-destinations.ts` にも写しがある。道は玄関だけの項目なのでここに置く。
    */
@@ -104,6 +104,18 @@ export const TOOLS = [
     zone: "record",
     mark: "bars",
     recordsView: "saved",
+  },
+  {
+    // 8 枚目（#573）。投票は揮発で、端末にも残さないので recordsView を持たない（設計 §2・§3 の 7）。
+    // 説明は 12 字（「立」が書体の base 層に無く、15 字の言い換えは 1 行に収まらなかった。計画の補遺）。
+    // 区画はその場で決める場面なので「決める」（poker・dice と同じ）。
+    id: "vote",
+    pip: "投票",
+    name: "Quick Vote",
+    summary: "その場の問いに票を集める",
+    href: "/vote/",
+    zone: "decide",
+    mark: "ballot",
   },
 ] as const satisfies readonly ToolSpec[];
 

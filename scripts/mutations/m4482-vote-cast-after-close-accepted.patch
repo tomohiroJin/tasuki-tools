@@ -1,0 +1,22 @@
+# 変異 4482: vote-cast-after-close-accepted
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/vote.test.ts
+#   - packages/vote-core/tests/projection-invariant.test.ts
+#
+# #573 締め切った後の castVote を VOTE_CLOSED で拒まずに通す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4482-*.patch
+# 復元: git apply -R scripts/mutations/m4482-*.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -74,7 +74,6 @@
+   const poll = s.poll;
+   if (poll === null) return fail("VOTE_NO_POLL");
+   if (poll.seq !== input.seq) return ok(s);
+-  if (poll.status === "closed") return fail("VOTE_CLOSED");
+   const choices = normalizeChoices(poll, input.choices);
+   if (choices === null) return fail("VOTE_INVALID_CHOICES");
+   if (sameChoices(poll.ballots.get(input.voterId), choices)) return ok(s);

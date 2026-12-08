@@ -25,7 +25,7 @@
 | B timer のミニ表示 | §4 | 変わらない |
 | C timer の映す画面 | §5 | 変わらない |
 
-- 変異の帯は 4480〜4579（`scripts/lib/mutation-declarations/reservations.mjs` の `RESERVED_4480_4579`。作業ごとの割り当ては同じ定数の文が正本）
+- 変異の帯は 4700〜4799（`scripts/lib/mutation-declarations/reservations.mjs` の `RESERVED_4700_4799`。初めの 4480〜4579 は #573・#735 と重なったので付け替えた。作業ごとの割り当ては同じ定数の文が正本）
 
 ## 2. 「実装時に決めること」への答え（まとめ役の決め）
 
@@ -103,7 +103,7 @@
   **ミニ表示の E2E は、この変更では置いていない**（WebKit には Document Picture-in-Picture が無く、Chromium だけの試験になる。置くかは後で決める）。
   いまは単体（`MiniView.test.tsx`・`App.mini.test.tsx`。窓は偽物で置き換える）で守り、実際の窓はまとめ役が実画面で一度確かめた
   （ヘッドレスの Chromium で窓を開き、窓の中の一時停止・再開が別の参加者に届くこと。#736 の PR の「確かめたこと」）。試験として繰り返しては流れない
-- **変異**: 帯 4480〜4579（§1）。作業ごとの割り当ては `RESERVED_4480_4579` の文に従う
+- **変異**: 帯 4700〜4799（§1）。作業ごとの割り当ては `RESERVED_4700_4799` の文に従う
 - **実画面**: ミニ表示の窓と映す画面を撮り、色だけに頼らない札と、動きを減らす設定での見え方を確かめる（`docs/guides/procedures/live-check.md`）
 
 ## 9. Constitution Check

@@ -1,0 +1,22 @@
+# 変異 4518: vote-web-top-mark-on-zero
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-view.test.ts
+#   - apps/vote-web/tests/result-panel.test.tsx
+#
+# #573 最多の印の判定から「0 票には付けない」を外す。0 票で開票すると、全部の候補に「最多」が付く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4518-*.patch
+# 復元: git apply -R scripts/mutations/m4518-*.patch
+diff --git a/apps/vote-web/src/vote-view.ts b/apps/vote-web/src/vote-view.ts
+--- a/apps/vote-web/src/vote-view.ts
++++ b/apps/vote-web/src/vote-view.ts
+@@ -21,7 +21,6 @@
+ /** 最多の候補の添字（候補の順）。同数は全部。0 票には付けない */
+ export function topIndexes(tallies: readonly Pick<TallyView, 'count'>[]): number[] {
+   const max = Math.max(0, ...tallies.map((t) => t.count));
+-  if (max === 0) return [];
+   return tallies.flatMap((t, i) => (t.count === max ? [i] : []));
+ }
+

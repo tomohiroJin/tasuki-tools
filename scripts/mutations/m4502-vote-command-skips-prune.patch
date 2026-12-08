@@ -1,0 +1,22 @@
+# 変異 4502: vote-command-skips-prune
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#
+# #573。コマンドの前に prune を呼ばない。名簿の配信より先に締め切りが届くと、去った人の票が結果に数えられる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4502-*.patch
+# 復元: git apply -R scripts/mutations/m4502-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
+--- a/apps/tasuki-sync/src/application/vote-handlers.ts
++++ b/apps/tasuki-sync/src/application/vote-handlers.ts
+@@ -71,7 +71,7 @@
+       return;
+     }
+     const base = votes.get(room.code) ?? INITIAL_VOTE_STATE;
+-    const state = prune(base, idsOf(room));
++    const state = base;
+ 
+     const result: Result<VoteState, VoteError> =
+       cmd.command === "vote.open"

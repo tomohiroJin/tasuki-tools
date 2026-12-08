@@ -18,7 +18,7 @@ import {
   RESERVED_3180_3209,
   RESERVED_3250_3269,
   RESERVED_3252_3269,
-  RESERVED_4480_4579,
+  RESERVED_4700_4799,
 } from "./reservations.mjs";
 
 const RESERVED_3800_3829 =
@@ -772,11 +772,11 @@ export const PKG_MUTATIONS = [
     note: RESERVED_3252_3269 + " " + "#476 第 2 段 D の 2 回目のレビューの直し。閉じてすぐ出すと、新しい窓が空になる。#736 で `packages/web-kit` へ移した（番号はそのまま）。",
   },
   {
-    id: 4480,
+    id: 4700,
     label: "ミニ表示の窓の描画先が、道具の渡したクラス名（rootClassName）を使わず、移す前の決め打ちのまま",
-    patch: "m4480-web-kit-mini-root-class-ignored.patch",
+    patch: "m4700-web-kit-mini-root-class-ignored.patch",
     pkg: "packages/web-kit",
     tests: ["tests/use-mini-window.test.tsx"],
-    note: RESERVED_4480_4579 + " " + "#736。うちわけ以外の道具（timer）の CSS が窓の中に効かない。",
+    note: RESERVED_4700_4799 + " " + "#736。うちわけ以外の道具（timer）の CSS が窓の中に効かない。",
   },
 ];

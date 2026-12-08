@@ -18,7 +18,7 @@ import {
   RESERVED_4230_4319,
   RESERVED_3250_3269,
   RESERVED_3252_3269,
-  RESERVED_4480_4579,
+  RESERVED_4700_4799,
 } from "./reservations.mjs";
 
 const RESERVED_3520_3539 =
@@ -1018,11 +1018,11 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4380_4439 + " " + "#738 の直し。映す画面は「押せる部品を置かない」画面（`a[href]` が 0 件）。CSS で隠すだけではリンクが DOM に残り、既存の E2E が赤になる。",
   },
   {
-    id: 4481,
+    id: 4701,
     label: "うちわけがミニ表示の窓へ渡す描画先のクラス名が、index.css の .track-mini-root と合わない",
-    patch: "m4481-track-mini-root-class-mismatch.patch",
+    patch: "m4701-track-mini-root-class-mismatch.patch",
     pkg: "apps/track-web",
     tests: ["tests/track-display.test.tsx"],
-    note: RESERVED_4480_4579 + " " + "#736。窓の部品を web-kit へ移し、クラス名を道具が渡す形にした。合わないと窓の中の並び・大きさが整わない。",
+    note: RESERVED_4700_4799 + " " + "#736。窓の部品を web-kit へ移し、クラス名を道具が渡す形にした。合わないと窓の中の並び・大きさが整わない。",
   },
 ];

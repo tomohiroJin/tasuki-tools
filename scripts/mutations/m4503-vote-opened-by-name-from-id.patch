@@ -1,0 +1,23 @@
+# 変異 4503: vote-opened-by-name-from-id
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#   - apps/tasuki-sync/test/live-ws.vote.test.ts
+#
+# #573。始めた人の名前を名簿の表示名でなく参加者 ID から取る。「◯◯さんの問い」に ID が出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4503-*.patch
+# 復元: git apply -R scripts/mutations/m4503-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
+--- a/apps/tasuki-sync/src/application/vote-handlers.ts
++++ b/apps/tasuki-sync/src/application/vote-handlers.ts
+@@ -80,7 +80,7 @@
+             options: cmd.options,
+             multiple: cmd.multiple,
+             visibility: cmd.visibility,
+-            openedByName: me.displayName,
++            openedByName: me.id,
+           })
+         : cmd.command === "vote.cast"
+           ? castVote(state, { seq: cmd.seq, voterId: me.id, choices: cmd.choices })

@@ -27,6 +27,7 @@ import { InMemoryAgendaStore } from "../src/adapters/in-memory-agenda-store.js";
 import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
 import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
 import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
+import { InMemoryVoteStore } from "../src/adapters/in-memory-vote-store.js";
 import { InMemoryRouletteStore } from "../src/adapters/in-memory-roulette-store.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
@@ -102,6 +103,7 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
       dices: new InMemoryDiceStore(),
+      votes: new InMemoryVoteStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
@@ -311,6 +313,7 @@ describe("ソロ以外は挙動が変わらない（Issue #79）", () => {
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
       dices: new InMemoryDiceStore(),
+      votes: new InMemoryVoteStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },

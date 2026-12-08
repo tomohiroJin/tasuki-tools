@@ -1,0 +1,22 @@
+# 変異 4509: vote-roster-change-publishes-only-on-prune
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#
+# #573。名簿の変化で、票が落ちたときだけ配る。人が投票の道具へ入った・ハブへ移った・改名したことが、ほかの人の在席の一覧に出ない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4509-*.patch
+# 復元: git apply -R scripts/mutations/m4509-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
+--- a/apps/tasuki-sync/src/application/vote-handlers.ts
++++ b/apps/tasuki-sync/src/application/vote-handlers.ts
+@@ -119,7 +119,7 @@
+       const next = prune(state, idsOf(room));
+       if (next !== state) votes.put(roomCode, next);
+       // 在席の一覧と名前は名簿から導くので、状態が同じでも画面は変わる（checkin と同じ）
+-      broadcaster.publish(roomCode);
++      if (next !== state) broadcaster.publish(roomCode);
+     },
+   };
+ }

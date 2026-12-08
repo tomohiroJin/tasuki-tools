@@ -17,5 +17,5 @@ diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync
      checkins.delete(roomCode);
 -    tracks.remove(roomCode);
      dices.delete(roomCode);
+     votes.delete(roomCode);
    };
- }

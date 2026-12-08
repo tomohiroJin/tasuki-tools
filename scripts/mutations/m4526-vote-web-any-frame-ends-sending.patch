@@ -1,0 +1,22 @@
+# 変異 4526: vote-web-any-frame-ends-sending
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-room.test.tsx
+#
+# #573 の /code-review。どの vote フレームでも「送信中」を下ろす。名簿の変化や他の人の操作で届いたフレームで、返事の前に押し直せる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4526-*.patch
+# 復元: git apply -R scripts/mutations/m4526-*.patch
+diff --git a/apps/vote-web/src/hooks/use-vote-sync.ts b/apps/vote-web/src/hooks/use-vote-sync.ts
+--- a/apps/vote-web/src/hooks/use-vote-sync.ts
++++ b/apps/vote-web/src/hooks/use-vote-sync.ts
+@@ -96,7 +96,7 @@
+           pollRef.current = msg.state.poll;
+           // 名簿の変化・他の人の操作でも届くので、自分のコマンドの結果を映したときだけ返事とみなす（#573 の /code-review）。
+           // 失敗の表示も、自分の次の操作が通ったときだけ下ろす（他の人の操作で届いた分では下ろさない）
+-          if (pendingRef.current !== null && isReplyTo(pendingRef.current, msg.state.poll)) {
++          if (pendingRef.current !== null) {
+             handlers.clearError();
+             pendingRef.current = null;
+             setSending(false);

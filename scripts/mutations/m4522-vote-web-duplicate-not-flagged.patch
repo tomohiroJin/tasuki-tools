@@ -1,0 +1,22 @@
+# 変異 4522: vote-web-duplicate-not-flagged
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/draft.test.ts
+#   - apps/vote-web/tests/open-form.test.tsx
+#
+# #573 下書きの問題から、同じ候補の重複を外す。画面で先に示さず、送ってからサーバーに VOTE_INVALID_OPTIONS で拒まれる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4522-*.patch
+# 復元: git apply -R scripts/mutations/m4522-*.patch
+diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
+--- a/apps/vote-web/src/draft.ts
++++ b/apps/vote-web/src/draft.ts
+@@ -46,7 +46,6 @@
+       return;
+     }
+     if (option.length > MAX_OPTION_LENGTH) problems.push({ kind: 'option-long', index });
+-    else if (seen.has(option)) problems.push({ kind: 'option-duplicate', index });
+     seen.add(option);
+   });
+   return problems;
