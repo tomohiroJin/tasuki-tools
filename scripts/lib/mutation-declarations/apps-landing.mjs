@@ -20,6 +20,7 @@ import {
   RESERVED_2000_2049,
   RESERVED_4480_4539,
   RESERVED_4540_4699,
+  RESERVED_4800_4849,
 } from "./reservations.mjs";
 
 const RESERVED_1780_1799 =
@@ -1334,5 +1335,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/site/guide.test.tsx"],
     note: RESERVED_4540_4699 + " " + "#735。使い方のページの Amida の節が、文の無いまま（または黙って）消える。",
+  },
+  {
+    id: 4800,
+    label: "「記録を見る」の一覧を流れの外へ浮かせる（position: absolute を足す）",
+    patch: "m4800-records-list-floats.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub-records-css.test.ts"],
+    note: RESERVED_4800_4849 + " " + "#763。開いた一覧が下のフッターのリンクを覆って、場所が被る。",
   },
 ];

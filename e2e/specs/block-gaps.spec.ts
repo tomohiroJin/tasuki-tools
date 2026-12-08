@@ -16,6 +16,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectBlocksSeparated as scanOnce, settleAnimations, type BlockScanOptions } from '../support/block-gaps';
 import { openAgendaTool } from '../support/agenda';
+import { expectRecordsNotOverlapping } from '../support/records-overlap';
 import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../support/checkin';
 import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } from '../support/poker';
 import { addRouletteGuest, openRouletteTool } from '../support/roulette';
@@ -41,6 +42,30 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await page.getByRole('button', { name: 'ルームを作る' }).click();
     await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
     await expectBlocksSeparated(page, '玄関（道具選び）');
+  });
+
+  test('Given 玄関の「記録を見る」（名乗る前・ルームの選択画面・開いた一覧） / When 幅 320〜1280 と文字 200% で開く / Then ボタンも開いた一覧も、フッターなどほかの要素と重ならず、画面の横幅に収まる（#763）', async ({ page }) => {
+    test.setTimeout(150_000);
+    const widths = [320, 390, 640, 768, 1024, 1280] as const;
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'ルームを作る' })).toBeVisible();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await expectRecordsNotOverlapping(page, `玄関（名乗る前）${String(width)}px`);
+    }
+    await page.getByLabel('あなたの名前').fill('block-records');
+    await page.getByRole('button', { name: 'ルームを作る' }).click();
+    await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await expectRecordsNotOverlapping(page, `玄関（道具選び）${String(width)}px`);
+    }
+    for (const [label, width] of [['道具選び', 390], ['道具選び', 1280]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await expectRecordsNotOverlapping(page, `玄関（${label}）${String(width)}px・文字 200%`);
+      await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    }
   });
 
   test('@webkit Given 招待の URL で開いた玄関（参加を名乗る） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, openPeer }) => {

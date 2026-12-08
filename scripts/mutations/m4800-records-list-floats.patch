@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -501,6 +501,7 @@ .hub-records {
+   max-width: 100%;
+ }
+ .hub-records-list {
++  position: absolute;
+   display: flex;
+   flex-direction: column;
+   align-items: stretch;

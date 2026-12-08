@@ -491,31 +491,28 @@
   margin: 0;
 }
 /* 「記録を見る」を押すと開く、道具ごとの道（#671）。
-   道の一覧は流れの外（ボタンの下に浮かせる）に置く。開いてもボタン自身が動かない（中央寄せの画面でも横・上下にずれない）。
-   既定はボタンの中央に揃え、右寄せの `.hub-foot` ではボタンの右端に揃える。狭い幅でも画面からはみ出さない幅に収める。 */
+   一覧は流れの中（ボタンの下）に置く。浮かせると、下のフッターのリンクを覆って場所が被った（#763）。
+   開くと下のもの（フッター）が下へ押される。ボタンは上に居るので動かない。
+   既定はボタンを中央に、右寄せの `.hub-foot` ではボタンも一覧も右端に揃える。狭い幅でも画面からはみ出さない幅に収める。 */
 .hub-records {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
 }
 .hub-records-list {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-1);
   width: max-content;
-  max-width: calc(100vw - 2rem);
+  max-width: 100%;
   margin: var(--space-1) 0 0;
   padding: var(--space-2);
   list-style: none;
 }
-.hub-foot .hub-records-list {
-  left: auto;
-  right: 0;
-  transform: none;
+.hub-foot .hub-records {
+  align-items: flex-end;
 }
 
 /* ---------- 選択画面の幅ごとの並び ---------- */
