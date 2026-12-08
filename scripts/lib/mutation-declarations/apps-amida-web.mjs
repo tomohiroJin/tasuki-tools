@@ -121,7 +121,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4682,
-    label: "演出の時計で、終わりの手前で鳴ったタイマーを待ち直さない（効果の依存から now を外す）",
+    label: "演出の時計で、終わりの手前で鳴ったタイマーを待ち直さない（効果の依存から tick を外す）",
     patch: "m4682-amida-web-reveal-timer-no-rearm.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
