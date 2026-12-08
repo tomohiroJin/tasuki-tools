@@ -1601,7 +1601,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4565,
-    label: "ミニ表示の窓を、見せ方の区画のボタン（ルームのタブの中）で持つ",
+    label: "ミニ表示の窓を、見せ方の区画（「セッション」タブの中）で持ち、中身もそこで描く（修正前の形）",
     patch: "m4565-timer-mini-window-owned-in-tab.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/MiniView.test.tsx"],

@@ -1,14 +1,44 @@
-diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
-index 0b17397..c7909e7 100644
---- a/apps/timer-web/src/ui/components/MiniView.tsx
-+++ b/apps/timer-web/src/ui/components/MiniView.tsx
-@@ -48,7 +48,8 @@ export function useTimerMiniWindow(): MiniWindow {
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+index 74d4cb3..c994794 100644
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -205,7 +205,6 @@ export function Session({
+   // SwitchAlert の描画にのみ使う（アニメ抑制）。
+   const reducedMotion = usePrefersReducedMotion();
+   // ミニ表示の窓（#736）。タブの外のこの階層で持つ（選ばれていないタブの中身は外れるので、タブの中で持つとタブを替えただけで閉じる）
+-  const mini = useTimerMiniWindow();
+   // 個人通知設定をライブ購読する。NotifySettings での保存（同一タブ）と別タブの
+   // storage 変更の両方で即時反映され、セッション中の ON/OFF・音変更が次の交代に効く。
+   const notifyPrefs = useNotifyPreferences();
+@@ -440,7 +439,7 @@ export function Session({
+ 
+       {/* 見せ方（映す画面・ミニ表示・#736）。計器の後、終える区画の前。ここに置くのはボタンだけで、窓はタブの外（下）で描く */}
+       <ViewOptions roomCode={room.code}>
+-        <MiniViewButton mini={mini} />
++        <InTabMini room={room} clockOffset={clockOffset} onPause={onPause} onResume={onResume} />
+       </ViewOptions>
+ 
+       {/* 終了系3操作の隔離ゾーン（完成/中断/リセット・確認つき・FR-018/019/044）。
+@@ -591,9 +590,6 @@ export function Session({
+           }
+         />
+       )}
+-      {mini.container !== null && (
+-        <MiniView container={mini.container} room={room} clockOffset={clockOffset} onPause={onPause} onResume={onResume} />
+-      )}
+       {switchAlertName && (
+         <SwitchAlert
+           driverName={switchAlertName}
+@@ -605,3 +601,12 @@ export function Session({
+   );
  }
  
- /** 見せ方の区画に置く「ミニ表示で出す／閉じる」。非対応のブラウザでは何も描かない。窓の中身は `MiniView` をタブの外で描く。 */
--export function MiniViewButton({ mini }: { readonly mini: MiniWindow }) {
-+export function MiniViewButton(_props: { readonly mini: MiniWindow }) {
++function InTabMini(props: Omit<React.ComponentProps<typeof MiniView>, "container">) {
 +  const mini = useTimerMiniWindow();
-   if (!mini.supported) return null;
-   const open = mini.container !== null;
-   return (
++  return (
++    <>
++      <MiniViewButton mini={mini} />
++      {mini.container !== null && <MiniView container={mini.container} {...props} />}
++    </>
++  );
++}
