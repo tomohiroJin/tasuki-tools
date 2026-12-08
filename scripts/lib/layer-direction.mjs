@@ -76,12 +76,11 @@ export const WEB_IO_FILES = new Set([
   "apps/roulette-web/src/storage/recent.ts",
   "apps/roulette-web/src/storage/records.ts",
   // #723 のレビュー: ブラウザの大域（`window`・`document`・`localStorage`・`indexedDB`・`Notification`）に本文で触れているのに、
-  // 宣言に無く純粋判断として数えられていた 7 本
+  // 宣言に無く純粋判断として数えられていた 7 本（うち track の `platform/mini-window.ts` は #736 で `@tasuki/web-kit/device` へ移した）
   "apps/landing/src/hub/navigate.ts",
   "apps/landing/src/hub/recent-room-names-store.ts",
   "apps/track-web/src/platform/document-pip.ts",
   "apps/track-web/src/platform/download.ts",
-  "apps/track-web/src/platform/mini-window.ts",
   "apps/track-web/src/platform/notify.ts",
   "apps/track-web/src/storage/saved-store.ts",
   // 同じ調べで見つけた、端末の時間帯を読む 1 本（`new Date().getTimezoneOffset()`。同じ中身の track-web の `platform/timezone.ts` は上にある）

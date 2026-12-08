@@ -8,22 +8,49 @@
  * ルームと無関係に見られるもので（`Setup` が持っていた性質）、順序を逆にすると
  * ルームへ入ってしまい履歴へ着けない。戻り先は開いた元 —— 玄関から来たなら `/`、
  * 選択画面から来たなら `/?room=CODE` —— を URL 自身が運ぶ。
+ *
+ * **`?room=CODE&view=display` は映す画面**（会議室の画面に映す読むだけの画面・#736）。
+ * ルームのコードが無ければ行き先が無いので、ほかと同じく玄関へ送る。
  */
 import { DEPARTURE_PARAM, RETURN_PARAM, roomHubPath, type DepartureReason } from "@tasuki/room-core";
 
 export type Entry =
   | { kind: "history"; backTo: string }
+  | { kind: "display"; code: string }
   | { kind: "room"; code: string }
   | { kind: "redirect"; to: string };
+
+const HISTORY_VIEW = "history";
+const DISPLAY_VIEW = "display";
 
 export function decideEntry(search: string): Entry {
   const params = new URLSearchParams(search);
   const code = params.get("room");
-  if (params.get("view") === "history") {
+  const view = params.get("view");
+  if (view === HISTORY_VIEW) {
     return { kind: "history", backTo: hubRoomPath(code) };
   }
+  if (code && view === DISPLAY_VIEW) return { kind: "display", code };
   if (code) return { kind: "room", code };
   return { kind: "redirect", to: "/" };
+}
+
+/**
+ * 映す画面の URL（セッション画面から新しいタブで開く・#736）。綴りはここ 1 か所に持つ。
+ *
+ * いまのツールの中で開くので、相対の検索文字列で返す（`/timer/` という公開パスをここへ書かない。
+ * `?view=history` と同じ）。ルームのコードには日本語や `&` が入りうるので符号化する。
+ */
+export function displayHref(code: string): string {
+  return `?room=${encodeURIComponent(code)}&view=${DISPLAY_VIEW}`;
+}
+
+/**
+ * サイトのフッター（#738）を DOM に置くか。映す画面は押せる部品を置かない画面なので置かない
+ * （うちわけの `showsSiteFooter` と同じ理由。CSS で隠すだけだと、リンクが DOM に残る）。
+ */
+export function showsSiteFooter(entry: Entry): boolean {
+  return entry.kind !== "display";
 }
 
 /**

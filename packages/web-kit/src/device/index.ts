@@ -13,4 +13,5 @@
  */
 export { audioContextCtor, createFirstGestureHook, createSharedAudioContext, scheduleTones, type SharedAudioContext } from './audio-context.js';
 export { openDatabase, requestInStore } from './indexed-db.js';
+export { MINI_WINDOW_SIZE, copyRootAttributes, copyStylesInto, isMiniWindowSupported, requestMiniWindow, watchRootAttributes } from './mini-window.js';
 export { readVersionedList, safeLocalStorage, writeVersionedList, type Migrations, type VersionedListRead } from './versioned-list.js';

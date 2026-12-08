@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MINI_WINDOW_SIZE, copyStylesInto, isMiniWindowSupported, requestMiniWindow } from '../src/platform/mini-window';
+import { MINI_WINDOW_SIZE, copyStylesInto, isMiniWindowSupported, requestMiniWindow } from '../src/device/index.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

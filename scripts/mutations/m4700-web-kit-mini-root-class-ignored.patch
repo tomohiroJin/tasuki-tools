@@ -1,0 +1,22 @@
+# 変異 4480: web-kit-mini-root-class-ignored
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-mini-window.test.tsx
+#
+# #736 ミニ表示の窓の描画先が、道具の渡したクラス名を使わず、移す前の決め打ち（うちわけの名前）のまま。timer の CSS が窓の中に効かない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4480-*.patch
+# 復元: git apply -R scripts/mutations/m4480-*.patch
+diff --git a/packages/web-kit/src/room/use-mini-window.ts b/packages/web-kit/src/room/use-mini-window.ts
+--- a/packages/web-kit/src/room/use-mini-window.ts
++++ b/packages/web-kit/src/room/use-mini-window.ts
+@@ -72,7 +72,7 @@
+       copyStylesInto(document, win.document);
+       stopWatchRef.current = watchRootAttributes(document, win.document);
+       const target = win.document.createElement('div');
+-      target.className = rootClassName;
++      target.className = 'track-mini-root';
+       win.document.body.appendChild(target);
+       // 閉じ終わっていない古い窓の `pagehide` が、あとから開いた窓の描画先を外さないよう、その窓のときだけ手放す
+       const onHide = (): void => {

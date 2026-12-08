@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/entry.ts b/apps/timer-web/src/ui/entry.ts
+index 38d8cbc..f95d9a1 100644
+--- a/apps/timer-web/src/ui/entry.ts
++++ b/apps/timer-web/src/ui/entry.ts
+@@ -30,7 +30,6 @@ export function decideEntry(search: string): Entry {
+   if (view === HISTORY_VIEW) {
+     return { kind: "history", backTo: hubRoomPath(code) };
+   }
+-  if (code && view === DISPLAY_VIEW) return { kind: "display", code };
+   if (code) return { kind: "room", code };
+   return { kind: "redirect", to: "/" };
+ }

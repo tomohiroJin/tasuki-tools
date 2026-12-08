@@ -249,7 +249,8 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
   // #743: poker の近道の入・切の保存（storage/keyboard-pref.ts）を足した（40 本）。
   // #741: 玄関の持ち帰りの .md の保存（landing の platform/download.ts）を足した（41 本）。
   // #573: 投票（vote-web）の router.ts（location.replace を持つ）を足した（42 本）。
-  assert.equal(WEB_IO_FILES.size, 42);
+  // #736: track の platform/mini-window.ts を `@tasuki/web-kit/device` へ移したので外した（41 本）。
+  assert.equal(WEB_IO_FILES.size, 41);
   for (const f of [
     "apps/agenda-web/src/platform/wall-clock.ts",
     "apps/poker-web/src/platform/entry-time.ts",
@@ -257,7 +258,6 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
     "apps/landing/src/hub/recent-room-names-store.ts",
     "apps/track-web/src/platform/document-pip.ts",
     "apps/track-web/src/platform/download.ts",
-    "apps/track-web/src/platform/mini-window.ts",
     "apps/track-web/src/platform/notify.ts",
     "apps/track-web/src/storage/saved-store.ts",
     "apps/roulette-web/src/platform/timezone.ts",

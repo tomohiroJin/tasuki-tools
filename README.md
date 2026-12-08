@@ -21,6 +21,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   - 現ドライバー不在時の次担当への自動繰上
   - 任意のルーム参加合言葉
   - ルームのお題の表示（読むだけ。完成記録にはそのときのお題のタイトルを残す）
+  - エディタの上に浮かべるミニ表示（対応ブラウザだけ。押せるのは一時停止・再開）と、会議室の画面に出す読むだけの映す画面（#736）
 - 概要: [`docs/timer/README.md`](docs/timer/README.md)
 - アーキテクチャ: [`docs/timer/ARCHITECTURE.md`](docs/timer/ARCHITECTURE.md)
 - 設計判断（ADR）: [`docs/timer/adr/`](docs/timer/adr/)

@@ -1,0 +1,231 @@
+/**
+ * 映す画面（`/timer/?room=CODE&view=display`・#736）の描画。
+ *
+ * 会議室の画面に映す読むだけの画面。残り時間（大）・いまのドライバー・次の人・状態の札を出し、
+ * **押せる部品を置かない**（同一性が無いときの玄関へのリンクだけが例外）。
+ * 判断は `glance-view.ts` の `glanceOf` に任せ、ここは描くだけである。
+ *
+ * @requirements #736
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import React from "react";
+import type { ExtensionPolicy, Room } from "@tasuki/timer-core";
+import { Display, type DisplayProps } from "../../src/ui/Display.js";
+import { DISPLAY_TEXT } from "../../src/ui/display-text.js";
+import { GLANCE_TEXT } from "../../src/ui/glance-view.js";
+import { hubRoomPath } from "../../src/ui/entry.js";
+import { aRoomView } from "../support/room-view.js";
+
+const NOW = 1_000_000;
+const INTERACTIVE = "button, a[href], input, select, textarea";
+
+interface Opts {
+  running?: boolean;
+  paused?: boolean;
+  left?: number;
+  overdue?: number;
+  onBreak?: boolean;
+  policy?: ExtensionPolicy["kind"];
+}
+
+/** `glance-view.test.ts` と同じ形の部屋（3 人・5 分）。 */
+function roomWith(o: Opts = {}): Room {
+  const running = o.running ?? !o.paused;
+  const left = o.overdue !== undefined ? 0 : (o.left ?? 200);
+  const anchor = o.overdue !== undefined ? NOW - o.overdue * 1000 : NOW;
+  return aRoomView({
+    code: "ROOM01",
+    phase: "session",
+    config: { intervalMinutes: 5, extension: { kind: o.policy ?? "free", minutes: 1, perTurn: 1 } },
+    memberNames: ["Alice", "Bob", "Carol"],
+    session: {
+      rotation: ["a", "b", "c"],
+      currentIndex: 0,
+      isPaused: o.paused === true,
+      driverCounts: [0, 0, 0],
+      ...(o.onBreak ? { break: { since: NOW - 30_000, suggestedAtElapsedMs: null } } : {}),
+      extension: { usedThisTurn: 0, secondsThisTurn: 0, totalCount: 0, totalSeconds: 0 },
+    } as Partial<Room["session"]>,
+    clock: {
+      running,
+      intervalSeconds: 300,
+      anchorServerTime: anchor,
+      secondsLeftAtAnchor: left,
+      ...(o.overdue !== undefined ? { overtimeSecondsAtAnchor: 0 } : {}),
+    },
+  });
+}
+
+function props(overrides: Partial<DisplayProps> = {}): DisplayProps {
+  return {
+    code: "ROOM01",
+    needsJoin: false,
+    mode: "session",
+    room: roomWith(),
+    sessionLost: false,
+    connectionStatus: "online",
+    clockOffset: 0,
+    ...overrides,
+  };
+}
+
+function interactiveCount(container: HTMLElement): number {
+  return container.querySelectorAll(INTERACTIVE).length;
+}
+
+beforeEach(() => {
+  vi.spyOn(Date, "now").mockReturnValue(NOW);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("映す画面: 進行中のセッション", () => {
+  it("Given 走っているセッション / When 描く / Then 残り時間・いまのドライバー・次の人・進行中の札を出す", () => {
+    // Given / When
+    render(<Display {...props({ room: roomWith({ left: 125 }) })} />);
+
+    // Then
+    const timer = screen.getByRole("timer");
+    expect(timer).toHaveTextContent("02:05");
+    expect(timer).toHaveAttribute("aria-live", "off");
+    expect(screen.getByText(GLANCE_TEXT.running)).toBeInTheDocument();
+    expect(screen.getByTestId("display-driver")).toHaveTextContent("Alice");
+    expect(screen.getByTestId("display-next")).toHaveTextContent("Bob");
+  });
+
+  it("Given 走っているセッション / When 描く / Then 押せる部品が 1 つも無い（一時停止のボタンも出さない）", () => {
+    const { container } = render(<Display {...props()} />);
+    expect(interactiveCount(container)).toBe(0);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("Given 一時停止中 / When 描く / Then 札の文字で一時停止中と分かる（色だけに頼らない）", () => {
+    render(<Display {...props({ room: roomWith({ paused: true, running: false }) })} />);
+    expect(screen.getByText(GLANCE_TEXT.paused)).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveAttribute("data-paused");
+  });
+
+  it("Given 残りが 10 秒 / When 描く / Then 急ぎの印（data-urgent）に加えて「残りわずか」の文字を出す", () => {
+    render(<Display {...props({ room: roomWith({ left: 10 }) })} />);
+    expect(screen.getByRole("timer")).toHaveAttribute("data-urgent");
+    expect(screen.getByText(GLANCE_TEXT.urgent)).toBeInTheDocument();
+  });
+
+  it("Given 残りに余裕がある / When 描く / Then 急ぎの印も文字も出さない", () => {
+    render(<Display {...props({ room: roomWith({ left: 120 }) })} />);
+    expect(screen.getByRole("timer")).not.toHaveAttribute("data-urgent");
+    expect(screen.queryByText(GLANCE_TEXT.urgent)).toBeNull();
+  });
+
+  it("Given 休憩中 / When 描く / Then 札の文字で休憩中と分かる", () => {
+    render(<Display {...props({ room: roomWith({ onBreak: true, paused: true, running: false }) })} />);
+    expect(screen.getByText(GLANCE_TEXT.onBreak)).toBeInTheDocument();
+  });
+
+  it("Given 「交代を待つ」で時間切れから 83 秒 / When 描く / Then 交代待ちの札と過ぎた時間を出す", () => {
+    render(<Display {...props({ room: roomWith({ policy: "wait", overdue: 83 }) })} />);
+    expect(screen.getByText(GLANCE_TEXT.waitingSwitch)).toBeInTheDocument();
+    expect(screen.getByTestId("display-overtime")).toHaveTextContent("+1:23");
+  });
+
+  it("Given 交代待ちでない / When 描く / Then 過ぎた時間の行を出さない", () => {
+    render(<Display {...props()} />);
+    expect(screen.queryByTestId("display-overtime")).toBeNull();
+  });
+});
+
+describe("映す画面: セッションの外", () => {
+  it("Given ロビー / When 描く / Then 「セッションの開始を待っています」の 1 行だけ", () => {
+    const { container } = render(<Display {...props({ mode: "lobby", room: aRoomView({ code: "ROOM01" }) })} />);
+    expect(screen.getByText(DISPLAY_TEXT.lobby)).toBeInTheDocument();
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(interactiveCount(container)).toBe(0);
+  });
+
+  it("Given まとめ / When 描く / Then 「セッションは終わりました」の 1 行だけ", () => {
+    const { container } = render(<Display {...props({ mode: "celebration", room: aRoomView({ code: "ROOM01", phase: "celebration" }) })} />);
+    expect(screen.getByText(DISPLAY_TEXT.ended)).toBeInTheDocument();
+    expect(interactiveCount(container)).toBe(0);
+  });
+
+  it("Given ルームの画面がまだ決まらない / When 描く / Then 読み込み中の 1 行", () => {
+    const { container } = render(<Display {...props({ mode: null, room: null, connectionStatus: "connecting" })} />);
+    expect(screen.getByText(DISPLAY_TEXT.loading)).toBeInTheDocument();
+    expect(interactiveCount(container)).toBe(0);
+  });
+
+  it("Given ルームが無くなった / When 描く / Then その旨の 1 行で、押せる部品を出さない", () => {
+    const { container } = render(<Display {...props({ sessionLost: true, connectionStatus: "lost" })} />);
+    expect(screen.getByText(DISPLAY_TEXT.roomGone)).toBeInTheDocument();
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(interactiveCount(container)).toBe(0);
+  });
+});
+
+describe("映す画面: 端末に同一性が無い", () => {
+  it("Given 同一性が無い / When 描く / Then 先にルームに入るよう案内し、玄関のそのルームへのリンクだけを出す", () => {
+    // Given / When
+    const code = "朝会モブ-a1b2";
+    const { container } = render(<Display {...props({ code, needsJoin: true, mode: null, room: null })} />);
+
+    // Then
+    expect(screen.getByText(DISPLAY_TEXT.needsJoin)).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: DISPLAY_TEXT.joinLink });
+    expect(link).toHaveAttribute("href", hubRoomPath(code));
+    expect(interactiveCount(container), "リンクのほかに押せる部品がある").toBe(1);
+  });
+});
+
+describe("映す画面: 時刻（敵対的レビューの指摘 2）", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("Given 走っているセッション / When 3 秒たつ / Then 残り時間が 3 秒減る（画面が自分で描き直す）", () => {
+    // Given
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    render(<Display {...props({ room: roomWith({ left: 200 }) })} />);
+    expect(screen.getByRole("timer")).toHaveTextContent("03:20");
+
+    // When
+    vi.mocked(Date.now).mockReturnValue(NOW + 3000);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    // Then
+    expect(screen.getByRole("timer")).toHaveTextContent("03:17");
+  });
+
+  it("対照: Given 一時停止中 / When 3 秒たつ / Then 残り時間は動かない", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    render(<Display {...props({ room: roomWith({ paused: true, left: 200 }) })} />);
+
+    vi.mocked(Date.now).mockReturnValue(NOW + 3000);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.getByRole("timer")).toHaveTextContent("03:20");
+  });
+
+  it("Given サーバーの時刻が手元より 5 秒進んでいる / When 描く / Then 時刻差を足した残り時間を出す（メインの画面と食い違わない）", () => {
+    render(<Display {...props({ room: roomWith({ left: 200 }), clockOffset: 5000 })} />);
+    expect(screen.getByRole("timer")).toHaveTextContent("03:15");
+  });
+});
+
+describe("映す画面: 接続", () => {
+  it("Given 接続が切れて再接続中 / When 描く / Then その旨の 1 行を出す", () => {
+    render(<Display {...props({ connectionStatus: "reconnecting" })} />);
+    expect(screen.getByText(DISPLAY_TEXT.reconnecting)).toBeInTheDocument();
+  });
+
+  it("Given つながっている / When 描く / Then 接続の行を出さない", () => {
+    render(<Display {...props()} />);
+    expect(screen.queryByText(DISPLAY_TEXT.reconnecting)).toBeNull();
+  });
+});

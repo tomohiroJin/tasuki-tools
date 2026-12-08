@@ -1,0 +1,22 @@
+# 変異 4481: track-mini-root-class-mismatch
+#
+# 検出を期待するテスト:
+#   - apps/track-web/tests/track-display.test.tsx
+#
+# #736 うちわけがミニ表示の窓へ渡す描画先のクラス名が、index.css の `.track-mini-root` と合わない。窓の中の並び・大きさが整わない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4481-*.patch
+# 復元: git apply -R scripts/mutations/m4481-*.patch
+diff --git a/apps/track-web/src/screens/TrackRoom.tsx b/apps/track-web/src/screens/TrackRoom.tsx
+--- a/apps/track-web/src/screens/TrackRoom.tsx
++++ b/apps/track-web/src/screens/TrackRoom.tsx
+@@ -51,7 +51,7 @@
+
+ const MS_PER_MIN = 60_000;
+ /** ミニ表示の窓の描画先のクラス名（窓の中の見た目は `index.css` の `.track-mini-root`） */
+-const MINI_ROOT_CLASS = 'track-mini-root';
++const MINI_ROOT_CLASS = 'mini-root';
+
+ export function TrackRoom({ roomCode }: { roomCode: string }) {
+   const sync = useTrackSync(roomCode);

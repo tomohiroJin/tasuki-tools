@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+index 5a0afd4..892303b 100644
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -9,7 +9,7 @@
+   box-sizing: border-box;
+   height: 100vh;
+   padding: var(--space-3);
+-  overflow: auto;
++  overflow: hidden;
+ }
+ 
+ /* 段は 残り時間・名前・操作 の 3 つ。高さが足りないとき縮むのは名前の段だけにし、残り時間と操作は高さを保つ */

@@ -82,8 +82,8 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expectBlocksSeparated(page, 'poker（記録の束）');
   });
 
-  test('Given timer のロビーとセッション（長い名前の人がいる） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, openPeer }) => {
-    test.setTimeout(120_000);
+  test('Given timer のロビーとセッションと映す画面（長い名前の人がいる） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, openPeer }) => {
+    test.setTimeout(180_000);
     const code = await createTimerRoom(page, 'block-timer');
     for (const [i, name] of [LONG, 'さとう'].entries()) {
       const peer = await openPeer(`block-timer-${String(i)}`);
@@ -101,6 +101,14 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await page.getByRole('button', { name: 'セッションを開始' }).click();
     await expect(page.getByRole('timer')).toBeVisible();
     await expectBlocksSeparated(page, 'timer（セッション）');
+    // 映す画面（#736）。同じ文脈の新しいタブで開く（作った人の同一性で入る）。字が大きく中身が少ないので、測る要素の下限を下げる
+    const [display] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.getByRole('link', { name: /映す画面を開く/ }).click(),
+    ]);
+    await expect(display.getByRole('timer')).toBeVisible();
+    await expectBlocksSeparated(display, 'timer（映す画面）', { minNodes: 6 });
+    await display.close();
   });
 
   test('Given roulette のルーム（入る人が並ぶ・回した後） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page }) => {
