@@ -85,6 +85,9 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
   const id = useId();
   const problems = draftProblems(draft);
   const shown = problems.filter((p) => tried || isLiveProblem(p));
+  // 示している理由に当たる欄に印を付ける（読み上げで、どの欄を直すかが分かる。#573 のレビュー）
+  const questionInvalid = shown.some((p) => p.kind === 'question-empty' || p.kind === 'question-long');
+  const invalidOptions = new Set(shown.flatMap((p) => ('index' in p ? [p.index] : [])));
   const disabled = !canOperate || sending;
 
   const submit = (event: FormEvent): void => {
@@ -110,6 +113,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
           type="text"
           value={draft.question}
           aria-describedby={`${id}-question-hint`}
+          aria-invalid={questionInvalid || undefined}
           onChange={(e) => setDraft({ ...draft, question: e.target.value })}
         />
         <p id={`${id}-question-hint`} className="vote-hint">
@@ -139,6 +143,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
                 className="ui-input"
                 type="text"
                 aria-label={optionLabel(index + 1)}
+                aria-invalid={invalidOptions.has(index) || undefined}
                 value={option}
                 onChange={(e) => setDraft(setOption(draft, index, e.target.value))}
               />
@@ -182,14 +187,17 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
         <p className="vote-hint">{VISIBILITY_HINT[draft.visibility]}</p>
       </fieldset>
 
+      {/* 理由は alert で読み上げる（目でしか分からないと、読み上げでは「始める」が何もしないように聞こえる。#573 のレビュー） */}
       {shown.length > 0 && (
-        <ul className="vote-problems" aria-label={PROBLEMS_LABEL}>
-          {shown.map((problem) => (
-            <li key={`${problem.kind}:${'index' in problem ? problem.index : ''}`} className="ui-note ui-note--error">
-              {problemText(problem)}
-            </li>
-          ))}
-        </ul>
+        <div role="alert">
+          <ul className="vote-problems" aria-label={PROBLEMS_LABEL}>
+            {shown.map((problem) => (
+              <li key={`${problem.kind}:${'index' in problem ? problem.index : ''}`} className="ui-note ui-note--error">
+                {problemText(problem)}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="ui-actions">

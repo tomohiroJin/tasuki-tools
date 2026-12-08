@@ -123,4 +123,28 @@ describe('始める形', () => {
     renderForm({ canOperate: false });
     expect(screen.getByRole('button', { name: OPEN_BUTTON })).toBeDisabled();
   });
+
+  // #573 のレビュー: 理由が目でしか分からず、読み上げでは「始める」を押しても何も起きないように聞こえた
+  it('Given 空の形 / When 始める / Then 理由は alert で読み上げられ、空の欄は aria-invalid になる', () => {
+    renderForm();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText(QUESTION_LABEL)).not.toHaveAttribute('aria-invalid');
+    submit();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(PROBLEM_QUESTION_EMPTY);
+    expect(alert).toHaveTextContent(problemOptionEmpty(1));
+    expect(screen.getByLabelText(QUESTION_LABEL)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(optionLabel(1))).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(optionLabel(2))).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('Given 重なる候補 / When 書く / Then 重なった方の欄だけが aria-invalid になる', () => {
+    renderForm();
+    type(optionLabel(1), 'A');
+    type(optionLabel(2), 'A');
+    expect(screen.getByRole('alert')).toHaveTextContent(problemOptionDuplicate(2));
+    expect(screen.getByLabelText(optionLabel(1))).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByLabelText(optionLabel(2))).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(QUESTION_LABEL)).not.toHaveAttribute('aria-invalid');
+  });
 });
