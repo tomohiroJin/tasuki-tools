@@ -265,6 +265,15 @@ describe("開く（reveal の中身）", () => {
     expect(r.reveal.owners).toEqual(r.reveal.drawnOwners);
   });
 
+  it("どの乱数でも、行き先 slot の担当は、permutation[line] === slot の縦線の持ち主（逆向きに引かない）", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = started(["a", "b", "c", "d", "e"], [alice.id, bob.id, carol.id, dave.id]);
+      s = fill(s, { random: seeded(seed), nowMs: 0 })._unsafeUnwrap();
+      const { reveal, claims } = revealedOf(s);
+      reveal.permutation.forEach((slot, line) => expect(reveal.drawnOwners[slot]).toBe(claims[line]));
+    }
+  });
+
   it("開く前の状態に τ（slots）も permutation も無い", () => {
     const s = mustClaim(started(["a", "b", "c"], [alice.id, bob.id, carol.id]), 0, alice.id);
     const r = roundOf(s);
