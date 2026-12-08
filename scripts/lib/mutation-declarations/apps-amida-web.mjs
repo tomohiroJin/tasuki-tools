@@ -119,4 +119,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/revealed.test.tsx"],
     note: RESERVED_4500_4699 + " " + "#735 の敵対的レビュー B の指摘 4。実ブラウザでは drop が起きず、マウスのドラッグ＆ドロップで入れ替えられない。",
   },
+  {
+    id: 4682,
+    label: "演出の時計で、終わりの手前で鳴ったタイマーを待ち直さない（効果の依存から now を外す）",
+    patch: "m4682-amida-web-reveal-timer-no-rearm.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735 の E2E で再現。setTimeout が端数を切り捨てて終わりの手前で鳴ると、演出のある画面に結果の表がいつまでも出ない。",
+  },
 ];

@@ -34,6 +34,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -128,6 +129,19 @@ describe('開いた画面の演出', () => {
     advance(60_000);
     deliver(amidaFrame(revealedRound()));
     advance(2599);
+    expect(table()).not.toBeInTheDocument();
+    advance(1);
+    expect(table()).toBeInTheDocument();
+  });
+
+  it('Given 終わる時刻のタイマーが、端末の時計が終わりに届く前に鳴る / When 鳴る / Then 待ち直して、届いたところで結果の表を出す（止まったままにしない）', () => {
+    // 実ブラウザの setTimeout は端数の遅れを切り捨てるので、performance.now() が終わりの時刻の手前で鳴ることがある（#735 の E2E で再現）
+    const fakeNow = performance.now.bind(performance);
+    let lag = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => fakeNow() - lag);
+    renderRoom(revealedRound());
+    lag = 0.5;
+    advance(2600);
     expect(table()).not.toBeInTheDocument();
     advance(1);
     expect(table()).toBeInTheDocument();

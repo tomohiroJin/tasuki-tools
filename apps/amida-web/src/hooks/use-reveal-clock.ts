@@ -49,12 +49,13 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
   const done = revealing && (reducedMotion || settled);
   const endAt = current === null ? 0 : current.startAt + current.durationMs;
 
-  // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）
+  // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）。
+  // 鳴ったのに終わりの手前だったら（setTimeout は端数の遅れを切り捨てる）、`now` が変わるので待ち直す。待ち直さないと表が出ないまま止まる
   useEffect(() => {
     if (!revealing || settled) return;
-    const id = setTimeout(() => setNow(performance.now()), Math.max(0, endAt - performance.now()));
+    const id = setTimeout(() => setNow(performance.now()), Math.max(0, Math.ceil(endAt - performance.now())));
     return () => clearTimeout(id);
-  }, [revealing, settled, endAt]);
+  }, [revealing, settled, endAt, now]);
 
   if (!revealing) return NOT_REVEALED;
   return { done, settled, initialElapsedMs: current.initialElapsedMs };
