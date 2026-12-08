@@ -105,9 +105,7 @@ export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTabl
                 {column}
               </th>
             ))}
-            <th scope="col" role="columnheader">
-              <span className="ui-visually-hidden">{SWAP_COLUMN}</span>
-            </th>
+            <th scope="col" role="columnheader" aria-label={SWAP_COLUMN} />
           </tr>
         </thead>
         <tbody role="rowgroup">

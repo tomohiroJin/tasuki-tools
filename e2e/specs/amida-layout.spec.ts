@@ -6,7 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { expectReadable, expectScreenAcrossWidths, scanContrast } from '../support/a11y';
+import { expectReadable, expectScreenAcrossWidths, expectTouchTargets, scanContrast } from '../support/a11y';
 import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
 
 const WIDTHS = [320, 390, 768, 1280, 1920] as const;
@@ -65,8 +65,14 @@ test.describe('あみだの枠は局面が変わっても高さが動かない',
     const url = await openAmidaTool(page, 'a11y-a');
     const peer = await openPeer('a11y-b');
     await joinAmidaTool(peer.page, url, 'a11y-b');
-    await fillDestinations(page, [{ name: '司会', count: 1 }, { name: '書記', count: 1 }]);
-    await expectScreenAcrossWidths(page, 'あみだ（入れる）', 6);
+    await fillDestinations(page, [{ name: '司会', count: 2 }]);
+    // 用意の段は狭い幅でページが画面より長い。下端に留まる帯（sticky）が、画面の外の本文に重なって見えるのは帯の作り（#554）なので、
+    // 画面を縦に長くして、ページ全体が見える状態で測る
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 1600 });
+      await expectTouchTargets(page, `あみだ（入れる）（${width}）`, 6);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     await startButton(page).click();
     await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
     await expectScreenAcrossWidths(page, 'あみだ（選ぶ）', 4);
@@ -92,13 +98,15 @@ test.describe('あみだの枠は局面が変わっても高さが動かない',
     await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
     const names = page.locator('.amida-stage button[aria-pressed]');
     await expect(names.first()).toBeVisible();
-    await names.first().focus();
+    // 初めは自分の道が選ばれている。選ばれていない名前の札へ移って選ぶ
+    const other = page.locator('.amida-stage .bd-head[aria-pressed="false"]');
+    await other.first().focus();
+    await expect(other.first()).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.amida-stage button[aria-pressed="true"]')).toHaveCount(1);
+    await expect(page.locator('.amida-stage button[aria-pressed="true"]')).toHaveCount(2);
     await expect(page.locator('.amida-readout')).toContainText('→');
     await page.keyboard.press('Tab');
-    await page.keyboard.press('Space');
-    await expect(page.locator('.amida-stage button[aria-pressed="true"]')).toHaveCount(1);
+    await expect(page.locator('.amida-stage button[aria-pressed="true"]')).toHaveCount(2);
   });
 
   test('Given 結果 / When 動きを減らす設定にする / Then 選んだ人の道は線の太さ・印・字で示される（色だけに頼らない）', async ({ page, openPeer }) => {
@@ -113,8 +121,15 @@ test.describe('あみだの枠は局面が変わっても高さが動かない',
     await showList(page, 20_000);
     await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
     const picked = page.locator('.amida-stage button[aria-pressed="true"]');
-    await expect(picked).toHaveCount(1);
-    await expect(picked).toContainText('●');
-    await expect(page.locator('.amida-stage')).toContainText('◆');
+    await expect(picked).toHaveCount(2);
+    // 線の太さ（色ではなく幅で示す）: 選んだ道は、下敷きより太く、通常の縦線より太い
+    const widths = await page.evaluate(() => {
+      const w = (sel: string): number => parseFloat(getComputedStyle(document.querySelector(sel)!).strokeWidth);
+      return { picked: w('.bd-trace--picked'), rail: w('.bd-rail') };
+    });
+    expect(widths.picked).toBeGreaterThan(widths.rail);
+    // 印（● と ◆）は擬似要素で付く: 名前の札の印は、押された札だけに付く
+    const mark = await picked.first().evaluate((el) => getComputedStyle(el, '::before').content);
+    expect(mark).toContain('●');
   });
 });

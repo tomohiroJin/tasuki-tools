@@ -111,7 +111,7 @@
 /* 狭い幅では見出しと道具を 2 段に固定する（どの段でも 2 段。切り替えの有無で折り返しが変わって枠が跳ねないように） */
 @media (width < 40rem) {
   .amida-frame {
-    --amida-chrome: 28rem;
+    --amida-chrome: 33rem;
   }
   .amida-frame-head {
     flex-direction: column;
@@ -177,8 +177,17 @@
   min-block-size: var(--tap-target);
 }
 @media (width < 40rem) {
+  /* 320px の半分の幅（約 138px）に「Markdown でコピー」が 1 行で入るよう、字を 1 段小さくし横の余白を詰める。
+     持ち帰りのボタンは状態の字が長い（「コピーで持ち帰って先に外してください」）ので、1 行を全幅にする */
+  .amida-actions .ui-button {
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-xs);
+  }
+  .amida-actions > .ui-button:first-child:not(:only-child) {
+    grid-column: 1 / -1;
+  }
   .amida-actions {
-    min-block-size: calc(var(--tap-target) * 2 + var(--space-3) * 3 + var(--space-1));
+    min-block-size: calc(var(--tap-target) * 3 + var(--space-3) * 5);
     align-content: start;
   }
 }
@@ -646,7 +655,7 @@
   .su-row {
     grid-template-columns: minmax(0, 1fr) auto var(--tap-target);
     grid-template-areas: 'name name name' '. step remove';
-    gap: var(--space-1);
+    gap: var(--space-2);
     padding-block-end: var(--space-2);
     border-block-end: 1px solid var(--line);
   }
@@ -728,7 +737,7 @@
     'dest adj'
     'member swap';
   align-items: center;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--card-radius);
   border: 1px solid var(--card-edge);
