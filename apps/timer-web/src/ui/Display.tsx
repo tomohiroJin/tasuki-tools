@@ -1,8 +1,12 @@
 /**
  * 映す画面（`/timer/?room=CODE&view=display`・#736）。会議室のモニターや画面共有の脇に置く、読むだけの画面。
  *
- * 出すのは残り時間（大）・いまのドライバー・次の人・状態の札・急ぎの札・交代待ちの過ぎた時間だけで、
+ * 出すのは残り時間（大）・いまのドライバー・次の人・状態の札・急ぎ（時間切れ）の札・交代待ちの過ぎた時間だけで、
  * 判断は `glance-view.ts` の `glanceOf` に任せる（セッション画面と同じ規則。写しを持たない）。
+ *
+ * 見た目は「象牙の札」（#768）。緑の卓の上に象牙の札を 3 枚並べる（大きな札に残り時間・横の 2 枚にいまのドライバー〔王冠〕と次の人）。
+ * 明るい地に暗い字なので、プロジェクターで黒が浮いても読める。交代待ちでは残りの `00:00` を出さず、過ぎた時間を主役にする。
+ * 一時停止は札の上端に伏せ札の帯を掛ける（字を薄くしない）。札の飾り（スート・王冠・伏せ札の帯）はすべて `aria-hidden`。
  *
  * - **押せる部品を置かない**（取り違えて操作しない）。例外は、端末に同一性が無いときの玄関へのリンクだけ
  * - **操作のフレームを送らない**。props に操作の関数を受け取らない（送れる口を持たない）
@@ -13,6 +17,7 @@
  * 入り方は通常のルームの画面と同じ（`useTimerSync` の resume。名簿には普通の参加者として載る）。
  */
 import React from "react";
+import { Pause } from "lucide-react";
 import type { Room } from "@tasuki/timer-core";
 import type { StatusStripState } from "./connection-status.js";
 import { DISPLAY_TEXT } from "./display-text.js";
@@ -40,7 +45,6 @@ export interface DisplayProps {
 export function Display({ code, needsJoin, mode, room, sessionLost, connectionStatus, clockOffset }: DisplayProps) {
   return (
     <main className="timer-display">
-      <h1 className="timer-display-title">{ROOM_HEADING}</h1>
       {renderContent()}
       <ConnectionLine status={connectionStatus} hidden={needsJoin || sessionLost} />
     </main>
@@ -50,19 +54,42 @@ export function Display({ code, needsJoin, mode, room, sessionLost, connectionSt
     if (needsJoin) {
       return (
         <>
-          <p className="timer-display-message">{DISPLAY_TEXT.needsJoin}</p>
-          <a className="ui-button ui-button--secondary" href={hubRoomPath(code)}>
-            {DISPLAY_TEXT.joinLink}
-          </a>
+          <DisplayTop />
+          <div className="timer-display-notice">
+            <p className="timer-display-message">{DISPLAY_TEXT.needsJoin}</p>
+            <a className="ui-button ui-button--secondary" href={hubRoomPath(code)}>
+              {DISPLAY_TEXT.joinLink}
+            </a>
+          </div>
         </>
       );
     }
-    if (sessionLost) return <p className="timer-display-message">{DISPLAY_TEXT.roomGone}</p>;
-    if (mode === null || room === null) return <p className="timer-display-message">{DISPLAY_TEXT.loading}</p>;
-    if (mode === "lobby") return <p className="timer-display-message">{DISPLAY_TEXT.lobby}</p>;
-    if (mode === "celebration") return <p className="timer-display-message">{DISPLAY_TEXT.ended}</p>;
+    if (sessionLost) return <Message text={DISPLAY_TEXT.roomGone} />;
+    if (mode === null || room === null) return <Message text={DISPLAY_TEXT.loading} />;
+    if (mode === "lobby") return <Message text={DISPLAY_TEXT.lobby} />;
+    if (mode === "celebration") return <Message text={DISPLAY_TEXT.ended} />;
     return <DisplayBody room={room} clockOffset={clockOffset} />;
   }
+}
+
+/** 上の行（題字と、あれば状態の札）。折り返しても重ならないよう、1 つの flex の行にまとめる */
+function DisplayTop({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="timer-display-top">
+      <h1 className="timer-display-title">{ROOM_HEADING}</h1>
+      {children}
+    </div>
+  );
+}
+
+/** 札の無い場面（ロビー・まとめ・読み込み中など）の 1 行 */
+function Message({ text }: { text: string }) {
+  return (
+    <>
+      <DisplayTop />
+      <p className="timer-display-message">{text}</p>
+    </>
+  );
 }
 
 /** 接続が切れている・表示が古いかもしれない間だけ出す 1 行（つながっている間は出さない） */
@@ -77,49 +104,122 @@ function ConnectionLine({ status, hidden }: { status: StatusStripState; hidden: 
   );
 }
 
+/** 数字・コロン・符号を、桁ごとに固定幅の箱へ入れる。Fraunces は桁の幅が揃わず（tnum を持たない）、秒が変わるたびに字が動くため */
+function FixedGlyphs({ text }: { text: string }) {
+  return (
+    <>
+      {[...text].map((ch, i) => (
+        <span key={i} className="timer-display-glyph" data-kind={ch === ":" ? "colon" : /\d/.test(ch) ? "digit" : "sign"}>
+          {ch}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** 札の角のスート（飾り）。Fraunces の字面に ♠ が無いので、図で描く */
+function SpadeMark() {
+  return (
+    <svg className="timer-display-pip-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2C9 7 4 9.5 4 13.5a4 4 0 0 0 6.5 3.1c-.2 1.6-.9 3.2-2.5 4.9h8c-1.6-1.7-2.3-3.3-2.5-4.9A4 4 0 0 0 20 13.5C20 9.5 15 7 12 2z" />
+    </svg>
+  );
+}
+
+function CrownMark() {
+  return (
+    <svg className="timer-display-crown" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4z" />
+    </svg>
+  );
+}
+
 function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number }) {
   // 走っている間だけ時刻を進める（交代待ちの過ぎた時間も、時計が走っている間に増える）
   const now = useNowTick(room.clock.running, room.clock.anchorServerTime, RUNNING_TICK_MS);
   const g = glanceOf(room, now, clockOffset);
+  // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
+  const bigText = g.overtimeText ?? g.remainingText;
   return (
-    <section className="timer-display-body" aria-label={DISPLAY_TEXT.remaining}>
-      <p className="timer-display-badges">
-        <span className="timer-display-badge" data-state={g.state}>
-          {g.stateLabel}
-        </span>
-        {g.urgentLabel !== null && (
-          <span className="timer-display-badge timer-display-badge-urgent">{g.urgentLabel}</span>
-        )}
-      </p>
-      <p
-        className="timer-display-remaining tabular"
-        role="timer"
-        aria-live="off"
-        data-urgent={g.urgent ? "" : undefined}
-        data-paused={g.state === "paused" ? "" : undefined}
-      >
-        <span className="ui-visually-hidden">{DISPLAY_TEXT.remaining} </span>
-        {g.remainingText}
-      </p>
-      {g.overtimeText !== null && (
-        <p className="timer-display-overtime" data-testid="display-overtime">
-          {DISPLAY_TEXT.overtime} <span className="tabular">{g.overtimeText}</span>
+    <>
+      <DisplayTop>
+        <p className="timer-display-badges">
+          {g.urgentLabel !== null && (
+            <span className="timer-display-badge timer-display-badge-urgent">{g.urgentLabel}</span>
+          )}
+          <span className="timer-display-badge" data-state={g.state}>
+            {g.stateLabel}
+          </span>
         </p>
-      )}
+      </DisplayTop>
+      <section
+        className="timer-display-body timer-display-card"
+        aria-label={DISPLAY_TEXT.remaining}
+        data-state={g.state}
+        data-urgent={g.urgent ? "" : undefined}
+        data-over={g.overtimeText !== null ? "" : undefined}
+      >
+        {g.state === "paused" && (
+          <p className="timer-display-strip" aria-hidden="true" data-label={g.stateLabel}>
+            <Pause className="timer-display-strip-icon" />
+          </p>
+        )}
+        <span className="timer-display-pip timer-display-pip-start" aria-hidden="true">
+          <SpadeMark />
+        </span>
+        <span className="timer-display-pip timer-display-pip-end" aria-hidden="true">
+          <SpadeMark />
+        </span>
+        {g.overtimeText !== null && (
+          <p className="timer-display-overlabel" aria-hidden="true">
+            {DISPLAY_TEXT.overtime}
+          </p>
+        )}
+        <p
+          className="timer-display-remaining"
+          role="timer"
+          aria-live="off"
+          data-length={bigText.length}
+          data-urgent={g.urgent ? "" : undefined}
+          data-paused={g.state === "paused" ? "" : undefined}
+        >
+          {g.overtimeText !== null ? (
+            <>
+              <span className="ui-visually-hidden">{DISPLAY_TEXT.overtime} </span>
+              <span data-testid="display-overtime">
+                <FixedGlyphs text={g.overtimeText} />
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="ui-visually-hidden">{DISPLAY_TEXT.remaining} </span>
+              <FixedGlyphs text={g.remainingText} />
+            </>
+          )}
+        </p>
+        <div className="timer-display-rail" aria-hidden="true">
+          <span style={{ width: `${g.remainingRatio * 100}%` }} />
+        </div>
+      </section>
       <dl className="timer-display-people">
-        <div className="timer-display-person">
-          <dt className="timer-display-person-label">{DISPLAY_TEXT.driver}</dt>
+        <div className="timer-display-person timer-display-card">
+          <dt className="timer-display-person-label">
+            <span aria-hidden="true">
+              <CrownMark />
+            </span>
+            {DISPLAY_TEXT.driver}
+          </dt>
           <dd className="timer-display-person-name" data-testid="display-driver">
             {g.driver}
           </dd>
         </div>
-        <div className="timer-display-person">
+        <div className="timer-display-person timer-display-card timer-display-person-next">
           <dt className="timer-display-person-label">{DISPLAY_TEXT.next}</dt>
           <dd className="timer-display-person-name" data-testid="display-next">
             {g.next}
           </dd>
         </div>
       </dl>
-    </section>
+    </>
   );
 }
