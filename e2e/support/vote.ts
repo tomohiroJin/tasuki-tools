@@ -31,36 +31,70 @@ export async function joinVoteTool(page: Page, url: string, name: string): Promi
   await joinToolByInvite(page, url, name, CARD_NAME, expectVoteOpen);
 }
 
-/** 始める形の中身。`template` を渡すと候補はひな形のボタンで埋める（`options` は使わない）。 */
+/** ひな形の名前（`apps/vote-web/src/copy.ts` の `TEMPLATE_TITLES`） */
+export type TemplateTitle = 'はい／いいえ' | '同意／反対' | 'いいね／いまいち' | '1〜5' | 'A／B' | 'A／B／C' | '続ける／変える／やめる';
+
+/**
+ * 始める形の中身。`question` は書かなくてよい（問い無し）。`template` を渡すと、そのひな形を **1 回押して始める**（`options` は使わない）。
+ * `options` を渡すと「自分で書く」に切り替えて候補を書き、「始める」を押す。
+ */
 export interface PollDraft {
-  readonly question: string;
+  readonly question?: string;
   readonly options?: readonly string[];
-  readonly template?: '同意／反対' | 'A／B';
+  readonly template?: TemplateTitle;
   readonly visibility?: '匿名' | '記名';
+  readonly kind?: '1 つ選ぶ' | 'いくつでも選ぶ';
 }
 
-/** 始める形に問い・候補・見え方を書いて「始める」を押す。始める形が出ているときに使う。 */
+/** 始める形の `<form>` */
+export function openForm(page: Page): Locator {
+  return page.locator('form.vote-open');
+}
+
+/** 狭い幅でたたんである「選び方と見え方」を開く（開いていれば何もしない） */
+export async function openSideOptions(page: Page): Promise<void> {
+  const details = openForm(page).locator('details.vote-more');
+  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) await details.locator('summary').click();
+}
+
+/** ひな形の札 1 枚（名前は題だけ） */
+export function templateButton(page: Page, title: TemplateTitle): Locator {
+  return openForm(page).getByRole('group', { name: 'ひな形を使う' }).getByRole('button', { name: title, exact: true });
+}
+
+/**
+ * 始める形に問い・候補・見え方を書いて始める。始める形が出ているときに使う。
+ * ひな形はその札を 1 回押すだけで始まる。自分で書くときは「自分で書く」を選び、候補を書いて「始める」を押す。
+ */
 export async function openPoll(page: Page, draft: PollDraft): Promise<void> {
-  const form = page.locator('form.vote-open');
+  const form = openForm(page);
   await expect(form.getByRole('heading', { level: 2, name: '問いを出す' })).toBeVisible();
-  await form.getByLabel('問い', { exact: true }).fill(draft.question);
-  if (draft.template !== undefined) {
-    await form.getByRole('group', { name: 'ひな形を使う' }).getByRole('button', { name: draft.template, exact: true }).click();
-  } else {
-    const options = draft.options ?? [];
-    // 最初の欄は 2 つ。足りない分だけ「候補を足す」
-    for (let i = 2; i < options.length; i += 1) await form.getByRole('button', { name: '候補を足す', exact: true }).click();
-    for (const [i, option] of options.entries()) {
-      await form.getByRole('textbox', { name: `候補 ${String(i + 1)}`, exact: true }).fill(option);
-    }
-  }
+  if (draft.question !== undefined) await form.getByLabel('問い', { exact: true }).fill(draft.question);
+  if (draft.visibility !== undefined || draft.kind !== undefined) await openSideOptions(page);
+  if (draft.kind !== undefined) await form.getByRole('radio', { name: draft.kind, exact: true }).check();
   if (draft.visibility !== undefined) await form.getByRole('radio', { name: draft.visibility, exact: true }).check();
+  if (draft.template !== undefined) {
+    await templateButton(page, draft.template).click();
+    return;
+  }
+  await form.getByRole('radio', { name: '自分で書く', exact: true }).check();
+  const options = draft.options ?? [];
+  // 最初の欄は 2 つ。足りない分だけ「候補を足す」
+  for (let i = 2; i < options.length; i += 1) await form.getByRole('button', { name: '候補を足す', exact: true }).click();
+  for (const [i, option] of options.entries()) {
+    await form.getByRole('textbox', { name: `候補 ${String(i + 1)}`, exact: true }).fill(option);
+  }
   await form.getByRole('button', { name: '始める', exact: true }).click();
 }
 
-/** 投票中・開票後の区画（見出しは問い。`<section aria-labelledby>` なので region）。 */
+/** 投票中・開票後の区画（見出しは問い。問い無しなら「はい／いいえの投票」など。`<section aria-labelledby>` なので region）。 */
 export function pollRegion(page: Page, question: string): Locator {
   return page.getByRole('region', { name: question, exact: true });
+}
+
+/** 投票中の下の帯の「入れました」の札（在席の人の並びにも同じ字があるので、位置で掴む）。 */
+export function doneBadge(page: Page): Locator {
+  return page.locator('.vote-done');
 }
 
 /** 投票中の候補の選び（1 つ選ぶはラジオ）。 */

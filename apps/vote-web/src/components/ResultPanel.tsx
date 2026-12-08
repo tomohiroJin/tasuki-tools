@@ -1,16 +1,31 @@
 /**
- * 開票後の画面（#573・設計 §4.4・§4.5）。
+ * 開票後の画面（#573・設計 §4.4・§4.5・#765 の得票板）。
  *
- * - 候補の順（票数の多い順でない）に、票数と横棒。横棒は飾りで読み上げから外し、数と字（「N 票」・「最多」）を正本にする（色だけに頼らない）
- * - 最多の印は同数なら全部、0 票には付けない（`topIndexes`）
+ * - 投票中と**同じ位置・同じ形の行**。行の下辺に割合の帯が伸び、右に票数（大きく）と割合が出る。帯は字の地を変えない
+ *   （字の後ろを塗らない）。候補の順（票数の多い順でない）。帯は飾りで読み上げから外し、数と字（「N 票」・「最多」）を正本にする
+ * - 最多の印は同数なら全部、0 票には付けない（`topIndexes`）。自分が入れた行には「あなたの票」
  * - 記名なら候補ごとに入れた人の名前。匿名は名前のキーが無い（サーバーが作らない）ので出しようが無い
- * - 入れた人の数・「Markdown でコピー」と持ち帰り（`ResultExport`）・「新しく始める」（始める形へ。送るのは次の `vote.open`）
+ * - 脇: 入れた人の数・「Markdown でコピー」と持ち帰り（`ResultExport`）。在席の人の並びは出さない（人数と「入れないまま」の数で足りる）。下の帯に「新しく始める」（始める形へ。送るのは次の `vote.open`）
  */
 import { useId, type CSSProperties, type Ref } from 'react';
 import type { PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { KIND_LABEL, LIST_SEPARATOR, NEW_POLL_BUTTON, RESULT_LABEL, TOP_MARK, VISIBILITY_LABEL, ballotsText, countText, namesText, openedByText } from '../copy';
+import {
+  ALL_VOTED_CLOSED,
+  LIST_SEPARATOR,
+  NEW_POLL_BUTTON,
+  RESULT_LABEL,
+  ROW_CAST,
+  SIDE_VOTED_HEADING,
+  TOP_MARK,
+  ballotsText,
+  countText,
+  namesText,
+  notVotedText,
+  shareNote,
+} from '../copy';
 import { sharePercent, topIndexes } from '../vote-view';
+import { Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { ResultExport } from './ResultExport';
 
 interface Props {
@@ -29,48 +44,65 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
   if (result === undefined) return null;
   const top = new Set(topIndexes(result.tallies));
   const named = poll.visibility === 'named';
+  const unvoted = poll.voterCount - poll.votedCount;
 
   return (
-    <section className="ui-panel ui-stack vote-result" aria-labelledby={`${id}-question`}>
-      <div className="ui-stack ui-stack--tight">
-        <h2 id={`${id}-question`} ref={headingRef} tabIndex={-1} className="vote-question">
-          {poll.question}
-        </h2>
-        <p className="vote-meta">
-          <span>{openedByText(poll.openedByName)}</span>
-          <span className="vote-tag">{KIND_LABEL[poll.multiple ? 'multiple' : 'single']}</span>
-          <span className="vote-tag">{VISIBILITY_LABEL[poll.visibility]}</span>
-        </p>
-      </div>
+    <div className="vote-stage" data-stage="closed">
+      <section className="vote-board vote-result" aria-labelledby={`${id}-question`}>
+        <PollHead poll={poll} live={false} headingId={`${id}-question`} headingRef={headingRef} />
 
-      <ol className="vote-tallies" aria-label={RESULT_LABEL}>
-        {poll.options.map((option, index) => {
-          const tally = result.tallies[index] ?? { count: 0 };
-          const isTop = top.has(index);
-          return (
-            <li key={option} className="vote-tally" data-top={isTop ? 'true' : 'false'}>
-              <div className="vote-tally-head">
-                <span className="vote-tally-option">{option}</span>
-                {isTop && <span className="vote-top">{TOP_MARK}</span>}
-                <span className="vote-tally-count">{countText(tally.count)}</span>
-              </div>
-              <div className="vote-bar" aria-hidden="true" style={{ '--vote-share': `${sharePercent(tally.count, result.ballots)}%` } as CSSProperties}>
-                <div className="vote-bar-fill" />
-              </div>
-              {named && tally.names !== undefined && tally.names.length > 0 && <p className="vote-tally-names">{namesText(tally.names.join(LIST_SEPARATOR))}</p>}
-            </li>
-          );
-        })}
-      </ol>
-      <p className="vote-ballots">{ballotsText(result.ballots)}</p>
+        <div className="vote-board-body">
+          <ol className="vote-rows vote-tallies" data-many={poll.options.length > 6 ? 'true' : 'false'} aria-label={RESULT_LABEL}>
+            {poll.options.map((option, index) => {
+              const tally = result.tallies[index] ?? { count: 0 };
+              const isTop = top.has(index);
+              const mine = poll.yourChoices?.includes(index) === true;
+              const share = sharePercent(tally.count, result.ballots);
+              return (
+                <li key={option} className="vote-row vote-tally" data-result="true" data-top={isTop ? 'true' : 'false'}>
+                  <span className="vote-idx" aria-hidden="true">
+                    {indexLetter(index)}
+                  </span>
+                  <span className="vote-rowtext">
+                    <span className="vote-tally-option">
+                      <OptionText poll={poll} index={index} />
+                    </span>
+                    {(isTop || mine) && (
+                      <span className="vote-badges">
+                        {isTop && <span className="vote-badge vote-badge--top">{TOP_MARK}</span>}
+                        {mine && <span className="vote-badge vote-badge--mine">{ROW_CAST}</span>}
+                      </span>
+                    )}
+                    {named && tally.names !== undefined && tally.names.length > 0 && <span className="vote-tally-names">{namesText(tally.names.join(LIST_SEPARATOR))}</span>}
+                  </span>
+                  <span className="vote-num">
+                    <span className="vote-tally-count">{countText(tally.count)}</span>
+                    <span className="vote-pct">{share}%</span>
+                  </span>
+                  <span className="vote-bar" aria-hidden="true" style={{ '--vote-share': `${share}%` } as CSSProperties}>
+                    <span className="vote-bar-fill" />
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
 
-      <ResultExport view={{ you, poll }} takeaway={takeaway} />
+          <div className="vote-foot">
+            <p className="vote-foot-note">{shareNote(result.ballots)}</p>
+            <button type="button" className="ui-button ui-button--lg" onClick={onNew}>
+              {NEW_POLL_BUTTON}
+            </button>
+          </div>
+        </div>
+      </section>
 
-      <div className="ui-actions">
-        <button type="button" className="ui-button" onClick={onNew}>
-          {NEW_POLL_BUTTON}
-        </button>
-      </div>
-    </section>
+      <aside className="vote-side" aria-labelledby={`${id}-side`}>
+        <h2 id={`${id}-side`}>{SIDE_VOTED_HEADING}</h2>
+        <p className="vote-ballots">{ballotsText(result.ballots)}</p>
+        <Meter total={poll.voterCount} voted={poll.votedCount} />
+        {unvoted <= 0 ? <p className="vote-all">{ALL_VOTED_CLOSED}</p> : <p className="vote-hint">{notVotedText(unvoted)}</p>}
+        <ResultExport view={{ you, poll }} takeaway={takeaway} />
+      </aside>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allVoted, choicesText, closedAnnouncement, isClosed, progressAnnouncement, sharePercent, topIndexes } from '../src/vote-view';
+import { allVoted, castStatus, choicesText, closedAnnouncement, isClosed, pollHeading, progressAnnouncement, rowState, sharePercent, topIndexes } from '../src/vote-view';
 import { closedPoll, namedClosedPoll, openPoll } from './support/vote-states';
 
 /**
@@ -69,5 +69,44 @@ describe('開票の読み上げ', () => {
 describe('自分の票の字', () => {
   it('Given 選んだ添字 / When 字にする / Then 候補の名前を並べる', () => {
     expect(choicesText(['そば', 'カレー', 'パン'], [0, 2])).toBe('そば、パン');
+  });
+});
+
+describe('見出し（#765: 問い無しでも見出しを作る）', () => {
+  it('Given 問いがある / When 見出しにする / Then 問いのまま（問いなしの印は付けない）', () => {
+    expect(pollHeading(openPoll())).toEqual({ text: 'お昼は', questionless: false });
+  });
+
+  it('Given 問いが無く、候補がひな形と同じ / When 見出しにする / Then 「◯◯の投票」にして問いなしの印を付ける', () => {
+    expect(pollHeading(openPoll({ question: '', options: ['はい', 'いいえ'] }))).toEqual({ text: 'はい／いいえの投票', questionless: true });
+    expect(pollHeading(openPoll({ question: '', options: ['1', '2', '3', '4', '5'] })).text).toBe('1〜5の投票');
+  });
+
+  it('Given 問いが無く、候補がひな形と違う（順や数が違う・書き換えた） / When 見出しにする / Then 始めた人の名前で作る（空の見出しは作らない）', () => {
+    expect(pollHeading(openPoll({ question: '', options: ['いいえ', 'はい'], openedByName: 'ゆう' }))).toEqual({ text: 'ゆうさんの投票', questionless: true });
+    expect(pollHeading(openPoll({ question: '', options: ['はい', 'いいえ', 'たぶん'], openedByName: 'ゆう' })).text).toBe('ゆうさんの投票');
+  });
+});
+
+describe('候補の行の状態（色だけに頼らない・#765）', () => {
+  it('Given 選びと自分の票 / When 行の状態を見る / Then 送った票と同じ選びなら cast、違う・まだなら selected、選んでいなければ none', () => {
+    expect(rowState(0, [0], [0])).toBe('cast');
+    expect(rowState(0, [0], null)).toBe('selected');
+    expect(rowState(0, [0], [1])).toBe('selected');
+    expect(rowState(1, [0], [0])).toBe('none');
+    expect(rowState(0, [], null)).toBe('none');
+    // いくつでも選ぶ: 送った票は {0,1}・いま {0,1,2} を選んだ → 全部まだ送っていない
+    expect(rowState(0, [0, 1, 2], [0, 1])).toBe('selected');
+    expect(rowState(1, [0, 1], [0, 1])).toBe('cast');
+  });
+
+  it('Given 選びと自分の票 / When 送る側の状態を見る / Then 選ばず(pick)・選んだ(ready)・送った(cast)・選び直した(changed)', () => {
+    expect(castStatus([], null)).toBe('pick');
+    expect(castStatus([1], null)).toBe('ready');
+    expect(castStatus([1], [1])).toBe('cast');
+    expect(castStatus([0, 1], [1, 0].sort())).toBe('cast');
+    expect(castStatus([2], [1])).toBe('changed');
+    // 送った後に選びを空にした（チェックを全部外した）: 送れない。選び直しの途中
+    expect(castStatus([], [1])).toBe('changed');
   });
 });

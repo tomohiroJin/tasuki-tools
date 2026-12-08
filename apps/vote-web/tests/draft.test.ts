@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
-import { TEMPLATE_AB_OPTIONS, TEMPLATE_YES_NO_OPTIONS } from '../src/copy';
 import {
   INITIAL_DRAFT,
   addOption,
   canAddOption,
   canRemoveOption,
   draftProblems,
-  fillTemplate,
+  templateInputOf,
+  questionProblem,
   isLiveProblem,
   openInputOf,
   removeOption,
@@ -29,11 +29,18 @@ describe('始める形の下書き', () => {
     expect(draftProblems(draft())).toEqual([]);
   });
 
-  it('Given 空白だけの問いと候補 / When 問題を探す / Then 空として拾う', () => {
-    expect(draftProblems(draft({ question: '  ', options: ['そば', ' \t'] }))).toEqual([
-      { kind: 'question-empty' },
-      { kind: 'option-empty', index: 1 },
-    ]);
+  it('Given 空白だけの候補 / When 問題を探す / Then 空として拾う', () => {
+    expect(draftProblems(draft({ options: ['そば', ' \t'] }))).toEqual([{ kind: 'option-empty', index: 1 }]);
+  });
+
+  // #765: 問い無しで始められる。空の問いは問題にしない
+  it('Given 空・空白だけの問い / When 問題を探す / Then 問題にしない（問い無しで始められる）', () => {
+    expect(draftProblems(draft({ question: '' }))).toEqual([]);
+    expect(draftProblems(draft({ question: '  \n ' }))).toEqual([]);
+    expect(questionProblem('')).toBeNull();
+    expect(questionProblem('あ'.repeat(MAX_QUESTION_LENGTH))).toBeNull();
+    expect(questionProblem(` ${'あ'.repeat(MAX_QUESTION_LENGTH)} `)).toBeNull();
+    expect(questionProblem('あ'.repeat(MAX_QUESTION_LENGTH + 1))).toEqual({ kind: 'question-long' });
   });
 
   it('Given 上限ちょうどと 1 字超え / When 問題を探す / Then 超えた方だけを拾う（前後の空白は数えない）', () => {
@@ -58,7 +65,6 @@ describe('始める形の下書き', () => {
     expect(isLiveProblem({ kind: 'question-long' })).toBe(true);
     expect(isLiveProblem({ kind: 'option-long', index: 0 })).toBe(true);
     expect(isLiveProblem({ kind: 'option-duplicate', index: 1 })).toBe(true);
-    expect(isLiveProblem({ kind: 'question-empty' })).toBe(false);
     expect(isLiveProblem({ kind: 'option-empty', index: 0 })).toBe(false);
   });
 
@@ -84,9 +90,14 @@ describe('始める形の下書き', () => {
     expect(setOption(draft(), 1, 'パン').options).toEqual(['そば', 'パン']);
   });
 
-  it('Given ひな形 / When 埋める / Then 候補の欄をひな形で置き換え、問い・型・見え方は残す', () => {
-    const d = draft({ options: ['x', 'y', 'z', 'w'], multiple: true, visibility: 'named' });
-    expect(fillTemplate(d, TEMPLATE_YES_NO_OPTIONS)).toEqual({ ...d, options: ['同意', '反対', 'どちらでもない'] });
-    expect(fillTemplate(d, TEMPLATE_AB_OPTIONS).options).toEqual(['A', 'B']);
+  it('Given ひな形 / When 1 押しで始める形にする / Then 候補はひな形のもの、問い（空でもよい）・型・見え方は下書きのまま', () => {
+    const d = draft({ question: '  ', options: ['x', 'y', 'z', 'w'], multiple: true, visibility: 'named' });
+    expect(templateInputOf(d, ['同意', '反対', 'どちらでもない'])).toEqual({
+      question: '',
+      options: ['同意', '反対', 'どちらでもない'],
+      multiple: true,
+      visibility: 'named',
+    });
+    expect(templateInputOf(draft({ question: ' どちら ' }), ['A', 'B']).question).toBe('どちら');
   });
 });

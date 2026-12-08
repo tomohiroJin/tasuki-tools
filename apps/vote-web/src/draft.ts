@@ -1,7 +1,7 @@
 /**
  * 始める形の下書き（#573・設計 §4.1）。純粋な判断だけを持つ（画面の状態は `OpenForm` が持つ）。
  *
- * - 前後の空白を落としてから、空・長さ・重複を見る。長さは書記素でなく UTF-16 の長さ（`String#length`。wire の上限と同じ物差し）
+ * - 前後の空白を落としてから、空・長さ・重複を見る。**問いは空でもよい**（#765: 問い無しで始められる。上限だけを見る）。長さは書記素でなく UTF-16 の長さ（`String#length`。wire の上限と同じ物差し）
  * - 上限の数の正本は vote-core（`limits.ts`）。ここで写さない
  * - 画面で先に示すのは目安で、最後はサーバーの返事（エラーフレームの文言）を出す
  */
@@ -26,18 +26,21 @@ export interface OpenInput {
 export const INITIAL_DRAFT: Draft = { question: '', options: ['', ''], multiple: false, visibility: 'anonymous' };
 
 export type DraftProblem =
-  | { readonly kind: 'question-empty' }
   | { readonly kind: 'question-long' }
   | { readonly kind: 'option-empty'; readonly index: number }
   | { readonly kind: 'option-long'; readonly index: number }
   | { readonly kind: 'option-duplicate'; readonly index: number };
 
+/** 問いの問題（長すぎるだけ。空は問い無しで、問題にしない） */
+export function questionProblem(question: string): DraftProblem | null {
+  return question.trim().length > MAX_QUESTION_LENGTH ? { kind: 'question-long' } : null;
+}
+
 /** 下書きの問題を、問い → 候補の順に並べる。候補の重複は、前に同じ候補がある後の方に付ける（空どうしは重複にしない） */
 export function draftProblems(draft: Draft): DraftProblem[] {
   const problems: DraftProblem[] = [];
-  const question = draft.question.trim();
-  if (question.length === 0) problems.push({ kind: 'question-empty' });
-  else if (question.length > MAX_QUESTION_LENGTH) problems.push({ kind: 'question-long' });
+  const questionIssue = questionProblem(draft.question);
+  if (questionIssue !== null) problems.push(questionIssue);
   const seen = new Set<string>();
   draft.options.forEach((raw, index) => {
     const option = raw.trim();
@@ -52,9 +55,9 @@ export function draftProblems(draft: Draft): DraftProblem[] {
   return problems;
 }
 
-/** 書いている途中から出す問題か。空は書き始めの状態なので、「始める」を押してから出す */
+/** 書いている途中から出す問題か。空の候補は書き始めの状態なので、「始める」を押してから出す */
 export function isLiveProblem(problem: DraftProblem): boolean {
-  return problem.kind !== 'question-empty' && problem.kind !== 'option-empty';
+  return problem.kind !== 'option-empty';
 }
 
 /** 送る形にする（前後の空白を落とす） */
@@ -84,7 +87,7 @@ export function setOption(draft: Draft, index: number, value: string): Draft {
   return { ...draft, options: draft.options.map((option, i) => (i === index ? value : option)) };
 }
 
-/** ひな形で候補の欄を置き換える（問い・型・見え方は残す。埋めた後も書き換えてよい） */
-export function fillTemplate(draft: Draft, options: readonly string[]): Draft {
-  return { ...draft, options: [...options] };
+/** ひな形を押したときに送る形（候補はひな形のもの。問い・型・見え方はその時点の下書きのまま。問いは空でもよい） */
+export function templateInputOf(draft: Draft, options: readonly string[]): OpenInput {
+  return { question: draft.question.trim(), options: [...options], multiple: draft.multiple, visibility: draft.visibility };
 }

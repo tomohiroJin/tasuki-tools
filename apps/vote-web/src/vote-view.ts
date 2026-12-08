@@ -11,7 +11,10 @@ import {
   LIST_SEPARATOR,
   closedTopAnnouncement,
   progressText,
+  startedByHeading,
+  templateHeading,
 } from './copy';
+import { templateOf } from './templates';
 
 /** 開票した（結果を描いてよい）か。状態が closed で、結果を持つときだけ */
 export function isClosed(poll: PollView): boolean {
@@ -51,4 +54,25 @@ export function closedAnnouncement(poll: PollView): string {
   const top = topIndexes(tallies);
   if (top.length === 0) return CLOSED_NO_VOTES_ANNOUNCEMENT;
   return closedTopAnnouncement(choicesText(poll.options, top), tallies[top[0]!]!.count);
+}
+
+/** 問いが空のときの見出し。ひな形と同じ候補ならその名前、そうでなければ始めた人の名前（読み上げの名前にもなるので、空の見出しは作らない） */
+export function pollHeading(poll: Pick<PollView, 'question' | 'options' | 'openedByName'>): { text: string; questionless: boolean } {
+  if (poll.question !== '') return { text: poll.question, questionless: false };
+  const template = templateOf(poll.options);
+  return { text: template === undefined ? startedByHeading(poll.openedByName) : templateHeading(template.title), questionless: true };
+}
+
+const sameSet = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && [...a].sort((x, y) => x - y).every((x, i) => x === [...b].sort((p, q) => p - q)[i]);
+
+/** 候補の行の状態。送った票と同じ選びの行は cast、選んだがまだ送っていない（または選び直した）行は selected、選んでいなければ none */
+export function rowState(index: number, selected: readonly number[], yourChoices: readonly number[] | null): 'cast' | 'selected' | 'none' {
+  if (!selected.includes(index)) return 'none';
+  return yourChoices !== null && sameSet(selected, yourChoices) ? 'cast' : 'selected';
+}
+
+/** 送る側の状態。選んでいない(pick)・選んだ(ready)・送った票と同じ(cast)・送った後に選び直した(changed) */
+export function castStatus(selected: readonly number[], yourChoices: readonly number[] | null): 'pick' | 'ready' | 'cast' | 'changed' {
+  if (yourChoices === null) return selected.length === 0 ? 'pick' : 'ready';
+  return sameSet(selected, yourChoices) ? 'cast' : 'changed';
 }

@@ -2,7 +2,7 @@
  * 投票のルームの画面の流れ（設計 §4）。始める → 入れる → 開票する → 新しく始める を、偽の WebSocket で通す。
  * 送ったコマンドの返事が来るまで同じボタンを二重に押させない（ダイスの「振る」の直しと同じ）。
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { PollView } from '@tasuki/vote-core';
@@ -13,6 +13,7 @@ import {
   CLOSE_BUTTON,
   CLOSE_POLL_BUTTON,
   NEW_POLL_BUTTON,
+  MODE_OWN,
   OPEN_BUTTON,
   QUESTION_LABEL,
   RESULT_LABEL,
@@ -58,6 +59,8 @@ const sent = (command: string) => latestSocket().sentJson().filter((m) => m.comm
 const live = (): string => document.querySelector('.vote-live')?.textContent ?? '';
 
 function fillForm(): void {
+  // 候補を書くのは「自分で書く」。ひな形は押すだけで始まる（下の別の試験）
+  fireEvent.click(screen.getByRole('radio', { name: MODE_OWN }));
   fireEvent.change(screen.getByLabelText(QUESTION_LABEL), { target: { value: ' お昼は ' } });
   fireEvent.change(screen.getByLabelText(optionLabel(1)), { target: { value: 'そば' } });
   fireEvent.change(screen.getByLabelText(optionLabel(2)), { target: { value: 'カレー' } });
@@ -83,6 +86,15 @@ describe('投票のルーム', () => {
     expect(screen.getByRole('button', { name: OPEN_BUTTON })).toBeDisabled();
     deliver(voteFrame(openPoll({ openedByName: 'あや' })));
     expect(screen.getByRole('heading', { name: 'お昼は' })).toBeInTheDocument();
+  });
+
+  it('Given 投票が無い / When 問いを書かずにひな形「はい／いいえ」を 1 回押す / Then 空の問いの vote.open をその場で送り、返事で「はい／いいえの投票」の見出しが出る', () => {
+    renderRoom(null);
+    fireEvent.click(within(screen.getByRole('group', { name: 'ひな形を使う' })).getByRole('button', { name: 'はい／いいえ' }));
+    expect(sent('vote.open')).toEqual([{ command: 'vote.open', question: '', options: ['はい', 'いいえ'], multiple: false, visibility: 'anonymous' }]);
+    deliver(voteFrame(openPoll({ question: '', options: ['はい', 'いいえ'], openedByName: 'あや' })));
+    expect(screen.getByRole('heading', { name: 'はい／いいえの投票' })).toBeInTheDocument();
+    expect(screen.getByText('問いなし')).toBeInTheDocument();
   });
 
   it('Given 始めたのをサーバーが拒む / When エラーフレームが届く / Then サーバーの文言を出し、書いたものを残して押し直せる', () => {

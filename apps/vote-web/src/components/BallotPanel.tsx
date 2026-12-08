@@ -1,10 +1,10 @@
 /**
- * 投票中の画面（#573・設計 §4.2・§4.3）。
+ * 投票中の画面（#573・設計 §4.2・§4.3・#765 の得票板）。
  *
- * - 問い・「◯◯さんの問い」・型と見え方・候補（1 つ選ぶはラジオ、いくつでも選ぶはチェック。fieldset と legend で組む）
- * - 「入れる」。入れた後は「入れ直す」と自分の票。開票するまで何度でも入れ直せる（取り下げは無い）
- * - 進み具合（N 人中 M 人）と、在席の人の名前と入れ終えたかの印（字で出す。色だけに頼らない）。全員なら「全員が入れました」
- * - 「開票する」（誰でも押せる）
+ * - 板: 問い（空なら見出しを作る）・候補の行（1 つ選ぶはラジオ、いくつでも選ぶはチェック。fieldset と legend で組む）・下の操作の帯
+ * - 行は横長の象牙の札。選んだ＝金の太い縁＋塗った印＋「選んだ」の字、入れた＝封の印＋「あなたの票」、未選択＝空の印。色だけに頼らない
+ * - 入れた後は押せない灰色の「入れ直す」を残さず、「入れました」の札にする。選び直したときだけ「入れ直す」と「まだ送っていません」を出す
+ * - 脇: 進み具合（N 人中 M 人）・在席の人の名前と入れ終えたかの印・「開票する」（誰でも押せる）
  * - 送ってから返事が来るまで（`sending`）と切断中は押させない（二重に送らない）
  *
  * 選びは手元だけの状態。最初は自分の票で埋める。投票が替わったら作り直す（呼ぶ側が `key={seq}` を付ける）。
@@ -18,14 +18,21 @@ import {
   CAST_BUTTON,
   CLOSE_POLL_BUTTON,
   CLOSE_POLL_NOTE,
-  KIND_LABEL,
+  DONE_BADGE,
+  HINT_CAST,
+  HINT_NOT_SENT,
+  HINT_PICK,
+  HINT_READY,
   RECAST_BUTTON,
-  VISIBILITY_LABEL,
-  openedByText,
+  ROW_CAST,
+  ROW_SELECTED,
+  SIDE_VOTED_HEADING,
   progressText,
-  yourVoteText,
+  remainingText,
 } from '../copy';
-import { allVoted, choicesText } from '../vote-view';
+import { allVoted, castStatus, rowState } from '../vote-view';
+import { Meter, OptionText, PollHead, indexLetter } from './board-parts';
+import { CheckMark, SelectMark, Seal } from './marks';
 import { VoterList } from './VoterList';
 
 interface Props {
@@ -43,6 +50,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   const [selected, setSelected] = useState<readonly number[]>(() => poll.yourChoices ?? []);
   const disabled = !canOperate || sending;
   const kind = poll.multiple ? 'multiple' : 'single';
+  const status = castStatus(selected, poll.yourChoices);
 
   const toggle = (index: number, checked: boolean): void => {
     if (!poll.multiple) {
@@ -53,64 +61,88 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
     setSelected((prev) => [...prev.filter((i) => i !== index), ...(checked ? [index] : [])].sort((a, b) => a - b));
   };
 
+  const hint = status === 'pick' ? HINT_PICK : status === 'ready' ? HINT_READY : status === 'cast' ? HINT_CAST : HINT_NOT_SENT;
+
   return (
-    <section className="ui-panel ui-stack vote-ballot" aria-labelledby={`${id}-question`}>
-      <div className="ui-stack ui-stack--tight">
-        <h2 id={`${id}-question`} ref={headingRef} tabIndex={-1} className="vote-question">
-          {poll.question}
-        </h2>
-        <p className="vote-meta">
-          <span>{openedByText(poll.openedByName)}</span>
-          <span className="vote-tag">{KIND_LABEL[kind]}</span>
-          <span className="vote-tag">{VISIBILITY_LABEL[poll.visibility]}</span>
-        </p>
-      </div>
+    <div className="vote-stage" data-stage="open">
+      <section className="vote-board vote-ballot" aria-labelledby={`${id}-question`}>
+        <PollHead poll={poll} live headingId={`${id}-question`} headingRef={headingRef} />
 
-      <form
-        className="ui-stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (disabled || selected.length === 0) return;
-          onCast([...selected]);
-        }}
-      >
-        <fieldset className="vote-fieldset ui-stack ui-stack--tight">
-          <legend>{BALLOT_LEGEND[kind]}</legend>
-          {poll.options.map((option, index) => (
-            <label key={option} className="vote-choice">
-              <input
-                type={poll.multiple ? 'checkbox' : 'radio'}
-                name={`${id}-choice`}
-                value={String(index)}
-                checked={selected.includes(index)}
-                onChange={(e) => toggle(index, e.target.checked)}
-              />
-              <span>{option}</span>
-            </label>
-          ))}
-        </fieldset>
-        {poll.yourChoices !== null && <p className="vote-your">{yourVoteText(choicesText(poll.options, poll.yourChoices))}</p>}
-        <div className="ui-actions">
-          <button type="submit" className="ui-button" disabled={disabled || selected.length === 0}>
-            {poll.yourChoices === null ? CAST_BUTTON : RECAST_BUTTON}
-          </button>
-        </div>
-      </form>
+        <form
+          className="vote-board-body"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (disabled || selected.length === 0 || status === 'cast') return;
+            onCast([...selected]);
+          }}
+        >
+          {/* legend は grid の子にならず下の間を持てない（隣り合う箱の間 8px 以上の検査）。`role="group"` の箱と見出しの字で組む（読み上げの群の名前は同じ） */}
+          <div role="group" aria-labelledby={`${id}-legend`} className="vote-pick">
+            <span id={`${id}-legend`} className="vote-legend">
+              {BALLOT_LEGEND[kind]}
+            </span>
+            <div className="vote-rows" data-many={poll.options.length > 6 ? 'true' : 'false'}>
+              {poll.options.map((option, index) => {
+                const state = rowState(index, selected, poll.yourChoices);
+                return (
+                  <label key={option} className="vote-row" data-on={state === 'none' ? 'false' : 'true'} data-cast={state === 'cast' ? 'true' : 'false'}>
+                    <input
+                      type={poll.multiple ? 'checkbox' : 'radio'}
+                      name={`${id}-choice`}
+                      value={String(index)}
+                      checked={selected.includes(index)}
+                      aria-labelledby={`${id}-t${String(index)}`}
+                      aria-describedby={state === 'none' ? undefined : `${id}-s${String(index)}`}
+                      onChange={(e) => toggle(index, e.target.checked)}
+                    />
+                    <SelectMark on={state !== 'none'} multiple={poll.multiple} />
+                    <span className="vote-idx" aria-hidden="true">
+                      {indexLetter(index)}
+                    </span>
+                    <span id={`${id}-t${String(index)}`} className="vote-text">
+                      <OptionText poll={poll} index={index} />
+                    </span>
+                    <span id={`${id}-s${String(index)}`} className="vote-state" aria-hidden="true">
+                      {state === 'cast' ? ROW_CAST : state === 'selected' ? ROW_SELECTED : ''}
+                      {state === 'cast' && <Seal />}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
 
-      <div className="ui-stack ui-stack--tight">
+          <div className="vote-foot">
+            <p role="status" className="vote-foot-note">
+              {hint}
+            </p>
+            {status === 'cast' ? (
+              <span className="vote-done">
+                <CheckMark />
+                {DONE_BADGE}
+              </span>
+            ) : (
+              <button type="submit" className="ui-button ui-button--lg" disabled={disabled || selected.length === 0}>
+                {poll.yourChoices === null ? CAST_BUTTON : RECAST_BUTTON}
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <aside className="vote-side" aria-labelledby={`${id}-side`}>
+        <h2 id={`${id}-side`}>{SIDE_VOTED_HEADING}</h2>
         <p className="vote-progress">{progressText(poll.voterCount, poll.votedCount)}</p>
-        {allVoted(poll) && <p className="vote-all">{ALL_VOTED}</p>}
-        <VoterList voters={poll.voters} you={you} />
-      </div>
-
-      <div className="ui-stack ui-stack--tight">
-        <p className="vote-hint">{CLOSE_POLL_NOTE}</p>
-        <div className="ui-actions">
+        <Meter total={poll.voterCount} voted={poll.votedCount} />
+        {allVoted(poll) ? <p className="vote-all">{ALL_VOTED}</p> : <p className="vote-hint">{remainingText(poll.voterCount - poll.votedCount)}</p>}
+        <div className="ui-stack ui-stack--tight">
           <button type="button" className="ui-button ui-button--secondary" disabled={disabled} onClick={onClose}>
             {CLOSE_POLL_BUTTON}
           </button>
+          <p className="vote-hint">{CLOSE_POLL_NOTE}</p>
         </div>
-      </div>
-    </section>
+        <VoterList voters={poll.voters} you={you} />
+      </aside>
+    </div>
   );
 }

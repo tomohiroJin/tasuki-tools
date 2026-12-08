@@ -4,7 +4,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { PollView } from '@tasuki/vote-core';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { App } from '../src/App';
-import { NEW_POLL_BUTTON, OPEN_BUTTON, QUESTION_LABEL } from '../src/copy';
+import { MODE_OWN, NEW_POLL_BUTTON, OPEN_BUTTON, QUESTION_LABEL } from '../src/copy';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, namedClosedPoll, openPoll, voteFrame } from './support/vote-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -63,6 +63,9 @@ describe('描いた投票の画面の文字は書体の常用の層に収まる'
     ],
     ['開票後（匿名・同数）', closedPoll()],
     ['開票後（記名）', namedClosedPoll()],
+    ['投票中（問い無し・ひな形と同じ候補・入れた後）', openPoll({ question: '', options: ['いいね', 'いまいち'], yourChoices: [1] })],
+    ['投票中（問い無し・書いた候補）', openPoll({ question: '', options: ['そば', 'カレー'] })],
+    ['開票後（問い無し・1〜5）', closedPoll({ question: '', options: ['1', '2', '3', '4', '5'], yourChoices: [4], result: { ballots: 2, tallies: [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 1 }, { count: 1 }] } })],
     ['開票後（0 票）', closedPoll({ result: { ballots: 0, tallies: [{ count: 0 }, { count: 0 }, { count: 0 }] } })],
   ])('Given %s / When 画面を描く / Then 外れる字は無く、描けている', (_label, poll) => {
     enter(poll);
@@ -70,8 +73,9 @@ describe('描いた投票の画面の文字は書体の常用の層に収まる'
     expect(renderedText().length).toBeGreaterThan(5);
   });
 
-  it('Given 始める形で空のまま・長すぎる問い / When 始めるを押す / Then 理由の文も外れる字が無い', () => {
+  it('Given 始める形（自分で書く）で空のまま・長すぎる問い / When 始めるを押す / Then 理由の文も外れる字が無い', () => {
     enter(null);
+    fireEvent.click(screen.getByRole('radio', { name: MODE_OWN }));
     fireEvent.change(screen.getByLabelText(QUESTION_LABEL), { target: { value: '長い問い'.repeat(40) } });
     fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
     expect(outsideBase([renderedText()])).toEqual([]);
