@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+index c292ed536..6dab592a6 100644
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -380,7 +380,7 @@
+ 
+ /* 接続が切れている間の 1 行。画面の下の行（流れの中）に置き、札に重ならない。字が無くても 1 行ぶんの高さを持つ（出入りで札が動かない） */
+ .timer-display-connection {
+-  grid-area: conn;
++  grid-area: conn; position: absolute;
+   min-block-size: 1.5em;
+   font-size: clamp(1rem, 0.6rem + 1vw, 1.8rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+   line-height: 1.5;

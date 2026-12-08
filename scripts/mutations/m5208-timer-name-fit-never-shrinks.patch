@@ -1,0 +1,11 @@
+diff --git a/apps/timer-web/src/ui/name-fit.ts b/apps/timer-web/src/ui/name-fit.ts
+index 7b1de91ad..96b1fa3d3 100644
+--- a/apps/timer-web/src/ui/name-fit.ts
++++ b/apps/timer-web/src/ui/name-fit.ts
+@@ -63,5 +63,5 @@ export function nameFit(name: string): number {
+   if (total === 0) return 1;
+   const longest = Math.max(...words(trimmed).map((w) => widthOf(w.trim())));
+   const fit = Math.min(1, TWO_LINES_EM / total, longest === 0 ? 1 : LINE_EM / longest);
+-  return Math.max(NAME_FIT_FLOOR, Math.round(fit * 100) / 100);
++  return 1;
+ }

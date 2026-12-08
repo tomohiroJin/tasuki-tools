@@ -1,12 +1,13 @@
 diff --git a/apps/timer-web/src/ui/glance-view.ts b/apps/timer-web/src/ui/glance-view.ts
+index cd464e309..d79110d49 100644
 --- a/apps/timer-web/src/ui/glance-view.ts
 +++ b/apps/timer-web/src/ui/glance-view.ts
-@@ -88,7 +88,7 @@
+@@ -88,7 +88,7 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
      remainingSeconds: remaining,
      remainingText: formatRemaining(remaining),
      driver: names.current,
 -    next: names.next,
 +    next: rotation[(room.session.currentIndex + 1) % rotation.length]?.label ?? "—",
      state,
-     stateLabel: LABEL_OF[state],
-     remainingRatio: Math.min(1, Math.max(0, ratio)),
+     // 時間切れのときは、状態の札を「時間切れ」にする（「進行中」と並べると矛盾して見える・#768 のレビュー）
+     stateLabel: timeUp ? GLANCE_TEXT.timeUp : LABEL_OF[state],

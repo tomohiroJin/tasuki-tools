@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+index c292ed536..ee192317e 100644
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -390,7 +390,7 @@
+ 
+ /* 縦長の画面（向きが縦）・狭い幅: 札を縦に並べる。数字は札の幅いっぱい（`cqw`）で、画面の高さの 30% を上限にする。
+  * 向きで切り替える（幅だけで切り替えると、640〜1023 の縦長でも横長の段組みになり、札の幅が半分に縮んで数字が小さくなる） */
+-@media (width < 40rem), (orientation: portrait) {
++@media (width < 40rem) {
+   .timer-display {
+     grid-template-columns: minmax(0, 1fr);
+     grid-template-rows: auto auto auto auto;
