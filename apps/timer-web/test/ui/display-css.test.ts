@@ -35,15 +35,24 @@ describe("映す画面の CSS", () => {
     expect(read("src/index.css")).toMatch(/@import '\.\/styles\/display\.css';/);
   });
 
-  it("Given 急ぎの残り時間 / When 通常の規則を読む / Then 点滅する（対照: 下の抑止が空振りしない）", () => {
-    const body = foundBody(rulesOf(read(CSS_PATH), ".timer-display-remaining[data-urgent]"), ".timer-display-remaining[data-urgent]");
+  it("Given 急ぎの札 / When 通常の規則を読む / Then 札の縁の輪（疑似要素）が点滅する（対照: 下の抑止が空振りしない）", () => {
+    const body = foundBody(rulesOf(read(CSS_PATH), ".timer-display-body[data-urgent]::after"), ".timer-display-body[data-urgent]::after");
     expect(body).toMatch(/animation-name:\s*pulse;/);
   });
 
-  it("Given 動きを減らす設定 / When 規則を読む / Then 急ぎの点滅を none にし、映す画面の中の transition も止める", () => {
+  it("Given 急ぎの残り時間 / When 規則を読む / Then 字（数字・札の中の字）は点滅させない（不透明度が動くと、点滅の途中で字と地のコントラストが 2.3:1 まで落ちる）", () => {
+    // 実画面（#768 のレビュー）: 急ぎの数字に pulse（50% で opacity 0.5）を掛けたので、朱の字が象牙の地に 2.25〜2.46:1 になった
+    const css = read(CSS_PATH);
+    for (const selector of [".timer-display-remaining[data-urgent]", ".timer-display-remaining", ".timer-display-digits", ".timer-display-overlabel"]) {
+      const body = foundBody(rulesOf(css, selector), selector);
+      expect(body, `${selector} が点滅する`).not.toMatch(/animation/);
+    }
+  });
+
+  it("Given 動きを減らす設定 / When 規則を読む / Then 急ぎの輪の点滅を none にし、映す画面の中の transition も止める", () => {
     const block = reducedMotionBlocks(read(CSS_PATH));
     expect(block, "prefers-reduced-motion の規則が無い").not.toBe("");
-    const urgent = foundBody(rulesOf(block, ".timer-display-remaining[data-urgent]"), "reduced-motion の .timer-display-remaining[data-urgent]");
+    const urgent = foundBody(rulesOf(block, ".timer-display-body[data-urgent]::after"), "reduced-motion の .timer-display-body[data-urgent]::after");
     expect(urgent).toMatch(/animation:\s*none;/);
     const all = foundBody(rulesOf(block, ".timer-display *"), "reduced-motion の .timer-display *");
     expect(all).toMatch(/animation:\s*none;/);
@@ -107,5 +116,62 @@ describe("映す画面の CSS", () => {
     const css = read(CSS_PATH);
     expect(css).not.toMatch(/\[data-state=["']paused["']\][^{]*\.timer-display-body\s*\{[^}]*padding/);
     expect(foundBody(rulesOf(css, ".timer-display-body"), ".timer-display-body")).toMatch(/padding:\s*clamp\(/);
+  });
+
+  it("Given 名前の札 / When 規則を読む / Then 名前の箱は 2 行ぶんで固定し、札の行は内容で伸ばさない（名前の長さで札・数字の位置が動かない）", () => {
+    // 実画面（#768 のレビュー）: 名前が 8 字で 1280×720 のページの高さが 782px・12 字で 946px・28 字で数字が画面に出なかった
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-display-people"), ".timer-display-people")).toMatch(/grid-template-rows:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+    const name = foundBody(rulesOf(css, ".timer-display-person-name"), ".timer-display-person-name");
+    expect(name).toMatch(/block-size:\s*calc\(var\(--base\)\s*\*\s*2\.6\);/);
+    expect(name).toMatch(/overflow:\s*hidden;/);
+    expect(name).toMatch(/font-size:\s*calc\(var\(--base\)\s*\*\s*var\(--fit,\s*1\)\);/);
+    expect(foundBody(rulesOf(css, ".timer-display-person"), ".timer-display-person")).toMatch(/container-type:\s*inline-size;/);
+  });
+
+  it("Given 名前の字 / When 規則を読む / Then 単語の途中では折らない（anywhere にしない）。行数は箱の中で切る", () => {
+    // 実画面（#768 のレビュー）: overflow-wrap: anywhere で、英字が単語の途中で折れた
+    const css = read(CSS_PATH);
+    const text = foundBody(rulesOf(css, ".timer-display-person-name-text"), ".timer-display-person-name-text");
+    expect(text).toMatch(/overflow-wrap:\s*break-word;/);
+    expect(text).not.toMatch(/overflow-wrap:\s*anywhere;/);
+    expect(text).toMatch(/-webkit-line-clamp:\s*\d+;/);
+  });
+
+  it("Given 接続の行 / When 規則を読む / Then 重ねて置かず、画面の下の行（流れの中）に置く", () => {
+    // 実画面（#768 のレビュー）: position: absolute で札に重なり、1280×720 で 17px・320×568 で 48px 重なって読めなかった
+    const css = read(CSS_PATH);
+    const body = foundBody(rulesOf(css, ".timer-display-connection"), ".timer-display-connection");
+    expect(body).not.toMatch(/position:\s*(absolute|fixed)/);
+    expect(body).toMatch(/grid-area:\s*conn;/);
+    expect(body).toMatch(/min-block-size:\s*1\.5em;/);
+    // 狭い幅は文が 2 行に折れるので 2 行ぶんを空けておく（出入りで札が動かない）
+    expect(read(CSS_PATH)).toMatch(/@media[^{]*orientation:\s*portrait[^{]*\{[\s\S]*?\.timer-display-connection\s*\{\s*min-block-size:\s*3em;/);
+    expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/"conn conn"/);
+  });
+
+  it("Given 縦長の画面 / When 規則を読む / Then 幅でなく向き（portrait）でも縦並びに切り替える（640〜1023 の縦長で数字が縮まない）", () => {
+    // 実画面（#768 のレビュー）: 639×900 の数字 176px が 640×900 で 112px に縮み、768×1024 でも画面の高さの 13% だった
+    expect(read(CSS_PATH)).toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)\s*,\s*\(\s*orientation:\s*portrait\s*\)/);
+  });
+
+  it("Given 持ち時間の軌道 / When 規則を読む / Then 数字の疑似要素が --ratio で描く（数字の字の下に寄る）", () => {
+    // 実画面（#768 のレビュー）: 軌道を別の箱にしたので、1920×1080 で数字から 70px 以上離れた
+    const css = read(CSS_PATH);
+    expect(css).not.toMatch(/\.timer-display-rail/);
+    const body = foundBody(rulesOf(css, ".timer-display-remaining::after"), ".timer-display-remaining::after");
+    expect(body).toMatch(/var\(--ratio/);
+    expect(body).toMatch(/inset-block-end:/);
+  });
+
+  it("Given 強制カラー / When 規則を読む / Then 札の輪郭線（outline）を出す（影で描いた縁は消える）", () => {
+    // 実画面（#768 のレビュー）: forced-colors: active で、inset の影だけの札の縁が消えた
+    const block = /@media\s*\(\s*forced-colors:\s*active\s*\)\s*\{([\s\S]*?)\n\}/.exec(read(CSS_PATH));
+    expect(block, "forced-colors の規則が無い").not.toBeNull();
+    expect(foundBody(rulesOf(block![1]!, ".timer-display-card"), "forced-colors の .timer-display-card")).toMatch(/outline:\s*\d+px\s+solid/);
+  });
+
+  it("Given 数字の上の 1 行 / When 規則を読む / Then 字が無くても 1 行ぶんの高さを持つ（急ぎ・交代待ちで字が出入りしても数字が動かない）", () => {
+    expect(foundBody(rulesOf(read(CSS_PATH), ".timer-display-overlabel"), ".timer-display-overlabel")).toMatch(/min-block-size:\s*1\.4em;/);
   });
 });

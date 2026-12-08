@@ -222,11 +222,40 @@ describe("ミニ表示の中身", () => {
     expect(panel.queryByTestId("mini-overtime")).toBeNull();
   });
 
-  it("Given 残りが 0（時間切れ）で走っている / When 窓を開く / Then 「残りわずか」でなく「時間切れ」の札を出す", async () => {
-    const { panel } = await openMini(roomWith({ left: 0 }));
+  it("Given 残りが 0（時間切れ）で走っている / When 窓を開く / Then 状態の札は「時間切れ」の 1 つだけ（「進行中」「残りわずか」と並べて矛盾させない）", async () => {
+    const { panel, doc } = await openMini(roomWith({ left: 0 }));
     expect(panel.getByText(GLANCE_TEXT.timeUp)).toBeInTheDocument();
+    expect(panel.queryByText(GLANCE_TEXT.running)).toBeNull();
     expect(panel.queryByText(GLANCE_TEXT.urgent)).toBeNull();
     expect(panel.getByRole("timer")).toHaveAttribute("data-urgent");
+    expect(doc.body.querySelector(".timer-mini")).toHaveAttribute("data-timeup");
+  });
+
+  it("Given 残りが 10 秒 / When 窓を開く / Then 状態の札は「進行中」で、補助の印「残りわずか」を添える（時間切れではないので矛盾しない）", async () => {
+    const { panel, doc } = await openMini(roomWith({ left: 10 }));
+    expect(panel.getAllByText(GLANCE_TEXT.running)).toHaveLength(1);
+    expect(panel.getAllByText(GLANCE_TEXT.urgent)).toHaveLength(1);
+    expect(panel.queryByText(GLANCE_TEXT.timeUp)).toBeNull();
+    expect(doc.body.querySelector(".timer-mini")).not.toHaveAttribute("data-timeup");
+  });
+
+  it("Given 交代待ち / When 窓を開く / Then 「交代の時刻から」を目に見える添え書きとして数字の下に出す（読み上げ専用の字だけにしない）", async () => {
+    // 実画面（#768 のレビュー）: 読み上げ専用（ui-visually-hidden）の字だけで、目には「+1:05」だけが見えた（設計 D3 は見える添え書き）
+    const { doc } = await openMini(roomWith({ policy: "wait", overdue: 65 }));
+    const since = doc.body.querySelector(".timer-mini-since");
+    expect(since).not.toBeNull();
+    expect(since).toHaveTextContent(DISPLAY_TEXT.overtime);
+    expect(since?.closest(".ui-visually-hidden"), "読み上げ専用の箱の中にある").toBeNull();
+    // 軌道（装飾）は出さず、同じ行をこの字が使う
+    expect(doc.body.querySelector(".timer-mini-rail")).toBeNull();
+    // 読み上げは role=timer の前置きが持つので、添え書きは読み上げから外す（重ねて読ませない）
+    expect(since).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("Given 交代待ちでない / When 窓を開く / Then 添え書きは出さず、持ち時間の軌道を出す", async () => {
+    const { doc } = await openMini(roomWith({ left: 200 }));
+    expect(doc.body.querySelector(".timer-mini-since")).toBeNull();
+    expect(doc.body.querySelector(".timer-mini-rail")).not.toBeNull();
   });
 
   it("Given 5 分のうち 3 分 45 秒が残っている / When 窓を開く / Then 持ち時間の軌道（装飾・読み上げ対象外）を 75% で描く", async () => {

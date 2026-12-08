@@ -14,7 +14,7 @@
 .timer-mini-root {
   box-sizing: border-box;
   height: 100vh;
-  padding: var(--space-3);
+  padding: var(--space-2);
   overflow: auto;
   container-type: size;
   background: radial-gradient(ellipse at 50% 30%, var(--felt-800), var(--felt-950) 75%);
@@ -23,7 +23,8 @@
 /* 段は 札・残り時間・名前・操作 の 4 つ。高さが足りないとき縮むのは残り時間の段だけで、操作の段は高さを保つ。
  * `--main` は数字の大きさ（窓の高さから他の段を引いた残りと、幅から 5 字ぶんの小さい方。下限は 1.5rem） */
 .timer-mini {
-  --main: max(1.5rem, min(calc(100cqh - 8.25rem), 31cqw));
+  --main: max(1.5rem, min(calc(100cqh - 8.7rem), 31cqw));
+  position: relative;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -50,7 +51,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: 700;
   line-height: var(--line-tight);
   letter-spacing: 0.06em;
@@ -69,7 +70,8 @@
   background: linear-gradient(90deg, var(--bone) 35%, transparent 35% 65%, var(--bone) 65%);
 }
 
-.timer-mini[data-state="waiting-switch"] .timer-mini-glyph {
+.timer-mini[data-state="waiting-switch"] .timer-mini-glyph,
+.timer-mini[data-timeup] .timer-mini-glyph {
   border-radius: 0;
   background: var(--rose-bright);
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
@@ -124,8 +126,18 @@
   font-size: calc(var(--main) * 0.7); /* scale-exempt: 窓に追従する主役の数字 */
 }
 
+/* 急ぎ・時間切れは朱の字。点滅は窓の縁の輪が受け持つ（字の不透明度は動かさない＝点滅の途中でも字と地のコントラストが落ちない） */
 .timer-mini-remaining[data-urgent] {
   color: var(--rose-bright);
+}
+
+.timer-mini[data-urgent]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--rose-bright);
   animation-name: pulse;
   animation-duration: 2s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
@@ -138,6 +150,25 @@
 
 .timer-mini[data-over] .timer-mini-remaining {
   color: var(--rose-bright);
+}
+
+/* 数字の下の 1 行。持ち時間の軌道（装飾）か、交代待ちの「交代の時刻から」（目に見える添え書き）。
+ * どちらも同じ高さの行なので、状態が変わっても数字が動かない */
+.timer-mini-under {
+  display: grid;
+  align-content: center;
+  min-block-size: 1.2rem;
+}
+
+.timer-mini-since {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: var(--line-tight);
+  letter-spacing: 0.06em;
+  color: var(--rose-pale);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 持ち時間の減り（装飾）。一時停止は点線で、色でなく形でも分かる */
@@ -187,7 +218,7 @@
 }
 
 .timer-mini-person-label {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--bone-muted);
 }
 
@@ -221,7 +252,7 @@
 /* 横長（高さに対して幅が 2.4 倍を超える）: 操作を右の列に縦に積む */
 @container (aspect-ratio > 2.4) {
   .timer-mini {
-    --main: max(1.5rem, min(calc(100cqh - 5rem), calc((100cqw - 10rem) / 3.1)));
+    --main: max(1.5rem, min(calc(100cqh - 5.45rem), calc((100cqw - 10rem) / 3.1)));
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "state acts"
@@ -240,7 +271,7 @@
 /* 低い窓（小 320×200）: 札を名前の行の右端へ寄せ、数字に高さを回す */
 @container (height < 14rem) and (aspect-ratio <= 2.4) {
   .timer-mini {
-    --main: max(1.5rem, min(calc(100cqh - 6.75rem), 31cqw));
+    --main: max(1.5rem, min(calc(100cqh - 7.2rem), 31cqw));
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "time time"
@@ -255,11 +286,11 @@
   }
 
   /* 急ぎ・時間切れの間は「進行中」の字を読み上げだけに残し、札の場所を急ぎの札に譲る（名前を潰さない） */
-  .timer-mini[data-urgent] .timer-mini-glyph {
+  .timer-mini[data-urgent]:not([data-timeup]) .timer-mini-glyph {
     display: none;
   }
 
-  .timer-mini[data-urgent] .timer-mini-state-label {
+  .timer-mini[data-urgent]:not([data-timeup]) .timer-mini-state-label {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -272,7 +303,7 @@
 /* 中くらい以上: 名前を大きくする */
 @container (height >= 17rem) {
   .timer-mini {
-    --main: max(1.5rem, min(calc(100cqh - 10rem), 31cqw));
+    --main: max(1.5rem, min(calc(100cqh - 10.45rem), 31cqw));
   }
 
   .timer-mini-people {
@@ -317,7 +348,7 @@
 /* 動きを減らす設定では、窓の中の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
  * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない）。点滅を外しても、朱の字と「残りわずか」「時間切れ」の札で分かる */
 @media (prefers-reduced-motion: reduce) {
-  .timer-mini-remaining[data-urgent] {
+  .timer-mini[data-urgent]::after {
     animation: none;
   }
 

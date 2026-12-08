@@ -102,6 +102,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume }: M
       aria-label={MINI_TEXT.region}
       data-state={g.state}
       data-urgent={g.urgent ? "" : undefined}
+      data-timeup={g.timeUp ? "" : undefined}
       data-over={g.overtimeText !== null ? "" : undefined}
     >
       <p className="timer-mini-state">
@@ -132,8 +133,17 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume }: M
             </>
           )}
         </p>
-        <div className="timer-mini-rail" aria-hidden="true">
-          <span style={{ width: `${g.remainingRatio * 100}%` }} />
+        {/* 数字の下の 1 行（どちらも同じ高さ）。交代待ちは目に見える添え書き（読み上げは role=timer の前置きが持つので aria-hidden）、それ以外は持ち時間の軌道（装飾） */}
+        <div className="timer-mini-under">
+          {g.overtimeText !== null ? (
+            <p className="timer-mini-since" aria-hidden="true">
+              {DISPLAY_TEXT.overtime}
+            </p>
+          ) : (
+            <div className="timer-mini-rail" aria-hidden="true">
+              <span style={{ width: `${g.remainingRatio * 100}%` }} />
+            </div>
+          )}
         </div>
       </div>
       <dl className="timer-mini-people">
