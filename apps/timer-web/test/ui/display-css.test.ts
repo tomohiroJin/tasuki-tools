@@ -64,6 +64,8 @@ describe("映す画面の CSS", () => {
     // 旧の clamp は上限 16rem で止まり、1920×1080 で画面の高さの 24%・390×844 で 8% しか使わなかった
     const body = foundBody(rulesOf(read(CSS_PATH), ".timer-display-remaining"), ".timer-display-remaining");
     expect(body).toMatch(/font-size:\s*calc\(min\([^;]*cqw[^;]*vh[^;]*\)\s*\*\s*var\(--fit\)\);/);
+    // 幅の狭い画面の規則（@media の中）にも同じ式があるので、**入れ子でない最上位の規則**が札の幅で抑えることを別に見る
+    expect(read(CSS_PATH)).toMatch(/\n\.timer-display-remaining \{[^}]*font-size:\s*calc\(min\(\s*100cqw\s*\//);
   });
 
   it("Given 320px で文字を 200% にした映す画面 / When 残り時間の大きさを読む / Then 札の幅（cqw）で抑え、5 字（mm:ss）が横にはみ出さない", () => {
