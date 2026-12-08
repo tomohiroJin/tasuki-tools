@@ -1,13 +1,13 @@
 diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
-index 338ea89..9f5feeb 100644
+index 0b17397..7b1451b 100644
 --- a/apps/timer-web/src/ui/components/MiniView.tsx
 +++ b/apps/timer-web/src/ui/components/MiniView.tsx
-@@ -48,7 +48,7 @@ export function MiniViewToggle(props: MiniViewToggleProps) {
+@@ -52,7 +52,7 @@ export function MiniViewButton({ mini }: { readonly mini: MiniWindow }) {
+   if (!mini.supported) return null;
    const open = mini.container !== null;
    return (
-     <>
--      <button type="button" className="ui-button ui-button--secondary" onClick={() => (open ? mini.close() : void mini.open())}>
-+      <button type="button" className="ui-button ui-button--secondary" onClick={() => void mini.open()}>
-         {open ? MINI_TEXT.close : MINI_TEXT.open}
-       </button>
-       {mini.container !== null && <MiniView container={mini.container} {...props} />}
+-    <button type="button" className="ui-button ui-button--secondary" onClick={() => (open ? mini.close() : void mini.open())}>
++    <button type="button" className="ui-button ui-button--secondary" onClick={() => void mini.open()}>
+       {open ? MINI_TEXT.close : MINI_TEXT.open}
+     </button>
+   );

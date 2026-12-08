@@ -1599,4 +1599,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/mini-css.test.ts"],
     note: RESERVED_4480_4579 + " " + "#736。まとめ役の実画面の確かめで見つけた崩れ。320×200 の窓で文字を 200% にすると、［一時停止］が窓の外で切れて押せない。",
   },
+  {
+    id: 4565,
+    label: "ミニ表示の窓を、見せ方の区画のボタン（ルームのタブの中）で持つ",
+    patch: "m4565-timer-mini-window-owned-in-tab.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/MiniView.test.tsx"],
+    note: RESERVED_4480_4579 + " " + "#736。敵対的レビューの指摘 1。選ばれていないタブの中身は外れるので、「ルーム」タブへ移っただけでミニ表示の窓が閉じる。",
+  },
 ];
