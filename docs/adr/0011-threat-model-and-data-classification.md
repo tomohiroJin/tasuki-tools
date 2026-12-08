@@ -831,9 +831,9 @@ S1（見知らぬ第三者の入室）と S9（権限のなりすまし）は変
   **入れる・外すに、ルームと参加者ごとのトークンバケツを掛ける**（`docs/adr/0040` 決定 5。ダイスの振りと同じ形の別のインスタンス）
 - **持ち出し**: まとめのコピーと `.md` の保存は端末内で完結し、貼り付け先・保存先は利用者が選ぶ。サーバーへは何も送らない
 
-## 追記（2026-12-07・#573） — 投票の問い・選択肢・票と、締め切った時点の名前をデータ分類に置く（Proposed）
+## 追記（2026-12-07・#573） — 投票の問い・選択肢・票と、締め切った時点の名前をデータ分類に置く（Accepted）
 
-> この追記は [`docs/adr/0041`](./0041-vote.md) と一緒に採択を待つ（Proposed）。設計は [`docs/superpowers/specs/2026-12-07-vote-design.md`](../superpowers/specs/2026-12-07-vote-design.md)。
+> この追記は [`docs/adr/0041`](./0041-vote.md) と一緒に、利用者が採択した（Accepted・2026-12-08）。設計は [`docs/superpowers/specs/2026-12-07-vote-design.md`](../superpowers/specs/2026-12-07-vote-design.md)。
 
 [#573](https://github.com/tomohiroJin/tasuki-tools/issues/573) で投票の文脈（`packages/vote-core`）と、その接続（`?tool=vote`）が加わる。
 脅威表の行は増やさず、既存の行の射程に投票のコマンドが入ることと、新しく預かる値の分類を記録する。決定は [`docs/adr/0041`](./0041-vote.md)。

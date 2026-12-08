@@ -154,9 +154,9 @@ timer の `?view=history`（端末の完成記録を見る画面）は `?room=` 
 - **道具の画面からは新しいタブで開く。** 同じタブで離れると道具の接続が切れて在席が消える（timer は不在の猶予の後に順番を飛ばす）。玄関からは同じタブで開く
 - **拠り所**: 設計 [`docs/superpowers/specs/2026-12-07-site-pages-design.md`](../superpowers/specs/2026-12-07-site-pages-design.md) §2.1・§2.6
 
-## 追記（2026-12-07・#573） — 投票の公開パスと接続の種類を足し、玄関の 8 枚目の札に並べる（Proposed）
+## 追記（2026-12-07・#573） — 投票の公開パスと接続の種類を足し、玄関の 8 枚目の札に並べる（Accepted）
 
-> この追記は [`docs/adr/0041`](./0041-vote.md) と一緒に採択を待つ（Proposed）。
+> この追記は [`docs/adr/0041`](./0041-vote.md) と一緒に、利用者が採択した（Accepted・2026-12-08）。
 
 [#573](https://github.com/tomohiroJin/tasuki-tools/issues/573) で、投票（Quick Vote）の公開パス `/vote/`（`apps/vote-web`・base `/vote/`）と接続の種類 `?tool=vote` を足す。
 決定 2 の URL の体系（道具ごとの `/<道具>/`・同期は `/ws` の 1 本・道具はクエリ `?tool=` で宣言する）にそのまま従い、決定 1〜4 は覆さない。
