@@ -53,7 +53,8 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
 
   // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）。
   // 鳴ったのに終わりの手前だったら（setTimeout は端数の遅れを切り捨てる・時計の刻みが粗い）、`tick` が変わるので待ち直す。
-  // 待ち直さないと表が出ないまま止まる。待ちは 1ms 以上なので、刻みが進むまで空回りしない
+  // 待ち直さないと表が出ないまま止まる。待ちは 1ms 以上。刻みの粗い時計では、終わりの手前で最長で刻み 1 つ分のあいだ
+  // 1ms ごとに描き直すことがある（期限があり、settled の後はタイマーを掛けない。#735 の差分レビュー 2 回目で測った）
   useEffect(() => {
     if (!revealing || settled) return;
     const id = setTimeout(() => setTick({ now: performance.now() }), Math.max(1, Math.ceil(endAt - performance.now())));

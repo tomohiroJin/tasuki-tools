@@ -61,5 +61,7 @@ describe('図のたどる線', () => {
     expect(shortLabel('mmmmmmmm')).toBe('mmm…');
     expect(shortLabel('Wakamatsu')).toBe('Waka…');
     expect(shortLabel('scribe12')).toBe('scribe12');
+    // 全角の大文字は全角として 2 と数える（大文字の 1.5 にしない。#735 の差分レビュー 2 回目の指摘 4）
+    expect(shortLabel('ＡＢＣＤＥ')).toBe('ＡＢＣ…');
   });
 });

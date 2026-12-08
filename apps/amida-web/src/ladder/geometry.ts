@@ -91,7 +91,7 @@ function charUnits(ch: string): number {
   const code = ch.codePointAt(0) ?? 0;
   if (ch === ELLIPSIS) return 2;
   if (WIDE_HALF.has(ch)) return 2;
-  if (ch !== ch.toLowerCase()) return 1.5;
-  return code < 0x1100 || (code >= 0xff61 && code <= 0xff9f) ? 1 : 2;
+  if (code >= 0x1100 && !(code >= 0xff61 && code <= 0xff9f)) return 2;
+  return ch !== ch.toLowerCase() ? 1.5 : 1;
 }
 const WIDE_HALF = new Set(['m', 'w', 'M', 'W', '@', '%']);
