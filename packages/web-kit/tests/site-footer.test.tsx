@@ -51,11 +51,11 @@ describe('SiteFooter', () => {
     expect(current[0]?.getAttribute('href')).toBe('/privacy/');
   });
 
-  it('Given returnTo を渡す / When 描く / Then 4 つのリンクが ?from=（符号化した戻る先）を持つ（説明のページの間で戻る先を保つ・#763）', () => {
+  it('Given returnTo を渡す / When 描く / Then 4 つのリンクが ?back=（符号化した戻る先）を持つ（説明のページの間で戻る先を保つ・#763）', () => {
     render(<SiteFooter returnTo="/poker/?room=ABC123" />);
     const links = within(screen.getByRole('contentinfo')).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual(
-      SITE_PAGES.map((p) => `${p.href}?from=%2Fpoker%2F%3Froom%3DABC123`),
+      SITE_PAGES.map((p) => `${p.href}?back=%2Fpoker%2F%3Froom%3DABC123`),
     );
   });
 
@@ -67,13 +67,37 @@ describe('SiteFooter', () => {
     expect(link.getAttribute('href')).toBe('/privacy/');
   });
 
-  it('Given returnTo を渡さない・ルームの中の場所 / When リンクを押す / Then その場所を ?from= に付けてから移る（新しいタブでも同じルームへ戻れる）', () => {
+  it('Given returnTo を渡さない・ルームの中の場所 / When リンクを押す / Then その場所を ?back= に付けてから移る（新しいタブでも同じルームへ戻れる）', () => {
     window.history.replaceState(null, '', '/poker/?room=ABC123');
     render(<SiteFooter newTab />);
     const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: /^データの扱い/ });
-    expect(link.getAttribute('href')).toBe('/privacy/');
     fireEvent.click(link);
-    expect(link.getAttribute('href')).toBe('/privacy/?from=%2Fpoker%2F%3Froom%3DABC123');
+    expect(link.getAttribute('href')).toBe('/privacy/?back=%2Fpoker%2F%3Froom%3DABC123');
+  });
+
+  it('Given 道具のルームの中 / When 押さずに href 属性だけ読む（右クリックの「新しいタブで開く」・「リンクをコピー」と同じ） / Then 戻る先がもう入っている（#763 レビュー）', () => {
+    window.history.replaceState(null, '', '/poker/?room=ABC123');
+    render(<SiteFooter newTab />);
+    const links = within(screen.getByRole('contentinfo')).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(
+      SITE_PAGES.map((p) => `${p.href}?back=%2Fpoker%2F%3Froom%3DABC123`),
+    );
+  });
+
+  it('Given 描いた後に URL が玄関のルームへ書き換わる / When 右クリック（contextmenu）・フォーカス・ポインターが乗る / Then href が今の場所に追従する', () => {
+    window.history.replaceState(null, '', '/');
+    render(<SiteFooter />);
+    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: 'データの扱い' });
+    expect(link.getAttribute('href')).toBe('/privacy/');
+    window.history.replaceState(null, '', '/?room=ABC123');
+    fireEvent.contextMenu(link);
+    expect(link.getAttribute('href')).toBe('/privacy/?back=%2F%3Froom%3DABC123');
+    window.history.replaceState(null, '', '/?room=ZZZ999');
+    fireEvent.focus(link);
+    expect(link.getAttribute('href')).toBe('/privacy/?back=%2F%3Froom%3DZZZ999');
+    window.history.replaceState(null, '', '/');
+    fireEvent.pointerEnter(link);
+    expect(link.getAttribute('href')).toBe('/privacy/');
   });
 
   it('Given returnTo を渡さない・ルームの外の場所 / When リンクを押す / Then 戻る先を付けない', () => {
@@ -89,6 +113,6 @@ describe('SiteFooter', () => {
     render(<SiteFooter newTab />);
     const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: /^使い方/ });
     fireEvent(link, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
-    expect(link.getAttribute('href')).toBe('/guide/?from=%2Fdice%2F%3Froom%3DABC123');
+    expect(link.getAttribute('href')).toBe('/guide/?back=%2Fdice%2F%3Froom%3DABC123');
   });
 });

@@ -30,8 +30,11 @@ export function sitePageOf(pathname: string): SitePageId | null {
   return null;
 }
 
-/** 説明のページへ付ける、戻る先の引数の名前（`/privacy/?from=%2Fpoker%2F%3Froom%3DABC`）。 */
-export const RETURN_PARAM = 'from';
+/**
+ * 説明のページへ付ける、戻る先の引数の名前（`/privacy/?back=%2Fpoker%2F%3Froom%3DABC`）。
+ * 玄関の `?from=<道具の ID>`（`@tasuki/room-core` の `RETURN_PARAM`・#638）とは別物（綴りも意味も違う）。
+ */
+export const SITE_BACK_PARAM = 'back';
 
 /** 戻る先として受ける長さの上限（URL を膨らませない。ルームのコードを含む普通の経路は 100 字に届かない）。 */
 const RETURN_MAX_LENGTH = 512;
@@ -66,19 +69,19 @@ function isSameOriginPath(raw: string): boolean {
 }
 
 /**
- * `search`（`location.search`）の `?from=` を、戻る先として読む。受け取れない形なら null（トップへ戻る）。
+ * `search`（`location.search`）の `?back=` を、戻る先として読む。受け取れない形なら null（トップへ戻る）。
  * 返すのは検証済みの経路（`/…`＋クエリ）で、そのまま `href` に使ってよい。
  */
 export function parseReturnTo(search: string): string | null {
-  const raw = new URLSearchParams(search).get(RETURN_PARAM);
+  const raw = new URLSearchParams(search).get(SITE_BACK_PARAM);
   if (raw === null || !isSameOriginPath(raw)) return null;
   const url = new URL(raw, RETURN_BASE);
   return url.pathname + url.search;
 }
 
-/** 説明のページの経路に、戻る先を付ける（`/privacy/` → `/privacy/?from=…`）。戻る先は検証済みの経路を渡す。 */
+/** 説明のページの経路に、戻る先を付ける（`/privacy/` → `/privacy/?back=…`）。戻る先は検証済みの経路を渡す。 */
 export function withReturnTo(href: string, returnTo: string): string {
-  return `${href}?${RETURN_PARAM}=${encodeURIComponent(returnTo)}`;
+  return `${href}?${SITE_BACK_PARAM}=${encodeURIComponent(returnTo)}`;
 }
 
 /**

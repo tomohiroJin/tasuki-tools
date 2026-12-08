@@ -1,12 +1,12 @@
 /**
- * 説明のページから元のルームへ戻る先の引数（`?from=`）の読み書き（#763）。
+ * 説明のページから元のルームへ戻る先の引数（`?back=`）の読み書き（#763）。
  *
  * 戻る先は同じオリジンの経路（`/…`）だけ。外のサイトへ飛ばす形（オープンリダイレクト）は、読む側で必ず落とす。
  */
 import { describe, expect, it } from 'vitest';
-import { RETURN_PARAM, parseReturnTo, returnTargetOf, withReturnTo } from '../src/room/site-pages.js';
+import { SITE_BACK_PARAM, parseReturnTo, returnTargetOf, withReturnTo } from '../src/room/site-pages.js';
 
-const query = (from: string): string => `?${RETURN_PARAM}=${encodeURIComponent(from)}`;
+const query = (from: string): string => `?${SITE_BACK_PARAM}=${encodeURIComponent(from)}`;
 
 describe('parseReturnTo', () => {
   it.each([
@@ -50,11 +50,11 @@ describe('parseReturnTo', () => {
     expect(parseReturnTo('')).toBeNull();
     expect(parseReturnTo('?')).toBeNull();
     expect(parseReturnTo('?other=1')).toBeNull();
-    expect(parseReturnTo(`?${RETURN_PARAM}=`)).toBeNull();
+    expect(parseReturnTo(`?${SITE_BACK_PARAM}=`)).toBeNull();
   });
 
   it('Given 引数が 2 つある / When 読む / Then 最初の 1 つだけを見る', () => {
-    expect(parseReturnTo(`?${RETURN_PARAM}=%2Fa%2F&${RETURN_PARAM}=https%3A%2F%2Fevil.example%2F`)).toBe('/a/');
+    expect(parseReturnTo(`?${SITE_BACK_PARAM}=%2Fa%2F&${SITE_BACK_PARAM}=https%3A%2F%2Fevil.example%2F`)).toBe('/a/');
   });
 
   it('Given 長すぎる戻る先 / When 読む / Then null（URL を膨らませない）', () => {
@@ -63,9 +63,9 @@ describe('parseReturnTo', () => {
 });
 
 describe('withReturnTo', () => {
-  it('Given ページの経路と戻る先 / When 付ける / Then 戻る先を符号化した ?from= が付き、読み直すと同じ', () => {
+  it('Given ページの経路と戻る先 / When 付ける / Then 戻る先を符号化した ?back= が付き、読み直すと同じ', () => {
     const href = withReturnTo('/privacy/', '/poker/?room=ABC123');
-    expect(href).toBe('/privacy/?from=%2Fpoker%2F%3Froom%3DABC123');
+    expect(href).toBe('/privacy/?back=%2Fpoker%2F%3Froom%3DABC123');
     expect(parseReturnTo(href.slice(href.indexOf('?')))).toBe('/poker/?room=ABC123');
   });
 });

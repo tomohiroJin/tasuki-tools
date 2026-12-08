@@ -61,9 +61,9 @@ describe.each(PAGES)('説明のページ $id', ({ id, Page }) => {
 
 describe('説明のページの戻る先（#763）', () => {
   const FROM = '/poker/?room=ABC123';
-  const openFrom = (from: string): void => window.history.replaceState(null, '', `/privacy/?from=${encodeURIComponent(from)}`);
+  const openFrom = (from: string): void => window.history.replaceState(null, '', `/privacy/?back=${encodeURIComponent(from)}`);
 
-  it('Given ルームの中から開かれた（?from= がある） / When 上端を見る / Then 題字と戻る操作がその場所へ向かい、字は「ルームへ戻る」', () => {
+  it('Given ルームの中から開かれた（?back= がある） / When 上端を見る / Then 題字と戻る操作がその場所へ向かい、字は「ルームへ戻る」', () => {
     openFrom(FROM);
     render(<PrivacyPage />);
 
@@ -79,7 +79,7 @@ describe('説明のページの戻る先（#763）', () => {
 
     const links = within(screen.getByRole('contentinfo')).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual(
-      SITE_PAGES.map((p) => `${p.href}?from=${encodeURIComponent(FROM)}`),
+      SITE_PAGES.map((p) => `${p.href}?back=${encodeURIComponent(FROM)}`),
     );
   });
 
@@ -93,7 +93,7 @@ describe('説明のページの戻る先（#763）', () => {
       const links = within(head as HTMLElement).getAllByRole('link');
       expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/']);
       expect(links.map((a) => a.textContent)).toEqual(['Tasuki', 'トップへ戻る']);
-      for (const a of within(screen.getByRole('contentinfo')).getAllByRole('link')) expect(a.getAttribute('href')).not.toContain('from=');
+      for (const a of within(screen.getByRole('contentinfo')).getAllByRole('link')) expect(a.getAttribute('href')).not.toContain('back=');
     },
   );
 });

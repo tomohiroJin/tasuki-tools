@@ -18,7 +18,7 @@ export { TAKEAWAY_PUT_TEXT, TakeawayPutButton, type TakeawayPutButtonProps } fro
 export type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
 export { SITE_FOOTER_TEXT, SiteFooter, type SiteFooterProps } from './site-footer.js';
 export {
-  RETURN_PARAM,
+  SITE_BACK_PARAM,
   SITE_PAGES,
   parseReturnTo,
   returnTargetOf,

@@ -104,13 +104,36 @@ test.describe('道具のフッターから開いた説明のページから、�
     expect(new URL(page.url()).pathname).toBe('/poker/');
     await expect(page.getByRole('heading', { name: 'プランニングポーカー' })).toBeVisible();
   });
+
+  test('Given poker のルームから新しいタブで開いた「Tasuki について」 / When 本文のリンクで「データの扱い」へ進んで「ルームへ戻る」を押す / Then その poker のルームへ戻る（本文のリンクでも戻る先を引き継ぐ）', async ({ page }) => {
+    test.setTimeout(120_000);
+    const inviteUrl = await createHubRoom(page, NAME_A);
+    const code = roomCodeOf(inviteUrl);
+    await page.goto(`/poker/?room=${encodeURIComponent(code)}`);
+    await expect(page.getByRole('heading', { name: 'プランニングポーカー' })).toBeVisible();
+
+    const [opened] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.getByRole('contentinfo').getByRole('link', { name: /^Tasuki について/ }).click(),
+    ]);
+    await opened.waitForLoadState();
+    await expect(opened.getByRole('heading', { level: 1, name: 'Tasuki について' })).toBeVisible();
+    await opened.getByRole('main').getByRole('link', { name: 'データの扱い' }).click();
+    await expect(opened.getByRole('heading', { level: 1, name: 'データの扱い' })).toBeVisible();
+    await expect(headLinks(opened).filter({ hasText: 'ルームへ戻る' })).toHaveCount(1);
+    await headLinks(opened).filter({ hasText: 'ルームへ戻る' }).click();
+
+    await expect.poll(() => new URL(opened.url()).pathname, { message: '戻った先の道具' }).toBe('/poker/');
+    expect(new URL(opened.url()).searchParams.get('room')).toBe(code);
+    await expect(opened.getByLabel('あなたの名前')).toHaveCount(0);
+  });
 });
 
 /**
  * @requirements #763 S1
  */
 test.describe('10 の道具のフッターは、押した場所（ルームの中）を戻る先として持って説明のページを開く', () => {
-  test('Given 1 つのルーム / When 10 の道具でフッターの「使い方」を押す / Then 新しいタブの URL が /guide/?from=<その道具のルームの場所> になり、戻る操作の行き先も同じ', async ({ page }) => {
+  test('Given 1 つのルーム / When 10 の道具でフッターの「使い方」を押す / Then 新しいタブの URL が /guide/?back=<その道具のルームの場所> になり、戻る操作の行き先も同じ', async ({ page }) => {
     test.setTimeout(240_000);
     const inviteUrl = await createHubRoom(page, NAME_A);
     const code = roomCodeOf(inviteUrl);
@@ -118,6 +141,9 @@ test.describe('10 の道具のフッターは、押した場所（ルームの�
     for (const path of ['/timer/', '/poker/', '/roulette/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/']) {
       const place = `${path}?room=${encodeURIComponent(code)}`;
       await page.goto(place);
+      // 押す前から、リンクの href に戻る先が入っている（右クリックの「新しいタブで開く」「リンクをコピー」と同じ）
+      const guideHref = await page.getByRole('contentinfo').getByRole('link', { name: /^使い方/ }).getAttribute('href');
+      expect(new URL(guideHref ?? '', page.url()).searchParams.get('back'), `${path} のフッターの href（押す前）`).toBe(place);
       const [opened] = await Promise.all([
         page.context().waitForEvent('page'),
         page.getByRole('contentinfo').getByRole('link', { name: /^使い方/ }).click(),
@@ -125,7 +151,7 @@ test.describe('10 の道具のフッターは、押した場所（ルームの�
       await opened.waitForLoadState();
       const url = new URL(opened.url());
       expect(url.pathname, `${path} の説明のページ`).toBe('/guide/');
-      expect(url.searchParams.get('from'), `${path} の戻る先`).toBe(place);
+      expect(url.searchParams.get('back'), `${path} の戻る先`).toBe(place);
       for (const link of await headLinks(opened).all()) {
         expect(await link.getAttribute('href'), `${path} の戻る操作`).toBe(place);
       }
@@ -138,9 +164,9 @@ test.describe('10 の道具のフッターは、押した場所（ルームの�
  * @requirements #763 S1
  */
 test.describe('戻る先の引数は同じオリジンの経路だけ（オープンリダイレクトにしない）', () => {
-  for (const from of ['https://evil.example/', '//evil.example/', '/\\evil.example/', 'javascript:alert(1)', '/%0d%0aSet-Cookie:x=1']) {
-    test(`Given 戻る先に ${from} を渡した説明のページ / When 戻る操作の href を見る / Then 外へ向かわず、トップ（/）のまま`, async ({ page }) => {
-      await page.goto(`/privacy/?from=${encodeURIComponent(from)}`);
+  for (const back of ['https://evil.example/', '//evil.example/', '/\\evil.example/', 'javascript:alert(1)', '/%0d%0aSet-Cookie:x=1']) {
+    test(`Given 戻る先に ${back} を渡した説明のページ / When 戻る操作の href を見る / Then 外へ向かわず、トップ（/）のまま`, async ({ page }) => {
+      await page.goto(`/privacy/?back=${encodeURIComponent(back)}`);
 
       for (const link of await headLinks(page).all()) {
         const href = await link.evaluate((a) => (a as HTMLAnchorElement).href);

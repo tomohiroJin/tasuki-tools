@@ -1,5 +1,6 @@
 import { OFF_HAND_TOOLS, TOOLS } from '../tools.js';
 import { REPO_URL } from './site-links.js';
+import { SiteLink } from './SiteLink.js';
 import { SitePage } from './SitePage.js';
 
 /**
@@ -22,8 +23,8 @@ export function AboutPage() {
         <p>タイマーの残り時間・開いた見積もりの札・ルーレットの結果は、サーバーから全員の画面へ同時に出ます。</p>
         <h3>ルームの中身は消えます</h3>
         <p>
-          ルームの中身（名前・票・お題・記録）は、サーバーのデータベースにもファイルにも書かず、メモリにだけ置きます。全員が離れてしばらくすると消えます。サーバーのログにも、名前や書いた文字は残しません。
-          詳しくは<a href="/privacy/">データの扱い</a>に書いています。
+          ルームの中身（名前・票・記録）は、サーバーのデータベースにもファイルにも書かず、メモリにだけ置きます。全員が離れてしばらくすると消えます。サーバーのログにも、名前や書いた文字は残しません。
+          詳しくは<SiteLink page="privacy">データの扱い</SiteLink>に書いています。
         </p>
       </section>
 
@@ -73,7 +74,7 @@ export function AboutPage() {
         <p>
           キーボードだけで使え、読み上げでもボタンの名前が分かるように作っています。文字の読みやすさ（文字と後ろの色の明るさ）・押せる大きさ（44px
           以上）・320px の画面ではみ出さないことを、自動の検査で確かめています。足りないところがあれば、
-          <a href="/contact/">お問い合わせ</a>から知らせてください。
+          <SiteLink page="contact">お問い合わせ</SiteLink>から知らせてください。
         </p>
       </section>
     </SitePage>
