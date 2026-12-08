@@ -18,6 +18,7 @@ import { expectBlocksSeparated as scanOnce, settleAnimations, type BlockScanOpti
 import { openAgendaTool } from '../support/agenda';
 import { expectRecordsNotOverlapping } from '../support/records-overlap';
 import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
+import { closeSheets, createRoomAndOpenDice as createDiceRoom, logEntries, openLog, openPanel, roll as rollDice } from '../support/dice';
 import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../support/checkin';
 import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } from '../support/poker';
 import { addRouletteGuest, openRouletteTool } from '../support/roulette';
@@ -345,6 +346,22 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await page.getByRole('button', { name: '開票する', exact: true }).click();
     await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
     await expectBlocksSeparated(page, '投票（開票）', { minNodes: 12 });
+  });
+
+  test('Given ダイスのルーム（振る前・振った後・ログを開いた手元・枠を開いた画面） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上（#769）', async ({ page }) => {
+    test.setTimeout(240_000);
+    await createDiceRoom(page, 'block-dice');
+    await expectBlocksSeparated(page, 'ダイス（振る前）', { minNodes: 8 });
+    await rollDice(page, '2D6+1');
+    await openLog(page);
+    await expect(logEntries(page).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: '振る', exact: true })).toBeEnabled({ timeout: 10_000 });
+    await closeSheets(page);
+    await expectBlocksSeparated(page, 'ダイス（振った後）', { minNodes: 8 });
+    // 枠（式を組む・保存する）を開いた画面。枠の中だけを測る（背景は覆われる）
+    await openPanel(page);
+    await expectBlocksSeparated(page, 'ダイス（枠）', { scope: 'dialog.dice-panel', minNodes: 8 });
+    await closeSheets(page);
   });
 });
 
