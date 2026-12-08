@@ -1,0 +1,23 @@
+# 変異 4503: amida-unclaim-others-line
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #735 unclaim で、自分の縦線かを見る確認を「空いていないか」に弱める（他人の縦線を外せる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4503-*.patch
+# 復元: git apply -R scripts/mutations/m4503-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index be52565e..07ba9d13 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -183,7 +183,7 @@ export function unclaim(s: AmidaState, line: number, byId: string): AmidaResult
+   if (round === null) return fail("AMIDA_NO_ROUND");
+   if (round.phase !== "picking") return fail("AMIDA_NOT_PICKING");
+   if (!inRange(line, round.claims.length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
+-  if (round.claims[line] !== byId) return fail("AMIDA_NOT_YOUR_LINE");
++  if (round.claims[line] === null) return fail("AMIDA_NOT_YOUR_LINE");
+ 
+   return ok({ ...s, round: { ...round, claims: round.claims.map((c, i) => (i === line ? null : c)) } });
+ }

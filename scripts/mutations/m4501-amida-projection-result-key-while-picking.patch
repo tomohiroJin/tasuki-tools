@@ -1,0 +1,22 @@
+# 変異 4501: amida-projection-result-key-while-picking
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/projection.test.ts
+#   - packages/amida-core/tests/projection-invariant.test.ts
+#
+# #735 投影で result を段に依らず載せる（選ぶ段では値を undefined にして、キーだけを作る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4501-*.patch
+# 復元: git apply -R scripts/mutations/m4501-*.patch
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+index b27326ca..fa86e37b 100644
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -69,5 +69,5 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
+   };
+   const showDestinations = !round.hidden || round.phase === "revealed";
+   const withDestinations = showDestinations ? { ...base, destinations: [...round.destinations] } : base;
+-  return round.phase === "revealed" ? { ...withDestinations, result: resultOf(round.reveal, nowMs) } : withDestinations;
++  return { ...withDestinations, result: round.phase === "revealed" ? resultOf(round.reveal, nowMs) : undefined } as RoundView;
+ }

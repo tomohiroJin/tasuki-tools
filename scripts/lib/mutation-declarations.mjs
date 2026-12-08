@@ -28,6 +28,7 @@ import { PKG_MUTATIONS as appsTopicWeb } from "./mutation-declarations/apps-topi
 import { PKG_MUTATIONS as appsTrackWeb } from "./mutation-declarations/apps-track-web.mjs";
 import { PKG_MUTATIONS as e2e } from "./mutation-declarations/e2e.mjs";
 import { PKG_MUTATIONS as packagesAgendaCore } from "./mutation-declarations/packages-agenda-core.mjs";
+import { PKG_MUTATIONS as packagesAmidaCore } from "./mutation-declarations/packages-amida-core.mjs";
 import { PKG_MUTATIONS as packagesCheckinCore } from "./mutation-declarations/packages-checkin-core.mjs";
 import { PKG_MUTATIONS as packagesDiceCore } from "./mutation-declarations/packages-dice-core.mjs";
 import { PKG_MUTATIONS as packagesInviteUi } from "./mutation-declarations/packages-invite-ui.mjs";
@@ -71,6 +72,7 @@ export const MUTATIONS = [
   ...appsTrackWeb,
   ...e2e,
   ...packagesAgendaCore,
+  ...packagesAmidaCore,
   ...packagesCheckinCore,
   ...packagesDiceCore,
   ...packagesInviteUi,
