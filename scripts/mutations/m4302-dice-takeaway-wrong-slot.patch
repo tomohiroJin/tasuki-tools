@@ -1,8 +1,7 @@
 diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
-index 4cea949b..29b1fc5e 100644
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -45,7 +45,7 @@ export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; take
+@@ -45,7 +45,7 @@
    return (
      <div className="dice-log-export">
        {/* 持ち帰りに入れる（#741）。Tab の順で「CSV」の次はログの領域（既存の約束）なので、コピー・CSV の前に置く */}
@@ -10,4 +9,4 @@ index 4cea949b..29b1fc5e 100644
 +      {takeaway && <TakeawayPutButton port={takeaway} slot="dice" markdown={markdown} disabled={empty} />}
        <button
          type="button"
-         className="ui-button ui-button--secondary ui-button--sm"
+         className="ui-button ui-button--secondary"
