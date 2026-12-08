@@ -63,15 +63,15 @@ export interface PageBox {
   readonly bottom: number;
 }
 
-/** 段組みの 4 区画の箱: 見える盤・盤の区画（盤と軽量版の切り替え）・入力（`.dice-form`）・ログ（`.dice-log`）。 */
+/** 段組みの 4 つの箱: 見える盤・盤の区画（盤と軽量版の切り替え）・手元（`.dice-rail`。#769 で、入力とログを 1 つの脇にまとめた）・式と「振る」（`.dice-form`）。 */
 export interface LayoutBoxes {
   readonly board: PageBox;
   readonly area: PageBox;
+  readonly rail: PageBox;
   readonly form: PageBox;
-  readonly log: PageBox;
 }
 
-/** 段組みの 4 区画の箱を、ページの上端からの位置で読む（無い区画があれば投げる）。 */
+/** 段組みの 4 つの箱を、ページの上端からの位置で読む（無い区画があれば投げる）。 */
 export async function layoutBoxes(page: Page): Promise<LayoutBoxes> {
   return page.evaluate(() => {
     const read = (selector: string): PageBox => {
@@ -87,8 +87,8 @@ export async function layoutBoxes(page: Page): Promise<LayoutBoxes> {
     return {
       board: { left: rect.left + window.scrollX, top: rect.top + window.scrollY, right: rect.right + window.scrollX, bottom: rect.bottom + window.scrollY },
       area: read('.dice-stage-area'),
+      rail: read('.dice-rail'),
       form: read('.dice-form'),
-      log: read('.dice-log'),
     };
   });
 }
@@ -107,14 +107,14 @@ export function expectSameBox(
 }
 
 /**
- * 広い幅（64rem 以上）の段組み: 盤が左・入力が右の列で横に並び（盤の右端 ≤ 入力の左端・上端がほぼ揃う・下端が揃う）、
- * ログは盤と入力の両方より下の全幅の段にある。
+ * 広い幅（64rem 以上）の段組み: 盤が左・手元（脇）が右で横に並び（盤の右端 ≤ 脇の左端・上端がほぼ揃う・盤の区画と脇の下端が揃う）、
+ * 式と「振る」は脇の下端にある。
  */
 export function expectBoardBesideForm(boxes: LayoutBoxes, label: string): void {
-  expect(boxes.board.right, `${label}: 盤の右端が入力の左端以下（横に並ぶ）`).toBeLessThanOrEqual(boxes.form.left + 0.5);
-  expect(Math.abs(boxes.board.top - boxes.form.top), `${label}: 盤と入力の上端が揃う`).toBeLessThanOrEqual(2);
-  expect(Math.abs(boxes.area.bottom - boxes.form.bottom), `${label}: 盤の区画と入力の下端が揃う`).toBeLessThanOrEqual(1);
-  expect(boxes.log.top, `${label}: ログは盤と入力の下`).toBeGreaterThanOrEqual(Math.max(boxes.area.bottom, boxes.form.bottom) - 0.5);
+  expect(boxes.board.right, `${label}: 盤の右端が手元の左端以下（横に並ぶ）`).toBeLessThanOrEqual(boxes.rail.left + 0.5);
+  expect(Math.abs(boxes.board.top - boxes.rail.top), `${label}: 盤と手元の上端が揃う`).toBeLessThanOrEqual(2);
+  expect(Math.abs(boxes.area.bottom - boxes.rail.bottom), `${label}: 盤の区画と手元の下端が揃う`).toBeLessThanOrEqual(1);
+  expect(boxes.rail.bottom - boxes.form.bottom, `${label}: 式と「振る」は手元の下端にある`).toBeLessThanOrEqual(1);
 }
 
 /** まだ振られていない盤の文（`copy-result.ts` の `STAGE_EMPTY`）。 */

@@ -25,7 +25,7 @@ import {
   roomCodeOf,
   rosterRow,
 } from '../support/dice-hub';
-import { logEntries, rollButton, roll } from '../support/dice';
+import { logEntries, rollButton, roll, openLog } from '../support/dice';
 import { toolCard } from '../support/hub';
 import { settle } from '../support/style';
 
@@ -58,6 +58,7 @@ test.describe('@core 玄関の小道具からダイスへ入れる', () => {
 
     // Then: 振ると、止まった行が出る
     await roll(page, '1D6');
+    await openLog(page);
     await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(logEntries(page).first()).toContainText(NAME_A);
   });

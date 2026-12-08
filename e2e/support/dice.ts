@@ -53,16 +53,58 @@ export function rollButton(page: Page): Locator {
   return page.getByRole('button', { name: '振る', exact: true });
 }
 
+/** 「振る」を押す（開いている下からのシートを先に閉じる。#769）。 */
+export async function rollNow(page: Page): Promise<void> {
+  await closeSheets(page);
+  await rollButton(page).click();
+}
+
 /** 「伏せて振る」のチェック。 */
 export function secretCheckbox(page: Page): Locator {
   return page.getByLabel('伏せて振る', { exact: true });
 }
 
-/** 式を入れて振る。 */
+/** 式を入れて振る。開いたままの下からのシート（積む幅のログ・枠）は後ろを操作できなくするので、先に閉じる。 */
 export async function roll(page: Page, notation: string, options: { secret?: boolean } = {}): Promise<void> {
+  await closeSheets(page);
   await notationInput(page).fill(notation);
   if (options.secret === true) await secretCheckbox(page).check();
   await rollButton(page).click();
+}
+
+/** 開いている下からのシート（`<dialog>`）を Esc で閉じる（広い幅のタブは閉じるものが無い）。 */
+export async function closeSheets(page: Page): Promise<void> {
+  const open = page.locator('dialog[open]');
+  for (let before = await open.count(); before > 0; before = await open.count()) {
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
+  }
+}
+
+/** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */
+export async function openLog(page: Page): Promise<void> {
+  if (await logRegion(page).isVisible()) return;
+  // 広い幅はタブ・積む幅はボタン（描かれるまで待つ。どちらも名前は「ログ N」）
+  await page.getByRole('tab', { name: /^ログ/ }).or(page.getByRole('button', { name: /^ログ/ })).first().click();
+  await expect(logRegion(page)).toBeVisible();
+}
+
+/** 脇のタブ「パターン」を選ぶ（広い幅。積む幅は選ぶ欄が常にあるので何もしない）。 */
+export async function showPatterns(page: Page): Promise<void> {
+  const tab = page.getByRole('tab', { name: 'パターン', exact: true });
+  if ((await tab.count()) > 0 && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+}
+
+/** 「式を組む・保存する」の枠を開く（広い幅は「式を組む・保存」、積む幅は「式を組む」のボタン）。 */
+export async function openPanel(page: Page): Promise<Locator> {
+  const panel = page.getByRole('dialog', { name: '式を組む・保存する' });
+  if (await panel.isVisible()) return panel;
+  await showPatterns(page);
+  const wide = page.getByRole('button', { name: '式を組む・保存', exact: true });
+  if ((await wide.count()) > 0) await wide.click();
+  else await page.getByRole('button', { name: '式を組む', exact: true }).click();
+  await expect(panel).toBeVisible();
+  return panel;
 }
 
 /** ログの区画（見出し「ログ」）。 */
