@@ -189,6 +189,17 @@ describe("claim", () => {
     expect(revealedOf(mustClaim(s, 3, carol.id)).claims).toEqual([alice.id, alice.id, bob.id, carol.id]);
   });
 
+  it("余りが 2 以上（5 本・3 人）では、取り分でなく枠（⌈L ÷ 人数⌉ = 2）が止める（差分レビュー 3 回目の指摘 1）", () => {
+    // 取り分は 1。alice 2・bob 1 の時点で空きは 2、carol の取り分 1 を残しても 1 本空くが、alice は枠に達している
+    let s = started(["a", "b", "c", "d", "e"], [alice.id, bob.id, carol.id]);
+    s = mustClaim(s, 0, alice.id);
+    s = mustClaim(s, 1, alice.id);
+    s = mustClaim(s, 2, bob.id);
+    expect(claimableCount(roundOf(s).claims, [alice.id, bob.id, carol.id], alice.id)).toBe(0);
+    expect(claim(s, 3, alice.id, ctx)._unsafeUnwrapErr().code).toBe("AMIDA_QUOTA_REACHED");
+    expect(claimableCount(roundOf(s).claims, [alice.id, bob.id, carol.id], bob.id)).toBe(1);
+  });
+
   it("どの選び方でも、全部埋まったとき各人は ⌊L ÷ 人数⌋ 本以上・⌈L ÷ 人数⌉ 本以下を持つ（7 本・3 人で 3/3/1 にならない）", () => {
     const members = [alice.id, bob.id, carol.id];
     // 早い 2 人が交互に取れるだけ取り、最後の人がのこりを取る

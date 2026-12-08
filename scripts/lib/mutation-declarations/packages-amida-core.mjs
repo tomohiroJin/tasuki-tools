@@ -73,7 +73,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4508,
-    label: "claim の、あと選べる数の比較を 1 つ緩める（<= 0 を < 0）",
+    label: "あと選べる数の枠（⌈L ÷ 人数⌉）の側を 1 つ緩める（枠ちょうどでも、もう 1 本取れる）",
     patch: "m4508-amida-quota-boundary-exclusive.patch",
     pkg: "packages/amida-core",
     tests: ["tests/amida.test.ts"],
