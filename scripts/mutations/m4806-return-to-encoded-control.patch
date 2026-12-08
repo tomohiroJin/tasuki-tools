@@ -1,0 +1,11 @@
+diff --git a/packages/web-kit/src/room/site-pages.ts b/packages/web-kit/src/room/site-pages.ts
+--- a/packages/web-kit/src/room/site-pages.ts
++++ b/packages/web-kit/src/room/site-pages.ts
+@@ -52,7 +52,6 @@
+     const code = ch.codePointAt(0)!;
+     if (code < 0x20 || code === 0x7f) return false;
+   }
+-  if (/%(?:[01][0-9a-f]|7f|5c)/i.test(raw)) return false;
+   let url: URL;
+   try {
+     url = new URL(raw, RETURN_BASE);

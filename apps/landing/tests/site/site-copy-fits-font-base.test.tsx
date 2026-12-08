@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { outsideBase } from '@tasuki/test-css/font-base';
+import { SITE_RETURN_TEXT } from '../../src/site/SitePage.js';
 import { AboutPage } from '../../src/site/AboutPage.js';
 import { ContactPage } from '../../src/site/ContactPage.js';
 import { GuidePage } from '../../src/site/GuidePage.js';
@@ -36,5 +37,11 @@ describe('説明のページの字は書体の常用の層に収まる', () => {
     // 外れた字を一覧で出す（文全体を当てると、どの字が外れたか読み取れない）
     const outside = [...new Set(text)].filter((ch) => outsideBase([ch]).length > 0);
     expect(outside).toEqual([]);
+  });
+
+  it('Given 戻る操作の字（ルームの中から開いたとき） / When 常用の層に当てる / Then 外れる字は無い（#763）', () => {
+    const texts = Object.values(SITE_RETURN_TEXT);
+    expect(texts).toEqual(['トップへ戻る', 'ルームへ戻る']);
+    expect(outsideBase(texts)).toEqual([]);
   });
 });

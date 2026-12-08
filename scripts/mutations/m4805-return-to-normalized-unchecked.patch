@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/site-pages.ts b/packages/web-kit/src/room/site-pages.ts
+--- a/packages/web-kit/src/room/site-pages.ts
++++ b/packages/web-kit/src/room/site-pages.ts
+@@ -62,7 +62,7 @@
+   if (url.origin !== RETURN_BASE) return false;
+   // 正規化の結果（`/..//evil` は `//evil`）も、同じ条件を満たす
+   const normalized = url.pathname + url.search;
+-  return normalized.startsWith('/') && !normalized.startsWith('//') && !normalized.includes('\\');
++  return normalized.startsWith('/');
+ }
+ 
+ /**

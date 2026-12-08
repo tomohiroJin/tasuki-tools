@@ -2,7 +2,7 @@
  * 全画面の下端に置くフッター（`SiteFooter`・#738）。
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { SITE_PAGES, SiteFooter } from '../src/room/index.js';
 
 afterEach(cleanup);
@@ -49,5 +49,46 @@ describe('SiteFooter', () => {
     const current = links.filter((a) => a.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
     expect(current[0]?.getAttribute('href')).toBe('/privacy/');
+  });
+
+  it('Given returnTo を渡す / When 描く / Then 4 つのリンクが ?from=（符号化した戻る先）を持つ（説明のページの間で戻る先を保つ・#763）', () => {
+    render(<SiteFooter returnTo="/poker/?room=ABC123" />);
+    const links = within(screen.getByRole('contentinfo')).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(
+      SITE_PAGES.map((p) => `${p.href}?from=%2Fpoker%2F%3Froom%3DABC123`),
+    );
+  });
+
+  it('Given returnTo=null / When 描いて押す / Then 戻る先を付けない（ルームの外のまま）', () => {
+    window.history.replaceState(null, '', '/?room=ABC123');
+    render(<SiteFooter returnTo={null} />);
+    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: 'データの扱い' });
+    fireEvent.click(link);
+    expect(link.getAttribute('href')).toBe('/privacy/');
+  });
+
+  it('Given returnTo を渡さない・ルームの中の場所 / When リンクを押す / Then その場所を ?from= に付けてから移る（新しいタブでも同じルームへ戻れる）', () => {
+    window.history.replaceState(null, '', '/poker/?room=ABC123');
+    render(<SiteFooter newTab />);
+    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: /^データの扱い/ });
+    expect(link.getAttribute('href')).toBe('/privacy/');
+    fireEvent.click(link);
+    expect(link.getAttribute('href')).toBe('/privacy/?from=%2Fpoker%2F%3Froom%3DABC123');
+  });
+
+  it('Given returnTo を渡さない・ルームの外の場所 / When リンクを押す / Then 戻る先を付けない', () => {
+    window.history.replaceState(null, '', '/poker/');
+    render(<SiteFooter newTab />);
+    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: /^データの扱い/ });
+    fireEvent.click(link);
+    expect(link.getAttribute('href')).toBe('/privacy/');
+  });
+
+  it('Given 中クリック（auxclick） / When 押す / Then 戻る先を付けてから新しいタブで開く', () => {
+    window.history.replaceState(null, '', '/dice/?room=ABC123');
+    render(<SiteFooter newTab />);
+    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: /^使い方/ });
+    fireEvent(link, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+    expect(link.getAttribute('href')).toBe('/guide/?from=%2Fdice%2F%3Froom%3DABC123');
   });
 });

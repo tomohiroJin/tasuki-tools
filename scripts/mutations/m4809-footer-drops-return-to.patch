@@ -1,0 +1,10 @@
+diff --git a/packages/web-kit/src/room/site-footer.tsx b/packages/web-kit/src/room/site-footer.tsx
+--- a/packages/web-kit/src/room/site-footer.tsx
++++ b/packages/web-kit/src/room/site-footer.tsx
+@@ -53,5 +53,5 @@
+  */
+ function attachReturnTo(event: MouseEvent<HTMLAnchorElement>, href: string): void {
+   const target = returnTargetOf(window.location);
+-  if (target !== null) event.currentTarget.href = withReturnTo(href, target);
++  if (target !== null) event.currentTarget.href = href;
+ }

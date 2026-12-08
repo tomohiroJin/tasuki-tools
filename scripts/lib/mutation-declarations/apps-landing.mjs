@@ -1344,4 +1344,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub-records-css.test.ts"],
     note: RESERVED_4800_4849 + " " + "#763。開いた一覧が下のフッターのリンクを覆って、場所が被る。",
   },
+  {
+    id: 4810,
+    label: "説明のページの「ルームへ戻る」が戻る先を無視して / へ向かう",
+    patch: "m4810-site-page-back-to-top.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/site-pages.test.tsx"],
+    note: RESERVED_4800_4849 + " " + "#763。戻る操作がルームの合言葉を持たずに玄関の入口へ飛び、ルームの外に出る。",
+  },
 ];

@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/site-pages.ts b/packages/web-kit/src/room/site-pages.ts
+--- a/packages/web-kit/src/room/site-pages.ts
++++ b/packages/web-kit/src/room/site-pages.ts
+@@ -87,7 +87,7 @@
+  */
+ export function returnTargetOf(location: { readonly pathname: string; readonly search: string }): string | null {
+   const room = new URLSearchParams(location.search).get('room');
+-  if (room === null || room === '') return null;
++  if (room === null) return null;
+   if (sitePageOf(location.pathname) !== null) return null;
+   const target = location.pathname + location.search;
+   return isSameOriginPath(target) ? target : null;

@@ -9,7 +9,10 @@ import { ContactPage } from '../../src/site/ContactPage.js';
 import { GuidePage } from '../../src/site/GuidePage.js';
 import { PrivacyPage } from '../../src/site/PrivacyPage.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
 
 const PAGES = [
   { id: 'about', Page: AboutPage },
@@ -54,4 +57,43 @@ describe.each(PAGES)('説明のページ $id', ({ id, Page }) => {
       .filter((a) => a.getAttribute('href') === '/');
     expect(top.map((a) => a.textContent)).toEqual(['Tasuki', 'トップへ戻る']);
   });
+});
+
+describe('説明のページの戻る先（#763）', () => {
+  const FROM = '/poker/?room=ABC123';
+  const openFrom = (from: string): void => window.history.replaceState(null, '', `/privacy/?from=${encodeURIComponent(from)}`);
+
+  it('Given ルームの中から開かれた（?from= がある） / When 上端を見る / Then 題字と戻る操作がその場所へ向かい、字は「ルームへ戻る」', () => {
+    openFrom(FROM);
+    render(<PrivacyPage />);
+
+    const head = screen.getByRole('main').querySelector('.site-page-head')!;
+    const links = within(head as HTMLElement).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([FROM, FROM]);
+    expect(links.map((a) => a.textContent)).toEqual(['Tasuki', 'ルームへ戻る']);
+  });
+
+  it('Given ルームの中から開かれた / When フッターを見る / Then 4 つのリンクが同じ戻る先を持つ（ページの間を移っても戻る先を保つ）', () => {
+    openFrom(FROM);
+    render(<PrivacyPage />);
+
+    const links = within(screen.getByRole('contentinfo')).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(
+      SITE_PAGES.map((p) => `${p.href}?from=${encodeURIComponent(FROM)}`),
+    );
+  });
+
+  it.each(['https://evil.example/', '//evil.example/', '/\\evil.example/', 'javascript:alert(1)'])(
+    'Given 危ない戻る先 %s / When 上端とフッターを見る / Then トップ（/）のまま・フッターに戻る先を付けない',
+    (from) => {
+      openFrom(from);
+      render(<PrivacyPage />);
+
+      const head = screen.getByRole('main').querySelector('.site-page-head')!;
+      const links = within(head as HTMLElement).getAllByRole('link');
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/']);
+      expect(links.map((a) => a.textContent)).toEqual(['Tasuki', 'トップへ戻る']);
+      for (const a of within(screen.getByRole('contentinfo')).getAllByRole('link')) expect(a.getAttribute('href')).not.toContain('from=');
+    },
+  );
 });
