@@ -1,12 +1,11 @@
 diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
-index 3650819..89ea71b 100644
 --- a/apps/timer-web/src/ui/Display.tsx
 +++ b/apps/timer-web/src/ui/Display.tsx
-@@ -101,6 +101,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
-         <span className="ui-visually-hidden">{DISPLAY_TEXT.remaining} </span>
-         {g.remainingText}
-       </p>
-+      {g.state === "running" && <button type="button" className="ui-button">一時停止</button>}
-       {g.overtimeText !== null && (
-         <p className="timer-display-overtime" data-testid="display-overtime">
-           {DISPLAY_TEXT.overtime} <span className="tabular">{g.overtimeText}</span>
+@@ -197,6 +197,7 @@
+             </>
+           )}
+         </p>
++        {g.state === "running" && <button type="button" className="ui-button">一時停止</button>}
+         <div className="timer-display-rail" aria-hidden="true">
+           <span style={{ width: `${g.remainingRatio * 100}%` }} />
+         </div>

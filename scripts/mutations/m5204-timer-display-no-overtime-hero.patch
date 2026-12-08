@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+--- a/apps/timer-web/src/ui/Display.tsx
++++ b/apps/timer-web/src/ui/Display.tsx
+@@ -139,7 +139,7 @@
+   const now = useNowTick(room.clock.running, room.clock.anchorServerTime, RUNNING_TICK_MS);
+   const g = glanceOf(room, now, clockOffset);
+   // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
+-  const bigText = g.overtimeText ?? g.remainingText;
++  const bigText = g.remainingText;
+   return (
+     <>
+       <DisplayTop>
