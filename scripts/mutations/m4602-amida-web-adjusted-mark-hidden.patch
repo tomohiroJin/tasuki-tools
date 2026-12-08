@@ -1,13 +1,13 @@
 diff --git a/apps/amida-web/src/components/ResultTable.tsx b/apps/amida-web/src/components/ResultTable.tsx
-index d05ba0ba..8c617921 100644
+index 74517e55b..1e0eea460 100644
 --- a/apps/amida-web/src/components/ResultTable.tsx
 +++ b/apps/amida-web/src/components/ResultTable.tsx
-@@ -128,7 +128,7 @@ export function ResultTable({ rows, canOperate, onSwap }: ResultTableProps) {
-               >
-                 <th scope="row">{destinationOf(row)}</th>
-                 <td>{row.owner?.name ?? ''}</td>
--                <td>{row.adjusted && <span className="amida-adjusted-mark">{ADJUSTED_TEXT}</span>}</td>
-+                <td>{false && <span className="amida-adjusted-mark">{ADJUSTED_TEXT}</span>}</td>
-                 <td className="amida-table-swap">
-                   <button
-                     type="button"
+@@ -132,7 +132,7 @@ export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTabl
+                 {row.owner?.name ?? ''}
+               </td>
+               <td role="cell" className="amida-table-adjusted">
+-                {row.adjusted && <span className="amida-adjusted-mark">{ADJUSTED_TEXT}</span>}
++                {false && <span className="amida-adjusted-mark">{ADJUSTED_TEXT}</span>}
+               </td>
+               <td role="cell" className="amida-table-swap">
+                 <button

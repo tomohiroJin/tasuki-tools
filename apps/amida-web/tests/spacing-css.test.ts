@@ -69,6 +69,10 @@ describe('幅の段とトークンの約束', () => {
     expect(foundBody(rulesOf(css, '.amida-actions'), '.amida-actions')).toMatch(/min-block-size:\s*var\(--tap-target\);/);
   });
 
+  it('Given 結果の「誰がどれか」 / When 規則を読む / Then 「入れ替える」の欄は折り返さない（折り返すと狭い幅で札が崩れる。#735 の実画面）', () => {
+    expect(foundBody(rulesOf(css, '.amida-table-swap'), '.amida-table-swap')).toMatch(/white-space:\s*nowrap;/);
+  });
+
   it('Given 知らせの置き場 / When 規則を読む / Then 文言が無いときも 1 行分の高さを持つ', () => {
     expect(foundBody(rulesOf(css, '.amida-notice'), '.amida-notice')).toMatch(/min-block-size:\s*1lh;/);
   });

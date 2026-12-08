@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -129,15 +129,15 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4683,
-    label: "図の名前を切る幅で、全角も半角 1 字と数える",
+    label: "盤の向きの判定で、列が取れるかを見ず、いつも縦の盤にする（横倒しにしない）",
     patch: "m4683-amida-web-label-counts-chars.patch",
     pkg: "apps/amida-web",
     tests: ["tests/ladder-geometry.test.ts"],
-    note: RESERVED_4540_4699 + " " + "#735 の実画面で再現。全角の行き先が列の間（64px）を超え、図の下の名前が隣と重なって読めない。",
+    note: RESERVED_4540_4699 + " " + "#735 の実画面で再現した「名前が隣と重なる」の後継（#764 で図の名前を切る関数が無くなり、盤の向きの判定へ付け替えた）。狭い幅で列が 47px を割り、札が重なって名前が読めない。",
   },
   {
     id: 4684,
-    label: "結果の表の見出しと「入れ替える」の欄を折り返させる（white-space を normal に）",
+    label: "結果の「誰がどれか」の「入れ替える」の欄を折り返させる（white-space を normal に）",
     patch: "m4684-amida-web-table-headings-wrap.patch",
     pkg: "apps/amida-web",
     tests: ["tests/spacing-css.test.ts"],
@@ -153,11 +153,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4686,
-    label: "図の名前を切る幅で、大文字を半角 1 字と数える",
+    label: "盤で、列が細いとき名前と行き先を縦書きにする判定を外す（narrow を常に偽に）",
     patch: "m4686-amida-web-label-capitals-narrow.patch",
     pkg: "apps/amida-web",
     tests: ["tests/ladder-geometry.test.ts"],
-    note: RESERVED_4540_4699 + " " + "#735 の差分レビューの指摘 2。大文字のローマ字の名前が 64px を超え、図の上で隣と重なる。",
+    note: RESERVED_4540_4699 + " " + "#735 の差分レビューの指摘 2 の後継（#764 で図の名前を切る関数が無くなり、細い列の縦書きの判定へ付け替えた）。細い列で名前が横書きのまま切れて読めない。",
   },
   {
     id: 4688,
@@ -169,10 +169,42 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4689,
-    label: "回数の欄で、打つたびに 1〜上限へ収める（打った字を持たない）",
+    label: "回数の「＋」を、上限（列の上限）でも押せる（disabled を外す）",
     patch: "m4689-amida-web-count-clamps-each-key.patch",
     pkg: "apps/amida-web",
     tests: ["tests/amida-room.test.tsx"],
-    note: RESERVED_4540_4699 + " " + "#735 の /code-review の指摘。欄を空にすると 1 に戻り、「5」と打つと 15 になって、行き先が 15 行に広がる。",
+    note: RESERVED_4540_4699 + " " + "#735 の /code-review の指摘（回数の欄の打ち間違い）の後継。#764 で回数は −/＋ に変わり、欄が無くなったので、回数が列の上限を超えて増える形へ付け替えた。",
+  },
+  {
+    id: 4853,
+    label: "結果で、名前の札を押しても道を選ばず外すだけにする",
+    patch: "m4853-amida-web-name-press-keeps-trace.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_4850_4949 + " " + "#764。結果の名前の札を押しても、その人の道が示されず、誰がどれか分からない。",
+  },
+  {
+    id: 4854,
+    label: "横倒しの盤で、選んだ道の始まりと終わりが見えるよう舞台を送る位置を、いつも 0 にする",
+    patch: "m4854-amida-web-scroll-target-zero.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/ladder-geometry.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764。30 列の横倒しで、選んだ道の終わりが舞台の外に出て見えない。",
+  },
+  {
+    id: 4855,
+    label: "行き先の欄の Enter で、日本語の変換の確定でも次の欄へ移る",
+    patch: "m4855-amida-web-enter-moves-while-composing.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/amida-room.test.tsx"],
+    note: RESERVED_4850_4949 + " " + "#764。変換を確定しただけなのに次の欄へ飛び、打っている行き先が途中で切れる。",
+  },
+  {
+    id: 4856,
+    label: "行き先の最後に空の欄を足さない（最初の 1 つだけ）",
+    patch: "m4856-amida-web-no-trailing-empty-row.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/destinations.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764。入れると次の欄ができず、行き先を足す手段が無くなる。",
   },
 ];

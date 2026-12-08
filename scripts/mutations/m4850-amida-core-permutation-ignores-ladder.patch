@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index c04d8dad5..54af34e3c 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -151,7 +151,7 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
+   const slots = drawPermutation(owners.length, context.random);
+   if (slots.isErr()) return err(slots.error);
+   const bottoms = trace(round.ladder.rungs, round.ladder.rows, owners.length);
+-  const permutation = bottoms.map((bottom) => slots.value[bottom]!);
++  const permutation = bottoms.map((_, line) => slots.value[line]!);
+ 
+   const drawnOwners: string[] = Array.from({ length: owners.length }, () => "");
+   permutation.forEach((slot, line) => {

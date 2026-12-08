@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/setup/destinations.ts b/apps/amida-web/src/setup/destinations.ts
+index 23591b979..ac8daca40 100644
+--- a/apps/amida-web/src/setup/destinations.ts
++++ b/apps/amida-web/src/setup/destinations.ts
+@@ -72,7 +72,7 @@ export const isEmptyRow = (row: DestinationRow): boolean => row.name.trim().leng
+ /** 最後に空の欄が 1 つあるようにする（入れる欄が常に見える。#764）。最後が埋まっていれば空の行を 1 つ足す */
+ export function withTrailingEmpty(rows: readonly DestinationRow[]): DestinationRow[] {
+   const last = rows.at(-1);
+-  return last === undefined || !isEmptyRow(last) ? [...rows, EMPTY_ROW] : [...rows];
++  return last === undefined ? [EMPTY_ROW] : [...rows];
+ }
+ 
+ /** 最後の空の欄（と、そこに続く空の行）を外す。始める・テンプレートに保存するのはこの並び */

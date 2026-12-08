@@ -109,6 +109,11 @@ describe('盤の向きと大きさ', () => {
     expect(thirty.colSize).toBeGreaterThanOrEqual(44);
   });
 
+  it('Given 列の幅 / When 100px 未満 / Then 名前と行き先を縦書きにする（narrow）。100px 以上なら横書き', () => {
+    expect(layoutBoard({ width: 1200, height: 384, count: 30, scale: 1 }).narrow).toBe(true);
+    expect(layoutBoard({ width: 1200, height: 384, count: 5, scale: 1 }).narrow).toBe(false);
+  });
+
   it('Given 狭い幅 / When 10 列・30 列 / Then 横倒しで行は 48px 以上・横には収まり、盤が舞台より高いときは縦に送る', () => {
     const ten = layoutBoard({ width: 358, height: 320, count: 10, scale: 1 });
     expect(ten.orient).toBe('h');

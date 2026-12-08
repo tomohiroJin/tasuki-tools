@@ -136,6 +136,15 @@ describe('用意の画面', () => {
     expect(screen.getByText(countValueText(1))).toBeInTheDocument();
   });
 
+  it('Given 回数が列の上限 / When 見る / Then 「＋」は押せない', () => {
+    renderRoom(null);
+    addDestination('朝会');
+    const more = screen.getByRole('button', { name: countMoreLabel('朝会') });
+    for (let i = 1; i < 30; i++) fireEvent.click(more);
+    expect(screen.getByText(countValueText(30))).toBeInTheDocument();
+    expect(more).toBeDisabled();
+  });
+
   it('Given 1 人を外し、伏せるを切った / When 始める / Then 外した人は送らず、hidden は偽', () => {
     renderRoom(null, [AYA, YUU, KEN]);
     addDestination('レビュー');

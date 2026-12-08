@@ -1,7 +1,10 @@
 diff --git a/apps/amida-web/src/components/PickingPanel.tsx b/apps/amida-web/src/components/PickingPanel.tsx
+index 7423496d6..a77c82a77 100644
 --- a/apps/amida-web/src/components/PickingPanel.tsx
 +++ b/apps/amida-web/src/components/PickingPanel.tsx
-@@ -44,9 +44,4 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
+@@ -27,13 +27,8 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
+   const isMember = selfId !== null && round.members.some((member) => member.id === selfId);
+   // あと選べる数はサーバーと同じ式（枠と、ほかの人の取り分を空きに残すこと。amida-core の claimableCount）
    const remaining =
 -    selfId === null
 -      ? 0
@@ -12,4 +15,6 @@ diff --git a/apps/amida-web/src/components/PickingPanel.tsx b/apps/amida-web/src
 -        );
 +    0 * claimableCount([], [], '') +
 +    Math.max(0, round.quota - round.lines.filter((line) => line.owner !== null && line.owner === selfId).length);
-   const nameOf = (id: string): string => round.members.find((member) => member.id === id)?.name ?? '';
+   const canPress = (line: number): boolean => {
+     const owner = round.lines[line]?.owner ?? null;
+     return canOperate && isMember && (owner === selfId || (owner === null && remaining > 0));

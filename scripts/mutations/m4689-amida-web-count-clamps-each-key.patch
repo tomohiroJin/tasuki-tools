@@ -1,13 +1,13 @@
 diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index c8ab26392..dfd6fb900 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -77,7 +77,7 @@ function CountField({ label, count, onCount }: { label: string; count: number; o
-       onChange={(event) => {
-         const raw = event.currentTarget.value;
--        setDraft(raw);
--        if (raw.trim() !== '' && Number.isFinite(Number(raw))) onCount(clampCount(Number(raw)));
-+        setDraft(null);
-+        onCount(clampCount(Number(raw)));
-       }}
-       onBlur={() => setDraft(null)}
-     />
+@@ -220,7 +220,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
+                           type="button"
+                           className="su-step"
+                           aria-label={countMoreLabel(row.name.trim())}
+-                          disabled={row.count >= MAX_ROW_COUNT}
++                          disabled={false}
+                           onClick={() => updateRow(index, { count: row.count + 1 })}
+                         >
+                           {COUNT_MORE_TEXT}

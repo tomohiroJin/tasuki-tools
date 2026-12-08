@@ -1,13 +1,13 @@
 diff --git a/apps/amida-web/src/components/ResultTable.tsx b/apps/amida-web/src/components/ResultTable.tsx
-index d05ba0ba..77b2ee88 100644
+index 74517e55b..dfc3ca333 100644
 --- a/apps/amida-web/src/components/ResultTable.tsx
 +++ b/apps/amida-web/src/components/ResultTable.tsx
-@@ -54,7 +54,7 @@ export function ResultTable({ rows, canOperate, onSwap }: ResultTableProps) {
+@@ -54,7 +54,7 @@ export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTabl
    useEffect(() => {
      if (selected === null) return;
      const onKeyDown = (event: KeyboardEvent): void => {
 -      if (event.key !== 'Escape') return;
 +      if (event.key !== 'Esc') return;
        setSelected(null);
-       setAnnouncement(SWAP_CLEARED);
+       onAnnounce(SWAP_CLEARED);
      };

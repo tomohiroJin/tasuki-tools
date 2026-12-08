@@ -1,13 +1,13 @@
 diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
-index 212afc46..9288b03d 100644
+index 48b52fbba..bfe8fc1f0 100644
 --- a/apps/amida-web/src/components/RevealedPanel.tsx
 +++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -25,7 +25,7 @@ export interface RevealedPanelProps {
- 
- export function RevealedPanel({ round, clock, reducedMotion, canOperate, takeaway, onSwap, onReset }: RevealedPanelProps) {
+@@ -55,7 +55,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
+   const tabId = (key: View): string => `${ids}-tab-${key}`;
+   const result = round.result;
    const rows = resultRows(round);
--  const showResult = clock.done;
-+  const showResult = true;
-   return (
-     <section className="ui-panel ui-stack amida-revealed" aria-labelledby="amida-revealed-heading">
-       <div className="ui-section-head">
+-  const done = clock.done;
++  const done = true;
+ 
+   const [view, setView] = useState<View>('ladder');
+   const [selected, setSelected] = useState<number | null>(() => {
