@@ -121,6 +121,19 @@ describe("buildRungs", () => {
     }
   });
 
+  it("打ち消しの 2 段は、差し込む位置によらず並べ替えを変えない（偶数と奇数の隙間の組が両方あるとき）", () => {
+    // 恒等や、端だけ入れ替える並べ替えは、偶数と奇数の両方に空の隙間が残る。後の組が先の組の 2 段の間に入ると崩れる
+    const perms = [[0, 1, 2], [0, 1, 2, 3, 4], [1, 0, 2, 3], [0, 1, 2, 4, 3], [0, 2, 1, 3, 4, 5]];
+    for (const p of perms) {
+      for (let first = 0; first < 4; first++) {
+        for (let second = 0; second < 4; second++) {
+          const { rungs, rows } = buildRungs(p, cycle([first, second]))._unsafeUnwrap();
+          expect(trace(rungs, rows, p.length), `${p.join("")} ${first} ${second}`).toEqual(p);
+        }
+      }
+    }
+  });
+
   it("2 本の入れ替えは横線 1 本", () => {
     const { rungs, rows } = buildRungs([1, 0], cycle([0]))._unsafeUnwrap();
     expect(rungs).toEqual([{ row: 0, left: 0 }]);
