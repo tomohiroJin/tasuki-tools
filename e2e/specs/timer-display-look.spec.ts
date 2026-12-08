@@ -44,7 +44,7 @@ async function resize(page: Page, size: { readonly width: number; readonly heigh
 }
 
 /** 札・箱・桁の位置を、1 回の評価でまとめて測る（途中で画面の大きさが変わって食い違わない）。 */
-async function layoutOf(page: Page): Promise<Layout> {
+async function measureLayout(page: Page): Promise<Layout> {
   const result = await page.evaluate(() => {
     const rect = (sel: string) => {
       const el = document.querySelector(sel);
@@ -63,6 +63,20 @@ async function layoutOf(page: Page): Promise<Layout> {
   });
   for (const [key, value] of Object.entries(result)) expect(value, `${key} が見つからない`).not.toBeNull();
   return result as Layout;
+}
+
+/** 位置が落ち着くまで（続けて 2 回同じになるまで）測り直す。負荷が高いと、画面の大きさを変えた直後の 1 回目は前のレイアウトのことがある。 */
+async function layoutOf(page: Page): Promise<Layout> {
+  let last = JSON.stringify(await measureLayout(page));
+  let same = 0;
+  for (let i = 0; i < 80 && same < 6; i += 1) {
+    await page.waitForTimeout(50);
+    const now = await measureLayout(page);
+    const json = JSON.stringify(now);
+    same = json === last ? same + 1 : 0;
+    last = json;
+  }
+  return JSON.parse(last) as Layout;
 }
 
 function expectStable(actual: Layout, reference: Layout, label: string): void {
