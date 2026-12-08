@@ -1,10 +1,10 @@
 diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
 --- a/apps/amida-web/src/ladder/geometry.ts
 +++ b/apps/amida-web/src/ladder/geometry.ts
-@@ -89,5 +89,5 @@ const ELLIPSIS = '…';
- function charUnits(ch: string): number {
-   const code = ch.codePointAt(0) ?? 0;
-   if (ch === ELLIPSIS) return 2;
+@@ -93,5 +93,5 @@ function charUnits(ch: string): number {
+   if (WIDE_HALF.has(ch)) return 2;
+   if (ch !== ch.toLowerCase()) return 1.5;
 -  return code < 0x1100 || (code >= 0xff61 && code <= 0xff9f) ? 1 : 2;
 +  return code >= 0 ? 1 : 2;
  }
+ const WIDE_HALF = new Set(['m', 'w', 'M', 'W', '@', '%']);
