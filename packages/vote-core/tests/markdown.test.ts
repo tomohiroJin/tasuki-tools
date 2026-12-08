@@ -39,6 +39,12 @@ describe("resultMarkdown", () => {
     );
   });
 
+  it("問い無しは「- 問い: なし」と書く（行は消さない。持ち帰りで並べたときに形がずれない）", () => {
+    const md = resultMarkdown(toView(close(votes(opened(empty, { question: "" }))), "p-a", seats));
+    expect(md).toContain("- 問い: なし\n- 型: 1 つ選ぶ");
+    expect(md).not.toContain("- 問い: \n");
+  });
+
   it("記名・複数: 名前の列を足す", () => {
     let s = opened(empty, { multiple: true, visibility: "named" });
     s = cast(cast(s, "p-a", [0, 1]), "p-b", [1]);

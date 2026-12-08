@@ -32,6 +32,8 @@ describe("投票のエラーの文言", () => {
 
   it("問いと選択肢の文言は上限の数を含む", () => {
     expect(voteErrorMessageFor("VOTE_INVALID_QUESTION")).toContain("120");
+    // #765: 問いは空でもよい（「1〜」と書くと空を拒むように読める）
+    expect(voteErrorMessageFor("VOTE_INVALID_QUESTION")).not.toContain("1〜");
     expect(voteErrorMessageFor("VOTE_INVALID_OPTIONS")).toContain("2〜10");
     expect(voteErrorMessageFor("VOTE_INVALID_OPTIONS")).toContain("40");
   });

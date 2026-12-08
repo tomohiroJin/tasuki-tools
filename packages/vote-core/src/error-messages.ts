@@ -19,7 +19,7 @@ const VOTE_ERROR_MESSAGES: Record<VoteErrorCode, string> = {
   VOTE_ALREADY_OPEN: "投票中です。終えてから始めてください",
   VOTE_NO_POLL: "まだ投票が始まっていません",
   VOTE_CLOSED: "もう投票は終わっています",
-  VOTE_INVALID_QUESTION: `問いは 1〜${MAX_QUESTION_LENGTH} 字で書いてください`,
+  VOTE_INVALID_QUESTION: `問いは ${MAX_QUESTION_LENGTH} 字までです`,
   VOTE_INVALID_OPTIONS: `候補は ${MIN_OPTIONS}〜${MAX_OPTIONS} 個、それぞれ 1〜${MAX_OPTION_LENGTH} 字で、同じ候補を重ねずに書いてください`,
   VOTE_INVALID_CHOICES: "選び方が投票の型に合いません",
 };

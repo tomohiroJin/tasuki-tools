@@ -14,6 +14,8 @@ const MULTIPLE_LABEL = { single: "1 つ選ぶ", multiple: "いくつでも選ぶ
 const VISIBILITY_LABEL = { anonymous: "匿名", named: "記名" } as const;
 const TOP_MARK = "（最多）";
 const NAME_SEPARATOR = "、";
+/** 問い無しで始めた投票の問いの欄（行は消さない。持ち帰りで並べたときに形がずれない） */
+const NO_QUESTION = "なし";
 
 /** 人の書いた文を、表のセルにも箇条にも安全な 1 行にする */
 function escapeText(text: string): string {
@@ -39,7 +41,7 @@ export function resultMarkdown(view: VoteView): string | null {
   return [
     `## ${MD_HEADING}`,
     "",
-    `- 問い: ${escapeText(poll.question)}`,
+    `- 問い: ${poll.question === "" ? NO_QUESTION : escapeText(poll.question)}`,
     `- 型: ${MULTIPLE_LABEL[poll.multiple ? "multiple" : "single"]}`,
     `- 見え方: ${VISIBILITY_LABEL[poll.visibility]}`,
     `- 入れた人: ${ballots} 人`,

@@ -206,17 +206,29 @@ describe("vote.open", () => {
     expect(h.votes.get(ROOM)?.poll ?? null).toBeNull();
   });
 
-  it("問いが空白だけなら VOTE_INVALID_QUESTION を送り主にだけ返し、ほかの人へは何も送らない", async () => {
+  // 長すぎる問いは wire の schema（maxLength）が先に拒む。ドメインの上限は同じ値の二重の守り
+  it("問いが長すぎるなら INVALID_COMMAND を送り主にだけ返し、ほかの人へは何も送らず、始まらない", async () => {
     const h = setup();
     await joined(h, "a", "Alice");
     await joined(h, "b", "Bob");
 
+    await h.handle("a", { ...OPEN, question: "あ".repeat(121) });
+
+    expect(errorsTo(h, "a")).toEqual(["INVALID_COMMAND"]);
+    expect(h.sent.filter((s) => s.connId === "b")).toEqual([]);
+    expect(h.votes.get(ROOM)?.poll ?? null).toBeNull();
+  });
+
+  // #765: 問い無しで始められる（空白だけも空の問いとして持つ）
+  it("問いが空白だけでも、問い無しで始まる", async () => {
+    const h = setup();
+    await joined(h, "a", "Alice");
+
     await h.handle("a", { ...OPEN, question: "   " });
 
-    expect(errorsTo(h, "a")).toEqual(["VOTE_INVALID_QUESTION"]);
-    expect(h.sent.filter((s) => s.connId === "b")).toEqual([]);
-    const err = h.sent.find((s) => s.connId === "a" && s.msg.type === "error");
-    expect(err?.msg).toEqual({ type: "error", code: "VOTE_INVALID_QUESTION", message: "問いは 1〜120 字で書いてください" });
+    expect(errorsTo(h, "a")).toEqual([]);
+    expect(h.votes.get(ROOM)?.poll?.question).toBe("");
+    expect(h.votes.get(ROOM)?.poll?.status).toBe("open");
   });
 
   it("投票中にもう一度始めると VOTE_ALREADY_OPEN", async () => {

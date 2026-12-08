@@ -65,12 +65,18 @@ describe("openPoll", () => {
     expect(s.poll!.ballots.size).toBe(0);
   });
 
+  it.each([["長すぎる", "あ".repeat(MAX_QUESTION_LENGTH + 1)]])("問いが %s なら VOTE_INVALID_QUESTION", (_n, question) => {
+    expect(codeOf(openPoll(empty, { ...base, question }))).toBe("VOTE_INVALID_QUESTION");
+  });
+
+  // #765: 問い無しで始められる（ひな形を 1 回押すだけで始まる）。空・空白だけは空の問いとして持つ
   it.each([
     ["空", ""],
     ["空白だけ", "  \n "],
-    ["長すぎる", "あ".repeat(MAX_QUESTION_LENGTH + 1)],
-  ])("問いが %s なら VOTE_INVALID_QUESTION", (_n, question) => {
-    expect(codeOf(openPoll(empty, { ...base, question }))).toBe("VOTE_INVALID_QUESTION");
+  ])("問いが %s でも始められ、問いは空で持つ", (_n, question) => {
+    const s = openPoll(empty, { ...base, question })._unsafeUnwrap();
+    expect(s.poll!.question).toBe("");
+    expect(s.poll!.status).toBe("open");
   });
 
   it("問いは上限ちょうど（空白を落とした後）なら通る", () => {

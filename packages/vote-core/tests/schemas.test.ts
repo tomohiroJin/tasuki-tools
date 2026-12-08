@@ -33,7 +33,7 @@ describe("VoteCommandSchema", () => {
     ["問いは上限ちょうど", open({ question: "あ".repeat(MAX_QUESTION_LENGTH) })],
     ["選択肢は上限の個数・上限の長さ", open({ options: Array.from({ length: MAX_OPTIONS }, () => "a".repeat(MAX_OPTION_LENGTH)) })],
     // 空・個数の下限・重複はドメインが VOTE_INVALID_* で返す（理由を画面に出すため、境界では落とさない）
-    ["空の問い（ドメインが拒む）", open({ question: "" })],
+    ["空の問い（問い無しで始める）", open({ question: "" })],
     ["選択肢が 1 個（ドメインが拒む）", open({ options: ["A"] })],
     ["入れる", { command: "vote.cast", seq: 1, choices: [0] }],
     ["入れる（複数）", { command: "vote.cast", seq: 3, choices: [0, 9] }],
