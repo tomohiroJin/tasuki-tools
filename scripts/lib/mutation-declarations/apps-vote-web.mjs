@@ -96,4 +96,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/open-form.test.tsx"],
     note: RESERVED_4480_4539 + " " + "#573 のレビュー（差分の回）。読み上げで、どの欄を直すかが分からない。",
   },
+  {
+    id: 4526,
+    label: "どの vote フレームでも「送信中」を下ろす（自分のコマンドの結果かを見ない）",
+    patch: "m4526-vote-web-any-frame-ends-sending.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/vote-room.test.tsx"],
+    note: RESERVED_4480_4539 + " " + "#573 の /code-review。名簿の変化で届いたフレームで返事の前に押し直せ、いま始めた投票に VOTE_ALREADY_OPEN が出る。",
+  },
 ];

@@ -6,8 +6,9 @@
  *
  * - 接続・参加・失敗の扱い・混雑のやり直しは `@tasuki/web-kit/sync` の `useToolRoomSync` が持つ。
  *   ここが持つのは、`vote` フレーム（受け手ごとの見え方）とコマンドだけ。状態は受けた形のまま持つ（加工・補完しない）
- * - **送ったコマンドの返事（`vote` フレームか失敗）が来るまで `sending` を立てる。** 画面は同じボタンを二重に押させない
- *   （ダイスの「振る」の直しと同じ）。返事が来ないまま切れて入り直したら（`room.joined`）下ろす（固まらない）
+ * - **送ったコマンドの返事（結果を映した `vote` フレームか失敗）が来るまで `sending` を立てる。** 画面は同じボタンを二重に押させない
+ *   （ダイスの「振る」の直しと同じ）。名簿の変化や他の人の操作で届いたフレームでは下ろさない（見分けは `pending-reply.ts`）。
+ *   返事が来ないまま切れて入り直したら（`room.joined`）下ろす（固まらない）
  * - 操作の失敗の文は、**自分が次の操作を送ったあとの最初の `vote` フレーム**で下ろす
  *   （他の人の操作で届いたフレームで、読む前に消さない。checkin-web と同じ考え方）
  * - 切断中に押された操作は入り直しより先に届いて `NOT_IN_ROOM` になるので、画面は押させない（`joined` を見る）
@@ -18,9 +19,10 @@ import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
-import type { VoteCommand, VoteView } from '@tasuki/vote-core';
+import type { PollView, VoteCommand, VoteView } from '@tasuki/vote-core';
 import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
 import type { OpenInput } from '../draft';
+import { isReplyTo, pendingFor, type Pending, type SentCommand } from '../pending-reply';
 import { parseVoteRoomCall, parseVoteTakeawayReceipt, parseVoteWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
@@ -73,8 +75,10 @@ export interface VoteSync {
 
 export function useVoteSync(roomCode: string): VoteSync {
   const [vote, setVote] = useState<VoteView | null>(null);
-  /** 自分の操作を送ってから、その返事（フレームか失敗）をまだ受けていない（失敗の文を下ろすかの判断） */
-  const awaitingReplyRef = useRef(false);
+  /** いま見えている投票（送った時点の見え方から返事の手がかりを作る） */
+  const pollRef = useRef<PollView | null>(null);
+  /** 自分の操作を送ってから、その返事（結果を映したフレームか失敗）をまだ受けていない。手がかりつき */
+  const pendingRef = useRef<Pending | null>(null);
   /** 画面が見る「送信中」（二重押しを止める）。返事（vote フレーム・失敗）か入り直し（`room.joined`）で下りる */
   const [sending, setSending] = useState(false);
 
@@ -89,19 +93,23 @@ export function useVoteSync(roomCode: string): VoteSync {
       switch (msg.type) {
         case 'vote':
           setVote(msg.state);
-          // 失敗の表示は、自分の次の操作が通ったときだけ下ろす（他の人の操作で届いた分では下ろさない）
-          if (awaitingReplyRef.current) handlers.clearError();
-          awaitingReplyRef.current = false;
-          setSending(false);
+          pollRef.current = msg.state.poll;
+          // 名簿の変化・他の人の操作でも届くので、自分のコマンドの結果を映したときだけ返事とみなす（#573 の /code-review）。
+          // 失敗の表示も、自分の次の操作が通ったときだけ下ろす（他の人の操作で届いた分では下ろさない）
+          if (pendingRef.current !== null && isReplyTo(pendingRef.current, msg.state.poll)) {
+            handlers.clearError();
+            pendingRef.current = null;
+            setSending(false);
+          }
           return;
         case 'room.joined':
           // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
-          awaitingReplyRef.current = false;
+          pendingRef.current = null;
           setSending(false);
           handlers.joined(msg);
           return;
         case 'error':
-          awaitingReplyRef.current = false;
+          pendingRef.current = null;
           setSending(false);
           handlers.failed(msg.code, msg.message);
           return;
@@ -114,22 +122,26 @@ export function useVoteSync(roomCode: string): VoteSync {
   const { send } = room;
 
   const actions = useMemo(() => {
-    const sendCommand = (cmd: VoteCommand): void => {
-      awaitingReplyRef.current = true;
+    const sendCommand = (cmd: VoteCommand, sent: SentCommand): void => {
+      pendingRef.current = pendingFor(sent, pollRef.current);
       setSending(true);
       send(cmd as unknown as Record<string, unknown>);
     };
     return {
       openPoll: (input: OpenInput) =>
-        sendCommand({
-          command: 'vote.open',
-          question: input.question,
-          options: [...input.options],
-          multiple: input.multiple,
-          visibility: input.visibility,
-        }),
-      castVote: (seq: number, choices: readonly number[]) => sendCommand({ command: 'vote.cast', seq, choices: [...choices] }),
-      closePoll: (seq: number) => sendCommand({ command: 'vote.close', seq }),
+        sendCommand(
+          {
+            command: 'vote.open',
+            question: input.question,
+            options: [...input.options],
+            multiple: input.multiple,
+            visibility: input.visibility,
+          },
+          { command: 'open' },
+        ),
+      castVote: (seq: number, choices: readonly number[]) =>
+        sendCommand({ command: 'vote.cast', seq, choices: [...choices] }, { command: 'cast', seq, choices }),
+      closePoll: (seq: number) => sendCommand({ command: 'vote.close', seq }, { command: 'close', seq }),
     };
   }, [send]);
 

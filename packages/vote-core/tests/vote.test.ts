@@ -194,8 +194,12 @@ describe("closePoll", () => {
     expect(codeOf(closePoll(empty, { seq: 1, seats }))).toBe("VOTE_NO_POLL");
   });
 
-  it("締め切り済みなら VOTE_CLOSED", () => {
-    expect(codeOf(closePoll(close(opened()), { seq: 1, seats }))).toBe("VOTE_CLOSED");
+  // #573 の /code-review: 2 人がほぼ同時に開票すると、後の人に失敗の文が出ていた。開票は済んでいるので何もしない
+  it("同じ投票をもう一度締め切ると、同じ参照を返す（失敗にしない・凍結した結果は変えない）", () => {
+    const s = close(opened());
+    const r = closePoll(s, { seq: 1, seats: [{ id: "p-z", name: "後から", present: true }] });
+    expect(r.isOk()).toBe(true);
+    expect(r._unsafeUnwrap()).toBe(s);
   });
 
   it("seq が違えば同じ参照を返す〈m4484〉", () => {

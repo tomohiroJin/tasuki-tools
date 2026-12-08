@@ -85,16 +85,16 @@ export function castVote(
 
 /**
  * 締め切る。`seats` から在席の人と入れ終えたかを写す（凍結）。
- * **記名のときだけ**、票を持つ人の名前を写す（在席でなくても名簿にいれば）。匿名ではキーごと作らない
+ * **記名のときだけ**、票を持つ人の名前を写す（在席でなくても名簿にいれば）。匿名ではキーごと作らない。
+ * 締め切り済みの同じ投票をもう一度締め切るのは、ほぼ同時に 2 人が押した形なので、失敗にせず同じ参照を返す（#573 の /code-review）
  */
 export function closePoll(
   s: VoteState,
   input: { seq: number; seats: readonly SeatInput[] },
-): Result<VoteState, VoteError<"VOTE_NO_POLL" | "VOTE_CLOSED">> {
+): Result<VoteState, VoteError<"VOTE_NO_POLL">> {
   const poll = s.poll;
   if (poll === null) return fail("VOTE_NO_POLL");
-  if (poll.seq !== input.seq) return ok(s);
-  if (poll.status === "closed") return fail("VOTE_CLOSED");
+  if (poll.seq !== input.seq || poll.status === "closed") return ok(s);
   const closedSeats = input.seats
     .filter((x) => x.present)
     .map((x) => ({ id: x.id, name: x.name, voted: poll.ballots.has(x.id) }));

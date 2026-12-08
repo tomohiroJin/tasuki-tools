@@ -104,4 +104,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/markdown.test.ts"],
     note: RESERVED_4480_4539 + " " + "#573。匿名の投票の名前が、コピーした結果に紛れる（画面の側の歯止めが消える）。",
   },
+  {
+    id: 4492,
+    label: "締め切り済みの投票をもう一度締め切ると、その時点の名簿で写し直す",
+    patch: "m4492-vote-close-twice-refreezes.patch",
+    pkg: "packages/vote-core",
+    tests: ["tests/vote.test.ts"],
+    note: RESERVED_4480_4539 + " " + "#573 の /code-review。ほぼ同時の開票の 2 回目で、凍結した結果（在席・名前）が動く。",
+  },
 ];

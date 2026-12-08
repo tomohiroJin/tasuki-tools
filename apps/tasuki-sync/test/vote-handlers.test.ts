@@ -328,15 +328,18 @@ describe("vote.close", () => {
     expect(poll.voters.map((v) => v.name)).toEqual(["Alice2", "Bob"]);
   });
 
-  it("締め切った後にもう一度締め切ると VOTE_CLOSED、票を入れると VOTE_CLOSED", async () => {
+  // #573 の /code-review: ほぼ同時に 2 人が開票すると、後の人に失敗の文が出ていた
+  it("締め切った後にもう一度締め切ると、失敗にせず本人に今の結果だけを返す。票を入れると VOTE_CLOSED", async () => {
     const h = await opened();
     await h.handle("a", { command: "vote.close", seq: 1 });
     h.sent.length = 0;
 
     await h.handle("b", { command: "vote.close", seq: 1 });
-    await h.handle("b", { command: "vote.cast", seq: 1, choices: [0] });
+    expect(errorsTo(h, "b")).toEqual([]);
+    expect(viewsTo(h, "b").map((v) => v.poll?.status)).toEqual(["closed"]);
 
-    expect(errorsTo(h, "b")).toEqual(["VOTE_CLOSED", "VOTE_CLOSED"]);
+    await h.handle("b", { command: "vote.cast", seq: 1, choices: [0] });
+    expect(errorsTo(h, "b")).toEqual(["VOTE_CLOSED"]);
     expect(h.sent.filter((s) => s.connId === "a")).toEqual([]);
   });
 });

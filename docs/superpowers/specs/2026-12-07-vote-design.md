@@ -126,7 +126,7 @@
 |---|---|---|
 | `vote.open` | `question`・`options[]`・`multiple: boolean`・`visibility: "anonymous" \| "named"` | 投票中（`VOTE_ALREADY_OPEN`）・文の検証（`VOTE_INVALID_QUESTION`・`VOTE_INVALID_OPTIONS`） |
 | `vote.cast` | `seq`・`choices: number[]`（選択肢の添字） | 投票が無い（`VOTE_NO_POLL`）・締め切り済み（`VOTE_CLOSED`）・選び方が型に合わない（`VOTE_INVALID_CHOICES`） |
-| `vote.close` | `seq` | 投票が無い（`VOTE_NO_POLL`）・締め切り済み（`VOTE_CLOSED`） |
+| `vote.close` | `seq` | 投票が無い（`VOTE_NO_POLL`）。締め切り済みの同じ投票は失敗にせず、本人に今の結果を返す（ほぼ同時に 2 人が押した形。計画の補遺） |
 
 - `seq` が今の投票と違う（古い画面からの操作）は、状態を変えずに今の状態を返す（Check-in Cards と同じ）
 - フレーム: `{ type: "vote", state: VoteView }`。エラー: `{ type: "error", code, message }`

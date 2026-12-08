@@ -109,6 +109,36 @@ describe('投票のルーム', () => {
     expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeEnabled();
   });
 
+  // #573 の /code-review: 名簿の変化や他の人の操作で届いた vote フレームで「送信中」が下り、返事の前に押し直せた
+  it('Given 始めた / When 返事より先に、名簿の変化で投票の無いままの vote フレームが届く / Then まだ「始める」を押せない', () => {
+    renderRoom(null);
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+    deliver(voteFrame(null));
+    expect(screen.getByRole('button', { name: OPEN_BUTTON })).toBeDisabled();
+    deliver(voteFrame(openPoll({ openedByName: 'あや' })));
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 入れた / When 返事より先に、他の人が入れた vote フレーム（自分の票はまだ無い）が届く / Then まだ押せず、自分の票が載ったフレームで戻る', () => {
+    renderRoom(openPoll());
+    fireEvent.click(screen.getByRole('radio', { name: 'カレー' }));
+    fireEvent.click(screen.getByRole('button', { name: CAST_BUTTON }));
+    deliver(voteFrame(openPoll({ votedCount: 2 })));
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
+    deliver(voteFrame(openPoll({ yourChoices: [1], votedCount: 2 })));
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 開票を押した / When 返事より先に、投票中のままの vote フレームが届く / Then まだ押せない', () => {
+    renderRoom(openPoll());
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
+    deliver(voteFrame(openPoll({ votedCount: 2 })));
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
+    deliver(voteFrame(closedPoll()));
+    expect(screen.queryByRole('button', { name: CLOSE_POLL_BUTTON })).toBeNull();
+  });
+
   it('Given 送った / When 返事が来ないまま切れて入り直す / Then 押せないまま固まらない', () => {
     renderRoom(openPoll());
     fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
