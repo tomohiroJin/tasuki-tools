@@ -19,3 +19,14 @@ describe('.hub-records-list', () => {
     expect(bodies[0]).toMatch(/visibility:\s*hidden;/);
   });
 });
+
+describe('.site-shell（一覧を開いている間の下の余白）', () => {
+  it('Given index.css / When 一覧を開いている間の背景の枠の規則を読む / Then --hub-records-reach を下の余白に使い、content-box にして中身の行を縮めない（#763）', () => {
+    const bodies = rules(css)
+      .filter((r) => r.selector === '.site-shell:has(.hub-records-list)')
+      .map((r) => r.body);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatch(/padding-block-end:\s*var\(--hub-records-reach,\s*0px\);/);
+    expect(bodies[0]).toMatch(/box-sizing:\s*content-box;/);
+  });
+});

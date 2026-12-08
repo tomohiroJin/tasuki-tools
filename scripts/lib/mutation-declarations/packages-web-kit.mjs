@@ -811,7 +811,7 @@ export const PKG_MUTATIONS = [
     patch: "m4805-return-to-normalized-unchecked.patch",
     pkg: "packages/web-kit",
     tests: ["tests/site-return.test.ts"],
-    note: RESERVED_4800_4849 + " " + "#763。`?from=/..//evil.example` が、外のサイトへ向かう戻る先として通る（オープンリダイレクト）。",
+    note: RESERVED_4800_4849 + " " + "#763。`?back=/..//evil.example` が、外のサイトへ向かう戻る先として通る（オープンリダイレクト）。",
   },
   {
     id: 4806,
@@ -844,5 +844,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/site-footer.test.tsx"],
     note: RESERVED_4800_4849 + " " + "#763。道具・玄関のフッターから開いた説明のページが、元のルームを知らずにトップへ戻る（ログアウトに見える）。",
+  },
+  {
+    id: 4813,
+    label: "フッターのリンクの href に、描く時点では戻る先を入れない（押す瞬間にだけ付ける）",
+    patch: "m4813-footer-href-static.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/site-footer.test.tsx"],
+    note: RESERVED_4800_4849 + " " + "#763 のレビュー。右クリックの「新しいタブで開く」・「リンクをコピー」・キーボードのメニューは href 属性を読むので、戻る先の無いリンクが開く（ログアウトに見える）。",
+  },
+  {
+    id: 4814,
+    label: "フッターのリンクが、右クリック（contextmenu）では href を付け直さない",
+    patch: "m4814-footer-no-contextmenu-refresh.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/site-footer.test.tsx"],
+    note: RESERVED_4800_4849 + " " + "#763 のレビュー。描いた後に URL が玄関のルームへ書き換わる画面で、右クリックから開いたページが古い href（戻る先なし）で開く。",
   },
 ];

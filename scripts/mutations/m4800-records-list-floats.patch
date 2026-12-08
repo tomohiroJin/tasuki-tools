@@ -8,5 +8,5 @@ diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
 -  visibility: hidden;
 +  visibility: visible;
  }
- 
- /* ---------- 選択画面の幅ごとの並び ---------- */
+ /* 浮かせた一覧が背景の枠（`.site-shell`）の下端を越えるぶんだけ、枠の下に余白を足す（#763）。
+    足りない長さは `HistoryLink` が測って `--hub-records-reach` に入れる。`content-box` にして、足した余白で中身の行（ボタンの居る行）を縮めない。 */

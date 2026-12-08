@@ -48,7 +48,55 @@ async function measure(page: Page): Promise<PutMeasure> {
   });
 }
 
+/** 全道具で比べる値（道具どうしで 1px を超えて違ってはいけないもの）。 */
+interface PutCompare {
+  readonly width: number;
+  readonly height: number;
+  readonly paddingInline: number;
+  readonly fontSize: number;
+}
+
+async function compareValues(page: Page): Promise<PutCompare> {
+  return putButton(page).evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    const style = getComputedStyle(button);
+    return {
+      width: rect.width,
+      height: rect.height,
+      paddingInline: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
+      fontSize: parseFloat(style.fontSize),
+    };
+  });
+}
+
 test.describe('持ち帰りに入れるボタンは、どの道具でも同じ大きさ・同じ見た目', () => {
+  test('Given 10 の道具の結果の画面 / When 同じ幅（320・390・768・1280）で測って道具どうしを比べる / Then 幅・高さ・左右の padding・字の大きさの最大と最小の差が 1px 以内（対象自身から期待を作らない・#763 のレビュー）', async ({ openPeer }) => {
+    test.setTimeout(400_000);
+    const byWidth = new Map<number, { id: string; v: PutCompare }[]>();
+    for (const tool of PUT_TOOLS) {
+      const { page } = await openPeer(tool.id);
+      await tool.open(page);
+      await expect(putButton(page)).toBeVisible();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await putButton(page).scrollIntoViewIfNeeded();
+        const rows = byWidth.get(width) ?? [];
+        rows.push({ id: tool.id, v: await compareValues(page) });
+        byWidth.set(width, rows);
+      }
+    }
+    for (const width of WIDTHS) {
+      const rows = byWidth.get(width) ?? [];
+      expect(rows.length, `${String(width)}px: 全道具を測った`).toBe(PUT_TOOLS.length);
+      for (const key of ['width', 'height', 'paddingInline', 'fontSize'] as const) {
+        const values = rows.map((r) => r.v[key]);
+        const spread = Math.max(...values) - Math.min(...values);
+        const detail = rows.map((r) => `${r.id}=${r.v[key].toFixed(1)}`).join(' ');
+        expect(spread, `${String(width)}px: ${key} が道具どうしで揃う（${detail}）`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   for (const tool of PUT_TOOLS) {
     test(`Given ${tool.id} の結果の画面 / When 幅 320・390・768・1280 で測る / Then 伸びずに字の幅のまま・高さ 44px・同じ行の隣のボタンと背が同じ・同じ変種`, async ({ page }) => {
       test.setTimeout(150_000);

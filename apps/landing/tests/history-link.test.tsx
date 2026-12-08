@@ -5,7 +5,7 @@
  * 記録そのものの読み書き・件数は玄関が持たない（`docs/adr/0017`）。
  * 押すと「記録を持つ道具」ごとの道が `TOOLS` の順に並ぶ（#671）。
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HistoryLink } from '../src/screens/HistoryLink.js';
 import { outsideBase } from '@tasuki/test-css/font-base';
@@ -142,6 +142,33 @@ describe('HistoryLink の閉じ方', () => {
     fireEvent.click(button);
 
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('HistoryLink が背景の枠の下に足す余白（#763）', () => {
+  it('Given 浮かせた一覧が背景の枠の下端を越える / When 開く・閉じる / Then 越えるぶんと余白を --hub-records-reach に入れ、閉じると外す', () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const bottom = this.classList.contains('site-shell') ? 600 : this.classList.contains('hub-records-list') ? 700 : 0;
+      return { bottom, top: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+    });
+    try {
+      const { container } = render(
+        <div className="site-shell">
+          <HistoryLink roomCode={null} />
+        </div>,
+      );
+      const shell = container.querySelector<HTMLElement>('.site-shell')!;
+      expect(shell.style.getPropertyValue('--hub-records-reach')).toBe('');
+
+      openMenu();
+      // 一覧の下端 700 + 余白 16 - 枠の下端 600 = 116
+      expect(shell.style.getPropertyValue('--hub-records-reach')).toBe('116px');
+
+      openMenu();
+      expect(shell.style.getPropertyValue('--hub-records-reach')).toBe('');
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

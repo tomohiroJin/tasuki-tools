@@ -54,6 +54,45 @@ export async function expectRecordsListInsideViewport(page: Page, label: string)
   expect(box!.x + box!.width, `${label}: 一覧の右端`).toBeLessThanOrEqual(width + 0.5);
 }
 
+/** 開いた一覧の下端が、背景の枠（`.site-shell`）の中に余白つきで収まり、文書の下端も枠の下端と同じ（一覧が背景の外へはみ出さない）。 */
+export async function expectRecordsListInsideShell(page: Page, label: string): Promise<void> {
+  const m = await page.evaluate(() => {
+    const list = document.querySelector('.hub-records-list');
+    const shell = document.querySelector('.site-shell');
+    if (!list || !shell) throw new Error('一覧か背景の枠が描かれていない');
+    const scrollTop = window.scrollY;
+    return {
+      listBottom: list.getBoundingClientRect().bottom + scrollTop,
+      shellBottom: shell.getBoundingClientRect().bottom + scrollTop,
+      docBottom: document.documentElement.scrollHeight,
+    };
+  });
+  expect(m.shellBottom - m.listBottom, `${label}: 一覧の下端と背景の下端の間に余白がある`).toBeGreaterThanOrEqual(8);
+  expect(Math.abs(m.docBottom - m.shellBottom), `${label}: 文書の下端は背景の下端と同じ（一覧が背景の外へ出ていない）`).toBeLessThanOrEqual(1);
+}
+
+/** 開いている間、隠れたフッターへ Tab で入らない（見えないリンクにフォーカスが残らない）。 */
+export async function expectFooterNotFocusableWhileOpen(page: Page, label: string): Promise<void> {
+  await page.getByRole('button', { name: '記録を見る' }).focus();
+  for (let i = 0; i < 25; i += 1) {
+    await page.keyboard.press('Tab');
+    const inFooter = await page.evaluate(() => document.activeElement?.closest('.ui-site-footer') != null);
+    expect(inFooter, `${label}: Tab ${String(i + 1)} 回目でフッターにフォーカスが入っていない`).toBe(false);
+  }
+  await page.getByRole('button', { name: '記録を見る' }).focus();
+}
+
+/** 開いた一覧を Esc で閉じ、フォーカスが「記録を見る」へ戻る（一覧の中のリンクにフォーカスがあっても）。 */
+export async function expectEscapeClosesRecords(page: Page, label: string): Promise<void> {
+  const button = page.getByRole('button', { name: '記録を見る' });
+  await button.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.hub-records-list a:focus'), `${label}: 一覧の最初のリンクにフォーカスがある`).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.hub-records-list'), `${label}: Esc で閉じる`).toHaveCount(0);
+  await expect(button, `${label}: フォーカスは「記録を見る」へ戻る`).toBeFocused();
+}
+
 /** 「記録を見る」を閉じた状態と開いた状態の両方で、重なりが無いことを測る。 */
 export async function expectRecordsNotOverlapping(page: Page, label: string): Promise<void> {
   expect(await recordsOverlaps(page), `${label}（閉じている）`).toEqual([]);
@@ -61,6 +100,7 @@ export async function expectRecordsNotOverlapping(page: Page, label: string): Pr
   await expect(page.locator('.hub-records-list')).toBeVisible();
   expect(await recordsOverlaps(page), `${label}（開いている）`).toEqual([]);
   await expectRecordsListInsideViewport(page, label);
-  await page.getByRole('button', { name: '記録を見る' }).click();
-  await expect(page.locator('.hub-records-list')).toHaveCount(0);
+  await expectRecordsListInsideShell(page, label);
+  await expectFooterNotFocusableWhileOpen(page, label);
+  await expectEscapeClosesRecords(page, label);
 }

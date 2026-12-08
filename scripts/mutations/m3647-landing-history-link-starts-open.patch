@@ -1,6 +1,7 @@
+diff --git a/apps/landing/src/screens/HistoryLink.tsx b/apps/landing/src/screens/HistoryLink.tsx
 --- a/apps/landing/src/screens/HistoryLink.tsx
 +++ b/apps/landing/src/screens/HistoryLink.tsx
-@@ -18,7 +18,7 @@
+@@ -53,7 +53,7 @@
  }
  
  export function HistoryLink({ roomCode }: HistoryLinkProps) {
@@ -8,4 +9,4 @@
 +  const [open, setOpen] = useState(true);
    const listId = useId();
    const buttonRef = useRef<HTMLButtonElement>(null);
-   const paths = TOOLS.flatMap((tool) => {
+   const listRef = useRef<HTMLUListElement>(null);
