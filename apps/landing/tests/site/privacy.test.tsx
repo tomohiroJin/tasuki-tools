@@ -41,16 +41,16 @@ describe('データの扱いのページ', () => {
     render(<PrivacyPage />);
 
     const text = sectionOf('まとめ').textContent ?? '';
-    expect(text).toContain('ルームの中身（名前・票・お題・記録）をメモリにだけ置き、データベースにもファイルにも書きません');
+    expect(text).toContain('ルームの中身（名前・票・お題・記録）をふだんはメモリにだけ置き、データベースにもファイルにも書きません');
     expect(text).not.toContain('データベースもファイルもありません');
   });
 
-  it('Given データの扱いのページ / When まとめを読む / Then 外部の AI サービスのことは 1 行だけで、名前・ルームのコード・書いた文字を送らないと書く（#763）', () => {
+  it('Given データの扱いのページ / When まとめを読む / Then 外部の AI サービスのことは 1 行だけで、記録がサーバーのディスクに残りうることと、名前・ルームのコード・書いた文字を送らないことを書く（#763）', () => {
     render(<PrivacyPage />);
 
     const text = sectionOf('まとめ').textContent ?? '';
     expect(text).toContain(
-      '一部の限られた場面では、外部の AI サービスを使うことがあります。そのときも、名前・ルームのコード・あなたが書いた文字は送りません。',
+      '一部の限られた場面では、外部の AI サービスを使うことがあります。そのときの記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
     );
     // AI の節も、作る道具の仕組み（CLI・ディスクの記録）の説明も載せない
     expect(screen.queryByRole('heading', { level: 2, name: 'AI でお題を作るとき' })).toBeNull();
@@ -58,6 +58,14 @@ describe('データの扱いのページ', () => {
     expect(all).not.toContain('Claude');
     expect(all).not.toContain('お題を作る');
     expect(all.match(/AI/g) ?? []).toHaveLength(1);
+  });
+
+  it('Given データの扱いのページ / When まとめを読む / Then AI で作ったお題の記録がサーバーのディスクに残りうる事実が載り、ルームの中身の言い切りは「ふだんは」に限る（#763 レビュー）', () => {
+    render(<PrivacyPage />);
+
+    const text = sectionOf('まとめ').textContent ?? '';
+    expect(text).toContain('そのときの記録がサーバーのディスクに残ることがあります');
+    expect(text).toContain('ふだんはメモリにだけ置き');
   });
 
   it('Given データの扱いのページ / When 消えるときを読む / Then 30・1・31 が room-lifetime.ts の値から出る', () => {
