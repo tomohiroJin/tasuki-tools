@@ -26,3 +26,5 @@ export type {
   StartContext,
   StartInput,
 } from "./amida.js";
+export { toView } from "./projection.js";
+export type { LineView, ResultView, RoundView } from "./projection.js";
