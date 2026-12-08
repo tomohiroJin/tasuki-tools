@@ -11,7 +11,7 @@ export {
 export { AMIDA_DOMAIN_ERROR_CODES } from "./errors.js";
 export type { AmidaDomainErrorCode, AmidaError } from "./errors.js";
 export type { RandomSource } from "./random.js";
-export { buildRungs, drawPermutation, revealDurationMs, trace } from "./ladder.js";
+export { buildRungs, drawPermutation, pathOf, revealDurationMs, trace } from "./ladder.js";
 export type { Ladder, Rung } from "./ladder.js";
 export { INITIAL_AMIDA_STATE, claim, claimableCount, fill, quotaOf, reset, start, swap, unclaim } from "./amida.js";
 export type {
@@ -27,7 +27,7 @@ export type {
   StartInput,
 } from "./amida.js";
 export { toView } from "./projection.js";
-export type { LineView, ResultView, RoundView } from "./projection.js";
+export type { LadderView, LineView, ResultView, RoundView } from "./projection.js";
 export { AMIDA_ERROR_CODES, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
 export type { AmidaCommand, AmidaErrorCode, AmidaFrame } from "./schemas.js";
 export { amidaErrorMessageFor } from "./error-messages.js";

@@ -46,10 +46,14 @@ export type AmidaCommand = v.InferOutput<typeof AmidaCommandSchema>;
 // 受けるフレームは**非 strict**（サーバーが項目を足しても古い web がフレームごと捨てない）。
 const personSchema = v.object({ id: v.string(), name: v.string() });
 
-const resultViewSchema = v.object({
+const ladderViewSchema = v.object({
   rungs: v.array(v.object({ row: v.number(), left: v.number() })),
   rows: v.number(),
+});
+
+const resultViewSchema = v.object({
   permutation: v.array(v.number()),
+  slots: v.array(v.number()),
   owners: v.array(v.string()),
   drawnOwners: v.array(v.string()),
   durationMs: v.number(),
@@ -65,6 +69,8 @@ const roundViewSchema = v.object({
   members: v.array(personSchema),
   lines: v.array(v.object({ owner: v.nullable(v.string()) })),
   startedBy: personSchema,
+  /** 横線。選ぶ段から来る */
+  ladder: ladderViewSchema,
   /** 伏せていて選ぶ段のときは来ない */
   destinations: v.optional(v.array(v.nullable(v.string()))),
   /** 開いた後だけ来る */

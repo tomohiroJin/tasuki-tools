@@ -101,6 +101,30 @@ export function trace(rungs: readonly Rung[], rows: number, lineCount: number): 
   return result;
 }
 
+/**
+ * 縦線 `line` から出発した道の、各段を**通った後**の縦線の番号（長さ `rows`）。段 `row` で、いま居る縦線に横線がつながっていれば隣へ渡る。
+ * 画面が選んだ人の道を描くのに使う。`trace` と同じ横線の読み方（範囲外の横線は無視する）。
+ */
+export function pathOf(rungs: readonly Rung[], rows: number, lineCount: number, line: number): number[] {
+  const path: number[] = [];
+  let at = line;
+  for (let row = 0; row < rows; row++) {
+    for (const r of rungs) {
+      if (r.row !== row || r.left < 0 || r.left + 1 >= lineCount) continue;
+      if (r.left === at) {
+        at += 1;
+        break;
+      }
+      if (r.left + 1 === at) {
+        at -= 1;
+        break;
+      }
+    }
+    path.push(at);
+  }
+  return path;
+}
+
 /** たどる演出の長さ（ms）。縦線の本数で決まる整数。 */
 export function revealDurationMs(lineCount: number): number {
   return Math.min(MAX_REVEAL_MS, REVEAL_BASE_MS + REVEAL_PER_LINE_MS * lineCount);

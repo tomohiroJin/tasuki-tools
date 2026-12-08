@@ -2,12 +2,13 @@
  * あみだくじの状態と遷移（#735・設計 §4）。直接遷移関数 ＋ `Result`（`docs/adr/0016` 決定 1）。
  *
  * - 時計（`nowMs`）と乱数（`random`）は引数で受け、環境から読まない（`scripts/audit-domain-side-effects.mjs`）
- * - **横線は、全部の縦線が埋まった遷移の中で初めて引く**（設計 A4）。選んでいる間は、並べ替えも横線も状態に無い
+ * - **横線は始める時に引き、選ぶ段から全員へ配る**（#764・ADR 0042 の追記）。横線は公開の情報
+ * - **下の位置 → 行き先の対応（τ）は、全部の縦線が埋まった遷移の中で初めて引く**（設計 A4 の改定）。選んでいる間は状態に無い
  * - 失敗は投げずに `Result` で返す。失敗したときに状態は変わらない
  */
 import { err, ok, type Result } from "neverthrow";
 import type { AmidaError } from "./errors.js";
-import { buildRungs, drawPermutation, revealDurationMs, type Rung } from "./ladder.js";
+import { buildRungs, drawPermutation, revealDurationMs, trace, type Ladder } from "./ladder.js";
 import { MAX_DESTINATION_LENGTH, MAX_LINES, MIN_LINES } from "./limits.js";
 import { drawIndex, type RandomSource } from "./random.js";
 
@@ -20,10 +21,10 @@ export type RoundPhase = "picking" | "revealed";
 
 /** 開いたときに決まる中身（選んでいる間は存在しない） */
 export interface RevealResult {
-  /** `permutation[line]` = その縦線が着く行き先の番号 */
+  /** `permutation[line]` = その縦線が着く行き先の番号（= `slots[横線をたどった下の位置]`） */
   readonly permutation: readonly number[];
-  readonly rungs: readonly Rung[];
-  readonly rows: number;
+  /** `slots[下の位置]` = その位置の行き先の番号（τ。全部の縦線が埋まった時に引く） */
+  readonly slots: readonly number[];
   /** `drawnOwners[slot]` = くじで決まった、行き先 `slot` の担当の id */
   readonly drawnOwners: readonly string[];
   /** `owners[slot]` = 手直しの後の担当の id */
@@ -39,6 +40,8 @@ interface RoundBase {
   readonly startedBy: Person;
   /** 行き先を伏せるか */
   readonly hidden: boolean;
+  /** 横線。始める時に引く（公開の情報）。たどった先が縦線ごとの下の位置 */
+  readonly ladder: Ladder;
   /** 長さは縦線の本数。足りない分は `null`（当番なし） */
   readonly destinations: readonly (string | null)[];
   /** 割り振る人。名前は始めた時点の写し */
@@ -73,6 +76,7 @@ export interface StartInput {
 }
 
 export interface StartContext {
+  readonly random: RandomSource;
   readonly by: Person;
   /** あみだを開いている参加者（割り振る人はこの中から選ぶ） */
   readonly present: readonly Person[];
@@ -116,6 +120,12 @@ export function start(s: AmidaState, input: StartInput, context: StartContext): 
   if (lineCount < MIN_LINES) return fail("AMIDA_TOO_FEW_LINES");
   if (lineCount > MAX_LINES) return fail("AMIDA_TOO_MANY_LINES");
 
+  // 横線は始める時に引く。引き方は変えない（一様な並べ替え σ を引いて、それを実現する横線を組む）
+  const sigma = drawPermutation(lineCount, context.random);
+  if (sigma.isErr()) return err(sigma.error);
+  const ladder = buildRungs(sigma.value, context.random);
+  if (ladder.isErr()) return err(ladder.error);
+
   const seq = s.seq + 1;
   return ok({
     seq,
@@ -123,6 +133,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext): 
       seq,
       startedBy: copyPerson(context.by),
       hidden: input.hidden,
+      ladder: ladder.value,
       destinations: Array.from({ length: lineCount }, (_, i) => names[i] ?? null),
       members,
       claims: Array.from({ length: lineCount }, () => null),
@@ -136,13 +147,14 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
   const owners = round.claims;
   if (owners.some((c) => c === null)) return ok({ ...s, round });
 
-  const permutation = drawPermutation(owners.length, context.random);
-  if (permutation.isErr()) return err(permutation.error);
-  const ladder = buildRungs(permutation.value, context.random);
-  if (ladder.isErr()) return err(ladder.error);
+  // 下の位置 → 行き先の対応（τ）は、ここで初めて引く。横線（σ）とは独立なので、どの縦線を選んでもどの行き先に着く確率も等しい
+  const slots = drawPermutation(owners.length, context.random);
+  if (slots.isErr()) return err(slots.error);
+  const bottoms = trace(round.ladder.rungs, round.ladder.rows, owners.length);
+  const permutation = bottoms.map((bottom) => slots.value[bottom]!);
 
   const drawnOwners: string[] = Array.from({ length: owners.length }, () => "");
-  permutation.value.forEach((slot, line) => {
+  permutation.forEach((slot, line) => {
     drawnOwners[slot] = owners[line]!;
   });
   return ok({
@@ -151,9 +163,8 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
       ...round,
       phase: "revealed",
       reveal: {
-        permutation: permutation.value,
-        rungs: ladder.value.rungs,
-        rows: ladder.value.rows,
+        permutation,
+        slots: slots.value,
         drawnOwners,
         owners: [...drawnOwners],
         revealedAt: context.nowMs,

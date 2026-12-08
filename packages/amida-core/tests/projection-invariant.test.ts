@@ -50,7 +50,7 @@ describe("性質: 投影", () => {
           const random = seeded(seed);
           let now = 0;
           const begin = (s: AmidaState, h: boolean): AmidaState => {
-            const r = start(s, { destinations, memberIds: members.map((m) => m.id), hidden: h }, { by: people[0]!, present: people });
+            const r = start(s, { destinations, memberIds: members.map((m) => m.id), hidden: h }, { by: people[0]!, present: people, random });
             return r.isOk() ? r.value : s;
           };
           let s = begin(INITIAL_AMIDA_STATE, hidden);
@@ -65,7 +65,8 @@ describe("性質: 投影", () => {
               const text = JSON.stringify(v);
               if (round.phase === "picking") {
                 expect("result" in v!).toBe(false);
-                expect(text).not.toContain("rungs");
+                expect(text).toContain("\"ladder\"");
+                expect(text).not.toContain("slots");
                 expect(text).not.toContain("permutation");
                 if (round.hidden) {
                   reach.hiddenPicking++;

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
-import { revealDurationMs, toView, type AmidaCommand, type RoundView } from "@tasuki/amida-core";
+import { revealDurationMs, toView, trace, type AmidaCommand, type RoundView } from "@tasuki/amida-core";
 import {
   AMIDA_START_CAPACITY,
   AMIDA_START_REFILL_INTERVAL_MS,
@@ -383,6 +383,10 @@ describe("伏せて始める", () => {
       expect(raw).not.toContain(SECRET_B);
       expect(raw).not.toContain("\"result\"");
       expect(raw).not.toContain("\"destinations\"");
+      // 横線は選ぶ段から配る。下の位置と行き先の対応・列と行き先の対応は開くまで無い（#764）
+      expect(raw).toContain("\"ladder\"");
+      expect(raw).not.toContain("\"slots\"");
+      expect(raw).not.toContain("\"permutation\"");
     }
   });
 
@@ -401,6 +405,9 @@ describe("伏せて始める", () => {
     expect(raw).not.toContain(SECRET_A);
     expect(raw).not.toContain(SECRET_B);
     expect(raw).not.toContain("\"result\"");
+    expect(raw).toContain("\"ladder\"");
+    expect(raw).not.toContain("\"slots\"");
+    expect(raw).not.toContain("\"permutation\"");
   });
 
   it("拒まれた操作の後も、行き先の名前は送らない", async () => {
@@ -484,6 +491,11 @@ describe("選ぶ・開く", () => {
     expect([...(ra.result?.owners ?? [])].sort()).toEqual([alice, bob].sort());
     expect(rb.destinations).toEqual([SECRET_A, SECRET_B]);
     expect(rb.result?.elapsedMs).toBe(0);
+    // 開いた後の対応は、選ぶ段から配った横線をたどった下の位置を、slots で行き先へ引いたもの（#764）
+    const slots = rb.result?.slots ?? [];
+    expect([...slots].sort()).toEqual([0, 1]);
+    const bottoms = trace(rb.ladder.rungs, rb.ladder.rows, 2);
+    expect(rb.result?.permutation).toEqual(bottoms.map((b) => slots[b]!));
   });
 
   it("割り振る人でない人は選べない（AMIDA_NOT_MEMBER）", async () => {

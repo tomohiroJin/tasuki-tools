@@ -17,7 +17,7 @@ import {
   type RevealedRound,
   type Round,
 } from "../src/index.js";
-import { alice, bob, carol, cycle, dave, zero } from "./support.js";
+import { alice, bob, carol, cycle, dave, seeded, zero } from "./support.js";
 
 const present = [alice, bob, carol, dave];
 
@@ -29,7 +29,7 @@ const started = (
   start(
     options.state ?? INITIAL_AMIDA_STATE,
     { destinations, memberIds, hidden: options.hidden ?? true },
-    { by: alice, present },
+    { by: alice, present, random: zero },
   )._unsafeUnwrap();
 
 const roundOf = (s: AmidaState): Round => {
@@ -65,6 +65,7 @@ describe("start", () => {
       seq: 1,
       startedBy: alice,
       hidden: false,
+      ladder: r.ladder,
       destinations: ["朝会", "レビュー"],
       members: [bob, alice],
       claims: [null, null],
@@ -84,7 +85,7 @@ describe("start", () => {
     const s = start(
       INITIAL_AMIDA_STATE,
       { destinations: ["a", "b"], memberIds: [bob.id], hidden: true },
-      { by: { ...alice, extra: 1 } as typeof alice, present: [{ ...bob, extra: 2 } as typeof bob] },
+      { by: { ...alice, extra: 1 } as typeof alice, present: [{ ...bob, extra: 2 } as typeof bob], random: zero },
     )._unsafeUnwrap();
     expect(roundOf(s).members).toEqual([bob]);
     expect(roundOf(s).startedBy).toEqual(alice);
@@ -92,7 +93,7 @@ describe("start", () => {
 
   it("空・空白だけ・長すぎる行き先は AMIDA_INVALID_DESTINATION", () => {
     for (const bad of ["", "   ", "x".repeat(MAX_DESTINATION_LENGTH + 1)]) {
-      const r = start(INITIAL_AMIDA_STATE, { destinations: ["a", bad], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present });
+      const r = start(INITIAL_AMIDA_STATE, { destinations: ["a", bad], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present, random: zero });
       expect(r._unsafeUnwrapErr()).toEqual({ code: "AMIDA_INVALID_DESTINATION" });
     }
   });
@@ -104,23 +105,23 @@ describe("start", () => {
   });
 
   it("行き先が 1 つも無ければ AMIDA_NO_DESTINATIONS", () => {
-    const r = start(INITIAL_AMIDA_STATE, { destinations: [], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present });
+    const r = start(INITIAL_AMIDA_STATE, { destinations: [], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present, random: zero });
     expect(r._unsafeUnwrapErr()).toEqual({ code: "AMIDA_NO_DESTINATIONS" });
   });
 
   it("割り振る人が居ない・重なる・その場に居ない", () => {
     const run = (memberIds: string[]) =>
-      start(INITIAL_AMIDA_STATE, { destinations: ["a", "b"], memberIds, hidden: true }, { by: alice, present })._unsafeUnwrapErr().code;
+      start(INITIAL_AMIDA_STATE, { destinations: ["a", "b"], memberIds, hidden: true }, { by: alice, present, random: zero })._unsafeUnwrapErr().code;
     expect(run([])).toBe("AMIDA_NO_MEMBERS");
     expect(run([alice.id, alice.id])).toBe("AMIDA_DUPLICATE_MEMBER");
     expect(run([alice.id, "p-ghost"])).toBe("AMIDA_MEMBER_NOT_PRESENT");
   });
 
   it("縦線が 2 本未満・上限を超えると拒む。ちょうど上限は通る", () => {
-    const one = start(INITIAL_AMIDA_STATE, { destinations: ["a"], memberIds: [alice.id], hidden: true }, { by: alice, present });
+    const one = start(INITIAL_AMIDA_STATE, { destinations: ["a"], memberIds: [alice.id], hidden: true }, { by: alice, present, random: zero });
     expect(one._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_FEW_LINES" });
     const names = (n: number) => Array.from({ length: n }, (_, i) => `d${i}`);
-    const over = start(INITIAL_AMIDA_STATE, { destinations: names(MAX_LINES + 1), memberIds: [alice.id], hidden: true }, { by: alice, present });
+    const over = start(INITIAL_AMIDA_STATE, { destinations: names(MAX_LINES + 1), memberIds: [alice.id], hidden: true }, { by: alice, present, random: zero });
     expect(over._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_MANY_LINES" });
     expect(roundOf(started(names(MAX_LINES), [alice.id])).claims).toHaveLength(MAX_LINES);
   });
@@ -130,19 +131,19 @@ describe("start", () => {
     const r = start(
       INITIAL_AMIDA_STATE,
       { destinations: ["a"], memberIds: many.map((p) => p.id), hidden: true },
-      { by: alice, present: many },
+      { by: alice, present: many, random: zero },
     );
     expect(r._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_MANY_LINES" });
   });
 
   it("選んでいる段の回があれば AMIDA_ALREADY_PICKING。開いた段からは始められ、番号が進む", () => {
     const s = started(["a", "b"], [alice.id, bob.id]);
-    const again = start(s, { destinations: ["a", "b"], memberIds: [alice.id], hidden: true }, { by: bob, present });
+    const again = start(s, { destinations: ["a", "b"], memberIds: [alice.id], hidden: true }, { by: bob, present, random: zero });
     expect(again._unsafeUnwrapErr()).toEqual({ code: "AMIDA_ALREADY_PICKING" });
 
     const opened = fill(s, ctx)._unsafeUnwrap();
     expect(roundOf(opened).phase).toBe("revealed");
-    const next = start(opened, { destinations: ["x", "y"], memberIds: [bob.id], hidden: false }, { by: bob, present })._unsafeUnwrap();
+    const next = start(opened, { destinations: ["x", "y"], memberIds: [bob.id], hidden: false }, { by: bob, present, random: zero })._unsafeUnwrap();
     expect(next.seq).toBe(2);
     expect(roundOf(next).seq).toBe(2);
     expect(roundOf(next).phase).toBe("picking");
@@ -244,20 +245,64 @@ describe("claim", () => {
 });
 
 describe("開く（reveal の中身）", () => {
-  it("並べ替え・横線・くじで決まった担当がそろい、たどると並べ替えに戻る", () => {
+  it("横線は始める時に決まり、選んでいる間は変わらない。たどった下の位置を τ で行き先へ引く", () => {
     // 4 本・4 人。縦線 i を members[i] が持つ
     let s = started(["a", "b", "c", "d"], [alice.id, bob.id, carol.id, dave.id]);
+    const ladder = roundOf(s).ladder;
     s = mustClaim(s, 0, alice.id);
     s = mustClaim(s, 1, bob.id);
     s = mustClaim(s, 2, carol.id);
+    expect(roundOf(s).ladder).toEqual(ladder);
     s = claim(s, 3, dave.id, { random: zero, nowMs: 0 })._unsafeUnwrap();
-    const { reveal } = revealedOf(s);
-    // randomInt がいつも 0 → Fisher–Yates で [1, 2, 3, 0]
-    expect(reveal.permutation).toEqual([1, 2, 3, 0]);
-    expect(trace(reveal.rungs, reveal.rows, 4)).toEqual([...reveal.permutation]);
+    const r = revealedOf(s);
+    expect(r.ladder).toEqual(ladder);
+    // randomInt がいつも 0 → 横線の並べ替え σ も τ も Fisher–Yates で [1, 2, 3, 0]。permutation[line] = τ[σ[line]]
+    expect(trace(ladder.rungs, ladder.rows, 4)).toEqual([1, 2, 3, 0]);
+    expect(r.reveal.slots).toEqual([1, 2, 3, 0]);
+    expect(r.reveal.permutation).toEqual([2, 3, 0, 1]);
     // 行き先 slot の担当 = permutation[line] === slot の縦線の持ち主
-    expect(reveal.drawnOwners).toEqual([dave.id, alice.id, bob.id, carol.id]);
-    expect(reveal.owners).toEqual(reveal.drawnOwners);
+    expect(r.reveal.drawnOwners).toEqual([carol.id, dave.id, alice.id, bob.id]);
+    expect(r.reveal.owners).toEqual(r.reveal.drawnOwners);
+  });
+
+  it("開く前の状態に τ（slots）も permutation も無い", () => {
+    const s = mustClaim(started(["a", "b", "c"], [alice.id, bob.id, carol.id]), 0, alice.id);
+    const r = roundOf(s);
+    expect("reveal" in r).toBe(false);
+    expect(JSON.stringify(r)).not.toContain("slots");
+    expect(JSON.stringify(r)).not.toContain("permutation");
+  });
+
+  it("開く時に引く乱数は τ の分だけ（横線は始める時に引いている）", () => {
+    const s = started(["a", "b", "c"], [alice.id, bob.id, carol.id]);
+    const random = cycle([0]);
+    fill(s, { random, nowMs: 0 })._unsafeUnwrap();
+    // fill の割り当て（人 + 位置を 3 回ずつ）の後、τ の Fisher–Yates（3, 2 を引く）で終わる
+    expect(random.asked.slice(-2)).toEqual([3, 2]);
+  });
+
+  it("どの列を選んでもどの行き先に着く確率も等しい（τ が一様）", () => {
+    // 横線を固定（σ = 一定）にして、τ を全列挙に近い回数で引き、行き先ごとの回数を数える
+    const counts = [0, 0, 0, 0];
+    const trials = 4000;
+    const random = seeded(7);
+    for (let i = 0; i < trials; i++) {
+      const s0 = started(["a", "b", "c", "d"], [alice.id, bob.id, carol.id, dave.id]);
+      const opened = fill(s0, { random, nowMs: 0 })._unsafeUnwrap();
+      counts[revealedOf(opened).reveal.permutation[0]!]!++;
+    }
+    for (const c of counts) expect(Math.abs(c - trials / 4)).toBeLessThan(trials * 0.05);
+  });
+
+  it("横線を固定しても τ の分だけ列 0 の着く先は散る（横線が公開でも行き先は当てられない）", () => {
+    const s0 = started(["a", "b", "c", "d"], [alice.id, bob.id, carol.id, dave.id]);
+    const seen = new Set<number>();
+    const random = seeded(3);
+    for (let i = 0; i < 200; i++) {
+      const opened = fill(s0, { random, nowMs: 0 })._unsafeUnwrap();
+      seen.add(revealedOf(opened).reveal.permutation[0]!);
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
   });
 });
 

@@ -23,19 +23,19 @@ const rows: ResultRow[] = [
 describe("resultRows", () => {
   const present = [alice, bob, carol];
   const opened = () => {
-    let s = start(INITIAL_AMIDA_STATE, { destinations: ["朝会", "レビュー"], memberIds: [alice.id, bob.id, carol.id], hidden: true }, { by: alice, present })._unsafeUnwrap();
+    let s = start(INITIAL_AMIDA_STATE, { destinations: ["朝会", "レビュー"], memberIds: [alice.id, bob.id, carol.id], hidden: true }, { by: alice, present, random: zero })._unsafeUnwrap();
     s = claim(s, 0, alice.id, { random: zero, nowMs: 0 })._unsafeUnwrap();
     s = claim(s, 1, bob.id, { random: zero, nowMs: 0 })._unsafeUnwrap();
     return claim(s, 2, carol.id, { random: zero, nowMs: 0 })._unsafeUnwrap();
   };
 
   it("行き先の順に、行き先・担当・手直しの有無を並べる", () => {
-    // 3 本・乱数 0 → 並べ替え [1, 2, 0]。行き先 0 はキャロル・1 はアリス・2 はボブ
+    // 3 本・乱数 0 → 横線の並べ替え σ も τ も [1, 2, 0]。列 → 行き先は [2, 0, 1]。行き先 0 はボブ・1 はキャロル・2 はアリス
     const view = toView(opened(), alice.id, 0)!;
     expect(resultRows(view)).toEqual([
-      { destination: "朝会", owner: carol, adjusted: false },
-      { destination: "レビュー", owner: alice, adjusted: false },
-      { destination: null, owner: bob, adjusted: false },
+      { destination: "朝会", owner: bob, adjusted: false },
+      { destination: "レビュー", owner: carol, adjusted: false },
+      { destination: null, owner: alice, adjusted: false },
     ]);
   });
 
@@ -43,9 +43,9 @@ describe("resultRows", () => {
     const end = revealDurationMs(3);
     const swapped = swap(opened(), 0, 2, end)._unsafeUnwrap();
     expect(resultRows(toView(swapped, alice.id, end)!)).toEqual([
-      { destination: "朝会", owner: bob, adjusted: true },
-      { destination: "レビュー", owner: alice, adjusted: false },
-      { destination: null, owner: carol, adjusted: true },
+      { destination: "朝会", owner: alice, adjusted: true },
+      { destination: "レビュー", owner: carol, adjusted: false },
+      { destination: null, owner: bob, adjusted: true },
     ]);
     const back = swap(swapped, 2, 0, end)._unsafeUnwrap();
     expect(resultRows(toView(back, alice.id, end)!).some((r) => r.adjusted)).toBe(false);
