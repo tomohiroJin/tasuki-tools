@@ -1190,11 +1190,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4206,
-    label: "足す操作の可否がルールの型を見ない（足さない・交代を待つも許す）",
+    label: "足す操作の可否がルールの型を見ない（禁止・交代を待つも許す）",
     patch: "m4206-extend-offered-for-any-rule.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/extension-view.test.ts"],
-    note: RESERVED_4205_4229 + " " + "#742。足さない・交代を待つで使い切りの字が出る（回数 0 を使い切りと取り違える）。",
+    note: RESERVED_4205_4229 + " " + "#742。禁止・交代を待つで使い切りの字が出る（回数 0 を使い切りと取り違える）。",
   },
   {
     id: 4207,
@@ -1214,7 +1214,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4209,
-    label: "時間切れのルールの文言に、書体の base 層に無い字（「延」）が入る",
+    label: "延長のルールの文言に、書体の base 層に無い字（「尽」）が入る",
     patch: "m4209-copy-uses-char-outside-base.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/extension-copy-fits-font-base.test.ts"],
@@ -1222,11 +1222,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4210,
-    label: "ロビーの欄が、回数を決めて足すでも 1 人の番で足せる回数の段を出さない",
+    label: "ロビーの欄が、上限つきでも 1 人の番で足せる回数の段を出さない",
     patch: "m4210-extension-settings-hides-per-turn.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/ExtensionSettings.test.tsx"],
-    note: RESERVED_4205_4229 + " " + "#742。回数を選べず、「回数を決めて足す」が常に 1 回のままになる。",
+    note: RESERVED_4205_4229 + " " + "#742。回数を選べず、「上限つき」が常に 1 回のままになる。",
   },
   {
     id: 4211,
@@ -1262,7 +1262,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4215,
-    label: "過ぎた時間が 2 分を越えても、「2分を過ぎました」の字と印を出さない（色だけになる）",
+    label: "過ぎた時間が 2 分を越えても、「2分を超過しました」の字と印を出さない（色だけになる）",
     patch: "m4215-overtime-alert-text-and-mark-dropped.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/ExtensionStatus.test.tsx", "test/ui/Session.extension.test.tsx"],
@@ -1270,7 +1270,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4216,
-    label: "回数を決めて足すでも、画面で時間リセットを押せる",
+    label: "上限つきでも、画面で時間リセットを押せる",
     patch: "m4216-limited-allows-restart-in-view.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/extension-view.test.ts", "test/ui/Session.extension.test.tsx"],
@@ -1294,7 +1294,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4218,
-    label: "端末に保存した記録を読むとき、時間切れのルール（extension）を落とす",
+    label: "端末に保存した記録を読むとき、延長のルール（extension）を落とす",
     patch: "m4218-stored-record-drops-extension.patch",
     pkg: "apps/timer-web",
     tests: ["test/records/stored-record.test.ts"],
@@ -1318,7 +1318,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4221,
-    label: "まとめの画面が、時間切れのルールの行を出さない",
+    label: "まとめの画面が、延長のルールの行を出さない",
     patch: "m4221-summary-screen-omits-extension.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/Summary.test.tsx"],
@@ -1326,7 +1326,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4223,
-    label: "既定のルールのまま何も足さなかった記録にも、時間切れのルールの行を出す",
+    label: "既定のルールのまま何も足さなかった記録にも、延長のルールの行を出す",
     patch: "m4223-record-lines-for-untouched-default.patch",
     pkg: "apps/timer-web",
     tests: ["test/records/record-extension.test.ts", "test/records/record-markdown.test.ts", "test/ui/Summary.test.tsx"],
@@ -1390,7 +1390,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4229,
-    label: "ロビーの時間切れのルールの型の選択肢が、折り返した段の間を 4px に戻す",
+    label: "ロビーの延長のルールの型の選択肢が、折り返した段の間を 4px に戻す",
     patch: "m4229-extension-options-gap-4px.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/spacing-css.test.ts"],
@@ -1399,7 +1399,7 @@ export const PKG_MUTATIONS = [
 
   {
     id: 4184,
-    label: "ロビーの時間切れのルールの型の選択肢が、折り返しで詰めた行の高さのまま当たりの下限を持たない",
+    label: "ロビーの延長のルールの型の選択肢が、折り返しで詰めた行の高さのまま当たりの下限を持たない",
     patch: "m4184-extension-options-no-tap-target.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/spacing-css.test.ts"],

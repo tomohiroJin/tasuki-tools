@@ -4,10 +4,10 @@ index c84c8d58..b412c7e0 100644
 +++ b/apps/timer-web/src/records/record-markdown.ts
 @@ -57,7 +57,7 @@ export function formatRecordMarkdown(record: CompletionRecord): string {
      const extended = extensionCountAt(record, index);
-     return `  - 「${markdownText(name)}」（${assignment}${extended >= 1 ? `・足した回数${extended}回` : ""}）`;
+     return `  - 「${markdownText(name)}」（${assignment}${extended >= 1 ? `・延長${extended}回` : ""}）`;
    });
 -  const rounds = record.rounds === undefined ? "未記録" : `${record.rounds}周`;
 +  const rounds = record.rounds === undefined ? "未記録" : "0周";
-   // 時間切れのルール（#742）。項目の無い古い記録は 0 行で、Markdown は今までと変わらない
+   // 延長のルール（#742）。項目の無い古い記録は 0 行で、Markdown は今までと変わらない
    const ext = extensionSummary(record);
    const extensionLines = ext === null ? [] : [ext.rule, ext.extended, ext.overtime].filter((l): l is string => l !== null).map((l) => `- ${l}`);

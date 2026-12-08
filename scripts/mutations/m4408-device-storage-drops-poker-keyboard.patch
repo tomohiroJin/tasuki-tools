@@ -2,7 +2,7 @@ diff --git a/apps/landing/src/site/device-storage.ts b/apps/landing/src/site/dev
 --- a/apps/landing/src/site/device-storage.ts
 +++ b/apps/landing/src/site/device-storage.ts
 @@ -54,13 +54,6 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
-     screen: 'トップの画面',
+     screen: '玄関',
      what: '前に作ったルームの名前（新しい順に 5 件まで）',
      when: 'ルームを作ったとき',
    },
@@ -10,7 +10,7 @@ diff --git a/apps/landing/src/site/device-storage.ts b/apps/landing/src/site/dev
 -    key: 'tasuki.poker.keyboard',
 -    place: 'localStorage',
 -    screen: 'Planning Poker',
--    what: 'キーボード操作の入・切',
+-    what: 'キーボードの近道の入・切',
 -    when: '切り替えたとき',
 -  },
    {
