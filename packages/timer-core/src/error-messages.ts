@@ -54,7 +54,7 @@
 export const ERROR_MESSAGES: Record<string, string> = {
   BelowMinMembers: "最後のドライバーは外れられません。",
   // 空の輪で時計を走らせる操作の拒否（#376）。通常の経路からは届かないので短く。
-  // 字は書体の base 層に収める（`apps/timer-web/test/ui/topic-copy-fits-font-base.test.ts`。「誰」「居」は外れる）
+  // 字は書体の base 層に収める（`apps/timer-web/test/ui/topic-copy-fits-font-base.test.ts`。「居」は外れる。「誰」は 2026-12-08 に足した。言葉はそのまま）
   EmptyRotation: "ドライバーがいません。",
   // 休憩（#402）。「休」「憩」は書体の base 層に無いが、休憩を使うルームでしか届かない（設計 D9）。
   OnBreak: "休憩中はこの操作はできません。",

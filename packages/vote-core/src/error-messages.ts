@@ -15,7 +15,7 @@ const VOTE_ERROR_MESSAGES: Record<VoteErrorCode, string> = {
   RATE_LIMITED: "しばらく待ってから操作してください",
   MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
   INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
-  // 「締」「文」は base 層に無いので使わない（締め切る → 終える）
+  // 「締」は base 層に無いので使わない（締め切る → 終える。「文」は 2026-12-08 に足した。言葉はそのまま）
   VOTE_ALREADY_OPEN: "投票中です。終えてから始めてください",
   VOTE_NO_POLL: "まだ投票が始まっていません",
   VOTE_CLOSED: "もう投票は終わっています",

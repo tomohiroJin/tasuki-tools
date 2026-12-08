@@ -101,7 +101,7 @@ export const pressDecidedText = (name: string): string => `。${name} さんに�
 
 const MAX_GUESTS_TEXT = `名前は ${MAX_GUESTS} 人まで追加できます`;
 
-// いつものメンツ（#458 画面案 §3）。数は定数から組む。「顔」「覚」「飛」「超」「多」などは base 層の外なので使わない
+// いつものメンツ（#458 画面案 §3）。数は定数から組む。「顔」「覚」「飛」「多」などは base 層の外なので使わない（「超」は 2026-12-08 に足した。言葉はそのまま）
 export const REGULARS_HEADING = 'いつものメンツ';
 export const REGULARS_WHERE = 'この端末だけ';
 export const REGULARS_EMPTY = 'よく入れる名前をまとめておくと、次から一度で入れられます';
