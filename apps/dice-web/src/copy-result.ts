@@ -70,3 +70,11 @@ export const MD_COLUMNS = ['順', '振った人', '式', '出目', '修正値', 
 
 /** 盤・ログの 1 件の見出し（名前と式） */
 export const rollLabel = (name: string, expr: string): string => `${name} ${expr}`;
+
+// ── 直前の札・ログのタブとシート・内訳（#769）──────────────────────
+export const LAST_LABEL = '直前の結果';
+export const LAST_KICKER = '直前';
+export const LAST_EMPTY = 'まだ振っていません';
+/** タブ・ボタンの字。件数は、いま見えている行の数 */
+export const logTabLabel = (count: number): string => `ログ ${count}`;
+export const DETAILS_SUMMARY = '内訳';

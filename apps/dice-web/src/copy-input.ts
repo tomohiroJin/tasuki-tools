@@ -37,3 +37,32 @@ export const MODIFIER_DOWN_TEXT = '-1';
 export const tooManyDiceText = (max: number): string => `ダイスは 1 回に ${max} 個まで（D100 は 2 個と数えます）`;
 export const modifierLimitText = (max: number): string => `修正値は ±${max} まで`;
 export const MODIFIER_NO_DICE = '先にダイスを選んでください';
+
+// ── 保存したパターンと「式を組む・保存する」の枠（#769）──────────────────
+export const PATTERNS_HEADING = '保存したパターン';
+/** 狭い幅の選ぶ欄の、何も選んでいない状態の字 */
+export const PATTERN_SELECT_PLACEHOLDER = '選ぶ';
+/** 広い幅の脇のタブの字（もう 1 つは `copy-result.ts` の `logTabLabel`） */
+export const PATTERN_TAB = 'パターン';
+export const RAIL_LABEL = '手元';
+export const RAIL_TABS_LABEL = '手元の面';
+/** 枠を開くボタン。狭い幅は短く、広い幅（脇の頭）は保存もできることを言う */
+export const BUILD_BUTTON = '式を組む';
+export const BUILD_BUTTON_WIDE = '式を組む・保存';
+export const PANEL_TITLE = '式を組む・保存する';
+export const PANEL_ROLL = 'この式で振る';
+export const PANEL_SAVE = 'この式を保存';
+export const PANEL_UPDATE = 'この式で直す';
+export const PATTERN_NAME_LABEL = '名前（なくてもよい）';
+export const PATTERN_EDIT = '直す';
+export const PATTERN_DELETE = '消す';
+export const SAVED_EMPTY = 'パターンはまだありません。式を組んで保存すると、ここから呼び出せます';
+export const PATTERN_SAVED = '保存しました';
+export const PATTERN_UPDATED = '直しました';
+export const PATTERN_DELETED = '消しました';
+export const PATTERN_WRITE_FAILED = 'この端末には保存できませんでした。この画面を開いている間だけ使えます';
+export const PATTERN_NEED_DICE = 'ダイスを選んでから保存してください';
+export const patternsFullText = (max: number): string => `保存できるのは ${max} 件までです。消してから保存してください`;
+export const editingNote = (label: string): string => `「${label}」を直しています`;
+export const patternEditLabel = (label: string): string => `${label} を直す`;
+export const patternDeleteLabel = (label: string): string => `${label} を消す`;

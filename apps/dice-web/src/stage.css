@@ -9,13 +9,17 @@
 .dice-stage3d {
   position: relative;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--space-2);
+  min-block-size: 0;
 }
-/* 積む幅（64rem 未満）の盤の箱の高さは `--dice-board-h`（`index.css`。盤は入力の上に置く）。幅は列いっぱい */
+/* 盤の箱の大きさは CSS が決める（#769）。盤の区画（`.dice-stage-area`・`index.css`）の残りの高さを、幅いっぱいに取る（縦横比は決めない）。
+   canvas と数字の盤はこの箱を満たし、3D の側（`use-dice-renderer`・`camera-fit`）が箱の大きさの変化（`ResizeObserver`）に追従する。
+   実際に描かれる盤は 4:3 を箱に収めた大きさなので、箱の短い側で決まる */
 .dice-stage3d-board {
   position: relative;
   inline-size: 100%;
-  block-size: var(--dice-board-h);
+  block-size: auto;
   min-block-size: 0;
   overflow: hidden;
   border-radius: var(--radius-md);
@@ -35,18 +39,6 @@
   font-size: var(--font-size-sm);
   color: var(--ivory-dim);
   text-align: center;
-}
-/* 広い幅（64rem 以上）は、盤の箱の大きさを CSS が決める。盤の区画（`.dice-stage-area`・`index.css`）の高さ `--dice-stage-h` から
-   軽量版の切り替えの分を引いた残りを、幅いっぱいに取る（縦横比は決めない）。canvas と数字の盤はこの箱を満たし、
-   3D の側（`use-dice-renderer`・`camera-fit`）が箱の大きさの変化（`ResizeObserver`）に追従する */
-@media (width >= 64rem) {
-  .dice-stage3d {
-    grid-template-rows: minmax(0, 1fr);
-    min-block-size: 0;
-  }
-  .dice-stage3d-board {
-    block-size: auto;
-  }
 }
 /* canvas は飾り（操作もフォーカスも受けない。出目は隠した数字の盤が読み上げる） */
 .dice-stage3d-canvas {

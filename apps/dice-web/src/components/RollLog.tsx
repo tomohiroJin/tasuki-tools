@@ -1,16 +1,18 @@
 /**
- * 振りのログ（#725）。新しい順。名前・式・各出目（色の名前つき）・修正値・合計。
+ * 振りのログ（#725・#769 で組み直し）。新しい順。名前・式 → 出目の札（面の種類・色の縁つき）→ 右に合計。
  *
  * - **行は、その振りが止まってから出す**（設計 §4.3。`isSettled`）。転がっている間は行そのものを出さない
  *   （転がっていることは盤が示す）。動きを減らす設定では受け取った直後から出す。
  *   出す行が 1 つも無いときは、空のときの文言を出す
- * - 他人の伏せた未公開の振りは「伏せて振った」と式だけ。出目も合計も DOM に作らない。
+ * - 他人の伏せた未公開の振りは「伏せて振った」と式だけ（札と合計は「？」の飾り）。出目も合計も DOM に作らない。
  *   判定は `isHiddenRoll`（`total` が無い・または他人の伏せた未公開の振り。誤って値が載っていても出さない）
  * - **ログは自分の領域の中でスクロールする**（画面全体を伸ばさない）。名前がちょうど「ログ」の region は外側の区画の 1 つだけで、
  *   スクロールの領域は別の名前（`LOG_SCROLL_LABEL`）でキーボードから動かせる。読んでいる位置は、
  *   見えている先頭の行の id と位置（錨。`result/log-scroll.ts`）で守る
- * - 見出しの行に「Markdown でコピー」「CSV で保存」（`LogExport`）。出す行はログの行と同じ見える行で、
- *   未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
+ * - 区画の名前は見えない見出し「ログ」か、置かれた枠（タブのパネル・シート）の見出し（`labelledBy`）。
+ *   書き出し（「持ち帰りに入れる」「Markdown でコピー」「CSV で保存」。`LogExport`）は一覧の下（見出しの行に置かない）。
+ *   出す行はログの行と同じ見える行で、未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
+ * - 集計（平均・中央値・最大・最小）と色の名前つきの内訳は「内訳」（`details`）で開く。ダイスが 2 個以上の行にだけ置く
  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
  *   動きを減らす設定では止まる前から行が出るので、行が出ていることを条件にしない
  */
@@ -18,16 +20,30 @@ import { useLayoutEffect, useRef } from 'react';
 import { cutInKindOf } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { COLOR_NAMES, dieLabel } from '../copy';
-import { CUTIN_TITLES, LOG_EMPTY, LOG_SCROLL_LABEL, SECRET_MARK, SECRET_ROLL_TEXT, TOTAL_LABEL, modifierLabel, rollLabel } from '../copy-result';
-import { isHiddenRoll, isSettled } from '../dice-view';
+import { COLOR_NAMES, dieLabel, sidesLabel } from '../copy';
+import {
+  CUTIN_TITLES,
+  DETAILS_SUMMARY,
+  HIDDEN_VALUE,
+  LOG_EMPTY,
+  LOG_HEADING,
+  LOG_SCROLL_LABEL,
+  SECRET_MARK,
+  SECRET_ROLL_TEXT,
+  TOTAL_LABEL,
+  modifierLabel,
+  rollLabel,
+} from '../copy-result';
+import { isHiddenRoll, isSettled, shownRollsOf } from '../dice-view';
 import { anchorOf, restoreScrollTop } from '../result/log-scroll';
 import type { LogAnchor, LogRowBox } from '../result/log-scroll';
 import { exportRowsOf } from '../result/export-rows';
-import { LOG_HEADING_ID, LogHeader } from './result/LogHeader';
 import { LogExport } from './result/LogExport';
 import { RevealControl } from './result/RevealControl';
 import { RollStats } from './result/RollStats';
+
+/** 区画の名前になる見えない見出しの id（`labelledBy` を渡さないとき） */
+export const LOG_HEADING_ID = 'dice-log-heading';
 
 export interface RollLogProps {
   /** 古い順（サーバーの並び）。表示は新しい順にする */
@@ -43,6 +59,11 @@ export interface RollLogProps {
   readonly onReveal: (rollId: string) => void;
   /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
   readonly takeaway?: TakeawayPort | undefined;
+  /**
+   * 区画の名前にする見出しの id。置かれた枠（タブのパネル・シート）に「ログ」の見出しがあるときに渡す。
+   * 渡さなければ、この部品が見えない見出し「ログ」を持つ
+   */
+  readonly labelledBy?: string | undefined;
 }
 
 function Entry({
@@ -68,21 +89,45 @@ function Entry({
         {cutIn !== null && <span className="dice-entry-mark"> {CUTIN_TITLES[cutIn]}</span>}
       </p>
       {isHidden ? (
-        <p className="dice-hint">{SECRET_ROLL_TEXT}</p>
+        <>
+          <ul className="dice-entry-dice" aria-hidden="true">
+            {roll.dice.map((die, index) => (
+              <li key={index} className="dice-entry-die dice-entry-die--hidden" data-color="hidden">
+                <span className="dice-entry-tile">{HIDDEN_VALUE}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="dice-entry-unknown" aria-hidden="true">
+            {HIDDEN_VALUE}
+          </p>
+          <p className="dice-entry-secret">{SECRET_ROLL_TEXT}</p>
+        </>
       ) : (
         <>
           <ul className="dice-entry-dice">
             {roll.dice.map((die, index) => (
               <li key={index} className="dice-entry-die" data-color={die.color}>
-                <span>{dieLabel(die.sides, COLOR_NAMES[die.color])}</span> <span className="dice-entry-value">{die.value}</span>
+                <span className="dice-entry-tile" role="img" aria-label={`${dieLabel(die.sides, COLOR_NAMES[die.color])} ${die.value}`}>
+                  <small className="dice-entry-kind">{sidesLabel(die.sides)}</small>
+                  <span className="dice-entry-value">{die.value}</span>
+                </span>
               </li>
             ))}
           </ul>
           <p className="dice-entry-total">
-            {roll.modifier !== 0 && <span>{modifierLabel(roll.modifier)} </span>}
-            {TOTAL_LABEL} {roll.total}
+            {roll.modifier !== 0 && <span className="dice-entry-mod">{modifierLabel(roll.modifier)}</span>}
+            {roll.modifier !== 0 && ' '}
+            <span className="dice-entry-total-label">{TOTAL_LABEL}</span> <span className="dice-entry-total-value">{roll.total}</span>
           </p>
-          <RollStats dice={roll.dice} />
+          {roll.dice.length > 1 && (
+            <details className="dice-entry-more">
+              <summary>{DETAILS_SUMMARY}</summary>
+              <p className="dice-entry-breakdown">
+                {roll.dice.map((die) => `${dieLabel(die.sides, COLOR_NAMES[die.color])} ${die.value}`).join('・')}
+              </p>
+              <RollStats dice={roll.dice} />
+            </details>
+          )}
           {canReveal && <RevealControl canOperate={canOperate} onReveal={() => onReveal(roll.id)} />}
         </>
       )}
@@ -99,11 +144,10 @@ function measureRows(region: HTMLElement): LogRowBox[] {
   }));
 }
 
-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
-  const isShown = (roll: RollView): boolean => reducedMotion || isSettled(roll, sinceReceivedMs);
-  const shown = [...rolls].reverse().filter(isShown);
+export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, labelledBy }: RollLogProps) {
+  const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
-  const exportRows = exportRowsOf(rolls, isShown);
+  const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
   const regionRef = useRef<HTMLDivElement>(null);
   /** 前の描画の終わり（またはスクロール）で覚えた、見えている先頭の行 */
   const anchorRef = useRef<LogAnchor | null>(null);
@@ -120,10 +164,12 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   });
 
   return (
-    <section className="dice-log ui-stack" aria-labelledby={LOG_HEADING_ID}>
-      <LogHeader>
-        <LogExport rows={exportRows} takeaway={takeaway} />
-      </LogHeader>
+    <section className="dice-log" aria-labelledby={labelledBy ?? LOG_HEADING_ID}>
+      {labelledBy === undefined && (
+        <h2 id={LOG_HEADING_ID} className="ui-visually-hidden">
+          {LOG_HEADING}
+        </h2>
+      )}
       <div
         ref={regionRef}
         className="dice-log-scroll"
@@ -151,6 +197,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
           </ul>
         )}
       </div>
+      <LogExport rows={exportRows} takeaway={takeaway} />
     </section>
   );
 }

@@ -11,7 +11,7 @@ import { App } from '../src/App';
 import { RollLog } from '../src/components/RollLog';
 import { COPY_BUTTON, CSV_BUTTON } from '../src/copy-result';
 import { parseDiceTakeawayReceipt } from '../src/server-message';
-import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, latestSocket, rollView } from './support/dice-states';
+import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, latestSocket, openLog, rollView } from './support/dice-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -119,6 +119,7 @@ describe('ダイスの持ち帰り（ルーム）', () => {
 
   it('Given 止まった振り / When 持ち帰りに入れるを押す / Then takeaway.put を log の枠で送る', () => {
     renderRoom([settled()]);
+    openLog();
     fireEvent.click(screen.getByRole('button', PUT));
     const sent = latestSocket().sentJson().filter((m) => m.command === 'takeaway.put');
     expect(sent).toHaveLength(1);
@@ -129,6 +130,7 @@ describe('ダイスの持ち帰り（ルーム）', () => {
   it('Given 送った / When 受け取り stored が届く / Then 入れましたを出し 同期の古い印を立てない', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     renderRoom([settled()]);
+    openLog();
     fireEvent.click(screen.getByRole('button', PUT));
     act(() => latestSocket().deliver({ type: 'takeaway.receipt', slot: 'log', result: 'stored' }));
     expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();

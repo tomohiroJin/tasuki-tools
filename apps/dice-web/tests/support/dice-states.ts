@@ -1,4 +1,5 @@
 // 台本つきの偽の WebSocket は共有（`@tasuki/test-css/scripted-web-socket`）。ここには、このアプリの固定データだけを残す
+import { fireEvent, screen } from '@testing-library/react';
 import type { DiceView, RollView } from '@tasuki/dice-core';
 
 export { ScriptedWebSocket, latestSocket } from '@tasuki/test-css/scripted-web-socket';
@@ -61,4 +62,14 @@ export function diceView(rolls: RollView[], you = 'p1'): DiceView {
 
 export function diceFrame(rolls: RollView[], you = 'p1') {
   return { type: 'dice', state: diceView(rolls, you) };
+}
+
+/**
+ * ログを開いて、ログの領域（名前「ログ」の region）を返す（#769。ログは既定で閉じている）。
+ * 広い幅（脇のタブ）はタブ「ログ N」を、積む幅（下からのシート）はボタン「ログ N」を押す。jsdom の既定は積む幅
+ */
+export function openLog(): HTMLElement {
+  const tab = screen.queryByRole('tab', { name: /^ログ/ });
+  fireEvent.click(tab ?? screen.getByRole('button', { name: /^ログ/ }));
+  return screen.getByRole('region', { name: 'ログ' });
 }

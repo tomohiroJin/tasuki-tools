@@ -1,0 +1,253 @@
+/**
+ * 「式を組む・保存する」の枠（#769 設計 §2.4）。象牙のシート（`<dialog class="ui-drawer">`・`showModal()`）で開く。
+ * 開閉はキーボードで操作でき（閉じるボタン・Esc）、閉じたら開いたボタンへフォーカスを戻す（`useSheet`）。
+ *
+ * 中身: ダイスを選ぶ・修正値・これから振るダイス（項の色）・ダイスの見た目（舞台が 3D を描いているときだけ。差し込み先 `onQualitySlot`）・
+ * 名前と保存・保存したパターンの一覧（直す・消す）。下端に留めた操作は「この式で振る」「この式を保存」（直している間は「この式で直す」も）。
+ * 組んでいる式は式の欄（脇・帯）と同じ 1 つ（`useRollDraft`）で、ここで変えると欄の文字も書き直される。
+ *
+ * - 消した後のフォーカスは、次の札の「直す」（無ければ一覧の見出し）へ移す
+ * - 結果の知らせは `role="status"` の 1 か所
+ */
+import { useEffect, useId, useRef, useState } from 'react';
+import { validateSpec } from '@tasuki/dice-core';
+import { CLOSE_BUTTON } from '../../copy';
+import {
+  CLEAR_BUTTON_INPUT,
+  PANEL_ROLL,
+  PANEL_SAVE,
+  PANEL_TITLE,
+  PANEL_UPDATE,
+  PATTERNS_HEADING,
+  PATTERN_DELETE,
+  PATTERN_DELETED,
+  PATTERN_EDIT,
+  PATTERN_NAME_LABEL,
+  PATTERN_NEED_DICE,
+  PATTERN_SAVED,
+  PATTERN_UPDATED,
+  PATTERN_WRITE_FAILED,
+  SAVED_EMPTY,
+  editingNote,
+  patternDeleteLabel,
+  patternEditLabel,
+  patternsFullText,
+} from '../../copy-input';
+import type { RollDraft } from '../../hooks/use-roll-draft';
+import type { PatternOutcome, SavedPatterns } from '../../hooks/use-saved-patterns';
+import type { Sheet } from '../../hooks/use-sheet';
+import { addColorVariant, addDie, removeDie, setTermColor, shiftModifier } from '../../input/draft';
+import { MAX_PATTERNS, MAX_PATTERN_NAME, applyPattern, patternExpr, patternLabel, type Pattern } from '../../input/patterns';
+import { DicePreview } from '../input/DicePreview';
+import { FaceButtons } from '../input/FaceButtons';
+import { ModifierControl } from '../input/ModifierControl';
+
+export interface PatternPanelProps {
+  readonly sheet: Sheet;
+  readonly roll: RollDraft;
+  readonly saved: SavedPatterns;
+  /** 「ダイスの見た目」の差し込み先の要素を、舞台へ渡す（枠を開いている間だけ要素がある） */
+  readonly onQualitySlot: (element: HTMLElement | null) => void;
+}
+
+/** 結果の文言（無ければ null） */
+function outcomeText(outcome: PatternOutcome): string | null {
+  switch (outcome) {
+    case 'saved':
+      return PATTERN_SAVED;
+    case 'updated':
+      return PATTERN_UPDATED;
+    case 'deleted':
+      return PATTERN_DELETED;
+    case 'write-failed':
+      return PATTERN_WRITE_FAILED;
+    case 'full':
+      return patternsFullText(MAX_PATTERNS);
+    case 'invalid':
+      return PATTERN_NEED_DICE;
+    case 'missing':
+      return null;
+  }
+}
+
+export function PatternPanel({ sheet, roll, saved, onQualitySlot }: PatternPanelProps) {
+  const titleId = useId();
+  const listHeadingId = useId();
+  const nameId = useId();
+  const [name, setName] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+  const nameRef = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const editButtons = useRef(new Map<string, HTMLButtonElement>());
+  /** 消した後にフォーカスを移す先の添字（消した行の位置。無ければ見出し） */
+  const focusAfterDelete = useRef<{ index: number } | null>(null);
+
+  // 枠を閉じたら、直している途中の状態と知らせを片付ける（次に開いたとき、前の知らせが残らない）
+  useEffect(() => {
+    if (sheet.open) return;
+    setName('');
+    setEditingId(null);
+    setStatus('');
+  }, [sheet.open]);
+
+  // 消した後は、次の札の「直す」（無ければ一覧の見出し）へフォーカスを移す
+  useEffect(() => {
+    const pending = focusAfterDelete.current;
+    if (pending === null) return;
+    focusAfterDelete.current = null;
+    const next = saved.items[Math.min(pending.index, saved.items.length - 1)];
+    const target = next === undefined ? headingRef.current : editButtons.current.get(next.id);
+    target?.focus();
+  }, [saved.items]);
+
+  const editing = editingId === null ? null : (saved.items.find((pattern) => pattern.id === editingId) ?? null);
+  const spec = roll.draft.spec;
+  const specOk = validateSpec(spec).isOk();
+
+  const report = (outcome: PatternOutcome): void => setStatus(outcomeText(outcome) ?? '');
+
+  const save = (): void => {
+    if (!specOk) return report('invalid');
+    const result = saved.add(name, spec);
+    report(result.outcome);
+    if (result.outcome === 'saved' || result.outcome === 'write-failed') {
+      setName('');
+      setEditingId(null);
+    }
+  };
+
+  const update = (): void => {
+    if (editingId === null) return;
+    if (!specOk) return report('invalid');
+    const outcome = saved.update(editingId, name, spec);
+    report(outcome);
+    if (outcome === 'updated' || outcome === 'write-failed') {
+      setName('');
+      setEditingId(null);
+    }
+  };
+
+  const startEdit = (pattern: Pattern): void => {
+    roll.apply(applyPattern(roll.draft, pattern));
+    setName(pattern.name);
+    setEditingId(pattern.id);
+    setStatus('');
+    nameRef.current?.focus();
+  };
+
+  const remove = (pattern: Pattern, index: number): void => {
+    focusAfterDelete.current = { index };
+    if (editingId === pattern.id) {
+      setEditingId(null);
+      setName('');
+    }
+    report(saved.remove(pattern.id));
+  };
+
+  const rollHere = (): void => {
+    if (roll.submit()) sheet.hide();
+  };
+
+  const draft = roll.draft;
+  return (
+    <dialog ref={sheet.dialogRef} className="ui-drawer dice-panel" aria-labelledby={titleId} onClose={sheet.onClose}>
+      <div className="ui-drawer-head">
+        <h2 id={titleId}>{PANEL_TITLE}</h2>
+        <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={sheet.hide}>
+          {CLOSE_BUTTON}
+        </button>
+      </div>
+      {sheet.open && (
+        <>
+          <div className="ui-drawer-body dice-panel-body">
+            <div className="dice-panel-build">
+              <FaceButtons draft={draft} onAdd={(sides) => roll.apply(addDie(draft, sides))} onRemove={(sides) => roll.apply(removeDie(draft, sides))} />
+              <ModifierControl draft={draft} onShift={(delta) => roll.apply(shiftModifier(draft, delta))} />
+              <DicePreview
+                draft={draft}
+                onColor={(index, color) => roll.apply(setTermColor(draft, index, color))}
+                onVariant={(index) => roll.apply(addColorVariant(draft, index))}
+              />
+              <div ref={onQualitySlot} className="dice-panel-quality" />
+              <div className="dice-panel-clear">
+                <button type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={() => roll.clear()}>
+                  {CLEAR_BUTTON_INPUT}
+                </button>
+              </div>
+            </div>
+            <section className="dice-saved ui-stack ui-stack--tight" aria-labelledby={listHeadingId}>
+              <h3 id={listHeadingId} ref={headingRef} tabIndex={-1} className="dice-block-heading">
+                {PATTERNS_HEADING}
+              </h3>
+              <div className="dice-saved-name">
+                <label htmlFor={nameId}>{PATTERN_NAME_LABEL}</label>
+                <input
+                  id={nameId}
+                  ref={nameRef}
+                  className="ui-input"
+                  type="text"
+                  autoComplete="off"
+                  maxLength={MAX_PATTERN_NAME}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </div>
+              {editing !== null && <p className="dice-saved-editing ui-note">{editingNote(patternLabel(editing))}</p>}
+              <p role="status" className="dice-saved-status ui-note">
+                {status}
+              </p>
+              {saved.items.length === 0 ? (
+                <p className="dice-hint ui-note">{SAVED_EMPTY}</p>
+              ) : (
+                <ul className="dice-saved-list">
+                  {saved.items.map((pattern, index) => (
+                    <li key={pattern.id} className="dice-saved-row" data-editing={pattern.id === editingId ? 'true' : undefined}>
+                      <span className="dice-saved-label">
+                        <b>{pattern.name}</b>
+                        <code>{patternExpr(pattern)}</code>
+                      </span>
+                      <button
+                        type="button"
+                        ref={(node) => {
+                          if (node === null) editButtons.current.delete(pattern.id);
+                          else editButtons.current.set(pattern.id, node);
+                        }}
+                        className="ui-button ui-button--secondary ui-button--sm"
+                        aria-label={patternEditLabel(patternLabel(pattern))}
+                        onClick={() => startEdit(pattern)}
+                      >
+                        {PATTERN_EDIT}
+                      </button>
+                      <button
+                        type="button"
+                        className="ui-button ui-button--secondary ui-button--sm"
+                        aria-label={patternDeleteLabel(patternLabel(pattern))}
+                        onClick={() => remove(pattern, index)}
+                      >
+                        {PATTERN_DELETE}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+          <div className="dice-panel-foot">
+            <button type="button" className="ui-button ui-button--secondary" disabled={!roll.canRoll} onClick={rollHere}>
+              {PANEL_ROLL}
+            </button>
+            {editing !== null && (
+              <button type="button" className="ui-button ui-button--secondary" aria-disabled={specOk ? undefined : 'true'} onClick={update}>
+                {PANEL_UPDATE}
+              </button>
+            )}
+            <button type="button" className="ui-button" aria-disabled={specOk ? undefined : 'true'} onClick={save}>
+              {PANEL_SAVE}
+            </button>
+          </div>
+        </>
+      )}
+    </dialog>
+  );
+}

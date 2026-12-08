@@ -1,0 +1,171 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RollView } from '@tasuki/dice-core';
+import { DiceRail } from '../src/components/DiceRail';
+import {
+  BUILD_BUTTON,
+  BUILD_BUTTON_WIDE,
+  NOTATION_LABEL,
+  PANEL_SAVE,
+  PANEL_UPDATE,
+  PATTERNS_HEADING,
+  PATTERN_NAME_LABEL,
+  PATTERN_SAVED,
+  RAIL_TABS_LABEL,
+  addLabel,
+  patternDeleteLabel,
+  patternEditLabel,
+} from '../src/copy-input';
+import { LAST_EMPTY, LAST_LABEL, LOG_HEADING } from '../src/copy-result';
+import { DICE_PATTERNS_KEY } from '../src/storage/dice-patterns';
+import { rollView } from './support/dice-states';
+
+/** @requirements #769（盤の脇の手元: 直前の札・保存したパターン・ログ・式の欄。枠の保存・直す・消す） */
+
+function stubWide(wide: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query === '(width >= 64rem)',
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+function renderRail(rolls: RollView[] = []) {
+  const onRoll = vi.fn();
+  render(
+    <DiceRail
+      canOperate
+      rolling={false}
+      onRoll={onRoll}
+      rolls={rolls}
+      you="p1"
+      sinceReceivedMs={5000}
+      reducedMotion
+      canReveal
+      onReveal={vi.fn()}
+      onQualitySlot={vi.fn()}
+    />,
+  );
+  return { onRoll };
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.unstubAllGlobals());
+
+describe('直前の結果の札', () => {
+  it('Given 振りが無い / When 見る / Then 「まだ振っていません」の札が同じ形で出る（グループ名は「直前の結果」）', () => {
+    renderRail();
+    const group = screen.getByRole('group', { name: LAST_LABEL });
+    expect(group).toHaveTextContent(LAST_EMPTY);
+  });
+
+  it('Given 2 回振った / When 見る / Then 最新の 1 件（誰が・式・合計）だけを出す', () => {
+    renderRail([rollView({ id: 'a', expr: '1D6', total: 2, dice: [{ sides: 6, color: 'ruby', value: 2 }], modifier: 0 }), rollView({ id: 'b', expr: '2D6+1', total: 8 })]);
+    const group = screen.getByRole('group', { name: LAST_LABEL });
+    expect(group).toHaveTextContent('2D6+1');
+    expect(group).toHaveTextContent('あや');
+    expect(within(group).getByRole('img', { name: /8/ })).toBeInTheDocument();
+  });
+
+  it('Given 他人の伏せた振りが最新 / When 見る / Then 合計は出さず「？」', () => {
+    renderRail([rollView({ id: 'h', by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false, total: undefined as never, dice: [] })]);
+    const group = screen.getByRole('group', { name: LAST_LABEL });
+    expect(group).toHaveTextContent('？');
+    expect(group).not.toHaveTextContent('8');
+  });
+});
+
+describe('積む幅（既定）', () => {
+  it('Given 開いた直後 / When 見る / Then ログは閉じていて DOM に無く、「ログ N」で開く。Esc ではなく閉じるボタンで閉じるとフォーカスはボタンへ戻る', () => {
+    renderRail([rollView()]);
+    expect(screen.queryByRole('region', { name: LOG_HEADING })).not.toBeInTheDocument();
+    const opener = screen.getByRole('button', { name: /^ログ 1$/ });
+    fireEvent.click(opener);
+    const dialog = screen.getByRole('dialog', { name: LOG_HEADING });
+    expect(within(dialog).getByRole('region', { name: LOG_HEADING })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: '閉じる' }));
+    expect(screen.queryByRole('region', { name: LOG_HEADING })).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it('Given 保存したパターンの選ぶ欄 / When 1D20 を選ぶ / Then 式の欄が書き換わり、欄は「選ぶ」に戻る', () => {
+    renderRail();
+    const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
+    fireEvent.change(select, { target: { value: 'initial:1D20' } });
+    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('1D20');
+    expect(select).toHaveValue('');
+  });
+});
+
+describe('広い幅（脇のタブ）', () => {
+  it('Given 広い幅 / When 見る / Then タブ「パターン」が選ばれ、札は式の欄を書き換える。ログのタブはキーボード（→・Home・End）でも移れる', () => {
+    stubWide(true);
+    renderRail([rollView()]);
+    const tablist = screen.getByRole('tablist', { name: RAIL_TABS_LABEL });
+    const [patterns, log] = within(tablist).getAllByRole('tab');
+    expect(patterns).toHaveAttribute('aria-selected', 'true');
+    expect(log).toHaveAttribute('aria-selected', 'false');
+    fireEvent.click(screen.getByRole('button', { name: '2D6' }));
+    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('2D6');
+    fireEvent.keyDown(patterns!, { key: 'ArrowRight' });
+    expect(log).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('region', { name: LOG_HEADING })).toBeInTheDocument();
+    fireEvent.keyDown(log!, { key: 'Home' });
+    expect(patterns).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(patterns!, { key: 'End' });
+    expect(log).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Given 広い幅 / When 「式を組む・保存」を押す / Then 枠が開く', () => {
+    stubWide(true);
+    renderRail();
+    fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON_WIDE }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('式を組む・保存する枠', () => {
+  function openPanel(): void {
+    fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON }));
+  }
+
+  it('Given 2D6 を組んで名前を付けた / When 保存する / Then 一覧に出て、端末に書かれ、知らせが出る', () => {
+    renderRail();
+    openPanel();
+    fireEvent.click(screen.getByRole('button', { name: addLabel(6) }));
+    fireEvent.click(screen.getByRole('button', { name: addLabel(6) }));
+    fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '攻撃' } });
+    fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
+    expect(screen.getByRole('status')).toHaveTextContent(PATTERN_SAVED);
+    expect(screen.getByRole('button', { name: patternEditLabel('攻撃 2D6') })).toBeInTheDocument();
+    expect(localStorage.getItem(DICE_PATTERNS_KEY)).toContain('攻撃');
+  });
+
+  it('Given 式が空 / When 保存する / Then 保存せず、理由を知らせる（aria-disabled のまま押せて理由が出る）', () => {
+    renderRail();
+    openPanel();
+    fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
+    expect(screen.getByRole('status')).not.toBeEmptyDOMElement();
+    expect(localStorage.getItem(DICE_PATTERNS_KEY)).toBeNull();
+  });
+
+  it('Given 保存したパターン / When 直す→式を変えて「この式で直す」 / Then 同じ札が新しい式になる', () => {
+    renderRail();
+    openPanel();
+    fireEvent.click(screen.getByRole('button', { name: patternEditLabel('1D6') }));
+    expect(screen.getByLabelText(PATTERN_NAME_LABEL)).toHaveValue('');
+    fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '小さい' } });
+    fireEvent.click(screen.getByRole('button', { name: addLabel(6) }));
+    fireEvent.click(screen.getByRole('button', { name: PANEL_UPDATE }));
+    expect(screen.getByRole('button', { name: patternEditLabel('小さい 2D6') })).toBeInTheDocument();
+  });
+
+  it('Given 保存したパターン / When 消す / Then 一覧から無くなり、フォーカスは次の札の「直す」へ移る', () => {
+    renderRail();
+    openPanel();
+    fireEvent.click(screen.getByRole('button', { name: patternDeleteLabel('1D6') }));
+    expect(screen.queryByRole('button', { name: patternEditLabel('1D6') })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: patternEditLabel('2D6') })).toHaveFocus();
+  });
+});

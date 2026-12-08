@@ -2,10 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { foundBody, rulesOf } from '@tasuki/test-css/css-rules';
-import { RollForm } from '../src/components/RollForm';
+import { DiceRail } from '../src/components/DiceRail';
 import { DICE_COLORS_KEY } from '../src/storage/dice-colors';
 import {
   AUTO_COLOR_LABEL,
+  BUILD_BUTTON,
+  PATTERNS_HEADING,
   CLEAR_BUTTON_INPUT,
   MODIFIER_NO_DICE,
   MODIFIER_UP_TEXT,
@@ -30,7 +32,22 @@ afterEach(() => vi.restoreAllMocks());
 
 function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
   const onRoll = vi.fn();
-  render(<RollForm canOperate={props.canOperate ?? true} rolling={props.rolling ?? false} onRoll={onRoll} />);
+  render(
+    <DiceRail
+      canOperate={props.canOperate ?? true}
+      rolling={props.rolling ?? false}
+      onRoll={onRoll}
+      rolls={[]}
+      you="p1"
+      sinceReceivedMs={0}
+      reducedMotion={false}
+      canReveal
+      onReveal={vi.fn()}
+      onQualitySlot={vi.fn()}
+    />,
+  );
+  // 面・修正値・これから振るダイスは「式を組む・保存する」の枠の中。開いて使う（jsdom の既定は積む幅の「式を組む」）
+  fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON }));
   const input = screen.getByLabelText(NOTATION_LABEL);
   const button = screen.getByRole('button', { name: ROLL_BUTTON });
   return { onRoll, input, button };
@@ -39,7 +56,7 @@ function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
 /**
  * @requirements #725 設計 §4.6（式を打って振る・伏せて振る）
  */
-describe('RollForm', () => {
+describe('DiceRail', () => {
   it('Given 読める式 / When 振る / Then 項と修正値を secret: false で渡す', () => {
     const { onRoll, input, button } = setup();
     fireEvent.change(input, { target: { value: '2d6+3' } });
@@ -150,7 +167,7 @@ function reasonOf(button: HTMLElement): string | null {
 }
 
 /** @requirements #725 設計 §4.2・§12.2（ボタンが主役で、記法は近道） */
-describe('RollForm（ボタンで式を組む）', () => {
+describe('DiceRail（ボタンで式を組む）', () => {
   it('Given 開いた直後 / When 見る / Then 式の欄は空で、これから振るダイスは空のときの一言', () => {
     setup();
     expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('');
@@ -350,18 +367,18 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(isBlocked(screen.getByRole('button', { name: removeLabel(6) }))).toBe(true);
   });
 
-  it('Given よく使う式 / When 2D6 を押してそのまま振る / Then 式を置き換えて振る', () => {
+  it('Given 保存したパターン / When 2D6 を選んでそのまま振る / Then 式を置き換えて振る', () => {
     const { onRoll, input, button } = setup();
     fireEvent.change(input, { target: { value: '1D20+4' } });
-    fireEvent.click(screen.getByRole('button', { name: '2D6' }));
+    fireEvent.change(screen.getByRole('combobox', { name: PATTERNS_HEADING }), { target: { value: 'initial:2D6' } });
     expect(input).toHaveValue('2D6');
     fireEvent.click(button);
     expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 }, false);
   });
 
-  it('Given 自分の振りが転がっている / When よく使う式を押す / Then 式は変わるが「振る」は押せない', () => {
+  it('Given 自分の振りが転がっている / When 保存したパターンを選ぶ / Then 式は変わるが「振る」は押せない', () => {
     const { onRoll, input, button } = setup({ rolling: true });
-    fireEvent.click(screen.getByRole('button', { name: '3D6' }));
+    fireEvent.change(screen.getByRole('combobox', { name: PATTERNS_HEADING }), { target: { value: 'initial:3D6' } });
     expect(input).toHaveValue('3D6');
     addDice(4, 1);
     expect(input).toHaveValue('3D6+1D4');
@@ -386,17 +403,19 @@ describe('RollForm（ボタンで式を組む）', () => {
     expect(onRoll.mock.calls[1]?.[0]).toEqual(onRoll.mock.calls[0]?.[0]);
   });
 
-  it('Given 帯 / When 見る / Then 「振る」は ui-actions--dock の最後の子で、フォームの最後の子が帯', () => {
-    const { button } = setup();
-    const dock = button.parentElement as HTMLElement;
-    expect(dock).toHaveClass('ui-actions', 'ui-actions--dock');
-    expect(dock.lastElementChild).toBe(button);
-    expect(dock.closest('form')?.lastElementChild).toBe(dock);
+  it('Given 式の欄と「振る」 / When 見る / Then 「振る」は入力の行の最後の子で、入力の行は式の欄の部品の中・フォームは 1 つだけ', () => {
+    const { button, input } = setup();
+    const row = button.parentElement as HTMLElement;
+    expect(row).toHaveClass('dice-field-row');
+    expect(row.lastElementChild).toBe(button);
+    expect(row.firstElementChild).toBe(input);
+    expect(document.querySelectorAll('form')).toHaveLength(1);
+    expect(button.closest('form')).toHaveClass('dice-form');
   });
 });
 
 /** @requirements #725 設計 §4.9（面ごとに最後に使った色の並びを端末に覚える） */
-describe('RollForm（色の並びを覚える）', () => {
+describe('DiceRail（色の並びを覚える）', () => {
   /** 画面を閉じて開き直す（端末の保存は残る） */
   const reopen = () => {
     cleanup();
@@ -493,7 +512,7 @@ describe('RollForm（色の並びを覚える）', () => {
 });
 
 /** @requirements #725 設計 §12.2（欄を打ち直す途中で、色ちがいの組の色が失われない） */
-describe('RollForm（欄を 1 字ずつ打ち直す）', () => {
+describe('DiceRail（欄を 1 字ずつ打ち直す）', () => {
   const typeInto = typeNotation;
   const colorOf = (nth: number, expr: string): string => (screen.getByLabelText(termColorLabel(nth, expr)) as HTMLSelectElement).value;
 
@@ -535,7 +554,7 @@ describe('RollForm（欄を 1 字ずつ打ち直す）', () => {
 });
 
 /** @requirements #725 設計 §12.2（押せなくなる瞬間にフォーカスを失わず、理由を読ませる） */
-describe('RollForm（上限で押せなくなってもフォーカスが残る）', () => {
+describe('DiceRail（上限で押せなくなってもフォーカスが残る）', () => {
   /** クリックの前にフォーカスを置く（ブラウザでは押すとボタンにフォーカスが移る） */
   const press = (button: HTMLElement): void => {
     button.focus();
@@ -652,9 +671,9 @@ describe('入力の部品の境', () => {
   it('Given 入力の部品のファイル / When import を読む / Then DiceView・RollView・盤・ログを読まない', () => {
     const files = [
       ...dirs.slice(0, 2).flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`)),
-      `${dirs[2]}/RollForm.tsx`,
+      ...['NotationForm', 'PatternPanel', 'PatternCards', 'PatternSelect', 'RailTabs'].map((name) => `${dirs[2]}/rail/${name}.tsx`),
     ].filter((path) => /\.tsx?$/.test(path));
-    expect(files.length).toBeGreaterThan(8);
+    expect(files.length).toBeGreaterThan(12);
     for (const path of files) {
       const imports = readFileSync(path, 'utf8')
         .split('\n')
@@ -675,31 +694,33 @@ describe('入力の部品の境', () => {
     // 40rem 未満は 1 列に固定（格子は @media の中だけ）。外に書くと 430px 前後で 2 列になる
     const rule = /@media \(width >= 40rem\)\s*\{\s*\.dice-faces\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(12rem,\s*1fr\)\)/);
-    // 64rem 以上は入力が右の列（34rem）に入るので、列の幅に 3 列で入る下限（10.5rem）に詰める（40rem 以上の規則の次に書き、上書きする）
+    // 枠（`.dice-panel`）は広い幅でも 40rem 前後の中央の箱なので、幅の段ごとの詰めは持たない（規則は 1 つ）
     const columns = rulesOf(css, '.dice-faces').flatMap((body) => /grid-template-columns:\s*([^;]+);/.exec(body)?.[1] ?? []);
-    expect(columns).toEqual(['repeat(auto-fill, minmax(12rem, 1fr))', 'repeat(auto-fill, minmax(10.5rem, 1fr))']);
+    expect(columns).toEqual(['repeat(auto-fill, minmax(12rem, 1fr))']);
     // @media の外には列の指定が無い
     expect(/\.dice-faces\s*\{[^}]*grid-template-columns/.exec(css.replace(/@media[^{]*\{[\s\S]*?\n\}/g, ''))).toBeNull();
   });
 
-  it('Given input.css / When 64rem 以上の .dice-form を見る / Then 盤の区画と同じ高さ（--dice-stage-h）に収め、「これから振るダイス」が余りを取って中でスクロールする（入力が盤の右の列に収まる）', () => {
+  it('Given input.css / When .dice-field-row を見る / Then 入力と「振る」は 1 行で、欄が余りを取り、「振る」は右端。狭いとき（字を大きくした）は折り返して横に溢れない', () => {
     const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const form = foundBody(rulesOf(css, '.dice-form'), '.dice-form');
-    // 列の高さは盤の区画と同じ変数。固定の px を書かない。収まらないときは重ならず伸びる
-    expect(form).toMatch(/block-size:\s*var\(--dice-stage-h\);/);
-    expect(form).toMatch(/min-block-size:\s*min-content;/);
-    // 行: 2 列・行ごとの並び。「これから振るダイス」は右の列で、足し引き〜知らせの 3 行ぶんの高さを使う（2 つの項が切れずに入る）。
-    // 余りは左の最後の段（知らせ）の行が持つ。伏せ振りは最後の行の左・操作の帯は右
-    expect(form).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
-    expect(form).toMatch(/grid-template-rows:\s*auto auto auto auto 1fr auto;/);
-    expect(form).toMatch(/'modifier preview'\s+'notation preview'\s+'notice preview'\s+'secret dock'/);
-    const preview = foundBody(rulesOf(css, '.dice-form > .dice-preview'), '.dice-form > .dice-preview');
-    // 中身の高さを左の段へ配らない（contain: size）。無いと、項が増えたとき左の段が伸びて「振る」を押し出す
-    expect(preview).toMatch(/contain:\s*size;/);
-    expect(preview).toMatch(/overflow-y:\s*auto;/);
-    expect(preview).toMatch(/min-block-size:\s*0;/);
-    expect(preview).toMatch(/align-self:\s*stretch;/);
-    expect(preview).not.toMatch(/max-block-size/);
+    const row = foundBody(rulesOf(css, '.dice-field-row'), '.dice-field-row');
+    expect(row).toMatch(/display:\s*flex;/);
+    expect(row).toMatch(/flex-wrap:\s*wrap;/);
+    const input = foundBody(rulesOf(css, '.dice-field-row > .ui-input'), '.dice-field-row > .ui-input');
+    expect(input).toMatch(/flex:\s*1 1 8rem;/);
+    expect(input).toMatch(/min-inline-size:\s*0;/);
+    const roll = foundBody(rulesOf(css, '.dice-field-row > .dice-roll'), '.dice-field-row > .dice-roll');
+    expect(roll).toMatch(/margin-inline-start:\s*auto;/);
+  });
+
+  it('Given input.css / When 64rem 未満の .dice-form を見る / Then 画面の下端に留める帯（sticky・bottom 0・不透明の地と上の縁）で、帯の高さぶんフォーカスの送りの余白を取る', () => {
+    const css = readFileSync(`${import.meta.dirname}/../src/input.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const form = foundBody(rulesOf(css, '.dice-form').slice(1), '.dice-form');
+    expect(form).toMatch(/position:\s*sticky;/);
+    expect(form).toMatch(/bottom:\s*0;/);
+    expect(form).toMatch(/background:\s*var\(--dock-ground\);/);
+    expect(form).toMatch(/border-top:\s*1px solid var\(--dock-edge\);/);
+    expect(css).toMatch(/scroll-padding-block-end:\s*calc\(var\(--dock-max-height\)/);
   });
 
   it('Given input.css / When 面の一覧の理由を見る / Then 理由は一覧の下に 1 つで、幅が狭いときは 2 行ぶん・40rem 以上は 1 行ぶん確保する（出入りで上の面の行も下の部品も動かない）', () => {

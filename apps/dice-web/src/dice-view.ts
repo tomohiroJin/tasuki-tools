@@ -35,3 +35,11 @@ export function isHiddenOnStage(roll: RollView, viewerId: string): boolean {
 }
 
 // 盤の区画の割り当て（どの振りをどの `slot` に置くか）と、盤の札の組み立ては `result/tray-plan.ts`（`planTrays`・`traysFromPlan`）。
+
+/**
+ * ログに出す（止まった）振りを、新しい順に返す（#769）。ログの行・タブの件数・直前の札が同じ判断を使う。
+ * 動きを減らす設定では、受け取った直後（転がっている間）から出す。入力は古い順（サーバーの並び）。
+ */
+export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): RollView[] {
+  return [...rolls].reverse().filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
+}
