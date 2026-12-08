@@ -41,11 +41,13 @@ export interface AmidaFrameProps {
   /** 知らせ（枠に 1 つ） */
   readonly readout: ReactNode;
   readonly readoutId?: string;
+  /** 長い案内文のとき真。小さく細い字で出す（太い大きな字は 3.5rem に収まらない） */
+  readonly readoutQuiet?: boolean;
   /** 帯の操作 */
   readonly actions: ReactNode;
 }
 
-export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, actions }: AmidaFrameProps) {
+export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, readoutQuiet, actions }: AmidaFrameProps) {
   return (
     <section className="amida-frame" aria-labelledby={headingId} data-step={step}>
       <Steps step={step} />
@@ -56,7 +58,7 @@ export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole
       <div className="amida-stage" id={stageId} role={stageRole} aria-labelledby={stageRole === undefined ? undefined : stageLabelledBy}>
         {children}
       </div>
-      <p className="amida-readout" role="status" id={readoutId}>
+      <p className={`amida-readout${readoutQuiet === true ? ' is-quiet' : ''}`} role="status" id={readoutId}>
         {readout}
       </p>
       <div className="ui-actions ui-actions--dock amida-actions">{actions}</div>

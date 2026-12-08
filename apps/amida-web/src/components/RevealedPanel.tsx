@@ -133,6 +133,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
       stageRole={done ? 'tabpanel' : undefined}
       stageLabelledBy={tabId(view)}
       readout={done && message !== '' ? message : defaultReadout}
+      readoutQuiet={done && message === '' && view === 'list'}
       actions={<ResultExport rows={rows} seq={round.seq} ready={done} takeaway={takeaway} onStatus={announce} />}
     >
       {done && view === 'list' ? (

@@ -168,7 +168,7 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await fillDestinations(page, [{ name: LONG, count: 3 }, { name: 'レビュー', count: 1 }]);
     await expectBlocksSeparated(page, 'あみだ（入れる）');
     await startButton(page).click();
-    await expect(page.getByRole('list', { name: 'くじの列' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
     await expectBlocksSeparated(page, 'あみだ（選ぶ）');
     await fillButton(page).click();
     await showList(page, 20_000);

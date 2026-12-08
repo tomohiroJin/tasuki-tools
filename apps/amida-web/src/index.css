@@ -94,7 +94,7 @@
 }
 /* 見出しの行は、切り替え（高さ 50px）がある段もない段も同じ高さにする（段の間で枠が跳ねない） */
 .amida-frame-head {
-  min-block-size: calc(var(--tap-target) + 6px);
+  min-block-size: calc(var(--tap-target) + 8px);
   flex-wrap: nowrap;
 }
 .amida-frame-head > h2 {
@@ -119,7 +119,7 @@
     gap: var(--space-2);
   }
   .amida-head-tools {
-    min-block-size: calc(var(--tap-target) + 6px);
+    min-block-size: calc(var(--tap-target) + 8px);
     justify-content: space-between;
     gap: var(--space-2);
   }
@@ -155,6 +155,11 @@
   font-weight: 700;
   color: var(--gold-lift);
 }
+.amida-frame[data-step='result'] .amida-readout.is-quiet {
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--ivory-dim);
+}
 .amida-pool {
   flex: 1 1 100%;
   min-inline-size: 0;
@@ -173,7 +178,7 @@
 }
 @media (width < 40rem) {
   .amida-actions {
-    min-block-size: calc(var(--tap-target) * 2 + var(--space-3) * 3);
+    min-block-size: calc(var(--tap-target) * 2 + var(--space-3) * 3 + var(--space-1));
     align-content: start;
   }
 }
