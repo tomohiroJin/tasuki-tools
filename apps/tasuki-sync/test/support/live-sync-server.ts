@@ -47,5 +47,6 @@ export { LiveAgendaClient } from "./live/agenda-client";
 export { LiveCheckinClient, type CheckinReceived } from "./live/checkin-client";
 export { LiveTrackClient } from "./live/track-client";
 export { LiveDiceClient, type DiceReceived } from "./live/dice-client";
+export { LiveAmidaClient, type AmidaReceived } from "./live/amida-client";
 export { LiveSyncServer, startLiveSyncServer } from "./live/server";
 export { createRoom, joinRoom, addToRotation, setPassphraseViaHub } from "./live/room-ops";
