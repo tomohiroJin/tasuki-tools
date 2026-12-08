@@ -231,7 +231,7 @@ test.describe('timer のまとめは、足した回数を残す', () => {
     await startSession(page, openPeer);
     await advanceClock(page, 130_000);
     await page.getByRole('button', { name: '1分延長する' }).click();
-    await expect(page.getByText(/足しました/)).toBeVisible();
+    await expect(page.getByText(/延長しました/)).toBeVisible();
 
     // When
     await page.getByRole('button', { name: '完成!', exact: true }).click();
