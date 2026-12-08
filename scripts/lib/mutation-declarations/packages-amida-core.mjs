@@ -25,7 +25,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4502,
-    label: "claim で、持っている本数が枠（⌈L ÷ 人数⌉）に達したら AMIDA_QUOTA_REACHED で拒む確認を外す",
+    label: "claim で、あと選べる数（枠 ⌈L ÷ 人数⌉ と、ほかの人の取り分）が 0 なら AMIDA_QUOTA_REACHED で拒む確認を外す",
     patch: "m4502-amida-claim-quota-unchecked.patch",
     pkg: "packages/amida-core",
     tests: ["tests/amida.test.ts"],
@@ -73,7 +73,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4508,
-    label: "claim の枠の比較を 1 つ緩める（>= を >）",
+    label: "claim の、あと選べる数の比較を 1 つ緩める（<= 0 を < 0）",
     patch: "m4508-amida-quota-boundary-exclusive.patch",
     pkg: "packages/amida-core",
     tests: ["tests/amida.test.ts"],

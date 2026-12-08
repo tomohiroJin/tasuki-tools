@@ -3,20 +3,19 @@
 # 検出を期待するテスト:
 #   - packages/amida-core/tests/amida.test.ts
 #
-# #735 claim で、持っている本数が枠（⌈L ÷ 人数⌉）に達したら AMIDA_QUOTA_REACHED で拒む確認を外す。
+# #735 claim で、あと選べる数（枠 ⌈L ÷ 人数⌉ と、ほかの人の取り分）が 0 なら AMIDA_QUOTA_REACHED で拒む確認を外す。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4502-*.patch
 # 復元: git apply -R scripts/mutations/m4502-*.patch
 diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
-index be52565e..22b83fce 100644
 --- a/packages/amida-core/src/amida.ts
 +++ b/packages/amida-core/src/amida.ts
-@@ -172,7 +172,6 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
+@@ -188,7 +188,6 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
    if (!round.members.some((m) => m.id === byId)) return fail("AMIDA_NOT_MEMBER");
    if (!inRange(line, round.claims.length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
    if (round.claims[line] !== null) return fail("AMIDA_LINE_TAKEN");
--  if (countOf(round.claims, byId) >= quotaOf(round.claims.length, round.members.length)) return fail("AMIDA_QUOTA_REACHED");
- 
+-  if (claimableCount(round.claims, round.members.map((m) => m.id), byId) <= 0) return fail("AMIDA_QUOTA_REACHED");
+
    const claims = round.claims.map((c, i) => (i === line ? byId : c));
    return settle(s, { ...round, claims }, context);
