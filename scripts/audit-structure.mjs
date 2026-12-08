@@ -153,6 +153,8 @@ export const SCANNED_PACKAGES = [
   { pkg: "apps/track-web", src: "src", test: "tests", entry: "main.tsx" },
   // #725 で新設（ダイス）。
   { pkg: "apps/dice-web", src: "src", test: "tests", entry: "main.tsx" },
+  // #573 で新設（投票）。
+  { pkg: "apps/vote-web", src: "src", test: "tests", entry: "main.tsx" },
   { pkg: "e2e", src: null, test: "tests", entry: null },
 ];
 

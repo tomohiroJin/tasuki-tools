@@ -1,0 +1,22 @@
+# 変異 4520: vote-web-error-keeps-sending
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-room.test.tsx
+#
+# #573 同期フックが、送ったコマンドの失敗（error フレーム）を受けても「送信中」を下ろさない。
+# サーバーが拒んだ後、押し直せないまま固まる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4520-*.patch
+# 復元: git apply -R scripts/mutations/m4520-*.patch
+diff --git a/apps/vote-web/src/hooks/use-vote-sync.ts b/apps/vote-web/src/hooks/use-vote-sync.ts
+--- a/apps/vote-web/src/hooks/use-vote-sync.ts
++++ b/apps/vote-web/src/hooks/use-vote-sync.ts
+@@ -102,7 +102,6 @@
+           return;
+         case 'error':
+           awaitingReplyRef.current = false;
+-          setSending(false);
+           handlers.failed(msg.code, msg.message);
+           return;
+         default:

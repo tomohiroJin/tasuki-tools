@@ -1,0 +1,192 @@
+/**
+ * 投票のルームの画面の流れ（設計 §4）。始める → 入れる → 開票する → 新しく始める を、偽の WebSocket で通す。
+ * 送ったコマンドの返事が来るまで同じボタンを二重に押させない（ダイスの「振る」の直しと同じ）。
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveResumeIdentity } from '@tasuki/sync-client';
+import type { PollView } from '@tasuki/vote-core';
+import { App } from '../src/App';
+import {
+  BACK_TO_RESULT,
+  CAST_BUTTON,
+  CLOSE_BUTTON,
+  CLOSE_POLL_BUTTON,
+  NEW_POLL_BUTTON,
+  OPEN_BUTTON,
+  QUESTION_LABEL,
+  RESULT_LABEL,
+  optionLabel,
+} from '../src/copy';
+import { redirectTo } from '../src/router';
+import { JOINED, NO_POLL, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, openPoll, voteFrame } from './support/vote-states';
+
+vi.mock('../src/router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/router')>()),
+  redirectTo: vi.fn(),
+}));
+
+beforeEach(() => {
+  ScriptedWebSocket.instances = [];
+  vi.stubGlobal('WebSocket', ScriptedWebSocket);
+  localStorage.clear();
+  window.history.replaceState(null, '', '/vote/?room=R1');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function renderRoom(poll: PollView | null | undefined): void {
+  saveResumeIdentity(RESUME);
+  render(<App />);
+  act(() => {
+    latestSocket().open();
+    if (poll === undefined) return;
+    latestSocket().deliver(JOINED);
+    latestSocket().deliver(ROSTER_FRAME);
+    latestSocket().deliver(voteFrame(poll));
+  });
+}
+
+const deliver = (msg: unknown): void => {
+  act(() => {
+    latestSocket().deliver(msg);
+  });
+};
+const sent = (command: string) => latestSocket().sentJson().filter((m) => m.command === command);
+const live = (): string => document.querySelector('.vote-live')?.textContent ?? '';
+
+function fillForm(): void {
+  fireEvent.change(screen.getByLabelText(QUESTION_LABEL), { target: { value: ' お昼は ' } });
+  fireEvent.change(screen.getByLabelText(optionLabel(1)), { target: { value: 'そば' } });
+  fireEvent.change(screen.getByLabelText(optionLabel(2)), { target: { value: 'カレー' } });
+}
+
+describe('投票のルーム', () => {
+  it('Given ツールの宣言 / When 繋ぐ / Then ?tool=vote で同期サーバーへ繋ぐ', () => {
+    renderRoom(undefined);
+    expect(latestSocket().url).toMatch(/\/ws\?tool=vote$/);
+  });
+
+  it('Given 参加の途中 / When 見る / Then 始める形はまだ無い', () => {
+    renderRoom(undefined);
+    expect(screen.queryByLabelText(QUESTION_LABEL)).toBeNull();
+  });
+
+  it('Given 投票が無い / When 書いて始める / Then 空白を落とした vote.open を送り、返事まで「始める」を押せない', () => {
+    renderRoom(null);
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+    expect(sent('vote.open')).toEqual([{ command: 'vote.open', question: 'お昼は', options: ['そば', 'カレー'], multiple: false, visibility: 'anonymous' }]);
+    expect(screen.getByRole('button', { name: OPEN_BUTTON })).toBeDisabled();
+    deliver(voteFrame(openPoll({ openedByName: 'あや' })));
+    expect(screen.getByRole('heading', { name: 'お昼は' })).toBeInTheDocument();
+  });
+
+  it('Given 始めたのをサーバーが拒む / When エラーフレームが届く / Then サーバーの文言を出し、書いたものを残して押し直せる', () => {
+    renderRoom(null);
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+    deliver({ type: 'error', code: 'VOTE_ALREADY_OPEN', message: '投票中です。終えてから始めてください' });
+    expect(screen.getByRole('alert')).toHaveTextContent('投票中です。終えてから始めてください');
+    expect(screen.getByLabelText(QUESTION_LABEL)).toHaveValue(' お昼は ');
+    expect(screen.getByRole('button', { name: OPEN_BUTTON })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_BUTTON }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('Given 投票中 / When 選んで入れる / Then seq つきの vote.cast を送り、返事まで押せず、返事で戻る', () => {
+    renderRoom(openPoll());
+    fireEvent.click(screen.getByRole('radio', { name: 'カレー' }));
+    fireEvent.click(screen.getByRole('button', { name: CAST_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: CAST_BUTTON }));
+    expect(sent('vote.cast')).toEqual([{ command: 'vote.cast', seq: 1, choices: [1] }]);
+    expect(screen.getByRole('button', { name: CAST_BUTTON })).toBeDisabled();
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
+    deliver(voteFrame(openPoll({ yourChoices: [1], votedCount: 2 })));
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 送った / When 返事が来ないまま切れて入り直す / Then 押せないまま固まらない', () => {
+    renderRoom(openPoll());
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
+    act(() => {
+      latestSocket().drop();
+    });
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
+    deliver(JOINED);
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 投票中 / When 開票する / Then seq つきの vote.close を 1 度だけ送り、開票の返事で結果が出る', () => {
+    renderRoom(openPoll());
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
+    expect(sent('vote.close')).toEqual([{ command: 'vote.close', seq: 1 }]);
+    expect(screen.queryByRole('list', { name: RESULT_LABEL })).toBeNull();
+    deliver(voteFrame(closedPoll()));
+    expect(screen.getByRole('list', { name: RESULT_LABEL })).toBeInTheDocument();
+  });
+
+  it('Given 投票中なのに結果が載っている（サーバーの誤り） / When 受ける / Then 開票前は結果を出さない', () => {
+    renderRoom(openPoll({ result: { ballots: 1, tallies: [{ count: 1 }, { count: 0 }, { count: 0 }] } }));
+    expect(screen.queryByRole('list', { name: RESULT_LABEL })).toBeNull();
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeInTheDocument();
+  });
+
+  it('Given 投票中 / When 進み具合が変わる / Then 読み上げの領域に「N 人中 M 人」が流れ、開票で結果の一文に替わる', () => {
+    renderRoom(openPoll());
+    const region = document.querySelector('.vote-live');
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(live()).toBe('2 人中 1 人が入れました');
+    deliver(voteFrame(openPoll({ votedCount: 2 })));
+    expect(live()).toBe('2 人中 2 人が入れました。全員が入れました');
+    deliver(voteFrame(closedPoll()));
+    expect(document.querySelector('.vote-live')).toBe(region);
+    expect(live()).toBe('開票しました。最多は そば、カレー（1 票）');
+  });
+
+  it('Given 開票後 / When 新しく始める / Then 始める形に替わり、送るのは次の vote.open。結果に戻ることもできる', () => {
+    renderRoom(closedPoll());
+    fireEvent.click(screen.getByRole('button', { name: NEW_POLL_BUTTON }));
+    expect(screen.getByLabelText(QUESTION_LABEL)).toBeInTheDocument();
+    expect(latestSocket().sentJson().filter((m) => typeof m.command === 'string' && m.command.startsWith('vote.'))).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: BACK_TO_RESULT }));
+    expect(screen.getByRole('list', { name: RESULT_LABEL })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: NEW_POLL_BUTTON }));
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+    expect(sent('vote.open')).toHaveLength(1);
+  });
+
+  it('Given 始める形を開いている / When 他の人が新しい投票を始める / Then 投票中の画面に替わる', () => {
+    renderRoom(closedPoll());
+    fireEvent.click(screen.getByRole('button', { name: NEW_POLL_BUTTON }));
+    deliver(voteFrame(openPoll({ seq: 2, question: '飲み物は' })));
+    expect(screen.queryByLabelText(QUESTION_LABEL)).toBeNull();
+    expect(screen.getByRole('heading', { name: '飲み物は' })).toBeInTheDocument();
+  });
+
+  it('Given 前の投票で選んでいた / When 新しい投票が届く / Then 選びは持ち越さない', () => {
+    renderRoom(openPoll());
+    fireEvent.click(screen.getByRole('radio', { name: 'カレー' }));
+    deliver(voteFrame(openPoll({ seq: 2 })));
+    expect(screen.getByRole('radio', { name: 'カレー' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: CAST_BUTTON })).toBeDisabled();
+  });
+
+  it('Given 投票が無い / When 見る / Then 始める形が出る', () => {
+    renderRoom(null);
+    expect(screen.getByLabelText(QUESTION_LABEL)).toBeInTheDocument();
+    expect(NO_POLL.poll).toBeNull();
+  });
+
+  it('Given ルームのコードの無い URL / When 開く / Then 玄関へ送り返す', () => {
+    window.history.replaceState(null, '', '/vote/');
+    render(<App />);
+    expect(redirectTo).toHaveBeenCalledWith('/');
+  });
+});

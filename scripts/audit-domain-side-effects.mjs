@@ -111,6 +111,7 @@ export const EXCLUDED_PACKAGES = [
   { pkg: "apps/checkin-web", reason: "アプリ層。副作用を置いてよい境界" },
   { pkg: "apps/track-web", reason: "アプリ層。副作用を置いてよい境界" },
   { pkg: "apps/dice-web", reason: "アプリ層。副作用を置いてよい境界" },
+  { pkg: "apps/vote-web", reason: "アプリ層。副作用を置いてよい境界" },
   {
     pkg: "apps/tasuki-sync",
     reason:

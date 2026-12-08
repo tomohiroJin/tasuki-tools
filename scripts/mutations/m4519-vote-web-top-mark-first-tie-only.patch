@@ -1,0 +1,24 @@
+# 変異 4519: vote-web-top-mark-first-tie-only
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-view.test.ts
+#   - apps/vote-web/tests/result-panel.test.tsx
+#   - apps/vote-web/tests/vote-room.test.tsx
+#
+# #573 最多の印を、同数のときも最初の 1 つにしか付けない（設計 §4.4 は「同数は全部に」）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4519-*.patch
+# 復元: git apply -R scripts/mutations/m4519-*.patch
+diff --git a/apps/vote-web/src/vote-view.ts b/apps/vote-web/src/vote-view.ts
+--- a/apps/vote-web/src/vote-view.ts
++++ b/apps/vote-web/src/vote-view.ts
+@@ -22,7 +22,7 @@
+ export function topIndexes(tallies: readonly Pick<TallyView, 'count'>[]): number[] {
+   const max = Math.max(0, ...tallies.map((t) => t.count));
+   if (max === 0) return [];
+-  return tallies.flatMap((t, i) => (t.count === max ? [i] : []));
++  return [tallies.findIndex((t) => t.count === max)];
+ }
+
+ /** 横棒の長さ（入れた人のうち、その候補に入れた人の割合。0〜100 の整数） */
