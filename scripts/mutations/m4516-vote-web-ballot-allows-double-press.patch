@@ -1,0 +1,24 @@
+# 変異 4516: vote-web-ballot-allows-double-press
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/ballot-panel.test.tsx
+#   - apps/vote-web/tests/vote-room.test.tsx
+#
+# #573 投票中の「入れる」「開票する」を、送ってから返事が届くまでの間（送信中）も押せるままにする。
+# 二重押しで同じ vote.cast・vote.close を 2 回送る（ダイスの「振る」の直しと同じ歯止め）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4516-*.patch
+# 復元: git apply -R scripts/mutations/m4516-*.patch
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -41,7 +41,7 @@
+ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, headingRef }: Props) {
+   const id = useId();
+   const [selected, setSelected] = useState<readonly number[]>(() => poll.yourChoices ?? []);
+-  const disabled = !canOperate || sending;
++  const disabled = !canOperate;
+   const kind = poll.multiple ? 'multiple' : 'single';
+
+   const toggle = (index: number, checked: boolean): void => {

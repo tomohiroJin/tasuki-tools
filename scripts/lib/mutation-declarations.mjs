@@ -26,6 +26,7 @@ import { PKG_MUTATIONS as appsTasukiSync } from "./mutation-declarations/apps-ta
 import { PKG_MUTATIONS as appsTimerWeb } from "./mutation-declarations/apps-timer-web.mjs";
 import { PKG_MUTATIONS as appsTopicWeb } from "./mutation-declarations/apps-topic-web.mjs";
 import { PKG_MUTATIONS as appsTrackWeb } from "./mutation-declarations/apps-track-web.mjs";
+import { PKG_MUTATIONS as appsVoteWeb } from "./mutation-declarations/apps-vote-web.mjs";
 import { PKG_MUTATIONS as e2e } from "./mutation-declarations/e2e.mjs";
 import { PKG_MUTATIONS as packagesAgendaCore } from "./mutation-declarations/packages-agenda-core.mjs";
 import { PKG_MUTATIONS as packagesCheckinCore } from "./mutation-declarations/packages-checkin-core.mjs";
@@ -70,6 +71,7 @@ export const MUTATIONS = [
   ...appsTimerWeb,
   ...appsTopicWeb,
   ...appsTrackWeb,
+  ...appsVoteWeb,
   ...e2e,
   ...packagesAgendaCore,
   ...packagesCheckinCore,
