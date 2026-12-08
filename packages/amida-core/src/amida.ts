@@ -165,6 +165,22 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
 
 const countOf = (claims: readonly (string | null)[], id: string): number => claims.filter((c) => c === id).length;
 
+/**
+ * `byId` がいまあと何本選べるか。枠（⌈L ÷ 人数⌉）までで、しかも**ほかの人の取り分（⌊L ÷ 人数⌋）に足りない分を空きに残す**。
+ * 枠だけで止めると、L が人数で割り切れないとき早く選んだ人が空きを取り尽くし、0 本の人が出る（4 本・3 人で 2/2/0。
+ * 設計 A2「早く選んだ人が多く持っていくことは無い」に反する。#735 の /code-review の指摘）。画面の「あと N 列」も同じ値を使う。
+ */
+export function claimableCount(claims: readonly (string | null)[], memberIds: readonly string[], byId: string): number {
+  if (memberIds.length === 0) return 0;
+  const quota = quotaOf(claims.length, memberIds.length);
+  const share = Math.floor(claims.length / memberIds.length);
+  const free = claims.filter((c) => c === null).length;
+  const owedToOthers = memberIds
+    .filter((id) => id !== byId)
+    .reduce((sum, id) => sum + Math.max(0, share - countOf(claims, id)), 0);
+  return Math.max(0, Math.min(quota - countOf(claims, byId), free - owedToOthers));
+}
+
 export function claim(s: AmidaState, line: number, byId: string, context: DrawContext): AmidaResult {
   const round = s.round;
   if (round === null) return fail("AMIDA_NO_ROUND");
@@ -172,7 +188,7 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
   if (!round.members.some((m) => m.id === byId)) return fail("AMIDA_NOT_MEMBER");
   if (!inRange(line, round.claims.length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
   if (round.claims[line] !== null) return fail("AMIDA_LINE_TAKEN");
-  if (countOf(round.claims, byId) >= quotaOf(round.claims.length, round.members.length)) return fail("AMIDA_QUOTA_REACHED");
+  if (claimableCount(round.claims, round.members.map((m) => m.id), byId) <= 0) return fail("AMIDA_QUOTA_REACHED");
 
   const claims = round.claims.map((c, i) => (i === line ? byId : c));
   return settle(s, { ...round, claims }, context);

@@ -4,6 +4,7 @@ import {
   MAX_DESTINATION_LENGTH,
   MAX_LINES,
   claim,
+  claimableCount,
   fill,
   quotaOf,
   reset,
@@ -174,6 +175,33 @@ describe("claim", () => {
     s = mustClaim(s, 2, alice.id);
     expect(claim(s, 3, alice.id, ctx)._unsafeUnwrapErr().code).toBe("AMIDA_QUOTA_REACHED");
     expect(roundOf(mustClaim(s, 3, bob.id)).claims).toEqual([alice.id, alice.id, alice.id, bob.id, null]);
+  });
+
+  it("ほかの人の取り分（⌊L ÷ 人数⌋）を残せない選び方は AMIDA_QUOTA_REACHED（4 本・3 人で、早く選んだ 2 人が全部取らない。/code-review の指摘）", () => {
+    // 枠は 2、取り分は 1。alice 2 本・bob 1 本の時点で空きは 1 本で、それは carol の取り分
+    let s = started(["a", "b", "c", "d"], [alice.id, bob.id, carol.id]);
+    s = mustClaim(s, 0, alice.id);
+    s = mustClaim(s, 1, alice.id);
+    s = mustClaim(s, 2, bob.id);
+    expect(claim(s, 3, bob.id, ctx)._unsafeUnwrapErr().code).toBe("AMIDA_QUOTA_REACHED");
+    expect(claimableCount(roundOf(s).claims, [alice.id, bob.id, carol.id], bob.id)).toBe(0);
+    expect(claimableCount(roundOf(s).claims, [alice.id, bob.id, carol.id], carol.id)).toBe(1);
+    expect(revealedOf(mustClaim(s, 3, carol.id)).claims).toEqual([alice.id, alice.id, bob.id, carol.id]);
+  });
+
+  it("どの選び方でも、全部埋まったとき各人は ⌊L ÷ 人数⌋ 本以上・⌈L ÷ 人数⌉ 本以下を持つ（7 本・3 人で 3/3/1 にならない）", () => {
+    const members = [alice.id, bob.id, carol.id];
+    // 早い 2 人が交互に取れるだけ取り、最後の人がのこりを取る
+    let s = started(["a", "b", "c", "d", "e", "f", "g"], members);
+    for (const who of [alice.id, bob.id, alice.id, bob.id, alice.id, bob.id, carol.id, carol.id, carol.id]) {
+      const round = roundOf(s);
+      if (round.phase !== "picking") break;
+      const line = round.claims.indexOf(null);
+      const next = claim(s, line, who, ctx);
+      if (next.isOk()) s = next.value;
+    }
+    const counts = members.map((id) => revealedOf(s).claims.filter((c) => c === id).length);
+    expect(counts.every((n) => n >= 2 && n <= 3)).toBe(true);
   });
 
   it("枠は 1 本ずつでも効く（3 本・3 人）", () => {

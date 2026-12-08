@@ -6,7 +6,7 @@
  * - 「ランダムに当てはめる」「やり直す」は、あみだを開いている参加者なら誰でも押せる（設計 A11）
  * - 狭い幅では列の並びを横に送れる（`.amida-lines` の横のスクロール）
  */
-import type { RoundView } from '@tasuki/amida-core';
+import { claimableCount, type RoundView } from '@tasuki/amida-core';
 import {
   FILL_BUTTON,
   NO_DUTY_LABEL,
@@ -40,8 +40,15 @@ function bottomLabelOf(round: RoundView, line: number): string {
 
 export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, onFill, onReset }: PickingPanelProps) {
   const isMember = selfId !== null && round.members.some((member) => member.id === selfId);
-  const mine = round.lines.filter((line) => line.owner !== null && line.owner === selfId).length;
-  const remaining = Math.max(0, round.quota - mine);
+  // あと選べる数はサーバーと同じ式（枠と、ほかの人の取り分を空きに残すこと。amida-core の claimableCount）
+  const remaining =
+    selfId === null
+      ? 0
+      : claimableCount(
+          round.lines.map((line) => line.owner),
+          round.members.map((member) => member.id),
+          selfId,
+        );
   const nameOf = (id: string): string => round.members.find((member) => member.id === id)?.name ?? '';
 
   return (

@@ -1,0 +1,15 @@
+diff --git a/apps/amida-web/src/components/PickingPanel.tsx b/apps/amida-web/src/components/PickingPanel.tsx
+--- a/apps/amida-web/src/components/PickingPanel.tsx
++++ b/apps/amida-web/src/components/PickingPanel.tsx
+@@ -44,9 +44,4 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
+   const remaining =
+-    selfId === null
+-      ? 0
+-      : claimableCount(
+-          round.lines.map((line) => line.owner),
+-          round.members.map((member) => member.id),
+-          selfId,
+-        );
++    0 * claimableCount([], [], '') +
++    Math.max(0, round.quota - round.lines.filter((line) => line.owner !== null && line.owner === selfId).length);
+   const nameOf = (id: string): string => round.members.find((member) => member.id === id)?.name ?? '';

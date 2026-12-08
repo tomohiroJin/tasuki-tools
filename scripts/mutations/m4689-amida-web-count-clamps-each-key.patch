@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -77,7 +77,7 @@ function CountField({ label, count, onCount }: { label: string; count: number; o
+       onChange={(event) => {
+         const raw = event.currentTarget.value;
+-        setDraft(raw);
+-        if (raw.trim() !== '' && Number.isFinite(Number(raw))) onCount(clampCount(Number(raw)));
++        setDraft(null);
++        onCount(clampCount(Number(raw)));
+       }}
+       onBlur={() => setDraft(null)}
+     />

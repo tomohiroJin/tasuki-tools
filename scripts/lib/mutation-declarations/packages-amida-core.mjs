@@ -131,4 +131,15 @@ export const PKG_MUTATIONS = [
       "#735。間の段の横線が同じ縦線に触れて打ち消しが崩れ、たどった先と結果の担当が食い違う。" +
       "（2 段目を別の塊として同じ位置に差し込むだけの形は、後の組が入れ子になって打ち消し合うので等価で、変異にしない）",
   },
+  {
+    id: 4687,
+    label: "あと選べる数で、ほかの人の取り分（⌊L ÷ 人数⌋）を空きに残さない（枠だけで止める）",
+    patch: "m4687-amida-core-claim-ignores-others-share.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/amida.test.ts"],
+    note:
+      RESERVED_4500_4699 +
+      " " +
+      "#735 の /code-review の指摘。4 本・3 人で早く選んだ 2 人が 2 本ずつ取り、0 本の人が出る（設計 A2 に反する）。",
+  },
 ];

@@ -159,4 +159,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/ladder-geometry.test.ts"],
     note: RESERVED_4500_4699 + " " + "#735 の差分レビューの指摘 2。大文字のローマ字の名前が 64px を超え、図の上で隣と重なる。",
   },
+  {
+    id: 4688,
+    label: "選ぶ画面の「あと N 列」を、枠から自分の本数を引くだけで出す（ほかの人の取り分を見ない）",
+    patch: "m4688-amida-web-remaining-quota-only.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/amida-room.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735 の /code-review の指摘。押せる列をサーバーが拒み、「選べる数に達しています」が出る。",
+  },
+  {
+    id: 4689,
+    label: "回数の欄で、打つたびに 1〜上限へ収める（打った字を持たない）",
+    patch: "m4689-amida-web-count-clamps-each-key.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/amida-room.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735 の /code-review の指摘。欄を空にすると 1 に戻り、「5」と打つと 15 になって、行き先が 15 行に広がる。",
+  },
 ];

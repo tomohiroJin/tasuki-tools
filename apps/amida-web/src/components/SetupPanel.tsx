@@ -58,6 +58,32 @@ function initialRows(): DestinationRow[] {
   return loadLastRows(safeLocalStorage()) ?? [EMPTY_ROW];
 }
 
+/**
+ * 回数の欄。打っている間は打った字のまま持ち（空にしてから打ち直せる）、数として読めたときだけ行へ渡す。
+ * 離れたら行の値（1〜上限に収めた数）に戻す。打つたびに収めると、空にした瞬間に 1 へ戻り、「5」と打つと「15」になる
+ * （#735 の /code-review の指摘）
+ */
+function CountField({ label, count, onCount }: { label: string; count: number; onCount(count: number): void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      className="ui-input amida-row-count-field"
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={MAX_ROW_COUNT}
+      aria-label={label}
+      value={draft ?? count}
+      onChange={(event) => {
+        const raw = event.currentTarget.value;
+        setDraft(raw);
+        if (raw.trim() !== '' && Number.isFinite(Number(raw))) onCount(clampCount(Number(raw)));
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
+}
+
 export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelProps) {
   const [rows, setRows] = useState<DestinationRow[]>(initialRows);
   /** 外した人の id（既定は全員なので、外した人だけを持つ） */
@@ -106,16 +132,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
                   onChange={(event) => updateRow(index, { name: event.currentTarget.value })}
                 />
                 <span className="amida-row-count">
-                  <input
-                    className="ui-input amida-row-count-field"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_ROW_COUNT}
-                    aria-label={destinationCountLabel(n)}
-                    value={row.count}
-                    onChange={(event) => updateRow(index, { count: clampCount(Number(event.currentTarget.value)) })}
-                  />
+                  <CountField label={destinationCountLabel(n)} count={row.count} onCount={(count) => updateRow(index, { count })} />
                   <span aria-hidden="true">{COUNT_UNIT}</span>
                 </span>
                 <span className="amida-row-actions">

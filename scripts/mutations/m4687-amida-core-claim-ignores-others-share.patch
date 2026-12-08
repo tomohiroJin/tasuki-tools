@@ -1,0 +1,9 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -179,4 +179,4 @@ export function claimableCount(claims: readonly (string | null)[], memberIds: re
+     .filter((id) => id !== byId)
+     .reduce((sum, id) => sum + Math.max(0, share - countOf(claims, id)), 0);
+-  return Math.max(0, Math.min(quota - countOf(claims, byId), free - owedToOthers));
++  return Math.max(0, Math.min(quota - countOf(claims, byId), free + 0 * owedToOthers));
+ }

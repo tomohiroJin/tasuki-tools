@@ -87,6 +87,20 @@ describe('用意の画面', () => {
     expect(loadLastRows(localStorage)).toEqual([{ name: '朝会', count: 3 }]);
   });
 
+  it('Given 回数の欄 / When 消してから 5 を打つ / Then 空のまま打てて 5 になる（1 に戻って 15 にならない）・空のまま離れると最後の数に戻る（/code-review の指摘）', () => {
+    renderRoom(null);
+    const count = () => screen.getByLabelText(destinationCountLabel(1));
+    fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: '朝会' } });
+    fireEvent.change(count(), { target: { value: '' } });
+    expect(count()).toHaveValue(null);
+    fireEvent.change(count(), { target: { value: '5' } });
+    expect(count()).toHaveValue(5);
+    expect(screen.getByText(estimateText(5, 3), { exact: false })).toBeInTheDocument();
+    fireEvent.change(count(), { target: { value: '' } });
+    fireEvent.blur(count());
+    expect(count()).toHaveValue(5);
+  });
+
   it('Given 1 人を外し、伏せるを切った / When 始める / Then 外した人は送らず、hidden は偽', () => {
     renderRoom(null, [AYA, YUU, KEN]);
     fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: 'レビュー' } });
@@ -164,6 +178,14 @@ describe('選ぶ画面', () => {
     renderRoom(pickingRound({ lines: [{ owner: 'p1' }, { owner: 'p1' }, { owner: 'p2' }, { owner: null }] }));
     expect(lineButton(3)).toBeDisabled();
     expect(lineButton(0)).toBeEnabled();
+    expect(screen.getByText(remainingText(0))).toBeInTheDocument();
+  });
+
+  it('Given 4 列・3 人で自分 1 本・ゆう 2 本 / When 見る / Then 枠（2）に届いていなくても、のこり 1 本はけんの取り分なので押せず「あと 0 列」（/code-review の指摘）', () => {
+    renderRoom(
+      pickingRound({ members: [AYA, YUU, KEN], lines: [{ owner: 'p1' }, { owner: 'p2' }, { owner: 'p2' }, { owner: null }] }),
+    );
+    expect(lineButton(3)).toBeDisabled();
     expect(screen.getByText(remainingText(0))).toBeInTheDocument();
   });
 
