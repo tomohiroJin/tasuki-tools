@@ -1,0 +1,22 @@
+# 変異 4561: amida-start-by-from-wire
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-handlers.test.ts
+#
+# #735 始めた人を、名簿から接続 ID で引いた送り主でなく、wire の memberIds の先頭から取る（参加者 ID を wire から受ける）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4561-*.patch
+# 復元: git apply -R scripts/mutations/m4561-*.patch
+diff --git a/apps/tasuki-sync/src/application/amida-handlers.ts b/apps/tasuki-sync/src/application/amida-handlers.ts
+--- a/apps/tasuki-sync/src/application/amida-handlers.ts
++++ b/apps/tasuki-sync/src/application/amida-handlers.ts
+@@ -92,7 +92,7 @@
+     const draw: DrawContext = { random: { randomInt: (n) => random.randomInt(n) }, nowMs };
+     switch (cmd.command) {
+       case "amida.start":
+-        return start(base, { destinations: cmd.destinations, memberIds: cmd.memberIds, hidden: cmd.hidden }, { by: me, present });
++        return start(base, { destinations: cmd.destinations, memberIds: cmd.memberIds, hidden: cmd.hidden }, { by: present.find((p) => p.id === cmd.memberIds[0]) ?? me, present });
+       case "amida.claim":
+         return claim(base, cmd.line, me.id, draw);
+       case "amida.unclaim":

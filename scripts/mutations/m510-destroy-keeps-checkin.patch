@@ -19,4 +19,4 @@ index c636c235..fd5dc2f1 100644
 -    checkins.delete(roomCode);
      tracks.remove(roomCode);
      dices.delete(roomCode);
-   };
+     amidas.delete(roomCode);
