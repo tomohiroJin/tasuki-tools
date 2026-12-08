@@ -128,17 +128,17 @@ describe('盤の向きと大きさ', () => {
   it('Given 横倒しの盤 / When 道の始まりと終わりへ送る / Then 両方が見える位置（収まらなければ始まりの側）・縦の盤は送らない', () => {
     const board = layoutBoard({ width: 358, height: 320, count: 30, scale: 1 });
     const viewport = 320;
-    const top = scrollTarget(board, viewport, 2, 5);
+    const top = scrollTarget(board, viewport, 20, 24);
     expect(top).toBeGreaterThanOrEqual(0);
-    for (const column of [2, 5]) {
+    for (const column of [20, 24]) {
       const y = board.colPos(column);
       expect(y).toBeGreaterThanOrEqual(top);
       expect(y).toBeLessThanOrEqual(top + viewport);
     }
     // 離れすぎて両方は入らないときは、始まりが見える
-    const far = scrollTarget(board, viewport, 1, 28);
-    expect(board.colPos(1)).toBeGreaterThanOrEqual(far);
-    expect(board.colPos(1)).toBeLessThanOrEqual(far + viewport);
+    const far = scrollTarget(board, viewport, 12, 29);
+    expect(board.colPos(12)).toBeGreaterThanOrEqual(far);
+    expect(board.colPos(12)).toBeLessThanOrEqual(far + viewport);
     expect(scrollTarget(layoutBoard({ width: 1200, height: 384, count: 10, scale: 1 }), 384, 0, 9)).toBe(0);
   });
 
