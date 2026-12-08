@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -426,7 +426,7 @@
+ }
+ 
+ /* 狭い幅では接続の文が 2 行に折れる。2 行ぶんを空けておき、文が出ても札が動かない（幅のある縦長は 1 行ぶんで足りる） */
+-@media (width < 40rem) {
++@media (width < 40rem), (max-aspect-ratio: 4/5) {
+   .timer-display-connection {
+     min-block-size: 3em;
+   }

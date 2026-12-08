@@ -4,7 +4,7 @@ index c292ed536..66488c474 100644
 +++ b/apps/timer-web/src/styles/display.css
 @@ -148,7 +148,7 @@
    font-family: var(--font-display);
-   font-size: calc(min(100cqw / 3.15, 36vh) * var(--fit)); /* scale-exempt: 映す画面の主役の数字は段の外（札の幅・画面の高さに追従して遠くから読む） */
+   font-size: calc(min(100cqw / 3.15, 32vh) * var(--fit)); /* scale-exempt: 映す画面の主役の数字は段の外（札の幅・画面の高さに追従して遠くから読む） */
    font-weight: 600;
 -  line-height: 1.3; /* 字の箱（上下の余白を含む）が前置きの字へ食い込まないだけの高さ（0.9 だと字の箱が上の行に重なる） */
 +  line-height: 0.9; /* 字の箱（上下の余白を含む）が前置きの字へ食い込まないだけの高さ（0.9 だと字の箱が上の行に重なる） */
