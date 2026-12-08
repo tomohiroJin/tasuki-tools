@@ -1,13 +1,13 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
-index c292ed536..807fc163c 100644
+index ec758d058..eabc91dcc 100644
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -427,7 +427,7 @@
-  * 時間切れ・交代待ちは二重線にする */
+@@ -429,7 +429,7 @@
  @media (forced-colors: active) {
+     /* ui-exempt: 強制カラーのシステム色（CanvasText）。トークンは強制カラーで上書きされる */
    .timer-display-card {
 -    outline: 2px solid CanvasText;
 +    outline: none;
    }
  
-   .timer-display-body[data-urgent],
+     /* ui-exempt: 強制カラーのシステム色（CanvasText）。トークンは強制カラーで上書きされる */
