@@ -303,7 +303,7 @@ test.describe('landing の道具の札（文字 200%）', () => {
       });
       expect(m.nameLines, `幅 ${String(width)}・文字 200%: 名前の行数（main は 2 行）`).toBeLessThanOrEqual(3);
       expect(m.summaryLines, `幅 ${String(width)}・文字 200%: 説明の行数`).toBeLessThanOrEqual(5);
-      expect(m.nameWidth, `幅 ${String(width)}・文字 200%: 名前の列の幅（main は 152px）`).toBeGreaterThanOrEqual(120);
+      expect(m.nameWidth, `幅 ${String(width)}・文字 200%: 名前の列の幅（格子の最後の列。#21 の壊れでは 36px）`).toBeGreaterThanOrEqual(120);
       expect(m.overflow, `幅 ${String(width)}・文字 200%: 札が欄からはみ出さない`).toBeLessThanOrEqual(1);
     }
   });
