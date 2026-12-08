@@ -212,6 +212,11 @@ describe("ミニ表示の中身", () => {
     expect(panel.queryByText("00:00")).toBeNull();
   });
 
+  it("Given 交代の時刻を 10 分過ぎた / When 窓を開く / Then 数字の長さ（data-length）は過ぎた時間（+10:05 の 6 字）で決まる", async () => {
+    const { panel } = await openMini(roomWith({ policy: "wait", overdue: 605 }));
+    expect(panel.getByRole("timer")).toHaveAttribute("data-length", "6");
+  });
+
   it("Given 交代待ちでない / When 窓を開く / Then 過ぎた時間は出さない", async () => {
     const { panel } = await openMini(roomWith({ left: 200 }));
     expect(panel.queryByTestId("mini-overtime")).toBeNull();

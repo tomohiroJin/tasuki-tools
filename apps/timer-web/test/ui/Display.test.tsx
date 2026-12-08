@@ -125,6 +125,11 @@ describe("映す画面: 進行中のセッション", () => {
     expect(screen.getByText(GLANCE_TEXT.onBreak)).toBeInTheDocument();
   });
 
+  it("Given 「交代を待つ」で時間切れから 10 分 / When 描く / Then 数字の長さ（data-length）は過ぎた時間（+10:05 の 6 字）で決まる", () => {
+    render(<Display {...props({ room: roomWith({ policy: "wait", overdue: 605 }) })} />);
+    expect(screen.getByRole("timer")).toHaveAttribute("data-length", "6");
+  });
+
   it("Given 「交代を待つ」で時間切れから 83 秒 / When 描く / Then 交代待ちの札を出し、過ぎた時間を主役（role=timer）にして 00:00 は出さない", () => {
     render(<Display {...props({ room: roomWith({ policy: "wait", overdue: 83 }) })} />);
     expect(screen.getByText(GLANCE_TEXT.waitingSwitch)).toBeInTheDocument();
