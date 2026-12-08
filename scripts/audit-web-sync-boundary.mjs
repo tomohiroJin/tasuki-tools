@@ -201,6 +201,14 @@ export const WEB_APPS = [
     allowedImporters: [],
     wsHolders: [],
   },
+  {
+    app: "apps/vote-web",
+    // #573。dice-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
+    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が vote-web の中で持つ。
+    syncModules: [],
+    allowedImporters: [],
+    wsHolders: [],
+  },
 ];
 
 /**

@@ -1,0 +1,22 @@
+# 変異 4523: vote-web-close-not-announced
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-room.test.tsx
+#
+# #573 開票したことを読み上げの領域（aria-live）へ流さない。画面を見ていない人に開票が伝わらない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4523-*.patch
+# 復元: git apply -R scripts/mutations/m4523-*.patch
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -67,7 +67,7 @@
+   }
+
+   const canOperate = sync.joined;
+-  const announcement = poll === null ? '' : closed ? closedAnnouncement(poll) : poll.status === 'open' ? progressAnnouncement(poll) : '';
++  const announcement = poll === null ? '' : closed ? '' : poll.status === 'open' ? progressAnnouncement(poll) : '';
+
+   return (
+     <main className="ui-page ui-page--wide">

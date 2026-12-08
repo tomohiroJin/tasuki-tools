@@ -1,0 +1,23 @@
+# 変異 4500: vote-publish-views-as-first-participant
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-broadcast.test.ts
+#   - apps/tasuki-sync/test/live-ws.vote.test.ts
+#
+# #573。配信で、見ている人でなく名簿の先頭の人の ID で写す。締め切る前の先頭の人の票が全員へ届く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4500-*.patch
+# 復元: git apply -R scripts/mutations/m4500-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-broadcast.ts b/apps/tasuki-sync/src/application/vote-broadcast.ts
+--- a/apps/tasuki-sync/src/application/vote-broadcast.ts
++++ b/apps/tasuki-sync/src/application/vote-broadcast.ts
+@@ -43,7 +43,7 @@
+       for (const p of room.participants) {
+         for (const [connId, tool] of p.connections) {
+           if (tool !== TOOL_VOTE) continue;
+-          deps.send(connId, { type: "vote", state: toView(state, p.id, seats) });
++          deps.send(connId, { type: "vote", state: toView(state, room.participants[0]!.id, seats) });
+         }
+       }
+     },

@@ -1,0 +1,23 @@
+# 変異 4489: vote-closed-voters-from-live-seats
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/projection.test.ts
+#   - packages/vote-core/tests/projection-invariant.test.ts
+#
+# #573 closed の voters・数を締め切った時点の写しでなく、いまの seats から作る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4489-*.patch
+# 復元: git apply -R scripts/mutations/m4489-*.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -74,7 +74,7 @@
+   if (poll === null) return { you: viewerId, poll: null };
+   const voters: readonly VoterView[] =
+     poll.status === "closed"
+-      ? (poll.closedSeats ?? [])
++      ? seats.filter((x) => x.present).map((x) => ({ id: x.id, name: x.name, voted: poll.ballots.has(x.id) }))
+       : seats.filter((x) => x.present).map((x) => ({ id: x.id, name: x.name, voted: poll.ballots.has(x.id) }));
+   const head: PollView = {
+     seq: poll.seq,

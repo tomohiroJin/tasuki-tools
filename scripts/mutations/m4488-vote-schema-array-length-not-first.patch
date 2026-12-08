@@ -1,0 +1,22 @@
+# 変異 4488: vote-schema-array-length-not-first
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/schemas.test.ts
+#
+# #573 コマンドの配列（options・choices）の要素を、長さを確かめる前に検証する
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4488-*.patch
+# 復元: git apply -R scripts/mutations/m4488-*.patch
+diff --git a/packages/vote-core/src/schemas.ts b/packages/vote-core/src/schemas.ts
+--- a/packages/vote-core/src/schemas.ts
++++ b/packages/vote-core/src/schemas.ts
+@@ -19,7 +19,7 @@
+ 
+ /** 並び。**要素を調べる前に長さで落とす**（巨大な配列を走査させない。dice-core の `termsSchema` と同じ） */
+ const boundedArray = <T extends v.GenericSchema>(item: T) =>
+-  v.pipe(v.array(v.unknown()), v.maxLength(MAX_OPTIONS), v.array(item));
++  v.pipe(v.array(item), v.maxLength(MAX_OPTIONS));
+ 
+ const questionStr = v.pipe(v.string(), v.maxLength(MAX_QUESTION_LENGTH));
+ const optionStr = v.pipe(v.string(), v.maxLength(MAX_OPTION_LENGTH));

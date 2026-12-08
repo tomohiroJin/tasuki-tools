@@ -27,8 +27,10 @@ import { INITIAL_CHECKIN_STATE } from "@tasuki/checkin-core";
 import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
 import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
 import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
+import { InMemoryVoteStore } from "../src/adapters/in-memory-vote-store.js";
 import { InMemoryTakeawayStore } from "../src/adapters/in-memory-takeaway-store.js";
 import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
+import { INITIAL_VOTE_STATE } from "@tasuki/vote-core";
 import { INITIAL_TOPIC_STATE } from "@tasuki/topic-core";
 import { createTrackState } from "@tasuki/track-core";
 import { createRoomCallGate } from "../src/application/room-call.js";
@@ -190,6 +192,37 @@ describe("createRoomDestroyer", () => {
     expect(dices.get("OOO")).toBe(INITIAL_DICE_STATE);
   });
 
+  it("破棄の後に投票の状態が無く、ほかのルームの状態は残る（#573）", () => {
+    // Given: 名簿と投票の状態が同じルームコードにぶら下がっている
+    const store = new InMemoryRoomStore();
+    const timers = new InMemoryTimerStore();
+    const votes = new InMemoryVoteStore();
+    const kept = { ...INITIAL_VOTE_STATE, lastSeq: 3 };
+    store.put({ code: "PPP", createdAt: 0, participants: [] });
+    votes.put("PPP", INITIAL_VOTE_STATE);
+    votes.put("QQQ", kept);
+    const { destroy } = spyDestroyer(
+      store,
+      timers,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      votes,
+    );
+
+    // When
+    destroy("PPP");
+
+    // Then: 破棄したルームの状態だけが消える
+    expect(votes.get("PPP")).toBeUndefined();
+    expect(votes.get("QQQ")).toBe(kept);
+  });
+
   it("呼びかけの歯止めの時刻が、破棄したルームの分だけ消える（#677）", () => {
     // Given: 2 つのルームで呼びかけを受け付けた直後（5 秒の歯止めが掛かっている）
     const gate = createRoomCallGate({ now: () => 1_000 });
@@ -208,6 +241,7 @@ describe("createRoomDestroyer", () => {
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
       dices: new InMemoryDiceStore(),
+      votes: new InMemoryVoteStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: gate,
       takeaways: { clearRoom: () => {} },
@@ -248,6 +282,7 @@ describe("createRoomDestroyer", () => {
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
       dices: new InMemoryDiceStore(),
+      votes: new InMemoryVoteStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },

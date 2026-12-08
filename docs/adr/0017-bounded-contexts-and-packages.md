@@ -333,3 +333,18 @@ ISSUE の完了条件にある「`audit-structure` の対象に入る」は（�
 
 3D の描画と物理の依存（three.js・cannon-es）は文脈に入らない。`apps/dice-web/src/stage/` に閉じ、`dice-core` は読まない（`docs/adr/0039` 決定 4）。
 依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。
+
+## 追記（2026-12-07・#573） — 文脈を 10 にする（Accepted）
+
+> この追記は [`docs/adr/0041`](./0041-vote.md) と一緒に、利用者が採択した（Accepted・2026-12-08）。
+
+[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573) で**投票の文脈** = `packages/vote-core`
+（投票の状態と遷移・受け手ごとの投影・境界のスキーマ・エラーコードと文言・結果の Markdown・上限）が加わる。決定と理由は
+[`docs/adr/0041`](./0041-vote.md) にある。
+
+**決定 1〜5 はそのまま当てはまる。** この文脈はツールのドメインと同格で、**`room-core` を含むどの `@tasuki/*` にも依存しない**
+（参加者を知らない。票は参加者 ID の文字列で受け、名前は締め切るときに渡される在席の写しから写す。ルームの型を読まない）。ほかのツールのドメインは `vote-core` に依存しない。
+名簿と投票の状態をつなぐ合成（在席の人の写し・去った人の票を落とす `prune`）は、アプリ層（`apps/tasuki-sync`・`apps/vote-web`）が行う（決定 3 の形）。
+`vote-core` の表現の記録（`docs/adr/0016` 決定 1）は `docs/adr/0041` 決定 1 である。時計と乱数を使わない。
+
+依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。

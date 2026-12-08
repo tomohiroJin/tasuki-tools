@@ -72,6 +72,8 @@ test.describe('選択画面の札から各ツールへ移動できる', () => {
     { card: 'Check-in Cards', path: '/checkin/', landmark: /^ランダム$/ },
     // うちわけ（#476）。目印は持ち帰りの「Markdown でコピー」（玄関にも他のツールの入った直後の画面にも無い）
     { card: 'Uchiwake', path: '/track/', landmark: /^Markdown でコピー$/ },
+    // 投票（#573）。目印は始める形の「始める」（名前ちょうどで当てる。玄関にも他のツールの入った直後の画面にも無い）
+    { card: 'Quick Vote', path: '/vote/', landmark: /^始める$/ },
   ] as const;
 
   for (const tool of TOOLS) {

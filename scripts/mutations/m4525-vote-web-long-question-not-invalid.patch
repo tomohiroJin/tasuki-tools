@@ -1,0 +1,22 @@
+# 変異 4525: vote-web-long-question-not-invalid
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/open-form.test.tsx
+#
+# #573 のレビュー。長すぎる問いの欄に aria-invalid を付けない。読み上げで、どの欄を直すかが分からない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4525-*.patch
+# 復元: git apply -R scripts/mutations/m4525-*.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -86,7 +86,7 @@
+   const problems = draftProblems(draft);
+   const shown = problems.filter((p) => tried || isLiveProblem(p));
+   // 示している理由に当たる欄に印を付ける（読み上げで、どの欄を直すかが分かる。#573 のレビュー）
+-  const questionInvalid = shown.some((p) => p.kind === 'question-empty' || p.kind === 'question-long');
++  const questionInvalid = shown.some((p) => p.kind === 'question-empty');
+   const invalidOptions = new Set(shown.flatMap((p) => ('index' in p ? [p.index] : [])));
+   const disabled = !canOperate || sending;
+

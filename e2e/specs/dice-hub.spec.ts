@@ -135,14 +135,14 @@ test.describe('ダイスの玄関まわり', () => {
     expect(new URL(page.url()).searchParams.get('room')).toBe(code);
   });
 
-  test('Given 選択画面 / When 札の一覧と「記録を見る」を見る / Then ダイスの札は無く、札は 7 枚のまま、小道具は札の一覧の外にある', async ({ page }) => {
+  test('Given 選択画面 / When 札の一覧と「記録を見る」を見る / Then ダイスの札は無く、札は 8 枚（#573 で投票が 8 枚目に加わった）、小道具は札の一覧の外にある', async ({ page }) => {
     // Given / When
     await createHubRoom(page, NAME_A);
     const tools = page.getByRole('list', { name: 'ツール' });
 
     // Then
-    // 札は `.tool-card` で数える（外側の「ツール」の一覧の項目は #739 で区画になった）
-    await expect(page.locator('.tool-card'), '札は 7 枚').toHaveCount(7);
+    // 札は `.tool-card` で数える（外側の「ツール」の一覧の項目は #739 で区画になった）。#573 で投票を足して 8 枚
+    await expect(page.locator('.tool-card'), '札は 8 枚').toHaveCount(8);
     await expect(tools.locator('ul.hand').getByRole('link', { name: /Dice/ }), '札の一覧にダイスの札は無い').toHaveCount(0);
     await expect(propLink(page), '小道具は 1 つ').toHaveCount(1);
     await expect(tools.locator('ul.hand .hub-prop'), '小道具は札の一覧の外').toHaveCount(0);
@@ -163,8 +163,8 @@ test.describe('玄関の小道具の置き場', () => {
     // 手をかざした札は持ち上がる。測る前にポインタを札の外へ出す
     await page.mouse.move(0, 0);
 
-    // When / Then: 押せる操作の大きさ・当たりの重なり・横のはみ出し（札 7 枚と小道具を含む）
-    await expectScreenAcrossWidths(page, '玄関の選択画面（小道具つき）', 8);
+    // When / Then: 押せる操作の大きさ・当たりの重なり・横のはみ出し（札 8 枚と小道具を含む）
+    await expectScreenAcrossWidths(page, '玄関の選択画面（小道具つき）', 9);
 
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
@@ -190,7 +190,7 @@ test.describe('玄関の小道具の置き場', () => {
     }
   });
 
-  test('Given 選択画面（幅 640・768・1018・1280・1920） / When 札の並びを見る / Then 札は 7 枚で傾かず、小道具は「決める」の区画の中・札の一覧の下にあり、右端は直前の札（Planning Poker）の右端に揃い、札とも見出しとも重ならない', async ({ page }) => {
+  test('Given 選択画面（幅 640・768・1018・1280・1920） / When 札の並びを見る / Then 札は 8 枚で傾かず、小道具は「決める」の区画の中・札の一覧の下にあり、右端は直前の札（#573 から Quick Vote）の右端に揃い、札とも見出しとも重ならない', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
     await page.mouse.move(0, 0);
@@ -201,7 +201,7 @@ test.describe('玄関の小道具の置き場', () => {
       const where = `幅 ${String(width)}`;
 
       // When / Then: 札は傾かない（扇は #739 でやめた）
-      await expect(page.locator('.tool-card'), `${where}: 札は 7 枚`).toHaveCount(7);
+      await expect(page.locator('.tool-card'), `${where}: 札は 8 枚`).toHaveCount(8);
       const edges = await page.locator('.hub-tools .hand > li').evaluateAll((items) => items.map((li) => li.getAttribute('data-row-edge')));
       expect(edges.every((edge) => edge === null), `${where}: 段の端の印は無い`).toBe(true);
 
@@ -217,9 +217,10 @@ test.describe('玄関の小道具の置き場', () => {
       expect(prop.top - hand.bottom, `${where}: 小道具の上端は札の並びの下端のすぐ下`).toBeLessThanOrEqual(40);
       expect(prop.right, `${where}: 小道具の右端は区画の右端を越えない`).toBeLessThanOrEqual(hand.right + 0.5);
       expect(hand.right - prop.right, `${where}: 小道具の右端は札の並びの右端と揃う（許容つき）`).toBeLessThanOrEqual(8);
-      // 2 つの段の幅でも、小道具は直前の札（Planning Poker）の右端に揃う（区画の右端で札から離れて浮かない）
-      const poker = await zone.locator('.hand .tool-card').first().evaluate((el) => el.getBoundingClientRect().right);
-      expect(Math.abs(prop.right - poker), `${where}: 小道具の右端（${prop.right.toFixed(1)}）は Planning Poker の右端（${poker.toFixed(1)}）に揃う`).toBeLessThanOrEqual(1);
+      // 2 つの段の幅でも、小道具は直前の札の右端に揃う（区画の右端で札から離れて浮かない）。
+      // 「決める」の札は Planning Poker と Quick Vote（#573）で、直前の札は区画の最後の札
+      const previous = await zone.locator('.hand .tool-card').last().evaluate((el) => el.getBoundingClientRect().right);
+      expect(Math.abs(prop.right - previous), `${where}: 小道具の右端（${prop.right.toFixed(1)}）は直前の札の右端（${previous.toFixed(1)}）に揃う`).toBeLessThanOrEqual(1);
       for (const [index, card] of cards.entries()) {
         expect(overlapArea(prop, card), `${where}: 小道具と ${String(index + 1)} 枚目の重なり`).toBe(0);
       }
@@ -250,9 +251,9 @@ test.describe('玄関の小道具の置き場', () => {
     await page.setViewportSize({ width: 1920, height: 900 });
     await settle(page);
     const cards = page.locator('.hub-tools .hand .tool-card');
-    await expect(cards).toHaveCount(7);
+    await expect(cards).toHaveCount(8);
 
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < 8; index += 1) {
       // When: 手をかざす → 持ち上がるまで待つ（固定の待ちでなく、計算値で見る）。持ち上げは 8px（傾きは無い）
       const card = cards.nth(index);
       await card.hover();

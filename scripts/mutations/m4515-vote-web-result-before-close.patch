@@ -1,0 +1,24 @@
+# 変異 4515: vote-web-result-before-close
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-view.test.ts
+#   - apps/vote-web/tests/vote-room.test.tsx
+#
+# #573 開票したかの判定から「状態が closed」を外す（結果が載っていれば開票前でも描く）。
+# サーバーが誤って投票中の写しに結果を載せたとき、開票前に票数が画面に出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4515-*.patch
+# 復元: git apply -R scripts/mutations/m4515-*.patch
+diff --git a/apps/vote-web/src/vote-view.ts b/apps/vote-web/src/vote-view.ts
+--- a/apps/vote-web/src/vote-view.ts
++++ b/apps/vote-web/src/vote-view.ts
+@@ -15,7 +15,7 @@
+
+ /** 開票した（結果を描いてよい）か。状態が closed で、結果を持つときだけ */
+ export function isClosed(poll: PollView): boolean {
+-  return poll.status === 'closed' && poll.result !== undefined;
++  return poll.result !== undefined;
+ }
+
+ /** 最多の候補の添字（候補の順）。同数は全部。0 票には付けない */

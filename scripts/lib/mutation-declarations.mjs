@@ -26,6 +26,7 @@ import { PKG_MUTATIONS as appsTasukiSync } from "./mutation-declarations/apps-ta
 import { PKG_MUTATIONS as appsTimerWeb } from "./mutation-declarations/apps-timer-web.mjs";
 import { PKG_MUTATIONS as appsTopicWeb } from "./mutation-declarations/apps-topic-web.mjs";
 import { PKG_MUTATIONS as appsTrackWeb } from "./mutation-declarations/apps-track-web.mjs";
+import { PKG_MUTATIONS as appsVoteWeb } from "./mutation-declarations/apps-vote-web.mjs";
 import { PKG_MUTATIONS as e2e } from "./mutation-declarations/e2e.mjs";
 import { PKG_MUTATIONS as packagesAgendaCore } from "./mutation-declarations/packages-agenda-core.mjs";
 import { PKG_MUTATIONS as packagesCheckinCore } from "./mutation-declarations/packages-checkin-core.mjs";
@@ -41,6 +42,7 @@ import { PKG_MUTATIONS as packagesTimerCore } from "./mutation-declarations/pack
 import { PKG_MUTATIONS as packagesTopicCore } from "./mutation-declarations/packages-topic-core.mjs";
 import { PKG_MUTATIONS as packagesTrackCore } from "./mutation-declarations/packages-track-core.mjs";
 import { PKG_MUTATIONS as packagesUi } from "./mutation-declarations/packages-ui.mjs";
+import { PKG_MUTATIONS as packagesVoteCore } from "./mutation-declarations/packages-vote-core.mjs";
 import { PKG_MUTATIONS as packagesWebKit } from "./mutation-declarations/packages-web-kit.mjs";
 import { PKG_MUTATIONS as scripts } from "./mutation-declarations/scripts.mjs";
 
@@ -69,6 +71,7 @@ export const MUTATIONS = [
   ...appsTimerWeb,
   ...appsTopicWeb,
   ...appsTrackWeb,
+  ...appsVoteWeb,
   ...e2e,
   ...packagesAgendaCore,
   ...packagesCheckinCore,
@@ -84,6 +87,7 @@ export const MUTATIONS = [
   ...packagesTopicCore,
   ...packagesTrackCore,
   ...packagesUi,
+  ...packagesVoteCore,
   ...packagesWebKit,
   ...scripts,
 ];

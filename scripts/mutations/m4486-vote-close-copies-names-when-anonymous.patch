@@ -1,0 +1,21 @@
+# 変異 4486: vote-close-copies-names-when-anonymous
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/vote.test.ts
+#
+# #573 匿名の投票を締め切るときも closedNames に名前を写す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4486-*.patch
+# 復元: git apply -R scripts/mutations/m4486-*.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -99,7 +99,6 @@
+     .filter((x) => x.present)
+     .map((x) => ({ id: x.id, name: x.name, voted: poll.ballots.has(x.id) }));
+   const closed: Poll = { ...poll, status: "closed", closedSeats };
+-  if (poll.visibility === "anonymous") return ok({ ...s, poll: closed });
+   const closedNames = new Map(
+     input.seats.filter((x) => poll.ballots.has(x.id)).map((x) => [x.id, x.name] as const),
+   );

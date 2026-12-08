@@ -18,6 +18,7 @@ import {
   RESERVED_4460_4479,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
+  RESERVED_4480_4539,
 } from "./reservations.mjs";
 
 const RESERVED_1780_1799 =
@@ -1276,5 +1277,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/site/contact.test.tsx"],
     note: RESERVED_4380_4439 + " " + "#738 の直し。段落にリンクだけがあると行内のリンクと読まれず、当たりが 24px の高さになる（320px の E2E で測った値）。",
+  },
+  {
+    id: 4530,
+    label: "玄関の dev の転送で /vote をダイスのポート（5181）へ送る",
+    patch: "m4530-landing-vote-proxy-wrong-port.patch",
+    pkg: "apps/landing",
+    tests: ["tests/dev-proxy-wiring.test.ts"],
+    note: RESERVED_4480_4539 + " " + "#573。dev で投票の札を押すとダイスの画面が開く（2 つの道具が同じ dev サーバーへ行く）。",
+  },
+  {
+    id: 4531,
+    label: "投票の札に recordsView（history）を持たせる",
+    patch: "m4531-landing-vote-gets-records-view.patch",
+    pkg: "apps/landing",
+    tests: ["tests/tools.test.ts", "tests/history-link.test.tsx"],
+    note: RESERVED_4480_4539 + " " + "#573。端末に何も残さない投票に「記録を見る」の道が出て、押すと空の画面へ行く。",
   },
 ];
