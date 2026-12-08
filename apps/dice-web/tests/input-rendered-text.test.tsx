@@ -1,15 +1,29 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { outsideBase } from '@tasuki/test-css/font-base';
-import { RollForm } from '../src/components/RollForm';
-import { NOTATION_LABEL, ROLL_BUTTON, addLabel, termColorLabel, variantLabel } from '../src/copy-input';
+import { DiceRail } from '../src/components/DiceRail';
+import { BUILD_BUTTON, NOTATION_LABEL, ROLL_BUTTON, addLabel, termColorLabel, variantLabel } from '../src/copy-input';
 
 function renderedText(): string {
   return document.body.textContent ?? '';
 }
 
 function open(): HTMLElement {
-  render(<RollForm canOperate rolling={false} onRoll={vi.fn()} />);
+  render(
+    <DiceRail
+      canOperate
+      rolling={false}
+      onRoll={vi.fn()}
+      rolls={[]}
+      you="p1"
+      sinceReceivedMs={0}
+      reducedMotion={false}
+      canReveal
+      onReveal={vi.fn()}
+      onQualitySlot={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON }));
   return screen.getByLabelText(NOTATION_LABEL);
 }
 

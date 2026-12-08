@@ -30,25 +30,28 @@ describe('ログの行の色の印', () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
   });
 
-  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、高さは dvh の式で抑える（生の px を書かない）', () => {
+  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では dvh の式で抑える（生の px を書かない）', () => {
     const body = foundBody(rulesOf(css, '.dice-log-scroll'), '.dice-log-scroll');
     expect(body).toMatch(/overflow-y:\s*auto;/);
     expect(body).toMatch(/overflow-anchor:\s*none;/);
     expect(body).toMatch(/position:\s*relative;/);
-    expect(body).toMatch(/max-block-size:\s*70dvh;/);
+    expect(body).toMatch(/flex:\s*1 1 auto;/);
+    expect(body).toMatch(/min-block-size:\s*0;/);
+    expect(body).not.toMatch(/max-block-size/);
+    const sheet = foundBody(rulesOf(css, '.dice-log-sheet .dice-log-scroll'), '.dice-log-sheet .dice-log-scroll');
+    expect(sheet).toMatch(/max-block-size:\s*60dvh;/);
     expect(code).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
   });
 
-  it('Given ログの領域 / When 幅ごとの上書きを探す / Then どの幅でも同じ上限（画面の 7 割）で、広い幅でログの高さを別の式で持たない（ログは入力と盤の下の全幅の段で、件数に依らず上の段を動かさない）', () => {
-    // 広い幅（64rem 以上）でログを脇に置いていた頃の「脇の区画の高さを 100dvh - 14rem に抑える」規則は無い
+  it('Given ログの領域 / When 幅ごとの上書きを探す / Then 脇の高さを別の式で持たない（ログは手元の中ほどで残りの高さを取り、件数に依らず脇の箱を動かさない）', () => {
     expect(code).not.toMatch(/100dvh - 14rem/);
-    expect(rulesOf(css, '.dice-log')).toEqual([]);
     expect(rulesOf(css, '.dice-log-scroll')).toHaveLength(1);
   });
 
-  it('Given 色の印の本体 / When 規則を読む / Then 印はトークンの変数を背景に当て、色の名前（文字）は残す', () => {
-    const body = foundBody(rulesOf(css, '.dice-entry-die::before'), '.dice-entry-die::before');
-    expect(body).toMatch(/background-color:\s*var\(--dice-mark\);/);
+  it('Given 色の印の本体 / When 規則を読む / Then 出目の札の枠線は変数 --dice-mark（トークンの色）で描き、札の中に出目の数字と面の種類の字が残る（色だけに頼らない）', () => {
+    const body = foundBody(rulesOf(css, '.dice-entry-tile'), '.dice-entry-tile');
+    expect(body).toMatch(/border:\s*2px solid var\(--dice-mark,\s*var\(--line-strong\)\);/);
+    expect(rulesOf(css, '.dice-entry-die--hidden .dice-entry-tile')[0]).toMatch(/border-style:\s*dashed;/);
   });
 });
 

@@ -15,26 +15,17 @@
   transition-property: none;
 }
 /* 数字の盤は上端から詰めて並べ、余りで行を引き伸ばさない。
-   広い幅（64rem 以上）は盤の区画が決まった高さを持つ（`index.css`）。積む幅は盤が入力の上にあるので、振る前後・3D の塊が届く前後（読み込み中は
-   この数字の盤が代わりに出る）で入力が跳ねないよう、3D の盤と同じ最低の高さ（`--dice-board-h`）を取る（札が増えれば伸びる） */
+   盤の区画は残りの高さを取る（`index.css`）ので、札が収まらない分は盤の中でスクロールする（手元に重ならない）。
+   スクロールする箱はキーでも入れる（Chromium 130 以降・Firefox。切り替えの下の隠した数字の盤は対象外） */
 .dice-stage {
   align-content: start;
 }
-@media (width < 64rem) {
-  .dice-stage {
-    min-block-size: var(--dice-board-h);
-  }
+.dice-stage-area > .dice-stage {
+  min-block-size: 0;
+  overflow-y: auto;
 }
-/* 広い幅は区画が決まった高さを持つので、札が収まらない分（実測では、区画の下限が低い画面〔1024×640〕で 2 人が 5 個ずつ振ったときだけ。1024×768 以上は上限 10 個でも収まる）は盤の中でスクロールする
-   （区画の下のログと入力に重ならない）。スクロールする箱はキーでも入れる（Chromium 130 以降・Firefox。切り替えの下の隠した数字の盤は対象外） */
-@media (width >= 64rem) {
-  .dice-stage-area > .dice-stage {
-    min-block-size: 0;
-    overflow-y: auto;
-  }
-  .dice-stage-area > .dice-stage:focus-visible {
-    outline-offset: calc(var(--space-1) * -1);
-  }
+.dice-stage-area > .dice-stage:focus-visible {
+  outline-offset: calc(var(--space-1) * -1);
 }
 /* まだ振られていないときは、3D の空の盤（`stage.css`）と同じ床と縁の箱の中に文を出す（空白に見えず、3D へ替わる前後で見た目が跳ねない）。
    広い幅でも同じ（空の盤の床と縁を 3D の空の盤と揃える） */
@@ -109,36 +100,225 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* ── ログ ─────────────────────────────────────────────────── */
+/* ── 直前の札（盤のそば。真鍮の枠）──────────────────────────── */
+/* 「直前」の印・名前と式・大きな合計。ログを閉じていても直前の結果が分かる。空のときも同じ形・同じ高さの札（振る前後で下が動かない） */
+.dice-last {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'kicker kicker'
+    'who total';
+  align-items: center;
+  column-gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-md);
+  background: var(--felt-scrim);
+  box-shadow: var(--shadow-chip);
+}
+.dice-last-kicker {
+  grid-area: kicker;
+  font-size: var(--font-size-xs);
+  color: var(--gold-bright);
+  letter-spacing: 0.08em;
+}
+.dice-last-who {
+  grid-area: who;
+  min-inline-size: 0;
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+  line-height: var(--line-tight);
+  overflow-wrap: anywhere;
+}
+.dice-last-who strong {
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--ivory);
+}
+.dice-last-expr:empty::before,
+.dice-last-total:empty::before {
+  /* 空のときも 1 行分の高さを持つ（字は置かない） */
+  content: '';
+  display: inline-block;
+  vertical-align: top;
+  block-size: 1lh;
+}
+.dice-last-total {
+  grid-area: total;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* 積む幅: 直前の札と「ログ N」を 1 行に（狭くて入らないときは折り返す） */
+.dice-rail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.dice-rail-meta > .dice-last {
+  flex: 0 1 auto;
+}
+.dice-rail-meta > .dice-log-button {
+  margin-inline-start: auto;
+}
+
+/* ── ログ（流し読みの行）──────────────────────────────────── */
+/* 区画は 一覧（自分の領域の中でスクロール）→ 書き出し（一覧の下）の縦 2 段。広い幅の脇では、残りの高さを取る */
+.dice-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
 .dice-entries {
   display: grid;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* 1 行: 名前・式（左上）→ 出目の札（左下）／ 右に合計。集計は「内訳」で開く */
 .dice-entry {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head total'
+    'dice total'
+    'more more'
+    'reveal reveal';
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-block-start: 1px solid var(--line);
 }
-.dice-entry-head,
-.dice-entry-total {
+.dice-entries > .dice-entry:first-child {
+  border-block-start: 0;
+}
+.dice-entry-head {
+  grid-area: head;
   margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+  overflow-wrap: anywhere;
 }
+.dice-entry-head strong {
+  color: var(--ivory);
+  font-size: var(--font-size-base);
+}
+.dice-entry-expr {
+  margin-inline-start: var(--space-1);
+  font-family: var(--font-mono);
+  color: var(--ivory);
+}
+/* 出目の札。色の縁と、面の種類の字（D6・D20）の両方（色だけに頼らない） */
 .dice-entry-dice {
+  grid-area: dice;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
   margin: 0;
-  padding: 0;
+  padding: var(--space-2) 0 0;
   list-style: none;
-  font-size: var(--font-size-sm);
 }
-.dice-entry-value,
-.dice-entry-total {
+.dice-entry-die {
+  display: block;
+  margin: 0;
+}
+.dice-entry-tile {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding-inline: var(--space-1);
+  border: 2px solid var(--dice-mark, var(--line-strong));
+  border-radius: var(--radius-sm);
+  background: var(--felt-950);
+  color: var(--ivory);
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
   font-variant-numeric: tabular-nums lining-nums;
 }
-/* 1 回の振りの中の集計（面ごとの 1 行）と、ゾロ目・全部最大・全部 1 の印（小さな字。色だけに頼らず文字で出す） */
+.dice-entry-kind {
+  position: absolute;
+  inset-block-start: calc(var(--space-2) * -1);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding-inline: var(--space-1);
+  background: var(--felt-900);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  color: var(--ivory-dim);
+  white-space: nowrap;
+}
+.dice-entry-die--hidden .dice-entry-tile {
+  border-style: dashed;
+  color: var(--ivory-dim);
+}
+/* 右の合計: 修正値（あれば）・「合計」の字・大きな数字 */
+.dice-entry-total {
+  grid-area: total;
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.dice-entry-mod {
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+.dice-entry-total-label {
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+.dice-entry-total-value,
+.dice-entry-unknown {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  color: var(--gold-bright);
+}
+.dice-entry-unknown {
+  grid-area: total;
+  margin: 0;
+  color: var(--ivory-dim);
+}
+/* 伏せて振った（他人の未公開）。点線の札と「？」と、字でも示す */
+.dice-entry-secret {
+  grid-area: more;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+/* 内訳（集計・色の名前つきの出目）。開いたときだけ見える */
+.dice-entry-more {
+  grid-area: more;
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+.dice-entry-more > summary {
+  /* 押せる大きさ（--tap-target）を満たす。字は左に寄せて縦は中央 */
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  cursor: pointer;
+}
+.dice-entry-breakdown {
+  margin: 0;
+}
+.dice-entry-value {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* 1 回の振りの中の集計（面ごとの 1 行）。小さな字で、色だけに頼らず文字で出す */
 .dice-entry-stats {
   margin: 0;
   padding: 0;
@@ -146,21 +326,21 @@
   font-size: var(--font-size-xs);
   color: var(--ivory-dim);
 }
+/* ゾロ目・全部最大・全部 1・伏せ中の印。細い枠の小さな印 */
 .dice-entry-mark {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  color: var(--ivory-dim);
+  color: var(--gold-bright);
+}
+.dice-reveal {
+  grid-area: reveal;
 }
 
-/* ログの行の色の印（項ごと）。色は 6 色のトークンを読み、色の名前（文字）は残す（色だけに頼らない） */
-.dice-entry-die::before {
-  content: '';
-  display: inline-block;
-  inline-size: var(--space-2);
-  block-size: var(--space-2);
-  margin-inline-end: var(--space-1);
-  border-radius: var(--radius-full);
-  background-color: var(--dice-mark);
-}
+/* 出目の札の縁の色。色は 6 色のトークンを読み、色の名前（字）は札の読み上げの名前と内訳に残す */
 .dice-entry-die[data-color='ruby'] {
   --dice-mark: var(--dice-ruby);
 }
@@ -181,17 +361,20 @@
 }
 
 /* ── ログのスクロールと公開の操作 ─────────────────────────────── */
-/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。どの幅でも入力と盤の下（広い幅は全幅の下の段）に置くので、
-   領域の高さは画面の 7 割まで（広い幅も同じ。入力と盤の位置と大きさはログの件数に依らない・`index.css`）。
+/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。脇では残りの高さを取り、シートの中では画面の 6 割まで。
    `position: relative` は、各行の `offsetTop` を領域の中身の上端から測るため（錨の計算の基準）。
    ブラウザのスクロールの錨は切る（Safari は持たないので、`result/log-scroll.ts` の錨に 1 本化して挙動を揃える） */
 .dice-log-scroll {
   position: relative;
+  flex: 1 1 auto;
   min-block-size: 0;
-  max-block-size: 70dvh;
   overflow-y: auto;
   overflow-anchor: none;
   scrollbar-gutter: stable;
+}
+.dice-log-sheet .dice-log-scroll {
+  flex: 0 1 auto;
+  max-block-size: 60dvh;
 }
 /* 「みんなに見せる」は行の左端に寄せる（行は格子で、子は既定で横いっぱいに伸びる） */
 .dice-reveal {
@@ -206,19 +389,50 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-
-/* ── 出力（Markdown でコピー・CSV で保存）──────────────────────── */
-/* 見出しの行（`.ui-section-head`）の中に置く。外側の箱は作らず（`display: contents`）、ボタン・知らせ・選べる欄を見出しの行の直接の子として並べる。
-   外側の箱があると、見出しが「知らせの行」まで含む高い箱の中央に寄って、ボタンの行より下に落ちた（#763）。
-   ボタンは見出しと同じ行の中心で揃い、知らせと選べる欄は下の行へ全幅で落ちる。 */
-.dice-log-export {
-  display: contents;
+/* 象牙のシートの上に載るログの字は墨色 */
+.dice-log-sheet .dice-entry-head,
+.dice-log-sheet .dice-entry-expr,
+.dice-log-sheet .dice-entry-head strong,
+.dice-log-sheet .dice-entry-mod,
+.dice-log-sheet .dice-entry-total-label,
+.dice-log-sheet .dice-entry-more,
+.dice-log-sheet .dice-entry-stats,
+.dice-log-sheet .dice-entry-secret,
+.dice-log-sheet .dice-hint {
+  color: var(--coal);
 }
-/* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
-@media (width < 40rem) {
-  .dice-log-head > h2 {
-    flex: 1 1 100%;
-  }
+.dice-log-sheet .dice-entry {
+  border-color: var(--card-inline);
+}
+.dice-log-sheet .dice-entry-total-value {
+  color: var(--coal);
+}
+.dice-log-sheet .dice-entry-unknown {
+  color: var(--coal-soft);
+}
+/* 出目の札は卓の上と同じ暗い札のまま置く（6 色の縁が象牙の地では 3:1 に届かない色がある。縁は暗い札の地に対して 3:1 以上） */
+.dice-log-sheet .dice-entry-kind {
+  background: var(--ivory);
+  color: var(--coal-soft);
+}
+.dice-log-sheet .dice-entry-mark {
+  border-color: var(--gold-deep);
+  color: var(--coal);
+}
+
+/* ── 出力（持ち帰りに入れる・Markdown でコピー・CSV で保存）──────── */
+/* 一覧の下に置く。ボタンが並び、知らせと選べる欄は下の行へ全幅で落ちる */
+.dice-log-export {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--line);
+}
+.dice-log-sheet .dice-log-export {
+  border-color: var(--card-inline);
 }
 .dice-log-export-status {
   flex: 1 1 100%;
