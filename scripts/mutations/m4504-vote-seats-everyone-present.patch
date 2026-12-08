@@ -1,0 +1,23 @@
+# 変異 4504: vote-seats-everyone-present
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-broadcast.test.ts
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#
+# #573。在席を投票の道具の接続で見ず、名簿の全員を在席にする。ハブだけに居る人が「何人中」に数えられ、全員が入れたにならない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4504-*.patch
+# 復元: git apply -R scripts/mutations/m4504-*.patch
+diff --git a/apps/tasuki-sync/src/application/vote-broadcast.ts b/apps/tasuki-sync/src/application/vote-broadcast.ts
+--- a/apps/tasuki-sync/src/application/vote-broadcast.ts
++++ b/apps/tasuki-sync/src/application/vote-broadcast.ts
+@@ -30,7 +30,7 @@
+  * （ハブだけに居る人は数えない）。締め切り（`closePoll`）と投影（`toView`）の両方がこれを使う。
+  */
+ export function seatsOf(room: Room): SeatInput[] {
+-  return room.participants.map((p) => ({ id: p.id, name: p.displayName, present: isPresentIn(p, TOOL_VOTE) }));
++  return room.participants.map((p) => ({ id: p.id, name: p.displayName, present: true }));
+ }
+ 
+ export function makeVoteBroadcaster(deps: VoteBroadcasterDeps): VoteBroadcaster {

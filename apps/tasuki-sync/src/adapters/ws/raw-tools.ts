@@ -36,6 +36,7 @@ import type { DiceOwnFrame, DiceServerMsg } from "../../ports/dice-server-msg.js
 import type { RouletteOwnFrame, RouletteServerMsg } from "../../ports/roulette-server-msg.js";
 import type { TopicOwnFrame, TopicServerMsg } from "../../ports/topic-server-msg.js";
 import type { TrackOwnFrame, TrackServerMsg } from "../../ports/track-server-msg.js";
+import type { VoteOwnFrame, VoteServerMsg } from "../../ports/vote-server-msg.js";
 
 /**
  * 型だけの断言に使う: `T` が `never` でなければ（余計なものが残っていれば）型検査が落ちる。
@@ -70,6 +71,7 @@ export interface RawToolFrames {
   checkin: { own: CheckinOwnFrame; out: CheckinServerMsg };
   track: { own: TrackOwnFrame; out: TrackServerMsg };
   dice: { own: DiceOwnFrame; out: DiceServerMsg };
+  vote: { own: VoteOwnFrame; out: VoteServerMsg };
   amida: { own: AmidaOwnFrame; out: AmidaServerMsg };
 }
 
@@ -83,6 +85,7 @@ export type NoExtraRawToolFrames = AssertNever<Exclude<keyof RawToolFrames, RawT
  * 全員へ同じものを送る口（`broadcast`）を持つか。**型と実行時の形（`WsAdapter#to`）の両方がこの 1 つの値から導かれる。**
  * チェックインは受け手ごとに中身が違う（匿名を送らないことで守る）ので、全員へ同じものを送る口は**作らない**（#406）。
  * ダイスも同じ（伏せた出目は本人以外へ送らない）ので作らない（#725）。
+ * 投票も同じ（締め切る前の他人の票は本人以外へ送らない）ので作らない（#573）。
  * あみだくじも作らない（伏せた行き先は開く前は送らない。いまの投影は受け手で変わらないが、受け手ごとに送る形に揃える・#735）。
  * 鍵の過不足は `satisfies Record<RawToolId, boolean>` が両向きに落とす（リテラルへの余剰検査を含む）。
  */
@@ -94,6 +97,7 @@ export const RAW_BROADCAST = {
   checkin: false,
   track: true,
   dice: false,
+  vote: false,
   amida: false,
 } as const satisfies Record<RawToolId, boolean>;
 

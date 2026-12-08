@@ -1,0 +1,24 @@
+# 変異 4553: amida-elapsed-unclamped
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/projection.test.ts
+#   - packages/amida-core/tests/projection-invariant.test.ts
+#
+# #735 投影の elapsedMs を durationMs で頭打ちにしない（演出が終わった後も経過が伸び続ける）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4553-*.patch
+# 復元: git apply -R scripts/mutations/m4553-*.patch
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+index b27326ca..469e9ecf 100644
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -46,7 +46,7 @@ function resultOf(reveal: RevealResult, nowMs: number): ResultView {
+     owners: [...reveal.owners],
+     drawnOwners: [...reveal.drawnOwners],
+     durationMs: reveal.durationMs,
+-    elapsedMs: Math.min(reveal.durationMs, Math.max(0, Math.floor(nowMs - reveal.revealedAt))),
++    elapsedMs: Math.max(0, Math.floor(nowMs - reveal.revealedAt)),
+   };
+ }
+ 

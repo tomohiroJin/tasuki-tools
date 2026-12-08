@@ -26,6 +26,8 @@ import {
 } from "./session-view.js";
 import { RosterPanel } from "./components/RosterPanel.js";
 import { EndSessionZone } from "./components/EndSessionZone.js";
+import { ViewOptions } from "./components/ViewOptions.js";
+import { MiniView, MiniViewButton, useTimerMiniWindow } from "./components/MiniView.js";
 import { SelfDriverToggle } from "./components/SelfDriverToggle.js";
 import { SwitchAlert } from "./components/SwitchAlert.js";
 import { BreakOverlay } from "./components/BreakOverlay.js";
@@ -202,6 +204,8 @@ export function Session({
   // 強い交代通知（§9.1 assertiveSwitch）はカスタムフックに集約。reduced-motion は
   // SwitchAlert の描画にのみ使う（アニメ抑制）。
   const reducedMotion = usePrefersReducedMotion();
+  // ミニ表示の窓（#736）。タブの外のこの階層で持つ（選ばれていないタブの中身は外れるので、タブの中で持つとタブを替えただけで閉じる）
+  const mini = useTimerMiniWindow();
   // 個人通知設定をライブ購読する。NotifySettings での保存（同一タブ）と別タブの
   // storage 変更の両方で即時反映され、セッション中の ON/OFF・音変更が次の交代に効く。
   const notifyPrefs = useNotifyPreferences();
@@ -434,6 +438,11 @@ export function Session({
         {!restartOk && <p id="extension-restart-hint" className="session-config-hint">{EXTENSION_TEXT.restartDisabled}</p>}
       </Card>
 
+      {/* 見せ方（映す画面・ミニ表示・#736）。計器の後、終える区画の前。ここに置くのはボタンだけで、窓はタブの外（下）で描く */}
+      <ViewOptions roomCode={room.code}>
+        <MiniViewButton mini={mini} />
+      </ViewOptions>
+
       {/* 終了系3操作の隔離ゾーン（完成/中断/リセット・確認つき・FR-018/019/044）。
           誰にでも提示する（FR-081・#95 S3）。 */}
       <Card>
@@ -581,6 +590,9 @@ export function Session({
               : undefined
           }
         />
+      )}
+      {mini.container !== null && (
+        <MiniView container={mini.container} room={room} clockOffset={clockOffset} onPause={onPause} onResume={onResume} />
       )}
       {switchAlertName && (
         <SwitchAlert

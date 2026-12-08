@@ -21,6 +21,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   - 現ドライバー不在時の次担当への自動繰上
   - 任意のルーム参加合言葉
   - ルームのお題の表示（読むだけ。完成記録にはそのときのお題のタイトルを残す）
+  - エディタの上に浮かべるミニ表示（対応ブラウザだけ。押せるのは一時停止・再開）と、会議室の画面に出す読むだけの映す画面（#736）
 - 概要: [`docs/timer/README.md`](docs/timer/README.md)
 - アーキテクチャ: [`docs/timer/ARCHITECTURE.md`](docs/timer/ARCHITECTURE.md)
 - 設計判断（ADR）: [`docs/timer/adr/`](docs/timer/adr/)
@@ -135,15 +136,30 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   - [`apps/tasuki-sync`](apps/tasuki-sync/) — リアルタイム同期サーバー（共用。`?tool=dice`。出目は同期サーバーが決める）
 - 設計判断: [`docs/adr/0039`](docs/adr/0039-dice.md)・設計正本 [`docs/superpowers/specs/2026-12-04-dice-design.md`](docs/superpowers/specs/2026-12-04-dice-design.md)
 
-### 10. あみだくじ（Amida）
+### 10. 投票（Quick Vote）
+
+会の途中でその場で問いを立て、ルームの全員が票を入れて、締め切ったら全員に同じ結果を出すツール。玄関の 8 枚目の札から開く。**未公開**（配布の手順は [`deploy/vote/NOTES.md`](deploy/vote/NOTES.md)・[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573)）。
+
+- **構成**
+  - [`packages/vote-core`](packages/vote-core/) — ドメインロジック（投票の遷移・受け手ごとの投影・結果の Markdown・境界のスキーマ）
+  - [`apps/vote-web`](apps/vote-web/) — フロントエンド（React + Vite・`base=/vote/`・dev は :5182）
+  - [`apps/tasuki-sync`](apps/tasuki-sync/) — リアルタイム同期サーバー（共用。`?tool=vote`。受け手ごとに写しを作って送る）
+- **特徴**
+  - 型は単一選択と複数選択の 2 つ。選択肢は始める人が 2〜10 個書く。締め切るまで何度でも入れ直せる
+  - **締め切るまで、他人の票の中身はサーバーが送らない**。途中に見えるのは、誰が入れ終えたかと何人中何人かだけ
+  - 記名か匿名かは始めるときに選ぶ（既定は匿名）。**匿名の結果には名前を載せない**。締め切った結果は凍結する
+  - 投票は保存しない（揮発インメモリ。端末にも残さない）。結果は Markdown でコピーでき、持ち帰りの箱にも入れられる
+- 設計判断: [`docs/adr/0041`](docs/adr/0041-vote.md)・設計正本 [`docs/superpowers/specs/2026-12-07-vote-design.md`](docs/superpowers/specs/2026-12-07-vote-design.md)
+
+### 11. あみだくじ（Amida）
 
 スプリントのイベントの進行役や係のように、**「人の並び × 行き先の並び」を一度に割り振る**あみだくじの道具。ルームの参加者が自分の手元で縦線を選び、全員が選び終わると、たどる様子と結果を全員が同時に見る。行き先を伏せて始めると、開くまで行き先の名前はどの端末にも届かない。結果は手直しの印つきで Markdown・CSV に持ち出せる。玄関の札の「決める」の区画から開く。**未公開**（配布の手順は [`deploy/amida/NOTES.md`](deploy/amida/NOTES.md)・[#735](https://github.com/tomohiroJin/tasuki-tools/issues/735)）。
 
 - **構成**
   - [`packages/amida-core`](packages/amida-core/) — ドメインロジック（縦線の枠・並べ替えと横線の組み立て・たどる・手直し・受け手ごとの投影・境界のスキーマ）
-  - [`apps/amida-web`](apps/amida-web/) — フロントエンド（React + Vite・`base=/amida/`・dev は :5182）
+  - [`apps/amida-web`](apps/amida-web/) — フロントエンド（React + Vite・`base=/amida/`・dev は :5183）
   - [`apps/tasuki-sync`](apps/tasuki-sync/) — リアルタイム同期サーバー（共用。`?tool=amida`。並べ替えと横線は同期サーバーが開く時に引く）
-- 設計判断: [`docs/adr/0041`](docs/adr/0041-amida.md)・設計正本 [`docs/superpowers/specs/2026-12-07-amida-design.md`](docs/superpowers/specs/2026-12-07-amida-design.md)
+- 設計判断: [`docs/adr/0042`](docs/adr/0042-amida.md)・設計正本 [`docs/superpowers/specs/2026-12-07-amida-design.md`](docs/superpowers/specs/2026-12-07-amida-design.md)
 
 ## 🔗 ライブデモ
 
@@ -190,9 +206,9 @@ pnpm test    # 全パッケージのテストを実行する
 **起動したら <http://localhost:5175/> を開いてください。** `pnpm dev` は玄関・各ツールの画面と同期サーバーの
 プロセスをまとめて立ち上げ、ログには複数のポートが並びますが、**入口はこの 1 つだけ**です（本番と同じ形）。
 
-> ⚠ **ツールの dev サーバー（:5173 / :5174 / :5176 / :5177 / :5178 / :5179 / :5180 / :5181 / :5182）を直接開かないでください。**
+> ⚠ **ツールの dev サーバー（:5173 / :5174 / :5176 / :5177 / :5178 / :5179 / :5180 / :5181 / :5182 / :5183）を直接開かないでください。**
 > #95 S5c で入口を玄関 1 つに畳んだため、ルームコードを伴わずに開くと玄関（`/`）へ
-> 送り返されます。:5173 / :5174 / :5176 / :5177 / :5178 / :5179 / :5180 / :5181 / :5182 では `/` がそのツール自身なので、Vite の base
+> 送り返されます。:5173 / :5174 / :5176 / :5177 / :5178 / :5179 / :5180 / :5181 / :5182 / :5183 では `/` がそのツール自身なので、Vite の base
 > リダイレクトと噛み合って**ページの再読み込みが止まらなくなります**。
 
 起動・個別プロセスの内訳・検査コマンドの詳しい手順は

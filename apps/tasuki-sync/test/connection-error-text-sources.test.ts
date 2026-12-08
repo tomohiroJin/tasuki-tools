@@ -22,6 +22,7 @@ import { agendaErrorMessageFor } from "@tasuki/agenda-core";
 import { checkinErrorMessageFor } from "@tasuki/checkin-core";
 import { trackErrorMessageFor } from "@tasuki/track-core";
 import { diceErrorMessageFor } from "@tasuki/dice-core";
+import { voteErrorMessageFor } from "@tasuki/vote-core";
 import { amidaErrorMessageFor } from "@tasuki/amida-core";
 import { rouletteErrorMessageFor } from "@tasuki/roulette-core";
 import { errorMessageFor } from "@tasuki/timer-core";
@@ -44,7 +45,7 @@ const CANONICALS = [
 
 describe("core の写しが正本と一致する", () => {
   for (const code of CODES) {
-    it(`Given 接続層のコード ${code} / When core の表から文を引く / Then topic-core・roulette-core・agenda-core・checkin-core・track-core・dice-core・amida-core とも正本と同じ文`, () => {
+    it(`Given 接続層のコード ${code} / When core の表から文を引く / Then topic-core・roulette-core・agenda-core・checkin-core・track-core・dice-core・vote-core・amida-core とも正本と同じ文`, () => {
       // Given
       const canonical = CONNECTION_ERROR_TEXT[code];
       // When
@@ -54,6 +55,7 @@ describe("core の写しが正本と一致する", () => {
       const fromCheckin = checkinErrorMessageFor(code);
       const fromTrack = trackErrorMessageFor(code);
       const fromDice = diceErrorMessageFor(code);
+      const fromVote = voteErrorMessageFor(code);
       const fromAmida = amidaErrorMessageFor(code);
       // Then
       expect(fromTopic).toBe(canonical);
@@ -62,6 +64,7 @@ describe("core の写しが正本と一致する", () => {
       expect(fromCheckin).toBe(canonical);
       expect(fromTrack).toBe(canonical);
       expect(fromDice).toBe(canonical);
+      expect(fromVote).toBe(canonical);
       expect(fromAmida).toBe(canonical);
     });
   }
@@ -70,7 +73,7 @@ describe("core の写しが正本と一致する", () => {
     // Given
     const code = "NOT_IN_ROOM";
     // When
-    const texts = [topicErrorMessageFor(code), rouletteErrorMessageFor(code), agendaErrorMessageFor(code), checkinErrorMessageFor(code), trackErrorMessageFor(code), diceErrorMessageFor(code), amidaErrorMessageFor(code), errorMessageFor(code)];
+    const texts = [topicErrorMessageFor(code), rouletteErrorMessageFor(code), agendaErrorMessageFor(code), checkinErrorMessageFor(code), trackErrorMessageFor(code), diceErrorMessageFor(code), voteErrorMessageFor(code), amidaErrorMessageFor(code), errorMessageFor(code)];
     // Then
     expect(new Set(texts).size).toBe(1);
   });

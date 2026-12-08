@@ -16,6 +16,7 @@ import { Summary } from "./ui/Summary.js";
 import { SessionLost } from "./ui/SessionLost.js";
 import { History } from "./ui/History.js";
 import { Loading } from "./ui/Loading.js";
+import { Display } from "./ui/Display.js";
 import { RoomHeader } from "@tasuki/invite-ui";
 import { RoomCallNotice } from "@tasuki/web-kit/room";
 import { ROOM_HEADING, roomChoiceHref } from "./ui/room-heading.js";
@@ -101,6 +102,24 @@ export default function App() {
   const compactHeader = mode === "session" || mode === "celebration";
   const bandRef = useRef<HTMLDivElement>(null);
   useTopBandHeight(bandRef, onBreak);
+
+  // 映す画面（#736）。読むだけの画面なので、上端の帯・見出し（戻る・招待）・呼びかけの知らせ・セッション画面
+  // （音・通知のフックを持つ）を描かず、操作の関数を渡さない。入り方はルームの画面と同じ（同期フックの入口）
+  if (entry.kind === "display") {
+    return (
+      <Stage page="wide">
+        <Display
+          code={entry.code}
+          needsJoin={sync.needsJoin}
+          mode={mode}
+          room={room}
+          sessionLost={sessionLost}
+          connectionStatus={connectionStatus}
+          clockOffset={sync.clockOffset}
+        />
+      </Stage>
+    );
+  }
 
   /** セッション/ロビーはダークステージ固定。Summary は通常テーマ。 */
   const renderBody = () => {

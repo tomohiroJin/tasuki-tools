@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index 0b17397..cc243d1 100644
+--- a/apps/timer-web/src/ui/components/MiniView.tsx
++++ b/apps/timer-web/src/ui/components/MiniView.tsx
+@@ -49,7 +49,6 @@ export function useTimerMiniWindow(): MiniWindow {
+ 
+ /** 見せ方の区画に置く「ミニ表示で出す／閉じる」。非対応のブラウザでは何も描かない。窓の中身は `MiniView` をタブの外で描く。 */
+ export function MiniViewButton({ mini }: { readonly mini: MiniWindow }) {
+-  if (!mini.supported) return null;
+   const open = mini.container !== null;
+   return (
+     <button type="button" className="ui-button ui-button--secondary" onClick={() => (open ? mini.close() : void mini.open())}>

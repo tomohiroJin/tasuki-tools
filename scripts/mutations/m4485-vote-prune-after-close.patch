@@ -1,0 +1,23 @@
+# 変異 4485: vote-prune-after-close
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/vote.test.ts
+#   - packages/vote-core/tests/projection-invariant.test.ts
+#
+# #573 prune が締め切った後も去った人の票を落とす（凍結を外す）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4485-*.patch
+# 復元: git apply -R scripts/mutations/m4485-*.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -111,7 +111,7 @@
+  */
+ export function prune(s: VoteState, knownIds: ReadonlySet<string>): VoteState {
+   const poll = s.poll;
+-  if (poll === null || poll.status !== "open") return s;
++  if (poll === null) return s;
+   const kept = [...poll.ballots].filter(([id]) => knownIds.has(id));
+   if (kept.length === poll.ballots.size) return s;
+   return { ...s, poll: { ...poll, ballots: new Map(kept) } };

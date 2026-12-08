@@ -10,4 +10,4 @@ index 28bba62c..baca7548 100644
 +    recordsView: "history",
    },
    {
-     id: "amida",
+     // 8 枚目（#573）。投票は揮発で、端末にも残さないので recordsView を持たない（設計 §2・§3 の 7）。

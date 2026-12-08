@@ -1,0 +1,21 @@
+# 変異 4507: vote-destroy-keeps-state
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/destroy-room.test.ts
+#
+# #573。ルームの破棄で投票の状態を消さない。同じコードで作り直したルームに前の投票が残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4507-*.patch
+# 復元: git apply -R scripts/mutations/m4507-*.patch
+diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
+--- a/apps/tasuki-sync/src/application/destroy-room.ts
++++ b/apps/tasuki-sync/src/application/destroy-room.ts
+@@ -199,7 +199,6 @@
+     checkins.delete(roomCode);
+     tracks.remove(roomCode);
+     dices.delete(roomCode);
+-    votes.delete(roomCode);
+     amidas.delete(roomCode);
+   };
+ }

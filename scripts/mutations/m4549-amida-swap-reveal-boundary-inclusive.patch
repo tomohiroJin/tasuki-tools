@@ -1,0 +1,23 @@
+# 変異 4549: amida-swap-reveal-boundary-inclusive
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #735 swap の「演出の途中」の境界で、ちょうど durationMs が経った時刻も途中に数える（`<` を `<=`）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4549-*.patch
+# 復元: git apply -R scripts/mutations/m4549-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index be52565e..853b1334 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -218,7 +218,7 @@ export function swap(s: AmidaState, a: number, b: number, nowMs: number): AmidaR
+   const round = s.round;
+   if (round === null) return fail("AMIDA_NO_ROUND");
+   if (round.phase !== "revealed") return fail("AMIDA_NOT_REVEALED");
+-  if (nowMs - round.reveal.revealedAt < round.reveal.durationMs) return fail("AMIDA_STILL_REVEALING");
++  if (nowMs - round.reveal.revealedAt <= round.reveal.durationMs) return fail("AMIDA_STILL_REVEALING");
+   const length = round.reveal.owners.length;
+   if (!inRange(a, length) || !inRange(b, length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
+   if (a === b) return fail("AMIDA_SAME_SLOT");

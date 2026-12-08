@@ -136,6 +136,8 @@ export const DOMAIN_ERROR_TARGETS = [
   { file: "packages/track-core/src/errors.ts", type: "TrackError" },
   // dice-core（#725）。判別子 `code` だけを持つ
   { file: "packages/dice-core/src/errors.ts", type: "DiceError" },
+  // vote-core（#573）。判別子 `code` だけを持つ
+  { file: "packages/vote-core/src/errors.ts", type: "VoteError" },
   // amida-core（#735）。判別子 `code` だけを持つ
   { file: "packages/amida-core/src/errors.ts", type: "AmidaError" },
   // room-core（#364）。名簿を変える関数の失敗。判別子 `code` だけを持つ

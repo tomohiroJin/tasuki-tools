@@ -79,6 +79,7 @@ describe('玄関のみんなを呼ぶ（呼ぶ側）', () => {
       'Agenda Timer',
       'Check-in Cards',
       'Uchiwake',
+      'Quick Vote',
       'Amida',
       'Dice',
     ]);

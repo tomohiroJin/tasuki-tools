@@ -2,9 +2,9 @@ diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
 index 28bba62c..39e8895f 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
-@@ -105,16 +105,6 @@ export const TOOLS = [
-     mark: "bars",
-     recordsView: "saved",
+@@ -117,16 +117,6 @@ export const TOOLS = [
+     zone: "decide",
+     mark: "ballot",
    },
 -  {
 -    id: "amida",
@@ -17,5 +17,5 @@ index 28bba62c..39e8895f 100644
 -    mark: "ladder",
 -  },
  ] as const satisfies readonly ToolSpec[];
- 
+
  /**

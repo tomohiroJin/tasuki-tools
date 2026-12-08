@@ -1,0 +1,20 @@
+# 変異 4511: vote-assembly-drops-roster-hook
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/live-ws.vote.test.ts
+#
+# #573。組み立てが名簿の配信の口を繋がない。退出した人の票が次のコマンドまで残り、在席の一覧も配り直されない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4511-*.patch
+# 復元: git apply -R scripts/mutations/m4511-*.patch
+diff --git a/apps/tasuki-sync/src/assembly/vote.ts b/apps/tasuki-sync/src/assembly/vote.ts
+--- a/apps/tasuki-sync/src/assembly/vote.ts
++++ b/apps/tasuki-sync/src/assembly/vote.ts
+@@ -45,6 +45,5 @@
+   return {
+     layer,
+     destroy: { votes },
+-    onRosterBroadcast: (roomCode) => layer.rosterChanged(roomCode),
+   };
+ }

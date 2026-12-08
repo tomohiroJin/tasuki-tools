@@ -1,22 +1,23 @@
 # 変異 3196: track-mini-styles-not-copied
 #
 # 検出を期待するテスト:
-#   - apps/track-web/tests/use-mini-window.test.tsx
+#   - packages/web-kit/tests/use-mini-window.test.tsx
 #
 # #476 開いた小さな窓へ、元のページの見た目を写さない。D3。窓が素のまま（ボタンも文字も整わない）で出る。
+#
+# #736 で `packages/web-kit` へ移した（番号はそのまま）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3196-*.patch
 # 復元: git apply -R scripts/mutations/m3196-*.patch
-diff --git a/apps/track-web/src/hooks/use-mini-window.ts b/apps/track-web/src/hooks/use-mini-window.ts
-index 340bbe5c..fd7ff385 100644
---- a/apps/track-web/src/hooks/use-mini-window.ts
-+++ b/apps/track-web/src/hooks/use-mini-window.ts
-@@ -59,7 +59,6 @@ export function useMiniWindow(): MiniWindow {
+diff --git a/packages/web-kit/src/room/use-mini-window.ts b/packages/web-kit/src/room/use-mini-window.ts
+--- a/packages/web-kit/src/room/use-mini-window.ts
++++ b/packages/web-kit/src/room/use-mini-window.ts
+@@ -59,7 +59,6 @@ export function useMiniWindow({ rootClassName }: MiniWindowOptions): MiniWindow {
          win.close();
          return;
        }
 -      copyStylesInto(document, win.document);
        stopWatchRef.current = watchRootAttributes(document, win.document);
        const target = win.document.createElement('div');
-       target.className = 'track-mini-root';
+       target.className = rootClassName;

@@ -35,6 +35,7 @@ import type { AgendaStore } from "../ports/agenda-store.js";
 import type { CheckinStore } from "../ports/checkin-store.js";
 import type { TrackStore } from "../ports/track-store.js";
 import type { DiceStore } from "../ports/dice-store.js";
+import type { VoteStore } from "../ports/vote-store.js";
 import type { AmidaStore } from "../ports/amida-store.js";
 import type { AgendaDeadlines } from "./agenda-deadlines.js";
 
@@ -112,7 +113,13 @@ export interface RoomDestroyerDeps {
    */
   dices: Pick<DiceStore, "delete">;
   /**
-   * あみだくじの状態の実体（#735）。**名簿と対で消す**（`dices` と同じ規律）。
+   * 投票の状態の実体（#573）。**名簿と対で消す**（`dices` と同じ規律）。
+   *
+   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
+   */
+  votes: Pick<VoteStore, "delete">;
+  /**
+   * あみだくじの状態の実体（#735）。**名簿と対で消す**（`votes` と同じ規律）。
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
@@ -161,6 +168,7 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
     tracks,
     trackAutoStop,
     dices,
+    votes,
     amidas,
     roomCalls,
     takeaways,
@@ -191,6 +199,7 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
     checkins.delete(roomCode);
     tracks.remove(roomCode);
     dices.delete(roomCode);
+    votes.delete(roomCode);
     amidas.delete(roomCode);
   };
 }

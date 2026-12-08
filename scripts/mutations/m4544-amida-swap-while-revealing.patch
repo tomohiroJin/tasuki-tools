@@ -1,0 +1,22 @@
+# 変異 4544: amida-swap-while-revealing
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #735 swap で、たどる演出の途中なら AMIDA_STILL_REVEALING で拒む確認を外す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4544-*.patch
+# 復元: git apply -R scripts/mutations/m4544-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index be52565e..64afc64b 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -218,7 +218,6 @@ export function swap(s: AmidaState, a: number, b: number, nowMs: number): AmidaR
+   const round = s.round;
+   if (round === null) return fail("AMIDA_NO_ROUND");
+   if (round.phase !== "revealed") return fail("AMIDA_NOT_REVEALED");
+-  if (nowMs - round.reveal.revealedAt < round.reveal.durationMs) return fail("AMIDA_STILL_REVEALING");
+   const length = round.reveal.owners.length;
+   if (!inRange(a, length) || !inRange(b, length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
+   if (a === b) return fail("AMIDA_SAME_SLOT");

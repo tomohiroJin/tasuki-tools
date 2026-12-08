@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/entry.ts b/apps/timer-web/src/ui/entry.ts
+index 38d8cbc..18ab4d8 100644
+--- a/apps/timer-web/src/ui/entry.ts
++++ b/apps/timer-web/src/ui/entry.ts
+@@ -50,7 +50,7 @@ export function displayHref(code: string): string {
+  * （うちわけの `showsSiteFooter` と同じ理由。CSS で隠すだけだと、リンクが DOM に残る）。
+  */
+ export function showsSiteFooter(entry: Entry): boolean {
+-  return entry.kind !== "display";
++  return entry.kind !== "display" || true;
+ }
+ 
+ /**

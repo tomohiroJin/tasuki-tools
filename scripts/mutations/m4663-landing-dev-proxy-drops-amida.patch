@@ -2,11 +2,11 @@ diff --git a/apps/landing/vite.config.ts b/apps/landing/vite.config.ts
 index 6484d923..64b2a2ed 100644
 --- a/apps/landing/vite.config.ts
 +++ b/apps/landing/vite.config.ts
-@@ -41,7 +41,6 @@ export default defineConfig({
-       '/checkin': { target: 'http://127.0.0.1:5179', changeOrigin: true, ws: true },
+@@ -42,7 +42,6 @@ export default defineConfig({
        '/track': { target: 'http://127.0.0.1:5180', changeOrigin: true, ws: true },
        '/dice': { target: 'http://127.0.0.1:5181', changeOrigin: true, ws: true },
--      '/amida': { target: 'http://127.0.0.1:5182', changeOrigin: true, ws: true },
+       '/vote': { target: 'http://127.0.0.1:5182', changeOrigin: true, ws: true },
+-      '/amida': { target: 'http://127.0.0.1:5183', changeOrigin: true, ws: true },
      },
    },
  });

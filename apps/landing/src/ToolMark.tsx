@@ -5,10 +5,24 @@
  * （札の上では線の太さが世界観に直結する）。
  */
 interface Props {
-  readonly kind: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ladder";
+  readonly kind: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot" | "ladder";
 }
 
 export function ToolMark({ kind }: Props) {
+  if (kind === "ballot") {
+    // 投票箱（#573）。箱の上辺に口を開け、印を付けた票が口へ差し込まれている。
+    // 票の下端は箱の中へ消える（票の線を箱の上辺で止めずに口の中へ入れる）。線の太さは他の意匠と同じ 2.5。
+    return (
+      <svg viewBox="0 0 48 48" className="tool-mark" aria-hidden="true" focusable="false">
+        <g fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 26H10a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2V28a2 2 0 0 0-2-2h-6" />
+          <path d="M18 29V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v20" />
+          <path d="M20.5 17l2.5 2.5 4.5-5" />
+        </g>
+      </svg>
+    );
+  }
+
   if (kind === "ladder") {
     // あみだくじ。3 本の縦線と、段をずらした 3 本の横線（#735）。線の太さは他の意匠と同じ 2.5。
     return (

@@ -113,6 +113,8 @@ export const ALLOWED = {
   "packages/track-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
   // ダイスの文脈（#725）。製品コードは **@tasuki/* に依存しない**（他の文脈にも依存しない。試験だけが @tasuki/test-css を読む・決まり 5）。
   "packages/dice-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
+  // 投票の文脈（#573）。製品コードは **@tasuki/* に依存しない**（room-core を含む他の文脈にも依存しない。試験だけが @tasuki/test-css を読む・決まり 5）。
+  "packages/vote-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
   // あみだくじの文脈（#735）。製品コードは **@tasuki/* に依存しない**（他の文脈にも依存しない。試験だけが @tasuki/test-css を読む・決まり 5）。
   "packages/amida-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
   // 同期クライアントの接続部分（#95 S5a・D18）。**@tasuki/* に依存しない** ——
@@ -264,6 +266,19 @@ export const ALLOWED = {
     "@tasuki/ui",
     "@tasuki/web-kit",
   ],
+  // 投票（#573）。dice-web と同じ形（自分の core だけを使い、他のツールの core を知らない）。
+  "apps/vote-web": [
+    "@tasuki/dev-hub-redirect",
+    "@tasuki/invite-ui",
+    "@tasuki/protocol",
+    "@tasuki/room-core",
+    "@tasuki/sync-client",
+    "@tasuki/test-css",
+    "@tasuki/topic-core",
+    "@tasuki/ui",
+    "@tasuki/vote-core",
+    "@tasuki/web-kit",
+  ],
   // あみだくじ（#735）。dice-web と同じ形（自分の core だけを使い、他のツールの core を知らない）。
   "apps/amida-web": [
     "@tasuki/amida-core",
@@ -281,6 +296,7 @@ export const ALLOWED = {
   // poker-core が加わったのはそのため（統合前は poker-sync 側の依存）。
   // 進行タイマー（#429）の合成ルートが agenda-core を呼ぶ。チェックイン（#406）のハンドラと配信が checkin-core を呼ぶ。
   // うちわけ（#476）のハンドラ・配信・全員切断の停止が track-core を呼ぶ。ダイス（#725）のハンドラ・配信が dice-core を呼ぶ。
+  // 投票（#573）のハンドラ・配信が vote-core を呼ぶ。
   // あみだくじ（#735）のハンドラ・配信・組み立てが amida-core を呼ぶ。
   "apps/tasuki-sync": [
     "@tasuki/agenda-core",
@@ -295,8 +311,9 @@ export const ALLOWED = {
     "@tasuki/timer-core",
     "@tasuki/topic-core",
     "@tasuki/track-core",
+    "@tasuki/vote-core",
   ],
-  e2e: ["@tasuki/agenda-web", "@tasuki/amida-web", "@tasuki/checkin-web", "@tasuki/dice-web", "@tasuki/landing", "@tasuki/poker-web", "@tasuki/roulette-web", "@tasuki/timer-web", "@tasuki/topic-web", "@tasuki/track-web"],
+  e2e: ["@tasuki/agenda-web", "@tasuki/amida-web", "@tasuki/checkin-web", "@tasuki/dice-web", "@tasuki/landing", "@tasuki/poker-web", "@tasuki/roulette-web", "@tasuki/timer-web", "@tasuki/topic-web", "@tasuki/track-web", "@tasuki/vote-web"],
 };
 
 /**

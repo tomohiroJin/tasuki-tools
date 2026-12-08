@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
 
 /**
  * `/amida/` は #735 で足した（あみだくじ。`deploy/amida`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
+ * `/vote/` は #573 で足した（投票。`deploy/vote`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/dice/` は #725 で足した（ダイス。`deploy/dice`）。`/track/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/track/` は #476 で足した（うちわけ。`deploy/track`）。`/checkin/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/checkin/` は #406 で足した（Check-in Cards。`deploy/checkin`）。`/agenda/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
@@ -16,7 +17,7 @@ import { expect, test } from '@playwright/test';
  * `/topic/` は #91 PR 3 で足した。**本番にお題ツール（`deploy/topic`）が入った後の `pnpm e2e:prod` が見る前提**で、
  * 配布の前の本番に当てると 404 ではなく包括フォールバック（玄関）の 200 が返り、資材の接頭辞の検査で落ちる。
  */
-const PAGES = ['/', '/timer/', '/poker/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/amida/'] as const;
+const PAGES = ['/', '/timer/', '/poker/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/'] as const;
 
 test.describe('@smoke 各系統が並存する', () => {
   for (const pagePath of PAGES) {
@@ -53,6 +54,7 @@ const ASSET_PREFIXES: Readonly<Record<string, string>> = {
   '/checkin/': '/checkin/assets/',
   '/track/': '/track/assets/',
   '/dice/': '/dice/assets/',
+  '/vote/': '/vote/assets/',
   '/amida/': '/amida/assets/',
 };
 
@@ -110,6 +112,7 @@ test.describe('@smoke 末尾スラッシュの救済', () => {
     ['/checkin', '/checkin/'],
     ['/track', '/track/'],
     ['/dice', '/dice/'],
+    ['/vote', '/vote/'],
     ['/amida', '/amida/'],
   ] as const) {
     test(`Given ${from} / When GET する / Then 301 で ${to} へ送られる`, async ({ request }) => {

@@ -22,8 +22,8 @@ describe('玄関の dev の転送', () => {
     },
   );
 
-  it('Given 道具の一覧 / When 数える / Then 札と札に載せない道具を合わせて 9 つ（列挙が空振りしても緑にしない）', () => {
-    expect([...TOOLS, ...OFF_HAND_TOOLS]).toHaveLength(9);
+  it('Given 道具の一覧 / When 数える / Then 札と札に載せない道具を合わせて 10 個（列挙が空振りしても緑にしない）', () => {
+    expect([...TOOLS, ...OFF_HAND_TOOLS]).toHaveLength(10);
   });
 
   it('Given 転送の鍵の形 / When 無い鍵（/nope）を当てる / Then 合わない（判定が恒に真でない対照）', () => {

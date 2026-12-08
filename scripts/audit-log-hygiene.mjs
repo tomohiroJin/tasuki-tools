@@ -67,6 +67,8 @@ export const SCANNED_PACKAGES = [
   "apps/track-web",
   // #725 で新設（ダイス）。
   "apps/dice-web",
+  // #573 で新設（投票）。
+  "apps/vote-web",
   // #735 で新設（あみだくじ）。
   "apps/amida-web",
   "packages/dev-hub-redirect",
@@ -79,6 +81,8 @@ export const SCANNED_PACKAGES = [
   "packages/track-core",
   // ダイスの文脈（#725）。
   "packages/dice-core",
+  // 投票の文脈（#573）。
+  "packages/vote-core",
   // あみだくじの文脈（#735）。
   "packages/amida-core",
   "packages/protocol",

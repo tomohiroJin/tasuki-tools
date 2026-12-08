@@ -154,9 +154,22 @@ timer の `?view=history`（端末の完成記録を見る画面）は `?room=` 
 - **道具の画面からは新しいタブで開く。** 同じタブで離れると道具の接続が切れて在席が消える（timer は不在の猶予の後に順番を飛ばす）。玄関からは同じタブで開く
 - **拠り所**: 設計 [`docs/superpowers/specs/2026-12-07-site-pages-design.md`](../superpowers/specs/2026-12-07-site-pages-design.md) §2.1・§2.6
 
+## 追記（2026-12-07・#573） — 投票の公開パスと接続の種類を足し、玄関の 8 枚目の札に並べる（Accepted）
+
+> この追記は [`docs/adr/0041`](./0041-vote.md) と一緒に、利用者が採択した（Accepted・2026-12-08）。
+
+[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573) で、投票（Quick Vote）の公開パス `/vote/`（`apps/vote-web`・base `/vote/`）と接続の種類 `?tool=vote` を足す。
+決定 2 の URL の体系（道具ごとの `/<道具>/`・同期は `/ws` の 1 本・道具はクエリ `?tool=` で宣言する）にそのまま従い、決定 1〜4 は覆さない。
+
+- **玄関の札の一覧（`apps/landing/src/tools.ts` の `TOOLS`）の 8 枚目（末尾）に並べる。** 投票は会の中で「決める」役目を持つので、ダイスと違い札にする（設計 §3 の 1）。
+  札の名前は Quick Vote、一語は「投票」。在席の表示の名前と「全員を同じ道具へ呼ぶ」の行き先（`packages/web-kit/src/room/tool-destinations.ts`）にも入る
+- **端末の記録を見る画面（`?view=`）は持たない。** 投票は揮発で、端末にも残さないので、玄関の「記録を見る」に道は出ない
+- 決定 1 の「ルームコードを伴わずに道具の URL が開かれた場合は LP へ送る」は、投票にもそのまま当てはまる
+- dev では、玄関の dev サーバーが `/vote` を `5182` へ転送する（`apps/landing/vite.config.ts`）。本番の断片は `deploy/vote/caddy/87-vote.conf`（新しい断片なので、置き忘れると `/vote/` は玄関に吸われる）
+
 ## 追記（2026-12-07・#735） — あみだくじの公開パスと接続の種類を足し、玄関の札の「決める」に並べる（Proposed）
 
-> この追記は [`docs/adr/0041`](./0041-amida.md) と一緒に採択を待つ（Proposed）。
+> この追記は [`docs/adr/0042`](./0042-amida.md) と一緒に採択を待つ（Proposed）。
 
 [#735](https://github.com/tomohiroJin/tasuki-tools/issues/735) で、あみだくじの公開パス `/amida/`（`apps/amida-web`・base `/amida/`）と接続の種類 `?tool=amida` を足す。
 決定 2 の URL の体系（道具ごとの `/<道具>/`・同期は `/ws` の 1 本・道具はクエリ `?tool=` で宣言する）にそのまま従い、決定 1〜4 は覆さない。
@@ -164,4 +177,4 @@ timer の `?view=history`（端末の完成記録を見る画面）は `?room=` 
 - **玄関の札の一覧（`apps/landing/src/tools.ts` の `TOOLS`）に入れ、区画は「決める」に置く**（設計 §5）。あみだは会の中で役目を持つ機能（当番を決める）で、ダイスと違い小道具ではない。
   札に載るので、玄関から戻す先の許可の一覧・在席の名前・「全員を同じ道具へ呼ぶ」の行き先にも入る。端末の記録を見る画面は持たない（「記録を見る」には出ない）
 - 決定 1 の「ルームコードを伴わずに道具の URL が開かれた場合は LP へ送る」は、あみだにもそのまま当てはまる
-- dev では、玄関の dev サーバーが `/amida` を `5182` へ転送する（`apps/landing/vite.config.ts`）。本番の断片は `deploy/amida/caddy/87-amida.conf`（新しい断片なので、置き忘れると `/amida/` は玄関に吸われる）
+- dev では、玄関の dev サーバーが `/amida` を `5183` へ転送する（`apps/landing/vite.config.ts`）。本番の断片は `deploy/amida/caddy/88-amida.conf`（新しい断片なので、置き忘れると `/amida/` は玄関に吸われる）

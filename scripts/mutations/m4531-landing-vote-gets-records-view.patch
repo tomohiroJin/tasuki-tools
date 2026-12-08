@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
+index eac4051..0f67101 100644
+--- a/apps/landing/src/tools.ts
++++ b/apps/landing/src/tools.ts
+@@ -116,6 +116,7 @@ export const TOOLS = [
+     href: "/vote/",
+     zone: "decide",
+     mark: "ballot",
++    recordsView: "history",
+   },
+   {
+     id: "amida",

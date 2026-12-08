@@ -18,7 +18,8 @@ import {
   RESERVED_4460_4479,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
-  RESERVED_4500_4699,
+  RESERVED_4480_4539,
+  RESERVED_4540_4699,
 } from "./reservations.mjs";
 
 const RESERVED_1780_1799 =
@@ -1279,12 +1280,28 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4380_4439 + " " + "#738 の直し。段落にリンクだけがあると行内のリンクと読まれず、当たりが 24px の高さになる（320px の E2E で測った値）。",
   },
   {
+    id: 4530,
+    label: "玄関の dev の転送で /vote をダイスのポート（5181）へ送る",
+    patch: "m4530-landing-vote-proxy-wrong-port.patch",
+    pkg: "apps/landing",
+    tests: ["tests/dev-proxy-wiring.test.ts"],
+    note: RESERVED_4480_4539 + " " + "#573。dev で投票の札を押すとダイスの画面が開く（2 つの道具が同じ dev サーバーへ行く）。",
+  },
+  {
+    id: 4531,
+    label: "投票の札に recordsView（history）を持たせる",
+    patch: "m4531-landing-vote-gets-records-view.patch",
+    pkg: "apps/landing",
+    tests: ["tests/tools.test.ts", "tests/history-link.test.tsx"],
+    note: RESERVED_4480_4539 + " " + "#573。端末に何も残さない投票に「記録を見る」の道が出て、押すと空の画面へ行く。",
+  },
+  {
     id: 4660,
     label: "玄関の札（TOOLS）から amida の札を消す",
     patch: "m4660-landing-amida-card-dropped.patch",
     pkg: "apps/landing",
     tests: ["tests/tools.test.ts", "tests/table-zones.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735。玄関の「決める」にあみだの札が出ず、戻す先の許可の一覧・在席の名前からも黙って消える。",
+    note: RESERVED_4540_4699 +" " + "#735。玄関の「決める」にあみだの札が出ず、戻す先の許可の一覧・在席の名前からも黙って消える。",
   },
   {
     id: 4661,
@@ -1292,7 +1309,7 @@ export const PKG_MUTATIONS = [
     patch: "m4661-landing-amida-in-start-zone.patch",
     pkg: "apps/landing",
     tests: ["tests/table-zones.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735。設計 §5（区画は「決める」）と違う区画に札が並ぶ。",
+    note: RESERVED_4540_4699 +" " + "#735。設計 §5（区画は「決める」）と違う区画に札が並ぶ。",
   },
   {
     id: 4662,
@@ -1300,7 +1317,7 @@ export const PKG_MUTATIONS = [
     patch: "m4662-landing-amida-href-no-slash.patch",
     pkg: "apps/landing",
     tests: ["tests/tools.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735。札が /amida?room=… を指し、配信（末尾の / を前提）と行き先の表の写しがずれる。",
+    note: RESERVED_4540_4699 +" " + "#735。札が /amida?room=… を指し、配信（末尾の / を前提）と行き先の表の写しがずれる。",
   },
   {
     id: 4663,
@@ -1308,7 +1325,7 @@ export const PKG_MUTATIONS = [
     patch: "m4663-landing-dev-proxy-drops-amida.patch",
     pkg: "apps/landing",
     tests: ["tests/dev-proxy.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735。dev で札を押しても玄関の index.html が 200 で返り、玄関が描き直されるだけになる（エラーにならない）。",
+    note: RESERVED_4540_4699 +" " + "#735。dev で札を押しても玄関の index.html が 200 で返り、玄関が描き直されるだけになる（エラーにならない）。",
   },
   {
     id: 4664,
@@ -1316,6 +1333,6 @@ export const PKG_MUTATIONS = [
     patch: "m4664-tool-guide-drops-amida.patch",
     pkg: "apps/landing",
     tests: ["tests/site/guide.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。使い方のページの Amida の節が、文の無いまま（または黙って）消える。",
+    note: RESERVED_4540_4699 +" " + "#735。使い方のページの Amida の節が、文の無いまま（または黙って）消える。",
   },
 ];

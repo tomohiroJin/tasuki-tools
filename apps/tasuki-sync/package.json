@@ -17,6 +17,7 @@
     "@tasuki/checkin-core": "workspace:*",
     "@tasuki/amida-core": "workspace:*",
     "@tasuki/dice-core": "workspace:*",
+    "@tasuki/vote-core": "workspace:*",
     "@tasuki/track-core": "workspace:*",
     "@tasuki/poker-core": "workspace:*",
     "@tasuki/protocol": "workspace:*",

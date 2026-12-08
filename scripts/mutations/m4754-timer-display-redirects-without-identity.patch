@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/sync/use-timer-entry.ts b/apps/timer-web/src/sync/use-timer-entry.ts
+index f1c7f27..4b723fa 100644
+--- a/apps/timer-web/src/sync/use-timer-entry.ts
++++ b/apps/timer-web/src/sync/use-timer-entry.ts
+@@ -45,7 +45,7 @@ export function useTimerEntry(
+     entryAppliedRef.current = true;
+     const entry = decideEntry(currentSearch());
+     // 映す画面は自動では玄関へ送らない（名乗った後に映す画面へは戻れない）。画面が案内を出す
+-    if (entry.kind === "display" && !shouldResumeOnLoad(loadResumeIdentity(entry.code), entry.code)) {
++    if (entry.kind === "display" && !shouldResumeOnLoad(loadResumeIdentity(entry.code), entry.code) && false) {
+       needsJoinRef.current(entry.code);
+       return;
+     }

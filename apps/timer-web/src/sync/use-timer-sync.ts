@@ -132,6 +132,12 @@ export interface TimerSync extends TimerActions {
 
   /** 引数をそのまま載せて送るだけの操作。 */
   commands: TimerCommands;
+  /**
+   * 映す画面（`?view=display`）を、同一性の無い端末で開いた（#736）。
+   * 玄関へは自動で送らないので、画面が「先にルームに入ってください」の案内とリンクを出す。
+   * ルームの画面の入口では立たない（今までどおり玄関へ送る）。
+   */
+  needsJoin: boolean;
 }
 
 /**
@@ -171,6 +177,8 @@ export function useTimerSync(banner: BannerController): TimerSync {
   const [topic, setTopic] = useState<Topic | null>(null);
   // 呼びかけの知らせ（#677）。`room.call` フレームで届く。setter だけなので `topic` と同じく handlersRef を挟まない
   const [roomCall, setRoomCall] = useState<RoomCall | null>(null);
+  // 映す画面を同一性の無い端末で開いた（#736）。入口の effect が 1 度だけ立てる
+  const [needsJoin, setNeedsJoin] = useState(false);
   // 持ち帰りに入れる口（#741）。`client` は state なので、送れるかは送る時点の接続で決める
   const sendIfOpen = useCallback((payload: Record<string, unknown>) => client?.sendIfOpen(payload) ?? false, [client]);
   const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand });
@@ -473,7 +481,7 @@ export function useTimerSync(banner: BannerController): TimerSync {
     // 送って、答えを待つ期限を測る（#292）。**ここが本来の入口である**。
     sendJoin(c, saved);
   };
-  useTimerEntry(resumeOnLoad);
+  useTimerEntry(resumeOnLoad, () => setNeedsJoin(true));
 
   useEffect(() => {
     return () => {
@@ -492,6 +500,7 @@ export function useTimerSync(banner: BannerController): TimerSync {
     connState,
     syncStale,
     joinTimedOut,
+    needsJoin,
     clockOffset: client?.clockOffset ?? 0,
     topic,
     roomCall,

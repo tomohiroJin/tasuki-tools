@@ -115,6 +115,7 @@ const TOOL_ENTRIES = [
   { name: 'agenda', path: '/agenda/', landmark: /サンプルから選ぶ/ },
   { name: 'checkin', path: '/checkin/', landmark: 'ランダム' },
   { name: 'track', path: '/track/', landmark: /^Markdown でコピー$/ },
+  { name: 'vote', path: '/vote/', landmark: /^始める$/ },
   // あみだくじ（#735）。用意の画面の「行き先を足す」（`apps/amida-web/src/copy.ts` の ADD_DESTINATION）
   { name: 'amida', path: '/amida/', landmark: /^行き先を足す$/ },
 ] as const;

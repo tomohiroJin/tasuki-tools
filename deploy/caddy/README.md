@@ -20,7 +20,8 @@ import で切り離す**。アプリを増やしてもホストの `Caddyfile` �
         ├── 70-checkin.conf          # deploy/checkin/caddy/（#406 の配布で設置。順序は deploy/checkin/NOTES.md）
         ├── 80-track.conf            # deploy/track/caddy/（#476 の配布で設置する。順序は deploy/track/NOTES.md）
         ├── 85-dice.conf             # deploy/dice/caddy/（#725 の配布で設置する。順序は deploy/dice/NOTES.md）
-        ├── 87-amida.conf            # deploy/amida/caddy/（#735 の配布で設置する。順序は deploy/amida/NOTES.md）
+        ├── 87-vote.conf             # deploy/vote/caddy/（#573 の配布で設置する。順序は deploy/vote/NOTES.md）
+        ├── 88-amida.conf            # deploy/amida/caddy/（#735 の配布で設置する。順序は deploy/amida/NOTES.md）
         └── 90-landing.conf          # deploy/landing/caddy/（包括フォールバック）
 ```
 

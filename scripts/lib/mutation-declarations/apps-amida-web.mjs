@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4500_4699 } from "./reservations.mjs";
+import { RESERVED_4540_4699 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -13,7 +13,7 @@ export const PKG_MUTATIONS = [
     patch: "m4600-amida-web-table-during-reveal.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。たどる演出の途中で結果が読め、演出の意味が無くなる。",
+    note: RESERVED_4540_4699 + " " + "#735。たどる演出の途中で結果が読め、演出の意味が無くなる。",
   },
   {
     id: 4601,
@@ -21,7 +21,7 @@ export const PKG_MUTATIONS = [
     patch: "m4601-amida-web-reduced-motion-still-reveals.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。動きを減らす設定の人が、演出の長さだけ結果を見られない。",
+    note: RESERVED_4540_4699 + " " + "#735。動きを減らす設定の人が、演出の長さだけ結果を見られない。",
   },
   {
     id: 4602,
@@ -29,7 +29,7 @@ export const PKG_MUTATIONS = [
     patch: "m4602-amida-web-adjusted-mark-hidden.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。誰かが入れ替えたことが字で見えず、色の分からない人には分からない。",
+    note: RESERVED_4540_4699 + " " + "#735。誰かが入れ替えたことが字で見えず、色の分からない人には分からない。",
   },
   {
     id: 4603,
@@ -37,7 +37,7 @@ export const PKG_MUTATIONS = [
     patch: "m4603-amida-web-export-during-reveal.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。演出の途中でコピー・保存・持ち帰りができ、結果が先に読める。",
+    note: RESERVED_4540_4699 + " " + "#735。演出の途中でコピー・保存・持ち帰りができ、結果が先に読める。",
   },
   {
     id: 4604,
@@ -45,7 +45,7 @@ export const PKG_MUTATIONS = [
     patch: "m4604-amida-web-non-member-can-pick.patch",
     pkg: "apps/amida-web",
     tests: ["tests/amida-room.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。後から来た人が押せるのにサーバーに拒まれ、見るだけだと分からない。",
+    note: RESERVED_4540_4699 + " " + "#735。後から来た人が押せるのにサーバーに拒まれ、見るだけだと分からない。",
   },
   {
     id: 4605,
@@ -53,7 +53,7 @@ export const PKG_MUTATIONS = [
     patch: "m4605-amida-web-template-cap-removed.patch",
     pkg: "apps/amida-web",
     tests: ["tests/templates.test.ts", "tests/template-panel.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。端末の保存が際限なく増える。",
+    note: RESERVED_4540_4699 + " " + "#735。端末の保存が際限なく増える。",
   },
   {
     id: 4606,
@@ -61,7 +61,7 @@ export const PKG_MUTATIONS = [
     patch: "m4606-amida-web-escape-keeps-selection.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。キーボードの人が選んだ行を Esc で外せず、次に押した行と入れ替わる。",
+    note: RESERVED_4540_4699 + " " + "#735。キーボードの人が選んだ行を Esc で外せず、次に押した行と入れ替わる。",
   },
   {
     id: 4607,
@@ -69,7 +69,7 @@ export const PKG_MUTATIONS = [
     patch: "m4607-amida-web-reanchor-on-every-frame.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。人の出入りでフレームが届くたびに、描いているたどる線が先へ飛ぶ。",
+    note: RESERVED_4540_4699 + " " + "#735。人の出入りでフレームが届くたびに、描いているたどる線が先へ飛ぶ。",
   },
   {
     id: 4608,
@@ -77,7 +77,7 @@ export const PKG_MUTATIONS = [
     patch: "m4608-amida-web-hidden-default-off.patch",
     pkg: "apps/amida-web",
     tests: ["tests/amida-room.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。既定のまま始めると、行き先が見えた状態で選ぶことになる（設計 A5 は既定で入）。",
+    note: RESERVED_4540_4699 + " " + "#735。既定のまま始めると、行き先が見えた状態で選ぶことになる（設計 A5 は既定で入）。",
   },
   {
     id: 4609,
@@ -85,7 +85,7 @@ export const PKG_MUTATIONS = [
     patch: "m4609-amida-web-csv-without-bom.patch",
     pkg: "apps/amida-web",
     tests: ["tests/csv-file.test.ts", "tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。表計算ソフトが UTF-8 と読めず、日本語が化ける。",
+    note: RESERVED_4540_4699 + " " + "#735。表計算ソフトが UTF-8 と読めず、日本語が化ける。",
   },
   {
     id: 4610,
@@ -93,7 +93,7 @@ export const PKG_MUTATIONS = [
     patch: "m4610-amida-web-expand-without-numbers.patch",
     pkg: "apps/amida-web",
     tests: ["tests/destinations.test.ts", "tests/amida-room.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735。「朝会」が 10 行並び、どの回の当番か結果から分からない。",
+    note: RESERVED_4540_4699 + " " + "#735。「朝会」が 10 行並び、どの回の当番か結果から分からない。",
   },
   {
     id: 4611,
@@ -101,7 +101,7 @@ export const PKG_MUTATIONS = [
     patch: "m4611-amida-web-trace-ignores-left-rungs.patch",
     pkg: "apps/amida-web",
     tests: ["tests/ladder-geometry.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735。図の線が、結果の表と違う行き先に着いて見える。",
+    note: RESERVED_4540_4699 + " " + "#735。図の線が、結果の表と違う行き先に着いて見える。",
   },
   {
     id: 4680,
@@ -109,7 +109,7 @@ export const PKG_MUTATIONS = [
     patch: "m4680-amida-web-swap-before-settled.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735 の E2E の実装役の指摘。動きを減らす設定で、サーバーがまだ拒む入れ替えを押せ、「待ってください」が出る。",
+    note: RESERVED_4540_4699 + " " + "#735 の E2E の実装役の指摘。動きを減らす設定で、サーバーがまだ拒む入れ替えを押せ、「待ってください」が出る。",
   },
   {
     id: 4681,
@@ -117,7 +117,7 @@ export const PKG_MUTATIONS = [
     patch: "m4681-amida-web-dragover-keeps-default.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735 の敵対的レビュー B の指摘 4。実ブラウザでは drop が起きず、マウスのドラッグ＆ドロップで入れ替えられない。",
+    note: RESERVED_4540_4699 + " " + "#735 の敵対的レビュー B の指摘 4。実ブラウザでは drop が起きず、マウスのドラッグ＆ドロップで入れ替えられない。",
   },
   {
     id: 4682,
@@ -125,7 +125,7 @@ export const PKG_MUTATIONS = [
     patch: "m4682-amida-web-reveal-timer-no-rearm.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735 の E2E で再現。setTimeout が端数を切り捨てて終わりの手前で鳴ると、演出のある画面に結果の表がいつまでも出ない。",
+    note: RESERVED_4540_4699 + " " + "#735 の E2E で再現。setTimeout が端数を切り捨てて終わりの手前で鳴ると、演出のある画面に結果の表がいつまでも出ない。",
   },
   {
     id: 4683,
@@ -133,7 +133,7 @@ export const PKG_MUTATIONS = [
     patch: "m4683-amida-web-label-counts-chars.patch",
     pkg: "apps/amida-web",
     tests: ["tests/ladder-geometry.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735 の実画面で再現。全角の行き先が列の間（64px）を超え、図の下の名前が隣と重なって読めない。",
+    note: RESERVED_4540_4699 + " " + "#735 の実画面で再現。全角の行き先が列の間（64px）を超え、図の下の名前が隣と重なって読めない。",
   },
   {
     id: 4684,
@@ -141,7 +141,7 @@ export const PKG_MUTATIONS = [
     patch: "m4684-amida-web-table-headings-wrap.patch",
     pkg: "apps/amida-web",
     tests: ["tests/spacing-css.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735 の実画面で再現。320px で行き先とメンバーの列が 1 字ずつの幅に縮み、縦書きのように並ぶ。",
+    note: RESERVED_4540_4699 + " " + "#735 の実画面で再現。320px で行き先とメンバーの列が 1 字ずつの幅に縮み、縦書きのように並ぶ。",
   },
   {
     id: 4685,
@@ -149,7 +149,7 @@ export const PKG_MUTATIONS = [
     patch: "m4685-amida-web-reveal-tick-same-value.patch",
     pkg: "apps/amida-web",
     tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735 の差分レビューの指摘 1。刻みの粗い時計（指紋対策のブラウザ）で、演出のある画面に結果の表が出ないまま止まる。",
+    note: RESERVED_4540_4699 + " " + "#735 の差分レビューの指摘 1。刻みの粗い時計（指紋対策のブラウザ）で、演出のある画面に結果の表が出ないまま止まる。",
   },
   {
     id: 4686,
@@ -157,7 +157,7 @@ export const PKG_MUTATIONS = [
     patch: "m4686-amida-web-label-capitals-narrow.patch",
     pkg: "apps/amida-web",
     tests: ["tests/ladder-geometry.test.ts"],
-    note: RESERVED_4500_4699 + " " + "#735 の差分レビューの指摘 2。大文字のローマ字の名前が 64px を超え、図の上で隣と重なる。",
+    note: RESERVED_4540_4699 + " " + "#735 の差分レビューの指摘 2。大文字のローマ字の名前が 64px を超え、図の上で隣と重なる。",
   },
   {
     id: 4688,
@@ -165,7 +165,7 @@ export const PKG_MUTATIONS = [
     patch: "m4688-amida-web-remaining-quota-only.patch",
     pkg: "apps/amida-web",
     tests: ["tests/amida-room.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735 の /code-review の指摘。押せる列をサーバーが拒み、「選べる数に達しています」が出る。",
+    note: RESERVED_4540_4699 + " " + "#735 の /code-review の指摘。押せる列をサーバーが拒み、「選べる数に達しています」が出る。",
   },
   {
     id: 4689,
@@ -173,6 +173,6 @@ export const PKG_MUTATIONS = [
     patch: "m4689-amida-web-count-clamps-each-key.patch",
     pkg: "apps/amida-web",
     tests: ["tests/amida-room.test.tsx"],
-    note: RESERVED_4500_4699 + " " + "#735 の /code-review の指摘。欄を空にすると 1 に戻り、「5」と打つと 15 になって、行き先が 15 行に広がる。",
+    note: RESERVED_4540_4699 + " " + "#735 の /code-review の指摘。欄を空にすると 1 に戻り、「5」と打つと 15 になって、行き先が 15 行に広がる。",
   },
 ];

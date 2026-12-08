@@ -1,0 +1,209 @@
+/* ============================================================
+   Tasuki 投票（Quick Vote・#573）
+   共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここには投票固有のものだけを置く。
+   **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
+   縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。幅の境目は持たない（1 列を読みやすい幅で中央に置く。ADR 0025）。
+   ============================================================ */
+
+@import '@tasuki/ui';
+
+/* 共通の見出し（`RoomHeader`）と中身の間（checkin-web と同じ理由で、部品層には置かない） */
+.ui-room-header {
+  margin-block-end: var(--space-5);
+}
+
+/* ── 画面の骨組み ─────────────────────────────────────────── */
+/* 告知・失敗の一言・段階の面（始める形・投票中・開票後）を縦に積む。1 列なので読みやすい幅で中央に寄せる（器は段階で変えない） */
+.vote-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}
+
+/* fieldset の既定の枠と余白を消す（legend は区画の小見出しとして読む） */
+.vote-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.vote-fieldset > legend {
+  padding: 0;
+  font-weight: 700;
+  font-size: var(--font-size-base);
+}
+
+/* 添え書き（字数の目安・見え方の説明・開票の注意） */
+.vote-hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+}
+
+/* ── 始める形 ─────────────────────────────────────────────── */
+.vote-templates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.vote-option-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 欄と「消す」を 1 行に。欄は残りの幅をすべて取り、320px でも横に溢れない */
+.vote-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.vote-problems {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ラジオ・チェックの 1 行（要素層の label は縦積みなので横に戻す）。押せる大きさを下回らない */
+.vote-choice {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  font-size: var(--font-size-base);
+  color: var(--ivory);
+}
+
+/* ── 投票中・開票後 ───────────────────────────────────────── */
+.vote-question {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.vote-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+/* 型と見え方の小さな札。字で読める（色だけに頼らない） */
+.vote-tag {
+  padding-inline: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+}
+.vote-your,
+.vote-progress,
+.vote-all,
+.vote-ballots {
+  margin: 0;
+}
+.vote-all {
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.vote-voters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vote-voter {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+}
+.vote-voter[data-voted='true'] {
+  border-color: var(--gold-deep);
+}
+.vote-voter-name {
+  overflow-wrap: anywhere;
+}
+.vote-voter-state {
+  color: var(--ivory-dim);
+}
+
+/* 結果。候補の順に、見出しの行（候補・最多の印・票数）と横棒・記名なら名前 */
+.vote-tallies {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vote-tally {
+  display: grid;
+  gap: var(--space-1);
+}
+.vote-tally-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.vote-tally-option {
+  overflow-wrap: anywhere;
+}
+.vote-tally-count {
+  margin-inline-start: auto;
+  font-family: var(--font-display);
+}
+.vote-top {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+.vote-tally-names {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+  overflow-wrap: anywhere;
+}
+/* 横棒は飾り（読み上げから外し、数と字を正本にする）。枠で地と分け、長さは画面が渡す割合 `--vote-share` */
+.vote-bar {
+  block-size: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.vote-bar-fill {
+  inline-size: var(--vote-share);
+  block-size: 100%;
+  background: var(--gold);
+}
+.vote-tally[data-top='true'] .vote-bar {
+  border-color: var(--gold-deep);
+}
+
+/* 持ち出し。ボタンは折り返して並べる。知らせの置き場は文言が無くても 1 行分 */
+.vote-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.vote-export-status {
+  margin: 0;
+  min-block-size: 1lh;
+  font-size: var(--font-size-sm);
+}
+.vote-export-manual {
+  inline-size: 100%;
+}

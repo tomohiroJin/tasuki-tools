@@ -22,7 +22,7 @@ main にはあみだの札・行き先がすでに入っている。あみだよ
 - **`pnpm e2e:prod` に、あみだの `@core` が入ったら**（`e2e/specs/amida.spec.ts`）、あみだを配る前の配布で本番に `e2e:prod` を当てると、`/amida/` がまだ無いので落ちる。
   ほかの道具の配布では、amida の落ちを見分けて読む
 - **同期サーバーと画面を同じ回に配る。** wire（`amida.*` のコマンドと `amida` のフレーム）が新しく増える。画面だけ先に配ると、古い同期サーバーが `?tool=amida` を拒む
-- **Caddy の断片 `caddy/87-amida.conf` の置き忘れ。** 置き忘れると `/amida/` は包括フォールバック（玄関）に吸われ、状態コードは 200 のまま。
+- **Caddy の断片 `caddy/88-amida.conf` の置き忘れ。** 置き忘れると `/amida/` は包括フォールバック（玄関）に吸われ、状態コードは 200 のまま。
   置く作業（設置・検証・再読込）は root が要るので、**利用者が流す**
 
 ## 配布の手順（#735）
@@ -35,7 +35,7 @@ main にはあみだの札・行き先がすでに入っている。あみだよ
 | # | やること | なぜこの位置か |
 |---|---|---|
 | 1 | timer の配布（同期サーバーが入れ替わる） | 新しい同期サーバーが `?tool=amida` を受けられるようにする（古い同期サーバーは `amida` を知らず、接続を拒む）。wire が増える。接続が 0 本の時間帯に行う（ルームがすべて消える） |
-| 2 | 初回の用意（下）で web root を作り、`caddy/87-amida.conf` を設置して検証・再読込する（[`../caddy/README.md`](../caddy/README.md) の「設置」） | **置き忘れると `/amida/` は包括フォールバック（玄関）に吸われ、札を押しても玄関が描き直されるだけになる** |
+| 2 | 初回の用意（下）で web root を作り、`caddy/88-amida.conf` を設置して検証・再読込する（[`../caddy/README.md`](../caddy/README.md) の「設置」） | **置き忘れると `/amida/` は包括フォールバック（玄関）に吸われ、札を押しても玄関が描き直されるだけになる** |
 | 3 | amida の配布 | 2 から間を空けずに流す |
 | 4 | main 側に未配布の変更がある静的アプリの配布 | `packages/web-kit` の `TOOL_DESTINATIONS` に amida が増えるので、**呼びかけの知らせを持つ全部の道具の画面が対象**。配る直前に `git log --oneline <最後のタグ>..HEAD -- 'apps/*-web' packages/ui packages/invite-ui packages/web-kit` で数える |
 | 5 | landing の配布 | 玄関の札「Amida」と、在席の表示の名前（「Amida にいます」）が出る。静的の最後に回す |
@@ -80,7 +80,7 @@ curl -s "$HOST/amida/" | grep -o '/amida/assets/' | head -1   # 1 行出れば�
 ```bash
 # web root を DEPLOY_USER 所有で作る（転送が sudo 不要になる）
 sudo install -d -o <DEPLOY_USER> -g <DEPLOY_USER> -m 755 /var/www/tasuki-amida
-# 断片の設置（87-amida.conf）と、検証（caddy validate）・再読込（reload）は ../caddy/README.md の手順に従う
+# 断片の設置（88-amida.conf）と、検証（caddy validate）・再読込（reload）は ../caddy/README.md の手順に従う
 ```
 
 **root の作業と再読込は利用者が流す。**
@@ -92,11 +92,11 @@ sudo install -d -o <DEPLOY_USER> -g <DEPLOY_USER> -m 755 /var/www/tasuki-amida
 
 ## base パスに注意
 
-公開パス `/amida/` は **`apps/amida-web/vite.config.ts` の `base`・`app.env` の `PUBLIC_PATH`・`caddy/87-amida.conf`・
+公開パス `/amida/` は **`apps/amida-web/vite.config.ts` の `base`・`app.env` の `PUBLIC_PATH`・`caddy/88-amida.conf`・
 `apps/landing/src/tools.ts` の `TOOLS`・`packages/web-kit/src/room/tool-destinations.ts` の 5 か所**で揃えている。
 どれか 1 つでも取り残すと、白画面か 404 になる。
 
 ## CSP を変えない
 
-あみだの図は SVG で描き、本番の CSP のまま動く（[`docs/adr/0041`](../../docs/adr/0041-amida.md) 決定 5）。配った後に CSP の違反がコンソールに出たら、
+あみだの図は SVG で描き、本番の CSP のまま動く（[`docs/adr/0042`](../../docs/adr/0042-amida.md) 決定 5）。配った後に CSP の違反がコンソールに出たら、
 CSP を緩めずに画面の作りを疑う。

@@ -1,0 +1,24 @@
+# 変異 4550: amida-drawn-owners-inverted
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #735 開くときの担当の対応を逆向きに引く（行き先 slot の担当を、permutation[line] === slot の縦線でなく、縦線 slot の着く先から取る）。
+# 画面でたどった先と、結果の表の担当が食い違う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4550-*.patch
+# 復元: git apply -R scripts/mutations/m4550-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index be52565e..efc80848 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -143,7 +143,7 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
+ 
+   const drawnOwners: string[] = Array.from({ length: owners.length }, () => "");
+   permutation.value.forEach((slot, line) => {
+-    drawnOwners[slot] = owners[line]!;
++    drawnOwners[line] = owners[slot]!;
+   });
+   return ok({
+     ...s,

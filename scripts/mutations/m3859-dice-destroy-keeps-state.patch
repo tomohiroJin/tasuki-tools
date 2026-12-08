@@ -11,10 +11,11 @@
 diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
 --- a/apps/tasuki-sync/src/application/destroy-room.ts
 +++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -173,6 +173,5 @@
+@@ -173,7 +173,6 @@
      agendas.remove(roomCode);
      checkins.delete(roomCode);
      tracks.remove(roomCode);
 -    dices.delete(roomCode);
+     votes.delete(roomCode);
      amidas.delete(roomCode);
    };

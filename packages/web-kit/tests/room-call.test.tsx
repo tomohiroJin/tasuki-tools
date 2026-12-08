@@ -18,14 +18,15 @@ describe('道具の行き先の表', () => {
     ['agenda', 'Agenda Timer', '/agenda/'],
     ['checkin', 'Check-in Cards', '/checkin/'],
     ['track', 'Uchiwake', '/track/'],
+    ['vote', 'Quick Vote', '/vote/'],
     ['amida', 'Amida', '/amida/'],
     ['dice', 'Dice', '/dice/'],
   ])('Given %s / When 引く / Then 名前 %s・公開パス %s', (id, name, href) => {
     expect(toolDestination(id)).toEqual({ name, href });
   });
 
-  it('Given 表 / When 鍵を数える / Then 9 道具', () => {
-    expect(Object.keys(TOOL_DESTINATIONS)).toHaveLength(9);
+  it('Given 表 / When 鍵を数える / Then 10 道具', () => {
+    expect(Object.keys(TOOL_DESTINATIONS)).toHaveLength(10);
   });
 
   it.each(['', 'unknown', 'Timer', 'toString', '__proto__', 'constructor'])('Given 知らない ID「%s」/ When 引く / Then undefined', (id) => {

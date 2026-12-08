@@ -78,6 +78,15 @@ describe('HistoryLink（端末の記録への入口）', () => {
     }
   });
 
+  it('Given 「記録を見る」 / When 道を並べる / Then 投票の道は無い（札に並ぶが、記録を持たない・#573）', () => {
+    render(<HistoryLink roomCode="朝会-ab12" />);
+    openMenu();
+
+    const links = within(screen.getByRole('list')).getAllByRole('link');
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link.getAttribute('href')).not.toMatch(/^\/vote\//);
+  });
+
   it('Given ルームに入っていない / When 開く / Then room の付かない道を指す（timer は history・track は saved）', () => {
     render(<HistoryLink roomCode={null} />);
     openMenu();

@@ -45,4 +45,6 @@
 @import './styles/end-session-zone.css';
 @import './styles/roster-panel.css';
 @import './styles/session.css';
+@import './styles/display.css';
+@import './styles/mini.css';
 @import './styles/app.css';

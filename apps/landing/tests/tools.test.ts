@@ -19,7 +19,7 @@ describe('TOOLS', () => {
     }
   });
 
-  it('Given 行き先の表 / When 札と札に載せない道具を並べて比べる / Then ID は timer…track・amida・dice の順で同じ、名前と公開パスも同じ（同じ値を 2 か所が持つので、ずれをここで止める・#677・#725・#735）', () => {
+  it('Given 行き先の表 / When 札と札に載せない道具を並べて比べる / Then ID は timer…vote・amida・dice の順で同じ、名前と公開パスも同じ（同じ値を 2 か所が持つので、ずれをここで止める・#677・#725・#573・#735）', () => {
     const tableIds = Object.keys(TOOL_DESTINATIONS);
     const all = [...TOOLS, ...OFF_HAND_TOOLS];
     const allIds: string[] = all.map((tool) => tool.id);
@@ -27,10 +27,25 @@ describe('TOOLS', () => {
     expect(allIds.filter((id) => !tableIds.includes(id))).toEqual([]);
     expect(tableIds.filter((id) => !allIds.includes(id))).toEqual([]);
     expect(allIds).toEqual(tableIds);
-    expect(allIds).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'amida', 'dice']);
+    expect(allIds).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'vote', 'amida', 'dice']);
     for (const tool of all) {
       expect({ name: tool.name, href: tool.href }).toEqual(toolDestination(tool.id));
     }
+  });
+
+  it('Given 札の 8 枚目 / When 読む / Then Quick Vote（一語は「投票」・意匠は ballot・記録の道を持たない・#573。#735 で後ろに Amida を足したので、末尾でなく 8 枚目で引く）', () => {
+    expect(TOOLS).toHaveLength(9);
+    const vote = TOOLS[7];
+    expect(vote).toEqual({
+      id: 'vote',
+      pip: '投票',
+      name: 'Quick Vote',
+      summary: 'その場の問いに票を集める',
+      href: '/vote/',
+      zone: 'decide',
+      mark: 'ballot',
+    });
+    expect('recordsView' in vote).toBe(false);
   });
 
   it('OFF_HAND_TOOLS は札（TOOLS）の ID と重ならない', () => {
@@ -41,6 +56,7 @@ describe('TOOLS', () => {
   it('Given toolNameOf / When timer と dice と zzz を引く / Then 札の名前・"Dice"・undefined', () => {
     expect(toolNameOf('timer')).toBe('TDD Mob Pro Timer');
     expect(toolNameOf('track')).toBe('Uchiwake');
+    expect(toolNameOf('vote')).toBe('Quick Vote');
     expect(toolNameOf('amida')).toBe('Amida');
     expect(toolNameOf('dice')).toBe('Dice');
     expect(toolNameOf('zzz')).toBeUndefined();

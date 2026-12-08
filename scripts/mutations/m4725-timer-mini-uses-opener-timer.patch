@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index 338ea89..b76ae1c 100644
+--- a/apps/timer-web/src/ui/components/MiniView.tsx
++++ b/apps/timer-web/src/ui/components/MiniView.tsx
+@@ -78,7 +78,7 @@ function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewP
+   useEffect(() => {
+     if (!running) return;
+     // 窓のタイマーを使う（元のページが裏でも、窓は表に出ている）。次に表示の秒が変わる境目まで待つ
+-    const win = container.ownerDocument.defaultView ?? window;
++    const win = window;
+     const id = win.setTimeout(() => setTick((n) => n + 1), msToNextSecond(room.clock, Date.now(), clockOffset) + MARGIN_MS);
+     return () => win.clearTimeout(id);
+     // 描くたびに（`tick` が進むたびに・写しが届くたびに）次の境目を組み直す

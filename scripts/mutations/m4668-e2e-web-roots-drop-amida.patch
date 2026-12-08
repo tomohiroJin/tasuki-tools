@@ -2,12 +2,12 @@ diff --git a/e2e/harness/paths.ts b/e2e/harness/paths.ts
 index 32ad6651..31ac9d0e 100644
 --- a/e2e/harness/paths.ts
 +++ b/e2e/harness/paths.ts
-@@ -48,8 +48,6 @@ export const WEB_ROOTS: readonly WebRoot[] = [
-   { link: '/var/www/tasuki-track', dist: path.join(REPO_ROOT, 'apps/track-web/dist') },
-   // #725
+@@ -50,8 +50,6 @@ export const WEB_ROOTS: readonly WebRoot[] = [
    { link: '/var/www/tasuki-dice', dist: path.join(REPO_ROOT, 'apps/dice-web/dist') },
+   // #573
+   { link: '/var/www/tasuki-vote', dist: path.join(REPO_ROOT, 'apps/vote-web/dist') },
 -  // #735
 -  { link: '/var/www/tasuki-amida', dist: path.join(REPO_ROOT, 'apps/amida-web/dist') },
  ];
- 
+
  /** 経路の正本。ローカルコピーの上流と配信元だけを変換する。 */

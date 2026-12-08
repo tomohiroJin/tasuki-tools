@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+index 3650819..5674ab5 100644
+--- a/apps/timer-web/src/ui/Display.tsx
++++ b/apps/timer-web/src/ui/Display.tsx
+@@ -79,7 +79,7 @@ function ConnectionLine({ status, hidden }: { status: StatusStripState; hidden:
+ 
+ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number }) {
+   // 走っている間だけ時刻を進める（交代待ちの過ぎた時間も、時計が走っている間に増える）
+-  const now = useNowTick(room.clock.running, room.clock.anchorServerTime, RUNNING_TICK_MS);
++  const now = useNowTick(false, room.clock.anchorServerTime, RUNNING_TICK_MS);
+   const g = glanceOf(room, now, clockOffset);
+   return (
+     <section className="timer-display-body" aria-label={DISPLAY_TEXT.remaining}>

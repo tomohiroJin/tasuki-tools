@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/App.tsx b/apps/timer-web/src/App.tsx
+index b00e38a..15553ad 100644
+--- a/apps/timer-web/src/App.tsx
++++ b/apps/timer-web/src/App.tsx
+@@ -115,7 +115,7 @@ export default function App() {
+           room={room}
+           sessionLost={sessionLost}
+           connectionStatus={connectionStatus}
+-          clockOffset={sync.clockOffset}
++          clockOffset={0}
+         />
+       </Stage>
+     );

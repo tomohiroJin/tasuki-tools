@@ -1,0 +1,23 @@
+# 変異 4545: amida-fill-ignores-fewest
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #735 fill で、持っている本数が少ない人を優先せず、割り振る人の全員から乱数で選ぶ（枠を超えて当たる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4545-*.patch
+# 復元: git apply -R scripts/mutations/m4545-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index be52565e..a3fd06da 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -203,7 +203,7 @@ export function fill(s: AmidaState, context: DrawContext): AmidaResult {
+     if (free.length === 0) break;
+     const counts = round.members.map((m) => countOf(claims, m.id));
+     const fewest = Math.min(...counts);
+-    const candidates = round.members.filter((_, i) => counts[i] === fewest);
++    const candidates = round.members.filter((_, i) => counts[i]! >= fewest);
+     const who = drawIndex(context.random, candidates.length);
+     if (who === undefined) return fail("AMIDA_INVALID_RANDOM");
+     const at = drawIndex(context.random, free.length);

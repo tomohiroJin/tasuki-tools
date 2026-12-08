@@ -26,6 +26,7 @@ export const TOOL_DESTINATIONS = {
   agenda: { name: 'Agenda Timer', href: '/agenda/' },
   checkin: { name: 'Check-in Cards', href: '/checkin/' },
   track: { name: 'Uchiwake', href: '/track/' },
+  vote: { name: 'Quick Vote', href: '/vote/' },
   amida: { name: 'Amida', href: '/amida/' },
   // 玄関の札には載せない道具（#725）。名前と公開パスは `apps/landing/src/tools.ts` の `OFF_HAND_TOOLS` にも写しがある。
   dice: { name: 'Dice', href: '/dice/' },

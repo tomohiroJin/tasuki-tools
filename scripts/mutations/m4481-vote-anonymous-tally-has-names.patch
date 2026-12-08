@@ -1,0 +1,22 @@
+# 変異 4481: vote-anonymous-tally-has-names
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/projection.test.ts
+#   - packages/vote-core/tests/projection-invariant.test.ts
+#
+# #573 匿名の結果でも tallies に names のキーを作る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4481-*.patch
+# 復元: git apply -R scripts/mutations/m4481-*.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -56,7 +56,6 @@
+   const holders = (i: number): string[] => [...poll.ballots].filter(([, c]) => c.includes(i)).map(([id]) => id);
+   const tallies = poll.options.map((_, i): TallyView => {
+     const ids = holders(i);
+-    if (poll.visibility === "anonymous") return { count: ids.length };
+     const names = [...(poll.closedNames ?? [])].filter(([id]) => ids.includes(id)).map(([, name]) => name);
+     return { count: ids.length, names };
+   });

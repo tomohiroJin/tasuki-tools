@@ -1,0 +1,22 @@
+# 変異 4487: vote-markdown-pipe-unescaped
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/markdown.test.ts
+#
+# #573 結果の Markdown で、人の書いた文の | を逃がさない（表の列が割れる）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4487-*.patch
+# 復元: git apply -R scripts/mutations/m4487-*.patch
+diff --git a/packages/vote-core/src/markdown.ts b/packages/vote-core/src/markdown.ts
+--- a/packages/vote-core/src/markdown.ts
++++ b/packages/vote-core/src/markdown.ts
+@@ -20,7 +20,7 @@
+   return text
+     .replace(/\s*[\r\n\u2028\u2029]+\s*/g, " ")
+     .trim()
+-    .replace(/[\\`*_[\]<>#~&!.:@|]/g, "\\$&");
++    .replace(/[\\`*_[\]<>#~&!.:@]/g, "\\$&");
+ }
+ 
+ export function resultMarkdown(view: VoteView): string | null {
