@@ -850,6 +850,9 @@ importers:
       '@tasuki/track-web':
         specifier: workspace:*
         version: link:../apps/track-web
+      '@tasuki/vote-web':
+        specifier: workspace:*
+        version: link:../apps/vote-web
     devDependencies:
       '@playwright/test':
         specifier: 1.65.1
