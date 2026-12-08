@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/ResultTable.tsx b/apps/amida-web/src/components/ResultTable.tsx
+index 91cffa75..46332fd0 100644
+--- a/apps/amida-web/src/components/ResultTable.tsx
++++ b/apps/amida-web/src/components/ResultTable.tsx
+@@ -83,7 +83,6 @@ export function ResultTable({ rows, canOperate, onSwap }: ResultTableProps) {
+   };
+   const onDragOver = (event: DragEvent<HTMLTableRowElement>): void => {
+     if (dragFrom.current === null) return;
+-    event.preventDefault();
+     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+   };
+   const onDrop = (slot: number) => (event: DragEvent<HTMLTableRowElement>) => {

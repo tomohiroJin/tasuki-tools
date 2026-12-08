@@ -111,4 +111,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/revealed.test.tsx"],
     note: RESERVED_4500_4699 + " " + "#735 の E2E の実装役の指摘。動きを減らす設定で、サーバーがまだ拒む入れ替えを押せ、「待ってください」が出る。",
   },
+  {
+    id: 4681,
+    label: "結果の行の dragover で既定を取り消さない",
+    patch: "m4681-amida-web-dragover-keeps-default.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735 の敵対的レビュー B の指摘 4。実ブラウザでは drop が起きず、マウスのドラッグ＆ドロップで入れ替えられない。",
+  },
 ];
