@@ -37,7 +37,7 @@ export function RevealedPanel({ round, clock, reducedMotion, canOperate, takeawa
       <p className="ui-note">{startedByText(round.seq, round.startedBy.name)}</p>
       <LadderView round={round} animate={!reducedMotion && !clock.done} initialElapsedMs={clock.initialElapsedMs} />
       {showResult ? (
-        <ResultTable rows={rows} canOperate={canOperate} onSwap={onSwap} />
+        <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} />
       ) : (
         <p className="ui-note amida-notice" role="status">
           {TRACING_TEXT}

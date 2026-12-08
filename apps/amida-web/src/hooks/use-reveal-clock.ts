@@ -5,6 +5,8 @@
  *   同じ回の後のフレーム（入れ替え・人の出入り）で基準を取り直さない。取り直すと、描いている線の経過（CSS の遅れ）とずれる
  * - 途中で入った人は、最初のフレームの `elapsedMs` の位置から描く（`initialElapsedMs`。CSS のアニメーションの負の遅れに渡す）
  * - 動きを減らす設定（`reducedMotion`）では、演出を省いて直ちに終わったことにする
+ * - **入れ替えを受け付けるか（`settled`）は、動きを減らす設定でも `durationMs` で決める。** サーバーは経過が `durationMs` に
+ *   達するまで `amida.swap` を拒む（`AMIDA_STILL_REVEALING`）ので、表を先に出しても入れ替えは同じ時刻まで押せないようにする
  * - 終わる時刻に 1 度だけタイマーで描き直す（それまで描き直さない）
  */
 import { useEffect, useState } from 'react';
@@ -13,6 +15,8 @@ import type { RoundView } from '@tasuki/amida-core';
 export interface RevealClock {
   /** 演出が終わった（結果の表と持ち出しを出してよい） */
   readonly done: boolean;
+  /** 開いてから `durationMs` が過ぎた（サーバーが入れ替えを受ける）。動きを減らす設定でも時計で決める */
+  readonly settled: boolean;
   /** その回を最初に受け取ったときの経過（ms）。線の描き始めの位置 */
   readonly initialElapsedMs: number;
 }
@@ -25,7 +29,7 @@ interface Anchor {
   readonly durationMs: number;
 }
 
-const NOT_REVEALED: RevealClock = { done: false, initialElapsedMs: 0 };
+const NOT_REVEALED: RevealClock = { done: false, settled: false, initialElapsedMs: 0 };
 
 export function useRevealClock(round: RoundView | null, receivedAt: number, reducedMotion: boolean): RevealClock {
   const result = round?.phase === 'revealed' ? round.result : undefined;
@@ -41,16 +45,17 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
   const current = fresh ?? anchor;
 
   const revealing = result !== undefined && current !== null;
-  const done = revealing && (reducedMotion || now - current.startAt >= current.durationMs);
+  const settled = revealing && now - current.startAt >= current.durationMs;
+  const done = revealing && (reducedMotion || settled);
   const endAt = current === null ? 0 : current.startAt + current.durationMs;
 
   // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）
   useEffect(() => {
-    if (!revealing || done) return;
+    if (!revealing || settled) return;
     const id = setTimeout(() => setNow(performance.now()), Math.max(0, endAt - performance.now()));
     return () => clearTimeout(id);
-  }, [revealing, done, endAt]);
+  }, [revealing, settled, endAt]);
 
   if (!revealing) return NOT_REVEALED;
-  return { done, initialElapsedMs: current.initialElapsedMs };
+  return { done, settled, initialElapsedMs: current.initialElapsedMs };
 }

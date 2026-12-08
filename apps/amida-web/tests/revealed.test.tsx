@@ -158,8 +158,19 @@ describe('結果の表の手直し', () => {
   const settled = (owners?: string[]) => {
     stubReducedMotion(true);
     renderRoom(revealedRound({}, owners === undefined ? {} : { owners }));
+    advance(2600);
   };
   const swapButton = (destination: string) => screen.getByRole('button', { name: swapButtonLabel(destination) });
+
+  it('Given 動きを減らす設定で開いた直後 / When durationMs の前と後 / Then 表は直ちに出るが、入れ替えはサーバーが受ける durationMs まで押せない', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    expect(table()).toBeInTheDocument();
+    advance(2599);
+    expect(swapButton('朝会')).toBeDisabled();
+    advance(1);
+    expect(swapButton('朝会')).toBeEnabled();
+  });
 
   it('Given 手直しした行 / When 見る / Then その行にだけ字の印（「あり」）が出る', () => {
     settled(['p3', 'p2', 'p1']);
