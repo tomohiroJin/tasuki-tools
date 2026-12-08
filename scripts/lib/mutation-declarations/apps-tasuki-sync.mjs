@@ -1976,7 +1976,7 @@ export const PKG_MUTATIONS = [
     patch: "m4560-amida-publish-first-viewer.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-broadcast.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。いまの投影は受け手で変わらないので、受け手を写す偽の投影で見る（本物の toView では等価になる）。後で受け手ごとの差が入ると、他人向けの写しが届く。",
+    note: RESERVED_4540_4699 + " " + "#735。いまの投影は受け手で変わらないので、受け手を写す偽の投影で見る（本物の toView では等価になる）。後で受け手ごとの差が入ると、他人向けの写しが届く。",
   },
   {
     id: 4561,
@@ -1984,7 +1984,7 @@ export const PKG_MUTATIONS = [
     patch: "m4561-amida-start-by-from-wire.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。参加者 ID を wire から受ける形。始めた人の名前が別人になる。",
+    note: RESERVED_4540_4699 + " " + "#735。参加者 ID を wire から受ける形。始めた人の名前が別人になる。",
   },
   {
     id: 4562,
@@ -1992,7 +1992,7 @@ export const PKG_MUTATIONS = [
     patch: "m4562-amida-start-unlimited.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735（設計 §4.8）。始める・やり直すの連打が止まらない。",
+    note: RESERVED_4540_4699 + " " + "#735（設計 §4.8）。始める・やり直すの連打が止まらない。",
   },
   {
     id: 4563,
@@ -2000,7 +2000,7 @@ export const PKG_MUTATIONS = [
     patch: "m4563-amida-present-counts-any-tool.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-broadcast.test.ts", "test/amida-handlers.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。あみだを開いていない人を割り振る人に選べ、その人の縦線は誰も選べない。",
+    note: RESERVED_4540_4699 + " " + "#735。あみだを開いていない人を割り振る人に選べ、その人の縦線は誰も選べない。",
   },
   {
     id: 4564,
@@ -2008,7 +2008,7 @@ export const PKG_MUTATIONS = [
     patch: "m4564-amida-accepts-other-tool-connection.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。timer・ダイスの接続があみだを動かせる（2 段目の守りが外れる）。",
+    note: RESERVED_4540_4699 + " " + "#735。timer・ダイスの接続があみだを動かせる（2 段目の守りが外れる）。",
   },
   {
     id: 4565,
@@ -2016,7 +2016,7 @@ export const PKG_MUTATIONS = [
     patch: "m4565-amida-clock-not-floored.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。開いた時刻が小数で残る。wire の elapsedMs の切り捨ては amida-core の toView が持つので、同期サーバーの側で壊せるのは時刻の読み取り。",
+    note: RESERVED_4540_4699 + " " + "#735。開いた時刻が小数で残る。wire の elapsedMs の切り捨ては amida-core の toView が持つので、同期サーバーの側で壊せるのは時刻の読み取り。",
   },
   {
     id: 4566,
@@ -2024,7 +2024,7 @@ export const PKG_MUTATIONS = [
     patch: "m4566-amida-consumes-on-rejected-start.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。選んでいる途中に押した始める（AMIDA_ALREADY_PICKING）で枠が減り、次の回を始められなくなる。",
+    note: RESERVED_4540_4699 + " " + "#735。選んでいる途中に押した始める（AMIDA_ALREADY_PICKING）で枠が減り、次の回を始められなくなる。",
   },
   {
     id: 4567,
@@ -2032,7 +2032,7 @@ export const PKG_MUTATIONS = [
     patch: "m4567-amida-destroy-keeps-state.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/destroy-room.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。同じコードで作り直したルームに前の回が残る。",
+    note: RESERVED_4540_4699 + " " + "#735。同じコードで作り直したルームに前の回が残る。",
   },
   {
     id: 4568,
@@ -2040,7 +2040,7 @@ export const PKG_MUTATIONS = [
     patch: "m4568-amida-raw-broadcast-enabled.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/ws/raw-tools.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。全員へ同じフレームを送る口ができ、受け手ごとに送る形の前提が崩れる。",
+    note: RESERVED_4540_4699 + " " + "#735。全員へ同じフレームを送る口ができ、受け手ごとに送る形の前提が崩れる。",
   },
   {
     id: 4569,
@@ -2048,7 +2048,7 @@ export const PKG_MUTATIONS = [
     patch: "m4569-amida-roster-hook-unwired.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/live-ws.amida.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。切断・退出で、開いている参加者が古いまま残る。",
+    note: RESERVED_4540_4699 + " " + "#735。切断・退出で、開いている参加者が古いまま残る。",
   },
   {
     id: 4570,
@@ -2056,6 +2056,6 @@ export const PKG_MUTATIONS = [
     patch: "m4570-tool-ids-drops-amida.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/ws/connection-gate.test.ts"],
-    note: RESERVED_4540_4699 +" " + "#735。一覧から導く許可リストが amida を知らなくなり、あみだの接続が拒否される。",
+    note: RESERVED_4540_4699 + " " + "#735。一覧から導く許可リストが amida を知らなくなり、あみだの接続が拒否される。",
   },
 ];
