@@ -1338,11 +1338,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4800,
-    label: "「記録を見る」の一覧を流れの外へ浮かせる（position: absolute を足す）",
+    label: "「記録を見る」の一覧を開いている間もフッターを見せる（visibility: visible）",
     patch: "m4800-records-list-floats.patch",
     pkg: "apps/landing",
     tests: ["tests/hub-records-css.test.ts"],
-    note: RESERVED_4800_4849 + " " + "#763。開いた一覧が下のフッターのリンクを覆って、場所が被る。",
+    note: RESERVED_4800_4849 + " " + "#763。開いた一覧が下のフッターのリンクの上に被って、場所が被る。",
   },
   {
     id: 4810,

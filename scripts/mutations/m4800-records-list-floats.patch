@@ -1,11 +1,12 @@
 diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
 --- a/apps/landing/src/index.css
 +++ b/apps/landing/src/index.css
-@@ -501,6 +501,7 @@ .hub-records {
-   max-width: 100%;
+@@ -521,7 +521,7 @@
+    一覧はボタンの下に浮かぶので、フッターのリンクの上に被って「場所が被る」。ボタンを動かさないまま被りを無くすため、
+    被られる側を隠す（`visibility` なので場所は空けたまま・Tab も届かない）。閉じれば戻る。 */
+ .site-shell:has(.hub-records-list) > .ui-site-footer {
+-  visibility: hidden;
++  visibility: visible;
  }
- .hub-records-list {
-+  position: absolute;
-   display: flex;
-   flex-direction: column;
-   align-items: stretch;
+ 
+ /* ---------- 選択画面の幅ごとの並び ---------- */

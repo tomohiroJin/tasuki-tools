@@ -491,28 +491,37 @@
   margin: 0;
 }
 /* 「記録を見る」を押すと開く、道具ごとの道（#671）。
-   一覧は流れの中（ボタンの下）に置く。浮かせると、下のフッターのリンクを覆って場所が被った（#763）。
-   開くと下のもの（フッター）が下へ押される。ボタンは上に居るので動かない。
-   既定はボタンを中央に、右寄せの `.hub-foot` ではボタンも一覧も右端に揃える。狭い幅でも画面からはみ出さない幅に収める。 */
+   道の一覧は流れの外（ボタンの下に浮かせる）に置く。開いてもボタン自身が動かない（中央寄せの画面でも横・上下にずれない）。
+   既定はボタンの中央に揃え、右寄せの `.hub-foot` ではボタンの右端に揃える。狭い幅でも画面からはみ出さない幅に収める。 */
 .hub-records {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 100%;
+  position: relative;
 }
 .hub-records-list {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-1);
   width: max-content;
-  max-width: 100%;
+  max-width: calc(100vw - 2rem);
   margin: var(--space-1) 0 0;
   padding: var(--space-2);
   list-style: none;
 }
-.hub-foot .hub-records {
-  align-items: flex-end;
+.hub-foot .hub-records-list {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+/* 一覧を開いている間は、下のフッター（説明のページへのリンク）を隠す（#763）。
+   一覧はボタンの下に浮かぶので、フッターのリンクの上に被って「場所が被る」。ボタンを動かさないまま被りを無くすため、
+   被られる側を隠す（`visibility` なので場所は空けたまま・Tab も届かない）。閉じれば戻る。 */
+.site-shell:has(.hub-records-list) > .ui-site-footer {
+  visibility: hidden;
 }
 
 /* ---------- 選択画面の幅ごとの並び ---------- */
