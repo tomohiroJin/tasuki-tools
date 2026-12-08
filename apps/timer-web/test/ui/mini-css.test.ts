@@ -78,6 +78,18 @@ describe("ミニ表示の窓の CSS", () => {
     expect(foundBody(rulesOf(css, ".timer-mini"), ".timer-mini")).toMatch(/--main:\s*max\([^;]*cqh[^;]*cqw[^;]*\);/);
   });
 
+  it("Given 急ぎ・時間切れの札 / When 規則を読む / Then 縁は枠線でなく影で描く（札の行の高さが変わって数字が動かない）", () => {
+    const body = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-urgent"), ".timer-mini-urgent");
+    expect(body).toMatch(/box-shadow:\s*inset/);
+    expect(body).not.toMatch(/(^|[;\s])border(-width)?:/);
+  });
+
+  it("Given 長い数字（+10:24 など 6 字・7 字） / When 規則を読む / Then 字を縮めて窓の幅に収める", () => {
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, '.timer-mini-remaining[data-length="6"]'), "6 字")).toMatch(/font-size:\s*calc\(var\(--main\)\s*\*\s*0\.\d+\);/);
+    expect(foundBody(rulesOf(css, '.timer-mini-remaining[data-length="7"]'), "7 字")).toMatch(/font-size:\s*calc\(var\(--main\)\s*\*\s*0\.\d+\);/);
+  });
+
   it("Given 一時停止・交代待ち / When 規則を読む / Then 字を薄くしない（opacity を使わない）。象牙の淡い色と点線の軌道で示す", () => {
     const css = read(CSS_PATH);
     expect(css).not.toMatch(/opacity:\s*0?\.\d+;/);

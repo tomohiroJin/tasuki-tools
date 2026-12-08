@@ -84,6 +84,8 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume }: M
   const running = room.clock.running;
   const isPaused = room.session.isPaused;
   const onBreak = g.state === "break";
+  // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
+  const bigText = g.overtimeText ?? g.remainingText;
 
   useEffect(() => {
     if (!running) return;
@@ -114,6 +116,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume }: M
           className="timer-mini-remaining tabular"
           role="timer"
           aria-live="off"
+          data-length={bigText.length}
           data-urgent={g.urgent ? "" : undefined}
           data-paused={g.state === "paused" ? "" : undefined}
         >

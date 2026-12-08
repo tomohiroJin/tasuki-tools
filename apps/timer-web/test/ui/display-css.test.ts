@@ -52,21 +52,58 @@ describe("映す画面の CSS", () => {
 
   it("Given 映す画面の容器 / When 規則を読む / Then 縦の間は親の gap がトークンで持つ", () => {
     const css = read(CSS_PATH);
-    expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/gap:\s*var\(--space-6\);/);
-    expect(foundBody(rulesOf(css, ".timer-display-body"), ".timer-display-body")).toMatch(/gap:\s*var\(--space-5\);/);
+    // 札の間は画面に追従する clamp() の中でも、下限はトークン（--space-*）で書く
+    expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/gap:\s*clamp\(var\(--space-\d\),/);
+    expect(foundBody(rulesOf(css, ".timer-display-body"), ".timer-display-body")).toMatch(/gap:\s*var\(--space-\d\);/);
     // 子へ外側の縦の余白を足さない
     expect(css).not.toMatch(/margin-(block|top|bottom)[^;]*;/);
   });
 
-  it("Given 残り時間 / When 規則を読む / Then 字の大きさは幅に追従する（clamp）", () => {
+  it("Given 残り時間 / When 規則を読む / Then 字の大きさは画面（札の幅 cqw・画面の高さ vh）に追従する", () => {
+    // 大きな画面で遠くから読めるよう、残り時間は画面に合わせて大きくする。実画面（2026-12-09・#768）:
+    // 旧の clamp は上限 16rem で止まり、1920×1080 で画面の高さの 24%・390×844 で 8% しか使わなかった
     const body = foundBody(rulesOf(read(CSS_PATH), ".timer-display-remaining"), ".timer-display-remaining");
-    expect(body).toMatch(/font-size:\s*(min\()?clamp\(/);
+    expect(body).toMatch(/font-size:\s*calc\(min\([^;]*cqw[^;]*vh[^;]*\)\s*\*\s*var\(--fit\)\);/);
   });
 
-  it("Given 320px で文字を 200% にした映す画面 / When 残り時間の大きさを読む / Then 下限も幅で抑え、5 字（mm:ss）が横にはみ出さない", () => {
+  it("Given 320px で文字を 200% にした映す画面 / When 残り時間の大きさを読む / Then 札の幅（cqw）で抑え、5 字（mm:ss）が横にはみ出さない", () => {
     // 実画面（2026-12-07・#736）: clamp の下限 4rem が文字 200% で 128px になり、320px で数字が左右に 29px はみ出した。
-    // 下限を rem だけで持つと文字の拡大で幅を越えるので、全体を幅（vw）の上限で抑える
+    // 下限を rem だけで持つと文字の拡大で幅を越えるので、大きさを札の幅（cqw）から導き、札を container の基準にする（#768）
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-display-remaining"), ".timer-display-remaining")).toMatch(/min\(\s*100cqw\s*\/\s*\d+(\.\d+)?\s*,/);
+    expect(foundBody(rulesOf(css, ".timer-display-body"), ".timer-display-body")).toMatch(/container-type:\s*inline-size;/);
+  });
+
+  it("Given 残り時間の行 / When 規則を読む / Then 行の高さは字の箱より高い（前置き・軌道の行へ食い込まない）", () => {
+    // 実画面（2026-12-09・#768）: line-height 0.9 だと、字の箱が上の「交代の時刻から」の行に 29px 重なった（ブロックの間の E2E が見つけた）
     const body = foundBody(rulesOf(read(CSS_PATH), ".timer-display-remaining"), ".timer-display-remaining");
-    expect(body).toMatch(/font-size:\s*min\(\s*clamp\([^;]*\),\s*\d+(\.\d+)?vw\s*\)/);
+    const m = /line-height:\s*(\d+(\.\d+)?)/.exec(body);
+    expect(m, "line-height が無い").not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThanOrEqual(1.25);
+  });
+
+  it("Given 長い数字（+10:24 など 6 字・7 字） / When 規則を読む / Then 字を縮めて札の幅に収める", () => {
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, '.timer-display-remaining[data-length="6"]'), "6 字")).toMatch(/--fit:\s*0\.\d+;/);
+    expect(foundBody(rulesOf(css, '.timer-display-remaining[data-length="7"]'), "7 字")).toMatch(/--fit:\s*0\.\d+;/);
+  });
+
+  it("Given 桁の箱 / When 規則を読む / Then 数字・コロン・符号は固定幅（em）で、桁が変わっても位置が動かない", () => {
+    const css = read(CSS_PATH);
+    for (const kind of ["digit", "colon", "sign"]) {
+      expect(foundBody(rulesOf(css, `.timer-display-glyph[data-kind="${kind}"]`), kind), kind).toMatch(/inline-size:\s*\d+(\.\d+)?em;/);
+    }
+  });
+
+  it("Given 一時停止・交代待ち / When 規則を読む / Then 字を薄くしない（opacity を使わない）。札の帯と縁の線で示す", () => {
+    const css = read(CSS_PATH);
+    expect(css).not.toMatch(/opacity:\s*0?\.\d+;/);
+    expect(foundBody(rulesOf(css, ".timer-display-strip"), "伏せ札の帯")).toMatch(/background:/);
+  });
+
+  it("Given 状態が変わる大きな札 / When 規則を読む / Then 札の上下の余白は状態に依らず同じ（一時停止で数字が動かない）", () => {
+    const css = read(CSS_PATH);
+    expect(css).not.toMatch(/\[data-state=["']paused["']\][^{]*\.timer-display-body\s*\{[^}]*padding/);
+    expect(foundBody(rulesOf(css, ".timer-display-body"), ".timer-display-body")).toMatch(/padding:\s*clamp\(/);
   });
 });

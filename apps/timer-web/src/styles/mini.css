@@ -85,10 +85,11 @@
   background: var(--bone-muted);
 }
 
-/* 急ぎ・時間切れの札（字。色だけに頼らない） */
+/* 急ぎ・時間切れの札（字。色だけに頼らない）。縁は箱の高さを増やさない影で描く
+ * （枠線にすると札の行が 2px 高くなり、急ぎになった瞬間に数字が 1px 動く） */
 .timer-mini-urgent {
   margin-inline-start: auto;
-  border: 1px solid var(--rose-edge);
+  box-shadow: inset 0 0 0 1px var(--rose-edge);
   border-radius: var(--radius-full);
   padding-inline: var(--space-2);
   color: var(--rose-pale);
@@ -112,6 +113,15 @@
   letter-spacing: -0.04em;
   line-height: 0.9;
   color: var(--signal);
+}
+
+/* 6 字・7 字（+10:24 など）は縮めて、窓の幅に収める（等幅なので字数に比例） */
+.timer-mini-remaining[data-length="6"] {
+  font-size: calc(var(--main) * 0.83); /* scale-exempt: 窓に追従する主役の数字 */
+}
+
+.timer-mini-remaining[data-length="7"] {
+  font-size: calc(var(--main) * 0.7); /* scale-exempt: 窓に追従する主役の数字 */
 }
 
 .timer-mini-remaining[data-urgent] {

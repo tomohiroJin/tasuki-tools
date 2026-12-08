@@ -125,10 +125,65 @@ describe("映す画面: 進行中のセッション", () => {
     expect(screen.getByText(GLANCE_TEXT.onBreak)).toBeInTheDocument();
   });
 
-  it("Given 「交代を待つ」で時間切れから 83 秒 / When 描く / Then 交代待ちの札と過ぎた時間を出す", () => {
+  it("Given 「交代を待つ」で時間切れから 83 秒 / When 描く / Then 交代待ちの札を出し、過ぎた時間を主役（role=timer）にして 00:00 は出さない", () => {
     render(<Display {...props({ room: roomWith({ policy: "wait", overdue: 83 }) })} />);
     expect(screen.getByText(GLANCE_TEXT.waitingSwitch)).toBeInTheDocument();
     expect(screen.getByTestId("display-overtime")).toHaveTextContent("+1:23");
+    const timer = screen.getByRole("timer");
+    expect(timer).toHaveTextContent("+1:23");
+    expect(timer).toHaveTextContent(DISPLAY_TEXT.overtime);
+    expect(timer).not.toHaveTextContent("00:00");
+  });
+
+  it("Given 交代待ち / When 描く / Then 「交代の時刻から」を札の上の見出しとして目に見える字でも出す", () => {
+    const { container } = render(<Display {...props({ room: roomWith({ policy: "wait", overdue: 83 }) })} />);
+    const label = container.querySelector(".timer-display-overlabel");
+    expect(label).toHaveTextContent(DISPLAY_TEXT.overtime);
+    // 読み上げは role=timer の中の前置きが持つ（重ねて読ませない）
+    expect(label).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("Given 残りが 0（時間切れ）で走っている / When 描く / Then 「残りわずか」でなく「時間切れ」の札を出す", () => {
+    render(<Display {...props({ room: roomWith({ left: 0 }) })} />);
+    expect(screen.getByText(GLANCE_TEXT.timeUp)).toBeInTheDocument();
+    expect(screen.queryByText(GLANCE_TEXT.urgent)).toBeNull();
+    expect(screen.getByRole("timer")).toHaveAttribute("data-urgent");
+  });
+
+  it("Given 残り時間 / When 描く / Then 桁ごとに固定幅の箱へ入れる（Fraunces は桁の幅が揃わないので、切り替わるたびに字が動かない）", () => {
+    render(<Display {...props({ room: roomWith({ left: 125 }) })} />);
+    const timer = screen.getByRole("timer");
+    const glyphs = [...timer.querySelectorAll(".timer-display-glyph")];
+    expect(glyphs.map((g) => g.textContent)).toEqual(["0", "2", ":", "0", "5"]);
+    expect(glyphs.map((g) => g.getAttribute("data-kind"))).toEqual(["digit", "digit", "colon", "digit", "digit"]);
+  });
+
+  it("Given 5 分のうち 3 分 45 秒が残っている / When 描く / Then 持ち時間の軌道（装飾）を 75% で描く", () => {
+    const { container } = render(<Display {...props({ room: roomWith({ left: 225 }) })} />);
+    const rail = container.querySelector(".timer-display-rail");
+    expect(rail).toHaveAttribute("aria-hidden", "true");
+    expect((rail?.firstElementChild as HTMLElement).style.width).toBe("75%");
+  });
+
+  it("Given 一時停止中 / When 描く / Then 札の上端の伏せ札の帯は装飾（aria-hidden）で、同じ語の札が別にある", () => {
+    const { container } = render(<Display {...props({ room: roomWith({ paused: true, running: false }) })} />);
+    const strip = container.querySelector(".timer-display-strip");
+    expect(strip).toHaveAttribute("aria-hidden", "true");
+    // 帯の字は疑似要素（data-label）で出し、DOM の字は札の 1 つだけ（読み上げが二重にならない）
+    expect(strip).toHaveAttribute("data-label", GLANCE_TEXT.paused);
+    expect(screen.getAllByText(GLANCE_TEXT.paused)).toHaveLength(1);
+  });
+
+  it("Given どの状態でも / When 描く / Then 札の飾り（王冠・スート）は aria-hidden で、dl の中は div と dt・dd だけ", () => {
+    const { container } = render(<Display {...props()} />);
+    const svgs = [...container.querySelectorAll("svg")];
+    expect(svgs.length).toBeGreaterThanOrEqual(3); // スート 2 つ・王冠
+    for (const svg of svgs) expect(svg.closest("[aria-hidden='true']"), "飾りが読み上げに出る").not.toBeNull();
+    const dl = container.querySelector("dl")!;
+    for (const child of [...dl.children]) {
+      expect(child.tagName).toBe("DIV");
+      expect([...child.children].map((c) => c.tagName)).toEqual(["DT", "DD"]);
+    }
   });
 
   it("Given 交代待ちでない / When 描く / Then 過ぎた時間の行を出さない", () => {

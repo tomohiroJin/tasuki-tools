@@ -13,6 +13,11 @@
   padding-block: 2.5rem;
 }
 
+/* 映す画面（#768）の舞台の中身。器の幅・余白・縦の余白を持たず、画面いっぱいを使う（余白は映す画面の側が持つ） */
+.stage-full {
+  position: relative;
+}
+
 @media (width >= 40rem) {
   .stage-inner {
     padding-block: 3rem;
