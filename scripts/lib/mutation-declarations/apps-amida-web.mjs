@@ -127,4 +127,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/revealed.test.tsx"],
     note: RESERVED_4500_4699 + " " + "#735 の E2E で再現。setTimeout が端数を切り捨てて終わりの手前で鳴ると、演出のある画面に結果の表がいつまでも出ない。",
   },
+  {
+    id: 4683,
+    label: "図の名前を切る幅で、全角も半角 1 字と数える",
+    patch: "m4683-amida-web-label-counts-chars.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/ladder-geometry.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735 の実画面で再現。全角の行き先が列の間（64px）を超え、図の下の名前が隣と重なって読めない。",
+  },
+  {
+    id: 4684,
+    label: "結果の表の見出しと「入れ替える」の欄を折り返させる（white-space を normal に）",
+    patch: "m4684-amida-web-table-headings-wrap.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_4500_4699 + " " + "#735 の実画面で再現。320px で行き先とメンバーの列が 1 字ずつの幅に縮み、縦書きのように並ぶ。",
+  },
 ];

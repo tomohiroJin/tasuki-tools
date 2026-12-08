@@ -51,6 +51,11 @@ describe('幅の段とトークンの約束', () => {
     );
   });
 
+  it('Given 結果の表 / When 規則を読む / Then 見出しと「入れ替える」の列は折り返さない（折り返すと 320px で行き先とメンバーの列が 1 字ずつの幅に縮む。#735 の実画面）', () => {
+    expect(foundBody(rulesOf(css, '.amida-table thead th'), '.amida-table thead th')).toMatch(/white-space:\s*nowrap;/);
+    expect(foundBody(rulesOf(css, '.amida-table-swap'), '.amida-table-swap')).toMatch(/white-space:\s*nowrap;/);
+  });
+
   it('Given 知らせの置き場 / When 規則を読む / Then 文言が無いときも 1 行分の高さを持つ', () => {
     expect(foundBody(rulesOf(css, '.amida-notice'), '.amida-notice')).toMatch(/min-block-size:\s*1lh;/);
   });

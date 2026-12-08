@@ -129,7 +129,7 @@ export function ResultTable({ rows, canOperate, onSwap }: ResultTableProps) {
                 <th scope="row">{destinationOf(row)}</th>
                 <td>{row.owner?.name ?? ''}</td>
                 <td>{row.adjusted && <span className="amida-adjusted-mark">{ADJUSTED_TEXT}</span>}</td>
-                <td>
+                <td className="amida-table-swap">
                   <button
                     type="button"
                     className="ui-button ui-button--secondary ui-button--sm"

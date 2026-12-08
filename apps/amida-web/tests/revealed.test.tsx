@@ -200,6 +200,11 @@ describe('結果の表の手直し', () => {
     expect(within(table()!).queryByText(ADJUSTED_TEXT)).not.toBeInTheDocument();
   });
 
+  it('Given 結果の表 / When 「入れ替える」の欄を見る / Then 折り返さない欄の印（amida-table-swap）が付く（規則は spacing-css.test.ts が見る）', () => {
+    settled();
+    expect(swapButton('朝会').closest('td')).toHaveClass('amida-table-swap');
+  });
+
   it('Given 「入れ替える」を 2 つ押す / When 押す / Then amida.swap { a, b } を送り、読み上げる', () => {
     settled();
     fireEvent.click(swapButton('朝会'));

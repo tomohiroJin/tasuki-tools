@@ -42,6 +42,15 @@ describe('図のたどる線', () => {
 
   it('Given 長い名前 / When 図の名前にする / Then 末尾を「…」で切る（短い名前はそのまま）', () => {
     expect(shortLabel('あや')).toBe('あや');
-    expect(shortLabel('リファインメント 10')).toBe('リファイン…');
+    expect(shortLabel('朝会の')).toBe('朝会の');
+    expect(shortLabel('リファインメント 10')).toBe('リファ…');
+  });
+
+  it('Given 全角と半角 / When 図の名前にする / Then 全角を半角 2 つ分に数え、列の間（COLUMN_GAP）に収まる幅で切る（#735 の実画面で、全角 5 字の行き先が隣と重なった）', () => {
+    // 全角 5 字は、小さい字（最大 0.82rem ≒ 13px）で 65px を超え、列の間の 64px に収まらない
+    expect(shortLabel('朝会の進行')).toBe('朝会の…');
+    expect(shortLabel('scribe12')).toBe('scribe12');
+    expect(shortLabel('e2e-amida-a')).toBe('e2e-am…');
+    expect(shortLabel('ﾚﾋﾞｭｰ係')).toBe('ﾚﾋﾞｭｰ係');
   });
 });

@@ -62,7 +62,30 @@ export function pathOf(points: readonly (readonly [number, number])[]): string {
 }
 
 /** 図に出す名前を短くする（長い名前は末尾を「…」に）。全部の名前は結果の表にある */
-export function shortLabel(text: string, max = 6): string {
+export function shortLabel(text: string, max = LABEL_UNITS): string {
   const chars = [...text];
-  return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}…`;
+  const total = chars.reduce((sum, ch) => sum + charUnits(ch), 0);
+  if (total <= max) return text;
+  let used = charUnits(ELLIPSIS);
+  let kept = '';
+  for (const ch of chars) {
+    if (used + charUnits(ch) > max) break;
+    used += charUnits(ch);
+    kept += ch;
+  }
+  return `${kept}${ELLIPSIS}`;
+}
+
+/**
+ * 図の名前の幅の上限（半角 1 字 = 1）。全角 4 字 ≒ 小さい字（最大 0.82rem ≒ 13px）で 52px で、列の間（COLUMN_GAP 64px）に隣と重ならず収まる。
+ * 字の数で切ると、全角 5 字（65px 超）で隣の名前と重なる（#735 の実画面）
+ */
+const LABEL_UNITS = 8;
+const ELLIPSIS = '…';
+
+/** 字の幅の目安。半角（ASCII・ラテン文字・半角カナ）は 1、それ以外（全角・「…」）は 2 */
+function charUnits(ch: string): number {
+  const code = ch.codePointAt(0) ?? 0;
+  if (ch === ELLIPSIS) return 2;
+  return code < 0x1100 || (code >= 0xff61 && code <= 0xff9f) ? 1 : 2;
 }
