@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/hooks/use-wide-rail.ts
++++ b/apps/dice-web/src/hooks/use-wide-rail.ts
+@@ -5,7 +5,7 @@
+  */
+ import { useEffect, useState } from 'react';
+ 
+-const QUERY = '(width >= 64rem)';
++const QUERY = '(width >= 48rem)';
+ 
+ function read(): boolean {
+   return typeof window.matchMedia === 'function' && window.matchMedia(QUERY).matches;

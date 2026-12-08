@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input/patterns.ts
++++ b/apps/dice-web/src/input/patterns.ts
+@@ -82,7 +82,7 @@
+ export function updatePattern(items: readonly Pattern[], id: string, input: PatternInput): PatternsResult {
+   if (!items.some((p) => p.id === id)) return { ok: false, reason: 'missing' };
+   if (validateSpec(input.spec).isErr()) return { ok: false, reason: 'invalid' };
+-  return { ok: true, items: items.map((p) => (p.id === id ? { id, name: normalizePatternName(input.name), spec: input.spec } : p)) };
++  return { ok: true, items: items.map((p) => (p.id === id ? { id, name: normalizePatternName(input.name), spec: p.spec } : p)) };
+ }
+ 
+ /** 1 件消す。ID が無ければ同じ参照を返す */

@@ -1,0 +1,12 @@
+--- a/apps/dice-web/src/input/patterns.ts
++++ b/apps/dice-web/src/input/patterns.ts
+@@ -54,8 +54,7 @@
+   const name = raw['name'] === undefined ? '' : raw['name'];
+   if (typeof name !== 'string' || [...name].length > MAX_PATTERN_NAME) return null;
+   const valid = validateSpec(raw['spec'] as RollSpec);
+-  if (valid.isErr()) return null;
+-  const spec = valid.value;
++  const spec = valid.isErr() ? (raw['spec'] as RollSpec) : valid.value;
+   return {
+     id: raw['id'],
+     name,

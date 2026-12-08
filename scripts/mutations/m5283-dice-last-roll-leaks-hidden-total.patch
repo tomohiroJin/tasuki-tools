@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -34,7 +34,7 @@
+           <span className="dice-last-who">
+             <strong>{roll.by.name}</strong> <span className="dice-last-expr">{roll.expr}</span>
+           </span>
+-          {isHiddenRoll(roll, you) ? (
++          {false ? (
+             <span className="dice-last-total" role="img" aria-label={SECRET_ROLL_TEXT}>
+               {HIDDEN_VALUE}
+             </span>

@@ -1,22 +1,9 @@
-# 変異 3861: dice-log-shows-unsettled-rolls
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/roll-log.test.tsx
-#
-# #725 ログの行を、止まるまで待たずに出す（isSettled の条件を外す。転がっている最中に出目と合計が見える）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3861-*.patch
-# 復元: git apply -R scripts/mutations/m3861-*.patch
-diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
---- a/apps/dice-web/src/components/RollLog.tsx
-+++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -97,7 +97,7 @@
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -41,5 +41,5 @@
+  * 動きを減らす設定では、受け取った直後（転がっている間）から出す。入力は古い順（サーバーの並び）。
+  */
+ export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): RollView[] {
+-  return [...rolls].reverse().filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
++  return [...rolls].reverse().filter(() => true);
  }
-
- export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
--  const isShown = (roll: RollView): boolean => reducedMotion || isSettled(roll, sinceReceivedMs);
-+  const isShown = (): boolean => true;
-   const shown = [...rolls].reverse().filter(isShown);
-   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
-   const exportRows = exportRowsOf(rolls, isShown);

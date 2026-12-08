@@ -1,0 +1,10 @@
+--- a/apps/dice-web/src/hooks/use-sheet.ts
++++ b/apps/dice-web/src/hooks/use-sheet.ts
+@@ -35,7 +35,6 @@
+ 
+   const onClose = useCallback(() => {
+     setOpen(false);
+-    triggerRef.current?.focus();
+   }, []);
+   const show = useCallback(() => setOpen(true), []);
+   const hide = useCallback(() => {

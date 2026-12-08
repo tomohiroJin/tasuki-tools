@@ -15,6 +15,7 @@ import {
   RESERVED_4010_4029,
   RESERVED_4320_4379,
   RESERVED_4230_4319,
+  RESERVED_5270_5349,
   RESERVED_4440_4459,
   RESERVED_4460_4479,
   RESERVED_3400_3499,
@@ -1651,5 +1652,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 13 回目。下端から 1px で手をかざしても持ち上がらない。",
+  },
+  {
+    id: 5290,
+    label: "DEVICE_STORAGE から tasuki.dice.patterns の行を消す",
+    patch: "m5290-device-storage-drops-dice-patterns.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/device-storage-facts.test.ts"],
+    note: RESERVED_5270_5349 + " " + "#769。端末に残るものの全部と書いたページが、保存したパターンを載せないまま嘘になる。",
   },
 ];
