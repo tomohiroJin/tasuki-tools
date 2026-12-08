@@ -268,8 +268,10 @@ export const ALLOWED = {
   // poker-core が加わったのはそのため（統合前は poker-sync 側の依存）。
   // 進行タイマー（#429）の合成ルートが agenda-core を呼ぶ。チェックイン（#406）のハンドラと配信が checkin-core を呼ぶ。
   // うちわけ（#476）のハンドラ・配信・全員切断の停止が track-core を呼ぶ。ダイス（#725）のハンドラ・配信が dice-core を呼ぶ。
+  // あみだくじ（#735）のハンドラ・配信・組み立てが amida-core を呼ぶ。
   "apps/tasuki-sync": [
     "@tasuki/agenda-core",
+    "@tasuki/amida-core",
     "@tasuki/checkin-core",
     "@tasuki/dice-core",
     "@tasuki/poker-core",
