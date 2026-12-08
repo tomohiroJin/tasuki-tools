@@ -35,11 +35,12 @@ describe('紹介のページ', () => {
     expect(within(main).getByRole('link', { name: 'お問い合わせ' })).toHaveAttribute('href', '/contact/');
   });
 
-  it('Given 紹介のページ / When 「ルームの中身は消えます」を読む / Then ファイルに書かない言い切りに、AI のお題だけは道具がディスクに記録を残すことがある但し書きが付く', () => {
+  it('Given 紹介のページ / When 「ルームの中身は消えます」を読む / Then ファイルに書かない言い切りだけを書き、AI のお題の説明は載せない（#763）', () => {
     render(<AboutPage />);
 
     const text = screen.getByRole('main').textContent ?? '';
     expect(text).toContain('メモリにだけ置きます');
-    expect(text).toContain('ただし、AI で作ったお題だけは別で、作るのに使う道具がサーバーのディスクに記録を残すことがあります');
+    expect(text).not.toContain('AI で作ったお題');
+    expect(text).not.toContain('ディスクに記録を残す');
   });
 });

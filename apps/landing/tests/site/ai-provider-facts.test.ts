@@ -1,8 +1,8 @@
 /**
- * 「データの扱い」の AI の節が、同期サーバーの実装と食い違わないことを確かめる（#738・W2）。
- * ページは「Claude の CLI をサーバーの中で動かす・CLI は動かした記録をサーバーのディスクに残すことがある」と書く。
- * 実装が変わったら（記録を残さない引数が足されたなど）、ページの字を直す番だと気づけるように、字で読む
- * （landing は tasuki-sync を import できない。`room-lifetime-facts.test.ts` と同じ形）。
+ * 「データの扱い」の AI の 1 行（「名前・ルームのコード・あなたが書いた文字は送りません」）が、同期サーバーの実装と食い違わないことを確かめる（#738・W2、#763 で 1 行に縮めた）。
+ * #763 でページから AI の節（CLI を動かす・ディスクに記録が残ることがある）を消したが、お題の生成の実装は変わらない。
+ * 実装が変わったら（記録を残さない引数が足された・env の鍵が増えた・指示に自由な字が入るようになった）、
+ * ページの 1 行を見直す番だと気づけるように、字で読む（landing は tasuki-sync を import できない。`room-lifetime-facts.test.ts` と同じ形）。
  */
 import { readFileSync } from 'node:fs';
 import { findRepoRoot } from '../support/repo-root.js';
@@ -20,7 +20,7 @@ describe('AI のお題の節は同期サーバーの実装と合っている', (
     expect(text).toContain('"-p"');
   });
 
-  it('Given お題の生成の adapter / When 引数を読む / Then 記録を残さない引数（--no-session-persistence）が無い（あれば、ページの「ディスクに残すことがある」を直す）', () => {
+  it('Given お題の生成の adapter / When 引数を読む / Then 記録を残さない引数（--no-session-persistence）が無い（あれば、実装が記録を残さなくなった。ページの AI の 1 行を見直す）', () => {
     expect(read(PROVIDER)).not.toContain('--no-session-persistence');
   });
 

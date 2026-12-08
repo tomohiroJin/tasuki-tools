@@ -1209,11 +1209,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4409,
-    label: "データの扱いの AI の節から「動かした記録をサーバーのディスクに残すことがある」の箇条を消す",
-    patch: "m4409-privacy-ai-disk-record-dropped.patch",
+    label: "データの扱いの AI の 1 行から「名前・ルームのコード・あなたが書いた文字は送りません」を消す",
+    patch: "m4409-privacy-ai-line-dropped.patch",
     pkg: "apps/landing",
     tests: ["tests/site/privacy.test.tsx"],
-    note: RESERVED_4380_4439 + " " + "#738 の直し。AI のお題の生成で CLI がサーバーのディスクに記録を残す事実が、ページから黙って消える。",
+    note: RESERVED_4380_4439 + " " + "#738 の直し。#763 で AI の節を 1 行に縮めたので、作り直した（元は AI の節の「ディスクに記録を残す」の箇条を消す変異）。外部の AI サービスへ個人の情報を送らないという約束が、ページから黙って消える。",
   },
   {
     id: 4410,
