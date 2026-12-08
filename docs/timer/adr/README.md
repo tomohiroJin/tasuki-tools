@@ -33,7 +33,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0009](./0009-test-conventions.md) | テストの書き方の規約（G3: 名前・構造・関心の一括是正） | Accepted | **全体の標準は [`docs/adr/0006`](../../adr/0006-test-conventions.md) が後継**（冒頭の「昇格」の注記）。ここは timer 固有の詳細と移行の記録。本文の中に追記（#168・#184） |
 | [0010](./0010-design-doc-source.md) | 設計文書の正本は `docs/plans/`（`docs/superpowers/` は移行前の履歴アーカイブ） | Superseded by docs/adr/0002 | 設計文書の置き場の全体向けの宣言は [`docs/adr/0002`](../../adr/0002-document-system-three-layers.md) が後継（冒頭の「置換」の注記。ステータスの行は改定（2026-11-30・#723）で置換後の語に直した） |
 | [0011](./0011-timer-break-in-aggregate.md) | 休憩を復活させ、状態を集約に置く | Accepted | |
-| [0012](./0012-extension-rules-and-overtime.md) | 時間を足すルールと「交代を待つ」を集約に置く | Accepted | #742。2026-12-08 に採択 |
+| [0012](./0012-extension-rules-and-overtime.md) | 時間を足すルールと「交代を待つ」を集約に置く | Accepted | #742。2026-12-08 に採択。追記（2026-12-08。画面の言葉を「延長」へ戻す）は Proposed（利用者の採択を待つ） |
 | [0013](./0013-mini-view-and-display-screen.md) | ミニ表示と映す画面をブラウザの API で足し、窓の部品を web-kit に置く | Accepted | #736。`docs/adr/0038` の追記（#476 第 2 段）の決定 3 を timer にも広げる |
 
 **ADR に追記を足したら、この一覧の備考にも書いてください。**
