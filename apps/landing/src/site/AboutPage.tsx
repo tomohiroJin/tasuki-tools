@@ -1,8 +1,7 @@
 import { OFF_HAND_TOOLS, TOOLS } from '../tools.js';
 import { tableLayout } from '../table/table-layout.js';
 import { REPO_URL } from './site-links.js';
-import { siteHref } from './site-href.js';
-import { SitePage } from './SitePage.js';
+import { SitePage, siteHref } from './SitePage.js';
 import { Glyph, SiteHeroArt, SiteMark, type GlyphName } from './SiteArt.js';
 
 /** こんな場で使われています。札の意匠は、その場で使う道具のもの。 */

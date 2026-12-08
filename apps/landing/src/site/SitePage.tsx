@@ -1,10 +1,23 @@
 import { useEffect, type ReactNode } from 'react';
-import { SITE_PAGES, SiteFooter, parseReturnTo, type SitePageId } from '@tasuki/web-kit/room';
+import { SITE_PAGES, SiteFooter, parseReturnTo, withReturnTo, type SitePageId } from '@tasuki/web-kit/room';
 import './site.css';
 import './site-art.css';
 
 /** 戻る操作の字（書体の base 層に収める。`tests/site/site-copy-fits-font-base.test.tsx`）。 */
 export const SITE_RETURN_TEXT = { top: 'トップへ戻る', room: 'ルームへ戻る' } as const;
+
+/**
+ * 説明のページの中のリンクの行き先（#763・#767）。ルームの中から開かれた（`?back=` がある）ときは、戻る先を持ったまま移る。
+ * 札から「使い方」の道具の節へ移っても、「ルームへ戻る」が元のルームを指し続ける。ページ間のリンクはここから作る（戻る先を付ける処理を 1 か所に寄せる）。
+ *
+ * @param path 末尾に `/` を付けた経路（`/guide/`）
+ * @param hash 移り先の節の id（`t-poker`）。`#` は付けない
+ */
+export function siteHref(path: string, hash?: string): string {
+  const returnTo = parseReturnTo(window.location.search);
+  const base = returnTo === null ? path : withReturnTo(path, returnTo);
+  return hash === undefined ? base : `${base}#${hash}`;
+}
 
 export interface SitePageProps {
   readonly id: SitePageId;
