@@ -103,4 +103,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/ladder-geometry.test.ts"],
     note: RESERVED_4500_4699 + " " + "#735。図の線が、結果の表と違う行き先に着いて見える。",
   },
+  {
+    id: 4680,
+    label: "入れ替えを、開いてから durationMs が過ぎたか（settled）でなく、操作できるかだけで決める",
+    patch: "m4680-amida-web-swap-before-settled.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_4500_4699 + " " + "#735 の E2E の実装役の指摘。動きを減らす設定で、サーバーがまだ拒む入れ替えを押せ、「待ってください」が出る。",
+  },
 ];
