@@ -1,13 +1,12 @@
 diff --git a/apps/amida-web/src/hooks/use-reveal-clock.ts b/apps/amida-web/src/hooks/use-reveal-clock.ts
-index ea872a84..94a0f0da 100644
 --- a/apps/amida-web/src/hooks/use-reveal-clock.ts
 +++ b/apps/amida-web/src/hooks/use-reveal-clock.ts
-@@ -41,7 +41,7 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
-   const current = fresh ?? anchor;
- 
+@@ -46,7 +46,7 @@ export function useRevealClock(round: RoundView | null, receivedAt: number, redu
+
    const revealing = result !== undefined && current !== null;
--  const done = revealing && (reducedMotion || now - current.startAt >= current.durationMs);
-+  const done = revealing && now - current.startAt >= current.durationMs;
+   const settled = revealing && now - current.startAt >= current.durationMs;
+-  const done = revealing && (reducedMotion || settled);
++  const done = revealing && settled;
    const endAt = current === null ? 0 : current.startAt + current.durationMs;
- 
-   // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）
+
+   // 終わる時刻に描き直す。残りは**いまの時計で測り直す**（`now` は前に描いた時刻のままのことがある。回が始まる前から開いていた画面など）。
