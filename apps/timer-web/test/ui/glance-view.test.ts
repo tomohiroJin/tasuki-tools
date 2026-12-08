@@ -49,6 +49,49 @@ function roomWith(o: Opts = {}): Room {
   });
 }
 
+describe("glanceOf: 時間切れと持ち時間の減り（#768）", () => {
+  it("残りが 0 で走っていれば時間切れで、急ぎの札は「残りわずか」でなく「時間切れ」にする（急ぎの判定は変えない）", () => {
+    const g = glanceOf(roomWith({ left: 0 }), NOW, 0);
+    expect(g.timeUp).toBe(true);
+    expect(g.urgent).toBe(true);
+    expect(g.urgentLabel).toBe(GLANCE_TEXT.timeUp);
+    expect(g.urgentLabel).not.toBe(GLANCE_TEXT.urgent);
+  });
+
+  it("残りが 1 秒なら時間切れではなく、札は「残りわずか」のまま", () => {
+    const g = glanceOf(roomWith({ left: 1 }), NOW, 0);
+    expect(g.timeUp).toBe(false);
+    expect(g.urgentLabel).toBe(GLANCE_TEXT.urgent);
+  });
+
+  it("「交代を待つ」で時間が切れたら、時間切れの札は出さず交代待ちにする（過ぎた時間が主役）", () => {
+    const g = glanceOf(roomWith({ policy: "wait", overdue: 30 }), NOW, 0);
+    expect(g.state).toBe("waiting-switch");
+    expect(g.timeUp).toBe(false);
+    expect(g.urgentLabel).toBeNull();
+  });
+
+  it("一時停止中は、残りが 0 でも時間切れにしない", () => {
+    const g = glanceOf(roomWith({ paused: true, left: 0 }), NOW, 0);
+    expect(g.timeUp).toBe(false);
+    expect(g.urgentLabel).toBeNull();
+  });
+
+  it("持ち時間の減りは、残りの割合（0〜1）で持つ（5 分のうち 3 分 45 秒残りなら 0.75）", () => {
+    expect(glanceOf(roomWith({ left: 225 }), NOW, 0).remainingRatio).toBeCloseTo(0.75, 5);
+    expect(glanceOf(roomWith({ left: 300 }), NOW, 0).remainingRatio).toBeCloseTo(1, 5);
+  });
+
+  it("持ち時間の減りは 0〜1 に収める（時間切れ・交代待ちは 0）", () => {
+    expect(glanceOf(roomWith({ left: 0 }), NOW, 0).remainingRatio).toBe(0);
+    expect(glanceOf(roomWith({ policy: "wait", overdue: 65 }), NOW, 0).remainingRatio).toBe(0);
+  });
+
+  it("一時停止中は、止めた残りの割合を出す", () => {
+    expect(glanceOf(roomWith({ paused: true, left: 150 }), NOW + 60_000, 0).remainingRatio).toBeCloseTo(0.5, 5);
+  });
+});
+
 describe("glanceOf", () => {
   it("走っている間は、残り時間・いまのドライバー・次の人・進行中を出す", () => {
     const g = glanceOf(roomWith({ left: 125 }), NOW, 0);

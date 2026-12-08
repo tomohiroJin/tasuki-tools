@@ -13,7 +13,7 @@ import { isOnBreakRoom } from "./break-view.js";
 import { formatRemaining } from "./format-time.js";
 import { overtimeBand, formatOvertime } from "./extension-view.js";
 import { rotationMembers } from "./rotation-names.js";
-import { displayRemainingSeconds, driverNames, isUrgent } from "./session-view.js";
+import { displayRemainingSeconds, driverNames, isUrgent, progressPercent } from "./session-view.js";
 
 /** 状態と急ぎの札（画面に出す文字）。 */
 export const GLANCE_TEXT = {
@@ -23,6 +23,8 @@ export const GLANCE_TEXT = {
   waitingSwitch: "交代待ち",
   stopped: "停止中",
   urgent: "残りわずか",
+  /** 残りが 0 になった（走っていて、交代待ちでもない）。「残りわずか」に替えて出す（#768） */
+  timeUp: "時間切れ",
 } as const;
 
 export type GlanceState = "running" | "paused" | "break" | "waiting-switch" | "stopped";
@@ -39,9 +41,13 @@ export interface Glance {
   readonly state: GlanceState;
   /** 状態の札（文字） */
   readonly stateLabel: string;
+  /** 持ち時間のうち残っている割合（0〜1。時間切れ・超過は 0）。軌道の長さに使う（#768） */
+  readonly remainingRatio: number;
   /** 走っていて残りが閾値以下か */
   readonly urgent: boolean;
-  /** 急ぎのときの札（文字）。急ぎでなければ null */
+  /** 走っていて残りが 0 か（交代を待つ間は交代待ちで、時間切れではない）。残りわずかの札は「時間切れ」に替わる（#768） */
+  readonly timeUp: boolean;
+  /** 急ぎのときの札（文字。時間切れなら「時間切れ」）。急ぎでなければ null */
   readonly urgentLabel: string | null;
   /** 交代待ちのときの過ぎた時間（「+m:ss」）。交代待ちでなければ null */
   readonly overtimeText: string | null;
@@ -76,6 +82,8 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
   });
   const state = stateOf(isOnBreakRoom(room), room.session.isPaused, band.visible, running);
   const urgent = state === "running" && isUrgent(running, remaining);
+  const timeUp = state === "running" && remaining <= 0;
+  const ratio = 1 - progressPercent(room.clock.intervalSeconds, remaining, extraSeconds) / 100;
   return {
     remainingSeconds: remaining,
     remainingText: formatRemaining(remaining),
@@ -83,8 +91,10 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
     next: names.next,
     state,
     stateLabel: LABEL_OF[state],
+    remainingRatio: Math.min(1, Math.max(0, ratio)),
     urgent,
-    urgentLabel: urgent ? GLANCE_TEXT.urgent : null,
+    timeUp,
+    urgentLabel: timeUp ? GLANCE_TEXT.timeUp : urgent ? GLANCE_TEXT.urgent : null,
     overtimeText: state === "waiting-switch" ? formatOvertime(overtime) : null,
   };
 }
