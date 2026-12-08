@@ -439,6 +439,7 @@
 }
 .bd-head.is-picked::before {
   content: '●';
+  content: '●' / '';
   font-size: var(--font-size-xs);
 }
 .bd-foot-mark {
@@ -621,10 +622,12 @@
 }
 .su-member[aria-pressed='true']::before {
   content: '● ';
+  content: '● ' / '';
   color: var(--gold-bright);
 }
 .su-member[aria-pressed='false']::before {
   content: '○ ';
+  content: '○ ' / '';
 }
 .su-switch {
   display: flex;
