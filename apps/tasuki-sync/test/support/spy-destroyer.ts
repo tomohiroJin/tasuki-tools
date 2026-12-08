@@ -27,6 +27,8 @@ import { InMemoryTrackStore } from "../../src/adapters/in-memory-track-store.js"
 import type { TrackStore } from "../../src/ports/track-store.js";
 import { InMemoryDiceStore } from "../../src/adapters/in-memory-dice-store.js";
 import type { DiceStore } from "../../src/ports/dice-store.js";
+import { InMemoryAmidaStore } from "../../src/adapters/in-memory-amida-store.js";
+import type { AmidaStore } from "../../src/ports/amida-store.js";
 import { InMemoryTakeawayStore } from "../../src/adapters/in-memory-takeaway-store.js";
 import type { TakeawayStore } from "../../src/ports/takeaway-store.js";
 import type { CheckinStore } from "../../src/ports/checkin-store.js";
@@ -54,6 +56,7 @@ export interface SpyDestroyer {
  * @param tracks うちわけの状態の保管（#476）。`checkins` と同じく省略してよい。
  * @param dices ダイスの状態の保管（#725）。`tracks` と同じく省略してよい。
  * @param takeaways 持ち帰り箱の保管（#741）。`dices` と同じく省略してよい（破棄の後に消えたことを見るなら同じインスタンスを渡す）。
+ * @param amidas あみだくじの状態の保管（#735）。`dices` と同じく省略してよい（既存の呼び出しを崩さないよう末尾に置く）。
  */
 export function spyDestroyer(
   store: InMemoryRoomStore,
@@ -66,6 +69,7 @@ export function spyDestroyer(
   tracks: TrackStore = new InMemoryTrackStore(),
   dices: DiceStore = new InMemoryDiceStore(),
   takeaways: TakeawayStore = new InMemoryTakeawayStore(),
+  amidas: AmidaStore = new InMemoryAmidaStore(),
 ): SpyDestroyer {
   const calls: string[] = [];
   const destroy = createRoomDestroyer({
@@ -78,6 +82,7 @@ export function spyDestroyer(
     checkins,
     tracks,
     dices,
+    amidas,
     agendaDeadlines: { clear: (c) => calls.push(`agendaDeadlines.clear:${c}`) },
     checkinGrace: { clearRoom: (c) => calls.push(`checkinGrace.clearRoom:${c}`) },
     trackAutoStop: { clearRoom: (c) => calls.push(`trackAutoStop.clearRoom:${c}`) },

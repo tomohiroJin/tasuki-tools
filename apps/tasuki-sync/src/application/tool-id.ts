@@ -68,6 +68,9 @@ export const TOOL_TRACK = "track";
 /** ダイス（ルームの全員が同じ出目を見る）の入口から来た接続（#725）。 */
 export const TOOL_DICE = "dice";
 
+/** あみだくじ（当番を決める）の入口から来た接続（#735）。 */
+export const TOOL_AMIDA = "amida";
+
 /**
  * ハブの接続が宣言するツール。**どれでもない**（設計正本 D14・S5a の裁定）。
  *
@@ -78,7 +81,7 @@ export const TOOL_DICE = "dice";
 export const TOOL_HUB: ToolId | null = null;
 
 /** このサーバーが載せている道具の一覧。綴りの正本。道具を足すときは定数とこの配列に足す。 */
-export const TOOL_IDS = [TOOL_TIMER, TOOL_POKER, TOOL_TOPIC, TOOL_ROULETTE, TOOL_AGENDA, TOOL_CHECKIN, TOOL_TRACK, TOOL_DICE] as const;
+export const TOOL_IDS = [TOOL_TIMER, TOOL_POKER, TOOL_TOPIC, TOOL_ROULETTE, TOOL_AGENDA, TOOL_CHECKIN, TOOL_TRACK, TOOL_DICE, TOOL_AMIDA] as const;
 
 /** 一覧にある道具の識別子（リテラルの共用体）。`ToolId`（room-core・不透明な string）の部分型。 */
 export type KnownToolId = (typeof TOOL_IDS)[number];

@@ -25,6 +25,7 @@ import { InMemoryAgendaStore } from "../../src/adapters/in-memory-agenda-store.j
 import { InMemoryCheckinStore } from "../../src/adapters/in-memory-checkin-store.js";
 import { InMemoryTrackStore } from "../../src/adapters/in-memory-track-store.js";
 import { InMemoryDiceStore } from "../../src/adapters/in-memory-dice-store.js";
+import { InMemoryAmidaStore } from "../../src/adapters/in-memory-amida-store.js";
 import { createTokenStore } from "../../src/application/token-store.js";
 import { createRoomDestroyer } from "../../src/application/destroy-room.js";
 import { makeTopicBroadcaster } from "../../src/application/topic-broadcast.js";
@@ -405,6 +406,7 @@ export function makeTestHandlers(overrides?: TestHandlerOverrides): TestHandlers
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
       dices: new InMemoryDiceStore(),
+      amidas: new InMemoryAmidaStore(),
       trackAutoStop: { clearRoom: () => {} },
       topicGenerator: { cancel: () => {} },
       // scheduler は `withDeps` で渡されたときだけ後始末に加わる

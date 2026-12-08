@@ -27,6 +27,8 @@ import { INITIAL_CHECKIN_STATE } from "@tasuki/checkin-core";
 import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
 import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
 import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
+import { InMemoryAmidaStore } from "../src/adapters/in-memory-amida-store.js";
+import { INITIAL_AMIDA_STATE } from "@tasuki/amida-core";
 import { InMemoryTakeawayStore } from "../src/adapters/in-memory-takeaway-store.js";
 import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
 import { INITIAL_TOPIC_STATE } from "@tasuki/topic-core";
@@ -190,6 +192,36 @@ describe("createRoomDestroyer", () => {
     expect(dices.get("OOO")).toBe(INITIAL_DICE_STATE);
   });
 
+  it("破棄の後にあみだくじの状態が無く、ほかのルームの状態は残る（#735）", () => {
+    // Given: 名簿とあみだくじの状態が同じルームコードにぶら下がっている
+    const store = new InMemoryRoomStore();
+    const timers = new InMemoryTimerStore();
+    const amidas = new InMemoryAmidaStore();
+    store.put({ code: "PPP", createdAt: 0, participants: [] });
+    amidas.put("PPP", INITIAL_AMIDA_STATE);
+    amidas.put("QQQ", INITIAL_AMIDA_STATE);
+    const { destroy } = spyDestroyer(
+      store,
+      timers,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      amidas,
+    );
+
+    // When
+    destroy("PPP");
+
+    // Then: 破棄したルームの状態だけが消える
+    expect(amidas.get("PPP")).toBeUndefined();
+    expect(amidas.get("QQQ")).toBe(INITIAL_AMIDA_STATE);
+  });
+
   it("呼びかけの歯止めの時刻が、破棄したルームの分だけ消える（#677）", () => {
     // Given: 2 つのルームで呼びかけを受け付けた直後（5 秒の歯止めが掛かっている）
     const gate = createRoomCallGate({ now: () => 1_000 });
@@ -208,6 +240,7 @@ describe("createRoomDestroyer", () => {
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
       dices: new InMemoryDiceStore(),
+      amidas: new InMemoryAmidaStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: gate,
       takeaways: { clearRoom: () => {} },
@@ -248,6 +281,7 @@ describe("createRoomDestroyer", () => {
       checkinGrace: { clearRoom: () => {} },
       tracks: new InMemoryTrackStore(),
       dices: new InMemoryDiceStore(),
+      amidas: new InMemoryAmidaStore(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
