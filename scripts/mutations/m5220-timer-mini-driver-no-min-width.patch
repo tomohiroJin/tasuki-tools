@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -209,7 +209,7 @@
+   display: flex;
+   align-items: baseline;
+   gap: var(--space-2);
+-  min-width: 8.5rem;
++  min-width: 0;
+ }
+ 
+ .timer-mini-person-next {

@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -435,7 +435,7 @@
+ /* やや低い画面（高さ 40rem 未満）: 2 枚の人の札が画面の下で切れないよう、名前の字を少し小さくする（1280×576〜620 で 13px 切れた） */
+ @media (height < 40rem) {
+   .timer-display-person-name {
+-    --base: min(24cqw, 7.5vh); /* scale-exempt: 映す画面の名前は低い画面では高さに追従して縮める */
++    --base: min(24cqw, 9vh); /* scale-exempt: 映す画面の名前は低い画面では高さに追従して縮める */
+   }
+ 
+   .timer-display-person-next .timer-display-person-name {
