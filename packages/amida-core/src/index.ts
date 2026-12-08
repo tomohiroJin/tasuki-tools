@@ -31,3 +31,15 @@ export type { LineView, ResultView, RoundView } from "./projection.js";
 export { AMIDA_ERROR_CODES, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
 export type { AmidaCommand, AmidaErrorCode, AmidaFrame } from "./schemas.js";
 export { amidaErrorMessageFor } from "./error-messages.js";
+export {
+  ADJUSTED_NOTE,
+  ADJUSTED_TEXT,
+  NO_DUTY_TEXT,
+  RESULT_COLUMNS,
+  csvField,
+  markdownHeading,
+  resultRows,
+  toCsv,
+  toMarkdown,
+} from "./export.js";
+export type { ResultRow, ResultSource } from "./export.js";
