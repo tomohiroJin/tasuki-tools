@@ -115,7 +115,7 @@ async function fillBox(page: Page, openPeer: OpenPeer, label: string, item?: str
   await handCard(b, '4').click();
   await page.getByRole('button', PUT).click();
   await expect(storedButton(page)).toBeVisible();
-  await expect(storedNote(page)).toContainText('最初の画面で見られます');
+  await expect(storedNote(page)).toContainText('選択画面の「持ち帰り」で見られます');
 
   // poker: 1 人で投票して開き、記録を入れる（記録は既定で切れているので入れる）
   const poker = (await openPeer(`${label}-poker-c`)).page;

@@ -17,6 +17,14 @@ function setup(open = true) {
 }
 
 describe('useTakeawayPut', () => {
+  it('Given roomCode を渡す / When 口を引く / Then 口がルームのコードを持つ（持ち帰りへのリンク用・#766）。渡さなければ持たない', () => {
+    const sendIfOpen = vi.fn(() => true);
+    const withCode = renderHook(() => useTakeawayPut({ sendIfOpen, encode, roomCode: 'room-1' }));
+    expect(withCode.result.current.port.roomCode).toBe('room-1');
+    const without = renderHook(() => useTakeawayPut({ sendIfOpen, encode }));
+    expect('roomCode' in without.result.current.port).toBe(false);
+  });
+
   it('Given 開いた接続 / When put する / Then encode の命令を sendIfOpen で送り sending になる', () => {
     const { hook, sendIfOpen } = setup(true);
 

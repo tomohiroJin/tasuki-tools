@@ -14,7 +14,14 @@ export { RoomCallNotice, type RoomCallNoticeProps } from './room-call-notice.js'
 export type { RoomCallView } from './room-call-view.js';
 export { RoomGoneView } from './room-gone-view.js';
 export { RoomJoiningView, type RoomJoiningViewProps } from './room-joining-view.js';
-export { TAKEAWAY_PUT_TEXT, TakeawayPutButton, type TakeawayPutButtonProps } from './takeaway-put-button.js';
+export {
+  TAKEAWAY_PUT_NOTE,
+  TAKEAWAY_PUT_OPEN_LINK,
+  TAKEAWAY_PUT_TEXT,
+  TakeawayPutButton,
+  type TakeawayPutButtonProps,
+} from './takeaway-put-button.js';
+export { TAKEAWAY_VIEW, choicePathFor, isTakeawayView, takeawayPathFor } from './takeaway-path.js';
 export type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
 export { SITE_FOOTER_TEXT, SiteFooter, type SiteFooterProps } from './site-footer.js';
 export {
