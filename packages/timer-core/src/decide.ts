@@ -279,7 +279,7 @@ function decideSessionAct(
       return ok([{ type: "SessionResumed", now }]);
 
     case "RESTART":
-      // 時間切れのルール（#742）。足さない・回数を決めて足すでは、時間リセットで持ち時間を戻させない。
+      // 延長のルール（#742）。禁止・上限つきでは、時間リセットで持ち時間を戻させない。
       if (!allowsRestart(session.extension.policy)) return err({ type: "RestartNotAllowed" });
       // 現ドライバーのまま持ち時間をやり直す（Issue #14）。走行中・一時停止中・停止中の
       // いずれでも「満タンで走り出す」は一貫して意味を持つためガードを置かない

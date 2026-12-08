@@ -122,7 +122,7 @@ export interface Room {
      */
     break?: { since: number | null; suggestedAtSwitches: number | null; suggestedAtElapsedMs?: number | null };
     /**
-     * 時間切れのルールの回数（#742）。`usedThisTurn`・`secondsThisTurn` はいまの番で足した回数・秒、
+     * 延長のルールの回数（#742）。`usedThisTurn`・`secondsThisTurn` はいまの番で足した回数・秒、
      * `totalCount`・`totalSeconds` は会の合計。方針は `config.extension`、過ぎた時間は `clock.overtimeSecondsAtAnchor`。
      *
      * **任意項目である**（`break` と同じ判断）。画面が先に配られる窓で旧サーバーの snapshot を捨てないため。

@@ -1209,7 +1209,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4409,
-    label: "データの行方の AI の節から「動かした記録をサーバーのディスクに残すことがある」の箇条を消す",
+    label: "データの扱いの AI の節から「動かした記録をサーバーのディスクに残すことがある」の箇条を消す",
     patch: "m4409-privacy-ai-disk-record-dropped.patch",
     pkg: "apps/landing",
     tests: ["tests/site/privacy.test.tsx"],

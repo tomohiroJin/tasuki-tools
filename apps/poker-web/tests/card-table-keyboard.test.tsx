@@ -157,7 +157,7 @@ describe('隠しモードのキーボード操作', () => {
     press('1');
     expect(myCards()[0]!.getAttribute('aria-pressed')).toBe('false');
     expect(document.querySelectorAll('[data-key]')).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'キーボード操作' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'キーボードの近道' })).toBeNull();
   });
 
   it('Given ボタンにいる / When Enter / Then 近道ではなく、チェンジを送らない', () => {
@@ -170,7 +170,7 @@ describe('隠しモードのキーボード操作', () => {
 
   it('Given 一覧 / When 開く / Then 隠しモードの行が並び、Esc の行は無い', () => {
     renderTable(exchanging);
-    fireEvent.click(screen.getByRole('button', { name: 'キーボード操作' }));
+    fireEvent.click(screen.getByRole('button', { name: 'キーボードの近道' }));
     const terms = screen.getAllByRole('term').map((t) => t.textContent);
     expect(terms).toEqual(['1〜5', 'Enter', 'K', 'A']);
   });

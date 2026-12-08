@@ -1,5 +1,5 @@
 /**
- * 時間切れのルール（時間を足す・交代を待つ・#742）の画面の判断。
+ * 延長のルール（時間を足す・交代を待つ・#742）の画面の判断。
  * React にも I/O にも依存しない純粋関数だけを置く（`session-view.ts` と同じ作法）。
  *
  * 「残り 60 秒を切ったら足す操作を出す」は画面の決まりで、サーバーは秒で断らない（ADR 0012 決定 9）。
@@ -14,7 +14,7 @@ import {
   type Room,
 } from "@tasuki/timer-core";
 
-/** サーバーが時間切れのルールを配るか。無いのは旧サーバーで、その場合ルールの欄も足す操作も出さない（ADR 0012 決定 8） */
+/** サーバーが延長のルールを配るか。無いのは旧サーバーで、その場合ルールの欄も足す操作も出さない（ADR 0012 決定 8） */
 export function extensionSupported(room: Room): boolean {
   return room.session.extension !== undefined;
 }
@@ -32,9 +32,9 @@ export interface ExtendOfferInput {
 export interface ExtendOffer {
   /** 「+N 分」の操作を出すか */
   visible: boolean;
-  /** 「この番の分は使い切りました」を出すか（回数を決めて足すで使い切ったとき。残りには依らない） */
+  /** 「この番の延長は使い切りました」を出すか（上限つきで使い切ったとき。残りには依らない） */
   exhausted: boolean;
-  /** この番であと何回足せるか（自由に足すは Infinity） */
+  /** この番であと何回足せるか（自由は Infinity） */
   left: number;
   /** 1 回に足す分 */
   minutes: number;

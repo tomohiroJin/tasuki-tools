@@ -1,5 +1,5 @@
 /**
- * 完成記録の時間切れのルール（#742）の文言と導く関数。まとめの画面（`ui/Summary.tsx`）と Markdown
+ * 完成記録の延長のルール（#742）の文言と導く関数。まとめの画面（`ui/Summary.tsx`）と Markdown
  * （`record-markdown.ts`）が同じ行を出す。純粋関数だけを置く。
  *
  * **ここは `ui/` を読まない**（記録の層は内側。`records/end-type.ts` と同じ向き）。そのため、型の名前・
@@ -16,22 +16,22 @@ import {
   type ExtensionPolicy,
 } from "@tasuki/timer-core";
 
-/** 「時間切れのルール」（ロビーの欄の見出し・ルールの 1 行・まとめの行の頭） */
-export const EXTENSION_RULE_LABEL = "時間切れのルール";
+/** 「延長のルール」（ロビーの欄の見出し・ルールの 1 行・まとめの行の頭） */
+export const EXTENSION_RULE_LABEL = "延長のルール";
 
 /** 型の名前（ロビーの選択肢・ルールの 1 行） */
 export const EXTENSION_KIND_LABEL: Record<ExtensionKind, string> = {
-  forbid: "足さない",
-  limited: "回数を決めて足す",
+  forbid: "禁止",
+  limited: "上限つき",
   wait: "交代を待つ",
-  free: "自由に足す",
+  free: "自由",
 };
 
 /** 「3分」「1回」などの数え方 */
 export const extensionMinutes = (n: number): string => `${n}分`;
 export const extensionTimes = (n: number): string => `${n}回`;
 
-/** セッション中・まとめのルールの 1 行（例: 時間切れのルール：回数を決めて足す（1回1分・1人の番で1回まで）） */
+/** セッション中・まとめのルールの 1 行（例: 延長のルール：上限つき（1回1分・1人の番で1回まで）） */
 export function extensionRuleLine(policy: ExtensionPolicy): string {
   const head = `${EXTENSION_RULE_LABEL}：${EXTENSION_KIND_LABEL[policy.kind]}`;
   switch (policy.kind) {
@@ -60,18 +60,18 @@ function overtimeText(seconds: number): string {
 }
 
 export interface ExtensionSummary {
-  /** 時間切れのルール：… */
+  /** 延長のルール：… */
   rule: string;
-  /** 時間を足した回数：3回（合計3分）。足せないルールで 1 回も足していなければ null */
+  /** 延長の回数：3回（合計3分）。延長できないルールで 1 回も延長していなければ null */
   extended: string | null;
-  /** 交代待ちで過ぎた時間：4分10秒。交代を待つでなく、過ぎた時間も無ければ null */
+  /** 交代待ちの超過時間：4分10秒。交代を待つでなく、超過も無ければ null */
   overtime: string | null;
 }
 
 /**
- * 記録の時間切れのルールの行。次のときは null（行を出さない）。
+ * 記録の延長のルールの行。次のときは null（行を出さない）。
  * - `extension` の無い古い記録
- * - **既定のルール（自由に足す・1 分）のまま、1 回も足さず、過ぎた時間も無い**: この機能に触れなかった会。
+ * - **既定のルール（自由・1 分）のまま、1 回も足さず、過ぎた時間も無い**: この機能に触れなかった会。
  *   既定のルールの行を毎回出すと、使わなかった人のまとめと Markdown が今までと変わってしまう
  */
 export function extensionSummary(record: CompletionRecord): ExtensionSummary | null {
@@ -87,8 +87,8 @@ export function extensionSummary(record: CompletionRecord): ExtensionSummary | n
   const showOvertime = ext.policy.kind === "wait" || ext.overtimeSeconds > 0;
   return {
     rule: extensionRuleLine(ext.policy),
-    extended: showExtended ? `時間を足した回数：${extensionTimes(ext.totalCount)}（合計${totalText(ext.totalSeconds)}）` : null,
-    overtime: showOvertime ? `交代待ちで過ぎた時間：${overtimeText(ext.overtimeSeconds)}` : null,
+    extended: showExtended ? `延長の回数：${extensionTimes(ext.totalCount)}（合計${totalText(ext.totalSeconds)}）` : null,
+    overtime: showOvertime ? `交代待ちの超過時間：${overtimeText(ext.overtimeSeconds)}` : null,
   };
 }
 

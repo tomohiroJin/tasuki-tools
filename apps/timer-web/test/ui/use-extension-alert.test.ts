@@ -53,7 +53,7 @@ describe("useExtensionAlert（足した知らせ）", () => {
     // When
     rerender({ ...base, totalCount: 1, totalSeconds: 120 });
     // Then
-    expect(plain(result.current.notice)).toBe("Aliceの番に2分足しました");
+    expect(plain(result.current.notice)).toBe("Aliceの番を2分延長しました");
     expect(playChime).toHaveBeenCalledWith("bell", 0.4);
   });
 
@@ -74,7 +74,7 @@ describe("useExtensionAlert（足した知らせ）", () => {
     // When
     rerender({ ...base, notify: off, totalCount: 1, totalSeconds: 60 });
     // Then
-    expect(plain(result.current.notice)).toBe("Aliceの番に1分足しました");
+    expect(plain(result.current.notice)).toBe("Aliceの番を1分延長しました");
     expect(playChime).not.toHaveBeenCalled();
   });
 
@@ -130,7 +130,7 @@ describe("useExtensionAlert（過ぎた時間の読み上げ）", () => {
     // When
     rerender({ ...base, bandVisible: true });
     // Then
-    expect(plain(result.current.announcement)).toBe("時間を過ぎています。交代を待っています");
+    expect(plain(result.current.announcement)).toBe("時間を超過しています。交代を待っています");
   });
 
   it("Given 最初から帯が出ている（入り直した） / When 描く / Then 読み上げない", () => {
@@ -138,13 +138,13 @@ describe("useExtensionAlert（過ぎた時間の読み上げ）", () => {
     expect(result.current.announcement).toBe("");
   });
 
-  it("Given 過ぎている / When 2 分を越える / Then 「2分を過ぎました」を読み上げる", () => {
+  it("Given 過ぎている / When 2 分を越える / Then 「2分を超過しました」を読み上げる", () => {
     // Given
     const { result, rerender } = setup({ bandVisible: true, tier: "over" });
     // When
     rerender({ ...base, bandVisible: true, tier: "alert" });
     // Then
-    expect(plain(result.current.announcement)).toBe("2分を過ぎました");
+    expect(plain(result.current.announcement)).toBe("2分を超過しました");
   });
 
   it("Given 2 分を越えている / When 同じ段で再描画 / Then 読み直さない", () => {
@@ -174,7 +174,7 @@ describe("useExtensionAlert（交代を待つ・時間切れの知らせ）", ()
     expect(playChime).toHaveBeenCalledWith("bell", 0.4);
     expect(vibrateSwitch).toHaveBeenCalledTimes(1);
     expect(notifyTimeUp).toHaveBeenCalledTimes(1);
-    expect(notifyTimeUp).toHaveBeenCalledWith("時間を過ぎました。交代を待っています");
+    expect(notifyTimeUp).toHaveBeenCalledWith("時間を超過しました。交代を待っています");
   });
 
   it("Given 最初から帯が出ている（入り直した・すでに過ぎている） / When 描く / Then 鳴らさない", () => {
@@ -201,7 +201,7 @@ describe("useExtensionAlert（交代を待つ・時間切れの知らせ）", ()
 
     expect(playChime).not.toHaveBeenCalled();
     expect(notifyTimeUp).not.toHaveBeenCalled();
-    expect(plain(result.current.announcement)).toBe("時間を過ぎています。交代を待っています");
+    expect(plain(result.current.announcement)).toBe("時間を超過しています。交代を待っています");
   });
 
   it("Given OS 通知が切 / When 帯が出る / Then 音と振動だけ", () => {

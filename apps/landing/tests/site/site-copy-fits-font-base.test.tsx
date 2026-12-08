@@ -1,7 +1,8 @@
 /**
  * 説明のページ 4 つとフッターの字は、書体の常用の層（base）に収める（#738・S8・`packages/ui/README.md`）。
  * 外れると、その字が出た瞬間に ext 層（約 210KB）を取りに行き、700 の太さには ext 層が無いので見出しは代替の書体で出る。
- * 足りない字を base 層へ足すのは運用者の作業（`scripts/fonts/build-base-fonts.py`）で、この段ではしない。
+ * 足りない字を base 層へ足すのは運用者の作業（`scripts/fonts/build-base-fonts.py`）。2026-12-08 に「扱」ほかを足して、
+ * 言い換えていた語を戻した（設計 `2026-12-07-site-pages-design.md` §2.4 の改定）。
  * 描いた textContent を測るので、`tools.ts`・`device-storage.ts` から差し込まれる字も入る。
  */
 import { afterEach, describe, expect, it } from 'vitest';

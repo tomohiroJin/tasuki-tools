@@ -41,7 +41,7 @@ export function normalizeStoredRecord(raw: unknown): CompletionRecord | null {
 }
 
 /**
- * 記録の時間切れのルール（#742）を、知っている項目だけで読む。無い・形が合わないときは項目ごと外す
+ * 記録の延長のルール（#742）を、知っている項目だけで読む。無い・形が合わないときは項目ごと外す
  * （**記録は残す**。`counts` の長さが `members` と違うと別人の回数が並ぶので、そのときも `extension` だけを落とす）。
  */
 function extensionFrom(raw: unknown, memberCount: number): { extension?: ExtensionRecord } {

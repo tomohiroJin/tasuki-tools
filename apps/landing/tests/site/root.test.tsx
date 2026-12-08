@@ -20,12 +20,12 @@ afterEach(() => {
 });
 
 describe('Root', () => {
-  it('Given /privacy/ / When Root を描く / Then h1 がデータの行方で、WebSocket を 1 つも作らない', () => {
+  it('Given /privacy/ / When Root を描く / Then h1 がデータの扱いで、WebSocket を 1 つも作らない', () => {
     window.history.replaceState(null, '', '/privacy/');
 
     render(<Root />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('データの行方');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('データの扱い');
     expect(ScriptedWebSocket.instances).toHaveLength(0);
   });
 

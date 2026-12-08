@@ -1,5 +1,5 @@
 /**
- * Session × 時間切れのルール（#742）
+ * Session × 延長のルール（#742）
  *
  * ルールの 1 行・足す操作（残り 60 秒を切ったら）・使い切り・時間リセットの可否・「交代を待つ」で過ぎた時間・足した知らせ。
  * 項目の無い旧サーバーの snapshot では、今までと同じ画面になる（ルール・足す操作・添え書きのどれも出ない）。
@@ -82,7 +82,7 @@ function props(room: Room, extra: Record<string, unknown> = {}) {
   };
 }
 
-const extendButton = () => screen.queryByRole("button", { name: /時間を\d分足す/ });
+const extendButton = () => screen.queryByRole("button", { name: /\d分延長する/ });
 const restartButton = () => screen.getByRole("button", { name: /時間リセット/ }) as HTMLButtonElement;
 const actionBand = (container: HTMLElement) => container.querySelector(".session-actions") as HTMLElement;
 
@@ -97,25 +97,25 @@ afterEach(() => {
 });
 
 describe("Session × ルールの 1 行", () => {
-  it("Given 回数を決めて足す / When 描く / Then 全員の画面にルールの 1 行が出る", () => {
+  it("Given 上限つき / When 描く / Then 全員の画面にルールの 1 行が出る", () => {
     render(<Session {...props(roomWith({ policy: policy("limited", 2, 3) }))} />);
-    expect(screen.getByText("時間切れのルール：回数を決めて足す（1回2分・1人の番で3回まで）")).toBeTruthy();
+    expect(screen.getByText("延長のルール：上限つき（1回2分・1人の番で3回まで）")).toBeTruthy();
   });
 
   it("Given 旧サーバー（項目が無い） / When 描く / Then ルールも足す操作も出ない", () => {
     render(<Session {...props(roomWith({ legacy: true, left: 20 }))} />);
-    expect(screen.queryByText(/時間切れのルール/)).toBeNull();
+    expect(screen.queryByText(/延長のルール/)).toBeNull();
     expect(extendButton()).toBeNull();
   });
 });
 
 describe("Session × 足す操作", () => {
-  it("Given 自由に足す・残り 30 秒 / When 描く / Then 「+1 分」が出る", () => {
+  it("Given 自由・残り 30 秒 / When 描く / Then 「+1 分」が出る", () => {
     render(<Session {...props(roomWith({ left: 30 }))} />);
     expect(extendButton()?.textContent).toBe("+1 分");
   });
 
-  it("Given 自由に足す・残り 3 分 / When 描く / Then 出さない（60 秒を切ってから）", () => {
+  it("Given 自由・残り 3 分 / When 描く / Then 出さない（60 秒を切ってから）", () => {
     render(<Session {...props(roomWith({ left: 180 }))} />);
     expect(extendButton()).toBeNull();
   });
@@ -130,15 +130,15 @@ describe("Session × 足す操作", () => {
     expect(extendButton()).toBeNull();
   });
 
-  it("Given 回数を決めて足す・あと 2 回 / When 描く / Then 「この番であと2回」を添える", () => {
+  it("Given 上限つき・あと 2 回 / When 描く / Then 「この番であと2回」を添える", () => {
     render(<Session {...props(roomWith({ policy: policy("limited", 1, 3), usedThisTurn: 1, left: 30 }))} />);
     expect(screen.getByText("この番であと2回")).toBeTruthy();
   });
 
-  it("Given 使い切った / When 描く / Then 操作は出さず「この番の分は使い切りました」", () => {
+  it("Given 使い切った / When 描く / Then 操作は出さず「この番の延長は使い切りました」", () => {
     render(<Session {...props(roomWith({ policy: policy("limited", 1, 1), usedThisTurn: 1, left: 30 }))} />);
     expect(extendButton()).toBeNull();
-    expect(screen.getByText("この番の分は使い切りました")).toBeTruthy();
+    expect(screen.getByText("この番の延長は使い切りました")).toBeTruthy();
   });
 
   it("Given 押したのは運転者でない Bob / When +1 分を押す / Then 押した人でなく、いまの運転者（Alice）の席で送る", async () => {
@@ -146,7 +146,7 @@ describe("Session × 足す操作", () => {
     const onExtend = vi.fn();
     render(<Session {...props(roomWith({ left: 30 }), { participantId: "p-bob", onExtend })} />);
     // When
-    await userEvent.click(screen.getByRole("button", { name: "時間を1分足す" }));
+    await userEvent.click(screen.getByRole("button", { name: "1分延長する" }));
     // Then
     expect(onExtend).toHaveBeenCalledWith("p-alice");
   });
@@ -154,7 +154,7 @@ describe("Session × 足す操作", () => {
   it("Given 次の運転者（Bob）の番 / When +1 分を押す / Then Bob の席で送る", async () => {
     const onExtend = vi.fn();
     render(<Session {...props(roomWith({ left: 30, currentIndex: 1 }), { onExtend })} />);
-    await userEvent.click(screen.getByRole("button", { name: "時間を1分足す" }));
+    await userEvent.click(screen.getByRole("button", { name: "1分延長する" }));
     expect(onExtend).toHaveBeenCalledWith("p-bob");
   });
 
@@ -199,7 +199,7 @@ describe("Session × 時間リセット", () => {
     expect(restartButton().disabled).toBe(false);
   });
 
-  it("Given 足さない・一時停止中 / When 描く / Then 一時停止（再開）は残る", () => {
+  it("Given 禁止・一時停止中 / When 描く / Then 一時停止（再開）は残る", () => {
     render(<Session {...props(roomWith({ policy: policy("forbid"), paused: true }))} />);
     expect((screen.getByRole("button", { name: /再開/ }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -208,7 +208,7 @@ describe("Session × 時間リセット", () => {
 describe("Session × 交代を待つ（過ぎた時間）", () => {
   it("Given 交代を待つ・時間切れから 83 秒 / When 描く / Then 過ぎた時間・交代を待っています・交代するが出る", () => {
     render(<Session {...props(roomWith({ policy: policy("wait"), overdue: 83 }))} />);
-    expect(screen.getByText("時間を過ぎています（+1:23）")).toBeTruthy();
+    expect(screen.getByText("時間を超過しています（+1:23）")).toBeTruthy();
     expect(screen.getByText("交代を待っています")).toBeTruthy();
     expect(screen.getByRole("button", { name: "交代する" })).toBeTruthy();
   });
@@ -223,18 +223,18 @@ describe("Session × 交代を待つ（過ぎた時間）", () => {
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
 
-  it("Given 時間切れから 130 秒 / When 描く / Then 「2分を過ぎました」と印と data 属性で目立たせる", () => {
+  it("Given 時間切れから 130 秒 / When 描く / Then 「2分を超過しました」と印と data 属性で目立たせる", () => {
     // Given / When
     const { container } = render(<Session {...props(roomWith({ policy: policy("wait"), overdue: 130 }))} />);
     // Then
-    expect(screen.getByText("2分を過ぎました")).toBeTruthy();
+    expect(screen.getByText("2分を超過しました")).toBeTruthy();
     expect(container.querySelector(".extension-overtime")?.getAttribute("data-tier")).toBe("alert");
     expect(container.querySelector(".extension-overtime-mark")).not.toBeNull();
   });
 
-  it("Given 時間切れから 30 秒 / When 描く / Then 「2分を過ぎました」は出ない", () => {
+  it("Given 時間切れから 30 秒 / When 描く / Then 「2分を超過しました」は出ない", () => {
     render(<Session {...props(roomWith({ policy: policy("wait"), overdue: 30 }))} />);
-    expect(screen.queryByText("2分を過ぎました")).toBeNull();
+    expect(screen.queryByText("2分を超過しました")).toBeNull();
   });
 
   it("Given 残りがある交代を待つ / When 描く / Then 帯は出ない", () => {
@@ -261,7 +261,7 @@ describe("Session × 足した知らせ", () => {
     // When
     rerender(<Session {...props(roomWith({ left: 160, usedThisTurn: 1, secondsThisTurn: 60, totalCount: 1, totalSeconds: 60 }))} />);
     // Then
-    const notice = screen.getByText(/Aliceの番に1分足しました/);
+    const notice = screen.getByText(/Aliceの番を1分延長しました/);
     expect(notice.getAttribute("aria-live")).toBe("polite");
     expect(playChime).toHaveBeenCalledTimes(1);
   });
@@ -273,7 +273,7 @@ describe("Session × 足した知らせ", () => {
     // When
     rerender(<Session {...props(roomWith({ left: 160, totalCount: 1, totalSeconds: 60 }))} />);
     // Then
-    expect(screen.getByText(/Aliceの番に1分足しました/)).toBeTruthy();
+    expect(screen.getByText(/Aliceの番を1分延長しました/)).toBeTruthy();
     expect(playChime).not.toHaveBeenCalled();
   });
 
@@ -285,14 +285,14 @@ describe("Session × 足した知らせ", () => {
     // When
     rerender(<Session {...props(grown)} />);
     // Then
-    expect(screen.getAllByText(/Aliceの番に1分足しました/)).toHaveLength(1);
+    expect(screen.getAllByText(/Aliceの番を1分延長しました/)).toHaveLength(1);
     expect(playChime).toHaveBeenCalledTimes(1);
   });
 
   it("Given 動きを減らさない設定 / When 知らせる / Then 動きの印が付く", () => {
     const { rerender } = render(<Session {...props(roomWith({ left: 100 }))} />);
     rerender(<Session {...props(roomWith({ left: 160, totalCount: 1, totalSeconds: 60 }))} />);
-    expect(screen.getByText(/Aliceの番に1分足しました/).className).toContain("extension-notice-motion");
+    expect(screen.getByText(/Aliceの番を1分延長しました/).className).toContain("extension-notice-motion");
   });
 
   it("Given 動きを減らす設定 / When 知らせる / Then 動きの印を付けない", () => {
@@ -307,10 +307,10 @@ describe("Session × 足した知らせ", () => {
     // When
     rerender(<Session {...props(roomWith({ left: 160, totalCount: 1, totalSeconds: 60 }))} />);
     // Then
-    expect(screen.getByText(/Aliceの番に1分足しました/).className).not.toContain("extension-notice-motion");
+    expect(screen.getByText(/Aliceの番を1分延長しました/).className).not.toContain("extension-notice-motion");
   });
 
-  it("Given 時間切れのルールのセッション / When 描く / Then role=status の領域は増えない（既存の 1 つだけ）", () => {
+  it("Given 延長のルールのセッション / When 描く / Then role=status の領域は増えない（既存の 1 つだけ）", () => {
     render(<Session {...props(roomWith({ policy: policy("wait"), overdue: 130 }))} />);
     expect(screen.getAllByRole("status")).toHaveLength(1);
   });

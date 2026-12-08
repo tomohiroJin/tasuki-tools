@@ -20,9 +20,10 @@ describe('持ち帰りに入れる部品の文言は書体の常用の層に収�
 
   it('Given 層に無いと実測した字 / When 文言に含まれるか見る / Then どの文言にも無い', () => {
     const joined = [...Object.values(TAKEAWAY_PUT_TEXT), ...Object.values(TAKEAWAY_PUT_LABEL)].join('');
-    for (const ch of ['節', '玄', '各']) expect(joined).not.toContain(ch);
+    // 「玄」は 2026-12-08 に base 層へ足したので、いまも無い字だけを並べる
+    for (const ch of ['節', '各']) expect(joined).not.toContain(ch);
     // 検査そのものが生きている（層に無い字を渡せば外れ字が返る）こと。
-    expect(outsideBase(['節玄各']).length).toBeGreaterThan(0);
+    expect(outsideBase(['節各']).length).toBeGreaterThan(0);
   });
 
   it('Given 入れた後の文 / When 読む / Then どこで見られるかの案内が 1 文入っている', () => {

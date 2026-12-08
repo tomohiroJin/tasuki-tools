@@ -124,7 +124,7 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
       // リセットは並び順を保ったまま最初から走り直す。rotation は参加者IDの配列なので
       // config（表示名の一覧）からは復元できず、現在の並びをそのまま引き継ぐ（D6b）。
       // 間隔は集約の秒をそのまま使う（設定の真実源は `TimerState.config` であって集約ではない）。
-      // 時間切れのルール（#742）は設定なので、リセットで既定へ戻さない（回数・積み上げは空に戻る）。
+      // 延長のルール（#742）は設定なので、リセットで既定へ戻さない（回数・積み上げは空に戻る）。
       const fresh = initialAggregateInSeconds(agg.clock.intervalSeconds, agg.session.rotation, agg.session.extension.policy);
       // 交代先の決め方は設定なので、リセットで輪の順へ戻さない（#660）。先頭の運転者から周を始め直す。
       // 袋は decide が作ってイベントに載せる。載っていなければ、引く順は今のままにする。
@@ -423,7 +423,7 @@ function evolveConfigSet(
   partial: Partial<TimerConfig>,
   _now: number,
 ): Aggregate {
-  // 時間切れのルール（#742）。設定の方針を集約へ写す（回数・積み上げは触らない）。
+  // 延長のルール（#742）。設定の方針を集約へ写す（回数・積み上げは触らない）。
   const session =
     partial.extension === undefined
       ? agg.session

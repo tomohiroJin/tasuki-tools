@@ -1,5 +1,5 @@
 /**
- * ルームが消えるまでの時間（#738）。「データの行方」「使い方」のページに出す数字の正本。
+ * ルームが消えるまでの時間（#738）。「データの扱い」「使い方」のページに出す数字の正本。
  *
  * 同期サーバーの既定と食い違わないよう、`tests/site/room-lifetime-facts.test.ts` が
  * `apps/tasuki-sync/src/config.ts`・`create-sync-server.ts`・`deploy/timer/env.example` を字で読んで突き合わせる

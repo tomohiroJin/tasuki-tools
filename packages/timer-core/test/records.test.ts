@@ -249,7 +249,7 @@ describe("buildCompletionRecord: 周回数とドライバー回数", () => {
   });
 });
 
-describe("buildCompletionRecord: 時間切れのルール（#742）", () => {
+describe("buildCompletionRecord: 延長のルール（#742）", () => {
   const NOW0 = 1_000_000;
   const at = (s: number) => NOW0 + s * 1000;
   const limited = { kind: "limited", minutes: 1, perTurn: 3 } as const;

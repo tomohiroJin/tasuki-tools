@@ -144,7 +144,7 @@ timer の `?view=history`（端末の完成記録を見る画面）は `?room=` 
 |---|---|
 | `/about/`（末尾の `/` なしも同じ） | Tasuki について |
 | `/guide/`（同上） | 使い方 |
-| `/privacy/`（同上） | データの行方 |
+| `/privacy/`（同上） | データの扱い |
 | `/contact/`（同上） | お問い合わせ |
 
 - **ルームに接続しない。** 玄関の入口（`apps/landing/src/site/Root.tsx`）が、`App`（`useHubSync`）を描く**前**に pathname で分ける。説明のページは WebSocket を開かず、名簿に載らず、名乗りの画面を持たない

@@ -1,5 +1,5 @@
 /**
- * サイトの説明のページ（紹介・使い方・データの行方・お問い合わせ）と、玄関・全道具の画面の下端のフッター（#738）。
+ * サイトの説明のページ（紹介・使い方・データの扱い・お問い合わせ）と、玄関・全道具の画面の下端のフッター（#738）。
  *
  * - `@smoke` — 4 つのページの経路が実配信で玄関の `index.html` を返し、検索エンジンに出さない見出しが付くこと。
  *   **本番に説明のページが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てても、今ある包括フォールバックが 200 で返す。
@@ -22,7 +22,7 @@ import { openTrackTool, startWork } from '../support/track';
 const SITE_PAGES = [
   { id: 'about', title: 'Tasuki について', href: '/about/' },
   { id: 'guide', title: '使い方', href: '/guide/' },
-  { id: 'privacy', title: 'データの行方', href: '/privacy/' },
+  { id: 'privacy', title: 'データの扱い', href: '/privacy/' },
   { id: 'contact', title: 'お問い合わせ', href: '/contact/' },
 ] as const;
 
@@ -70,7 +70,7 @@ test.describe('@smoke 説明のページの経路が玄関の HTML を返す', (
  * @requirements #738 S1・S3
  */
 test.describe('@core 玄関のフッターから説明のページへ入れる', () => {
-  test('Given 玄関の作成の画面 / When フッターの「データの行方」を押す / Then 同じタブで /privacy/ が開き、h1 がデータの行方で、WebSocket を 1 本も開かない', async ({ page }) => {
+  test('Given 玄関の作成の画面 / When フッターの「データの扱い」を押す / Then 同じタブで /privacy/ が開き、h1 がデータの扱いで、WebSocket を 1 本も開かない', async ({ page }) => {
     // Given: 玄関の作成の画面（ここでは WebSocket をつなぐ）。つないだ後に、説明のページへ移る
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'ルームを作る' })).toBeVisible();
@@ -80,12 +80,12 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
     page.on('websocket', (ws) => sockets.push(ws.url()));
 
     // When
-    await page.getByRole('contentinfo').getByRole('link', { name: 'データの行方' }).click();
+    await page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' }).click();
 
     // Then
     await expect.poll(() => new URL(page.url()).pathname, { message: '説明のページの経路' }).toBe('/privacy/');
-    await expect(page.getByRole('heading', { level: 1, name: 'データの行方' })).toBeVisible();
-    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'データの行方' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { level: 1, name: 'データの扱い' })).toBeVisible();
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' })).toHaveAttribute('aria-current', 'page');
     await page.waitForLoadState('networkidle');
     expect(sockets, '説明のページが開いた WebSocket').toEqual([]);
   });
@@ -133,12 +133,12 @@ test.describe('全道具の画面のフッター', () => {
     // When
     const [opened] = await Promise.all([
       page.context().waitForEvent('page'),
-      page.getByRole('contentinfo').getByRole('link', { name: /^データの行方/ }).click(),
+      page.getByRole('contentinfo').getByRole('link', { name: /^データの扱い/ }).click(),
     ]);
     await opened.waitForLoadState();
 
     // Then: 新しいタブで説明のページが開き、元の画面の URL とルームへの接続は変わらない
-    await expect(opened.getByRole('heading', { level: 1, name: 'データの行方' })).toBeVisible();
+    await expect(opened.getByRole('heading', { level: 1, name: 'データの扱い' })).toBeVisible();
     expect(new URL(page.url()).pathname, '元の画面の経路').toBe('/poker/');
     await expect(rosterRow(guest.page, NAME_A), '元の画面は名簿に残る').toContainText('Planning Poker');
     await opened.close();

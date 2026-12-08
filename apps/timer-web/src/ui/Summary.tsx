@@ -30,7 +30,7 @@ interface SummaryProps {
 
 export function Summary({ endType, record, onNewSession, onSaveRecord, takeaway }: SummaryProps) {
   const isComplete = endType === "complete";
-  // 時間切れのルール（#742）。項目の無い古い記録は null で、何も足さない
+  // 延長のルール（#742）。項目の無い古い記録は null で、何も足さない
   const extension = record ? extensionSummary(record) : null;
   // 保存ボタンの押下フィードバック（無反応に見えていた #4 の修正）。
   const [saved, setSaved] = useState(false);
@@ -110,7 +110,7 @@ export function Summary({ endType, record, onNewSession, onSaveRecord, takeaway 
             </Card>
           )}
 
-          {/* 時間切れのルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
+          {/* 延長のルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
           {extension && (
             <Card className="summary-extension">
               <ul className="summary-extension-list">

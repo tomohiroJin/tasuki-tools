@@ -27,11 +27,11 @@ describe('紹介のページ', () => {
     expect(screen.getByRole('link', { name: 'GitHub のリポジトリ' })).toHaveAttribute('href', REPO_URL);
   });
 
-  it('Given 紹介のページ / When 3 つの性質を読む / Then データの行方とお問い合わせへの内部リンクがある', () => {
+  it('Given 紹介のページ / When 3 つの性質を読む / Then データの扱いとお問い合わせへの内部リンクがある', () => {
     render(<AboutPage />);
 
     const main = screen.getByRole('main');
-    expect(within(main).getByRole('link', { name: 'データの行方' })).toHaveAttribute('href', '/privacy/');
+    expect(within(main).getByRole('link', { name: 'データの扱い' })).toHaveAttribute('href', '/privacy/');
     expect(within(main).getByRole('link', { name: 'お問い合わせ' })).toHaveAttribute('href', '/contact/');
   });
 

@@ -114,8 +114,8 @@
  * ★ **#742 で wire が変わった点も、この台帳に続けて書く。** 配る順は同期サーバーが先
  *（`deploy/timer/NOTES.md` の「#742（時間を足すルール）を配布するときの順」）。
  *
- * 15. **`config.extension?: { kind, minutes, perTurn }`（時間切れのルール）を任意項目として足した**
- *    （`aggregate.ts` の `TimerConfig.extension`）。省略は「自由に足す（1 回 1 分）」。
+ * 15. **`config.extension?: { kind, minutes, perTurn }`（延長のルール）を任意項目として足した**
+ *    （`aggregate.ts` の `TimerConfig.extension`）。省略は「自由（1 回 1 分）」。
  *    「旧画面 × 新サーバー」では、旧画面は未知の `extension` を捨てる（非 strict）ので、ルールの欄も足す操作も出ない。
  *    「新画面 × 旧サーバー」では、旧サーバーのスキーマが `config.set` の `extension` を捨てる。
  * 16. **`session.extension?: { usedThisTurn, secondsThisTurn, totalCount, totalSeconds }`（この番の回数・秒と会の合計）を
@@ -409,7 +409,7 @@ export function buildTimerSnapshotRoom(membership: MembershipRoom, timer: TimerS
         // 知らせの検知に要る（PR #416 の再レビュー）
         suggestedAtElapsedMs: timer.session.break.suggestedAt?.elapsedMs ?? null,
       },
-      // #742: 時間切れのルールの回数。**方針（`config.extension` が運ぶ）と積み上げ（席ごと・過ぎた時間）は載せない**。
+      // #742: 延長のルールの回数。**方針（`config.extension` が運ぶ）と積み上げ（席ごと・過ぎた時間）は載せない**。
       // 画面が要るのは「この番の分」と「会の合計」だけ（合計は輪から外れた人の分も含む）。
       extension: {
         usedThisTurn: timer.session.extension.usedThisTurn,

@@ -12,7 +12,7 @@ import { chooseCard, createRoom, joinRoom, resultsSection, seatCard, turnRecordi
 const table = (page: Page) => page.getByRole('region', { name: 'トランプのポーカー' });
 const pickable = (page: Page) => table(page).getByRole('group', { name: 'あなたの手' }).getByRole('button');
 const card = (page: Page, label: string) => page.getByRole('button', { name: label, exact: true });
-const KEY_BUTTON = 'キーボード操作';
+const KEY_BUTTON = 'キーボードの近道';
 const KEY_TOGGLE = 'キーで操作する';
 
 /** 札の番号を持つ要素（番号は `data-key` 属性で、CSS の疑似要素が描く。札の textContent には入れない） */

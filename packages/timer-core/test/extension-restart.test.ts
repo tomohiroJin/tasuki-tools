@@ -1,5 +1,5 @@
 /**
- * 時間リセット（RESTART）と時間切れのルール（#742）。足さない・回数を決めて足すでは断る。
+ * 時間リセット（RESTART）と延長のルール（#742）。禁止・上限つきでは断る。
  */
 import { describe, it, expect } from "vitest";
 import { decide } from "../src/decide.js";
@@ -25,7 +25,7 @@ describe("RESTART とルール", () => {
     expect(decide({ command: "session.act", action: "RESUME" }, agg, NOW + 10_000).isOk()).toBe(true);
   });
 
-  it("Given 足さない / When 一時停止する / Then 通る", () => {
+  it("Given 禁止 / When 一時停止する / Then 通る", () => {
     const agg = anAggregate().withExtension(policyOf("forbid")).running().build();
 
     expect(decide({ command: "session.act", action: "PAUSE" }, agg, NOW + 10_000).isOk()).toBe(true);
@@ -45,7 +45,7 @@ describe("RESTART とルール", () => {
     expect(decide(RESTART, agg, NOW + 10_000).isOk()).toBe(true);
   });
 
-  it("Given 足さない / When 全体の最初から（session.reset） / Then 止めない", () => {
+  it("Given 禁止 / When 全体の最初から（session.reset） / Then 止めない", () => {
     const agg = anAggregate().withExtension(policyOf("forbid")).running().build();
 
     expect(decide({ command: "session.reset" }, agg, NOW + 10_000).isOk()).toBe(true);

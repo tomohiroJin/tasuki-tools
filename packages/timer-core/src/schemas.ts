@@ -79,7 +79,7 @@ const BreakPolicySchema = v.pipe(
   v.check(isValidBreakPolicy),
 );
 
-// 時間切れのルール（#742）。長さ・回数は型を問わず選択肢の中だけを許す（読まない型でも値の範囲は守る）。
+// 延長のルール（#742）。長さ・回数は型を問わず選択肢の中だけを許す（読まない型でも値の範囲は守る）。
 // room.create は decide を通らないので、検証はここが唯一の境界になる。
 const ExtensionPolicySchema = v.pipe(
   v.object({
@@ -97,7 +97,7 @@ const SessionConfigSchema = v.object({
   assertiveSwitch: v.optional(v.boolean()),
   // 交代先の決め方（#660）。任意なので、古い画面の config.set・room.create はそのまま通る（省略は輪の順）。
   rotationMode: v.optional(v.picklist(ROTATION_MODES)),
-  // 時間切れのルール（#742）。任意なので、古い画面の config.set・room.create はそのまま通る（省略は「自由に足す」）。
+  // 延長のルール（#742）。任意なので、古い画面の config.set・room.create はそのまま通る（省略は「自由」）。
   extension: v.optional(ExtensionPolicySchema),
 });
 
@@ -354,7 +354,7 @@ const SessionStateSchema = v.object({
       suggestedAtElapsedMs: v.optional(v.nullable(v.pipe(v.number(), v.minValue(0)))),
     }),
   ),
-  // #742: 時間切れのルールの回数。**任意にする**（`break` と同じ判断。画面が先に配られる窓で旧サーバーの
+  // #742: 延長のルールの回数。**任意にする**（`break` と同じ判断。画面が先に配られる窓で旧サーバーの
   // snapshot を捨てない）。無ければ画面は、ルールの欄も時間を足す操作も出さない（旧サーバーは足せない）。
   // 方針は `config.extension` が運ぶ。ここは「この番の回数・秒」と「会の合計」だけ。
   extension: v.optional(
@@ -380,7 +380,7 @@ const CompletionRecordSchema = v.object({
   completedAt: v.number(),
   driverCounts: v.optional(v.array(v.pipe(v.number(), v.integer(), v.minValue(0)))),
   rounds: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
-  // #742: 時間切れのルールと足した回数・時間。任意（古い記録・古いサーバーの記録には無い）。
+  // #742: 延長のルールと足した回数・時間。任意（古い記録・古いサーバーの記録には無い）。
   // `counts` は `members` と同じ順・同じ長さのはずだが、長さは境界で縛らない（1 件の欠陥で snapshot 全体を落とさない・#276 D2）。
   extension: v.optional(
     v.object({

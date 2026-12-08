@@ -199,7 +199,7 @@ describe("完了の snapshot から終わり方と記録を決める", () => {
   });
 
   it("Given 記録が複数増えて完了へ入った / When 意図を決める / Then 末尾の 1 件を保存する", () => {
-    // Given: 保存するのはサーバーが最後に足した 1 件（完了は 1 回につき 1 件しか足さない）
+    // Given: 保存するのはサーバーが最後に足した 1 件（完了は 1 回につき 1 件しか禁止）
     const prev = aRoomView({ phase: "session", sessionRecords: [aRecord({ id: "a" })] });
     const latest = aRecord({ id: "b", topicTitle: "FizzBuzz" });
     const next = aRoomView({ phase: "celebration", sessionRecords: [aRecord({ id: "a" }), latest] });

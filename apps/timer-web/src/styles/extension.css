@@ -1,4 +1,4 @@
-/* 時間切れのルール（`ExtensionSettings.tsx`・`ExtensionStatus.tsx`・#742）。
+/* 延長のルール（`ExtensionSettings.tsx`・`ExtensionStatus.tsx`・#742）。
  * ロビーの欄はボタンの見た目を `session-config-*` から使い回す。足りないのは段の間の余白だけ。
  * 色はトークンだけ。 */
 
@@ -63,7 +63,7 @@
 }
 
 /* 「交代を待つ」で時間を過ぎている間の帯。ふつうは地味な枠、2 分を越えたら（`data-tier="alert"`）
- * 太い朱の枠と字と印で目立たせる。色だけに頼らない（字「2分を過ぎました」と印を足す） */
+ * 太い朱の枠と字と印で目立たせる。色だけに頼らない（字「2分を超過しました」と印を足す） */
 .extension-overtime {
   display: flex;
   flex-direction: column;
@@ -144,7 +144,7 @@
   }
 }
 
-/* まとめの画面の時間切れのルール（`Summary.tsx`）。ドライバー別の札と同じ幅・同じ寄せ（左）。
+/* まとめの画面の延長のルール（`Summary.tsx`）。ドライバー別の札と同じ幅・同じ寄せ（左）。
  * 2 列の配置は `.summary` の直下の子（既定は 2 列にまたがる）に任せ、ここでは触れない。 */
 .summary-extension {
   width: 100%;

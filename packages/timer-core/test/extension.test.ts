@@ -30,7 +30,7 @@ const errorOf = (agg: Aggregate, cmd: Parameters<typeof decide>[0], now = NOW + 
 const AT_50_LEFT = NOW + 250_000;
 
 describe("session.extend の判定", () => {
-  it("Given 回数を決めて足す・残り 50 秒 / When 1 分足す / Then 時間を足すイベントが 1 つ出る", () => {
+  it("Given 上限つき・残り 50 秒 / When 1 分足す / Then 時間を足すイベントが 1 つ出る", () => {
     // Given
     const agg = anAggregate().withExtension(limited(1, 2)).running().build();
     // When
@@ -45,13 +45,13 @@ describe("session.extend の判定", () => {
     expect(decide(extend("Alice"), agg, AT_50_LEFT)._unsafeUnwrap()).toMatchObject([{ seconds: 180 }]);
   });
 
-  it("Given 回数を決めて足す・1 回まで / When 2 回目を足す / Then ExtensionLimitReached", () => {
+  it("Given 上限つき・1 回まで / When 2 回目を足す / Then ExtensionLimitReached", () => {
     const once = run(anAggregate().withExtension(limited(1, 1)).running().build(), extend("Alice"), AT_50_LEFT);
 
     expect(errorOf(once, extend("Alice"), AT_50_LEFT + 1000)).toEqual({ type: "ExtensionLimitReached" });
   });
 
-  it("Given 回数を決めて足す・2 回まで / When 2 回目を足す / Then 通り、3 回目で断る", () => {
+  it("Given 上限つき・2 回まで / When 2 回目を足す / Then 通り、3 回目で断る", () => {
     const twice = run(
       run(anAggregate().withExtension(limited(1, 2)).running().build(), extend("Alice"), AT_50_LEFT),
       extend("Alice"),
@@ -63,7 +63,7 @@ describe("session.extend の判定", () => {
   });
 
   it.each([
-    ["足さない", forbid],
+    ["禁止", forbid],
     ["交代を待つ", wait],
   ])("Given %s / When 足す / Then ExtensionNotAllowed", (_name, policy) => {
     const agg = anAggregate().withExtension(policy).running().build();
@@ -71,7 +71,7 @@ describe("session.extend の判定", () => {
     expect(errorOf(agg, extend("Alice"), AT_50_LEFT)).toEqual({ type: "ExtensionNotAllowed" });
   });
 
-  it("Given 自由に足す / When 5 回続けて足す / Then 回数を問わず通る", () => {
+  it("Given 自由 / When 5 回続けて足す / Then 回数を問わず通る", () => {
     let agg = anAggregate().withExtension(free()).running().build();
     for (let i = 0; i < 5; i++) agg = run(agg, extend("Alice"), AT_50_LEFT + i * 1000);
 
@@ -195,7 +195,7 @@ describe("DriverTimeExtended の適用", () => {
 });
 
 describe("番の切れ目", () => {
-  /** 1 回足した「回数を決めて足す」の走行中の集約 */
+  /** 1 回足した「上限つき」の走行中の集約 */
   const afterOneExtend = () => run(anAggregate().withExtension(limited(1, 2)).running().build(), extend("Alice"), AT_50_LEFT);
   const SWITCH_AT = AT_50_LEFT + 5_000;
 
@@ -266,7 +266,7 @@ describe("番の切れ目", () => {
   });
 
   it("Given 足した番 / When 時間リセット / Then この番の回数と積み上げは戻らず、足した秒だけ 0 に戻る", () => {
-    // 時間リセットを許すルール（自由に足す）で確かめる
+    // 時間リセットを許すルール（自由）で確かめる
     const extended = run(anAggregate().withExtension(free()).running().build(), extend("Alice"), AT_50_LEFT);
 
     const after = run(extended, { command: "session.act", action: "RESTART" }, SWITCH_AT);

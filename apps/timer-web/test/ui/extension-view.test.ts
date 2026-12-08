@@ -1,5 +1,5 @@
 /**
- * 時間切れのルール（#742）の画面の判断。React にも I/O にも依存しない純粋関数。
+ * 延長のルール（#742）の画面の判断。React にも I/O にも依存しない純粋関数。
  *
  * @requirements #742
  */
@@ -23,15 +23,15 @@ const offer = (p: ExtensionPolicy, secondsLeft: number, usedThisTurn = 0, suppor
   extendOffer({ supported, policy: p, secondsLeft, usedThisTurn });
 
 describe("extendOffer（足す操作を出すか）", () => {
-  it("Given 自由に足す・残り 59 秒 / When 判定 / Then 出す（1 回の長さを添える）", () => {
+  it("Given 自由・残り 59 秒 / When 判定 / Then 出す（1 回の長さを添える）", () => {
     expect(offer(policy("free", 2), 59)).toMatchObject({ visible: true, exhausted: false, minutes: 2 });
   });
 
-  it("Given 自由に足す・残りちょうど 60 秒 / When 判定 / Then 出さない（60 秒を切ってから）", () => {
+  it("Given 自由・残りちょうど 60 秒 / When 判定 / Then 出さない（60 秒を切ってから）", () => {
     expect(offer(policy("free"), 60).visible).toBe(false);
   });
 
-  it("Given 自由に足す・残り 0 秒 / When 判定 / Then 出す", () => {
+  it("Given 自由・残り 0 秒 / When 判定 / Then 出す", () => {
     expect(offer(policy("free"), 0).visible).toBe(true);
   });
 
@@ -47,11 +47,11 @@ describe("extendOffer（足す操作を出すか）", () => {
     expect(offer(policy("free"), 10, 0, false)).toMatchObject({ visible: false, exhausted: false });
   });
 
-  it("Given 回数を決めて足す・1 回まで・0 回使用 / When 判定 / Then あと 1 回", () => {
+  it("Given 上限つき・1 回まで・0 回使用 / When 判定 / Then あと 1 回", () => {
     expect(offer(policy("limited", 1, 1), 30, 0)).toMatchObject({ visible: true, left: 1, exhausted: false });
   });
 
-  it("Given 回数を決めて足す・2 回まで・1 回使用 / When 判定 / Then あと 1 回", () => {
+  it("Given 上限つき・2 回まで・1 回使用 / When 判定 / Then あと 1 回", () => {
     expect(offer(policy("limited", 1, 2), 30, 1).left).toBe(1);
   });
 
@@ -63,7 +63,7 @@ describe("extendOffer（足す操作を出すか）", () => {
     expect(offer(policy("limited", 1, 1), 200, 1)).toMatchObject({ visible: false, exhausted: true });
   });
 
-  it("Given 自由に足す・5 回使用 / When 判定 / Then 回数を問わず出し、使い切りは示さない", () => {
+  it("Given 自由・5 回使用 / When 判定 / Then 回数を問わず出し、使い切りは示さない", () => {
     expect(offer(policy("free"), 30, 5)).toMatchObject({ visible: true, exhausted: false, left: Infinity });
   });
 
@@ -82,7 +82,7 @@ describe("restartAllowed（時間リセットを押せるか）", () => {
     expect(restartAllowed(true, policy(kind))).toBe(expected);
   });
 
-  it("Given サーバーが extension を配らない / When 足さないでも / Then 押せる（今までどおり）", () => {
+  it("Given サーバーが extension を配らない / When 禁止でも / Then 押せる（今までどおり）", () => {
     expect(restartAllowed(false, policy("forbid"))).toBe(true);
   });
 });
@@ -147,11 +147,11 @@ describe("overtimeBand（過ぎた時間の帯を出すか）", () => {
 
 describe("extensionRuleLine（セッション中のルールの 1 行）", () => {
   it.each([
-    [policy("forbid"), "時間切れのルール：足さない"],
-    [policy("wait", 3, 3), "時間切れのルール：交代を待つ"],
-    [policy("free", 2), "時間切れのルール：自由に足す（1回2分）"],
-    [policy("limited", 1, 1), "時間切れのルール：回数を決めて足す（1回1分・1人の番で1回まで）"],
-    [policy("limited", 3, 2), "時間切れのルール：回数を決めて足す（1回3分・1人の番で2回まで）"],
+    [policy("forbid"), "延長のルール：禁止"],
+    [policy("wait", 3, 3), "延長のルール：交代を待つ"],
+    [policy("free", 2), "延長のルール：自由（1回2分）"],
+    [policy("limited", 1, 1), "延長のルール：上限つき（1回1分・1人の番で1回まで）"],
+    [policy("limited", 3, 2), "延長のルール：上限つき（1回3分・1人の番で2回まで）"],
   ])("Given %j / When 文にする / Then %s", (p, expected) => {
     expect(extensionRuleLine(p)).toBe(expected);
   });

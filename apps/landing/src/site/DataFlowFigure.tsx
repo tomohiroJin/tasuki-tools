@@ -1,7 +1,7 @@
 import { ROOM_IDLE_MINUTES } from './room-lifetime.js';
 
 /**
- * 「データの行方」の図 1 枚（#738・設計 §2.5）。HTML と CSS の図（SVG にしない）。
+ * 「データの扱い」の図 1 枚（#738・設計 §2.5）。HTML と CSS の図（SVG にしない）。
  * 字が本物の字のまま、読み上げ・拡大・320px の折り返しに乗る。40rem 以上は 3 つを横に並べ、未満は縦に積む（`site.css`）。
  * ページの h2 が見出しを持つので、`figcaption` は読み上げ専用にする。
  */

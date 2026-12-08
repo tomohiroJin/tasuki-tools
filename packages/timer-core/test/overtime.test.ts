@@ -97,7 +97,7 @@ describe("過ぎた時間を戻す", () => {
   });
 
   it("Given 止めた時計に過ぎた時間が残っている / When 足す / Then 過ぎた時間は 0 に戻る", () => {
-    // 自由に足すは時間切れで交代するので普通は起きないが、止めた時計に焼き付けが残っていても足せば戻る
+    // 自由は時間切れで交代するので普通は起きないが、止めた時計に焼き付けが残っていても足せば戻る
     const base = anAggregate().withExtension(free).paused().build();
     const stale: Aggregate = { ...base, clock: { ...base.clock, overtimeSecondsAtAnchor: 20 } };
 

@@ -1,5 +1,5 @@
 /**
- * ロビー × 時間切れのルール（#742）。欄はサーバーが `session.extension` を配るときだけ出し、選ぶと config.set の差分を送る。
+ * ロビー × 延長のルール（#742）。欄はサーバーが `session.extension` を配るときだけ出し、選ぶと config.set の差分を送る。
  *
  * @requirements #742
  */
@@ -20,15 +20,15 @@ const room = (withExtension: boolean) =>
     participants: [{ participantId: "creator-p", displayName: "Alice", presence: "online", joinedAt: 0 }],
   });
 
-describe("ロビーの時間切れのルールの欄", () => {
+describe("ロビーの延長のルールの欄", () => {
   it("Given 新しいサーバーの snapshot / When ロビーを描く / Then 欄が出る", () => {
     render(<Lobby room={room(true)} participantId="creator-p" onStartSession={vi.fn()} />);
-    expect(screen.getByRole("group", { name: "時間切れのルール" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "延長のルール" })).toBeTruthy();
   });
 
   it("Given 旧サーバーの snapshot（session.extension が無い） / When ロビーを描く / Then 欄を出さない", () => {
     render(<Lobby room={room(false)} participantId="creator-p" onStartSession={vi.fn()} />);
-    expect(screen.queryByRole("group", { name: "時間切れのルール" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "延長のルール" })).toBeNull();
   });
 
   it("Given 新しいサーバーのロビー / When 型を選ぶ / Then onConfigSet が extension を受け取る", async () => {
@@ -36,7 +36,7 @@ describe("ロビーの時間切れのルールの欄", () => {
     const onConfigSet = vi.fn();
     render(<Lobby room={room(true)} participantId="creator-p" onStartSession={vi.fn()} onConfigSet={onConfigSet} />);
     // When
-    await userEvent.click(screen.getByRole("button", { name: "足さない" }));
+    await userEvent.click(screen.getByRole("button", { name: "禁止" }));
     // Then
     expect(onConfigSet).toHaveBeenCalledWith({ extension: { kind: "forbid", minutes: 1, perTurn: 1 } });
   });

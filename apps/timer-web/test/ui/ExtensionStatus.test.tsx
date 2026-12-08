@@ -1,5 +1,5 @@
 /**
- * セッションの時間切れのルールの表示（#742）。ルールの 1 行・足す操作・使い切り・過ぎた時間の帯・知らせ。
+ * セッションの延長のルールの表示（#742）。ルールの 1 行・足す操作・使い切り・過ぎた時間の帯・知らせ。
  *
  * @requirements #742
  */
@@ -35,22 +35,22 @@ function renderStatus(over: Partial<ExtensionStatusProps> = {}) {
 }
 
 describe("ExtensionStatus（ルールの 1 行）", () => {
-  it("Given 回数を決めて足す / When 描く / Then ルールの 1 行が出る", () => {
+  it("Given 上限つき / When 描く / Then ルールの 1 行が出る", () => {
     renderStatus({ policy: policy("limited", 2, 3) });
-    expect(screen.getByText("時間切れのルール：回数を決めて足す（1回2分・1人の番で3回まで）")).toBeTruthy();
+    expect(screen.getByText("延長のルール：上限つき（1回2分・1人の番で3回まで）")).toBeTruthy();
   });
 });
 
 describe("ExtensionStatus（足す操作）", () => {
   it("Given 足せる / When 描く / Then 「+1 分」を読み上げ名つきで出し、あと何回かを添える", () => {
     renderStatus({ policy: policy("limited", 1, 2), offer: { visible: true, exhausted: false, left: 2, minutes: 1 } });
-    expect(screen.getByRole("button", { name: "時間を1分足す" }).textContent).toBe("+1 分");
+    expect(screen.getByRole("button", { name: "1分延長する" }).textContent).toBe("+1 分");
     expect(screen.getByText("この番であと2回")).toBeTruthy();
   });
 
-  it("Given 自由に足す / When 描く / Then あと何回かは添えない", () => {
+  it("Given 自由 / When 描く / Then あと何回かは添えない", () => {
     renderStatus({ offer: { visible: true, exhausted: false, left: Infinity, minutes: 2 } });
-    expect(screen.getByRole("button", { name: "時間を2分足す" }).textContent).toBe("+2 分");
+    expect(screen.getByRole("button", { name: "2分延長する" }).textContent).toBe("+2 分");
     expect(screen.queryByText(/この番であと/)).toBeNull();
   });
 
@@ -58,14 +58,14 @@ describe("ExtensionStatus（足す操作）", () => {
     // Given
     const { props } = renderStatus({ offer: { visible: true, exhausted: false, left: Infinity, minutes: 1 } });
     // When
-    await userEvent.click(screen.getByRole("button", { name: "時間を1分足す" }));
+    await userEvent.click(screen.getByRole("button", { name: "1分延長する" }));
     // Then
     expect(props.onExtend).toHaveBeenCalledWith("p-alice");
   });
 
   describe("押したあと、結果が届くまで", () => {
     const offer = { visible: true, exhausted: false, left: Infinity, minutes: 1 };
-    const name = "時間を1分足す";
+    const name = "1分延長する";
 
     it("Given 足せる / When 続けて 2 回押す / Then 送るのは 1 回で、ボタンは押せなくなる", () => {
       const { props } = renderStatus({ offer });
@@ -135,10 +135,10 @@ describe("ExtensionStatus（足す操作）", () => {
     expect(screen.queryByRole("button", { name: /時間を.*足す/ })).toBeNull();
   });
 
-  it("Given 使い切った / When 描く / Then 操作は出さず「この番の分は使い切りました」を出す", () => {
+  it("Given 使い切った / When 描く / Then 操作は出さず「この番の延長は使い切りました」を出す", () => {
     renderStatus({ policy: policy("limited"), offer: { visible: false, exhausted: true, left: 0, minutes: 1 } });
     expect(screen.queryByRole("button", { name: /時間を.*足す/ })).toBeNull();
-    expect(screen.getByText("この番の分は使い切りました")).toBeTruthy();
+    expect(screen.getByText("この番の延長は使い切りました")).toBeTruthy();
   });
 });
 
@@ -147,14 +147,14 @@ describe("ExtensionStatus（過ぎた時間の帯）", () => {
 
   it("Given 時間切れ / When 描く / Then 過ぎた時間・交代を待っています・交代するを出す", () => {
     renderStatus(wait);
-    expect(screen.getByText("時間を過ぎています（+1:23）")).toBeTruthy();
+    expect(screen.getByText("時間を超過しています（+1:23）")).toBeTruthy();
     expect(screen.getByText("交代を待っています")).toBeTruthy();
     expect(screen.getByRole("button", { name: "交代する" })).toBeTruthy();
   });
 
-  it("Given 2 分以内 / When 描く / Then 「2分を過ぎました」の字は出さない", () => {
+  it("Given 2 分以内 / When 描く / Then 「2分を超過しました」の字は出さない", () => {
     renderStatus(wait);
-    expect(screen.queryByText("2分を過ぎました")).toBeNull();
+    expect(screen.queryByText("2分を超過しました")).toBeNull();
   });
 
   it("Given 交代する / When 押す / Then onSwitch を呼ぶ", async () => {
@@ -180,9 +180,9 @@ describe("ExtensionStatus（過ぎた時間の帯）", () => {
     // Then
     const band = container.querySelector(".extension-overtime");
     expect(band?.getAttribute("data-tier")).toBe("alert");
-    expect(screen.getByText("2分を過ぎました")).toBeTruthy();
+    expect(screen.getByText("2分を超過しました")).toBeTruthy();
     // 字の隣に印（svg）が付く。色を抜いても見分けられる
-    expect(screen.getByText("2分を過ぎました").closest(".extension-overtime-alert")?.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("2分を超過しました").closest(".extension-overtime-alert")?.querySelector("svg")).not.toBeNull();
   });
 
   it("Given 段がふつう / When 描く / Then data-tier は over", () => {
@@ -194,9 +194,9 @@ describe("ExtensionStatus（過ぎた時間の帯）", () => {
 describe("ExtensionStatus（知らせ）", () => {
   it("Given 足した知らせ / When 描く / Then 役割を名乗らない polite の領域に文言を出す", () => {
     // Given / When
-    renderStatus({ notice: "Aliceの番に1分足しました" });
+    renderStatus({ notice: "Aliceの番を1分延長しました" });
     // Then
-    const region = screen.getByText("Aliceの番に1分足しました");
+    const region = screen.getByText("Aliceの番を1分延長しました");
     expect(region.getAttribute("aria-live")).toBe("polite");
     expect(region.getAttribute("role")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
@@ -210,18 +210,18 @@ describe("ExtensionStatus（知らせ）", () => {
   });
 
   it("Given 動きを減らさない設定 / When 知らせを出す / Then 動きの印（クラス）が付く", () => {
-    renderStatus({ notice: "Aliceの番に1分足しました", reducedMotion: false });
-    expect(screen.getByText("Aliceの番に1分足しました").className).toContain("extension-notice-motion");
+    renderStatus({ notice: "Aliceの番を1分延長しました", reducedMotion: false });
+    expect(screen.getByText("Aliceの番を1分延長しました").className).toContain("extension-notice-motion");
   });
 
   it("Given 動きを減らす設定 / When 知らせを出す / Then 動きの印を付けない", () => {
-    renderStatus({ notice: "Aliceの番に1分足しました", reducedMotion: true });
-    expect(screen.getByText("Aliceの番に1分足しました").className).not.toContain("extension-notice-motion");
+    renderStatus({ notice: "Aliceの番を1分延長しました", reducedMotion: true });
+    expect(screen.getByText("Aliceの番を1分延長しました").className).not.toContain("extension-notice-motion");
   });
 
   it("Given 過ぎた時間の読み上げ / When 描く / Then 画面に見えない polite の領域に流す", () => {
-    const { container } = renderStatus({ announcement: "2分を過ぎました" });
-    const region = [...container.querySelectorAll('[aria-live="polite"]')].find((r) => r.textContent === "2分を過ぎました");
+    const { container } = renderStatus({ announcement: "2分を超過しました" });
+    const region = [...container.querySelectorAll('[aria-live="polite"]')].find((r) => r.textContent === "2分を超過しました");
     expect(region).toBeTruthy();
     expect(region?.className).toContain("ui-visually-hidden");
     expect(region?.getAttribute("role")).toBeNull();

@@ -69,12 +69,12 @@ export interface NotOnBreak {
   type: "NotOnBreak";
 }
 
-/** 時間を足せないルール（足さない・交代を待つ）で session.extend が届いた（#742） */
+/** 時間を足せないルール（禁止・交代を待つ）で session.extend が届いた（#742） */
 export interface ExtensionNotAllowed {
   type: "ExtensionNotAllowed";
 }
 
-/** 回数を決めて足すルールで、この番の回数を使い切っている（#742） */
+/** 上限つきルールで、この番の回数を使い切っている（#742） */
 export interface ExtensionLimitReached {
   type: "ExtensionLimitReached";
 }
@@ -84,7 +84,7 @@ export interface ExtensionTurnChanged {
   type: "ExtensionTurnChanged";
 }
 
-/** 時間リセット（RESTART）を許さないルール（足さない・回数を決めて足す）で届いた（#742） */
+/** 時間リセット（RESTART）を許さないルール（禁止・上限つき）で届いた（#742） */
 export interface RestartNotAllowed {
   type: "RestartNotAllowed";
 }
