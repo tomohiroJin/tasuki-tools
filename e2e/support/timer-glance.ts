@@ -86,6 +86,20 @@ export async function advanceClocks(pages: readonly Page[], ms: number): Promise
   for (const p of pages) await p.clock.setSystemTime(new Date(Date.now() + ms));
 }
 
+/**
+ * 画面の時計を進め、残り時間を `seconds` 秒にする（残りわずか・「急ぎ」の範囲に入れる）。進める量を、**画面に出ている残り時間**から決める
+ * （固定の 172 秒だと、負荷で入室から時間がかかったときに、残りが 0 を割って「時間切れ」になり揺れる。#768 のレビュー 2）。
+ * 残り時間は先頭の画面（`pages[0]`）の `role=timer` から読む（`mm:ss`）。走っている間（交代待ちの `+m:ss` でない）に呼ぶ。
+ */
+export async function advanceToRemaining(pages: readonly Page[], seconds: number): Promise<void> {
+  const text = (await pages[0]!.getByRole('timer').first().textContent()) ?? '';
+  const match = /(\d+):(\d{2})/.exec(text);
+  expect(match, `残り時間を読めない: ${text}`).not.toBeNull();
+  const remaining = Number(match![1]) * 60 + Number(match![2]);
+  expect(remaining, `残り時間（${text}）がすでに ${String(seconds)} 秒以下`).toBeGreaterThan(seconds);
+  await advanceClocks(pages, (remaining - seconds) * 1000);
+}
+
 /** 「ミニ表示で出す」を押して窓を開く。窓の中に残り時間が出るまで待つ。 */
 export async function openMiniWindow(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'ミニ表示で出す' }).click();

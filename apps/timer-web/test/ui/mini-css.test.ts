@@ -97,6 +97,13 @@ describe("ミニ表示の窓の CSS", () => {
     expect(foundBody(rulesOf(css, ".timer-mini"), ".timer-mini")).toMatch(/--main:\s*max\([^;]*cqh[^;]*cqw[^;]*\);/);
   });
 
+  it("Given いまのドライバーと次の人の 2 人 / When 規則を読む / Then どちらも見出しと名前の数文字ぶんの幅を持つ（長い名前が相手を 0〜9px に潰さない）", () => {
+    // 実画面（#768 のレビュー 2）: 窓 320×200 で全角 12 字のドライバーと「佐藤」のとき、次の人の名前の幅が 0〜9px になって消えた
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-mini-person"), ".timer-mini-person")).toMatch(/min-width:\s*8\.5rem;/);
+    expect(foundBody(rulesOf(css, ".timer-mini-person-next"), ".timer-mini-person-next")).toMatch(/min-width:\s*6\.5rem;/);
+  });
+
   it("Given 急ぎ・時間切れの札 / When 規則を読む / Then 縁は枠線でなく影で描く（札の行の高さが変わって数字が動かない）", () => {
     const body = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-urgent"), ".timer-mini-urgent");
     expect(body).toMatch(/box-shadow:\s*inset/);

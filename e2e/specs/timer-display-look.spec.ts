@@ -16,7 +16,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, resolveColors, scanContrast } from '../support/a11y';
 import { expectNoHorizontalOverflow } from '../support/layout';
-import { advanceClocks, expectSameRect, openDisplayPage, rectOf, startGlanceSession, type Rect } from '../support/timer-glance';
+import { advanceClocks, advanceToRemaining, expectSameRect, openDisplayPage, rectOf, startGlanceSession, type Rect } from '../support/timer-glance';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -39,10 +39,10 @@ async function resize(page: Page, size: { readonly width: number; readonly heigh
   await page.setViewportSize(size);
   // 画面の大きさが実際に変わるまで待つ（裏のタブは描画のフレームが進まないことがあるので、フレームでは待たない）
   await expect.poll(() => page.evaluate(() => `${String(innerWidth)}x${String(innerHeight)}`), { message: '画面の大きさが変わらない' }).toBe(`${String(size.width)}x${String(size.height)}`);
-  // 縦並びのメディアクエリ（幅が狭いか、向きが縦）が新しい大きさで評価し直されるまで待つ
+  // 縦並びのメディアクエリ（幅が狭いか、縦横比が 4:5 より縦長）が新しい大きさで評価し直されるまで待つ
   await expect
-    .poll(() => page.evaluate(() => matchMedia('(width < 40rem), (orientation: portrait)').matches), { message: '縦並びのメディアクエリが評価し直されない' })
-    .toBe(size.width < 640 || size.height > size.width);
+    .poll(() => page.evaluate(() => matchMedia('(width < 40rem), (max-aspect-ratio: 4/5)').matches), { message: '縦並びのメディアクエリが評価し直されない' })
+    .toBe(size.width < 640 || size.width / size.height <= 0.8);
 }
 
 /** 札・箱・桁の位置を、1 回の評価でまとめて測る（途中で画面の大きさが変わって食い違わない）。 */
@@ -156,7 +156,7 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     await expect(display.getByText('進行中', { exact: true })).toBeVisible();
 
     // 残りわずか → 時間切れ（画面の時計を進める）
-    await advanceClocks([page, display], 172_000);
+    await advanceToRemaining([page, display], 5);
     await check('残りわずか', '残りわずか');
     await advanceClocks([page, display], 182_000);
     await check('時間切れ', '時間切れ');
@@ -203,7 +203,7 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     test.setTimeout(180_000);
     await startGlanceSession(page, openPeer);
     const display = await openDisplayPage(page, context);
-    await advanceClocks([page, display], 172_000);
+    await advanceToRemaining([page, display], 5);
     await expect(display.getByText('残りわずか', { exact: true })).toBeVisible();
     const ringAnimation = (): Promise<string> => display.locator('.timer-display-body').evaluate((el) => getComputedStyle(el, '::after').animationName);
 
@@ -221,7 +221,7 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     await startGlanceSession(page, openPeer);
     const display = await openDisplayPage(page, context);
     await display.emulateMedia({ reducedMotion: 'no-preference' });
-    await advanceClocks([page, display], 172_000);
+    await advanceToRemaining([page, display], 5);
     await expect(display.getByText('残りわずか', { exact: true })).toBeVisible();
     // 輪は動いている（対照: 動いていなければ、下の測りは何も確かめない）
     const ring = display.locator('.timer-display-body');
@@ -262,7 +262,7 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     await expectContrast(display, '急ぎ（動きのある設定）');
   });
 
-  test('Given 映す画面 / When 強制カラーにする / Then 札の縁が輪郭線（outline）で残り、時間切れ・交代待ちは二重線', async ({ page, context, openPeer }) => {
+  test('Given 映す画面 / When 強制カラーにする / Then 札の縁が輪郭線（outline）で残り、時間切れ（急ぎの札）は二重線', async ({ page, context, openPeer }) => {
     // 実画面（#768 のレビュー）: forced-colors: active で、inset の影だけの札の縁が消えた
     test.setTimeout(180_000);
     await startGlanceSession(page, openPeer);
@@ -278,6 +278,23 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     await advanceClocks([page, display], 182_000);
     await expect(display.getByText('時間切れ', { exact: true })).toBeVisible();
     expect((await outline('.timer-display-body')).style, '時間切れの札は二重線').toBe('double');
+  });
+
+  test('Given 「交代を待つ」のセッションの映す画面 / When 強制カラーで時間切れを過ぎる（交代待ち） / Then 札は交代待ちで（data-over）、二重線の輪郭線が出る', async ({ page, context, openPeer }) => {
+    // 実画面（#768 のレビュー 2）: 前の test は「自由」のルールで時間切れ（data-urgent）しか作っておらず、交代待ち（data-over）の二重線を測っていなかった
+    test.setTimeout(180_000);
+    await startGlanceSession(page, openPeer, '交代を待つ');
+    const display = await openDisplayPage(page, context);
+    await display.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    const body = display.locator('.timer-display-body');
+    await expect(body, '走っている間は交代待ちの印が無い').not.toHaveAttribute('data-over', /.*/);
+    expect(await body.evaluate((el) => getComputedStyle(el).outlineStyle), '走っている間は実線').toBe('solid');
+    await advanceClocks([page, display], 180_000 + 84_000);
+    await expect(display.getByText('交代待ち', { exact: true })).toBeVisible();
+    await expect(body, '交代待ちの印').toHaveAttribute('data-over', /.*/);
+    const outline = await body.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, width: Number.parseFloat(getComputedStyle(el).outlineWidth) }));
+    expect(outline.style, '交代待ちの札は二重線').toBe('double');
+    expect(outline.width, '二重線の太さ').toBeGreaterThanOrEqual(4);
   });
 });
 
@@ -545,7 +562,13 @@ test.describe('映す画面は、接続の行が札に重ならず、縦長で�
       expect(Math.abs(title.y + title.height / 2 - (badge.y + badge.height / 2)), `${label}: 題字と状態の札が別の段に分かれた`).toBeLessThanOrEqual(6);
       const a = await rectOf(display, '.timer-display-person:nth-child(1)');
       const b = await rectOf(display, '.timer-display-person:nth-child(2)');
-      expect(b.x - (a.x + a.width), `${label}: 人の札の間が広い`).toBeLessThanOrEqual(16);
+      // 同じ段に並ぶ（縦に 9 割以上重なる。縦に積まれたり、片方が別の段へ落ちたりしていない）
+      const sharedY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+      expect(sharedY, `${label}: 人の札が同じ段に並んでいない（縦の重なり ${String(sharedY)}px）`).toBeGreaterThanOrEqual(Math.min(a.height, b.height) * 0.9);
+      // 横の間は 4px 以上 16px 以内（重なり・くっつきと、広がりすぎの両方を弾く。負なら重なっている）
+      const gap = b.x - (a.x + a.width);
+      expect(gap, `${label}: 人の札が重なる・くっつく（間 ${String(gap)}px）`).toBeGreaterThanOrEqual(4);
+      expect(gap, `${label}: 人の札の間が広い（間 ${String(gap)}px）`).toBeLessThanOrEqual(16);
     };
     await measure('進行中');
     await guest.getByRole('button', { name: '一時停止', exact: true }).click();
@@ -555,5 +578,59 @@ test.describe('映す画面は、接続の行が札に重ならず、縦長で�
     await advanceClocks([page, display], 182_000);
     await expect(display.getByText('時間切れ', { exact: true })).toBeVisible();
     await measure('時間切れ');
+  });
+});
+
+/** 画面の大きさを、いまのドライバーと次の人の札の下端・ページの高さ・数字の大きさで測る（1 回の評価で）。 */
+async function measureFit(page: Page): Promise<{ readonly over: number; readonly cardsBottom: number; readonly fontSize: number; readonly innerHeight: number; readonly cardTop: number }> {
+  return page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.timer-display-person')].map((el) => el.getBoundingClientRect());
+    return {
+      over: document.documentElement.scrollHeight - innerHeight,
+      cardsBottom: Math.max(...cards.map((r) => r.bottom)),
+      cardTop: Math.min(...cards.map((r) => r.top)),
+      fontSize: Number.parseFloat(getComputedStyle(document.querySelector('.timer-display-remaining')!).fontSize),
+      innerHeight,
+    };
+  });
+}
+
+test.describe('映す画面は、どの大きさでも画面に収まり（スクロールが出ない）、人の札が画面の下で切れない', () => {
+  test('Given 長い名前の映す画面 / When 携帯・正方形・縦長・低い横長・大きな画面まで並べて開く / Then ページの高さは画面の高さのままで、いまの人・次の人の札が画面の中', async ({ page, context, openPeer }) => {
+    // 実画面（#768 のレビュー 2）: 縦並びを向き（orientation）で切り替えたので、1080×1080 でページの高さ 1266・札の下端 1129、700×700 で 747、
+    // 1000×1100 で 1101。768×1024・810×1080 は空の接続の行の分だけ 11〜14px 超えた。1280×500〜600 でも空の接続の行が画面の下に出た
+    test.setTimeout(240_000);
+    await startGlanceSession(page, openPeer, undefined, { host: 'たかはしけんいちろうさん', guest: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCD' });
+    const display = await openDisplayPage(page, context);
+    await display.emulateMedia({ reducedMotion: 'reduce' });
+    const sizes = [
+      [320, 568], [360, 640], [390, 844], [640, 360], [640, 800], [700, 700], [768, 1024], [810, 1080], [820, 1180], [900, 1000], [1000, 1100], [1080, 1080],
+      [1080, 1920], [1024, 600], [1280, 500], [1280, 576], [1280, 720], [1920, 1080], [2560, 1440],
+    ] as const;
+    for (const [width, height] of sizes) {
+      await resize(display, { width, height });
+      await layoutOf(display);
+      const m = await measureFit(display);
+      const label = `${String(width)}×${String(height)}`;
+      expect(m.over, `${label}: ページが画面より ${String(m.over)}px 高い（スクロールが出る）`).toBeLessThanOrEqual(1);
+      expect(m.cardsBottom, `${label}: 人の札の下端が画面の下で切れる（${String(m.cardsBottom)}px）`).toBeLessThanOrEqual(height + 0.5);
+      expect(m.cardTop, `${label}: 人の札が画面の上で切れる`).toBeGreaterThanOrEqual(0);
+      await expectNoHorizontalOverflow(display);
+    }
+  });
+
+  test('Given 映す画面 / When 高さだけを 560・575・576・600・640・720 と上げる / Then 数字は縮まない（高さが増えて数字が小さくならない）', async ({ page, context, openPeer }) => {
+    test.setTimeout(180_000);
+    await startGlanceSession(page, openPeer);
+    const display = await openDisplayPage(page, context);
+    await display.emulateMedia({ reducedMotion: 'reduce' });
+    let previous = 0;
+    for (const height of [500, 560, 575, 576, 600, 640, 720, 900]) {
+      await resize(display, { width: 1280, height });
+      await layoutOf(display);
+      const { fontSize } = await measureFit(display);
+      expect(fontSize, `1280×${String(height)}: 高さが増えたのに数字が縮んだ（${String(previous)} → ${String(fontSize)}）`).toBeGreaterThanOrEqual(previous - 0.5);
+      previous = fontSize;
+    }
   });
 });

@@ -22,6 +22,7 @@ import { currentDriverRow } from '../support/timer';
 import {
   GUEST,
   advanceClocks,
+  advanceToRemaining,
   clickInMini,
   expectSameRect,
   miniHtml,
@@ -108,7 +109,7 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
     await guest.getByRole('button', { name: '再開', exact: true }).click();
     await expect.poll(() => miniButtons(page)).toEqual(['一時停止', 'スキップ']);
 
-    await advanceClocks([page], 172_000);
+    await advanceToRemaining([page], 5);
     await expect.poll(async () => (await requireHtml(page)).includes('残りわずか')).toBe(true);
     html.set('残りわずか', await requireHtml(page));
     await advanceClocks([page], 182_000);
@@ -255,6 +256,49 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
           // 名前は 1 行で省略され、札の外へ出ない
           const people = await rectOf(copy, '.timer-mini-people');
           expect(people.x + people.width, `${label}: 名前の行が窓の右へ出る`).toBeLessThanOrEqual(root.x + root.width + 0.5);
+        });
+      }
+    }
+  });
+
+  test('Given 全角 12 字のドライバーと短い次の人（「佐藤」） / When 窓 320×200・360×200・480×320・640×180 で測る / Then どちらの名前も見えて幅がある（片方が 0〜9px に潰れない）', async ({ page, context, openPeer }) => {
+    // 実画面（#768 のレビュー 2）: 320×200 で次の人の名前の幅が 0〜9px になって消えた。以前の確かめは名前の行の右端しか見ていなかった
+    test.setTimeout(120_000);
+    await startGlanceSession(page, openPeer, undefined, { host: 'たかはしけんいちろうさん', guest: '佐藤' });
+    await openMiniWindow(page);
+    const sources = new Map<string, string>();
+    sources.set('進行中', await requireHtml(page));
+    await advanceToRemaining([page], 5);
+    await expect.poll(async () => (await requireHtml(page)).includes('残りわずか')).toBe(true);
+    sources.set('残りわずか', await requireHtml(page));
+    await advanceClocks([page], 200_000);
+    await expect.poll(async () => (await requireHtml(page)).includes('時間切れ')).toBe(true);
+    sources.set('時間切れ', await requireHtml(page));
+
+    for (const size of [{ name: '小 320×200', width: 320, height: 200 }, { name: '小 360×200', width: 360, height: 200 }, SIZES[1], SIZES[2]]) {
+      for (const [state, source] of sources) {
+        await inspect(page, context, source, size, async (copy) => {
+          const label = `${size.name}・${state}`;
+          const names = copy.locator('.timer-mini-person-name');
+          await expect(names, `${label}: 名前が 2 つ無い`).toHaveCount(2);
+          for (const [i, who] of ['ドライバー', '次の人'].entries()) {
+            await expect(names.nth(i), `${label}: ${who}の名前が見えない`).toBeVisible();
+            const box = await names.nth(i).boundingBox();
+            expect(box, `${label}: ${who}の名前の箱が無い`).not.toBeNull();
+            // 数文字ぶん（字は 14px 以上）。0〜9px に潰れると、省略記号だけで名前が読めない。名前が短ければ、全文が入る幅
+            const natural = await names.nth(i).evaluate((el) => el.scrollWidth);
+            expect(box!.width, `${label}: ${who}の名前の幅が狭い（${String(box!.width)}px）`).toBeGreaterThanOrEqual(Math.min(40, natural - 1));
+          }
+          // 状態の札と 2 つの操作は押し出されない
+          const root = await rectOf(copy, '.timer-mini-root');
+          await expect(copy.getByTestId('mini-state'), `${label}: 状態の札が見えない`).toBeVisible();
+          const state$ = await rectOf(copy, '[data-testid="mini-state"]');
+          expect(state$.x + state$.width, `${label}: 状態の札が窓の右へ押し出される`).toBeLessThanOrEqual(root.x + root.width + 0.5);
+          for (const name of ['一時停止', 'スキップ']) {
+            const b = await copy.getByRole('button', { name }).boundingBox();
+            expect(b, `${label}: ［${name}］が無い`).not.toBeNull();
+            expect(b!.x + b!.width, `${label}: ［${name}］が窓の右へ押し出される`).toBeLessThanOrEqual(root.x + root.width + 0.5);
+          }
         });
       }
     }
