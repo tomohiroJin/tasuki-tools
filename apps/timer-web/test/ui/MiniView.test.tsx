@@ -3,7 +3,7 @@
  *
  * - 対応ブラウザでだけ「ミニ表示で出す」を出す（非対応へ代わりの道を作らない・`docs/adr/0038` 追記の決定 3）
  * - 窓に出すのは残り時間・いまのドライバー・次の人・状態の札（急ぎ・交代待ちの過ぎた時間も）。判断は `glanceOf`
- * - 押せるのは一時停止・再開だけ（交代・休憩・時間リセットは置かない）。送るものはメインの画面と同じ
+ * - 押せるのは一時停止・再開とスキップ（休憩・時間リセット・延長は置かない）。送るものはメインの画面と同じ（#768 でスキップを足した）
  * - 窓のタイマーで、表示の秒が変わる境目に描き直す（元のタブが裏で間引かれても進む）
  * - セッション画面を外したら窓も閉じる
  *
@@ -17,6 +17,7 @@ import React from "react";
 import type { ExtensionPolicy, Room, SessionConfig } from "@tasuki/timer-core";
 import { Session } from "../../src/ui/Session.js";
 import { MiniView } from "../../src/ui/components/MiniView.js";
+import { DISPLAY_TEXT } from "../../src/ui/display-text.js";
 import { MINI_TEXT } from "../../src/ui/mini-text.js";
 import { GLANCE_TEXT } from "../../src/ui/glance-view.js";
 import { aRoomView } from "../support/room-view.js";
@@ -71,7 +72,7 @@ function roomWith(o: Opts = {}): Room {
 }
 
 const noop = () => {};
-function sessionProps(room: Room, over: { onPause?: () => void; onResume?: () => void } = {}) {
+function sessionProps(room: Room, over: { onSkip?: () => void; onPause?: () => void; onResume?: () => void } = {}) {
   return {
     room,
     participantId: "a",
@@ -113,7 +114,7 @@ afterEach(() => {
 });
 
 /** 対応ブラウザでセッション画面を描き、「ミニ表示で出す」を押して窓を開く。 */
-async function openMini(room: Room, over: { onPause?: () => void; onResume?: () => void } = {}) {
+async function openMini(room: Room, over: { onSkip?: () => void; onPause?: () => void; onResume?: () => void } = {}) {
   const mini = fakeMini();
   stubMiniWindowApi(mini.win);
   const utils = render(<Session {...sessionProps(room, over)} />);
@@ -200,18 +201,48 @@ describe("ミニ表示の中身", () => {
     expect(panel.getByRole("timer")).toHaveAttribute("data-paused");
   });
 
-  it("Given 交代の時刻を 65 秒過ぎた / When 窓を開く / Then 交代待ちの札と過ぎた時間を出す", async () => {
+  it("Given 交代の時刻を 65 秒過ぎた / When 窓を開く / Then 交代待ちの札を出し、過ぎた時間を主役（role=timer）にして 00:00 は出さない", async () => {
     const { panel } = await openMini(roomWith({ policy: "wait", overdue: 65 }));
     expect(panel.getByText(GLANCE_TEXT.waitingSwitch)).toBeInTheDocument();
+    const timer = panel.getByRole("timer");
+    expect(timer).toHaveTextContent("+1:05");
+    expect(timer).toHaveTextContent(DISPLAY_TEXT.overtime);
+    expect(timer).not.toHaveTextContent("00:00");
     expect(panel.getByTestId("mini-overtime")).toHaveTextContent("+1:05");
+    expect(panel.queryByText("00:00")).toBeNull();
   });
 
-  it("Given 走っているセッション / When 窓を開く / Then 押せるのは一時停止の 1 つだけで、交代・休憩・時間リセットは無い", async () => {
+  it("Given 交代待ちでない / When 窓を開く / Then 過ぎた時間は出さない", async () => {
+    const { panel } = await openMini(roomWith({ left: 200 }));
+    expect(panel.queryByTestId("mini-overtime")).toBeNull();
+  });
+
+  it("Given 残りが 0（時間切れ）で走っている / When 窓を開く / Then 「残りわずか」でなく「時間切れ」の札を出す", async () => {
+    const { panel } = await openMini(roomWith({ left: 0 }));
+    expect(panel.getByText(GLANCE_TEXT.timeUp)).toBeInTheDocument();
+    expect(panel.queryByText(GLANCE_TEXT.urgent)).toBeNull();
+    expect(panel.getByRole("timer")).toHaveAttribute("data-urgent");
+  });
+
+  it("Given 5 分のうち 3 分 45 秒が残っている / When 窓を開く / Then 持ち時間の軌道（装飾・読み上げ対象外）を 75% で描く", async () => {
+    const { doc } = await openMini(roomWith({ left: 225 }));
+    const rail = doc.body.querySelector(".timer-mini-rail");
+    expect(rail).not.toBeNull();
+    expect(rail).toHaveAttribute("aria-hidden", "true");
+    expect((rail?.firstElementChild as HTMLElement).style.width).toBe("75%");
+  });
+
+  it("Given 一時停止中 / When 窓を開く / Then 窓の根が data-state=paused を持つ（軌道の点線・伏せ札の模様はこの印で切り替える）", async () => {
+    const { doc } = await openMini(roomWith({ paused: true, running: false, left: 150 }));
+    expect(doc.body.querySelector(".timer-mini")).toHaveAttribute("data-state", "paused");
+  });
+
+  it("Given 走っているセッション / When 窓を開く / Then 押せるのは一時停止とスキップの 2 つだけで、休憩・時間リセット・延長は無い", async () => {
     const { doc, panel } = await openMini(roomWith());
     const buttons = panel.getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual([MINI_TEXT.pause]);
-    expect(doc.body.querySelectorAll("button, a[href], input, select, textarea")).toHaveLength(1);
-    expect(panel.queryByRole("button", { name: /スキップ|交代|休憩|時間リセット|延長/ })).toBeNull();
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([MINI_TEXT.pause, MINI_TEXT.skip]);
+    expect(doc.body.querySelectorAll("button, a[href], input, select, textarea")).toHaveLength(2);
+    expect(panel.queryByRole("button", { name: /休憩|時間リセット|延長|完成|中断/ })).toBeNull();
   });
 });
 
@@ -244,7 +275,7 @@ describe("ミニ表示の一時停止・再開", () => {
     const onResume = vi.fn();
     const { panel } = await openMini(roomWith({ onBreak: true, paused: true, running: false }), { onResume });
     expect(panel.getByText(GLANCE_TEXT.onBreak)).toBeInTheDocument();
-    const button = panel.getByRole("button");
+    const button = panel.getByRole("button", { name: MINI_TEXT.resume });
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(onResume).not.toHaveBeenCalled();
@@ -257,6 +288,53 @@ describe("ミニ表示の一時停止・再開", () => {
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(onPause).not.toHaveBeenCalled();
+  });
+});
+
+describe("ミニ表示のスキップ（#768）", () => {
+  it("Given 走っている / When 窓の［スキップ］を押す / Then onSkip を 1 回呼び、onPause・onResume は呼ばない", async () => {
+    const onSkip = vi.fn();
+    const onPause = vi.fn();
+    const onResume = vi.fn();
+    const { panel } = await openMini(roomWith(), { onSkip, onPause, onResume });
+    fireEvent.click(panel.getByRole("button", { name: MINI_TEXT.skip }));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(onPause).not.toHaveBeenCalled();
+    expect(onResume).not.toHaveBeenCalled();
+  });
+
+  it("Given 交代待ち（時間切れから 65 秒） / When 窓の［スキップ］を押す / Then 押せて onSkip を呼ぶ（窓だけで交代が進む）", async () => {
+    const onSkip = vi.fn();
+    const { panel } = await openMini(roomWith({ policy: "wait", overdue: 65 }), { onSkip });
+    const skip = panel.getByRole("button", { name: MINI_TEXT.skip });
+    expect(skip).toBeEnabled();
+    fireEvent.click(skip);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+
+  it("Given 一時停止中（時計が止まっている） / When 窓を開く / Then スキップは押せない（メインの画面と同じ・!running で無効）", async () => {
+    const onSkip = vi.fn();
+    const { panel } = await openMini(roomWith({ paused: true, running: false }), { onSkip });
+    const skip = panel.getByRole("button", { name: MINI_TEXT.skip });
+    expect(skip).toBeDisabled();
+    fireEvent.click(skip);
+    expect(onSkip).not.toHaveBeenCalled();
+  });
+
+  it("Given 休憩中（時計は走ったまま届いた） / When 窓を開く / Then スキップも押せない（休憩の終わりはメインの覆いで行う）", async () => {
+    const onSkip = vi.fn();
+    const { panel } = await openMini(roomWith({ onBreak: true }), { onSkip });
+    const skip = panel.getByRole("button", { name: MINI_TEXT.skip });
+    expect(skip).toBeDisabled();
+    fireEvent.click(skip);
+    expect(onSkip).not.toHaveBeenCalled();
+  });
+
+  it("Given 休憩中（時計は止まり一時停止） / When 窓を開く / Then 一時停止・再開もスキップも、どちらも押せない", async () => {
+    const { panel } = await openMini(roomWith({ onBreak: true, paused: true, running: false }));
+    const buttons = panel.getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    for (const b of buttons) expect(b).toBeDisabled();
   });
 });
 
@@ -286,7 +364,7 @@ describe("ミニ表示の描き直し", () => {
     let now = NOW + 900;
     vi.mocked(Date.now).mockImplementation(() => now);
     const { container, win, pending } = fakeWindowWithTimer();
-    render(<MiniView container={container} room={roomWith({ left: 200 })} clockOffset={0} onPause={noop} onResume={noop} />);
+    render(<MiniView container={container} room={roomWith({ left: 200 })} clockOffset={0} onSkip={noop} onPause={noop} onResume={noop} />);
     expect(container.querySelector("[role=timer]")?.textContent).toContain("03:20");
 
     // Then: 予約は窓のタイマーで、境目（0.1 秒）の少し後
@@ -310,13 +388,13 @@ describe("ミニ表示の描き直し", () => {
 
   it("Given サーバーとの時刻差 / When 描く / Then 残りは clockOffset を足した時刻で引く（Session と同じ）", () => {
     const { container } = fakeWindowWithTimer();
-    render(<MiniView container={container} room={roomWith({ left: 200 })} clockOffset={10_000} onPause={noop} onResume={noop} />);
+    render(<MiniView container={container} room={roomWith({ left: 200 })} clockOffset={10_000} onSkip={noop} onPause={noop} onResume={noop} />);
     expect(container.querySelector("[role=timer]")?.textContent).toContain("03:10");
   });
 
   it("Given 止まっている / When 描く / Then 描き直しを予約しない", () => {
     const { container, win } = fakeWindowWithTimer();
-    render(<MiniView container={container} room={roomWith({ paused: true, running: false })} clockOffset={0} onPause={noop} onResume={noop} />);
+    render(<MiniView container={container} room={roomWith({ paused: true, running: false })} clockOffset={0} onSkip={noop} onPause={noop} onResume={noop} />);
     expect(win.setTimeout).not.toHaveBeenCalled();
   });
 });

@@ -16,4 +16,6 @@ export const MINI_TEXT = {
   pause: "一時停止",
   /** 窓の中の再開（メインの画面と同じ語） */
   resume: "再開",
+  /** 窓の中のスキップ（メインの画面と同じ語。送るのも同じ SWITCH・#768） */
+  skip: "スキップ",
 } as const;
