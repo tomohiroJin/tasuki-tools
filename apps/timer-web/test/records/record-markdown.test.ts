@@ -105,7 +105,7 @@ describe("完成記録の Markdown の延長のルール（#742）", () => {
     });
     expect(markdown).toContain("- 延長のルール：交代を待つ\n- 交代待ちの超過時間：4分10秒\n- 参加者（2人）");
     expect(markdown).not.toContain("延長の回数");
-    expect(markdown).not.toContain("足した回数1回");
+    expect(markdown).not.toContain("延長1回");
   });
 
   it("Given 担当回数が未記録で足した人がいる / When Markdown にする / Then 未記録のまま足した回数を添える", () => {

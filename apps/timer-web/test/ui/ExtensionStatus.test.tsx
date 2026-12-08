@@ -132,12 +132,12 @@ describe("ExtensionStatus（足す操作）", () => {
 
   it("Given 出す時機でない / When 描く / Then 操作は出ない", () => {
     renderStatus();
-    expect(screen.queryByRole("button", { name: /時間を.*足す/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /分延長する/ })).toBeNull();
   });
 
   it("Given 使い切った / When 描く / Then 操作は出さず「この番の延長は使い切りました」を出す", () => {
     renderStatus({ policy: policy("limited"), offer: { visible: false, exhausted: true, left: 0, minutes: 1 } });
-    expect(screen.queryByRole("button", { name: /時間を.*足す/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /分延長する/ })).toBeNull();
     expect(screen.getByText("この番の延長は使い切りました")).toBeTruthy();
   });
 });

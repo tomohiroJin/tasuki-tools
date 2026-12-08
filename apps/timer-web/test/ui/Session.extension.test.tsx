@@ -251,7 +251,7 @@ describe("Session × 交代を待つ（過ぎた時間）", () => {
 describe("Session × 足した知らせ", () => {
   it("Given 入り直した直後（すでに足した回数がある） / When 描く / Then 知らせは出ない", () => {
     render(<Session {...props(roomWith({ left: 100, totalCount: 2, totalSeconds: 120 }))} />);
-    expect(screen.queryByText(/足しました/)).toBeNull();
+    expect(screen.queryByText(/延長しました/)).toBeNull();
     expect(playChime).not.toHaveBeenCalled();
   });
 
