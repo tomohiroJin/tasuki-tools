@@ -5,7 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  * 画面（vote-web）の帯は 4515〜4529（`RESERVED_4480_4539` の内訳）。
  */
-import { RESERVED_4480_4539 } from "./reservations.mjs";
+import { RESERVED_4480_4539, RESERVED_4950_5049 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -103,5 +103,45 @@ export const PKG_MUTATIONS = [
     pkg: "apps/vote-web",
     tests: ["tests/vote-room.test.tsx"],
     note: RESERVED_4480_4539 + " " + "#573 の /code-review。名簿の変化で届いたフレームで返事の前に押し直せ、いま始めた投票に VOTE_ALREADY_OPEN が出る。",
+  },
+  {
+    id: 4952,
+    label: "ひな形を押して送る形で、問いの前後の空白を落とさない",
+    patch: "m4952-vote-web-template-input-question-untrimmed.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/draft.test.ts"],
+    note: RESERVED_4950_5049 + " " + "#765。ひな形の 1 押しの経路で、空白だけの問いが「問いあり」として送られる。",
+  },
+  {
+    id: 4953,
+    label: "ひな形の 1 押しで、長すぎる問いを確かめずに送る",
+    patch: "m4953-vote-web-template-ignores-long-question.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765。送ってからサーバーに拒まれる（画面で先に示さない）。",
+  },
+  {
+    id: 4954,
+    label: "問い無しの見出しを、ひな形と同じ候補でも「◯◯さんの投票」にする",
+    patch: "m4954-vote-web-heading-ignores-template.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/vote-view.test.ts","tests/ballot-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765。「はい／いいえの投票」の見出しが出ない。",
+  },
+  {
+    id: 4955,
+    label: "選び直した行も「入れた」のままにする",
+    patch: "m4955-vote-web-row-state-reselect-stays-cast.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/vote-view.test.ts","tests/ballot-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765。送っていない選びが「あなたの票」と読める。",
+  },
+  {
+    id: 4956,
+    label: "開票の行で、自分が入れていない候補にも「あなたの票」を付ける",
+    patch: "m4956-vote-web-result-mine-badge-everywhere.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/result-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765。自分の票の印が全部の行に付く。",
   },
 ];

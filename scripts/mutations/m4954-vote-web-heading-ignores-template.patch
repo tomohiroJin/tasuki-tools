@@ -1,0 +1,24 @@
+# 変異 4954: vote-web-heading-ignores-template
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-view.test.ts
+#   - apps/vote-web/tests/ballot-panel.test.tsx
+#
+# #765 問い無しの見出しを、ひな形と同じ候補でも「◯◯さんの投票」にする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4954-*.patch
+# 復元: git apply -R scripts/mutations/m4954-*.patch
+diff --git a/apps/vote-web/src/vote-view.ts b/apps/vote-web/src/vote-view.ts
+index f946faacd..952afe20c 100644
+--- a/apps/vote-web/src/vote-view.ts
++++ b/apps/vote-web/src/vote-view.ts
+@@ -60,7 +60,7 @@ export function closedAnnouncement(poll: PollView): string {
+ export function pollHeading(poll: Pick<PollView, 'question' | 'options' | 'openedByName'>): { text: string; questionless: boolean } {
+   if (poll.question !== '') return { text: poll.question, questionless: false };
+   const template = templateOf(poll.options);
+-  return { text: template === undefined ? startedByHeading(poll.openedByName) : templateHeading(template.title), questionless: true };
++  return { text: template !== undefined ? startedByHeading(poll.openedByName) : templateHeading(template.title), questionless: true };
+ }
+ 
+ const sameSet = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && [...a].sort((x, y) => x - y).every((x, i) => x === [...b].sort((p, q) => p - q)[i]);

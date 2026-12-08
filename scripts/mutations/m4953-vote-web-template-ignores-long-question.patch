@@ -1,0 +1,22 @@
+# 変異 4953: vote-web-template-ignores-long-question
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/open-form.test.tsx
+#
+# #765 ひな形の 1 押しで、長すぎる問いを確かめずに送る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4953-*.patch
+# 復元: git apply -R scripts/mutations/m4953-*.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index 8f90b2b5f..aa7e6eb4a 100644
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -120,7 +120,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
+   const startWith = (template: Template): void => {
+     if (disabled) return;
+     setTried(true);
+-    if (questionProblem(draft.question) !== null) return;
+     onOpen(templateInputOf(draft, template.options));
+   };
+ 

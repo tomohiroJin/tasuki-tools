@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resultMarkdown, type PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { ResultPanel } from '../src/components/ResultPanel';
-import { MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, TOP_MARK, ballotsText, countText, namesText } from '../src/copy';
+import { MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, namesText } from '../src/copy';
 import { closedPoll, namedClosedPoll } from './support/vote-states';
 
 afterEach(() => {
@@ -87,5 +87,15 @@ describe('開票後の画面', () => {
   it('Given 口を渡さない / When 見る / Then 持ち帰りに入れるは描かない', () => {
     renderPanel(closedPoll());
     expect(screen.queryByRole('button', { name: '持ち帰りに入れる' })).toBeNull();
+  });
+});
+
+describe('開票後の画面（自分の票の印・#765）', () => {
+  it('Given 自分が入れた候補 / When 見る / Then その行にだけ「あなたの票」を字で付ける', () => {
+    renderPanel(closedPoll({ yourChoices: [1] }));
+    const items = rows();
+    expect(items[0]).not.toHaveTextContent(ROW_CAST);
+    expect(items[1]).toHaveTextContent(ROW_CAST);
+    expect(items[2]).not.toHaveTextContent(ROW_CAST);
   });
 });

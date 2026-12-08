@@ -1,0 +1,23 @@
+# 変異 4956: vote-web-result-mine-badge-everywhere
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/result-panel.test.tsx
+#
+# #765 開票の行で、自分が入れていない候補にも「あなたの票」を付ける。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4956-*.patch
+# 復元: git apply -R scripts/mutations/m4956-*.patch
+diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
+index 57775efcc..34dc5bdf5 100644
+--- a/apps/vote-web/src/components/ResultPanel.tsx
++++ b/apps/vote-web/src/components/ResultPanel.tsx
+@@ -56,7 +56,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+             {poll.options.map((option, index) => {
+               const tally = result.tallies[index] ?? { count: 0 };
+               const isTop = top.has(index);
+-              const mine = poll.yourChoices?.includes(index) === true;
++              const mine = poll.yourChoices !== null;
+               const share = sharePercent(tally.count, result.ballots);
+               return (
+                 <li key={option} className="vote-row vote-tally" data-result="true" data-top={isTop ? 'true' : 'false'}>

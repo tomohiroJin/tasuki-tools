@@ -1,0 +1,24 @@
+# 変異 4955: vote-web-row-state-reselect-stays-cast
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-view.test.ts
+#   - apps/vote-web/tests/ballot-panel.test.tsx
+#
+# #765 選び直した行も「入れた」のままにする（送った票と違う選びを送った印で出す）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4955-*.patch
+# 復元: git apply -R scripts/mutations/m4955-*.patch
+diff --git a/apps/vote-web/src/vote-view.ts b/apps/vote-web/src/vote-view.ts
+index f946faacd..2a2e16d71 100644
+--- a/apps/vote-web/src/vote-view.ts
++++ b/apps/vote-web/src/vote-view.ts
+@@ -68,7 +68,7 @@ const sameSet = (a: readonly number[], b: readonly number[]): boolean => a.lengt
+ /** 候補の行の状態。送った票と同じ選びの行は cast、選んだがまだ送っていない（または選び直した）行は selected、選んでいなければ none */
+ export function rowState(index: number, selected: readonly number[], yourChoices: readonly number[] | null): 'cast' | 'selected' | 'none' {
+   if (!selected.includes(index)) return 'none';
+-  return yourChoices !== null && sameSet(selected, yourChoices) ? 'cast' : 'selected';
++  return yourChoices !== null ? 'cast' : 'selected';
+ }
+ 
+ /** 送る側の状態。選んでいない(pick)・選んだ(ready)・送った票と同じ(cast)・送った後に選び直した(changed) */

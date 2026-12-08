@@ -4,21 +4,22 @@
 #   - apps/vote-web/tests/open-form.test.tsx
 #   - apps/vote-web/tests/vote-room.test.tsx
 #
-# #573 始める形の「始める」を、送ってから返事が届くまでの間（送信中）も押せるままにする。
+# #573 始める形の「始める」（と、ひな形の札）を、送ってから返事が届くまでの間（送信中）も押せるままにする。
 # 二重押しで vote.open を 2 回送り、2 回目は VOTE_ALREADY_OPEN で拒まれる。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4517-*.patch
 # 復元: git apply -R scripts/mutations/m4517-*.patch
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index 8f90b2b5f..7d23a345c 100644
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -88,7 +88,7 @@
+@@ -105,7 +105,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
    // 示している理由に当たる欄に印を付ける（読み上げで、どの欄を直すかが分かる。#573 のレビュー）
-   const questionInvalid = shown.some((p) => p.kind === 'question-empty' || p.kind === 'question-long');
+   const questionInvalid = shown.some((p) => p.kind === 'question-long');
    const invalidOptions = new Set(shown.flatMap((p) => ('index' in p ? [p.index] : [])));
 -  const disabled = !canOperate || sending;
 +  const disabled = !canOperate;
-
+   const kind = draft.multiple ? 'multiple' : 'single';
+ 
    const submit = (event: FormEvent): void => {
-     event.preventDefault();

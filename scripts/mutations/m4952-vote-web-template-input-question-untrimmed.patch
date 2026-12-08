@@ -1,0 +1,21 @@
+# 変異 4952: vote-web-template-input-question-untrimmed
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/draft.test.ts
+#
+# #765 ひな形を押して送る形で、問いの前後の空白を落とさない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4952-*.patch
+# 復元: git apply -R scripts/mutations/m4952-*.patch
+diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
+index 132c8a866..60c741101 100644
+--- a/apps/vote-web/src/draft.ts
++++ b/apps/vote-web/src/draft.ts
+@@ -89,5 +89,5 @@ export function setOption(draft: Draft, index: number, value: string): Draft {
+ 
+ /** ひな形を押したときに送る形（候補はひな形のもの。問い・型・見え方はその時点の下書きのまま。問いは空でもよい） */
+ export function templateInputOf(draft: Draft, options: readonly string[]): OpenInput {
+-  return { question: draft.question.trim(), options: [...options], multiple: draft.multiple, visibility: draft.visibility };
++  return { question: draft.question, options: [...options], multiple: draft.multiple, visibility: draft.visibility };
+ }
