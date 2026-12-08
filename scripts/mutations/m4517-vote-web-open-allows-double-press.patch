@@ -13,10 +13,10 @@
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -85,7 +85,7 @@
-   const id = useId();
-   const problems = draftProblems(draft);
-   const shown = problems.filter((p) => tried || isLiveProblem(p));
+@@ -88,7 +88,7 @@
+   // 示している理由に当たる欄に印を付ける（読み上げで、どの欄を直すかが分かる。#573 のレビュー）
+   const questionInvalid = shown.some((p) => p.kind === 'question-empty' || p.kind === 'question-long');
+   const invalidOptions = new Set(shown.flatMap((p) => ('index' in p ? [p.index] : [])));
 -  const disabled = !canOperate || sending;
 +  const disabled = !canOperate;
 
