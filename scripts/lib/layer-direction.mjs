@@ -92,6 +92,12 @@ export const WEB_IO_FILES = new Set([
   "apps/dice-web/src/storage/stage-quality.ts",
   // #743: poker のキーボード操作の入・切の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
   "apps/poker-web/src/storage/keyboard-pref.ts",
+  // #735: あみだくじの router.ts（location.replace）・結果の CSV の保存の 2 本（platform/download.ts・platform/timezone.ts）・
+  // テンプレートと直前の行き先の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
+  "apps/amida-web/src/router.ts",
+  "apps/amida-web/src/platform/download.ts",
+  "apps/amida-web/src/platform/timezone.ts",
+  "apps/amida-web/src/storage/templates.ts",
 ]);
 
 /**

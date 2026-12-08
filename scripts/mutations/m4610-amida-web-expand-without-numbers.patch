@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/setup/destinations.ts b/apps/amida-web/src/setup/destinations.ts
+index b266d91b..7ca5902a 100644
+--- a/apps/amida-web/src/setup/destinations.ts
++++ b/apps/amida-web/src/setup/destinations.ts
+@@ -29,7 +29,7 @@ export function expandDestinations(rows: readonly DestinationRow[]): string[] {
+     const name = row.name.trim();
+     const count = clampCount(row.count);
+     if (count === 1) return [name];
+-    return Array.from({ length: count }, (_, k) => `${name} ${k + 1}`);
++    return Array.from({ length: count }, () => name);
+   });
+ }
+ 

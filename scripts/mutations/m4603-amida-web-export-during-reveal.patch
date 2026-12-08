@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/ResultExport.tsx b/apps/amida-web/src/components/ResultExport.tsx
+index cdd66866..44ea581a 100644
+--- a/apps/amida-web/src/components/ResultExport.tsx
++++ b/apps/amida-web/src/components/ResultExport.tsx
+@@ -37,7 +37,7 @@ export function ResultExport({ rows, seq, ready, takeaway }: ResultExportProps)
+   const manualOpen = state === 'failed' || (manualKept && state === 'idle');
+   const [last, setLast] = useState<'copy' | 'csv'>('copy');
+   const [csvDone, setCsvDone] = useState(false);
+-  const disabled = !ready || rows.length === 0;
++  const disabled = rows.length === 0;
+ 
+   return (
+     <div className="ui-stack ui-stack--tight amida-export">

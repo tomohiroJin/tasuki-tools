@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/result/csv-file.ts b/apps/amida-web/src/result/csv-file.ts
+index 70802c74..242f46bd 100644
+--- a/apps/amida-web/src/result/csv-file.ts
++++ b/apps/amida-web/src/result/csv-file.ts
+@@ -9,7 +9,7 @@ import { formatDateTime } from '@tasuki/web-kit/pure';
+ const BOM = '﻿';
+ 
+ export function withBom(csv: string): string {
+-  return BOM + csv;
++  return csv;
+ }
+ 
+ /** 保存するファイルの名前（`amida-YYYYMMDD-HHMM.csv`。時刻は渡した時間帯。ルームコードを含めない。dice と同じ形） */
