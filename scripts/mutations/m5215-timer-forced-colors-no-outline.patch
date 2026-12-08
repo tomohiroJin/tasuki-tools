@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+index c292ed536..807fc163c 100644
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -427,7 +427,7 @@
+  * 時間切れ・交代待ちは二重線にする */
+ @media (forced-colors: active) {
+   .timer-display-card {
+-    outline: 2px solid CanvasText;
++    outline: none;
+   }
+ 
+   .timer-display-body[data-urgent],

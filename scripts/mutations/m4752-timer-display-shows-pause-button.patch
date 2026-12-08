@@ -1,11 +1,12 @@
 diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+index 33c322747..af65213ef 100644
 --- a/apps/timer-web/src/ui/Display.tsx
 +++ b/apps/timer-web/src/ui/Display.tsx
-@@ -197,6 +197,7 @@
-             </>
-           )}
+@@ -204,6 +204,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
+             <FixedGlyphs text={bigText} />
+           </span>
          </p>
 +        {g.state === "running" && <button type="button" className="ui-button">一時停止</button>}
-         <div className="timer-display-rail" aria-hidden="true">
-           <span style={{ width: `${g.remainingRatio * 100}%` }} />
-         </div>
+       </section>
+       <dl className="timer-display-people">
+         <div className="timer-display-person timer-display-card">

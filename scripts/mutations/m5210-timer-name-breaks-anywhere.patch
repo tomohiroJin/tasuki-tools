@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+index c292ed536..d419cfa37 100644
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -342,7 +342,7 @@
+   -webkit-line-clamp: 6;
+   line-clamp: 6;
+   overflow: hidden;
+-  overflow-wrap: break-word;
++  overflow-wrap: anywhere;
+ }
+ 
+ /* 王冠（ドライバーの印・飾り） */

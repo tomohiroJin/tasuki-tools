@@ -1,10 +1,11 @@
 diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+index 35da8c790..dc4fa7e8a 100644
 --- a/apps/timer-web/src/styles/mini.css
 +++ b/apps/timer-web/src/styles/mini.css
 @@ -15,7 +15,7 @@
    box-sizing: border-box;
    height: 100vh;
-   padding: var(--space-3);
+   padding: var(--space-2);
 -  overflow: auto;
 +  overflow: hidden;
    container-type: size;

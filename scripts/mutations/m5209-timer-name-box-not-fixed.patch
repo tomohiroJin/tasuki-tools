@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+index c292ed536..366d6a024 100644
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -325,7 +325,7 @@
+   font-size: calc(var(--base) * var(--fit, 1));
+   line-height: 1.2;
+   font-weight: 700;
+-  block-size: calc(var(--base) * 2.6);
++  min-block-size: calc(var(--base) * 2.6);
+   display: flex;
+   align-items: center;
+   overflow: hidden;
