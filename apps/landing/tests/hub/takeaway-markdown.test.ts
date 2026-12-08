@@ -205,12 +205,13 @@ describe('sectionLabel', () => {
 });
 
 /**
- * 8 道具・全部の枠の見出し（一覧で道具の名前の隣に並ぶ）。各道具の Markdown の 1 行目は、手で写した（玄関は道具の関数を読めない）。
- * 見出しが重複せず、道具の名前を繰り返さないことを固定する（#741 の 3 回目の直し）。
+ * 9 道具・全部の枠の見出し（一覧で道具の名前の隣に並ぶ）。各道具の Markdown の 1 行目は、手で写した（玄関は道具の関数を読めない）。
+ * 見出しが重複せず、道具の名前を繰り返さないことを固定する（#741 の 3 回目の直し）。あみだは #735 で足した。
  */
-describe('sectionLabel: 8 道具・全部の枠の見出し', () => {
+describe('sectionLabel: 9 道具・全部の枠の見出し', () => {
   const ALL_NAMES: Record<string, string> = {
     agenda: 'Agenda Timer',
+    amida: 'Amida',
     checkin: 'Check-in Cards',
     dice: 'Dice',
     poker: 'Planning Poker',
@@ -223,6 +224,8 @@ describe('sectionLabel: 8 道具・全部の枠の見出し', () => {
   /** [道具, 枠, 道具が作る Markdown の 1 行目, 一覧の見出し] */
   const TABLE: readonly (readonly [string, string, string, string])[] = [
     ['agenda', 'summary', '## 進行タイマー（2026-12-07 10:48）', '進行タイマー（2026-12-07 10:48）'],
+    // amida-core の markdownHeading（`## あみだくじ N 回目`）を手で写した
+    ['amida', 'result', '## あみだくじ 3 回目', 'あみだくじ 3 回目'],
     ['checkin', 'checkin', '## チェックイン・チェックアウトの記録（2026-12-07 10:02）', 'チェックインの記録（2026-12-07 10:02）'],
     ['checkin', 'checkout', '## チェックイン・チェックアウトの記録（2026-12-07 10:30）', 'チェックアウトの記録（2026-12-07 10:30）'],
     ['dice', 'log', '## ダイスのログ（2026-12-07 14:05）', 'ダイスのログ（2026-12-07 14:05）'],
@@ -234,9 +237,9 @@ describe('sectionLabel: 8 道具・全部の枠の見出し', () => {
   ];
   const labels = TABLE.map(([tool, slot, first]) => sectionLabel(section(tool, slot, `${first}\n\n本文`), allNames));
 
-  it('Given 8 道具・9 つの枠 / When 見出しを引く / Then 手で書いた見出しと一致する', () => {
+  it('Given 9 道具・10 の枠 / When 見出しを引く / Then 手で書いた見出しと一致する', () => {
     expect(labels).toEqual(TABLE.map((row) => row[3]));
-    expect(new Set(TABLE.map((row) => row[0])).size).toBe(8);
+    expect(new Set(TABLE.map((row) => row[0])).size).toBe(9);
   });
 
   it('Given 全部の見出し / When 比べる / Then 重複が無い（チェックインとチェックアウトも別の字）', () => {

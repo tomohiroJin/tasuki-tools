@@ -72,6 +72,8 @@ test.describe('選択画面の札から各ツールへ移動できる', () => {
     { card: 'Check-in Cards', path: '/checkin/', landmark: /^ランダム$/ },
     // うちわけ（#476）。目印は持ち帰りの「Markdown でコピー」（玄関にも他のツールの入った直後の画面にも無い）
     { card: 'Uchiwake', path: '/track/', landmark: /^Markdown でコピー$/ },
+    // あみだくじ（#735）。目印は用意の画面の「行き先を足す」（玄関にも他のツールにも無い。`apps/amida-web/src/copy.ts` の ADD_DESTINATION）
+    { card: 'Amida', path: '/amida/', landmark: /^行き先を足す$/ },
   ] as const;
 
   for (const tool of TOOLS) {
