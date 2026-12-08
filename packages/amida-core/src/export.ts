@@ -25,11 +25,11 @@ export interface ResultSource {
   readonly result?: { readonly owners: readonly string[]; readonly drawnOwners: readonly string[] };
 }
 
-export const NO_DUTY_TEXT = "当番なし";
+export const NO_DUTY_TEXT = "お休み";
 export const ADJUSTED_TEXT = "あり";
 export const ADJUSTED_NOTE = "手直しあり";
-export const RESULT_COLUMNS = ["行き先", "担当", "手直し"] as const;
-export const markdownHeading = (seq: number): string => `## あみだくじ 第 ${seq} 回`;
+export const RESULT_COLUMNS = ["行き先", "メンバー", "手直し"] as const;
+export const markdownHeading = (seq: number): string => `## あみだくじ ${seq} 回目`;
 
 /** 行き先の順に、行き先・担当・手直しの有無を並べる。結果が無い（選ぶ段）なら空。 */
 export function resultRows(round: ResultSource): ResultRow[] {

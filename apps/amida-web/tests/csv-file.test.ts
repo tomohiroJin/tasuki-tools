@@ -11,7 +11,7 @@ describe('結果の CSV の保存の形', () => {
     const round = revealedRound({}, { owners: ['p3', 'p2', 'p1'] });
     const csv = withBom(toCsv(resultRows(round)));
     expect(csv.charCodeAt(0)).toBe(0xfeff);
-    expect(csv.slice(1).split('\r\n')[0]).toBe('行き先,担当,手直し');
+    expect(csv.slice(1).split('\r\n')[0]).toBe('行き先,メンバー,手直し');
     expect(csv).toContain('"朝会","けん","あり"');
   });
 

@@ -19,7 +19,7 @@ function allTexts(): string[] {
     return [];
   });
   // amida-core の字のうち画面に出すのは、エラーの文と手直しの印（「あり」）だけ。
-  // 「当番なし」「担当」「第 N 回」は持ち出し（Markdown・CSV）の字で、base 層の外（下の対照の試験）なので画面に出さない
+  // 持ち出し（Markdown・CSV）の字も画面と同じ言い換え（お休み・メンバー・N 回目）で、下の試験が base 層に収まるかを見る
   return [...fromCopy, ...AMIDA_ERROR_CODES.map(amidaErrorMessageFor), ADJUSTED_TEXT];
 }
 
@@ -37,12 +37,8 @@ describe('UI の文言は書体の常用の層に収まる', () => {
     expect(outsideBase(['縦線'])).not.toEqual([]);
   });
 
-  it('対照: amida-core の持ち出しの字（当番なし・担当・第 N 回）は base 層の外。画面はこれらを出さず copy.ts の字を使う', () => {
-    expect(outsideBase([NO_DUTY_TEXT])).not.toEqual([]);
-    expect(outsideBase([...RESULT_COLUMNS])).not.toEqual([]);
-    expect(outsideBase([markdownHeading(3)])).not.toEqual([]);
-    // 手直しの注記（「手直しあり」）は収まる（持ち出しだけの字だが、念のため測っておく）
-    expect(outsideBase([ADJUSTED_NOTE])).toEqual([]);
+  it('amida-core の持ち出しの字（お休み・列の見出し・N 回目・手直し）も base 層に収まる（玄関の持ち帰り箱と手で選ぶ欄が描く）', () => {
+    expect(outsideBase([NO_DUTY_TEXT, ...RESULT_COLUMNS, markdownHeading(3), ADJUSTED_TEXT, ADJUSTED_NOTE])).toEqual([]);
   });
 
   it('Given あみだの文言とエラーの文言 / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {

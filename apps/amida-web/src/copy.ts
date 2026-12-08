@@ -3,21 +3,18 @@
  * 画面（`.tsx`）に文言を直書きしない。名前などを差し込む関数は純粋に保つ（文字列と数だけを引数にとる）。
  *
  * **base 層に「縦」「線」「本」「号」「違」「位」も「当」「担」「受」「第」「図」「埋」も無い。** 縦線は「列」で数え、「担当」は「メンバー」、
- * 「当番なし」は「お休み」、「第 N 回」は「N 回目」、「ランダムに当てはめる」は「のこりをランダムに決める」と画面だけ言い換える
- * （設計 `docs/superpowers/specs/2026-12-07-amida-design.md` の語と、持ち出しの字（amida-core）はそのまま）。
+ * 「当番なし」は「お休み」、「第 N 回」は「N 回目」、「ランダムに当てはめる」は「のこりをランダムに決める」と言い換える
+ * （設計 `docs/superpowers/specs/2026-12-07-amida-design.md` の語はそのまま。持ち出しの字（amida-core）も同じ言い換えで揃える）。
  */
-import { MAX_DESTINATION_LENGTH, MAX_LINES, MIN_LINES } from '@tasuki/amida-core';
+import { MAX_DESTINATION_LENGTH, MAX_LINES, MIN_LINES, NO_DUTY_TEXT, RESULT_COLUMNS } from '@tasuki/amida-core';
 import { MAX_TEMPLATES } from './setup/template-rules';
 
 export const PAGE_HEADING = 'あみだくじ';
 
-/**
- * 行き先の無い列（wire では `null`）の画面の字。amida-core の `NO_DUTY_TEXT`（「当番なし」）は持ち出し（Markdown・CSV）の字で、
- * 「当」が base 層に無いので画面には出さない。
- */
-export const NO_DUTY_LABEL = 'お休み';
-/** 結果の表の列の見出し。amida-core の `RESULT_COLUMNS`（「担当」）は持ち出しの字で、「担」「当」が base 層に無い */
-export const TABLE_COLUMNS = ['行き先', 'メンバー', '手直し'] as const;
+/** 行き先の無い列（wire では `null`）の字。持ち出し（Markdown・CSV）と同じ字を使う（amida-core の `NO_DUTY_TEXT`） */
+export const NO_DUTY_LABEL = NO_DUTY_TEXT;
+/** 結果の表の列の見出し。持ち出しの列と同じ（amida-core の `RESULT_COLUMNS`） */
+export const TABLE_COLUMNS = RESULT_COLUMNS;
 
 /** 操作の失敗の一言を閉じる */
 export const CLOSE_BUTTON = '閉じる';
