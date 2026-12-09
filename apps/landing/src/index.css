@@ -186,6 +186,22 @@
   }
 }
 
+/* 40rem 以上で区画の札が細い（2 つの段の 640〜1000px 付近で 22rem 未満）とき、チップの場所・左の余白・絵を詰めて、一行説明が折り返さないようにする。
+   折り返すと同じ区画の札の高さがそろわない（チップの場所を空ける分、字の幅が減るため）。 */
+@media (width >= 40rem) {
+  @container (width < 22rem) {
+    .tool-card {
+      --chip-size: 2rem;
+      column-gap: var(--space-3);
+      padding-inline-start: var(--space-4);
+    }
+    .tool-mark {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+}
+
 /* 40rem 未満は、チップを小さく角へ寄せる（`table/table.css`）ので、空けておく右の幅も詰める */
 @media (width < 40rem) {
   .tool-card {
@@ -193,7 +209,7 @@
   }
   .tool-card,
   .hand li .tool-card {
-    padding-inline-end: calc(var(--chip-size) + var(--space-2));
+    padding-inline: var(--space-4) calc(var(--chip-size) + var(--space-2));
   }
 }
 
@@ -567,17 +583,18 @@
 
 /*
   札に載せない道具（ダイス）。区画の中の札の並び（`.hand`）の直後に置く 1 つのリンクで、`.hand` の項目ではない。
-  区画の右端（行の終わり）に寄せる。縦の間は区画の `gap` が持つ。絵は静止画で、配る演出は付けない。
+  区画の幅いっぱいの帯（#766。かつては右端に寄せた小さな塊で、区画の中で浮いていた）。縦の間は区画の `gap` が持つ。絵は静止画で、配る演出は付けない。
 */
 .hub-prop {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  inline-size: fit-content;
+  /* 区画の幅いっぱいの帯にする（#766）。右に寄せた小さな塊が、区画の中で孤立して浮き、左に片寄った空きを作っていた。
+     札の一覧の直後（DOM の順・Tab の順）のまま、卓の上に置いた小道具の帯に見せる。左に絵と文字、右に在席のチップ */
+  inline-size: 100%;
   max-inline-size: 100%;
   min-block-size: var(--tap-target);
-  margin-inline-start: auto;
   /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766） */
   --chip-size: 2.5rem;
   padding: var(--space-2) calc(var(--chip-size) + var(--space-4)) var(--space-2) var(--space-4);
