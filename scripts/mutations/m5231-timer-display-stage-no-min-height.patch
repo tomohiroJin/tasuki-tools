@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -35,7 +35,7 @@
-   grid-row: 2;
-   position: relative;
-   min-width: 0;
--  min-block-size: 11rem; /* scale-exempt: 文字を大きくしたとき（200% など）に札が潰れない下限。通常の大きさでは、どの画面でも器はこれより高い */
-+  min-block-size: 0; /* scale-exempt: 文字を大きくしたとき（200% など）に札が潰れない下限。通常の大きさでは、どの画面でも器はこれより高い */
-   container-name: timer-stage;
-   container-type: size;
- }
+@@ -16,7 +16,7 @@
+   min-height: 100dvh;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+-  grid-template-rows: auto minmax(14rem, 1fr) auto; /* scale-exempt: 器の下限の高さ。文字を大きくしたとき（200% など）に札が潰れない（通常の大きさでは、どの画面でも器はこれより高い） */
++  grid-template-rows: auto minmax(0, 1fr) auto; /* scale-exempt: 器の下限の高さ。文字を大きくしたとき（200% など）に札が潰れない（通常の大きさでは、どの画面でも器はこれより高い） */
+   gap: clamp(var(--space-2), 2vh, var(--space-6)) 0; /* scale-exempt: 映す画面は画面に追従する */
+   padding: clamp(var(--space-3), 3vh, 3rem) clamp(var(--space-3), 3vw, 4rem); /* scale-exempt: 映す画面は画面に追従する */
+   /* 地の色は別に書く（束ねた `background` の色の層は `none` の画像として数えられ、字と地のコントラストの検査が地を読めなくなる） */

@@ -1891,7 +1891,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5231,
-    label: "映す画面: 札を並べる器の下限の高さ（11rem）を外す",
+    label: "映す画面: 札を並べる器の下限の高さ（14rem）を外す",
     patch: "m5231-timer-display-stage-no-min-height.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
