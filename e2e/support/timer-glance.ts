@@ -87,6 +87,18 @@ export async function advanceClocks(pages: readonly Page[], ms: number): Promise
 }
 
 /**
+ * 画面の時計を、いまの時刻から `ms` 進めた時刻で**止める**（`Date` が進まない。タイマーは動き続ける）。
+ * 「残りわずか」のように短い間しか続かない状態を、測っている間ずっと保つのに使う（止めないと、試験の流れが数秒かかる間に時間切れへ進み、
+ * 別の状態を測って緑になる。#768 のレビュー 3）。止めたあとで時刻を進めるときも、これを使う（`advanceClocks` は止めた時計を動かさない）。
+ */
+export async function freezeClocks(pages: readonly Page[], ms = 0): Promise<void> {
+  for (const p of pages) {
+    const now = await p.evaluate(() => Date.now());
+    await p.clock.setFixedTime(new Date(now + ms));
+  }
+}
+
+/**
  * 画面の時計を進め、残り時間を `seconds` 秒にする（残りわずか・「急ぎ」の範囲に入れる）。進める量を、**画面に出ている残り時間**から決める
  * （固定の 172 秒だと、負荷で入室から時間がかかったときに、残りが 0 を割って「時間切れ」になり揺れる。#768 のレビュー 2）。
  * 残り時間は先頭の画面（`pages[0]`）の `role=timer` から読む（`mm:ss`）。走っている間（交代待ちの `+m:ss` でない）に呼ぶ。
