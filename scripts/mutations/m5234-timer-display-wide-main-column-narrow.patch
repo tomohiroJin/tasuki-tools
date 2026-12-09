@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -71,7 +71,7 @@
+     --mh: 100cqh;
+     --pw: calc((100cqw - var(--g)) * 0.345);
+     --ph: calc((100cqh - var(--g)) / 2);
+-    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
++    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+     grid-template-rows: minmax(0, 1fr);
+   }
+ }

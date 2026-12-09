@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -426,7 +426,7 @@
- }
- 
- /* 狭い幅では接続の文が 2 行に折れる。2 行ぶんを空けておき、文が出ても札が動かない（幅のある縦長は 1 行ぶんで足りる） */
--@media (width < 40rem) {
-+@media (width < 40rem), (max-aspect-ratio: 4/5) {
-   .timer-display-connection {
-     min-block-size: 3em;
-   }
+@@ -440,7 +440,7 @@
+ /* 接続が切れている間の 1 行。画面の下の行（流れの中）に置き、札に重ならない。字が無くても 1 行ぶんの高さを持つ（出入りで札が動かない） */
+ .timer-display-connection {
+   grid-row: 3;
+-  min-block-size: 1.5em;
++  min-block-size: 3em;
+   font-size: clamp(1rem, 0.6rem + 1vw, 1.8rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+   line-height: 1.5;
+   font-weight: 700;

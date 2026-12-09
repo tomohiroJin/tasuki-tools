@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -417,7 +417,7 @@
+@@ -145,7 +145,7 @@
+   gap: 0;
+   min-width: 0;
+   min-height: 0;
+-  padding-block: var(--s) calc(0.12 * var(--n)); /* scale-exempt: 帯の分を常に空ける（数字に比例） */
++  padding-block: 0 calc(0.12 * var(--n)); /* scale-exempt: 帯の分を常に空ける（数字に比例） */
+   padding-inline: 0;
+ }
  
-   /* 札を縦に積むので、大きな札の上下の余白を詰める（帯の分の 3rem は残す） */
-   .timer-display-body {
--    padding-block: clamp(3rem, 7vh, 7rem); /* scale-exempt: 帯の分を常に空ける（画面に追従） */
-+    padding-block: clamp(3rem, 9vh, 7rem); /* scale-exempt: 帯の分を常に空ける（画面に追従） */
-   }
- 
-   .timer-display-remaining {

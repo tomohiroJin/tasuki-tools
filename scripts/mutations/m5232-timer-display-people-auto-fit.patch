@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -339,7 +339,7 @@
+  * 札の大きさは行・列の割り当てで決まる（内容で伸ばさない。名前の長さで数字を押し出さない） */
+ .timer-display-people {
+   display: grid;
+-  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+   grid-template-rows: minmax(0, 1fr);
+   gap: var(--g);
+   min-width: 0;

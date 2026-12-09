@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -392,7 +392,7 @@
- /* 縦長の画面（縦横比が 4:5 より縦長）・狭い幅: 札を縦に並べる。数字は札の幅いっぱい（`cqw`）で、画面の高さの 30% を上限にする。
-  * 縦横比で切り替える（幅だけで切り替えると、640〜1023 の縦長でも横長の段組みになり、札の幅が半分に縮んで数字が小さくなる。
-  * 向き `orientation` で切り替えると、正方形に近い窓（1080×1080 など）まで縦並びになり、縦に積んだ札が画面の下で切れる。#768 のレビュー 2） */
--@media (width < 40rem), (max-aspect-ratio: 4/5) {
-+@media (width < 40rem) {
-   .timer-display {
-     grid-template-columns: minmax(0, 1fr);
-     grid-template-rows: auto auto auto auto;
+@@ -65,7 +65,7 @@
+ /* 横長の器（縦横比 8:5 以上）: 大きな札を左、人の札 2 枚を右の列に並べる。
+  * 数字は器の幅の 18.75%（札の幅から 5 字ぶん収まる大きさ。札の間 `--g` を引かない＝高さが増えて間が広がっても数字が縮まない）と
+  * 器の高さの 45% の小さい方。縦並びとの境（縦横比 8:5）では、どちらの式も器の高さの約 30% で、数字の大きさは同じ（段差が無い） */
+-@container timer-stage (min-aspect-ratio: 8/5) {
++@container timer-stage (min-aspect-ratio: 100/1) {
+   .timer-display-table {
+     --n: min(18.75cqw, 45cqh);
+     --mh: 100cqh;

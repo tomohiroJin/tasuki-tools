@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -435,7 +435,7 @@
- /* やや低い画面（高さ 40rem 未満）: 2 枚の人の札が画面の下で切れないよう、名前の字を少し小さくする（1280×576〜620 で 13px 切れた） */
- @media (height < 40rem) {
-   .timer-display-person-name {
--    --base: min(24cqw, 7.5vh); /* scale-exempt: 映す画面の名前は低い画面では高さに追従して縮める */
-+    --base: min(24cqw, 9vh); /* scale-exempt: 映す画面の名前は低い画面では高さに追従して縮める */
-   }
- 
-   .timer-display-person-next .timer-display-person-name {
+@@ -357,7 +357,7 @@
+  * 名前の基準は、札の中身の幅の 24%（4 字ぶん）と札の高さの 22% の小さい方（2 行ぶんの箱が札に収まる）。次の人は 5/6 の大きさ */
+ .timer-display-person {
+   --cw: calc(var(--pw) * 0.86);
+-  --base: min(0.24 * var(--cw), 0.22 * var(--ph)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
++  --base: calc(0.24 * var(--cw)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
+   display: grid;
+   grid-template-rows: auto minmax(0, 1fr);
+   gap: var(--space-1);
