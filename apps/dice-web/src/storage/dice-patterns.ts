@@ -11,7 +11,8 @@
  * 鍵の名前は玄関の「この端末に残るもの」（`apps/landing/src/site/device-storage.ts`）と揃える。
  */
 import { readVersionedList, safeLocalStorage, writeVersionedList } from '@tasuki/web-kit/device';
-import { INITIAL_PATTERNS, parsePattern, type Pattern } from '../input/patterns';
+import type { RollSpec } from '@tasuki/dice-core';
+import { INITIAL_PATTERNS, MAX_PATTERNS, addPattern, parsePattern, removePattern, updatePattern, type Pattern } from '../input/patterns';
 
 export const DICE_PATTERNS_KEY = 'tasuki.dice.patterns';
 export const DICE_PATTERNS_VERSION = 1;
@@ -54,4 +55,46 @@ export function savePatterns(items: readonly Pattern[], storage?: Storage | null
   if (read.kind === 'unreadable') return false;
   const unknown = read.rawItems.filter((raw) => parsePattern(raw) === null);
   return writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, [...items, ...unknown]);
+}
+
+/** 画面の操作 1 つ（足す・直す・消す）。端末の最新の一覧へ id で当てる */
+export type PatternChange =
+  | { readonly kind: 'add'; readonly id: string; readonly name: string; readonly spec: RollSpec }
+  | { readonly kind: 'update'; readonly id: string; readonly name: string; readonly spec: RollSpec }
+  | { readonly kind: 'remove'; readonly id: string };
+
+/**
+ * `written`: 書いた（`items` は書いた後の一覧）。`invalid`・`full`・`missing`: 当てられなかった（`items` は端末の最新の一覧で、画面へ映す）。
+ * `not-saved`: 保存先が無い・読めない保存・書けない（端末は変えていない。呼ぶ側は画面の一覧にだけ当てる）。
+ */
+export type PatternChangeResult =
+  | { readonly status: 'written'; readonly items: readonly Pattern[] }
+  | { readonly status: 'invalid' | 'full' | 'missing'; readonly items: readonly Pattern[] }
+  | { readonly status: 'not-saved' };
+
+/**
+ * 画面の操作を、**書く直前に読み直した端末の最新**へ当てて書く（別のタブで先に保存した札を消さない）。
+ * 件数の上限 {@link MAX_PATTERNS} は、書く結果の件数（合う項目＋合わない項目）で守る。
+ */
+export function changePatterns(change: PatternChange, storage?: Storage | null): PatternChangeResult {
+  const target = storageOf(storage);
+  if (target === null) return { status: 'not-saved' };
+  const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
+  if (read.kind === 'unreadable') return { status: 'not-saved' };
+  const latest = hasKey(target) ? read.rawItems.flatMap((raw) => parsePattern(raw) ?? []) : INITIAL_PATTERNS;
+  const unknown = hasKey(target) ? read.rawItems.filter((raw) => parsePattern(raw) === null) : [];
+  let next: readonly Pattern[];
+  if (change.kind === 'remove') {
+    next = removePattern(latest, change.id);
+    if (next === latest) return { status: 'missing', items: latest };
+  } else {
+    const result =
+      change.kind === 'add'
+        ? addPattern(latest, { name: change.name, spec: change.spec }, () => change.id)
+        : updatePattern(latest, change.id, { name: change.name, spec: change.spec });
+    if (!result.ok) return { status: result.reason, items: latest };
+    next = result.items;
+  }
+  if (change.kind === 'add' && next.length + unknown.length > MAX_PATTERNS) return { status: 'full', items: latest };
+  return writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, [...next, ...unknown]) ? { status: 'written', items: next } : { status: 'not-saved' };
 }
