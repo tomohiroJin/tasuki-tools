@@ -47,7 +47,14 @@ async function resize(page: Page, size: { readonly width: number; readonly heigh
         page.evaluate(() => {
           const root = document.querySelector('.timer-display')!.getBoundingClientRect();
           // 幅 40rem 未満のメディアクエリ（接続の行の空き）の評価も待つ（裏のタブは、画面の大きさを変えたあと、メディアクエリを評価し直すまで vw・vh の更新が遅れる）
-          return Math.abs(root.width - innerWidth) < 1 && root.height >= innerHeight - 1 && matchMedia('(width < 40rem)').matches === innerWidth < 640;
+          // 根の左の余白（`vw` で決まる）が、いま作った同じ式の箱と同じ（画面の大きさを変えた直後は、前の大きさの `vw` のまま残ることがある）
+          const rootEl = document.querySelector('.timer-display')!;
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:absolute;padding-left:clamp(var(--space-3), 3vw, 4rem)';
+          rootEl.appendChild(probe);
+          const fresh = getComputedStyle(probe).paddingLeft === getComputedStyle(rootEl).paddingLeft;
+          probe.remove();
+          return fresh && Math.abs(root.width - innerWidth) < 1 && root.height >= innerHeight - 1 && matchMedia('(width < 40rem)').matches === innerWidth < 640;
         }),
       { message: '画面の大きさに、映す画面の配置が追従しない' },
     )
