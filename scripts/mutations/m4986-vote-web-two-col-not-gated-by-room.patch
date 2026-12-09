@@ -1,0 +1,21 @@
+# 変異 4986: vote-web-two-col-not-gated-by-room
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。広い幅の 2 列の規則を枠の幅で絞らず、文字 200% で脇を下へ送っても 2 列のまま候補名が細く折れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4986-*.patch
+# 復元: git apply -R scripts/mutations/m4986-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -286,7 +286,7 @@
+   }
+ }
+ @media (width >= 64rem) {
+-  @container vote-room (width >= 56rem) {
++  @container vote-room (width >= 0rem) {
+     @container (width >= 30rem) {
+       .vote-rows[data-many='true'] {
+         grid-template-columns: repeat(2, minmax(0, 1fr));

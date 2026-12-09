@@ -1,0 +1,20 @@
+# 変異 4981: vote-web-rowtext-column-auto
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。開票の行の左の列を行の幅で決めず、折れない札が列を押し広げて候補名が行の外へはみ出す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4981-*.patch
+# 復元: git apply -R scripts/mutations/m4981-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -427,7 +427,6 @@
+ .vote-rowtext {
+   display: grid;
+   /* 列は行の幅で決める（折れない「あなたの票」の札の幅が列を決めて、候補名が行の外へはみ出さない）。札は折り返す */
+-  grid-template-columns: minmax(0, 1fr);
+   justify-items: start;
+   align-content: center;
+   gap: var(--space-1);

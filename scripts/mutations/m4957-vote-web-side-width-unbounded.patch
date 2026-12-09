@@ -3,21 +3,19 @@
 # 検出を期待するテスト:
 #   - apps/vote-web/tests/board-css.test.ts
 #
-# #765 のレビュー。脇の幅の上限（板との比）を外して、文字を大きくすると脇が板より広くなるようにする。
-# 2 回目のレビューで下限も板との比（min(16rem, 40%)）に替えたので、その形から元の clamp(16rem, 32%, 20rem) に戻す。
+# #765 のレビュー。脇の幅の上限（板との比）を外して、文字を大きくすると脇が板より広くなる（2 回目のレビューの下限も板との比にした形から、元の clamp(16rem, 32%, 20rem) に戻す）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4957-*.patch
 # 復元: git apply -R scripts/mutations/m4957-*.patch
-diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -43,7 +43,7 @@
+@@ -46,7 +46,7 @@
  @media (width >= 64rem) {
    .vote-stage {
      /* 下限は板との比でも抑える（文字 200% で 16rem が 512px になっても脇が板より広くならない） */
 -    grid-template-columns: minmax(0, 1fr) clamp(min(16rem, 40%), 32%, 20rem);
 +    grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 20rem);
      align-items: stretch;
-   }
-   /* 開票の後の脇は中身が少ない。板と同じ高さに伸ばさず、中身の高さで上に寄せる（残りは卓の地のまま） */
+     /* 候補の行は投票中・開票で同じ高さ（下の `.vote-row`）。広い幅は板の高さを固定するので、行の高さを段階で動かさない */
+     --vote-row: 4.25rem;

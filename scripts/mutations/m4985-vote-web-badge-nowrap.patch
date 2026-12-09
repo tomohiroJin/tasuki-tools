@@ -1,0 +1,21 @@
+# 変異 4985: vote-web-badge-nowrap
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。札を折り返せなくし、文字 200% の狭い列で折れない札が行の外へはみ出す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4985-*.patch
+# 復元: git apply -R scripts/mutations/m4985-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -450,7 +450,7 @@
+   font-size: var(--font-size-xs);
+   font-weight: 700;
+   /* 通常は 1 行。文字 200% の狭い列では折り返す（折れない札が列を押し広げて、行の外へはみ出さない） */
+-  overflow-wrap: anywhere;
++  white-space: nowrap;
+ }
+ .vote-badge--top {
+   background: var(--coal);

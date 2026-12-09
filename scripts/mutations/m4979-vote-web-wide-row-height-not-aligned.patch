@@ -1,0 +1,21 @@
+# 変異 4979: vote-web-wide-row-height-not-aligned
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。広い幅の候補の行の高さを 4.25rem に揃えず（3.5rem のまま）、投票中の行が開票の行より低くなる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4979-*.patch
+# 復元: git apply -R scripts/mutations/m4979-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -49,7 +49,7 @@
+     grid-template-columns: minmax(0, 1fr) clamp(min(16rem, 40%), 32%, 20rem);
+     align-items: stretch;
+     /* 候補の行は投票中・開票で同じ高さ（下の `.vote-row`）。広い幅は板の高さを固定するので、行の高さを段階で動かさない */
+-    --vote-row: 4.25rem;
++    --vote-row: 3.5rem;
+   }
+   /* 開票の後の脇は中身が少ない。板と同じ高さに伸ばさず、中身の高さで上に寄せる（残りは卓の地のまま） */
+   .vote-stage[data-stage='closed'] > .vote-side {

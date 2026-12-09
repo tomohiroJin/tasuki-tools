@@ -1,0 +1,21 @@
+# 変異 4971: vote-web-wide-board-min-too-small
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。広い幅の板の高さの基準を 39rem に下げ、15〜20 字の候補名の開票が板を超えて、投票中 → 開票で高さが跳ねる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4971-*.patch
+# 復元: git apply -R scripts/mutations/m4971-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -38,7 +38,7 @@
+   --vote-row: 3.5rem;
+   /* 広い幅の板の高さ。ふだんの投票中・開票（候補 10 個すべてが 15〜20 字で 2 行に折れ、最多と自分の票の札が付いた形）が収まる値（実測 651px 以下）。
+      値を大きくすると、候補の一覧と下の操作の間に空きができる。作る段階で候補の入力が増えた分は、板が伸びる */
+-  --vote-board-min: 41rem;
++  --vote-board-min: 39rem;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--space-5);
