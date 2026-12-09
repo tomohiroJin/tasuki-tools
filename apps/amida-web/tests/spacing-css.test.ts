@@ -202,8 +202,9 @@ describe('自分の札の名前は、他人の札と同じ幅・同じ高さに�
     expect(own).toMatch(/padding-inline-start:\s*2px;/);
   });
 
-  it('Given 広い幅の自分の札 / When 規則を読む / Then 「自分」の札の分だけ上を空ける余白を持たない（名前が下へ押されない）', () => {
-    expect(code).not.toMatch(/\.bd-head\.is-own\s*\{[^}]*padding-block-start/);
+  it('Given 広い幅の自分の札 / When 規則を読む / Then 「自分」の札の分だけ上を空ける余白を持たない（名前が下へ押されない。札が低い狭い幅（tight）だけが空ける）', () => {
+    expect(code).not.toMatch(/\.bd:not\(\.bd--v\[data-narrow='true'\]\) \.bd-head\.is-own\s*\{/);
+    expect(foundBody(rulesOf(css, ".bd[data-tight='true'] .bd-head.is-own"), 'tight の自分の札')).toMatch(/padding-block-start:/);
     expect(foundBody(rulesOf(css, '.bd-head-tag'), '.bd-head-tag')).toMatch(/position:\s*absolute;/);
   });
 });
