@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -261,6 +261,9 @@
+@@ -266,6 +266,9 @@
  .dice-pattern-card b:empty {
    display: none;
  }

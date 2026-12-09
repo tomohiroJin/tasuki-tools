@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -199,7 +199,9 @@
+@@ -202,7 +202,9 @@
    grid-template-columns: minmax(0, 1fr) auto;
    grid-template-areas:
      'head total'

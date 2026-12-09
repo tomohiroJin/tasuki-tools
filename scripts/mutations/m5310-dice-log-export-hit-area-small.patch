@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -478,7 +478,7 @@
+@@ -481,7 +481,7 @@
  .dice-log-export > .ui-button::before {
    content: '';
    position: absolute;

@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/storage/dice-patterns.ts
 +++ b/apps/dice-web/src/storage/dice-patterns.ts
-@@ -95,6 +95,6 @@
+@@ -108,6 +108,6 @@
      if (!result.ok) return { status: result.reason, items: latest };
      next = result.items;
    }

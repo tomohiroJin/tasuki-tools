@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -225,7 +225,6 @@
+@@ -230,7 +230,6 @@
    margin: 0;
    padding: var(--space-2);
    list-style: none;
