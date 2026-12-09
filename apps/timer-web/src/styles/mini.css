@@ -157,6 +157,7 @@
 .timer-mini-under {
   display: grid;
   align-content: center;
+  justify-self: stretch; /* 親の `justify-items: start` で幅が 0 に縮み、軌道が見えなかった（レビュー 6） */
   min-block-size: 1.2rem;
 }
 
@@ -171,12 +172,14 @@
   text-overflow: ellipsis;
 }
 
-/* 持ち時間の減り（装飾）。一時停止は点線で、色でなく形でも分かる */
+/* 持ち時間の減り（装飾）。枠（残りの部分も見える・盤の地に 3:1 以上）の中を、残りの割合だけ真鍮で塗る。
+ * 始まった直後（残りが満タン）でも、枠が見える。一時停止は点線で、色でなく形でも分かる */
 .timer-mini-rail {
   inline-size: 100%;
-  block-size: var(--space-1);
+  block-size: 0.75rem;
+  box-sizing: border-box;
+  border: 2px solid var(--bone-muted);
   border-radius: var(--radius-full);
-  background: var(--line);
   overflow: hidden;
 }
 
@@ -225,7 +228,8 @@
 
 .timer-mini-person-label {
   font-size: var(--font-size-sm);
-  color: var(--bone-muted);
+  font-weight: 700;
+  color: var(--bone); /* 役割の字（レビュー 6: 暗い地で弱かった。象牙そのものの色で、名前の字より小さいまま読める） */
 }
 
 .timer-mini-person-name {
