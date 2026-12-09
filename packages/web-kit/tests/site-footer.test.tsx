@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { SITE_PAGES, SiteFooter } from '../src/room/index.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // フッターは描く時点の URL から戻る先を作る（#763）。URL を変えた試験の後に戻し、順に依らず同じ結果にする
+  window.history.replaceState(null, '', '/');
+});
 
 describe('SiteFooter', () => {
   it('Given 既定のフッター / When 描く / Then contentinfo の中に「このサイトについて」の nav があり、4 つのリンクが SITE_PAGES の順と経路で並ぶ', () => {
