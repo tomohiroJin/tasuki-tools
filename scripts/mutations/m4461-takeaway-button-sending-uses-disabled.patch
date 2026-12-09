@@ -1,10 +1,9 @@
-diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -152,8 +152,7 @@
-         type="button"
+@@ -176,8 +176,7 @@
          className="ui-button ui-button--secondary"
          aria-describedby={noteId}
+         style={buttonStyle}
 -        disabled={disabled}
 -        aria-disabled={status === 'sending' ? true : undefined}
 +        disabled={disabled || status === 'sending'}

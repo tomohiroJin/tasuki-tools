@@ -1,9 +1,9 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -96,7 +96,6 @@
-   boxSizing: 'border-box',
+@@ -97,7 +97,6 @@
    minWidth: 0,
-   padding: 'var(--space-3)',
+   // 左右は狭い置き場（320px の agenda・vote・amida の帯は 238px）でもボタン（217px）が縮まない幅まで詰める。広ければ var(--space-3)
+   padding: 'var(--space-3) clamp(var(--space-2), 2vw, var(--space-3))',
 -  textAlign: 'start',
    border: '1px dashed var(--gold-deep)',
    borderRadius: 'var(--radius-lg)',
