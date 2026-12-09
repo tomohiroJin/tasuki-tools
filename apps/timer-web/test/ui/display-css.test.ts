@@ -156,9 +156,9 @@ describe("映す画面の CSS", () => {
     // 名前の基準は、札の中身の幅（4 字ぶん）と札の高さ（2 行ぶんの箱が収まる）の小さい方
     // レビュー 5: 縦並びの人の札は低く、名前の上限を札の高さの 22% にすると 8:5 の境目で名前の字が 68〜80% 跳んだ。上限を 36% に上げ、
     // 見出し・余白を決める大きさ（`--bl`）は元の 22% のまま持つ（見出しが大きくなって名前の箱を食わない）
-    // レビュー 6: ドライバーは幅の 30%・高さの 44%、次の人は 22%・33% で一段小さい。人の札の高さは `--pht`（縦並びは `--ph`・横並びは 56%・44%）
+    // レビュー 6: ドライバーは幅の 28%・高さの 44%、次の人は 22%・33% で一段小さい。人の札の高さは `--pht`（縦並びは `--ph`・横並びは 56%・44%）
     expect(person).toMatch(/--pht:\s*var\(--ph\);/);
-    expect(person).toMatch(/--base:\s*min\(0\.3\s*\*\s*var\(--cw\),\s*0\.44\s*\*\s*var\(--pht\)\);/);
+    expect(person).toMatch(/--base:\s*min\(0\.28\s*\*\s*var\(--cw\),\s*0\.44\s*\*\s*var\(--pht\)\);/);
     expect(person).toMatch(/--bl:\s*min\(var\(--base\),\s*0\.22\s*\*\s*var\(--pht\)\);/);
     const next = foundBody(rulesOf(css, ".timer-display-person-next"), ".timer-display-person-next");
     expect(next).toMatch(/--base:\s*min\(0\.22\s*\*\s*var\(--cw\),\s*0\.33\s*\*\s*var\(--pht\)\);/);
