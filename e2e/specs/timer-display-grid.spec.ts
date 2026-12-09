@@ -438,7 +438,7 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
     });
   }
 
-  test('Given 短い名前の映す画面 / When 横並びの大きな画面で開く / Then ドライバーの名前は次の人より 15% 以上大きく、役割の字は名前の 40% 以下で、王冠は役割の字に合わせて小さい', async ({ page, openPeer }) => {
+  test('Given 短い名前の映す画面 / When 横並びの大きな画面で開く / Then ドライバーの名前は次の人より 15% 以上大きく、役割の字は名前の 40% 以下', async ({ page, openPeer }) => {
     test.setTimeout(240_000);
     await startGlanceSession(page, openPeer, undefined, { host: '山田', guest: '佐藤' });
     const display = await openDisplayPage(page, page.context());
