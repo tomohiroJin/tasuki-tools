@@ -137,12 +137,14 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot }: PatternPanel
   };
 
   const remove = (pattern: Pattern, index: number): void => {
-    focusAfterDelete.current = { index };
     if (editingId === pattern.id) {
       setEditingId(null);
       setName('');
     }
-    report(saved.remove(pattern.id));
+    const outcome = saved.remove(pattern.id);
+    // 消えていなかった（他のタブが先に消した）ときは、フォーカスの移し先を残さない
+    focusAfterDelete.current = outcome === 'missing' ? null : { index };
+    report(outcome);
   };
 
   const rollHere = (): void => {

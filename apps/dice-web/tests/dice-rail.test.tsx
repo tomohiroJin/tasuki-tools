@@ -170,4 +170,18 @@ describe('式を組む・保存する枠', () => {
     expect(screen.queryByRole('button', { name: patternEditLabel('1D6') })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: patternEditLabel('2D6') })).toHaveFocus();
   });
+
+  it('Given 別のタブが先に消した札 / When 消す / Then 一覧は端末の最新になり、フォーカスの移し先を残さない（次の変更で勝手に動かない）', () => {
+    renderRail();
+    openPanel();
+    const spec = { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 };
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [{ id: 'keep', name: '', spec }] }));
+    fireEvent.click(screen.getByRole('button', { name: patternDeleteLabel('1D6') }));
+    expect(screen.queryByRole('button', { name: patternEditLabel('1D6') })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: patternEditLabel('2D6') })).not.toHaveFocus();
+    // 後で別の札を足しても、前の消す操作の移し先でフォーカスが奪われない
+    fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
+    expect(screen.getByRole('button', { name: patternEditLabel('2D6') })).not.toHaveFocus();
+  });
 });

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { INITIAL_PATTERNS, type Pattern } from '../src/input/patterns';
-import { DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, loadPatterns, savePatterns } from '../src/storage/dice-patterns';
+import { DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, changePatterns, loadPatterns, savePatterns } from '../src/storage/dice-patterns';
 
 const attack: Pattern = { id: 'a', name: '攻撃', spec: { terms: [{ count: 1, sides: 20, color: 'ruby' }], modifier: 5 } };
 const damage: Pattern = { id: 'b', name: '', spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 3 } };
@@ -61,5 +61,66 @@ describe('保存したパターンの端末の保存', () => {
     expect(savePatterns([attack], null)).toBe(false);
     expect(savePatterns([attack], brokenStorage({ setItem: () => { throw new Error('quota'); } }))).toBe(false);
     expect(loadPatterns(brokenStorage({ getItem: () => { throw new Error('denied'); } }))).toEqual(INITIAL_PATTERNS);
+  });
+});
+
+/**
+ * @requirements #769 レビュー 1 回目 4（別のタブで保存しても、先に保存したパターンは消えない。上限 20 件は書いた結果の件数で守る）
+ */
+describe('保存したパターンの変更を端末の最新へ当てる', () => {
+  const spec = { terms: [{ count: 1, sides: 8, color: 'auto' as const }], modifier: 0 };
+  const stored = (): Pattern[] => (JSON.parse(localStorage.getItem(DICE_PATTERNS_KEY) ?? '{"items":[]}') as { items: Pattern[] }).items;
+
+  it('Given 2 つのタブが同じ一覧から始まる / When 両方が保存 / Then 両方の保存が端末に残り、後の側の画面にも先の保存が映る', () => {
+    expect(savePatterns([attack])).toBe(true);
+    // タブ A・タブ B はどちらも [attack] を読んだ状態。それぞれが「足す」を端末へ当てる
+    const fromA = changePatterns({ kind: 'add', id: 'from-a', name: 'A', spec });
+    const fromB = changePatterns({ kind: 'add', id: 'from-b', name: 'B', spec });
+    expect(fromA.status).toBe('written');
+    expect(fromB.status).toBe('written');
+    expect(stored().map((p) => p.id)).toEqual(['a', 'from-a', 'from-b']);
+    expect(fromB.status === 'written' ? fromB.items.map((p) => p.id) : []).toEqual(['a', 'from-a', 'from-b']);
+  });
+
+  it('Given 別のタブが消した札 / When 自分が別の札を直す・消す / Then 他方の変更を戻さない', () => {
+    expect(savePatterns([attack, damage])).toBe(true);
+    expect(changePatterns({ kind: 'remove', id: 'a' }).status).toBe('written');
+    const edited = changePatterns({ kind: 'update', id: 'b', name: '直した', spec });
+    expect(edited.status).toBe('written');
+    expect(stored().map((p) => p.id)).toEqual(['b']);
+    expect(stored()[0]?.name).toBe('直した');
+    // 他方が消した札は直せない（missing。画面には端末の最新を返す）
+    const gone = changePatterns({ kind: 'update', id: 'a', name: 'x', spec });
+    expect(gone.status).toBe('missing');
+    expect(gone.status === 'missing' ? gone.items.map((p) => p.id) : []).toEqual(['b']);
+  });
+
+  it('Given 鍵が無い / When 初めて足す / Then 初めの札 6 つの後ろへ足して書く', () => {
+    const added = changePatterns({ kind: 'add', id: 'n', name: 'n', spec });
+    expect(added.status).toBe('written');
+    expect(stored()).toHaveLength(INITIAL_PATTERNS.length + 1);
+  });
+
+  it('Given 合う項目 19 と合わない項目 1 / When 足す / Then 件数は合わない項目も数え、20 件を超えて書かない', () => {
+    const odd = { id: 'z', name: 'x', spec: { terms: [], modifier: 0 } };
+    const valid = Array.from({ length: 18 }, (_, i): Pattern => ({ id: `v${i}`, name: '', spec }));
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [...valid, odd] }));
+    expect(changePatterns({ kind: 'add', id: 'n1', name: '', spec }).status).toBe('written'); // 19 + 1 = 20
+    const full = changePatterns({ kind: 'add', id: 'n2', name: '', spec });
+    expect(full.status).toBe('full');
+    expect(JSON.parse(localStorage.getItem(DICE_PATTERNS_KEY) ?? '').items).toHaveLength(20);
+  });
+
+  it('Given 読めない保存・保存先なし / When 変更 / Then not-saved で何も書かない', () => {
+    localStorage.setItem(DICE_PATTERNS_KEY, '{oops');
+    expect(changePatterns({ kind: 'add', id: 'n', name: '', spec }).status).toBe('not-saved');
+    expect(localStorage.getItem(DICE_PATTERNS_KEY)).toBe('{oops');
+    expect(changePatterns({ kind: 'add', id: 'n', name: '', spec }, null).status).toBe('not-saved');
+  });
+
+  it('Given 式が合わない / When 足す / Then invalid（端末は変えない）', () => {
+    expect(savePatterns([attack])).toBe(true);
+    expect(changePatterns({ kind: 'add', id: 'n', name: '', spec: { terms: [], modifier: 0 } }).status).toBe('invalid');
+    expect(stored()).toHaveLength(1);
   });
 });
