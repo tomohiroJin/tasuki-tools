@@ -12,15 +12,29 @@
 
 /** 全角（東アジアの幅の広い字）の幅（基準の字を 1 とする） */
 const WIDE_EM = 1;
-/** それ以外（英数字・記号）の幅の平均 */
+/** 幅の広い英字（M・W・m・w）の幅。いちばん広い字に合わせる（安全側） */
+const BROAD_EM = 0.95;
+/** 大文字の英字の幅（M・W を除く）。太字の大文字の平均は 0.7 前後なので、安全側に 0.75 */
+const UPPER_EM = 0.75;
+/** それ以外（小文字・数字・記号・空白）の幅の平均 */
 const NARROW_EM = 0.55;
 
-/** 全角の字か（ハングル・かな・漢字・全角形） */
-const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹯＀-｠￠-￦]/u;
+/**
+ * 全角の字か（ハングル字母・かな・漢字・全角形）。範囲は \u エスケープで書く（字そのものを書くと、整形で互換漢字の先頭
+ * U+F900 が統合漢字の U+8C48 に置き換わり、私用領域 U+E000〜U+F8FF まで全角に数えてしまった）。
+ */
+const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
+
+/** 英字の 1 字の幅（em）。大文字・幅の広い字は実際の幅に合わせて広く数える（0.55 だと「WILLIAM WORTHINGTON」が単語の途中で折れて最後の字が切れた） */
+function narrowWidth(ch: string): number {
+  if (/[MWmw]/u.test(ch)) return BROAD_EM;
+  if (/[A-Z]/u.test(ch)) return UPPER_EM;
+  return NARROW_EM;
+}
 
 function widthOf(text: string): number {
   let em = 0;
-  for (const ch of text) em += WIDE.test(ch) ? WIDE_EM : NARROW_EM;
+  for (const ch of text) em += WIDE.test(ch) ? WIDE_EM : narrowWidth(ch);
   return em;
 }
 
