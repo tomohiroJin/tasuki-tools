@@ -77,16 +77,41 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
     expect(code).not.toMatch(/\.vote-foot > \.ui-button,\s*\.vote-foot > \.vote-done/);
   });
 
-  it('Given 広い幅の板の高さの基準 / When 規則を読む / Then ふだんの投票中・開票（候補 10）に収まる値（39rem）で、作る画面の候補の欄は板の中で送る', () => {
-    expect(code).toMatch(/--vote-board-min:\s*39rem;/);
-    // 作る画面で候補の入力が増えても板を伸ばさない（主な面に高さの上限を置き、はみ出した分は面の中で送る）
-    const wide = mediaBlock('(width >= 64rem)');
-    expect(wide).toMatch(/\.vote-form-main\s*\{[^}]*max-block-size:\s*calc\(var\(--vote-board-min\)[^;]*\);[^}]*overflow-y:\s*auto;/);
+  it('Given 広い幅の板の高さの基準 / When 規則を読む / Then 15〜20 字の候補 10 個の投票中・開票（651px 以下）に収まる値（41rem = 656px）で、作る画面の候補の欄は板の中で送らない（板が伸びる）', () => {
+    expect(foundBody(rulesOf(code, '.vote-stage'), '.vote-stage')).toMatch(/--vote-board-min:\s*41rem;/);
+    // 作る画面の主な面は送る面にしない（送る面だと、「始める」で出る理由・足した欄が面の外で見えず、面の下に空きが残る。#765 の 4 回目）
+    for (const body of rulesOf(code, '.vote-form-main')) {
+      expect(body).not.toMatch(/max-block-size|overflow/);
+    }
   });
 
-  it('Given 板が狭い広い幅（stage が 70rem 未満） / When 規則を読む / Then 板の高さの基準だけ 42rem に上げる（長い候補名が 3 行に折れても高さが跳ねない）', () => {
-    expect(mediaBlock('(width >= 64rem)')).toMatch(/@container vote-stage \(width < 70rem\)\s*\{\s*\.vote-board\s*\{[^}]*--vote-board-min:\s*42rem;/);
+  it('Given 板が狭い広い幅（stage が 64rem 未満） / When 規則を読む / Then 板の高さの基準だけ 48rem（768px）に上げる（15〜20 字の候補名が 3 行に折れて開票が 757px になっても高さが跳ねない）', () => {
+    expect(mediaBlock('(width >= 64rem)')).toMatch(/@container vote-stage \(width < 64rem\)\s*\{\s*\.vote-board\s*\{[^}]*--vote-board-min:\s*48rem;/);
     expect(foundBody(rulesOf(code, '.vote-stage'), '.vote-stage')).toMatch(/container:\s*vote-stage\s*\/\s*inline-size;/);
+  });
+
+  it('Given 文字を大きくして枠が狭い（rem で 56 未満） / When 規則を読む / Then 脇は板の下へ送り、板の高さの基準も持たない。2 列に折る広い幅の規則は枠が 56rem 以上のときだけ', () => {
+    expect(foundBody(rulesOf(code, '.vote-room'), '.vote-room')).toMatch(/container:\s*vote-room\s*\/\s*inline-size;/);
+    const wide = mediaBlock('(width >= 64rem)');
+    expect(wide).toMatch(/@container vote-room \(width < 56rem\)\s*\{\s*\.vote-stage\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*\}\s*\.vote-board\s*\{[^}]*min-block-size:\s*0;/);
+    // 脇を下へ送る幅（枠が 56rem 未満）より後ろに書く（同じ詳細度で後ろが勝つ）
+    expect(wide.indexOf('@container vote-room (width < 56rem)')).toBeGreaterThan(wide.indexOf('min-block-size: var(--vote-board-min)'));
+    expect(wide).toMatch(/@container vote-room \(width >= 56rem\)\s*\{\s*@container \(width >= 30rem\)\s*\{\s*\.vote-rows\[data-many='true'\]\s*\{[^}]*repeat\(2,/);
+  });
+
+  it('Given 候補の行 / When 規則を読む / Then 広い幅の行は 4.25rem・幅 320（板が 20rem 未満）の行は 5.25rem で、投票中と開票で行の高さを揃える。下の余白も同じ', () => {
+    expect(mediaBlock('(width >= 64rem)')).toMatch(/\.vote-stage\s*\{[^}]*--vote-row:\s*4\.25rem;/);
+    expect(code).toMatch(/@container \(width < 20rem\)\s*\{\s*\.vote-row\s*\{[^}]*min-block-size:\s*5\.25rem;/);
+    // 下の余白（帯と字が触れない分）は投票中の行も持つ（開票で字の位置・行の高さが動かない）
+    expect(foundBody(rulesOf(code, '.vote-row'), '.vote-row')).toMatch(/padding-block:\s*var\(--space-1\) calc\(var\(--space-3\) \+ var\(--space-1\)\);/);
+    expect(foundBody(rulesOf(code, ".vote-row[data-result]"), ".vote-row[data-result]")).not.toMatch(/padding-block/);
+  });
+
+  it('Given 開票の行の左の列 / When 規則を読む / Then 列は行の幅で決め（折れない札が列を押し広げない）、札は折り返せる', () => {
+    expect(foundBody(rulesOf(code, '.vote-rowtext'), '.vote-rowtext')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    expect(foundBody(rulesOf(code, '.vote-badge'), '.vote-badge')).not.toMatch(/white-space:\s*nowrap/);
+    // 文字 200% の狭い板（14rem 未満）は、票数の列を行の全幅で字の下へ置く
+    expect(code).toMatch(/@container \(width < 14rem\)[\s\S]*?\.vote-row\[data-result\] > \.vote-num\s*\{[^}]*grid-column:\s*1 \/ -1;/);
   });
 
   it('Given 開票の後の脇 / When 規則を読む / Then 中身の高さで上に寄り（板と同じ高さに伸ばさない）、残りは地のまま', () => {
@@ -103,7 +128,7 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
     expect(foundBody(rulesOf(code, '.vote-option-row'), '.vote-option-row')).toMatch(/min-block-size:\s*var\(--vote-row\);/);
     // 狭い幅（スタック）は板が 40rem 以上で、広い幅（右に脇）は板の高さを固定したまま 10 個を収めるため 30rem 以上で折る
     expect(code).toMatch(/@container \(width >= 40rem\)\s*\{\s*\.vote-option-rows\[data-many='true'\]\s*\{[^}]*repeat\(2,/);
-    expect(code).toMatch(/@media \(width >= 64rem\)\s*\{\s*@container \(width >= 30rem\)\s*\{\s*\.vote-option-rows\[data-many='true'\]\s*\{[^}]*repeat\(2,/);
+    expect(code).toMatch(/@media \(width >= 64rem\)\s*\{\s*@container vote-room \(width >= 56rem\)\s*\{\s*@container \(width >= 30rem\)\s*\{\s*\.vote-option-rows\[data-many='true'\]\s*\{[^}]*repeat\(2,/);
     expect(code).toMatch(/@container \(width >= 40rem\)\s*\{\s*\.vote-rows\[data-many='true'\]\s*\{[^}]*repeat\(2,/);
   });
 

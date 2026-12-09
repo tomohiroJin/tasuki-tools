@@ -21,6 +21,21 @@ const NAME_B = 'lay-b';
 
 const FIVE = ['ログインの直し', '検索を速く', '通知の設定', '説明の書き直し', '見た目の手入れ'] as const;
 /** 10 個。7 番目は長い（2 行に折れる）。 */
+/** ふだんの長さ（15〜20 字）の候補 10 個。長い名前が 1 つだけの `TEN` では、候補名がどれも 2〜3 行に折れる形を測れない（偽の緑になる） */
+const TEN_LONG = [
+  '駅前の定食屋さん（2 階の奥）',
+  '会社の近くのカレー屋さん（辛口）',
+  '新しくできたパン屋さんのサンド',
+  '公園の前のおにぎり屋さんで買う',
+  '大通りのラーメン屋さん（並ぶ）',
+  'うどん屋さん（天ぷらが付く日）',
+  '駅ビルの中のパスタ屋さん（窓側）',
+  '回らないおすし屋さんのランチ',
+  '社食（今日は何があるか見てから）',
+  'まだ決めない（あとで多数決）',
+] as const;
+/** ふだんの長さの問い */
+const NORMAL_QUESTION = '次のスプリントで先に取り組むのはどれ？';
 const TEN = ['そば', 'カレー', 'パン', 'おにぎり', 'ラーメン', 'うどん', '駅前の定食屋さん（2 階の奥の席が空いていれば）', 'パスタ', 'すし', 'まだ決めない'] as const;
 
 /**
@@ -90,7 +105,8 @@ async function settledSnap(page: Page): Promise<Snap> {
   return current;
 }
 
-const HEIGHT_WIDTHS = [320, 390, 640, 768, 1024, 1280, 1920] as const;
+/** 1090・1110 は板が狭い広い幅の基準（768px）の側、1120 は広い基準（656px）の側（切り替えの両側を測る） */
+const HEIGHT_WIDTHS = [320, 360, 390, 640, 768, 1024, 1090, 1110, 1120, 1280, 1920] as const;
 const WIDE = 1024;
 const TWO = ['はい', 'いいえ'] as const;
 
@@ -109,8 +125,9 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
     };
 
     await record('tpl');
-    for (const [n, options] of [['2', TWO], ['5', FIVE], ['10', TEN]] as const) {
-      const q = `質問 ${n}`;
+    // 候補 10 個は、すべて 15〜20 字・問いもふだんの長さ（長い名前が 1 つだけの形は偽の緑になる）
+    for (const [n, options] of [['2', TWO], ['5', FIVE], ['10', TEN_LONG]] as const) {
+      const q = n === '2' ? `質問 ${n}` : NORMAL_QUESTION;
       await openForm(page).getByLabel('問い', { exact: true }).fill(q);
       await fillOwnOptions(page, options);
       await record(`${n}:own`);
@@ -137,8 +154,9 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       }
       for (const n of ['2', '5', '10']) {
         const snaps = stages.map((s) => table[`${n}:${s}`]![width]!);
-        const heights = snaps.map((x) => x.stage);
-        // 最初の行は、投票中 → 開票の間で同じ高さから始まる（2px）。作る段階は問いの欄と切り替えが上にあるので、最初の行の位置は同じにならない（高さと帯の位置は揃える）
+        // 高さの約束は、投票中 → 選んだ → 入れた後 → 開票の間の話。作る（候補を入れた画面）は中身に合わせて板が伸びてよい（#765 の 4 回目。ひな形の画面だけ、広い幅で同じ高さを保つ）
+        const heights = snaps.slice(1).map((x) => x.stage);
+        // 最初の行は、投票中 → 開票の間で同じ高さから始まる（2px）。作る段階は問いの欄と切り替えが上にあるので、最初の行の位置は同じにならない
         const voting = snaps.slice(1);
         expect(spread(voting.map((x) => x.firstRow!)), `幅 ${String(width)}・候補 ${n}: 最初の行の位置がずれる ${detail}`).toBeLessThanOrEqual(2);
         // 64rem 未満: 最後の行から下の操作の帯までの空きは 24px 以内（人工の下限で空白を作らない）。64rem 以上は高さを固定するので空きは候補の数で変わる
@@ -148,12 +166,14 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
           }
         }
         if (width >= WIDE) {
-          // 64rem 以上: 作る（ひな形・候補を入れた画面）も含めて同じ高さ（1px）。帯の位置も揃う
-          const withTemplate = [...heights, table.tpl![width]!.stage];
+          // 64rem 以上: 投票中 → 開票（と、作るのひな形の画面）は同じ高さ（1px）。投票中 → 開票の帯の位置も揃う
+          // ひな形の画面は、枠が狭い広い幅（1120 未満）では脇の高さが基準を数 px 超えるので、比べない（板が伸びてよい作る画面の側）
+          const withTemplate = width >= 1120 ? [...heights, table.tpl![width]!.stage] : heights;
           expect(spread(withTemplate), `幅 ${String(width)}・候補 ${n}: 高さが動く ${detail}`).toBeLessThanOrEqual(1);
-          expect(spread(snaps.map((x) => x.foot!)), `幅 ${String(width)}・候補 ${n}: 帯の位置が動く ${detail}`).toBeLessThanOrEqual(2);
-          // 広い板（1280 以上）の高さの基準は 39rem（624px）。ふだんの投票中・開票（候補 10）に収まる値で、候補の一覧の下に大きな空きを作らない（#765 の 3 回目）
-          if (width >= 1280) expect(heights[0]!, `幅 ${String(width)}・候補 ${n}: 板が 39rem を超える ${detail}`).toBeLessThanOrEqual(625);
+          expect(spread(voting.map((x) => x.foot!)), `幅 ${String(width)}・候補 ${n}: 帯の位置が動く ${detail}`).toBeLessThanOrEqual(2);
+          // 広い板の高さの基準は 41rem（656px。枠が狭い広い幅は 48rem = 768px）。候補の一覧の下に大きな空きを作らない（#765 の 3・4 回目）
+          if (width >= 1120) expect(heights[0]!, `幅 ${String(width)}・候補 ${n}: 板が 41rem を超える ${detail}`).toBeLessThanOrEqual(657);
+          else expect(heights[0]!, `幅 ${String(width)}・候補 ${n}: 板が 48rem を超える ${detail}`).toBeLessThanOrEqual(769);
         } else {
           expect(spread(heights), `幅 ${String(width)}・候補 ${n}: 段階の間の差が 48px を超える ${detail}`).toBeLessThanOrEqual(48);
         }
@@ -738,5 +758,90 @@ test.describe('開票の行は三段の強弱で読め、「入れました」�
     }));
     expect(heights.side, '開票後の脇が板と同じ高さに伸びている').toBeLessThan(heights.board - 40);
     expect(Math.abs(heights.sideTop - heights.boardTop), '開票後の脇が上に寄っていない').toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('作る画面は板が伸び、理由と足した欄が見える。開票の行は文字 200% でも行の外へはみ出さない（#765 の 4 回目）', () => {
+  test('Given 幅 1280・1920 で候補 10 のうち 1 つを空にした / When 「始める」を押す・候補を足す / Then 理由は画面に見え、送る面は無く、足した欄も画面に見える', async ({ page }) => {
+    test.setTimeout(240_000);
+    await openVoteTool(page, NAME_A);
+    for (const width of [1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.reload();
+      const form = openForm(page);
+      await expect(form).toBeVisible();
+      await form.getByLabel('問い', { exact: true }).fill('ランチはどこにする？');
+      await fillOwnOptions(page, TEN);
+      await form.getByRole('textbox', { name: '候補 10', exact: true }).fill('');
+      await form.getByRole('button', { name: '始める', exact: true }).click();
+      const reason = form.getByRole('alert').getByText('候補 10 が空です');
+      await expect(reason, `幅 ${String(width)}: 「始める」で出る理由が画面に見えない`).toBeInViewport();
+      // 主な面は送る面でない（中身の高さのまま伸びる。下に空きを残さず、行が途中で切れない）
+      const main = await page.locator('.vote-form-main').evaluate((el) => ({ overflowY: getComputedStyle(el).overflowY, scroll: el.scrollHeight, client: el.clientHeight }));
+      expect(main.overflowY, `幅 ${String(width)}: 作る画面の主な面が送る面になっている`).toBe('visible');
+      expect(main.scroll, `幅 ${String(width)}: 主な面の中身が収まらず切れる`).toBeLessThanOrEqual(main.client + 1);
+      // 候補を 1 つ消して、足す。足した欄は画面に見える
+      await form.getByRole('button', { name: '候補 10 を消す', exact: true }).click();
+      await form.getByRole('button', { name: '候補を足す', exact: true }).click();
+      await expect(form.getByRole('textbox', { name: '候補 10', exact: true }), `幅 ${String(width)}: 足した欄が画面に見えない`).toBeInViewport();
+    }
+  });
+
+  /** 開票（候補 10・15〜20 字・自分は最多の A に入れた）を、文字の倍率と幅を変えて測る。 */
+  async function openLongResult(page: Page): Promise<void> {
+    await openVoteTool(page, NAME_A);
+    await openPoll(page, { question: NORMAL_QUESTION, options: TEN_LONG });
+    await expect(pollRegion(page, NORMAL_QUESTION)).toBeVisible();
+    await choiceRadio(page, NORMAL_QUESTION, TEN_LONG[0]).check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+  }
+
+  test('Given 文字 200% の開票 / When 幅 320・360・390 で字の Range を測る / Then 候補名・札・票数・割合の字は行の右端を越えない', async ({ page }) => {
+    test.setTimeout(240_000);
+    await openLongResult(page);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settledSnap(page);
+      const spills = await page.evaluate(() => [...document.querySelectorAll('.vote-row[data-result]')].flatMap((row) => {
+        const r = row.getBoundingClientRect();
+        return [...row.querySelectorAll('.vote-tally-option, .vote-badge, .vote-count-n, .vote-count-unit, .vote-pct')].flatMap((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const b = range.getBoundingClientRect();
+          return b.width > 0 && (b.right > r.right + 1 || b.left < r.left - 1) ? [`${el.className} ${(row.textContent ?? '').slice(0, 8)} ${String(Math.round(b.right - r.right))}px`] : [];
+        });
+      }));
+      expect(spills, `幅 ${String(width)}・文字 200%: 開票の行から字がはみ出す`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `幅 ${String(width)}: 横に溢れる`).toBe(true);
+    }
+  });
+
+  test('Given 開票 / When 幅 1280 を文字 100%・200% で測る / Then 100% は脇が右・200% は脇が板の下に回り、候補名の列は 20 字分以上の幅を持つ', async ({ page }) => {
+    test.setTimeout(240_000);
+    await openLongResult(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const measure = (): Promise<{ sideLeft: number; boardRight: number; sideTop: number; boardBottom: number; nameWidth: number; fontSize: number }> =>
+      page.evaluate(() => {
+        const side = document.querySelector('.vote-side')!.getBoundingClientRect();
+        const board = document.querySelector('.vote-board')!.getBoundingClientRect();
+        const name = document.querySelector('.vote-row[data-result] .vote-rowtext')!;
+        return { sideLeft: side.left, boardRight: board.right, sideTop: side.top, boardBottom: board.bottom, nameWidth: name.getBoundingClientRect().width, fontSize: parseFloat(getComputedStyle(document.querySelector('.vote-tally-option')!).fontSize) };
+      });
+    await settledSnap(page);
+    const normal = await measure();
+    expect(normal.sideLeft, '文字 100%: 脇が板の右にない').toBeGreaterThanOrEqual(normal.boardRight);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await settledSnap(page);
+    const big = await measure();
+    expect(big.sideTop, '文字 200%: 脇が板の下に回っていない（横幅を取り続ける）').toBeGreaterThanOrEqual(big.boardBottom);
+    expect(big.nameWidth, `文字 200%: 候補名の列が細い（${String(big.nameWidth)}px・字の大きさ ${String(big.fontSize)}px）`).toBeGreaterThanOrEqual(20 * big.fontSize);
   });
 });
