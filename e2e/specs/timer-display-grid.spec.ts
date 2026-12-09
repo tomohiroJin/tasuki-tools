@@ -427,8 +427,8 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
         }
         const at = `${String(width)}×${String(height)}${text200 ? '（文字 200%）' : ''}`;
         for (const n of m.names) {
-          // まねが効いている（行の数は 1 行。効いていなければ複数行の上限が出る）
-          if (n.clamp !== 1) failures.push(`${at}: まねが効いていない（clamp ${String(n.clamp)}）`);
+          // 使えない環境の既定は 1 行（まねが効いていれば 1。効いていない・既定が複数行なら落とす）
+          if (n.clamp !== 1) failures.push(`${at}: 使えない環境の名前の行数の上限が 1 でない（clamp ${String(n.clamp)}）。行の数を数えないまま複数行にすると、字の途中で切れて「…」が出ない`);
           for (const p of nameProblems(n).problems) failures.push(`${at}: ${p}`);
         }
         if (m.scrollWidth > m.iw + 1) failures.push(`${at}: 横に ${String(m.scrollWidth - m.iw)}px はみ出す`);
