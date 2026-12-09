@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+index 98fcb5093..a3cbc8b1e 100644
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -105,7 +105,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
+   let head = Math.min(width * 0.42, clamp(width * 0.27, 96 * scale, 200 * scale));
+   let foot = Math.min(width * 0.42, clamp(width * 0.3, 104 * scale, 240 * scale));
+   // 線の帯が足りないときは、行き先の札を畳んで名前に回す（行き先の字は読み上げと知らせが持つ）
+-  const footFolded = width - head - foot - 24 < RAIL_MIN;
++  const footFolded = false;
+   if (footFolded) {
+     foot = FOLDED_FOOT;
+     head = Math.max(64, Math.min(head, width - foot - 24 - RAIL_MIN));

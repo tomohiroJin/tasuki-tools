@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+index 98fcb5093..48f0e118b 100644
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -85,7 +85,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
+     // 細い列は縦書き。札を最長の字に合わせて高くする（字が札の外へ溢れて欠けない）。札の上限は盤の高さの 4 割（残りは線の帯）
+     const room = Math.max(112 * scale, height * 0.4);
+     const head = wide ? Math.min(width * 0.42, 56 * scale) : Math.min(room, Math.max(112 * scale, (headLength + 46) * scale + 14));
+-    const foot = wide ? Math.min(width * 0.42, 76 * scale) : Math.min(room, Math.max(136 * scale, (footLength + 20) * scale + 14));
++    const foot = wide ? Math.min(width * 0.42, 76 * scale) : Math.min(room, 136 * scale);
+     return {
+       orient,
+       width,

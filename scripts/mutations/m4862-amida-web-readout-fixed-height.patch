@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+index 635e88d56..5ef945a6c 100644
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -213,7 +213,7 @@
+    （狭い幅では 3 行分）。字の大きさは段で違うので、いちばん大きい字（結果の lg）の行の高さで測る */
+ .amida-readout {
+   margin: 0;
+-  min-block-size: calc(2 * var(--font-size-lg) * var(--amida-readout-lh));
++  block-size: 3.5rem;
+   display: flex;
+   flex-wrap: wrap;
+   align-content: center;
