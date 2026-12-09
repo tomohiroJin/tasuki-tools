@@ -26,7 +26,7 @@ import {
 import type { RevealClock } from '../hooks/use-reveal-clock';
 import { AmidaFrame } from './AmidaFrame';
 import { Board } from './Board';
-import { ResultExport } from './ResultExport';
+import { ResultActionsGhost, ResultExport } from './ResultExport';
 import { ResultTable } from './ResultTable';
 
 export interface RevealedPanelProps {
@@ -133,6 +133,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
       stageLabelledBy={tabId(view)}
       readout={done && message !== '' ? message : defaultReadout}
       actions={<ResultExport rows={rows} seq={round.seq} ready={done} takeaway={takeaway} onStatus={announce} />}
+      actionsGhost={<ResultActionsGhost />}
     >
       {done && view === 'list' ? (
         <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />

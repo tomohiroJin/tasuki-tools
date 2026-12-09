@@ -22,8 +22,18 @@ export const ROW_MAX = 88;
 export const NARROW_COLUMN = 100;
 /** 横倒しの線の帯（名前の札と行き先の札の間）の最小の幅（px）。下回るなら行き先の札を畳む */
 export const RAIL_MIN = 96;
-/** 畳んだ行き先の札の幅（px。押せる大きさ 44px。字は読み上げと知らせが持つ） */
-export const FOLDED_FOOT = 44;
+/** 札の間の余白（px）。札の置き場（`.bd-head-item`・`.bd-foot-item`）が内側の余白 1.5px ずつで持ち、札そのものは置き場よりこれだけ小さい */
+export const CARD_GAP = 3;
+/** 押せる大きさ（px）。札そのもの（置き場から `CARD_GAP` を引いた大きさ）がこれ以上であること */
+const TAP = 44;
+/** 畳んだ行き先の札の置き場の幅（px）。札そのものが押せる大きさ 44px になる。字は読み上げと知らせが持つ */
+export const FOLDED_FOOT = TAP + CARD_GAP;
+/** 名前の札で最低限見せる字数。先頭の 2 字と省略の「…」（3 字分）が見えれば、長い名前でも誰かが分かる */
+const NAME_GLYPHS = 3;
+/** 名前の札で、番号（約 12px）・「自分」の札（約 38px）・選んだ印（約 16px）と間の分に取る幅（px・字の大きさ 100%）。名前の字とあわせてこれだけ取れないとき、それらを畳む（`tight`） */
+const HEAD_EXTRAS = 76;
+/** 名前の札の縁（選んだ札は 3px の縁が 2 つ）と置き場の余白の分（px） */
+const HEAD_CHROME = 6 + CARD_GAP;
 /** 縦書きの 1 字の長さ（px・字の大きさ 100%。`--font-size-sm` の最大 0.95rem） */
 export const GLYPH = 15.5;
 
@@ -46,6 +56,8 @@ export interface BoardLayout {
   readonly narrow: boolean;
   /** 横倒しで線の帯が足りず、行き先の札を畳んだ（札は印だけ・字は読み上げと知らせが持つ） */
   readonly footFolded: boolean;
+  /** 横倒しで名前の札が狭く、番号・「自分」の札・選んだ印を畳んで名前の先頭 2 字以上を見せる（位置と持ち主は読み上げと知らせが持つ） */
+  readonly tight: boolean;
 }
 
 export interface LayoutInput {
@@ -98,6 +110,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
       colPos: (column) => offset + (column + 0.5) * colSize,
       narrow,
       footFolded: false,
+      tight: false,
     };
   }
   const colSize = Math.min(ROW_MAX * scale, Math.max(ROW_MIN * scale, height / n));
@@ -106,10 +119,14 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
   let foot = Math.min(width * 0.42, clamp(width * 0.3, 104 * scale, 240 * scale));
   // 線の帯が足りないときは、行き先の札を畳んで名前に回す（行き先の字は読み上げと知らせが持つ）
   const footFolded = width - head - foot - 24 < RAIL_MIN;
-  if (footFolded) {
-    foot = FOLDED_FOOT;
-    head = Math.max(64, Math.min(head, width - foot - 24 - RAIL_MIN));
-  }
+  // 名前の札には、先頭の 2 字が見える幅（`headNeed`）を必ず取る（字を拡大した狭い幅でも名前が消えない）。番号・「自分」の札・選んだ印まで
+  // 載せる幅（`headFull`）は、線の帯が `RAIL_MIN` を割らない範囲で取る。足りなければ線の帯を詰めて `headNeed` を守り、番号などを畳む（`tight`）
+  const headNeed = Math.ceil(NAME_GLYPHS * GLYPH * scale + HEAD_CHROME);
+  const headFull = Math.ceil((NAME_GLYPHS * GLYPH + HEAD_EXTRAS) * scale + HEAD_CHROME);
+  if (footFolded) foot = FOLDED_FOOT;
+  const room = width - foot - 24 - RAIL_MIN;
+  head = footFolded ? Math.max(64, headNeed, Math.min(Math.max(head, headFull), room)) : Math.max(head, Math.min(headFull, room));
+  const tight = head < headFull;
   const offset = (total - n * colSize) / 2;
   return {
     orient,
@@ -123,6 +140,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
     colPos: (column) => offset + (column + 0.5) * colSize,
     narrow: false,
     footFolded,
+    tight,
   };
 }
 

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { collectRules, foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-rules';
-import { COLUMN_MIN, FOLDED_FOOT, ROW_MIN, layoutBoard } from '../src/ladder/geometry';
+import { CARD_GAP, COLUMN_MIN, FOLDED_FOOT, ROW_MIN, layoutBoard } from '../src/ladder/geometry';
 
 const css = read('src/index.css');
 /** コメントを除いた CSS（説明の字を規則と取り違えない） */
@@ -72,6 +72,8 @@ describe('幅の段とトークンの約束', () => {
     expect(readout).not.toMatch(/(^|[^-])block-size:/m);
     expect(readout).not.toMatch(/overflow:\s*hidden/);
     expect(foundBody(rulesOf(css, '.amida-actions'), '.amida-actions')).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    // 狭い幅は 3 行分に、字を拡大した分（1rem - 16px）の 4 倍を足す（字 200% の幅 320 で、選ぶ段の知らせが結果の段と同じ高さに収まる）
+    expect(code).toMatch(/@media \(width < 40rem\) \{\s*\.amida-readout \{\s*min-block-size:\s*calc\(3 \* var\(--font-size-lg\) \* var\(--amida-readout-lh\) \+ 4 \* \(1rem - 16px\)\);/);
     // 下端に留まる帯（`ui-actions--dock`）は、用意の段の「始める」だけ（枠の部品が段で付け外しする）
     expect(code).not.toMatch(/position:\s*sticky/);
   });
@@ -79,15 +81,29 @@ describe('幅の段とトークンの約束', () => {
   it('Given 盤の札 / When 規則を読む / Then 名前の札も行き先の札も、どの幅・列数でも 44px 以上を下回らない（札の置き場が持つ最小の幅と高さ）', () => {
     expect(COLUMN_MIN).toBeGreaterThanOrEqual(44);
     expect(ROW_MIN).toBeGreaterThanOrEqual(44);
-    expect(FOLDED_FOOT).toBeGreaterThanOrEqual(44);
+    // 札の置き場（`.bd-head-item`・`.bd-foot-item`）は、札の間の余白を内側の余白（padding）で持つ。余白は札の大きさから引かれるので、
+    // 置き場の大きさから余白を引いた「札そのもの」が 44px 以上でなければならない（畳んだ行き先の札が 41px だった）
+    expect(foundBody(rulesOf(css, '.bd-foot-item'), '.bd-foot-item')).toMatch(new RegExp(`padding:\\s*${CARD_GAP / 2}px;`));
+    expect(FOLDED_FOOT - CARD_GAP).toBeGreaterThanOrEqual(44);
     // 縦の盤の列は、字の大きさ 100% で 47px（札の間の 3px を引いて 44px）より細くしない。30 列・幅 1920 でもこの下限に収まる
-    for (const width of [320, 390, 768, 1280, 1920]) {
-      for (const count of [2, 5, 10, 30]) {
-        const board = layoutBoard({ width: width - 32, height: 480, count, scale: 1 });
-        expect(board.colSize - 3, `${width}px・${count} 列`).toBeGreaterThanOrEqual(44);
-        if (board.footFolded) expect(board.foot).toBeGreaterThanOrEqual(44);
+    for (const scale of [1, 2]) {
+      for (const width of [320, 390, 768, 1280, 1920]) {
+        for (const count of [2, 5, 10, 30]) {
+          const board = layoutBoard({ width: width - 32, height: 480, count, scale });
+          const where = `${width}px・${count} 列・字 ${scale * 100}%`;
+          // 縦の盤は列の幅・横倒しは行の高さが札の短い辺
+          expect(board.colSize - CARD_GAP, where).toBeGreaterThanOrEqual(44);
+          if (board.orient === 'h') {
+            expect(board.foot - CARD_GAP, `${where}: 行き先の札の幅`).toBeGreaterThanOrEqual(44);
+            expect(board.head - CARD_GAP, `${where}: 名前の札の幅`).toBeGreaterThanOrEqual(44);
+          }
+        }
       }
     }
+  });
+
+  it('Given 見えない写し / When 規則を読む / Then 中の要素も全部 visibility: hidden（持ち帰りのボタンは字の入れ物に visible を直に書くので、!important で隠す）', () => {
+    expect(code).toMatch(/\.amida-ghost \* \{\s*visibility:\s*hidden !important;/);
   });
 
   it('Given 結果の「誰がどれか」 / When 規則を読む / Then 「入れ替える」の欄は折り返さない（折り返すと狭い幅で札が崩れる。#735 の実画面）', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRungs, drawPermutation, trace, type RandomSource } from '@tasuki/amida-core';
-import { COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, RAIL_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
+import { CARD_GAP, COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, GLYPH, RAIL_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
 
 /** 決まった並びを返す乱数（amida-core の RandomSource の形） */
 function seeded(seed: number): RandomSource {
@@ -180,6 +180,39 @@ describe('盤の向きと大きさ', () => {
     expect(roomy.orient).toBe('h');
     expect(roomy.footFolded).toBe(false);
     expect(roomy.foot).toBeGreaterThan(FOLDED_FOOT);
+  });
+
+  it('Given 横倒しで畳んだ行き先の札 / When 盤を組む / Then 札そのもの（置き場から余白を引いた大きさ）が押せる大きさ 44px 以上になる', () => {
+    for (const scale of [1, 2]) {
+      for (const width of [225, 238, 270, 295, 320]) {
+        const board = layoutBoard({ width, height: 600, count: 10, scale });
+        if (board.footFolded) expect(board.foot - CARD_GAP, `幅 ${width}・字 ${scale * 100}%`).toBeGreaterThanOrEqual(44);
+      }
+    }
+    expect(FOLDED_FOOT).toBe(44 + CARD_GAP);
+  });
+
+  it('Given 幅 225・字 200% の横倒し（幅 320 の端末で字を 2 倍） / When 盤を組む / Then 名前の札は先頭の 2 字と省略の印が見える幅を持ち、番号と印を畳む（tight）', () => {
+    const board = layoutBoard({ width: 225, height: 600, count: 10, scale: 2 });
+    expect(board.orient).toBe('h');
+    expect(board.footFolded).toBe(true);
+    // 名前の札の中身の幅（置き場の余白 3px・縁 3px × 2 を引く）に、字（`GLYPH` × 字の倍率）が 3 字分（先頭の 2 字と省略の「…」）入る
+    expect(board.head - CARD_GAP - 6).toBeGreaterThanOrEqual(3 * GLYPH * 2 - 0.5);
+    expect(board.tight).toBe(true);
+    // 線の帯は足りる限り `RAIL_MIN`、足りなければ詰める（札の字を優先する）。ここでは 48px は残る
+    const rail = board.railTo - board.railFrom;
+    expect(rail).toBeGreaterThanOrEqual(48 - 24);
+    expect(rail).toBeLessThan(RAIL_MIN);
+    expect(board.head + board.foot + 24 + 48).toBeLessThanOrEqual(225.001);
+    // 線の帯に余りがあれば、名前の札を広げて番号・「自分」の札・選んだ印も載せる（幅 380・字 100% は、線の帯を 96px 以上に保って名前の札を 131px まで広げる）
+    const normal = layoutBoard({ width: 380, height: 600, count: 10, scale: 1 });
+    expect(normal.tight).toBe(false);
+    expect(normal.footFolded).toBe(false);
+    expect(normal.head).toBeGreaterThanOrEqual(Math.ceil(3 * GLYPH + 76 + 9));
+    expect(normal.width - normal.head - normal.foot - 24).toBeGreaterThanOrEqual(RAIL_MIN);
+    // 幅 295・字 200%（幅 390 の端末）も、2 字が見える
+    const mid = layoutBoard({ width: 295, height: 600, count: 10, scale: 2 });
+    expect(mid.head - CARD_GAP - 6).toBeGreaterThanOrEqual(3 * GLYPH * 2 - 0.5);
   });
 
   it('Given 縦の盤の細い列 / When 最長の行き先が長い / Then 札を字の長さに合わせて高くする（数字の連なりは 1 字分）', () => {

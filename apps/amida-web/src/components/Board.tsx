@@ -179,7 +179,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
 
   return (
     <div className="amida-board-host" ref={hostRef}>
-      <div className={`bd bd--${layout.orient}`} role="group" aria-label={ladderLabel(round.seq)} data-state={mode} data-narrow={layout.narrow ? 'true' : 'false'} data-fold={layout.footFolded ? 'true' : 'false'} data-picked={selected === null ? 'false' : 'true'} style={boardStyle} onKeyDown={onBoardKeyDown}>
+      <div className={`bd bd--${layout.orient}`} role="group" aria-label={ladderLabel(round.seq)} data-state={mode} data-narrow={layout.narrow ? 'true' : 'false'} data-fold={layout.footFolded ? 'true' : 'false'} data-tight={layout.tight ? 'true' : 'false'} data-picked={selected === null ? 'false' : 'true'} style={boardStyle} onKeyDown={onBoardKeyDown}>
         <svg
           className="bd-svg"
           width={layout.width}

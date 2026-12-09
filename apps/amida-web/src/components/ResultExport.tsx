@@ -20,6 +20,24 @@ import { csvFileName, withBom } from '../result/csv-file';
 /** 持ち帰りの枠（`takeaway.put` の slot。サーバーは意味を解釈しない） */
 export const TAKEAWAY_SLOT = 'result';
 
+/** 見えない写しの「持ち帰りに入れる」が使う、何も送らない口（状態は元の字） */
+const IDLE_PORT: TakeawayPort = { put: () => undefined, statusOf: () => 'idle' };
+
+/**
+ * 結果の持ち出し（3 つのボタン）の見えない写し。選ぶ・たどる・結果のどの段でも、帯の同じ場所に重ねて、操作の数が段で変わっても
+ * 帯の高さが同じになるようにする（`AmidaFrame` の `actionsGhost`）。持ち帰りのボタンは本物と同じ部品なので、字の幅（いちばん長い状態の字）も同じ。
+ * 写しは `AmidaFrame` が `aria-hidden`・`visibility: hidden` で包むので、読み上げにも操作にも出ない。
+ */
+export function ResultActionsGhost() {
+  return (
+    <>
+      <TakeawayPutButton port={IDLE_PORT} slot={TAKEAWAY_SLOT} markdown="" disabled />
+      <span className="ui-button ui-button--secondary" data-t={COPY_BUTTON} />
+      <span className="ui-button ui-button--secondary" data-t={CSV_BUTTON} />
+    </>
+  );
+}
+
 export interface ResultExportProps {
   readonly rows: readonly ResultRow[];
   readonly seq: number;

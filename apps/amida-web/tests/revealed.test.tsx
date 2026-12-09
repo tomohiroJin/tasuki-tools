@@ -104,6 +104,19 @@ describe('開いた画面の演出', () => {
     expect(screen.getByRole('button', { name: '持ち帰りに入れる' })).toBeDisabled();
   });
 
+  it('Given 開いた画面 / When 帯の操作を探す / Then 持ち出しの見えない写しが同じ帯に 1 つあり、読み上げの名前と操作には 1 つずつしか出ない（帯の高さを段で揃えるため）', () => {
+    renderRoom(revealedRound());
+    const ghosts = document.querySelectorAll('.amida-actions.amida-ghost');
+    expect(ghosts).toHaveLength(1);
+    expect(ghosts[0]?.getAttribute('aria-hidden')).toBe('true');
+    // 写しの字は擬似要素（data-t）なので、字としては DOM に無い
+    expect(ghosts[0]?.querySelectorAll('[data-t]')).toHaveLength(2);
+    for (const name of [COPY_BUTTON, CSV_BUTTON, '持ち帰りに入れる']) {
+      expect(screen.getAllByRole('button', { name })).toHaveLength(1);
+    }
+    expect(within(ghosts[0] as HTMLElement).queryByRole('button')).toBeNull();
+  });
+
   it('Given 開いた直後 / When durationMs に達する / Then 結果の表が出て、持ち出しを押せる', () => {
     renderRoom(revealedRound());
     advance(2600);

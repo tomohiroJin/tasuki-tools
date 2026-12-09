@@ -122,6 +122,10 @@
   pointer-events: none;
   user-select: none;
 }
+/* 持ち帰りのボタンは、見せる字の入れ物に `visibility: visible` を直に書く（親の hidden を打ち消す）。写しの中は全部隠す */
+.amida-ghost * {
+  visibility: hidden !important;
+}
 .amida-ghost[data-t]::after,
 .amida-ghost [data-t]::after {
   content: attr(data-t);
@@ -224,8 +228,10 @@
   overflow-wrap: anywhere;
 }
 @media (width < 40rem) {
+  /* 狭い幅は 3 行分。字を拡大すると選ぶ段の知らせ（「…さんが始めました」「あと N 列選べます」）が 1 字ずつ多く折れるので、
+     拡大した分（1rem - 16px）の 4 倍を足す（字 200% の幅 320 で 5 行・選ぶ段 205px が収まり、結果の段と同じ高さになる） */
   .amida-readout {
-    min-block-size: calc(3 * var(--font-size-lg) * var(--amida-readout-lh));
+    min-block-size: calc(3 * var(--font-size-lg) * var(--amida-readout-lh) + 4 * (1rem - 16px));
   }
 }
 .amida-frame[data-step='result'] .amida-readout {
@@ -249,14 +255,14 @@
   align-content: center;
 }
 @media (width < 40rem) {
-  /* 狭い幅は、操作が 2 段に折り返す。2 つ・3 つの操作は同じ段に並べ（`flex: 1 1 8rem`）、「Markdown でコピー」が 138px の半分の幅に 1 行で入るよう、字を 1 段小さくし横の余白を詰める */
+  /* 狭い幅は、操作が 2 段に折り返す。2 つ・3 つの操作は同じ段に並べ（`flex: 1 1 auto`。字の幅で段を決めるので、幅 320 でも 3 つが 2 段に収まる）、「Markdown でコピー」が 138px の半分の幅に 1 行で入るよう、字を 1 段小さくし横の余白を詰める */
   .amida-actions:not(.ui-actions--dock) {
     flex-flow: row wrap;
     align-items: stretch;
     min-block-size: calc(var(--tap-target) * 2 + var(--space-3));
   }
   .amida-actions:not(.ui-actions--dock) > .ui-button {
-    flex: 1 1 8rem;
+    flex: 1 1 auto;
     min-inline-size: 0;
     padding-inline: var(--space-2);
     font-size: var(--font-size-xs);
@@ -459,6 +465,13 @@
 .bd-head:disabled {
   cursor: default;
 }
+/* 縦の盤で列が太い（名前を横書きにする）とき、番号・名前・「自分」の札が 1 行に収まらなければ、札は折り返して次の行へ回す
+   （名前を 1 行に押し込んで「さ…」に切らない。札の高さは 2 行が入る） */
+.bd--v:not([data-narrow='true']) .bd-head {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+}
 .bd-head-name {
   line-height: 1.45;
   overflow: hidden;
@@ -499,6 +512,15 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* 横倒しで名前の札が狭い（字を拡大した狭い幅）ときは、番号・「自分」の札・選んだ印を畳んで名前の字に幅を回す。
+   番号と持ち主は読み上げ名・知らせが持つ。選んだ印は札の地と縁（と盤の ● ◆）が示す */
+.bd[data-tight='true'] .bd-head-no,
+.bd[data-tight='true'] .bd-head-tag {
+  display: none;
+}
+.bd[data-tight='true'] .bd-head.is-picked::before {
+  content: none;
 }
 .bd-foot:not(.is-picked) .bd-foot-mark {
   color: var(--coal-soft);

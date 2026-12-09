@@ -71,9 +71,15 @@ export interface AmidaFrameProps {
   readonly readoutId?: string;
   /** 帯の操作 */
   readonly actions: ReactNode;
+  /**
+   * 帯の操作の見えない写し（いちばん操作の多い段のもの）。同じ場所に重ねて、操作の数が段で変わっても帯の高さが同じになる
+   * （結果の段だけボタンが 3 つで、狭い幅で折り返して帯が伸び、盤が縮んでいた）。用意の段は渡さない
+   */
+  readonly actionsGhost?: ReactNode;
 }
 
-export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, actions }: AmidaFrameProps) {
+export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, actions, actionsGhost }: AmidaFrameProps) {
+  const actionsClass = `ui-actions amida-actions${step === 'setup' ? ' ui-actions--dock' : ''}`;
   return (
     <section className="amida-frame" aria-labelledby={headingId} data-step={step}>
       <Steps step={step} />
@@ -93,7 +99,16 @@ export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole
           <p className="amida-readout" role="status" id={readoutId}>
             {readout}
           </p>
-          <div className={`ui-actions amida-actions${step === 'setup' ? ' ui-actions--dock' : ''}`}>{actions}</div>
+          {actionsGhost === undefined ? (
+            <div className={actionsClass}>{actions}</div>
+          ) : (
+            <div className="amida-stack">
+              <div className={actionsClass}>{actions}</div>
+              <div className={`${actionsClass} amida-ghost`} aria-hidden="true">
+                {actionsGhost}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </section>

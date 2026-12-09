@@ -11,6 +11,7 @@ import { claimableCount, type RoundView } from '@tasuki/amida-core';
 import { FILL_BUTTON, NO_DUTY_LABEL, PICKING_HEADING, RESET_BUTTON, VIEW_ONLY_TEXT, poolText, remainingText, startedByText } from '../copy';
 import { AmidaFrame } from './AmidaFrame';
 import { Board } from './Board';
+import { ResultActionsGhost } from './ResultExport';
 
 export interface PickingPanelProps {
   readonly round: RoundView;
@@ -63,6 +64,7 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
           {FILL_BUTTON}
         </button>
       }
+      actionsGhost={<ResultActionsGhost />}
     >
       <Board
         round={round}
