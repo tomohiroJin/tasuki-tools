@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -333,7 +333,7 @@
+@@ -336,7 +336,7 @@
     開閉の印（▶）は `display: flex` で消えるので、`list-item` のまま印を出し、字は左に寄せる */
  .dice-entry-more > summary {
    position: relative;

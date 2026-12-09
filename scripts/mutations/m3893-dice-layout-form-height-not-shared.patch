@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -203,7 +203,6 @@
+@@ -208,7 +208,6 @@
    flex-direction: column;
    gap: var(--space-2);
    /* 札の数・ログの行の数で脇の高さを押し広げない（残りの高さを取り、中だけがスクロールする）。下限は 8rem */

@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -473,7 +473,6 @@
+@@ -476,7 +476,6 @@
    min-height: 2.25rem;
    padding-inline: var(--space-3);
    font-size: var(--font-size-xs);

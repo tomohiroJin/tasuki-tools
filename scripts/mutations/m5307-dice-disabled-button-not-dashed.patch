@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -439,7 +439,6 @@
+@@ -448,7 +448,6 @@
    transform: none;
    background: transparent;
    /* 強制カラーでは `filter` の暗さが効かず、押せるボタンと同じに見える。押せない側は縁を破線にして、形でも分かるようにする */
