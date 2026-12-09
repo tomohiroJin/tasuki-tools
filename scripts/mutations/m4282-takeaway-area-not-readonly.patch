@@ -1,13 +1,11 @@
-diff --git a/apps/landing/src/screens/TakeawayPage.tsx b/apps/landing/src/screens/TakeawayPage.tsx
-index 41d8a01e..274c0522 100644
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -132,7 +132,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
-       <label className="hub-field" htmlFor={areaId}>
-         <span className="hub-label">{TAKEAWAY_PANEL_TEXT.areaLabel}</span>
-       </label>
--      <textarea id={areaId} className="ui-input hub-takeaway-area" readOnly value={full} rows={10} />
-+      <textarea id={areaId} className="ui-input hub-takeaway-area" value={full} rows={10} />
-     </section>
-   );
- }
+@@ -242,7 +242,7 @@
+           </section>
+           <section className="tk-preview" aria-labelledby={areaHeadingId}>
+             <h2 className="hub-heading" id={areaHeadingId}>{TAKEAWAY_PANEL_TEXT.areaLabel}</h2>
+-            <textarea className="ui-input tk-area" readOnly value={full} aria-labelledby={areaHeadingId} rows={10} />
++            <textarea className="ui-input tk-area" value={full} aria-labelledby={areaHeadingId} rows={10} />
+           </section>
+         </div>
+       )}

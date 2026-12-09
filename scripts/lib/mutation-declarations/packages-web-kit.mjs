@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_5050_5149,
   RESERVED_4380_4439,
   RESERVED_1400_1409,
   RESERVED_3400_3499,
@@ -860,5 +861,29 @@ export const PKG_MUTATIONS = [
     pkg: "packages/web-kit",
     tests: ["tests/site-footer.test.tsx"],
     note: RESERVED_4800_4849 + " " + "#763 のレビュー。描いた後に URL が玄関のルームへ書き換わる画面で、右クリックから開いたページが古い href（戻る先なし）で開く。",
+  },
+  {
+    id: 5050,
+    label: "持ち帰りのページの経路から、ルームのコード（room=）を外す",
+    patch: "m5050-takeaway-path-drops-room.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-path.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766。新しいタブで開くと、どのルームか分からず作成の画面へ戻る。",
+  },
+  {
+    id: 5051,
+    label: "「持ち帰りを開く」のリンクを、入れる前から見せる",
+    patch: "m5051-takeaway-open-link-visible-before-stored.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766。入れていないのに開く道があるように見え、見える・隠すで周りも動く。",
+  },
+  {
+    id: 5052,
+    label: "「持ち帰りに入れる」ボタンから、添え書きへの aria-describedby を外す",
+    patch: "m5052-takeaway-put-note-not-described.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766。読み上げで、押す前に何が起きるかが伝わらない。",
   },
 ];

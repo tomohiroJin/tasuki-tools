@@ -60,6 +60,8 @@ describe('持ち帰りのページ', () => {
     show({ sections: null });
     expect(screen.getByRole('heading', { level: 1, name: '持ち帰り' })).toBeInTheDocument();
     expect(screen.getByText('読み込んでいます…')).toBeInTheDocument();
+    // 読み込み中も、読み上げへ流れる（役割 status）
+    expect(screen.getByRole('status')).toHaveTextContent('読み込んでいます…');
     expect(screen.queryByRole('button', { name: 'まとめてコピー' })).toBeNull();
     expect(document.querySelector('textarea')).toBeNull();
   });

@@ -1,9 +1,7 @@
-diff --git a/apps/landing/src/screens/TakeawayPage.tsx b/apps/landing/src/screens/TakeawayPage.tsx
-index 41d8a01e..ed48669d 100644
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -75,7 +75,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
-     setTaken((prev) => new Set([...prev, ...takenMarks(sections)]));
+@@ -125,7 +125,7 @@
+     markTaken(takenMarks(box));
    };
    const remove = (tool: string, slot: string): void => {
 -    setRemoveError(!onRemove(tool, slot));

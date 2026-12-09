@@ -1,12 +1,10 @@
-diff --git a/apps/landing/src/screens/TakeawayPage.tsx b/apps/landing/src/screens/TakeawayPage.tsx
-index 5ff422de..af6639ac 100644
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -135,7 +135,6 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
-         <button
-           type="button"
-           className="ui-button ui-button--secondary"
--          disabled={empty}
-           onClick={() => {
-             setCopyPresses((n) => n + 1);
-             void copy.copy();
+@@ -208,7 +208,6 @@
+               <button
+                 type="button"
+                 className="ui-button ui-button--secondary"
+-                disabled={empty}
+                 onClick={() => {
+                   setCopyPresses((n) => n + 1);
+                   void copy.copy();

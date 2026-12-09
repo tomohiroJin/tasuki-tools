@@ -147,7 +147,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
   const detail = settled ? '' : detailText(status);
 
   return (
-    <div style={rootStyle} data-takeaway-put-root="">
+    <div style={rootStyle}>
       <button
         type="button"
         className="ui-button ui-button--secondary"

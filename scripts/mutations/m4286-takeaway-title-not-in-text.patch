@@ -1,8 +1,6 @@
-diff --git a/apps/landing/src/screens/TakeawayPage.tsx b/apps/landing/src/screens/TakeawayPage.tsx
-index 41d8a01e..cdff2c3e 100644
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -58,7 +58,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
+@@ -93,7 +93,7 @@
  
    const box = sections ?? [];
    const dateText = formatDateTime(Date.now(), tzOffsetMin()).slice(0, 10);
@@ -10,4 +8,4 @@ index 41d8a01e..cdff2c3e 100644
 +  const full = composeTakeaway(box, { dateText, title: '' }, toolNameOf);
    const copy = useCopyText(full, { keepFailure: true });
  
-   // コピーに成功したら、そのとき見えていた節を「持ち帰った」とする
+   const markTaken = (marks: Iterable<string>): void => {
