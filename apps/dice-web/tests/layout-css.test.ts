@@ -56,8 +56,9 @@ describe('段組み（盤と手元の 2 区画）', () => {
     const body = foundBody(rulesOf(wide, '.dice-workspace'), '.dice-workspace');
     expect(body).toMatch(/--dice-rail-w:\s*19rem;/);
     expect(body).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\) var\(--dice-rail-w\);/);
-    expect(body).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\);/);
-    expect(body).toMatch(/min-block-size:\s*30rem;/);
+    // #769 レビュー 9: 下限は固定の 30rem でなく脇の中身の高さ（文字を大きくしても「振る」が最初の画面に入る）
+    expect(body).toMatch(/grid-template-rows:\s*minmax\(min-content,\s*1fr\);/);
+    expect(body).toMatch(/min-block-size:\s*min-content;/);
   });
 
   it('Given 盤の区画 / When 規則を読む / Then 中身の高さで段組みを押し広げず（contain: size）、下限は --dice-board-min。生の px を書かない', () => {
@@ -70,7 +71,7 @@ describe('段組み（盤と手元の 2 区画）', () => {
   it('Given 手元（.dice-rail） / When 広い幅の規則を読む / Then 行は 直前の札 → タブ → 中ほど（残り・下限 8rem）→ 式と「振る」で、左に縦の仕切りの縁', () => {
     const wide = mediaBlock(code, WIDE);
     const body = foundBody(rulesOf(wide, '.dice-rail'), '.dice-rail');
-    expect(body).toMatch(/grid-template-rows:\s*auto auto minmax\(8rem,\s*1fr\) auto;/);
+    expect(body).toMatch(/grid-template-rows:\s*auto auto minmax\(min\(8rem,\s*20vh\),\s*1fr\) auto;/);
     expect(body).toMatch(/border-inline-start:\s*1px solid var\(--line\);/);
   });
 
@@ -78,7 +79,7 @@ describe('段組み（盤と手元の 2 区画）', () => {
     const input = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const panel = foundBody(rulesOf(input, '.dice-rail-panel'), '.dice-rail-panel');
     expect(panel).toMatch(/contain:\s*size;/);
-    expect(panel).toMatch(/min-block-size:\s*8rem;/);
+    expect(panel).toMatch(/min-block-size:\s*min\(8rem,\s*20vh\);/);
     const cards = foundBody(rulesOf(input, '.dice-pattern-cards'), '.dice-pattern-cards');
     expect(cards).toMatch(/overflow-y:\s*auto;/);
   });
@@ -111,5 +112,44 @@ describe('段組み（盤と手元の 2 区画）', () => {
     expect(body).toMatch(/background:\s*var\(--felt-800\);/);
     expect(body).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
     expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
+});
+
+/** @requirements #769 レビュー 1 回目 2・6・8（選択の印は形で・帯を低く・つまみ・札） */
+describe('選択の印と手元の帯（#769 レビュー 1）', () => {
+  const input = read('src/input.css');
+  const inputCode = input.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('Given タブ / When 規則を読む / Then 選ばれていない側は下線そのものを描かない（透明の線にしない）。選ばれた側だけが solid の線', () => {
+    const tab = foundBody(rulesOf(inputCode, '.dice-tab'), '.dice-tab');
+    expect(tab).toMatch(/border-block-end-style:\s*none;/);
+    expect(tab).not.toMatch(/solid transparent/);
+    const selected = foundBody(rulesOf(inputCode, ".dice-tab[aria-selected='true']"), ".dice-tab[aria-selected='true']");
+    expect(selected).toMatch(/border-block-end:\s*var\(--space-1\) solid var\(--gold-bright\);/);
+  });
+
+  it('Given 伏せて振るのつまみ / When 規則を読む / Then 札の縁はオンのときだけ（透明の線にしない）。オンはチェックの印を出す', () => {
+    const base = foundBody(rulesOf(inputCode, '.dice-secret'), '.dice-secret');
+    expect(base).toMatch(/border:\s*0;/);
+    expect(base).not.toMatch(/transparent/);
+    expect(foundBody(rulesOf(inputCode, '.dice-secret::after'), '.dice-secret::after')).toMatch(/display:\s*none;/);
+    expect(foundBody(rulesOf(inputCode, '.dice-secret:has(input:checked)::after'), '.dice-secret:has(input:checked)::after')).toMatch(/display:\s*block;/);
+    expect(foundBody(rulesOf(inputCode, '.dice-secret:has(input:checked)'), '.dice-secret:has(input:checked)')).toMatch(/border:\s*1px solid var\(--gold-bright\);/);
+  });
+
+  it('Given 押せないボタン（aria-disabled） / When 規則を読む / Then 強制カラーでも分かるよう縁が破線（フィルターの暗さだけに頼らない）', () => {
+    const body = foundBody(rulesOf(inputCode, ".dice-form .ui-button[aria-disabled='true']"), ".dice-form .ui-button[aria-disabled='true']");
+    expect(body).toMatch(/border-style:\s*dashed;/);
+  });
+
+  it('Given 積む幅の帯 / When 規則を読む / Then 知らせは帯の上へ重ねて出し（帯の高さを増やさない）、余白は詰める', () => {
+    const narrow = mediaBlock(inputCode, '(width < 64rem)');
+    expect(narrow).toMatch(/\.dice-form \.dice-notice\s*\{[^}]*position:\s*absolute;[^}]*inset-block-end:\s*calc\(100% \+ var\(--space-1\)\);/);
+    expect(narrow).toMatch(/padding:\s*var\(--space-2\) clamp\(/);
+  });
+
+  it('Given 名前の無いパターンの札 / When 規則を読む / Then 式は名前のある札と同じ右寄せ（左寄せへ落とす規則を持たない）', () => {
+    expect(inputCode).not.toMatch(/b:empty \+ code/);
+    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/grid-column:\s*2;/);
   });
 });

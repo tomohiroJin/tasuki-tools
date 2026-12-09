@@ -83,6 +83,9 @@ export async function closeSheets(page: Page): Promise<void> {
 
 /** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */
 export async function openLog(page: Page): Promise<void> {
+  // 幅を替えた直後は、React が幅の判定（広い幅のタブ・積む幅のシート）を描き直すまでの間に「ログの区画が見える」と読んで早く抜けない。
+  // ページの時計は使わない（時計を止めた試験で rAF は進まない）。テストの側の時計で少し待ってから読む
+  await new Promise((resolve) => setTimeout(resolve, 150));
   if (await logRegion(page).isVisible()) return;
   // 広い幅はタブ・積む幅はボタン（描かれるまで待つ。どちらも名前は「ログ N」）
   await page.getByRole('tab', { name: /^ログ/ }).or(page.getByRole('button', { name: /^ログ/ })).first().click();
@@ -132,6 +135,8 @@ export async function readEntry(entry: Locator): Promise<EntryReading> {
   const totalText = (await entry.locator('.dice-entry-total').textContent()) ?? '';
   const total = /合計\s*(-?\d+)/.exec(totalText);
   if (total === null) throw new Error(`合計が読めない: ${totalText}`);
-  const modifier = /^\s*([+-]\d+)/.exec(totalText);
+  // 修正値は出目の札の行の中（合計の要素の外。#769 レビュー 1 回目 8）
+  const mod = entry.locator('.dice-entry-mod');
+  const modifier = /^\s*([+-]\d+)/.exec((await mod.count()) > 0 ? ((await mod.first().textContent()) ?? '') : '');
   return { values, modifier: modifier === null ? 0 : Number(modifier[1]), total: Number(total[1]) };
 }

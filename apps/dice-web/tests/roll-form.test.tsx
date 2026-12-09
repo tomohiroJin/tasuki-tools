@@ -707,7 +707,7 @@ describe('入力の部品の境', () => {
     expect(row).toMatch(/display:\s*flex;/);
     expect(row).toMatch(/flex-wrap:\s*wrap;/);
     const input = foundBody(rulesOf(css, '.dice-field-row > .ui-input'), '.dice-field-row > .ui-input');
-    expect(input).toMatch(/flex:\s*1 1 8rem;/);
+    expect(input).toMatch(/flex:\s*1 1 min\(8rem,\s*30vw\);/);
     expect(input).toMatch(/min-inline-size:\s*0;/);
     const roll = foundBody(rulesOf(css, '.dice-field-row > .dice-roll'), '.dice-field-row > .dice-roll');
     expect(roll).toMatch(/margin-inline-start:\s*auto;/);

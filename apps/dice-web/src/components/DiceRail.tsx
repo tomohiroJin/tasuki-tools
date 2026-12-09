@@ -8,12 +8,12 @@
  * - ログは既定で閉じる。開いている間だけ中身（行・書き出し）を DOM に持つ
  * - 幅の判定は `useWideRail`（CSS の 64rem の段と同じ境目）
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { RollView } from '@tasuki/dice-core';
 import type { RollSpec } from '@tasuki/dice-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { CLOSE_BUTTON } from '../copy';
-import { BUILD_BUTTON, BUILD_BUTTON_WIDE, PATTERN_TAB, RAIL_LABEL, RAIL_TABS_LABEL } from '../copy-input';
+import { BUILD_BUTTON, BUILD_BUTTON_WIDE, NOTATION_HINT, PATTERN_TAB, RAIL_LABEL, RAIL_TABS_LABEL } from '../copy-input';
 import { LOG_HEADING, logTabLabel } from '../copy-result';
 import { shownRollsOf } from '../dice-view';
 import { useRollDraft } from '../hooks/use-roll-draft';
@@ -59,6 +59,12 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   const saved = useSavedPatterns();
   const panel = useSheet();
   const logSheet = useSheet();
+  const resetLogSheet = logSheet.reset;
+
+  // 幅が変わるとログのシートの `<dialog>` が外される（広い幅はタブ）。開いた状態を残すと、積む幅へ戻ったとき「ログ N」が効かない
+  useEffect(() => {
+    resetLogSheet();
+  }, [wide, resetLogSheet]);
 
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const logLabel = logTabLabel(shown.length);
@@ -90,6 +96,10 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
               <>
                 <div className="dice-rail-panel-head">{buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}</div>
                 <PatternCards items={saved.items} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
+                {/* 式の説明は、パターンのタブの下に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
+                <p className="dice-hint ui-note dice-rail-hint" aria-hidden="true">
+                  {NOTATION_HINT}
+                </p>
               </>
             ) : (
               <>
@@ -115,7 +125,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
           </div>
         </>
       )}
-      <NotationForm roll={roll} hintHidden={!wide} />
+      <NotationForm roll={roll} hintHidden />
       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
       {!wide && (
         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-labelledby={logTitleId} onClose={logSheet.onClose}>

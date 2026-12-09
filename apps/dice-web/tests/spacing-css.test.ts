@@ -46,7 +46,10 @@ describe('幅の段とトークンの約束', () => {
   });
 
   it('Given 押せる部品（伏せ振りのチェック） / When 規則を読む / Then 押せる大きさ（--tap-target）を下回らない', () => {
-    expect(foundBody(rulesOf(css, '.dice-secret'), '.dice-secret')).toMatch(/min-height:\s*var\(--tap-target\);/);
+    // #769 レビュー 1 回目 8: つまみの見た目は 1 行ぶん（28px）に詰め、押せる範囲は本物の入力を上下へ広げて 44px 以上にする
+    const hit = foundBody(rulesOf(css, '.dice-secret input'), '.dice-secret input');
+    expect(hit).toMatch(/block-size:\s*var\(--tap-target\);/);
+    expect(hit).toMatch(/inset-block:\s*calc\(\(1\.75rem - var\(--tap-target\)\) \/ 2\);/);
   });
 
   it('Given 伏せ振りのチェック / When 規則を読む / Then 要素層の label（縦積み）を横に戻し、左へ寄せる', () => {

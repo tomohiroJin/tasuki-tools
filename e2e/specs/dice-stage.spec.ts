@@ -910,7 +910,7 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
 
   // 盤に出せるダイスは全部で 10 個まで（`MAX_STAGE_DICE`。2026-12-07 に 20 個から）。1 人 × 10 個（single）・2 人 × 5 個（pair）・4 人 × 2 個（quad）を、広い幅の下限（1024）と 1280 で見る。
   // 1 人が 10 個を振ると、盤はその 1 人だけになる（`MAX_STAGE_DICE` に届くので、別の人の振りは盤に入らない）
-  for (const { players, dice, layout, width, height, overflows } of [
+  for (const { players, dice, layout, width, height, overflows, text200 = false } of [
     { players: 1, dice: 10, layout: 'single', width: 1280, height: 800, overflows: false },
     { players: 1, dice: 10, layout: 'single', width: 1024, height: 768, overflows: false },
     { players: 2, dice: 5, layout: 'pair', width: 1280, height: 800, overflows: false },
@@ -918,17 +918,21 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
     { players: 4, dice: 2, layout: 'quad', width: 1024, height: 768, overflows: false },
     // 低い画面（区画の高さの下限 31.5rem）。2 人 × 5 個だけが区画（492px）より高くなる（実測: 中身 528px）。ここだけ中のスクロールで届く
     { players: 1, dice: 10, layout: 'single', width: 1024, height: 640, overflows: false },
-    // #769: 盤の札が区画に合わせて縮み、2 人 × 5 個は最小の区画（30rem・1024×560）でも収まる。はみ出して中でスクロールする場面は今は無い（下の分岐は残す。まとめ役へ報告）
+    // #769: 盤の札が区画に合わせて縮み、2 人 × 5 個は通常の字の大きさでは最小の区画（1024×560）でも収まる。
+    // はみ出して中でスクロールする場面は、文字を 200% にしたとき（札が rem で大きくなる。盤の区画は変わらない）に作る（下の `overflows: true` の分岐。#769 レビュー 7）
     { players: 2, dice: 5, layout: 'pair', width: 1024, height: 640, overflows: false },
     { players: 2, dice: 5, layout: 'pair', width: 1024, height: 560, overflows: false },
     { players: 4, dice: 2, layout: 'quad', width: 1024, height: 640, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1280, height: 800, overflows: true, text200: true },
+    { players: 4, dice: 2, layout: 'quad', width: 1280, height: 800, overflows: true, text200: true },
   ] as const) {
-  test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤の箱は区画からはみ出さず（中身が高ければ盤の中で最後の札まで届き）、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
+  test(`Given 動きを減らす設定の ${players} 人${text200 ? '・文字 200%' : ''} / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤の箱は区画からはみ出さず（中身が高ければ盤の中で最後の札まで届き）、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
     // Given
     // 見る画面（A）の時計だけを止める（盤が実時間に頼らず出たまま残る。3D の 4 人の場面と同じ）
     await page.setViewportSize({ width, height });
     await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    if (text200) await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
     const peers = [];
     for (const [label, name] of ([['stage-b', NAME_B], ['stage-c', NAME_C], ['stage-d', NAME_D]] as const).slice(0, players - 1)) {
       const peer = await openPeer(label);
@@ -1051,8 +1055,9 @@ test.describe('積む幅では、盤が入力の上にあり、ページの先�
       await expectEmptyBoard3d(page);
       const before = await expectFirstScreen(page, '振る前');
       expect(before.board.bottom - before.board.top, '盤の高さが小さすぎない（12rem 以上）').toBeGreaterThanOrEqual(12 * 16 - 1);
-      // #769: 盤を大きくする（旧: 画面の半分まで）。式の欄と「振る」が先頭の画面に残る範囲で、6 割まで
-      expect(before.board.bottom - before.board.top, '盤の高さが画面の 6 割を越えない').toBeLessThanOrEqual(height * 0.6);
+      // #769: 盤を大きくする（旧: 画面の半分まで）。式の欄と「振る」が先頭の画面に残る範囲（下の `expectFirstScreen` が見る）で、7 割まで。
+      // レビュー 1 回目 6 で下端の帯を 165px → 102px に詰めたので、768×1024 の盤の区画は 6 割（614px）から 65%（664px）になった
+      expect(before.board.bottom - before.board.top, '盤の高さが画面の 7 割を越えない').toBeLessThanOrEqual(height * 0.7);
       expect(before.board.right - before.board.left, '盤は列いっぱいの幅').toBeGreaterThanOrEqual(width - 2 * 48);
 
       // When: 先頭のまま（ページを動かさず）振る

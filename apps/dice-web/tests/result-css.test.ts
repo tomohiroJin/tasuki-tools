@@ -69,3 +69,38 @@ describe('数字の盤の遷移', () => {
     expect(css).toMatch(/^\.dice-stage \{/m);
   });
 });
+
+/** @requirements #769 レビュー 1 回目 1・8（ログの 1 行を詰める。内訳の印・書き出しの置き方） */
+describe('ログの行の詰め方', () => {
+  it('Given .dice-entry / When 格子を読む / Then 領域の名前は head・dice・total だけ（空の行の row-gap を積まない）。内訳と公開の操作は全幅の暗黙の行', () => {
+    const body = foundBody(rulesOf(css, '.dice-entry'), '.dice-entry');
+    expect(body).toMatch(/grid-template-areas:\s*'head total'\s*'dice total';/);
+    expect(body).not.toMatch(/'more more'|'reveal reveal'/);
+    expect(foundBody(rulesOf(css, '.dice-entry-more'), '.dice-entry-more')).toMatch(/grid-column:\s*1 \/ -1;/);
+    expect(foundBody(rulesOf(css, '.dice-reveal'), '.dice-reveal')).toMatch(/grid-column:\s*1 \/ -1;/);
+  });
+
+  it('Given 内訳の summary / When 規則を読む / Then 開閉の印（▶）が消える flex にせず（list-item）、押せる範囲は ::before で上下へ広げる', () => {
+    const summary = foundBody(rulesOf(css, '.dice-entry-more > summary'), '.dice-entry-more > summary');
+    expect(summary).toMatch(/display:\s*list-item;/);
+    expect(summary).not.toMatch(/display:\s*flex;/);
+    const hit = foundBody(rulesOf(css, '.dice-entry-more > summary::before'), '.dice-entry-more > summary::before');
+    expect(hit).toMatch(/position:\s*absolute;/);
+    expect(hit).toMatch(/inset-block:\s*-0\.4375rem;/);
+  });
+
+  it('Given 書き出しの行 / When 規則を読む / Then 3 つのボタンは同じ見た目の高さ（36px）で字を折らず、押せる範囲は ::before で 44px にし、段は折り返して並ぶ', () => {
+    const button = foundBody(rulesOf(css, '.dice-log-export > .ui-button'), '.dice-log-export > .ui-button');
+    expect(button).toMatch(/white-space:\s*nowrap;/);
+    expect(button).toMatch(/min-height:\s*2\.25rem;/);
+    expect(foundBody(rulesOf(css, '.dice-log-export > .ui-button::before'), '.dice-log-export > .ui-button::before')).toMatch(/inset-block:\s*-0\.3125rem;/);
+    const row = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
+    expect(row).toMatch(/flex-wrap:\s*wrap;/);
+    expect(row).toMatch(/gap:\s*var\(--space-3\);/);
+  });
+
+  it('Given 修正値 / When 規則を読む / Then 出目の札の行の中にある（合計の上に浮かせる格子の置き場を持たない）', () => {
+    expect(foundBody(rulesOf(css, '.dice-entry-mod'), '.dice-entry-mod')).not.toMatch(/grid-area/);
+    expect(foundBody(rulesOf(css, '.dice-entry-row'), '.dice-entry-row')).toMatch(/grid-area:\s*dice;/);
+  });
+});
