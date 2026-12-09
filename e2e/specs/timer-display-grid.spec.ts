@@ -49,6 +49,8 @@ interface Measure {
   readonly groupGaps: readonly { readonly gap: number; readonly nameFont: number }[];
   /** 見出しの中で、行頭に来てしまった長音（ー）の数（「ドライバ／ー」の折れ） */
   readonly chouonAtLineStart: number;
+  /** 見出しのうち、いちばん行数が多いものの行数 */
+  readonly labelLines: number;
   /** 見出しが札からはみ出した人の札 */
   readonly labelClipped: readonly string[];
   /** 人の札ごとの名前の見え方 */
@@ -160,6 +162,7 @@ function measure(page: Page): Promise<Measure> {
     return {
       groupGaps,
       chouonAtLineStart,
+      labelLines: Math.max(...[...document.querySelectorAll('.timer-display-person-label')].map((el) => Math.round(el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight)))),
       rootFont,
       minLabelFont: Math.min(...[...document.querySelectorAll('.timer-display-person-label')].map((el) => Number.parseFloat(getComputedStyle(el).fontSize))),
       iw: innerWidth,
@@ -350,6 +353,26 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
       expect(failures, '文字 200% の崩れ').toEqual([]);
     });
   }
+
+  test('Given 映す画面 / When 文字を 200% にして幅を 6px ずつ変える / Then 見出し「ドライバー」の長音（ー）が、どの幅でも行頭に折れない', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await startGlanceSession(page, openPeer, undefined, { host: '山田', guest: '佐藤' });
+    const display = await openDisplayPage(page, page.context());
+    await display.emulateMedia({ reducedMotion: 'reduce' });
+    await display.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    // 王冠＋「ドライバ」は入って「ー」だけ入らない幅が、どこかにある（見出しの折れ目は幅で動く）。幅を細かく変えて、全部で行頭に来ないことを見る
+    const failures: string[] = [];
+    let wrapped = 0;
+    for (let width = 300; width <= 700; width += 6) {
+      const m = await settle(display, width, 900);
+      if (m.chouonAtLineStart > 0) failures.push(`${String(width)}px: 長音が行頭に折れる`);
+      if (m.labelLines > 1) wrapped += 1;
+    }
+    expect(wrapped, '見出しが 2 行に折れる幅が無いと、長音の折れを確かめたことにならない').toBeGreaterThan(5);
+    expect(failures, '長音の折れ').toEqual([]);
+  });
 
   test('Given 短い名前の映す画面 / When 縦並びと横並びが切り替わる縦横比（8:5）をまたいで幅を上げる / Then 名前の字は縮まず、1 歩（高さの 5%）で 20% を超えて跳ばない', async ({ page, openPeer }) => {
     test.setTimeout(240_000);
