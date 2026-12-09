@@ -709,11 +709,13 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
 
     // When / Then
     const heights: number[] = [];
+    const boardTops: number[] = [];
     for (const height of [600, 800, 900]) {
       await page.setViewportSize({ width: 1280, height });
       const boxes = await layoutBoxes(page);
       expectBoardBesideForm(boxes, `1280×${height}`);
       heights.push(boxes.board.bottom - boxes.board.top);
+      boardTops.push(boxes.board.top);
       // 描画も箱に追従する
       await expect
         .poll(async () => {
@@ -726,7 +728,12 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
     }
     expect(heights[1], '低い画面より高い画面のほうが盤が高い').toBeGreaterThan(heights[0] ?? Number.POSITIVE_INFINITY);
     expect(heights[2], '高い画面ほど盤が高い（#769 で盤の上限 42rem を外し、残りの高さを使い切る）').toBeGreaterThan(heights[1] ?? Number.POSITIVE_INFINITY);
-    expect(heights[2], '盤は画面の高さを越えない').toBeLessThanOrEqual(900);
+    // 盤の高さは「画面の高さ − 盤の上端（見出しの下）」で縛る（恒真の `≤ 900` でなく）: 下端は画面を越えず、800 以上は下の余白（器の下の余白）を引いた分を使い切る。600 は下限で止まるので、越えないことだけを見る
+    for (const [index, height] of [600, 800, 900].entries()) {
+      const room = height - (boardTops[index] ?? 0);
+      expect(heights[index] ?? 0, `1280×${height}: 盤は画面の下端を越えない（残り ${Math.round(room)}px）`).toBeLessThanOrEqual(height >= 800 ? room : Number.POSITIVE_INFINITY);
+      if (height >= 800) expect(heights[index] ?? 0, `1280×${height}: 盤は残りの高さから下の余白（3rem 以内）を引いた分を使い切る`).toBeGreaterThanOrEqual(room - 48);
+    }
   });
 
   test('Given ノート PC のブラウザの高さ / When 1366×768・1366×650・1280×650・1440×700・1280×720・1280×640 と、守らない 1280×600 で振った後を見る / Then 640 以上はスクロールせず盤の全体と「振る」が画面の中。600 は、盤と入力が重ならず・横に溢れず、ページのスクロールで盤の全体と「振る」に届く', async ({ page }) => {
