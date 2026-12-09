@@ -8,7 +8,7 @@ import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-ru
 
 describe('記録の Markdown コピーの置き場', () => {
   it('Given 置き場の CSS / When ボタンの規則を読む / Then ボタンは左へ寄せ、横いっぱいに伸びない', () => {
-    const body = foundBody(rulesOf(read('src/styles/record-markdown-copy.css'), '.record-markdown-copy > button'), '.record-markdown-copy > button');
+    const body = foundBody(rulesOf(read('src/styles/record-markdown-copy.css'), '.record-markdown-copy-status + button'), '.record-markdown-copy-status + button');
     expect(body).toMatch(/justify-self:\s*start;/);
   });
 });
