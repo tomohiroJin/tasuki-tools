@@ -1,0 +1,10 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -158,7 +158,6 @@
+         type="button"
+         className="ui-button ui-button--secondary"
+         style={buttonStyle}
+-        aria-describedby={noteId}
+         disabled={disabled}
+         aria-disabled={status === 'sending' ? true : undefined}
+         onClick={() => {

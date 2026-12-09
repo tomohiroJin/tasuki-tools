@@ -1,14 +1,12 @@
-diff --git a/apps/landing/src/takeaway.css b/apps/landing/src/takeaway.css
-index 7780b5b8..7a965f4a 100644
 --- a/apps/landing/src/takeaway.css
 +++ b/apps/landing/src/takeaway.css
-@@ -19,7 +19,8 @@
-    狭いときは、左の列に「道具の名前・見出し・時刻」を縦に積み、見出しだけが折り返してよい。
-    項目どうしは区切りの線で分ける（玄関の参加者の一覧と同じ作法）ので、どの「外す」がどの節のものか読み違えない。 */
- .hub-takeaway-item {
+@@ -75,7 +75,8 @@
+ /* 節は象牙の伝票（札より薄い紙片）。左に道具の絵、右に「外す」。番号は左上に小さく */
+ .tk-slip {
+   position: relative;
 -  display: grid;
 +  display: flex;
 +  flex-wrap: wrap;
-   grid-template-columns: minmax(0, 1fr) auto;
-   grid-template-areas:
-     'tool remove'
+   grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+   align-items: center;
+   gap: var(--space-3);

@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_5050_5149,
   RESERVED_4380_4439,
   RESERVED_900_909,
   RESERVED_2400_2429,
@@ -905,14 +906,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-zones-render.test.tsx"],
     note: RESERVED_4320_4379 + " " + "#739。ダイスに人が居ても、小道具だけ「N 人がいます」が出ず、札と食い違う。",
   },
-  {
-    id: 4343,
-    label: "札の中の在席の行の色を、卓の上用（--ivory-dim）にする（象牙の札の上は --coal-soft）",
-    patch: "m4343-card-presence-light-on-ivory.patch",
-    pkg: "apps/landing",
-    tests: ["tests/table-css.test.ts"],
-    note: RESERVED_4320_4379 + " " + "#739。象牙の札の上に薄い象牙の字が乗り、コントラストが足りず読めない。",
-  },
+  // 4343（削除。札の中の在席の行（--ivory-dim / --coal-soft の色）は無くなり、右のチップ（真鍮の地・--on-gold）になった（#766）。）
   {
     id: 4332,
     label: "選択画面が、名簿から数えた在席の人数を区画の部品に渡さない（空の表を渡す）",
@@ -1121,14 +1115,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U6）。コピーの失敗が読み上げで知らされない（役割 status・alert は既存の E2E が数を前提にするので使えない）。",
   },
-  {
-    id: 4460,
-    label: "持ち帰りの項目を、画面の幅が 40rem 以上なら 4 列にする（見出しの列が区画の幅で潰れる）",
-    patch: "m4460-takeaway-item-four-columns-by-viewport.patch",
-    pkg: "apps/landing",
-    tests: ["tests/takeaway-page.test.tsx"],
-    note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V1）。区画の幅は画面の幅でなく玄関の段組みで決まる（画面 640px で区画 286px）ので、見出しの列が 0px に潰れて 1 字ずつ縦に並ぶ。実画面の測りは E2E（`takeaway.spec.ts`）。",
-  },
+  // 4460（削除。持ち帰りの項目を 40rem 以上で 4 列にする規則は、別のページの伝票（.tk-slip）の作りになって無くなった（#766）。）
   {
     id: 4463,
     label: "持ち帰りのフェンスを閉じる行を、リストの項目の中でも行頭に足す",
@@ -1496,5 +1483,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/site/site-copy-notice-css.test.ts"],
     note: RESERVED_5150_5199 + " " + "#767 の 2 回目の直し。空の間に status が木から消えると、次に入った字が読まれない読み上げソフトがある。",
+  },
+  {
+    id: 5053,
+    label: "持ち帰りの経路（view=takeaway）で、参加済みでも選択画面にする",
+    patch: "m5053-screen-for-ignores-takeaway-view.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/hub-state.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766。持ち帰りのページへ着けない。",
+  },
+  {
+    id: 5054,
+    label: "ルームのコードが無くても、持ち帰りの経路なら持ち帰りのページにする",
+    patch: "m5054-screen-for-takeaway-without-room.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/hub-state.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766。ルームが決まらないのに箱を映そうとする。",
+  },
+  {
+    id: 5055,
+    label: "在席のチップを、読み上げから隠さない（aria-hidden を外す）",
+    patch: "m5055-presence-chip-not-hidden.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-zones-render.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766。札の名前に隠した文があるので、「3 人 人がいます」と二重に読まれる。",
   },
 ];

@@ -1,8 +1,6 @@
-diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
-index cdca0c76..168fca1f 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
-@@ -111,7 +111,7 @@ export const OFF_HAND_TOOLS = [
+@@ -144,7 +144,7 @@
   * 在席の表示（`RoomChoice.tsx`）が使う。並び順でなく ID で引く（#91 PR 2）。
   */
  export function toolNameOf(id: string): string | undefined {
@@ -10,4 +8,4 @@ index cdca0c76..168fca1f 100644
 +  return TOOLS.find((tool) => tool.id === id)?.name;
  }
  
- /** 札（`TOOLS` の要素）。`id`・`href` などはリテラルの型になる。 */
+ /** 札に載せる絵の種類（持ち帰りの伝票の絵・#766）。札に載せない道具（ダイス）と知らない綴りは undefined。 */

@@ -1,13 +1,11 @@
-diff --git a/apps/landing/src/screens/TakeawayPage.tsx b/apps/landing/src/screens/TakeawayPage.tsx
-index 5ff422de..fe64cf08 100644
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -98,7 +98,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
-             {sections.map((s) => (
-               <li key={`${s.tool}/${s.slot}`} className="hub-takeaway-item">
-                 <span className="hub-takeaway-tool">{toolNameOf(s.tool) ?? s.tool}</span>
--                <span className="hub-takeaway-label">{sectionLabel(s, toolNameOf)}</span>
-+                <span className="hub-takeaway-label" dangerouslySetInnerHTML={{ __html: sectionLabel(s, toolNameOf) }} />
-                 <span className="hub-takeaway-time ui-note">{formatDateTime(s.putAt, tzOffsetMin()).slice(11)}</span>
-                 {/* 見えている字は「外す」のまま。読み上げ名は節ごとに分ける（一覧の外へ出ても、どの節のものか分かる） */}
-                 <button
+@@ -163,7 +163,7 @@
+                       <span className="tk-slip-mark">{mark !== undefined && <ToolMark kind={mark} />}</span>
+                       <span className="tk-slip-text">
+                         <span className="tk-slip-tool">{toolName}</span>
+-                        <span className="tk-slip-label">{sectionLabel(s, toolNameOf)}</span>
++                        <span className="tk-slip-label" dangerouslySetInnerHTML={{ __html: sectionLabel(s, toolNameOf) }} />
+                         <span className="tk-slip-time">
+                           <time>{formatDateTime(s.putAt, tzOffsetMin()).slice(11)}</time> に{TAKEAWAY_PANEL_TEXT.puttedAt}
+                         </span>
