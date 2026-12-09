@@ -220,6 +220,15 @@ describe('投票のルーム', () => {
     expect(screen.getByRole('button', { name: CAST_BUTTON })).toBeDisabled();
   });
 
+  it('Given ルームへ入った直後 / When 始める形が最初に出る / Then 見出しにフォーカスを移さない（輪が入力欄に見えるため）。段階が替わってフォーカスが落ちたときだけ見出しへ移す', () => {
+    renderRoom(null);
+    expect(screen.getByRole('heading', { level: 2, name: '問いを出す' })).not.toHaveFocus();
+    expect(document.activeElement).toBe(document.body);
+    // 段階が替わる（始める形 → 投票中）と、落ちたフォーカスを新しい段階の見出しへ移す
+    deliver(voteFrame(openPoll()));
+    expect(screen.getByRole('heading', { level: 2, name: 'お昼は' })).toHaveFocus();
+  });
+
   it('Given 投票が無い / When 見る / Then 始める形が出る', () => {
     renderRoom(null);
     expect(screen.getByLabelText(QUESTION_LABEL)).toBeInTheDocument();

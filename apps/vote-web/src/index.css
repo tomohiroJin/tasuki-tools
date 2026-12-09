@@ -6,7 +6,11 @@
    板の中の組み替えは、画面の幅でなく**板の幅**（container query）で決める（文字を大きくしても崩れない）。
 
    得票板: 作る・投票中・開票の 3 段階で、候補の行・問い・主な操作が**同じ位置・同じ形**にある。
-   板の高さの下限は 3 段階で同じ値（候補が多いときだけ上限まで伸びる）。広い幅は右に脇、狭い幅は板の下に積む。
+   高さの約束（#765 のレビューで作り直した）:
+   - 幅 64rem 以上（右に脇）: 板の高さは**3 段階・候補の数によらず同じ**（`--vote-board-min`。作る段階が候補 10 個でも収まる値）
+   - 幅 64rem 未満（板の下に脇を積む）: 板の高さは**中身なり**。人工の下限で空白を作らない。
+     代わりに、3 段階で中身の量が揃うように組む（作る段階の脇は要約の 1 行にたたむ・開票の行は票数と割合を同じ行に収める・
+     下の操作の帯の高さと候補の見出しの行を 3 段階で同じにする）
    ============================================================ */
 
 @import '@tasuki/ui';
@@ -25,16 +29,18 @@
   margin-inline: auto;
 }
 
-/* 板と脇。狭い幅は縦に積み、広い幅は右に脇を置く */
+/* 板と脇。狭い幅は縦に積み、広い幅は右に脇を置く。脇の幅は板との比で決める（文字を大きくしても板が主役のまま） */
 .vote-stage {
   --vote-row: 3.5rem;
+  /* 広い幅の板の高さ（作る段階で候補 10 個を 2 列に並べたときが最も高い。それが収まる値） */
+  --vote-board-min: 46rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 @media (width >= 64rem) {
   .vote-stage {
-    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 20rem);
     align-items: stretch;
   }
 }
@@ -55,19 +61,18 @@
 /* 添え書き（字数の目安・見え方の説明・開票の注意） */
 .vote-hint {
   margin: 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-base);
   color: var(--ivory-dim);
 }
 
 /* ── 板 ───────────────────────────────────────────────────── */
-/* 深緑の卓に、真鍮の二重の縁。高さの下限は 3 段階で同じ（動かさない） */
+/* 深緑の卓に、真鍮の二重の縁。高さの下限は広い幅だけ（下の @media）。狭い幅は中身なり */
 .vote-board {
   container-type: inline-size;
   display: grid;
   grid-template-rows: auto 1fr;
   gap: var(--space-4);
   min-inline-size: 0;
-  min-block-size: 46rem;
   padding: var(--space-4);
   border: 1px solid var(--gold-edge);
   border-radius: var(--radius-lg);
@@ -76,22 +81,28 @@
 }
 @media (width >= 40rem) {
   .vote-board {
-    min-block-size: 40rem;
     padding: var(--space-5);
   }
 }
-/* 板の中身（行の並びと下の操作の帯）。余りの高さは行の並びが取り、下の帯は底に置く */
+@media (width >= 64rem) {
+  .vote-board {
+    min-block-size: var(--vote-board-min);
+  }
+}
+/* 板の中身（主な面と下の操作の帯）。余りの高さは主な面が取り、下の帯は底に置く（3 段階で同じ） */
 .vote-board-body {
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  align-content: start;
+  grid-template-rows: 1fr auto;
+  align-content: stretch;
   gap: var(--space-4);
   min-inline-size: 0;
 }
-.vote-ballot .vote-board-body,
-.vote-result .vote-board-body {
-  grid-template-rows: 1fr auto;
-  align-content: stretch;
+/* 作る段階の主な面（問い・始め方・ひな形か候補・理由） */
+.vote-form-main {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
 }
 
 .vote-head {
@@ -105,13 +116,16 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   color: var(--ivory-dim);
 }
 .vote-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
+  /* 作る・投票中・開票の札は字の数が違う。同じ幅にして、札の行の折り返しを段階で変えない */
+  min-inline-size: 6.5em;
   padding-inline: var(--space-3);
   min-block-size: 1.75rem;
   border: 1px solid var(--gold-edge);
@@ -130,6 +144,16 @@
   background: var(--gold-bright);
 }
 /* 型と見え方・問いなしの小さな札。字で読める（色だけに頼らない） */
+.vote-tags {
+  display: contents;
+}
+@container (width < 30rem) {
+  .vote-tags {
+    display: flex;
+    flex-basis: 100%;
+    gap: var(--space-2);
+  }
+}
 .vote-tag {
   padding-inline: var(--space-2);
   border: 1px solid var(--line-strong);
@@ -148,9 +172,12 @@
   line-height: var(--line-tight);
   overflow-wrap: anywhere;
 }
-/* 始める形の見出しは、問い（主役）より小さくする */
-.vote-open .vote-question {
-  font-size: var(--font-size-lg);
+/* 作る段階の見出し。段階の札の隣に小さく置き、「問い」の欄（主役）と役割を重ねない */
+.vote-stagetitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--ivory);
 }
 .vote-question[data-empty='true'] {
   font-size: var(--font-size-lg);
@@ -159,6 +186,26 @@
 }
 
 /* 問いの欄（作る） */
+.vote-lead {
+  flex: 1 1 14rem;
+}
+/* 狭い板は問いの欄の上の一言を出さない（問いの欄の見出しが同じことを言う。段階の高さを動かさない） */
+@container (width < 40rem) {
+  .vote-lead {
+    display: none;
+  }
+}
+@media (width >= 64rem) {
+  @container (width < 40rem) {
+    .vote-lead {
+      display: block;
+    }
+  }
+}
+/* 結果へ戻る口は段階の行の右端へ */
+.vote-back {
+  margin-inline-start: auto;
+}
 .vote-qfield {
   display: grid;
   gap: var(--space-2);
@@ -171,7 +218,7 @@
 }
 .vote-qlabel > label {
   font-weight: 700;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
 }
 .vote-qlabel > span {
   font-size: var(--font-size-sm);
@@ -187,10 +234,37 @@
   list-style: none;
   align-content: start;
 }
-/* 7 個目からは、板の幅が 34rem 以上なら 2 列に折る（10 個でも板の高さの上限に収める） */
-@container (width >= 34rem) {
+/* 7 個目からは 2 列に折るので、1 つの行が狭い。割合の最小幅は取らず、候補の字に幅を回す */
+.vote-rows[data-many='true'] .vote-pct {
+  min-inline-size: 0;
+}
+.vote-rows[data-many='true'] .vote-count-n {
+  font-size: var(--font-size-lg);
+}
+.vote-rows[data-many='true'] .vote-row[data-result] {
+  gap: var(--space-2);
+}
+/* 7 個目からは、板の幅が 40rem 以上なら 2 列に折る（1 列の幅が狭すぎて、開票の行が投票中の行より伸びないように）。
+   広い幅（右に脇を置く 64rem 以上）は板が 40rem に届かないので、板の高さを固定したまま 10 個を収めるため 30rem 以上で折る。作る段階の候補の欄も同じ */
+@container (width >= 40rem) {
   .vote-rows[data-many='true'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 2 列に折った幅（画面は 40rem 以上・広い幅）の割合の字は 1 段下げる（その幅の sm は 14px 以上） */
+@container (width >= 40rem) {
+  .vote-rows[data-many='true'] .vote-pct {
+    font-size: var(--font-size-sm);
+  }
+}
+@media (width >= 64rem) {
+  @container (width >= 30rem) {
+    .vote-rows[data-many='true'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .vote-rows[data-many='true'] .vote-pct {
+      font-size: var(--font-size-sm);
+    }
   }
 }
 .vote-row {
@@ -207,6 +281,7 @@
   background: linear-gradient(170deg, var(--card-sheen) 0%, var(--ivory) 70%, var(--card-shade) 100%);
   color: var(--coal);
   box-shadow: var(--shadow-card);
+  font-size: var(--font-size-base);
   cursor: pointer;
   isolation: isolate;
 }
@@ -217,7 +292,8 @@
   inline-size: 1px;
   block-size: 1px;
 }
-.vote-row:hover {
+/* 押せる行（投票中）だけにホバーの輪を付ける。開票の行は押せないので付けない */
+.vote-row:not([data-result]):hover {
   box-shadow: 0 0 0 2px var(--gold-edge), var(--shadow-card);
 }
 /* フォーカスの輪は、選んだ金の縁と見分けるため、外側に離した破線にする（強制カラーでも残る outline） */
@@ -253,18 +329,22 @@
   transform: rotate(180deg);
 }
 .vote-check {
-  inline-size: 1rem;
-  block-size: 1rem;
+  inline-size: 1em;
+  block-size: 1em;
   vertical-align: -0.15em;
 }
+/* 折り返せる（文字 200% でも板の外へはみ出さない）。字が先に折り返さず、印が字の下へ回る */
 .vote-state {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-1);
+  min-inline-size: 0;
   font-size: var(--font-size-xs);
   font-weight: 700;
   color: var(--coal);
-  white-space: nowrap;
+  text-align: end;
 }
 /* 選んだ（まだ送っていない）: 金の太い縁・塗った印・右に「選んだ」の字 */
 .vote-row[data-on='true'] {
@@ -274,16 +354,32 @@
 .vote-row[data-on='true'] .vote-mark {
   color: var(--coal);
 }
-/* 入れた（送った）: さらに右端に金の封の印（丸にレ点）と「あなたの票」 */
+/* 強制カラー（Windows のハイコントラスト）では影が消える。選んだ行・最多の行には、透明の内枠を置く
+   （透明の枠は強制カラーでだけ色が付く。外の縁と合わせて二重線になる）。通常の見た目は変えない */
+.vote-row[data-on='true']::after,
+.vote-row[data-top='true']::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 2px solid transparent;
+  border-radius: calc(var(--card-radius) - 3px);
+  pointer-events: none;
+}
+/* 入れた（送った）: さらに右端に金の封の印（丸にレ点）と「あなたの票」。印は字の大きさに合わせる（文字を大きくしても字が欠けない） */
 .vote-seal {
   display: grid;
   place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: 2.4em;
+  block-size: 2.4em;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold-deep));
   color: var(--on-gold);
   box-shadow: var(--shadow-chip);
+}
+.vote-seal > .vote-check {
+  inline-size: 1.3em;
+  block-size: 1.3em;
+  vertical-align: baseline;
 }
 
 /* 開票: 同じ札のまま、下辺の帯で割合を示す（字の地は象牙のまま変えない）。数は右に大きく */
@@ -298,9 +394,14 @@
   box-shadow: 0 0 0 3px var(--gold-bright), var(--shadow-card);
 }
 .vote-rowtext {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   min-inline-size: 0;
+}
+.vote-rowtext > .vote-tally-names {
+  flex-basis: 100%;
 }
 .vote-tally-option {
   font-weight: 700;
@@ -328,26 +429,37 @@
   color: var(--coal);
 }
 .vote-tally-names {
-  font-size: var(--font-size-xs);
-  color: var(--coal-soft);
+  font-size: var(--font-size-sm);
+  color: var(--coal);
   overflow-wrap: anywhere;
 }
+/* 票数と割合は同じ行に収める（行の作りは投票中と同じ） */
 .vote-num {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   white-space: nowrap;
 }
+/* 数字は大きく、単位（票）は小さく。ベースラインを揃える */
 .vote-tally-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  line-height: 1;
+}
+.vote-count-n {
   font-family: var(--font-display);
   font-size: var(--font-size-xl);
   font-weight: 600;
-  line-height: 1;
+}
+.vote-count-unit {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
 }
 .vote-pct {
-  min-inline-size: 3.2em;
-  font-size: var(--font-size-sm);
-  color: var(--coal-soft);
+  min-inline-size: 2.6em;
+  font-size: var(--font-size-base);
+  color: var(--coal);
   text-align: end;
 }
 /* 割合の帯は飾り（読み上げから外し、数と字を正本にする）。下辺の細い溝に、割合の長さだけ金が伸びる。
@@ -369,50 +481,104 @@
   background: var(--gold-deep);
   /* 強制カラーでも帯の長さが見えるように、色を作者のものに保つ */
   forced-color-adjust: none;
+  /* 開票で 0 から割合まで伸びる（下の @starting-style）。「動きを減らす」設定は共通の部品層が transition を止めるので、最初から最終の長さで出る */
   transition: inline-size 0.6s ease-out;
+}
+@starting-style {
+  .vote-bar-fill {
+    inline-size: 0;
+  }
 }
 .vote-row[data-top='true'] .vote-bar {
   border-color: var(--gold-deep);
 }
 
-/* 板が狭い（文字 200%・320px）: 右の「選んだ／あなたの票」を候補の字の下へ回す。数の列も下へ */
+/* 板が狭い（幅 320px）: 右の「選んだ／あなたの票」を候補の字の下へ回す。票数と割合は同じ行に残し、縦に並べて右端に寄せる */
 @container (width < 20rem) {
   .vote-row {
     grid-template-columns: auto auto minmax(0, 1fr);
   }
+  .vote-row > .vote-state:empty {
+    display: none;
+  }
   .vote-row > .vote-state {
     grid-column: 3;
+    justify-content: flex-start;
+    text-align: start;
   }
+  .vote-row[data-result] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+/* 票数と割合は、狭い板でも同じ行に収める（割合の最小幅だけ詰める） */
+@container (width < 22rem) {
+  .vote-num {
+    gap: var(--space-1);
+  }
+  .vote-pct {
+    min-inline-size: 0;
+  }
+}
+/* 文字 200% などで板がさらに狭い: 票数の列も字の下へ */
+@container (width < 14rem) {
   .vote-row[data-result] {
     grid-template-columns: auto minmax(0, 1fr);
   }
   .vote-row[data-result] > .vote-num {
     grid-column: 2;
+    align-items: flex-start;
   }
 }
 
 /* ── 板の下の操作の帯（高さは段階で変えない） ──────────────── */
+/* 高さは「大きいボタン（3.25rem）＋上の余白＋上の罫」。ボタンが「入れました」の札（同じ高さ）や、ボタンの無い形に替わっても動かない */
 .vote-foot {
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-block-size: 3.5rem;
+  min-block-size: calc(3.25rem + var(--space-3) + 1px);
   padding-block-start: var(--space-3);
   border-block-start: 1px solid var(--line);
 }
-.vote-foot-note {
-  margin: 0;
+.vote-foot-warn {
+  display: block;
   font-size: var(--font-size-sm);
+  color: var(--gold-bright);
+}
+.vote-foot-note {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  margin: 0;
+  /* 2 行に折れても、帯の最小の高さ（大きいボタン）に収める。帯の位置を段階で動かさない */
+  line-height: 1.4;
+  font-size: var(--font-size-base);
   color: var(--ivory-dim);
+}
+/* 狭い板: 案内の下に操作を全幅で置く（案内と操作が折り返しで行き来して、段階の間で高さが変わらないように） */
+@container (width < 30rem) {
+  .vote-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .vote-foot-note {
+    flex: 0 0 auto;
+    font-size: var(--font-size-base);
+  }
+  .vote-foot > .ui-button,
+  .vote-foot > .vote-done {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }
 /* 入れた後は押せないボタンを残さず、「入れました」の札を置く（形でも・字でも示す） */
 .vote-done {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: var(--tap-target);
+  min-block-size: 3.25rem;
   padding-inline: var(--space-4);
   border: 2px solid var(--gold-bright);
   border-radius: var(--radius-full);
@@ -421,24 +587,33 @@
 }
 
 /* ── 始める形 ─────────────────────────────────────────────── */
-/* 始め方の切り替え（下線つきの 2 枚。ネイティブのラジオなので矢印キーで選べる） */
+/* 始め方の切り替え（下線つきの 2 枚。ネイティブのラジオなので矢印キーで選べる）。
+   字は 1 段上げ（--font-size-base）、下線は字に近づける（押せる高さの 44px は枠が持つ）。
+   選んでいない側は線そのものを持たない（透明の線は強制カラーで色が付き、どちらが選ばれたか分からなくなる）。選んだ側は線と丸い印で示す */
 .vote-tabs {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   border-block-end: 1px solid var(--line);
 }
 .vote-tab {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   position: relative;
   min-block-size: var(--tap-target);
-  padding-inline: var(--space-4);
-  border-block-end: 3px solid transparent;
+  padding-inline: var(--space-3);
+  padding-block-end: var(--space-1);
   color: var(--ivory-dim);
+  font-size: var(--font-size-base);
   font-weight: 700;
   cursor: pointer;
+}
+.vote-tab > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1) calc(var(--space-1) + 3px);
 }
 .vote-tab > .vote-native {
   position: absolute;
@@ -448,17 +623,28 @@
 }
 .vote-tab:has(> .vote-native:checked) {
   color: var(--gold-bright);
-  border-block-end-color: var(--gold-bright);
+}
+.vote-tab:has(> .vote-native:checked) > span {
+  padding-block-end: var(--space-1);
+  border-block-end: 3px solid var(--gold-bright);
+}
+/* 丸い印（枠の太さで塗りの形を作る。強制カラーでも枠は残る） */
+.vote-tab:has(> .vote-native:checked) > span::before {
+  content: '';
+  inline-size: 0;
+  block-size: 0;
+  border: 0.22rem solid currentColor;
+  border-radius: 50%;
 }
 .vote-tab:has(> .vote-native:focus-visible) {
   outline: 3px solid var(--gold-bright);
   outline-offset: 2px;
 }
 
-/* ひな形の札（押すとすぐ始まる） */
+/* ひな形の札（押すとすぐ始まる）。候補の並びは**どの幅でも隠さない**（押す前に中身が分かる） */
 .vote-templates {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -470,7 +656,7 @@
   align-content: center;
   inline-size: 100%;
   min-block-size: 4.25rem;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--gold-edge);
   border-radius: var(--radius-md);
   background: var(--ivory-inset);
@@ -498,25 +684,40 @@
   font-weight: 700;
 }
 .vote-tpl-opts {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--ivory-dim);
 }
-/* 狭い幅は 2 列の小さな札にし、候補の字は省く（長い名前は全幅） */
+/* 狭い板は 1 列。札の中に、題と候補の並びを重ねて出す（候補の並びは折り返してもよい。隠さない） */
 @container (width < 30rem) {
   .vote-templates {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
   .vote-tpl {
-    min-block-size: 3.25rem;
-  }
-  .vote-tpl-opts {
-    display: none;
-  }
-  .vote-tpl-li[data-wide='true'] {
-    grid-column: 1 / -1;
+    min-block-size: 3.5rem;
   }
 }
 
+/* 自分で書く。候補の見出しと「候補を足す」を 1 行にし、欄の行は投票中の行と同じ高さ（段階の間で高さを揃える） */
+.vote-own {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.vote-own-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.vote-own-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  min-inline-size: 0;
+}
 .vote-option-rows {
   display: grid;
   gap: var(--space-2);
@@ -524,12 +725,34 @@
   padding: 0;
   list-style: none;
 }
-/* 欄と「消す」を 1 行に。欄は残りの幅をすべて取り、320px でも横に溢れない */
+/* 7 個目からは 2 列に折る（投票中の行と同じ条件。上の `.vote-rows` の注を参照） */
+@container (width >= 40rem) {
+  .vote-option-rows[data-many='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 64rem) {
+  @container (width >= 30rem) {
+    .vote-option-rows[data-many='true'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+/* 欄と「消す」を 1 行に。欄は残りの幅をすべて取り、320px でも横に溢れない。行の高さは投票中の候補の行と同じ */
 .vote-option-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
+  min-block-size: var(--vote-row);
+}
+/* 狭い板（スマホ）の候補の行は 4.25rem。開票の行は票数を縦に並べる（数字と割合）ので、投票中の行の高さを揃えておかないと
+   開票で行ごとに伸びる（候補 10 個で約 160px）。作る段階の候補の欄の行も同じ高さにする */
+@container (width < 30rem) {
+  .vote-row,
+  .vote-option-row {
+    min-block-size: 4.25rem;
+  }
 }
 .vote-problems {
   display: grid;
@@ -540,13 +763,12 @@
 }
 
 /* ── 脇（広い幅は右・狭い幅は板の下）。進み具合・持ち出し・席 ─── */
-/* 板の下に積むとき（狭い幅）の脇は、作る・投票中・開票で中身の量が違う。高さの下限を同じにして、段階の間で全体の高さを動かさない */
+/* 脇。高さの下限は持たない（人工の下限は狭い幅に空白を作る）。作る段階は選び方と見え方を要約の 1 行にたたんで、中身の量を揃える */
 .vote-side {
   display: grid;
   gap: var(--space-4);
   align-content: start;
   min-inline-size: 0;
-  min-block-size: 24rem;
   padding: var(--space-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
@@ -561,12 +783,31 @@
   margin: 0;
   font-size: var(--font-size-base);
 }
-.vote-progress,
-.vote-ballots {
+/* 人数が主役。大きな数字に小さな総数を添える（投票中も開票の後も同じ位置）。読み上げの文は見えない字で別に置く */
+.vote-people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
   margin: 0;
-  font-size: var(--font-size-lg);
   color: var(--gold-bright);
 }
+.vote-people-n {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: 1;
+}
+.vote-people-note {
+  margin-inline-start: var(--space-2);
+  font-size: var(--font-size-base);
+  color: var(--ivory-dim);
+}
+.vote-people-of {
+  font-size: var(--font-size-base);
+  color: var(--ivory-dim);
+}
+
 .vote-all {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -641,7 +882,7 @@
   gap: var(--space-2);
   min-block-size: var(--tap-target);
   padding-inline: var(--space-3);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   cursor: pointer;
 }
 .vote-more > summary > b {
@@ -651,7 +892,7 @@
 .vote-opts {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-2);
 }
 /* 選び方・見え方の群（`legend` は grid の子にならず間を持てないので、`role="group"` の箱と見出しの字で組む） */
 .vote-fieldset--seg {
@@ -672,13 +913,14 @@
 /* 2 つから 1 つを選ぶ切り替え（選んだ側は金の下線と字の色。ラジオは見えなくしても矢印キーで選べる） */
 .vote-seg {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-  gap: var(--space-2);
-  padding: var(--space-1);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   border: 1px solid var(--gold-edge);
   border-radius: var(--radius-md);
+  overflow: hidden;
 }
-/* ラジオ・チェックの 1 行（要素層の label は縦積みなので横に戻す）。押せる大きさを下回らない */
+/* ラジオ・チェックの 1 行（要素層の label は縦積みなので横に戻す）。押せる大きさを下回らない。
+   選んでいない側は線を持たない（強制カラーで、選んだ側の下線だけが残る）。選んだ側は下線と丸い印で示す（字の太さだけに頼らない） */
 .vote-choice {
   position: relative;
   display: flex;
@@ -687,10 +929,27 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap-target);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
+  padding-inline: var(--space-1);
+  padding-block-end: 3px;
+  font-size: var(--font-size-base);
   color: var(--ivory);
+  text-align: center;
+  text-wrap: balance;
   cursor: pointer;
+}
+/* 広い幅の脇は狭い列なので、字は 1 段下げて「いくつでも選ぶ」を 1 行に収める（その幅の sm は 14px 以上） */
+@media (width >= 64rem) {
+  .vote-choice {
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+  /* 脇の「選び方と見え方」は開きっぱなしで、下に選びが並ぶ。要約の右の現在の値は重複なので出さない */
+  .vote-more > summary > b {
+    display: none;
+  }
+}
+.vote-choice + .vote-choice {
+  border-inline-start: 1px solid var(--line-strong);
 }
 .vote-choice > .vote-native {
   position: absolute;
@@ -699,10 +958,21 @@
   block-size: 1px;
 }
 .vote-choice:has(> .vote-native:checked) {
+  padding-block-end: 0;
+  border-block-end: 3px solid var(--gold-bright);
   background: var(--gold-tint);
   color: var(--gold-bright);
   font-weight: 700;
-  box-shadow: inset 0 -3px 0 var(--gold-bright);
+}
+.vote-choice:has(> .vote-native:checked) > span::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0;
+  block-size: 0;
+  margin-inline-end: var(--space-1);
+  border: 0.2rem solid currentColor;
+  border-radius: 50%;
+  vertical-align: middle;
 }
 .vote-choice:has(> .vote-native:focus-visible) {
   outline: 3px solid var(--gold-bright);

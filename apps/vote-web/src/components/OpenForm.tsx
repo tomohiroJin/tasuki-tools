@@ -7,7 +7,7 @@
  * - 送る前に前後の空白を落とす。長さと重複は書いている途中から、空の候補は「始める」を押してから出す。最後はサーバーの返事（エラーフレームの文言）を画面が出す
  * - 送ってから返事が来るまで（`sending`）と切断中（`canOperate` が偽）は押させない。Enter で送るときも同じ判断を通す
  */
-import { useId, useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useId, useState, type FormEvent, type Ref } from 'react';
 import { MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, VISIBILITIES } from '@tasuki/vote-core';
 import {
   ADD_OPTION,
@@ -18,6 +18,7 @@ import {
   MODE_TEMPLATE,
   OPEN_BUTTON,
   OPEN_HEADING,
+  OPEN_LEAD,
   OPEN_SIDE_HEADING,
   OPEN_SIDE_NOTE,
   OPEN_SIDE_SUMMARY,
@@ -34,6 +35,7 @@ import {
   REPLACE_NOTE,
   STAGE_FORM,
   START_MODE_LEGEND,
+  TEMPLATE_ENTER_NOTE,
   TEMPLATE_FOOT_NOTE,
   TEMPLATE_NOTE,
   TEMPLATE_OPTIONS_SEPARATOR,
@@ -90,14 +92,31 @@ function problemText(problem: DraftProblem): string {
   }
 }
 
+/** 板の下に脇を積む狭い幅（64rem 未満）か。`matchMedia` を持たない環境は広い幅として扱う */
+const NARROW_QUERY = '(width < 64rem)';
+function isNarrow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
+}
+
 export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: Props) {
   const [draft, setDraft] = useState<Draft>(INITIAL_DRAFT);
   /** 「始める」（または、ひな形）を一度押した（空の候補の問題も出す） */
   const [tried, setTried] = useState(false);
   const [mode, setMode] = useState<'template' | 'own'>('template');
-  // 脇は板の下（狭い幅）でも右（広い幅）でも最初は開いておく。要約の 1 行（「1 つ選ぶ・匿名」）は、たたんだときにも残る
-  const [sideOpen, setSideOpen] = useState(true);
+  // 脇の「選び方と見え方」は、広い幅（右の脇）では開き、狭い幅（板の下）では要約の 1 行（「1 つ選ぶ・匿名」）にたたむ。
+  // 狭い幅で脇まで開くと、作る段階だけ板の下が長くなり、段階の間で全体の高さが跳ねる
+  const [sideOpen, setSideOpen] = useState(() => !isNarrow());
+  // ひな形で始めるまま問いの欄で Enter を押した（Enter では始まらないので、案内を出す）
+  const [enterNote, setEnterNote] = useState(false);
   const id = useId();
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(NARROW_QUERY);
+    // 幅の段（64rem）をまたいだら、その段の既定（広い幅は開く・狭い幅はたたむ）に合わせる（右の脇に要約だけが残らないように）
+    const onChange = (): void => setSideOpen(!query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
   const problems = draftProblems(draft);
   // ひな形で始めるときは候補を見ない（ひな形の候補は検証済み）。問いの長さだけを見る
   const relevant = mode === 'template' ? problems.filter((p) => p.kind === 'question-long') : problems;
@@ -110,7 +129,11 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
-    if (disabled || mode !== 'own') return;
+    if (disabled) return;
+    if (mode !== 'own') {
+      setEnterNote(true);
+      return;
+    }
     setTried(true);
     if (problems.length > 0) return;
     onOpen(openInputOf(draft));
@@ -128,141 +151,158 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
     <form className="vote-stage vote-open" data-stage="form" aria-labelledby={`${id}-heading`} onSubmit={submit} noValidate>
       <div className="vote-board">
         <div className="vote-head">
-          <p className="vote-stagebar">
+          {/* 段階の札・見出し・短い説明を 1 行にまとめる（見出しは区画の名前。大きな見出しにして「問い」の欄と役割が重ならないようにする） */}
+          <div className="vote-stagebar">
             <span className="vote-pill" data-live="false">
               {STAGE_FORM}
             </span>
-            {onCancel !== undefined && <span>{REPLACE_NOTE}</span>}
-          </p>
-          <h2 id={`${id}-heading`} ref={headingRef} tabIndex={-1} className="vote-question">
-            {OPEN_HEADING}
-          </h2>
+            <h2 id={`${id}-heading`} ref={headingRef} tabIndex={-1} className="vote-stagetitle">
+              {OPEN_HEADING}
+            </h2>
+            {onCancel === undefined && <span className="vote-lead">{OPEN_LEAD}</span>}
+            {/* 開票の後に開いたときだけ、結果へ戻る口を段階の行の右端に置く（下の操作の帯を、作る・投票中・開票で同じ高さに保つ） */}
+            {onCancel !== undefined && (
+              <button type="button" className="ui-button ui-button--quiet ui-button--sm vote-back" onClick={onCancel}>
+                {BACK_TO_RESULT}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="vote-board-body">
-          <div className="vote-qfield">
-            <div className="vote-qlabel">
-              <label htmlFor={`${id}-question`}>{QUESTION_LABEL}</label>
-              <span>{QUESTION_OPTIONAL}</span>
+          <div className="vote-form-main">
+            <div className="vote-qfield">
+              <div className="vote-qlabel">
+                <label htmlFor={`${id}-question`}>{QUESTION_LABEL}</label>
+                <span>{QUESTION_OPTIONAL}</span>
+              </div>
+              <input
+                id={`${id}-question`}
+                className="ui-input"
+                type="text"
+                value={draft.question}
+                placeholder={QUESTION_PLACEHOLDER}
+                aria-describedby={`${id}-question-hint`}
+                aria-invalid={questionInvalid || undefined}
+                onChange={(e) => setDraft({ ...draft, question: e.target.value })}
+              />
+              <p id={`${id}-question-hint`} className="vote-hint">
+                {QUESTION_HINT}
+              </p>
             </div>
-            <input
-              id={`${id}-question`}
-              className="ui-input"
-              type="text"
-              value={draft.question}
-              placeholder={QUESTION_PLACEHOLDER}
-              aria-describedby={`${id}-question-hint`}
-              aria-invalid={questionInvalid || undefined}
-              onChange={(e) => setDraft({ ...draft, question: e.target.value })}
-            />
-            <p id={`${id}-question-hint`} className="vote-hint">
-              {QUESTION_HINT}
-            </p>
+
+            <fieldset className="vote-fieldset vote-tabs">
+              <legend className="ui-visually-hidden">{START_MODE_LEGEND}</legend>
+              {(['template', 'own'] as const).map((value) => (
+                <label key={value} className="vote-tab">
+                  <input
+                    className="vote-native"
+                    type="radio"
+                    name={`${id}-mode`}
+                    checked={mode === value}
+                    onChange={() => {
+                      setMode(value);
+                      setEnterNote(false);
+                    }}
+                  />
+                  <span>{value === 'template' ? MODE_TEMPLATE : MODE_OWN}</span>
+                </label>
+              ))}
+            </fieldset>
+
+            {mode === 'template' ? (
+              <div className="ui-stack ui-stack--tight">
+                <p className="vote-hint">{TEMPLATE_NOTE}</p>
+                <ul className="vote-templates" role="group" aria-label={TEMPLATES_LABEL}>
+                  {TEMPLATES.map((template) => (
+                    <li key={template.id} className="vote-tpl-li" data-wide={template.title.length >= 8 ? 'true' : 'false'}>
+                      <button
+                        type="button"
+                        className="vote-tpl"
+                        disabled={disabled}
+                        aria-labelledby={`${id}-${template.id}-title`}
+                        aria-describedby={`${id}-${template.id}-opts`}
+                        onClick={() => startWith(template)}
+                      >
+                        <span id={`${id}-${template.id}-title`} className="vote-tpl-title">
+                          {template.thumbs && <Thumb down={false} />}
+                          {template.title}
+                        </span>
+                        {/* 候補の並びは、どの幅でも隠さない（押すとすぐ始まるので、押す前に中身が分かるように） */}
+                        <span id={`${id}-${template.id}-opts`} className="vote-tpl-opts">
+                          {template.options.join(TEMPLATE_OPTIONS_SEPARATOR)}
+                          {template.note !== undefined && `（${template.note}）`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div role="group" aria-labelledby={`${id}-options-legend`} className="vote-own">
+                <div className="vote-own-head">
+                  <p className="vote-own-title">
+                    <span id={`${id}-options-legend`} className="vote-legend">
+                      {OPTIONS_LEGEND}
+                    </span>
+                    <span className="vote-hint">{OPTIONS_HINT}</span>
+                  </p>
+                  <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => setDraft(addOption(draft))}>
+                    {ADD_OPTION}
+                  </button>
+                </div>
+                <ol className="vote-option-rows" data-many={draft.options.length > 6 ? 'true' : 'false'}>
+                  {draft.options.map((option, index) => (
+                    // 欄は並びの位置で持つ（消すと後ろが詰まる。中身で鍵にすると同じ字の欄が重なる）
+                    <li key={index} className="vote-option-row">
+                      <input
+                        className="ui-input"
+                        type="text"
+                        aria-label={optionLabel(index + 1)}
+                        aria-invalid={invalidOptions.has(index) || undefined}
+                        placeholder={OPTION_PLACEHOLDERS[index] ?? ''}
+                        value={option}
+                        onChange={(e) => setDraft(setOption(draft, index, e.target.value))}
+                      />
+                      <button
+                        type="button"
+                        className="ui-button ui-button--quiet"
+                        aria-label={removeOptionLabel(index + 1)}
+                        disabled={!canRemoveOption(draft)}
+                        onClick={() => setDraft(removeOption(draft, index))}
+                      >
+                        {REMOVE_OPTION}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
+            {/* 理由は alert で読み上げる（目でしか分からないと、読み上げでは「始める」が何もしないように聞こえる。#573 のレビュー） */}
+            {shown.length > 0 && (
+              <div role="alert">
+                <ul className="vote-problems" aria-label={PROBLEMS_LABEL}>
+                  {shown.map((problem) => (
+                    <li key={`${problem.kind}:${'index' in problem ? problem.index : ''}`} className="ui-note ui-note--error">
+                      {problemText(problem)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
-          <fieldset className="vote-fieldset vote-tabs">
-            <legend className="ui-visually-hidden">{START_MODE_LEGEND}</legend>
-            {(['template', 'own'] as const).map((value) => (
-              <label key={value} className="vote-tab">
-                <input className="vote-native" type="radio" name={`${id}-mode`} checked={mode === value} onChange={() => setMode(value)} />
-                <span>{value === 'template' ? MODE_TEMPLATE : MODE_OWN}</span>
-              </label>
-            ))}
-          </fieldset>
-
-          {mode === 'template' ? (
-            <div className="ui-stack ui-stack--tight">
-              <p className="vote-hint">{TEMPLATE_NOTE}</p>
-              <ul className="vote-templates" role="group" aria-label={TEMPLATES_LABEL}>
-                {TEMPLATES.map((template) => (
-                  <li key={template.id} className="vote-tpl-li" data-wide={template.title.length >= 8 ? 'true' : 'false'}>
-                    <button
-                      type="button"
-                      className="vote-tpl"
-                      disabled={disabled}
-                      aria-labelledby={`${id}-${template.id}-title`}
-                      aria-describedby={`${id}-${template.id}-opts`}
-                      onClick={() => startWith(template)}
-                    >
-                      <span id={`${id}-${template.id}-title`} className="vote-tpl-title">
-                        {template.thumbs && <Thumb down={false} />}
-                        {template.title}
-                      </span>
-                      <span id={`${id}-${template.id}-opts`} className="vote-tpl-opts">
-                        {template.options.join(TEMPLATE_OPTIONS_SEPARATOR)}
-                        {template.note !== undefined && `（${template.note}）`}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <div role="group" aria-labelledby={`${id}-options-legend`} className="ui-stack ui-stack--tight">
-              <span id={`${id}-options-legend`} className="vote-legend">
-                {OPTIONS_LEGEND}
-              </span>
-              <p className="vote-hint">{OPTIONS_HINT}</p>
-              <ol className="vote-option-rows">
-                {draft.options.map((option, index) => (
-                  // 欄は並びの位置で持つ（消すと後ろが詰まる。中身で鍵にすると同じ字の欄が重なる）
-                  <li key={index} className="vote-option-row">
-                    <input
-                      className="ui-input"
-                      type="text"
-                      aria-label={optionLabel(index + 1)}
-                      aria-invalid={invalidOptions.has(index) || undefined}
-                      placeholder={OPTION_PLACEHOLDERS[index] ?? ''}
-                      value={option}
-                      onChange={(e) => setDraft(setOption(draft, index, e.target.value))}
-                    />
-                    <button
-                      type="button"
-                      className="ui-button ui-button--quiet"
-                      aria-label={removeOptionLabel(index + 1)}
-                      disabled={!canRemoveOption(draft)}
-                      onClick={() => setDraft(removeOption(draft, index))}
-                    >
-                      {REMOVE_OPTION}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <div>
-                <button type="button" className="ui-button ui-button--secondary" disabled={!canAddOption(draft)} onClick={() => setDraft(addOption(draft))}>
-                  {ADD_OPTION}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* 理由は alert で読み上げる（目でしか分からないと、読み上げでは「始める」が何もしないように聞こえる。#573 のレビュー） */}
-          {shown.length > 0 && (
-            <div role="alert">
-              <ul className="vote-problems" aria-label={PROBLEMS_LABEL}>
-                {shown.map((problem) => (
-                  <li key={`${problem.kind}:${'index' in problem ? problem.index : ''}`} className="ui-note ui-note--error">
-                    {problemText(problem)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           <div className="vote-foot">
-            <p className="vote-foot-note">{mode === 'own' ? OWN_NOTE : TEMPLATE_FOOT_NOTE}</p>
-            <div className="ui-actions">
-              {onCancel !== undefined && (
-                <button type="button" className="ui-button ui-button--quiet" onClick={onCancel}>
-                  {BACK_TO_RESULT}
-                </button>
-              )}
-              {mode === 'own' && (
-                <button type="submit" className="ui-button ui-button--lg" disabled={disabled}>
-                  {OPEN_BUTTON}
-                </button>
-              )}
-            </div>
+            <p role="status" className="vote-foot-note">
+              {mode === 'own' ? OWN_NOTE : enterNote ? TEMPLATE_ENTER_NOTE : TEMPLATE_FOOT_NOTE}
+              {onCancel !== undefined && <span className="vote-foot-warn">{REPLACE_NOTE}</span>}
+            </p>
+            {mode === 'own' && (
+              <button type="submit" className="ui-button ui-button--lg" disabled={disabled}>
+                {OPEN_BUTTON}
+              </button>
+            )}
           </div>
         </div>
       </div>

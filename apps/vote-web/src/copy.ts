@@ -6,7 +6,7 @@
  * **「締」「肢」「立」は base 層に無い**（「文」は 2026-12-08 に足した。言葉はそのまま）。 締め切る → 開票する、選択肢 → 候補、問いを立てる → 問いを出す、と書く。
  * 足す・変えるときは `outsideBase` で実測してから使う。
  */
-import { MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
+import { MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
 
 export const PAGE_HEADING = '投票';
 
@@ -26,18 +26,23 @@ export const LIST_SEPARATOR = '、';
 // ---- 始める形（設計 §4.1） ----
 // ---- 始める形（設計 §4.1・#765 の補遺） ----
 export const OPEN_HEADING = '問いを出す';
+/** 作る段階の見出しの横に添える短い説明（段階の札・見出し・説明を 1 行にまとめる） */
+export const OPEN_LEAD = '問いを書いて、ひな形か候補を選びます';
 export const QUESTION_LABEL = '問い';
 export const QUESTION_OPTIONAL = '（書かなくても始められます）';
 export const QUESTION_PLACEHOLDER = '例: 次に取り組むのはどれ？';
-export const QUESTION_HINT = `${MAX_QUESTION_LENGTH} 字まで。空のままでも、ひな形を押せばすぐ始まります`;
+export const QUESTION_HINT = `${MAX_QUESTION_LENGTH} 字まで`;
 export const START_MODE_LEGEND = '始め方';
 export const MODE_TEMPLATE = 'ひな形で始める';
 export const MODE_OWN = '自分で書く';
 export const TEMPLATE_NOTE = '押すと、その候補で投票が始まります';
-export const OWN_NOTE = '候補を書いて「始める」を押してください';
+export const OWN_NOTE = '「始める」で投票が始まります';
 export const TEMPLATE_FOOT_NOTE = '候補を自分で書くときは、「自分で書く」を選びます';
+/** ひな形で始めるまま、問いの欄で Enter を押したとき（Enter では始まらないので、一言で伝える） */
+export const TEMPLATE_ENTER_NOTE = 'ひな形のボタンを押すと始まります。候補を自分で書くときは、「自分で書く」を選びます';
 export const OPTIONS_LEGEND = '候補';
-export const OPTIONS_HINT = `${MIN_OPTIONS}〜${MAX_OPTIONS} 個・それぞれ 1〜${MAX_OPTION_LENGTH} 字。並べた順に出ます`;
+/** 候補の見出しの横に 1 行で出す（字数の上限は、超えたときの理由で示す） */
+export const OPTIONS_HINT = `${MIN_OPTIONS}〜${MAX_OPTIONS} 個`;
 export const optionLabel = (n: number): string => `候補 ${n}`;
 /** 候補の欄の例（1〜3 番目だけ。以降は空） */
 export const OPTION_PLACEHOLDERS: readonly string[] = ['例: そば', '例: カレー', '例: パン'];
@@ -62,7 +67,7 @@ export const OPEN_BUTTON = '始める';
 export const OPEN_SIDE_HEADING = '始める前に決めること';
 export const OPEN_SIDE_SUMMARY = '選び方と見え方';
 export const kindVisibilitySummary = (kind: string, visibility: string): string => `${kind}・${visibility}`;
-export const OPEN_SIDE_NOTE = 'ひな形を押すと、ここで決めた形で始まります。始めた後は変えられません';
+export const OPEN_SIDE_NOTE = 'ここで決めた形で始まります。始めた後は変えられません';
 /** 開票後に「新しく始める」で開いた始める形から、結果の画面へ戻る（何も送らない） */
 export const BACK_TO_RESULT = '結果に戻る';
 /** 開票後に始める形を開いたときの添え書き（設計 §4.1: 開票した投票は新しい投票に替わる） */
@@ -104,7 +109,9 @@ export const startedByText = (name: string): string => `${name}さんが始め�
 export const templateHeading = (title: string): string => `${title}の投票`;
 export const startedByHeading = (name: string): string => `${name}さんの投票`;
 export const NO_QUESTION_TAG = '問いなし';
+/** 候補の群の名前（読み上げ）。見える見出しは下の短い字（どの幅でも 1 行に収め、投票中と開票で最初の行の位置を揃える） */
 export const BALLOT_LEGEND = { single: '1 つ選んで「入れる」を押してください', multiple: '入れる候補をすべて選んで「入れる」を押してください' } as const;
+export const BALLOT_LEGEND_SHORT = { single: '1 つ選びます', multiple: 'いくつでも選べます' } as const;
 export const CAST_BUTTON = '入れる';
 export const RECAST_BUTTON = '入れ直す';
 /** 候補の行の状態の字（色だけに頼らない）。選んだ（まだ送っていない）・送った */
@@ -113,7 +120,7 @@ export const ROW_CAST = 'あなたの票';
 export const DONE_BADGE = '入れました';
 export const HINT_PICK = '候補を押して選びます';
 export const HINT_READY = '「入れる」でみんなの票に入ります';
-export const HINT_CAST = '開票までは、選び直して入れ直せます';
+export const HINT_CAST = '開票まで、選び直せます';
 export const HINT_NOT_SENT = 'まだ送っていません';
 export const progressText = (total: number, voted: number): string => `${total} 人中 ${voted} 人が入れました`;
 export const remainingText = (n: number): string => `あと ${n} 人`;
@@ -128,7 +135,11 @@ export const CLOSE_POLL_NOTE = '開票はだれでも押せます。開票する
 
 // ---- 開票後（設計 §4.4・§4.5） ----
 export const RESULT_LABEL = '開票の結果';
-export const countText = (count: number): string => `${count} 票`;
+/** 票数の単位（数字より小さく出す） */
+export const COUNT_UNIT = '票';
+export const countText = (count: number): string => `${count} ${COUNT_UNIT}`;
+/** 脇の大きな人数の字（「1」の後ろに続く「/ 2 人」）。読み上げは `progressText`・`ballotsText` を見えない字で別に置く */
+export const headcountOf = (total: number): string => `/ ${total} 人`;
 export const TOP_MARK = '最多';
 /** 記名の結果の、候補ごとの入れた人（名前は `LIST_SEPARATOR` でつないで渡す） */
 export const namesText = (names: string): string => `入れた人: ${names}`;

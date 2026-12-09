@@ -15,6 +15,7 @@ import type { PollView } from '@tasuki/vote-core';
 import {
   ALL_VOTED,
   BALLOT_LEGEND,
+  BALLOT_LEGEND_SHORT,
   CAST_BUTTON,
   CLOSE_POLL_BUTTON,
   CLOSE_POLL_NOTE,
@@ -31,7 +32,7 @@ import {
   remainingText,
 } from '../copy';
 import { allVoted, castStatus, rowState } from '../vote-view';
-import { Meter, OptionText, PollHead, indexLetter } from './board-parts';
+import { Headcount, Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { CheckMark, SelectMark, Seal } from './marks';
 import { VoterList } from './VoterList';
 
@@ -76,10 +77,11 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
             onCast([...selected]);
           }}
         >
-          {/* legend は grid の子にならず下の間を持てない（隣り合う箱の間 8px 以上の検査）。`role="group"` の箱と見出しの字で組む（読み上げの群の名前は同じ） */}
-          <div role="group" aria-labelledby={`${id}-legend`} className="vote-pick">
-            <span id={`${id}-legend`} className="vote-legend">
-              {BALLOT_LEGEND[kind]}
+          {/* legend は grid の子にならず下の間を持てない（隣り合う箱の間 8px 以上の検査）。`role="group"` の箱と見出しの字で組む。
+              読み上げの群の名前は案内の全文（aria-label）、見える見出しは短い字（飾り。どの幅でも 1 行） */}
+          <div role="group" aria-label={BALLOT_LEGEND[kind]} className="vote-pick">
+            <span className="vote-legend" aria-hidden="true">
+              {BALLOT_LEGEND_SHORT[kind]}
             </span>
             <div className="vote-rows" data-many={poll.options.length > 6 ? 'true' : 'false'}>
               {poll.options.map((option, index) => {
@@ -133,9 +135,15 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
 
       <aside className="vote-side" aria-labelledby={`${id}-side`}>
         <h2 id={`${id}-side`}>{SIDE_VOTED_HEADING}</h2>
-        <p className="vote-progress">{progressText(poll.voterCount, poll.votedCount)}</p>
+        <Headcount
+          voted={poll.votedCount}
+          total={poll.voterCount}
+          sentence={progressText(poll.voterCount, poll.votedCount)}
+          sentenceClass="vote-progress"
+          note={allVoted(poll) ? undefined : remainingText(poll.voterCount - poll.votedCount)}
+        />
         <Meter total={poll.voterCount} voted={poll.votedCount} />
-        {allVoted(poll) ? <p className="vote-all">{ALL_VOTED}</p> : <p className="vote-hint">{remainingText(poll.voterCount - poll.votedCount)}</p>}
+        {allVoted(poll) && <p className="vote-all">{ALL_VOTED}</p>}
         <div className="ui-stack ui-stack--tight">
           <button type="button" className="ui-button ui-button--secondary" disabled={disabled} onClick={onClose}>
             {CLOSE_POLL_BUTTON}

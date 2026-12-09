@@ -4,7 +4,7 @@
  */
 import type { CSSProperties, Ref } from 'react';
 import type { PollView } from '@tasuki/vote-core';
-import { KIND_LABEL, NO_QUESTION_TAG, STAGE_CLOSED, STAGE_OPEN, VISIBILITY_LABEL, startedByText } from '../copy';
+import { KIND_LABEL, NO_QUESTION_TAG, STAGE_CLOSED, STAGE_OPEN, VISIBILITY_LABEL, headcountOf, startedByText } from '../copy';
 import { pollHeading } from '../vote-view';
 import { templateOf } from '../templates';
 import { Thumb } from './marks';
@@ -19,8 +19,11 @@ export function PollHead({ poll, live, headingId, headingRef }: { poll: PollView
           {live ? STAGE_OPEN : STAGE_CLOSED}
         </span>
         <span>{startedByText(poll.openedByName)}</span>
-        <span className="vote-tag">{KIND_LABEL[poll.multiple ? 'multiple' : 'single']}</span>
-        <span className="vote-tag">{VISIBILITY_LABEL[poll.visibility]}</span>
+        {/* 型と見え方の札は、狭い幅では次の行にまとめる（段階の札の字の長さで、札の行の数が変わらないように） */}
+        <span className="vote-tags">
+          <span className="vote-tag">{KIND_LABEL[poll.multiple ? 'multiple' : 'single']}</span>
+          <span className="vote-tag">{VISIBILITY_LABEL[poll.visibility]}</span>
+        </span>
       </p>
       <div className="vote-title">
         <h2 id={headingId} ref={headingRef} tabIndex={-1} className="vote-question" data-empty={questionless ? 'true' : 'false'}>
@@ -39,6 +42,26 @@ export function OptionText({ poll, index }: { poll: Pick<PollView, 'options'>; i
     <>
       {template?.thumbs === true && <Thumb down={index === 1} />}
       {poll.options[index]}
+    </>
+  );
+}
+
+/**
+ * 脇の人数。**人数を主役**（大きな数字）にし、総数は小さく添える（投票中も開票の後も同じ位置・同じ形）。
+ * 読み上げは文（`sentence`。例「2 人中 1 人が入れました」）を見えない字で別に置き、見える側は飾りにする（数が二重に読まれない）。
+ * 名前は出さない（匿名の約束。在席の並びは `VoterList` が別に持つ）。
+ */
+export function Headcount({ voted, total, sentence, sentenceClass, note }: { voted: number; total: number; sentence: string; sentenceClass: string; note?: string | undefined }) {
+  return (
+    <>
+      <p className={`ui-visually-hidden ${sentenceClass}`}>{sentence}</p>
+      {/* 補助の一言（例「あと 1 人」）は人数と同じ行に添える（脇の高さを段階で揃える）。読み上げは見えない字で別に置く */}
+      {note !== undefined && <p className="ui-visually-hidden">{note}</p>}
+      <p className="vote-people" aria-hidden="true">
+        <b className="vote-people-n">{voted}</b>
+        <span className="vote-people-of">{headcountOf(total)}</span>
+        {note !== undefined && <span className="vote-people-note">{note}</span>}
+      </p>
     </>
   );
 }

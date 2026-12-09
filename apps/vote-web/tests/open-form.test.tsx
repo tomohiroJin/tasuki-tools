@@ -13,12 +13,16 @@ import {
   MODE_OWN,
   MODE_TEMPLATE,
   OPEN_BUTTON,
+  OPEN_HEADING,
+  OPEN_LEAD,
   OPTIONS_LEGEND,
   QUESTION_HINT,
   QUESTION_LABEL,
   QUESTION_OPTIONAL,
   QUESTION_PLACEHOLDER,
   TEMPLATES_LABEL,
+  TEMPLATE_ENTER_NOTE,
+  TEMPLATE_FOOT_NOTE,
   VISIBILITY_LABEL,
   VISIBILITY_LEGEND,
   optionLabel,
@@ -227,5 +231,67 @@ describe('始める形（自分で書く）', () => {
     expect(screen.getByLabelText(optionLabel(1))).not.toHaveAttribute('aria-invalid');
     expect(screen.getByLabelText(optionLabel(2))).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText(QUESTION_LABEL)).not.toHaveAttribute('aria-invalid');
+  });
+});
+
+describe('始める形（高さと見せ方の直し・#765 のレビュー）', () => {
+  it('Given 最初 / When 段階の見出しを見る / Then 段階の札・見出し・短い説明が 1 行（同じ箱）にあり、見出しは h2 の 1 つだけ', () => {
+    const { container } = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} />);
+    const bar = container.querySelector('.vote-head .vote-stagebar');
+    expect(bar).not.toBeNull();
+    expect(within(bar as HTMLElement).getByRole('heading', { level: 2, name: OPEN_HEADING })).toBeInTheDocument();
+    expect(bar).toHaveTextContent(OPEN_LEAD);
+    expect(container.querySelector('.vote-head')?.querySelectorAll('h2')).toHaveLength(1);
+  });
+
+  it('Given 結果から作り直す（結果に戻る口がある） / When 段階の見出しを見る / Then 短い説明は出さない（戻る口と置き換えの注意で 1 行を使う。広い幅で段階の見出しが 2 行に折れない）', () => {
+    const { container } = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} onCancel={vi.fn()} />);
+    const bar = container.querySelector('.vote-head .vote-stagebar');
+    expect(bar).not.toHaveTextContent(OPEN_LEAD);
+    expect(container.querySelector('.vote-lead')).toBeNull();
+    expect(within(bar as HTMLElement).getByRole('button', { name: '結果に戻る' })).toBeInTheDocument();
+  });
+
+  it('Given ひな形の札 / When 候補の並びを見る / Then 7 枚すべての札の中に候補の並びが出ている（隠さない）', () => {
+    const { container } = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} />);
+    const opts = [...container.querySelectorAll('.vote-tpl-opts')];
+    expect(opts).toHaveLength(TEMPLATES.length);
+    for (const [i, el] of opts.entries()) expect(el.textContent ?? '').toContain(TEMPLATES[i]!.options[0]!);
+  });
+
+  it('Given ひな形で始めるまま / When 問いの欄で Enter を押す / Then 何も送らず、ひな形のボタンを押すと始まると一言で案内する（読み上げの status）', () => {
+    const { onOpen } = renderForm();
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(TEMPLATE_FOOT_NOTE);
+    fireEvent.submit(screen.getByLabelText(QUESTION_LABEL).closest('form')!);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent(TEMPLATE_ENTER_NOTE);
+    // 始め方を替えたら、案内は元へ戻る
+    own();
+    fireEvent.click(screen.getByRole('radio', { name: MODE_TEMPLATE }));
+    expect(screen.getByRole('status')).toHaveTextContent(TEMPLATE_FOOT_NOTE);
+  });
+
+  it('Given 自分で書く / When 見る / Then 「候補を足す」は候補の見出しと同じ行（欄の下でなく上）にあり、7 個目からは 2 列の印（data-many）が付く', () => {
+    const { container } = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} />);
+    own();
+    const head = container.querySelector('.vote-own-head')!;
+    expect(within(head as HTMLElement).getByRole('button', { name: ADD_OPTION })).toBeInTheDocument();
+    expect(container.querySelector('.vote-option-rows')).toHaveAttribute('data-many', 'false');
+    for (let i = 2; i < 7; i += 1) fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
+    expect(container.querySelector('.vote-option-rows')).toHaveAttribute('data-many', 'true');
+  });
+
+  it('Given 狭い幅（64rem 未満） / When 開く / Then 選び方と見え方は要約の 1 行にたたんである。広い幅は開いてある', () => {
+    const narrow = (matches: boolean) =>
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    narrow(true);
+    const first = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} />);
+    expect(first.container.querySelector('details.vote-more')).not.toHaveAttribute('open');
+    first.unmount();
+    narrow(false);
+    const second = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} />);
+    expect(second.container.querySelector('details.vote-more')).toHaveAttribute('open');
+    vi.unstubAllGlobals();
   });
 });

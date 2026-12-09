@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resultMarkdown, type PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { ResultPanel } from '../src/components/ResultPanel';
-import { MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, namesText } from '../src/copy';
+import { COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText } from '../src/copy';
 import { closedPoll, namedClosedPoll } from './support/vote-states';
 
 afterEach(() => {
@@ -97,5 +97,33 @@ describe('開票後の画面（自分の票の印・#765）', () => {
     expect(items[0]).not.toHaveTextContent(ROW_CAST);
     expect(items[1]).toHaveTextContent(ROW_CAST);
     expect(items[2]).not.toHaveTextContent(ROW_CAST);
+  });
+});
+
+describe('開票後の画面（高さと階層の直し・#765 のレビュー）', () => {
+  it('Given 結果 / When 候補の並びの見出しを見る / Then 投票中の群の見出しと同じ形の見える字で、行の並びの名前になる（開票で最初の行が上へずれない）', () => {
+    const { container } = render(<ResultPanel poll={closedPoll()} you="p1" onNew={vi.fn()} />);
+    const legend = container.querySelector('.vote-pick > .vote-legend');
+    expect(legend).toHaveTextContent(RESULT_LABEL);
+    expect(legend).not.toHaveClass('ui-visually-hidden');
+    expect(screen.getByRole('list', { name: RESULT_LABEL })).toHaveAttribute('aria-labelledby', legend?.id);
+  });
+
+  it('Given 結果 / When 票数を見る / Then 数字と単位（票）を別の字にし、字は「N 票」のまま読める', () => {
+    renderPanel(closedPoll());
+    const first = rows()[0]!;
+    expect(first.querySelector('.vote-count-n')).toHaveTextContent('1');
+    expect(first.querySelector('.vote-count-unit')).toHaveTextContent(COUNT_UNIT);
+    expect(first.querySelector('.vote-tally-count')?.textContent).toBe(countText(1));
+  });
+
+  it('Given 結果 / When 脇の人数を見る / Then 人数を大きな数字で出し、総数を小さく添える（読み上げの文は見えない字で別に置き、名前は出さない）', () => {
+    const { container } = render(<ResultPanel poll={closedPoll()} you="p1" onNew={vi.fn()} />);
+    const poll = closedPoll();
+    expect(container.querySelector('.vote-people-n')).toHaveTextContent(String(poll.votedCount));
+    expect(container.querySelector('.vote-people-of')).toHaveTextContent(headcountOf(poll.voterCount));
+    expect(container.querySelector('.vote-people')).toHaveAttribute('aria-hidden', 'true');
+    const sentence = screen.getByText(ballotsText(2));
+    expect(sentence).toHaveClass('ui-visually-hidden');
   });
 });

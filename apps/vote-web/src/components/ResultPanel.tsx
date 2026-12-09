@@ -12,6 +12,7 @@ import type { PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import {
   ALL_VOTED_CLOSED,
+  COUNT_UNIT,
   LIST_SEPARATOR,
   NEW_POLL_BUTTON,
   RESULT_LABEL,
@@ -25,7 +26,7 @@ import {
   shareNote,
 } from '../copy';
 import { sharePercent, topIndexes } from '../vote-view';
-import { Meter, OptionText, PollHead, indexLetter } from './board-parts';
+import { Headcount, Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { ResultExport } from './ResultExport';
 
 interface Props {
@@ -52,40 +53,49 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
         <PollHead poll={poll} live={false} headingId={`${id}-question`} headingRef={headingRef} />
 
         <div className="vote-board-body">
-          <ol className="vote-rows vote-tallies" data-many={poll.options.length > 6 ? 'true' : 'false'} aria-label={RESULT_LABEL}>
-            {poll.options.map((option, index) => {
-              const tally = result.tallies[index] ?? { count: 0 };
-              const isTop = top.has(index);
-              const mine = poll.yourChoices?.includes(index) === true;
-              const share = sharePercent(tally.count, result.ballots);
-              return (
-                <li key={option} className="vote-row vote-tally" data-result="true" data-top={isTop ? 'true' : 'false'}>
-                  <span className="vote-idx" aria-hidden="true">
-                    {indexLetter(index)}
-                  </span>
-                  <span className="vote-rowtext">
-                    <span className="vote-tally-option">
-                      <OptionText poll={poll} index={index} />
+          {/* 候補の並びの見出し（投票中の群の見出しと同じ位置・同じ形。開票の行が約 1 行ずれないように、見える字で置く） */}
+          <div className="vote-pick">
+            <span id={`${id}-legend`} className="vote-legend">
+              {RESULT_LABEL}
+            </span>
+            <ol className="vote-rows vote-tallies" data-many={poll.options.length > 6 ? 'true' : 'false'} aria-labelledby={`${id}-legend`}>
+              {poll.options.map((option, index) => {
+                const tally = result.tallies[index] ?? { count: 0 };
+                const isTop = top.has(index);
+                const mine = poll.yourChoices?.includes(index) === true;
+                const share = sharePercent(tally.count, result.ballots);
+                return (
+                  <li key={option} className="vote-row vote-tally" data-result="true" data-top={isTop ? 'true' : 'false'}>
+                    <span className="vote-idx" aria-hidden="true">
+                      {indexLetter(index)}
                     </span>
-                    {(isTop || mine) && (
-                      <span className="vote-badges">
-                        {isTop && <span className="vote-badge vote-badge--top">{TOP_MARK}</span>}
-                        {mine && <span className="vote-badge vote-badge--mine">{ROW_CAST}</span>}
+                    <span className="vote-rowtext">
+                      <span className="vote-tally-option">
+                        <OptionText poll={poll} index={index} />
                       </span>
-                    )}
-                    {named && tally.names !== undefined && tally.names.length > 0 && <span className="vote-tally-names">{namesText(tally.names.join(LIST_SEPARATOR))}</span>}
-                  </span>
-                  <span className="vote-num">
-                    <span className="vote-tally-count">{countText(tally.count)}</span>
-                    <span className="vote-pct">{share}%</span>
-                  </span>
-                  <span className="vote-bar" aria-hidden="true" style={{ '--vote-share': `${share}%` } as CSSProperties}>
-                    <span className="vote-bar-fill" />
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+                      {(isTop || mine) && (
+                        <span className="vote-badges">
+                          {isTop && <span className="vote-badge vote-badge--top">{TOP_MARK}</span>}
+                          {mine && <span className="vote-badge vote-badge--mine">{ROW_CAST}</span>}
+                        </span>
+                      )}
+                      {named && tally.names !== undefined && tally.names.length > 0 && <span className="vote-tally-names">{namesText(tally.names.join(LIST_SEPARATOR))}</span>}
+                    </span>
+                    <span className="vote-num">
+                      {/* 数字は大きく、単位は小さく（読み上げは「1 票」のまま） */}
+                      <span className="vote-tally-count">
+                        <span className="vote-count-n">{tally.count}</span> <span className="vote-count-unit">{COUNT_UNIT}</span>
+                      </span>
+                      <span className="vote-pct">{share}%</span>
+                    </span>
+                    <span className="vote-bar" aria-hidden="true" style={{ '--vote-share': `${share}%` } as CSSProperties}>
+                      <span className="vote-bar-fill" />
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
 
           <div className="vote-foot">
             <p className="vote-foot-note">{shareNote(result.ballots)}</p>
@@ -98,7 +108,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
 
       <aside className="vote-side" aria-labelledby={`${id}-side`}>
         <h2 id={`${id}-side`}>{SIDE_VOTED_HEADING}</h2>
-        <p className="vote-ballots">{ballotsText(result.ballots)}</p>
+        <Headcount voted={poll.votedCount} total={poll.voterCount} sentence={ballotsText(result.ballots)} sentenceClass="vote-ballots" />
         <Meter total={poll.voterCount} voted={poll.votedCount} />
         {unvoted <= 0 ? <p className="vote-all">{ALL_VOTED_CLOSED}</p> : <p className="vote-hint">{notVotedText(unvoted)}</p>}
         <ResultExport view={{ you, poll }} takeaway={takeaway} />

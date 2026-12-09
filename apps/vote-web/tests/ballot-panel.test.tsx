@@ -9,6 +9,7 @@ import { BallotPanel } from '../src/components/BallotPanel';
 import {
   ALL_VOTED,
   BALLOT_LEGEND,
+  BALLOT_LEGEND_SHORT,
   CAST_BUTTON,
   CLOSE_POLL_BUTTON,
   KIND_LABEL,
@@ -19,6 +20,7 @@ import {
   VOTERS_LABEL,
   startedByText,
   progressText,
+  headcountOf,
   ROW_CAST,
   ROW_SELECTED,
   DONE_BADGE,
@@ -164,5 +166,30 @@ describe('投票中の画面', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'カレー' }));
     expect(screen.getByRole('button', { name: RECAST_BUTTON })).toBeDisabled();
     expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
+  });
+});
+
+describe('投票中の脇の人数（階層・#765 のレビュー）', () => {
+  it('Given 投票中 / When 脇の人数を見る / Then 入れた人数を大きな数字で、総数を小さく添える（飾り）。読み上げの文は見えない字で別に置く', () => {
+    const { container } = render(<BallotPanel poll={openPoll()} you="p1" canOperate sending={false} onCast={vi.fn()} onClose={vi.fn()} />);
+    expect(container.querySelector('.vote-people-n')).toHaveTextContent('1');
+    expect(container.querySelector('.vote-people-of')).toHaveTextContent(headcountOf(2));
+    expect(container.querySelector('.vote-people')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(progressText(2, 1))).toHaveClass('ui-visually-hidden');
+  });
+
+  it('Given 投票中 / When 候補の群の見出しを見る / Then 見える見出しは短い字（飾り）、読み上げの群の名前は案内の全文。いくつでも選ぶも同じ', () => {
+    const { container } = render(<BallotPanel poll={openPoll()} you="p1" canOperate sending={false} onCast={vi.fn()} onClose={vi.fn()} />);
+    const legend = container.querySelector('.vote-pick > .vote-legend');
+    expect(legend).toHaveTextContent(BALLOT_LEGEND_SHORT.single);
+    expect(legend).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('group', { name: BALLOT_LEGEND.single })).toBeInTheDocument();
+  });
+
+  it('Given いくつでも選ぶ投票 / When 候補の群の見出しを見る / Then 短い字も 1 行に収まる長さ（9 字以内）で、群の名前は全文', () => {
+    const { container } = render(<BallotPanel poll={openPoll({ multiple: true })} you="p1" canOperate sending={false} onCast={vi.fn()} onClose={vi.fn()} />);
+    expect(container.querySelector('.vote-pick > .vote-legend')).toHaveTextContent(BALLOT_LEGEND_SHORT.multiple);
+    expect(screen.getByRole('group', { name: BALLOT_LEGEND.multiple })).toBeInTheDocument();
+    for (const text of Object.values(BALLOT_LEGEND_SHORT)) expect(text.length).toBeLessThanOrEqual(9);
   });
 });
