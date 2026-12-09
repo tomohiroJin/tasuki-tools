@@ -7,11 +7,30 @@ import { patternExpr, patternLabel, type Pattern } from '../../input/patterns';
 
 export interface PatternCardsProps {
   readonly items: readonly Pattern[];
+  /** 一覧の末尾に見せる式の説明（見た目だけ。読み上げは式の欄の側が持つ） */
+  readonly hint?: string;
   readonly onPick: (pattern: Pattern) => void;
 }
 
-export function PatternCards({ items, onPick }: PatternCardsProps) {
-  if (items.length === 0) return <p className="dice-hint ui-note">{SAVED_EMPTY}</p>;
+export function PatternCards({ items, hint, onPick }: PatternCardsProps) {
+  const hintText =
+    hint === undefined ? null : (
+      <li className="dice-hint ui-note dice-rail-hint" aria-hidden="true">
+        {hint}
+      </li>
+    );
+  if (items.length === 0) {
+    return (
+      <>
+        <p className="dice-hint ui-note">{SAVED_EMPTY}</p>
+        {hint !== undefined && (
+          <p className="dice-hint ui-note dice-rail-hint" aria-hidden="true">
+            {hint}
+          </p>
+        )}
+      </>
+    );
+  }
   return (
     <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING}>
       {items.map((pattern) => (
@@ -22,6 +41,7 @@ export function PatternCards({ items, onPick }: PatternCardsProps) {
           </button>
         </li>
       ))}
+      {hintText}
     </ul>
   );
 }

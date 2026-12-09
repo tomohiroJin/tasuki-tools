@@ -64,20 +64,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2);
 }
-/* 欄と「振る」の最小の幅は、字の大きさ（rem）でなく画面の幅（vw）でも頭打ちにする。文字を 200% にしても、欄と「振る」が 1 行に並んだまま
-   （折り返して下の帯が 2 倍近く高くならない。#769 レビュー 9） */
+/* 欄は、打った式（6 文字ぶん。「1D20+5」が全部見える）を下限に、余りを取る。「振る」は余りの取り合いで欄に負ける（欄の伸びが大きい）が、
+   欄と「振る」が 1 行に入らないほど狭い・字が大きいときは「振る」が次の行へ回り、その行いっぱいに広がる
+   （欄が潰れて式が途中までしか見えないのを避ける。#769 レビュー 2 回目 1）。下限は字の大きさ（ch・rem）に追従する */
 .dice-field-row > .ui-input {
-  flex: 1 1 min(8rem, 30vw);
-  min-inline-size: 0;
+  flex: 99 1 calc(6ch + var(--space-3) * 2 + 2px);
+  min-inline-size: calc(6ch + var(--space-3) * 2 + 2px);
+  /* 横の余白を詰める（下限は 内容 6 文字＋余白＋縁。字を 200% にしても欄と「振る」が 1 行に並ぶ） */
+  padding-inline: var(--space-3);
   font-family: var(--font-mono);
   min-block-size: var(--tap-target);
 }
 .dice-field-row > .dice-roll {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   min-inline-size: min(7rem, 30vw);
   margin-inline-start: auto;
+  /* 横の余白を詰める（余白が大きいと「振る」が欄を押しのけて次の行へ落ち、帯が画面の 4 割を覆う） */
+  padding-inline: var(--space-3);
 }
 /* 「伏せて振る」のつまみ（#769）。素のチェックボックスでなく、卓の上の小さな札: 左に箱、右に字。
    本物の入力は札いっぱいに広げて透明にする（押せる範囲は 44px・キーボードと読み上げはそのまま）。
@@ -212,6 +217,10 @@
   min-block-size: min(8rem, 20vh);
   overflow: hidden;
 }
+/* 頭の操作と一覧の間（パターンのタブ）。字を大きくしても場所を取りすぎない */
+.dice-rail-panel[data-tab='patterns'] {
+  gap: var(--space-1);
+}
 .dice-rail-panel-head {
   display: flex;
   justify-content: flex-end;
@@ -228,16 +237,24 @@
   flex: 1 1 auto;
   min-block-size: 0;
   margin: 0;
-  padding: var(--space-2);
+  /* 上下の余白は画面の高さに応じて詰める（`index.css` の `--dice-cards-need` と同じ式。内側の余白は枠の外へはみ出すフォーカスの輪のぶん） */
+  padding: min(var(--space-2), 1vh) var(--space-2);
   list-style: none;
   overflow-y: auto;
   scroll-padding: var(--space-2);
 }
-/* 式の説明（パターンのタブの下。ログのタブには出さない）。一覧が残りの高さを取る */
+/* 式の説明（パターンのタブの一覧の末尾。ログのタブには出さない）。一覧の中なので、中ほどの高さを固定で使わない（文字を大きくしても札を押し出さない。#769 レビュー 2 回目 2） */
 .dice-rail-hint {
-  flex: none;
   padding-inline: var(--space-1);
+  list-style: none;
 }
+/* パターンのタブでは、札 1 枚と頭の操作が丸ごと見える高さを中ほどの下限にする（文字を 200% にしても一覧が潰れない。
+   100% では 8rem の下限のほうが大きいので動かない）。行の下限は `index.css` の `.dice-rail[data-tab='patterns']` と同じ式 */
+.dice-rail-panel[data-tab='patterns'] {
+  min-block-size: max(min(8rem, 20vh), var(--dice-cards-need));
+}
+/* 札は盤より目立たない暗い面（緑の補助の面）に、細い縁と象牙の字。押せる大きさ（44px）は保ち、象牙の大きな面を作らない（#769 レビュー 2 回目 3。
+   象牙の面は「式を組む・保存する」の枠（編集）に集中させる）。字は象牙 / felt-700 で 4.5:1 以上 */
 .dice-pattern-card {
   box-sizing: border-box;
   display: grid;
@@ -245,31 +262,36 @@
   align-items: center;
   gap: var(--space-2);
   inline-size: 100%;
-  min-block-size: 3.25rem;
+  min-block-size: var(--tap-target);
   padding: 0 var(--space-3);
-  border: 1px solid var(--card-edge);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  background: var(--ivory);
-  color: var(--coal);
-  box-shadow: var(--shadow-card);
+  background: var(--felt-700);
+  color: var(--ivory);
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+.dice-pattern-card:hover {
+  border-color: var(--gold-edge);
 }
 .dice-pattern-card b {
   min-inline-size: 0;
   overflow: hidden;
   font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .dice-pattern-card b:empty {
   display: none;
 }
+/* 式は名前の有無にかかわらず右に揃える（名前が無い札は、名前の列が無いので右端の列へ置く） */
 .dice-pattern-card code {
   grid-column: 2;
+  justify-self: end;
   font-family: var(--font-display);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -289,12 +311,14 @@
 }
 .dice-panel-body {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   align-content: start;
+  /* 中身の下に、固定の帯の分の余白（いちばん下までスクロールすると、最後の操作が帯の上に余白つきで出る。#769 レビュー 2 回目 6） */
+  padding-block-end: var(--space-5);
 }
 .dice-panel-build {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 .dice-panel-quality:empty {
   display: none;
@@ -398,6 +422,10 @@
   align-items: center;
   gap: var(--space-1) var(--space-3);
   margin: 0;
+  /* 面・個数・へらす・足す を 1 つのまとまりに（薄い地。象牙の上で 1 段暗い。#769 レビュー 2 回目 6） */
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--card-inline);
 }
 /* 面の行のボタンは、格子の 1 つぶんに収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
 .dice-face-row .ui-button {

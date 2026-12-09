@@ -560,3 +560,238 @@ test.describe('枠から振れなかった理由は、枠の中に出る', () =>
     await expect(panel, '枠は開いたまま').toBeVisible();
   });
 });
+
+/**
+ * @requirements #769 レビュー 2 回目 1（式の欄は、打った式が全部見える幅を取る。取れないときは「振る」が次の行へ回る）
+ */
+test.describe('式の欄は打った式が全部見える幅を取り、「振る」は最初の画面に入る', () => {
+  test('Given 320・390・768 × 文字 100%・200% / When 1D20+5 を打つ / Then 欄に式が全部入り（はみ出さない）、「振る」は最初の画面の中', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const scale of [100, 200]) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      for (const size of [SIZES[0], SIZES[1], SIZES[2]]) {
+        await page.setViewportSize(size);
+        await settleLayout(page, size.width);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await notationInput(page).fill('1D20+5');
+        const label = `${size.width}×${size.height}・文字 ${scale}%`;
+        const reading = await notationInput(page).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+        expect(reading.scroll, `${label}: 式の欄に「1D20+5」が全部入る（欄 ${reading.client}px）`).toBeLessThanOrEqual(reading.client);
+        await expect(rollButton(page), `${label}: 「振る」は最初の画面の中`).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${label}: 横に溢れない`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 2 回目 2・3（広い幅の保存パターン: 文字 200% でも札が 1 枚丸ごと見える。札は盤より目立たない暗い面）
+ */
+test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が丸ごと見え、盤より目立たない', () => {
+  test('Given 広い幅 3 つ × 文字 100%・200% / When パターンのタブを見る / Then 1 枚目の札が一覧の中に丸ごと見える', async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const scale of [100, 200]) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      for (const size of [{ width: 1024, height: 640 }, SIZES[3], SIZES[4]]) {
+        await page.setViewportSize(size);
+        await settleLayout(page, size.width);
+        await showPatterns(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const label = `${size.width}×${size.height}・文字 ${scale}%`;
+        const reading = await page.evaluate(() => {
+          const list = document.querySelector('.dice-pattern-cards')?.getBoundingClientRect();
+          const card = document.querySelector('.dice-pattern-card')?.getBoundingClientRect();
+          return { list: list === undefined ? null : { top: list.top, bottom: list.bottom }, card: card === undefined ? null : { top: card.top, bottom: card.bottom } };
+        });
+        expect(reading.list, `${label}: 札の一覧がある`).not.toBeNull();
+        expect(reading.card, `${label}: 札がある`).not.toBeNull();
+        expect(reading.card!.top, `${label}: 1 枚目の札の上端が一覧の中`).toBeGreaterThanOrEqual(reading.list!.top - 0.5);
+        expect(reading.card!.bottom, `${label}: 1 枚目の札の下端が一覧の中（一覧 ${Math.round(reading.list!.bottom - reading.list!.top)}px）`).toBeLessThanOrEqual(reading.list!.bottom + 0.5);
+        expect(reading.card!.top, `${label}: 1 枚目の札が最初の画面の中`).toBeGreaterThanOrEqual(0);
+        expect(reading.card!.bottom, `${label}: 1 枚目の札が最初の画面の中`).toBeLessThanOrEqual(size.height);
+      }
+    }
+  });
+
+  test('Given 1280×800・1920×1080 / When 札の大きさと地の色を測る / Then 札は押せる大きさ（44px）で高さを抑え、地は明るい象牙でなく暗い面（盤より先に目に入らない）で、字は 4.5:1 以上', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const size of [SIZES[3], SIZES[5]]) {
+      await page.setViewportSize(size);
+      await settleLayout(page, size.width);
+      const label = `${size.width}×${size.height}`;
+      const reading = await page.evaluate(() => {
+        const card = document.querySelector<HTMLElement>('.dice-pattern-card');
+        if (card === null) return null;
+        const style = getComputedStyle(card);
+        const channels = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?/.exec(style.backgroundColor);
+        const lin = (v: number): number => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        };
+        const lum = (r: number, g: number, b: number): number => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        const color = /rgb\((\d+), (\d+), (\d+)/.exec(style.color);
+        const bg = [Number(channels?.[1]), Number(channels?.[2]), Number(channels?.[3])] as const;
+        const fg = [Number(color?.[1]), Number(color?.[2]), Number(color?.[3])] as const;
+        const lb = lum(...bg);
+        const lf = lum(...fg);
+        return { height: card.getBoundingClientRect().height, bgLum: lb, ratio: (Math.max(lb, lf) + 0.05) / (Math.min(lb, lf) + 0.05), alpha: Number(channels?.[4] ?? 1) };
+      });
+      expect(reading, `${label}: 札がある`).not.toBeNull();
+      expect(reading!.height, `${label}: 札は押せる大きさ`).toBeGreaterThanOrEqual(44);
+      expect(reading!.height, `${label}: 札の高さを抑える（象牙の面積を減らす）`).toBeLessThanOrEqual(48);
+      expect(reading!.bgLum, `${label}: 札の地は明るい象牙でない（暗い面）`).toBeLessThan(0.1);
+      expect(reading!.ratio, `${label}: 札の字は 4.5:1 以上`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 2 回目 4・5（ログの下端の切れ・種類の字が枠に重ならない）
+ */
+test.describe('ログの行は下端で切れたら続きを示し、出目の札の種類の字は枠に重ならない', () => {
+  test('Given 4 回振ったログ（1280×800） / When 一覧を見る / Then 続きがあるとき手がかりの印が付き、末尾までスクロールすると消える。書き出しと重ならない', async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const notation of ['1D20', '2D6', '1D20', '1D20', '3D6']) {
+      await roll(page, notation);
+      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+      await page.waitForTimeout(500);
+    }
+    await openLog(page);
+    await expect(logEntries(page)).toHaveCount(5, { timeout: SETTLE_TIMEOUT_MS });
+    const scroller = page.locator('.dice-log-scroll');
+    const overflow = await scroller.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+    expect(overflow, '5 件は一覧に収まらない（測り方が空振りしていない）').toBe(true);
+    await expect(scroller, '続きがあるとき、手がかりの印').toHaveAttribute('data-more-below', 'true');
+    const mask = await scroller.evaluate((el) => getComputedStyle(el).maskImage);
+    expect(mask, '下端は薄く消える（行が半分で切れて見えない）').toContain('gradient');
+    await scroller.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(scroller, '末尾では印が消える').not.toHaveAttribute('data-more-below', 'true');
+    const bottoms = await page.evaluate(() => ({
+      scroll: document.querySelector('.dice-log-scroll')?.getBoundingClientRect().bottom ?? 0,
+      exportTop: document.querySelector('.dice-log-export')?.getBoundingClientRect().top ?? 0,
+    }));
+    expect(bottoms.exportTop, '書き出しは一覧の下（重ならない）').toBeGreaterThanOrEqual(bottoms.scroll - 0.5);
+  });
+
+  test('Given 出目の札 / When 種類の字と札の枠を測る / Then 種類の字は札の枠の外にあり、枠と 2px 以上の間を取る（1280×800・390×844）', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    await roll(page, '2D6');
+    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+    for (const size of [SIZES[3], SIZES[1]]) {
+      await closeSheets(page);
+      await page.setViewportSize(size);
+      await settleLayout(page, size.width);
+      await openLog(page);
+      await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      const reading = await page.evaluate(() => {
+        const kind = document.querySelector('.dice-log .dice-entry-kind')?.getBoundingClientRect();
+        const tile = document.querySelector('.dice-log .dice-entry-tile')?.getBoundingClientRect();
+        if (kind === undefined || tile === undefined) return null;
+        // 重ならないこと（どちらかの軸で離れている）と、その離れ
+        return { gapX: Math.max(tile.left - kind.right, kind.left - tile.right), gapY: Math.max(tile.top - kind.bottom, kind.top - tile.bottom) };
+      });
+      expect(reading, `${size.width}: 種類の字と札がある`).not.toBeNull();
+      expect(Math.max(reading!.gapX, reading!.gapY), `${size.width}: 種類の字は札の枠の外にあり、2px 以上の間（枠に重ならない）`).toBeGreaterThanOrEqual(2);
+      testInfo.annotations.push({ type: '種類の字と枠の間', description: `${size.width}: 横 ${Math.round(reading!.gapX)}px・縦 ${Math.round(reading!.gapY)}px` });
+    }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 2 回目 6（枠の中の面ごとの行がまとまり、中身の下に帯の分の余白がある）
+ */
+test.describe('枠のダイスの選び方は行ごとにまとまり、最後の操作は帯の上までスクロールできる', () => {
+  test('Given 枠を開く（1280×800） / When 面の行と中身の下端を測る / Then 面の行は薄い地か縁でまとまり、いちばん下までスクロールすると最後の操作が帯の上に余白つきで出る', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    const panel = await openPanel(page);
+    const row = await panel.locator('.dice-face-row').first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      const alpha = /rgba\(.+, ([\d.]+)\)$/.exec(style.backgroundColor);
+      return { bgAlpha: style.backgroundColor === 'rgba(0, 0, 0, 0)' ? 0 : alpha === null ? 1 : Number(alpha[1]), border: Number.parseFloat(style.borderTopWidth) };
+    });
+    expect(row.bgAlpha > 0 || row.border > 0, '面の行は薄い地か縁でまとまる').toBe(true);
+    const body = panel.locator('.dice-panel-body');
+    await body.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const gap = await page.evaluate(() => {
+      const foot = document.querySelector('.dice-panel-foot')?.getBoundingClientRect();
+      const body = document.querySelector('.dice-panel-body');
+      const last = body?.querySelector('.dice-saved')?.lastElementChild?.getBoundingClientRect();
+      return foot === undefined || last === undefined ? null : foot.top - last.bottom;
+    });
+    expect(gap, '最後の操作の下に、帯との余白がある').not.toBeNull();
+    expect(gap!, '最後の操作は帯の上（8px 以上の余白）').toBeGreaterThanOrEqual(8);
+  });
+});
+
+/**
+ * @requirements #769 レビュー 2 回目 7・8（別のタブの変更・上限を超えた保存値の説明）
+ */
+test.describe('別のタブでの変更と上限を超えた保存値は、画面が黙って食い違わない', () => {
+  test('Given 直している途中の札 / When 別のタブがその札を消す / Then 直している印が消え、「ほかの画面でこのパターンが消されました」と知らせる', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    const other = await page.context().newPage();
+    await other.setViewportSize({ width: 1280, height: 800 });
+    await other.goto(page.url());
+    await expect(notationInput(other)).toBeVisible();
+
+    const panel = await openPanel(page);
+    await panel.getByRole('button', { name: '1D6 を直す', exact: true }).click();
+    await expect(panel.getByText('「1D6」を直しています')).toBeVisible();
+
+    const otherPanel = await openPanel(other);
+    await otherPanel.getByRole('button', { name: '1D6 を消す', exact: true }).click();
+    await expect(otherPanel.getByRole('status')).toHaveText('消しました');
+
+    await expect(panel.getByText('「1D6」を直しています'), '直している印は消える').toBeHidden();
+    await expect(panel.getByRole('status'), '理由を知らせる').toHaveText('ほかの画面でこのパターンが消されました');
+    await other.close();
+  });
+
+  test('Given 有効 21 件の保存値 / When 枠を開く・1 件消す・読めない項目で埋める / Then 説明が一覧の下に出て、断る文は画面の件数と矛盾しない', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    const spec = { terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 };
+    const put = (items: unknown[]): Promise<void> =>
+      page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), items);
+    await put(Array.from({ length: 21 }, (_, i) => ({ id: `p${String(i)}`, name: `札${String(i)}`, spec })));
+    await page.reload();
+    await expect(notationInput(page)).toBeVisible();
+    let panel = await openPanel(page);
+    await expect(panel.locator('.dice-saved-row'), '画面は 20 件').toHaveCount(20);
+    await expect(panel.getByText('この端末には読めない・表示しきれないパターンが 1 件あります（消さずに残しています）')).toBeVisible();
+    await panel.getByRole('button', { name: '札0 1D6 を消す', exact: true }).click();
+    await expect(panel.locator('.dice-saved-row'), '1 件消すと 21 件目が出て 20 件のまま').toHaveCount(20);
+    await expect(panel.locator('.dice-saved-hidden'), '出していない件数は 0 になり、説明が消える').toHaveCount(0);
+
+    await closeSheets(page);
+    await put(Array.from({ length: 20 }, () => ({ broken: true })));
+    await page.reload();
+    await expect(notationInput(page)).toBeVisible();
+    panel = await openPanel(page);
+    await panel.getByRole('button', { name: 'D6 を 1 個足す', exact: true }).click();
+    await panel.getByRole('button', { name: 'この式を保存', exact: true }).click();
+    await expect(panel.getByRole('status'), '消せる札が無いのに「消してから保存」とは言わない').not.toContainText('消して');
+    await expect(panel.getByRole('status')).toContainText('読めないパターンが 20 件');
+  });
+});
