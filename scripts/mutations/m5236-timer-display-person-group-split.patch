@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -379,7 +379,7 @@
-   --ll: 1; /* 見出しの行数（幅が狭いと 2 行になる） */
+@@ -404,7 +404,7 @@
+   --ll: 2; /* 見出しの行数。型つきの算術が使えない環境では、狭くて 2 行になる側に見積もる（名前の箱を低めに取り、はみ出さない） */
    display: flex;
    flex-direction: column;
 -  justify-content: center;
 +  justify-content: space-between;
    min-width: 0;
    min-height: 0;
-   padding: calc(var(--ph) * 0.07) calc(var(--pw) * 0.07); /* scale-exempt: 札の余白は札に比例する */
+   padding: calc(var(--pht) * 0.07) calc(var(--pw) * 0.07); /* scale-exempt: 札の余白は札に比例する */

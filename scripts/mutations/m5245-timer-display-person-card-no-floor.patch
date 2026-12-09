@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -56,7 +56,7 @@
+@@ -58,7 +58,7 @@
    --mh0: min(80cqh, calc(2 * var(--s) + 2.6 * var(--ofont) + 1.3 * var(--n) + 2 * var(--space-2)));
    --pw: calc((100cqw - var(--g)) / 2);
    --phmin: 4rem; /* scale-exempt: 人の札の最低の高さ。見出し（狭ければ 2 行）と名前 1 行が、文字 200% の字でも必ず入る（長さ ÷ 長さが使える環境では、下で行数に合わせて決める） */
 -  --ph: max(min(calc(100cqh - var(--g) - var(--mh0)), calc(0.8 * var(--pw))), var(--phmin));
 +  --ph: min(calc(100cqh - var(--g) - var(--mh0)), calc(0.8 * var(--pw)));
-   --mh: calc(100cqh - var(--g) - var(--ph));
+   --mh: min(calc(100cqh - var(--g) - var(--ph)), calc(1.08 * var(--mh0)));
    position: absolute;
    inset: 0;

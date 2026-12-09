@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -58,7 +58,7 @@
+@@ -64,7 +64,7 @@
    inset: 0;
    display: grid;
    grid-template-columns: minmax(0, 1fr);
--  grid-template-rows: var(--mh) minmax(0, 1fr);
+-  grid-template-rows: var(--mh) var(--ph);
 +  grid-template-rows: auto auto;
+   align-content: center;
    gap: var(--g);
  }
- 

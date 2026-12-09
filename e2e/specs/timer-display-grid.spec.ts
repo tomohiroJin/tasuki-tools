@@ -49,6 +49,8 @@ interface Measure {
   readonly rootFont: number;
   /** 人の札ごとの、見出しの下端から名前の字の上端までの距離と、名前の字の大きさ */
   readonly groupGaps: readonly { readonly gap: number; readonly nameFont: number }[];
+  /** 人の札ごとの、見出し（役割の字）と名前の字の大きさ */
+  readonly personFonts: readonly { readonly label: number; readonly name: number }[];
   /** 見出しの中で、行頭に来てしまった長音（ー）の数（「ドライバ／ー」の折れ） */
   readonly chouonAtLineStart: number;
   /** 見出しのうち、いちばん行数が多いものの行数 */
@@ -184,8 +186,13 @@ function measure(page: Page): Promise<Measure> {
         }
       }
     }
+    const personFonts = [...document.querySelectorAll('.timer-display-person')].map((card) => ({
+      label: Number.parseFloat(getComputedStyle(card.querySelector('.timer-display-person-label')!).fontSize),
+      name: Number.parseFloat(getComputedStyle(card.querySelector('.timer-display-person-name')!).fontSize),
+    }));
     return {
       groupGaps,
+      personFonts,
       chouonAtLineStart,
       labelLines: Math.max(...[...document.querySelectorAll('.timer-display-person-label')].map((el) => Math.round(el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight)))),
       rootFont,
@@ -309,6 +316,10 @@ function problemsOf(m: Measure, options: { readonly checkHeight: boolean; readon
     if (g.gap > 0.5 * g.nameFont + 1) out.push(`${String(i)} 枚目の見出しと名前が離れる（${g.gap.toFixed(0)}px > 名前の字 ${g.nameFont.toFixed(0)}px の 0.5 倍）`);
   });
   const stacked = Math.abs(m.people[0]!.y - m.people[1]!.y) < 1;
+  // 大きな札は中身に要る高さを大きく超えて伸びない（レビュー 6: 390×844 で画面の 63% に伸び、数字の上下の空白が主役になった。縦並びで数字の箱の高さの 2.3 倍まで）
+  if (stacked && b.height > 2.3 * d.height + 1 && m.rootFont <= 16.5) out.push(`大きな札が中身より高く伸びる（${b.height.toFixed(0)}px > 数字の箱 ${d.height.toFixed(0)}px の 2.3 倍。画面の高さの ${((b.height / m.ih) * 100).toFixed(0)}%）`);
+  // 横並びでは、いまのドライバーの札が次の人の札より高い（レビュー 6: 時間 → いまの担当 → 次の人の順）
+  if (!stacked && m.people[0]!.height <= m.people[1]!.height + 1) out.push(`ドライバーの札が次の人の札より高くない（${m.people[0]!.height.toFixed(0)}px・${m.people[1]!.height.toFixed(0)}px）`);
   if (stacked) {
     m.people.forEach((p, i) => {
       // 幅の 0.8 倍まで。ただし見出し（狭ければ 2 行）＋名前 1 行が入る最低の高さ（4rem）までは許す（文字 200% の狭い画面）
@@ -426,6 +437,23 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
       expect(failures, '使えない環境での名前の切れ').toEqual([]);
     });
   }
+
+  test('Given 短い名前の映す画面 / When 横並びの大きな画面で開く / Then ドライバーの名前は次の人より 15% 以上大きく、役割の字は名前の 40% 以下で、王冠は役割の字に合わせて小さい', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await startGlanceSession(page, openPeer, undefined, { host: '山田', guest: '佐藤' });
+    const display = await openDisplayPage(page, page.context());
+    await display.emulateMedia({ reducedMotion: 'reduce' });
+    const failures: string[] = [];
+    for (const [width, height] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
+      const m = await settle(display, width, height);
+      const [driver, next] = m.personFonts as [Measure['personFonts'][number], Measure['personFonts'][number]];
+      // レビュー 6: 1920×1080 でドライバーと次の人の名前が同じ大きさ（106px）で、役割の字（42px）と王冠（46px）が名前より目立った
+      if (driver.name < next.name * 1.15) failures.push(`${String(width)}×${String(height)}: ドライバーの名前が次の人より 15% 以上大きくない（${driver.name.toFixed(0)}px・${next.name.toFixed(0)}px）`);
+      if (driver.label > driver.name * 0.4) failures.push(`${String(width)}×${String(height)}: 役割の字が名前の 40% を超える（${driver.label.toFixed(0)}px・名前 ${driver.name.toFixed(0)}px）`);
+      if (next.label > next.name * 0.4) failures.push(`${String(width)}×${String(height)}: 次の人の役割の字が名前の 40% を超える（${next.label.toFixed(0)}px・名前 ${next.name.toFixed(0)}px）`);
+    }
+    expect(failures, '名前と役割の字の強弱').toEqual([]);
+  });
 
   test('Given 映す画面 / When 文字を 200% にして幅を 6px ずつ変える / Then 見出し「ドライバー」の長音（ー）が、どの幅でも行頭に折れない', async ({ page, openPeer }) => {
     test.setTimeout(240_000);

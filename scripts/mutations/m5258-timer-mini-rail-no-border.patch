@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -178,7 +178,7 @@
+   inline-size: 100%;
+   block-size: 0.75rem;
+   box-sizing: border-box;
+-  border: 2px solid var(--bone-muted);
++  border: 0;
+   border-radius: var(--radius-full);
+   overflow: hidden;
+ }
