@@ -58,9 +58,12 @@ export function Headcount({ voted, total, sentence, sentenceClass, note }: { vot
       {/* 補助の一言（例「あと 1 人」）は人数と同じ行に添える（脇の高さを段階で揃える）。読み上げは見えない字で別に置く */}
       {note !== undefined && <p className="ui-visually-hidden">{note}</p>}
       <p className="vote-people" aria-hidden="true">
+        {/* 数字は金の縁の丸い札に大きく。分母と補足は右に小さく添える */}
         <b className="vote-people-n">{voted}</b>
-        <span className="vote-people-of">{headcountOf(total)}</span>
-        {note !== undefined && <span className="vote-people-note">{note}</span>}
+        <span className="vote-people-text">
+          <span className="vote-people-of">{headcountOf(total)}</span>
+          {note !== undefined && <span className="vote-people-note">{note}</span>}
+        </span>
       </p>
     </>
   );

@@ -31,9 +31,11 @@
 
 /* 板と脇。狭い幅は縦に積み、広い幅は右に脇を置く。脇の幅は板との比で決める（文字を大きくしても板が主役のまま） */
 .vote-stage {
+  container: vote-stage / inline-size;
   --vote-row: 3.5rem;
-  /* 広い幅の板の高さ（作る段階で候補 10 個を 2 列に並べたときが最も高い。それが収まる値） */
-  --vote-board-min: 46rem;
+  /* 広い幅の板の高さ。ふだんの投票中・開票（候補 10 個を 2 列に並べ、長い候補が 2 行に折れ、最多と自分の票の札が付いた形）が収まる値。
+     作る段階で候補の入力が増えた分は、候補の欄が板の中で送る（下の `.vote-option-rows`）。値を大きくすると、候補の一覧と下の操作の間に空きができる */
+  --vote-board-min: 39rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
@@ -43,6 +45,10 @@
     /* 下限は板との比でも抑える（文字 200% で 16rem が 512px になっても脇が板より広くならない） */
     grid-template-columns: minmax(0, 1fr) clamp(min(16rem, 40%), 32%, 20rem);
     align-items: stretch;
+  }
+  /* 開票の後の脇は中身が少ない。板と同じ高さに伸ばさず、中身の高さで上に寄せる（残りは卓の地のまま） */
+  .vote-stage[data-stage='closed'] > .vote-side {
+    align-self: start;
   }
 }
 
@@ -88,6 +94,13 @@
 @media (width >= 64rem) {
   .vote-board {
     min-block-size: var(--vote-board-min);
+  }
+  /* 脇を右に置いても板が狭い幅（64rem 付近）は、候補の行が狭くなって長い候補名が 3 行に折れる。その分だけ板の高さの基準を上げる
+     （高さは幅ごとに 3 段階で同じ。広い板の基準を下げたまま、狭い板で収めきれず高さが跳ねないように） */
+  @container vote-stage (width < 70rem) {
+    .vote-board {
+      --vote-board-min: 42rem;
+    }
   }
 }
 /* 板の中身（主な面と下の操作の帯）。余りの高さは主な面が取り、下の帯は底に置く（3 段階で同じ） */
@@ -236,11 +249,9 @@
   align-content: start;
 }
 /* 7 個目からは 2 列に折るので、1 つの行が狭い。割合の最小幅は取らず、候補の字に幅を回す */
-.vote-rows[data-many='true'] .vote-pct {
-  min-inline-size: 0;
-}
-.vote-rows[data-many='true'] .vote-count-n {
-  font-size: var(--font-size-lg);
+.vote-rows[data-many='true'] .vote-num {
+  grid-template-columns: auto 2.8em;
+  column-gap: var(--space-3);
 }
 .vote-rows[data-many='true'] .vote-row[data-result] {
   gap: var(--space-2);
@@ -394,15 +405,13 @@
   border-color: var(--gold-bright);
   box-shadow: 0 0 0 3px var(--gold-bright), var(--shadow-card);
 }
+/* 左: 候補名と、その下のバッジ・名前（横に詰めて並べない。長い候補名・同率の最多でも崩れない） */
 .vote-rowtext {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: var(--space-1);
   min-inline-size: 0;
-}
-.vote-rowtext > .vote-tally-names {
-  flex-basis: 100%;
 }
 .vote-tally-option {
   font-weight: 700;
@@ -412,7 +421,8 @@
 .vote-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  /* 狭い行ではバッジが縦に重なる。隣り合う箱の間は 8px 以上 */
+  gap: var(--space-2);
 }
 .vote-badge {
   padding-inline: var(--space-2);
@@ -434,11 +444,13 @@
   color: var(--coal);
   overflow-wrap: anywhere;
 }
-/* 票数と割合は同じ行に収める（行の作りは投票中と同じ） */
+/* 右: 票数と割合は同じ行に収め、割合は固定幅の別の列に置く（票数の桁が変わっても割合の位置が動かず、「票」と割合が続いて見えない） */
 .vote-num {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 3em;
+  column-gap: var(--space-4);
   align-items: baseline;
-  gap: var(--space-2);
+  justify-content: end;
   white-space: nowrap;
 }
 /* 数字は大きく、単位（票）は小さく。ベースラインを揃える */
@@ -458,7 +470,6 @@
   font-weight: 500;
 }
 .vote-pct {
-  min-inline-size: 2.6em;
   font-size: var(--font-size-base);
   color: var(--coal);
   text-align: end;
@@ -512,12 +523,16 @@
   }
 }
 /* 票数と割合は、狭い板でも同じ行に収める（割合の最小幅だけ詰める） */
-@container (width < 22rem) {
+@container (width < 30rem) {
   .vote-num {
-    gap: var(--space-1);
+    grid-template-columns: auto 2.8em;
+    column-gap: var(--space-3);
   }
-  .vote-pct {
-    min-inline-size: 0;
+}
+@container (width < 22rem) {
+  .vote-num,
+  .vote-rows[data-many='true'] .vote-num {
+    column-gap: var(--space-2);
   }
 }
 /* 文字 200% などで板がさらに狭い: 票数の列も字の下へ */
@@ -527,7 +542,7 @@
   }
   .vote-row[data-result] > .vote-num {
     grid-column: 2;
-    align-items: flex-start;
+    justify-content: start;
   }
 }
 
@@ -568,13 +583,17 @@
     flex: 0 0 auto;
     font-size: var(--font-size-base);
   }
-  .vote-foot > .ui-button,
-  .vote-foot > .vote-done {
+  .vote-foot > .ui-button {
     flex: 1 1 auto;
     justify-content: center;
   }
+  /* 「入れました」は状態の札。全幅に伸ばさず（ボタンに見える）、案内の下の左に置く */
+  .vote-foot > .vote-done {
+    align-self: flex-start;
+  }
 }
-/* 入れた後は押せないボタンを残さず、「入れました」の札を置く（形でも・字でも示す）。
+/* 入れた後は押せないボタンを残さず、「入れました」の状態の札を置く（形でも・字でも示す）。
+   ボタンに見えないよう、枠は細く・角は小さく・字は小さめにして、帯の左に寄せる（押せる操作は「入れ直す」・「開票する」だけ）。
    「入れる」を押した直後はフォーカスがここへ来る（輪を出す） */
 .vote-done:focus-visible {
   outline: 3px dashed var(--gold-bright);
@@ -584,11 +603,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: 3.25rem;
-  padding-inline: var(--space-4);
-  border: 2px solid var(--gold-bright);
-  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--gold-tint);
   color: var(--gold-bright);
+  font-size: var(--font-size-sm);
   font-weight: 700;
 }
 
@@ -650,7 +669,7 @@
 /* ひな形の札（押すとすぐ始まる）。候補の並びは**どの幅でも隠さない**（押す前に中身が分かる） */
 .vote-templates {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -743,6 +762,14 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  /* 板の高さは作る・投票中・開票で同じ（39rem）。作る段階で候補の入力が増えても板を伸ばさず、主な面（問い・始め方・ひな形か候補）の中で送る。
+     上限は「板の高さ − 板の中の他の部分（段階の札・見出し・下の操作の帯・余白）」。送る面の縁で入力の輪が切れないよう、面に余白を持たせ、外へ同じ分だけ戻す */
+  .vote-form-main {
+    max-block-size: calc(var(--vote-board-min) - 15rem);
+    overflow-y: auto;
+    padding: var(--space-1);
+    margin: calc(var(--space-1) * -1);
+  }
 }
 /* 欄と「消す」を 1 行に。欄は残りの幅をすべて取り、320px でも横に溢れない。行の高さは投票中の候補の行と同じ */
 .vote-option-row {
@@ -798,14 +825,33 @@
   margin: 0;
   color: var(--gold-bright);
 }
+/* 数字は金の縁の丸い札に大きく置く（脇でいちばん目に入る）。分母と補足は右に小さく添える */
+.vote-people {
+  align-items: center;
+  gap: var(--space-3);
+}
 .vote-people-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 3.5rem;
+  min-block-size: 3.5rem;
+  padding-inline: var(--space-2);
+  border: 2px solid var(--gold-bright);
+  border-radius: 50%;
+  background: var(--gold-tint);
   font-family: var(--font-display);
   font-size: var(--font-size-xl);
   font-weight: 700;
   line-height: 1;
 }
+.vote-people-text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
 .vote-people-note {
-  margin-inline-start: var(--space-2);
   font-size: var(--font-size-base);
   color: var(--ivory-dim);
 }

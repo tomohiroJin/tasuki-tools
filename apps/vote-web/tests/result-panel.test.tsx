@@ -117,6 +117,18 @@ describe('開票後の画面（高さと階層の直し・#765 のレビュー�
     expect(first.querySelector('.vote-tally-count')?.textContent).toBe(countText(1));
   });
 
+  it('Given 自分が入れた最多の行 / When 行を見る / Then 左は候補名とその下のバッジ・右は票数と割合（バッジは票数の列に入らない）', () => {
+    renderPanel(closedPoll({ yourChoices: [0] }));
+    const first = rows()[0]!;
+    const text = first.querySelector('.vote-rowtext')!;
+    const num = first.querySelector('.vote-num')!;
+    expect([...text.children].map((c) => c.className)).toEqual(['vote-tally-option', 'vote-badges']);
+    expect(text.querySelector('.vote-badges')).toHaveTextContent(TOP_MARK);
+    expect(text.querySelector('.vote-badges')).toHaveTextContent(ROW_CAST);
+    expect(num.querySelector('.vote-badges')).toBeNull();
+    expect([...num.children].map((c) => c.className)).toEqual(['vote-tally-count', 'vote-pct']);
+  });
+
   it('Given 結果 / When 脇の人数を見る / Then 人数を大きな数字で出し、総数を小さく添える（読み上げの文は見えない字で別に置き、名前は出さない）', () => {
     const { container } = render(<ResultPanel poll={closedPoll()} you="p1" onNew={vi.fn()} />);
     const poll = closedPoll();

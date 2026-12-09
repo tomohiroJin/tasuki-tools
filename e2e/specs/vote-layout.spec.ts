@@ -152,6 +152,8 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
           const withTemplate = [...heights, table.tpl![width]!.stage];
           expect(spread(withTemplate), `幅 ${String(width)}・候補 ${n}: 高さが動く ${detail}`).toBeLessThanOrEqual(1);
           expect(spread(snaps.map((x) => x.foot!)), `幅 ${String(width)}・候補 ${n}: 帯の位置が動く ${detail}`).toBeLessThanOrEqual(2);
+          // 広い板（1280 以上）の高さの基準は 39rem（624px）。ふだんの投票中・開票（候補 10）に収まる値で、候補の一覧の下に大きな空きを作らない（#765 の 3 回目）
+          if (width >= 1280) expect(heights[0]!, `幅 ${String(width)}・候補 ${n}: 板が 39rem を超える ${detail}`).toBeLessThanOrEqual(625);
         } else {
           expect(spread(heights), `幅 ${String(width)}・候補 ${n}: 段階の間の差が 48px を超える ${detail}`).toBeLessThanOrEqual(48);
         }
@@ -601,5 +603,140 @@ test.describe('投票の脇は、文字を大きくしても字が欠けず、�
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: '開票する', exact: true })).toBeFocused();
+  });
+});
+
+test.describe('開票の行は三段の強弱で読め、「入れました」は状態の札で、広い幅に大きな空きが無い（#765 の 3 回目）', () => {
+  /** 開票（候補 10・自分は最多の A に入れた）の行の測定。 */
+  async function measureRows(page: Page) {
+    return page.evaluate(() => {
+      const box = (el: Element | null) => (el === null ? null : el.getBoundingClientRect());
+      const rows = [...document.querySelectorAll('.vote-row[data-result]')];
+      const first = rows[0]!;
+      const name = first.querySelector('.vote-tally-option')!;
+      const count = first.querySelector('.vote-count-n')!;
+      const unit = first.querySelector('.vote-count-unit')!;
+      const badges = box(first.querySelector('.vote-badges'))!;
+      const nameBox = name.getBoundingClientRect();
+      const countBox = count.getBoundingClientRect();
+      const pcts = rows.map((r) => box(r.querySelector('.vote-pct'))!);
+      const nums = rows.map((r) => box(r.querySelector('.vote-num'))!);
+      const rowBoxes = rows.map((r) => r.getBoundingClientRect());
+      return {
+        nameSize: parseFloat(getComputedStyle(name).fontSize),
+        countSize: parseFloat(getComputedStyle(count).fontSize),
+        unitSize: parseFloat(getComputedStyle(unit).fontSize),
+        badgesTop: badges.top,
+        nameBottom: nameBox.bottom,
+        badgesRight: badges.right,
+        numLeft: nums[0]!.left,
+        countRight: countBox.right,
+        pctLeft: pcts[0]!.left,
+        pctWidths: pcts.map((p) => Math.round(p.width * 10) / 10),
+        pctRights: pcts.map((p, i) => Math.round((p.right - rowBoxes[i]!.right) * 10) / 10),
+        rowOverflow: rows.flatMap((r) => {
+          const b = r.getBoundingClientRect();
+          return [...r.querySelectorAll('.vote-rowtext *, .vote-num *')].filter((e) => e.getBoundingClientRect().right > b.right + 1).map((e) => e.className);
+        }),
+      };
+    });
+  }
+
+  test('Given 開票（候補 10・最多かつ自分の票の行） / When 幅 390・1280・320 で測る / Then 票数は候補名より強く・割合は固定幅の別の列・バッジは候補名の下で、はみ出さない', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await twoPersonRoom(page, openPeer, 'layout-peer-rows');
+    const q = 'ランチはどこにする？';
+    await openPoll(page, { question: q, options: TEN });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await choiceRadio(page, q, TEN[0]).check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    for (const width of [320, 390, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settledSnap(page);
+      const m = await measureRows(page);
+      const where = `幅 ${String(width)}`;
+      // 三段の強弱: 票数の数字 > 候補名 > 「票」・割合
+      expect(m.countSize, `${where}: 票数の数字が候補名より強くない`).toBeGreaterThanOrEqual(m.nameSize * 1.4);
+      expect(m.unitSize, `${where}: 「票」が数字より小さくない`).toBeLessThan(m.countSize * 0.7);
+      // 左は候補名とその下のバッジ（バッジの上端は候補名の下端以降）。右の票数・割合の列にバッジが食い込まない
+      expect(m.badgesTop, `${where}: バッジが候補名の下にない`).toBeGreaterThanOrEqual(m.nameBottom - 1);
+      expect(m.badgesRight, `${where}: バッジが票数の列に食い込む`).toBeLessThanOrEqual(m.numLeft + 1);
+      // 票数と割合の間は 8px 以上（「1票100%」と続いて見えない）
+      expect(m.pctLeft - m.countRight, `${where}: 票数と割合が詰まっている`).toBeGreaterThanOrEqual(8);
+      // 割合の列は固定の幅で、すべての行で同じ位置（票数の桁・割合の桁が違っても動かない）
+      expect(new Set(m.pctWidths).size, `${where}: 割合の幅が行ごとに違う ${JSON.stringify(m.pctWidths)}`).toBe(1);
+      expect(new Set(m.pctRights).size, `${where}: 割合の右端が行ごとに違う`).toBe(1);
+      expect(m.rowOverflow, `${where}: 行の中身が行からはみ出す`).toEqual([]);
+    }
+  });
+
+  test('Given 入れた後 / When 帯の「入れました」を測る / Then ボタンの高さ（44px）でなく小さな札で、帯の左に寄り、角は丸薬でなく、押せる要素の役割を持たない', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await twoPersonRoom(page, openPeer, 'layout-peer-done');
+    const q = 'ランチはどこにする？';
+    await openPoll(page, { question: q, options: FIVE });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await choiceRadio(page, q, FIVE[0]).check();
+    const cast = page.getByRole('button', { name: '入れる', exact: true });
+    const castBox = await cast.boundingBox();
+    await cast.click();
+    await expect(doneBadge(page)).toBeVisible();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settledSnap(page);
+      const m = await page.evaluate(() => {
+        const done = document.querySelector('.vote-done')!;
+        const foot = document.querySelector('.vote-board .vote-foot')!;
+        const d = done.getBoundingClientRect();
+        const f = foot.getBoundingClientRect();
+        const style = getComputedStyle(done);
+        return { h: d.height, w: d.width, left: d.left - f.left, footW: f.width, radius: parseFloat(style.borderTopLeftRadius), borderW: parseFloat(style.borderTopWidth), role: done.getAttribute('role'), tag: done.tagName };
+      });
+      const where = `幅 ${String(width)}`;
+      expect(m.h, `${where}: 「入れました」がボタンの高さ`).toBeLessThanOrEqual(40);
+      expect(m.h, `${where}: 「入れました」の札が小さすぎる`).toBeGreaterThanOrEqual(24);
+      expect(m.w, `${where}: 「入れました」が帯の全幅に伸びている`).toBeLessThan(m.footW * 0.6);
+      expect(m.radius, `${where}: 丸薬の形（ボタンに見える）`).toBeLessThan(m.h / 2 - 2);
+      expect(m.borderW, `${where}: 太い枠（ボタンに見える）`).toBeLessThan(2);
+      expect(m.role, `${where}: 押せる要素の役割を持つ`).toBeNull();
+      if (width < 480) expect(m.left, `${where}: 帯の左に寄っていない`).toBeLessThanOrEqual(1);
+    }
+    expect(castBox?.height ?? 0, '押した「入れる」は大きなボタンだった（札との差を測る前提）').toBeGreaterThanOrEqual(44);
+  });
+
+  test('Given 幅 1280 の投票中・開票（候補 10）と入れた人 / When 空きと脇を測る / Then 候補の一覧と下の帯の間の空きは 80px 以内、人数の数字は大きな丸い札、開票後の脇は板より短い', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await twoPersonRoom(page, openPeer, 'layout-peer-gap');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const q = 'ランチはどこにする？';
+    await openPoll(page, { question: q, options: TEN });
+    await expect(pollRegion(page, q)).toBeVisible();
+    const ballot = await settledSnap(page);
+    await choiceRadio(page, q, TEN[0]).check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    const people = await page.evaluate(() => {
+      const n = document.querySelector('.vote-people-n')!;
+      const b = n.getBoundingClientRect();
+      return { size: parseFloat(getComputedStyle(n).fontSize), w: b.width, h: b.height, radius: getComputedStyle(n).borderTopLeftRadius };
+    });
+    expect(people.size, '人数の数字が小さい').toBeGreaterThanOrEqual(24);
+    expect(Math.min(people.w, people.h), '人数の丸い札が小さい').toBeGreaterThanOrEqual(56);
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    const result = await settledSnap(page);
+    expect(ballot.gap!, '投票中: 候補の一覧と下の帯の間が空きすぎる').toBeLessThanOrEqual(80);
+    expect(result.gap!, '開票: 候補の一覧と下の帯の間が空きすぎる').toBeLessThanOrEqual(80);
+    const heights = await page.evaluate(() => ({
+      side: document.querySelector('.vote-side')!.getBoundingClientRect().height,
+      board: document.querySelector('.vote-board')!.getBoundingClientRect().height,
+      sideTop: document.querySelector('.vote-side')!.getBoundingClientRect().top,
+      boardTop: document.querySelector('.vote-board')!.getBoundingClientRect().top,
+    }));
+    expect(heights.side, '開票後の脇が板と同じ高さに伸びている').toBeLessThan(heights.board - 40);
+    expect(Math.abs(heights.sideTop - heights.boardTop), '開票後の脇が上に寄っていない').toBeLessThanOrEqual(1);
   });
 });

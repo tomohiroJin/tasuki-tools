@@ -58,7 +58,39 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
 
   it('Given 下の操作の帯 / When 規則を読む / Then 高さは大きいボタン分を持ち、「入れました」の札も同じ高さ（入れた後に帯が下がらない）', () => {
     expect(foundBody(rulesOf(code, '.vote-foot'), '.vote-foot')).toMatch(/min-block-size:\s*calc\(3\.25rem \+ var\(--space-3\) \+ 1px\);/);
-    expect(foundBody(rulesOf(code, '.vote-done'), '.vote-done')).toMatch(/min-block-size:\s*3\.25rem;/);
+    // 「入れました」は状態の表示（#765 の 3 回目）。ボタンの高さ（3.25rem）は持たず、帯の高さは `.vote-foot` が持つので、札になっても帯は動かない
+    expect(foundBody(rulesOf(code, '.vote-done'), '.vote-done')).not.toMatch(/min-block-size:\s*3\.25rem;/);
+  });
+
+  it('Given 「入れました」 / When 規則を読む / Then ボタンの形（太い枠・丸薬・大きな高さ）を持たない小さな札で、帯の中で左に寄る', () => {
+    const body = foundBody(rulesOf(code, '.vote-done'), '.vote-done');
+    expect(body).not.toMatch(/border:\s*2px/);
+    expect(body).not.toMatch(/border-radius:\s*var\(--radius-full\)/);
+    expect(body).toMatch(/font-size:\s*var\(--font-size-sm\);/);
+    // 狭い板で帯の子を全幅に伸ばす規則から外れる（全幅の帯はボタンに見える）。左に寄せるだけ
+    for (const rule of collectRules(code)) {
+      if (rule.selectors.some((s) => s.includes('.vote-foot > .vote-done'))) {
+        expect(rule.body).not.toMatch(/flex:\s*1 1 auto|justify-content:\s*center/);
+        expect(rule.body).toMatch(/align-self:\s*flex-start;/);
+      }
+    }
+    expect(code).not.toMatch(/\.vote-foot > \.ui-button,\s*\.vote-foot > \.vote-done/);
+  });
+
+  it('Given 広い幅の板の高さの基準 / When 規則を読む / Then ふだんの投票中・開票（候補 10）に収まる値（39rem）で、作る画面の候補の欄は板の中で送る', () => {
+    expect(code).toMatch(/--vote-board-min:\s*39rem;/);
+    // 作る画面で候補の入力が増えても板を伸ばさない（主な面に高さの上限を置き、はみ出した分は面の中で送る）
+    const wide = mediaBlock('(width >= 64rem)');
+    expect(wide).toMatch(/\.vote-form-main\s*\{[^}]*max-block-size:\s*calc\(var\(--vote-board-min\)[^;]*\);[^}]*overflow-y:\s*auto;/);
+  });
+
+  it('Given 板が狭い広い幅（stage が 70rem 未満） / When 規則を読む / Then 板の高さの基準だけ 42rem に上げる（長い候補名が 3 行に折れても高さが跳ねない）', () => {
+    expect(mediaBlock('(width >= 64rem)')).toMatch(/@container vote-stage \(width < 70rem\)\s*\{\s*\.vote-board\s*\{[^}]*--vote-board-min:\s*42rem;/);
+    expect(foundBody(rulesOf(code, '.vote-stage'), '.vote-stage')).toMatch(/container:\s*vote-stage\s*\/\s*inline-size;/);
+  });
+
+  it('Given 開票の後の脇 / When 規則を読む / Then 中身の高さで上に寄り（板と同じ高さに伸ばさない）、残りは地のまま', () => {
+    expect(mediaBlock('(width >= 64rem)')).toMatch(/\.vote-stage\[data-stage='closed'\]\s*>\s*\.vote-side\s*\{[^}]*align-self:\s*start;/);
   });
 
   it('Given 狭い板の候補の行 / When 規則を読む / Then 行は 4.25rem 以上（投票中の行と開票の行を同じ高さにする）。作る段階の欄の行も同じ', () => {
@@ -81,6 +113,34 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
     expect(narrow).not.toMatch(/\.vote-num/);
     // 数と割合を縦に積む指定は 14rem 未満（文字 200%）の列の組み替えだけ。22rem 未満は同じ行のまま間を詰める
     expect(code).not.toMatch(/\.vote-num\s*\{[^}]*flex-direction:\s*column;/);
+  });
+});
+
+describe('開票の行の三段の強弱（#765 の 3 回目）', () => {
+  it('Given 開票の行 / When 規則を読む / Then 左は「候補名とその下のバッジ」・右は「票数と割合」で、割合は固定幅の別の列に置く', () => {
+    // 左: 候補名の下にバッジ（横に詰めて並べない）
+    expect(foundBody(rulesOf(code, '.vote-rowtext'), '.vote-rowtext')).toMatch(/display:\s*grid;/);
+    // 右: 票数の列と割合の列を分け、割合の列は固定の幅（票数の桁が変わっても割合の位置が動かない）
+    const num = foundBody(rulesOf(code, '.vote-num'), '.vote-num');
+    expect(num).toMatch(/display:\s*grid;/);
+    expect(num).toMatch(/grid-template-columns:\s*auto\s+[\d.]+em;/);
+    expect(num).toMatch(/column-gap:\s*var\(--space-4\);/);
+  });
+
+  it('Given 票数の数字 / When 規則を読む / Then 候補名（base）より強い xl の表示体で、「票」は小さく添える。2 列に折っても下げない', () => {
+    const n = foundBody(rulesOf(code, '.vote-count-n'), '.vote-count-n');
+    expect(n).toMatch(/font-size:\s*var\(--font-size-xl\);/);
+    expect(n).toMatch(/font-family:\s*var\(--font-display\);/);
+    expect(foundBody(rulesOf(code, '.vote-count-unit'), '.vote-count-unit')).toMatch(/font-size:\s*var\(--font-size-sm\);/);
+    for (const body of rulesOf(code, ".vote-rows[data-many='true'] .vote-count-n")) expect(body).not.toMatch(/font-size/);
+  });
+
+  it('Given 脇の「入れた人」の人数 / When 規則を読む / Then 数字は金の縁の丸い札に大きく置き、分母と補足は小さく添える', () => {
+    const n = foundBody(rulesOf(code, '.vote-people-n'), '.vote-people-n');
+    expect(n).toMatch(/border-radius:\s*50%;/);
+    expect(n).toMatch(/border:\s*2px solid var\(--gold-bright\);/);
+    expect(n).toMatch(/font-size:\s*var\(--font-size-xl\);/);
+    expect(foundBody(rulesOf(code, '.vote-people-of'), '.vote-people-of')).toMatch(/font-size:\s*var\(--font-size-base\);/);
   });
 });
 
