@@ -16,11 +16,15 @@ interface Sizes {
   readonly frame: number;
   readonly stageTop: number;
   readonly stage: number;
+  readonly mainTop: number;
   readonly main: number;
   readonly overflow: number;
   readonly readoutClip: number;
   readonly stripOverMain: number;
   readonly footClipped: string[];
+  readonly nameShort: string[];
+  readonly ghostShown: number;
+  readonly footMin: number;
   readonly memberMin: number | null;
   readonly headMin: number;
 }
@@ -38,17 +42,32 @@ async function sizes(page: Page): Promise<Sizes> {
     const footClipped = [...document.querySelectorAll<HTMLElement>('.bd-foot-name, .bd-head-name')]
       .filter((el) => visible(el) && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) && getComputedStyle(el).textOverflow !== 'ellipsis')
       .map((el) => el.textContent ?? '');
+    // 名前の札・行き先の札の字は、切れるとき（省略の「…」・行の数の打ち切り）でも、先頭の 2 字と「…」（3 字分）が見える
+    const nameShort = [...document.querySelectorAll<HTMLElement>('.bd-foot-name, .bd-head-name')].filter(visible).flatMap((el) => {
+      const style = getComputedStyle(el);
+      const fontSize = Number.parseFloat(style.fontSize);
+      const vertical = style.writingMode.startsWith('vertical');
+      const client = vertical ? el.clientHeight : el.clientWidth;
+      const scroll = vertical ? el.scrollHeight : el.scrollWidth;
+      if (scroll <= client + 1) return [];
+      return client >= 3 * fontSize - 1 ? [] : [`${el.textContent ?? ''} ${Math.round(client)}px < ${Math.round(3 * fontSize)}px`];
+    });
+    const feet = [...document.querySelectorAll<HTMLElement>('.bd-foot')].map((el) => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height));
     const members = [...document.querySelectorAll<HTMLElement>('.amida-table-member')].map((el) => el.getBoundingClientRect().width);
     const heads = [...document.querySelectorAll<HTMLElement>('.bd-head')].map((el) => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height));
     return {
       frame: frame.height,
       stageTop: stage.top - frame.top,
       stage: stage.height,
+      mainTop: main.top - frame.top,
       main: main.height,
       overflow: document.documentElement.scrollWidth - innerWidth,
       readoutClip: readout.scrollHeight - readout.clientHeight,
       stripOverMain: main.bottom - strip.top,
       footClipped,
+      nameShort,
+      ghostShown: [...document.querySelectorAll<HTMLElement>('.amida-ghost, .amida-ghost *')].filter((el) => getComputedStyle(el).visibility !== 'hidden').length,
+      footMin: feet.length === 0 ? 999 : Math.min(...feet),
       memberMin: members.length === 0 ? null : Math.min(...members),
       headMin: heads.length === 0 ? 999 : Math.min(...heads),
     };
@@ -62,14 +81,19 @@ async function sweep(page: Page, phase: Phase, label: string, into: Map<string, 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: HEIGHT[width]! });
     await page.waitForTimeout(150);
-    if (phase === 'tracing' && (await page.locator('.amida-frame').getAttribute('data-step')) !== 'tracing') return;
+    // たどる局面は、時計を止めて測る（演出が終わって結果になり、測らずに緑になる穴を作らない）。全部の幅で、まだたどっていること
+    if (phase === 'tracing') expect(await page.locator('.amida-frame').getAttribute('data-step'), `${label}・たどる・${width}px: 演出が終わって測れない`).toBe('tracing');
     const now = await sizes(page);
     const where = `${label}・${phase}・${width}px`;
     expect(now.overflow, `${where}: 横に溢れる`).toBeLessThanOrEqual(0);
     expect(now.readoutClip, `${where}: 知らせが切れる`).toBeLessThanOrEqual(2);
     expect(now.stripOverMain, `${where}: 帯が盤に重なる`).toBeLessThanOrEqual(0.5);
     expect(now.footClipped, `${where}: 札の字が欠ける`).toEqual([]);
+    expect(now.ghostShown, `${where}: 見えない写しが見えている`).toBe(0);
+    expect(now.nameShort, `${where}: 札の名前の先頭 2 字が見えない（字が切れて 3 字分の幅が無い）`).toEqual([]);
     expect(now.headMin, `${where}: 名前の札が 44px 未満`).toBeGreaterThanOrEqual(44);
+    // 畳んだ行き先の札（幅 320・390 の横倒し）も、札そのものが押せる大きさ 44px 以上（置き場の内側の余白を引いた大きさ）
+    expect(now.footMin, `${where}: 行き先の札が 44px 未満`).toBeGreaterThanOrEqual(44 - 0.05);
     if (now.memberMin !== null) expect(now.memberMin, `${where}: 一覧の札の字が 1 字ずつに潰れる`).toBeGreaterThanOrEqual(64);
     into.set(`${label}@${width}`, [...(into.get(`${label}@${width}`) ?? []), now]);
   }
@@ -80,9 +104,14 @@ function expectSameFrame(into: Map<string, Sizes[]>): void {
     const frames = list.map((s) => s.frame);
     const tops = list.map((s) => s.stageTop);
     const stages = list.map((s) => s.stage);
+    const mains = list.map((s) => s.main);
+    const mainTops = list.map((s) => s.mainTop);
     expect(Math.max(...frames) - Math.min(...frames), `${key}: 枠の高さが局面で動く（${frames.join(' / ')}）`).toBeLessThanOrEqual(1);
     expect(Math.max(...stages) - Math.min(...stages), `${key}: 舞台の高さが局面で動く（${stages.join(' / ')}）`).toBeLessThanOrEqual(1);
     expect(Math.max(...tops) - Math.min(...tops), `${key}: 舞台の位置が局面で動く（${tops.join(' / ')}）`).toBeLessThanOrEqual(1);
+    // 枠と舞台が同じでも、下の帯（知らせ・操作）が伸びた分だけ盤が縮むことがある。盤（主役）の高さと位置も局面で同じ
+    expect(Math.max(...mains) - Math.min(...mains), `${key}: 盤の高さが局面で動く（${mains.map((m) => Math.round(m)).join(' / ')}）`).toBeLessThanOrEqual(1);
+    expect(Math.max(...mainTops) - Math.min(...mainTops), `${key}: 盤の位置が局面で動く（${mainTops.join(' / ')}）`).toBeLessThanOrEqual(1);
   }
 }
 
@@ -110,9 +139,12 @@ for (const zoom of [100, 200] as const) {
           });
         }
         const label = `${count}列・${zoom}%`;
-        const url = await openAmidaTool(page, 'layout-a');
-        const peer = await openPeer('layout-b');
-        await joinAmidaTool(peer.page, url, 'layout-b');
+        // 画面の時計（performance.now・タイマー）を差し替える。入室までは普通に流れ、たどる演出の間だけ止めて、全部の幅で測る
+        // （2 列の演出は 2.4 秒しかなく、幅を替えて測る間に終わって、測らずに緑になっていた）
+        await page.clock.install();
+        const url = await openAmidaTool(page, 'さとう');
+        const peer = await openPeer('すずき');
+        await joinAmidaTool(peer.page, url, 'すずき');
         await fillDestinations(page, [{ name: '朝会の進行', count }]);
         // 用意の段は枠の高さを見ない（狭い幅で自然に伸びる）。横の溢れだけ確かめる
         for (const width of WIDTHS) {
@@ -126,9 +158,12 @@ for (const zoom of [100, 200] as const) {
         const phases = new Map<string, Sizes[]>();
         await sweep(page, 'picking', label, phases);
         await page.setViewportSize({ width: 1280, height: 800 });
-        await fillButton(page).click();
+        // 時計を止める。止まっている間の `click()` は、箱が安定するのをページの rAF で待って固まるので、イベントを直に送る
+        await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+        await fillButton(page).dispatchEvent('click');
         await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
         await sweep(page, 'tracing', label, phases);
+        await page.clock.resume();
         await showList(page, 30_000);
         await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
         await sweep(page, 'result', label, phases);
@@ -174,6 +209,33 @@ test.describe('あみだの枠は画面に収まる', () => {
     expect(now.main, '390×844: 盤が試作より低い').toBeGreaterThanOrEqual(400);
   });
 });
+
+  test('Given 7 列の横倒しで行き先の札を畳む幅（320・390） / When 結果で押せる大きさを測る / Then 畳んだ行き先の札も含め、操作は 44px 以上・重ならない', async ({ page, openPeer }) => {
+    test.setTimeout(180_000);
+    const url = await openAmidaTool(page, 'fold-a');
+    const peer = await openPeer('fold-b');
+    await joinAmidaTool(peer.page, url, 'fold-b');
+    await fillDestinations(page, [{ name: '朝会の進行', count: 7 }]);
+    await startButton(page).click();
+    await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+    await fillButton(page).click();
+    await showList(page, 30_000);
+    await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+    // 画面を縦に長くして、盤の全部の札が見える状態で測る（盤は舞台の中で縦に送るので、送られて隠れた札が他の操作に重なって見えるのを避ける）
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 1800 });
+      await page.waitForTimeout(150);
+      // 畳んだ（印だけの）行き先の札がある幅で測っていること
+      // （幅 390 は、名前の札を広げた分、字 100% では畳まない。畳む 390 は文字 200% の枠の検査が測る）
+      if (width === 320) expect(await page.locator('.bd').getAttribute('data-fold'), `${width}px: 行き先の札が畳まれていない（この検査の前提）`).toBe('true');
+      const feet = await page.locator('.bd-foot').evaluateAll((els) => els.map((el) => `${Math.round(el.getBoundingClientRect().width * 100) / 100}x${Math.round(el.getBoundingClientRect().height * 100) / 100}`));
+      for (const size of feet) {
+        const [w, h] = size.split('x').map(Number);
+        expect(Math.min(w!, h!), `${width}px: 畳んだ行き先の札 ${size}`).toBeGreaterThanOrEqual(44 - 0.05);
+      }
+      await expectTouchTargets(page, `あみだ（結果・畳む）（${width}）`, 6);
+    }
+  });
 
   test('Given 結果のあみだ / When 5 つの幅・文字 100% で測る / Then 操作は 44px 以上・重ならず、字は読める（AA）', async ({ page, openPeer }) => {
     test.setTimeout(180_000);
