@@ -253,6 +253,10 @@
 .dice-rail-panel[data-tab='patterns'] {
   min-block-size: max(min(8rem, 20vh), var(--dice-cards-need));
 }
+/* ログのタブでは、1 行が丸ごと見え、書き出しの操作が切れない高さを下限にする（#769 レビュー 3 回目 2）。式は `index.css` の `.dice-rail[data-tab='log']` と同じ */
+.dice-rail-panel[data-tab='log'] {
+  min-block-size: max(min(8rem, 20vh), var(--dice-log-need));
+}
 /* 札は盤より目立たない暗い面（緑の補助の面）に、細い縁と象牙の字。押せる大きさ（44px）は保ち、象牙の大きな面を作らない（#769 レビュー 2 回目 3。
    象牙の面は「式を組む・保存する」の枠（編集）に集中させる）。字は象牙 / felt-700 で 4.5:1 以上 */
 .dice-pattern-card {
