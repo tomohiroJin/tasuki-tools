@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useId, useState, type CSSProperties } from 'react';
 import { takeawayPathFor } from './takeaway-path.js';
 import type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
 
@@ -23,13 +23,31 @@ export const TAKEAWAY_PUT_TEXT = {
 export const TAKEAWAY_PUT_NOTE = 'ルームの「持ち帰り」に入れます。ほかの道具の結果とまとめてコピー・保存できます。ルームが消えると、持ち帰りも消えます。';
 
 /**
- * 入れた後、帯の中（添え書きの場所）に出す一言。リンクの前に置いて、空いた場所に意味を持たせる（#766 の 2 回目のレビュー）。
- * ボタンの字（「持ち帰りに入れました」・数秒で元へ戻る）と同じ字を重ねない（「へ送りました」にして、ふたつを別の要素として引き当てられるようにする）。
+ * 語の切れ目（折り返してよい所）。狭い置き場（文字 200% の 320〜390px）で「入れま／した」「新しいタ／ブ）」と語の途中で折れないよう、
+ * 切れ目の前に `<wbr>` を置き、字を `word-break: keep-all` で描く（#766 の 3 回目のレビュー）。`<wbr>` は字を足さないので、読み上げの名前・`textContent` は変わらない。
+ * ボタンの字の表は `TAKEAWAY_PUT_LABEL` と同じ字になること（`tests/takeaway-put-button.test.tsx` が突き合わせる）。
  */
-export const TAKEAWAY_PUT_STORED_NOTE = '持ち帰りへ送りました。';
+export const TAKEAWAY_PUT_LABEL_PHRASES: Readonly<Record<TakeawayPutStatus, readonly string[]>> = {
+  idle: ['持ち帰りに', '入れる'],
+  sending: ['入れて', 'います…'],
+  stored: ['持ち帰りに', '入れました'],
+  'too-large': ['コピーで', '持ち帰って'],
+  full: ['先に', '外して', 'ください'],
+  'too-soon': ['少し', '待って', 'ください'],
+  failed: ['押し直して', 'ください'],
+};
+const STORED_NOTE_PHRASES = ['持ち帰りに', '入れました'] as const;
+const OPEN_LINK_PHRASES = ['持ち帰りを', '開く', '（新しいタブ）'] as const;
+
+/**
+ * 入れた後、帯の中（添え書きの場所）に出す一言。チェックの印とともに、ボタンの字（数秒で元へ戻る）と同じ言葉を、帯に残す（#766 の 3 回目のレビュー）。
+ * 前は「持ち帰りへ送りました。」で、ボタンの「持ち帰りに入れました」と言葉が揃わず、同じことが 2 つ重なって見えた。
+ * ボタンの字と同じ字になったので、テストは字でなく `data-put-stored` の要素で引き当てる。
+ */
+export const TAKEAWAY_PUT_STORED_NOTE = STORED_NOTE_PHRASES.join('');
 
 /** 入れた後に出す、持ち帰りのページへのリンクの字。新しいタブで開く（同じタブで離れると道具の接続が切れて席を外れる）。 */
-export const TAKEAWAY_PUT_OPEN_LINK = '持ち帰りを開く（新しいタブ）';
+export const TAKEAWAY_PUT_OPEN_LINK = OPEN_LINK_PHRASES.join('');
 
 /**
  * ボタンの見える字。結果はボタンの字そのもので見せる（流れの中に知らせの要素を出さない。周りのボタンや本文が動かない）。
@@ -132,25 +150,66 @@ const markStyle: CSSProperties = {
   stroke: 'currentColor',
   fill: 'none',
 };
-/** 入れた後の一言とリンクを並べる行（添え書きと同じセルに入る。入れ替わるだけで、帯の高さを変えない）。 */
+/**
+ * 入れた後の一言とリンクを並べる行（添え書きと同じセルに入る。入れ替わるだけで、帯の高さを変えない）。
+ * 狭くて折り返すときは、2 行を詰めて上に寄せる（`align-content: flex-start`・間は `--space-1`）。既定の `normal`（引き伸ばし）だと、
+ * セルが添え書きの高さまで高い文字 200% の狭い幅で、一言とリンクが数百 px 離れた（vote 320 で帯 1338px）。
+ */
 const storedStyle: CSSProperties = {
   gridArea: '1 / 1',
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
+  alignContent: 'flex-start',
   columnGap: 'var(--space-3)',
+  rowGap: 'var(--space-1)',
 };
+/** 一言（チェックの印＋字）。印は飾り。字は語の切れ目でだけ折り返す。 */
+const saidStyle: CSSProperties = {
+  display: 'inline-flex',
+  // 印と字が横に並ばない狭さ（文字 200% の 320〜390px）では、印を上の行・字を下の行へ回し、字に全幅を渡す
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  minWidth: 0,
+  fontWeight: 700,
+};
+const checkStyle: CSSProperties = { inlineSize: '1.25rem', blockSize: '1.25rem', flex: 'none', stroke: 'currentColor', fill: 'none' };
+/**
+ * 語の途中で折れない（切れ目は `<wbr>`）。ひと続きの語が行より長いときだけ、最後の手段としてどこでも折る。
+ * `overflow-wrap` は `anywhere`（`break-word` でなく）: 最小の幅の計算にも効くので、置き場が狭いとき（vote・amida の 320・文字 200%）に
+ * 字の箱が語の長さで広がらず、置き場の幅で折れる（`break-word` だと語の長さまで広がり、字が帯の破線の外へ出た）。
+ */
+const phraseStyle: CSSProperties = { wordBreak: 'keep-all', overflowWrap: 'anywhere' };
+/** リンクの補足「（新しいタブ）」は一回り小さい字にして、別の行へ回りやすくする。 */
+const linkHintStyle: CSSProperties = { fontSize: 'var(--font-size-sm)', fontWeight: 400 };
+
+/** 字を語の切れ目（`<wbr>`）つきで描く。 */
+function Phrases({ parts }: { readonly parts: readonly string[] }) {
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={part}>
+          {i > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  );
+}
 /** 添え書き（段落）。添え書きと入れた後のリンクを同じセルに重ねる格子。幅は置き場が許す限り取り、足りなければ下の行へ回る。 */
 const noteStyle: CSSProperties = { display: 'grid', flex: '1 1 16rem', margin: 0, minWidth: 0 };
 /** 添え書きの字。入れた後はリンクに場所を譲る（字は隠すが、場所は残す。帯の高さを変えない）。 */
 const noteTextStyle = (visible: boolean): CSSProperties => ({ gridArea: '1 / 1', visibility: visible ? 'visible' : 'hidden' });
-const linkStyle: CSSProperties = { justifySelf: 'start' };
+/** リンクは左端を一言の印に揃える（余白を横に持たず、折り返した字も左揃え）。高さは部品の 44px のまま。 */
+const linkStyle: CSSProperties = { justifySelf: 'start', paddingInline: 0, textAlign: 'start' };
 
 /** 全部の字を同じセルに重ねる（いちばん長い字で幅を取り、状態で幅も高さも変えない）。 */
 const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };
 const cellStyle = (visible: boolean): CSSProperties => ({
   gridArea: '1 / 1',
   visibility: visible ? 'visible' : 'hidden',
+  ...phraseStyle,
 });
 
 /**
@@ -196,6 +255,8 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
   /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */
   const roomCode = port.roomCode;
   const linkShown = status === 'stored' && roomCode !== undefined;
+  /** 最後に押したときの中身と、いまの中身が違う（入れた後に結果が変わった）。 */
+  const contentChanged = markdown !== pressedMarkdown;
 
   return (
     <div style={rootStyle}>
@@ -228,7 +289,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
         <span style={stackStyle}>
           {STATUSES.map((s) => (
             <span key={s} style={cellStyle(s === shown)} aria-hidden={s === shown ? undefined : true}>
-              {TAKEAWAY_PUT_LABEL[s]}
+              <Phrases parts={TAKEAWAY_PUT_LABEL_PHRASES[s]} />
             </span>
           ))}
         </span>
@@ -242,9 +303,27 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
         </span>
         {linkShown && (
           <span style={storedStyle}>
-            <span>{TAKEAWAY_PUT_STORED_NOTE}</span>
-            <a className="ui-button ui-button--quiet" style={linkStyle} href={takeawayPathFor(roomCode)} target="_blank" rel="noopener">
-              {TAKEAWAY_PUT_OPEN_LINK}
+            {/* 入れた中身と今の結果が違うようになったら（ダイスの振り直しなど）、一言は消す。入れていない結果を入れたとは言わない。リンクは残す */}
+            {!contentChanged && (
+              <span data-put-stored="" style={{ ...saidStyle, ...phraseStyle }}>
+                <svg viewBox="0 0 24 24" style={checkStyle} aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="10" strokeWidth="1.8" />
+                  <path d="M7.5 12.5l3 3 6-6.5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>
+                  <Phrases parts={STORED_NOTE_PHRASES} />
+                </span>
+              </span>
+            )}
+            <a className="ui-button ui-button--quiet" style={{ ...linkStyle, ...phraseStyle }} href={takeawayPathFor(roomCode)} target="_blank" rel="noopener">
+              {/* 中身は 1 つの span に包む（リンクは inline-flex。子を直に並べると、読み上げの名前に空白が入って「持ち帰りを開く （新しいタブ）」になる） */}
+              <span>
+                {OPEN_LINK_PHRASES[0]}
+                <wbr />
+                {OPEN_LINK_PHRASES[1]}
+                <wbr />
+                <span style={linkHintStyle}>{OPEN_LINK_PHRASES[2]}</span>
+              </span>
             </a>
           </span>
         )}
