@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/storage/dice-patterns.ts
++++ b/apps/dice-web/src/storage/dice-patterns.ts
+@@ -38,7 +38,7 @@
+   const kept: unknown[] = [];
+   for (const raw of rawItems) {
+     const item = parsePattern(raw);
+-    if (item !== null && shown.length < MAX_PATTERNS) shown.push(item);
++    if (item !== null) shown.push(item);
+     else kept.push(raw);
+   }
+   return { shown, kept };

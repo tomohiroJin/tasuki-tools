@@ -1,9 +1,9 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -101,6 +101,7 @@
+@@ -103,6 +103,7 @@
+           <p className="dice-entry-unknown" aria-hidden="true">
              {HIDDEN_VALUE}
            </p>
-           <p className="dice-entry-secret">{SECRET_ROLL_TEXT}</p>
 +          <RollStats dice={roll.dice} />
          </>
        ) : (

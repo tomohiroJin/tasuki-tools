@@ -6,6 +6,6 @@
      --dice-rail-w: 19rem;
 -    grid-template-columns: minmax(0, 1fr) var(--dice-rail-w);
 +    grid-template-columns: var(--dice-rail-w) minmax(0, 1fr);
-     grid-template-rows: minmax(0, 1fr);
-     /* 脇の部品（直前の札・タブ・中ほどの下限 8rem・式と「振る」）が収まる高さ。これより低い画面はページが伸びる */
-     min-block-size: 30rem;
+     grid-template-rows: minmax(min-content, 1fr);
+     /* 脇の部品（直前の札・タブ・中ほどの下限・式と「振る」）が収まる高さまでが下限（固定の値でなく、中身の高さ）。
+        これより低い画面・文字を大きくした画面は、ページが伸びる（脇が画面を覆いきらず、「振る」が最初の画面に入る） */

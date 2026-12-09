@@ -1,0 +1,12 @@
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -200,8 +200,8 @@
+             ))}
+           </ul>
+         )}
++        <LogExport rows={exportRows} takeaway={takeaway} />
+       </div>
+-      <LogExport rows={exportRows} takeaway={takeaway} />
+     </section>
+   );
+ }

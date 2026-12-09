@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -478,7 +478,7 @@
+ .dice-log-export > .ui-button::before {
+   content: '';
+   position: absolute;
+-  inset-block: -0.3125rem;
++  inset-block: -0.125rem;
+   inset-inline: 0;
+ }
+ .dice-log-sheet .dice-log-export {
