@@ -4,14 +4,14 @@ import type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
 
 /**
  * 読み上げの文（隠した領域へ流す。詳しい案内はこちらにある）。書体の常用の層（base）に収める
- * （`tests/takeaway-copy-fits-font-base.test.ts`）。道具の画面は玄関を「最初の画面」と呼ぶ（「玄関」の字はいまは層にある。2026-12-08 に足した。言葉はそのまま）。
+ * （`tests/takeaway-copy-fits-font-base.test.ts`）。道具の画面の戻るリンクと同じく、玄関は「選択画面」と呼ぶ（#766）（「玄関」の字はいまは層にある。2026-12-08 に足した。言葉はそのまま）。
  */
 export const TAKEAWAY_PUT_TEXT = {
   button: '持ち帰りに入れる',
   sending: '入れています…',
   stored: '持ち帰りに入れました。選択画面の「持ち帰り」で見られます。',
   tooLarge: '大きすぎて入れられません。コピーで持ち帰ってください',
-  full: '持ち帰りがいっぱいです。最初の画面で外してから入れてください',
+  full: '持ち帰りがいっぱいです。選択画面の「持ち帰り」で外してから入れてください',
   tooSoon: '少し待ってから押してください',
   failed: '入れられませんでした。もう一度押してください',
 } as const;
