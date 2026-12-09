@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/Board.tsx b/apps/amida-web/src/components/Board.tsx
+--- a/apps/amida-web/src/components/Board.tsx
++++ b/apps/amida-web/src/components/Board.tsx
+@@ -254,7 +254,7 @@
+                     {index + 1}
+                   </span>
+                   <span className="bd-head-name">{name}</span>
+-                  {own && (
++                  {own && !revealed && (
+                     <span className="bd-head-tag" aria-hidden="true">
+                       自分
+                     </span>

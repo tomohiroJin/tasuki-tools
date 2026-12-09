@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/Board.tsx b/apps/amida-web/src/components/Board.tsx
+--- a/apps/amida-web/src/components/Board.tsx
++++ b/apps/amida-web/src/components/Board.tsx
+@@ -127,7 +127,7 @@
+   const nameOf = (id: string | null): string => (id === null ? FREE_LINE : (round.members.find((member) => member.id === id)?.name ?? ''));
+   const revealed = mode === 'result';
+   // 行き先は、開いた（たどる・結果）ときに明かす。たどる間は押せない札（演出の前に役割名が読める）・結果は押せる札
+-  const showFeet = mode !== 'picking' && bottoms !== null;
++  const showFeet = mode === 'result' && bottoms !== null;
+   // 縦書きにする札の長さ（最長の名前・行き先）。細い列の札を、字が欠けない高さにする
+   const headLength = Math.max(0, ...round.lines.map((line) => verticalLength(nameOf(line.owner))));
+   const footLength = showFeet ? Math.max(1, ...bottoms.map((text) => verticalLength(text ?? NO_DUTY_LABEL))) : verticalLength(HIDDEN_DESTINATION);
