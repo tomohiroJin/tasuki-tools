@@ -163,6 +163,11 @@ describe("ミニ表示の窓の CSS", () => {
     expect(rail).not.toMatch(/background:/);
   });
 
+  it("Given 残り時間の箱 / When 規則を読む / Then 数字は窓の横の真ん中に置く（左に寄せない）", () => {
+    // 実画面（#768 のレビュー 7）: 窓 320×200 で数字が左に寄り、右上が空いた。軌道の行は `justify-self: stretch` で幅いっぱいのまま
+    expect(foundBody(rulesOf(read(CSS_PATH), ".timer-mini-timebox"), ".timer-mini-timebox")).toMatch(/justify-items:\s*center;/);
+  });
+
   it("Given 役割の字（ドライバー・次） / When 規則を読む / Then 象牙の太字（盤の地に 4.5:1 以上で、弱くない）", () => {
     // 実画面（#768 のレビュー 6）: 小さい字を淡い象牙で出し、暗い地で弱かった
     const label = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-person-label"), ".timer-mini-person-label");
