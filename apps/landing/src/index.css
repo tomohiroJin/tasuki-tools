@@ -121,8 +121,9 @@
 
 .tool-mark {
   grid-row: 1 / span 2;
-  width: 2.75rem;
-  height: 2.75rem;
+  /* 絵の大きさ（タップの大きさと同じ値。#766 の細い札だけ 2.5rem に詰める） */
+  width: var(--tap-target);
+  height: var(--tap-target);
   stroke: var(--gold-deep);
   fill: var(--gold-deep);
 }

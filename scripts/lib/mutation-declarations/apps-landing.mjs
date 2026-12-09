@@ -981,7 +981,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4280,
-    label: "箱を受け取っていないのに区画を描く",
+    label: "箱を受け取っていない間の読み込み中の知らせから、役割（status）を外す",
     patch: "m4280-takeaway-panel-renders-before-box-received.patch",
     pkg: "apps/landing",
     tests: ["tests/takeaway-page.test.tsx"],
