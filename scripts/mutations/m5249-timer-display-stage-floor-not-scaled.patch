@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -16,7 +16,7 @@
+   min-height: 100dvh;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+-  grid-template-rows: auto minmax(calc(14rem + 6 * (1rem - 16px)), 1fr) auto; /* scale-exempt: 器の下限の高さ。通常の大きさ（1rem = 16px）では 14rem。文字を大きくしたときは、1rem が 16px を超えた分の 6 倍を足す（200% で 544px）。人の札の最低の高さ（見出し＋名前 1 行）と数字の札が両方入る（レビュー 5） */
++  grid-template-rows: auto minmax(14rem, 1fr) auto; /* scale-exempt: 器の下限の高さ。通常の大きさ（1rem = 16px）では 14rem。文字を大きくしたときは、1rem が 16px を超えた分の 6 倍を足す（200% で 544px）。人の札の最低の高さ（見出し＋名前 1 行）と数字の札が両方入る（レビュー 5） */
+   gap: clamp(var(--space-2), 2vh, var(--space-6)) 0; /* scale-exempt: 映す画面は画面に追従する */
+   padding: clamp(var(--space-3), 3vh, 3rem) clamp(var(--space-3), 3vw, 4rem); /* scale-exempt: 映す画面は画面に追従する */
+   /* 地の色は別に書く（束ねた `background` の色の層は `none` の画像として数えられ、字と地のコントラストの検査が地を読めなくなる） */

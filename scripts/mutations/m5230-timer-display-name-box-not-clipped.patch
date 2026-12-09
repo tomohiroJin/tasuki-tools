@@ -1,7 +1,7 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -411,7 +411,7 @@
+@@ -432,7 +432,7 @@
    min-height: 0;
    max-height: var(--hn);
    padding-block-start: 0.25em;
@@ -9,4 +9,4 @@ diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/d
 +  overflow: visible;
  }
  
- /* 単語の途中では折らない（長すぎる 1 語だけ、はみ出すよりは折る）。行数は箱が許すだけ（下限の大きさで 6 行） */
+ /* 単語の途中では折らない（入らない長すぎる 1 語だけ、はみ出すよりは折る。英字の幅は `name-fit.ts` が大文字・M・W を広く数えるので、入る語は折れない）。
