@@ -1,0 +1,23 @@
+# 変異 4964: vote-web-lead-shown-while-composing
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/open-form.test.tsx
+#
+# #765 のレビュー。結果から作り直すときも短い説明を出して、段階の見出しが 2 行に折れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4964-*.patch
+# 復元: git apply -R scripts/mutations/m4964-*.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index 8519f7c8c..c67556ef2 100644
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -159,7 +159,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
+             <h2 id={`${id}-heading`} ref={headingRef} tabIndex={-1} className="vote-stagetitle">
+               {OPEN_HEADING}
+             </h2>
+-            {onCancel === undefined && <span className="vote-lead">{OPEN_LEAD}</span>}
++            {true && <span className="vote-lead">{OPEN_LEAD}</span>}
+             {/* 開票の後に開いたときだけ、結果へ戻る口を段階の行の右端に置く（下の操作の帯を、作る・投票中・開票で同じ高さに保つ） */}
+             {onCancel !== undefined && (
+               <button type="button" className="ui-button ui-button--quiet ui-button--sm vote-back" onClick={onCancel}>

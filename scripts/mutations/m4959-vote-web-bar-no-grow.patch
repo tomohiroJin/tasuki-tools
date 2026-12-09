@@ -1,0 +1,23 @@
+# 変異 4959: vote-web-bar-no-grow
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 のレビュー。開票の帯の「0 から伸びる」始まりを外して、最初から最終の長さで出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4959-*.patch
+# 復元: git apply -R scripts/mutations/m4959-*.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+index 83f116ce7..f12094f70 100644
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -486,7 +486,7 @@
+ }
+ @starting-style {
+   .vote-bar-fill {
+-    inline-size: 0;
++    inline-size: var(--vote-share);
+   }
+ }
+ .vote-row[data-top='true'] .vote-bar {

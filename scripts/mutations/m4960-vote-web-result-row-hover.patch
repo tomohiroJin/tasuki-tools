@@ -1,0 +1,23 @@
+# 変異 4960: vote-web-result-row-hover
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 のレビュー。開票の行（押せない）にも、押せる行のホバーの輪を付ける。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4960-*.patch
+# 復元: git apply -R scripts/mutations/m4960-*.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+index 83f116ce7..5c846c2a2 100644
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -293,7 +293,7 @@
+   block-size: 1px;
+ }
+ /* 押せる行（投票中）だけにホバーの輪を付ける。開票の行は押せないので付けない */
+-.vote-row:not([data-result]):hover {
++.vote-row:hover {
+   box-shadow: 0 0 0 2px var(--gold-edge), var(--shadow-card);
+ }
+ /* フォーカスの輪は、選んだ金の縁と見分けるため、外側に離した破線にする（強制カラーでも残る outline） */

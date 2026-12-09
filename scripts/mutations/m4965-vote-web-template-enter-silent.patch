@@ -1,0 +1,22 @@
+# 変異 4965: vote-web-template-enter-silent
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/open-form.test.tsx
+#
+# #765 のレビュー。ひな形のままの問いの欄で Enter を押しても、案内を出さずに黙る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4965-*.patch
+# 復元: git apply -R scripts/mutations/m4965-*.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index 8519f7c8c..e9ff6195d 100644
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -131,7 +131,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
+     event.preventDefault();
+     if (disabled) return;
+     if (mode !== 'own') {
+-      setEnterNote(true);
+       return;
+     }
+     setTried(true);

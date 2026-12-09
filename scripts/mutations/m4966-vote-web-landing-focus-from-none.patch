@@ -1,0 +1,22 @@
+# 変異 4966: vote-web-landing-focus-from-none
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-room.test.tsx
+#
+# #765 のレビュー。最初の写しを受けた直後にも見出しへフォーカスを移して、開いた直後に見出しが入力欄の枠に見える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4966-*.patch
+# 復元: git apply -R scripts/mutations/m4966-*.patch
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+index 4a89c5914..7fd48d672 100644
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -33,7 +33,6 @@ function useLandingFocus(key: string) {
+     if (prevKeyRef.current === key) return;
+     const from = prevKeyRef.current;
+     prevKeyRef.current = key;
+-    if (from === 'none') return;
+     const active = document.activeElement;
+     if (active === null || active === document.body) targetRef.current?.focus({ preventScroll: true });
+   }, [key]);

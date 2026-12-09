@@ -1,0 +1,23 @@
+# 変異 4961: vote-web-narrow-row-height-dropped
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 のレビュー。狭い板の候補の行の高さ（4.25rem）を外して、開票の行だけが票数で伸びる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4961-*.patch
+# 復元: git apply -R scripts/mutations/m4961-*.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+index 83f116ce7..75b18b2a9 100644
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -751,7 +751,7 @@
+ @container (width < 30rem) {
+   .vote-row,
+   .vote-option-row {
+-    min-block-size: 4.25rem;
++    min-block-size: var(--vote-row);
+   }
+ }
+ .vote-problems {

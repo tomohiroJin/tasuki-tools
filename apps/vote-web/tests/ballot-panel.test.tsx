@@ -21,6 +21,7 @@ import {
   startedByText,
   progressText,
   headcountOf,
+  remainingText,
   ROW_CAST,
   ROW_SELECTED,
   DONE_BADGE,
@@ -176,6 +177,16 @@ describe('投票中の脇の人数（階層・#765 のレビュー）', () => {
     expect(container.querySelector('.vote-people-of')).toHaveTextContent(headcountOf(2));
     expect(container.querySelector('.vote-people')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText(progressText(2, 1))).toHaveClass('ui-visually-hidden');
+  });
+
+  it('Given まだ入れていない人がいる / When 脇を見る / Then 「あと N 人」は人数と同じ行に添え（飾り）、読み上げ用の見えない字で別に置く。全員が入れたら出さない', () => {
+    const { container, rerender } = render(<BallotPanel poll={openPoll()} you="p1" canOperate sending={false} onCast={vi.fn()} onClose={vi.fn()} />);
+    expect(container.querySelector('.vote-people .vote-people-note')).toHaveTextContent(remainingText(1));
+    const spoken = screen.getAllByText(remainingText(1)).filter((el) => el.classList.contains('ui-visually-hidden'));
+    expect(spoken).toHaveLength(1);
+    rerender(<BallotPanel poll={openPoll({ votedCount: 2 })} you="p1" canOperate sending={false} onCast={vi.fn()} onClose={vi.fn()} />);
+    expect(container.querySelector('.vote-people-note')).toBeNull();
+    expect(screen.getByText(ALL_VOTED)).toBeInTheDocument();
   });
 
   it('Given 投票中 / When 候補の群の見出しを見る / Then 見える見出しは短い字（飾り）、読み上げの群の名前は案内の全文。いくつでも選ぶも同じ', () => {
