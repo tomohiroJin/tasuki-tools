@@ -10,6 +10,8 @@
  * - 名前の見え方（レビュー 5）: 行ごとに「全部見える・字の途中で横に切れる・隠れる」を測る。短い名前は必ず全部見える。
  *   切れてよいのは「12 字以上・字が下限・全文が title・最後の見える行が line-clamp の行（「…」が出る）・字の途中で切れた行なし」の物理的な限界だけ。
  *   名前は短い 2 字・上限の 40 字・大文字の英字（WILLIAM WORTHINGTON・MMMMMMMM WWWWWWWW）の 3 通り
+ * - 語の途中で折れない（レビュー 6）: 字が下限より大きいのに、英数字の語が別の行へ分かれたら落とす（「WORTHINGTO／N」）
+ * - 型つきの算術（長さ ÷ 長さ）が使えない環境をまねて（`@supports` の規則を外す）、名前が 1 行で切れ、字の途中で横に切れない
  * - 縦並びと横並びの切り替え（8:5）をまたいで、名前の字が縮まず 20% を超えて跳ばない
  * - 文字 200%: 320×568・640×360・768×432・1280×720・1920×1080 で、横にはみ出さず字が切れない
  * - 数字の連続: 縦横比の境目の前後（800×1000 と 801×1000 ほか）で数字の高さが 10% 以内、
@@ -76,6 +78,8 @@ interface NameInfo {
   readonly clamp: number;
   /** 名前の箱の中身が箱より高い量 */
   readonly boxOver: number;
+  /** 英数字の語（空白・ハイフンで区切った続き）が、別の行に分かれた数（「WORTHINGTO／N」の折れ。レビュー 6） */
+  readonly midWordBreaks: number;
 }
 
 /** 1 回の評価で、画面の大きさ・札・数字・接続の行・切れた字をまとめて測る。 */
@@ -123,6 +127,26 @@ function measure(page: Page): Promise<Measure> {
         else if (lineTop(k) < limit - 0.5) partial += 1;
       }
       const clamp = Number.parseInt(getComputedStyle(span).getPropertyValue('-webkit-line-clamp'), 10);
+      // 英数字の語を 1 字ずつ測り、語の途中で別の行へ落ちていれば数える（字の矩形の上端が行の高さの半分より離れたら別の行）
+      let midWordBreaks = 0;
+      const textNode = span.firstChild;
+      if (textNode !== null && textNode.nodeType === Node.TEXT_NODE) {
+        const text = textNode.textContent ?? '';
+        const wordRe = /[A-Za-z0-9]+/g;
+        for (let found = wordRe.exec(text); found !== null; found = wordRe.exec(text)) {
+          let first: number | null = null;
+          let broke = false;
+          for (let i = found.index; i < found.index + found[0].length; i += 1) {
+            const charRange = document.createRange();
+            charRange.setStart(textNode, i);
+            charRange.setEnd(textNode, i + 1);
+            const top = charRange.getBoundingClientRect().top;
+            if (first === null) first = top;
+            else if (Math.abs(top - first) > lineHeight / 2) broke = true;
+          }
+          if (broke) midWordBreaks += 1;
+        }
+      }
       return {
         text: span.textContent ?? '',
         title: span.getAttribute('title'),
@@ -134,6 +158,7 @@ function measure(page: Page): Promise<Measure> {
         rightOver: Math.max(0, ...rects.map((r) => r.right - ddRect.right)),
         clamp: Number.isNaN(clamp) ? 0 : clamp,
         boxOver: Math.max(0, spanRect.bottom - ddRect.bottom),
+        midWordBreaks,
       };
     });
     const groupGaps = [...document.querySelectorAll('.timer-display-person')].map((card) => {
@@ -244,6 +269,8 @@ function nameProblems(n: NameInfo): { readonly problems: string[]; readonly allo
   if (n.rightOver > 1) problems.push(`名前（${n.text}）が箱の右へはみ出す（${n.rightOver.toFixed(0)}px）`);
   if (n.boxOver > 1) problems.push(`名前（${n.text}）の行が名前の箱より高い（${n.boxOver.toFixed(0)}px）`);
   if (n.visibleFull < 1) problems.push(`名前（${n.text}）が 1 行も見えない`);
+  // 字が下限より大きいのに、英数字の語が途中で別の行へ折れるのは、幅の見積もりの誤り（`name-fit.ts`。入る語は折れない。レビュー 6）
+  if (n.midWordBreaks > 0 && n.font > n.floorFont + 0.1) problems.push(`名前（${n.text}）の英数字の語が途中で折れる（${String(n.midWordBreaks)} か所・字 ${n.font.toFixed(1)}px〔下限 ${n.floorFont.toFixed(1)}px〕）`);
   const hidden = n.lines > n.visibleFull;
   if (hidden && problems.length === 0) {
     if (isPhysicalLimit(n)) return { problems, allowed: true };
@@ -351,6 +378,52 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
         for (const p of problems) failures.push(`${String(width)}×${String(height)}（文字 200%）: ${p}`);
       }
       expect(failures, '文字 200% の崩れ').toEqual([]);
+    });
+  }
+
+  for (const nameCase of NAME_CASES) {
+    test(`Given ${nameCase.label} / When 型つきの算術（長さ ÷ 長さ）が使えない環境をまねる / Then 名前は 1 行で切れ、字の途中で横に切れず、短い名前は全部見える`, async ({ page, openPeer }) => {
+      test.setTimeout(240_000);
+      await startGlanceSession(page, openPeer, undefined, { host: nameCase.host, guest: nameCase.guest });
+      const display = await openDisplayPage(page, page.context());
+      await display.emulateMedia({ reducedMotion: 'reduce' });
+      // `@supports (width: calc(10px / 1px * 1px))` の規則を外す（使えない環境の既定の値に戻る。レビュー 6: 戻ると、行の数を数えないまま複数行の
+      // 大きさを使い、箱が字の途中で切って「…」も出なかった）
+      const removed = await display.evaluate(() => {
+        let count = 0;
+        for (const sheet of document.styleSheets) {
+          for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) {
+            const rule = sheet.cssRules[i];
+            if (rule instanceof CSSSupportsRule && rule.conditionText.includes('10px / 1px')) {
+              sheet.deleteRule(i);
+              count += 1;
+            }
+          }
+        }
+        return count;
+      });
+      expect(removed, '型つきの算術を使う @supports の規則が見つからない（まねが空振り）').toBeGreaterThanOrEqual(3);
+      const failures: string[] = [];
+      for (const [width, height, text200] of [[320, 360, false], [320, 568, false], [390, 844, false], [640, 360, false], [1280, 720, false], [1920, 1080, false], [320, 568, true], [640, 360, true]] as const) {
+        await display.evaluate((on) => {
+          document.documentElement.style.fontSize = on ? '200%' : '';
+        }, text200);
+        // 見るのは名前（と見出し・横はみ出し）の切れだけ。使えない環境の最低の高さは大きめに見積もるので、札の大きさや数字の位置はこの試験の対象ではない
+        let m = await settle(display, width, height);
+        if (m.names.some((n) => nameProblems(n).problems.length > 0)) {
+          await display.waitForTimeout(500);
+          m = await settle(display, width, height);
+        }
+        const at = `${String(width)}×${String(height)}${text200 ? '（文字 200%）' : ''}`;
+        for (const n of m.names) {
+          // まねが効いている（行の数は 1 行。効いていなければ複数行の上限が出る）
+          if (n.clamp !== 1) failures.push(`${at}: まねが効いていない（clamp ${String(n.clamp)}）`);
+          for (const p of nameProblems(n).problems) failures.push(`${at}: ${p}`);
+        }
+        if (m.scrollWidth > m.iw + 1) failures.push(`${at}: 横に ${String(m.scrollWidth - m.iw)}px はみ出す`);
+        for (const c of m.labelClipped) failures.push(`${at}: ${c}が札の中で切れる`);
+      }
+      expect(failures, '使えない環境での名前の切れ').toEqual([]);
     });
   }
 

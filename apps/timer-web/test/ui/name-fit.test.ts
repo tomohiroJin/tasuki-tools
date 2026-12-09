@@ -43,8 +43,8 @@ describe("nameExtent: 名前の幅", () => {
 
   it("Given 英字の長い 1 語（34 字・小文字） / When 幅を測る / Then 全体といちばん長い単語が同じ", () => {
     const { total, longest } = nameExtent("supercalifragilisticexpialidocious");
-    expect(total).toBeCloseTo(longest, 5);
-    expect(total).toBeGreaterThanOrEqual(34 * 0.55);
+    expect(total).toBeCloseTo(34 * 0.55, 5);
+    expect(longest).toBeCloseTo(total, 5);
   });
 
   it("Given 全角と英字が混ざる名前 / When 幅を測る / Then 全角は 1 字ずつ単語になり、英字の塊は 1 語", () => {
