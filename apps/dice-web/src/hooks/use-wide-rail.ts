@@ -18,6 +18,8 @@ export function useWideRail(): boolean {
     const media = window.matchMedia(QUERY);
     const onChange = (): void => setWide(media.matches);
     media.addEventListener('change', onChange);
+    // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に読み直す
+    onChange();
     return () => media.removeEventListener('change', onChange);
   }, []);
   return wide;
