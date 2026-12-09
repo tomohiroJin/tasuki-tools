@@ -232,4 +232,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/ballot-panel.test.tsx"],
     note: RESERVED_4950_5049 + " " + "#765 のレビュー。残りの人数が読み上げられない。",
   },
+  {
+    id: 4968,
+    label: "広い幅の脇の二択の札を折り返さない（nowrap）にして、文字を大きくすると末尾が欠ける",
+    patch: "m4968-vote-web-choice-nowrap-clips.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: RESERVED_4950_5049 + " " + "#765 の 2 回目のレビュー。文字 200% で「いくつでも選ぶ」の末尾が欠ける。",
+  },
+  {
+    id: 4969,
+    label: "「入れる」を押した後、フォーカスを「入れました」の札へ移さない",
+    patch: "m4969-vote-web-cast-focus-not-moved.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/ballot-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765 の 2 回目のレビュー。キーボードで入れるとフォーカスが body に落ちる。",
+  },
+  {
+    id: 4970,
+    label: "押していなくても（入れ済みの投票を開いただけで）フォーカスを「入れました」の札へ奪う",
+    patch: "m4970-vote-web-open-poll-steals-focus.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/ballot-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765 の 2 回目のレビュー。開いただけでフォーカスが動く。",
+  },
 ];

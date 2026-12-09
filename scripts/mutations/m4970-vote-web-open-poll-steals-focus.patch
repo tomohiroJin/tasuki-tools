@@ -1,0 +1,22 @@
+# 変異 4970: vote-web-open-poll-steals-focus
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/ballot-panel.test.tsx
+#
+# #765 の 2 回目のレビュー。押していなくても（入れ済みの投票を開いただけで）「入れました」の札へフォーカスを奪う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4970-*.patch
+# 復元: git apply -R scripts/mutations/m4970-*.patch
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -56,7 +56,7 @@
+   const moveFocusToDone = useRef(false);
+   const doneRef = useRef<HTMLSpanElement>(null);
+   useEffect(() => {
+-    if (status === 'cast' && moveFocusToDone.current) {
++    if (status === 'cast') {
+       moveFocusToDone.current = false;
+       doneRef.current?.focus();
+     }

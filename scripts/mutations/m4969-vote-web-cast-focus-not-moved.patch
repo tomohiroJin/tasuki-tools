@@ -1,0 +1,21 @@
+# 変異 4969: vote-web-cast-focus-not-moved
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/ballot-panel.test.tsx
+#
+# #765 の 2 回目のレビュー。「入れる」を押した後、ボタンが「入れました」の札に替わってもフォーカスを札へ移さない（body に落ちる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4969-*.patch
+# 復元: git apply -R scripts/mutations/m4969-*.patch
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -58,7 +58,6 @@
+   useEffect(() => {
+     if (status === 'cast' && moveFocusToDone.current) {
+       moveFocusToDone.current = false;
+-      doneRef.current?.focus();
+     }
+   }, [status]);
+
