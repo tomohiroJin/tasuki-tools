@@ -343,6 +343,13 @@ describe('TakeawayPutButton', () => {
     expect(container.querySelector('[data-put-stored]'), '押し直せば、いまの中身を入れたので一言が戻る').not.toBeNull();
   });
 
+  it('Given 同じ枠の部品が 2 か所にある（ポーカーの記録の札の中と足） / When 押していない側の中身が、描いたときと違う / Then 押していない側は一言を出したまま（入れていないのに消えない）', () => {
+    const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
+    const { container, rerender } = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
+    rerender(<TakeawayPutButton port={stored} slot="log" markdown="xy" />);
+    expect(container.querySelector('[data-put-stored]')).not.toBeNull();
+  });
+
   it('Given ボタンの字・一言・リンク / When 描く / Then 語の切れ目に <wbr> を置き、語の途中で折れない（keep-all）。字そのもの（textContent・名前）は変わらない', () => {
     const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
     const { container } = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
