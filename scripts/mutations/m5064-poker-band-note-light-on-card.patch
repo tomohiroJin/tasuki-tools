@@ -1,0 +1,11 @@
+--- a/apps/poker-web/src/index.css
++++ b/apps/poker-web/src/index.css
+@@ -727,7 +727,7 @@
+ 
+ /* 札（象牙）の中の帯の添え書きは、暗い地用の `.ui-note` の色では読めない。札の字の色に揃える（札の外の足の帯は暗い卓の上なので、そのまま） */
+ .estimate-log .estimate-log-takeaway .ui-note {
+-  color: var(--coal-soft);
++  color: var(--ivory-dim);
+ }
+ 
+ /* 足の記録（64rem 未満）では、札の外の別の行。札と「すべて見る」から間を取り、「記録をコピー」の行と詰めない（320px の当たり） */

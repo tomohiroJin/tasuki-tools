@@ -1,0 +1,9 @@
+--- a/apps/timer-web/src/styles/record-markdown-copy.css
++++ b/apps/timer-web/src/styles/record-markdown-copy.css
+@@ -1,5 +1,5 @@
+ .record-markdown-copy {
+-  display: grid;
++  display: block;
+   text-align: center;
+ }
+ 

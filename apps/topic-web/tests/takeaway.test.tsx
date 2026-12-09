@@ -9,6 +9,7 @@ import { App } from '../src/App';
 import * as copy from '../src/copy';
 import { parseTopicTakeawayReceipt } from '../src/server-message';
 import { topicMarkdown } from '../src/topic-markdown';
+import { foundBody, readFromCwd as readCss, rulesOf } from '@tasuki/test-css/css-rules';
 import { IDLE_STATE, RESUME, ScriptedWebSocket, latestSocket } from './support/scripted-web-socket';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -87,5 +88,12 @@ describe('お題の受け取りの見分け', () => {
     ['壊れた JSON', '{"type":'],
   ])('Given %s / When 見分ける / Then null', (_label, raw) => {
     expect(parseTopicTakeawayReceipt(raw)).toBeNull();
+  });
+});
+
+describe('場のお題の持ち帰りの帯の字（CSS・#766 の 1 回目のレビュー）', () => {
+  it('Given 札（象牙）のタブの行の帯 / When 添え書きの色の規則を読む / Then 札の字の色（--coal-soft）に揃える（暗い地用の象牙の字だと象牙の札の上で 1.1:1 になる）', () => {
+    const sel = '.topic-reader-takeaway .ui-note';
+    expect(foundBody(rulesOf(readCss('src/index.css'), sel), sel)).toMatch(/color:\s*var\(--coal-soft\);/);
   });
 });

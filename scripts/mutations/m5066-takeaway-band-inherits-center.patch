@@ -1,0 +1,10 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -96,7 +96,6 @@
+   boxSizing: 'border-box',
+   minWidth: 0,
+   padding: 'var(--space-3)',
+-  textAlign: 'start',
+   border: '1px dashed var(--gold-deep)',
+   borderRadius: 'var(--radius-lg)',
+ };

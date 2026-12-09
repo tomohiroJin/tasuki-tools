@@ -274,27 +274,34 @@ describe('TakeawayPutButton', () => {
     const note = screen.getByText('ルームの「持ち帰り」に入れます。ほかの道具の結果とまとめてコピー・保存できます。ルームが消えると、持ち帰りも消えます。');
     expect(note.classList.contains('ui-visually-hidden')).toBe(false);
     expect(note.getAttribute('aria-hidden')).toBeNull();
+    expect(note.style.visibility).toBe('visible');
     expect(screen.getByRole('button').getAttribute('aria-describedby')).toBe(note.id);
     expect(note.id).not.toBe('');
   });
 
-  it('Given 口がルームのコードを持つ / When 入れた後（stored） / Then 新しいタブで開く行き先のリンクが見え、href は /?room=コード&view=takeaway', () => {
+  it('Given 口がルームのコードを持つ / When 入れた後（stored） / Then 添え書きの場所に、新しいタブで開く行き先のリンクが入れ替わり、href は /?room=コード&view=takeaway', () => {
     const p: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: '朝会 モブ-a1b2' };
-    render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
     const link = screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' }) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/?room=%E6%9C%9D%E4%BC%9A+%E3%83%A2%E3%83%96-a1b2&view=takeaway');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
-    expect(link.style.visibility).toBe('visible');
+    // 添え書きと同じセル（同じ格子の同じ場所）に重ねる。添え書きは場所だけ残して隠し、帯の高さを変えない（#766 の 1 回目のレビュー）
+    expect(link.style.gridArea).toBe('1 / 1');
+    expect(link.parentElement).toBe(container.querySelector('p.ui-note'));
+    const note = screen.getByText(/^ルームの「持ち帰り」に入れます/);
+    expect(note.style.gridArea).toBe('1 / 1');
+    expect(note.style.visibility).toBe('hidden');
+    expect(link.parentElement?.style.display).toBe('grid');
   });
 
-  it('Given 口がルームのコードを持つ / When 入れる前・失敗 / Then リンクは幅だけを取って隠れ、読み上げにも Tab の順にも出ない（出ても周りが動かない）', () => {
+  it('Given 口がルームのコードを持つ / When 入れる前・送信中・失敗 / Then リンクは描かない（場所も取らない）。添え書きは見えたまま', () => {
     for (const status of ['idle', 'sending', 'too-large', 'full', 'too-soon', 'failed'] as const) {
       const p: TakeawayPort = { put: vi.fn(), statusOf: () => status, roomCode: 'room-1' };
       const { container } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
-      const link = container.querySelector<HTMLAnchorElement>('a')!;
-      expect(link.style.visibility).toBe('hidden');
+      expect(container.querySelector('a')).toBeNull();
       expect(screen.queryByRole('link')).toBeNull();
+      expect(screen.getByText(/^ルームの「持ち帰り」に入れます/).style.visibility).toBe('visible');
       cleanup();
     }
   });
@@ -302,5 +309,27 @@ describe('TakeawayPutButton', () => {
   it('Given 口がルームのコードを持たない（試験の偽物） / When 描く / Then リンクを出さない', () => {
     render(<TakeawayPutButton port={port('stored').p} slot="log" markdown="x" />);
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('Given どの置き場でも / When 帯を描く / Then 帯は 1 行を丸ごと取る横並び（flex）で、字は左揃えを自分で言い切る（置き場の中央揃えを受けない）・縁は真鍮の破線（#766 の 1 回目のレビュー）', () => {
+    const { container } = render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    const band = container.firstElementChild as HTMLElement;
+    expect(band.style.display).toBe('flex');
+    expect(band.style.flex).toBe('1 1 100%');
+    expect(band.style.textAlign).toBe('start');
+    expect(band.style.border).toBe('1px dashed var(--gold-deep)');
+    // 色を `currentColor` に任せない（白い破線・象牙の字で試作より強くなった）
+    expect(band.getAttribute('style')).not.toContain('currentColor');
+    // 添え書きの字は部品（.ui-note）の色に任せる。インラインで上書きしない
+    expect(container.querySelector('p.ui-note')?.getAttribute('style') ?? '').not.toContain('color');
+  });
+
+  it('Given どの状態でも / When ボタンを描く / Then 束の絵（飾り）が字の前にあり、読み上げの名前は字だけ', () => {
+    render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    const button = screen.getByRole('button', { name: '持ち帰りに入れる' });
+    const svg = button.firstElementChild as SVGElement;
+    expect(svg.tagName.toLowerCase()).toBe('svg');
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(svg.getAttribute('focusable')).toBe('false');
   });
 });

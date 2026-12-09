@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_5050_5149,
   RESERVED_900_909,
   RESERVED_4230_4319,
   RESERVED_1200_1209,
@@ -1416,5 +1417,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/poker-web",
     tests: ["tests/keyboard-panel.test.tsx"],
     note: RESERVED_4100_4149 + " " + "#743 のレビュー。閉じている間、開くボタンが存在しない要素を指し、支援技術が参照先を見つけられない。",
+  },
+  {
+    id: 5064,
+    label: "象牙の札の中の帯の添え書きを、暗い地用の象牙の字にする",
+    patch: "m5064-poker-band-note-light-on-card.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。象牙の札の上で 1.1:1 になり読めない。",
   },
 ];

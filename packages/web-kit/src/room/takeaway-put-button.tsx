@@ -80,23 +80,40 @@ export interface TakeawayPutButtonProps {
 }
 
 /**
- * 根（ボタン・行き先のリンク・添え書き）。コピー・保存（その場で手元へ）の並びとは別の、破線の縁の帯にする（#766）。
- * 横に並べる行（flex）に置かれても 1 行を取って、コピー・保存は下の行へ回る。縦に積む枠・ふつうの流れでは、そのまま 1 つの帯になる。
+ * 根（ボタン・添え書き・読み上げの領域）。コピー・保存（その場で手元へ）の並びとは別の、真鍮の破線の縁の帯にする（#766）。
+ * 横に並べる行（flex）に置かれても 1 行を丸ごと取って、コピー・保存は下の行へ回る。縦に積む枠・格子・ふつうの流れでは、そのまま 1 つの帯になる。
+ *
+ * - 縁は真鍮の破線（`--gold-deep`）。象牙の札の上でも暗い卓の上でも線として見える（`currentColor` に任せると白い破線で強すぎる）
+ * - 字は左揃えを言い切る（置き場の `text-align: center` を受けない）。字の色は添え書き（`.ui-note`）が面ごとに持つ
+ * - ボタンは `flex` の子で、伸びない（格子の子のように横いっぱいにならない。どの道具でも字の幅のまま左に寄る）
  */
 const rootStyle: CSSProperties = {
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
-  gap: 'var(--space-2) var(--space-3)',
+  gap: 'var(--space-2) var(--space-4)',
   flex: '1 1 100%',
   boxSizing: 'border-box',
   minWidth: 0,
   padding: 'var(--space-3)',
-  // 置かれた面（象牙の札・暗い卓）の字の色に従う。面ごとに色を決め打つと、どちらかでコントラストが足りない
-  border: '1px dashed currentColor',
+  textAlign: 'start',
+  border: '1px dashed var(--gold-deep)',
   borderRadius: 'var(--radius-lg)',
 };
-const noteStyle: CSSProperties = { flex: '1 1 16rem', margin: 0, color: 'inherit' };
+/** ボタンの束の絵（飾り）。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間だけ足す）。 */
+const markStyle: CSSProperties = {
+  inlineSize: '1.5rem',
+  blockSize: '1.5rem',
+  flex: 'none',
+  marginInlineEnd: 'var(--space-2)',
+  stroke: 'currentColor',
+  fill: 'none',
+};
+/** 添え書き（段落）。添え書きと入れた後のリンクを同じセルに重ねる格子。幅は置き場が許す限り取り、足りなければ下の行へ回る。 */
+const noteStyle: CSSProperties = { display: 'grid', flex: '1 1 16rem', margin: 0, minWidth: 0 };
+/** 添え書きの字。入れた後はリンクに場所を譲る（字は隠すが、場所は残す。帯の高さを変えない）。 */
+const noteTextStyle = (visible: boolean): CSSProperties => ({ gridArea: '1 / 1', visibility: visible ? 'visible' : 'hidden' });
+const linkStyle: CSSProperties = { gridArea: '1 / 1', justifySelf: 'start', alignSelf: 'center' };
 
 /** 全部の字を同じセルに重ねる（いちばん長い字で幅を取り、状態で幅も高さも変えない）。 */
 const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };
@@ -145,6 +162,9 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
   const settled = settledKey === key || (failure && markdown !== pressedMarkdown);
   const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;
   const detail = settled ? '' : detailText(status);
+  /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */
+  const roomCode = port.roomCode;
+  const linkShown = status === 'stored' && roomCode !== undefined;
 
   return (
     <div style={rootStyle}>
@@ -165,6 +185,12 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
           port.put(slot, markdown);
         }}
       >
+        <svg viewBox="0 0 48 48" style={markStyle} aria-hidden="true" focusable="false">
+          <rect x="10" y="12" width="26" height="30" rx="2" strokeWidth="2.4" />
+          <rect x="14" y="8" width="26" height="30" rx="2" strokeWidth="2.4" />
+          <path d="M19 17h16M19 23h16M19 29h10" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M27 3v9" strokeWidth="3.2" strokeLinecap="round" />
+        </svg>
         <span style={stackStyle}>
           {STATUSES.map((s) => (
             <span key={s} style={cellStyle(s === shown)} aria-hidden={s === shown ? undefined : true}>
@@ -173,21 +199,18 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
           ))}
         </span>
       </button>
-      {/* 入れた後の行き先。新しいタブで開く（同じタブで離れると、道具の接続が切れて席を外れる）。入れる前は幅だけを取って隠す
-          （`visibility: hidden` は読み上げ・Tab の順からも外れる）。件数は出さない（道具の接続は箱の中身を受け取らない・`docs/adr/0040`） */}
-      {port.roomCode !== undefined && (
-        <a
-          className="ui-button ui-button--quiet"
-          style={{ visibility: status === 'stored' ? 'visible' : 'hidden' }}
-          href={takeawayPathFor(port.roomCode)}
-          target="_blank"
-          rel="noopener"
-        >
-          {TAKEAWAY_PUT_OPEN_LINK}
-        </a>
-      )}
-      <p id={noteId} className="ui-note" style={noteStyle}>
-        {TAKEAWAY_PUT_NOTE}
+      {/* 添え書き。入れた後は、同じ場所に行き先のリンクが入れ替わる（新しいタブで開く。同じタブで離れると、道具の接続が切れて席を外れる）。
+          リンクは入れた後だけ描く（前から隠して幅を取らない）。添え書きは場所だけ残して隠すので、帯の高さは変わらない。
+          隠した添え書きも `aria-describedby` の説明には使える。件数は出さない（道具の接続は箱の中身を受け取らない・`docs/adr/0040`） */}
+      <p className="ui-note" style={noteStyle}>
+        <span id={noteId} style={noteTextStyle(!linkShown)}>
+          {TAKEAWAY_PUT_NOTE}
+        </span>
+        {linkShown && (
+          <a className="ui-button ui-button--quiet" style={linkStyle} href={takeawayPathFor(roomCode)} target="_blank" rel="noopener">
+            {TAKEAWAY_PUT_OPEN_LINK}
+          </a>
+        )}
       </p>
       <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
         {detail === '' ? null : <span key={key}>{detail}</span>}

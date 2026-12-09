@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_5050_5149,
   RESERVED_900_909,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
@@ -241,5 +242,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/topic-web",
     tests: ["tests/topic-markdown.test.ts"],
     note: RESERVED_4230_4319 + " " + "#741。題の「**」「[」「#」が貼った先で強調・リンク・見出しに読まれる（予備の帯の ID。topic のレビュー前の自己点検で足した）。",
+  },
+  {
+    id: 5065,
+    label: "象牙の札のタブの行の帯の添え書きを、暗い地用の象牙の字にする",
+    patch: "m5065-topic-band-note-light-on-card.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。象牙の札の上で 1.1:1 になり読めない。",
   },
 ];

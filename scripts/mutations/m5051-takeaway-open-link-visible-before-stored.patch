@@ -1,11 +1,11 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -184,7 +184,7 @@
-       {port.roomCode !== undefined && (
-         <a
-           className="ui-button ui-button--quiet"
--          style={{ visibility: status === 'stored' ? 'visible' : 'hidden' }}
-+          style={{ visibility: 'visible' }}
-           href={takeawayPathFor(port.roomCode)}
-           target="_blank"
-           rel="noopener"
+@@ -164,7 +164,7 @@
+   const detail = settled ? '' : detailText(status);
+   /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */
+   const roomCode = port.roomCode;
+-  const linkShown = status === 'stored' && roomCode !== undefined;
++  const linkShown = roomCode !== undefined;
+ 
+   return (
+     <div style={rootStyle}>

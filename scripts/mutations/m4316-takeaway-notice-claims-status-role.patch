@@ -1,8 +1,8 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -195,7 +195,7 @@
-       <p id={noteId} className="ui-note" style={noteStyle}>
-         {TAKEAWAY_PUT_NOTE}
+@@ -211,7 +211,7 @@
+           </a>
+         )}
        </p>
 -      <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
 +      <p className="ui-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
