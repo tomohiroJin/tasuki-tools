@@ -183,9 +183,9 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(css.indexOf('@container table-zone (width < 14rem)')).toBeGreaterThan(css.indexOf('@media (width < 64rem)'));
   });
 
-  it('Given 細い区画（16rem 未満・文字 200% の 320〜640px） / When 小道具（Dice）の規則を読む / Then 絵を上・字を下の行へ回し、右の空けを外す。チップは右上の角のまま（字の列が 1 字幅にならず、チップと字が重ならない・#766 の 3 回目のレビュー）', () => {
+  it('Given 細い区画（15rem 未満・文字 200% の 320〜390px） / When 小道具（Dice）の規則を読む / Then 絵を上・字を下の行へ回し、右の空けを外す。チップは右上の角のまま（字の列が 1 字幅にならず、チップと字が重ならない・#766 の 3 回目のレビュー）', () => {
     const css = stripComments(indexCss);
-    const head = '@container table-zone (width < 16rem)';
+    const head = '@container table-zone (width < 15rem)';
     const narrow = rules(mediaBlocks(indexCss, head));
     expect(only(narrow, '.hub-prop')).toMatch(/flex-wrap:\s*wrap\s*;/);
     expect(only(narrow, '.hub-prop')).toMatch(/padding-inline-end:\s*var\(--space-4\)\s*;/);
