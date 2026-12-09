@@ -43,17 +43,19 @@
 /* 器いっぱいの表。変数に、器から決めた大きさを置く（子が使う）。
  * `--n`: 残り時間の字の大きさ（札の幅から 5 字ぶん〔幅の 29%〕と器の高さの 30% の小さい方。縦並びの既定）。
  * `--s`・`--ofont`: 札の上端の帯の高さ・数字の上の 1 行の字の大きさ（どちらも数字の大きさに比例し、小さすぎない下限を持つ）。
- * `--mh`: 縦並びのときの大きな札の高さ（帯・前置き・数字・下の余白の合計。人の札は残りを使う）。
- * `--pw`・`--ph`: 人の札 1 枚の幅・高さ */
+ * `--mh0`: 縦並びのときの大きな札が最低限いる高さ（上下の帯の分・前置き 2 行ぶん・数字の合計。数字が札の真ん中に来るよう上下で同じ）。
+ * `--pw`・`--ph`: 人の札 1 枚の幅・高さ。縦並びでは、人の札は幅の 0.8 倍までで止め（縦長で必要以上に高くならない）、
+ * 残りの高さは大きな札へ返す（`--mh` ＝ 器の高さ − 札の間 − `--ph`） */
 .timer-display-table {
   --g: clamp(var(--space-2), 2.4cqmin, 2.5rem); /* scale-exempt: 札の間は器に追従する */
   --n: min(100cqw / 3.45, 30cqh);
-  --sfont: max(0.75rem, 0.17 * var(--n)); /* scale-exempt: 帯の字は数字に比例（下限は読める大きさ） */
+  --sfont: max(0.75rem, 0.15 * var(--n)); /* scale-exempt: 帯の字は数字に比例（下限は読める大きさ） */
   --s: calc(2 * var(--sfont));
-  --ofont: max(0.8rem, 0.15 * var(--n)); /* scale-exempt: 数字の上の 1 行の字は数字に比例（下限は読める大きさ） */
-  --mh: min(64cqh, calc(var(--s) + 1.3 * var(--ofont) + 1.42 * var(--n) + var(--space-2)));
+  --ofont: max(0.8rem, 0.12 * var(--n)); /* scale-exempt: 数字の上の 1 行の字は数字に比例（下限は読める大きさ） */
+  --mh0: min(80cqh, calc(2 * var(--s) + 2.6 * var(--ofont) + 1.3 * var(--n) + 2 * var(--space-2)));
   --pw: calc((100cqw - var(--g)) / 2);
-  --ph: calc(100cqh - var(--g) - var(--mh));
+  --ph: min(calc(100cqh - var(--g) - var(--mh0)), calc(0.8 * var(--pw)));
+  --mh: calc(100cqh - var(--g) - var(--ph));
   position: absolute;
   inset: 0;
   display: grid;
@@ -64,10 +66,11 @@
 
 /* 横長の器（縦横比 8:5 以上）: 大きな札を左、人の札 2 枚を右の列に並べる。
  * 数字は器の幅の 18.75%（札の幅から 5 字ぶん収まる大きさ。札の間 `--g` を引かない＝高さが増えて間が広がっても数字が縮まない）と
- * 器の高さの 45% の小さい方。縦並びとの境（縦横比 8:5）では、どちらの式も器の高さの約 30% で、数字の大きさは同じ（段差が無い） */
+ * 器の高さの 40% の小さい方（上下の帯・前置きを足しても札に収まる高さ）。縦並びとの境（縦横比 8:5）では、どちらの式も器の高さの約 30% で、
+ * 数字の大きさは同じ（段差が無い） */
 @container timer-stage (min-aspect-ratio: 8/5) {
   .timer-display-table {
-    --n: min(18.75cqw, 45cqh);
+    --n: min(18.75cqw, 40cqh);
     --mh: 100cqh;
     --pw: calc((100cqw - var(--g)) * 0.345);
     --ph: calc((100cqh - var(--g)) / 2);
@@ -136,16 +139,17 @@
     var(--shadow-lift-far);
 }
 
-/* 大きな札（残り時間）。上は帯の分（`--s`）を常に空け、下は数字の 12%。状態に依らず同じなので、一時停止で数字の位置が動かない。
- * 中身（前置き・数字）の大きさは、器の幅・高さから決めた `--n` が持つ（札の幅も高さも越えない） */
+/* 大きな札（残り時間）。上下に帯の分（`--s`）を同じだけ空け、中を「前置きの行・数字・同じ高さの空き」の 3 行にする（`1fr auto 1fr`）。
+ * 数字は常に札の縦の真ん中に来る（レビュー 4: 上だけ帯の分を空けていたので、数字が札の真ん中より下へ 9% ずれた）。
+ * 状態に依らず同じなので、一時停止で数字の位置が動かない。中身（前置き・数字）の大きさは、器の幅・高さから決めた `--n` が持つ */
 .timer-display-body {
   display: grid;
-  align-content: center;
+  grid-template-rows: 1fr auto 1fr;
   justify-items: center;
   gap: var(--space-2);
   min-width: 0;
   min-height: 0;
-  padding-block: var(--s) calc(0.12 * var(--n)); /* scale-exempt: 帯の分を常に空ける（数字に比例） */
+  padding-block: var(--s); /* scale-exempt: 帯の分を上下に常に空ける（数字に比例） */
   padding-inline: 0;
 }
 
@@ -177,6 +181,7 @@
 /* 数字の上の 1 行。交代待ちは「交代の時刻から」、急ぎは「残りわずか」（朱の字）。字が無くても 1 行ぶんの高さを持つ
  * （字が出入りしても数字が動かない）。読み上げは、交代待ちは role=timer の中の前置きが持つ（`aria-hidden`）、急ぎはこの字が持つ */
 .timer-display-overlabel {
+  align-self: end;
   min-block-size: 1.3em;
   font-size: var(--ofont);
   line-height: 1.3;
@@ -353,14 +358,16 @@
   }
 }
 
-/* 人の札。札の幅・高さ（`--pw`・`--ph`）から、余白と名前の大きさ（`--base`）を決める。
- * 名前の基準は、札の中身の幅の 24%（4 字ぶん）と札の高さの 22% の小さい方（2 行ぶんの箱が札に収まる）。次の人は 5/6 の大きさ */
+/* 人の札。札の幅・高さ（`--pw`・`--ph`）から、余白と名前の基準の大きさ（`--base`）を決める。
+ * 名前の基準は、札の中身の幅の 24%（4 字ぶん）と札の高さの 22% の小さい方（2 行ぶんの箱が札に収まる）。次の人は 5/6 の大きさ。
+ * 見出しと名前は 1 つのまとまりで、札の縦の真ん中に置く（レビュー 4: 見出しが上・名前が真ん中で、1920 で約 130px 離れた） */
 .timer-display-person {
   --cw: calc(var(--pw) * 0.86);
   --base: min(0.24 * var(--cw), 0.22 * var(--ph)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--space-1);
+  --lf: max(0.75rem, 0.45 * var(--base)); /* scale-exempt: 見出しは名前に比例（下限は読める大きさ） */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
   min-height: 0;
   padding: calc(var(--ph) * 0.07) calc(var(--pw) * 0.07); /* scale-exempt: 札の余白は札に比例する */
@@ -371,28 +378,39 @@
   --base: min(0.2 * var(--cw), 0.18 * var(--ph)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
 }
 
-/* 見出し。幅が足りなければ折り返す（`nowrap` にしない。文字を 200% にしても横にはみ出さない） */
+/* 見出し。王冠（飾り）と字を 1 つの流れにして、幅が足りなければ折り返す（`nowrap` にしない。文字を 200% にしても横にはみ出さない。
+ * 王冠を別の箱にすると、狭い幅で王冠だけが 1 行を取って札からはみ出す）。
+ * 長音（ー）が行頭に来ない（`line-break: strict`。「ドライバ／ー」と折れない） */
 .timer-display-person-label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
   min-width: 0;
-  font-size: max(0.75rem, 0.45 * var(--base)); /* scale-exempt: 見出しは名前に比例（下限は読める大きさ） */
+  font-size: var(--lf);
+  line-height: 1.3;
   font-weight: 700;
   letter-spacing: 0.06em;
+  line-break: strict;
+  overflow-wrap: break-word;
   color: var(--coal-soft);
 }
 
-/* 名前の箱は札の残りの高さ（内容で伸ばさない）。字は `--base` に `--fit`（`name-fit.ts`）を掛けた大きさで、
- * 長い名前は縮めて 2 行に収める。収まらないほど長ければ下限まで縮めて行を増やし、箱の中で切る */
+/* 名前。字の大きさは、札の幅（`--cw`）・名前に使える高さ（`--hn`）・名前の幅（`--tw`・`--lw`。`name-fit.ts`）から、入る限り大きく決める
+ * （レビュー 4: 字の数だけで縮め率を決めていたので、札が広くても縮めすぎた）:
+ *  - `--fK`: 全体が K 行に収まる大きさ（幅 `K × --cw ÷ (全体 + 折り返しの余り〔1 行あたり 1.5 字〕)`・高さ `--hn ÷ (1.2 × K + 0.25)`〔見出しとの間 0.25 を含む〕の小さい方）。K = 1〜4 の最大を選ぶ
+ *  - いちばん長い単語が 1 行に入る大きさ（`--cw ÷ --lw`）と基準（`--base`）を超えない
+ *  - 下限は 0.75rem（12px）。これを割る大きさでは、字を縮めず箱の中で切る（全文は `title`・読み上げが持つ）
+ * 見出しとの間は名前の字の 0.25 倍（まとまりとして読める近さ）。名前の箱は札の残りの高さ（`--hn`）までで、内容で札を伸ばさない */
 .timer-display-person-name {
-  font-size: calc(var(--base) * var(--fit, 1));
+  --hn: max(0px, calc(0.86 * var(--ph) - 1.3 * var(--lf) - 0.3 * var(--base)));
+  --f1: min(calc(var(--cw) / (var(--tw) + 1.5)), calc(var(--hn) / 1.45));
+  --f2: min(calc(2 * var(--cw) / (var(--tw) + 3)), calc(var(--hn) / 2.65));
+  --f3: min(calc(3 * var(--cw) / (var(--tw) + 4.5)), calc(var(--hn) / 3.85));
+  --f4: min(calc(4 * var(--cw) / (var(--tw) + 6)), calc(var(--hn) / 5.05));
+  font-size: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--f2), var(--f3), var(--f4)))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
   line-height: 1.2;
   font-weight: 700;
+  line-break: strict;
   min-height: 0;
-  display: flex;
-  align-items: center;
+  max-height: var(--hn);
+  padding-block-start: 0.25em;
   overflow: hidden;
 }
 
@@ -408,8 +426,11 @@
 
 /* 王冠（ドライバーの印・飾り） */
 .timer-display-crown {
+  display: inline-block;
   inline-size: 1.1em;
   block-size: 1.1em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.2em;
   fill: var(--gold);
   stroke: var(--gold-deep);
   stroke-width: 1.2;

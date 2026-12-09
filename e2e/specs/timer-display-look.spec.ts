@@ -477,7 +477,9 @@ test.describe('映す画面は、名前の長さに依らず、数字と札が�
           expectSameRect(here.layout.now, reference.layout.now, `${label}: ドライバーの札`);
           expectSameRect(here.layout.next, reference.layout.next, `${label}: 次の札`);
           expectSameRect(here.layout.remaining, reference.layout.remaining, `${label}: 残り時間の箱（数字の位置）`);
-          here.names.forEach((n, i) => expectSameRect(n.box, reference.names[i]!.box, `${label}: ${String(i)} 枚目の名前の箱`));
+          // 名前の箱の横の位置・幅は同じ。縦は、見出しと名前を 1 つのまとまりとして札の真ん中に置く（レビュー 4）ので、名前の行数で動いてよい
+    // （札・数字の位置は上の比較で動かない。まとまりが札の中に収まることは下の期待が見る）
+    here.names.forEach((n, i) => expectSameRect({ ...n.box, y: 0, height: 0 }, { ...reference.names[i]!.box, y: 0, height: 0 }, `${label}: ${String(i)} 枚目の名前の箱（横）`));
         }
       }
       await display.close();

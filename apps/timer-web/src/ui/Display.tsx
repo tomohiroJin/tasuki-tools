@@ -7,7 +7,7 @@
  * 見た目は「象牙の札」（#768）。緑の卓の上に象牙の札を 3 枚並べる（大きな札に残り時間・横の 2 枚にいまのドライバー〔王冠〕と次の人）。
  * 明るい地に暗い字なので、プロジェクターで黒が浮いても読める。交代待ちでは残りの `00:00` を出さず、過ぎた時間を主役にする。
  * 一時停止は札の上端に伏せ札の帯を掛ける（字を薄くしない）。札の飾り（スート・王冠・伏せ札の帯）と、数字の桁の見た目はすべて `aria-hidden`（読み上げは 1 つの文字列）。
- * 名前は長さに依らず札の高さを動かさず、長い名前は字を縮める（`name-fit.ts`）。接続の行は画面の下の流れの中に置く（札に重ねない）。
+ * 名前は長さに依らず札の高さを動かさず、字の大きさは名前の幅（`name-fit.ts`）と札の幅・高さから CSS が決める。接続の行は画面の下の流れの中に置く（札に重ねない）。
  * 札は「器」（`.timer-display-stage`）の中に並べ、札・数字・名前の大きさはすべて器の幅・高さから連続に決める（`display.css`。#768 のレビュー 3 の作り替え）。
  *
  * - **押せる部品を置かない**（取り違えて操作しない）。例外は、端末に同一性が無いときの玄関へのリンクだけ
@@ -25,7 +25,7 @@ import type { StatusStripState } from "./connection-status.js";
 import { DISPLAY_TEXT } from "./display-text.js";
 import { hubRoomPath } from "./entry.js";
 import { glanceOf } from "./glance-view.js";
-import { nameFit } from "./name-fit.js";
+import { nameExtent } from "./name-fit.js";
 import { ROOM_HEADING } from "./room-heading.js";
 import type { Screen } from "./screen.js";
 import { RUNNING_TICK_MS, useNowTick } from "./use-now-tick.js";
@@ -125,11 +125,17 @@ function FixedGlyphs({ text }: { text: string }) {
   );
 }
 
-/** 人の札の名前。長い名前は字を縮め（`nameFit`）、札の高さは名前の長さに依らず一定（`display.css`）。読み上げには全文。 */
+/**
+ * 人の札の名前。名前の幅（全体 `--tw`・いちばん長い単語 `--lw`。字の幅 em）を渡し、字の大きさは CSS が札の幅・高さから決める
+ * （入る限り大きく。`display.css`）。札の高さは名前の長さに依らず一定。読み上げ・`title` には全文。
+ */
 function PersonName({ name, testId }: { name: string; testId: string }) {
+  const { total, longest } = nameExtent(name);
   return (
-    <dd className="timer-display-person-name" data-testid={testId} style={{ "--fit": nameFit(name) } as React.CSSProperties}>
-      <span className="timer-display-person-name-text">{name}</span>
+    <dd className="timer-display-person-name" data-testid={testId} style={{ "--tw": total, "--lw": longest } as React.CSSProperties}>
+      <span className="timer-display-person-name-text" title={name}>
+        {name}
+      </span>
     </dd>
   );
 }
