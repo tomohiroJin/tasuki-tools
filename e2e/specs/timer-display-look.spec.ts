@@ -16,7 +16,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, resolveColors, scanContrast } from '../support/a11y';
 import { expectNoHorizontalOverflow } from '../support/layout';
-import { advanceClocks, advanceToRemaining, expectSameRect, openDisplayPage, rectOf, startGlanceSession, type Rect } from '../support/timer-glance';
+import { advanceClocks, advanceToRemaining, expectSameRect, freezeClocks, openDisplayPage, rectOf, startGlanceSession, type Rect } from '../support/timer-glance';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -39,10 +39,11 @@ async function resize(page: Page, size: { readonly width: number; readonly heigh
   await page.setViewportSize(size);
   // 画面の大きさが実際に変わるまで待つ（裏のタブは描画のフレームが進まないことがあるので、フレームでは待たない）
   await expect.poll(() => page.evaluate(() => `${String(innerWidth)}x${String(innerHeight)}`), { message: '画面の大きさが変わらない' }).toBe(`${String(size.width)}x${String(size.height)}`);
-  // 縦並びのメディアクエリ（幅が狭いか、縦横比が 4:5 より縦長）が新しい大きさで評価し直されるまで待つ
+  // 札を並べる器が新しい大きさに追従する（器の高さ＝画面の高さから上の行・接続の行・余白を引いた残り）まで待つ。
+  // 札の並び（横並び・縦並び）は器の縦横比の container query が決めるので、メディアクエリの評価を待たない（#768 のレビュー 3）
   await expect
-    .poll(() => page.evaluate(() => matchMedia('(width < 40rem), (max-aspect-ratio: 4/5)').matches), { message: '縦並びのメディアクエリが評価し直されない' })
-    .toBe(size.width < 640 || size.width / size.height <= 0.8);
+    .poll(() => page.evaluate(() => document.querySelector('.timer-display-stage')!.getBoundingClientRect().height <= innerHeight), { message: '札を並べる器が画面に追従しない' })
+    .toBe(true);
 }
 
 /** 札・箱・桁の位置を、1 回の評価でまとめて測る（途中で画面の大きさが変わって食い違わない）。 */
@@ -141,6 +142,8 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
         expect(here.remaining.x + here.remaining.width).toBeLessThanOrEqual(here.card.x + here.card.width + 0.5);
       }
       await resize(display, VIEWPORTS[0]);
+      // 測る直前にも、測る対象の状態のままであることを確かめる（状態が進んで別の状態を測っていないか）
+      await expect(display.getByText(expectedText, { exact: true }).first(), `${state}: 測る直前に状態が変わった`).toBeVisible();
       await expectContrast(display, state);
     };
 
@@ -156,9 +159,12 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     await expect(display.getByText('進行中', { exact: true })).toBeVisible();
 
     // 残りわずか → 時間切れ（画面の時計を進める）
+    // 「残りわずか」は 5 秒しか続かないので、映す画面の時計を止めて測る（止めないと、測っている間に時間切れへ進み、別の状態を測って緑になる）
     await advanceToRemaining([page, display], 5);
+    await freezeClocks([display]);
     await check('残りわずか', '残りわずか');
-    await advanceClocks([page, display], 182_000);
+    await advanceClocks([page], 182_000);
+    await freezeClocks([display], 182_000);
     await check('時間切れ', '時間切れ');
     // 状態の札は 1 つだけ（「進行中」「残りわずか」と並べて矛盾させない。#768 のレビュー）
     await expect(display.getByText('残りわずか', { exact: true })).toHaveCount(0);
@@ -204,6 +210,7 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     await startGlanceSession(page, openPeer);
     const display = await openDisplayPage(page, context);
     await advanceToRemaining([page, display], 5);
+    await freezeClocks([display]); // 「残りわずか」を保つ（止めないと時間切れへ進む）
     await expect(display.getByText('残りわずか', { exact: true })).toBeVisible();
     const ringAnimation = (): Promise<string> => display.locator('.timer-display-body').evaluate((el) => getComputedStyle(el, '::after').animationName);
 
@@ -222,6 +229,7 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     const display = await openDisplayPage(page, context);
     await display.emulateMedia({ reducedMotion: 'no-preference' });
     await advanceToRemaining([page, display], 5);
+    await freezeClocks([display]); // 点滅を測っている間（数秒）、「残りわずか」を保つ。止めないと時間切れの画面を測って緑になる
     await expect(display.getByText('残りわずか', { exact: true })).toBeVisible();
     // 輪は動いている（対照: 動いていなければ、下の測りは何も確かめない）
     const ring = display.locator('.timer-display-body');
@@ -246,6 +254,9 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
       });
     // 2 秒周期の点滅を 0.5 秒ごとに 5 回（周期の半分・1 周分を通す）
     for (let i = 0; i < 5; i += 1) {
+      // 測る対象（急ぎの札）のままであること（時間切れでは `data-urgent` の意味が違う）
+      await expect(display.locator('.timer-display-remaining'), `${String(i)} 回目: 数字が「残りわずか」の状態でない`).toHaveAttribute('data-urgent', '');
+      await expect(display.getByText('残りわずか', { exact: true }), `${String(i)} 回目: 「残りわずか」が出ていない`).toBeVisible();
       const s = await sample();
       expect(s.opacity, `${String(i)} 回目: 数字・札の字の不透明度が 1 でない（点滅の途中で淡くなる）`).toBe(1);
       expect(s.animated, `${String(i)} 回目: 数字・札の字（かその祖先）が動いている`).toEqual([]);
@@ -259,6 +270,9 @@ test.describe('映す画面は、状態が変わっても札と数字が動か�
     }
     expect(ringOpacities.size, '輪が脈打っていない').toBeGreaterThan(1);
     // 点滅の中でも字と地のコントラストは 4.5:1 以上
+    // 測る対象は「残りわずか」。時間切れの画面を測って緑になっていないことを、測る直前に確かめる
+    await expect(display.getByText('残りわずか', { exact: true })).toBeVisible();
+    await expect(display.getByText('時間切れ', { exact: true })).toHaveCount(0);
     await expectContrast(display, '急ぎ（動きのある設定）');
   });
 
