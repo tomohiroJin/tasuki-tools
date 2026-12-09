@@ -1,9 +1,9 @@
 diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
-index 87880b76f..52acb57b5 100644
+index 635e88d56..cfd6a3b8b 100644
 --- a/apps/amida-web/src/index.css
 +++ b/apps/amida-web/src/index.css
-@@ -758,7 +758,7 @@
-   grid-area: swap;
+@@ -887,7 +887,7 @@
+   margin-inline-start: auto;
    padding: 0;
    text-align: end;
 -  white-space: nowrap;

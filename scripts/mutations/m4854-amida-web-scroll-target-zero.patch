@@ -1,12 +1,12 @@
 diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
-index d32667f82..eef656b65 100644
+index 98fcb5093..7f841f495 100644
 --- a/apps/amida-web/src/ladder/geometry.ts
 +++ b/apps/amida-web/src/ladder/geometry.ts
-@@ -153,6 +153,7 @@ export function pathD(layout: BoardLayout, rows: number, points: readonly Spot[]
- 
- /** 選んだ道の始まりと終わりが舞台の中に見えるよう送る位置（横倒しのときの縦の送り。0 以上） */
- export function scrollTarget(layout: BoardLayout, viewport: number, startColumn: number, endColumn: number): number {
-+  return 0;
-   if (layout.orient === 'v' || layout.height <= viewport) return 0;
-   const a = layout.colPos(startColumn);
-   const b = layout.colPos(endColumn);
+@@ -194,6 +194,7 @@ export function scrollTarget(layout: BoardLayout, viewport: number, startColumn:
+   const low = Math.min(a, b);
+   const high = Math.max(a, b);
+   const margin = layout.colSize;
++  if (viewport > 0) return 0;
+   const max = layout.height - viewport;
+   if (high - low + 2 * margin <= viewport) return clamp((low + high) / 2 - viewport / 2, 0, max);
+   const endAtBottom = b + margin - viewport;
