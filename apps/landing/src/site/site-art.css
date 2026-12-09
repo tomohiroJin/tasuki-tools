@@ -157,18 +157,26 @@
   stroke-linejoin: round;
 }
 
-/* 強制カラー: 絵の線と面をシステムの色へ寄せ、形だけで読めるようにする */
+/* 強制カラー: 絵の線と面をシステムの色へ寄せ、形だけで読めるようにする（#767）。
+   強制カラーでは地（Canvas）が白や黒に替わり、作者の色（象牙・薄い線の色）が地に溶けて消える。
+   絵の paint は、線・面の主役を CanvasText、薄い線・影を GrayText、地を Canvas にそろえる（`e2e/specs/site-pages.spec.ts` が全部の形を見る） */
 @media (forced-colors: active) {
-  /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
+  /* ui-exempt: 強制カラーではシステムの色（Canvas・CanvasText）へ寄せる */
   .site-il .il-screen {
     fill: Canvas;
     stroke: CanvasText;
   }
-  /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
+  /* ui-exempt: 強制カラーではシステムの色（Canvas・CanvasText）へ寄せる */
   .site-il .il-card,
   .site-il .il-chip {
     fill: Canvas;
     stroke: CanvasText;
+  }
+  /* ui-exempt: 強制カラーではシステムの色（Canvas・GrayText）へ寄せる */
+  .site-il .il-row,
+  .site-il .il-seat--lit,
+  .site-il .il-gold-veil {
+    fill: Canvas;
   }
   /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
   .site-il .il-gold,
@@ -177,8 +185,18 @@
   .site-il .il-ivory,
   .site-il .il-ivory-dim,
   .site-il .il-back,
-  .site-il .il-coal {
+  .site-il .il-coal,
+  .site-il .il-coal-soft,
+  .site-il .il-arrowhead,
+  .site-il .il-wedge,
+  .site-il .il-rim,
+  .site-il .il-seal {
     fill: CanvasText;
+  }
+  /* ui-exempt: 強制カラーではシステムの色（GrayText）へ寄せる（薄い線・影） */
+  .site-il .il-line,
+  .site-il .il-base {
+    fill: GrayText;
   }
   /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
   .site-il .il-arc,
@@ -187,8 +205,28 @@
   .site-il .il-rail,
   .site-il .il-ring,
   .site-il .il-spoke,
-  .site-il .il-seat {
+  .site-il .il-seat,
+  .site-il .il-seat--lit,
+  .site-il .il-hand,
+  .site-il .il-arrow,
+  .site-il .il-step-now,
+  .site-il .il-fold,
+  .site-il .il-coal-line,
+  .site-il .il-pole,
+  .site-il .il-back,
+  .site-il .il-seal {
     stroke: CanvasText;
+  }
+  /* ui-exempt: 強制カラーではシステムの色（GrayText）へ寄せる（薄い線・枠） */
+  .site-il .il-track,
+  .site-il .il-track--coal,
+  .site-il .il-inner {
+    stroke: GrayText;
+  }
+  /* ui-exempt: 強制カラーでは卓の地の濃淡をやめ、地（Canvas）の 1 色にする */
+  .site-il .il-stop-hi,
+  .site-il .il-stop-lo {
+    stop-color: Canvas;
   }
   /* ui-exempt: 強制カラーではシステムの色（CanvasText）へ寄せる */
   .site-glyph-lines {

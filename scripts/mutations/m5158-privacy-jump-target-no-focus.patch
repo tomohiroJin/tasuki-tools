@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/PrivacyPage.tsx b/apps/landing/src/site/PrivacyPage.tsx
+--- a/apps/landing/src/site/PrivacyPage.tsx
++++ b/apps/landing/src/site/PrivacyPage.tsx
+@@ -70,7 +70,7 @@
+         <h2>まとめ</h2>
+         <ul className="site-facts">
+           {SUMMARY.map((fact) => (
+-            <li key={fact.glyph} id={fact.id} tabIndex={fact.id === undefined ? undefined : -1} className="site-fact">
++            <li key={fact.glyph} id={fact.id}  className="site-fact">
+               <Glyph name={fact.glyph} />
+               <span>{fact.text}</span>
+             </li>

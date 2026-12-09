@@ -14,7 +14,7 @@ import { SitePage } from './SitePage.js';
  * 端末に残るものは表（列は 中身・いつ残すか・置き場・保存の名前）。箇条書きの印は CSS の菱形（`.site-list`。字の印は書体の拡張の層を呼ぶ）。
  * 表は幅が狭いと縦に積むので、`display` を変えても読み上げで表のままになるよう役割（role）を明示している。
  */
-const SUMMARY: readonly { readonly glyph: GlyphName; readonly text: ReactNode }[] = [
+const SUMMARY: readonly { readonly glyph: GlyphName; readonly text: ReactNode; readonly id?: string }[] = [
   {
     glyph: 'mem',
     text: 'サーバーは、ルームの中身（名前・票・お題・記録）をふだんはメモリにだけ置き、データベースにもファイルにも書きません。',
@@ -32,10 +32,18 @@ const SUMMARY: readonly { readonly glyph: GlyphName; readonly text: ReactNode }[
   { glyph: 'device', text: 'あなたの端末（ブラウザ）には、名前や設定、道具によっては結果の記録が残ります。あなたが消すまで残ります。' },
   {
     glyph: 'out',
+    id: 'site-privacy-ai',
     text: '一部の限られた場面では、外部の AI サービス（Anthropic）を使うことがあります。そのとき、選んだ言語などから作った指示と、サーバーの OS・日付や使われ方の情報が送られ、記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
   },
   { glyph: 'none', text: 'Cookie もアクセスを数える道具も使っていません。画面に出すものは、どれもこのサイトから出しています。' },
 ];
+
+/** ページ内の節へのリンク。AI の文字は「AI は 1 行だけ」の検査が数えるので、リンクの字には入れない（文字を大きくして長くなったときの目印）。行き先は節の見出し（`tabIndex={-1}` でフォーカスが移る）。 */
+const JUMPS = [
+  { id: 'site-privacy-server', label: 'サーバーに置くもの' },
+  { id: 'site-privacy-device', label: '端末に残るもの' },
+  { id: 'site-privacy-ai', label: '外部のサービスへ送るもの' },
+] as const;
 
 /** 表の見出しの行（列の見出し 4 つ）。 */
 const COLUMNS = ['中身', 'いつ残すか', '置き場', '保存の名前'] as const;
@@ -46,11 +54,23 @@ export function PrivacyPage() {
     <SitePage id="privacy">
       <p className="site-lead">Tasuki がどこに何を置き、いつ消えるかをまとめました。コードと設定で確かめたことだけを書いています。</p>
 
+      <nav className="site-jump" aria-label="このページの内容">
+        <ul className="site-jump-list">
+          {JUMPS.map((jump) => (
+            <li key={jump.id}>
+              <a className="ui-button ui-button--secondary" href={`#${jump.id}`}>
+                {jump.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <section className="site-block">
         <h2>まとめ</h2>
         <ul className="site-facts">
           {SUMMARY.map((fact) => (
-            <li key={fact.glyph} className="site-fact">
+            <li key={fact.glyph} id={fact.id} tabIndex={fact.id === undefined ? undefined : -1} className="site-fact">
               <Glyph name={fact.glyph} />
               <span>{fact.text}</span>
             </li>
@@ -65,7 +85,9 @@ export function PrivacyPage() {
 
       <div className="site-cols">
         <section className="site-block">
-          <h2>サーバーに置くもの</h2>
+          <h2 id="site-privacy-server" tabIndex={-1}>
+            サーバーに置くもの
+          </h2>
           <ul className="site-list">
             <li>ルームのコードと名前、合言葉（付けたとき）</li>
             <li>参加者の名前と、どの道具を開いているか</li>
@@ -108,7 +130,9 @@ export function PrivacyPage() {
       </div>
 
       <section className="site-block">
-        <h2>端末に残るもの</h2>
+        <h2 id="site-privacy-device" tabIndex={-1}>
+          端末に残るもの
+        </h2>
         <p>下に並べたのは、この端末の localStorage と IndexedDB に置くもの全部です。どれもサーバーへは送りません。</p>
         <table className="site-table" role="table">
           <caption className="ui-visually-hidden">端末に残るもの（使う画面ごと）</caption>

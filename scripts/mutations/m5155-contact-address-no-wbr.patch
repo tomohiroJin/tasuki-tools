@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/ContactPage.tsx
+--- a/apps/landing/src/site/ContactPage.tsx
++++ b/apps/landing/src/site/ContactPage.tsx
+@@ -35,7 +35,7 @@
+           <div className="site-address">
+             {/* 折り返すときは @ の直後で折る（語の途中で割らない）。wbr は字を持たないので、選んだ字・コピーする値は変わらない */}
+             <span className="site-address-text">
+-              {local}@<wbr />
++              {local}@
+               {domain}
+             </span>
+           </div>

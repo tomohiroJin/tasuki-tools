@@ -42,6 +42,19 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     }
   });
 
+  test('Given お問い合わせでコピーできなかった知らせ（いちばん長い・消えない）が出ている（#767） / When 5 つの幅で開く / Then 知らせ・ボタン・案内が重ならず、縦の間が 8px 以上（文字 200% も）', async ({ page }) => {
+    test.setTimeout(120_000);
+    // コピーを失敗させる（失敗の知らせは 2 秒で消えず、測っている間ずっと出る）
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true });
+      document.execCommand = () => false;
+    });
+    await page.goto('/contact/');
+    await page.getByRole('button', { name: 'アドレスをコピー' }).click();
+    await expect(page.getByRole('status')).toContainText('コピーできません');
+    await expectBlocksSeparated(page, '説明: お問い合わせ（コピー失敗の知らせ）', { minNodes: 6 });
+  });
+
   test('Given 玄関（名乗る前・ルームを作った後の道具選び） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto('/');

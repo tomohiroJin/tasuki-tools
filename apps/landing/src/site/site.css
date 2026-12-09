@@ -344,9 +344,11 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
+  /* 5 列では、札の意匠を列の中央に置いて小さな展示物のようにする（上の札の一覧との違いが出る）。狭い幅は左に意匠・右に文 */
   .site-scene {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    text-align: center;
   }
 }
 
@@ -406,8 +408,8 @@
   }
 }
 
-/* 道具ごと: 絵図 → 名前 → 一文。10 枚（札 9＋ダイス）は同じ大きさで並べ、最後の行は中央に寄せる（片側に大きな空きを作らない）。
-   64rem 以上は 3 列・40rem 以上 64rem 未満は 2 列（10 は割り切れる）・それ未満は 1 列。 */
+/* 道具ごと: 絵図 → 名前 → 一文。札の 9 つは同じ大きさで並べ（64rem 以上は 3 列・40rem 以上 64rem 未満は 2 列・それ未満は 1 列。
+   余った行は中央に寄せる）、札に無いダイスは最後に横長の 1 枚で締める（`--wide`）。 */
 .site-guide {
   display: flex;
   flex-wrap: wrap;
@@ -433,6 +435,33 @@
 @media (width >= 64rem) {
   .site-guide-item {
     flex: 0 0 calc((100% - var(--space-4) * 2) / 3);
+  }
+}
+
+/* ダイス: 40rem 以上は 1 行を使い、絵を左（札 1 枚ぶんの幅）・名前と文を右に置く */
+@media (width >= 40rem) {
+  .site-guide-item--wide {
+    flex: 0 0 100%;
+  }
+
+  .site-guide-item--wide .site-guide-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    /* 絵が 2 行ぶんを占めるので、余った高さは文の行（1fr）が持つ。名前のすぐ下に文が続く */
+    grid-template-rows: auto 1fr;
+    gap: var(--space-1) var(--space-4);
+    align-items: start;
+  }
+
+  .site-guide-item--wide .site-guide-card > .site-il {
+    grid-row: span 2;
+  }
+}
+
+/* 3 列のとき、絵は札の 1 つぶんと同じ幅にそろえる */
+@media (width >= 64rem) {
+  .site-guide-item--wide .site-guide-card {
+    grid-template-columns: calc((100% - var(--space-4) * 2) / 3) minmax(0, 1fr);
   }
 }
 
@@ -478,6 +507,7 @@
     .site-guide-card {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto 1fr;
       gap: var(--space-1) var(--space-3);
       align-items: start;
     }
@@ -517,7 +547,16 @@
   color: var(--ivory-dim);
 }
 
-/* ---------- 「データの扱い」: まとめ・置き場の寿命・表 ---------- */
+/* ---------- 「データの扱い」: ページ内の目次・まとめ・置き場の寿命・表 ---------- */
+
+.site-jump-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
 .site-facts {
   display: grid;
@@ -773,6 +812,29 @@
   user-select: all;
 }
 
-.site-contact-actions {
+/* 狭い画面では、宛て先の字を本文の大きさにして枠の左右の余白を詰める。文字 200% の 320px でも「niku9.click」が 1 行に収まり、
+   折れ目は @ の直後だけになる（連絡先を語の途中で割らない） */
+@media (width < 40rem) {
+  .site-address {
+    padding-inline: var(--space-2);
+  }
+
+  .site-address-text {
+    font-size: var(--font-size-base);
+  }
+}
+
+.site-contact-body .site-contact-actions {
+  /* `.ui-actions` は 40rem 以上で右寄せ。見出し・本文・宛て先と同じ左端にそろえる */
   justify-content: flex-start;
+}
+
+/* コピーの結果。空の間は中身が無いので、並びの gap にも入らない幅 0 の要素になる */
+.site-copy-notice {
+  font-size: var(--font-size-sm);
+  color: var(--gold-bright);
+}
+
+.site-copy-notice:empty {
+  display: none;
 }

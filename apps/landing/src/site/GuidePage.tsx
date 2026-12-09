@@ -18,8 +18,8 @@ const STEPS = [
  * 「使い方」（#738・#767）。本文は設計 §3.2。道具ごとの文は `TOOL_GUIDE`（ID で引く）。
  * 「ルームを作る」「仲間を招く」は玄関のボタン・見出しの今の字（`CreateRoom.tsx`・`invite-ui` の `room-header-copy.ts`）に合わせてある。
  *
- * 見せ方（#767）: 手順 3 つに小さな絵、道具ごとに画面の絵図（`ToolIllustration`・飾り）。ダイスも他の道具と同じ大きさの節で、
- * 並びの最後は中央に寄せる（片側に大きな空きを作らない）。各節は `t-<道具の ID>` で引ける（「Tasuki について」の札のリンク先）。
+ * 見せ方（#767）: 手順 3 つに小さな絵、道具ごとに画面の絵図（`ToolIllustration`・飾り）。札の 9 つは同じ大きさで並べ、
+ * 札に無いダイスは最後に横長の 1 枚で締める（絵が左・名前と文が右。狭い幅は縦に積む。片側に大きな空きを作らない）。各節は `t-<道具の ID>` で引ける（「Tasuki について」の札のリンク先）。
  */
 export function GuidePage() {
   return (
@@ -41,7 +41,11 @@ export function GuidePage() {
         <h2>道具ごとの使い方</h2>
         <ul className="site-guide">
           {[...TOOLS, ...OFF_HAND_TOOLS].map((tool) => (
-            <li key={tool.id} id={`t-${tool.id}`} className="site-guide-item">
+            <li
+              key={tool.id}
+              id={`t-${tool.id}`}
+              className={tool.id === 'dice' ? 'site-guide-item site-guide-item--wide' : 'site-guide-item'}
+            >
               <div className="site-guide-card">
                 <ToolIllustration id={tool.id} />
                 <h3 className="site-guide-name">

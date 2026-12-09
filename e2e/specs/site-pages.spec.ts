@@ -345,12 +345,12 @@ test.describe('説明のページの作り直し（#767）', () => {
   });
 
   for (const { href, title } of SITE_PAGES) {
-    test(`Given ${title} / When li・td・figcaption・code の字を測る / Then コントラストの走査が測らない要素も AA（4.5:1）を満たす`, async ({ page }) => {
+    test(`Given ${title} / When li・td・figcaption・code・p・保存先のラベルの字を測る / Then コントラストの走査が測らない要素も AA（4.5:1）を満たす`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(href);
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-      const handles = await page.locator('main li:visible, main td:visible, main figcaption:visible, main code:visible, main dd:visible').elementHandles();
+      const handles = await page.locator('main li:visible, main td:visible, main figcaption:visible, main code:visible, main dd:visible, main p:visible, main .site-place:visible, main .site-life-when:visible').elementHandles();
       const failures: string[] = [];
       for (const el of handles) {
         const own = await el.evaluate((e) => Array.from(e.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').join('').trim());
@@ -375,5 +375,155 @@ test.describe('説明のページの作り直し（#767）', () => {
     const art = await page.locator('.site-guide-item svg.site-il').first().boundingBox();
     const text = await page.locator('.site-guide-item p').first().boundingBox();
     expect(text!.y, '文は絵の下').toBeGreaterThanOrEqual(art!.y + art!.height - 1);
+  });
+
+  for (const width of [390, 320]) {
+    test(`Given お問い合わせ / When 文字 200% の ${String(width)}px でアドレスが折り返す / Then 折れ目は @ の直後で、ドメインは 1 行に収まる`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/contact/');
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      await page.evaluate(() => document.fonts.ready);
+      // 字ごとの上端を取り、「contact@」と「niku9.click」がそれぞれ 1 行に収まり、2 つの行が分かれていることを見る
+      const tops = await page.locator('.site-address-text').evaluate((el) => {
+        const text = (el.textContent ?? '');
+        const at = text.indexOf('@');
+        const rows: number[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let offset = 0;
+        for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+          const t = n as Text;
+          for (let i = 0; i < t.length; i += 1) {
+            const range = document.createRange();
+            range.setStart(t, i);
+            range.setEnd(t, i + 1);
+            rows[offset + i] = Math.round(range.getBoundingClientRect().top);
+          }
+          offset += t.length;
+        }
+        return { at, rows };
+      });
+      const local = tops.rows.slice(0, tops.at + 1);
+      const domain = tops.rows.slice(tops.at + 1);
+      expect(new Set(local).size, '@ までは 1 行').toBe(1);
+      expect(new Set(domain).size, '@ より後ろ（ドメイン）は 1 行').toBe(1);
+      expect(domain[0], 'ドメインは @ の行の下から始まる（@ の直後で折れる）').toBeGreaterThan(local[0]!);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+  test('Given お問い合わせ（1280） / When 見出し・本文・アドレス・ボタンの左端を測る / Then 同じ左端にそろい、ボタンの下の案内はボタンの近くに出て、コピーしても周りが動かない', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/contact/');
+    const left = async (selector: string): Promise<number> => (await page.locator(selector).first().boundingBox())!.x;
+    const edge = await left('.site-contact-body h2');
+    expect(await left('.site-address'), 'アドレス欄').toBeCloseTo(edge, 0);
+    expect(await left('.site-contact-actions .ui-button'), 'ボタンの並びの先頭').toBeCloseTo(edge, 0);
+    const actions = (await page.locator('.site-contact-actions').boundingBox())!;
+    const note = (await page.locator('.site-contact-body .site-note').boundingBox())!;
+    expect(note.y - (actions.y + actions.height), 'ボタンと案内の間の空き').toBeLessThanOrEqual(24);
+    expect(actions.height, '知らせが空の間、ボタンの並びは 1 行ぶん').toBeLessThanOrEqual(60);
+
+    const before = { actions, note, main: (await page.locator('main').boundingBox())! };
+    await page.getByRole('button', { name: 'アドレスをコピー' }).click();
+    await expect(page.getByRole('status')).toHaveText('コピーしました。');
+    const after = { actions: (await page.locator('.site-contact-actions').boundingBox())!, note: (await page.locator('.site-contact-body .site-note').boundingBox())!, main: (await page.locator('main').boundingBox())! };
+    expect(after.note.y, '知らせが入っても案内は動かない').toBeCloseTo(before.note.y, 0);
+    expect(after.actions.height, '知らせが入ってもボタンの並びの高さは変わらない').toBeCloseTo(before.actions.height, 0);
+    expect(after.main.height, '知らせが入ってもページの高さは変わらない').toBeCloseTo(before.main.height, 0);
+  });
+
+  test('Given 使い方（1280） / When 一覧の最後を見る / Then ダイスは 1 行を使う横長の 1 枚（絵が左・文が右）で、ルームの画面から開くと書く。狭い幅では縦に積む', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/guide/');
+    const list = (await page.locator('.site-guide').boundingBox())!;
+    const dice = page.locator('#t-dice');
+    const item = (await dice.boundingBox())!;
+    expect(item.width, 'ダイスは一覧の幅いっぱい').toBeGreaterThanOrEqual(list.width - 2);
+    const art = (await dice.locator('svg.site-il').boundingBox())!;
+    const text = (await dice.locator('p').boundingBox())!;
+    expect(art.x + art.width, '絵が左・文が右').toBeLessThanOrEqual(text.x);
+    await expect(dice.locator('p')).toContainText('ルームの画面から開きます');
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const artN = (await dice.locator('svg.site-il').boundingBox())!;
+    const textN = (await dice.locator('p').boundingBox())!;
+    expect(textN.y, '文字 200% の 390px では文は絵の下').toBeGreaterThanOrEqual(artN.y + artN.height - 1);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('Given 紹介（1280） / When こんな場での意匠を測る / Then 意匠は列の中央にある（狭い幅は左のまま）', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/about/');
+    const scene = page.locator('.site-scene').first();
+    const box = (await scene.boundingBox())!;
+    const mark = (await scene.locator('svg').boundingBox())!;
+    expect(mark.x + mark.width / 2, '意匠の中心が列の中心').toBeCloseTo(box.x + box.width / 2, 0);
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    const narrowBox = (await scene.boundingBox())!;
+    const narrowMark = (await scene.locator('svg').boundingBox())!;
+    expect(narrowMark.x - narrowBox.x, '狭い幅は意匠が左').toBeLessThan(narrowBox.width / 4);
+  });
+
+  test('Given データの扱い / When 冒頭のリンクを押す / Then 行き先の見出し（まとめの外部サービスの項目）にフォーカスが移り、画面に入る。文字 200% でも使える', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/privacy/');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const nav = page.getByRole('navigation', { name: 'このページの内容' });
+    await expect(nav.getByRole('link')).toHaveCount(3);
+    for (const [name, id] of [['サーバーに置くもの', 'site-privacy-server'], ['端末に残るもの', 'site-privacy-device'], ['外部のサービスへ送るもの', 'site-privacy-ai']] as const) {
+      await nav.getByRole('link', { name }).click();
+      await expect.poll(() => page.evaluate(() => document.activeElement?.id), `${name} の行き先にフォーカスが移る`).toBe(id);
+      await expect(page.locator(`#${id}`)).toBeInViewport();
+    }
+  });
+
+  test('Given 強制カラー / When 4 つのページの絵（svg）の全部の形を見る / Then 線も面もシステムの色（地・文字色・薄い文字色）だけで描かれ、どの絵も文字色の線か面を持つ', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), '強制カラーが効いている').toBe(true);
+    for (const { href } of SITE_PAGES) {
+      await page.goto(href);
+      await page.evaluate(() => document.fonts.ready);
+      const report = await page.evaluate(() => {
+        const color = (name: string): string => {
+          const probe = document.createElement('div');
+          probe.style.backgroundColor = name;
+          document.body.append(probe);
+          const value = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return value;
+        };
+        const canvas = color('Canvas');
+        const ink = color('CanvasText');
+        const system = new Set([canvas, ink, color('GrayText')]);
+        const bad: string[] = [];
+        const svgs = [...document.querySelectorAll<SVGElement>('svg.site-il, svg.site-glyph')];
+        svgs.forEach((svg, i) => {
+          const shapes = [...svg.querySelectorAll<SVGElement>('path, rect, circle, ellipse, line, polyline, polygon')];
+          let inked = false;
+          for (const el of shapes) {
+            const st = getComputedStyle(el);
+            for (const [kind, paint] of [['fill', st.fill], ['stroke', st.stroke]] as const) {
+              if (paint === 'none' || paint.startsWith('url(')) continue;
+              if (!system.has(paint)) bad.push(`#${String(i)} ${el.tagName}.${el.getAttribute('class') ?? ''} の ${kind} が作者の色（${paint}）のまま`);
+              if (paint === ink && (kind === 'fill' || Number.parseFloat(st.strokeWidth) > 0)) inked = true;
+            }
+          }
+          if (!inked) bad.push(`#${String(i)} 文字色の線も面も無い`);
+        });
+        return { count: svgs.length, bad };
+      });
+      expect(report.count, `${href} の絵の数`).toBeGreaterThan(0);
+      expect(report.bad, `${href} の見えなくなる形`).toEqual([]);
+    }
   });
 });

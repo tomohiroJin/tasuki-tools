@@ -108,4 +108,21 @@ describe('データの扱いのページの見せ方（#767）', () => {
     expect(bars.length).toBe(2);
     for (const bar of bars) expect(bar.getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('Given データの扱いのページ / When 冒頭のページ内リンクを見る / Then サーバー・この端末・外部のサービスの節へのリンクがあり、行き先に id があり、フォーカスできる（#767）', () => {
+    render(<PrivacyPage />);
+
+    const nav = screen.getByRole('navigation', { name: 'このページの内容' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((a) => a.textContent)).toEqual(['サーバーに置くもの', '端末に残るもの', '外部のサービスへ送るもの']);
+    for (const link of links) {
+      const id = link.getAttribute('href')!.replace(/^#/, '');
+      const target = document.getElementById(id);
+      expect(target, `${link.textContent} の行き先 #${id}`).not.toBeNull();
+      expect(target!.getAttribute('tabindex'), '見出しにフォーカスが移る').toBe('-1');
+    }
+    // 見出しの行き先は、その節の見出し（h2）
+    expect(document.getElementById('site-privacy-server')?.textContent).toBe('サーバーに置くもの');
+    expect(document.getElementById('site-privacy-device')?.textContent).toBe('端末に残るもの');
+  });
 });
