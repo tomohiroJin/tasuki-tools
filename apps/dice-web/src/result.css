@@ -229,8 +229,7 @@
   font-family: var(--font-mono);
   color: var(--ivory);
 }
-/* 出目の札の行（札 → 修正値）。色の縁と、面の種類の字（D6・D20）の両方（色だけに頼らない）。
-   札の上に重なる面の種類の字のぶん、上に少し余白を取る */
+/* 出目の札の行（札 → 修正値）。色の縁と、面の種類の字（D6・D20。札の枠の外の左）の両方（色だけに頼らない） */
 .dice-entry-row {
   grid-area: dice;
   display: flex;
@@ -249,7 +248,10 @@
   list-style: none;
 }
 .dice-entry-die {
-  display: block;
+  /* 面の種類の字は札の枠の外（左）に置き、枠と出目に重ねない（#769 レビュー 2 回目 5）。同じ種類が続くときは先頭の札の前にだけ出る */
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   margin: 0;
 }
 .dice-entry-tile {
@@ -269,12 +271,6 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 .dice-entry-kind {
-  position: absolute;
-  inset-block-start: calc(var(--space-2) * -1);
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  padding-inline: var(--space-1);
-  background: var(--felt-900);
   font-family: var(--font-body);
   font-size: var(--font-size-xs);
   line-height: 1;
@@ -412,6 +408,11 @@
   flex: 0 1 auto;
   max-block-size: 60dvh;
 }
+/* 続きがあるとき（`data-more-below="true"`。`RollLog` が付ける）は、下端を薄く消して、行が半分で切れたまま見えないようにする（続きがあることの手がかり）。
+   末尾までスクロールすると消える（#769 レビュー 2 回目 4）。マスクの色は不透明であれば何でもよい */
+.dice-log-scroll[data-more-below='true'] {
+  mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent);
+}
 /* 「みんなに見せる」は行の左端に寄せる（行は格子で、子は既定で横いっぱいに伸びる） */
 .dice-reveal {
   justify-self: start;
@@ -446,9 +447,8 @@
 .dice-log-sheet .dice-entry-unknown {
   color: var(--coal-soft);
 }
-/* 出目の札は卓の上と同じ暗い札のまま置く（6 色の縁が象牙の地では 3:1 に届かない色がある。縁は暗い札の地に対して 3:1 以上） */
+/* 出目の札は卓の上と同じ暗い札のまま置く（6 色の縁が象牙の地では 3:1 に届かない色がある。縁は暗い札の地に対して 3:1 以上）。種類の字は札の外（象牙の上）なので墨色 */
 .dice-log-sheet .dice-entry-kind {
-  background: var(--ivory);
   color: var(--coal-soft);
 }
 .dice-log-sheet .dice-entry-mark,

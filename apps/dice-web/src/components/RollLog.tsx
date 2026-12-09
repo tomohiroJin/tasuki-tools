@@ -16,7 +16,7 @@
  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
  *   動きを減らす設定では止まる前から行が出るので、行が出ていることを条件にしない
  */
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { cutInKindOf } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
@@ -110,8 +110,13 @@ function Entry({
             <ul className="dice-entry-dice">
               {roll.dice.map((die, index) => (
                 <li key={index} className="dice-entry-die" data-color={die.color}>
+                  {/* 面の種類は札の枠の外（左）に置き、同じ種類が続くときは先頭にだけ出す（枠に重ねない。読み上げの名前は札が持つので、ここは見た目だけ） */}
+                  {(index === 0 || roll.dice[index - 1]?.sides !== die.sides) && (
+                    <small className="dice-entry-kind" aria-hidden="true">
+                      {sidesLabel(die.sides)}
+                    </small>
+                  )}
                   <span className="dice-entry-tile" role="img" aria-label={`${dieLabel(die.sides, COLOR_NAMES[die.color])} ${die.value}`}>
-                    <small className="dice-entry-kind">{sidesLabel(die.sides)}</small>
                     <span className="dice-entry-value">{die.value}</span>
                   </span>
                 </li>
@@ -148,6 +153,15 @@ function measureRows(region: HTMLElement): LogRowBox[] {
   }));
 }
 
+/**
+ * 続きが下にあるか（領域の下端に隠れた行があるか）を `data-more-below` に書く。CSS が下端を薄く消し、行が半分で切れたまま見えない形にする
+ * （#769 レビュー 2 回目 4）。DOM を直接書くのは、スクロールのたびに描き直さないため
+ */
+function markMoreBelow(region: HTMLElement): void {
+  const more = region.scrollTop + region.clientHeight < region.scrollHeight - 1;
+  region.dataset.moreBelow = more ? 'true' : 'false';
+}
+
 export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, labelledBy }: RollLogProps) {
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
@@ -165,7 +179,17 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     const next = restoreScrollTop(anchorRef.current, rows);
     if (Math.abs(region.scrollTop - next) >= 1) region.scrollTop = next;
     anchorRef.current = anchorOf(rows, region.scrollTop);
+    markMoreBelow(region);
   });
+
+  // 領域の大きさが変わったとき（幅・高さ・字の大きさ）も、続きの有無を取り直す
+  useEffect(() => {
+    const region = regionRef.current;
+    if (region === null || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => markMoreBelow(region));
+    observer.observe(region);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section className="dice-log" aria-labelledby={labelledBy ?? LOG_HEADING_ID}>
@@ -182,6 +206,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
         tabIndex={0}
         onScroll={(event) => {
           anchorRef.current = anchorOf(measureRows(event.currentTarget), event.currentTarget.scrollTop);
+          markMoreBelow(event.currentTarget);
         }}
       >
         {shown.length === 0 ? (

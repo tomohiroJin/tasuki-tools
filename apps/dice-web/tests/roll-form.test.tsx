@@ -707,8 +707,9 @@ describe('入力の部品の境', () => {
     expect(row).toMatch(/display:\s*flex;/);
     expect(row).toMatch(/flex-wrap:\s*wrap;/);
     const input = foundBody(rulesOf(css, '.dice-field-row > .ui-input'), '.dice-field-row > .ui-input');
-    expect(input).toMatch(/flex:\s*1 1 min\(8rem,\s*30vw\);/);
-    expect(input).toMatch(/min-inline-size:\s*0;/);
+    // 欄は、打った式（6 文字ぶん）が全部見える幅を下限にする。足りなければ「振る」が次の行へ回る（欄が 55px に潰れて式が途中までしか見えない・#769 レビュー 2 回目 1 の再現を防ぐ）
+    expect(input).toMatch(/flex:\s*99 1 calc\(6ch \+ var\(--space-3\) \* 2 \+ 2px\);/);
+    expect(input).toMatch(/min-inline-size:\s*calc\(6ch \+ var\(--space-3\) \* 2 \+ 2px\);/);
     const roll = foundBody(rulesOf(css, '.dice-field-row > .dice-roll'), '.dice-field-row > .dice-roll');
     expect(roll).toMatch(/margin-inline-start:\s*auto;/);
   });

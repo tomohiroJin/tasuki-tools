@@ -77,7 +77,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   );
 
   return (
-    <section className="dice-rail" aria-label={RAIL_LABEL}>
+    <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
       {wide ? (
         <>
           <LastRoll roll={shown[0] ?? null} you={you} />
@@ -91,15 +91,12 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
               { id: 'log', label: logLabel },
             ]}
           />
-          <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel">
+          <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel" data-tab={tab}>
             {tab === 'patterns' ? (
               <>
                 <div className="dice-rail-panel-head">{buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}</div>
-                <PatternCards items={saved.items} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
-                {/* 式の説明は、パターンのタブの下に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
-                <p className="dice-hint ui-note dice-rail-hint" aria-hidden="true">
-                  {NOTATION_HINT}
-                </p>
+                {/* 式の説明は一覧の末尾に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
+                <PatternCards items={saved.items} hint={NOTATION_HINT} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
               </>
             ) : (
               <>
