@@ -655,6 +655,77 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
 });
 
 /**
+ * @requirements #769 レビュー 3 回目 2（広い幅のログのタブ: 文字 200% でも 1 行が丸ごと見え、書き出しのボタンが切れない）
+ */
+test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸ごと見え、書き出しのボタンが切れない', () => {
+  test('Given 1 回振ったログ・広い幅 3 つ × 文字 100%・200% / When ログのタブを見る / Then 一覧に 1 行目が丸ごと見え、書き出しのボタンは中ほどの中に丸ごと入る', async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    await roll(page, '2D6');
+    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+    for (const scale of [100, 200]) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      for (const size of [{ width: 1024, height: 640 }, SIZES[3], SIZES[4]]) {
+        await page.setViewportSize(size);
+        await settleLayout(page, size.width);
+        await openLog(page);
+        await expect(logEntries(page).first()).toBeAttached({ timeout: SETTLE_TIMEOUT_MS });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const label = `${size.width}×${size.height}・文字 ${scale}%`;
+        const reading = await page.evaluate(() => {
+          const box = (el: Element | null): { top: number; bottom: number } | null => {
+            if (el === null) return null;
+            const r = el.getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom };
+          };
+          return {
+            list: box(document.querySelector('.dice-log-scroll')),
+            entry: box(document.querySelector('.dice-log-scroll .dice-entry')),
+            panel: box(document.querySelector('.dice-rail-panel')),
+            buttons: [...document.querySelectorAll('.dice-log-export > .ui-button')].map((b) => box(b)),
+          };
+        });
+        expect(reading.list, `${label}: ログの一覧がある`).not.toBeNull();
+        expect(reading.entry, `${label}: 1 行目がある`).not.toBeNull();
+        expect(reading.entry!.top, `${label}: 1 行目の上端が一覧の中`).toBeGreaterThanOrEqual(reading.list!.top - 0.5);
+        expect(reading.entry!.bottom, `${label}: 1 行目の下端が一覧の中（一覧 ${Math.round(reading.list!.bottom - reading.list!.top)}px）`).toBeLessThanOrEqual(reading.list!.bottom + 0.5);
+        expect(reading.buttons.length, `${label}: 書き出しのボタンがある`).toBeGreaterThanOrEqual(3);
+        for (const button of reading.buttons) {
+          expect(button!.top, `${label}: 書き出しのボタンの上端が中ほどの中`).toBeGreaterThanOrEqual(reading.panel!.top - 0.5);
+          expect(button!.bottom, `${label}: 書き出しのボタンの下端が中ほどの中（切れない）`).toBeLessThanOrEqual(reading.panel!.bottom + 0.5);
+        }
+      }
+    }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 3 回目 3（文字 200% の低い広い画面では「振る」が最初の画面の外に出るが、スクロールすれば届いて押せる）
+ */
+test.describe('文字 200% の低い広い画面は、「振る」が最初の画面の外でもスクロールすれば届く', () => {
+  test('Given 1024×640・1280×640・1366×650 × 文字 200% / When 「振る」までスクロールする / Then 画面の中に入り、横にはみ出さない', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    for (const size of [{ width: 1024, height: 640 }, { width: 1280, height: 640 }, { width: 1366, height: 650 }]) {
+      await page.setViewportSize(size);
+      await settleLayout(page, size.width);
+      await rollButton(page).scrollIntoViewIfNeeded();
+      const label = `${size.width}×${size.height}・文字 200%`;
+      await expect(rollButton(page), `${label}: 送れば「振る」が画面の中に入る`).toBeInViewport({ ratio: 1 });
+      await expect(rollButton(page), `${label}: 「振る」は押せる`).toBeEnabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${label}: 横に溢れない`).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+/**
  * @requirements #769 レビュー 2 回目 4・5（ログの下端の切れ・種類の字が枠に重ならない）
  */
 test.describe('ログの行は下端で切れたら続きを示し、出目の札の種類の字は枠に重ならない', () => {
