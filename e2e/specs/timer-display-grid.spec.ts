@@ -38,7 +38,14 @@ interface Measure {
   readonly conn: Box;
   readonly fontSize: number;
   readonly minNameFont: number;
+  readonly minLabelFont: number;
+  /** 人の札ごとの、見出しの下端から名前の字の上端までの距離と、名前の字の大きさ */
+  readonly groupGaps: readonly { readonly gap: number; readonly nameFont: number }[];
+  /** 見出しの中で、行頭に来てしまった長音（ー）の数（「ドライバ／ー」の折れ） */
+  readonly chouonAtLineStart: number;
   readonly clipped: readonly string[];
+  /** 字が下限 12px で止まり、箱の中で切った名前（物理的な限界。全文は title） */
+  readonly floorCut: readonly string[];
 }
 
 /** 1 回の評価で、画面の大きさ・札・数字・接続の行・切れた字をまとめて測る。 */
@@ -54,16 +61,49 @@ function measure(page: Page): Promise<Measure> {
       return el;
     };
     const remaining = one('.timer-display-remaining');
+    const floorCut: string[] = [];
     const clipped = [...document.querySelectorAll('.timer-display-person')].flatMap((card) => {
       const dd = card.querySelector('.timer-display-person-name')!;
       const span = card.querySelector('.timer-display-person-name-text')!;
       const label = card.querySelector('.timer-display-person-label')!;
       const out: string[] = [];
-      if (span.scrollHeight > dd.clientHeight + 1 || span.scrollWidth > span.clientWidth + 1) out.push(`名前（${span.textContent ?? ''}）`);
+      // 箱（`dd`）が行を切る・6 行の上限で行が落ちる（字の箱の外へ出る分は 0.25em まで許す）・横にはみ出す
+      const nameFont = Number.parseFloat(getComputedStyle(dd).fontSize);
+      if (dd.scrollHeight > dd.clientHeight + 1 || span.scrollHeight > span.clientHeight + 0.25 * nameFont || span.scrollWidth > span.clientWidth + 1) {
+        // 字が下限（12px）に達していれば、これ以上縮めず箱の中で切る（物理的な限界。全文は `title`・読み上げが持つ）。下限より上で切れるのは崩れ
+        if (nameFont <= 0.75 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) + 0.1 && span.getAttribute('title') === span.textContent) floorCut.push(`名前（${span.textContent ?? ''}）`);
+        else out.push(`名前（${span.textContent ?? ''}）`);
+      }
       if (label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > card.clientHeight) out.push(`見出し（${label.textContent ?? ''}）`);
       return out;
     });
+    const groupGaps = [...document.querySelectorAll('.timer-display-person')].map((card) => {
+      const label = card.querySelector('.timer-display-person-label')!.getBoundingClientRect();
+      const span = card.querySelector('.timer-display-person-name-text')!.getBoundingClientRect();
+      const nameFont = Number.parseFloat(getComputedStyle(card.querySelector('.timer-display-person-name')!).fontSize);
+      return { gap: span.top - label.bottom, nameFont };
+    });
+    // 見出しの字を 1 字ずつ測り、長音が前の字より下の行に来ていれば行頭
+    let chouonAtLineStart = 0;
+    for (const label of document.querySelectorAll('.timer-display-person-label')) {
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent ?? '';
+        let prevTop: number | null = null;
+        for (let i = 0; i < text.length; i += 1) {
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const top = range.getBoundingClientRect().top;
+          if (text[i] === 'ー' && prevTop !== null && top > prevTop + 2) chouonAtLineStart += 1;
+          prevTop = top;
+        }
+      }
+    }
     return {
+      groupGaps,
+      chouonAtLineStart,
+      minLabelFont: Math.min(...[...document.querySelectorAll('.timer-display-person-label')].map((el) => Number.parseFloat(getComputedStyle(el).fontSize))),
       iw: innerWidth,
       ih: innerHeight,
       scrollHeight: document.documentElement.scrollHeight,
@@ -75,6 +115,7 @@ function measure(page: Page): Promise<Measure> {
       fontSize: Number.parseFloat(getComputedStyle(remaining).fontSize),
       minNameFont: Math.min(...[...document.querySelectorAll('.timer-display-person-name')].map((el) => Number.parseFloat(getComputedStyle(el).fontSize))),
       clipped,
+      floorCut,
     };
   });
 }
@@ -138,9 +179,27 @@ function problemsOf(m: Measure, options: { readonly checkHeight: boolean; readon
   if (overlap(m.conn, m.body) > 0 || m.people.some((p) => overlap(m.conn, p) > 0)) out.push('接続の行が札に重なる');
   // 大きさ 0 で「収まっている」ことにならない（器の `cqh` が 0 になって数字が 0px だったのを、はみ出さないと誤って緑にした）
   if (m.fontSize <= 0 || m.digits.width <= 0 || m.digits.height <= 0) out.push(`数字が描かれていない（字 ${String(m.fontSize)}px・箱 ${String(m.digits.width)}×${String(m.digits.height)}）`);
-  if (m.minNameFont < 4) out.push(`名前の字が小さすぎる（${m.minNameFont.toFixed(1)}px）`);
+  // 名前・見出しの字は 12px（0.75rem）を割らない（レビュー 4。字の数だけで縮めて 5.9px まで小さくなっていた）
+  if (m.minNameFont < 11.9) out.push(`名前の字が小さすぎる（${m.minNameFont.toFixed(1)}px < 12px）`);
+  if (m.minLabelFont < 11.9) out.push(`見出しの字が小さすぎる（${m.minLabelFont.toFixed(1)}px < 12px）`);
   const d = m.digits;
   const b = m.body;
+  // 数字は大きな札の縦の真ん中（札の高さの 3% 以内。レビュー 4: 1920×1080 で 8.9% 下にずれた）
+  const centerDiff = d.y + d.height / 2 - (b.y + b.height / 2);
+  if (Math.abs(centerDiff) > 0.03 * b.height) out.push(`数字の中心が札の中心からずれる（${centerDiff.toFixed(0)}px。札の高さの ${((centerDiff / b.height) * 100).toFixed(1)}%）`);
+  // 1920×1080 では、作り替えの前と同等以上の大きさ
+  if (m.iw === 1920 && m.ih === 1080 && m.fontSize < 260) out.push(`1920×1080 の数字が 260px に届かない（${m.fontSize.toFixed(0)}px）`);
+  // 見出しと名前は 1 つのまとまり（間が名前の字の 0.5 倍以内）。縦に並べた人の札は、幅の 0.8 倍より高くならない
+  m.groupGaps.forEach((g, i) => {
+    if (g.gap > 0.5 * g.nameFont + 1) out.push(`${String(i)} 枚目の見出しと名前が離れる（${g.gap.toFixed(0)}px > 名前の字 ${g.nameFont.toFixed(0)}px の 0.5 倍）`);
+  });
+  const stacked = Math.abs(m.people[0]!.y - m.people[1]!.y) < 1;
+  if (stacked) {
+    m.people.forEach((p, i) => {
+      if (p.height > 0.8 * p.width + 1) out.push(`${String(i)} 枚目の人の札が縦に長すぎる（${p.height.toFixed(0)}px > 幅 ${p.width.toFixed(0)}px の 0.8 倍）`);
+    });
+  }
+  if (m.chouonAtLineStart > 0) out.push(`見出しの長音（ー）が行頭に折れる（${String(m.chouonAtLineStart)} か所）`);
   if (d.x < b.x - 1 || d.x + d.width > b.x + b.width + 1 || d.y < b.y - 1 || d.y + d.height > b.y + b.height + 1) out.push('数字が大きな札からはみ出す');
   if (options.checkFontSize && m.fontSize < minFontSize(m) - 0.5) {
     out.push(`数字が小さい（${m.fontSize.toFixed(0)}px < ${minFontSize(m).toFixed(0)}px。画面の高さの ${((m.fontSize / m.ih) * 100).toFixed(1)}%）`);
@@ -166,6 +225,7 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
       let minRatio = Number.POSITIVE_INFINITY;
       let minShare = Number.POSITIVE_INFINITY;
       let minShareAt = '';
+      const floorCuts: string[] = [];
       for (const height of HEIGHTS) {
         for (const width of WIDTHS) {
           const { m, problems } = await settledProblems(display, width, height, { checkFontSize: true, checkHeight: true });
@@ -176,9 +236,11 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
             minShareAt = `${String(width)}×${String(height)}`;
           }
           for (const p of problems) failures.push(`${String(width)}×${String(height)}: ${p}`);
+          if (m.floorCut.length > 0) floorCuts.push(`${String(width)}×${String(height)}`);
         }
       }
       console.log(`格子（${nameCase.label}）: はみ出しの最大 ${String(maxOverflow)}px・数字の大きさ／求める大きさの最小 ${minRatio.toFixed(3)}・数字の大きさ／画面の高さの最小 ${(minShare * 100).toFixed(1)}%（${minShareAt}）`);
+      console.log(`字が下限 12px で止まり名前を切った大きさ（${nameCase.label}）: ${String(floorCuts.length)} 通り（${floorCuts.join('・')}）`);
       expect(failures, `格子の中の崩れ（${String(failures.length)} 件）`).toEqual([]);
     });
   }

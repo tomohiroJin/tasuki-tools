@@ -215,7 +215,7 @@ describe("映す画面: 進行中のセッション", () => {
     expect(Number(timer.style.getPropertyValue("--ratio"))).toBeCloseTo(0.75, 5);
   });
 
-  it("Given 長い名前（全角 12 字）と短い名前 / When 描く / Then 名前は全文を出し、字の縮め率（--fit）を渡す（短い名前は 1）", () => {
+  it("Given 長い名前（全角 12 字）と短い名前 / When 描く / Then 名前は全文を出し（title にも）、名前の幅（--tw 全体・--lw いちばん長い単語）を渡す", () => {
     const room = aRoomView({
       code: "ROOM01",
       phase: "session",
@@ -227,10 +227,12 @@ describe("映す画面: 進行中のセッション", () => {
     render(<Display {...props({ room })} />);
     const driver = screen.getByTestId("display-driver");
     expect(driver).toHaveTextContent("たかはしけんいちろうさん");
-    expect(Number(driver.style.getPropertyValue("--fit"))).toBe(0.6);
+    expect(Number(driver.style.getPropertyValue("--tw"))).toBe(12);
+    expect(Number(driver.style.getPropertyValue("--lw"))).toBe(1);
+    expect(driver.querySelector(".timer-display-person-name-text")).toHaveAttribute("title", "たかはしけんいちろうさん");
     const next = screen.getByTestId("display-next");
     expect(next).toHaveTextContent("山田");
-    expect(Number(next.style.getPropertyValue("--fit"))).toBe(1);
+    expect(Number(next.style.getPropertyValue("--tw"))).toBe(2);
   });
 
   it("Given 一時停止中 / When 描く / Then 札の上端の伏せ札の帯は装飾（aria-hidden）で、同じ語の札が別にある", () => {
