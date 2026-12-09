@@ -30,6 +30,21 @@ function hasKey(storage: Storage): boolean {
 }
 
 /**
+ * 保存の項目を、画面に出すもの（合う項目の先頭から {@link MAX_PATTERNS} 件）と、画面に出さず生のまま残すもの（合わない項目・上限を超えた 21 件目以降）に分ける。
+ * 上限を超えた分は黙って捨てない（別の版・別の端末の保存を壊さない）。消して空きができれば、次に読むとき画面に出る。
+ */
+function splitStored(rawItems: readonly unknown[]): { readonly shown: readonly Pattern[]; readonly kept: readonly unknown[] } {
+  const shown: Pattern[] = [];
+  const kept: unknown[] = [];
+  for (const raw of rawItems) {
+    const item = parsePattern(raw);
+    if (item !== null && shown.length < MAX_PATTERNS) shown.push(item);
+    else kept.push(raw);
+  }
+  return { shown, kept };
+}
+
+/**
  * 開いたときに読む。鍵が無い・読めない・保存先が無いときは初めの札。
  * 鍵があるときは、合う項目だけを保存の並びで返す（全部消して保存した後は空）。
  */
@@ -38,10 +53,7 @@ export function loadPatterns(storage?: Storage | null): readonly Pattern[] {
   if (target === null || !hasKey(target)) return INITIAL_PATTERNS;
   const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
   if (read.kind === 'unreadable') return INITIAL_PATTERNS;
-  return read.rawItems.flatMap((raw) => {
-    const item = parsePattern(raw);
-    return item === null ? [] : [item];
-  });
+  return splitStored(read.rawItems).shown;
 }
 
 /**
@@ -53,8 +65,8 @@ export function savePatterns(items: readonly Pattern[], storage?: Storage | null
   if (target === null) return false;
   const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
   if (read.kind === 'unreadable') return false;
-  const unknown = read.rawItems.filter((raw) => parsePattern(raw) === null);
-  return writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, [...items, ...unknown]);
+  const { kept } = splitStored(read.rawItems);
+  return writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, [...items, ...kept]);
 }
 
 /** 画面の操作 1 つ（足す・直す・消す）。端末の最新の一覧へ id で当てる */
@@ -81,8 +93,9 @@ export function changePatterns(change: PatternChange, storage?: Storage | null):
   if (target === null) return { status: 'not-saved' };
   const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
   if (read.kind === 'unreadable') return { status: 'not-saved' };
-  const latest = hasKey(target) ? read.rawItems.flatMap((raw) => parsePattern(raw) ?? []) : INITIAL_PATTERNS;
-  const unknown = hasKey(target) ? read.rawItems.filter((raw) => parsePattern(raw) === null) : [];
+  const split = hasKey(target) ? splitStored(read.rawItems) : { shown: INITIAL_PATTERNS, kept: [] as readonly unknown[] };
+  const latest = split.shown;
+  const unknown = split.kept;
   let next: readonly Pattern[];
   if (change.kind === 'remove') {
     next = removePattern(latest, change.id);
