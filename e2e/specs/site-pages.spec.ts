@@ -344,6 +344,26 @@ test.describe('説明のページの作り直し（#767）', () => {
     await expect(page.getByRole('button', { name: 'アドレスをコピー' })).toBeVisible();
   });
 
+  test('Given お問い合わせ / When 押す前・押した後・戻った後の読み上げの木を引く / Then 知らせ（status）のノードがいつも 1 つあり、空の間も木から消えない', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/contact/');
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Accessibility.enable');
+    const statusNodes = async (): Promise<number> => {
+      const { nodes } = (await cdp.send('Accessibility.getFullAXTree')) as { nodes: { ignored?: boolean; role?: { value?: string } }[] };
+      return nodes.filter((n) => n.ignored !== true && n.role?.value === 'status').length;
+    };
+    expect(await statusNodes(), '押す前（空）').toBe(1);
+    expect(await page.locator('.site-copy-notice').evaluate((el) => getComputedStyle(el).display), '空でも display: none にしない').not.toBe('none');
+    await page.getByRole('button', { name: 'アドレスをコピー' }).click();
+    await expect(page.getByRole('status')).toHaveText('コピーしました。');
+    expect(await statusNodes(), '押した後').toBe(1);
+    // 空に戻る経路（描き直し）の後も、場所を取らないまま木に残る
+    await page.getByRole('button', { name: 'アドレスをコピー' }).click();
+    await expect(page.getByRole('status')).toHaveText('コピーしました。');
+    expect(await statusNodes(), '二度目の後').toBe(1);
+  });
+
   for (const { href, title } of SITE_PAGES) {
     test(`Given ${title} / When li・td・figcaption・code・p・保存先のラベルの字を測る / Then コントラストの走査が測らない要素も AA（4.5:1）を満たす`, async ({ page }) => {
       test.setTimeout(120_000);

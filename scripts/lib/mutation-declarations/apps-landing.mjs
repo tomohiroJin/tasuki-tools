@@ -1489,4 +1489,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site/site-copy-fits-font-base.test.tsx"],
     note: RESERVED_5150_5199 + " " + "#767 の 1 回目の直し。初回の描画に出ない知らせの字が検査の外にあった。",
   },
+  {
+    id: 5160,
+    label: "空のコピーの知らせを display: none に戻す（読み上げの木から消える）",
+    patch: "m5160-copy-notice-empty-display-none.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/site-copy-notice-css.test.ts"],
+    note: RESERVED_5150_5199 + " " + "#767 の 2 回目の直し。空の間に status が木から消えると、次に入った字が読まれない読み上げソフトがある。",
+  },
 ];

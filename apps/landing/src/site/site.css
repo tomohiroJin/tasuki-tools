@@ -829,12 +829,16 @@
   justify-content: flex-start;
 }
 
-/* コピーの結果。空の間は中身が無いので、並びの gap にも入らない幅 0 の要素になる */
+/* コピーの結果。空の間は `display: none` にしない（読み上げの木から消えると、次に入った字が読まれない読み上げソフトがある）。
+   代わりに流れから外して幅も高さも 0 にし、並びの gap にも入れない。字が入ると流れに戻る */
 .site-copy-notice {
   font-size: var(--font-size-sm);
   color: var(--gold-bright);
 }
 
 .site-copy-notice:empty {
-  display: none;
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
 }
