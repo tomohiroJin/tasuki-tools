@@ -1,8 +1,8 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -48,7 +48,7 @@
-  * 残りの高さは大きな札へ返す（`--mh` ＝ 器の高さ − 札の間 − `--ph`） */
+@@ -49,7 +49,7 @@
+  * （レビュー 5: 文字 200%・320×568 で札が 102px に縮み、2 字の名前が上半分しか見えなかった） */
  .timer-display-table {
    --g: clamp(var(--space-2), 2.4cqmin, 2.5rem); /* scale-exempt: 札の間は器に追従する */
 -  --n: min(100cqw / 3.45, 30cqh);
