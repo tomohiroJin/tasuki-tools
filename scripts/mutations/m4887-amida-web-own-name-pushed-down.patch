@@ -1,0 +1,14 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -614,7 +614,9 @@
+   flex: 0 1 auto;
+   min-block-size: 0;
+ }
+-/* 「自分」の札は角に重ねて置く（流れの外）ので、自分の札の名前は他人の札と同じ高さに並ぶ（上を空けて下へ押さない） */
++.bd:not(.bd--v[data-narrow='true']) .bd-head.is-own {
++  padding-block-start: calc(var(--font-size-xs) * 1.25);
++}
+ /* あき: 点線の枠だけ（象牙の字） */
+ .bd-head.is-free {
+   border: 2px dashed var(--ivory-faint);

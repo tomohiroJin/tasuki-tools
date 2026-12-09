@@ -191,3 +191,19 @@ describe('札の所有の印・角の印・説明の文・縦の詰め', () => {
     expect(code).toMatch(/@media \(width < 40rem\) \{\s*\.amida-page \{\s*padding-block-end:\s*var\(--space-5\);/);
   });
 });
+
+/**
+ * @requirements #764 5 回目の直し（狭い幅の自分の札の名前の幅・広い幅の自分の札の名前の高さ）
+ */
+describe('自分の札の名前は、他人の札と同じ幅・同じ高さに並ぶ', () => {
+  it('Given 狭い幅（tight）の自分の札 / When 規則を読む / Then 縁が太った分（5px − 1px = 4px）だけ左の内側の余白（6px）を減らし、2px にする', () => {
+    const own = foundBody(rulesOf(css, ".bd[data-tight='true'] .bd-head.is-own"), 'tight の自分の札');
+    expect(own).toMatch(/border-inline-start:\s*5px solid var\(--coal\);/);
+    expect(own).toMatch(/padding-inline-start:\s*2px;/);
+  });
+
+  it('Given 広い幅の自分の札 / When 規則を読む / Then 「自分」の札の分だけ上を空ける余白を持たない（名前が下へ押されない）', () => {
+    expect(code).not.toMatch(/\.bd-head\.is-own\s*\{[^}]*padding-block-start/);
+    expect(foundBody(rulesOf(css, '.bd-head-tag'), '.bd-head-tag')).toMatch(/position:\s*absolute;/);
+  });
+});

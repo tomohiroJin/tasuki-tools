@@ -431,4 +431,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/spacing-css.test.ts"],
     note: RESERVED_4850_4949 + " " + "#764 の 4 回目の直し。スマホで操作とフッターの間が大きく空く。",
   },
+  {
+    id: 4886,
+    label: "狭い幅（tight）の自分の札の左の内側の余白を、縁が太った分減らさない（既定の 6px のまま）",
+    patch: "m4886-amida-web-own-tight-padding-kept.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764 の 5 回目の直し。幅 390 で自分の札の名前だけが「さとうは…」と削られる。",
+  },
+  {
+    id: 4887,
+    label: "広い幅の自分の札に、「自分」の札の分だけ上を空ける余白を戻す（名前が下へ押される）",
+    patch: "m4887-amida-web-own-name-pushed-down.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764 の 5 回目の直し。幅 1280 の自分の札で名前が他の札より下へずれて下の縁に貼り付く。",
+  },
 ];

@@ -614,10 +614,7 @@
   flex: 0 1 auto;
   min-block-size: 0;
 }
-/* 角の札の分だけ上を空け、名前の字が札に重ならない（細い縦書きの列は札が流れの中なので要らない） */
-.bd:not(.bd--v[data-narrow='true']) .bd-head.is-own {
-  padding-block-start: calc(var(--font-size-xs) * 1.25);
-}
+/* 「自分」の札は角に重ねて置く（流れの外）ので、自分の札の名前は他人の札と同じ高さに並ぶ（上を空けて下へ押さない） */
 /* あき: 点線の枠だけ（象牙の字） */
 .bd-head.is-free {
   border: 2px dashed var(--ivory-faint);
@@ -638,6 +635,8 @@
    （選んだ札の縁・二重枠とは別に、左だけ太い。5px は `ladder/geometry.ts` の `HEAD_CHROME` が数える） */
 .bd[data-tight='true'] .bd-head.is-own {
   border-inline-start: 5px solid var(--coal);
+  /* 縁が太った分（4px）だけ左の内側の余白（button の既定 6px）を減らし、名前の幅を他人の札と同じにする */
+  padding-inline-start: 2px;
 }
 /* 選んだ札: 真鍮の地と ● / ◆（色だけでなく記号でも） */
 .bd-head.is-picked,

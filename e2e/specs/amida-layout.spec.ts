@@ -659,3 +659,87 @@ test('Given 選ぶ段で自分が 4 列目を押した / When のこりをラン
   await expect(heads.nth(3)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.bd-head[aria-pressed="true"]')).toHaveCount(1);
 });
+
+// ── 5 回目の直し（#764）──────────────────────────────────────────────
+
+/** 結果の盤を、同じ長さの名前の 2 人（自分と相手）で開く。自分は 2 列目を押して持つ */
+async function openResultWithTwoNames(page: Page, openPeer: (name: string) => Promise<{ page: Page }>): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const url = await openAmidaTool(page, 'さとうはなこ');
+  const peer = await openPeer('すずきたろう');
+  await joinAmidaTool(peer.page, url, 'すずきたろう');
+  await fillDestinations(page, [{ name: '朝会の進行', count: 10 }]);
+  await startButton(page).click();
+  await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+  await fillButton(page).click();
+  await showList(page, 20_000);
+  await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+}
+
+test('Given 結果（名前が同じ長さの 2 人） / When 320・360・390・414 × 文字 100%・200% で名前の見える幅を測る / Then 自分の札と他人の札で名前の幅が同じ（左の縁が太っても削られない）', async ({ page, openPeer }) => {
+  test.setTimeout(180_000);
+  await openResultWithTwoNames(page, openPeer);
+  for (const [width, height] of [[320, 640], [360, 780], [390, 844], [414, 896]] as const) {
+    for (const zoom of [100, 200] as const) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
+      await page.waitForTimeout(200);
+      await expect(async () => {
+        const widths = await page.evaluate(() => {
+          const named = [...document.querySelectorAll<HTMLElement>('.bd-head')]
+            .filter((el) => !el.classList.contains('is-free') && !el.classList.contains('is-picked'))
+            .map((el) => ({ own: el.classList.contains('is-own'), name: el.querySelector<HTMLElement>('.bd-head-name')! }))
+            .filter((item) => (item.name.textContent ?? '').length === 6);
+          const view = (own: boolean): number[] => named.filter((item) => item.own === own).map((item) => item.name.clientWidth);
+          return { own: view(true), other: view(false) };
+        });
+        const where = `${width}px・${zoom}%`;
+        expect(widths.own.length, `${where}: 自分の札を測った`).toBeGreaterThan(0);
+        expect(widths.other.length, `${where}: 他人の札を測った`).toBeGreaterThan(0);
+        for (const own of widths.own) {
+          expect(Math.abs(own - widths.other[0]!), `${where}: 自分の札の名前の見える幅（${own}px）が他人の札（${widths.other[0]}px）と違う`).toBeLessThanOrEqual(1);
+        }
+      }).toPass({ timeout: 5000 });
+    }
+  }
+});
+
+test('Given 結果（1280・10 列） / When 自分の札と他人の札の名前の位置を測る / Then 名前の上端の差は 2px 以内で、名前の字の箱は札の内側に収まり、「自分」の札は流れの外（重ね置き）', async ({ page, openPeer }) => {
+  test.setTimeout(120_000);
+  await openResultWithTwoNames(page, openPeer);
+  for (const [width, height] of [[1280, 800], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(200);
+    await expect(async () => {
+      const facts = await page.evaluate(() => {
+        const named = [...document.querySelectorAll<HTMLElement>('.bd-head')]
+          .filter((el) => !el.classList.contains('is-free') && !el.classList.contains('is-picked'))
+          .map((el) => {
+            const name = el.querySelector<HTMLElement>('.bd-head-name')!;
+            const node = [...name.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const text = range.getBoundingClientRect();
+            const card = el.getBoundingClientRect();
+            const tag = el.querySelector<HTMLElement>('.bd-head-tag');
+            return {
+              own: el.classList.contains('is-own'),
+              top: text.top - card.top,
+              inside: text.top >= card.top && text.bottom <= card.bottom && text.left >= card.left && text.right <= card.right,
+              tagPosition: tag === null ? null : getComputedStyle(tag).position,
+            };
+          });
+        return named;
+      });
+      const own = facts.filter((f) => f.own);
+      const other = facts.filter((f) => !f.own);
+      expect(own.length, `${width}px: 自分の札を測った`).toBeGreaterThan(0);
+      expect(other.length, `${width}px: 他人の札を測った`).toBeGreaterThan(0);
+      for (const f of own) {
+        expect(Math.abs(f.top - other[0]!.top), `${width}px: 自分の札の名前が他人の札より下（上）にずれる`).toBeLessThanOrEqual(2);
+        expect(f.tagPosition, `${width}px: 「自分」の札は札の角に重ねて置く`).toBe('absolute');
+      }
+      for (const f of facts) expect(f.inside, `${width}px: 名前の字の箱が札の内側に収まる`).toBe(true);
+    }).toPass({ timeout: 5000 });
+  }
+});
