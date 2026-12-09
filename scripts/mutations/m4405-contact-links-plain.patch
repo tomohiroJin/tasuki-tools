@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/ContactPage.tsx
 --- a/apps/landing/src/site/ContactPage.tsx
 +++ b/apps/landing/src/site/ContactPage.tsx
-@@ -38,7 +38,7 @@
+@@ -50,7 +50,7 @@
              >
                アドレスをコピー
              </button>
@@ -9,4 +9,4 @@ diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/Conta
 +            <a href={`mailto:${CONTACT_EMAIL}`}>
                メールを書く
              </a>
-           </div>
+             {/* 知らせはボタンの並びの端に置く。空の間は幅も高さも取らず、字が入っても広い画面では並びの中に収まって周りが動かない */}

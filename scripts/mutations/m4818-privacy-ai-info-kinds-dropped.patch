@@ -1,10 +1,10 @@
 diff --git a/apps/landing/src/site/PrivacyPage.tsx b/apps/landing/src/site/PrivacyPage.tsx
 --- a/apps/landing/src/site/PrivacyPage.tsx
 +++ b/apps/landing/src/site/PrivacyPage.tsx
-@@ -32,7 +32,7 @@
-   { glyph: 'device', text: 'あなたの端末（ブラウザ）には、名前や設定、道具によっては結果の記録が残ります。あなたが消すまで残ります。' },
+@@ -33,7 +33,7 @@
    {
      glyph: 'out',
+     id: 'site-privacy-ai',
 -    text: '一部の限られた場面では、外部の AI サービス（Anthropic）を使うことがあります。そのとき、選んだ言語などから作った指示と、サーバーの OS・日付や使われ方の情報が送られ、記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
 +    text: '一部の限られた場面では、外部の AI サービス（Anthropic）を使うことがあります。そのとき、記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
    },
