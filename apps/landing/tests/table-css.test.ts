@@ -120,7 +120,7 @@ describe('レール・象嵌・縫い目（#739）', () => {
 
   it('Given 40rem 未満 / When 規則を読む / Then チップは 1.75rem の数だけの角のしるしになり、札の右の空けも同じ変数で詰まる', () => {
     const narrow = rules(mediaBlocks(tableCss, '@media (width < 40rem)'));
-    expect(only(narrow, '.presence-chip')).toMatch(/--chip-size:\s*1\.75rem\s*;/);
+    expect(only(narrow, '.presence-chip')).toMatch(/inset-block-start:\s*var\(--space-2\)\s*;/);
     expect(only(narrow, '.presence-chip small')).toMatch(/display:\s*none\s*;/);
     const card = rules(mediaBlocks(indexCss, '@media (width < 40rem)'));
     expect(only(card, '.tool-card')).toMatch(/--chip-size:\s*1\.75rem\s*;/);

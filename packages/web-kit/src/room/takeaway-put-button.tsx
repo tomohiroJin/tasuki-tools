@@ -92,11 +92,11 @@ const rootStyle: CSSProperties = {
   boxSizing: 'border-box',
   minWidth: 0,
   padding: 'var(--space-3)',
-  border: '1px dashed var(--gold-deep)',
+  // 置かれた面（象牙の札・暗い卓）の字の色に従う。面ごとに色を決め打つと、どちらかでコントラストが足りない
+  border: '1px dashed currentColor',
   borderRadius: 'var(--radius-lg)',
-  background: 'var(--felt-sink)',
 };
-const noteStyle: CSSProperties = { flex: '1 1 16rem', margin: 0 };
+const noteStyle: CSSProperties = { flex: '1 1 16rem', margin: 0, color: 'inherit' };
 
 /** 全部の字を同じセルに重ねる（いちばん長い字で幅を取り、状態で幅も高さも変えない）。 */
 const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };

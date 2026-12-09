@@ -68,6 +68,33 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expectBlocksSeparated(page, '玄関（道具選び）');
   });
 
+  test('Given 玄関の持ち帰りのページ（0 件・伝票が 3 枚） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上（#766）', async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.goto('/');
+    await page.getByLabel('あなたの名前').fill('block-takeaway');
+    await page.getByRole('button', { name: 'ルームを作る' }).click();
+    await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+    await page.getByRole('link', { name: /^持ち帰り/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
+    await expectBlocksSeparated(page, '持ち帰りのページ（0 件）', { minNodes: 8 });
+    // 実際に入れた節の代わりに、伝票の形を 3 枚足して並びの間を測る（入れる操作は takeaway.spec が受け持つ）
+    await page.evaluate(() => {
+      const list = document.querySelector('.tk-slips') ?? document.querySelector('.tk-list');
+      if (list === null) throw new Error('一覧が無い');
+      const slip = document.createElement('li');
+      slip.className = 'tk-slip';
+      slip.innerHTML = '<span class="tk-slip-mark"></span><span class="tk-slip-text"><span class="tk-slip-tool">Planning Poker</span><span class="tk-slip-label">見積もりの記録</span><span class="tk-slip-time">10:02 に入れた</span></span><button type="button" class="ui-button ui-button--quiet">外す</button>';
+      let ol = document.querySelector('.tk-slips');
+      if (ol === null) {
+        ol = document.createElement('ol');
+        ol.className = 'tk-slips';
+        list.querySelector('p.ui-note')?.replaceWith(ol);
+      }
+      for (let i = 0; i < 3; i += 1) ol.append(slip.cloneNode(true));
+    });
+    await expectBlocksSeparated(page, '持ち帰りのページ（伝票 3 枚）', { minNodes: 8 });
+  });
+
   test('Given 玄関の「記録を見る」（名乗る前・ルームの選択画面・開いた一覧） / When 幅 320〜1280 と文字 200% で開く / Then ボタンも開いた一覧も、フッターなどほかの要素と重ならず、画面の横幅に収まる（#763）', async ({ page }) => {
     test.setTimeout(150_000);
     const widths = [320, 390, 640, 768, 1024, 1280] as const;

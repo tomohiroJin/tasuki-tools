@@ -303,4 +303,31 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await expect(hub.locator('img[src="x"]')).toHaveCount(0);
     await expect(fullText(hub)).toHaveValue(/img src=x onerror=alert\(1\)/);
   });
+
+  test('Given poker の記録 / When 入れる前と後を見る / Then 押す前から添え書きがありボタンに結ばれ、入れた後に「持ち帰りを開く（新しいタブ）」が出て、ボタンも添え書きも動かない（#766）', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await createRoom(page, NAME_C);
+    await turnRecordingOn(page);
+    await chooseCard(page, '5');
+    await expect(resultsSection(page)).toBeVisible();
+
+    const log = pokerLog(page);
+    const button = log.locator('.estimate-log-takeaway button');
+    const note = log.getByText('ルームの「持ち帰り」に入れます。ほかの道具の結果とまとめてコピー・保存できます。ルームが消えると、持ち帰りも消えます。');
+    await expect(note).toBeVisible();
+    await expect(button).toHaveAttribute('aria-describedby', (await note.getAttribute('id')) ?? '');
+    const link = log.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' });
+    await expect(link, '入れる前は見えない（幅だけ取る）').toHaveCount(0);
+    const before = { button: await button.boundingBox(), note: await note.boundingBox() };
+
+    await button.click();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('target', '_blank');
+    const code = new URL(page.url()).searchParams.get('room');
+    await expect(link).toHaveAttribute('href', `/?room=${encodeURIComponent(code ?? '')}&view=takeaway`);
+    const after = { button: await button.boundingBox(), note: await note.boundingBox() };
+    expect(after.button!.y, 'ボタンが動かない').toBeCloseTo(before.button!.y, 0);
+    expect(after.button!.width, 'ボタンの幅が変わらない').toBeCloseTo(before.button!.width, 0);
+    expect(after.note!.y, '添え書きが動かない').toBeCloseTo(before.note!.y, 0);
+  });
 });
