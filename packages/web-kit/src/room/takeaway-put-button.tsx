@@ -80,19 +80,23 @@ export interface TakeawayPutButtonProps {
 }
 
 /**
- * 根（ボタン・行き先のリンク・添え書き）。ボタンとリンクは同じ行に置き、リンクは出す前から幅を取る（出ても周りが動かない）。
- * 寄せ（`alignSelf`・`justifySelf`）は言い切らない（横並びの行の中央揃えを上書きしないため・#763）。
- * 幅は字の幅（`fit-content`）で、縦に積む枠・格子に置かれても横いっぱいに伸びない。左へ寄せるのは伸びる枠の側が決める。
+ * 根（ボタン・行き先のリンク・添え書き）。コピー・保存（その場で手元へ）の並びとは別の、破線の縁の帯にする（#766）。
+ * 横に並べる行（flex）に置かれても 1 行を取って、コピー・保存は下の行へ回る。縦に積む枠・ふつうの流れでは、そのまま 1 つの帯になる。
  */
 const rootStyle: CSSProperties = {
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
   gap: 'var(--space-2) var(--space-3)',
-  inlineSize: 'fit-content',
-  maxInlineSize: '100%',
+  flex: '1 1 100%',
+  boxSizing: 'border-box',
+  minWidth: 0,
+  padding: 'var(--space-3)',
+  border: '1px dashed var(--gold-deep)',
+  borderRadius: 'var(--radius-lg)',
+  background: 'var(--felt-sink)',
 };
-const noteStyle: CSSProperties = { flexBasis: '100%', margin: 0, maxWidth: '36rem' };
+const noteStyle: CSSProperties = { flex: '1 1 16rem', margin: 0 };
 
 /** 全部の字を同じセルに重ねる（いちばん長い字で幅を取り、状態で幅も高さも変えない）。 */
 const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };

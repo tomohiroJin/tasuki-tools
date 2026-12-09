@@ -95,7 +95,11 @@
   justify-items: start;
   column-gap: var(--space-4);
   row-gap: var(--space-1);
-  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-6);
+  /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766）。縦の余白を詰めて、チップの有無で高さを変えない */
+  --chip-size: 2.5rem;
+  position: relative;
+  padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-6);
+  min-block-size: 4.5rem;
   text-decoration: none;
   text-align: start;
 }
@@ -117,8 +121,8 @@
 
 .tool-mark {
   grid-row: 1 / span 2;
-  width: clamp(2.8rem, 10vw, 3.6rem);
-  height: clamp(2.8rem, 10vw, 3.6rem);
+  width: 2.75rem;
+  height: 2.75rem;
   stroke: var(--gold-deep);
   fill: var(--gold-deep);
 }
@@ -151,7 +155,7 @@
   .tool-card {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
-    padding: var(--space-4);
+    padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-4);
   }
   .tool-mark {
     grid-row: auto;
@@ -170,7 +174,7 @@
     .tool-card {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto;
-      padding: var(--space-4);
+      padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-4);
     }
     .tool-mark {
       grid-row: auto;
@@ -179,6 +183,17 @@
     .tool-summary {
       grid-column: 1;
     }
+  }
+}
+
+/* 40rem 未満は、チップを小さく角へ寄せる（`table/table.css`）ので、空けておく右の幅も詰める */
+@media (width < 40rem) {
+  .tool-card {
+    --chip-size: 1.75rem;
+  }
+  .tool-card,
+  .hand li .tool-card {
+    padding-inline-end: calc(var(--chip-size) + var(--space-2));
   }
 }
 
@@ -353,11 +368,16 @@
   white-space: nowrap;
 }
 .hub-room {
-  /* 札の列の下に、参加者と招待を 2 枚並べ、合言葉はその下に全幅で 1 行にたたんで置く（#673）。
-     3 枚を 1 つの auto-fit の格子に流すと、幅によって 2 + 1 に折れて右下が空き、高さも 3 枚でばらついた。
-     参加者と招待は高さを揃える（既定の stretch）。段の下端が揃い、下の合言葉の行と面が続く。 */
+  /* 札の列の下は、参加者（左）と、仲間を招く＋合言葉（右・招待の下に積む）の 2 列（#766。合言葉は #673 の全幅の行から招待の下へ移した）。
+     40rem 未満は 1 列。高さは中身なり（面を引き伸ばして中を空けない）。 */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.hub-room-side {
+  display: grid;
   gap: var(--space-4);
   min-width: 0;
 }
@@ -535,9 +555,6 @@
   .hub-room {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hub-passphrase {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (width < 40rem) {
@@ -561,7 +578,9 @@
   max-inline-size: 100%;
   min-block-size: var(--tap-target);
   margin-inline-start: auto;
-  padding: var(--space-2) var(--space-4);
+  /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766） */
+  --chip-size: 2.5rem;
+  padding: var(--space-2) calc(var(--chip-size) + var(--space-4)) var(--space-2) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--felt-sink);
   color: var(--ivory);

@@ -1,5 +1,5 @@
 /**
- * 選択画面の在席の人数（#739）。名簿の `tools` から数えた人数を、札に「N 人がいます」で出す。
+ * 選択画面の在席の人数（#739）。名簿の `tools` から数えた人数を、札にチップで出す（見えない文「N 人がいます」が札のリンクの名前に入る・#766）。
  * 数え方は `table-presence.test.ts`、描き方は `table-zones-render.test.tsx` が見る。ここは選択画面が両方をつないでいること。
  *
  * @requirements #739
@@ -27,7 +27,7 @@ describe('選択画面の在席（#739）', () => {
 
     const tools = screen.getByRole('list', { name: 'ツール' });
     expect(within(within(tools).getByRole('link', { name: /Planning Poker/ })).getByText('1 人がいます')).toBeInTheDocument();
-    expect(tools.querySelectorAll('.tool-presence')).toHaveLength(1);
+    expect(tools.querySelectorAll('.presence-chip')).toHaveLength(1);
   });
 
   it('Given 名簿が無い / When 選択画面を開く / Then 在席の行は無い', () => {

@@ -66,31 +66,66 @@ describe('区画（#739）', () => {
   });
 });
 
-describe('在席（#739）', () => {
-  it('Given poker に 2 人 / When 描く / Then Planning Poker の札のリンクの中に「2 人がいます」があり、ほかの札には在席の行が無い', () => {
+describe('在席（#739・#766 でチップになった）', () => {
+  it('Given poker に 2 人 / When 描く / Then Planning Poker の札にチップ（数 2 と「人」・読み上げから隠す）があり、名前に「2 人がいます」を含み、ほかの札にはチップが無い', () => {
     show(new Map([['poker', 2]]));
 
     const poker = screen.getByRole('link', { name: /Planning Poker/ });
-    expect(within(poker).getByText('2 人がいます')).toBeInTheDocument();
-    expect(document.querySelectorAll('.tool-presence')).toHaveLength(1);
-    // 読み上げの名前に入る
+    const chip = poker.querySelector('.presence-chip')!;
+    expect(chip.getAttribute('aria-hidden')).toBe('true');
+    expect(chip.textContent).toBe('2人');
+    expect(chip.querySelector('b')!.textContent).toBe('2');
+    // 読み上げの名前に入る（見えない文として）
     expect(poker).toHaveAccessibleName(/2 人がいます/);
+    expect(within(poker).getByText('2 人がいます').classList.contains('ui-visually-hidden')).toBe(true);
+    expect(document.querySelectorAll('.presence-chip')).toHaveLength(1);
     expect(poker.querySelector('[aria-live]')).toBeNull();
   });
 
-  it('Given dice に 1 人 / When 描く / Then 小道具の中に「1 人がいます」があり、札には無い', () => {
+  it('Given dice に 1 人 / When 描く / Then 小道具の中にチップがあり、札にはチップが無い', () => {
     show(new Map([['dice', 1]]));
 
     const prop = screen.getByRole('link', { name: /^Dice/ });
-    expect(within(prop).getByText('1 人がいます')).toBeInTheDocument();
-    expect(document.querySelectorAll('.tool-presence')).toHaveLength(0);
+    expect(prop.querySelector('.presence-chip')!.textContent).toBe('1人');
+    expect(prop).toHaveAccessibleName(/1 人がいます/);
+    expect(document.querySelectorAll('.tool-card .presence-chip')).toHaveLength(0);
   });
 
-  it('Given 誰も居ない / When 描く / Then 在席の行はどこにも無い', () => {
+  it('Given 誰も居ない / When 描く / Then チップはどこにも無く、「N 人がいます」の文も無い（場所は CSS が空けておく）', () => {
     show();
 
-    expect(document.querySelectorAll('.tool-presence, .hub-prop-presence')).toHaveLength(0);
+    expect(document.querySelectorAll('.presence-chip')).toHaveLength(0);
     expect(screen.queryByText(/人がいます/)).toBeNull();
+  });
+
+  it('Given 全道具に人がいる / When 描く / Then 札の数（9）と小道具（1）の分のチップが出て、札のリンクの数は 3 状態で変わらない', () => {
+    const none = show();
+    const links = screen.getAllByRole('link').length;
+    none.unmount();
+    const all = new Map<string, number>([...TOOLS, ...OFF_HAND_TOOLS].map((t) => [t.id, 3]));
+    show(all);
+    expect(document.querySelectorAll('.presence-chip')).toHaveLength(TOOLS.length + OFF_HAND_TOOLS.length);
+    expect(screen.getAllByRole('link')).toHaveLength(links);
+  });
+});
+
+describe('区画の末尾の入口（#766）', () => {
+  it('Given foot に記録する区画を渡す / When 描く / Then 「記録する」の区画の札の一覧の後ろに置かれ、ほかの区画には無い', () => {
+    render(
+      <TableZones
+        code="abc"
+        zones={tableLayout(TOOLS, OFF_HAND_TOOLS).zones}
+        presence={new Map()}
+        foot={{ zone: 'record', node: <a href="/x" data-testid="foot">入口</a> }}
+      />,
+    );
+    const feet = screen.getAllByTestId('foot');
+    expect(feet).toHaveLength(1);
+    const zone = feet[0]!.closest('li.table-zone')!;
+    expect(zone.getAttribute('data-zone')).toBe('record');
+    expect(zone.lastElementChild).toBe(feet[0]);
+    // 札の一覧の外（札の割り方・配る演出に巻き込まない）
+    expect(feet[0]!.closest('.hand')).toBeNull();
   });
 });
 
