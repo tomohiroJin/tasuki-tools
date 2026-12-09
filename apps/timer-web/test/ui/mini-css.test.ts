@@ -153,4 +153,20 @@ describe("ミニ表示の窓の CSS", () => {
     expect(body).toMatch(/text-overflow:\s*ellipsis;/);
     expect(body).toMatch(/white-space:\s*nowrap;/);
   });
+  it("Given 持ち時間の軌道 / When 規則を読む / Then 数字の下の行は幅いっぱいに伸び（0 に縮まない）、枠は盤の地から見える色で、満タンでも枠が見える", () => {
+    // 実画面（#768 のレビュー 6）: 親の `justify-items: start` で軌道の行の幅が 0 に縮み、軌道が窓に出なかった
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-mini-under"), ".timer-mini-under")).toMatch(/justify-self:\s*stretch;/);
+    const rail = foundBody(rulesOf(css, ".timer-mini-rail"), ".timer-mini-rail");
+    // 枠は残りの塗りの外側（border）。塗りが満タンでも枠が見える。色は象牙（盤の地に 3:1 以上）
+    expect(rail).toMatch(/border:\s*2px\s+solid\s+var\(--bone-muted\);/);
+    expect(rail).not.toMatch(/background:/);
+  });
+
+  it("Given 役割の字（ドライバー・次） / When 規則を読む / Then 象牙の太字（盤の地に 4.5:1 以上で、弱くない）", () => {
+    // 実画面（#768 のレビュー 6）: 小さい字を淡い象牙で出し、暗い地で弱かった
+    const label = foundBody(rulesOf(read(CSS_PATH), ".timer-mini-person-label"), ".timer-mini-person-label");
+    expect(label).toMatch(/color:\s*var\(--bone\);/);
+    expect(label).toMatch(/font-weight:\s*700;/);
+  });
 });

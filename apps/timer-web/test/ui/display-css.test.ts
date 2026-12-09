@@ -143,7 +143,7 @@ describe("映す画面の CSS", () => {
   it("Given 名前の札 / When 規則を読む / Then 札の大きさは行・列の割り当てで決まり（内容で伸ばさない）、名前の箱は札の残りの高さで、字は縮めて収める（名前の長さで札・数字の位置が動かない）", () => {
     // 実画面（#768 のレビュー）: 名前が 8 字で 1280×720 のページの高さが 782px・12 字で 946px・28 字で数字が画面に出なかった
     const css = read(CSS_PATH);
-    expect(foundBody(rulesOf(css, ".timer-display-people"), ".timer-display-people")).toMatch(/grid-template-rows:\s*(minmax\(0,\s*1fr\)|repeat\(2,\s*minmax\(0,\s*1fr\)\));/);
+    expect(foundBody(rulesOf(css, ".timer-display-people"), ".timer-display-people")).toMatch(/grid-template-rows:\s*(minmax\(0,\s*1fr\)|minmax\(0,\s*56fr\)\s+minmax\(0,\s*44fr\));/);
     // 人の札の列の数は 2 で固定（画面の幅で `auto-fit` に任せない。狭い幅で 1 列に落ちて縦に溢れた。#768 のレビュー 3）
     expect(foundBody(rulesOf(css, ".timer-display-people"), ".timer-display-people")).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
     expect(css).not.toMatch(/auto-fit|auto-fill/);
@@ -156,10 +156,14 @@ describe("映す画面の CSS", () => {
     // 名前の基準は、札の中身の幅（4 字ぶん）と札の高さ（2 行ぶんの箱が収まる）の小さい方
     // レビュー 5: 縦並びの人の札は低く、名前の上限を札の高さの 22% にすると 8:5 の境目で名前の字が 68〜80% 跳んだ。上限を 36% に上げ、
     // 見出し・余白を決める大きさ（`--bl`）は元の 22% のまま持つ（見出しが大きくなって名前の箱を食わない）
-    expect(person).toMatch(/--base:\s*min\(0\.24\s*\*\s*var\(--cw\),\s*0\.36\s*\*\s*var\(--ph\)\);/);
-    expect(person).toMatch(/--bl:\s*min\(var\(--base\),\s*0\.22\s*\*\s*var\(--ph\)\);/);
-    // 見出しの行数（幅が狭いと 2 行）を数えて、名前の箱の高さから引く
-    expect(person).toMatch(/--ll:\s*1;/);
+    // レビュー 6: ドライバーは幅の 30%・高さの 44%、次の人は 22%・33% で一段小さい。人の札の高さは `--pht`（縦並びは `--ph`・横並びは 56%・44%）
+    expect(person).toMatch(/--pht:\s*var\(--ph\);/);
+    expect(person).toMatch(/--base:\s*min\(0\.3\s*\*\s*var\(--cw\),\s*0\.44\s*\*\s*var\(--pht\)\);/);
+    expect(person).toMatch(/--bl:\s*min\(var\(--base\),\s*0\.22\s*\*\s*var\(--pht\)\);/);
+    const next = foundBody(rulesOf(css, ".timer-display-person-next"), ".timer-display-person-next");
+    expect(next).toMatch(/--base:\s*min\(0\.22\s*\*\s*var\(--cw\),\s*0\.33\s*\*\s*var\(--pht\)\);/);
+    // 見出しの行数（幅が狭いと 2 行）を数えて、名前の箱の高さから引く。型つきの算術が使えない環境では 2 行に見積もる（名前の箱を低めに取る）
+    expect(person).toMatch(/--ll:\s*2;/);
     expect(css).toMatch(/@supports\s*\(width:\s*calc\(10px\s*\/\s*1px\s*\*\s*1px\)\)\s*\{\s*\.timer-display-person\s*\{\s*--ll:\s*round\(up,\s*calc\(var\(--lem\)\s*\*\s*var\(--lf\)\s*\/\s*var\(--cw\)\),\s*1\);/);
   });
 
@@ -172,18 +176,21 @@ describe("映す画面の CSS", () => {
     expect(name).toMatch(/--f2:\s*min\(calc\(2\s*\*\s*var\(--cw\)\s*\/\s*\(var\(--tw\)\s*\+\s*3\)\),\s*calc\(var\(--hn\)\s*\/\s*2\.65\)\);/);
     expect(name).toMatch(/--f4:\s*min\(calc\(4\s*\*\s*var\(--cw\)\s*\/\s*\(var\(--tw\)\s*\+\s*6\)\),\s*calc\(var\(--hn\)\s*\/\s*5\.05\)\);/);
     // 基準・いちばん長い単語・下限 0.75rem（12px）
-    expect(name).toMatch(/--fs:\s*max\(0\.75rem,\s*min\(var\(--base\),\s*calc\(var\(--cw\)\s*\/\s*var\(--lw\)\),\s*max\(var\(--f1\),\s*var\(--f2\),\s*var\(--f3\),\s*var\(--f4\)\)\)\);/);
+    // 型つきの算術が使えない環境では、1 行に収まる大きさ（`--f1`）だけで決める（レビュー 6）。使える環境では、1〜4 行の最大
+    expect(name).toMatch(/--fs:\s*max\(0\.75rem,\s*min\(var\(--base\),\s*calc\(var\(--cw\)\s*\/\s*var\(--lw\)\),\s*var\(--f1\)\)\);/);
+    expect(read(CSS_PATH)).toMatch(/@supports\s*\(width:\s*calc\(10px\s*\/\s*1px\s*\*\s*1px\)\)\s*\{\s*\.timer-display-person-name\s*\{\s*--fs:\s*max\(0\.75rem,\s*min\(var\(--base\),\s*calc\(var\(--cw\)\s*\/\s*var\(--lw\)\),\s*max\(var\(--f1\),\s*var\(--f2\),\s*var\(--f3\),\s*var\(--f4\)\)\)\);/);
     expect(name).toMatch(/(?<![-\w])font-size:\s*var\(--fs\);/);
     // 見出しの行数（`--ll`）を、名前の箱の高さから引く
-    expect(name).toMatch(/--hn:\s*max\(0px,\s*calc\(0\.86\s*\*\s*var\(--ph\)\s*-\s*1\.3\s*\*\s*var\(--lf\)\s*\*\s*var\(--ll\)\s*-\s*0\.3\s*\*\s*var\(--bl\)\)\);/);
+    expect(name).toMatch(/--hn:\s*max\(0px,\s*calc\(0\.86\s*\*\s*var\(--pht\)\s*-\s*1\.3\s*\*\s*var\(--lf\)\s*\*\s*var\(--ll\)\s*-\s*0\.3\s*\*\s*var\(--bl\)\)\);/);
   });
 
   it("Given 名前の行数 / When 規則を読む / Then `line-clamp` の行数は名前の箱に全部入る行の数（最低 1）に合わせ、最後の行に「…」が出る（字の途中で横に切れる行を作らない）", () => {
     // 実画面（#768 のレビュー 5）: 6 行で固定すると、箱（`max-height`）が先に最後の行を字の途中で切り、「…」が出なかった
     const css = read(CSS_PATH);
     const text = foundBody(rulesOf(css, ".timer-display-person-name-text"), ".timer-display-person-name-text");
-    // 型つきの算術が使えない環境では 6 行の上限に戻る
-    expect(text).toMatch(/-webkit-line-clamp:\s*6;/);
+    // 型つきの算術が使えない環境では 1 行（名前の字も 1 行に収まる大きさ）。行の数を数えないまま複数行にすると、箱が行の途中で切って「…」が出ない（レビュー 6）
+    expect(text).toMatch(/-webkit-line-clamp:\s*1;/);
+    expect(text).not.toMatch(/-webkit-line-clamp:\s*[2-9]/);
     expect(css).toMatch(/@supports\s*\(width:\s*calc\(10px\s*\/\s*1px\s*\*\s*1px\)\)\s*\{\s*\.timer-display-person-name-text\s*\{[^}]*-webkit-line-clamp:\s*max\(1,\s*round\(down,\s*calc\(\(var\(--hn\)\s*-\s*0\.25\s*\*\s*var\(--fs\)\)\s*\/\s*\(1\.2\s*\*\s*var\(--fs\)\)\s*\+\s*0\.02\),\s*1\)\);/);
     // 英字の語は単語の途中で折らない（入らない長すぎる 1 語だけ折る）。全角は字の間で折れる必要があるので `keep-all` は使わない
     expect(text).toMatch(/overflow-wrap:\s*break-word;/);
@@ -253,7 +260,10 @@ describe("映す画面の CSS", () => {
     const queries = [...css.matchAll(/@container\s+timer-stage\s*\(\s*min-aspect-ratio:\s*8\/5\s*\)/g)];
     expect(queries).toHaveLength(2);
     expect(css).toMatch(/@container timer-stage \(min-aspect-ratio:\s*8\/5\)\s*\{[^}]*\.timer-display-table \{[^}]*grid-template-columns:\s*minmax\(0,\s*1\.9fr\)\s+minmax\(0,\s*1fr\);/);
-    expect(css).toMatch(/@container timer-stage \(min-aspect-ratio:\s*8\/5\)\s*\{[^}]*\.timer-display-people \{[^}]*grid-template-rows:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+    expect(css).toMatch(/@container timer-stage \(min-aspect-ratio:\s*8\/5\)\s*\{[^}]*\.timer-display-people \{[^}]*grid-template-rows:\s*minmax\(0,\s*56fr\)\s+minmax\(0,\s*44fr\);/);
+    // 横並びでは、いまのドライバーの札が次の人の札より高い（56:44。レビュー 6）
+    expect(css).toMatch(/\.timer-display-people \.timer-display-person \{\s*--pht:\s*calc\(\(100cqh\s*-\s*var\(--g\)\)\s*\*\s*0\.56\);/);
+    expect(css).toMatch(/\.timer-display-people \.timer-display-person-next \{\s*--pht:\s*calc\(\(100cqh\s*-\s*var\(--g\)\)\s*\*\s*0\.44\);/);
   });
 
   it("Given 縦並びの大きな札 / When 規則を読む / Then 札の最低の高さは中身（上下の帯・前置き 2 行ぶん・数字）の合計で、人の札は幅の 0.8 倍までで止め、残りの高さを大きな札へ返す", () => {
@@ -268,8 +278,10 @@ describe("映す画面の CSS", () => {
     expect(table).toMatch(/--ph:\s*max\(min\(calc\(100cqh\s*-\s*var\(--g\)\s*-\s*var\(--mh0\)\),\s*calc\(0\.8\s*\*\s*var\(--pw\)\)\),\s*var\(--phmin\)\);/);
     expect(table).toMatch(/--phmin:\s*4rem;/);
     expect(read(CSS_PATH)).toMatch(/@supports\s*\(width:\s*calc\(10px\s*\/\s*1px\s*\*\s*1px\)\)\s*\{\s*\.timer-display-table\s*\{\s*--phmin:\s*calc\(\(1\.3\s*\*\s*0\.75rem\s*\*\s*round\(up,/);
-    expect(table).toMatch(/--mh:\s*calc\(100cqh\s*-\s*var\(--g\)\s*-\s*var\(--ph\)\);/);
-    expect(table).toMatch(/grid-template-rows:\s*var\(--mh\)\s+minmax\(0,\s*1fr\);/);
+    // レビュー 6: 大きな札は中身に要る高さ（`--mh0`）の 1.08 倍までで止め、余った高さはまとまりの上下へ等しく空ける（中ほどに置く）
+    expect(table).toMatch(/--mh:\s*min\(calc\(100cqh\s*-\s*var\(--g\)\s*-\s*var\(--ph\)\),\s*calc\(1\.08\s*\*\s*var\(--mh0\)\)\);/);
+    expect(table).toMatch(/grid-template-rows:\s*var\(--mh\)\s+var\(--ph\);/);
+    expect(table).toMatch(/align-content:\s*center;/);
   });
 
   it("Given 大きな札の中身 / When 規則を読む / Then 前置き・数字・同じ高さの空きの 3 行で、上下の余白が同じ（数字が札の真ん中に来る）", () => {
@@ -300,6 +312,22 @@ describe("映す画面の CSS", () => {
     const body = foundBody(rulesOf(css, ".timer-display-remaining::after"), ".timer-display-remaining::after");
     expect(body).toMatch(/var\(--ratio/);
     expect(body).toMatch(/inset-block-end:/);
+  });
+
+  it("Given 持ち時間の軌道 / When 規則を読む / Then 枠（残りの部分）は墨に近い線で、札の地に 3:1 以上。厚みは 8px 以上", () => {
+    // 実画面（#768 のレビュー 6）: 未消化の部分が `--card-inline`（18% の淡い線）で、札の地と区別できず、4〜9px の細い線は投影で埋もれた
+    const css = read(CSS_PATH);
+    const track = foundBody(rulesOf(css, ".timer-display-remaining::before"), ".timer-display-remaining::before");
+    expect(track).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--coal-soft\);/);
+    expect(foundBody(rulesOf(css, ".timer-display-remaining::after"), ".timer-display-remaining::after")).not.toMatch(/--card-inline/);
+    expect(foundBody(rulesOf(css, ".timer-display-remaining::before"), ".timer-display-remaining::before")).toMatch(/block-size:\s*clamp\(8px,/);
+  });
+
+  it("Given 王冠と役割の字 / When 規則を読む / Then 王冠は深い真鍮の塗りで札の地に 3:1 以上・役割の字は名前の 33%（名前より目立たない）", () => {
+    // 実画面（#768 のレビュー 6）: 王冠が明るい真鍮（札の地に 1.8:1）で薄く、役割の字が名前の 45%（1920×1080 で 42px）で名前より強かった
+    const css = read(CSS_PATH);
+    expect(foundBody(rulesOf(css, ".timer-display-crown"), ".timer-display-crown")).toMatch(/fill:\s*var\(--gold-deep\);/);
+    expect(foundBody(rulesOf(css, ".timer-display-person"), ".timer-display-person")).toMatch(/--lf:\s*max\(0\.75rem,\s*0\.33\s*\*\s*var\(--bl\)\);/);
   });
 
   it("Given 強制カラー / When 規則を読む / Then 札の輪郭線（outline）を出す（影で描いた縁は消える）", () => {
