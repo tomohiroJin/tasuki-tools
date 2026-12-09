@@ -25,7 +25,7 @@ import {
   swapPickedText,
 } from '../src/copy';
 import { downloadTextFile } from '../src/platform/download';
-import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, amidaFrame, latestSocket, revealedRound } from './support/amida-states';
+import { AYA, JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, latestSocket, pickingRound, revealedRound } from './support/amida-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -430,5 +430,70 @@ describe('結果の持ち出し', () => {
     const put = latestSocket().sentJson().find((c) => c.command === 'takeaway.put');
     expect(put).toMatchObject({ slot: 'result' });
     expect(String(put?.markdown).split('\n')[0]).toBe(markdownHeading(2));
+  });
+});
+
+/**
+ * @requirements #764 4 回目の直し（自分で押した列を追う・一覧の補足は押した時の知らせと表の説明に回す）
+ */
+describe('自分で押した列と一覧の補足', () => {
+  it('Given 選ぶ段で自分が 4 列目を押した（くじの割り振りでは 1 列目も自分） / When 開く / Then 結果で最初に選ぶのは、割り振られた 1 列目でなく自分で押した 4 列目（たどる間の追う 1 本も同じ）', () => {
+    stubReducedMotion(false);
+    saveResumeIdentity(RESUME);
+    render(<App />);
+    const four = (over: Partial<RoundView>): RoundView =>
+      revealedRound(
+        {
+          lineCount: 4,
+          quota: 2,
+          members: [AYA, YUU],
+          lines: [{ owner: 'p1' }, { owner: 'p2' }, { owner: 'p2' }, { owner: 'p1' }],
+          destinations: ['朝会', 'レビュー', '記録', '司会'],
+          ladder: { rungs: [], rows: 1 },
+          ...over,
+        },
+        { permutation: [0, 1, 2, 3], slots: [0, 1, 2, 3], owners: ['p1', 'p2', 'p2', 'p1'], drawnOwners: ['p1', 'p2', 'p2', 'p1'] },
+      );
+    act(() => {
+      latestSocket().open();
+      latestSocket().deliver(JOINED);
+      latestSocket().deliver(ROSTER_FRAME);
+      latestSocket().deliver(
+        amidaFrame(
+          pickingRound({
+            lines: [{ owner: null }, { owner: null }, { owner: null }, { owner: null }],
+            ladder: { rungs: [], rows: 1 },
+          }),
+        ),
+      );
+    });
+    fireEvent.click(within(screen.getByRole('list', { name: 'くじの列' })).getAllByRole('button')[3]!);
+    deliver(amidaFrame(four({ seq: 1 })));
+    // たどる間（演出の途中）に追う 1 本は、押した 4 列目の道
+    const mine = document.querySelector('.bd-trace--mine');
+    expect(mine).not.toBeNull();
+    expect(mine?.getAttribute('d')?.startsWith('M')).toBe(true);
+    const starts = [...document.querySelectorAll('.bd-trace--run:not(.bd-trace--halo)')].map((el) => el.getAttribute('d') ?? '');
+    expect(starts.indexOf(mine!.getAttribute('d') ?? '')).toBe(3);
+    advance(2600);
+    const heads = within(screen.getByRole('list', { name: '名前（押すと道をたどる）' })).getAllByRole('button');
+    expect(heads.map((head) => head.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true']);
+    // 道を選んでいる結果の宣言は説明の見せ方にしない
+    expect(screen.getByRole('status')).not.toHaveAttribute('data-tone');
+  });
+
+  it('Given 一覧で「入れ替える」を押す / When 知らせを読む / Then Esc で外せることを伝え、ボタンは表の説明（aria-describedby）を持つ', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    advance(2600);
+    showList();
+    // 一覧の説明の文は、結果の宣言（太く大きい）と別の「説明」の見せ方
+    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'hint');
+    const button = screen.getByRole('button', { name: swapButtonLabel('朝会') });
+    const describedBy = button.getAttribute('aria-describedby');
+    expect(describedBy).not.toBeNull();
+    expect(document.getElementById(describedBy!)).toHaveTextContent(SWAP_HINT_MORE);
+    fireEvent.click(button);
+    expect(screen.getByRole('status')).toHaveTextContent('Esc で外せます');
   });
 });

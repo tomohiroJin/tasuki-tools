@@ -143,6 +143,7 @@ export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTabl
                   className="ui-button ui-button--secondary ui-button--sm"
                   aria-label={swapButtonLabel(destinationOf(row))}
                   aria-pressed={selected === slot}
+                  aria-describedby={hintId}
                   disabled={!canOperate}
                   onClick={() => pressSwap(slot)}
                 >

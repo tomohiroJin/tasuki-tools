@@ -25,6 +25,7 @@ import {
   traceReadoutText,
 } from '../copy';
 import type { RevealClock } from '../hooks/use-reveal-clock';
+import { defaultFocusLine } from '../ladder/focus';
 import { AmidaFrame } from './AmidaFrame';
 import { Board } from './Board';
 import { ResultActionsGhost, ResultExport } from './ResultExport';
@@ -33,6 +34,8 @@ import { ResultTable } from './ResultTable';
 export interface RevealedPanelProps {
   readonly round: RoundView;
   readonly selfId: string | null;
+  /** 選ぶ段で自分が押した列（押した順）。くじの割り振りだけで持った列は含まない */
+  readonly pressedLines?: readonly number[];
   readonly clock: RevealClock;
   readonly reducedMotion: boolean;
   readonly canOperate: boolean;
@@ -48,7 +51,7 @@ const VIEWS: readonly { readonly key: View; readonly label: string }[] = [
   { key: 'list', label: VIEW_LIST },
 ];
 
-export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate, takeaway, onSwap, onReset }: RevealedPanelProps) {
+export function RevealedPanel({ round, selfId, pressedLines = [], clock, reducedMotion, canOperate, takeaway, onSwap, onReset }: RevealedPanelProps) {
   const ids = useId();
   const headingId = `${ids}-h`;
   const stageId = `${ids}-stage`;
@@ -58,10 +61,8 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
   const done = clock.done;
 
   const [view, setView] = useState<View>('ladder');
-  const [selected, setSelected] = useState<number | null>(() => {
-    const own = round.lines.findIndex((line) => selfId !== null && line.owner === selfId);
-    return own >= 0 ? own : null;
-  });
+  // 追う 1 本・最初に選んでおく列: 自分で押した列（最後に押したもの）・無ければ自分の最初の列
+  const [selected, setSelected] = useState<number | null>(() => defaultFocusLine(round.lines, selfId, pressedLines));
   const [message, setMessage] = useState('');
   const announce = useCallback((text: string): void => setMessage(text), []);
 
@@ -123,6 +124,8 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
 
   // 一覧の説明は、一覧の中でなく下の知らせに 1 行で出す（札に高さを返す。ドラッグ・Esc の補足は表の見えない説明が持つ）
   const defaultReadout = !done ? TRACING_TEXT : view === 'list' ? SWAP_HINT : traceReadout();
+  // 説明の文（一覧の使い方・道を選ぶ促し）は本文の太さ・大きさ。結果の宣言（誰がどれか）だけが太く大きい
+  const hint = done && (view === 'list' || (message === '' && selected === null));
 
   return (
     <AmidaFrame
@@ -134,6 +137,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
       stageRole={done ? 'tabpanel' : undefined}
       stageLabelledBy={tabId(view)}
       readout={done && message !== '' ? message : defaultReadout}
+      readoutTone={hint ? 'hint' : undefined}
       actions={<ResultExport rows={rows} seq={round.seq} ready={done} takeaway={takeaway} onStatus={announce} />}
       actionsGhost={<ResultActionsGhost />}
     >

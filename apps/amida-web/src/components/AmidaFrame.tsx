@@ -69,6 +69,8 @@ export interface AmidaFrameProps {
   /** 知らせ（枠に 1 つ） */
   readonly readout: ReactNode;
   readonly readoutId?: string;
+  /** `hint`: 説明の文（結果の宣言と同じ太さ・大きさにしない） */
+  readonly readoutTone?: 'hint' | undefined;
   /** 帯の操作 */
   readonly actions: ReactNode;
   /**
@@ -78,7 +80,7 @@ export interface AmidaFrameProps {
   readonly actionsGhost?: ReactNode;
 }
 
-export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, actions, actionsGhost }: AmidaFrameProps) {
+export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, readoutTone, actions, actionsGhost }: AmidaFrameProps) {
   const actionsClass = `ui-actions amida-actions${step === 'setup' ? ' ui-actions--dock' : ''}`;
   return (
     <section className="amida-frame" aria-labelledby={headingId} data-step={step}>
@@ -96,7 +98,7 @@ export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole
       <div className="amida-stage" id={stageId} role={stageRole} aria-labelledby={stageRole === undefined ? undefined : stageLabelledBy}>
         <div className="amida-stage-main">{children}</div>
         <div className="amida-strip">
-          <p className="amida-readout" role="status" id={readoutId}>
+          <p className="amida-readout" role="status" id={readoutId} data-tone={readoutTone}>
             {readout}
           </p>
           {actionsGhost === undefined ? (
