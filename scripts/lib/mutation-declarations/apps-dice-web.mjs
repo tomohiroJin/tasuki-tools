@@ -815,7 +815,7 @@ export const PKG_MUTATIONS = [
     label: "広い幅（64rem 以上）の入力の列の高さを、盤の区画と同じ高さ（--dice-stage-h）に揃えない",
     patch: "m3893-dice-layout-form-height-not-shared.patch",
     pkg: "apps/dice-web",
-    tests: ["tests/roll-form.test.tsx"],
+    tests: ["tests/layout-css.test.ts"],
     note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。入力が内容の高さのまま伸び、記法の欄と「振る」が画面の外へ出る（収まるかそのものは E2E が測る）。",
   },
   {
@@ -863,7 +863,7 @@ export const PKG_MUTATIONS = [
     label: "広い幅で、入力の列の「これから振るダイス」の欄が中でスクロールしない（overflow-y: auto を外す）",
     patch: "m3899-dice-input-preview-not-scrollable.patch",
     pkg: "apps/dice-web",
-    tests: ["tests/roll-form.test.tsx"],
+    tests: ["tests/layout-css.test.ts"],
     note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。項が増えると欄の外へはみ出して、下の段（「振る」の操作の帯）と重なる（収まるかそのものは E2E が測る）。",
   },
   {
@@ -1444,11 +1444,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5287,
-    label: "枠で式が空でも保存を受け付ける",
-    patch: "m5287-dice-panel-save-accepts-empty-spec.patch",
+    label: "枠で保存できたあとも、名前の欄を空に戻さない",
+    patch: "m5287-dice-panel-save-keeps-name.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
-    note: RESERVED_5270_5349 + " " + "#769。ダイスの無い式のパターンが保存される。",
+    note: RESERVED_5270_5349 + " " + "#769。保存した名前が欄に残り、続けて保存すると同じ名前が付く。",
   },
   {
     id: 5288,
