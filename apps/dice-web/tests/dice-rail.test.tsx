@@ -12,12 +12,17 @@ import {
   PANEL_UPDATE,
   PATTERNS_HEADING,
   PATTERN_NAME_LABEL,
+  PATTERN_REMOVED_ELSEWHERE,
   PATTERN_SAVED,
   RAIL_TABS_LABEL,
   addLabel,
+  editingNote,
   patternDeleteLabel,
   patternEditLabel,
+  patternsFullText,
+  patternsHiddenText,
 } from '../src/copy-input';
+import { MAX_PATTERNS } from '../src/input/patterns';
 import { LAST_EMPTY, LAST_LABEL, LOG_HEADING } from '../src/copy-result';
 import { DICE_PATTERNS_KEY } from '../src/storage/dice-patterns';
 import { rollView } from './support/dice-states';
@@ -236,6 +241,62 @@ describe('式を組む・保存する枠', () => {
     fireEvent.click(screen.getByRole('button', { name: patternDeleteLabel('1D6') }));
     expect(screen.queryByRole('button', { name: patternEditLabel('1D6') })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: patternEditLabel('2D6') })).toHaveFocus();
+  });
+
+  describe('他のタブでの変更・上限を超えた保存値（#769 レビュー 2 回目 7・8）', () => {
+    const spec = { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 };
+    const put = (items: unknown[]): void => localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items }));
+    const valid = (n: number): unknown[] => Array.from({ length: n }, (_, i) => ({ id: `v${i}`, name: `札${i}`, spec }));
+
+    it('Given 直している途中 / When 他のタブがその札を消した（storage イベント） / Then 直している印を片付け、理由を知らせる', () => {
+      renderRail();
+      openPanel();
+      fireEvent.click(screen.getByRole('button', { name: patternEditLabel('1D6') }));
+      expect(screen.getByText(editingNote('1D6'))).toBeInTheDocument();
+      put([{ id: 'keep', name: '', spec }]);
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: DICE_PATTERNS_KEY }));
+      });
+      expect(screen.queryByText(editingNote('1D6'))).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(PATTERN_REMOVED_ELSEWHERE);
+      expect(screen.getByLabelText(PATTERN_NAME_LABEL)).toHaveValue('');
+    });
+
+    it('Given 直している途中 / When 自分でその札を消す / Then 「他の画面で消された」とは言わない', () => {
+      renderRail();
+      openPanel();
+      fireEvent.click(screen.getByRole('button', { name: patternEditLabel('1D6') }));
+      fireEvent.click(screen.getByRole('button', { name: patternDeleteLabel('1D6') }));
+      expect(screen.getByRole('status')).not.toHaveTextContent(PATTERN_REMOVED_ELSEWHERE);
+    });
+
+    it('Given 有効 20 件＋合わない 1 件 / When 枠を開く / Then 一覧の下に、読めない・表示しきれない件数の説明が出る', () => {
+      put([...valid(20), { broken: true }]);
+      renderRail();
+      openPanel();
+      expect(screen.getByText(patternsHiddenText(1))).toBeInTheDocument();
+    });
+
+    it('Given 全部が読めない項目 / When 保存する / Then 「消してから保存」とは言わず、読めない件数を言う', () => {
+      put(Array.from({ length: 20 }, () => ({ broken: true })));
+      renderRail();
+      openPanel();
+      fireEvent.click(screen.getByRole('button', { name: addLabel(6) }));
+      fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent(patternsFullText(MAX_PATTERNS, 0, 20));
+      expect(status).not.toHaveTextContent('消して');
+    });
+
+    it('Given 有効 20 件＋合わない 1 件 / When 保存する / Then 断る文は、消せる札があることと、読めない件数の両方を言う', () => {
+      put([...valid(20), { broken: true }]);
+      renderRail();
+      openPanel();
+      fireEvent.click(screen.getByRole('button', { name: addLabel(6) }));
+      fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
+      expect(screen.getByRole('status')).toHaveTextContent(patternsFullText(MAX_PATTERNS, 20, 1));
+      expect(patternsFullText(MAX_PATTERNS, 20, 1)).toContain('消して');
+    });
   });
 
   it('Given 別のタブが先に消した札 / When 消す / Then 一覧は端末の最新になり、フォーカスの移し先を残さない（次の変更で勝手に動かない）', () => {

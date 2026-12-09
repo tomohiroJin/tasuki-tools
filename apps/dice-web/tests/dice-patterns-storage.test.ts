@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { INITIAL_PATTERNS, type Pattern } from '../src/input/patterns';
-import { DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, changePatterns, loadPatterns, savePatterns } from '../src/storage/dice-patterns';
+import { DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, changePatterns, loadPatterns, loadPatternsState, savePatterns } from '../src/storage/dice-patterns';
 
 const attack: Pattern = { id: 'a', name: '攻撃', spec: { terms: [{ count: 1, sides: 20, color: 'ruby' }], modifier: 5 } };
 const damage: Pattern = { id: 'b', name: '', spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 3 } };
@@ -166,5 +166,52 @@ describe('上限（20 件）を超えた保存値', () => {
   it('Given 有効 20 件＋合わない 1 件 / When 足す / Then full（合わない項目も数える）', () => {
     put([...many(20), { broken: true }]);
     expect(changePatterns({ kind: 'add', id: 'new', name: 'n', spec: many(1)[0]!.spec }).status).toBe('full');
+  });
+});
+
+/**
+ * @requirements #769 レビュー 2 回目 8（画面に出さない分の件数を持ち、消すと次の札が出る）
+ */
+describe('画面に出さない保存値の件数', () => {
+  const many = (n: number): Pattern[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `札${i}`, spec: { terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 } }));
+  const put = (items: unknown[]): void => localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: DICE_PATTERNS_VERSION, items }));
+
+  it('Given 有効 21 件の保存値 / When 状態を読む / Then 画面は 20 件で、出さない件数は 1', () => {
+    put(many(21));
+    const state = loadPatternsState();
+    expect(state.items).toHaveLength(20);
+    expect(state.hidden).toBe(1);
+  });
+
+  it('Given 有効 3 件＋合わない 2 件 / When 状態を読む / Then 画面は 3 件で、出さない件数は 2', () => {
+    put([...many(3), { broken: 1 }, 'x']);
+    expect(loadPatternsState()).toMatchObject({ hidden: 2 });
+    expect(loadPatternsState().items).toHaveLength(3);
+  });
+
+  it('Given 鍵が無い・読めない保存 / When 状態を読む / Then 出さない件数は 0', () => {
+    expect(loadPatternsState().hidden).toBe(0);
+    localStorage.setItem(DICE_PATTERNS_KEY, '{oops');
+    expect(loadPatternsState().hidden).toBe(0);
+  });
+
+  it('Given 有効 21 件の保存値 / When 1 件を消す / Then 21 件目が画面に出て（20 件のまま）、出さない件数は 0', () => {
+    put(many(21));
+    const result = changePatterns({ kind: 'remove', id: 'p0' });
+    expect(result.status).toBe('written');
+    if (result.status !== 'written') return;
+    expect(result.items).toHaveLength(20);
+    expect(result.items.map((p) => p.id)).toContain('p20');
+    expect(result.hidden).toBe(0);
+  });
+
+  it('Given 有効 20 件＋合わない 1 件 / When 足す / Then full で、出さない件数 1 を返す', () => {
+    put([...many(20), { broken: true }]);
+    const result = changePatterns({ kind: 'add', id: 'new', name: 'n', spec: many(1)[0]!.spec });
+    expect(result.status).toBe('full');
+    if (result.status === 'not-saved') return;
+    expect(result.items).toHaveLength(20);
+    expect(result.hidden).toBe(1);
   });
 });

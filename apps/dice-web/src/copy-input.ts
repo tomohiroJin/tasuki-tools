@@ -62,7 +62,19 @@ export const PATTERN_UPDATED = '直しました';
 export const PATTERN_DELETED = '消しました';
 export const PATTERN_WRITE_FAILED = 'この端末には保存できませんでした。この画面を開いている間だけ使えます';
 export const PATTERN_NEED_DICE = 'ダイスを選んでから保存してください';
-export const patternsFullText = (max: number): string => `保存できるのは ${max} 件までです。消してから保存してください`;
+/**
+ * 上限（`max` 件）で足せないときの文。画面に出ている札の数（`shown`）と、出していない件数（`hidden`。読めない項目・上限を超えた分）を言う。
+ * 消せる札が無いときに「消してから保存」とは言わない
+ */
+export const patternsFullText = (max: number, shown: number, hidden: number): string => {
+  if (hidden === 0) return `保存できるのは ${max} 件までです。消してから保存してください`;
+  if (shown === 0) return `保存できるのは ${max} 件までです。この端末には読めないパターンが ${hidden} 件あり、ここからは足せません`;
+  return `保存できるのは ${max} 件までです。読めないパターン ${hidden} 件も数えます。消してから保存してください`;
+};
+/** 画面に出していない保存値がある（読めない項目・上限を超えた分）ときの、一覧の下の説明 */
+export const patternsHiddenText = (hidden: number): string => `この端末には読めない・表示しきれないパターンが ${hidden} 件あります（消さずに残しています）`;
+/** 直している途中の札を、他のタブが消したときの知らせ */
+export const PATTERN_REMOVED_ELSEWHERE = 'ほかの画面でこのパターンが消されました';
 export const editingNote = (label: string): string => `「${label}」を直しています`;
 export const patternEditLabel = (label: string): string => `${label} を直す`;
 export const patternDeleteLabel = (label: string): string => `${label} を消す`;

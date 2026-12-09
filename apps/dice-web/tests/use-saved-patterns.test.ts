@@ -29,6 +29,36 @@ describe('useSavedPatterns（タブをまたぐ保存）', () => {
     expect(tab.result.current.items.map((p) => p.id)).toEqual(['x']);
   });
 
+  it('Given 有効 21 件の保存値 / When 開く / Then 画面は 20 件で出さない件数 1。1 件消すと 21 件目が出て 0 になり、他のタブの保存でも件数が揃う（#769 レビュー 2 回目 8）', () => {
+    const many = Array.from({ length: 21 }, (_, i) => ({ id: `p${i}`, name: `札${i}`, spec }));
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: many }));
+    const tab = renderHook(() => useSavedPatterns());
+    expect(tab.result.current.items).toHaveLength(20);
+    expect(tab.result.current.hidden).toBe(1);
+    act(() => void tab.result.current.remove('p0'));
+    expect(tab.result.current.items).toHaveLength(20);
+    expect(tab.result.current.hidden).toBe(0);
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [...many.slice(0, 3), { broken: true }] }));
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: DICE_PATTERNS_KEY }));
+    });
+    expect(tab.result.current.items).toHaveLength(3);
+    expect(tab.result.current.hidden).toBe(1);
+  });
+
+  it('Given 有効 20 件＋合わない 1 件 / When 足す / Then full で、画面の一覧と出さない件数を端末の最新に揃える', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, name: `札${i}`, spec }));
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [...many, { broken: true }] }));
+    const tab = renderHook(() => useSavedPatterns());
+    let outcome = '';
+    act(() => {
+      outcome = tab.result.current.add('新', spec).outcome;
+    });
+    expect(outcome).toBe('full');
+    expect(tab.result.current.items).toHaveLength(20);
+    expect(tab.result.current.hidden).toBe(1);
+  });
+
   it('Given 無関係な鍵の storage イベント / When 届く / Then 一覧は変わらない', () => {
     const tab = renderHook(() => useSavedPatterns());
     const before = tab.result.current.items;

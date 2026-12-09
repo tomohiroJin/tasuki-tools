@@ -32,6 +32,8 @@ import {
   patternDeleteLabel,
   patternEditLabel,
   patternsFullText,
+  patternsHiddenText,
+  PATTERN_REMOVED_ELSEWHERE,
 } from '../../copy-input';
 import type { RollDraft } from '../../hooks/use-roll-draft';
 import type { PatternOutcome, SavedPatterns } from '../../hooks/use-saved-patterns';
@@ -51,7 +53,7 @@ export interface PatternPanelProps {
 }
 
 /** 結果の文言（無ければ null） */
-function outcomeText(outcome: PatternOutcome): string | null {
+function outcomeText(outcome: PatternOutcome, shown: number, hidden: number): string | null {
   switch (outcome) {
     case 'saved':
       return PATTERN_SAVED;
@@ -62,7 +64,7 @@ function outcomeText(outcome: PatternOutcome): string | null {
     case 'write-failed':
       return PATTERN_WRITE_FAILED;
     case 'full':
-      return patternsFullText(MAX_PATTERNS);
+      return patternsFullText(MAX_PATTERNS, shown, hidden);
     case 'invalid':
       return PATTERN_NEED_DICE;
     case 'missing':
@@ -102,15 +104,24 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot }: PatternPanel
   }, [saved.items]);
 
   const editing = editingId === null ? null : (saved.items.find((pattern) => pattern.id === editingId) ?? null);
+
+  // 直している途中の札が、自分の操作でなく他のタブの変更で無くなったら、直している印を片付けて知らせる
+  // （自分で消すときは `remove` が先に `editingId` を空にするので、ここへは来ない）
+  useEffect(() => {
+    if (editingId === null || editing !== null) return;
+    setEditingId(null);
+    setName('');
+    setStatus(PATTERN_REMOVED_ELSEWHERE);
+  }, [editingId, editing]);
   const spec = roll.draft.spec;
   const specOk = validateSpec(spec).isOk();
 
-  const report = (outcome: PatternOutcome): void => setStatus(outcomeText(outcome) ?? '');
+  const report = (outcome: PatternOutcome, shown = saved.items.length, hidden = saved.hidden): void => setStatus(outcomeText(outcome, shown, hidden) ?? '');
 
   const save = (): void => {
     if (!specOk) return report('invalid');
     const result = saved.add(name, spec);
-    report(result.outcome);
+    report(result.outcome, result.shown, result.hidden);
     if (result.outcome === 'saved' || result.outcome === 'write-failed') {
       setName('');
       setEditingId(null);
@@ -200,7 +211,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot }: PatternPanel
                 {status}
               </p>
               {saved.items.length === 0 ? (
-                <p className="dice-hint ui-note">{SAVED_EMPTY}</p>
+                saved.hidden === 0 && <p className="dice-hint ui-note">{SAVED_EMPTY}</p>
               ) : (
                 <ul className="dice-saved-list">
                   {saved.items.map((pattern, index) => (
@@ -233,6 +244,8 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot }: PatternPanel
                   ))}
                 </ul>
               )}
+              {/* 端末には残しているが画面に出していない保存値がある（読めない項目・上限を超えた分）。一覧の件数と合わない理由を言う */}
+              {saved.hidden > 0 && <p className="dice-hint ui-note dice-saved-hidden">{patternsHiddenText(saved.hidden)}</p>}
             </section>
           </div>
           <div className="dice-panel-foot">
