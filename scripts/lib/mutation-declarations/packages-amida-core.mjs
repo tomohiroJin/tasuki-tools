@@ -158,12 +158,4 @@ export const PKG_MUTATIONS = [
     tests: ["tests/projection.test.ts"],
     note: RESERVED_4850_4949 + " " + "#764。選ぶ時点で縦と横の線を全員に見せる、が崩れ、盤に縦線だけが出る。",
   },
-  {
-    id: 4852,
-    label: "選んだ人の道（pathOf）で、右へ渡る横線を見ない",
-    patch: "m4852-amida-core-pathof-ignores-right-rungs.patch",
-    pkg: "packages/amida-core",
-    tests: ["tests/ladder.test.ts"],
-    note: RESERVED_4850_4949 + " " + "#764。選んだ人の道が実際の横線どおりに曲がらない。",
-  },
 ];

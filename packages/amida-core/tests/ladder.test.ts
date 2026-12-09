@@ -5,7 +5,6 @@ import {
   MIN_LINES,
   buildRungs,
   drawPermutation,
-  pathOf,
   revealDurationMs,
   trace,
   type RandomSource,
@@ -194,43 +193,6 @@ describe("buildRungs", () => {
         }
       }),
       { numRuns: 300 },
-    );
-  });
-});
-
-describe("pathOf（選んだ人の道）", () => {
-  it("横線が無ければ真下", () => {
-    expect(pathOf([], 2, 3, 1)).toEqual([1, 1]);
-  });
-
-  it("横線のある段で隣へ渡る。渡るのは隣り合う縦線だけ", () => {
-    const rungs: Rung[] = [{ row: 0, left: 0 }, { row: 1, left: 1 }];
-    expect(pathOf(rungs, 2, 3, 0)).toEqual([1, 2]);
-    expect(pathOf(rungs, 2, 3, 1)).toEqual([0, 0]);
-    expect(pathOf(rungs, 2, 3, 2)).toEqual([2, 1]);
-  });
-
-  it("性質: どの道も 1 段で 1 つ以下しか動かず、終わりは trace と一致し、全員の終わりが重ならない", () => {
-    fc.assert(
-      fc.property(fc.integer({ min: MIN_LINES, max: MAX_LINES }), fc.integer(), (n, seed) => {
-        const random = seeded(seed);
-        const sigma = drawPermutation(n, random)._unsafeUnwrap();
-        const ladder = buildRungs(sigma, random)._unsafeUnwrap();
-        const ends = trace(ladder.rungs, ladder.rows, n);
-        const used = new Set<number>();
-        for (let line = 0; line < n; line++) {
-          const path = pathOf(ladder.rungs, ladder.rows, n, line);
-          let prev = line;
-          for (const at of path) {
-            expect(Math.abs(at - prev)).toBeLessThanOrEqual(1);
-            prev = at;
-          }
-          expect(prev).toBe(ends[line]);
-          used.add(prev);
-        }
-        expect(used.size).toBe(n);
-      }),
-      { numRuns: 200 },
     );
   });
 });

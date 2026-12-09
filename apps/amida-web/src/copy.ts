@@ -153,4 +153,3 @@ export const COPY_FAILED = 'コピーできませんでした。下の欄から�
 export const COPY_MANUAL_FIELD = 'あみだくじの結果の Markdown';
 export const CSV_BUTTON = 'CSV で保存';
 export const CSV_DONE = '保存しました';
-export const EXPORT_WAIT = 'たどり終わると持ち出せます';

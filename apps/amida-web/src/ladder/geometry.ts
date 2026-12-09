@@ -4,7 +4,7 @@
  * - 横線 `{ row, left }` は、段 `row` で列 `left` と `left + 1` をつなぐ（amida-core の `Rung`）
  * - 道の座標は抽象の値（列の番号 × 段の位置）で持つ。段の位置は 0 = 上端・`rows + 1` = 下端。横線は段の帯の中で少しずつ上下にずらす
  *   （`rungOffset`。同じ段の横線は縦線を共有しないので、道の順は崩れない）
- * - たどった先の列は amida-core の `trace`・`pathOf` と一致する（`tests/ladder-geometry.test.ts` が全部の列で確かめる）
+ * - たどった先の列は amida-core の `trace` と一致する（`tests/ladder-geometry.test.ts` が全部の列で確かめる）
  * - **盤は舞台いっぱいに置く。横には送らない**。列が `COLUMN_MIN` 取れる幅では縦の盤、取れなければ横倒しにして行を `ROW_MIN` 以上にし、舞台の中を縦に送る
  */
 import type { Rung } from '@tasuki/amida-core';
@@ -162,6 +162,3 @@ export function scrollTarget(layout: BoardLayout, viewport: number, startColumn:
   const target = high - low + 2 * margin <= viewport ? (low + high) / 2 - viewport / 2 : low - margin;
   return clamp(target, 0, layout.height - viewport);
 }
-
-/** 縦の盤の幅の使い方（名前の札どうしの間を引いた、列 1 つの札の幅） */
-export const cardSize = (layout: BoardLayout): number => Math.max(0, layout.colSize - 3);

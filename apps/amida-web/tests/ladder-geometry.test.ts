@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRungs, drawPermutation, pathOf, trace, type RandomSource } from '@tasuki/amida-core';
+import { buildRungs, drawPermutation, trace, type RandomSource } from '@tasuki/amida-core';
 import { COLUMN_MAX, COLUMN_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine } from '../src/ladder/geometry';
 
 /** 決まった並びを返す乱数（amida-core の RandomSource の形） */
@@ -67,21 +67,6 @@ describe('盤のたどる線', () => {
           // 同じ段の 2 本は縦線を共有しない
           expect(Math.abs(a.left - b.left)).toBeGreaterThan(1);
         }
-      }
-    }
-  });
-
-  it('Given 全部の列 / When 列の道を数える / Then amida-core の pathOf が返す各段の縦線と、盤の道の各段の縦線が一致する', () => {
-    const random = seeded(99);
-    const lineCount = 9;
-    const ladder = buildRungs(drawPermutation(lineCount, random)._unsafeUnwrap(), random)._unsafeUnwrap();
-    for (let start = 0; start < lineCount; start++) {
-      const columns = pathOf(ladder.rungs, ladder.rows, lineCount, start);
-      const { points } = traceLine(ladder.rungs, ladder.rows, lineCount, start);
-      // 各段の後に居る縦線: 点を段の高さ（rungLevel）で区切って、その高さを過ぎた後の縦線を読む
-      for (let row = 0; row < ladder.rows; row++) {
-        const passed = points.filter(([, level]) => level < row + 2 - 0.5);
-        expect(passed.at(-1)![0]).toBe(columns[row]);
       }
     }
   });

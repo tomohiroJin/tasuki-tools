@@ -89,11 +89,17 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
   const block = startBlockOf(filled, members.length);
 
   const change = (next: DestinationRow[]): void => {
-    // 最後の空の欄は常に 1 つ（途中の欄を空にすると、最後の空の欄へ寄る）
+    // 最後の空の欄は常に 1 つ（テンプレートの適用・行を消すときの整え。名前の編集は `updateRow`）
     setRows(withTrailingEmpty(withoutTrailingEmpty(next)));
     setCleared(null);
   };
-  const updateRow = (index: number, patch: Partial<DestinationRow>): void => change(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const updateRow = (index: number, patch: Partial<DestinationRow>): void => {
+    const edited = rows.map((row, i) => (i === index ? { ...row, ...patch } : row));
+    // 編集した行は、空になっても動かさない（名前を消して打ち直すとき、回数を失わない）。
+    // 後ろの空の行だけを 1 つに寄せ、最後が空の欄になるようにする
+    setRows(withTrailingEmpty([...edited.slice(0, index + 1), ...withoutTrailingEmpty(edited.slice(index + 1))]));
+    setCleared(null);
+  };
   const removeRow = (index: number): void => change(rows.filter((_, i) => i !== index));
 
   const toggleMember = (id: string): void =>

@@ -11,7 +11,7 @@ export {
 export { AMIDA_DOMAIN_ERROR_CODES } from "./errors.js";
 export type { AmidaDomainErrorCode, AmidaError } from "./errors.js";
 export type { RandomSource } from "./random.js";
-export { buildRungs, drawPermutation, pathOf, revealDurationMs, trace } from "./ladder.js";
+export { buildRungs, drawPermutation, revealDurationMs, trace } from "./ladder.js";
 export type { Ladder, Rung } from "./ladder.js";
 export { INITIAL_AMIDA_STATE, claim, claimableCount, fill, quotaOf, reset, start, swap, unclaim } from "./amida.js";
 export type {

@@ -73,7 +73,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4608,
-    label: "用意の画面で「行き先を伏せる」の既定を切にする",
+    label: "用意の画面で「行き先を開くまで伏せる」の既定を切にする",
     patch: "m4608-amida-web-hidden-default-off.patch",
     pkg: "apps/amida-web",
     tests: ["tests/amida-room.test.tsx"],

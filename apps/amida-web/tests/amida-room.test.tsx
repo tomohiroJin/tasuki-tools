@@ -126,6 +126,22 @@ describe('用意の画面', () => {
     expect(loadLastRows(localStorage)).toEqual([{ name: '朝会', count: 3 }]);
   });
 
+  it('Given 朝会 ×3 / When 名前を消して打ち直す / Then 回数は 3 のままで、行は増えも減りもしない（名前の編集で回数を失わない）', () => {
+    renderRoom(null);
+    addDestination('朝会');
+    const more = screen.getByRole('button', { name: countMoreLabel('朝会') });
+    fireEvent.click(more);
+    fireEvent.click(more);
+    expect(screen.getByText(countValueText(3))).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: '' } });
+    // 空にした行は最後の空の欄になる（回数を持ったまま）。空の欄はほかに増えない
+    expect(screen.queryByLabelText(destinationNameLabel(2))).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: 'レビュー' } });
+    expect(screen.getByLabelText(destinationNameLabel(1))).toHaveValue('レビュー');
+    expect(screen.getByText(countValueText(3))).toBeInTheDocument();
+    expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveValue('');
+  });
+
   it('Given 回数 1 / When 見る / Then 少なくは押せない。1 つ多く・少なくで回数が動く', () => {
     renderRoom(null);
     addDestination('朝会');
