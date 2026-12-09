@@ -39,10 +39,18 @@ async function resize(page: Page, size: { readonly width: number; readonly heigh
   await page.setViewportSize(size);
   // 画面の大きさが実際に変わるまで待つ（裏のタブは描画のフレームが進まないことがあるので、フレームでは待たない）
   await expect.poll(() => page.evaluate(() => `${String(innerWidth)}x${String(innerHeight)}`), { message: '画面の大きさが変わらない' }).toBe(`${String(size.width)}x${String(size.height)}`);
-  // 札を並べる器が新しい大きさに追従する（器の高さ＝画面の高さから上の行・接続の行・余白を引いた残り）まで待つ。
-  // 札の並び（横並び・縦並び）は器の縦横比の container query が決めるので、メディアクエリの評価を待たない（#768 のレビュー 3）
+  // 映す画面の配置が新しい大きさに追従する（根の幅・高さが画面と同じ）まで待つ。札の並び（横並び・縦並び）は器の縦横比の
+  // container query が決めるので、並びのメディアクエリは無い（#768 のレビュー 3）。残る幅 40rem 未満のメディアクエリの評価は、下で待つ
   await expect
-    .poll(() => page.evaluate(() => document.querySelector('.timer-display-stage')!.getBoundingClientRect().height <= innerHeight), { message: '札を並べる器が画面に追従しない' })
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const root = document.querySelector('.timer-display')!.getBoundingClientRect();
+          // 幅 40rem 未満のメディアクエリ（接続の行の空き）の評価も待つ（裏のタブは、画面の大きさを変えたあと、メディアクエリを評価し直すまで vw・vh の更新が遅れる）
+          return Math.abs(root.width - innerWidth) < 1 && root.height >= innerHeight - 1 && matchMedia('(width < 40rem)').matches === innerWidth < 640;
+        }),
+      { message: '画面の大きさに、映す画面の配置が追従しない' },
+    )
     .toBe(true);
 }
 
