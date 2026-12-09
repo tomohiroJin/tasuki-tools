@@ -1,7 +1,7 @@
-diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
+diff --git a/apps/landing/src/screens/TakeawayPage.tsx b/apps/landing/src/screens/TakeawayPage.tsx
 index 5ff422de..fe64cf08 100644
---- a/apps/landing/src/screens/TakeawayPanel.tsx
-+++ b/apps/landing/src/screens/TakeawayPanel.tsx
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
 @@ -98,7 +98,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
              {sections.map((s) => (
                <li key={`${s.tool}/${s.slot}`} className="hub-takeaway-item">

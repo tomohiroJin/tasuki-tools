@@ -990,7 +990,7 @@ export const PKG_MUTATIONS = [
     label: "箱を受け取っていないのに区画を描く",
     patch: "m4280-takeaway-panel-renders-before-box-received.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。古いサーバーに繋がった玄関に、動かない「持ち帰り」が出る。",
   },
   {
@@ -998,7 +998,7 @@ export const PKG_MUTATIONS = [
     label: "箱が空でもまとめてコピーを押せる",
     patch: "m4281-takeaway-copy-enabled-when-empty.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。空の文字列をコピーして「持ち帰った」つもりになる。",
   },
   {
@@ -1006,7 +1006,7 @@ export const PKG_MUTATIONS = [
     label: "全文の欄を読むだけにしない",
     patch: "m4282-takeaway-area-not-readonly.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。欄で書き換えた文字が残ったように見え、コピーする全文と食い違う。",
   },
   {
@@ -1014,7 +1014,7 @@ export const PKG_MUTATIONS = [
     label: "保存しても「まだ持ち帰っていない数」が減らない",
     patch: "m4283-takeaway-save-keeps-pending-count.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。保存したのに数が残り、持ち帰ったか分からない。",
   },
   {
@@ -1022,7 +1022,7 @@ export const PKG_MUTATIONS = [
     label: "コピーに失敗しても「持ち帰った」とする",
     patch: "m4284-takeaway-failed-copy-marks-taken.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。コピーできていないのに数が 0 になり、持ち帰り損ねたまま気づけない。",
   },
   {
@@ -1030,7 +1030,7 @@ export const PKG_MUTATIONS = [
     label: "外す命令が送れなくても失敗の文を出さない",
     patch: "m4285-takeaway-remove-ignores-send-result.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。接続が切れた間に押しても何も起きず、外れたと思い込む。",
   },
   {
@@ -1038,7 +1038,7 @@ export const PKG_MUTATIONS = [
     label: "題の欄の値を全文に入れない",
     patch: "m4286-takeaway-title-not-in-text.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。題を入れても 1 行目が「会のまとめ」のままになる。",
   },
   {
@@ -1054,7 +1054,7 @@ export const PKG_MUTATIONS = [
     label: "全文の欄の字の大きさを 16px 未満の段にする",
     patch: "m4288-takeaway-area-font-below-16px.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。玄関の入力欄の字が 16px を割り、iOS で欄に触れると画面が拡大する（E2E の landing-design が落ちた）。",
   },
   {
@@ -1062,7 +1062,7 @@ export const PKG_MUTATIONS = [
     label: "持ち帰りの節の見出しを、文字でなく HTML として描く（dangerouslySetInnerHTML）",
     patch: "m4451-takeaway-section-label-rendered-as-html.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U3）。ADR 0040 決定 4 の MUST NOT（区画を Markdown・HTML として描かない）。道具の画面から来た文字列で、玄関のオリジンでスクリプトが走る（脅威 S4）。",
   },
   {
@@ -1078,7 +1078,7 @@ export const PKG_MUTATIONS = [
     label: "持ち帰りの節の見出しで、## の無い 1 行目を使わず道具の名前にする（timer の同語反復）",
     patch: "m4453-takeaway-label-plain-first-line-ignored.patch",
     pkg: "apps/landing",
-    tests: ["tests/hub/takeaway-markdown.test.ts", "tests/takeaway-panel.test.tsx"],
+    tests: ["tests/hub/takeaway-markdown.test.ts", "tests/takeaway-page.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U5）。timer の節が「TDD Mob Pro Timer ／ TDD Mob Pro Timer」と名前を 2 回並べる。",
   },
   {
@@ -1102,7 +1102,7 @@ export const PKG_MUTATIONS = [
     label: "持ち帰りの「外す」の読み上げ名を節ごとに分けず、どれも「外す」にする",
     patch: "m4456-takeaway-remove-button-name-not-per-section.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U4）。読み上げで「外す」が何個も並び、どの節のものか分からない。",
   },
   {
@@ -1110,7 +1110,7 @@ export const PKG_MUTATIONS = [
     label: "持ち帰りの項目を、格子でなく折り返す flex に戻す",
     patch: "m4457-takeaway-item-back-to-wrapping-flex.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U4）。幅 390・8 件で、時刻と「外す」が項目ごとに次の行の左へ落ちたり右に残ったりして、どの「外す」がどの節のものか読み違える。",
   },
   {
@@ -1118,7 +1118,7 @@ export const PKG_MUTATIONS = [
     label: "持ち帰りのコピーの失敗の領域が aria-live を持たない",
     patch: "m4458-takeaway-copy-failure-not-live.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4440_4459 + " " + "#741 の 3 回目の直し（U6）。コピーの失敗が読み上げで知らされない（役割 status・alert は既存の E2E が数を前提にするので使えない）。",
   },
   {
@@ -1126,7 +1126,7 @@ export const PKG_MUTATIONS = [
     label: "持ち帰りの項目を、画面の幅が 40rem 以上なら 4 列にする（見出しの列が区画の幅で潰れる）",
     patch: "m4460-takeaway-item-four-columns-by-viewport.patch",
     pkg: "apps/landing",
-    tests: ["tests/takeaway-panel.test.tsx"],
+    tests: ["tests/takeaway-page.test.tsx"],
     note: RESERVED_4460_4479 + " " + "#741 の 4 回目の直し（V1）。区画の幅は画面の幅でなく玄関の段組みで決まる（画面 640px で区画 286px）ので、見出しの列が 0px に潰れて 1 字ずつ縦に並ぶ。実画面の測りは E2E（`takeaway.spec.ts`）。",
   },
   {

@@ -1,7 +1,7 @@
-diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
+diff --git a/apps/landing/src/screens/TakeawayPage.tsx b/apps/landing/src/screens/TakeawayPage.tsx
 index 41d8a01e..cdff2c3e 100644
---- a/apps/landing/src/screens/TakeawayPanel.tsx
-+++ b/apps/landing/src/screens/TakeawayPanel.tsx
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
 @@ -58,7 +58,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
  
    const box = sections ?? [];
