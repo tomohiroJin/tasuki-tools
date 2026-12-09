@@ -34,12 +34,12 @@ describe('紹介のページ', () => {
     }
   });
 
-  it('Given ルームの中から開かれた（?from=） / When 札のリンクを見る / Then 戻る先を持ったまま使い方へ移る', () => {
-    window.history.replaceState(null, '', '/about/?from=%2Fpoker%2F%3Froom%3DABC123');
+  it('Given ルームの中から開かれた（?back=） / When 札のリンクを見る / Then 戻る先を持ったまま使い方へ移る', () => {
+    window.history.replaceState(null, '', '/about/?back=%2Fpoker%2F%3Froom%3DABC123');
     render(<AboutPage />);
 
     const card = [...document.querySelectorAll<HTMLAnchorElement>('a.site-tool-card')].find((a) => a.href.includes('t-poker'))!;
-    expect(card.getAttribute('href')).toBe(`/guide/?from=${encodeURIComponent('/poker/?room=ABC123')}#t-poker`);
+    expect(card.getAttribute('href')).toBe(`/guide/?back=${encodeURIComponent('/poker/?room=ABC123')}#t-poker`);
     window.history.replaceState(null, '', '/');
   });
 
