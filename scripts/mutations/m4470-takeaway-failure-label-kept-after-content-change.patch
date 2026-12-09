@@ -1,6 +1,6 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -159,7 +159,7 @@
+@@ -161,7 +161,7 @@
    }, [key, status]);
  
    const failure = status === 'too-large' || status === 'full' || status === 'too-soon' || status === 'failed';

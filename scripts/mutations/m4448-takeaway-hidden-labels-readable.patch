@@ -1,6 +1,6 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -192,7 +192,7 @@
+@@ -195,7 +195,7 @@
          </svg>
          <span style={stackStyle}>
            {STATUSES.map((s) => (

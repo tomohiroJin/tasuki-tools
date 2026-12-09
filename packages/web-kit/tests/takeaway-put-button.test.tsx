@@ -46,7 +46,11 @@ describe('TakeawayPutButton', () => {
     const button = screen.getByRole('button', { name: '持ち帰りに入れる' });
     expect(button.style.alignSelf).toBe('');
     expect(button.style.justifySelf).toBe('');
-    expect(button.getAttribute('style')).toBeNull();
+    // 自分で言い切るのは「縮めない・親より広くならない」だけ（どの道具の狭い置き場でも同じ大きさで出る）
+    expect(button.style.flex).toBe('0 0 auto');
+    expect(button.style.maxInlineSize).toBe('100%');
+    expect(button.style.width).toBe('');
+    expect(button.style.flexGrow).toBe('0');
     expect(button.className).toBe('ui-button ui-button--secondary');
   });
 
