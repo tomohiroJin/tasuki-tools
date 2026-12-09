@@ -37,6 +37,26 @@ function renderLog(
 /**
  * @requirements #725 設計 §4.3・§4.6（ログ。行は止まってから出す・伏せた他人の振りは式だけ）
  */
+/** @requirements #769 レビュー 1 回目 1・8（書き出しは一覧の領域の外・修正値は出目の札の行の中） */
+describe('RollLog の組み（#769 レビュー 1）', () => {
+  it('Given 止まった振り / When 見る / Then 書き出しは一覧のスクロール領域の外（領域の下）にある', () => {
+    const { container } = renderLog([rollView({ elapsedMs: 1000 })]);
+    expect(container.querySelector('.dice-log-scroll .dice-log-export')).toBeNull();
+    expect(container.querySelector('.dice-log > .dice-log-export')).not.toBeNull();
+  });
+
+  it('Given 修正値のある振り / When 見る / Then 修正値は出目の札の行の中にあり、合計の要素の中には無い', () => {
+    const { container } = renderLog([rollView({ elapsedMs: 1000, modifier: 2, total: 9, expr: '2D6+2' })]);
+    expect(container.querySelector('.dice-entry-row .dice-entry-mod')).toHaveTextContent('+2');
+    expect(container.querySelector('.dice-entry-total .dice-entry-mod')).toBeNull();
+  });
+
+  it('Given 他人の伏せた未公開の振り / When 見る / Then 「伏せて振った」は名前と式の行にある', () => {
+    const { container } = renderLog([hiddenRoll({ elapsedMs: 1000 })]);
+    expect(container.querySelector('.dice-entry-head .dice-entry-secret')).toHaveTextContent(SECRET_ROLL_TEXT);
+  });
+});
+
 describe('RollLog', () => {
   it('Given 振りが無い / When 見る / Then 空の文言', () => {
     renderLog([]);

@@ -15,7 +15,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, scanContrast } from '../support/a11y';
-import { closeSheets, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton } from '../support/dice';
+import { closeSheets, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
 import { visibleBoard } from '../support/dice-stage';
 
 const NAME = 'e2e-layout';
@@ -38,6 +38,13 @@ interface Box {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+/** 幅を替えた直後は、手元の段組み（広い幅のタブ・積む幅の札と「ログ N」）が React で描き直されるまで古いまま。描き直った後で測る */
+async function settleLayout(page: Page, width: number): Promise<void> {
+  const tabs = page.locator('.dice-tabs');
+  if (width >= 1024) await expect(tabs).toHaveCount(1);
+  else await expect(tabs).toHaveCount(0);
 }
 
 async function boardBox(page: Page): Promise<Box> {
@@ -74,6 +81,7 @@ test.describe('ダイスの盤は 6 つの大きさで大きく出て、状態�
     // When: 振る前
     for (const size of SIZES) {
       await page.setViewportSize(size);
+      await settleLayout(page, size.width);
       await expect(visibleBoard(page)).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
       const key = `${size.width}×${size.height}`;
@@ -98,6 +106,7 @@ test.describe('ダイスの盤は 6 つの大きさで大きく出て、状態�
     for (const size of SIZES) {
       await closeSheets(page);
       await page.setViewportSize(size);
+      await settleLayout(page, size.width);
       await page.evaluate(() => window.scrollTo(0, 0));
       const key = `${size.width}×${size.height}`;
       const rolled = await boardBox(page);
@@ -109,6 +118,8 @@ test.describe('ダイスの盤は 6 つの大きさで大きく出て、状態�
       await closeSheets(page);
       // 枠を開いて閉じても同じ
       await openPanel(page);
+      // 開いている間も測る（狭い幅では枠が盤に重なる。盤の箱そのものの位置と大きさは動かない）
+      expect(await boardBox(page), `${key}: 枠を開いている間も盤の箱は同じ`).toEqual(empty.get(key));
       await closeSheets(page);
       expect(await boardBox(page), `${key}: 枠を開いて閉じても盤の箱は同じ`).toEqual(empty.get(key));
     }
@@ -342,5 +353,210 @@ test.describe('ダイスの画面は文字 200% でも横に溢れず、「振�
       expect((box?.y ?? 0) + (box?.height ?? 0), `${label}: 枠は画面の下を越えない`).toBeLessThanOrEqual(size.height + 0.5);
       await expect(page.getByRole('button', { name: 'この式を保存', exact: true }), `${label}: 枠の「この式を保存」に届く`).toBeVisible();
     }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 1 回目 1（広い幅でもログが流し読みできる）
+ *
+ * 1 行は「誰が・何を振って・いくつ出たか」を 2 段で読める高さに詰め、書き出しのボタンは一覧の外（下端の 1 行）に置く。
+ * 4 回振ってログを開き、領域の中で全体が見える行を数える。
+ */
+test.describe('ダイスのログは広い幅でも流し読みできる', () => {
+  const LOG_SIZES = [
+    { width: 1024, height: 640, rows: 2 },
+    { width: 1280, height: 800, rows: 2 },
+    { width: 1366, height: 650, rows: 2 },
+    { width: 1920, height: 1080, rows: 4 },
+  ] as const;
+
+  test('Given 4 回振った / When 広い幅でログを開く / Then 全体が見える行が 2 行以上（1920 は 4 行）あり、書き出しは一覧の外で 2 段以内に収まる', async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const notation of ['1D20', '2D6', '1D20', '1D20']) {
+      await roll(page, notation);
+      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+      await page.waitForTimeout(500);
+    }
+    await openLog(page);
+    await expect(logEntries(page)).toHaveCount(4, { timeout: SETTLE_TIMEOUT_MS });
+
+    for (const size of LOG_SIZES) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const label = `${size.width}×${size.height}`;
+      const reading = await page.evaluate(() => {
+        const scroll = document.querySelector('.dice-log-scroll')?.getBoundingClientRect();
+        const rows = [...document.querySelectorAll('.dice-log-scroll .dice-entry')].map((row) => row.getBoundingClientRect());
+        const exporter = document.querySelector('.dice-log-export')?.getBoundingClientRect();
+        return {
+          scrollHeight: scroll?.height ?? 0,
+          scrollBottom: scroll?.bottom ?? 0,
+          fully: scroll === undefined ? 0 : rows.filter((r) => r.top >= scroll.top - 0.5 && r.bottom <= scroll.bottom + 0.5).length,
+          rowHeights: rows.map((r) => Math.round(r.height)),
+          exportTop: exporter?.top ?? -1,
+          exportHeight: exporter?.height ?? 0,
+          inside: document.querySelector('.dice-log-scroll .dice-log-export') !== null,
+        };
+      });
+      test.info().annotations.push({ type: 'log', description: `${label}: 見える行 ${reading.fully}（行の高さ ${reading.rowHeights.join('/')}）・書き出し ${Math.round(reading.exportHeight)}px` });
+      expect(reading.fully, `${label}: 全体が見えるログの行`).toBeGreaterThanOrEqual(size.rows);
+      expect(Math.max(...reading.rowHeights), `${label}: 1 行は 2 段で読める高さ（出目が複数の行でも 130px 以内）`).toBeLessThanOrEqual(130);
+      expect(reading.inside, `${label}: 書き出しは一覧の領域の外`).toBe(false);
+      expect(reading.exportTop, `${label}: 書き出しは一覧の下`).toBeGreaterThanOrEqual(reading.scrollBottom - 0.5);
+      expect(reading.exportHeight, `${label}: 書き出しは 2 段以内（ボタンの字は折らず、3 段分を取らない）`).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 1 回目 2（強制カラーでも、どちらのタブが選ばれているか分かる）
+ *
+ * 選ばれていない側は線そのものを描かない（透明の線は、強制カラーでは文字色に塗られて両方が同じ太い線に見える）。
+ * 「伏せて振る」のつまみも、オンとオフで形（縁・チェックの印）が違う。
+ */
+test.describe('ダイスの選択の印は、強制カラーでも形で分かる', () => {
+  for (const forcedColors of ['none', 'active'] as const) {
+    test(`Given 強制カラー ${forcedColors} / When タブとつまみを見る / Then 選ばれたタブだけが下線を持ち、つまみはオンで縁とチェックの印が出る`, async ({ page }) => {
+      await page.emulateMedia({ forcedColors });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await createRoomAndOpenDice(page, NAME);
+      const tabs = page.getByRole('tablist').getByRole('tab');
+      const lines = async (): Promise<Array<{ style: string; width: number; selected: string | null }>> =>
+        tabs.evaluateAll((els) =>
+          els.map((el) => {
+            const cs = getComputedStyle(el);
+            return { style: cs.borderBottomStyle, width: parseFloat(cs.borderBottomWidth), selected: el.getAttribute('aria-selected') };
+          }),
+        );
+      for (const select of ['パターン', 'ログ']) {
+        await page.getByRole('tab', { name: new RegExp(`^${select}`) }).click();
+        const read = await lines();
+        const chosen = read.filter((t) => t.selected === 'true');
+        const others = read.filter((t) => t.selected !== 'true');
+        expect(chosen, `${select}: 選ばれた側は 1 つ`).toHaveLength(1);
+        expect(chosen[0]?.style, `${select}: 選ばれた側は線を描く`).toBe('solid');
+        expect(chosen[0]?.width, `${select}: 選ばれた側の線の太さ`).toBeGreaterThan(0);
+        for (const other of others) {
+          expect(other.style, `${select}: 選ばれていない側は線そのものを描かない`).toBe('none');
+          expect(other.width, `${select}: 選ばれていない側の線の太さ`).toBe(0);
+        }
+      }
+      // つまみ: オフとオンで、札の縁とチェックの印の有無が違う
+      const mark = async () =>
+        page.locator('.dice-secret').evaluate((el) => ({
+          border: getComputedStyle(el).borderTopStyle,
+          check: getComputedStyle(el, '::after').display,
+        }));
+      expect(await mark(), 'オフ: 縁もチェックの印も無い').toEqual({ border: 'none', check: 'none' });
+      await secretCheckbox(page).check();
+      expect(await mark(), 'オン: 縁とチェックの印が出る').toEqual({ border: 'solid', check: 'block' });
+      await expect(secretCheckbox(page)).toBeChecked();
+    });
+  }
+});
+
+/**
+ * @requirements #769 レビュー 1 回目 3（幅をまたいでも「ログ N」が効く）
+ */
+test.describe('幅をまたいだ後も、ログのシートを開ける', () => {
+  test('Given 積む幅でシートを開いたまま / When 広い幅へ → 積む幅へ戻る / Then 「ログ N」を押すとまた開く（768↔1024 も）', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createRoomAndOpenDice(page, NAME);
+    await roll(page, '1D6');
+    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+    for (const [narrow, wide] of [
+      [390, 1280],
+      [768, 1024],
+    ] as const) {
+      await page.setViewportSize({ width: narrow, height: 844 });
+      await page.getByRole('button', { name: /^ログ/ }).click();
+      await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow}: 開く`).toBeVisible();
+      await page.setViewportSize({ width: wide, height: 800 });
+      await expect(page.getByRole('tab', { name: /^ログ/ }), `${wide}: タブになる`).toBeVisible();
+      await page.setViewportSize({ width: narrow, height: 844 });
+      await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow} に戻った: 閉じた状態から`).toBeHidden();
+      await page.getByRole('button', { name: /^ログ/ }).click();
+      await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow} に戻った: もう一度開く`).toBeVisible();
+      await closeSheets(page);
+    }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 1 回目 4（別のタブで保存しても、先に保存したパターンは消えない）
+ */
+test.describe('2 つのタブで保存したパターンは、両方が残る', () => {
+  test('Given 同じ端末の 2 つのタブ / When 両方が別のパターンを保存 / Then 端末には両方が残り、片方の画面に他方の保存が映る', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    const other = await page.context().newPage();
+    await other.setViewportSize({ width: 1280, height: 800 });
+    await other.goto(page.url());
+    await expect(notationInput(other)).toBeVisible();
+
+    const save = async (target: Page, name: string, notation: string): Promise<void> => {
+      await notationInput(target).fill(notation);
+      const panel = await openPanel(target);
+      await panel.getByLabel('名前（なくてもよい）').fill(name);
+      await panel.getByRole('button', { name: 'この式を保存', exact: true }).click();
+      await expect(panel.getByRole('status')).toHaveText('保存しました');
+      await closeSheets(target);
+    };
+    // 先にこのタブが保存し、読み込み済みの別のタブが次に保存する（別のタブの画面の一覧には、先の保存がまだ無い）
+    await save(page, '先のタブ', '1D8');
+    await save(other, '後のタブ', '1D12');
+
+    const stored = await page.evaluate(() => (JSON.parse(localStorage.getItem('tasuki.dice.patterns') ?? '{"items":[]}') as { items: Array<{ name: string }> }).items.map((p) => p.name));
+    expect(stored, '端末には両方の保存が残る').toEqual(expect.arrayContaining(['先のタブ', '後のタブ']));
+
+    // 後のタブの画面にも、先のタブの保存が映る。先のタブの画面にも、後のタブの保存が storage イベントで映る
+    await showPatterns(other);
+    await expect(other.getByRole('button', { name: /先のタブ/ })).toBeVisible();
+    await showPatterns(page);
+    await expect(page.getByRole('button', { name: /後のタブ/ })).toBeVisible();
+    await other.close();
+  });
+});
+
+/**
+ * @requirements #769 レビュー 1 回目 9（文字 200% でも、「振る」が最初の画面に入る）
+ */
+test.describe('文字 200% でも、最初の画面に「振る」と盤が見える', () => {
+  test('Given 文字 200% / When 390×844・1280×800 で開く（スクロールしない） / Then 「振る」は最初の画面の中で、下端の帯は画面の 3 割以内', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    for (const size of [SIZES[1], SIZES[3]]) {
+      await closeSheets(page);
+      await page.setViewportSize(size);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const label = `${size.width}×${size.height}・文字 200%`;
+      await expect(rollButton(page), `${label}: 「振る」は最初の画面の中`).toBeInViewport({ ratio: 1 });
+      const form = await page.locator('.dice-form').boundingBox();
+      if (size.width < 1024) expect((form?.height ?? 0) / size.height, `${label}: 下端の帯が画面を覆いきらない`).toBeLessThanOrEqual(0.3);
+      const stage = await page.locator('.dice-stage-area').boundingBox();
+      expect(stage?.y ?? 9999, `${label}: 盤の上端は最初の画面の中`).toBeLessThan(size.height * 0.5);
+    }
+  });
+});
+
+test.describe('枠から振れなかった理由は、枠の中に出る', () => {
+  test('Given 式が空のまま枠を開く / When 「この式で振る」を押す / Then 理由が枠の中に見え、枠は開いたまま（読み上げの対象は枠の中）', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createRoomAndOpenDice(page, NAME);
+    const panel = await openPanel(page);
+    await panel.getByRole('button', { name: 'この式で振る' }).click();
+    const reason = panel.locator('.dice-panel-error');
+    await expect(reason, '理由は枠の中').toBeVisible();
+    await expect(reason).not.toBeEmpty();
+    expect(await reason.getAttribute('role')).toBe('status');
+    await expect(panel, '枠は開いたまま').toBeVisible();
   });
 });

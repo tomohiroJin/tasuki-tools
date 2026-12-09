@@ -86,37 +86,41 @@ function Entry({
       <p className="dice-entry-head">
         <strong>{roll.by.name}</strong> <span className="dice-entry-expr">{roll.expr}</span>
         {roll.secret && !roll.revealed && !isHidden && <span className="dice-entry-mark"> {SECRET_MARK}</span>}
+        {isHidden && <span className="dice-entry-secret"> {SECRET_ROLL_TEXT}</span>}
         {cutIn !== null && <span className="dice-entry-mark"> {CUTIN_TITLES[cutIn]}</span>}
       </p>
       {isHidden ? (
         <>
-          <ul className="dice-entry-dice" aria-hidden="true">
-            {roll.dice.map((die, index) => (
-              <li key={index} className="dice-entry-die dice-entry-die--hidden" data-color="hidden">
-                <span className="dice-entry-tile">{HIDDEN_VALUE}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="dice-entry-row" aria-hidden="true">
+            <ul className="dice-entry-dice">
+              {roll.dice.map((die, index) => (
+                <li key={index} className="dice-entry-die dice-entry-die--hidden" data-color="hidden">
+                  <span className="dice-entry-tile">{HIDDEN_VALUE}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
           <p className="dice-entry-unknown" aria-hidden="true">
             {HIDDEN_VALUE}
           </p>
-          <p className="dice-entry-secret">{SECRET_ROLL_TEXT}</p>
         </>
       ) : (
         <>
-          <ul className="dice-entry-dice">
-            {roll.dice.map((die, index) => (
-              <li key={index} className="dice-entry-die" data-color={die.color}>
-                <span className="dice-entry-tile" role="img" aria-label={`${dieLabel(die.sides, COLOR_NAMES[die.color])} ${die.value}`}>
-                  <small className="dice-entry-kind">{sidesLabel(die.sides)}</small>
-                  <span className="dice-entry-value">{die.value}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="dice-entry-total">
+          <div className="dice-entry-row">
+            <ul className="dice-entry-dice">
+              {roll.dice.map((die, index) => (
+                <li key={index} className="dice-entry-die" data-color={die.color}>
+                  <span className="dice-entry-tile" role="img" aria-label={`${dieLabel(die.sides, COLOR_NAMES[die.color])} ${die.value}`}>
+                    <small className="dice-entry-kind">{sidesLabel(die.sides)}</small>
+                    <span className="dice-entry-value">{die.value}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {/* 修正値は出目の札の後ろ（合計の上に浮かせない） */}
             {roll.modifier !== 0 && <span className="dice-entry-mod">{modifierLabel(roll.modifier)}</span>}
-            {roll.modifier !== 0 && ' '}
+          </div>
+          <p className="dice-entry-total">
             <span className="dice-entry-total-label">{TOTAL_LABEL}</span> <span className="dice-entry-total-value">{roll.total}</span>
           </p>
           {roll.dice.length > 1 && (

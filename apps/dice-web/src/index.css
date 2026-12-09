@@ -80,16 +80,18 @@
   .dice-workspace {
     --dice-rail-w: 19rem;
     grid-template-columns: minmax(0, 1fr) var(--dice-rail-w);
-    grid-template-rows: minmax(0, 1fr);
-    /* 脇の部品（直前の札・タブ・中ほどの下限 8rem・式と「振る」）が収まる高さ。これより低い画面はページが伸びる */
-    min-block-size: 30rem;
+    grid-template-rows: minmax(min-content, 1fr);
+    /* 脇の部品（直前の札・タブ・中ほどの下限・式と「振る」）が収まる高さまでが下限（固定の値でなく、中身の高さ）。
+       これより低い画面・文字を大きくした画面は、ページが伸びる（脇が画面を覆いきらず、「振る」が最初の画面に入る） */
+    min-block-size: min-content;
     gap: 0;
   }
   .dice-stage-area {
     margin-inline-end: var(--space-5);
   }
   .dice-rail {
-    grid-template-rows: auto auto minmax(8rem, 1fr) auto;
+    /* 中ほどの下限は 8rem。ただし画面の高さの 2 割までにとどめる（文字を大きくして rem が膨らんでも、脇の下の「振る」が画面の外へ押し出されない） */
+    grid-template-rows: auto auto minmax(min(8rem, 20vh), 1fr) auto;
     padding-inline-start: var(--space-5);
     border-inline-start: 1px solid var(--line);
   }

@@ -21,12 +21,28 @@
     bottom: 0;
     z-index: 1;
     margin-inline: calc(clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) * -1);
-    padding: var(--space-3) clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) calc(var(--space-3) + env(safe-area-inset-bottom));
+    padding: var(--space-2) clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) calc(var(--space-2) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--dock-edge);
     background: var(--dock-ground);
   }
   html:has(.dice-form) {
     scroll-padding-block-end: calc(var(--dock-max-height) + env(safe-area-inset-bottom));
+  }
+  /* 知らせは帯の上に重ねて出す（帯の高さを増やさない。出入りで盤が動かない）。帯と同じ地・縁の札で、帯の上端に接する。
+     置き場の要素そのもの（`role="alert"`・`role="status"` の入れ物）は残るので、読み上げは変わらない */
+  .dice-form .dice-notice {
+    position: absolute;
+    inset-inline: clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5));
+    inset-block-end: calc(100% + var(--space-1));
+    min-block-size: 0;
+    pointer-events: none;
+  }
+  .dice-form .dice-notice-text {
+    display: inline-block;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--dock-edge);
+    border-radius: var(--radius-md);
+    background: var(--dock-ground);
   }
 }
 .dice-field {
@@ -34,13 +50,14 @@
   gap: var(--space-2);
   min-inline-size: 0;
 }
-/* ラベルの行。右端に「伏せて振る」（折り返すほど狭い・字が大きいときだけ 2 行になる） */
+/* ラベルの行。右端に「伏せて振る」（折り返すほど狭い・字が大きいときだけ 2 行になる）。見た目の高さは 1 行ぶんに詰める */
 .dice-field-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
+  min-block-size: 1.75rem;
 }
 /* 入力の行。欄が余りを取り、「振る」は右端。折り返す（文字を大きくした）ときは、「振る」が次の行へ落ちる（横に溢れない） */
 .dice-field-row {
@@ -49,29 +66,97 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
+/* 欄と「振る」の最小の幅は、字の大きさ（rem）でなく画面の幅（vw）でも頭打ちにする。文字を 200% にしても、欄と「振る」が 1 行に並んだまま
+   （折り返して下の帯が 2 倍近く高くならない。#769 レビュー 9） */
 .dice-field-row > .ui-input {
-  flex: 1 1 8rem;
+  flex: 1 1 min(8rem, 30vw);
   min-inline-size: 0;
   font-family: var(--font-mono);
   min-block-size: var(--tap-target);
 }
 .dice-field-row > .dice-roll {
   flex: 0 0 auto;
-  min-inline-size: 7rem;
+  min-inline-size: min(7rem, 30vw);
   margin-inline-start: auto;
 }
-/* 伏せ振りのチェック。押せる大きさを保つ（色だけに頼らず、字でも示す）。
-   ⚠ 要素層の `label` は縦積み（flex-direction: column）。箱とラベルを横に並べ、左へ寄せる */
+/* 「伏せて振る」のつまみ（#769）。素のチェックボックスでなく、卓の上の小さな札: 左に箱、右に字。
+   本物の入力は札いっぱいに広げて透明にする（押せる範囲は 44px・キーボードと読み上げはそのまま）。
+   オンは 箱が真鍮で塗られ・チェックの印が付き・札の縁が太る（色だけに頼らない。強制カラーでも、箱の縁とチェックの印は残る）。
+   見た目の高さは 1 行ぶん（ラベルの行に収める）で、押せる範囲は上下の余白へ広げる。
+   ⚠ 要素層の `label` は縦積み（flex-direction: column）。箱とラベルを横に並べる */
 .dice-secret {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   flex-direction: row;
-  justify-content: flex-start;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--space-2);
-  min-height: var(--tap-target);
+  min-height: 1.75rem;
+  /* 札の縁はオンのときだけ描く（透明の線にしない。縁の太さのぶんは余白で埋め、切り替えても幅が動かない） */
+  padding-inline: calc(var(--space-3) + 1px);
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--ivory);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
 }
-/* 知らせの置き場（入力の行の下）。文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
-   折り返す狭い幅では伸びてよい */
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret input {
+  position: absolute;
+  /* 押せる範囲は 44px（札の見た目は 28px。上下へ広げる。隣は 8px 以上離れる） */
+  inset-block: calc((1.75rem - var(--tap-target)) / 2);
+  inset-inline: 0;
+  inline-size: 100%;
+  block-size: var(--tap-target);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dice-secret::before {
+  content: '';
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 2px solid var(--ivory-dim);
+  border-radius: var(--radius-sm);
+}
+.dice-secret::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--space-3) + 0.375rem);
+  inset-block-start: 50%;
+  inline-size: 0.3125rem;
+  block-size: 0.5625rem;
+  border: solid var(--coal);
+  border-width: 0 2px 2px 0;
+  translate: 0 -65%;
+  rotate: 45deg;
+  display: none;
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:checked) {
+  padding-inline: var(--space-3);
+  border: 1px solid var(--gold-bright);
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:checked)::before {
+  border-color: var(--gold-bright);
+  background: var(--gold-bright);
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:checked)::after {
+  display: block;
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+/* 知らせの置き場（入力の行の下）。広い幅は、文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
+   折り返す狭い幅では伸びてよい。積む幅は帯の上へ重ねる（上の `@media`） */
 .dice-notice {
   min-block-size: 1lh;
 }
@@ -101,9 +186,11 @@
 }
 .dice-tab {
   min-block-size: var(--tap-target);
-  padding: 0 var(--space-2);
+  /* 選ばれていない側は下線を描かない（線の有無で分かる）。線の太さのぶんは余白で埋め、選んでも高さが動かない。
+     透明な線にしない（強制カラーでは透明の線が文字色に塗られ、両方が同じ太い線に見える） */
+  padding: 0 var(--space-2) var(--space-1);
   border: 0;
-  border-block-end: var(--space-1) solid transparent;
+  border-block-end-style: none;
   background: transparent;
   color: var(--ivory-dim);
   font: inherit;
@@ -111,8 +198,9 @@
   cursor: pointer;
 }
 .dice-tab[aria-selected='true'] {
+  padding-block-end: 0;
   color: var(--ivory);
-  border-block-end-color: var(--gold-bright);
+  border-block-end: var(--space-1) solid var(--gold-bright);
 }
 /* 中ほど。残りの高さを取り、パターンの札の一覧は中だけがスクロールする（ログは自分の領域の中でスクロール。`result.css`） */
 .dice-rail-panel {
@@ -121,7 +209,7 @@
   gap: var(--space-2);
   /* 札の数・ログの行の数で脇の高さを押し広げない（残りの高さを取り、中だけがスクロールする）。下限は 8rem */
   contain: size;
-  min-block-size: 8rem;
+  min-block-size: min(8rem, 20vh);
   overflow: hidden;
 }
 .dice-rail-panel-head {
@@ -144,6 +232,11 @@
   list-style: none;
   overflow-y: auto;
   scroll-padding: var(--space-2);
+}
+/* 式の説明（パターンのタブの下。ログのタブには出さない）。一覧が残りの高さを取る */
+.dice-rail-hint {
+  flex: none;
+  padding-inline: var(--space-1);
 }
 .dice-pattern-card {
   box-sizing: border-box;
@@ -172,9 +265,6 @@
 }
 .dice-pattern-card b:empty {
   display: none;
-}
-.dice-pattern-card b:empty + code {
-  grid-column: 1 / -1;
 }
 .dice-pattern-card code {
   grid-column: 2;
@@ -236,6 +326,10 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-block-start: 1px solid var(--card-inline);
+}
+.dice-panel-error {
+  flex: 1 1 100%;
+  margin: 0;
 }
 .dice-saved-name {
   display: grid;
@@ -353,6 +447,8 @@
   cursor: not-allowed;
   transform: none;
   background: transparent;
+  /* 強制カラーでは `filter` の暗さが効かず、押せるボタンと同じに見える。押せない側は縁を破線にして、形でも分かるようにする */
+  border-style: dashed;
 }
 
 /* これから振るダイス（振る前の確かめ）。静止した札を並べる。**色の印はこの中にだけ当てる**（盤の札・ログの出目は結果の持ち物） */

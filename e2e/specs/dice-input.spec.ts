@@ -402,29 +402,36 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
     }
   });
 
-  test('Given 広い幅（1280×800） / When 長い知らせ（修正値の上限・前のダイスが止まるまで振れない）が出る / Then 手元の幅に収まり、「振る」は動かない', async ({ page }) => {
+  test('Given 広い幅（1024×800・1280×800） / When 長い知らせ（修正値の上限・前のダイスが止まるまで振れない）が出る / Then 手元の幅に収まり、「振る」は動かない', async ({ page }) => {
     // Given
     await page.setViewportSize(WIDE_VIEWPORTS[0]);
     await createRoomAndOpenDice(page, NAME_A);
-    const rollBefore = await rollButton(page).boundingBox();
-    const rail = await page.locator('.dice-rail').boundingBox();
 
-    // When / Then: 修正値の上限（誤りの知らせ）
-    await notationInput(page).fill('2D6+5000');
-    await rollNow(page);
-    const notice = page.locator('.dice-notice-text');
-    await expect(notice).toHaveText(/修正値は ±999 までです/);
-    const box = await notice.boundingBox();
-    expect((box?.x ?? 0) + (box?.width ?? 0), '知らせは手元の右端を越えない').toBeLessThanOrEqual((rail?.x ?? 0) + (rail?.width ?? 0) + 0.5);
-    expect(await rollButton(page).boundingBox(), '上限の知らせで「振る」が動かない').toEqual(rollBefore);
+    // #769 レビュー 1: 1024 も測る（脇の幅は 19rem で同じだが、盤の幅が違う）
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await notationInput(page).fill('');
+      await expect(page.locator('.dice-notice-text'), `${width}: 知らせは消えている`).toHaveCount(0);
+      const rollBefore = await rollButton(page).boundingBox();
+      const rail = await page.locator('.dice-rail').boundingBox();
 
-    // 前のダイスが止まるまで振れない（振った直後から止まるまで出る）
-    await notationInput(page).fill('');
-    await pickPattern(page, '2D6');
-    await rollNow(page);
-    await expect(notice).toHaveText(/前のダイスが止まるまで振れません/);
-    expect(await rollButton(page).boundingBox(), '振っている間の知らせで「振る」が動かない').toEqual(rollBefore);
-    await expect(notice).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
+      // When / Then: 修正値の上限（誤りの知らせ）
+      await notationInput(page).fill('2D6+5000');
+      await rollNow(page);
+      const notice = page.locator('.dice-notice-text');
+      await expect(notice).toHaveText(/修正値は ±999 までです/);
+      const box = await notice.boundingBox();
+      expect((box?.x ?? 0) + (box?.width ?? 0), `${width}: 知らせは手元の右端を越えない`).toBeLessThanOrEqual((rail?.x ?? 0) + (rail?.width ?? 0) + 0.5);
+      expect(await rollButton(page).boundingBox(), `${width}: 上限の知らせで「振る」が動かない`).toEqual(rollBefore);
+
+      // 前のダイスが止まるまで振れない（振った直後から止まるまで出る）
+      await notationInput(page).fill('');
+      await pickPattern(page, '2D6');
+      await rollNow(page);
+      await expect(notice).toHaveText(/前のダイスが止まるまで振れません/);
+      expect(await rollButton(page).boundingBox(), `${width}: 振っている間の知らせで「振る」が動かない`).toEqual(rollBefore);
+      await expect(notice).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
+    }
   });
 });
 
