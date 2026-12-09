@@ -46,7 +46,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
-  color: var(--ivory-dim);
+  color: var(--ivory);
 }
 .amida-step {
   display: inline-flex;
@@ -207,11 +207,17 @@
 .amida-strip {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-3) var(--space-3);
+}
+/* 用意の段は面を持たないので、罫と余白で区切る。ほかの段は、帯が盤の面（`.amida-stage-main`）の外・下にある（枠は盤で閉じる） */
+.amida-frame[data-step='setup'] .amida-strip {
+  padding: var(--space-3);
   border-block-start: 1px solid var(--line);
 }
+.amida-frame:not([data-step='setup']) .amida-stage {
+  row-gap: var(--space-3);
+}
 .amida-frame:not([data-step='setup']) .amida-strip {
-  background: var(--felt-sink);
+  padding-inline: var(--space-1);
 }
 /* 知らせ。長い文は折り返して全部出す（切らない）。最低 2 行分の高さを確保して、短い文のとき盤の高さが動かないようにする
    （狭い幅では 3 行分）。字の大きさは段で違うので、いちばん大きい字（結果の lg）の行の高さで測る */
@@ -268,6 +274,16 @@
     font-size: var(--font-size-xs);
   }
 }
+/* 無効のボタン（たどる間の持ち帰り・やり直すなど）: 部品の既定は `filter` で字ごと暗くして 4.5:1 を割るので、字の明るさは保ち（象牙の控えめ）、
+   塗り（沈めた地）と枠（細い罫）で無効を示す。押せないことは `disabled` と見た目の差（金から象牙へ）の両方で伝わる */
+.amida-frame .ui-button:disabled {
+  filter: none;
+  color: var(--ivory-dim);
+  border-color: var(--line);
+  background: var(--felt-sink);
+  box-shadow: none;
+  text-decoration: none;
+}
 /* コピーに失敗したときの選べる欄。枠の高さを動かさないよう、画面の下端に浮かせる */
 .amida-export-manual {
   position: fixed;
@@ -294,7 +310,7 @@
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--ivory-dim);
+  color: var(--ivory);
   font: inherit;
   font-size: var(--font-size-sm);
   white-space: nowrap;
@@ -316,7 +332,7 @@
 
 /* ── 盤 ───────────────────────────────────────────────────── */
 /* 舞台いっぱいに置く。フェルトに一段沈めた面（用意の段は面を持たない） */
-.amida-frame:not([data-step='setup']) .amida-stage {
+.amida-frame:not([data-step='setup']) .amida-stage-main {
   border-radius: var(--radius-lg);
   background: var(--felt-900);
   box-shadow:
@@ -336,7 +352,8 @@
   inset: var(--space-2) var(--space-1);
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-gutter: stable;
+  /* 溝は両側に取る（右だけに取ると、盤が左に寄って見える） */
+  scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
 }
 .bd {
@@ -369,12 +386,26 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
 }
+/* たどる局面の濃淡: 追う 1 本（自分の道・無ければ最後に選んだ道）を、いちばん明るく太く。ほかは細く抑える（色だけでなく太さでも差をつける） */
+.bd-trace--dim {
+  stroke: var(--gold);
+  stroke-width: 2px;
+  opacity: 0.55;
+}
 .bd-trace--mine {
   stroke: var(--gold-lift);
-  stroke-width: clamp(4px, calc(var(--col) * 0.08), 7px);
+  stroke-width: clamp(5px, calc(var(--col) * 0.09), 8px);
+}
+/* 追う 1 本の暗い縁（選んだ道と同じ作り。下敷き）。動かし方は本体と同じ */
+.bd-trace--halo {
+  stroke: var(--felt-950);
+  stroke-width: clamp(10px, calc(var(--col) * 0.16), 14px);
 }
 /* 動かすときだけ、長さ `--amida-trace-ms`・負の遅れ `--amida-trace-delay`（途中で入った人は経過の位置から）で描く */
 .bd-trace--moving {
+  animation: amida-trace var(--amida-trace-ms) linear var(--amida-trace-delay) both;
+}
+.bd-trace--halo-moving {
   animation: amida-trace var(--amida-trace-ms) linear var(--amida-trace-delay) both;
 }
 @keyframes amida-trace {
@@ -400,12 +431,30 @@
     offset-distance: 100%;
   }
 }
+/* 行き先は、たどる前に明かす（開いた瞬間に札がめくれる）。動きを減らす設定では動かさない */
+.bd[data-state='tracing'] .bd-foot {
+  animation: amida-flip 0.5s ease-out both;
+}
+@keyframes amida-flip {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .bd-trace--moving {
+  .bd-trace--moving,
+  .bd-trace--halo-moving {
     animation: none;
   }
   .bd-bead {
     display: none;
+  }
+  .bd[data-state='tracing'] .bd-foot {
+    animation: none;
   }
 }
 /* 選んだ道: 暗い縁（下敷き）＋明るい芯。光のにじみは使わない（真鍮細工の締まり） */
@@ -551,9 +600,16 @@
 .bd-head.is-free .bd-head-no {
   color: var(--ivory-dim);
 }
-/* 自分の列: 真鍮の太い縁と「自分」の札 */
-.bd-head.is-own {
+/* 自分の列: 所有は小さな字の札（「自分」）で示す。太い真鍮の縁は選ぶ段（自分の列を押して持っている）だけ。
+   たどる・結果では、真鍮の太い縁と二重枠は「いま見ている道」（選んだ札）だけのもの（所有と注目を分ける） */
+.bd[data-state='picking'] .bd-head.is-own {
   border: 3px solid var(--gold);
+}
+/* 「自分」の札を畳む狭い幅でも、所有は札の左の太い帯（形）で示す（選んだ札は二重枠が持つ） */
+.bd[data-tight='true'] .bd-head.is-own:not(.is-picked) {
+  box-shadow:
+    inset 6px 0 0 var(--coal),
+    var(--shadow-card);
 }
 /* 選んだ札: 真鍮の地と ● / ◆（色だけでなく記号でも） */
 .bd-head.is-picked,
@@ -839,11 +895,6 @@
   block-size: 100%;
   overflow: auto;
   overscroll-behavior: contain;
-}
-/* 入れ替えの案内。表の上に静かに置く（知らせを長い案内で埋めない） */
-.amida-table-hint {
-  margin: 0;
-  padding: var(--space-3) var(--space-3) 0;
 }
 .amida-table,
 .amida-table tbody {

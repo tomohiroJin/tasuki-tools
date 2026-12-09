@@ -49,7 +49,44 @@ describe('幅の段とトークンの約束', () => {
     const host = foundBody(rulesOf(css, '.amida-board-host'), '.amida-board-host');
     expect(host).toMatch(/overflow-x:\s*hidden;/);
     expect(host).toMatch(/overflow-y:\s*auto;/);
-    expect(host).toMatch(/scrollbar-gutter:\s*stable;/);
+    // 溝は両側に取る（右だけだと、盤が左に寄って見える。左右の内側の余白の差は E2E が 8px 以内で見る）
+    expect(host).toMatch(/scrollbar-gutter:\s*stable both-edges;/);
+  });
+
+  it('Given 枠 / When 規則を読む / Then 面（地・縁・影）は盤（.amida-stage-main）が持ち、舞台は持たない（結果の文と操作は枠の外・盤の下）', () => {
+    const surface = /\.amida-frame:not\(\[data-step='setup'\]\) \.amida-stage-main\s*\{[^}]*background:\s*var\(--felt-900\);[^}]*box-shadow:/;
+    expect(code).toMatch(surface);
+    expect(code).not.toMatch(/\.amida-frame:not\(\[data-step='setup'\]\) \.amida-stage\s*\{[^}]*(background|box-shadow|border-radius):/);
+    // 帯は面を持たない（沈めた地・罫を持たない）。用意の段だけ罫で区切る
+    const strip = foundBody(rulesOf(css, '.amida-strip'), '.amida-strip');
+    expect(strip).not.toMatch(/background|border/);
+  });
+
+  it('Given 所有と注目 / When 規則を読む / Then 太い真鍮の縁（自分）は選ぶ段だけ。たどる・結果の所有は「自分」の札が示し、強い縁と二重枠は選んだ札だけ', () => {
+    expect(code).toMatch(/\.bd\[data-state='picking'\] \.bd-head\.is-own\s*\{\s*border:\s*3px solid var\(--gold\);/);
+    expect(code).not.toMatch(/(^|\})\s*\.bd-head\.is-own\s*\{/);
+  });
+
+  it('Given たどる局面の道 / When 規則を読む / Then 抑える道は細く（太さでも差をつける）、追う道は太く暗い縁を持つ', () => {
+    const dim = foundBody(rulesOf(css, '.bd-trace--dim'), '.bd-trace--dim');
+    const mine = foundBody(rulesOf(css, '.bd-trace--mine'), '.bd-trace--mine');
+    expect(dim).toMatch(/stroke-width:\s*2px;/);
+    expect(dim).toMatch(/opacity:\s*0\.55;/);
+    expect(mine).toMatch(/stroke-width:\s*clamp\(5px,/);
+    expect(foundBody(rulesOf(css, '.bd-trace--halo'), '.bd-trace--halo')).toMatch(/stroke:\s*var\(--felt-950\);/);
+  });
+
+  it('Given 無効のボタン / When 規則を読む / Then 字を暗くする filter を使わず（部品の既定は 4.5:1 を割る）、字は象牙の控えめ・塗りと枠でも無効を示す', () => {
+    const disabled = foundBody(rulesOf(css, '.amida-frame .ui-button:disabled'), '.amida-frame .ui-button:disabled');
+    expect(disabled).toMatch(/filter:\s*none;/);
+    expect(disabled).toMatch(/color:\s*var\(--ivory-dim\);/);
+    expect(disabled).toMatch(/background:\s*var\(--felt-sink\);/);
+    expect(disabled).toMatch(/border-color:\s*var\(--line\);/);
+  });
+
+  it('Given 選ばれていない切り替えと進み具合 / When 規則を読む / Then 字は象牙（控えめにしない）', () => {
+    expect(foundBody(rulesOf(css, '.amida-view'), '.amida-view')).toMatch(/color:\s*var\(--ivory\);/);
+    expect(foundBody(rulesOf(css, '.amida-steps'), '.amida-steps')).toMatch(/color:\s*var\(--ivory\);/);
   });
 
   it('Given 舞台 / When 規則を読む / Then 高さは画面の高さから決める（段で変わらない）・知らせと帯は舞台の中に置く・用意の段だけ狭い幅で自然に伸びる', () => {

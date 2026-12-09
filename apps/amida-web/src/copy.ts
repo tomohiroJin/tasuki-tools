@@ -141,7 +141,10 @@ export const RESULT_TABLE_LABEL = 'あみだくじの結果';
 export const SWAP_COLUMN = '操作';
 export const SWAP_BUTTON = '入れ替える';
 export const swapButtonLabel = (destination: string): string => `「${destination}」のメンバーを入れ替える`;
-export const SWAP_HINT = '「入れ替える」を 2 つ押すと、その 2 行のメンバーを入れ替えます。行をドラッグしても入れ替えられます。Esc で選んだ行を外します';
+/** 一覧を開いたときの知らせ（1 行。一覧の中には説明を置かず、札に高さを返す） */
+export const SWAP_HINT = '2 行の「入れ替える」を順に押します';
+/** 一覧の補足（ドラッグ・Esc）。見えない説明（`aria-describedby`）に回し、操作の読み上げで伝える */
+export const SWAP_HINT_MORE = '行をドラッグしても入れ替えられます。Esc で選んだ行を外します';
 export const swapPickedText = (destination: string): string => `「${destination}」を選びました。入れ替える相手の行を選んでください`;
 export const swapDoneText = (a: string, b: string): string => `「${a}」と「${b}」のメンバーを入れ替えました`;
 export const SWAP_CLEARED = '選んだ行を外しました';

@@ -126,9 +126,11 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   const measuredWidth = measured.width;
   const nameOf = (id: string | null): string => (id === null ? FREE_LINE : (round.members.find((member) => member.id === id)?.name ?? ''));
   const revealed = mode === 'result';
+  // 行き先は、開いた（たどる・結果）ときに明かす。たどる間は押せない札（演出の前に役割名が読める）・結果は押せる札
+  const showFeet = mode !== 'picking' && bottoms !== null;
   // 縦書きにする札の長さ（最長の名前・行き先）。細い列の札を、字が欠けない高さにする
   const headLength = Math.max(0, ...round.lines.map((line) => verticalLength(nameOf(line.owner))));
-  const footLength = revealed && bottoms !== null ? Math.max(1, ...bottoms.map((text) => verticalLength(text ?? NO_DUTY_LABEL))) : verticalLength(HIDDEN_DESTINATION);
+  const footLength = showFeet ? Math.max(1, ...bottoms.map((text) => verticalLength(text ?? NO_DUTY_LABEL))) : verticalLength(HIDDEN_DESTINATION);
   const layout: BoardLayout = useMemo(
     () => layoutBoard({ width, height, count, scale: measuredWidth > 0 ? fontScale() : 1, headLength, footLength }),
     // 字の大きさの設定が変わると舞台の高さ（rem）も変わり、測り直される
@@ -140,6 +142,8 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   );
   const selected = revealed ? selectedLine : null;
   const selectedEnd = selected === null ? -1 : traces[selected]!.end;
+  // たどる局面で追う 1 本（自分の道・無ければ最後に選んだ道）。ほかの道は抑える
+  const focus = mode === 'tracing' ? selectedLine : null;
 
   // 横倒しで舞台に収まらないとき、選んだ道の始まりと終わりが見えるよう送る
   useEffect(() => {
@@ -205,12 +209,14 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
           </g>
           <g className="bd-traces">
             {mode === 'tracing' &&
-              orderedForTracing(round, selfId).map((line) => {
-                const mine = selfId !== null && round.lines[line]?.owner === selfId;
+              orderedForTracing(round.lines.length, focus).map((line) => {
+                const mine = focus === line;
                 const d = pathD(layout, rows, traces[line]!.points);
+                const tone = mine ? ' bd-trace--mine' : focus !== null ? ' bd-trace--dim' : '';
                 return (
                   <g key={`run-${line}`}>
-                    <path className={`bd-trace bd-trace--run${animate ? ' bd-trace--moving' : ''}${mine ? ' bd-trace--mine' : ''}`} d={d} pathLength={1} />
+                    {mine && <path className={`bd-trace bd-trace--run bd-trace--halo${animate ? ' bd-trace--halo-moving' : ''}`} d={d} pathLength={1} />}
+                    <path className={`bd-trace bd-trace--run${animate ? ' bd-trace--moving' : ''}${tone}`} d={d} pathLength={1} />
                     {mine && animate && <circle className="bd-bead" cx={0} cy={0} r={Math.max(6, Math.min(10, layout.colSize / 7))} style={{ offsetPath: `path('${d}')` }} />}
                   </g>
                 );
@@ -248,7 +254,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
                     {index + 1}
                   </span>
                   <span className="bd-head-name">{name}</span>
-                  {own && !revealed && (
+                  {own && (
                     <span className="bd-head-tag" aria-hidden="true">
                       自分
                     </span>
@@ -262,7 +268,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
         <ol className="bd-feet" aria-label={DESTINATIONS_LIST_LABEL} onKeyDown={footRoving.onKeyDown}>
           {Array.from({ length: count }, (_, position) => {
             const style = slot(position, layout.foot, 'foot');
-            if (!revealed || bottoms === null) {
+            if (!showFeet) {
               return (
                 <li key={position} className="bd-foot-item" style={style}>
                   <span className="bd-foot is-down" role="img" aria-label={HIDDEN_FOOT_LABEL}>
@@ -273,6 +279,23 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
             }
             const destination = bottoms[position] ?? null;
             const text = destination ?? NO_DUTY_LABEL;
+            if (!revealed) {
+              // たどる間: 押せない札（行き先を先に明かす。押して道を選ぶのは結果から）
+              return (
+                <li key={position} className="bd-foot-item" style={style}>
+                  <span className={`bd-foot${destination === null ? ' is-rest' : ''}`}>
+                    {layout.footFolded && (
+                      <span className="bd-foot-mark" aria-hidden="true">
+                        ◇
+                      </span>
+                    )}
+                    <span className="bd-foot-name">
+                      <DestinationText text={text} />
+                    </span>
+                  </span>
+                </li>
+              );
+            }
             const picked = position === selectedEnd;
             const lineHere = traces.findIndex((t) => t.end === position);
             return (
@@ -304,10 +327,10 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   );
 }
 
-/** 開く演出では、自分の道を最後に描く（上に重なる） */
-function orderedForTracing(round: RoundView, selfId: string | null): number[] {
-  const mine = (line: number): number => (selfId !== null && round.lines[line]?.owner === selfId ? 1 : 0);
-  return round.lines.map((_, line) => line).sort((a, b) => mine(a) - mine(b));
+/** 開く演出では、追う 1 本を最後に描く（上に重なる） */
+function orderedForTracing(count: number, focus: number | null): number[] {
+  const top = (line: number): number => (line === focus ? 1 : 0);
+  return Array.from({ length: count }, (_, line) => line).sort((a, b) => top(a) - top(b));
 }
 
 function MarkEnd({ layout, rows, point, size }: { layout: BoardLayout; rows: number; point: readonly [number, number]; size: number }) {

@@ -8,7 +8,7 @@
  *   - タッチ・キーボード: 各行の「入れ替える」ボタン（1 つ目で選び、2 つ目で入れ替える。**Esc か同じボタンで選択を外す**）
  * - 入れ替えたこと・選んだこと・外したことは `aria-live`（`role="status"`）で読み上げる
  */
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { ADJUSTED_TEXT, type ResultRow } from '@tasuki/amida-core';
 import {
   NO_DUTY_LABEL,
@@ -16,7 +16,7 @@ import {
   SWAP_BUTTON,
   SWAP_CLEARED,
   SWAP_COLUMN,
-  SWAP_HINT,
+  SWAP_HINT_MORE,
   TABLE_COLUMNS,
   swapButtonLabel,
   swapDoneText,
@@ -37,6 +37,7 @@ const destinationOf = (row: ResultRow): string => row.destination ?? NO_DUTY_LAB
 
 export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTableProps) {
   const [selected, setSelected] = useState<number | null>(null);
+  const hintId = useId();
   /** ドラッグ中の行（`dataTransfer` を読めない場面でも使えるよう、手元にも持つ） */
   const dragFrom = useRef<number | null>(null);
 
@@ -98,8 +99,10 @@ export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTabl
 
   return (
     <div className="amida-result">
-      <p className="ui-note amida-table-hint">{SWAP_HINT}</p>
-      <table className="amida-table" aria-label={RESULT_TABLE_LABEL} role="table">
+      <span id={hintId} className="ui-visually-hidden">
+        {SWAP_HINT_MORE}
+      </span>
+      <table className="amida-table" aria-label={RESULT_TABLE_LABEL} aria-describedby={hintId} role="table">
         <thead role="rowgroup">
           <tr role="row">
             {TABLE_COLUMNS.map((column) => (

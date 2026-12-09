@@ -6,7 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { expectReadable, expectScreenAcrossWidths, expectTouchTargets, scanContrast } from '../support/a11y';
+import { expectReadable, expectScreenAcrossWidths, expectTouchTargets, resolveColors, scanContrast } from '../support/a11y';
 import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
 
 const WIDTHS = [320, 390, 768, 1280, 1920] as const;
@@ -27,6 +27,15 @@ interface Sizes {
   readonly footMin: number;
   readonly memberMin: number | null;
   readonly headMin: number;
+  /** 盤の左右の内側の余白（盤の面の端から、いちばん外の札まで）。盤が無い局面（一覧）は null */
+  readonly sideLeft: number | null;
+  readonly sideRight: number | null;
+  /** 帯（知らせ・操作）の上端と盤の面の下端の間（枠は盤で閉じ、帯は枠の外・盤の下） */
+  readonly stripGap: number;
+  /** 面（影）を持つのが盤で、舞台と帯は持たない */
+  readonly surface: { readonly main: boolean; readonly stage: boolean; readonly strip: boolean };
+  /** 一覧の最初の札の上端と盤の面の上端の間（一覧の中に説明の段落を置かず、札に高さを返す）。一覧でなければ null */
+  readonly listTop: number | null;
 }
 
 async function sizes(page: Page): Promise<Sizes> {
@@ -55,7 +64,18 @@ async function sizes(page: Page): Promise<Sizes> {
     const feet = [...document.querySelectorAll<HTMLElement>('.bd-foot')].map((el) => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height));
     const members = [...document.querySelectorAll<HTMLElement>('.amida-table-member')].map((el) => el.getBoundingClientRect().width);
     const heads = [...document.querySelectorAll<HTMLElement>('.bd-head')].map((el) => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height));
+    const items = [...document.querySelectorAll<HTMLElement>('.bd-head-item, .bd-foot-item')].map((el) => el.getBoundingClientRect());
+    const firstRow = document.querySelector('.amida-table-row')?.getBoundingClientRect();
+    const painted = (sel: string): boolean => {
+      const style = getComputedStyle(document.querySelector(sel)!);
+      return style.boxShadow !== 'none' || style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.borderTopWidth !== '0px';
+    };
     return {
+      sideLeft: items.length === 0 ? null : Math.min(...items.map((r) => r.left)) - main.left,
+      sideRight: items.length === 0 ? null : main.right - Math.max(...items.map((r) => r.right)),
+      stripGap: strip.top - main.bottom,
+      surface: { main: painted('.amida-stage-main'), stage: painted('.amida-stage'), strip: painted('.amida-strip') },
+      listTop: firstRow === undefined ? null : firstRow.top - main.top,
       frame: frame.height,
       stageTop: stage.top - frame.top,
       stage: stage.height,
@@ -95,6 +115,15 @@ async function sweep(page: Page, phase: Phase, label: string, into: Map<string, 
     // 畳んだ行き先の札（幅 320・390 の横倒し）も、札そのものが押せる大きさ 44px 以上（置き場の内側の余白を引いた大きさ）
     expect(now.footMin, `${where}: 行き先の札が 44px 未満`).toBeGreaterThanOrEqual(44 - 0.05);
     if (now.memberMin !== null) expect(now.memberMin, `${where}: 一覧の札の字が 1 字ずつに潰れる`).toBeGreaterThanOrEqual(64);
+    // 枠は盤で閉じ、結果の文と操作は枠の外（盤の下）にある（設定画面に見えない）
+    expect(now.surface, `${where}: 面（影・地・縁）は盤だけが持つ`).toEqual({ main: true, stage: false, strip: false });
+    expect(now.stripGap, `${where}: 帯が盤の面から離れていない`).toBeGreaterThanOrEqual(8);
+    // 盤が左右どちらにも寄らない（スクロールの溝を含めて、左右の内側の余白の差は 8px 以内）
+    if (now.sideLeft !== null && now.sideRight !== null) {
+      expect(Math.abs(now.sideLeft - now.sideRight), `${where}: 盤の左右の余白が違う（左 ${now.sideLeft} / 右 ${now.sideRight}）`).toBeLessThanOrEqual(8);
+    }
+    // 一覧は、面の上端のすぐ下から札が始まる（説明の段落が高さを取らない）
+    if (phase === 'list') expect(now.listTop, `${where}: 一覧の最初の札が面の上端から遠い`).toBeLessThanOrEqual(24);
     into.set(`${label}@${width}`, [...(into.get(`${label}@${width}`) ?? []), now]);
   }
 }
@@ -113,6 +142,65 @@ function expectSameFrame(into: Map<string, Sizes[]>): void {
     expect(Math.max(...mains) - Math.min(...mains), `${key}: 盤の高さが局面で動く（${mains.map((m) => Math.round(m)).join(' / ')}）`).toBeLessThanOrEqual(1);
     expect(Math.max(...mainTops) - Math.min(...mainTops), `${key}: 盤の位置が局面で動く（${mainTops.join(' / ')}）`).toBeLessThanOrEqual(1);
   }
+}
+
+/**
+ * たどる局面: 行き先は先に明かされ（「？」でない・押せる札でもない）、追う 1 本は太く明るく・ほかは細く抑えられる（太さでも差がつく）。
+ * 無効の持ち出し・やり直すは、字を暗くする filter を使わず、象牙の控えめの字（部品の既定は 4.5:1 を割る）。
+ */
+async function expectTracingTone(page: Page, where: string): Promise<void> {
+  const facts = await page.evaluate(() => {
+    const width = (el: Element): number => Number.parseFloat(getComputedStyle(el).strokeWidth);
+    const mine = [...document.querySelectorAll('.bd-trace--mine')];
+    const dim = [...document.querySelectorAll('.bd-trace--dim')];
+    const disabled = [...document.querySelectorAll<HTMLElement>('.amida-frame .ui-button:disabled')].filter((el) => !el.closest('.amida-ghost') && el.checkVisibility());
+    return {
+      mine: mine.length,
+      dim: dim.length,
+      mineWidth: Math.min(...mine.map(width)),
+      dimWidth: Math.max(...dim.map(width)),
+      dimOpacity: Math.max(...dim.map((el) => Number.parseFloat(getComputedStyle(el).opacity))),
+      feet: [...document.querySelectorAll('.bd-foot')].map((el) => (el.textContent ?? '').trim()),
+      footButtons: document.querySelectorAll('.bd-feet button').length,
+      disabled: disabled.map((el) => ({ name: (el.textContent ?? '').trim(), filter: getComputedStyle(el).filter, color: getComputedStyle(el).color })),
+    };
+  });
+  expect(facts.mine, `${where}: 追う道は 1 本`).toBe(1);
+  expect(facts.dim, `${where}: ほかの道は抑える`).toBeGreaterThan(0);
+  expect(facts.mineWidth, `${where}: 追う道は抑えた道より太い（色だけに頼らない）`).toBeGreaterThanOrEqual(facts.dimWidth + 2);
+  expect(facts.dimOpacity, `${where}: 抑えた道は薄い`).toBeLessThan(1);
+  expect(facts.feet.filter((text) => text === '？' || text === ''), `${where}: たどる前に行き先が明かされている（「？」のままではない）`).toEqual([]);
+  expect(facts.feet.length, `${where}: 行き先の札がある`).toBeGreaterThan(0);
+  expect(facts.footButtons, `${where}: たどる間の行き先は押せる札ではない`).toBe(0);
+  const [ivoryDim] = await resolveColors(page, ['--ivory-dim']);
+  expect(facts.disabled.length, `${where}: 無効の操作（持ち帰り・やり直すなど）を測った`).toBeGreaterThan(0);
+  for (const item of facts.disabled) {
+    expect(item.filter, `${where}: 無効の「${item.name}」が filter で暗くされている`).toBe('none');
+    expect(item.color, `${where}: 無効の「${item.name}」の字が象牙の控えめでない`).toBe(ivoryDim);
+  }
+}
+
+/** 押せる当たり（見た目の箱と、絶対配置の ::before の広がりを囲む矩形）の大きさ。見た目を保ち、当たりだけを広げる操作の実測 */
+async function claimSize(locator: ReturnType<Page['locator']>): Promise<{ width: number; height: number }> {
+  return locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    let top = r.top;
+    let bottom = r.bottom;
+    let left = r.left;
+    let right = r.right;
+    for (const which of ['::before', '::after'] as const) {
+      const p = getComputedStyle(el, which);
+      if (p.content === 'none' || p.position !== 'absolute') continue;
+      const t = r.top + Number.parseFloat(cs.borderTopWidth) + Number.parseFloat(p.top);
+      const l = r.left + Number.parseFloat(cs.borderLeftWidth) + Number.parseFloat(p.left);
+      top = Math.min(top, t);
+      left = Math.min(left, l);
+      bottom = Math.max(bottom, t + Number.parseFloat(p.height));
+      right = Math.max(right, l + Number.parseFloat(p.width));
+    }
+    return { width: right - left, height: bottom - top };
+  });
 }
 
 /** 結果の道の終わり（◆）が、盤の見える範囲に入っている。 */
@@ -163,6 +251,8 @@ for (const zoom of [100, 200] as const) {
         await fillButton(page).dispatchEvent('click');
         await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
         await sweep(page, 'tracing', label, phases);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await expectTracingTone(page, `${label}・たどる`);
         await page.clock.resume();
         await showList(page, 30_000);
         await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
@@ -311,3 +401,46 @@ test.describe('あみだの枠は画面に収まる', () => {
     const mark = await picked.first().evaluate((el) => getComputedStyle(el, '::before').content);
     expect(mark).toContain('●');
   });
+
+test('Given 結果（自分の列が複数） / When 所有と注目を測る / Then 所有は「自分」の札・強い縁と二重枠は選んだ札だけ。上の「やり直す」「選択画面へ戻る」は見た目を保ち、押せる当たりが 44px 以上', async ({ page, openPeer }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const url = await openAmidaTool(page, 'own-a');
+  const peer = await openPeer('own-b');
+  await joinAmidaTool(peer.page, url, 'own-b');
+  await fillDestinations(page, [{ name: '朝会の進行', count: 10 }]);
+  await startButton(page).click();
+  await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+  await fillButton(page).click();
+  await showList(page, 20_000);
+  await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(150);
+  const heads = await page.locator('.bd-head.is-own').evaluateAll((els) =>
+    els.map((el) => ({
+      picked: el.classList.contains('is-picked'),
+      border: getComputedStyle(el).borderTopWidth,
+      tag: el.querySelector('.bd-head-tag')?.textContent ?? null,
+      tagShown: el.querySelector('.bd-head-tag') !== null && getComputedStyle(el.querySelector('.bd-head-tag')!).display !== 'none',
+    })),
+  );
+  expect(heads.length, '自分の列が複数ある（所有と注目が分かれる状況）').toBeGreaterThan(1);
+  expect(heads.filter((head) => head.picked), '注目は 1 つ').toHaveLength(1);
+  for (const head of heads) {
+    expect(head.tag, '所有は小さな字の札（自分）で示す').toBe('自分');
+    expect(head.tagShown, '「自分」の札が見えている（1280・10 列）').toBe(true);
+    expect(head.border, head.picked ? '選んだ札は 3px の縁と二重枠' : '選んでいない自分の札は強い縁を持たない（所有と注目が競合しない）').toBe(head.picked ? '3px' : '1px');
+  }
+  for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    for (const [label, locator] of [
+      ['やり直す', page.getByRole('button', { name: 'やり直す' })],
+      ['選択画面へ戻る', page.getByRole('link', { name: '選択画面へ戻る' })],
+    ] as const) {
+      const size = await claimSize(locator);
+      expect(size.height, `${width}px: 「${label}」の押せる高さ`).toBeGreaterThanOrEqual(44 - 0.05);
+      expect(size.width, `${width}px: 「${label}」の押せる幅`).toBeGreaterThanOrEqual(44 - 0.05);
+    }
+  }
+});

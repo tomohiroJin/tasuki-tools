@@ -18,6 +18,9 @@ import {
   drawnDifferenceText,
   traceReadoutText,
   ladderLabel,
+  DESTINATIONS_LIST_LABEL,
+  SWAP_HINT,
+  SWAP_HINT_MORE,
   swapButtonLabel,
   swapDoneText,
   swapPickedText,
@@ -267,10 +270,65 @@ describe('結果の道をたどる', () => {
     expect(screen.getByRole('tab', { name: VIEW_LADDER })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('Given 演出の途中 / When 見る / Then 下の行き先は伏せた札のまま・切り替えは無い（演出の後に出る）', () => {
+  it('Given 演出の途中 / When 見る / Then 下の行き先は、たどる前に明かされている（利用者の決め: 全員が選び終えたら行き先を明かして道をたどる）。押せる札ではなく、切り替えは無い（演出の後に出る）', () => {
     renderRoom(revealedRound());
-    expect(screen.getAllByRole('img', { name: HIDDEN_FOOT_LABEL })).toHaveLength(3);
+    expect(screen.queryByRole('img', { name: HIDDEN_FOOT_LABEL })).not.toBeInTheDocument();
+    const feet = within(screen.getByRole('list', { name: DESTINATIONS_LIST_LABEL })).getAllByRole('listitem');
+    expect(feet.map((item) => item.textContent)).toEqual(['朝会', 'レビュー', 'お休み']);
+    expect(within(screen.getByRole('list', { name: DESTINATIONS_LIST_LABEL })).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  });
+
+});
+
+/**
+ * @requirements #764 3 回目の直し（たどる局面で、追う 1 本を最も明るく・ほかを抑える。所有は小さな札・注目は二重枠と始まりの印）
+ */
+describe('たどる局面の濃淡と所有の示し方', () => {
+  it('Given 自分の道がある演出の途中 / When 見る / Then 追う 1 本（自分の最初の列）だけが太い道で暗い縁と玉を持ち、ほかの全部の道は抑える', () => {
+    renderRoom(revealedRound());
+    expect(document.querySelectorAll('.bd-trace--mine')).toHaveLength(1);
+    expect(document.querySelectorAll('.bd-trace--halo')).toHaveLength(1);
+    expect(document.querySelectorAll('.bd-bead')).toHaveLength(1);
+    expect(document.querySelectorAll('.bd-trace--dim')).toHaveLength(2);
+    // 暗い縁も本体と同じく動く（描く割合が揃う）。本体の動く線の数は列の数のまま
+    expect(document.querySelectorAll('.bd-trace--halo-moving')).toHaveLength(1);
+    expect(document.querySelectorAll('.bd-trace--moving')).toHaveLength(3);
+  });
+
+  it('Given 自分の列が無い演出の途中 / When 見る / Then 追う道が無いので全部の道が同じ濃さ（抑える・暗い縁・玉は無い）', () => {
+    renderRoom(revealedRound({ lines: [{ owner: 'p2' }, { owner: 'p3' }, { owner: null }] } as never));
+    expect(document.querySelectorAll('.bd-trace--mine')).toHaveLength(0);
+    expect(document.querySelectorAll('.bd-trace--dim')).toHaveLength(0);
+    expect(document.querySelectorAll('.bd-bead')).toHaveLength(0);
+  });
+
+  it('Given 動きを減らす設定 / When 開く / Then 演出は無いが、結果の道は選んだ 1 本だけが太く（ほかは描かない）、暗い縁と動きの指定は付かない', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    expect(document.querySelectorAll('.bd-trace--halo-moving')).toHaveLength(0);
+    expect(document.querySelectorAll('.bd-trace--picked')).toHaveLength(1);
+  });
+
+  it('Given 結果 / When 自分の列を見る / Then 「自分」の札が所有を示し（選んだ札にも付く）、他人の列には付かない', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    const own = screen.getByRole('button', { name: headTraceLabel('あや') });
+    expect(own).toHaveClass('is-own');
+    expect(within(own).getByText('自分')).toBeInTheDocument();
+    expect(within(screen.getByRole('button', { name: headTraceLabel('ゆう') })).queryByText('自分')).not.toBeInTheDocument();
+  });
+
+  it('Given 結果の一覧 / When 見る / Then 一覧の中には説明の段落を置かず、説明は 1 行の知らせに出し、ドラッグと Esc の補足は表の見えない説明（aria-describedby）が持つ', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    expect(document.querySelector('.amida-table-hint')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(SWAP_HINT);
+    const tableEl = screen.getByRole('table', { name: RESULT_TABLE_LABEL });
+    const describedBy = tableEl.getAttribute('aria-describedby');
+    expect(describedBy).not.toBeNull();
+    expect(document.getElementById(describedBy!)).toHaveTextContent(SWAP_HINT_MORE);
   });
 });
 

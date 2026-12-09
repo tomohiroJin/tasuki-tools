@@ -14,6 +14,7 @@ import {
   NO_DUTY_LABEL,
   RESET_BUTTON,
   REVEALED_HEADING,
+  SWAP_HINT,
   TRACE_PROMPT,
   TRACING_HEADING,
   TRACING_TEXT,
@@ -120,7 +121,8 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
     </>
   );
 
-  const defaultReadout = !done ? TRACING_TEXT : view === 'list' ? '' : traceReadout();
+  // 一覧の説明は、一覧の中でなく下の知らせに 1 行で出す（札に高さを返す。ドラッグ・Esc の補足は表の見えない説明が持つ）
+  const defaultReadout = !done ? TRACING_TEXT : view === 'list' ? SWAP_HINT : traceReadout();
 
   return (
     <AmidaFrame
@@ -151,7 +153,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
           onPress={() => undefined}
           animate={!reducedMotion && !done}
           initialElapsedMs={clock.initialElapsedMs}
-          bottoms={done ? bottoms : null}
+          bottoms={bottoms}
         />
       )}
     </AmidaFrame>
