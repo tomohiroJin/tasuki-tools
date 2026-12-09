@@ -22,7 +22,7 @@ import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } 
 import { addRouletteGuest, openRouletteTool } from '../support/roulette';
 import { createRoom as createTimerRoom, joinAsDriver } from '../support/timer';
 import { openTopicTool, setTopic } from '../support/topic';
-import { castVote, doneBadge, joinVoteTool, openPoll, openVoteTool, pollRegion } from '../support/vote';
+import { castVote, doneBadge, fillOwnOptions, joinVoteTool, openPoll, openVoteTool, pollRegion } from '../support/vote';
 
 /** 1 倍と文字 200% の両方で測る。文字を大きくすると折り返しが増え、ブロックの間と重なりが最初に崩れる（#555・#556 のレビューで多く出た）。 */
 async function expectBlocksSeparated(page: Page, label: string, opts: BlockScanOptions = {}): Promise<void> {
@@ -303,7 +303,7 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
   });
 
   test('Given 投票のルーム（作る・投票中・選んだ・入れた後・開票。2 行に折れる長い候補と長い名前の人がいる） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上（#765）', async ({ page, openPeer }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(360_000);
     const url = await openVoteTool(page, 'block-vote');
     const peer = await openPeer('block-vote-1');
     await joinVoteTool(peer.page, url, LONG);
@@ -311,6 +311,8 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expectBlocksSeparated(page, '投票（作る・ひな形）', { minNodes: 12 });
     await page.getByRole('radio', { name: '自分で書く', exact: true }).check();
     await expectBlocksSeparated(page, '投票（作る・自分で書く）', { minNodes: 12 });
+    await fillOwnOptions(page, ['そば', 'カレー', 'パン', 'おにぎり', '駅前の定食屋さん（2 階の奥の席が空いていれば）']);
+    await expectBlocksSeparated(page, '投票（作る・候補を 5 つ入れた）', { minNodes: 12 });
     await page.getByRole('radio', { name: 'ひな形で始める', exact: true }).check();
     const question = 'ランチはどこにする？';
     const long = '駅前の定食屋さん（2 階の奥の席が空いていれば）';

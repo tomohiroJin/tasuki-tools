@@ -4,8 +4,8 @@
  * **タグを付けない（`local` 専用）。** 本番のルーム枠を消費して確かめる種類のものではない。
  * 利用者の指摘（高さが動き過ぎ・レスポンシブでない・選んだ／入れたが分かりにくい）を、測った数で固定する。
  *
- * - 段階の間の高さ: 作る → 投票中 → 選んだ → 入れた後 → 開票 で、板と脇の箱（`.vote-stage`）の高さが跳ねない
- *   （幅 1280・1920 は差 0。幅 390 は候補 2・5 が作るも含めて 48px 以内。候補 10 は上限の分だけ伸びるので、投票中 → 開票 を 64px 以内で固定する）
+ * - 段階の間の高さ: 作る（候補を入れた画面も）→ 投票中 → 選んだ → 入れた後 → 開票 で、板と脇の箱（`.vote-stage`）の高さが跳ねない
+ *   （幅 64rem 以上は差 1px・最初の行と帯の位置も揃う。64rem 未満は人工の下限を持たず、同じ候補数で差 48px 以内・最後の行と帯の間 24px 以内）
  * - 幅 320・390・768・1280・1920 の横のはみ出し・押せる大きさ・文字 200%・AA のコントラスト
  * - キーボード（矢印で選ぶ・Space で入れる）・読み上げの名前と状態・フォーカスの輪・「動きを減らす」
  *
@@ -14,42 +14,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, expectScreenAcrossWidths, pairKey, resolveColors, scanContrast } from '../support/a11y';
-import { castVote, choiceRadio, doneBadge, joinVoteTool, openPoll, openVoteTool, pollRegion, tallyItem } from '../support/vote';
+import { castVote, choiceRadio, doneBadge, fillOwnOptions, joinVoteTool, openForm, openPoll, openSideOptions, openVoteTool, pollRegion, tallyItem } from '../support/vote';
 
-const NAME_A = 'e2e-vote-layout-a';
-const NAME_B = 'e2e-vote-layout-b';
+const NAME_A = 'lay-a';
+const NAME_B = 'lay-b';
 
 const FIVE = ['ログインの直し', '検索を速く', '通知の設定', '説明の書き直し', '見た目の手入れ'] as const;
 /** 10 個。7 番目は長い（2 行に折れる）。 */
 const TEN = ['そば', 'カレー', 'パン', 'おにぎり', 'ラーメン', 'うどん', '駅前の定食屋さん（2 階の奥の席が空いていれば）', 'パスタ', 'すし', 'まだ決めない'] as const;
-
-/** 板と脇を合わせた箱の高さ（px）。 */
-async function stageHeight(page: Page): Promise<number> {
-  const box = await page.locator('.vote-stage').boundingBox();
-  expect(box, '板と脇の箱が見えない').not.toBeNull();
-  return box!.height;
-}
-
-/** 同じ状態を幅ごとに測る。幅を変えても状態は変わらない（開閉の状態も持たない）。 */
-async function heightsAt(page: Page, widths: readonly number[]): Promise<Record<number, number>> {
-  const out: Record<number, number> = {};
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), { message: `横に溢れる（${String(width)}）` }).toBe(true);
-    // 折り返しと帯の動きが落ち着くのを待つ（高さが止まるまで）
-    let last = -1;
-    await expect.poll(async () => {
-      const h = await stageHeight(page);
-      const settled = Math.abs(h - last) < 0.5;
-      last = h;
-      return settled;
-    }).toBe(true);
-    out[width] = await stageHeight(page);
-  }
-  return out;
-}
-
-const WIDTHS = [390, 1280, 1920] as const;
 
 /**
  * 候補の行（ラジオ・チェックを包む札）は 44×44px 以上。`expectScreenAcrossWidths` は隠したネイティブの入力でなく札の当たりを測らないので、
@@ -79,85 +51,133 @@ async function twoPersonRoom(page: Page, openPeer: (label: string) => Promise<{ 
   return peer.page;
 }
 
+/** 1 つの状態の、板と脇の箱の高さ・最初の行と下の操作の帯の位置・最後の行から帯までの空き。 */
+interface Snap {
+  readonly stage: number;
+  readonly firstRow: number | null;
+  readonly foot: number | null;
+  readonly gap: number | null;
+  readonly overflowX: number;
+}
+
+async function snap(page: Page): Promise<Snap> {
+  return page.evaluate(() => {
+    const stage = document.querySelector('.vote-stage')!.getBoundingClientRect();
+    const rows = [...document.querySelectorAll('.vote-row, .vote-option-row')].map((r) => r.getBoundingClientRect());
+    const foot = document.querySelector('.vote-board .vote-foot')?.getBoundingClientRect();
+    const lastBottom = rows.length > 0 ? Math.max(...rows.map((r) => r.bottom)) : null;
+    return {
+      stage: stage.height,
+      firstRow: rows[0] ? rows[0].top + scrollY : null,
+      foot: foot ? foot.top + scrollY : null,
+      gap: foot && lastBottom !== null ? foot.top - lastBottom : null,
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+}
+
+/** 折り返しと帯の動きが落ち着くまで待って測る。 */
+async function settledSnap(page: Page): Promise<Snap> {
+  let last = '';
+  let current = await snap(page);
+  for (let i = 0; i < 30; i++) {
+    const key = JSON.stringify(current);
+    if (key === last) return current;
+    last = key;
+    await page.waitForTimeout(100);
+    current = await snap(page);
+  }
+  return current;
+}
+
+const HEIGHT_WIDTHS = [320, 390, 640, 768, 1024, 1280, 1920] as const;
+const WIDE = 1024;
+const TWO = ['はい', 'いいえ'] as const;
+
 test.describe('投票の板は、段階の間で高さが跳ねない', () => {
-  test('Given 2 人のルーム / When 候補 2・5・10 で 作る → 投票中 → 選んだ → 入れた後 → 開票 と進む / Then 幅 1280・1920 は板と脇の高さが動かず、幅 390 は差 48px 以内', async ({ page, openPeer }) => {
-    test.setTimeout(240_000);
+  test('Given 2 人のルーム / When 候補 2・5・10 を自分で書いて 作る（候補を入れた画面）→ 投票中 → 選んだ → 入れた後 → 開票 と進む / Then 幅 64rem 以上は高さが同じ・最初の行と帯の位置が揃い、64rem 未満は空白を作らず差が 48px 以内', async ({ page, openPeer }) => {
+    test.setTimeout(600_000);
     await twoPersonRoom(page, openPeer, 'layout-peer-heights');
-    const byState: Record<string, Record<number, number>> = {};
+    const table: Record<string, Record<number, Snap>> = {};
     const record = async (key: string): Promise<void> => {
-      byState[key] = await heightsAt(page, WIDTHS);
+      table[key] = {};
+      for (const width of HEIGHT_WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.mouse.move(0, 0);
+        table[key]![width] = await settledSnap(page);
+      }
     };
 
-    // 作る（最初）
-    await record('form');
+    await record('tpl');
+    for (const [n, options] of [['2', TWO], ['5', FIVE], ['10', TEN]] as const) {
+      const q = `質問 ${n}`;
+      await openForm(page).getByLabel('問い', { exact: true }).fill(q);
+      await fillOwnOptions(page, options);
+      await record(`${n}:own`);
+      await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
+      await expect(pollRegion(page, q)).toBeVisible();
+      await record(`${n}:ballot`);
+      await choiceRadio(page, q, options[1]!).check();
+      await record(`${n}:select`);
+      await page.getByRole('button', { name: '入れる', exact: true }).click();
+      await expect(doneBadge(page)).toBeVisible();
+      await record(`${n}:voted`);
+      await page.getByRole('button', { name: '開票する', exact: true }).click();
+      await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+      await record(`${n}:result`);
+      await page.getByRole('button', { name: '新しく始める', exact: true }).click();
+    }
 
-    // 候補 2（問い無し・ひな形を 1 回押す）
-    await openPoll(page, { template: 'はい／いいえ' });
-    const h2 = 'はい／いいえの投票';
-    await expect(pollRegion(page, h2)).toBeVisible();
-    await record('2:ballot');
-    await choiceRadio(page, h2, 'はい').check();
-    await record('2:select');
-    await page.getByRole('button', { name: '入れる', exact: true }).click();
-    await expect(doneBadge(page)).toBeVisible();
-    await record('2:voted');
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
-    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
-    await record('2:result');
-
-    // 候補 5
-    await page.getByRole('button', { name: '新しく始める', exact: true }).click();
-    await record('form-again');
-    const q5 = '次のスプリントで先に取り組むのはどれ？';
-    await openPoll(page, { question: q5, options: FIVE });
-    await expect(pollRegion(page, q5)).toBeVisible();
-    await record('5:ballot');
-    await choiceRadio(page, q5, '検索を速く').check();
-    await record('5:select');
-    await page.getByRole('button', { name: '入れる', exact: true }).click();
-    await expect(doneBadge(page)).toBeVisible();
-    await record('5:voted');
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
-    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
-    await record('5:result');
-
-    // 候補 10（上限）
-    await page.getByRole('button', { name: '新しく始める', exact: true }).click();
-    const q10 = 'ランチはどこにする？';
-    await openPoll(page, { question: q10, options: TEN });
-    await expect(pollRegion(page, q10)).toBeVisible();
-    await record('10:ballot');
-    await choiceRadio(page, q10, TEN[6]).check();
-    await record('10:select');
-    await page.getByRole('button', { name: '入れる', exact: true }).click();
-    await expect(doneBadge(page)).toBeVisible();
-    await record('10:voted');
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
-    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
-    await record('10:result');
-
-    const spread = (keys: readonly string[], width: number): number => {
-      const values = keys.map((k) => byState[k]![width]!);
-      return Math.max(...values) - Math.min(...values);
-    };
-    const detail = JSON.stringify(byState);
-    const withForm = (n: string): string[] => ['form', 'form-again', `${n}:ballot`, `${n}:select`, `${n}:voted`, `${n}:result`];
-    const voting = (n: string): string[] => [`${n}:ballot`, `${n}:select`, `${n}:voted`, `${n}:result`];
-
-    // 幅 1280・1920: 候補 2〜10 のどの段階も同じ高さ（作る段階も。0.5px はレイアウトの丸め）
-    for (const width of [1280, 1920]) {
+    const detail = JSON.stringify(table);
+    const spread = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
+    const stages = ['own', 'ballot', 'select', 'voted', 'result'] as const;
+    for (const width of HEIGHT_WIDTHS) {
+      for (const key of Object.keys(table)) {
+        expect(table[key]![width]!.overflowX, `幅 ${String(width)}・${key}: 横に溢れる`).toBeLessThanOrEqual(0);
+      }
       for (const n of ['2', '5', '10']) {
-        expect(spread(withForm(n), width), `幅 ${String(width)}・候補 ${n}: 段階の間で高さが動く ${detail}`).toBeLessThanOrEqual(0.5);
+        const snaps = stages.map((s) => table[`${n}:${s}`]![width]!);
+        const heights = snaps.map((x) => x.stage);
+        // 最初の行は、投票中 → 開票の間で同じ高さから始まる（2px）。作る段階は問いの欄と切り替えが上にあるので、最初の行の位置は同じにならない（高さと帯の位置は揃える）
+        const voting = snaps.slice(1);
+        expect(spread(voting.map((x) => x.firstRow!)), `幅 ${String(width)}・候補 ${n}: 最初の行の位置がずれる ${detail}`).toBeLessThanOrEqual(2);
+        // 64rem 未満: 最後の行から下の操作の帯までの空きは 24px 以内（人工の下限で空白を作らない）。64rem 以上は高さを固定するので空きは候補の数で変わる
+        if (width < WIDE) {
+          for (const [i, x] of snaps.entries()) {
+            expect(x.gap!, `幅 ${String(width)}・候補 ${n}・${stages[i]!}: 最後の行と帯の間が空きすぎる ${detail}`).toBeLessThanOrEqual(24);
+          }
+        }
+        if (width >= WIDE) {
+          // 64rem 以上: 作る（ひな形・候補を入れた画面）も含めて同じ高さ（1px）。帯の位置も揃う
+          const withTemplate = [...heights, table.tpl![width]!.stage];
+          expect(spread(withTemplate), `幅 ${String(width)}・候補 ${n}: 高さが動く ${detail}`).toBeLessThanOrEqual(1);
+          expect(spread(snaps.map((x) => x.foot!)), `幅 ${String(width)}・候補 ${n}: 帯の位置が動く ${detail}`).toBeLessThanOrEqual(2);
+        } else {
+          expect(spread(heights), `幅 ${String(width)}・候補 ${n}: 段階の間の差が 48px を超える ${detail}`).toBeLessThanOrEqual(48);
+        }
       }
     }
-    // 幅 390: 候補 2・5 は 作る も含めて 48px 以内。10 個は候補の数で伸びる分なので、作るは外す（投票中 → 開票 は 48px 以内）
-    for (const n of ['2', '5']) {
-      expect(spread(withForm(n), 390), `幅 390・候補 ${n}: 段階の間の差が 48px を超える ${detail}`).toBeLessThanOrEqual(48);
-    }
-    // 候補 10（上限・7 番目は 2 行に折れる）は、選んだ行の「選んだ」が字の下へ回り、開票の行に最多・あなたの票の印が付く分だけ伸びる（実測 59px）。64px を上限にする
-    expect(spread(voting('10'), 390), `幅 390・候補 10: 投票中 → 開票 の差が 64px を超える ${detail}`).toBeLessThanOrEqual(64);
-    // 候補が増えても、幅 1280 の板は 10 個でも 2 個と同じ高さ（上限の中に収まっている）
-    expect(byState['10:ballot']![1280]).toBeCloseTo(byState['2:ballot']![1280]!, 0);
+  });
+
+  test('Given 幅 320 の開票 / When 票数と割合を測る / Then 数と割合が同じ行にあり、候補 10 でも横に溢れない', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 320, height: 900 });
+    await openVoteTool(page, NAME_A);
+    const q = 'ランチはどこにする？';
+    await openPoll(page, { question: q, options: TEN });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await choiceRadio(page, q, TEN[0]).check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    const misaligned = await page.evaluate(() => [...document.querySelectorAll('.vote-row[data-result]')].flatMap((row) => {
+      const n = row.querySelector('.vote-count-n')!.getBoundingClientRect();
+      const pct = row.querySelector('.vote-pct')!.getBoundingClientRect();
+      // 同じ行: 数と割合の縦の範囲が重なる
+      return n.bottom <= pct.top || pct.bottom <= n.top ? [(row.textContent ?? '').slice(0, 10)] : [];
+    }));
+    expect(misaligned, '票数と割合が別の行に回っている').toEqual([]);
+    expect((await settledSnap(page)).overflowX).toBeLessThanOrEqual(0);
   });
 });
 
@@ -303,31 +323,222 @@ test.describe('投票の候補はキーボードで選べ、状態が色以外�
   });
 });
 
-test.describe('投票の結果は、動きを減らす設定でも最終の長さで出る', () => {
-  test('Given 動きを減らす設定で 2 人とも同じ候補に入れた / When 開票する / Then 割合の帯が伸び切った長さですぐ出て、数と割合が字で読める', async ({ page, openPeer }) => {
-    test.setTimeout(120_000);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    const b = await twoPersonRoom(page, openPeer, 'layout-peer-motion');
-    await b.emulateMedia({ reducedMotion: 'reduce' });
-    const q = 'どちらにする';
-    await openPoll(page, { question: q, options: ['あ案', 'い案'] });
-    await expect(pollRegion(b, q)).toBeVisible();
-    await castVote(page, q, 'あ案');
-    await castVote(b, q, 'あ案');
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
-    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
-    // 帯は伸びる動きを持たず、開いた直後から最終の長さ（100%）と 0
-    const ratios = await page.evaluate(() => new Promise<number[]>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        resolve([...document.querySelectorAll('.vote-bar')].map((bar) => {
+/** 帯の伸びた長さ（枠の内側に対する割合）と、帯に掛かっている移り変わりの長さ（ms）。 */
+async function barState(page: Page): Promise<{ ratios: number[]; durations: number[] }> {
+  // 描いた 2 コマ後に測る（開いた最初の 1 コマは「伸びる前の姿」で、移り変わりはその次のコマから掛かる）
+  return page.evaluate(() => new Promise<{ ratios: number[]; durations: number[] }>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      resolve({
+        ratios: [...document.querySelectorAll('.vote-bar')].map((bar) => {
           const fill = bar.querySelector('.vote-bar-fill')!;
           return fill.getBoundingClientRect().width / (bar.getBoundingClientRect().width - 2);
-        }));
-      }));
+        }),
+        durations: document.getAnimations().flatMap((a) => (a instanceof CSSTransition && (a.transitionProperty === 'width' || a.transitionProperty === 'inline-size') ? [Number(a.effect?.getTiming().duration ?? 0)] : [])),
+      });
     }));
-    expect(ratios[0]!).toBeGreaterThan(0.98);
-    expect(ratios[1]!).toBeLessThan(0.02);
+  }));
+}
+
+/** 2 人のルームで同じ候補に入れて開票する（開いた直後の帯の様子を測るため、開票の直後に返す）。 */
+async function openResult(page: Page, openPeer: (label: string) => Promise<{ page: Page }>, label: string, reduced: boolean): Promise<void> {
+  if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+  const b = await twoPersonRoom(page, openPeer, label);
+  if (reduced) await b.emulateMedia({ reducedMotion: 'reduce' });
+  const q = 'どちらにする';
+  await openPoll(page, { question: q, options: ['あ案', 'い案'] });
+  await expect(pollRegion(b, q)).toBeVisible();
+  await castVote(page, q, 'あ案');
+  await castVote(b, q, 'あ案');
+  await page.getByRole('button', { name: '開票する', exact: true }).click();
+  await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+}
+
+test.describe('投票の結果の帯は、開票で伸びる。動きを減らす設定では最終の長さで出る', () => {
+  test('Given 動きを設定で減らしていない / When 開票する / Then 帯が 0 から割合まで伸びる移り変わりが掛かり、最後は割合の長さになる', async ({ page, openPeer }) => {
+    test.setTimeout(120_000);
+    await openResult(page, openPeer, 'layout-peer-grow', false);
+    // 開いた直後: 移り変わりが掛かっていて、長さは最終に届いていない
+    const first = await barState(page);
+    expect(first.durations.length, '帯の長さに移り変わりが掛かっていない').toBeGreaterThan(0);
+    expect(Math.max(...first.durations)).toBeGreaterThanOrEqual(300);
+    expect(first.ratios[0]!, '開いた直後から最終の長さになっている').toBeLessThan(0.98);
+    // 伸び切る
+    await expect.poll(async () => (await barState(page)).ratios[0]!, { timeout: 5_000 }).toBeGreaterThan(0.98);
+    expect((await barState(page)).ratios[1]!).toBeLessThan(0.02);
+  });
+
+  test('Given 動きを減らす設定で 2 人とも同じ候補に入れた / When 開票する / Then 帯は移り変わりを持たず最終の長さ（100% と 0）ですぐ出て、数と割合が字で読める', async ({ page, openPeer }) => {
+    test.setTimeout(120_000);
+    await openResult(page, openPeer, 'layout-peer-motion', true);
+    // 描いた 2 コマ後: 長さの移り変わりは 1ms 未満（共通の部品層が止める）で、最終の長さ
+    const state = await barState(page);
+    expect(Math.max(0, ...state.durations), '動きを減らす設定でも帯が伸びる移り変わりが掛かっている').toBeLessThan(1);
+    // 通常の移り変わり（600ms）の半分に満たない間に、最終の長さになる（1 コマ目は伸びる前の姿なので、数コマ待つ）
+    await expect.poll(async () => (await barState(page)).ratios[0]!, { timeout: 250 }).toBeGreaterThan(0.98);
+    expect(state.ratios[1]!).toBeLessThan(0.02);
     await expect(tallyItem(page, 'あ案')).toContainText('100%');
     await expect(tallyItem(page, 'い案')).toContainText('0%');
+  });
+});
+
+test.describe('投票の板は、色だけに頼らず（強制カラー）・文字を大きくしても崩れない', () => {
+  test('Given 強制カラー / When 選んだ行・作るの切り替え・選び方の切り替えを見る / Then 選んだ側だけに、見える線（透明でない縁）が付く', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openVoteTool(page, NAME_A);
+    const line = (selector: string, pseudo: string | null, side: 'top' | 'bottom'): Promise<{ width: number; visible: boolean }> =>
+      page.locator(selector).first().evaluate((el, [p, s]) => {
+        const css = getComputedStyle(el, p);
+        const width = parseFloat(s === 'top' ? css.borderTopWidth : css.borderBottomWidth);
+        const color = s === 'top' ? css.borderTopColor : css.borderBottomColor;
+        const style = s === 'top' ? css.borderTopStyle : css.borderBottomStyle;
+        return { width: style === 'none' ? 0 : width, visible: !/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)|transparent/.test(color) };
+      }, [pseudo, side] as const);
+
+    // 作る: 切り替え（ひな形で始める が選ばれている）。選ばれた側の下線は見え、選ばれていない側には線が無い
+    const tabOn = await line('.vote-tab:has(> .vote-native:checked) > span', null, 'bottom');
+    const tabOff = await line('.vote-tab:has(> .vote-native:not(:checked)) > span', null, 'bottom');
+    expect(tabOn.width, '選んだ切り替えの下線').toBeGreaterThanOrEqual(3);
+    expect(tabOn.visible, '強制カラーで選んだ切り替えの線が透明').toBe(true);
+    expect(tabOff.width, '選んでいない切り替えに線がある').toBe(0);
+
+    // 選び方（1 つ選ぶ・いくつでも選ぶ）
+    const segOn = await line('.vote-seg .vote-choice:has(> .vote-native:checked)', null, 'bottom');
+    const segOff = await line('.vote-seg .vote-choice:has(> .vote-native:not(:checked))', null, 'bottom');
+    expect(segOn.width).toBeGreaterThanOrEqual(3);
+    expect(segOn.visible).toBe(true);
+    expect(segOff.width).toBe(0);
+
+    // 投票中: 選んだ行の縁（::after）
+    const q = '次のスプリントで先に取り組むのはどれ？';
+    await openPoll(page, { question: q, options: FIVE });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await expect(page.locator('.vote-row[data-on="true"]')).toHaveCount(0);
+    await choiceRadio(page, q, '検索を速く').check();
+    const rowOn = await line('.vote-row[data-on="true"]', '::after', 'top');
+    expect(rowOn.width, '選んだ行の縁').toBeGreaterThanOrEqual(2);
+    expect(rowOn.visible, '強制カラーで選んだ行の縁が透明').toBe(true);
+    const rowOff = await line('.vote-row:not([data-on="true"])', '::after', 'top');
+    expect(rowOff.width, '選んでいない行に縁がある').toBe(0);
+  });
+
+  test('Given 開票 / When 結果の行へ指を載せる / Then 押せる見た目（影・縁・位置）に変わらない。投票中の行は変わる', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openVoteTool(page, NAME_A);
+    const q = 'ランチ';
+    await openPoll(page, { question: q, options: ['あ案', 'い案', 'う案'] });
+    await expect(pollRegion(page, q)).toBeVisible();
+    const probe = (selector: string) => page.locator(selector).nth(2).evaluate((el) => {
+      const css = getComputedStyle(el);
+      return `${css.boxShadow}|${css.borderColor}|${css.transform}|${css.backgroundImage}|${css.outlineStyle}`;
+    });
+    await page.mouse.move(0, 0);
+    const before = await probe('.vote-row');
+    await page.locator('.vote-row').nth(2).hover();
+    await page.waitForTimeout(400);
+    expect(await probe('.vote-row'), '投票中の行は、指を載せると変わる').not.toBe(before);
+
+    await choiceRadio(page, q, 'あ案').check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(400);
+    const resultBefore = await probe('.vote-row[data-result]');
+    await page.locator('.vote-row[data-result]').nth(2).hover();
+    await page.waitForTimeout(400);
+    expect(await probe('.vote-row[data-result]'), '結果の行が、指を載せると押せそうに変わる').toBe(resultBefore);
+  });
+
+  test('Given 作る画面の「選び方」「見え方」 / When どの幅でも見る / Then 二択は等幅で横に並ぶ（390 で横・1280 で縦、の逆転をしない）', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openVoteTool(page, NAME_A);
+    for (const width of [320, 390, 640, 768, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await openSideOptions(page);
+      const segs = await page.locator('.vote-seg').evaluateAll((els) => els.map((seg) => [...seg.querySelectorAll('.vote-choice')].map((c) => {
+        const b = c.getBoundingClientRect();
+        return { top: b.top, left: b.left, width: b.width };
+      })));
+      expect(segs.length, `幅 ${String(width)}: 選び方と見え方`).toBe(2);
+      for (const pair of segs) {
+        expect(pair, `幅 ${String(width)}`).toHaveLength(2);
+        expect(Math.abs(pair[0]!.top - pair[1]!.top), `幅 ${String(width)}: 二択が縦に積まれている`).toBeLessThanOrEqual(2);
+        expect(pair[1]!.left, `幅 ${String(width)}`).toBeGreaterThan(pair[0]!.left + 40);
+        expect(Math.abs(pair[0]!.width - pair[1]!.width), `幅 ${String(width)}: 二択が等幅でない`).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  test('Given 文字を 200% にした / When 投票中・入れた後・開票を幅 390・768・1280 で見る / Then 行の中の印・状態の字が行からはみ出さない', async ({ page }) => {
+    test.setTimeout(180_000);
+    await openVoteTool(page, NAME_A);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const q = 'ランチはどこにする？';
+    const noSpill = async (label: string): Promise<void> => {
+      for (const width of [390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(150);
+        const spills = await page.evaluate(() => [...document.querySelectorAll('.vote-row')].flatMap((row) => {
+          const r = row.getBoundingClientRect();
+          return [...row.querySelectorAll('.vote-seal, .vote-state, .vote-badge, .vote-count-n, .vote-pct')].flatMap((child) => {
+            const b = child.getBoundingClientRect();
+            return b.width > 0 && (b.right > r.right + 1 || b.left < r.left - 1) ? [`${child.className} ${(row.textContent ?? '').slice(0, 8)}`] : [];
+          });
+        }));
+        expect(spills, `${label}（${String(width)}・文字 200%）: 行から印や字がはみ出す`).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}（${String(width)}）: 横に溢れる`).toBe(true);
+      }
+    };
+    await openPoll(page, { question: q, options: TEN });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await choiceRadio(page, q, TEN[6]).check();
+    await noSpill('選んだ');
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    await noSpill('入れた後');
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    await noSpill('開票');
+  });
+
+  test('Given 問いの欄にひな形のまま Enter を押す / When ひな形の札を選んでいない / Then 案内の一言が出る', async ({ page }) => {
+    await openVoteTool(page, NAME_A);
+    const form = openForm(page);
+    await form.getByLabel('問い', { exact: true }).fill('ランチ');
+    await form.getByLabel('問い', { exact: true }).press('Enter');
+    await expect(form.getByText('ひな形のボタンを押すと始まります', { exact: false })).toBeVisible();
+    await expect(form.getByRole('heading', { level: 2, name: '問いを出す' })).toBeVisible();
+  });
+
+  test('Given 作る・投票中・開票 / When 操作の字の大きさを測る / Then ボタン・案内・欄・見出しの字は 14px 以上', async ({ page }) => {
+    test.setTimeout(120_000);
+    const small = async (label: string): Promise<void> => {
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const found = await page.evaluate(() => [...document.querySelectorAll('.vote-stage button:not(.ui-button), .vote-stage label, .vote-stage summary, .vote-hint, .vote-foot-note, .vote-lead, .vote-legend, .vote-people-note, .vote-tally-names, .vote-pct, .vote-state')].flatMap((el) => {
+          const b = el.getBoundingClientRect();
+          if (b.width === 0 || b.height === 0 || el.closest('[aria-hidden="true"]') !== null && !el.matches('.vote-legend, .vote-people-note')) return [];
+          const px = parseFloat(getComputedStyle(el).fontSize);
+          return px < 14 ? [`${el.className || el.tagName} ${String(px)}px`] : [];
+        }));
+        expect(found, `${label}（${String(width)}）: 14px 未満の操作の字`).toEqual([]);
+      }
+    };
+    await openVoteTool(page, NAME_A);
+    await small('作る');
+    const q = '次のスプリントで先に取り組むのはどれ？';
+    await openPoll(page, { question: q, options: FIVE });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await small('投票中');
+    await choiceRadio(page, q, '検索を速く').check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    await small('開票');
   });
 });

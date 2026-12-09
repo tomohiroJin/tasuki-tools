@@ -77,14 +77,24 @@ export async function openPoll(page: Page, draft: PollDraft): Promise<void> {
     await templateButton(page, draft.template).click();
     return;
   }
+  await fillOwnOptions(page, draft.options ?? []);
+  await form.getByRole('button', { name: '始める', exact: true }).click();
+}
+
+/**
+ * 「自分で書く」に切り替えて候補を書く。**「始める」は押さない**（書いた直後の作る画面を測るため。#765 のレビュー）。
+ * 最初の欄は 2 つ。足りない分だけ「候補を足す」。
+ */
+export async function fillOwnOptions(page: Page, options: readonly string[]): Promise<void> {
+  const form = openForm(page);
   await form.getByRole('radio', { name: '自分で書く', exact: true }).check();
-  const options = draft.options ?? [];
-  // 最初の欄は 2 つ。足りない分だけ「候補を足す」
-  for (let i = 2; i < options.length; i += 1) await form.getByRole('button', { name: '候補を足す', exact: true }).click();
+  // 欄がすでに足してあれば（同じ作る画面で続けて書く）足さない
+  for (let i = 1; i < options.length; i += 1) {
+    if ((await form.getByRole('textbox', { name: `候補 ${String(i + 1)}`, exact: true }).count()) === 0) await form.getByRole('button', { name: '候補を足す', exact: true }).click();
+  }
   for (const [i, option] of options.entries()) {
     await form.getByRole('textbox', { name: `候補 ${String(i + 1)}`, exact: true }).fill(option);
   }
-  await form.getByRole('button', { name: '始める', exact: true }).click();
 }
 
 /** 投票中・開票後の区画（見出しは問い。問い無しなら「はい／いいえの投票」など。`<section aria-labelledby>` なので region）。 */
