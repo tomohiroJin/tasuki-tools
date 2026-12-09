@@ -6,7 +6,8 @@
  *
  * 10 の道具で、幅 390・1280 で:
  *  - 押す前: リンクは描かれない。ボタンと添え書きの間は、積む幅なら縦 0.5rem 以内・横に並ぶ幅なら横 1rem 以内
- *  - 押した後: 帯の高さの差が 4px 以内・リンクが帯の中に出て（新しいタブ・`/?room=コード&view=takeaway`）、添え書きは場所を残して隠れる
+ *  - 押した後: 帯の高さの差が 4px 以内・リンクが帯の中に出て（新しいタブ・`/?room=コード&view=takeaway`）、添え書きは場所を残して隠れる。
+ *    空いた場所には成功の一言「持ち帰りへ送りました。」がリンクと並ぶ（#766 の 2 回目のレビュー）
  *  - 字がコントラスト 4.5:1 以上（象牙の札の上の添え書きも。poker・topic は札の中にも置かれる）
  *
  * タグを付けない（`local` 専用）。
@@ -93,6 +94,10 @@ for (const tool of PUT_TOOLS) {
       const s = await bandState(page);
       const at = `${tool.id} ${String(width)}px 押した後`;
       expect(s.links, `${at}: リンクが 1 つ出る`).toBe(1);
+      // 空いた場所に成功の一言が出て、意味を持つ（リンクだけが浮かない）。帯の中にあり、地（沈んだ敷き）との組が AA を満たす（下の `expectBandReadable`）
+      const said = page.getByText('持ち帰りへ送りました。').locator('visible=true');
+      await expect(said, `${at}: 成功の一言`).toBeVisible();
+      expect(await said.evaluate((el) => el.parentElement!.querySelector('a[href*="view=takeaway"]') !== null), `${at}: 一言とリンクは同じ行（帯の中）`).toBe(true);
       expect(s.noteVisibility, `${at}: 添え書きは場所を残して隠れる`).toBe('hidden');
       expect(Math.abs(s.bandHeight - before[width]!.bandHeight), `${at}: 帯の高さの差`).toBeLessThanOrEqual(MAX_BAND_JUMP);
       await expect(link).toHaveAttribute('target', '_blank');

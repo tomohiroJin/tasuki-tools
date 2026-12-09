@@ -273,6 +273,80 @@ test.describe('持ち帰りの受け皿（#766 の 1 回目のレビュー）', 
   });
 });
 
+test.describe('玄関の文字 200%（#766 の 2 回目のレビュー）', () => {
+  test('Given 道具を選ぶ画面 / When 文字を 200% にして幅 320・390・640 で開く / Then 受け皿の名前は 1 行（1 字ずつ折れない）・受け皿は 1 列に積んで高さは 520px 以下（実測 320 で 494px・以前は 1056px）・件数の札は中身の高さ', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openChoice(page);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const width of [320, 390, 640]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const m = await page.evaluate(() => {
+        const tray = document.querySelector('.tray')!.getBoundingClientRect();
+        const name = document.querySelector('.tray-name')!;
+        const style = getComputedStyle(name);
+        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        const count = document.querySelector('.tray-count')!.getBoundingClientRect();
+        const countStyle = getComputedStyle(document.querySelector('.tray-count')!);
+        const pad = parseFloat(countStyle.paddingTop) + parseFloat(countStyle.paddingBottom);
+        const open = document.querySelector('.tray-open')!.getBoundingClientRect();
+        return {
+          height: tray.height,
+          nameLines: Math.round(name.getBoundingClientRect().height / lineHeight),
+          countHeight: count.height,
+          countPad: pad,
+          countCenter: count.top + count.height / 2 - tray.top,
+          trayHeight: tray.height,
+          openLeft: open.left,
+          trayLeft: tray.left,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      const where = `幅 ${String(width)}・文字 200%`;
+      expect(m.nameLines, `${where}: 受け皿の名前は 1 行`).toBe(1);
+      expect(m.height, `${where}: 受け皿の高さ`).toBeLessThanOrEqual(520);
+      // 件数の札は、数の行の高さに余白を足しただけ（縦に伸びていない）
+      expect(m.countHeight - m.countPad, `${where}: 件数の札は 1 行の高さ`).toBeLessThanOrEqual(80);
+    }
+  });
+
+  test('Given 参加者 3 人の選択画面 / When 文字を 200% にして幅 1280・1920 で開く / Then 下段は列が足りなければ 1 列に積み、招待の URL は切れず、積んだ 2 つのボタンは幅と左端が揃う', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openChoice(page);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const width of [1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const m = await page.evaluate(() => {
+        const rect = (el: Element | null) => (el === null ? null : el.getBoundingClientRect());
+        const roster = rect(document.querySelector('#hub-roster-heading')!.closest('section'))!;
+        const invite = rect(document.querySelector('#hub-invite-heading')!.closest('section'))!;
+        const input = document.querySelector<HTMLInputElement>('input[aria-label="参加用 URL"]')!;
+        const buttons = [...document.querySelectorAll('.hub-invite-actions .ui-button')].map((b) => b.getBoundingClientRect());
+        return {
+          stacked: invite.top >= roster.bottom - 1,
+          urlClipped: input.scrollWidth - input.clientWidth,
+          buttonLefts: buttons.map((b) => Math.round(b.left)),
+          buttonWidths: buttons.map((b) => Math.round(b.width)),
+          buttonTops: buttons.map((b) => Math.round(b.top)),
+          inviteRight: invite.right,
+          buttonRights: buttons.map((b) => b.right),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      const where = `幅 ${String(width)}・文字 200%`;
+      expect(m.urlClipped, `${where}: 招待の URL は切れない（見切れ ${String(m.urlClipped)}px）`).toBeLessThanOrEqual(1);
+      expect(m.buttonRights.every((r) => r <= m.inviteRight + 1), `${where}: ボタンは招待の面の中`).toBe(true);
+      if (new Set(m.buttonTops).size > 1) {
+        // 積んだ（2 段）: 幅と左端が揃う
+        expect(new Set(m.buttonLefts).size, `${where}: 積んだボタンの左端 ${m.buttonLefts.join(',')}`).toBe(1);
+        expect(new Set(m.buttonWidths).size, `${where}: 積んだボタンの幅 ${m.buttonWidths.join(',')}`).toBe(1);
+      }
+      if (width === 1280) expect(m.stacked, `${where}: 列が足りないので 1 列に積む`).toBe(true);
+    }
+  });
+});
+
 test.describe('landing の札の下の並び（#673・#766）', () => {
   test('Given 参加者 3 人の選択画面 / When 幅 320〜1920 で開く / Then 参加者（左）と招待・合言葉（右に積む）が段をなし、右の列は招待の下に合言葉で、「記録を見る」は右端に揃う', async ({ page, openPeer }) => {
     await openChoice(page);

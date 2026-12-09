@@ -291,12 +291,26 @@ describe('TakeawayPutButton', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
     // 添え書きと同じセル（同じ格子の同じ場所）に重ねる。添え書きは場所だけ残して隠し、帯の高さを変えない（#766 の 1 回目のレビュー）
-    expect(link.style.gridArea).toBe('1 / 1');
-    expect(link.parentElement).toBe(container.querySelector('p.ui-note'));
+    // リンクは一言と並ぶ行（storedStyle）に入り、その行が添え書きと同じセルに重なる（#766 の 2 回目のレビュー）
+    const row = link.parentElement as HTMLElement;
+    expect(row.style.gridArea).toBe('1 / 1');
+    expect(row.parentElement).toBe(container.querySelector('p.ui-note'));
     const note = screen.getByText(/^ルームの「持ち帰り」に入れます/);
     expect(note.style.gridArea).toBe('1 / 1');
     expect(note.style.visibility).toBe('hidden');
-    expect(link.parentElement?.style.display).toBe('grid');
+    expect(row.parentElement?.style.display).toBe('grid');
+  });
+
+  it('Given 口がルームのコードを持つ / When 入れた後（stored） / Then 帯の中に成功の一言「持ち帰りへ送りました。」がリンクと並ぶ（空いた場所に意味を持たせる）。入れる前は出ない', () => {
+    const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
+    const { container } = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
+    const said = screen.getByText('持ち帰りへ送りました。');
+    expect(said.parentElement).toBe(screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' }).parentElement);
+    expect(said.closest('[aria-hidden="true"]')).toBeNull();
+    cleanup();
+    render(<TakeawayPutButton port={{ put: vi.fn(), statusOf: () => 'idle', roomCode: 'room-1' }} slot="log" markdown="x" />);
+    expect(screen.queryByText('持ち帰りへ送りました。')).toBeNull();
+    expect(container).toBeTruthy();
   });
 
   it('Given 口がルームのコードを持つ / When 入れる前・送信中・失敗 / Then リンクは描かない（場所も取らない）。添え書きは見えたまま', () => {
@@ -331,9 +345,25 @@ describe('TakeawayPutButton', () => {
   it('Given どの状態でも / When ボタンを描く / Then 束の絵（飾り）が字の前にあり、読み上げの名前は字だけ', () => {
     render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
     const button = screen.getByRole('button', { name: '持ち帰りに入れる' });
-    const svg = button.firstElementChild as SVGElement;
+    const wrap = button.firstElementChild as HTMLElement;
+    // 絵は飾りの箱の中。箱ごと読み上げから隠す
+    expect(wrap.getAttribute('aria-hidden')).toBe('true');
+    const svg = wrap.firstElementChild as SVGElement;
     expect(svg.tagName.toLowerCase()).toBe('svg');
-    expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.getAttribute('focusable')).toBe('false');
+  });
+
+  it('Given 置き場が細い（文字 200% の 320〜390px） / When 絵の箱を読む / Then 絵は字より先に縮んで消える（字の 1000 倍で縮む・最小は 0・はみ出しは切る）。字の列を奪わない', () => {
+    render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    const wrap = screen.getByRole('button', { name: '持ち帰りに入れる' }).firstElementChild as HTMLElement;
+    expect(wrap.style.flex).toBe('0 1000 auto');
+    expect(wrap.style.minInlineSize).toBe('0px');
+    expect(wrap.style.overflow).toBe('hidden');
+  });
+
+  it('Given 帯 / When 地を読む / Then 卓より一段沈んだ敷き（--felt-sink）。象牙の札の上の置き場は --put-band-ground で敷かずにいられる', () => {
+    const { container } = render(<TakeawayPutButton port={port('idle').p} slot="log" markdown="x" />);
+    const band = container.firstElementChild as HTMLElement;
+    expect(band.style.background).toBe('var(--put-band-ground, var(--felt-sink))');
   });
 });

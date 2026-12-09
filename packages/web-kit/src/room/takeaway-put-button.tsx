@@ -22,6 +22,12 @@ export const TAKEAWAY_PUT_TEXT = {
  */
 export const TAKEAWAY_PUT_NOTE = 'ルームの「持ち帰り」に入れます。ほかの道具の結果とまとめてコピー・保存できます。ルームが消えると、持ち帰りも消えます。';
 
+/**
+ * 入れた後、帯の中（添え書きの場所）に出す一言。リンクの前に置いて、空いた場所に意味を持たせる（#766 の 2 回目のレビュー）。
+ * ボタンの字（「持ち帰りに入れました」・数秒で元へ戻る）と同じ字を重ねない（「へ送りました」にして、ふたつを別の要素として引き当てられるようにする）。
+ */
+export const TAKEAWAY_PUT_STORED_NOTE = '持ち帰りへ送りました。';
+
 /** 入れた後に出す、持ち帰りのページへのリンクの字。新しいタブで開く（同じタブで離れると道具の接続が切れて席を外れる）。 */
 export const TAKEAWAY_PUT_OPEN_LINK = '持ち帰りを開く（新しいタブ）';
 
@@ -100,10 +106,24 @@ const rootStyle: CSSProperties = {
   textAlign: 'start',
   border: '1px dashed var(--gold-deep)',
   borderRadius: 'var(--radius-lg)',
+  // 帯の地は、卓より一段沈んだ敷き（`--felt-sink`＝半透明の黒 22%。試作と同じ）。ただし象牙の札の上（poker・topic）では添え書きの字が 3.38:1 になって AA を割るので、
+  // その置き場の CSS が `--put-band-ground: transparent` で敷かない（真鍮の膜や字の色の混ぜは、真鍮のボタンの字を 3.76:1 に落とすので使わない）
+  background: 'var(--put-band-ground, var(--felt-sink))',
 };
 /** ボタンは縮めない（狭い置き場でも字を折らず、どの道具でも同じ大きさで出る・#763）。帯の幅が足りなければ、帯のほうが行を替えて収める。 */
 const buttonStyle: CSSProperties = { flex: 'none', maxInlineSize: '100%' };
-/** ボタンの束の絵（飾り）。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間だけ足す）。 */
+/**
+ * ボタンの束の絵（飾り）を包む箱。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間は絵の右の余白で足す）。
+ * **狭いときは字より先に縮んで消える**（`flex-shrink` を字の 1000 倍・最小は 0・はみ出しは切る）。置き場が細い（文字 200% の 320〜390px）と、
+ * 絵と間が字の列を奪い、字が 1 字ずつ縦に並んだ（agenda 390 の文字 200% で 1 字 × 8 行）。絵は飾りなので、字を先に守る。
+ */
+const markWrapStyle: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  flex: '0 1000 auto',
+  minInlineSize: 0,
+  overflow: 'hidden',
+};
 const markStyle: CSSProperties = {
   inlineSize: '1.5rem',
   blockSize: '1.5rem',
@@ -112,11 +132,19 @@ const markStyle: CSSProperties = {
   stroke: 'currentColor',
   fill: 'none',
 };
+/** 入れた後の一言とリンクを並べる行（添え書きと同じセルに入る。入れ替わるだけで、帯の高さを変えない）。 */
+const storedStyle: CSSProperties = {
+  gridArea: '1 / 1',
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: 'var(--space-3)',
+};
 /** 添え書き（段落）。添え書きと入れた後のリンクを同じセルに重ねる格子。幅は置き場が許す限り取り、足りなければ下の行へ回る。 */
 const noteStyle: CSSProperties = { display: 'grid', flex: '1 1 16rem', margin: 0, minWidth: 0 };
 /** 添え書きの字。入れた後はリンクに場所を譲る（字は隠すが、場所は残す。帯の高さを変えない）。 */
 const noteTextStyle = (visible: boolean): CSSProperties => ({ gridArea: '1 / 1', visibility: visible ? 'visible' : 'hidden' });
-const linkStyle: CSSProperties = { gridArea: '1 / 1', justifySelf: 'start', alignSelf: 'center' };
+const linkStyle: CSSProperties = { justifySelf: 'start' };
 
 /** 全部の字を同じセルに重ねる（いちばん長い字で幅を取り、状態で幅も高さも変えない）。 */
 const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };
@@ -189,12 +217,14 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
           port.put(slot, markdown);
         }}
       >
-        <svg viewBox="0 0 48 48" style={markStyle} aria-hidden="true" focusable="false">
-          <rect x="10" y="12" width="26" height="30" rx="2" strokeWidth="2.4" />
-          <rect x="14" y="8" width="26" height="30" rx="2" strokeWidth="2.4" />
-          <path d="M19 17h16M19 23h16M19 29h10" strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M27 3v9" strokeWidth="3.2" strokeLinecap="round" />
-        </svg>
+        <span style={markWrapStyle} aria-hidden="true">
+          <svg viewBox="0 0 48 48" style={markStyle} focusable="false">
+            <rect x="10" y="12" width="26" height="30" rx="2" strokeWidth="2.4" />
+            <rect x="14" y="8" width="26" height="30" rx="2" strokeWidth="2.4" />
+            <path d="M19 17h16M19 23h16M19 29h10" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M27 3v9" strokeWidth="3.2" strokeLinecap="round" />
+          </svg>
+        </span>
         <span style={stackStyle}>
           {STATUSES.map((s) => (
             <span key={s} style={cellStyle(s === shown)} aria-hidden={s === shown ? undefined : true}>
@@ -211,9 +241,12 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
           {TAKEAWAY_PUT_NOTE}
         </span>
         {linkShown && (
-          <a className="ui-button ui-button--quiet" style={linkStyle} href={takeawayPathFor(roomCode)} target="_blank" rel="noopener">
-            {TAKEAWAY_PUT_OPEN_LINK}
-          </a>
+          <span style={storedStyle}>
+            <span>{TAKEAWAY_PUT_STORED_NOTE}</span>
+            <a className="ui-button ui-button--quiet" style={linkStyle} href={takeawayPathFor(roomCode)} target="_blank" rel="noopener">
+              {TAKEAWAY_PUT_OPEN_LINK}
+            </a>
+          </span>
         )}
       </p>
       <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">

@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -120,7 +120,7 @@
+ const markWrapStyle: CSSProperties = {
+   display: 'inline-flex',
+   alignItems: 'center',
+-  flex: '0 1000 auto',
++  flex: 'none',
+   minInlineSize: 0,
+   overflow: 'hidden',
+ };

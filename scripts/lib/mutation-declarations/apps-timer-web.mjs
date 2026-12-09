@@ -1641,4 +1641,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/record-markdown-copy-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー（変異 4820 の置き換え）。「持ち帰りに入れる」の帯は置き場（格子）の直下の子として 1 行を丸ごと取る。置き場が格子でなくなると帯の並びが変わる。",
   },
+  {
+    id: 5068,
+    label: "記録の Markdown コピーの置き場の CSS が、中のボタンを横いっぱいに伸ばす",
+    patch: "m5068-timer-copy-place-stretches-button.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/record-markdown-copy-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 2 回目のレビュー。置き場の側から「持ち帰りに入れる」のボタンを伸ばせてしまい、10 道具でボタンの大きさが揃わなくなる（#763）。",
+  },
 ];

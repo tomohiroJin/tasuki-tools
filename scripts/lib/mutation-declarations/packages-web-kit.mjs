@@ -918,4 +918,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。幅 320 の狭い置き場（agenda・vote・amida）でボタンだけ 5px 縮み、道具どうしで大きさが揃わなくなる（#763）。",
   },
+  {
+    id: 5069,
+    label: "「持ち帰りに入れる」の束の絵が、字より先に縮まない",
+    patch: "m5069-put-mark-never-shrinks.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 2 回目のレビュー。文字 200% の狭い幅で絵が字の列を奪い、字が 1 字ずつ縦に並ぶ。",
+  },
 ];
