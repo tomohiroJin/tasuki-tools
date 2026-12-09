@@ -52,7 +52,7 @@ describe('データの扱いのページ', () => {
 
     const text = sectionOf('まとめ').textContent ?? '';
     expect(text).toContain(
-      '一部の限られた場面では、外部の AI サービス（Anthropic）を使うことがあります。そのとき、サーバーの設定や使われ方の情報が送られ、記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
+      '一部の限られた場面では、外部の AI サービス（Anthropic）を使うことがあります。そのとき、選んだ言語などから作った指示と、サーバーの OS・日付や使われ方の情報が送られ、記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
     );
     // AI の節も、作る道具の仕組み（CLI・ディスクの記録）の説明も載せない
     expect(screen.queryByRole('heading', { level: 2, name: 'AI でお題を作るとき' })).toBeNull();
@@ -69,7 +69,7 @@ describe('データの扱いのページ', () => {
     expect(text).toContain('記録がサーバーのディスクに残ることがあります');
     // 送り先の名前と、送る情報の種類（#763 レビュー: 1 行のまま、事実を落とさない）
     expect(text).toContain('Anthropic');
-    expect(text).toContain('サーバーの設定や使われ方の情報が送られ');
+    expect(text).toContain('選んだ言語などから作った指示と、サーバーの OS・日付や使われ方の情報が送られ');
     expect(text).toContain('ふだんはメモリにだけ置き');
   });
 
