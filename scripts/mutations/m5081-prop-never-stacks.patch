@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -649,7 +649,7 @@
+   16rem は、横に並べたときに字の列が 7rem 以上残る最小の幅（左 1rem・絵 3.5rem・間 0.75rem・右の空け 3.5rem を引いた残り）。
+   **`.hub-prop` の 40rem 未満の規則より後ろに置く**（同じ詳細度なので、前に置くと右の空けに負ける）。
+ */
+-@container table-zone (width < 16rem) {
++@container table-zone (width < 1rem) {
+   .hub-prop {
+     flex-wrap: wrap;
+     align-content: flex-start;

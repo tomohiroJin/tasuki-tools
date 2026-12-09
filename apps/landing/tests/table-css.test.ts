@@ -188,6 +188,19 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(css.indexOf('@container table-zone (width < 14rem)')).toBeGreaterThan(css.indexOf('@media (width < 64rem)'));
   });
 
+  it('Given 細い区画（16rem 未満・文字 200% の 320〜640px） / When 小道具（Dice）の規則を読む / Then 絵を上・字を下の行へ回し、右の空けを外す。チップは右上の角のまま（字の列が 1 字幅にならず、チップと字が重ならない・#766 の 3 回目のレビュー）', () => {
+    const css = stripComments(indexCss);
+    const head = '@container table-zone (width < 16rem)';
+    const narrow = rules(mediaBlocks(indexCss, head));
+    expect(only(narrow, '.hub-prop')).toMatch(/flex-wrap:\s*wrap\s*;/);
+    expect(only(narrow, '.hub-prop')).toMatch(/padding-inline-end:\s*var\(--space-4\)\s*;/);
+    expect(only(narrow, '.hub-prop-text')).toMatch(/flex:\s*1 1 100%\s*;/);
+    expect(only(narrow, '.hub-prop .presence-chip')).toMatch(/inset-block-start:\s*var\(--space-2\)\s*;/);
+    expect(only(narrow, '.hub-prop .presence-chip')).toMatch(/translate:\s*none\s*;/);
+    // 同じ詳細度の規則（40rem 未満の右の空け）より後ろに置く
+    expect(css.indexOf(head)).toBeGreaterThan(css.indexOf('@media (width < 40rem) {\n  .hub-prop {'));
+  });
+
   it('Given 卓の部品の規則 / When 色と余白を読む / Then 生の色も生の余白も無く、トークンだけ', () => {
     // マスクのデータ URL は別の検査で読む。ここでは宣言の値だけを見る
     const plain = stripComments(tableCss).replace(/mask-image:\s*url\([^)]*\)\s*;/g, '');

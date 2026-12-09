@@ -1,11 +1,11 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -226,7 +226,7 @@
+@@ -287,7 +287,7 @@
          </span>
          <span style={stackStyle}>
            {STATUSES.map((s) => (
 -            <span key={s} style={cellStyle(s === shown)} aria-hidden={s === shown ? undefined : true}>
 +            <span key={s} style={cellStyle(s === shown)} aria-hidden={undefined}>
-               {TAKEAWAY_PUT_LABEL[s]}
+               <Phrases parts={TAKEAWAY_PUT_LABEL_PHRASES[s]} />
              </span>
            ))}

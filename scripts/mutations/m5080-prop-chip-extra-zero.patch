@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -637,7 +637,7 @@
+   .hub-prop {
+     --chip-size: 1.75rem;
+     /* 札と同じく、2 桁・3 桁のチップの幅をいつも空けておく（`.tool-card` の `--chip-extra`） */
+-    --chip-extra: 1.25rem;
++    --chip-extra: 0rem;
+     padding-inline-end: calc(var(--chip-size) + var(--chip-extra) + var(--space-2));
+   }
+ }

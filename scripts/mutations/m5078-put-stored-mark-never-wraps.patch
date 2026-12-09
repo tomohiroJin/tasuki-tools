@@ -1,0 +1,10 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -168,7 +168,6 @@
+ const saidStyle: CSSProperties = {
+   display: 'inline-flex',
+   // 印と字が横に並ばない狭さ（文字 200% の 320〜390px）では、印を上の行・字を下の行へ回し、字に全幅を渡す
+-  flexWrap: 'wrap',
+   alignItems: 'center',
+   gap: 'var(--space-2)',
+   minWidth: 0,

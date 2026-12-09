@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -256,7 +256,7 @@
+   const roomCode = port.roomCode;
+   const linkShown = status === 'stored' && roomCode !== undefined;
+   /** 最後に押したときの中身と、いまの中身が違う（入れた後に結果が変わった）。 */
+-  const contentChanged = markdown !== pressedMarkdown;
++  const contentChanged = false;
+ 
+   return (
+     <div style={rootStyle}>

@@ -1,11 +1,11 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -164,7 +164,7 @@
+@@ -254,7 +254,7 @@
    const detail = settled ? '' : detailText(status);
    /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */
    const roomCode = port.roomCode;
 -  const linkShown = status === 'stored' && roomCode !== undefined;
 +  const linkShown = roomCode !== undefined;
+   /** 最後に押したときの中身と、いまの中身が違う（入れた後に結果が変わった）。 */
+   const contentChanged = markdown !== pressedMarkdown;
  
-   return (
-     <div style={rootStyle}>
