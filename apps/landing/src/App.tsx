@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { choicePathFor, isTakeawayView, takeawayPathFor } from '@tasuki/web-kit/room';
 import { useHubSync } from './hub/use-hub-sync.js';
 import { readDepartureNotice } from './hub/departure.js';
 import { screenFor } from './hub/hub-state.js';
@@ -7,6 +8,7 @@ import { JoinRoom } from './screens/JoinRoom.js';
 import { RoomChoice } from './screens/RoomChoice.js';
 import { Resuming } from './screens/Resuming.js';
 import { RoomGone } from './screens/RoomGone.js';
+import { TakeawayPage } from './screens/TakeawayPage.js';
 
 /**
  * Tasuki の玄関（#95 S5a でハブになった）。
@@ -42,6 +44,29 @@ export function App() {
     window.history.replaceState(null, '', departure.cleanedHref);
   }, [departure]);
 
+  // 持ち帰りのページ（#766）。玄関の中の画面で、行き来は `pushState`（ページを読み込み直さないので接続は切れず、合言葉を聞き直さない）。
+  // 戻る・進むのボタンは `popstate` で画面を合わせる。URL（`?view=takeaway`）が正本で、直接開く・読み込み直すと同じページへ着く。
+  const [takeawayView, setTakeawayView] = useState(() => isTakeawayView(window.location.href));
+  useEffect(() => {
+    const sync = (): void => setTakeawayView(isTakeawayView(window.location.href));
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  const code = hub.code;
+  const openTakeaway = useCallback((): void => {
+    if (code === null) return;
+    window.history.pushState(null, '', takeawayPathFor(code));
+    setTakeawayView(true);
+  }, [code]);
+  const closeTakeaway = useCallback((): void => {
+    if (code === null) return;
+    window.history.pushState(null, '', choicePathFor(code));
+    setTakeawayView(false);
+  }, [code]);
+  // 持ち帰った節の印。玄関と持ち帰りのページを行き来しても数えが消えないよう、ここで持つ（端末には残さない）
+  const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
+  const take = useCallback((marks: Iterable<string>): void => setTaken((prev) => new Set([...prev, ...marks])), []);
+
   switch (
     screenFor({
       code: hub.code,
@@ -49,6 +74,7 @@ export function App() {
       resuming: hub.resuming,
       gone: hub.gone,
       departed: departure.notice !== null,
+      takeawayView,
     })
   ) {
     case 'create':
@@ -103,8 +129,20 @@ export function App() {
           callError={hub.callError}
           onCall={hub.callRoom}
           takeaway={hub.takeaway}
-          onRemoveTakeaway={hub.removeTakeaway}
-          takeawayError={hub.takeawayError}
+          onOpenTakeaway={openTakeaway}
+        />
+      );
+    case 'takeaway':
+      return (
+        <TakeawayPage
+          code={hub.code ?? ''}
+          sections={hub.takeaway}
+          connection={hub.connection}
+          onRemove={hub.removeTakeaway}
+          serverError={hub.takeawayError}
+          onBack={closeTakeaway}
+          taken={taken}
+          onTake={take}
         />
       );
     case 'gone':

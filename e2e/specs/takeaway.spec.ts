@@ -1,5 +1,5 @@
 /**
- * 持ち帰りの箱（#741）。道具の画面で「持ち帰りに入れる」を押すと、玄関の区画「持ち帰り」に節として並ぶ。
+ * 持ち帰りの箱（#741）。道具の画面で「持ち帰りに入れる」を押すと、玄関の入口（受け皿）から開く持ち帰りのページに節として並ぶ（#766 で区画から別のページになった）。
  *
  * **タグを付けない（`local` 専用）。** 実ルームを作って中身を確かめるもので、本番の煙（`@core`）には要らない。
  * 箱の節は 2 つ（Check-in Cards の匿名の回・Planning Poker の見積もりの記録）。シナリオごとにルームを作り直す。
@@ -21,14 +21,14 @@ const NAME_D = 'tk-hub-d';
 const NAME_E = 'tk-hub-e';
 const ITEM = 'PROJ-741';
 
-/** 玄関の区画「持ち帰り」。 */
+/** 持ち帰りのページ（玄関の中の別の画面）。 */
 function panel(page: Page): Locator {
-  return page.getByRole('region', { name: '持ち帰り', exact: true });
+  return page.locator('main.tk-page');
 }
 
 /** 区画の節（入れた順）。 */
 function items(page: Page): Locator {
-  return panel(page).locator('.hub-takeaway-item');
+  return panel(page).locator('.tk-slip');
 }
 
 /** 区画の全文の欄。 */
@@ -37,7 +37,7 @@ function fullText(page: Page): Locator {
 }
 
 function pending(page: Page, n: number): Locator {
-  // 区画の件数の知らせは役割 `status` でなく `aria-live="polite"`（TakeawayPanel）
+  // ページの件数の知らせは役割 `status` でなく `aria-live="polite"`（TakeawayPage）
   return panel(page).locator('[aria-live="polite"]').filter({ hasText: `まだ持ち帰っていないもの: ${n} 件` });
 }
 
@@ -86,12 +86,19 @@ async function putPoker(poker: Page): Promise<void> {
   await expect(storedNote(pokerLog(poker))).toHaveCount(1);
 }
 
-/** 参加用 URL を玄関で開いて名乗り、選択画面（箱の区画つき）に着く。 */
+/** 持ち帰りの入口（「記録する」の区画の末尾の受け皿）。名前は「持ち帰り」で始まる（件数と案内の文が続く）。 */
+function tray(page: Page): Locator {
+  return page.getByRole('link', { name: /^持ち帰り/ });
+}
+
+/** 参加用 URL を玄関で開いて名乗り、選択画面に着いて、入口から持ち帰りのページを開く。 */
 async function joinHub(page: Page, url: string, name: string): Promise<void> {
   await page.goto(url);
   await page.getByLabel('あなたの名前').fill(name);
   await page.getByRole('button', { name: '参加する' }).click();
   await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+  await tray(page).click();
+  await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
 }
 
 interface Box {
@@ -136,8 +143,8 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
   test('Given 玄関と checkin と poker の 3 枚 / When checkin の匿名の回を開いて入れ poker で見積もって入れる / Then 玄関の区画に 2 件が入れた順に並び、まだ持ち帰っていないものが 2 件と出る', async ({ page, openPeer }) => {
     const { hub } = await fillBox(page, openPeer, 'tk-1');
     await expect(items(hub)).toHaveCount(2);
-    await expect(items(hub).nth(0).locator('.hub-takeaway-tool')).toHaveText('Check-in Cards');
-    await expect(items(hub).nth(1).locator('.hub-takeaway-tool')).toHaveText('Planning Poker');
+    await expect(items(hub).nth(0).locator('.tk-slip-tool')).toHaveText('Check-in Cards');
+    await expect(items(hub).nth(1).locator('.tk-slip-tool')).toHaveText('Planning Poker');
     await expect(pending(hub, 2)).toBeVisible();
   });
 
@@ -183,10 +190,10 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await expect(remove).toHaveText('外す');
     await remove.click();
     await expect(items(hub)).toHaveCount(1);
-    await expect(items(hub).nth(0).locator('.hub-takeaway-tool')).toHaveText('Check-in Cards');
+    await expect(items(hub).nth(0).locator('.tk-slip-tool')).toHaveText('Check-in Cards');
 
     await expect(items(other)).toHaveCount(1);
-    await expect(items(other).nth(0).locator('.hub-takeaway-tool')).toHaveText('Check-in Cards');
+    await expect(items(other).nth(0).locator('.tk-slip-tool')).toHaveText('Check-in Cards');
   });
 
   test('Given poker の節がある / When poker で見積もりを足して入れ直す / Then 位置は 2 番目のまま中身が替わり、まだ持ち帰っていないものが 1 件に戻る', async ({ page, openPeer }) => {
@@ -201,7 +208,7 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await putPoker(poker);
 
     await expect(items(hub)).toHaveCount(2);
-    await expect(items(hub).nth(1).locator('.hub-takeaway-tool')).toHaveText('Planning Poker');
+    await expect(items(hub).nth(1).locator('.tk-slip-tool')).toHaveText('Planning Poker');
     await expect(fullText(hub)).not.toHaveValue(before);
     await expect(fullText(hub)).toHaveValue(/PROJ-741/);
     await expect(pending(hub, 1)).toBeVisible();
@@ -228,7 +235,7 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     const hub = (await openPeer('tk-7-hub')).page;
     await joinHub(hub, inviteUrl, NAME_D);
     await expect(items(hub)).toHaveCount(1);
-    await expect(items(hub).nth(0).locator('.hub-takeaway-tool')).toHaveText('Planning Poker');
+    await expect(items(hub).nth(0).locator('.tk-slip-tool')).toHaveText('Planning Poker');
   });
 
   test('Given 幅 390 の poker の足の「持ち帰りに入れる」にフォーカス / When Enter で 2 回続けて押す / Then フォーカスはボタンに残り、2 回とも結果の字が出る（#741 の 4 回目・V2）', async ({ page }) => {
@@ -258,12 +265,12 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     // 実在の 2 件を写して 8 件にする（節を 8 つ入れるには 8 つの道具の操作が要る。測るのは並び方なので、写しで足りる）。
     // 見出しは、実際に出うる長さの上のほう（30 字）にして、折り返しを含めて測る
     await hub.evaluate(() => {
-      const list = document.querySelector('.hub-takeaway-list');
-      const first = list?.querySelector('.hub-takeaway-item');
+      const list = document.querySelector('.tk-slips');
+      const first = list?.querySelector('.tk-slip');
       if (!list || !first) throw new Error('一覧が無い');
       for (let i = 0; i < 6; i += 1) {
         const copy = first.cloneNode(true) as HTMLElement;
-        const label = copy.querySelector('.hub-takeaway-label');
+        const label = copy.querySelector('.tk-slip-label');
         if (label) label.textContent = `長い見出しの試験${i}・あいうえおかきくけこさしすせそたちつてと`;
         list.appendChild(copy);
       }
@@ -273,8 +280,8 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     for (const width of [320, 390, 640, 768, 900, 1023, 1280]) {
       await hub.setViewportSize({ width, height: 900 });
       const m = await hub.evaluate(() =>
-        [...document.querySelectorAll('.hub-takeaway-item')].map((li) => {
-          const label = li.querySelector('.hub-takeaway-label')!.getBoundingClientRect();
+        [...document.querySelectorAll('.tk-slip')].map((li) => {
+          const label = li.querySelector('.tk-slip-label')!.getBoundingClientRect();
           const remove = li.querySelector('button')!.getBoundingClientRect();
           return { label: label.width, height: li.getBoundingClientRect().height, removeLeft: remove.left, overRight: remove.right - li.getBoundingClientRect().right };
         }),

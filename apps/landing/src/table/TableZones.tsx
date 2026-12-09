@@ -1,8 +1,9 @@
-import { useId, type CSSProperties } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { DiceProp } from '../DiceProp.js';
 import type { OFF_HAND_TOOLS, Tool } from '../tools.js';
 import { ToolMark } from '../ToolMark.js';
 import { presenceLabel } from './presence.js';
+import type { ZoneId } from './zones.js';
 import type { ZoneContent } from './table-layout.js';
 
 type PropTool = (typeof OFF_HAND_TOOLS)[number];
@@ -14,6 +15,29 @@ export interface TableZonesProps {
   readonly zones: readonly ZoneContent<Tool, PropTool>[];
   /** 道具 ID ごとの在席の人数（`presenceCounts` の結果）。0 人・無いものは何も描かない。 */
   readonly presence: ReadonlyMap<string, number>;
+  /**
+   * 区画の末尾（札の一覧と小道具の後ろ）に置く入口（#766。「記録する」の持ち帰りの入口）。区画の割り当ては持たず、渡された区画の末尾に置くだけ。
+   * 札の一覧の外に置く（札の割り方・配る演出に巻き込まない）。
+   */
+  readonly foot?: { readonly zone: ZoneId; readonly node: ReactNode } | null;
+}
+
+/**
+ * 在席のチップ（#766）。札・小道具の右に、いつも場所を空けておいて座らせる（0 人のときも空ける）ので、在席で札の高さも字の折り返しも変わらない。
+ * 見える印（数と「人」）は読み上げから隠し、読み上げは「N 人がいます」の文（札のリンクの名前に含まれる・見えない）が受け持つ。
+ */
+function PresenceChip({ count }: { readonly count: number }) {
+  const label = presenceLabel(count);
+  if (label === null) return null;
+  return (
+    <>
+      <span className="presence-chip" aria-hidden="true">
+        <b>{count}</b>
+        <small>人</small>
+      </span>
+      <span className="ui-visually-hidden">{label}</span>
+    </>
+  );
 }
 
 /**
@@ -23,7 +47,7 @@ export interface TableZonesProps {
  * 小道具は、その区画の札の一覧の**外・直後**に置く（札の割り方・配る演出に巻き込まない・#725）。
  * 配る順（`--hand-index`）は区画をまたいで通しで数える。
  */
-export function TableZones({ code, zones, presence }: TableZonesProps) {
+export function TableZones({ code, zones, presence, foot = null }: TableZonesProps) {
   const baseId = useId();
   let dealt = 0;
   return (
@@ -37,32 +61,31 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
             <h3 className="table-zone-title" id={titleId}>{zone.title}</h3>
             <ul className="hand" aria-labelledby={titleId}>
               {cards.map((tool, index) => {
-                const label = presenceLabel(presence.get(tool.id) ?? 0);
                 return (
                   <li key={tool.href} style={{ '--hand-index': String(first + index) } as CSSProperties}>
                     <a className="card tool-card" href={`${tool.href}?room=${encodeURIComponent(code)}`} data-label={tool.pip}>
                       <ToolMark kind={tool.mark} />
                       <span className="tool-name">{tool.name}</span>
                       <span className="tool-summary">{tool.summary}</span>
-                      {label !== null && <span className="tool-presence">{label}</span>}
+                      <PresenceChip count={presence.get(tool.id) ?? 0} />
                     </a>
                   </li>
                 );
               })}
             </ul>
             {props.map((tool) => {
-              const label = presenceLabel(presence.get(tool.id) ?? 0);
               return (
                 <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
                   <DiceProp />
                   <span className="hub-prop-text">
                     <span className="hub-prop-name">{tool.name}</span>
                     <span className="hub-prop-summary">{tool.summary}</span>
-                    {label !== null && <span className="hub-prop-presence">{label}</span>}
                   </span>
+                  <PresenceChip count={presence.get(tool.id) ?? 0} />
                 </a>
               );
             })}
+            {foot !== null && foot.zone === zone.id && foot.node}
           </li>
         );
       })}
