@@ -18,6 +18,8 @@ export interface Sheet {
   readonly hide: () => void;
   /** `<dialog>` の `onClose`（Esc も通る） */
   readonly onClose: () => void;
+  /** ダイアログごと外されたとき（幅が変わって別の作りになった）に、開いた状態を閉じに戻す。フォーカスは動かさない */
+  readonly reset: () => void;
 }
 
 export function useSheet(): Sheet {
@@ -49,5 +51,7 @@ export function useSheet(): Sheet {
     onClose();
   }, [onClose]);
 
-  return { dialogRef, triggerRef, open, show, hide, onClose };
+  const reset = useCallback(() => setOpen(false), []);
+
+  return { dialogRef, triggerRef, open, show, hide, onClose, reset };
 }
