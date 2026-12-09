@@ -151,7 +151,13 @@ export function pathD(layout: BoardLayout, rows: number, points: readonly Spot[]
     .join(' ');
 }
 
-/** 選んだ道の始まりと終わりが舞台の中に見えるよう送る位置（横倒しのときの縦の送り。0 以上） */
+/**
+ * 選んだ道の始まりと終わりが舞台の中に見えるよう送る位置（横倒しのときの縦の送り。0 以上）。
+ *
+ * - 両方が 1 行ずつの余白つきで入るなら、その真ん中へ送る
+ * - **入らないときは終わり（◆）を優先して見せる**（始まりは名前の札と知らせの字が持つ）。終わりを、始まりのある側の端から 1 行の余白を置いた所へ寄せ、
+ *   始まりを入る限り近づける（始まりが終わりの上なら終わりを下端へ・下なら上端へ）
+ */
 export function scrollTarget(layout: BoardLayout, viewport: number, startColumn: number, endColumn: number): number {
   if (layout.orient === 'v' || layout.height <= viewport) return 0;
   const a = layout.colPos(startColumn);
@@ -159,6 +165,9 @@ export function scrollTarget(layout: BoardLayout, viewport: number, startColumn:
   const low = Math.min(a, b);
   const high = Math.max(a, b);
   const margin = layout.colSize;
-  const target = high - low + 2 * margin <= viewport ? (low + high) / 2 - viewport / 2 : low - margin;
-  return clamp(target, 0, layout.height - viewport);
+  const max = layout.height - viewport;
+  if (high - low + 2 * margin <= viewport) return clamp((low + high) / 2 - viewport / 2, 0, max);
+  const endAtBottom = b + margin - viewport;
+  const endAtTop = b - margin;
+  return clamp(a < b ? endAtBottom : endAtTop, 0, max);
 }

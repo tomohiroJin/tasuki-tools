@@ -110,21 +110,63 @@ describe('盤の向きと大きさ', () => {
     expect(thirty.railTo).toBeGreaterThan(thirty.railFrom);
   });
 
-  it('Given 横倒しの盤 / When 道の始まりと終わりへ送る / Then 両方が見える位置（収まらなければ始まりの側）・縦の盤は送らない', () => {
+  it('Given 横倒しの盤 / When 道の始まりと終わりへ送る / Then 両方が入るなら両方が見える位置・縦の盤は送らない', () => {
     const board = layoutBoard({ width: 358, height: 320, count: 30, scale: 1 });
     const viewport = 320;
     const top = scrollTarget(board, viewport, 20, 24);
     expect(top).toBeGreaterThanOrEqual(0);
     for (const column of [20, 24]) {
       const y = board.colPos(column);
-      expect(y).toBeGreaterThanOrEqual(top);
-      expect(y).toBeLessThanOrEqual(top + viewport);
+      expect(y - board.colSize / 2).toBeGreaterThanOrEqual(top);
+      expect(y + board.colSize / 2).toBeLessThanOrEqual(top + viewport);
     }
-    // 離れすぎて両方は入らないときは、始まりが見える
-    const far = scrollTarget(board, viewport, 12, 29);
-    expect(board.colPos(12)).toBeGreaterThanOrEqual(far);
-    expect(board.colPos(12)).toBeLessThanOrEqual(far + viewport);
     expect(scrollTarget(layoutBoard({ width: 1200, height: 384, count: 10, scale: 1 }), 384, 0, 9)).toBe(0);
+  });
+
+  it('Given 横倒しの 30 列で両端が入らない / When 始まりと終わりのどの組でも送る / Then 終わり（◆）の行が必ず見える範囲に入り、始まりは入る限り近づける（行 48px・表示 320px）', () => {
+    // 行を 48px に固定する（舞台 320px の中に 6 行ちょっとしか入らない）
+    const board = layoutBoard({ width: 358, height: 320, count: 30, scale: 1 });
+    expect(board.colSize).toBe(48);
+    const viewport = 320;
+    const max = board.height - viewport;
+    const cases: readonly (readonly [start: number, end: number])[] = [
+      [11, 28],
+      [28, 11],
+      [0, 29],
+      [29, 0],
+      [12, 29],
+      [29, 12],
+      [3, 15],
+      [15, 3],
+    ];
+    for (const [start, end] of cases) {
+      const top = scrollTarget(board, viewport, start, end);
+      expect(top, `${start}→${end}`).toBeGreaterThanOrEqual(0);
+      expect(top, `${start}→${end}`).toBeLessThanOrEqual(max);
+      // 終わりの行は全体が見える
+      expect(board.colPos(end) - board.colSize / 2, `${start}→${end} の終わり（上端）`).toBeGreaterThanOrEqual(top - 0.001);
+      expect(board.colPos(end) + board.colSize / 2, `${start}→${end} の終わり（下端）`).toBeLessThanOrEqual(top + viewport + 0.001);
+    }
+    // 離れすぎて両方は入らないとき、始まりが終わりの上にあれば上へ、下にあれば下へ寄せて、入る限り始まりに近づける
+    const farUp = scrollTarget(board, viewport, 0, 29);
+    expect(farUp).toBe(max);
+    const farDown = scrollTarget(board, viewport, 29, 0);
+    expect(farDown).toBe(0);
+    // 始まりが入る距離なら、両方が見える
+    const near = scrollTarget(board, viewport, 12, 17);
+    for (const column of [12, 17]) {
+      expect(board.colPos(column) - board.colSize / 2).toBeGreaterThanOrEqual(near - 0.001);
+      expect(board.colPos(column) + board.colSize / 2).toBeLessThanOrEqual(near + viewport + 0.001);
+    }
+  });
+
+  it('Given 横倒しの 30 列 / When 終わりが 13 列目から 30 列目（Codex のレビューの例）/ Then 始まりが終わりの上にあるとき、◆ を舞台の下端の内側へ置く', () => {
+    const board = layoutBoard({ width: 358, height: 320, count: 30, scale: 1 });
+    const viewport = 320;
+    const top = scrollTarget(board, viewport, 12, 29);
+    const endBottom = board.colPos(29) + board.colSize / 2;
+    expect(endBottom).toBeLessThanOrEqual(top + viewport + 0.001);
+    expect(board.colPos(29) - board.colSize / 2).toBeGreaterThanOrEqual(top - 0.001);
   });
 
   it('Given 縦と横倒し / When 点を座標へ写す / Then 縦は上から下・横倒しは左から右へ進む', () => {
