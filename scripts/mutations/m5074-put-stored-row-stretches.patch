@@ -1,0 +1,10 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -160,7 +160,6 @@
+   display: 'flex',
+   flexWrap: 'wrap',
+   alignItems: 'center',
+-  alignContent: 'flex-start',
+   columnGap: 'var(--space-3)',
+   rowGap: 'var(--space-1)',
+ };
