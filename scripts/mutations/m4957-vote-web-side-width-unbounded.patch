@@ -12,7 +12,7 @@
 diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -41,7 +41,7 @@
+@@ -43,7 +43,7 @@
  @media (width >= 64rem) {
    .vote-stage {
      /* 下限は板との比でも抑える（文字 200% で 16rem が 512px になっても脇が板より広くならない） */
@@ -20,4 +20,4 @@ diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 +    grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 20rem);
      align-items: stretch;
    }
- }
+   /* 開票の後の脇は中身が少ない。板と同じ高さに伸ばさず、中身の高さで上に寄せる（残りは卓の地のまま） */
