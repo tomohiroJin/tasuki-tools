@@ -94,36 +94,73 @@ async function sizes(page: Page): Promise<Sizes> {
   });
 }
 
+/**
+ * 幅・字の大きさを替えた後や押した後の測りを、盤の測り直しが済んでから流す。固定の待ち（`waitForTimeout`）でなく、
+ * 100ms おきの 2 回の測りが同じになるまで待つ（並列で重い機械でも、遅れた測り直しの途中を測らない）。落ちるのは 8 秒たっても止まらないときだけ。
+ */
+async function settledSizes(page: Page): Promise<Sizes> {
+  let previous = JSON.stringify(await sizes(page));
+  let current = previous;
+  let steady = 0;
+  // 幅を替えた直後の最初の 2 回の測りは、どちらも測り直しの前（古い配置）で同じになりうる。3 回続けて（約 300ms）同じになるまで待つ
+  await expect
+    .poll(
+      async () => {
+        current = JSON.stringify(await sizes(page));
+        steady = current === previous ? steady + 1 : 0;
+        previous = current;
+        return steady;
+      },
+      { message: '盤の大きさが落ち着かない', timeout: 8000, intervals: [100] },
+    )
+    .toBeGreaterThanOrEqual(3);
+  return JSON.parse(current) as Sizes;
+}
+
+/**
+ * 時計（`page.clock`）を、今の時刻の少し先で止める。今の時刻を見てから止めるまでに時計が進むと「Cannot fast-forward to the past」になるので、
+ * 取り直して数回やり直す（止められなかった回は時計が止まっていないので、やり直しても二重に止めない）。
+ */
+async function pauseClockSoon(page: Page): Promise<void> {
+  await expect(async () => {
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+  }).toPass({ timeout: 10_000 });
+}
+
 type Phase = 'picking' | 'tracing' | 'result' | 'list';
 
 /** 同じ局面を 4 つの幅で測る。横の溢れ・知らせの欠け・帯と盤の重なり・札の字の欠け・札の大きさを、その場で確かめる。 */
 async function sweep(page: Page, phase: Phase, label: string, into: Map<string, Sizes[]>): Promise<void> {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: HEIGHT[width]! });
-    await page.waitForTimeout(150);
     // たどる局面は、時計を止めて測る（演出が終わって結果になり、測らずに緑になる穴を作らない）。全部の幅で、まだたどっていること
     if (phase === 'tracing') expect(await page.locator('.amida-frame').getAttribute('data-step'), `${label}・たどる・${width}px: 演出が終わって測れない`).toBe('tracing');
-    const now = await sizes(page);
+    await settledSizes(page);
     const where = `${label}・${phase}・${width}px`;
-    expect(now.overflow, `${where}: 横に溢れる`).toBeLessThanOrEqual(0);
-    expect(now.readoutClip, `${where}: 知らせが切れる`).toBeLessThanOrEqual(2);
-    expect(now.stripOverMain, `${where}: 帯が盤に重なる`).toBeLessThanOrEqual(0.5);
-    expect(now.footClipped, `${where}: 札の字が欠ける`).toEqual([]);
-    expect(now.ghostShown, `${where}: 見えない写しが見えている`).toBe(0);
-    expect(now.nameShort, `${where}: 札の名前の先頭 2 字が見えない（字が切れて 3 字分の幅が無い）`).toEqual([]);
-    expect(now.headMin, `${where}: 名前の札が 44px 未満`).toBeGreaterThanOrEqual(44);
-    // 畳んだ行き先の札（幅 320・390 の横倒し）も、札そのものが押せる大きさ 44px 以上（置き場の内側の余白を引いた大きさ）
-    expect(now.footMin, `${where}: 行き先の札が 44px 未満`).toBeGreaterThanOrEqual(44 - 0.05);
-    if (now.memberMin !== null) expect(now.memberMin, `${where}: 一覧の札の字が 1 字ずつに潰れる`).toBeGreaterThanOrEqual(64);
-    // 枠は盤で閉じ、結果の文と操作は枠の外（盤の下）にある（設定画面に見えない）
-    expect(now.surface, `${where}: 面（影・地・縁）は盤だけが持つ`).toEqual({ main: true, stage: false, strip: false });
-    expect(now.stripGap, `${where}: 帯が盤の面から離れていない`).toBeGreaterThanOrEqual(8);
-    // 盤が左右どちらにも寄らない（スクロールの溝を含めて、左右の内側の余白の差は 8px 以内）
-    if (now.sideLeft !== null && now.sideRight !== null) {
-      expect(Math.abs(now.sideLeft - now.sideRight), `${where}: 盤の左右の余白が違う（左 ${now.sideLeft} / 右 ${now.sideRight}）`).toBeLessThanOrEqual(8);
-    }
-    // 一覧は、面の上端のすぐ下から札が始まる（説明の段落が高さを取らない）
-    if (phase === 'list') expect(now.listTop, `${where}: 一覧の最初の札が面の上端から遠い`).toBeLessThanOrEqual(24);
+    let now!: Sizes;
+    // 落ち着いた後に、字の読み込みなどで盤が遅れて測り直されることがある。測りと確かめを 1 組にして、落ち着くまでやり直す（残り続ける崩れだけを落とす）
+    await expect(async () => {
+      now = await sizes(page);
+      expect(now.overflow, `${where}: 横に溢れる`).toBeLessThanOrEqual(0);
+      expect(now.readoutClip, `${where}: 知らせが切れる`).toBeLessThanOrEqual(2);
+      expect(now.stripOverMain, `${where}: 帯が盤に重なる`).toBeLessThanOrEqual(0.5);
+      expect(now.footClipped, `${where}: 札の字が欠ける`).toEqual([]);
+      expect(now.ghostShown, `${where}: 見えない写しが見えている`).toBe(0);
+      expect(now.nameShort, `${where}: 札の名前の先頭 2 字が見えない（字が切れて 3 字分の幅が無い）`).toEqual([]);
+      expect(now.headMin, `${where}: 名前の札が 44px 未満`).toBeGreaterThanOrEqual(44);
+      // 畳んだ行き先の札（幅 320・390 の横倒し）も、札そのものが押せる大きさ 44px 以上（置き場の内側の余白を引いた大きさ）
+      expect(now.footMin, `${where}: 行き先の札が 44px 未満`).toBeGreaterThanOrEqual(44 - 0.05);
+      if (now.memberMin !== null) expect(now.memberMin, `${where}: 一覧の札の字が 1 字ずつに潰れる`).toBeGreaterThanOrEqual(64);
+      // 枠は盤で閉じ、結果の文と操作は枠の外（盤の下）にある（設定画面に見えない）
+      expect(now.surface, `${where}: 面（影・地・縁）は盤だけが持つ`).toEqual({ main: true, stage: false, strip: false });
+      expect(now.stripGap, `${where}: 帯が盤の面から離れていない`).toBeGreaterThanOrEqual(8);
+      // 盤が左右どちらにも寄らない（スクロールの溝を含めて、左右の内側の余白の差は 8px 以内）
+      if (now.sideLeft !== null && now.sideRight !== null) {
+        expect(Math.abs(now.sideLeft - now.sideRight), `${where}: 盤の左右の余白が違う（左 ${now.sideLeft} / 右 ${now.sideRight}）`).toBeLessThanOrEqual(8);
+      }
+      // 一覧は、面の上端のすぐ下から札が始まる（説明の段落が高さを取らない）
+      if (phase === 'list') expect(now.listTop, `${where}: 一覧の最初の札が面の上端から遠い`).toBeLessThanOrEqual(24);
+    }).toPass({ timeout: 8000 });
     into.set(`${label}@${width}`, [...(into.get(`${label}@${width}`) ?? []), now]);
   }
 }
@@ -237,8 +274,7 @@ for (const zoom of [100, 200] as const) {
         // 用意の段は枠の高さを見ない（狭い幅で自然に伸びる）。横の溢れだけ確かめる
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: HEIGHT[width]! });
-          await page.waitForTimeout(150);
-          expect((await sizes(page)).overflow, `${label}・用意・${width}px: 横に溢れる`).toBeLessThanOrEqual(0);
+          expect((await settledSizes(page)).overflow, `${label}・用意・${width}px: 横に溢れる`).toBeLessThanOrEqual(0);
         }
         await page.setViewportSize({ width: 1280, height: 800 });
         await startButton(page).click();
@@ -247,7 +283,7 @@ for (const zoom of [100, 200] as const) {
         await sweep(page, 'picking', label, phases);
         await page.setViewportSize({ width: 1280, height: 800 });
         // 時計を止める。止まっている間の `click()` は、箱が安定するのをページの rAF で待って固まるので、イベントを直に送る
-        await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+        await pauseClockSoon(page);
         await fillButton(page).dispatchEvent('click');
         await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
         await sweep(page, 'tracing', label, phases);
@@ -265,8 +301,7 @@ for (const zoom of [100, 200] as const) {
               const head = page.locator('.bd-head').nth(line - 1);
               // 選んでいる札をもう一度押すと外れるので、選んでいないときだけ押す
               if ((await head.getAttribute('aria-pressed')) !== 'true') await head.click();
-              await page.waitForTimeout(120);
-              expect(await endMarkVisible(page), `${label}・${width}px・${line} 列目を選ぶ: ◆ が見えない`).toBe(true);
+              await expect.poll(() => endMarkVisible(page), { message: `${label}・${width}px・${line} 列目を選ぶ: ◆ が見えない`, timeout: 5000 }).toBe(true);
             }
           }
         }
@@ -290,11 +325,9 @@ test.describe('あみだの枠は画面に収まる', () => {
     await showList(page, 20_000);
     await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.waitForTimeout(150);
-    expect((await sizes(page)).frame, '320×640: 枠が画面を超える').toBeLessThanOrEqual(640);
+    expect((await settledSizes(page)).frame, '320×640: 枠が画面を超える').toBeLessThanOrEqual(640);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(150);
-    const now = await sizes(page);
+    const now = await settledSizes(page);
     expect(now.frame, '390×844: 枠が画面を超える').toBeLessThanOrEqual(844);
     expect(now.main, '390×844: 盤が試作より低い').toBeGreaterThanOrEqual(400);
   });
@@ -314,7 +347,7 @@ test.describe('あみだの枠は画面に収まる', () => {
     // 画面を縦に長くして、盤の全部の札が見える状態で測る（盤は舞台の中で縦に送るので、送られて隠れた札が他の操作に重なって見えるのを避ける）
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 1800 });
-      await page.waitForTimeout(150);
+      await settledSizes(page);
       // 畳んだ（印だけの）行き先の札がある幅で測っていること
       // （幅 390 は、名前の札を広げた分、字 100% では畳まない。畳む 390 は文字 200% の枠の検査が測る）
       if (width === 320) expect(await page.locator('.bd').getAttribute('data-fold'), `${width}px: 行き先の札が畳まれていない（この検査の前提）`).toBe('true');
@@ -415,7 +448,7 @@ test('Given 結果（自分の列が複数） / When 所有と注目を測る / 
   await showList(page, 20_000);
   await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.waitForTimeout(150);
+  await settledSizes(page);
   const heads = await page.locator('.bd-head.is-own').evaluateAll((els) =>
     els.map((el) => ({
       picked: el.classList.contains('is-picked'),
@@ -433,7 +466,7 @@ test('Given 結果（自分の列が複数） / When 所有と注目を測る / 
   }
   for (const [width, height] of [[390, 844], [1280, 800]] as const) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(150);
+    await settledSizes(page);
     for (const [label, locator] of [
       ['やり直す', page.getByRole('button', { name: 'やり直す' })],
       ['選択画面へ戻る', page.getByRole('link', { name: '選択画面へ戻る' })],
@@ -482,7 +515,7 @@ async function ownFacts(page: Page): Promise<OwnFacts> {
         const b = tag.getBoundingClientRect();
         return b.left < a.left - 1 || b.right > a.right + 1 || b.top < a.top - 1 || b.bottom > a.bottom + 1;
       }).length,
-      // 「自分」の札が、名前の字に重ならない（字の上の縁と札の下端が 4px を超えて重ならない）
+      // 「自分」の札が、名前の字に重ならない（字の箱と札が横に 2px・縦に 1px を超えて重ならない。選んだ札の縁の 3px 分は含めて測る）
       tagOverName: own.filter((el, i) => {
         const tag = tags[i];
         const name = el.querySelector<HTMLElement>('.bd-head-name');
@@ -491,11 +524,14 @@ async function ownFacts(page: Page): Promise<OwnFacts> {
         if (textNode === undefined) return false;
         const range = document.createRange();
         range.selectNodeContents(textNode);
-        const text = range.getBoundingClientRect();
+        // 名前の箱からはみ出して切れた字（省略）は見えないので、見える範囲（名前の箱）に絞って測る
+        const full = range.getBoundingClientRect();
+        const box = name.getBoundingClientRect();
+        const text = { left: Math.max(full.left, box.left), right: Math.min(full.right, box.right), top: Math.max(full.top, box.top), bottom: Math.min(full.bottom, box.bottom) };
         const t = tag.getBoundingClientRect();
         const overlapX = Math.min(t.right, text.right) - Math.max(t.left, text.left);
         const overlapY = Math.min(t.bottom, text.bottom) - Math.max(t.top, text.top);
-        return overlapX > 2 && overlapY > 4;
+        return overlapX > 2 && overlapY > 1;
       }).length,
       ownStart: Math.min(...own.map(start)),
       otherStart: Math.max(...others.map(start)),
@@ -531,13 +567,14 @@ test.describe('自分の札は、狭い幅・文字 200%・強制カラーでも
       await fillButton(page).click();
       await showList(page, 20_000);
       await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
-      for (const [width, height] of [[1280, 800], [390, 844], [320, 640]] as const) {
+      // 768・1024（盤が横倒しのまま tight でない幅）と 1920（選んだ自分の札が触れる寸前だった）を含める
+      for (const [width, height] of [[1920, 1080], [1280, 800], [1024, 768], [768, 1024], [390, 844], [320, 640]] as const) {
         for (const zoom of [100, 200] as const) {
           await page.setViewportSize({ width, height });
           await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
-          await page.waitForTimeout(200);
-          // 字の大きさを替えた直後は盤の測り直しが済むまで待つ（残り続ける崩れだけを落とす）
-          await expect(async () => expectOwnMarks(await ownFacts(page), `結果・${width}px・${zoom}%・強制カラー${forced ? '有' : '無'}`)).toPass({ timeout: 5000 });
+          // 字の大きさを替えた後は盤の測り直しが済むまで待つ（残り続ける崩れだけを落とす。固定の待ちに頼らない）
+          await settledSizes(page);
+          await expect(async () => expectOwnMarks(await ownFacts(page), `結果・${width}px・${zoom}%・強制カラー${forced ? '有' : '無'}`)).toPass({ timeout: 8000 });
         }
       }
     });
@@ -552,14 +589,14 @@ test.describe('自分の札は、狭い幅・文字 200%・強制カラーでも
       await fillDestinations(page, [{ name: '朝会の進行', count: 10 }]);
       await startButton(page).click();
       await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
-      await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+      await pauseClockSoon(page);
       await fillButton(page).dispatchEvent('click');
       await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
       for (const [width, height] of [[390, 844], [320, 640]] as const) {
         for (const zoom of [100, 200] as const) {
           await page.setViewportSize({ width, height });
           await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
-          await page.waitForTimeout(200);
+          await settledSizes(page);
           expect(await page.locator('.amida-frame').getAttribute('data-step'), `たどる・${width}px・${zoom}%: 演出が終わって測れない`).toBe('tracing');
           await expect(async () => expectOwnMarks(await ownFacts(page), `たどる・${width}px・${zoom}%・強制カラー${forced ? '有' : '無'}`)).toPass({ timeout: 5000 });
         }
@@ -582,7 +619,7 @@ test('Given 結果（10 列） / When 行き先の札の字・◆・スマホの
   await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
   for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(200);
+    await settledSizes(page);
     const foot = await page.evaluate(() => {
       const names = [...document.querySelectorAll<HTMLElement>('.bd-foot-name')].filter((el) => el.closest('.bd')?.getAttribute('data-fold') !== 'true');
       // 「朝会の進行」の 5 字が同じ行にある（語の途中で折れない）
@@ -618,7 +655,7 @@ test('Given 結果（10 列） / When 行き先の札の字・◆・スマホの
   }
   // スマホ（390×844）: 盤の下から操作の下までが近く、操作の下の余白も大きく空かない
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(200);
+  await settledSizes(page);
   const gaps = await page.evaluate(() => {
     const main = document.querySelector('.amida-stage-main')!.getBoundingClientRect();
     const actions = [...document.querySelectorAll('.amida-actions')].find((el) => !el.classList.contains('amida-ghost'))!.getBoundingClientRect();
@@ -683,7 +720,7 @@ test('Given 結果（名前が同じ長さの 2 人） / When 320・360・390・
     for (const zoom of [100, 200] as const) {
       await page.setViewportSize({ width, height });
       await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
-      await page.waitForTimeout(200);
+      await settledSizes(page);
       await expect(async () => {
         const widths = await page.evaluate(() => {
           const named = [...document.querySelectorAll<HTMLElement>('.bd-head')]
@@ -709,7 +746,7 @@ test('Given 結果（1280・10 列） / When 自分の札と他人の札の名�
   await openResultWithTwoNames(page, openPeer);
   for (const [width, height] of [[1280, 800], [1920, 1080]] as const) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(200);
+    await settledSizes(page);
     await expect(async () => {
       const facts = await page.evaluate(() => {
         const named = [...document.querySelectorAll<HTMLElement>('.bd-head')]
