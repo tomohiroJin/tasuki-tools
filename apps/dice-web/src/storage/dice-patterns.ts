@@ -44,16 +44,28 @@ function splitStored(rawItems: readonly unknown[]): { readonly shown: readonly P
   return { shown, kept };
 }
 
+/** 画面に出す一覧と、画面に出さず端末に残している件数（合わない項目・上限を超えた分） */
+export interface PatternsState {
+  readonly items: readonly Pattern[];
+  readonly hidden: number;
+}
+
 /**
- * 開いたときに読む。鍵が無い・読めない・保存先が無いときは初めの札。
- * 鍵があるときは、合う項目だけを保存の並びで返す（全部消して保存した後は空）。
+ * 開いたときに読む。鍵が無い・読めない・保存先が無いときは初めの札（出さない件数は 0）。
+ * 鍵があるときは、合う項目だけを保存の並びで返す（全部消して保存した後は空）。出さない件数は、画面の説明に使う。
  */
-export function loadPatterns(storage?: Storage | null): readonly Pattern[] {
+export function loadPatternsState(storage?: Storage | null): PatternsState {
   const target = storageOf(storage);
-  if (target === null || !hasKey(target)) return INITIAL_PATTERNS;
+  if (target === null || !hasKey(target)) return { items: INITIAL_PATTERNS, hidden: 0 };
   const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
-  if (read.kind === 'unreadable') return INITIAL_PATTERNS;
-  return splitStored(read.rawItems).shown;
+  if (read.kind === 'unreadable') return { items: INITIAL_PATTERNS, hidden: 0 };
+  const { shown, kept } = splitStored(read.rawItems);
+  return { items: shown, hidden: kept.length };
+}
+
+/** {@link loadPatternsState} の一覧だけ */
+export function loadPatterns(storage?: Storage | null): readonly Pattern[] {
+  return loadPatternsState(storage).items;
 }
 
 /**
@@ -76,12 +88,12 @@ export type PatternChange =
   | { readonly kind: 'remove'; readonly id: string };
 
 /**
- * `written`: 書いた（`items` は書いた後の一覧）。`invalid`・`full`・`missing`: 当てられなかった（`items` は端末の最新の一覧で、画面へ映す）。
+ * `written`: 書いた（`items` は書いた後に画面に出す一覧。上限を超えていた分は、空きができたぶん出る）。`invalid`・`full`・`missing`: 当てられなかった（`items` は端末の最新の一覧で、画面へ映す）。
+ * `hidden` は、画面に出さず端末に残している件数（合わない項目・上限を超えた分）。
  * `not-saved`: 保存先が無い・読めない保存・書けない（端末は変えていない。呼ぶ側は画面の一覧にだけ当てる）。
  */
 export type PatternChangeResult =
-  | { readonly status: 'written'; readonly items: readonly Pattern[] }
-  | { readonly status: 'invalid' | 'full' | 'missing'; readonly items: readonly Pattern[] }
+  | { readonly status: 'written' | 'invalid' | 'full' | 'missing'; readonly items: readonly Pattern[]; readonly hidden: number }
   | { readonly status: 'not-saved' };
 
 /**
@@ -99,15 +111,19 @@ export function changePatterns(change: PatternChange, storage?: Storage | null):
   let next: readonly Pattern[];
   if (change.kind === 'remove') {
     next = removePattern(latest, change.id);
-    if (next === latest) return { status: 'missing', items: latest };
+    if (next === latest) return { status: 'missing', items: latest, hidden: unknown.length };
   } else {
     const result =
       change.kind === 'add'
         ? addPattern(latest, { name: change.name, spec: change.spec }, () => change.id)
         : updatePattern(latest, change.id, { name: change.name, spec: change.spec });
-    if (!result.ok) return { status: result.reason, items: latest };
+    if (!result.ok) return { status: result.reason, items: latest, hidden: unknown.length };
     next = result.items;
   }
-  if (change.kind === 'add' && next.length + unknown.length > MAX_PATTERNS) return { status: 'full', items: latest };
-  return writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, [...next, ...unknown]) ? { status: 'written', items: next } : { status: 'not-saved' };
+  if (change.kind === 'add' && next.length + unknown.length > MAX_PATTERNS) return { status: 'full', items: latest, hidden: unknown.length };
+  const merged = [...next, ...unknown];
+  if (!writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, merged)) return { status: 'not-saved' };
+  // 書いた後の画面の一覧は、書いた列を読み直した形（消して空きができたら、上限を超えていた分が次の札として出る）
+  const after = splitStored(merged);
+  return { status: 'written', items: after.shown, hidden: after.kept.length };
 }
