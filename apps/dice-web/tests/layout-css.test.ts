@@ -74,6 +74,15 @@ describe('段組み（盤と手元の 2 区画）', () => {
     expect(body).toMatch(/border-inline-start:\s*1px solid var\(--line\);/);
   });
 
+  it('Given 手元の中ほど（.dice-rail-panel） / When 規則を読む / Then 札やログの行の数で脇の高さを押し広げず（contain: size）、下限は 8rem。札の一覧（.dice-pattern-cards）は中だけがスクロールする', () => {
+    const input = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const panel = foundBody(rulesOf(input, '.dice-rail-panel'), '.dice-rail-panel');
+    expect(panel).toMatch(/contain:\s*size;/);
+    expect(panel).toMatch(/min-block-size:\s*8rem;/);
+    const cards = foundBody(rulesOf(input, '.dice-pattern-cards'), '.dice-pattern-cards');
+    expect(cards).toMatch(/overflow-y:\s*auto;/);
+  });
+
   it('Given 積む幅の 40rem 未満 / When 盤の区画を読む / Then 盤を器の左右の余白まで広げる（負の margin-inline）', () => {
     const narrow = mediaBlock(code, '(width < 40rem)');
     expect(narrow).toMatch(/\.dice-stage-area\s*\{[^}]*margin-inline:\s*calc\(/);

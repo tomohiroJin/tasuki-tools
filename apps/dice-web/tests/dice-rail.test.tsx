@@ -140,6 +140,8 @@ describe('式を組む・保存する枠', () => {
     expect(screen.getByRole('status')).toHaveTextContent(PATTERN_SAVED);
     expect(screen.getByRole('button', { name: patternEditLabel('攻撃 2D6') })).toBeInTheDocument();
     expect(localStorage.getItem(DICE_PATTERNS_KEY)).toContain('攻撃');
+    // 保存できたら名前の欄は空に戻る（続けて別の式を保存できる）
+    expect(screen.getByLabelText(PATTERN_NAME_LABEL)).toHaveValue('');
   });
 
   it('Given 式が空 / When 保存する / Then 保存せず、理由を知らせる（aria-disabled のまま押せて理由が出る）', () => {
