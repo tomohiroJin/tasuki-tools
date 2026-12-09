@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -542,7 +542,7 @@
+   min-inline-size: 0;
+   text-align: center;
+   /* 語のまとまりで折る（「朝会の進／行 3」と語の途中で折れない）。収まらない長い語だけ字の途中で折る */
+-  word-break: keep-all;
++  word-break: normal;
+   line-break: strict;
+   overflow-wrap: anywhere;
+ }

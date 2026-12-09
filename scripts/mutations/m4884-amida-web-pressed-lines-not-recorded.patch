@@ -1,0 +1,11 @@
+diff --git a/apps/amida-web/src/screens/AmidaRoom.tsx b/apps/amida-web/src/screens/AmidaRoom.tsx
+--- a/apps/amida-web/src/screens/AmidaRoom.tsx
++++ b/apps/amida-web/src/screens/AmidaRoom.tsx
+@@ -40,7 +40,6 @@
+   const { claim, unclaim } = sync;
+   const claimAndRemember = useCallback(
+     (line: number): void => {
+-      setPressedState((now) => ({ seq, lines: pressedAfterClaim(now.seq === seq ? now.lines : [], line) }));
+       claim(line);
+     },
+     [claim, seq],

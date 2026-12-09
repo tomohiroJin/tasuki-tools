@@ -1,8 +1,8 @@
 diff --git a/apps/amida-web/src/components/AmidaFrame.tsx b/apps/amida-web/src/components/AmidaFrame.tsx
 --- a/apps/amida-web/src/components/AmidaFrame.tsx
 +++ b/apps/amida-web/src/components/AmidaFrame.tsx
-@@ -99,7 +99,7 @@
-           <p className="amida-readout" role="status" id={readoutId}>
+@@ -101,7 +101,7 @@
+           <p className="amida-readout" role="status" id={readoutId} data-tone={readoutTone}>
              {readout}
            </p>
 -          {actionsGhost === undefined ? (

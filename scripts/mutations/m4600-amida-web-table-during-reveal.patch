@@ -1,8 +1,7 @@
 diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
-index 48b52fbba..bfe8fc1f0 100644
 --- a/apps/amida-web/src/components/RevealedPanel.tsx
 +++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -55,7 +55,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
+@@ -58,7 +58,7 @@
    const tabId = (key: View): string => `${ids}-tab-${key}`;
    const result = round.result;
    const rows = resultRows(round);
@@ -10,4 +9,4 @@ index 48b52fbba..bfe8fc1f0 100644
 +  const done = true;
  
    const [view, setView] = useState<View>('ladder');
-   const [selected, setSelected] = useState<number | null>(() => {
+   // 追う 1 本・最初に選んでおく列: 自分で押した列（最後に押したもの）・無ければ自分の最初の列

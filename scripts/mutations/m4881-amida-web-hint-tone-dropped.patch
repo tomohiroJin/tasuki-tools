@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
+--- a/apps/amida-web/src/components/RevealedPanel.tsx
++++ b/apps/amida-web/src/components/RevealedPanel.tsx
+@@ -137,7 +137,7 @@
+       stageRole={done ? 'tabpanel' : undefined}
+       stageLabelledBy={tabId(view)}
+       readout={done && message !== '' ? message : defaultReadout}
+-      readoutTone={hint ? 'hint' : undefined}
++      readoutTone={undefined}
+       actions={<ResultExport rows={rows} seq={round.seq} ready={done} takeaway={takeaway} onStatus={announce} />}
+       actionsGhost={<ResultActionsGhost />}
+     >

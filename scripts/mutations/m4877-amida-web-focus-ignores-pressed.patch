@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/ladder/focus.ts b/apps/amida-web/src/ladder/focus.ts
+--- a/apps/amida-web/src/ladder/focus.ts
++++ b/apps/amida-web/src/ladder/focus.ts
+@@ -13,7 +13,7 @@
+ /** 追う 1 本の列。`pressed` は自分で押した列を、押した順に並べたもの（いまも自分の持ち物の列だけを数える） */
+ export function defaultFocusLine(lines: readonly LineLike[], selfId: string | null, pressed: readonly number[]): number | null {
+   if (selfId === null) return null;
+-  for (let i = pressed.length - 1; i >= 0; i--) {
++  for (let i = pressed.length - 1; i >= 0 && false; i--) {
+     const line = pressed[i]!;
+     if (lines[line]?.owner === selfId) return line;
+   }

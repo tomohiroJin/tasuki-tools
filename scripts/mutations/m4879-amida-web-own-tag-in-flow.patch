@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -589,7 +589,7 @@
+ /* 「自分」の札: 札の角（上の端）に置く小さな字の札。名前と同じ行には詰め込まない（折れない・消えない）。
+    強制カラーでは地が消えるが、字と縁が残る。細い縦書きの列は、札の流れの中（番号の下）に置く */
+ .bd-head-tag {
+-  position: absolute;
++  position: static;
+   inset-block-start: 0;
+   inset-inline-end: 0;
+   padding: 0 var(--space-1);
