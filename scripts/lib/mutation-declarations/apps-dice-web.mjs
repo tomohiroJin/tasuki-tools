@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5270_5349, RESERVED_5291_5349 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5270_5349, RESERVED_5291_5349, RESERVED_5333_5369 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -1801,5 +1801,37 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/dice-patterns-storage.test.ts"],
     note: RESERVED_5291_5349 + " " + "#769 のレビュー（2 回目）。読めない項目が残っているのに、消した直後は説明が消える。",
+  },
+  {
+    id: 5333,
+    label: "useWideRail が、購読の直後の読み直しをやめる（初回の読みと購読の間に届いた幅の変化を落とす）",
+    patch: "m5333-dice-wide-rail-no-reread-after-subscribe.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/use-media-hooks.test.tsx"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（3 回目）。開いた直後に幅が変わると、狭い画面に広い幅の脇のタブだけが残る（E2E が揺れる本当の原因）。",
+  },
+  {
+    id: 5334,
+    label: "useNarrowStage が、購読の直後の読み直しをやめる（初回の読みと購読の間に届いた幅の変化を落とす）",
+    patch: "m5334-dice-narrow-stage-no-reread-after-subscribe.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/use-media-hooks.test.tsx"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（3 回目）。開いた直後に幅が変わると、盤が変わった幅に合わない出し方のまま残る。",
+  },
+  {
+    id: 5335,
+    label: "広い幅のログのタブで、手元の中ほどの行の下限（--dice-log-need）を外す",
+    patch: "m5335-dice-rail-log-tab-floor-missing.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（3 回目）。文字 200% の広い幅で、ログの一覧が 0px になり 1 行も見えない。",
+  },
+  {
+    id: 5336,
+    label: "広い幅のログのタブで、中ほど自身の下限（--dice-log-need）を外す",
+    patch: "m5336-dice-panel-log-tab-floor-missing.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（3 回目）。行の下限だけがあっても、中ほど自身の下限が小さいと書き出しの 2 段目が切れる。",
   },
 ];
