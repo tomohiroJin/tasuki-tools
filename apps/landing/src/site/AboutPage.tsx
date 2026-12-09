@@ -1,7 +1,7 @@
 import { OFF_HAND_TOOLS, TOOLS } from '../tools.js';
 import { tableLayout } from '../table/table-layout.js';
 import { REPO_URL } from './site-links.js';
-import { SitePage, siteHref } from './SitePage.js';
+import { SitePage, sitePath, siteHref } from './SitePage.js';
 import { Glyph, SiteHeroArt, SiteMark, type GlyphName } from './SiteArt.js';
 
 /** こんな場で使われています。札の意匠は、その場で使う道具のもの。 */
@@ -59,7 +59,7 @@ export function AboutPage() {
               <h3>ルームの中身は消えます</h3>
               <p>
                 ルームの中身（名前・票・記録）は、サーバーのデータベースにもファイルにも書かず、ふだんはメモリにだけ置きます。全員が離れてしばらくすると消えます。サーバーのログにも、名前や書いた文字は残しません。
-                詳しくは<a href={siteHref('/privacy/')}>データの扱い</a>に書いています。
+                詳しくは<a href={siteHref(sitePath('privacy'))}>データの扱い</a>に書いています。
               </p>
             </li>
           </ul>
@@ -75,7 +75,7 @@ export function AboutPage() {
               <ul className="site-zone-list">
                 {cards.map((tool) => (
                   <li key={tool.id}>
-                    <a className="site-tool-card" href={siteHref('/guide/', `t-${tool.id}`)}>
+                    <a className="site-tool-card" href={siteHref(sitePath('guide'), `t-${tool.id}`)}>
                       <SiteMark kind={tool.mark} />
                       <span className="site-tool-name">{tool.name}</span>
                       <span className="site-tool-sum">{tool.summary}</span>
@@ -84,7 +84,7 @@ export function AboutPage() {
                 ))}
                 {props.map((tool) => (
                   <li key={tool.id}>
-                    <a className="site-tool-card site-tool-card--loose" href={siteHref('/guide/', `t-${tool.id}`)}>
+                    <a className="site-tool-card site-tool-card--loose" href={siteHref(sitePath('guide'), `t-${tool.id}`)}>
                       <SiteMark kind="dice" />
                       <span className="site-tool-name">{tool.name}</span>
                       <span className="site-tool-sum">{tool.summary}</span>
@@ -133,7 +133,7 @@ export function AboutPage() {
           <p>
             キーボードだけで使え、読み上げでもボタンの名前が分かるように作っています。文字の読みやすさ（文字と後ろの色の明るさ）・押せる大きさ（44px
             以上）・320px の画面ではみ出さないことを、自動の検査で確かめています。足りないところがあれば、
-            <a href={siteHref('/contact/')}>お問い合わせ</a>から知らせてください。
+            <a href={siteHref(sitePath('contact'))}>お問い合わせ</a>から知らせてください。
           </p>
         </section>
       </div>

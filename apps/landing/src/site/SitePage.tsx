@@ -19,6 +19,16 @@ export function siteHref(path: string, hash?: string): string {
   return hash === undefined ? base : `${base}#${hash}`;
 }
 
+/**
+ * 説明のページの経路（末尾に `/`）。`SITE_PAGES` が正本で、経路の文字列を直に書かない（#767）。
+ * `siteHref(sitePath('guide'), 't-poker')` のように、戻る先を付ける `siteHref` の第 1 引数に渡す。
+ */
+export function sitePath(id: SitePageId): string {
+  const page = SITE_PAGES.find((p) => p.id === id);
+  if (!page) throw new Error(`知らないページです: ${id}`);
+  return page.href;
+}
+
 export interface SitePageProps {
   readonly id: SitePageId;
   /** 本文（h2 から始める。h1 は枠が出す）。 */
