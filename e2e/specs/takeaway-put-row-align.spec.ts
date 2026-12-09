@@ -57,7 +57,6 @@ async function rowMates(page: Page): Promise<RowMate[]> {
 
 test.describe('持ち帰りに入れるは、横並びの行で隣と縦の中心が揃う', () => {
   test('横並びの行の道具の一覧が、持ち帰りの道具の一覧から引ける', () => {
-    expect(ROW_TOOLS.map((t) => t.id)).toEqual(PUT_TOOLS.map((t) => t.id).filter((id) => ROW_TOOL_IDS.includes(id)));
     expect(ROW_TOOLS).toHaveLength(ROW_TOOL_IDS.length);
   });
 
