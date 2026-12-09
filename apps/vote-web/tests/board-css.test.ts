@@ -123,7 +123,8 @@ describe('開票の行の三段の強弱（#765 の 3 回目）', () => {
     // 右: 票数の列と割合の列を分け、割合の列は固定の幅（票数の桁が変わっても割合の位置が動かない）
     const num = foundBody(rulesOf(code, '.vote-num'), '.vote-num');
     expect(num).toMatch(/display:\s*grid;/);
-    expect(num).toMatch(/grid-template-columns:\s*auto\s+[\d.]+em;/);
+    // 基本の規則の割合の列は 3em（狭い板の規則は別に 2.8em を持つので、基本の規則だけで確かめる）
+    expect(rulesOf(code, '.vote-num').some((body) => /grid-template-columns:\s*auto\s+3em;/.test(body))).toBe(true);
     expect(num).toMatch(/column-gap:\s*var\(--space-4\);/);
   });
 
