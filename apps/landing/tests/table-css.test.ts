@@ -127,12 +127,17 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(rules(mediaBlocks(tableCss, '@media (width < 40rem)')).filter((r) => r.selector === '.presence-chip small')).toEqual([]);
     const card = rules(mediaBlocks(indexCss, '@media (width < 40rem)'));
     expect(only(card, '.tool-card')).toMatch(/--chip-size:\s*1\.75rem\s*;/);
+    // 札の右の空けは 3 桁のチップの幅まで（人数に依らずいつも空ける。札の高さが在席で動かない）
+    expect(only(card, '.tool-card')).toMatch(/--chip-extra:\s*1\.25rem\s*;/);
+    expect(only(card, '.tool-card, .hand li .tool-card')).toMatch(/padding-inline:\s*var\(--space-4\)\s+calc\(var\(--chip-size\)\s*\+\s*var\(--chip-extra\)\s*\+\s*var\(--space-2\)\)/);
   });
 
   it('Given 40rem 未満の小道具（ダイス） / When 規則を読む / Then チップは札と同じ 1.75rem で、規則は `.hub-prop` の本体より後ろにある（前だと 2.5rem に負けて、ダイスのチップだけ大きい）', () => {
     const narrow = rules(mediaBlocks(indexCss, '@media (width < 40rem)'));
     expect(only(narrow, '.hub-prop')).toMatch(/--chip-size:\s*1\.75rem\s*;/);
-    expect(only(narrow, '.hub-prop')).toMatch(/padding-inline-end:\s*calc\(var\(--chip-size\)\s*\+\s*var\(--space-2\)\)\s*;/);
+    // 右の空けは、チップの丸（--chip-size）と 3 桁ぶんの広がり（--chip-extra）と余白（#766 の 3 回目のレビュー: 12 人のチップが文字 200% の 320 で名前に重なった）
+    expect(only(narrow, '.hub-prop')).toMatch(/--chip-extra:\s*1\.25rem\s*;/);
+    expect(only(narrow, '.hub-prop')).toMatch(/padding-inline-end:\s*calc\(var\(--chip-size\)\s*\+\s*var\(--chip-extra\)\s*\+\s*var\(--space-2\)\)\s*;/);
     // 同じ詳細度の規則は後ろが勝つ。本体（--chip-size: 2.5rem）より後ろの 40rem 未満の規則が、小道具を詰める
     const css = stripComments(indexCss);
     const body = css.indexOf('.hub-prop {');

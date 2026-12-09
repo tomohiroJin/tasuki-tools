@@ -207,10 +207,12 @@
 @media (width < 40rem) {
   .tool-card {
     --chip-size: 1.75rem;
+    /* 2 桁・3 桁のチップは幅が広がる（右の端から内へ）。札の字に重ならないよう、3 桁ぶんの幅を、人数に依らずいつも空けておく（札の高さを人数で変えない・#766 の 3 回目のレビュー） */
+    --chip-extra: 1.25rem;
   }
   .tool-card,
   .hand li .tool-card {
-    padding-inline: var(--space-4) calc(var(--chip-size) + var(--space-2));
+    padding-inline: var(--space-4) calc(var(--chip-size) + var(--chip-extra) + var(--space-2));
   }
 }
 
@@ -634,7 +636,32 @@
 @media (width < 40rem) {
   .hub-prop {
     --chip-size: 1.75rem;
-    padding-inline-end: calc(var(--chip-size) + var(--space-2));
+    /* 札と同じく、2 桁・3 桁のチップの幅をいつも空けておく（`.tool-card` の `--chip-extra`） */
+    --chip-extra: 1.25rem;
+    padding-inline-end: calc(var(--chip-size) + var(--chip-extra) + var(--space-2));
+  }
+}
+
+/*
+  区画の幅が 16rem に満たない（文字 200% の 320〜640px）と、絵・字・右に空けたチップの場所を横に並べると、字の列が潰れる
+  （320px の文字 200% で字が 1 字幅になり縦に並んだ。#766 の 3 回目のレビュー）。絵を上の行・字を下の行へ回して、字に全幅を渡す。
+  チップは右上の角のまま（上の行は絵だけなので、重ならない）。右の空けは、字が下の行に降りたので要らない。
+  16rem は、横に並べたときに字の列が 7rem 以上残る最小の幅（左 1rem・絵 3.5rem・間 0.75rem・右の空け 3.5rem を引いた残り）。
+  **`.hub-prop` の 40rem 未満の規則より後ろに置く**（同じ詳細度なので、前に置くと右の空けに負ける）。
+*/
+@container table-zone (width < 16rem) {
+  .hub-prop {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    row-gap: var(--space-2);
+    padding-inline-end: var(--space-4);
+  }
+  .hub-prop-text {
+    flex: 1 1 100%;
+  }
+  .hub-prop .presence-chip {
+    inset-block-start: var(--space-2);
+    translate: none;
   }
 }
 

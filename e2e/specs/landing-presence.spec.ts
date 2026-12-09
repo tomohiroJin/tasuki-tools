@@ -103,6 +103,77 @@ test.describe('在席のチップ（#766）', () => {
     expectReadable(await scanContrast(page, 10), 8, []);
   });
 
+  test('Given 在席が 0・3・12・120 人 / When 幅 320・390 を文字 100%・200% で測る / Then チップは札の字と重ならず・札の箱からはみ出さず、札の高さは人数で変わらない（#766 の 3 回目のレビュー）', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await createHubRoom(page, 'chip-e');
+    await page.mouse.move(0, 0);
+    interface Overlap {
+      readonly overlaps: string[];
+      readonly outside: string[];
+      readonly heights: number[];
+      readonly chips: number;
+    }
+    const measure = async (count: number): Promise<Overlap> =>
+      page.evaluate((n) => {
+        for (const old of document.querySelectorAll('.presence-chip')) old.remove();
+        if (n > 0) {
+          for (const el of document.querySelectorAll('.tool-card, .hub-prop')) {
+            const chip = document.createElement('span');
+            chip.className = 'presence-chip';
+            chip.setAttribute('aria-hidden', 'true');
+            const num = document.createElement('b');
+            num.textContent = String(n);
+            const unit = document.createElement('small');
+            unit.textContent = '人';
+            chip.append(num, unit);
+            el.append(chip);
+          }
+        }
+        const overlaps: string[] = [];
+        const outside: string[] = [];
+        const heights: number[] = [];
+        const range = document.createRange();
+        for (const card of document.querySelectorAll<HTMLElement>('.tool-card, .hub-prop')) {
+          const box = card.getBoundingClientRect();
+          heights.push(Math.round(box.height * 10) / 10);
+          const chip = card.querySelector('.presence-chip');
+          if (chip === null) continue;
+          const c = chip.getBoundingClientRect();
+          const name = card.textContent?.slice(0, 8) ?? '';
+          if (c.right > box.right + 0.5 || c.left < box.left - 0.5 || c.top < box.top - 0.5 || c.bottom > box.bottom + 0.5) outside.push(`${name}: チップが札の箱の外`);
+          for (const textEl of card.querySelectorAll('.tool-name, .tool-summary, .hub-prop-name, .hub-prop-summary')) {
+            range.selectNodeContents(textEl);
+            for (const r of range.getClientRects()) {
+              if (r.width === 0) continue;
+              const w = Math.min(r.right, c.right) - Math.max(r.left, c.left);
+              const h = Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top);
+              if (w > 0.5 && h > 0.5) overlaps.push(`${name}: ${textEl.className} と ${String(Math.round(w))}×${String(Math.round(h))}px 重なる`);
+            }
+          }
+        }
+        return { overlaps, outside, heights, chips: document.querySelectorAll('.presence-chip').length };
+      }, count);
+
+    for (const text200 of [false, true]) {
+      await page.evaluate((big) => { document.documentElement.style.fontSize = big ? '200%' : ''; }, text200);
+      for (const width of [320, 390] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await settle(page);
+        const base = await measure(0);
+        expect(base.chips).toBe(0);
+        for (const count of [3, 12, 120]) {
+          const m = await measure(count);
+          const at = `幅 ${String(width)}・文字 ${text200 ? '200' : '100'}%・${String(count)} 人`;
+          expect(m.chips, `${at}: チップが全部の札・小道具に付く`).toBe(10);
+          expect(m.overlaps, `${at}: チップと札の字の重なり`).toEqual([]);
+          expect(m.outside, `${at}: チップが札の箱の中`).toEqual([]);
+          m.heights.forEach((h, i) => expect(Math.abs(h - base.heights[i]!), `${at}: ${String(i)} 枚目の札の高さ（0 人との差）`).toBeLessThanOrEqual(1));
+        }
+      }
+    }
+  });
+
   test('Given 強制カラー / When チップを見る / Then 実線の輪郭と破線の刻みが残る（色だけに頼らない）', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await createHubRoom(page, 'chip-d');
