@@ -68,7 +68,7 @@ describe('保存したパターンの端末の保存', () => {
  * @requirements #769 レビュー 1 回目 4（別のタブで保存しても、先に保存したパターンは消えない。上限 20 件は書いた結果の件数で守る）
  */
 describe('保存したパターンの変更を端末の最新へ当てる', () => {
-  const spec = { terms: [{ count: 1, sides: 8, color: 'auto' as const }], modifier: 0 };
+  const spec: Pattern['spec'] = { terms: [{ count: 1, sides: 8, color: 'auto' }], modifier: 0 };
   const stored = (): Pattern[] => (JSON.parse(localStorage.getItem(DICE_PATTERNS_KEY) ?? '{"items":[]}') as { items: Pattern[] }).items;
 
   it('Given 2 つのタブが同じ一覧から始まる / When 両方が保存 / Then 両方の保存が端末に残り、後の側の画面にも先の保存が映る', () => {
@@ -93,6 +93,15 @@ describe('保存したパターンの変更を端末の最新へ当てる', () =
     const gone = changePatterns({ kind: 'update', id: 'a', name: 'x', spec });
     expect(gone.status).toBe('missing');
     expect(gone.status === 'missing' ? gone.items.map((p) => p.id) : []).toEqual(['b']);
+  });
+
+  it('Given 他のタブが先に消した札 / When 消す / Then missing（何も書かず、端末の最新の一覧を返す）', () => {
+    expect(savePatterns([attack])).toBe(true);
+    const before = localStorage.getItem(DICE_PATTERNS_KEY);
+    const gone = changePatterns({ kind: 'remove', id: 'nothing' });
+    expect(gone.status).toBe('missing');
+    expect(gone.status === 'missing' ? gone.items.map((p) => p.id) : []).toEqual(['a']);
+    expect(localStorage.getItem(DICE_PATTERNS_KEY)).toBe(before);
   });
 
   it('Given 鍵が無い / When 初めて足す / Then 初めの札 6 つの後ろへ足して書く', () => {
@@ -122,5 +131,40 @@ describe('保存したパターンの変更を端末の最新へ当てる', () =
     expect(savePatterns([attack])).toBe(true);
     expect(changePatterns({ kind: 'add', id: 'n', name: '', spec: { terms: [], modifier: 0 } }).status).toBe('invalid');
     expect(stored()).toHaveLength(1);
+  });
+});
+
+/**
+ * @requirements #769 レビュー 1 回目（読むときにも上限 20 件を守る。21 件目以降は画面に出さず、黙って捨てずに端末へ残す）
+ */
+describe('上限（20 件）を超えた保存値', () => {
+  const many = (n: number): Pattern[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `札${i}`, spec: { terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 } }));
+  const put = (items: unknown[]): void => localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: DICE_PATTERNS_VERSION, items }));
+  const stored = (): { id: string }[] => (JSON.parse(localStorage.getItem(DICE_PATTERNS_KEY) ?? '{"items":[]}') as { items: { id: string }[] }).items;
+
+  it('Given 21 件の保存値 / When 読む / Then 画面には先頭の 20 件だけを返す', () => {
+    put(many(21));
+    expect(loadPatterns().map((p) => p.id)).toEqual(many(20).map((p) => p.id));
+  });
+
+  it('Given 21 件の保存値 / When 1 件を消す / Then 21 件目は消さずに端末へ残り、画面は 20 件のまま', () => {
+    put(many(21));
+    const result = changePatterns({ kind: 'remove', id: 'p0' });
+    expect(result.status).toBe('written');
+    expect(stored().map((p) => p.id)).toContain('p20');
+    expect(stored()).toHaveLength(20);
+  });
+
+  it('Given 21 件の保存値 / When 足す / Then full（端末は変えない）', () => {
+    put(many(21));
+    const before = localStorage.getItem(DICE_PATTERNS_KEY);
+    expect(changePatterns({ kind: 'add', id: 'new', name: 'n', spec: many(1)[0]!.spec }).status).toBe('full');
+    expect(localStorage.getItem(DICE_PATTERNS_KEY)).toBe(before);
+  });
+
+  it('Given 有効 20 件＋合わない 1 件 / When 足す / Then full（合わない項目も数える）', () => {
+    put([...many(20), { broken: true }]);
+    expect(changePatterns({ kind: 'add', id: 'new', name: 'n', spec: many(1)[0]!.spec }).status).toBe('full');
   });
 });
