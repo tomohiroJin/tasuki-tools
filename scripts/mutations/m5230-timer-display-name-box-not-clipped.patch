@@ -1,10 +1,10 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -393,7 +393,7 @@
+@@ -411,7 +411,7 @@
    min-height: 0;
-   display: flex;
-   align-items: center;
+   max-height: var(--hn);
+   padding-block-start: 0.25em;
 -  overflow: hidden;
 +  overflow: visible;
  }
