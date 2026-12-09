@@ -18,7 +18,6 @@ import {
   drawnDifferenceText,
   traceReadoutText,
   ladderLabel,
-  DESTINATIONS_LIST_LABEL,
   SWAP_HINT,
   SWAP_HINT_MORE,
   swapButtonLabel,
@@ -270,12 +269,9 @@ describe('結果の道をたどる', () => {
     expect(screen.getByRole('tab', { name: VIEW_LADDER })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('Given 演出の途中 / When 見る / Then 下の行き先は、たどる前に明かされている（利用者の決め: 全員が選び終えたら行き先を明かして道をたどる）。押せる札ではなく、切り替えは無い（演出の後に出る）', () => {
+  it('Given 演出の途中 / When 見る / Then 下の行き先は伏せた札のまま・切り替えは無い（演出の後に出る）', () => {
     renderRoom(revealedRound());
-    expect(screen.queryByRole('img', { name: HIDDEN_FOOT_LABEL })).not.toBeInTheDocument();
-    const feet = within(screen.getByRole('list', { name: DESTINATIONS_LIST_LABEL })).getAllByRole('listitem');
-    expect(feet.map((item) => item.textContent)).toEqual(['朝会', 'レビュー', 'お休み']);
-    expect(within(screen.getByRole('list', { name: DESTINATIONS_LIST_LABEL })).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: HIDDEN_FOOT_LABEL })).toHaveLength(3);
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 

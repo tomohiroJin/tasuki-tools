@@ -145,7 +145,7 @@ function expectSameFrame(into: Map<string, Sizes[]>): void {
 }
 
 /**
- * たどる局面: 行き先は先に明かされ（「？」でない・押せる札でもない）、追う 1 本は太く明るく・ほかは細く抑えられる（太さでも差がつく）。
+ * たどる局面: 行き先は伏せた札（「？」。押せる札でもない）のまま、追う 1 本は太く明るく・ほかは細く抑えられる（太さでも差がつく）。
  * 無効の持ち出し・やり直すは、字を暗くする filter を使わず、象牙の控えめの字（部品の既定は 4.5:1 を割る）。
  */
 async function expectTracingTone(page: Page, where: string): Promise<void> {
@@ -169,7 +169,7 @@ async function expectTracingTone(page: Page, where: string): Promise<void> {
   expect(facts.dim, `${where}: ほかの道は抑える`).toBeGreaterThan(0);
   expect(facts.mineWidth, `${where}: 追う道は抑えた道より太い（色だけに頼らない）`).toBeGreaterThanOrEqual(facts.dimWidth + 2);
   expect(facts.dimOpacity, `${where}: 抑えた道は薄い`).toBeLessThan(1);
-  expect(facts.feet.filter((text) => text === '？' || text === ''), `${where}: たどる前に行き先が明かされている（「？」のままではない）`).toEqual([]);
+  expect(facts.feet.filter((text) => text !== '？'), `${where}: たどる間は行き先を伏せた札（「？」）のまま（試作どおり。明かすのは結果の段）`).toEqual([]);
   expect(facts.feet.length, `${where}: 行き先の札がある`).toBeGreaterThan(0);
   expect(facts.footButtons, `${where}: たどる間の行き先は押せる札ではない`).toBe(0);
   const [ivoryDim] = await resolveColors(page, ['--ivory-dim']);

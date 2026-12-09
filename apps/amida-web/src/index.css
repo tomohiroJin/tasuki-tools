@@ -431,20 +431,6 @@
     offset-distance: 100%;
   }
 }
-/* 行き先は、たどる前に明かす（開いた瞬間に札がめくれる）。動きを減らす設定では動かさない */
-.bd[data-state='tracing'] .bd-foot {
-  animation: amida-flip 0.5s ease-out both;
-}
-@keyframes amida-flip {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .bd-trace--moving,
   .bd-trace--halo-moving {
@@ -452,9 +438,6 @@
   }
   .bd-bead {
     display: none;
-  }
-  .bd[data-state='tracing'] .bd-foot {
-    animation: none;
   }
 }
 /* 選んだ道: 暗い縁（下敷き）＋明るい芯。光のにじみは使わない（真鍮細工の締まり） */

@@ -153,7 +153,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
           onPress={() => undefined}
           animate={!reducedMotion && !done}
           initialElapsedMs={clock.initialElapsedMs}
-          bottoms={bottoms}
+          bottoms={done ? bottoms : null}
         />
       )}
     </AmidaFrame>

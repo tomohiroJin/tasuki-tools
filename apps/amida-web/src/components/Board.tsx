@@ -126,8 +126,8 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   const measuredWidth = measured.width;
   const nameOf = (id: string | null): string => (id === null ? FREE_LINE : (round.members.find((member) => member.id === id)?.name ?? ''));
   const revealed = mode === 'result';
-  // 行き先は、開いた（たどる・結果）ときに明かす。たどる間は押せない札（演出の前に役割名が読める）・結果は押せる札
-  const showFeet = mode !== 'picking' && bottoms !== null;
+  // 行き先は、結果の段で明かす（選ぶ・たどる間は伏せた札。試作 A のとおり）
+  const showFeet = revealed && bottoms !== null;
   // 縦書きにする札の長さ（最長の名前・行き先）。細い列の札を、字が欠けない高さにする
   const headLength = Math.max(0, ...round.lines.map((line) => verticalLength(nameOf(line.owner))));
   const footLength = showFeet ? Math.max(1, ...bottoms.map((text) => verticalLength(text ?? NO_DUTY_LABEL))) : verticalLength(HIDDEN_DESTINATION);
@@ -279,23 +279,6 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
             }
             const destination = bottoms[position] ?? null;
             const text = destination ?? NO_DUTY_LABEL;
-            if (!revealed) {
-              // たどる間: 押せない札（行き先を先に明かす。押して道を選ぶのは結果から）
-              return (
-                <li key={position} className="bd-foot-item" style={style}>
-                  <span className={`bd-foot${destination === null ? ' is-rest' : ''}`}>
-                    {layout.footFolded && (
-                      <span className="bd-foot-mark" aria-hidden="true">
-                        ◇
-                      </span>
-                    )}
-                    <span className="bd-foot-name">
-                      <DestinationText text={text} />
-                    </span>
-                  </span>
-                </li>
-              );
-            }
             const picked = position === selectedEnd;
             const lineHere = traces.findIndex((t) => t.end === position);
             return (

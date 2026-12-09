@@ -304,14 +304,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4850_4949 + " " + "#764 のレビュー 2 回目。字 200%・幅 320 で選ぶ段の知らせが結果の段より高く、盤の高さが動く。",
   },
   {
-    id: 4869,
-    label: "たどる間は行き先を「？」の伏せた札のままにする（結果になって初めて明かす）",
-    patch: "m4869-amida-web-tracing-feet-hidden.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/revealed.test.tsx"],
-    note: RESERVED_4850_4949 + " " + "#764 のレビュー 3 回目。全員が選び終えたら行き先を明かして道をたどる（利用者の決め）のに、たどる間も行き先が読めない。",
-  },
-  {
     id: 4870,
     label: "たどる局面で、追う 1 本以外の道も抑えず同じ明るさ・太さで描く",
     patch: "m4870-amida-web-tracing-no-dim.patch",
