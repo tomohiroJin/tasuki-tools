@@ -1548,4 +1548,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/hub-takeaway.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。行き来のたびに履歴が増え、戻るボタンが持ち帰りと選択画面を行き来する。",
   },
+  {
+    id: 5070,
+    label: "持ち帰りの受け皿が、細い区画でも 1 列に積まない",
+    patch: "m5070-tray-never-stacks.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 2 回目のレビュー。文字 200% の狭い幅で「持ち帰り」が 1 字ずつ折れ、受け皿が 1056px に伸びる。",
+  },
+  {
+    id: 5071,
+    label: "札の下の並びが、64rem 以上で常に 2 列（列の最小の幅を持たない）",
+    patch: "m5071-hub-room-always-two-columns.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 2 回目のレビュー。文字 200% の 1280px で招待の URL が切れる。",
+  },
+  {
+    id: 5072,
+    label: "持ち帰りの件数の札が、数と「件」を縦に置く（grid）",
+    patch: "m5072-tray-count-grid.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 2 回目のレビュー。件数の札が縦に伸び、数と「件」が離れる。",
+  },
 ];

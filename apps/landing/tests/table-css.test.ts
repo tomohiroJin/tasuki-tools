@@ -118,10 +118,13 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(card).toMatch(/position:\s*relative\s*;/);
   });
 
-  it('Given 40rem 未満 / When 規則を読む / Then チップは 1.75rem の数だけの角のしるしになり、札の右の空けも同じ変数で詰まる', () => {
+  it('Given 40rem 未満 / When 規則を読む / Then チップは高さ 1.75rem の角の丸い札で「3 人」と読め（「人」を隠さない）、札の右の空けも同じ変数で詰まる', () => {
     const narrow = rules(mediaBlocks(tableCss, '@media (width < 40rem)'));
     expect(only(narrow, '.presence-chip')).toMatch(/inset-block-start:\s*var\(--space-2\)\s*;/);
-    expect(only(narrow, '.presence-chip small')).toMatch(/display:\s*none\s*;/);
+    // 幅は中身に合わせる（高さは `--chip-size` のまま）。「人」を display: none にすると数だけに見える（#766 の 2 回目のレビュー）
+    expect(only(narrow, '.presence-chip')).toMatch(/inline-size:\s*auto\s*;/);
+    expect(only(narrow, '.presence-chip')).toMatch(/min-inline-size:\s*var\(--chip-size\)\s*;/);
+    expect(rules(mediaBlocks(tableCss, '@media (width < 40rem)')).filter((r) => r.selector === '.presence-chip small')).toEqual([]);
     const card = rules(mediaBlocks(indexCss, '@media (width < 40rem)'));
     expect(only(card, '.tool-card')).toMatch(/--chip-size:\s*1\.75rem\s*;/);
   });
@@ -156,6 +159,28 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(count).toMatch(/background:\s*var\(--gold\)\s*;/);
     expect(count).toMatch(/color:\s*var\(--on-gold\)\s*;/);
     expect(only(list, '.tray:focus-visible')).toMatch(/box-shadow:[\s\S]*var\(--gold\)/);
+  });
+
+  it('Given 64rem 以上の札の下の並び / When 規則を読む / Then 列の最小の幅を rem で持つ（文字を大きくして足りなければ 1 列。2 列に固定しない）', () => {
+    const wide = rules(mediaBlocks(indexCss, '@media (width >= 64rem)'));
+    expect(only(wide, '.hub-room')).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*24rem\),\s*1fr\)\)\s*;/);
+  });
+
+  it('Given 件数の札 / When 規則を読む / Then 数と「件」は 1 行（flex）で、札は中身の高さのまま上下中央に座る（縦に伸びて数と「件」が離れない）', () => {
+    const count = only(rules(outsideMedia(tableCss)), '.tray-count');
+    expect(count).toMatch(/display:\s*flex\s*;/);
+    expect(count).toMatch(/align-items:\s*baseline\s*;/);
+    expect(count).toMatch(/align-self:\s*center\s*;/);
+    expect(count).not.toMatch(/display:\s*grid|row-gap|place-items/);
+  });
+
+  it('Given 細い区画（文字を大きくした狭い幅） / When 区画の幅の規則を読む / Then 受け皿は 1 列に積み、開くも左から始まる（名前が 1 字ずつ折れない）', () => {
+    const narrow = rules(mediaBlocks(tableCss, '@container table-zone (width < 14rem)'));
+    expect(only(narrow, '.tray')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;/);
+    expect(only(narrow, '.tray-open')).toMatch(/justify-self:\s*start\s*;/);
+    // 64rem 未満の 3 列の規則（開くを下の行へ回す）より後ろに置く（同じ詳細度は後ろが勝つ）
+    const css = stripComments(tableCss);
+    expect(css.indexOf('@container table-zone (width < 14rem)')).toBeGreaterThan(css.indexOf('@media (width < 64rem)'));
   });
 
   it('Given 卓の部品の規則 / When 色と余白を読む / Then 生の色も生の余白も無く、トークンだけ', () => {

@@ -1,7 +1,7 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -215,7 +215,7 @@
-           </a>
+@@ -248,7 +248,7 @@
+           </span>
          )}
        </p>
 -      <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">

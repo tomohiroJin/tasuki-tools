@@ -64,6 +64,11 @@
   color: var(--coal-soft);
 }
 
+/* 帯の地は、暗い卓の上では一段沈んだ敷き（`--felt-sink`）。象牙の札の上では敷かない（半透明の黒 22% を重ねると、添え書きの字が 3.38:1 で AA を割る） */
+.topic-reader-takeaway {
+  --put-band-ground: transparent;
+}
+
 .topic-reader-takeaway {
   display: flex;
   flex-wrap: wrap;

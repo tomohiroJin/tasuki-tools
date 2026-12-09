@@ -11,7 +11,7 @@ import { cleanup, render } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CompletionRecord } from '@tasuki/timer-core';
-import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-rules';
+import { foundBody, readFromCwd as read, rulesMatching, rulesOf } from '@tasuki/test-css/css-rules';
 import { RecordMarkdownCopy } from '../../src/ui/components/RecordMarkdownCopy.js';
 
 afterEach(cleanup);
@@ -38,7 +38,8 @@ describe('記録の Markdown コピーの置き場の、持ち帰りに入れる
     expect(band.style.textAlign).toBe('start');
     // ボタンは字の幅のまま。横いっぱいに伸ばす指定（幅・伸びる・自分の寄せ）を自分で持たない
     expect(button.style.width).toBe('');
-    expect(button.style.flexGrow).toBe('');
+    // 部品はボタンに `flex: none` を言い切る（伸びない）。`flex-grow` は 0 か空のどちらかで、1 以上は横いっぱいに伸ばす
+    expect(['', '0']).toContain(button.style.flexGrow);
     expect(button.style.justifySelf).toBe('');
   });
 
@@ -49,5 +50,14 @@ describe('記録の Markdown コピーの置き場の、持ち帰りに入れる
     expect(body).toMatch(/text-align:\s*center;/);
     expect(css).not.toMatch(/\+\s*button/);
     expect(css).not.toMatch(/justify-self:\s*start/);
+  });
+
+  it('Given 置き場の CSS / When 置き場の中の帯・ボタンを指す規則を探す / Then 無い。置き場自身も幅・寄せを言い切らない（ボタンが横いっぱいに伸びない）', () => {
+    const css = read('src/styles/record-markdown-copy.css');
+    // 置き場（`.record-markdown-copy`）の子孫・子・隣・要素名（button・div・*）を指す規則は、帯の中のボタンを伸ばせる
+    const inside = rulesMatching(css, /^\.record-markdown-copy(?![-\w]).*[\s>+~]|^\.record-markdown-copy(?![-\w]).*(button|div|\*|\[)/);
+    expect(inside).toEqual([]);
+    const body = foundBody(rulesOf(css, '.record-markdown-copy'), '.record-markdown-copy');
+    expect(body).not.toMatch(/(?:inline-size|width|justify-items|justify-content|grid-template)\s*:/);
   });
 });

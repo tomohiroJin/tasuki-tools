@@ -1,7 +1,7 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -196,7 +196,7 @@
-         </svg>
+@@ -226,7 +226,7 @@
+         </span>
          <span style={stackStyle}>
            {STATUSES.map((s) => (
 -            <span key={s} style={cellStyle(s === shown)} aria-hidden={s === shown ? undefined : true}>

@@ -1,11 +1,11 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -102,7 +102,7 @@
-   borderRadius: 'var(--radius-lg)',
+@@ -111,7 +111,7 @@
+   background: 'var(--put-band-ground, var(--felt-sink))',
  };
  /** ボタンは縮めない（狭い置き場でも字を折らず、どの道具でも同じ大きさで出る・#763）。帯の幅が足りなければ、帯のほうが行を替えて収める。 */
 -const buttonStyle: CSSProperties = { flex: 'none', maxInlineSize: '100%' };
 +const buttonStyle: CSSProperties = { maxInlineSize: '100%' };
- /** ボタンの束の絵（飾り）。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間だけ足す）。 */
- const markStyle: CSSProperties = {
-   inlineSize: '1.5rem',
+ /**
+  * ボタンの束の絵（飾り）を包む箱。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間は絵の右の余白で足す）。
+  * **狭いときは字より先に縮んで消える**（`flex-shrink` を字の 1000 倍・最小は 0・はみ出しは切る）。置き場が細い（文字 200% の 320〜390px）と、

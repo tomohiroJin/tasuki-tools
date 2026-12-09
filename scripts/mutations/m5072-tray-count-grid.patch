@@ -1,0 +1,11 @@
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -284,7 +284,7 @@
+ /* 件数の札。数と「件」は 1 行に並べ（基線をそろえる）、札は中身の高さにして受け皿の中で上下中央に座る（縦に伸びて数と「件」が離れない・#766 の 2 回目のレビュー）。
+    2 桁でも同じ形（幅だけが中身に合わせて伸びる） */
+ .tray-count {
+-  display: flex;
++  display: grid;
+   align-items: baseline;
+   justify-content: center;
+   align-self: center;

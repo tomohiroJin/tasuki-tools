@@ -1,0 +1,10 @@
+--- a/apps/timer-web/src/styles/record-markdown-copy.css
++++ b/apps/timer-web/src/styles/record-markdown-copy.css
+@@ -15,3 +15,7 @@
+   margin-top: var(--space-1);
+   text-align: start;
+ }
++
++.record-markdown-copy button {
++  inline-size: 100%;
++}
