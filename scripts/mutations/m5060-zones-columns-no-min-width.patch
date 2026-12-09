@@ -1,0 +1,11 @@
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -211,7 +211,7 @@
+ */
+ @media (width >= 64rem) {
+   .table-zones {
+-    columns: 2 24rem;
++    columns: 2;
+   }
+   .table-zone {
+     padding: var(--space-3);

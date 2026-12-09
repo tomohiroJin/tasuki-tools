@@ -114,6 +114,12 @@ describe('持ち帰りのページ', () => {
     expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件');
   });
 
+  it('Given 2 節 / When ボタンを見る / Then 「まとめてコピー」は主のボタン（金・この画面でいちばん押してほしい）、保存は副（#766 の 1 回目のレビュー）', () => {
+    show();
+    expect(copyButton().className).toBe('ui-button');
+    expect(saveButton().className).toBe('ui-button ui-button--secondary');
+  });
+
   it('Given 空の箱 / When 描く / Then 空の文を出し、コピーと保存を押せない（TK-20）', () => {
     show({ sections: [] });
 

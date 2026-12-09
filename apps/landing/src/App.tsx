@@ -10,6 +10,12 @@ import { Resuming } from './screens/Resuming.js';
 import { RoomGone } from './screens/RoomGone.js';
 import { TakeawayPage } from './screens/TakeawayPage.js';
 
+/** 入口が `pushState` で履歴へ積んだ項目の印（`history.state` の鍵）。 */
+const TAKEAWAY_PUSHED = 'tasukiTakeawayPushed';
+function isPushedTakeaway(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && (state as Record<string, unknown>)[TAKEAWAY_PUSHED] === true;
+}
+
 /**
  * Tasuki の玄関（#95 S5a でハブになった）。
  *
@@ -55,12 +61,19 @@ export function App() {
   const code = hub.code;
   const openTakeaway = useCallback((): void => {
     if (code === null) return;
-    window.history.pushState(null, '', takeawayPathFor(code));
+    // 積んだ印を履歴の項目に持たせる（読み込み直しでも残る）。戻るリンクが「積んだ 1 つを戻る」か「積んでいないので置き換える」かを決める
+    window.history.pushState({ [TAKEAWAY_PUSHED]: true }, '', takeawayPathFor(code));
     setTakeawayView(true);
   }, [code]);
   const closeTakeaway = useCallback((): void => {
     if (code === null) return;
-    window.history.pushState(null, '', choicePathFor(code));
+    if (isPushedTakeaway(window.history.state)) {
+      // 入口で積んだ 1 つを戻る（履歴を増やさない）。画面は `popstate`（上）が URL に合わせて替える
+      window.history.back();
+      return;
+    }
+    // 直接開いた・読み込み直したページ（積んだ項目が無い）は、置き換える（戻るで持ち帰りへ戻る行き来を作らない）
+    window.history.replaceState(null, '', choicePathFor(code));
     setTakeawayView(false);
   }, [code]);
   // 持ち帰った節の印。玄関と持ち帰りのページを行き来しても数えが消えないよう、ここで持つ（端末には残さない）
