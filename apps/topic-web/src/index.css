@@ -59,6 +59,11 @@
   border-bottom: 1px solid var(--card-inline);
 }
 
+/* 札（象牙）の上の帯の添え書きは、暗い地用の `.ui-note` の色では読めない。札の字の色に揃える（上の `.topic-reader-panel .ui-note` は、タブの行の帯には届かない） */
+.topic-reader-takeaway .ui-note {
+  color: var(--coal-soft);
+}
+
 .topic-reader-takeaway {
   display: flex;
   flex-wrap: wrap;

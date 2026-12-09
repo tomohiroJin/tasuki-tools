@@ -886,4 +886,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766。読み上げで、押す前に何が起きるかが伝わらない。",
   },
+  {
+    id: 5057,
+    label: "入れた後も、添え書きを隠さない（リンクと重なる）",
+    patch: "m5057-takeaway-note-stays-visible-after-stored.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。添え書きとリンクが同じセルで重なって読めない。",
+  },
+  {
+    id: 5058,
+    label: "帯の縁を真鍮の破線でなく現在の字の色にする",
+    patch: "m5058-takeaway-band-border-current-color.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。暗い卓の上で白い破線になり、試作より強く見える。",
+  },
+  {
+    id: 5066,
+    label: "帯の字の左揃えを言い切らない",
+    patch: "m5066-takeaway-band-inherits-center.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。timer の置き場の中央揃えを受けて添え書きだけ中央に寄る。",
+  },
 ];

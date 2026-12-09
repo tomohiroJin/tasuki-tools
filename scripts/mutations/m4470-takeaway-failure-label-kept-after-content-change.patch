@@ -1,7 +1,6 @@
-diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -112,7 +112,7 @@
+@@ -159,7 +159,7 @@
    }, [key, status]);
  
    const failure = status === 'too-large' || status === 'full' || status === 'too-soon' || status === 'failed';
@@ -9,4 +8,4 @@ diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-ki
 +  const settled = settledKey === key;
    const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;
    const detail = settled ? '' : detailText(status);
- 
+   /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */

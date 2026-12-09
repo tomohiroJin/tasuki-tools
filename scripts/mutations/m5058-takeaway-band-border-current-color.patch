@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -97,7 +97,7 @@
+   minWidth: 0,
+   padding: 'var(--space-3)',
+   textAlign: 'start',
+-  border: '1px dashed var(--gold-deep)',
++  border: '1px dashed currentColor',
+   borderRadius: 'var(--radius-lg)',
+ };
+ /** ボタンの束の絵（飾り）。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間だけ足す）。 */

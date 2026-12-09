@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_5050_5149,
   RESERVED_4380_4439,
   RESERVED_900_909,
   RESERVED_4230_4319,
@@ -1633,11 +1634,11 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4700_4799 + " " + "#736。敵対的レビューの指摘 2。画面の部品は時刻差を足せるのに、App が 0 を渡すと効かない。",
   },
   {
-    id: 4820,
-    label: "記録の Markdown コピーの置き場で、「持ち帰りに入れる」を字の幅に寄せず横いっぱいに伸ばす（justify-self: stretch）",
-    patch: "m4820-timer-copy-button-stretches.patch",
+    id: 5056,
+    label: "記録の Markdown コピーの置き場を格子（display: grid）から外す",
+    patch: "m5056-timer-copy-place-not-grid.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/record-markdown-copy-css.test.ts"],
-    note: RESERVED_4800_4849 + " " + "#763 のレビュー。部品が寄せを言い切らなくなったので、格子の置き場がボタンを寄せる。外すと timer だけ「持ち帰りに入れる」が横いっぱいに伸びる。",
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー（変異 4820 の置き換え）。「持ち帰りに入れる」の帯は置き場（格子）の直下の子として 1 行を丸ごと取る。置き場が格子でなくなると帯の並びが変わる。",
   },
 ];
