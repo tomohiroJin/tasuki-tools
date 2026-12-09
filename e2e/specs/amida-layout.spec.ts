@@ -444,3 +444,218 @@ test('Given 結果（自分の列が複数） / When 所有と注目を測る / 
     }
   }
 });
+
+// ── 4 回目の直し（#764）──────────────────────────────────────────────
+
+interface OwnFacts {
+  readonly own: number;
+  readonly tight: boolean;
+  readonly tagMissing: number;
+  readonly tagTall: number;
+  readonly tagOutside: number;
+  readonly tagOverName: number;
+  readonly ownStart: number;
+  readonly otherStart: number;
+  readonly ownColorDiffers: boolean;
+}
+
+/** 自分の札の所有の印（「自分」の札と、狭い幅の左の太い縁）を測る。強制カラーの有無は呼び出し側が切り替える */
+async function ownFacts(page: Page): Promise<OwnFacts> {
+  return page.evaluate(() => {
+    const heads = [...document.querySelectorAll<HTMLElement>('.bd-head')];
+    const own = heads.filter((el) => el.classList.contains('is-own'));
+    const others = heads.filter((el) => !el.classList.contains('is-own') && !el.classList.contains('is-free'));
+    const start = (el: HTMLElement): number => Number.parseFloat(getComputedStyle(el).borderInlineStartWidth);
+    const tags = own.map((el) => el.querySelector<HTMLElement>('.bd-head-tag'));
+    const gone = (tag: HTMLElement | null): boolean => tag === null || getComputedStyle(tag).display === 'none' || tag.getBoundingClientRect().width === 0;
+    return {
+      own: own.length,
+      tight: document.querySelector('.bd')?.getAttribute('data-tight') === 'true',
+      tagMissing: tags.filter(gone).length,
+      // 「自分」の札が 1 行（2 行以上に折れない）
+      tagTall: tags.filter((tag) => tag !== null && tag.getBoundingClientRect().height > Number.parseFloat(getComputedStyle(tag).fontSize) * 1.8).length,
+      // 札の内側に収まる（はみ出して切れない）
+      tagOutside: own.filter((el, i) => {
+        const tag = tags[i];
+        if (tag === null || tag === undefined) return false;
+        const a = el.getBoundingClientRect();
+        const b = tag.getBoundingClientRect();
+        return b.left < a.left - 1 || b.right > a.right + 1 || b.top < a.top - 1 || b.bottom > a.bottom + 1;
+      }).length,
+      // 「自分」の札が、名前の字に重ならない（字の上の縁と札の下端が 4px を超えて重ならない）
+      tagOverName: own.filter((el, i) => {
+        const tag = tags[i];
+        const name = el.querySelector<HTMLElement>('.bd-head-name');
+        if (tag === null || tag === undefined || name === null) return false;
+        const textNode = [...name.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+        if (textNode === undefined) return false;
+        const range = document.createRange();
+        range.selectNodeContents(textNode);
+        const text = range.getBoundingClientRect();
+        const t = tag.getBoundingClientRect();
+        const overlapX = Math.min(t.right, text.right) - Math.max(t.left, text.left);
+        const overlapY = Math.min(t.bottom, text.bottom) - Math.max(t.top, text.top);
+        return overlapX > 2 && overlapY > 4;
+      }).length,
+      ownStart: Math.min(...own.map(start)),
+      otherStart: Math.max(...others.map(start)),
+      ownColorDiffers: own.every((el) => getComputedStyle(el).borderInlineStartColor !== getComputedStyle(others[0]!).borderInlineStartColor),
+    };
+  });
+}
+
+function expectOwnMarks(facts: OwnFacts, where: string): void {
+  expect(facts.own, `${where}: 自分の列がある`).toBeGreaterThan(0);
+  expect(facts.tagMissing, `${where}: 「自分」の札が消えている`).toBe(0);
+  expect(facts.tagTall, `${where}: 「自分」の札が折れている`).toBe(0);
+  expect(facts.tagOutside, `${where}: 「自分」の札が札からはみ出す`).toBe(0);
+  expect(facts.tagOverName, `${where}: 「自分」の札が名前の字に重なる`).toBe(0);
+  if (facts.tight) {
+    // 狭い幅: 所有は縁（形）でも示す。影でなく縁なので、強制カラーでも残る
+    expect(facts.ownStart, `${where}: 自分の札の左の縁が他の札より太くない`).toBeGreaterThan(facts.otherStart);
+    expect(facts.ownStart, `${where}: 自分の札の左の縁が細い`).toBeGreaterThanOrEqual(5);
+  }
+}
+
+test.describe('自分の札は、狭い幅・文字 200%・強制カラーでも見分けられる（結果・たどる）', () => {
+  for (const forced of [false, true] as const) {
+    test(`Given 結果（強制カラー ${forced ? '有' : '無'}） / When 320・390 × 文字 100%・200% で自分の札を測る / Then 「自分」の札が 1 行で見え、狭い幅では左の太い縁が他の札と違う`, async ({ page, openPeer }) => {
+      test.setTimeout(180_000);
+      await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: forced ? 'active' : 'none' });
+      const url = await openAmidaTool(page, 'own4-a');
+      const peer = await openPeer('own4-b');
+      await joinAmidaTool(peer.page, url, 'own4-b');
+      await fillDestinations(page, [{ name: '朝会の進行', count: 10 }]);
+      await startButton(page).click();
+      await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+      await fillButton(page).click();
+      await showList(page, 20_000);
+      await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+      for (const [width, height] of [[1280, 800], [390, 844], [320, 640]] as const) {
+        for (const zoom of [100, 200] as const) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
+          await page.waitForTimeout(200);
+          // 字の大きさを替えた直後は盤の測り直しが済むまで待つ（残り続ける崩れだけを落とす）
+          await expect(async () => expectOwnMarks(await ownFacts(page), `結果・${width}px・${zoom}%・強制カラー${forced ? '有' : '無'}`)).toPass({ timeout: 5000 });
+        }
+      }
+    });
+
+    test(`Given たどる局面（強制カラー ${forced ? '有' : '無'}） / When 320・390 × 文字 100%・200% で自分の札を測る / Then 結果と同じく所有の印が残る`, async ({ page, openPeer }) => {
+      test.setTimeout(180_000);
+      await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+      await page.clock.install();
+      const url = await openAmidaTool(page, 'own4t-a');
+      const peer = await openPeer('own4t-b');
+      await joinAmidaTool(peer.page, url, 'own4t-b');
+      await fillDestinations(page, [{ name: '朝会の進行', count: 10 }]);
+      await startButton(page).click();
+      await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+      await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+      await fillButton(page).dispatchEvent('click');
+      await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
+      for (const [width, height] of [[390, 844], [320, 640]] as const) {
+        for (const zoom of [100, 200] as const) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
+          await page.waitForTimeout(200);
+          expect(await page.locator('.amida-frame').getAttribute('data-step'), `たどる・${width}px・${zoom}%: 演出が終わって測れない`).toBe('tracing');
+          await expect(async () => expectOwnMarks(await ownFacts(page), `たどる・${width}px・${zoom}%・強制カラー${forced ? '有' : '無'}`)).toPass({ timeout: 5000 });
+        }
+      }
+    });
+  }
+});
+
+test('Given 結果（10 列） / When 行き先の札の字・◆・スマホの縦の間・一覧の説明を測る / Then 語の途中で折れず、◆ は字に重ならず、盤の下から操作の下まで 190px 以内、説明の文は本文の太さ', async ({ page, openPeer }) => {
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const url = await openAmidaTool(page, 'foot4-a');
+  const peer = await openPeer('foot4-b');
+  await joinAmidaTool(peer.page, url, 'foot4-b');
+  await fillDestinations(page, [{ name: '朝会の進行', count: 10 }]);
+  await startButton(page).click();
+  await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+  await fillButton(page).click();
+  await showList(page, 20_000);
+  await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+  for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(200);
+    const foot = await page.evaluate(() => {
+      const names = [...document.querySelectorAll<HTMLElement>('.bd-foot-name')].filter((el) => el.closest('.bd')?.getAttribute('data-fold') !== 'true');
+      // 「朝会の進行」の 5 字が同じ行にある（語の途中で折れない）
+      const broken = names.filter((el) => {
+        const node = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+        if (node === undefined) return false;
+        const tops = [0, 1, 2, 3, 4].map((i) => {
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          return range.getBoundingClientRect().top;
+        });
+        return Math.max(...tops) - Math.min(...tops) > 2;
+      }).length;
+      // 選んだ札の ◆ が、字に重ならない
+      const picked = document.querySelector<HTMLElement>('.bd-foot.is-picked');
+      const mark = picked?.querySelector<HTMLElement>('.bd-foot-mark')?.getBoundingClientRect();
+      const text = picked?.querySelector<HTMLElement>('.bd-foot-name');
+      const node = text === null || text === undefined ? undefined : [...text.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+      let overlap = 0;
+      if (mark !== undefined && node !== undefined) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const t = range.getBoundingClientRect();
+        overlap = Math.min(mark.right, t.right) - Math.max(mark.left, t.left) > 2 ? Math.min(mark.bottom, t.bottom) - Math.max(mark.top, t.top) : 0;
+      }
+      return { names: names.length, broken, overlap, picked: picked !== null };
+    });
+    expect(foot.names, `${width}px: 行き先の札の字を測った`).toBeGreaterThan(0);
+    expect(foot.broken, `${width}px: 行き先の字が語の途中で折れる`).toBe(0);
+    expect(foot.picked, `${width}px: 選んだ行き先の札がある`).toBe(true);
+    expect(foot.overlap, `${width}px: ◆ が行き先の字に重なる`).toBeLessThanOrEqual(4);
+  }
+  // スマホ（390×844）: 盤の下から操作の下までが近く、操作の下の余白も大きく空かない
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+  const gaps = await page.evaluate(() => {
+    const main = document.querySelector('.amida-stage-main')!.getBoundingClientRect();
+    const actions = [...document.querySelectorAll('.amida-actions')].find((el) => !el.classList.contains('amida-ghost'))!.getBoundingClientRect();
+    const page = document.querySelector('main')!.getBoundingClientRect();
+    return { boardToActions: actions.bottom - main.bottom, actionsToPageEnd: page.bottom - actions.bottom };
+  });
+  expect(gaps.boardToActions, '390×844: 盤の下から操作の下まで').toBeLessThanOrEqual(190);
+  expect(gaps.actionsToPageEnd, '390×844: 操作の下の余白').toBeLessThanOrEqual(32);
+  // 一覧の説明の文は本文の太さ・大きさ。結果の宣言（あみだ）は太く大きい
+  const weightOf = async (): Promise<{ weight: number; size: number }> =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.querySelector('.amida-readout')!);
+      return { weight: Number.parseFloat(style.fontWeight), size: Number.parseFloat(style.fontSize) };
+    });
+  const declaration = await weightOf();
+  await page.getByRole('tab', { name: '誰がどれか', exact: true }).click();
+  await expect.poll(async () => (await weightOf()).weight, { message: '一覧の説明の文が太い', timeout: 3000 }).toBeLessThanOrEqual(500);
+  const hint = await weightOf();
+  expect(declaration.weight, '結果の宣言は太い').toBeGreaterThanOrEqual(600);
+  expect(hint.size, '一覧の説明の文が結果の宣言と同じ大きさ').toBeLessThan(declaration.size);
+});
+
+test('Given 選ぶ段で自分が 4 列目を押した / When のこりをランダムに決めて結果になる / Then 最初に選ぶのは自分で押した 4 列目', async ({ page, openPeer }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const url = await openAmidaTool(page, 'press4-a');
+  const peer = await openPeer('press4-b');
+  await joinAmidaTool(peer.page, url, 'press4-b');
+  await fillDestinations(page, [{ name: '朝会の進行', count: 6 }]);
+  await startButton(page).click();
+  await expect(page.getByRole('button', { name: /^4 列目・/ })).toBeVisible();
+  await page.getByRole('button', { name: /^4 列目・/ }).click();
+  await expect(page.getByRole('button', { name: /^4 列目・press4-a/ })).toHaveAttribute('aria-pressed', 'true');
+  await fillButton(page).click();
+  await showList(page, 20_000);
+  await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+  const heads = page.locator('.bd-head');
+  await expect(heads.nth(3)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.bd-head[aria-pressed="true"]')).toHaveCount(1);
+});

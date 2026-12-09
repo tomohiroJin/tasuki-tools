@@ -36,6 +36,13 @@
   min-block-size: 1lh;
 }
 
+/* 狭い幅（スマホ）では、操作の下の余白を詰める（共通の器は下に 4rem 取り、操作とフッターの間が大きく空く） */
+@media (width < 40rem) {
+  .amida-page {
+    padding-block-end: var(--space-5);
+  }
+}
+
 /* ── 進み具合（入れる → 選ぶ → 開く → 結果）────────────────── */
 /* 今の段は字の太さと番号の地でも示す（色だけに頼らない） */
 .amida-steps {
@@ -219,6 +226,15 @@
 .amida-frame:not([data-step='setup']) .amida-strip {
   padding-inline: var(--space-1);
 }
+/* 狭い幅では盤と知らせ・操作の間を詰める（盤の下から操作の下までを、スマホの 1 画面で近く） */
+@media (width < 40rem) {
+  .amida-frame:not([data-step='setup']) .amida-stage {
+    row-gap: var(--space-2);
+  }
+  .amida-strip {
+    gap: var(--space-1);
+  }
+}
 /* 知らせ。長い文は折り返して全部出す（切らない）。最低 2 行分の高さを確保して、短い文のとき盤の高さが動かないようにする
    （狭い幅では 3 行分）。字の大きさは段で違うので、いちばん大きい字（結果の lg）の行の高さで測る */
 .amida-readout {
@@ -244,6 +260,11 @@
   font-size: var(--font-size-lg);
   font-weight: 700;
   color: var(--gold-lift);
+}
+/* 説明の文（一覧の使い方・道を選ぶ促し）は本文の太さ・大きさ（明るさは保つ）。結果の宣言だけが太く大きい */
+.amida-frame[data-step='result'] .amida-readout[data-tone='hint'] {
+  font-size: var(--font-size-base);
+  font-weight: 400;
 }
 .amida-pool {
   flex: 1 1 100%;
@@ -520,6 +541,9 @@
   overflow: hidden;
   min-inline-size: 0;
   text-align: center;
+  /* 語のまとまりで折る（「朝会の進／行 3」と語の途中で折れない）。収まらない長い語だけ字の途中で折る */
+  word-break: keep-all;
+  line-break: strict;
   overflow-wrap: anywhere;
 }
 /* 縦の盤で列が細いときは、名前と行き先を縦書きにする（紙のあみだと同じ。細い列でも名前が切れにくい） */
@@ -545,10 +569,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* 横倒しで名前の札が狭い（字を拡大した狭い幅）ときは、番号・「自分」の札・選んだ印を畳んで名前の字に幅を回す。
-   番号と持ち主は読み上げ名・知らせが持つ。選んだ印は札の地と縁（と盤の ● ◆）が示す */
-.bd[data-tight='true'] .bd-head-no,
-.bd[data-tight='true'] .bd-head-tag {
+/* 横倒しで名前の札が狭い（字を拡大した狭い幅）ときは、番号と選んだ印を畳んで名前の字に幅を回す。
+   番号は読み上げ名・知らせが持つ。選んだ印は札の地と縁（と盤の ● ◆）が示す。「自分」の札は角の小さな札なので、狭くても残す */
+.bd[data-tight='true'] .bd-head-no {
   display: none;
 }
 .bd[data-tight='true'] .bd-head.is-picked::before {
@@ -563,14 +586,37 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+/* 「自分」の札: 札の角（上の端）に置く小さな字の札。名前と同じ行には詰め込まない（折れない・消えない）。
+   強制カラーでは地が消えるが、字と縁が残る。細い縦書きの列は、札の流れの中（番号の下）に置く */
 .bd-head-tag {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
   padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
+  border-end-start-radius: var(--radius-sm);
   background: var(--coal);
   color: var(--gold-lift);
   font-size: var(--font-size-xs);
   font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
+}
+.bd--v[data-narrow='true'] .bd-head-tag {
+  position: static;
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+.bd--v[data-narrow='true'] .bd-head-no {
+  flex: none;
+}
+/* 名前が縮んで省略され、番号と「自分」の札は縮まない（札の高さに収まらない長い名前で「自分」が切れない） */
+.bd--v[data-narrow='true'] .bd-head-name {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}
+/* 角の札の分だけ上を空け、名前の字が札に重ならない（細い縦書きの列は札が流れの中なので要らない） */
+.bd:not(.bd--v[data-narrow='true']) .bd-head.is-own {
+  padding-block-start: calc(var(--font-size-xs) * 1.25);
 }
 /* あき: 点線の枠だけ（象牙の字） */
 .bd-head.is-free {
@@ -588,11 +634,10 @@
 .bd[data-state='picking'] .bd-head.is-own {
   border: 3px solid var(--gold);
 }
-/* 「自分」の札を畳む狭い幅でも、所有は札の左の太い帯（形）で示す（選んだ札は二重枠が持つ） */
-.bd[data-tight='true'] .bd-head.is-own:not(.is-picked) {
-  box-shadow:
-    inset 6px 0 0 var(--coal),
-    var(--shadow-card);
+/* 狭い幅（横倒しで名前の札が狭い）では、所有を札の左の太い縁（形）でも示す。影でなく縁で描くので、強制カラーでも残る
+   （選んだ札の縁・二重枠とは別に、左だけ太い。5px は `ladder/geometry.ts` の `HEAD_CHROME` が数える） */
+.bd[data-tight='true'] .bd-head.is-own {
+  border-inline-start: 5px solid var(--coal);
 }
 /* 選んだ札: 真鍮の地と ● / ◆（色だけでなく記号でも） */
 .bd-head.is-picked,
@@ -612,8 +657,21 @@
   content: '●' / '';
   font-size: var(--font-size-xs);
 }
+/* ◆ / ◇ は札の角（上の端）に置き、本文の幅を取らない（畳んだ札と細い縦書きの列は、札の中央・流れの中） */
 .bd-foot-mark {
   color: var(--on-gold);
+}
+.bd:not([data-fold='true']):not(.bd--v[data-narrow='true']) .bd-foot-mark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-1);
+  translate: 0 -50%;
+  font-size: var(--font-size-xs);
+  line-height: 1.25;
+}
+/* ◆ の分だけ左を空ける（字は右にずれるが、語は折れない。選んだ札だけ） */
+.bd:not([data-fold='true']):not(.bd--v[data-narrow='true']) .bd-foot.is-picked {
+  padding-inline-start: var(--space-4);
 }
 /* フォーカスは選んだ印と別の見た目（象牙の点線の輪を外側に） */
 .bd-head:focus-visible,

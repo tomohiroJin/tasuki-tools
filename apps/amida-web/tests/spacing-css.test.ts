@@ -151,3 +151,43 @@ describe('幅の段とトークンの約束', () => {
     expect(foundBody(rulesOf(css, '.amida-notice'), '.amida-notice')).toMatch(/min-block-size:\s*1lh;/);
   });
 });
+
+/**
+ * @requirements #764 4 回目の直し（所有の印は縁で描く・「自分」と ◆ は札の角・説明の文は本文の太さ・スマホの縦の詰め）
+ */
+describe('札の所有の印・角の印・説明の文・縦の詰め', () => {
+  it('Given 狭い幅（tight）の自分の札 / When 規則を読む / Then 所有は縁（border-inline-start）で描き、影（box-shadow）に頼らない（強制カラーでも残る）', () => {
+    const own = foundBody(rulesOf(css, ".bd[data-tight='true'] .bd-head.is-own"), "tight の自分の札");
+    expect(own).toMatch(/border-inline-start:\s*5px solid var\(--coal\);/);
+    expect(own).not.toMatch(/box-shadow/);
+    // 「自分」の札は狭くても畳まない（番号だけ畳む）
+    expect(code).not.toMatch(/data-tight='true'\] \.bd-head-tag/);
+    expect(foundBody(rulesOf(css, ".bd[data-tight='true'] .bd-head-no"), 'tight の番号')).toMatch(/display:\s*none;/);
+  });
+
+  it('Given 「自分」の札と ◆ / When 規則を読む / Then どちらも札の角に絶対配置し、名前・行き先の字の幅を取らない', () => {
+    const tag = foundBody(rulesOf(css, '.bd-head-tag'), '.bd-head-tag');
+    expect(tag).toMatch(/position:\s*absolute;/);
+    expect(tag).toMatch(/inset-block-start:\s*0;/);
+    expect(tag).toMatch(/white-space:\s*nowrap;/);
+    expect(foundBody(rulesOf(css, ".bd:not([data-fold='true']):not(.bd--v[data-narrow='true']) .bd-foot-mark"), '◆')).toMatch(/position:\s*absolute;/);
+  });
+
+  it('Given 行き先の札の字 / When 規則を読む / Then 語のまとまりで折る（keep-all・strict）。「朝会の進／行 3」と語の途中で折らない', () => {
+    const name = foundBody(rulesOf(css, '.bd-foot-name'), '.bd-foot-name');
+    expect(name).toMatch(/word-break:\s*keep-all;/);
+    expect(name).toMatch(/line-break:\s*strict;/);
+  });
+
+  it('Given 結果の説明の文 / When 規則を読む / Then 本文の太さ（400）・大きさに戻し、明るさ（色）は結果の宣言のまま保つ', () => {
+    const hint = foundBody(rulesOf(css, ".amida-frame[data-step='result'] .amida-readout[data-tone='hint']"), '説明の文');
+    expect(hint).toMatch(/font-weight:\s*400;/);
+    expect(hint).toMatch(/font-size:\s*var\(--font-size-base\);/);
+    expect(hint).not.toMatch(/color:/);
+  });
+
+  it('Given 幅 40rem 未満 / When 規則を読む / Then 盤と知らせの間・知らせと操作の間・操作の下の余白を詰める', () => {
+    expect(code).toMatch(/@media \(width < 40rem\) \{\s*\.amida-frame:not\(\[data-step='setup'\]\) \.amida-stage \{\s*row-gap:\s*var\(--space-2\);\s*\}\s*\.amida-strip \{\s*gap:\s*var\(--space-1\);/);
+    expect(code).toMatch(/@media \(width < 40rem\) \{\s*\.amida-page \{\s*padding-block-end:\s*var\(--space-5\);/);
+  });
+});
