@@ -204,3 +204,21 @@ describe('投票中の脇の人数（階層・#765 のレビュー）', () => {
     for (const text of Object.values(BALLOT_LEGEND_SHORT)) expect(text.length).toBeLessThanOrEqual(9);
   });
 });
+
+describe('入れた後のフォーカス（#765 の 2 回目）', () => {
+  const props = { you: 'p1', canOperate: true, sending: false, onCast: vi.fn(), onClose: vi.fn() };
+
+  it('Given 「入れる」を押した / When 返事が来てボタンが札に替わる / Then フォーカスは「入れました」の札へ移る（body に落ちない）', () => {
+    const { rerender } = render(<BallotPanel poll={openPoll()} {...props} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'カレー' }));
+    fireEvent.click(screen.getByRole('button', { name: CAST_BUTTON }));
+    rerender(<BallotPanel poll={openPoll({ yourChoices: [1] })} {...props} />);
+    expect(doneBadge()).toHaveFocus();
+  });
+
+  it('Given 入れ済みの投票を開いた / When 見る / Then フォーカスを奪わない（押した直後だけ移す）', () => {
+    render(<BallotPanel poll={openPoll({ yourChoices: [1] })} {...props} />);
+    expect(doneBadge()).not.toBeNull();
+    expect(doneBadge()).not.toHaveFocus();
+  });
+});

@@ -542,3 +542,64 @@ test.describe('投票の板は、色だけに頼らず（強制カラー）・�
     await small('開票');
   });
 });
+
+test.describe('投票の脇は、文字を大きくしても字が欠けず、板より広くならない（#765 の 2 回目）', () => {
+  test('Given 文字 100%・200% / When 作る・投票中・入れた後・開票を幅 1024・1280・1920 で見る / Then 脇の札の字は欠けず、脇の幅は板の幅以下', async ({ page }) => {
+    test.setTimeout(300_000);
+    await openVoteTool(page, NAME_A);
+    const q = 'ランチはどこにする？';
+    /** 脇の二択の札（字が札の内側に収まる＝欠けない）と、脇と板の幅を測る。 */
+    const check = async (label: string, withChoices: boolean): Promise<void> => {
+      for (const scale of ['100%', '200%']) {
+        await page.evaluate((s) => {
+          document.documentElement.style.fontSize = s;
+        }, scale);
+        for (const width of [1024, 1280, 1920]) {
+          await page.setViewportSize({ width, height: 900 });
+          if (withChoices) await openSideOptions(page);
+          await page.waitForTimeout(150);
+          const m = await page.evaluate(() => {
+            const side = document.querySelector('.vote-side')!.getBoundingClientRect().width;
+            const board = document.querySelector('.vote-stage .vote-board')!.getBoundingClientRect().width;
+            const clipped = [...document.querySelectorAll('.vote-side .vote-choice')].flatMap((c) =>
+              c.scrollWidth > c.clientWidth + 1 ? [`${(c.textContent ?? '').trim()} ${String(c.scrollWidth)}>${String(c.clientWidth)}`] : []);
+            return { side, board, clipped };
+          });
+          const where = `${label}（${String(width)}・文字 ${scale}）`;
+          expect(m.clipped, `${where}: 脇の札の字が欠ける`).toEqual([]);
+          expect(m.side, `${where}: 脇（${String(m.side)}）が板（${String(m.board)}）より広い`).toBeLessThanOrEqual(m.board);
+        }
+      }
+    };
+    await check('作る', true);
+    await openPoll(page, { question: q, options: TEN });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await check('投票中', false);
+    await choiceRadio(page, q, TEN[6]).check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    await check('入れた後', false);
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    await check('開票', false);
+  });
+
+  test('Given 「入れる」にフォーカスがある / When Space で押す / Then フォーカスは body に落ちず「入れました」の札へ移り、次の Tab は脇の「開票する」へ進む', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openVoteTool(page, NAME_A);
+    const q = 'どれにする';
+    await openPoll(page, { question: q, options: ['あ案', 'い案', 'う案'] });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await choiceRadio(page, q, 'あ案').check();
+    const cast = page.getByRole('button', { name: '入れる', exact: true });
+    // 明示の focus() で戻さず、キーボードだけで「入れる」へ着く
+    await page.keyboard.press('Tab');
+    await expect(cast).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(doneBadge(page)).toBeVisible();
+    await expect(doneBadge(page)).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: '開票する', exact: true })).toBeFocused();
+  });
+});

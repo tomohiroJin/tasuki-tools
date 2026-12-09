@@ -40,7 +40,8 @@
 }
 @media (width >= 64rem) {
   .vote-stage {
-    grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 20rem);
+    /* 下限は板との比でも抑える（文字 200% で 16rem が 512px になっても脇が板より広くならない） */
+    grid-template-columns: minmax(0, 1fr) clamp(min(16rem, 40%), 32%, 20rem);
     align-items: stretch;
   }
 }
@@ -573,7 +574,12 @@
     justify-content: center;
   }
 }
-/* 入れた後は押せないボタンを残さず、「入れました」の札を置く（形でも・字でも示す） */
+/* 入れた後は押せないボタンを残さず、「入れました」の札を置く（形でも・字でも示す）。
+   「入れる」を押した直後はフォーカスがここへ来る（輪を出す） */
+.vote-done:focus-visible {
+  outline: 3px dashed var(--gold-bright);
+  outline-offset: 4px;
+}
 .vote-done {
   display: inline-flex;
   align-items: center;
@@ -937,11 +943,12 @@
   text-wrap: balance;
   cursor: pointer;
 }
-/* 広い幅の脇は狭い列なので、字は 1 段下げて「いくつでも選ぶ」を 1 行に収める（その幅の sm は 14px 以上） */
+/* 広い幅の脇は狭い列なので、字は 1 段下げて「いくつでも選ぶ」を 1 行に収める（その幅の sm は 14px 以上）。
+   文字を大きくして入りきらないときは、語のまとまりで折り返す（欠けさせない） */
 @media (width >= 64rem) {
   .vote-choice {
     font-size: var(--font-size-sm);
-    white-space: nowrap;
+    line-break: strict;
   }
   /* 脇の「選び方と見え方」は開きっぱなしで、下に選びが並ぶ。要約の右の現在の値は重複なので出さない */
   .vote-more > summary > b {

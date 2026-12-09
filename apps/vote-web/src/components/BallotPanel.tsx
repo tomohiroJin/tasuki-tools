@@ -10,7 +10,7 @@
  * 選びは手元だけの状態。最初は自分の票で埋める。投票が替わったら作り直す（呼ぶ側が `key={seq}` を付ける）。
  * 他人の票の中身は受けていない（サーバーが送らない）ので、ここには無い。
  */
-import { useId, useState, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import type { PollView } from '@tasuki/vote-core';
 import {
   ALL_VOTED,
@@ -53,7 +53,19 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   const kind = poll.multiple ? 'multiple' : 'single';
   const status = castStatus(selected, poll.yourChoices);
 
+  // 「入れる」を押した後、ボタンが札に替わっても、フォーカスが body に落ちないよう札へ移す（読み上げが現在位置を伝える）
+  const moveFocusToDone = useRef(false);
+  const doneRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (status === 'cast' && moveFocusToDone.current) {
+      moveFocusToDone.current = false;
+      doneRef.current?.focus();
+    }
+  }, [status]);
+
   const toggle = (index: number, checked: boolean): void => {
+    // 選び直したら、入れた後の移動は要らない
+    moveFocusToDone.current = false;
     if (!poll.multiple) {
       setSelected([index]);
       return;
@@ -74,6 +86,8 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
           onSubmit={(e) => {
             e.preventDefault();
             if (disabled || selected.length === 0 || status === 'cast') return;
+            // 押した「入れる」は返事が来ると「入れました」の札に替わって消える。フォーカスを札へ移すため覚えておく
+            moveFocusToDone.current = true;
             onCast([...selected]);
           }}
         >
@@ -120,7 +134,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
               {hint}
             </p>
             {status === 'cast' ? (
-              <span className="vote-done">
+              <span className="vote-done" ref={doneRef} tabIndex={-1}>
                 <CheckMark />
                 {DONE_BADGE}
               </span>

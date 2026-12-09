@@ -48,7 +48,12 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
   });
 
   it('Given 脇の幅 / When 規則を読む / Then 板との比で上限が決まる（文字を大きくしても脇が板より広くならない）', () => {
-    expect(mediaBlock('(width >= 64rem)')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s*clamp\(\s*16rem,\s*32%,\s*20rem\s*\)/);
+    // 下限（16rem）も板との比（40%）で抑える。文字 200% で 16rem が 512px になっても脇が板より広くならない（#765 の 2 回目）
+    expect(mediaBlock('(width >= 64rem)')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s*clamp\(\s*min\(\s*16rem,\s*40%\s*\),\s*32%,\s*20rem\s*\)/);
+  });
+
+  it('Given 広い幅の脇の二択の札 / When 規則を読む / Then 折り返せる（nowrap で末尾が欠けない）', () => {
+    for (const body of rulesOf(mediaBlock('(width >= 64rem)'), '.vote-choice')) expect(body).not.toMatch(/white-space:\s*nowrap/);
   });
 
   it('Given 下の操作の帯 / When 規則を読む / Then 高さは大きいボタン分を持ち、「入れました」の札も同じ高さ（入れた後に帯が下がらない）', () => {
