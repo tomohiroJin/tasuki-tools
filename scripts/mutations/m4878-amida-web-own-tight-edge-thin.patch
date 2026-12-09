@@ -1,12 +1,13 @@
 diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
 --- a/apps/amida-web/src/index.css
 +++ b/apps/amida-web/src/index.css
-@@ -637,7 +637,7 @@
- /* 狭い幅（横倒しで名前の札が狭い）では、所有を札の左の太い縁（形）でも示す。影でなく縁で描くので、強制カラーでも残る
+@@ -635,8 +635,8 @@
     （選んだ札の縁・二重枠とは別に、左だけ太い。5px は `ladder/geometry.ts` の `HEAD_CHROME` が数える） */
  .bd[data-tight='true'] .bd-head.is-own {
 -  border-inline-start: 5px solid var(--coal);
 +  border-inline-start: 1px solid var(--coal);
+   /* 縁が太った分（4px）だけ左の内側の余白（button の既定 6px）を減らし、名前の幅を他人の札と同じにする */
+   padding-inline-start: 2px;
  }
  /* 選んだ札: 真鍮の地と ● / ◆（色だけでなく記号でも） */
  .bd-head.is-picked,
