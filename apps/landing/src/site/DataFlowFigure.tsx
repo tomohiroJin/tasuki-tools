@@ -20,7 +20,7 @@ export function DataFlowFigure() {
         <li className="site-flow-node ui-panel">
           <h3>Tasuki のサーバー</h3>
           <p>ルームの名前・参加者の名前・道具の中身</p>
-          <p className="site-flow-when">ルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
+          <p className="site-flow-when">ふだんはルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
         </li>
       </ol>
     </figure>

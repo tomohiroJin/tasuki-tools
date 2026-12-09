@@ -53,7 +53,8 @@ describe('紹介のページ', () => {
     render(<AboutPage />);
 
     const text = screen.getByRole('main').textContent ?? '';
-    expect(text).toContain('メモリにだけ置きます');
+    // 「データの扱い」の一部の AI の 1 行と食い違わないよう、言い切りに「ふだんは」を付ける（#763 レビュー）
+    expect(text).toContain('ふだんはメモリにだけ置きます');
     expect(text).toContain('ルームの中身（名前・票・記録）');
     expect(text).not.toContain('名前・票・お題・記録');
     expect(text).not.toContain('AI で作ったお題');

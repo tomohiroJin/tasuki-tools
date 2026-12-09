@@ -35,6 +35,8 @@ describe('データの扱いのページ', () => {
     const nodes = within(figure).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(nodes).toEqual(['あなたの端末', 'Tasuki のサーバー']);
     expect(figure.textContent ?? '').not.toContain('AI');
+    // サーバーの欄は、まとめの 1 行（一部の場面ではディスクに記録が残る）と食い違わないよう「ふだんは」を付ける（#763 レビュー）
+    expect(figure.textContent ?? '').toContain('ふだんはルームの中身はメモリだけ');
   });
 
   it('Given データの扱いのページ / When まとめを読む / Then 「データベースにもファイルにも書かない」はルームの中身に限り、言い切りの「ありません」は無い', () => {
@@ -50,7 +52,7 @@ describe('データの扱いのページ', () => {
 
     const text = sectionOf('まとめ').textContent ?? '';
     expect(text).toContain(
-      '一部の限られた場面では、外部の AI サービスを使うことがあります。そのときの記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
+      '一部の限られた場面では、外部の AI サービス（Anthropic）を使うことがあります。そのとき、サーバーの設定や使われ方の情報が送られ、記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
     );
     // AI の節も、作る道具の仕組み（CLI・ディスクの記録）の説明も載せない
     expect(screen.queryByRole('heading', { level: 2, name: 'AI でお題を作るとき' })).toBeNull();
@@ -64,7 +66,10 @@ describe('データの扱いのページ', () => {
     render(<PrivacyPage />);
 
     const text = sectionOf('まとめ').textContent ?? '';
-    expect(text).toContain('そのときの記録がサーバーのディスクに残ることがあります');
+    expect(text).toContain('記録がサーバーのディスクに残ることがあります');
+    // 送り先の名前と、送る情報の種類（#763 レビュー: 1 行のまま、事実を落とさない）
+    expect(text).toContain('Anthropic');
+    expect(text).toContain('サーバーの設定や使われ方の情報が送られ');
     expect(text).toContain('ふだんはメモリにだけ置き');
   });
 
