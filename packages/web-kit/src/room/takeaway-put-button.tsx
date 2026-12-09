@@ -255,8 +255,12 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
   /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */
   const roomCode = port.roomCode;
   const linkShown = status === 'stored' && roomCode !== undefined;
-  /** 最後に押したときの中身と、いまの中身が違う（入れた後に結果が変わった）。 */
-  const contentChanged = markdown !== pressedMarkdown;
+  /**
+   * この部品で押した中身と、いまの中身が違う（入れた後に結果が変わった）。**この部品で押していなければ分からない**ので、違わないものとして扱う。
+   * ポーカーのように同じ枠の部品が 2 か所（記録の札の中と足）に描かれ、押していない側が前の中身のまま「入れました」の状態だけを映すとき、
+   * 押していない側の「描いたときの中身」と比べると、入れていなくても一言が消える。
+   */
+  const contentChanged = presses > 0 && markdown !== pressedMarkdown;
 
   return (
     <div style={rootStyle}>
