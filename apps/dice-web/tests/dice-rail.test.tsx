@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RollView } from '@tasuki/dice-core';
 import { DiceRail } from '../src/components/DiceRail';
 import {
   BUILD_BUTTON,
   BUILD_BUTTON_WIDE,
+  NOTATION_HINT,
   NOTATION_LABEL,
+  PANEL_ROLL,
   PANEL_SAVE,
   PANEL_UPDATE,
   PATTERNS_HEADING,
@@ -98,6 +100,54 @@ describe('積む幅（既定）', () => {
   });
 });
 
+describe('幅をまたいだ後の「ログ N」', () => {
+  /** 幅の変化を届けられる matchMedia（`(width >= 64rem)` だけ）。`set(true)` で広い幅になる */
+  function controllableWidth() {
+    let wide = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return wide && query === '(width >= 64rem)';
+      },
+      media: query,
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    }));
+    return (next: boolean) => {
+      wide = next;
+      act(() => listeners.forEach((fn) => fn()));
+    };
+  }
+
+  it('Given 積む幅でログのシートを開いたまま / When 広い幅へ → 積む幅へ戻る / Then 「ログ N」を押すと開く', () => {
+    const setWide = controllableWidth();
+    renderRail([rollView()]);
+    fireEvent.click(screen.getByRole('button', { name: /^ログ 1$/ }));
+    expect(screen.getByRole('dialog', { name: LOG_HEADING })).toBeInTheDocument();
+    setWide(true);
+    setWide(false);
+    // シートは閉じた状態に戻っている（開いたまま残らない）
+    expect(screen.queryByRole('region', { name: LOG_HEADING })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^ログ 1$/ }));
+    expect(within(screen.getByRole('dialog', { name: LOG_HEADING })).getByRole('region', { name: LOG_HEADING })).toBeInTheDocument();
+  });
+});
+
+describe('広い幅の式の説明（#769 レビュー 1 回目 1）', () => {
+  it('Given 広い幅 / When パターンのタブ・ログのタブを見る / Then 見える式の説明はパターンのタブの下だけ（ログのタブには出さない）。式の欄の読み上げの説明は変わらず、式の欄の高さはタブで動かない', () => {
+    stubWide(true);
+    renderRail([rollView()]);
+    const visible = (): HTMLElement[] => screen.getAllByText(NOTATION_HINT).filter((el) => !el.classList.contains('ui-visually-hidden'));
+    expect(visible()).toHaveLength(1);
+    expect(visible()[0]).toHaveClass('dice-rail-hint');
+    expect(visible()[0]).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.click(within(screen.getByRole('tablist', { name: RAIL_TABS_LABEL })).getAllByRole('tab')[1]!);
+    expect(visible()).toHaveLength(0);
+    expect(document.querySelector('.dice-form .ui-visually-hidden')).toHaveTextContent(NOTATION_HINT);
+    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveAccessibleDescription(NOTATION_HINT);
+  });
+});
+
 describe('広い幅（脇のタブ）', () => {
   it('Given 広い幅 / When 見る / Then タブ「パターン」が選ばれ、札は式の欄を書き換える。ログのタブはキーボード（→・Home・End）でも移れる', () => {
     stubWide(true);
@@ -150,6 +200,23 @@ describe('式を組む・保存する枠', () => {
     fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
     expect(screen.getByRole('status')).not.toBeEmptyDOMElement();
     expect(localStorage.getItem(DICE_PATTERNS_KEY)).toBeNull();
+  });
+
+  it('Given 式が空 / When 枠の「この式で振る」を押す / Then 振れない理由が枠の中に出て（読み上げの対象）、枠は開いたまま', () => {
+    const { onRoll } = renderRail();
+    openPanel();
+    fireEvent.click(screen.getByRole('button', { name: PANEL_ROLL }));
+    const dialog = screen.getByRole('dialog');
+    const reason = dialog.querySelector('.dice-panel-error');
+    expect(reason).not.toBeNull();
+    expect(reason).toHaveAttribute('role', 'status');
+    expect(reason).not.toBeEmptyDOMElement();
+    expect(onRoll).not.toHaveBeenCalled();
+    // 枠を閉じた後は外の欄に出る理由が残るので、枠の中の知らせは枠を開いている間だけ。振れたら出ない
+    fireEvent.click(within(dialog).getByRole('button', { name: addLabel(6) }));
+    fireEvent.click(within(dialog).getByRole('button', { name: PANEL_ROLL }));
+    expect(onRoll).toHaveBeenCalledTimes(1);
+    expect(dialog.querySelector('.dice-panel-error')).toBeNull();
   });
 
   it('Given 保存したパターン / When 直す→式を変えて「この式で直す」 / Then 同じ札が新しい式になる', () => {

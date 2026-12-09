@@ -236,6 +236,12 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot }: PatternPanel
             </section>
           </div>
           <div className="dice-panel-foot">
+            {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}
+            {roll.error !== null && (
+              <p role="status" className="dice-panel-error ui-note ui-note--error">
+                {roll.error}
+              </p>
+            )}
             <button type="button" className="ui-button ui-button--secondary" disabled={!roll.canRoll} onClick={rollHere}>
               {PANEL_ROLL}
             </button>
