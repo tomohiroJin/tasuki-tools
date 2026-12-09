@@ -24,7 +24,7 @@ import {
   ladderLabel,
   lineButtonLabel,
 } from '../copy';
-import { layoutBoard, pathD, rungLevel, scrollTarget, toPoint, traceLine, type BoardLayout } from '../ladder/geometry';
+import { layoutBoard, pathD, rungLevel, scrollTarget, toPoint, traceLine, verticalLength, type BoardLayout } from '../ladder/geometry';
 
 export type BoardMode = 'picking' | 'tracing' | 'result';
 
@@ -124,17 +124,20 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   const width = measured.width > 0 ? measured.width : FALLBACK.width;
   const height = measured.height > 0 ? measured.height : FALLBACK.height;
   const measuredWidth = measured.width;
+  const nameOf = (id: string | null): string => (id === null ? FREE_LINE : (round.members.find((member) => member.id === id)?.name ?? ''));
+  const revealed = mode === 'result';
+  // 縦書きにする札の長さ（最長の名前・行き先）。細い列の札を、字が欠けない高さにする
+  const headLength = Math.max(0, ...round.lines.map((line) => verticalLength(nameOf(line.owner))));
+  const footLength = revealed && bottoms !== null ? Math.max(1, ...bottoms.map((text) => verticalLength(text ?? NO_DUTY_LABEL))) : verticalLength(HIDDEN_DESTINATION);
   const layout: BoardLayout = useMemo(
-    () => layoutBoard({ width, height, count, scale: measuredWidth > 0 ? fontScale() : 1 }),
+    () => layoutBoard({ width, height, count, scale: measuredWidth > 0 ? fontScale() : 1, headLength, footLength }),
     // 字の大きさの設定が変わると舞台の高さ（rem）も変わり、測り直される
-    [width, height, count, measuredWidth],
+    [width, height, count, measuredWidth, headLength, footLength],
   );
   const traces = useMemo(
     () => Array.from({ length: count }, (_, line) => traceLine(round.ladder.rungs, rows, count, line)),
     [round.ladder.rungs, rows, count],
   );
-  const nameOf = (id: string | null): string => (id === null ? FREE_LINE : (round.members.find((member) => member.id === id)?.name ?? ''));
-  const revealed = mode === 'result';
   const selected = revealed ? selectedLine : null;
   const selectedEnd = selected === null ? -1 : traces[selected]!.end;
 
@@ -176,7 +179,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
 
   return (
     <div className="amida-board-host" ref={hostRef}>
-      <div className={`bd bd--${layout.orient}`} role="group" aria-label={ladderLabel(round.seq)} data-state={mode} data-narrow={layout.narrow ? 'true' : 'false'} data-picked={selected === null ? 'false' : 'true'} style={boardStyle} onKeyDown={onBoardKeyDown}>
+      <div className={`bd bd--${layout.orient}`} role="group" aria-label={ladderLabel(round.seq)} data-state={mode} data-narrow={layout.narrow ? 'true' : 'false'} data-fold={layout.footFolded ? 'true' : 'false'} data-picked={selected === null ? 'false' : 'true'} style={boardStyle} onKeyDown={onBoardKeyDown}>
         <svg
           className="bd-svg"
           width={layout.width}
@@ -283,9 +286,9 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
                   onFocus={() => footRoving.onFocusItem(position)}
                   onClick={() => onSelect(picked ? null : lineHere)}
                 >
-                  {picked && (
+                  {(picked || layout.footFolded) && (
                     <span className="bd-foot-mark" aria-hidden="true">
-                      ◆
+                      {picked ? '◆' : '◇'}
                     </span>
                   )}
                   <span className="bd-foot-name">

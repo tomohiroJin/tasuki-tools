@@ -14,7 +14,6 @@ import {
   NO_DUTY_LABEL,
   RESET_BUTTON,
   REVEALED_HEADING,
-  SWAP_HINT,
   TRACE_PROMPT,
   TRACING_HEADING,
   TRACING_TEXT,
@@ -121,7 +120,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
     </>
   );
 
-  const defaultReadout = !done ? TRACING_TEXT : view === 'list' ? SWAP_HINT : traceReadout();
+  const defaultReadout = !done ? TRACING_TEXT : view === 'list' ? '' : traceReadout();
 
   return (
     <AmidaFrame
@@ -133,7 +132,6 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
       stageRole={done ? 'tabpanel' : undefined}
       stageLabelledBy={tabId(view)}
       readout={done && message !== '' ? message : defaultReadout}
-      readoutQuiet={done && message === '' && view === 'list'}
       actions={<ResultExport rows={rows} seq={round.seq} ready={done} takeaway={takeaway} onStatus={announce} />}
     >
       {done && view === 'list' ? (

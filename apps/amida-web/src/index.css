@@ -78,6 +78,17 @@
   color: var(--ivory);
   font-weight: 700;
 }
+/* 太字になっても幅が変わらない（段が変わるたびに進み具合の折り返しが変わって枠が跳ねない）。太字の幅の見えない写しを字の下に重ねる */
+.amida-step-label {
+  display: inline-grid;
+}
+.amida-step-label::after {
+  content: attr(data-t);
+  font-weight: 700;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
 .amida-step.is-now .amida-step-no {
   background: var(--gold);
   border-color: var(--gold);
@@ -85,23 +96,57 @@
 }
 
 /* ── 枠（段が変わっても高さは同じ）──────────────────────────── */
+/* 枠の高さは「進み具合 + 見出しの行 + 舞台」。知らせと帯は舞台の中の下の帯（`.amida-strip`）に置く。
+   文が長くなる・ボタンが折り返す・文字を拡大する、のどれでも枠は伸びず、盤の高さが吸う */
 .amida-frame {
-  --amida-chrome: 25rem;
+  --amida-chrome: 16rem;
+  /* 舞台の最小の高さ。字を拡大すると下の帯（知らせ・操作）が折り返しで 2 倍以上に伸びるので、拡大した分（1rem - 16px）の 12 倍を足す
+     （字の大きさ 100% では 26rem・200% では 26rem + 12 × 16px。盤が舞台の 4 割を割らない） */
+  --amida-stage-min: calc(26rem + 12 * (1rem - 16px));
+  --amida-readout-lh: 1.35;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto auto;
   gap: var(--space-3);
+}
+/* 見えない写し: 段で変わる字（見出し・道具）のうち、いちばん広いものの幅を、同じ場所に重ねて確保する（折り返しが段で変わらない）。
+   字は擬似要素（`data-t`）なので、読み上げにも検索にも出ない */
+.amida-stack {
+  display: grid;
+  min-inline-size: 0;
+}
+.amida-stack > * {
+  grid-area: 1 / 1;
+}
+.amida-ghost {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.amida-ghost[data-t]::after,
+.amida-ghost [data-t]::after {
+  content: attr(data-t);
 }
 /* 見出しの行は、切り替え（高さ 50px）がある段もない段も同じ高さにする（段の間で枠が跳ねない） */
 .amida-frame-head {
   min-block-size: calc(var(--tap-target) + 8px);
   flex-wrap: nowrap;
 }
-.amida-frame-head > h2 {
+.amida-head-title {
+  align-items: center;
+}
+.amida-head-title > h2,
+.amida-head-title > .amida-ghost {
   margin: 0;
   font-size: var(--font-size-lg);
+  font-weight: 700;
+  line-height: var(--line-tight);
 }
 .amida-head-tools {
+  align-items: center;
+  justify-items: end;
+}
+.amida-head-tools-real,
+.amida-head-tools-ghost {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -111,7 +156,7 @@
 /* 狭い幅では見出しと道具を 2 段に固定する（どの段でも 2 段。切り替えの有無で折り返しが変わって枠が跳ねないように） */
 @media (width < 40rem) {
   .amida-frame {
-    --amida-chrome: 33rem;
+    --amida-chrome: 12rem;
   }
   .amida-frame-head {
     flex-direction: column;
@@ -120,13 +165,27 @@
   }
   .amida-head-tools {
     min-block-size: calc(var(--tap-target) + 8px);
+    justify-items: stretch;
+  }
+  .amida-head-tools-real,
+  .amida-head-tools-ghost {
     justify-content: space-between;
     gap: var(--space-2);
   }
 }
+/* 舞台: 高さは画面の高さから決める。盤（`.amida-stage-main`）と下の帯（`.amida-strip`）を縦に積み、帯が伸びたぶんは盤が吸う */
 .amida-stage {
   position: relative;
-  block-size: clamp(20rem, calc(100dvh - var(--amida-chrome)), 54rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: clamp(var(--amida-stage-min), calc(100dvh - var(--amida-chrome)), 54rem);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.amida-stage-main {
+  position: relative;
+  min-block-size: 0;
   min-inline-size: 0;
   overflow: hidden;
 }
@@ -136,59 +195,71 @@
     block-size: auto;
     overflow: visible;
   }
+  .amida-frame[data-step='setup'] .amida-stage-main {
+    overflow: visible;
+  }
 }
-/* 知らせ。高さは固定（字の大きさが段で変わっても 2 行の lg が収まる 3.5rem。字の量で枠が動かない） */
+/* 下の帯: 知らせ（上）と操作（下）。盤の面の下に、罫と一段暗い地で区切る（用意の段は面を持たないので罫だけ） */
+.amida-strip {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3);
+  border-block-start: 1px solid var(--line);
+}
+.amida-frame:not([data-step='setup']) .amida-strip {
+  background: var(--felt-sink);
+}
+/* 知らせ。長い文は折り返して全部出す（切らない）。最低 2 行分の高さを確保して、短い文のとき盤の高さが動かないようにする
+   （狭い幅では 3 行分）。字の大きさは段で違うので、いちばん大きい字（結果の lg）の行の高さで測る */
 .amida-readout {
   margin: 0;
-  block-size: 3.5rem;
-  overflow: hidden;
+  min-block-size: calc(2 * var(--font-size-lg) * var(--amida-readout-lh));
   display: flex;
   flex-wrap: wrap;
   align-content: center;
   align-items: center;
   column-gap: var(--space-3);
   font-size: var(--font-size-base);
-  line-height: var(--line-tight);
+  line-height: var(--amida-readout-lh);
+  overflow-wrap: anywhere;
+}
+@media (width < 40rem) {
+  .amida-readout {
+    min-block-size: calc(3 * var(--font-size-lg) * var(--amida-readout-lh));
+  }
 }
 .amida-frame[data-step='result'] .amida-readout {
   font-size: var(--font-size-lg);
   font-weight: 700;
   color: var(--gold-lift);
 }
-.amida-frame[data-step='result'] .amida-readout.is-quiet {
-  font-size: var(--font-size-sm);
-  font-weight: 400;
-  color: var(--ivory-dim);
-}
 .amida-pool {
   flex: 1 1 100%;
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--ivory-dim);
   font-size: var(--font-size-sm);
 }
 .amida-block {
   color: var(--ivory);
 }
-/* 帯。段の間で高さが変わらない（狭い幅は 2 段分を確保。結果の段だけ操作が 3 つになる） */
+/* 帯の操作。段の間で盤の高さが動かないよう、押せる大きさの 1 段分（狭い幅は 2 段分）を常に確保し、1 段のときは真ん中に置く。
+   下端に留まる帯（sticky）にはしない（文字を拡大すると舞台を覆う）。流れの中に置く。用意の段の「始める」だけ `ui-actions--dock` */
 .amida-actions {
   min-block-size: var(--tap-target);
+  align-content: center;
 }
 @media (width < 40rem) {
-  /* 320px の半分の幅（約 138px）に「Markdown でコピー」が 1 行で入るよう、字を 1 段小さくし横の余白を詰める。
-     持ち帰りのボタンは状態の字が長い（「コピーで持ち帰って先に外してください」）ので、1 行を全幅にする */
-  .amida-actions .ui-button {
+  /* 狭い幅は、操作が 2 段に折り返す。2 つ・3 つの操作は同じ段に並べ（`flex: 1 1 8rem`）、「Markdown でコピー」が 138px の半分の幅に 1 行で入るよう、字を 1 段小さくし横の余白を詰める */
+  .amida-actions:not(.ui-actions--dock) {
+    flex-flow: row wrap;
+    align-items: stretch;
+    min-block-size: calc(var(--tap-target) * 2 + var(--space-3));
+  }
+  .amida-actions:not(.ui-actions--dock) > .ui-button {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
     padding-inline: var(--space-2);
     font-size: var(--font-size-xs);
-  }
-  .amida-actions > .ui-button:first-child:not(:only-child) {
-    grid-column: 1 / -1;
-  }
-  .amida-actions {
-    min-block-size: calc(var(--tap-target) * 3 + var(--space-3) * 5);
-    align-content: start;
   }
 }
 /* コピーに失敗したときの選べる欄。枠の高さを動かさないよう、画面の下端に浮かせる */
@@ -203,6 +274,8 @@
 /* 見せ方の切り替え（あみだ / 誰がどれか）。今の方は地と太さで示す */
 .amida-views {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
   padding: 3px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-full);
@@ -380,6 +453,7 @@
   cursor: default;
 }
 .bd-head-name {
+  line-height: 1.45;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -387,6 +461,7 @@
 }
 /* 行き先は 2 行まで折り返す（「朝会の進行 12」を切らない） */
 .bd-foot-name {
+  line-height: 1.45;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -407,6 +482,19 @@
   text-orientation: upright;
   white-space: nowrap;
   max-block-size: 100%;
+  text-overflow: ellipsis;
+}
+/* 横倒しで線の帯が足りないとき、行き先の札は印だけにして字は読み上げと知らせに任せる（字は見えない形で残す） */
+.bd[data-fold='true'] .bd-foot-name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.bd-foot:not(.is-picked) .bd-foot-mark {
+  color: var(--coal-soft);
 }
 .bd-head-no {
   color: var(--coal-soft);
@@ -651,30 +739,28 @@
   gap: var(--space-2);
   min-block-size: var(--tap-target);
 }
-/* 狭い幅: 名前を 1 段目いっぱい、回数と消すを 2 段目の右へ */
+/* 狭い幅: 名前を 1 段目いっぱい、回数と消すを 2 段目の右へ。文字を拡大して 2 段目に収まらないときは、回数と消すが次の段へ折り返す（横に溢れない） */
 @media (width < 40rem) {
   .su-row {
-    grid-template-columns: minmax(0, 1fr) auto var(--tap-target);
-    grid-template-areas: 'name name name' '. step remove';
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
     padding-block-end: var(--space-2);
     border-block-end: 1px solid var(--line);
   }
   .su-row.is-empty {
-    grid-template-areas: 'name name name';
     border: 0;
   }
   .su-row-no {
     display: none;
   }
   .su-name {
-    grid-area: name;
+    flex: 1 1 100%;
+    min-inline-size: 0;
   }
   .su-stepper {
-    grid-area: step;
-  }
-  .su-remove {
-    grid-area: remove;
+    margin-inline-start: auto;
   }
 }
 /* テンプレート（用意の側の欄に開く） */
@@ -714,6 +800,11 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+/* 入れ替えの案内。表の上に静かに置く（知らせを長い案内で埋めない） */
+.amida-table-hint {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) 0;
+}
 .amida-table,
 .amida-table tbody {
   display: block;
@@ -732,13 +823,10 @@
   padding: var(--space-3);
 }
 .amida-table-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'dest adj'
-    'member swap';
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-3);
   padding: var(--space-3);
   border-radius: var(--card-radius);
   border: 1px solid var(--card-edge);
@@ -750,7 +838,9 @@
   cursor: grab;
 }
 .amida-table-destination {
-  grid-area: dest;
+  flex: 1 1 100%;
+  order: 1;
+  min-inline-size: 0;
   padding: 0;
   text-align: start;
   font-size: var(--font-size-sm);
@@ -759,18 +849,24 @@
   overflow-wrap: anywhere;
 }
 .amida-table-member {
-  grid-area: member;
+  flex: 1 1 6rem;
+  order: 2;
+  min-inline-size: 0;
   padding: 0;
   font-size: var(--font-size-lg);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .amida-table-adjusted {
-  grid-area: adj;
+  order: 3;
   padding: 0;
 }
+.amida-table-adjusted:empty {
+  display: none;
+}
 .amida-table-swap {
-  grid-area: swap;
+  order: 4;
+  margin-inline-start: auto;
   padding: 0;
   text-align: end;
   white-space: nowrap;

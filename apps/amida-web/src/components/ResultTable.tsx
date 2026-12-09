@@ -16,6 +16,7 @@ import {
   SWAP_BUTTON,
   SWAP_CLEARED,
   SWAP_COLUMN,
+  SWAP_HINT,
   TABLE_COLUMNS,
   swapButtonLabel,
   swapDoneText,
@@ -97,6 +98,7 @@ export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTabl
 
   return (
     <div className="amida-result">
+      <p className="ui-note amida-table-hint">{SWAP_HINT}</p>
       <table className="amida-table" aria-label={RESULT_TABLE_LABEL} role="table">
         <thead role="rowgroup">
           <tr role="row">

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { collectRules, foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-rules';
+import { COLUMN_MIN, FOLDED_FOOT, ROW_MIN, layoutBoard } from '../src/ladder/geometry';
 
 const css = read('src/index.css');
 /** コメントを除いた CSS（説明の字を規則と取り違えない） */
@@ -51,8 +52,9 @@ describe('幅の段とトークンの約束', () => {
     expect(host).toMatch(/scrollbar-gutter:\s*stable;/);
   });
 
-  it('Given 舞台 / When 規則を読む / Then 高さは画面の高さから決める（段で変わらない）・用意の段だけ狭い幅で自然に伸びる', () => {
-    expect(foundBody(rulesOf(css, '.amida-stage'), '.amida-stage')).toMatch(/block-size:\s*clamp\(20rem, calc\(100dvh - var\(--amida-chrome\)\), 54rem\);/);
+  it('Given 舞台 / When 規則を読む / Then 高さは画面の高さから決める（段で変わらない）・知らせと帯は舞台の中に置く・用意の段だけ狭い幅で自然に伸びる', () => {
+    expect(foundBody(rulesOf(css, '.amida-stage'), '.amida-stage')).toMatch(/block-size:\s*clamp\(var\(--amida-stage-min\), calc\(100dvh - var\(--amida-chrome\)\), 54rem\);/);
+    expect(foundBody(rulesOf(css, '.amida-stage'), '.amida-stage')).toMatch(/grid-template-rows:\s*minmax\(0, 1fr\) auto;/);
     expect(code).toMatch(/\.amida-frame\[data-step='setup'\] \.amida-stage\s*\{\s*block-size:\s*auto;/);
   });
 
@@ -64,9 +66,28 @@ describe('幅の段とトークンの約束', () => {
     );
   });
 
-  it('Given 知らせ・帯 / When 規則を読む / Then 知らせは高さが固定・帯は押せる大きさの 1 段分を常に確保する（段の間で枠が動かない）', () => {
-    expect(foundBody(rulesOf(css, '.amida-readout'), '.amida-readout')).toMatch(/block-size:\s*3\.5rem;/);
+  it('Given 知らせ・帯 / When 規則を読む / Then 知らせは高さを固定せず（切らない）最低 2 行分を確保し、帯は押せる大きさの 1 段分を常に確保して下端に留めない（段の間で盤の高さが動かず、字を拡大しても舞台を覆わない）', () => {
+    const readout = foundBody(rulesOf(css, '.amida-readout'), '.amida-readout');
+    expect(readout).toMatch(/min-block-size:\s*calc\(2 \* var\(--font-size-lg\) \* var\(--amida-readout-lh\)\);/);
+    expect(readout).not.toMatch(/(^|[^-])block-size:/m);
+    expect(readout).not.toMatch(/overflow:\s*hidden/);
     expect(foundBody(rulesOf(css, '.amida-actions'), '.amida-actions')).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    // 下端に留まる帯（`ui-actions--dock`）は、用意の段の「始める」だけ（枠の部品が段で付け外しする）
+    expect(code).not.toMatch(/position:\s*sticky/);
+  });
+
+  it('Given 盤の札 / When 規則を読む / Then 名前の札も行き先の札も、どの幅・列数でも 44px 以上を下回らない（札の置き場が持つ最小の幅と高さ）', () => {
+    expect(COLUMN_MIN).toBeGreaterThanOrEqual(44);
+    expect(ROW_MIN).toBeGreaterThanOrEqual(44);
+    expect(FOLDED_FOOT).toBeGreaterThanOrEqual(44);
+    // 縦の盤の列は、字の大きさ 100% で 47px（札の間の 3px を引いて 44px）より細くしない。30 列・幅 1920 でもこの下限に収まる
+    for (const width of [320, 390, 768, 1280, 1920]) {
+      for (const count of [2, 5, 10, 30]) {
+        const board = layoutBoard({ width: width - 32, height: 480, count, scale: 1 });
+        expect(board.colSize - 3, `${width}px・${count} 列`).toBeGreaterThanOrEqual(44);
+        if (board.footFolded) expect(board.foot).toBeGreaterThanOrEqual(44);
+      }
+    }
   });
 
   it('Given 結果の「誰がどれか」 / When 規則を読む / Then 「入れ替える」の欄は折り返さない（折り返すと狭い幅で札が崩れる。#735 の実画面）', () => {

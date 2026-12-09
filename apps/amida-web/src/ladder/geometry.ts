@@ -20,6 +20,12 @@ export const ROW_MIN = 48;
 export const ROW_MAX = 88;
 /** 列の幅がこれ未満なら、名前と行き先を縦書きにする（px・字の大きさ 100%） */
 export const NARROW_COLUMN = 100;
+/** 横倒しの線の帯（名前の札と行き先の札の間）の最小の幅（px）。下回るなら行き先の札を畳む */
+export const RAIL_MIN = 96;
+/** 畳んだ行き先の札の幅（px。押せる大きさ 44px。字は読み上げと知らせが持つ） */
+export const FOLDED_FOOT = 44;
+/** 縦書きの 1 字の長さ（px・字の大きさ 100%。`--font-size-sm` の最大 0.95rem） */
+export const GLYPH = 15.5;
 
 export interface BoardLayout {
   readonly orient: Orientation;
@@ -38,6 +44,8 @@ export interface BoardLayout {
   readonly colPos: (column: number) => number;
   /** 列が細く、名前と行き先を縦書きにする */
   readonly narrow: boolean;
+  /** 横倒しで線の帯が足りず、行き先の札を畳んだ（札は印だけ・字は読み上げと知らせが持つ） */
+  readonly footFolded: boolean;
 }
 
 export interface LayoutInput {
@@ -47,6 +55,15 @@ export interface LayoutInput {
   readonly count: number;
   /** 字の大きさの倍率（ブラウザの字の大きさ ÷ 16px）。札の大きさを字に合わせる */
   readonly scale: number;
+  /** 名前・行き先のうち最長のものを縦書きにしたときの長さ（px・字の大きさ 100%。`verticalLength`）。縦の盤の細い列で、札を字に合わせて高くする */
+  readonly headLength?: number;
+  readonly footLength?: number;
+}
+
+/** 縦書きにしたときの長さ（px・字の大きさ 100%）。数字の連なりは縦中横で 1 字分 */
+export function verticalLength(text: string): number {
+  const glyphs = text.replace(/\d+/g, '0').length;
+  return glyphs * GLYPH;
 }
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
@@ -56,15 +73,19 @@ export function orientationFor(width: number, count: number, scale: number): Ori
   return width / Math.max(count, 1) >= COLUMN_MIN * scale ? 'v' : 'h';
 }
 
-export function layoutBoard({ width, height, count, scale }: LayoutInput): BoardLayout {
+export function layoutBoard({ width, height, count, scale, headLength = 0, footLength = 0 }: LayoutInput): BoardLayout {
   const n = Math.max(count, 1);
   const orient = orientationFor(width, n, scale);
   if (orient === 'v') {
     const col = width / n;
     const colSize = Math.min(col, COLUMN_MAX * scale);
     const offset = (width - n * colSize) / 2;
-    const head = Math.min(width * 0.42, (col >= NARROW_COLUMN * scale ? 56 : 112) * scale);
-    const foot = Math.min(width * 0.42, (col >= NARROW_COLUMN * scale ? 76 : 136) * scale);
+    const narrow = colSize < NARROW_COLUMN * scale;
+    const wide = col >= NARROW_COLUMN * scale;
+    // 細い列は縦書き。札を最長の字に合わせて高くする（字が札の外へ溢れて欠けない）。札の上限は盤の高さの 4 割（残りは線の帯）
+    const room = Math.max(112 * scale, height * 0.4);
+    const head = wide ? Math.min(width * 0.42, 56 * scale) : Math.min(room, Math.max(112 * scale, (headLength + 46) * scale + 14));
+    const foot = wide ? Math.min(width * 0.42, 76 * scale) : Math.min(room, Math.max(136 * scale, (footLength + 20) * scale + 14));
     return {
       orient,
       width,
@@ -75,13 +96,20 @@ export function layoutBoard({ width, height, count, scale }: LayoutInput): Board
       railFrom: head + 10,
       railTo: height - foot - 10,
       colPos: (column) => offset + (column + 0.5) * colSize,
-      narrow: colSize < NARROW_COLUMN * scale,
+      narrow,
+      footFolded: false,
     };
   }
   const colSize = Math.min(ROW_MAX * scale, Math.max(ROW_MIN * scale, height / n));
   const total = Math.max(height, n * colSize);
-  const head = Math.min(width * 0.42, clamp(width * 0.27, 96 * scale, 200 * scale));
-  const foot = Math.min(width * 0.42, clamp(width * 0.3, 104 * scale, 240 * scale));
+  let head = Math.min(width * 0.42, clamp(width * 0.27, 96 * scale, 200 * scale));
+  let foot = Math.min(width * 0.42, clamp(width * 0.3, 104 * scale, 240 * scale));
+  // 線の帯が足りないときは、行き先の札を畳んで名前に回す（行き先の字は読み上げと知らせが持つ）
+  const footFolded = width - head - foot - 24 < RAIL_MIN;
+  if (footFolded) {
+    foot = FOLDED_FOOT;
+    head = Math.max(64, Math.min(head, width - foot - 24 - RAIL_MIN));
+  }
   const offset = (total - n * colSize) / 2;
   return {
     orient,
@@ -94,6 +122,7 @@ export function layoutBoard({ width, height, count, scale }: LayoutInput): Board
     railTo: width - foot - 12,
     colPos: (column) => offset + (column + 0.5) * colSize,
     narrow: false,
+    footFolded,
   };
 }
 
