@@ -8,6 +8,7 @@
  * 明るい地に暗い字なので、プロジェクターで黒が浮いても読める。交代待ちでは残りの `00:00` を出さず、過ぎた時間を主役にする。
  * 一時停止は札の上端に伏せ札の帯を掛ける（字を薄くしない）。札の飾り（スート・王冠・伏せ札の帯）と、数字の桁の見た目はすべて `aria-hidden`（読み上げは 1 つの文字列）。
  * 名前は長さに依らず札の高さを動かさず、長い名前は字を縮める（`name-fit.ts`）。接続の行は画面の下の流れの中に置く（札に重ねない）。
+ * 札は「器」（`.timer-display-stage`）の中に並べ、札・数字・名前の大きさはすべて器の幅・高さから連続に決める（`display.css`。#768 のレビュー 3 の作り替え）。
  *
  * - **押せる部品を置かない**（取り違えて操作しない）。例外は、端末に同一性が無いときの玄関へのリンクだけ
  * - **操作のフレームを送らない**。props に操作の関数を受け取らない（送れる口を持たない）
@@ -167,59 +168,64 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
           </span>
         </p>
       </DisplayTop>
-      <section
-        className="timer-display-body timer-display-card"
-        aria-label={overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining}
-        data-state={g.state}
-        data-urgent={g.urgent ? "" : undefined}
-        data-over={overtime ? "" : undefined}
-      >
-        {g.state === "paused" && (
-          <p className="timer-display-strip" aria-hidden="true" data-label={g.stateLabel}>
-            <Pause className="timer-display-strip-icon" />
-          </p>
-        )}
-        <span className="timer-display-pip timer-display-pip-start" aria-hidden="true">
-          <SpadeMark />
-        </span>
-        <span className="timer-display-pip timer-display-pip-end" aria-hidden="true">
-          <SpadeMark />
-        </span>
-        {/* 数字の上の 1 行（常に 1 行ぶんの高さを持つ。字が出入りしても数字が動かない）。交代待ちは「交代の時刻から」、急ぎは「残りわずか」 */}
-        <p className="timer-display-overlabel" aria-hidden={overtime ? "true" : undefined}>
-          {overtime ? DISPLAY_TEXT.overtime : (g.urgentLabel ?? "")}
-        </p>
-        {/* 読み上げは 1 つの文字列（桁は `aria-hidden` の見た目だけ）。軌道（持ち時間の減り・装飾）は疑似要素が `--ratio` で描く */}
-        <p
-          className="timer-display-remaining"
-          role="timer"
-          aria-live="off"
-          data-length={bigText.length}
-          data-urgent={g.urgent ? "" : undefined}
-          data-paused={g.state === "paused" ? "" : undefined}
-          style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
-        >
-          <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
-          <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
-            <FixedGlyphs text={bigText} />
-          </span>
-        </p>
-      </section>
-      <dl className="timer-display-people">
-        <div className="timer-display-person timer-display-card">
-          <dt className="timer-display-person-label">
-            <span aria-hidden="true">
-              <CrownMark />
+      {/* 札を並べる所（器）。大きさはすべてこの器の幅・高さから連続に決める（`display.css`。縦横比の境目で数字が跳ばない） */}
+      <div className="timer-display-stage">
+        <div className="timer-display-table">
+          <section
+            className="timer-display-body timer-display-card"
+            aria-label={overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining}
+            data-state={g.state}
+            data-urgent={g.urgent ? "" : undefined}
+            data-over={overtime ? "" : undefined}
+          >
+            {g.state === "paused" && (
+              <p className="timer-display-strip" aria-hidden="true" data-label={g.stateLabel}>
+                <Pause className="timer-display-strip-icon" />
+              </p>
+            )}
+            <span className="timer-display-pip timer-display-pip-start" aria-hidden="true">
+              <SpadeMark />
             </span>
-            {DISPLAY_TEXT.driver}
-          </dt>
-          <PersonName name={g.driver} testId="display-driver" />
+            <span className="timer-display-pip timer-display-pip-end" aria-hidden="true">
+              <SpadeMark />
+            </span>
+            {/* 数字の上の 1 行（常に 1 行ぶんの高さを持つ。字が出入りしても数字が動かない）。交代待ちは「交代の時刻から」、急ぎは「残りわずか」 */}
+            <p className="timer-display-overlabel" aria-hidden={overtime ? "true" : undefined}>
+              {overtime ? DISPLAY_TEXT.overtime : (g.urgentLabel ?? "")}
+            </p>
+            {/* 読み上げは 1 つの文字列（桁は `aria-hidden` の見た目だけ）。軌道（持ち時間の減り・装飾）は疑似要素が `--ratio` で描く */}
+            <p
+              className="timer-display-remaining"
+              role="timer"
+              aria-live="off"
+              data-length={bigText.length}
+              data-urgent={g.urgent ? "" : undefined}
+              data-paused={g.state === "paused" ? "" : undefined}
+              style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
+            >
+              <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
+              <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
+                <FixedGlyphs text={bigText} />
+              </span>
+            </p>
+          </section>
+          <dl className="timer-display-people">
+            <div className="timer-display-person timer-display-card">
+              <dt className="timer-display-person-label">
+                <span aria-hidden="true">
+                  <CrownMark />
+                </span>
+                {DISPLAY_TEXT.driver}
+              </dt>
+              <PersonName name={g.driver} testId="display-driver" />
+            </div>
+            <div className="timer-display-person timer-display-card timer-display-person-next">
+              <dt className="timer-display-person-label">{DISPLAY_TEXT.next}</dt>
+              <PersonName name={g.next} testId="display-next" />
+            </div>
+          </dl>
         </div>
-        <div className="timer-display-person timer-display-card timer-display-person-next">
-          <dt className="timer-display-person-label">{DISPLAY_TEXT.next}</dt>
-          <PersonName name={g.next} testId="display-next" />
-        </div>
-      </dl>
+      </div>
     </>
   );
 }
