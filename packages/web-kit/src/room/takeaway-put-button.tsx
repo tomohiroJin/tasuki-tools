@@ -69,12 +69,6 @@ export interface TakeawayPutButtonProps {
   readonly disabled?: boolean;
 }
 
-/**
- * 縦に積む枠（`.ui-stack`・列の flex）に置かれても横いっぱいに伸びない（字の幅のまま）。
- * 置き場の CSS で大きさが道具ごとに変わっていた（#763）。部品の側で言い切るので、置き場は何も指定しない。
- */
-const buttonStyle: CSSProperties = { alignSelf: 'flex-start', justifySelf: 'start' };
-
 /** 全部の字を同じセルに重ねる（いちばん長い字で幅を取り、状態で幅も高さも変えない）。 */
 const stackStyle: CSSProperties = { display: 'grid', justifyItems: 'center' };
 const cellStyle = (visible: boolean): CSSProperties => ({
@@ -127,7 +121,6 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
       <button
         type="button"
         className="ui-button ui-button--secondary"
-        style={buttonStyle}
         disabled={disabled}
         aria-disabled={status === 'sending' ? true : undefined}
         onClick={() => {

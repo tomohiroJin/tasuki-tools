@@ -799,11 +799,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4801,
-    label: "「持ち帰りに入れる」の左寄せの指定（alignSelf・justifySelf）を外す",
+    label: "「持ち帰りに入れる」の部品が縦の寄せ（alignSelf: flex-start）を言い切る",
     patch: "m4801-takeaway-put-button-stretches.patch",
     pkg: "packages/web-kit",
     tests: ["tests/takeaway-put-button.test.tsx"],
-    note: RESERVED_4800_4849 + " " + "#763。縦に積む枠（timer・roulette）でボタンが横いっぱいに伸び、道具ごとに大きさが変わる。",
+    note: RESERVED_4800_4849 + " " + "#763 のレビューで向きを変えた。部品が縦の寄せを言い切ると、横並びの行（ダイスのログ・agenda ほか）の中央揃えを上書きして、ボタンだけ行の上端に付く。伸びる枠の寄せは置き場の CSS が持つ。",
   },
   {
     id: 4805,

@@ -35,7 +35,7 @@ async function headBoxes(page: Page): Promise<{ head: Box; items: Box[] }> {
       const r = el.getBoundingClientRect();
       return { name, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     };
-    const head = document.querySelector('.ui-section-head');
+    const head = document.querySelector('.dice-log-head');
     if (head === null) throw new Error('ログの見出しの行が無い');
     const items = [...head.querySelectorAll('h2, button')].map((el) => box(el, (el.textContent ?? '').trim().slice(0, 12)));
     return { head: box(head, 'head'), items };
