@@ -165,7 +165,8 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
   const bigText = g.overtimeText ?? g.remainingText;
   const overtime = g.overtimeText !== null;
   return (
-    <>
+    // 上の行と器を 1 つのまとまり（`.timer-display-group`）にし、縦長で余る高さはまとまりの上下へ空ける（題字が札から離れない。#768 のレビュー 7）
+    <div className="timer-display-group">
       <DisplayTop>
         {/* 状態の札は 1 つだけ（時間切れ・一時停止・交代待ち・進行中のどれか）。残りわずかは、札の中の補助の印 */}
         <p className="timer-display-badges">
@@ -232,6 +233,6 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
           </dl>
         </div>
       </div>
-    </>
+    </div>
   );
 }
