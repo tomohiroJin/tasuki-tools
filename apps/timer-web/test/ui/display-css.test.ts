@@ -185,7 +185,7 @@ describe("映す画面の CSS", () => {
     // 幅のある縦長（正方形に近い窓を含む）は 1 行ぶんで足りる（空の行が画面の下を押し出さない。#768 のレビュー 2）
     expect(read(CSS_PATH)).toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)\s*\{\s*\.timer-display-connection\s*\{\s*min-block-size:\s*3em;/);
     // 札を並べる器は、上の行と接続の行の間（行 2）に置く（器の高さが、画面の高さから両方の行を引いた残りになる）
-    expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)\s+auto;/);
+    expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/grid-template-rows:\s*auto\s+minmax\(14rem,\s*1fr\)\s+auto;/);
     expect(foundBody(rulesOf(css, ".timer-display-stage"), ".timer-display-stage")).toMatch(/grid-row:\s*2;/);
   });
 
@@ -216,7 +216,9 @@ describe("映す画面の CSS", () => {
   it("Given 文字を大きくした映す画面 / When 規則を読む / Then 器には下限の高さがあり（文字 200% で札が潰れない）、字の下限は rem で書く", () => {
     // 実画面（#768 のレビュー 3 の作り替え中）: 320×568・文字 200% で、器が 210px になり、数字が札の外へ出て人の札が 60px に潰れた
     const css = read(CSS_PATH);
-    expect(foundBody(rulesOf(css, ".timer-display-stage"), ".timer-display-stage")).toMatch(/min-block-size:\s*11rem;/);
+    // 下限は器でなく、行の割り当て（`minmax(14rem, 1fr)`）で持つ。器に `min-block-size` を掛けると、Chrome で器の `cqh` が 0 になり、数字の大きさが 0px になる
+    expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/grid-template-rows:\s*auto\s+minmax\(14rem,\s*1fr\)\s+auto;/);
+    expect(foundBody(rulesOf(css, ".timer-display-stage"), ".timer-display-stage")).not.toMatch(/min-block-size/);
     const table = foundBody(rulesOf(css, ".timer-display-table"), ".timer-display-table");
     expect(table).toMatch(/--sfont:\s*max\(0\.75rem,/);
     expect(table).toMatch(/--ofont:\s*max\(0\.8rem,/);

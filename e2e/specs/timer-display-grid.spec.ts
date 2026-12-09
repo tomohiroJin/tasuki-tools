@@ -37,6 +37,7 @@ interface Measure {
   readonly people: readonly Box[];
   readonly conn: Box;
   readonly fontSize: number;
+  readonly minNameFont: number;
   readonly clipped: readonly string[];
 }
 
@@ -72,6 +73,7 @@ function measure(page: Page): Promise<Measure> {
       people: [...document.querySelectorAll('.timer-display-person')].map(box),
       conn: box(one('.timer-display-connection')),
       fontSize: Number.parseFloat(getComputedStyle(remaining).fontSize),
+      minNameFont: Math.min(...[...document.querySelectorAll('.timer-display-person-name')].map((el) => Number.parseFloat(getComputedStyle(el).fontSize))),
       clipped,
     };
   });
@@ -134,6 +136,9 @@ function problemsOf(m: Measure, options: { readonly checkHeight: boolean; readon
   if (overlap(m.people[0]!, m.people[1]!) > 0) out.push('人の札どうしが重なる');
   if (options.checkHeight && m.conn.y + m.conn.height > m.ih + 0.5) out.push('接続の行が画面の下で切れる');
   if (overlap(m.conn, m.body) > 0 || m.people.some((p) => overlap(m.conn, p) > 0)) out.push('接続の行が札に重なる');
+  // 大きさ 0 で「収まっている」ことにならない（器の `cqh` が 0 になって数字が 0px だったのを、はみ出さないと誤って緑にした）
+  if (m.fontSize <= 0 || m.digits.width <= 0 || m.digits.height <= 0) out.push(`数字が描かれていない（字 ${String(m.fontSize)}px・箱 ${String(m.digits.width)}×${String(m.digits.height)}）`);
+  if (m.minNameFont < 4) out.push(`名前の字が小さすぎる（${m.minNameFont.toFixed(1)}px）`);
   const d = m.digits;
   const b = m.body;
   if (d.x < b.x - 1 || d.x + d.width > b.x + b.width + 1 || d.y < b.y - 1 || d.y + d.height > b.y + b.height + 1) out.push('数字が大きな札からはみ出す');
