@@ -20,7 +20,6 @@ import {
   SIDE_VOTED_HEADING,
   TOP_MARK,
   ballotsText,
-  countText,
   namesText,
   notVotedText,
   shareNote,
