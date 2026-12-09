@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TakeawayPutButton, type TakeawayPort, type TakeawayPutStatus } from '../src/room/index.js';
+import { TAKEAWAY_PUT_LABEL, TAKEAWAY_PUT_LABEL_PHRASES } from '../src/room/takeaway-put-button.js';
 
 afterEach(() => {
   cleanup();
@@ -301,16 +302,69 @@ describe('TakeawayPutButton', () => {
     expect(row.parentElement?.style.display).toBe('grid');
   });
 
-  it('Given 口がルームのコードを持つ / When 入れた後（stored） / Then 帯の中に成功の一言「持ち帰りへ送りました。」がリンクと並ぶ（空いた場所に意味を持たせる）。入れる前は出ない', () => {
+  it('Given 口がルームのコードを持つ / When 入れた後（stored） / Then 帯の中にチェックの印つきの一言「持ち帰りに入れました」（ボタンと同じ言葉）がリンクと同じ塊で並ぶ。入れる前は出ない（#766 の 3 回目のレビュー）', () => {
     const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
     const { container } = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
-    const said = screen.getByText('持ち帰りへ送りました。');
+    // 言葉がボタンと同じなので、字でなく要素（data-put-stored）で引き当てる
+    const said = container.querySelector<HTMLElement>('[data-put-stored]')!;
+    expect(said.textContent).toBe('持ち帰りに入れました');
     expect(said.parentElement).toBe(screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' }).parentElement);
     expect(said.closest('[aria-hidden="true"]')).toBeNull();
+    // チェックの印は飾り（読み上げの名前に混ざらない）
+    const mark = said.querySelector('svg')!;
+    expect(mark.getAttribute('aria-hidden')).toBe('true');
     cleanup();
-    render(<TakeawayPutButton port={{ put: vi.fn(), statusOf: () => 'idle', roomCode: 'room-1' }} slot="log" markdown="x" />);
-    expect(screen.queryByText('持ち帰りへ送りました。')).toBeNull();
-    expect(container).toBeTruthy();
+    const idle = render(<TakeawayPutButton port={{ put: vi.fn(), statusOf: () => 'idle', roomCode: 'room-1' }} slot="log" markdown="x" />);
+    expect(idle.container.querySelector('[data-put-stored]')).toBeNull();
+  });
+
+  it('Given 入れた後の一言とリンクの行 / When 折り返す / Then 2 行を詰めて上に寄せる（align-content: flex-start）。間は小さい（rowGap は --space-1）', () => {
+    const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
+    render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
+    const row = screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' }).parentElement as HTMLElement;
+    expect(row.style.alignContent).toBe('flex-start');
+    expect(row.style.rowGap).toBe('var(--space-1)');
+    // 一言の中でも、印と字が並ばない狭さでは字を下の行へ回す
+    expect((screen.getByText('持ち帰りに入れました', { selector: '[data-put-stored] span' }).parentElement as HTMLElement).style.flexWrap).toBe('wrap');
+  });
+
+  it('Given 入れた後 / When 送る中身が変わる（ダイスの振り直しなど） / Then 一言は消え、リンクは残る。押し直すと一言が戻る', () => {
+    const state = { status: 'idle' as TakeawayPutStatus };
+    const p: TakeawayPort = { put: vi.fn(), statusOf: () => state.status, roomCode: 'room-1' };
+    const { container, rerender } = render(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    fireEvent.click(screen.getByRole('button'));
+    state.status = 'stored';
+    rerender(<TakeawayPutButton port={p} slot="log" markdown="x" />);
+    expect(container.querySelector('[data-put-stored]')).not.toBeNull();
+    rerender(<TakeawayPutButton port={p} slot="log" markdown="y" />);
+    expect(container.querySelector('[data-put-stored]'), '中身が変わったら「入れました」と言わない').toBeNull();
+    expect(screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' }), 'リンクは残す').toBeTruthy();
+    fireEvent.click(screen.getByRole('button'));
+    expect(container.querySelector('[data-put-stored]'), '押し直せば、いまの中身を入れたので一言が戻る').not.toBeNull();
+  });
+
+  it('Given ボタンの字・一言・リンク / When 描く / Then 語の切れ目に <wbr> を置き、語の途中で折れない（keep-all）。字そのもの（textContent・名前）は変わらない', () => {
+    const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
+    const { container } = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
+    const cells = Array.from(container.querySelectorAll<HTMLElement>('button span > span'));
+    for (const c of cells) {
+      expect(c.style.wordBreak, '字のセルは keep-all').toBe('keep-all');
+      expect(c.style.overflowWrap, '長すぎる語だけ最後の手段で折る（最小の幅にも効く anywhere）').toBe('anywhere');
+      expect(c.querySelectorAll('wbr').length, `${c.textContent ?? ''}: 切れ目がある`).toBeGreaterThanOrEqual(1);
+    }
+    const said = container.querySelector<HTMLElement>('[data-put-stored]')!;
+    expect(said.style.wordBreak).toBe('keep-all');
+    expect(said.querySelectorAll('wbr')).toHaveLength(1);
+    const link = screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' });
+    expect(link.style.wordBreak).toBe('keep-all');
+    expect(link.querySelectorAll('wbr')).toHaveLength(2);
+    expect(link.textContent).toBe('持ち帰りを開く（新しいタブ）');
+  });
+
+  it('Given 語の切れ目の表 / When つなぐ / Then ボタンの字（TAKEAWAY_PUT_LABEL）と同じ字になる（切れ目の表が字とずれない）', () => {
+    for (const status of Object.keys(TAKEAWAY_PUT_LABEL) as TakeawayPutStatus[]) {
+      expect(TAKEAWAY_PUT_LABEL_PHRASES[status].join(''), status).toBe(TAKEAWAY_PUT_LABEL[status]);
+    }
   });
 
   it('Given 口がルームのコードを持つ / When 入れる前・送信中・失敗 / Then リンクは描かない（場所も取らない）。添え書きは見えたまま', () => {
