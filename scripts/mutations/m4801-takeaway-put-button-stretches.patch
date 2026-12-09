@@ -1,6 +1,6 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -174,7 +174,7 @@
+@@ -175,7 +175,7 @@
          type="button"
          className="ui-button ui-button--secondary"
          aria-describedby={noteId}

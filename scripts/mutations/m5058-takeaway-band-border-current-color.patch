@@ -1,11 +1,11 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -97,7 +97,7 @@
-   minWidth: 0,
-   padding: 'var(--space-3)',
+@@ -98,7 +98,7 @@
+   // 左右は狭い置き場（320px の agenda・vote・amida の帯は 238px）でもボタン（217px）が縮まない幅まで詰める。広ければ var(--space-3)
+   padding: 'var(--space-3) clamp(var(--space-2), 2vw, var(--space-3))',
    textAlign: 'start',
 -  border: '1px dashed var(--gold-deep)',
 +  border: '1px dashed currentColor',
    borderRadius: 'var(--radius-lg)',
  };
- /** ボタンの束の絵（飾り）。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間だけ足す）。 */
+ /** ボタンは縮めない（狭い置き場でも字を折らず、どの道具でも同じ大きさで出る・#763）。帯の幅が足りなければ、帯のほうが行を替えて収める。 */

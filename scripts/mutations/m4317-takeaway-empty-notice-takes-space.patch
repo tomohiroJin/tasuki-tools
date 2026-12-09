@@ -1,6 +1,6 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -214,7 +214,7 @@
+@@ -215,7 +215,7 @@
            </a>
          )}
        </p>

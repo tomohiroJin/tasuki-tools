@@ -1,6 +1,6 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -101,7 +101,7 @@
+@@ -102,7 +102,7 @@
    borderRadius: 'var(--radius-lg)',
  };
  /** ボタンは縮めない（狭い置き場でも字を折らず、どの道具でも同じ大きさで出る・#763）。帯の幅が足りなければ、帯のほうが行を替えて収める。 */
