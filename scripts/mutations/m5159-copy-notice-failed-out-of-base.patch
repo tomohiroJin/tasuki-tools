@@ -6,7 +6,7 @@ diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/Conta
  export const COPY_NOTICE = {
    done: 'コピーしました。',
 -  failed: 'コピーできません。アドレスを選んでコピーしてください。',
-+  failed: 'コピーできません。アドレスを選択してコピーしてください。',
++  failed: 'コピーできません。アドレスを承んでコピーしてください。',
  } as const;
  
  /** 送る前の案内。感謝と、お返事をお約束できないことを一緒に言う（利用者が言っていない約束は書かない）。 */

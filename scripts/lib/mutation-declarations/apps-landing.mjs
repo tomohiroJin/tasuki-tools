@@ -1483,7 +1483,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5159,
-    label: "コピー失敗の知らせに書体の常用の層に無い字（択）を使う",
+    label: "コピー失敗の知らせに書体の常用の層に無い字（承）を使う",
     patch: "m5159-copy-notice-failed-out-of-base.patch",
     pkg: "apps/landing",
     tests: ["tests/site/site-copy-fits-font-base.test.tsx"],
