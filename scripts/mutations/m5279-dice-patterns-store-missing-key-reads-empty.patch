@@ -1,11 +1,11 @@
 --- a/apps/dice-web/src/storage/dice-patterns.ts
 +++ b/apps/dice-web/src/storage/dice-patterns.ts
-@@ -50,7 +50,7 @@
+@@ -56,7 +56,7 @@
   */
- export function loadPatterns(storage?: Storage | null): readonly Pattern[] {
+ export function loadPatternsState(storage?: Storage | null): PatternsState {
    const target = storageOf(storage);
--  if (target === null || !hasKey(target)) return INITIAL_PATTERNS;
-+  if (target === null) return INITIAL_PATTERNS;
+-  if (target === null || !hasKey(target)) return { items: INITIAL_PATTERNS, hidden: 0 };
++  if (target === null) return { items: INITIAL_PATTERNS, hidden: 0 };
    const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
-   if (read.kind === 'unreadable') return INITIAL_PATTERNS;
-   return splitStored(read.rawItems).shown;
+   if (read.kind === 'unreadable') return { items: INITIAL_PATTERNS, hidden: 0 };
+   const { shown, kept } = splitStored(read.rawItems);

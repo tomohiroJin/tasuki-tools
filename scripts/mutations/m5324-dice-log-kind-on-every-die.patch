@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -111,7 +111,7 @@
+               {roll.dice.map((die, index) => (
+                 <li key={index} className="dice-entry-die" data-color={die.color}>
+                   {/* 面の種類は札の枠の外（左）に置き、同じ種類が続くときは先頭にだけ出す（枠に重ねない。読み上げの名前は札が持つので、ここは見た目だけ） */}
+-                  {(index === 0 || roll.dice[index - 1]?.sides !== die.sides) && (
++                  {index >= 0 && (
+                     <small className="dice-entry-kind" aria-hidden="true">
+                       {sidesLabel(die.sides)}
+                     </small>

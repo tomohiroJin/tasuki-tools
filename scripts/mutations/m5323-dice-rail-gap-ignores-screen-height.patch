@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/index.css
++++ b/apps/dice-web/src/index.css
+@@ -90,7 +90,7 @@
+     margin-inline-end: var(--space-5);
+   }
+   .dice-rail {
+-    gap: min(var(--space-3), 2vh);
++    gap: var(--space-3);
+     /* 中ほどの下限は 8rem。ただし画面の高さの 2 割までにとどめる（文字を大きくして rem が膨らんでも、脇の下の「振る」が画面の外へ押し出されない） */
+     grid-template-rows: auto auto minmax(min(8rem, 20vh), 1fr) auto;
+     padding-inline-start: var(--space-5);

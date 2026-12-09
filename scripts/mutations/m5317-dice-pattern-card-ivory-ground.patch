@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -266,7 +266,7 @@
+   padding: 0 var(--space-3);
+   border: 1px solid var(--line-strong);
+   border-radius: var(--radius-md);
+-  background: var(--felt-700);
++  background: var(--ivory);
+   color: var(--ivory);
+   font: inherit;
+   text-align: start;

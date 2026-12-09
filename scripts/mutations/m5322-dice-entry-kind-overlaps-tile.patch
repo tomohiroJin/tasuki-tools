@@ -1,0 +1,10 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -271,6 +271,7 @@
+   font-variant-numeric: tabular-nums lining-nums;
+ }
+ .dice-entry-kind {
++  position: absolute;
+   font-family: var(--font-body);
+   font-size: var(--font-size-xs);
+   line-height: 1;

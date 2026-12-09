@@ -1,7 +1,7 @@
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -74,7 +74,7 @@
-     <section className="dice-rail" aria-label={RAIL_LABEL}>
+@@ -80,7 +80,7 @@
+     <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
        {wide ? (
          <>
 -          <LastRoll roll={shown[0] ?? null} you={you} />
@@ -9,7 +9,7 @@
            <RailTabs
              label={RAIL_TABS_LABEL}
              baseId={baseId}
-@@ -104,7 +104,7 @@
+@@ -111,7 +111,7 @@
        ) : (
          <>
            <div className="dice-rail-meta">

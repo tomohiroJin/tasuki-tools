@@ -1,12 +1,12 @@
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -266,6 +266,9 @@
+@@ -286,6 +286,9 @@
  .dice-pattern-card b:empty {
    display: none;
  }
 +.dice-pattern-card b:empty + code {
 +  grid-column: 1 / -1;
 +}
+ /* 式は名前の有無にかかわらず右に揃える（名前が無い札は、名前の列が無いので右端の列へ置く） */
  .dice-pattern-card code {
    grid-column: 2;
-   font-family: var(--font-display);

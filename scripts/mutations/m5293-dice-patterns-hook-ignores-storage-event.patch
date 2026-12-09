@@ -1,11 +1,11 @@
 --- a/apps/dice-web/src/hooks/use-saved-patterns.ts
 +++ b/apps/dice-web/src/hooks/use-saved-patterns.ts
-@@ -32,7 +32,7 @@
+@@ -35,7 +35,7 @@
    // 別のタブが保存したら、この画面にも映す
    useEffect(() => {
      const onStorage = (event: StorageEvent): void => {
--      if (event.key === null || event.key === DICE_PATTERNS_KEY) setItems(loadPatterns());
-+      if (event.key === 'never') setItems(loadPatterns());
+-      if (event.key === null || event.key === DICE_PATTERNS_KEY) setState(loadPatternsState());
++      if (event.key === 'never') setState(loadPatternsState());
      };
      window.addEventListener('storage', onStorage);
      return () => window.removeEventListener('storage', onStorage);

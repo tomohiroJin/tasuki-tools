@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/copy-input.ts
++++ b/apps/dice-web/src/copy-input.ts
+@@ -68,7 +68,7 @@
+  */
+ export const patternsFullText = (max: number, shown: number, hidden: number): string => {
+   if (hidden === 0) return `保存できるのは ${max} 件までです。消してから保存してください`;
+-  if (shown === 0) return `保存できるのは ${max} 件までです。この端末には読めないパターンが ${hidden} 件あり、ここからは足せません`;
++  if (shown < 0) return `保存できるのは ${max} 件までです。この端末には読めないパターンが ${hidden} 件あり、ここからは足せません`;
+   return `保存できるのは ${max} 件までです。読めないパターン ${hidden} 件も数えます。消してから保存してください`;
+ };
+ /** 画面に出していない保存値がある（読めない項目・上限を超えた分）ときの、一覧の下の説明 */

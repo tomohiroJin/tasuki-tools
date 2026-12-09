@@ -57,6 +57,47 @@ describe('RollLog の組み（#769 レビュー 1）', () => {
   });
 });
 
+/** @requirements #769 レビュー 2 回目 4・5（面の種類の字は札の枠の外に・同じ種類が続くときは先頭だけ。続きがあるとき下端の手がかり） */
+describe('RollLog の面の種類の字と続きの手がかり（#769 レビュー 2）', () => {
+  it('Given 2D6+1D8 / When 見る / Then 面の種類の字は札の枠の外にあり、同じ種類が続くときは先頭の札の前にだけ出る（D6・D8 の 2 つ）', () => {
+    const { container } = renderLog([
+      rollView({
+        elapsedMs: 1000,
+        expr: '2D6+1D8',
+        dice: [
+          { sides: 6, color: 'ruby', value: 4 },
+          { sides: 6, color: 'ruby', value: 3 },
+          { sides: 8, color: 'sapphire', value: 5 },
+        ],
+        modifier: 0,
+        total: 12,
+      }),
+    ]);
+    const kinds = [...container.querySelectorAll('.dice-entry-kind')].map((el) => el.textContent);
+    expect(kinds).toEqual(['D6', 'D8']);
+    expect(container.querySelector('.dice-entry-tile .dice-entry-kind')).toBeNull();
+    expect(container.querySelector('.dice-entry-kind')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('Given 領域の下に隠れた行がある / When 描く・スクロールする / Then data-more-below が true から、末尾で false になる', () => {
+    const define = (el: HTMLElement, values: { scrollTop: number; clientHeight: number; scrollHeight: number }): void => {
+      for (const [key, value] of Object.entries(values)) Object.defineProperty(el, key, { configurable: true, writable: true, value });
+    };
+    const { container, rerender } = renderLog([rollView({ elapsedMs: 1000 })]);
+    const region = container.querySelector<HTMLElement>('.dice-log-scroll')!;
+    define(region, { scrollTop: 0, clientHeight: 200, scrollHeight: 500 });
+    // 描き直すたびに取り直す
+    rerender(<RollLog rolls={[rollView({ elapsedMs: 1000 })]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    expect(region.dataset.moreBelow).toBe('true');
+    define(region, { scrollTop: 300, clientHeight: 200, scrollHeight: 500 });
+    fireEvent.scroll(region);
+    expect(region.dataset.moreBelow).toBe('false');
+    define(region, { scrollTop: 100, clientHeight: 200, scrollHeight: 500 });
+    fireEvent.scroll(region);
+    expect(region.dataset.moreBelow).toBe('true');
+  });
+});
+
 describe('RollLog', () => {
   it('Given 振りが無い / When 見る / Then 空の文言', () => {
     renderLog([]);
