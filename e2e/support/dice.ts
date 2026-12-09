@@ -78,6 +78,11 @@ export async function closeSheets(page: Page): Promise<void> {
   for (let before = await open.count(); before > 0; before = await open.count()) {
     await page.keyboard.press('Escape');
     await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
+    // `<dialog>` の `close` イベントは `open` 属性が外れた後に届き、そこでフォーカスが開いたボタンへ戻る。
+    // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で 2/30 の揺れ）。戻り終わるまで待つ
+    await page.waitForFunction(() => document.activeElement !== null && document.activeElement !== document.body && document.activeElement.closest('dialog[open]') === null, undefined, {
+      timeout: 3000,
+    });
   }
 }
 
