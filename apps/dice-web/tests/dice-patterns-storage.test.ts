@@ -206,6 +206,15 @@ describe('画面に出さない保存値の件数', () => {
     expect(result.hidden).toBe(0);
   });
 
+  it('Given 有効 3 件＋合わない 2 件 / When 1 件消す / Then 書いた結果の出さない件数は 2（合わない項目は生のまま残る）', () => {
+    put([...many(3), { broken: 1 }, 'x']);
+    const result = changePatterns({ kind: 'remove', id: 'p0' });
+    expect(result.status).toBe('written');
+    if (result.status !== 'written') return;
+    expect(result.items).toHaveLength(2);
+    expect(result.hidden).toBe(2);
+  });
+
   it('Given 有効 20 件＋合わない 1 件 / When 足す / Then full で、出さない件数 1 を返す', () => {
     put([...many(20), { broken: true }]);
     const result = changePatterns({ kind: 'add', id: 'new', name: 'n', spec: many(1)[0]!.spec });

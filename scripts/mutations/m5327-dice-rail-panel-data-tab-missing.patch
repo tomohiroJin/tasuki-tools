@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -91,7 +91,7 @@
+               { id: 'log', label: logLabel },
+             ]}
+           />
+-          <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel" data-tab={tab}>
++          <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel">
+             {tab === 'patterns' ? (
+               <>
+                 <div className="dice-rail-panel-head">{buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}</div>

@@ -153,6 +153,25 @@ describe('広い幅の式の説明（#769 レビュー 1 回目 1）', () => {
   });
 });
 
+describe('手元の data-tab（#769 レビュー 2 回目 2）', () => {
+  it('Given 広い幅 / When パターンのタブ・ログのタブを選ぶ / Then 手元と中ほどが選んだタブの名前を持つ（CSS が札の下限を当てる）。積む幅の手元は持たない', () => {
+    stubWide(true);
+    renderRail([rollView()]);
+    const rail = document.querySelector('.dice-rail')!;
+    const panel = document.querySelector('.dice-rail-panel')!;
+    expect(rail).toHaveAttribute('data-tab', 'patterns');
+    expect(panel).toHaveAttribute('data-tab', 'patterns');
+    fireEvent.click(within(screen.getByRole('tablist', { name: RAIL_TABS_LABEL })).getAllByRole('tab')[1]!);
+    expect(rail).toHaveAttribute('data-tab', 'log');
+    expect(panel).toHaveAttribute('data-tab', 'log');
+  });
+
+  it('Given 積む幅 / When 見る / Then 手元は data-tab を持たない', () => {
+    renderRail();
+    expect(document.querySelector('.dice-rail')).not.toHaveAttribute('data-tab');
+  });
+});
+
 describe('広い幅（脇のタブ）', () => {
   it('Given 広い幅 / When 見る / Then タブ「パターン」が選ばれ、札は式の欄を書き換える。ログのタブはキーボード（→・Home・End）でも移れる', () => {
     stubWide(true);

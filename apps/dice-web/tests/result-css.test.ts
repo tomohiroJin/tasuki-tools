@@ -104,3 +104,18 @@ describe('ログの行の詰め方', () => {
     expect(foundBody(rulesOf(css, '.dice-entry-row'), '.dice-entry-row')).toMatch(/grid-area:\s*dice;/);
   });
 });
+
+/**
+ * @requirements #769 レビュー 2 回目 4・5（続きの手がかり・面の種類の字は札の枠に重ねない）
+ */
+describe('ログの続きの手がかりと面の種類の字', () => {
+  it("Given 続きがあるログ / When .dice-log-scroll[data-more-below='true'] を読む / Then 下端を薄く消す（mask-image の線形グラデーション）", () => {
+    const body = foundBody(rulesOf(css, ".dice-log-scroll[data-more-below='true']"), ".dice-log-scroll[data-more-below='true']");
+    expect(body).toMatch(/mask-image:\s*linear-gradient\(to bottom,/);
+  });
+
+  it('Given 面の種類の字 / When 規則を読む / Then 札の枠の外に置く（絶対配置で枠に重ねない）。出目の札の組は横に並べる（flex）', () => {
+    expect(foundBody(rulesOf(css, '.dice-entry-kind'), '.dice-entry-kind')).not.toMatch(/position:\s*absolute/);
+    expect(foundBody(rulesOf(css, '.dice-entry-die'), '.dice-entry-die')).toMatch(/display:\s*flex;/);
+  });
+});

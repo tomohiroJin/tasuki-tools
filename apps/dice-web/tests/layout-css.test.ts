@@ -153,3 +153,36 @@ describe('選択の印と手元の帯（#769 レビュー 1）', () => {
     expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/grid-column:\s*2;/);
   });
 });
+
+/**
+ * @requirements #769 レビュー 2 回目 2・3・6（札 1 枚の高さの下限・札は暗い面・枠の面の行のまとまりと下の余白）
+ */
+describe('パターンのタブの下限と札・枠の面の行', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('Given 広い幅 / When .dice-rail[data-tab=patterns] を読む / Then 中ほどの行の下限は「札 1 枚と頭の操作が見える高さ」（--dice-cards-need）まで広がり、脇の縦の間は画面の高さで詰める', () => {
+    const wide = mediaBlock(code, WIDE);
+    const rail = foundBody(rulesOf(wide, ".dice-rail[data-tab='patterns']"), ".dice-rail[data-tab='patterns']");
+    expect(rail).toMatch(/--dice-cards-need:\s*calc\(/);
+    expect(rail).toMatch(/grid-template-rows:\s*auto auto minmax\(max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\),\s*1fr\) auto;/);
+    expect(foundBody(rulesOf(wide, '.dice-rail'), '.dice-rail')).toMatch(/gap:\s*min\(var\(--space-3\),\s*2vh\);/);
+  });
+
+  it('Given パターンのタブの中ほど / When 規則を読む / Then 下限は 8rem（画面の 2 割まで）と --dice-cards-need の大きいほう', () => {
+    const panel = rulesOf(inputCode, ".dice-rail-panel[data-tab='patterns']").join('\n');
+    expect(panel).toMatch(/min-block-size:\s*max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\);/);
+  });
+
+  it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面（--felt-700）・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
+    const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
+    expect(card).toMatch(/background:\s*var\(--felt-700\);/);
+    expect(card).not.toMatch(/background:\s*var\(--ivory\);/);
+    expect(card).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/justify-self:\s*end;/);
+  });
+
+  it('Given 枠の面の行 / When 規則を読む / Then 薄い地でひとまとまりにし、枠の中身の下に帯の分の余白を取る', () => {
+    expect(foundBody(rulesOf(inputCode, '.dice-face-row'), '.dice-face-row')).toMatch(/background:\s*var\(--card-inline\);/);
+    expect(foundBody(rulesOf(inputCode, '.dice-panel-body'), '.dice-panel-body')).toMatch(/padding-block-end:\s*var\(--space-5\);/);
+  });
+});
