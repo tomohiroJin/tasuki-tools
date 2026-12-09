@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -47,7 +47,7 @@
-  * `--pw`・`--ph`: 人の札 1 枚の幅・高さ */
+@@ -48,7 +48,7 @@
+  * 残りの高さは大きな札へ返す（`--mh` ＝ 器の高さ − 札の間 − `--ph`） */
  .timer-display-table {
    --g: clamp(var(--space-2), 2.4cqmin, 2.5rem); /* scale-exempt: 札の間は器に追従する */
 -  --n: min(100cqw / 3.45, 30cqh);
 +  --n: 30cqh;
-   --sfont: max(0.75rem, 0.17 * var(--n)); /* scale-exempt: 帯の字は数字に比例（下限は読める大きさ） */
+   --sfont: max(0.75rem, 0.15 * var(--n)); /* scale-exempt: 帯の字は数字に比例（下限は読める大きさ） */
    --s: calc(2 * var(--sfont));
-   --ofont: max(0.8rem, 0.15 * var(--n)); /* scale-exempt: 数字の上の 1 行の字は数字に比例（下限は読める大きさ） */
+   --ofont: max(0.8rem, 0.12 * var(--n)); /* scale-exempt: 数字の上の 1 行の字は数字に比例（下限は読める大きさ） */

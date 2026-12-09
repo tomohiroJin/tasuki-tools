@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -367,7 +367,7 @@
+   --lf: max(0.75rem, 0.45 * var(--base)); /* scale-exempt: 見出しは名前に比例（下限は読める大きさ） */
+   display: flex;
+   flex-direction: column;
+-  justify-content: center;
++  justify-content: space-between;
+   min-width: 0;
+   min-height: 0;
+   padding: calc(var(--ph) * 0.07) calc(var(--pw) * 0.07); /* scale-exempt: 札の余白は札に比例する */

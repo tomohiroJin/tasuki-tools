@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -145,7 +145,7 @@
+@@ -149,7 +149,7 @@
    gap: var(--space-2);
    min-width: 0;
    min-height: 0;
--  padding-block: var(--s) calc(0.12 * var(--n)); /* scale-exempt: 帯の分を常に空ける（数字に比例） */
-+  padding-block: 0 calc(0.12 * var(--n)); /* scale-exempt: 帯の分を常に空ける（数字に比例） */
+-  padding-block: var(--s); /* scale-exempt: 帯の分を上下に常に空ける（数字に比例） */
++  padding-block: 0; /* scale-exempt: 帯の分を上下に常に空ける（数字に比例） */
    padding-inline: 0;
  }
  

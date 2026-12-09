@@ -1,12 +1,11 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -374,7 +374,7 @@
- /* 見出し。幅が足りなければ折り返す（`nowrap` にしない。文字を 200% にしても横にはみ出さない） */
- .timer-display-person-label {
-   display: flex;
--  flex-wrap: wrap;
-+  flex-wrap: nowrap; white-space: nowrap;
-   align-items: center;
-   gap: var(--space-1) var(--space-2);
-   min-width: 0;
+@@ -388,6 +388,7 @@
+   font-weight: 700;
+   letter-spacing: 0.06em;
+   line-break: strict;
++  white-space: nowrap;
+   overflow-wrap: break-word;
+   color: var(--coal-soft);
+ }

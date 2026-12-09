@@ -1,12 +1,11 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -359,7 +359,7 @@
-   --cw: calc(var(--pw) * 0.86);
-   --base: min(0.24 * var(--cw), 0.22 * var(--ph)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
-   display: grid;
--  grid-template-rows: auto minmax(0, 1fr);
-+  grid-template-rows: auto auto;
-   gap: var(--space-1);
-   min-width: 0;
+@@ -409,7 +409,6 @@
+   font-weight: 700;
+   line-break: strict;
    min-height: 0;
+-  max-height: var(--hn);
+   padding-block-start: 0.25em;
+   overflow: hidden;
+ }
