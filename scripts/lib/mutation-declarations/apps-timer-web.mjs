@@ -1634,7 +1634,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4820,
-    label: "記録の Markdown コピーの置き場で、ボタンを字の幅に寄せず横いっぱいに伸ばす（justify-self: stretch）",
+    label: "記録の Markdown コピーの置き場で、「持ち帰りに入れる」を字の幅に寄せず横いっぱいに伸ばす（justify-self: stretch）",
     patch: "m4820-timer-copy-button-stretches.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/record-markdown-copy-css.test.ts"],

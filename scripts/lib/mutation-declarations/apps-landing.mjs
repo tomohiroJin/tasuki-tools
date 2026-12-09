@@ -1362,7 +1362,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4818,
-    label: "データの扱いの AI の 1 行から、送る情報の種類（サーバーの設定や使われ方）を消す",
+    label: "データの扱いの AI の 1 行から、送る情報の種類（作った指示・サーバーの OS・日付や使われ方）を消す",
     patch: "m4818-privacy-ai-info-kinds-dropped.patch",
     pkg: "apps/landing",
     tests: ["tests/site/privacy.test.tsx"],
