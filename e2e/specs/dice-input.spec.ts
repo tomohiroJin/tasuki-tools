@@ -12,7 +12,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectFieldsAtLeast16px } from '../support/a11y';
 import { expectDockPinned, expectScreen, scanButtons, scrollToBottom } from '../support/buttons';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, rollButton, rollNow, secretCheckbox, openLog, openPanel, closeSheets } from '../support/dice';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, rollButton, rollNow, openLog, openPanel, closeSheets } from '../support/dice';
 import {
   addDice,
   addDieButton,
