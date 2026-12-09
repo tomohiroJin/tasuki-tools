@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRungs, drawPermutation, trace, type RandomSource } from '@tasuki/amida-core';
-import { COLUMN_MAX, COLUMN_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine } from '../src/ladder/geometry';
+import { COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, RAIL_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
 
 /** 決まった並びを返す乱数（amida-core の RandomSource の形） */
 function seeded(seed: number): RandomSource {
@@ -167,6 +167,29 @@ describe('盤の向きと大きさ', () => {
     const endBottom = board.colPos(29) + board.colSize / 2;
     expect(endBottom).toBeLessThanOrEqual(top + viewport + 0.001);
     expect(board.colPos(29) - board.colSize / 2).toBeGreaterThanOrEqual(top - 0.001);
+  });
+
+  it('Given 横倒しで線の帯が足りない幅 / When 盤を組む / Then 行き先の札を畳み（44px）、線の帯は 96px 以上に保つ。足りる幅では畳まない', () => {
+    const tight = layoutBoard({ width: 280, height: 500, count: 10, scale: 2 });
+    expect(tight.orient).toBe('h');
+    expect(tight.footFolded).toBe(true);
+    expect(tight.foot).toBe(FOLDED_FOOT);
+    expect(tight.railTo - tight.railFrom).toBeGreaterThanOrEqual(RAIL_MIN - 24);
+    expect(tight.head + tight.foot + 24 + RAIL_MIN).toBeLessThanOrEqual(280.001);
+    const roomy = layoutBoard({ width: 342, height: 500, count: 10, scale: 1 });
+    expect(roomy.orient).toBe('h');
+    expect(roomy.footFolded).toBe(false);
+    expect(roomy.foot).toBeGreaterThan(FOLDED_FOOT);
+  });
+
+  it('Given 縦の盤の細い列 / When 最長の行き先が長い / Then 札を字の長さに合わせて高くする（数字の連なりは 1 字分）', () => {
+    expect(verticalLength('朝会の進行 12')).toBe(verticalLength('朝会の進行 1'));
+    expect(verticalLength('朝会')).toBeLessThan(verticalLength('朝会の進行'));
+    const short = layoutBoard({ width: 1500, height: 700, count: 30, scale: 1, footLength: verticalLength('朝会') });
+    const long = layoutBoard({ width: 1500, height: 700, count: 30, scale: 1, footLength: verticalLength('朝会の進行の打ち合わせ 30') });
+    expect(short.narrow).toBe(true);
+    expect(long.foot).toBeGreaterThan(short.foot);
+    expect(long.foot).toBeGreaterThanOrEqual(verticalLength('朝会の進行の打ち合わせ 30'));
   });
 
   it('Given 縦と横倒し / When 点を座標へ写す / Then 縦は上から下・横倒しは左から右へ進む', () => {
