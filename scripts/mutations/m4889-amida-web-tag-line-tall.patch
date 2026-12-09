@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -599,7 +599,7 @@
+   font-size: var(--font-size-xs);
+   font-weight: 700;
+   /* 札の高さを字の大きさに揃え（1）、広い幅の低い札（高さ 53px）でも、1 行に収まった名前の字（札の中央）に触れない */
+-  line-height: 1;
++  line-height: 1.25;
+   white-space: nowrap;
+ }
+ .bd--v[data-narrow='true'] .bd-head-tag {

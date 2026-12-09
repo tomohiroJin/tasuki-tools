@@ -447,4 +447,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/spacing-css.test.ts"],
     note: RESERVED_4850_4949 + " " + "#764 の 5 回目の直し。幅 1280 の自分の札で名前が他の札より下へずれて下の縁に貼り付く。",
   },
+  {
+    id: 4888,
+    label: "横倒しの盤（tight でない幅）の自分の札から、「自分」の札の分だけ上を空ける余白を外す",
+    patch: "m4888-amida-web-h-own-no-top-space.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764 の 6 回目の直し。幅 640〜1023・文字 200% で「自分」の札が名前の字に重なる（余白を tight だけに移して消えていた）。",
+  },
+  {
+    id: 4889,
+    label: "「自分」の札の高さを字の大きさより高く（line-height: 1.25）して、低い札の中央の名前の字に触れさせる",
+    patch: "m4889-amida-web-tag-line-tall.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764 の 6 回目の直し。幅 1920・文字 100% の選んだ自分の札で「自分」の札が名前の字に触れる。",
+  },
 ];

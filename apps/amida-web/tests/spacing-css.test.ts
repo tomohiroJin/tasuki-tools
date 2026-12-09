@@ -208,3 +208,17 @@ describe('自分の札の名前は、他人の札と同じ幅・同じ高さに�
     expect(foundBody(rulesOf(css, '.bd-head-tag'), '.bd-head-tag')).toMatch(/position:\s*absolute;/);
   });
 });
+
+/**
+ * @requirements #764 6 回目の直し（「自分」の札と名前の字の重なり）
+ */
+describe('「自分」の札は、横倒しの盤と広い幅の低い札でも名前の字に重ならない', () => {
+  it('Given 横倒しの盤（幅 640〜1023・文字 200% など `tight` でない形）の自分の札 / When 規則を読む / Then 上を空ける余白は `tight` でなく横倒しの盤（.bd--h）が持つ', () => {
+    const own = foundBody(rulesOf(css, '.bd--h .bd-head.is-own'), '横倒しの盤の自分の札');
+    expect(own).toMatch(/padding-block-start:\s*calc\(var\(--font-size-xs\) \* 1\.25\);/);
+  });
+
+  it('Given 広い幅の低い札（高さ 53px・名前が 1 行で札の中央）/ When 「自分」の札の規則を読む / Then 札の高さは字の大きさと同じ（line-height: 1）で、中央の名前の字に触れない', () => {
+    expect(foundBody(rulesOf(css, '.bd-head-tag'), '.bd-head-tag')).toMatch(/line-height:\s*1;/);
+  });
+});
