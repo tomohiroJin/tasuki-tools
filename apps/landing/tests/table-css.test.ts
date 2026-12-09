@@ -126,6 +126,26 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(only(card, '.tool-card')).toMatch(/--chip-size:\s*1\.75rem\s*;/);
   });
 
+  it('Given 40rem 未満の小道具（ダイス） / When 規則を読む / Then チップは札と同じ 1.75rem で、規則は `.hub-prop` の本体より後ろにある（前だと 2.5rem に負けて、ダイスのチップだけ大きい）', () => {
+    const narrow = rules(mediaBlocks(indexCss, '@media (width < 40rem)'));
+    expect(only(narrow, '.hub-prop')).toMatch(/--chip-size:\s*1\.75rem\s*;/);
+    expect(only(narrow, '.hub-prop')).toMatch(/padding-inline-end:\s*calc\(var\(--chip-size\)\s*\+\s*var\(--space-2\)\)\s*;/);
+    // 同じ詳細度の規則は後ろが勝つ。本体（--chip-size: 2.5rem）より後ろの 40rem 未満の規則が、小道具を詰める
+    const css = stripComments(indexCss);
+    const body = css.indexOf('.hub-prop {');
+    const narrowAt = [...css.matchAll(/@media \(width < 40rem\) \{\s*\.hub-prop \{/g)].map((m) => m.index);
+    expect(body).toBeGreaterThan(-1);
+    expect(narrowAt).toHaveLength(1);
+    expect(narrowAt[0]!).toBeGreaterThan(body);
+  });
+
+  it('Given 受け皿 / When 幅の規則を読む / Then 64rem 未満は開くを下の行へ回す 3 列（2 つの段の細い帯で字の列が潰れ、名前が折れない）', () => {
+    const narrow = rules(mediaBlocks(tableCss, '@media (width < 64rem)'));
+    expect(only(narrow, '.tray')).toMatch(/grid-template-columns:\s*auto minmax\(0,\s*1fr\)\s*auto\s*;/);
+    expect(only(narrow, '.tray-open')).toMatch(/grid-column:\s*2\s*\/\s*-1\s*;/);
+    expect(stripComments(tableCss)).not.toMatch(/@media \(width < 40rem\) \{\s*\.tray \{/);
+  });
+
   it('Given 持ち帰りの入口（受け皿） / When 規則を読む / Then 沈んだ地・破線の真鍮の縁・押せる大きさ 44px 以上（--tap-target）・件数は真鍮の札', () => {
     const list = rules(outsideMedia(tableCss));
     const tray = only(list, '.tray');

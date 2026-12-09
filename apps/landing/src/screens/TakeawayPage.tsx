@@ -205,9 +205,10 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
                   {TAKEAWAY_PANEL_TEXT.save}
                 </button>
               </div>
+              {/* 主のボタン（金）。この画面でいちばん押してほしいのは「まとめてコピー」で、保存は副 */}
               <button
                 type="button"
-                className="ui-button ui-button--secondary"
+                className="ui-button"
                 disabled={empty}
                 onClick={() => {
                   setCopyPresses((n) => n + 1);

@@ -1,9 +1,9 @@
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -208,7 +208,6 @@
+@@ -209,7 +209,6 @@
                <button
                  type="button"
-                 className="ui-button ui-button--secondary"
+                 className="ui-button"
 -                disabled={empty}
                  onClick={() => {
                    setCopyPresses((n) => n + 1);

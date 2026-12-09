@@ -250,6 +250,29 @@ async function roomMetrics(page: Page): Promise<RoomMetrics> {
   });
 }
 
+test.describe('持ち帰りの受け皿（#766 の 1 回目のレビュー）', () => {
+  test('Given 道具を選ぶ画面 / When 幅 600〜800 を 20px 刻みで開く / Then 受け皿の名前は 1 行（語の途中で折れない）・受け皿の高さの跳ねは 48px 以下（段の境目 640 を含む）', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openChoice(page);
+    let previous: { width: number; height: number } | null = null;
+    for (let width = 600; width <= 800; width += 20) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const m = await page.evaluate(() => {
+        const tray = document.querySelector('.tray')!.getBoundingClientRect();
+        const name = document.querySelector('.tray-name')!;
+        const style = getComputedStyle(name);
+        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        return { height: tray.height, nameLines: Math.round(name.getBoundingClientRect().height / lineHeight), nameWidth: name.getBoundingClientRect().width };
+      });
+      const where = `幅 ${String(width)}`;
+      expect(m.nameLines, `${where}: 受け皿の名前（「持ち帰り」）は 1 行`).toBe(1);
+      if (previous !== null) expect(Math.abs(m.height - previous.height), `${where}: 受け皿の高さの跳ね（${String(previous.width)} → ${String(width)}）`).toBeLessThanOrEqual(48);
+      previous = { width, height: m.height };
+    }
+  });
+});
+
 test.describe('landing の札の下の並び（#673・#766）', () => {
   test('Given 参加者 3 人の選択画面 / When 幅 320〜1920 で開く / Then 参加者（左）と招待・合言葉（右に積む）が段をなし、右の列は招待の下に合言葉で、「記録を見る」は右端に揃う', async ({ page, openPeer }) => {
     await openChoice(page);
@@ -286,8 +309,9 @@ test.describe('landing の札の下の並び（#673・#766）', () => {
       expect(m.passphrase.top, `${where}: 合言葉は招待の下`).toBeGreaterThanOrEqual(m.invite.bottom);
       expect(Math.abs(m.passphrase.left - m.invite.left), `${where}: 合言葉の左端は招待と同じ`).toBeLessThanOrEqual(1);
       expect(Math.abs(m.passphrase.right - m.invite.right), `${where}: 合言葉の右端は招待と同じ`).toBeLessThanOrEqual(1);
-      // たたんだ合言葉は低い（開いた口は 370px を超えていた）。右の列は半分の幅になったので、字が折れて 640px で 206px（#766。以前は全幅で 130px 以下）
-      expect(m.passphrase.height, `${where}: たたんだ合言葉の高さ`).toBeLessThanOrEqual(240);
+      // たたんだ合言葉は低い（開いた口は 370px を超えていた）。640 未満は全幅で積むので、もとの 200px のまま。
+      // 640 以上は右の列が半分の幅になり、字が折れて 640px で 206px になる（#766。以前は全幅で 130px 以下）ので 240px（640 未満まで緩めない）
+      expect(m.passphrase.height, `${where}: たたんだ合言葉の高さ`).toBeLessThanOrEqual(width >= 640 ? 240 : 200);
       // 「記録を見る」は両列の下で、右端が右の列の右端を越えず、右半分にある
       expect(m.history.top, `${where}: 記録を見るは両列の下`).toBeGreaterThanOrEqual(Math.max(m.roster.bottom, m.passphrase.bottom));
       expect(m.history.right, `${where}: 記録を見るの右端`).toBeLessThanOrEqual(m.passphrase.right + 1);

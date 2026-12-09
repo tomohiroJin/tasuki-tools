@@ -6,7 +6,7 @@
  * @requirements #741
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../src/App.js';
 import { ScriptedWebSocket } from '@tasuki/test-css/scripted-web-socket';
 
@@ -82,14 +82,15 @@ describe('玄関の持ち帰りの入口とページ（配線）', () => {
     expect(socket().sentJson().filter((c) => c['command'] === 'room.join' || c['command'] === 'room.resume')).toHaveLength(joinsBefore);
   });
 
-  it('Given 持ち帰りのページ / When 選択画面へ戻るを押す・ブラウザの戻る / Then 選択画面へ戻り、ここでも接続は張り直さない', () => {
+  it('Given 持ち帰りのページ / When 選択画面へ戻るを押す・ブラウザの戻る / Then 選択画面へ戻り、ここでも接続は張り直さない', async () => {
     joinedRoom();
     act(() => socket().deliver(BOX));
     fireEvent.click(tray()!);
 
+    // 戻るリンクは積んだ 1 つを戻る（`history.back()`。非同期）。画面は `popstate` で替わる
     fireEvent.click(screen.getByRole('link', { name: '選択画面へ戻る' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument());
     expect(window.location.search).toBe('?room=R1');
-    expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument();
     expect(ScriptedWebSocket.instances).toHaveLength(1);
 
     fireEvent.click(tray()!);
@@ -99,6 +100,34 @@ describe('玄関の持ち帰りの入口とページ（配線）', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument();
+  });
+
+  it('Given 入口で開いた持ち帰りのページ / When 戻るリンクで戻り、また開く、を 3 回くり返す / Then 履歴は増えない（積んだ 1 つを戻る・`history.back()`）', async () => {
+    joinedRoom();
+    act(() => socket().deliver(BOX));
+    const base = window.history.length;
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.click(tray()!);
+      expect(window.history.length).toBe(base + 1);
+      fireEvent.click(screen.getByRole('link', { name: '選択画面へ戻る' }));
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument());
+      expect(window.location.search).toBe('?room=R1');
+    }
+    expect(window.history.length).toBe(base + 1);
+    expect(ScriptedWebSocket.instances).toHaveLength(1);
+  });
+
+  it('Given 持ち帰りのページを直接開いた（積んだ履歴が無い） / When 戻るリンクを押す / Then 選択画面へ替わり、履歴は増えず、戻る操作（back）は呼ばない（`replaceState`）', () => {
+    joinedRoom('takeaway');
+    act(() => socket().deliver(BOX));
+    const base = window.history.length;
+    const back = vi.spyOn(window.history, 'back');
+    fireEvent.click(screen.getByRole('link', { name: '選択画面へ戻る' }));
+    expect(back).not.toHaveBeenCalled();
+    expect(window.history.length).toBe(base);
+    expect(window.location.search).toBe('?room=R1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument();
+    back.mockRestore();
   });
 
   it('Given URL が持ち帰りのページ（直接開く・読み込み直す） / When 復帰して参加済みになる / Then 同じページに着く', () => {

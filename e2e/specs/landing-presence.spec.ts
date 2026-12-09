@@ -141,12 +141,39 @@ test.describe('持ち帰りのページの経路（#766）', () => {
     await page.getByRole('link', { name: '選択画面へ戻る' }).click();
     await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
     expect(new URL(page.url()).searchParams.has('view')).toBe(false);
-    await page.goBack();
+    // 戻るリンクは、入口で積んだ 1 つを戻る（`history.back()`）。ブラウザの「進む」で持ち帰りのページへ戻れる
+    await page.goForward();
     await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
     expect(frames.filter((f) => /"room\.(join|resume)"/.test(f)).length, '行き来で join を送り直さない').toBe(joinsBefore);
 
     await page.goto(`/?room=${encodeURIComponent(code)}&view=takeaway`);
     await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
+  });
+
+  test('Given 入口 / When 開いて戻るリンクで戻る、を 3 回くり返す・持ち帰りのページを直接開いて戻るリンクを押す / Then 履歴の長さは増えない（積んだ 1 つを戻る・積んでいなければ置き換える）', async ({ page }) => {
+    await createHubRoom(page, 'route-h');
+    const code = new URL(page.url()).searchParams.get('room')!;
+    const length = (): Promise<number> => page.evaluate(() => window.history.length);
+    const base = await length();
+    for (let i = 0; i < 3; i += 1) {
+      await page.getByRole('link', { name: /^持ち帰り/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
+      expect(await length(), `${String(i + 1)} 回目: 入口で 1 つ積む`).toBe(base + 1);
+      await page.getByRole('link', { name: '選択画面へ戻る' }).click();
+      await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+      expect(new URL(page.url()).searchParams.has('view')).toBe(false);
+      // 戻っても、積んだ項目は「進む」の先に残るだけで、長さは増えない
+      expect(await length(), `${String(i + 1)} 回目: 戻るリンクで履歴が増えない`).toBe(base + 1);
+    }
+    // 直接開いたページ（積んだ項目が無い）は、置き換えて戻る
+    await page.goto(`/?room=${encodeURIComponent(code)}&view=takeaway`);
+    await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
+    const direct = await length();
+    await page.getByRole('link', { name: '選択画面へ戻る' }).click();
+    await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+    expect(await length(), '直接開いたページから戻っても履歴は増えない').toBe(direct);
   });
 
   test('Given 持ち帰りのページ / When Tab で進む / Then 戻るリンクにも入口にも届き、フォーカスの輪が見える', async ({ page }) => {

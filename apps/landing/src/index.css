@@ -612,6 +612,15 @@
     var(--shadow-popover);
 }
 
+/* 40rem 未満は、チップを小さく角へ寄せる（`table/table.css`）ので、札と同じ 1.75rem に詰める。空けておく右の幅も札と同じ。
+   この規則は `.hub-prop`（上）より後ろに置く（同じ詳細度なので、前に置くと 2.5rem に負ける・#766 の 1 回目のレビュー） */
+@media (width < 40rem) {
+  .hub-prop {
+    --chip-size: 1.75rem;
+    padding-inline-end: calc(var(--chip-size) + var(--space-2));
+  }
+}
+
 /* 押すと持ち上がる（札の `:hover` と同じ向き）。動きを減らす設定では持ち上げない */
 @media (prefers-reduced-motion: no-preference) {
   .hub-prop {
