@@ -83,9 +83,12 @@ export async function closeSheets(page: Page): Promise<void> {
 
 /** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */
 export async function openLog(page: Page): Promise<void> {
-  // 幅を替えた直後は、React が幅の判定（広い幅のタブ・積む幅のシート）を描き直すまでの間に「ログの区画が見える」と読んで早く抜けない。
-  // ページの時計は使わない（時計を止めた試験で rAF は進まない）。テストの側の時計で少し待ってから読む
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  // 幅を替えた直後は、React が幅の判定（広い幅のタブ・積む幅のシート）を描き直すまでの間、古い作りのまま。
+  // 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）
+  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
+  // 積む幅では、広い幅の作り（タブ）が無くなったことを待つ（開いたシートの後ろのボタンは操作の対象外なので、ボタンは待たない）
+  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
+  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
   if (await logRegion(page).isVisible()) return;
   // 広い幅はタブ・積む幅はボタン（描かれるまで待つ。どちらも名前は「ログ N」）
   await page.getByRole('tab', { name: /^ログ/ }).or(page.getByRole('button', { name: /^ログ/ })).first().click();
