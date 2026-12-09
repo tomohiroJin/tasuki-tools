@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -157,7 +157,7 @@
+ .timer-mini-under {
+   display: grid;
+   align-content: center;
+-  justify-self: stretch; /* 親の `justify-items: start` で幅が 0 に縮み、軌道が見えなかった（レビュー 6） */
++  justify-self: start; /* 親の `justify-items: start` で幅が 0 に縮み、軌道が見えなかった（レビュー 6） */
+   min-block-size: 1.2rem;
+ }
+ 

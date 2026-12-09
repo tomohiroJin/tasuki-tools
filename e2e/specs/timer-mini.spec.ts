@@ -126,6 +126,10 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
         await inspect(page, context, source, size, async (copy) => {
           const label = `${size.name}・${state}`;
           await expectNoHorizontalOverflow(copy);
+          // 持ち時間の軌道が窓に出る（レビュー 6: 行の幅が 0 に縮み、窓に出なかった）。幅は窓の半分以上・厚みは 8px 以上
+          const rail = await rectOf(copy, '.timer-mini-rail');
+          expect(rail.width, `${label}: 軌道の幅が窓の半分に届かない`).toBeGreaterThanOrEqual(size.width * 0.5);
+          expect(rail.height, `${label}: 軌道が薄い`).toBeGreaterThanOrEqual(8);
           const remaining = await rectOf(copy, '.timer-mini-remaining');
           expect(remaining.height, `${label}: 数字の箱が窓の高さの 28% 未満`).toBeGreaterThanOrEqual(size.height * 0.28);
           if (state === '進行中') {
