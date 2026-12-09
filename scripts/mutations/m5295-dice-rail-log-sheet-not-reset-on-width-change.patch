@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -63,7 +63,7 @@
+ 
+   // 幅が変わるとログのシートの `<dialog>` が外される（広い幅はタブ）。開いた状態を残すと、積む幅へ戻ったとき「ログ N」が効かない
+   useEffect(() => {
+-    resetLogSheet();
++    void resetLogSheet;
+   }, [wide, resetLogSheet]);
+ 
+   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);

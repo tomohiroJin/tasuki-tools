@@ -1,0 +1,12 @@
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -261,6 +261,9 @@
+ .dice-pattern-card b:empty {
+   display: none;
+ }
++.dice-pattern-card b:empty + code {
++  grid-column: 1 / -1;
++}
+ .dice-pattern-card code {
+   grid-column: 2;
+   font-family: var(--font-display);

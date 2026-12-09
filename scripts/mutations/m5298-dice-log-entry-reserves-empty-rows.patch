@@ -1,0 +1,13 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -199,7 +199,9 @@
+   grid-template-columns: minmax(0, 1fr) auto;
+   grid-template-areas:
+     'head total'
+-    'dice total';
++    'dice total'
++    'more more'
++    'reveal reveal';
+   align-items: center;
+   column-gap: var(--space-3);
+   row-gap: var(--space-2);

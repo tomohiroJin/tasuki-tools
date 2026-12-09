@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -125,7 +125,7 @@
+           </div>
+         </>
+       )}
+-      <NotationForm roll={roll} hintHidden />
++      <NotationForm roll={roll} />
+       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
+       {!wide && (
+         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-labelledby={logTitleId} onClose={logSheet.onClose}>
