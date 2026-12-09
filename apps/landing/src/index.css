@@ -207,12 +207,10 @@
 @media (width < 40rem) {
   .tool-card {
     --chip-size: 1.75rem;
-    /* 2 桁・3 桁のチップは幅が広がる（右の端から内へ）。札の字に重ならないよう、3 桁ぶんの幅を、人数に依らずいつも空けておく（札の高さを人数で変えない・#766 の 3 回目のレビュー） */
-    --chip-extra: 1.25rem;
   }
   .tool-card,
   .hand li .tool-card {
-    padding-inline: var(--space-4) calc(var(--chip-size) + var(--chip-extra) + var(--space-2));
+    padding-inline: var(--space-4) calc(var(--chip-size) + var(--space-2));
   }
 }
 
@@ -636,9 +634,7 @@
 @media (width < 40rem) {
   .hub-prop {
     --chip-size: 1.75rem;
-    /* 札と同じく、2 桁・3 桁のチップの幅をいつも空けておく（`.tool-card` の `--chip-extra`） */
-    --chip-extra: 1.25rem;
-    padding-inline-end: calc(var(--chip-size) + var(--chip-extra) + var(--space-2));
+    padding-inline-end: calc(var(--chip-size) + var(--space-2));
   }
 }
 

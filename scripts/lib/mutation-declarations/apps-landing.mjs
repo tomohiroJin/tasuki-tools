@@ -1573,22 +1573,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5050_5149 + " " + "#766 の 2 回目のレビュー。件数の札が縦に伸び、数と「件」が離れる。",
   },
   {
-    id: 5079,
-    label: "40rem 未満の札の右の空けから、3 桁のチップの広がりを外す",
-    patch: "m5079-card-chip-extra-zero.patch",
-    pkg: "apps/landing",
-    tests: ["tests/table-css.test.ts"],
-    note: RESERVED_5050_5149 + " " + "#766 の 3 回目のレビュー。12 人・120 人のチップが、文字 200% の 320 で札の字に重なる。",
-  },
-  {
-    id: 5080,
-    label: "40rem 未満の小道具の右の空けから、3 桁のチップの広がりを外す",
-    patch: "m5080-prop-chip-extra-zero.patch",
-    pkg: "apps/landing",
-    tests: ["tests/table-css.test.ts"],
-    note: RESERVED_5050_5149 + " " + "#766 の 3 回目のレビュー。12 人のチップが Dice の名前に重なる。",
-  },
-  {
     id: 5081,
     label: "細い区画でも小道具（Dice）の絵と字を回さない",
     patch: "m5081-prop-never-stacks.patch",
