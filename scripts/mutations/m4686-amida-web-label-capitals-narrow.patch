@@ -1,13 +1,12 @@
 diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
-index 98fcb5093..e6989ec17 100644
 --- a/apps/amida-web/src/ladder/geometry.ts
 +++ b/apps/amida-web/src/ladder/geometry.ts
-@@ -96,7 +96,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
+@@ -108,7 +108,7 @@
        railFrom: head + 10,
        railTo: height - foot - 10,
        colPos: (column) => offset + (column + 0.5) * colSize,
 -      narrow,
 +      narrow: false,
        footFolded: false,
+       tight: false,
      };
-   }

@@ -1,9 +1,8 @@
 diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
-index 48b52fbba..1c5575aca 100644
 --- a/apps/amida-web/src/components/RevealedPanel.tsx
 +++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -136,7 +136,7 @@ export function RevealedPanel({ round, selfId, clock, reducedMotion, canOperate,
-       actions={<ResultExport rows={rows} seq={round.seq} ready={done} takeaway={takeaway} onStatus={announce} />}
+@@ -136,7 +136,7 @@
+       actionsGhost={<ResultActionsGhost />}
      >
        {done && view === 'list' ? (
 -        <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />
