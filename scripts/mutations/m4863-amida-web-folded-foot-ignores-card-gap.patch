@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -27,7 +27,7 @@
+ /** 押せる大きさ（px）。札そのもの（置き場から `CARD_GAP` を引いた大きさ）がこれ以上であること */
+ const TAP = 44;
+ /** 畳んだ行き先の札の置き場の幅（px）。札そのものが押せる大きさ 44px になる。字は読み上げと知らせが持つ */
+-export const FOLDED_FOOT = TAP + CARD_GAP;
++export const FOLDED_FOOT = TAP;
+ /** 名前の札で最低限見せる字数。先頭の 2 字と省略の「…」（3 字分）が見えれば、長い名前でも誰かが分かる */
+ const NAME_GLYPHS = 3;
+ /** 名前の札で、番号（約 12px）・「自分」の札（約 38px）・選んだ印（約 16px）と間の分に取る幅（px・字の大きさ 100%）。名前の字とあわせてこれだけ取れないとき、それらを畳む（`tight`） */

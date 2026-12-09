@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/AmidaFrame.tsx b/apps/amida-web/src/components/AmidaFrame.tsx
+--- a/apps/amida-web/src/components/AmidaFrame.tsx
++++ b/apps/amida-web/src/components/AmidaFrame.tsx
+@@ -99,7 +99,7 @@
+           <p className="amida-readout" role="status" id={readoutId}>
+             {readout}
+           </p>
+-          {actionsGhost === undefined ? (
++          {true ? (
+             <div className={actionsClass}>{actions}</div>
+           ) : (
+             <div className="amida-stack">

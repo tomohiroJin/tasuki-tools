@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -231,7 +231,7 @@
+   /* 狭い幅は 3 行分。字を拡大すると選ぶ段の知らせ（「…さんが始めました」「あと N 列選べます」）が 1 字ずつ多く折れるので、
+      拡大した分（1rem - 16px）の 4 倍を足す（字 200% の幅 320 で 5 行・選ぶ段 205px が収まり、結果の段と同じ高さになる） */
+   .amida-readout {
+-    min-block-size: calc(3 * var(--font-size-lg) * var(--amida-readout-lh) + 4 * (1rem - 16px));
++    min-block-size: calc(3 * var(--font-size-lg) * var(--amida-readout-lh));
+   }
+ }
+ .amida-frame[data-step='result'] .amida-readout {
