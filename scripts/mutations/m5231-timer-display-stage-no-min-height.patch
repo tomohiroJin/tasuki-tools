@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -35,7 +35,7 @@
+   grid-row: 2;
+   position: relative;
+   min-width: 0;
+-  min-block-size: 11rem; /* scale-exempt: 文字を大きくしたとき（200% など）に札が潰れない下限。通常の大きさでは、どの画面でも器はこれより高い */
++  min-block-size: 0; /* scale-exempt: 文字を大きくしたとき（200% など）に札が潰れない下限。通常の大きさでは、どの画面でも器はこれより高い */
+   container-name: timer-stage;
+   container-type: size;
+ }

@@ -1,13 +1,12 @@
 diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
-index 33c322747..b4c2e6731 100644
 --- a/apps/timer-web/src/ui/Display.tsx
 +++ b/apps/timer-web/src/ui/Display.tsx
-@@ -200,7 +200,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
-           style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
-         >
-           <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
--          <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
-+          <span className="timer-display-digits" data-testid={overtime ? "display-overtime" : undefined}>
-             <FixedGlyphs text={bigText} />
-           </span>
-         </p>
+@@ -204,7 +204,7 @@
+               style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
+             >
+               <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
+-              <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
++              <span className="timer-display-digits" data-testid={overtime ? "display-overtime" : undefined}>
+                 <FixedGlyphs text={bigText} />
+               </span>
+             </p>
