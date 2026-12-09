@@ -910,4 +910,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。timer の置き場の中央揃えを受けて添え書きだけ中央に寄る。",
   },
+  {
+    id: 5067,
+    label: "「持ち帰りに入れる」ボタンを縮めてよい（flex: none を外す）",
+    patch: "m5067-takeaway-button-shrinks.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。幅 320 の狭い置き場（agenda・vote・amida）でボタンだけ 5px 縮み、道具どうしで大きさが揃わなくなる（#763）。",
+  },
 ];

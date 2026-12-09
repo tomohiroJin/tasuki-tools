@@ -95,11 +95,14 @@ const rootStyle: CSSProperties = {
   flex: '1 1 100%',
   boxSizing: 'border-box',
   minWidth: 0,
-  padding: 'var(--space-3)',
+  // 左右は狭い置き場（320px の agenda・vote・amida の帯は 238px）でもボタン（217px）が縮まない幅まで詰める。広ければ var(--space-3)
+  padding: 'var(--space-3) clamp(var(--space-2), 2vw, var(--space-3))',
   textAlign: 'start',
   border: '1px dashed var(--gold-deep)',
   borderRadius: 'var(--radius-lg)',
 };
+/** ボタンは縮めない（狭い置き場でも字を折らず、どの道具でも同じ大きさで出る・#763）。帯の幅が足りなければ、帯のほうが行を替えて収める。 */
+const buttonStyle: CSSProperties = { flex: 'none', maxInlineSize: '100%' };
 /** ボタンの束の絵（飾り）。字の前に置く（ボタンは `inline-flex` の中央揃えなので、字との間だけ足す）。 */
 const markStyle: CSSProperties = {
   inlineSize: '1.5rem',
@@ -173,6 +176,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
         className="ui-button ui-button--secondary"
         data-takeaway-put=""
         aria-describedby={noteId}
+        style={buttonStyle}
         disabled={disabled}
         aria-disabled={status === 'sending' ? true : undefined}
         onClick={() => {

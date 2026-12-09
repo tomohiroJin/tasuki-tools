@@ -33,10 +33,15 @@ async function measure(page: Page): Promise<PutMeasure> {
   return putButton(page).evaluate((button) => {
     const rect = button.getBoundingClientRect();
     const style = getComputedStyle(button);
-    // 字を重ねた箱（直下の span）の幅 ＝ 字だけで決まる幅
-    const inner = button.firstElementChild as HTMLElement;
+    // 字を重ねた箱（直下の span）の幅＋束の絵（svg・飾り）の幅と字との間 ＝ 中身だけで決まる幅
+    const inner = button.querySelector(':scope > span') as HTMLElement;
+    const mark = button.querySelector(':scope > svg') as SVGElement;
+    const markStyle = getComputedStyle(mark);
     const naturalWidth =
       inner.getBoundingClientRect().width +
+      mark.getBoundingClientRect().width +
+      parseFloat(markStyle.marginLeft) +
+      parseFloat(markStyle.marginRight) +
       parseFloat(style.paddingLeft) +
       parseFloat(style.paddingRight) +
       parseFloat(style.borderLeftWidth) +
