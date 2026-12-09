@@ -208,7 +208,9 @@ describe("映す画面の CSS", () => {
     // 実画面（#768 のレビュー 2）: 余白が 9vh のままだと、640×800 で空の接続の行の分だけ画面の下へ 30px はみ出した。
     // レビュー 3: 札の高さを割り当てで決める作りに替えた（足りない分を、あとから数字・名前の縮め方で合わせない）
     const table = foundBody(rulesOf(read(CSS_PATH), ".timer-display-table"), ".timer-display-table");
-    expect(table).toMatch(/--mh:\s*min\(64cqh,\s*calc\(var\(--s\)\s*\+\s*1\.3\s*\*\s*var\(--ofont\)\s*\+\s*1\.42\s*\*\s*var\(--n\)\)\);/);
+    expect(table).toMatch(/--mh:\s*min\(64cqh,\s*calc\(var\(--s\)\s*\+\s*1\.3\s*\*\s*var\(--ofont\)\s*\+\s*1\.42\s*\*\s*var\(--n\)\s*\+\s*var\(--space-2\)\)\);/);
+    // 札の中の前置きと数字の間は、トークンの間（`--space-2`）。ブロックの間の検査（4px 以上）を満たし、札の高さの割り当て `--mh` に入っている
+    expect(foundBody(rulesOf(read(CSS_PATH), ".timer-display-body"), ".timer-display-body")).toMatch(/(?<![-\w])gap:\s*var\(--space-2\);/);
     expect(table).toMatch(/--ph:\s*calc\(100cqh\s*-\s*var\(--g\)\s*-\s*var\(--mh\)\);/);
     expect(table).toMatch(/grid-template-rows:\s*var\(--mh\)\s+minmax\(0,\s*1fr\);/);
   });
