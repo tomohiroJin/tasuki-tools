@@ -164,7 +164,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
             <legend className="ui-visually-hidden">{START_MODE_LEGEND}</legend>
             {(['template', 'own'] as const).map((value) => (
               <label key={value} className="vote-tab">
-                <input type="radio" name={`${id}-mode`} checked={mode === value} onChange={() => setMode(value)} />
+                <input className="vote-native" type="radio" name={`${id}-mode`} checked={mode === value} onChange={() => setMode(value)} />
                 <span>{value === 'template' ? MODE_TEMPLATE : MODE_OWN}</span>
               </label>
             ))}
@@ -282,7 +282,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
               <div className="vote-seg">
                 {([false, true] as const).map((multiple) => (
                   <label key={String(multiple)} className="vote-choice">
-                    <input type="radio" name={`${id}-kind`} checked={draft.multiple === multiple} onChange={() => setDraft({ ...draft, multiple })} />
+                    <input className="vote-native" type="radio" name={`${id}-kind`} checked={draft.multiple === multiple} onChange={() => setDraft({ ...draft, multiple })} />
                     <span>{KIND_LABEL[multiple ? 'multiple' : 'single']}</span>
                   </label>
                 ))}
@@ -295,7 +295,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
               <div className="vote-seg">
                 {VISIBILITIES.map((visibility) => (
                   <label key={visibility} className="vote-choice">
-                    <input type="radio" name={`${id}-visibility`} checked={draft.visibility === visibility} onChange={() => setDraft({ ...draft, visibility })} />
+                    <input className="vote-native" type="radio" name={`${id}-visibility`} checked={draft.visibility === visibility} onChange={() => setDraft({ ...draft, visibility })} />
                     <span>{VISIBILITY_LABEL[visibility]}</span>
                   </label>
                 ))}

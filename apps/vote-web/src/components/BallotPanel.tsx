@@ -87,6 +87,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
                 return (
                   <label key={option} className="vote-row" data-on={state === 'none' ? 'false' : 'true'} data-cast={state === 'cast' ? 'true' : 'false'}>
                     <input
+                      className="vote-native"
                       type={poll.multiple ? 'checkbox' : 'radio'}
                       name={`${id}-choice`}
                       value={String(index)}

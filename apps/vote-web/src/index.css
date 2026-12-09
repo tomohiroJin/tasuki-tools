@@ -211,7 +211,7 @@
   isolation: isolate;
 }
 /* ネイティブのラジオ・チェックは残す（矢印キー・Space で選べる）。見えるのは印の絵 */
-.vote-row > input {
+.vote-row > .vote-native {
   position: absolute;
   opacity: 0;
   inline-size: 1px;
@@ -221,7 +221,7 @@
   box-shadow: 0 0 0 2px var(--gold-edge), var(--shadow-card);
 }
 /* フォーカスの輪は、選んだ金の縁と見分けるため、外側に離した破線にする（強制カラーでも残る outline） */
-.vote-row:has(> input:focus-visible) {
+.vote-row:has(> .vote-native:focus-visible) {
   outline: 3px dashed var(--gold-bright);
   outline-offset: var(--space-1);
 }
@@ -440,17 +440,17 @@
   font-weight: 700;
   cursor: pointer;
 }
-.vote-tab > input {
+.vote-tab > .vote-native {
   position: absolute;
   opacity: 0;
   inline-size: 1px;
   block-size: 1px;
 }
-.vote-tab:has(> input:checked) {
+.vote-tab:has(> .vote-native:checked) {
   color: var(--gold-bright);
   border-block-end-color: var(--gold-bright);
 }
-.vote-tab:has(> input:focus-visible) {
+.vote-tab:has(> .vote-native:focus-visible) {
   outline: 3px solid var(--gold-bright);
   outline-offset: 2px;
 }
@@ -692,19 +692,19 @@
   color: var(--ivory);
   cursor: pointer;
 }
-.vote-choice > input {
+.vote-choice > .vote-native {
   position: absolute;
   opacity: 0;
   inline-size: 1px;
   block-size: 1px;
 }
-.vote-choice:has(> input:checked) {
+.vote-choice:has(> .vote-native:checked) {
   background: var(--gold-tint);
   color: var(--gold-bright);
   font-weight: 700;
   box-shadow: inset 0 -3px 0 var(--gold-bright);
 }
-.vote-choice:has(> input:focus-visible) {
+.vote-choice:has(> .vote-native:focus-visible) {
   outline: 3px solid var(--gold-bright);
   outline-offset: -3px;
 }
