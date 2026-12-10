@@ -1,11 +1,11 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
 @@ -159,7 +159,7 @@
+  * （#769 レビュー 2 回目 4）。DOM を直接書くのは、スクロールのたびに描き直さないため
   */
  function markMoreBelow(region: HTMLElement): void {
-   const more = region.scrollTop + region.clientHeight < region.scrollHeight - 1;
--  region.dataset.moreBelow = more ? 'true' : 'false';
+-  region.dataset.moreBelow = moreBelowOf(region) ? 'true' : 'false';
 +  region.dataset.moreBelow = 'false';
  }
  
- export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, labelledBy }: RollLogProps) {
+ /** 広い幅の中ほどでの一覧の下限（rem。`result.css` の `.dice-rail-panel .dice-log-scroll` の `min-block-size` と同じ） */
