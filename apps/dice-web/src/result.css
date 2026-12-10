@@ -188,6 +188,22 @@
   flex: 1 1 auto;
   min-block-size: 0;
 }
+/* 広い幅の脇（中ほど `.dice-rail-panel`）では、ログは「1 行が丸ごと見える一覧（7.5rem。出目の札が 2 段の行）＋書き出し（知らせ・手で選ぶ欄を含む）」より
+   小さくならない。足りないときは、脇が（自分の中で）送る。盤の区画・脇の高さ・「振る」の位置は動かない（#769 レビュー 4 回目 1・2）。
+   一覧は基準の大きさ 0 から伸ばす（本来の中身の高さを数えず、下限＋書き出しの実際の高さがログの下限になる。知らせが出て書き出しが高くなっても、一覧の 1 行が削られない） */
+.dice-rail-panel .dice-log {
+  /* 一覧と書き出しの間は、書き出しの下の余白（下の `.dice-log-export`）のぶん詰める（合わせた高さは変えない） */
+  gap: calc(var(--space-3) - 0.3125rem);
+  min-block-size: auto;
+}
+/* 書き出しのボタンの押せる範囲（上下へ 5px）が中ほどの外へはみ出して、100% でも中ほどの送り棒が出ないよう、下に同じだけ余白を取る */
+.dice-rail-panel .dice-log-export {
+  padding-block-end: 0.3125rem;
+}
+.dice-rail-panel .dice-log-scroll {
+  flex: 1 1 0;
+  min-block-size: 7.5rem;
+}
 .dice-entries {
   display: grid;
   margin: 0;

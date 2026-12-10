@@ -1,11 +1,12 @@
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -255,7 +255,7 @@
+@@ -251,8 +251,7 @@
+ /* 中ほどの下限は、パターンのタブもログのタブも同じ（札 1 枚と頭の操作が丸ごと見える高さ。文字を 200% にしても一覧が潰れない。
+    100% では 8rem の下限のほうが大きいので動かない）。行の下限は `index.css` の `.dice-rail[data-tab]` と同じ式。
+    タブごとに下限を変えない理由は、切り替えるたびに脇の高さが変わり、盤の区画と「振る」が動くから（#769 レビュー 4 回目 1） */
+-.dice-rail-panel[data-tab='patterns'],
+-.dice-rail-panel[data-tab='log'] {
++.dice-rail-panel[data-tab='patterns'] {
+   min-block-size: max(min(8rem, 20vh), var(--dice-cards-need));
  }
- /* ログのタブでは、1 行が丸ごと見え、書き出しの操作が切れない高さを下限にする（#769 レビュー 3 回目 2）。式は `index.css` の `.dice-rail[data-tab='log']` と同じ */
- .dice-rail-panel[data-tab='log'] {
--  min-block-size: max(min(8rem, 20vh), var(--dice-log-need));
-+  min-block-size: min(8rem, 20vh);
- }
- /* 札は盤より目立たない暗い面（緑の補助の面）に、細い縁と象牙の字。押せる大きさ（44px）は保ち、象牙の大きな面を作らない（#769 レビュー 2 回目 3。
-    象牙の面は「式を組む・保存する」の枠（編集）に集中させる）。字は象牙 / felt-700 で 4.5:1 以上 */
+ /* ログのタブは、中ほどの中で送れる。ログの「1 行が丸ごと見え、書き出しが切れない」高さ（`result.css` の `.dice-rail-panel .dice-log`）が

@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -259,7 +259,7 @@
+    中ほどより高いとき（字を 200% にした低い画面）、中ほどが自分の中で送る（脇の高さ・盤の区画は動かない。#769 レビュー 4 回目 1）。
+    送れる向きは縦だけ */
+ .dice-rail-panel[data-tab='log'] {
+-  overflow-y: auto;
++  overflow-y: hidden;
+   overflow-x: hidden;
+ }
+ /* 札は盤より目立たない暗い面（緑の補助の面）に、細い縁と象牙の字。押せる大きさ（44px）は保ち、象牙の大きな面を作らない（#769 レビュー 2 回目 3。
