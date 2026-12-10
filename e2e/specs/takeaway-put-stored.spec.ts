@@ -65,8 +65,10 @@ for (const tool of PUT_TOOLS) {
       const saidText = said.locator('xpath=./span');
       const said1 = await phraseBreaks(saidText, geo.inner - geo.saidExtra);
       expect(said1.broken, `${at}: 一言の語の途中の折れ`).toEqual([]);
+      expect(said1.exempted, `${at}: 一言で免除（語が置き場より長い折れ）が働いていない`).toEqual([]);
       const link1 = await phraseBreaks(link, geo.inner - geo.linkExtra);
       expect(link1.broken, `${at}: リンクの語の途中の折れ`).toEqual([]);
+      expect(link1.exempted, `${at}: リンクで免除が働いていない`).toEqual([]);
     }
   });
 }

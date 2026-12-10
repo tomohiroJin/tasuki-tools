@@ -28,16 +28,21 @@ export const TAKEAWAY_PUT_NOTE = 'ルームの「持ち帰り」に入れます�
  * ボタンの字の表は `TAKEAWAY_PUT_LABEL` と同じ字になること（`tests/takeaway-put-button.test.tsx` が突き合わせる）。
  */
 export const TAKEAWAY_PUT_LABEL_PHRASES: Readonly<Record<TakeawayPutStatus, readonly string[]>> = {
-  idle: ['持ち帰りに', '入れる'],
+  idle: ['持ち', '帰りに', '入れる'],
   sending: ['入れて', 'います…'],
-  stored: ['持ち帰りに', '入れました'],
+  stored: ['持ち', '帰りに', '入れ', 'ました'],
   'too-large': ['コピーで', '持ち帰って'],
   full: ['先に', '外して', 'ください'],
   'too-soon': ['少し', '待って', 'ください'],
   failed: ['押し直して', 'ください'],
 };
-const STORED_NOTE_PHRASES = ['持ち帰りに', '入れました'] as const;
-const OPEN_LINK_PHRASES = ['持ち帰りを', '開く', '（新しいタブ）'] as const;
+/**
+ * 一言とリンクの語の切れ目。**どの語も、文字 200% の最も狭い置き場（320px で字の列が 100px 前後）に 1 行で入る長さ**にする
+ * （4 回目のレビュー: 「持ち帰りに」5 字・「（新しいタブ）」7 字は置き場より長く、検査の免除で通って、「持ち帰／りに」「（新しいタブ」の後に「）」だけ、と語の途中で折れていた）。
+ * 閉じ括弧は前の語に付ける（`タブ）`。行頭に来ない）。
+ */
+const STORED_NOTE_PHRASES = ['持ち', '帰りに', '入れ', 'ました'] as const;
+const OPEN_LINK_PHRASES = ['持ち', '帰りを', '開く', '（新しい', 'タブ）'] as const;
 
 /**
  * 入れた後、帯の中（添え書きの場所）に出す一言。チェックの印とともに、ボタンの字（数秒で元へ戻る）と同じ言葉を、帯に残す（#766 の 3 回目のレビュー）。
@@ -249,18 +254,19 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
   }, [key, status]);
 
   const failure = status === 'too-large' || status === 'full' || status === 'too-soon' || status === 'failed';
-  const settled = settledKey === key || (failure && markdown !== pressedMarkdown);
+  /**
+   * 入れた中身と、いまの中身が違う（入れた後に結果が変わった）。**入れた中身は枠ごとに口が 1 か所で持つ**（`port.putContentOf`）ので、
+   * 押していない部品（ポーカーのシート・足）・作り直された部品（ルーレットの回し直し・checkin の次の回）でも同じ答えになる（#766 の 4 回目）。
+   * 入れた中身を持たない口（試験の偽物）では、この部品で押した中身だけで比べる（押していなければ分からないので、違わないものとして扱う）。
+   */
+  const putContent = port.putContentOf?.(slot);
+  const contentChanged = putContent !== undefined ? markdown !== putContent : presses > 0 && markdown !== pressedMarkdown;
+  const settled = settledKey === key || (failure && markdown !== pressedMarkdown) || (status === 'stored' && contentChanged);
   const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;
   const detail = settled ? '' : detailText(status);
   /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */
   const roomCode = port.roomCode;
   const linkShown = status === 'stored' && roomCode !== undefined;
-  /**
-   * この部品で押した中身と、いまの中身が違う（入れた後に結果が変わった）。**この部品で押していなければ分からない**ので、違わないものとして扱う。
-   * ポーカーのように同じ枠の部品が 2 か所（記録の札の中と足）に描かれ、押していない側が前の中身のまま「入れました」の状態だけを映すとき、
-   * 押していない側の「描いたときの中身」と比べると、入れていなくても一言が消える。
-   */
-  const contentChanged = presses > 0 && markdown !== pressedMarkdown;
 
   return (
     <div style={rootStyle}>
@@ -322,11 +328,11 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
             <a className="ui-button ui-button--quiet" style={{ ...linkStyle, ...phraseStyle }} href={takeawayPathFor(roomCode)} target="_blank" rel="noopener">
               {/* 中身は 1 つの span に包む（リンクは inline-flex。子を直に並べると、読み上げの名前に空白が入って「持ち帰りを開く （新しいタブ）」になる） */}
               <span>
-                {OPEN_LINK_PHRASES[0]}
+                <Phrases parts={OPEN_LINK_PHRASES.slice(0, 3)} />
                 <wbr />
-                {OPEN_LINK_PHRASES[1]}
-                <wbr />
-                <span style={linkHintStyle}>{OPEN_LINK_PHRASES[2]}</span>
+                <span style={linkHintStyle}>
+                  <Phrases parts={OPEN_LINK_PHRASES.slice(3)} />
+                </span>
               </span>
             </a>
           </span>

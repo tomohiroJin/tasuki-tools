@@ -40,6 +40,8 @@ interface LabelMetrics {
   readonly buttonHeight: number;
   /** 字の行の切れ目が語の途中に入った箇所（語が置き場より長いときは数えない）。 */
   readonly midPhrase: readonly string[];
+  /** 「語が置き場より長い」と免除した折れ（0 を期待する・4 回目のレビュー）。 */
+  readonly exempted: readonly string[];
 }
 
 async function labelMetrics(page: Page): Promise<LabelMetrics> {
@@ -79,7 +81,7 @@ async function labelMetrics(page: Page): Promise<LabelMetrics> {
   });
   const label = putButton(page).locator('span[style*="grid-area"]:not([aria-hidden])');
   const breaks = await phraseBreaks(label, base.cellWidth);
-  return { ...base, midPhrase: breaks.broken };
+  return { ...base, midPhrase: breaks.broken, exempted: breaks.exempted };
 }
 
 for (const tool of PUT_TOOLS) {
@@ -98,6 +100,7 @@ for (const tool of PUT_TOOLS) {
       expect(m.lines, `${at}: 字は 1 行`).toBe(1);
       expect(m.outside, `${at}: 字は帯の破線の内側`).toBe(0);
       expect(m.midPhrase, `${at}: 語の途中の折れ`).toEqual([]);
+      expect(m.exempted, `${at}: 免除が働いていない`).toEqual([]);
     }
 
     await page.evaluate(() => {
@@ -113,6 +116,7 @@ for (const tool of PUT_TOOLS) {
       }
       expect(m.outside, `${at}: 破線にかかる字`).toBe(0);
       expect(m.midPhrase, `${at}: 語の途中の折れ`).toEqual([]);
+      expect(m.exempted, `${at}: 免除（語が置き場より長い折れ）が働いていない`).toEqual([]);
     }
   });
 }
