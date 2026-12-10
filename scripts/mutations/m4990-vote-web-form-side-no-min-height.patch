@@ -1,0 +1,21 @@
+# 変異 4990: vote-web-form-side-no-min-height
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 5 回目の直し。板の下に積む幅の作る段階の脇に最小の高さを持たせず、作る画面が投票中より 60px 短くなる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4990-*.patch
+# 復元: git apply -R scripts/mutations/m4990-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -797,7 +797,7 @@
+    板は作る段階のほうが 110px ほど高いので差し引き 60px ほど短くなる。脇の最小の高さで、その差を詰める */
+ @media (width < 40rem) {
+   .vote-stage[data-stage='form'] > .vote-side {
+-    min-block-size: 15rem;
++    min-block-size: 0;
+   }
+ }
+ @media (width < 64rem) {

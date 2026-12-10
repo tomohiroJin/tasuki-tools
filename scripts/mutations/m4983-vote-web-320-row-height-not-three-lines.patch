@@ -10,10 +10,10 @@
 # 復元: git apply -R scripts/mutations/m4983-*.patch
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -807,7 +807,7 @@
- /* 幅 320（板が 20rem 未満）の候補名は 3 行に折れる。投票中の行も 3 行分の高さを持ち、開票で行が伸びない（板の高さが跳ねない） */
+@@ -827,7 +827,7 @@
  @container (width < 20rem) {
-   .vote-row {
+   .vote-row,
+   .vote-option-row {
 -    min-block-size: 5.25rem;
 +    min-block-size: 4.25rem;
    }
