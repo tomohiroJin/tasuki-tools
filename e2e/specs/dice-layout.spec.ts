@@ -746,10 +746,17 @@ test.describe('ログの行は下端で切れたら続きを示し、出目の�
     await expect(scroller, '続きがあるとき、手がかりの印').toHaveAttribute('data-more-below', 'true');
     const mask = await scroller.evaluate((el) => getComputedStyle(el).maskImage);
     expect(mask, '下端は薄く消える（行が半分で切れて見えない）').toContain('gradient');
-    await scroller.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    await expect(scroller, '末尾では印が消える').not.toHaveAttribute('data-more-below', 'true');
+    // 行の描き直しや欄の大きさの変化の途中で末尾へ送ると、送った後に一覧が伸びて末尾でなくなる。末尾へ送る操作ごと、印が消えるまで繰り返す
+    await expect
+      .poll(
+        () =>
+          scroller.evaluate((el) => {
+            el.scrollTop = el.scrollHeight;
+            return el.dataset.moreBelow;
+          }),
+        { message: '末尾では印が消える' },
+      )
+      .not.toBe('true');
     const bottoms = await page.evaluate(() => ({
       scroll: document.querySelector('.dice-log-scroll')?.getBoundingClientRect().bottom ?? 0,
       exportTop: document.querySelector('.dice-log-export')?.getBoundingClientRect().top ?? 0,
