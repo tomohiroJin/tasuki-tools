@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRungs, drawPermutation, trace, type RandomSource } from '@tasuki/amida-core';
-import { CARD_GAP, COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, GLYPH, RAIL_MIN, RAIL_V_MIN, ROW_MIN, RUNG_GAP_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
+import { CARD_GAP, COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, GLYPH, RAIL_MIN, RAIL_V_CAP, RAIL_V_MIN, ROW_MIN, RUNG_GAP_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
 
 /** 決まった並びを返す乱数（amida-core の RandomSource の形） */
 function seeded(seed: number): RandomSource {
@@ -73,18 +73,75 @@ describe('盤のたどる線', () => {
 });
 
 describe('段が多い縦の盤の縦線（9 回目の直し）', () => {
-  it('Given 8 段の縦の盤 / When 縦線が段の間隔の下限（12px × 段数）に足りない高さ / Then 横倒しへ落ち、足りる高さでは縦の盤のまま縦線が足りる', () => {
+  it('Given 8 段の縦の盤 / When 縦線が段の間隔の下限（8px × 段数・上限 RAIL_V_CAP）に足りない高さ / Then 横倒しへ落ち、足りる高さでは縦の盤のまま縦線が足りる', () => {
     const rows = 8;
-    const need = RUNG_GAP_MIN * (rows + 1);
+    const need = Math.max(RAIL_V_MIN, Math.min(RAIL_V_CAP, RUNG_GAP_MIN * (rows + 1)));
     for (const height of [260, 300, 340, 380, 420, 480, 560]) {
       const board = layoutBoard({ width: 740, height, count: 8, scale: 1, headLength: 60, footLength: 60, rows });
       if (board.orient === 'v') expect(board.railTo - board.railFrom, `h=${height}`).toBeGreaterThanOrEqual(need);
     }
-    // 縦線が 48px ちょうどになる高さでも、段が多ければ縦の盤にしない
-    const base = layoutBoard({ width: 740, height: 460, count: 8, scale: 1, headLength: 60, footLength: 60 });
-    expect(base.orient).toBe('v');
-    const squeezed = layoutBoard({ width: 740, height: base.head + base.foot + 20 + RAIL_V_MIN, count: 8, scale: 1, headLength: 60, footLength: 60, rows });
-    expect(squeezed.orient).toBe('h');
+    // 縦線が 48px より少し長いだけ（札の帯を取って約 51px）の高さでは、段の数を知らなければ縦の盤・8 段と分かれば横倒し（高さ 318px）
+    const unknown = layoutBoard({ width: 740, height: 318, count: 8, scale: 1, headLength: 60, footLength: 60 });
+    expect(unknown.orient).toBe('v');
+    expect(unknown.railTo - unknown.railFrom).toBeGreaterThanOrEqual(RAIL_V_MIN);
+    expect(unknown.railTo - unknown.railFrom).toBeLessThan(need);
+    expect(layoutBoard({ width: 740, height: 318, count: 8, scale: 1, headLength: 60, footLength: 60, rows }).orient).toBe('h');
+  });
+});
+
+describe('盤の向きは 1 回のくじの中で段によらず同じ（10 回目の直し）', () => {
+  // 実測した舞台（E2E・字 100%）: 1366x768・1280x800・1024x768・1920x1080・768x1024・390x844 の盤を置ける大きさ
+  const STAGES = [
+    { name: '1920x1080', width: 1402, height: 684 },
+    { name: '1366x768', width: 1232, height: 372 },
+    { name: '1280x800', width: 1146, height: 404 },
+    { name: '1024x768', width: 904, height: 373 },
+    { name: '768x1024', width: 669, height: 632 },
+    { name: '390x844', width: 320, height: 448 },
+  ] as const;
+  const COUNTS = [2, 3, 4, 6, 8, 10, 12, 14, 16, 20, 24, 30];
+  const ROWS = [3, 8, 18, 30, 54, 118];
+
+  it('Given 選ぶ段（行き先が伏せた札）と結果の段（行き先の字が長い）/ When 同じ舞台・同じ段の数で盤を決める / Then どの舞台・列・文字の大きさでも向きが同じ', () => {
+    for (const stage of STAGES) {
+      for (const count of COUNTS) {
+        for (const scale of [1, 1.25, 2]) {
+          for (const rows of ROWS) {
+            const input = { width: stage.width, height: stage.height, count, scale, headLength: 93, rows };
+            const picking = layoutBoard({ ...input, footLength: verticalLength('？') });
+            const result = layoutBoard({ ...input, footLength: verticalLength('朝会の進行 12') });
+            const longest = layoutBoard({ ...input, footLength: 40 * 15.5 });
+            expect(result.orient, `${stage.name} n=${count} s=${scale} rows=${rows}`).toBe(picking.orient);
+            expect(longest.orient, `${stage.name} n=${count} s=${scale} rows=${rows} 最長`).toBe(picking.orient);
+            // 縦の盤なら、どの段でも縦線が下限を割らない
+            if (picking.orient === 'v') {
+              const need = Math.max(RAIL_V_MIN, Math.min(RAIL_V_CAP, RUNG_GAP_MIN * (rows + 1)));
+              for (const board of [picking, result, longest]) expect(board.railTo - board.railFrom, `${stage.name} n=${count} s=${scale} rows=${rows}`).toBeGreaterThanOrEqual(need);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('Given 普段のノートの大きさ（1024x768・1280x800・1366x768）/ When 列が 47px 取れる 10〜24 列・段が 30〜118 / Then 縦の盤（横倒しにして縦に送らせない）', () => {
+    const notebooks = STAGES.filter((stage) => ['1366x768', '1280x800', '1024x768'].includes(stage.name));
+    for (const stage of notebooks) {
+      for (const count of [10, 12, 14, 16, 19, 20, 24]) {
+        if (stage.width / count < COLUMN_MIN) continue; // 列が取れない幅は、向きの規則どおり横倒し
+        for (const rows of [30, 54, 118]) {
+          for (const headLength of [31, 93, 200]) {
+            const board = layoutBoard({ width: stage.width, height: stage.height, count, scale: 1, headLength, footLength: verticalLength('朝会の進行 12'), rows });
+            expect(board.orient, `${stage.name} n=${count} rows=${rows} head=${headLength}`).toBe('v');
+          }
+        }
+      }
+    }
+  });
+
+  it('Given 段の数と縦線 / When 定数 / Then 横線の間隔の下限は 8px・縦線の下限の上限は 54px（ノートの舞台 372px の札の帯を取った残り）', () => {
+    expect(RUNG_GAP_MIN).toBe(8);
+    expect(RAIL_V_CAP).toBe(54);
   });
 });
 

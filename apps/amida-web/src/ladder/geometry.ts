@@ -6,6 +6,8 @@
  *   （`rungOffset`。同じ段の横線は縦線を共有しないので、道の順は崩れない）
  * - たどった先の列は amida-core の `trace` と一致する（`tests/ladder-geometry.test.ts` が全部の列で確かめる）
  * - **盤は舞台いっぱいに置く。横には送らない**。列が `COLUMN_MIN` 取れる幅では縦の盤、取れなければ横倒しにして行を `ROW_MIN` 以上にし、舞台の中を縦に送る
+ * - 札の帯を取ると縦線が下限（`RAIL_V_MIN`・段が多ければ `RUNG_GAP_MIN` × 段の数で `RAIL_V_CAP` まで）を割る低い舞台も横倒しにする。
+ *   **向きは 1 回のくじの中で段によらず同じ**（行き先の字は結果の段まで分からないので、細い列では行き先の札の最大の高さで決める）
  */
 import type { Rung } from '@tasuki/amida-core';
 
@@ -25,9 +27,13 @@ export const RAIL_MIN = 96;
 /** 縦の盤の縦線の長さの下限（px）。札の帯を取ると下回るなら、横倒しの盤へ落とす */
 export const RAIL_V_MIN = 48;
 /** 縦の盤で、横線 1 段あたりの間隔の下限（px）。縦線の長さの下限は `RUNG_GAP_MIN × (段 + 1)`（上限 `RAIL_V_CAP`）。段が多いのに縦線が短いと横線が詰まる */
-export const RUNG_GAP_MIN = 12;
-/** 段の数から決める縦線の下限の上限（px）。段が多い盤で、横倒しへ落ちすぎない */
-export const RAIL_V_CAP = 120;
+export const RUNG_GAP_MIN = 8;
+/**
+ * 段の数から決める縦線の下限の上限（px）。段が多い盤で、横倒しへ落ちすぎない。
+ * 普段のノート（舞台の高さ 372px・名前と行き先の札が最大の 4 割ずつ）でも、札の帯を取った縦線がこの値（約 54px）取れるので、縦の盤のままになる
+ * （横倒しの盤は舞台より高く、縦に送らないと全員が見えない）。段が非常に多いときの横線の間隔は下限を割る（上下のずらしで最小約 7px）
+ */
+export const RAIL_V_CAP = 54;
 /** 札の間の余白（px）。札の置き場（`.bd-head-item`・`.bd-foot-item`）が内側の余白 1.5px ずつで持ち、札そのものは置き場よりこれだけ小さい */
 export const CARD_GAP = 3;
 /** 押せる大きさ（px）。札そのもの（置き場から `CARD_GAP` を引いた大きさ）がこれ以上であること */
@@ -109,7 +115,11 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
     // 札の帯を取って縦線が `RAIL_V_MIN` 取れないほど舞台が低いときは、縦線が逆さ・長さ 0 になるので、横倒しの盤へ落とす
     // 段が多いときは、横線の間隔が `RUNG_GAP_MIN` を割らない長さ（上限 `RAIL_V_CAP`）を下限にする
     const railMin = Math.max(RAIL_V_MIN, Math.min(RAIL_V_CAP, RUNG_GAP_MIN * (rows + 1)));
-    if (height - head - foot - 20 >= railMin) {
+    // **向きは 1 回のくじの中で段によらず同じ**にする。行き先の字は結果の段まで分からない（選ぶ段は伏せた札）ので、細い列では
+    // 行き先の札が取りうる最大（`room`）で決める。実際の札は `room` 以下なので、どの段でも縦線は下限を割らない。名前の札は呼び手が
+    // 全員の名前から長さを渡す（持ち主が決まっていく間も変わらない）
+    const decidingFoot = wide ? foot : room;
+    if (height - head - decidingFoot - 20 >= railMin) {
       return {
         orient,
         width,

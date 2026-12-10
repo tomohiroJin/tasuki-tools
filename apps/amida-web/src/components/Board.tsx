@@ -130,7 +130,8 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   // 行き先は、結果の段で明かす（選ぶ・たどる間は伏せた札。試作 A のとおり）
   const showFeet = revealed && bottoms !== null;
   // 縦書きにする札の長さ（最長の名前・行き先）。細い列の札を、字が欠けない高さにする
-  const headLength = Math.max(0, ...round.lines.map((line) => verticalLength(nameOf(line.owner))));
+  // 名前の札は、持ち主が決まっていく間も札の高さが変わらないよう、全員の名前（と空きの札）のうち最長で決める（向きも段で変わらない）
+  const headLength = Math.max(verticalLength(FREE_LINE), ...round.members.map((member) => verticalLength(member.name)));
   const footLength = showFeet ? Math.max(1, ...bottoms.map((text) => verticalLength(text ?? NO_DUTY_LABEL))) : verticalLength(HIDDEN_DESTINATION);
   const layout: BoardLayout = useMemo(
     () => layoutBoard({ width, height, count, scale: measuredWidth > 0 ? fontScale() : 1, headLength, footLength, rows }),

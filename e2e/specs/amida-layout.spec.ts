@@ -794,8 +794,13 @@ test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×36
     { width: 740, height: 360, zoom: 100 },
     { width: 844, height: 390, zoom: 125 },
     { width: 740, height: 360, zoom: 125 },
+    // 縦の盤になる大きさ（ノート）。縦の枝（`facts.vertical`）を毎回通す
+    { width: 1024, height: 768, zoom: 100, vertical: true },
+    { width: 1024, height: 768, zoom: 125, vertical: true },
+    { width: 1280, height: 800, zoom: 100, vertical: true },
   ] as const;
-  for (const { width, height, zoom } of cases) {
+  for (const { width, height, zoom, ...rest } of cases) {
+    const mustBeVertical = 'vertical' in rest;
     await page.setViewportSize({ width, height });
     await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
     await expect(async () => {
@@ -812,8 +817,9 @@ test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×36
         return { rails, cards, vertical };
       });
       expect(facts.rails.length).toBeGreaterThan(0);
+      if (mustBeVertical) expect(facts.vertical, `${width}×${height} ${zoom}%: 縦の盤になる大きさ`).toBe(true);
       for (const rail of facts.rails) {
-        // 上から下（横倒しは左から右）へ描かれ、長さが 40px 以上
+        // 上から下（横倒しは左から右）へ描かれ、長さが 48px 以上（実装の `RAIL_V_MIN`）
         if (facts.vertical) expect(rail.y2 - rail.y1, `${width}×${height} ${zoom}%: 縦線が逆さ・短い`).toBeGreaterThanOrEqual(48);
         else expect(rail.x2 - rail.x1, `${width}×${height} ${zoom}%: 線が逆さ・短い`).toBeGreaterThanOrEqual(48);
         for (const card of facts.cards) {
@@ -824,3 +830,54 @@ test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×36
     }).toPass({ timeout: 5000 });
   }
 });
+
+// 向きは 1 回のくじの中で段によらず同じ（#764 10 回目）。普段のノートの大きさでは、列が取れる限り縦の盤のまま
+for (const count of [12, 16, 24] as const) {
+  test(`Given ${count} 列のくじ / When ノートの大きさ（1366×768・1280×800・1024×768）で選ぶ段と結果の段を測る / Then 向きが同じで、列が 47px 取れる幅では縦の盤`, async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const url = await openAmidaTool(page, 'さとうはなこ');
+    const peer = await openPeer('すずきたろう');
+    await joinAmidaTool(peer.page, url, 'すずきたろう');
+    await fillDestinations(page, [{ name: '朝会の進行', count }]);
+    await startButton(page).click();
+    await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+    const views = [
+      { width: 1366, height: 768 },
+      { width: 1280, height: 800 },
+      { width: 1024, height: 768 },
+    ] as const;
+    const orient = async (): Promise<{ vertical: boolean; host: number }> =>
+      page.evaluate(() => ({
+        vertical: document.querySelector('.bd')?.classList.contains('bd--v') ?? false,
+        host: document.querySelector<HTMLElement>('.amida-board-host')?.clientWidth ?? 0,
+      }));
+    // 画面の大きさを変えたあと、舞台の測り直し（ResizeObserver）が済んで盤の幅が落ち着くまで待ってから測る
+    const settled = async (view: { width: number; height: number }): Promise<{ vertical: boolean; host: number }> => {
+      await page.setViewportSize(view);
+      let last = -1;
+      await expect(async () => {
+        const now = await orient();
+        const stable = now.host === last && now.host > 0;
+        last = now.host;
+        await page.waitForTimeout(250);
+        expect(stable).toBe(true);
+      }).toPass({ timeout: 8000 });
+      return orient();
+    };
+    const picking = new Map<string, { vertical: boolean; host: number }>();
+    for (const view of views) picking.set(`${view.width}x${view.height}`, await settled(view));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await fillButton(page).click();
+    await showList(page, 30_000);
+    await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+    for (const view of views) {
+      const key = `${view.width}x${view.height}`;
+      const now = await settled(view);
+      const before = picking.get(key)!;
+      expect(now.vertical, `${key} ${count} 列: 選ぶ段と結果の段で盤の向きが違う`).toBe(before.vertical);
+      // 列が 47px 取れる幅なら縦の盤（横倒しは舞台より高く、縦に送らないと全員が見えない）
+      if (now.host / count >= 47) expect(now.vertical, `${key} ${count} 列（舞台の幅 ${now.host}px）は縦の盤`).toBe(true);
+    }
+  });
+}
