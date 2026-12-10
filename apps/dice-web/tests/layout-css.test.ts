@@ -160,30 +160,43 @@ describe('選択の印と手元の帯（#769 レビュー 1）', () => {
 describe('パターンのタブの下限と札・枠の面の行', () => {
   const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
-  it('Given 広い幅 / When .dice-rail[data-tab=patterns] を読む / Then 中ほどの行の下限は「札 1 枚と頭の操作が見える高さ」（--dice-cards-need）まで広がり、脇の縦の間は画面の高さで詰める', () => {
+  /** @requirements #769 レビュー 4 回目 1（行の下限はどのタブでも同じ。タブごとに変えると、切り替えるたびに脇の高さと盤の区画が動く） */
+  it('Given 広い幅 / When パターンとログの手元（.dice-rail[data-tab]）を読む / Then 中ほどの行の下限は「札 1 枚と頭の操作が見える高さ」（--dice-cards-need）まで広がり、脇の縦の間は画面の高さで詰める。2 つのタブで同じ規則', () => {
     const wide = mediaBlock(code, WIDE);
-    const rail = foundBody(rulesOf(wide, ".dice-rail[data-tab='patterns']"), ".dice-rail[data-tab='patterns']");
-    expect(rail).toMatch(/--dice-cards-need:\s*calc\(/);
-    expect(rail).toMatch(/grid-template-rows:\s*auto auto minmax\(max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\),\s*1fr\) auto;/);
+    for (const tab of ['patterns', 'log']) {
+      const rail = foundBody(rulesOf(wide, `.dice-rail[data-tab='${tab}']`), `.dice-rail[data-tab='${tab}']`);
+      expect(rail, `${tab}: 札 1 枚の高さの変数`).toMatch(/--dice-cards-need:\s*calc\(/);
+      expect(rail, `${tab}: 行の下限`).toMatch(/grid-template-rows:\s*auto auto minmax\(max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\),\s*1fr\) auto;/);
+    }
     expect(foundBody(rulesOf(wide, '.dice-rail'), '.dice-rail')).toMatch(/gap:\s*min\(var\(--space-3\),\s*2vh\);/);
+    // 規則が 1 つだけ（タブごとに別の下限を持たない）
+    expect(wide).not.toMatch(/--dice-log-need/);
   });
 
-  it('Given パターンのタブの中ほど / When 規則を読む / Then 下限は 8rem（画面の 2 割まで）と --dice-cards-need の大きいほう', () => {
-    const panel = rulesOf(inputCode, ".dice-rail-panel[data-tab='patterns']").join('\n');
-    expect(panel).toMatch(/min-block-size:\s*max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\);/);
+  it('Given 中ほど（パターンもログも） / When 規則を読む / Then 下限は 8rem（画面の 2 割まで）と --dice-cards-need の大きいほうで、2 つのタブで同じ', () => {
+    for (const tab of ['patterns', 'log']) {
+      const panel = rulesOf(inputCode, `.dice-rail-panel[data-tab='${tab}']`).join('\n');
+      expect(panel, `${tab}: 中ほどの下限`).toMatch(/min-block-size:\s*max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\);/);
+    }
+    expect(inputCode).not.toMatch(/--dice-log-need/);
   });
 
-  /** @requirements #769 レビュー 3 回目 2（広い幅のログのタブ: 文字 200% でも一覧が 0px にならず、書き出しの操作が切れない） */
-  it('Given 広い幅のログのタブ / When 手元の行の規則を読む / Then 中ほどの行の下限は「1 行と書き出しの 2 段が見える高さ」（--dice-log-need）まで広がる', () => {
-    const wide = mediaBlock(code, WIDE);
-    const rail = foundBody(rulesOf(wide, ".dice-rail[data-tab='log']"), ".dice-rail[data-tab='log']");
-    expect(rail).toMatch(/--dice-log-need:\s*calc\(/);
-    expect(rail).toMatch(/grid-template-rows:\s*auto auto minmax\(max\(min\(8rem,\s*20vh\),\s*var\(--dice-log-need\)\),\s*1fr\) auto;/);
+  /** @requirements #769 レビュー 4 回目 1・2（ログの「1 行が丸ごと見え、書き出しが切れない」高さは、脇の行を伸ばさず、中ほどの中で送って満たす） */
+  it('Given ログのタブの中ほど / When 規則を読む / Then 自分の中で縦に送れる（overflow-y: auto）', () => {
+    const panel = foundBody(rulesOf(inputCode, ".dice-rail-panel[data-tab='log']"), ".dice-rail-panel[data-tab='log']");
+    expect(panel).toMatch(/overflow-y:\s*auto;/);
+    expect(panel).toMatch(/overflow-x:\s*hidden;/);
   });
 
-  it('Given ログのタブの中ほど / When 規則を読む / Then 下限は 8rem（画面の 2 割まで）と --dice-log-need の大きいほう', () => {
-    const panel = rulesOf(inputCode, ".dice-rail-panel[data-tab='log']").join('\n');
-    expect(panel).toMatch(/min-block-size:\s*max\(min\(8rem,\s*20vh\),\s*var\(--dice-log-need\)\);/);
+  it('Given 中ほどの中のログ / When 規則を読む / Then 一覧は基準 0 から伸び（flex: 1 1 0）、下限は 1 行（7.5rem）。ログ自身は中身の下限（auto）より縮まず、書き出しの下に押せる範囲のぶんの余白を持つ', () => {
+    const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const list = foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log-scroll'), '.dice-rail-panel .dice-log-scroll');
+    expect(list).toMatch(/flex:\s*1 1 0;/);
+    expect(list).toMatch(/min-block-size:\s*7\.5rem;/);
+    const log = foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log'), '.dice-rail-panel .dice-log');
+    expect(log).toMatch(/min-block-size:\s*auto;/);
+    expect(log).toMatch(/gap:\s*calc\(var\(--space-3\) - 0\.3125rem\);/);
+    expect(foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log-export'), '.dice-rail-panel .dice-log-export')).toMatch(/padding-block-end:\s*0\.3125rem;/);
   });
 
   it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面（--felt-700）・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
