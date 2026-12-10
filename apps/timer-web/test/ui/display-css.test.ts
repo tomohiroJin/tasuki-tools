@@ -59,6 +59,12 @@ describe("映す画面の CSS", () => {
     expect(all).toMatch(/transition:\s*none;/);
   });
 
+  it("Given 映す画面の題字 / When 規則を読む / Then 行の高さを文字を大きくした分だけ詰める", () => {
+    const css = read(CSS_PATH);
+    // レビュー 8: 既定の 1.7 のままだと、320×568・文字 200% で題字が 2 行に折れた分だけ担当が初めの画面から押し出される
+    expect(foundBody(rulesOf(css, ".timer-display-title"), ".timer-display-title")).toMatch(/line-height:\s*calc\(1\.7em\s*-\s*0\.9\s*\*\s*var\(--gtx\)\);/);
+  });
+
   it("Given 映す画面の容器 / When 規則を読む / Then 縦の間は親の gap がトークンで持つ", () => {
     const css = read(CSS_PATH);
     // 札の間・画面の余白は、画面（器）に追従する clamp() の中でも、下限はトークン（--space-*）で書く
