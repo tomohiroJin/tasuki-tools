@@ -10,4 +10,4 @@ index 98fcb5093..0dc783bf9 100644
 +  return width / Math.max(count, 1) >= 0 ? 'v' : 'h';
  }
  
- export function layoutBoard({ width, height, count, scale, headLength = 0, footLength = 0 }: LayoutInput): BoardLayout {
+ export function layoutBoard({ width, height, count, scale, headLength = 0, footLength = 0, rows = 0 }: LayoutInput): BoardLayout {

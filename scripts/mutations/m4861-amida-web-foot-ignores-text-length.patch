@@ -1,12 +1,12 @@
 diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
 --- a/apps/amida-web/src/ladder/geometry.ts
 +++ b/apps/amida-web/src/ladder/geometry.ts
-@@ -99,7 +99,7 @@
+@@ -105,7 +105,7 @@
      // 細い列は縦書き。札を最長の字に合わせて高くする（字が札の外へ溢れて欠けない）。札の上限は盤の高さの 4 割（残りは線の帯）
      const room = Math.max(112 * scale, height * 0.4);
      const head = wide ? Math.min(width * 0.42, 56 * scale) : Math.min(room, Math.max(112 * scale, (headLength + 46) * scale + 14));
 -    const foot = wide ? Math.min(width * 0.42, 76 * scale) : Math.min(room, Math.max(136 * scale, (footLength + 20) * scale + 14));
 +    const foot = wide ? Math.min(width * 0.42, 76 * scale) : Math.min(room, 136 * scale);
      // 札の帯を取って縦線が `RAIL_V_MIN` 取れないほど舞台が低いときは、縦線が逆さ・長さ 0 になるので、横倒しの盤へ落とす
-     if (height - head - foot - 20 >= RAIL_V_MIN) {
-       return {
+     // 段が多いときは、横線の間隔が `RUNG_GAP_MIN` を割らない長さ（上限 `RAIL_V_CAP`）を下限にする
+     const railMin = Math.max(RAIL_V_MIN, Math.min(RAIL_V_CAP, RUNG_GAP_MIN * (rows + 1)));
