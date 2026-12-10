@@ -295,3 +295,14 @@ describe('始める形（高さと見せ方の直し・#765 のレビュー）',
     vi.unstubAllGlobals();
   });
 });
+
+describe('始める形（ひな形を押した後の切り替え・7 回目の直し）', () => {
+  it('Given 長すぎる問いでひな形を押して止まった / When 自分で書くに切り替える / Then 「始める」を押すまで、空の候補の理由は alert に出ない', () => {
+    renderForm();
+    type(QUESTION_LABEL, 'あ'.repeat(MAX_QUESTION_LENGTH + 1));
+    fireEvent.click(template('A／B'));
+    own();
+    const alert = screen.queryByRole('alert');
+    expect(alert === null || !alert.textContent?.includes(problemOptionEmpty(1))).toBe(true);
+  });
+});

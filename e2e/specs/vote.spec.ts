@@ -247,3 +247,37 @@ test.describe('@core 問い無しでも、ひな形を 1 回押すだけで投�
     expect(copied).toContain('## 投票の結果');
   });
 });
+
+/**
+ * @requirements #765
+ */
+test.describe('@core 入れた人が抜けてから開票しても、見える人数・読み上げ・割合の母数が同じ数になる', () => {
+  test('Given 3 人が入れ、1 人が抜ける / When 残った 1 人が開票する / Then 見える人数の札・読み上げの文・割合の注記が、すべて 3 人', async ({ page, openPeer }) => {
+    const question = '集合の場所';
+    const options = ['入口', '受付'] as const;
+
+    // Given: 3 人が入って 3 人とも入れる
+    const inviteUrl = await openVoteTool(page, NAME_A);
+    const peerB = await openPeer('vote-leaver-b');
+    const peerC = await openPeer('vote-leaver-c');
+    await joinVoteTool(peerB.page, inviteUrl, NAME_B);
+    await joinVoteTool(peerC.page, inviteUrl, 'e2e-vote-c');
+    await openPoll(page, { question, options });
+    await castVote(page, question, '入口');
+    await castVote(peerB.page, question, '入口');
+    await castVote(peerC.page, question, '受付');
+    await expect(progressOf(page)).toHaveText('3 人中 3 人が入れました');
+
+    // When: C が抜け（在席が 2 人になる）、A が開票する
+    await peerC.page.close();
+    await expect(progressOf(page)).toHaveText('2 人中 2 人が入れました');
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+
+    // Then: 割合の母数は 3 票（入口 2 票 = 67%）。見える人数も読み上げの文も同じ 3 人で、「入れないまま」は出ない
+    await expect(tallyCount(page, '入口')).toHaveText('2 票');
+    await expect(page.locator('.vote-foot-note')).toHaveText('割合は、入れた 3 人に対して');
+    await expect(page.locator('.vote-people')).toHaveText(/3\s*\/ 3 人/);
+    await expect(page.getByText('入れた人: 3 人', { exact: true })).toBeAttached();
+    await expect(page.getByText(/入れないまま開票/)).toHaveCount(0);
+  });
+});

@@ -44,7 +44,11 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
   if (result === undefined) return null;
   const top = new Set(topIndexes(result.tallies));
   const named = poll.visibility === 'named';
-  const unvoted = poll.voterCount - poll.votedCount;
+  // 見える人数・読み上げの文・割合の母数は、すべて開票した票の数（`result.ballots`）にそろえる。
+  // 入れたあとに席を抜けた人の票も数えるので、開票時の在席（`voterCount`）より多いことがある。そのときは分母も票の数まで広げる
+  const voted = result.ballots;
+  const total = Math.max(poll.voterCount, voted);
+  const unvoted = total - voted;
 
   return (
     <div className="vote-stage" data-stage="closed">
@@ -107,8 +111,8 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
 
       <aside className="vote-side" aria-labelledby={`${id}-side`}>
         <h2 id={`${id}-side`}>{SIDE_VOTED_HEADING}</h2>
-        <Headcount voted={poll.votedCount} total={poll.voterCount} sentence={ballotsText(result.ballots)} sentenceClass="vote-ballots" />
-        <Meter total={poll.voterCount} voted={poll.votedCount} />
+        <Headcount voted={voted} total={total} sentence={ballotsText(voted)} sentenceClass="vote-ballots" />
+        <Meter total={total} voted={voted} />
         {unvoted <= 0 ? <p className="vote-all">{ALL_VOTED_CLOSED}</p> : <p className="vote-hint">{notVotedText(unvoted)}</p>}
         <ResultExport view={{ you, poll }} takeaway={takeaway} />
       </aside>

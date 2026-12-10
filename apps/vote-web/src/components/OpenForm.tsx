@@ -142,7 +142,8 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
   /** ひな形を 1 回押すだけで始める（問いは空でもよい） */
   const startWith = (template: Template): void => {
     if (disabled) return;
-    setTried(true);
+    // `tried` は立てない（立てると、自分で書くへ切り替えたとき、押す前に空の候補の理由が alert に出る）。
+    // 問いの長さの理由は、押す前から出ている（`isLiveProblem`）
     if (questionProblem(draft.question) !== null) return;
     onOpen(templateInputOf(draft, template.options));
   };

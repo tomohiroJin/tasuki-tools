@@ -9,14 +9,13 @@
 #       git apply scripts/mutations/m4953-*.patch
 # 復元: git apply -R scripts/mutations/m4953-*.patch
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
-index 8f90b2b5f..aa7e6eb4a 100644
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -120,7 +120,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
-   const startWith = (template: Template): void => {
+@@ -144,7 +144,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
      if (disabled) return;
-     setTried(true);
+     // `tried` は立てない（立てると、自分で書くへ切り替えたとき、押す前に空の候補の理由が alert に出る）。
+     // 問いの長さの理由は、押す前から出ている（`isLiveProblem`）
 -    if (questionProblem(draft.question) !== null) return;
      onOpen(templateInputOf(draft, template.options));
    };
- 
+

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resultMarkdown, type PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { ResultPanel } from '../src/components/ResultPanel';
-import { COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText } from '../src/copy';
+import { ALL_VOTED_CLOSED, COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText } from '../src/copy';
 import { closedPoll, namedClosedPoll } from './support/vote-states';
 
 afterEach(() => {
@@ -137,5 +137,21 @@ describe('開票後の画面（高さと階層の直し・#765 のレビュー�
     expect(container.querySelector('.vote-people')).toHaveAttribute('aria-hidden', 'true');
     const sentence = screen.getByText(ballotsText(2));
     expect(sentence).toHaveClass('ui-visually-hidden');
+  });
+});
+
+describe('開票後の人数（7 回目の直し）', () => {
+  it('Given 3 人が入れて 1 人が抜けてから開票 / When 見る / Then 見える数・読み上げの文・割合の母数が同じ 3 人', () => {
+    const poll = closedPoll({
+      votedCount: 2,
+      voterCount: 2,
+      result: { ballots: 3, tallies: [{ count: 2 }, { count: 1 }, { count: 0 }] },
+    });
+    renderPanel(poll);
+    expect(screen.getByText(ballotsText(3))).toBeInTheDocument();
+    const people = document.querySelector('.vote-people');
+    expect(people).toHaveTextContent(`3${headcountOf(3)}`.replace(/\s+/g, ' '));
+    expect(screen.queryByText(/入れないまま開票/)).toBeNull();
+    expect(screen.getByText(ALL_VOTED_CLOSED)).toBeInTheDocument();
   });
 });

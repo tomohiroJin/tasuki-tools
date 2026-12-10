@@ -424,4 +424,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-css.test.ts"],
     note: RESERVED_4950_5049 + " " + "#765 の 6 回目の直し（入れた後の札の上の穴）。",
   },
+  {
+    id: 4992,
+    label: "ひな形を押すと「始める」を押した扱いになり、自分で書くへ切り替えると、押す前に空の候補の理由が alert で読み上げられる",
+    patch: "m4992-vote-web-template-sets-tried.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765 の 7 回目の直し。",
+  },
+  {
+    id: 4993,
+    label: "開票の脇の見える人数が開票した票の数でなく席にいた人の入れた数になり、読み上げの文・割合の母数とずれる",
+    patch: "m4993-vote-web-result-headcount-live-voted.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/result-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765 の 7 回目の直し。",
+  },
+  {
+    id: 4994,
+    label: "開票の脇の分母が開票時の在席のままで、入れてから抜けた人の票を足すと「3 / 2 人」になる",
+    patch: "m4994-vote-web-result-headcount-total-seats-only.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/result-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765 の 7 回目の直し。",
+  },
 ];
