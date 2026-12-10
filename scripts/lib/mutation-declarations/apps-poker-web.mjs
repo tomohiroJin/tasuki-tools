@@ -1426,4 +1426,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。象牙の札の上で 1.1:1 になり読めない。",
   },
+  {
+    id: 5091,
+    label: "脇の記録でも、持ち帰りの帯を札の外に固定して出す（本体の末尾の中に置かない）",
+    patch: "m5091-poker-side-band-outside-body.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 6 回目。約 160px の帯を札の外に固定すると、お題の札で低くなった脇で本体が 0〜18px に潰れ、記録の一覧と手でコピーする欄が見えない。",
+  },
 ];
