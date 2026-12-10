@@ -369,6 +369,17 @@ describe('TakeawayPutButton', () => {
     expect(container.querySelector('[data-put-stored]'), '入れ直して同じ中身になれば戻る').not.toBeNull();
   });
 
+  // #766 の 5 回目のレビュー: 失敗の字も、一言と同じく「口が持つ入れた中身」で比べる。
+  it('Given 口の入れた中身が失敗した / When 作り直された部品が入れていない新しい中身を描く / Then 失敗の字を出さず元の字に戻る。同じ中身なら失敗の字を出す', () => {
+    const failed = (content: string): TakeawayPort => ({ put: vi.fn(), statusOf: () => 'too-soon', roomCode: 'r', putContentOf: () => content });
+    render(<TakeawayPutButton key="old" port={failed('old')} slot="result" markdown="old" />);
+    expect(screen.getByRole('button', { name: '少し待ってください' }), '入れた中身と同じなら失敗の字').toBeTruthy();
+    cleanup();
+    render(<TakeawayPutButton key="new" port={failed('old')} slot="result" markdown="new" />);
+    expect(screen.getByRole('button', { name: '持ち帰りに入れる' }), '入れていない新しい中身には失敗の字を出さない').toBeTruthy();
+    expect(document.querySelector('[aria-live]')?.textContent, '読み上げも空').toBe('');
+  });
+
   it('Given ボタンの字・一言・リンク / When 描く / Then 語の切れ目に <wbr> を置き、語の途中で折れない（keep-all）。字そのもの（textContent・名前）は変わらない', () => {
     const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
     const { container } = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);

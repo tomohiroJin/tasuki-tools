@@ -7,5 +7,5 @@
 -  const putContent = port.putContentOf?.(slot);
 +  const putContent = undefined as string | undefined;
    const contentChanged = putContent !== undefined ? markdown !== putContent : presses > 0 && markdown !== pressedMarkdown;
-   const settled = settledKey === key || (failure && markdown !== pressedMarkdown) || (status === 'stored' && contentChanged);
+   const settled = settledKey === key || (failure && markdown !== (putContent ?? pressedMarkdown)) || (status === 'stored' && contentChanged);
    const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;

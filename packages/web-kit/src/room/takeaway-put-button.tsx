@@ -261,7 +261,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
    */
   const putContent = port.putContentOf?.(slot);
   const contentChanged = putContent !== undefined ? markdown !== putContent : presses > 0 && markdown !== pressedMarkdown;
-  const settled = settledKey === key || (failure && markdown !== pressedMarkdown) || (status === 'stored' && contentChanged);
+  const settled = settledKey === key || (failure && markdown !== (putContent ?? pressedMarkdown)) || (status === 'stored' && contentChanged);
   const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;
   const detail = settled ? '' : detailText(status);
   /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */

@@ -33,7 +33,7 @@ describe('useTakeawayPut', () => {
     act(() => hook.result.current.port.put('log', 'def'));
     expect(hook.result.current.port.putContentOf?.('log')).toBe('def');
     expect(hook.result.current.port.putContentOf?.('other')).toBe('xyz');
-    // 上限の外で入らなかった中身も「入れようとした中身」として持つ（失敗の字を中身が変わったら戻すため）
+    // 上限の外で入らなかった中身も「入れようとした中身」として持つ（失敗の字も一言と同じく、口が持つこの中身と今の中身を比べ、変わったら戻すため。部品ごとの押した中身では比べない・#766 の 5 回目）
     act(() => hook.result.current.port.put('big', 'x'.repeat(11)));
     expect(hook.result.current.port.putContentOf?.('big')).toBe('x'.repeat(11));
   });
