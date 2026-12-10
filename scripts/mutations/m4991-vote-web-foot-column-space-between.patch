@@ -10,7 +10,7 @@
 # 復元: git apply -R scripts/mutations/m4991-*.patch
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -599,7 +599,6 @@
+@@ -599,8 +599,7 @@
    .vote-foot {
      flex-direction: column;
      align-items: stretch;

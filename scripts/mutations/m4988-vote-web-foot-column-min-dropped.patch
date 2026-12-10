@@ -10,8 +10,8 @@
 # 復元: git apply -R scripts/mutations/m4988-*.patch
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -601,7 +601,6 @@
-     align-items: stretch;
+@@ -603,7 +603,6 @@
+     justify-content: flex-start;
      /* 入れた後は大きいボタンが小さな「入れました」の札に替わる。札の分だけ縮まないよう、案内 1 行＋大きいボタンの高さを下限にする
         （文字を大きくして板が 30rem 未満になる 1024〜1100 の幅でも、投票中 → 入れた後の高さが 40px 動かない） */
 -    min-block-size: calc(3.25rem + var(--space-3) * 2 + 1px + 1.4 * var(--font-size-base));
