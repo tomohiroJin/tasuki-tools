@@ -78,11 +78,10 @@ export async function closeSheets(page: Page): Promise<void> {
   for (let before = await open.count(); before > 0; before = await open.count()) {
     await page.keyboard.press('Escape');
     await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
-    // `<dialog>` の `close` イベントは `open` 属性が外れた後に届き、そこでフォーカスが開いたボタンへ戻る。
-    // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で 2/30 の揺れ）。戻り終わるまで待つ
-    await page.waitForFunction(() => document.activeElement !== null && document.activeElement !== document.body && document.activeElement.closest('dialog[open]') === null, undefined, {
-      timeout: 3000,
-    });
+    // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
+    // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
+    // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ
+    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0);
   }
 }
 
@@ -102,6 +101,10 @@ export async function openLog(page: Page): Promise<void> {
 
 /** 脇のタブ「パターン」を選ぶ（広い幅。積む幅は選ぶ欄が常にあるので何もしない）。 */
 export async function showPatterns(page: Page): Promise<void> {
+  // 幅を替えた直後は、React が描き直すまで古い作りのまま（広い幅のタブが残っていて、数えた後に消える）。CSS の境目が今どちらかを読み、その作りになるのを待つ
+  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
+  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
+  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
   const tab = page.getByRole('tab', { name: 'パターン', exact: true });
   if ((await tab.count()) > 0 && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
 }
