@@ -1,7 +1,7 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -459,7 +459,7 @@
+@@ -531,7 +531,7 @@
    min-height: 0;
    max-height: var(--hn);
    padding-block-start: 0.25em;
@@ -9,4 +9,5 @@ diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/d
 +  overflow: visible;
  }
  
- @supports (width: calc(10px / 1px * 1px)) {
+ /* 型つきの算術が使えない環境でも、器が十分に高ければ（26rem 以上。文字 200% なら 832px 以上）、3 行までを使う（レビュー 7: 1920×1080 の 40 字の名前が
+[1 files changed, +1 -1 lines]

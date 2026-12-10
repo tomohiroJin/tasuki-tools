@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -437,7 +437,7 @@
+    * ドライバーの名前の箱だけが低くなって、次の人の名前より小さくなった）。ドライバーの札は自分の値のまま、次の人の札は下で上書きする */
+   --bld: var(--bl);
+   --lfd: var(--lf);
+-  --lld: var(--ll);
++  --lld: 1;
+   display: flex;
+   flex-direction: column;
+   justify-content: center;
+[1 files changed, +1 -1 lines]

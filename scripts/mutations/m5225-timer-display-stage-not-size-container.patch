@@ -1,12 +1,13 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -37,7 +37,7 @@
+@@ -60,7 +60,7 @@
+   position: relative;
    min-width: 0;
-   min-height: 0;
    container-name: timer-stage;
 -  container-type: size;
 +  container-type: inline-size;
  }
  
  /* 器いっぱいの表。変数に、器から決めた大きさを置く（子が使う）。
+[1 files changed, +1 -1 lines]

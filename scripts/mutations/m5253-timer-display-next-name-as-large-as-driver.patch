@@ -1,12 +1,13 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -413,7 +413,7 @@
+@@ -449,7 +449,7 @@
  
  .timer-display-person-next {
    --lem: 1.2; /* 見出し「次」の幅 */
 -  --base: min(0.22 * var(--cw), 0.33 * var(--pht)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
 +  --base: min(0.28 * var(--cw), 0.44 * var(--pht)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
    --bl: min(var(--base), 0.18 * var(--pht)); /* scale-exempt: 見出し・余白を決める名前の大きさ */
- }
- 
+   /* 同じ札の大きさでドライバーの見出しを組んだときの値（縦並びでは、ドライバーの札と同じ大きさなので同じ値になる） */
+   --bld: min(0.28 * var(--cw), 0.44 * var(--pht), 0.22 * var(--pht)); /* scale-exempt: ドライバーの見出しの基準（ドライバーの `--bl` と同じ式） */
+[1 files changed, +1 -1 lines]

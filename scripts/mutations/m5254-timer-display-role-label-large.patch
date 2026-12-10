@@ -1,7 +1,7 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -399,7 +399,7 @@
+@@ -430,7 +430,7 @@
    --cw: calc(var(--pw) * 0.86);
    --base: min(0.28 * var(--cw), 0.44 * var(--pht)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
    --bl: min(var(--base), 0.22 * var(--pht)); /* scale-exempt: 見出し・余白を決める名前の大きさ（札の高さの 22% まで。名前の字そのものは `--base` まで大きくなる） */
@@ -9,4 +9,5 @@ diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/d
 +  --lf: max(0.75rem, 0.45 * var(--bl)); /* scale-exempt: 見出しは名前より小さく、名前に比例（下限は読める大きさ。レビュー 6: 役割の字が名前より目立っていた） */
    --lem: 6.7; /* 見出し（王冠＋「ドライバー」）の幅（字の大きさの倍） */
    --ll: 2; /* 見出しの行数。型つきの算術が使えない環境では、狭くて 2 行になる側に見積もる（名前の箱を低めに取り、はみ出さない） */
-   display: flex;
+   /* 名前の箱の高さから引く見出しの高さは、**ドライバーの見出しの分**にそろえる（レビュー 7: 縦並び・文字 200% で「ドライバー」が 2 行になり、
+[1 files changed, +1 -1 lines]
