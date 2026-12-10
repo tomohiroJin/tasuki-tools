@@ -1,12 +1,13 @@
 diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+index 52160e23..7edf473c 100644
 --- a/apps/amida-web/src/ladder/geometry.ts
 +++ b/apps/amida-web/src/ladder/geometry.ts
-@@ -109,7 +109,7 @@
-     // 札の帯を取って縦線が `RAIL_V_MIN` 取れないほど舞台が低いときは、縦線が逆さ・長さ 0 になるので、横倒しの盤へ落とす
-     // 段が多いときは、横線の間隔が `RUNG_GAP_MIN` を割らない長さ（上限 `RAIL_V_CAP`）を下限にする
-     const railMin = Math.max(RAIL_V_MIN, Math.min(RAIL_V_CAP, RUNG_GAP_MIN * (rows + 1)));
--    if (height - head - foot - 20 >= railMin) {
-+    if (height - head - foot - 20 >= -Infinity) {
+@@ -119,7 +119,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
+     // 行き先の札が取りうる最大（`room`）で決める。実際の札は `room` 以下なので、どの段でも縦線は下限を割らない。名前の札は呼び手が
+     // 全員の名前から長さを渡す（持ち主が決まっていく間も変わらない）
+     const decidingFoot = wide ? foot : room;
+-    if (height - head - decidingFoot - 20 >= railMin) {
++    if (height - head - decidingFoot - 20 >= -Infinity) {
        return {
          orient,
          width,

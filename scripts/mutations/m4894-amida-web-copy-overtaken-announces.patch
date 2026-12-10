@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/ResultExport.tsx b/apps/amida-web/src/components/ResultExport.tsx
+index c8f6dbba..2ed5a292 100644
+--- a/apps/amida-web/src/components/ResultExport.tsx
++++ b/apps/amida-web/src/components/ResultExport.tsx
+@@ -82,7 +82,6 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
+           // 続けて押すと `copy` は追い越された回で何もせず戻る（`.then` は走る）ので、最後に押した回だけが切り替える
+           const mine = ++copyPress.current;
+           void copy().then(() => {
+-            if (mine !== copyPress.current) return;
+             setLast('copy');
+             setPresses((n) => n + 1);
+           });
