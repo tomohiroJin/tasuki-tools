@@ -1580,4 +1580,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 3 回目のレビュー。文字 200% の 320 で、字の列が 1 字幅になって縦に並ぶ。",
   },
+  {
+    id: 5087,
+    label: "小道具（Dice）が区画の段の境目で切れてよい",
+    patch: "m5087-prop-breaks-inside.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 4 回目のレビュー。1000〜1023px で在席のチップが左の段の下端に 4px 残るほど切れ、残りが右の段の上端へ回る。",
+  },
+  {
+    id: 5088,
+    label: "札が区画の段の境目で切れてよい",
+    patch: "m5088-card-breaks-inside.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 4 回目のレビュー。札（とチップ）が段の境目で 2 つに切れる。",
+  },
+  {
+    id: 5089,
+    label: "在席のチップの縦の中央を top: 50% と translate に戻す",
+    patch: "m5089-chip-centred-by-translate.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 4 回目のレビュー。translate を掛ける前の箱が親の下へ 20px はみ出し、親が区画の段の最後の項目だと境目をまたいでチップが 2 つに切れる（720px の 3 人）。",
+  },
 ];

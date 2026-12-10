@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -259,7 +259,7 @@
+    * 押していない部品（ポーカーのシート・足）・作り直された部品（ルーレットの回し直し・checkin の次の回）でも同じ答えになる（#766 の 4 回目）。
+    * 入れた中身を持たない口（試験の偽物）では、この部品で押した中身だけで比べる（押していなければ分からないので、違わないものとして扱う）。
+    */
+-  const putContent = port.putContentOf?.(slot);
++  const putContent = undefined as string | undefined;
+   const contentChanged = putContent !== undefined ? markdown !== putContent : presses > 0 && markdown !== pressedMarkdown;
+   const settled = settledKey === key || (failure && markdown !== pressedMarkdown) || (status === 'stored' && contentChanged);
+   const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;

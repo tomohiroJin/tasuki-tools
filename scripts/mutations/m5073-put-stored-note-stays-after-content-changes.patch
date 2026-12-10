@@ -1,11 +1,11 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
 @@ -260,7 +260,7 @@
-    * ポーカーのように同じ枠の部品が 2 か所（記録の札の中と足）に描かれ、押していない側が前の中身のまま「入れました」の状態だけを映すとき、
-    * 押していない側の「描いたときの中身」と比べると、入れていなくても一言が消える。
+    * 入れた中身を持たない口（試験の偽物）では、この部品で押した中身だけで比べる（押していなければ分からないので、違わないものとして扱う）。
     */
--  const contentChanged = presses > 0 && markdown !== pressedMarkdown;
+   const putContent = port.putContentOf?.(slot);
+-  const contentChanged = putContent !== undefined ? markdown !== putContent : presses > 0 && markdown !== pressedMarkdown;
 +  const contentChanged = false;
- 
-   return (
-     <div style={rootStyle}>
+   const settled = settledKey === key || (failure && markdown !== pressedMarkdown) || (status === 'stored' && contentChanged);
+   const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;
+   const detail = settled ? '' : detailText(status);

@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -42,7 +42,7 @@
+  * 閉じ括弧は前の語に付ける（`タブ）`。行頭に来ない）。
+  */
+ const STORED_NOTE_PHRASES = ['持ち', '帰りに', '入れ', 'ました'] as const;
+-const OPEN_LINK_PHRASES = ['持ち', '帰りを', '開く', '（新しい', 'タブ）'] as const;
++const OPEN_LINK_PHRASES = ['持ち', '帰りを', '開く', '（新しいタブ）'] as const;
+ 
+ /**
+  * 入れた後、帯の中（添え書きの場所）に出す一言。チェックの印とともに、ボタンの字（数秒で元へ戻る）と同じ言葉を、帯に残す（#766 の 3 回目のレビュー）。

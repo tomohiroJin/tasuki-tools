@@ -1,0 +1,10 @@
+--- a/packages/web-kit/src/sync/use-takeaway-put.ts
++++ b/packages/web-kit/src/sync/use-takeaway-put.ts
+@@ -88,7 +88,6 @@
+   const put = useCallback(
+     (slot: string, markdown: string): void => {
+       cancelTimer(slot);
+-      setContents((c) => (c[slot] === markdown ? c : { ...c, [slot]: markdown }));
+       const command = encode(slot, markdown);
+       if (command === null) {
+         setStatuses((s) => ({ ...s, [slot]: 'too-large' }));
