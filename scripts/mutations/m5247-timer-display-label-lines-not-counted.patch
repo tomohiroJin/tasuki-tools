@@ -1,13 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -471,7 +471,7 @@
+@@ -490,7 +490,7 @@
    }
  
    .timer-display-person {
 -    --ll: round(up, calc(var(--lem) * var(--lf) / var(--cw)), 1);
 +    --ll: 1;
      --phtl: calc((100cqh - var(--g)) * 0.56);
-     --cwv: calc(0.86 * min(var(--pws), var(--pwl)));
-     --phtv: min(var(--phs), var(--phtl));
-[1 files changed, +1 -1 lines]
+     /* 縦並びの札（`s`）: 幅 `--pws`・高さ `--phs` */
+     --cws: calc(0.86 * var(--pws));

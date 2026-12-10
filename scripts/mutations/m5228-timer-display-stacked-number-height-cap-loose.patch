@@ -1,13 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -74,7 +74,7 @@
-  * 数字の上下の空白が主役になった）。余った高さは札のまとまり（大きな札＋人の札）の上下へ等しく空け、まとまりを器の中ほどに置く */
+@@ -81,7 +81,7 @@
+  * 数字の上下の空白が主役になった。文字を大きくしたときは、伸びしろを 1 rem あたり詰める〔`--tx`〕）。余った高さは札のまとまり（大きな札＋人の札）の上下へ等しく空け、まとまりを器の中ほどに置く */
  .timer-display-table {
    --g: clamp(var(--space-2), 2.4cqmin, 2.5rem); /* scale-exempt: 札の間は器に追従する */
 -  --n: min(100cqw / 3.45, 30cqh);
 +  --n: min(100cqw / 3.45, 45cqh);
    --sfont: max(0.75rem, 0.15 * var(--n)); /* scale-exempt: 帯の字は数字に比例（下限は読める大きさ） */
-   --tx: max(0px, calc(1rem - 16px)); /* scale-exempt: 文字を大きくした分（200% で 16px）。大きな札の上下の帯をその分だけ詰める（レビュー 7: 320×568・文字 200% で札の空白が大きく、担当が初めの画面から押し出された） */
-   --s: calc(2 * var(--sfont) - 0.75 * var(--tx));
-[1 files changed, +1 -1 lines]
+   /* `--tx`: 文字を大きくした分（200% で 16px）。大きな札の上下の帯・前置きと数字の間・伸びしろを、その分だけ詰める。
+    * 数字・名前の字は縮めない（レビュー 7: 320×568・文字 200% で札の空白が大きく、担当が初めの画面から押し出された。
