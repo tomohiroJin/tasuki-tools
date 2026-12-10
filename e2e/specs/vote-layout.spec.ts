@@ -127,7 +127,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
     await record('tpl');
     // 候補 10 個は、すべて 15〜20 字・問いもふだんの長さ（長い名前が 1 つだけの形は偽の緑になる）
     for (const [n, options] of [['2', TWO], ['5', FIVE], ['10', TEN_LONG]] as const) {
-      const q = n === '2' ? `質問 ${n}` : NORMAL_QUESTION;
+      const q = NORMAL_QUESTION;
       await openForm(page).getByLabel('問い', { exact: true }).fill(q);
       await fillOwnOptions(page, options);
       await record(`${n}:own`);
@@ -156,6 +156,8 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
         const snaps = stages.map((s) => table[`${n}:${s}`]![width]!);
         // 高さの約束は、投票中 → 選んだ → 入れた後 → 開票の間の話。作る（候補を入れた画面）は中身に合わせて板が伸びてよい（#765 の 4 回目。ひな形の画面だけ、広い幅で同じ高さを保つ）
         const heights = snaps.slice(1).map((x) => x.stage);
+        // 64rem 未満は、作る（候補を入れた画面）も比べる（#765 の 5 回目。候補の欄の行を投票中の行に揃えた）
+        const allHeights = snaps.map((x) => x.stage);
         // 最初の行は、投票中 → 開票の間で同じ高さから始まる（2px）。作る段階は問いの欄と切り替えが上にあるので、最初の行の位置は同じにならない
         const voting = snaps.slice(1);
         expect(spread(voting.map((x) => x.firstRow!)), `幅 ${String(width)}・候補 ${n}: 最初の行の位置がずれる ${detail}`).toBeLessThanOrEqual(2);
@@ -167,16 +169,60 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
         }
         if (width >= WIDE) {
           // 64rem 以上: 投票中 → 開票（と、作るのひな形の画面）は同じ高さ（1px）。投票中 → 開票の帯の位置も揃う
-          // ひな形の画面は、枠が狭い広い幅（1120 未満）では脇の高さが基準を数 px 超えるので、比べない（板が伸びてよい作る画面の側）
-          const withTemplate = width >= 1120 ? [...heights, table.tpl![width]!.stage] : heights;
+          // ひな形の画面も、全幅で比べる（1024〜1110 の枠が狭い広い幅でも、投票中と同じ 768px。#765 の 5 回目で戻した）
+          const withTemplate = [...heights, table.tpl![width]!.stage];
           expect(spread(withTemplate), `幅 ${String(width)}・候補 ${n}: 高さが動く ${detail}`).toBeLessThanOrEqual(1);
           expect(spread(voting.map((x) => x.foot!)), `幅 ${String(width)}・候補 ${n}: 帯の位置が動く ${detail}`).toBeLessThanOrEqual(2);
           // 広い板の高さの基準は 41rem（656px。枠が狭い広い幅は 48rem = 768px）。候補の一覧の下に大きな空きを作らない（#765 の 3・4 回目）
           if (width >= 1120) expect(heights[0]!, `幅 ${String(width)}・候補 ${n}: 板が 41rem を超える ${detail}`).toBeLessThanOrEqual(657);
           else expect(heights[0]!, `幅 ${String(width)}・候補 ${n}: 板が 48rem を超える ${detail}`).toBeLessThanOrEqual(769);
         } else {
-          expect(spread(heights), `幅 ${String(width)}・候補 ${n}: 段階の間の差が 48px を超える ${detail}`).toBeLessThanOrEqual(48);
+          expect(spread(allHeights), `幅 ${String(width)}・候補 ${n}: 作る → 投票中 → 開票の差が 48px を超える ${detail}`).toBeLessThanOrEqual(48);
         }
+      }
+    }
+  });
+
+  test('Given 文字 200% で脇が板の下へ回る幅（1024〜1792）/ When 候補 2・10 で 投票中 → 選んだ → 入れた後 → 開票 と進む / Then 板と脇の箱の高さの差が 48px 以内（64rem 未満と同じ約束）', async ({ page, openPeer }) => {
+    test.setTimeout(600_000);
+    await twoPersonRoom(page, openPeer, 'layout-peer-text200');
+    const setScale = async (): Promise<void> => {
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+    };
+    const widths = [1024, 1100, 1280, 1792] as const;
+    const table: Record<string, Record<number, Snap>> = {};
+    const record = async (key: string): Promise<void> => {
+      table[key] = {};
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await setScale();
+        await page.mouse.move(0, 0);
+        table[key]![width] = await settledSnap(page);
+      }
+    };
+    for (const [n, options] of [['2', TWO], ['10', TEN_LONG]] as const) {
+      await openForm(page).getByLabel('問い', { exact: true }).fill(NORMAL_QUESTION);
+      await fillOwnOptions(page, options);
+      await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
+      await expect(pollRegion(page, NORMAL_QUESTION)).toBeVisible();
+      await record(`${n}:ballot`);
+      await choiceRadio(page, NORMAL_QUESTION, options[1]!).check();
+      await record(`${n}:select`);
+      await page.getByRole('button', { name: '入れる', exact: true }).click();
+      await expect(doneBadge(page)).toBeVisible();
+      await record(`${n}:voted`);
+      await page.getByRole('button', { name: '開票する', exact: true }).click();
+      await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+      await record(`${n}:result`);
+      await page.getByRole('button', { name: '新しく始める', exact: true }).click();
+    }
+    const detail = JSON.stringify(table);
+    for (const width of widths) {
+      for (const n of ['2', '10']) {
+        const heights = ['ballot', 'select', 'voted', 'result'].map((s) => table[`${n}:${s}`]![width]!.stage);
+        expect(Math.max(...heights) - Math.min(...heights), `文字 200%・幅 ${String(width)}・候補 ${n}: 段階の間の差が 48px を超える ${detail}`).toBeLessThanOrEqual(48);
       }
     }
   });

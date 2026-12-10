@@ -599,6 +599,9 @@
   .vote-foot {
     flex-direction: column;
     align-items: stretch;
+    /* 入れた後は大きいボタンが小さな「入れました」の札に替わる。札の分だけ縮まないよう、案内 1 行＋大きいボタンの高さを下限にする
+       （文字を大きくして板が 30rem 未満になる 1024〜1100 の幅でも、投票中 → 入れた後の高さが 40px 動かない） */
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + 1px + 1.4 * var(--font-size-base));
   }
   .vote-foot-note {
     flex: 0 0 auto;
@@ -788,6 +791,22 @@
     }
   }
 }
+/* 64rem 未満は、作る → 投票中 → 開票の高さの差を 48px に収める。作る段階の欄の行は、入力と「消す」を 1 行に持つだけで、投票中の行のような
+   折り返し（候補名・自分の票の札）で伸びない。2 列に折る幅（候補 7 個以上）は、行数が半分なので欄の行の間を開ける（候補 10 個で 35px ほど短かった）。
+   脇が板の下に積まれる 40rem 未満は、作る段階の脇が要約の 1 行にたたまれて投票中の脇（人数・進み具合・席）より 170px ほど低い。
+   板は作る段階のほうが 110px ほど高いので差し引き 60px ほど短くなる。脇の最小の高さで、その差を詰める */
+@media (width < 40rem) {
+  .vote-stage[data-stage='form'] > .vote-side {
+    min-block-size: 15rem;
+  }
+}
+@media (width < 64rem) {
+  @container (width >= 40rem) {
+    .vote-option-rows[data-many='true'] {
+      row-gap: var(--space-4);
+    }
+  }
+}
 /* 欄と「消す」を 1 行に。欄は残りの幅をすべて取り、320px でも横に溢れない。行の高さは投票中の候補の行と同じ */
 .vote-option-row {
   display: grid;
@@ -806,7 +825,8 @@
 }
 /* 幅 320（板が 20rem 未満）の候補名は 3 行に折れる。投票中の行も 3 行分の高さを持ち、開票で行が伸びない（板の高さが跳ねない） */
 @container (width < 20rem) {
-  .vote-row {
+  .vote-row,
+  .vote-option-row {
     min-block-size: 5.25rem;
   }
 }

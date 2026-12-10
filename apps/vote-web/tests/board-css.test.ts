@@ -101,7 +101,10 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
 
   it('Given 候補の行 / When 規則を読む / Then 広い幅の行は 4.25rem・幅 320（板が 20rem 未満）の行は 5.25rem で、投票中と開票で行の高さを揃える。下の余白も同じ', () => {
     expect(mediaBlock('(width >= 64rem)')).toMatch(/\.vote-stage\s*\{[^}]*--vote-row:\s*4\.25rem;/);
-    expect(code).toMatch(/@container \(width < 20rem\)\s*\{\s*\.vote-row\s*\{[^}]*min-block-size:\s*5\.25rem;/);
+    // 作る段階の候補の欄の行（`.vote-option-row`）も同じ 5.25rem にする（作る → 投票中の高さの差を 48px に収める。#765 の 5 回目）
+    expect(code).toMatch(/@container \(width < 20rem\)\s*\{\s*\.vote-row,\s*\.vote-option-row\s*\{[^}]*min-block-size:\s*5\.25rem;/);
+    // 狭い板の帯（列）の高さの下限は、案内 1 行＋大きいボタン（入れた後の小さな札で縮まない）
+    expect(code).toMatch(/@container \(width < 30rem\)\s*\{\s*\.vote-foot\s*\{[^}]*flex-direction:\s*column;[^}]*min-block-size:\s*calc\(3\.25rem \+ var\(--space-3\) \* 2 \+ 1px \+ 1\.4 \* var\(--font-size-base\)\);/);
     // 下の余白（帯と字が触れない分）は投票中の行も持つ（開票で字の位置・行の高さが動かない）
     expect(foundBody(rulesOf(code, '.vote-row'), '.vote-row')).toMatch(/padding-block:\s*var\(--space-1\) calc\(var\(--space-3\) \+ var\(--space-1\)\);/);
     expect(foundBody(rulesOf(code, ".vote-row[data-result]"), ".vote-row[data-result]")).not.toMatch(/padding-block/);
@@ -112,6 +115,11 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
     expect(foundBody(rulesOf(code, '.vote-badge'), '.vote-badge')).not.toMatch(/white-space:\s*nowrap/);
     // 文字 200% の狭い板（14rem 未満）は、票数の列を行の全幅で字の下へ置く
     expect(code).toMatch(/@container \(width < 14rem\)[\s\S]*?\.vote-row\[data-result\] > \.vote-num\s*\{[^}]*grid-column:\s*1 \/ -1;/);
+  });
+
+  it('Given 作る段階 / When 幅 64rem 未満の規則を読む / Then 2 列に折る幅は欄の行の間を開け、板の下に積む幅（40rem 未満）は脇に最小の高さを持たせる（作る → 投票中 → 開票の差を 48px に収める）', () => {
+    expect(mediaBlock('(width < 64rem)')).toMatch(/@container \(width >= 40rem\)\s*\{\s*\.vote-option-rows\[data-many='true'\]\s*\{[^}]*row-gap:\s*var\(--space-4\);/);
+    expect(mediaBlock('(width < 40rem)')).toMatch(/\.vote-stage\[data-stage='form'\]\s*>\s*\.vote-side\s*\{[^}]*min-block-size:\s*15rem;/);
   });
 
   it('Given 開票の後の脇 / When 規則を読む / Then 中身の高さで上に寄り（板と同じ高さに伸ばさない）、残りは地のまま', () => {
