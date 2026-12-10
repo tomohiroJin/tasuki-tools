@@ -599,6 +599,8 @@
   .vote-foot {
     flex-direction: column;
     align-items: stretch;
+    /* 案内と操作（ボタン・札）は上から詰める。余りは下に回す（space-between のままだと、札だけが下端に付き、案内との間に穴が空く） */
+    justify-content: flex-start;
     /* 入れた後は大きいボタンが小さな「入れました」の札に替わる。札の分だけ縮まないよう、案内 1 行＋大きいボタンの高さを下限にする
        （文字を大きくして板が 30rem 未満になる 1024〜1100 の幅でも、投票中 → 入れた後の高さが 40px 動かない） */
     min-block-size: calc(3.25rem + var(--space-3) * 2 + 1px + 1.4 * var(--font-size-base));

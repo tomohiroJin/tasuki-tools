@@ -105,6 +105,8 @@ describe('高さの約束（広い幅は同じ・狭い幅は中身なり）', (
     expect(code).toMatch(/@container \(width < 20rem\)\s*\{\s*\.vote-row,\s*\.vote-option-row\s*\{[^}]*min-block-size:\s*5\.25rem;/);
     // 狭い板の帯（列）の高さの下限は、案内 1 行＋大きいボタン（入れた後の小さな札で縮まない）
     expect(code).toMatch(/@container \(width < 30rem\)\s*\{\s*\.vote-foot\s*\{[^}]*flex-direction:\s*column;[^}]*min-block-size:\s*calc\(3\.25rem \+ var\(--space-3\) \* 2 \+ 1px \+ 1\.4 \* var\(--font-size-base\)\);/);
+    // 狭い板の帯は上から詰める（space-between のままだと「入れました」の札だけが下端に付き、案内との間に穴が空く。#765 の 6 回目）
+    expect(code).toMatch(/@container \(width < 30rem\)\s*\{\s*\.vote-foot\s*\{[^}]*flex-direction:\s*column;[^}]*justify-content:\s*flex-start;/);
     // 下の余白（帯と字が触れない分）は投票中の行も持つ（開票で字の位置・行の高さが動かない）
     expect(foundBody(rulesOf(code, '.vote-row'), '.vote-row')).toMatch(/padding-block:\s*var\(--space-1\) calc\(var\(--space-3\) \+ var\(--space-1\)\);/);
     expect(foundBody(rulesOf(code, ".vote-row[data-result]"), ".vote-row[data-result]")).not.toMatch(/padding-block/);

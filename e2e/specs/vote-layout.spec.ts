@@ -773,6 +773,42 @@ test.describe('開票の行は三段の強弱で読め、「入れました」�
     expect(castBox?.height ?? 0, '押した「入れる」は大きなボタンだった（札との差を測る前提）').toBeGreaterThanOrEqual(44);
   });
 
+  test('Given 入れた後 / When 幅 390・1100 × 文字 100%・200% で「入れました」の札と、選び直したときのボタンの上端を比べる / Then 札は案内のすぐ下（ボタンと同じ位置）で、上に穴が空かない（差 4px 以内）', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await twoPersonRoom(page, openPeer, 'layout-peer-done-gap');
+    const q = 'ランチはどこにする？';
+    await openPoll(page, { question: q, options: FIVE });
+    await expect(pollRegion(page, q)).toBeVisible();
+    await choiceRadio(page, q, FIVE[0]).check();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    for (const width of [390, 1100]) {
+      for (const scale of ['100%', '200%']) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate((s) => {
+          document.documentElement.style.fontSize = s;
+        }, scale);
+        await settledSnap(page);
+        // 帯の上端からの距離で測る（スクロールの位置に依らない）。帯が縦に積む狭い板は上端、横一列の広い板は縦の中心（札はボタンより小さい）
+        const top = (selector: string): Promise<number> =>
+          page.evaluate((sel) => {
+            const foot = document.querySelector('.vote-board .vote-foot')!;
+            const r = document.querySelector(sel)!.getBoundingClientRect();
+            const column = getComputedStyle(foot).flexDirection === 'column';
+            return (column ? r.top : r.top + r.height / 2) - foot.getBoundingClientRect().top;
+          }, selector);
+        const doneTop = await top('.vote-board .vote-done');
+        // 選び直すと、同じ位置に「入れ直す」のボタンが出る（投票中の「入れる」と同じ帯の中の位置）
+        await choiceRadio(page, q, FIVE[1]).check();
+        await expect(page.getByRole('button', { name: '入れ直す', exact: true })).toBeVisible();
+        const buttonTop = await top('.vote-board .vote-foot > button');
+        await choiceRadio(page, q, FIVE[0]).check();
+        await expect(doneBadge(page)).toBeVisible();
+        expect(Math.abs(doneTop - buttonTop), `幅 ${String(width)}・文字 ${scale}: 札とボタンの上端の差（札 ${String(doneTop)}・ボタン ${String(buttonTop)}）`).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
   test('Given 幅 1280 の投票中・開票（候補 10）と入れた人 / When 空きと脇を測る / Then 候補の一覧と下の帯の間の空きは 80px 以内、人数の数字は大きな丸い札、開票後の脇は板より短い', async ({ page, openPeer }) => {
     test.setTimeout(240_000);
     await twoPersonRoom(page, openPeer, 'layout-peer-gap');

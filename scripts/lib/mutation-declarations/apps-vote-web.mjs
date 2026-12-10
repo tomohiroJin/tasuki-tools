@@ -416,4 +416,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-css.test.ts"],
     note: RESERVED_4950_5049 + " " + "#765 の 5 回目の直し（承認外の緩めを戻す・狭い幅の作る画面の跳ね）。",
   },
+  {
+    id: 4991,
+    label: "狭い板の帯を上から詰めず、入れた後の「入れました」の札だけが帯の下端に付いて案内との間に穴が空く",
+    patch: "m4991-vote-web-foot-column-space-between.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: RESERVED_4950_5049 + " " + "#765 の 6 回目の直し（入れた後の札の上の穴）。",
+  },
 ];
