@@ -174,6 +174,42 @@ test.describe('在席のチップ（#766）', () => {
     }
   });
 
+  test('Given 在席が 0・3 人 / When 幅 640〜1279 を 20px 刻み（境目の 1000・1023 を含む）で測る / Then 札・小道具・チップは段の境目で 2 つに切れない（箱が 1 つ・#766 の 4 回目のレビュー）', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await createHubRoom(page, 'chip-f');
+    await page.mouse.move(0, 0);
+    const widths = [...new Set([...Array.from({ length: 32 }, (_, i) => 640 + i * 20), 1000, 1023, 1024, 1279])].sort((a, b) => a - b);
+    const split = async (count: number): Promise<string[]> =>
+      page.evaluate((n) => {
+        for (const old of document.querySelectorAll('.presence-chip')) old.remove();
+        if (n > 0) {
+          for (const el of document.querySelectorAll('.tool-card, .hub-prop')) {
+            const chip = document.createElement('span');
+            chip.className = 'presence-chip';
+            chip.setAttribute('aria-hidden', 'true');
+            const num = document.createElement('b');
+            num.textContent = String(n);
+            const unit = document.createElement('small');
+            unit.textContent = '人';
+            chip.append(num, unit);
+            el.append(chip);
+          }
+        }
+        const out: string[] = [];
+        for (const el of document.querySelectorAll<HTMLElement>('.tool-card, .hub-prop, .presence-chip')) {
+          const n0 = el.getClientRects().length;
+          if (n0 !== 1) out.push(`${el.className.slice(0, 20)} ${(el.textContent ?? '').slice(0, 8)}: 箱が ${String(n0)} つ`);
+        }
+        return out;
+      }, count);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      for (const count of [0, 3]) expect(await split(count), `幅 ${String(width)}・${String(count)} 人: 段の境目で切れた箱`).toEqual([]);
+    }
+  });
+
   test('Given 強制カラー / When チップを見る / Then 実線の輪郭と破線の刻みが残る（色だけに頼らない）', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await createHubRoom(page, 'chip-d');

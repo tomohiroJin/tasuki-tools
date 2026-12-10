@@ -140,9 +140,11 @@ body::before {
 .presence-chip {
   /* 大きさ（--chip-size）は持ち主（札・小道具）が決める。札の右の空けと同じ値を読む */
   position: absolute;
-  inset-block-start: 50%;
+  /* 縦の中央は、上下を 0 にして余白を auto にする（`top: 50%` ＋ `translate` にしない）。後者は、translate を掛ける前の箱が親の下へ 20px はみ出す。
+     親が区画の段（`columns`）の最後の項目だと、そのはみ出しが段の境目をまたぎ、チップが 2 つに切れた（720px の 3 人・#766 の 4 回目のレビュー） */
+  inset-block: 0;
+  margin-block: auto;
   inset-inline-end: var(--space-2);
-  translate: 0 -50%;
   display: grid;
   grid-auto-flow: column;
   place-content: center;
@@ -174,8 +176,9 @@ body::before {
 @media (width < 40rem) {
   .presence-chip {
     inset-block-start: var(--space-2);
+    inset-block-end: auto;
+    margin-block: 0;
     inset-inline-end: var(--space-1);
-    translate: none;
     inline-size: auto;
     min-inline-size: var(--chip-size);
     padding-inline: var(--space-1);
