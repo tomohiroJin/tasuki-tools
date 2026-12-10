@@ -1014,4 +1014,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway-put-button.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 4 回目のレビュー。「（新しいタブ」の後に閉じ括弧「）」だけが次の行へ落ちる。",
   },
+  {
+    id: 5090,
+    label: "失敗の字だけ、口の入れた中身でなく部品ごとの押した中身で比べる",
+    patch: "m5090-put-failure-compares-pressed-content.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/takeaway-put-button.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 5 回目のレビュー。作り直された部品（ルーレットの回し直し）が、入れていない新しい中身に「少し待ってください」などを出す。",
+  },
 ];
