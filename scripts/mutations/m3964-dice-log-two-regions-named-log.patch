@@ -11,8 +11,12 @@
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -127,3 +127,3 @@
+@@ -277,7 +277,7 @@
+         ref={regionRef}
+         className="dice-log-scroll"
          role="region"
 -        aria-label={LOG_SCROLL_LABEL}
 +        aria-labelledby={LOG_HEADING_ID}
-         tabIndex={0}
+         tabIndex={mid ? undefined : 0}
+         onScroll={(event) => {
+           anchorRef.current = anchorOf(measureRows(event.currentTarget), event.currentTarget.scrollTop);
