@@ -293,7 +293,7 @@ function measureLight(page: Page): Promise<Light> {
   });
 }
 
-/** `settle` の軽い版: 画面の大きさと器の大きさが決まるのを待ち、名前の字の大きさが続けて 2 回同じになるまで待つ。 */
+/** `settle` の軽い版: 画面の大きさと器の大きさが決まるのを待ち、名前・数字の字の大きさが続けて 4 回同じになるまで待つ（負荷で測定が前の大きさのままになるのを防ぐ）。 */
 async function settleLight(page: Page, width: number, height: number): Promise<Light> {
   await page.bringToFront();
   await page.setViewportSize({ width, height });
@@ -302,7 +302,7 @@ async function settleLight(page: Page, width: number, height: number): Promise<L
   await waitLayout(page);
   let last = JSON.stringify(await measureLight(page));
   let same = 0;
-  for (let i = 0; i < 40 && same < 2; i += 1) {
+  for (let i = 0; i < 80 && same < 4; i += 1) {
     await page.waitForTimeout(20);
     const json = JSON.stringify(await measureLight(page));
     same = json === last ? same + 1 : 0;
