@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -212,7 +212,7 @@
+    外側の箱があると、見出しが「知らせの行」まで含む高い箱の中央に寄って、ボタンの行より下に落ちた（#763）。
+    ボタンは見出しと同じ行の中心で揃い、知らせと選べる欄は下の行へ全幅で落ちる。 */
+ .dice-log-export {
+-  display: contents;
++  display: flex;
+ }
+ /* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
+ @media (width < 40rem) {

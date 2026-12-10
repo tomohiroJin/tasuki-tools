@@ -517,6 +517,18 @@
   right: 0;
   transform: none;
 }
+/* 一覧を開いている間は、下のフッター（説明のページへのリンク）を隠す（#763）。
+   一覧はボタンの下に浮かぶので、フッターのリンクの上に被って「場所が被る」。ボタンを動かさないまま被りを無くすため、
+   被られる側を隠す（`visibility` なので場所は空けたまま・Tab も届かない）。閉じれば戻る。 */
+.site-shell:has(.hub-records-list) > .ui-site-footer {
+  visibility: hidden;
+}
+/* 浮かせた一覧が背景の枠（`.site-shell`）の下端を越えるぶんだけ、枠の下に余白を足す（#763）。
+   足りない長さは `HistoryLink` が測って `--hub-records-reach` に入れる。`content-box` にして、足した余白で中身の行（ボタンの居る行）を縮めない。 */
+.site-shell:has(.hub-records-list) {
+  box-sizing: content-box;
+  padding-block-end: var(--hub-records-reach, 0px);
+}
 
 /* ---------- 選択画面の幅ごとの並び ---------- */
 @media (width >= 40rem) {

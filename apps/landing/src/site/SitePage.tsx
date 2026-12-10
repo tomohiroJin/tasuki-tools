@@ -1,6 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
-import { SITE_PAGES, SiteFooter, type SitePageId } from '@tasuki/web-kit/room';
+import { SITE_PAGES, SiteFooter, parseReturnTo, type SitePageId } from '@tasuki/web-kit/room';
 import './site.css';
+
+/** 戻る操作の字（書体の base 層に収める。`tests/site/site-copy-fits-font-base.test.tsx`）。 */
+export const SITE_RETURN_TEXT = { top: 'トップへ戻る', room: 'ルームへ戻る' } as const;
 
 export interface SitePageProps {
   readonly id: SitePageId;
@@ -13,10 +16,16 @@ export interface SitePageProps {
  *
  * **ルームに接続しない**（`Root` が `App` より前に分けるので、ここには同期フックが無い）。
  * ページの間・トップへの移動は素の `<a href>`（全体の読み込み。ルーターを足さない）。
+ *
+ * **戻る先（#763）**: ルームの中の玄関・道具から開かれたときは、URL の `?back=`（同じオリジンの経路だけ。`parseReturnTo` が検証する）に
+ * 元のルームの場所が入っている。題字と「ルームへ戻る」はそこへ戻り（合言葉を持ったまま入れる）、フッターのリンクも同じ戻る先を持って移る。
+ * 無い・受け取れない形のときは今まで通りトップ（`/`）へ戻る。
  */
 export function SitePage({ id, children }: SitePageProps) {
   const page = SITE_PAGES.find((p) => p.id === id);
   if (!page) throw new Error(`知らないページです: ${id}`);
+
+  const returnTo = parseReturnTo(window.location.search);
 
   useEffect(() => {
     document.title = `${page.title} | Tasuki`;
@@ -26,17 +35,17 @@ export function SitePage({ id, children }: SitePageProps) {
     <div className="site-shell">
       <main className="ui-page ui-page--prose site-page">
         <header className="site-page-head">
-          <a className="site-brand" href="/">
+          <a className="site-brand" href={returnTo ?? '/'}>
             Tasuki
           </a>
-          <a className="ui-button ui-button--quiet" href="/">
-            トップへ戻る
+          <a className="ui-button ui-button--quiet" href={returnTo ?? '/'}>
+            {returnTo === null ? SITE_RETURN_TEXT.top : SITE_RETURN_TEXT.room}
           </a>
         </header>
         <h1 className="site-page-title">{page.title}</h1>
         {children}
       </main>
-      <SiteFooter current={id} />
+      <SiteFooter current={id} returnTo={returnTo} />
     </div>
   );
 }

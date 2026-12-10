@@ -1,0 +1,11 @@
+diff --git a/packages/web-kit/src/room/site-footer.tsx b/packages/web-kit/src/room/site-footer.tsx
+--- a/packages/web-kit/src/room/site-footer.tsx
++++ b/packages/web-kit/src/room/site-footer.tsx
+@@ -68,7 +68,6 @@
+   return {
+     onPointerEnter: refresh,
+     onFocus: refresh,
+-    onContextMenu: refresh,
+     onClick: refresh,
+     onAuxClick: refresh,
+   };

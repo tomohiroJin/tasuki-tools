@@ -24,6 +24,7 @@ import {
   RESERVED_1420_1429,
   RESERVED_1410_1419,
   RESERVED_4700_4799,
+  RESERVED_4800_4849,
 } from "./reservations.mjs";
 
 const RESERVED_1660_1679 =
@@ -1630,5 +1631,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/timer-web",
     tests: ["test/ui/App.display.test.tsx"],
     note: RESERVED_4700_4799 + " " + "#736。敵対的レビューの指摘 2。画面の部品は時刻差を足せるのに、App が 0 を渡すと効かない。",
+  },
+  {
+    id: 4820,
+    label: "記録の Markdown コピーの置き場で、「持ち帰りに入れる」を字の幅に寄せず横いっぱいに伸ばす（justify-self: stretch）",
+    patch: "m4820-timer-copy-button-stretches.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/record-markdown-copy-css.test.ts"],
+    note: RESERVED_4800_4849 + " " + "#763 のレビュー。部品が寄せを言い切らなくなったので、格子の置き場がボタンを寄せる。外すと timer だけ「持ち帰りに入れる」が横いっぱいに伸びる。",
   },
 ];

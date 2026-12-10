@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/site-pages.ts b/packages/web-kit/src/room/site-pages.ts
+--- a/packages/web-kit/src/room/site-pages.ts
++++ b/packages/web-kit/src/room/site-pages.ts
+@@ -44,7 +44,7 @@
+  * 外のサイトへ飛ばす形（スキーム付き・`//`・バックスラッシュ・制御文字・符号化された制御文字や `\`・`..` で `//` に化ける経路）はすべて落とす（オープンリダイレクトにしない）。
+  */
+ function isSameOriginPath(raw: string): boolean {
+-  if (raw.length === 0 || raw.length > RETURN_MAX_LENGTH) return false;
++  if (raw.length === 0) return false;
+   if (!raw.startsWith('/') || raw.startsWith('//')) return false;
+   if (raw.includes('\\')) return false;
+   // 制御文字（改行・タブほか）と DEL。URL の構文解析は途中のタブ・改行を黙って捨てるので、`/\t/evil` が `//evil` に化ける

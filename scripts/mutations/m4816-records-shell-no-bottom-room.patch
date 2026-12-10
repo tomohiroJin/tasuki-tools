@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/index.css b/apps/landing/src/index.css
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -527,7 +527,6 @@
+    足りない長さは `HistoryLink` が測って `--hub-records-reach` に入れる。`content-box` にして、足した余白で中身の行（ボタンの居る行）を縮めない。 */
+ .site-shell:has(.hub-records-list) {
+   box-sizing: content-box;
+-  padding-block-end: var(--hub-records-reach, 0px);
+ }
+ 
+ /* ---------- 選択画面の幅ごとの並び ---------- */

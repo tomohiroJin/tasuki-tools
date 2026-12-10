@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -48,7 +48,7 @@ export function LogExport({ rolls, takeaway }: LogExportProps) {
+       {takeaway && <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />}
+       <button
+         type="button"
+-        className="ui-button ui-button--secondary"
++        className="ui-button ui-button--secondary ui-button--sm"
+         disabled={empty}
+         onClick={() => {
+           setLast('copy');

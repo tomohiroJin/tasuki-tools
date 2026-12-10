@@ -95,7 +95,7 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
  * @requirements #738 S1・S2
  */
 test.describe('全道具の画面のフッター', () => {
-  test('Given 1 つのルーム / When 10 の道具を開く / Then どの画面にも contentinfo の中に 4 つのリンクがあり、target=_blank で SITE_PAGES の経路を指す', async ({ page }) => {
+  test('Given 1 つのルーム / When 10 の道具を開く / Then どの画面にも contentinfo の中に 4 つのリンクがあり、target=_blank で SITE_PAGES の経路（戻る先 ?back= つき）を指す', async ({ page }) => {
     test.setTimeout(180_000);
     // Given: 玄関でルームを作る（同じ文脈の復帰の組で、どの道具にも名乗り直さず入る）
     const inviteUrl = await createHubRoom(page, NAME_A);
@@ -103,7 +103,8 @@ test.describe('全道具の画面のフッター', () => {
 
     for (const path of TOOL_PATHS) {
       // When
-      await page.goto(`${path}?room=${encodeURIComponent(code)}`);
+      const place = `${path}?room=${encodeURIComponent(code)}`;
+      await page.goto(place);
 
       // Then
       const footer = page.getByRole('contentinfo');
@@ -111,7 +112,7 @@ test.describe('全道具の画面のフッター', () => {
       const links = footerLinks(page);
       await expect(links, `${path} のリンク`).toHaveCount(4);
       for (const [i, p] of SITE_PAGES.entries()) {
-        await expect(links.nth(i), `${path} の ${p.title}`).toHaveAttribute('href', p.href);
+        await expect(links.nth(i), `${path} の ${p.title}`).toHaveAttribute('href', `${p.href}?back=${encodeURIComponent(place)}`);
         await expect(links.nth(i)).toHaveAttribute('target', '_blank');
         await expect(links.nth(i)).toHaveAttribute('rel', /noopener/);
         await expect(links.nth(i)).toContainText(p.title);

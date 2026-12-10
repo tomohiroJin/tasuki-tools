@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/screens/HistoryLink.tsx b/apps/landing/src/screens/HistoryLink.tsx
+--- a/apps/landing/src/screens/HistoryLink.tsx
++++ b/apps/landing/src/screens/HistoryLink.tsx
+@@ -32,7 +32,7 @@
+       const contentBottom = shell.getBoundingClientRect().bottom - applied;
+       const need = Math.max(0, Math.ceil(list.getBoundingClientRect().bottom + REACH_MARGIN_PX - contentBottom));
+       applied = need;
+-      shell.style.setProperty(REACH_VAR, `${String(need)}px`);
++      shell.style.setProperty(REACH_VAR, '0px');
+     };
+     fit();
+     window.addEventListener('resize', fit);

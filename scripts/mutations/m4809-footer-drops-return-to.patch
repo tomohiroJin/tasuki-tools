@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/room/site-footer.tsx b/packages/web-kit/src/room/site-footer.tsx
+--- a/packages/web-kit/src/room/site-footer.tsx
++++ b/packages/web-kit/src/room/site-footer.tsx
+@@ -63,7 +63,7 @@
+ function refreshHandlers(href: string) {
+   const refresh = (event: SyntheticEvent<HTMLAnchorElement>): void => {
+     const target = currentReturnTarget();
+-    event.currentTarget.href = target === null ? href : withReturnTo(href, target);
++    event.currentTarget.href = href;
+   };
+   return {
+     onPointerEnter: refresh,

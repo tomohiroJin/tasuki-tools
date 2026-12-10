@@ -1,9 +1,9 @@
 diff --git a/packages/web-kit/src/room/site-footer.tsx b/packages/web-kit/src/room/site-footer.tsx
 --- a/packages/web-kit/src/room/site-footer.tsx
 +++ b/packages/web-kit/src/room/site-footer.tsx
-@@ -25,7 +25,6 @@ export function SiteFooter({ newTab = false, current }: SiteFooterProps) {
-             key={page.id}
-             href={page.href}
+@@ -39,7 +39,6 @@
+             href={target == null ? page.href : withReturnTo(page.href, target)}
+             {...(followsLocation ? refreshHandlers(page.href) : {})}
              {...(newTab ? { target: '_blank', rel: 'noopener' } : {})}
 -            {...(current === page.id ? { 'aria-current': 'page' as const } : {})}
            >

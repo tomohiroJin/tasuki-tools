@@ -2,7 +2,7 @@ import { ROOM_IDLE_MINUTES } from './room-lifetime.js';
 
 /**
  * 「データの扱い」の図 1 枚（#738・設計 §2.5）。HTML と CSS の図（SVG にしない）。
- * 字が本物の字のまま、読み上げ・拡大・320px の折り返しに乗る。40rem 以上は 3 つを横に並べ、未満は縦に積む（`site.css`）。
+ * 字が本物の字のまま、読み上げ・拡大・320px の折り返しに乗る。40rem 以上は 2 つを横に並べ、未満は縦に積む（`site.css`）。
  * ページの h2 が見出しを持つので、`figcaption` は読み上げ専用にする。
  */
 export function DataFlowFigure() {
@@ -20,12 +20,7 @@ export function DataFlowFigure() {
         <li className="site-flow-node ui-panel">
           <h3>Tasuki のサーバー</h3>
           <p>ルームの名前・参加者の名前・道具の中身</p>
-          <p className="site-flow-when">ルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
-        </li>
-        <li className="site-flow-node ui-panel">
-          <h3>Anthropic の API</h3>
-          <p>AI でお題を作るときだけ</p>
-          <p>言語・むずかしさ・お題の種類から作る決まった指示。ほかに、サーバーの OS・日付などと、使われ方の情報</p>
+          <p className="site-flow-when">ふだんはルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
         </li>
       </ol>
     </figure>

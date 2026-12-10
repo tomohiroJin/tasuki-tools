@@ -21,6 +21,10 @@ describe('使い方のページ', () => {
     expect(Object.keys(TOOL_GUIDE).sort()).toEqual(ids);
   });
 
+  it('Given TOOL_GUIDE / When topic の文を読む / Then AI で作る説明を載せない（#763）', () => {
+    expect(TOOL_GUIDE.topic).not.toContain('AI');
+  });
+
   it('Given 使い方のページ / When 道具ごとの使い方を読む / Then 道具の名前の見出しごとに、その道具の文が出る', () => {
     render(<GuidePage />);
 

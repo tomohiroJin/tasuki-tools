@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/SitePage.tsx b/apps/landing/src/site/SitePage.tsx
+--- a/apps/landing/src/site/SitePage.tsx
++++ b/apps/landing/src/site/SitePage.tsx
+@@ -38,7 +38,7 @@
+           <a className="site-brand" href={returnTo ?? '/'}>
+             Tasuki
+           </a>
+-          <a className="ui-button ui-button--quiet" href={returnTo ?? '/'}>
++          <a className="ui-button ui-button--quiet" href="/">
+             {returnTo === null ? SITE_RETURN_TEXT.top : SITE_RETURN_TEXT.room}
+           </a>
+         </header>

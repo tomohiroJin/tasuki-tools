@@ -28,41 +28,49 @@ describe('データの扱いのページ', () => {
     expect(within(section).queryByRole('table')).toBeNull();
   });
 
-  it('Given データの扱いのページ / When 図を見る / Then 3 つの置き場（あなたの端末・Tasuki のサーバー・Anthropic の API）が並ぶ', () => {
+  it('Given データの扱いのページ / When 図を見る / Then 2 つの置き場（あなたの端末・Tasuki のサーバー）が並び、AI の枝は無い（#763）', () => {
     render(<PrivacyPage />);
 
     const figure = screen.getByRole('figure');
     const nodes = within(figure).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(nodes).toEqual(['あなたの端末', 'Tasuki のサーバー', 'Anthropic の API']);
+    expect(nodes).toEqual(['あなたの端末', 'Tasuki のサーバー']);
+    expect(figure.textContent ?? '').not.toContain('AI');
+    // サーバーの欄は、まとめの 1 行（一部の場面ではディスクに記録が残る）と食い違わないよう「ふだんは」を付ける（#763 レビュー）
+    expect(figure.textContent ?? '').toContain('ふだんはルームの中身はメモリだけ');
   });
 
   it('Given データの扱いのページ / When まとめを読む / Then 「データベースにもファイルにも書かない」はルームの中身に限り、言い切りの「ありません」は無い', () => {
     render(<PrivacyPage />);
 
     const text = sectionOf('まとめ').textContent ?? '';
-    expect(text).toContain('ルームの中身（名前・票・お題・記録）をメモリにだけ置き、データベースにもファイルにも書きません');
+    expect(text).toContain('ルームの中身（名前・票・お題・記録）をふだんはメモリにだけ置き、データベースにもファイルにも書きません');
     expect(text).not.toContain('データベースもファイルもありません');
   });
 
-  it('Given データの扱いのページ / When まとめを読む / Then 言い切りの直後に、AI のお題だけは道具がディスクに記録を残すことがある但し書きがあり、道具が指示を Anthropic の API へ送ると明示する', () => {
+  it('Given データの扱いのページ / When まとめを読む / Then 外部の AI サービスのことは 1 行だけで、記録がサーバーのディスクに残りうることと、名前・ルームのコード・書いた文字を送らないことを書く（#763）', () => {
     render(<PrivacyPage />);
 
     const text = sectionOf('まとめ').textContent ?? '';
-    expect(text).toMatch(/ファイルにも書きません。ただし、AI\s*で作ったお題だけは別です。作るのに使う道具が、サーバーのディスクに記録を残すことがあります/);
-    expect(text).toMatch(/その道具が、決まった指示を Anthropic の API へ送って、お題をもらいます/);
+    expect(text).toContain(
+      '一部の限られた場面では、外部の AI サービス（Anthropic）を使うことがあります。そのとき、選んだ言語などから作った指示と、サーバーの OS・日付や使われ方の情報が送られ、記録がサーバーのディスクに残ることがありますが、名前・ルームのコード・あなたが書いた文字は送りません。',
+    );
+    // AI の節も、作る道具の仕組み（CLI・ディスクの記録）の説明も載せない
+    expect(screen.queryByRole('heading', { level: 2, name: 'AI でお題を作るとき' })).toBeNull();
+    const all = screen.getByRole('main').textContent ?? '';
+    expect(all).not.toContain('Claude');
+    expect(all).not.toContain('お題を作る');
+    expect(all.match(/AI/g) ?? []).toHaveLength(1);
   });
 
-  it('Given データの扱いのページ / When AI の節を読む / Then Claude の CLI を動かすこと・ディスクに記録が残ることがあること・環境の情報を Anthropic へ送ることを書く', () => {
+  it('Given データの扱いのページ / When まとめを読む / Then AI で作ったお題の記録がサーバーのディスクに残りうる事実が載り、ルームの中身の言い切りは「ふだんは」に限る（#763 レビュー）', () => {
     render(<PrivacyPage />);
 
-    const text = sectionOf('AI でお題を作るとき').textContent ?? '';
-    expect(text).toContain('Claude の CLI');
-    expect(text).toContain('サーバーのディスクに残すことがあります');
-    expect(text).toMatch(/その道具が、決まった指示を Anthropic\s*の API へ送って、お題をもらいます/);
-    expect(text).toContain('サーバーの OS・日付などと、使われ方の情報も、Anthropic へ送ります');
-    expect(text).not.toContain('動かしている場所');
-    expect(text).toContain('あなたが書いた文字・名前・ルームのコードは入りません');
-    expect(text).not.toContain('だけです');
+    const text = sectionOf('まとめ').textContent ?? '';
+    expect(text).toContain('記録がサーバーのディスクに残ることがあります');
+    // 送り先の名前と、送る情報の種類（#763 レビュー: 1 行のまま、事実を落とさない）
+    expect(text).toContain('Anthropic');
+    expect(text).toContain('選んだ言語などから作った指示と、サーバーの OS・日付や使われ方の情報が送られ');
+    expect(text).toContain('ふだんはメモリにだけ置き');
   });
 
   it('Given データの扱いのページ / When 消えるときを読む / Then 30・1・31 が room-lifetime.ts の値から出る', () => {

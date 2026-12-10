@@ -7,7 +7,10 @@ import { AboutPage } from '../../src/site/AboutPage.js';
 import { REPO_URL } from '../../src/site/site-links.js';
 import { OFF_HAND_TOOLS, TOOLS } from '../../src/tools.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
 
 describe('紹介のページ', () => {
   it('Given TOOLS と OFF_HAND_TOOLS / When 紹介のページを描く / Then 道具の一覧の名前と一行の説明が同じ順・同じ字で並ぶ', () => {
@@ -35,11 +38,26 @@ describe('紹介のページ', () => {
     expect(within(main).getByRole('link', { name: 'お問い合わせ' })).toHaveAttribute('href', '/contact/');
   });
 
-  it('Given 紹介のページ / When 「ルームの中身は消えます」を読む / Then ファイルに書かない言い切りに、AI のお題だけは道具がディスクに記録を残すことがある但し書きが付く', () => {
+  it('Given ルームから開かれた（?back= がある） / When 本文のリンクを見る / Then データの扱い・お問い合わせへのリンクが同じ戻る先を持つ（説明のページの間で戻る先を保つ・#763 レビュー）', () => {
+    const back = '/poker/?room=ABC123';
+    window.history.replaceState(null, '', `/about/?back=${encodeURIComponent(back)}`);
+    render(<AboutPage />);
+
+    const main = screen.getByRole('main');
+    const q = `back=${encodeURIComponent(back)}`;
+    expect(within(main).getByRole('link', { name: 'データの扱い' })).toHaveAttribute('href', `/privacy/?${q}`);
+    expect(within(main).getByRole('link', { name: 'お問い合わせ' })).toHaveAttribute('href', `/contact/?${q}`);
+  });
+
+  it('Given 紹介のページ / When 「ルームの中身は消えます」を読む / Then ファイルに書かない言い切りの中身にお題を含めず（お題はディスクに記録が残りうる）、AI のお題の説明は載せない（#763）', () => {
     render(<AboutPage />);
 
     const text = screen.getByRole('main').textContent ?? '';
-    expect(text).toContain('メモリにだけ置きます');
-    expect(text).toContain('ただし、AI で作ったお題だけは別で、作るのに使う道具がサーバーのディスクに記録を残すことがあります');
+    // 「データの扱い」の一部の AI の 1 行と食い違わないよう、言い切りに「ふだんは」を付ける（#763 レビュー）
+    expect(text).toContain('ふだんはメモリにだけ置きます');
+    expect(text).toContain('ルームの中身（名前・票・記録）');
+    expect(text).not.toContain('名前・票・お題・記録');
+    expect(text).not.toContain('AI で作ったお題');
+    expect(text).not.toContain('ディスクに記録を残す');
   });
 });

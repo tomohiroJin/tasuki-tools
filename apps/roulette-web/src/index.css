@@ -806,11 +806,10 @@
 }
 
 /* 結果のコピー（#676）。脇の先頭に置く（舞台の並び・回すの下端留めに触れない）。知らせの行は空でも高さを持つ */
+/* ボタンは字の幅のまま左に寄せる（横いっぱいに伸ばさない）。「持ち帰りに入れる」がどの道具でも同じ大きさで出るように（#763）。 */
 .roulette-result-copy {
+  align-items: flex-start;
   padding-bottom: var(--space-3);
-}
-.roulette-result-copy .ui-button {
-  width: 100%;
 }
 .roulette-result-copy-status {
   margin: 0;

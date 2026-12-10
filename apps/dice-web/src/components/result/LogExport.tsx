@@ -48,7 +48,7 @@ export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; take
       {takeaway && <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />}
       <button
         type="button"
-        className="ui-button ui-button--secondary ui-button--sm"
+        className="ui-button ui-button--secondary"
         disabled={empty}
         onClick={() => {
           setLast('copy');
@@ -59,7 +59,7 @@ export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; take
       </button>
       <button
         type="button"
-        className="ui-button ui-button--secondary ui-button--sm"
+        className="ui-button ui-button--secondary"
         disabled={empty}
         onClick={() => {
           setLast('csv');

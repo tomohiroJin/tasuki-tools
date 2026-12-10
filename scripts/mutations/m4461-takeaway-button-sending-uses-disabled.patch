@@ -1,7 +1,7 @@
 diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -114,8 +114,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
+@@ -121,8 +121,7 @@
        <button
          type="button"
          className="ui-button ui-button--secondary"

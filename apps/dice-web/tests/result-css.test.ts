@@ -9,6 +9,17 @@ import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-ru
 const css = read('src/result.css');
 const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
+describe('ログの見出しの行（#763）', () => {
+  it('Given result.css / When 出力の箱の規則を読む / Then 外側の箱を作らず（display: contents）、ボタンを見出しと同じ行に並べる（高い箱の中央に見出しが落ちない）', () => {
+    const body = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
+    expect(body).toMatch(/display:\s*contents;/);
+  });
+
+  it('Given result.css / When 狭い幅の規則を読む / Then 40rem 未満では見出しが 1 行を使う', () => {
+    expect(code).toMatch(/@media\s*\(width\s*<\s*40rem\)\s*\{\s*\.dice-log-head\s*>\s*h2\s*\{\s*flex:\s*1 1 100%;/);
+  });
+});
+
 describe('ログの行の色の印', () => {
   it.each(DICE_COLORS)('Given result.css / When %s の規則を集める / Then .dice-entry-die[data-color] にトークン var(--dice-%s) が当たる', (color) => {
     const body = foundBody(rulesOf(css, `.dice-entry-die[data-color='${color}']`), `.dice-entry-die[data-color='${color}']`);
