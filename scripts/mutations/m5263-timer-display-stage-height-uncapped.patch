@@ -1,8 +1,8 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -56,7 +56,7 @@
-   --floor: calc(14rem + 6 * (1rem - 16px)); /* scale-exempt: 器の下限の高さ（文字 200% で 544px） */
+@@ -63,7 +63,7 @@
+ .timer-display-stage {
    flex: 1 1 var(--floor);
    min-height: var(--floor);
 -  max-height: max(var(--need), var(--floor));
@@ -10,4 +10,3 @@ diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/d
    position: relative;
    min-width: 0;
    container-name: timer-stage;
-[1 files changed, +1 -1 lines]
