@@ -148,6 +148,11 @@ export interface PhraseBreaks {
   readonly chars: number;
   /** 語の途中で折れた箇所（置き場の幅に収まる語なのに折れたもの）。 */
   readonly broken: readonly string[];
+  /**
+   * 「語が置き場より長いから」と免除した折れの箇所。**0 を期待する**（4 回目のレビュー: 語を 3 字以下に刻んだので、免除が働かない。
+   * 前は「持ち帰りに」「（新しいタブ）」が置き場より長く、免除で緑のまま「持ち帰／りに」「タブ／）」と折れていた）。
+   */
+  readonly exempted: readonly string[];
   /** 最も長い語の幅（px）。 */
   readonly widestPhrase: number;
 }
@@ -189,6 +194,7 @@ export async function phraseBreaks(el: Locator, avail: number): Promise<PhraseBr
     el0.style.whiteSpace = saved;
     const phraseOf = (i: number): number => starts.filter((s) => s <= i).length - 1;
     const broken: string[] = [];
+    const exempted: string[] = [];
     let prev: DOMRect | undefined;
     for (let i = 0; i < chars.length; i += 1) {
       const c = chars[i]!;
@@ -197,10 +203,12 @@ export async function phraseBreaks(el: Locator, avail: number): Promise<PhraseBr
       if (prev !== undefined && r.left < prev.right - 0.5 && !boundaries.has(i)) {
         // 別の行へ移ったのに、切れ目でない
         const w = widths[phraseOf(i)] ?? 0;
-        if (w <= available + 0.5) broken.push(`${(c.node.textContent ?? '').slice(Math.max(0, c.offset - 2), c.offset + 2)}（語の幅 ${String(Math.round(w))}px・置き場 ${String(Math.round(available))}px）`);
+        const at = `${(c.node.textContent ?? '').slice(Math.max(0, c.offset - 2), c.offset + 2)}（語の幅 ${String(Math.round(w))}px・置き場 ${String(Math.round(available))}px）`;
+        if (w <= available + 0.5) broken.push(at);
+        else exempted.push(at);
       }
       prev = r;
     }
-    return { chars: chars.length, broken, widestPhrase: Math.max(...widths) };
+    return { chars: chars.length, broken, exempted, widestPhrase: Math.max(...widths) };
   }, avail);
 }

@@ -343,11 +343,30 @@ describe('TakeawayPutButton', () => {
     expect(container.querySelector('[data-put-stored]'), '押し直せば、いまの中身を入れたので一言が戻る').not.toBeNull();
   });
 
-  it('Given 同じ枠の部品が 2 か所にある（ポーカーの記録の札の中と足） / When 押していない側の中身が、描いたときと違う / Then 押していない側は一言を出したまま（入れていないのに消えない）', () => {
-    const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1' };
-    const { container, rerender } = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
-    rerender(<TakeawayPutButton port={stored} slot="log" markdown="xy" />);
+  // #766 の 4 回目のレビュー: 入れた中身を枠ごとに口（port）が 1 か所で持つ。どの部品も「入れた中身」と「今の中身」を比べ、同じ時だけ一言を出す。
+  // 前は部品ごとの `presses > 0` でしか消えず、押していない側（ポーカーのシート・作り直された部品）が「入れました」のまま残った。
+  it('Given 口が入れた中身を持つ / When 押していない部品が、入れた中身と同じ中身を描く / Then 一言を出す。違う中身を描く部品は一言を出さず、ボタンの字も元へ戻る（どの部品でも同じ答え）', () => {
+    const stored: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1', putContentOf: () => 'x' };
+    const same = render(<TakeawayPutButton port={stored} slot="log" markdown="x" />);
+    expect(same.container.querySelector('[data-put-stored]'), '入れた中身と同じ').not.toBeNull();
+    expect(screen.getByRole('button', { name: '持ち帰りに入れました' })).toBeTruthy();
+    cleanup();
+    const other = render(<TakeawayPutButton port={stored} slot="log" markdown="xy" />);
+    expect(other.container.querySelector('[data-put-stored]'), '入れていない中身には言わない（一度も押していない部品でも）').toBeNull();
+    expect(screen.getByRole('button', { name: '持ち帰りに入れる' }), 'ボタンの字も元へ戻る').toBeTruthy();
+    expect(screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' }), 'リンクは残す').toBeTruthy();
+  });
+
+  it('Given 口が入れた中身を持つ / When 部品が作り直される（key が変わる）・別の場所の部品が描く / Then 同じ口なら同じ答え', () => {
+    const state = { content: 'x' };
+    const p: TakeawayPort = { put: vi.fn(), statusOf: () => 'stored', roomCode: 'room-1', putContentOf: () => state.content };
+    const { container, rerender } = render(<TakeawayPutButton key="a" port={p} slot="log" markdown="x" />);
     expect(container.querySelector('[data-put-stored]')).not.toBeNull();
+    rerender(<TakeawayPutButton key="b" port={p} slot="log" markdown="z" />);
+    expect(container.querySelector('[data-put-stored]'), '作り直された部品が新しい中身を描く').toBeNull();
+    state.content = 'z';
+    rerender(<TakeawayPutButton key="c" port={p} slot="log" markdown="z" />);
+    expect(container.querySelector('[data-put-stored]'), '入れ直して同じ中身になれば戻る').not.toBeNull();
   });
 
   it('Given ボタンの字・一言・リンク / When 描く / Then 語の切れ目に <wbr> を置き、語の途中で折れない（keep-all）。字そのもの（textContent・名前）は変わらない', () => {
@@ -361,16 +380,27 @@ describe('TakeawayPutButton', () => {
     }
     const said = container.querySelector<HTMLElement>('[data-put-stored]')!;
     expect(said.style.wordBreak).toBe('keep-all');
-    expect(said.querySelectorAll('wbr')).toHaveLength(1);
+    // 切れ目は語を 3 字以下にする（文字 200% の最も狭い置き場でも 1 行に入る・#766 の 4 回目）: 持ち／帰りに／入れ／ました
+    expect(said.querySelectorAll('wbr')).toHaveLength(3);
+    expect(Array.from(said.querySelector('span:last-child')!.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent)).toEqual(['持ち', '帰りに', '入れ', 'ました']);
     const link = screen.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' });
     expect(link.style.wordBreak).toBe('keep-all');
-    expect(link.querySelectorAll('wbr')).toHaveLength(2);
+    // 持ち／帰りを／開く／（新しい／タブ）。閉じ括弧は前の語に付く（行頭に来ない）
+    expect(link.querySelectorAll('wbr')).toHaveLength(4);
+    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+    const texts: string[] = [];
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) texts.push(n.textContent ?? '');
+    expect(texts).toEqual(['持ち', '帰りを', '開く', '（新しい', 'タブ）']);
     expect(link.textContent).toBe('持ち帰りを開く（新しいタブ）');
   });
 
   it('Given 語の切れ目の表 / When つなぐ / Then ボタンの字（TAKEAWAY_PUT_LABEL）と同じ字になる（切れ目の表が字とずれない）', () => {
     for (const status of Object.keys(TAKEAWAY_PUT_LABEL) as TakeawayPutStatus[]) {
       expect(TAKEAWAY_PUT_LABEL_PHRASES[status].join(''), status).toBe(TAKEAWAY_PUT_LABEL[status]);
+    }
+    // 押す前と入れた後は、文字 200% の最も狭い置き場（320px で字の列が 100px 前後・1 字 32px）に 1 語が 1 行で入る 3 字以下（#766 の 4 回目）
+    for (const status of ['idle', 'stored'] as const) {
+      for (const phrase of TAKEAWAY_PUT_LABEL_PHRASES[status]) expect(phrase.length, `${status}: ${phrase}`).toBeLessThanOrEqual(3);
     }
   });
 
