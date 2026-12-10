@@ -132,6 +132,8 @@ test.describe('ミニ表示の窓は、窓の大きさに追従して数字が�
           expect(rail.height, `${label}: 軌道が薄い`).toBeGreaterThanOrEqual(8);
           const remaining = await rectOf(copy, '.timer-mini-remaining');
           expect(remaining.height, `${label}: 数字の箱が窓の高さの 28% 未満`).toBeGreaterThanOrEqual(size.height * 0.28);
+          // 数字は軌道（窓の横幅いっぱい）の横の真ん中に置く（レビュー 7: 窓 320×200 で数字が左に寄り、右上が空いた）
+          expect(Math.abs(remaining.x + remaining.width / 2 - (rail.x + rail.width / 2)), `${label}: 数字が横の真ん中にない`).toBeLessThanOrEqual(4);
           if (state === '進行中') {
             fontSizes.set(size.name, await copy.evaluate(() => Number.parseFloat(getComputedStyle(document.querySelector('.timer-mini-remaining')!).fontSize)));
           }

@@ -336,6 +336,23 @@ function problemsOf(m: Measure, options: { readonly checkHeight: boolean; readon
   return out;
 }
 
+/** 型つきの算術（長さ ÷ 長さ）が使えない環境をまねる: `@supports (width: calc(10px / 1px * 1px))` の規則を CSSOM から外し、外した数を返す。 */
+function dropTypedArithmetic(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    let count = 0;
+    for (const sheet of document.styleSheets) {
+      for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) {
+        const rule = sheet.cssRules[i];
+        if (rule instanceof CSSSupportsRule && rule.conditionText.includes('10px / 1px')) {
+          sheet.deleteRule(i);
+          count += 1;
+        }
+      }
+    }
+    return count;
+  });
+}
+
 const NAME_CASES = [
   { label: '短い名前（2 字）', host: '山田', guest: '佐藤' },
   { label: '上限の長さの名前（全角 40 字・英字 40 字）', host: 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろ'.slice(0, 40), guest: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCD' },
@@ -393,26 +410,14 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
   }
 
   for (const nameCase of NAME_CASES) {
-    test(`Given ${nameCase.label} / When 型つきの算術（長さ ÷ 長さ）が使えない環境をまねる / Then 名前は 1 行で切れ、字の途中で横に切れず、短い名前は全部見える`, async ({ page, openPeer }) => {
+    test(`Given ${nameCase.label} / When 型つきの算術（長さ ÷ 長さ）が使えない環境をまねる / Then 名前は字の途中で横に切れず（低い器は 1 行・高い器は 3 行まで）、短い名前は全部見える。1280×720 以上で全角 40 字の名前の字は 20px 以上（40 字の英字は 1 語で折れないので対象外）`, async ({ page, openPeer }) => {
       test.setTimeout(240_000);
       await startGlanceSession(page, openPeer, undefined, { host: nameCase.host, guest: nameCase.guest });
       const display = await openDisplayPage(page, page.context());
       await display.emulateMedia({ reducedMotion: 'reduce' });
       // `@supports (width: calc(10px / 1px * 1px))` の規則を外す（使えない環境の既定の値に戻る。レビュー 6: 戻ると、行の数を数えないまま複数行の
       // 大きさを使い、箱が字の途中で切って「…」も出なかった）
-      const removed = await display.evaluate(() => {
-        let count = 0;
-        for (const sheet of document.styleSheets) {
-          for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) {
-            const rule = sheet.cssRules[i];
-            if (rule instanceof CSSSupportsRule && rule.conditionText.includes('10px / 1px')) {
-              sheet.deleteRule(i);
-              count += 1;
-            }
-          }
-        }
-        return count;
-      });
+      const removed = await dropTypedArithmetic(display);
       expect(removed, '型つきの算術を使う @supports の規則が見つからない（まねが空振り）').toBeGreaterThanOrEqual(3);
       const failures: string[] = [];
       for (const [width, height, text200] of [[320, 360, false], [320, 568, false], [390, 844, false], [640, 360, false], [1280, 720, false], [1920, 1080, false], [320, 568, true], [640, 360, true]] as const) {
@@ -427,8 +432,10 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
         }
         const at = `${String(width)}×${String(height)}${text200 ? '（文字 200%）' : ''}`;
         for (const n of m.names) {
-          // 使えない環境の既定は 1 行（まねが効いていれば 1。効いていない・既定が複数行なら落とす）
-          if (n.clamp !== 1) failures.push(`${at}: 使えない環境の名前の行数の上限が 1 でない（clamp ${String(n.clamp)}）。行の数を数えないまま複数行にすると、字の途中で切れて「…」が出ない`);
+          // 使えない環境の行数の上限は、低い器で 1・高い器（26rem 以上）で 3。それ以外（6 など）なら、行の数を数えないまま複数行にして、字の途中で切れて「…」が出ない
+          if (n.clamp !== 1 && n.clamp !== 3) failures.push(`${at}: 使えない環境の名前の行数の上限が 1・3 のどちらでもない（clamp ${String(n.clamp)}）。行の数を数えないまま複数行にすると、字の途中で切れて「…」が出ない`);
+          // レビュー 7: 1920×1080 の全角 40 字の名前が 1 行で 12.75px に縮んだ（使える環境は 46px）。高い器では 3 行を使い、1280×720 以上で 20px 以上
+          if (nameCase === NAME_CASES[1] && n.text === nameCase.host && width >= 1280 && !text200 && n.font < 20) failures.push(`${at}: 使えない環境の 40 字の名前の字が 20px に届かない（${n.font.toFixed(1)}px・clamp ${String(n.clamp)}）`);
           for (const p of nameProblems(n).problems) failures.push(`${at}: ${p}`);
         }
         if (m.scrollWidth > m.iw + 1) failures.push(`${at}: 横に ${String(m.scrollWidth - m.iw)}px はみ出す`);
@@ -493,6 +500,120 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
       }
     }
     expect(failures, '名前の字の連続').toEqual([]);
+  });
+
+  for (const nameCase of [
+    { label: '8 字の名前（たかはしけんいち）', host: 'たかはしけんいち', guest: '渡辺 健一郎' },
+    { label: '大文字の英字の名前（WILLIAM WORTHINGTON・MMMMMMMM WWWWWWWW）', host: 'WILLIAM WORTHINGTON', guest: 'MMMMMMMM WWWWWWWW' },
+    { label: '長い次の人（Christopher Montgomery）', host: '山田', guest: 'Christopher Montgomery' },
+    { label: '短い名前（2 字）', host: '山田', guest: '佐藤' },
+  ] as const) {
+    test(`Given ${nameCase.label} / When 縦並びと横並びの境目（8:5）の前後を 1px ずつ幅を上げる / Then 名前の字が 1px で 20% を超えて跳ばず、縦並びも横並びも測っている`, async ({ page, openPeer }) => {
+      test.setTimeout(300_000);
+      await startGlanceSession(page, openPeer, undefined, { host: nameCase.host, guest: nameCase.guest });
+      const display = await openDisplayPage(page, page.context());
+      await display.emulateMedia({ reducedMotion: 'reduce' });
+      const failures: string[] = [];
+      for (const height of [500, 720, 1080]) {
+        // 器の縦横比 8:5 になる幅を、器の大きさから見積もる（左右の余白の分だけ幅を足す）。見積もりの前後 4px を 1px ずつ測る
+        await settle(display, 1000, height);
+        const guess = await display.evaluate(() => {
+          const stage = document.querySelector('.timer-display-stage')!.getBoundingClientRect();
+          return Math.round(1.6 * stage.height + (innerWidth - stage.width));
+        });
+        let previous: Measure | null = null;
+        let sawStacked = false;
+        let sawSide = false;
+        for (let width = guess - 4; width <= guess + 4; width += 1) {
+          const m = await settle(display, width, height);
+          const stacked = Math.abs(m.people[0]!.y - m.people[1]!.y) < 1;
+          if (stacked) sawStacked = true;
+          else sawSide = true;
+          if (previous !== null) {
+            m.names.forEach((n, i) => {
+              const before = previous!.names[i]!.font;
+              // レビュー 7: 56:44 に割ってから、8 字の名前が +39.5%・大文字の英字が −27.9%・長い次の人が −9.7% 跳んだ（札の形が境目で変わる）
+              if (Math.abs(n.font - before) / before > 0.2) failures.push(`高さ ${String(height)}: 幅 ${String(width - 1)}→${String(width)} で ${String(i)} 枚目の名前の字が跳ぶ（${before.toFixed(1)}→${n.font.toFixed(1)}px）`);
+            });
+          }
+          previous = m;
+        }
+        if (!sawStacked || !sawSide) failures.push(`高さ ${String(height)}: 幅 ${String(guess - 4)}〜${String(guess + 4)} に並びの境目が無い（縦並び ${String(sawStacked)}・横並び ${String(sawSide)}。見積もりの誤り）`);
+      }
+      expect(failures, '名前の字の跳び').toEqual([]);
+    });
+  }
+
+  test('Given 短い名前の映す画面 / When 縦並びの狭い画面と、文字 200% で開く / Then ドライバーの名前は次の人の名前より小さくならない', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await startGlanceSession(page, openPeer, undefined, { host: '山田', guest: '佐藤' });
+    const display = await openDisplayPage(page, page.context());
+    await display.emulateMedia({ reducedMotion: 'reduce' });
+    const failures: string[] = [];
+    for (const [width, height, text200] of [[320, 360, false], [390, 360, false], [320, 568, false], [390, 844, false], [390, 844, true], [320, 568, true], [640, 360, true], [768, 1024, true]] as const) {
+      await display.evaluate((on) => {
+        document.documentElement.style.fontSize = on ? '200%' : '';
+      }, text200);
+      const m = await settle(display, width, height);
+      const [driver, next] = m.personFonts as [Measure['personFonts'][number], Measure['personFonts'][number]];
+      // レビュー 7: 320〜390×360 で 0.974・文字 200% の 390×844 で 0.92（見出し「ドライバー」が 2 行になり、ドライバーの名前の箱だけが低くなった）
+      if (driver.name < next.name - 0.01) failures.push(`${String(width)}×${String(height)}${text200 ? '（文字 200%）' : ''}: ドライバーの名前が次の人より小さい（${driver.name.toFixed(2)}px・${next.name.toFixed(2)}px）`);
+    }
+    expect(failures, 'ドライバーと次の人の名前の大きさ').toEqual([]);
+  });
+
+  test('Given 映す画面 / When 縦長の大きさで開く / Then 題字の行は札から離れず、題字の行から人の札までのまとまりが、上の余白と下の余白の真ん中に来る', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await startGlanceSession(page, openPeer, undefined, { host: '山田', guest: '佐藤' });
+    const display = await openDisplayPage(page, page.context());
+    await display.emulateMedia({ reducedMotion: 'reduce' });
+    const failures: string[] = [];
+    for (const [width, height] of [[390, 844], [390, 700], [768, 1366], [1080, 1080], [1024, 1366]] as const) {
+      await settle(display, width, height);
+      const r = await display.evaluate(() => {
+        const rect = (sel: string): DOMRect => document.querySelector(sel)!.getBoundingClientRect();
+        const root = document.querySelector('.timer-display')!;
+        const cs = getComputedStyle(root);
+        const top = rect('.timer-display-top');
+        const body = rect('.timer-display-body');
+        const people = [...document.querySelectorAll('.timer-display-person')].map((el) => el.getBoundingClientRect());
+        const conn = rect('.timer-display-connection');
+        const rowGap = Number.parseFloat(cs.rowGap);
+        const regionTop = Number.parseFloat(cs.paddingTop);
+        const regionBottom = conn.top - rowGap;
+        const groupBottom = Math.max(...people.map((p) => p.bottom));
+        return { top: top.top, topBottom: top.bottom, bodyTop: body.top, regionTop, regionBottom, groupBottom, ih: innerHeight, sh: document.documentElement.scrollHeight };
+      });
+      const above = r.top - r.regionTop;
+      const below = r.regionBottom - r.groupBottom;
+      // 題字の行と大きな札の間は、札の間と同程度（画面の高さの 5% 以内）。レビュー 7: 390×844 で題字が画面の上端に残り、札との間が約 130px 空いた
+      if (r.bodyTop - r.topBottom > 0.05 * height) failures.push(`${String(width)}×${String(height)}: 題字の行と大きな札の間が空きすぎる（${(r.bodyTop - r.topBottom).toFixed(0)}px）`);
+      // 余る高さは、まとまりの上下へ等しく空く（3px 以内。器の高さの見積もりの誤差を含む）
+      if (Math.abs(above - below) > 3) failures.push(`${String(width)}×${String(height)}: まとまりが縦の中ほどにない（上 ${above.toFixed(0)}px・下 ${below.toFixed(0)}px）`);
+      if (r.sh > r.ih + 1) failures.push(`${String(width)}×${String(height)}: ページが画面より ${String(r.sh - r.ih)}px 高い`);
+      console.log(`縦長のまとまり ${String(width)}×${String(height)}: 上 ${above.toFixed(0)}px・下 ${below.toFixed(0)}px・題字と札の間 ${(r.bodyTop - r.topBottom).toFixed(0)}px`);
+      // 390×844 は余る高さが十分にある（空振りの防止）
+      if (width === 390 && height === 844 && above < 40) failures.push(`390×844: 余る高さが無く、検査が空振り（上 ${above.toFixed(0)}px）`);
+    }
+    expect(failures, '縦長のまとまり').toEqual([]);
+  });
+
+  test('Given 映す画面 / When 320×568 で文字を 200% にして開く / Then 大きな札の高さを詰め（札の空白が大きくならない）、横にはみ出さず、人の札は画面のすぐ下に続く', async ({ page, openPeer }) => {
+    test.setTimeout(240_000);
+    await startGlanceSession(page, openPeer, undefined, { host: '山田', guest: '佐藤' });
+    const display = await openDisplayPage(page, page.context());
+    await display.emulateMedia({ reducedMotion: 'reduce' });
+    await display.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const m = await settle(display, 320, 568);
+    const first = m.people[0]!;
+    console.log(`320×568・文字 200%: 大きな札 ${m.body.height.toFixed(0)}px（数字の箱 ${m.digits.height.toFixed(0)}px）・ドライバーの札の上端 ${first.y.toFixed(0)}px（画面の高さ 568px）・ページの高さ ${String(m.scrollHeight)}px`);
+    // レビュー 7: 大きな札が 321px（数字の箱 103px の 3.1 倍）で、上下の帯と前置きの空白が大きかった。文字を大きくした分の帯を詰めて 3 倍以内にする
+    expect(m.body.height, '大きな札が中身より高い').toBeLessThanOrEqual(3.0 * m.digits.height);
+    expect(m.scrollWidth, '横にはみ出す').toBeLessThanOrEqual(m.iw + 1);
+    // ドライバーの札の上端は、大きな札のすぐ下（札の間だけ）
+    expect(first.y - (m.body.y + m.body.height), '大きな札と人の札の間').toBeLessThanOrEqual(24);
   });
 
   test('Given 映す画面 / When 縦横比の境目の前後の大きさと、幅・高さを 25px ずつ上げた並びを測る / Then 数字の高さの差が 10% 以内で、増やして縮むことが無い', async ({ page, openPeer }) => {
