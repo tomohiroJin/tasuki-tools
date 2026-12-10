@@ -148,11 +148,14 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   const focus = mode === 'tracing' ? selectedLine : null;
 
   // 横倒しで舞台に収まらないとき、選んだ道の始まりと終わりが見えるよう送る
+  // なぞる間は、追う道（自分の道）の光と玉が見える所へ送る（結果の段で選んだ道と同じ決め）
+  const follow = selected ?? focus;
+  const followEnd = follow === null ? -1 : traces[follow]!.end;
   useEffect(() => {
     const host = hostRef.current;
-    if (host === null || selected === null) return;
-    host.scrollTop = scrollTarget(layout, host.clientHeight || height, selected, selectedEnd);
-  }, [layout, selected, selectedEnd, height]);
+    if (host === null || follow === null) return;
+    host.scrollTop = scrollTarget(layout, host.clientHeight || height, follow, followEnd);
+  }, [layout, follow, followEnd, height]);
 
   const headEnabled = round.lines.map((_, line) => (revealed ? true : canPress(line)));
   const footEnabled = Array.from({ length: count }, () => revealed);

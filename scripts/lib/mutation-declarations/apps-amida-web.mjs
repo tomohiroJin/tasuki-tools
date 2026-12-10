@@ -535,4 +535,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-orientation.test.tsx"],
     note: RESERVED_4850_4949 + " " + "#764 の 10 回目の直し。選ぶ段（持ち主なし）と結果の段（全員）で、低い舞台の向きが変わる。",
   },
+  {
+    id: 4899,
+    label: "なぞる間は、追う道（自分の道）へ舞台を送らず、結果の段で選んだ道にだけ送る",
+    patch: "m4899-amida-web-follow-only-selected.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/board-follow.test.tsx"],
+    note: RESERVED_4850_4949 + " " + "#764 の 11 回目の直し。横倒しで自分の列が舞台の外にあると、なぞる間、光と玉が見えない。",
+  },
 ];
