@@ -1,7 +1,7 @@
 diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
 --- a/apps/amida-web/src/ladder/geometry.ts
 +++ b/apps/amida-web/src/ladder/geometry.ts
-@@ -126,7 +126,7 @@
+@@ -131,7 +131,7 @@
    if (footFolded) foot = FOLDED_FOOT;
    const room = width - foot - 24 - RAIL_MIN;
    head = footFolded ? Math.max(64, headNeed, Math.min(Math.max(head, headFull), room)) : Math.max(head, Math.min(headFull, room));
@@ -9,4 +9,4 @@ diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/g
 +  const tight = false;
    const offset = (total - n * colSize) / 2;
    return {
-     orient,
+     orient: 'h',

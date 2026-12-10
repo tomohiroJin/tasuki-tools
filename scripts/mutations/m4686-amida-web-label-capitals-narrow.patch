@@ -1,12 +1,12 @@
 diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
 --- a/apps/amida-web/src/ladder/geometry.ts
 +++ b/apps/amida-web/src/ladder/geometry.ts
-@@ -108,7 +108,7 @@
-       railFrom: head + 10,
-       railTo: height - foot - 10,
-       colPos: (column) => offset + (column + 0.5) * colSize,
--      narrow,
-+      narrow: false,
-       footFolded: false,
-       tight: false,
-     };
+@@ -112,7 +112,7 @@
+         railFrom: head + 10,
+         railTo: height - foot - 10,
+         colPos: (column) => offset + (column + 0.5) * colSize,
+-        narrow,
++        narrow: false,
+         footFolded: false,
+         tight: false,
+       };
