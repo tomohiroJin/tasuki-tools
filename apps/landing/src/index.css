@@ -98,6 +98,8 @@
   /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766）。縦の余白を詰めて、チップの有無で高さを変えない */
   --chip-size: 2.5rem;
   position: relative;
+  /* 区画の段（`columns`）の境目で切れない（`.hub-prop` と同じ・#766 の 4 回目のレビュー） */
+  break-inside: avoid;
   padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-6);
   min-block-size: 4.5rem;
   text-decoration: none;
@@ -605,6 +607,9 @@
 */
 .hub-prop {
   position: relative;
+  /* 区画の段（`columns`）の境目で 2 つに切れない。1000〜1023px で、在席のチップ（絶対配置）が左の段の下端に 4px 残るほど切れて、
+     残りが右の段の上端へ回った（#766 の 4 回目のレビュー）。札（`.tool-card`）も同じ */
+  break-inside: avoid;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -657,6 +662,8 @@
   }
   .hub-prop .presence-chip {
     inset-block-start: var(--space-2);
+    inset-block-end: auto;
+    margin-block: 0;
     translate: none;
   }
 }

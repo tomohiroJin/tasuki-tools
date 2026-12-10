@@ -111,11 +111,21 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(chip).toMatch(/border:\s*1px solid var\(--coal\)\s*;/);
     expect(chip).toMatch(/inline-size:\s*var\(--chip-size\)\s*;/);
     expect(chip).toMatch(/block-size:\s*var\(--chip-size\)\s*;/);
+    // 縦の中央は上下 0＋余白 auto（`top: 50%` ＋ `translate` だと、translate 前の箱が親の下へはみ出し、段の最後の項目で境目をまたいで 2 つに切れる・#766 の 4 回目）
+    expect(chip).toMatch(/inset-block:\s*0\s*;/);
+    expect(chip).toMatch(/margin-block:\s*auto\s*;/);
+    expect(chip).not.toMatch(/translate:/);
     // 札の右の余白が同じ変数の幅を空けておく（0 人でも）
     const card = only(rules(outsideMedia(indexCss)), '.tool-card');
     expect(card).toMatch(/--chip-size:\s*2\.5rem\s*;/);
     expect(card).toMatch(/padding:\s*var\(--space-3\)\s+calc\(var\(--chip-size\)\s*\+\s*var\(--space-3\)\)/);
     expect(card).toMatch(/position:\s*relative\s*;/);
+  });
+
+  it('Given 区画が段（columns）に流れる / When 札・小道具の規則を読む / Then どちらも段の境目で切れない（break-inside: avoid）。1000〜1023px で在席のチップが 2 つに切れた（#766 の 4 回目のレビュー）', () => {
+    const outside = rules(outsideMedia(indexCss));
+    expect(only(outside, '.hub-prop')).toMatch(/break-inside:\s*avoid\s*;/);
+    expect(only(outside, '.tool-card')).toMatch(/break-inside:\s*avoid\s*;/);
   });
 
   it('Given 40rem 未満 / When 規則を読む / Then チップは高さ 1.75rem の角の丸い札で「3 人」と読め（「人」を隠さない）、札の右の空けも同じ変数で詰まる', () => {
