@@ -448,4 +448,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/result-panel.test.tsx"],
     note: RESERVED_4950_5049 + " " + "#765 の 7 回目の直し。",
   },
+  {
+    id: 4995,
+    label: "入れないまま開票した人の数が、入れてから抜けた人の票で打ち消され、1 人入れていないのに「全員が入れて開票しました」と出る",
+    patch: "m4995-vote-web-result-unvoted-offset-by-leavers.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/result-panel.test.tsx"],
+    note: RESERVED_4950_5049 + " " + "#765 の 7 回目の直し（レビューの後退）。",
+  },
 ];

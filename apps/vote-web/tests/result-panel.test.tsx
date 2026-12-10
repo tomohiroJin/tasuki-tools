@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resultMarkdown, type PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { ResultPanel } from '../src/components/ResultPanel';
-import { ALL_VOTED_CLOSED, COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText } from '../src/copy';
+import { ALL_VOTED_CLOSED, COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText, notVotedText } from '../src/copy';
 import { closedPoll, namedClosedPoll } from './support/vote-states';
 
 afterEach(() => {
@@ -153,5 +153,20 @@ describe('開票後の人数（7 回目の直し）', () => {
     expect(people).toHaveTextContent(`3${headcountOf(3)}`.replace(/\s+/g, ' '));
     expect(screen.queryByText(/入れないまま開票/)).toBeNull();
     expect(screen.getByText(ALL_VOTED_CLOSED)).toBeInTheDocument();
+  });
+});
+
+describe('開票後の人数（7 回目の直し・入れなかった人と抜けた人）', () => {
+  it('Given 席に残る 2 人のうち 1 人だけ入れ、入れた 1 人が抜けてから開票 / When 見る / Then 3 人中 2 票が入り、1 人は入れないまま', () => {
+    const poll = closedPoll({
+      votedCount: 1,
+      voterCount: 2,
+      result: { ballots: 2, tallies: [{ count: 1 }, { count: 1 }, { count: 0 }] },
+    });
+    renderPanel(poll);
+    expect(screen.getByText(ballotsText(2))).toBeInTheDocument();
+    expect(document.querySelector('.vote-people')).toHaveTextContent(`2${headcountOf(3)}`.replace(/\s+/g, ' '));
+    expect(screen.getByText(notVotedText(1))).toBeInTheDocument();
+    expect(screen.queryByText(ALL_VOTED_CLOSED)).toBeNull();
   });
 });

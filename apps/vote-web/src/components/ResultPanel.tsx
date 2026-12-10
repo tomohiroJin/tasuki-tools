@@ -47,8 +47,9 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
   // 見える人数・読み上げの文・割合の母数は、すべて開票した票の数（`result.ballots`）にそろえる。
   // 入れたあとに席を抜けた人の票も数えるので、開票時の在席（`voterCount`）より多いことがある。そのときは分母も票の数まで広げる
   const voted = result.ballots;
-  const total = Math.max(poll.voterCount, voted);
-  const unvoted = total - voted;
+  // 入れないまま開票した人は、開票時に席にいて入れなかった人（抜けた人の票で打ち消さない）。分母は票の数にその人数を足す
+  const unvoted = poll.voterCount - poll.votedCount;
+  const total = voted + unvoted;
 
   return (
     <div className="vote-stage" data-stage="closed">

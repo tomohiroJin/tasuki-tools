@@ -1,0 +1,25 @@
+# 変異 4995: vote-web-result-unvoted-offset-by-leavers
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/result-panel.test.tsx
+#
+# #765 の 7 回目の直し。入れないまま開票した人の数が、入れてから抜けた人の票で打ち消され、
+# 「全員が入れて開票しました」と出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4995-*.patch
+# 復元: git apply -R scripts/mutations/m4995-*.patch
+diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
+--- a/apps/vote-web/src/components/ResultPanel.tsx
++++ b/apps/vote-web/src/components/ResultPanel.tsx
+@@ -48,8 +48,8 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+   // 入れたあとに席を抜けた人の票も数えるので、開票時の在席（`voterCount`）より多いことがある。そのときは分母も票の数まで広げる
+   const voted = result.ballots;
+   // 入れないまま開票した人は、開票時に席にいて入れなかった人（抜けた人の票で打ち消さない）。分母は票の数にその人数を足す
+-  const unvoted = poll.voterCount - poll.votedCount;
+-  const total = voted + unvoted;
++  const total = Math.max(poll.voterCount, voted);
++  const unvoted = total - voted;
+
+   return (
+     <div className="vote-stage" data-stage="closed">
