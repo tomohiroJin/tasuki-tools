@@ -686,6 +686,36 @@ async function readLogTab(page: Page, send: boolean) {
 }
 
 /**
+ * 送る場所（中ほどが送る形か・一覧が送る形か）が落ち着くまで待つ。幅・文字の大きさを替えた後は、`RollLog` が測り直して印を書き直すまで
+ * 1〜数フレームかかる。「中ほどが溢れるなら送る形」で、続きの印が書かれていて、2 回続けて同じ（揺れていない）状態になったら落ち着いたとみなす
+ */
+async function settleLogScroll(page: Page): Promise<void> {
+  let previous = '';
+  let stable = 0;
+  await expect
+    .poll(
+      async () => {
+        const state = await page.evaluate(() => {
+          const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+          const list = document.querySelector<HTMLElement>('.dice-log-scroll');
+          if (panel === null || list === null) return 'ログが無い';
+          const mid = panel.dataset.logScroll === 'mid';
+          const overflow = panel.scrollHeight - panel.clientHeight > 1;
+          if (overflow && !mid) return '溢れているのに送る形でない';
+          const host = mid ? panel : list;
+          if (host.dataset.moreBelow === undefined) return '続きの印がまだ無い';
+          return `${mid ? 'mid' : 'list'}:${String(panel.clientHeight)}:${String(host.scrollHeight)}:${host.dataset.moreBelow}`;
+        });
+        stable = state === previous ? stable + 1 : 0;
+        previous = state;
+        return stable >= 2 && !/溢れ|無い|まだ/.test(state);
+      },
+      { message: '送る場所が落ち着く', timeout: SETTLE_TIMEOUT_MS, intervals: [100] },
+    )
+    .toBe(true);
+}
+
+/**
  * 送る場所と 1 行目の見え方を測る（#769 レビュー 5 回目 1）。中ほどが送る形（`data-log-scroll="mid"`）では、送る場所は中ほどの 1 つだけ
  * （一覧は送らない）。1 行目は、中ほどを送って上端を中ほどの上端に合わせた後に、**中ほどの見える範囲**で測る（一覧の箱と比べない。
  * 一覧の箱が中ほどより高いと、中ほどの外に出ていても「一覧の中」になって偽の緑になる）
@@ -754,6 +784,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         await settleLayout(page, size.width);
         await openLog(page);
         await expect(logEntries(page).first()).toBeAttached({ timeout: SETTLE_TIMEOUT_MS });
+        await settleLogScroll(page);
         await page.evaluate(() => window.scrollTo(0, 0));
         const label = `${size.width}×${size.height}・文字 ${scale}%`;
         const reading = await readLogTab(page, false);
@@ -795,6 +826,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
       for (const size of WIDE_SIZES) {
         await page.setViewportSize(size);
         await settleLayout(page, size.width);
+        await settleLogScroll(page);
         await page.evaluate(() => window.scrollTo(0, 0));
         const label = `${size.width}×${size.height}・文字 ${scale}%・知らせ有り`;
         const reading = await readLogTab(page, false);
@@ -886,11 +918,13 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
       for (const size of WIDE_SIZES) {
         await page.setViewportSize(size);
         await settleLayout(page, size.width);
+        await settleLogScroll(page);
         await page.evaluate(() => {
           window.scrollTo(0, 0);
           const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
           if (panel !== null) panel.scrollTop = 0;
         });
+        await expect.poll(async () => page.evaluate(() => document.querySelector<HTMLElement>('.dice-rail-panel')?.scrollTop ?? 0)).toBe(0);
         const label = `${size.width}×${size.height}・文字 ${scale}%`;
         await page.getByRole('tab', { name: /^ログ/ }).focus();
         await page.keyboard.press('Tab');
@@ -933,31 +967,23 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         // 続きの印（下端の薄い消え）は輪を消さない（下端の輪の帯は消えの外）
         if (ring!.mask !== 'none') expect((ring!.mask.match(/linear-gradient/g) ?? []).length, `${label}: 消えの中でも輪の帯は残る`).toBeGreaterThanOrEqual(2);
 
-        // 続きの印: 送れる領域に続きがあれば印が出て、末尾まで送ると消える
-        const marks = await page.evaluate(() => {
-          const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
-          const list = document.querySelector<HTMLElement>('.dice-log-scroll');
-          const host = panel?.dataset.logScroll === 'mid' ? panel : list;
-          if (host === null || host === undefined) return null;
-          const overflow = host.scrollHeight - host.clientHeight > 1;
-          const read = () => ({ more: host.dataset.moreBelow ?? null, mask: getComputedStyle(host).maskImage });
-          host.scrollTop = 0;
-          const top = read();
-          host.scrollTop = host.scrollHeight;
-          return { overflow, top };
-        });
-        await expect
-          .poll(
-            async () =>
-              page.evaluate(() => {
-                const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
-                const list = document.querySelector<HTMLElement>('.dice-log-scroll');
-                const host = panel?.dataset.logScroll === 'mid' ? panel : list;
-                return host === null || host === undefined ? 'host なし' : host.dataset.moreBelow;
-              }),
-            { message: `${label}: 末尾まで送ったら続きの印が消える`, timeout: SETTLE_TIMEOUT_MS },
-          )
-          .toBe('false');
+        // 続きの印: 送れる領域に続きがあれば印が出て、末尾まで送ると消える（scroll イベントは次のフレームに届くので、送り直しながら待つ）
+        const hostState = (at: 'top' | 'end') =>
+          page.evaluate((where) => {
+            const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+            const list = document.querySelector<HTMLElement>('.dice-log-scroll');
+            const host = panel?.dataset.logScroll === 'mid' ? panel : list;
+            if (host === null || host === undefined) return null;
+            host.scrollTop = where === 'top' ? 0 : host.scrollHeight;
+            return { overflow: host.scrollHeight - host.clientHeight > 1, more: host.dataset.moreBelow ?? null, mask: getComputedStyle(host).maskImage };
+          }, at);
+        const overflowing = (await hostState('top'))?.overflow ?? false;
+        await expect.poll(async () => (await hostState('end'))?.more, { message: `${label}: 末尾まで送ったら続きの印が消える`, timeout: SETTLE_TIMEOUT_MS }).toBe('false');
+        if (overflowing) {
+          await expect.poll(async () => (await hostState('top'))?.more, { message: `${label}: 先頭では続きの印が出る`, timeout: SETTLE_TIMEOUT_MS }).toBe('true');
+        }
+        const top = await hostState('top');
+        const marks = top === null ? null : { overflow: top.overflow, top: { more: top.more, mask: top.mask } };
         expect(marks, `${label}: 送れる領域がある`).not.toBeNull();
         testInfo.annotations.push({ type: `続きの印 ${label}`, description: `${mid ? '中ほど' : '一覧'}・溢れ ${String(marks!.overflow)}・先頭 ${String(marks!.top.more)}` });
         if (marks!.overflow) {
