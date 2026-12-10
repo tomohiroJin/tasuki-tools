@@ -275,6 +275,8 @@ interface Light {
   /** 札を並べる器の大きさ */
   readonly stageWidth: number;
   readonly stageHeight: number;
+  /** 残り時間の数字の字の大きさ（px） */
+  readonly digit: number;
 }
 
 function measureLight(page: Page): Promise<Light> {
@@ -286,6 +288,7 @@ function measureLight(page: Page): Promise<Light> {
       stacked: Math.abs(cards[0]!.getBoundingClientRect().y - cards[1]!.getBoundingClientRect().y) < 1,
       stageWidth: stage.width,
       stageHeight: stage.height,
+      digit: Number.parseFloat(getComputedStyle(document.querySelector('.timer-display-remaining')!).fontSize),
     };
   });
 }
@@ -743,9 +746,8 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
     const display = await openDisplayPage(page, page.context());
     await display.emulateMedia({ reducedMotion: 'reduce' });
     const fontOf = async (width: number, height: number): Promise<number> => {
-      await settle(display, width, height);
-      await display.waitForTimeout(100); // 変えた直後の測定が前の大きさのままのことがあるので、もう一度測る
-      return (await settle(display, width, height)).fontSize;
+      // 軽い測り方（大きさが落ち着くのを待つ）。重い `settle` を 2 回ずつ 200 回余り流すと、負荷で 300 秒を超えた（レビュー 8）
+      return (await settleLight(display, width, height)).digit;
     };
 
     // 前後の組（縦横比 4:5 の前後・幅 640 の前後・縦横並びの切り替えの前後）。差は 10% 以内
