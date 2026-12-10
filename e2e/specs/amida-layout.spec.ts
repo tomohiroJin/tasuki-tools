@@ -781,7 +781,7 @@ test('Given 結果（1280・10 列） / When 自分の札と他人の札の名�
   }
 });
 
-test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×360）と文字 125% で測る / Then 縦線は上から下へ描かれ（長さ 40px 以上）、名前・行き先の札は縦線に重ならない', async ({ page, openPeer }) => {
+test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×360）と文字 125% で測る / Then 縦線は上から下へ描かれ（長さ 48px 以上。実装の `RAIL_V_MIN`）、名前・行き先の札は縦線に重ならない', async ({ page, openPeer }) => {
   test.setTimeout(180_000);
   const url = await openAmidaTool(page, 'low-a');
   const peer = await openPeer('low-b');
@@ -814,8 +814,8 @@ test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×36
       expect(facts.rails.length).toBeGreaterThan(0);
       for (const rail of facts.rails) {
         // 上から下（横倒しは左から右）へ描かれ、長さが 40px 以上
-        if (facts.vertical) expect(rail.y2 - rail.y1, `${width}×${height} ${zoom}%: 縦線が逆さ・短い`).toBeGreaterThanOrEqual(40);
-        else expect(rail.x2 - rail.x1, `${width}×${height} ${zoom}%: 線が逆さ・短い`).toBeGreaterThanOrEqual(40);
+        if (facts.vertical) expect(rail.y2 - rail.y1, `${width}×${height} ${zoom}%: 縦線が逆さ・短い`).toBeGreaterThanOrEqual(48);
+        else expect(rail.x2 - rail.x1, `${width}×${height} ${zoom}%: 線が逆さ・短い`).toBeGreaterThanOrEqual(48);
         for (const card of facts.cards) {
           const overlaps = rail.left < card.right - 0.5 && rail.right > card.left + 0.5 && rail.top < card.bottom - 0.5 && rail.bottom > card.top + 0.5;
           expect(overlaps, `${width}×${height} ${zoom}%: 札が縦線に重なる`).toBe(false);

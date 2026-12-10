@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRungs, drawPermutation, trace, type RandomSource } from '@tasuki/amida-core';
-import { CARD_GAP, COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, GLYPH, RAIL_MIN, RAIL_V_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
+import { CARD_GAP, COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, GLYPH, RAIL_MIN, RAIL_V_MIN, ROW_MIN, RUNG_GAP_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
 
 /** 決まった並びを返す乱数（amida-core の RandomSource の形） */
 function seeded(seed: number): RandomSource {
@@ -69,6 +69,22 @@ describe('盤のたどる線', () => {
         }
       }
     }
+  });
+});
+
+describe('段が多い縦の盤の縦線（9 回目の直し）', () => {
+  it('Given 8 段の縦の盤 / When 縦線が段の間隔の下限（12px × 段数）に足りない高さ / Then 横倒しへ落ち、足りる高さでは縦の盤のまま縦線が足りる', () => {
+    const rows = 8;
+    const need = RUNG_GAP_MIN * (rows + 1);
+    for (const height of [260, 300, 340, 380, 420, 480, 560]) {
+      const board = layoutBoard({ width: 740, height, count: 8, scale: 1, headLength: 60, footLength: 60, rows });
+      if (board.orient === 'v') expect(board.railTo - board.railFrom, `h=${height}`).toBeGreaterThanOrEqual(need);
+    }
+    // 縦線が 48px ちょうどになる高さでも、段が多ければ縦の盤にしない
+    const base = layoutBoard({ width: 740, height: 460, count: 8, scale: 1, headLength: 60, footLength: 60 });
+    expect(base.orient).toBe('v');
+    const squeezed = layoutBoard({ width: 740, height: base.head + base.foot + 20 + RAIL_V_MIN, count: 8, scale: 1, headLength: 60, footLength: 60, rows });
+    expect(squeezed.orient).toBe('h');
   });
 });
 

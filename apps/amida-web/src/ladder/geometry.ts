@@ -24,6 +24,10 @@ export const NARROW_COLUMN = 100;
 export const RAIL_MIN = 96;
 /** 縦の盤の縦線の長さの下限（px）。札の帯を取ると下回るなら、横倒しの盤へ落とす */
 export const RAIL_V_MIN = 48;
+/** 縦の盤で、横線 1 段あたりの間隔の下限（px）。縦線の長さの下限は `RUNG_GAP_MIN × (段 + 1)`（上限 `RAIL_V_CAP`）。段が多いのに縦線が短いと横線が詰まる */
+export const RUNG_GAP_MIN = 12;
+/** 段の数から決める縦線の下限の上限（px）。段が多い盤で、横倒しへ落ちすぎない */
+export const RAIL_V_CAP = 120;
 /** 札の間の余白（px）。札の置き場（`.bd-head-item`・`.bd-foot-item`）が内側の余白 1.5px ずつで持ち、札そのものは置き場よりこれだけ小さい */
 export const CARD_GAP = 3;
 /** 押せる大きさ（px）。札そのもの（置き場から `CARD_GAP` を引いた大きさ）がこれ以上であること */
@@ -72,6 +76,8 @@ export interface LayoutInput {
   /** 名前・行き先のうち最長のものを縦書きにしたときの長さ（px・字の大きさ 100%。`verticalLength`）。縦の盤の細い列で、札を字に合わせて高くする */
   readonly headLength?: number;
   readonly footLength?: number;
+  /** 横線の段の数。縦線の長さの下限を段に合わせる（省くと `RAIL_V_MIN` だけ） */
+  readonly rows?: number;
 }
 
 /** 縦書きにしたときの長さ（px・字の大きさ 100%）。数字の連なりは縦中横で 1 字分 */
@@ -87,7 +93,7 @@ export function orientationFor(width: number, count: number, scale: number): Ori
   return width / Math.max(count, 1) >= COLUMN_MIN * scale ? 'v' : 'h';
 }
 
-export function layoutBoard({ width, height, count, scale, headLength = 0, footLength = 0 }: LayoutInput): BoardLayout {
+export function layoutBoard({ width, height, count, scale, headLength = 0, footLength = 0, rows = 0 }: LayoutInput): BoardLayout {
   const n = Math.max(count, 1);
   const orient = orientationFor(width, n, scale);
   if (orient === 'v') {
@@ -101,7 +107,9 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
     const head = wide ? Math.min(width * 0.42, 56 * scale) : Math.min(room, Math.max(112 * scale, (headLength + 46) * scale + 14));
     const foot = wide ? Math.min(width * 0.42, 76 * scale) : Math.min(room, Math.max(136 * scale, (footLength + 20) * scale + 14));
     // 札の帯を取って縦線が `RAIL_V_MIN` 取れないほど舞台が低いときは、縦線が逆さ・長さ 0 になるので、横倒しの盤へ落とす
-    if (height - head - foot - 20 >= RAIL_V_MIN) {
+    // 段が多いときは、横線の間隔が `RUNG_GAP_MIN` を割らない長さ（上限 `RAIL_V_CAP`）を下限にする
+    const railMin = Math.max(RAIL_V_MIN, Math.min(RAIL_V_CAP, RUNG_GAP_MIN * (rows + 1)));
+    if (height - head - foot - 20 >= railMin) {
       return {
         orient,
         width,

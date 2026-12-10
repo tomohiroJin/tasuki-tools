@@ -6,6 +6,7 @@ import { App } from '../src/App';
 import {
   COPY_BUTTON,
   COPY_DONE,
+  COPY_FAILED,
   CSV_BUTTON,
   CSV_DONE,
   RESULT_TABLE_LABEL,
@@ -452,6 +453,61 @@ describe('結果の持ち出し', () => {
       await Promise.resolve();
     });
     expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+  });
+
+  it('Given コピーに失敗して一覧へ切り替えた / When もう一度コピーして結果を待つ / Then 待つ間に前の「失敗」の知らせが出ず、成功したら「コピーしました」が出る', async () => {
+    stubReducedMotion(true);
+    let release: (() => void) | undefined;
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(async () => {
+        throw new Error('denied');
+      })
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_FAILED);
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_DONE);
+    release?.();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+  });
+
+  it('Given コピーに成功して一覧へ切り替えた / When もう一度コピーして失敗する / Then 待つ間に誤った「コピーしました」が出ない', async () => {
+    stubReducedMotion(true);
+    let fail: (() => void) | undefined;
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(async () => undefined)
+      .mockImplementationOnce(() => new Promise<void>((_, reject) => (fail = () => reject(new Error('denied')))));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_DONE);
+    fail?.();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
   });
 
   it('Given 演出の後 / When 持ち帰りに入れる / Then result の枠に、見出しが第 N 回の Markdown を送る', () => {

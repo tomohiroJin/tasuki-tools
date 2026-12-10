@@ -62,7 +62,7 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
   const disabled = !ready || rows.length === 0;
 
   const statusText = !ready ? '' : last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
-  // 押した回数も依存に入れる（同じ文が続くとき、間に知らせが消えていても、押すたびに知らせ直す）
+  // 押した回数も依存に入れる（同じ文が続くとき、間に知らせが消えていても、押すたびに知らせ直す。コピーは終わった時に数える）
   const [presses, setPresses] = useState(0);
   useEffect(() => {
     if (statusText !== '') onStatus(statusText);
@@ -76,9 +76,11 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
         className="ui-button ui-button--secondary"
         disabled={disabled}
         onClick={() => {
-          setLast('copy');
-          setPresses((n) => n + 1);
-          void copy();
+          // 結果が出る前に切り替えない（`state` は前の回の字のままなので、待つ間に前の回の知らせが読み上げられる）。終わった時に切り替えて数える
+          void copy().then(() => {
+            setLast('copy');
+            setPresses((n) => n + 1);
+          });
         }}
       >
         {COPY_BUTTON}

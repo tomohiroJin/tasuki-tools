@@ -479,4 +479,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/ladder-geometry.test.ts"],
     note: RESERVED_4850_4949 + " " + "#764 の 8 回目の直し。盤の高さが約 270px を下回ると railTo < railFrom になる。",
   },
+  {
+    id: 4892,
+    label: "コピーを押した時に知らせの元（最後に押した方・回数）を切り替える（結果が出る前に前の回の知らせが読み上げられる）",
+    patch: "m4892-amida-web-copy-status-eager.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_4850_4949 + " " + "#764 の 9 回目の直し。コピーは終わった時に切り替える。",
+  },
+  {
+    id: 4893,
+    label: "縦の盤の縦線の下限を段の数に合わせない（段が多いのに横線が詰まる）",
+    patch: "m4893-amida-web-rung-gap-ignored.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/ladder-geometry.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764 の 9 回目の直し。8 段で縦線 48px だと横線が 6px 間隔に詰まる。",
+  },
 ];

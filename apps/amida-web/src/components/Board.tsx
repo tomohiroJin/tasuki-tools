@@ -2,6 +2,7 @@
  * あみだの盤（#764）。縦線・横線を SVG で描き、上の名前・下の行き先を象牙の札（ボタン）で重ねる。
  *
  * - **盤は舞台いっぱいに置き、横には送らない。** 列が取れる幅では縦の盤、取れなければ横倒し（`ladder/geometry.ts` の `layoutBoard`）。
+ *   高さが足りない時（札の帯を取ると縦線が下限を割る時）も横倒しへ落ちる
  *   舞台の大きさは `ResizeObserver` で測る
  * - 3 つの見せ方（`mode`）: 選ぶ（縦線と横線は全員に見える・下の行き先は伏せた札）・たどる（全員の道を同時に描く・自分の道を太く）・
  *   結果（名前か行き先を押すと、その人の道を太い線・暗い縁・始まりの ●・終わりの ◆ で示す。色だけに頼らない）
@@ -132,9 +133,9 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   const headLength = Math.max(0, ...round.lines.map((line) => verticalLength(nameOf(line.owner))));
   const footLength = showFeet ? Math.max(1, ...bottoms.map((text) => verticalLength(text ?? NO_DUTY_LABEL))) : verticalLength(HIDDEN_DESTINATION);
   const layout: BoardLayout = useMemo(
-    () => layoutBoard({ width, height, count, scale: measuredWidth > 0 ? fontScale() : 1, headLength, footLength }),
+    () => layoutBoard({ width, height, count, scale: measuredWidth > 0 ? fontScale() : 1, headLength, footLength, rows }),
     // 字の大きさの設定が変わると舞台の高さ（rem）も変わり、測り直される
-    [width, height, count, measuredWidth, headLength, footLength],
+    [width, height, count, measuredWidth, headLength, footLength, rows],
   );
   const traces = useMemo(
     () => Array.from({ length: count }, (_, line) => traceLine(round.ladder.rungs, rows, count, line)),
