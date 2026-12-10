@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -226,7 +226,7 @@
+ /* 送る中ほどの続きの印（下端の薄い消え。末尾まで送ると消える）。フォーカスの輪は中ほどの内側に描き（切られない）、消えの中でも輪の帯
+    （下端の 8px ほど）は消さない */
+ .dice-rail-panel[data-log-scroll='mid'][data-more-below='true'] {
+-  mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent);
++  mask-image: none;
+ }
+ .dice-rail-panel[data-log-scroll='mid']:focus-visible {
+   outline-offset: calc(var(--space-1) * -1);
