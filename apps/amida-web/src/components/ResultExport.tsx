@@ -8,7 +8,7 @@
  *   （枠の高さを動かさないよう、欄は画面の下端に浮かせる）
  * - 帯の中に置く（`ui-actions--dock` の子として並ぶ）
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toCsv, toMarkdown, type ResultRow } from '@tasuki/amida-core';
 import { useCopyText } from '@tasuki/invite-ui';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
@@ -64,6 +64,8 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
   const statusText = !ready ? '' : last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
   // 押した回数も依存に入れる（同じ文が続くとき、間に知らせが消えていても、押すたびに知らせ直す）
   const [presses, setPresses] = useState(0);
+  /** コピーを押した回の通し番号（最後に押した回だけが知らせを切り替える） */
+  const copyPress = useRef(0);
   useEffect(() => {
     if (statusText !== '') onStatus(statusText);
   }, [statusText, presses, onStatus]);
@@ -76,8 +78,11 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
         className="ui-button ui-button--secondary"
         disabled={disabled}
         onClick={() => {
-          // 結果が出る前に切り替えない（`state` は前の回の字のままなので、待つ間に前の回の知らせが読み上げられる）。終わった時に切り替えて数える
+          // 結果が出る前に切り替えない（`state` は前の回の字のままなので、待つ間に前の回の知らせが読み上げられる）。終わった時に切り替えて数える。
+          // 続けて押すと `copy` は追い越された回で何もせず戻る（`.then` は走る）ので、最後に押した回だけが切り替える
+          const mine = ++copyPress.current;
           void copy().then(() => {
+            if (mine !== copyPress.current) return;
             setLast('copy');
             setPresses((n) => n + 1);
           });
@@ -90,6 +95,7 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
         className="ui-button ui-button--secondary"
         disabled={disabled}
         onClick={() => {
+          copyPress.current += 1; // 保留中のコピーが、後から終わって知らせを奪わない（最後に押した方の結果）
           setLast('csv');
           setPresses((n) => n + 1);
           downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), withBom(toCsv(rows)));

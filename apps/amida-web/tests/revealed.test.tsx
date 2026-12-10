@@ -51,6 +51,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** 待っている約束（コピーの結果）を流して、描き直しまで進める */
+async function settle(): Promise<void> {
+  await act(async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+  });
+}
+
 function stubReducedMotion(reduced: boolean): void {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: reduced && query === '(prefers-reduced-motion: reduce)',
@@ -508,6 +515,76 @@ describe('結果の持ち出し', () => {
       await Promise.resolve();
     });
     expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
+  });
+
+  it('Given コピーに失敗して一覧へ切り替えた / When 2 回続けて押し、1 回目だけ先に終わる / Then 待つ間に前の「失敗」の知らせが出直さず、最後の回が終わると「コピーしました」が出る', async () => {
+    stubReducedMotion(true);
+    let releaseFirst: (() => void) | undefined;
+    let releaseSecond: (() => void) | undefined;
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(async () => {
+        throw new Error('denied');
+      })
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (releaseFirst = resolve)))
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (releaseSecond = resolve)));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    releaseFirst?.();
+    await settle();
+    // 後から押した回が終わっていない間は、追い越された回の結果でも前の回の文でも知らせない
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_FAILED);
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_DONE);
+    releaseSecond?.();
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+  });
+
+  it('Given コピーに成功して一覧へ切り替えた / When 2 回続けて押し、1 回目だけ先に終わり、最後の回は失敗する / Then 待つ間に誤った「コピーしました」が出ず、最後は失敗の知らせが出る', async () => {
+    stubReducedMotion(true);
+    let releaseFirst: (() => void) | undefined;
+    let failSecond: (() => void) | undefined;
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(async () => undefined)
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (releaseFirst = resolve)))
+      .mockImplementationOnce(() => new Promise<void>((_, reject) => (failSecond = () => reject(new Error('denied')))));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    releaseFirst?.();
+    await settle();
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_DONE);
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_FAILED);
+    failSecond?.();
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
+  });
+
+  it('Given コピーの結果を待っている / When CSV を押してからコピーが終わる / Then 知らせは最後に押した CSV のまま（コピーが奪わない）', async () => {
+    stubReducedMotion(true);
+    let release: (() => void) | undefined;
+    const writeText = vi.fn().mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: CSV_BUTTON }));
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+    release?.();
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_DONE);
   });
 
   it('Given 演出の後 / When 持ち帰りに入れる / Then result の枠に、見出しが第 N 回の Markdown を送る', () => {
