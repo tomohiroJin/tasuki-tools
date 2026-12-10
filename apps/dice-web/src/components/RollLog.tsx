@@ -16,7 +16,7 @@
  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
  *   動きを減らす設定では止まる前から行が出るので、行が出ていることを条件にしない
  */
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cutInKindOf } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
@@ -38,6 +38,7 @@ import { isHiddenRoll, isSettled, shownRollsOf } from '../dice-view';
 import { anchorOf, restoreScrollTop } from '../result/log-scroll';
 import type { LogAnchor, LogRowBox } from '../result/log-scroll';
 import { exportRowsOf } from '../result/export-rows';
+import { midScrollNeeded, moreBelowOf } from '../result/mid-scroll';
 import { LogExport } from './result/LogExport';
 import { RevealControl } from './result/RevealControl';
 import { RollStats } from './result/RollStats';
@@ -158,8 +159,43 @@ function measureRows(region: HTMLElement): LogRowBox[] {
  * （#769 レビュー 2 回目 4）。DOM を直接書くのは、スクロールのたびに描き直さないため
  */
 function markMoreBelow(region: HTMLElement): void {
-  const more = region.scrollTop + region.clientHeight < region.scrollHeight - 1;
-  region.dataset.moreBelow = more ? 'true' : 'false';
+  region.dataset.moreBelow = moreBelowOf(region) ? 'true' : 'false';
+}
+
+/** 広い幅の中ほどでの一覧の下限（rem。`result.css` の `.dice-rail-panel .dice-log-scroll` の `min-block-size` と同じ） */
+const LIST_FLOOR_REM = 7.5;
+
+/** 広い幅の中ほど（タブのパネル）。ログがここに置かれているとき、送る場所の判断をこの箱に書く */
+const PANEL_SELECTOR = '.dice-rail-panel';
+
+/**
+ * 広い幅のログのタブで、送る場所を 1 つにする（#769 レビュー 5 回目 1・3・4）。中ほどが「一覧の下限＋間＋書き出し」を入れられる高さなら、
+ * 一覧が自分で送る（何も書かない）。入れられない高さ（文字 200% の低い画面）では、中ほどに `data-log-scroll="mid"` を書き、
+ * 一覧は送らず・下限も持たず（CSS）、中ほどが全体を送る。送る中ほどは、溢れているときだけキーボードで入れる（`tabindex="0"`）。
+ * 続きの印（`data-more-below`）は中ほどに付ける。判断は中ほどの高さだけで決まる（中ほどは中身の高さの影響を受けない）ので、行き来しない。
+ * DOM を直接書くのは、`markMoreBelow` と同じ理由（スクロールのたびに描き直さない）。React が持たない属性だけを書く
+ */
+function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement): boolean {
+  const exportBox = log.querySelector<HTMLElement>('.dice-log-export');
+  const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const gap = Number.parseFloat(getComputedStyle(log).rowGap) || 0;
+  const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBox?.offsetHeight ?? 0 });
+  if (mid) panel.dataset.logScroll = 'mid';
+  else delete panel.dataset.logScroll;
+  // 形が変わったので、一覧の続きの印を取り直す（送らない一覧は常に false）
+  markMoreBelow(region);
+  syncPanelScroll(panel, mid);
+  return mid;
+}
+
+/** 中ほどが送る形のときの、キーボードの停止点と続きの印（中ほどの溢れと位置で決まる） */
+function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
+  const overflowing = mid && panel.scrollHeight - panel.clientHeight > 1;
+  if (overflowing) panel.tabIndex = 0;
+  else panel.removeAttribute('tabindex');
+  if (overflowing && moreBelowOf(panel)) panel.dataset.moreBelow = 'true';
+  else if (mid) panel.dataset.moreBelow = 'false';
+  else delete panel.dataset.moreBelow;
 }
 
 export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, labelledBy }: RollLogProps) {
@@ -167,8 +203,20 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
   const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
   const regionRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLElement>(null);
   /** 前の描画の終わり（またはスクロール）で覚えた、見えている先頭の行 */
   const anchorRef = useRef<LogAnchor | null>(null);
+  /** 広い幅の中ほどが送る形か（一覧は送らず、キーの停止点にしない） */
+  const [mid, setMid] = useState(false);
+
+  /** 置かれた中ほど（タブのパネル）を見て、送る場所を決め直す。中ほどが無い（シート・積む幅）ときは何もしない */
+  const syncMid = (): void => {
+    const region = regionRef.current;
+    const log = logRef.current;
+    const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
+    if (region === null || log === null || panel === null) return;
+    setMid(syncMidScroll(region, log, panel));
+  };
 
   // 描画のたびに、行が足された・高さが変わった後の位置を錨で戻し、次のための錨を取り直す。
   // Safari はスクロールの錨を持たないので自分で持つ（ブラウザの錨は CSS の `overflow-anchor: none` で切って 1 つにする）
@@ -180,19 +228,46 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     if (Math.abs(region.scrollTop - next) >= 1) region.scrollTop = next;
     anchorRef.current = anchorOf(rows, region.scrollTop);
     markMoreBelow(region);
+    syncMid();
   });
 
   // 領域の大きさが変わったとき（幅・高さ・字の大きさ）も、続きの有無を取り直す
   useEffect(() => {
     const region = regionRef.current;
     if (region === null || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => markMoreBelow(region));
+    const log = logRef.current;
+    const panel = region.closest<HTMLElement>(PANEL_SELECTOR);
+    const observer = new ResizeObserver(() => {
+      markMoreBelow(region);
+      syncMid();
+    });
     observer.observe(region);
+    // 中ほどの高さ・書き出しの高さ（知らせ・手で選ぶ欄で変わる）が変わったときも、送る場所を決め直す
+    if (log !== null) observer.observe(log);
+    const exportBox = log?.querySelector<HTMLElement>('.dice-log-export') ?? null;
+    if (exportBox !== null) observer.observe(exportBox);
+    if (panel !== null) observer.observe(panel);
     return () => observer.disconnect();
   }, []);
 
+  // 中ほどが送る形のときの続きの印は、中ほどのスクロールで取り直す。ログが外れたら（別のタブへ切り替えたら）中ほどに書いた印を消す
+  useEffect(() => {
+    const panel = regionRef.current?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
+    if (panel === null) return;
+    const onScroll = (): void => {
+      if (panel.dataset.logScroll === 'mid') syncPanelScroll(panel, true);
+    };
+    panel.addEventListener('scroll', onScroll);
+    return () => {
+      panel.removeEventListener('scroll', onScroll);
+      delete panel.dataset.logScroll;
+      delete panel.dataset.moreBelow;
+      panel.removeAttribute('tabindex');
+    };
+  }, []);
+
   return (
-    <section className="dice-log" aria-labelledby={labelledBy ?? LOG_HEADING_ID}>
+    <section ref={logRef} className="dice-log" aria-labelledby={labelledBy ?? LOG_HEADING_ID}>
       {labelledBy === undefined && (
         <h2 id={LOG_HEADING_ID} className="ui-visually-hidden">
           {LOG_HEADING}
@@ -203,7 +278,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
         className="dice-log-scroll"
         role="region"
         aria-label={LOG_SCROLL_LABEL}
-        tabIndex={0}
+        tabIndex={mid ? undefined : 0}
         onScroll={(event) => {
           anchorRef.current = anchorOf(measureRows(event.currentTarget), event.currentTarget.scrollTop);
           markMoreBelow(event.currentTarget);

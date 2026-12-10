@@ -212,3 +212,45 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(foundBody(rulesOf(inputCode, '.dice-panel-body'), '.dice-panel-body')).toMatch(/padding-block-end:\s*var\(--space-5\);/);
   });
 });
+
+/**
+ * @requirements #769 レビュー 5 回目 1・3・4（中ほどが「一覧の下限＋間＋書き出し」を入れられない高さでは、送る場所を中ほどの 1 つにする。
+ * 一覧は送らず・下限も持たない。続きの印は中ほどに付け、フォーカスの輪は中ほどの内側に描いて、消えの中でも輪の帯を残す）
+ */
+describe('広い幅のログのタブで、中ほどが送る形（data-log-scroll="mid"）', () => {
+  const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const MID = ".dice-rail-panel[data-log-scroll='mid']";
+
+  it('Given 中ほどが送る形 / When 規則を読む / Then 一覧は自分で送らず（overflow: visible）、下限（min-block-size）も持たず、中身の高さで伸びる（flex: none）。ログも中身の高さ', () => {
+    const list = foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`);
+    expect(list).toMatch(/overflow:\s*visible;/);
+    expect(list).toMatch(/min-block-size:\s*0;/);
+    expect(list).toMatch(/flex:\s*none;/);
+    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log`), `${MID} .dice-log`)).toMatch(/flex:\s*none;/);
+  });
+
+  it('Given 中ほどが送る形 / When 規則を読む / Then 中ほどを絶対配置の基準にし（書き出しの隠した知らせが外へ出てページを伸ばさない）、押した後の送りは下端の消えのぶん余白を残す', () => {
+    const panel = foundBody(rulesOf(resultCode, MID), MID);
+    expect(panel).toMatch(/position:\s*relative;/);
+    expect(panel).toMatch(/scroll-padding-block-end:\s*3rem;/);
+  });
+
+  it('Given 続きがある送る中ほど / When 規則を読む / Then 下端が薄く消える（mask-image）', () => {
+    const body = foundBody(rulesOf(resultCode, `${MID}[data-more-below='true']`), `${MID}[data-more-below='true']`);
+    expect(body).toMatch(/mask-image:\s*linear-gradient\(to bottom,/);
+  });
+
+  it('Given 送る中ほどにフォーカス / When 規則を読む / Then 輪は中ほどの内側に描く（負のオフセット）。続きの印があっても、輪の帯（2 枚目のマスク）は消さない', () => {
+    expect(foundBody(rulesOf(resultCode, `${MID}:focus-visible`), `${MID}:focus-visible`)).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
+    const carve = foundBody(rulesOf(resultCode, `${MID}[data-more-below='true']:focus-visible`), `${MID}[data-more-below='true']:focus-visible`);
+    expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
+    expect(carve).toMatch(/mask-size:\s*100% 100%,\s*100% calc\(var\(--space-1\) \* 2 \+ 0\.25rem\);/);
+  });
+
+  it('Given 一覧が自分で送る形（文字 100% など）の一覧にフォーカス / When 規則を読む / Then 輪は内側に描き、続きの印があっても輪の帯は残す', () => {
+    const list = '.dice-rail-panel .dice-log-scroll';
+    expect(foundBody(rulesOf(resultCode, `${list}:focus-visible`), `${list}:focus-visible`)).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
+    const carve = foundBody(rulesOf(resultCode, `${list}[data-more-below='true']:focus-visible`), `${list}[data-more-below='true']:focus-visible`);
+    expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
+  });
+});
