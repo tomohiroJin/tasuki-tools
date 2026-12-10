@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -102,7 +102,7 @@
+   grid-area: time;
+   display: grid;
+   align-content: center;
+-  justify-items: center; /* 数字は窓の横の真ん中（レビュー 7: 窓 320×200 で数字が左に寄り、右上が空いた） */
++  justify-items: start; /* 数字は窓の横の真ん中（レビュー 7: 窓 320×200 で数字が左に寄り、右上が空いた） */
+   gap: var(--space-1);
+   min-height: 0;
+ }
+[1 files changed, +1 -1 lines]
