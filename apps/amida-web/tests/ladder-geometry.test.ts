@@ -124,6 +124,20 @@ describe('盤の向きは 1 回のくじの中で段によらず同じ（10 回�
     }
   });
 
+  it('Given 舞台の高さを 1px ずつ変える（縦線の下限の境目を必ず通る）/ When 行き先の字が伏せた札・7 字・40 字 / Then どの高さでも向きが同じ', () => {
+    for (const count of [8, 12, 16]) {
+      for (const rows of [3, 8, 30]) {
+        for (let height = 200; height <= 700; height += 1) {
+          const input = { width: 1146, height, count, scale: 1, headLength: 93, rows };
+          const picking = layoutBoard({ ...input, footLength: verticalLength('？') });
+          for (const footLength of [verticalLength('朝会の進行 12'), 40 * 15.5]) {
+            expect(layoutBoard({ ...input, footLength }).orient, `h=${height} n=${count} rows=${rows} foot=${footLength}`).toBe(picking.orient);
+          }
+        }
+      }
+    }
+  });
+
   it('Given 普段のノートの大きさ（1024x768・1280x800・1366x768）/ When 列が 47px 取れる 10〜24 列・段が 30〜118 / Then 縦の盤（横倒しにして縦に送らせない）', () => {
     const notebooks = STAGES.filter((stage) => ['1366x768', '1280x800', '1024x768'].includes(stage.name));
     for (const stage of notebooks) {
