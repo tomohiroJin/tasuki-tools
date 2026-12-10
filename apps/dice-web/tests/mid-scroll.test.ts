@@ -1,0 +1,45 @@
+/**
+ * @requirements #769 レビュー 5 回目 1・4（広い幅のログのタブで、送る場所を中ほどの 1 つにする判断と、続きの有無）
+ */
+import { describe, expect, it } from 'vitest';
+import { midScrollNeeded, moreBelowOf } from '../src/result/mid-scroll';
+
+describe('midScrollNeeded（中ほどが送るか）', () => {
+  // 一覧の下限 120 + 間 11 + 書き出し 98 = 229
+  const base = { listFloor: 120, gap: 11, exportHeight: 98 };
+
+  it('Given 中ほどが「一覧の下限＋間＋書き出し」より低い / When 判断する / Then 中ほどが送る', () => {
+    expect(midScrollNeeded({ ...base, panelHeight: 197 })).toBe(true);
+    expect(midScrollNeeded({ ...base, panelHeight: 228 })).toBe(true);
+  });
+
+  it('Given 中ほどが「一覧の下限＋間＋書き出し」以上 / When 判断する / Then 一覧が自分で送る（中ほどは送らない）', () => {
+    expect(midScrollNeeded({ ...base, panelHeight: 229 })).toBe(false);
+    expect(midScrollNeeded({ ...base, panelHeight: 436 })).toBe(false);
+  });
+
+  it('Given 端数の差（0.5px 以内） / When 判断する / Then 送らない側（100% の配置を動かさない）', () => {
+    expect(midScrollNeeded({ ...base, panelHeight: 228.6 })).toBe(false);
+  });
+
+  it('Given 書き出しが高くなった（知らせ） / When 判断する / Then 下限が上がり、送る側へ傾く', () => {
+    expect(midScrollNeeded({ ...base, panelHeight: 240 })).toBe(false);
+    expect(midScrollNeeded({ ...base, panelHeight: 240, exportHeight: 150 })).toBe(true);
+  });
+});
+
+describe('moreBelowOf（続きが下にあるか）', () => {
+  it('Given 下に隠れた行がある / When 見る / Then true', () => {
+    expect(moreBelowOf({ scrollTop: 0, clientHeight: 200, scrollHeight: 500 })).toBe(true);
+    expect(moreBelowOf({ scrollTop: 100, clientHeight: 200, scrollHeight: 500 })).toBe(true);
+  });
+
+  it('Given 末尾まで送った・端数 1px 以内 / When 見る / Then false', () => {
+    expect(moreBelowOf({ scrollTop: 300, clientHeight: 200, scrollHeight: 500 })).toBe(false);
+    expect(moreBelowOf({ scrollTop: 299.5, clientHeight: 200, scrollHeight: 500 })).toBe(false);
+  });
+
+  it('Given 全部入っている / When 見る / Then false', () => {
+    expect(moreBelowOf({ scrollTop: 0, clientHeight: 500, scrollHeight: 500 })).toBe(false);
+  });
+});

@@ -163,3 +163,47 @@ describe('LogExport（ログの見出しの行）', () => {
     }
   });
 });
+
+/**
+ * @requirements #769 レビュー 5 回目 2（押した後の知らせは、送る領域の見える範囲に入るよう、知らせの位置まで送る）
+ */
+describe('LogExport の知らせは、押した後に見える位置まで送る', () => {
+  it('Given 止まった振り / When CSV で保存を押す / Then 知らせの位置が見える範囲に入る（block: nearest。動きは付けない）', async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    renderLog([settled()]);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await press(CSV_BUTTON);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('status'));
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+  });
+
+  it('Given 同じ CSV をもう一度押す（知らせの文は同じ） / When 押す / Then もう一度送る（見える範囲の外へ送っていても戻す）', async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    renderLog([settled()]);
+    await press(CSV_BUTTON);
+    await press(CSV_BUTTON);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('Given クリップボードが拒む / When Markdown でコピーを押す / Then 失敗の知らせの位置まで送る', async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    stubClipboard(() => Promise.reject(new Error('denied')));
+    renderLog([settled()]);
+    await press(COPY_BUTTON);
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole('status'));
+  });
+
+  it('Given scrollIntoView を持たない環境 / When 押す / Then 落ちない', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: undefined });
+    renderLog([settled()]);
+    await press(CSV_BUTTON);
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+  });
+});

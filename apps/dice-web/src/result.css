@@ -204,6 +204,49 @@
   flex: 1 1 0;
   min-block-size: 7.5rem;
 }
+/* 中ほどが「一覧の下限＋間＋書き出し」を入れられない高さ（文字 200% の低い画面）では、**送る場所を中ほどの 1 つにする**（`RollLog` が中ほどに
+   `data-log-scroll="mid"` を書く。#769 レビュー 5 回目 1）。一覧は自分で送らず、下限（7.5rem）も持たず、中身の高さで伸びる。ログも中身の高さで、
+   中ほどが全体を縦に送る（入れ子の送りで一覧の箱が中ほどの外へはみ出す・フォーカスの輪が切れる、を避ける）。盤・「振る」・中ほどの高さは動かない */
+.dice-rail-panel[data-log-scroll='mid'] {
+  /* 中身（書き出しの隠した知らせなど、絶対配置の箱）が中ほどの外へ出て、ページの高さを伸ばさないよう、中ほどを絶対配置の基準にする */
+  position: relative;
+  /* 押した後に知らせの位置まで送るとき（`LogExport`）、知らせの下に下端の消え（2.5rem）のぶんの余白を残す（知らせが消えの中で薄く見えない。
+     知らせが最後の中身なら、末尾までしか送れず、消えも出ない） */
+  scroll-padding-block-end: 3rem;
+}
+.dice-rail-panel[data-log-scroll='mid'] .dice-log {
+  flex: none;
+}
+.dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll {
+  flex: none;
+  min-block-size: 0;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+/* 送る中ほどの続きの印（下端の薄い消え。末尾まで送ると消える）。フォーカスの輪は中ほどの内側に描き（切られない）、消えの中でも輪の帯
+   （下端の 8px ほど）は消さない */
+.dice-rail-panel[data-log-scroll='mid'][data-more-below='true'] {
+  mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent);
+}
+.dice-rail-panel[data-log-scroll='mid']:focus-visible {
+  outline-offset: calc(var(--space-1) * -1);
+}
+.dice-rail-panel[data-log-scroll='mid'][data-more-below='true']:focus-visible {
+  mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent), linear-gradient(var(--coal), var(--coal));
+  mask-size: 100% 100%, 100% calc(var(--space-1) * 2 + 0.25rem);
+  mask-position: 0 0, 0 100%;
+  mask-repeat: no-repeat;
+}
+/* 一覧が自分で送る形（文字 100% など）のフォーカスの輪も内側に描く（中ほどの縁で切られない）。消えの中でも輪の帯は残す */
+.dice-rail-panel .dice-log-scroll:focus-visible {
+  outline-offset: calc(var(--space-1) * -1);
+}
+.dice-rail-panel .dice-log-scroll[data-more-below='true']:focus-visible {
+  mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent), linear-gradient(var(--coal), var(--coal));
+  mask-size: 100% 100%, 100% calc(var(--space-1) * 2 + 0.25rem);
+  mask-position: 0 0, 0 100%;
+  mask-repeat: no-repeat;
+}
 .dice-entries {
   display: grid;
   margin: 0;
