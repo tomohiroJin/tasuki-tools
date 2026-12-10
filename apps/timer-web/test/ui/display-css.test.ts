@@ -201,16 +201,17 @@ describe("映す画面の CSS", () => {
   it("Given 型つきの算術が使えない環境 / When 規則を読む / Then 器が 26rem 以上の高さなら 3 行までを使う（1 行に縮めて 12.75px にしない）。低い器は 1 行のまま", () => {
     // 実画面（#768 のレビュー 7）: 1920×1080 の 40 字の名前が 1 行で 12.75px（使える環境は 46px）。`--f1`〜`--f3` は長さ ÷ 数だけで書ける（型つきの算術は要らない）
     const css = read(CSS_PATH);
-    const m = /@container timer-stage \(min-height:\s*26rem\)\s*\{([^@]*?)\n\}/.exec(css);
-    expect(m, "使えない環境の 3 行の規則が無い").not.toBeNull();
-    const block = m![1]!;
-    expect(foundBody(rulesOf(block, ".timer-display-person-name"), "3 行の名前")).toMatch(/--fs:\s*max\(0\.75rem,\s*min\(var\(--base\),\s*calc\(var\(--cw\)\s*\/\s*var\(--lw\)\),\s*max\(var\(--f1\),\s*var\(--f2\),\s*var\(--f3\)\)\)\);/);
-    const text = foundBody(rulesOf(block, ".timer-display-person-name-text"), "3 行の行数");
+    const blocks = [...css.matchAll(/@container timer-stage \(min-height:\s*26rem\)\s*\{([^@]*?)\n\}/g)].map((x) => x[1]!);
+    expect(blocks, "使えない環境の 3 行の規則が 2 つ（字の大きさ・行数）無い").toHaveLength(2);
+    expect(foundBody(rulesOf(blocks[0]!, ".timer-display-person-name"), "3 行の名前")).toMatch(/--fs:\s*max\(0\.75rem,\s*min\(var\(--base\),\s*calc\(var\(--cw\)\s*\/\s*var\(--lw\)\),\s*max\(var\(--f1\),\s*var\(--f2\),\s*var\(--f3\)\)\)\);/);
+    const text = foundBody(rulesOf(blocks[1]!, ".timer-display-person-name-text"), "3 行の行数");
     expect(text).toMatch(/-webkit-line-clamp:\s*3;/);
     expect(text).toMatch(/(?<![-\w])line-clamp:\s*3;/);
+    // 行数の規則は、基本の 1 行より後（同じ強さなので、後のものが勝つ）
+    expect(css.indexOf("@container timer-stage (min-height: 26rem)", css.indexOf("@container timer-stage (min-height: 26rem)") + 1)).toBeGreaterThan(css.indexOf("-webkit-line-clamp: 1;"));
     // 使える環境の規則（行数・字の大きさ）が、この規則より後にあって上書きする
     expect(css.indexOf("@container timer-stage (min-height: 26rem)")).toBeLessThan(css.indexOf("--fv:"));
-    expect(css.indexOf("@container timer-stage (min-height: 26rem)")).toBeLessThan(css.indexOf("-webkit-line-clamp: max(1,"));
+    expect(css.lastIndexOf("@container timer-stage (min-height: 26rem)")).toBeLessThan(css.indexOf("-webkit-line-clamp: max(1,"));
   });
 
   it("Given 縦長の映す画面 / When 規則を読む / Then 題字の行と器を 1 つのまとまりにし、余る高さはまとまりの上下へ等しく空ける（題字が画面の上端に残らない）", () => {
