@@ -62,9 +62,11 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
   const disabled = !ready || rows.length === 0;
 
   const statusText = !ready ? '' : last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
+  // 押した回数も依存に入れる（同じ文が続くとき、間に知らせが消えていても、押すたびに知らせ直す）
+  const [presses, setPresses] = useState(0);
   useEffect(() => {
     if (statusText !== '') onStatus(statusText);
-  }, [statusText, onStatus]);
+  }, [statusText, presses, onStatus]);
 
   return (
     <>
@@ -75,6 +77,7 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
         disabled={disabled}
         onClick={() => {
           setLast('copy');
+          setPresses((n) => n + 1);
           void copy();
         }}
       >
@@ -86,6 +89,7 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
         disabled={disabled}
         onClick={() => {
           setLast('csv');
+          setPresses((n) => n + 1);
           downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), withBom(toCsv(rows)));
           setCsvDone(true);
         }}

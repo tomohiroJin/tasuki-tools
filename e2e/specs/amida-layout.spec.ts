@@ -780,3 +780,47 @@ test('Given 結果（1280・10 列） / When 自分の札と他人の札の名�
     }).toPass({ timeout: 5000 });
   }
 });
+
+test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×360）と文字 125% で測る / Then 縦線は上から下へ描かれ（長さ 40px 以上）、名前・行き先の札は縦線に重ならない', async ({ page, openPeer }) => {
+  test.setTimeout(180_000);
+  const url = await openAmidaTool(page, 'low-a');
+  const peer = await openPeer('low-b');
+  await joinAmidaTool(peer.page, url, 'low-b');
+  await fillDestinations(page, [{ name: '朝会の進行', count: 8 }]);
+  await startButton(page).click();
+  await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+  const cases = [
+    { width: 844, height: 390, zoom: 100 },
+    { width: 740, height: 360, zoom: 100 },
+    { width: 844, height: 390, zoom: 125 },
+    { width: 740, height: 360, zoom: 125 },
+  ] as const;
+  for (const { width, height, zoom } of cases) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
+    await expect(async () => {
+      const facts = await page.evaluate(() => {
+        const rails = [...document.querySelectorAll<SVGLineElement>('.bd-rail')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, y1: el.y1.baseVal.value, y2: el.y2.baseVal.value, x1: el.x1.baseVal.value, x2: el.x2.baseVal.value };
+        });
+        const cards = [...document.querySelectorAll<HTMLElement>('.bd-head, .bd-foot')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+        });
+        const vertical = document.querySelector('.bd')?.classList.contains('bd--v') ?? false;
+        return { rails, cards, vertical };
+      });
+      expect(facts.rails.length).toBeGreaterThan(0);
+      for (const rail of facts.rails) {
+        // 上から下（横倒しは左から右）へ描かれ、長さが 40px 以上
+        if (facts.vertical) expect(rail.y2 - rail.y1, `${width}×${height} ${zoom}%: 縦線が逆さ・短い`).toBeGreaterThanOrEqual(40);
+        else expect(rail.x2 - rail.x1, `${width}×${height} ${zoom}%: 線が逆さ・短い`).toBeGreaterThanOrEqual(40);
+        for (const card of facts.cards) {
+          const overlaps = rail.left < card.right - 0.5 && rail.right > card.left + 0.5 && rail.top < card.bottom - 0.5 && rail.bottom > card.top + 0.5;
+          expect(overlaps, `${width}×${height} ${zoom}%: 札が縦線に重なる`).toBe(false);
+        }
+      }
+    }).toPass({ timeout: 5000 });
+  }
+});

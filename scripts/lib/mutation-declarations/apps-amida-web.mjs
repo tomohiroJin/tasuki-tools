@@ -463,4 +463,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/spacing-css.test.ts"],
     note: RESERVED_4850_4949 + " " + "#764 の 6 回目の直し。幅 1920・文字 100% の選んだ自分の札で「自分」の札が名前の字に触れる。",
   },
+  {
+    id: 4890,
+    label: "結果の持ち出しの知らせを、押した回数に依らず文が変わった時だけ出す（2 回目のコピー・CSV で知らせが出ない）",
+    patch: "m4890-amida-web-export-status-once.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_4850_4949 + " " + "#764 の 8 回目の直し。間に入れ替えを挟んで知らせが空になると、同じ文が届かない。",
+  },
+  {
+    id: 4891,
+    label: "低い舞台でも縦の盤のままにする（札の帯で縦線が逆さ・長さ 0 になる）",
+    patch: "m4891-amida-web-low-stage-keeps-vertical.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/ladder-geometry.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764 の 8 回目の直し。盤の高さが約 270px を下回ると railTo < railFrom になる。",
+  },
 ];

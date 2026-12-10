@@ -22,6 +22,8 @@ export const ROW_MAX = 88;
 export const NARROW_COLUMN = 100;
 /** 横倒しの線の帯（名前の札と行き先の札の間）の最小の幅（px）。下回るなら行き先の札を畳む */
 export const RAIL_MIN = 96;
+/** 縦の盤の縦線の長さの下限（px）。札の帯を取ると下回るなら、横倒しの盤へ落とす */
+export const RAIL_V_MIN = 48;
 /** 札の間の余白（px）。札の置き場（`.bd-head-item`・`.bd-foot-item`）が内側の余白 1.5px ずつで持ち、札そのものは置き場よりこれだけ小さい */
 export const CARD_GAP = 3;
 /** 押せる大きさ（px）。札そのもの（置き場から `CARD_GAP` を引いた大きさ）がこれ以上であること */
@@ -98,20 +100,23 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
     const room = Math.max(112 * scale, height * 0.4);
     const head = wide ? Math.min(width * 0.42, 56 * scale) : Math.min(room, Math.max(112 * scale, (headLength + 46) * scale + 14));
     const foot = wide ? Math.min(width * 0.42, 76 * scale) : Math.min(room, Math.max(136 * scale, (footLength + 20) * scale + 14));
-    return {
-      orient,
-      width,
-      height,
-      colSize,
-      head,
-      foot,
-      railFrom: head + 10,
-      railTo: height - foot - 10,
-      colPos: (column) => offset + (column + 0.5) * colSize,
-      narrow,
-      footFolded: false,
-      tight: false,
-    };
+    // 札の帯を取って縦線が `RAIL_V_MIN` 取れないほど舞台が低いときは、縦線が逆さ・長さ 0 になるので、横倒しの盤へ落とす
+    if (height - head - foot - 20 >= RAIL_V_MIN) {
+      return {
+        orient,
+        width,
+        height,
+        colSize,
+        head,
+        foot,
+        railFrom: head + 10,
+        railTo: height - foot - 10,
+        colPos: (column) => offset + (column + 0.5) * colSize,
+        narrow,
+        footFolded: false,
+        tight: false,
+      };
+    }
   }
   const colSize = Math.min(ROW_MAX * scale, Math.max(ROW_MIN * scale, height / n));
   const total = Math.max(height, n * colSize);
@@ -129,7 +134,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
   const tight = head < headFull;
   const offset = (total - n * colSize) / 2;
   return {
-    orient,
+    orient: 'h',
     width,
     height: total,
     colSize,

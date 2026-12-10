@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRungs, drawPermutation, trace, type RandomSource } from '@tasuki/amida-core';
-import { CARD_GAP, COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, GLYPH, RAIL_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
+import { CARD_GAP, COLUMN_MAX, COLUMN_MIN, FOLDED_FOOT, GLYPH, RAIL_MIN, RAIL_V_MIN, ROW_MIN, layoutBoard, orientationFor, rungLevel, scrollTarget, toPoint, traceLine, verticalLength } from '../src/ladder/geometry';
 
 /** 決まった並びを返す乱数（amida-core の RandomSource の形） */
 function seeded(seed: number): RandomSource {
@@ -69,6 +69,30 @@ describe('盤のたどる線', () => {
         }
       }
     }
+  });
+});
+
+describe('低い舞台での盤（8 回目の直し）', () => {
+  it('Given 低い舞台（高さ 160〜360）× 列 8〜30・字 100%/125%/200% / When 盤を決める / Then 縦の盤なら縦線が上から下へ 48px 以上・札が縦線に重ならない（収まらなければ横倒し）', () => {
+    for (const height of [160, 200, 240, 270, 300, 360]) {
+      for (const count of [8, 10, 20, 30]) {
+        for (const scale of [1, 1.25, 2]) {
+          for (const width of [358, 700, 1200]) {
+            const board = layoutBoard({ width, height, count, scale, headLength: 60, footLength: 60 });
+            if (board.orient === 'v') {
+              expect(board.railTo - board.railFrom, `${width}x${height} n=${count} s=${scale}`).toBeGreaterThanOrEqual(RAIL_V_MIN);
+              expect(board.head + 10).toBeLessThanOrEqual(board.railFrom);
+              expect(board.railTo + board.foot + 10).toBeLessThanOrEqual(board.height);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('Given 舞台の高さが足りない縦の盤 / When 盤を決める / Then 横倒しへ落とす', () => {
+    expect(layoutBoard({ width: 1200, height: 200, count: 30, scale: 1, headLength: 60, footLength: 60 }).orient).toBe('h');
+    expect(layoutBoard({ width: 1200, height: 600, count: 8, scale: 1 }).orient).toBe('v');
   });
 });
 

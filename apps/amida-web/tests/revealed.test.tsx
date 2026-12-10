@@ -5,7 +5,9 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
 import {
   COPY_BUTTON,
+  COPY_DONE,
   CSV_BUTTON,
+  CSV_DONE,
   RESULT_TABLE_LABEL,
   SWAP_CLEARED,
   TRACING_TEXT,
@@ -421,6 +423,35 @@ describe('結果の持ち出し', () => {
     expect(name).toMatch(/^amida-\d{8}-\d{4}\.csv$/);
     expect(text.charCodeAt(0)).toBe(0xfeff);
     expect(text).toContain('"朝会","ゆう",""');
+  });
+
+  it('Given CSV で保存して、一覧へ切り替えて知らせが空になった / When もう一度 CSV で保存 / Then 同じ文の知らせがもう一度出る', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: CSV_BUTTON }));
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    expect(screen.getByRole('status')).not.toHaveTextContent(CSV_DONE);
+    fireEvent.click(screen.getByRole('button', { name: CSV_BUTTON }));
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+  });
+
+  it('Given コピーして、一覧へ切り替えて知らせが空になった / When もう一度コピー / Then 同じ文の知らせがもう一度出る', async () => {
+    stubReducedMotion(true);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn(async () => undefined) } });
+    renderRoom(revealedRound());
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+    fireEvent.click(screen.getByRole('tab', { name: VIEW_LIST }));
+    expect(screen.getByRole('status')).not.toHaveTextContent(COPY_DONE);
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
   });
 
   it('Given 演出の後 / When 持ち帰りに入れる / Then result の枠に、見出しが第 N 回の Markdown を送る', () => {
