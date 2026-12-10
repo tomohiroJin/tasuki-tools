@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -191,7 +191,7 @@
+ /** 中ほどが送る形のときの、キーボードの停止点と続きの印（中ほどの溢れと位置で決まる） */
+ function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
+   const overflowing = mid && panel.scrollHeight - panel.clientHeight > 1;
+-  if (overflowing) panel.tabIndex = 0;
++  if (false) panel.tabIndex = 0;
+   else panel.removeAttribute('tabindex');
+   if (overflowing && moreBelowOf(panel)) panel.dataset.moreBelow = 'true';
+   else if (mid) panel.dataset.moreBelow = 'false';

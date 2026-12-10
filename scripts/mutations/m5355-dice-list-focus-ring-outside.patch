@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -239,7 +239,7 @@
+ }
+ /* 一覧が自分で送る形（文字 100% など）のフォーカスの輪も内側に描く（中ほどの縁で切られない）。消えの中でも輪の帯は残す */
+ .dice-rail-panel .dice-log-scroll:focus-visible {
+-  outline-offset: calc(var(--space-1) * -1);
++  outline-offset: 3px;
+ }
+ .dice-rail-panel .dice-log-scroll[data-more-below='true']:focus-visible {
+   mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent), linear-gradient(var(--coal), var(--coal));
