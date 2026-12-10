@@ -1,0 +1,10 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -609,7 +609,6 @@
+   position: relative;
+   /* 区画の段（`columns`）の境目で 2 つに切れない。1000〜1023px で、在席のチップ（絶対配置）が左の段の下端に 4px 残るほど切れて、
+      残りが右の段の上端へ回った（#766 の 4 回目のレビュー）。札（`.tool-card`）も同じ */
+-  break-inside: avoid;
+   display: flex;
+   align-items: center;
+   gap: var(--space-3);

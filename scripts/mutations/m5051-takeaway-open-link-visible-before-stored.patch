@@ -1,11 +1,11 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -254,7 +254,7 @@
+@@ -266,7 +266,7 @@
    const detail = settled ? '' : detailText(status);
    /** 入れた後の行き先のリンクを出す（口がルームのコードを持つときだけ）。 */
    const roomCode = port.roomCode;
 -  const linkShown = status === 'stored' && roomCode !== undefined;
 +  const linkShown = roomCode !== undefined;
-   /**
-    * この部品で押した中身と、いまの中身が違う（入れた後に結果が変わった）。**この部品で押していなければ分からない**ので、違わないものとして扱う。
-    * ポーカーのように同じ枠の部品が 2 か所（記録の札の中と足）に描かれ、押していない側が前の中身のまま「入れました」の状態だけを映すとき、
+ 
+   return (
+     <div style={rootStyle}>

@@ -1,10 +1,10 @@
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -318,7 +318,6 @@
+@@ -328,7 +328,6 @@
                {/* 中身は 1 つの span に包む（リンクは inline-flex。子を直に並べると、読み上げの名前に空白が入って「持ち帰りを開く （新しいタブ）」になる） */}
                <span>
-                 {OPEN_LINK_PHRASES[0]}
+                 <Phrases parts={OPEN_LINK_PHRASES.slice(0, 3)} />
 -                <wbr />
-                 {OPEN_LINK_PHRASES[1]}
-                 <wbr />
-                 <span style={linkHintStyle}>{OPEN_LINK_PHRASES[2]}</span>
+                 <span style={linkHintStyle}>
+                   <Phrases parts={OPEN_LINK_PHRASES.slice(3)} />
+                 </span>

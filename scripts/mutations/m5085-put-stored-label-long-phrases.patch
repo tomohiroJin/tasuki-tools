@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -30,7 +30,7 @@
+ export const TAKEAWAY_PUT_LABEL_PHRASES: Readonly<Record<TakeawayPutStatus, readonly string[]>> = {
+   idle: ['持ち', '帰りに', '入れる'],
+   sending: ['入れて', 'います…'],
+-  stored: ['持ち', '帰りに', '入れ', 'ました'],
++  stored: ['持ち帰りに', '入れました'],
+   'too-large': ['コピーで', '持ち帰って'],
+   full: ['先に', '外して', 'ください'],
+   'too-soon': ['少し', '待って', 'ください'],
