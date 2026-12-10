@@ -105,6 +105,26 @@ describe('見積もりの記録の持ち帰り（画面）', () => {
     expect(screen.queryByRole('button', { ...PUT, hidden: true })).toBeNull();
   });
 
+  // 脇（スクロールする本体）の札の外に約 160px の帯を固定すると、お題の札で低くなった脇で本体が 0〜18px に潰れた（#766 の 6 回目）
+  it('Given スクロールする脇の記録 / When 持ち帰りに入れるの場所を見る / Then 本体（スクロールする箱）の末尾の中にある', () => {
+    const { port } = fakePort();
+    const { container } = render(<EstimateLog groups={[GROUP]} onSetPoints={vi.fn()} onRenameGroup={vi.fn()} disabled={false} scrollable takeaway={port} />);
+    const body = container.querySelector('.estimate-log-body');
+    const row = screen.getByRole('button', PUT).parentElement?.parentElement;
+    expect(row?.className).toBe('estimate-log-takeaway');
+    expect(row?.parentElement).toBe(body);
+    expect(body?.lastElementChild).toBe(row);
+  });
+
+  it('Given スクロールしない記録（シート） / When 持ち帰りに入れるの場所を見る / Then 札の直下の別の行で、本体の中ではない', () => {
+    const { port } = fakePort();
+    const { container } = render(<EstimateLog groups={[GROUP]} onSetPoints={vi.fn()} onRenameGroup={vi.fn()} disabled={false} takeaway={port} />);
+    const row = screen.getByRole('button', PUT).parentElement?.parentElement;
+    expect(row?.className).toBe('estimate-log-takeaway');
+    expect(row?.parentElement).toBe(container.querySelector('.estimate-log'));
+    expect(row?.closest('.estimate-log-body')).toBeNull();
+  });
+
   it('Given 口を渡さない / When 画面を見る / Then 持ち帰りに入れるは描かない', () => {
     render(<EstimateLog groups={[GROUP]} onSetPoints={vi.fn()} onRenameGroup={vi.fn()} disabled={false} />);
     expect(screen.queryByRole('button', PUT)).toBeNull();
