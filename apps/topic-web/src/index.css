@@ -69,6 +69,16 @@
   --put-band-ground: transparent;
 }
 
+/* 狭い幅（64rem 未満）では帯は札の外（下）の別の行に置く（札を中身の高さのままにする）。暗い卓の上なので、敷きと字の色は部品の既定に戻す */
+.topic-reader-takeaway--below {
+  --put-band-ground: var(--felt-sink);
+  margin-block-start: var(--space-3);
+}
+
+.topic-reader-takeaway--below .ui-note {
+  color: var(--ivory-dim);
+}
+
 .topic-reader-takeaway {
   display: flex;
   flex-wrap: wrap;

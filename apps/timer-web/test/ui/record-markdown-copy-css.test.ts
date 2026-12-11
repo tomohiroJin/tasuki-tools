@@ -12,7 +12,7 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CompletionRecord } from '@tasuki/timer-core';
 import { foundBody, readFromCwd as read, rulesMatching, rulesOf } from '@tasuki/test-css/css-rules';
-import { RecordMarkdownCopy } from '../../src/ui/components/RecordMarkdownCopy.js';
+import { Summary } from '../../src/ui/Summary.js';
 
 afterEach(cleanup);
 
@@ -26,14 +26,24 @@ const RECORD: CompletionRecord = {
 };
 
 describe('記録の Markdown コピーの置き場の、持ち帰りに入れるの帯', () => {
-  it('Given 口を渡した置き場 / When 帯を見る / Then 帯は置き場（格子）の直下の子で、横並び（flex）の根・字は左揃え。ボタンは帯の子', () => {
+  it('Given 口を渡したまとめ / When 帯を見る / Then 帯は置き場（コピーの格子）の中でなく、保存・コピー・新しいセッションの並びの外の別の行にあり、横並び（flex）の根・字は左揃え。ボタンは帯の子', () => {
     const { container } = render(
-      React.createElement(RecordMarkdownCopy, { record: RECORD, takeaway: { put: vi.fn(), statusOf: () => 'idle' as const } }),
+      React.createElement(Summary, {
+        endType: 'complete',
+        record: RECORD,
+        onNewSession: vi.fn(),
+        onSaveRecord: vi.fn(),
+        takeaway: { put: vi.fn(), statusOf: () => 'idle' as const },
+      }),
     );
     const place = container.querySelector<HTMLElement>('.record-markdown-copy')!;
     const button = [...container.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes('持ち帰りに入れる'))!;
     const band = button.parentElement!;
-    expect(band.parentElement).toBe(place);
+    expect(place.contains(band)).toBe(false);
+    const actions = container.querySelector<HTMLElement>('.summary-actions')!;
+    expect(actions.contains(band)).toBe(false);
+    expect(band.parentElement?.className).toBe('summary-takeaway');
+    expect(band.parentElement?.previousElementSibling).toBe(actions);
     expect(band.style.display).toBe('flex');
     expect(band.style.textAlign).toBe('start');
     // ボタンは字の幅のまま。横いっぱいに伸ばす指定（幅・伸びる・自分の寄せ）を自分で持たない

@@ -17,6 +17,7 @@ import {
 import { Markdown, useReaderDrawer } from '@tasuki/web-kit/reader';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { topicMarkdown } from '../topic-markdown';
+import { useWideReader } from '../hooks/use-wide-reader';
 import { isDraftBlank, readerTabForDraft, type ReaderTab } from '../topic-view';
 
 export interface Draft {
@@ -75,6 +76,10 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
   // 開閉と、閉じたときに「続きを読む」へフォーカスを戻す処理は共有のフック（`@tasuki/web-kit/reader`）
   const drawer = useReaderDrawer();
   const [active, setActive] = useState<ReaderTab>('current');
+  // 持ち帰りの帯（添え書きつきで約 160px）は、広い幅では札の中（タブの行）、狭い幅では札の下の別の行に置く。
+  // 狭い幅の札は中身の高さで収まる約束（3 行＋続きを読む・400px 未満）なので、帯を札の中に入れて高くしない（#766 の 6 回目）
+  const wide = useWideReader();
+  const showBand = takeaway !== undefined && topic !== null && active === 'current';
 
   const filled = !isDraftBlank(draft.title, draft.body);
   const [wasFilled, setWasFilled] = useState(filled);
@@ -104,6 +109,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
   const draftBlank = isDraftBlank(draftTitle, draftBody);
 
   return (
+    <>
     <section
       className="topic-current ui-reader"
       aria-labelledby={`${baseId}-heading`}
@@ -136,7 +142,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
           );
         })}
       </div>
-      {takeaway && topic !== null && active === 'current' && (
+      {showBand && wide && takeaway && topic && (
         <div className="topic-reader-takeaway">
           <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
         </div>
@@ -257,5 +263,11 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
         </dialog>
       )}
     </section>
+    {showBand && !wide && takeaway && topic && (
+      <div className="topic-reader-takeaway topic-reader-takeaway--below">
+        <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
+      </div>
+    )}
+    </>
   );
 }

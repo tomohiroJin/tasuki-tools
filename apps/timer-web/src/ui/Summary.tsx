@@ -9,10 +9,10 @@
 import React, { useState } from "react";
 import { Trophy, Sparkles, Check } from "lucide-react";
 import type { CompletionRecord } from "@tasuki/timer-core";
-import type { TakeawayPort } from "@tasuki/web-kit/room";
+import { TakeawayPutButton, type TakeawayPort } from "@tasuki/web-kit/room";
 import { Card } from "./primitives.js";
 import { RecordMarkdownCopy } from "./components/RecordMarkdownCopy.js";
-import { formatDuration } from "../records/record-markdown.js";
+import { formatDuration, formatRecordMarkdown } from "../records/record-markdown.js";
 import { extensionSummary } from "../records/record-extension.js";
 
 // 型の正本は records/end-type.ts（内側。層の向きのため #592）
@@ -148,13 +148,20 @@ export function Summary({ endType, record, onNewSession, onSaveRecord, takeaway 
             </span>
           </button>
         )}
-        {isComplete && record && <RecordMarkdownCopy record={record} takeaway={takeaway} />}
+        {isComplete && record && <RecordMarkdownCopy record={record} />}
         <button type="button" className="ui-button ui-button--lg" onClick={onNewSession}>
           <span className="summary-button-label">
             <Sparkles className="summary-new-icon" aria-hidden="true" /> 新しいセッション
           </span>
         </button>
       </div>
+      {/* 持ち帰りの帯（添え書きつき）は、保存・コピー・新しいセッションの並びの外の別の行に置く。並びの中に入れると、
+          コピーの枠が帯の幅で広がって行が折れ、「Markdown をコピー」が「記録を保存」より 56px 下がった（#766 の 6 回目） */}
+      {isComplete && record && takeaway && (
+        <div className="summary-takeaway">
+          <TakeawayPutButton port={takeaway} slot="session" markdown={formatRecordMarkdown(record)} />
+        </div>
+      )}
       {isComplete && record && (
         <p className="summary-hint">
           完了時に自動保存されています。手動で再保存もできます。
