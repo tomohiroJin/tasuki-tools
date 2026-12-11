@@ -649,7 +649,7 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
         const style = await display.addStyleTag({ content: '.timer-display .timer-display-table { --wa: 1000; }' });
         const free = await settleLight(display, width, height);
         await style.evaluate((el) => {
-          el.remove();
+          el.parentNode?.removeChild(el);
         });
         if (nameCase.binds && !near && capped.fonts[0]! < capped.fonts[1]! - 0.5) failures.push(`${String(width)}×${String(height)}: ドライバーの名前（${capped.fonts[0]!.toFixed(1)}px）が次の人（${capped.fonts[1]!.toFixed(1)}px）より小さい`);
         capped.fonts.forEach((font, i) => {
