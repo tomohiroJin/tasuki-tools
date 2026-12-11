@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -278,7 +278,7 @@
+@@ -291,7 +291,7 @@
          className="dice-log-scroll"
          role="region"
          aria-label={LOG_SCROLL_LABEL}

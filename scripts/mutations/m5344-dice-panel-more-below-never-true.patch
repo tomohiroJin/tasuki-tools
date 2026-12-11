@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -193,7 +193,7 @@
+@@ -206,7 +206,7 @@
    const overflowing = mid && panel.scrollHeight - panel.clientHeight > 1;
    if (overflowing) panel.tabIndex = 0;
    else panel.removeAttribute('tabindex');
