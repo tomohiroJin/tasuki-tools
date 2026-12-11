@@ -1,6 +1,6 @@
 --- a/apps/timer-web/src/ui/Summary.tsx
 +++ b/apps/timer-web/src/ui/Summary.tsx
-@@ -154,15 +154,15 @@
+@@ -154,14 +154,14 @@
              <Sparkles className="summary-new-icon" aria-hidden="true" /> 新しいセッション
            </span>
          </button>
