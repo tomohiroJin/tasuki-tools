@@ -486,7 +486,7 @@
   .timer-display-table {
     --cwq: round(down, 100cqw, 1px);
     --chq: round(down, 100cqh, 1px);
-    --wa: calc(1 + 0.14 * max(var(--cwq) - 1.6 * var(--chq), 1.6 * var(--chq) - var(--cwq)) / 1.887 / 1px); /* 1.887 ＝ √(1 + 1.6²)（境目の直線までの垂直の距離。幅 1px・高さ 1px の動きのどちらでも 1px 以内） */
+    --wa: calc(1 + 0.2 * max(var(--cwq) - 1.6 * var(--chq), 1.6 * var(--chq) - var(--cwq)) / 1.887 / 1px); /* 1.887 ＝ √(1 + 1.6²)（境目の直線までの垂直の距離。幅 1px・高さ 1px の動きのどちらでも 1px 以内） */
   }
 
   .timer-display-person {
@@ -598,7 +598,20 @@
     --f3l: min(calc(3 * var(--cwl) / (var(--tw) + 4.5)), calc(var(--hnl) / 3.85));
     --f4l: min(calc(4 * var(--cwl) / (var(--tw) + 6)), calc(var(--hnl) / 5.05));
     --fsl: min(var(--basel), calc(var(--cwl) / var(--lw)), max(var(--f1l), var(--f2l), var(--f3l), var(--f4l)));
-    --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--f2), var(--f3), var(--f4)), calc(min(var(--fss), var(--fsl)) * var(--wa)))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
+    /* 上限は、2 人の名前のうち**長い方**（`--twm`・`--lwm`。`Display.tsx` が器に渡す）で組み、「縦並びの札の字と横並びの札の字の大きい方」に対する**割合**（`--rcap`。札ごとの高さに依らず、2 枚で同じ値）にして、ドライバーにも次の人にも同じ割合で効かせる
+     * （レビュー 10: 上限が長い名前の札だけを縮めて、ドライバーが次の人より小さくなる〔640×480 で 0.80 倍。上限なしは 0.96 倍〕強弱の逆転が起きた）。割合は 1 を超えない */
+    --f1sm: min(calc(var(--cws) / (var(--twm) + 1.5)), calc(var(--hns) / 1.45));
+    --f2sm: min(calc(2 * var(--cws) / (var(--twm) + 3)), calc(var(--hns) / 2.65));
+    --f3sm: min(calc(3 * var(--cws) / (var(--twm) + 4.5)), calc(var(--hns) / 3.85));
+    --f4sm: min(calc(4 * var(--cws) / (var(--twm) + 6)), calc(var(--hns) / 5.05));
+    --fssm: min(var(--bases), calc(var(--cws) / var(--lwm)), max(var(--f1sm), var(--f2sm), var(--f3sm), var(--f4sm)));
+    --f1lm: min(calc(var(--cwl) / (var(--twm) + 1.5)), calc(var(--hnl) / 1.45));
+    --f2lm: min(calc(2 * var(--cwl) / (var(--twm) + 3)), calc(var(--hnl) / 2.65));
+    --f3lm: min(calc(3 * var(--cwl) / (var(--twm) + 4.5)), calc(var(--hnl) / 3.85));
+    --f4lm: min(calc(4 * var(--cwl) / (var(--twm) + 6)), calc(var(--hnl) / 5.05));
+    --fslm: min(var(--basel), calc(var(--cwl) / var(--lwm)), max(var(--f1lm), var(--f2lm), var(--f3lm), var(--f4lm)));
+    --rcap: min(1, calc(min(var(--fssm), var(--fslm)) * var(--wa) / max(var(--fssm), var(--fslm), 1px)));
+    --fs: max(0.75rem, calc(min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--f2), var(--f3), var(--f4))) * var(--rcap))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
   }
 }
 
