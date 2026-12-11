@@ -12,7 +12,7 @@
 diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -947,7 +947,6 @@
+@@ -948,7 +948,6 @@
  @container vote-room (width < 56rem) {
    .vote-side .vote-export-actions {
      align-content: start;
