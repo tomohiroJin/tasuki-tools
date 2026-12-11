@@ -712,7 +712,10 @@
   border-radius: var(--radius-md);
   background: var(--ivory-inset);
   color: var(--ivory);
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit; /* scale-exempt: ボタンの既定の字を親の字に戻す（段を作らない） */
+  font-weight: inherit;
+  line-height: inherit;
   text-align: start;
   cursor: pointer;
 }

@@ -1,5 +1,7 @@
 # 投票（Quick Vote）の作り直し — 得票板 設計（#765）
 
+> マージ後の節は書き換えない。後から分かったことは末尾の補遺の節に書き、置き換えた古い節の末尾に改定の印を足す（`docs/guides/design-doc-revision.md`）。
+
 - 日付: 2026-12-09
 - 対象: `apps/vote-web`・`packages/vote-core`（問いの空）・`apps/landing`（玄関の札の絵）・`e2e`
 - 元の設計: [`2026-12-07-vote-design.md`](2026-12-07-vote-design.md)（§4.1 と §8.1 を改定）
