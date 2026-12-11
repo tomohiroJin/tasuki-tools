@@ -235,6 +235,14 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect(panel).toMatch(/scroll-padding-block-end:\s*3rem;/);
   });
 
+  /** @requirements #769 レビュー 6 回目 2（内側に描くフォーカスの輪が、行の字に重ならない。左右に輪の太さ＋間の余白。横だけ） */
+  it('Given 送る領域（一覧・送る形の中ほど） / When 規則を読む / Then 左右に --space-2 の余白を持つ。送る形では一覧は 0（二重にしない）', () => {
+    const list = '.dice-rail-panel .dice-log-scroll';
+    expect(foundBody(rulesOf(resultCode, list), list)).toMatch(/padding-inline:\s*var\(--space-2\);/);
+    expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/padding-inline:\s*var\(--space-2\);/);
+    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`)).toMatch(/padding-inline:\s*0;/);
+  });
+
   it('Given 続きがある送る中ほど / When 規則を読む / Then 下端が薄く消える（mask-image）', () => {
     const body = foundBody(rulesOf(resultCode, `${MID}[data-more-below='true']`), `${MID}[data-more-below='true']`);
     expect(body).toMatch(/mask-image:\s*linear-gradient\(to bottom,/);

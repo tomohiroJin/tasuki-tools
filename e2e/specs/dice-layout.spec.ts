@@ -701,7 +701,9 @@ async function settleLogScroll(page: Page): Promise<void> {
           if (panel === null || list === null) return 'ログが無い';
           const mid = panel.dataset.logScroll === 'mid';
           const overflow = panel.scrollHeight - panel.clientHeight > 1;
-          if (overflow && !mid) return '溢れているのに送る形でない';
+          // 知らせが出ている間は、送る形でなくても書き出しが高くなって中ほどが溢れてよい（送る形は知らせで変わらない。レビュー 6 回目 1）
+          const noticeShown = (document.querySelector('.dice-log-export-status')?.textContent ?? '') !== '';
+          if (overflow && !mid && !noticeShown) return '溢れているのに送る形でない';
           const host = mid ? panel : list;
           if (host.dataset.moreBelow === undefined) return '続きの印がまだ無い';
           return `${mid ? 'mid' : 'list'}:${String(panel.clientHeight)}:${String(host.scrollHeight)}:${host.dataset.moreBelow}`;
@@ -893,6 +895,173 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
             )
             .toBe('ok');
         }
+      }
+    }
+  });
+
+  /**
+   * @requirements #769 レビュー 6 回目 1（知らせが出る・消えることで、送る形も、一覧の送りの位置も変わらない。知らせとボタンは見える範囲にある）
+   */
+  test('Given 3 回振ったログ・一覧が送る形になる最小の高さの近くの帯（100% の 1280×588〜624・200% の 1280×1164〜1236） / When 「CSV で保存」を押して知らせが出る / Then 送る形・一覧の送りの位置は押す前と同じで、知らせと押したボタンは見える範囲にある', async ({ page }, testInfo) => {
+    test.setTimeout(420_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const expr of ['2D6', '1D20+5', '3D6']) {
+      await roll(page, expr);
+      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+      await page.waitForTimeout(2500);
+    }
+    await openLog(page);
+    await expect(logEntries(page)).toHaveCount(3, { timeout: SETTLE_TIMEOUT_MS });
+    const bands = [
+      { scale: 100, heights: [588, 600, 612, 624] },
+      { scale: 200, heights: [1164, 1188, 1212, 1236] },
+    ] as const;
+    const formOf = (): Promise<string> =>
+      page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+        return `${panel?.dataset.logScroll === 'mid' ? 'mid' : 'list'}`;
+      });
+    const before = new Map<string, string>();
+    for (const { scale, heights } of bands) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      for (const h of heights) {
+        await page.setViewportSize({ width: 1280, height: h });
+        await settleLayout(page, 1280);
+        await settleLogScroll(page);
+        before.set(`${scale}:${h}`, await formOf());
+      }
+    }
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'CSV で保存' }).click();
+    await download;
+    await expect(page.locator('.dice-log-export-status')).toHaveText('保存しました');
+    for (const { scale, heights } of bands) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      for (const h of heights) {
+        await page.setViewportSize({ width: 1280, height: h });
+        await settleLayout(page, 1280);
+        await settleLogScroll(page);
+        const label = `1280×${h}・文字 ${scale}%`;
+        const after = await formOf();
+        testInfo.annotations.push({ type: `知らせ ${label}`, description: `押す前 ${before.get(`${scale}:${h}`)}・知らせ有り ${after}` });
+        expect(after, `${label}: 知らせが出ても、送る形は押す前（${before.get(`${scale}:${h}`)}）のまま`).toBe(before.get(`${scale}:${h}`));
+      }
+    }
+    // 押した操作そのもの: 一覧を少し送ってから押し、知らせが出ても一覧の送りの位置が戻らず、知らせとボタンが中ほどの見える範囲にある
+    for (const { scale, heights } of bands) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      const h = heights[1];
+      await page.setViewportSize({ width: 1280, height: h });
+      await settleLayout(page, 1280);
+      await settleLogScroll(page);
+      const label = `1280×${h}・文字 ${scale}%（押した操作）`;
+      const readPos = () =>
+        page.evaluate(() => {
+          const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+          const list = document.querySelector<HTMLElement>('.dice-log-scroll');
+          const btn = [...document.querySelectorAll<HTMLElement>('.dice-log-export > .ui-button')].find((b) => b.textContent?.includes('Markdown'));
+          const status = document.querySelector('.dice-log-export-status');
+          const p = panel?.getBoundingClientRect();
+          const within = (el: Element | null | undefined): boolean => {
+            if (el === null || el === undefined || p === undefined) return false;
+            const r = el.getBoundingClientRect();
+            return r.top >= p.top - 1 && r.bottom <= p.bottom + 1;
+          };
+          return {
+            form: panel?.dataset.logScroll === 'mid' ? 'mid' : 'list',
+            listTop: list?.scrollTop ?? 0,
+            listMax: list === null || list === undefined ? 0 : list.scrollHeight - list.clientHeight,
+            buttonSeen: within(btn),
+            statusText: status?.textContent ?? '',
+            statusSeen: within(status),
+          };
+        });
+      const start = await readPos();
+      if (start.form === 'list' && start.listMax > 4) {
+        await page.evaluate(() => {
+          const list = document.querySelector<HTMLElement>('.dice-log-scroll');
+          if (list !== null) list.scrollTop = 4;
+        });
+      }
+      const pre = await readPos();
+      await page.getByRole('button', { name: 'Markdown でコピー' }).click();
+      await expect.poll(async () => (await readPos()).statusText, { message: `${label}: 知らせが出る`, timeout: SETTLE_TIMEOUT_MS }).not.toBe('');
+      const post = await readPos();
+      expect(post.form, `${label}: 押しても送る形は同じ`).toBe(pre.form);
+      expect(post.listTop, `${label}: 押しても一覧の送りの位置は同じ`).toBe(pre.listTop);
+      expect(post.statusSeen, `${label}: 知らせが中ほどの見える範囲にある`).toBe(true);
+      // 知らせが消えた後も（コピーの知らせは数秒で消える）形は同じ
+      await expect.poll(async () => (await readPos()).statusText, { message: `${label}: 知らせが消える`, timeout: 15_000 }).toBe('');
+      const gone = await readPos();
+      expect(gone.form, `${label}: 知らせが消えても送る形は同じ`).toBe(pre.form);
+      expect(gone.listTop, `${label}: 知らせが消えても一覧の送りの位置は同じ`).toBe(pre.listTop);
+    }
+  });
+
+  /**
+   * @requirements #769 レビュー 6 回目 2（フォーカスの輪は、行の字に重ならない。輪の内側の端と字の箱の間が 2px 以上）
+   */
+  test('Given 3 回振ったログ・広い幅 × 文字 100%・200% / When ログのタブから Tab で送る領域に入る / Then 輪の内側の端と行の字の箱の間が 2px 以上あり、盤・「振る」の位置は変わらない', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const expr of ['2D6', '1D20+5', '3D6']) {
+      await roll(page, expr);
+      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+      await page.waitForTimeout(2500);
+    }
+    await openLog(page);
+    await expect(logEntries(page)).toHaveCount(3, { timeout: SETTLE_TIMEOUT_MS });
+    for (const scale of [100, 200]) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      for (const size of WIDE_SIZES) {
+        await page.setViewportSize(size);
+        await settleLayout(page, size.width);
+        await settleLogScroll(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const label = `${size.width}×${size.height}・文字 ${scale}%`;
+        await page.getByRole('tab', { name: /^ログ/ }).focus();
+        await page.keyboard.press('Tab');
+        const gap = await page.evaluate(() => {
+          const host = document.activeElement as HTMLElement | null;
+          if (host === null) return null;
+          const style = getComputedStyle(host);
+          const rect = host.getBoundingClientRect();
+          // 輪の内側の端（枠の内側へ、オフセットぶん入った所から太さぶんの内側）
+          const offset = Number.parseFloat(style.outlineOffset);
+          const width = Number.parseFloat(style.outlineWidth);
+          const innerInset = -offset + width;
+          const innerLeft = rect.left + innerInset;
+          const innerRight = rect.right - innerInset;
+          const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary')];
+          const box = (el: HTMLElement): { left: number; right: number } | null => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const r = range.getBoundingClientRect();
+            return r.width === 0 ? null : { left: r.left, right: r.right };
+          };
+          const boxes = texts.map(box).filter((b): b is { left: number; right: number } => b !== null);
+          if (boxes.length === 0) return { hostClass: host.className, left: 99, right: 99, count: 0 };
+          return {
+            hostClass: host.className,
+            left: Math.min(...boxes.map((b) => b.left)) - innerLeft,
+            right: innerRight - Math.max(...boxes.map((b) => b.right)),
+            count: boxes.length,
+          };
+        });
+        expect(gap, `${label}: フォーカスがある`).not.toBeNull();
+        expect(gap!.count, `${label}: 行の字がある`).toBeGreaterThan(0);
+        expect(gap!.left, `${label}: 輪の内側の左端と字の間が 2px 以上（${gap!.hostClass}）`).toBeGreaterThanOrEqual(2);
+        expect(gap!.right, `${label}: 輪の内側の右端と字の間が 2px 以上`).toBeGreaterThanOrEqual(2);
       }
     }
   });

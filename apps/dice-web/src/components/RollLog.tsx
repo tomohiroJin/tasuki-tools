@@ -169,17 +169,30 @@ const LIST_FLOOR_REM = 7.5;
 const PANEL_SELECTOR = '.dice-rail-panel';
 
 /**
+ * 書き出しの高さのうち、知らせ（「保存しました」・コピーの失敗と手で選ぶ欄）を**含まない**高さ（ボタンの最下端＋下の余白）。
+ * 知らせが出る・消えることで送る形を変えない（#769 レビュー 6 回目 1。押すと知らせのぶん高くなって送る形が切り替わり、読んでいた位置と押したボタンを失っていた）。
+ * 知らせが出て書き出しが高くなったぶんは、送る形でない（一覧が自分で送る）ときは中ほどが送り（中ほどは `overflow-y: auto`）、知らせへ送って見せる
+ */
+function exportBase(exportBox: HTMLElement | null): number {
+  if (exportBox === null) return 0;
+  const top = exportBox.getBoundingClientRect().top;
+  const bottoms = [...exportBox.querySelectorAll<HTMLElement>(':scope > .ui-button')].map((b) => b.getBoundingClientRect().bottom);
+  if (bottoms.length === 0) return exportBox.offsetHeight;
+  return Math.max(...bottoms) - top + (Number.parseFloat(getComputedStyle(exportBox).paddingBlockEnd) || 0);
+}
+
+/**
  * 広い幅のログのタブで、送る場所を 1 つにする（#769 レビュー 5 回目 1・3・4）。中ほどが「一覧の下限＋間＋書き出し」を入れられる高さなら、
  * 一覧が自分で送る（何も書かない）。入れられない高さ（文字 200% の低い画面）では、中ほどに `data-log-scroll="mid"` を書き、
  * 一覧は送らず・下限も持たず（CSS）、中ほどが全体を送る。送る中ほどは、溢れているときだけキーボードで入れる（`tabindex="0"`）。
- * 続きの印（`data-more-below`）は中ほどに付ける。判断は中ほどの高さだけで決まる（中ほどは中身の高さの影響を受けない）ので、行き来しない。
+ * 続きの印（`data-more-below`）は中ほどに付ける。判断は中ほどの高さと書き出しのボタンの高さで決まり、知らせの出入りでは変わらない（`exportBase`）ので、行き来しない。
  * DOM を直接書くのは、`markMoreBelow` と同じ理由（スクロールのたびに描き直さない）。React が持たない属性だけを書く
  */
 function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement): boolean {
   const exportBox = log.querySelector<HTMLElement>('.dice-log-export');
   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const gap = Number.parseFloat(getComputedStyle(log).rowGap) || 0;
-  const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBox?.offsetHeight ?? 0 });
+  const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBase(exportBox) });
   if (mid) panel.dataset.logScroll = 'mid';
   else delete panel.dataset.logScroll;
   // 形が変わったので、一覧の続きの印を取り直す（送らない一覧は常に false）

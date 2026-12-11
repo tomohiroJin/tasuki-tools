@@ -22,9 +22,14 @@ function renderInPanel() {
     for (const [key, value] of Object.entries(values)) Object.defineProperty(el, key, { configurable: true, writable: true, value });
   };
   /** 測った値を与えて、描き直す（描き直すたびに送る場所を決め直す） */
-  const measure = (panelBox: { clientHeight: number; scrollHeight: number; scrollTop?: number }, exportHeight: number): void => {
+  const measure = (panelBox: { clientHeight: number; scrollHeight: number; scrollTop?: number }, exportHeight: number, noticeHeight?: number): void => {
     define(panel, { scrollTop: 0, ...panelBox });
-    define(exportBox, { offsetHeight: exportHeight });
+    // 判断に使う書き出しの高さは、ボタンの最下端（上端 0 からの距離）。知らせの高さ（offsetHeight）は使わない
+    exportBox.getBoundingClientRect = () => ({ top: 0, bottom: noticeHeight ?? exportHeight, left: 0, right: 0, width: 0, height: noticeHeight ?? exportHeight, x: 0, y: 0, toJSON: () => ({}) });
+    for (const button of exportBox.querySelectorAll<HTMLElement>(':scope > .ui-button')) {
+      button.getBoundingClientRect = () => ({ top: 0, bottom: exportHeight, left: 0, right: 0, width: 0, height: exportHeight, x: 0, y: 0, toJSON: () => ({}) });
+    }
+    define(exportBox, { offsetHeight: noticeHeight ?? exportHeight });
     view.rerender(ui());
   };
   return { ...view, panel, list, exportBox, define, measure };
@@ -72,11 +77,30 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
     expect(panel.dataset.moreBelow).toBe('true');
   });
 
-  it('Given 書き出しが高くなった（手で選ぶ欄）で一覧の下限が入らなくなった / When 描き直す / Then 送る形へ移る', () => {
+  it('Given ボタンが 2 段に折り返して高くなった（字が大きくなった）ことで一覧の下限が入らなくなった / When 描き直す / Then 送る形へ移る', () => {
     const { panel, measure } = renderInPanel();
     measure({ clientHeight: 240, scrollHeight: 240 }, 98);
     expect(panel.dataset.logScroll).toBeUndefined();
     measure({ clientHeight: 240, scrollHeight: 400 }, 150);
+    expect(panel.dataset.logScroll).toBe('mid');
+  });
+
+  /** @requirements #769 レビュー 6 回目 1（知らせが出る・消えることで、送る形を変えない） */
+  it('Given 送る形でない境目の高さ / When 知らせが出て書き出しの全体が高くなる（ボタンの高さは同じ） / Then 送る形は変わらず、消えても同じ', () => {
+    const { panel, measure } = renderInPanel();
+    measure({ clientHeight: 240, scrollHeight: 240 }, 98);
+    expect(panel.dataset.logScroll).toBeUndefined();
+    measure({ clientHeight: 240, scrollHeight: 300 }, 98, 164);
+    expect(panel.dataset.logScroll).toBeUndefined();
+    measure({ clientHeight: 240, scrollHeight: 240 }, 98);
+    expect(panel.dataset.logScroll).toBeUndefined();
+  });
+
+  it('Given 送る形の高さ / When 知らせが出る・消える / Then 送る形のまま', () => {
+    const { panel, measure } = renderInPanel();
+    measure({ clientHeight: 197, scrollHeight: 835 }, 98);
+    expect(panel.dataset.logScroll).toBe('mid');
+    measure({ clientHeight: 197, scrollHeight: 900 }, 98, 164);
     expect(panel.dataset.logScroll).toBe('mid');
   });
 
