@@ -1,10 +1,10 @@
 diff --git a/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx b/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx
 --- a/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx
 +++ b/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx
-@@ -27,6 +27,6 @@
+@@ -26,6 +26,6 @@
+         {COPY_LABEL}
        </button>
        <p className="ui-note record-markdown-copy-status" aria-live="polite">{message}</p>
-       {takeaway && <TakeawayPutButton port={takeaway} slot="session" markdown={markdown} />}
 -      {state === "failed" && (
 +      {false && (
          <textarea

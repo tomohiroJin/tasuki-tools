@@ -53,16 +53,18 @@ describe('お題の持ち帰り', () => {
   });
 
   // 狭い幅の札は中身の高さで収まる約束（400px 未満）。約 160px の帯を札の中に入れると 522px になった（#766 の 6 回目）
-  it.each([
-    [true, true],
-    [false, false],
-  ])('Given 64rem 以上が %s / When 帯の場所を見る / Then 札の中にある = %s（狭いときは札の下の別の行）', (wide, inside) => {
-    vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener: () => {}, removeEventListener: () => {} }));
+  it('Given メディアクエリのある環境 / When 帯の場所を見る / Then 札の中（広い幅）と札の下の別の行（狭い幅）の 2 つがあり、CSS が片方を隠す', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     enterWith({ ...IDLE_STATE, topic: TOPIC });
     const card = document.querySelector('.topic-current')!;
-    const button = screen.getByRole('button', PUT);
-    expect(card.contains(button)).toBe(inside);
-    if (!inside) expect(card.nextElementSibling?.className).toContain('topic-reader-takeaway--below');
+    const buttons = screen.getAllByRole('button', PUT);
+    expect(buttons).toHaveLength(2);
+    expect(card.contains(buttons[0]!)).toBe(true);
+    expect(card.contains(buttons[1]!)).toBe(false);
+    expect(card.nextElementSibling?.className).toContain('topic-reader-takeaway--below');
+    const css = readCss('src/index.css');
+    expect(foundBody(rulesOf(css, '.topic-reader-takeaway--below'), '.topic-reader-takeaway--below')).toMatch(/display:\s*none;/);
+    expect(css).toMatch(/@media \(width < 64rem\)\s*\{\s*\.topic-reader-takeaway--in\s*\{\s*display:\s*none;/);
   });
 
   it('Given 場にお題が無い / When 画面を見る / Then 持ち帰りに入れるは出ない', () => {
