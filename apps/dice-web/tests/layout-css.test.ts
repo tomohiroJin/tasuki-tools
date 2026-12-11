@@ -241,6 +241,8 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect(foundBody(rulesOf(resultCode, list), list)).toMatch(/padding-inline:\s*var\(--space-2\);/);
     expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/padding-inline:\s*var\(--space-2\);/);
     expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`)).toMatch(/padding-inline:\s*0;/);
+    // 書き出しは中ほどの余白を打ち消し、ボタンの折り返し（書き出しの高さ）を変えない
+    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-export`), `${MID} .dice-log-export`)).toMatch(/margin-inline:\s*calc\(var\(--space-2\) \* -1\);/);
   });
 
   it('Given 続きがある送る中ほど / When 規則を読む / Then 下端が薄く消える（mask-image）', () => {

@@ -2033,4 +2033,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_5333_5369 + " " + "#769 のレビュー（6 回目）。送る形で左右の余白が 2 倍になり、行の字の幅が狭まって折り返しが増える。",
   },
+  {
+    id: 5362,
+    label: "送る形の中ほどの余白を、書き出しで打ち消さない（書き出しの幅が左右 8px ずつ減る）",
+    patch: "m5362-dice-mid-export-narrowed-by-padding.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（6 回目）。書き出しの幅が減ってボタンの折り返しが増え、書き出しが中ほどより高くなって最初のボタンが切れる。",
+  },
 ];
