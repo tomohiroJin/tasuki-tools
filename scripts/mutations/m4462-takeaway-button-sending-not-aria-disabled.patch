@@ -1,10 +1,11 @@
 diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -121,8 +121,7 @@
+@@ -121,9 +121,8 @@
        <button
          type="button"
          className="ui-button ui-button--secondary"
+         data-takeaway-put=""
          disabled={disabled}
 -        aria-disabled={status === 'sending' ? true : undefined}
          onClick={() => {
