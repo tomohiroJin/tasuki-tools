@@ -37,7 +37,7 @@ describe('幅の段とトークンの約束', () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
     const fontSizes = [...code.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1]);
     expect(fontSizes.length).toBeGreaterThan(0);
-    expect(fontSizes.filter((value) => !/^(var\(--font-size-(xs|sm|base|lg|xl)\)|inherit)$/.test(value ?? ''))).toEqual([]);
+    expect(fontSizes.filter((value) => !/^var\(--font-size-(xs|sm|base|lg|xl)\)$/.test(value ?? ''))).toEqual([]);
   });
 
   it('Given 候補の選び（ラジオ・チェック） / When 規則を読む / Then 押せる大きさ（--tap-target）を下回らず、要素層の label（縦積み）を横に戻す', () => {
