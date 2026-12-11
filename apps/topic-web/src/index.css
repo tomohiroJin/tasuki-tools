@@ -75,7 +75,19 @@
   margin-block-start: var(--space-3);
 }
 
-/* 帯は札の中（--in）と札の下（--below）の両方を描き、64rem で片方を隠す（隠した側は読み上げにも出ない）。広い幅は札の中、狭い幅は札の下 */
+.topic-reader-takeaway--below .ui-note {
+  color: var(--ivory-dim);
+}
+
+.topic-reader-takeaway {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-1);
+}
+
+/* 帯は札の中（--in）と札の下（--below）の両方を描き、64rem で片方（基本の `display: flex` より後ろに書く。同じ詳細度なので順で決まる）を隠す（隠した側は読み上げにも出ない）。広い幅は札の中、狭い幅は札の下 */
 .topic-reader-takeaway--below {
   display: none;
 }
@@ -88,18 +100,6 @@
   .topic-reader-takeaway--below {
     display: flex;
   }
-}
-
-.topic-reader-takeaway--below .ui-note {
-  color: var(--ivory-dim);
-}
-
-.topic-reader-takeaway {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding-block-end: var(--space-1);
 }
 
 /* 象牙の札（かつて部品層の `.ui-sheet`。使うのがお題ツール（書くのプレビュー）だけになったのでここへ移した・#316）。
