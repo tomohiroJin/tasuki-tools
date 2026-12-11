@@ -1,13 +1,12 @@
 diff --git a/apps/landing/src/site/AboutPage.tsx b/apps/landing/src/site/AboutPage.tsx
-index 8a6014a8..3953dd04 100644
 --- a/apps/landing/src/site/AboutPage.tsx
 +++ b/apps/landing/src/site/AboutPage.tsx
-@@ -30,7 +30,7 @@ export function AboutPage() {
-       <section className="ui-stack">
-         <h2>道具の一覧</h2>
-         <dl className="site-tool-list">
--          {[...TOOLS, ...OFF_HAND_TOOLS].map((tool) => (
-+          {[...TOOLS.slice(1), ...OFF_HAND_TOOLS].map((tool) => (
-             <div key={tool.id} className="site-tool-item">
-               <dt>{tool.name}</dt>
-               <dd>{tool.summary}</dd>
+@@ -31,7 +31,7 @@
+  * 札は「使い方」の同じ道具の節へのリンク。絵は飾りで、意味は文が持つ。
+  */
+ export function AboutPage() {
+-  const { zones } = tableLayout(TOOLS, OFF_HAND_TOOLS);
++  const { zones } = tableLayout(TOOLS.slice(1), OFF_HAND_TOOLS);
+   return (
+     <SitePage id="about">
+       <section className="site-hero" aria-labelledby="site-about-what">

@@ -1,10 +1,11 @@
-diff --git a/apps/landing/src/site/SiteLink.tsx b/apps/landing/src/site/SiteLink.tsx
---- a/apps/landing/src/site/SiteLink.tsx
-+++ b/apps/landing/src/site/SiteLink.tsx
-@@ -16,5 +16,5 @@
-   const entry = SITE_PAGES.find((p) => p.id === page);
-   if (!entry) throw new Error(`知らないページです: ${page}`);
-   const back = parseReturnTo(window.location.search);
--  return <a href={back === null ? entry.href : withReturnTo(entry.href, back)}>{children}</a>;
-+  return <a href={entry.href}>{children}</a>;
+diff --git a/apps/landing/src/site/SitePage.tsx b/apps/landing/src/site/SitePage.tsx
+--- a/apps/landing/src/site/SitePage.tsx
++++ b/apps/landing/src/site/SitePage.tsx
+@@ -15,6 +15,6 @@
+  */
+ export function siteHref(path: string, hash?: string): string {
+   const returnTo = parseReturnTo(window.location.search);
+-  const base = returnTo === null ? path : withReturnTo(path, returnTo);
++  const base = returnTo === null ? path : path;
+   return hash === undefined ? base : `${base}#${hash}`;
  }

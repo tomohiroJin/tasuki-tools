@@ -49,4 +49,32 @@ describe('使い方のページ', () => {
     const text = paragraphAfter(screen.getByRole('heading', { level: 3, name: 'ルームはいつ消えますか。' }));
     expect(text).toContain(`約 ${ROOM_IDLE_MINUTES} 分`);
   });
+
+  it('Given 使い方のページ / When 道具ごとの節を見る / Then 道具の数だけ絵図（ToolIllustration）があり、どれも飾り（aria-hidden）で、節は t-<id> で引ける', () => {
+    render(<GuidePage />);
+
+    const tools = [...TOOLS, ...OFF_HAND_TOOLS];
+    const arts = document.querySelectorAll('.site-guide-item svg.site-il');
+    expect(arts).toHaveLength(tools.length);
+    for (const art of arts) expect(art.getAttribute('aria-hidden')).toBe('true');
+    for (const tool of tools) expect(document.getElementById(`t-${tool.id}`), `節 t-${tool.id}`).not.toBeNull();
+  });
+
+  it('Given 使い方のページ / When 3 つの手順を見る / Then 順番のある一覧（ol）で、手順ごとの絵は飾り', () => {
+    render(<GuidePage />);
+
+    const steps = screen.getAllByRole('list').find((l) => l.tagName === 'OL')!;
+    expect(steps.querySelectorAll(':scope > li')).toHaveLength(3);
+    expect(steps.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(3);
+  });
+
+  it('Given 使い方のページ / When ダイスの節を見る / Then 一覧を締める横長の 1 枚（--wide）で、ルームの画面から開くことを書く（#767）', () => {
+    render(<GuidePage />);
+
+    const items = [...document.querySelectorAll('.site-guide-item')];
+    expect(items.at(-1)?.id).toBe('t-dice');
+    expect(items.at(-1)?.classList.contains('site-guide-item--wide')).toBe(true);
+    expect(items.filter((i) => i.classList.contains('site-guide-item--wide'))).toHaveLength(1);
+    expect(TOOL_GUIDE.dice).toContain('ルームの画面から開きます');
+  });
 });

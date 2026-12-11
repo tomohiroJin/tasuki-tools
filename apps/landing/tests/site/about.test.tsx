@@ -6,6 +6,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { AboutPage } from '../../src/site/AboutPage.js';
 import { REPO_URL } from '../../src/site/site-links.js';
 import { OFF_HAND_TOOLS, TOOLS } from '../../src/tools.js';
+import { ZONES } from '../../src/table/zones.js';
 
 afterEach(() => {
   cleanup();
@@ -13,15 +14,33 @@ afterEach(() => {
 });
 
 describe('紹介のページ', () => {
-  it('Given TOOLS と OFF_HAND_TOOLS / When 紹介のページを描く / Then 道具の一覧の名前と一行の説明が同じ順・同じ字で並ぶ', () => {
+  it('Given TOOLS と OFF_HAND_TOOLS / When 紹介のページを描く / Then 道具の札が区画ごとに並び、名前・一行の説明・「使い方」の同じ道具の節へのリンクが全部そろう', () => {
     render(<AboutPage />);
 
     const section = screen.getByRole('heading', { level: 2, name: '道具の一覧' }).closest('section')!;
-    const names = [...section.querySelectorAll('dt')].map((e) => e.textContent);
-    const summaries = [...section.querySelectorAll('dd')].map((e) => e.textContent);
+    const zones = within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(zones).toEqual(ZONES.map((z) => z.title));
+    const cards = [...section.querySelectorAll<HTMLAnchorElement>('a.site-tool-card')];
     const tools = [...TOOLS, ...OFF_HAND_TOOLS];
-    expect(names).toEqual(tools.map((t) => t.name));
-    expect(summaries).toEqual(tools.map((t) => t.summary));
+    expect(cards).toHaveLength(tools.length);
+    for (const tool of tools) {
+      const card = cards.find((a) => a.getAttribute('href') === `/guide/#t-${tool.id}`);
+      expect(card, `${tool.name} の札`).toBeDefined();
+      expect(card!.querySelector('.site-tool-name')?.textContent).toBe(tool.name);
+      expect(card!.querySelector('.site-tool-sum')?.textContent).toBe(tool.summary);
+      // 札は、その道具の区画の中に置く
+      const zoneTitle = card!.closest('section')!.querySelector('h3')!.textContent;
+      expect(zoneTitle).toBe(ZONES.find((z) => z.id === tool.zone)!.title);
+    }
+  });
+
+  it('Given ルームの中から開かれた（?back=） / When 札のリンクを見る / Then 戻る先を持ったまま使い方へ移る', () => {
+    window.history.replaceState(null, '', '/about/?back=%2Fpoker%2F%3Froom%3DABC123');
+    render(<AboutPage />);
+
+    const card = [...document.querySelectorAll<HTMLAnchorElement>('a.site-tool-card')].find((a) => a.href.includes('t-poker'))!;
+    expect(card.getAttribute('href')).toBe(`/guide/?back=${encodeURIComponent('/poker/?room=ABC123')}#t-poker`);
+    window.history.replaceState(null, '', '/');
   });
 
   it('Given 紹介のページ / When リンクを見る / Then GitHub のリポジトリへのリンクが REPO_URL', () => {

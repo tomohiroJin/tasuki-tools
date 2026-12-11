@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/ToolIllustration.tsx b/apps/landing/src/site/ToolIllustration.tsx
+--- a/apps/landing/src/site/ToolIllustration.tsx
++++ b/apps/landing/src/site/ToolIllustration.tsx
+@@ -202,7 +202,7 @@
+     </Frame>
+   ),
+   // あみだ: 縦線・横線・たどった 1 本の道
+-  amida: () => (
++  amidaX: () => (
+     <Frame>
+       {[50, 100, 150, 200].map((x) => (
+         <g key={x}>

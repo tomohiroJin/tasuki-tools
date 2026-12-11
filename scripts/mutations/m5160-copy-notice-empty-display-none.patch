@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/site/site.css b/apps/landing/src/site/site.css
+--- a/apps/landing/src/site/site.css
++++ b/apps/landing/src/site/site.css
+@@ -839,6 +839,3 @@
+ .site-copy-notice:empty {
+-  position: absolute;
+-  inline-size: 0;
+-  block-size: 0;
+-  overflow: hidden;
++  display: none;
+ }

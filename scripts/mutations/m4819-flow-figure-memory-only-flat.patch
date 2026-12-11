@@ -1,12 +1,12 @@
 diff --git a/apps/landing/src/site/DataFlowFigure.tsx b/apps/landing/src/site/DataFlowFigure.tsx
 --- a/apps/landing/src/site/DataFlowFigure.tsx
 +++ b/apps/landing/src/site/DataFlowFigure.tsx
-@@ -20,7 +20,7 @@
-         <li className="site-flow-node ui-panel">
-           <h3>Tasuki のサーバー</h3>
-           <p>ルームの名前・参加者の名前・道具の中身</p>
--          <p className="site-flow-when">ふだんはルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
-+          <p className="site-flow-when">ルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
+@@ -28,7 +28,7 @@
+           <div className="site-life-bar site-life-bar--server" aria-hidden="true">
+             <span />
+           </div>
+-          <p className="site-life-when">ふだんはルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
++          <p className="site-life-when">ルームの中身はメモリだけ。全員が離れて約 {ROOM_IDLE_MINUTES} 分で消える</p>
          </li>
-       </ol>
+       </ul>
      </figure>

@@ -1,11 +1,11 @@
 /**
- * お問い合わせのリンク先の突き合わせ（#738）。`security.txt` の連絡先と、ページのリンクが同じ所を指す。
+ * お問い合わせのリンク先の突き合わせ（#738・#767）。`security.txt` の連絡先は `SECURITY_URL`（ページからは案内しないが、公開の窓口として残す）。
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findRepoRoot } from '../support/repo-root.js';
 import { describe, expect, it } from 'vitest';
-import { NEW_ISSUE_URL, REPO_URL, SECURITY_URL } from '../../src/site/site-links.js';
+import { CONTACT_EMAIL, REPO_URL, SECURITY_URL } from '../../src/site/site-links.js';
 
 const securityTxt = readFileSync(join(findRepoRoot(), 'apps/landing/public/.well-known/security.txt'), 'utf8');
 
@@ -17,7 +17,7 @@ describe('site-links', () => {
     expect(SECURITY_URL.startsWith(`${REPO_URL}/`)).toBe(true);
   });
 
-  it('Given NEW_ISSUE_URL / When 見る / Then 同じリポジトリの Issues の新規作成を指す', () => {
-    expect(NEW_ISSUE_URL).toBe(`${REPO_URL}/issues/new/choose`);
+  it('Given CONTACT_EMAIL / When 見る / Then 利用者が決めた窓口のアドレス', () => {
+    expect(CONTACT_EMAIL).toBe('contact@niku9.click');
   });
 });

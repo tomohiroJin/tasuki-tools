@@ -1,6 +1,6 @@
 /* ============================================================
    Tasuki — 玄関の説明のページ（紹介・使い方・データの扱い・お問い合わせ）（#738）
-   共通の世界観は @tasuki/ui（`.ui-page--prose`・`.ui-panel`・`.ui-button`）。ここには説明のページ固有のものだけを置く。
+   共通の世界観は @tasuki/ui（`.ui-page`・`.ui-panel`・`.ui-button`）。絵（SVG）の色と形は `site-art.css`（#767）。ここには説明のページ固有のものだけを置く。
    ============================================================ */
 
 /* フッターを画面の下端に見せる（玄関も説明のページも）。`.landing`（index.css・玄関の本体）は書き換えない。 */
@@ -36,6 +36,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--tap-target);
+  font-family: var(--font-display);
   font-size: var(--font-size-lg);
   font-style: italic;
   font-weight: 600;
@@ -48,7 +49,7 @@
 .site-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 
 .site-page > * {
@@ -59,129 +60,785 @@
   font-size: var(--font-size-xl);
 }
 
-/* ---------- 一覧（道具・手順） ---------- */
-
-.site-tool-list {
+/* 本文の区画。見出し・文・一覧の間は親の gap で取る（子へ縦の margin を足さない・ADR 0035）。 */
+.site-block {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
+  gap: var(--space-4);
 }
 
-.site-tool-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.site-block > * {
+  margin-block: 0;
 }
 
-.site-tool-item dt {
-  font-weight: 700;
-}
-
-.site-tool-item dd {
-  margin: 0;
-}
-
-.site-steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding-inline-start: var(--space-5);
-}
-
-/* ---------- 端末に残るもの（使う画面ごとの h3 の下に、1 件ずつの <dl>） ---------- */
-
-.site-storage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-storage-entry {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-}
-
-.site-storage-entry dt {
+.site-lead {
+  max-inline-size: 40em;
+  font-size: var(--font-size-base);
   color: var(--ivory-dim);
 }
 
-.site-storage-entry dd {
-  margin: 0;
+.site-note {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
 }
 
-/* 保存の名前は長いので、窓の幅で折り返す（320px で横にはみ出さない）。 */
-.site-storage-entry code {
-  overflow-wrap: anywhere;
+/* 文の 2 段（64rem 以上）。狭い画面は縦に積む。 */
+.site-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--space-6);
 }
 
-/* ---------- 図（データの扱い） ---------- */
-
-.site-flow {
-  margin: 0;
+@media (width >= 64rem) {
+  .site-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.site-flow-nodes {
+/* ---------- 箇条書きの印 ----------
+   既定の disc の印は字（U+2022）で、書体の常用の層（base）に無い。文字を 110% 以上にして印を組み直すと
+   拡張の層（約 210KB）を取りに行く（#767）。印は字を持たない CSS の菱形で描く。 */
+.site-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.site-flow-node {
+.site-list > li {
   position: relative;
+  padding-inline-start: 1.25em;
+}
+
+.site-list > li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.2em;
+  inset-block-start: 0.62em;
+  inline-size: 0.42em;
+  block-size: 0.42em;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+
+@media (forced-colors: active) {
+  /* ui-exempt: 強制カラーでは印をシステムの文字色へ寄せる */
+  .site-list > li::before {
+    background: CanvasText;
+  }
+}
+
+/* ---------- 「Tasuki について」: 冒頭の絵と 3 つの性質 ---------- */
+
+.site-hero {
+  display: grid;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.site-hero > * {
+  margin: 0;
+}
+
+.site-hero-fig {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.site-hero-fig figcaption {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--gold-bright);
+}
+
+@media (width >= 64rem) {
+  .site-hero {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.site-traits {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-trait {
+  display: grid;
+  grid-template-columns: var(--tap-target) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+}
+
+.site-trait > * {
+  margin: 0;
+}
+
+.site-trait .site-glyph {
+  grid-row: span 2;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+}
+
+.site-trait h3 {
+  font-size: var(--font-size-base);
+}
+
+.site-trait p {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+
+/* ---------- 「Tasuki について」: 道具の一覧（玄関と同じ 4 つの区画に象牙の札） ---------- */
+
+.site-zones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (width >= 40rem) {
+  .site-zones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 64rem) {
+  .site-zones {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 区画は大きな枠で囲まず、真鍮の短い罫と見出しで分ける（空の枠を残さない） */
+.site-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.site-zone > * {
+  margin: 0;
+}
+
+.site-zone h3 {
+  padding-block-start: var(--space-2);
+  border-block-start: 2px solid var(--gold-edge);
+  font-size: var(--font-size-sm);
+  color: var(--gold-bright);
+}
+
+.site-zone-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 札: 玄関の札と同じ象牙の地。押すと「使い方」の同じ道具の節へ移る */
+.site-tool-card {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0 var(--space-3);
+  align-items: center;
+  min-block-size: var(--tap-target);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-2);
+  border-radius: var(--card-radius);
+  background: linear-gradient(165deg, var(--card-sheen) 0%, var(--ivory) 60%, var(--card-shade) 100%);
+  box-shadow: var(--shadow-card);
+  color: var(--coal);
+  text-decoration: none;
+}
+
+.site-tool-card:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-tool-card:hover {
+    transform: none;
+  }
+}
+
+.site-tool-card:focus-visible {
+  outline-offset: 3px;
+}
+
+.site-tool-card .tool-mark {
+  grid-row: span 2;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+
+.site-tool-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  font-weight: 600;
+  line-height: var(--line-tight);
+}
+
+.site-tool-sum {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--coal-soft);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  word-break: keep-all;
+}
+
+/* 札に載らない道具（ダイス）は、卓に直に置いた小道具の地 */
+.site-tool-card--loose {
+  border: 1px solid var(--line-strong);
+  background: var(--felt-900);
+  box-shadow: none;
+  color: var(--ivory);
+}
+
+.site-tool-card--loose .tool-mark {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+.site-tool-card--loose .site-tool-sum {
+  color: var(--ivory-dim);
+}
+
+/* ---------- 「Tasuki について」: こんな場で ---------- */
+
+.site-scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-scene {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border-block-start: 2px solid var(--gold-edge);
+}
+
+.site-scene .tool-mark {
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+@media (width >= 64rem) {
+  .site-scenes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  /* 5 列では、札の意匠を列の中央に置いて小さな展示物のようにする（上の札の一覧との違いが出る）。狭い幅は左に意匠・右に文 */
+  .site-scene {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}
+
+/* ---------- 「使い方」: 手順 3 つ・道具ごとの絵図・よくある質問 ---------- */
+
+.site-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+@media (width >= 40rem) {
+  .site-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.site-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  counter-increment: step;
+}
+
+.site-step > * {
+  margin: 0;
+}
+
+.site-step h3 {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+/* 手順の番号は数字（書体の常用の層にある字）。順番があるので、字で添える */
+.site-step h3::before {
+  content: counter(step);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-style: italic;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.site-step p {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+
+@media (width < 40rem) {
+  .site-step .site-il {
+    max-inline-size: 16rem;
+  }
+}
+
+/* 道具ごと: 絵図 → 名前 → 一文。札の 9 つは同じ大きさで並べ（64rem 以上は 3 列・40rem 以上 64rem 未満は 2 列・それ未満は 1 列。
+   余った行は中央に寄せる）、札に無いダイスは最後に横長の 1 枚で締める（`--wide`）。 */
+.site-guide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-guide-item {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+@media (width >= 40rem) {
+  .site-guide-item {
+    flex: 0 0 calc((100% - var(--space-4)) / 2);
+  }
+}
+
+@media (width >= 64rem) {
+  .site-guide-item {
+    flex: 0 0 calc((100% - var(--space-4) * 2) / 3);
+  }
+}
+
+/* ダイス: 40rem 以上は 1 行を使い、絵を左（札 1 枚ぶんの幅）・名前と文を右に置く */
+@media (width >= 40rem) {
+  .site-guide-item--wide {
+    flex: 0 0 100%;
+  }
+
+  .site-guide-item--wide .site-guide-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    /* 絵が 2 行ぶんを占めるので、余った高さは文の行（1fr）が持つ。名前のすぐ下に文が続く */
+    grid-template-rows: auto 1fr;
+    gap: var(--space-1) var(--space-4);
+    align-items: start;
+  }
+
+  .site-guide-item--wide .site-guide-card > .site-il {
+    grid-row: span 2;
+  }
+}
+
+/* 3 列のとき、絵は札の 1 つぶんと同じ幅にそろえる */
+@media (width >= 64rem) {
+  .site-guide-item--wide .site-guide-card {
+    grid-template-columns: calc((100% - var(--space-4) * 2) / 3) minmax(0, 1fr);
+  }
+}
+
+.site-guide-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.site-flow-node > * {
-  margin-block: 0;
+.site-guide-card > * {
+  margin: 0;
 }
 
-.site-flow-when {
-  color: var(--gold);
-  font-weight: 700;
+.site-guide-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-/* 矢印は飾り（字を持たない）。縦に積むときは下向き、横に並べるときは右向き。 */
-.site-flow-node + .site-flow-node::before {
-  content: '';
-  position: absolute;
-  inset-block-start: calc(var(--space-5) * -0.85);
-  inset-inline-start: 50%;
-  inline-size: 0.6rem;
-  block-size: 0.6rem;
-  border-inline-end: 2px solid var(--ivory-dim);
-  border-block-end: 2px solid var(--ivory-dim);
-  transform: translateX(-50%) rotate(45deg);
+.site-guide-name .tool-mark {
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+.site-guide-card p {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+
+/* 狭い画面（40rem 未満）: 絵を左の小さな札にして、名前と文を右に置く（絵が全幅だと 1 つの道具で画面 1 枚近くを使う）。
+   文の列が 12rem を下回る幅（文字 200% の 320px など）では縦に積む。節の幅（コンテナ）で決める。 */
+@media (width < 40rem) {
+  @container (inline-size >= 22rem) {
+    .site-guide-card {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto 1fr;
+      gap: var(--space-1) var(--space-3);
+      align-items: start;
+    }
+
+    .site-guide-card > .site-il {
+      grid-row: span 2;
+    }
+  }
+}
+
+.site-faq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4) var(--space-6);
+}
+
+@media (width >= 64rem) {
+  .site-faq {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.site-faq > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--line-strong);
+}
+
+.site-faq > div > * {
+  margin: 0;
+}
+
+.site-faq p {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+
+/* ---------- 「データの扱い」: ページ内の目次・まとめ・置き場の寿命・表 ---------- */
+
+.site-jump-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-fact {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--felt-sink);
+  font-size: var(--font-size-sm);
+}
+
+.site-fact .site-glyph {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+
+.site-life {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 @media (width >= 40rem) {
-  .site-flow-nodes {
-    flex-direction: row;
-    align-items: stretch;
+  .site-life {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.site-life-figure {
+  margin: 0;
+}
+
+.site-life > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.site-life > li > * {
+  margin: 0;
+}
+
+/* 帯は飾り。長さは量でなく形の違い（続く破線・短い実線）で、意味は下の字が持つ */
+.site-life-bar {
+  position: relative;
+  block-size: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--line);
+}
+
+.site-life-bar span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+}
+
+.site-life-bar--device span {
+  inset-inline-end: 0;
+  background: repeating-linear-gradient(90deg, var(--ivory-dim) 0 0.9rem, transparent 0.9rem 1.25rem);
+}
+
+.site-life-bar--server span {
+  inline-size: 32%;
+  background: var(--gold);
+}
+
+.site-life-when {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.site-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.site-table th,
+.site-table td {
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.site-table thead th {
+  border-block-end: 1px solid var(--line-strong);
+  font-weight: 500;
+  color: var(--ivory-dim);
+}
+
+.site-table tbody th[scope='rowgroup'] {
+  padding-block-start: var(--space-4);
+  border-block-end: 1px solid var(--gold-edge);
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.site-table code {
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.site-place {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+@media (width >= 64rem) {
+  .site-table td:nth-child(3) {
+    inline-size: 8rem;
   }
 
-  .site-flow-node {
-    flex: 1 1 0;
-    min-inline-size: 0;
+  .site-table td:nth-child(4) {
+    inline-size: 16rem;
   }
 
-  .site-flow-node + .site-flow-node::before {
-    inset-block-start: 50%;
-    inset-inline-start: calc(var(--space-5) * -0.85);
-    transform: translateY(-50%) rotate(-45deg);
+  .site-table td:nth-child(4) code {
+    color: var(--ivory-dim);
   }
+}
+
+/* 狭い画面（64rem 未満）は、1 件を縦に積む。`display` を変えると表の役割が落ちるので、マークアップが role を明示している。 */
+@media (width < 64rem) {
+  .site-table thead {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .site-table,
+  .site-table tbody,
+  .site-table tr,
+  .site-table td,
+  .site-table th {
+    display: block;
+  }
+
+  /* 使う画面ごとのまとまりの間は、表の gap で取る */
+  .site-table {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  /* 行どうしの間は親（tbody）の gap で取る（見出しの行と最初の 1 件がくっつかない） */
+  .site-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .site-table tr:not(.site-table-group) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: baseline;
+    padding: var(--space-3) 0;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .site-table tr:not(.site-table-group) td {
+    padding: 0;
+    border: 0;
+  }
+
+  .site-table td:nth-child(-n + 2) {
+    flex: 1 1 100%;
+  }
+
+  /* 見出しの字は「いつ残すか」にだけ添える（中身は文がそのまま読める・置き場と保存の名前は形で分かる） */
+  .site-table td:nth-child(2)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--font-size-xs);
+    color: var(--ivory-dim);
+  }
+
+  .site-place {
+    white-space: normal;
+  }
+}
+
+/* ---------- 「お問い合わせ」: 手紙の絵と宛て先 ---------- */
+
+.site-contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--space-6);
+  align-items: center;
+}
+
+@media (width >= 40rem) {
+  .site-contact {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.site-letter {
+  max-inline-size: 18rem;
+  margin-inline: auto;
+}
+
+.site-contact-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.site-contact-body > * {
+  margin: 0;
+}
+
+.site-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-lg);
+  background: var(--felt-sink);
+}
+
+.site-address-text {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-lg);
+  color: var(--ivory);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* 狭い画面では、宛て先の字を本文の大きさにして枠の左右の余白を詰める。文字 200% の 320px でも「niku9.click」が 1 行に収まり、
+   折れ目は @ の直後だけになる（連絡先を語の途中で割らない） */
+@media (width < 40rem) {
+  .site-address {
+    padding-inline: var(--space-2);
+  }
+
+  .site-address-text {
+    font-size: var(--font-size-base);
+  }
+}
+
+.site-contact-body .site-contact-actions {
+  /* `.ui-actions` は 40rem 以上で右寄せ。見出し・本文・宛て先と同じ左端にそろえる */
+  justify-content: flex-start;
+}
+
+/* コピーの結果。空の間は `display: none` にしない（読み上げの木から消えると、次に入った字が読まれない読み上げソフトがある）。
+   代わりに流れから外して幅も高さも 0 にし、並びの gap にも入れない。字が入ると流れに戻る */
+.site-copy-notice {
+  font-size: var(--font-size-sm);
+  color: var(--gold-bright);
+}
+
+.site-copy-notice:empty {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
 }

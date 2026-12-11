@@ -1,9 +1,33 @@
 import { useEffect, type ReactNode } from 'react';
-import { SITE_PAGES, SiteFooter, parseReturnTo, type SitePageId } from '@tasuki/web-kit/room';
+import { SITE_PAGES, SiteFooter, parseReturnTo, withReturnTo, type SitePageId } from '@tasuki/web-kit/room';
 import './site.css';
+import './site-art.css';
 
 /** 戻る操作の字（書体の base 層に収める。`tests/site/site-copy-fits-font-base.test.tsx`）。 */
 export const SITE_RETURN_TEXT = { top: 'トップへ戻る', room: 'ルームへ戻る' } as const;
+
+/**
+ * 説明のページの中のリンクの行き先（#763・#767）。ルームの中から開かれた（`?back=` がある）ときは、戻る先を持ったまま移る。
+ * 札から「使い方」の道具の節へ移っても、「ルームへ戻る」が元のルームを指し続ける。ページ間のリンクはここから作る（戻る先を付ける処理を 1 か所に寄せる）。
+ *
+ * @param path 末尾に `/` を付けた経路（`/guide/`）
+ * @param hash 移り先の節の id（`t-poker`）。`#` は付けない
+ */
+export function siteHref(path: string, hash?: string): string {
+  const returnTo = parseReturnTo(window.location.search);
+  const base = returnTo === null ? path : withReturnTo(path, returnTo);
+  return hash === undefined ? base : `${base}#${hash}`;
+}
+
+/**
+ * 説明のページの経路（末尾に `/`）。`SITE_PAGES` が正本で、経路の文字列を直に書かない（#767）。
+ * `siteHref(sitePath('guide'), 't-poker')` のように、戻る先を付ける `siteHref` の第 1 引数に渡す。
+ */
+export function sitePath(id: SitePageId): string {
+  const page = SITE_PAGES.find((p) => p.id === id);
+  if (!page) throw new Error(`知らないページです: ${id}`);
+  return page.href;
+}
 
 export interface SitePageProps {
   readonly id: SitePageId;
@@ -20,6 +44,8 @@ export interface SitePageProps {
  * **戻る先（#763）**: ルームの中の玄関・道具から開かれたときは、URL の `?back=`（同じオリジンの経路だけ。`parseReturnTo` が検証する）に
  * 元のルームの場所が入っている。題字と「ルームへ戻る」はそこへ戻り（合言葉を持ったまま入れる）、フッターのリンクも同じ戻る先を持って移る。
  * 無い・受け取れない形のときは今まで通りトップ（`/`）へ戻る。
+ *
+ * **器は既定（72rem）**（#767・`docs/adr/0025` の追記）。絵と段組みで読む画面なので、細い 1 段（`--prose`）にしない。
  */
 export function SitePage({ id, children }: SitePageProps) {
   const page = SITE_PAGES.find((p) => p.id === id);
@@ -33,7 +59,7 @@ export function SitePage({ id, children }: SitePageProps) {
 
   return (
     <div className="site-shell">
-      <main className="ui-page ui-page--prose site-page">
+      <main className="ui-page site-page">
         <header className="site-page-head">
           <a className="site-brand" href={returnTo ?? '/'}>
             Tasuki

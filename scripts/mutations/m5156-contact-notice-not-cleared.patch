@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/ContactPage.tsx
+--- a/apps/landing/src/site/ContactPage.tsx
++++ b/apps/landing/src/site/ContactPage.tsx
+@@ -44,7 +44,7 @@
+               type="button"
+               className="ui-button ui-button--secondary"
+               onClick={() => {
+-                setClearing(true);
++                
+                 void copy.copy().then(() => setClearing(false));
+               }}
+             >

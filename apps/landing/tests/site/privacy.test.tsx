@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { PrivacyPage } from '../../src/site/PrivacyPage.js';
-import { DEVICE_STORAGE } from '../../src/site/device-storage.js';
+import { DEVICE_STORAGE, STORAGE_SCREENS } from '../../src/site/device-storage.js';
 import { RECLAIM_SWEEP_MINUTES, ROOM_IDLE_MINUTES } from '../../src/site/room-lifetime.js';
 
 afterEach(cleanup);
@@ -20,12 +20,19 @@ describe('データの扱いのページ', () => {
     for (const entry of DEVICE_STORAGE) expect(text, entry.key).toContain(entry.key);
   });
 
-  it('Given データの扱いのページ / When 端末に残るものを読む / Then 使う画面ごとの h3 で分かれ、表（table）は使わない', () => {
+  it('Given データの扱いのページ / When 端末に残るものを読む / Then 表（table）で、列の見出し 4 つと、使う画面ごとの行のまとまり（rowgroup の見出し）が分かれ、役割を明示している（縦に積んでも表のまま）', () => {
     render(<PrivacyPage />);
 
     const section = sectionOf('端末に残るもの');
-    expect(within(section).getAllByRole('heading', { level: 3 }).length).toBeGreaterThanOrEqual(8);
-    expect(within(section).queryByRole('table')).toBeNull();
+    const table = within(section).getByRole('table', { name: '端末に残るもの（使う画面ごと）' });
+    const columns = within(table).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(columns).toEqual(['中身', 'いつ残すか', '置き場', '保存の名前']);
+    const groups = within(table).getAllByRole('rowheader').map((h) => h.textContent);
+    expect(groups).toEqual(STORAGE_SCREENS.filter((s) => DEVICE_STORAGE.some((e) => e.screen === s)));
+    expect(groups.length).toBeGreaterThanOrEqual(8);
+    // 表の 1 行が 1 件（行見出しの行を除く）
+    const entryRows = within(table).getAllByRole('row').filter((r) => within(r).queryAllByRole('cell').length === 4);
+    expect(entryRows).toHaveLength(DEVICE_STORAGE.length);
   });
 
   it('Given データの扱いのページ / When 図を見る / Then 2 つの置き場（あなたの端末・Tasuki のサーバー）が並び、AI の枝は無い（#763）', () => {
@@ -80,5 +87,42 @@ describe('データの扱いのページ', () => {
     expect(text).toContain(`${ROOM_IDLE_MINUTES} 分`);
     expect(text).toContain(`${RECLAIM_SWEEP_MINUTES} 分おき`);
     expect(text).toContain(`約 ${ROOM_IDLE_MINUTES + RECLAIM_SWEEP_MINUTES} 分`);
+  });
+});
+
+describe('データの扱いのページの見せ方（#767）', () => {
+  it('Given データの扱いのページ / When まとめを見る / Then 6 つの事実が 1 つずつの項目（li）になり、見出しの階層を飛ばさない', () => {
+    render(<PrivacyPage />);
+
+    const items = within(sectionOf('まとめ')).getAllByRole('listitem');
+    expect(items).toHaveLength(6);
+  });
+
+  it('Given データの扱いのページ / When 置き場の寿命を見る / Then 端末は「あなたが消すまで残る」・サーバーは「約 30 分で消える」を字で言い、帯は飾り（aria-hidden）', () => {
+    render(<PrivacyPage />);
+
+    const figure = screen.getByRole('figure');
+    expect(figure.textContent).toContain('あなたが消すまで残る');
+    expect(figure.textContent).toContain(`約 ${ROOM_IDLE_MINUTES} 分で消える`);
+    const bars = figure.querySelectorAll('.site-life-bar');
+    expect(bars.length).toBe(2);
+    for (const bar of bars) expect(bar.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('Given データの扱いのページ / When 冒頭のページ内リンクを見る / Then サーバー・この端末・外部のサービスの節へのリンクがあり、行き先に id があり、フォーカスできる（#767）', () => {
+    render(<PrivacyPage />);
+
+    const nav = screen.getByRole('navigation', { name: 'このページの内容' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((a) => a.textContent)).toEqual(['サーバーに置くもの', '端末に残るもの', '外部のサービスへ送るもの']);
+    for (const link of links) {
+      const id = link.getAttribute('href')!.replace(/^#/, '');
+      const target = document.getElementById(id);
+      expect(target, `${link.textContent} の行き先 #${id}`).not.toBeNull();
+      expect(target!.getAttribute('tabindex'), '見出しにフォーカスが移る').toBe('-1');
+    }
+    // 見出しの行き先は、その節の見出し（h2）
+    expect(document.getElementById('site-privacy-server')?.textContent).toBe('サーバーに置くもの');
+    expect(document.getElementById('site-privacy-device')?.textContent).toBe('端末に残るもの');
   });
 });

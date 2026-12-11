@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/ContactPage.tsx
+--- a/apps/landing/src/site/ContactPage.tsx
++++ b/apps/landing/src/site/ContactPage.tsx
+@@ -6,7 +6,7 @@
+ 
+ /** コピーの結果の知らせ（書体の base 層に収める。`tests/site/site-copy-fits-font-base.test.tsx`）。 */
+ export const COPY_NOTICE = {
+-  done: 'コピーしました。',
++  done: '',
+   failed: 'コピーできません。アドレスを選んでコピーしてください。',
+ } as const;
+ 

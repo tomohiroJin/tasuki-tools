@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/GuidePage.tsx b/apps/landing/src/site/GuidePage.tsx
+--- a/apps/landing/src/site/GuidePage.tsx
++++ b/apps/landing/src/site/GuidePage.tsx
+@@ -44,7 +44,7 @@
+             <li
+               key={tool.id}
+               id={`t-${tool.id}`}
+-              className={tool.id === 'dice' ? 'site-guide-item site-guide-item--wide' : 'site-guide-item'}
++              className={'site-guide-item'}
+             >
+               <div className="site-guide-card">
+                 <ToolIllustration id={tool.id} />

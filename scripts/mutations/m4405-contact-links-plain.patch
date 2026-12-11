@@ -1,11 +1,12 @@
 diff --git a/apps/landing/src/site/ContactPage.tsx b/apps/landing/src/site/ContactPage.tsx
 --- a/apps/landing/src/site/ContactPage.tsx
 +++ b/apps/landing/src/site/ContactPage.tsx
-@@ -14,6 +14,6 @@
-         </p>
-         <p>
--          <a className="ui-button ui-button--secondary" href={NEW_ISSUE_URL}>
-+          <a href={NEW_ISSUE_URL}>
-             Issues を開く
-           </a>
-         </p>
+@@ -50,7 +50,7 @@
+             >
+               アドレスをコピー
+             </button>
+-            <a className="ui-button" href={`mailto:${CONTACT_EMAIL}`}>
++            <a href={`mailto:${CONTACT_EMAIL}`}>
+               メールを書く
+             </a>
+             {/* 知らせはボタンの並びの端に置く。空の間は幅も高さも取らず、字が入っても広い画面では並びの中に収まって周りが動かない */}

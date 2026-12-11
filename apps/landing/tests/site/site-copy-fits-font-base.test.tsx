@@ -10,7 +10,7 @@ import { cleanup, render } from '@testing-library/react';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { SITE_RETURN_TEXT } from '../../src/site/SitePage.js';
 import { AboutPage } from '../../src/site/AboutPage.js';
-import { ContactPage } from '../../src/site/ContactPage.js';
+import { COPY_NOTICE, ContactPage } from '../../src/site/ContactPage.js';
 import { GuidePage } from '../../src/site/GuidePage.js';
 import { PrivacyPage } from '../../src/site/PrivacyPage.js';
 
@@ -42,6 +42,13 @@ describe('説明のページの字は書体の常用の層に収まる', () => {
   it('Given 戻る操作の字（ルームの中から開いたとき） / When 常用の層に当てる / Then 外れる字は無い（#763）', () => {
     const texts = Object.values(SITE_RETURN_TEXT);
     expect(texts).toEqual(['トップへ戻る', 'ルームへ戻る']);
+    expect(outsideBase(texts)).toEqual([]);
+  });
+
+  it('Given コピーの結果の知らせ（初回の描画に出ない字） / When 常用の層に当てる / Then 外れる字は無い（#767）', () => {
+    const texts = Object.values(COPY_NOTICE);
+    expect(texts.length).toBe(2);
+    for (const text of texts) expect(text.length).toBeGreaterThan(5);
     expect(outsideBase(texts)).toEqual([]);
   });
 });

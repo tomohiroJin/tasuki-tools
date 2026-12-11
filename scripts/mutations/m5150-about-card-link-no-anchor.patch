@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/site/AboutPage.tsx b/apps/landing/src/site/AboutPage.tsx
+--- a/apps/landing/src/site/AboutPage.tsx
++++ b/apps/landing/src/site/AboutPage.tsx
+@@ -76,7 +76,7 @@
+               <ul className="site-zone-list">
+                 {cards.map((tool) => (
+                   <li key={tool.id}>
+-                    <a className="site-tool-card" href={siteHref(sitePath('guide'), `t-${tool.id}`)}>
++                    <a className="site-tool-card" href={siteHref(sitePath('guide'))}>
+                       <SiteMark kind={tool.mark} />
+                       <span className="site-tool-name">{tool.name}</span>
+                       <span className="site-tool-sum">{tool.summary}</span>
