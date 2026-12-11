@@ -543,4 +543,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-follow.test.tsx"],
     note: RESERVED_4850_4949 + " " + "#764 の 11 回目の直し。横倒しで自分の列が舞台の外にあると、なぞる間、光と玉が見えない。",
   },
+  {
+    id: 4900,
+    label: "狭い幅の帯で、伸ばして字を詰める対象から外すのを「持ち帰りに入れる」でなく先頭のボタンにする",
+    patch: "m4900-amida-web-actions-skip-first-child.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764 の 12 回目のレビュー。選ぶ段のランダムのボタン（先頭の 1 つ）が全幅でなく左に寄る（390 で 213px・右に約 137px の空き）。E2E は amida-layout.spec.ts の「帯の全幅」。",
+  },
 ];

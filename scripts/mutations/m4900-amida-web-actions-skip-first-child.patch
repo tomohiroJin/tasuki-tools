@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -290,7 +290,7 @@
+   }
+   /* 「持ち帰りに入れる」（`data-takeaway-put`）だけは、どの道具とも同じ大きさ・同じ字（#763）。伸ばさず字を小さくしない。
+      選ぶ段のランダムのボタン・結果の段の Markdown・CSV は、従来どおり伸ばして字を詰める */
+-  .amida-actions:not(.ui-actions--dock) > .ui-button:not([data-takeaway-put]) {
++  .amida-actions:not(.ui-actions--dock) > .ui-button:not(:first-child) {
+     flex: 1 1 auto;
+     min-inline-size: 0;
+     padding-inline: var(--space-2);

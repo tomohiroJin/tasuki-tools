@@ -288,8 +288,9 @@
     align-items: stretch;
     min-block-size: calc(var(--tap-target) * 2 + var(--space-3));
   }
-  /* 先頭の「持ち帰りに入れる」は、どの道具とも同じ大きさ・同じ字（#763）。伸ばさず字を小さくしない */
-  .amida-actions:not(.ui-actions--dock) > .ui-button:not(:first-child) {
+  /* 「持ち帰りに入れる」（`data-takeaway-put`）だけは、どの道具とも同じ大きさ・同じ字（#763）。伸ばさず字を小さくしない。
+     選ぶ段のランダムのボタン・結果の段の Markdown・CSV は、従来どおり伸ばして字を詰める */
+  .amida-actions:not(.ui-actions--dock) > .ui-button:not([data-takeaway-put]) {
     flex: 1 1 auto;
     min-inline-size: 0;
     padding-inline: var(--space-2);

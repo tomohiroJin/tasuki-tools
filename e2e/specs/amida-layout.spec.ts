@@ -881,3 +881,22 @@ for (const count of [12, 16, 24] as const) {
     }
   });
 }
+
+test('Given 選ぶ段（操作はランダムのボタン 1 つ） / When 幅 320・390 で測る / Then ランダムのボタンは帯の全幅（±1px）', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openAmidaTool(page, 'wide-random');
+  await fillDestinations(page, [{ name: '朝会の進行', count: 2 }]);
+  await startButton(page).click();
+  await expect(fillButton(page)).toBeVisible();
+  for (const width of [320, 390] as const) {
+    await page.setViewportSize({ width, height: HEIGHT[width] });
+    const m = await page.evaluate(() => {
+      const strip = [...document.querySelectorAll('.amida-actions')].find((el) => !el.classList.contains('amida-ghost'))!;
+      const button = [...strip.querySelectorAll('button')].find((el) => el.textContent?.trim() === 'のこりをランダムに決める')!;
+      const style = getComputedStyle(strip);
+      const inner = strip.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return { button: button.getBoundingClientRect().width, inner };
+    });
+    expect(Math.abs(m.button - m.inner), `${String(width)}px: ランダムのボタン ${m.button.toFixed(1)} と帯の全幅 ${m.inner.toFixed(1)}`).toBeLessThanOrEqual(1);
+  }
+});

@@ -222,3 +222,10 @@ describe('「自分」の札は、横倒しの盤と広い幅の低い札でも�
     expect(foundBody(rulesOf(css, '.bd-head-tag'), '.bd-head-tag')).toMatch(/line-height:\s*1;/);
   });
 });
+
+describe('狭い幅の帯の操作（画面の CSS）', () => {
+  it('Given 狭い幅の帯の規則 / When 読む / Then 伸ばして字を詰める対象から外すのは「持ち帰りに入れる」だけで、先頭のボタン一般ではない', () => {
+    const narrow = code.match(/\.amida-actions:not\(\.ui-actions--dock\) > \.ui-button([^{]*)\{/);
+    expect(narrow?.[1]?.trim()).toBe(':not([data-takeaway-put])');
+  });
+});
