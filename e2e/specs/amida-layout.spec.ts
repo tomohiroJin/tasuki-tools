@@ -889,7 +889,7 @@ test('Given 選ぶ段（操作はランダムのボタン 1 つ） / When 幅 32
   await startButton(page).click();
   await expect(fillButton(page)).toBeVisible();
   for (const width of [320, 390] as const) {
-    await page.setViewportSize({ width, height: HEIGHT[width] });
+    await page.setViewportSize({ width, height: HEIGHT[width]! });
     const m = await page.evaluate(() => {
       const strip = [...document.querySelectorAll('.amida-actions')].find((el) => !el.classList.contains('amida-ghost'))!;
       const button = [...strip.querySelectorAll('button')].find((el) => el.textContent?.trim() === 'のこりをランダムに決める')!;
