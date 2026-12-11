@@ -1,0 +1,11 @@
+--- a/apps/topic-web/src/components/CurrentTopic.tsx
++++ b/apps/topic-web/src/components/CurrentTopic.tsx
+@@ -142,7 +142,7 @@
+           );
+         })}
+       </div>
+-      {showBand && wide && takeaway && topic && (
++      {showBand && takeaway && topic && (
+         <div className="topic-reader-takeaway">
+           <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
+         </div>

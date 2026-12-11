@@ -1649,4 +1649,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/record-markdown-copy-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 2 回目のレビュー。置き場の側から「持ち帰りに入れる」のボタンを伸ばせてしまい、10 道具でボタンの大きさが揃わなくなる（#763）。",
   },
+  {
+    id: 5092,
+    label: "まとめの持ち帰りの帯を、保存・コピー・新しいセッションの並びの中に置く",
+    patch: "m5092-timer-summary-band-inside-actions.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/record-markdown-copy-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 6 回目。帯の幅で並びが折れ、「Markdown をコピー」が「記録を保存」より 56px 下がる（#408）。",
+  },
 ];

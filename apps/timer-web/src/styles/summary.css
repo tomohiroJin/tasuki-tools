@@ -208,6 +208,12 @@
   }
 }
 
+/* 持ち帰りの帯は並びの下の別の行。列の幅いっぱい（帯の根が 1 行を丸ごと取る） */
+.summary-takeaway {
+  display: flex;
+  inline-size: 100%;
+}
+
 .summary-button-label {
   display: flex;
   align-items: center;

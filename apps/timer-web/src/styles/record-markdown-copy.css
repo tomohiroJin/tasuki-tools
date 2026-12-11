@@ -3,9 +3,6 @@
   text-align: center;
 }
 
-/* 「持ち帰りに入れる」は、この格子の子として 1 行を丸ごと取る破線の帯（部品が持つ）。帯の中のボタンは flex の子なので字の幅のまま左に寄り、
-   帯の字は左揃えを帯が言い切る（上の `text-align: center` を受けない）。ここでは寄せの規則を持たない（#766）。 */
-
 .record-markdown-copy-status {
   min-block-size: 1lh;
   margin-top: var(--space-1);

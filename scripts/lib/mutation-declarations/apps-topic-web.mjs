@@ -251,4 +251,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。象牙の札の上で 1.1:1 になり読めない。",
   },
+  {
+    id: 5093,
+    label: "狭い幅でも持ち帰りの帯を札の中（タブの行）に置く",
+    patch: "m5093-topic-band-always-inside-card.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 6 回目。約 160px の帯が 390px の札を 522px にし、中身の高さで収まる約束（400px 未満）を破る。",
+  },
 ];

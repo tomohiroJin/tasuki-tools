@@ -52,6 +52,19 @@ describe('お題の持ち帰り', () => {
     expect(topicMarkdown(TOPIC)).toBe('## お題\n\n### FizzBuzz\n\n#### 条件\n3 のときは Fizz を出す');
   });
 
+  // 狭い幅の札は中身の高さで収まる約束（400px 未満）。約 160px の帯を札の中に入れると 522px になった（#766 の 6 回目）
+  it.each([
+    [true, true],
+    [false, false],
+  ])('Given 64rem 以上が %s / When 帯の場所を見る / Then 札の中にある = %s（狭いときは札の下の別の行）', (wide, inside) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener: () => {}, removeEventListener: () => {} }));
+    enterWith({ ...IDLE_STATE, topic: TOPIC });
+    const card = document.querySelector('.topic-current')!;
+    const button = screen.getByRole('button', PUT);
+    expect(card.contains(button)).toBe(inside);
+    if (!inside) expect(card.nextElementSibling?.className).toContain('topic-reader-takeaway--below');
+  });
+
   it('Given 場にお題が無い / When 画面を見る / Then 持ち帰りに入れるは出ない', () => {
     enterWith(IDLE_STATE);
     expect(screen.queryByRole('button', PUT)).toBeNull();
