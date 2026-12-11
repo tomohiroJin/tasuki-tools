@@ -253,7 +253,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5093,
-    label: "狭い幅でも持ち帰りの帯を札の中（タブの行）に置く",
+    label: "狭い幅用の、札の下の持ち帰りの帯を描かない（札の中の帯だけにする）",
     patch: "m5093-topic-band-always-inside-card.patch",
     pkg: "apps/topic-web",
     tests: ["tests/takeaway.test.tsx"],

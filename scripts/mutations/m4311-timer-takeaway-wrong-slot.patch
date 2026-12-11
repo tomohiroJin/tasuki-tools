@@ -1,13 +1,12 @@
-diff --git a/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx b/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx
-index 7ba583e0..0f4a007a 100644
---- a/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx
-+++ b/apps/timer-web/src/ui/components/RecordMarkdownCopy.tsx
-@@ -29,7 +29,7 @@ export function RecordMarkdownCopy({ record, recordLabel, takeaway }: RecordMark
-         {COPY_LABEL}
-       </button>
-       <p className="ui-note record-markdown-copy-status" aria-live="polite">{message}</p>
--      {takeaway && <TakeawayPutButton port={takeaway} slot="session" markdown={markdown} />}
-+      {takeaway && <TakeawayPutButton port={takeaway} slot="summary" markdown={markdown} />}
-       {state === "failed" && (
-         <textarea
-           aria-label="手動コピー用の Markdown"
+diff --git a/apps/timer-web/src/ui/Summary.tsx b/apps/timer-web/src/ui/Summary.tsx
+--- a/apps/timer-web/src/ui/Summary.tsx
++++ b/apps/timer-web/src/ui/Summary.tsx
+@@ -159,7 +159,7 @@
+           コピーの枠が帯の幅で広がって行が折れ、「Markdown をコピー」が「記録を保存」より 56px 下がった（#766 の 6 回目） */}
+       {isComplete && record && takeaway && (
+         <div className="summary-takeaway">
+-          <TakeawayPutButton port={takeaway} slot="session" markdown={formatRecordMarkdown(record)} />
++          <TakeawayPutButton port={takeaway} slot="summary" markdown={formatRecordMarkdown(record)} />
+         </div>
+       )}
+       {isComplete && record && (

@@ -75,6 +75,21 @@
   margin-block-start: var(--space-3);
 }
 
+/* 帯は札の中（--in）と札の下（--below）の両方を描き、64rem で片方を隠す（隠した側は読み上げにも出ない）。広い幅は札の中、狭い幅は札の下 */
+.topic-reader-takeaway--below {
+  display: none;
+}
+
+@media (width < 64rem) {
+  .topic-reader-takeaway--in {
+    display: none;
+  }
+
+  .topic-reader-takeaway--below {
+    display: flex;
+  }
+}
+
 .topic-reader-takeaway--below .ui-note {
   color: var(--ivory-dim);
 }
