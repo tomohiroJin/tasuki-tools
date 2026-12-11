@@ -221,6 +221,10 @@
 .dice-rail-panel[data-log-scroll='mid'] .dice-log {
   flex: none;
 }
+/* 書き出しは中ほどの余白を打ち消して、これまでと同じ幅を使う（余白で幅が 16px 減ると、ボタンの折り返しが変わって書き出しが高くなる） */
+.dice-rail-panel[data-log-scroll='mid'] .dice-log-export {
+  margin-inline: calc(var(--space-2) * -1);
+}
 .dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll {
   flex: none;
   min-block-size: 0;
