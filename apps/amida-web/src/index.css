@@ -288,7 +288,8 @@
     align-items: stretch;
     min-block-size: calc(var(--tap-target) * 2 + var(--space-3));
   }
-  .amida-actions:not(.ui-actions--dock) > .ui-button {
+  /* 先頭の「持ち帰りに入れる」は、どの道具とも同じ大きさ・同じ字（#763）。伸ばさず字を小さくしない */
+  .amida-actions:not(.ui-actions--dock) > .ui-button:not(:first-child) {
     flex: 1 1 auto;
     min-inline-size: 0;
     padding-inline: var(--space-2);
@@ -332,7 +333,10 @@
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--ivory);
-  font: inherit;
+  font-family: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
   font-size: var(--font-size-sm);
   white-space: nowrap;
   cursor: pointer;
@@ -507,7 +511,8 @@
   border-radius: var(--card-radius);
   background: linear-gradient(160deg, var(--card-sheen), var(--card-shade));
   color: var(--coal);
-  font: inherit;
+  font-family: inherit;
+  font-style: inherit;
   font-size: var(--font-size-sm);
   font-weight: 700;
   line-height: var(--line-tight);
@@ -809,7 +814,10 @@
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--ivory);
-  font: inherit;
+  font-family: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
   font-size: var(--font-size-lg);
   cursor: pointer;
 }
@@ -854,7 +862,10 @@
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--ivory-dim);
-  font: inherit;
+  font-family: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
   font-size: var(--font-size-sm);
   cursor: pointer;
 }

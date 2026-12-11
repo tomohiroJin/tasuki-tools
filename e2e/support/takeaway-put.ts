@@ -8,7 +8,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../fixtures/test';
 import { loadSampleAndStart, openAgendaTool } from './agenda';
-import { fillButton, fillDestinations, lineButton, openAmidaTool, resultTable, startButton } from './amida';
+import { fillButton, fillDestinations, lineButton, openAmidaTool, resultTable, showList, startButton } from './amida';
 import { chooseMethod, handCard, openCheckinTool } from './checkin';
 import { createRoomAndOpenDice, roll } from './dice';
 import { chooseCard, createRoom as createPokerRoom } from './poker';
@@ -123,6 +123,8 @@ export const PUT_TOOLS: readonly PutTool[] = [
       await lineButton(page, 1).click();
       await lineButton(page, 2).click();
       await fillButton(page).click();
+      // 結果の既定は「あみだ」の絵。表は「誰がどれか」にある（#764）
+      await showList(page, 40_000);
       await expect(resultTable(page)).toBeVisible({ timeout: 40_000 });
     },
   },
