@@ -2284,10 +2284,10 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5280,
-    label: "映す画面: 名前の上限の割合を 1 で止めない",
+    label: "映す画面: 名前の上限を横並びの札の字だけで決める（縦並びの札の字との小さい方にしない）",
     patch: "m5280-timer-display-name-cap-ratio-not-bounded.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 10。境目から離れても名前が上限なしより大きくなりうる。",
+    note: RESERVED_5277_5299 + " " + "#768のレビュー 10。縦並びの札のとき上限が効かず、境目の前後で名前の字が跳ぶ（E2E の 1px の跳びの試験も見る）。",
   },
 ];

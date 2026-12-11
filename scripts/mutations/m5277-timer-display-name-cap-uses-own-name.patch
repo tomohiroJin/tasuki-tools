@@ -1,7 +1,7 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -604,7 +604,7 @@
+@@ -606,7 +606,7 @@
      --f2sm: min(calc(2 * var(--cws) / (var(--twm) + 3)), calc(var(--hns) / 2.65));
      --f3sm: min(calc(3 * var(--cws) / (var(--twm) + 4.5)), calc(var(--hns) / 3.85));
      --f4sm: min(calc(4 * var(--cws) / (var(--twm) + 6)), calc(var(--hns) / 5.05));
