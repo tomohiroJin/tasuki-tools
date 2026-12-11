@@ -65,6 +65,8 @@ describe('お題の持ち帰り', () => {
     const css = readCss('src/index.css');
     expect(foundBody(rulesOf(css, '.topic-reader-takeaway--below'), '.topic-reader-takeaway--below')).toMatch(/display:\s*none;/);
     expect(css).toMatch(/@media \(width < 64rem\)\s*\{\s*\.topic-reader-takeaway--in\s*\{\s*display:\s*none;/);
+    // 隠す規則は基本の `display: flex` の規則より後ろ（同じ詳細度なので順で決まる。前に書くと両方見えて、札が 522px になった）
+    expect(css.indexOf('@media (width < 64rem) {\n  .topic-reader-takeaway--in')).toBeGreaterThan(css.indexOf('.topic-reader-takeaway {\n  display: flex;'));
   });
 
   it('Given 場にお題が無い / When 画面を見る / Then 持ち帰りに入れるは出ない', () => {
