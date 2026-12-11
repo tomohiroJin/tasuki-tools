@@ -259,4 +259,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 6 回目。約 160px の帯が 390px の札を 522px にし、中身の高さで収まる約束（400px 未満）を破る。",
   },
+  {
+    id: 5094,
+    label: "札の下の持ち帰りの帯だけ、入れ先の枠を別の綴りにする",
+    patch: "m5094-topic-below-band-wrong-slot.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 7 回目。狭い幅で見える下の帯の入れ先を誰も見ておらず、別の枠へ入れても緑だった。",
+  },
 ];

@@ -43,7 +43,10 @@ describe('記録の Markdown コピーの置き場の、持ち帰りに入れる
     const actions = container.querySelector<HTMLElement>('.summary-actions')!;
     expect(actions.contains(band)).toBe(false);
     expect(band.parentElement?.className).toBe('summary-takeaway');
-    expect(band.parentElement?.previousElementSibling).toBe(actions);
+    // 保存の説明文は並びのすぐ下、帯はその下（帯が説明文と保存ボタンの間に入らない・#766 の 7 回目）
+    const hint = container.querySelector<HTMLElement>('.summary-hint')!;
+    expect(hint.previousElementSibling).toBe(actions);
+    expect(band.parentElement?.previousElementSibling).toBe(hint);
     expect(band.style.display).toBe('flex');
     expect(band.style.textAlign).toBe('start');
     // ボタンは字の幅のまま。横いっぱいに伸ばす指定（幅・伸びる・自分の寄せ）を自分で持たない

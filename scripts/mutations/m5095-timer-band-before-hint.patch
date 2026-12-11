@@ -1,0 +1,26 @@
+--- a/apps/timer-web/src/ui/Summary.tsx
++++ b/apps/timer-web/src/ui/Summary.tsx
+@@ -155,11 +155,6 @@
+           </span>
+         </button>
+       </div>
+-      {isComplete && record && (
+-        <p className="summary-hint">
+-          完了時に自動保存されています。手動で再保存もできます。
+-        </p>
+-      )}
+       {/* 持ち帰りの帯（添え書きつき）は、保存・コピー・新しいセッションの並びの外の、保存の説明文（`.summary-hint`）の下の別の行に置く（説明文は保存ボタンのすぐ下に置く。帯が挟まると離れる・#766 の 7 回目）。並びの中に入れると、
+           コピーの枠が帯の幅で広がって行が折れ、「Markdown をコピー」が「記録を保存」より 56px 下がった（#766 の 6 回目） */}
+       {isComplete && record && takeaway && (
+@@ -167,6 +162,11 @@
+           <TakeawayPutButton port={takeaway} slot="session" markdown={formatRecordMarkdown(record)} />
+         </div>
+       )}
++      {isComplete && record && (
++        <p className="summary-hint">
++          完了時に自動保存されています。手動で再保存もできます。
++        </p>
++      )}
+       </div>
+     </div>
+   );

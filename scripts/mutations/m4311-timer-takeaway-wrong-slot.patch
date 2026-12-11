@@ -1,7 +1,6 @@
-diff --git a/apps/timer-web/src/ui/Summary.tsx b/apps/timer-web/src/ui/Summary.tsx
 --- a/apps/timer-web/src/ui/Summary.tsx
 +++ b/apps/timer-web/src/ui/Summary.tsx
-@@ -159,7 +159,7 @@
+@@ -164,7 +164,7 @@
            コピーの枠が帯の幅で広がって行が折れ、「Markdown をコピー」が「記録を保存」より 56px 下がった（#766 の 6 回目） */}
        {isComplete && record && takeaway && (
          <div className="summary-takeaway">
@@ -9,4 +8,4 @@ diff --git a/apps/timer-web/src/ui/Summary.tsx b/apps/timer-web/src/ui/Summary.t
 +          <TakeawayPutButton port={takeaway} slot="summary" markdown={formatRecordMarkdown(record)} />
          </div>
        )}
-       {isComplete && record && (
+       </div>

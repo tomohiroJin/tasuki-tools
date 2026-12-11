@@ -41,6 +41,18 @@ const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
 ];
 
 /**
+ * 場のお題の「持ち帰りに入れる」の帯。札の中（広い幅）と札の下（狭い幅）の 2 か所で同じものを置く。
+ * 入れ先（枠 `topic`）・Markdown・添え書きはここだけが持つ（2 か所で食い違わない・#766 の 7 回目）。
+ */
+function TopicTakeawayBand({ port, topic, place }: { port: TakeawayPort; topic: { title: string; body: string }; place: 'in' | 'below' }) {
+  return (
+    <div className={`topic-reader-takeaway topic-reader-takeaway--${place}`}>
+      <TakeawayPutButton port={port} slot="topic" markdown={topicMarkdown(topic)} />
+    </div>
+  );
+}
+
+/**
  * いまのお題。**読む面（部品 `.ui-reader`・#316）にする。** 象牙の札に見出し（h2）とタブを固定し、
  * 本文は札の中でスクロールする。タブは「場のお題」と「下書き」の 2 つ。
  * 64rem 未満では本文を 3 行で切り、「続きを読む」から下からのシート（`.ui-drawer` の `<dialog>`）に
@@ -144,9 +156,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
         })}
       </div>
       {showBand && takeaway && topic && (
-        <div className="topic-reader-takeaway topic-reader-takeaway--in">
-          <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
-        </div>
+        <TopicTakeawayBand port={takeaway} topic={topic} place="in" />
       )}
       </div>
       {/* 選ばれていないパネルは描かない（同じタイトルが 2 つの見出しにならない）。属性だけ残して hidden にする */}
@@ -265,9 +275,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
       )}
     </section>
     {showBand && belowCard && takeaway && topic && (
-      <div className="topic-reader-takeaway topic-reader-takeaway--below">
-        <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
-      </div>
+      <TopicTakeawayBand port={takeaway} topic={topic} place="below" />
     )}
     </>
   );

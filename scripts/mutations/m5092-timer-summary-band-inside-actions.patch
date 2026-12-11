@@ -1,18 +1,28 @@
 --- a/apps/timer-web/src/ui/Summary.tsx
 +++ b/apps/timer-web/src/ui/Summary.tsx
-@@ -154,14 +154,14 @@
+@@ -154,12 +154,6 @@
              <Sparkles className="summary-new-icon" aria-hidden="true" /> 新しいセッション
            </span>
          </button>
 -      </div>
-       {/* 持ち帰りの帯（添え書きつき）は、保存・コピー・新しいセッションの並びの外の別の行に置く。並びの中に入れると、
+-      {isComplete && record && (
+-        <p className="summary-hint">
+-          完了時に自動保存されています。手動で再保存もできます。
+-        </p>
+-      )}
+       {/* 持ち帰りの帯（添え書きつき）は、保存・コピー・新しいセッションの並びの外の、保存の説明文（`.summary-hint`）の下の別の行に置く（説明文は保存ボタンのすぐ下に置く。帯が挟まると離れる・#766 の 7 回目）。並びの中に入れると、
            コピーの枠が帯の幅で広がって行が折れ、「Markdown をコピー」が「記録を保存」より 56px 下がった（#766 の 6 回目） */}
        {isComplete && record && takeaway && (
-         <div className="summary-takeaway">
-           <TakeawayPutButton port={takeaway} slot="session" markdown={formatRecordMarkdown(record)} />
+@@ -168,6 +162,12 @@
          </div>
        )}
+       </div>
++      {isComplete && record && (
++        <p className="summary-hint">
++          完了時に自動保存されています。手動で再保存もできます。
++        </p>
++      )}
 +      </div>
-       {isComplete && record && (
-         <p className="summary-hint">
-           完了時に自動保存されています。手動で再保存もできます。
+     </div>
+   );
+ }

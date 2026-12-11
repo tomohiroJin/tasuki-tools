@@ -1,6 +1,13 @@
 --- a/apps/poker-web/src/components/EstimateLog.tsx
 +++ b/apps/poker-web/src/components/EstimateLog.tsx
-@@ -200,7 +200,7 @@
+@@ -194,11 +194,11 @@
+             ))}
+           </ol>
+         )}
+-        {takeaway && groups.length > 0 && scrollable && <EstimateTakeaway port={takeaway} markdown={markdown} />}
++        {takeaway && groups.length > 0 && false && <EstimateTakeaway port={takeaway} markdown={markdown} />}
+       </div>
+       {/* 持ち帰りに入れる（#741）。見出しとコピーの行には入れない（その行の位置と折り返しを変えない）。
            足の記録（`.room-log--foot`）は札の外の別の行に置く（`EstimateLogFoot`）ので、足では渡さない。
            スクロールする脇では本体の末尾に置く（上の本体の中）。添え書きつきの帯は約 160px あり、札の外に固定すると、
            お題の札が上に来て低くなった脇で本体を 0〜18px に潰した（#766 の 6 回目） */}
