@@ -232,3 +232,15 @@ describe('見せ方の契約', () => {
     expect(foundBody(rulesOf(code, '.vote-pct'), '.vote-pct')).toMatch(/color:\s*var\(--coal\);/);
   });
 });
+
+describe('持ち出しのボタン（#763 の約束・8 回目の直し）', () => {
+  it('Given 脇の持ち出し / When 規則を読む / Then 2 つのボタンは字の幅のまま（脇の 100% 指定を打ち消す）', () => {
+    expect(code).toMatch(/\.vote-side \.vote-export-actions \.ui-button\s*\{[^}]*inline-size:\s*auto;/);
+  });
+
+  it('Given 脇が板の下へ回る幅 / When 規則を読む / Then 持ち出しの帯は 2 行ぶんの高さを保つ（1 行に並んでも開票の後だけ脇が短くならない）', () => {
+    const body = /@container vote-room \(width < 56rem\)\s*\{\s*\.vote-side \.vote-export-actions\s*\{([^}]*)\}/.exec(code);
+    expect(body, '文字を大きくして脇が下へ回る幅の規則が無い').not.toBeNull();
+    expect(body![1]).toMatch(/min-block-size:\s*calc\(2 \* var\(--tap-target\) \+ var\(--space-2\)\);/);
+  });
+});

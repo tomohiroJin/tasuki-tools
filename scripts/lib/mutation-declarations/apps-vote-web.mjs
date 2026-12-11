@@ -456,4 +456,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/result-panel.test.tsx"],
     note: RESERVED_4950_5049 + " " + "#765 の 7 回目の直し（レビューの後退）。",
   },
+  {
+    id: 4996,
+    label: "開票の脇の「持ち帰りに入れる」が脇の幅いっぱいに伸び、他の道具と同じ大きさにならず隣のボタンと同じ行に並ばない",
+    patch: "m4996-vote-web-export-buttons-stretched.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: RESERVED_4950_5049 + " " + "#765 の 8 回目の直し（#763 の E2E）。",
+  },
+  {
+    id: 4997,
+    label: "文字 200% で脇が板の下へ回る幅で持ち出しの帯が 2 行ぶんの高さを保たず、2 つのボタンが 1 行に並ぶと開票の後だけ脇が短くなり段階の間で高さが跳ねる",
+    patch: "m4997-vote-web-export-min-height-dropped.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: RESERVED_4950_5049 + " " + "#765 の 8 回目の直し（#763 の E2E と vote-layout の両立）。",
+  },
 ];

@@ -202,12 +202,14 @@ test.describe('@core 問い無しでも、ひな形を 1 回押すだけで投�
     page,
     openPeer,
     context,
+    browserName,
   }) => {
     const heading = 'はい／いいえの投票';
 
     // Given
     const inviteUrl = await openVoteTool(page, NAME_A);
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    // WebKit では書き込み許可を付けられない。コピー操作のクリック自体で書き込む
+    await context.grantPermissions(browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
     const peer = await openPeer('vote-questionless-b');
     const b = peer.page;
     await joinVoteTool(b, inviteUrl, NAME_B);
