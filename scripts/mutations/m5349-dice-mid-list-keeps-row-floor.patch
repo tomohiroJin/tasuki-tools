@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -219,7 +219,7 @@
+@@ -223,7 +223,7 @@
  }
  .dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll {
    flex: none;
@@ -8,4 +8,4 @@
 +  min-block-size: 7.5rem;
    overflow: visible;
    scrollbar-gutter: auto;
- }
+   /* 送る形では、余白は送る中ほどが持つ（二重にしない） */

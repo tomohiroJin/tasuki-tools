@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -213,7 +213,7 @@
+   /* 中身（書き出しの隠した知らせなど、絶対配置の箱）が中ほどの外へ出て、ページの高さを伸ばさないよう、中ほどを絶対配置の基準にする */
+   position: relative;
+   /* 内側に描く輪が字に重ならないよう、左右に余白（#769 レビュー 6 回目 2） */
+-  padding-inline: var(--space-2);
++  padding-inline: 0;
+   /* 押した後に知らせの位置まで送るとき（`LogExport`）、知らせの下に下端の消え（2.5rem）のぶんの余白を残す（知らせが消えの中で薄く見えない。
+      知らせが最後の中身なら、末尾までしか送れず、消えも出ない） */
+   scroll-padding-block-end: 3rem;

@@ -11,7 +11,7 @@
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -277,7 +277,7 @@
+@@ -290,7 +290,7 @@
          ref={regionRef}
          className="dice-log-scroll"
          role="region"

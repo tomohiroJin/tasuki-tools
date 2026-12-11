@@ -198,7 +198,9 @@
   border-block-end-style: none;
   background: transparent;
   color: var(--ivory-dim);
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit; /* scale-exempt: ボタンの初期化。親の字を継ぐ */
+  line-height: inherit;
   font-weight: 700;
   cursor: pointer;
 }
@@ -277,7 +279,10 @@
   border-radius: var(--radius-md);
   background: var(--felt-700);
   color: var(--ivory);
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit; /* scale-exempt: ボタンの初期化。親の字を継ぐ */
+  font-weight: inherit;
+  line-height: inherit;
   text-align: start;
   cursor: pointer;
 }

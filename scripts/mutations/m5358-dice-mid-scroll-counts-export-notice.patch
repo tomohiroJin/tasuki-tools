@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -192,7 +192,7 @@
+   const exportBox = log.querySelector<HTMLElement>('.dice-log-export');
+   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+   const gap = Number.parseFloat(getComputedStyle(log).rowGap) || 0;
+-  const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBase(exportBox) });
++  const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBox?.offsetHeight ?? 0 });
+   if (mid) panel.dataset.logScroll = 'mid';
+   else delete panel.dataset.logScroll;
+   // 形が変わったので、一覧の続きの印を取り直す（送らない一覧は常に false）

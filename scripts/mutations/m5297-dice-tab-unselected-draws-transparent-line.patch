@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -190,7 +190,7 @@
+@@ -195,7 +195,7 @@
       透明な線にしない（強制カラーでは透明の線が文字色に塗られ、両方が同じ太い線に見える） */
    padding: 0 var(--space-2) var(--space-1);
    border: 0;
@@ -8,4 +8,4 @@
 +  border-block-end: var(--space-1) solid transparent;
    background: transparent;
    color: var(--ivory-dim);
-   font: inherit;
+   font-family: inherit;
