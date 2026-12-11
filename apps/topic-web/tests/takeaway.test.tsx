@@ -62,6 +62,10 @@ describe('お題の持ち帰り', () => {
     expect(card.contains(buttons[0]!)).toBe(true);
     expect(card.contains(buttons[1]!)).toBe(false);
     expect(card.nextElementSibling?.className).toContain('topic-reader-takeaway--below');
+    // 札の下の帯（狭い幅で見える側）も、札の中と同じ枠・同じ Markdown で送る（#766 の 7 回目）
+    // 同じ枠の状態を共有する（送っている間は押しても送らない）ので、押すのは札の下の 1 つだけ
+    fireEvent.click(buttons[1]!);
+    expect(puts()).toEqual([{ command: 'takeaway.put', slot: 'topic', markdown: topicMarkdown(TOPIC) }]);
     const css = readCss('src/index.css');
     expect(foundBody(rulesOf(css, '.topic-reader-takeaway--below'), '.topic-reader-takeaway--below')).toMatch(/display:\s*none;/);
     expect(css).toMatch(/@media \(width < 64rem\)\s*\{\s*\.topic-reader-takeaway--in\s*\{\s*display:\s*none;/);

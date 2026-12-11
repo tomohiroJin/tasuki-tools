@@ -1657,4 +1657,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/record-markdown-copy-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 6 回目。帯の幅で並びが折れ、「Markdown をコピー」が「記録を保存」より 56px 下がる（#408）。",
   },
+  {
+    id: 5095,
+    label: "まとめの持ち帰りの帯を、保存の説明文の上（並びと説明文の間）に置く",
+    patch: "m5095-timer-band-before-hint.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/record-markdown-copy-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 7 回目。帯（1280 で 83px・320 で 182px）が「記録を保存」とその説明文の間に挟まり、説明文が保存から離れる。",
+  },
 ];
