@@ -1,7 +1,7 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -626,8 +626,8 @@
+@@ -639,8 +639,8 @@
  
  @supports (width: calc(10px / 1px * 1px)) {
    .timer-display-person-name-text {

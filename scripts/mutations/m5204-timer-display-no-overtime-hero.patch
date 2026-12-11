@@ -8,6 +8,5 @@ diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.t
 -  const bigText = g.overtimeText ?? g.remainingText;
 +  const bigText = g.remainingText;
    const overtime = g.overtimeText !== null;
-   return (
-     // 上の行と器を 1 つのまとまり（`.timer-display-group`）にし、縦長で余る高さはまとまりの上下へ空ける（題字が札から離れない。#768 のレビュー 7）
-[1 files changed, +1 -1 lines]
+   // 名前の字の上限は、2 人のうち長い方の名前で組んで同じ割合で効かせる（ドライバーだけが縮んで次の人より小さくならない。`display.css`）
+   const extents = [nameExtent(g.driver), nameExtent(g.next)];
