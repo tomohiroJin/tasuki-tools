@@ -16,7 +16,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenDice, logRegion, roll } from '../support/dice';
+import { createRoomAndOpenDice, logRegion, openLog, roll } from '../support/dice';
 
 /** 640 の前後 1px と、狭い・広い端。 */
 const WIDTHS = [320, 360, 390, 480, 639, 640, 641, 768, 1024, 1280] as const;
@@ -81,12 +81,15 @@ test.describe('ダイスのログの見出し行は、見出しとボタンが�
     test.setTimeout(150_000);
     await createRoomAndOpenDice(page, 'dice-head');
     await roll(page, '2d6');
+    // ログは既定で閉じている（#769）。幅を替えるたびに、広い幅はタブ・積む幅はシートを開き直す
+    await openLog(page);
     await expect(logRegion(page)).toBeVisible();
 
     for (const scale of [100, 200] as const) {
       await page.evaluate((v) => { document.documentElement.style.fontSize = `${String(v)}%`; }, scale);
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
+        await openLog(page);
         await expectHeadClean(page, `${String(width)}px・文字 ${String(scale)}%`);
       }
     }
