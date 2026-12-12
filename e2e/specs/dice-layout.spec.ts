@@ -439,13 +439,13 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
       const above = await page.evaluate(() => {
         const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
         if (panel === null) return null;
-        const before = { scrollTop: panel.scrollTop, mark: panel.dataset.moreAbove ?? '-', mask: getComputedStyle(panel).maskImage };
+        const before = { scrollTop: panel.scrollTop, mark: panel.dataset.moreAbove ?? '-', shadow: getComputedStyle(panel).borderTopColor };
         panel.scrollTop = 0;
         return { ...before, scrollHeight: panel.scrollHeight, clientHeight: panel.clientHeight, host: panel.dataset.logScroll ?? '-' };
       });
       if (above !== null && above.host === 'mid' && above.scrollTop > 1) {
         expect(above.mark, `${label}: 見出しの行が上に隠れたら、上に続きの印`).toBe('true');
-        expect(above.mask, `${label}: 上端が薄く消える（mask-image の線形グラデーション）`).toContain('gradient');
+        expect(above.shadow, `${label}: 上端に線（枠線の色が透明でない。字にかからない帯の内）`).not.toBe('rgba(0, 0, 0, 0)');
         await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('.dice-rail-panel')?.dataset.moreAbove), { message: `${label}: 先頭へ送り戻すと印が消える` }).toBe('false');
       }
       if (size.height < 700) {
@@ -455,6 +455,99 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
       }
     }
     }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 10 回目 1（上の続きの印は、見せた先頭の行の名前と式・フォーカスしたボタンの字にかからない）
+ *
+ * 開いた時に中ほどを先頭の行まで送ると、見出しの行が上に隠れる。その印が上端の薄い消え（2.5rem）だと、先頭の行の名前（上端から 12〜16px）が
+ * 不透明度 0.2〜0.8 に薄くなっていた。字の範囲が、印の帯（中ほどの上端から MARK_BAND_PX）の外にあることと、上端を薄く消すマスクを持たないことを測る。
+ */
+test.describe('上に続きがある印は、字にかからない', () => {
+  const MARK_BAND_PX = 8;
+  const SIZES = [
+    { width: 1024, height: 640 },
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ] as const;
+
+  /** 上端を薄く消すマスク（先頭の色が透明の線形グラデーション）を持つか。 */
+  const fadesTop = (mask: string): boolean => /^linear-gradient\(\s*(?:to bottom,\s*|180deg,\s*)?(?:transparent|rgba\([^)]*,\s*0\))/.test(mask);
+
+  test('Given 4 回振ったログ / When 文字 100%・150%・200% の広い 3 つで開く / Then 先頭の行の名前と式の字、Shift+Tab でフォーカスしたボタンの字が、印の帯の外にあり、上端を薄く消さない', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    for (const notation of ['1D20', '2D6', '1D20', '1D20']) {
+      await roll(page, notation);
+      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+      await page.waitForTimeout(500);
+    }
+    let measured = 0;
+    for (const scale of [100, 150, 200] as const) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      for (const size of SIZES) {
+        await page.setViewportSize(size);
+        await settleLayout(page, size.width);
+        await showPatterns(page);
+        await openLog(page);
+        await expect(logEntries(page)).toHaveCount(4, { timeout: SETTLE_TIMEOUT_MS });
+        await settleLogScroll(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const label = `${size.width}×${size.height}・文字 ${scale}%`;
+        const open = await page.evaluate(() => {
+          const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+          if (panel === null) return null;
+          const p = panel.getBoundingClientRect();
+          const head = document.querySelector<HTMLElement>('.dice-log-scroll .dice-entry-head');
+          const range = (el: Element | null): number | null => {
+            if (el === null) return null;
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            const rects = [...r.getClientRects()];
+            return rects.length === 0 ? null : Math.min(...rects.map((x) => x.top));
+          };
+          return {
+            above: panel.dataset.moreAbove ?? '-',
+            scrollTop: panel.scrollTop,
+            mask: getComputedStyle(panel).maskImage,
+            nameTop: range(head) === null ? null : range(head)! - p.top,
+            exprTop: range(head?.querySelector('.dice-entry-expr') ?? null) === null ? null : range(head?.querySelector('.dice-entry-expr') ?? null)! - p.top,
+          };
+        });
+        expect(open, `${label}: 中ほどがある`).not.toBeNull();
+        expect(fadesTop(open!.mask), `${label}: 上端を薄く消すマスクを持たない（${open!.mask}）`).toBe(false);
+        if (open!.above === 'true') {
+          measured += 1;
+          expect(open!.nameTop, `${label}: 先頭の行の名前の字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
+          expect(open!.exprTop, `${label}: 先頭の行の式の字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
+          // 書き出しのボタンへフォーカスを動かす（送る形の中ほどは、中ほど自身が先のキーの停止点。Tab で最初のボタン・次のボタン・Shift+Tab で 1 つ戻る）。
+          // フォーカスしたボタンが見える所へ送られても、ボタンの字が印の帯の外にある
+          await page.getByRole('tab', { name: /^ログ/ }).focus();
+          await tabToLogScroll(page);
+          for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
+            await page.keyboard.press(key);
+            const button = await page.evaluate(() => {
+              const el = document.activeElement;
+              const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+              if (!(el instanceof HTMLElement) || panel === null || !el.classList.contains('ui-button')) return { found: false, top: 0, mask: '', name: `${el?.tagName ?? '-'}.${el?.className ?? ''}` };
+              const r = document.createRange();
+              r.selectNodeContents(el);
+              const top = Math.min(...[...r.getClientRects()].map((x) => x.top));
+              return { found: true, top: top - panel.getBoundingClientRect().top, mask: getComputedStyle(panel).maskImage, name: el.className };
+            });
+            expect(button.found, `${label}: ${key} でフォーカスが書き出しのボタンへ動く（今: ${button.name}）`).toBe(true);
+            expect(button.top, `${label}: ${key} でフォーカスしたボタンの字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
+            expect(fadesTop(button.mask), `${label}: ${key} でボタンにフォーカスした時も上端を薄く消さない`).toBe(false);
+          }
+        }
+      }
+    }
+    // 測る対象が空振りしていない（200% は開いた時に上へ隠れる）
+    expect(measured, '上に続きの印が出た組の数').toBeGreaterThan(0);
   });
 });
 
