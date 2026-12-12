@@ -1,22 +1,11 @@
-# 変異 4997: vote-web-export-min-height-dropped
-#
-# 検出を期待するテスト:
-#   - apps/vote-web/tests/board-css.test.ts
-#
-# #765 の 8 回目の直し。文字 200% で脇が板の下へ回る幅で、持ち出しの 2 つのボタンが 1 行に並ぶと、
-# 開票の後だけ脇が約 1 行ぶん短くなり、段階の間で高さが跳ねる。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m4997-*.patch
-# 復元: git apply -R scripts/mutations/m4997-*.patch
-diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -948,7 +948,6 @@
+@@ -966,7 +966,7 @@
+ /* 文字を大きくして、画面は広いのに脇が板の下へ回るとき（上の `@container vote-room`）も同じ */
  @container vote-room (width < 56rem) {
-   .vote-side .vote-export-actions {
-     align-content: start;
--    min-block-size: calc(2 * var(--tap-target) + var(--space-2));
+   .vote-export-space {
+-    display: grid;
++    display: none;
    }
  }
-
+ 

@@ -1,0 +1,11 @@
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -960,7 +960,7 @@
+ }
+ @media (width < 64rem) {
+   .vote-export-space {
+-    display: grid;
++    display: none;
+   }
+ }
+ /* 文字を大きくして、画面は広いのに脇が板の下へ回るとき（上の `@container vote-room`）も同じ */

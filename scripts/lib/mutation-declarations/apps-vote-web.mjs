@@ -5,7 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  * 画面（vote-web）の帯は 4515〜4529（`RESERVED_4480_4539` の内訳）。
  */
-import { RESERVED_4480_4539, RESERVED_4950_5049 } from "./reservations.mjs";
+import { RESERVED_4480_4539, RESERVED_4950_5049, RESERVED_5050_5149 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -466,10 +466,26 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4997,
-    label: "文字 200% で脇が板の下へ回る幅で持ち出しの帯が 2 行ぶんの高さを保たず、2 つのボタンが 1 行に並ぶと開票の後だけ脇が短くなり段階の間で高さが跳ねる",
+    label: "文字 200% で脇が板の下へ回る幅で、開票の前の脇の末尾に重ねた見えない持ち出しの場所を出さず、開票の後だけ脇が高くなって段階の間で高さが跳ねる（#766 の 9 回目で作り直し。かつては 2 行ぶんの下限）",
     patch: "m4997-vote-web-export-min-height-dropped.patch",
     pkg: "apps/vote-web",
     tests: ["tests/board-css.test.ts"],
-    note: RESERVED_4950_5049 + " " + "#765 の 8 回目の直し（#763 の E2E と vote-layout の両立）。",
+    note: RESERVED_4950_5049 + " " + "#765 の 8 回目の直し（#763 の E2E と vote-layout の両立）。#766 の 9 回目で、持ち帰りの帯の高さに合わせた新しい形（見えない複製を重ねる）へパッチを作り直した（同じ意味）。",
+  },
+  {
+    id: 5098,
+    label: "64rem 未満で、開票の前の脇の末尾に重ねた見えない持ち出しの場所を出さない",
+    patch: "m5098-vote-export-space-hidden-below-64rem.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 9 回目。持ち帰りの帯（約 187〜214px）の分だけ、開票の後の脇が投票中より高くなり、段階の間の高さの差が 165px になる（約束は 48px 以内）。",
+  },
+  {
+    id: 5099,
+    label: "脇の末尾の中身と見えない持ち出しの場所を、同じ場所に重ねない（積んでしまう）",
+    patch: "m5099-vote-side-tail-not-overlapped.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 9 回目。重ねずに積むと、投票中の脇が高すぎて開票の後より 100px 以上高くなる。",
   },
 ];
