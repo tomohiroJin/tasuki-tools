@@ -209,7 +209,7 @@ turbo は `pnpm-workspace.yaml` の `packages` からパッケージを導出し
 
 ```bash
 pnpm turbo test --dry=text   # 実行せずに対象と走るタスクを一覧する
-pnpm turbo test --force      # キャッシュを無効にして実際に走らせる
+pnpm turbo test             # test はキャッシュを使わないので毎回すべて走る
 ```
 
 **`test`・`test:unit` は turbo のキャッシュを使いません**（`turbo.json` の `cache: false`。理由は `docs/adr/0017` の追記（2026-12-13・PR #778））。

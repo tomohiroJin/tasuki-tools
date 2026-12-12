@@ -4007,6 +4007,6 @@ export const PKG_MUTATIONS = [
     patch: "m5452-poker-web-vitest-default-timeout.patch",
     pkg: "scripts",
     tests: ["vitest-dom-timeout.test.mjs"],
-    note: RESERVED_5450_5459 + " " + "単体が毎回並んで走ると、DOM の試験が既定の 5 秒を超えて手元で偶発的に落ちる（2026-12-13 に main で 2 回中 1 回）。",
+    note: RESERVED_5450_5459 + " " + "単体が毎回並んで走ると、DOM の試験が既定の 5 秒を超えて手元で偶発的に落ちる（2026-12-13、同じ機械で別の作業ツリーの全件の単体が同時に走っていた時に main で 2 回中 1 回）。",
   },
 ];
