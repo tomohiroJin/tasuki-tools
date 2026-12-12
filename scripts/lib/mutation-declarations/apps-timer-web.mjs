@@ -2290,4 +2290,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/display-css.test.ts"],
     note: RESERVED_5277_5299 + " " + "#768のレビュー 10。縦並びの札のとき上限が効かず、境目の前後で名前の字が跳ぶ（E2E の 1px の跳びの試験も見る）。",
   },
+  {
+    id: 5281,
+    label: "映す画面: 名前の幅で、BMP の外の漢字（U+20000〜U+3FFFD。「𠮷」など）を全角に数えない",
+    patch: "m5281-timer-name-fit-outside-bmp-narrow.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/name-fit.test.ts"],
+    note: RESERVED_5277_5299 + " " + "#768のレビュー 13（PR #776 の /code-review）。半角の幅で数えて字が大きすぎ、映す画面で名前の末尾が切れる（E2E の「BMP の外の漢字」の試験も見る）。",
+  },
 ];
