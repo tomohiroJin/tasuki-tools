@@ -47,6 +47,8 @@ async function measureBand(page: Page): Promise<BandMeasure> {
       [...el.children].flatMap((c) => (getComputedStyle(c).display === 'contents' ? flatten(c) : [c]));
     let box: Element | null = band.parentElement;
     while (box !== null && getComputedStyle(box).display === 'contents') box = box.parentElement;
+    // 帯だけを入れた包み（あみだの `.amida-takeaway`・#766 の 11 回目）は、兄弟が 0 になって守れているか見えなくなる。包みの 1 つ外の子と比べる（帯の行に並ぶものが無いことを、枠など隣の箱で確かめる）
+    if (box !== null && box.children.length === 1 && box.parentElement !== null) box = box.parentElement;
     const bandRect = band.getBoundingClientRect();
     const overlapping: string[] = [];
     let siblings = 0;
