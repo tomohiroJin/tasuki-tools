@@ -59,12 +59,11 @@ describe("映す画面の CSS", () => {
     expect(all).toMatch(/transition:\s*none;/);
   });
 
-  it("Given 映す画面の表 / When 器の style を読む / Then 2 人のうち長い方の名前の幅（--twm・--lwm）を渡し、上限を 2 枚に同じ割合で効かせる", () => {
+  it("Given 映す画面の表 / When 器の style を読む / Then 相手の名前の長さを器に渡さない（上限は札ごとにその札の名前で決める）", () => {
     const tsx = read("src/ui/Display.tsx");
-    // レビュー 10: 上限が長い名前の札だけを縮めて、ドライバーが次の人より小さくなった。長い方の名前で割合を決める
-    expect(tsx).toMatch(/className="timer-display-table"\s+style=\{tableStyle\}/);
-    expect(tsx).toMatch(/"--twm":\s*Math\.max\(\.\.\.extents\.map\(\(e\) => e\.total\)\)/);
-    expect(tsx).toMatch(/"--lwm":\s*Math\.max\(\.\.\.extents\.map\(\(e\) => e\.longest\)\)/);
+    // レビュー 11: 2 枚に同じ上限を 1 つ当てると、短い名前が長い名前の上限で縮み、「山田」と全角 40 字で 0.34 倍になった。2 人の名前の幅を器へ渡さない
+    expect(tsx).not.toMatch(/--twm|--lwm|tableStyle/);
+    expect(tsx).toMatch(/className="timer-display-table"/);
   });
 
   it("Given 映す画面の題字 / When 規則を読む / Then 行の高さを文字を大きくした分だけ詰める", () => {
@@ -108,12 +107,12 @@ describe("映す画面の CSS", () => {
     expect(foundBody(rulesOf(css, ".timer-display-person"), ".timer-display-person")).not.toMatch(/container-type/);
   });
 
-  it("Given 映す画面の字の大きさ / When 規則を読む / Then 境目（メディアクエリ）は接続の行・強制カラー・動きを減らす設定の 3 つだけで、数字・名前の大きさは境目で替えない", () => {
+  it("Given 映す画面の字の大きさ / When 規則を読む / Then 境目（メディアクエリ）は強制カラー・動きを減らす設定の 2 つだけで（接続の行の高さも連続。レビュー 11）、数字・名前の大きさは境目で替えない", () => {
     // #768 のレビュー 3: 境目を足して塞ぐ直しを 3 回重ねても、別の大きさで同じ型の穴（札が画面の外へ切れる・数字が境目で跳ぶ）が出た。
     // 作り替えで、境目は残さない（接続の行の空きと、強制カラー・動きを減らす設定の見た目だけ）
     const css = read(CSS_PATH);
     const media = [...css.matchAll(/@media\s*([^{]+)\{/g)].map((m) => m[1]!.trim());
-    expect(media.sort()).toEqual(["(forced-colors: active)", "(prefers-reduced-motion: reduce)", "(width < 40rem)"]);
+    expect(media.sort()).toEqual(["(forced-colors: active)", "(prefers-reduced-motion: reduce)"]);
     // 字の大きさ（--n・--base・名前・数字）は、器の幅・高さ（cq 単位）で決める。画面の幅・高さ（vw・vh）の式を持たない
     for (const selector of [".timer-display-table", ".timer-display-person", ".timer-display-person-next", ".timer-display-remaining", ".timer-display-person-name"]) {
       const body = foundBody(rulesOf(css, selector), selector);
@@ -215,9 +214,8 @@ describe("映す画面の CSS", () => {
     expect(css).toMatch(/--phtl:\s*calc\(\(100cqh\s*-\s*var\(--g\)\)\s*\*\s*0\.44\);/);
     expect(css).toMatch(/--fss:\s*min\(var\(--bases\),\s*calc\(var\(--cws\)\s*\/\s*var\(--lw\)\),\s*max\(var\(--f1s\),\s*var\(--f2s\),\s*var\(--f3s\),\s*var\(--f4s\)\)\);/);
     expect(css).toMatch(/--fsl:\s*min\(var\(--basel\),\s*calc\(var\(--cwl\)\s*\/\s*var\(--lw\)\),\s*max\(var\(--f1l\),\s*var\(--f2l\),\s*var\(--f3l\),\s*var\(--f4l\)\)\);/);
-    expect(css).toMatch(/--fssm:\s*min\(var\(--bases\),\s*calc\(var\(--cws\)\s*\/\s*var\(--lwm\)\),\s*max\(var\(--f1sm\),\s*var\(--f2sm\),\s*var\(--f3sm\),\s*var\(--f4sm\)\)\);/);
-    // レビュー 10: 上限は、2 人のうち長い方の名前（--twm・--lwm）で組んだ 1 つの値（--capm）にして、2 枚に同じ値で効かせる
-    expect(css).toMatch(/--capm:\s*calc\(min\(var\(--fssm\),\s*var\(--fslm\)\)\s*\*\s*var\(--wa\)\);/);
+    // レビュー 11: 上限は札ごとに、その札の名前（--tw・--lw）で決める（相手の名前では縮めない）
+    expect(css).toMatch(/--capm:\s*calc\(min\(var\(--fss\),\s*var\(--fsl\)\)\s*\*\s*var\(--wa\)\);/);
     expect(css).toMatch(/--fs:\s*max\(0\.75rem,\s*min\(var\(--base\),\s*calc\(var\(--cw\)\s*\/\s*var\(--lw\)\),\s*max\(var\(--f1\),\s*var\(--f2\),\s*var\(--f3\),\s*var\(--f4\)\),\s*var\(--capm\)\)\);/);
     // 混ぜた札（旧 `-v` の変数）を持たない
     expect(css).not.toMatch(/--cwv|--phtv|--fv:/);
@@ -359,10 +357,10 @@ describe("映す画面の CSS", () => {
     const body = foundBody(rulesOf(css, ".timer-display-connection"), ".timer-display-connection");
     expect(body).not.toMatch(/position:\s*(absolute|fixed)/);
     expect(body).toMatch(/grid-row:\s*3;/);
-    expect(body).toMatch(/min-block-size:\s*1\.5em;/);
-    // 狭い幅（40rem 未満）だけは文が 2 行に折れるので 2 行ぶんを空けておく（出入りで札が動かない）。
-    // 幅のある縦長（正方形に近い窓を含む）は 1 行ぶんで足りる（空の行が画面の下を押し出さない。#768 のレビュー 2）
-    expect(read(CSS_PATH)).toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)\s*\{\s*\.timer-display-connection\s*\{\s*min-block-size:\s*3em;/);
+    expect(body).toMatch(/min-block-size:\s*clamp\(1\.5em,\s*calc\(1\.5em\s*\+\s*\(40rem\s*-\s*100vw\)\s*\*\s*0\.2\),\s*3em\);/);
+    // 狭い幅（40rem 未満）は文が 2 行に折れるので 2 行ぶんを空けておく（出入りで札が動かない）。1 行 → 2 行は、幅 40rem でメディアクエリで切り替えず、40rem から 7.5em 狭まる間に連続に増やす
+    // （レビュー 11: 段で切り替えると、高さ 480・幅 639→640 で器が 351px → 375px に伸び、名前の字が 66% 跳んだ）。幅のある縦長は 1 行ぶんで足りる（#768 のレビュー 2）
+    expect(css).not.toMatch(/@media\s*\(\s*width\s*<\s*40rem\s*\)/);
     // 札を並べる器は、上の行と接続の行の間（行 2）に置く（器の高さが、画面の高さから両方の行を引いた残りになる）
     expect(foundBody(rulesOf(css, ".timer-display"), ".timer-display")).toMatch(/grid-template-rows:\s*auto\s+minmax\(var\(--floor\),\s*1fr\)\s+auto;/);
     // 器は、題字の行と同じまとまり（`.timer-display-group`。行 1〜2 をまたぐ）の中に置く（レビュー 7）

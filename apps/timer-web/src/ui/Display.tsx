@@ -164,9 +164,6 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
   // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
   const bigText = g.overtimeText ?? g.remainingText;
   const overtime = g.overtimeText !== null;
-  // 名前の字の上限は、2 人のうち長い方の名前で組んで同じ割合で効かせる（ドライバーだけが縮んで次の人より小さくならない。`display.css`）
-  const extents = [nameExtent(g.driver), nameExtent(g.next)];
-  const tableStyle = { "--twm": Math.max(...extents.map((e) => e.total)), "--lwm": Math.max(...extents.map((e) => e.longest)) } as React.CSSProperties;
   return (
     // 上の行と器を 1 つのまとまり（`.timer-display-group`）にし、縦長で余る高さはまとまりの上下へ空ける（題字が札から離れない。#768 のレビュー 7）
     <div className="timer-display-group">
@@ -180,7 +177,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
       </DisplayTop>
       {/* 札を並べる所（器）。大きさはすべてこの器の幅・高さから連続に決める（`display.css`。縦横比の境目で数字が跳ばない） */}
       <div className="timer-display-stage">
-        <div className="timer-display-table" style={tableStyle}>
+        <div className="timer-display-table">
           <section
             className="timer-display-body timer-display-card"
             aria-label={overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining}
