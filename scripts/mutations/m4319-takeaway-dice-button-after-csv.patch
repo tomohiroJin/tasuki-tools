@@ -7,7 +7,7 @@
 -      {takeaway && <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />}
        <button
          type="button"
-         className="ui-button ui-button--secondary ui-button--sm"
+         className="ui-button ui-button--secondary"
 @@ -80,6 +79,7 @@
        >
          {CSV_BUTTON}

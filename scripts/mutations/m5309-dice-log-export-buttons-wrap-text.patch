@@ -1,10 +1,10 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -476,7 +476,6 @@
-   min-height: 2.25rem;
-   padding-inline: var(--space-3);
-   font-size: var(--font-size-xs);
+@@ -532,7 +532,6 @@
+ }
+ .dice-log-export > .ui-button {
+   flex: 0 0 auto;
 -  white-space: nowrap;
  }
- .dice-log-export > .ui-button::before {
-   content: '';
+ /* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
+ @media (width < 40rem) {

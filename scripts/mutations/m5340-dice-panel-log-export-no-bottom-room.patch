@@ -1,11 +1,11 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -198,7 +198,7 @@
+@@ -525,7 +525,7 @@
+    見出しの行の直接の子として並べる。外側の箱があると、見出しが「知らせの行」まで含む高い箱の中央に寄って、ボタンの行より下に落ちた（#763）。
+    ボタンは見出しと同じ行の中心で揃い（部品の 44px のまま。小さい変種も上書きも持たない）、知らせと選べる欄は下の行へ全幅で落ちる。 */
+ .dice-log-head {
+-  flex: none;
++  flex: 0 1 auto;
  }
- /* 書き出しのボタンの押せる範囲（上下へ 5px）が中ほどの外へはみ出して、100% でも中ほどの送り棒が出ないよう、下に同じだけ余白を取る */
- .dice-rail-panel .dice-log-export {
--  padding-block-end: 0.3125rem;
-+  padding-block-end: 0;
- }
- .dice-rail-panel .dice-log-scroll {
-   flex: 1 1 0;
+ .dice-log-export {
+   display: contents;

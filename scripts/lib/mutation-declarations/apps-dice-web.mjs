@@ -1620,11 +1620,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5310,
-    label: "ログの書き出しのボタンの押せる範囲の広げを、44px に届かない量にする",
+    label: "ログの書き出しのボタンに小さい高さ（36px）を持たせて、部品の 44px を縮める",
     patch: "m5310-dice-log-export-hit-area-small.patch",
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
-    note: RESERVED_5291_5349 + " " + "#769 のレビュー。見た目を 36px に詰めたぶんの当たりが足りず、押せる大きさが 44px を下回る。",
+    note: RESERVED_5291_5349 + " " + "#769 のレビュー。7 回目（見出しの行を戻す決め）で、押せる範囲の拡張（::before）が無くなり、書き出しのボタンは部品の 44px のまま使う約束に変わった。小さい高さを足すと、「持ち帰りに入れる」（44px）と背が揃わない。",
   },
   {
     id: 5311,
@@ -1860,11 +1860,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5340,
-    label: "中ほどの中の書き出しから、下の余白（ボタンの押せる範囲のぶん）を外す",
+    label: "ログの見出しの行を縮めてよい箱にする（flex: none を外す）",
     patch: "m5340-dice-panel-log-export-no-bottom-room.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: RESERVED_5333_5369 + " " + "#769 のレビュー（4 回目）。ボタンの押せる範囲が中ほどの外へはみ出し、100% でも送り棒が出て一覧の幅が狭まる。",
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（4 回目）。7 回目で、書き出しの下の余白（押せる範囲のぶん）が無くなったので、見出しの行（44px のボタン 3 段）を守る約束に作り直した。縮めてよいと、低い送る形でボタンが潰れる。",
   },
   {
     id: 5341,
