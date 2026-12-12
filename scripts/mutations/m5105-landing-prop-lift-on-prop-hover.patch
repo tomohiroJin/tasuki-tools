@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -685,7 +685,7 @@
+   }
+   /* 持ち上げは、動かない外側の包み（`.hub-prop-slot`）の `:hover` で決める（小道具そのものの `:hover` にしない・札と同じ。#766 の 13 回目）。
+      小道具の `:hover` だと、ポインタが下端のすぐ内側にあるとき、持ち上げた小道具が外れて戻る動きを繰り返しうる。包みは動かない */
+-  .hub-prop-slot:hover .hub-prop,
++  .hub-prop:hover,
+   .hub-prop:focus-visible {
+     transform: translateY(-4px);
+   }

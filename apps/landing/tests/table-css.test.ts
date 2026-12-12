@@ -243,6 +243,20 @@ describe('札の持ち上げ（#766 の 13 回目）', () => {
   });
 });
 
+describe('小道具の持ち上げ（#766 の 13 回目）', () => {
+  it('Given 小道具（Dice）に手をかざす / When 規則を読む / Then 持ち上げは動かない外側の包み（.hub-prop-slot）の :hover で決め、小道具そのものの :hover に transform を置かない', () => {
+    const block = mediaBlock(indexCss, '@media (prefers-reduced-motion: no-preference)');
+    const body = only(rules(block), '.hub-prop-slot:hover .hub-prop, .hub-prop:focus-visible');
+    expect(body).toMatch(/transform:\s*translateY\(-4px\)\s*;/);
+    expect(indexCss).not.toMatch(/\.hub-prop:hover\s*[,{]/);
+    expect(only(rules(outsideMedia(indexCss)), '.hub-prop-slot')).toMatch(/break-inside:\s*avoid\s*;/);
+  });
+
+  it('Given 小道具 / When 画面を描く / Then リンクは動かない包み（.hub-prop-slot）の中にある', () => {
+    expect(read('table/TableZones.tsx')).toMatch(/<div key=\{tool\.id\} className="hub-prop-slot">\s*<a className="hub-prop"/);
+  });
+});
+
 describe('動きを減らす設定（#739）', () => {
   it('Given 動きを減らす設定 / When 規則を読む / Then .hand li:hover .tool-card と .tool-card:focus-visible の transform が none', () => {
     const block = mediaBlock(indexCss, '@media (prefers-reduced-motion: reduce)');

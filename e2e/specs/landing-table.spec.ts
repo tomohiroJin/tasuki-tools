@@ -223,6 +223,35 @@ test.describe('札の持ち上げ（手をかざす）', () => {
     // 持ち上がっている（手をかざしたときの動きは残る）
     expect(rest.y - tail[tail.length - 1]!, '手をかざすと札は持ち上がる').toBeGreaterThan(4);
   });
+
+  // 小道具（Dice）の帯も同じ形（`translateY(-4px)`・過渡つき）。持ち上げは動かない外側の包み（`.hub-prop-slot`）の `:hover` で決める。
+  // **Chromium では、直す前でも揺れ続けなかった**（札は揺れた）ので、これは直した後の確かめ（見張り）。直す前の赤は、単体（`table-css.test.ts`）で取った
+  test('Given 小道具（Dice）の下端のすぐ内側にポインタがある / When 手をかざしたまま待つ / Then 小道具は 1 度持ち上がって止まる（上下に揺れ続けない）', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.getByLabel('あなたの名前').fill(NAME_A);
+    await page.getByRole('button', { name: 'ルームを作る' }).click();
+    const prop = page.locator('.hub-prop');
+    await expect(prop).toBeVisible();
+    await prop.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    const rest = (await prop.boundingBox())!;
+    // 下端から 1〜3px 内側（持ち上がる 4px より浅い所）に置く
+    for (const inset of [1, 2, 3]) {
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(500);
+      await page.mouse.move(rest.x + rest.width / 2, rest.y + rest.height - inset);
+      const ys: number[] = [];
+      for (let k = 0; k < 30; k += 1) {
+        ys.push(await prop.evaluate((el) => el.getBoundingClientRect().y));
+        await page.waitForTimeout(60);
+      }
+      const tail = ys.slice(10);
+      expect(Math.max(...tail) - Math.min(...tail), `下端から ${String(inset)}px 内側の小道具の上下の揺れ（${ys.map((y) => y.toFixed(1)).join(',')}）`).toBeLessThanOrEqual(0.5);
+      expect(rest.y - tail[tail.length - 1]!, `下端から ${String(inset)}px 内側: 手をかざすと小道具は持ち上がる`).toBeGreaterThan(2);
+    }
+  });
 });
 
 test.describe('持ち帰りの受け皿の段', () => {

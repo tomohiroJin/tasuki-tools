@@ -53,7 +53,9 @@ describe('区画（#739）', () => {
 
     const hand = screen.getByRole('list', { name: '決める' });
     const prop = screen.getByRole('link', { name: /^Dice/ });
-    expect(hand.nextElementSibling).toBe(prop);
+    // 小道具は動かない包み（`.hub-prop-slot`・#766 の 13 回目）の中。包みが札の一覧の直後にある
+    expect(hand.nextElementSibling).toBe(prop.parentElement);
+    expect(prop.parentElement).toHaveClass('hub-prop-slot');
     expect(hand).not.toContainElement(prop);
     expect(prop).toHaveAttribute('href', `/dice/?room=${encodeURIComponent('朝会 a&b=1')}`);
     expect(prop.closest('li.table-zone')).toBe(hand.closest('li.table-zone'));

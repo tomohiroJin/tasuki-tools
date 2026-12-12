@@ -672,12 +672,20 @@
   }
 }
 
+/* 包み。幅は区画いっぱい・区画の段の境目で切れない（中の小道具と同じ） */
+.hub-prop-slot {
+  display: block;
+  break-inside: avoid;
+}
+
 /* 押すと持ち上がる（札の `:hover` と同じ向き）。動きを減らす設定では持ち上げない */
 @media (prefers-reduced-motion: no-preference) {
   .hub-prop {
     transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4);
   }
-  .hub-prop:hover,
+  /* 持ち上げは、動かない外側の包み（`.hub-prop-slot`）の `:hover` で決める（小道具そのものの `:hover` にしない・札と同じ。#766 の 13 回目）。
+     小道具の `:hover` だと、ポインタが下端のすぐ内側にあるとき、持ち上げた小道具が外れて戻る動きを繰り返しうる。包みは動かない */
+  .hub-prop-slot:hover .hub-prop,
   .hub-prop:focus-visible {
     transform: translateY(-4px);
   }

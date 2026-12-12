@@ -1636,4 +1636,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 13 回目（PR #775 の e2e-webkit）。WebKit の iPhone で玄関の札を押せず element not stable のまま 60 秒が過ぎた。",
   },
+  {
+    id: 5105,
+    label: "小道具（Dice）の持ち上げを、動かない外側の包みの :hover でなく、小道具そのものの :hover に戻す（下端のすぐ内側にポインタがあると揺れ続けうる）",
+    patch: "m5105-landing-prop-lift-on-prop-hover.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 13 回目（札の揺れ 5104 と同じ形の小道具の分）。Chromium では揺れを再現できなかったので、赤は単体で取る。",
+  },
 ];

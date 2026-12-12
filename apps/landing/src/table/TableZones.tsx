@@ -75,14 +75,17 @@ export function TableZones({ code, zones, presence, foot = null }: TableZonesPro
             </ul>
             {props.map((tool) => {
               return (
-                <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
-                  <DiceProp />
-                  <span className="hub-prop-text">
-                    <span className="hub-prop-name">{tool.name}</span>
-                    <span className="hub-prop-summary">{tool.summary}</span>
-                  </span>
-                  <PresenceChip count={presence.get(tool.id) ?? 0} />
-                </a>
+                // 包み（`.hub-prop-slot`）は動かない。持ち上げは包みの `:hover` で決める（小道具そのものの `:hover` だと、下端のすぐ内側のポインタが外れて揺れ続けうる・#766 の 13 回目）
+                <div key={tool.id} className="hub-prop-slot">
+                  <a className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
+                    <DiceProp />
+                    <span className="hub-prop-text">
+                      <span className="hub-prop-name">{tool.name}</span>
+                      <span className="hub-prop-summary">{tool.summary}</span>
+                    </span>
+                    <PresenceChip count={presence.get(tool.id) ?? 0} />
+                  </a>
+                </div>
               );
             })}
             {foot !== null && foot.zone === zone.id && foot.node}
