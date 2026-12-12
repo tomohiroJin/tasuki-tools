@@ -1,0 +1,11 @@
+--- a/apps/poker-web/src/components/CardHand.tsx
++++ b/apps/poker-web/src/components/CardHand.tsx
+@@ -22,7 +22,7 @@
+         const hint = keyHints ? deckKeyHint(index) : null;
+         return (
+           // 札は動かない外箱（`.card-slot`・`packages/ui/src/elements/card.css` の契約）の中。持ち上げは外箱の `:hover` で決める（札の下端で揺れ続けない・#766 の 13 回目）
+-          <span key={cardKey(card)} className="card-slot">
++          <span key={cardKey(card)} className="card-hand-item">
+             <button
+               type="button"
+               className={`card${isSelected ? ' selected' : ''}`}

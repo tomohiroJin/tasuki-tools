@@ -1644,4 +1644,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 13 回目（札の揺れ 5104 と同じ形の小道具の分）。Chromium では揺れを再現できなかったので、赤は単体で取る。",
   },
+  {
+    id: 5108,
+    label: "説明ページの札の持ち上げを、動かない外側の li の :hover でなく、札そのものの :hover に戻す",
+    patch: "m5108-site-tool-card-lift-on-card-hover.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 13 回目。下端から 1px で手をかざしても持ち上がらない。",
+  },
 ];

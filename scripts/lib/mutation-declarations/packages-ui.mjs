@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_5050_5149,
   RESERVED_4320_4379,
   RESERVED_4380_4439,
   RESERVED_1360_1369,
@@ -1110,5 +1111,13 @@ export const PKG_MUTATIONS = [
     pkg: "packages/ui",
     tests: ["tests/site-footer.test.mjs"],
     note: RESERVED_4380_4439 + " " + "#738 の直し（W4）。根の高さが中身の高さのままになり、余りが無いのでフッターの auto の余白が効かず、フッターが画面の中ほどに浮く。",
+  },
+  {
+    id: 5106,
+    label: "要素層の札の持ち上げを、札を包む動かない外箱の :hover でなく、札そのものの :hover に戻す（下端のすぐ内側で揺れ続けうる）",
+    patch: "m5106-ui-card-lift-on-card-hover.patch",
+    pkg: "packages/ui",
+    tests: ["tests/card-rows.test.mjs"],
+    note: RESERVED_5050_5149 + " " + "#766 の 13 回目。部品の契約（.card-slot）を戻す。",
   },
 ];

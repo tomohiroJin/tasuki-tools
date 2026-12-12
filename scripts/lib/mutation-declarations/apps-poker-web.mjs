@@ -1434,4 +1434,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 6 回目。約 160px の帯を札の外に固定すると、お題の札で低くなった脇で本体が 0〜18px に潰れ、記録の一覧と手でコピーする欄が見えない。",
   },
+  {
+    id: 5107,
+    label: "poker の手札の札を、動かない外箱（.card-slot）で包まない（持ち上げが効かなくなる）",
+    patch: "m5107-poker-card-hand-without-slot.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-hand-keys.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 13 回目。外箱の名前を変えて、部品の持ち上げ規則から外す。",
+  },
 ];
