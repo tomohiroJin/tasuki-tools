@@ -82,6 +82,7 @@ test.describe('持ち帰りに入れるは、横並びの行で隣と縦の中�
         }, scale);
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });
+          await tool.reveal?.(page);
           await putButton(page).scrollIntoViewIfNeeded();
           for (const mate of await rowMates(page)) {
             compared += 1;

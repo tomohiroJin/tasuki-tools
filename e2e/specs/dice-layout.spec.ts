@@ -359,18 +359,23 @@ test.describe('ダイスの画面は文字 200% でも横に溢れず、「振�
 /**
  * @requirements #769 レビュー 1 回目 1（広い幅でもログが流し読みできる）
  *
- * 1 行は「誰が・何を振って・いくつ出たか」を 2 段で読める高さに詰め、書き出しのボタンは一覧の外（下端の 1 行）に置く。
+ * 1 行は「誰が・何を振って・いくつ出たか」を 2 段で読める高さに詰め、書き出しのボタンは見出しの行（一覧の外・一覧の上。#763）に置く。
  * 4 回振ってログを開き、領域の中で全体が見える行を数える。
  */
 test.describe('ダイスのログは広い幅でも流し読みできる', () => {
+  /**
+   * 利用者の決め（2026-12-12）: 見出しの行（見出し「ログ」の隣に 44px のボタン 3 つ・#763）を保つので、低い画面は 1 行とする。
+   * 画面の高さ 700px 以上は全体が見える行が 2 行以上（1920 は 4 行）、700px 未満は 1 行以上で、送ると続きの行が読める。
+   * 行は「その時に送る側」（送る形の中ほど、そうでなければ一覧）の見える範囲で数える（送る形では一覧は送らず、一覧の箱だけで数えると全部が見えて見える）。
+   */
   const LOG_SIZES = [
-    { width: 1024, height: 640, rows: 2 },
+    { width: 1024, height: 640, rows: 1 },
     { width: 1280, height: 800, rows: 2 },
-    { width: 1366, height: 650, rows: 2 },
+    { width: 1366, height: 650, rows: 1 },
     { width: 1920, height: 1080, rows: 4 },
   ] as const;
 
-  test('Given 4 回振った / When 広い幅でログを開く / Then 全体が見える行が 2 行以上（1920 は 4 行）あり、書き出しは一覧の外で 2 段以内に収まる', async ({ page }) => {
+  test('Given 4 回振った / When 広い幅でログを開く / Then 画面の高さ 700px 以上は全体が見える行が 2 行以上（1920 は 4 行）、未満は 1 行以上で送ると続きが読め、書き出しは見出しの行（一覧の外・一覧の上）にある', async ({ page }) => {
     test.setTimeout(150_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME);
@@ -384,28 +389,45 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
 
     for (const size of LOG_SIZES) {
       await page.setViewportSize({ width: size.width, height: size.height });
+      await settleLayout(page, size.width);
+      await settleLogScroll(page);
       await page.evaluate(() => window.scrollTo(0, 0));
       const label = `${size.width}×${size.height}`;
-      const reading = await page.evaluate(() => {
-        const scroll = document.querySelector('.dice-log-scroll')?.getBoundingClientRect();
-        const rows = [...document.querySelectorAll('.dice-log-scroll .dice-entry')].map((row) => row.getBoundingClientRect());
-        const exporter = document.querySelector('.dice-log-export')?.getBoundingClientRect();
-        return {
-          scrollHeight: scroll?.height ?? 0,
-          scrollBottom: scroll?.bottom ?? 0,
-          fully: scroll === undefined ? 0 : rows.filter((r) => r.top >= scroll.top - 0.5 && r.bottom <= scroll.bottom + 0.5).length,
-          rowHeights: rows.map((r) => Math.round(r.height)),
-          exportTop: exporter?.top ?? -1,
-          exportHeight: exporter?.height ?? 0,
-          inside: document.querySelector('.dice-log-scroll .dice-log-export') !== null,
-        };
-      });
-      test.info().annotations.push({ type: 'log', description: `${label}: 見える行 ${reading.fully}（行の高さ ${reading.rowHeights.join('/')}）・書き出し ${Math.round(reading.exportHeight)}px` });
-      expect(reading.fully, `${label}: 全体が見えるログの行`).toBeGreaterThanOrEqual(size.rows);
-      expect(Math.max(...reading.rowHeights), `${label}: 1 行は 2 段で読める高さ（出目が複数の行でも 130px 以内）`).toBeLessThanOrEqual(130);
-      expect(reading.inside, `${label}: 書き出しは一覧の領域の外`).toBe(false);
-      expect(reading.exportTop, `${label}: 書き出しは一覧の下`).toBeGreaterThanOrEqual(reading.scrollBottom - 0.5);
-      expect(reading.exportHeight, `${label}: 書き出しは 2 段以内（ボタンの字は折らず、3 段分を取らない）`).toBeLessThanOrEqual(100);
+      const read = (toEnd: boolean) =>
+        page.evaluate((sendToEnd) => {
+          const panelEl = document.querySelector<HTMLElement>('.dice-rail-panel');
+          const listEl = document.querySelector<HTMLElement>('.dice-log-scroll');
+          // その時に送る側（送る形の中ほど、そうでなければ一覧）
+          const host = panelEl?.dataset.logScroll === 'mid' ? panelEl : listEl;
+          if (host === null || host === undefined) throw new Error('送る領域が無い');
+          host.scrollTop = sendToEnd ? host.scrollHeight : 0;
+          const h = host.getBoundingClientRect();
+          const rows = [...document.querySelectorAll('.dice-log-scroll .dice-entry')].map((row) => row.getBoundingClientRect());
+          const inHost = rows.map((r) => r.top >= h.top - 0.5 && r.bottom <= h.bottom + 0.5);
+          const list = listEl?.getBoundingClientRect();
+          const head = document.querySelector('.dice-log-head')?.getBoundingClientRect();
+          return {
+            host: host === panelEl ? 'mid' : 'list',
+            fully: inHost.filter(Boolean).length,
+            lastFully: inHost[inHost.length - 1] === true,
+            firstFully: inHost[0] === true,
+            rowHeights: rows.map((r) => Math.round(r.height)),
+            headBottom: head?.bottom ?? -1,
+            listTop: list?.top ?? -1,
+            inside: document.querySelector('.dice-log-scroll .dice-log-export') !== null,
+          };
+        }, toEnd);
+      const top = await read(false);
+      test.info().annotations.push({ type: 'log', description: `${label}: 送る側 ${top.host}・見える行 ${top.fully}（行の高さ ${top.rowHeights.join('/')}）` });
+      expect(top.fully, `${label}: 全体が見えるログの行（送る側の見える範囲）`).toBeGreaterThanOrEqual(size.rows);
+      expect(Math.max(...top.rowHeights), `${label}: 1 行は 2 段で読める高さ（出目が複数の行でも 130px 以内）`).toBeLessThanOrEqual(130);
+      expect(top.inside, `${label}: 書き出しは一覧の領域の外`).toBe(false);
+      expect(top.listTop, `${label}: 書き出しは見出しの行にあり、一覧の上`).toBeGreaterThanOrEqual(top.headBottom - 0.5);
+      if (size.height < 700) {
+        // 低い画面は 1 行でよいが、送ると続き（最後の行）が丸ごと読める
+        const end = await read(true);
+        expect(end.lastFully, `${label}: 末尾まで送ると最後の行が丸ごと読める`).toBe(true);
+      }
     }
   });
 });
@@ -661,6 +683,21 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
 const WIDE_SIZES = [{ width: 1024, height: 640 }, SIZES[3], SIZES[4], SIZES[5]] as const;
 
 /**
+ * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（持ち帰りに入れる・コピー・CSV）が先にあるので、
+ * 押すたびに止まった先を見て、送る領域に着くまで進める（最大 8 回）
+ */
+async function tabToLogScroll(page: Page): Promise<void> {
+  for (let i = 0; i < 8; i += 1) {
+    await page.keyboard.press('Tab');
+    const arrived = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el instanceof HTMLElement && (el.classList.contains('dice-log-scroll') || (el.classList.contains('dice-rail-panel') && el.hasAttribute('tabindex')));
+    });
+    if (arrived) return;
+  }
+}
+
+/**
  * ログのタブの一覧の 1 行目の位置と、書き出しのボタン・知らせの位置を測る。
  * 中ほどが自分の中で送れる（`overflow: auto`）ので、ボタンの位置は、中ほどを末尾まで送った後で見る（`sent`）
  */
@@ -793,14 +830,26 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         expect(reading.list, `${label}: ログの一覧がある`).not.toBeNull();
         expect(reading.entry, `${label}: 1 行目がある`).not.toBeNull();
         const mid = await expectFirstRowReachable(page, label);
-        if (scale === 100) expect(mid, `${label}: 100% は中ほどが送る形にならない`).toBe(false);
+        // 見出しの行（44px のボタン 3 つ・#763）を保つ決め（2026-12-12）で、低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。承認待ちの調整（まとめ役の確認が要る）
+        if (scale === 100 && size.height >= 700) expect(mid, `${label}: 100% は中ほどが送る形にならない`).toBe(false);
         expect(reading.buttons.length, `${label}: 書き出しのボタンがある`).toBeGreaterThanOrEqual(3);
         // 100% は中ほどを送らなくても全部が入る。200% の低い画面は、中ほどの中を末尾まで送れば入る
-        if (scale === 100) expect(reading.overflow, `${label}: 100% は中ほどが溢れない`).toBeLessThanOrEqual(1);
-        const sent = await readLogTab(page, true);
-        for (const button of sent.buttons) {
-          expect(button!.top, `${label}: 書き出しのボタンの上端が中ほどの中`).toBeGreaterThanOrEqual(sent.panel!.top - 0.5);
-          expect(button!.bottom, `${label}: 書き出しのボタンの下端が中ほどの中（送れば切れない）`).toBeLessThanOrEqual(sent.panel!.bottom + 1);
+        if (scale === 100 && size.height >= 700) expect(reading.overflow, `${label}: 100% は中ほどが溢れない`).toBeLessThanOrEqual(1);
+        // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では 3 つ合わせて中ほどの高さを超えうるので、
+        // 1 つずつ中ほどを送って見える範囲に丸ごと入ることを確かめる（以前は末尾まで送って 3 つが同時に入ることを見ていた。見出しの行の決めで位置が先頭に変わった）
+        for (let i = 0; i < reading.buttons.length; i += 1) {
+          const seen = await page.evaluate((index) => {
+            const panelEl = document.querySelector<HTMLElement>('.dice-rail-panel');
+            const el = document.querySelectorAll('.dice-log-export > .ui-button')[index];
+            if (panelEl === null || el === undefined) return null;
+            el.scrollIntoView({ block: 'nearest' });
+            const p = panelEl.getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            return { top: r.top - p.top, bottom: p.bottom - r.bottom };
+          }, i);
+          expect(seen, `${label}: ${String(i + 1)} つ目の書き出しのボタンがある`).not.toBeNull();
+          expect(seen!.top, `${label}: ${String(i + 1)} つ目のボタンの上端が中ほどの中`).toBeGreaterThanOrEqual(-0.5);
+          expect(seen!.bottom, `${label}: ${String(i + 1)} つ目のボタンの下端が中ほどの中（送れば切れない）`).toBeGreaterThanOrEqual(-1);
         }
       }
     }
@@ -1030,7 +1079,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         await page.evaluate(() => window.scrollTo(0, 0));
         const label = `${size.width}×${size.height}・文字 ${scale}%`;
         await page.getByRole('tab', { name: /^ログ/ }).focus();
-        await page.keyboard.press('Tab');
+        await tabToLogScroll(page);
         const gap = await page.evaluate(() => {
           const host = document.activeElement as HTMLElement | null;
           if (host === null) return null;
@@ -1096,7 +1145,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         await expect.poll(async () => page.evaluate(() => document.querySelector<HTMLElement>('.dice-rail-panel')?.scrollTop ?? 0)).toBe(0);
         const label = `${size.width}×${size.height}・文字 ${scale}%`;
         await page.getByRole('tab', { name: /^ログ/ }).focus();
-        await page.keyboard.press('Tab');
+        await tabToLogScroll(page);
         const ring = await page.evaluate(() => {
           const host = document.activeElement as HTMLElement | null;
           if (host === null) return null;
@@ -1267,9 +1316,11 @@ test.describe('ログの行は下端で切れたら続きを示し、出目の�
       .not.toBe('true');
     const bottoms = await page.evaluate(() => ({
       scroll: document.querySelector('.dice-log-scroll')?.getBoundingClientRect().bottom ?? 0,
-      exportTop: document.querySelector('.dice-log-export')?.getBoundingClientRect().top ?? 0,
+      headBottom: document.querySelector('.dice-log-head')?.getBoundingClientRect().bottom ?? 0,
+      listTop: document.querySelector('.dice-log-scroll')?.getBoundingClientRect().top ?? 0,
     }));
-    expect(bottoms.exportTop, '書き出しは一覧の下（重ならない）').toBeGreaterThanOrEqual(bottoms.scroll - 0.5);
+    // 書き出しは見出しの行（一覧の上）にある（#763）。一覧と重ならない
+    expect(bottoms.listTop, '書き出しの見出しの行は一覧の上（重ならない）').toBeGreaterThanOrEqual(bottoms.headBottom - 0.5);
   });
 
   test('Given 出目の札 / When 種類の字と札の枠を測る / Then 種類の字は札の枠の外にあり、枠と 2px 以上の間を取る（1280×800・390×844）', async ({ page }, testInfo) => {
