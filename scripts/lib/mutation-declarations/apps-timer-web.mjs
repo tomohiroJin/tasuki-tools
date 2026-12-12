@@ -6,8 +6,8 @@
  */
 import {
   RESERVED_5200_5269,
-  RESERVED_5270_5299,
-  RESERVED_5277_5299,
+  RESERVED_5270_5282,
+  RESERVED_5277_5282,
   RESERVED_4380_4439,
   RESERVED_900_909,
   RESERVED_4230_4319,
@@ -2208,7 +2208,7 @@ export const PKG_MUTATIONS = [
     patch: "m5270-timer-display-fallback-name-uses-loose-bound.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5270_5299 + " " + "#768のレビュー 8。型つきの算術が使えない環境で、背の高い器の最後の語が「…」なしで消える（E2E の使えない環境のまねも見る）。",
+    note: RESERVED_5270_5282 + " " + "#768のレビュー 8。型つきの算術が使えない環境で、背の高い器の最後の語が「…」なしで消える（E2E の使えない環境のまねも見る）。",
   },
   {
     id: 5271,
@@ -2216,7 +2216,7 @@ export const PKG_MUTATIONS = [
     patch: "m5271-timer-display-name-size-not-min-of-layouts.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5270_5299 + " " + "#768のレビュー 8。縦並びと横並びで札の幅・高さが違い、境目の前後で名前の字が跳ぶ（E2E の 4:3 の試験も見る）。",
+    note: RESERVED_5270_5282 + " " + "#768のレビュー 8。縦並びと横並びで札の幅・高さが違い、境目の前後で名前の字が跳ぶ（E2E の 4:3 の試験も見る）。",
   },
   {
     id: 5272,
@@ -2224,7 +2224,7 @@ export const PKG_MUTATIONS = [
     patch: "m5272-timer-display-stage-floor-not-capped-by-need.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5270_5299 + " " + "#768のレビュー 8。文字 200% の縦長で下限が中身より高く、札の下が空く（E2E の 320×568 も見る）。",
+    note: RESERVED_5270_5282 + " " + "#768のレビュー 8。文字 200% の縦長で下限が中身より高く、札の下が空く（E2E の 320×568 も見る）。",
   },
   {
     id: 5273,
@@ -2232,7 +2232,7 @@ export const PKG_MUTATIONS = [
     patch: "m5273-timer-display-main-card-slack-not-tightened.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5270_5299 + " " + "#768のレビュー 8。320×568・文字 200% で大きな札が数字の箱の 2.9 倍になる（E2E の札の高さも見る）。",
+    note: RESERVED_5270_5282 + " " + "#768のレビュー 8。320×568・文字 200% で大きな札が数字の箱の 2.9 倍になる（E2E の札の高さも見る）。",
   },
   {
     id: 5274,
@@ -2240,7 +2240,7 @@ export const PKG_MUTATIONS = [
     patch: "m5274-timer-display-title-line-height-not-tightened.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5270_5299 + " " + "#768のレビュー 8。320×568・文字 200% で題字が 2 行に折れて担当が初めの画面から押し出される（E2E も見る）。",
+    note: RESERVED_5270_5282 + " " + "#768のレビュー 8。320×568・文字 200% で題字が 2 行に折れて担当が初めの画面から押し出される（E2E も見る）。",
   },
   {
     id: 5275,
@@ -2248,7 +2248,7 @@ export const PKG_MUTATIONS = [
     patch: "m5275-timer-display-stage-gap-not-tightened.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5270_5299 + " " + "#768のレビュー 8。文字 200% の縦長で題字・状態・札の間が空き、担当が初めの画面から押し出される（E2E も見る）。",
+    note: RESERVED_5270_5282 + " " + "#768のレビュー 8。文字 200% の縦長で題字・状態・札の間が空き、担当が初めの画面から押し出される（E2E も見る）。",
   },
   {
     id: 5276,
@@ -2256,7 +2256,7 @@ export const PKG_MUTATIONS = [
     patch: "m5276-timer-display-name-clamp-rounding-loose.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5270_5299 + " " + "#768のレビュー 8。箱が 2.98 行ぶんのとき 3 行にして 3 行目の下の 1px が切れる（E2E の使えない環境・型つきの試験も見る）。",
+    note: RESERVED_5270_5282 + " " + "#768のレビュー 8。箱が 2.98 行ぶんのとき 3 行にして 3 行目の下の 1px が切れる（E2E の使えない環境・型つきの試験も見る）。",
   },
   {
     id: 5277,
@@ -2264,7 +2264,7 @@ export const PKG_MUTATIONS = [
     patch: "m5277-timer-display-name-cap-uses-own-name.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 11。短い名前が長い名前の上限で縮む（「山田」と全角 40 字で 0.34 倍。E2E の 4:3 の試験の「山田×全角 40 字」でも落ちることを手で確かめた）。",
+    note: RESERVED_5277_5282 + " " + "#768のレビュー 11。短い名前が長い名前の上限で縮む（「山田」と全角 40 字で 0.34 倍。E2E の 4:3 の試験の「山田×全角 40 字」でも落ちることを手で確かめた）。",
   },
   {
     id: 5278,
@@ -2272,7 +2272,7 @@ export const PKG_MUTATIONS = [
     patch: "m5278-timer-display-connection-row-media-step.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 11。高さ 480・幅 639→640 で器が 351px から 375px に伸び、名前の上限が共有だった時は名前の字が 66% 跳んだ。上限を札ごとにした後は段で切り替えても跳びが 20% に届かず、E2E の 1px の掃引では落ちない（12 回目のレビューで確かめた）。単体の CSS の試験が落とす。",
+    note: RESERVED_5277_5282 + " " + "#768のレビュー 11。高さ 480・幅 639→640 で器が 351px から 375px に伸び、名前の上限が共有だった時は名前の字が 66% 跳んだ。上限を札ごとにした後は段で切り替えても跳びが 20% に届かず、E2E の 1px の掃引では落ちない（12 回目のレビューで確かめた）。単体の CSS の試験が落とす。",
   },
   {
     id: 5279,
@@ -2280,7 +2280,7 @@ export const PKG_MUTATIONS = [
     patch: "m5279-timer-display-boundary-weight-slope-low.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 10。768×568 で名前が上限なしの 0.9 倍に届かない（E2E の 4:3 の試験も見る）。",
+    note: RESERVED_5277_5282 + " " + "#768のレビュー 10。768×568 で名前が上限なしの 0.9 倍に届かない（E2E の 4:3 の試験も見る）。",
   },
   {
     id: 5280,
@@ -2288,7 +2288,7 @@ export const PKG_MUTATIONS = [
     patch: "m5280-timer-display-name-cap-ratio-not-bounded.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 10。縦並びの札のとき上限が効かず、境目の前後で名前の字が跳ぶ（E2E の 1px の跳びの試験も見る）。",
+    note: RESERVED_5277_5282 + " " + "#768のレビュー 10。縦並びの札のとき上限が効かず、境目の前後で名前の字が跳ぶ（E2E の 1px の跳びの試験も見る）。",
   },
   {
     id: 5281,
@@ -2296,7 +2296,7 @@ export const PKG_MUTATIONS = [
     patch: "m5281-timer-name-fit-outside-bmp-narrow.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/name-fit.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 13（PR #776 の /code-review）。半角の幅で数えて字が大きすぎ、映す画面で名前の末尾が切れる（E2E の「BMP の外の漢字」の試験も見る）。",
+    note: RESERVED_5277_5282 + " " + "#768のレビュー 13（PR #776 の /code-review）。半角の幅で数えて字が大きすぎ、映す画面で名前の末尾が切れる（E2E の「BMP の外の漢字」の試験も見る）。",
   },
   {
     id: 5282,
@@ -2304,6 +2304,6 @@ export const PKG_MUTATIONS = [
     patch: "m5282-timer-name-fit-kana-supplement-narrow.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/name-fit.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 13 の検討。0.55em に数えて、9 字の名前の末尾が「…」で切れた。",
+    note: RESERVED_5277_5282 + " " + "#768のレビュー 13 の検討。0.55em に数えて、9 字の名前の末尾が「…」で切れた。",
   },
 ];
