@@ -120,4 +120,39 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
     expect(list).toHaveAttribute('tabindex', '0');
     expect(view.container.querySelector('[data-log-scroll]')).toBeNull();
   });
+
+  /** @requirements #769 レビュー 8 回目 3（文字 200% では見出しの行が中ほどをほぼ埋めるので、送る形になった時に先頭の行が見える位置まで送る） */
+  describe('送る形になった時の先頭の行', () => {
+    const boxOf = (top: number, bottom: number): DOMRect => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) });
+
+    it('Given 先頭の行が見える範囲の下に外れる / When 送る形に変わる / Then 先頭の行の上端が見える位置まで中ほどを送る', () => {
+      const { panel, container, measure } = renderInPanel();
+      panel.getBoundingClientRect = () => boxOf(100, 297);
+      container.querySelector<HTMLElement>('[data-roll]')!.getBoundingClientRect = () => boxOf(480, 640);
+      measure({ clientHeight: 800, scrollHeight: 800 }, 98);
+      measure({ clientHeight: 197, scrollHeight: 835 }, 98);
+      expect(panel.dataset.logScroll).toBe('mid');
+      // 行の上端（480）は見える範囲の上端（100）から 380 下。余白 4px を残して 376
+      expect(panel.scrollTop).toBe(376);
+    });
+
+    it('Given 先頭の行が見える範囲に全体が入る / When 送る形に変わる / Then 送らない', () => {
+      const { panel, container, measure } = renderInPanel();
+      panel.getBoundingClientRect = () => boxOf(100, 300);
+      container.querySelector<HTMLElement>('[data-roll]')!.getBoundingClientRect = () => boxOf(120, 280);
+      measure({ clientHeight: 800, scrollHeight: 800 }, 98);
+      measure({ clientHeight: 200, scrollHeight: 835 }, 98);
+      expect(panel.dataset.logScroll).toBe('mid');
+      expect(panel.scrollTop).toBe(0);
+    });
+
+    it('Given 人が送った後（scrollTop が 0 でない） / When 描き直す / Then 動かさない', () => {
+      const { panel, container, measure } = renderInPanel();
+      panel.getBoundingClientRect = () => boxOf(100, 297);
+      container.querySelector<HTMLElement>('[data-roll]')!.getBoundingClientRect = () => boxOf(480, 640);
+      measure({ clientHeight: 800, scrollHeight: 800 }, 98);
+      measure({ clientHeight: 197, scrollHeight: 835, scrollTop: 50 }, 98);
+      expect(panel.scrollTop).toBe(50);
+    });
+  });
 });

@@ -243,8 +243,8 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect(foundBody(rulesOf(resultCode, list), list)).toMatch(/padding-inline:\s*var\(--space-2\);/);
     expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/padding-inline:\s*var\(--space-2\);/);
     expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`)).toMatch(/padding-inline:\s*0;/);
-    // 書き出しは中ほどの余白を打ち消し、ボタンの折り返し（書き出しの高さ）を変えない
-    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-head`), `${MID} .dice-log-head`)).toMatch(/margin-inline:\s*calc\(var\(--space-2\) \* -1\);/);
+    // 見出しの行は中ほどの余白の内側に置く。余白を打ち消すと、見出しの字とボタンの左端がフォーカスの輪の内側の端に重なる（#769 レビュー 8 回目 2）
+    expect(rulesOf(resultCode, `${MID} .dice-log-head`)).toEqual([]);
   });
 
   it('Given 続きがある送る中ほど / When 規則を読む / Then 下端が薄く消える（mask-image）', () => {

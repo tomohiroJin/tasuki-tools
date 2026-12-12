@@ -198,6 +198,26 @@ function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement
   return mid;
 }
 
+/**
+ * 中ほどが送る形になった時（開いた時・幅や字の大きさを替えて送る形に変わった時）に、先頭の行が見える範囲に全体が入っていなければ、先頭の行が見える位置まで送る
+ * （#769 レビュー 8 回目 3。文字 200% では見出しの行（44px のボタン 3 段）が中ほどの高さをほぼ埋め、開いても行が 1 行も読めなかった）。
+ * 見出しの行は中ほどの先頭に残り、上へ送れば見える。人が送った後（`scrollTop` が 0 でない）は動かさない。DOM を直接書く理由は `markMoreBelow` と同じ
+ */
+function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {
+  if (panel.scrollTop !== 0) return;
+  const row = region.querySelector<HTMLElement>('[data-roll]');
+  if (row === null) return;
+  const view = panel.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  if (box.bottom <= view.bottom + 0.5) return;
+  // 先頭の行の上端が、見える範囲の上端から少し下（輪の帯のぶん）に来る位置まで
+  const target = box.top - view.top - Number.parseFloat(getComputedStyle(panel).paddingBlockStart || '0') - REVEAL_MARGIN_PX;
+  panel.scrollTop = Math.max(0, Math.min(target, panel.scrollHeight - panel.clientHeight));
+}
+
+/** 先頭の行を見せるとき、上端に残す余白（px） */
+const REVEAL_MARGIN_PX = 4;
+
 /** 中ほどが送る形のときの、キーボードの停止点と続きの印（中ほどの溢れと位置で決まる） */
 function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
   const overflowing = mid && panel.scrollHeight - panel.clientHeight > 1;
@@ -218,6 +238,8 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   const anchorRef = useRef<LogAnchor | null>(null);
   /** 広い幅の中ほどが送る形か（一覧は送らず、キーの停止点にしない） */
   const [mid, setMid] = useState(false);
+  /** 前に測った時に送る形だったか（送る形に変わった時だけ、先頭の行を見せる） */
+  const wasMidRef = useRef(false);
 
   /** 置かれた中ほど（タブのパネル）を見て、送る場所を決め直す。中ほどが無い（シート・積む幅）ときは何もしない */
   const syncMid = (): void => {
@@ -225,7 +247,10 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     const log = logRef.current;
     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
     if (region === null || log === null || panel === null) return;
-    setMid(syncMidScroll(region, log, panel));
+    const next = syncMidScroll(region, log, panel);
+    if (next && !wasMidRef.current) revealFirstRow(region, panel);
+    wasMidRef.current = next;
+    setMid(next);
   };
 
   // 描画のたびに、行が足された・高さが変わった後の位置を錨で戻し、次のための錨を取り直す。
