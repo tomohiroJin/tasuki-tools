@@ -387,12 +387,22 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
     await openLog(page);
     await expect(logEntries(page)).toHaveCount(4, { timeout: SETTLE_TIMEOUT_MS });
 
+    // 文字 100% と 200%。200% では見出しの行（44px のボタン 3 段）が中ほどの高さをほぼ埋めるので、開いた時に先頭の行が見える位置へ送る（#769 レビュー 8 回目 3）。
+    // 高さ 700 以上は 1 行以上、未満は 1 行以上で送ると続きが読める。200% の行は 2 倍の高さになる
+    for (const scale of [100, 200] as const) {
+    await page.evaluate((v) => {
+      document.documentElement.style.fontSize = `${String(v)}%`;
+    }, scale);
     for (const size of LOG_SIZES) {
       await page.setViewportSize({ width: size.width, height: size.height });
       await settleLayout(page, size.width);
+      // 開いた時の状態を測る（別のタブから開き直す。前の大きさで送った位置を持ち越さない）
+      await showPatterns(page);
+      await openLog(page);
+      await expect(logEntries(page)).toHaveCount(4, { timeout: SETTLE_TIMEOUT_MS });
       await settleLogScroll(page);
       await page.evaluate(() => window.scrollTo(0, 0));
-      const label = `${size.width}×${size.height}`;
+      const label = `${size.width}×${size.height}・文字 ${scale}%`;
       const read = (toEnd: boolean) =>
         page.evaluate((sendToEnd) => {
           const panelEl = document.querySelector<HTMLElement>('.dice-rail-panel');
@@ -400,7 +410,7 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
           // その時に送る側（送る形の中ほど、そうでなければ一覧）
           const host = panelEl?.dataset.logScroll === 'mid' ? panelEl : listEl;
           if (host === null || host === undefined) throw new Error('送る領域が無い');
-          host.scrollTop = sendToEnd ? host.scrollHeight : 0;
+          if (sendToEnd) host.scrollTop = host.scrollHeight;
           const h = host.getBoundingClientRect();
           const rows = [...document.querySelectorAll('.dice-log-scroll .dice-entry')].map((row) => row.getBoundingClientRect());
           const inHost = rows.map((r) => r.top >= h.top - 0.5 && r.bottom <= h.bottom + 0.5);
@@ -419,8 +429,8 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
         }, toEnd);
       const top = await read(false);
       test.info().annotations.push({ type: 'log', description: `${label}: 送る側 ${top.host}・見える行 ${top.fully}（行の高さ ${top.rowHeights.join('/')}）` });
-      expect(top.fully, `${label}: 全体が見えるログの行（送る側の見える範囲）`).toBeGreaterThanOrEqual(size.rows);
-      expect(Math.max(...top.rowHeights), `${label}: 1 行は 2 段で読める高さ（出目が複数の行でも 130px 以内）`).toBeLessThanOrEqual(130);
+      expect(top.fully, `${label}: 全体が見えるログの行（送る側の見える範囲）`).toBeGreaterThanOrEqual(scale === 100 ? size.rows : 1);
+      expect(Math.max(...top.rowHeights), `${label}: 1 行は 2 段で読める高さ（出目が複数の行でも 130px 以内。字が 200% なら 2 倍）`).toBeLessThanOrEqual((130 * scale) / 100);
       expect(top.inside, `${label}: 書き出しは一覧の領域の外`).toBe(false);
       expect(top.listTop, `${label}: 書き出しは見出しの行にあり、一覧の上`).toBeGreaterThanOrEqual(top.headBottom - 0.5);
       if (size.height < 700) {
@@ -428,6 +438,7 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
         const end = await read(true);
         expect(end.lastFully, `${label}: 末尾まで送ると最後の行が丸ごと読める`).toBe(true);
       }
+    }
     }
   });
 });
@@ -695,6 +706,8 @@ async function tabToLogScroll(page: Page): Promise<void> {
     });
     if (arrived) return;
   }
+  // 着かずに黙って戻らない（着かないまま測ると、別の要素を測って緑になる。#769 レビュー 8 回目 2）
+  throw new Error('Tab を 8 回押しても、ログの送る領域に着かない');
 }
 
 /**
@@ -1091,8 +1104,13 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
           const innerInset = -offset + width;
           const innerLeft = rect.left + innerInset;
           const innerRight = rect.right - innerInset;
-          const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary')];
+          // 行の字に加えて、見出しの行（見出し「ログ」と書き出しのボタン）も、輪の内側の端と 2px 以上離す（送る形の中ほどは見出しの行を含む。#769 レビュー 8 回目 2）
+          const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary, .dice-log-head > h2, .dice-log-head .ui-button')];
           const box = (el: HTMLElement): { left: number; right: number } | null => {
+            if (el.classList.contains('ui-button')) {
+              const r = el.getBoundingClientRect();
+              return r.width === 0 ? null : { left: r.left, right: r.right };
+            }
             const range = document.createRange();
             range.selectNodeContents(el);
             const r = range.getBoundingClientRect();

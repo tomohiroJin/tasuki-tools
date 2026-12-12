@@ -94,4 +94,27 @@ test.describe('ダイスのログの見出し行は、見出しとボタンが�
       }
     }
   });
+
+  /**
+   * @requirements #769 レビュー 8 回目 1（文字 200% の狭い幅で、書き出しのボタンが見出しの行（シート）の右端で切れない）
+   * 部品の 44px（200% では 88px）と字の幅が重なって、ボタンが行の幅を超えていた（390 幅で 378px のボタンが 292px の行に）。
+   */
+  test('Given 1 回振ったログ / When 幅 320・390・1024・1280 と文字 100%・200% で測る / Then 3 つのボタンと見出しが、見出しの行の左右の端を越えない', async ({ page }) => {
+    test.setTimeout(150_000);
+    await createRoomAndOpenDice(page, 'dice-head-edge');
+    await roll(page, '2d6');
+    for (const scale of [100, 200] as const) {
+      await page.evaluate((v) => { document.documentElement.style.fontSize = `${String(v)}%`; }, scale);
+      for (const [width, height] of [[320, 640], [390, 844], [1024, 640], [1280, 800]] as const) {
+        await page.setViewportSize({ width, height });
+        await openLog(page);
+        await expect(logRegion(page)).toBeVisible();
+        const { head, items } = await headBoxes(page);
+        for (const item of items) {
+          expect(item.left, `${String(width)}px・文字 ${String(scale)}%: 「${item.name}」が見出しの行の左端を越えない`).toBeGreaterThanOrEqual(head.left - 0.5);
+          expect(item.right, `${String(width)}px・文字 ${String(scale)}%: 「${item.name}」が見出しの行の右端を越えない`).toBeLessThanOrEqual(head.right + 0.5);
+        }
+      }
+    }
+  });
 });
