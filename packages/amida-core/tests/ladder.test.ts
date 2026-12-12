@@ -12,8 +12,8 @@ import {
 } from "../src/index.js";
 
 // 性質テスト 1 本あたりの時間の上限。vitest の既定（5 秒）では CI の `ci` ジョブで
-// `Test timed out in 5000ms` になった（#764・#765 の PR で 3 回。main でもファイル全体で 5.5 秒と境目にいる）。
-// 理由: CI はカバレッジを取りながら全パッケージを並べて流すので、手元（ファイル全体で 0.6〜0.9 秒）より 10 倍以上遅い。
+// `Test timed out in 5000ms` になった（2026-12-11・12 の CI のログで、このファイル全体が main 5.5 秒・#764 の PR 10.8 秒・#765 の PR 13.0 秒）。
+// 手元ではファイル全体で 0.6〜1.2 秒。CI はカバレッジを取りながら全パッケージを並べて流すので、その分だけ遅くなると見ている。
 // 試行の数（300）と生成器は検出力のため変えない（agenda-core・track-core の性質テストと同じ扱い）。
 const PROPERTY_TIMEOUT_MS = 60_000;
 
@@ -72,7 +72,7 @@ describe("drawPermutation", () => {
         expect(isPermutation(drawPermutation(n, seeded(seed))._unsafeUnwrap(), n)).toBe(true);
       }),
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it("3 本の 6 通りがどれも出る（一様に近い）", () => {
     const counts = new Map<string, number>();
