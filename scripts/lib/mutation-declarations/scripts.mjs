@@ -17,6 +17,7 @@ import {
   RESERVED_3720_3759,
   RESERVED_4010_4029,
   RESERVED_4540_4699,
+  RESERVED_5450_5459,
 } from "./reservations.mjs";
 
 const RESERVED_3760_3779 =
@@ -3983,5 +3984,21 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["verify-prod.test.mjs"],
     note: RESERVED_4540_4699 + " " + "#735。deploy/amida/app.env はあるのに表に行が無く、pnpm verify:prod があみだを公開中とも未公開とも決められない。",
+  },
+  {
+    id: 5450,
+    label: "基底の test の cache: false を外す（turbo の cache を使う）",
+    patch: "m5450-turbo-base-test-cached.patch",
+    pkg: "scripts",
+    tests: ["turbo-test-inputs.test.mjs"],
+    note: RESERVED_5450_5459 + " " + "外のファイル（他のアプリの CSS・deploy/ など）を読む単体が、読んだ先だけを変えても手元で古い緑を再生する（CI は cache を持たないので CI だけが赤）。",
+  },
+  {
+    id: 5451,
+    label: "@tasuki/landing#test の cache: false を外す（package#task は基底を継承しない）",
+    patch: "m5451-turbo-landing-test-cached.patch",
+    pkg: "scripts",
+    tests: ["turbo-test-inputs.test.mjs"],
+    note: RESERVED_5450_5459 + " " + "個別の定義は基底の cache: false を継承しない。landing の単体はアプリの CSS や vite.config.ts を読むので、手元で古い緑を再生する。",
   },
 ];
