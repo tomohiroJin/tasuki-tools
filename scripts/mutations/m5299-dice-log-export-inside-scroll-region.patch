@@ -1,12 +1,21 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -200,8 +200,8 @@
+@@ -280,9 +280,7 @@
+   return (
+     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
+       {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
+-      <LogHeader>
+-        <LogExport rows={exportRows} takeaway={takeaway} />
+-      </LogHeader>
++      <LogHeader />
+       <div
+         ref={regionRef}
+         className="dice-log-scroll"
+@@ -310,6 +308,7 @@
              ))}
            </ul>
          )}
 +        <LogExport rows={exportRows} takeaway={takeaway} />
        </div>
--      <LogExport rows={exportRows} takeaway={takeaway} />
      </section>
    );
- }

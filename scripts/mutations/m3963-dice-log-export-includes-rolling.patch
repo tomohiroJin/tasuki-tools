@@ -1,7 +1,7 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -214,7 +214,7 @@
- export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, labelledBy }: RollLogProps) {
+@@ -212,7 +212,7 @@
+ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
    const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
    // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
 -  const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));

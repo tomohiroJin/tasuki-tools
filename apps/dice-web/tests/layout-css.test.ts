@@ -197,6 +197,8 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(log).toMatch(/min-block-size:\s*auto;/);
     // 書き出しのボタンは 44px の本物の大きさ（#763）。押せる範囲を外へ広げる余白・間の詰めは持たない
     expect(rulesOf(resultCode, '.dice-rail-panel .dice-log-export')).toEqual([]);
+    // 見出しの行（44px のボタン 3 段）は縮めない（低い送る形でボタンが潰れない）
+    expect(foundBody(rulesOf(resultCode, '.dice-log-head'), '.dice-log-head')).toMatch(/flex:\s*none;/);
   });
 
   it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面（--felt-700）・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
