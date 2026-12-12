@@ -13,10 +13,10 @@ export const seats: SeatInput[] = [
 /** 試験の手短な書き方: 3 択の投票を始める（成り立たなければ投げる） */
 export const opened = (
   s: VoteState = empty,
-  opts: { multiple?: boolean; visibility?: Visibility; options?: readonly string[] } = {},
+  opts: { question?: string; multiple?: boolean; visibility?: Visibility; options?: readonly string[] } = {},
 ): VoteState =>
   openPoll(s, {
-    question: "どれにする？",
+    question: opts.question ?? "どれにする？",
     options: opts.options ?? ["A", "B", "C"],
     multiple: opts.multiple ?? false,
     visibility: opts.visibility ?? "anonymous",

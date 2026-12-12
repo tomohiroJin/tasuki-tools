@@ -1,0 +1,21 @@
+# 変異 4978: vote-web-narrow-stage-min-not-raised
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。枠が狭い広い幅（1110px まで）の板の高さの基準を上げず（48rem を 41rem のままにし）、開票が板を超えて高さが跳ねる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4978-*.patch
+# 復元: git apply -R scripts/mutations/m4978-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -105,7 +105,7 @@
+      候補名の折り返しが変わる幅（枠 62.5rem 付近）で段を切ると、その手前で収まらなくなるので、余裕を見て 64rem で切る */
+   @container vote-stage (width < 64rem) {
+     .vote-board {
+-      --vote-board-min: 48rem;
++      --vote-board-min: 41rem;
+     }
+   }
+   /* 文字を大きくして枠が狭い（rem で 56 未満）ときは、脇を右でなく板の下へ送る。脇が横幅を取り続けて、候補名が細く折れるのを避ける

@@ -16,7 +16,7 @@ import { addRouletteGuest, openRouletteTool, spinButton, spinWaitMs } from './ro
 import { createRoom as createTimerRoom } from './timer';
 import { openTopicTool, setTopic } from './topic';
 import { openTrackTool, startWork } from './track';
-import { castVote, openPoll, openVoteTool, pollRegion } from './vote';
+import { castVote, openPoll, openVoteTool } from './vote';
 
 /** 持ち帰りに入れるボタン。 */
 export function putButton(page: Page): Locator {
@@ -109,7 +109,8 @@ export const PUT_TOOLS: readonly PutTool[] = [
       const question = '昼は？';
       await openPoll(page, { question, options: ['そば', 'カレー'] });
       await castVote(page, question, 'そば');
-      await pollRegion(page, question).getByRole('button', { name: '開票する', exact: true }).click();
+      // 「開票する」は新しい得票板では脇にあり、問いの区画の外（#765）
+      await page.getByRole('button', { name: '開票する', exact: true }).click();
     },
   },
   {

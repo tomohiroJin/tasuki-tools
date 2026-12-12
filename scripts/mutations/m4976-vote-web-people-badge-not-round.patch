@@ -1,0 +1,21 @@
+# 変異 4976: vote-web-people-badge-not-round
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 3 回目の直し。人数の数字の札を丸くしない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4976-*.patch
+# 復元: git apply -R scripts/mutations/m4976-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -839,7 +839,7 @@
+   min-block-size: 3.5rem;
+   padding-inline: var(--space-2);
+   border: 2px solid var(--gold-bright);
+-  border-radius: 50%;
++  border-radius: 0;
+   background: var(--gold-tint);
+   font-family: var(--font-display);
+   font-size: var(--font-size-xl);

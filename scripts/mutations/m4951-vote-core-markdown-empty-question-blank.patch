@@ -1,0 +1,23 @@
+# 変異 4951: vote-core-markdown-empty-question-blank
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/markdown.test.ts
+#
+# #765 問い無しの結果の Markdown で、「- 問い:」の欄を空のままにする（「なし」を書かない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4951-*.patch
+# 復元: git apply -R scripts/mutations/m4951-*.patch
+diff --git a/packages/vote-core/src/markdown.ts b/packages/vote-core/src/markdown.ts
+index 1ebe23663..e331f9e6f 100644
+--- a/packages/vote-core/src/markdown.ts
++++ b/packages/vote-core/src/markdown.ts
+@@ -41,7 +41,7 @@ export function resultMarkdown(view: VoteView): string | null {
+   return [
+     `## ${MD_HEADING}`,
+     "",
+-    `- 問い: ${poll.question === "" ? NO_QUESTION : escapeText(poll.question)}`,
++    `- 問い: ${escapeText(poll.question)}`,
+     `- 型: ${MULTIPLE_LABEL[poll.multiple ? "multiple" : "single"]}`,
+     `- 見え方: ${VISIBILITY_LABEL[poll.visibility]}`,
+     `- 入れた人: ${ballots} 人`,

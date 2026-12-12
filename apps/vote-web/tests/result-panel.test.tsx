@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resultMarkdown, type PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { ResultPanel } from '../src/components/ResultPanel';
-import { MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, TOP_MARK, ballotsText, countText, namesText } from '../src/copy';
+import { ALL_VOTED_CLOSED, COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText, notVotedText } from '../src/copy';
 import { closedPoll, namedClosedPoll } from './support/vote-states';
 
 afterEach(() => {
@@ -87,5 +87,86 @@ describe('開票後の画面', () => {
   it('Given 口を渡さない / When 見る / Then 持ち帰りに入れるは描かない', () => {
     renderPanel(closedPoll());
     expect(screen.queryByRole('button', { name: '持ち帰りに入れる' })).toBeNull();
+  });
+});
+
+describe('開票後の画面（自分の票の印・#765）', () => {
+  it('Given 自分が入れた候補 / When 見る / Then その行にだけ「あなたの票」を字で付ける', () => {
+    renderPanel(closedPoll({ yourChoices: [1] }));
+    const items = rows();
+    expect(items[0]).not.toHaveTextContent(ROW_CAST);
+    expect(items[1]).toHaveTextContent(ROW_CAST);
+    expect(items[2]).not.toHaveTextContent(ROW_CAST);
+  });
+});
+
+describe('開票後の画面（高さと階層の直し・#765 のレビュー）', () => {
+  it('Given 結果 / When 候補の並びの見出しを見る / Then 投票中の群の見出しと同じ形の見える字で、行の並びの名前になる（開票で最初の行が上へずれない）', () => {
+    const { container } = render(<ResultPanel poll={closedPoll()} you="p1" onNew={vi.fn()} />);
+    const legend = container.querySelector('.vote-pick > .vote-legend');
+    expect(legend).toHaveTextContent(RESULT_LABEL);
+    expect(legend).not.toHaveClass('ui-visually-hidden');
+    expect(screen.getByRole('list', { name: RESULT_LABEL })).toHaveAttribute('aria-labelledby', legend?.id);
+  });
+
+  it('Given 結果 / When 票数を見る / Then 数字と単位（票）を別の字にし、字は「N 票」のまま読める', () => {
+    renderPanel(closedPoll());
+    const first = rows()[0]!;
+    expect(first.querySelector('.vote-count-n')).toHaveTextContent('1');
+    expect(first.querySelector('.vote-count-unit')).toHaveTextContent(COUNT_UNIT);
+    expect(first.querySelector('.vote-tally-count')?.textContent).toBe(countText(1));
+  });
+
+  it('Given 自分が入れた最多の行 / When 行を見る / Then 左は候補名とその下のバッジ・右は票数と割合（バッジは票数の列に入らない）', () => {
+    renderPanel(closedPoll({ yourChoices: [0] }));
+    const first = rows()[0]!;
+    const text = first.querySelector('.vote-rowtext')!;
+    const num = first.querySelector('.vote-num')!;
+    expect([...text.children].map((c) => c.className)).toEqual(['vote-tally-option', 'vote-badges']);
+    expect(text.querySelector('.vote-badges')).toHaveTextContent(TOP_MARK);
+    expect(text.querySelector('.vote-badges')).toHaveTextContent(ROW_CAST);
+    expect(num.querySelector('.vote-badges')).toBeNull();
+    expect([...num.children].map((c) => c.className)).toEqual(['vote-tally-count', 'vote-pct']);
+  });
+
+  it('Given 結果 / When 脇の人数を見る / Then 人数を大きな数字で出し、総数を小さく添える（読み上げの文は見えない字で別に置き、名前は出さない）', () => {
+    const { container } = render(<ResultPanel poll={closedPoll()} you="p1" onNew={vi.fn()} />);
+    const poll = closedPoll();
+    expect(container.querySelector('.vote-people-n')).toHaveTextContent(String(poll.votedCount));
+    expect(container.querySelector('.vote-people-of')).toHaveTextContent(headcountOf(poll.voterCount));
+    expect(container.querySelector('.vote-people')).toHaveAttribute('aria-hidden', 'true');
+    const sentence = screen.getByText(ballotsText(2));
+    expect(sentence).toHaveClass('ui-visually-hidden');
+  });
+});
+
+describe('開票後の人数（7 回目の直し）', () => {
+  it('Given 3 人が入れて 1 人が抜けてから開票 / When 見る / Then 見える数・読み上げの文・割合の母数が同じ 3 人', () => {
+    const poll = closedPoll({
+      votedCount: 2,
+      voterCount: 2,
+      result: { ballots: 3, tallies: [{ count: 2 }, { count: 1 }, { count: 0 }] },
+    });
+    renderPanel(poll);
+    expect(screen.getByText(ballotsText(3))).toBeInTheDocument();
+    const people = document.querySelector('.vote-people');
+    expect(people).toHaveTextContent(`3${headcountOf(3)}`.replace(/\s+/g, ' '));
+    expect(screen.queryByText(/入れないまま開票/)).toBeNull();
+    expect(screen.getByText(ALL_VOTED_CLOSED)).toBeInTheDocument();
+  });
+});
+
+describe('開票後の人数（7 回目の直し・入れなかった人と抜けた人）', () => {
+  it('Given 席に残る 2 人のうち 1 人だけ入れ、入れた 1 人が抜けてから開票 / When 見る / Then 3 人中 2 票が入り、1 人は入れないまま', () => {
+    const poll = closedPoll({
+      votedCount: 1,
+      voterCount: 2,
+      result: { ballots: 2, tallies: [{ count: 1 }, { count: 1 }, { count: 0 }] },
+    });
+    renderPanel(poll);
+    expect(screen.getByText(ballotsText(2))).toBeInTheDocument();
+    expect(document.querySelector('.vote-people')).toHaveTextContent(`2${headcountOf(3)}`.replace(/\s+/g, ' '));
+    expect(screen.getByText(notVotedText(1))).toBeInTheDocument();
+    expect(screen.queryByText(ALL_VOTED_CLOSED)).toBeNull();
   });
 });

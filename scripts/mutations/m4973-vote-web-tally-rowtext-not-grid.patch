@@ -1,0 +1,21 @@
+# 変異 4973: vote-web-tally-rowtext-not-grid
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 3 回目の直し。候補名の下にバッジを置かず横に詰める。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4973-*.patch
+# 復元: git apply -R scripts/mutations/m4973-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -425,7 +425,7 @@
+ }
+ /* 左: 候補名と、その下のバッジ・名前（横に詰めて並べない。長い候補名・同率の最多でも崩れない） */
+ .vote-rowtext {
+-  display: grid;
++  display: flex;
+   /* 列は行の幅で決める（折れない「あなたの票」の札の幅が列を決めて、候補名が行の外へはみ出さない）。札は折り返す */
+   grid-template-columns: minmax(0, 1fr);
+   justify-items: start;

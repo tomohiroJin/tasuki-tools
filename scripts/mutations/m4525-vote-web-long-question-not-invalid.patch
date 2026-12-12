@@ -3,20 +3,21 @@
 # 検出を期待するテスト:
 #   - apps/vote-web/tests/open-form.test.tsx
 #
-# #573 のレビュー。長すぎる問いの欄に aria-invalid を付けない。読み上げで、どの欄を直すかが分からない。
+# #573 のレビュー。長すぎる問いの欄に aria-invalid を付けない（#765 で空の問いは問題でなくなったので、長さの印を外す形に作り直した）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4525-*.patch
 # 復元: git apply -R scripts/mutations/m4525-*.patch
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index 8f90b2b5f..ec9f8c215 100644
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -86,7 +86,7 @@
-   const problems = draftProblems(draft);
-   const shown = problems.filter((p) => tried || isLiveProblem(p));
+@@ -103,7 +103,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
+   const relevant = mode === 'template' ? problems.filter((p) => p.kind === 'question-long') : problems;
+   const shown = relevant.filter((p) => tried || isLiveProblem(p));
    // 示している理由に当たる欄に印を付ける（読み上げで、どの欄を直すかが分かる。#573 のレビュー）
--  const questionInvalid = shown.some((p) => p.kind === 'question-empty' || p.kind === 'question-long');
-+  const questionInvalid = shown.some((p) => p.kind === 'question-empty');
+-  const questionInvalid = shown.some((p) => p.kind === 'question-long');
++  const questionInvalid = false;
    const invalidOptions = new Set(shown.flatMap((p) => ('index' in p ? [p.index] : [])));
    const disabled = !canOperate || sending;
-
+   const kind = draft.multiple ? 'multiple' : 'single';

@@ -10,14 +10,15 @@ interface Props {
 
 export function ToolMark({ kind }: Props) {
   if (kind === "ballot") {
-    // 投票箱（#573）。箱の上辺に口を開け、印を付けた票が口へ差し込まれている。
-    // 票の下端は箱の中へ消える（票の線を箱の上辺で止めずに口の中へ入れる）。線の太さは他の意匠と同じ 2.5。
+    // 印の付いた票と口（#573・#765 で描き直し）。票を大きく・レ点を太くし、箱は口の線と低い箱だけにした（16px でも票と印が読める）。
+    // 票の下端は口の線へ降りる。線の太さは他の意匠と同じ 2.5（レ点だけ 3.5）。
     return (
       <svg viewBox="0 0 48 48" className="tool-mark" aria-hidden="true" focusable="false">
         <g fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M16 26H10a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2V28a2 2 0 0 0-2-2h-6" />
-          <path d="M18 29V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v20" />
-          <path d="M20.5 17l2.5 2.5 4.5-5" />
+          <path d="M14 30V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v22" />
+          <path d="M18.5 17.5l4 4 7-8" strokeWidth="3.5" />
+          <path d="M6 30h36" />
+          <path d="M9 30v10a2 2 0 0 0 2 2h26a2 2 0 0 0 2-2V30" />
         </g>
       </svg>
     );

@@ -5,7 +5,7 @@
  * 前後の空白を落とした後の長さで判定する。
  */
 
-/** 問いの長さ（1〜120） */
+/** 問いの長さの上限（0〜120。空なら問い無し。#765） */
 export const MAX_QUESTION_LENGTH = 120;
 /** 選択肢 1 つの長さ（1〜40） */
 export const MAX_OPTION_LENGTH = 40;

@@ -37,7 +37,8 @@ export function openPoll(
 ): Result<VoteState, VoteError<"VOTE_ALREADY_OPEN" | "VOTE_INVALID_QUESTION" | "VOTE_INVALID_OPTIONS">> {
   if (s.poll?.status === "open") return fail("VOTE_ALREADY_OPEN");
   const question = input.question.trim();
-  if (!within(question, MAX_QUESTION_LENGTH)) return fail("VOTE_INVALID_QUESTION");
+  // 問いは空でもよい（#765: 問い無しでひな形を押すだけで始められる）。上限だけを守る
+  if (question.length > MAX_QUESTION_LENGTH) return fail("VOTE_INVALID_QUESTION");
   const options = input.options.map((o) => o.trim());
   if (!validOptions(options)) return fail("VOTE_INVALID_OPTIONS");
   const seq = s.lastSeq + 1;

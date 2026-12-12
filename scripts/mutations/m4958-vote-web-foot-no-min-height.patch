@@ -1,0 +1,22 @@
+# 変異 4958: vote-web-foot-no-min-height
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 のレビュー。下の操作の帯の最小の高さを外して、ボタンの有無・種類で帯が動くようにする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4958-*.patch
+# 復元: git apply -R scripts/mutations/m4958-*.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+index 83f116ce7..86462c16b 100644
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -539,7 +539,6 @@
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--space-3);
+-  min-block-size: calc(3.25rem + var(--space-3) + 1px);
+   padding-block-start: var(--space-3);
+   border-block-start: 1px solid var(--line);
+ }

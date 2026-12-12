@@ -1,0 +1,23 @@
+# 変異 4996: vote-web-export-buttons-stretched
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 8 回目の直し。脇の「持ち帰りに入れる」が脇の幅いっぱいに伸び、他の道具と同じ大きさにならず、
+# 「Markdown でコピー」と同じ行にも並ばない（#763 の約束）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4996-*.patch
+# 復元: git apply -R scripts/mutations/m4996-*.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -936,7 +936,7 @@
+ /* 持ち出しの 2 つのボタンは字の幅のまま折り返して並ぶ（持ち帰りのボタンは他の道具と同じ大きさ・隣と同じ行に並べる。持ち帰りの約束） */
+ .vote-side .vote-export-actions .ui-button {
+-  inline-size: auto;
++  inline-size: 100%;
+ }
+ /* 板の下に脇が回る幅で、2 つのボタンが 1 行に並ぶと、開票の後だけ脇が約 1 行ぶん短くなり、段階の間で高さが跳ねる。2 行ぶんの高さを保つ */
+ @media (width < 64rem) {
+   .vote-side .vote-export-actions {

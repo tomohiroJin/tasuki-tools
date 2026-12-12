@@ -1,0 +1,21 @@
+# 変異 4980: vote-web-ballot-row-no-bar-padding
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。投票中の行に開票の帯の分の下の余白を持たせず、開票で字の位置と行の高さが動く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4980-*.patch
+# 復元: git apply -R scripts/mutations/m4980-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -306,7 +306,7 @@
+   min-block-size: var(--vote-row);
+   /* 下は、開票の下辺の帯（高さ --space-2＋下の間 --space-1）と字が触れない余白。投票中の行も同じ余白を持つ
+      （開票で帯が伸びても、字の位置と行の高さが動かない。投票中 → 開票で板の高さが跳ねない） */
+-  padding-block: var(--space-1) calc(var(--space-3) + var(--space-1));
++  padding-block: var(--space-1);
+   padding-inline: var(--space-3) var(--space-4);
+   border: 1px solid var(--card-edge);
+   border-radius: var(--card-radius);

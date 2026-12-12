@@ -22,13 +22,18 @@ import { useVoteSync } from '../hooks/use-vote-sync';
 import { hubPathFor, redirectTo } from '../router';
 import { closedAnnouncement, isClosed, progressAnnouncement } from '../vote-view';
 
-/** 段階が替わってフォーカスが body に落ちたら、着地点（見出し）へ移す。最初の描画では動かさない */
+/**
+ * 段階が替わってフォーカスが body に落ちたら、着地点（見出し）へ移す。最初の描画では動かさない。
+ * **「まだ段階が無い」（`none`。最初の写しを受ける前）からの移りも動かさない**: 開いた直後は押したものが無く、見出しに輪（金の枠）が出て入力欄に見える。
+ */
 function useLandingFocus(key: string) {
   const targetRef = useRef<HTMLHeadingElement>(null);
   const prevKeyRef = useRef(key);
   useEffect(() => {
     if (prevKeyRef.current === key) return;
+    const from = prevKeyRef.current;
     prevKeyRef.current = key;
+    if (from === 'none') return;
     const active = document.activeElement;
     if (active === null || active === document.body) targetRef.current?.focus({ preventScroll: true });
   }, [key]);

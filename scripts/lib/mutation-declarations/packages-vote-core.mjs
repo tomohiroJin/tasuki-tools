@@ -5,7 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  * 文脈（vote-core）の帯は 4480〜4499（`RESERVED_4480_4539` の内訳）。
  */
-import { RESERVED_4480_4539 } from "./reservations.mjs";
+import { RESERVED_4480_4539, RESERVED_4950_5049 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -111,5 +111,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/vote-core",
     tests: ["tests/vote.test.ts"],
     note: RESERVED_4480_4539 + " " + "#573 の /code-review。ほぼ同時の開票の 2 回目で、凍結した結果（在席・名前）が動く。",
+  },
+  {
+    id: 4950,
+    label: "問いの上限を 1 字手前にする（120 字ちょうどの問いを拒む）",
+    patch: "m4950-vote-core-question-limit-off-by-one.patch",
+    pkg: "packages/vote-core",
+    tests: ["tests/vote.test.ts"],
+    note: RESERVED_4950_5049 + " " + "#765。問いは空でもよくなったので、上限（0〜120 字）の端の検査が残る唯一の守り。",
+  },
+  {
+    id: 4951,
+    label: "問い無しの結果の Markdown で「- 問い:」の欄を空のままにする",
+    patch: "m4951-vote-core-markdown-empty-question-blank.patch",
+    pkg: "packages/vote-core",
+    tests: ["tests/markdown.test.ts"],
+    note: RESERVED_4950_5049 + " " + "#765。持ち帰りの箱で並べたときに形がずれる（行は「なし」で残す）。",
   },
 ];

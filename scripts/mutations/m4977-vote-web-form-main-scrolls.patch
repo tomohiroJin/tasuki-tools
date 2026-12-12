@@ -1,0 +1,21 @@
+# 変異 4977: vote-web-form-main-scrolls
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 の 4 回目の直し。作る画面の主な面を送る面に戻し、「始める」で出る理由や足した欄が面の外で見えなくなる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4977-*.patch
+# 復元: git apply -R scripts/mutations/m4977-*.patch
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -130,6 +130,8 @@
+ /* 作る段階の主な面（問い・始め方・ひな形か候補・理由） */
+ .vote-form-main {
+   display: grid;
++  max-block-size: 30rem;
++  overflow-y: auto;
+   gap: var(--space-3);
+   align-content: start;
+   min-inline-size: 0;

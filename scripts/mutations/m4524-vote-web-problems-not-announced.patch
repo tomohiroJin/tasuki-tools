@@ -3,20 +3,22 @@
 # 検出を期待するテスト:
 #   - apps/vote-web/tests/open-form.test.tsx
 #
-# #573 のレビュー。始める形の理由を alert で読み上げない。読み上げでは「始める」が何もしないように聞こえる。
+# #573 のレビュー。始める前に直すところを alert で読み上げない。
+# 読み上げで、「始める」が何もしないように聞こえる。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4524-*.patch
 # 復元: git apply -R scripts/mutations/m4524-*.patch
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index 8519f7c8c..68a2d9474 100644
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -189,7 +189,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
-
-       {/* 理由は alert で読み上げる（目でしか分からないと、読み上げでは「始める」が何もしないように聞こえる。#573 のレビュー） */}
-       {shown.length > 0 && (
--        <div role="alert">
-+        <div>
-           <ul className="vote-problems" aria-label={PROBLEMS_LABEL}>
-             {shown.map((problem) => (
-               <li key={`${problem.kind}:${'index' in problem ? problem.index : ''}`} className="ui-note ui-note--error">
+@@ -281,7 +281,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
+ 
+             {/* 理由は alert で読み上げる（目でしか分からないと、読み上げでは「始める」が何もしないように聞こえる。#573 のレビュー） */}
+             {shown.length > 0 && (
+-              <div role="alert">
++              <div>
+                 <ul className="vote-problems" aria-label={PROBLEMS_LABEL}>
+                   {shown.map((problem) => (
+                     <li key={`${problem.kind}:${'index' in problem ? problem.index : ''}`} className="ui-note ui-note--error">

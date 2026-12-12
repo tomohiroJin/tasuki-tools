@@ -1,0 +1,23 @@
+# 変異 4962: vote-web-selected-row-line-dropped
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/board-css.test.ts
+#
+# #765 のレビュー。選んだ行・最多の行の内枠を消して、強制カラーで選びが見えなくなる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4962-*.patch
+# 復元: git apply -R scripts/mutations/m4962-*.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+index 83f116ce7..2f293bf2c 100644
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -361,7 +361,7 @@
+   content: '';
+   position: absolute;
+   inset: 3px;
+-  border: 2px solid transparent;
++  border: 0;
+   border-radius: calc(var(--card-radius) - 3px);
+   pointer-events: none;
+ }

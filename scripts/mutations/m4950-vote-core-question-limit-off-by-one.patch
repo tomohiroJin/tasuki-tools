@@ -1,0 +1,23 @@
+# 変異 4950: vote-core-question-limit-off-by-one
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/vote.test.ts
+#
+# #765 問いの上限を 1 字手前にする（120 字ちょうどの問いを拒む）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4950-*.patch
+# 復元: git apply -R scripts/mutations/m4950-*.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+index 44900f315..27fd784a5 100644
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -38,7 +38,7 @@ export function openPoll(
+   if (s.poll?.status === "open") return fail("VOTE_ALREADY_OPEN");
+   const question = input.question.trim();
+   // 問いは空でもよい（#765: 問い無しでひな形を押すだけで始められる）。上限だけを守る
+-  if (question.length > MAX_QUESTION_LENGTH) return fail("VOTE_INVALID_QUESTION");
++  if (question.length >= MAX_QUESTION_LENGTH) return fail("VOTE_INVALID_QUESTION");
+   const options = input.options.map((o) => o.trim());
+   if (!validOptions(options)) return fail("VOTE_INVALID_OPTIONS");
+   const seq = s.lastSeq + 1;

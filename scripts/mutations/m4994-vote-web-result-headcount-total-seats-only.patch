@@ -1,0 +1,22 @@
+# 変異 4994: vote-web-result-headcount-total-seats-only
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/result-panel.test.tsx
+#
+# #765 の 7 回目の直し。開票の脇の分母が開票時の在席のままで、抜けた人の票を足すと「3 / 2 人」になる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4994-*.patch
+# 復元: git apply -R scripts/mutations/m4994-*.patch
+diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
+--- a/apps/vote-web/src/components/ResultPanel.tsx
++++ b/apps/vote-web/src/components/ResultPanel.tsx
+@@ -49,7 +49,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+   const voted = result.ballots;
+   // 入れないまま開票した人は、開票時に席にいて入れなかった人（抜けた人の票で打ち消さない）。分母は票の数にその人数を足す
+   const unvoted = poll.voterCount - poll.votedCount;
+-  const total = voted + unvoted;
++  const total = poll.voterCount;
+
+   return (
+     <div className="vote-stage" data-stage="closed">
