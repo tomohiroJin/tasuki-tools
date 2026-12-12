@@ -230,6 +230,14 @@
 .dice-rail-panel[data-log-scroll='mid'][data-more-below='true'] {
   mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent);
 }
+/* 上に続きがあるとき（`data-more-above`。開いた時に中ほどを先頭の行まで送って、見出しの行が上に隠れた時など）は、上端も薄く消す（#769 レビュー 9 回目 3）。
+   送りの印は色でなく「端が薄く消える」形で示す（下端の印と同じ作り）。動きを持たないので、動きを減らす設定でも変わらない。上端へ送り戻すと消える */
+.dice-rail-panel[data-log-scroll='mid'][data-more-above='true'] {
+  mask-image: linear-gradient(to bottom, transparent, var(--coal) 2.5rem);
+}
+.dice-rail-panel[data-log-scroll='mid'][data-more-above='true'][data-more-below='true'] {
+  mask-image: linear-gradient(to bottom, transparent, var(--coal) 2.5rem, var(--coal) calc(100% - 2.5rem), transparent);
+}
 .dice-rail-panel[data-log-scroll='mid']:focus-visible {
   outline-offset: calc(var(--space-1) * -1);
 }
@@ -237,6 +245,19 @@
   mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent), linear-gradient(var(--coal), var(--coal));
   mask-size: 100% 100%, 100% calc(var(--space-1) * 2 + 0.25rem);
   mask-position: 0 0, 0 100%;
+  mask-repeat: no-repeat;
+}
+/* 輪の帯（上端・下端の 8px ほど）は、消えの中でも消さない */
+.dice-rail-panel[data-log-scroll='mid'][data-more-above='true']:focus-visible {
+  mask-image: linear-gradient(to bottom, transparent, var(--coal) 2.5rem), linear-gradient(var(--coal), var(--coal));
+  mask-size: 100% 100%, 100% calc(var(--space-1) * 2 + 0.25rem);
+  mask-position: 0 0, 0 0;
+  mask-repeat: no-repeat;
+}
+.dice-rail-panel[data-log-scroll='mid'][data-more-above='true'][data-more-below='true']:focus-visible {
+  mask-image: linear-gradient(to bottom, transparent, var(--coal) 2.5rem, var(--coal) calc(100% - 2.5rem), transparent), linear-gradient(var(--coal), var(--coal)), linear-gradient(var(--coal), var(--coal));
+  mask-size: 100% 100%, 100% calc(var(--space-1) * 2 + 0.25rem), 100% calc(var(--space-1) * 2 + 0.25rem);
+  mask-position: 0 0, 0 0, 0 100%;
   mask-repeat: no-repeat;
 }
 /* 一覧が自分で送る形（文字 100% など）のフォーカスの輪も内側に描く（中ほどの縁で切られない）。消えの中でも輪の帯は残す */
@@ -532,6 +553,9 @@
   flex: 0 0 auto;
   /* 行の幅（シートの幅）を超えない。広い幅では字が収まるので折れず、文字 200% の狭い幅では字が折れて行の中に収まる（#763 が認める形。#769 レビュー 8 回目 1） */
   max-inline-size: 100%;
+  /* 語の途中では折れない（シートの `overflow-wrap: anywhere` を継がない）。空白・和文の字の間で折れる（#769 レビュー 9 回目 2） */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 /* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
 @media (width < 40rem) {

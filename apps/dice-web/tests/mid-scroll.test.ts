@@ -2,7 +2,7 @@
  * @requirements #769 レビュー 5 回目 1・4（広い幅のログのタブで、送る場所を中ほどの 1 つにする判断と、続きの有無）
  */
 import { describe, expect, it } from 'vitest';
-import { midScrollNeeded, moreBelowOf } from '../src/result/mid-scroll';
+import { midScrollNeeded, moreAboveOf, moreBelowOf } from '../src/result/mid-scroll';
 
 describe('midScrollNeeded（中ほどが送るか）', () => {
   // 一覧の下限 120 + 間 11 + 書き出し 98 = 229
@@ -41,5 +41,17 @@ describe('moreBelowOf（続きが下にあるか）', () => {
 
   it('Given 全部入っている / When 見る / Then false', () => {
     expect(moreBelowOf({ scrollTop: 0, clientHeight: 500, scrollHeight: 500 })).toBe(false);
+  });
+});
+
+describe('moreAboveOf（上に続きがあるか）', () => {
+  it('Given 先頭まで送った（scrollTop 0〜1） / When 見る / Then 上に続きは無い', () => {
+    expect(moreAboveOf({ scrollTop: 0 })).toBe(false);
+    expect(moreAboveOf({ scrollTop: 1 })).toBe(false);
+  });
+
+  it('Given 先頭から送った / When 見る / Then 上に続きがある', () => {
+    expect(moreAboveOf({ scrollTop: 2 })).toBe(true);
+    expect(moreAboveOf({ scrollTop: 386 })).toBe(true);
   });
 });
