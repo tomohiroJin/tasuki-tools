@@ -179,3 +179,17 @@
     - `packages/ui/src/elements/card.css` の `.card:hover:not(:disabled) { transform: translateY(-8px) rotate(-1.5deg) }`（要素層の札。玄関の札は上の規則で上書きしている。poker・checkin など他の道具の札は使い続ける）。
   - 持ち上げでなく押し込み: `packages/ui/src/components/button.css` の `.ui-button:where(:active…) { transform: translateY(2px) }`（`:active` は押している間だけ。ホバーの当たり直しは起きにくい）。
   - 変形を持たない: `.tray:hover`（`table.css`・枠線の色だけ）。
+
+### 18.5 残っていた 2 か所と、部品の契約（`.card-slot`・2026-12-13）
+§18.4 の一覧で「残っている」とした 2 か所も、同じ欠陥として直した。
+- **説明ページの札（`apps/landing/src/site/site.css`）**: 持ち上げ（`translateY(-2px)`）を、札そのものの `:hover` から動かない外側の `li` の `:hover`（`.site-zone-list > li:hover .site-tool-card`）へ。動きを減らす設定は `none` のまま、同じ形にそろえた。DOM は変えていない（`li` が札と同じ大きさ）。
+  - **Red（E2E・Chromium）**: ポインタを札の下端の 1px 内側に置くと、直す前は札が**持ち上がらない**（持ち上げた 2px で札がポインタの下から外れ、ホバーが外れて戻る。揺れ続けはしなかった）。直した後は持ち上がって止まる。
+- **要素層の札（`packages/ui/src/elements/card.css`）— 部品の契約**:
+  - **契約**: 持ち上げ・傾き・影の浮きは、札（`.card`）そのものの `:hover` でなく、札を包む動かない外箱 `.card-slot` の `:hover`（`.card-slot:hover > .card:not(:disabled)`）で決める。外箱は札と同じ大きさ（`display: grid`。行の余白を足さない）。使い方は `<span class="card-slot"><button class="card">…</button></span>`。`:disabled` の札は持ち上げない（かつてと同じ）。外箱の無い `.card` は持ち上がらない。`.card.selected`・フォーカスの輪・押した時の見た目・大きさ（44px の当たり）・動きを減らす設定の扱いは変えていない。
+  - **`.card` を使う道具の洗い出し**（`apps/*/src`・`packages/*/src` の `class` に `card` を持つ要素）: **poker の手札（`CardHand.tsx`）** と **玄関の札（`TableZones.tsx` の `card tool-card`）** の 2 つだけ。ほかの `Card`（timer の `<Card>`）は要素層の `.card` ではなく、`.hand-card`（checkin）・`.ct-card`（poker の卓）・`.dice-card` も別の部品。
+  - **poker の手札**: 各札を外箱で包んだ（`.card-hand` の直下の子が外箱になる。`.card-hand .card` で札を引く E2E・レイアウトの試験は、子孫の選択子なのでそのまま通る）。
+  - **玄関の札**: 外箱を持たず、外側の `li` がその役（§18.3）。要素層の影の浮きが外箱に替わったので、玄関の札の影の浮きは玄関の CSS（`.hand li:hover .tool-card`）に移した。傾き（`rotate(-1.5deg)`）は、もともと玄関の規則が `translateY(-8px)` で上書きしていたので、見た目は変わらない。
+  - **checkin の手札（`.hand-card`）**: ボタンは動かず、中の `.hand-card-body` が動く形なので、ホバーの当たりは安定している（直す必要なし）。E2E で揺れないことを確かめた。
+- **試験**: E2E `hover-lift.spec.ts`（poker の手札・説明ページの札・checkin の手札・下端から 1〜2px 内側）。poker と checkin は直す前から通る（見張り）。Chromium では poker の揺れも再現しなかった（赤は取れず、赤は単体と変異 5106・5107 で取る）。単体: `card-rows.test.mjs`（契約）・`card-hand-keys.test.tsx`（外箱）・`table-css.test.ts`（説明ページの札）。変異 5106（要素層を札そのものの `:hover` へ戻す）・5107（poker が外箱で包まない）・5108（説明ページの札を戻す）。壊れた 4115・4127・5104 は壊し方を変えずに作り直した。
+- **同じ形だが、`.card` を使わず、この PR の指示に無いもの（直していない）**: `apps/poker-web/src/components/CardTable.css` の `.ct-pick:hover:not(:disabled)` と `apps/checkin-web/src/table.css` の `.method-option:hover`（`translateY(-2px)`）。どちらも自分自身が動く形。触っていない。
+- **触っていないもの**: `.ui-button` の `:active`（押している間だけ動く）・`.tray:hover`（色だけが変わる）。
