@@ -117,6 +117,22 @@ describe('玄関の持ち帰りの入口とページ（配線）', () => {
     expect(ScriptedWebSocket.instances).toHaveLength(1);
   });
 
+  // 読み込み直しても `history.state` は残るが、前の項目は読み込み直す前の文書のもの。戻ると別の文書への遷移になり、ハブの接続が張り直される（#766 の 8 回目）
+  it('Given 持ち帰りのページを読み込み直した（履歴の印だけが残り、この文書では積んでいない） / When 戻るリンクを押す / Then back は呼ばず、置き換えで選択画面へ替わる', () => {
+    window.history.replaceState({ tasukiTakeawayPushed: true }, '', '/?room=R1&view=takeaway');
+    localStorage.setItem('tasuki:resume:R1', JSON.stringify({ code: 'R1', participantId: 'p1', resumeToken: 't1', displayName: 'あや' }));
+    render(<App />);
+    act(() => socket().open());
+    act(() => socket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't2' }));
+    act(() => socket().deliver(BOX));
+    const back = vi.spyOn(window.history, 'back');
+    fireEvent.click(screen.getByRole('link', { name: '選択画面へ戻る' }));
+    expect(back).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('?room=R1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument();
+    back.mockRestore();
+  });
+
   it('Given 持ち帰りのページを直接開いた（積んだ履歴が無い） / When 戻るリンクを押す / Then 選択画面へ替わり、履歴は増えず、戻る操作（back）は呼ばない（`replaceState`）', () => {
     joinedRoom('takeaway');
     act(() => socket().deliver(BOX));

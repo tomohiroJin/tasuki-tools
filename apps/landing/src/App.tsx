@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { choicePathFor, isTakeawayView, takeawayPathFor } from '@tasuki/web-kit/room';
 import { useHubSync } from './hub/use-hub-sync.js';
 import { readDepartureNotice } from './hub/departure.js';
@@ -59,20 +59,24 @@ export function App() {
     return () => window.removeEventListener('popstate', sync);
   }, []);
   const code = hub.code;
+  // この文書で入口が積んだか。**文書の中だけで持つ**（`history.state` の印は読み込み直しでも残るが、その前の項目は読み込み直す前の文書のもので、
+  // 戻ると別の文書への遷移になり、ハブの接続が張り直されて復帰と合言葉の流れが走り直す・#766 の 8 回目）
+  const pushedHere = useRef(false);
   const openTakeaway = useCallback((): void => {
     if (code === null) return;
-    // 積んだ印を履歴の項目に持たせる（読み込み直しでも残る）。戻るリンクが「積んだ 1 つを戻る」か「積んでいないので置き換える」かを決める
+    // 履歴の項目にも印を付けるが、戻るリンクの判断は、この文書で積んだこと（`pushedHere`）と合わせて決める
     window.history.pushState({ [TAKEAWAY_PUSHED]: true }, '', takeawayPathFor(code));
+    pushedHere.current = true;
     setTakeawayView(true);
   }, [code]);
   const closeTakeaway = useCallback((): void => {
     if (code === null) return;
-    if (isPushedTakeaway(window.history.state)) {
+    if (pushedHere.current && isPushedTakeaway(window.history.state)) {
       // 入口で積んだ 1 つを戻る（履歴を増やさない）。画面は `popstate`（上）が URL に合わせて替える
       window.history.back();
       return;
     }
-    // 直接開いた・読み込み直したページ（積んだ項目が無い）は、置き換える（戻るで持ち帰りへ戻る行き来を作らない）
+    // 直接開いた・読み込み直したページ（この文書では積んでいない）は、置き換える（戻るで持ち帰りへ戻る行き来を作らない）
     window.history.replaceState(null, '', choicePathFor(code));
     setTakeawayView(false);
   }, [code]);

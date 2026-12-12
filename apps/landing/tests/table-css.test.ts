@@ -128,6 +128,10 @@ describe('レール・象嵌・縫い目（#739）', () => {
     expect(only(outside, '.tool-card')).toMatch(/break-inside:\s*avoid\s*;/);
   });
 
+  it('Given 区画が段（columns）に流れる / When 持ち帰りの受け皿の規則を読む / Then 受け皿も段の境目で切れない（break-inside: avoid）。幅 1000 前後で左の段の下と右の段の上に割れうる（#766 の 8 回目）', () => {
+    expect(only(rules(outsideMedia(tableCss)), '.tray')).toMatch(/break-inside:\s*avoid\s*;/);
+  });
+
   it('Given 40rem 未満 / When 規則を読む / Then チップは高さ 1.75rem の角の丸い札で「3 人」と読め（「人」を隠さない）、札の右の空けも同じ変数で詰まる', () => {
     const narrow = rules(mediaBlocks(tableCss, '@media (width < 40rem)'));
     expect(only(narrow, '.presence-chip')).toMatch(/inset-block-start:\s*var\(--space-2\)\s*;/);

@@ -283,6 +283,29 @@ test.describe('持ち帰りのページの経路（#766）', () => {
     expect(await length(), '直接開いたページから戻っても履歴は増えない').toBe(direct);
   });
 
+  test('Given 入口で開いた持ち帰りのページを読み込み直した / When 戻るリンクを押す / Then ページごと読み込み直さず、join・resume を送り直さず、選択画面に着いて合言葉を聞かれない（#766 の 8 回目）', async ({ page }) => {
+    const frames: string[] = [];
+    page.on('websocket', (ws) => {
+      ws.on('framesent', (f) => frames.push(String(f.payload)));
+    });
+    await createHubRoom(page, 'route-r');
+    await page.getByRole('link', { name: /^持ち帰り/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: '持ち帰り', exact: true })).toBeVisible();
+    // 読み込み直した文書の中だけに残る印。戻るでページごと読み込み直されれば消える
+    await page.evaluate(() => {
+      (window as unknown as { __sameDocument: boolean }).__sameDocument = true;
+    });
+    const joinsBefore = frames.filter((f) => /"room\.(join|resume)"/.test(f)).length;
+    await page.getByRole('link', { name: '選択画面へ戻る' }).click();
+    await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
+    expect(new URL(page.url()).searchParams.has('view')).toBe(false);
+    expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument), 'ページごと読み込み直していない').toBe(true);
+    expect(frames.filter((f) => /"room\.(join|resume)"/.test(f)).length, '戻るで join・resume を送り直さない').toBe(joinsBefore);
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeVisible();
+  });
+
   test('Given 持ち帰りのページ / When Tab で進む / Then 戻るリンクにも入口にも届き、フォーカスの輪が見える', async ({ page }) => {
     await createHubRoom(page, 'route-b');
     const tray = page.getByRole('link', { name: /^持ち帰り/ });
