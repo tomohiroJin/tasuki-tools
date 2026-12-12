@@ -81,6 +81,7 @@ test.describe('持ち帰りに入れるボタンは、どの道具でも同じ�
       await expect(putButton(page)).toBeVisible();
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
+        await tool.reveal?.(page);
         await putButton(page).scrollIntoViewIfNeeded();
         const rows = byWidth.get(width) ?? [];
         rows.push({ id: tool.id, v: await compareValues(page) });
@@ -107,6 +108,7 @@ test.describe('持ち帰りに入れるボタンは、どの道具でも同じ�
 
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
+        await tool.reveal?.(page);
         await putButton(page).scrollIntoViewIfNeeded();
         const m = await measure(page);
         const at = `${tool.id} ${String(width)}px`;

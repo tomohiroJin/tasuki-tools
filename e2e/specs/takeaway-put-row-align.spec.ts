@@ -92,6 +92,7 @@ test.describe('持ち帰りに入れるの帯は、1 行を丸ごと取り、中
         }, scale);
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });
+          await tool.reveal?.(page);
           await putButton(page).scrollIntoViewIfNeeded();
           const m = await measureBand(page);
           const at = `${tool.id} ${String(width)}px・文字 ${String(scale)}%`;
