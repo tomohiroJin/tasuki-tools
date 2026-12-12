@@ -30,25 +30,28 @@ describe('ログの行の色の印', () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
   });
 
-  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、高さは dvh の式で抑える（生の px を書かない）', () => {
+  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では dvh の式で抑える（生の px を書かない）', () => {
     const body = foundBody(rulesOf(css, '.dice-log-scroll'), '.dice-log-scroll');
     expect(body).toMatch(/overflow-y:\s*auto;/);
     expect(body).toMatch(/overflow-anchor:\s*none;/);
     expect(body).toMatch(/position:\s*relative;/);
-    expect(body).toMatch(/max-block-size:\s*70dvh;/);
+    expect(body).toMatch(/flex:\s*1 1 auto;/);
+    expect(body).toMatch(/min-block-size:\s*0;/);
+    expect(body).not.toMatch(/max-block-size/);
+    const sheet = foundBody(rulesOf(css, '.dice-log-sheet .dice-log-scroll'), '.dice-log-sheet .dice-log-scroll');
+    expect(sheet).toMatch(/max-block-size:\s*60dvh;/);
     expect(code).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
   });
 
-  it('Given ログの領域 / When 幅ごとの上書きを探す / Then どの幅でも同じ上限（画面の 7 割）で、広い幅でログの高さを別の式で持たない（ログは入力と盤の下の全幅の段で、件数に依らず上の段を動かさない）', () => {
-    // 広い幅（64rem 以上）でログを脇に置いていた頃の「脇の区画の高さを 100dvh - 14rem に抑える」規則は無い
+  it('Given ログの領域 / When 幅ごとの上書きを探す / Then 脇の高さを別の式で持たない（ログは手元の中ほどで残りの高さを取り、件数に依らず脇の箱を動かさない）', () => {
     expect(code).not.toMatch(/100dvh - 14rem/);
-    expect(rulesOf(css, '.dice-log')).toEqual([]);
     expect(rulesOf(css, '.dice-log-scroll')).toHaveLength(1);
   });
 
-  it('Given 色の印の本体 / When 規則を読む / Then 印はトークンの変数を背景に当て、色の名前（文字）は残す', () => {
-    const body = foundBody(rulesOf(css, '.dice-entry-die::before'), '.dice-entry-die::before');
-    expect(body).toMatch(/background-color:\s*var\(--dice-mark\);/);
+  it('Given 色の印の本体 / When 規則を読む / Then 出目の札の枠線は変数 --dice-mark（トークンの色）で描き、札の中に出目の数字と面の種類の字が残る（色だけに頼らない）', () => {
+    const body = foundBody(rulesOf(css, '.dice-entry-tile'), '.dice-entry-tile');
+    expect(body).toMatch(/border:\s*2px solid var\(--dice-mark,\s*var\(--line-strong\)\);/);
+    expect(rulesOf(css, '.dice-entry-die--hidden .dice-entry-tile')[0]).toMatch(/border-style:\s*dashed;/);
   });
 });
 
@@ -64,5 +67,62 @@ describe('数字の盤の遷移', () => {
     expect(first).toMatch(/transition-property:\s*none;/);
     // 行頭から始まる規則（字下げが無い＝ @media の外）であること
     expect(css).toMatch(/^\.dice-stage \{/m);
+  });
+});
+
+/** @requirements #769 レビュー 1 回目 1・8（ログの 1 行を詰める。内訳の印・書き出しの置き方） */
+describe('ログの行の詰め方', () => {
+  it('Given .dice-entry / When 格子を読む / Then 領域の名前は head・dice・total だけ（空の行の row-gap を積まない）。内訳と公開の操作は全幅の暗黙の行', () => {
+    const body = foundBody(rulesOf(css, '.dice-entry'), '.dice-entry');
+    expect(body).toMatch(/grid-template-areas:\s*'head total'\s*'dice total';/);
+    expect(body).not.toMatch(/'more more'|'reveal reveal'/);
+    expect(foundBody(rulesOf(css, '.dice-entry-more'), '.dice-entry-more')).toMatch(/grid-column:\s*1 \/ -1;/);
+    expect(foundBody(rulesOf(css, '.dice-reveal'), '.dice-reveal')).toMatch(/grid-column:\s*1 \/ -1;/);
+  });
+
+  it('Given 内訳の summary / When 規則を読む / Then 開閉の印（▶）が消える flex にせず（list-item）、押せる範囲は ::before で上下へ広げる', () => {
+    const summary = foundBody(rulesOf(css, '.dice-entry-more > summary'), '.dice-entry-more > summary');
+    expect(summary).toMatch(/display:\s*list-item;/);
+    expect(summary).not.toMatch(/display:\s*flex;/);
+    const hit = foundBody(rulesOf(css, '.dice-entry-more > summary::before'), '.dice-entry-more > summary::before');
+    expect(hit).toMatch(/position:\s*absolute;/);
+    expect(hit).toMatch(/inset-block:\s*-0\.4375rem;/);
+  });
+
+  /** @requirements #763（持ち帰りに入れるを含む 3 つのボタンは、他の道具と同じ 44px・同じ字の大きさ。小さい変種・高さ・字・余白を上書きしない）・#769 6 回目（7 回目で、36px＋::before の作りを #763 の約束に合わせて直した） */
+  it('Given 書き出しの行 / When 規則を読む / Then 3 つのボタンは行の幅を超えず、部品の大きさ（44px・字・余白）を上書きせず、段は見出しの行が折り返して並べる', () => {
+    const button = foundBody(rulesOf(css, '.dice-log-export > .ui-button'), '.dice-log-export > .ui-button');
+    // 行の幅（シートの幅）を超えない。字は行に収まるときは折れず、文字 200% の狭い幅では折れて収まる（#769 レビュー 8 回目 1）
+    expect(button).toMatch(/max-inline-size:\s*100%;/);
+    expect(button).not.toMatch(/white-space:\s*nowrap/);
+    // 語の途中では折れない（シートの overflow-wrap: anywhere を継がない。「Markdown」が「Markdow／n」に折れない・#769 レビュー 9 回目 2）
+    expect(button).toMatch(/overflow-wrap:\s*normal;/);
+    expect(button).toMatch(/word-break:\s*normal;/);
+    expect(button).not.toMatch(/min-height|min-block-size|font-size|padding/);
+    expect(rulesOf(css, '.dice-log-export > .ui-button::before')).toEqual([]);
+    const row = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
+    // 外側の箱は作らず（見出しの行の直接の子として並べる。折り返しと間は見出しの行 `.ui-section-head` が持つ・#763）
+    expect(row).toMatch(/display:\s*contents;/);
+    expect(row).not.toMatch(/flex-wrap/);
+  });
+
+  it('Given 修正値 / When 規則を読む / Then 出目の札の行の中にある（合計の上に浮かせる格子の置き場を持たない）', () => {
+    expect(foundBody(rulesOf(css, '.dice-entry-mod'), '.dice-entry-mod')).not.toMatch(/grid-area/);
+    expect(foundBody(rulesOf(css, '.dice-entry-row'), '.dice-entry-row')).toMatch(/grid-area:\s*dice;/);
+  });
+});
+
+/**
+ * @requirements #769 レビュー 2 回目 4・5（続きの手がかり・面の種類の字は札の枠に重ねない）
+ */
+describe('ログの続きの手がかりと面の種類の字', () => {
+  it("Given 続きがあるログ / When .dice-log-scroll[data-more-below='true'] を読む / Then 下端を薄く消す（mask-image の線形グラデーション）", () => {
+    const body = foundBody(rulesOf(css, ".dice-log-scroll[data-more-below='true']"), ".dice-log-scroll[data-more-below='true']");
+    expect(body).toMatch(/mask-image:\s*linear-gradient\(to bottom,/);
+  });
+
+  it('Given 面の種類の字 / When 規則を読む / Then 札の枠の外に置く（絶対配置で枠に重ねない）。出目の札の組は横に並べる（flex）', () => {
+    expect(foundBody(rulesOf(css, '.dice-entry-kind'), '.dice-entry-kind')).not.toMatch(/position:\s*absolute/);
+    expect(foundBody(rulesOf(css, '.dice-entry-die'), '.dice-entry-die')).toMatch(/display:\s*flex;/);
   });
 });

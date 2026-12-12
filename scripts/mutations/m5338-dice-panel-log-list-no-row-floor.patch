@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -202,7 +202,7 @@
+ }
+ .dice-rail-panel .dice-log-scroll {
+   flex: 1 1 0;
+-  min-block-size: 7.5rem;
++  min-block-size: 0;
+   /* 内側に描くフォーカスの輪（太さ 2px・内側へ 4px）が行の字に重ならないよう、左右に輪の太さ＋間のぶん（--space-2）の余白を持つ（#769 レビュー 6 回目 2。横だけ。高さは変えない） */
+   padding-inline: var(--space-2);
+ }

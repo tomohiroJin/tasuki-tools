@@ -16,7 +16,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenDice, logRegion, roll } from '../support/dice';
+import { createRoomAndOpenDice, logRegion, openLog, roll } from '../support/dice';
 
 /** 640 の前後 1px と、狭い・広い端。 */
 const WIDTHS = [320, 360, 390, 480, 639, 640, 641, 768, 1024, 1280] as const;
@@ -81,13 +81,76 @@ test.describe('ダイスのログの見出し行は、見出しとボタンが�
     test.setTimeout(150_000);
     await createRoomAndOpenDice(page, 'dice-head');
     await roll(page, '2d6');
+    // ログは既定で閉じている（#769）。幅を替えるたびに、広い幅はタブ・積む幅はシートを開き直す
+    await openLog(page);
     await expect(logRegion(page)).toBeVisible();
 
     for (const scale of [100, 200] as const) {
       await page.evaluate((v) => { document.documentElement.style.fontSize = `${String(v)}%`; }, scale);
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
+        await openLog(page);
         await expectHeadClean(page, `${String(width)}px・文字 ${String(scale)}%`);
+      }
+    }
+  });
+
+  /**
+   * @requirements #769 レビュー 8 回目 1（文字 200% の狭い幅で、書き出しのボタンが見出しの行（シート）の右端で切れない）
+   * 部品の 44px（200% では 88px）と字の幅が重なって、ボタンが行の幅を超えていた（390 幅で 378px のボタンが 292px の行に）。
+   */
+  test('Given 1 回振ったログ / When 幅 320・390・1024・1280 と文字 100%・200% で測る / Then 3 つのボタンと見出しが、見出しの行の左右の端を越えない', async ({ page }) => {
+    test.setTimeout(150_000);
+    await createRoomAndOpenDice(page, 'dice-head-edge');
+    await roll(page, '2d6');
+    for (const scale of [100, 200] as const) {
+      await page.evaluate((v) => { document.documentElement.style.fontSize = `${String(v)}%`; }, scale);
+      for (const [width, height] of [[320, 640], [390, 844], [1024, 640], [1280, 800]] as const) {
+        await page.setViewportSize({ width, height });
+        await openLog(page);
+        await expect(logRegion(page)).toBeVisible();
+        const { head, items } = await headBoxes(page);
+        for (const item of items) {
+          expect(item.left, `${String(width)}px・文字 ${String(scale)}%: 「${item.name}」が見出しの行の左端を越えない`).toBeGreaterThanOrEqual(head.left - 0.5);
+          expect(item.right, `${String(width)}px・文字 ${String(scale)}%: 「${item.name}」が見出しの行の右端を越えない`).toBeLessThanOrEqual(head.right + 0.5);
+        }
+        // 箱が収まっても、字だけがはみ出すことがある（箱は max-inline-size で収まり、nowrap の字が箱の外へ出る。#769 レビュー 9 回目 1）。字の範囲（Range の右端）と scrollWidth で測る
+        const texts = await page.evaluate(() => {
+          const head = document.querySelector('.dice-log-head');
+          return [...(head?.querySelectorAll('.dice-log-export > .ui-button') ?? [])].map((button) => {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const box = button.getBoundingClientRect();
+            const style = getComputedStyle(button);
+            // 字の範囲の右端が、ボタンの内側（右の padding・枠を除く）に収まる
+            const inner = box.right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth);
+            // （下の `inner` に字間のぶんを足して返す）
+            const rects = [...range.getClientRects()];
+            // 字の範囲の右端には、最後の字の後ろの字間（letter-spacing）が含まれる。その 1 字間だけは見逃す（はみ出しは 17〜32px で、これより十分大きい）
+            const tracking = Number.parseFloat(style.letterSpacing) || 0;
+            return {
+              name: (button.textContent ?? '').trim().slice(0, 12),
+              textRight: Math.max(...rects.map((r) => r.right)),
+              inner: inner + tracking,
+              overflow: button.scrollWidth - button.clientWidth,
+              // 語の途中で折れていない（#769 レビュー 9 回目 2）: 「Markdown」を 1 つの範囲に取り、1 行（箱 1 つ）に収まる
+              markdownLines: (() => {
+                const node = [...button.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').includes('Markdown'));
+                if (node === undefined) return 0;
+                const at = (node.textContent ?? '').indexOf('Markdown');
+                const word = document.createRange();
+                word.setStart(node, at);
+                word.setEnd(node, at + 'Markdown'.length);
+                return word.getClientRects().length;
+              })(),
+            };
+          });
+        });
+        for (const t of texts) {
+          expect(t.textRight, `${String(width)}px・文字 ${String(scale)}%: 「${t.name}」の字が箱の内側の右端を越えない`).toBeLessThanOrEqual(t.inner + 0.5);
+          expect(t.overflow, `${String(width)}px・文字 ${String(scale)}%: 「${t.name}」の字が横にはみ出さない（scrollWidth）`).toBeLessThanOrEqual(1);
+          if (t.name.includes('Markdown')) expect(t.markdownLines, `${String(width)}px・文字 ${String(scale)}%: 「Markdown」が語の途中で折れない`).toBe(1);
+        }
       }
     }
   });

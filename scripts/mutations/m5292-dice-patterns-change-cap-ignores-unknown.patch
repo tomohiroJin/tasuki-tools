@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/storage/dice-patterns.ts
++++ b/apps/dice-web/src/storage/dice-patterns.ts
+@@ -120,7 +120,7 @@
+     if (!result.ok) return { status: result.reason, items: latest, hidden: unknown.length };
+     next = result.items;
+   }
+-  if (change.kind === 'add' && next.length + unknown.length > MAX_PATTERNS) return { status: 'full', items: latest, hidden: unknown.length };
++  if (change.kind === 'add' && next.length > MAX_PATTERNS) return { status: 'full', items: latest, hidden: unknown.length };
+   const merged = [...next, ...unknown];
+   if (!writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, merged)) return { status: 'not-saved' };
+   // 書いた後の画面の一覧は、書いた列を読み直した形（消して空きができたら、上限を超えていた分が次の札として出る）

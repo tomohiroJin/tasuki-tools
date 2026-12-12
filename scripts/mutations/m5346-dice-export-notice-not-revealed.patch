@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -48,7 +48,7 @@
+     const status = statusRef.current;
+     if (pressed === 0 || status === null || status.textContent === '') return;
+     // 見える範囲の外にあるときだけ、最小の量で送る。動きは足さない（アニメーションを付けず、即座に送る。動きを減らす設定でも変わらない）
+-    if (typeof status.scrollIntoView === 'function') status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++    if (false) status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+   }, [pressed, state, csvDone]);
+ 
+   return (

@@ -14,6 +14,7 @@ import {
   RESERVED_4010_4029,
   RESERVED_4320_4379,
   RESERVED_4230_4319,
+  RESERVED_5270_5349,
   RESERVED_4440_4459,
   RESERVED_4460_4479,
   RESERVED_3400_3499,
@@ -1496,5 +1497,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/site/site-copy-notice-css.test.ts"],
     note: RESERVED_5150_5199 + " " + "#767 の 2 回目の直し。空の間に status が木から消えると、次に入った字が読まれない読み上げソフトがある。",
+  },
+  {
+    id: 5290,
+    label: "DEVICE_STORAGE から tasuki.dice.patterns の行を消す",
+    patch: "m5290-device-storage-drops-dice-patterns.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/device-storage-facts.test.ts"],
+    note: RESERVED_5270_5349 + " " + "#769。端末に残るものの全部と書いたページが、保存したパターンを載せないまま嘘になる。",
   },
 ];

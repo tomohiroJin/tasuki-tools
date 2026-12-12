@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/rail/RailTabs.tsx
++++ b/apps/dice-web/src/components/rail/RailTabs.tsx
+@@ -27,7 +27,7 @@
+   const move = (event: KeyboardEvent<HTMLButtonElement>, from: number): void => {
+     const last = tabs.length - 1;
+     const next =
+-      event.key === 'ArrowRight' ? (from === last ? 0 : from + 1) : event.key === 'ArrowLeft' ? (from === 0 ? last : from - 1) : event.key === 'Home' ? 0 : event.key === 'End' ? last : null;
++      event.key === 'ArrowRight' ? (from === last ? 0 : from + 1) : event.key === 'ArrowLeft' ? (from === 0 ? last : from - 1) : event.key === 'Home' ? last : event.key === 'End' ? last : null;
+     if (next === null) return;
+     event.preventDefault();
+     const target = tabs[next];

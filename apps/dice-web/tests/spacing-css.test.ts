@@ -10,52 +10,32 @@ const css = ['src/index.css', 'src/input.css', 'src/result.css', 'src/stage.css'
 /** コメントを除いた CSS（説明の字を規則と取り違えない） */
 const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-const LOW_SCREEN = '(width >= 64rem) and (height < 48rem)';
-
-/** 指した @media の中身（波括弧の対応で切り出す）。無ければ空文字 */
-function mediaBlock(source: string, query: string): string {
-  const start = source.indexOf(`@media ${query} {`);
-  if (start < 0) return '';
-  const open = source.indexOf('{', start);
-  let depth = 0;
-  for (let i = open; i < source.length; i += 1) {
-    if (source[i] === '{') depth += 1;
-    if (source[i] === '}') depth -= 1;
-    if (depth === 0) return source.slice(open + 1, i);
-  }
-  return '';
-}
-
 describe('余白の持ち主の約束（画面の CSS）', () => {
   it('Given ダイスの CSS / When 規則を読む / Then 縦の間は親の gap が持ち、子に縦の外側の余白（margin-block・margin-top・margin-bottom）を持たせない', () => {
     const rules = collectRules(css);
-    // 例外は共通の見出しと中身の間の 2 つだけ（track-web と同じ理由で、部品層には置けない）。通常と、広い幅で高さが 48rem 未満のときの詰めた間（`index.css`）
+    // 縦の外側の余白を持つ規則は無い（#769 で、低い画面の詰め（見出しの下の余白）を無くした）
     const withBlockMargin = rules.filter((rule) => /margin-(block|top|bottom)/.test(rule.body)).map((rule) => rule.selectors.join(', '));
-    expect(withBlockMargin).toEqual(['.ui-room-header', '.ui-room-header']);
-    // 2 つ目（縦の余白を詰める規則）は、低い画面の @media の中にある（外に書くと、通常の画面でも詰まる）
-    const inLow = collectRules(mediaBlock(read('src/index.css').replace(/\/\*[\s\S]*?\*\//g, ''), LOW_SCREEN)).filter((rule) => /margin-(block|top|bottom)/.test(rule.body));
-    expect(inLow.map((rule) => rule.selectors.join(', '))).toEqual(['.ui-room-header']);
-    expect(inLow[0]?.body).toMatch(/margin-block-end:\s*var\(--space-3\);/);
-    // `margin` の一括は 0 へ戻す形だけ（要素層の既定を消す）
+    expect(withBlockMargin).toEqual([]);
+    // `margin` の一括は 0 へ戻す形と、広い幅で枠を画面の中央に置く `auto` だけ（要素層の既定を消す／`<dialog>` の中央寄せ）
     const shorthand = rules.flatMap((rule) => [...rule.body.matchAll(/(?:^|[;\s])margin:\s*([^;]+);/g)].map((m) => m[1]));
-    expect(new Set(shorthand)).toEqual(new Set(['0']));
+    expect(new Set(shorthand)).toEqual(new Set(['0', 'auto']));
     // 走査が空振りしていない
     expect(rules.length).toBeGreaterThan(10);
   });
 
-  it('Given 区画の並び / When 規則を読む / Then 画面の骨組みと段の中は、区画どうしの間（--space-5）を gap で持つ', () => {
-    expect(foundBody(rulesOf(css, '.dice-room'), '.dice-room')).toMatch(/gap:\s*var\(--space-5\);/);
-    expect(foundBody(rulesOf(css, '.dice-workspace'), '.dice-workspace')).toMatch(/gap:\s*var\(--space-5\);/);
+  it('Given 区画の並び / When 規則を読む / Then 画面の骨組みと段の中は、区画どうしの間（--space-3）を gap で持つ（盤と脇の間は広い幅の縁と余白が持つ）', () => {
+    expect(foundBody(rulesOf(css, '.dice-room'), '.dice-room')).toMatch(/gap:\s*var\(--space-3\);/);
+    expect(foundBody(rulesOf(css, '.dice-workspace'), '.dice-workspace')).toMatch(/gap:\s*var\(--space-3\);/);
   });
 });
 
 describe('幅の段とトークンの約束', () => {
-  it('Given ダイスの CSS / When @media を探す / Then 幅の境目を自前で持たない（段組みは部品が持つ。書くなら範囲構文だけ）。足してよい高さの条件は 1 つだけ（広い幅で 48rem 未満・設計 §12.9）', () => {
+  it('Given ダイスの CSS / When @media を探す / Then 幅の境目を自前で持たない（段組みは部品が持つ。書くなら範囲構文だけ）。高さの条件は持たない（低い画面の詰めは #769 で無くした）', () => {
     const queries = [...code.matchAll(/@media\s*([^{]+)\{/g)].map((m) => m[1]!.trim());
-    const allowed = [/^\(width (>=|<) (40|64|90)rem\)$/, /^\(width >= 64rem\) and \(height < 48rem\)$/];
+    const allowed = [/^\(width (>=|<) (40|64|90)rem\)$/];
     expect(queries.filter((q) => !allowed.some((pattern) => pattern.test(q)))).toEqual([]);
-    // 高さの条件は低い画面の 1 つの形だけ（`input.css` と `index.css` の 2 か所）
-    expect(queries.filter((q) => /height/.test(q))).toEqual(['(width >= 64rem) and (height < 48rem)', '(width >= 64rem) and (height < 48rem)']);
+    expect(queries.filter((q) => /height/.test(q))).toEqual([]);
+    expect(queries.length).toBeGreaterThan(3);
   });
 
   it('Given ダイスの CSS / When 色と字の大きさを探す / Then 生の色（#・rgb・hsl）と px・rem の字の大きさを書かない', () => {
@@ -66,7 +46,10 @@ describe('幅の段とトークンの約束', () => {
   });
 
   it('Given 押せる部品（伏せ振りのチェック） / When 規則を読む / Then 押せる大きさ（--tap-target）を下回らない', () => {
-    expect(foundBody(rulesOf(css, '.dice-secret'), '.dice-secret')).toMatch(/min-height:\s*var\(--tap-target\);/);
+    // #769 レビュー 1 回目 8: つまみの見た目は 1 行ぶん（28px）に詰め、押せる範囲は本物の入力を上下へ広げて 44px 以上にする
+    const hit = foundBody(rulesOf(css, '.dice-secret input'), '.dice-secret input');
+    expect(hit).toMatch(/block-size:\s*var\(--tap-target\);/);
+    expect(hit).toMatch(/inset-block:\s*calc\(\(1\.75rem - var\(--tap-target\)\) \/ 2\);/);
   });
 
   it('Given 伏せ振りのチェック / When 規則を読む / Then 要素層の label（縦積み）を横に戻し、左へ寄せる', () => {

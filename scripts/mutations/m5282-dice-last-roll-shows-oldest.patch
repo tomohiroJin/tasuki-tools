@@ -1,0 +1,20 @@
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -80,7 +80,7 @@
+     <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
+       {wide ? (
+         <>
+-          <LastRoll roll={shown[0] ?? null} you={you} />
++          <LastRoll roll={shown.at(-1) ?? null} you={you} />
+           <RailTabs
+             label={RAIL_TABS_LABEL}
+             baseId={baseId}
+@@ -111,7 +111,7 @@
+       ) : (
+         <>
+           <div className="dice-rail-meta">
+-            <LastRoll roll={shown[0] ?? null} you={you} />
++            <LastRoll roll={shown.at(-1) ?? null} you={you} />
+             <button ref={logSheet.triggerRef} type="button" className="ui-button ui-button--secondary dice-log-button" aria-haspopup="dialog" onClick={logSheet.show}>
+               {logLabel}
+             </button>

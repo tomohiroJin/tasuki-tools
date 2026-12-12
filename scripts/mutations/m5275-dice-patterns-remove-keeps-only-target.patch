@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input/patterns.ts
++++ b/apps/dice-web/src/input/patterns.ts
+@@ -87,7 +87,7 @@
+ 
+ /** 1 件消す。ID が無ければ同じ参照を返す */
+ export function removePattern(items: readonly Pattern[], id: string): readonly Pattern[] {
+-  return items.some((p) => p.id === id) ? items.filter((p) => p.id !== id) : items;
++  return items.some((p) => p.id === id) ? items.filter((p) => p.id === id) : items;
+ }
+ 
+ /** 手を付けていない初めの札か（ID が初めの札で、式も初めのまま） */

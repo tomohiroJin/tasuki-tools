@@ -4,6 +4,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { measureDock } from './buttons';
+import { openPanel, showPatterns } from './dice';
 
 /** 面ごとの「足す」ボタン（読み上げの名前は「D6 を 1 個足す」）。 */
 export function addDieButton(page: Page, sides: number): Locator {
@@ -25,18 +26,29 @@ export function modifierUpButton(page: Page): Locator {
   return page.getByRole('button', { name: '+1', exact: true });
 }
 
-/** よく使う式のボタン（例: `2D6`）。 */
+/** 保存したパターンの札（広い幅。脇のタブ「パターン」の中。名前の読み上げは「式」だけ（初めの 6 つは名前が無い））。 */
 export function presetButton(page: Page, expr: string): Locator {
-  return page.getByRole('button', { name: expr, exact: true });
+  return page.getByRole('list', { name: '保存したパターン' }).getByRole('button', { name: expr, exact: true });
 }
 
-/** 操作の帯（フォームの最後の子）。 */
+/** 保存したパターンを選ぶ（広い幅は札を押す・積む幅は選ぶ欄で選ぶ。どちらでも式の欄が書き換わる。#769）。 */
+export async function pickPattern(page: Page, expr: string): Promise<void> {
+  await showPatterns(page);
+  if ((await page.getByRole('tab', { name: 'パターン', exact: true }).count()) > 0) {
+    await presetButton(page, expr).click();
+    return;
+  }
+  await page.getByRole('combobox', { name: '保存したパターン' }).selectOption({ label: expr });
+}
+
+/** 式の欄と「振る」の区画（積む幅は下端に留めた帯・広い幅は脇の下端。#769）。 */
 export function inputDock(page: Page): Locator {
-  return page.locator('.dice-form > .ui-actions--dock');
+  return page.locator('.dice-form');
 }
 
 /** 面の「足す」を押す（押すたびに個数の表示が増えるのを待たず、続けて押せる）。 */
 export async function addDice(page: Page, sides: number, times: number): Promise<void> {
+  await openPanel(page);
   for (let i = 0; i < times; i += 1) await addDieButton(page, sides).click();
 }
 

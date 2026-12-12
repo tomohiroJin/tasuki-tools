@@ -1,22 +1,11 @@
-# 変異 4036: layout-low-stage-floor-reverted
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/layout-css.test.ts
-#
-# #725 低い画面の盤の区画の高さの下限（31.5rem）を、通常の下限（38rem）へ戻す。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m4036-*.patch
-# 復元: git apply -R scripts/mutations/m4036-*.patch
-diff --git a/apps/dice-web/src/index.css b/apps/dice-web/src/index.css
 --- a/apps/dice-web/src/index.css
 +++ b/apps/dice-web/src/index.css
-@@ -95,7 +95,7 @@
-   .dice-workspace {
-     /* 下限 31.5rem（504px）は詰めた入力の列の最小の高さ（実測 約 498px）より少し大きい（同じ高さに揃える）。見出しと招待の行の下端は約 121px なので、
-        高さ 640px の画面で 121 + 504 = 625px に収まる。上は 100dvh から上の余白（約 121px）と下の余白（約 15px）を引いた高さ（8.5rem = 136px） */
--    --dice-stage-h: clamp(31.5rem, calc(100dvh - 8.5rem), 42rem);
-+    --dice-stage-h: clamp(38rem, calc(100dvh - 8.5rem), 42rem);
+@@ -92,7 +92,7 @@
+   .dice-rail {
+     gap: min(var(--space-3), 2vh);
+     /* 中ほどの下限は 8rem。ただし画面の高さの 2 割までにとどめる（文字を大きくして rem が膨らんでも、脇の下の「振る」が画面の外へ押し出されない） */
+-    grid-template-rows: auto auto minmax(min(8rem, 20vh), 1fr) auto;
++    grid-template-rows: auto auto minmax(8rem, 1fr) auto;
+     padding-inline-start: var(--space-5);
+     border-inline-start: 1px solid var(--line);
    }
- }
- .dice-error {

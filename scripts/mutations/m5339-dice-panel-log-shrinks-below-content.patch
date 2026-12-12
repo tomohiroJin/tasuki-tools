@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -192,7 +192,7 @@
+    小さくならない。足りないときは、脇が（自分の中で）送る。盤の区画・脇の高さ・「振る」の位置は動かない（#769 レビュー 4 回目 1・2）。
+    一覧は基準の大きさ 0 から伸ばす（本来の中身の高さを数えず、下限＋書き出しの実際の高さがログの下限になる。知らせが出て書き出しが高くなっても、一覧の 1 行が削られない） */
+ .dice-rail-panel .dice-log {
+-  min-block-size: auto;
++  min-block-size: 0;
+ }
+ .dice-rail-panel .dice-log-scroll {
+   flex: 1 1 0;

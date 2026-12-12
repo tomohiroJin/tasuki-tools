@@ -1,8 +1,8 @@
 /**
- * ダイスの段組みの CSS の契約（#725 設計 §12.2 の改定・2026-12-06）。
- * 広い幅（64rem 以上）は、盤を左・入力を右の列・ログを下に置く。積む幅（64rem 未満）は 盤 → 入力 → ログ の 1 列（2026-12-06 の積む幅の決め）。
- * どちらも DOM の順（入力 → 盤 → ログ）は変えず、格子の置き場だけで見た目を変える。
- * 配置の結果（盤と入力の並び・1 画面に収まること）は E2E（`dice-input.spec.ts`・`dice-stage.spec.ts`・`dice-result.spec.ts`）が測る。
+ * ダイスの段組みの CSS の契約（#769 で、2026-12-09 に「盤と手元（脇）の 2 区画」へ組み直し。以前は #725 設計 §12.2 の改定・2026-12-06）。
+ * 広い幅（64rem 以上）は 盤｜手元（19rem の脇）。積む幅（64rem 未満）は 盤 → 手元の 1 列。
+ * DOM の順（盤 → 手元）は変えない（広い幅も積む幅も同じ順で、Tab と読み上げの順と見た目の順が一致する）。
+ * 配置の結果（盤の大きさ・1 画面に「振る」が収まること・段の高さの差）は E2E（`dice-layout.spec.ts`・`dice-stage.spec.ts`・`block-gaps.spec.ts`）が測る。
  */
 import { describe, expect, it } from 'vitest';
 import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-rules';
@@ -24,82 +24,84 @@ function mediaBlock(source: string, query: string): string {
   return '';
 }
 
-const LOW = '(width >= 64rem) and (height < 48rem)';
+const WIDE = '(width >= 64rem)';
 
-describe('低い画面（広い幅で高さ 48rem 未満）の詰め方（設計 §12.9。守る高さは 640px 以上）', () => {
-  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
-
-  it('Given 低い画面 / When index.css の条件を読む / Then 盤の区画の高さの下限を通常（38rem）より下げ、上限は通常と同じ 42rem。器の上の余白と見出しの下の余白をトークンで詰める', () => {
-    const low = mediaBlock(code, LOW);
-    expect(low).not.toBe('');
-    const floor = /--dice-stage-h:\s*clamp\((\d+(?:\.\d+)?)rem,\s*calc\(100dvh - (\d+(?:\.\d+)?)rem\),\s*(\d+)rem\);/.exec(low);
-    expect(floor, '--dice-stage-h の式').not.toBeNull();
-    expect(Number(floor?.[1])).toBeLessThan(38);
-    expect(Number(floor?.[3])).toBe(42);
-    expect(low).toMatch(/\.ui-page:has\(\.dice-room\)\s*\{\s*padding-block-start:\s*var\(--space-3\);/);
-    expect(low).toMatch(/\.ui-room-header\s*\{\s*margin-block-end:\s*var\(--space-3\);/);
-    expect(low).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
+describe('ページの骨組み（見出し → 段組みの 2 行が画面いっぱいの高さ）', () => {
+  it('Given ダイスの部屋のページ / When 規則を読む / Then 見出しと段組みの 2 行の格子で、段組みが残りの高さを取り、ページの高さの下限は画面の高さ（100dvh）', () => {
+    const body = foundBody(rulesOf(code, '.ui-page:has(.dice-room)'), '.ui-page:has(.dice-room)');
+    expect(body).toMatch(/grid-template-rows:\s*auto minmax\(0,\s*1fr\);/);
+    expect(body).toMatch(/min-block-size:\s*100dvh;/);
+    expect(body).toMatch(/gap:\s*var\(--space-3\);/);
   });
 
-  it('Given 低い画面の入力の列 / When input.css の条件を読む / Then 知らせは式の欄の行へ重ね（行を持たない）、面と修正値の理由は見出しの行の右端へ置き、式の欄の入力は押せる高さのまま余白を詰める', () => {
-    const low = mediaBlock(inputCode, LOW);
-    expect(low).not.toBe('');
-    expect(low).toMatch(/grid-template-areas:\s*'presets presets'\s+'faces faces'\s+'modifier preview'\s+'notation preview'\s+'secret dock';/);
-    expect(low).not.toMatch(/'notice/);
-    expect(low).toMatch(/\.dice-form > \.dice-notice\s*\{[^}]*grid-area:\s*notation;/);
-    expect(low).toMatch(/\.dice-form > \[data-slot='dice-faces'\] > \.dice-reason,\s*\.dice-form > \[data-slot='dice-modifier'\] > \.dice-reason\s*\{[^}]*grid-area:\s*1 \/ 2;[^}]*min-block-size:\s*1lh;/);
-    expect(low).toMatch(/\.dice-form > \.dice-field \.ui-input\s*\{\s*padding-block:\s*var\(--space-2\);/);
-    // 生の色・字の大きさ・px を書かない
-    expect(low).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|[\d.]+px/i);
+  it('Given 積む幅 / When ページの下の余白を読む / Then 帯（式と「振る」）が画面の下端に付くよう持たず、広い幅だけ var(--space-4) を持つ', () => {
+    const outside = foundBody(rulesOf(code, '.ui-page:has(.dice-room)'), '.ui-page:has(.dice-room)');
+    expect(outside).toMatch(/padding-block:\s*var\(--space-3\) 0;/);
+    const wide = mediaBlock(code, WIDE);
+    expect(wide).toMatch(/\.ui-page:has\(\.dice-room\)\s*\{\s*padding-block-end:\s*var\(--space-4\);/);
   });
 });
 
-describe('広い幅の段組み（盤を左・入力を右の列・ログを下）', () => {
-  it('Given 64rem 以上 / When .dice-workspace の規則を読む / Then 格子の置き場は 盤・入力 の 1 段目と、全幅のログの 2 段目', () => {
-    const body = foundBody(rulesOf(css, '.dice-workspace'), '.dice-workspace');
-    expect(body).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\) var\(--dice-form-w\);/);
-    expect(body).toMatch(/'stage form'\s+'log log'/);
-    expect(foundBody(rulesOf(css, '.dice-workspace > .dice-form'), 'form')).toMatch(/grid-area:\s*form;/);
-    expect(foundBody(rulesOf(css, '.dice-workspace > .dice-stage-area'), 'stage')).toMatch(/grid-area:\s*stage;/);
-    expect(foundBody(rulesOf(css, '.dice-workspace > .dice-log'), 'log')).toMatch(/grid-area:\s*log;/);
+describe('段組み（盤と手元の 2 区画）', () => {
+  it('Given 積む幅（64rem 未満） / When 基本の規則を読む / Then 1 列で、盤が残りの高さを取り（下限は 12rem）、手元は中身の高さ', () => {
+    const base = foundBody(rulesOf(code, '.dice-workspace'), '.dice-workspace');
+    expect(base).toMatch(/--dice-board-min:\s*12rem;/);
+    expect(base).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    expect(base).toMatch(/grid-template-rows:\s*minmax\(var\(--dice-board-min\),\s*1fr\) auto;/);
+    expect(base).not.toMatch(/grid-template-areas/);
   });
 
-  it('Given 盤の区画 / When 高さを読む / Then 入力の列と同じ変数（--dice-stage-h）で決め、画面の高さから引く式に下限と上限を付ける（生の px を書かない）', () => {
-    const body = foundBody(rulesOf(css, '.dice-workspace'), '.dice-workspace');
-    expect(body).toMatch(/--dice-stage-h:\s*clamp\(\d+rem,\s*calc\(100dvh - \d+rem\),\s*\d+rem\);/);
-    expect(foundBody(rulesOf(css, '.dice-workspace > .dice-stage-area'), 'stage')).toMatch(/block-size:\s*var\(--dice-stage-h\);/);
+  it('Given 64rem 以上 / When .dice-workspace の規則を読む / Then 盤｜手元（19rem）の 1 段で、段組みの高さの下限は 30rem（脇の部品が収まる高さ。これより低い画面はページが伸びる）', () => {
+    const wide = mediaBlock(code, WIDE);
+    const body = foundBody(rulesOf(wide, '.dice-workspace'), '.dice-workspace');
+    expect(body).toMatch(/--dice-rail-w:\s*19rem;/);
+    expect(body).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\) var\(--dice-rail-w\);/);
+    // #769 レビュー 9: 下限は固定の 30rem でなく脇の中身の高さ（文字を大きくしても「振る」が最初の画面に入る）
+    expect(body).toMatch(/grid-template-rows:\s*minmax\(min-content,\s*1fr\);/);
+    expect(body).toMatch(/min-block-size:\s*min-content;/);
+  });
+
+  it('Given 盤の区画 / When 規則を読む / Then 中身の高さで段組みを押し広げず（contain: size）、下限は --dice-board-min。生の px を書かない', () => {
+    const body = foundBody(rulesOf(code, '.dice-stage-area'), '.dice-stage-area');
+    expect(body).toMatch(/contain:\s*size;/);
+    expect(body).toMatch(/min-block-size:\s*var\(--dice-board-min\);/);
     expect(code).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
   });
 
-  it('Given 積む幅（64rem 未満） / When 規則を読む / Then 見た目の順は 盤 → 入力 → ログの 1 列で、格子の置き場は基本の規則に書く（64rem 以上の @media だけでない）', () => {
-    // @media の外の規則（積む幅）で、列は 1 列・置き場は 盤 → 入力 → ログ。広い幅の変数（列の幅・盤の区画の高さ）は持たない
-    const outside = code.replace(/@media[^{]*\{[\s\S]*?\n\}/g, '');
-    const base = /\.dice-workspace\s*\{([^}]*)\}/.exec(outside)?.[1] ?? '';
-    expect(base).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
-    expect(base).toMatch(/grid-template-areas:\s*'stage'\s+'form'\s+'log';/);
-    expect(base).not.toMatch(/--dice-stage-h|--dice-form-w/);
-    expect(/\.dice-workspace > \.dice-stage-area\s*\{([^}]*)\}/.exec(outside)?.[1]).toMatch(/grid-area:\s*stage;/);
-    expect(/\.dice-workspace > \.dice-form\s*\{([^}]*)\}/.exec(outside)?.[1]).toMatch(/grid-area:\s*form;/);
-    expect(/\.dice-workspace > \.dice-log\s*\{([^}]*)\}/.exec(outside)?.[1]).toMatch(/grid-area:\s*log;/);
+  it('Given 手元（.dice-rail） / When 広い幅の規則を読む / Then 行は 直前の札 → タブ → 中ほど（残り・下限 8rem）→ 式と「振る」で、左に縦の仕切りの縁', () => {
+    const wide = mediaBlock(code, WIDE);
+    const body = foundBody(rulesOf(wide, '.dice-rail'), '.dice-rail');
+    expect(body).toMatch(/grid-template-rows:\s*auto auto minmax\(min\(8rem,\s*20vh\),\s*1fr\) auto;/);
+    expect(body).toMatch(/border-inline-start:\s*1px solid var\(--line\);/);
   });
 
-  it('Given 積む幅の盤の高さ / When 変数を読む / Then 画面の高さの割合に下限と上限を付けた式で決める（生の px を書かない）', () => {
-    const base = /\.dice-workspace\s*\{([^}]*)\}/.exec(code.replace(/@media[^{]*\{[\s\S]*?\n\}/g, ''))?.[1] ?? '';
-    expect(base).toMatch(/--dice-board-h:\s*clamp\(\d+rem,\s*\d+dvh,\s*\d+rem\);/);
+  it('Given 手元の中ほど（.dice-rail-panel） / When 規則を読む / Then 札やログの行の数で脇の高さを押し広げず（contain: size）、下限は 8rem。札の一覧（.dice-pattern-cards）は中だけがスクロールする', () => {
+    const input = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const panel = foundBody(rulesOf(input, '.dice-rail-panel'), '.dice-rail-panel');
+    expect(panel).toMatch(/contain:\s*size;/);
+    expect(panel).toMatch(/min-block-size:\s*min\(8rem,\s*20vh\);/);
+    const cards = foundBody(rulesOf(input, '.dice-pattern-cards'), '.dice-pattern-cards');
+    expect(cards).toMatch(/overflow-y:\s*auto;/);
   });
 
-  it('Given 3D の盤 / When 規則を読む / Then 積む幅は盤の高さの変数（--dice-board-h）、広い幅は高さを盤の区画に任せる（縦横比は決めない）', () => {
+  it('Given 積む幅の 40rem 未満 / When 盤の区画を読む / Then 盤を器の左右の余白まで広げる（負の margin-inline）', () => {
+    const narrow = mediaBlock(code, '(width < 40rem)');
+    expect(narrow).toMatch(/\.dice-stage-area\s*\{[^}]*margin-inline:\s*calc\(/);
+  });
+
+  it('Given 3D の盤 / When 規則を読む / Then 高さは盤の区画の箱に任せ（auto）、箱の中で 4:3 に収まるのは描画側。盤の高さの変数（--dice-board-h・--dice-stage-h）は持たない', () => {
     const bodies = rulesOf(stageCss, '.dice-stage3d-board');
-    expect(bodies).toHaveLength(2);
-    expect(bodies[0]).toMatch(/block-size:\s*var\(--dice-board-h\);/);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatch(/block-size:\s*auto;/);
     expect(bodies[0]).not.toMatch(/aspect-ratio/);
-    expect(bodies[1]).toMatch(/block-size:\s*auto;/);
+    expect(code + stageCss).not.toMatch(/--dice-board-h|--dice-stage-h/);
   });
 
-  it('Given 積む幅の数字の盤 / When 規則を読む / Then 3D の盤と同じ最低の高さを持ち、空のときは同じ床と縁の箱になる（3D へ替わる前後で入力が跳ねない）', () => {
+  it('Given 数字の盤 / When 規則を読む / Then 区画の中で縮められ（min-block-size: 0）、収まらない札は盤の中でスクロールする。空のときは 3D の空の盤と同じ床と縁の箱', () => {
     const resultCss = read('src/result.css');
-    const stage = foundBody(rulesOf(resultCss, '.dice-stage'), '.dice-stage');
-    expect(stage).toMatch(/min-block-size:\s*var\(--dice-board-h\);/);
+    const stage = foundBody(rulesOf(resultCss, '.dice-stage-area > .dice-stage'), '.dice-stage-area > .dice-stage');
+    expect(stage).toMatch(/min-block-size:\s*0;/);
+    expect(stage).toMatch(/overflow-y:\s*auto;/);
     const empty = foundBody(rulesOf(resultCss, '.dice-stage:has(> .dice-hint)'), '.dice-stage:has(> .dice-hint)');
     expect(empty).toMatch(/background:\s*var\(--felt-800\);/);
     expect(empty).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
@@ -110,5 +112,165 @@ describe('広い幅の段組み（盤を左・入力を右の列・ログを下�
     expect(body).toMatch(/background:\s*var\(--felt-800\);/);
     expect(body).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
     expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
+});
+
+/** @requirements #769 レビュー 1 回目 2・6・8（選択の印は形で・帯を低く・つまみ・札） */
+describe('選択の印と手元の帯（#769 レビュー 1）', () => {
+  const input = read('src/input.css');
+  const inputCode = input.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('Given タブ / When 規則を読む / Then 選ばれていない側は下線そのものを描かない（透明の線にしない）。選ばれた側だけが solid の線', () => {
+    const tab = foundBody(rulesOf(inputCode, '.dice-tab'), '.dice-tab');
+    expect(tab).toMatch(/border-block-end-style:\s*none;/);
+    expect(tab).not.toMatch(/solid transparent/);
+    const selected = foundBody(rulesOf(inputCode, ".dice-tab[aria-selected='true']"), ".dice-tab[aria-selected='true']");
+    expect(selected).toMatch(/border-block-end:\s*var\(--space-1\) solid var\(--gold-bright\);/);
+  });
+
+  it('Given 伏せて振るのつまみ / When 規則を読む / Then 札の縁はオンのときだけ（透明の線にしない）。オンはチェックの印を出す', () => {
+    const base = foundBody(rulesOf(inputCode, '.dice-secret'), '.dice-secret');
+    expect(base).toMatch(/border:\s*0;/);
+    expect(base).not.toMatch(/transparent/);
+    expect(foundBody(rulesOf(inputCode, '.dice-secret::after'), '.dice-secret::after')).toMatch(/display:\s*none;/);
+    expect(foundBody(rulesOf(inputCode, '.dice-secret:has(input:checked)::after'), '.dice-secret:has(input:checked)::after')).toMatch(/display:\s*block;/);
+    expect(foundBody(rulesOf(inputCode, '.dice-secret:has(input:checked)'), '.dice-secret:has(input:checked)')).toMatch(/border:\s*1px solid var\(--gold-bright\);/);
+  });
+
+  it('Given 押せないボタン（aria-disabled） / When 規則を読む / Then 強制カラーでも分かるよう縁が破線（フィルターの暗さだけに頼らない）', () => {
+    const body = foundBody(rulesOf(inputCode, ".dice-form .ui-button[aria-disabled='true']"), ".dice-form .ui-button[aria-disabled='true']");
+    expect(body).toMatch(/border-style:\s*dashed;/);
+  });
+
+  it('Given 積む幅の帯 / When 規則を読む / Then 知らせは帯の上へ重ねて出し（帯の高さを増やさない）、余白は詰める', () => {
+    const narrow = mediaBlock(inputCode, '(width < 64rem)');
+    expect(narrow).toMatch(/\.dice-form \.dice-notice\s*\{[^}]*position:\s*absolute;[^}]*inset-block-end:\s*calc\(100% \+ var\(--space-1\)\);/);
+    expect(narrow).toMatch(/padding:\s*var\(--space-2\) clamp\(/);
+  });
+
+  it('Given 名前の無いパターンの札 / When 規則を読む / Then 式は名前のある札と同じ右寄せ（左寄せへ落とす規則を持たない）', () => {
+    expect(inputCode).not.toMatch(/b:empty \+ code/);
+    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/grid-column:\s*2;/);
+  });
+});
+
+/**
+ * @requirements #769 レビュー 2 回目 2・3・6（札 1 枚の高さの下限・札は暗い面・枠の面の行のまとまりと下の余白）
+ */
+describe('パターンのタブの下限と札・枠の面の行', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  /** @requirements #769 レビュー 4 回目 1（行の下限はどのタブでも同じ。タブごとに変えると、切り替えるたびに脇の高さと盤の区画が動く） */
+  it('Given 広い幅 / When パターンとログの手元（.dice-rail[data-tab]）を読む / Then 中ほどの行の下限は「札 1 枚と頭の操作が見える高さ」（--dice-cards-need）まで広がり、脇の縦の間は画面の高さで詰める。2 つのタブで同じ規則', () => {
+    const wide = mediaBlock(code, WIDE);
+    for (const tab of ['patterns', 'log']) {
+      const rail = foundBody(rulesOf(wide, `.dice-rail[data-tab='${tab}']`), `.dice-rail[data-tab='${tab}']`);
+      expect(rail, `${tab}: 札 1 枚の高さの変数`).toMatch(/--dice-cards-need:\s*calc\(/);
+      expect(rail, `${tab}: 行の下限`).toMatch(/grid-template-rows:\s*auto auto minmax\(max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\),\s*1fr\) auto;/);
+    }
+    expect(foundBody(rulesOf(wide, '.dice-rail'), '.dice-rail')).toMatch(/gap:\s*min\(var\(--space-3\),\s*2vh\);/);
+    // 規則が 1 つだけ（タブごとに別の下限を持たない）
+    expect(wide).not.toMatch(/--dice-log-need/);
+  });
+
+  it('Given 中ほど（パターンもログも） / When 規則を読む / Then 下限は 8rem（画面の 2 割まで）と --dice-cards-need の大きいほうで、2 つのタブで同じ', () => {
+    for (const tab of ['patterns', 'log']) {
+      const panel = rulesOf(inputCode, `.dice-rail-panel[data-tab='${tab}']`).join('\n');
+      expect(panel, `${tab}: 中ほどの下限`).toMatch(/min-block-size:\s*max\(min\(8rem,\s*20vh\),\s*var\(--dice-cards-need\)\);/);
+    }
+    expect(inputCode).not.toMatch(/--dice-log-need/);
+  });
+
+  /** @requirements #769 レビュー 4 回目 1・2（ログの「1 行が丸ごと見え、書き出しが切れない」高さは、脇の行を伸ばさず、中ほどの中で送って満たす） */
+  it('Given ログのタブの中ほど / When 規則を読む / Then 自分の中で縦に送れる（overflow-y: auto）', () => {
+    const panel = foundBody(rulesOf(inputCode, ".dice-rail-panel[data-tab='log']"), ".dice-rail-panel[data-tab='log']");
+    expect(panel).toMatch(/overflow-y:\s*auto;/);
+    expect(panel).toMatch(/overflow-x:\s*hidden;/);
+  });
+
+  it('Given 中ほどの中のログ / When 規則を読む / Then 一覧は基準 0 から伸び（flex: 1 1 0）、下限は 1 行（7.5rem）。ログ自身は中身の下限（auto）より縮まず、書き出しの下に押せる範囲のぶんの余白を持つ', () => {
+    const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const list = foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log-scroll'), '.dice-rail-panel .dice-log-scroll');
+    expect(list).toMatch(/flex:\s*1 1 0;/);
+    expect(list).toMatch(/min-block-size:\s*7\.5rem;/);
+    const log = foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log'), '.dice-rail-panel .dice-log');
+    expect(log).toMatch(/min-block-size:\s*auto;/);
+    // 書き出しのボタンは 44px の本物の大きさ（#763）。押せる範囲を外へ広げる余白・間の詰めは持たない
+    expect(rulesOf(resultCode, '.dice-rail-panel .dice-log-export')).toEqual([]);
+    // 見出しの行（44px のボタン 3 段）は縮めない（低い送る形でボタンが潰れない）
+    expect(foundBody(rulesOf(resultCode, '.dice-log-head'), '.dice-log-head')).toMatch(/flex:\s*none;/);
+  });
+
+  it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面（--felt-700）・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
+    const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
+    expect(card).toMatch(/background:\s*var\(--felt-700\);/);
+    expect(card).not.toMatch(/background:\s*var\(--ivory\);/);
+    expect(card).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/justify-self:\s*end;/);
+  });
+
+  it('Given 枠の面の行 / When 規則を読む / Then 薄い地でひとまとまりにし、枠の中身の下に帯の分の余白を取る', () => {
+    expect(foundBody(rulesOf(inputCode, '.dice-face-row'), '.dice-face-row')).toMatch(/background:\s*var\(--card-inline\);/);
+    expect(foundBody(rulesOf(inputCode, '.dice-panel-body'), '.dice-panel-body')).toMatch(/padding-block-end:\s*var\(--space-5\);/);
+  });
+});
+
+/**
+ * @requirements #769 レビュー 5 回目 1・3・4（中ほどが「一覧の下限＋間＋書き出し」を入れられない高さでは、送る場所を中ほどの 1 つにする。
+ * 一覧は送らず・下限も持たない。続きの印は中ほどに付け、フォーカスの輪は中ほどの内側に描いて、消えの中でも輪の帯を残す）
+ */
+describe('広い幅のログのタブで、中ほどが送る形（data-log-scroll="mid"）', () => {
+  const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const MID = ".dice-rail-panel[data-log-scroll='mid']";
+
+  it('Given 中ほどが送る形 / When 規則を読む / Then 一覧は自分で送らず（overflow: visible）、下限（min-block-size）も持たず、中身の高さで伸びる（flex: none）。ログも中身の高さ', () => {
+    const list = foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`);
+    expect(list).toMatch(/overflow:\s*visible;/);
+    expect(list).toMatch(/min-block-size:\s*0;/);
+    expect(list).toMatch(/flex:\s*none;/);
+    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log`), `${MID} .dice-log`)).toMatch(/flex:\s*none;/);
+  });
+
+  it('Given 中ほどが送る形 / When 規則を読む / Then 中ほどを絶対配置の基準にし（書き出しの隠した知らせが外へ出てページを伸ばさない）、押した後の送りは下端の消えのぶん余白を残す', () => {
+    const panel = foundBody(rulesOf(resultCode, MID), MID);
+    expect(panel).toMatch(/position:\s*relative;/);
+    expect(panel).toMatch(/scroll-padding-block-end:\s*3rem;/);
+  });
+
+  /** @requirements #769 レビュー 6 回目 2（内側に描くフォーカスの輪が、行の字に重ならない。左右に輪の太さ＋間の余白。横だけ） */
+  it('Given 送る領域（一覧・送る形の中ほど） / When 規則を読む / Then 左右に --space-2 の余白を持つ。送る形では一覧は 0（二重にしない）', () => {
+    const list = '.dice-rail-panel .dice-log-scroll';
+    expect(foundBody(rulesOf(resultCode, list), list)).toMatch(/padding-inline:\s*var\(--space-2\);/);
+    expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/padding-inline:\s*var\(--space-2\);/);
+    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`)).toMatch(/padding-inline:\s*0;/);
+    // 上に続きがあるとき（開いた時に見出しの行が上に隠れた）は、上端に細い線と影を描く。上端を薄く消すと、見せた先頭の行の名前と式の字を薄くする（#769 レビュー 10 回目 1）
+    const above = `${MID}[data-more-above='true']`;
+    const aboveBody = foundBody(rulesOf(resultCode, above), above);
+    expect(aboveBody).toMatch(/border-block-start-color:\s*var\(--gold-deep\);/);
+    expect(aboveBody).toMatch(/box-shadow:\s*inset 0 0\.375rem 0\.25rem -0\.25rem var\(--gold-deep\);/);
+    expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/border-block-start:\s*2px solid transparent;/);
+    expect(aboveBody).not.toMatch(/mask-image/);
+    expect(rulesOf(resultCode, `${MID}[data-more-above='true']:focus-visible`)).toEqual([]);
+    // 見出しの行は中ほどの余白の内側に置く。余白を打ち消すと、見出しの字とボタンの左端がフォーカスの輪の内側の端に重なる（#769 レビュー 8 回目 2）
+    expect(rulesOf(resultCode, `${MID} .dice-log-head`)).toEqual([]);
+  });
+
+  it('Given 続きがある送る中ほど / When 規則を読む / Then 下端が薄く消える（mask-image）', () => {
+    const body = foundBody(rulesOf(resultCode, `${MID}[data-more-below='true']`), `${MID}[data-more-below='true']`);
+    expect(body).toMatch(/mask-image:\s*linear-gradient\(to bottom,/);
+  });
+
+  it('Given 送る中ほどにフォーカス / When 規則を読む / Then 輪は中ほどの内側に描く（負のオフセット）。続きの印があっても、輪の帯（2 枚目のマスク）は消さない', () => {
+    expect(foundBody(rulesOf(resultCode, `${MID}:focus-visible`), `${MID}:focus-visible`)).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
+    const carve = foundBody(rulesOf(resultCode, `${MID}[data-more-below='true']:focus-visible`), `${MID}[data-more-below='true']:focus-visible`);
+    expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
+    expect(carve).toMatch(/mask-size:\s*100% 100%,\s*100% calc\(var\(--space-1\) \* 2 \+ 0\.25rem\);/);
+  });
+
+  it('Given 一覧が自分で送る形（文字 100% など）の一覧にフォーカス / When 規則を読む / Then 輪は内側に描き、続きの印があっても輪の帯は残す', () => {
+    const list = '.dice-rail-panel .dice-log-scroll';
+    expect(foundBody(rulesOf(resultCode, `${list}:focus-visible`), `${list}:focus-visible`)).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
+    const carve = foundBody(rulesOf(resultCode, `${list}[data-more-below='true']:focus-visible`), `${list}[data-more-below='true']:focus-visible`);
+    expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
   });
 });

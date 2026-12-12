@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -253,7 +253,7 @@
+    タブごとに下限を変えない理由は、切り替えるたびに脇の高さが変わり、盤の区画と「振る」が動くから（#769 レビュー 4 回目 1） */
+ .dice-rail-panel[data-tab='patterns'],
+ .dice-rail-panel[data-tab='log'] {
+-  min-block-size: max(min(8rem, 20vh), var(--dice-cards-need));
++  min-block-size: min(8rem, 20vh);
+ }
+ /* ログのタブは、中ほどの中で送れる。ログの「1 行が丸ごと見え、書き出しが切れない」高さ（`result.css` の `.dice-rail-panel .dice-log`）が
+    中ほどより高いとき（字を 200% にした低い画面）、中ほどが自分の中で送る（脇の高さ・盤の区画は動かない。#769 レビュー 4 回目 1）。

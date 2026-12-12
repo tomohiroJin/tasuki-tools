@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/index.css
++++ b/apps/dice-web/src/index.css
+@@ -105,7 +105,7 @@
+   .dice-rail[data-tab='patterns'],
+   .dice-rail[data-tab='log'] {
+     --dice-cards-need: calc(2.25rem + var(--space-1) * 3 + min(var(--space-2), 1vh) * 2 + var(--tap-target));
+-    grid-template-rows: auto auto minmax(max(min(8rem, 20vh), var(--dice-cards-need)), 1fr) auto;
++    grid-template-rows: auto auto minmax(min(8rem, 20vh), 1fr) auto;
+   }
+ }
+ .dice-error {

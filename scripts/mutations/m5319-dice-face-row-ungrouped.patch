@@ -1,0 +1,10 @@
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -425,7 +425,6 @@
+   /* 面・個数・へらす・足す を 1 つのまとまりに（薄い地。象牙の上で 1 段暗い。#769 レビュー 2 回目 6） */
+   padding: var(--space-1) var(--space-3);
+   border-radius: var(--radius-md);
+-  background: var(--card-inline);
+ }
+ /* 面の行のボタンは、格子の 1 つぶんに収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
+ .dice-face-row .ui-button {

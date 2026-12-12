@@ -13,7 +13,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, secretCheckbox } from '../support/dice';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, rollNow, secretCheckbox, openLog, closeSheets } from '../support/dice';
 import {
   SETTLE_TIMEOUT_MS,
   anyCutIn,
@@ -30,7 +30,7 @@ import {
 } from '../support/dice-result';
 import { addDice, modifierUpButton, variantButton } from '../support/dice-input';
 import { expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
-import { expectScreenAcrossWidths } from '../support/a11y';
+import { expectTouchTargets } from '../support/a11y';
 
 const NAME_A = 'e2e-dres-a';
 const NAME_B = 'e2e-dres-b';
@@ -62,7 +62,9 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     await expect(rollButton(page)).toBeDisabled();
     await expect(revealButton(page)).toHaveCount(0);
     await page.clock.resume();
+    await openLog(page);
     const entryA = logEntries(page).first();
+    await openLog(b);
     const entryB = logEntries(b).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(entryB).toContainText('伏せて振った', { timeout: SETTLE_TIMEOUT_MS });
@@ -84,6 +86,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     expect(seen.values, '本人が見ていた出目と同じ').toEqual(own.values);
     expect(seen.total, '本人が見ていた合計と同じ').toBe(own.total);
     await expect(logEntries(b)).toHaveCount(1);
+    await openLog(page);
     await expect(logEntries(page)).toHaveCount(1);
     await expect(revealButton(page), '公開した後は操作が消える').toHaveCount(0);
     await expect(entryA).not.toContainText('伏せ中');
@@ -154,6 +157,7 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
       [page, b].map(async (p) => {
         await expect(cutIn(p, '全部最大')).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
         await expect(cutIn(p, '全部最大').locator('.ui-cutin-sub')).toHaveText(NAME_A);
+        await openLog(p);
         await expect(logEntries(p).first()).toContainText('全部最大');
         expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
       }),
@@ -161,6 +165,7 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
 
     // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る
     await page.reload();
+    await openLog(page);
     await expect(logEntries(page).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
     await expect(anyCutIn(page)).toHaveCount(0);
   });
@@ -173,6 +178,7 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
 
     // When: 振る。動きを減らす設定では、行は受け取った直後から出る
     await roll(page, '2D6');
+    await openLog(page);
     await expect(logEntries(page).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
 
     // Then: 止まる時刻（「振る」が押せるようになる時刻）の後も、層は描かれない
@@ -184,26 +190,27 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
 });
 
 test.describe('ダイスのログは自分の領域の中でスクロールし、読んでいる位置は新しい振りや公開で動かない', () => {
-  test('Given 中継で 50 件のログを届ける / When 見る / Then ログは盤と入力の下の段で、盤と入力の位置と大きさはログが 0 件のときと同じ。ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
+  test('Given 中継で 50 件のログを届ける / When ログのタブを開く / Then ログは脇の中ほどで、盤と手元の位置と大きさはログが 0 件のときと同じ。ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
     page,
     openPeer,
   }) => {
     // Given
     await relayDice(page, { padTo: 50 });
-    await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     // When / Then: 50 件が届き、領域の中でスクロールする
+    await openLog(page);
     await expect(logEntries(page)).toHaveCount(50, { timeout: SETTLE_TIMEOUT_MS });
     await expect(logRegion(page), '名前がちょうど「ログ」の region は 1 つ').toHaveCount(1);
     const scroller = logScroller(page);
     await expect(scroller).toHaveAttribute('tabindex', '0');
     const wide = await scroller.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, height: el.clientHeight }));
     expect(wide.scrolls, 'ログの中身は領域より高く、領域がスクロールする').toBe(true);
-    // 広い幅でも、ログの領域の高さは画面の 7 割まで（ページが際限なく伸びない）
-    expect(wide.height).toBeLessThanOrEqual(800 * 0.7 + 1);
+    // 広い幅では、ログの領域の高さは脇の中ほどの残り（ページの高さの内側）
+    expect(wide.height).toBeLessThan(800);
 
-    // 広い幅では、ログは盤と入力の下の全幅の段。ページの先頭のまま、盤と入力は画面の中にある
+    // ページの先頭のまま、盤と式と「振る」は画面の中にある
     expect(await page.evaluate(() => window.scrollY), 'スクロールしていない').toBe(0);
     await expect(notationInput(page)).toBeInViewport({ ratio: 1 });
     await expect(rollButton(page)).toBeInViewport({ ratio: 1 });
@@ -211,26 +218,34 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     const filled = await layoutBoxes(page);
     expectBoardBesideForm(filled, '50 件');
 
-    // ログが 0 件の別の画面と比べて、盤と入力の位置と大きさが変わらない（ログの件数が上の段を押し出さない）
+    // ログが 0 件の別の画面と比べて、盤と手元の位置と大きさが変わらない（ログの件数が脇も盤も押し広げない）
     const empty = (await openPeer('dice-result-empty')).page;
     await empty.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(empty, NAME_B);
+    await openLog(empty);
     await expect(logEntries(empty)).toHaveCount(0);
     const none = await layoutBoxes(empty);
     expectSameBox(filled.board, none.board, '盤');
     expectSameBox(filled.area, none.area, '盤の区画');
-    expectSameBox(filled.form, none.form, '入力');
-    expect(Math.abs(filled.log.top - none.log.top), 'ログの上端も同じ').toBeLessThanOrEqual(0.5);
+    expectSameBox(filled.rail, none.rail, '手元');
+    expectSameBox(filled.form, none.form, '式と「振る」');
 
-    // 積む幅（64rem 未満）では領域の高さは画面の 7 割まで
+    // 積む幅（64rem 未満）では、ログは下からのシートで、領域の高さは画面の 6 割まで
     await page.setViewportSize({ width: 390, height: 800 });
-    await expect.poll(() => scroller.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(800 * 0.7 + 1);
-    expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight), '狭い幅でも領域の中でスクロールする').toBe(true);
+    await openLog(page);
+    await expect.poll(() => scroller.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(800 * 0.6 + 1);
+    await expect.poll(() => scroller.evaluate((el) => el.scrollHeight > el.clientHeight), { message: '狭い幅でも領域の中でスクロールする（行が描かれるのを待つ）' }).toBe(true);
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1280, height: 800 });
+    await openLog(page);
 
-    // Then: Tab で領域に入り、キーで動かせる
-    await csvButton(page).focus();
-    await page.keyboard.press('Tab');
+    // Then: Tab で領域に入り、キーで動かせる（タブ「ログ」の次の Tab は見出しの行のボタン、その次がログの領域）
+    // 見出しの行の書き出しのボタン（3 つ）が一覧の前にある（#763・#769）。Tab を進めて領域に着く
+    await page.getByRole('tab', { name: /^ログ/ }).focus();
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press('Tab');
+      if (await scroller.evaluate((el) => el === document.activeElement)) break;
+    }
     await expect(scroller).toBeFocused();
     await page.keyboard.press('PageDown');
     await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
@@ -247,6 +262,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await b.setViewportSize({ width: 1280, height: 800 });
     const relay = await relayDice(b, { padTo: 50 });
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    await openLog(b);
     await expect(logEntries(b)).toHaveCount(50, { timeout: SETTLE_TIMEOUT_MS });
 
     // 領域を下の方へ（いちばん下だと、頭打ちで落ちる行が目印になりうる）。見えている先頭の行を目印にする
@@ -284,6 +300,7 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
   async function openLogWithHiddenRoll(page: Page): Promise<void> {
     await createRoomAndOpenDice(page, NAME_OUT);
     await roll(page, '2D6', { secret: true });
+    await openLog(page);
     await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
     await expect(rollButton(page)).toBeEnabled();
     await secretCheckbox(page).uncheck();
@@ -329,14 +346,22 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
 });
 
 test.describe('ダイスのログの操作は、どの幅でも押せる大きさで重ならず、横に溢れない', () => {
-  test('Given 自分のふせた振りがある / When 320・768・1280・1920 で測る / Then 押せる操作は 44px 以上で重ならない', async ({ page }) => {
+  test('Given 自分のふせた振りがある / When 320・768・1280・1920 でログを開いて測る / Then 押せる操作は 44px 以上で重ならず、横に溢れない', async ({ page }) => {
     // Given: 出力の 2 つと、「みんなに見せる」が出ている
     await createRoomAndOpenDice(page, NAME_A);
     await roll(page, '2D6', { secret: true });
+    await openLog(page);
     await expect(revealButton(page)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
-    // When / Then
-    await expectScreenAcrossWidths(page, 'ダイスのログ', 3, '.dice-log');
+    // When / Then: 幅ごとにログを開き直して測る（積む幅は下からのシート・広い幅は脇のタブで、開き方が違う）
+    for (const width of [320, 768, 1280, 1920]) {
+      await closeSheets(page);
+      await page.setViewportSize({ width, height: 900 });
+      await openLog(page);
+      await expect(revealButton(page), `${width}: 公開の操作`).toBeVisible();
+      await expectTouchTargets(page, `ダイスのログ（${width}）`, 3, '.dice-log');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
+    }
   });
 });
 
@@ -355,8 +380,10 @@ test.describe('ダイスの画面は ext 層の書体を引かない', () => {
     for (const sides of [4, 6, 8, 10, 12, 20, 100]) await addDice(page, sides, 1);
     await variantButton(page, 1, '1D4').click();
     await modifierUpButton(page).click();
+    await closeSheets(page);
     await secretCheckbox(page).check();
-    await rollButton(page).click();
+    await rollNow(page);
+    await openLog(page);
     await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await revealButton(page).click();
     await page.getByRole('button', { name: '見せる', exact: true }).click();

@@ -13,8 +13,8 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, readEntry, roll, rollButton } from '../support/dice';
-import { presetButton, termColorSelect, variantButton } from '../support/dice-input';
+import { closeSheets, createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, readEntry, roll, rollButton, rollNow } from '../support/dice';
+import { pickPattern, termColorSelect, variantButton } from '../support/dice-input';
 import { revealButton } from '../support/dice-result';
 import {
   FALLBACK_NOTE,
@@ -62,9 +62,13 @@ const STILL_HOLD_MS = 2_000;
 
 /** 振りが止まってログの行が出るのを待ち、その行を読む。 */
 async function settledEntry(page: Page) {
+  await openLog(page);
   const entry = logEntries(page).first();
   await expect(entry).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-  return readEntry(entry);
+  const reading = await readEntry(entry);
+  // 積む幅のログは下からのシート（開いたままだと背景が操作できない）。読んだら閉じる
+  await closeSheets(page);
+  return reading;
 }
 
 /**
@@ -135,6 +139,7 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
 
     // Then: `durationMs`（3100ms）を超えて進めると止まり、ログの行が出る。その後は何度進めても、撮った絵がバイトで同じ
     await page.clock.runFor(4_500);
+    await openLog(page);
     await expect(logEntries(page).first()).toBeVisible();
     const settled = await shootBoard(page);
     for (const step of [1_000, 4_000]) {
@@ -197,6 +202,7 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     await expectStage3d(b);
     await expect(numbersValues(b)).toHaveText(['？', '？']);
     await expectStageDomHidesValues(b, [NAME_A]);
+    await openLog(b);
     await expect(logEntries(b).first()).toContainText('伏せて振った');
 
     // 振った側には出目が見える（隠すのは他人の画面だけ。対照。A は実時間のまま、止まるのを待つ）
@@ -220,6 +226,7 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     await expectStage3d(b);
     await roll(page, '2D6', { secret: true });
     const reading = await settledEntry(page);
+    await openLog(b);
     await expect(logEntries(b).first()).toContainText('伏せて振った', { timeout: SETTLE_TIMEOUT_MS });
     await expect(revealButton(page)).toBeVisible();
     await expectStage3d(b);
@@ -392,6 +399,7 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     // Given: 初めは「ふつう」。選べるのは「ふつう」「クリスタル」「軽い」の 3 つ
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
+    await openPanel(page);
     await expect(qualityToggle(page)).toHaveValue('standard');
     await expect(qualityToggle(page).locator('option')).toHaveText(['ふつう', 'クリスタル', '軽い']);
 
@@ -400,6 +408,7 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
       await qualityToggle(page).selectOption(value);
       await expect(qualityToggle(page)).toHaveValue(value);
       await page.reload();
+      await openPanel(page);
       await expect(qualityToggle(page)).toBeVisible();
       await expect(qualityToggle(page)).toHaveValue(value);
       await expectStage3d(page);
@@ -413,9 +422,11 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
 
     // When / Then
     await page.reload();
+    await openPanel(page);
     await expect(qualityToggle(page)).toHaveValue('lite');
     await page.evaluate(() => localStorage.setItem('tasuki.dice.stage-quality', JSON.stringify({ version: 1, items: ['crystal'] })));
     await page.reload();
+    await openPanel(page);
     await expect(qualityToggle(page)).toHaveValue('standard');
   });
 
@@ -431,6 +442,7 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
     const created = page.locator('.dice-stage3d-canvas[data-engine]');
+    await openPanel(page);
 
     // When: 切り替えのたびに canvas が作り直される。新しい canvas に描画器（three が `data-engine` を付ける）ができるのを待つ
     const looks = ['lite', 'crystal', 'standard'] as const;
@@ -568,6 +580,9 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     await expect(stageRoot(page)).toHaveAttribute('data-layout', 'single');
 
     // Then: 残る盤は、組み替えの 1 コマが済んだら動かない（転がり直していない）。絵はバイトで同じ
+    // 時計を止めたこの試験では、組み替えの後に盤を初めて撮る 1 枚だけが遅い（#769 の測り: 2 枚目以降の平均 65ms に対し 570ms・まれに 5 秒台。canvas の大きさは前後で同じ。遅い間に rAF は 0・long task の中のスクリプトは空で、撮影の合成の経路で時間がかかっている。時計を止めない実時間では 1 枚目から 82〜91ms）。
+    // 一致の確かめの 3 秒の中にその 1 枚を入れないよう、先に撮って捨てる（撮影の経路が温まるのを待つ。「2 回の撮影が一致」と 3 秒の約束は変えない）
+    await shootBoard(page);
     await expect
       .poll(async () => (await shootBoard(page)).equals(await shootBoard(page)), { message: '組み替えの後、絵が落ち着く', timeout: 3_000 })
       .toBe(true);
@@ -594,26 +609,30 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
     await expectStage3d(page);
 
     // When / Then: 幅ごとに、盤と canvas の箱が画面の横の範囲に収まり、ページが横に溢れず、
-    // 見た目の選択（`select`）の箱は 44px 以上で盤と重ならない
+    // 見た目の選択（`select`。#769 から式を組む枠の中）の箱は 44px 以上で、開いた枠の中に収まる（枠は盤の上に重ねて開くので、盤とは重ならない確かめではなく枠の中の確かめにした）
+    const panel = await openPanel(page);
     const toggleLabel = qualityToggle(page);
     for (const width of [320, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
+      // 枠は中でスクロールする。見た目の選択を枠の中で見える所へ寄せてから測る
+      await toggleLabel.scrollIntoViewIfNeeded();
       await expect
         .poll(
           async () => {
-            const [board, canvas, label, scrollWidth] = await Promise.all([
+            const [board, canvas, label, scrollWidth, frame] = await Promise.all([
               stageBoard(page).boundingBox(),
               stageCanvas(page).boundingBox(),
               toggleLabel.boundingBox(),
               page.evaluate(() => document.documentElement.scrollWidth),
+              panel.boundingBox(),
             ]);
-            if (board === null || canvas === null || label === null) return 'no-box';
+            if (board === null || canvas === null || label === null || frame === null) return 'no-box';
             if (scrollWidth > width) return `page-overflow ${scrollWidth}>${width}`;
             if (board.x < -0.5 || board.x + board.width > width + 0.5) return `board-out ${board.x} ${board.width}`;
             if (Math.abs(canvas.width - board.width) > 1 || Math.abs(canvas.height - board.height) > 1) return `canvas-size ${canvas.width}x${canvas.height} board ${board.width}x${board.height}`;
             if (board.height <= 100) return `board-small ${board.height}`;
             if (label.height < 44 - 0.05) return `toggle-small ${label.height}`;
-            if (label.y < board.y + board.height - 0.5) return `toggle-overlaps-board ${label.y} < ${board.y + board.height}`;
+            if (label.y < frame.y - 0.5 || label.y + label.height > frame.y + frame.height + 0.5) return `toggle-out-of-panel ${label.y} ${label.height} ${frame.y} ${frame.height}`;
             if (label.x < -0.5 || label.x + label.width > width + 0.5) return `toggle-out ${label.x} ${label.width}`;
             return 'ok';
           },
@@ -693,11 +712,13 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
 
     // When / Then
     const heights: number[] = [];
+    const boardTops: number[] = [];
     for (const height of [600, 800, 900]) {
       await page.setViewportSize({ width: 1280, height });
       const boxes = await layoutBoxes(page);
       expectBoardBesideForm(boxes, `1280×${height}`);
       heights.push(boxes.board.bottom - boxes.board.top);
+      boardTops.push(boxes.board.top);
       // 描画も箱に追従する
       await expect
         .poll(async () => {
@@ -709,8 +730,13 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
       if (height >= 800) await expect(rollButton(page), `1280×${height}: 振る`).toBeInViewport({ ratio: 1 });
     }
     expect(heights[1], '低い画面より高い画面のほうが盤が高い').toBeGreaterThan(heights[0] ?? Number.POSITIVE_INFINITY);
-    expect(heights[2], '高い画面は上限で止まる（800 より高いが、画面いっぱいには伸びない）').toBeGreaterThan(heights[1] ?? Number.POSITIVE_INFINITY);
-    expect(heights[2], '上限（42rem から切り替えの分を引いた高さ）を越えない').toBeLessThanOrEqual(42 * 16);
+    expect(heights[2], '高い画面ほど盤が高い（#769 で盤の上限 42rem を外し、残りの高さを使い切る）').toBeGreaterThan(heights[1] ?? Number.POSITIVE_INFINITY);
+    // 盤の高さは「画面の高さ − 盤の上端（見出しの下）」で縛る（恒真の `≤ 900` でなく）: 下端は画面を越えず、800 以上は下の余白（器の下の余白）を引いた分を使い切る。600 は下限で止まるので、越えないことだけを見る
+    for (const [index, height] of [600, 800, 900].entries()) {
+      const room = height - (boardTops[index] ?? 0);
+      expect(heights[index] ?? 0, `1280×${height}: 盤は画面の下端を越えない（残り ${Math.round(room)}px）`).toBeLessThanOrEqual(height >= 800 ? room : Number.POSITIVE_INFINITY);
+      if (height >= 800) expect(heights[index] ?? 0, `1280×${height}: 盤は残りの高さから下の余白（3rem 以内）を引いた分を使い切る`).toBeGreaterThanOrEqual(room - 48);
+    }
   });
 
   test('Given ノート PC のブラウザの高さ / When 1366×768・1366×650・1280×650・1440×700・1280×720・1280×640 と、守らない 1280×600 で振った後を見る / Then 640 以上はスクロールせず盤の全体と「振る」が画面の中。600 は、盤と入力が重ならず・横に溢れず、ページのスクロールで盤の全体と「振る」に届く', async ({ page }) => {
@@ -773,8 +799,8 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
         expectBoardBesideForm(boxes, `${width}`);
       } else {
         // 積む幅: 盤の区画 → 入力 → ログの順に縦に並ぶ（見た目の順。DOM の順は 入力 → 盤 → ログ のまま）
-        expect(boxes.form.top, `${width}: 入力は盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
-        expect(boxes.log.top, `${width}: ログは入力の下`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
+        expect(boxes.rail.top, `${width}: 手元は盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
+        expect(boxes.rail.bottom, `${width}: 手元は式と「振る」を含む`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
       }
     }
   });
@@ -805,7 +831,7 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
     expectSameBox(quad.board, alone.board, '盤の箱');
     expectSameBox(quad.area, alone.area, '盤の区画');
     expectSameBox(quad.form, alone.form, '入力');
-    expect(Math.abs(quad.log.top - alone.log.top), 'ログの上端').toBeLessThanOrEqual(0.5);
+    expectSameBox(quad.rail, alone.rail, '手元');
     // 4 つの名前は、その同じ箱の中（左右 2 列・上下 2 段）に収まる
     const names = await stageNames(page).evaluateAll((elements) =>
       elements.map((element) => {
@@ -861,7 +887,7 @@ test.describe('数字の盤でも、広い幅の段組みは同じで、入力�
     expectSameBox(after.board, before.board, '数字の盤', 0.5, ['left', 'top', 'right']);
     expectSameBox(after.area, before.area, '盤の区画');
     expectSameBox(after.form, before.form, '入力');
-    expect(Math.abs(after.log.top - before.log.top), 'ログの上端').toBeLessThanOrEqual(0.5);
+    expectSameBox(after.rail, before.rail, '手元');
   };
 
   test.describe('動きを減らす設定', () => {
@@ -894,7 +920,7 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
 
   // 盤に出せるダイスは全部で 10 個まで（`MAX_STAGE_DICE`。2026-12-07 に 20 個から）。1 人 × 10 個（single）・2 人 × 5 個（pair）・4 人 × 2 個（quad）を、広い幅の下限（1024）と 1280 で見る。
   // 1 人が 10 個を振ると、盤はその 1 人だけになる（`MAX_STAGE_DICE` に届くので、別の人の振りは盤に入らない）
-  for (const { players, dice, layout, width, height, overflows } of [
+  for (const { players, dice, layout, width, height, overflows, text200 = false } of [
     { players: 1, dice: 10, layout: 'single', width: 1280, height: 800, overflows: false },
     { players: 1, dice: 10, layout: 'single', width: 1024, height: 768, overflows: false },
     { players: 2, dice: 5, layout: 'pair', width: 1280, height: 800, overflows: false },
@@ -902,15 +928,21 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
     { players: 4, dice: 2, layout: 'quad', width: 1024, height: 768, overflows: false },
     // 低い画面（区画の高さの下限 31.5rem）。2 人 × 5 個だけが区画（492px）より高くなる（実測: 中身 528px）。ここだけ中のスクロールで届く
     { players: 1, dice: 10, layout: 'single', width: 1024, height: 640, overflows: false },
-    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 640, overflows: true },
+    // #769: 盤の札が区画に合わせて縮み、2 人 × 5 個は通常の字の大きさでは最小の区画（1024×560）でも収まる。
+    // はみ出して中でスクロールする場面は、文字を 200% にしたとき（札が rem で大きくなる。盤の区画は変わらない）に作る（下の `overflows: true` の分岐。#769 レビュー 7）
+    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 640, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1024, height: 560, overflows: false },
     { players: 4, dice: 2, layout: 'quad', width: 1024, height: 640, overflows: false },
+    { players: 2, dice: 5, layout: 'pair', width: 1280, height: 800, overflows: true, text200: true },
+    { players: 4, dice: 2, layout: 'quad', width: 1280, height: 800, overflows: true, text200: true },
   ] as const) {
-  test(`Given 動きを減らす設定の ${players} 人 / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤の箱は区画からはみ出さず（中身が高ければ盤の中で最後の札まで届き）、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
+  test(`Given 動きを減らす設定の ${players} 人${text200 ? '・文字 200%' : ''} / When ${width}×${height} で ${players} 人が ${dice}D6 を振る / Then 数字の盤の箱は区画からはみ出さず（中身が高ければ盤の中で最後の札まで届き）、ログと入力に重ならず、振る前と区画の大きさが同じ`, async ({ page, openPeer }) => {
     // Given
     // 見る画面（A）の時計だけを止める（盤が実時間に頼らず出たまま残る。3D の 4 人の場面と同じ）
     await page.setViewportSize({ width, height });
     await page.clock.install();
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    if (text200) await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
     const peers = [];
     for (const [label, name] of ([['stage-b', NAME_B], ['stage-c', NAME_C], ['stage-d', NAME_D]] as const).slice(0, players - 1)) {
       const peer = await openPeer(label);
@@ -933,7 +965,7 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
     expectBoardBesideForm(after, `${players} 人 × ${dice} 個`);
     expectSameBox(after.area, before.area, '盤の区画');
     expectSameBox(after.form, before.form, '入力');
-    expect(Math.abs(after.log.top - before.log.top), 'ログの上端').toBeLessThanOrEqual(0.5);
+    expectSameBox(after.rail, before.rail, '手元');
     const board = await visibleBoard(page).evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -1008,11 +1040,11 @@ test.describe('数字の盤は、空の盤から札へ替わったその瞬間�
 async function expectFirstScreen(page: Page, label: string): Promise<LayoutBoxes> {
   expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
   await expect(visibleBoard(page), `${label}: 盤の全体が画面の中`).toBeInViewport({ ratio: 1 });
-  await expect(presetButton(page, '2D6'), `${label}: 入力の先頭（よく使う式）が画面の中`).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('combobox', { name: '保存したパターン' }), `${label}: 入力の先頭（保存したパターンの呼び出し）が画面の中`).toBeInViewport({ ratio: 1 });
   await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
   const boxes = await layoutBoxes(page);
-  expect(boxes.form.top, `${label}: 入力は盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
-  expect(boxes.log.top, `${label}: ログは入力の下`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
+  expect(boxes.rail.top, `${label}: 手元は盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
+  expect(boxes.rail.bottom, `${label}: 手元は式と「振る」を含む`).toBeGreaterThanOrEqual(boxes.form.bottom - 0.5);
   return boxes;
 }
 
@@ -1033,11 +1065,13 @@ test.describe('積む幅では、盤が入力の上にあり、ページの先�
       await expectEmptyBoard3d(page);
       const before = await expectFirstScreen(page, '振る前');
       expect(before.board.bottom - before.board.top, '盤の高さが小さすぎない（12rem 以上）').toBeGreaterThanOrEqual(12 * 16 - 1);
-      expect(before.board.bottom - before.board.top, '盤の高さが画面の半分を越えない').toBeLessThanOrEqual(height / 2);
+      // #769: 盤を大きくする（旧: 画面の半分まで）。式の欄と「振る」が先頭の画面に残る範囲（下の `expectFirstScreen` が見る）で、7 割まで。
+      // レビュー 1 回目 6 で下端の帯を 165px → 102px に詰めたので、768×1024 の盤の区画は 6 割（614px）から 65%（664px）になった
+      expect(before.board.bottom - before.board.top, '盤の高さが画面の 7 割を越えない').toBeLessThanOrEqual(height * 0.7);
       expect(before.board.right - before.board.left, '盤は列いっぱいの幅').toBeGreaterThanOrEqual(width - 2 * 48);
 
       // When: 先頭のまま（ページを動かさず）振る
-      await presetButton(page, '2D6').click();
+      await pickPattern(page, '2D6');
       await rollInPlace(page);
       const reading = await settledEntry(page);
 
@@ -1054,8 +1088,9 @@ test.describe('積む幅では、盤が入力の上にあり、ページの先�
       expectSameBox(after.form, before.form, '入力', 0.5, ['left', 'top', 'right']);
 
       // 知らせの出入りでも動かない（読めない式を入れて欄を離れると、知らせの置き場に誤りが出る）
+      // #769: 読めない式の知らせは、欄を離れたときでなく「振る」を押したときに出る
       await notationInput(page).fill('zzz');
-      await notationInput(page).blur();
+      await rollNow(page);
       await expect(page.getByRole('alert')).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
       const noticed = await layoutBoxes(page);
@@ -1081,7 +1116,7 @@ test.describe('数字の盤でも、積む幅の盤は入力の上にあり、�
     await expect(visibleBoard(page)).toContainText(STAGE_EMPTY_TEXT);
     const background = await visibleBoard(page).evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background, '空の数字の盤に床の色がある').not.toBe('rgba(0, 0, 0, 0)');
-    await presetButton(page, '2D6').click();
+    await pickPattern(page, '2D6');
     await rollInPlace(page);
     const reading = await settledEntry(page);
     await expectNumbersValues(page, reading.values);
@@ -1128,10 +1163,14 @@ test.describe('広い幅では、開いた直後も空の盤が見え、2 つの
       expect(empty.board.right - empty.board.left, '空の盤の幅').toBeGreaterThanOrEqual(340);
       expect(empty.board.bottom - empty.board.top, '空の盤の高さ').toBeGreaterThanOrEqual(440);
 
-      await presetButton(page, '2D6').click();
+      await pickPattern(page, '2D6');
+      await openPanel(page);
       const select = termColorSelect(page, 1, '2D6');
       const variant = variantButton(page, 1, '2D6');
+      // #769: 項の色は式を組む枠の中（枠は中でスクロールする）。寄せれば、どちらも全体が画面の中に見える
+      await select.scrollIntoViewIfNeeded();
       await expect(select, '項の色の選択').toBeInViewport({ ratio: 1 });
+      await variant.scrollIntoViewIfNeeded();
       await expect(variant, '「色ちがいで足す」').toBeInViewport({ ratio: 1 });
       const preview = page.locator('.dice-preview');
       const [frame, selectBox, variantBox, scroll] = await Promise.all([
@@ -1168,18 +1207,24 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
     await expectStage3d(page);
     await expectStage3d(peer.page);
+    await openPanel(page);
+    await openPanel(peer.page);
     await qualityToggle(page).selectOption('crystal');
     await qualityToggle(peer.page).selectOption('lite');
     await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
     await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
 
-    // When: A が振る（B の画面にも A の盤が出る）
+    // When: A が振る（B の画面にも A の盤が出る）。枠は閉じてから
+    await closeSheets(page);
+    await closeSheets(peer.page);
     await roll(page, '2D6');
     await settledEntry(page);
     await settledEntry(peer.page);
     await expect(stageNames(peer.page)).toHaveCount(1);
 
     // Then: 振った後も、A はクリスタル・B は軽い（A が振ったことは B の見た目を変えない）
+    await openPanel(page);
+    await openPanel(peer.page);
     await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
     await expect(qualityToggle(page)).toHaveValue('crystal');
     await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
@@ -1198,6 +1243,8 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
     await peer.page.reload();
     await expectStage3d(page);
     await expectStage3d(peer.page);
+    await openPanel(page);
+    await openPanel(peer.page);
 
     // Then: それぞれの選びが残る
     await expect(qualityToggle(page)).toHaveValue('crystal');
@@ -1214,8 +1261,10 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
     test.setTimeout(120_000);
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
+    await openPanel(page);
     await qualityToggle(page).selectOption('crystal');
     await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await closeSheets(page);
     const empty = await shootBoard(page);
     await roll(page, '2D6');
     await settledEntry(page);

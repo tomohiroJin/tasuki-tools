@@ -1,0 +1,12 @@
+--- a/apps/dice-web/src/index.css
++++ b/apps/dice-web/src/index.css
+@@ -102,8 +102,7 @@
+      ログの「1 行が丸ごと見え、書き出しが切れない」高さは、この行の下限では満たさず、中ほどの中で送って満たす（`input.css`・`result.css`）。
+      脇の縦の間と一覧の余白は、画面の高さに応じて詰める（字が大きく画面が低いとき、「振る」が最初の画面から出ないように）。
+      100% では、上の 8rem（画面の高さの 2 割まで）のほうが大きく、動かない */
+-  .dice-rail[data-tab='patterns'],
+-  .dice-rail[data-tab='log'] {
++  .dice-rail[data-tab='patterns'] {
+     --dice-cards-need: calc(2.25rem + var(--space-1) * 3 + min(var(--space-2), 1vh) * 2 + var(--tap-target));
+     grid-template-rows: auto auto minmax(max(min(8rem, 20vh), var(--dice-cards-need)), 1fr) auto;
+   }

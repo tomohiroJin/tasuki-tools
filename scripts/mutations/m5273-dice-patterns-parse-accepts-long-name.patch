@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input/patterns.ts
++++ b/apps/dice-web/src/input/patterns.ts
+@@ -52,7 +52,7 @@
+ export function parsePattern(raw: unknown): Pattern | null {
+   if (!isRecord(raw) || typeof raw['id'] !== 'string' || raw['id'] === '') return null;
+   const name = raw['name'] === undefined ? '' : raw['name'];
+-  if (typeof name !== 'string' || [...name].length > MAX_PATTERN_NAME) return null;
++  if (typeof name !== 'string') return null;
+   const valid = validateSpec(raw['spec'] as RollSpec);
+   if (valid.isErr()) return null;
+   const spec = valid.value;

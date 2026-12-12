@@ -1,116 +1,167 @@
 /* ============================================================
-   Tasuki ダイス（#725）の「振る欄」
+   Tasuki ダイス（#725・#769 で組み直し）の手元（式・札・枠）
    `index.css` から読み込まれる。**生の色を書かない**（語彙のトークンを使う）。
    縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+   常に出すのは、保存したパターンの呼び出し（広い幅は札・積む幅は選ぶ欄）・式の欄・「伏せて振る」・「振る」だけ。
+   面ごとの足す・へらす・修正値・これから振るダイス・見た目・保存は「式を組む・保存する」の枠（`.dice-panel`）の中。
    ============================================================ */
 
+/* ── 式の欄と「振る」（常に出す）──────────────────────────────── */
 .dice-form {
   display: grid;
-  /* 列は箱の幅に収める（暗黙の auto の列だと、子の最小幅に合わせて広がり、狭い幅で帯ごと横に溢れる） */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  min-inline-size: 0;
 }
-/* 中くらいの幅（40rem 以上 64rem 未満）でも、操作の帯（やり直す・振る）を画面の下端に留める。
-   `packages/ui` の帯は 40rem 未満でだけ下端に留まる（`actions.css`）が、積む幅では盤が入力の上にあり、入力の最後（帯）は最初の画面の外になる。
-   盤を見ながら「振る」を押せるよう、40rem 以上の積む幅も同じ形（器の余白まで広げた不透明の帯・上に縁）で留める（帯の約束は `actions.css`）。
+/* 積む幅（64rem 未満）は、式と「振る」を画面の下端に留める帯にする（盤を見ながら押せる）。
+   器の左右の余白まで広げた不透明の帯・上に縁。`packages/ui` の `.ui-actions--dock` と同じ地と縁（帯の約束は `actions.css`）。
    帯の高さぶんの余白は、フォーカスで送るときの下の余白（`html` の `scroll-padding-block-end`）にも取る */
-@media (width >= 40rem) {
-  @media (width < 64rem) {
-    .dice-form > .ui-actions--dock {
-      position: sticky;
-      bottom: 0;
-      z-index: 1;
-      margin-inline: calc(clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) * -1);
-      padding: var(--space-3) clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) calc(var(--space-3) + env(safe-area-inset-bottom));
-      border-top: 1px solid var(--dock-edge);
-      background: var(--dock-ground);
-    }
-    html:has(.dice-form > .ui-actions--dock) {
-      scroll-padding-block-end: calc(var(--dock-max-height) + env(safe-area-inset-bottom));
-    }
-  }
-}
-
-/* 広い幅（64rem 以上・`docs/adr/0025`）では、入力は盤の右の列に置く（盤を左上に大きく・入力を右の列に・ログを下に。設計 §12.2 の改定・2026-12-06。
-   列の幅と高さは `index.css` の `.dice-workspace`）。列は 2 段組みで、**列の高さ（盤の区画と同じ `--dice-stage-h`）に収める**:
-   「これから振るダイス」の欄が余りを取り、収まらない分はその中でスクロールする（振る前の確かめが長くなっても、記法の欄と「振る」を画面から押し出さない）。
-   DOM の順・読み上げの順・フォーカスの順は変えない（見える位置だけを格子で決める）。並びは行ごとに左から右:
-   左の列は よく使う式 / ダイスを選ぶ / 修正値 / 記法の欄 / 知らせ、右の列は「これから振るダイス」（修正値〜知らせの 3 段ぶんの高さを使い、2 つの項が切れずに入る）。
-   最後の行は 伏せ振り（左）・操作の帯（右。「振る」は列の下端・右端）。
-   狭い幅は 1 列のまま（操作の帯は下端に留まる） */
-@media (width >= 64rem) {
+@media (width < 64rem) {
   .dice-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto auto auto 1fr auto;
-    grid-template-areas:
-      'presets presets'
-      'faces faces'
-      'modifier preview'
-      'notation preview'
-      'notice preview'
-      'secret dock';
-    align-items: start;
-    gap: var(--space-2) var(--space-4);
-    block-size: var(--dice-stage-h);
-    /* 内容が列の高さに収まらない（極端に大きな字・低い画面）ときは、重ならずに列が伸びる */
-    min-block-size: min-content;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: calc(clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) * -1);
+    padding: var(--space-2) clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--dock-edge);
+    background: var(--dock-ground);
   }
-  .dice-form > [data-slot='dice-presets'] {
-    grid-area: presets;
+  html:has(.dice-form) {
+    scroll-padding-block-end: calc(var(--dock-max-height) + env(safe-area-inset-bottom));
   }
-  .dice-form > [data-slot='dice-faces'] {
-    grid-area: faces;
-  }
-  .dice-form > [data-slot='dice-modifier'] {
-    grid-area: modifier;
-  }
-  /* 項が増えても「振る」と盤を画面の外へ押し出さないよう、列の残りの高さを取り、中でスクロールする（中に押せる部品があるので、キーで入れる）。
-     枠の外へはみ出すフォーカスの輪が切れないよう、内側に余白を取る */
-  .dice-form > .dice-preview {
-    grid-area: preview;
-    align-self: stretch;
+  /* 知らせは帯の上に重ねて出す（帯の高さを増やさない。出入りで盤が動かない）。帯と同じ地・縁の札で、帯の上端に接する。
+     置き場の要素そのもの（`role="alert"`・`role="status"` の入れ物）は残るので、読み上げは変わらない */
+  .dice-form .dice-notice {
+    position: absolute;
+    inset-inline: clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5));
+    inset-block-end: calc(100% + var(--space-1));
     min-block-size: 0;
-    /* 右の列は修正値・記法の欄・知らせの 3 段ぶんの高さを 1 つで使う。中身の高さを左の 3 段に配らない（`contain: size`）。
-       左の段の高さは左の部品だけで決まり、余りは最後の段（知らせの下）に出る */
-    contain: size;
-    overflow-y: auto;
-    /* フォーカスの輪（2px＋離れ 3px）と、小さいボタンの押せる範囲の広げ（上下 5px）が欄の外へ出て切れないよう、8px 取る。
-       キーで欄の端の部品へ進んだときも、同じ余白を残してスクロールする */
-    padding: var(--space-2);
-    scroll-padding: var(--space-2);
+    pointer-events: none;
   }
-  .dice-form > .dice-field {
-    grid-area: notation;
-  }
-  .dice-form > .dice-secret {
-    grid-area: secret;
-    align-self: center;
-  }
-  /* 知らせは半分の幅の列に入る。この欄に出うる文（記法・上限の誤りと「前のダイスが止まるまで」）は最長でも 17 字で、
-     最も狭い 64rem でも 1 行に収まる（実測）。1 行ぶんの確保（下の `.dice-notice`）で、出入りで「振る」が動かない（設計 §12.2） */
-  .dice-form > .dice-notice {
-    grid-area: notice;
-  }
-  .dice-form > .ui-actions--dock {
-    grid-area: dock;
+  .dice-form .dice-notice-text {
+    display: inline-block;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--dock-edge);
+    border-radius: var(--radius-md);
+    background: var(--dock-ground);
   }
 }
 .dice-field {
   display: grid;
   gap: var(--space-2);
+  min-inline-size: 0;
 }
-/* 伏せ振りのチェック。押せる大きさを保つ（色だけに頼らず、字でも示す）。
-   ⚠ 要素層の `label` は縦積み（flex-direction: column）。箱とラベルを横に並べ、左へ寄せる */
-.dice-secret {
+/* ラベルの行。右端に「伏せて振る」（折り返すほど狭い・字が大きいときだけ 2 行になる）。見た目の高さは 1 行ぶんに詰める */
+.dice-field-head {
   display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-block-size: 1.75rem;
+}
+/* 入力の行。欄が余りを取り、「振る」は右端。折り返す（文字を大きくした）ときは、「振る」が次の行へ落ちる（横に溢れない） */
+.dice-field-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--tap-target);
 }
-/* 知らせの置き場。文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
-   折り返す狭い幅では伸びてよい */
+/* 欄は、打った式（6 文字ぶん。「1D20+5」が全部見える）を下限に、余りを取る。「振る」は余りの取り合いで欄に負ける（欄の伸びが大きい）が、
+   欄と「振る」が 1 行に入らないほど狭い・字が大きいときは「振る」が次の行へ回り、その行いっぱいに広がる
+   （欄が潰れて式が途中までしか見えないのを避ける。#769 レビュー 2 回目 1）。下限は字の大きさ（ch・rem）に追従する */
+.dice-field-row > .ui-input {
+  flex: 99 1 calc(6ch + var(--space-3) * 2 + 2px);
+  min-inline-size: calc(6ch + var(--space-3) * 2 + 2px);
+  /* 横の余白を詰める（下限は 内容 6 文字＋余白＋縁。字を 200% にしても欄と「振る」が 1 行に並ぶ） */
+  padding-inline: var(--space-3);
+  font-family: var(--font-mono);
+  min-block-size: var(--tap-target);
+}
+.dice-field-row > .dice-roll {
+  flex: 1 1 auto;
+  min-inline-size: min(7rem, 30vw);
+  margin-inline-start: auto;
+  /* 横の余白を詰める（余白が大きいと「振る」が欄を押しのけて次の行へ落ち、帯が画面の 4 割を覆う） */
+  padding-inline: var(--space-3);
+}
+/* 「伏せて振る」のつまみ（#769）。素のチェックボックスでなく、卓の上の小さな札: 左に箱、右に字。
+   本物の入力は札いっぱいに広げて透明にする（押せる範囲は 44px・キーボードと読み上げはそのまま）。
+   オンは 箱が真鍮で塗られ・チェックの印が付き・札の縁が太る（色だけに頼らない。強制カラーでも、箱の縁とチェックの印は残る）。
+   見た目の高さは 1 行ぶん（ラベルの行に収める）で、押せる範囲は上下の余白へ広げる。
+   ⚠ 要素層の `label` は縦積み（flex-direction: column）。箱とラベルを横に並べる */
+.dice-secret {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 1.75rem;
+  /* 札の縁はオンのときだけ描く（透明の線にしない。縁の太さのぶんは余白で埋め、切り替えても幅が動かない） */
+  padding-inline: calc(var(--space-3) + 1px);
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--ivory);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret input {
+  position: absolute;
+  /* 押せる範囲は 44px（札の見た目は 28px。上下へ広げる。隣は 8px 以上離れる） */
+  inset-block: calc((1.75rem - var(--tap-target)) / 2);
+  inset-inline: 0;
+  inline-size: 100%;
+  block-size: var(--tap-target);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dice-secret::before {
+  content: '';
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 2px solid var(--ivory-dim);
+  border-radius: var(--radius-sm);
+}
+.dice-secret::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--space-3) + 0.375rem);
+  inset-block-start: 50%;
+  inline-size: 0.3125rem;
+  block-size: 0.5625rem;
+  border: solid var(--coal);
+  border-width: 0 2px 2px 0;
+  translate: 0 -65%;
+  rotate: 45deg;
+  display: none;
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:checked) {
+  padding-inline: var(--space-3);
+  border: 1px solid var(--gold-bright);
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:checked)::before {
+  border-color: var(--gold-bright);
+  background: var(--gold-bright);
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:checked)::after {
+  display: block;
+}
+/* ui-exempt: 「伏せて振る」のチェックボックスは見えない本物の入力のまま、ラベルを丸いつまみとして描く（部品に checkbox は無い。状態は字・縁・チェックの形でも分かる） */
+.dice-secret:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+/* 知らせの置き場（入力の行の下）。広い幅は、文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
+   折り返す狭い幅では伸びてよい。積む幅は帯の上へ重ねる（上の `@media`） */
 .dice-notice {
   min-block-size: 1lh;
 }
@@ -118,23 +169,252 @@
   margin: 0;
 }
 
-/* ── ボタンで組む部品（選ぶだけの組み合わせ・面ごとの個数・修正値・これから振るダイス） ──
-   見出しと中身の間はブロックの中（`.ui-stack--tight` が `--space-2`）。区画の中のブロックどうしは `.dice-form` の `gap` */
-.dice-block-heading {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--ivory-dim);
-}
-.dice-presets {
+/* ── 保存したパターンの呼び出し ──────────────────────────────── */
+/* 積む幅: 選ぶ欄と「式を組む」を 1 行に（狭くて入らないときは折り返す） */
+.dice-pick {
   display: flex;
   flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+.dice-pick-field {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+/* 広い幅: 脇のタブ（パターン・ログ）。選ばれた印は下線の太さと字の明るさの両方（色だけに頼らない） */
+.dice-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-end: 1px solid var(--line-strong);
+}
+.dice-tab {
+  min-block-size: var(--tap-target);
+  /* 選ばれていない側は下線を描かない（線の有無で分かる）。線の太さのぶんは余白で埋め、選んでも高さが動かない。
+     透明な線にしない（強制カラーでは透明の線が文字色に塗られ、両方が同じ太い線に見える） */
+  padding: 0 var(--space-2) var(--space-1);
+  border: 0;
+  border-block-end-style: none;
+  background: transparent;
+  color: var(--ivory-dim);
+  font-family: inherit;
+  line-height: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dice-tab[aria-selected='true'] {
+  padding-block-end: 0;
+  color: var(--ivory);
+  border-block-end: var(--space-1) solid var(--gold-bright);
+}
+/* 中ほど。残りの高さを取り、パターンの札の一覧は中だけがスクロールする（ログは自分の領域の中でスクロール。`result.css`） */
+.dice-rail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* 札の数・ログの行の数で脇の高さを押し広げない（残りの高さを取り、中だけがスクロールする）。下限は 8rem */
+  contain: size;
+  min-block-size: min(8rem, 20vh);
+  overflow: hidden;
+}
+/* 頭の操作と一覧の間（パターンのタブ）。字を大きくしても場所を取りすぎない */
+.dice-rail-panel[data-tab='patterns'] {
+  gap: var(--space-1);
+}
+.dice-rail-panel-head {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+  /* 枠の外へはみ出すフォーカスの輪が切れないよう、内側に余白を取る */
+  padding: var(--space-1);
+}
+/* 象牙の札の一覧。札が増えても、この一覧の中だけがスクロールする（盤も式も動かない）。
+   フォーカスの輪が一覧の端で切れないよう、内側に余白を取る */
+.dice-pattern-cards {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  /* 上下の余白は画面の高さに応じて詰める（`index.css` の `--dice-cards-need` と同じ式。内側の余白は枠の外へはみ出すフォーカスの輪のぶん） */
+  padding: min(var(--space-2), 1vh) var(--space-2);
+  list-style: none;
+  overflow-y: auto;
+  scroll-padding: var(--space-2);
+}
+/* 式の説明（パターンのタブの一覧の末尾。ログのタブには出さない）。一覧の中なので、中ほどの高さを固定で使わない（文字を大きくしても札を押し出さない。#769 レビュー 2 回目 2） */
+.dice-rail-hint {
+  padding-inline: var(--space-1);
+  list-style: none;
+}
+/* 中ほどの下限は、パターンのタブもログのタブも同じ（札 1 枚と頭の操作が丸ごと見える高さ。文字を 200% にしても一覧が潰れない。
+   100% では 8rem の下限のほうが大きいので動かない）。行の下限は `index.css` の `.dice-rail[data-tab]` と同じ式。
+   タブごとに下限を変えない理由は、切り替えるたびに脇の高さが変わり、盤の区画と「振る」が動くから（#769 レビュー 4 回目 1） */
+.dice-rail-panel[data-tab='patterns'],
+.dice-rail-panel[data-tab='log'] {
+  min-block-size: max(min(8rem, 20vh), var(--dice-cards-need));
+}
+/* ログのタブは、中ほどの中で送れる。ログの「1 行が丸ごと見え、書き出しが切れない」高さ（`result.css` の `.dice-rail-panel .dice-log`）が
+   中ほどより高いとき（字を 200% にした低い画面）、中ほどが自分の中で送る（脇の高さ・盤の区画は動かない。#769 レビュー 4 回目 1）。
+   送れる向きは縦だけ */
+.dice-rail-panel[data-tab='log'] {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+/* 札は盤より目立たない暗い面（緑の補助の面）に、細い縁と象牙の字。押せる大きさ（44px）は保ち、象牙の大きな面を作らない（#769 レビュー 2 回目 3。
+   象牙の面は「式を組む・保存する」の枠（編集）に集中させる）。字は象牙 / felt-700 で 4.5:1 以上 */
+.dice-pattern-card {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--tap-target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--felt-700);
+  color: var(--ivory);
+  font-family: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.dice-pattern-card:hover {
+  border-color: var(--gold-edge);
+}
+.dice-pattern-card b {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dice-pattern-card b:empty {
+  display: none;
+}
+/* 式は名前の有無にかかわらず右に揃える（名前が無い札は、名前の列が無いので右端の列へ置く） */
+.dice-pattern-card code {
+  grid-column: 2;
+  justify-self: end;
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 「式を組む・保存する」の枠（象牙のシート `.ui-drawer`）────────────── */
+.dice-panel,
+.dice-log-sheet {
+  min-inline-size: 0;
+}
+/* 広い幅は画面の中央に（積む幅は下からのシート） */
+@media (width >= 64rem) {
+  .dice-panel,
+  .dice-log-sheet {
+    margin: auto;
+    border-radius: var(--radius-lg);
+  }
+}
+.dice-panel-body {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  /* 中身の下に、固定の帯の分の余白（いちばん下までスクロールすると、最後の操作が帯の上に余白つきで出る。#769 レビュー 2 回目 6） */
+  padding-block-end: var(--space-5);
+}
+.dice-panel-build {
+  display: grid;
+  gap: var(--space-3);
+}
+.dice-panel-quality:empty {
+  display: none;
+}
+/* 象牙の上に載る字は墨色（枠の外の暗い地の字の色 `--ivory-dim` を、枠の中では使わない） */
+.dice-panel .dice-hint,
+.dice-panel .dice-reason,
+.dice-panel .dice-block-heading,
+.dice-panel .ui-note,
+.dice-panel label {
+  color: var(--coal-soft);
+}
+.dice-panel .dice-block-heading {
+  font-weight: 700;
+}
+/* 枠の見出し（象牙の上なので墨色。要素層の見出しの色は暗い地の字用） */
+.dice-panel .ui-drawer-head h2,
+.dice-log-sheet .ui-drawer-head h2 {
+  color: var(--coal);
+}
+.dice-panel .dice-tile {
+  color: var(--coal);
+}
+.dice-panel-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--card-inline);
+}
+.dice-panel-error {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.dice-saved-name {
+  display: grid;
+  gap: var(--space-1);
+}
+.dice-saved-editing,
+.dice-saved-status {
+  margin: 0;
+}
+.dice-saved-status {
+  min-block-size: 1lh;
+}
+.dice-saved-list {
+  display: grid;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.dice-presets > li {
+.dice-saved-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--card-inline);
+  border-radius: var(--radius-md);
+}
+.dice-saved-row[data-editing='true'] {
+  border-color: var(--gold-deep);
+  border-width: var(--space-1);
+}
+.dice-saved-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.dice-saved-label code {
+  font-family: var(--font-mono);
+}
+
+/* ── ボタンで組む部品（面ごとの個数・修正値・これから振るダイス。枠の中） ──
+   見出しと中身の間はブロックの中（`.ui-stack--tight` が `--space-2`）。区画の中のブロックどうしは `.dice-panel-build` の `gap` */
+.dice-block-heading {
   margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
 }
 .dice-faces,
 .dice-preview-terms {
@@ -154,6 +434,10 @@
   align-items: center;
   gap: var(--space-1) var(--space-3);
   margin: 0;
+  /* 面・個数・へらす・足す を 1 つのまとまりに（薄い地。象牙の上で 1 段暗い。#769 レビュー 2 回目 6） */
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--card-inline);
 }
 /* 面の行のボタンは、格子の 1 つぶんに収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
 .dice-face-row .ui-button {
@@ -161,7 +445,7 @@
   padding-inline: var(--space-2);
   white-space: nowrap;
 }
-/* 面の一覧は 40rem 以上で複数列の格子に並べる（広い幅で入力と盤が 1 画面に収まるように・#725）。狭い幅は 1 列のまま。
+/* 面の一覧は 40rem 以上で複数列の格子に並べる（#725）。狭い幅は 1 列のまま。枠は最大 40rem なので、複数列になるのは広い幅で枠が開いたときの 40rem ちょうどだけ。
    1 面ぶんの幅（面・個数・へらす・足す が折り返さずに入る）を列の下限にする。DOM の順（D4 → D100）は変えない。
    理由は一覧の下に 1 つ（`FaceButtons`）。40rem 未満は幅が狭く 2 行になりうるので 2 行ぶん、それ以上は 1 行ぶん確保する
    （理由が出ても一覧の上の面の行も、下の部品も動かない） */
@@ -174,97 +458,6 @@
   }
   [data-slot='dice-faces'] > .dice-reason {
     min-block-size: 1lh;
-  }
-}
-/* 広い幅（64rem 以上）は入力が右の列（34rem）に入るので、列の高さに収めるため、よく使う式は 1 行に、面は 3 列の格子に詰める。
-   面の行は、ボタンの間（10px 以上）を保ったまま、字・個数の列を詰める */
-@media (width >= 64rem) {
-  .dice-presets {
-    flex-wrap: nowrap;
-    gap: var(--space-1);
-  }
-  .dice-presets > li {
-    flex: 1 1 0;
-    min-inline-size: 0;
-  }
-  .dice-presets .ui-button {
-    inline-size: 100%;
-    min-width: 0;
-    padding-inline: var(--space-1);
-  }
-  .dice-faces {
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  }
-  .dice-face-row {
-    grid-template-columns: 2.25rem 1.25rem auto auto;
-    column-gap: var(--space-2);
-    justify-content: space-between;
-  }
-  .dice-face-row .ui-button {
-    padding-inline: var(--space-1);
-  }
-  /* 2 つのボタンの間は 10px 以上（8px の列の間に 4px を足して 12px） */
-  .dice-face-row .ui-button + .ui-button {
-    margin-inline-start: var(--space-1);
-  }
-  /* 「これから振るダイス」は半分の幅の列に入る。項の字と色の選択を同じ行に並べて、1 項の高さを詰める（列の高さに収めるため） */
-  .dice-preview-term .ui-select {
-    flex: 1 1 6rem;
-    inline-size: auto;
-  }
-}
-/* 広い幅で高さが 48rem 未満（`index.css` の同じ条件）は、入力の列を約 498px に詰める（通常は約 594px）。守る高さは 640px 以上（設計 §12.9）。
-   DOM の順・読み上げ・フォーカスの順は変えない。同時に出ない・短い一言を、場所を取らない所へ置くだけ:
-   ① 面の理由・修正値の理由は、見出しの行の右端へ（見出しの行は理由の 1 行ぶんの高さを常に持つので、出入りで下が動かない）
-   ② 知らせ（記法・上限の誤り・「前のダイスが止まるまで」）は、式の欄の「式」の行の右端へ重ねる（その行は 1 字の見出しだけで空いている。重ねても欄の高さは変わらない）
-   ③ 式の欄の入力は押せる高さ 44px 以上のまま、上下の余白を詰める。
-   記法の説明（2 行）は、半分の幅の列の中で折り返すまま（文言は変えない）。盤は変わらず、「これから振るダイス」の欄は短くなり、収まらない分は中でスクロールする */
-@media (width >= 64rem) and (height < 48rem) {
-  .dice-form {
-    grid-template-rows: auto auto auto 1fr auto;
-    grid-template-areas:
-      'presets presets'
-      'faces faces'
-      'modifier preview'
-      'notation preview'
-      'secret dock';
-  }
-  .dice-form > [data-slot='dice-faces'],
-  .dice-form > [data-slot='dice-modifier'] {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .dice-form > [data-slot='dice-faces'] > .dice-block-heading,
-  .dice-form > [data-slot='dice-modifier'] > .dice-block-heading {
-    grid-area: 1 / 1;
-  }
-  .dice-form > [data-slot='dice-faces'] > .dice-reason,
-  .dice-form > [data-slot='dice-modifier'] > .dice-reason {
-    grid-area: 1 / 2;
-    min-block-size: 1lh;
-    font-size: var(--font-size-xs);
-    text-align: end;
-  }
-  .dice-form > [data-slot='dice-faces'] > .dice-faces,
-  .dice-form > [data-slot='dice-modifier'] > .dice-modifier {
-    grid-area: 2 / 1 / 3 / -1;
-  }
-  .dice-form > .dice-notice {
-    grid-area: notation;
-    align-self: start;
-    justify-self: end;
-    min-block-size: 0;
-    max-inline-size: calc(100% - var(--space-5));
-    pointer-events: none;
-  }
-  .dice-form > .dice-notice .dice-notice-text {
-    font-size: var(--font-size-xs);
-    text-align: end;
-  }
-  .dice-form > .dice-field .ui-input {
-    padding-block: var(--space-2);
   }
 }
 .dice-face-count {
@@ -288,11 +481,14 @@
 
 /* 押せないボタンは `disabled` でなく `aria-disabled="true"`（押した瞬間にフォーカスが落ちない）。
    同じ姿をここで当てる（押し込みと hover の明るさも止める）。`packages/ui` の `button.css` も #741 から `aria-disabled` に同じ値を当てている */
-.dice-form .ui-button[aria-disabled='true'] {
+.dice-form .ui-button[aria-disabled='true'],
+.dice-panel .ui-button[aria-disabled='true'] {
   filter: grayscale(0.6) brightness(0.75);
   cursor: not-allowed;
   transform: none;
   background: transparent;
+  /* 強制カラーでは `filter` の暗さが効かず、押せるボタンと同じに見える。押せない側は縁を破線にして、形でも分かるようにする */
+  border-style: dashed;
 }
 
 /* これから振るダイス（振る前の確かめ）。静止した札を並べる。**色の印はこの中にだけ当てる**（盤の札・ログの出目は結果の持ち物） */

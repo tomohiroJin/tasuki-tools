@@ -53,16 +53,74 @@ export function rollButton(page: Page): Locator {
   return page.getByRole('button', { name: '振る', exact: true });
 }
 
+/** 「振る」を押す（開いている下からのシートを先に閉じる。#769）。 */
+export async function rollNow(page: Page): Promise<void> {
+  await closeSheets(page);
+  await rollButton(page).click();
+}
+
 /** 「伏せて振る」のチェック。 */
 export function secretCheckbox(page: Page): Locator {
   return page.getByLabel('伏せて振る', { exact: true });
 }
 
-/** 式を入れて振る。 */
+/** 式を入れて振る。開いたままの下からのシート（積む幅のログ・枠）は後ろを操作できなくするので、先に閉じる。 */
 export async function roll(page: Page, notation: string, options: { secret?: boolean } = {}): Promise<void> {
+  await closeSheets(page);
   await notationInput(page).fill(notation);
   if (options.secret === true) await secretCheckbox(page).check();
   await rollButton(page).click();
+}
+
+/** 開いている下からのシート（`<dialog>`）を Esc で閉じる（広い幅のタブは閉じるものが無い）。 */
+export async function closeSheets(page: Page): Promise<void> {
+  const open = page.locator('dialog[open]');
+  for (let before = await open.count(); before > 0; before = await open.count()) {
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
+    // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
+    // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
+    // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ
+    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0);
+  }
+}
+
+/** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */
+export async function openLog(page: Page): Promise<void> {
+  // 幅を替えた直後は、React が幅の判定（広い幅のタブ・積む幅のシート）を描き直すまでの間、古い作りのまま。
+  // 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）
+  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
+  // 積む幅では、広い幅の作り（タブ）が無くなったことを待つ（開いたシートの後ろのボタンは操作の対象外なので、ボタンは待たない）
+  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
+  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
+  if (await logRegion(page).isVisible()) return;
+  // 広い幅はタブ・積む幅はボタン（描かれるまで待つ。どちらも名前は「ログ N」）
+  await page.getByRole('tab', { name: /^ログ/ }).or(page.getByRole('button', { name: /^ログ/ })).first().click();
+  await expect(logRegion(page)).toBeVisible();
+}
+
+/** 脇のタブ「パターン」を選ぶ（広い幅。積む幅は選ぶ欄が常にあるので何もしない）。 */
+export async function showPatterns(page: Page): Promise<void> {
+  // 幅を替えた直後は、React が描き直すまで古い作りのまま（広い幅のタブが残っていて、数えた後に消える）。CSS の境目が今どちらかを読み、その作りになるのを待つ
+  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
+  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
+  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
+  const tab = page.getByRole('tab', { name: 'パターン', exact: true });
+  if ((await tab.count()) > 0 && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+}
+
+/** 「式を組む・保存する」の枠を開く（広い幅は「式を組む・保存」、積む幅は「式を組む」のボタン）。 */
+export async function openPanel(page: Page): Promise<Locator> {
+  const panel = page.getByRole('dialog', { name: '式を組む・保存する' });
+  if (await panel.isVisible()) return panel;
+  await showPatterns(page);
+  // 広い幅は「式を組む・保存」・積む幅は「式を組む」（読み込み直した直後は、どちらかが描かれるまで待つ）
+  await page
+    .getByRole('button', { name: '式を組む・保存', exact: true })
+    .or(page.getByRole('button', { name: '式を組む', exact: true }))
+    .click();
+  await expect(panel).toBeVisible();
+  return panel;
 }
 
 /** ログの区画（見出し「ログ」）。 */
@@ -88,6 +146,8 @@ export async function readEntry(entry: Locator): Promise<EntryReading> {
   const totalText = (await entry.locator('.dice-entry-total').textContent()) ?? '';
   const total = /合計\s*(-?\d+)/.exec(totalText);
   if (total === null) throw new Error(`合計が読めない: ${totalText}`);
-  const modifier = /^\s*([+-]\d+)/.exec(totalText);
+  // 修正値は出目の札の行の中（合計の要素の外。#769 レビュー 1 回目 8）
+  const mod = entry.locator('.dice-entry-mod');
+  const modifier = /^\s*([+-]\d+)/.exec((await mod.count()) > 0 ? ((await mod.first().textContent()) ?? '') : '');
   return { values, modifier: modifier === null ? 0 : Number(modifier[1]), total: Number(total[1]) };
 }

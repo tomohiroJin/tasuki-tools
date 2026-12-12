@@ -5,9 +5,10 @@ import { CUTIN_DURATION_MS } from '@tasuki/web-kit/room';
 import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
 import { CLOSE_BUTTON } from '../src/copy';
-import { NOTATION_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
+import { NOTATION_LABEL, RAIL_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
 import {
   CUTIN_ALL_MAX,
+  LAST_LABEL,
   LOG_HEADING,
   PENDING_VALUE,
   REVEAL_BUTTON,
@@ -17,7 +18,7 @@ import {
 } from '../src/copy-result';
 import { TRAY_LINGER_MS } from '../src/result/tray-plan';
 import { redirectTo } from '../src/router';
-import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, rollView } from './support/dice-states';
+import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, hiddenRoll, latestSocket, openLog, rollView } from './support/dice-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -71,19 +72,27 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
   });
 
-  it('Given 参加した / When DOM の順を見る / Then 入力 → 盤 → ログの順で、3 つが段組みの直下の子（広い幅の置き場は CSS だけで決め、読み上げと Tab の順は変えない）', () => {
+  it('Given 参加した / When DOM の順を見る / Then 盤 → 手元の 2 区画が段組みの直下の子で、手元は 直前の札 → 式の順（広い幅の置き場は CSS だけで決め、読み上げと Tab の順は変えない）', () => {
     renderRoom([]);
     const workspace = document.querySelector('.dice-workspace');
     expect(workspace).not.toBeNull();
     const children = [...(workspace?.children ?? [])];
-    const form = screen.getByLabelText(NOTATION_LABEL).closest('form');
     const stage = screen.getByRole('region', { name: STAGE_LABEL }).closest('.dice-stage-area');
-    const log = screen.getByRole('heading', { name: LOG_HEADING }).closest('section.dice-log');
-    expect(children).toEqual([form, stage, log]);
-    // Tab で辿る先頭（記法の欄）は盤より前・ログの出力の操作は盤の後
+    const rail = screen.getByRole('region', { name: RAIL_LABEL });
+    expect(children).toEqual([stage, rail]);
+    const form = screen.getByLabelText(NOTATION_LABEL).closest('form');
+    expect(rail).toContainElement(form);
+    // Tab で辿る順: 盤 → 直前の札 → 式の欄 → 「振る」
     const position = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    expect(position(screen.getByLabelText(NOTATION_LABEL), screen.getByRole('region', { name: STAGE_LABEL }))).toBe(true);
-    expect(position(screen.getByRole('region', { name: STAGE_LABEL }), screen.getByRole('button', { name: 'CSV で保存' }))).toBe(true);
+    expect(position(screen.getByRole('region', { name: STAGE_LABEL }), screen.getByRole('group', { name: LAST_LABEL }))).toBe(true);
+    expect(position(screen.getByRole('group', { name: LAST_LABEL }), screen.getByLabelText(NOTATION_LABEL))).toBe(true);
+    expect(position(screen.getByLabelText(NOTATION_LABEL), screen.getByRole('button', { name: ROLL_BUTTON }))).toBe(true);
+  });
+
+  it('Given 参加した / When 開く前を見る / Then ログの領域は DOM に無く、「ログ N」で開くと出る', () => {
+    renderRoom([rollView({ elapsedMs: 1000 })]);
+    expect(screen.queryByRole('region', { name: LOG_HEADING })).not.toBeInTheDocument();
+    expect(openLog()).toBeInTheDocument();
   });
 
   it('Given 式を打つ / When 振る / Then dice.roll を項・修正値・secret つきで送る', () => {
@@ -97,6 +106,7 @@ describe('ダイスのルーム', () => {
 
   it('Given 転がっている振りを受けた / When 時計が進む / Then ログの行は止まるまで出ず、止まると行と合計が出る', () => {
     renderRoom([rollView({ elapsedMs: 0 })]);
+    openLog();
     const log = screen.getByRole('region', { name: LOG_HEADING });
     expect(within(log).queryByRole('listitem', { name: /あや/ })).not.toBeInTheDocument();
     advance(500);
@@ -153,6 +163,7 @@ describe('ダイスのルーム', () => {
       total: 17,
     });
     renderRoom([leaked]);
+    openLog();
     expect(screen.getByRole('region', { name: LOG_HEADING })).not.toHaveTextContent('17');
     expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
@@ -160,6 +171,7 @@ describe('ダイスのルーム', () => {
 
   it('Given 他人の伏せた未公開の振りが盤に残っている / When 公開のフレーム（revealed・値つき）を受ける / Then 盤の札は「？」のまま、ログの行は出目つきに変わる', () => {
     renderRoom([hiddenRoll({ elapsedMs: 800 })]);
+    openLog();
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
     act(() => {
       latestSocket().deliver(
@@ -200,12 +212,14 @@ describe('ダイスのルーム', () => {
       removeEventListener: () => undefined,
     }));
     renderRoom([rollView({ elapsedMs: 0 })]);
+    openLog();
     expect(screen.getByRole('region', { name: LOG_HEADING })).toHaveTextContent(`${TOTAL_LABEL} 8`);
     expect(screen.getByRole('group', { name: /あや/ })).not.toHaveTextContent(PENDING_VALUE);
   });
 
   it('Given 他人の伏せた振り / When 止まる時計まで進める / Then 合計も出目も出ない', () => {
     renderRoom([hiddenRoll({ elapsedMs: 0 })]);
+    openLog();
     advance(5000);
     const log = screen.getByRole('region', { name: LOG_HEADING });
     expect(log).not.toHaveTextContent(TOTAL_LABEL);
@@ -240,7 +254,7 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'pair');
     advance(TRAY_LINGER_MS);
     expect(screen.getByRole('region', { name: STAGE_LABEL })).toHaveAttribute('data-layout', 'single');
-    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(within(screen.getByRole('region', { name: STAGE_LABEL })).getAllByRole('group')).toHaveLength(1);
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveAttribute('data-slot', '0');
   });
 
@@ -256,6 +270,7 @@ describe('ダイスのルーム', () => {
 
   it('Given 自分の伏せた未公開の止まった振り / When 見せる→見せる / Then dice.reveal を送り、返事が来るまで押せない', () => {
     renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    openLog();
     fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
     fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
     expect(latestSocket().sentJson().filter((m) => m.command === 'dice.reveal')).toEqual([{ command: 'dice.reveal', rollId: 'r1' }]);
@@ -269,6 +284,7 @@ describe('ダイスのルーム', () => {
 
   it('Given 公開をサーバーが拒む / When 失敗のフレームが届く / Then 文言を出し、「みんなに見せる」を押し直せる', () => {
     renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    openLog();
     fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
     fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
     act(() => {
@@ -286,6 +302,7 @@ describe('ダイスのルーム', () => {
       removeEventListener: () => undefined,
     }));
     renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 0 })]);
+    openLog();
     expect(screen.getByRole('listitem', { name: /あや/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
     advance(1000);
@@ -294,6 +311,7 @@ describe('ダイスのルーム', () => {
 
   it('Given 切断中 / When 自分の伏せた止まった振りを見る / Then 「みんなに見せる」は押せない', () => {
     renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
+    openLog();
     act(() => {
       latestSocket().drop();
     });
@@ -302,6 +320,7 @@ describe('ダイスのルーム', () => {
 
   it('Given ログ / When 見る / Then 名前がちょうど「ログ」の region は 1 つ（e2e の logRegion が 1 つに当たる）', () => {
     renderRoom([rollView({ elapsedMs: 1000 })]);
+    openLog();
     expect(screen.getAllByRole('region', { name: LOG_HEADING })).toHaveLength(1);
   });
 
@@ -426,6 +445,7 @@ describe('ダイスのルームのカットイン', () => {
       removeEventListener: () => undefined,
     }));
     renderRoom([sixes({ elapsedMs: 0 })]);
+    openLog();
     advance(1000);
     expect(layer()).toBeNull();
     expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MAX);

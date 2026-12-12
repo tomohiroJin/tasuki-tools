@@ -1,22 +1,11 @@
-# 変異 3865: dice-form-submits-while-rolling
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/roll-form.test.tsx
-#
-# #725 振る欄の送信で、転がっている間は送らない確認を外す（Enter で送れてしまう）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3865-*.patch
-# 復元: git apply -R scripts/mutations/m3865-*.patch
-diff --git a/apps/dice-web/src/components/RollForm.tsx b/apps/dice-web/src/components/RollForm.tsx
---- a/apps/dice-web/src/components/RollForm.tsx
-+++ b/apps/dice-web/src/components/RollForm.tsx
-@@ -67,7 +67,7 @@
-
-   const submit = (event: FormEvent): void => {
-     event.preventDefault();
--    if (!canOperate || rolling) return;
-+    if (!canOperate) return;
+--- a/apps/dice-web/src/hooks/use-roll-draft.ts
++++ b/apps/dice-web/src/hooks/use-roll-draft.ts
+@@ -66,7 +66,7 @@
+   /** 振れたら true（振れなかった理由は知らせに出す） */
+   const submit = (event?: FormEvent): boolean => {
+     event?.preventDefault();
+-    if (!canOperate || rolling) return false;
++    if (!canOperate) return false;
      const parsed = fromNotation(draft, text);
      if (parsed.isErr()) {
        setError(diceErrorMessageFor(parsed.error.code));

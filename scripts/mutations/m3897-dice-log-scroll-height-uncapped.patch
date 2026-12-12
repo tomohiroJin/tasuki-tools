@@ -1,21 +1,10 @@
-# 変異 3897: dice-log-scroll-height-uncapped
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/result-css.test.ts
-#
-# #725 ログの領域の高さの上限（画面の 7 割）を外す（ログは入力と盤の下の全幅の段になったので、上限が無いとログが 50 件のときページが際限なく伸びる）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3897-*.patch
-# 復元: git apply -R scripts/mutations/m3897-*.patch
-diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -155,7 +155,6 @@
- .dice-log-scroll {
-   position: relative;
-   min-block-size: 0;
--  max-block-size: 70dvh;
-   overflow-y: auto;
-   overflow-anchor: none;
-   scrollbar-gutter: stable;
+@@ -406,7 +406,6 @@
+ }
+ .dice-log-sheet .dice-log-scroll {
+   flex: 0 1 auto;
+-  max-block-size: 60dvh;
+ }
+ /* 続きがあるとき（`data-more-below="true"`。`RollLog` が付ける）は、下端を薄く消して、行が半分で切れたまま見えないようにする（続きがあることの手がかり）。
+    末尾までスクロールすると消える（#769 レビュー 2 回目 4）。マスクの色は不透明であれば何でもよい */

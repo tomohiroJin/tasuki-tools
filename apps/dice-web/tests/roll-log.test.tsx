@@ -37,6 +37,69 @@ function renderLog(
 /**
  * @requirements #725 設計 §4.3・§4.6（ログ。行は止まってから出す・伏せた他人の振りは式だけ）
  */
+/** @requirements #769 レビュー 1 回目 1・8（書き出しは一覧の領域の外・修正値は出目の札の行の中） */
+describe('RollLog の組み（#769 レビュー 1）', () => {
+  it('Given 止まった振り / When 見る / Then 書き出しは一覧のスクロール領域の外（領域の上の見出しの行）にある', () => {
+    const { container } = renderLog([rollView({ elapsedMs: 1000 })]);
+    expect(container.querySelector('.dice-log-scroll .dice-log-export')).toBeNull();
+    // 見出しの行（見出し「ログ」の隣）に置く（#763・利用者の決め 2026-12-12）
+    expect(container.querySelector('.dice-log > .dice-log-head > .dice-log-export')).not.toBeNull();
+    expect(container.querySelector('.dice-log-head > h2')).toHaveTextContent('ログ');
+  });
+
+  it('Given 修正値のある振り / When 見る / Then 修正値は出目の札の行の中にあり、合計の要素の中には無い', () => {
+    const { container } = renderLog([rollView({ elapsedMs: 1000, modifier: 2, total: 9, expr: '2D6+2' })]);
+    expect(container.querySelector('.dice-entry-row .dice-entry-mod')).toHaveTextContent('+2');
+    expect(container.querySelector('.dice-entry-total .dice-entry-mod')).toBeNull();
+  });
+
+  it('Given 他人の伏せた未公開の振り / When 見る / Then 「伏せて振った」は名前と式の行にある', () => {
+    const { container } = renderLog([hiddenRoll({ elapsedMs: 1000 })]);
+    expect(container.querySelector('.dice-entry-head .dice-entry-secret')).toHaveTextContent(SECRET_ROLL_TEXT);
+  });
+});
+
+/** @requirements #769 レビュー 2 回目 4・5（面の種類の字は札の枠の外に・同じ種類が続くときは先頭だけ。続きがあるとき下端の手がかり） */
+describe('RollLog の面の種類の字と続きの手がかり（#769 レビュー 2）', () => {
+  it('Given 2D6+1D8 / When 見る / Then 面の種類の字は札の枠の外にあり、同じ種類が続くときは先頭の札の前にだけ出る（D6・D8 の 2 つ）', () => {
+    const { container } = renderLog([
+      rollView({
+        elapsedMs: 1000,
+        expr: '2D6+1D8',
+        dice: [
+          { sides: 6, color: 'ruby', value: 4 },
+          { sides: 6, color: 'ruby', value: 3 },
+          { sides: 8, color: 'sapphire', value: 5 },
+        ],
+        modifier: 0,
+        total: 12,
+      }),
+    ]);
+    const kinds = [...container.querySelectorAll('.dice-entry-kind')].map((el) => el.textContent);
+    expect(kinds).toEqual(['D6', 'D8']);
+    expect(container.querySelector('.dice-entry-tile .dice-entry-kind')).toBeNull();
+    expect(container.querySelector('.dice-entry-kind')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('Given 領域の下に隠れた行がある / When 描く・スクロールする / Then data-more-below が true から、末尾で false になる', () => {
+    const define = (el: HTMLElement, values: { scrollTop: number; clientHeight: number; scrollHeight: number }): void => {
+      for (const [key, value] of Object.entries(values)) Object.defineProperty(el, key, { configurable: true, writable: true, value });
+    };
+    const { container, rerender } = renderLog([rollView({ elapsedMs: 1000 })]);
+    const region = container.querySelector<HTMLElement>('.dice-log-scroll')!;
+    define(region, { scrollTop: 0, clientHeight: 200, scrollHeight: 500 });
+    // 描き直すたびに取り直す
+    rerender(<RollLog rolls={[rollView({ elapsedMs: 1000 })]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    expect(region.dataset.moreBelow).toBe('true');
+    define(region, { scrollTop: 300, clientHeight: 200, scrollHeight: 500 });
+    fireEvent.scroll(region);
+    expect(region.dataset.moreBelow).toBe('false');
+    define(region, { scrollTop: 100, clientHeight: 200, scrollHeight: 500 });
+    fireEvent.scroll(region);
+    expect(region.dataset.moreBelow).toBe('true');
+  });
+});
+
 describe('RollLog', () => {
   it('Given 振りが無い / When 見る / Then 空の文言', () => {
     renderLog([]);

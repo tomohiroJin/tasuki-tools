@@ -1,10 +1,11 @@
 /* ============================================================
-   Tasuki ダイス（#725）
+   Tasuki ダイス（#725・#769 で組み直し）
    共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはダイス固有のものだけを置く。
    **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
-   段組みは入力・盤・ログの 3 区画（`.dice-workspace`）。積む幅は 1 列、64rem 以上は盤を左・入力を右の列・ログを下（下の「画面の骨組み」）。
+   段組みは 盤 と 手元（`.dice-rail`）の 2 区画（`.dice-workspace`）。広い幅（64rem 以上）は 盤｜脇（19rem）、積む幅は 盤 → 手元の 1 列。
+   **DOM の順と見た目の順と Tab の順は同じ**（盤 → 直前の札 → タブ/選ぶ欄 → 式 → 「振る」）。
    縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
-   ここは画面の骨組みだけ。振る欄は `input.css`、盤とログは `result.css`、舞台は `stage.css`。
+   ここは画面の骨組みだけ。手元（式・札・枠）は `input.css`、直前の札とログは `result.css`、盤は `stage.css`。
    ============================================================ */
 
 @import '@tasuki/ui';
@@ -12,90 +13,99 @@
 @import './result.css';
 @import './stage.css';
 
-/* 共通の見出し（`RoomHeader`）と中身の間（track-web と同じ理由で、部品層には置かない） */
-.ui-room-header {
-  margin-block-end: var(--space-5);
-}
-
 /* ── 画面の骨組み ─────────────────────────────────────────── */
-/* 失敗の一言 → 段組みを縦に積む。区画どうしの間 */
+/* ダイスの部屋は、見出し → 段組み の 2 行で、画面いっぱいの高さに広がる（サイトのフッターは、その下へ続く。スクロールで届く）。盤は残りの高さを全部取る。
+   見出しと段組みの間は親の gap（見出し側に余白を持たせない）。画面が低い・字が大きいときは、中身の高さまでページが伸びる */
+.ui-page:has(.dice-room) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-block-size: 100dvh;
+  gap: var(--space-3);
+  /* 積む幅は、下端に留める帯（式と「振る」）が画面の下端に付くよう、下の余白を持たない */
+  padding-block: var(--space-3) 0;
+}
+/* 失敗の一言 → 段組み。段組みが残りの高さを取る */
 .dice-room {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
 }
-/* 入力・盤・ログの 3 区画。積む幅（64rem 未満）は 1 列で、**見た目の順は 盤 → 入力 → ログ**（設計 §12.9 の改定・2026-12-06 の積む幅の決め）。
-   振った結果がスクロールなしで見えるよう、盤を入力の上に置く。DOM の順（入力 → 盤 → ログ。読み上げと Tab の順）は変えず、格子の置き場だけで入れ替える
-   （見た目と Tab の順が食い違う: Tab は入力 → 盤の下の切り替え → ログ）。区画どうしの間 */
+/* 盤と手元の 2 区画。積む幅（64rem 未満）は 1 列で、盤が残りの高さを取り、手元は中身の高さ（式と「振る」は下端）。
+   盤の高さの下限は 12rem（それより低い画面はページが伸びる） */
 .dice-workspace {
-  /* 盤の高さ（積む幅）。画面の高さの 3 割台で、盤・入力の先頭（よく使う式）・下端の「振る」が最初の画面に入る。小さい画面も大きい画面も上下限で止める */
-  --dice-board-h: clamp(12rem, 34dvh, 22rem);
+  --dice-board-min: 12rem;
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'stage'
-    'form'
-    'log';
-  gap: var(--space-5);
-  align-content: start;
+  grid-template-rows: minmax(var(--dice-board-min), 1fr) auto;
+  gap: var(--space-3);
+  min-block-size: 0;
 }
-.dice-workspace > .dice-stage-area {
-  grid-area: stage;
-}
-.dice-workspace > .dice-form {
-  grid-area: form;
-}
-.dice-workspace > .dice-log {
-  grid-area: log;
-}
-/* 盤の区画（3D の盤と軽量版の切り替え、または数字の盤と一言）。中の並びは縦 1 列 */
+/* 盤の区画（3D の盤と、数字だけの盤・一言）。箱の大きさは区画が決め、3D は箱の大きさの変化（`ResizeObserver`）に追従する */
 .dice-stage-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-2);
+  /* 盤の中身（数字の盤の札の数）で段組みの高さを押し広げない（残りの高さを取り、収まらない札は盤の中でスクロールする）。下限は 12rem */
+  contain: size;
+  min-block-size: var(--dice-board-min);
+  min-inline-size: 0;
+}
+/* 狭い幅（40rem 未満）は、盤を器の左右の余白まで広げる（幅で決まる盤を大きくする） */
+@media (width < 40rem) {
+  .dice-stage-area {
+    margin-inline: calc(clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5)) * -1);
+  }
+}
+/* 手元（直前の札・パターンの呼び出し・式と「振る」）。積む幅は縦に積む */
+.dice-rail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   align-content: start;
+  min-block-size: 0;
+  min-inline-size: 0;
 }
-/* 広い幅（64rem 以上・`docs/adr/0025`）は、盤を左上に大きく・入力を右の列に・ログを下に置く（設計 §12.2 の改定・2026-12-06）。
-   3D の盤は縦に約 520px 要り、入力の下に置くと振った結果がスクロールなしで見えないため。
-   DOM の順（入力 → 盤 → ログ）は変えず、格子の置き場だけで見た目を変える（Tab の順は 入力 → 盤の下の切り替え → ログ）。
-   盤の区画と入力の列は、同じ高さ `--dice-stage-h`（画面の高さから見出し・招待の行・余白を引いた残り。下限・上限つき）に揃える。
-   入力の列の高さは、収まらない分を「これから振るダイス」の欄の中のスクロールで吸収する（`input.css`） */
+/* 広い幅（64rem 以上・`docs/adr/0025`）: 盤｜細い縦の仕切り｜脇（19rem）。盤は見出しの下の残りの高さ全部を取り、
+   脇は 直前の札 → タブ → 中ほど（残りの高さ。中だけがスクロール）→ 式と「振る」。中ほどを切り替えても、盤と脇の箱の大きさは変わらない。
+   画面が低くて脇の部品が収まらないときは、ページが 30rem まで伸びる */
 @media (width >= 64rem) {
-  .dice-workspace {
-    --dice-form-w: 34rem;
-    /* 下限 38rem（608px）は入力の列の最小の高さ（左の列の部品の合計 約 594px。右の「これから振るダイス」だけが中でスクロールして縮む）。
-       これより低くすると入力が区画から溢れてログに重なる（1366×650 で 29rem にして実測）。見出しと招待の行の下に収まる高さ（約 765px 以上）は
-       盤と「振る」がスクロールなしで見え、それより低い画面はページがスクロールする（盤の下端 約 679px・「振る」の下端 約 761px） */
-    --dice-stage-h: clamp(38rem, calc(100dvh - 11rem), 42rem);
-    grid-template-columns: minmax(0, 1fr) var(--dice-form-w);
-    grid-template-areas:
-      'stage form'
-      'log log';
-    column-gap: var(--space-5);
-    align-items: start;
-  }
-  .dice-workspace > .dice-stage-area {
-    block-size: var(--dice-stage-h);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-}
-/* 広い幅で高さが 48rem（768px）未満の画面（1366×768 のノート PC のブラウザの高さは 650px 前後）。守る高さは 640px 以上
-   （高さ 640px 以上なら、ページの先頭のまま、盤の全体・面のボタン・記法の欄・「振る」が画面の中。設計 §12.9）。
-   高さの境（48rem）は幅の段（`docs/adr/0025`）とは別で、`agenda-web` の `(height >= 48rem)` と同じ数。次の 3 か所で縦を詰める:
-   ① 器の上の余白と見出しの下の余白（見出しと招待の行の部品そのものは変えない）、② 入力の列（`input.css`）、
-   ③ 盤の区画の高さ `--dice-stage-h` の下限を入力の列の最小の高さ（約 31rem）より少し上の 31.5rem まで下げる（入力の列が詰まった分だけ）。
-   盤の高さは区画から軽量版の切り替えの分（約 82px）を引いた残りで、下限でも 22rem（352px）を越える */
-@media (width >= 64rem) and (height < 48rem) {
   .ui-page:has(.dice-room) {
-    padding-block-start: var(--space-3);
-  }
-  .ui-room-header {
-    margin-block-end: var(--space-3);
+    padding-block-end: var(--space-4);
   }
   .dice-workspace {
-    /* 下限 31.5rem（504px）は詰めた入力の列の最小の高さ（実測 約 498px）より少し大きい（同じ高さに揃える）。見出しと招待の行の下端は約 121px なので、
-       高さ 640px の画面で 121 + 504 = 625px に収まる。上は 100dvh から上の余白（約 121px）と下の余白（約 15px）を引いた高さ（8.5rem = 136px） */
-    --dice-stage-h: clamp(31.5rem, calc(100dvh - 8.5rem), 42rem);
+    --dice-rail-w: 19rem;
+    grid-template-columns: minmax(0, 1fr) var(--dice-rail-w);
+    grid-template-rows: minmax(min-content, 1fr);
+    /* 脇の部品（直前の札・タブ・中ほどの下限・式と「振る」）が収まる高さまでが下限（固定の値でなく、中身の高さ）。
+       これより低い画面・文字を大きくした画面は、ページが伸びる（脇が画面を覆いきらず、「振る」が最初の画面に入る） */
+    min-block-size: min-content;
+    gap: 0;
+  }
+  .dice-stage-area {
+    margin-inline-end: var(--space-5);
+  }
+  .dice-rail {
+    gap: min(var(--space-3), 2vh);
+    /* 中ほどの下限は 8rem。ただし画面の高さの 2 割までにとどめる（文字を大きくして rem が膨らんでも、脇の下の「振る」が画面の外へ押し出されない） */
+    grid-template-rows: auto auto minmax(min(8rem, 20vh), 1fr) auto;
+    padding-inline-start: var(--space-5);
+    border-inline-start: 1px solid var(--line);
+  }
+  /* 中ほどの行の下限は、パターンのタブもログのタブも**同じ**にする（#769 レビュー 4 回目 1）。タブごとに下限が違うと、字を大きくした低い画面で
+     タブを切り替えるたびに脇の高さが変わり、盤の区画と「振る」が動く。下限は「札 1 枚と頭の操作が丸ごと見える高さ」（#769 レビュー 2 回目 2）。
+     頭の操作（小さいボタン 2.25rem と上下の余白）＋間＋一覧の上下の余白＋札 1 枚（押せる大きさ）。字を 200% にしても札が潰れない。
+     ログの「1 行が丸ごと見え、書き出しが切れない」高さは、この行の下限では満たさず、中ほどの中で送って満たす（`input.css`・`result.css`）。
+     脇の縦の間と一覧の余白は、画面の高さに応じて詰める（字が大きく画面が低いとき、「振る」が最初の画面から出ないように）。
+     100% では、上の 8rem（画面の高さの 2 割まで）のほうが大きく、動かない */
+  .dice-rail[data-tab='patterns'],
+  .dice-rail[data-tab='log'] {
+    --dice-cards-need: calc(2.25rem + var(--space-1) * 3 + min(var(--space-2), 1vh) * 2 + var(--tap-target));
+    grid-template-rows: auto auto minmax(max(min(8rem, 20vh), var(--dice-cards-need)), 1fr) auto;
   }
 }
 .dice-error {
