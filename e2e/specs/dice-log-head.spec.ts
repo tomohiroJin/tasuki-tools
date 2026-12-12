@@ -114,6 +114,43 @@ test.describe('ダイスのログの見出し行は、見出しとボタンが�
           expect(item.left, `${String(width)}px・文字 ${String(scale)}%: 「${item.name}」が見出しの行の左端を越えない`).toBeGreaterThanOrEqual(head.left - 0.5);
           expect(item.right, `${String(width)}px・文字 ${String(scale)}%: 「${item.name}」が見出しの行の右端を越えない`).toBeLessThanOrEqual(head.right + 0.5);
         }
+        // 箱が収まっても、字だけがはみ出すことがある（箱は max-inline-size で収まり、nowrap の字が箱の外へ出る。#769 レビュー 9 回目 1）。字の範囲（Range の右端）と scrollWidth で測る
+        const texts = await page.evaluate(() => {
+          const head = document.querySelector('.dice-log-head');
+          return [...(head?.querySelectorAll('.dice-log-export > .ui-button') ?? [])].map((button) => {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const box = button.getBoundingClientRect();
+            const style = getComputedStyle(button);
+            // 字の範囲の右端が、ボタンの内側（右の padding・枠を除く）に収まる
+            const inner = box.right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth);
+            // （下の `inner` に字間のぶんを足して返す）
+            const rects = [...range.getClientRects()];
+            // 字の範囲の右端には、最後の字の後ろの字間（letter-spacing）が含まれる。その 1 字間だけは見逃す（はみ出しは 17〜32px で、これより十分大きい）
+            const tracking = Number.parseFloat(style.letterSpacing) || 0;
+            return {
+              name: (button.textContent ?? '').trim().slice(0, 12),
+              textRight: Math.max(...rects.map((r) => r.right)),
+              inner: inner + tracking,
+              overflow: button.scrollWidth - button.clientWidth,
+              // 語の途中で折れていない（#769 レビュー 9 回目 2）: 「Markdown」を 1 つの範囲に取り、1 行（箱 1 つ）に収まる
+              markdownLines: (() => {
+                const node = [...button.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').includes('Markdown'));
+                if (node === undefined) return 0;
+                const at = (node.textContent ?? '').indexOf('Markdown');
+                const word = document.createRange();
+                word.setStart(node, at);
+                word.setEnd(node, at + 'Markdown'.length);
+                return word.getClientRects().length;
+              })(),
+            };
+          });
+        });
+        for (const t of texts) {
+          expect(t.textRight, `${String(width)}px・文字 ${String(scale)}%: 「${t.name}」の字が箱の内側の右端を越えない`).toBeLessThanOrEqual(t.inner + 0.5);
+          expect(t.overflow, `${String(width)}px・文字 ${String(scale)}%: 「${t.name}」の字が横にはみ出さない（scrollWidth）`).toBeLessThanOrEqual(1);
+          if (t.name.includes('Markdown')) expect(t.markdownLines, `${String(width)}px・文字 ${String(scale)}%: 「Markdown」が語の途中で折れない`).toBe(1);
+        }
       }
     }
   });
