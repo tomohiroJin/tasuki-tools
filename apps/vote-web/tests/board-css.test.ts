@@ -238,9 +238,20 @@ describe('持ち出しのボタン（#763 の約束・8 回目の直し）', () 
     expect(code).toMatch(/\.vote-side \.vote-export-actions \.ui-button\s*\{[^}]*inline-size:\s*auto;/);
   });
 
-  it('Given 脇が板の下へ回る幅 / When 規則を読む / Then 持ち出しの帯は 2 行ぶんの高さを保つ（1 行に並んでも開票の後だけ脇が短くならない）', () => {
-    const body = /@container vote-room \(width < 56rem\)\s*\{\s*\.vote-side \.vote-export-actions\s*\{([^}]*)\}/.exec(code);
-    expect(body, '文字を大きくして脇が下へ回る幅の規則が無い').not.toBeNull();
-    expect(body![1]).toMatch(/min-block-size:\s*calc\(2 \* var\(--tap-target\) \+ var\(--space-2\)\);/);
+  // #765 は「2 つのボタン 1 行ぶん」の下限（`min-block-size`）で、開票の前後の高さを揃えていた。持ち帰りの帯（添え書きつきで約 187〜214px）が入ると足りないので、
+  // 同じ部品を見えない形で開票の前の脇の末尾に重ねて、同じ高さを取る（#766 の 9 回目。同じ意味：開票の前後で跳ねない）
+  it('Given 脇が板の下へ回る幅 / When 規則を読む / Then 開票の前の脇の末尾に重ねた見えない持ち出しの場所は、64rem 未満と、文字を大きくして脇が下へ回る幅だけ出る（見えず・触れない）', () => {
+    const hidden = foundBody(rulesOf(code, '.vote-export-space'), '.vote-export-space');
+    expect(hidden).toMatch(/display:\s*none;/);
+    expect(hidden).toMatch(/visibility:\s*hidden;/);
+    expect(hidden).toMatch(/pointer-events:\s*none;/);
+    expect(code).toMatch(/@media \(width < 64rem\)\s*\{\s*\.vote-export-space\s*\{\s*display:\s*grid;/);
+    expect(code).toMatch(/@container vote-room \(width < 56rem\)\s*\{\s*\.vote-export-space\s*\{\s*display:\s*grid;/);
+  });
+
+  it('Given 脇の末尾 / When 規則を読む / Then 末尾の中身と見えない場所は同じ格子の同じ場所に重なる（高いほうの高さになる）。固定の高さの下限（min-block-size）は持ち出しの帯に持たない', () => {
+    expect(foundBody(rulesOf(code, '.vote-side-tail'), '.vote-side-tail')).toMatch(/display:\s*grid;/);
+    expect(foundBody(rulesOf(code, '.vote-side-tail > *'), '.vote-side-tail > *')).toMatch(/grid-area:\s*1\s*\/\s*1;/);
+    expect(code).not.toMatch(/\.vote-side \.vote-export-actions\s*\{[^}]*min-block-size/);
   });
 });

@@ -1,0 +1,10 @@
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -940,7 +940,6 @@
+   display: grid;
+ }
+ .vote-side-tail > * {
+-  grid-area: 1 / 1;
+   min-inline-size: 0;
+ }
+ .vote-side-tail-main {
