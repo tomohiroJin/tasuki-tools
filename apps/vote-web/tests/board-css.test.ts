@@ -245,6 +245,7 @@ describe('持ち出しのボタン（#763 の約束・8 回目の直し）', () 
     expect(hidden).toMatch(/display:\s*none;/);
     expect(hidden).toMatch(/visibility:\s*hidden;/);
     expect(hidden).toMatch(/pointer-events:\s*none;/);
+    expect(hidden).toMatch(/opacity:\s*0;/);
     expect(code).toMatch(/@media \(width < 64rem\)\s*\{\s*\.vote-export-space\s*\{\s*display:\s*grid;/);
     expect(code).toMatch(/@container vote-room \(width < 56rem\)\s*\{\s*\.vote-export-space\s*\{\s*display:\s*grid;/);
   });

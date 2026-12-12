@@ -953,6 +953,8 @@
   gap: var(--space-4);
   align-content: start;
   visibility: hidden;
+  /* 持ち帰りの帯の中の字は自分で visibility を指定する（子が visible を返す）ので、透明にして確実に見えなくする */
+  opacity: 0;
   pointer-events: none;
 }
 .vote-export-space .vote-export-actions .ui-button {
