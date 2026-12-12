@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+index 52160e23..6ed648a6 100644
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -33,7 +33,7 @@ export const RUNG_GAP_MIN = 8;
+  * 普段のノート（舞台の高さ 372px・名前と行き先の札が最大の 4 割ずつ）でも、札の帯を取った縦線がこの値（約 54px）取れるので、縦の盤のままになる
+  * （横倒しの盤は舞台より高く、縦に送らないと全員が見えない）。段が非常に多いときの横線の間隔は下限を割る（上下のずらしで最小約 7px）
+  */
+-export const RAIL_V_CAP = 54;
++export const RAIL_V_CAP = 120;
+ /** 札の間の余白（px）。札の置き場（`.bd-head-item`・`.bd-foot-item`）が内側の余白 1.5px ずつで持ち、札そのものは置き場よりこれだけ小さい */
+ export const CARD_GAP = 3;
+ /** 押せる大きさ（px）。札そのもの（置き場から `CARD_GAP` を引いた大きさ）がこれ以上であること */

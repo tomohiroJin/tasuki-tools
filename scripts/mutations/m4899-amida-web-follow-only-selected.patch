@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/Board.tsx b/apps/amida-web/src/components/Board.tsx
+--- a/apps/amida-web/src/components/Board.tsx
++++ b/apps/amida-web/src/components/Board.tsx
+@@ -149,7 +149,7 @@
+
+   // 横倒しで舞台に収まらないとき、選んだ道の始まりと終わりが見えるよう送る
+   // なぞる間は、追う道（自分の道）の光と玉が見える所へ送る（結果の段で選んだ道と同じ決め）
+-  const follow = selected ?? focus;
++  const follow = selected;
+   const followEnd = follow === null ? -1 : traces[follow]!.end;
+   useEffect(() => {
+     const host = hostRef.current;

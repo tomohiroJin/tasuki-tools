@@ -17,6 +17,7 @@ import { expect, test } from '../fixtures/test';
 import { expectBlocksSeparated as scanOnce, settleAnimations, type BlockScanOptions } from '../support/block-gaps';
 import { openAgendaTool } from '../support/agenda';
 import { expectRecordsNotOverlapping } from '../support/records-overlap';
+import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
 import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../support/checkin';
 import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } from '../support/poker';
 import { addRouletteGuest, openRouletteTool } from '../support/roulette';
@@ -157,6 +158,23 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expect(display.getByRole('timer')).toBeVisible();
     await expectBlocksSeparated(display, 'timer（映す画面）', { minNodes: 6 });
     await display.close();
+  });
+
+  test('Given あみだのルーム（入れる・選ぶ・結果のあみだ・結果の誰がどれか） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上（#764）', async ({ page, openPeer }) => {
+    test.setTimeout(180_000);
+    const url = await openAmidaTool(page, 'block-amida');
+    const peer = await openPeer('block-amida-b');
+    await joinAmidaTool(peer.page, url, 'block-amida-b');
+    await fillDestinations(page, [{ name: LONG, count: 3 }, { name: 'レビュー', count: 1 }]);
+    await expectBlocksSeparated(page, 'あみだ（入れる）');
+    await startButton(page).click();
+    await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+    await expectBlocksSeparated(page, 'あみだ（選ぶ）');
+    await fillButton(page).click();
+    await showList(page, 20_000);
+    await expectBlocksSeparated(page, 'あみだ（結果・誰がどれか）');
+    await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+    await expectBlocksSeparated(page, 'あみだ（結果・あみだ）');
   });
 
   test('Given roulette のルーム（入る人が並ぶ・回した後） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page }) => {

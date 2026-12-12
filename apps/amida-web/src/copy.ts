@@ -32,17 +32,23 @@ export const WAITING_TEXT = 'あみだを読み込んでいます…';
 // ── 用意 ─────────────────────────────────────────────────────
 export const SETUP_HEADING = 'あみだを用意する';
 export const DESTINATIONS_HEADING = '行き先';
-export const DESTINATIONS_LEAD = '名前と回数を入れます。回数が 2 以上なら「朝会 1」「朝会 2」…のように分けます';
+export const NEXT_ROW_HINT = '最後の欄に入れて Enter で、次の欄ができます';
+/** 最後の空の欄の読み上げ名・目印の字 */
+export const ADD_ROW_LABEL = '行き先を足す';
+export const rowCountText = (lines: number): string => `${lines} 列`;
 export const destinationNameLabel = (n: number): string => `行き先 ${n} の名前`;
-export const destinationCountLabel = (n: number): string => `行き先 ${n} の回数`;
-export const ADD_DESTINATION = '行き先を足す';
-export const REMOVE_TEXT = '消す';
-export const MOVE_UP_TEXT = '上へ';
-export const MOVE_DOWN_TEXT = '下へ';
-export const removeDestinationLabel = (n: number): string => `行き先 ${n} を消す`;
-export const moveUpLabel = (n: number): string => `行き先 ${n} を上へ`;
-export const moveDownLabel = (n: number): string => `行き先 ${n} を下へ`;
-export const COUNT_UNIT = '回';
+export const countGroupLabel = (name: string): string => `「${name}」の回数`;
+export const countLessLabel = (name: string): string => `「${name}」の回数を 1 つ少なく`;
+export const countMoreLabel = (name: string): string => `「${name}」の回数を 1 つ多く`;
+export const COUNT_LESS_TEXT = '−';
+export const COUNT_MORE_TEXT = '＋';
+export const countValueText = (count: number): string => `× ${count}`;
+export const REMOVE_TEXT = '×';
+export const removeNamedLabel = (name: string): string => `「${name}」を消す`;
+export const TEMPLATE_TOGGLE = 'テンプレート';
+export const CLEAR_ALL = '行き先を全部消す';
+export const CLEARED_TEXT = '行き先を全部消しました。';
+export const UNDO_CLEAR = '元に戻す';
 
 /** 展開した列の数と 1 人あたりの数 */
 export const estimateText = (lines: number, quota: number): string => `くじは全部で ${lines} 列。1 人あたり ${quota} 列まで選べます`;
@@ -52,9 +58,10 @@ export const noDutyText = (count: number): string => `行き先が足りない $
 export const MEMBERS_HEADING = '割り振る人';
 export const MEMBERS_EMPTY = 'あみだを開いている人がいません';
 export const selfName = (name: string): string => `${name}（自分）`;
+export const membersSummaryText = (chosen: number, present: number): string => `${chosen} 人（あみだを開いている ${present} 人中）`;
 
-export const HIDDEN_LABEL = '行き先を伏せる';
-export const HIDDEN_HINT = '全部の列が選ばれるまで、どの列にどの行き先があるかは見えません';
+export const HIDDEN_LABEL = '行き先を開くまで伏せる';
+export const HIDDEN_HINT = '伏せると、開くまで行き先の名前はどの画面にも送りません';
 
 export const START_BUTTON = '始める';
 
@@ -95,28 +102,50 @@ export const TEMPLATE_STATUS = {
 
 // ── 選ぶ ─────────────────────────────────────────────────────
 export const PICKING_HEADING = 'くじを選ぶ';
-export const PICKING_LEAD = '空いている列を押して選びます。自分の列をもう一度押すと外せます。全部の列が選ばれると開きます';
 export const remainingText = (count: number): string => `あと ${count} 列選べます`;
 export const VIEW_ONLY_TEXT = 'この回の割り振りに入っていないので、見るだけです';
 export const startedByText = (seq: number, name: string): string => `${seq} 回目・${name} さんが始めました`;
 export const HIDDEN_DESTINATION = '？';
 export const FREE_LINE = 'あき';
 export const LINES_LABEL = 'くじの列';
-/** 列のボタンの読み上げ名（番目・持ち主・下の行き先） */
-export const lineButtonLabel = (index: number, owner: string, destination: string): string => `${index} 列目・${owner}・行き先 ${destination}`;
+/** 名前の札の読み上げ名（選ぶ段。番目・持ち主） */
+export const lineButtonLabel = (index: number, owner: string): string => `${index} 列目・${owner}`;
+/** 下の伏せた札の読み上げ名 */
+export const HIDDEN_FOOT_LABEL = '伏せた行き先';
+/** 伏せない回で、下の札は開くまで「？」のまま、行き先の名前の並びを脇に出す */
+export const poolText = (names: string): string => `この中のどれかに着きます: ${names}`;
 export const FILL_BUTTON = 'のこりをランダムに決める';
 export const RESET_BUTTON = 'やり直す';
 
+// ── 進み具合・枠 ───────────────────────────────────────────────
+export const STEPS_LABEL = '進み具合';
+export const STEP_LABELS = ['入れる', '選ぶ', '開く', '結果'] as const;
+
 // ── 開いた ───────────────────────────────────────────────────
 export const REVEALED_HEADING = '結果';
+export const TRACING_HEADING = 'あみだを開いています';
 export const TRACING_TEXT = 'たどっています…';
 export const ladderLabel = (seq: number): string => `${seq} 回目のあみだくじ`;
+export const VIEWS_LABEL = '結果の見せ方';
+export const VIEW_LADDER = 'あみだ';
+export const VIEW_LIST = '誰がどれか';
+export const NAMES_LIST_LABEL = '名前（押すと道をたどる）';
+export const DESTINATIONS_LIST_LABEL = '行き先';
+export const headTraceLabel = (name: string): string => `${name} の道をたどる`;
+export const footTraceLabel = (destination: string): string => `${destination} に着いた道をたどる`;
+export const TRACE_PROMPT = '名前か行き先を押すと、その道をたどります';
+export const traceReadoutText = (name: string, column: number, destination: string): string => `${name}（${column} 列目）→ ${destination}`;
+/** 手直しで、くじの結果と担当が変わった行き先の知らせ */
+export const drawnDifferenceText = (drawn: string, destination: string, now: string): string => `くじ: ${drawn} → ${destination}（手直しで ${now}）`;
 export const RESULT_TABLE_LABEL = 'あみだくじの結果';
 export const SWAP_COLUMN = '操作';
 export const SWAP_BUTTON = '入れ替える';
 export const swapButtonLabel = (destination: string): string => `「${destination}」のメンバーを入れ替える`;
-export const SWAP_HINT = '「入れ替える」を 2 つ押すと、その 2 行のメンバーを入れ替えます。行をドラッグしても入れ替えられます。Esc で選んだ行を外します';
-export const swapPickedText = (destination: string): string => `「${destination}」を選びました。入れ替える相手の行を選んでください`;
+/** 一覧を開いたときの知らせ（1 行。一覧の中には説明を置かず、札に高さを返す） */
+export const SWAP_HINT = '2 行の「入れ替える」を順に押します';
+/** 一覧の補足（ドラッグ・Esc）。見えない説明（`aria-describedby`）に回し、操作の読み上げで伝える */
+export const SWAP_HINT_MORE = '行をドラッグしても入れ替えられます。Esc で選んだ行を外します';
+export const swapPickedText = (destination: string): string => `「${destination}」を選びました。入れ替える相手の行を選んでください。Esc で外せます`;
 export const swapDoneText = (a: string, b: string): string => `「${a}」と「${b}」のメンバーを入れ替えました`;
 export const SWAP_CLEARED = '選んだ行を外しました';
 
@@ -127,4 +156,3 @@ export const COPY_FAILED = 'コピーできませんでした。下の欄から�
 export const COPY_MANUAL_FIELD = 'あみだくじの結果の Markdown';
 export const CSV_BUTTON = 'CSV で保存';
 export const CSV_DONE = '保存しました';
-export const EXPORT_WAIT = 'たどり終わると持ち出せます';

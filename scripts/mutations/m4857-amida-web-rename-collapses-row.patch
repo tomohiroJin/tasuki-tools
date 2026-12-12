@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index f549f6874..aabc9f97b 100644
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -97,7 +97,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
+     const edited = rows.map((row, i) => (i === index ? { ...row, ...patch } : row));
+     // 編集した行は、空になっても動かさない（名前を消して打ち直すとき、回数を失わない）。
+     // 後ろの空の行だけを 1 つに寄せ、最後が空の欄になるようにする
+-    setRows(withTrailingEmpty([...edited.slice(0, index + 1), ...withoutTrailingEmpty(edited.slice(index + 1))]));
++    setRows(withTrailingEmpty(withoutTrailingEmpty(edited)));
+     setCleared(null);
+   };
+   const removeRow = (index: number): void => change(rows.filter((_, i) => i !== index));

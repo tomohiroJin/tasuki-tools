@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/Board.tsx b/apps/amida-web/src/components/Board.tsx
+--- a/apps/amida-web/src/components/Board.tsx
++++ b/apps/amida-web/src/components/Board.tsx
+@@ -212,7 +212,7 @@
+               orderedForTracing(round.lines.length, focus).map((line) => {
+                 const mine = focus === line;
+                 const d = pathD(layout, rows, traces[line]!.points);
+-                const tone = mine ? ' bd-trace--mine' : focus !== null ? ' bd-trace--dim' : '';
++                const tone = mine ? ' bd-trace--mine' : '';
+                 return (
+                   <g key={`run-${line}`}>
+                     {mine && <path className={`bd-trace bd-trace--run bd-trace--halo${animate ? ' bd-trace--halo-moving' : ''}`} d={d} pathLength={1} />}

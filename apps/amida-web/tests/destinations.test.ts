@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_DESTINATION_LENGTH, MAX_LINES } from '@tasuki/amida-core';
-import { clampCount, expandDestinations, lineEstimate, moveRow, startBlockOf } from '../src/setup/destinations';
+import { clampCount, expandDestinations, lineEstimate, startBlockOf, withTrailingEmpty, withoutTrailingEmpty } from '../src/setup/destinations';
 
 /**
  * @requirements #735 設計 §4.2（行き先の行の展開・列の数・始められない理由）
@@ -68,14 +68,19 @@ describe('始められない理由', () => {
   });
 });
 
-describe('行を並べ替える', () => {
-  it('Given 3 行 / When 2 行目を上へ・下へ / Then 隣と入れ替わる', () => {
-    expect(moveRow(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
-    expect(moveRow(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b']);
+describe('最後の空の欄', () => {
+  const empty = { name: '', count: 1 };
+
+  it('Given 最後が埋まっている / When 空の欄を足す / Then 空の欄が 1 つ増える。最後が空ならそのまま（常に 1 つ）', () => {
+    expect(withTrailingEmpty([{ name: 'a', count: 2 }])).toEqual([{ name: 'a', count: 2 }, empty]);
+    expect(withTrailingEmpty([{ name: 'a', count: 2 }, empty])).toEqual([{ name: 'a', count: 2 }, empty]);
+    expect(withTrailingEmpty([])).toEqual([empty]);
+    expect(withTrailingEmpty([{ name: '   ', count: 1 }])).toEqual([{ name: '   ', count: 1 }]);
   });
 
-  it('Given 端の行 / When 外へ動かす / Then 並びは変わらない', () => {
-    expect(moveRow(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
-    expect(moveRow(['a', 'b'], 1, 1)).toEqual(['a', 'b']);
+  it('Given 後ろに空の欄が続く / When 外す / Then 末尾の空だけを外し、途中の空は残す（始める前の確かめが拾う）', () => {
+    expect(withoutTrailingEmpty([{ name: 'a', count: 1 }, empty, empty])).toEqual([{ name: 'a', count: 1 }]);
+    expect(withoutTrailingEmpty([empty, { name: 'b', count: 1 }, empty])).toEqual([empty, { name: 'b', count: 1 }]);
+    expect(withoutTrailingEmpty([empty])).toEqual([]);
   });
 });

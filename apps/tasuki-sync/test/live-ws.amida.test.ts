@@ -100,7 +100,12 @@ function expectHidden(raws: string[]): void {
     expect(raw).not.toContain(SECRET_B);
     expect(raw).not.toContain("\"result\"");
     expect(raw).not.toContain("\"destinations\"");
+    // 横線は選ぶ段から配るが、下の位置と行き先の対応（slots）・列と行き先の対応（permutation）は開くまで無い
+    expect(raw).not.toContain("\"slots\"");
+    expect(raw).not.toContain("\"permutation\"");
   }
+  // 始めた後の最後の 1 通には横線がある（回の無い最初の 1 通には無い）
+  expect(raws[raws.length - 1]).toContain("\"ladder\"");
 }
 
 const start = (memberIds: string[], hidden = true): AmidaCommand => ({

@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -332,7 +332,7 @@
+ 
+ /* ── 盤 ───────────────────────────────────────────────────── */
+ /* 舞台いっぱいに置く。フェルトに一段沈めた面（用意の段は面を持たない） */
+-.amida-frame:not([data-step='setup']) .amida-stage-main {
++.amida-frame:not([data-step='setup']) .amida-stage {
+   border-radius: var(--radius-lg);
+   background: var(--felt-900);
+   box-shadow:

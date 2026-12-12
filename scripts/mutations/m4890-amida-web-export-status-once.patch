@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/ResultExport.tsx b/apps/amida-web/src/components/ResultExport.tsx
+index c8f6dbba..d5389475 100644
+--- a/apps/amida-web/src/components/ResultExport.tsx
++++ b/apps/amida-web/src/components/ResultExport.tsx
+@@ -68,7 +68,7 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
+   const copyPress = useRef(0);
+   useEffect(() => {
+     if (statusText !== '') onStatus(statusText);
+-  }, [statusText, presses, onStatus]);
++  }, [statusText, onStatus]);
+ 
+   return (
+     <>

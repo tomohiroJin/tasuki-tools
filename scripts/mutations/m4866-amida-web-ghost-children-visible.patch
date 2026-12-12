@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -124,7 +124,7 @@
+ }
+ /* 持ち帰りのボタンは、見せる字の入れ物に `visibility: visible` を直に書く（親の hidden を打ち消す）。写しの中は全部隠す */
+ .amida-ghost * {
+-  visibility: hidden !important;
++  visibility: inherit;
+ }
+ .amida-ghost[data-t]::after,
+ .amida-ghost [data-t]::after {

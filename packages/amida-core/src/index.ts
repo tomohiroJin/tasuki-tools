@@ -27,7 +27,7 @@ export type {
   StartInput,
 } from "./amida.js";
 export { toView } from "./projection.js";
-export type { LineView, ResultView, RoundView } from "./projection.js";
+export type { LadderView, LineView, ResultView, RoundView } from "./projection.js";
 export { AMIDA_ERROR_CODES, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
 export type { AmidaCommand, AmidaErrorCode, AmidaFrame } from "./schemas.js";
 export { amidaErrorMessageFor } from "./error-messages.js";

@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
+--- a/apps/amida-web/src/components/RevealedPanel.tsx
++++ b/apps/amida-web/src/components/RevealedPanel.tsx
+@@ -123,7 +123,7 @@
+   );
+ 
+   // 一覧の説明は、一覧の中でなく下の知らせに 1 行で出す（札に高さを返す。ドラッグ・Esc の補足は表の見えない説明が持つ）
+-  const defaultReadout = !done ? TRACING_TEXT : view === 'list' ? SWAP_HINT : traceReadout();
++  const defaultReadout = !done ? TRACING_TEXT : view === 'list' ? '' : traceReadout();
+   // 説明の文（一覧の使い方・道を選ぶ促し）は本文の太さ・大きさ。結果の宣言（誰がどれか）だけが太く大きい
+   const hint = done && (view === 'list' || (message === '' && selected === null));
+ 

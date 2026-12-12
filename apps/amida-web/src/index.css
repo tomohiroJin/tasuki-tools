@@ -1,32 +1,29 @@
 /* ============================================================
-   Tasuki あみだくじ（#735）
+   Tasuki あみだくじ（#735・#764）
    共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはあみだ固有のものだけを置く。
    **生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
    縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
-   狭い幅（スマホ）で列が多いときは、列の並び・図・表を横に送る（`.amida-scroll`。設計 §8 の「30 列が狭い幅で読めるか」）。
+
+   盤は卓いっぱいの真鍮の盤（#764 案 A）。素材の役目は 3 つだけ:
+     深緑 = 卓と舞台 / 象牙 = 触れる札（名前も行き先も同じ形）/ 真鍮 = 線・道・選んだもの。
+   点線は「あき（空いている）」にだけ使う。選んだ札は真鍮の地と記号（● / ◆）、フォーカスは別の象牙の点線の輪。
+   **盤は横に送らない。** 列が取れる幅では縦の盤・取れなければ横倒し（`ladder/geometry.ts`）。
+   段（入れる・選ぶ・開く・結果）が変わっても、枠の高さは動かない（舞台の高さを画面の高さから決める）。
    ============================================================ */
 
 @import '@tasuki/ui';
 
 /* 共通の見出し（`RoomHeader`）と中身の間（dice・track と同じ理由で、部品層には置かない） */
 .ui-room-header {
-  margin-block-end: var(--space-5);
+  margin-block-end: var(--space-4);
 }
 
 /* ── 画面の骨組み ─────────────────────────────────────────── */
-/* 失敗の一言 → 段の画面を縦に積む。区画どうしの間 */
+/* 失敗の一言 → 枠を縦に積む。区画どうしの間 */
 .amida-room {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-}
-/* 段の画面は読みやすい幅で中央に置く（器は段が変わっても `--wide` のまま。`packages/ui/README.md`「器の選び方」） */
-.amida-setup,
-.amida-picking,
-.amida-revealed {
-  inline-size: 100%;
-  max-inline-size: 60rem;
-  justify-self: center;
 }
 .amida-error {
   display: flex;
@@ -39,62 +36,886 @@
   min-block-size: 1lh;
 }
 
-/* ── 用意 ─────────────────────────────────────────────────── */
-.amida-fieldset {
-  border: 0;
-  padding: 0;
-  min-inline-size: 0;
+/* 狭い幅（スマホ）では、操作の下の余白を詰める（共通の器は下に 4rem 取り、操作とフッターの間が大きく空く） */
+@media (width < 40rem) {
+  .amida-page {
+    padding-block-end: var(--space-5);
+  }
 }
-.amida-fieldset > legend {
+
+/* ── 進み具合（入れる → 選ぶ → 開く → 結果）────────────────── */
+/* 今の段は字の太さと番号の地でも示す（色だけに頼らない） */
+.amida-steps {
+  list-style: none;
+  margin: 0;
   padding: 0;
-  font-size: var(--font-size-lg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--ivory);
+}
+.amida-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.amida-step + .amida-step::before {
+  content: '';
+  inline-size: 1.25rem;
+  block-size: 1px;
+  background: var(--line-strong);
+  margin-inline-end: var(--space-1);
+}
+.amida-step-no {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  font-size: var(--font-size-xs);
+}
+.amida-step.is-done .amida-step-no {
+  border-color: var(--gold-edge);
+  color: var(--gold-bright);
+}
+.amida-step.is-now {
+  color: var(--ivory);
   font-weight: 700;
 }
-.amida-rows {
-  list-style: none;
-  padding: 0;
+/* 太字になっても幅が変わらない（段が変わるたびに進み具合の折り返しが変わって枠が跳ねない）。太字の幅の見えない写しを字の下に重ねる */
+.amida-step-label {
+  display: inline-grid;
 }
-/* 1 行 = 名前・回数・操作。狭い幅では操作を次の行へ落とす */
-.amida-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.amida-step-label::after {
+  content: attr(data-t);
+  font-weight: 700;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
-.amida-row-name {
-  flex: 1 1 12rem;
+.amida-step.is-now .amida-step-no {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+}
+
+/* ── 枠（段が変わっても高さは同じ）──────────────────────────── */
+/* 枠の高さは「進み具合 + 見出しの行 + 舞台」。知らせと帯は舞台の中の下の帯（`.amida-strip`）に置く。
+   文が長くなる・ボタンが折り返す・文字を拡大する、のどれでも枠は伸びず、盤の高さが吸う */
+.amida-frame {
+  --amida-chrome: 16rem;
+  /* 舞台の最小の高さ。字を拡大すると下の帯（知らせ・操作）が折り返しで 2 倍以上に伸びるので、拡大した分（1rem - 16px）の 12 倍を足す
+     （字の大きさ 100% では 26rem・200% では 26rem + 12 × 16px。盤が舞台の 4 割を割らない） */
+  --amida-stage-min: calc(26rem + 12 * (1rem - 16px));
+  --amida-readout-lh: 1.35;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+/* 見えない写し: 段で変わる字（見出し・道具）のうち、いちばん広いものの幅を、同じ場所に重ねて確保する（折り返しが段で変わらない）。
+   字は擬似要素（`data-t`）なので、読み上げにも検索にも出ない */
+.amida-stack {
+  display: grid;
   min-inline-size: 0;
 }
-.amida-row-count {
-  display: inline-flex;
+.amida-stack > * {
+  grid-area: 1 / 1;
+}
+.amida-ghost {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+/* 持ち帰りのボタンは、見せる字の入れ物に `visibility: visible` を直に書く（親の hidden を打ち消す）。写しの中は全部隠す */
+.amida-ghost * {
+  visibility: hidden !important;
+}
+.amida-ghost[data-t]::after,
+.amida-ghost [data-t]::after {
+  content: attr(data-t);
+}
+/* 見出しの行は、切り替え（高さ 50px）がある段もない段も同じ高さにする（段の間で枠が跳ねない） */
+.amida-frame-head {
+  min-block-size: calc(var(--tap-target) + 8px);
+  flex-wrap: nowrap;
+}
+.amida-head-title {
   align-items: center;
-  gap: var(--space-1);
 }
-.amida-row-count-field {
-  inline-size: 5rem;
+.amida-head-title > h2,
+.amida-head-title > .amida-ghost {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  line-height: var(--line-tight);
 }
-.amida-row-actions {
+.amida-head-tools {
+  align-items: center;
+  justify-items: end;
+}
+.amida-head-tools-real,
+.amida-head-tools-ghost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+/* 狭い幅では見出しと道具を 2 段に固定する（どの段でも 2 段。切り替えの有無で折り返しが変わって枠が跳ねないように） */
+@media (width < 40rem) {
+  .amida-frame {
+    --amida-chrome: 12rem;
+  }
+  .amida-frame-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+  .amida-head-tools {
+    min-block-size: calc(var(--tap-target) + 8px);
+    justify-items: stretch;
+  }
+  .amida-head-tools-real,
+  .amida-head-tools-ghost {
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+}
+/* 舞台: 高さは画面の高さから決める。盤（`.amida-stage-main`）と下の帯（`.amida-strip`）を縦に積み、帯が伸びたぶんは盤が吸う */
+.amida-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: clamp(var(--amida-stage-min), calc(100dvh - var(--amida-chrome)), 54rem);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.amida-stage-main {
+  position: relative;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+/* 用意の段だけ、狭い幅（ソフトキーボードと文字の拡大で窮屈になる）ではページを自然に伸ばす */
+@media (width < 40rem) {
+  .amida-frame[data-step='setup'] .amida-stage {
+    block-size: auto;
+    overflow: visible;
+  }
+  .amida-frame[data-step='setup'] .amida-stage-main {
+    overflow: visible;
+  }
+}
+/* 下の帯: 知らせ（上）と操作（下）。盤の面の下に、罫と一段暗い地で区切る（用意の段は面を持たないので罫だけ） */
+.amida-strip {
+  display: grid;
+  gap: var(--space-2);
+}
+/* 用意の段は面を持たないので、罫と余白で区切る。ほかの段は、帯が盤の面（`.amida-stage-main`）の外・下にある（枠は盤で閉じる） */
+.amida-frame[data-step='setup'] .amida-strip {
+  padding: var(--space-3);
+  border-block-start: 1px solid var(--line);
+}
+.amida-frame:not([data-step='setup']) .amida-stage {
+  row-gap: var(--space-3);
+}
+.amida-frame:not([data-step='setup']) .amida-strip {
+  padding-inline: var(--space-1);
+}
+/* 狭い幅では盤と知らせ・操作の間を詰める（盤の下から操作の下までを、スマホの 1 画面で近く） */
+@media (width < 40rem) {
+  .amida-frame:not([data-step='setup']) .amida-stage {
+    row-gap: var(--space-2);
+  }
+  .amida-strip {
+    gap: var(--space-1);
+  }
+}
+/* 知らせ。長い文は折り返して全部出す（切らない）。最低 2 行分の高さを確保して、短い文のとき盤の高さが動かないようにする
+   （狭い幅では 3 行分）。字の大きさは段で違うので、いちばん大きい字（結果の lg）の行の高さで測る */
+.amida-readout {
+  margin: 0;
+  min-block-size: calc(2 * var(--font-size-lg) * var(--amida-readout-lh));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-3);
+  font-size: var(--font-size-base);
+  line-height: var(--amida-readout-lh);
+  overflow-wrap: anywhere;
+}
+@media (width < 40rem) {
+  /* 狭い幅は 3 行分。字を拡大すると選ぶ段の知らせ（「…さんが始めました」「あと N 列選べます」）が 1 字ずつ多く折れるので、
+     拡大した分（1rem - 16px）の 4 倍を足す（字 200% の幅 320 で 5 行・選ぶ段 205px が収まり、結果の段と同じ高さになる） */
+  .amida-readout {
+    min-block-size: calc(3 * var(--font-size-lg) * var(--amida-readout-lh) + 4 * (1rem - 16px));
+  }
+}
+.amida-frame[data-step='result'] .amida-readout {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--gold-lift);
+}
+/* 説明の文（一覧の使い方・道を選ぶ促し）は本文の太さ・大きさ（明るさは保つ）。結果の宣言だけが太く大きい */
+.amida-frame[data-step='result'] .amida-readout[data-tone='hint'] {
+  font-size: var(--font-size-base);
+  font-weight: 400;
+}
+.amida-pool {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-sm);
+}
+.amida-block {
+  color: var(--ivory);
+}
+/* 帯の操作。段の間で盤の高さが動かないよう、押せる大きさの 1 段分（狭い幅は 2 段分）を常に確保し、1 段のときは真ん中に置く。
+   下端に留まる帯（sticky）にはしない（文字を拡大すると舞台を覆う）。流れの中に置く。用意の段の「始める」だけ `ui-actions--dock` */
+.amida-actions {
+  min-block-size: var(--tap-target);
+  align-content: center;
+}
+@media (width < 40rem) {
+  /* 狭い幅は、操作が 2 段に折り返す。2 つ・3 つの操作は同じ段に並べ（`flex: 1 1 auto`。字の幅で段を決めるので、幅 320 でも 3 つが 2 段に収まる）、「Markdown でコピー」が 138px の半分の幅に 1 行で入るよう、字を 1 段小さくし横の余白を詰める */
+  .amida-actions:not(.ui-actions--dock) {
+    flex-flow: row wrap;
+    align-items: stretch;
+    min-block-size: calc(var(--tap-target) * 2 + var(--space-3));
+  }
+  /* 「持ち帰りに入れる」（`data-takeaway-put`）だけは、どの道具とも同じ大きさ・同じ字（#763）。伸ばさず字を小さくしない。
+     選ぶ段のランダムのボタン・結果の段の Markdown・CSV は、従来どおり伸ばして字を詰める */
+  .amida-actions:not(.ui-actions--dock) > .ui-button:not([data-takeaway-put]) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-xs);
+  }
+}
+/* 無効のボタン（たどる間の持ち帰り・やり直すなど）: 部品の既定は `filter` で字ごと暗くして 4.5:1 を割るので、字の明るさは保ち（象牙の控えめ）、
+   塗り（沈めた地）と枠（細い罫）で無効を示す。押せないことは `disabled` と見た目の差（金から象牙へ）の両方で伝わる */
+.amida-frame .ui-button:disabled {
+  filter: none;
+  color: var(--ivory-dim);
+  border-color: var(--line);
+  background: var(--felt-sink);
+  box-shadow: none;
+  text-decoration: none;
+}
+/* コピーに失敗したときの選べる欄。枠の高さを動かさないよう、画面の下端に浮かせる */
+.amida-export-manual {
+  position: fixed;
+  inset-inline: var(--space-3);
+  inset-block-end: var(--space-3);
+  z-index: 3;
+  inline-size: auto;
+}
+
+/* 見せ方の切り替え（あみだ / 誰がどれか）。今の方は地と太さで示す */
+.amida-views {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  row-gap: var(--space-2);
+  max-inline-size: 100%;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: var(--felt-sink);
 }
-/* 要素層の label（縦積み）を横に戻し、左へ寄せる。押せる大きさ（--tap-target）を下回らない */
-.amida-check {
+.amida-view {
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--ivory);
+  font-family: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.amida-view[aria-selected='true'] {
+  background: var(--ivory);
+  color: var(--coal);
+  font-weight: 700;
+}
+@media (width < 40rem) {
+  .amida-view {
+    padding-inline: var(--space-3);
+  }
+}
+.tcu {
+  text-combine-upright: all;
+}
+
+/* ── 盤 ───────────────────────────────────────────────────── */
+/* 舞台いっぱいに置く。フェルトに一段沈めた面（用意の段は面を持たない） */
+.amida-frame:not([data-step='setup']) .amida-stage-main {
+  border-radius: var(--radius-lg);
+  background: var(--felt-900);
+  box-shadow:
+    inset 0 0 0 1px var(--gold-edge),
+    inset 0 2px 18px var(--felt-sink);
+}
+/* 面の明かり。グラデーションは祖先でなく擬似要素に置く（字の背景を測る検査が、字の祖先のグラデーションを決められないため） */
+.amida-frame:not([data-step='setup']) .amida-stage-main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 0%, var(--felt-700), transparent 70%);
+  pointer-events: none;
+}
+.amida-board-host {
+  position: absolute;
+  inset: var(--space-2) var(--space-1);
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* 溝は両側に取る（右だけに取ると、盤が左に寄って見える） */
+  scrollbar-gutter: stable both-edges;
+  overscroll-behavior: contain;
+}
+.bd {
+  position: relative;
+}
+.bd-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.bd-rail,
+.bd-rung {
+  stroke: var(--gold);
+  stroke-width: clamp(2px, calc(var(--col) * 0.05), 4px);
+  stroke-linecap: round;
+}
+.bd[data-state='tracing'] .bd-rails,
+.bd[data-picked='true'] .bd-rails {
+  opacity: 0.5;
+}
+.bd-trace {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+/* たどる線。`pathLength` を 1 にして、描いた割合を `stroke-dashoffset` で表す。描き終えた姿が既定（動きを減らす設定・演出の後） */
+.bd-trace--run {
+  stroke: var(--gold-bright);
+  stroke-width: 2px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+/* たどる局面の濃淡: 追う 1 本（自分の道・無ければ最後に選んだ道）を、いちばん明るく太く。ほかは細く抑える（色だけでなく太さでも差をつける） */
+.bd-trace--dim {
+  stroke: var(--gold);
+  stroke-width: 2px;
+  opacity: 0.55;
+}
+.bd-trace--mine {
+  stroke: var(--gold-lift);
+  stroke-width: clamp(5px, calc(var(--col) * 0.09), 8px);
+}
+/* 追う 1 本の暗い縁（選んだ道と同じ作り。下敷き）。動かし方は本体と同じ */
+.bd-trace--halo {
+  stroke: var(--felt-950);
+  stroke-width: clamp(10px, calc(var(--col) * 0.16), 14px);
+}
+/* 動かすときだけ、長さ `--amida-trace-ms`・負の遅れ `--amida-trace-delay`（途中で入った人は経過の位置から）で描く */
+.bd-trace--moving {
+  animation: amida-trace var(--amida-trace-ms) linear var(--amida-trace-delay) both;
+}
+.bd-trace--halo-moving {
+  animation: amida-trace var(--amida-trace-ms) linear var(--amida-trace-delay) both;
+}
+@keyframes amida-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.bd-bead {
+  fill: var(--gold-lift);
+  stroke: var(--felt-950);
+  stroke-width: 3;
+  offset-rotate: 0deg;
+  animation: amida-bead var(--amida-trace-ms) linear var(--amida-trace-delay) both;
+}
+@keyframes amida-bead {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-trace--moving,
+  .bd-trace--halo-moving {
+    animation: none;
+  }
+  .bd-bead {
+    display: none;
+  }
+}
+/* 選んだ道: 暗い縁（下敷き）＋明るい芯。光のにじみは使わない（真鍮細工の締まり） */
+.bd-trace--under {
+  stroke: var(--felt-950);
+  stroke-width: clamp(10px, calc(var(--col) * 0.16), 14px);
+}
+.bd-trace--picked {
+  stroke: var(--gold-lift);
+  stroke-width: clamp(5px, calc(var(--col) * 0.09), 8px);
+}
+.bd-mark {
+  fill: var(--gold-lift);
+  stroke: var(--felt-950);
+  stroke-width: 3;
+}
+
+/* 札の置き場 */
+.bd-heads,
+.bd-feet {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bd-head-item,
+.bd-foot-item {
+  position: absolute;
+  display: grid;
+  place-items: stretch;
+  padding: 1.5px;
+  box-sizing: border-box;
+}
+/* 札（名前も行き先も同じ象牙の形） */
+.bd-head,
+.bd-foot {
+  position: relative;
   display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--card-radius);
+  background: linear-gradient(160deg, var(--card-sheen), var(--card-shade));
+  color: var(--coal);
+  font-family: inherit;
+  font-style: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: var(--line-tight);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  cursor: pointer;
+}
+.bd-head:disabled {
+  cursor: default;
+}
+/* 縦の盤で列が太い（名前を横書きにする）とき、番号・名前・「自分」の札が 1 行に収まらなければ、札は折り返して次の行へ回す
+   （名前を 1 行に押し込んで「さ…」に切らない。札の高さは 2 行が入る） */
+.bd--v:not([data-narrow='true']) .bd-head {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+}
+.bd-head-name {
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+/* 行き先は 2 行まで折り返す（「朝会の進行 12」を切らない） */
+.bd-foot-name {
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-inline-size: 0;
+  text-align: center;
+  /* 語のまとまりで折る（「朝会の進／行 3」と語の途中で折れない）。収まらない長い語だけ字の途中で折る */
+  word-break: keep-all;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+/* 縦の盤で列が細いときは、名前と行き先を縦書きにする（紙のあみだと同じ。細い列でも名前が切れにくい） */
+.bd--v[data-narrow='true'] .bd-head,
+.bd--v[data-narrow='true'] .bd-foot {
+  flex-direction: column;
+}
+.bd--v[data-narrow='true'] .bd-head-name,
+.bd--v[data-narrow='true'] .bd-foot-name {
+  display: block;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  white-space: nowrap;
+  max-block-size: 100%;
+  text-overflow: ellipsis;
+}
+/* 横倒しで線の帯が足りないとき、行き先の札は印だけにして字は読み上げと知らせに任せる（字は見えない形で残す） */
+.bd[data-fold='true'] .bd-foot-name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* 横倒しで名前の札が狭い（字を拡大した狭い幅）ときは、番号と選んだ印を畳んで名前の字に幅を回す。
+   番号は読み上げ名・知らせが持つ。選んだ印は札の地と縁（と盤の ● ◆）が示す。「自分」の札は角の小さな札なので、狭くても残す */
+.bd[data-tight='true'] .bd-head-no {
+  display: none;
+}
+.bd[data-tight='true'] .bd-head.is-picked::before {
+  content: none;
+}
+.bd-foot:not(.is-picked) .bd-foot-mark {
+  color: var(--coal-soft);
+}
+.bd-head-no {
+  color: var(--coal-soft);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+/* 「自分」の札: 札の角（上の端）に置く小さな字の札。名前と同じ行には詰め込まない（折れない・消えない）。
+   強制カラーでは地が消えるが、字と縁が残る。細い縦書きの列は、札の流れの中（番号の下）に置く */
+.bd-head-tag {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding: 0 var(--space-1);
+  border-end-start-radius: var(--radius-sm);
+  background: var(--coal);
+  color: var(--gold-lift);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  /* 札の高さを字の大きさに揃え（1）、広い幅の低い札（高さ 53px）でも、1 行に収まった名前の字（札の中央）に触れない */
+  line-height: 1;
+  white-space: nowrap;
+}
+.bd--v[data-narrow='true'] .bd-head-tag {
+  position: static;
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+.bd--v[data-narrow='true'] .bd-head-no {
+  flex: none;
+}
+/* 名前が縮んで省略され、番号と「自分」の札は縮まない（札の高さに収まらない長い名前で「自分」が切れない） */
+.bd--v[data-narrow='true'] .bd-head-name {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}
+/* 「自分」の札は角に重ねて置く（流れの外）ので、自分の札の名前は他人の札と同じ高さに並ぶ（上を空けて下へ押さない） */
+/* あき: 点線の枠だけ（象牙の字） */
+.bd-head.is-free {
+  border: 2px dashed var(--ivory-faint);
+  background: transparent;
+  color: var(--ivory-dim);
+  font-weight: 500;
+  box-shadow: none;
+}
+.bd-head.is-free .bd-head-no {
+  color: var(--ivory-dim);
+}
+/* 横倒しの盤（幅 640〜1023 の文字 200% など、盤は横倒しのままだが `tight` でない）でも、自分の札は低く名前が札の中央に来るので、
+   角の「自分」の札の分だけ上を空ける（縦の盤の広い札は名前を他人の札と同じ高さに保つため空けない） */
+.bd--h .bd-head.is-own {
+  padding-block-start: calc(var(--font-size-xs) * 1.25);
+}
+/* 自分の列: 所有は小さな字の札（「自分」）で示す。太い真鍮の縁は選ぶ段（自分の列を押して持っている）だけ。
+   たどる・結果では、真鍮の太い縁と二重枠は「いま見ている道」（選んだ札）だけのもの（所有と注目を分ける） */
+.bd[data-state='picking'] .bd-head.is-own {
+  border: 3px solid var(--gold);
+}
+/* 狭い幅（横倒しで名前の札が狭い）では、所有を札の左の太い縁（形）でも示す。影でなく縁で描くので、強制カラーでも残る
+   （選んだ札の縁・二重枠とは別に、左だけ太い。5px は `ladder/geometry.ts` の `HEAD_CHROME` が数える） */
+.bd[data-tight='true'] .bd-head.is-own {
+  border-inline-start: 5px solid var(--coal);
+  /* 縁が太った分（4px）だけ左の内側の余白（button の既定 6px）を減らし、名前の幅を他人の札と同じにする */
+  padding-inline-start: 2px;
+  /* 札が低い狭い幅では、角の「自分」の札の分だけ上を空け、名前の字が札に重ならない（広い幅は札が高く、重ならないので空けない） */
+  padding-block-start: calc(var(--font-size-xs) * 1.25);
+}
+/* 選んだ札: 真鍮の地と ● / ◆（色だけでなく記号でも） */
+.bd-head.is-picked,
+.bd-foot.is-picked {
+  border: 3px solid var(--felt-950);
+  background: var(--gold-lift);
+  color: var(--on-gold);
+  box-shadow:
+    0 0 0 2px var(--gold-lift),
+    var(--shadow-lift-far);
+}
+.bd-head.is-picked .bd-head-no {
+  color: var(--on-gold);
+}
+.bd-head.is-picked::before {
+  content: '●';
+  content: '●' / '';
+  font-size: var(--font-size-xs);
+}
+/* ◆ / ◇ は札の角（上の端）に置き、本文の幅を取らない（畳んだ札と細い縦書きの列は、札の中央・流れの中） */
+.bd-foot-mark {
+  color: var(--on-gold);
+}
+.bd:not([data-fold='true']):not(.bd--v[data-narrow='true']) .bd-foot-mark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-1);
+  translate: 0 -50%;
+  font-size: var(--font-size-xs);
+  line-height: 1.25;
+}
+/* ◆ の分だけ左を空ける（字は右にずれるが、語は折れない。選んだ札だけ） */
+.bd:not([data-fold='true']):not(.bd--v[data-narrow='true']) .bd-foot.is-picked {
+  padding-inline-start: var(--space-4);
+}
+/* フォーカスは選んだ印と別の見た目（象牙の点線の輪を外側に） */
+.bd-head:focus-visible,
+.bd-foot:focus-visible {
+  outline: 3px dotted var(--ivory);
+  outline-offset: 3px;
+}
+/* 伏せた行き先: 札の裏（柄は控えめ） */
+.bd-foot.is-down {
+  isolation: isolate;
+  border: 1px solid var(--gold-edge);
+  background: var(--card-back);
+  color: var(--gold-lift);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  cursor: default;
+}
+/* 札の裏の明かり（字の下。グラデーションを擬似要素に置くのは、字の背景を測る検査が祖先のグラデーションを決められないため） */
+.bd-foot.is-down::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 50%, var(--gold-tint), transparent 60%);
+}
+.bd-foot.is-rest {
+  background: var(--card-shade);
+  color: var(--coal-soft);
+  font-weight: 500;
+}
+@media (forced-colors: active) {
+  /* ui-exempt: 強制カラー（forced-colors）では OS のシステムカラーを使う（選んだ札を色でなく OS の強調で示すため） */
+  .bd-head.is-picked,
+  .bd-foot.is-picked {
+    border-color: Highlight;
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* ── 用意 ─────────────────────────────────────────────────── */
+.su {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: var(--space-5);
+  block-size: 100%;
+}
+@media (width >= 40rem) {
+  .su {
+    overflow: auto;
+  }
+}
+@media (width >= 64rem) {
+  .su {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-auto-rows: 100%;
+    overflow: hidden;
+  }
+  .su-dest,
+  .su-side {
+    overflow: auto;
+  }
+}
+.su-dest,
+.su-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-block-size: 0;
+}
+.su-head > h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.su-count {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+  font-weight: 500;
+}
+.su-hint,
+.su-estimate {
+  margin: 0;
+}
+.su-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.su-row {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto var(--tap-target);
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--tap-target);
-  font-size: var(--font-size-base);
 }
-.amida-members {
+.su-row-no {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+  font-variant-numeric: tabular-nums;
+}
+/* 空の欄（いつも最後に 1 つ）: 押せる欄と分かる実線の真鍮の縁と「＋」 */
+.su-row.is-empty .su-name {
+  border-style: solid;
+  border-color: var(--gold-edge);
+}
+.su-row.is-empty .su-row-no {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+.su-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+}
+.su-step,
+.su-remove {
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--ivory);
+  font-family: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+}
+.su-step:disabled {
+  color: var(--ivory-faint);
+  cursor: default;
+}
+.su-step-value {
+  min-inline-size: 2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.su-members-box {
+  display: grid;
+  gap: var(--space-2);
+}
+.su-members-box > summary {
+  min-block-size: var(--tap-target);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  cursor: pointer;
+}
+.su-members-box > summary .su-count {
+  font-size: var(--font-size-sm);
+}
+.su-members {
   list-style: none;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-2);
 }
+/* 割り振る人の札: 押して入・切する。入は ● ・切は ○（色だけに頼らない） */
+.su-member {
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--ivory-dim);
+  font-family: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.su-member[aria-pressed='true'] {
+  border-color: var(--gold-edge);
+  background: var(--gold-tint);
+  color: var(--ivory);
+}
+.su-member[aria-pressed='true']::before {
+  content: '● ';
+  content: '● ' / '';
+  color: var(--gold-bright);
+}
+.su-member[aria-pressed='false']::before {
+  content: '○ ';
+  content: '○ ' / '';
+}
+.su-switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--tap-target);
+}
+/* 狭い幅: 名前を 1 段目いっぱい、回数と消すを 2 段目の右へ。文字を拡大して 2 段目に収まらないときは、回数と消すが次の段へ折り返す（横に溢れない） */
+@media (width < 40rem) {
+  .su-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--line);
+  }
+  .su-row.is-empty {
+    border: 0;
+  }
+  .su-row-no {
+    display: none;
+  }
+  .su-name {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+  }
+  .su-stepper {
+    margin-inline-start: auto;
+  }
+}
+/* テンプレート（用意の側の欄に開く） */
 .amida-template-save {
   display: flex;
   flex-wrap: wrap;
@@ -119,146 +940,104 @@
 .amida-template-name {
   overflow-wrap: anywhere;
 }
-
-/* ── 横に送る器（列の並び・図・表）────────────────────────── */
-.amida-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  max-inline-size: 100%;
-}
-
-/* ── 選ぶ ─────────────────────────────────────────────────── */
-.amida-lines {
-  list-style: none;
-  padding: 0;
-  display: flex;
+.amida-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
-  inline-size: max-content;
-  margin-inline: auto;
 }
-/* 1 列 = 上の名前・縦の棒・下の行き先。押せる大きさ（--tap-target）を下回らない */
-.amida-line {
+
+/* ── 結果の「誰がどれか」: 象牙の札を並べる（行き先が見出し・メンバーが大きな字）─────────── */
+.amida-result {
+  position: relative;
   display: grid;
-  grid-template-rows: auto 6rem auto;
-  justify-items: center;
-  gap: var(--space-1);
-  inline-size: 4.5rem;
-  min-height: var(--tap-target);
-  padding: var(--space-2) var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ivory);
-  font-family: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-.amida-line:disabled {
-  cursor: default;
-}
-.amida-line-owner,
-.amida-line-destination {
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.amida-line-bar {
-  inline-size: 3px;
+  align-content: start;
+  gap: var(--space-2);
   block-size: 100%;
-  background: var(--ivory-faint);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
-/* 選ばれた列（他の人）と自分の列。色だけでなく枠の太さと名前の字でも分かる */
-.amida-line--taken {
-  border-color: var(--line-strong);
-}
-.amida-line--own {
-  border: 2px solid var(--gold);
-  background: var(--gold-veil);
-}
-.amida-line--own > .amida-line-bar {
-  background: var(--gold);
-}
-
-/* ── 開いた（図）──────────────────────────────────────────── */
-.amida-ladder {
+.amida-table,
+.amida-table tbody {
   display: block;
-  margin-inline: auto;
 }
-.amida-ladder-rail,
-.amida-ladder-rung {
-  stroke: var(--ivory-faint);
-  stroke-width: 3;
+.amida-table thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.amida-ladder-name,
-.amida-ladder-destination {
-  fill: var(--ivory);
-  font-size: var(--font-size-xs);
+.amida-table tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
 }
-/* たどる線。`pathLength` を 1 にして、描いた割合を `stroke-dashoffset` で表す。描き終えた姿が既定（動きを減らす設定・演出の後） */
-.amida-ladder-trace {
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 3;
-  stroke-linejoin: round;
-  stroke-opacity: 0.85;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-/* 動かすときだけ、長さ `--amida-trace-ms`・負の遅れ `--amida-trace-delay`（途中で入った人は経過の位置から）で描く */
-.amida-ladder-trace--moving {
-  animation: amida-trace var(--amida-trace-ms) linear var(--amida-trace-delay) both;
-}
-@keyframes amida-trace {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* ── 開いた（結果の表・持ち出し）─────────────────────────── */
-.amida-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-base);
-}
-.amida-table th,
-.amida-table td {
-  padding: var(--space-2);
-  border-block-end: 1px solid var(--line);
-  text-align: start;
-  vertical-align: middle;
-}
-/*
- * 見出しと「入れ替える」は折り返さない。折り返すと、狭い幅（320px）で表の自動の幅決めが行き先とメンバーの列を
- * 1 字ずつの幅まで縮め、縦書きのように読めなくなる（#735 の実画面）。収まらない分は器（.amida-scroll）で横に送る
- */
-.amida-table thead th,
-.amida-table-swap {
-  white-space: nowrap;
+.amida-table-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--card-radius);
+  border: 1px solid var(--card-edge);
+  background: linear-gradient(160deg, var(--card-sheen), var(--card-shade));
+  color: var(--coal);
+  box-shadow: var(--shadow-card);
 }
 .amida-table-row[draggable='true'] {
   cursor: grab;
 }
-/* 手直しした行。印は字（「あり」）でも出す（色だけに頼らない） */
+.amida-table-destination {
+  flex: 1 1 100%;
+  order: 1;
+  min-inline-size: 0;
+  padding: 0;
+  text-align: start;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--coal-soft);
+  overflow-wrap: anywhere;
+}
+.amida-table-member {
+  flex: 1 1 6rem;
+  order: 2;
+  min-inline-size: 0;
+  padding: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.amida-table-adjusted {
+  order: 3;
+  padding: 0;
+}
+.amida-table-adjusted:empty {
+  display: none;
+}
+.amida-table-swap {
+  order: 4;
+  margin-inline-start: auto;
+  padding: 0;
+  text-align: end;
+  white-space: nowrap;
+}
+.amida-table-swap .ui-button {
+  color: var(--coal);
+  border-color: var(--coal-soft);
+}
+/* 手直しした札: 左の真鍮の帯と「あり」の札（点線は使わない。印は字でも出す） */
 .amida-table-row--adjusted {
-  background: var(--gold-veil);
+  box-shadow:
+    inset 6px 0 0 var(--gold-deep),
+    var(--shadow-card);
 }
 .amida-adjusted-mark {
   display: inline-block;
   padding: 0 var(--space-2);
-  border: 1px solid var(--gold);
   border-radius: var(--radius-full);
-  color: var(--gold-bright);
+  background: var(--coal);
+  color: var(--gold-lift);
   font-size: var(--font-size-sm);
   font-weight: 700;
-}
-.amida-export-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }

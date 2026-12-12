@@ -10,13 +10,13 @@
 #       git apply scripts/mutations/m4550-*.patch
 # 復元: git apply -R scripts/mutations/m4550-*.patch
 diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
-index be52565e..efc80848 100644
+index c04d8dad5..83dbeee54 100644
 --- a/packages/amida-core/src/amida.ts
 +++ b/packages/amida-core/src/amida.ts
-@@ -143,7 +143,7 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
+@@ -155,7 +155,7 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
  
    const drawnOwners: string[] = Array.from({ length: owners.length }, () => "");
-   permutation.value.forEach((slot, line) => {
+   permutation.forEach((slot, line) => {
 -    drawnOwners[slot] = owners[line]!;
 +    drawnOwners[line] = owners[slot]!;
    });

@@ -121,6 +121,7 @@ export function TakeawayPutButton({ port, slot, markdown, disabled = false }: Ta
       <button
         type="button"
         className="ui-button ui-button--secondary"
+        data-takeaway-put=""
         disabled={disabled}
         aria-disabled={status === 'sending' ? true : undefined}
         onClick={() => {

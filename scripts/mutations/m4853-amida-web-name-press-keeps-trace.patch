@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/Board.tsx b/apps/amida-web/src/components/Board.tsx
+index 0d80ee852..67eb34c51 100644
+--- a/apps/amida-web/src/components/Board.tsx
++++ b/apps/amida-web/src/components/Board.tsx
+@@ -239,7 +239,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
+                   disabled={!headEnabled[index]}
+                   tabIndex={headRoving.stop === index ? 0 : -1}
+                   onFocus={() => headRoving.onFocusItem(index)}
+-                  onClick={() => (revealed ? onSelect(picked ? null : index) : onPress(index))}
++                  onClick={() => (revealed ? onSelect(null) : onPress(index))}
+                 >
+                   <span className="bd-head-no" aria-hidden="true">
+                     {index + 1}

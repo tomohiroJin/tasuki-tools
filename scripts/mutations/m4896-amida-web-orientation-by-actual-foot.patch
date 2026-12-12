@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+index 52160e23..c119ff6e 100644
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -118,7 +118,7 @@ export function layoutBoard({ width, height, count, scale, headLength = 0, footL
+     // **向きは 1 回のくじの中で段によらず同じ**にする。行き先の字は結果の段まで分からない（選ぶ段は伏せた札）ので、細い列では
+     // 行き先の札が取りうる最大（`room`）で決める。実際の札は `room` 以下なので、どの段でも縦線は下限を割らない。名前の札は呼び手が
+     // 全員の名前から長さを渡す（持ち主が決まっていく間も変わらない）
+-    const decidingFoot = wide ? foot : room;
++    const decidingFoot = foot;
+     if (height - head - decidingFoot - 20 >= railMin) {
+       return {
+         orient,

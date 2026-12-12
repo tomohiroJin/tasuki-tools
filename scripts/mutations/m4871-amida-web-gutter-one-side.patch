@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -353,7 +353,7 @@
+   overflow-x: hidden;
+   overflow-y: auto;
+   /* 溝は両側に取る（右だけに取ると、盤が左に寄って見える） */
+-  scrollbar-gutter: stable both-edges;
++  scrollbar-gutter: stable;
+   overscroll-behavior: contain;
+ }
+ .bd {

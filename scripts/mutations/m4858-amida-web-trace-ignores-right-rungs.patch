@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+index b5ed99c29..0c28c0a74 100644
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -121,7 +121,7 @@ export function traceLine(rungs: readonly Rung[], rows: number, lineCount: numbe
+   let column = start;
+   const points: Spot[] = [[column, 0]];
+   for (let row = 0; row < rows; row++) {
+-    const right = rungs.find((r) => r.row === row && r.left === column && column + 1 < lineCount);
++    const right = undefined as Rung | undefined;
+     const left = rungs.find((r) => r.row === row && r.left === column - 1 && column - 1 >= 0);
+     const rung = right ?? left;
+     if (rung === undefined) continue;

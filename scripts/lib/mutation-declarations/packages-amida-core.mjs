@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -141,5 +141,21 @@ export const PKG_MUTATIONS = [
       RESERVED_4540_4699 +
       " " +
       "#735 の /code-review の指摘。4 本・3 人で早く選んだ 2 人が 2 本ずつ取り、0 本の人が出る（設計 A2 に反する）。",
+  },
+  {
+    id: 4850,
+    label: "開く時に、列 → 行き先を、横線をたどった下の位置を通さず τ をそのまま当てる",
+    patch: "m4850-amida-core-permutation-ignores-ladder.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/amida.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764。画面でたどった先と結果の担当が食い違う（道を見て着く先を当てられない／当てたのと違う）。",
+  },
+  {
+    id: 4851,
+    label: "投影で、選ぶ段の写しに横線を載せない（横線を空で配る）",
+    patch: "m4851-amida-core-picking-view-without-ladder.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/projection.test.ts"],
+    note: RESERVED_4850_4949 + " " + "#764。選ぶ時点で縦と横の線を全員に見せる、が崩れ、盤に縦線だけが出る。",
   },
 ];

@@ -1,7 +1,7 @@
 /**
  * 行き先の行（名前 × 回数）の純粋な規則（#735・設計 §4.2）。時計も端末も読まない。
  *
- * - 画面は「名前 × 回数」の行を並べ、送る前に**名前の並びへ展開する**（回数が 2 以上なら「朝会 1」〜「朝会 10」）。
+ * - 画面は「名前 × 回数」の行を並べ（最後に空の欄が常に 1 つある。`withTrailingEmpty`）、送る前に**名前の並びへ展開する**（回数が 2 以上なら「朝会 1」〜「朝会 10」）。
  *   展開はクライアントの便宜で、サーバーは名前の並びを受けて検める
  * - 列の数 L = max(行き先の数, 割り振る人の数)・1 人あたりの数は amida-core の `quotaOf`（正本は core）
  */
@@ -66,11 +66,18 @@ export function startBlockOf(rows: readonly DestinationRow[], memberCount: numbe
   return null;
 }
 
-/** `from` の行を 1 つ上（-1）か下（+1）へ動かす。端なら同じ並びを返す */
-export function moveRow<T>(rows: readonly T[], from: number, delta: -1 | 1): T[] {
-  const to = from + delta;
-  if (from < 0 || from >= rows.length || to < 0 || to >= rows.length) return [...rows];
+/** 名前が空の行か（空白だけも空） */
+export const isEmptyRow = (row: DestinationRow): boolean => row.name.trim().length === 0;
+
+/** 最後に空の欄が 1 つあるようにする（入れる欄が常に見える。#764）。最後が埋まっていれば空の行を 1 つ足す */
+export function withTrailingEmpty(rows: readonly DestinationRow[]): DestinationRow[] {
+  const last = rows.at(-1);
+  return last === undefined || !isEmptyRow(last) ? [...rows, EMPTY_ROW] : [...rows];
+}
+
+/** 最後の空の欄（と、そこに続く空の行）を外す。始める・テンプレートに保存するのはこの並び */
+export function withoutTrailingEmpty(rows: readonly DestinationRow[]): DestinationRow[] {
   const next = [...rows];
-  [next[from], next[to]] = [next[to]!, next[from]!];
+  while (next.length > 0 && isEmptyRow(next[next.length - 1]!)) next.pop();
   return next;
 }

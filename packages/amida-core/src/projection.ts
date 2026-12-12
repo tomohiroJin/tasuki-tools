@@ -2,7 +2,8 @@
  * 受け手へ配る写し（#735・設計 §6.2）。**伏せた行き先と、開く前の対応が wire へ出ないことの要**。
  *
  * - 伏せていて選ぶ段なら、`destinations` を**キーごと作らない**（空の配列や `null` で埋めない。`undefined` も代入しない）
- * - 選ぶ段では `result` のキーを作らない（横線も並べ替えも状態にまだ無い）
+ * - 選ぶ段では `result` のキーを作らない（下の位置 → 行き先の対応 `slots` も、列 → 行き先の `permutation` も状態にまだ無い）。
+ *   横線（`ladder`）は選ぶ段から配る（公開の情報。#764）
  * - 経過は送る時点の `elapsedMs`（整数に切り捨て、0〜`durationMs` に収める）。絶対時刻は配らない
  */
 import type { AmidaState, RevealResult, Round } from "./amida.js";
@@ -13,10 +14,15 @@ export interface LineView {
   owner: string | null;
 }
 
-export interface ResultView {
+export interface LadderView {
   rungs: Rung[];
   rows: number;
+}
+
+export interface ResultView {
   permutation: number[];
+  /** `slots[下の位置]` = 行き先の番号 */
+  slots: number[];
   owners: string[];
   drawnOwners: string[];
   durationMs: number;
@@ -32,6 +38,8 @@ export interface RoundView {
   members: { id: string; name: string }[];
   lines: LineView[];
   startedBy: { id: string; name: string };
+  /** 横線。選ぶ段から配る */
+  ladder: LadderView;
   /** 伏せていて選ぶ段のときはキーが無い */
   destinations?: (string | null)[];
   /** 開いた後だけある */
@@ -40,9 +48,8 @@ export interface RoundView {
 
 function resultOf(reveal: RevealResult, nowMs: number): ResultView {
   return {
-    rungs: reveal.rungs.map((r) => ({ row: r.row, left: r.left })),
-    rows: reveal.rows,
     permutation: [...reveal.permutation],
+    slots: [...reveal.slots],
     owners: [...reveal.owners],
     drawnOwners: [...reveal.drawnOwners],
     durationMs: reveal.durationMs,
@@ -66,6 +73,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
     members: round.members.map((m) => ({ id: m.id, name: m.name })),
     lines: round.claims.map((owner) => ({ owner })),
     startedBy: { id: round.startedBy.id, name: round.startedBy.name },
+    ladder: { rungs: round.ladder.rungs.map((r) => ({ row: r.row, left: r.left })), rows: round.ladder.rows },
   };
   const showDestinations = !round.hidden || round.phase === "revealed";
   const withDestinations = showDestinations ? { ...base, destinations: [...round.destinations] } : base;

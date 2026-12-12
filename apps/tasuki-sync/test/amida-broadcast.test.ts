@@ -63,6 +63,7 @@ const viewerEcho = (_s: AmidaState, viewerId: string, _nowMs: number): RoundView
   members: [],
   lines: [],
   startedBy: { id: viewerId, name: viewerId },
+  ladder: { rungs: [], rows: 0 },
 });
 
 function setup(project: (s: AmidaState, viewerId: string, nowMs: number) => RoundView | null = toView) {

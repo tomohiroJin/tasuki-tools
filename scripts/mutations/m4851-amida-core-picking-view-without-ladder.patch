@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+index 09cb1e6e2..9f6c114d1 100644
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -73,7 +73,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
+     members: round.members.map((m) => ({ id: m.id, name: m.name })),
+     lines: round.claims.map((owner) => ({ owner })),
+     startedBy: { id: round.startedBy.id, name: round.startedBy.name },
+-    ladder: { rungs: round.ladder.rungs.map((r) => ({ row: r.row, left: r.left })), rows: round.ladder.rows },
++    ladder: { rungs: [], rows: round.ladder.rows },
+   };
+   const showDestinations = !round.hidden || round.phase === "revealed";
+   const withDestinations = showDestinations ? { ...base, destinations: [...round.destinations] } : base;

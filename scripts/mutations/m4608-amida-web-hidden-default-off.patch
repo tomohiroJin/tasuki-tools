@@ -1,13 +1,13 @@
 diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index 4a53ae94..a4795b90 100644
+index c8ab26392..74222a8cd 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -62,7 +62,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
+@@ -72,7 +72,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
    const [rows, setRows] = useState<DestinationRow[]>(initialRows);
    /** 外した人の id（既定は全員なので、外した人だけを持つ） */
    const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set());
 -  const [hidden, setHidden] = useState(true);
 +  const [hidden, setHidden] = useState(false);
-   const blockId = useId();
- 
-   const members = present.filter((person) => !excluded.has(person.id));
+   const [templatesOpen, setTemplatesOpen] = useState(false);
+   /** 「全部消す」の前の行（元に戻す用）。何か入れたら下ろす */
+   const [cleared, setCleared] = useState<DestinationRow[] | null>(null);

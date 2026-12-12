@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -631,7 +631,7 @@
+ }
+ /* 自分の列: 所有は小さな字の札（「自分」）で示す。太い真鍮の縁は選ぶ段（自分の列を押して持っている）だけ。
+    たどる・結果では、真鍮の太い縁と二重枠は「いま見ている道」（選んだ札）だけのもの（所有と注目を分ける） */
+-.bd[data-state='picking'] .bd-head.is-own {
++.bd-head.is-own {
+   border: 3px solid var(--gold);
+ }
+ /* 狭い幅（横倒しで名前の札が狭い）では、所有を札の左の太い縁（形）でも示す。影でなく縁で描くので、強制カラーでも残る

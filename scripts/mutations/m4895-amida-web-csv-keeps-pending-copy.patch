@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/components/ResultExport.tsx b/apps/amida-web/src/components/ResultExport.tsx
+index c8f6dbba..ace93007 100644
+--- a/apps/amida-web/src/components/ResultExport.tsx
++++ b/apps/amida-web/src/components/ResultExport.tsx
+@@ -95,7 +95,6 @@ export function ResultExport({ rows, seq, ready, takeaway, onStatus }: ResultExp
+         className="ui-button ui-button--secondary"
+         disabled={disabled}
+         onClick={() => {
+-          copyPress.current += 1; // 保留中のコピーが、後から終わって知らせを奪わない（最後に押した方の結果）
+           setLast('csv');
+           setPresses((n) => n + 1);
+           downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), withBom(toCsv(rows)));

@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index c8ab26392..0b0f464cd 100644
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -111,7 +111,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
+   };
+ 
+   const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
+-    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
++    if (event.key !== 'Enter') return;
+     event.preventDefault();
+     document.getElementById(inputId(index + 1))?.focus();
+   };

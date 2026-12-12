@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -630,7 +630,7 @@
+ /* 横倒しの盤（幅 640〜1023 の文字 200% など、盤は横倒しのままだが `tight` でない）でも、自分の札は低く名前が札の中央に来るので、
+    角の「自分」の札の分だけ上を空ける（縦の盤の広い札は名前を他人の札と同じ高さに保つため空けない） */
+ .bd--h .bd-head.is-own {
+-  padding-block-start: calc(var(--font-size-xs) * 1.25);
++  padding-block-start: 0;
+ }
+ /* 自分の列: 所有は小さな字の札（「自分」）で示す。太い真鍮の縁は選ぶ段（自分の列を押して持っている）だけ。
+    たどる・結果では、真鍮の太い縁と二重枠は「いま見ている道」（選んだ札）だけのもの（所有と注目を分ける） */

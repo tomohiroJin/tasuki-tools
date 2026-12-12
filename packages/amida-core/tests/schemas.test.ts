@@ -87,7 +87,7 @@ describe("AmidaCommandSchema", () => {
 
 describe("AmidaFrameSchema", () => {
   const present = [alice, bob];
-  const picking = start(INITIAL_AMIDA_STATE, { destinations: ["a", "b"], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present })._unsafeUnwrap();
+  const picking = start(INITIAL_AMIDA_STATE, { destinations: ["a", "b"], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present, random: zero })._unsafeUnwrap();
 
   it("回が無い・選ぶ段・開いた後の写しを受ける", () => {
     const opened = fill(picking, { random: zero, nowMs: 0 })._unsafeUnwrap();

@@ -14,7 +14,7 @@ import { alice, bob, carol, zero } from "./support.js";
 const present = [alice, bob, carol];
 
 const started = (hidden: boolean): AmidaState =>
-  start(INITIAL_AMIDA_STATE, { destinations: ["朝会", "レビュー"], memberIds: [alice.id, bob.id, carol.id], hidden }, { by: alice, present })._unsafeUnwrap();
+  start(INITIAL_AMIDA_STATE, { destinations: ["朝会", "レビュー"], memberIds: [alice.id, bob.id, carol.id], hidden }, { by: alice, present, random: zero })._unsafeUnwrap();
 
 const opened = (hidden: boolean): AmidaState => fill(started(hidden), { random: zero, nowMs: 1000 })._unsafeUnwrap();
 
@@ -35,10 +35,20 @@ describe("toView", () => {
       members: [alice, bob, carol],
       lines: [{ owner: null }, { owner: null }, { owner: bob.id }],
       startedBy: alice,
+      ladder: { rungs: s.round!.ladder.rungs, rows: s.round!.ladder.rows },
     });
     expect("destinations" in v).toBe(false);
     expect("result" in v).toBe(false);
     expect(JSON.stringify(v)).not.toContain("朝会");
+  });
+
+  it("選ぶ段でも横線（ladder）を配るが、slots・permutation のキーはどこにも無い", () => {
+    for (const hidden of [true, false]) {
+      const text = JSON.stringify(toView(started(hidden), alice.id, 0));
+      expect(text).toContain('"ladder"');
+      expect(text).not.toContain("slots");
+      expect(text).not.toContain("permutation");
+    }
   });
 
   it("伏せない選ぶ段: 行き先は載せるが、result のキーは作らない", () => {
@@ -55,9 +65,8 @@ describe("toView", () => {
     expect(v.phase).toBe("revealed");
     expect(v.destinations).toEqual(["朝会", "レビュー", null]);
     expect(v.result).toEqual({
-      rungs: round.reveal.rungs,
-      rows: round.reveal.rows,
       permutation: round.reveal.permutation,
+      slots: round.reveal.slots,
       owners: round.reveal.owners,
       drawnOwners: round.reveal.drawnOwners,
       durationMs: revealDurationMs(3),

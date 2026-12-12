@@ -40,32 +40,35 @@ export function destinationName(page: Page, n: number): Locator {
   return page.getByLabel(`行き先 ${n} の名前`, { exact: true });
 }
 
-/** 行き先 n（1 始まり）の回数の欄。 */
-export function destinationCount(page: Page, n: number): Locator {
-  return page.getByLabel(`行き先 ${n} の回数`, { exact: true });
+/** 行き先の最後の空の欄（常に 1 つある。読み上げ名は「行き先を足す」）。 */
+export function emptyDestination(page: Page): Locator {
+  return page.getByLabel('行き先を足す', { exact: true });
 }
 
 /**
- * 行き先の行を入れる（いまの行を上から使い、足りなければ「行き先を足す」で足す）。
- * 入れる前の行の数が `rows` より多い場合は考えない（呼び出し側は 1 行の初期状態から使う）。
+ * 行き先の行を入れる（最後の空の欄に入れると、次の空の欄ができる。回数は「＋」で増やす）。
+ * 入れる前の行は空の欄だけの初期状態から使う。
  */
 export async function fillDestinations(page: Page, rows: readonly { readonly name: string; readonly count: number }[]): Promise<void> {
-  for (const [i, row] of rows.entries()) {
-    const n = i + 1;
-    if ((await destinationName(page, n).count()) === 0) await page.getByRole('button', { name: '行き先を足す', exact: true }).click();
-    await destinationName(page, n).fill(row.name);
-    await destinationCount(page, n).fill(String(row.count));
+  for (const row of rows) {
+    await emptyDestination(page).fill(row.name);
+    for (let k = 1; k < row.count; k++) await page.getByRole('button', { name: `「${row.name}」の回数を 1 つ多く`, exact: true }).click();
   }
 }
 
-/** 割り振る人のチェック（読み上げ名は名前。自分は「名前（自分）」）。 */
-export function memberCheckbox(page: Page, name: string): Locator {
-  return setupPanel(page).getByRole('checkbox', { name, exact: true });
+/** 割り振る人の札（読み上げ名は名前。自分は「名前（自分）」。押して入・切し、状態は aria-pressed）。 */
+export function memberToggle(page: Page, name: string): Locator {
+  return setupPanel(page).getByRole('button', { name, exact: true });
 }
 
-/** 「行き先を伏せる」のチェック。 */
-export function hiddenCheckbox(page: Page): Locator {
-  return page.getByRole('checkbox', { name: '行き先を伏せる', exact: true });
+/** 「行き先を開くまで伏せる」のスイッチ。 */
+export function hiddenSwitch(page: Page): Locator {
+  return page.getByRole('switch', { name: '行き先を開くまで伏せる', exact: true });
+}
+
+/** 「テンプレート」の札（押すと保存の欄が開く）。 */
+export function templateToggle(page: Page): Locator {
+  return page.getByRole('button', { name: 'テンプレート', exact: true });
 }
 
 /** 「始める」のボタン。 */
@@ -80,14 +83,19 @@ export function linesList(page: Page): Locator {
   return page.getByRole('list', { name: 'くじの列', exact: true });
 }
 
-/** n 列目（1 始まり）のボタン。読み上げ名は「n 列目・持ち主・行き先 X」。 */
+/** n 列目（1 始まり）の名前の札。読み上げ名は「n 列目・持ち主」。 */
 export function lineButton(page: Page, n: number): Locator {
   return linesList(page).getByRole('button', { name: new RegExp(`^${n} 列目・`) });
 }
 
-/** n 列目の読み上げ名の期待（持ち主と行き先の字から組む）。 */
-export function lineName(n: number, owner: string, destination: string): string {
-  return `${n} 列目・${owner}・行き先 ${destination}`;
+/** n 列目の読み上げ名の期待（持ち主の字から組む）。下の行き先は開くまで伏せた札で、名前の札には含めない。 */
+export function lineName(n: number, owner: string): string {
+  return `${n} 列目・${owner}`;
+}
+
+/** 下の伏せた札（開くまで「？」）。 */
+export function hiddenFeet(page: Page): Locator {
+  return page.getByRole('img', { name: '伏せた行き先', exact: true });
 }
 
 /** 「のこりをランダムに決める」のボタン。 */
@@ -102,6 +110,16 @@ export function resultTable(page: Page): Locator {
   return page.getByRole('table', { name: 'あみだくじの結果', exact: true });
 }
 
+/** 結果の名前の札（押すとその人の道をたどる。読み上げ名は「名前 の道をたどる」）。 */
+export function traceByName(page: Page, name: string): Locator {
+  return page.getByRole('button', { name: `${name} の道をたどる`, exact: true });
+}
+
+/** 結果の知らせ（選んだ人 → 行き先の字）。 */
+export function readout(page: Page): Locator {
+  return page.locator('.amida-readout');
+}
+
 /** たどっている間の知らせ。 */
 export function tracingNotice(page: Page): Locator {
   return page.getByRole('status').filter({ hasText: /^たどっています…$/ });
@@ -114,8 +132,16 @@ export interface ResultRowText {
   readonly adjusted: string;
 }
 
-/** 結果の表の本体の行を、上から読む。 */
+/** 結果の「誰がどれか」へ切り替える（結果の既定は「あみだ」。切り替えは演出の後に出る）。 */
+export async function showList(page: Page, timeout?: number): Promise<void> {
+  const tab = page.getByRole('tab', { name: '誰がどれか', exact: true });
+  await expect(tab).toBeVisible(timeout === undefined ? undefined : { timeout });
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+}
+
+/** 結果の表の本体の行を、上から読む（「誰がどれか」へ切り替えてから）。 */
 export async function readResult(page: Page): Promise<ResultRowText[]> {
+  await showList(page);
   const rows = resultTable(page).locator('tbody tr');
   const out: ResultRowText[] = [];
   for (let i = 0; i < (await rows.count()); i++) {

@@ -8,7 +8,7 @@
  *
  * - 参加者 ID・表示名は**名簿から接続 ID で引く**（wire から受けない）。始めた人・割り振る人の名前は始めた時点の表示名の写し
  * - 割り振る人に選べるのは「そのルームで、あみだの接続を 1 本以上持つ参加者」（`amida-broadcast.ts` の `presentOf`。配る一覧と同じもの）
- * - **乱数の権威はサーバー**。並べ替え・横線・ランダムに当てはめるの乱数はここで `deps.random` から引く
+ * - **乱数の権威はサーバー**。横線（始める時）・下の位置と行き先の対応（全部の縦線が埋まった時）・ランダムに当てはめるの乱数はここで `deps.random` から引く
  * - 開く・入れ替える時刻と、配るときの経過は**同じ単調時計**から取る（`amida-broadcast.ts` も同じ時計を受ける）。
  *   ここで読む時刻は**整数の ms に切り捨てる**（開いた時刻を整数で持つ。配る経過も投影が整数へ切り捨てる）
  * - 連打の歯止めは**始めるコマンドだけ**に掛けるルームと参加者ごとのトークンバケツ（設計 §4.8。容量
@@ -92,7 +92,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     const draw: DrawContext = { random: { randomInt: (n) => random.randomInt(n) }, nowMs };
     switch (cmd.command) {
       case "amida.start":
-        return start(base, { destinations: cmd.destinations, memberIds: cmd.memberIds, hidden: cmd.hidden }, { by: me, present });
+        return start(base, { destinations: cmd.destinations, memberIds: cmd.memberIds, hidden: cmd.hidden }, { by: me, present, random: draw.random });
       case "amida.claim":
         return claim(base, cmd.line, me.id, draw);
       case "amida.unclaim":

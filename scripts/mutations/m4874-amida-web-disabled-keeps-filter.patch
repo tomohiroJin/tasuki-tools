@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -277,7 +277,7 @@
+ /* 無効のボタン（たどる間の持ち帰り・やり直すなど）: 部品の既定は `filter` で字ごと暗くして 4.5:1 を割るので、字の明るさは保ち（象牙の控えめ）、
+    塗り（沈めた地）と枠（細い罫）で無効を示す。押せないことは `disabled` と見た目の差（金から象牙へ）の両方で伝わる */
+ .amida-frame .ui-button:disabled {
+-  filter: none;
++  filter: grayscale(0.6) brightness(0.75);
+   color: var(--ivory-dim);
+   border-color: var(--line);
+   background: var(--felt-sink);

@@ -1,0 +1,11 @@
+diff --git a/apps/amida-web/src/components/ResultTable.tsx b/apps/amida-web/src/components/ResultTable.tsx
+--- a/apps/amida-web/src/components/ResultTable.tsx
++++ b/apps/amida-web/src/components/ResultTable.tsx
+@@ -143,7 +143,6 @@
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={swapButtonLabel(destinationOf(row))}
+                   aria-pressed={selected === slot}
+-                  aria-describedby={hintId}
+                   disabled={!canOperate}
+                   onClick={() => pressSwap(slot)}
+                 >

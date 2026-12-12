@@ -11,6 +11,12 @@ import {
   type Rung,
 } from "../src/index.js";
 
+// 性質テスト 1 本あたりの時間の上限。vitest の既定（5 秒）では CI の `ci` ジョブで
+// `Test timed out in 5000ms` になった（2026-12-11・12 の CI のログで、このファイル全体が main 5.5 秒・#764 の PR 10.8 秒・#765 の PR 13.0 秒）。
+// 手元ではファイル全体で 0.6〜1.2 秒。CI はカバレッジを取りながら全パッケージを並べて流すので、その分だけ遅くなると見ている。
+// 試行の数（300）と生成器は検出力のため変えない（agenda-core・track-core の性質テストと同じ扱い）。
+const PROPERTY_TIMEOUT_MS = 60_000;
+
 /** 決まった列を順に返す乱数源（`[0, n)` に丸める） */
 const cycle = (values: readonly number[]): RandomSource => {
   let i = 0;
@@ -66,7 +72,7 @@ describe("drawPermutation", () => {
         expect(isPermutation(drawPermutation(n, seeded(seed))._unsafeUnwrap(), n)).toBe(true);
       }),
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it("3 本の 6 通りがどれも出る（一様に近い）", () => {
     const counts = new Map<string, number>();
@@ -161,7 +167,7 @@ describe("buildRungs", () => {
       }),
       { numRuns: 300 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it("性質: 同じ段の 2 本の横線は縦線を共有しない", () => {
     fc.assert(
@@ -178,7 +184,7 @@ describe("buildRungs", () => {
       }),
       { numRuns: 300 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it("性質: 全部の隙間に横線が 1 本以上あり、横線は範囲内", () => {
     fc.assert(
@@ -194,7 +200,7 @@ describe("buildRungs", () => {
       }),
       { numRuns: 300 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 });
 
 describe("revealDurationMs", () => {

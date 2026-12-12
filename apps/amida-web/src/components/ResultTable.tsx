@@ -8,7 +8,7 @@
  *   - タッチ・キーボード: 各行の「入れ替える」ボタン（1 つ目で選び、2 つ目で入れ替える。**Esc か同じボタンで選択を外す**）
  * - 入れ替えたこと・選んだこと・外したことは `aria-live`（`role="status"`）で読み上げる
  */
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { ADJUSTED_TEXT, type ResultRow } from '@tasuki/amida-core';
 import {
   NO_DUTY_LABEL,
@@ -16,7 +16,7 @@ import {
   SWAP_BUTTON,
   SWAP_CLEARED,
   SWAP_COLUMN,
-  SWAP_HINT,
+  SWAP_HINT_MORE,
   TABLE_COLUMNS,
   swapButtonLabel,
   swapDoneText,
@@ -27,27 +27,29 @@ export interface ResultTableProps {
   readonly rows: readonly ResultRow[];
   readonly canOperate: boolean;
   onSwap(a: number, b: number): void;
+  /** 選んだこと・入れ替えたこと・外したことの知らせ（枠の知らせへ出す） */
+  onAnnounce(text: string): void;
 }
 
 const DRAG_TYPE = 'text/plain';
 
 const destinationOf = (row: ResultRow): string => row.destination ?? NO_DUTY_LABEL;
 
-export function ResultTable({ rows, canOperate, onSwap }: ResultTableProps) {
+export function ResultTable({ rows, canOperate, onSwap, onAnnounce }: ResultTableProps) {
   const [selected, setSelected] = useState<number | null>(null);
-  const [announcement, setAnnouncement] = useState('');
+  const hintId = useId();
   /** ドラッグ中の行（`dataTransfer` を読めない場面でも使えるよう、手元にも持つ） */
   const dragFrom = useRef<number | null>(null);
 
   const swapRows = (a: number, b: number): void => {
     if (a === b || !canOperate) return;
     onSwap(a, b);
-    setAnnouncement(swapDoneText(destinationOf(rows[a]!), destinationOf(rows[b]!)));
+    onAnnounce(swapDoneText(destinationOf(rows[a]!), destinationOf(rows[b]!)));
   };
 
   const clearSelection = (): void => {
     setSelected(null);
-    setAnnouncement(SWAP_CLEARED);
+    onAnnounce(SWAP_CLEARED);
   };
 
   // Esc で選択を外す（フォーカスが表の外にあっても効く。選んでいる間だけ聞く）
@@ -56,16 +58,16 @@ export function ResultTable({ rows, canOperate, onSwap }: ResultTableProps) {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       setSelected(null);
-      setAnnouncement(SWAP_CLEARED);
+      onAnnounce(SWAP_CLEARED);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [selected]);
+  }, [selected, onAnnounce]);
 
   const pressSwap = (slot: number): void => {
     if (selected === null) {
       setSelected(slot);
-      setAnnouncement(swapPickedText(destinationOf(rows[slot]!)));
+      onAnnounce(swapPickedText(destinationOf(rows[slot]!)));
       return;
     }
     if (selected === slot) {
@@ -96,59 +98,62 @@ export function ResultTable({ rows, canOperate, onSwap }: ResultTableProps) {
   };
 
   return (
-    <div className="ui-stack ui-stack--tight amida-result">
-      <p className="ui-note">{SWAP_HINT}</p>
-      <div className="amida-scroll">
-        <table className="amida-table" aria-label={RESULT_TABLE_LABEL}>
-          <thead>
-            <tr>
-              {TABLE_COLUMNS.map((column) => (
-                <th key={column} scope="col">
-                  {column}
-                </th>
-              ))}
-              <th scope="col">
-                <span className="ui-visually-hidden">{SWAP_COLUMN}</span>
+    <div className="amida-result">
+      <span id={hintId} className="ui-visually-hidden">
+        {SWAP_HINT_MORE}
+      </span>
+      <table className="amida-table" aria-label={RESULT_TABLE_LABEL} aria-describedby={hintId} role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            {TABLE_COLUMNS.map((column) => (
+              <th key={column} scope="col" role="columnheader">
+                {column}
               </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, slot) => (
-              <tr
-                key={slot}
-                className={row.adjusted ? 'amida-table-row amida-table-row--adjusted' : 'amida-table-row'}
-                data-adjusted={row.adjusted ? 'true' : undefined}
-                draggable={canOperate}
-                onDragStart={onDragStart(slot)}
-                onDragOver={onDragOver}
-                onDrop={onDrop(slot)}
-                onDragEnd={() => {
-                  dragFrom.current = null;
-                }}
-              >
-                <th scope="row">{destinationOf(row)}</th>
-                <td>{row.owner?.name ?? ''}</td>
-                <td>{row.adjusted && <span className="amida-adjusted-mark">{ADJUSTED_TEXT}</span>}</td>
-                <td className="amida-table-swap">
-                  <button
-                    type="button"
-                    className="ui-button ui-button--secondary ui-button--sm"
-                    aria-label={swapButtonLabel(destinationOf(row))}
-                    aria-pressed={selected === slot}
-                    disabled={!canOperate}
-                    onClick={() => pressSwap(slot)}
-                  >
-                    {SWAP_BUTTON}
-                  </button>
-                </td>
-              </tr>
             ))}
-          </tbody>
-        </table>
-      </div>
-      <p role="status" className="ui-note amida-notice">
-        {announcement}
-      </p>
+            <th scope="col" role="columnheader" aria-label={SWAP_COLUMN} />
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {rows.map((row, slot) => (
+            <tr
+              key={slot}
+              role="row"
+              className={row.adjusted ? 'amida-table-row amida-table-row--adjusted' : 'amida-table-row'}
+              data-adjusted={row.adjusted ? 'true' : undefined}
+              draggable={canOperate}
+              onDragStart={onDragStart(slot)}
+              onDragOver={onDragOver}
+              onDrop={onDrop(slot)}
+              onDragEnd={() => {
+                dragFrom.current = null;
+              }}
+            >
+              <th scope="row" role="rowheader" className="amida-table-destination">
+                {destinationOf(row)}
+              </th>
+              <td role="cell" className="amida-table-member">
+                {row.owner?.name ?? ''}
+              </td>
+              <td role="cell" className="amida-table-adjusted">
+                {row.adjusted && <span className="amida-adjusted-mark">{ADJUSTED_TEXT}</span>}
+              </td>
+              <td role="cell" className="amida-table-swap">
+                <button
+                  type="button"
+                  className="ui-button ui-button--secondary ui-button--sm"
+                  aria-label={swapButtonLabel(destinationOf(row))}
+                  aria-pressed={selected === slot}
+                  aria-describedby={hintId}
+                  disabled={!canOperate}
+                  onClick={() => pressSwap(slot)}
+                >
+                  {SWAP_BUTTON}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

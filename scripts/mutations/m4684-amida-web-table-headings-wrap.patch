@@ -1,10 +1,13 @@
 diff --git a/apps/amida-web/src/index.css b/apps/amida-web/src/index.css
+index 635e88d56..cfd6a3b8b 100644
 --- a/apps/amida-web/src/index.css
 +++ b/apps/amida-web/src/index.css
-@@ -237,5 +237,5 @@
- .amida-table thead th,
- .amida-table-swap {
+@@ -887,7 +887,7 @@
+   margin-inline-start: auto;
+   padding: 0;
+   text-align: end;
 -  white-space: nowrap;
 +  white-space: normal;
  }
- .amida-table-row[draggable='true'] {
+ .amida-table-swap .ui-button {
+   color: var(--coal);

@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -118,7 +118,7 @@
+   let head = Math.min(width * 0.42, clamp(width * 0.27, 96 * scale, 200 * scale));
+   let foot = Math.min(width * 0.42, clamp(width * 0.3, 104 * scale, 240 * scale));
+   // 線の帯が足りないときは、行き先の札を畳んで名前に回す（行き先の字は読み上げと知らせが持つ）
+-  const footFolded = width - head - foot - 24 < RAIL_MIN;
++  const footFolded = false;
+   // 名前の札には、先頭の 2 字が見える幅（`headNeed`）を必ず取る（字を拡大した狭い幅でも名前が消えない）。番号・「自分」の札・選んだ印まで
+   // 載せる幅（`headFull`）は、線の帯が `RAIL_MIN` を割らない範囲で取る。足りなければ線の帯を詰めて `headNeed` を守り、番号などを畳む（`tight`）
+   const headNeed = Math.ceil(NAME_GLYPHS * GLYPH * scale + HEAD_CHROME);

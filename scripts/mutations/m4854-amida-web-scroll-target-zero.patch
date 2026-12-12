@@ -1,0 +1,12 @@
+diff --git a/apps/amida-web/src/ladder/geometry.ts b/apps/amida-web/src/ladder/geometry.ts
+index 98fcb5093..7f841f495 100644
+--- a/apps/amida-web/src/ladder/geometry.ts
++++ b/apps/amida-web/src/ladder/geometry.ts
+@@ -194,6 +194,7 @@ export function scrollTarget(layout: BoardLayout, viewport: number, startColumn:
+   const low = Math.min(a, b);
+   const high = Math.max(a, b);
+   const margin = layout.colSize;
++  if (viewport > 0) return 0;
+   const max = layout.height - viewport;
+   if (high - low + 2 * margin <= viewport) return clamp((low + high) / 2 - viewport / 2, 0, max);
+   const endAtBottom = b + margin - viewport;
