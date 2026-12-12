@@ -466,6 +466,31 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
     });
   }
 
+  for (const nameCase of [
+    // 個数は、直す前（半角の幅で数えていたとき）に名前が欠けた個数（𠮷 は 4・5・7・9、🍣 は 3〜9）と、欠けなかった個数（𠮷 の 3・6・13）の両方。数え方の誤りは、個数ごとに見積もりが行の境目をまたぐかどうかで出る
+    ...[3, 4, 5, 6, 7, 9, 13].map((n) => ({ label: `BMP の外の漢字 𠮷 × ${String(n)}`, host: '𠮷'.repeat(n), guest: '𠮷田𠮷' })),
+    ...[3, 4, 5, 6, 7, 9, 13].map((n) => ({ label: `絵文字 🍣 × ${String(n)}`, host: '🍣'.repeat(n), guest: '🍣山田' })),
+    { label: '結合の絵文字（👨‍👩‍👧 を 12 個・👨‍👩‍👧山田）', host: '👨\u200D👩\u200D👧'.repeat(12), guest: '👨\u200D👩\u200D👧山田' },
+  ] as const) {
+    test(`Given ${nameCase.label} / When 1920×1080・1280×720・640×480 で開く / Then 名前が札の中で欠けない（BMP の外の字を半角の幅で数えて、字が大きすぎて末尾が切れない。レビュー 13）`, async ({ page, openPeer }) => {
+      test.setTimeout(240_000);
+      await startGlanceSession(page, openPeer, undefined, { host: nameCase.host, guest: nameCase.guest });
+      const display = await openDisplayPage(page, page.context());
+      await display.emulateMedia({ reducedMotion: 'reduce' });
+      const failures: string[] = [];
+      for (const [width, height] of [[1920, 1080], [1280, 720], [640, 480]] as const) {
+        const { m, problems } = await settledProblems(display, width, height, { checkFontSize: true, checkHeight: true });
+        for (const p of problems) failures.push(`${String(width)}×${String(height)}: ${p}`);
+        // 既存の名前の欠けの確かめと同じ物差し（切れ・字の途中の折れ・「…」の有無）。物理的な限界（長い名前で字が下限）だけは通す
+        for (const [i, n] of m.names.entries()) {
+          const p = nameProblems(n);
+          if (p.problems.length > 0 && !p.allowed) failures.push(`${String(width)}×${String(height)}: ${String(i)} 枚目の名前が欠ける（${p.problems.join('・')}）`);
+        }
+      }
+      expect(failures, 'BMP の外の字の名前の欠け').toEqual([]);
+    });
+  }
+
   for (const nameCase of [NAME_CASES[0], NAME_CASES[1], NAME_CASES[2]]) {
     test(`Given ${nameCase.label} / When 文字を 200% にして 5 つの大きさで開く / Then 横にはみ出さず、札の字が切れず（短い名前は必ず全部見える）、札が画面の中`, async ({ page, openPeer }) => {
       test.setTimeout(240_000);
