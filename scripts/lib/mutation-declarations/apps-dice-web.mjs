@@ -1612,11 +1612,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5309,
-    label: "ログの書き出しのボタンの字を折り返してよいことにする（nowrap を外す）",
+    label: "ログの書き出しのボタンが、見出しの行（シート）の幅を超えてよいことにする（max-inline-size: 100% を外す）",
     patch: "m5309-dice-log-export-buttons-wrap-text.patch",
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
-    note: RESERVED_5291_5349 + " " + "#769 のレビュー。ボタンの字が 2 行に折れ、部品の約束（字を折らない）が破れる。",
+    note: RESERVED_5291_5349 + " " + "#769 のレビュー（8 回目 1 で作り直し）。文字 200% の狭い幅で、ボタンが見出しの行（シート）の右端で切れる。",
   },
   {
     id: 5310,
@@ -2035,10 +2035,26 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5362,
-    label: "送る形の中ほどの余白を、書き出しで打ち消さない（書き出しの幅が左右 8px ずつ減る）",
+    label: "送る形の中ほどで、見出しの行が中ほどの左右の余白を打ち消す（フォーカスの輪が見出しの字とボタンに重なる）",
     patch: "m5362-dice-mid-export-narrowed-by-padding.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: RESERVED_5333_5369 + " " + "#769 のレビュー（6 回目）。書き出しの幅が減ってボタンの折り返しが増え、書き出しが中ほどより高くなって最初のボタンが切れる。",
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（6 回目・8 回目 2 で作り直し）。見出しの字とボタンの左端が輪の内側の端と重なる（輪と字の間 2px 以上の約束が破れる）。",
+  },
+  {
+    id: 5363,
+    label: "ログの書き出しのボタンに white-space: nowrap を戻す（字を折らず、行の幅を超える）",
+    patch: "m5363-dice-log-export-buttons-nowrap-overflow.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（8 回目 1）。文字 200% の狭い幅で、44px（200% では 88px）と字の幅が重なって、ボタンが行の幅を超えて右端で切れる。",
+  },
+  {
+    id: 5364,
+    label: "中ほどが送る形になった時に、先頭の行が見える位置まで送らない",
+    patch: "m5364-dice-mid-scroll-does-not-reveal-first-row.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-log-mid-scroll.test.tsx"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（8 回目 3）。文字 200% では見出しの行が中ほどをほぼ埋め、開いても全体が見える行が 0 行になる。",
   },
 ];

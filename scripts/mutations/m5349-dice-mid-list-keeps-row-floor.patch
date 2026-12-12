@@ -1,7 +1,7 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -223,7 +223,7 @@
- }
+@@ -219,7 +219,7 @@
+    余白で幅が 16px 狭くなっても、ボタンは行の幅を超えず（`max-inline-size: 100%`）、折り返しが変わるのは文字 200% の狭い所だけ */
  .dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll {
    flex: none;
 -  min-block-size: 0;
