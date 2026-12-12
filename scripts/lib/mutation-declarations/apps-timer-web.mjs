@@ -2298,4 +2298,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/name-fit.test.ts"],
     note: RESERVED_5277_5299 + " " + "#768のレビュー 13（PR #776 の /code-review）。半角の幅で数えて字が大きすぎ、映す画面で名前の末尾が切れる（E2E の「BMP の外の漢字」の試験も見る）。",
   },
+  {
+    id: 5282,
+    label: "映す画面: 名前の幅で、かなの補助（変体仮名 U+1B000〜U+1B16F）を全角に数えない",
+    patch: "m5282-timer-name-fit-kana-supplement-narrow.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/name-fit.test.ts"],
+    note: RESERVED_5277_5299 + " " + "#768のレビュー 13 の検討。0.55em に数えて、9 字の名前の末尾が「…」で切れた。",
+  },
 ];
