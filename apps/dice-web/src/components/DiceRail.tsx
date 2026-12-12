@@ -53,7 +53,6 @@ type RailTabId = 'patterns' | 'log';
 export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, takeaway, onQualitySlot }: DiceRailProps) {
   const wide = useWideRail();
   const baseId = useId();
-  const logTitleId = useId();
   const [tab, setTab] = useState<RailTabId>('patterns');
   const roll = useRollDraft({ canOperate, rolling, onRoll });
   const saved = useSavedPatterns();
@@ -99,12 +98,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
                 <PatternCards items={saved.items} hint={NOTATION_HINT} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
               </>
             ) : (
-              <>
-                <h2 id={logTitleId} className="ui-visually-hidden">
-                  {LOG_HEADING}
-                </h2>
-                <RollLog {...logProps} labelledBy={logTitleId} />
-              </>
+              <RollLog {...logProps} />
             )}
           </div>
         </>
@@ -125,16 +119,16 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
       <NotationForm roll={roll} hintHidden />
       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
       {!wide && (
-        <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-labelledby={logTitleId} onClose={logSheet.onClose}>
-          <div className="ui-drawer-head">
-            <h2 id={logTitleId}>{LOG_HEADING}</h2>
+        <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>
+          {/* 見出し「ログ」は中のログの見出しの行（書き出しのボタンの隣）が持つ。ここは閉じるだけ（#763） */}
+          <div className="ui-drawer-head dice-log-sheet-head">
             <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={logSheet.hide}>
               {CLOSE_BUTTON}
             </button>
           </div>
           {logSheet.open && (
             <div className="ui-drawer-body">
-              <RollLog {...logProps} labelledBy={logTitleId} />
+              <RollLog {...logProps} />
             </div>
           )}
         </dialog>

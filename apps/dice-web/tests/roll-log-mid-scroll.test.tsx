@@ -17,7 +17,7 @@ function renderInPanel() {
   const view = render(ui());
   const panel = view.container.querySelector<HTMLElement>('.dice-rail-panel')!;
   const list = view.container.querySelector<HTMLElement>('.dice-log-scroll')!;
-  const exportBox = view.container.querySelector<HTMLElement>('.dice-log-export')!;
+  const exportBox = view.container.querySelector<HTMLElement>('.dice-log-head')!;
   const define = (el: HTMLElement, values: Record<string, number>): void => {
     for (const [key, value] of Object.entries(values)) Object.defineProperty(el, key, { configurable: true, writable: true, value });
   };
@@ -26,7 +26,7 @@ function renderInPanel() {
     define(panel, { scrollTop: 0, ...panelBox });
     // 判断に使う書き出しの高さは、ボタンの最下端（上端 0 からの距離）。知らせの高さ（offsetHeight）は使わない
     exportBox.getBoundingClientRect = () => ({ top: 0, bottom: noticeHeight ?? exportHeight, left: 0, right: 0, width: 0, height: noticeHeight ?? exportHeight, x: 0, y: 0, toJSON: () => ({}) });
-    for (const button of exportBox.querySelectorAll<HTMLElement>(':scope > .ui-button')) {
+    for (const button of exportBox.querySelectorAll<HTMLElement>('.dice-log-export > .ui-button')) {
       button.getBoundingClientRect = () => ({ top: 0, bottom: exportHeight, left: 0, right: 0, width: 0, height: exportHeight, x: 0, y: 0, toJSON: () => ({}) });
     }
     define(exportBox, { offsetHeight: noticeHeight ?? exportHeight });
