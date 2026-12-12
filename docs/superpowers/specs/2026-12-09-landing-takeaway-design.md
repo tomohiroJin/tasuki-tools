@@ -201,3 +201,16 @@
 - **試験**: E2E `hover-lift.spec.ts` に 2 つ（poker のチェンジの札・checkin のやり方の札、下端から 1〜2px 内側）。単体は `card-table-pick-slot.test.tsx`（外箱の構造と CSS）・`picker-layout-css.test.ts`（li の規則・札そのものの `:hover` に transform が無いこと・動きを減らす設定）。変異 5109・5110。壊れた 4128 は壊し方を変えずに作り直した。
 - **赤の取り方**: この 2 つも Chromium の E2E では、直す前から通る見張り（揺れを再現できなかった）。赤は単体と変異（5109・5110）で取った。
 - **同じ形（自分自身が `:hover` で transform する押せる要素）の残りの探し方**: `apps/*/src`・`packages/ui/src` の CSS から、`:hover` を含む規則のうち `transform`・`translate`・`scale`・`rotate` を宣言するものを走査した。残りは 0 件。`:hover` で動くのは、外側の要素の `:hover` で決める 5 つ（`.card-slot`・`.ct-pick-slot`・玄関の `li`・説明ページの `li`・checkin の `li`）と、checkin の手札（`.hand-card:hover .hand-card-body`・ボタンは動かず中の子が動く）だけ。なお `.hub-prop:focus-visible`（`translateY(-4px)`）はフォーカスで動くもので、ポインタの下から外れる形ではない。
+
+### 18.6 見つけるたびに直すのをやめ、機械で止める（2026-12-13・利用者の指摘「同じことを繰り返している」）
+ホバーで要素が揺れる欠陥は、玄関の札・Dice の小道具・説明ページの札・`.card`・チェンジの札・やり方の札と、見つけるたびに 1 か所ずつ直してきた。次の新しい要素で同じ欠陥が入らないよう、**検査**に変えた。
+- **検査**: `packages/ui/tests/hover-lift.test.mjs`。`packages/ui/src` と `apps/*/src` の CSS 全件（アプリを足しても射程が自動で広がる。許可リストを持たない）の規則のうち、**選択子の主語（最後の複合選択子）が `:hover` を持ち**（`:not(:hover)` は数えない）、**宣言に `transform`・`translate`・`scale`・`rotate` を含むもの**を止める。祖先側の `:hover`（`.card-slot:hover > .card`・`li:hover .tool-card`）は許す。
+- **例外**: 同じ行（宣言の行か規則の `{` の行）に `/* hover-lift-exempt: 理由 */`。理由が空なら許さない（`typography-scale.test.mjs` の `scale-exempt` と同じ作り）。いまの例外は 0 件。
+- **読み方**: 規則の取り出しは、コメントと引用符を除いた上で `{}` の対応を数える（`@media`・`@supports`・`@container` の入れ子の中も読み、`@keyframes`・`@font-face` などは読まない）。選択子はカンマと結合子で分けて主語を取る。純粋関数 `findHoverLifts(css, file)` を単体で試す。
+- **確かめること**:
+  - 直す前の形（玄関の札・説明ページの札・`.ct-pick`・`.method-option`・`.card`）の CSS の断片を入れると落ちる。直した形の断片は通る。
+  - コメントの中の規則は数えず、行番号がずれない。カンマの一部だけが自分自身の `:hover` でも落ちる。
+  - 走査が空振りしない（`:hover` を持つ規則を 5 件以上、祖先側の `:hover` で動かす規則を 4 件以上読んでいること。部品層とアプリの両方の CSS が射程に入っていること）。
+  - いまのリポジトリで 0 件。
+- **変異**: 5111（玄関の札を札そのものの `:hover` に戻す）・5112（色だけの `.tray:hover` に `transform` を足す＝新しい場所に同じ欠陥が入っても止まる）。どちらも検査は `packages/ui` の単体で、パッチは `apps/landing` の CSS に当たる。
+- **残る穴**: 検査は CSS の宣言の形だけを見る。`:focus-visible` で動くもの（`.hub-prop:focus-visible`）や、JavaScript・インラインの `style` で動かすものは見ない（ポインタの下から外れる形ではない）。`@container` の中の入れ子の規則（CSS nesting の `&:hover`）は、いまのリポジトリが使っていないので読まない。
