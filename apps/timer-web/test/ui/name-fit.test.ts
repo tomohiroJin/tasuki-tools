@@ -72,6 +72,8 @@ describe("nameExtent: 名前の幅", () => {
     // 0.55em に数えられていた（「𠮷田𠮷」は 3em なのに約 2.1em）
     expect(nameExtent("𠮷田𠮷")).toEqual({ total: 3, longest: 1 });
     expect(nameExtent("\u{20000}\u{2A6DF}\u{3FFFD}").total).toBe(3); // CJK 拡張 B〜（U+20000〜U+3FFFD の両端）
+    // かなの補助（変体仮名・小書きかなの拡張 U+1B000〜U+1B16F）も全角。13 回目のレビュー: 0.55em に数えられ、9 字の名前の末尾が「…」で切れた
+    expect(nameExtent("\u{1B000}\u{1B11F}\u{1B16F}").total).toBe(3);
     // 絵文字は 1.25em（カラー絵文字の字面は 1em を超える。1em だと 🍣 を 9 個並べた名前の 3 行目が切れた）
     expect(nameExtent("🍣山田")).toEqual({ total: 3.25, longest: 1.25 });
     expect(nameExtent("🍣").total).toBe(1.25);
