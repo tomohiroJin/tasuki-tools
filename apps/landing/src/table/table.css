@@ -233,6 +233,8 @@ body::before {
   札の一覧の外に置くので、道具とは別のものに見える。押せる大きさは 44px 以上。
 */
 .tray {
+  /* 区画の段（`columns`）の境目で 2 つに切れない（札・小道具と同じ・#766 の 8 回目） */
+  break-inside: avoid;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;

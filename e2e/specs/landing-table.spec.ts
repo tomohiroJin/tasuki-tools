@@ -197,6 +197,30 @@ test.describe('玄関の卓の区画', () => {
 /**
  * @requirements #739
  */
+test.describe('持ち帰りの受け皿の段', () => {
+  test('Given 選択画面 / When 幅 960〜1100 を掃引する / Then 受け皿は 1 つの段に収まり、複数の矩形に割れない（#766 の 8 回目）', async ({ page }) => {
+    await createHubRoom(page, NAME_A);
+    const tray = page.getByRole('link', { name: /^持ち帰り/ });
+    await expect(tray).toBeVisible();
+    // 2 段への切り替え（64rem = 1024px）の前後を 4px 刻みで、境目の近く（1016〜1032）は 1px 刻みで測る
+    const widths: number[] = [];
+    for (let w = 960; w <= 1100; w += 4) widths.push(w);
+    for (let w = 1016; w <= 1032; w += 1) widths.push(w);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      const rects = await tray.evaluate((el) => el.getClientRects().length);
+      expect(rects, `${String(width)}px: 受け皿が割れていない（矩形 ${String(rects)} 個）`).toBe(1);
+      // 受け皿の箱は、自分が居る区画の箱の中に収まる（隣の段へはみ出さない）
+      const inside = await tray.evaluate((el) => {
+        const zone = el.closest('.table-zone')!.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return box.left >= zone.left - 1 && box.right <= zone.right + 1 && box.top >= zone.top - 1 && box.bottom <= zone.bottom + 1;
+      });
+      expect(inside, `${String(width)}px: 受け皿が区画の箱の中`).toBe(true);
+    }
+  });
+});
+
 test.describe('玄関の卓の背景', () => {
   /** 背景の起伏の層（body::before）の display。 */
   async function reliefDisplay(page: Page): Promise<string> {

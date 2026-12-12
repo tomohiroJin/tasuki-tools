@@ -1604,4 +1604,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 4 回目のレビュー。translate を掛ける前の箱が親の下へ 20px はみ出し、親が区画の段の最後の項目だと境目をまたいでチップが 2 つに切れる（720px の 3 人）。",
   },
+  {
+    id: 5096,
+    label: "持ち帰りの戻るリンクが、この文書で積んだかを見ず、履歴の印だけで戻る（読み込み直した後も back を呼ぶ）",
+    patch: "m5096-landing-back-trusts-history-state.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/hub-takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 8 回目（PR #775 の /code-review）。読み込み直しても履歴の印は残るが、前の項目は読み込み直す前の文書のもので、戻るとハブの接続が張り直される。",
+  },
+  {
+    id: 5097,
+    label: "持ち帰りの受け皿から break-inside: avoid を外す",
+    patch: "m5097-landing-tray-splits-at-column-break.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 8 回目（PR #775 の /code-review）。受け皿が 2 段の境目で左の段の下と右の段の上に割れうる。",
+  },
 ];
