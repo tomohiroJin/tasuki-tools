@@ -21,25 +21,27 @@ export function CardHand({ selected, onSelect, disabled, keyHints = false }: Pro
         const label = cardLabel(card);
         const hint = keyHints ? deckKeyHint(index) : null;
         return (
-          <button
-            key={cardKey(card)}
-            type="button"
-            className={`card${isSelected ? ' selected' : ''}`}
-            data-label={label}
-            // `.card::after` がコーナーピップとして `data-label` の中身を描くため、
-            // これが無いと読み上げ名が「5 5」のように二重になる（実測）。
-            // 名前を明示して、目で見える札の値と読み上げを一致させる。
-            aria-label={label}
-            aria-pressed={isSelected}
-            aria-keyshortcuts={hint ?? undefined}
-            disabled={disabled}
-            onClick={() => onSelect(card)}
-          >
-            {/* 番号は文字の子要素にせず、属性＋疑似要素で描く（keyboard.css）。札の textContent と読み上げ名を値だけに保つ */}
-            <span className="card-face" data-key={hint ?? undefined}>
-              {label}
-            </span>
-          </button>
+          // 札は動かない外箱（`.card-slot`・`packages/ui/src/elements/card.css` の契約）の中。持ち上げは外箱の `:hover` で決める（札の下端で揺れ続けない・#766 の 13 回目）
+          <span key={cardKey(card)} className="card-slot">
+            <button
+              type="button"
+              className={`card${isSelected ? ' selected' : ''}`}
+              data-label={label}
+              // `.card::after` がコーナーピップとして `data-label` の中身を描くため、
+              // これが無いと読み上げ名が「5 5」のように二重になる（実測）。
+              // 名前を明示して、目で見える札の値と読み上げを一致させる。
+              aria-label={label}
+              aria-pressed={isSelected}
+              aria-keyshortcuts={hint ?? undefined}
+              disabled={disabled}
+              onClick={() => onSelect(card)}
+            >
+              {/* 番号は文字の子要素にせず、属性＋疑似要素で描く（keyboard.css）。札の textContent と読み上げ名を値だけに保つ */}
+              <span className="card-face" data-key={hint ?? undefined}>
+                {label}
+              </span>
+            </button>
+          </span>
         );
       })}
     </div>

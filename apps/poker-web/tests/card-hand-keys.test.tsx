@@ -43,3 +43,20 @@ describe('札の位置の番号', () => {
     }
   });
 });
+
+/**
+ * 手をかざす持ち上げは、札を包む動かない外箱（`.card-slot`・`packages/ui/src/elements/card.css` の契約）の `:hover` で決める。
+ * 札そのものの `:hover` だと、ポインタが札の下端のすぐ内側にあるとき揺れ続ける（#766 の 13 回目）。
+ */
+describe('札の外箱', () => {
+  it('Given 手札 / When 描く / Then 10 枚の札は、それぞれ 1 つの外箱（.card-slot）の中にある', () => {
+    renderHand();
+    const slots = [...document.querySelectorAll('.card-hand > .card-slot')];
+    expect(slots).toHaveLength(10);
+    for (const slot of slots) {
+      expect(slot.children).toHaveLength(1);
+      expect(slot.firstElementChild?.classList.contains('card')).toBe(true);
+      expect(slot.firstElementChild?.tagName).toBe('BUTTON');
+    }
+  });
+});

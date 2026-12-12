@@ -50,8 +50,17 @@
   filter: saturate(0.7) brightness(0.85);
 }
 
-/* 手をかざすと札が浮いて少し傾く */
-.card:hover:not(:disabled) {
+/*
+  手をかざすと札が浮いて少し傾く。**持ち上げは、札そのものの `:hover` でなく、札を包む動かない外箱（`.card-slot`）の `:hover` で決める**（部品の契約・#766 の 13 回目）。
+  札そのものの `:hover` に置くと、ポインタが札の下端のすぐ内側にあるとき、持ち上げた札がポインタの下から外れて戻り、また乗って持ち上がる、を繰り返して止まらない
+  （WebKit の iPhone で「element not stable」のまま 60 秒）。外箱は札と同じ大きさ（`display: grid`。行の余白を足さない）で動かない。
+  使い方: `<span class="card-slot"><button class="card">…</button></span>`。外箱の無い `.card` は持ち上がらない（`.card.selected` の持ち上げは外箱に依らない）。
+*/
+.card-slot {
+  display: grid;
+}
+
+.card-slot:hover > .card:not(:disabled) {
   transform: translateY(-8px) rotate(-1.5deg);
   box-shadow: var(--shadow-lift-near), var(--shadow-lift-far);
 }

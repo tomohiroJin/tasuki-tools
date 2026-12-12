@@ -238,3 +238,16 @@ test('Given checkin の席の名前 / When 規則を読む / Then 2 行で省略
   assert.match(tsx, /<ClampedName className="seat-name" label=\{seat\.name\} \/>/);
   assert.doesNotMatch(tsx, /title=/);
 });
+
+test('Given 要素層の札（.card） / When 手をかざす規則を読む / Then 持ち上げは札を包む動かない外箱（.card-slot）の :hover で決め、札そのものの :hover に transform を置かない（下端のすぐ内側で揺れ続けない・#766 の 13 回目）', () => {
+  const card = read('packages/ui/src/elements/card.css');
+  // 札そのものの `:hover` に持ち上げを置かない（持ち上げた札がポインタの下から外れて戻り、また乗って持ち上がる、を繰り返す）
+  assert.doesNotMatch(card, /\.card:hover/);
+  const slot = ruleDecls(rules(outsideMedia(card)), '.card-slot');
+  assert.equal(slot.get('display'), 'grid', '外箱は札と同じ大きさ（行の余白を足さない）');
+  const lift = ruleDecls(rules(outsideMedia(card)), '.card-slot:hover > .card:not(:disabled)');
+  assert.equal(lift.get('transform'), 'translateY(-8px) rotate(-1.5deg)');
+  assert.equal(lift.get('box-shadow'), 'var(--shadow-lift-near), var(--shadow-lift-far)');
+  // 押せない札（:disabled）は持ち上げない（かつての `:hover:not(:disabled)` と同じ）
+  assert.match(card, /\.card-slot:hover > \.card:not\(:disabled\)/);
+});

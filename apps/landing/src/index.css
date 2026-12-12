@@ -110,10 +110,14 @@
 /* 持ち上げは、動かない外側の `li` の `:hover` で決める（札そのものの `:hover` にしない）。札の `:hover` だと、ポインタが札の下端のすぐ内側にあるとき、
    持ち上げた札がポインタの下から外れて戻り、また乗って持ち上がる、を繰り返して止まらない（WebKit の iPhone で「element not stable」・#766 の 13 回目。
    「ルームを作る」のボタンの中心が、できた選択画面の札の下端 1〜2px 内側に来た）。`li` は動かないので、手をかざしている間は 1 度持ち上がって止まる。
-   要素層（card.css）の `.card:hover` の持ち上げ・傾きは、同じ札で詳細度が 1 つ上のこの規則が上書きする */
+   要素層（card.css）の持ち上げ・傾きは外箱 `.card-slot` の `:hover` で決める（玄関の札は外箱を持たず、`li` がその役）ので、傾きは付かない */
 .hand li:hover .tool-card,
 .hand li .tool-card:focus-visible {
   transform: translateY(-8px);
+}
+/* 手をかざしたときの影の浮き（要素層の `.card:hover` は外箱 `.card-slot` の `:hover` に替わったので、玄関の札はここで同じ影を持つ） */
+.hand li:hover .tool-card {
+  box-shadow: var(--shadow-lift-near), var(--shadow-lift-far);
 }
 
 .tool-card:focus-visible {

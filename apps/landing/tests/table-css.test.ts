@@ -264,3 +264,17 @@ describe('動きを減らす設定（#739）', () => {
     expect(body).toMatch(/transform:\s*none\s*;/);
   });
 });
+
+/**
+ * 説明のページの札（`.site-tool-card`）の持ち上げ（#766 の 13 回目）。札そのものの `:hover` に置くと、ポインタが札の下端のすぐ内側にあるとき、
+ * 持ち上げた札がポインタの下から外れてホバーが外れる（下端から 1px で、手をかざしても持ち上がらなかった）。動かない外側の `li` の `:hover` で決める。
+ */
+describe('説明のページの札の持ち上げ（#766 の 13 回目）', () => {
+  const siteCss = read('site/site.css');
+  it('Given 説明のページの札 / When 規則を読む / Then 持ち上げは li の :hover で決め、札そのものの :hover に transform を置かず、動きを減らす設定では none', () => {
+    expect(only(rules(outsideMedia(siteCss)), '.site-zone-list > li:hover .site-tool-card')).toMatch(/transform:\s*translateY\(-2px\)\s*;/);
+    expect(siteCss).not.toMatch(/\.site-tool-card:hover/);
+    const block = mediaBlock(siteCss, '@media (prefers-reduced-motion: reduce)');
+    expect(only(rules(block), '.site-zone-list > li:hover .site-tool-card')).toMatch(/transform:\s*none\s*;/);
+  });
+});

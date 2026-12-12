@@ -257,12 +257,14 @@
   text-decoration: none;
 }
 
-.site-tool-card:hover {
+/* 持ち上げは、動かない外側の `li` の `:hover` で決める（札そのものの `:hover` にしない・#766 の 13 回目）。札の `:hover` だと、ポインタが札の下端のすぐ内側に
+   あるとき、持ち上げた札がポインタの下から外れてホバーが外れる（下端から 1px で、手をかざしても札が持ち上がらなかった）。`li` は動かないので、手をかざす間は持ち上がったまま。 */
+.site-zone-list > li:hover .site-tool-card {
   transform: translateY(-2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-tool-card:hover {
+  .site-zone-list > li:hover .site-tool-card {
     transform: none;
   }
 }
