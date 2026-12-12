@@ -166,3 +166,16 @@
 - **直し**: 持ち上げは、動かない外側の `li` の `:hover` で決める（`.hand li:hover .tool-card`）。`li` は動かないので、手をかざしている間は 1 度持ち上がって止まる。動きを減らす設定・キーボードのフォーカス（`:focus-visible`）の規則も同じ形にそろえた。試験の側の待ちや `force: true` は足していない。
 - **Red→Green**: E2E（`landing-table.spec.ts` の「札の持ち上げ」）を、直す前に Chromium で赤にした（持ち上がりが終わった後も 0.5px を超えて上下に揺れ続ける。最後の 20 回で 470.0〜473.6）。直した後は 1 度持ち上がって止まる。単体（`table-css.test.ts`）と変異 5104（札の `:hover` に戻す）も足した。
 - **同じ形の疑い（直していない）**: Dice の小道具（`.hub-prop:hover` の `translateY(-4px)`・過渡つき）も、ポインタが下端の 4px 以内にあれば同じ形になりうる。今回の失敗の対象ではなく、実測もしていないので触っていない。
+
+### 18.4 Dice の小道具の持ち上げ（同じ形の分・2026-12-13）
+- **直し**: 小道具（`.hub-prop`・`translateY(-4px)`・過渡つき）も、札と同じく、持ち上げを小道具そのものの `:hover` から、動かない外側の包み（`.hub-prop-slot`・`TableZones.tsx`）の `:hover` へ移した。動きを減らす設定は、もともと持ち上げを `no-preference` の中だけに置いているので、そのまま（持ち上げない）。フォーカス（`:focus-visible`）は小道具そのものに残す。
+- **Red が取れなかった（正直な報告）**: Chromium（390×844・ポインタを小道具の下端の 0.8〜3.8px 内側に置く）で、直す前でも小道具の上端は 1 度持ち上がって止まり、揺れ続けなかった（札は揺れた）。揺れの出方は、ポインタの当たり直しが起きる時機に依るとみられ、小道具では再現できなかった。そこで、赤は単体（`table-css.test.ts`・変異 5105 を戻すと落ちる）で取り、E2E（`landing-table.spec.ts`・下端から 1・2・3px 内側）は直した後の見張りとして足した。WebKit では流せていない。
+- **既存の単体の書き換え（2 件・要承認）**: 小道具が包みの中になったので、「札の一覧の直後にあるのは小道具」を「直後にあるのは小道具の包み（`.hub-prop-slot`）で、その子が小道具」に書き換えた（`room-choice-prop.test.tsx`・`table-zones-render.test.tsx`）。区画の中での置き場（「決める」の札の一覧の直後・同じ区画）の確かめは変えていない。
+- **変異**: 5105（小道具の `:hover` に戻す）。包みでパッチが当たらなくなった 4015・4016・4017・4331 は、壊し方を変えずに作り直した。
+- **同じ形の `:hover`・`:active` の transform を `apps/landing` と `packages/ui` の CSS から探した一覧**（コメントを除いた規則を走査）:
+  - 直した: `apps/landing/src/index.css` の `.hand li:hover .tool-card`（札・13 回目の前半）と `.hub-prop-slot:hover .hub-prop`（小道具）。
+  - **残っている（直していない・玄関の外）**:
+    - `apps/landing/src/site/site.css` の `.site-tool-card:hover { transform: translateY(-2px) }`（説明のページの道具の札。動きを減らす設定では `none`）。
+    - `packages/ui/src/elements/card.css` の `.card:hover:not(:disabled) { transform: translateY(-8px) rotate(-1.5deg) }`（要素層の札。玄関の札は上の規則で上書きしている。poker・checkin など他の道具の札は使い続ける）。
+  - 持ち上げでなく押し込み: `packages/ui/src/components/button.css` の `.ui-button:where(:active…) { transform: translateY(2px) }`（`:active` は押している間だけ。ホバーの当たり直しは起きにくい）。
+  - 変形を持たない: `.tray:hover`（`table.css`・枠線の色だけ）。
