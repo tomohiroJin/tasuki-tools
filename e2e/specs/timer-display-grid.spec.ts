@@ -628,9 +628,11 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
     { label: '8 字のドライバーと長さの違う次の人（たかはしけんいち・渡辺 健一郎）', host: 'たかはしけんいち', guest: '渡辺 健一郎', binds: true },
     { label: '長い英字の名前（Mo Montgomery-Worthington Li・Ng Wolverhampton Yu）', host: 'Mo Montgomery-Worthington Li', guest: 'Ng Wolverhampton Yu', binds: false },
     { label: '大文字の英字の名前（WILLIAM WORTHINGTON・MMMMMMMM WWWWWWWW）', host: 'WILLIAM WORTHINGTON', guest: 'MMMMMMMM WWWWWWWW', binds: false },
+    { label: '短い名前と全角 40 字（山田・佐藤×20）', host: '山田', guest: '佐藤'.repeat(20), binds: false },
+    { label: '短い名前と長い英字の名前（山田・Christopher Montgomery）', host: '山田', guest: 'Christopher Montgomery', binds: false },
     { label: '短い名前（2 字）', host: '山田', guest: '佐藤', binds: false },
   ] as const) {
-    test(`Given ${nameCase.label} / When 縦横比 4:3 の画面（境目から数 px 以上離れた大きさ）で開く / Then 並びの境目の重みが名前を抑えず、上限をはずした字の 0.9 倍以上（境目から 1px 未満の 640×480・768×568 は 0.7 倍以上）。同じ長さの名前ではドライバーが次の人より小さくならない`, async ({ page, openPeer }) => {
+    test(`Given ${nameCase.label} / When 縦横比 4:3 の画面と、境目の 640×480・644×480・768×568・772×568 で開く / Then 名前の字が上限をはずした字の 0.9 倍以上、ドライバー÷次の人が上限なしの比の 0.9 倍以上（640×480 だけ 0.8 倍）`, async ({ page, openPeer }) => {
       test.setTimeout(240_000);
       await startGlanceSession(page, openPeer, undefined, { host: nameCase.host, guest: nameCase.guest });
       const display = await openDisplayPage(page, page.context());
@@ -639,11 +641,12 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
       const lines: string[] = [];
       let nearMin = Number.POSITIVE_INFINITY;
       // 縦横比 4:3 の画面は、器が縦並びと横並びの境目（8:5）の近く。レビュー 8: 境目の重みが近い器で名前を抑え続け、r6 の 0.65〜0.8 倍に縮んだ（谷が境目の前後で 20% 下がって上がった）。
-      // 重みは境目のごく近く（幅 6px ほど）でだけ効く。レビュー 9: 境目から 1〜3px の大きさ（640×480・768×568）で、8 字の名前が上限で 0.77〜0.86 倍に縮んだのに行数は減らず、
-      // 折れ目も悪くなって次の人より小さくなった。0.75 倍の緩めは取り消し、境目から 1px 以上離れた大きさは 0.9 倍以上に戻した。
-      // 境目から 1px 未満（640×480・768×568）は、境目の両側の字を 1px で 20% 以内につなぐ約束と両立しない（縦並び側の字との継ぎ目で、距離 d の上限は縦並びの字 × 1.2^d 以下。
-      // 640×480 は d≈0.5px で 0.79 倍が最大）。ここだけ 0.7 倍以上とし、上限で行数が減らないときに上限を外す案も試したが、行数の見積もりが全角で 3 行・実際は 2 行と合わず効かなかった（設計文書 §16）
-      for (const [width, height, near] of [[1024, 768, false], [1400, 1050, false], [1600, 1200, false], [800, 600, false], [1920, 1440, false], [1280, 960, false], [1280, 1024, false], [640, 480, true], [644, 480, true], [768, 568, true], [772, 568, true]] as const) {
+      // 重みは境目のごく近く（幅 6px ほど）でだけ効く。上限は札ごとに、その札の名前で決める（相手の名前では縮めない。レビュー 11）。
+      // 640×480 だけは、並びの境目から 0.5px しか離れていない。上限は「縦並びの札の字（26.8px）× (1 ＋ k × 境目からの距離)」で、
+      //  - 高さが 1px 動くと距離が約 0.85 動くので、1px で 20% 以内に保つには k ≤ 0.2 ÷ 0.85 ≒ 0.235（採った傾きは 0.2）
+      //  - 距離 0.5px で 0.9 倍（33.5px）にするには 1.25 倍以上、つまり k ≥ 0.5 が要る
+      // で両立しない。利用者の決め（2026-12-12）で、この 1 点だけ下限を 0.8 倍にした（8 字の名前の実測は 0.80 倍・順序 0.83〜0.86 倍の 0.8 倍以上）。ほかの大きさは 0.9 倍
+      for (const [width, height, near] of [[1024, 768, false], [1400, 1050, false], [1600, 1200, false], [800, 600, false], [1920, 1440, false], [1280, 960, false], [1280, 1024, false], [640, 480, true], [644, 480, false], [768, 568, false], [772, 568, false]] as const) {
         await settleLight(display, width, height);
         const capped = await settleLight(display, width, height);
         // 重みを効かなくした（上限をはずした）名前の字。重みの数式は `.timer-display-table` の `--wa`
@@ -656,14 +659,14 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
         const orderCapped = capped.fonts[0]! / capped.fonts[1]!;
         const orderFree = free.fonts[0]! / free.fonts[1]!;
         lines.push(`${String(width)}×${String(height)}: ドライバー÷次の人 ${orderCapped.toFixed(2)}（上限なし ${orderFree.toFixed(2)}）`);
-        // 640×480 だけは境目から 0.5px しか離れず、1px で 20% 以内の約束と両立しない（設計文書 §17。実測の下限 0.85 倍）。ほかは 0.9 倍
-        const floor = width === 640 && height === 480 ? 0.85 : 0.9;
-        if (orderCapped < floor * orderFree) failures.push(`${String(width)}×${String(height)}: ドライバー÷次の人が ${orderCapped.toFixed(2)}（上限なし ${orderFree.toFixed(2)} の 0.9 倍未満）`);
+        // 640×480 だけ 0.8 倍（上の説明。設計文書 §18）。ほかは 0.9 倍
+        const floor = near ? 0.8 : 0.9;
+        if (orderCapped < floor * orderFree) failures.push(`${String(width)}×${String(height)}: ドライバー÷次の人が ${orderCapped.toFixed(2)}（上限なし ${orderFree.toFixed(2)} の ${String(floor)} 倍未満）`);
         capped.fonts.forEach((font, i) => {
           const ratio = font / free.fonts[i]!;
           lines.push(`${String(width)}×${String(height)}#${String(i)}: ${font.toFixed(1)}/${free.fonts[i]!.toFixed(1)} = ${ratio.toFixed(2)}`);
           if (near) nearMin = Math.min(nearMin, ratio);
-          if (ratio < (width === 640 && height === 480 ? 0.78 : 0.9)) failures.push(`${String(width)}×${String(height)}: ${String(i)} 枚目の名前の字が、上限をはずした字の ${ratio.toFixed(2)} 倍（${font.toFixed(1)}px・${free.fonts[i]!.toFixed(1)}px）`);
+          if (ratio < (near ? 0.8 : 0.9) - 0.005) failures.push(`${String(width)}×${String(height)}: ${String(i)} 枚目の名前の字が、上限をはずした字の ${ratio.toFixed(2)} 倍（${font.toFixed(1)}px・${free.fonts[i]!.toFixed(1)}px）`);
         });
       }
       console.log(`4:3 の名前の字（${nameCase.label}）:\n${lines.join('\n')}`);
@@ -793,6 +796,40 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
     }
     expect(failures, '数字の連続').toEqual([]);
   });
+
+  for (const pair of [
+    { label: '8 字×8 字', host: 'たかはしけんいち', guest: 'やまもとさぶろう' },
+    { label: '8 字×渡辺 健一郎', host: 'たかはしけんいち', guest: '渡辺 健一郎' },
+    { label: '山田×全角 40 字', host: '山田', guest: '佐藤'.repeat(20) },
+    { label: '山田×Christopher Montgomery', host: '山田', guest: 'Christopher Montgomery' },
+  ] as const) {
+    test(`Given ${pair.label} / When 高さ 480・500・720・1080 で、並びの切り替え位置と幅 640 の前後を 1px ずつ上げる / Then 名前の字は 1px で 20% を超えて跳ばない`, async ({ page, openPeer }) => {
+      test.setTimeout(300_000);
+      await startGlanceSession(page, openPeer, undefined, { host: pair.host, guest: pair.guest });
+      const display = await openDisplayPage(page, page.context());
+      await display.emulateMedia({ reducedMotion: 'reduce' });
+      // 並びが変わる幅は高さ 480・500・720・1080 で 600・629・985・1503（実測）。その前後と、高さ 480 の幅 640（接続の行の高さを幅で切り替えていたとき 66% 跳んだ。レビュー 11）
+      const windows: [number, number, number][] = [[480, 586, 606], [480, 632, 650], [500, 615, 635], [720, 971, 991], [1080, 1489, 1509]];
+      const failures: string[] = [];
+      let measured = 0;
+      for (const [height, from, to] of windows) {
+        let previous: Light | null = null;
+        for (let width = from; width <= to; width += 1) {
+          const m = await settleLight(display, width, height);
+          measured += 1;
+          if (previous) {
+            m.fonts.forEach((font, i) => {
+              const before = previous!.fonts[i]!;
+              if (Math.abs(font - before) / Math.max(font, before) > 0.2) failures.push(`高さ ${String(height)}: 幅 ${String(width - 1)}→${String(width)} で ${String(i)} 枚目の名前の字が跳ぶ（${before.toFixed(1)}→${font.toFixed(1)}px）`);
+            });
+          }
+          previous = m;
+        }
+      }
+      expect(measured, '掃引が空').toBeGreaterThan(80);
+      expect(failures, '名前の字の 1px の跳び').toEqual([]);
+    });
+  }
 });
 
 function range(from: number, to: number, step: number): number[] {
