@@ -12,6 +12,13 @@
 
 /** 全角（東アジアの幅の広い字）の幅（基準の字を 1 とする） */
 const WIDE_EM = 1;
+/**
+ * 絵文字の幅。カラー絵文字の字面は 1em を超える（実測: Noto Color Emoji で 1.2em 前後）ので、安全側に 1.25em（全角 1em のままだと 🍣 を 9 個並べた名前の 3 行目が切れた。レビュー 13）。
+ * 範囲は `\p{Extended_Pictographic}`（© ® ™ なども含む。多く見積もる向きは字が小さくなるだけで切れない）
+ */
+const EMOJI_EM = 1.25;
+const EMOJI = /\p{Extended_Pictographic}/u;
+
 /** 幅の広い英字（M・W・m・w）の幅。いちばん広い字に合わせる（安全側） */
 const BROAD_EM = 0.95;
 /** 大文字の英字の幅（M・W を除く）。太字の大文字の平均は 0.7 前後なので、安全側に 0.75 */
@@ -23,7 +30,14 @@ const NARROW_EM = 0.55;
  * 全角の字か（ハングル字母・かな・漢字・全角形）。範囲は \u エスケープで書く（字そのものを書くと、整形で互換漢字の先頭
  * U+F900 が統合漢字の U+8C48 に置き換わり、私用領域 U+E000〜U+F8FF まで全角に数えてしまった）。
  */
-const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
+const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3FFFD}]/u;
+
+/**
+ * 幅 0 の字（異体字セレクタ U+FE00〜FE0F・U+E0100〜E01EF・ゼロ幅接合子 U+200D）。前の字にくっついて 1 つの字を作るので、足さない。
+ * （レビュー 13: BMP の外の字〔U+20000 以降の漢字・絵文字〕が `WIDE` に当たらず、半角の幅で数えられて名前の末尾が切れた。
+ * 結合の絵文字〔👨‍👩‍👧〕は、コードポイントごとに 1em で数えて実際の幅より多く見積もる。多い向きは字が小さくなるだけで切れない）
+ */
+const ZERO_WIDTH = /[\uFE00-\uFE0F\u200D\u{E0100}-\u{E01EF}]/u;
 
 /** 英字の 1 字の幅（em）。大文字・幅の広い字は実際の幅に合わせて広く数える（0.55 だと「WILLIAM WORTHINGTON」が単語の途中で折れて最後の字が切れた） */
 function narrowWidth(ch: string): number {
@@ -34,7 +48,10 @@ function narrowWidth(ch: string): number {
 
 function widthOf(text: string): number {
   let em = 0;
-  for (const ch of text) em += WIDE.test(ch) ? WIDE_EM : narrowWidth(ch);
+  for (const ch of text) {
+    if (ZERO_WIDTH.test(ch)) continue;
+    em += WIDE.test(ch) ? WIDE_EM : EMOJI.test(ch) ? EMOJI_EM : narrowWidth(ch);
+  }
   return em;
 }
 
@@ -43,7 +60,8 @@ function words(name: string): string[] {
   const out: string[] = [];
   let word = "";
   for (const ch of name) {
-    if (WIDE.test(ch)) {
+    if (ZERO_WIDTH.test(ch)) continue;
+    if (WIDE.test(ch) || EMOJI.test(ch)) {
       if (word !== "") out.push(word);
       word = "";
       out.push(ch);
