@@ -7,4 +7,4 @@
 -            </ul>
              {props.map((tool) => {
                return (
-                 <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
+                 // 包み（`.hub-prop-slot`）は動かない。持ち上げは包みの `:hover` で決める（小道具そのものの `:hover` だと、下端のすぐ内側のポインタが外れて揺れ続けうる・#766 の 13 回目）
