@@ -1,0 +1,11 @@
+--- a/apps/landing/src/App.tsx
++++ b/apps/landing/src/App.tsx
+@@ -162,8 +162,6 @@
+           onBack={closeTakeaway}
+           taken={taken}
+           onTake={take}
+-          title={takeawayTitle}
+-          onTitleChange={setTakeawayTitle}
+         />
+       );
+     case 'gone':

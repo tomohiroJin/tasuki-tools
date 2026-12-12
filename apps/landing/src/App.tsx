@@ -83,6 +83,8 @@ export function App() {
   // 持ち帰った節の印。玄関と持ち帰りのページを行き来しても数えが消えないよう、ここで持つ（端末には残さない）
   const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
   const take = useCallback((marks: Iterable<string>): void => setTaken((prev) => new Set([...prev, ...marks])), []);
+  // 題も同じ（選択画面へ戻ると持ち帰りのページは外れるので、ここで持つ。#766 の 12 回目）
+  const [takeawayTitle, setTakeawayTitle] = useState('');
 
   switch (
     screenFor({
@@ -160,6 +162,8 @@ export function App() {
           onBack={closeTakeaway}
           taken={taken}
           onTake={take}
+          title={takeawayTitle}
+          onTitleChange={setTakeawayTitle}
         />
       );
     case 'gone':
