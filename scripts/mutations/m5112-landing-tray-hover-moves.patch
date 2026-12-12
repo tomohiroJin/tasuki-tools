@@ -1,0 +1,10 @@
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -251,6 +251,7 @@
+ .tray:hover {
+   border-style: solid;
+   border-color: var(--gold);
++  transform: translateY(-1px);
+ }
+ 
+ .tray:focus-visible {

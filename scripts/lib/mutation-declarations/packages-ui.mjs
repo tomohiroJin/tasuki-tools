@@ -1120,4 +1120,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-rows.test.mjs"],
     note: RESERVED_5050_5149 + " " + "#766 の 13 回目。部品の契約（.card-slot）を戻す。",
   },
+  {
+    id: 5111,
+    label: "玄関の札の持ち上げを、動かない外側の li の :hover でなく、札そのものの :hover に戻す（どの CSS でも自分自身が :hover で動く規則を止める検査）",
+    patch: "m5111-landing-tool-card-lift-on-card-hover.patch",
+    pkg: "packages/ui",
+    tests: ["tests/hover-lift.test.mjs"],
+    note: RESERVED_5050_5149 + " " + "#766 の 17 回目。パッチは apps/landing の CSS に当たる（検査は packages/ui が全アプリの CSS を読む）。",
+  },
+  {
+    id: 5112,
+    label: "色だけが変わる .tray:hover に transform を足す（自分自身が :hover で動く規則が 1 件でも増えたら止める）",
+    patch: "m5112-landing-tray-hover-moves.patch",
+    pkg: "packages/ui",
+    tests: ["tests/hover-lift.test.mjs"],
+    note: RESERVED_5050_5149 + " " + "#766 の 17 回目。新しい場所に同じ欠陥が入っても止まること。パッチは apps/landing の CSS に当たる。",
+  },
 ];
