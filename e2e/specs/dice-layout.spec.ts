@@ -429,10 +429,25 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
         }, toEnd);
       const top = await read(false);
       test.info().annotations.push({ type: 'log', description: `${label}: 送る側 ${top.host}・見える行 ${top.fully}（行の高さ ${top.rowHeights.join('/')}）` });
+      // 約束は「中ほどの高さに収まる行なら、開いた時に 1 行は全体が見える」。出目が 2 個以上の行（200% で 237px）が中ほど（197〜200px）より高いときは、
+      // 全体が見える行は 0 行になる（5 回目に受け入れた「中ほどより高い行」の限界と同じ。最新の行は出目 1 個の行にして測っている。#769 レビュー 9 回目）
       expect(top.fully, `${label}: 全体が見えるログの行（送る側の見える範囲）`).toBeGreaterThanOrEqual(scale === 100 ? size.rows : 1);
       expect(Math.max(...top.rowHeights), `${label}: 1 行は 2 段で読める高さ（出目が複数の行でも 130px 以内。字が 200% なら 2 倍）`).toBeLessThanOrEqual((130 * scale) / 100);
       expect(top.inside, `${label}: 書き出しは一覧の領域の外`).toBe(false);
       expect(top.listTop, `${label}: 書き出しは見出しの行にあり、一覧の上`).toBeGreaterThanOrEqual(top.headBottom - 0.5);
+      // 開いた時に中ほどを先頭の行まで送って見出しの行が上に隠れた（scrollTop が 0 でない）なら、上端が薄く消えて続きを示す。上端へ送り戻すと消える（#769 レビュー 9 回目 3）
+      const above = await page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+        if (panel === null) return null;
+        const before = { scrollTop: panel.scrollTop, mark: panel.dataset.moreAbove ?? '-', mask: getComputedStyle(panel).maskImage };
+        panel.scrollTop = 0;
+        return { ...before, scrollHeight: panel.scrollHeight, clientHeight: panel.clientHeight, host: panel.dataset.logScroll ?? '-' };
+      });
+      if (above !== null && above.host === 'mid' && above.scrollTop > 1) {
+        expect(above.mark, `${label}: 見出しの行が上に隠れたら、上に続きの印`).toBe('true');
+        expect(above.mask, `${label}: 上端が薄く消える（mask-image の線形グラデーション）`).toContain('gradient');
+        await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('.dice-rail-panel')?.dataset.moreAbove), { message: `${label}: 先頭へ送り戻すと印が消える` }).toBe('false');
+      }
       if (size.height < 700) {
         // 低い画面は 1 行でよいが、送ると続き（最後の行）が丸ごと読める
         const end = await read(true);
