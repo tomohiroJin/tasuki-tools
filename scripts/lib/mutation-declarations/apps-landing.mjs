@@ -1628,4 +1628,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/hub-takeaway.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 12 回目（PR #775 の 2 回目の /code-review）。選択画面へ戻ると持ち帰りのページが外れ、題が空に戻り、コピー・保存の Markdown が「会のまとめ」に戻る。",
   },
+  {
+    id: 5104,
+    label: "札の持ち上げを、動かない外側の li の :hover でなく、札そのものの :hover に戻す（下端のすぐ内側にポインタがあると札が揺れ続ける）",
+    patch: "m5104-landing-card-lift-on-card-hover.patch",
+    pkg: "apps/landing",
+    tests: ["tests/table-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 13 回目（PR #775 の e2e-webkit）。WebKit の iPhone で玄関の札を押せず element not stable のまま 60 秒が過ぎた。",
+  },
 ];

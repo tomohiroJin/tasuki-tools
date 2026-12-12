@@ -234,10 +234,19 @@ describe('レール・象嵌・縫い目（#739）', () => {
   });
 });
 
+describe('札の持ち上げ（#766 の 13 回目）', () => {
+  it('Given 札に手をかざす / When 規則を読む / Then 持ち上げは動かない外側の li の :hover で決め、札そのものの :hover では動かさない（下端のすぐ内側で揺れ続けない）', () => {
+    const body = only(rules(outsideMedia(indexCss)), '.hand li:hover .tool-card, .hand li .tool-card:focus-visible');
+    expect(body).toMatch(/transform:\s*translateY\(-8px\)\s*;/);
+    // 札の `:hover` に transform を持たせる規則（持ち上げが札の下のポインタを外す形）を置かない
+    expect(indexCss).not.toMatch(/\.tool-card:hover\s*[,{]/);
+  });
+});
+
 describe('動きを減らす設定（#739）', () => {
-  it('Given 動きを減らす設定 / When 規則を読む / Then .hand li .tool-card の :hover と :focus-visible の transform が none', () => {
+  it('Given 動きを減らす設定 / When 規則を読む / Then .hand li:hover .tool-card と .tool-card:focus-visible の transform が none', () => {
     const block = mediaBlock(indexCss, '@media (prefers-reduced-motion: reduce)');
-    const body = only(rules(block), '.hand li .tool-card:hover, .hand li .tool-card:focus-visible');
+    const body = only(rules(block), '.hand li:hover .tool-card, .hand li .tool-card:focus-visible');
     expect(body).toMatch(/transform:\s*none\s*;/);
   });
 });

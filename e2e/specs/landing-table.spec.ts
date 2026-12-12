@@ -197,6 +197,34 @@ test.describe('玄関の卓の区画', () => {
 /**
  * @requirements #739
  */
+test.describe('札の持ち上げ（手をかざす）', () => {
+  // 札を持ち上げる規則を札そのものの `:hover` に置くと、ポインタが札の下端のすぐ内側にあるとき、持ち上げた札がポインタの下から外れて
+  // 戻り、また乗って持ち上がる、を繰り返して止まらない（WebKit の iPhone で「element not stable」のまま 60 秒・#766 の 13 回目。
+  // 「ルームを作る」のボタンの中心が、できた選択画面の Planning Poker の札の下端 1〜2px 内側に来た）。持ち上げは外側の `li`（動かない）の `:hover` で決める
+  test('Given 選択画面の札の下端のすぐ内側にポインタがある / When 手をかざしたまま待つ / Then 札は 1 度持ち上がって止まる（上下に揺れ続けない）', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.getByLabel('あなたの名前').fill(NAME_A);
+    await page.getByRole('button', { name: 'ルームを作る' }).click();
+    const card = toolCard(page, 'Planning Poker');
+    await expect(card).toBeVisible();
+    await page.waitForTimeout(1500); // 配る演出が終わるのを待つ
+    const rest = (await card.boundingBox())!;
+    await page.mouse.move(rest.x + rest.width / 2, rest.y + rest.height - 1.4);
+    const ys: number[] = [];
+    for (let i = 0; i < 30; i += 1) {
+      ys.push(await card.evaluate((el) => el.getBoundingClientRect().y));
+      await page.waitForTimeout(60);
+    }
+    // 持ち上がる動き（0.2 秒ほど）が終わった後の揺れを見る
+    const tail = ys.slice(10);
+    expect(Math.max(...tail) - Math.min(...tail), `札の上下の揺れ（${ys.map((y) => y.toFixed(1)).join(',')}）`).toBeLessThanOrEqual(0.5);
+    // 持ち上がっている（手をかざしたときの動きは残る）
+    expect(rest.y - tail[tail.length - 1]!, '手をかざすと札は持ち上がる').toBeGreaterThan(4);
+  });
+});
+
 test.describe('持ち帰りの受け皿の段', () => {
   test('Given 選択画面 / When 幅 960〜1100 を掃引する / Then 受け皿は 1 つの段に収まり、複数の矩形に割れない（#766 の 8 回目）', async ({ page }) => {
     await createHubRoom(page, NAME_A);

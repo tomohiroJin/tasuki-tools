@@ -107,7 +107,11 @@
 }
 
 /* 手をかざすと札が前に出る。@tasuki/ui の .card:hover は傾きも付くが、並べた札では持ち上げるだけにする */
-.hand li .tool-card:hover,
+/* 持ち上げは、動かない外側の `li` の `:hover` で決める（札そのものの `:hover` にしない）。札の `:hover` だと、ポインタが札の下端のすぐ内側にあるとき、
+   持ち上げた札がポインタの下から外れて戻り、また乗って持ち上がる、を繰り返して止まらない（WebKit の iPhone で「element not stable」・#766 の 13 回目。
+   「ルームを作る」のボタンの中心が、できた選択画面の札の下端 1〜2px 内側に来た）。`li` は動かないので、手をかざしている間は 1 度持ち上がって止まる。
+   要素層（card.css）の `.card:hover` の持ち上げ・傾きは、同じ札で詳細度が 1 つ上のこの規則が上書きする */
+.hand li:hover .tool-card,
 .hand li .tool-card:focus-visible {
   transform: translateY(-8px);
 }
@@ -727,7 +731,7 @@
 /* 動きを減らす設定では、札に手をかざしても持ち上げない（#739）。要素層（card.css）の `.card:hover` の持ち上げ・傾きも、
    上の規則と同じ詳細度でここが後ろから上書きする。**同じ詳細度の規則より後ろに置く**（前に置くと上の規則に負ける） */
 @media (prefers-reduced-motion: reduce) {
-  .hand li .tool-card:hover,
+  .hand li:hover .tool-card,
   .hand li .tool-card:focus-visible {
     transform: none;
   }
