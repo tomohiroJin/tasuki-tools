@@ -66,6 +66,12 @@ export interface TakeawayPageProps {
    */
   readonly taken?: ReadonlySet<string>;
   onTake?(marks: Iterable<string>): void;
+  /**
+   * 題。選択画面へ戻るとこのページは外れるので、題も `App` が持って渡す（#766 の 12 回目。前は玄関の区画が残り続けて題も残っていた）。
+   * 渡さなければ、このページの中だけで覚える。
+   */
+  readonly title?: string;
+  onTitleChange?(title: string): void;
 }
 
 /** この端末の時間帯（UTC からの進み・分。日本時間は 540）。 */
@@ -79,8 +85,13 @@ const tzOffsetMin = (): number => -new Date().getTimezoneOffset();
  * - 「まだ持ち帰っていないもの」は、コピー・保存で持ち帰った節の印（道具・枠・入れた時刻）を覚えて数える。入れ直された節は戻る
  * - 64rem 以上は 2 列（左: 節の一覧・題・ボタン、右: 全文）。64rem 未満は 1 列（一覧 → 題 → ボタン → 全文）。入った直後は見出しへフォーカスを移す
  */
-export function TakeawayPage({ code, sections, connection, onRemove, serverError = null, onBack, taken: takenProp, onTake }: TakeawayPageProps) {
-  const [title, setTitle] = useState('');
+export function TakeawayPage({ code, sections, connection, onRemove, serverError = null, onBack, taken: takenProp, onTake, title: titleProp, onTitleChange }: TakeawayPageProps) {
+  const [localTitle, setLocalTitle] = useState('');
+  const title = titleProp ?? localTitle;
+  const setTitle = (next: string): void => {
+    if (onTitleChange !== undefined) onTitleChange(next);
+    else setLocalTitle(next);
+  };
   const [localTaken, setLocalTaken] = useState<ReadonlySet<string>>(() => new Set());
   const [removeError, setRemoveError] = useState(false);
   /** 「まとめてコピー」を押した回数。失敗が続いても、読み上げの中身を付け直して 2 回目も読ませる。 */

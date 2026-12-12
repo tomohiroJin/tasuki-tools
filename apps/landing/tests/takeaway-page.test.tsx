@@ -108,6 +108,15 @@ describe('持ち帰りのページ', () => {
     expect([...onTake.mock.calls[0]![0]]).toHaveLength(2);
   });
 
+  it('Given 題を親が持つ（title・onTitleChange） / When 入力する・親の値で描き直す / Then 親へ渡し、親の値が欄と全文に出る（選択画面へ戻っても消えない・#766 の 12 回目）', () => {
+    const onTitleChange = vi.fn();
+    show({ title: '朝会', onTitleChange });
+    expect((screen.getByLabelText('題（なくてもよい）') as HTMLInputElement).value).toBe('朝会');
+    expect(area().value.split('\n')[0]).toContain('朝会');
+    fireEvent.change(screen.getByLabelText('題（なくてもよい）'), { target: { value: '夕会' } });
+    expect(onTitleChange).toHaveBeenCalledWith('夕会');
+  });
+
   it('Given 親が持つ印が全部 / When 描く / Then まだ持ち帰っていないものは 0 件', () => {
     const marks = new Set(SECTIONS.map((x) => `${x.tool}/${x.slot}@${x.putAt}`));
     show({ taken: marks });

@@ -1620,4 +1620,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 8 回目（PR #775 の /code-review）。受け皿が 2 段の境目で左の段の下と右の段の上に割れうる。",
   },
+  {
+    id: 5103,
+    label: "持ち帰りの題を、App が持たずページの中の状態に戻す（選択画面へ戻ると題が消える）",
+    patch: "m5103-landing-takeaway-title-kept-in-page.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/hub-takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 12 回目（PR #775 の 2 回目の /code-review）。選択画面へ戻ると持ち帰りのページが外れ、題が空に戻り、コピー・保存の Markdown が「会のまとめ」に戻る。",
+  },
 ];

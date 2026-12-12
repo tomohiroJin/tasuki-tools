@@ -148,6 +148,24 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await expect(pending(hub, 2)).toBeVisible();
   });
 
+  // 題は `App` が持つ。持ち帰りのページは選択画面へ戻ると外れるので、ページの中の状態だと題が消えて「会のまとめ」に戻った（#766 の 12 回目）
+  test('Given 持ち帰りのページで題を入れた / When 戻るリンクとブラウザの戻るで選択画面へ戻り、また開く / Then 題が残る', async ({ page, openPeer }) => {
+    const { hub } = await fillBox(page, openPeer, 'tk-title');
+    const title = hub.getByLabel('題（なくてもよい）');
+    await title.fill('朝会のまとめ');
+    // 道 1: 「選択画面へ戻る」
+    await hub.getByRole('link', { name: '選択画面へ戻る' }).click();
+    await expect(hub.getByRole('list', { name: 'ツール' })).toBeVisible();
+    await tray(hub).click();
+    await expect(title).toHaveValue('朝会のまとめ');
+    await expect(hub.locator('textarea')).toHaveValue(/朝会のまとめ/);
+    // 道 2: ブラウザの戻る
+    await hub.goBack();
+    await expect(hub.getByRole('list', { name: 'ツール' })).toBeVisible();
+    await tray(hub).click();
+    await expect(title).toHaveValue('朝会のまとめ');
+  });
+
   test('Given 2 件の箱 / When まとめてコピーする / Then クリップボードの 1 行目が「# 日付 会のまとめ（Tasuki）」で 2 節が続き、ルームのコードも checkin の名前も含まない', async ({ page, openPeer }) => {
     const { hub, inviteUrl } = await fillBox(page, openPeer, 'tk-2');
     await hub.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(hub.url()).origin });

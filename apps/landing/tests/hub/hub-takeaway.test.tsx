@@ -102,6 +102,29 @@ describe('玄関の持ち帰りの入口とページ（配線）', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument();
   });
 
+  // 題は `App` が持つ（#766 の 12 回目）。持ち帰りのページは選択画面へ戻ると外れるので、ページの中の状態だと題が消え、コピー・保存の Markdown が「会のまとめ」に戻った
+  it('Given 持ち帰りのページで題を入れた / When 戻るリンク・ブラウザの戻るで選択画面へ戻り、また開く / Then 題が残り、全文の 1 行目も題のまま', async () => {
+    joinedRoom();
+    act(() => socket().deliver(BOX));
+    fireEvent.click(tray()!);
+    fireEvent.change(screen.getByLabelText('題（なくてもよい）'), { target: { value: '朝会のまとめ' } });
+    expect((document.querySelector('textarea') as HTMLTextAreaElement).value.split('\n')[0]).toContain('朝会のまとめ');
+    // 道 1: 戻るリンク
+    fireEvent.click(screen.getByRole('link', { name: '選択画面へ戻る' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument());
+    fireEvent.click(tray()!);
+    expect((screen.getByLabelText('題（なくてもよい）') as HTMLInputElement).value, '戻るリンクのあと').toBe('朝会のまとめ');
+    expect((document.querySelector('textarea') as HTMLTextAreaElement).value.split('\n')[0]).toContain('朝会のまとめ');
+    // 道 2: ブラウザの戻る（popstate）
+    act(() => {
+      window.history.replaceState(null, '', '/?room=R1');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('heading', { level: 1, name: 'Tasuki' })).toBeInTheDocument();
+    fireEvent.click(tray()!);
+    expect((screen.getByLabelText('題（なくてもよい）') as HTMLInputElement).value, 'ブラウザの戻るのあと').toBe('朝会のまとめ');
+  });
+
   it('Given 入口で開いた持ち帰りのページ / When 戻るリンクで戻り、また開く、を 3 回くり返す / Then 履歴は増えない（積んだ 1 つを戻る・`history.back()`）', async () => {
     joinedRoom();
     act(() => socket().deliver(BOX));
