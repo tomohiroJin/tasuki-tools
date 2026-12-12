@@ -37,7 +37,7 @@ const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F
  * （レビュー 13: BMP の外の字〔U+20000 以降の漢字・絵文字〕が `WIDE` に当たらず、半角の幅で数えられて名前の末尾が切れた。
  * 結合の絵文字〔👨‍👩‍👧〕は、コードポイントごとに 1em で数えて実際の幅より多く見積もる。多い向きは字が小さくなるだけで切れない）
  */
-const ZERO_WIDTH = /[\uFE00-\uFE0F\u200D\u{E0100}-\u{E01EF}]/u;
+const ZERO_WIDTH = /\u200D|[\uFE00-\uFE0F]|[\u{E0100}-\u{E01EF}]/u;
 
 /** 英字の 1 字の幅（em）。大文字・幅の広い字は実際の幅に合わせて広く数える（0.55 だと「WILLIAM WORTHINGTON」が単語の途中で折れて最後の字が切れた） */
 function narrowWidth(ch: string): number {
