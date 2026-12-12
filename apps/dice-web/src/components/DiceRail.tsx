@@ -111,7 +111,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
             </button>
           </div>
           <div className="dice-pick">
-            <PatternSelect items={saved.items} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
+            <PatternSelect items={saved.items} current={JSON.stringify(roll.draft)} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
             {buildButton(BUILD_BUTTON, 'ui-button ui-button--secondary')}
           </div>
         </>

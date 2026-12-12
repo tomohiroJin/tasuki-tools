@@ -559,3 +559,30 @@ test.describe('ダイスの枠は境の幅でも崩れず、理由や知らせ�
     }
   });
 });
+
+/**
+ * @requirements #769 レビュー 12 回目（狭い幅の保存したパターンの選ぶ欄は、キーボードだけで 2 つ目以降へ届く）
+ *
+ * Windows・Linux の Chrome と Firefox は、閉じた欄で矢印キーを押すたびに change を出す（毎回「選ぶ」へ戻すと 1 つ目にしか届かなかった）。
+ * 単体（`dice-rail.test.tsx`）が change の連続で確かめる。ここの Linux の Chromium（ヘッドレス）は矢印キーで一覧を開くので、
+ * 「開く・↓ を進める・Enter」で 6 つのパターンのどれにも、キーボードだけで届き、式が替わることを確かめる。
+ */
+test.describe('狭い幅のパターンの選ぶ欄は、キーボードで 2 つ目以降のパターンへ届く', () => {
+  test('Given 390px で保存したパターンが 6 つ / When 欄にフォーカスして 1 つずつ選ぶ / Then どのパターンにもキーボードだけで届き、式が替わる', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createRoomAndOpenDice(page, NAME_A);
+    const select = page.getByRole('combobox', { name: '保存したパターン' });
+    await expect(select).toBeVisible();
+    const values = await select.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value).filter((value) => value !== ''));
+    expect(values.length, '保存したパターンの数').toBeGreaterThanOrEqual(6);
+    for (const [index, value] of values.entries()) {
+      await select.focus();
+      // 一覧を開き、先頭（「選ぶ」か直前に選んだもの）から index + 1 つ進めて決める
+      await page.keyboard.press('Alt+ArrowDown');
+      for (let step = 0; step < 8; step += 1) await page.keyboard.press('ArrowUp');
+      for (let step = 0; step <= index; step += 1) await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(notationInput(page), `${String(index + 1)} 番目（${value}）の式になる`).toHaveValue(value.replace('initial:', ''));
+    }
+  });
+});

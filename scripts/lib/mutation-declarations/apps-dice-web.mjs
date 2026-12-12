@@ -1460,11 +1460,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5289,
-    label: "パターンの選ぶ欄が、選んだ後も選んだ値のままになる",
+    label: "パターンの選ぶ欄が、欄を離れても選んだパターンを示したままになる",
     patch: "m5289-dice-pattern-select-not-reset.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
-    note: RESERVED_5283_5349 + " " + "#769。同じパターンをもう一度選べない。",
+    note: RESERVED_5283_5349 + " " + "#769。同じパターンをもう一度選べない（12 回目: 選んだ値を示す作りへ替えたので、欄を離れたら戻す形で作り直した）。",
   },
   {
     id: 5291,
@@ -2088,5 +2088,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_5333_5369 + " " + "#769 のレビュー（10 回目 1）。上端の薄い消え（2.5rem）が、見せた先頭の行の名前と式・戻ったボタンの字を薄くする（E2E は字の範囲が印の帯の外にあることと、上端を薄く消すマスクが無いことを見る）。",
+  },
+  {
+    id: 5413,
+    label: "パターンの選ぶ欄が、選ぶたびに「選ぶ」へ戻る（矢印キーで 1 つ目にしか届かない）",
+    patch: "m5413-dice-pattern-select-reset-after-pick.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-rail.test.tsx"],
+    note: RESERVED_5400_5412 + " " + "#769 のレビュー（12 回目）。閉じた欄の矢印キーが change を出す環境で、2 つ目以降へ進めない。",
+  },
+  {
+    id: 5414,
+    label: "パターンの選ぶ欄が、式を直しても選んだパターンを示したままになる",
+    patch: "m5414-dice-pattern-select-keeps-after-edit.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-rail.test.tsx"],
+    note: RESERVED_5400_5412 + " " + "#769 のレビュー（12 回目）。式を直した後に同じパターンをもう一度選べない。",
   },
 ];

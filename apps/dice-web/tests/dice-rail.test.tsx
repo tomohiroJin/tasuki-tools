@@ -96,11 +96,36 @@ describe('積む幅（既定）', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('Given 保存したパターンの選ぶ欄 / When 1D20 を選ぶ / Then 式の欄が書き換わり、欄は「選ぶ」に戻る', () => {
+  it('Given 保存したパターンの選ぶ欄 / When 1D20 を選ぶ / Then 式の欄が書き換わり、欄は選んだパターンを示す', () => {
     renderRail();
     const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
     fireEvent.change(select, { target: { value: 'initial:1D20' } });
     expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('1D20');
+    expect(select).toHaveValue('initial:1D20');
+  });
+
+  // 閉じた欄の矢印キーは、Chrome（Windows・Linux）と Firefox で change を出す。毎回「選ぶ」へ戻すと 1 つ目にしか届かなかった（12 回目）
+  it('Given 保存したパターンが 6 つ / When 閉じた欄で矢印キーのように change が続く / Then 2 つ目以降のパターンへ進み、式も追って替わる', () => {
+    renderRail();
+    const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
+    const options = [...select.querySelectorAll('option')].filter((option) => option.value !== '');
+    expect(options.length).toBeGreaterThanOrEqual(6);
+    for (const option of options) {
+      fireEvent.change(select, { target: { value: option.value } });
+      expect(select).toHaveValue(option.value);
+      expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue(option.value.replace('initial:', ''));
+    }
+  });
+
+  it('Given 選んだパターン / When 式を直す、または欄を離れる / Then 欄は「選ぶ」に戻り、同じパターンをもう一度選べる', () => {
+    renderRail();
+    const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
+    fireEvent.change(select, { target: { value: 'initial:2D6' } });
+    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '9D6' } });
+    expect(select).toHaveValue('');
+    fireEvent.change(select, { target: { value: 'initial:2D6' } });
+    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('2D6');
+    fireEvent.blur(select);
     expect(select).toHaveValue('');
   });
 });
