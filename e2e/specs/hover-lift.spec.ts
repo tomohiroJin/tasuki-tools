@@ -73,4 +73,36 @@ test.describe('手をかざすと持ち上がる札は、下端のすぐ内側�
       expect(r.lift, `下端から ${String(inset)}px 内側: 手をかざすと札は持ち上がる`).toBeGreaterThan(4);
     }
   });
+
+  test('Given poker のチェンジの札（.ct-pick） / When ポインタを札の下端の 1〜2px 内側に置いて待つ / Then 持ち上がって止まる', async ({ page }) => {
+    test.setTimeout(90_000);
+    await createRoom(page, 'hover-pick');
+    await page.keyboard.press('0');
+    await expect(page.getByRole('button', { name: '再投票' })).toBeVisible();
+    await page.keyboard.press('v');
+    await expect(page.getByRole('button', { name: '票を公開する' })).toBeVisible();
+    await page.keyboard.press('0');
+    const table = page.getByRole('region', { name: 'トランプのポーカー' });
+    const card = table.getByRole('group', { name: 'あなたの手' }).getByRole('button').nth(2);
+    await expect(card).toBeVisible();
+    await page.waitForTimeout(1200);
+    for (const inset of [1, 2]) {
+      const r = await swing(page, card, card, inset);
+      expect(r.range, `下端から ${String(inset)}px 内側のチェンジの札の上下の揺れ（${r.ys}）`).toBeLessThanOrEqual(0.5);
+      expect(r.lift, `下端から ${String(inset)}px 内側: 手をかざすと札は持ち上がる`).toBeGreaterThan(3);
+    }
+  });
+
+  test('Given checkin のやり方の札（.method-option） / When ポインタを札の下端の 1〜2px 内側に置いて待つ / Then 持ち上がって止まる', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openCheckinTool(page, 'hover-method');
+    const option = page.locator('.method-list .method-option').first();
+    await expect(option).toBeVisible();
+    await page.waitForTimeout(800);
+    for (const inset of [1, 2]) {
+      const r = await swing(page, option, option, inset);
+      expect(r.range, `下端から ${String(inset)}px 内側のやり方の札の上下の揺れ（${r.ys}）`).toBeLessThanOrEqual(0.5);
+      expect(r.lift, `下端から ${String(inset)}px 内側: 手をかざすと札は持ち上がる`).toBeGreaterThan(1);
+    }
+  });
 });
