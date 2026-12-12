@@ -117,16 +117,17 @@ describe('積む幅（既定）', () => {
     }
   });
 
-  it('Given 選んだパターン / When 式を直す、または欄を離れる / Then 欄は「選ぶ」に戻り、同じパターンをもう一度選べる', () => {
+  it('Given 選んだパターン / When 欄を離れても、式を直すまでは / Then 欄は選んだパターンのまま。式を直すと「選ぶ」に戻り、同じパターンをもう一度選べる', () => {
     renderRail();
     const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
     fireEvent.change(select, { target: { value: 'initial:2D6' } });
+    fireEvent.blur(select);
+    expect(select).toHaveValue('initial:2D6');
     fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '9D6' } });
     expect(select).toHaveValue('');
     fireEvent.change(select, { target: { value: 'initial:2D6' } });
     expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('2D6');
-    fireEvent.blur(select);
-    expect(select).toHaveValue('');
+    expect(select).toHaveValue('initial:2D6');
   });
 });
 

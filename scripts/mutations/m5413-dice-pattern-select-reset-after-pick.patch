@@ -6,6 +6,6 @@
          className="ui-select"
 -        value={picked}
 +        value=""
-         onBlur={() => setPicked('')}
          onChange={(event) => {
            const found = items.find((pattern) => pattern.id === event.target.value);
+           if (found === undefined) {

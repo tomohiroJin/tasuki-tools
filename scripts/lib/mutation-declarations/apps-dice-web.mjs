@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5412, RESERVED_5291_5349, RESERVED_5333_5369 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5449, RESERVED_5291_5349, RESERVED_5333_5369 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -1312,7 +1312,7 @@ export const PKG_MUTATIONS = [
     patch: "m5400-dice-patterns-allows-one-over-limit.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。上限 20 件を越えて保存でき、端末の保存が膨らむ。",
+    note: RESERVED_5400_5449 + " " + "#769。上限 20 件を越えて保存でき、端末の保存が膨らむ。",
   },
   {
     id: 5401,
@@ -1320,7 +1320,7 @@ export const PKG_MUTATIONS = [
     patch: "m5401-dice-patterns-name-not-trimmed.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。空白だけの名前が名前ありとして札に出る。",
+    note: RESERVED_5400_5449 + " " + "#769。空白だけの名前が名前ありとして札に出る。",
   },
   {
     id: 5402,
@@ -1328,7 +1328,7 @@ export const PKG_MUTATIONS = [
     patch: "m5402-dice-patterns-name-not-truncated.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。長い名前が札の枠を越える。",
+    note: RESERVED_5400_5449 + " " + "#769。長い名前が札の枠を越える。",
   },
   {
     id: 5403,
@@ -1336,7 +1336,7 @@ export const PKG_MUTATIONS = [
     patch: "m5403-dice-patterns-parse-accepts-long-name.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。他の版・手で書き換えた保存の長い名前がそのまま画面に出る。",
+    note: RESERVED_5400_5449 + " " + "#769。他の版・手で書き換えた保存の長い名前がそのまま画面に出る。",
   },
   {
     id: 5404,
@@ -1344,7 +1344,7 @@ export const PKG_MUTATIONS = [
     patch: "m5404-dice-patterns-parse-accepts-invalid-spec.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。ダイスが 0 個などの壊れた式が札に出て、押すと振れない。",
+    note: RESERVED_5400_5449 + " " + "#769。ダイスが 0 個などの壊れた式が札に出て、押すと振れない。",
   },
   {
     id: 5405,
@@ -1352,7 +1352,7 @@ export const PKG_MUTATIONS = [
     patch: "m5405-dice-patterns-remove-keeps-only-target.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。消す操作で、ほかのパターンが全部消える。",
+    note: RESERVED_5400_5449 + " " + "#769。消す操作で、ほかのパターンが全部消える。",
   },
   {
     id: 5406,
@@ -1360,7 +1360,7 @@ export const PKG_MUTATIONS = [
     patch: "m5406-dice-patterns-update-keeps-old-spec.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。直したつもりの式が保存されない。",
+    note: RESERVED_5400_5449 + " " + "#769。直したつもりの式が保存されない。",
   },
   {
     id: 5407,
@@ -1368,7 +1368,7 @@ export const PKG_MUTATIONS = [
     patch: "m5407-dice-patterns-initial-ignores-remembered-colors.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。今までの「よく使う式」が、面ごとに覚えた色を使わなくなる。",
+    note: RESERVED_5400_5449 + " " + "#769。今までの「よく使う式」が、面ごとに覚えた色を使わなくなる。",
   },
   {
     id: 5408,
@@ -1376,7 +1376,7 @@ export const PKG_MUTATIONS = [
     patch: "m5408-dice-patterns-edited-initial-still-untouched.patch",
     pkg: "apps/dice-web",
     tests: ["tests/input-patterns.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。直した式が、覚えた色で上書きされる。",
+    note: RESERVED_5400_5449 + " " + "#769。直した式が、覚えた色で上書きされる。",
   },
   {
     id: 5409,
@@ -1384,7 +1384,7 @@ export const PKG_MUTATIONS = [
     patch: "m5409-dice-patterns-store-missing-key-reads-empty.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-patterns-storage.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。初めて開いた端末に、初めの札が出ず空になる。",
+    note: RESERVED_5400_5449 + " " + "#769。初めて開いた端末に、初めの札が出ず空になる。",
   },
   {
     id: 5410,
@@ -1392,7 +1392,7 @@ export const PKG_MUTATIONS = [
     patch: "m5410-dice-patterns-store-overwrites-unreadable.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-patterns-storage.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。別の版・壊れた保存を、読めないまま消してしまう。",
+    note: RESERVED_5400_5449 + " " + "#769。別の版・壊れた保存を、読めないまま消してしまう。",
   },
   {
     id: 5411,
@@ -1400,7 +1400,7 @@ export const PKG_MUTATIONS = [
     patch: "m5411-dice-patterns-store-drops-unknown-items.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-patterns-storage.test.ts"],
-    note: RESERVED_5400_5412 + " " + "#769。別の版の画面が書いた項目が、この画面の保存で消える。",
+    note: RESERVED_5400_5449 + " " + "#769。別の版の画面が書いた項目が、この画面の保存で消える。",
   },
   {
     id: 5412,
@@ -1408,7 +1408,7 @@ export const PKG_MUTATIONS = [
     patch: "m5412-dice-last-roll-shows-oldest.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
-    note: RESERVED_5400_5412 + " " + "#769。直前の札が古い振りを示す。",
+    note: RESERVED_5400_5449 + " " + "#769。直前の札が古い振りを示す。",
   },
   {
     id: 5283,
@@ -1460,11 +1460,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5289,
-    label: "パターンの選ぶ欄が、欄を離れても選んだパターンを示したままになる",
+    label: "パターンの選ぶ欄が、式を直しても選んだパターンを示したままになる（戻す形を外す）",
     patch: "m5289-dice-pattern-select-not-reset.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
-    note: RESERVED_5283_5349 + " " + "#769。同じパターンをもう一度選べない（12 回目: 選んだ値を示す作りへ替えたので、欄を離れたら戻す形で作り直した）。",
+    note: RESERVED_5283_5349 + " " + "#769。同じパターンをもう一度選べない（12 回目: 選んだ値を示す作りへ替えたので、式が選んだ式から変わったら戻す形を外す壊し方で作り直した）。",
   },
   {
     id: 5291,
@@ -2095,14 +2095,14 @@ export const PKG_MUTATIONS = [
     patch: "m5413-dice-pattern-select-reset-after-pick.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
-    note: RESERVED_5400_5412 + " " + "#769 のレビュー（12 回目）。閉じた欄の矢印キーが change を出す環境で、2 つ目以降へ進めない。",
+    note: RESERVED_5400_5449 + " " + "#769 のレビュー（12 回目）。閉じた欄の矢印キーが change を出す環境で、2 つ目以降へ進めない。",
   },
   {
     id: 5414,
-    label: "パターンの選ぶ欄が、式を直しても選んだパターンを示したままになる",
-    patch: "m5414-dice-pattern-select-keeps-after-edit.patch",
+    label: "パターンの選ぶ欄が、欄を離れる（一覧を開く blur）と選んだ表示が「選ぶ」へ戻る",
+    patch: "m5414-dice-pattern-select-reset-on-blur.patch",
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
-    note: RESERVED_5400_5412 + " " + "#769 のレビュー（12 回目）。式を直した後に同じパターンをもう一度選べない。",
+    note: RESERVED_5400_5449 + " " + "#769 のレビュー（12 回目）。一覧を開いて選んでも、欄の表示が「選ぶ」のままになる（E2E の 390px が見る）。",
   },
 ];

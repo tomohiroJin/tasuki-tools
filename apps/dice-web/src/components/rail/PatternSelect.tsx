@@ -4,7 +4,7 @@
  *
  * **欄を「選ぶ」へ戻さない（12 回目）。** Chrome（Windows・Linux）と Firefox は、閉じた欄で矢印キーを押すたびに `change` を出す。
  * 毎回「選ぶ」へ戻すと、↓ を何度押しても 1 つ目にしか届かない。選んだ値を持てば、↓ で次のパターンへ進み、式も追って替わる（読み上げは選んだ名前を言う）。
- * 同じパターンをもう一度選べるよう、式（`current`）を直したら、または欄を離れたら、「選ぶ」へ戻す。
+ * 同じパターンをもう一度選べるよう、式（`current`）が選んだパターンの式から変わったときだけ「選ぶ」へ戻す（欄を離れても戻さない。一覧を開くと blur が先に出るため、blur で戻すと選んだ表示が消える）。
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { PATTERNS_HEADING, PATTERN_SELECT_PLACEHOLDER } from '../../copy-input';
@@ -38,7 +38,6 @@ export function PatternSelect({ items, onPick, current }: PatternSelectProps) {
         id={selectId}
         className="ui-select"
         value={picked}
-        onBlur={() => setPicked('')}
         onChange={(event) => {
           const found = items.find((pattern) => pattern.id === event.target.value);
           if (found === undefined) {
