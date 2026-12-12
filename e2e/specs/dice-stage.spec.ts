@@ -580,6 +580,9 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     await expect(stageRoot(page)).toHaveAttribute('data-layout', 'single');
 
     // Then: 残る盤は、組み替えの 1 コマが済んだら動かない（転がり直していない）。絵はバイトで同じ
+    // 組み替えで大きさの変わった盤を初めて撮る 1 枚は、描き直した絵を合成する時間がかかる（#769 の測り: 2 枚目以降の平均 65ms に対し 570ms・まれに 5 秒台。盤が大きいほど長い）。
+    // 一致の確かめの 3 秒の中にその 1 枚を入れないよう、先に撮って捨てる（描き直しが済むのを待つ。「2 回の撮影が一致」と 3 秒の約束は変えない）
+    await shootBoard(page);
     await expect
       .poll(async () => (await shootBoard(page)).equals(await shootBoard(page)), { message: '組み替えの後、絵が落ち着く', timeout: 3_000 })
       .toBe(true);
