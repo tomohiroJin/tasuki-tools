@@ -2075,10 +2075,18 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5367,
-    label: "上に続きがある時の上端の薄い消えを外す",
+    label: "上に続きがある時の上端の線と影を外す",
     patch: "m5367-dice-mid-top-fade-removed.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: RESERVED_5333_5369 + " " + "#769 のレビュー（9 回目 3）。上の続きの印が見た目に出ない。",
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（9 回目 3・10 回目で作り直し）。上の続きの印が見た目に出ない（E2E は box-shadow の inset を見る）。",
+  },
+  {
+    id: 5368,
+    label: "上に続きがある時の印を、上端を薄く消す形（字にかかる）に戻す",
+    patch: "m5368-dice-mid-top-mark-fades-first-row.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（10 回目 1）。上端の薄い消え（2.5rem）が、見せた先頭の行の名前と式・戻ったボタンの字を薄くする（E2E は字の範囲が印の帯の外にあることと、上端を薄く消すマスクが無いことを見る）。",
   },
 ];

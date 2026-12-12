@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -242,10 +242,7 @@
+@@ -246,10 +246,7 @@
    outline-offset: calc(var(--space-1) * -1);
  }
  .dice-rail-panel[data-log-scroll='mid'][data-more-below='true']:focus-visible {
@@ -10,5 +10,5 @@
 -  mask-repeat: no-repeat;
 +  mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent);
  }
- /* 輪の帯（上端・下端の 8px ほど）は、消えの中でも消さない */
- .dice-rail-panel[data-log-scroll='mid'][data-more-above='true']:focus-visible {
+ /* 一覧が自分で送る形（文字 100% など）のフォーカスの輪も内側に描く（中ほどの縁で切られない）。消えの中でも輪の帯は残す */
+ .dice-rail-panel .dice-log-scroll:focus-visible {
