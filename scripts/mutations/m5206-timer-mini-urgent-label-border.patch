@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -89,7 +89,7 @@
+  * （枠線にすると札の行が 2px 高くなり、急ぎになった瞬間に数字が 1px 動く） */
+ .timer-mini-urgent {
+   margin-inline-start: auto;
+-  box-shadow: inset 0 0 0 1px var(--rose-edge);
++  border: 1px solid var(--rose-edge);
+   border-radius: var(--radius-full);
+   padding-inline: var(--space-2);
+   color: var(--rose-pale);

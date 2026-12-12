@@ -1,117 +1,702 @@
-/* 映す画面（`Display.tsx`・#736）と、セッション画面の見せ方の区画（`ViewOptions.tsx`）。
- * 会議室のモニターに映して遠くから読むので、残り時間・名前・札は幅に追従して大きくする（`clamp()`）。
+/* 映す画面（`Display.tsx`・#736・#768 で作り直し）と、セッション画面の見せ方の区画（`ViewOptions.tsx`）。
+ * 「象牙の札」: 緑の卓の上に象牙の札を 3 枚並べる。大きな札に残り時間（墨の Fraunces の数字）、右（縦長では下）の 2 枚に
+ * いまのドライバー（王冠）と次の人。明るい地に暗い字なので、プロジェクターで黒が浮いても読める（墨と象牙で 12:1）。
+ * 会議室のモニターに映して遠くから読むので、数字・名前・札は画面に追従して大きくする。
+ * **大きさは、札を並べる器（`.timer-display-stage`）の幅・高さ（`cqw`・`cqh`・`cqmin`）から連続に決める**（#768 のレビュー 3 の作り替え）。
+ * 画面の幅・縦横比の境目（メディアクエリ）で字の大きさを切り替えない。切り替えるのは並び（横並び／縦並び）だけで、
+ * 切り替えの前後で数字の大きさが同じになる式にしてある。ページの高さは画面の高さのまま（札は器の中だけで割り当てる）。
  * 縦の間は親の `gap` が持ち、子へ外側の縦の余白を足さない（`docs/guides/definition-of-done.md` の作法 1）。
- * 状態は色だけに頼らない: 札は文字と枠で、急ぎは「残りわずか」の文字で分かる。 */
+ * 状態は色だけに頼らない: 札の字（状態の札は 1 つ）、一時停止は札の上端の伏せ札の帯、時間切れ・交代待ちは札の朱の縁でも分かる。
+ * 一時停止で字を薄くしない。状態が変わっても札の大きさ・数字の位置は動かさない（上下の余白は常に同じ）。
+ * 名前の長さでも札の大きさ・数字の位置は動かさない（札の大きさは割り当てで決まり、長い名前は字を縮める。#768 のレビュー）。 */
 
 .timer-display {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-6);
-  min-height: 80vh;
+  /* 器の下限の高さ（`--floor`）。通常の大きさ（1rem = 16px）では 14rem。文字を大きくしたときは、1rem が 16px を超えた分の 6 倍を足す（200% で 544px）。
+   * 人の札の最低の高さ（見出し＋名前 1 行）と数字の札が両方入る（レビュー 5）。ただし縦並びの札の合計の高さの見積もり（`--need`）の 1.05 倍を超えない
+   * （レビュー 8: 320×568・文字 200% で器が札より 100px 以上高く、札の上下が空いて担当が初めの画面から押し出された。
+   * 器の高さが数字の大きさを決める横に広い窓〔640×360 など〕は、`--need` が大きいので下限のまま）。
+   * `--gw`〜`--need` は縦並びの札の合計の高さを、画面の幅から見積もる（器の `cqw` は器の外では使えないので、画面の幅 `vw` から余白を引く。
+   * 器の下限と、余る高さの置き方だけに使い、札・字の大きさは決めない） */
+  --floor0: calc(14rem + 6 * (1rem - 16px)); /* scale-exempt: 器の下限の高さ */
+  --gtx: max(0px, calc(1rem - 16px)); /* scale-exempt: 文字を大きくした分（200% で 16px） */
+  --gw: calc(100vw - 2 * clamp(var(--space-3), 3vw, 4rem)); /* scale-exempt: 縦長で余る高さを見積もる（画面の幅から余白を引く） */
+  --gn: calc(var(--gw) / 3.45);
+  --gg: clamp(var(--space-2), calc(0.024 * var(--gw)), 2.5rem);
+  --gmh0: calc(4 * max(0.75rem, 0.15 * var(--gn)) - 3 * var(--gtx) + 2.6 * max(0.8rem, 0.12 * var(--gn)) + 1.3 * var(--gn) + 2 * var(--space-2) - var(--gtx)); /* scale-exempt: 縦並びの大きな札に要る高さ（`--mh0` の見積もり） */
+  --need: calc(max(var(--gmh0), calc(1.08 * var(--gmh0) - 5 * var(--gtx))) + var(--gg) + max(0.4 * (var(--gw) - var(--gg)), 4rem)); /* scale-exempt: 縦並びの札の合計の高さの見積もり */
+  --floor: min(var(--floor0), calc(1.05 * var(--need)));
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(var(--floor), 1fr) auto;
+  gap: calc(clamp(var(--space-2), 2vh, var(--space-6)) - 0.5 * var(--gtx)) 0; /* scale-exempt: 映す画面は画面に追従する。文字を大きくしたときは、行の間をその分（rem − 16px）の半分だけ詰める（200% で 8px。レビュー 8） */
+  padding: clamp(var(--space-3), 3vh, 3rem) clamp(var(--space-3), 3vw, 4rem); /* scale-exempt: 映す画面は画面に追従する */
+  /* 地の色は別に書く（束ねた `background` の色の層は `none` の画像として数えられ、字と地のコントラストの検査が地を読めなくなる） */
+  background-color: var(--felt-800);
+  background-image:
+    radial-gradient(ellipse at 40% 45%, var(--felt-700), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 60%, var(--felt-vignette-deep) 100%);
   text-align: center;
 }
 
-.timer-display-title {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  color: var(--bone-muted);
-}
-
-.timer-display-message {
-  font-size: clamp(1.25rem, 0.9rem + 2vw, 3rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
-  line-height: 1.4;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.timer-display-connection {
-  font-size: var(--font-size-lg);
-  color: var(--bone-muted);
-}
-
-.timer-display-body {
+/* 上の行（題字と状態の札）と器を 1 つのまとまりにする（`Display.tsx` の `DisplayBody` だけ。行 1〜2 をまたぐ）。
+ * 縦の flex で、余る高さはまとまりの上下へ等しく空ける（`justify-content: center`）。レビュー 7: 390×844 で題字が画面の上端に残り、
+ * 数字・担当から離れた。器は、横並びでは余る高さをすべて使い（`flex-grow`）、縦長では中身に要る高さ（`--need`）で止まる（それ以上は伸びず、
+ * まとまりが縦の中ほどに来る）。`--need`（縦並びの札の合計の高さの見積もり。大きな札・札の間・人の札の最大の高さ）は上の `.timer-display` が持つ。
+ * 器は横並び（縦横比 8:5 以上）では画面の高さが先に足りなくなるので、`--need` では止まらない */
+.timer-display-group {
+  grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-5);
-  width: 100%;
+  justify-content: center;
+  gap: inherit;
+  min-width: 0;
+  min-height: 0;
 }
 
-/* 状態の札の並び（状態・急ぎ）。折り返した段の間も --space-2 */
-.timer-display-badges {
+/* 札を並べる所（器）。上の行と接続の行の間の、残りの高さをすべて使う。ここを `container-type: size` にし、
+ * 札・数字・名前の大きさは**すべてこの器の幅・高さ（`cqw`・`cqh`・`cqmin`）から連続に決める**（#768 のレビュー 3 の作り替え）。
+ * 縦横比や幅の境目（メディアクエリ）で数字の大きさを切り替えない。切り替えるのは並び（横並び／縦並び）だけで、
+ * 切り替えの前後で数字の大きさが同じになるように式を合わせてある（下の `--n`） */
+.timer-display-stage {
+  flex: 1 1 var(--floor);
+  min-height: var(--floor);
+  max-height: max(var(--need), var(--floor));
+  position: relative;
+  min-width: 0;
+  container-name: timer-stage;
+  container-type: size;
+}
+
+/* 器いっぱいの表。変数に、器から決めた大きさを置く（子が使う）。
+ * `--n`: 残り時間の字の大きさ（札の幅から 5 字ぶん〔幅の 29%〕と器の高さの 30% の小さい方。縦並びの既定）。
+ * `--s`・`--ofont`: 札の上端の帯の高さ・数字の上の 1 行の字の大きさ（どちらも数字の大きさに比例し、小さすぎない下限を持つ）。
+ * `--mh0`: 縦並びのときの大きな札が最低限いる高さ（上下の帯の分・前置き 2 行ぶん・数字の合計。数字が札の真ん中に来るよう上下で同じ）。
+ * `--pw`・`--ph`: 人の札 1 枚の幅・高さ。縦並びでは、人の札は幅の 0.8 倍までで止め（縦長で必要以上に高くならない）、
+ * 残りの高さは大きな札へ返す（`--mh` ＝ 器の高さ − 札の間 − `--ph`）。ただし人の札は、見出し＋名前 1 行が必ず入る高さ（`--phmin`）を下回らない
+ * （レビュー 5: 文字 200%・320×568 で札が 102px に縮み、2 字の名前が上半分しか見えなかった）。
+ * 大きな札の高さは、中身（帯・前置き・数字・軌道）に要る高さ `--mh0` の 1.08 倍までで止める（レビュー 6: 390×844 で札が画面の 63% に伸び、
+ * 数字の上下の空白が主役になった。文字を大きくしたときは、伸びしろを 1 rem あたり詰める〔`--tx`〕）。余った高さは札のまとまり（大きな札＋人の札）の上下へ等しく空け、まとまりを器の中ほどに置く */
+.timer-display-table {
+  --g: clamp(var(--space-2), 2.4cqmin, 2.5rem); /* scale-exempt: 札の間は器に追従する */
+  --n: min(100cqw / 3.45, 30cqh);
+  --sfont: max(0.75rem, 0.15 * var(--n)); /* scale-exempt: 帯の字は数字に比例（下限は読める大きさ） */
+  /* `--tx`: 文字を大きくした分（200% で 16px）。大きな札の上下の帯・前置きと数字の間・伸びしろを、その分だけ詰める。
+   * 数字・名前の字は縮めない（レビュー 7: 320×568・文字 200% で札の空白が大きく、担当が初めの画面から押し出された。
+   * レビュー 8: 帯 0.75 → 1.5 倍・前置きと数字の間 −0.5 倍・伸びしろ 1.08 倍を `1.08 × --mh0 − 5 × --tx`（`--mh0` まで）へ） */
+  --tx: max(0px, calc(1rem - 16px)); /* scale-exempt: 文字を大きくした分（200% で 16px） */
+  --s: calc(2 * var(--sfont) - 1.5 * var(--tx));
+  --ofont: max(0.8rem, 0.12 * var(--n)); /* scale-exempt: 数字の上の 1 行の字は数字に比例（下限は読める大きさ） */
+  --mh0: min(80cqh, calc(2 * var(--s) + 2.6 * var(--ofont) + 1.3 * var(--n) + 2 * var(--space-2) - var(--tx)));
+  --pw: calc((100cqw - var(--g)) / 2);
+  --phmin: 4rem; /* scale-exempt: 人の札の最低の高さ。見出し（狭ければ 2 行）と名前 1 行が、文字 200% の字でも必ず入る（長さ ÷ 長さが使える環境では、下で行数に合わせて決める） */
+  --ph: max(min(calc(100cqh - var(--g) - var(--mh0)), calc(0.8 * var(--pw))), var(--phmin));
+  --mh: min(calc(100cqh - var(--g) - var(--ph)), max(var(--mh0), calc(1.08 * var(--mh0) - 5 * var(--tx))));
+  /* 縦並び・横並びの両方の人の札の大きさ（名前の字の大きさを、並びの境目の前後でそろえるために使う。レビュー 7）。
+   * `--pws`・`--phs`: 縦並びの人の札の幅・高さ（並びが横でも、縦並びならこの大きさ）。`--pwl`: 横並びの人の札の幅 */
+  --ns: min(100cqw / 3.45, 30cqh);
+  --mh0s: min(80cqh, calc(4 * max(0.75rem, 0.15 * var(--ns)) - 3 * var(--tx) + 2.6 * max(0.8rem, 0.12 * var(--ns)) + 1.3 * var(--ns) + 2 * var(--space-2) - var(--tx)));
+  --pws: calc((100cqw - var(--g)) / 2);
+  --pwl: calc((100cqw - var(--g)) * 0.345);
+  --phs: max(min(calc(100cqh - var(--g) - var(--mh0s)), calc(0.8 * var(--pws))), var(--phmin));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--mh) var(--ph);
+  align-content: center;
+  gap: var(--g);
+}
+
+/* 横長の器（縦横比 8:5 以上）: 大きな札を左、人の札 2 枚を右の列に並べる。
+ * 数字は器の幅の 18.75%（札の幅から 5 字ぶん収まる大きさ。札の間 `--g` を引かない＝高さが増えて間が広がっても数字が縮まない）と
+ * 器の高さの 40% の小さい方（上下の帯・前置きを足しても札に収まる高さ）。縦並びとの境（縦横比 8:5）では、どちらの式も器の高さの約 30% で、
+ * 数字の大きさは同じ（段差が無い） */
+@container timer-stage (min-aspect-ratio: 8/5) {
+  .timer-display-table {
+    --n: min(18.75cqw, 40cqh);
+    --mh: 100cqh;
+    --pw: calc((100cqw - var(--g)) * 0.345);
+    --ph: calc((100cqh - var(--g)) / 2);
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* 長さ ÷ 長さの計算（型つきの算術）が使える環境では、人の札の最低の高さを、見出しの行数（幅が狭ければ 2 行）に合わせて決める */
+@supports (width: calc(10px / 1px * 1px)) {
+  .timer-display-table {
+    --phmin: calc((1.3 * 0.75rem * round(up, calc(6.7 * 0.75rem / (0.86 * var(--pws))), 1) + 1.45 * 0.75rem + 0.4rem) / 0.86); /* scale-exempt: 人の札の最低の高さ（見出しの行数・名前 1 行ぶん） */
+  }
+}
+
+/* 上の行: 題字（左）と状態の札（右）。幅が足りなければ折り返す（重ならない） */
+.timer-display-top {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  text-align: start;
+}
+
+.timer-display-title {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 0.6rem + 1vw, 1.9rem); /* scale-exempt: 映す画面の題字は遠くから読むので段の外（幅に追従） */
+  /* 行の高さ（既定 1.7）は、文字を大きくした分だけ詰める（200% で 1.25 倍）。字は縮めない（レビュー 8: 320×568・文字 200% で題字が 2 行に折れ、
+   * 行の間が 1.7 倍で、担当が初めの画面から押し出された） */
+  line-height: calc(1.7em - 0.9 * var(--gtx));
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gold-bright);
+}
+
+/* 状態の札（1 つだけ）。上の行の右端 */
+.timer-display-badges {
+  margin-inline-start: auto;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .timer-display-badge {
-  border: 2px solid currentColor;
+  border: 2px solid var(--gold-edge);
   border-radius: var(--radius-md);
-  padding-inline: var(--space-4);
-  padding-block: var(--space-1);
-  font-size: clamp(1.25rem, 0.9rem + 1.6vw, 2.5rem); /* scale-exempt: 映す画面の札は遠くから読むので段の外（幅に追従） */
+  padding-inline: 0.8em;
+  padding-block: 0.1em;
+  font-size: clamp(1.1rem, min(0.6rem + 1.5vw, 7vh), 2.6rem); /* scale-exempt: 映す画面の札は遠くから読むので段の外（幅に追従。低い画面では高さで抑え、上の行が札の高さを食わない） */
   line-height: 1.3;
   font-weight: 700;
+  color: var(--ivory);
 }
 
-.timer-display-badge-urgent {
-  color: var(--urgent);
+/* 時間切れの札は、朱の地に字（色だけに頼らない） */
+.timer-display-badge[data-timeup] {
+  border-color: var(--rose-bright);
+  background: var(--rose-bright);
+  color: var(--on-rose);
 }
 
-/* 残り時間（主役）。急ぎは朱の点滅、一時停止は半透明（`data-urgent` / `data-paused`）。点滅は `session.css` の `pulse` */
+/* 札（共通）。象牙の面・二重の縁・卓の上の影 */
+.timer-display-card {
+  --card-rim: clamp(5px, 0.7vw, 12px); /* scale-exempt: 札の縁は画面に追従する */
+  position: relative;
+  box-sizing: border-box;
+  border-radius: clamp(10px, 1.4vw, 28px); /* scale-exempt: 札の角は画面に追従する */
+  background: linear-gradient(160deg, var(--card-sheen), var(--card-shade));
+  color: var(--coal);
+  box-shadow:
+    inset 0 0 0 1px var(--card-edge),
+    inset 0 0 0 var(--card-rim) var(--card-sheen),
+    inset 0 0 0 calc(var(--card-rim) + 1px) var(--card-inline),
+    var(--shadow-lift-near),
+    var(--shadow-lift-far);
+}
+
+/* 大きな札（残り時間）。上下に帯の分（`--s`）を同じだけ空け、中を「前置きの行・数字・同じ高さの空き」の 3 行にする（`1fr auto 1fr`）。
+ * 数字は常に札の縦の真ん中に来る（レビュー 4: 上だけ帯の分を空けていたので、数字が札の真ん中より下へ 9% ずれた）。
+ * 状態に依らず同じなので、一時停止で数字の位置が動かない。中身（前置き・数字）の大きさは、器の幅・高さから決めた `--n` が持つ */
+.timer-display-body {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  gap: calc(var(--space-2) - 0.5 * var(--tx)); /* 文字を大きくしたときは、前置きと数字の間を詰める（200% で 16px → 8px。`--mh0` の見積もりと同じ） */
+  min-width: 0;
+  min-height: 0;
+  padding-block: var(--s); /* scale-exempt: 帯の分を上下に常に空ける（数字に比例） */
+  padding-inline: 0;
+}
+
+/* 札の角のスート（飾り）。左上と、180 度回した右下。数字に比例する（帯の高さの中に収まる） */
+.timer-display-pip {
+  position: absolute;
+  display: grid;
+  inline-size: max(1rem, 0.2 * var(--n)); /* scale-exempt: 札の角の印は数字に比例する */
+  color: var(--coal);
+}
+
+.timer-display-pip-start {
+  inset-block-start: calc(0.12 * var(--n)); /* scale-exempt: 札の角の印は数字に比例する */
+  inset-inline-start: calc(0.16 * var(--n)); /* scale-exempt: 札の角の印は数字に比例する */
+}
+
+.timer-display-pip-end {
+  inset-block-end: calc(0.12 * var(--n)); /* scale-exempt: 札の角の印は数字に比例する */
+  inset-inline-end: calc(0.16 * var(--n)); /* scale-exempt: 札の角の印は数字に比例する */
+  transform: rotate(180deg);
+}
+
+.timer-display-pip-mark {
+  inline-size: 100%;
+  block-size: auto;
+  fill: currentColor;
+}
+
+/* 数字の上の 1 行。交代待ちは「交代の時刻から」、急ぎは「残りわずか」（朱の字）。字が無くても 1 行ぶんの高さを持つ
+ * （字が出入りしても数字が動かない）。読み上げは、交代待ちは role=timer の中の前置きが持つ（`aria-hidden`）、急ぎはこの字が持つ */
+.timer-display-overlabel {
+  align-self: end;
+  min-block-size: 1.3em;
+  font-size: var(--ofont); /* scale-exempt: 映す画面の札の大きさから決める超過の添え字（--ofont は札の器が持つ。プロジェクターの距離で読む） */
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--suit-red);
+}
+
+/* 残り時間（主役）。数字は桁ごとに固定幅の箱（`.timer-display-glyph`）に入れ、秒が変わっても字が動かない。
+ * 大きさは、器の幅・高さから決めた `--n`（5 字ぶんが札に収まり、札の高さを越えない）。6 字・7 字は `--fit` で縮める。
+ * 持ち時間の減り（軌道）は疑似要素で、数字の字の下（字の箱の空き）に寄せて引く（DOM の箱にすると、字の箱との間が開いて数字から離れる）。
+ * 急ぎは朱の字（点滅は札の縁が受け持つ。字の不透明度は動かさない＝コントラストが落ちない）。一時停止は札の上端の帯で示し、字は薄くしない */
 .timer-display-remaining {
-  /* 上限の 18vw は、文字を大きくしても 5 字（mm:ss）が幅に収まるため（320px・文字 200% で下限の 4rem がはみ出した） */
-  font-size: min(clamp(4rem, 1rem + 16vw, 16rem), 18vw); /* scale-exempt: 映す画面の主役の数字は段の外（幅に追従して遠くから読む） */
-  line-height: 1;
-  font-weight: 900;
+  --fit: 1;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  font-family: var(--font-display);
+  font-size: calc(var(--n) * var(--fit)); /* scale-exempt: 映す画面の主役の数字。札の器に追従する（設計 §10） */
+  font-weight: 600;
+  line-height: 1.3; /* 字の箱（上下の余白を含む）が前置きの字へ食い込まないだけの高さ（0.9 だと字の箱が上の行に重なる） */
+  -webkit-text-stroke: 0.018em currentColor; /* Fraunces は 600 だけを持つので、線を足して投影でも太く見せる */
+  color: var(--coal);
+}
+
+.timer-display-remaining[data-length="6"] {
+  --fit: 0.83;
+}
+
+.timer-display-remaining[data-length="7"] {
+  --fit: 0.7;
+}
+
+.timer-display-digits {
+  display: flex;
+  justify-content: center;
+}
+
+.timer-display-remaining::before,
+.timer-display-remaining::after {
+  content: "";
+  position: absolute;
+  inset-inline: 15%;
+  inset-block-end: 0.15em;
+  block-size: clamp(8px, 1.1vh, 16px); /* scale-exempt: 軌道の太さは画面に追従する（レビュー 6: 4〜9px の細い線は投影で埋もれた） */
+  border-radius: var(--radius-full);
+}
+
+/* 軌道の枠（残りの部分も見える。墨に近い `--coal-soft` の線で、札の地に 3:1 以上。レビュー 6: 未消化の部分が札の地と区別できなかった） */
+.timer-display-remaining::before {
+  box-shadow: inset 0 0 0 2px var(--coal-soft);
+}
+
+/* 残り（枠の上に重ねる）。残りの割合 `--ratio` だけ左から墨で塗る */
+.timer-display-remaining::after {
+  inline-size: calc(70% * var(--ratio, 0));
+  inset-inline-end: auto;
+  background: var(--coal);
+}
+
+/* 一時停止は点線で、色でなく形でも分かる（枠は残る） */
+.timer-display-remaining[data-paused]::after {
+  background: repeating-linear-gradient(90deg, var(--coal) 0 10px, transparent 10px 18px);
+}
+
+.timer-display-glyph {
+  display: inline-block;
+  text-align: center;
+}
+
+.timer-display-glyph[data-kind="digit"] {
+  inline-size: 0.68em; /* Fraunces の数字でいちばん広い 0（1354/2000 em）に合わせる */
+}
+
+.timer-display-glyph[data-kind="colon"] {
+  inline-size: 0.3em;
+}
+
+.timer-display-glyph[data-kind="sign"] {
+  inline-size: 0.62em;
 }
 
 .timer-display-remaining[data-urgent] {
-  color: var(--urgent);
+  color: var(--suit-red);
+}
+
+/* 急ぎ・時間切れ: 数字・スートが朱。札の縁も朱の線にし、その外側に朱の輪を出して脈打たせる（色だけに頼らない・字は動かさない）。
+ * 輪は疑似要素で、字を含む要素の不透明度は変えない（字と地のコントラストが点滅の途中で落ちない） */
+.timer-display-body[data-urgent] .timer-display-pip {
+  color: var(--suit-red);
+}
+
+.timer-display-body[data-urgent] {
+  box-shadow:
+    inset 0 0 0 1px var(--card-edge),
+    inset 0 0 0 var(--card-rim) var(--card-sheen),
+    inset 0 0 0 calc(var(--card-rim) + 4px) var(--suit-red),
+    var(--shadow-lift-near),
+    var(--shadow-lift-far);
+}
+
+.timer-display-body[data-urgent]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 clamp(3px, 0.5vw, 9px) var(--rose-bright); /* scale-exempt: 輪の太さは画面に追従する */
   animation-name: pulse;
   animation-duration: 2s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   animation-iteration-count: infinite;
 }
 
-.timer-display-remaining[data-paused] {
-  opacity: 0.5;
+/* 交代待ち: 札の縁が朱の二重線。過ぎた時間を朱で大きく出す */
+.timer-display-body[data-over] .timer-display-remaining,
+.timer-display-body[data-over] .timer-display-pip {
+  color: var(--suit-red);
 }
 
-.timer-display-overtime {
-  font-size: clamp(1.25rem, 0.9rem + 2vw, 3rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+.timer-display-body[data-over] {
+  box-shadow:
+    inset 0 0 0 1px var(--card-edge),
+    inset 0 0 0 10px var(--card-sheen),
+    inset 0 0 0 12px var(--suit-red),
+    inset 0 0 0 16px var(--card-sheen),
+    inset 0 0 0 18px var(--suit-red),
+    var(--shadow-lift-near),
+    var(--shadow-lift-far);
+}
+
+/* 一時停止: 札の面（象牙に墨）は保ち、札の上端に伏せ札の模様の帯「❚❚ 一時停止中」を掛ける（数字を読む条件を変えない）。
+ * 帯の字は疑似要素で出す（DOM の字は状態の札の 1 つだけ。読み上げが二重にならない） */
+.timer-display-strip {
+  position: absolute;
+  inset-block-start: var(--card-rim);
+  inset-inline: var(--card-rim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  block-size: var(--s);
+  border-radius: clamp(6px, 1vw, 18px) clamp(6px, 1vw, 18px) 0 0; /* scale-exempt: 帯の角は札に合わせて画面に追従する */
+  background:
+    repeating-linear-gradient(45deg, var(--rose-tint) 0 3px, transparent 3px 14px),
+    repeating-linear-gradient(-45deg, var(--rose-tint) 0 3px, transparent 3px 14px),
+    var(--card-back);
+  color: var(--ivory);
+  font-size: var(--sfont); /* scale-exempt: 映す画面の札の上端の帯。札の大きさに追従する */
   font-weight: 700;
 }
 
-/* いまのドライバー・次の人。広い幅では横に並び、狭い幅では折り返す */
-.timer-display-people {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-5) var(--space-6);
-  max-width: 100%;
+.timer-display-strip::after {
+  content: attr(data-label);
 }
 
+.timer-display-strip-icon {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+
+.timer-display-body[data-state="paused"] .timer-display-pip {
+  display: none;
+}
+
+/* いまのドライバー・次の人。縦並びでは大きな札の下に 2 枚を横に、横並びでは右の列に縦に 2 枚。
+ * 札の大きさは行・列の割り当てで決まる（内容で伸ばさない。名前の長さで数字を押し出さない） */
+.timer-display-people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--g);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 横並びでは右の列に縦に 2 枚。いまのドライバーの札を次の人の札より高くする（56:44。時間 → いまの担当 → 次の人の順に目が移る。レビュー 6）。
+ * 札ごとの高さは `--pht`（人の札が自分の高さとして読む）。セレクタを 2 つ重ねて、下の人の札の既定（`--pht: var(--ph)`）に勝たせる */
+@container timer-stage (min-aspect-ratio: 8/5) {
+  .timer-display-people {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 56fr) minmax(0, 44fr);
+  }
+
+  .timer-display-people .timer-display-person {
+    --pht: calc((100cqh - var(--g)) * 0.56);
+  }
+
+  .timer-display-people .timer-display-person-next {
+    --pht: calc((100cqh - var(--g)) * 0.44);
+  }
+}
+
+/* 人の札。札の幅・高さ（`--pw`・`--pht`）から、余白と名前の基準の大きさ（`--base`）を決める。
+ * `--pht` は人の札 1 枚の高さ（縦並びでは `--ph`。横並びではドライバー 56%・次の人 44%）。
+ * 名前の基準は、札の中身の幅の 28%（3 字強ぶん）と札の高さの 44% の小さい方（2 行ぶんの箱が札に収まる）。次の人は 22%・33% で、いまの担当より一段小さい
+ * （レビュー 6: 1920×1080 でドライバーと次の人の名前が同じ大きさで、役割の字と王冠が名前より目立った）。
+ * 見出しと名前は 1 つのまとまりで、札の縦の真ん中に置く（レビュー 4: 見出しが上・名前が真ん中で、1920 で約 130px 離れた） */
 .timer-display-person {
+  --pht: var(--ph);
+  --cw: calc(var(--pw) * 0.86);
+  --base: min(0.28 * var(--cw), 0.44 * var(--pht)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
+  --bl: min(var(--base), 0.22 * var(--pht)); /* scale-exempt: 見出し・余白を決める名前の大きさ（札の高さの 22% まで。名前の字そのものは `--base` まで大きくなる） */
+  --lf: max(0.75rem, 0.33 * var(--bl)); /* scale-exempt: 見出しは名前より小さく、名前に比例（下限は読める大きさ。レビュー 6: 役割の字が名前より目立っていた） */
+  --lem: 6.7; /* 見出し（王冠＋「ドライバー」）の幅（字の大きさの倍） */
+  --ll: 2; /* 見出しの行数。型つきの算術が使えない環境では、狭くて 2 行になる側に見積もる（名前の箱を低めに取り、はみ出さない） */
+  /* 名前の箱の高さから引く見出しの高さは、**ドライバーの見出しの分**にそろえる（レビュー 7: 縦並び・文字 200% で「ドライバー」が 2 行になり、
+   * ドライバーの名前の箱だけが低くなって、次の人の名前より小さくなった）。ドライバーの札は自分の値のまま、次の人の札は下で上書きする */
+  --bld: var(--bl);
+  --lfd: var(--lf);
+  --lld: var(--ll);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  justify-content: center;
   min-width: 0;
+  min-height: 0;
+  padding: calc(var(--pht) * 0.07) calc(var(--pw) * 0.07); /* scale-exempt: 札の余白は札に比例する */
+  text-align: start;
 }
 
+.timer-display-person-next {
+  --lem: 1.2; /* 見出し「次」の幅 */
+  --base: min(0.22 * var(--cw), 0.33 * var(--pht)); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する */
+  --bl: min(var(--base), 0.18 * var(--pht)); /* scale-exempt: 見出し・余白を決める名前の大きさ */
+  /* 同じ札の大きさでドライバーの見出しを組んだときの値（縦並びでは、ドライバーの札と同じ大きさなので同じ値になる） */
+  --bld: min(0.28 * var(--cw), 0.44 * var(--pht), 0.22 * var(--pht)); /* scale-exempt: ドライバーの見出しの基準（ドライバーの `--bl` と同じ式） */
+  --lfd: max(0.75rem, 0.33 * var(--bld)); /* scale-exempt: ドライバーの見出しの字（ドライバーの `--lf` と同じ式） */
+  --lld: 2;
+}
+
+/* 型つきの算術が使える環境:
+ * - 見出しの行数を実際の幅から数える。
+ * - 並びの境目（器の縦横比 8:5）の前後で名前の字の大きさが跳ばないよう、名前の字の上限を置く（`.timer-display-person-name` の `--fs`）。
+ *   上限は、「縦並びの札で組んだ字の大きさ（`--fss`）」と「横並びの札で組んだ字の大きさ（`--fsl`）」の**小さい方**に、境目から離れるほど
+ *   大きくなる重み（`--wa`）をかけた値。縦並び・横並びの札の大きさ・見出しの行数・名前の箱の高さは、それぞれ自分の札の大きさから
+ *   一式を組み直す（`s` の付く変数が縦並び、`l` の付く変数が横並び。レビュー 8: 幅・高さの小さい方どうしを混ぜて 1 つの札を作ると、
+ *   実際のどちらの札より小さくなり、4:3 の画面で名前が r6 の 0.65〜0.8 倍に縮んだ）。
+ *   境目では重みが 1 で、上限が小さい方の札の字になり、前後で同じ字になる。
+ * - 重みは、境目から幅方向に何 px 離れたかで決める（`--wa` ＝ 1 ＋ 0.14 × 離れた px）。1px 動くたびの増え方が器の大きさに依らず約 14%（20% 以内）で、
+ *   境目のごく近くでだけ効き、数 px 離れれば上限が自分の字より大きくなって効かなくなる（レビュー 7 の重みは縦横比 0.2 離れて 2 倍で、
+ *   4:3 の画面〔境目から数 px〕で名前を抑え続けた）。縦横比の判定は器の幅・高さを整数に切り捨てて行われるので、離れた px も切り捨てた幅・高さで数える
+ *   （切り捨てない値では、並びが変わる 1px で重みが段差になる） */
+@supports (width: calc(10px / 1px * 1px)) {
+  .timer-display-table {
+    --cwq: round(down, 100cqw, 1px);
+    --chq: round(down, 100cqh, 1px);
+    --wa: calc(1 + 0.2 * max(var(--cwq) - 1.6 * var(--chq), 1.6 * var(--chq) - var(--cwq)) / 1.887 / 1px); /* 1.887 ＝ √(1 + 1.6²)（境目の直線までの垂直の距離。幅 1px・高さ 1px の動きのどちらでも 1px 以内） */
+  }
+
+  .timer-display-person {
+    --ll: round(up, calc(var(--lem) * var(--lf) / var(--cw)), 1);
+    --phtl: calc((100cqh - var(--g)) * 0.56);
+    /* 縦並びの札（`s`）: 幅 `--pws`・高さ `--phs` */
+    --cws: calc(0.86 * var(--pws));
+    --bases: min(0.28 * var(--cws), 0.44 * var(--phs)); /* scale-exempt: 並びの境目をそろえる名前の基準 */
+    --bls: min(var(--bases), 0.22 * var(--phs)); /* scale-exempt: 同上の見出し・余白の基準 */
+    --lfs: max(0.75rem, 0.33 * var(--bls)); /* scale-exempt: 同上の見出しの字 */
+    --lls: round(up, calc(var(--lem) * var(--lfs) / var(--cws)), 1);
+    --blds: var(--bls);
+    --lfds: var(--lfs);
+    --llds: var(--lls);
+    /* 横並びの札（`l`）: 幅 `--pwl`・高さ `--phtl` */
+    --cwl: calc(0.86 * var(--pwl));
+    --basel: min(0.28 * var(--cwl), 0.44 * var(--phtl)); /* scale-exempt: 並びの境目をそろえる名前の基準 */
+    --bll: min(var(--basel), 0.22 * var(--phtl)); /* scale-exempt: 同上の見出し・余白の基準 */
+    --lfl: max(0.75rem, 0.33 * var(--bll)); /* scale-exempt: 同上の見出しの字 */
+    --lll: round(up, calc(var(--lem) * var(--lfl) / var(--cwl)), 1);
+    --bldl: var(--bll);
+    --lfdl: var(--lfl);
+    --lldl: var(--lll);
+  }
+
+  .timer-display-person-next {
+    --lld: round(up, calc(6.7 * var(--lfd) / var(--cw)), 1);
+    --phtl: calc((100cqh - var(--g)) * 0.44);
+    --bases: min(0.22 * var(--cws), 0.33 * var(--phs)); /* scale-exempt: 並びの境目をそろえる名前の基準 */
+    --bls: min(var(--bases), 0.18 * var(--phs)); /* scale-exempt: 同上の見出し・余白の基準 */
+    --blds: min(0.28 * var(--cws), 0.44 * var(--phs), 0.22 * var(--phs)); /* scale-exempt: ドライバーの見出しの基準 */
+    --lfds: max(0.75rem, 0.33 * var(--blds)); /* scale-exempt: ドライバーの見出しの字 */
+    --llds: round(up, calc(6.7 * var(--lfds) / var(--cws)), 1);
+    --basel: min(0.22 * var(--cwl), 0.33 * var(--phtl)); /* scale-exempt: 並びの境目をそろえる名前の基準 */
+    --bll: min(var(--basel), 0.18 * var(--phtl)); /* scale-exempt: 同上の見出し・余白の基準 */
+    --bldl: min(0.28 * var(--cwl), 0.44 * var(--phtl), 0.22 * var(--phtl)); /* scale-exempt: ドライバーの見出しの基準 */
+    --lfdl: max(0.75rem, 0.33 * var(--bldl)); /* scale-exempt: ドライバーの見出しの字 */
+    --lldl: round(up, calc(6.7 * var(--lfdl) / var(--cwl)), 1);
+  }
+}
+
+/* 見出し。王冠（飾り）と字を 1 つの流れにして、幅が足りなければ折り返す（`nowrap` にしない。文字を 200% にしても横にはみ出さない。
+ * 王冠を別の箱にすると、狭い幅で王冠だけが 1 行を取って札からはみ出す）。
+ * 長音（ー）が行頭に来ない（`line-break: strict`。「ドライバ／ー」と折れない） */
 .timer-display-person-label {
-  font-size: clamp(1rem, 0.8rem + 1vw, 2rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
-  color: var(--bone-muted);
+  min-width: 0;
+  font-size: var(--lf); /* scale-exempt: 映す画面の人の札の見出し。札の大きさに追従する */
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-break: strict;
+  overflow-wrap: break-word;
+  color: var(--coal-soft);
 }
 
+/* 名前。字の大きさは、札の幅（`--cw`）・名前に使える高さ（`--hn`）・名前の幅（`--tw`・`--lw`。`name-fit.ts`）から、入る限り大きく決める
+ * （レビュー 4: 字の数だけで縮め率を決めていたので、札が広くても縮めすぎた）:
+ *  - `--fK`: 全体が K 行に収まる大きさ（幅 `K × --cw ÷ (全体 + 折り返しの余り〔1 行あたり 1.5 字〕)`・高さ `--hn ÷ (1.2 × K + 0.25)`〔見出しとの間 0.25 を含む〕の小さい方）。K = 1〜4 の最大を選ぶ
+ *  - いちばん長い単語が 1 行に入る大きさ（`--cw ÷ --lw`）と基準（`--base`）を超えない
+ *  - 下限は 0.75rem（12px）。これを割る大きさでは、字を縮めず箱の中で切る（全文は `title`・読み上げが持つ）
+ * 型つきの算術（長さ ÷ 長さ）が使えない環境では、行の数を数えられないので、**1 行に収まる大きさ**（`--f1`）だけで決め、1 行で切って「…」を出す
+ * （レビュー 6: 行の数を数えられないまま複数行の大きさを使うと、箱が行の途中で切って「…」も出ない）。
+ * 見出しとの間は名前の字の 0.25 倍（まとまりとして読める近さ）。名前の箱は札の残りの高さ（`--hn`）までで、内容で札を伸ばさない */
 .timer-display-person-name {
-  font-size: clamp(1.5rem, 0.8rem + 4vw, 5rem); /* scale-exempt: 映す画面の名前は遠くから読むので段の外（幅に追従） */
+  --hn: max(0px, calc(0.86 * var(--pht) - max(1.3 * var(--lf) * var(--ll), 1.3 * var(--lfd) * var(--lld)) - 0.3 * max(var(--bl), var(--bld))));
+  --f1: min(calc(var(--cw) / (var(--tw) + 1.5)), calc(var(--hn) / 1.45));
+  --f2: min(calc(2 * var(--cw) / (var(--tw) + 3)), calc(var(--hn) / 2.65));
+  --f3: min(calc(3 * var(--cw) / (var(--tw) + 4.5)), calc(var(--hn) / 3.85));
+  --f4: min(calc(4 * var(--cw) / (var(--tw) + 6)), calc(var(--hn) / 5.05));
+  --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), var(--f1))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
+  font-size: var(--fs); /* scale-exempt: 映す画面の名前。札の大きさと名前の長さから決める（設計 §18） */
   line-height: 1.2;
   font-weight: 700;
+  line-break: strict;
+  min-height: 0;
+  max-height: var(--hn);
+  padding-block-start: 0.25em;
+  overflow: hidden;
+}
+
+/* 型つきの算術が使えない環境でも、器が十分に高ければ（26rem 以上。文字 200% なら 832px 以上）、3 行までを使う（レビュー 7: 1920×1080 の 40 字の名前が
+ * 12.75px に縮み、使える環境〔46px〕の 3 分の 1 の大きさだった）。行の数は数えられないが、長さ ÷ 数だけで書けるので（型つきの算術は要らない）、
+ * K 行に**必ず**収まる大きさ（`--e2`・`--e3`）で組み、`line-clamp` を 3 にする（字の途中で横に切れる行は作らない）。低い器では 1 行のまま。
+ * K 行に必ず収まる大きさ: 貪欲な折り返し（語の単位。最後の行以外は、次の語が入らなかった分だけ空く）では、どの行も（札の幅 − いちばん長い語の幅）より多く
+ * 埋まるので、全体の幅 ＋ (K − 1) × いちばん長い語の幅 が K 行ぶんの幅に収まれば、K 行で足りる。字の大きさは `K × 札の幅 ÷ (全体 ＋ (K − 1) × いちばん長い語 ＋ 1.5 × K)`
+ * （端の余りは 1 行あたり 1.5 字）と、名前の箱の高さ（K 行ぶん）の小さい方（レビュー 8: 使える環境と同じ `--f2`・`--f3`〔全体 ＋ 1 行あたり 1.5 字〕を使うと、
+ * 語が長い名前で 3 行目が生まれ、箱が行数より低くて「Ed Featherstonehaugh Jr」の「Jr」が「…」なしで消え、「WWWWWWW MMMMMMMMMMMM WWWWWWW」の 3 行目が字の途中で切れた） */
+@container timer-stage (min-height: 26rem) {
+  .timer-display-person-name {
+    --e2: min(calc(2 * var(--cw) / (var(--tw) + var(--lw) + 3)), calc(var(--hn) / 2.65));
+    --e3: min(calc(3 * var(--cw) / (var(--tw) + 2 * var(--lw) + 4.5)), calc(var(--hn) / 3.85));
+    --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--e2), var(--e3)))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
+  }
+}
+
+@supports (width: calc(10px / 1px * 1px)) {
+  .timer-display-person-name {
+    /* 上限: 縦並びの札で組んだ大きさ（`--fss`）と横並びの札で組んだ大きさ（`--fsl`）の小さい方に、境目から離れるほど大きくなる重み（`--wa`）をかけた値
+     * （`.timer-display-person` の説明）。それぞれ、自分の札の幅・高さ・見出しの行数から、上の `--hn`・`--f1`〜`--f4`・`--fs` と同じ式で組む */
+    --hns: max(0px, calc(0.86 * var(--phs) - max(1.3 * var(--lfs) * var(--lls), 1.3 * var(--lfds) * var(--llds)) - 0.3 * max(var(--bls), var(--blds))));
+    --f1s: min(calc(var(--cws) / (var(--tw) + 1.5)), calc(var(--hns) / 1.45));
+    --f2s: min(calc(2 * var(--cws) / (var(--tw) + 3)), calc(var(--hns) / 2.65));
+    --f3s: min(calc(3 * var(--cws) / (var(--tw) + 4.5)), calc(var(--hns) / 3.85));
+    --f4s: min(calc(4 * var(--cws) / (var(--tw) + 6)), calc(var(--hns) / 5.05));
+    --fss: min(var(--bases), calc(var(--cws) / var(--lw)), max(var(--f1s), var(--f2s), var(--f3s), var(--f4s)));
+    --hnl: max(0px, calc(0.86 * var(--phtl) - max(1.3 * var(--lfl) * var(--lll), 1.3 * var(--lfdl) * var(--lldl)) - 0.3 * max(var(--bll), var(--bldl))));
+    --f1l: min(calc(var(--cwl) / (var(--tw) + 1.5)), calc(var(--hnl) / 1.45));
+    --f2l: min(calc(2 * var(--cwl) / (var(--tw) + 3)), calc(var(--hnl) / 2.65));
+    --f3l: min(calc(3 * var(--cwl) / (var(--tw) + 4.5)), calc(var(--hnl) / 3.85));
+    --f4l: min(calc(4 * var(--cwl) / (var(--tw) + 6)), calc(var(--hnl) / 5.05));
+    --fsl: min(var(--basel), calc(var(--cwl) / var(--lw)), max(var(--f1l), var(--f2l), var(--f3l), var(--f4l)));
+    /* 上限（`--capm`）は、**その札の名前**（`--tw`・`--lw`）で組んだ、縦並びの札の字（`--fss`）と横並びの札の字（`--fsl`）の小さい方に、重み（`--wa`）をかけた値。
+     * 相手の名前の長さでは決めない（レビュー 11: 2 枚に同じ上限を 1 つ当てると、短い名前が長い名前の上限で縮み、「山田」と全角 40 字で 0.34 倍になった）。
+     * 境目では、どちらの並びでも小さい方の札の字になり、前後で同じ字になる */
+    --capm: calc(min(var(--fss), var(--fsl)) * var(--wa));
+    --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--f2), var(--f3), var(--f4)), var(--capm))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
+  }
+}
+
+/* 単語の途中では折らない（入らない長すぎる 1 語だけ、はみ出すよりは折る。英字の幅は `name-fit.ts` が大文字・M・W を広く数えるので、入る語は折れない）。
+ * 行数は、名前の箱に**全部入る行の数**（箱の高さ ÷ 行の高さ。最低 1）に合わせる（レビュー 5: 6 行で固定すると箱が先に最後の行を字の途中で切り、
+ * 「…」が出なかった）。最後に見える行が行数の行になるので、入りきらない名前はその行の末尾が「…」で終わる。
+ * 割り算の丸め誤差で ちょうど K 行の箱が K-1 行になるのを防ぐため、行数に 0.005 を足してから切り捨てる（レビュー 8: 0.02 だと、箱が 2.98 行ぶんのとき 3 行にして、3 行目の下の 1px が切れた）。
+ * 長さ ÷ 長さの計算（型つきの算術）が使えない環境では 1 行（上の `--fs` も 1 行に収まる大きさ）。字の途中で横に切れず、入らなければ「…」で終わる */
+.timer-display-person-name-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+/* 型つきの算術が使えない環境でも、器が高ければ 3 行（上の `.timer-display-person-name` の `--fs` の説明）。基本の 1 行より後に置いて上書きする */
+@container timer-stage (min-height: 26rem) {
+  .timer-display-person-name-text {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+
+@supports (width: calc(10px / 1px * 1px)) {
+  .timer-display-person-name-text {
+    -webkit-line-clamp: max(1, round(down, calc((var(--hn) - 0.25 * var(--fs)) / (1.2 * var(--fs)) + 0.005), 1));
+    line-clamp: max(1, round(down, calc((var(--hn) - 0.25 * var(--fs)) / (1.2 * var(--fs)) + 0.005), 1));
+  }
+}
+
+/* 王冠（ドライバーの印・飾り） */
+.timer-display-crown {
+  display: inline-block;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.2em;
+  fill: var(--gold-deep);
+  stroke: var(--coal-soft);
+  stroke-width: 1.2;
+}
+
+/* 卓の上の案内（同一性が無い・ロビー・まとめ・読み込み中など、札の無い場面）は、真ん中に 1 つ */
+.timer-display-notice {
+  grid-row: 2;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-5);
+}
+
+.timer-display > .timer-display-message {
+  grid-row: 2;
+  align-self: center;
+}
+
+.timer-display-message {
+  font-size: clamp(1.25rem, 0.9rem + 2vw, 3rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--ivory);
   overflow-wrap: anywhere;
+}
+
+/* 接続が切れている間の 1 行。画面の下の行（流れの中）に置き、札に重ならない。字が無くても 1 行ぶんの高さを持つ（出入りで札が動かない） */
+.timer-display-connection {
+  grid-row: 3;
+  /* 狭い幅では接続の文が 2 行に折れるので、2 行ぶんを空けておく（文が出ても札が動かない）。1 行 → 2 行は、幅 40rem でぴったり切り替えず、
+   * 40rem から 7.5em 狭まる間に連続に増やす（レビュー 11: メディアクエリで 1.5em → 3em に切り替えると、高さ 480・幅 639→640 で器が 351px → 375px に伸び、
+   * 名前の字が 66% 跳んだ） */
+  min-block-size: clamp(1.5em, calc(1.5em + (40rem - 100vw) * 0.2), 3em);
+  font-size: clamp(1rem, 0.6rem + 1vw, 1.8rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+  line-height: 1.5;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+
+
+/* 強制カラー（ハイコントラスト）では、影で描いた札の縁が消える。輪郭線を出す（線の形でも状態が分かる）。
+ * 時間切れ・交代待ちは二重線にする */
+@media (forced-colors: active) {
+    /* ui-exempt: 強制カラーのシステム色（CanvasText）。トークンは強制カラーで上書きされる */
+  .timer-display-card {
+    outline: 2px solid CanvasText;
+  }
+
+    /* ui-exempt: 強制カラーのシステム色（CanvasText）。トークンは強制カラーで上書きされる */
+  .timer-display-body[data-urgent],
+  .timer-display-body[data-over] {
+    outline: 6px double CanvasText;
+  }
 }
 
 /* セッション画面の見せ方の区画（`ViewOptions.tsx`）。並びは部品の `.ui-actions` が持つ */
@@ -120,9 +705,9 @@
 }
 
 /* 動きを減らす設定では、映す画面の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
- * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない） */
+ * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない）。点滅を外しても、朱の字と状態の札の字、朱の縁で分かる */
 @media (prefers-reduced-motion: reduce) {
-  .timer-display-remaining[data-urgent] {
+  .timer-display-body[data-urgent]::after {
     animation: none;
   }
 

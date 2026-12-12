@@ -1,11 +1,11 @@
 diff --git a/apps/timer-web/src/ui/glance-view.ts b/apps/timer-web/src/ui/glance-view.ts
-index eb2cbbf..ef340ee 100644
+index cd464e309..68a835182 100644
 --- a/apps/timer-web/src/ui/glance-view.ts
 +++ b/apps/timer-web/src/ui/glance-view.ts
-@@ -85,7 +85,7 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
-     stateLabel: LABEL_OF[state],
+@@ -96,7 +96,7 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
      urgent,
-     urgentLabel: urgent ? GLANCE_TEXT.urgent : null,
+     timeUp,
+     urgentLabel: urgent && !timeUp ? GLANCE_TEXT.urgent : null,
 -    overtimeText: state === "waiting-switch" ? formatOvertime(overtime) : null,
 +    overtimeText: formatOvertime(overtime),
    };

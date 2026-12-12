@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -486,7 +486,7 @@
+   .timer-display-table {
+     --cwq: round(down, 100cqw, 1px);
+     --chq: round(down, 100cqh, 1px);
+-    --wa: calc(1 + 0.2 * max(var(--cwq) - 1.6 * var(--chq), 1.6 * var(--chq) - var(--cwq)) / 1.887 / 1px); /* 1.887 ＝ √(1 + 1.6²)（境目の直線までの垂直の距離。幅 1px・高さ 1px の動きのどちらでも 1px 以内） */
++    --wa: calc(1 + 0.14 * max(var(--cwq) - 1.6 * var(--chq), 1.6 * var(--chq) - var(--cwq)) / 1.887 / 1px); /* 1.887 ＝ √(1 + 1.6²)（境目の直線までの垂直の距離。幅 1px・高さ 1px の動きのどちらでも 1px 以内） */
+   }
+ 
+   .timer-display-person {

@@ -1,13 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
-index ff27aee..1a4c331 100644
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -64,7 +64,7 @@
- /* 残り時間（主役）。急ぎは朱の点滅、一時停止は半透明（`data-urgent` / `data-paused`）。点滅は `session.css` の `pulse` */
- .timer-display-remaining {
-   /* 上限の 18vw は、文字を大きくしても 5 字（mm:ss）が幅に収まるため（320px・文字 200% で下限の 4rem がはみ出した） */
--  font-size: min(clamp(4rem, 1rem + 16vw, 16rem), 18vw); /* scale-exempt: 映す画面の主役の数字は段の外（幅に追従して遠くから読む） */
-+  font-size: clamp(4rem, 1rem + 16vw, 16rem); /* scale-exempt: 映す画面の主役の数字は段の外（幅に追従して遠くから読む） */
-   line-height: 1;
-   font-weight: 900;
- }
+@@ -81,7 +81,7 @@
+  * 数字の上下の空白が主役になった。文字を大きくしたときは、伸びしろを 1 rem あたり詰める〔`--tx`〕）。余った高さは札のまとまり（大きな札＋人の札）の上下へ等しく空け、まとまりを器の中ほどに置く */
+ .timer-display-table {
+   --g: clamp(var(--space-2), 2.4cqmin, 2.5rem); /* scale-exempt: 札の間は器に追従する */
+-  --n: min(100cqw / 3.45, 30cqh);
++  --n: 30cqh;
+   --sfont: max(0.75rem, 0.15 * var(--n)); /* scale-exempt: 帯の字は数字に比例（下限は読める大きさ） */
+   /* `--tx`: 文字を大きくした分（200% で 16px）。大きな札の上下の帯・前置きと数字の間・伸びしろを、その分だけ詰める。
+    * 数字・名前の字は縮めない（レビュー 7: 320×568・文字 200% で札の空白が大きく、担当が初めの画面から押し出された。

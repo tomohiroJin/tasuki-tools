@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -63,7 +63,7 @@
+ .timer-display-stage {
+   flex: 1 1 var(--floor);
+   min-height: var(--floor);
+-  max-height: max(var(--need), var(--floor));
++  max-height: none;
+   position: relative;
+   min-width: 0;
+   container-name: timer-stage;

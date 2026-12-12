@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -518,7 +518,7 @@
+  * （レビュー 6: 行の数を数えられないまま複数行の大きさを使うと、箱が行の途中で切って「…」も出ない）。
+  * 見出しとの間は名前の字の 0.25 倍（まとまりとして読める近さ）。名前の箱は札の残りの高さ（`--hn`）までで、内容で札を伸ばさない */
+ .timer-display-person-name {
+-  --hn: max(0px, calc(0.86 * var(--pht) - max(1.3 * var(--lf) * var(--ll), 1.3 * var(--lfd) * var(--lld)) - 0.3 * max(var(--bl), var(--bld))));
++  --hn: max(0px, calc(0.86 * var(--pht) - max(1.3 * var(--lf), 1.3 * var(--lfd)) - 0.3 * max(var(--bl), var(--bld))));
+   --f1: min(calc(var(--cw) / (var(--tw) + 1.5)), calc(var(--hn) / 1.45));
+   --f2: min(calc(2 * var(--cw) / (var(--tw) + 3)), calc(var(--hn) / 2.65));
+   --f3: min(calc(3 * var(--cw) / (var(--tw) + 4.5)), calc(var(--hn) / 3.85));
+[1 files changed, +1 -1 lines]

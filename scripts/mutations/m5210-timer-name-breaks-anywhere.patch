@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -568,7 +568,7 @@
+   -webkit-line-clamp: 1;
+   line-clamp: 1;
+   overflow: hidden;
+-  overflow-wrap: break-word;
++  overflow-wrap: anywhere;
+ }
+ 
+ /* 型つきの算術が使えない環境でも、器が高ければ 3 行（上の `.timer-display-person-name` の `--fs` の説明）。基本の 1 行より後に置いて上書きする */
+[1 files changed, +1 -1 lines]

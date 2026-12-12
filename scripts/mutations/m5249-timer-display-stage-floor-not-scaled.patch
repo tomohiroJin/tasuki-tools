@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -17,7 +17,7 @@
+    * 器の高さが数字の大きさを決める横に広い窓〔640×360 など〕は、`--need` が大きいので下限のまま）。
+    * `--gw`〜`--need` は縦並びの札の合計の高さを、画面の幅から見積もる（器の `cqw` は器の外では使えないので、画面の幅 `vw` から余白を引く。
+    * 器の下限と、余る高さの置き方だけに使い、札・字の大きさは決めない） */
+-  --floor0: calc(14rem + 6 * (1rem - 16px)); /* scale-exempt: 器の下限の高さ */
++  --floor0: calc(14rem); /* scale-exempt: 器の下限の高さ */
+   --gtx: max(0px, calc(1rem - 16px)); /* scale-exempt: 文字を大きくした分（200% で 16px） */
+   --gw: calc(100vw - 2 * clamp(var(--space-3), 3vw, 4rem)); /* scale-exempt: 縦長で余る高さを見積もる（画面の幅から余白を引く） */
+   --gn: calc(var(--gw) / 3.45);

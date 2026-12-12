@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -387,7 +387,7 @@
+   line-height: 1.3;
+   font-weight: 700;
+   letter-spacing: 0.06em;
+-  line-break: strict;
++  line-break: normal;
+   overflow-wrap: break-word;
+   color: var(--coal-soft);
+ }

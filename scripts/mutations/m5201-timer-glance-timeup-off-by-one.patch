@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/glance-view.ts b/apps/timer-web/src/ui/glance-view.ts
+--- a/apps/timer-web/src/ui/glance-view.ts
++++ b/apps/timer-web/src/ui/glance-view.ts
+@@ -82,7 +82,7 @@
+   });
+   const state = stateOf(isOnBreakRoom(room), room.session.isPaused, band.visible, running);
+   const urgent = state === "running" && isUrgent(running, remaining);
+-  const timeUp = state === "running" && remaining <= 0;
++  const timeUp = state === "running" && remaining < 0;
+   const ratio = 1 - progressPercent(room.clock.intervalSeconds, remaining, extraSeconds) / 100;
+   return {
+     remainingSeconds: remaining,

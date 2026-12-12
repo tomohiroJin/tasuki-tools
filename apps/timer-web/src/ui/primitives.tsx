@@ -12,7 +12,15 @@ import React from "react";
 import type { LucideIcon } from "lucide-react";
 
 /** 全画面共通の舞台。計器盤面（grid+grain+vignette は CSS の ::before/::after）＋中央寄せコンテナ。 */
-export function Stage({ page, children }: { page: "prose" | "default" | "wide"; children: React.ReactNode }) {
+export function Stage({ page, children }: { page: "prose" | "default" | "wide" | "full"; children: React.ReactNode }) {
+  // `full` は映す画面（#768）。器（`.ui-page`）も縦の余白も持たず、画面いっぱいを使う（札を卓の端まで広げる）
+  if (page === "full") {
+    return (
+      <div className="instrument-stage stage">
+        <div className="stage-full">{children}</div>
+      </div>
+    );
+  }
   return (
     <div className="instrument-stage stage">
       {/* 器は部品層の `.ui-page`（#316）。段（`prose` 40rem・`default` 72rem・`wide` 96rem）は画面の用途で

@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+--- a/apps/timer-web/src/ui/Display.tsx
++++ b/apps/timer-web/src/ui/Display.tsx
+@@ -204,7 +204,7 @@
+               style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
+             >
+               <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
+-              <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
++              <span className="timer-display-digits" data-testid={overtime ? "display-overtime" : undefined}>
+                 <FixedGlyphs text={bigText} />
+               </span>
+             </p>

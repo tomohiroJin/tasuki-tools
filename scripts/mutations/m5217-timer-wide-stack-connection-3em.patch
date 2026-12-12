@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -675,7 +675,7 @@
+   /* 狭い幅では接続の文が 2 行に折れるので、2 行ぶんを空けておく（文が出ても札が動かない）。1 行 → 2 行は、幅 40rem でぴったり切り替えず、
+    * 40rem から 7.5em 狭まる間に連続に増やす（レビュー 11: メディアクエリで 1.5em → 3em に切り替えると、高さ 480・幅 639→640 で器が 351px → 375px に伸び、
+    * 名前の字が 66% 跳んだ） */
+-  min-block-size: clamp(1.5em, calc(1.5em + (40rem - 100vw) * 0.2), 3em);
++  min-block-size: 3em;
+   font-size: clamp(1rem, 0.6rem + 1vw, 1.8rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
+   line-height: 1.5;
+   font-weight: 700;

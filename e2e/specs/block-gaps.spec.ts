@@ -22,6 +22,7 @@ import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../sup
 import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } from '../support/poker';
 import { addRouletteGuest, openRouletteTool } from '../support/roulette';
 import { createRoom as createTimerRoom, joinAsDriver } from '../support/timer';
+import { advanceClocks, advanceToRemaining, openDisplayPage, startGlanceSession } from '../support/timer-glance';
 import { openTopicTool, setTopic } from '../support/topic';
 import { castVote, doneBadge, fillOwnOptions, joinVoteTool, openPoll, openVoteTool, pollRegion } from '../support/vote';
 
@@ -175,6 +176,37 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expectBlocksSeparated(page, 'あみだ（結果・誰がどれか）');
     await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
     await expectBlocksSeparated(page, 'あみだ（結果・あみだ）');
+  });
+
+  test('Given timer の映す画面（一時停止・残りわずか・時間切れ。#768） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, context, openPeer }) => {
+    test.setTimeout(180_000);
+    // 札の間・札の中の字の行が、状態が変わっても重ならず、字を 200% にしても間が空いている。残りわずか・時間切れは画面の時計を進めて作る
+    // （「自由」のルールなら、残りが 0 になっても交代を待たず、走ったまま「時間切れ」の札になる。#768 のレビュー: 以前は題が時間切れなのに交代待ちを測っていた）
+    const { guest } = await startGlanceSession(page, openPeer);
+    const display = await openDisplayPage(page, context);
+    await guest.getByRole('button', { name: '一時停止', exact: true }).click();
+    await expect(display.getByText('一時停止中', { exact: true })).toBeVisible();
+    await expectBlocksSeparated(display, 'timer（映す画面・一時停止）', { minNodes: 6 });
+    await guest.getByRole('button', { name: '再開', exact: true }).click();
+    await expect(display.getByText('進行中', { exact: true })).toBeVisible();
+    await advanceToRemaining([page, display], 5);
+    await expect(display.getByText('残りわずか', { exact: true })).toBeVisible();
+    await expectBlocksSeparated(display, 'timer（映す画面・残りわずか）', { minNodes: 6 });
+    await advanceClocks([page, display], 182_000);
+    await expect(display.getByText('時間切れ', { exact: true })).toBeVisible();
+    await expect(display.getByText('進行中', { exact: true })).toHaveCount(0);
+    await expect(display.getByText('00:00', { exact: true })).toBeVisible();
+    await expectBlocksSeparated(display, 'timer（映す画面・時間切れ）', { minNodes: 6 });
+  });
+
+  test('Given timer の映す画面（交代待ち。#768） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, context, openPeer }) => {
+    test.setTimeout(180_000);
+    // 「交代を待つ」のルールで、時間切れから 84 秒たった交代待ち（過ぎた時間が主役）
+    await startGlanceSession(page, openPeer, '交代を待つ');
+    const display = await openDisplayPage(page, context);
+    await advanceClocks([page, display], 180_000 + 84_000);
+    await expect(display.getByText('交代待ち', { exact: true })).toBeVisible();
+    await expectBlocksSeparated(display, 'timer（映す画面・交代待ち）', { minNodes: 6 });
   });
 
   test('Given roulette のルーム（入る人が並ぶ・回した後） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page }) => {

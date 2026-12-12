@@ -1,0 +1,14 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -630,8 +630,8 @@
+ 
+ @supports (width: calc(10px / 1px * 1px)) {
+   .timer-display-person-name-text {
+-    -webkit-line-clamp: max(1, round(down, calc((var(--hn) - 0.25 * var(--fs)) / (1.2 * var(--fs)) + 0.005), 1));
+-    line-clamp: max(1, round(down, calc((var(--hn) - 0.25 * var(--fs)) / (1.2 * var(--fs)) + 0.005), 1));
++    -webkit-line-clamp: max(1, round(down, calc((var(--hn) - 0.25 * var(--fs)) / (1.2 * var(--fs)) + 0.02), 1));
++    line-clamp: max(1, round(down, calc((var(--hn) - 0.25 * var(--fs)) / (1.2 * var(--fs)) + 0.02), 1));
+   }
+ }
+ 
