@@ -243,11 +243,14 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect(foundBody(rulesOf(resultCode, list), list)).toMatch(/padding-inline:\s*var\(--space-2\);/);
     expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/padding-inline:\s*var\(--space-2\);/);
     expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`)).toMatch(/padding-inline:\s*0;/);
-    // 上に続きがあるとき（開いた時に見出しの行が上に隠れた）は、上端も薄く消す。輪の帯は消えの中でも残す（#769 レビュー 9 回目 3）
+    // 上に続きがあるとき（開いた時に見出しの行が上に隠れた）は、上端に細い線と影を描く。上端を薄く消すと、見せた先頭の行の名前と式の字を薄くする（#769 レビュー 10 回目 1）
     const above = `${MID}[data-more-above='true']`;
-    expect(foundBody(rulesOf(resultCode, above), above)).toMatch(/mask-image:\s*linear-gradient\(to bottom, transparent,/);
-    const aboveRing = `${MID}[data-more-above='true']:focus-visible`;
-    expect(foundBody(rulesOf(resultCode, aboveRing), aboveRing)).toMatch(/mask-position:\s*0 0, 0 0;/);
+    const aboveBody = foundBody(rulesOf(resultCode, above), above);
+    expect(aboveBody).toMatch(/border-block-start-color:\s*var\(--gold-deep\);/);
+    expect(aboveBody).toMatch(/box-shadow:\s*inset 0 0\.375rem 0\.25rem -0\.25rem var\(--gold-deep\);/);
+    expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/border-block-start:\s*2px solid transparent;/);
+    expect(aboveBody).not.toMatch(/mask-image/);
+    expect(rulesOf(resultCode, `${MID}[data-more-above='true']:focus-visible`)).toEqual([]);
     // 見出しの行は中ほどの余白の内側に置く。余白を打ち消すと、見出しの字とボタンの左端がフォーカスの輪の内側の端に重なる（#769 レビュー 8 回目 2）
     expect(rulesOf(resultCode, `${MID} .dice-log-head`)).toEqual([]);
   });
