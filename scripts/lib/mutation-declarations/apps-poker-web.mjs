@@ -1442,4 +1442,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/card-hand-keys.test.tsx"],
     note: RESERVED_5050_5149 + " " + "#766 の 13 回目。外箱の名前を変えて、部品の持ち上げ規則から外す。",
   },
+  {
+    id: 5109,
+    label: "チェンジの札の持ち上げを、動かない外箱でなく札そのものの :hover に戻す（下端のすぐ内側で揺れ続ける）",
+    patch: "m5109-poker-pick-lift-on-card-hover.patch",
+    pkg: "apps/poker-web",
+    tests: ["tests/card-table-pick-slot.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 16 回目。",
+  },
 ];

@@ -1,0 +1,11 @@
+--- a/apps/poker-web/src/components/CardTable.css
++++ b/apps/poker-web/src/components/CardTable.css
+@@ -221,7 +221,7 @@
+   padding-block-end: var(--space-4);
+ }
+ 
+-.ct-pick-slot:hover > .ct-pick:not(:disabled) {
++.ct-pick:hover:not(:disabled) {
+   transform: translateY(-6px);
+ }
+ 

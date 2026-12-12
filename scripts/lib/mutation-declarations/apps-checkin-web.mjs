@@ -10,6 +10,7 @@ import {
   RESERVED_3400_3499,
   RESERVED_2000_2049,
   RESERVED_4230_4319,
+  RESERVED_5050_5149,
 } from "./reservations.mjs";
 
 const RESERVED_800_809 =
@@ -741,5 +742,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/checkin-web",
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
+  },
+  {
+    id: 5110,
+    label: "やり方の札の持ち上げを、外側の li でなくボタンそのものの :hover に戻す（下端のすぐ内側で揺れ続ける）",
+    patch: "m5110-checkin-method-lift-on-button-hover.patch",
+    pkg: "apps/checkin-web",
+    tests: ["tests/picker-layout-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 16 回目。",
   },
 ];
