@@ -4,6 +4,7 @@ import { test, expect } from '../fixtures/test';
 import type { Page, Request } from '@playwright/test';
 import { describePaint, groundLayers, measureSample, sampleInPage } from '../support/contrast';
 import { expectFieldsAtLeast16px } from '../support/a11y';
+import { settle } from '../support/style';
 
 /**
  * 札の枚数の期待値。**画面から数えない**（描かれなかった札があっても、数えた件数どうしを比べると緑になる）。
@@ -146,6 +147,10 @@ for (const width of [1280, 1024, 768, 723, 722, 700, 682, 660, 644, 640, 320]) {
     await expect(page.locator('.tool-card')).toHaveCount(toolCount);
     // 区画の中は札を 1 列に並べるので、札の幅はどの札も揃う。並びそのもの（区画の段）は `landing-arrangement.spec.ts` が見る
     if (width < 1024) {
+      // 札は「配る演出」（`deal`。並び順に遅れる・回転つき）の途中だと、外接の幅が揺れて丸めがずれる。
+      // 測る時点で 9 枚中 2 枚の演出がまだ走っていた（2026-12-13 の実測。演出を 6 秒に延ばすと直す前の形は 3 回とも落ちる）。
+      // 約束（どの札も同じ幅）は変えず、ほかの幅を測る spec と同じ `settle` で演出の終わりを待ってから測る
+      await settle(page);
       const widths = await page.locator('.hub-tools .tool-card').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
       expect(widths.length).toBe(toolCount);
       expect(new Set(widths).size, `札の幅 ${widths.join(',')}`).toBe(1);
