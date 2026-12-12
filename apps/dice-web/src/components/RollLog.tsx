@@ -37,7 +37,7 @@ import { isHiddenRoll, isSettled, shownRollsOf } from '../dice-view';
 import { anchorOf, restoreScrollTop } from '../result/log-scroll';
 import type { LogAnchor, LogRowBox } from '../result/log-scroll';
 import { exportRowsOf } from '../result/export-rows';
-import { midScrollNeeded, moreBelowOf } from '../result/mid-scroll';
+import { midScrollNeeded, moreAboveOf, moreBelowOf } from '../result/mid-scroll';
 import { LogExport } from './result/LogExport';
 import { LOG_HEADING_ID, LogHeader } from './result/LogHeader';
 import { RevealControl } from './result/RevealControl';
@@ -213,6 +213,8 @@ function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {
   // 先頭の行の上端が、見える範囲の上端から少し下（輪の帯のぶん）に来る位置まで
   const target = box.top - view.top - Number.parseFloat(getComputedStyle(panel).paddingBlockStart || '0') - REVEAL_MARGIN_PX;
   panel.scrollTop = Math.max(0, Math.min(target, panel.scrollHeight - panel.clientHeight));
+  // 送ったので、上の続きの印を書く（スクロールの通知を待たない）
+  syncPanelScroll(panel, true);
 }
 
 /** 先頭の行を見せるとき、上端に残す余白（px） */
@@ -226,6 +228,10 @@ function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
   if (overflowing && moreBelowOf(panel)) panel.dataset.moreBelow = 'true';
   else if (mid) panel.dataset.moreBelow = 'false';
   else delete panel.dataset.moreBelow;
+  // 上に続き（見出しの行・先頭の行が上に隠れている）があるか。開いた時に中ほどを先頭の行まで送った時に、上にも続きがあることを示す
+  if (overflowing && moreAboveOf(panel)) panel.dataset.moreAbove = 'true';
+  else if (mid) panel.dataset.moreAbove = 'false';
+  else delete panel.dataset.moreAbove;
 }
 
 export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
@@ -297,6 +303,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
       panel.removeEventListener('scroll', onScroll);
       delete panel.dataset.logScroll;
       delete panel.dataset.moreBelow;
+      delete panel.dataset.moreAbove;
       panel.removeAttribute('tabindex');
     };
   }, []);

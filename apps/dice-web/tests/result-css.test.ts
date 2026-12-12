@@ -95,6 +95,9 @@ describe('ログの行の詰め方', () => {
     // 行の幅（シートの幅）を超えない。字は行に収まるときは折れず、文字 200% の狭い幅では折れて収まる（#769 レビュー 8 回目 1）
     expect(button).toMatch(/max-inline-size:\s*100%;/);
     expect(button).not.toMatch(/white-space:\s*nowrap/);
+    // 語の途中では折れない（シートの overflow-wrap: anywhere を継がない。「Markdown」が「Markdow／n」に折れない・#769 レビュー 9 回目 2）
+    expect(button).toMatch(/overflow-wrap:\s*normal;/);
+    expect(button).toMatch(/word-break:\s*normal;/);
     expect(button).not.toMatch(/min-height|min-block-size|font-size|padding/);
     expect(rulesOf(css, '.dice-log-export > .ui-button::before')).toEqual([]);
     const row = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');

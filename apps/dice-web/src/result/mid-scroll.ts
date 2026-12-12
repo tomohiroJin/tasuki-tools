@@ -38,3 +38,8 @@ export interface ScrollBox {
 export function moreBelowOf({ scrollTop, clientHeight, scrollHeight }: ScrollBox): boolean {
   return scrollTop + clientHeight < scrollHeight - 1;
 }
+
+/** 上に隠れた中身があるか（送って、上端が見える範囲の外にあるか）。開いた時に見出しの行が上へ送られたことを示す印に使う（#769 レビュー 9 回目 3） */
+export function moreAboveOf({ scrollTop }: Pick<ScrollBox, 'scrollTop'>): boolean {
+  return scrollTop > 1;
+}

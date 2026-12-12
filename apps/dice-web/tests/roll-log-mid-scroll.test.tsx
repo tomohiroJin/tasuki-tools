@@ -134,6 +134,11 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
       expect(panel.dataset.logScroll).toBe('mid');
       // 行の上端（480）は見える範囲の上端（100）から 380 下。余白 4px を残して 376
       expect(panel.scrollTop).toBe(376);
+      // 上に隠れた中身がある印（上端が薄く消える）。送りが先頭に戻ったら消える（#769 レビュー 9 回目 3）
+      expect(panel.dataset.moreAbove).toBe('true');
+      panel.scrollTop = 0;
+      fireEvent.scroll(panel);
+      expect(panel.dataset.moreAbove).toBe('false');
     });
 
     it('Given 先頭の行が見える範囲に全体が入る / When 送る形に変わる / Then 送らない', () => {
@@ -144,6 +149,7 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
       measure({ clientHeight: 200, scrollHeight: 835 }, 98);
       expect(panel.dataset.logScroll).toBe('mid');
       expect(panel.scrollTop).toBe(0);
+      expect(panel.dataset.moreAbove).toBe('false');
     });
 
     it('Given 人が送った後（scrollTop が 0 でない） / When 描き直す / Then 動かさない', () => {
