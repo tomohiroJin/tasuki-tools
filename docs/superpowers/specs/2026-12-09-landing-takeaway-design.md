@@ -193,3 +193,11 @@
 - **試験**: E2E `hover-lift.spec.ts`（poker の手札・説明ページの札・checkin の手札・下端から 1〜2px 内側）。poker と checkin は直す前から通る（見張り）。Chromium では poker の揺れも再現しなかった（赤は取れず、赤は単体と変異 5106・5107 で取る）。単体: `card-rows.test.mjs`（契約）・`card-hand-keys.test.tsx`（外箱）・`table-css.test.ts`（説明ページの札）。変異 5106（要素層を札そのものの `:hover` へ戻す）・5107（poker が外箱で包まない）・5108（説明ページの札を戻す）。壊れた 4115・4127・5104 は壊し方を変えずに作り直した。
 - **同じ形だが、`.card` を使わず、この PR の指示に無いもの（直していない）**: `apps/poker-web/src/components/CardTable.css` の `.ct-pick:hover:not(:disabled)` と `apps/checkin-web/src/table.css` の `.method-option:hover`（`translateY(-2px)`）。どちらも自分自身が動く形。触っていない。
 - **触っていないもの**: `.ui-button` の `:active`（押している間だけ動く）・`.tray:hover`（色だけが変わる）。
+
+#### 18.5.1 残していた 2 か所も直した（2026-12-13・利用者の方針「ここでの問題はここで直す」）
+§18.5 で「直していない」とした 2 か所を、同じ形で直した。
+- **poker のチェンジの札（`.ct-pick`・`apps/poker-web/src/components/CardTable.css`・`CardTable.tsx`）**: 各札のボタンを、動かない外箱 `.ct-pick-slot`（`span`）で包み、持ち上げ（`translateY(-6px)`）を `.ct-pick-slot:hover > .ct-pick:not(:disabled)` に移した。外箱は札と同じ幅（`.ct-hand .ct-card` と同じ `clamp`）で、並び順と配る動きの添字（`--i`・`--d`）は外箱に付け、札へ継承させる。`:disabled`・選んだ札（`aria-pressed`）の持ち上げと光・フォーカスの輪・番号（`data-key` の `::after`）・配る動きは変えていない。
+- **checkin のやり方の札（`.method-option`・`apps/checkin-web/src/table.css`）**: 持ち上げ（`translateY(-2px)`）を、外側の `li` の `:hover`（`li:hover > .method-option`）へ移した。背景と影の変化は札そのものの `:hover` のまま（動かないので揺れない）。動きを減らす設定の `none` も同じ選択子にそろえた。DOM は変えていない（`li` が札と同じ大きさ）。
+- **試験**: E2E `hover-lift.spec.ts` に 2 つ（poker のチェンジの札・checkin のやり方の札、下端から 1〜2px 内側）。単体は `card-table-pick-slot.test.tsx`（外箱の構造と CSS）・`picker-layout-css.test.ts`（li の規則・札そのものの `:hover` に transform が無いこと・動きを減らす設定）。変異 5109・5110。壊れた 4128 は壊し方を変えずに作り直した。
+- **赤の取り方**: この 2 つも Chromium の E2E では、直す前から通る見張り（揺れを再現できなかった）。赤は単体と変異（5109・5110）で取った。
+- **同じ形（自分自身が `:hover` で transform する押せる要素）の残りの探し方**: `apps/*/src`・`packages/ui/src` の CSS から、`:hover` を含む規則のうち `transform`・`translate`・`scale`・`rotate` を宣言するものを走査した。残りは 0 件。`:hover` で動くのは、外側の要素の `:hover` で決める 5 つ（`.card-slot`・`.ct-pick-slot`・玄関の `li`・説明ページの `li`・checkin の `li`）と、checkin の手札（`.hand-card:hover .hand-card-body`・ボタンは動かず中の子が動く）だけ。なお `.hub-prop:focus-visible`（`translateY(-4px)`）はフォーカスで動くもので、ポインタの下から外れる形ではない。
