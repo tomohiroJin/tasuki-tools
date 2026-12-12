@@ -1,11 +1,9 @@
-diff --git a/turbo.json b/turbo.json
-index 559df966..5f689fff 100644
 --- a/turbo.json
 +++ b/turbo.json
-@@ -14,7 +14,7 @@
-       "outputs": []
+@@ -16,7 +16,7 @@
      },
      "test:unit": {
+       "cache": false,
 -      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/src/tokens/fonts.css", "$TURBO_ROOT$/packages/test-css/src/**"],
 +      "inputs": ["$TURBO_DEFAULT$"],
        "outputs": []
