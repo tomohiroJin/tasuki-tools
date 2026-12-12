@@ -2057,4 +2057,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/roll-log-mid-scroll.test.tsx"],
     note: RESERVED_5333_5369 + " " + "#769 のレビュー（8 回目 3）。文字 200% では見出しの行が中ほどをほぼ埋め、開いても全体が見える行が 0 行になる。",
   },
+  {
+    id: 5365,
+    label: "ログの書き出しのボタンの字が、語の途中で折れてよいことにする（overflow-wrap: anywhere を継ぐ）",
+    patch: "m5365-dice-log-export-breaks-inside-word.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（9 回目 2）。文字 200% の 320 幅で、「Markdown」が「Markdow／n」に折れる。",
+  },
+  {
+    id: 5366,
+    label: "送る形の中ほどで、上に続きがあることを決して示さない（上の続きの印を書かない）",
+    patch: "m5366-dice-mid-more-above-never.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/mid-scroll.test.ts", "tests/roll-log-mid-scroll.test.tsx"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（9 回目 3）。開いた時に中ほどを先頭の行まで送って見出しの行が上に隠れても、上に続きがあることが分からない。",
+  },
+  {
+    id: 5367,
+    label: "上に続きがある時の上端の薄い消えを外す",
+    patch: "m5367-dice-mid-top-fade-removed.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5333_5369 + " " + "#769 のレビュー（9 回目 3）。上の続きの印が見た目に出ない。",
+  },
 ];
