@@ -4001,4 +4001,12 @@ export const PKG_MUTATIONS = [
     tests: ["turbo-test-inputs.test.mjs"],
     note: RESERVED_5450_5459 + " " + "個別の定義は基底の cache: false を継承しない。landing の単体はアプリの CSS や vite.config.ts を読むので、手元で古い緑を再生する。",
   },
+  {
+    id: 5452,
+    label: "poker-web の vitest の設定から testTimeout を外す（既定の 5 秒に戻る）",
+    patch: "m5452-poker-web-vitest-default-timeout.patch",
+    pkg: "scripts",
+    tests: ["vitest-dom-timeout.test.mjs"],
+    note: RESERVED_5450_5459 + " " + "単体が毎回並んで走ると、DOM の試験が既定の 5 秒を超えて手元で偶発的に落ちる（2026-12-13 に main で 2 回中 1 回）。",
+  },
 ];

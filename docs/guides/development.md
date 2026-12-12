@@ -212,9 +212,10 @@ pnpm turbo test --dry=text   # 実行せずに対象と走るタスクを一覧�
 pnpm turbo test --force      # キャッシュを無効にして実際に走らせる
 ```
 
-**`--force` を付けない実行で件数を数えてはいけません。** 変更が無いと turbo は
-キャッシュから出力を再生し（`>>> FULL TURBO`）、テストを 1 件も走らせないまま
-前回の件数をそのまま表示します。
+**`test`・`test:unit` は turbo のキャッシュを使いません**（`turbo.json` の `cache: false`。理由は `docs/adr/0017` の追記（2026-12-13・PR #778））。
+単体は外のファイル（ほかのアプリの CSS・`deploy/` など）を読むことがあり、キャッシュの鍵に入れ損ねると
+手元でだけ古い緑が再生されたためです。`pnpm test` は毎回すべてを流します。
+キャッシュから出力を再生する（`>>> FULL TURBO`）のは build などほかの段で、それらの件数を数えるときは `--force` を付けてください。
 
 **turbo が最後に出す `Tasks: N successful` の N はパッケージ数ではありません。**
 `test` は `dependsOn: ["^build"]` を持つため（`turbo.json`）、依存パッケージの

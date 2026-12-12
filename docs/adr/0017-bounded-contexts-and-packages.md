@@ -363,3 +363,15 @@ ISSUE の完了条件にある「`audit-structure` の対象に入る」は（�
 `amida-core` の表現の記録（`docs/adr/0016` 決定 1）は `docs/adr/0042` 決定 1 である。
 
 依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。
+
+## 追記（2026-12-13・PR #778） — 単体は turbo の cache を使わない（Proposed）
+
+**背景。** 追記（2026-11-14・#599）の決まり 3 は、単体が外のファイル（`fonts.css`）を読むときの古い緑を、`test` の `inputs` に足してキャッシュの鍵に入れることで止めた。2026-12-12、同じ形の穴が別の場所で開いた。`packages/ui` の単体は各アプリの CSS を読むのに、`@tasuki/ui#test` の入力に無く、アプリの CSS だけを変えた PR #775・#776 で手元は緑・CI は赤になった（CI は turbo のキャッシュを持たない）。入力に足し、外を読む試験を正規表現で探して入力を求める検査も試したが、敵対的レビューで同じ形の穴があと 4 つ実在した（別名の関数で読む dice-web・パスを `join` で分ける tasuki-sync・`deploy/` を読む landing・timer-web・e2e・`vite.config.ts` を読む landing）。読み方の書き方が増えるたびに、鍵の宣言は漏れる。
+
+**決定。**
+
+1. `turbo.json` の `test`・`test:unit` と、個別の `<パッケージ>#test` のすべてを `cache: false` にする。鍵の正しさに頼らず、単体は毎回流す（全件で約 1 分半・2026-12-13 の実測）。`package#task` は基底を継承しないので、個別の定義にも書く。`scripts/turbo-test-inputs.test.mjs` の `cachedTestTasks` が見張る。
+2. 決まり 3 の `inputs` は消さずに残す。キャッシュを戻すときの下地で、いまは鍵として効いていない（変異 1744〜1748 は並びを守る検査として残る）。
+3. 単体が毎回並んで走るので、DOM の環境（jsdom・happy-dom）で流すパッケージは、どれも `testTimeout: 20000` にそろえる（それまでは落ちたパッケージから 1 つずつ足していた。2026-12-13 に main で全件を 2 回流し、1 回 poker-web が既定の 5 秒で落ちた）。`scripts/vitest-dom-timeout.test.mjs` が見張る。試験の中身は変えず、待つ上限だけをそろえる。
+
+**見送ったもの。** 外を読む試験を検査で探して入力を求める方式（上の背景）。build・lint・typecheck のキャッシュは残す（PR #778 の敵対的レビューで、外を読む穴が無いことを確かめた）。
