@@ -215,10 +215,8 @@
 .dice-rail-panel[data-log-scroll='mid'] .dice-log {
   flex: none;
 }
-/* 見出しの行は中ほどの余白を打ち消して、これまでと同じ幅を使う（余白で幅が 16px 減ると、ボタンの折り返しが変わって行が高くなる） */
-.dice-rail-panel[data-log-scroll='mid'] .dice-log-head {
-  margin-inline: calc(var(--space-2) * -1);
-}
+/* 見出しの行は中ほどの余白（輪が字に重ならないぶん）の内側に置く（打ち消さない）。打ち消すと、見出しの字とボタンの左端が輪の内側の端に重なった（#769 レビュー 8 回目 2）。
+   余白で幅が 16px 狭くなっても、ボタンは行の幅を超えず（`max-inline-size: 100%`）、折り返しが変わるのは文字 200% の狭い所だけ */
 .dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll {
   flex: none;
   min-block-size: 0;
@@ -532,7 +530,8 @@
 }
 .dice-log-export > .ui-button {
   flex: 0 0 auto;
-  white-space: nowrap;
+  /* 行の幅（シートの幅）を超えない。広い幅では字が収まるので折れず、文字 200% の狭い幅では字が折れて行の中に収まる（#763 が認める形。#769 レビュー 8 回目 1） */
+  max-inline-size: 100%;
 }
 /* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
 @media (width < 40rem) {

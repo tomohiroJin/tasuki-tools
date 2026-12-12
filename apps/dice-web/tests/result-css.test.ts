@@ -90,9 +90,11 @@ describe('ログの行の詰め方', () => {
   });
 
   /** @requirements #763（持ち帰りに入れるを含む 3 つのボタンは、他の道具と同じ 44px・同じ字の大きさ。小さい変種・高さ・字・余白を上書きしない）・#769 6 回目（7 回目で、36px＋::before の作りを #763 の約束に合わせて直した） */
-  it('Given 書き出しの行 / When 規則を読む / Then 3 つのボタンは字を折らず、部品の大きさ（44px・字・余白）を上書きせず、段は見出しの行が折り返して並べる', () => {
+  it('Given 書き出しの行 / When 規則を読む / Then 3 つのボタンは行の幅を超えず、部品の大きさ（44px・字・余白）を上書きせず、段は見出しの行が折り返して並べる', () => {
     const button = foundBody(rulesOf(css, '.dice-log-export > .ui-button'), '.dice-log-export > .ui-button');
-    expect(button).toMatch(/white-space:\s*nowrap;/);
+    // 行の幅（シートの幅）を超えない。字は行に収まるときは折れず、文字 200% の狭い幅では折れて収まる（#769 レビュー 8 回目 1）
+    expect(button).toMatch(/max-inline-size:\s*100%;/);
+    expect(button).not.toMatch(/white-space:\s*nowrap/);
     expect(button).not.toMatch(/min-height|min-block-size|font-size|padding/);
     expect(rulesOf(css, '.dice-log-export > .ui-button::before')).toEqual([]);
     const row = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
