@@ -192,13 +192,7 @@
    小さくならない。足りないときは、脇が（自分の中で）送る。盤の区画・脇の高さ・「振る」の位置は動かない（#769 レビュー 4 回目 1・2）。
    一覧は基準の大きさ 0 から伸ばす（本来の中身の高さを数えず、下限＋書き出しの実際の高さがログの下限になる。知らせが出て書き出しが高くなっても、一覧の 1 行が削られない） */
 .dice-rail-panel .dice-log {
-  /* 一覧と書き出しの間は、書き出しの下の余白（下の `.dice-log-export`）のぶん詰める（合わせた高さは変えない） */
-  gap: calc(var(--space-3) - 0.3125rem);
   min-block-size: auto;
-}
-/* 書き出しのボタンの押せる範囲（上下へ 5px）が中ほどの外へはみ出して、100% でも中ほどの送り棒が出ないよう、下に同じだけ余白を取る */
-.dice-rail-panel .dice-log-export {
-  padding-block-end: 0.3125rem;
 }
 .dice-rail-panel .dice-log-scroll {
   flex: 1 1 0;
@@ -221,8 +215,8 @@
 .dice-rail-panel[data-log-scroll='mid'] .dice-log {
   flex: none;
 }
-/* 書き出しは中ほどの余白を打ち消して、これまでと同じ幅を使う（余白で幅が 16px 減ると、ボタンの折り返しが変わって書き出しが高くなる） */
-.dice-rail-panel[data-log-scroll='mid'] .dice-log-export {
+/* 見出しの行は中ほどの余白を打ち消して、これまでと同じ幅を使う（余白で幅が 16px 減ると、ボタンの折り返しが変わって行が高くなる） */
+.dice-rail-panel[data-log-scroll='mid'] .dice-log-head {
   margin-inline: calc(var(--space-2) * -1);
 }
 .dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll {
@@ -527,38 +521,36 @@
 }
 
 /* ── 出力（持ち帰りに入れる・Markdown でコピー・CSV で保存）──────── */
-/* 一覧の下に置く（一覧の領域の外・見出しの行に置かない）。ボタンの字は折らない（1 行のまま）ので、脇の幅では 2 段に折り返して並ぶ。
-   3 つとも同じ見た目の高さ（36px）で、押せる範囲は上下へ 5px ずつ広げて 44px にする（`.ui-button--sm` と同じ作り。持ち帰りの口は web-kit の部品で、小さい大きさの指定を持たないので揃える）。
-   段の間は 12px（広げた当たりが重ならない）。知らせの置き場は、文言があるときだけ高さを持つ（無いときは 0。一覧は残りの高さを取る箱なので、出入りで外の箱は動かない） */
-.dice-log-export {
-  display: flex;
+/* 見出しの行（`.ui-section-head`・`.dice-log-head`）の中に置く（一覧の上。#763・#769 の利用者の決め）。外側の箱は作らず（`display: contents`）、ボタン・知らせ・選べる欄を
+   見出しの行の直接の子として並べる。外側の箱があると、見出しが「知らせの行」まで含む高い箱の中央に寄って、ボタンの行より下に落ちた（#763）。
+   ボタンは見出しと同じ行の中心で揃い（部品の 44px のまま。小さい変種も上書きも持たない）、知らせと選べる欄は下の行へ全幅で落ちる。 */
+.dice-log-head {
   flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding-block-start: var(--space-2);
-  border-block-start: 1px solid var(--line);
+}
+.dice-log-export {
+  display: contents;
 }
 .dice-log-export > .ui-button {
-  position: relative;
   flex: 0 0 auto;
-  min-height: 2.25rem;
-  padding-inline: var(--space-3);
-  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
-.dice-log-export > .ui-button::before {
-  content: '';
-  position: absolute;
-  inset-block: -0.3125rem;
-  inset-inline: 0;
+/* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
+@media (width < 40rem) {
+  .dice-log-head > h2 {
+    flex: 1 1 100%;
+  }
 }
-.dice-log-sheet .dice-log-export {
-  border-color: var(--card-inline);
+/* 象牙のシートの中では、見出しは墨色（要素層の見出しの色は暗い地の字用） */
+.dice-log-sheet .dice-log-head > h2 {
+  color: var(--coal);
 }
+.dice-log-sheet-head {
+  justify-content: flex-end;
+}
+/* 知らせの置き場は 1 行の高さを持つ（知らせが出入りしても、見出しの行・一覧は動かない） */
 .dice-log-export-status {
-  flex: 1 1 auto;
-  min-inline-size: 0;
+  flex: 1 1 100%;
+  min-block-size: 1lh;
   margin: 0;
 }
 .dice-log-export-manual {

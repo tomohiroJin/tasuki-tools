@@ -9,8 +9,8 @@
  * - **ログは自分の領域の中でスクロールする**（画面全体を伸ばさない）。名前がちょうど「ログ」の region は外側の区画の 1 つだけで、
  *   スクロールの領域は別の名前（`LOG_SCROLL_LABEL`）でキーボードから動かせる。読んでいる位置は、
  *   見えている先頭の行の id と位置（錨。`result/log-scroll.ts`）で守る
- * - 区画の名前は見えない見出し「ログ」か、置かれた枠（タブのパネル・シート）の見出し（`labelledBy`）。
- *   書き出し（「持ち帰りに入れる」「Markdown でコピー」「CSV で保存」。`LogExport`）は一覧の下（見出しの行に置かない）。
+ * - 区画の名前は見出し「ログ」（`LogHeader`。見出しの横に書き出しのボタンを並べる 1 行・#763）。
+ *   書き出し（「持ち帰りに入れる」「Markdown でコピー」「CSV で保存」。`LogExport`）は見出しの行に置く（一覧の上。#763）。
  *   出す行はログの行と同じ見える行で、未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
  * - 集計（平均・中央値・最大・最小）と色の名前つきの内訳は「内訳」（`details`）で開く。ダイスが 2 個以上の行にだけ置く
  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
@@ -40,11 +40,11 @@ import type { LogAnchor, LogRowBox } from '../result/log-scroll';
 import { exportRowsOf } from '../result/export-rows';
 import { midScrollNeeded, moreBelowOf } from '../result/mid-scroll';
 import { LogExport } from './result/LogExport';
+import { LOG_HEADING_ID, LogHeader } from './result/LogHeader';
 import { RevealControl } from './result/RevealControl';
 import { RollStats } from './result/RollStats';
 
-/** 区画の名前になる見えない見出しの id（`labelledBy` を渡さないとき） */
-export const LOG_HEADING_ID = 'dice-log-heading';
+export { LOG_HEADING_ID };
 
 export interface RollLogProps {
   /** 古い順（サーバーの並び）。表示は新しい順にする */
@@ -60,11 +60,6 @@ export interface RollLogProps {
   readonly onReveal: (rollId: string) => void;
   /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
   readonly takeaway?: TakeawayPort | undefined;
-  /**
-   * 区画の名前にする見出しの id。置かれた枠（タブのパネル・シート）に「ログ」の見出しがあるときに渡す。
-   * 渡さなければ、この部品が見えない見出し「ログ」を持つ
-   */
-  readonly labelledBy?: string | undefined;
 }
 
 function Entry({
@@ -173,12 +168,15 @@ const PANEL_SELECTOR = '.dice-rail-panel';
  * 知らせが出る・消えることで送る形を変えない（#769 レビュー 6 回目 1。押すと知らせのぶん高くなって送る形が切り替わり、読んでいた位置と押したボタンを失っていた）。
  * 知らせが出て書き出しが高くなったぶんは、送る形でない（一覧が自分で送る）ときは中ほどが送り（中ほどは `overflow-y: auto`）、知らせへ送って見せる
  */
-function exportBase(exportBox: HTMLElement | null): number {
-  if (exportBox === null) return 0;
-  const top = exportBox.getBoundingClientRect().top;
-  const bottoms = [...exportBox.querySelectorAll<HTMLElement>(':scope > .ui-button')].map((b) => b.getBoundingClientRect().bottom);
-  if (bottoms.length === 0) return exportBox.offsetHeight;
-  return Math.max(...bottoms) - top + (Number.parseFloat(getComputedStyle(exportBox).paddingBlockEnd) || 0);
+function exportBase(head: HTMLElement | null): number {
+  if (head === null) return 0;
+  const top = head.getBoundingClientRect().top;
+  const bottoms = [...head.querySelectorAll<HTMLElement>('.dice-log-export > .ui-button')].map((b) => b.getBoundingClientRect().bottom);
+  if (bottoms.length === 0) return head.offsetHeight;
+  // 知らせの置き場は 1 行の高さを常に持つ（空でも）ので、その 1 行ぶんまでを数える（知らせが 1 行で出入りしても変わらない）
+  const status = head.querySelector<HTMLElement>('.dice-log-export-status');
+  const reserved = status === null ? 0 : status.getBoundingClientRect().top - top + (Number.parseFloat(getComputedStyle(status).minBlockSize) || 0);
+  return Math.max(...bottoms) - top > reserved ? Math.max(...bottoms) - top : reserved;
 }
 
 /**
@@ -189,7 +187,7 @@ function exportBase(exportBox: HTMLElement | null): number {
  * DOM を直接書くのは、`markMoreBelow` と同じ理由（スクロールのたびに描き直さない）。React が持たない属性だけを書く
  */
 function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement): boolean {
-  const exportBox = log.querySelector<HTMLElement>('.dice-log-export');
+  const exportBox = log.querySelector<HTMLElement>('.dice-log-head');
   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const gap = Number.parseFloat(getComputedStyle(log).rowGap) || 0;
   const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBase(exportBox) });
@@ -211,7 +209,7 @@ function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
   else delete panel.dataset.moreBelow;
 }
 
-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, labelledBy }: RollLogProps) {
+export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
   const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
@@ -257,7 +255,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     observer.observe(region);
     // 中ほどの高さ・書き出しの高さ（知らせ・手で選ぶ欄で変わる）が変わったときも、送る場所を決め直す
     if (log !== null) observer.observe(log);
-    const exportBox = log?.querySelector<HTMLElement>('.dice-log-export') ?? null;
+    const exportBox = log?.querySelector<HTMLElement>('.dice-log-head') ?? null;
     if (exportBox !== null) observer.observe(exportBox);
     if (panel !== null) observer.observe(panel);
     return () => observer.disconnect();
@@ -280,12 +278,11 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   }, []);
 
   return (
-    <section ref={logRef} className="dice-log" aria-labelledby={labelledBy ?? LOG_HEADING_ID}>
-      {labelledBy === undefined && (
-        <h2 id={LOG_HEADING_ID} className="ui-visually-hidden">
-          {LOG_HEADING}
-        </h2>
-      )}
+    <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
+      {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
+      <LogHeader>
+        <LogExport rows={exportRows} takeaway={takeaway} />
+      </LogHeader>
       <div
         ref={regionRef}
         className="dice-log-scroll"
@@ -314,7 +311,6 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
           </ul>
         )}
       </div>
-      <LogExport rows={exportRows} takeaway={takeaway} />
     </section>
   );
 }

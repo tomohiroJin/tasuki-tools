@@ -195,8 +195,8 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(list).toMatch(/min-block-size:\s*7\.5rem;/);
     const log = foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log'), '.dice-rail-panel .dice-log');
     expect(log).toMatch(/min-block-size:\s*auto;/);
-    expect(log).toMatch(/gap:\s*calc\(var\(--space-3\) - 0\.3125rem\);/);
-    expect(foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log-export'), '.dice-rail-panel .dice-log-export')).toMatch(/padding-block-end:\s*0\.3125rem;/);
+    // 書き出しのボタンは 44px の本物の大きさ（#763）。押せる範囲を外へ広げる余白・間の詰めは持たない
+    expect(rulesOf(resultCode, '.dice-rail-panel .dice-log-export')).toEqual([]);
   });
 
   it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面（--felt-700）・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
@@ -242,7 +242,7 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect(foundBody(rulesOf(resultCode, MID), MID)).toMatch(/padding-inline:\s*var\(--space-2\);/);
     expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-scroll`), `${MID} .dice-log-scroll`)).toMatch(/padding-inline:\s*0;/);
     // 書き出しは中ほどの余白を打ち消し、ボタンの折り返し（書き出しの高さ）を変えない
-    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-export`), `${MID} .dice-log-export`)).toMatch(/margin-inline:\s*calc\(var\(--space-2\) \* -1\);/);
+    expect(foundBody(rulesOf(resultCode, `${MID} .dice-log-head`), `${MID} .dice-log-head`)).toMatch(/margin-inline:\s*calc\(var\(--space-2\) \* -1\);/);
   });
 
   it('Given 続きがある送る中ほど / When 規則を読む / Then 下端が薄く消える（mask-image）', () => {

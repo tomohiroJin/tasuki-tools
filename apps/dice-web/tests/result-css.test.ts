@@ -89,14 +89,16 @@ describe('ログの行の詰め方', () => {
     expect(hit).toMatch(/inset-block:\s*-0\.4375rem;/);
   });
 
-  it('Given 書き出しの行 / When 規則を読む / Then 3 つのボタンは同じ見た目の高さ（36px）で字を折らず、押せる範囲は ::before で 44px にし、段は折り返して並ぶ', () => {
+  /** @requirements #763（持ち帰りに入れるを含む 3 つのボタンは、他の道具と同じ 44px・同じ字の大きさ。小さい変種・高さ・字・余白を上書きしない）・#769 6 回目（7 回目で、36px＋::before の作りを #763 の約束に合わせて直した） */
+  it('Given 書き出しの行 / When 規則を読む / Then 3 つのボタンは字を折らず、部品の大きさ（44px・字・余白）を上書きせず、段は見出しの行が折り返して並べる', () => {
     const button = foundBody(rulesOf(css, '.dice-log-export > .ui-button'), '.dice-log-export > .ui-button');
     expect(button).toMatch(/white-space:\s*nowrap;/);
-    expect(button).toMatch(/min-height:\s*2\.25rem;/);
-    expect(foundBody(rulesOf(css, '.dice-log-export > .ui-button::before'), '.dice-log-export > .ui-button::before')).toMatch(/inset-block:\s*-0\.3125rem;/);
+    expect(button).not.toMatch(/min-height|min-block-size|font-size|padding/);
+    expect(rulesOf(css, '.dice-log-export > .ui-button::before')).toEqual([]);
     const row = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
-    expect(row).toMatch(/flex-wrap:\s*wrap;/);
-    expect(row).toMatch(/gap:\s*var\(--space-3\);/);
+    // 外側の箱は作らず（見出しの行の直接の子として並べる。折り返しと間は見出しの行 `.ui-section-head` が持つ・#763）
+    expect(row).toMatch(/display:\s*contents;/);
+    expect(row).not.toMatch(/flex-wrap/);
   });
 
   it('Given 修正値 / When 規則を読む / Then 出目の札の行の中にある（合計の上に浮かせる格子の置き場を持たない）', () => {
