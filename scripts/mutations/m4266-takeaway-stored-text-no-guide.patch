@@ -1,13 +1,11 @@
-diff --git a/packages/web-kit/src/room/takeaway-put-button.tsx b/packages/web-kit/src/room/takeaway-put-button.tsx
-index 595b9ded..c39a69fb 100644
 --- a/packages/web-kit/src/room/takeaway-put-button.tsx
 +++ b/packages/web-kit/src/room/takeaway-put-button.tsx
-@@ -8,7 +8,7 @@ import type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
+@@ -9,7 +9,7 @@
  export const TAKEAWAY_PUT_TEXT = {
    button: '持ち帰りに入れる',
    sending: '入れています…',
--  stored: '持ち帰りに入れました。最初の画面で見られます。',
+-  stored: '持ち帰りに入れました。選択画面の「持ち帰り」で見られます。',
 +  stored: '持ち帰りに入れました。',
    tooLarge: '大きすぎて入れられません。コピーで持ち帰ってください',
-   full: '持ち帰りがいっぱいです。最初の画面で外してから入れてください',
+   full: '持ち帰りがいっぱいです。選択画面の「持ち帰り」で外してから入れてください',
    tooSoon: '少し待ってから押してください',

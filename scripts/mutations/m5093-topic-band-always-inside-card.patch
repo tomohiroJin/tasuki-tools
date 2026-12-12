@@ -1,0 +1,11 @@
+--- a/apps/topic-web/src/components/CurrentTopic.tsx
++++ b/apps/topic-web/src/components/CurrentTopic.tsx
+@@ -274,7 +274,7 @@
+         </dialog>
+       )}
+     </section>
+-    {showBand && belowCard && takeaway && topic && (
++    {showBand && false && takeaway && topic && (
+       <TopicTakeawayBand port={takeaway} topic={topic} place="below" />
+     )}
+     </>

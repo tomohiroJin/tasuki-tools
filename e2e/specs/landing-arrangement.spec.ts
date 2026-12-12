@@ -5,14 +5,14 @@
  *
  * 見るのは要素の矩形どうしの関係だけ（画像の比較は入れない。ADR 0034 決定 4）。
  *
- * - 区画: 40rem（640px）未満は 1 つの段、40rem 以上は 2 つの段（始める・決める ／ 進める・記録する）、64rem 以上は 2 × 2。
+ * - 区画: 40rem（640px）未満は 1 つの段、40rem 以上は 2 つの段（始める・決める ／ 進める・記録する）。64rem 以上も 2 つの段のまま（#766 で 2 × 2 の格子をやめた。札の少ない区画の下の空きが無くなる）。
  *   **640px 以上で区画の並び全体の高さは 950px 以下**（#21 の旧の上限は 800。区画が 1 列に積まれると 640〜682px で 1000px を越えた。
  *   #735 の 9 枚目で 950 にした。下の MAX_ZONES_HEIGHT）
  * - 札: 区画の中は 1 列（札の列を増やす規則は、区画の幅が足りず使われないので置かない）・どの札も同じ幅・傾かない・
  *   **枚数を変えても崩れない**（枚数ごとの決め打ちが無い。札 1 枚の高さが揃い・区画が段の途中で割れず・区画どうしが重ならない。
  *   高さの上限は**いまの 9 枚に対して**置く。枚数を足すと上限を越えうる（設計 §14・§16・§17 の表）ので、札を足すときは上限か並びを見直す）
- * - 札の下: 参加者と招待は段と高さが揃い、合言葉はその下に全幅でたたまれ、「記録を見る」は右端に揃う。
- *   合言葉を開いても上の 2 枚は動かない
+ * - 札の下（#766）: 参加者（左）と、仲間を招く＋合言葉（右・招待の下に積む）。高さは中身なり（面を引き伸ばさない）。「記録を見る」は右端に揃う。
+ *   合言葉を開いても参加者と招待は動かない
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
@@ -27,6 +27,12 @@ const WIDTHS: readonly number[] = [320, 390, 639, 640, 682, 683, 768, 960, 1023,
  * 利用者の承認（2026-12-08）で 800 から 950 にした（設計 §17）。
  */
 const MAX_ZONES_HEIGHT = 950;
+
+/**
+ * 参加者（左の列）と合言葉（右の列の末尾）の下端の差の上限（px・640px 以上）。右の列は 招待＋合言葉、左は 参加者＋みんなを呼ぶ。
+ * 面を引き伸ばさないので、人数・QR で差が出る。参加者 3 人で実測した値の上に置いた（#766）。
+ */
+const MAX_ROOM_COLUMN_GAP = 160;
 
 /**
  * 640px 未満での、区画の並び全体の高さの上限（px）。
@@ -130,19 +136,12 @@ function expectHand(m: HandMetrics, width: number, label: string): void {
     expect(run.top, `${label}: 進めるは決めるの下`).toBeGreaterThan(decide.top);
     expect(record.top, `${label}: 記録するは進めるの下`).toBeGreaterThan(run.top);
   } else {
-    // 2 つの段（640〜1023）は、始める・決めるが左、進める・記録するが右（段の高さを釣り合わせて割る）。
-    // 2 × 2（1024〜）は、始める・進めるが左、決める・記録するが右。どちらも区画は 2 つの縦の線のどちらかに乗る
+    // 2 つの段（640〜。64rem 以上も同じ・#766）は、始める・決めるが左、進める・記録するが右（段の高さを釣り合わせて割る）
     const lefts = [...new Set(m.zones.map((z) => Math.round(z.left)))];
     expect(lefts.length, `${label}: 区画の左端は 2 種類（2 つの段）`).toBe(2);
-    if (width >= 1024) {
-      expect(run.left, `${label}: 始めると進めるは同じ線`).toBeCloseTo(start.left, 0);
-      expect(record.left, `${label}: 決めると記録するは同じ線`).toBeCloseTo(decide.left, 0);
-      expect(decide.left, `${label}: 決めるは始めるの右`).toBeGreaterThan(start.right);
-    } else {
-      expect(decide.left, `${label}: 始めると決めるは同じ段`).toBeCloseTo(start.left, 0);
-      expect(record.left, `${label}: 進めると記録するは同じ段`).toBeCloseTo(run.left, 0);
-      expect(run.left, `${label}: 進めるは始めるの右の段`).toBeGreaterThan(start.right);
-    }
+    expect(decide.left, `${label}: 始めると決めるは同じ段`).toBeCloseTo(start.left, 0);
+    expect(record.left, `${label}: 進めると記録するは同じ段`).toBeCloseTo(run.left, 0);
+    expect(run.left, `${label}: 進めるは始めるの右の段`).toBeGreaterThan(start.right);
     expect(m.handHeight, `${label}: 並びの高さ（${m.handHeight.toFixed(0)}px）は ${String(MAX_ZONES_HEIGHT)}px 以下（設計 §17）`).toBeLessThanOrEqual(MAX_ZONES_HEIGHT);
   }
   for (const z of m.zones) {
@@ -251,8 +250,105 @@ async function roomMetrics(page: Page): Promise<RoomMetrics> {
   });
 }
 
-test.describe('landing の札の下の並び（#673）', () => {
-  test('Given 参加者 3 人の選択画面 / When 幅 320〜1920 で開く / Then 参加者と招待は段と高さが揃い、合言葉はその下に全幅でたたまれ、「記録を見る」は右端に揃う', async ({ page, openPeer }) => {
+test.describe('持ち帰りの受け皿（#766 の 1 回目のレビュー）', () => {
+  test('Given 道具を選ぶ画面 / When 幅 600〜800 を 20px 刻みで開く / Then 受け皿の名前は 1 行（語の途中で折れない）・受け皿の高さの跳ねは 48px 以下（段の境目 640 を含む）', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openChoice(page);
+    let previous: { width: number; height: number } | null = null;
+    for (let width = 600; width <= 800; width += 20) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const m = await page.evaluate(() => {
+        const tray = document.querySelector('.tray')!.getBoundingClientRect();
+        const name = document.querySelector('.tray-name')!;
+        const style = getComputedStyle(name);
+        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        return { height: tray.height, nameLines: Math.round(name.getBoundingClientRect().height / lineHeight), nameWidth: name.getBoundingClientRect().width };
+      });
+      const where = `幅 ${String(width)}`;
+      expect(m.nameLines, `${where}: 受け皿の名前（「持ち帰り」）は 1 行`).toBe(1);
+      if (previous !== null) expect(Math.abs(m.height - previous.height), `${where}: 受け皿の高さの跳ね（${String(previous.width)} → ${String(width)}）`).toBeLessThanOrEqual(48);
+      previous = { width, height: m.height };
+    }
+  });
+});
+
+test.describe('玄関の文字 200%（#766 の 2 回目のレビュー）', () => {
+  test('Given 道具を選ぶ画面 / When 文字を 200% にして幅 320・390・640 で開く / Then 受け皿の名前は 1 行（1 字ずつ折れない）・受け皿は 1 列に積んで高さは 520px 以下（実測 320 で 494px・以前は 1056px）・件数の札は中身の高さ', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openChoice(page);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const width of [320, 390, 640]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const m = await page.evaluate(() => {
+        const tray = document.querySelector('.tray')!.getBoundingClientRect();
+        const name = document.querySelector('.tray-name')!;
+        const style = getComputedStyle(name);
+        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        const count = document.querySelector('.tray-count')!.getBoundingClientRect();
+        const countStyle = getComputedStyle(document.querySelector('.tray-count')!);
+        const pad = parseFloat(countStyle.paddingTop) + parseFloat(countStyle.paddingBottom);
+        const open = document.querySelector('.tray-open')!.getBoundingClientRect();
+        return {
+          height: tray.height,
+          nameLines: Math.round(name.getBoundingClientRect().height / lineHeight),
+          countHeight: count.height,
+          countPad: pad,
+          countCenter: count.top + count.height / 2 - tray.top,
+          trayHeight: tray.height,
+          openLeft: open.left,
+          trayLeft: tray.left,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      const where = `幅 ${String(width)}・文字 200%`;
+      expect(m.nameLines, `${where}: 受け皿の名前は 1 行`).toBe(1);
+      expect(m.height, `${where}: 受け皿の高さ`).toBeLessThanOrEqual(520);
+      // 件数の札は、数の行の高さに余白を足しただけ（縦に伸びていない）
+      expect(m.countHeight - m.countPad, `${where}: 件数の札は 1 行の高さ`).toBeLessThanOrEqual(80);
+    }
+  });
+
+  test('Given 参加者 3 人の選択画面 / When 文字を 200% にして幅 1280・1920 で開く / Then 下段は列が足りなければ 1 列に積み、招待の URL は切れず、積んだ 2 つのボタンは幅と左端が揃う', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openChoice(page);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const width of [1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const m = await page.evaluate(() => {
+        const rect = (el: Element | null) => (el === null ? null : el.getBoundingClientRect());
+        const roster = rect(document.querySelector('#hub-roster-heading')!.closest('section'))!;
+        const invite = rect(document.querySelector('#hub-invite-heading')!.closest('section'))!;
+        const input = document.querySelector<HTMLInputElement>('input[aria-label="参加用 URL"]')!;
+        const buttons = [...document.querySelectorAll('.hub-invite-actions .ui-button')].map((b) => b.getBoundingClientRect());
+        return {
+          stacked: invite.top >= roster.bottom - 1,
+          urlClipped: input.scrollWidth - input.clientWidth,
+          buttonLefts: buttons.map((b) => Math.round(b.left)),
+          buttonWidths: buttons.map((b) => Math.round(b.width)),
+          buttonTops: buttons.map((b) => Math.round(b.top)),
+          inviteRight: invite.right,
+          buttonRights: buttons.map((b) => b.right),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      const where = `幅 ${String(width)}・文字 200%`;
+      expect(m.urlClipped, `${where}: 招待の URL は切れない（見切れ ${String(m.urlClipped)}px）`).toBeLessThanOrEqual(1);
+      expect(m.buttonRights.every((r) => r <= m.inviteRight + 1), `${where}: ボタンは招待の面の中`).toBe(true);
+      if (new Set(m.buttonTops).size > 1) {
+        // 積んだ（2 段）: 幅と左端が揃う
+        expect(new Set(m.buttonLefts).size, `${where}: 積んだボタンの左端 ${m.buttonLefts.join(',')}`).toBe(1);
+        expect(new Set(m.buttonWidths).size, `${where}: 積んだボタンの幅 ${m.buttonWidths.join(',')}`).toBe(1);
+      }
+      if (width === 1280) expect(m.stacked, `${where}: 列が足りないので 1 列に積む`).toBe(true);
+    }
+  });
+});
+
+test.describe('landing の札の下の並び（#673・#766）', () => {
+  test('Given 参加者 3 人の選択画面 / When 幅 320〜1920 で開く / Then 参加者（左）と招待・合言葉（右に積む）が段をなし、右の列は招待の下に合言葉で、「記録を見る」は右端に揃う', async ({ page, openPeer }) => {
     await openChoice(page);
     const inviteUrl = await page.getByLabel('参加用 URL').inputValue();
     for (const name of ['ながいなまえのさんかしゃでございますよろしく', 'みさき']) {
@@ -272,29 +368,32 @@ test.describe('landing の札の下の並び（#673）', () => {
       const where = `幅 ${String(width)}`;
       expect(m.overflow, `${where}: 横にはみ出さない`).toBe(0);
       if (width >= 640) {
-        // 2 枚が横に並び、上端・下端が揃う
+        // 参加者（左）と、招待（右の列の上）。上端が揃い、幅も等しい。下端は揃えない（面を引き伸ばして中を空けない）
         expect(Math.abs(m.roster.top - m.invite.top), `${where}: 参加者と招待の上端`).toBeLessThanOrEqual(1);
-        expect(Math.abs(m.roster.bottom - m.invite.bottom), `${where}: 参加者と招待の下端`).toBeLessThanOrEqual(1);
         expect(m.invite.left, `${where}: 招待は参加者の右`).toBeGreaterThan(m.roster.right);
-        expect(Math.abs(m.roster.width - m.invite.width), `${where}: 2 枚の幅`).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.roster.width - m.invite.width), `${where}: 左右の列の幅`).toBeLessThanOrEqual(1);
+        // 左右の列の釣り合い: 下端の差が大きすぎない（片側に大きな空きを作らない。参加者 3 人で実測してから置いた上限）
+        const rightBottom = m.passphrase.bottom;
+        expect(Math.abs(m.roster.bottom - rightBottom), `${where}: 左右の列の下端の差`).toBeLessThanOrEqual(MAX_ROOM_COLUMN_GAP);
       } else {
         expect(m.invite.top, `${where}: 1 列に積む`).toBeGreaterThanOrEqual(m.roster.bottom);
         expect(Math.abs(m.roster.left - m.invite.left), `${where}: 左端`).toBeLessThanOrEqual(1);
       }
-      // 合言葉は 2 枚の下に、左端から右端まで
-      expect(m.passphrase.top, `${where}: 合言葉は 2 枚の下`).toBeGreaterThanOrEqual(Math.max(m.roster.bottom, m.invite.bottom));
-      expect(Math.abs(m.passphrase.left - m.roster.left), `${where}: 合言葉の左端`).toBeLessThanOrEqual(1);
-      expect(Math.abs(m.passphrase.right - m.invite.right), `${where}: 合言葉の右端`).toBeLessThanOrEqual(1);
-      // たたんだ合言葉は低い（開いた口は 370px を超えていた）
-      expect(m.passphrase.height, `${where}: たたんだ合言葉の高さ`).toBeLessThanOrEqual(width >= 640 ? 130 : 200);
-      // 「記録を見る」は合言葉の下で、右端がパネルの右端を越えず、パネルの右半分にある
-      expect(m.history.top, `${where}: 記録を見るは合言葉の下`).toBeGreaterThanOrEqual(m.passphrase.bottom);
+      // 合言葉は招待の下に、同じ幅で（#673 の全幅の行から移した）
+      expect(m.passphrase.top, `${where}: 合言葉は招待の下`).toBeGreaterThanOrEqual(m.invite.bottom);
+      expect(Math.abs(m.passphrase.left - m.invite.left), `${where}: 合言葉の左端は招待と同じ`).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.passphrase.right - m.invite.right), `${where}: 合言葉の右端は招待と同じ`).toBeLessThanOrEqual(1);
+      // たたんだ合言葉は低い（開いた口は 370px を超えていた）。640 未満は全幅で積むので、もとの 200px のまま。
+      // 640 以上は右の列が半分の幅になり、字が折れて 640px で 206px になる（#766。以前は全幅で 130px 以下）ので 240px（640 未満まで緩めない）
+      expect(m.passphrase.height, `${where}: たたんだ合言葉の高さ`).toBeLessThanOrEqual(width >= 640 ? 240 : 200);
+      // 「記録を見る」は両列の下で、右端が右の列の右端を越えず、右半分にある
+      expect(m.history.top, `${where}: 記録を見るは両列の下`).toBeGreaterThanOrEqual(Math.max(m.roster.bottom, m.passphrase.bottom));
       expect(m.history.right, `${where}: 記録を見るの右端`).toBeLessThanOrEqual(m.passphrase.right + 1);
-      expect(m.history.left, `${where}: 記録を見るは右寄せ`).toBeGreaterThan((m.passphrase.left + m.passphrase.right) / 2);
+      expect(m.history.left, `${where}: 記録を見るは右寄せ`).toBeGreaterThan((m.roster.left + m.passphrase.right) / 2);
     }
   });
 
-  test('Given たたんだ合言葉 / When 開く・QR コードを開く / Then 上の 2 枚は動かず、開いた口は読む幅に収まり、QR を開いても 2 枚の下端は揃う', async ({ page }) => {
+  test('Given たたんだ合言葉 / When 開く・QR コードを開く / Then 参加者と招待は動かず、開いた口は読む幅に収まり、QR を開いても参加者は動かない', async ({ page }) => {
     await openChoice(page);
     for (const width of [390, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
@@ -319,7 +418,7 @@ test.describe('landing の札の下の並び（#673）', () => {
       await page.getByRole('button', { name: 'QR コードを表示' }).click();
       await expect(page.getByRole('img', { name: '参加用 URL の QR コード' })).toBeVisible();
       const withQr = await roomMetrics(page);
-      if (width >= 640) expect(Math.abs(withQr.roster.bottom - withQr.invite.bottom), `${where}: QR を開いても 2 枚の下端が揃う`).toBeLessThanOrEqual(1);
+      expect(withQr.roster, `${where}: QR を開いても参加者は動かない`).toEqual(before.roster);
       expect(withQr.passphrase.top, `${where}: 合言葉は QR の下へ送られる（重ならない）`).toBeGreaterThanOrEqual(withQr.invite.bottom);
       expect(withQr.overflow, `${where}: 横にはみ出さない`).toBe(0);
       await page.getByRole('button', { name: 'QR コードを閉じる' }).click();

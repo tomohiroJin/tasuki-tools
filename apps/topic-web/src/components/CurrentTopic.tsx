@@ -41,6 +41,18 @@ const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
 ];
 
 /**
+ * 場のお題の「持ち帰りに入れる」の帯。札の中（広い幅）と札の下（狭い幅）の 2 か所で同じものを置く。
+ * 入れ先（枠 `topic`）・Markdown・添え書きはここだけが持つ（2 か所で食い違わない・#766 の 7 回目）。
+ */
+function TopicTakeawayBand({ port, topic, place }: { port: TakeawayPort; topic: { title: string; body: string }; place: 'in' | 'below' }) {
+  return (
+    <div className={`topic-reader-takeaway topic-reader-takeaway--${place}`}>
+      <TakeawayPutButton port={port} slot="topic" markdown={topicMarkdown(topic)} />
+    </div>
+  );
+}
+
+/**
  * いまのお題。**読む面（部品 `.ui-reader`・#316）にする。** 象牙の札に見出し（h2）とタブを固定し、
  * 本文は札の中でスクロールする。タブは「場のお題」と「下書き」の 2 つ。
  * 64rem 未満では本文を 3 行で切り、「続きを読む」から下からのシート（`.ui-drawer` の `<dialog>`）に
@@ -75,6 +87,12 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
   // 開閉と、閉じたときに「続きを読む」へフォーカスを戻す処理は共有のフック（`@tasuki/web-kit/reader`）
   const drawer = useReaderDrawer();
   const [active, setActive] = useState<ReaderTab>('current');
+  // 持ち帰りの帯（添え書きつきで約 160px）は、広い幅では札の中（タブの行）、狭い幅では札の下の別の行に置く。
+  // 狭い幅の札は中身の高さで収まる約束（3 行＋続きを読む・400px 未満）なので、帯を札の中に入れて高くしない（#766 の 6 回目）。
+  // 切り替えは CSS（64rem）で行い、ブラウザーでは両方を描いて片方を隠す（幅を変えても帯が作り直されない。隠した側は読み上げにも出ない）。
+  // メディアクエリの無い環境（単体の試験）では札の中の 1 つだけ描く
+  const belowCard = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+  const showBand = takeaway !== undefined && topic !== null && active === 'current';
 
   const filled = !isDraftBlank(draft.title, draft.body);
   const [wasFilled, setWasFilled] = useState(filled);
@@ -104,6 +122,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
   const draftBlank = isDraftBlank(draftTitle, draftBody);
 
   return (
+    <>
     <section
       className="topic-current ui-reader"
       aria-labelledby={`${baseId}-heading`}
@@ -136,10 +155,8 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
           );
         })}
       </div>
-      {takeaway && topic !== null && active === 'current' && (
-        <div className="topic-reader-takeaway">
-          <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown(topic)} />
-        </div>
+      {showBand && takeaway && topic && (
+        <TopicTakeawayBand port={takeaway} topic={topic} place="in" />
       )}
       </div>
       {/* 選ばれていないパネルは描かない（同じタイトルが 2 つの見出しにならない）。属性だけ残して hidden にする */}
@@ -257,5 +274,9 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
         </dialog>
       )}
     </section>
+    {showBand && belowCard && takeaway && topic && (
+      <TopicTakeawayBand port={takeaway} topic={topic} place="below" />
+    )}
+    </>
   );
 }

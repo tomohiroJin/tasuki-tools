@@ -43,6 +43,21 @@ function renderPanel(poll: PollView, over: { canOperate?: boolean; sending?: boo
 const doneBadge = (): Element | null => document.querySelector('.vote-done');
 
 describe('投票中の画面', () => {
+  // 開票の後の脇の末尾（一言と持ち出し・持ち帰りの帯）と同じ高さの見えない場所を、脇の末尾に重ねる（#766 の 9 回目。段階の間の高さが跳ねない）。
+  // 見えず・触れず・読み上げず、中のボタンは操作の道（Tab・読み上げの名前）に現れない
+  it('Given 投票中 / When 脇の末尾を見る / Then 持ち出しと同じ高さの見えない場所が末尾の中身と同じ格子に重なり、読み上げ・Tab に現れない', () => {
+    renderPanel(openPoll());
+    const tail = document.querySelector('.vote-side-tail')!;
+    const space = tail.querySelector('.vote-export-space')!;
+    expect(space.parentElement).toBe(tail);
+    expect(tail.querySelector('.vote-side-tail-main')).not.toBeNull();
+    expect(space.getAttribute('aria-hidden')).toBe('true');
+    expect(space.hasAttribute('inert')).toBe(true);
+    // 実物と同じ部品（コピーのボタンと持ち帰りの帯）を描くので、高さが実物と同じだけ折れる
+    expect(space.querySelector('.vote-export-actions button')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: '持ち帰りに入れる' })).toBeNull();
+  });
+
   it('Given 投票中 / When 見る / Then 問い・始めた人・型と見え方が出る', () => {
     renderPanel(openPoll());
     expect(screen.getByRole('heading', { name: 'お昼は' })).toBeInTheDocument();

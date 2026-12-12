@@ -95,7 +95,13 @@
   justify-items: start;
   column-gap: var(--space-4);
   row-gap: var(--space-1);
-  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-6);
+  /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766）。縦の余白を詰めて、チップの有無で高さを変えない */
+  --chip-size: 2.5rem;
+  position: relative;
+  /* 区画の段（`columns`）の境目で切れない（`.hub-prop` と同じ・#766 の 4 回目のレビュー） */
+  break-inside: avoid;
+  padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-6);
+  min-block-size: 4.5rem;
   text-decoration: none;
   text-align: start;
 }
@@ -117,8 +123,9 @@
 
 .tool-mark {
   grid-row: 1 / span 2;
-  width: clamp(2.8rem, 10vw, 3.6rem);
-  height: clamp(2.8rem, 10vw, 3.6rem);
+  /* 絵の大きさ（タップの大きさと同じ値。#766 の細い札だけ 2.5rem に詰める） */
+  width: var(--tap-target);
+  height: var(--tap-target);
   stroke: var(--gold-deep);
   fill: var(--gold-deep);
 }
@@ -151,7 +158,7 @@
   .tool-card {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
-    padding: var(--space-4);
+    padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-4);
   }
   .tool-mark {
     grid-row: auto;
@@ -170,7 +177,7 @@
     .tool-card {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto;
-      padding: var(--space-4);
+      padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-4);
     }
     .tool-mark {
       grid-row: auto;
@@ -179,6 +186,33 @@
     .tool-summary {
       grid-column: 1;
     }
+  }
+}
+
+/* 40rem 以上で区画の札が細い（2 つの段の 640〜1000px 付近で 22rem 未満）とき、チップの場所・左の余白・絵を詰めて、一行説明が折り返さないようにする。
+   折り返すと同じ区画の札の高さがそろわない（チップの場所を空ける分、字の幅が減るため）。 */
+@media (width >= 40rem) {
+  @container (width < 22rem) {
+    .tool-card {
+      --chip-size: 2rem;
+      column-gap: var(--space-3);
+      padding-inline-start: var(--space-4);
+    }
+    .tool-mark {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+}
+
+/* 40rem 未満は、チップを小さく角へ寄せる（`table/table.css`）ので、空けておく右の幅も詰める */
+@media (width < 40rem) {
+  .tool-card {
+    --chip-size: 1.75rem;
+  }
+  .tool-card,
+  .hand li .tool-card {
+    padding-inline: var(--space-4) calc(var(--chip-size) + var(--space-2));
   }
 }
 
@@ -353,11 +387,16 @@
   white-space: nowrap;
 }
 .hub-room {
-  /* 札の列の下に、参加者と招待を 2 枚並べ、合言葉はその下に全幅で 1 行にたたんで置く（#673）。
-     3 枚を 1 つの auto-fit の格子に流すと、幅によって 2 + 1 に折れて右下が空き、高さも 3 枚でばらついた。
-     参加者と招待は高さを揃える（既定の stretch）。段の下端が揃い、下の合言葉の行と面が続く。 */
+  /* 札の列の下は、参加者（左）と、仲間を招く＋合言葉（右・招待の下に積む）の 2 列（#766。合言葉は #673 の全幅の行から招待の下へ移した）。
+     40rem 未満は 1 列。高さは中身なり（面を引き伸ばして中を空けない）。 */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.hub-room-side {
+  display: grid;
   gap: var(--space-4);
   min-width: 0;
 }
@@ -409,9 +448,17 @@
      大きさを書くと検査（scripts/audit-ui-components.mjs）が落とす。画面のクラス（`.hub-invite`
      自身）で書いた上書きは検査に掛からず、計算後の値を E2E（`expectFieldsAtLeast16px`）が測る。** */
 }
-/* 並び（flex・間隔・幅ごとの寄せ）は部品の `.ui-actions` が持つ。ここは URL の枠との間だけ */
+/* 並び（間隔・幅ごとの寄せ）は部品の `.ui-actions` が持つが、この 2 つのボタンは**同じ幅の格子**に置く（#766 の 2 回目のレビュー）。
+   足りなくて 2 段に積むときに、右寄せの流れのままだと幅の違う 2 つが左右にずれる。格子なら、積んでも幅と左端が揃う。
+   13rem は、長いほうの字（「参加用 URL をコピー」）が折れずに収まる最小の列。控えの包み（`.ui-actions-start`）は枠を持たず、ボタンを格子の子にする */
 .hub-invite-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: stretch;
   margin-top: var(--space-3);
+}
+.hub-invite-actions .ui-actions-start {
+  display: contents;
 }
 /* コピーの結果は空 → 文字 → 空と入れ替わる（#269）。**高さを先に確保しておく** ——
    確保しないと文字が出た瞬間に直下の `.hub-invite-qr` が押し下がり、QR を開いたまま
@@ -535,8 +582,14 @@
   .hub-room {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hub-passphrase {
-    grid-column: 1 / -1;
+}
+
+/* 64rem 以上は、列の最小の幅を rem で持つ。文字を大きくして列が足りなくなれば、自動で 1 列になる
+   （2 列のままだと、文字 200% の 1280px で招待の URL が大きく切れ、ボタンが 2 段にずれた・#766 の 2 回目のレビュー）。
+   24rem は、URL の枠（等幅・35 字ほど）が切れずに読める最小の列。100% の 1024px（列が 28rem）では 2 列のまま */
+@media (width >= 64rem) {
+  .hub-room {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   }
 }
 
@@ -550,18 +603,24 @@
 
 /*
   札に載せない道具（ダイス）。区画の中の札の並び（`.hand`）の直後に置く 1 つのリンクで、`.hand` の項目ではない。
-  区画の右端（行の終わり）に寄せる。縦の間は区画の `gap` が持つ。絵は静止画で、配る演出は付けない。
+  区画の幅いっぱいの帯（#766。かつては右端に寄せた小さな塊で、区画の中で浮いていた）。縦の間は区画の `gap` が持つ。絵は静止画で、配る演出は付けない。
 */
 .hub-prop {
   position: relative;
+  /* 区画の段（`columns`）の境目で 2 つに切れない。1000〜1023px で、在席のチップ（絶対配置）が左の段の下端に 4px 残るほど切れて、
+     残りが右の段の上端へ回った（#766 の 4 回目のレビュー）。札（`.tool-card`）も同じ */
+  break-inside: avoid;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  inline-size: fit-content;
+  /* 区画の幅いっぱいの帯にする（#766）。右に寄せた小さな塊が、区画の中で孤立して浮き、左に片寄った空きを作っていた。
+     札の一覧の直後（DOM の順・Tab の順）のまま、卓の上に置いた小道具の帯に見せる。左に絵と文字、右に在席のチップ */
+  inline-size: 100%;
   max-inline-size: 100%;
   min-block-size: var(--tap-target);
-  margin-inline-start: auto;
-  padding: var(--space-2) var(--space-4);
+  /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766） */
+  --chip-size: 2.5rem;
+  padding: var(--space-2) calc(var(--chip-size) + var(--space-4)) var(--space-2) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--felt-sink);
   color: var(--ivory);
@@ -573,6 +632,40 @@
   box-shadow:
     0 0 0 3px var(--gold),
     var(--shadow-popover);
+}
+
+/* 40rem 未満は、チップを小さく角へ寄せる（`table/table.css`）ので、札と同じ 1.75rem に詰める。空けておく右の幅も札と同じ。
+   この規則は `.hub-prop`（上）より後ろに置く（同じ詳細度なので、前に置くと 2.5rem に負ける・#766 の 1 回目のレビュー） */
+@media (width < 40rem) {
+  .hub-prop {
+    --chip-size: 1.75rem;
+    padding-inline-end: calc(var(--chip-size) + var(--space-2));
+  }
+}
+
+/*
+  区画の幅が 15rem に満たない（文字 200% の 320〜390px）と、絵・字・右に空けたチップの場所を横に並べると、字の列が潰れる
+  （320px の文字 200% で字が 1 字幅になり縦に並んだ。#766 の 3 回目のレビュー）。絵を上の行・字を下の行へ回して、字に全幅を渡す。
+  チップは右上の角のまま（上の行は絵だけなので、重ならない）。右の空けは、字が下の行に降りたので要らない。
+  15rem は、横に並べたときに字の列が 6rem 以上残る最小の幅（左 1rem・絵 3.5rem・間 0.75rem・右の空け 3.5rem を引いた残り）。100% の 640px の 2 つの段（区画が 15.9rem）は含めず、横並びのまま（16rem にすると、この幅の境目に乗って、在席の有無で札の並びの高さが 4px 動いた）。
+  **`.hub-prop` の 40rem 未満の規則より後ろに置く**（同じ詳細度なので、前に置くと右の空けに負ける）。
+*/
+@container table-zone (width < 15rem) {
+  .hub-prop {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    row-gap: var(--space-2);
+    padding-inline-end: var(--space-4);
+  }
+  .hub-prop-text {
+    flex: 1 1 100%;
+  }
+  .hub-prop .presence-chip {
+    inset-block-start: var(--space-2);
+    inset-block-end: auto;
+    margin-block: 0;
+    translate: none;
+  }
 }
 
 /* 押すと持ち上がる（札の `:hover` と同じ向き）。動きを減らす設定では持ち上げない */

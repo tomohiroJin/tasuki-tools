@@ -1,0 +1,10 @@
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -234,7 +234,6 @@
+ */
+ .tray {
+   /* 区画の段（`columns`）の境目で 2 つに切れない（札・小道具と同じ・#766 の 8 回目） */
+-  break-inside: avoid;
+   display: grid;
+   grid-template-columns: auto minmax(0, 1fr) auto auto;
+   align-items: center;

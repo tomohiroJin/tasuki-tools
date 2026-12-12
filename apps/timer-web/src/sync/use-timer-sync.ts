@@ -181,7 +181,7 @@ export function useTimerSync(banner: BannerController): TimerSync {
   const [needsJoin, setNeedsJoin] = useState(false);
   // 持ち帰りに入れる口（#741）。`client` は state なので、送れるかは送る時点の接続で決める
   const sendIfOpen = useCallback((payload: Record<string, unknown>) => client?.sendIfOpen(payload) ?? false, [client]);
-  const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand });
+  const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand, ...(room?.code !== undefined ? { roomCode: room.code } : {}) });
   const { onReceipt: onTakeawayReceipt, onClosed: onTakeawayClosed } = takeaway;
   // 注: timer 内でのお題の作成・生成・AI 解錠は #91 PR 3 で撤去した。お題は
   // お題ツール（別アプリ）が作り、timer は `topic` フレームで読むだけになった。

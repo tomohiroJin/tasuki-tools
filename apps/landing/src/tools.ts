@@ -147,6 +147,11 @@ export function toolNameOf(id: string): string | undefined {
   return [...TOOLS, ...OFF_HAND_TOOLS].find((tool) => tool.id === id)?.name;
 }
 
+/** 札に載せる絵の種類（持ち帰りの伝票の絵・#766）。札に載せない道具（ダイス）と知らない綴りは undefined。 */
+export function toolMarkOf(id: string): Tool["mark"] | undefined {
+  return TOOLS.find((tool) => tool.id === id)?.mark;
+}
+
 /** 札（`TOOLS` の要素）。`id`・`href` などはリテラルの型になる。 */
 export type Tool = (typeof TOOLS)[number];
 /** 玄関に並ぶ道具の識別子。`TOOLS` の `id` から導く（手で共用体を書かない）。 */

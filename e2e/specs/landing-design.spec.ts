@@ -146,6 +146,9 @@ for (const width of [1280, 1024, 768, 723, 722, 700, 682, 660, 644, 640, 320]) {
     await expect(page.locator('.tool-card')).toHaveCount(toolCount);
     // 区画の中は札を 1 列に並べるので、札の幅はどの札も揃う。並びそのもの（区画の段）は `landing-arrangement.spec.ts` が見る
     if (width < 1024) {
+      // 札は「配る演出」（`deal`。遅れは並び順・回転つき）の途中だと、外接の幅が 0.1〜0.6px 揺れて丸めがずれる（札 9 枚中 1〜3 枚が動いている間に測っていた・#766 の 10 回目）。
+      // 約束（1px 以内）は変えず、測る前に演出の終わりを待つ
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'deal').map((a) => a.finished)));
       const widths = await page.locator('.hub-tools .tool-card').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
       expect(widths.length).toBe(toolCount);
       expect(new Set(widths).size, `札の幅 ${widths.join(',')}`).toBe(1);

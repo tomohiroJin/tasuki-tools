@@ -1,59 +1,148 @@
-/* 区画「持ち帰り」（`screens/TakeawayPanel.tsx`・#741）。面・欄・ボタンは部品（`.ui-panel`・`.ui-input`・`.ui-button`）が持つ。
-   ここは節の一覧の並びと、全文の欄の大きさだけを置く。 */
-.hub-takeaway {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+/* 持ち帰りのページ（`screens/TakeawayPage.tsx`・#741・#766）。玄関とは別の画面。面・欄・ボタンは部品（`.ui-panel`・`.ui-input`・`.ui-button`）が持つ。
+   ここは節の伝票の並びと、2 列の段組みだけを置く。64rem 以上は、節の一覧（左）と Markdown の全文（右・画面に留める）の 2 列。 */
+.tk-page {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
 }
-.hub-takeaway .hub-heading {
+.tk-page > * {
+  min-width: 0;
+}
+.tk-header {
+  gap: var(--space-2) var(--space-4);
+}
+/* 狭い幅・文字を大きくした幅で、戻るリンクの字が折り返してもはみ出さない（部品の既定は折り返さない） */
+.tk-header .ui-page-header-back {
+  white-space: normal;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+}
+.tk-title {
   margin: 0;
 }
-.hub-takeaway-list {
-  display: flex;
-  flex-direction: column;
+/* 見出しへフォーカスを移す（画面を替えたときの起点）。輪は出さない（操作の対象ではない） */
+.tk-title:focus {
+  outline: none;
+}
+.tk-room {
+  margin: 0;
+}
+.tk-room .hub-room-code {
+  display: inline;
+}
+.tk-lead {
+  margin: 0;
+  max-width: 44rem;
+  color: var(--ivory-dim);
+}
+.tk-lead strong {
+  color: var(--ivory);
+  font-weight: 500;
+}
+.tk-grid {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+.tk-grid > * {
+  min-width: 0;
+}
+@media (width >= 64rem) {
+  .tk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tk-preview {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+.tk-list {
+  display: grid;
+  gap: var(--space-3);
+}
+.tk-list .hub-heading {
+  margin: 0;
+}
+.tk-slips {
+  display: grid;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: slip;
 }
-/* 項目は格子で並べる。右の「外す」は、狭くても広くても項目の右端の同じ列（折り返しで次の行の左へ落ちない）。
-   狭いときは、左の列に「道具の名前・見出し・時刻」を縦に積み、見出しだけが折り返してよい。
-   項目どうしは区切りの線で分ける（玄関の参加者の一覧と同じ作法）ので、どの「外す」がどの節のものか読み違えない。 */
-.hub-takeaway-item {
+/* 節は象牙の伝票（札より薄い紙片）。左に道具の絵、右に「外す」。番号は左上に小さく */
+.tk-slip {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'tool remove'
-    'label remove'
-    'time remove';
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  padding: var(--space-3) 0;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: linear-gradient(165deg, var(--card-sheen) 0%, var(--ivory) 70%);
+  color: var(--coal);
+  box-shadow: var(--shadow-card);
+  counter-increment: slip;
 }
-.hub-takeaway-item + .hub-takeaway-item {
-  border-top: 1px solid var(--line);
+.tk-slip::before {
+  content: counter(slip);
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-start: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--coal-soft);
 }
-.hub-takeaway-tool {
-  grid-area: tool;
-  font-weight: 700;
+.tk-slip .tool-mark {
+  width: 2.25rem;
+  height: 2.25rem;
 }
-.hub-takeaway-label {
-  grid-area: label;
+/* 狭い幅は絵を省いて、字の列に幅を渡す */
+@media (width < 40rem) {
+  .tk-slip {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tk-slip-mark {
+    display: none;
+  }
+}
+.tk-slip-text {
+  display: grid;
   min-width: 0;
+}
+.tk-slip-tool {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+}
+.tk-slip-label {
   overflow-wrap: anywhere;
 }
-.hub-takeaway-time {
-  grid-area: time;
+.tk-slip-time {
+  font-size: var(--font-size-xs);
+  color: var(--coal-soft);
+}
+.tk-slip .ui-button--quiet {
+  color: var(--coal);
+}
+.tk-actions {
+  margin-top: var(--space-2);
+}
+.tk-pending {
   margin: 0;
 }
-.hub-takeaway-item > .ui-button {
-  grid-area: remove;
+.tk-preview .hub-heading {
+  margin: 0 0 var(--space-3);
 }
-/* 画面の幅（メディアクエリ）で、区画の中の列を決めない。区画の幅は画面の幅でなく玄関の段組みで決まる
-   （画面 640px で区画 286px・768px で 345px）ので、広い画面で 4 列にすると見出しの列が潰れる（#741 の 4 回目）。
-   どの幅でも 2 列（見出しと時刻 | 「外す」）。 */
-.hub-takeaway-area {
-  min-height: 12rem;
+.tk-area {
+  inline-size: 100%;
+  min-block-size: 24rem;
   font-family: var(--font-mono, monospace);
   /* 字の大きさは書かない（部品 `.ui-input` が 16px の下限を持つ。iOS の拡大を避ける） */
+}
+@media (width >= 64rem) {
+  .tk-area {
+    min-block-size: calc(100dvh - 12rem);
+  }
 }

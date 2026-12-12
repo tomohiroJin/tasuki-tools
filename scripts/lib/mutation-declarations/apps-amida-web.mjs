@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699, RESERVED_4850_4949 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -550,5 +550,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/amida-web",
     tests: ["tests/spacing-css.test.ts"],
     note: RESERVED_4850_4949 + " " + "#764 の 12 回目のレビュー。選ぶ段のランダムのボタン（先頭の 1 つ）が全幅でなく左に寄る（390 で 213px・右に約 137px の空き）。E2E は amida-layout.spec.ts の「帯の全幅」。",
+  },
+  {
+    id: 5100,
+    label: "結果の持ち帰りの帯が、演出が終わる前（たどる間）でも押せる",
+    patch: "m5100-amida-web-takeaway-ignores-ready.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 11 回目。帯を枠の下へ出したとき、コピー・保存と同じ「演出が終わるまで押せない」を引き継ぐ。",
+  },
+  {
+    id: 5101,
+    label: "結果の枠と持ち帰りの帯を縦に積む格子（間は親の gap）をやめる",
+    patch: "m5101-amida-web-revealed-not-a-grid.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 11 回目。帯が枠にくっつき、外側の余白も持たない約束を破る。",
+  },
+  {
+    id: 5102,
+    label: "象牙の札の中の押せない「入れ替える」の字を、象牙の控えめな色に戻す（札の地で 1.4:1）",
+    patch: "m5102-amida-web-disabled-swap-on-card-sunk.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_5050_5149 + " " + "#766 の 11 回目。幅 390 の持ち帰りの帯の検査が見つけた、象牙の字が象牙の札に埋まる後退。",
   },
 ];

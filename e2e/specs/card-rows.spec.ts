@@ -262,7 +262,8 @@ test.describe('landing の道具の札', () => {
       });
       for (const d of [...m.lefts, ...m.rights]) expect(Math.abs(d), `幅 ${String(width)}: 札の左右が欄と揃う ${JSON.stringify([m.lefts, m.rights])}`).toBeLessThanOrEqual(1);
       for (const h of m.heights) expect(h, `幅 ${String(width)}: 札の高さ`).toBeLessThanOrEqual(8 * 16);
-      expect(m.handHeight, `幅 ${String(width)}: 札の並びの高さ`).toBeLessThanOrEqual(1100);
+      // 1100 → 1200（#766）: 持ち帰りの入口（受け皿・約 90px）が「記録する」の区画に入った。札の絵と余白を詰めて札は低くなっている（実測 1178 → 札の並び全体）
+      expect(m.handHeight, `幅 ${String(width)}: 札の並びの高さ`).toBeLessThanOrEqual(1200);
     }
   });
 });

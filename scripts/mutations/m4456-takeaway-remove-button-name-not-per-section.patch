@@ -1,12 +1,10 @@
-diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
-index 5ff422de..e0a162b7 100644
---- a/apps/landing/src/screens/TakeawayPanel.tsx
-+++ b/apps/landing/src/screens/TakeawayPanel.tsx
-@@ -104,7 +104,6 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
-                 <button
-                   type="button"
-                   className="ui-button ui-button--quiet"
--                  aria-label={removeButtonLabel(toolNameOf(s.tool) ?? s.tool, sectionLabel(s, toolNameOf))}
-                   onClick={() => remove(s.tool, s.slot)}
-                 >
-                   {TAKEAWAY_PANEL_TEXT.remove}
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -172,7 +172,6 @@
+                       <button
+                         type="button"
+                         className="ui-button ui-button--quiet"
+-                        aria-label={removeButtonLabel(toolName, sectionLabel(s, toolNameOf))}
+                         onClick={() => remove(s.tool, s.slot)}
+                       >
+                         {TAKEAWAY_PANEL_TEXT.remove}

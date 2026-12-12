@@ -1,0 +1,11 @@
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -330,7 +330,7 @@
+ /* 区画が細いとき（文字を大きくした 320〜640px など。区画の幅は rem で測るので、文字が大きいほど先に当たる）は、受け皿を 1 列に積む。
+    4 列・3 列のままだと字の列が 1 字ぶんまで潰れ、「持ち帰り」が 1 字ずつ折れて受け皿が縦に伸びる（文字 200% の 320・390 で 1056px）。
+    14rem は、絵（2.5rem）と件数の札（約 3.5rem）と余白を取ってなお、名前（4 字）が 1 行に収まる字の列が残る最小の幅 */
+-@container table-zone (width < 14rem) {
++@container table-zone (width < 1rem) {
+   .tray {
+     grid-template-columns: minmax(0, 1fr);
+     justify-items: start;

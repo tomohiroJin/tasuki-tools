@@ -660,9 +660,14 @@ test('Given 結果（10 列） / When 行き先の札の字・◆・スマホの
     const main = document.querySelector('.amida-stage-main')!.getBoundingClientRect();
     const actions = [...document.querySelectorAll('.amida-actions')].find((el) => !el.classList.contains('amida-ghost'))!.getBoundingClientRect();
     const page = document.querySelector('main')!.getBoundingClientRect();
-    return { boardToActions: actions.bottom - main.bottom, actionsToPageEnd: page.bottom - actions.bottom };
+    // 持ち帰りの帯（#766）は枠の下にある。帯は中身（添え書きつきで約 190px）で、空きではないので、「操作の下の余白」は最後の中身（帯があれば帯）の下から測る。
+    // 32px の約束は変えない
+    const band = document.querySelector('.amida-takeaway');
+    const contentEnd = Math.max(actions.bottom, band === null ? 0 : band.getBoundingClientRect().bottom);
+    return { boardToActions: actions.bottom - main.bottom, actionsToPageEnd: page.bottom - contentEnd, bandBelowFrame: band === null || band.getBoundingClientRect().top >= actions.bottom };
   });
   expect(gaps.boardToActions, '390×844: 盤の下から操作の下まで').toBeLessThanOrEqual(190);
+  expect(gaps.bandBelowFrame, '390×844: 持ち帰りの帯は枠の下（操作の下）にある').toBe(true);
   expect(gaps.actionsToPageEnd, '390×844: 操作の下の余白').toBeLessThanOrEqual(32);
   // 一覧の説明の文は本文の太さ・大きさ。結果の宣言（あみだ）は太く大きい
   const weightOf = async (): Promise<{ weight: number; size: number }> =>

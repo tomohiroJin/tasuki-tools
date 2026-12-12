@@ -1,0 +1,11 @@
+--- a/apps/landing/src/table/TableZones.tsx
++++ b/apps/landing/src/table/TableZones.tsx
+@@ -31,7 +31,7 @@
+   if (label === null) return null;
+   return (
+     <>
+-      <span className="presence-chip" aria-hidden="true">
++      <span className="presence-chip">
+         <b>{count}</b>
+         <small>人</small>
+       </span>

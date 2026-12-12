@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-path.ts
++++ b/packages/web-kit/src/room/takeaway-path.ts
+@@ -11,7 +11,7 @@
+ 
+ /** 持ち帰りのページの経路（`/?room=CODE&view=takeaway`）。 */
+ export function takeawayPathFor(roomCode: string): string {
+-  const params = new URLSearchParams({ room: roomCode, view: TAKEAWAY_VIEW });
++  const params = new URLSearchParams({ view: TAKEAWAY_VIEW });
+   return `/?${params.toString()}`;
+ }
+ 

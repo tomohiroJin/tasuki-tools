@@ -187,7 +187,7 @@ export function usePokerSync(): PokerSync & PokerRoomCall {
   const connectionRef = useRef<SyncConnection | null>(null);
   // 持ち帰りに入れる口（#741）。接続は ref から引くので、送れるかは送る時点の接続で決まる
   const sendIfOpen = useCallback((payload: Record<string, unknown>) => connectionRef.current?.sendIfOpen(payload) ?? false, []);
-  const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand });
+  const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand, ...(snapshot?.roomId !== undefined ? { roomCode: snapshot.roomId } : {}) });
   // 接続の効果は 1 度だけ作る（依存は空）ので、受け取りと閉じの口は ref 越しに引く
   const takeawayHandlersRef = useRef(takeaway);
   takeawayHandlersRef.current = takeaway;

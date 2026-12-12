@@ -115,3 +115,29 @@ describe('ルームが見つからないとき', () => {
     expect(screen).toBe('gone');
   });
 });
+
+/** 持ち帰りのページ（`?view=takeaway`・#766）。参加済みのときだけ画面を替える。 */
+describe('持ち帰りのページの画面の決め方（#766）', () => {
+  const base = { code: 'room-a1b2', joined: true, resuming: false, gone: false, departed: false } as const;
+
+  it('Given 参加済みで view が持ち帰り / When 画面を決める / Then 持ち帰りのページ', () => {
+    expect(screenFor({ ...base, takeawayView: true })).toBe('takeaway');
+  });
+
+  it('Given 参加済みで view が無い（既定） / When 画面を決める / Then 選択画面のまま', () => {
+    expect(screenFor(base)).toBe('choice');
+    expect(screenFor({ ...base, takeawayView: false })).toBe('choice');
+  });
+
+  it('Given 持ち帰りの URL だが未参加（名乗っていない・復帰の返事待ち・消えたルーム） / When 画面を決める / Then これまでと同じ画面が先（ページは出さない）', () => {
+    const view = { ...base, joined: false, takeawayView: true };
+    expect(screenFor(view)).toBe('join');
+    expect(screenFor({ ...view, resuming: true })).toBe('resuming');
+    expect(screenFor({ ...view, gone: true })).toBe('gone');
+    expect(screenFor({ ...view, gone: true, departed: true })).toBe('create');
+  });
+
+  it('Given ルームコードが無い / When 画面を決める / Then view が持ち帰りでも作成', () => {
+    expect(screenFor({ ...base, code: null, takeawayView: true })).toBe('create');
+  });
+});

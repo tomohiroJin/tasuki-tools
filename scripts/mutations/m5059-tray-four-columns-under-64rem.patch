@@ -1,0 +1,11 @@
+--- a/apps/landing/src/table/table.css
++++ b/apps/landing/src/table/table.css
+@@ -313,7 +313,7 @@
+ 
+ /* 開くの字を件数の脇でなく下の行へ回すのは、受け皿が細いとき。受け皿の幅は区画の幅で決まり、区画は 40rem 以上でも 64rem 未満の間は
+    2 つの段の細い帯（640 で 254px）になる。4 列のままだと字の列が 58px まで潰れ、「持ち帰り」が「持ち帰 / り」に折れて説明が 5 行になる（段の境目で高さが 45px 跳ねた・#766 の 1 回目のレビュー） */
+-@media (width < 64rem) {
++@media (width < 40rem) {
+   .tray {
+     grid-template-columns: auto minmax(0, 1fr) auto;
+   }

@@ -1,0 +1,12 @@
+--- a/apps/landing/src/App.tsx
++++ b/apps/landing/src/App.tsx
+@@ -73,7 +73,8 @@
+     if (code === null) return;
+     if (pushedHere.current && isPushedTakeaway(window.history.state)) {
+       // 入口で積んだ 1 つを戻る（履歴を増やさない）。画面は `popstate`（上）が URL に合わせて替える
+-      window.history.back();
++      window.history.pushState(null, '', choicePathFor(code));
++      setTakeawayView(false);
+       return;
+     }
+     // 直接開いた・読み込み直したページ（この文書では積んでいない）は、置き換える（戻るで持ち帰りへ戻る行き来を作らない）

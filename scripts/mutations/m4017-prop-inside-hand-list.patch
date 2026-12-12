@@ -1,20 +1,10 @@
-diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
-index cbc3c446..1c441b04 100644
 --- a/apps/landing/src/table/TableZones.tsx
 +++ b/apps/landing/src/table/TableZones.tsx
-@@ -51,7 +51,6 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
+@@ -72,7 +72,6 @@
                    </li>
                  );
                })}
 -            </ul>
              {props.map((tool) => {
-               const label = presenceLabel(presence.get(tool.id) ?? 0);
                return (
-@@ -65,6 +64,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
-                 </a>
-               );
-             })}
-+            </ul>
-           </li>
-         );
-       })}
+                 <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>

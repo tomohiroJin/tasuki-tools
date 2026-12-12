@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -202,7 +202,7 @@
+           リンクは入れた後だけ描く（前から隠して幅を取らない）。添え書きは場所だけ残して隠すので、帯の高さは変わらない。
+           隠した添え書きも `aria-describedby` の説明には使える。件数は出さない（道具の接続は箱の中身を受け取らない・`docs/adr/0040`） */}
+       <p className="ui-note" style={noteStyle}>
+-        <span id={noteId} style={noteTextStyle(!linkShown)}>
++        <span id={noteId} style={noteTextStyle(true)}>
+           {TAKEAWAY_PUT_NOTE}
+         </span>
+         {linkShown && (

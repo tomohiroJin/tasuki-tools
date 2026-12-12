@@ -96,7 +96,7 @@ test.describe('玄関の卓の区画', () => {
     }
   });
 
-  test('Given 選択画面 / When 幅 320・639・640・768・1023・1024・1280・1440・1920 で開く / Then 640px 未満は縦に積み、640〜1023 は 2 つの段（始める・決める ／ 進める・記録する）、1024 以上は 2 × 2 で、区画どうしは重ならず 8px 以上離れる', async ({ page }) => {
+  test('Given 選択画面 / When 幅 320・639・640・768・1023・1024・1280・1440・1920 で開く / Then 640px 未満は縦に積み、640 以上は 2 つの段（始める・決める ／ 進める・記録する。1024 以上も同じ・#766）で、区画どうしは重ならず 8px 以上離れる', async ({ page }) => {
     await createHubRoom(page, NAME_A);
     for (const width of [320, 639, 640, 768, 1023, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -105,16 +105,8 @@ test.describe('玄関の卓の区画', () => {
       const boxes = await zoneBoxes(page);
       expect(boxes, `${where}: 区画の数`).toHaveLength(4);
 
-      if (width >= 1024) {
-        // 2 × 2: 上の段の 2 つは同じ高さに並び、下の段の 2 つも同じ。同じ段の高さは揃う
-        expect(Math.abs(boxes[0]!.top - boxes[1]!.top), `${where}: 上の段が同じ高さ`).toBeLessThanOrEqual(1);
-        expect(Math.abs(boxes[2]!.top - boxes[3]!.top), `${where}: 下の段が同じ高さ`).toBeLessThanOrEqual(1);
-        expect(Math.abs(boxes[0]!.height - boxes[1]!.height), `${where}: 上の段の高さ`).toBeLessThanOrEqual(1);
-        expect(Math.abs(boxes[2]!.height - boxes[3]!.height), `${where}: 下の段の高さ`).toBeLessThanOrEqual(1);
-        expect(boxes[1]!.left - boxes[0]!.right, `${where}: 横の間`).toBeGreaterThanOrEqual(8);
-        expect(boxes[2]!.top - boxes[0]!.bottom, `${where}: 縦の間`).toBeGreaterThanOrEqual(8);
-      } else if (width >= 640) {
-        // 2 つの段: 始める・決めるが左の段、進める・記録するが右の段（段の中は縦に積み、間が 8px 以上）
+      if (width >= 640) {
+        // 2 つの段（64rem 以上も同じ・#766）: 始める・決めるが左の段、進める・記録するが右の段（段の中は縦に積み、間が 8px 以上）
         expect(boxes[1]!.top - boxes[0]!.bottom, `${where}: 左の段の 2 つの間`).toBeGreaterThanOrEqual(8);
         expect(boxes[3]!.top - boxes[2]!.bottom, `${where}: 右の段の 2 つの間`).toBeGreaterThanOrEqual(8);
         expect(boxes[2]!.left - boxes[0]!.right, `${where}: 段の間`).toBeGreaterThanOrEqual(8);
@@ -176,7 +168,7 @@ test.describe('玄関の卓の区画', () => {
     }
   });
 
-  test('Given ふたりのルームで片方が Planning Poker に入る / When もう片方が選択画面を見る / Then Planning Poker の札だけに「1 人がいます」が出て、戻ると消える', async ({
+  test('Given ふたりのルームで片方が Planning Poker に入る / When もう片方が選択画面を見る / Then Planning Poker の札だけにチップ（1 人）が出て、戻ると消える', async ({
     page,
     openPeer,
   }) => {
@@ -185,25 +177,50 @@ test.describe('玄関の卓の区画', () => {
     const peer = await openPeer('table-presence-b');
     await joinHubRoom(peer.page, inviteUrl, NAME_B);
     await expect(page.getByRole('list', { name: '参加者' }).getByRole('listitem').filter({ hasText: NAME_B })).toBeVisible();
-    await expect(page.locator('.tool-presence'), '誰も道具に入っていない間は在席の行が無い').toHaveCount(0);
+    await expect(page.locator('.presence-chip'), '誰も道具に入っていない間はチップが無い').toHaveCount(0);
 
     // When: B が Planning Poker に入る
     await toolCard(peer.page, 'Planning Poker').click();
     await expect.poll(() => new URL(peer.page.url()).pathname).toBe('/poker/');
 
     // Then: A の画面の Planning Poker の札にだけ出る
-    await expect(toolCard(page, 'Planning Poker').locator('.tool-presence')).toHaveText('1 人がいます');
-    await expect(page.locator('.tool-presence'), '出るのは 1 枚だけ').toHaveCount(1);
+    await expect(toolCard(page, 'Planning Poker').locator('.presence-chip')).toHaveText('1人');
+    await expect(toolCard(page, 'Planning Poker')).toHaveAccessibleName(/1 人がいます/);
+    await expect(page.locator('.presence-chip'), '出るのは 1 枚だけ').toHaveCount(1);
 
     // When: B が選択画面へ戻る / Then: 消える
     await peer.page.goBack();
-    await expect(page.locator('.tool-presence')).toHaveCount(0);
+    await expect(page.locator('.presence-chip')).toHaveCount(0);
   });
 });
 
 /**
  * @requirements #739
  */
+test.describe('持ち帰りの受け皿の段', () => {
+  test('Given 選択画面 / When 幅 960〜1100 を掃引する / Then 受け皿は 1 つの段に収まり、複数の矩形に割れない（#766 の 8 回目）', async ({ page }) => {
+    await createHubRoom(page, NAME_A);
+    const tray = page.getByRole('link', { name: /^持ち帰り/ });
+    await expect(tray).toBeVisible();
+    // 2 段への切り替え（64rem = 1024px）の前後を 4px 刻みで、境目の近く（1016〜1032）は 1px 刻みで測る
+    const widths: number[] = [];
+    for (let w = 960; w <= 1100; w += 4) widths.push(w);
+    for (let w = 1016; w <= 1032; w += 1) widths.push(w);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      const rects = await tray.evaluate((el) => el.getClientRects().length);
+      expect(rects, `${String(width)}px: 受け皿が割れていない（矩形 ${String(rects)} 個）`).toBe(1);
+      // 受け皿の箱は、自分が居る区画の箱の中に収まる（隣の段へはみ出さない）
+      const inside = await tray.evaluate((el) => {
+        const zone = el.closest('.table-zone')!.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return box.left >= zone.left - 1 && box.right <= zone.right + 1 && box.top >= zone.top - 1 && box.bottom <= zone.bottom + 1;
+      });
+      expect(inside, `${String(width)}px: 受け皿が区画の箱の中`).toBe(true);
+    }
+  });
+});
+
 test.describe('玄関の卓の背景', () => {
   /** 背景の起伏の層（body::before）の display。 */
   async function reliefDisplay(page: Page): Promise<string> {

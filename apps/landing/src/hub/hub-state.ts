@@ -7,13 +7,14 @@
  * | `/?room=CODE` | 復帰を試している最中 | **読み込み中** |
  * | `/?room=CODE` | 未参加（端末に同一性が無い・復帰に失敗） | 自分の名前を入れて**参加** |
  * | `/?room=CODE` | 参加済み | **選択画面** |
+ * | `/?room=CODE&view=takeaway` | 参加済み | **持ち帰りのページ**（#766）。未参加・復帰待ちは上の行と同じ |
  * | `/?room=CODE` | 見つからない（消えた・最初から無い）・退出の告知（`?left=`）を持つ | ルーム名＋自分の名前を入れて**作成**（告知はここで読む・#290 D4） |
  * | `/?room=CODE` | 見つからない（消えた・最初から無い）・告知を持たない（死んだ招待 URL） | **不在の知らせ** |
  *
  * **判定を画面から切り出しておく**（`docs/adr/0015` MUST 1・`docs/adr/0019` が LP へ広げた）。
  */
 
-export type HubScreen = 'create' | 'join' | 'choice' | 'resuming' | 'gone';
+export type HubScreen = 'create' | 'join' | 'choice' | 'takeaway' | 'resuming' | 'gone';
 
 export interface HubScreenInput {
   /** URL の `?room=`（無ければ null）。 */
@@ -44,13 +45,19 @@ export interface HubScreenInput {
    * 不在だけを告げると、自分で押した操作の結果なのに何かが壊れたように読める。
    */
   readonly departed: boolean;
+  /**
+   * URL が持ち帰りのページ（`?view=takeaway`）を指しているか（#766）。**参加済みのときだけ**画面を替える
+   * （名乗っていない人・復帰の返事待ち・消えたルームでは、これまでどおりの画面が先）。
+   * 名乗った後は `joined` が立つので、同じ `view` のまま持ち帰りのページへ着く。
+   */
+  readonly takeawayView?: boolean;
 }
 
-export function screenFor({ code, joined, resuming, gone, departed }: HubScreenInput): HubScreen {
+export function screenFor({ code, joined, resuming, gone, departed, takeawayView = false }: HubScreenInput): HubScreen {
   // **ルームコードが無ければ、参加済みでも作成へ戻す。** どのルームを映すか決まらない
   // （参加用 URL から room だけ消された場合にここへ来る）。
   if (code === null) return 'create';
-  if (joined) return 'choice';
+  if (joined) return takeawayView ? 'takeaway' : 'choice';
   // **`joined` の後に見る。** 前に置くと「参加した後にルームが消えた」場合の
   // 選択画面の振る舞いまで変わり、#274 の射程を超える。
   //

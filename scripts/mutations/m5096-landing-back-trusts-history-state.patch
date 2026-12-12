@@ -1,0 +1,11 @@
+--- a/apps/landing/src/App.tsx
++++ b/apps/landing/src/App.tsx
+@@ -71,7 +71,7 @@
+   }, [code]);
+   const closeTakeaway = useCallback((): void => {
+     if (code === null) return;
+-    if (pushedHere.current && isPushedTakeaway(window.history.state)) {
++    if (isPushedTakeaway(window.history.state)) {
+       // 入口で積んだ 1 つを戻る（履歴を増やさない）。画面は `popstate`（上）が URL に合わせて替える
+       window.history.back();
+       return;
