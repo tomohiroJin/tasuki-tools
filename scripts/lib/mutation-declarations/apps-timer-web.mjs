@@ -2272,7 +2272,7 @@ export const PKG_MUTATIONS = [
     patch: "m5278-timer-display-connection-row-media-step.patch",
     pkg: "apps/timer-web",
     tests: ["test/ui/display-css.test.ts"],
-    note: RESERVED_5277_5299 + " " + "#768のレビュー 11。高さ 480・幅 639→640 で器が 351px から 375px に伸び、名前の字が 66% 跳ぶ（E2E の 1px の掃引も見る）。",
+    note: RESERVED_5277_5299 + " " + "#768のレビュー 11。高さ 480・幅 639→640 で器が 351px から 375px に伸び、名前の上限が共有だった時は名前の字が 66% 跳んだ。上限を札ごとにした後は段で切り替えても跳びが 20% に届かず、E2E の 1px の掃引では落ちない（12 回目のレビューで確かめた）。単体の CSS の試験が落とす。",
   },
   {
     id: 5279,
