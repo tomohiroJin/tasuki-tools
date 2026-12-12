@@ -598,21 +598,10 @@
     --f3l: min(calc(3 * var(--cwl) / (var(--tw) + 4.5)), calc(var(--hnl) / 3.85));
     --f4l: min(calc(4 * var(--cwl) / (var(--tw) + 6)), calc(var(--hnl) / 5.05));
     --fsl: min(var(--basel), calc(var(--cwl) / var(--lw)), max(var(--f1l), var(--f2l), var(--f3l), var(--f4l)));
-    /* 上限（`--capm`）は、2 人の名前のうち**長い方**の名前（`--twm`・`--lwm`。`Display.tsx` が器に渡す）で組んだ、縦並びの札の字（`--fssm`）と横並びの札の字（`--fslm`）の
-     * 小さい方に重み（`--wa`）をかけた**1 つの値**で、ドライバーにも次の人にも同じ値を当てる（レビュー 10: 札ごとの名前で組むと長い名前の札だけが縮み、
-     * ドライバーが次の人より小さくなった〔640×480 で 0.80 倍。上限なしは 0.96 倍〕）。2 枚を同じ値で止めるので、上限なしの強弱はこの上限で逆転しない。
+    /* 上限（`--capm`）は、**その札の名前**（`--tw`・`--lw`）で組んだ、縦並びの札の字（`--fss`）と横並びの札の字（`--fsl`）の小さい方に、重み（`--wa`）をかけた値。
+     * 相手の名前の長さでは決めない（レビュー 11: 2 枚に同じ上限を 1 つ当てると、短い名前が長い名前の上限で縮み、「山田」と全角 40 字で 0.34 倍になった）。
      * 境目では、どちらの並びでも小さい方の札の字になり、前後で同じ字になる */
-    --f1sm: min(calc(var(--cws) / (var(--twm) + 1.5)), calc(var(--hns) / 1.45));
-    --f2sm: min(calc(2 * var(--cws) / (var(--twm) + 3)), calc(var(--hns) / 2.65));
-    --f3sm: min(calc(3 * var(--cws) / (var(--twm) + 4.5)), calc(var(--hns) / 3.85));
-    --f4sm: min(calc(4 * var(--cws) / (var(--twm) + 6)), calc(var(--hns) / 5.05));
-    --fssm: min(var(--bases), calc(var(--cws) / var(--lwm)), max(var(--f1sm), var(--f2sm), var(--f3sm), var(--f4sm)));
-    --f1lm: min(calc(var(--cwl) / (var(--twm) + 1.5)), calc(var(--hnl) / 1.45));
-    --f2lm: min(calc(2 * var(--cwl) / (var(--twm) + 3)), calc(var(--hnl) / 2.65));
-    --f3lm: min(calc(3 * var(--cwl) / (var(--twm) + 4.5)), calc(var(--hnl) / 3.85));
-    --f4lm: min(calc(4 * var(--cwl) / (var(--twm) + 6)), calc(var(--hnl) / 5.05));
-    --fslm: min(var(--basel), calc(var(--cwl) / var(--lwm)), max(var(--f1lm), var(--f2lm), var(--f3lm), var(--f4lm)));
-    --capm: calc(min(var(--fssm), var(--fslm)) * var(--wa));
+    --capm: calc(min(var(--fss), var(--fsl)) * var(--wa));
     --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--f2), var(--f3), var(--f4)), var(--capm))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
   }
 }
@@ -683,19 +672,17 @@
 /* 接続が切れている間の 1 行。画面の下の行（流れの中）に置き、札に重ならない。字が無くても 1 行ぶんの高さを持つ（出入りで札が動かない） */
 .timer-display-connection {
   grid-row: 3;
-  min-block-size: 1.5em;
+  /* 狭い幅では接続の文が 2 行に折れるので、2 行ぶんを空けておく（文が出ても札が動かない）。1 行 → 2 行は、幅 40rem でぴったり切り替えず、
+   * 40rem から 7.5em 狭まる間に連続に増やす（レビュー 11: メディアクエリで 1.5em → 3em に切り替えると、高さ 480・幅 639→640 で器が 351px → 375px に伸び、
+   * 名前の字が 66% 跳んだ） */
+  min-block-size: clamp(1.5em, calc(1.5em + (40rem - 100vw) * 0.2), 3em);
   font-size: clamp(1rem, 0.6rem + 1vw, 1.8rem); /* scale-exempt: 映す画面は遠くから読むので段の外（幅に追従） */
   line-height: 1.5;
   font-weight: 700;
   color: var(--ivory);
 }
 
-/* 狭い幅では接続の文が 2 行に折れる。2 行ぶんを空けておき、文が出ても札が動かない */
-@media (width < 40rem) {
-  .timer-display-connection {
-    min-block-size: 3em;
-  }
-}
+
 
 /* 強制カラー（ハイコントラスト）では、影で描いた札の縁が消える。輪郭線を出す（線の形でも状態が分かる）。
  * 時間切れ・交代待ちは二重線にする */
