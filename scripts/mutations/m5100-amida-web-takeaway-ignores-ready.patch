@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/components/ResultExport.tsx
++++ b/apps/amida-web/src/components/ResultExport.tsx
+@@ -133,7 +133,7 @@
+   if (!takeaway) return null;
+   return (
+     <div className="amida-takeaway">
+-      <TakeawayPutButton port={takeaway} slot={TAKEAWAY_SLOT} markdown={toMarkdown(rows, seq)} disabled={!ready || rows.length === 0} />
++      <TakeawayPutButton port={takeaway} slot={TAKEAWAY_SLOT} markdown={toMarkdown(rows, seq)} disabled={rows.length === 0} />
+     </div>
+   );
+ }

@@ -595,6 +595,21 @@ describe('結果の持ち出し', () => {
     expect(put).toMatchObject({ slot: 'result' });
     expect(String(put?.markdown).split('\n')[0]).toBe(markdownHeading(2));
   });
+
+  // 帯は添え書きつきで約 190px。枠の帯（`.amida-strip`）に入れると、枠が画面を超え、盤が試作より低くなり縦の盤の幅が狭まった（#766 の 11 回目）。
+  // 枠（`.amida-frame`）の下の `.amida-takeaway` に置く。コピー・保存は帯の中に残る
+  it('Given 結果 / When 構造を見る / Then 持ち帰りの帯は枠の外・下にあり、コピーと CSV は枠の帯の中にある', () => {
+    stubReducedMotion(true);
+    renderRoom(revealedRound());
+    const put = screen.getByRole('button', { name: '持ち帰りに入れる' });
+    const frame = document.querySelector('.amida-frame')!;
+    expect(frame.contains(put), '帯は枠の外').toBe(false);
+    const holder = put.closest('.amida-takeaway')!;
+    expect(holder.previousElementSibling, '枠のすぐ下').toBe(frame);
+    const strip = frame.querySelector('.amida-strip')!;
+    expect(within(strip as HTMLElement).queryByRole('button', { name: '持ち帰りに入れる' })).toBeNull();
+    for (const name of [COPY_BUTTON, CSV_BUTTON]) expect(within(strip as HTMLElement).getAllByRole('button', { name }).length).toBeGreaterThan(0);
+  });
 });
 
 /**

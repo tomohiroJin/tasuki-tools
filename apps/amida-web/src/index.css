@@ -307,6 +307,15 @@
   box-shadow: none;
   text-decoration: none;
 }
+/* 持ち帰りの帯（結果の段）。枠の下に置く（枠の高さ・盤の高さに数えない・#766 の 11 回目）。帯は 1 行を丸ごと取る */
+.amida-revealed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.amida-takeaway {
+  display: flex;
+}
 /* コピーに失敗したときの選べる欄。枠の高さを動かさないよう、画面の下端に浮かせる */
 .amida-export-manual {
   position: fixed;
@@ -1025,6 +1034,13 @@
 .amida-table-swap .ui-button {
   color: var(--coal);
   border-color: var(--coal-soft);
+}
+/* 押せないとき（たどる間・見るだけ）の札の中の「入れ替える」。枠の無効のボタン（`.amida-frame .ui-button:disabled`・象牙の字を沈めた地に置く）は暗い面の作りで、
+   象牙の札の上に置くと字が地に埋まる（1.4:1・幅 390 の持ち帰りの帯の検査が見つけた・#766 の 11 回目）。札の上では、字は石炭の薄い色・地は札のまま、枠だけ細く */
+.amida-frame .amida-table-swap .ui-button:disabled {
+  color: var(--coal-soft);
+  border-color: var(--card-edge);
+  background: transparent;
 }
 /* 手直しした札: 左の真鍮の帯と「あり」の札（点線は使わない。印は字でも出す） */
 .amida-table-row--adjusted {

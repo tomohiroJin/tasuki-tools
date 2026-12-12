@@ -84,6 +84,18 @@ describe('幅の段とトークンの約束', () => {
     expect(disabled).toMatch(/border-color:\s*var\(--line\);/);
   });
 
+  it('Given 象牙の札の中の押せない「入れ替える」 / When 規則を読む / Then 暗い面用の沈めた地（felt-sink）を使わず、字は石炭の薄い色で札の地に置く（1.4:1 にならない・#766 の 11 回目）', () => {
+    const onCard = foundBody(rulesOf(css, '.amida-frame .amida-table-swap .ui-button:disabled'), '札の中の無効のボタン');
+    expect(onCard).toMatch(/color:\s*var\(--coal-soft\);/);
+    expect(onCard).toMatch(/background:\s*transparent;/);
+    expect(onCard).not.toMatch(/felt-sink|ivory/);
+  });
+
+  it('Given 結果の持ち帰りの帯 / When 規則を読む / Then 枠と帯は格子で縦に積み（外側の余白は使わない）、帯は枠の帯の外にある', () => {
+    expect(foundBody(rulesOf(css, '.amida-revealed'), '.amida-revealed')).toMatch(/display:\s*grid;[^}]*gap:\s*var\(--space-3\);/);
+    expect(foundBody(rulesOf(css, '.amida-takeaway'), '.amida-takeaway')).toMatch(/display:\s*flex;/);
+  });
+
   it('Given 選ばれていない切り替えと進み具合 / When 規則を読む / Then 字は象牙（控えめにしない）', () => {
     expect(foundBody(rulesOf(css, '.amida-view'), '.amida-view')).toMatch(/color:\s*var\(--ivory\);/);
     expect(foundBody(rulesOf(css, '.amida-steps'), '.amida-steps')).toMatch(/color:\s*var\(--ivory\);/);

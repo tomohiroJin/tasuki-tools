@@ -28,7 +28,7 @@ import type { RevealClock } from '../hooks/use-reveal-clock';
 import { defaultFocusLine } from '../ladder/focus';
 import { AmidaFrame } from './AmidaFrame';
 import { Board } from './Board';
-import { ResultActionsGhost, ResultExport } from './ResultExport';
+import { ResultActionsGhost, ResultExport, ResultTakeaway } from './ResultExport';
 import { ResultTable } from './ResultTable';
 
 export interface RevealedPanelProps {
@@ -128,38 +128,41 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
   const hint = done && (view === 'list' || (message === '' && selected === null));
 
   return (
-    <AmidaFrame
-      step={done ? 'result' : 'tracing'}
-      heading={done ? REVEALED_HEADING : TRACING_HEADING}
-      headingId={headingId}
-      tools={tools}
-      stageId={stageId}
-      stageRole={done ? 'tabpanel' : undefined}
-      stageLabelledBy={tabId(view)}
-      readout={done && message !== '' ? message : defaultReadout}
-      readoutTone={hint ? 'hint' : undefined}
-      actions={<ResultExport rows={rows} seq={round.seq} ready={done} takeaway={takeaway} onStatus={announce} />}
-      actionsGhost={<ResultActionsGhost />}
-    >
-      {done && view === 'list' ? (
-        <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />
-      ) : (
-        <Board
-          round={round}
-          mode={done ? 'result' : 'tracing'}
-          selfId={selfId}
-          selectedLine={selected}
-          onSelect={(line) => {
-            setSelected(line);
-            setMessage('');
-          }}
-          canPress={() => false}
-          onPress={() => undefined}
-          animate={!reducedMotion && !done}
-          initialElapsedMs={clock.initialElapsedMs}
-          bottoms={done ? bottoms : null}
-        />
-      )}
-    </AmidaFrame>
+    <div className="amida-revealed">
+      <AmidaFrame
+        step={done ? 'result' : 'tracing'}
+        heading={done ? REVEALED_HEADING : TRACING_HEADING}
+        headingId={headingId}
+        tools={tools}
+        stageId={stageId}
+        stageRole={done ? 'tabpanel' : undefined}
+        stageLabelledBy={tabId(view)}
+        readout={done && message !== '' ? message : defaultReadout}
+        readoutTone={hint ? 'hint' : undefined}
+        actions={<ResultExport rows={rows} seq={round.seq} ready={done} onStatus={announce} />}
+        actionsGhost={<ResultActionsGhost />}
+      >
+        {done && view === 'list' ? (
+          <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />
+        ) : (
+          <Board
+            round={round}
+            mode={done ? 'result' : 'tracing'}
+            selfId={selfId}
+            selectedLine={selected}
+            onSelect={(line) => {
+              setSelected(line);
+              setMessage('');
+            }}
+            canPress={() => false}
+            onPress={() => undefined}
+            animate={!reducedMotion && !done}
+            initialElapsedMs={clock.initialElapsedMs}
+            bottoms={done ? bottoms : null}
+          />
+        )}
+      </AmidaFrame>
+      <ResultTakeaway rows={rows} seq={round.seq} ready={done} takeaway={takeaway} />
+    </div>
   );
 }
