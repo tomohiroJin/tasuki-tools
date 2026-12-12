@@ -1,12 +1,11 @@
-diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
 --- a/apps/amida-web/src/components/RevealedPanel.tsx
 +++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -136,7 +136,7 @@
-       actionsGhost={<ResultActionsGhost />}
-     >
-       {done && view === 'list' ? (
--        <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />
-+        <ResultTable rows={rows} canOperate={canOperate} onSwap={onSwap} onAnnounce={announce} />
-       ) : (
-         <Board
-           round={round}
+@@ -143,7 +143,7 @@
+         actionsGhost={<ResultActionsGhost />}
+       >
+         {done && view === 'list' ? (
+-          <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />
++          <ResultTable rows={rows} canOperate={canOperate} onSwap={onSwap} onAnnounce={announce} />
+         ) : (
+           <Board
+             round={round}

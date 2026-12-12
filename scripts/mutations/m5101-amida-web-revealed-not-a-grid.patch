@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -309,7 +309,7 @@
+ }
+ /* 持ち帰りの帯（結果の段）。枠の下に置く（枠の高さ・盤の高さに数えない・#766 の 11 回目）。帯は 1 行を丸ごと取る */
+ .amida-revealed {
+-  display: grid;
++  display: block;
+   grid-template-columns: minmax(0, 1fr);
+   gap: var(--space-3);
+ }

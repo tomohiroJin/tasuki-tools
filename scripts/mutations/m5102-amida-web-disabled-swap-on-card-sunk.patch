@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -1038,7 +1038,7 @@
+ /* 押せないとき（たどる間・見るだけ）の札の中の「入れ替える」。枠の無効のボタン（`.amida-frame .ui-button:disabled`・象牙の字を沈めた地に置く）は暗い面の作りで、
+    象牙の札の上に置くと字が地に埋まる（1.4:1・幅 390 の持ち帰りの帯の検査が見つけた・#766 の 11 回目）。札の上では、字は石炭の薄い色・地は札のまま、枠だけ細く */
+ .amida-frame .amida-table-swap .ui-button:disabled {
+-  color: var(--coal-soft);
++  color: var(--ivory-dim);
+   border-color: var(--card-edge);
+   background: transparent;
+ }
