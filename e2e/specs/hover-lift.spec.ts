@@ -12,7 +12,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { chooseMethod, handCard, openCheckinTool } from '../support/checkin';
-import { chooseCard, createRoom } from '../support/poker';
+import { createRoom } from '../support/poker';
 
 /** ポインタを `box` の下端から `inset` px 内側に置いて待ち、`sample` の上端の揺れと持ち上がりを返す。 */
 async function swing(page: Page, anchor: Locator, sample: Locator, inset: number): Promise<{ range: number; lift: number; ys: string }> {
