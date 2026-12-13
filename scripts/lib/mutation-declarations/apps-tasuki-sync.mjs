@@ -23,6 +23,7 @@ import {
   RESERVED_4460_4479,
   RESERVED_4480_4539,
   RESERVED_4540_4699,
+  RESERVED_5460_5469,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -2057,5 +2058,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/ws/connection-gate.test.ts"],
     note: RESERVED_4540_4699 + " " + "#735。一覧から導く許可リストが amida を知らなくなり、あみだの接続が拒否される。",
+  },
+  {
+    id: 5460,
+    label: "SystemWallClock が、壁時計が下限（最後に合わせた点から単調時計で進めた値）を下回っても、戻った壁時計をそのまま返す",
+    patch: "m5460-wall-clock-steps-back.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/system-clock.test.ts"],
+    note: RESERVED_5460_5469 + " " + "システムの時計が後ろへ飛ぶと、timer の稼働時間が負になり、完成記録の elapsedSeconds が負になって画面が snapshot ごと捨てる（まとめが出ない）。",
+  },
+  {
+    id: 5461,
+    label: "SystemWallClock の下限で、単調時計の進みの端数（小数の ms）を捨てない",
+    patch: "m5461-wall-clock-fractional-ms.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/system-clock.test.ts"],
+    note: RESERVED_5460_5469 + " " + "壁時計が戻っている間の時刻が小数の ms になり、記録の ID（`時刻36進-連番`）に「.」が入る。",
   },
 ];
