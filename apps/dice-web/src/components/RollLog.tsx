@@ -257,6 +257,8 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   const wasMidRef = useRef(false);
   /** 持ち帰りの帯の高さ（最後に測れたもの。帯が無い・まだ描かれていない間は 0） */
   const bandHeightRef = useRef(0);
+  /** 持ち帰りの帯があるか（口は描き始めた時に決まっていて、途中で変わらない） */
+  const hasTakeawayRef = useRef(takeaway !== undefined);
   /** 送る形になって、先頭の行まで送る必要がある（帯が描かれるのを待つ間も覚える） */
   const needRevealRef = useRef(false);
 
@@ -274,7 +276,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     // 送る形になった時に、先頭の行まで送る。帯が先頭に描かれてから送る（帯が行を押し下げた後の位置で測る）
     if (next && !wasMidRef.current) needRevealRef.current = true;
     if (!next) needRevealRef.current = false;
-    const bandReady = takeaway === undefined || (log.querySelector('.dice-log-takeaway--top')?.childElementCount ?? 0) > 0;
+    const bandReady = !hasTakeawayRef.current || (log.querySelector('.dice-log-takeaway--top')?.childElementCount ?? 0) > 0;
     if (next && needRevealRef.current && bandReady) {
       needRevealRef.current = false;
       revealFirstRow(region, panel);

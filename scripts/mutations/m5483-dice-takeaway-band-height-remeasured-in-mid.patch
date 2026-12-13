@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -269,7 +269,7 @@
+@@ -271,7 +271,7 @@
      // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さは、**一覧が自分で送る形（末尾の置き場）で測ったもの**を使う。送る形では、帯は置き場を替えて描き直され
      // （その間は DOM に無い）、幅（送る棒の有無）も違って高さが変わる（226px と 199px を実測）。送る形（先頭の置き場）で測り直すと、境目の高さで送る形が行き来して止まらない
      const band = log.querySelector<HTMLElement>('.dice-log-takeaway');
