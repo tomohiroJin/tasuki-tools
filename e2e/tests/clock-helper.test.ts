@@ -3,8 +3,8 @@
  *
  * 実ブラウザの E2E では「過去」で断られる道も、ほかのエラーの道も、止まっていない道も狙って起こせないので、
  * `clock.pauseAt` の結果（過去のエラー・ほかのエラー・成功）と `evaluate` が返す時刻の列を決めた偽物で、
- * 「断られても止まる」振る舞いと「断られたら止まらない」振る舞いの両方で止まること・ほかのエラーを握りつぶさないこと・
- * 止まったかを確かめることを見る。
+ * 断られたら読み直す分岐・ほかのエラーを握りつぶさないこと・止まったかを確かめること・上限で諦めることを見る。
+ * 偽の Page の振る舞いは分岐を通すためのもので、実ブラウザがそう動くことは言わない。
  */
 import type { Page } from '@playwright/test';
 import { describe, expect, it } from 'vitest';
@@ -59,8 +59,9 @@ describe('pauseClockNow', () => {
     expect(pausedAt).toEqual([1000, 1030]);
   });
 
-  it('Given 断られたら時計が止まらない振る舞い / When 止める / Then 読み直しを繰り返し、通った回の時刻で止める', async () => {
-    // Given: 断られるたびに時計は進み続け、3 回目で通る
+  it('Given 偽の Page が 2 回断ってから通す（分岐の確かめ。実ブラウザがこう動くとは言わない） / When 止める / Then 断られるたびに読み直し、通った回の時刻で止める', async () => {
+    // Given: 偽の Page は断るたびに時刻を進め、3 回目で通す（読み直しの分岐だけを見る。
+    //        実ブラウザで「断ったら止めない」振る舞いだと、混んだ環境では上限まで断られる。support/clock.ts の冒頭）
     const { page, pausedAt } = fakePage([1000, 1050, 1100, 1100], ['past', 'past', 'ok']);
     // When / Then
     await expect(pauseClockNow(page)).resolves.toBeUndefined();
