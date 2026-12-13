@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -280,7 +280,6 @@
+@@ -283,7 +283,6 @@
      const bandReady = !hasTakeawayRef.current || (log.querySelector('.dice-log-takeaway--top')?.childElementCount ?? 0) > 0;
      if (next && needRevealRef.current && bandReady) {
        needRevealRef.current = false;

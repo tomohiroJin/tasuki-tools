@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -68,7 +68,7 @@
+@@ -85,7 +85,7 @@
        {takeaway && takeawaySlot && createPortal(<TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />, takeawaySlot)}
        <button
          type="button"

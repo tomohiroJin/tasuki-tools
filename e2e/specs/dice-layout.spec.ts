@@ -1620,4 +1620,55 @@ test.describe('持ち帰りの帯は、一覧が自分で送る形でも、中�
     }
     expect(new Set(forms).size, `文字 100%: 高さ 1080 と 560 で送る形が違う（${forms.join('・')}）`).toBe(2);
   });
+
+  /**
+   * 知らせが出ているとき・コピーに失敗して手で選ぶ欄が出ているときも、中ほどが溢れて送る棒が出るが、帯の幅は変わらず（`scrollbar-gutter: stable`）、
+   * 送る形は落ち着いて行き来しない（#766 と #769 の合わせ方。レビュー 3 回目）。帯の高さは、送る形・知らせ・幅（1024・1280・1920）・文字（100%・200%）で変わらない
+   */
+  test('Given 知らせ・手で選ぶ欄が出ているログ / When 幅 1024・1280・1920 と文字 100%・200% で測る / Then 送る形は落ち着き続け、帯の高さは送る形・知らせで変わらない', async ({ page, context }) => {
+    test.setTimeout(420_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await createRoomAndOpenDice(page, NAME);
+    await roll(page, '2D6');
+    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+    for (const width of [1024, 1280, 1920]) {
+      for (const scale of [100, 200]) {
+        await page.evaluate((v) => {
+          document.documentElement.style.fontSize = `${String(v)}%`;
+        }, scale);
+        const heights: number[] = [];
+        for (const height of [1080, 560]) {
+          for (const state of ['plain', 'notice', 'manual'] as const) {
+            await page.setViewportSize({ width, height });
+            await settleLayout(page, width);
+            await openLog(page);
+            await expect(logEntries(page).first()).toBeAttached({ timeout: SETTLE_TIMEOUT_MS });
+            if (state === 'notice') {
+              await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+              await page.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
+              await expect(page.locator('.dice-log-export-status')).toContainText('コピーしました');
+            } else if (state === 'manual') {
+              await context.clearPermissions();
+              await page.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
+              await expect(page.locator('.dice-log-export-manual')).toBeVisible();
+            }
+            // 送る形が一定の間変わらない（行き来して止まらないなら、ここで形が変わり続ける）
+            const forms = new Set<string>();
+            for (let i = 0; i < 12; i += 1) {
+              forms.add(await page.evaluate(() => document.querySelector<HTMLElement>('.dice-rail-panel')?.dataset.logScroll ?? 'self'));
+              await page.waitForTimeout(100);
+            }
+            expect([...forms], `幅 ${String(width)}・文字 ${String(scale)}%・高さ ${String(height)}・${state}: 送る形が落ち着く`).toHaveLength(1);
+            const bandHeight = await page.evaluate(() => document.querySelector<HTMLElement>('[data-takeaway-put]')?.parentElement?.getBoundingClientRect().height ?? -1);
+            expect(bandHeight, `幅 ${String(width)}・文字 ${String(scale)}%・高さ ${String(height)}・${state}: 帯がある`).toBeGreaterThan(0);
+            heights.push(bandHeight);
+          }
+        }
+        expect(Math.max(...heights) - Math.min(...heights), `幅 ${String(width)}・文字 ${String(scale)}%: 帯の高さ（${heights.join('・')}）`).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(errors.filter((m) => /Minified React error|Maximum update depth/.test(m))).toEqual([]);
+  });
 });

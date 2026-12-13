@@ -1,8 +1,8 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -272,7 +272,7 @@
-     // 送る形の間も測り直す（文字を戻して帯が低くなったとき、古い高さで送る形に居座らない）。置き場による高さの差は無い: 送る形の中ほどは `scrollbar-gutter: stable` で
-     // 送る棒の幅を常に取り（`result.css`）、末尾の置き場（一覧の領域。同じく溝を取る）と帯の使える幅が同じになる（実測: 先頭・末尾とも 264px・高さも同じ。文字 100%・200%）
+@@ -275,7 +275,7 @@
+     // （中ほど・一覧の領域・先頭の置き場が、いつも送る棒の溝を取り、帯の使える幅が同じ。`input.css`・`result.css`）。
+     // なので「送る形を決める → 帯の置き場が替わる → 帯の高さが変わる → 決め直す」の道が無く、見込みや掛け金で行き来を止める必要が無い
      const band = log.querySelector<HTMLElement>('.dice-log-takeaway');
 -    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;
 +    if (!wasMidRef.current && band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;

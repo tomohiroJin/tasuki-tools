@@ -225,9 +225,6 @@ function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {
   syncPanelScroll(panel, true);
 }
 
-/** 持ち帰りの帯の高さの、置き場による差の見込み（px。末尾 226 − 先頭 199 = 27 を実測して、少し多めに取る） */
-const BAND_SLACK_PX = 32;
-
 /** 先頭の行を見せるとき、上端に残す余白（px） */
 const REVEAL_MARGIN_PX = 4;
 
@@ -273,12 +270,12 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     const log = logRef.current;
     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
     if (region === null || log === null || panel === null) return;
-    // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さ。帯は送る形が変わると置き場を替えて描き直され（その間は DOM に無い）、
-    // 置き場で高さが違う（末尾 226px・先頭 199px を実測。送る棒の有無で幅が違う）。送る形の間は帯が先頭にあるので、**先頭で測った高さに差の見込み（BAND_SLACK_PX）を足して**
-    // 末尾の高さの見積もりにする。測り直さないと、帯が低くなった（文字を戻した）後も古い高さで送る形に居座り、一覧がキーの停止点を失う。
-    // 見込みを足さないと、境目の高さで送る形が行き来して止まらない（先頭の高さでは入るので戻り、末尾の高さでは入らないので送る形へ戻る）
+    // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さ。帯は送る形が変わると置き場を替えて描き直される（その間は DOM に無い）ので、描かれているときの高さを覚える。
+    // 送る形の間も測り直す（文字を戻して帯が低くなったとき、古い高さで送る形に居座らない）。置き場や中ほどの溢れで高さが変わることは作りの上で無い
+    // （中ほど・一覧の領域・先頭の置き場が、いつも送る棒の溝を取り、帯の使える幅が同じ。`input.css`・`result.css`）。
+    // なので「送る形を決める → 帯の置き場が替わる → 帯の高さが変わる → 決め直す」の道が無く、見込みや掛け金で行き来を止める必要が無い
     const band = log.querySelector<HTMLElement>('.dice-log-takeaway');
-    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight + (wasMidRef.current ? BAND_SLACK_PX : 0);
+    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;
     const next = syncMidScroll(region, log, panel, bandHeightRef.current);
     // 送る形になった時に、先頭の行まで送る。帯が先頭に描かれてから送る（帯が行を押し下げた後の位置で測る）
     if (next && !wasMidRef.current) needRevealRef.current = true;
