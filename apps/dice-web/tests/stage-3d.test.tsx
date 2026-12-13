@@ -238,6 +238,8 @@ describe('計算し直さない', () => {
     const view = render(stage([tray], { layout: 'single' }).element);
     settle();
     const calls = stepChoice.mock.calls.length;
+    // 選ぶ計算が実際に走ったこと（0 回のまま 0 = 0 で通る偽の緑を止める）
+    expect(calls).toBeGreaterThan(0);
     view.rerender(stage([tray], { layout: 'pair' }).element);
     frames(4);
     expect(stepChoice.mock.calls.length).toBe(calls);
@@ -248,6 +250,8 @@ describe('計算し直さない', () => {
     const view = render(stage([tray], { layout: 'single' }).element);
     settle();
     const calls = stepChoice.mock.calls.length;
+    // 選ぶ計算が実際に走ったこと（0 回のまま 0 = 0 で通る偽の緑を止める）
+    expect(calls).toBeGreaterThan(0);
     view.rerender(stage([tray], { layout: 'pair' }).element);
     frames(4);
     expect(stepChoice.mock.calls.length).toBe(calls);
