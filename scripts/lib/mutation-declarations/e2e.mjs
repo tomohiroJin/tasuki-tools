@@ -16,6 +16,9 @@ import {
 const RESERVED_1120_1129 =
   "**対応表より後に足した変異。** 1120〜1129 は #557 に割り当てた範囲。";
 
+const RESERVED_5470_5479 =
+  "**対応表より後に足した変異。** 5470〜5479 は、E2E で偽の時計を止める書き方の時間の競合（`clock.pauseAt` が「Cannot fast-forward to the past」で落ちた件。2026-12-13・枝 fix/e2e-clock-pause-race）に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   {
     id: 73,
@@ -414,5 +417,35 @@ export const PKG_MUTATIONS = [
     pkg: "e2e",
     tests: ["tests/build.test.ts"],
     note: RESERVED_4540_4699 + " " + "#735。断片が指す配信元が dist に置き換わらず、E2E の /amida/ が空の web root を指す。ビルドの対象（e2e の workspace 依存）ともずれる。",
+  },
+  {
+    id: 5470,
+    label: "dice-result.spec.ts の時計を止める 1 か所を、補助（pauseClockNow）から素の page.clock.pauseAt(new Date(今 + 100)) に戻す",
+    patch: "m5470-e2e-spec-bare-clock-pause-at.patch",
+    pkg: "e2e",
+    tests: ["tests/clock-pause.test.ts"],
+    note:
+      RESERVED_5470_5479 + " " + "読んだ時刻から pauseAt が届くまでに 100ms を超えて遅れると「Cannot fast-forward to the past」で落ちる書き方が spec に戻り、" +
+      "全件の中でだけ時々赤になる（2026-12-13 に dice-result.spec.ts の同じ行で起きた）。",
+  },
+  {
+    id: 5471,
+    label: "pauseClockNow が「過去」以外の pauseAt のエラーも「過去」と見て握りつぶし、読み直して繰り返す",
+    patch: "m5471-e2e-clock-swallows-any-pause-error.patch",
+    pkg: "e2e",
+    tests: ["tests/clock-helper.test.ts"],
+    note:
+      RESERVED_5470_5479 + " " + "敵対的レビュー。ページが閉じた・時計が入っていないなどの本当の失敗が、上限まで繰り返した末の「止められなかった」に化けるか、" +
+      "たまたま次で通って隠れる。",
+  },
+  {
+    id: 5472,
+    label: "pauseClockNow が pauseAt の後に、ページの Date.now() が止めた時刻と同じか（止まったか）を確かめない",
+    patch: "m5472-e2e-clock-skips-paused-check.patch",
+    pkg: "e2e",
+    tests: ["tests/clock-helper.test.ts"],
+    note:
+      RESERVED_5470_5479 + " " + "敵対的レビュー。Playwright の pauseAt の振る舞いが変わって時計が止まらなくても補助は通り、" +
+      "spec は止まった前提のまま実時間で動く盤を見て、時々だけ赤になる。",
   },
 ];

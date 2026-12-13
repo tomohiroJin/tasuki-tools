@@ -1,0 +1,13 @@
+diff --git a/e2e/specs/dice-result.spec.ts b/e2e/specs/dice-result.spec.ts
+index e0ff1ca48..aaba7c6a4 100644
+--- a/e2e/specs/dice-result.spec.ts
++++ b/e2e/specs/dice-result.spec.ts
+@@ -54,7 +54,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに
+     // When: 転がっている間は公開の操作が無く、止まると出る。
+     // 転がっている間に「無い」を見る間だけ、振る側の時計を止める（3D の舞台のソフトウェア描画は遅く、実時間では見る前に止まりうる）。
+     // 止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
+-    await pauseClockNow(page);
++    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+     await notationInput(page).fill('2D6+1');
+     await pressUnderFrozenClock(secretCheckbox(page));
+     await pressUnderFrozenClock(rollButton(page));

@@ -8,6 +8,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, expectScreenAcrossWidths, expectTouchTargets, resolveColors, scanContrast } from '../support/a11y';
 import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
+import { pauseClockNow } from '../support/clock';
 
 const WIDTHS = [320, 390, 768, 1280, 1920] as const;
 const HEIGHT: Record<number, number> = { 320: 640, 390: 844, 768: 1024, 1280: 800, 1920: 1080 };
@@ -115,16 +116,6 @@ async function settledSizes(page: Page): Promise<Sizes> {
     )
     .toBeGreaterThanOrEqual(3);
   return JSON.parse(current) as Sizes;
-}
-
-/**
- * 時計（`page.clock`）を、今の時刻の少し先で止める。今の時刻を見てから止めるまでに時計が進むと「Cannot fast-forward to the past」になるので、
- * 取り直して数回やり直す（止められなかった回は時計が止まっていないので、やり直しても二重に止めない）。
- */
-async function pauseClockSoon(page: Page): Promise<void> {
-  await expect(async () => {
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
-  }).toPass({ timeout: 10_000 });
 }
 
 type Phase = 'picking' | 'tracing' | 'result' | 'list';
@@ -283,7 +274,7 @@ for (const zoom of [100, 200] as const) {
         await sweep(page, 'picking', label, phases);
         await page.setViewportSize({ width: 1280, height: 800 });
         // 時計を止める。止まっている間の `click()` は、箱が安定するのをページの rAF で待って固まるので、イベントを直に送る
-        await pauseClockSoon(page);
+        await pauseClockNow(page);
         await fillButton(page).dispatchEvent('click');
         await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
         await sweep(page, 'tracing', label, phases);
@@ -589,7 +580,7 @@ test.describe('自分の札は、狭い幅・文字 200%・強制カラーでも
       await fillDestinations(page, [{ name: '朝会の進行', count: 10 }]);
       await startButton(page).click();
       await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
-      await pauseClockSoon(page);
+      await pauseClockNow(page);
       await fillButton(page).dispatchEvent('click');
       await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
       for (const [width, height] of [[390, 844], [320, 640]] as const) {

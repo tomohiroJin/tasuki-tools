@@ -40,6 +40,9 @@ const RESERVED_3700_3719 =
 const RESERVED_4190_4204 =
   "**対応表より後に足した変異。** 4190〜4204 は #742（時間を足すルール）の段 2（同期サーバー）に割り当てた範囲。";
 
+const RESERVED_5460_5469 =
+  "**対応表より後に足した変異。** 5460〜5469 は、timer の完成記録の elapsedSeconds が負になり、画面が snapshot ごと捨てた件（同期サーバーの壁時計が後ろへ飛ぶ。2026-12-13・E2E `buttons-timer.spec.ts` の一度きりの赤）に割り当てた範囲。";
+
 export const PKG_MUTATIONS = [
   // id 2（checkPermission の viewer 拒否を反転）と id 5（canRemoveParticipant の
   // 呼び出しを削る）は #95 S3 で削除した。役割とホストを廃止したことで、
@@ -2057,5 +2060,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/ws/connection-gate.test.ts"],
     note: RESERVED_4540_4699 + " " + "#735。一覧から導く許可リストが amida を知らなくなり、あみだの接続が拒否される。",
+  },
+  {
+    id: 5460,
+    label: "SystemWallClock が、壁時計が前に返した値より遅れていても、戻った壁時計をそのまま返す",
+    patch: "m5460-wall-clock-steps-back.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/system-clock.test.ts"],
+    note: RESERVED_5460_5469 + " " + "システムの時計が後ろへ飛ぶと、timer の稼働時間が負になり、完成記録の elapsedSeconds が負になって画面が snapshot ごと捨てる（まとめが出ない）。",
+  },
+  {
+    id: 5461,
+    label: "SystemWallClock が、単調時計で進めた値の端数（小数の ms）を捨てずに返す",
+    patch: "m5461-wall-clock-fractional-ms.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/system-clock.test.ts"],
+    note: RESERVED_5460_5469 + " " + "壁時計が戻っている間の時刻が小数の ms になり、記録の ID（`時刻36進-連番`）に「.」が入る。",
+  },
+  {
+    id: 5462,
+    label: "SystemWallClock の BEHIND_SLEW_RATE を 1 にする（壁時計が遅れている間も単調時計と同じ速さで進め、追いつかない）",
+    patch: "m5462-wall-clock-never-catches-up.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/system-clock.test.ts"],
+    note: RESERVED_5460_5469 + " " + "code-review の指摘。壁時計が一度だけ戻る（NTP のステップ・date -s・VM の復元）と、ルームの作成時刻・記録の時刻・time.ping が再起動まで戻った幅だけ先へずれたままになる。",
   },
 ];

@@ -16,6 +16,7 @@ import { expect, test } from '../fixtures/test';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, readEntry, roll, rollButton } from '../support/dice';
 import { presetButton, termColorSelect, variantButton } from '../support/dice-input';
 import { revealButton } from '../support/dice-result';
+import { pauseClockNow } from '../support/clock';
 import {
   FALLBACK_NOTE,
   STAGE_CHUNK,
@@ -118,7 +119,7 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
     await page.clock.install();
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
 
     // When: 振る。盤が出て（待ちの表示）、選ぶ計算を終えるぶんだけ少し進める。
     // 時計が止まっている間の `click()` は、箱が安定するのをページの rAF で待つので固まりうる。押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
@@ -180,7 +181,7 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     await b.clock.install();
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
     await expectStage3d(b);
-    await b.clock.pauseAt(new Date((await b.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(b);
 
     // When: A がふせて振る（B の時計は止まっているので、B の盤は転がりの途中のまま）
     await roll(page, '2D6', { secret: true });
@@ -466,7 +467,7 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     const peer = await openPeer('stage-b');
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
     await expectStage3d(page);
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
 
     // When: 2 人が振る（A は時計が止まっているので、押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う）
     await notationInput(page).fill('2D6');
@@ -494,7 +495,7 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
       peers.push({ page: peer.page, name });
     }
     await expectStage3d(page);
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
 
     // When: 2D6 は 2200ms（4 人で 8 個。盤の上限 10 個の内）。4 人が振る（A は時計が止まっているので、`fill` のあとの押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う）
     await notationInput(page).fill('2D6');
@@ -555,7 +556,7 @@ test.describe('複数の人が振っても、盤は重ならず、区画は数�
     await expectStage3d(page);
     const created = await liveWebglContexts(page);
     expect(created.live, '描画器の文脈が 1 つ（対応の確かめの文脈は手放されている）').toBe(1);
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
     await notationInput(page).fill('2D6');
     await Promise.all([pressUnderFrozenClock(rollButton(page)), roll(peer.page, '2D6')]);
     await expect(stageNames(page)).toHaveCount(2);
@@ -791,7 +792,7 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
       peers.push(peer.page);
     }
     await expectStage3d(page);
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
     const alone = await layoutBoxes(page);
 
     // When
@@ -918,7 +919,7 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
       peers.push(peer.page);
     }
     await expectNumbersOnly(page);
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
     const before = await layoutBoxes(page);
 
     // When: 止めた時計の上では `click()` が固まりうるので、A の押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
