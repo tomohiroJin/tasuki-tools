@@ -818,12 +818,15 @@ async function tabToLogScroll(page: Page): Promise<void> {
   throw new Error('Tab を 8 回押しても、ログの送る領域に着かない');
 }
 
+/** 書き出しのボタン（見出しの行のコピー・CSV と、持ち帰りの帯のボタン。帯は一覧の領域の中にある・#766 と #769 の合わせ方） */
+const EXPORT_BUTTONS = '.dice-log-export > .ui-button, [data-takeaway-put]';
+
 /**
  * ログのタブの一覧の 1 行目の位置と、書き出しのボタン・知らせの位置を測る。
  * 中ほどが自分の中で送れる（`overflow: auto`）ので、ボタンの位置は、中ほどを末尾まで送った後で見る（`sent`）
  */
 async function readLogTab(page: Page, send: boolean) {
-  return page.evaluate((sendToEnd) => {
+  return page.evaluate(([sendToEnd, buttonsSelector]) => {
     const box = (el: Element | null): { top: number; bottom: number } | null => {
       if (el === null) return null;
       const r = el.getBoundingClientRect();
@@ -835,12 +838,13 @@ async function readLogTab(page: Page, send: boolean) {
       list: box(document.querySelector('.dice-log-scroll')),
       entry: box(document.querySelector('.dice-log-scroll .dice-entry')),
       panel: box(panelEl),
-      buttons: [...document.querySelectorAll('.dice-log-export > .ui-button')].map((b) => box(b)),
+      // 見出しの行のボタン（コピー・CSV）と、持ち帰りの帯のボタン（#766。一覧の領域の中にある）
+      buttons: [...document.querySelectorAll(buttonsSelector)].map((b) => box(b)),
       status: box(document.querySelector('.dice-log-export-status')),
       statusText: document.querySelector('.dice-log-export-status')?.textContent ?? '',
       overflow: panelEl === null ? 0 : panelEl.scrollHeight - panelEl.clientHeight,
     };
-  }, send);
+  }, [send, EXPORT_BUTTONS] as const);
 }
 
 /**
@@ -959,15 +963,15 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では 3 つ合わせて中ほどの高さを超えうるので、
         // 1 つずつ中ほどを送って見える範囲に丸ごと入ることを確かめる（以前は末尾まで送って 3 つが同時に入ることを見ていた。見出しの行の決めで位置が先頭に変わった）
         for (let i = 0; i < reading.buttons.length; i += 1) {
-          const seen = await page.evaluate((index) => {
+          const seen = await page.evaluate(([index, selector]) => {
             const panelEl = document.querySelector<HTMLElement>('.dice-rail-panel');
-            const el = document.querySelectorAll('.dice-log-export > .ui-button')[index];
+            const el = document.querySelectorAll(selector)[index];
             if (panelEl === null || el === undefined) return null;
             el.scrollIntoView({ block: 'nearest' });
             const p = panelEl.getBoundingClientRect();
             const r = el.getBoundingClientRect();
             return { top: r.top - p.top, bottom: p.bottom - r.bottom };
-          }, i);
+          }, [i, EXPORT_BUTTONS] as const);
           expect(seen, `${label}: ${String(i + 1)} つ目の書き出しのボタンがある`).not.toBeNull();
           expect(seen!.top, `${label}: ${String(i + 1)} つ目のボタンの上端が中ほどの中`).toBeGreaterThanOrEqual(-0.5);
           expect(seen!.bottom, `${label}: ${String(i + 1)} つ目のボタンの下端が中ほどの中（送れば切れない）`).toBeGreaterThanOrEqual(-1);

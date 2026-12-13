@@ -9,7 +9,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { App } from '../src/App';
 import { RollLog } from '../src/components/RollLog';
-import { COPY_BUTTON, CSV_BUTTON } from '../src/copy-result';
+import { COPY_BUTTON, CSV_BUTTON, LOG_SCROLL_LABEL } from '../src/copy-result';
 import { parseDiceTakeawayReceipt } from '../src/server-message';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, latestSocket, openLog, rollView } from './support/dice-states';
 
@@ -75,12 +75,26 @@ describe('ダイスの持ち帰り（ログ）', () => {
     expect(put).toHaveBeenCalledWith('log', writeText.mock.calls[0]![0]);
   });
 
-  // 既存の約束（e2e/specs/dice-result.spec.ts）: CSV の次の Tab はログの領域。持ち帰りは CSV より前に置く
-  it('Given 止まった振り / When ボタンの順を見る / Then 「CSV」がボタンの最後で、持ち帰りに入れるはその前', () => {
+  // 既存の約束（e2e/specs/dice-result.spec.ts）: 見出しの行の最後のボタン「CSV」の次の Tab はログの領域。
+  // 持ち帰りの帯（#766・破線の縁で 1 行を丸ごと取る）は見出しの行に置かず、一覧の領域の末尾に置く（#769 との合わせ方。見出しの行に置くと、
+  // 脇の幅 279px で帯が約 190px を取り、見出しの行の 44px のボタンの約束と一覧の行数が崩れた）。
+  it('Given 止まった振り / When 見出しの行を見る / Then 見出しの行のボタンは「CSV」で終わり、持ち帰りに入れるは含まれない', () => {
     renderLog([settled()], fakePort().port);
-    const names = screen.getAllByRole('button').map((b) => b.textContent);
+    const head = document.querySelector<HTMLElement>('.dice-log-head')!;
+    const names = [...head.querySelectorAll('button')].map((b) => b.textContent);
     expect(names.at(-1)).toBe(CSV_BUTTON);
-    expect(names.indexOf('持ち帰りに入れる')).toBeLessThan(names.indexOf(CSV_BUTTON));
+    expect(head.querySelector('[data-takeaway-put]')).toBeNull();
+  });
+
+  it('Given 止まった振り / When 持ち帰りの帯の置き場を見る / Then 一覧の領域の中で、行の一覧の後ろにある（見出しの行の外）', () => {
+    renderLog([settled()], fakePort().port);
+    const region = screen.getByRole('region', { name: LOG_SCROLL_LABEL });
+    const put = screen.getByRole('button', PUT);
+    expect(region.contains(put)).toBe(true);
+    expect(document.querySelector('.dice-log-head')!.contains(put)).toBe(false);
+    const list = region.querySelector('.dice-entries')!;
+    // DOM の順で、一覧の後ろ
+    expect(list.compareDocumentPosition(put) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Given 見える行が無い / When 画面を見る / Then 持ち帰りに入れるは押せない', () => {

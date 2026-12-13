@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -212,7 +212,7 @@
+@@ -243,7 +243,7 @@
  export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
    const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
    // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
@@ -8,4 +8,4 @@
 +  const exportRows = exportRowsOf(rolls, () => true);
    const regionRef = useRef<HTMLDivElement>(null);
    const logRef = useRef<HTMLElement>(null);
-   /** 前の描画の終わり（またはスクロール）で覚えた、見えている先頭の行 */
+   /** 持ち帰りの帯の置き場（描かれたら state に入れて、書き出しが帯をここへ描く）。一覧が自分で送る形では一覧の末尾、中ほどが送る形では一覧の先頭（下の注） */

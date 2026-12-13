@@ -27,6 +27,7 @@ for (const tool of PUT_TOOLS) {
       document.documentElement.style.fontSize = '200%';
     });
     await page.setViewportSize({ width: 390, height: 900 });
+    await tool.reveal?.(page);
     await putButton(page).scrollIntoViewIfNeeded();
     await putButton(page).click();
     const link = page.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' });
@@ -38,6 +39,7 @@ for (const tool of PUT_TOOLS) {
 
     for (const width of [390, 320] as const) {
       await page.setViewportSize({ width, height: 900 });
+      await tool.reveal?.(page);
       await link.scrollIntoViewIfNeeded();
       const at = `${tool.id} ${String(width)}px・文字 200%`;
       const geo = await band.evaluate((b) => {

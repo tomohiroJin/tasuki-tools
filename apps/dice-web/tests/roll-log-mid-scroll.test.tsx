@@ -161,4 +161,55 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
       expect(panel.scrollTop).toBe(50);
     });
   });
+
+  /** @requirements #766 と #769 の合わせ方（持ち帰りの帯は一覧の領域の中。一覧の窓より高いなら、中ほどが送り、帯は一覧の先頭へ移る） */
+  describe('持ち帰りの帯の置き場', () => {
+    const BAND_HEIGHT = 226;
+    const port = { put: vi.fn(), statusOf: () => 'idle' as const };
+    const put = (view: { container: HTMLElement }): HTMLElement => view.container.querySelector<HTMLElement>('[data-takeaway-put]')!;
+
+    function renderWithBand(panelHeight: number, topHeight = BAND_HEIGHT) {
+      // 帯の置き場の高さだけを返す（jsdom は寸法を持たない）。先頭の置き場は、幅が変わって高さが違うことがある（実測は 226px と 199px）
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        if (!this.classList.contains('dice-log-takeaway')) return 0;
+        return this.classList.contains('dice-log-takeaway--top') ? topHeight : BAND_HEIGHT;
+      });
+      const ui = () => (
+        <div className="dice-rail-panel" role="tabpanel">
+          <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} takeaway={port} />
+        </div>
+      );
+      const view = render(ui());
+      const panel = view.container.querySelector<HTMLElement>('.dice-rail-panel')!;
+      Object.defineProperty(panel, 'clientHeight', { configurable: true, value: panelHeight });
+      Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: panelHeight });
+      view.rerender(ui());
+      return { view, panel };
+    }
+
+    it('Given 中ほどが「帯＋間＋書き出し」以上 / When 描く / Then 一覧が自分で送り、帯は一覧の末尾に置く', () => {
+      const { view, panel } = renderWithBand(600);
+      expect(panel.dataset.logScroll).toBeUndefined();
+      const region = view.container.querySelector<HTMLElement>('.dice-log-scroll')!;
+      expect(region.contains(put(view))).toBe(true);
+      expect(region.querySelector('.dice-entries')!.compareDocumentPosition(put(view)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('Given 帯が一覧の下限（120）より高く、中ほどがそれに入らない / When 描く / Then 中ほどが送る形になり、帯は一覧の先頭に移って、行き来しない', () => {
+      const { view, panel } = renderWithBand(200);
+      expect(panel.dataset.logScroll).toBe('mid');
+      const region = view.container.querySelector<HTMLElement>('.dice-log-scroll')!;
+      expect(region.contains(put(view))).toBe(true);
+      // 一覧の先頭（行の一覧より前）
+      expect(region.querySelector('.dice-entries')!.compareDocumentPosition(put(view)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+
+    it('Given 帯の高さが置き場で違う（末尾 226px・先頭 199px）境目の高さ / When 描く / Then 送る形のまま落ち着き、置き場を行き来しない', () => {
+      // 中ほどが 210 なら、末尾の高さ（226）で測れば送る形、先頭の高さ（199）で測れば一覧が自分で送る形。送る形のときに先頭の高さで測り直すと、行き来して止まらない
+      const { view, panel } = renderWithBand(210, 199);
+      expect(panel.dataset.logScroll).toBe('mid');
+      const region = view.container.querySelector<HTMLElement>('.dice-log-scroll')!;
+      expect(region.querySelector('.dice-entries')!.compareDocumentPosition(put(view)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+  });
 });

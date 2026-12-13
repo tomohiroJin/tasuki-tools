@@ -561,6 +561,26 @@
 .dice-log-sheet-head {
   justify-content: flex-end;
 }
+/* 持ち帰りの帯（#766）の置き場。一覧の領域の末尾（#769 との合わせ方）。帯は破線の縁で 1 行を丸ごと取るので、一覧の後ろに間を取って置く */
+.dice-log-takeaway {
+  padding-block-start: var(--space-3);
+}
+/* 脇（広い幅の中ほど）は幅が 279px しかなく、領域の左右の余白（--space-2）と送る棒の溝が帯の幅を削る。帯のボタン（字が 1 行で収まる幅）が縮んで
+   字が折れないよう、帯は余白の分だけ左右へ広げる（余白は輪を字に重ねないためのもの。帯は字でなく枠線なので重なってよい） */
+.dice-rail-panel .dice-log-takeaway {
+  margin-inline: calc(var(--space-2) * -1);
+}
+/* 中ほどが送る形では帯は一覧の先頭にある（`RollLog`）ので、間は下に取る */
+.dice-log-takeaway--top {
+  padding-block: 0 var(--space-3);
+}
+/* 象牙のシートの上では、帯の地を敷かず（半透明の黒 22% を重ねると添え書きが AA を割る）、添え書きとリンクの字は墨色にする */
+.dice-log-sheet .dice-log-takeaway {
+  --put-band-ground: transparent;
+}
+.dice-log-sheet .dice-log-takeaway .ui-note {
+  color: var(--coal-soft);
+}
 /* 知らせの置き場は 1 行の高さを持つ（知らせが出入りしても、見出しの行・一覧は動かない） */
 .dice-log-export-status {
   flex: 1 1 100%;

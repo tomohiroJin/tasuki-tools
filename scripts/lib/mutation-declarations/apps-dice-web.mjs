@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5449, RESERVED_5291_5349, RESERVED_5333_5369 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5449, RESERVED_5291_5349, RESERVED_5333_5369, RESERVED_5480_5489 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -1275,14 +1275,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_4230_4319 + " " + "#741。入れた結果が画面に出ず、「契約に合わない」として同期が古い印が立つ。",
   },
   {
-    id: 4319,
-    label: "持ち帰りに入れるを CSV のボタンより後ろに置く",
-    patch: "m4319-takeaway-dice-button-after-csv.patch",
-    pkg: "apps/dice-web",
-    tests: ["tests/takeaway.test.tsx"],
-    note: RESERVED_4230_4319 + " " + "#741。CSV の次の Tab がログの領域でなくなる（E2E の dice-result が落ちた）。",
-  },
-  {
     id: 4802,
     label: "ログの「Markdown でコピー」を小さい変種に戻す（隣の「持ち帰りに入れる」と背が揃わない）",
     patch: "m4802-dice-export-small-buttons.patch",
@@ -2104,5 +2096,37 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
     note: RESERVED_5400_5449 + " " + "#769 のレビュー（12 回目）。一覧を開いて選んでも、欄の表示が「選ぶ」のままになる（E2E の 390px が見る）。",
+  },
+  {
+    id: 5480,
+    label: "広い幅のログのタブで、中ほどが送る形かの判断が、持ち帰りの帯の高さを数えない（帯が一覧の窓を埋める）",
+    patch: "m5480-dice-mid-scroll-ignores-band-height.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/mid-scroll.test.ts"],
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。帯（約 214px）が一覧の窓（134〜143px の低い画面）より高いのに一覧が自分で送る形のままで、帯が窓を埋めて行が 1 行も見えない。",
+  },
+  {
+    id: 5481,
+    label: "持ち帰りの帯を、中ほどが送る形でも一覧の末尾に置く（先頭へ移さない）",
+    patch: "m5481-dice-takeaway-band-always-at-end.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-log-mid-scroll.test.tsx"],
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。中ほどが送る形で帯が末尾にあり、末尾まで送っても最後の行が丸ごと見えない（帯が行より後ろを埋める）。",
+  },
+  {
+    id: 5482,
+    label: "持ち帰りの帯を、見出しの行（書き出しの中）へ描く（一覧の領域の中でなく）",
+    patch: "m5482-dice-takeaway-band-in-head.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。帯が見出しの行に戻り、脇の幅で見出しの行が約 190px 伸びて、一覧が 3 行に減り、中ほどが送る形に傾く（E2E の dice-layout・dice-result が落ちた）。旧 4319（持ち帰りを CSV より前に置く）は、帯が見出しの行を出たので構造が無くなり、この変異に置き換えた。",
+  },
+  {
+    id: 5483,
+    label: "帯の高さを、送る形になった後も先頭の置き場で測り直す（一覧が自分で送る形で測った高さを使い続けない）",
+    patch: "m5483-dice-takeaway-band-height-remeasured-in-mid.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-log-mid-scroll.test.tsx"],
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。帯の高さは置き場で違う（末尾 226px・先頭 199px を実測）。先頭の高さで測り直すと、境目の高さで送る形が行き来して描画が止まらない（React の更新が止まらず、E2E で「ログ」の領域が出なかった）。",
   },
 ];

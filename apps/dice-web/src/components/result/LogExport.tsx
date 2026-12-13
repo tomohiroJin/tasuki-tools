@@ -9,6 +9,7 @@
  *   端末には保存しない（その場でファイルに落とすだけ）
  */
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useCopyText } from '@tasuki/invite-ui';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../../copy-result';
@@ -23,7 +24,16 @@ function signatureOf(rows: readonly ExportRow[]): string {
   return JSON.stringify(rows);
 }
 
-export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; takeaway?: TakeawayPort | undefined }) {
+export function LogExport({
+  rows,
+  takeaway,
+  takeawaySlot,
+}: {
+  rows: readonly ExportRow[];
+  takeaway?: TakeawayPort | undefined;
+  /** 持ち帰りの帯を描く置き場（一覧の領域の末尾。#766 と #769 の合わせ方）。無い間（最初の描画）は帯を描かない */
+  takeawaySlot?: HTMLElement | null | undefined;
+}) {
   const signature = signatureOf(rows);
   const [stamp, setStamp] = useState(() => ({ signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() }));
   // 出す行が変わったら、文の見出しの時刻を取り直す（描き直しだけでは取り直さない）
@@ -53,8 +63,9 @@ export function LogExport({ rows, takeaway }: { rows: readonly ExportRow[]; take
 
   return (
     <div className="dice-log-export">
-      {/* 持ち帰りに入れる（#741）。Tab の順で「CSV」の次はログの領域（既存の約束）なので、コピー・CSV の前に置く */}
-      {takeaway && <TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />}
+      {/* 持ち帰りに入れる（#741）。帯は破線の縁で 1 行を丸ごと取り（#766）、脇の幅（279px）で約 190px になる。見出しの行に置くと、見出しの行の 44px のボタンの約束と
+          一覧の行数（#769）が崩れるので、一覧の領域の末尾（`takeawaySlot`）へ描く。押す文字列は上のコピーと同じ `markdown`（置き場だけ別）。「CSV」の次の Tab はログの領域（既存の約束）のまま */}
+      {takeaway && takeawaySlot && createPortal(<TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />, takeawaySlot)}
       <button
         type="button"
         className="ui-button ui-button--secondary"
