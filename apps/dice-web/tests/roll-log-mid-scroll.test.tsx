@@ -211,5 +211,76 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
       const region = view.container.querySelector<HTMLElement>('.dice-log-scroll')!;
       expect(region.querySelector('.dice-entries')!.compareDocumentPosition(put(view)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     });
+
+    /** @requirements #766 と #769 の合わせ方（帯を測り直せる。古い高さで送る形に居座らない） */
+    it('Given 帯が高く（250→400）送る形になった / When 帯が低く（200）なった / Then 一覧が自分で送る形へ戻る（古い高さで居座らない）', () => {
+      let h = 250;
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('dice-log-takeaway') ? h : 0;
+      });
+      const ui = () => (
+        <div className="dice-rail-panel" role="tabpanel">
+          <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} takeaway={port} />
+        </div>
+      );
+      const view = render(ui());
+      const panel = view.container.querySelector<HTMLElement>('.dice-rail-panel')!;
+      Object.defineProperty(panel, 'clientHeight', { configurable: true, value: 300 });
+      Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: 300 });
+      const shape = (): string => panel.dataset.logScroll ?? 'self';
+      view.rerender(ui());
+      expect(shape()).toBe('self');
+      h = 400;
+      view.rerender(ui());
+      expect(shape()).toBe('mid');
+      h = 200;
+      view.rerender(ui());
+      view.rerender(ui());
+      expect(shape()).toBe('self');
+    });
+
+    /** @requirements #766 と #769 の合わせ方（帯が置き場で高さが違っても、境目の高さで送る形が行き来しない。5483 の試験と同じ筋書きを描き直しで確かめる） */
+    it('Given 末尾 226px・先頭 199px の境目（中ほど 210） / When 描き直しを重ねる / Then 送る形のまま動かない', () => {
+      const { view, panel } = renderWithBand(210, 199);
+      for (let i = 0; i < 4; i += 1) view.rerender(
+        <div className="dice-rail-panel" role="tabpanel">
+          <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} takeaway={port} />
+        </div>,
+      );
+      expect(panel.dataset.logScroll).toBe('mid');
+    });
+
+    /** @requirements #766 と #769 の合わせ方（送る形になったら、帯が先頭に描かれてから、先頭の行が見える位置まで送る。本番は口が常にある） */
+    it('Given 帯つきで、先頭の行が帯の下で見える範囲の外になる / When 送る形に変わる / Then 帯が先頭に描かれた後で、先頭の行まで中ほどを送る', () => {
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('dice-log-takeaway') ? BAND_HEIGHT : 0;
+      });
+      const box = (top: number, bottom: number): DOMRect => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) });
+      // 先頭の行の位置は、帯が先頭に描かれているかで決まる（描かれる前は見える範囲の中・描かれた後は外）
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('dice-rail-panel')) return box(100, 297);
+        if (this.hasAttribute('data-roll')) return document.querySelector('.dice-log-takeaway--top > *') ? box(480, 640) : box(120, 280);
+        return box(0, 0);
+      });
+      // 最初の描画の直後から寸法と送る位置を持たせる（jsdom の scrollTop は書いても保たれない）。持たせる前の描画は送る形にならない
+      const own = (el: HTMLDivElement | null): void => {
+        if (el === null) return;
+        Object.defineProperty(el, 'clientHeight', { configurable: true, value: 200 });
+        Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 900 });
+        Object.defineProperty(el, 'scrollTop', { configurable: true, writable: true, value: 0 });
+      };
+      const withDims = () => (
+        <div className="dice-rail-panel" role="tabpanel" ref={own}>
+          <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} takeaway={port} />
+        </div>
+      );
+      const view = render(withDims());
+      const panel = view.container.querySelector<HTMLElement>('.dice-rail-panel')!;
+      view.rerender(withDims());
+      view.rerender(withDims());
+      expect(panel.dataset.logScroll).toBe('mid');
+      // 行の上端（480）は見える範囲の上端（100）から 380 下。余白 4px を残して 376
+      expect(panel.scrollTop).toBe(376);
+    });
   });
 });

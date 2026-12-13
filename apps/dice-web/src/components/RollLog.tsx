@@ -206,7 +206,7 @@ function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement
 
 /**
  * 中ほどが送る形になった時（開いた時・幅や字の大きさを替えて送る形に変わった時）に、先頭の行が見える範囲に全体が入っていなければ、先頭の行が見える位置まで送る
- * （#769 レビュー 8 回目 3。文字 200% では見出しの行（44px のボタン 3 段）が中ほどの高さをほぼ埋め、開いても行が 1 行も読めなかった）。
+ * （#769 レビュー 8 回目 3。文字 200% では見出しの行（44px のボタンの段）が中ほどの高さをほぼ埋め、開いても行が 1 行も読めなかった。持ち帰りの帯を先頭に置く形（#766）でも、帯が先頭の行を押し下げて同じことが起きる）。
  * 見出しの行は中ほどの先頭に残り、上へ送れば見える。人が送った後（`scrollTop` が 0 でない）は動かさない。DOM を直接書く理由は `markMoreBelow` と同じ
  */
 function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {
@@ -222,6 +222,9 @@ function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {
   // 送ったので、上の続きの印を書く（スクロールの通知を待たない）
   syncPanelScroll(panel, true);
 }
+
+/** 持ち帰りの帯の高さの、置き場による差の見込み（px。末尾 226 − 先頭 199 = 27 を実測して、少し多めに取る） */
+const BAND_SLACK_PX = 32;
 
 /** 先頭の行を見せるとき、上端に残す余白（px） */
 const REVEAL_MARGIN_PX = 4;
@@ -268,10 +271,12 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     const log = logRef.current;
     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
     if (region === null || log === null || panel === null) return;
-    // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さは、**一覧が自分で送る形（末尾の置き場）で測ったもの**を使う。送る形では、帯は置き場を替えて描き直され
-    // （その間は DOM に無い）、幅（送る棒の有無）も違って高さが変わる（226px と 199px を実測）。送る形（先頭の置き場）で測り直すと、境目の高さで送る形が行き来して止まらない
+    // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さ。帯は送る形が変わると置き場を替えて描き直され（その間は DOM に無い）、
+    // 置き場で高さが違う（末尾 226px・先頭 199px を実測。送る棒の有無で幅が違う）。送る形の間は帯が先頭にあるので、**先頭で測った高さに差の見込み（BAND_SLACK_PX）を足して**
+    // 末尾の高さの見積もりにする。測り直さないと、帯が低くなった（文字を戻した）後も古い高さで送る形に居座り、一覧がキーの停止点を失う。
+    // 見込みを足さないと、境目の高さで送る形が行き来して止まらない（先頭の高さでは入るので戻り、末尾の高さでは入らないので送る形へ戻る）
     const band = log.querySelector<HTMLElement>('.dice-log-takeaway');
-    if (!wasMidRef.current && band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;
+    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight + (wasMidRef.current ? BAND_SLACK_PX : 0);
     const next = syncMidScroll(region, log, panel, bandHeightRef.current);
     // 送る形になった時に、先頭の行まで送る。帯が先頭に描かれてから送る（帯が行を押し下げた後の位置で測る）
     if (next && !wasMidRef.current) needRevealRef.current = true;

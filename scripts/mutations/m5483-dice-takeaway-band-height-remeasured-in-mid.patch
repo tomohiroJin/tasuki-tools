@@ -1,10 +1,10 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -271,7 +271,7 @@
-     // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さは、**一覧が自分で送る形（末尾の置き場）で測ったもの**を使う。送る形では、帯は置き場を替えて描き直され
-     // （その間は DOM に無い）、幅（送る棒の有無）も違って高さが変わる（226px と 199px を実測）。送る形（先頭の置き場）で測り直すと、境目の高さで送る形が行き来して止まらない
+@@ -276,7 +276,7 @@
+     // 末尾の高さの見積もりにする。測り直さないと、帯が低くなった（文字を戻した）後も古い高さで送る形に居座り、一覧がキーの停止点を失う。
+     // 見込みを足さないと、境目の高さで送る形が行き来して止まらない（先頭の高さでは入るので戻り、末尾の高さでは入らないので送る形へ戻る）
      const band = log.querySelector<HTMLElement>('.dice-log-takeaway');
--    if (!wasMidRef.current && band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;
+-    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight + (wasMidRef.current ? BAND_SLACK_PX : 0);
 +    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;
      const next = syncMidScroll(region, log, panel, bandHeightRef.current);
      // 送る形になった時に、先頭の行まで送る。帯が先頭に描かれてから送る（帯が行を押し下げた後の位置で測る）
