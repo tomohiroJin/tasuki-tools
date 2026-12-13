@@ -364,7 +364,7 @@ ISSUE の完了条件にある「`audit-structure` の対象に入る」は（�
 
 依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。
 
-## 追記（2026-12-13・PR #778） — 単体は turbo の cache を使わない（Proposed）
+## 追記（2026-12-13・PR #778） — 単体は turbo の cache を使わない（Accepted）
 
 **背景。** 追記（2026-11-14・#599）の決まり 3 は、単体が外のファイル（`fonts.css`）を読むときの古い緑を、`test` の `inputs` に足してキャッシュの鍵に入れることで止めた。2026-12-12、同じ形の穴が別の場所で開いた。`packages/ui` の単体は各アプリの CSS を読むのに、`@tasuki/ui#test` の入力に無く、アプリの CSS だけを変えた PR #775・#776 で手元は緑・CI は赤になった（CI は turbo のキャッシュを持たない）。入力に足し、外を読む試験を正規表現で探して入力を求める検査も試したが、敵対的レビューで同じ形の穴があと 4 つ実在した（別名の関数で読む dice-web・パスを `join` で分ける tasuki-sync・`deploy/` を読む landing・timer-web・e2e・`vite.config.ts` を読む landing）。読み方の書き方が増えるたびに、鍵の宣言は漏れる。
 
