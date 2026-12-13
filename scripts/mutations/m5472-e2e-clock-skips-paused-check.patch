@@ -1,0 +1,13 @@
+diff --git a/e2e/support/clock.ts b/e2e/support/clock.ts
+index 3a1e412a9..8e056b698 100644
+--- a/e2e/support/clock.ts
++++ b/e2e/support/clock.ts
+@@ -71,7 +71,7 @@ export async function pauseClockNow(page: Page): Promise<void> {
+ /** 時計が `time` で止まっている（ページの `Date.now()` が `time` と同じ）。 */
+ async function expectPausedAt(page: Page, time: number): Promise<void> {
+   const seen = await pageNow(page);
+-  if (seen !== time) {
++  if (seen !== seen) {
+     throw new Error(`時計が ${time} で止まっていない（ページの Date.now() は ${seen}）。Playwright の pauseAt の振る舞いが変わった疑いがある`);
+   }
+ }

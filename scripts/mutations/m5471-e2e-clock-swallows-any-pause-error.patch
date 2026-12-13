@@ -1,0 +1,13 @@
+diff --git a/e2e/support/clock.ts b/e2e/support/clock.ts
+index 3a1e412a9..4c3285f79 100644
+--- a/e2e/support/clock.ts
++++ b/e2e/support/clock.ts
+@@ -35,7 +35,7 @@ const PAST_ERROR = 'Cannot fast-forward to the past';
+ export const MAX_ATTEMPTS = 5;
+ 
+ function isPastError(error: unknown): boolean {
+-  return error instanceof Error && error.message.includes(PAST_ERROR);
++  return error instanceof Error;
+ }
+ 
+ /** ページが読む今の時刻（偽の時計の `Date.now()`）。 */

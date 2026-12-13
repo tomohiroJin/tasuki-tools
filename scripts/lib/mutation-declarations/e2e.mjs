@@ -426,4 +426,24 @@ export const PKG_MUTATIONS = [
       RESERVED_5470_5479 + " " + "読んだ時刻から pauseAt が届くまでに 100ms を超えて遅れると「Cannot fast-forward to the past」で落ちる書き方が spec に戻り、" +
       "全件の中でだけ時々赤になる（2026-12-13 に dice-result.spec.ts の同じ行で起きた）。",
   },
+  {
+    id: 5471,
+    label: "pauseClockNow が「過去」以外の pauseAt のエラーも「過去」と見て握りつぶし、読み直して繰り返す",
+    patch: "m5471-e2e-clock-swallows-any-pause-error.patch",
+    pkg: "e2e",
+    tests: ["tests/clock-helper.test.ts"],
+    note:
+      RESERVED_5470_5479 + " " + "敵対的レビュー。ページが閉じた・時計が入っていないなどの本当の失敗が、上限まで繰り返した末の「止められなかった」に化けるか、" +
+      "たまたま次で通って隠れる。",
+  },
+  {
+    id: 5472,
+    label: "pauseClockNow が pauseAt の後に、ページの Date.now() が止めた時刻と同じか（止まったか）を確かめない",
+    patch: "m5472-e2e-clock-skips-paused-check.patch",
+    pkg: "e2e",
+    tests: ["tests/clock-helper.test.ts"],
+    note:
+      RESERVED_5470_5479 + " " + "敵対的レビュー。Playwright の pauseAt の振る舞いが変わって時計が止まらなくても補助は通り、" +
+      "spec は止まった前提のまま実時間で動く盤を見て、時々だけ赤になる。",
+  },
 ];
