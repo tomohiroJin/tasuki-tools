@@ -73,6 +73,20 @@ describe("SystemWallClock: 壁時計の飛び", () => {
     expect(clock.now()).toBe(1_700_000_000_000 + 2);
   });
 
+  it("Given 壁時計が戻っている間に 0.0001ms 刻みで 100 万回読む / When 最後に読む / Then 単調時計の進み 100ms の半分の 50ms 進む（epoch の ms の丸めで足した分が消えて止まらない）", () => {
+    // epoch の ms（約 1.7e12）の隣の値との差は約 0.00024ms。前の値に小さな差を足し続ける計算だと、足した分が丸めで消える
+    const src = manualSources(1_700_000_000_000, 0);
+    const clock = new SystemWallClock(src);
+    const first = clock.now();
+    src.wall -= 2100;
+    for (let i = 0; i < 1_000_000; i += 1) {
+      src.mono = (i + 1) * 0.0001;
+      clock.now();
+    }
+    src.mono = 100;
+    expect(clock.now()).toBe(first + 50);
+  });
+
   it("Given 壁時計が一度だけ 60 秒戻り、前へは飛ばない / When 1 秒ごとに読む / Then 減らず進み続け、約 2 倍（120 秒）のうちに壁時計へ追いつき、その後は壁時計のまま", () => {
     // NTP・chrony のステップ、`date -s`、VM のスナップショットの復元（code-review の指摘）
     const W = 1_700_000_000_000;

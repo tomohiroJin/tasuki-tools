@@ -33,29 +33,36 @@ const DEFAULT_SOURCES: SystemClockSources = {
  * - 戻りが一度きりで、前へ飛び直さなくても追いつく（NTP・chrony のステップ・`date -s`・VM のスナップショットの復元）。
  *   単調時計と同じ速さで進めると、戻った幅だけ先の時刻を再起動まで返し続ける（code-review の指摘）
  * - 前への補正はそのまま受け入れる（epoch として人が読む時刻・画面の時計合わせ `time.ping` と合わせておくため）
- * - 値は整数の ms（記録の ID が時刻を 36 進にする）。内側は端数つきで持ち、返すときに切り捨てるので、細かく読んでも遅れない
+ * - 値は整数の ms（記録の ID が時刻を 36 進にする）。遅れている間の値は基準から端数つきで計算し、返すときに切り捨てるので、細かく読んでも遅れない
  *
  * 戻らないのは**このインスタンスが返す値の列**である。同期サーバーは 1 個を全道具で共有する（`create-sync-server.ts`）。
  */
 export class SystemWallClock implements WallClock {
   private readonly sources: SystemClockSources;
-  /** 最後に返した値（端数つき）と、そのときの単調時計 */
-  private value: number;
-  private lastMono: number;
+  /**
+   * 最後に壁時計に合わせた点（そのときの壁時計の値と単調時計）。壁時計に合わせた時だけ取り直す。
+   * 読むたびに前の値へ小さな差を足すと、epoch の ms（約 1.7e12。隣の値との差は約 0.00024ms）の丸めで
+   * 足した分が消えて止まるので、遅れている間の値は毎回この基準から計算する。
+   */
+  private baseValue: number;
+  private baseMono: number;
 
   constructor(sources: SystemClockSources = DEFAULT_SOURCES) {
     this.sources = sources;
-    this.value = sources.wallNow();
-    this.lastMono = sources.monoNow();
+    this.baseValue = sources.wallNow();
+    this.baseMono = sources.monoNow();
   }
 
   now(): number {
     const wall = this.sources.wallNow();
     const mono = this.sources.monoNow();
-    const slewed = this.value + BEHIND_SLEW_RATE * (mono - this.lastMono);
-    this.value = Math.max(wall, slewed);
-    this.lastMono = mono;
-    return Math.floor(this.value);
+    const slewed = this.baseValue + BEHIND_SLEW_RATE * (mono - this.baseMono);
+    if (wall >= slewed) {
+      this.baseValue = wall;
+      this.baseMono = mono;
+      return wall;
+    }
+    return Math.floor(slewed);
   }
 }
 
@@ -65,6 +72,13 @@ export class SystemWallClock implements WallClock {
  * 0.5 にする理由: 遅れ D は実時間 1 につき 1 − 0.5 = 0.5 ずつ縮むので、およそ 2D で壁時計へ追いつく。
  * 1 にすると追いつかない（戻った幅のずれが残り続ける）。0 にすると止まり、timer の残り時間と予約が進まない。
  * 0.5 なら、戻っている間も時間はゆっくり進み（WSL2 の 2.1 秒の戻りなら約 4.2 秒で戻る）、遅れも有限の時間で消える。
+ *
+ * 割り切り:
+ * - 大きく戻ると、壁時計を使う側（timer の残り時間と完成記録・`Scheduler`・ルームの片付け・AI の上限の日替わり）が、
+ *   2D の間、半分の速さで進む。たとえば 1 時間の戻りなら約 2 時間（敵対的レビューの模擬で 7200.9 秒で追いついた）。
+ * - それでも値は減らず、止まらず、追いつく。
+ * - 経過時間を単調時計で測る作りへ組み替えることはしない。本番の時刻合わせが大きく戻すのは主に起動時でまれなことと、
+ *   WSL では単調時計が壁時計より約 1 割遅く（開発機で実測）、単調時計に寄せると timer が実時間より遅れて進むため。
  */
 export const BEHIND_SLEW_RATE = 0.5;
 
