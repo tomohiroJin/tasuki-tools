@@ -1,13 +1,13 @@
 diff --git a/apps/tasuki-sync/src/adapters/system-clock.ts b/apps/tasuki-sync/src/adapters/system-clock.ts
-index 17abe73e9..fad791048 100644
+index e810bdc08..199f9c1e9 100644
 --- a/apps/tasuki-sync/src/adapters/system-clock.ts
 +++ b/apps/tasuki-sync/src/adapters/system-clock.ts
-@@ -48,7 +48,7 @@ export class SystemWallClock implements WallClock {
-   now(): number {
-     const wall = this.sources.wallNow();
-     const mono = this.sources.monoNow();
--    const floor = this.baseWall + Math.floor(mono - this.baseMono);
-+    const floor = this.baseWall + (mono - this.baseMono);
-     if (wall >= floor) {
-       this.baseWall = wall;
-       this.baseMono = mono;
+@@ -55,7 +55,7 @@ export class SystemWallClock implements WallClock {
+     const slewed = this.value + BEHIND_SLEW_RATE * (mono - this.lastMono);
+     this.value = Math.max(wall, slewed);
+     this.lastMono = mono;
+-    return Math.floor(this.value);
++    return this.value;
+   }
+ }
+ 

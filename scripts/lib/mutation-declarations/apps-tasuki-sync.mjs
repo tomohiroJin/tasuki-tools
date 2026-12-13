@@ -2063,7 +2063,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5460,
-    label: "SystemWallClock が、壁時計が下限（最後に合わせた点から単調時計で進めた値）を下回っても、戻った壁時計をそのまま返す",
+    label: "SystemWallClock が、壁時計が前に返した値より遅れていても、戻った壁時計をそのまま返す",
     patch: "m5460-wall-clock-steps-back.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/system-clock.test.ts"],
@@ -2071,10 +2071,18 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5461,
-    label: "SystemWallClock の下限で、単調時計の進みの端数（小数の ms）を捨てない",
+    label: "SystemWallClock が、単調時計で進めた値の端数（小数の ms）を捨てずに返す",
     patch: "m5461-wall-clock-fractional-ms.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/system-clock.test.ts"],
     note: RESERVED_5460_5469 + " " + "壁時計が戻っている間の時刻が小数の ms になり、記録の ID（`時刻36進-連番`）に「.」が入る。",
+  },
+  {
+    id: 5462,
+    label: "SystemWallClock の BEHIND_SLEW_RATE を 1 にする（壁時計が遅れている間も単調時計と同じ速さで進め、追いつかない）",
+    patch: "m5462-wall-clock-never-catches-up.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/system-clock.test.ts"],
+    note: RESERVED_5460_5469 + " " + "code-review の指摘。壁時計が一度だけ戻る（NTP のステップ・date -s・VM の復元）と、ルームの作成時刻・記録の時刻・time.ping が再起動まで戻った幅だけ先へずれたままになる。",
   },
 ];
