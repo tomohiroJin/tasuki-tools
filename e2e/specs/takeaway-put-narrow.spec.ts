@@ -93,7 +93,6 @@ for (const tool of PUT_TOOLS) {
     // 文字 100%: 絵は残り（幅 24px 以上）、字は 1 行
     for (const width of [1280, 390] as const) {
       await page.setViewportSize({ width, height: 900 });
-      await tool.reveal?.(page);
       await putButton(page).scrollIntoViewIfNeeded();
       const m = await labelMetrics(page);
       const at = `${tool.id} ${String(width)}px・文字 100%`;
@@ -109,7 +108,6 @@ for (const tool of PUT_TOOLS) {
     });
     for (const width of [320, 390] as const) {
       await page.setViewportSize({ width, height: 900 });
-      await tool.reveal?.(page);
       await putButton(page).scrollIntoViewIfNeeded();
       const m = await labelMetrics(page);
       const at = `${tool.id} ${String(width)}px・文字 200%`;

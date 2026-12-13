@@ -1,11 +1,11 @@
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -77,7 +77,7 @@
-   );
- 
-   return (
--    <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
-+    <section className="dice-rail" aria-label={RAIL_LABEL}>
-       {wide ? (
-         <>
-           <LastRoll roll={shown[0] ?? null} you={you} />
+@@ -87,7 +87,7 @@
+     <>
+       {/* 持ち帰りに入れる帯は盤の下（脇の外）。DOM の順 盤 → 帯 → 手元 は見た目の順と同じ */}
+       {takeaway && <LogTakeaway rows={exportRows} port={takeaway} exportStamp={exportStamp} />}
+-      <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
++      <section className="dice-rail" aria-label={RAIL_LABEL}>
+         {wide ? (
+           <>
+             <LastRoll roll={shown[0] ?? null} you={you} />

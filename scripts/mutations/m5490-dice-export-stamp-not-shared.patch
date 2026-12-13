@@ -1,13 +1,11 @@
-diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
-index e3846e89a..f5b54f311 100644
---- a/apps/dice-web/src/components/result/LogExport.tsx
-+++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -52,7 +52,7 @@ export function LogExport({
-   // 見出しの時刻は、出す行が変わったときだけ取り直す（描き直しでは取り直さない）。置き場は親が持つので、広い幅のタブと積む幅のシートの間で
-   // ログが作り直されても、同じ行なら同じ文になる（作り直しで時刻が替わると、入れた文と違う文になり、入れた後の一言が消える・#766）
+--- a/apps/dice-web/src/components/result/use-log-markdown.ts
++++ b/apps/dice-web/src/components/result/use-log-markdown.ts
+@@ -30,7 +30,7 @@
+ ): string {
+   const signature = signatureOf(rows);
    const [ownStore] = useState<ExportStampStore>(() => ({ current: null }));
 -  const store = exportStamp ?? ownStore;
 +  const store = ownStore;
    if (store.current === null || store.current.signature !== signature) store.current = { signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() };
-   const stamp = store.current;
-   const markdown = logMarkdown(rows, stamp);
+   return logMarkdown(rows, store.current);
+ }

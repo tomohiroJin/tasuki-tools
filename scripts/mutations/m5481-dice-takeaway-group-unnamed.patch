@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/result/LogTakeaway.tsx
++++ b/apps/dice-web/src/components/result/LogTakeaway.tsx
+@@ -28,7 +28,7 @@
+   const headingId = useId();
+   const empty = rows.length === 0;
+   return (
+-    <section className="dice-takeaway" aria-labelledby={headingId}>
++    <section className="dice-takeaway">
+       <h2 id={headingId} className="dice-takeaway-heading">
+         {LOG_TAKEAWAY_HEADING}
+       </h2>

@@ -364,7 +364,7 @@ test.describe('ダイスの画面は文字 200% でも横に溢れず、「振�
  */
 test.describe('ダイスのログは広い幅でも流し読みできる', () => {
   /**
-   * 利用者の決め（2026-12-12）: 見出しの行（見出し「ログ」の隣に 44px のボタン・#763。いまは「Markdown でコピー」「CSV で保存」の 2 つ。持ち帰りの帯は一覧の領域の中・#766）を保つので、低い画面は 1 行とする。
+   * 利用者の決め（2026-12-12）: 見出しの行（見出し「ログ」の隣に 44px のボタン 3 つ・#763）を保つので、低い画面は 1 行とする。
    * 画面の高さ 700px 以上は全体が見える行が 2 行以上（1920 は 4 行）、700px 未満は 1 行以上で、送ると続きの行が読める。
    * 行は「その時に送る側」（送る形の中ほど、そうでなければ一覧）の見える範囲で数える（送る形では一覧は送らず、一覧の箱だけで数えると全部が見えて見える）。
    */
@@ -387,7 +387,7 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
     await openLog(page);
     await expect(logEntries(page)).toHaveCount(4, { timeout: SETTLE_TIMEOUT_MS });
 
-    // 文字 100% と 200%。200% では見出しの行（44px のボタンの段）と持ち帰りの帯が中ほどの高さをほぼ埋めるので、開いた時に先頭の行が見える位置へ送る（#769 レビュー 8 回目 3）。
+    // 文字 100% と 200%。200% では見出しの行（44px のボタン 3 段）が中ほどの高さをほぼ埋めるので、開いた時に先頭の行が見える位置へ送る（#769 レビュー 8 回目 3）。
     // 高さ 700 以上は 1 行以上、未満は 1 行以上で送ると続きが読める。200% の行は 2 倍の高さになる
     for (const scale of [100, 200] as const) {
     await page.evaluate((v) => {
@@ -802,7 +802,7 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
 const WIDE_SIZES = [{ width: 1024, height: 640 }, SIZES[3], SIZES[4], SIZES[5]] as const;
 
 /**
- * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（コピー・CSV。持ち帰りの帯は一覧の領域の中）が先にあるので、
+ * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（持ち帰りに入れる・コピー・CSV）が先にあるので、
  * 押すたびに止まった先を見て、送る領域に着くまで進める（最大 8 回）
  */
 async function tabToLogScroll(page: Page): Promise<void> {
@@ -818,15 +818,12 @@ async function tabToLogScroll(page: Page): Promise<void> {
   throw new Error('Tab を 8 回押しても、ログの送る領域に着かない');
 }
 
-/** 書き出しのボタン（見出しの行のコピー・CSV と、持ち帰りの帯のボタン。帯は一覧の領域の中にある・#766 と #769 の合わせ方） */
-const EXPORT_BUTTONS = '.dice-log-export > .ui-button, [data-takeaway-put]';
-
 /**
  * ログのタブの一覧の 1 行目の位置と、書き出しのボタン・知らせの位置を測る。
  * 中ほどが自分の中で送れる（`overflow: auto`）ので、ボタンの位置は、中ほどを末尾まで送った後で見る（`sent`）
  */
 async function readLogTab(page: Page, send: boolean) {
-  return page.evaluate(([sendToEnd, buttonsSelector]) => {
+  return page.evaluate((sendToEnd) => {
     const box = (el: Element | null): { top: number; bottom: number } | null => {
       if (el === null) return null;
       const r = el.getBoundingClientRect();
@@ -838,13 +835,12 @@ async function readLogTab(page: Page, send: boolean) {
       list: box(document.querySelector('.dice-log-scroll')),
       entry: box(document.querySelector('.dice-log-scroll .dice-entry')),
       panel: box(panelEl),
-      // 見出しの行のボタン（コピー・CSV）と、持ち帰りの帯のボタン（#766。一覧の領域の中にある）
-      buttons: [...document.querySelectorAll(buttonsSelector)].map((b) => box(b)),
+      buttons: [...document.querySelectorAll('.dice-log-export > .ui-button')].map((b) => box(b)),
       status: box(document.querySelector('.dice-log-export-status')),
       statusText: document.querySelector('.dice-log-export-status')?.textContent ?? '',
       overflow: panelEl === null ? 0 : panelEl.scrollHeight - panelEl.clientHeight,
     };
-  }, [send, EXPORT_BUTTONS] as const);
+  }, send);
 }
 
 /**
@@ -955,24 +951,23 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         expect(reading.list, `${label}: ログの一覧がある`).not.toBeNull();
         expect(reading.entry, `${label}: 1 行目がある`).not.toBeNull();
         const mid = await expectFirstRowReachable(page, label);
-        // 低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。理由は、中ほどが「max(一覧の下限 7.5rem, 持ち帰りの帯の高さ) ＋ 間 ＋ 書き出し（見出しの行のボタンの段）」を入れられないこと
-        // （帯は脇の幅 279px で約 190〜226px。見出しの行のボタンは 2 つで、押しているのは主に帯の高さ）。利用者の決め（2026-12-12）の「低い画面は 1 行」に沿う調整で、承認待ち（まとめ役の確認が要る）
+        // 見出しの行（44px のボタン 3 つ・#763）を保つ決め（2026-12-12）で、低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。承認待ちの調整（まとめ役の確認が要る）
         if (scale === 100 && size.height >= 700) expect(mid, `${label}: 100% は中ほどが送る形にならない`).toBe(false);
         expect(reading.buttons.length, `${label}: 書き出しのボタンがある`).toBeGreaterThanOrEqual(3);
         // 100% は中ほどを送らなくても全部が入る。200% の低い画面は、中ほどの中を末尾まで送れば入る
         if (scale === 100 && size.height >= 700) expect(reading.overflow, `${label}: 100% は中ほどが溢れない`).toBeLessThanOrEqual(1);
-        // 書き出しのボタン（見出しの行のコピー・CSV と、一覧の領域の中の持ち帰りの帯のボタン）は 44px（#763）。200% の低い画面では 3 つ合わせて中ほどの高さを超えうるので、
-        // 1 つずつ中ほどを送って見える範囲に丸ごと入ることを確かめる（以前は末尾まで送って 3 つが同時に入ることを見ていた。見出しの行の決めと帯の置き場で位置が変わった）
+        // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では 3 つ合わせて中ほどの高さを超えうるので、
+        // 1 つずつ中ほどを送って見える範囲に丸ごと入ることを確かめる（以前は末尾まで送って 3 つが同時に入ることを見ていた。見出しの行の決めで位置が先頭に変わった）
         for (let i = 0; i < reading.buttons.length; i += 1) {
-          const seen = await page.evaluate(([index, selector]) => {
+          const seen = await page.evaluate((index) => {
             const panelEl = document.querySelector<HTMLElement>('.dice-rail-panel');
-            const el = document.querySelectorAll(selector)[index];
+            const el = document.querySelectorAll('.dice-log-export > .ui-button')[index];
             if (panelEl === null || el === undefined) return null;
             el.scrollIntoView({ block: 'nearest' });
             const p = panelEl.getBoundingClientRect();
             const r = el.getBoundingClientRect();
             return { top: r.top - p.top, bottom: p.bottom - r.bottom };
-          }, [i, EXPORT_BUTTONS] as const);
+          }, i);
           expect(seen, `${label}: ${String(i + 1)} つ目の書き出しのボタンがある`).not.toBeNull();
           expect(seen!.top, `${label}: ${String(i + 1)} つ目のボタンの上端が中ほどの中`).toBeGreaterThanOrEqual(-0.5);
           expect(seen!.bottom, `${label}: ${String(i + 1)} つ目のボタンの下端が中ほどの中（送れば切れない）`).toBeGreaterThanOrEqual(-1);
@@ -1561,118 +1556,5 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
     await panel.getByRole('button', { name: 'この式を保存', exact: true }).click();
     await expect(panel.getByRole('status'), '消せる札が無いのに「消してから保存」とは言わない').not.toContainText('消して');
     await expect(panel.getByRole('status')).toContainText('読めないパターンが 20 件');
-  });
-});
-
-/**
- * @requirements #766 と #769 の合わせ方（持ち帰りの帯は、先頭の置き場でも末尾の置き場でも同じ幅・同じ高さ）
- * 送る棒の有無で帯の使える幅が変わると、添え書きの折り返しが 1 行（文字 100% で 27px・200% で 54px）増減し、置き場で帯の高さが違って、
- * 境目の高さで送る形が行き来した（React #185）。3 回目のレビューで、判定は帯の高さを使わず、帯は送る形に関わらず一覧の末尾の 1 つに固定した。
- * ここは、知らせの無いときの幅・高さが置き場（送る形）で揃うことの実測（見た目の確かめ）。
- */
-test.describe('持ち帰りの帯は、一覧が自分で送る形でも、中ほどが送る形でも、同じ幅・同じ高さ', () => {
-  test('Given 1 回振ったログ・広い幅 / When 同じ幅で高さだけ替えて（自分で送る形・中ほどが送る形）帯を測る / Then 帯の幅と高さは同じ（文字 100%・200%）', async ({ page }) => {
-    test.setTimeout(180_000);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await createRoomAndOpenDice(page, NAME);
-    await roll(page, '2D6');
-    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
-    for (const scale of [100, 200]) {
-      await page.evaluate((v) => {
-        document.documentElement.style.fontSize = `${String(v)}%`;
-      }, scale);
-      const measured: { form: string; width: number; height: number }[] = [];
-      for (const height of [1080, 560]) {
-        await page.setViewportSize({ width: 1280, height });
-        await settleLayout(page, 1280);
-        await openLog(page);
-        await expect(logEntries(page).first()).toBeAttached({ timeout: SETTLE_TIMEOUT_MS });
-        await settleLogScroll(page);
-        measured.push(
-          await page.evaluate(() => {
-            const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
-            const band = document.querySelector<HTMLElement>('[data-takeaway-put]')?.parentElement ?? null;
-            if (panel === null || band === null) throw new Error('帯か中ほどが無い');
-            const box = band.getBoundingClientRect();
-            return { form: panel.dataset.logScroll === 'mid' ? 'mid' : 'self', width: box.width, height: box.height };
-          }),
-        );
-      }
-      const forms = measured.map((m) => m.form);
-      // 文字 200% の高さ 1080 でも中ほどが送る形になりうる。2 つの置き場を比べられるときだけ、同じ幅・同じ高さを確かめる
-      if (new Set(forms).size === 2) {
-        const [a, b] = measured as [(typeof measured)[number], (typeof measured)[number]];
-        expect(Math.abs(a.width - b.width), `文字 ${String(scale)}%: 帯の幅（${a.form} と ${b.form}）`).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(a.height - b.height), `文字 ${String(scale)}%: 帯の高さ（${a.form} と ${b.form}）`).toBeLessThanOrEqual(1);
-      }
-      test.info().annotations.push({ type: 'band', description: `文字 ${String(scale)}%: ${JSON.stringify(measured)}` });
-    }
-    // 100% では 2 つの置き場を必ず比べる（比べる対象が消えたまま緑にならない）
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '100%';
-    });
-    const forms: string[] = [];
-    for (const height of [1080, 560]) {
-      await page.setViewportSize({ width: 1280, height });
-      await settleLayout(page, 1280);
-      await openLog(page);
-      await settleLogScroll(page);
-      forms.push(await page.evaluate(() => (document.querySelector<HTMLElement>('.dice-rail-panel')?.dataset.logScroll === 'mid' ? 'mid' : 'self')));
-    }
-    expect(new Set(forms).size, `文字 100%: 高さ 1080 と 560 で送る形が違う（${forms.join('・')}）`).toBe(2);
-  });
-
-  /**
-   * 知らせが出ているとき・コピーに失敗して手で選ぶ欄が出ているときも、送る形は落ち着いて行き来しない（#766 と #769 の合わせ方。レビュー 3 回目）。
-   * 判定は帯の高さを使わず、帯は送る形・知らせ・幅（1024・1280・1920）・文字（100%・200%）に関わらず、一覧の領域の末尾にいつも 1 つある
-   */
-  test('Given 知らせ・手で選ぶ欄が出ているログ / When 幅 1024・1280・1920 と文字 100%・200% で測る / Then 送る形は落ち着き続け、帯は一覧の末尾に 1 つある', async ({ page, context }) => {
-    test.setTimeout(420_000);
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await createRoomAndOpenDice(page, NAME);
-    await roll(page, '2D6');
-    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
-    for (const width of [1024, 1280, 1920]) {
-      for (const scale of [100, 200]) {
-        await page.evaluate((v) => {
-          document.documentElement.style.fontSize = `${String(v)}%`;
-        }, scale);
-        for (const height of [1080, 560]) {
-          for (const state of ['plain', 'notice', 'manual'] as const) {
-            await page.setViewportSize({ width, height });
-            await settleLayout(page, width);
-            await openLog(page);
-            await expect(logEntries(page).first()).toBeAttached({ timeout: SETTLE_TIMEOUT_MS });
-            if (state === 'notice') {
-              await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
-              await page.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
-              await expect(page.locator('.dice-log-export-status')).toContainText('コピーしました');
-            } else if (state === 'manual') {
-              await context.clearPermissions();
-              await page.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
-              await expect(page.locator('.dice-log-export-manual')).toBeVisible();
-            }
-            // 送る形が一定の間変わらない（行き来して止まらないなら、ここで形が変わり続ける）
-            const forms = new Set<string>();
-            for (let i = 0; i < 12; i += 1) {
-              forms.add(await page.evaluate(() => document.querySelector<HTMLElement>('.dice-rail-panel')?.dataset.logScroll ?? 'self'));
-              await page.waitForTimeout(100);
-            }
-            expect([...forms], `幅 ${String(width)}・文字 ${String(scale)}%・高さ ${String(height)}・${state}: 送る形が落ち着く`).toHaveLength(1);
-            const placed = await page.evaluate(() => {
-              const band = document.querySelector<HTMLElement>('[data-takeaway-put]')?.closest<HTMLElement>('.dice-log-takeaway') ?? null;
-              const list = document.querySelector<HTMLElement>('.dice-entries');
-              const region = document.querySelector<HTMLElement>('.dice-log-scroll');
-              if (band === null || list === null || region === null) return '帯か一覧が無い';
-              return region.contains(band) && (list.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 ? 'end' : '末尾でない';
-            });
-            expect(placed, `幅 ${String(width)}・文字 ${String(scale)}%・高さ ${String(height)}・${state}: 帯は一覧の領域の末尾`).toBe('end');
-          }
-        }
-      }
-    }
-    expect(errors.filter((m) => /Minified React error|Maximum update depth/.test(m))).toEqual([]);
   });
 });

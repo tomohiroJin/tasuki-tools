@@ -1,10 +1,12 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -266,7 +266,6 @@
-     // 「送る形を決める → 帯の置き場・幅が替わる → 帯の高さが変わる → 決め直す」の道は作りの上で無い（判定に使う値が判定の結果で変わらない。#769 と #766 の合わせ方）
+@@ -248,8 +248,7 @@
+     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
+     if (region === null || log === null || panel === null) return;
      const next = syncMidScroll(region, log, panel);
-     // 送る形になった時に、先頭の行まで送る
 -    if (next && !wasMidRef.current) revealFirstRow(region, panel);
-     wasMidRef.current = next;
+-    wasMidRef.current = next;
++        wasMidRef.current = next;
      setMid(next);
    };
+ 

@@ -70,7 +70,6 @@ for (const tool of PUT_TOOLS) {
     const before: Record<number, BandState> = {};
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
-      await tool.reveal?.(page);
       await putButton(page).scrollIntoViewIfNeeded();
       const s = await bandState(page);
       const at = `${tool.id} ${String(width)}px 押す前`;
@@ -84,13 +83,11 @@ for (const tool of PUT_TOOLS) {
     }
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    await tool.reveal?.(page);
     await putButton(page).scrollIntoViewIfNeeded();
     await putButton(page).click();
     await expect(page.getByRole('button', { name: '持ち帰りに入れました', exact: true })).toBeVisible();
     for (const width of [1280, 390] as const) {
       await page.setViewportSize({ width, height: 900 });
-      await tool.reveal?.(page);
       const link = page.getByRole('link', { name: '持ち帰りを開く（新しいタブ）' });
       await expect(link).toBeVisible();
       await link.scrollIntoViewIfNeeded();

@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/index.css
++++ b/apps/dice-web/src/index.css
+@@ -142,7 +142,7 @@
+     grid-area: 1 / 1;
+   }
+   .dice-workspace:has(> .dice-takeaway) > .dice-takeaway {
+-    grid-area: 2 / 1;
++    grid-area: 1 / 1;
+     padding-block-start: var(--space-3);
+     margin-inline-end: var(--space-5);
+   }

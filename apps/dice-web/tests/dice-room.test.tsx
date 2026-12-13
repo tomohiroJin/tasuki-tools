@@ -72,17 +72,19 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
   });
 
-  it('Given 参加した / When DOM の順を見る / Then 盤 → 手元の 2 区画が段組みの直下の子で、手元は 直前の札 → 式の順（広い幅の置き場は CSS だけで決め、読み上げと Tab の順は変えない）', () => {
+  it('Given 参加した / When DOM の順を見る / Then 盤 → 持ち帰りの帯 → 手元の 3 区画が段組みの直下の子で、手元は 直前の札 → 式の順（広い幅の置き場は CSS だけで決め、読み上げと Tab の順は変えない）', () => {
     renderRoom([]);
     const workspace = document.querySelector('.dice-workspace');
     expect(workspace).not.toBeNull();
     const children = [...(workspace?.children ?? [])];
     const stage = screen.getByRole('region', { name: STAGE_LABEL }).closest('.dice-stage-area');
     const rail = screen.getByRole('region', { name: RAIL_LABEL });
-    expect(children).toEqual([stage, rail]);
+    // 持ち帰りの帯（#766）は盤の下・脇の外。DOM の順も見た目の順（盤 → 帯 → 手元）と同じ
+    const takeaway = document.querySelector('.dice-takeaway');
+    expect(children).toEqual([stage, takeaway, rail]);
     const form = screen.getByLabelText(NOTATION_LABEL).closest('form');
     expect(rail).toContainElement(form);
-    // Tab で辿る順: 盤 → 直前の札 → 式の欄 → 「振る」
+    // Tab で辿る順: 盤 → 持ち帰りの帯 → 直前の札 → 式の欄 → 「振る」
     const position = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     expect(position(screen.getByRole('region', { name: STAGE_LABEL }), screen.getByRole('group', { name: LAST_LABEL }))).toBe(true);
     expect(position(screen.getByRole('group', { name: LAST_LABEL }), screen.getByLabelText(NOTATION_LABEL))).toBe(true);

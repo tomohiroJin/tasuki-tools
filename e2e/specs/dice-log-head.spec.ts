@@ -47,10 +47,7 @@ const overlapH = (a: Box, b: Box): number => Math.min(a.bottom, b.bottom) - Math
 
 async function expectHeadClean(page: Page, label: string): Promise<void> {
   const { head, items } = await headBoxes(page);
-  // 持ち帰りに入れる（#766 の帯）は見出しの行の外（一覧の領域の中）に置く。帯は破線の縁で 1 行を丸ごと取り、脇の幅で約 190px になって、見出しの行の 44px のボタンの約束（#769）と両立しない
-  expect(items.length, `${label}: 見出し 1 つとボタン 2 つ（コピー・CSV）`).toBe(3);
-  expect(await page.locator('.dice-log-head [data-takeaway-put]').count(), `${label}: 持ち帰りの帯は見出しの行に置かない`).toBe(0);
-  expect(await page.locator('.dice-log [data-takeaway-put]').count(), `${label}: 持ち帰りの帯はログの中にある`).toBe(1);
+  expect(items.length, `${label}: 見出し 1 つとボタン 3 つ`).toBe(4);
   const [title, ...buttons] = items as [Box, ...Box[]];
   expect(Math.abs(title.left - head.left), `${label}: 見出しは行の左端`).toBeLessThan(1);
   for (let i = 0; i < items.length; i += 1) {
@@ -102,7 +99,7 @@ test.describe('ダイスのログの見出し行は、見出しとボタンが�
    * @requirements #769 レビュー 8 回目 1（文字 200% の狭い幅で、書き出しのボタンが見出しの行（シート）の右端で切れない）
    * 部品の 44px（200% では 88px）と字の幅が重なって、ボタンが行の幅を超えていた（390 幅で 378px のボタンが 292px の行に）。
    */
-  test('Given 1 回振ったログ / When 幅 320・390・1024・1280 と文字 100%・200% で測る / Then 2 つのボタン（コピー・CSV）と見出しが、見出しの行の左右の端を越えない', async ({ page }) => {
+  test('Given 1 回振ったログ / When 幅 320・390・1024・1280 と文字 100%・200% で測る / Then 3 つのボタンと見出しが、見出しの行の左右の端を越えない', async ({ page }) => {
     test.setTimeout(150_000);
     await createRoomAndOpenDice(page, 'dice-head-edge');
     await roll(page, '2d6');

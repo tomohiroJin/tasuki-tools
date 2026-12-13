@@ -197,7 +197,7 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(log).toMatch(/min-block-size:\s*auto;/);
     // 書き出しのボタンは 44px の本物の大きさ（#763）。押せる範囲を外へ広げる余白・間の詰めは持たない
     expect(rulesOf(resultCode, '.dice-rail-panel .dice-log-export')).toEqual([]);
-    // 見出しの行（44px のボタンの段。持ち帰りの帯は見出しの行の外）は縮めない（低い送る形でボタンが潰れない）
+    // 見出しの行（44px のボタン 3 段）は縮めない（低い送る形でボタンが潰れない）
     expect(foundBody(rulesOf(resultCode, '.dice-log-head'), '.dice-log-head')).toMatch(/flex:\s*none;/);
   });
 
@@ -272,5 +272,19 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect(foundBody(rulesOf(resultCode, `${list}:focus-visible`), `${list}:focus-visible`)).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
     const carve = foundBody(rulesOf(resultCode, `${list}[data-more-below='true']:focus-visible`), `${list}[data-more-below='true']:focus-visible`);
     expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
+  });
+});
+
+describe('持ち帰りの帯の置き場（#766 と #769 の合わせ方。盤の下・脇の外）', () => {
+  it('Given 帯がある段組み / When 積む幅の規則を読む / Then 盤 → 帯 → 手元の 3 行（帯は中身の高さ）', () => {
+    const body = foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway)'), '.dice-workspace:has(> .dice-takeaway)');
+    expect(body).toMatch(/grid-template-rows:\s*minmax\(var\(--dice-board-min\),\s*1fr\) auto auto;/);
+  });
+
+  it('Given 帯がある段組み / When 広い幅の規則を読む / Then 盤と帯は左の主の列に縦に並び、脇は右の 2 行ぶんを占める（帯は脇のスクロールの中に無い）', () => {
+    // 広い幅（64rem 以上）の段にだけ書く規則（セレクターは他に無い）
+    expect(foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway) > .dice-stage-area'), 'stage')).toMatch(/grid-area:\s*1 \/ 1;/);
+    expect(foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway) > .dice-takeaway'), 'takeaway')).toMatch(/grid-area:\s*2 \/ 1;/);
+    expect(foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway) > .dice-rail'), 'rail')).toMatch(/grid-area:\s*1 \/ 2 \/ span 2;/);
   });
 });

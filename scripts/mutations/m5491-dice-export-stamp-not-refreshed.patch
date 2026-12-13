@@ -1,13 +1,10 @@
-diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
-index e3846e89a..a90ce6033 100644
---- a/apps/dice-web/src/components/result/LogExport.tsx
-+++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -53,7 +53,7 @@ export function LogExport({
-   // ログが作り直されても、同じ行なら同じ文になる（作り直しで時刻が替わると、入れた文と違う文になり、入れた後の一言が消える・#766）
+--- a/apps/dice-web/src/components/result/use-log-markdown.ts
++++ b/apps/dice-web/src/components/result/use-log-markdown.ts
+@@ -31,6 +31,6 @@
+   const signature = signatureOf(rows);
    const [ownStore] = useState<ExportStampStore>(() => ({ current: null }));
    const store = exportStamp ?? ownStore;
 -  if (store.current === null || store.current.signature !== signature) store.current = { signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() };
 +  if (store.current === null) store.current = { signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() };
-   const stamp = store.current;
-   const markdown = logMarkdown(rows, stamp);
-   const { copy, state } = useCopyText(markdown, { keepFailure: true });
+   return logMarkdown(rows, store.current);
+ }

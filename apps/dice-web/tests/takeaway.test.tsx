@@ -1,15 +1,15 @@
 /**
- * 持ち帰りに入れる（#741）。ログの見出しの行の Markdown コピーの隣に「持ち帰りに入れる」が出て、
- * 押すとコピーと同じ文字列を `log` の枠で送る。自分の伏せた未公開の出目は、本人の端末でも入れない。
+ * 持ち帰りに入れる（#741）。主の列の盤の下に「ログを持ち帰りに入れる」の帯が出て、
+ * 押すとログの「Markdown でコピー」と同じ文字列を `log` の枠で送る。自分の伏せた未公開の出目は、本人の端末でも入れない。
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RollView } from '@tasuki/dice-core';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { App } from '../src/App';
-import { RollLog } from '../src/components/RollLog';
-import { COPY_BUTTON, CSV_BUTTON, LOG_SCROLL_LABEL } from '../src/copy-result';
+import { DiceRail } from '../src/components/DiceRail';
+import { COPY_BUTTON, CSV_BUTTON, LOG_TAKEAWAY_EMPTY, LOG_TAKEAWAY_HEADING } from '../src/copy-result';
 import { parseDiceTakeawayReceipt } from '../src/server-message';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, latestSocket, openLog, rollView } from './support/dice-states';
 
@@ -57,16 +57,60 @@ function fakePort(): { port: TakeawayPort; put: ReturnType<typeof vi.fn<(slot: s
   return { port: { put, statusOf: () => 'idle' }, put };
 }
 
-function renderLog(rolls: RollView[], takeaway: TakeawayPort) {
-  return render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} takeaway={takeaway} />);
+/** 広い幅（脇にログのタブがある）か積む幅か */
+function stubWide(wide: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query === '(width >= 64rem)',
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
+function renderRail(rolls: RollView[], takeaway?: TakeawayPort) {
+  return render(
+    <DiceRail
+      canOperate
+      rolling={false}
+      onRoll={vi.fn()}
+      rolls={rolls}
+      you="p1"
+      sinceReceivedMs={5000}
+      reducedMotion
+      canReveal
+      onReveal={vi.fn()}
+      onQualitySlot={vi.fn()}
+      takeaway={takeaway}
+    />,
+  );
+}
+
+/** @requirements #766 と #769 の合わせ方（利用者が 2026-12-14 に決めた: 持ち帰りの帯は脇のログの外、主の列の盤の下に置く） */
 describe('ダイスの持ち帰り（ログ）', () => {
-  it('Given 止まった振り / When 持ち帰りに入れるを押す / Then コピーと同じ文字列を log の枠で渡す', async () => {
+  it('Given 帯を描いた後に分をまたぎ、ログのタブを開く / When 持ち帰りに入れる・Markdown でコピーを押す / Then 2 つは同じ文字列（見出しの時刻の置き場を共有する）', async () => {
+    stubWide(true);
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     const writeText = vi.fn((_text: string) => Promise.resolve());
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     const { port, put } = fakePort();
-    renderLog([settled()], port);
+    renderRail([settled()], port);
+    vi.setSystemTime(NOW + 4 * 60_000);
+    fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
+    fireEvent.click(screen.getByRole('button', PUT));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    });
+    expect(put.mock.calls[0]![1]).toBe(writeText.mock.calls[0]![0]);
+  });
+
+  it('Given 止まった振り・広い幅 / When 持ち帰りに入れるを押す / Then 「Markdown でコピー」と同じ文字列を log の枠で渡す', async () => {
+    stubWide(true);
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const { port, put } = fakePort();
+    renderRail([settled()], port);
+    fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
     fireEvent.click(screen.getByRole('button', PUT));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
@@ -75,36 +119,50 @@ describe('ダイスの持ち帰り（ログ）', () => {
     expect(put).toHaveBeenCalledWith('log', writeText.mock.calls[0]![0]);
   });
 
-  // 既存の約束（e2e/specs/dice-result.spec.ts）: 見出しの行の最後のボタン「CSV」の次の Tab はログの領域。
-  // 持ち帰りの帯（#766・破線の縁で 1 行を丸ごと取る）は見出しの行に置かず、一覧の領域の末尾に置く（#769 との合わせ方。見出しの行に置くと、
-  // 脇の幅 279px で帯が約 190px を取り、見出しの行の 44px のボタンの約束と一覧の行数が崩れた）。
-  it('Given 止まった振り / When 見出しの行を見る / Then 見出しの行のボタンは「CSV」で終わり、持ち帰りに入れるは含まれない', () => {
-    renderLog([settled()], fakePort().port);
+  it('Given 止まった振り / When 帯の置き場を見る / Then 脇（手元）の外にあり、DOM の順で手元より前（盤の下）', () => {
+    stubWide(true);
+    renderRail([settled()], fakePort().port);
+    const put = screen.getByRole('button', PUT);
+    const rail = document.querySelector<HTMLElement>('.dice-rail')!;
+    expect(rail.contains(put)).toBe(false);
+    expect(put.closest('.dice-takeaway')!.compareDocumentPosition(rail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([true, false])('Given 幅が広い=%s / When 持ち帰りの帯を見る / Then 見出し「ログを持ち帰りに入れる」の組に入っていて、読み上げの名前が同じ', (wide) => {
+    stubWide(wide);
+    renderRail([settled()], fakePort().port);
+    const group = screen.getByRole('region', { name: LOG_TAKEAWAY_HEADING });
+    expect(within(group).getByRole('heading', { name: LOG_TAKEAWAY_HEADING })).toBeTruthy();
+    expect(within(group).getByRole('button', PUT)).toBeEnabled();
+  });
+
+  it('Given 止まった振り・広い幅 / When ログのタブの見出しの行を見る / Then ボタンは「CSV」で終わり、持ち帰りに入れるは含まれない（脇のログを元の形に保つ）', () => {
+    stubWide(true);
+    renderRail([settled()], fakePort().port);
+    fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
     const head = document.querySelector<HTMLElement>('.dice-log-head')!;
     const names = [...head.querySelectorAll('button')].map((b) => b.textContent);
     expect(names.at(-1)).toBe(CSV_BUTTON);
-    expect(head.querySelector('[data-takeaway-put]')).toBeNull();
+    expect(document.querySelector('.dice-log')!.querySelector('[data-takeaway-put]')).toBeNull();
   });
 
-  it('Given 止まった振り / When 持ち帰りの帯の置き場を見る / Then 一覧の領域の中で、行の一覧の後ろにある（見出しの行の外）', () => {
-    renderLog([settled()], fakePort().port);
-    const region = screen.getByRole('region', { name: LOG_SCROLL_LABEL });
-    const put = screen.getByRole('button', PUT);
-    expect(region.contains(put)).toBe(true);
-    expect(document.querySelector('.dice-log-head')!.contains(put)).toBe(false);
-    const list = region.querySelector('.dice-entries')!;
-    // DOM の順で、一覧の後ろ
-    expect(list.compareDocumentPosition(put) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('Given 見える行が無い / When 画面を見る / Then 持ち帰りに入れるは押せない', () => {
-    renderLog([], fakePort().port);
+  it('Given 見える行が無い / When 画面を見る / Then 持ち帰りに入れるは押せず、理由を帯のすぐ下で言う', () => {
+    stubWide(true);
+    renderRail([], fakePort().port);
     expect(screen.getByRole('button', PUT)).toBeDisabled();
+    expect(within(screen.getByRole('region', { name: LOG_TAKEAWAY_HEADING })).getByText(LOG_TAKEAWAY_EMPTY)).toBeTruthy();
+  });
+
+  it('Given 見える行がある / When 画面を見る / Then 押せない理由は出さない', () => {
+    stubWide(true);
+    renderRail([settled()], fakePort().port);
+    expect(screen.queryByText(LOG_TAKEAWAY_EMPTY)).toBeNull();
   });
 
   it('Given 自分の伏せた未公開の振り / When 持ち帰りに入れるを押す / Then 渡す文字列に出目も合計も入らない', () => {
+    stubWide(true);
     const { port, put } = fakePort();
-    renderLog([ownHidden()], port);
+    renderRail([ownHidden()], port);
     fireEvent.click(screen.getByRole('button', PUT));
     const text = put.mock.calls[0]![1];
     expect(text).toContain('伏せて振った');
@@ -114,8 +172,22 @@ describe('ダイスの持ち帰り（ログ）', () => {
   });
 
   it('Given 口を渡さない / When 画面を見る / Then 持ち帰りに入れるは描かない', () => {
-    render(<RollLog rolls={[settled()]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    stubWide(true);
+    renderRail([settled()]);
     expect(screen.queryByRole('button', PUT)).toBeNull();
+    expect(document.querySelector('.dice-takeaway')).toBeNull();
+  });
+
+  it('Given 分をまたぐ / When 同じ行のまま 2 回入れる / Then 入れる文は同じ（見出しの時刻は行が変わるまで取り直さない）', () => {
+    stubWide(true);
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const { port, put } = fakePort();
+    renderRail([settled()], port);
+    fireEvent.click(screen.getByRole('button', PUT));
+    vi.setSystemTime(NOW + 4 * 60_000);
+    fireEvent.click(screen.getByRole('button', PUT));
+    expect(put.mock.calls[1]![1]).toBe(put.mock.calls[0]![1]);
   });
 });
 

@@ -10,7 +10,7 @@
  *   スクロールの領域は別の名前（`LOG_SCROLL_LABEL`）でキーボードから動かせる。読んでいる位置は、
  *   見えている先頭の行の id と位置（錨。`result/log-scroll.ts`）で守る
  * - 区画の名前は見出し「ログ」（`LogHeader`。見出しの横に書き出しのボタンを並べる 1 行・#763）。
- *   書き出し（「持ち帰りに入れる」「Markdown でコピー」「CSV で保存」。`LogExport`）は見出しの行に置く（一覧の上。#763）。
+ *   書き出し（「Markdown でコピー」「CSV で保存」。`LogExport`。持ち帰りに入れる帯は主の列の `LogTakeaway`）は見出しの行に置く（一覧の上。#763）。
  *   出す行はログの行と同じ見える行で、未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
  * - 集計（平均・中央値・最大・最小）と色の名前つきの内訳は「内訳」（`details`）で開く。ダイスが 2 個以上の行にだけ置く
  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
@@ -19,7 +19,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cutInKindOf } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { COLOR_NAMES, dieLabel, sidesLabel } from '../copy';
 import {
   CUTIN_TITLES,
@@ -38,7 +37,8 @@ import { anchorOf, restoreScrollTop } from '../result/log-scroll';
 import type { LogAnchor, LogRowBox } from '../result/log-scroll';
 import { exportRowsOf } from '../result/export-rows';
 import { midScrollNeeded, moreAboveOf, moreBelowOf } from '../result/mid-scroll';
-import { LogExport, type ExportStampStore } from './result/LogExport';
+import { LogExport } from './result/LogExport';
+import type { ExportStampStore } from './result/use-log-markdown';
 import { LOG_HEADING_ID, LogHeader } from './result/LogHeader';
 import { RevealControl } from './result/RevealControl';
 import { RollStats } from './result/RollStats';
@@ -58,7 +58,6 @@ export interface RollLogProps {
   /** 伏せた振りを公開する（`dice.reveal` を送る） */
   readonly onReveal: (rollId: string) => void;
   /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
-  readonly takeaway?: TakeawayPort | undefined;
   /** 書き出しの文の見出しの時刻の置き場（作り直されない親が渡す。広い幅のタブと積む幅のシートで時刻を揃える・#766） */
   readonly exportStamp?: ExportStampStore | undefined;
 }
@@ -191,12 +190,7 @@ function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement
   const exportBox = log.querySelector<HTMLElement>('.dice-log-head');
   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const gap = Number.parseFloat(getComputedStyle(log).rowGap) || 0;
-  const mid = midScrollNeeded({
-    panelHeight: panel.clientHeight,
-    listFloor: LIST_FLOOR_REM * rootPx,
-    gap,
-    exportHeight: exportBase(exportBox),
-  });
+  const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBase(exportBox) });
   if (mid) panel.dataset.logScroll = 'mid';
   else delete panel.dataset.logScroll;
   // 形が変わったので、一覧の続きの印を取り直す（送らない一覧は常に false）
@@ -207,7 +201,7 @@ function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement
 
 /**
  * 中ほどが送る形になった時（開いた時・幅や字の大きさを替えて送る形に変わった時）に、先頭の行が見える範囲に全体が入っていなければ、先頭の行が見える位置まで送る
- * （#769 レビュー 8 回目 3。文字 200% では見出しの行（44px のボタンの段）が中ほどの高さをほぼ埋め、開いても行が 1 行も読めなかった。持ち帰りの帯を先頭に置く形（#766）でも、帯が先頭の行を押し下げて同じことが起きる）。
+ * （#769 レビュー 8 回目 3。文字 200% では見出しの行（44px のボタン 3 段）が中ほどの高さをほぼ埋め、開いても行が 1 行も読めなかった）。
  * 見出しの行は中ほどの先頭に残り、上へ送れば見える。人が送った後（`scrollTop` が 0 でない）は動かさない。DOM を直接書く理由は `markMoreBelow` と同じ
  */
 function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {
@@ -241,14 +235,12 @@ function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
   else delete panel.dataset.moreAbove;
 }
 
-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, exportStamp }: RollLogProps) {
+export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, exportStamp }: RollLogProps) {
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
   const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
   const regionRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLElement>(null);
-  /** 持ち帰りの帯の置き場（描かれたら state に入れて、書き出しが帯をここへ描く）。送る形に関わらず、一覧の領域の末尾に 1 つ（下の注） */
-  const [endSlot, setEndSlot] = useState<HTMLElement | null>(null);
   /** 前の描画の終わり（またはスクロール）で覚えた、見えている先頭の行 */
   const anchorRef = useRef<LogAnchor | null>(null);
   /** 広い幅の中ほどが送る形か（一覧は送らず、キーの停止点にしない） */
@@ -262,10 +254,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     const log = logRef.current;
     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
     if (region === null || log === null || panel === null) return;
-    // 送る形を決める値に、持ち帰りの帯（#766）の高さは入れない。帯は送る形に関わらず一覧の領域の末尾にいつも 1 つで、
-    // 「送る形を決める → 帯の置き場・幅が替わる → 帯の高さが変わる → 決め直す」の道は作りの上で無い（判定に使う値が判定の結果で変わらない。#769 と #766 の合わせ方）
     const next = syncMidScroll(region, log, panel);
-    // 送る形になった時に、先頭の行まで送る
     if (next && !wasMidRef.current) revealFirstRow(region, panel);
     wasMidRef.current = next;
     setMid(next);
@@ -324,7 +313,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
       {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
       <LogHeader>
-        <LogExport rows={exportRows} takeaway={takeaway} takeawaySlot={endSlot} exportStamp={exportStamp} />
+        <LogExport rows={exportRows} exportStamp={exportStamp} />
       </LogHeader>
       <div
         ref={regionRef}
@@ -337,7 +326,6 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
           markMoreBelow(event.currentTarget);
         }}
       >
-        {/* 持ち帰りの帯（#766）の置き場は、送る形に関わらず一覧の末尾の 1 つ。置き場が送る形で替わると帯の高さ（幅の差で折り返しが変わる）が変わり、送る形の判定が行き来した。帯は一覧の行数を削らない */}
         {shown.length === 0 ? (
           <p className="dice-hint ui-note">{LOG_EMPTY}</p>
         ) : (
@@ -354,7 +342,6 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
             ))}
           </ul>
         )}
-        {takeaway && <div ref={setEndSlot} className="dice-log-takeaway" />}
       </div>
     </section>
   );

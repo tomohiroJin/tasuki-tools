@@ -10,7 +10,7 @@ import { expect } from '../fixtures/test';
 import { loadSampleAndStart, openAgendaTool } from './agenda';
 import { fillButton, fillDestinations, lineButton, openAmidaTool, resultTable, showList, startButton } from './amida';
 import { chooseMethod, handCard, openCheckinTool } from './checkin';
-import { createRoomAndOpenDice, openLog, roll } from './dice';
+import { createRoomAndOpenDice, roll } from './dice';
 import { chooseCard, createRoom as createPokerRoom } from './poker';
 import { addRouletteGuest, openRouletteTool, spinButton, spinWaitMs } from './roulette';
 import { createRoom as createTimerRoom } from './timer';
@@ -28,11 +28,6 @@ export interface PutTool {
   readonly id: string;
   /** 画面に出る手順。終わったとき、`putButton(page)` が 1 つ見えている。 */
   readonly open: (page: Page) => Promise<void>;
-  /**
-   * 幅を替えた後に、ボタンが出る画面へ戻す手順（無ければ何もしない）。ダイスのログは既定で閉じていて、幅をまたぐと閉じるため（#769）。
-   * 開いていれば何もしない。
-   */
-  readonly reveal?: (page: Page) => Promise<void>;
 }
 
 const NAME = 'e2e-put';
@@ -43,9 +38,8 @@ export const PUT_TOOLS: readonly PutTool[] = [
     open: async (page) => {
       await createRoomAndOpenDice(page, NAME);
       await roll(page, '2d6');
-      await openLog(page);
+      // ダイスの帯は脇のログの外（主の列の盤の下）にあるので、ログを開かなくても見える（#766・2026-12-14）
     },
-    reveal: openLog,
   },
   {
     id: 'poker',

@@ -9,53 +9,23 @@
  *   端末には保存しない（その場でファイルに落とすだけ）
  */
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useCopyText } from '@tasuki/invite-ui';
-import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../../copy-result';
 import { downloadTextFile } from '../../platform/download';
 import { localTzOffsetMin } from '../../platform/timezone';
 import type { ExportRow } from '../../result/export-rows';
 import { csvFileName, logCsv } from '../../result/log-csv';
-import { logMarkdown } from '../../result/log-markdown';
-
-/** 出す行の中身の識別（行が変わったら、見出しの時刻を取り直す） */
-function signatureOf(rows: readonly ExportRow[]): string {
-  return JSON.stringify(rows);
-}
-
-/** 文の見出しの時刻（出す行の識別つき）。 */
-export interface ExportStamp {
-  readonly signature: string;
-  readonly wallMs: number;
-  readonly tzOffsetMin: number;
-}
-/** 見出しの時刻の置き場（`{ current }` の入れ物）。幅が替わってログが作り直されても、同じ行なら時刻を引き継ぐために、作り直されない親が持つ。 */
-export interface ExportStampStore {
-  current: ExportStamp | null;
-}
+import { useLogMarkdown, type ExportStampStore } from './use-log-markdown';
 
 export function LogExport({
   rows,
-  takeaway,
-  takeawaySlot,
   exportStamp,
 }: {
+  rows: readonly ExportRow[];
   /** 見出しの時刻の置き場。**無ければ、このログの作り直しごとに取り直す**（作り直されない親が渡す） */
   exportStamp?: ExportStampStore | undefined;
-  rows: readonly ExportRow[];
-  takeaway?: TakeawayPort | undefined;
-  /** 持ち帰りの帯を描く置き場（一覧の領域の末尾。#766 と #769 の合わせ方）。無い間（最初の描画）は帯を描かない */
-  takeawaySlot?: HTMLElement | null | undefined;
 }) {
-  const signature = signatureOf(rows);
-  // 見出しの時刻は、出す行が変わったときだけ取り直す（描き直しでは取り直さない）。置き場は親が持つので、広い幅のタブと積む幅のシートの間で
-  // ログが作り直されても、同じ行なら同じ文になる（作り直しで時刻が替わると、入れた文と違う文になり、入れた後の一言が消える・#766）
-  const [ownStore] = useState<ExportStampStore>(() => ({ current: null }));
-  const store = exportStamp ?? ownStore;
-  if (store.current === null || store.current.signature !== signature) store.current = { signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() };
-  const stamp = store.current;
-  const markdown = logMarkdown(rows, stamp);
+  const markdown = useLogMarkdown(rows, exportStamp);
   const { copy, state } = useCopyText(markdown, { keepFailure: true });
   // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。行が変わって state が idle に戻っても開いたまま残す
   const [manualKept, setManualKept] = useState(false);
@@ -80,9 +50,6 @@ export function LogExport({
 
   return (
     <div className="dice-log-export">
-      {/* 持ち帰りに入れる（#741）。帯は破線の縁で 1 行を丸ごと取り（#766）、脇の幅（279px）で約 190px になる。見出しの行に置くと、見出しの行の 44px のボタンの約束と
-          一覧の行数（#769）が崩れるので、一覧の領域の末尾（`takeawaySlot`）へ描く。押す文字列は上のコピーと同じ `markdown`（置き場だけ別）。「CSV」の次の Tab はログの領域（既存の約束）のまま */}
-      {takeaway && takeawaySlot && createPortal(<TakeawayPutButton port={takeaway} slot="log" markdown={markdown} disabled={empty} />, takeawaySlot)}
       <button
         type="button"
         className="ui-button ui-button--secondary"
