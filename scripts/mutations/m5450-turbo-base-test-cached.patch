@@ -1,0 +1,10 @@
+--- a/turbo.json
++++ b/turbo.json
+@@ -9,7 +9,6 @@
+       "outputs": ["dist/**"]
+     },
+     "test": {
+-      "cache": false,
+       "dependsOn": ["^build"],
+       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/src/tokens/fonts.css", "$TURBO_ROOT$/packages/test-css/src/**"],
+       "outputs": []

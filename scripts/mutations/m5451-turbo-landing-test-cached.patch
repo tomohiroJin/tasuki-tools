@@ -1,0 +1,10 @@
+--- a/turbo.json
++++ b/turbo.json
+@@ -26,7 +26,6 @@
+       "outputs": ["coverage/**"]
+     },
+     "@tasuki/landing#test": {
+-      "cache": false,
+       "dependsOn": ["^build"],
+       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/src/tokens/fonts.css", "$TURBO_ROOT$/packages/test-css/src/**", "$TURBO_ROOT$/apps/*/src/**", "$TURBO_ROOT$/packages/*/src/**"],
+       "outputs": []
