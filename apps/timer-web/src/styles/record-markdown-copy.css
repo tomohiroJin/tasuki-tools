@@ -3,12 +3,6 @@
   text-align: center;
 }
 
-/* 「持ち帰りに入れる」だけを字の幅のまま左に寄せる（格子の子は既定で横いっぱいに伸びる）。どの道具でも同じ大きさで出るように（#763）。「Markdown をコピー」は main のまま全幅。
-   部品は寄せを言い切らない（横並びの行の中央揃えを上書きしないため）ので、伸びる枠の側が決める。 */
-.record-markdown-copy-status + button {
-  justify-self: start;
-}
-
 .record-markdown-copy-status {
   min-block-size: 1lh;
   margin-top: var(--space-1);

@@ -1,0 +1,11 @@
+--- a/apps/landing/src/site/site.css
++++ b/apps/landing/src/site/site.css
+@@ -259,7 +259,7 @@
+ 
+ /* 持ち上げは、動かない外側の `li` の `:hover` で決める（札そのものの `:hover` にしない・#766 の 13 回目）。札の `:hover` だと、ポインタが札の下端のすぐ内側に
+    あるとき、持ち上げた札がポインタの下から外れてホバーが外れる（下端から 1px で、手をかざしても札が持ち上がらなかった）。`li` は動かないので、手をかざす間は持ち上がったまま。 */
+-.site-zone-list > li:hover .site-tool-card {
++.site-tool-card:hover {
+   transform: translateY(-2px);
+ }
+ 

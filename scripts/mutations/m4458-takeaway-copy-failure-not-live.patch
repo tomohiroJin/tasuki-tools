@@ -1,13 +1,11 @@
-diff --git a/apps/landing/src/screens/TakeawayPanel.tsx b/apps/landing/src/screens/TakeawayPanel.tsx
-index 5ff422de..b997e8b2 100644
---- a/apps/landing/src/screens/TakeawayPanel.tsx
-+++ b/apps/landing/src/screens/TakeawayPanel.tsx
-@@ -152,7 +152,7 @@ export function TakeawayPanel({ sections, connection, onRemove }: TakeawayPanelP
-       </p>
-       {/* コピーの失敗は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
-           見える文は読み上げから隠す（二重に読まれない）。押すたびに中身を付け直す */}
--      <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
-+      <p className="ui-visually-hidden">
-         {copy.state === 'failed' ? <span key={copyPresses}>{TAKEAWAY_PANEL_TEXT.copyFailed}</span> : null}
-       </p>
-       {copy.state === 'failed' && (
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -222,7 +222,7 @@
+             </p>
+             {/* コピーの失敗は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
+                 見える文は読み上げから隠す（二重に読まれない）。押すたびに中身を付け直す */}
+-            <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
++            <p className="ui-visually-hidden">
+               {copy.state === 'failed' ? <span key={copyPresses}>{TAKEAWAY_PANEL_TEXT.copyFailed}</span> : null}
+             </p>
+             {copy.state === 'failed' && (

@@ -1,0 +1,11 @@
+--- a/apps/checkin-web/src/table.css
++++ b/apps/checkin-web/src/table.css
+@@ -247,7 +247,7 @@
+   box-shadow: var(--shadow-lift-far);
+ }
+ 
+-li:hover > .method-option {
++.method-option:hover {
+   transform: translateY(-2px);
+ }
+ 

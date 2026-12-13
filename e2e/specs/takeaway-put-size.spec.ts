@@ -33,10 +33,12 @@ async function measure(page: Page): Promise<PutMeasure> {
   return putButton(page).evaluate((button) => {
     const rect = button.getBoundingClientRect();
     const style = getComputedStyle(button);
-    // 字を重ねた箱（直下の span）の幅 ＝ 字だけで決まる幅
-    const inner = button.firstElementChild as HTMLElement;
+    // 字を重ねた箱（直下の span のうち飾りでないもの）の幅＋束の絵の箱（飾りの span・絵と字との間の余白を含む）の幅 ＝ 中身だけで決まる幅
+    const inner = button.querySelector(':scope > span:not([aria-hidden="true"])') as HTMLElement;
+    const mark = button.querySelector(':scope > span[aria-hidden="true"]') as HTMLElement;
     const naturalWidth =
       inner.getBoundingClientRect().width +
+      mark.getBoundingClientRect().width +
       parseFloat(style.paddingLeft) +
       parseFloat(style.paddingRight) +
       parseFloat(style.borderLeftWidth) +

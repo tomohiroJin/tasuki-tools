@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -104,7 +104,7 @@
+   // 左右は狭い置き場（320px の agenda・vote・amida の帯は 238px）でもボタン（217px）が縮まない幅まで詰める。広ければ var(--space-3)
+   padding: 'var(--space-3) clamp(var(--space-2), 2vw, var(--space-3))',
+   textAlign: 'start',
+-  border: '1px dashed var(--gold-deep)',
++  border: '1px dashed currentColor',
+   borderRadius: 'var(--radius-lg)',
+   // 帯の地は、卓より一段沈んだ敷き（`--felt-sink`＝半透明の黒 22%。試作と同じ）。ただし象牙の札の上（poker・topic）では添え書きの字が 3.38:1 になって AA を割るので、
+   // その置き場の CSS が `--put-band-ground: transparent` で敷かない（真鍮の膜や字の色の混ぜは、真鍮のボタンの字を 3.76:1 に落とすので使わない）

@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -633,7 +633,7 @@
+    この規則は `.hub-prop`（上）より後ろに置く（同じ詳細度なので、前に置くと 2.5rem に負ける・#766 の 1 回目のレビュー） */
+ @media (width < 40rem) {
+   .hub-prop {
+-    --chip-size: 1.75rem;
++    --chip-size: 2.5rem;
+     padding-inline-end: calc(var(--chip-size) + var(--space-2));
+   }
+ }

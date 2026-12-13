@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -587,7 +587,7 @@
+    24rem は、URL の枠（等幅・35 字ほど）が切れずに読める最小の列。100% の 1024px（列が 28rem）では 2 列のまま */
+ @media (width >= 64rem) {
+   .hub-room {
+-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
++    grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
+ }
+ 

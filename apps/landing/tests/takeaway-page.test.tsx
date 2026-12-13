@@ -1,5 +1,5 @@
 /**
- * 玄関の区画「持ち帰り」（#741・TK-19〜TK-25）。同期フックを通さず、画面が受け取った値をどう映し・何を呼ぶかを見る。
+ * 持ち帰りのページ（#741・TK-19〜TK-25。#766 で玄関の区画から別のページになった）。同期フックを通さず、画面が受け取った値をどう映し・何を呼ぶかを見る。
  * 同期フックとの配線は `tests/hub/hub-takeaway.test.tsx` が受け持つ。
  *
  * ダウンロードは偽物に差し替える（端末 I/O）。クリップボードはブラウザの口を差し替える。
@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { TakeawayPanel, type TakeawayPanelProps } from '../src/screens/TakeawayPanel.js';
+import { TakeawayPage, type TakeawayPageProps } from '../src/screens/TakeawayPage.js';
 import { downloadTextFile } from '../src/platform/download.js';
 
 vi.mock('../src/platform/download.js', () => ({ downloadTextFile: vi.fn() }));
@@ -39,26 +39,94 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show(overrides: Partial<TakeawayPanelProps> = {}) {
+function show(overrides: Partial<TakeawayPageProps> = {}) {
   const onRemove = vi.fn<(tool: string, slot: string) => boolean>(() => true);
-  const view = render(<TakeawayPanel sections={SECTIONS} connection="online" onRemove={onRemove} {...overrides} />);
+  const view = render(<TakeawayPage code="ab12" sections={SECTIONS} connection="online" onRemove={onRemove} {...overrides} />);
   return { onRemove, ...view };
 }
 
 const FULL = '# 2026-12-07 会のまとめ（Tasuki）\n\n## 見積もりの記録\n- A: 3\n\n## TDD Mob Pro Timer\n\nセッションまとめ\n- 5 分\n';
 /** 「まだ持ち帰っていないもの」の件数の知らせ。役割 `status` ではなく `aria-live` で引く（玄関の画面の `status` を増やさない） */
-const pendingNote = (): HTMLElement => document.querySelector<HTMLElement>('.hub-takeaway [aria-live="polite"]')!;
+const pendingNote = (): HTMLElement => document.querySelector<HTMLElement>('.tk-page [aria-live="polite"]')!;
 const COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください';
 /** コピーの失敗の読み上げの領域（常に在る。1 つ目は件数の知らせ、2 つ目がこれ）。 */
-const failedLive = (): HTMLElement => document.querySelectorAll<HTMLElement>('.hub-takeaway [aria-live="polite"]')[1]!;
-const area = () => screen.getByLabelText('持ち帰る Markdown') as HTMLTextAreaElement;
+const failedLive = (): HTMLElement => document.querySelectorAll<HTMLElement>('.tk-page [aria-live="polite"]')[1]!;
+const area = () => document.querySelector('textarea') as HTMLTextAreaElement;
 const copyButton = () => screen.getByRole('button', { name: 'まとめてコピー' }) as HTMLButtonElement;
 const saveButton = () => screen.getByRole('button', { name: /^\.md で保存/ }) as HTMLButtonElement;
 
-describe('区画「持ち帰り」', () => {
-  it('Given 箱を受け取っていない（null） / When 描く / Then 区画を描かない（TK-19）', () => {
-    const { container } = show({ sections: null });
-    expect(container).toBeEmptyDOMElement();
+describe('持ち帰りのページ', () => {
+  it('Given 箱を受け取っていない（null） / When 描く / Then 一覧・欄・ボタンを描かず、読み込み中の知らせだけを出す（TK-19）', () => {
+    show({ sections: null });
+    expect(screen.getByRole('heading', { level: 1, name: '持ち帰り' })).toBeInTheDocument();
+    expect(screen.getByText('読み込んでいます…')).toBeInTheDocument();
+    // 読み込み中も、読み上げへ流れる（役割 status）
+    expect(screen.getByRole('status')).toHaveTextContent('読み込んでいます…');
+    expect(screen.queryByRole('button', { name: 'まとめてコピー' })).toBeNull();
+    expect(document.querySelector('textarea')).toBeNull();
+  });
+
+  it('Given ページ / When 描く / Then 見出し（h1）・ルームのコード・共有と消えることを言い切る添え書き・選択画面へ戻るリンクがある（#766）', () => {
+    show();
+    expect(screen.getByRole('heading', { level: 1, name: '持ち帰り' })).toBeInTheDocument();
+    expect(screen.getByText('ab12')).toBeInTheDocument();
+    expect(document.querySelector('.tk-lead')!.textContent).toBe(
+      'このルームの結果をまとめてコピー・保存します。道具の画面で「持ち帰りに入れる」を押した結果が、入れた順に並びます。ルームのみんなで共有しています。このルームが消えると、持ち帰りも消えます。',
+    );
+    const back = screen.getByRole('link', { name: '選択画面へ戻る' });
+    expect(back.getAttribute('href')).toBe('/?room=ab12');
+  });
+
+  it('Given 戻るリンク / When ふつうに押す・修飾キーつきで押す / Then 前者は画面を替える口を呼びリンクの移動を止め、後者はブラウザに任せる（新しいタブ）', () => {
+    const onBack = vi.fn();
+    show({ onBack });
+    const back = screen.getByRole('link', { name: '選択画面へ戻る' });
+    const plain = fireEvent.click(back);
+    expect(plain).toBe(false);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    const modified = fireEvent.click(back, { ctrlKey: true });
+    expect(modified).toBe(true);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given 入った直後 / When 描く / Then 見出しにフォーカスがある（画面を替えたときの起点）', () => {
+    show();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  });
+
+  it('Given 2 節 / When 見出しを見る / Then 入っているものの件数と、各節に入れた時刻の言い方がある', () => {
+    show();
+    expect(screen.getByRole('heading', { level: 2, name: /入っているもの\s*2 件/ })).toBeInTheDocument();
+    expect(screen.getByText('10:02').closest('span')!.textContent).toBe('10:02 に入れた');
+  });
+
+  it('Given 印を親が持つ（taken・onTake） / When まとめてコピーを押す / Then 持ち帰った節の印を親へ渡す（玄関との行き来で数えが消えない）', async () => {
+    const onTake = vi.fn();
+    show({ taken: new Set(), onTake });
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(onTake).toHaveBeenCalled());
+    expect([...onTake.mock.calls[0]![0]]).toHaveLength(2);
+  });
+
+  it('Given 題を親が持つ（title・onTitleChange） / When 入力する・親の値で描き直す / Then 親へ渡し、親の値が欄と全文に出る（選択画面へ戻っても消えない・#766 の 12 回目）', () => {
+    const onTitleChange = vi.fn();
+    show({ title: '朝会', onTitleChange });
+    expect((screen.getByLabelText('題（なくてもよい）') as HTMLInputElement).value).toBe('朝会');
+    expect(area().value.split('\n')[0]).toContain('朝会');
+    fireEvent.change(screen.getByLabelText('題（なくてもよい）'), { target: { value: '夕会' } });
+    expect(onTitleChange).toHaveBeenCalledWith('夕会');
+  });
+
+  it('Given 親が持つ印が全部 / When 描く / Then まだ持ち帰っていないものは 0 件', () => {
+    const marks = new Set(SECTIONS.map((x) => `${x.tool}/${x.slot}@${x.putAt}`));
+    show({ taken: marks });
+    expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件');
+  });
+
+  it('Given 2 節 / When ボタンを見る / Then 「まとめてコピー」は主のボタン（金・この画面でいちばん押してほしい）、保存は副（#766 の 1 回目のレビュー）', () => {
+    show();
+    expect(copyButton().className).toBe('ui-button');
+    expect(saveButton().className).toBe('ui-button ui-button--secondary');
   });
 
   it('Given 空の箱 / When 描く / Then 空の文を出し、コピーと保存を押せない（TK-20）', () => {
@@ -91,7 +159,7 @@ describe('区画「持ち帰り」', () => {
     const evil = { tool: 'poker', slot: 'x', markdown: '## <img src=x onerror=alert(1)>\n<script>1</script> [a](javascript:1)', putAt: AT };
     const { container } = show({ sections: [evil] });
 
-    expect(container.querySelector('img, script, a')).toBeNull();
+    expect(container.querySelector('img, script, .tk-slips a, textarea a')).toBeNull();
     expect(area().value).toContain('<img src=x onerror=alert(1)>');
     // 一覧の見出しも文字（React の文字）
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument();
@@ -179,7 +247,7 @@ describe('区画「持ち帰り」', () => {
     fireEvent.click(copyButton());
     await waitFor(() => expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
 
-    rerender(<TakeawayPanel sections={[SECTIONS[0]!, { ...SECTIONS[1]!, putAt: AT + 120_000 }]} connection="online" onRemove={onRemove} />);
+    rerender(<TakeawayPage code="ab12" sections={[SECTIONS[0]!, { ...SECTIONS[1]!, putAt: AT + 120_000 }]} connection="online" onRemove={onRemove} />);
 
     expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 1 件');
   });
@@ -227,40 +295,42 @@ describe('区画「持ち帰り」', () => {
   });
 });
 
-describe('区画「持ち帰り」の一覧の CSS（U4）', () => {
+describe('持ち帰りのページの一覧の CSS（U4）', () => {
   const css = readFileSync(path.resolve(import.meta.dirname, '../src/takeaway.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (selector: string): string => {
-    const escaped = selector.replace(/[.+>*]/g, '\\$&');
+    const escaped = selector.replace(/[.+>*:]/g, '\\$&');
     const m = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm').exec(css);
     expect(m, `${selector} の規則がある`).not.toBeNull();
     return m![1]!;
   };
 
-  it('Given 項目の規則 / When 読む / Then 格子で、見出しの列は縮めてよく、「外す」の列は右端に固定する', () => {
-    const item = rule('.hub-takeaway-item');
-    expect(item).toMatch(/display:\s*grid/);
-    expect(item).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
-    expect(item).toMatch(/'tool remove'[\s\S]*'label remove'[\s\S]*'time remove'/);
-    expect(item).not.toMatch(/flex-wrap/);
-    expect(rule('.hub-takeaway-item > .ui-button')).toMatch(/grid-area:\s*remove/);
+  it('Given 伝票の規則 / When 読む / Then 格子で、字の列は縮めてよく、「外す」の列は右端に固定する', () => {
+    const slip = rule('.tk-slip');
+    expect(slip).toMatch(/display:\s*grid/);
+    expect(slip).toMatch(/grid-template-columns:\s*2\.25rem\s+minmax\(0,\s*1fr\)\s+auto/);
+    expect(slip).not.toMatch(/flex-wrap/);
   });
 
-  it('Given CSS 全体 / When 読む / Then 区画の中の列を画面の幅のメディアクエリで変えない（区画の幅は段組みで決まり、4 列にすると見出しの列が潰れる・#741 の 4 回目）', () => {
-    expect(css).not.toMatch(/@media/);
+  it('Given CSS 全体 / When 読む / Then 伝票を 4 列にしない（見出しの列が潰れる・#741 の 4 回目）。狭い幅では絵の列を省いて字の列に幅を渡す', () => {
     expect(css).not.toMatch(/'tool label time remove'/);
-    // 見出しの列は 0 まで縮められるが、「外す」の列だけが固定の幅（auto）
-    expect(rule('.hub-takeaway-item')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
+    expect(css).not.toMatch(/grid-template-columns:[^;]*auto\s+auto\s+auto\s+auto/);
+    expect(css).toMatch(/@media \(width < 40rem\)\s*\{\s*\.tk-slip\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
   });
 
-  it('Given 項目どうし / When 読む / Then 区切りの線で分ける（間の差だけにしない）', () => {
-    expect(rule('.hub-takeaway-item + .hub-takeaway-item')).toMatch(/border-top:\s*1px solid var\(--line\)/);
+  it('Given 伝票どうし / When 読む / Then 間を空けて並べる（影のある別々の紙片）', () => {
+    expect(rule('.tk-slips')).toMatch(/gap:\s*var\(--space-2\)/);
+  });
+
+  it('Given 64rem 以上 / When 読む / Then 2 列（一覧・全文）で、全文は画面に留まる', () => {
+    expect(css).toMatch(/@media \(width >= 64rem\)\s*\{\s*\.tk-grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    expect(css).toMatch(/\.tk-preview\s*\{\s*position:\s*sticky/);
   });
 });
 
-describe('区画「持ち帰り」の CSS', () => {
+describe('持ち帰りのページの CSS', () => {
   it('Given 全文の欄の規則 / When 読む / Then 字の大きさを書かない（部品 .ui-input の 16px の下限を割らない・iOS の拡大）', () => {
     const css = readFileSync(path.resolve(import.meta.dirname, '../src/takeaway.css'), 'utf8');
-    const rule = /\.hub-takeaway-area\s*\{([^}]*)\}/.exec(css);
+    const rule = /\.tk-area\s*\{([^}]*)\}/.exec(css);
     expect(rule, '全文の欄の規則がある').not.toBeNull();
     expect(rule![1]!.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/font-size/);
   });

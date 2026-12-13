@@ -5,6 +5,7 @@
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
 import {
+  RESERVED_5050_5149,
   RESERVED_900_909,
   RESERVED_3400_3499,
   RESERVED_2000_2049,
@@ -241,5 +242,29 @@ export const PKG_MUTATIONS = [
     pkg: "apps/topic-web",
     tests: ["tests/topic-markdown.test.ts"],
     note: RESERVED_4230_4319 + " " + "#741。題の「**」「[」「#」が貼った先で強調・リンク・見出しに読まれる（予備の帯の ID。topic のレビュー前の自己点検で足した）。",
+  },
+  {
+    id: 5065,
+    label: "象牙の札のタブの行の帯の添え書きを、暗い地用の象牙の字にする",
+    patch: "m5065-topic-band-note-light-on-card.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 1 回目のレビュー。象牙の札の上で 1.1:1 になり読めない。",
+  },
+  {
+    id: 5093,
+    label: "狭い幅用の、札の下の持ち帰りの帯を描かない（札の中の帯だけにする）",
+    patch: "m5093-topic-band-always-inside-card.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 6 回目。約 160px の帯が 390px の札を 522px にし、中身の高さで収まる約束（400px 未満）を破る。",
+  },
+  {
+    id: 5094,
+    label: "札の下の持ち帰りの帯だけ、入れ先の枠を別の綴りにする",
+    patch: "m5094-topic-below-band-wrong-slot.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5050_5149 + " " + "#766 の 7 回目。狭い幅で見える下の帯の入れ先を誰も見ておらず、別の枠へ入れても緑だった。",
   },
 ];

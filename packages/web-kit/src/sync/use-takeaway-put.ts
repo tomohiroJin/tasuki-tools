@@ -26,6 +26,8 @@ export interface TakeawayPutOptions {
   readonly encode: (slot: string, markdown: string) => Record<string, unknown> | null;
   /** 返事を待つ時間（ms）。省略時は {@link TAKEAWAY_RECEIPT_TIMEOUT_MS}。試験では短くするか、偽の時計（`vi.useFakeTimers`）で進める。 */
   readonly receiptTimeoutMs?: number;
+  /** このルームのコード。口に載せて、入れた後の「持ち帰りを開く」のリンクに使う（#766）。 */
+  readonly roomCode?: string;
 }
 
 /** サーバーの受け取りのうち、この部品が読む項目。 */
@@ -62,7 +64,9 @@ type Statuses = Readonly<Record<string, TakeawayPutStatus>>;
 
 export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
   const [statuses, setStatuses] = useState<Statuses>({});
-  const { sendIfOpen, encode, receiptTimeoutMs = TAKEAWAY_RECEIPT_TIMEOUT_MS } = options;
+  /** 枠ごとに最後に入れた（入れようとした）中身。部品が「入れた中身と今の中身」を比べる（#766 の 4 回目）。 */
+  const [contents, setContents] = useState<Readonly<Record<string, string>>>({});
+  const { sendIfOpen, encode, receiptTimeoutMs = TAKEAWAY_RECEIPT_TIMEOUT_MS, roomCode } = options;
   /** 枠ごとの「返事を待つ時間切れ」の予約。入れ直し・返事・閉じるで外す。 */
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -84,6 +88,7 @@ export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
   const put = useCallback(
     (slot: string, markdown: string): void => {
       cancelTimer(slot);
+      setContents((c) => (c[slot] === markdown ? c : { ...c, [slot]: markdown }));
       const command = encode(slot, markdown);
       if (command === null) {
         setStatuses((s) => ({ ...s, [slot]: 'too-large' }));
@@ -130,8 +135,13 @@ export function useTakeawayPut(options: TakeawayPutOptions): TakeawayPut {
   }, [cancelTimer]);
 
   const port = useMemo<TakeawayPort>(
-    () => ({ put, statusOf: (slot) => statuses[slot] ?? 'idle' }),
-    [put, statuses],
+    () => ({
+      ...(roomCode === undefined ? {} : { roomCode }),
+      put,
+      statusOf: (slot) => statuses[slot] ?? 'idle',
+      putContentOf: (slot) => contents[slot],
+    }),
+    [put, statuses, contents, roomCode],
   );
   return { port, onReceipt, onClosed };
 }

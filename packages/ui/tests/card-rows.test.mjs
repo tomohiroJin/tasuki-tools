@@ -123,7 +123,12 @@ test('Given landing の道具の札 / When 40rem 以上の幅の段で札の幅�
 test('Given landing の道具の札の並び / When 札の列の規則を読む / Then 区画の中の札は 1 列で、札の列を増やす規則（@container table-zone の 2 列・3 列）は置かない（#684・#739）', () => {
   // 区画は 40rem 以上で 2 つの段に流れる（table.css）ので、区画の中身が 2 列の最小（18.5rem × 2 + 間 = 37.75rem）に届く幅が無い。使われない規則は残さない
   assert.equal(ruleDecls(rules(outsideMedia(LANDING)), '.hand').get('grid-template-columns'), 'minmax(0, 1fr)');
-  assert.doesNotMatch(LANDING, /@container table-zone/);
+  // 区画の幅で決める規則（`@container table-zone (width < 15rem)`）は、細い区画で小道具（`.hub-prop`）を積むための 1 つが #766 で入った。札の列は決めない:
+  // その中に `.hand`・`.tool-card` の規則は置かない（かつては `@container table-zone` そのものを禁じていた。禁じる対象を、札の列を増やす規則に絞った）
+  for (const [head] of LANDING.matchAll(/@container table-zone \([^)]*\)/g)) {
+    assert.doesNotMatch(mediaBlocks(LANDING, head), /\.hand\b|\.tool-card\b|grid-template-columns:\s*repeat/, `${head} は札の列を決めない`);
+  }
+  assert.doesNotMatch(LANDING, /@container table-zone[^{]*\{[^}]*\.hand\b/);
   assert.doesNotMatch(LANDING, /--hand-start/);
   // 札の列の数は幅の段（@media）でも決めない
   for (const head of ['@media (width >= 40rem)']) {
@@ -147,13 +152,16 @@ test('Given landing の区画 / When 規則を読む / Then .table-zone は cont
   assert.equal(ruleDecls(mid, '.table-zones').get('columns'), '2 15rem');
   assert.equal(ruleDecls(mid, '.table-zones').get('column-gap'), 'var(--space-5)');
   assert.equal(ruleDecls(mid, '.table-zone').get('break-inside'), 'avoid');
-  // 64rem 以上: 2 × 2 の格子（段の指定は外す）
+  // 64rem 以上も 2 つの段のまま（#766。かつての 2 × 2 の格子は、札の少ない区画の下に約 170px の空きができたのでやめた）。
+  // 格子（display: grid・grid-template-columns）には戻さない。段の最小の幅だけを rem で広げ（`2 24rem`。足りなければ自動で 1 つの段）、区画を細い線と内側の破線の縫い目で囲む
   const wide = rules(mediaBlocks(TABLE, '@media (width >= 64rem)'));
-  assert.equal(ruleDecls(wide, '.table-zones').get('display'), 'grid');
-  assert.equal(ruleDecls(wide, '.table-zones').get('columns'), 'auto');
-  // 1 列の幅は 24rem 以上（足りなければ 1 列）・半分を下限に含めるので 3 列にならない
-  assert.equal(ruleDecls(wide, '.table-zones').get('grid-template-columns'), 'repeat(auto-fit, minmax(max(24rem, calc((100% - var(--space-5)) / 2)), 1fr))');
-  assert.equal(ruleDecls(wide, '.table-zone').get('margin-block-end'), '0');
+  assert.equal(ruleDecls(wide, '.table-zones').get('columns'), '2 24rem');
+  assert.equal(ruleDecls(wide, '.table-zones').has('display'), false, '64rem 以上でも段（display: block）のまま');
+  assert.equal(ruleDecls(wide, '.table-zones').has('grid-template-columns'), false, '2 × 2 の格子に戻さない');
+  assert.equal(ruleDecls(wide, '.table-zone').has('margin-block-end'), false, '区画の下の間は 40rem 以上の規則のまま（2 × 2 の 0 に戻さない）');
+  assert.equal(ruleDecls(wide, '.table-zone').get('border'), '1px solid var(--line)');
+  assert.equal(ruleDecls(wide, '.table-zone').get('outline'), '1px dashed var(--gold-veil)');
+  assert.equal(ruleDecls(mid, '.table-zone').get('margin-block-end'), 'var(--space-5)');
 });
 
 test('Given landing の CSS / When 扇の規則を探す / Then 扇の箱・段の端の印・実物大の札の傾きは無い（区画に分けたのでやめた・#739）', () => {
@@ -166,14 +174,22 @@ test('Given landing の CSS / When 扇の規則を探す / Then 扇の箱・段�
   assert.doesNotMatch(LANDING, /\.hand li:(first|last|nth)-child/);
 });
 
-test('Given landing の札の下 / When 規則を読む / Then 参加者と招待は 40rem 以上で 2 列に並んで高さが揃い、合言葉はその下の全幅に置く（#673）', () => {
+test('Given landing の札の下 / When 規則を読む / Then 参加者（左）と、招待の下に合言葉を積んだ側の列（右）の 2 列で、40rem 以上は 2 列・64rem 以上は列の最小の幅を rem で持つ。高さは中身なり（#766。かつては合言葉が全幅の行・#673）', () => {
   const base = ruleDecls(rules(outsideMedia(LANDING)), '.hub-room');
   assert.equal(base.get('grid-template-columns'), 'minmax(0, 1fr)');
-  // 高さを揃える（既定の stretch）。`align-items: start` を戻すと、下に続く全幅の行の上で 2 枚の下端がずれる
-  assert.equal(base.has('align-items'), false);
+  // 高さは中身なり（面を引き伸ばして中を空けない）。かつては既定の stretch で 2 枚の下端を揃えていたが、合言葉が招待の下に積まれて、右の列のほうが高くなる
+  assert.equal(base.get('align-items'), 'start');
+  const side = ruleDecls(rules(outsideMedia(LANDING)), '.hub-room-side');
+  assert.equal(side.get('display'), 'grid');
+  assert.equal(side.get('gap'), 'var(--space-4)');
   const wide = rules(mediaBlocks(LANDING, '@media (width >= 40rem)'));
   assert.equal(ruleDecls(wide, '.hub-room').get('grid-template-columns'), 'repeat(2, minmax(0, 1fr))');
-  assert.equal(ruleDecls(wide, '.hub-passphrase').get('grid-column'), '1 / -1');
+  // 合言葉は全幅の行に置かない（招待の下の側の列に積む）
+  assert.equal(wide.some((r) => /\.hub-passphrase\b/.test(r.selector ?? '')), false);
+  assert.doesNotMatch(LANDING, /\.hub-passphrase\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+  // 64rem 以上は、列の最小の幅を rem で持つ（文字を大きくして足りなければ自動で 1 列。2 列のままだと招待の URL が切れる）
+  const wider = rules(mediaBlocks(LANDING, '@media (width >= 64rem)'));
+  assert.equal(ruleDecls(wider, '.hub-room').get('grid-template-columns'), 'repeat(auto-fit, minmax(min(100%, 24rem), 1fr))');
 });
 
 test('Given checkin の席の並び / When 規則を読む / Then poker と同じ列（6.5rem の下限で数える）を、人数までに絞った幅で中央に置く（#9・#28）', () => {
@@ -221,4 +237,17 @@ test('Given checkin の席の名前 / When 規則を読む / Then 2 行で省略
   const tsx = read('apps/checkin-web/src/components/SeatRow.tsx');
   assert.match(tsx, /<ClampedName className="seat-name" label=\{seat\.name\} \/>/);
   assert.doesNotMatch(tsx, /title=/);
+});
+
+test('Given 要素層の札（.card） / When 手をかざす規則を読む / Then 持ち上げは札を包む動かない外箱（.card-slot）の :hover で決め、札そのものの :hover に transform を置かない（下端のすぐ内側で揺れ続けない・#766 の 13 回目）', () => {
+  const card = read('packages/ui/src/elements/card.css');
+  // 札そのものの `:hover` に持ち上げを置かない（持ち上げた札がポインタの下から外れて戻り、また乗って持ち上がる、を繰り返す）
+  assert.doesNotMatch(card, /\.card:hover/);
+  const slot = ruleDecls(rules(outsideMedia(card)), '.card-slot');
+  assert.equal(slot.get('display'), 'grid', '外箱は札と同じ大きさ（行の余白を足さない）');
+  const lift = ruleDecls(rules(outsideMedia(card)), '.card-slot:hover > .card:not(:disabled)');
+  assert.equal(lift.get('transform'), 'translateY(-8px) rotate(-1.5deg)');
+  assert.equal(lift.get('box-shadow'), 'var(--shadow-lift-near), var(--shadow-lift-far)');
+  // 押せない札（:disabled）は持ち上げない（かつての `:hover:not(:disabled)` と同じ）
+  assert.match(card, /\.card-slot:hover > \.card:not\(:disabled\)/);
 });

@@ -17,6 +17,27 @@ function setup(open = true) {
 }
 
 describe('useTakeawayPut', () => {
+  it('Given roomCode を渡す / When 口を引く / Then 口がルームのコードを持つ（持ち帰りへのリンク用・#766）。渡さなければ持たない', () => {
+    const sendIfOpen = vi.fn(() => true);
+    const withCode = renderHook(() => useTakeawayPut({ sendIfOpen, encode, roomCode: 'room-1' }));
+    expect(withCode.result.current.port.roomCode).toBe('room-1');
+    const without = renderHook(() => useTakeawayPut({ sendIfOpen, encode }));
+    expect('roomCode' in without.result.current.port).toBe(false);
+  });
+
+  it('Given put した枠 / When 入れた中身を引く / Then 枠ごとに最後に入れた中身を返す。入れていない枠は undefined（#766 の 4 回目）', () => {
+    const { hook } = setup(true);
+    expect(hook.result.current.port.putContentOf?.('log')).toBeUndefined();
+    act(() => hook.result.current.port.put('log', 'abc'));
+    act(() => hook.result.current.port.put('other', 'xyz'));
+    act(() => hook.result.current.port.put('log', 'def'));
+    expect(hook.result.current.port.putContentOf?.('log')).toBe('def');
+    expect(hook.result.current.port.putContentOf?.('other')).toBe('xyz');
+    // 上限の外で入らなかった中身も「入れようとした中身」として持つ（失敗の字も一言と同じく、口が持つこの中身と今の中身を比べ、変わったら戻すため。部品ごとの押した中身では比べない・#766 の 5 回目）
+    act(() => hook.result.current.port.put('big', 'x'.repeat(11)));
+    expect(hook.result.current.port.putContentOf?.('big')).toBe('x'.repeat(11));
+  });
+
   it('Given 開いた接続 / When put する / Then encode の命令を sendIfOpen で送り sending になる', () => {
     const { hook, sendIfOpen } = setup(true);
 

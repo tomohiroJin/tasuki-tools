@@ -1,0 +1,11 @@
+--- a/packages/ui/src/elements/card.css
++++ b/packages/ui/src/elements/card.css
+@@ -60,7 +60,7 @@
+   display: grid;
+ }
+ 
+-.card-slot:hover > .card:not(:disabled) {
++.card:hover:not(:disabled) {
+   transform: translateY(-8px) rotate(-1.5deg);
+   box-shadow: var(--shadow-lift-near), var(--shadow-lift-far);
+ }

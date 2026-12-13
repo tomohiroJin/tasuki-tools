@@ -65,7 +65,9 @@ describe('玄関の小道具', () => {
     for (const hand of hands) expect(hand).not.toContainElement(prop);
     // 小道具は「決める」の札の一覧の直後（同じ区画の中）にある
     const decide = screen.getByRole('list', { name: '決める' });
-    expect(decide.nextElementSibling).toBe(prop);
+    // 小道具は動かない包み（`.hub-prop-slot`・#766 の 13 回目）の中。包みが札の一覧の直後にある
+    expect(decide.nextElementSibling).toBe(prop.parentElement);
+    expect(prop.parentElement).toHaveClass('hub-prop-slot');
     expect(decide.closest('section')).toContainElement(prop);
   });
 

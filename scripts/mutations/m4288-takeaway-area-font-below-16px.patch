@@ -1,11 +1,10 @@
-diff --git a/apps/landing/src/takeaway.css b/apps/landing/src/takeaway.css
-index 9f656c00..5a1d2bdc 100644
 --- a/apps/landing/src/takeaway.css
 +++ b/apps/landing/src/takeaway.css
-@@ -35,5 +35,6 @@
- .hub-takeaway-area {
-   min-height: 12rem;
+@@ -139,6 +139,7 @@
+   inline-size: 100%;
+   min-block-size: 24rem;
    font-family: var(--font-mono, monospace);
 +  font-size: var(--font-size-sm);
    /* 字の大きさは書かない（部品 `.ui-input` が 16px の下限を持つ。iOS の拡大を避ける） */
  }
+ @media (width >= 64rem) {

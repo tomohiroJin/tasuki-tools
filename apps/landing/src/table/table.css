@@ -133,35 +133,59 @@ body::before {
 }
 
 /*
-  在席の人数（札の中の 1 行・「N 人がいます」）。字の色は面に合わせる: 札の中は象牙の札の上なので --coal-soft、
-  小道具の中は卓の上の暗い面なので --ivory-dim（逆にするとコントラストが足りない）。
-  札の絵を上に回す幅（札の幅が 18rem 未満（40rem 以上の幅の段では 18.5rem 未満））では、名前・説明と同じく全幅を使う。容器は index.css の `.hand li`。
+  在席のチップ（#766・案 A）。札と小道具の右に座る真鍮の丸で、数と「人」を持つ。**場所はいつも空けておく**（札の右の余白が `--chip-size` 分の幅を持つ。
+  0 人でもチップが居ない場所を空けるので、在席の有無で札の高さも字の折り返しも変わらない）。読み上げは隠した文「N 人がいます」が受け持つ（札のリンクの名前に含まれる）。
+  平たい真鍮（`--gold`）＋炭の細い輪郭＋内側の破線の刻み。字は炭。強制カラーでは地・字・輪郭がシステムの色に替わるが、輪郭（実線の枠と破線の刻み）は線として残る（色だけに頼らない）。動かない（動きを減らす設定の対象が無い）。
 */
-.tool-presence {
-  grid-column: 2;
-  font-size: var(--font-size-xs);
-  line-height: var(--line-normal);
-  color: var(--coal-soft);
+.presence-chip {
+  /* 大きさ（--chip-size）は持ち主（札・小道具）が決める。札の右の空けと同じ値を読む */
+  position: absolute;
+  /* 縦の中央は、上下を 0 にして余白を auto にする（`top: 50%` ＋ `translate` にしない）。後者は、translate を掛ける前の箱が親の下へ 20px はみ出す。
+     親が区画の段（`columns`）の最後の項目だと、そのはみ出しが段の境目をまたぎ、チップが 2 つに切れた（720px の 3 人・#766 の 4 回目のレビュー） */
+  inset-block: 0;
+  margin-block: auto;
+  inset-inline-end: var(--space-2);
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: baseline;
+  inline-size: var(--chip-size);
+  block-size: var(--chip-size);
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  background: var(--gold);
+  border: 1px solid var(--coal);
+  outline: 1px dashed var(--gold-deep);
+  outline-offset: -4px;
+  color: var(--coal);
+  line-height: 1;
 }
 
-.hub-prop-presence {
-  font-size: var(--font-size-xs);
-  line-height: var(--line-normal);
-  color: var(--ivory-dim);
+.presence-chip b {
+  font-size: var(--font-size-base);
+  font-weight: 700;
 }
 
-@container (width < 18rem) {
-  .tool-presence {
-    grid-column: 1;
+.presence-chip small {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+/* 40rem 未満（札が 1 列で幅が狭い）は、チップを小さくして札の右上の角へ寄せる。数だけだと何の数か読めないので、「3 人」と読める丸い札（高さは 1.75rem のまま・幅は中身に合わせる）にする。
+   札の右に空けておく幅は `--chip-size`（1.75rem）＋余白のまま。2 桁のときは、空けた余白（`--space-2`）の中へ少し張り出す */
+@media (width < 40rem) {
+  .presence-chip {
+    inset-block-start: var(--space-2);
+    inset-block-end: auto;
+    margin-block: 0;
+    inset-inline-end: var(--space-1);
+    inline-size: auto;
+    min-inline-size: var(--chip-size);
+    padding-inline: var(--space-1);
+    outline-offset: -3px;
   }
-}
-
-/* 40rem 以上の幅の段では 18.5rem（`index.css` の絵を上に回す境目と同じ） */
-@media (width >= 40rem) {
-  @container (width < 18.5rem) {
-    .tool-presence {
-      grid-column: 1;
-    }
+  .presence-chip b {
+    font-size: var(--font-size-sm);
   }
 }
 
@@ -183,20 +207,141 @@ body::before {
   }
 }
 
-/* 64rem 以上は 2 × 2 の格子にして、区画を細い線と内側の破線の縫い目で囲む */
+/*
+  64rem 以上は 2 つの段のまま（`columns`・上の 40rem 以上の規則）、区画を細い線と内側の破線の縫い目で囲む（#766）。
+  かつては 2 × 2 の格子で行の高さを揃えていたが、札の少ない区画の下に大きな空きができた（始める の下に約 170px）。
+  段の高さは中身で釣り合い、段の最小の幅は rem（`columns: 2 24rem`。文字を大きくして足りなければ自動で 1 つの段）。
+  段の中は上から 始める・決める ／ 進める・記録する（読む順は区画の順のまま）。
+*/
 @media (width >= 64rem) {
   .table-zones {
-    display: grid;
-    columns: auto;
-    /* 2 列。1 列の幅は 24rem 以上（足りなければ 1 列。文字を大きくした幅の保険）。半分を下限に含めるので 3 列にはならない */
-    grid-template-columns: repeat(auto-fit, minmax(max(24rem, calc((100% - var(--space-5)) / 2)), 1fr));
+    columns: 2 24rem;
   }
   .table-zone {
-    margin-block-end: 0;
     padding: var(--space-3);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     outline: 1px dashed var(--gold-veil);
     outline-offset: calc(var(--space-1) * -1);
+  }
+}
+
+/* ---------- 4. 持ち帰りの入口（受け皿） ---------- */
+
+/*
+  「記録する」の区画の末尾に置く入口（`screens/TakeawayTray.tsx`・#766）。札ではない: 卓に彫った浅い皿（沈んだ地・破線の真鍮の縁・件数の真鍮の札）。
+  札の一覧の外に置くので、道具とは別のものに見える。押せる大きさは 44px 以上。
+*/
+.tray {
+  /* 区画の段（`columns`）の境目で 2 つに切れない（札・小道具と同じ・#766 の 8 回目） */
+  break-inside: avoid;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--tap-target);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--gold-deep);
+  background: var(--felt-sink);
+  color: var(--ivory);
+  text-decoration: none;
+}
+
+.tray:hover {
+  border-style: solid;
+  border-color: var(--gold);
+}
+
+.tray:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--gold),
+    var(--shadow-popover);
+}
+
+.tray-mark {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  stroke: var(--gold);
+  fill: none;
+}
+
+.tray-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tray-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  line-height: var(--line-tight);
+}
+
+.tray-summary {
+  font-size: var(--font-size-xs);
+  color: var(--ivory-dim);
+  line-height: var(--line-normal);
+}
+
+/* 件数の札。数と「件」は 1 行に並べ（基線をそろえる）、札は中身の高さにして受け皿の中で上下中央に座る（縦に伸びて数と「件」が離れない・#766 の 2 回目のレビュー）。
+   2 桁でも同じ形（幅だけが中身に合わせて伸びる） */
+.tray-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  align-self: center;
+  column-gap: var(--space-1);
+  min-inline-size: 2.5rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--gold);
+  color: var(--on-gold);
+  line-height: var(--line-normal);
+}
+
+.tray-count b {
+  font-size: var(--font-size-lg);
+}
+
+.tray-count small {
+  font-size: var(--font-size-xs);
+}
+
+.tray-open {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.tray-open::after {
+  content: " →";
+}
+
+/* 開くの字を件数の脇でなく下の行へ回すのは、受け皿が細いとき。受け皿の幅は区画の幅で決まり、区画は 40rem 以上でも 64rem 未満の間は
+   2 つの段の細い帯（640 で 254px）になる。4 列のままだと字の列が 58px まで潰れ、「持ち帰り」が「持ち帰 / り」に折れて説明が 5 行になる（段の境目で高さが 45px 跳ねた・#766 の 1 回目のレビュー） */
+@media (width < 64rem) {
+  .tray {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .tray-open {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+}
+
+/* 区画が細いとき（文字を大きくした 320〜640px など。区画の幅は rem で測るので、文字が大きいほど先に当たる）は、受け皿を 1 列に積む。
+   4 列・3 列のままだと字の列が 1 字ぶんまで潰れ、「持ち帰り」が 1 字ずつ折れて受け皿が縦に伸びる（文字 200% の 320・390 で 1056px）。
+   14rem は、絵（2.5rem）と件数の札（約 3.5rem）と余白を取ってなお、名前（4 字）が 1 行に収まる字の列が残る最小の幅 */
+@container table-zone (width < 14rem) {
+  .tray {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .tray-open {
+    grid-column: auto;
+    justify-self: start;
   }
 }

@@ -1,0 +1,11 @@
+--- a/apps/landing/src/hub/hub-state.ts
++++ b/apps/landing/src/hub/hub-state.ts
+@@ -57,7 +57,7 @@
+   // **ルームコードが無ければ、参加済みでも作成へ戻す。** どのルームを映すか決まらない
+   // （参加用 URL から room だけ消された場合にここへ来る）。
+   if (code === null) return 'create';
+-  if (joined) return takeawayView ? 'takeaway' : 'choice';
++  if (joined) return 'choice';
+   // **`joined` の後に見る。** 前に置くと「参加した後にルームが消えた」場合の
+   // 選択画面の振る舞いまで変わり、#274 の射程を超える。
+   //

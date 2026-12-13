@@ -28,6 +28,16 @@ test('完了画面と保存済み履歴から同じ Markdown をコピーでき�
   const copied = page.getByText('コピーしました', { exact: true });
   await expect(completeCopy).toBeVisible();
   await expectScreenAcrossWidths(page, 'timer 完了画面', 3, '.summary');
+  // 保存の説明文は並びのすぐ下、持ち帰りの帯はその下（帯が保存とその説明の間に入らない・#766 の 7 回目）
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const newSessionBottom = await page.getByRole('button', { name: /新しいセッション/ }).evaluate((el) => el.getBoundingClientRect().bottom);
+    const hint = await page.locator('.summary-hint').evaluate((el) => el.getBoundingClientRect());
+    const put = await page.getByRole('button', { name: '持ち帰りに入れる', exact: true }).evaluate((el) => el.getBoundingClientRect().top);
+    expect(hint.top, `${String(width)}px: 説明文が並びのすぐ下`).toBeGreaterThanOrEqual(newSessionBottom - 1);
+    expect(hint.top - newSessionBottom, `${String(width)}px: 説明文と並びの間に帯が入らない`).toBeLessThan(40);
+    expect(put, `${String(width)}px: 帯は説明文より下`).toBeGreaterThanOrEqual(hint.bottom - 1);
+  }
   const nextSession = page.getByRole('button', { name: /新しいセッション/ });
   const nextSessionPosition = () => nextSession.evaluate((button) => {
     const rect = button.getBoundingClientRect();

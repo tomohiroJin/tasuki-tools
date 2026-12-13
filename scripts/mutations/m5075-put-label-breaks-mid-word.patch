@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -180,7 +180,7 @@
+  * `overflow-wrap` は `anywhere`（`break-word` でなく）: 最小の幅の計算にも効くので、置き場が狭いとき（vote・amida の 320・文字 200%）に
+  * 字の箱が語の長さで広がらず、置き場の幅で折れる（`break-word` だと語の長さまで広がり、字が帯の破線の外へ出た）。
+  */
+-const phraseStyle: CSSProperties = { wordBreak: 'keep-all', overflowWrap: 'anywhere' };
++const phraseStyle: CSSProperties = { overflowWrap: 'anywhere' };
+ /** リンクの補足「（新しいタブ）」は一回り小さい字にして、別の行へ回りやすくする。 */
+ const linkHintStyle: CSSProperties = { fontSize: 'var(--font-size-sm)', fontWeight: 400 };
+ 

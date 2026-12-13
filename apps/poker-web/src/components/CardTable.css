@@ -163,6 +163,17 @@
   width: clamp(3.6rem, 16vw, 6.4rem);
 }
 
+/* 押せる札を包む動かない外箱。幅は札と同じで、持ち上げはこの外箱の :hover で決める（#766） */
+.ct-hand .ct-pick-slot {
+  display: grid;
+  flex: none;
+  width: clamp(3.6rem, 16vw, 6.4rem);
+}
+
+.ct-hand .ct-pick-slot > .ct-card {
+  width: 100%;
+}
+
 /* ---------- 札 ---------- */
 
 .ct-card {
@@ -210,7 +221,7 @@
   padding-block-end: var(--space-4);
 }
 
-.ct-pick:hover:not(:disabled) {
+.ct-pick-slot:hover > .ct-pick:not(:disabled) {
   transform: translateY(-6px);
 }
 

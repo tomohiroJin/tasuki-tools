@@ -1,0 +1,11 @@
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -208,7 +208,7 @@
+               {/* 主のボタン（金）。この画面でいちばん押してほしいのは「まとめてコピー」で、保存は副 */}
+               <button
+                 type="button"
+-                className="ui-button"
++                className="ui-button ui-button--secondary"
+                 disabled={empty}
+                 onClick={() => {
+                   setCopyPresses((n) => n + 1);

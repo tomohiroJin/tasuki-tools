@@ -1,0 +1,10 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -99,7 +99,6 @@
+   --chip-size: 2.5rem;
+   position: relative;
+   /* 区画の段（`columns`）の境目で切れない（`.hub-prop` と同じ・#766 の 4 回目のレビュー） */
+-  break-inside: avoid;
+   padding: var(--space-3) calc(var(--chip-size) + var(--space-3)) var(--space-3) var(--space-6);
+   min-block-size: 4.5rem;
+   text-decoration: none;

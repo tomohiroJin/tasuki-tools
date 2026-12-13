@@ -136,3 +136,79 @@ export async function putBox(page: Page): Promise<{ width: number; height: numbe
   if (box === null) throw new Error('持ち帰りに入れるボタンの箱が測れない');
   return { width: box.width, height: box.height };
 }
+
+/**
+ * 字の行の切れ目が、語の途中に入っていないかを数える（#766 の 3 回目のレビュー）。
+ * 要素の中の `<wbr>` が「語の切れ目」。隣り合う 2 字が別の行にあるのに、その間が切れ目でなければ「語の途中の折れ」。
+ * ただし、ひと続きの語そのものが、置き場の幅より長いときは、どう描いても途中で折れる（最後の手段）ので数えない。
+ * 語の幅は、その場で `white-space: nowrap` にして測る（折れた後は測れない）。
+ */
+export interface PhraseBreaks {
+  /** 字数。 */
+  readonly chars: number;
+  /** 語の途中で折れた箇所（置き場の幅に収まる語なのに折れたもの）。 */
+  readonly broken: readonly string[];
+  /**
+   * 「語が置き場より長いから」と免除した折れの箇所。**0 を期待する**（4 回目のレビュー: 語を 3 字以下に刻んだので、免除が働かない。
+   * 前は「持ち帰りに」「（新しいタブ）」が置き場より長く、免除で緑のまま「持ち帰／りに」「タブ／）」と折れていた）。
+   */
+  readonly exempted: readonly string[];
+  /** 最も長い語の幅（px）。 */
+  readonly widestPhrase: number;
+}
+
+/** `el` の中の字（テキスト）と `<wbr>` を読み、語の途中の折れを数える。`avail` は置き場（折り返しの幅）の px。 */
+export async function phraseBreaks(el: Locator, avail: number): Promise<PhraseBreaks> {
+  return el.evaluate((root, available) => {
+    const chars: { node: Text; offset: number }[] = [];
+    const boundaries = new Set<number>();
+    const walk = (n: Node): void => {
+      for (const child of Array.from(n.childNodes)) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          const text = child as Text;
+          for (let i = 0; i < (text.textContent ?? '').length; i += 1) chars.push({ node: text, offset: i });
+        } else if (child.nodeName === 'WBR') {
+          boundaries.add(chars.length);
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          walk(child);
+        }
+      }
+    };
+    walk(root);
+    const rect = (c: { node: Text; offset: number }): DOMRect => {
+      const range = document.createRange();
+      range.setStart(c.node, c.offset);
+      range.setEnd(c.node, c.offset + 1);
+      return range.getBoundingClientRect();
+    };
+    // 語（切れ目で区切った並び）ごとの、折り返さないときの幅
+    const el0 = root as HTMLElement;
+    const saved = el0.style.whiteSpace;
+    el0.style.whiteSpace = 'nowrap';
+    const starts = [0, ...[...boundaries].filter((b) => b > 0 && b < chars.length)];
+    const widths: number[] = [];
+    starts.forEach((s, k) => {
+      const e = (starts[k + 1] ?? chars.length) - 1;
+      widths.push(rect(chars[e]!).right - rect(chars[s]!).left);
+    });
+    el0.style.whiteSpace = saved;
+    const phraseOf = (i: number): number => starts.filter((s) => s <= i).length - 1;
+    const broken: string[] = [];
+    const exempted: string[] = [];
+    let prev: DOMRect | undefined;
+    for (let i = 0; i < chars.length; i += 1) {
+      const c = chars[i]!;
+      const r = rect(c);
+      if (r.width === 0) continue;
+      if (prev !== undefined && r.left < prev.right - 0.5 && !boundaries.has(i)) {
+        // 別の行へ移ったのに、切れ目でない
+        const w = widths[phraseOf(i)] ?? 0;
+        const at = `${(c.node.textContent ?? '').slice(Math.max(0, c.offset - 2), c.offset + 2)}（語の幅 ${String(Math.round(w))}px・置き場 ${String(Math.round(available))}px）`;
+        if (w <= available + 0.5) broken.push(at);
+        else exempted.push(at);
+      }
+      prev = r;
+    }
+    return { chars: chars.length, broken, exempted, widestPhrase: Math.max(...widths) };
+  }, avail);
+}

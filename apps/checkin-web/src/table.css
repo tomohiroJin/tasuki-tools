@@ -241,9 +241,13 @@
   transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
+/* 持ち上げは、動かない外側の `li` の :hover で決める（ボタンそのものの :hover だと、持ち上げたボタンがポインタの下から外れて揺れ続ける。#766） */
 .method-option:hover {
   background: var(--gold-tint);
   box-shadow: var(--shadow-lift-far);
+}
+
+li:hover > .method-option {
   transform: translateY(-2px);
 }
 
@@ -691,7 +695,7 @@
 /* 動きを減らす設定の transition は reset.css が全体で止める。選んだ札の持ち上げは静止した姿（動きではない）ので残す */
 @media (prefers-reduced-motion: reduce) {
   .hand-card:not([aria-pressed='true']):hover .hand-card-body,
-  .method-option:hover {
+  li:hover > .method-option {
     transform: none;
   }
 }

@@ -1,0 +1,11 @@
+--- a/apps/topic-web/src/components/CurrentTopic.tsx
++++ b/apps/topic-web/src/components/CurrentTopic.tsx
+@@ -47,7 +47,7 @@
+ function TopicTakeawayBand({ port, topic, place }: { port: TakeawayPort; topic: { title: string; body: string }; place: 'in' | 'below' }) {
+   return (
+     <div className={`topic-reader-takeaway topic-reader-takeaway--${place}`}>
+-      <TakeawayPutButton port={port} slot="topic" markdown={topicMarkdown(topic)} />
++      <TakeawayPutButton port={port} slot={place === 'below' ? 'current' : 'topic'} markdown={topicMarkdown(topic)} />
+     </div>
+   );
+ }

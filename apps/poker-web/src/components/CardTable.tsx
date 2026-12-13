@@ -216,20 +216,21 @@ export function CardTable({ table, participants, you, disabled, error, onExchang
             ) : canExchange ? (
               <div className="ct-hand" role="group" aria-label={YOUR_HAND}>
                 {myHand.map((c, i) => (
-                  <button
-                    key={cardKey(c)}
-                    type="button"
-                    className="ct-card ct-card--dealt ct-pick"
-                    style={order(i)}
-                    aria-label={cardSpeech(c)}
-                    aria-pressed={picks.includes(i)}
-                    aria-keyshortcuts={keyHints ? String(i + 1) : undefined}
-                    data-key={keyHints ? String(i + 1) : undefined}
-                    disabled={locked}
-                    onClick={() => toggle(i)}
-                  >
-                    <PlayingCardSvg card={c} decorative />
-                  </button>
+                  // 外箱 `.ct-pick-slot` は動かない。持ち上げは外箱の `:hover` で決める（札そのものの `:hover` だと、持ち上げた札がポインタの下から外れて揺れ続ける。#766）
+                  <span key={cardKey(c)} className="ct-pick-slot" style={order(i)}>
+                    <button
+                      type="button"
+                      className="ct-card ct-card--dealt ct-pick"
+                      aria-label={cardSpeech(c)}
+                      aria-pressed={picks.includes(i)}
+                      aria-keyshortcuts={keyHints ? String(i + 1) : undefined}
+                      data-key={keyHints ? String(i + 1) : undefined}
+                      disabled={locked}
+                      onClick={() => toggle(i)}
+                    >
+                      <PlayingCardSvg card={c} decorative />
+                    </button>
+                  </span>
                 ))}
               </div>
             ) : (

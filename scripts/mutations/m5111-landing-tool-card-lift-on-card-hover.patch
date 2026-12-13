@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -111,7 +111,7 @@
+    持ち上げた札がポインタの下から外れて戻り、また乗って持ち上がる、を繰り返して止まらない（WebKit の iPhone で「element not stable」・#766 の 13 回目。
+    「ルームを作る」のボタンの中心が、できた選択画面の札の下端 1〜2px 内側に来た）。`li` は動かないので、手をかざしている間は 1 度持ち上がって止まる。
+    要素層（card.css）の持ち上げ・傾きは外箱 `.card-slot` の `:hover` で決める（玄関の札は外箱を持たず、`li` がその役）ので、傾きは付かない */
+-.hand li:hover .tool-card,
++.hand .tool-card:hover,
+ .hand li .tool-card:focus-visible {
+   transform: translateY(-8px);
+ }

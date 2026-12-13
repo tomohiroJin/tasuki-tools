@@ -1,13 +1,11 @@
-diff --git a/apps/landing/src/table/TableZones.tsx b/apps/landing/src/table/TableZones.tsx
-index cbc3c446..1489b8df 100644
 --- a/apps/landing/src/table/TableZones.tsx
 +++ b/apps/landing/src/table/TableZones.tsx
-@@ -55,7 +55,7 @@ export function TableZones({ code, zones, presence }: TableZonesProps) {
-             {props.map((tool) => {
-               const label = presenceLabel(presence.get(tool.id) ?? 0);
+@@ -77,7 +77,7 @@
                return (
--                <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
-+                <a key={tool.id} className="hub-prop" href={`${tool.href}?room=${code}`}>
-                   <DiceProp />
-                   <span className="hub-prop-text">
-                     <span className="hub-prop-name">{tool.name}</span>
+                 // 包み（`.hub-prop-slot`）は動かない。持ち上げは包みの `:hover` で決める（小道具そのものの `:hover` だと、下端のすぐ内側のポインタが外れて揺れ続けうる・#766 の 13 回目）
+                 <div key={tool.id} className="hub-prop-slot">
+-                  <a className="hub-prop" href={`${tool.href}?room=${encodeURIComponent(code)}`}>
++                  <a className="hub-prop" href={`${tool.href}?room=${code}`}>
+                     <DiceProp />
+                     <span className="hub-prop-text">
+                       <span className="hub-prop-name">{tool.name}</span>

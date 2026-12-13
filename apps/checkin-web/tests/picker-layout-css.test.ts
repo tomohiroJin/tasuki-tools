@@ -80,3 +80,12 @@ describe('やり方の選択の札の並び', () => {
     expect(back).toMatch(/white-space:\s*nowrap/);
   });
 });
+
+describe('やり方の札の持ち上げ（#766）', () => {
+  it('Given CSS / Then ボタンそのものの :hover で動かさず、動かない外側の li の :hover で持ち上げる（動きを減らす設定では動かさない）', () => {
+    expect(css).not.toMatch(/\.method-option:hover\s*\{[^}]*transform/);
+    expect(block('li:hover > .method-option')).toMatch(/transform:\s*translateY\(-2px\)/);
+    const reduce = css.indexOf('@media (prefers-reduced-motion: reduce) {', css.indexOf('li:hover > .method-option'));
+    expect(block('li:hover > .method-option', reduce)).toMatch(/transform:\s*none/);
+  });
+});

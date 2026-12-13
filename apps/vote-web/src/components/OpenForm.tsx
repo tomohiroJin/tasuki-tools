@@ -7,6 +7,7 @@
  * - 送る前に前後の空白を落とす。長さと重複は書いている途中から、空の候補は「始める」を押してから出す。最後はサーバーの返事（エラーフレームの文言）を画面が出す
  * - 送ってから返事が来るまで（`sending`）と切断中（`canOperate` が偽）は押させない。Enter で送るときも同じ判断を通す
  */
+import { ExportSpace } from './ExportSpace';
 import { useEffect, useId, useState, type FormEvent, type Ref } from 'react';
 import { MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, VISIBILITIES } from '@tasuki/vote-core';
 import {
@@ -345,7 +346,13 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
             </div>
           </div>
         </details>
-        <p className="vote-hint">{OPEN_SIDE_NOTE}</p>
+        {/* 末尾（一言）。開票の後の持ち出しと同じ高さの見えない場所を同じ格子の同じ場所に重ねる（#766 の 9 回目） */}
+        <div className="vote-side-tail">
+          <div className="vote-side-tail-main">
+            <p className="vote-hint">{OPEN_SIDE_NOTE}</p>
+          </div>
+          <ExportSpace bandOnly />
+        </div>
       </aside>
     </form>
   );

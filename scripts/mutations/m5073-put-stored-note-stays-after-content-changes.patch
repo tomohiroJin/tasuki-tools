@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/room/takeaway-put-button.tsx
++++ b/packages/web-kit/src/room/takeaway-put-button.tsx
+@@ -260,7 +260,7 @@
+    * 入れた中身を持たない口（試験の偽物）では、この部品で押した中身だけで比べる（押していなければ分からないので、違わないものとして扱う）。
+    */
+   const putContent = port.putContentOf?.(slot);
+-  const contentChanged = putContent !== undefined ? markdown !== putContent : presses > 0 && markdown !== pressedMarkdown;
++  const contentChanged = false;
+   const settled = settledKey === key || (failure && markdown !== (putContent ?? pressedMarkdown)) || (status === 'stored' && contentChanged);
+   const shown: TakeawayPutStatus = flashing ? 'sending' : settled ? 'idle' : status;
+   const detail = settled ? '' : detailText(status);

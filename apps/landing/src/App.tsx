@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { choicePathFor, isTakeawayView, takeawayPathFor } from '@tasuki/web-kit/room';
 import { useHubSync } from './hub/use-hub-sync.js';
 import { readDepartureNotice } from './hub/departure.js';
 import { screenFor } from './hub/hub-state.js';
@@ -7,6 +8,13 @@ import { JoinRoom } from './screens/JoinRoom.js';
 import { RoomChoice } from './screens/RoomChoice.js';
 import { Resuming } from './screens/Resuming.js';
 import { RoomGone } from './screens/RoomGone.js';
+import { TakeawayPage } from './screens/TakeawayPage.js';
+
+/** 入口が `pushState` で履歴へ積んだ項目の印（`history.state` の鍵）。 */
+const TAKEAWAY_PUSHED = 'tasukiTakeawayPushed';
+function isPushedTakeaway(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && (state as Record<string, unknown>)[TAKEAWAY_PUSHED] === true;
+}
 
 /**
  * Tasuki の玄関（#95 S5a でハブになった）。
@@ -42,6 +50,42 @@ export function App() {
     window.history.replaceState(null, '', departure.cleanedHref);
   }, [departure]);
 
+  // 持ち帰りのページ（#766）。玄関の中の画面で、行き来は `pushState`（ページを読み込み直さないので接続は切れず、合言葉を聞き直さない）。
+  // 戻る・進むのボタンは `popstate` で画面を合わせる。URL（`?view=takeaway`）が正本で、直接開く・読み込み直すと同じページへ着く。
+  const [takeawayView, setTakeawayView] = useState(() => isTakeawayView(window.location.href));
+  useEffect(() => {
+    const sync = (): void => setTakeawayView(isTakeawayView(window.location.href));
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  const code = hub.code;
+  // この文書で入口が積んだか。**文書の中だけで持つ**（`history.state` の印は読み込み直しでも残るが、その前の項目は読み込み直す前の文書のもので、
+  // 戻ると別の文書への遷移になり、ハブの接続が張り直されて復帰と合言葉の流れが走り直す・#766 の 8 回目）
+  const pushedHere = useRef(false);
+  const openTakeaway = useCallback((): void => {
+    if (code === null) return;
+    // 履歴の項目にも印を付けるが、戻るリンクの判断は、この文書で積んだこと（`pushedHere`）と合わせて決める
+    window.history.pushState({ [TAKEAWAY_PUSHED]: true }, '', takeawayPathFor(code));
+    pushedHere.current = true;
+    setTakeawayView(true);
+  }, [code]);
+  const closeTakeaway = useCallback((): void => {
+    if (code === null) return;
+    if (pushedHere.current && isPushedTakeaway(window.history.state)) {
+      // 入口で積んだ 1 つを戻る（履歴を増やさない）。画面は `popstate`（上）が URL に合わせて替える
+      window.history.back();
+      return;
+    }
+    // 直接開いた・読み込み直したページ（この文書では積んでいない）は、置き換える（戻るで持ち帰りへ戻る行き来を作らない）
+    window.history.replaceState(null, '', choicePathFor(code));
+    setTakeawayView(false);
+  }, [code]);
+  // 持ち帰った節の印。玄関と持ち帰りのページを行き来しても数えが消えないよう、ここで持つ（端末には残さない）
+  const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
+  const take = useCallback((marks: Iterable<string>): void => setTaken((prev) => new Set([...prev, ...marks])), []);
+  // 題も同じ（選択画面へ戻ると持ち帰りのページは外れるので、ここで持つ。#766 の 12 回目）
+  const [takeawayTitle, setTakeawayTitle] = useState('');
+
   switch (
     screenFor({
       code: hub.code,
@@ -49,6 +93,7 @@ export function App() {
       resuming: hub.resuming,
       gone: hub.gone,
       departed: departure.notice !== null,
+      takeawayView,
     })
   ) {
     case 'create':
@@ -103,8 +148,22 @@ export function App() {
           callError={hub.callError}
           onCall={hub.callRoom}
           takeaway={hub.takeaway}
-          onRemoveTakeaway={hub.removeTakeaway}
-          takeawayError={hub.takeawayError}
+          onOpenTakeaway={openTakeaway}
+        />
+      );
+    case 'takeaway':
+      return (
+        <TakeawayPage
+          code={hub.code ?? ''}
+          sections={hub.takeaway}
+          connection={hub.connection}
+          onRemove={hub.removeTakeaway}
+          serverError={hub.takeawayError}
+          onBack={closeTakeaway}
+          taken={taken}
+          onTake={take}
+          title={takeawayTitle}
+          onTitleChange={setTakeawayTitle}
         />
       );
     case 'gone':

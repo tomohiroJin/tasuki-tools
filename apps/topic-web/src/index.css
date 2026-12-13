@@ -59,12 +59,47 @@
   border-bottom: 1px solid var(--card-inline);
 }
 
+/* 札（象牙）の上の帯の添え書きは、暗い地用の `.ui-note` の色では読めない。札の字の色に揃える（上の `.topic-reader-panel .ui-note` は、タブの行の帯には届かない） */
+.topic-reader-takeaway .ui-note {
+  color: var(--coal-soft);
+}
+
+/* 帯の地は、暗い卓の上では一段沈んだ敷き（`--felt-sink`）。象牙の札の上では敷かない（半透明の黒 22% を重ねると、添え書きの字が 3.38:1 で AA を割る） */
+.topic-reader-takeaway {
+  --put-band-ground: transparent;
+}
+
+/* 狭い幅（64rem 未満）では帯は札の外（下）の別の行に置く（札を中身の高さのままにする）。暗い卓の上なので、敷きと字の色は部品の既定に戻す */
+.topic-reader-takeaway--below {
+  --put-band-ground: var(--felt-sink);
+  margin-block-start: var(--space-3);
+}
+
+.topic-reader-takeaway--below .ui-note {
+  color: var(--ivory-dim);
+}
+
 .topic-reader-takeaway {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding-block-end: var(--space-1);
+}
+
+/* 帯は札の中（--in）と札の下（--below）の両方を描き、64rem で片方（基本の `display: flex` より後ろに書く。同じ詳細度なので順で決まる）を隠す（隠した側は読み上げにも出ない）。広い幅は札の中、狭い幅は札の下 */
+.topic-reader-takeaway--below {
+  display: none;
+}
+
+@media (width < 64rem) {
+  .topic-reader-takeaway--in {
+    display: none;
+  }
+
+  .topic-reader-takeaway--below {
+    display: flex;
+  }
 }
 
 /* 象牙の札（かつて部品層の `.ui-sheet`。使うのがお題ツール（書くのプレビュー）だけになったのでここへ移した・#316）。

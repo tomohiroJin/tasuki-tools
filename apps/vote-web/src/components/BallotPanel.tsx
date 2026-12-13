@@ -10,6 +10,7 @@
  * 選びは手元だけの状態。最初は自分の票で埋める。投票が替わったら作り直す（呼ぶ側が `key={seq}` を付ける）。
  * 他人の票の中身は受けていない（サーバーが送らない）ので、ここには無い。
  */
+import { ExportSpace } from './ExportSpace';
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import type { PollView } from '@tasuki/vote-core';
 import {
@@ -158,13 +159,19 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
         />
         <Meter total={poll.voterCount} voted={poll.votedCount} />
         {allVoted(poll) && <p className="vote-all">{ALL_VOTED}</p>}
-        <div className="ui-stack ui-stack--tight">
-          <button type="button" className="ui-button ui-button--secondary" disabled={disabled} onClick={onClose}>
-            {CLOSE_POLL_BUTTON}
-          </button>
-          <p className="vote-hint">{CLOSE_POLL_NOTE}</p>
+        {/* 末尾（開票ボタンと席の一覧）。開票の後の持ち出しと同じ高さの見えない場所を同じ格子の同じ場所に重ねる（#766 の 9 回目） */}
+        <div className="vote-side-tail">
+          <div className="vote-side-tail-main">
+            <div className="ui-stack ui-stack--tight">
+              <button type="button" className="ui-button ui-button--secondary" disabled={disabled} onClick={onClose}>
+                {CLOSE_POLL_BUTTON}
+              </button>
+              <p className="vote-hint">{CLOSE_POLL_NOTE}</p>
+            </div>
+            <VoterList voters={poll.voters} you={you} />
+          </div>
+          <ExportSpace />
         </div>
-        <VoterList voters={poll.voters} you={you} />
       </aside>
     </div>
   );
