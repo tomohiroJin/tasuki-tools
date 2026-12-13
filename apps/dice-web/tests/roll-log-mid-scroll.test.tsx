@@ -204,6 +204,33 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
       expect(region.querySelector('.dice-entries')!.compareDocumentPosition(put(view)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     });
 
+    /** @requirements #766 と #769 の合わせ方（帯を測り直せる。古い高さで送る形に居座らない） */
+    it('Given 帯が高く（250→400）送る形になった / When 帯が低く（200）なった / Then 一覧が自分で送る形へ戻る（古い高さで居座らない）', () => {
+      let h = 250;
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('dice-log-takeaway') ? h : 0;
+      });
+      const ui = () => (
+        <div className="dice-rail-panel" role="tabpanel">
+          <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} takeaway={port} />
+        </div>
+      );
+      const view = render(ui());
+      const panel = view.container.querySelector<HTMLElement>('.dice-rail-panel')!;
+      Object.defineProperty(panel, 'clientHeight', { configurable: true, value: 300 });
+      Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: 300 });
+      const shape = (): string => panel.dataset.logScroll ?? 'self';
+      view.rerender(ui());
+      expect(shape()).toBe('self');
+      h = 400;
+      view.rerender(ui());
+      expect(shape()).toBe('mid');
+      h = 200;
+      view.rerender(ui());
+      view.rerender(ui());
+      expect(shape()).toBe('self');
+    });
+
     /** @requirements #766 と #769 の合わせ方（帯の高さは置き場に依らない。境目の高さでも、送る形が行き来しない） */
     it('Given 帯の高さが先頭でも末尾でも 226px・中ほどが 210（境目） / When 描き直しを重ねる / Then 送る形のまま動かない', () => {
       const { view, panel } = renderWithBand(210, BAND_HEIGHT);
