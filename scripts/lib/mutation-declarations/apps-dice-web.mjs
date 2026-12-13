@@ -2099,11 +2099,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5480,
-    label: "持ち帰りの帯を、盤の下でなく脇（手元）の中へ描く",
+    label: "広い幅でも持ち帰りの帯を、盤の区画の中でなく手元の後ろ（盤の外）へ描く",
     patch: "m5480-dice-takeaway-band-inside-rail.patch",
     pkg: "apps/dice-web",
     tests: ["tests/takeaway.test.tsx", "tests/dice-room.test.tsx"],
-    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方（2026-12-14 に利用者が決めた）。帯が脇のスクロールの中に入ると、脇の幅 279px で帯・一覧の棒・中ほどの棒が同時に入らず、帯の高さが送る形の判定と互いを変える輪ができる。帯は盤の下・脇の外。",
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方（2026-12-14 に利用者が決めた）。帯が脇のスクロールの中に入ると、脇の幅 279px で帯・一覧の棒・中ほどの棒が同時に入らず、帯の高さが送る形の判定と互いを変える輪ができる。帯は脇の外（広い幅は盤の区画の下、積む幅は手元の後ろ）。",
   },
   {
     id: 5481,
@@ -2123,11 +2123,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5483,
-    label: "広い幅で、持ち帰りの帯を盤と同じ行へ置く（盤の下の行にしない）",
+    label: "帯がある盤の区画に、帯の行を足さない（grid-template-rows の 2 行目を外す）",
     patch: "m5483-dice-takeaway-wide-same-row-as-stage.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。広い幅で帯が盤に重なる。",
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。盤と帯が同じ行に重なる。",
   },
   {
     id: 5490,

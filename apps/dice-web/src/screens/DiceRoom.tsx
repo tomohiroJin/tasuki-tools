@@ -25,11 +25,15 @@ import {
 import { useState } from 'react';
 import type { DiceView } from '@tasuki/dice-core';
 import { DiceRail } from '../components/DiceRail';
+import { LogTakeaway } from '../components/result/LogTakeaway';
+import type { ExportStampStore } from '../components/result/use-log-markdown';
 import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
 import { isSettled } from '../dice-view';
 import { useDiceClock } from '../hooks/use-dice-clock';
 import { useDiceSync } from '../hooks/use-dice-sync';
 import { useNarrowStage } from '../hooks/use-narrow-stage';
+import { useWideRail } from '../hooks/use-wide-rail';
+import { exportRowsOf } from '../result/export-rows';
 import { useRollCutIn } from '../hooks/use-roll-cut-in';
 import { EMPTY_PLAN, planTrays, samePlan, traysFromPlan } from '../result/tray-plan';
 import type { TrayPlan } from '../result/tray-plan';
@@ -56,6 +60,9 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   const view = sync.dice;
   // 「ダイスの見た目」の差し込み先（枠を開いている間だけ要素がある。要素は React の外へ描く先として、状態で持つ）
   const [qualitySlot, setQualitySlot] = useState<HTMLElement | null>(null);
+  const wide = useWideRail();
+  // 書き出しの文の見出しの時刻。広い幅（タブ）と積む幅（シート）でログが作り直されても、持ち帰りの帯と「Markdown でコピー」で同じ文にする（#766）
+  const [exportStamp] = useState<ExportStampStore>(() => ({ current: null }));
   const { since, plan } = useRoomClock(view, sync.receivedAt, narrow);
   const cutInCue = useRollCutIn(sync.joined, view?.rolls ?? [], since);
   // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
@@ -82,6 +89,11 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;
   // 動きを減らす設定では受け取った直後から結果を出す（盤の経過を終わりまで進める。区画の決め方は実際の時計のまま）
   const trays = view === null ? [] : traysFromPlan(plan, view, since, reducedMotion);
+  // 持ち帰りに入れる帯（#766）。ログと同じ見える行（止まった行・動きを減らす設定では全部）。脇のログの外に置く（`LogTakeaway`）
+  const band =
+    sync.takeaway !== undefined && view !== null ? (
+      <LogTakeaway rows={exportRowsOf(view.rolls, (roll) => reducedMotion || isSettled(roll, since))} port={sync.takeaway} exportStamp={exportStamp} />
+    ) : null;
 
   return (
     <>
@@ -104,6 +116,8 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
             <div className="dice-workspace">
               <div className="dice-stage-area">
                 <StageHost trays={trays} layout={plan.layout} qualityTarget={qualitySlot} />
+                {/* 広い幅は盤の下（主の列）。積む幅は手元の後ろ（盤と式・「振る」の間に入れず、最初の画面に「振る」を残す） */}
+                {wide && band}
               </div>
               <DiceRail
                 canOperate={sync.joined}
@@ -115,9 +129,10 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
                 reducedMotion={reducedMotion}
                 canReveal={sync.joined && !sync.sending}
                 onReveal={sync.reveal}
-                takeaway={sync.takeaway}
+                exportStamp={exportStamp}
                 onQualitySlot={setQualitySlot}
               />
+              {!wide && band}
             </div>
           )}
         </div>

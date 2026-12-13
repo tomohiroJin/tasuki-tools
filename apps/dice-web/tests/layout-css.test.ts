@@ -275,16 +275,9 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
   });
 });
 
-describe('持ち帰りの帯の置き場（#766 と #769 の合わせ方。盤の下・脇の外）', () => {
-  it('Given 帯がある段組み / When 積む幅の規則を読む / Then 盤 → 帯 → 手元の 3 行（帯は中身の高さ）', () => {
-    const body = foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway)'), '.dice-workspace:has(> .dice-takeaway)');
-    expect(body).toMatch(/grid-template-rows:\s*minmax\(var\(--dice-board-min\),\s*1fr\) auto auto;/);
-  });
-
-  it('Given 帯がある段組み / When 広い幅の規則を読む / Then 盤と帯は左の主の列に縦に並び、脇は右の 2 行ぶんを占める（帯は脇のスクロールの中に無い）', () => {
-    // 広い幅（64rem 以上）の段にだけ書く規則（セレクターは他に無い）
-    expect(foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway) > .dice-stage-area'), 'stage')).toMatch(/grid-area:\s*1 \/ 1;/);
-    expect(foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway) > .dice-takeaway'), 'takeaway')).toMatch(/grid-area:\s*2 \/ 1;/);
-    expect(foundBody(rulesOf(code, '.dice-workspace:has(> .dice-takeaway) > .dice-rail'), 'rail')).toMatch(/grid-area:\s*1 \/ 2 \/ span 2;/);
+describe('持ち帰りの帯の置き場（#766 と #769 の合わせ方。広い幅は盤の区画の下・積む幅は手元の後ろ。どちらも脇の外）', () => {
+  it('Given 帯がある盤の区画 / When 規則を読む / Then 盤の行の下に帯の行を足す（盤の区画と手元の下端は揃ったまま）', () => {
+    const body = foundBody(rulesOf(code, '.dice-stage-area:has(> .dice-takeaway)'), '.dice-stage-area:has(> .dice-takeaway)');
+    expect(body).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\) auto;/);
   });
 });

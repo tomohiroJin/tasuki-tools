@@ -1,12 +1,20 @@
---- a/apps/dice-web/src/components/DiceRail.tsx
-+++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -86,8 +86,8 @@
-   return (
-     <>
-       {/* 持ち帰りに入れる帯は盤の下（脇の外）。DOM の順 盤 → 帯 → 手元 は見た目の順と同じ */}
--      {takeaway && <LogTakeaway rows={exportRows} port={takeaway} exportStamp={exportStamp} />}
-       <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
-+        {takeaway && <LogTakeaway rows={exportRows} port={takeaway} exportStamp={exportStamp} />}
-         {wide ? (
-           <>
-             <LastRoll roll={shown[0] ?? null} you={you} />
+--- a/apps/dice-web/src/screens/DiceRoom.tsx
++++ b/apps/dice-web/src/screens/DiceRoom.tsx
+@@ -117,7 +117,7 @@
+               <div className="dice-stage-area">
+                 <StageHost trays={trays} layout={plan.layout} qualityTarget={qualitySlot} />
+                 {/* 広い幅は盤の下（主の列）。積む幅は手元の後ろ（盤と式・「振る」の間に入れず、最初の画面に「振る」を残す） */}
+-                {wide && band}
++                {false && band}
+               </div>
+               <DiceRail
+                 canOperate={sync.joined}
+@@ -132,7 +132,7 @@
+                 exportStamp={exportStamp}
+                 onQualitySlot={setQualitySlot}
+               />
+-              {!wide && band}
++              {band}
+             </div>
+           )}
+         </div>

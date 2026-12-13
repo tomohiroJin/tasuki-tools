@@ -11,12 +11,10 @@
 import { useEffect, useId, useState } from 'react';
 import type { RollView } from '@tasuki/dice-core';
 import type { RollSpec } from '@tasuki/dice-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { CLOSE_BUTTON } from '../copy';
 import { BUILD_BUTTON, BUILD_BUTTON_WIDE, NOTATION_HINT, PATTERN_TAB, RAIL_LABEL, RAIL_TABS_LABEL } from '../copy-input';
 import { LOG_HEADING, logTabLabel } from '../copy-result';
-import { isSettled, shownRollsOf } from '../dice-view';
-import { exportRowsOf } from '../result/export-rows';
+import { shownRollsOf } from '../dice-view';
 import { useRollDraft } from '../hooks/use-roll-draft';
 import { useSavedPatterns } from '../hooks/use-saved-patterns';
 import { useSheet } from '../hooks/use-sheet';
@@ -29,7 +27,6 @@ import { PatternPanel } from './rail/PatternPanel';
 import { PatternSelect } from './rail/PatternSelect';
 import { RailTabs, panelId, tabId } from './rail/RailTabs';
 import { RollLog } from './RollLog';
-import { LogTakeaway } from './result/LogTakeaway';
 import type { ExportStampStore } from './result/use-log-markdown';
 
 export interface DiceRailProps {
@@ -46,14 +43,15 @@ export interface DiceRailProps {
   /** 公開を押せるか（参加中で、送信中でない） */
   readonly canReveal: boolean;
   readonly onReveal: (rollId: string) => void;
-  readonly takeaway?: TakeawayPort | undefined;
+  /** 書き出しの文の見出しの時刻の置き場（作り直されない親が持つ。持ち帰りの帯と書き出しで同じ文にする・#766） */
+  readonly exportStamp?: ExportStampStore | undefined;
   /** 枠の中の「ダイスの見た目」の差し込み先を舞台へ渡す */
   readonly onQualitySlot: (element: HTMLElement | null) => void;
 }
 
 type RailTabId = 'patterns' | 'log';
 
-export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, takeaway, onQualitySlot }: DiceRailProps) {
+export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, exportStamp, onQualitySlot }: DiceRailProps) {
   const wide = useWideRail();
   const baseId = useId();
   const [tab, setTab] = useState<RailTabId>('patterns');
@@ -62,8 +60,6 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   const panel = useSheet();
   const logSheet = useSheet();
   const resetLogSheet = logSheet.reset;
-  // 書き出しの文の見出しの時刻。広い幅（タブ）と積む幅（シート）でログが作り直されても引き継ぐ（#766）
-  const [exportStamp] = useState<ExportStampStore>(() => ({ current: null }));
 
   // 幅が変わるとログのシートの `<dialog>` が外される（広い幅はタブ）。開いた状態を残すと、積む幅へ戻ったとき「ログ N」が効かない
   useEffect(() => {
@@ -80,71 +76,64 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
     </button>
   );
 
-  // 持ち帰りの帯の中身は、ログと同じ見える行（`RollLog` と同じ。止まった行・動きを減らす設定では全部）
-  const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
-
   return (
-    <>
-      {/* 持ち帰りに入れる帯は盤の下（脇の外）。DOM の順 盤 → 帯 → 手元 は見た目の順と同じ */}
-      {takeaway && <LogTakeaway rows={exportRows} port={takeaway} exportStamp={exportStamp} />}
-      <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
-        {wide ? (
-          <>
-            <LastRoll roll={shown[0] ?? null} you={you} />
-            <RailTabs
-              label={RAIL_TABS_LABEL}
-              baseId={baseId}
-              selected={tab}
-              onSelect={setTab}
-              tabs={[
-                { id: 'patterns', label: PATTERN_TAB },
-                { id: 'log', label: logLabel },
-              ]}
-            />
-            <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel" data-tab={tab}>
-              {tab === 'patterns' ? (
-                <>
-                  <div className="dice-rail-panel-head">{buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}</div>
-                  {/* 式の説明は一覧の末尾に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
-                  <PatternCards items={saved.items} hint={NOTATION_HINT} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
-                </>
-              ) : (
-                <RollLog {...logProps} />
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="dice-rail-meta">
-              <LastRoll roll={shown[0] ?? null} you={you} />
-              <button ref={logSheet.triggerRef} type="button" className="ui-button ui-button--secondary dice-log-button" aria-haspopup="dialog" onClick={logSheet.show}>
-                {logLabel}
-              </button>
-            </div>
-            <div className="dice-pick">
-              <PatternSelect items={saved.items} current={JSON.stringify(roll.draft)} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
-              {buildButton(BUILD_BUTTON, 'ui-button ui-button--secondary')}
-            </div>
-          </>
-        )}
-        <NotationForm roll={roll} hintHidden />
-        <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
-        {!wide && (
-          <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>
-            {/* 見出し「ログ」は中のログの見出しの行（書き出しのボタンの隣）が持つ。ここは閉じるだけ（#763） */}
-            <div className="ui-drawer-head dice-log-sheet-head">
-              <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={logSheet.hide}>
-                {CLOSE_BUTTON}
-              </button>
-            </div>
-            {logSheet.open && (
-              <div className="ui-drawer-body">
-                <RollLog {...logProps} />
-              </div>
+    <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
+      {wide ? (
+        <>
+          <LastRoll roll={shown[0] ?? null} you={you} />
+          <RailTabs
+            label={RAIL_TABS_LABEL}
+            baseId={baseId}
+            selected={tab}
+            onSelect={setTab}
+            tabs={[
+              { id: 'patterns', label: PATTERN_TAB },
+              { id: 'log', label: logLabel },
+            ]}
+          />
+          <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel" data-tab={tab}>
+            {tab === 'patterns' ? (
+              <>
+                <div className="dice-rail-panel-head">{buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}</div>
+                {/* 式の説明は一覧の末尾に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
+                <PatternCards items={saved.items} hint={NOTATION_HINT} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
+              </>
+            ) : (
+              <RollLog {...logProps} />
             )}
-          </dialog>
-        )}
-      </section>
-    </>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="dice-rail-meta">
+            <LastRoll roll={shown[0] ?? null} you={you} />
+            <button ref={logSheet.triggerRef} type="button" className="ui-button ui-button--secondary dice-log-button" aria-haspopup="dialog" onClick={logSheet.show}>
+              {logLabel}
+            </button>
+          </div>
+          <div className="dice-pick">
+            <PatternSelect items={saved.items} current={JSON.stringify(roll.draft)} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
+            {buildButton(BUILD_BUTTON, 'ui-button ui-button--secondary')}
+          </div>
+        </>
+      )}
+      <NotationForm roll={roll} hintHidden />
+      <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
+      {!wide && (
+        <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>
+          {/* 見出し「ログ」は中のログの見出しの行（書き出しのボタンの隣）が持つ。ここは閉じるだけ（#763） */}
+          <div className="ui-drawer-head dice-log-sheet-head">
+            <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={logSheet.hide}>
+              {CLOSE_BUTTON}
+            </button>
+          </div>
+          {logSheet.open && (
+            <div className="ui-drawer-body">
+              <RollLog {...logProps} />
+            </div>
+          )}
+        </dialog>
+      )}
+    </section>
   );
 }

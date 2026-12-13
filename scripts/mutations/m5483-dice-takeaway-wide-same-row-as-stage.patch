@@ -1,11 +1,11 @@
 --- a/apps/dice-web/src/index.css
 +++ b/apps/dice-web/src/index.css
-@@ -142,7 +142,7 @@
-     grid-area: 1 / 1;
-   }
-   .dice-workspace:has(> .dice-takeaway) > .dice-takeaway {
--    grid-area: 2 / 1;
-+    grid-area: 1 / 1;
-     padding-block-start: var(--space-3);
-     margin-inline-end: var(--space-5);
-   }
+@@ -131,7 +131,7 @@
+ }
+ /* 広い幅は、盤の区画の中の 2 行目（盤 → 帯）。盤の区画と手元の下端は揃ったまま（帯は区画の中）。積む幅は手元の後ろの 1 行（段組みの行の高さを変えない） */
+ .dice-stage-area:has(> .dice-takeaway) {
+-  grid-template-rows: minmax(0, 1fr) auto;
++  grid-template-rows: minmax(0, 1fr);
+ }
+ .dice-error {
+   display: flex;
