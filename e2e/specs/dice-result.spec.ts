@@ -31,6 +31,7 @@ import {
 import { addDice, modifierUpButton, variantButton } from '../support/dice-input';
 import { expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
 import { expectScreenAcrossWidths } from '../support/a11y';
+import { pauseClockNow } from '../support/clock';
 
 const NAME_A = 'e2e-dres-a';
 const NAME_B = 'e2e-dres-b';
@@ -53,7 +54,7 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     // When: 転がっている間は公開の操作が無く、止まると出る。
     // 転がっている間に「無い」を見る間だけ、振る側の時計を止める（3D の舞台のソフトウェア描画は遅く、実時間では見る前に止まりうる）。
     // 止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock`（有効か・覆われていないかを見て、本物のマウスで押す）で行う
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
     await notationInput(page).fill('2D6+1');
     await pressUnderFrozenClock(secretCheckbox(page));
     await pressUnderFrozenClock(rollButton(page));
@@ -103,8 +104,8 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
     const b = peer.page;
     await b.clock.install();
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
-    await b.clock.pauseAt(new Date((await b.evaluate(() => Date.now())) + 100));
+    await pauseClockNow(page);
+    await pauseClockNow(b);
 
     // When: 転がっている間に、もう 1 人が振る（5D6 は 2.65 秒転がる。2 人で 10 個＝盤の上限ちょうど）。止めた時計の上では `click()` が固まるので、押す操作は `pressUnderFrozenClock` で行う
     for (const p of [page, b]) await notationInput(p).fill('5D6');
