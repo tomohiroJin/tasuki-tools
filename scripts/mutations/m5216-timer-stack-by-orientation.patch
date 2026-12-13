@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -68,7 +68,7 @@
+  * 数字は器の幅の 18.75%（札の幅から 5 字ぶん収まる大きさ。札の間 `--g` を引かない＝高さが増えて間が広がっても数字が縮まない）と
+  * 器の高さの 40% の小さい方（上下の帯・前置きを足しても札に収まる高さ）。縦並びとの境（縦横比 8:5）では、どちらの式も器の高さの約 30% で、
+  * 数字の大きさは同じ（段差が無い） */
+-@container timer-stage (min-aspect-ratio: 8/5) {
++@media (orientation: landscape) {
+   .timer-display-table {
+     --n: min(18.75cqw, 40cqh);
+     --mh: 100cqh;

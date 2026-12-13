@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index cc4829b42..4402f9bc7 100644
+--- a/apps/timer-web/src/ui/components/MiniView.tsx
++++ b/apps/timer-web/src/ui/components/MiniView.tsx
+@@ -136,7 +136,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume }: M
+         {/* 数字の下の 1 行（どちらも同じ高さ）。交代待ちは目に見える添え書き（読み上げは role=timer の前置きが持つので aria-hidden）、それ以外は持ち時間の軌道（装飾） */}
+         <div className="timer-mini-under">
+           {g.overtimeText !== null ? (
+-            <p className="timer-mini-since" aria-hidden="true">
++            <p className="timer-mini-since" aria-hidden="true" hidden>
+               {DISPLAY_TEXT.overtime}
+             </p>
+           ) : (

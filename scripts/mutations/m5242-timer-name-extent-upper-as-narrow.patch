@@ -1,0 +1,11 @@
+diff --git a/apps/timer-web/src/ui/name-fit.ts b/apps/timer-web/src/ui/name-fit.ts
+--- a/apps/timer-web/src/ui/name-fit.ts
++++ b/apps/timer-web/src/ui/name-fit.ts
+@@ -28,7 +28,6 @@
+ /** 英字の 1 字の幅（em）。大文字・幅の広い字は実際の幅に合わせて広く数える（0.55 だと「WILLIAM WORTHINGTON」が単語の途中で折れて最後の字が切れた） */
+ function narrowWidth(ch: string): number {
+   if (/[MWmw]/u.test(ch)) return BROAD_EM;
+-  if (/[A-Z]/u.test(ch)) return UPPER_EM;
+   return NARROW_EM;
+ }
+ 

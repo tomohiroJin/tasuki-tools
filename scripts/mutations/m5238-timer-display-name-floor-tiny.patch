@@ -1,0 +1,30 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -556,7 +556,7 @@
+   --f2: min(calc(2 * var(--cw) / (var(--tw) + 3)), calc(var(--hn) / 2.65));
+   --f3: min(calc(3 * var(--cw) / (var(--tw) + 4.5)), calc(var(--hn) / 3.85));
+   --f4: min(calc(4 * var(--cw) / (var(--tw) + 6)), calc(var(--hn) / 5.05));
+-  --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), var(--f1))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
++  --fs: max(0.25rem, min(var(--base), calc(var(--cw) / var(--lw)), var(--f1))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
+   font-size: var(--fs); /* scale-exempt: 映す画面の名前。札の大きさと名前の長さから決める（設計 §18） */
+   line-height: 1.2;
+   font-weight: 700;
+@@ -578,7 +578,7 @@
+   .timer-display-person-name {
+     --e2: min(calc(2 * var(--cw) / (var(--tw) + var(--lw) + 3)), calc(var(--hn) / 2.65));
+     --e3: min(calc(3 * var(--cw) / (var(--tw) + 2 * var(--lw) + 4.5)), calc(var(--hn) / 3.85));
+-    --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--e2), var(--e3)))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
++    --fs: max(0.25rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--e2), var(--e3)))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
+   }
+ }
+ 
+@@ -602,7 +602,7 @@
+      * 相手の名前の長さでは決めない（レビュー 11: 2 枚に同じ上限を 1 つ当てると、短い名前が長い名前の上限で縮み、「山田」と全角 40 字で 0.34 倍になった）。
+      * 境目では、どちらの並びでも小さい方の札の字になり、前後で同じ字になる */
+     --capm: calc(min(var(--fss), var(--fsl)) * var(--wa));
+-    --fs: max(0.75rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--f2), var(--f3), var(--f4)), var(--capm))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
++    --fs: max(0.25rem, min(var(--base), calc(var(--cw) / var(--lw)), max(var(--f1), var(--f2), var(--f3), var(--f4)), var(--capm))); /* scale-exempt: 映す画面の名前は遠くから読むので札の大きさに追従する（下限は読める大きさ） */
+   }
+ }
+ 

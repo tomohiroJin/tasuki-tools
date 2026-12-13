@@ -1,0 +1,22 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -377,15 +377,15 @@
+ @container timer-stage (min-aspect-ratio: 8/5) {
+   .timer-display-people {
+     grid-template-columns: minmax(0, 1fr);
+-    grid-template-rows: minmax(0, 56fr) minmax(0, 44fr);
++    grid-template-rows: repeat(2, minmax(0, 1fr));
+   }
+ 
+   .timer-display-people .timer-display-person {
+-    --pht: calc((100cqh - var(--g)) * 0.56);
++    --pht: calc((100cqh - var(--g)) * 0.5);
+   }
+ 
+   .timer-display-people .timer-display-person-next {
+-    --pht: calc((100cqh - var(--g)) * 0.44);
++    --pht: calc((100cqh - var(--g)) * 0.5);
+   }
+ }
+ 

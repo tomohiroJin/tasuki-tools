@@ -107,7 +107,7 @@ export default function App() {
   // （音・通知のフックを持つ）を描かず、操作の関数を渡さない。入り方はルームの画面と同じ（同期フックの入口）
   if (entry.kind === "display") {
     return (
-      <Stage page="wide">
+      <Stage page="full">
         <Display
           code={entry.code}
           needsJoin={sync.needsJoin}

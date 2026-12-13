@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
-index 52b5038..f34d5ce 100644
+index c292ed536..c731209a7 100644
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
-@@ -121,10 +121,6 @@
+@@ -444,10 +444,6 @@
  /* 動きを減らす設定では、映す画面の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
-  * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない） */
+  * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない）。点滅を外しても、朱の字と状態の札の字、朱の縁で分かる */
  @media (prefers-reduced-motion: reduce) {
--  .timer-display-remaining[data-urgent] {
+-  .timer-display-body[data-urgent]::after {
 -    animation: none;
 -  }
 -

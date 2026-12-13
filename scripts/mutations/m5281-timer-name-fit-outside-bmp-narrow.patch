@@ -1,0 +1,11 @@
+--- a/apps/timer-web/src/ui/name-fit.ts
++++ b/apps/timer-web/src/ui/name-fit.ts
+@@ -30,7 +30,7 @@
+  * 全角の字か（ハングル字母・かな・かなの補助〔変体仮名〕・漢字・全角形）。範囲は \u エスケープで書く（字そのものを書くと、整形で互換漢字の先頭
+  * U+F900 が統合漢字の U+8C48 に置き換わり、私用領域 U+E000〜U+F8FF まで全角に数えてしまった）。
+  */
+-const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6\u{1B000}-\u{1B16F}\u{20000}-\u{3FFFD}]/u;
++const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6\u{1B000}-\u{1B16F}]/u;
+ 
+ /**
+  * 幅 0 の字（異体字セレクタ U+FE00〜FE0F・U+E0100〜E01EF・ゼロ幅接合子 U+200D）。前の字にくっついて 1 つの字を作るので、足さない。

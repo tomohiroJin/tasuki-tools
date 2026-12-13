@@ -5,18 +5,24 @@
  *   見せ方の区画（`ViewOptions`）にはボタンだけを置く（セッション画面が外れたら窓も閉じる。タブを替えても閉じない）。
  *   **非対応のブラウザではボタンを出さない**（代わりの道を作らない・`docs/adr/0038` 追記の決定 3・timer の ADR 0013）
  * - `MiniView`: 窓の中身。`createPortal` で窓の描画先へ描く。出すのは残り時間・いまのドライバー・次の人・状態の札
- *   （急ぎの札・交代待ちの過ぎた時間も）だけで、判断は `glanceOf` に任せる（セッション画面と同じ規則。写しを持たない）。
+ *   （急ぎ・時間切れの札・交代待ちの過ぎた時間も）だけで、判断は `glanceOf` に任せる（セッション画面と同じ規則。写しを持たない）。
  *   お題・共有メモ・ナビは出さない（画面共有に映っても、全員に見えている名前と時間だけ）
  *
- * **押せるのは一時停止・再開だけ**（交代・休憩・時間リセットは置かない。誤操作を増やさない）。送るものはメインの画面と同じ
- * `onPause`（PAUSE）・`onResume`（RESUME）で、出し分けもメインの画面と同じ（`isPaused || !running` なら再開、そうでなければ一時停止）。
- * 休憩中はどちらも押せない（休憩の終わりはメインの画面の覆いで行う）。
+ * 見た目は「真鍮の計器」（セッション画面の計器の縮小・#768）。窓全体を盤にし、等幅の数字を窓いっぱいに出し、数字の下に
+ * 持ち時間の減りの軌道を引く。交代待ちでは残りの `00:00` を出さず、過ぎた時間（`+1:24`）を主役の大きさで出す。
+ * 一時停止で字を薄くしない（札の字と形〔❚❚・点線の軌道〕で示す）。
+ *
+ * **押せるのは一時停止・再開とスキップだけ**（休憩・時間リセット・延長は置かない。誤操作を増やさない。#768 でスキップを足した。
+ * timer の ADR 0013 の追記・Proposed）。送るものはメインの画面と同じ `onPause`（PAUSE）・`onResume`（RESUME）・`onSkip`（SWITCH）で、
+ * 出し分けと押せる条件もメインの画面と同じ（`isPaused || !running` なら再開、そうでなければ一時停止。スキップは `!running` で押せない）。
+ * 休憩中はどれも押せない（休憩の終わりはメインの画面の覆いで行う）。
  *
  * 残り時間は、**窓のタイマー**（`container.ownerDocument.defaultView`）で、表示の秒が変わる境目に描き直す
  * （元のタブが裏にあると、元のページのタイマーは間引かれる。窓は表に出ている。うちわけの `MiniView` と同じ考え）。
  */
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Pause, Play, SkipForward } from "lucide-react";
 import { useMiniWindow, type MiniWindow } from "@tasuki/web-kit/room";
 import type { Room, ServerClock } from "@tasuki/timer-core";
 import { DISPLAY_TEXT } from "../display-text.js";
@@ -35,6 +41,8 @@ export interface MiniViewProps {
   readonly room: Room;
   /** サーバー時刻との差（セッション画面と同じ値） */
   readonly clockOffset: number;
+  /** スキップ（SWITCH。メインの画面の［スキップ］と同じ） */
+  readonly onSkip: () => void;
   readonly onPause: () => void;
   readonly onResume: () => void;
 }
@@ -69,13 +77,15 @@ function msToNextSecond(clock: ServerClock, now: number, clockOffset: number): n
   return rest === 0 ? MS_PER_SEC : rest;
 }
 
-function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewProps) {
+function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume }: MiniViewProps) {
   const [, setTick] = useState(0);
   const now = Date.now();
   const g = glanceOf(room, now, clockOffset);
   const running = room.clock.running;
   const isPaused = room.session.isPaused;
   const onBreak = g.state === "break";
+  // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
+  const bigText = g.overtimeText ?? g.remainingText;
 
   useEffect(() => {
     if (!running) return;
@@ -87,30 +97,54 @@ function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewP
   });
 
   return (
-    <section className="timer-mini" aria-label={MINI_TEXT.region}>
-      <div className="timer-mini-head">
+    <section
+      className="timer-mini"
+      aria-label={MINI_TEXT.region}
+      data-state={g.state}
+      data-urgent={g.urgent ? "" : undefined}
+      data-timeup={g.timeUp ? "" : undefined}
+      data-over={g.overtimeText !== null ? "" : undefined}
+    >
+      <p className="timer-mini-state">
+        <span className="timer-mini-glyph" aria-hidden="true" />
+        <span className="timer-mini-state-label" data-testid="mini-state">
+          {g.stateLabel}
+        </span>
+        {g.urgentLabel !== null && <span className="timer-mini-urgent">{g.urgentLabel}</span>}
+      </p>
+      <div className="timer-mini-timebox">
         <p
           className="timer-mini-remaining tabular"
           role="timer"
           aria-live="off"
+          data-length={bigText.length}
           data-urgent={g.urgent ? "" : undefined}
           data-paused={g.state === "paused" ? "" : undefined}
         >
-          <span className="ui-visually-hidden">{DISPLAY_TEXT.remaining} </span>
-          {g.remainingText}
-        </p>
-        <p className="timer-mini-badges">
-          <span className="timer-mini-badge" data-state={g.state}>
-            {g.stateLabel}
-          </span>
-          {g.urgentLabel !== null && <span className="timer-mini-badge timer-mini-badge-urgent">{g.urgentLabel}</span>}
-          {g.overtimeText !== null && (
-            <span className="timer-mini-overtime" data-testid="mini-overtime">
+          {g.overtimeText !== null ? (
+            <>
               <span className="ui-visually-hidden">{DISPLAY_TEXT.overtime} </span>
-              <span className="tabular">{g.overtimeText}</span>
-            </span>
+              <span data-testid="mini-overtime">{g.overtimeText}</span>
+            </>
+          ) : (
+            <>
+              <span className="ui-visually-hidden">{DISPLAY_TEXT.remaining} </span>
+              {g.remainingText}
+            </>
           )}
         </p>
+        {/* 数字の下の 1 行（どちらも同じ高さ）。交代待ちは目に見える添え書き（読み上げは role=timer の前置きが持つので aria-hidden）、それ以外は持ち時間の軌道（装飾） */}
+        <div className="timer-mini-under">
+          {g.overtimeText !== null ? (
+            <p className="timer-mini-since" aria-hidden="true">
+              {DISPLAY_TEXT.overtime}
+            </p>
+          ) : (
+            <div className="timer-mini-rail" aria-hidden="true">
+              <span style={{ width: `${g.remainingRatio * 100}%` }} />
+            </div>
+          )}
+        </div>
       </div>
       <dl className="timer-mini-people">
         <div className="timer-mini-person">
@@ -119,7 +153,7 @@ function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewP
             {g.driver}
           </dd>
         </div>
-        <div className="timer-mini-person">
+        <div className="timer-mini-person timer-mini-person-next">
           <dt className="timer-mini-person-label">{DISPLAY_TEXT.next}</dt>
           <dd className="timer-mini-person-name" data-testid="mini-next">
             {g.next}
@@ -128,14 +162,20 @@ function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewP
       </dl>
       <div className="timer-mini-actions">
         {isPaused || !running ? (
-          <button type="button" className="ui-button ui-button--sm" onClick={onResume} disabled={!isPaused || onBreak}>
+          <button type="button" className="ui-button timer-mini-button" onClick={onResume} disabled={!isPaused || onBreak}>
+            <Play className="timer-mini-icon" aria-hidden="true" />
             {MINI_TEXT.resume}
           </button>
         ) : (
-          <button type="button" className="ui-button ui-button--sm" onClick={onPause} disabled={onBreak}>
+          <button type="button" className="ui-button timer-mini-button" onClick={onPause} disabled={onBreak}>
+            <Pause className="timer-mini-icon" aria-hidden="true" />
             {MINI_TEXT.pause}
           </button>
         )}
+        <button type="button" className="ui-button ui-button--secondary timer-mini-button" onClick={onSkip} disabled={!running || onBreak}>
+          <SkipForward className="timer-mini-icon" aria-hidden="true" />
+          {MINI_TEXT.skip}
+        </button>
       </div>
     </section>
   );

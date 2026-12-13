@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -243,7 +243,7 @@
+ 
+ /* 軌道の枠（残りの部分も見える。墨に近い `--coal-soft` の線で、札の地に 3:1 以上。レビュー 6: 未消化の部分が札の地と区別できなかった） */
+ .timer-display-remaining::before {
+-  box-shadow: inset 0 0 0 2px var(--coal-soft);
++  box-shadow: none;
+ }
+ 
+ /* 残り（枠の上に重ねる）。残りの割合 `--ratio` だけ左から墨で塗る */

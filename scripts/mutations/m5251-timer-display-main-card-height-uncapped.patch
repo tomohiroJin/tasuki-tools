@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -93,7 +93,7 @@
+   --pw: calc((100cqw - var(--g)) / 2);
+   --phmin: 4rem; /* scale-exempt: 人の札の最低の高さ。見出し（狭ければ 2 行）と名前 1 行が、文字 200% の字でも必ず入る（長さ ÷ 長さが使える環境では、下で行数に合わせて決める） */
+   --ph: max(min(calc(100cqh - var(--g) - var(--mh0)), calc(0.8 * var(--pw))), var(--phmin));
+-  --mh: min(calc(100cqh - var(--g) - var(--ph)), max(var(--mh0), calc(1.08 * var(--mh0) - 5 * var(--tx))));
++  --mh: calc(100cqh - var(--g) - var(--ph));
+   /* 縦並び・横並びの両方の人の札の大きさ（名前の字の大きさを、並びの境目の前後でそろえるために使う。レビュー 7）。
+    * `--pws`・`--phs`: 縦並びの人の札の幅・高さ（並びが横でも、縦並びならこの大きさ）。`--pwl`: 横並びの人の札の幅 */
+   --ns: min(100cqw / 3.45, 30cqh);

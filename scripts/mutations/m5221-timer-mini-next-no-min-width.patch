@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -213,7 +213,7 @@
+ }
+ 
+ .timer-mini-person-next {
+-  min-width: 6.5rem;
++  min-width: 0;
+ }
+ 
+ /* 矢印は飾り（読み上げは見出しの語で足りる）。`dl` の中へ要素を置かず、疑似要素で出す */

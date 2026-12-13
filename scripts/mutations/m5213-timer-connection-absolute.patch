@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -671,7 +671,7 @@
+ 
+ /* 接続が切れている間の 1 行。画面の下の行（流れの中）に置き、札に重ならない。字が無くても 1 行ぶんの高さを持つ（出入りで札が動かない） */
+ .timer-display-connection {
+-  grid-row: 3;
++  grid-row: 3; position: absolute;
+   /* 狭い幅では接続の文が 2 行に折れるので、2 行ぶんを空けておく（文が出ても札が動かない）。1 行 → 2 行は、幅 40rem でぴったり切り替えず、
+    * 40rem から 7.5em 狭まる間に連続に増やす（レビュー 11: メディアクエリで 1.5em → 3em に切り替えると、高さ 480・幅 639→640 で器が 351px → 375px に伸び、
+    * 名前の字が 66% 跳んだ） */

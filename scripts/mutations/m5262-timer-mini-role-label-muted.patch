@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -229,7 +229,7 @@
+ .timer-mini-person-label {
+   font-size: var(--font-size-sm);
+   font-weight: 700;
+-  color: var(--bone); /* 役割の字（レビュー 6: 暗い地で弱かった。象牙そのものの色で、名前の字より小さいまま読める） */
++  color: var(--bone-muted); /* 役割の字（レビュー 6: 暗い地で弱かった。象牙そのものの色で、名前の字より小さいまま読める） */
+ }
+ 
+ .timer-mini-person-name {

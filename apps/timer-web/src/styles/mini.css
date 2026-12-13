@@ -1,46 +1,143 @@
-/* ミニ表示の窓（`components/MiniView.tsx`・#736）。窓（320×200）へは `copyStylesInto` が元のページの見た目を写す。
+/* ミニ表示の窓（`components/MiniView.tsx`・#736・#768 で作り直し）。窓（320×200）へは `copyStylesInto` が元のページの見た目を写す。
  * 描画先は `.timer-mini-root`（`useMiniWindow` に渡すクラス名）。地と字の色は土台の `body` が窓でも持つ。
- * 小さな窓なので詰めた見た目にし、はみ出さない（名前は 1 行で省略・根ではみ出しを隠す）。
+ *
+ * 「真鍮の計器」: 窓そのものを計器の盤にする（セッション画面の計器の縮小）。残り時間は等幅の真鍮の数字で窓いっぱいに出し、
+ * 下に持ち時間の減りを示す細い軌道を引く。操作は字つきの 44px の 2 つ（一時停止・再開が主、スキップが副）。
+ * 窓の大きさは container query（`cqw`・`cqh`）で読み、数字は「窓の高さから他の段を引いた残り」と「幅から 5 字ぶん」の小さい方にする。
+ * 窓を大きくすれば数字も育つ。横長は操作を右の列へ、低い窓は札を名前の行へ寄せて数字に高さを回す。
  * 縦の間は親の `gap` が持ち、子へ外側の縦の余白を足さない（`docs/guides/definition-of-done.md` の作法 1）。
- * 状態は色だけに頼らない: 札は文字と枠で、急ぎは「残りわずか」の文字で、一時停止は札の文字で分かる。 */
+ * 状態は色だけに頼らない: 札の字と形（● 進行中・❚❚ 一時停止中・▲ 交代待ち）、急ぎ・時間切れは札の字、一時停止は軌道の点線でも分かる。
+ * 一時停止で字を薄くしない（象牙の淡い色に替えるだけ）。 */
 
-/* 収まらないとき（文字を大きくした・窓を縮めた）は、隠さずにスクロールさせる。隠すと［一時停止］が窓の外で切れて押せなくなる */
+/* 収まらないとき（文字を大きくした・窓を縮めた）は、隠さずにスクロールさせる。隠すと操作が窓の外で切れて押せなくなる。
+ * `container-type: size` は、子の大きさの式（`cqw`・`cqh`）の基準にする（根の大きさは `100vh` で決まり、中身に依らない） */
 .timer-mini-root {
   box-sizing: border-box;
   height: 100vh;
-  padding: var(--space-3);
+  padding: var(--space-2);
   overflow: auto;
+  container-type: size;
+  background: radial-gradient(ellipse at 50% 30%, var(--felt-800), var(--felt-950) 75%);
 }
 
-/* 段は 残り時間・名前・操作 の 3 つ。高さが足りないとき縮むのは名前の段だけにし、残り時間と操作は高さを保つ */
+/* 段は 札・残り時間・名前・操作 の 4 つ。高さが足りないとき縮むのは残り時間の段だけで、操作の段は高さを保つ。
+ * `--main` は数字の大きさ（窓の高さから他の段を引いた残りと、幅から 5 字ぶんの小さい方。下限は 1.5rem） */
 .timer-mini {
+  --main: max(1.5rem, min(calc(100cqh - 8.7rem), 31cqw));
+  position: relative;
+  box-sizing: border-box;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  align-content: space-between;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "state"
+    "time"
+    "people"
+    "acts";
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: var(--space-2);
   height: 100%;
   min-width: 0;
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  box-shadow:
+    inset 0 0 0 3px var(--felt-950),
+    inset 0 0 0 4px var(--line);
 }
 
-/* 残り時間（主役）と札を横に並べる（縦の高さを節約する） */
-.timer-mini-head {
+/* 札（状態・急ぎ）。丸・❚❚・▲ の形でも状態が分かる */
+.timer-mini-state {
+  grid-area: state;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: var(--line-tight);
+  letter-spacing: 0.06em;
+  color: var(--bone-muted);
 }
 
-/* 急ぎは朱の点滅、一時停止は半透明（`data-urgent` / `data-paused`）。点滅は `session.css` の `pulse` */
+.timer-mini-glyph {
+  inline-size: 0.7em;
+  block-size: 0.7em;
+  border-radius: var(--radius-full);
+  background: var(--jade);
+}
+
+.timer-mini[data-state="paused"] .timer-mini-glyph {
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--bone) 35%, transparent 35% 65%, var(--bone) 65%);
+}
+
+.timer-mini[data-state="waiting-switch"] .timer-mini-glyph,
+.timer-mini[data-timeup] .timer-mini-glyph {
+  border-radius: 0;
+  background: var(--rose-bright);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.timer-mini[data-state="break"] .timer-mini-glyph {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--bone);
+}
+
+.timer-mini[data-state="stopped"] .timer-mini-glyph {
+  border-radius: 0;
+  background: var(--bone-muted);
+}
+
+/* 急ぎ・時間切れの札（字。色だけに頼らない）。縁は箱の高さを増やさない影で描く
+ * （枠線にすると札の行が 2px 高くなり、急ぎになった瞬間に数字が 1px 動く） */
+.timer-mini-urgent {
+  margin-inline-start: auto;
+  box-shadow: inset 0 0 0 1px var(--rose-edge);
+  border-radius: var(--radius-full);
+  padding-inline: var(--space-2);
+  color: var(--rose-pale);
+  background: var(--rose-tint);
+}
+
+.timer-mini-timebox {
+  grid-area: time;
+  display: grid;
+  align-content: center;
+  justify-items: center; /* 数字は窓の横の真ん中（レビュー 7: 窓 320×200 で数字が左に寄り、右上が空いた） */
+  gap: var(--space-1);
+  min-height: 0;
+}
+
+/* 残り時間（主役）。急ぎは朱の点滅（`session.css` の `pulse`）、一時停止は象牙の淡い色（薄くしない）。
+ * 交代待ちでは、同じ要素が過ぎた時間（`+1:24`）を主役の大きさで出す */
 .timer-mini-remaining {
-  font-size: var(--font-size-xl);
-  line-height: var(--line-tight);
-  font-weight: 900;
+  font-size: var(--main); /* scale-exempt: 窓に追従する主役の数字（--main は .timer-mini が持つ） */
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
   color: var(--signal);
 }
 
+/* 6 字・7 字（+10:24 など）は縮めて、窓の幅に収める（等幅なので字数に比例） */
+.timer-mini-remaining[data-length="6"] {
+  font-size: calc(var(--main) * 0.83); /* scale-exempt: 窓に追従する主役の数字 */
+}
+
+.timer-mini-remaining[data-length="7"] {
+  font-size: calc(var(--main) * 0.7); /* scale-exempt: 窓に追従する主役の数字 */
+}
+
+/* 急ぎ・時間切れは朱の字。点滅は窓の縁の輪が受け持つ（字の不透明度は動かさない＝点滅の途中でも字と地のコントラストが落ちない） */
 .timer-mini-remaining[data-urgent] {
-  color: var(--urgent);
+  color: var(--rose-bright);
+}
+
+.timer-mini[data-urgent]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--rose-bright);
   animation-name: pulse;
   animation-duration: 2s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
@@ -48,72 +145,237 @@
 }
 
 .timer-mini-remaining[data-paused] {
-  opacity: 0.5;
-}
-
-.timer-mini-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.timer-mini-badge {
-  border: 1px solid currentColor;
-  border-radius: var(--radius-md);
-  padding-inline: var(--space-2);
-  font-size: var(--font-size-xs);
-  line-height: var(--line-normal);
-  font-weight: 700;
-}
-
-.timer-mini-badge-urgent {
-  color: var(--urgent);
-}
-
-.timer-mini-overtime {
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-}
-
-/* いまのドライバー・次の人。横に 2 つ並べ、狭ければ名前を省略する */
-.timer-mini-people {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-content: center;
-  gap: var(--space-2);
-  min-width: 0;
-  overflow: hidden;
-}
-
-.timer-mini-person {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.timer-mini-person-label {
-  font-size: var(--font-size-xs);
   color: var(--bone-muted);
 }
 
-.timer-mini-person-name {
+.timer-mini[data-over] .timer-mini-remaining {
+  color: var(--rose-bright);
+}
+
+/* 数字の下の 1 行。持ち時間の軌道（装飾）か、交代待ちの「交代の時刻から」（目に見える添え書き）。
+ * どちらも同じ高さの行なので、状態が変わっても数字が動かない */
+.timer-mini-under {
+  display: grid;
+  align-content: center;
+  justify-self: stretch; /* 親の `justify-items: start` で幅が 0 に縮み、軌道が見えなかった（レビュー 6） */
+  min-block-size: 1.2rem;
+}
+
+.timer-mini-since {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: var(--line-tight);
+  letter-spacing: 0.06em;
+  color: var(--rose-pale);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 持ち時間の減り（装飾）。枠（残りの部分も見える・盤の地に 3:1 以上）の中を、残りの割合だけ真鍮で塗る。
+ * 始まった直後（残りが満タン）でも、枠が見える。一時停止は点線で、色でなく形でも分かる */
+.timer-mini-rail {
+  inline-size: 100%;
+  block-size: 0.75rem;
+  box-sizing: border-box;
+  border: 2px solid var(--bone-muted);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.timer-mini-rail > span {
+  display: block;
+  block-size: 100%;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold-bright));
+}
+
+.timer-mini[data-state="paused"] .timer-mini-rail > span {
+  background: repeating-linear-gradient(90deg, var(--bone-muted) 0 6px, transparent 6px 10px);
+}
+
+/* いまのドライバー → 次の人。1 行に並べ、狭ければ名前を省略する */
+.timer-mini-people {
+  grid-area: people;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
   font-size: var(--font-size-base);
+  line-height: var(--line-tight);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 2 人とも、見出しと名前の数文字ぶんの幅は必ず持つ（長いドライバーの名前が、次の人の名前を 0〜9px に押し潰さない。
+ * 窓 320×200 で全角 12 字のドライバーと「佐藤」で消えた。#768 のレビュー 2）。足りない分は長い方の名前が省略される */
+.timer-mini-person {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 8.5rem;
+}
+
+.timer-mini-person-next {
+  min-width: 6.5rem;
+}
+
+/* 矢印は飾り（読み上げは見出しの語で足りる）。`dl` の中へ要素を置かず、疑似要素で出す */
+.timer-mini-person-next::before {
+  content: "→" / "";
+  margin-inline-end: var(--space-1);
+  color: var(--signal);
+}
+
+.timer-mini-person-label {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--bone); /* 役割の字（レビュー 6: 暗い地で弱かった。象牙そのものの色で、名前の字より小さいまま読める） */
+}
+
+.timer-mini-person-name {
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* 押せるのは一時停止・再開の 1 つだけ（窓の下端に寄せるのは親の `justify-content`） */
+/* 操作は 2 つ（主・副）。どちらも見た目が 44px 以上 */
 .timer-mini-actions {
-  display: flex;
+  grid-area: acts;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.timer-mini-button {
+  min-width: 0;
+  padding-inline: var(--space-3);
+  gap: var(--space-2);
+}
+
+.timer-mini-icon {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  flex: none;
+}
+
+/* 横長（高さに対して幅が 2.4 倍を超える）: 操作を右の列に縦に積む */
+@container (aspect-ratio > 2.4) {
+  .timer-mini {
+    --main: max(1.5rem, min(calc(100cqh - 5.45rem), calc((100cqw - 10rem) / 3.1)));
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "state acts"
+      "time acts"
+      "people acts";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+  }
+
+  .timer-mini-actions {
+    grid-template-columns: 1fr;
+    align-content: center;
+  }
+}
+
+/* 低い窓（小 320×200）: 札を名前の行の右端へ寄せ、数字に高さを回す */
+@container (height < 14rem) and (aspect-ratio <= 2.4) {
+  .timer-mini {
+    --main: max(1.5rem, min(calc(100cqh - 7.2rem), 31cqw));
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "time time"
+      "people state"
+      "acts acts";
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding-block-start: var(--space-2);
+  }
+
+  .timer-mini-urgent {
+    margin-inline-start: 0;
+  }
+
+  /* 名前の行は状態の札と同じ行で、幅が足りない。ドライバーの見出しの字は読み上げだけに残し、名前に幅を回す
+   * （「ドライバー」の字を出すと、窓 320×200 で全角 12 字のドライバーも「佐藤」も、数文字ぶんの幅が取れない。#768 のレビュー 2）。
+   * 並びは「ドライバー → 次の人」で、次の人には「次」の見出しが残るので、どちらがどちらかは分かる */
+  .timer-mini-person:not(.timer-mini-person-next) {
+    min-width: 4.5rem;
+  }
+
+  .timer-mini-person:not(.timer-mini-person-next) .timer-mini-person-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* 急ぎ（「残りわずか」。時間切れは含めない）の間は「進行中」の字を読み上げだけに残し、札の場所を急ぎの札に譲る（名前を潰さない）。
+   * 時間切れは札そのものが「時間切れ」の字なので、このまま出す */
+  .timer-mini[data-urgent]:not([data-timeup]) .timer-mini-glyph {
+    display: none;
+  }
+
+  .timer-mini[data-urgent]:not([data-timeup]) .timer-mini-state-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* 中くらい以上: 名前を大きくする */
+@container (height >= 17rem) {
+  .timer-mini {
+    --main: max(1.5rem, min(calc(100cqh - 10.45rem), 31cqw));
+  }
+
+  .timer-mini-people {
+    font-size: var(--font-size-xl);
+  }
+}
+
+/* 文字を大きくした（rem が窓に対して大きい。文字 100% の窓 320×200・640×180 では当たらない）:
+ * 縦に積み、窓の中をスクロールさせる。字は縮めない（数字の下限も rem で伸びる）。操作は 1 列で全幅・文字は折らない */
+@container (width < 18rem) or (height < 9rem) {
+  .timer-mini {
+    --main: max(2.5rem, 31cqw);
+    height: auto;
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "time"
+      "state"
+      "people"
+      "acts";
+    grid-template-rows: auto;
+  }
+
+  .timer-mini-people {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .timer-mini-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .timer-mini-button {
+    white-space: nowrap;
+  }
+
+  .timer-mini-urgent {
+    margin-inline-start: 0;
+  }
 }
 
 /* 動きを減らす設定では、窓の中の点滅・動きを省く。土台（`base.css`）の全体の抑止は長さを縮めるだけなので、
- * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない） */
+ * ここでは名前ごと外す（1 回だけ半透明へ動く姿も残さない）。点滅を外しても、朱の字と「残りわずか」「時間切れ」の札で分かる */
 @media (prefers-reduced-motion: reduce) {
-  .timer-mini-remaining[data-urgent] {
+  .timer-mini[data-urgent]::after {
     animation: none;
   }
 

@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/mini.css b/apps/timer-web/src/styles/mini.css
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -295,7 +295,7 @@
+    * （「ドライバー」の字を出すと、窓 320×200 で全角 12 字のドライバーも「佐藤」も、数文字ぶんの幅が取れない。#768 のレビュー 2）。
+    * 並びは「ドライバー → 次の人」で、次の人には「次」の見出しが残るので、どちらがどちらかは分かる */
+   .timer-mini-person:not(.timer-mini-person-next) {
+-    min-width: 4.5rem;
++    min-width: 0;
+   }
+ 
+   .timer-mini-person:not(.timer-mini-person-next) .timer-mini-person-label {

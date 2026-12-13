@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+--- a/apps/timer-web/src/styles/display.css
++++ b/apps/timer-web/src/styles/display.css
+@@ -205,7 +205,7 @@
+   gap: calc(var(--space-2) - 0.5 * var(--tx)); /* 文字を大きくしたときは、前置きと数字の間を詰める（200% で 16px → 8px。`--mh0` の見積もりと同じ） */
+   min-width: 0;
+   min-height: 0;
+-  padding-block: var(--s); /* scale-exempt: 帯の分を上下に常に空ける（数字に比例） */
++  padding-block: 0; /* scale-exempt: 帯の分を上下に常に空ける（数字に比例） */
+   padding-inline: 0;
+ }
+ 
