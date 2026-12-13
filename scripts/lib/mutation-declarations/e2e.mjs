@@ -11,6 +11,7 @@ import {
   RESERVED_1420_1429,
   RESERVED_1410_1419,
   RESERVED_4540_4699,
+  RESERVED_5470_5479,
 } from "./reservations.mjs";
 
 const RESERVED_1120_1129 =
@@ -414,5 +415,15 @@ export const PKG_MUTATIONS = [
     pkg: "e2e",
     tests: ["tests/build.test.ts"],
     note: RESERVED_4540_4699 + " " + "#735。断片が指す配信元が dist に置き換わらず、E2E の /amida/ が空の web root を指す。ビルドの対象（e2e の workspace 依存）ともずれる。",
+  },
+  {
+    id: 5470,
+    label: "dice-result.spec.ts の時計を止める 1 か所を、補助（pauseClockNow）から素の page.clock.pauseAt(new Date(今 + 100)) に戻す",
+    patch: "m5470-e2e-spec-bare-clock-pause-at.patch",
+    pkg: "e2e",
+    tests: ["tests/clock-pause.test.ts"],
+    note:
+      RESERVED_5470_5479 + " " + "読んだ時刻から pauseAt が届くまでに 100ms を超えて遅れると「Cannot fast-forward to the past」で落ちる書き方が spec に戻り、" +
+      "全件の中でだけ時々赤になる（2026-12-13 に dice-result.spec.ts の同じ行で起きた）。",
   },
 ];

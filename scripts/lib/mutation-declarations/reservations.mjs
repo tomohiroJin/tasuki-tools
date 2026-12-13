@@ -217,3 +217,6 @@ export const RESERVED_4850_4949 =
 
 export const RESERVED_5450_5459 =
   "**対応表より後に足した変異。** 5450〜5459 は、単体のタスクが turbo の cache を使い、外のファイルを読む試験が手元で古い緑を返した件と、cache をやめて並んで走る単体の待つ上限をそろえた件（2026-12-12・PR #775・#776 の CI）に割り当てた範囲。";
+
+export const RESERVED_5470_5479 =
+  "**対応表より後に足した変異。** 5470〜5479 は、E2E で偽の時計を止める書き方の時間の競合（`clock.pauseAt` が「Cannot fast-forward to the past」で落ちた件。2026-12-13・枝 fix/e2e-clock-pause-race）に割り当てた範囲。";
