@@ -25,38 +25,48 @@ const DEFAULT_SOURCES: SystemClockSources = {
  * 読みの差で測る（`runningSince`・`anchorServerTime` と `event.now` の差）。戻った時計の差は負になり、完成記録の
  * `elapsedSeconds` が負になって、画面が snapshot ごと捨てていた（`RoomSchema` の `minValue(0)`）。
  *
- * そこで、最後に壁時計に合わせた点（基準）から単調時計（`performance.now`）で進めた値を下限にして、
- * 壁時計がそれを下回る間は下限を返す。壁時計が下限に追いつくか前へ飛んだら、また壁時計に合わせる。
+ * そこで、壁時計が返した値より遅れている間は、返す値を単調時計（`performance.now`）の
+ * {@link BEHIND_SLEW_RATE} 倍の速さで進める（slew。`adjtime` と同じ考え方）。壁時計が追いつくか前へ飛んだら、
+ * また壁時計に合わせる。
+ * - 値は減らない
  * - 戻りの間も止まらずに進む（止めると、残り時間が減らず自動交代の予約が遅れる）
- * - 前への補正は受け入れる（epoch として人が読む時刻・画面の時計合わせ `time.ping` と合わせておくため）
- * - 値は整数の ms（記録の ID が時刻を 36 進にする。単調時計の端数は基準からの差で捨てるので、細かく読んでも遅れない）
+ * - 戻りが一度きりで、前へ飛び直さなくても追いつく（NTP・chrony のステップ・`date -s`・VM のスナップショットの復元）。
+ *   単調時計と同じ速さで進めると、戻った幅だけ先の時刻を再起動まで返し続ける（code-review の指摘）
+ * - 前への補正はそのまま受け入れる（epoch として人が読む時刻・画面の時計合わせ `time.ping` と合わせておくため）
+ * - 値は整数の ms（記録の ID が時刻を 36 進にする）。内側は端数つきで持ち、返すときに切り捨てるので、細かく読んでも遅れない
  *
  * 戻らないのは**このインスタンスが返す値の列**である。同期サーバーは 1 個を全道具で共有する（`create-sync-server.ts`）。
  */
 export class SystemWallClock implements WallClock {
   private readonly sources: SystemClockSources;
-  /** 最後に壁時計に合わせた点（壁時計の値と、そのときの単調時計） */
-  private baseWall: number;
-  private baseMono: number;
+  /** 最後に返した値（端数つき）と、そのときの単調時計 */
+  private value: number;
+  private lastMono: number;
 
   constructor(sources: SystemClockSources = DEFAULT_SOURCES) {
     this.sources = sources;
-    this.baseWall = sources.wallNow();
-    this.baseMono = sources.monoNow();
+    this.value = sources.wallNow();
+    this.lastMono = sources.monoNow();
   }
 
   now(): number {
     const wall = this.sources.wallNow();
     const mono = this.sources.monoNow();
-    const floor = this.baseWall + Math.floor(mono - this.baseMono);
-    if (wall >= floor) {
-      this.baseWall = wall;
-      this.baseMono = mono;
-      return wall;
-    }
-    return floor;
+    const slewed = this.value + BEHIND_SLEW_RATE * (mono - this.lastMono);
+    this.value = Math.max(wall, slewed);
+    this.lastMono = mono;
+    return Math.floor(this.value);
   }
 }
+
+/**
+ * 壁時計が返した値より遅れている間に、返す値を進める速さ（単調時計に対する倍率）。
+ *
+ * 0.5 にする理由: 遅れ D は実時間 1 につき 1 − 0.5 = 0.5 ずつ縮むので、およそ 2D で壁時計へ追いつく。
+ * 1 にすると追いつかない（戻った幅のずれが残り続ける）。0 にすると止まり、timer の残り時間と予約が進まない。
+ * 0.5 なら、戻っている間も時間はゆっくり進み（WSL2 の 2.1 秒の戻りなら約 4.2 秒で戻る）、遅れも有限の時間で消える。
+ */
+export const BEHIND_SLEW_RATE = 0.5;
 
 /** テスト用フェイクWallClock */
 export class FakeClock implements WallClock {

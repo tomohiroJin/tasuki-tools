@@ -28,22 +28,22 @@ function manualSources(wall: number, mono: number): SystemClockSources & { wall:
 }
 
 describe("SystemWallClock: 壁時計の飛び", () => {
-  it("Given 壁時計が 2.1 秒戻る / When 読む / Then 前の値より戻らず、単調時計で進んだ分だけ進む", () => {
+  it("Given 壁時計が 2.1 秒戻る / When 読む / Then 前の値より戻らず、単調時計の半分の速さで進む", () => {
     const src = manualSources(1_700_000_000_000, 5_000.25);
     const clock = new SystemWallClock(src);
     const first = clock.now();
     expect(first).toBe(1_700_000_000_000);
 
-    // 単調時計は 300.5ms 進み、壁時計は 2100ms 戻る（開発機で実測した飛び）
+    // 単調時計は 300.5ms 進み、壁時計は 2100ms 戻る（開発機で実測した飛び）。300.5 × 0.5 = 150.25
     src.mono += 300.5;
     src.wall += 300 - 2100;
     const second = clock.now();
-    expect(second).toBe(first + 300);
+    expect(second).toBe(first + 150);
 
-    // 戻った壁時計のまま、さらに 1000ms 進む。前の読みからの差は単調時計の進みと同じ
+    // 戻った壁時計のまま、さらに 1000ms 進む。返す値は 500ms 進む（150.25 + 500）
     src.mono += 1000;
     src.wall += 1000;
-    expect(clock.now()).toBe(first + 1300);
+    expect(clock.now()).toBe(first + 650);
   });
 
   it("Given 壁時計が前へ飛ぶ / When 読む / Then 壁時計に合わせる（戻りだけを抑え、前への補正は受け入れる）", () => {
@@ -69,8 +69,32 @@ describe("SystemWallClock: 壁時計の飛び", () => {
       src.mono += 0.25;
       expect(Number.isInteger(clock.now())).toBe(true);
     }
-    // 0.25ms × 16 = 4ms（2 進で割り切れる刻み）。読むたびに端数を捨てて遅れる実装なら 0 になる
-    expect(clock.now()).toBe(1_700_000_000_000 + 4);
+    // 0.25ms × 16 = 4ms（2 進で割り切れる刻み）を半分の速さで進めて 2ms。読むたびに端数を捨てて遅れる実装なら 0 になる
+    expect(clock.now()).toBe(1_700_000_000_000 + 2);
+  });
+
+  it("Given 壁時計が一度だけ 60 秒戻り、前へは飛ばない / When 1 秒ごとに読む / Then 減らず進み続け、約 2 倍（120 秒）のうちに壁時計へ追いつき、その後は壁時計のまま", () => {
+    // NTP・chrony のステップ、`date -s`、VM のスナップショットの復元（code-review の指摘）
+    const W = 1_700_000_000_000;
+    const D = 60_000;
+    const src = manualSources(W, 0);
+    const clock = new SystemWallClock(src);
+    let prev = clock.now();
+    src.wall -= D;
+    let caughtUpAt: number | undefined;
+    for (let t = 1; t <= 130; t += 1) {
+      src.mono += 1000;
+      src.wall += 1000;
+      const value = clock.now();
+      expect(value).toBeGreaterThan(prev);
+      prev = value;
+      if (value === src.wall && caughtUpAt === undefined) caughtUpAt = t;
+      if (caughtUpAt !== undefined) expect(value).toBe(src.wall);
+    }
+    expect(caughtUpAt).toBeDefined();
+    expect(caughtUpAt!).toBeLessThanOrEqual(2 * (D / 1000) + 1);
+    // 追いつく前に壁時計へ合わせてはいない（戻った値を返していない）
+    expect(caughtUpAt!).toBeGreaterThanOrEqual(2 * (D / 1000) - 1);
   });
 });
 
