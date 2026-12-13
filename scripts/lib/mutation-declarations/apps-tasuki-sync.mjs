@@ -23,7 +23,6 @@ import {
   RESERVED_4460_4479,
   RESERVED_4480_4539,
   RESERVED_4540_4699,
-  RESERVED_5460_5469,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -40,6 +39,9 @@ const RESERVED_3700_3719 =
 
 const RESERVED_4190_4204 =
   "**対応表より後に足した変異。** 4190〜4204 は #742（時間を足すルール）の段 2（同期サーバー）に割り当てた範囲。";
+
+const RESERVED_5460_5469 =
+  "**対応表より後に足した変異。** 5460〜5469 は、timer の完成記録の elapsedSeconds が負になり、画面が snapshot ごと捨てた件（同期サーバーの壁時計が後ろへ飛ぶ。2026-12-13・E2E `buttons-timer.spec.ts` の一度きりの赤）に割り当てた範囲。";
 
 export const PKG_MUTATIONS = [
   // id 2（checkPermission の viewer 拒否を反転）と id 5（canRemoveParticipant の

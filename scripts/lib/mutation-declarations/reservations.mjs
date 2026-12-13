@@ -220,6 +220,3 @@ export const RESERVED_5450_5459 =
 
 export const RESERVED_5470_5479 =
   "**対応表より後に足した変異。** 5470〜5479 は、E2E で偽の時計を止める書き方の時間の競合（`clock.pauseAt` が「Cannot fast-forward to the past」で落ちた件。2026-12-13・枝 fix/e2e-clock-pause-race）に割り当てた範囲。";
-
-export const RESERVED_5460_5469 =
-  "**対応表より後に足した変異。** 5460〜5469 は、timer の完成記録の elapsedSeconds が負になり、画面が snapshot ごと捨てた件（同期サーバーの壁時計が後ろへ飛ぶ。2026-12-13・E2E `buttons-timer.spec.ts` の一度きりの赤）に割り当てた範囲。";
