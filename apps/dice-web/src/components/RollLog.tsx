@@ -187,7 +187,7 @@ function exportBase(head: HTMLElement | null): number {
  * 続きの印（`data-more-below`）は中ほどに付ける。判断は中ほどの高さと書き出しのボタンの高さで決まり、知らせの出入りでは変わらない（`exportBase`）ので、行き来しない。
  * DOM を直接書くのは、`markMoreBelow` と同じ理由（スクロールのたびに描き直さない）。React が持たない属性だけを書く
  */
-function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement, bandHeight: number): boolean {
+function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement): boolean {
   const exportBox = log.querySelector<HTMLElement>('.dice-log-head');
   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const gap = Number.parseFloat(getComputedStyle(log).rowGap) || 0;
@@ -196,7 +196,6 @@ function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement
     listFloor: LIST_FLOOR_REM * rootPx,
     gap,
     exportHeight: exportBase(exportBox),
-    bandHeight,
   });
   if (mid) panel.dataset.logScroll = 'mid';
   else delete panel.dataset.logScroll;
@@ -248,21 +247,14 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
   const regionRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLElement>(null);
-  /** 持ち帰りの帯の置き場（描かれたら state に入れて、書き出しが帯をここへ描く）。一覧が自分で送る形では一覧の末尾、中ほどが送る形では一覧の先頭（下の注） */
+  /** 持ち帰りの帯の置き場（描かれたら state に入れて、書き出しが帯をここへ描く）。送る形に関わらず、一覧の領域の末尾に 1 つ（下の注） */
   const [endSlot, setEndSlot] = useState<HTMLElement | null>(null);
-  const [topSlot, setTopSlot] = useState<HTMLElement | null>(null);
   /** 前の描画の終わり（またはスクロール）で覚えた、見えている先頭の行 */
   const anchorRef = useRef<LogAnchor | null>(null);
   /** 広い幅の中ほどが送る形か（一覧は送らず、キーの停止点にしない） */
   const [mid, setMid] = useState(false);
   /** 前に測った時に送る形だったか（送る形に変わった時だけ、先頭の行を見せる） */
   const wasMidRef = useRef(false);
-  /** 持ち帰りの帯の高さ（最後に測れたもの。帯が無い・まだ描かれていない間は 0） */
-  const bandHeightRef = useRef(0);
-  /** 持ち帰りの帯があるか（口は描き始めた時に決まっていて、途中で変わらない） */
-  const hasTakeawayRef = useRef(takeaway !== undefined);
-  /** 送る形になって、先頭の行まで送る必要がある（帯が描かれるのを待つ間も覚える） */
-  const needRevealRef = useRef(false);
 
   /** 置かれた中ほど（タブのパネル）を見て、送る場所を決め直す。中ほどが無い（シート・積む幅）ときは何もしない */
   const syncMid = (): void => {
@@ -270,21 +262,11 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     const log = logRef.current;
     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
     if (region === null || log === null || panel === null) return;
-    // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さ。帯は送る形が変わると置き場を替えて描き直される（その間は DOM に無い）ので、描かれているときの高さを覚える。
-    // 送る形の間も測り直す（文字を戻して帯が低くなったとき、古い高さで送る形に居座らない）。置き場や中ほどの溢れで高さが変わることは作りの上で無い
-    // （中ほど・一覧の領域・先頭の置き場が、いつも送る棒の溝を取り、帯の使える幅が同じ。`input.css`・`result.css`）。
-    // なので「送る形を決める → 帯の置き場が替わる → 帯の高さが変わる → 決め直す」の道が無く、見込みや掛け金で行き来を止める必要が無い
-    const band = log.querySelector<HTMLElement>('.dice-log-takeaway');
-    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;
-    const next = syncMidScroll(region, log, panel, bandHeightRef.current);
-    // 送る形になった時に、先頭の行まで送る。帯が先頭に描かれてから送る（帯が行を押し下げた後の位置で測る）
-    if (next && !wasMidRef.current) needRevealRef.current = true;
-    if (!next) needRevealRef.current = false;
-    const bandReady = !hasTakeawayRef.current || (log.querySelector('.dice-log-takeaway--top')?.childElementCount ?? 0) > 0;
-    if (next && needRevealRef.current && bandReady) {
-      needRevealRef.current = false;
-      revealFirstRow(region, panel);
-    }
+    // 送る形を決める値に、持ち帰りの帯（#766）の高さは入れない。帯は送る形に関わらず一覧の領域の末尾にいつも 1 つで、
+    // 「送る形を決める → 帯の置き場・幅が替わる → 帯の高さが変わる → 決め直す」の道は作りの上で無い（判定に使う値が判定の結果で変わらない。#769 と #766 の合わせ方）
+    const next = syncMidScroll(region, log, panel);
+    // 送る形になった時に、先頭の行まで送る
+    if (next && !wasMidRef.current) revealFirstRow(region, panel);
     wasMidRef.current = next;
     setMid(next);
   };
@@ -342,7 +324,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
       {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
       <LogHeader>
-        <LogExport rows={exportRows} takeaway={takeaway} takeawaySlot={mid ? topSlot : endSlot} exportStamp={exportStamp} />
+        <LogExport rows={exportRows} takeaway={takeaway} takeawaySlot={endSlot} exportStamp={exportStamp} />
       </LogHeader>
       <div
         ref={regionRef}
@@ -355,10 +337,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
           markMoreBelow(event.currentTarget);
         }}
       >
-        {/* 持ち帰りの帯（#766）の置き場。帯は約 190px を取る。一覧が自分で送る形では、一覧の末尾（一覧の行数を削らない）。
-            中ほどが送る形（低い画面・文字 200%）では、一覧の先頭（見出しの行の下）。末尾に置くと、末尾まで送っても最後の行が丸ごと見えない（中ほどが「行＋帯」より低い）。
-            先頭の行を見せる送り（`revealFirstRow`）が先頭の帯を上へ送るので、開いた時は行が見え、帯は上へ送れば出る。DOM の順は、見出しの行のボタンの次の Tab が領域に着く既存の約束を保つ */}
-        {takeaway && mid && <div ref={setTopSlot} className="dice-log-takeaway dice-log-takeaway--top" />}
+        {/* 持ち帰りの帯（#766）の置き場は、送る形に関わらず一覧の末尾の 1 つ。置き場が送る形で替わると帯の高さ（幅の差で折り返しが変わる）が変わり、送る形の判定が行き来した。帯は一覧の行数を削らない */}
         {shown.length === 0 ? (
           <p className="dice-hint ui-note">{LOG_EMPTY}</p>
         ) : (
@@ -375,7 +354,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
             ))}
           </ul>
         )}
-        {takeaway && !mid && <div ref={setEndSlot} className="dice-log-takeaway" />}
+        {takeaway && <div ref={setEndSlot} className="dice-log-takeaway" />}
       </div>
     </section>
   );

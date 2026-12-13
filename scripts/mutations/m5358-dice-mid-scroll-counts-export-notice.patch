@@ -6,6 +6,6 @@
      gap,
 -    exportHeight: exportBase(exportBox),
 +    exportHeight: exportBox?.offsetHeight ?? 0,
-     bandHeight,
    });
    if (mid) panel.dataset.logScroll = 'mid';
+   else delete panel.dataset.logScroll;

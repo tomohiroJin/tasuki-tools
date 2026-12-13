@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -354,7 +354,7 @@
+             ))}
+           </ul>
+         )}
+-        {takeaway && <div ref={setEndSlot} className="dice-log-takeaway" />}
++        {takeaway && !mid && <div ref={setEndSlot} className="dice-log-takeaway" />}
+       </div>
+     </section>
+   );

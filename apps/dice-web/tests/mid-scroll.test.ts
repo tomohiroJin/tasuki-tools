@@ -28,26 +28,6 @@ describe('midScrollNeeded（中ほどが送るか）', () => {
   });
 });
 
-describe('midScrollNeeded（持ち帰りの帯の高さ・#766 と #769 の合わせ方）', () => {
-  // 一覧の下限 120 + 間 11 + 書き出し 98 = 229。帯が 214 なら、一覧の窓は帯より高くなければならず 214 + 11 + 98 = 323
-  const base = { listFloor: 120, gap: 11, exportHeight: 98 };
-
-  it('Given 帯が一覧の下限より高く、中ほどが「帯＋間＋書き出し」より低い / When 判断する / Then 中ほどが送る（帯が一覧の窓を埋めない）', () => {
-    expect(midScrollNeeded({ ...base, bandHeight: 214, panelHeight: 286 })).toBe(true);
-    expect(midScrollNeeded({ ...base, bandHeight: 214, panelHeight: 322 })).toBe(true);
-  });
-
-  it('Given 中ほどが「帯＋間＋書き出し」以上 / When 判断する / Then 一覧が自分で送る', () => {
-    expect(midScrollNeeded({ ...base, bandHeight: 214, panelHeight: 323 })).toBe(false);
-    expect(midScrollNeeded({ ...base, bandHeight: 214, panelHeight: 436 })).toBe(false);
-  });
-
-  it('Given 帯が一覧の下限より低い・帯が無い / When 判断する / Then 下限で決まる（帯の有無で配置を動かさない）', () => {
-    expect(midScrollNeeded({ ...base, bandHeight: 100, panelHeight: 229 })).toBe(false);
-    expect(midScrollNeeded({ ...base, bandHeight: 0, panelHeight: 228 })).toBe(true);
-  });
-});
-
 describe('moreBelowOf（続きが下にあるか）', () => {
   it('Given 下に隠れた行がある / When 見る / Then true', () => {
     expect(moreBelowOf({ scrollTop: 0, clientHeight: 200, scrollHeight: 500 })).toBe(true);

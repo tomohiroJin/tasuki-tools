@@ -21,17 +21,11 @@ export interface MidScrollInput {
   readonly gap: number;
   /** 書き出しのボタンの高さ（知らせ・手で選ぶ欄は含まない。px） */
   readonly exportHeight: number;
-  /**
-   * 持ち帰りの帯（#766）の高さ（px。帯が無いときは 0）。帯は破線の縁で 1 行を丸ごと取り、脇の幅で約 190〜214px になる。
-   * 一覧の窓が帯より低いと、帯が窓を埋めて行が 1 行も見えない（帯が末尾にあれば、末尾まで送っても最後の行が見えない）ので、
-   * そのときは中ほどが全体を送り、帯は一覧の先頭に置く（`RollLog`）。一覧の窓の下限は、行の下限と帯の高さの大きいほう
-   */
-  readonly bandHeight?: number;
 }
 
 /** 中ほどが送るか。一覧の下限＋間＋書き出しが、中ほどの高さに入らないとき */
-export function midScrollNeeded({ panelHeight, listFloor, gap, exportHeight, bandHeight = 0 }: MidScrollInput): boolean {
-  return panelHeight < Math.max(listFloor, bandHeight) + gap + exportHeight - EPSILON_PX;
+export function midScrollNeeded({ panelHeight, listFloor, gap, exportHeight }: MidScrollInput): boolean {
+  return panelHeight < listFloor + gap + exportHeight - EPSILON_PX;
 }
 
 export interface ScrollBox {

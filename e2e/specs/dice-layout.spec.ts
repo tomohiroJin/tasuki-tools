@@ -1567,7 +1567,8 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
 /**
  * @requirements #766 と #769 の合わせ方（持ち帰りの帯は、先頭の置き場でも末尾の置き場でも同じ幅・同じ高さ）
  * 送る棒の有無で帯の使える幅が変わると、添え書きの折り返しが 1 行（文字 100% で 27px・200% で 54px）増減し、置き場で帯の高さが違って、
- * 境目の高さで送る形が行き来した（React #185）。送る形の中ほどは `scrollbar-gutter: stable` で棒の幅を常に取る。
+ * 境目の高さで送る形が行き来した（React #185）。3 回目のレビューで、判定は帯の高さを使わず、帯は送る形に関わらず一覧の末尾の 1 つに固定した。
+ * ここは、知らせの無いときの幅・高さが置き場（送る形）で揃うことの実測（見た目の確かめ）。
  */
 test.describe('持ち帰りの帯は、一覧が自分で送る形でも、中ほどが送る形でも、同じ幅・同じ高さ', () => {
   test('Given 1 回振ったログ・広い幅 / When 同じ幅で高さだけ替えて（自分で送る形・中ほどが送る形）帯を測る / Then 帯の幅と高さは同じ（文字 100%・200%）', async ({ page }) => {
@@ -1622,10 +1623,10 @@ test.describe('持ち帰りの帯は、一覧が自分で送る形でも、中�
   });
 
   /**
-   * 知らせが出ているとき・コピーに失敗して手で選ぶ欄が出ているときも、中ほどが溢れて送る棒が出るが、帯の幅は変わらず（`scrollbar-gutter: stable`）、
-   * 送る形は落ち着いて行き来しない（#766 と #769 の合わせ方。レビュー 3 回目）。帯の高さは、送る形・知らせ・幅（1024・1280・1920）・文字（100%・200%）で変わらない
+   * 知らせが出ているとき・コピーに失敗して手で選ぶ欄が出ているときも、送る形は落ち着いて行き来しない（#766 と #769 の合わせ方。レビュー 3 回目）。
+   * 判定は帯の高さを使わず、帯は送る形・知らせ・幅（1024・1280・1920）・文字（100%・200%）に関わらず、一覧の領域の末尾にいつも 1 つある
    */
-  test('Given 知らせ・手で選ぶ欄が出ているログ / When 幅 1024・1280・1920 と文字 100%・200% で測る / Then 送る形は落ち着き続け、帯の高さは送る形・知らせで変わらない', async ({ page, context }) => {
+  test('Given 知らせ・手で選ぶ欄が出ているログ / When 幅 1024・1280・1920 と文字 100%・200% で測る / Then 送る形は落ち着き続け、帯は一覧の末尾に 1 つある', async ({ page, context }) => {
     test.setTimeout(420_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -1638,7 +1639,6 @@ test.describe('持ち帰りの帯は、一覧が自分で送る形でも、中�
         await page.evaluate((v) => {
           document.documentElement.style.fontSize = `${String(v)}%`;
         }, scale);
-        const heights: number[] = [];
         for (const height of [1080, 560]) {
           for (const state of ['plain', 'notice', 'manual'] as const) {
             await page.setViewportSize({ width, height });
@@ -1661,12 +1661,16 @@ test.describe('持ち帰りの帯は、一覧が自分で送る形でも、中�
               await page.waitForTimeout(100);
             }
             expect([...forms], `幅 ${String(width)}・文字 ${String(scale)}%・高さ ${String(height)}・${state}: 送る形が落ち着く`).toHaveLength(1);
-            const bandHeight = await page.evaluate(() => document.querySelector<HTMLElement>('[data-takeaway-put]')?.parentElement?.getBoundingClientRect().height ?? -1);
-            expect(bandHeight, `幅 ${String(width)}・文字 ${String(scale)}%・高さ ${String(height)}・${state}: 帯がある`).toBeGreaterThan(0);
-            heights.push(bandHeight);
+            const placed = await page.evaluate(() => {
+              const band = document.querySelector<HTMLElement>('[data-takeaway-put]')?.closest<HTMLElement>('.dice-log-takeaway') ?? null;
+              const list = document.querySelector<HTMLElement>('.dice-entries');
+              const region = document.querySelector<HTMLElement>('.dice-log-scroll');
+              if (band === null || list === null || region === null) return '帯か一覧が無い';
+              return region.contains(band) && (list.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 ? 'end' : '末尾でない';
+            });
+            expect(placed, `幅 ${String(width)}・文字 ${String(scale)}%・高さ ${String(height)}・${state}: 帯は一覧の領域の末尾`).toBe('end');
           }
         }
-        expect(Math.max(...heights) - Math.min(...heights), `幅 ${String(width)}・文字 ${String(scale)}%: 帯の高さ（${heights.join('・')}）`).toBeLessThanOrEqual(1);
       }
     }
     expect(errors.filter((m) => /Minified React error|Maximum update depth/.test(m))).toEqual([]);

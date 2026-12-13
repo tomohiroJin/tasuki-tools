@@ -188,18 +188,6 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(panel).toMatch(/overflow-x:\s*hidden;/);
   });
 
-  /** @requirements #766 と #769 の合わせ方（帯の幅は置き場・中ほどの溢れで変わらない。変わると高さが変わり、送る形が行き来して React #185 になった） */
-  it('Given ログのタブ / When 規則を読む / Then 中ほど・一覧の領域・先頭の置き場がいつも送る棒の溝を取る（scrollbar-gutter: stable）', () => {
-    const panel = foundBody(rulesOf(inputCode, ".dice-rail-panel[data-tab='log']"), ".dice-rail-panel[data-tab='log']");
-    expect(panel).toMatch(/scrollbar-gutter:\s*stable;/);
-    const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    const list = foundBody(rulesOf(resultCode, '.dice-log-scroll'), '.dice-log-scroll');
-    expect(list).toMatch(/scrollbar-gutter:\s*stable;/);
-    const top = foundBody(rulesOf(resultCode, '.dice-log-takeaway--top'), '.dice-log-takeaway--top');
-    expect(top).toMatch(/scrollbar-gutter:\s*stable;/);
-    expect(top).toMatch(/overflow-y:\s*auto;/);
-  });
-
   it('Given 中ほどの中のログ / When 規則を読む / Then 一覧は基準 0 から伸び（flex: 1 1 0）、下限は 1 行（7.5rem）。ログ自身は中身の下限（auto）より縮まず、書き出しの下に押せる範囲のぶんの余白を持つ', () => {
     const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const list = foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log-scroll'), '.dice-rail-panel .dice-log-scroll');
