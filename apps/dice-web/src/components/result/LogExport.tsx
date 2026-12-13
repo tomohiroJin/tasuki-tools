@@ -24,20 +24,37 @@ function signatureOf(rows: readonly ExportRow[]): string {
   return JSON.stringify(rows);
 }
 
+/** 文の見出しの時刻（出す行の識別つき）。 */
+export interface ExportStamp {
+  readonly signature: string;
+  readonly wallMs: number;
+  readonly tzOffsetMin: number;
+}
+/** 見出しの時刻の置き場（`{ current }` の入れ物）。幅が替わってログが作り直されても、同じ行なら時刻を引き継ぐために、作り直されない親が持つ。 */
+export interface ExportStampStore {
+  current: ExportStamp | null;
+}
+
 export function LogExport({
   rows,
   takeaway,
   takeawaySlot,
+  exportStamp,
 }: {
+  /** 見出しの時刻の置き場。**無ければ、このログの作り直しごとに取り直す**（作り直されない親が渡す） */
+  exportStamp?: ExportStampStore | undefined;
   rows: readonly ExportRow[];
   takeaway?: TakeawayPort | undefined;
   /** 持ち帰りの帯を描く置き場（一覧の領域の末尾。#766 と #769 の合わせ方）。無い間（最初の描画）は帯を描かない */
   takeawaySlot?: HTMLElement | null | undefined;
 }) {
   const signature = signatureOf(rows);
-  const [stamp, setStamp] = useState(() => ({ signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() }));
-  // 出す行が変わったら、文の見出しの時刻を取り直す（描き直しだけでは取り直さない）
-  if (stamp.signature !== signature) setStamp({ signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() });
+  // 見出しの時刻は、出す行が変わったときだけ取り直す（描き直しでは取り直さない）。置き場は親が持つので、広い幅のタブと積む幅のシートの間で
+  // ログが作り直されても、同じ行なら同じ文になる（作り直しで時刻が替わると、入れた文と違う文になり、入れた後の一言が消える・#766）
+  const [ownStore] = useState<ExportStampStore>(() => ({ current: null }));
+  const store = exportStamp ?? ownStore;
+  if (store.current === null || store.current.signature !== signature) store.current = { signature, wallMs: Date.now(), tzOffsetMin: localTzOffsetMin() };
+  const stamp = store.current;
   const markdown = logMarkdown(rows, stamp);
   const { copy, state } = useCopyText(markdown, { keepFailure: true });
   // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。行が変わって state が idle に戻っても開いたまま残す

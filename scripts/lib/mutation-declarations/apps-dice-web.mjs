@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5449, RESERVED_5291_5349, RESERVED_5333_5369, RESERVED_5480_5489 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5449, RESERVED_5291_5349, RESERVED_5333_5369, RESERVED_5480_5489, RESERVED_5490_5499 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -2152,5 +2152,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。持ち帰りの帯の使える幅が先頭の置き場（送る棒の分だけ広い・実測 279px）と末尾の置き場（264px）で違い、添え書きの折り返しが 1 行（文字 100% で 27px・200% で 54px）増減して、帯の高さが置き場で違う（実測 226px と 199px）。境目の高さで送る形が行き来して React #185 になる。旧 5483（見込みを足す）は、見込みを外した（差の原因を消した）ので無くなった。",
+  },
+  {
+    id: 5490,
+    label: "書き出しの文の見出しの時刻を、親の置き場へ引き継がず、ログが作り直されるたびに取り直す",
+    patch: "m5490-dice-export-stamp-not-shared.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-rail.test.tsx", "tests/log-export.test.tsx"],
+    note: RESERVED_5490_5499 + " " + "#766。積む幅のシートと広い幅のタブでログが作り直され、分をまたぐと見出しの時刻が替わって、入れた文と今の文が違うものになる。部品が「入れた後に中身が変わった」と判断し、成功の一言が消える（takeaway-put-band の dice が、押した後 390px でときどき落ちた）。",
+  },
+  {
+    id: 5491,
+    label: "出す行が変わっても、書き出しの文の見出しの時刻を取り直さない",
+    patch: "m5491-dice-export-stamp-not-refreshed.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-export.test.tsx"],
+    note: RESERVED_5490_5499 + " " + "#766。5490 の直しの裏側。置き場を引き継ぐだけで取り直しをやめると、行が増えても古い時刻の文を書き出す。",
   },
 ];

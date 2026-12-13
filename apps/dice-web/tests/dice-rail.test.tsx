@@ -164,6 +164,49 @@ describe('幅をまたいだ後の「ログ N」', () => {
   });
 });
 
+describe('幅をまたいで作り直されるログの書き出し（#766）', () => {
+  it('Given 積む幅のシートで入れた / When 分をまたいで広い幅のタブへ替わり、また入れる / Then 入れる文は同じ（見出しの時刻が替わらない）', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.UTC(2026, 11, 5, 5, 5, 59));
+    let wide = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return wide && query === '(width >= 64rem)';
+      },
+      media: query,
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    }));
+    const put = vi.fn();
+    render(
+      <DiceRail
+        canOperate
+        rolling={false}
+        onRoll={vi.fn()}
+        rolls={[rollView({ elapsedMs: 1000 })]}
+        you="p1"
+        sinceReceivedMs={5000}
+        reducedMotion
+        canReveal
+        onReveal={vi.fn()}
+        onQualitySlot={vi.fn()}
+        takeaway={{ put, statusOf: () => 'idle' }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^ログ 1$/ }));
+    fireEvent.click(screen.getByRole('button', { name: '持ち帰りに入れる' }));
+    vi.setSystemTime(Date.UTC(2026, 11, 5, 5, 9, 0));
+    wide = true;
+    act(() => listeners.forEach((fn) => fn()));
+    fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
+    fireEvent.click(screen.getByRole('button', { name: '持ち帰りに入れる' }));
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(put.mock.calls[1]![1]).toBe(put.mock.calls[0]![1]);
+    vi.useRealTimers();
+  });
+});
+
 describe('広い幅の式の説明（#769 レビュー 1 回目 1）', () => {
   it('Given 広い幅 / When パターンのタブ・ログのタブを見る / Then 見える式の説明はパターンのタブの下だけ（ログのタブには出さない）。式の欄の読み上げの説明は変わらず、式の欄の高さはタブで動かない', () => {
     stubWide(true);

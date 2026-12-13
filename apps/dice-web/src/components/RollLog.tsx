@@ -38,7 +38,7 @@ import { anchorOf, restoreScrollTop } from '../result/log-scroll';
 import type { LogAnchor, LogRowBox } from '../result/log-scroll';
 import { exportRowsOf } from '../result/export-rows';
 import { midScrollNeeded, moreAboveOf, moreBelowOf } from '../result/mid-scroll';
-import { LogExport } from './result/LogExport';
+import { LogExport, type ExportStampStore } from './result/LogExport';
 import { LOG_HEADING_ID, LogHeader } from './result/LogHeader';
 import { RevealControl } from './result/RevealControl';
 import { RollStats } from './result/RollStats';
@@ -59,6 +59,8 @@ export interface RollLogProps {
   readonly onReveal: (rollId: string) => void;
   /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
   readonly takeaway?: TakeawayPort | undefined;
+  /** 書き出しの文の見出しの時刻の置き場（作り直されない親が渡す。広い幅のタブと積む幅のシートで時刻を揃える・#766） */
+  readonly exportStamp?: ExportStampStore | undefined;
 }
 
 function Entry({
@@ -223,6 +225,9 @@ function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {
   syncPanelScroll(panel, true);
 }
 
+/** 持ち帰りの帯の高さの、置き場による差の見込み（px。末尾 226 − 先頭 199 = 27 を実測して、少し多めに取る） */
+const BAND_SLACK_PX = 32;
+
 /** 先頭の行を見せるとき、上端に残す余白（px） */
 const REVEAL_MARGIN_PX = 4;
 
@@ -240,7 +245,7 @@ function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
   else delete panel.dataset.moreAbove;
 }
 
-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway }: RollLogProps) {
+export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, takeaway, exportStamp }: RollLogProps) {
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
   const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
@@ -268,11 +273,12 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     const log = logRef.current;
     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
     if (region === null || log === null || panel === null) return;
-    // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さ。帯は送る形が変わると置き場を替えて描き直される（その間は DOM に無い）ので、描かれているときの高さを覚える。
-    // 送る形の間も測り直す（文字を戻して帯が低くなったとき、古い高さで送る形に居座らない）。置き場による高さの差は無い: 送る形の中ほどは `scrollbar-gutter: stable` で
-    // 送る棒の幅を常に取り（`result.css`）、末尾の置き場（一覧の領域。同じく溝を取る）と帯の使える幅が同じになる（実測: 先頭・末尾とも 264px・高さも同じ。文字 100%・200%）
+    // 持ち帰りの帯（一覧の先頭か末尾のどちらかにある）の高さ。帯は送る形が変わると置き場を替えて描き直され（その間は DOM に無い）、
+    // 置き場で高さが違う（末尾 226px・先頭 199px を実測。送る棒の有無で幅が違う）。送る形の間は帯が先頭にあるので、**先頭で測った高さに差の見込み（BAND_SLACK_PX）を足して**
+    // 末尾の高さの見積もりにする。測り直さないと、帯が低くなった（文字を戻した）後も古い高さで送る形に居座り、一覧がキーの停止点を失う。
+    // 見込みを足さないと、境目の高さで送る形が行き来して止まらない（先頭の高さでは入るので戻り、末尾の高さでは入らないので送る形へ戻る）
     const band = log.querySelector<HTMLElement>('.dice-log-takeaway');
-    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight;
+    if (band !== null && band.childElementCount > 0) bandHeightRef.current = band.offsetHeight + (wasMidRef.current ? BAND_SLACK_PX : 0);
     const next = syncMidScroll(region, log, panel, bandHeightRef.current);
     // 送る形になった時に、先頭の行まで送る。帯が先頭に描かれてから送る（帯が行を押し下げた後の位置で測る）
     if (next && !wasMidRef.current) needRevealRef.current = true;
@@ -339,7 +345,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
       {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
       <LogHeader>
-        <LogExport rows={exportRows} takeaway={takeaway} takeawaySlot={mid ? topSlot : endSlot} />
+        <LogExport rows={exportRows} takeaway={takeaway} takeawaySlot={mid ? topSlot : endSlot} exportStamp={exportStamp} />
       </LogHeader>
       <div
         ref={regionRef}

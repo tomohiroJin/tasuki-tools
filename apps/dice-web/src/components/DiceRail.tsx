@@ -28,6 +28,7 @@ import { PatternPanel } from './rail/PatternPanel';
 import { PatternSelect } from './rail/PatternSelect';
 import { RailTabs, panelId, tabId } from './rail/RailTabs';
 import { RollLog } from './RollLog';
+import type { ExportStampStore } from './result/LogExport';
 
 export interface DiceRailProps {
   /** 接続中か（切断中は押させない） */
@@ -59,6 +60,8 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   const panel = useSheet();
   const logSheet = useSheet();
   const resetLogSheet = logSheet.reset;
+  // 書き出しの文の見出しの時刻。広い幅（タブ）と積む幅（シート）でログが作り直されても引き継ぐ（#766）
+  const [exportStamp] = useState<ExportStampStore>(() => ({ current: null }));
 
   // 幅が変わるとログのシートの `<dialog>` が外される（広い幅はタブ）。開いた状態を残すと、積む幅へ戻ったとき「ログ N」が効かない
   useEffect(() => {
@@ -67,7 +70,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
 
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const logLabel = logTabLabel(shown.length);
-  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, takeaway };
+  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, takeaway, exportStamp };
 
   const buildButton = (label: string, className: string) => (
     <button ref={panel.triggerRef} type="button" className={className} aria-haspopup="dialog" onClick={panel.show}>

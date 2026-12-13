@@ -89,6 +89,35 @@ describe('LogExport（ログの見出しの行）', () => {
     expect(screen.queryByRole('textbox', { name: COPY_MANUAL_FIELD })).toBeNull();
   });
 
+  it('Given 幅が替わってログが作り直される（分をまたぐ） / When 同じ行をコピーする / Then 見出しの時刻は最初の文のまま（入れた文と同じ。#766）', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    stubClipboard(writeText);
+    const rolls = [settled()];
+    const stampStore = { current: null };
+    const first = render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} exportStamp={stampStore} />);
+    await press(COPY_BUTTON);
+    first.unmount();
+    vi.setSystemTime(NOW + 3 * 60_000);
+    render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} exportStamp={stampStore} />);
+    await press(COPY_BUTTON);
+    const [a, b] = writeText.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(b).toBe(a);
+  });
+
+  it('Given 同じ置き場のまま行が変わる / When コピーする / Then 見出しの時刻は取り直す', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    stubClipboard(writeText);
+    const stampStore = { current: null };
+    const view = (rolls: RollView[]) => <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} exportStamp={stampStore} />;
+    const { rerender } = render(view([settled()]));
+    await press(COPY_BUTTON);
+    vi.setSystemTime(NOW + 3 * 60_000);
+    rerender(view([settled(), settled({ id: 'r2' })]));
+    await press(COPY_BUTTON);
+    const [a, b] = writeText.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(a!.split('\n')[0]).not.toBe(b!.split('\n')[0]);
+  });
+
   it('Given クリップボードが拒む / When コピー / Then 失敗の一言と選べる欄が出る（2 秒で消えない）', async () => {
     stubClipboard(() => Promise.reject(new Error('denied')));
     renderLog([settled()]);
