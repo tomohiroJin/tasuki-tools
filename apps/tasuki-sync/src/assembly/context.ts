@@ -22,7 +22,6 @@
 import type { InMemoryRoomStore } from "../adapters/in-memory-room-store.js";
 import type { InMemoryTimerStore } from "../adapters/in-memory-timer-store.js";
 import type { NanoidCodeGen } from "../adapters/nanoid-code-gen.js";
-import type { SystemWallClock } from "../adapters/system-clock.js";
 import type { WsAdapter } from "../adapters/ws-adapter.js";
 import type { SyncConfig } from "../config.js";
 import type { Logger } from "../application/log/logger.js";
@@ -34,6 +33,7 @@ import type { Broadcaster } from "../ports/broadcaster.js";
 import type { HubBroadcaster } from "../ports/hub-broadcaster.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RandomSource } from "../ports/random-source.js";
+import type { WallClock } from "../ports/wall-clock.js";
 import type { RateLimiter } from "@tasuki/rate-limit";
 
 /** まだ値が入っていない前方参照を引いたときの失敗。名前から組み立ての順序のどこが違うか分かる。 */
@@ -74,7 +74,8 @@ export interface AssemblyBase {
   readonly timers: InMemoryTimerStore;
   /** 復帰トークンとパスフレーズの保管（全道具で 1 個を共有する・#95 S4a）。 */
   readonly tokens: TokenStore;
-  readonly clock: SystemWallClock;
+  /** 壁時計（後ろへは戻らない。`adapters/system-clock.ts`）。 */
+  readonly clock: WallClock;
   /** 単調時計（進行タイマーの予約とハンドラが同じもので測る）。 */
   readonly monotonicClock: MonotonicClock;
   readonly random: RandomSource;
