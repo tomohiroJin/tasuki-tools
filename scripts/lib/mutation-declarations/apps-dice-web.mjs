@@ -2122,14 +2122,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。帯が見出しの行に戻り、脇の幅で見出しの行が約 190px 伸びて、一覧が 3 行に減り、中ほどが送る形に傾く（E2E の dice-layout・dice-result が落ちた）。旧 4319（持ち帰りを CSV より前に置く）は、帯が見出しの行を出たので構造が無くなり、この変異に置き換えた。",
   },
   {
-    id: 5483,
-    label: "送る形の間に測り直す帯の高さに、置き場の差の見込み（先頭は末尾より低い）を足さない",
-    patch: "m5483-dice-takeaway-band-height-remeasured-in-mid.patch",
-    pkg: "apps/dice-web",
-    tests: ["tests/roll-log-mid-scroll.test.tsx"],
-    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。帯の高さは置き場で違う（末尾 226px・先頭 199px を実測）。先頭の高さのまま戻る判定をすると、境目の高さで送る形が行き来して描画が止まらない（React #185。E2E で「ログ」の領域が出なかった）。",
-  },
-  {
     id: 5484,
     label: "送る形になった時に先頭の行まで送る処理を、帯が先頭に描かれるのを待たずに流す",
     patch: "m5484-dice-reveal-ignores-top-band.patch",
@@ -2152,5 +2144,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/roll-log-mid-scroll.test.tsx"],
     note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。文字を戻して帯が低くなっても、古い高さで送る形に居座り、一覧がキーの停止点を失う。",
+  },
+  {
+    id: 5487,
+    label: "送る形の中ほどが、送る棒の幅を常に取らない（scrollbar-gutter: stable を外す）",
+    patch: "m5487-dice-mid-panel-no-scrollbar-gutter.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。持ち帰りの帯の使える幅が先頭の置き場（送る棒の分だけ広い・実測 279px）と末尾の置き場（264px）で違い、添え書きの折り返しが 1 行（文字 100% で 27px・200% で 54px）増減して、帯の高さが置き場で違う（実測 226px と 199px）。境目の高さで送る形が行き来して React #185 になる。旧 5483（見込みを足す）は、見込みを外した（差の原因を消した）ので無くなった。",
   },
 ];

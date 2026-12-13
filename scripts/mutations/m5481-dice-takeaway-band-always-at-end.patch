@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -343,7 +343,7 @@
+@@ -339,7 +339,7 @@
      <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
        {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
        <LogHeader>

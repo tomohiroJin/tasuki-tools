@@ -802,7 +802,7 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
 const WIDE_SIZES = [{ width: 1024, height: 640 }, SIZES[3], SIZES[4], SIZES[5]] as const;
 
 /**
- * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（持ち帰りに入れる・コピー・CSV）が先にあるので、
+ * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（コピー・CSV。持ち帰りの帯は一覧の領域の中）が先にあるので、
  * 押すたびに止まった先を見て、送る領域に着くまで進める（最大 8 回）
  */
 async function tabToLogScroll(page: Page): Promise<void> {
@@ -1561,5 +1561,63 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
     await panel.getByRole('button', { name: 'この式を保存', exact: true }).click();
     await expect(panel.getByRole('status'), '消せる札が無いのに「消してから保存」とは言わない').not.toContainText('消して');
     await expect(panel.getByRole('status')).toContainText('読めないパターンが 20 件');
+  });
+});
+
+/**
+ * @requirements #766 と #769 の合わせ方（持ち帰りの帯は、先頭の置き場でも末尾の置き場でも同じ幅・同じ高さ）
+ * 送る棒の有無で帯の使える幅が変わると、添え書きの折り返しが 1 行（文字 100% で 27px・200% で 54px）増減し、置き場で帯の高さが違って、
+ * 境目の高さで送る形が行き来した（React #185）。送る形の中ほどは `scrollbar-gutter: stable` で棒の幅を常に取る。
+ */
+test.describe('持ち帰りの帯は、一覧が自分で送る形でも、中ほどが送る形でも、同じ幅・同じ高さ', () => {
+  test('Given 1 回振ったログ・広い幅 / When 同じ幅で高さだけ替えて（自分で送る形・中ほどが送る形）帯を測る / Then 帯の幅と高さは同じ（文字 100%・200%）', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await createRoomAndOpenDice(page, NAME);
+    await roll(page, '2D6');
+    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+    for (const scale of [100, 200]) {
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = `${String(v)}%`;
+      }, scale);
+      const measured: { form: string; width: number; height: number }[] = [];
+      for (const height of [1080, 560]) {
+        await page.setViewportSize({ width: 1280, height });
+        await settleLayout(page, 1280);
+        await openLog(page);
+        await expect(logEntries(page).first()).toBeAttached({ timeout: SETTLE_TIMEOUT_MS });
+        await settleLogScroll(page);
+        measured.push(
+          await page.evaluate(() => {
+            const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
+            const band = document.querySelector<HTMLElement>('[data-takeaway-put]')?.parentElement ?? null;
+            if (panel === null || band === null) throw new Error('帯か中ほどが無い');
+            const box = band.getBoundingClientRect();
+            return { form: panel.dataset.logScroll === 'mid' ? 'mid' : 'self', width: box.width, height: box.height };
+          }),
+        );
+      }
+      const forms = measured.map((m) => m.form);
+      // 文字 200% の高さ 1080 でも中ほどが送る形になりうる。2 つの置き場を比べられるときだけ、同じ幅・同じ高さを確かめる
+      if (new Set(forms).size === 2) {
+        const [a, b] = measured as [(typeof measured)[number], (typeof measured)[number]];
+        expect(Math.abs(a.width - b.width), `文字 ${String(scale)}%: 帯の幅（${a.form} と ${b.form}）`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(a.height - b.height), `文字 ${String(scale)}%: 帯の高さ（${a.form} と ${b.form}）`).toBeLessThanOrEqual(1);
+      }
+      test.info().annotations.push({ type: 'band', description: `文字 ${String(scale)}%: ${JSON.stringify(measured)}` });
+    }
+    // 100% では 2 つの置き場を必ず比べる（比べる対象が消えたまま緑にならない）
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '100%';
+    });
+    const forms: string[] = [];
+    for (const height of [1080, 560]) {
+      await page.setViewportSize({ width: 1280, height });
+      await settleLayout(page, 1280);
+      await openLog(page);
+      await settleLogScroll(page);
+      forms.push(await page.evaluate(() => (document.querySelector<HTMLElement>('.dice-rail-panel')?.dataset.logScroll === 'mid' ? 'mid' : 'self')));
+    }
+    expect(new Set(forms).size, `文字 100%: 高さ 1080 と 560 で送る形が違う（${forms.join('・')}）`).toBe(2);
   });
 });

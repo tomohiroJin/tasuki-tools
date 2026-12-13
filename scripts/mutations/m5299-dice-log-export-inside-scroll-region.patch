@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -342,9 +342,7 @@
+@@ -338,9 +338,7 @@
    return (
      <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
        {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
@@ -11,7 +11,7 @@
        <div
          ref={regionRef}
          className="dice-log-scroll"
-@@ -377,6 +375,7 @@
+@@ -373,6 +371,7 @@
            </ul>
          )}
          {takeaway && !mid && <div ref={setEndSlot} className="dice-log-takeaway" />}

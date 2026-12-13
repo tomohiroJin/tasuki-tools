@@ -188,6 +188,15 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(panel).toMatch(/overflow-x:\s*hidden;/);
   });
 
+  /** @requirements #766 と #769 の合わせ方（持ち帰りの帯は、先頭の置き場でも末尾の置き場でも同じ幅・同じ高さ。差があると送る形が行き来して React #185 になった） */
+  it('Given 送る形の中ほど / When 規則を読む / Then 送る棒の幅を常に取り（scrollbar-gutter: stable）、末尾の置き場（一覧の領域）と帯の使える幅が同じになる', () => {
+    const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const mid = rulesOf(resultCode, ".dice-rail-panel[data-log-scroll='mid']").join('\n');
+    expect(mid).toMatch(/scrollbar-gutter:\s*stable;/);
+    const list = foundBody(rulesOf(resultCode, '.dice-log-scroll'), '.dice-log-scroll');
+    expect(list).toMatch(/scrollbar-gutter:\s*stable;/);
+  });
+
   it('Given 中ほどの中のログ / When 規則を読む / Then 一覧は基準 0 から伸び（flex: 1 1 0）、下限は 1 行（7.5rem）。ログ自身は中身の下限（auto）より縮まず、書き出しの下に押せる範囲のぶんの余白を持つ', () => {
     const resultCode = read('src/result.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const list = foundBody(rulesOf(resultCode, '.dice-rail-panel .dice-log-scroll'), '.dice-rail-panel .dice-log-scroll');
