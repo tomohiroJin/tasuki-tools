@@ -11,11 +11,13 @@ import {
   RESERVED_1420_1429,
   RESERVED_1410_1419,
   RESERVED_4540_4699,
-  RESERVED_5470_5479,
 } from "./reservations.mjs";
 
 const RESERVED_1120_1129 =
   "**対応表より後に足した変異。** 1120〜1129 は #557 に割り当てた範囲。";
+
+const RESERVED_5470_5479 =
+  "**対応表より後に足した変異。** 5470〜5479 は、E2E で偽の時計を止める書き方の時間の競合（`clock.pauseAt` が「Cannot fast-forward to the past」で落ちた件。2026-12-13・枝 fix/e2e-clock-pause-race）に割り当てた範囲。";
 
 export const PKG_MUTATIONS = [
   {
