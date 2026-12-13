@@ -107,6 +107,24 @@ function frames(count: number): void {
   }
 }
 
+/**
+ * 選ぶ計算が終わるまでフレームを流す。終わったかは、1 フレーム流しても stepChoice が呼ばれないことで見る
+ * （選んでいる盤があれば、1 フレームに 1 回必ず呼ばれる）。
+ * 1 フレームに進む計算の量は本物の時計（`COMPUTE.frameBudgetMs`）で決まるので、決まった回数（例 12）を流す形は、
+ * 遅い機械や混んだ CI では終わり切らずに落ちる（2026-12-12、PR #776 の CI で 13 ≠ 12）。回数でなく終わりを待つ。
+ */
+function settle(limit = 5000): void {
+  for (let i = 0; i < limit; i++) {
+    const before = stepChoice.mock.calls.length;
+    const first = [...queue.entries()][0];
+    if (first === undefined) return;
+    queue.delete(first[0]);
+    act(() => first[1](0));
+    if (i > 0 && stepChoice.mock.calls.length === before) return;
+  }
+  throw new Error(`選ぶ計算が ${limit} フレームで終わらない`);
+}
+
 beforeEach(() => {
   fake.renderers.length = 0;
   fake.failConstruct = false;
@@ -205,7 +223,7 @@ describe('計算し直さない', () => {
   it('Given 盤の slot が 0 から 1 に変わる / When 描き直す / Then 同じ鍵の転がりを使い、stepChoice を呼び直さない', () => {
     const { element } = stage([stageTray({ durationMs: 60000, slot: 0 })], { layout: 'pair' });
     const view = render(element);
-    frames(12);
+    settle();
     const calls = stepChoice.mock.calls.length;
     expect(calls).toBeGreaterThan(0);
     view.rerender(stage([stageTray({ durationMs: 60000, slot: 1 })], { layout: 'pair' }).element);
@@ -213,10 +231,22 @@ describe('計算し直さない', () => {
     expect(stepChoice.mock.calls.length).toBe(calls);
   });
 
+  it('Given 遅い端末（時計が 1 回見るごとに 9ms 進み、1 フレームに 1 刻みしか進まない）/ When 選び終えてから layout を変える / Then stepChoice を呼び直さない', () => {
+    let t = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (t += 9));
+    const tray = stageTray({ durationMs: 60000 });
+    const view = render(stage([tray], { layout: 'single' }).element);
+    settle();
+    const calls = stepChoice.mock.calls.length;
+    view.rerender(stage([tray], { layout: 'pair' }).element);
+    frames(4);
+    expect(stepChoice.mock.calls.length).toBe(calls);
+  });
+
   it('Given layout が single から pair に変わる / When 描き直す / Then stepChoice を呼び直さない', () => {
     const tray = stageTray({ durationMs: 60000 });
     const view = render(stage([tray], { layout: 'single' }).element);
-    frames(12);
+    settle();
     const calls = stepChoice.mock.calls.length;
     view.rerender(stage([tray], { layout: 'pair' }).element);
     frames(4);
@@ -227,7 +257,7 @@ describe('計算し直さない', () => {
   it('Given 品質を切り替える / When 描き直す / Then stepChoice を呼び直さず、描画器は作り直して古いものを解く', () => {
     const tray = stageTray({ durationMs: 60000 });
     const view = render(stage([tray], { quality: 'crystal' }).element);
-    frames(12);
+    settle();
     const calls = stepChoice.mock.calls.length;
     view.rerender(stage([tray], { quality: 'lite' }).element);
     frames(4);
@@ -340,7 +370,8 @@ describe('描く', () => {
   it('Given 値つきの札 / When 選び終えて描く / Then 描画器へ渡る（render が呼ばれ、区画の大きさ 800×600 で resize）', () => {
     const { element } = stage([stageTray({ durationMs: 60000 })]);
     render(element);
-    frames(12);
+    settle();
+    frames(4);
     const renderer = fake.renderers[0] as (typeof fake.renderers)[number];
     expect(renderer.sizes[0]).toEqual([800, 600]);
     expect(renderer.rendered).toBeGreaterThan(3);
