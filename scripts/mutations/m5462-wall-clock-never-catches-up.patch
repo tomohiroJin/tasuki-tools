@@ -1,9 +1,9 @@
 diff --git a/apps/tasuki-sync/src/adapters/system-clock.ts b/apps/tasuki-sync/src/adapters/system-clock.ts
-index 46a3ec7c3..d0b3456c1 100644
+index 8cd2a9065..1001c3ec4 100644
 --- a/apps/tasuki-sync/src/adapters/system-clock.ts
 +++ b/apps/tasuki-sync/src/adapters/system-clock.ts
 @@ -80,7 +80,7 @@ export class SystemWallClock implements WallClock {
-  * - 経過時間を単調時計で測る作りへ組み替えることはしない。本番の時刻合わせが大きく戻すのは主に起動時でまれなことと、
+  * - 経過時間を単調時計で測る作りへ組み替えることはしない。本番の時刻合わせ（chrony・systemd-timesyncd の既定）が大きく戻すのは主に起動時でまれと見ていること（推測。本番の設定は確かめていない）と、
   *   WSL では単調時計が壁時計より約 1 割遅く（開発機で実測）、単調時計に寄せると timer が実時間より遅れて進むため。
   */
 -export const BEHIND_SLEW_RATE = 0.5;
