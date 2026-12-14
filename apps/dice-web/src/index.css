@@ -108,7 +108,7 @@
     grid-template-rows: auto auto minmax(max(min(8rem, 20vh), var(--dice-cards-need)), 1fr) auto;
   }
 }
-/* ログを持ち帰りに入れる帯（#766）。広い幅は盤の区画の下・脇の外、積む幅は手元の後ろ（`LogTakeaway`・`DiceRoom`）。脇のスクロールと無関係なので、ログの形（送る場所）と帯の高さが互いを変える輪は作りの上で無い
+/* ログを持ち帰りに入れる帯（#766）。段組み（盤・手元）の後ろ・ページの下（`LogTakeaway`・`DiceRoom`）。脇のスクロールと無関係なので、ログの形（送る場所）と帯の高さが互いを変える輪は作りの上で無い
    （脇の幅 279px に、帯と一覧の棒と中ほどの棒が同時に入らなかった。`docs/superpowers/specs/2026-12-09-landing-takeaway-design.md` の補遺）。
    見出しは字の大きさ 1 段下（ログの見出しと同じ系統）。帯の幅の規則は部品が持つ（他の道具と同じ） */
 .dice-takeaway {
@@ -128,10 +128,7 @@
 }
 .dice-takeaway-empty {
   margin: 0;
-}
-/* 広い幅は、盤の区画の中の 2 行目（盤 → 帯）。盤の区画と手元の下端は揃ったまま（帯は区画の中）。積む幅は手元の後ろの 1 行（段組みの行の高さを変えない） */
-.dice-stage-area:has(> .dice-takeaway) {
-  grid-template-rows: minmax(0, 1fr) auto;
+  min-block-size: 1lh;
 }
 .dice-error {
   display: flex;

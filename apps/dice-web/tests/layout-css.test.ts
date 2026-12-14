@@ -274,10 +274,3 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
   });
 });
-
-describe('持ち帰りの帯の置き場（#766 と #769 の合わせ方。広い幅は盤の区画の下・積む幅は手元の後ろ。どちらも脇の外）', () => {
-  it('Given 帯がある盤の区画 / When 規則を読む / Then 盤の行の下に帯の行を足す（盤の区画と手元の下端は揃ったまま）', () => {
-    const body = foundBody(rulesOf(code, '.dice-stage-area:has(> .dice-takeaway)'), '.dice-stage-area:has(> .dice-takeaway)');
-    expect(body).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\) auto;/);
-  });
-});

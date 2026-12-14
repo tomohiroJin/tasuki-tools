@@ -111,21 +111,13 @@ describe('ダイスの持ち帰り（ログ）', () => {
     expect(putTexts()[0]).toBe(writeText.mock.calls[0]![0]);
   });
 
-  it('Given 広い幅 / When 帯の置き場を見る / Then 盤の区画の中（盤の下）で、脇（手元）の外', () => {
-    stubWide(true);
-    renderRoom([settled()]);
-    const put = screen.getByRole('button', PUT);
-    expect(put.closest('.dice-stage-area')).not.toBeNull();
-    expect(document.querySelector('.dice-rail')!.contains(put)).toBe(false);
-  });
-
-  it('Given 積む幅 / When 帯の置き場を見る / Then 段組みの直下で手元の後ろ（盤と式・「振る」の間に入れない）', () => {
-    stubWide(false);
+  it.each([true, false])('Given 幅が広い=%s / When 帯の置き場を見る / Then 段組み（盤・手元）の外で、後ろ・ページの下（盤と式・「振る」の間に入れない）', (wide) => {
+    stubWide(wide);
     renderRoom([settled()]);
     const band = screen.getByRole('button', PUT).closest('.dice-takeaway')!;
-    const rail = document.querySelector('.dice-rail')!;
-    expect(band.parentElement).toBe(document.querySelector('.dice-workspace'));
-    expect(rail.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const workspace = document.querySelector('.dice-workspace')!;
+    expect(workspace.contains(band)).toBe(false);
+    expect(workspace.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each([true, false])('Given 幅が広い=%s / When 持ち帰りの帯を見る / Then 見出し「ログを持ち帰りに入れる」の組に入っていて、読み上げの名前が同じ', (wide) => {

@@ -40,9 +40,8 @@ export function LogTakeaway({
           disabled={empty}
         />
       </div>
-      {empty && (
-        <p className="ui-note dice-takeaway-empty">{LOG_TAKEAWAY_EMPTY}</p>
-      )}
+      {/* 理由の置き場は 1 行の高さをいつも持つ（ログが空から埋まっても、帯の高さ・盤の区画が動かない） */}
+      <p className="ui-note dice-takeaway-empty">{empty ? LOG_TAKEAWAY_EMPTY : ''}</p>
     </section>
   );
 }

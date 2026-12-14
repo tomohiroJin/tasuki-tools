@@ -47,7 +47,7 @@ const overlapH = (a: Box, b: Box): number => Math.min(a.bottom, b.bottom) - Math
 
 async function expectHeadClean(page: Page, label: string): Promise<void> {
   const { head, items } = await headBoxes(page);
-  expect(items.length, `${label}: 見出し 1 つとボタン 3 つ`).toBe(4);
+  expect(items.length, `${label}: 見出し 1 つとボタン 2 つ（持ち帰りに入れる帯は主の列。#766・2026-12-14）`).toBe(3);
   const [title, ...buttons] = items as [Box, ...Box[]];
   expect(Math.abs(title.left - head.left), `${label}: 見出しは行の左端`).toBeLessThan(1);
   for (let i = 0; i < items.length; i += 1) {

@@ -32,7 +32,6 @@ import { isSettled } from '../dice-view';
 import { useDiceClock } from '../hooks/use-dice-clock';
 import { useDiceSync } from '../hooks/use-dice-sync';
 import { useNarrowStage } from '../hooks/use-narrow-stage';
-import { useWideRail } from '../hooks/use-wide-rail';
 import { exportRowsOf } from '../result/export-rows';
 import { useRollCutIn } from '../hooks/use-roll-cut-in';
 import { EMPTY_PLAN, planTrays, samePlan, traysFromPlan } from '../result/tray-plan';
@@ -60,7 +59,6 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   const view = sync.dice;
   // 「ダイスの見た目」の差し込み先（枠を開いている間だけ要素がある。要素は React の外へ描く先として、状態で持つ）
   const [qualitySlot, setQualitySlot] = useState<HTMLElement | null>(null);
-  const wide = useWideRail();
   // 書き出しの文の見出しの時刻。広い幅（タブ）と積む幅（シート）でログが作り直されても、持ち帰りの帯と「Markdown でコピー」で同じ文にする（#766）
   const [exportStamp] = useState<ExportStampStore>(() => ({ current: null }));
   const { since, plan } = useRoomClock(view, sync.receivedAt, narrow);
@@ -116,8 +114,6 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
             <div className="dice-workspace">
               <div className="dice-stage-area">
                 <StageHost trays={trays} layout={plan.layout} qualityTarget={qualitySlot} />
-                {/* 広い幅は盤の下（主の列）。積む幅は手元の後ろ（盤と式・「振る」の間に入れず、最初の画面に「振る」を残す） */}
-                {wide && band}
               </div>
               <DiceRail
                 canOperate={sync.joined}
@@ -132,11 +128,13 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
                 exportStamp={exportStamp}
                 onQualitySlot={setQualitySlot}
               />
-              {!wide && band}
             </div>
           )}
         </div>
       </main>
+      {/* 持ち帰りの帯は、段組み（盤・手元。最初の画面の高さを使い切る）の後ろ・ページの下に置く。段組みの中（盤の下・手元の前）に入れると、盤が帯の高さ（約 100px）だけ縮み、
+          「盤は残りの高さを使い切る」「最初の画面に盤と『振る』が収まる」（#769）を割った（実測）。帯は脇のスクロールと無関係なので、ログの形との輪も無い */}
+      {band !== null && <div className="ui-page ui-page--wide dice-takeaway-after">{band}</div>}
     </>
   );
 }

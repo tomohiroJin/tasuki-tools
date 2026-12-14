@@ -1,20 +1,18 @@
 --- a/apps/dice-web/src/screens/DiceRoom.tsx
 +++ b/apps/dice-web/src/screens/DiceRoom.tsx
-@@ -117,7 +117,7 @@
+@@ -114,6 +114,7 @@
+             <div className="dice-workspace">
                <div className="dice-stage-area">
                  <StageHost trays={trays} layout={plan.layout} qualityTarget={qualitySlot} />
-                 {/* 広い幅は盤の下（主の列）。積む幅は手元の後ろ（盤と式・「振る」の間に入れず、最初の画面に「振る」を残す） */}
--                {wide && band}
-+                {false && band}
++                {band}
                </div>
                <DiceRail
                  canOperate={sync.joined}
-@@ -132,7 +132,7 @@
-                 exportStamp={exportStamp}
-                 onQualitySlot={setQualitySlot}
-               />
--              {!wide && band}
-+              {band}
-             </div>
-           )}
-         </div>
+@@ -134,7 +135,6 @@
+       </main>
+       {/* 持ち帰りの帯は、段組み（盤・手元。最初の画面の高さを使い切る）の後ろ・ページの下に置く。段組みの中（盤の下・手元の前）に入れると、盤が帯の高さ（約 100px）だけ縮み、
+           「盤は残りの高さを使い切る」「最初の画面に盤と『振る』が収まる」（#769）を割った（実測）。帯は脇のスクロールと無関係なので、ログの形との輪も無い */}
+-      {band !== null && <div className="ui-page ui-page--wide dice-takeaway-after">{band}</div>}
+     </>
+   );
+ }

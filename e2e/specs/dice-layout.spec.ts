@@ -953,7 +953,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         const mid = await expectFirstRowReachable(page, label);
         // 見出しの行（44px のボタン 3 つ・#763）を保つ決め（2026-12-12）で、低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。承認待ちの調整（まとめ役の確認が要る）
         if (scale === 100 && size.height >= 700) expect(mid, `${label}: 100% は中ほどが送る形にならない`).toBe(false);
-        expect(reading.buttons.length, `${label}: 書き出しのボタンがある`).toBeGreaterThanOrEqual(3);
+        expect(reading.buttons.length, `${label}: 書き出しのボタンがある（コピー・CSV）`).toBeGreaterThanOrEqual(2);
         // 100% は中ほどを送らなくても全部が入る。200% の低い画面は、中ほどの中を末尾まで送れば入る
         if (scale === 100 && size.height >= 700) expect(reading.overflow, `${label}: 100% は中ほどが溢れない`).toBeLessThanOrEqual(1);
         // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では 3 つ合わせて中ほどの高さを超えうるので、
