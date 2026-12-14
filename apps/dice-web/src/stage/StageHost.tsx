@@ -75,12 +75,8 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
 
   const reason = fallbackReasonOf({ reducedMotion, webgl2: webgl2 && !rendererUnavailable, contextLost, importFailed, labelFailed });
   if (reason !== null) {
-    return (
-      <>
-        <NumbersStage trays={trays} layout={layout} quality="lite" />
-        {reason === 'reducedMotion' ? null : <p className="dice-hint ui-note">{FALLBACK_NOTES[reason]}</p>}
-      </>
-    );
+    // 一言は盤の中に置く（盤の外に足すと盤の区画を分け合って、一言が遅れて出たとき盤の箱が縮む。#785）
+    return <NumbersStage trays={trays} layout={layout} quality="lite" note={reason === 'reducedMotion' ? undefined : FALLBACK_NOTES[reason]} />;
   }
   return (
     <>

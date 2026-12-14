@@ -1,0 +1,21 @@
+# 変異 5571: dice-fallback-note-not-full-width
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #785。数字の盤の理由の一言が格子の全幅を取らない（`grid-column: 1 / -1` を外す）。
+# `pair`・`quad` の 2 列の盤で、一言が札の列の 1 つに押し込まれ、狭い列の中で何行にも折れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5571-*.patch
+# 復元: git apply -R scripts/mutations/m5571-*.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -43,6 +43,5 @@
+    盤の箱は区画いっぱいのまま変わらず、足りなければ盤の中で送る。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
+ .dice-stage-note {
+-  grid-column: 1 / -1;
+   margin: 0;
+   color: var(--ivory-dim);
+   font-size: var(--font-size-xs);

@@ -39,6 +39,14 @@
   background: var(--felt-800);
   text-align: center;
 }
+/* 数字の盤へ戻した理由の一言（#785）。盤の中の最後の行（札の下）。空の盤の文（`.dice-hint`）と違い、空の盤の見た目（床と縁）を呼ばない。
+   盤の箱は区画いっぱいのまま変わらず、足りなければ盤の中で送る。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
+.dice-stage-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
+}
 .dice-tray {
   display: grid;
   gap: var(--space-2);

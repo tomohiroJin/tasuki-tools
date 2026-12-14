@@ -171,6 +171,16 @@ describe('3D が出る場面', () => {
     expect(screen.queryByLabelText(QUALITY_LABEL)).toBeNull();
   });
 
+  it('Given 3D が出ている / When 描画器を作れなかったと知らせる / Then 理由の一言は数字の盤の中に出る（盤の区画の子は盤 1 つのまま。盤の箱を縮めない・#785）', async () => {
+    const view = render(<StageHost {...props()} />);
+    await screen.findByTestId('stage3d');
+    act(() => threeDProps().onRendererUnavailable());
+    const board = screen.getByRole('region', { name: STAGE_LABEL });
+    expect(board).toContainElement(screen.getByText(FALLBACK_NOTES.webgl2));
+    expect(view.container.children).toHaveLength(1);
+    expect(view.container.firstElementChild).toBe(board);
+  });
+
   it('Given 描画器を作れなかった後 / When 札が更新される / Then 同じページの中では 3D に戻さない', async () => {
     const view = render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');

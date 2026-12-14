@@ -1,0 +1,27 @@
+# 変異 5570: dice-fallback-note-outside-board
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-host.test.tsx
+#
+# #785（直し 1 で生じた）。数字の盤へ戻した理由の一言を、盤の外（盤の区画の 2 つ目の子）へ戻す。
+# 一言は 3D の舞台が文脈を作れなかったと分かった後に出るので、出た途端に盤の区画の残りの高さを分け合い、盤の箱が約 28px 縮む。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5570-*.patch
+# 復元: git apply -R scripts/mutations/m5570-*.patch
+diff --git a/apps/dice-web/src/stage/StageHost.tsx b/apps/dice-web/src/stage/StageHost.tsx
+--- a/apps/dice-web/src/stage/StageHost.tsx
++++ b/apps/dice-web/src/stage/StageHost.tsx
+@@ -77,6 +77,11 @@
+   if (reason !== null) {
+     // 一言は盤の中に置く（盤の外に足すと盤の区画を分け合って、一言が遅れて出たとき盤の箱が縮む。#785）
+-    return <NumbersStage trays={trays} layout={layout} quality="lite" note={reason === 'reducedMotion' ? undefined : FALLBACK_NOTES[reason]} />;
++    return (
++      <>
++        <NumbersStage trays={trays} layout={layout} quality="lite" />
++        {reason === 'reducedMotion' ? null : <p className="dice-hint ui-note">{FALLBACK_NOTES[reason]}</p>}
++      </>
++    );
+   }
+   return (
+     <>

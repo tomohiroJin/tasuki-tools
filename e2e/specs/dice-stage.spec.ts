@@ -1104,12 +1104,10 @@ test.describe('積む幅では、盤が入力の上にあり、ページの先�
  * @requirements #725 設計 §12.9 の改定（2026-12-06・積む幅の決め）・§4.7（数字の盤へ退く）
  */
 test.describe('数字の盤でも、積む幅の盤は入力の上にあり、先頭のまま見え、振っても入力は動かない', () => {
-  const expectNumbersNarrowStable = async (page: Page, width: number, height: number, waitsForNote = false): Promise<void> => {
+  const expectNumbersNarrowStable = async (page: Page, width: number, height: number): Promise<void> => {
     await page.setViewportSize({ width, height });
     await createRoomAndOpenDice(page, NAME_A);
     await expectNumbersOnly(page);
-    // WebGL2 を取れない端末は、3D の舞台が文脈を作れないと分かってから理由の一言が出る（#785。下調べで文脈を作らなくなった）。出そろってから測る
-    if (waitsForNote) await expect(fallbackNote(page, FALLBACK_NOTE.webgl2)).toBeVisible();
     const before = await expectFirstScreen(page, '振る前');
     // 数字の盤も、3D の盤と同じ最低の高さを持つ（3D の塊が届く前後・数字へ退いた前後で、入力の位置が跳ねない）
     expect(before.board.bottom - before.board.top, '数字の盤の高さが 12rem 以上').toBeGreaterThanOrEqual(12 * 16 - 1);
@@ -1142,8 +1140,62 @@ test.describe('数字の盤でも、積む幅の盤は入力の上にあり、�
         return type === 'webgl2' ? null : original.call(this, type, ...rest);
       } as typeof HTMLCanvasElement.prototype.getContext;
     });
-    await expectNumbersNarrowStable(page, 390, 844, true);
+    await expectNumbersNarrowStable(page, 390, 844);
   });
+
+  /**
+   * @requirements #785（WebGL2 が取れない端末は、3D の舞台が文脈を作れないと分かった後に理由の一言が出る。出る前後で盤の箱は動かない）
+   */
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    test(`Given getContext(webgl2) が null の ${width}×${height} / When 開く / Then 理由の一言が出る前後（3D の舞台から数字の盤へ替わる間）で、見える盤の箱と盤の区画の箱は 1 通りのまま`, async ({ page }) => {
+      await page.addInitScript((noteText) => {
+        const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+          return type === 'webgl2' ? null : original.call(this, type, ...rest);
+        } as typeof HTMLCanvasElement.prototype.getContext;
+        // 毎フレーム、見える盤と盤の区画の箱（と、一言が出ているか）を控える
+        const seen = { board: new Set<string>(), area: new Set<string>(), withNote: 0, withoutNote: 0 };
+        (window as unknown as { __boxes: typeof seen }).__boxes = seen;
+        const box = (el: Element | null): string | null => {
+          if (el === null) return null;
+          const r = el.getBoundingClientRect();
+          return `${String(Math.round(r.width))}×${String(Math.round(r.height))}`;
+        };
+        const tick = (): void => {
+          const area = document.querySelector('.dice-stage-area');
+          const board = document.querySelector('.dice-stage-area > .dice-stage3d > .dice-stage3d-board, .dice-stage-area > .dice-stage');
+          const a = box(area);
+          const b = box(board);
+          if (a !== null) seen.area.add(a);
+          if (b !== null) seen.board.add(b);
+          if (area !== null) {
+            // 一言の置き場（盤の中か外か）に依らず、盤の区画の中に字が出ているかで数える
+            if ((area.textContent ?? '').includes(noteText)) seen.withNote += 1;
+            else seen.withoutNote += 1;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }, FALLBACK_NOTE.webgl2);
+      await page.setViewportSize({ width, height });
+      await createRoomAndOpenDice(page, NAME_A);
+      await expect(fallbackNote(page, FALLBACK_NOTE.webgl2)).toBeVisible();
+      await expectNumbersOnly(page);
+      await page.waitForTimeout(500);
+      const seen = await page.evaluate(() => {
+        const s = (window as unknown as { __boxes: { board: Set<string>; area: Set<string>; withNote: number; withoutNote: number } }).__boxes;
+        return { board: [...s.board], area: [...s.area], withNote: s.withNote, withoutNote: s.withoutNote };
+      });
+      // 一言が出る前（3D の舞台か、読み込み中の数字の盤）の框も、出た後の框も、見ている（比べる相手が無いまま緑にならない）
+      expect(seen.withNote, '一言が出た後の框を見ている').toBeGreaterThan(5);
+      expect(seen.withoutNote, '一言が出る前の框を見ている').toBeGreaterThan(0);
+      expect(seen.area, '盤の区画の箱は 1 通り').toHaveLength(1);
+      expect(seen.board, '見える盤の箱は 1 通り（一言が出ても縮まない）').toHaveLength(1);
+    });
+  }
 });
 
 /**

@@ -2241,4 +2241,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/log-export.test.tsx"],
     note: RESERVED_5560_5589 + " " + "#785（main にもある #769 からの欠陥）。前のコピーの done が 2 秒残っていると state が変わらず、古い経路がボタンへフォーカスを戻して中ほどが戻った後、知らせが見える範囲の外に残る。",
   },
+  {
+    id: 5570,
+    label: "数字の盤へ戻した理由の一言を、盤の中でなく盤の外（盤の区画の 2 つ目の子）へ置く",
+    patch: "m5570-dice-fallback-note-outside-board.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host.test.tsx"],
+    note: RESERVED_5560_5589 + " " + "#785（直し 1 で生じた）。一言は 3D の舞台が文脈を作れなかったと分かった後に出るので、盤の区画を分け合って盤の箱が約 28px 縮む。E2E dice-stage.spec.ts の「理由の一言が出る前後」も検出する。",
+  },
+  {
+    id: 5571,
+    label: "数字の盤の理由の一言が、格子の全幅を取らない（grid-column を外す）",
+    patch: "m5571-dice-fallback-note-not-full-width.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5560_5589 + " " + "#785。2 列の盤（pair・quad）で、一言が札の列の 1 つに押し込まれて何行にも折れる。",
+  },
 ];

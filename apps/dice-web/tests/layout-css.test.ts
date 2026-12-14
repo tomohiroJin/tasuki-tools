@@ -112,6 +112,13 @@ describe('段組み（盤と手元の 2 区画）', () => {
     expect(empty).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
   });
 
+  it('Given 数字の盤の理由の一言（#785） / When 規則を読む / Then 格子の全幅を 1 行で使い（2 列の盤でも札の列に混ざらない）、空の盤の見た目は呼ばない', () => {
+    const resultCss = read('src/result.css');
+    const note = foundBody(rulesOf(resultCss, '.dice-stage-note'), '.dice-stage-note');
+    expect(note).toMatch(/grid-column:\s*1\s*\/\s*-1;/);
+    expect(note).not.toMatch(/position:\s*(absolute|fixed|sticky)/);
+  });
+
   it('Given まだ振られていない盤 / When 空の盤の規則を読む / Then 床と縁は語彙のトークンで描く（生の色を書かない）', () => {
     const body = foundBody(rulesOf(stageCss, '.dice-stage3d-board--empty'), '.dice-stage3d-board--empty');
     expect(body).toMatch(/background:\s*var\(--felt-800\);/);
