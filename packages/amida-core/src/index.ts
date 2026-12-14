@@ -1,9 +1,12 @@
 export {
+  DRAFT_ROW_ID_PATTERN,
   MAX_DESTINATION_LENGTH,
+  MAX_DRAFT_ROWS,
   MAX_LINES,
   MAX_MEMBER_ID_LENGTH,
   MAX_MEMBERS_PER_ROUND,
   MAX_REVEAL_MS,
+  MAX_ROW_COUNT,
   MIN_LINES,
   REVEAL_BASE_MS,
   REVEAL_PER_LINE_MS,
@@ -26,8 +29,18 @@ export type {
   StartContext,
   StartInput,
 } from "./amida.js";
-export { toView } from "./projection.js";
-export type { LadderView, LineView, ResultView, RoundView } from "./projection.js";
+export { toDraftView, toView } from "./projection.js";
+export type { DraftView, LadderView, LineView, ResultView, RoundView } from "./projection.js";
+export {
+  INITIAL_DRAFT,
+  clampCount,
+  expandDestinations,
+  lineEstimate,
+  pruneDraft,
+  setDraft,
+  startBlockOf,
+} from "./draft.js";
+export type { AmidaDraft, DraftInput, DraftRow, LineEstimate, StartBlock } from "./draft.js";
 export { AMIDA_ERROR_CODES, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
 export type { AmidaCommand, AmidaErrorCode, AmidaFrame } from "./schemas.js";
 export { amidaErrorMessageFor } from "./error-messages.js";

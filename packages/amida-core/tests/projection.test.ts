@@ -4,17 +4,19 @@ import {
   claim,
   fill,
   revealDurationMs,
-  start,
   swap,
   toView,
+  trace,
   type AmidaState,
 } from "../src/index.js";
-import { alice, bob, carol, zero } from "./support.js";
+import { alice, bob, carol, seeded, startWith, zero } from "./support.js";
 
-const present = [alice, bob, carol];
-
-const started = (hidden: boolean): AmidaState =>
-  start(INITIAL_AMIDA_STATE, { destinations: ["朝会", "レビュー"], memberIds: [alice.id, bob.id, carol.id], hidden }, { by: alice, present, random: zero })._unsafeUnwrap();
+const started = (hidden: boolean, seed?: number): AmidaState =>
+  startWith(["朝会", "レビュー"], {
+    hidden,
+    memberIds: [alice.id, bob.id, carol.id],
+    random: seed === undefined ? zero : seeded(seed),
+  })._unsafeUnwrap();
 
 const opened = (hidden: boolean): AmidaState => fill(started(hidden), { random: zero, nowMs: 1000 })._unsafeUnwrap();
 
@@ -23,7 +25,7 @@ describe("toView", () => {
     expect(toView(INITIAL_AMIDA_STATE, alice.id, 0)).toBeNull();
   });
 
-  it("伏せた選ぶ段: destinations と result のキーを作らない", () => {
+  it("伏せた選ぶ段: 名前の一覧は載せる。slots・permutation・result のキーは作らない", () => {
     const s = claim(started(true), 2, bob.id, { random: zero, nowMs: 0 })._unsafeUnwrap();
     const v = toView(s, alice.id, 0)!;
     expect(v).toEqual({
@@ -36,25 +38,48 @@ describe("toView", () => {
       lines: [{ owner: null }, { owner: null }, { owner: bob.id }],
       startedBy: alice,
       ladder: { rungs: s.round!.ladder.rungs, rows: s.round!.ladder.rows },
+      destinations: ["朝会", "レビュー", null],
     });
-    expect("destinations" in v).toBe(false);
+    expect("slots" in v).toBe(false);
     expect("result" in v).toBe(false);
-    expect(JSON.stringify(v)).not.toContain("朝会");
+    expect("permutation" in v).toBe(false);
   });
 
-  it("選ぶ段でも横線（ladder）を配るが、slots・permutation のキーはどこにも無い", () => {
-    for (const hidden of [true, false]) {
-      const text = JSON.stringify(toView(started(hidden), alice.id, 0));
-      expect(text).toContain('"ladder"');
-      expect(text).not.toContain("slots");
-      expect(text).not.toContain("permutation");
+  it("選ぶ段でも横線（ladder）を配る。伏せる回は slots・permutation のキーがどこにも無い", () => {
+    const text = JSON.stringify(toView(started(true), alice.id, 0));
+    expect(text).toContain('"ladder"');
+    expect(text).not.toContain("slots");
+    expect(text).not.toContain("permutation");
+  });
+
+  it("伏せない選ぶ段: 行き先の名前と slots を載せる。result のキーは作らない", () => {
+    const s = started(false, 3);
+    const v = toView(s, alice.id, 0)!;
+    expect(v.destinations).toEqual(["朝会", "レビュー", null]);
+    expect(v.slots).toEqual([...s.round!.slots!]);
+    expect(v.slots).toHaveLength(3);
+    expect("result" in v).toBe(false);
+    expect(JSON.stringify(v)).not.toContain("permutation");
+  });
+
+  it("伏せない回の写しから組んだ行き先（slots[trace(縦線)]）は、開いた後の permutation と一致する", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const picking = toView(started(false, seed), alice.id, 0)!;
+      const bottoms = trace(picking.ladder.rungs, picking.ladder.rows, picking.lineCount);
+      const seen = bottoms.map((b) => picking.slots![b]);
+      const opened = fill(started(false, seed), { random: seeded(99), nowMs: 0 })._unsafeUnwrap();
+      const after = toView(opened, alice.id, 0)!;
+      expect(after.result!.permutation).toEqual(seen);
+      expect(after.result!.slots).toEqual(picking.slots);
     }
   });
 
-  it("伏せない選ぶ段: 行き先は載せるが、result のキーは作らない", () => {
-    const v = toView(started(false), alice.id, 0)!;
-    expect(v.destinations).toEqual(["朝会", "レビュー", null]);
-    expect("result" in v).toBe(false);
+  it("伏せない回の slots は、開いた後も写しに残る。伏せる回は開いても上の層に slots は無い（result の中だけ）", () => {
+    const open = toView(fill(started(false), { random: zero, nowMs: 0 })._unsafeUnwrap(), alice.id, 0)!;
+    expect(open.slots).toEqual(open.result!.slots);
+    const hid = toView(fill(started(true), { random: zero, nowMs: 0 })._unsafeUnwrap(), alice.id, 0)!;
+    expect("slots" in hid).toBe(false);
+    expect(hid.result!.slots).toHaveLength(3);
   });
 
   it("伏せていても、開いた後は行き先と結果を載せる", () => {
@@ -93,10 +118,12 @@ describe("toView", () => {
   it("投影は状態の配列を共有しない（書き換えても状態に響かない）", () => {
     const s = opened(false);
     const v = toView(s, alice.id, 0)!;
-    v.destinations![0] = "x";
+    v.destinations[0] = "x";
+    v.slots![0] = 99;
     v.members[0]!.name = "x";
     v.result!.owners[0] = "x";
     expect(s.round!.destinations[0]).toBe("朝会");
+    expect(s.round!.slots![0]).not.toBe(99);
     expect(s.round!.members[0]!.name).toBe(alice.name);
     if (s.round!.phase === "revealed") expect(s.round!.reveal.owners[0]).not.toBe("x");
   });

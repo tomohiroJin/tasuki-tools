@@ -3,12 +3,15 @@
  *
  * - 時計（`nowMs`）と乱数（`random`）は引数で受け、環境から読まない（`scripts/audit-domain-side-effects.mjs`）
  * - **横線は始める時に引き、選ぶ段から全員へ配る**（#764・ADR 0042 の追記）。横線は公開の情報
- * - **下の位置 → 行き先の対応（τ）は、全部の縦線が埋まった遷移の中で初めて引く**（設計 A4 の改定）。選んでいる間は状態に無い
+ * - **下の位置 → 行き先の対応（τ）**: 行き先を**伏せない**回は、始める時に引いて選ぶ段から全員へ配る（#784）。
+ *   **伏せる**回は、全部の縦線が埋まった遷移の中で初めて引く（#764。選んでいる間は状態に無い）。引き直さない
+ * - **用意（行き先・割り振る人・伏せる）は状態に持ち**（`draft.ts`）、始めるは共有の用意の版（`rev`）から始める（#784）
  * - 失敗は投げずに `Result` で返す。失敗したときに状態は変わらない
  */
 import { err, ok, type Result } from "neverthrow";
 import type { AmidaError } from "./errors.js";
 import { buildRungs, drawPermutation, revealDurationMs, trace, type Ladder } from "./ladder.js";
+import { expandDestinations, INITIAL_DRAFT, type AmidaDraft } from "./draft.js";
 import { MAX_DESTINATION_LENGTH, MAX_LINES, MIN_LINES } from "./limits.js";
 import { drawIndex, type RandomSource } from "./random.js";
 
@@ -42,6 +45,11 @@ interface RoundBase {
   readonly hidden: boolean;
   /** 横線。始める時に引く（公開の情報）。たどった先が縦線ごとの下の位置 */
   readonly ladder: Ladder;
+  /**
+   * τ（`slots[下の位置]` = 行き先の番号）。**伏せない回は始める時に引く**（選ぶ段から全員へ配る）。
+   * 伏せる回は null で、全部の縦線が埋まった時に引く（引いた値は `reveal.slots` にだけ入る）
+   */
+  readonly slots: readonly number[] | null;
   /** 長さは縦線の本数。足りない分は `null`（当番なし） */
   readonly destinations: readonly (string | null)[];
   /** 割り振る人。名前は始めた時点の写し */
@@ -65,14 +73,15 @@ export interface AmidaState {
   /** 最後に始めた回の番号（やり直しても戻らない） */
   readonly seq: number;
   readonly round: Round | null;
+  /** 共有の用意。回が進んでいる間も残る（やり直すと前の回を始めた時の内容がそのまま出る） */
+  readonly draft: AmidaDraft;
 }
 
-export const INITIAL_AMIDA_STATE: AmidaState = { seq: 0, round: null };
+export const INITIAL_AMIDA_STATE: AmidaState = { seq: 0, round: null, draft: INITIAL_DRAFT };
 
 export interface StartInput {
-  readonly destinations: readonly string[];
-  readonly memberIds: readonly string[];
-  readonly hidden: boolean;
+  /** 画面に出ていた用意の版。共有の用意の版と違えば始めない */
+  readonly rev: number;
 }
 
 export interface StartContext {
@@ -102,19 +111,17 @@ const copyPerson = (p: Person): Person => ({ id: p.id, name: p.name });
 
 export function start(s: AmidaState, input: StartInput, context: StartContext): AmidaResult {
   if (s.round?.phase === "picking") return fail("AMIDA_ALREADY_PICKING");
+  // 始める人の画面に出ていた用意と、いまの共有の用意が同じときだけ始める（始まる中身が見ていたものと必ず一致する）
+  const draft = s.draft;
+  if (input.rev !== draft.rev) return fail("AMIDA_DRAFT_CHANGED");
 
-  if (input.destinations.length === 0) return fail("AMIDA_NO_DESTINATIONS");
-  const names = input.destinations.map((d) => d.trim());
+  if (draft.rows.length === 0) return fail("AMIDA_NO_DESTINATIONS");
+  const names = expandDestinations(draft.rows);
   if (names.some((n) => n.length === 0 || n.length > MAX_DESTINATION_LENGTH)) return fail("AMIDA_INVALID_DESTINATION");
 
-  if (input.memberIds.length === 0) return fail("AMIDA_NO_MEMBERS");
-  if (new Set(input.memberIds).size !== input.memberIds.length) return fail("AMIDA_DUPLICATE_MEMBER");
-  const members: Person[] = [];
-  for (const id of input.memberIds) {
-    const found = context.present.find((p) => p.id === id);
-    if (found === undefined) return fail("AMIDA_MEMBER_NOT_PRESENT");
-    members.push(copyPerson(found));
-  }
+  // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり
+  const members = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
+  if (members.length === 0) return fail("AMIDA_NO_MEMBERS");
 
   const lineCount = Math.max(names.length, members.length);
   if (lineCount < MIN_LINES) return fail("AMIDA_TOO_FEW_LINES");
@@ -126,14 +133,24 @@ export function start(s: AmidaState, input: StartInput, context: StartContext): 
   const ladder = buildRungs(sigma.value, context.random);
   if (ladder.isErr()) return err(ladder.error);
 
+  // 伏せない回は、τ も始める時に同じ乱数源から引く（選ぶ段から行き先が縦線の下に並ぶ）。伏せる回は引かない
+  let slots: readonly number[] | null = null;
+  if (!draft.hidden) {
+    const tau = drawPermutation(lineCount, context.random);
+    if (tau.isErr()) return err(tau.error);
+    slots = tau.value;
+  }
+
   const seq = s.seq + 1;
   return ok({
+    ...s,
     seq,
     round: {
       seq,
       startedBy: copyPerson(context.by),
-      hidden: input.hidden,
+      hidden: draft.hidden,
       ladder: ladder.value,
+      slots,
       destinations: Array.from({ length: lineCount }, (_, i) => names[i] ?? null),
       members,
       claims: Array.from({ length: lineCount }, () => null),
@@ -147,11 +164,19 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
   const owners = round.claims;
   if (owners.some((c) => c === null)) return ok({ ...s, round });
 
-  // 下の位置 → 行き先の対応（τ）は、ここで初めて引く。横線（σ）とは独立なので、どの縦線を選んでもどの行き先に着く確率も等しい
-  const slots = drawPermutation(owners.length, context.random);
-  if (slots.isErr()) return err(slots.error);
+  // 下の位置 → 行き先の対応（τ）。伏せない回は始めた時に引いてあり、**引き直さない**（選ぶ段で見えていた対応と結果を一致させる）。
+  // 伏せる回は、ここで初めて引く。横線（σ）とは独立なので、どの縦線を選んでもどの行き先に着く確率も等しい
+  const slots: readonly number[] | null = round.slots;
+  let drawn: readonly number[];
+  if (slots !== null) {
+    drawn = slots;
+  } else {
+    const tau = drawPermutation(owners.length, context.random);
+    if (tau.isErr()) return err(tau.error);
+    drawn = tau.value;
+  }
   const bottoms = trace(round.ladder.rungs, round.ladder.rows, owners.length);
-  const permutation = bottoms.map((bottom) => slots.value[bottom]!);
+  const permutation = bottoms.map((bottom) => drawn[bottom]!);
 
   const drawnOwners: string[] = Array.from({ length: owners.length }, () => "");
   permutation.forEach((slot, line) => {
@@ -164,7 +189,7 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
       phase: "revealed",
       reveal: {
         permutation,
-        slots: slots.value,
+        slots: drawn,
         drawnOwners,
         owners: [...drawnOwners],
         revealedAt: context.nowMs,
@@ -258,5 +283,5 @@ export function swap(s: AmidaState, a: number, b: number, nowMs: number): AmidaR
 /** 回を消して用意の段へ戻す。回の番号は保つ（次に始めると 1 つ進む）。 */
 export function reset(s: AmidaState): AmidaResult {
   if (s.round === null) return fail("AMIDA_NO_ROUND");
-  return ok({ seq: s.seq, round: null });
+  return ok({ ...s, round: null });
 }

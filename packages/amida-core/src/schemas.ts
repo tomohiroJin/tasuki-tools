@@ -7,33 +7,57 @@
  */
 import * as v from "valibot";
 import { AMIDA_DOMAIN_ERROR_CODES } from "./errors.js";
-import { MAX_DESTINATION_LENGTH, MAX_LINES, MAX_MEMBER_ID_LENGTH, MAX_MEMBERS_PER_ROUND } from "./limits.js";
+import {
+  DRAFT_ROW_ID_PATTERN,
+  MAX_DESTINATION_LENGTH,
+  MAX_DRAFT_ROWS,
+  MAX_LINES,
+  MAX_MEMBER_ID_LENGTH,
+  MAX_MEMBERS_PER_ROUND,
+  MAX_ROW_COUNT,
+} from "./limits.js";
 
 /** 縦線・行き先の番号 */
 const indexSchema = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_LINES - 1));
 
-/** **要素を調べる前に長さで落とす**（巨大な配列を走査させない） */
-const destinationsSchema = v.pipe(
+/**
+ * 用意の 1 行（名前 × 回数）。名前は打っている途中の字なので、空でもよい（空の名前は始めるときに拒む）。
+ * **余計なフィールドは拒む**（`v.strictObject`）
+ */
+const draftRowSchema = v.strictObject({
+  id: v.pipe(v.string(), v.regex(DRAFT_ROW_ID_PATTERN)),
+  name: v.pipe(v.string(), v.maxLength(MAX_DESTINATION_LENGTH)),
+  count: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_ROW_COUNT)),
+});
+
+/** **要素を調べる前に長さで落とす**（巨大な配列を走査させない）。同じ id が 2 つある用意は拒む */
+const draftRowsSchema = v.pipe(
   v.array(v.unknown()),
-  v.minLength(1),
-  v.maxLength(MAX_LINES),
-  v.array(v.pipe(v.string(), v.maxLength(MAX_DESTINATION_LENGTH))),
+  v.maxLength(MAX_DRAFT_ROWS),
+  v.array(draftRowSchema),
+  v.check((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "row ids must be unique"),
 );
 
-const memberIdsSchema = v.pipe(
+/** 外した人。**要素を調べる前に長さで落とす** */
+const excludedSchema = v.pipe(
   v.array(v.unknown()),
-  v.minLength(1),
   v.maxLength(MAX_MEMBERS_PER_ROUND),
   v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_MEMBER_ID_LENGTH))),
 );
 
 // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST。
 export const AmidaCommandSchema = v.variant("command", [
+  // 用意を丸ごと置き換える（回が進んでいる間はサーバーが捨てる）。行き先・割り振る人（外した人）・伏せる設定をまとめて運ぶ
+  v.strictObject({
+    command: v.literal("amida.draft"),
+    rows: draftRowsSchema,
+    excluded: excludedSchema,
+    hidden: v.boolean(),
+  }),
+  // 共有の用意から始める。運ぶのは、画面に出ていた用意の版だけ
   v.strictObject({
     command: v.literal("amida.start"),
-    destinations: destinationsSchema,
-    memberIds: memberIdsSchema,
-    hidden: v.boolean(),
+    rev: v.pipe(v.number(), v.integer(), v.minValue(0)),
   }),
   v.strictObject({ command: v.literal("amida.claim"), line: indexSchema }),
   v.strictObject({ command: v.literal("amida.unclaim"), line: indexSchema }),
@@ -71,10 +95,20 @@ const roundViewSchema = v.object({
   startedBy: personSchema,
   /** 横線。選ぶ段から来る */
   ladder: ladderViewSchema,
-  /** 伏せていて選ぶ段のときは来ない */
-  destinations: v.optional(v.array(v.nullable(v.string()))),
+  /** 行き先の名前の並び。選ぶ段からどちらの設定でも来る（名前は用意の段で全員に届いており、秘密でない） */
+  destinations: v.array(v.nullable(v.string())),
+  /** τ（`slots[下の位置]` = 行き先の番号）。伏せない回だけ来る */
+  slots: v.optional(v.array(v.number())),
   /** 開いた後だけ来る */
   result: v.optional(resultViewSchema),
+});
+
+const draftViewSchema = v.object({
+  rows: v.array(v.object({ id: v.string(), name: v.string(), count: v.number() })),
+  excluded: v.array(v.string()),
+  hidden: v.boolean(),
+  rev: v.number(),
+  editedBy: v.nullable(personSchema),
 });
 
 export const AmidaFrameSchema = v.object({
@@ -82,6 +116,8 @@ export const AmidaFrameSchema = v.object({
   round: v.nullable(roundViewSchema),
   /** あみだを開いている参加者（始める画面で割り振る人を選ぶため） */
   present: v.array(personSchema),
+  /** 共有の用意。回が無い（用意の段の）ときだけ来る */
+  draft: v.optional(draftViewSchema),
 });
 export type AmidaFrame = v.InferOutput<typeof AmidaFrameSchema>;
 

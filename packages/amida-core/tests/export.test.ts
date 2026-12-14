@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  INITIAL_AMIDA_STATE,
   claim,
   csvField,
   revealDurationMs,
   resultRows,
-  start,
   swap,
   toCsv,
   toMarkdown,
   toView,
   type ResultRow,
 } from "../src/index.js";
-import { alice, bob, carol, zero } from "./support.js";
+import { alice, bob, carol, startWith, zero } from "./support.js";
 
 const rows: ResultRow[] = [
   { destination: "朝会", owner: alice, adjusted: false },
@@ -23,7 +21,7 @@ const rows: ResultRow[] = [
 describe("resultRows", () => {
   const present = [alice, bob, carol];
   const opened = () => {
-    let s = start(INITIAL_AMIDA_STATE, { destinations: ["朝会", "レビュー"], memberIds: [alice.id, bob.id, carol.id], hidden: true }, { by: alice, present, random: zero })._unsafeUnwrap();
+    let s = startWith(["朝会", "レビュー"], { memberIds: [alice.id, bob.id, carol.id], hidden: true, present })._unsafeUnwrap();
     s = claim(s, 0, alice.id, { random: zero, nowMs: 0 })._unsafeUnwrap();
     s = claim(s, 1, bob.id, { random: zero, nowMs: 0 })._unsafeUnwrap();
     return claim(s, 2, carol.id, { random: zero, nowMs: 0 })._unsafeUnwrap();

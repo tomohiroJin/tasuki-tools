@@ -1,13 +1,15 @@
 /**
  * 受け手へ配る写し（#735・設計 §6.2）。**伏せた行き先と、開く前の対応が wire へ出ないことの要**。
  *
- * - 伏せていて選ぶ段なら、`destinations` を**キーごと作らない**（空の配列や `null` で埋めない。`undefined` も代入しない）
- * - 選ぶ段では `result` のキーを作らない（下の位置 → 行き先の対応 `slots` も、列 → 行き先の `permutation` も状態にまだ無い）。
+ * - `destinations`（名前の並び）は選ぶ段から、どちらの設定でも載せる（名前は用意の段で全員に届いており、秘密でない。#784）
+ * - 選ぶ段では `result` のキーを作らない。**`slots`（τ）は伏せない回だけ**載せる（#784）。伏せる回は `slots` も列 → 行き先の
+ *   `permutation` も、全部の縦線が埋まるまで状態にも無く、キーごと作らない（`undefined` も代入しない。#764）。
  *   横線（`ladder`）は選ぶ段から配る（公開の情報。#764）
  * - 経過は送る時点の `elapsedMs`（整数に切り捨て、0〜`durationMs` に収める）。絶対時刻は配らない
  */
 import type { AmidaState, RevealResult, Round } from "./amida.js";
 import { quotaOf } from "./amida.js";
+import type { AmidaDraft } from "./draft.js";
 import type { Rung } from "./ladder.js";
 
 export interface LineView {
@@ -40,8 +42,10 @@ export interface RoundView {
   startedBy: { id: string; name: string };
   /** 横線。選ぶ段から配る */
   ladder: LadderView;
-  /** 伏せていて選ぶ段のときはキーが無い */
-  destinations?: (string | null)[];
+  /** 行き先の名前の並び。選ぶ段からどちらの設定でも載る */
+  destinations: (string | null)[];
+  /** τ（`slots[下の位置]` = 行き先の番号）。**伏せない回だけ**キーがある（選ぶ段から。画面が縦線の下に行き先を並べる） */
+  slots?: number[];
   /** 開いた後だけある */
   result?: ResultView;
 }
@@ -64,7 +68,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
   const round = s.round;
   if (round === null) return null;
 
-  const base: RoundView = {
+  const base: Omit<RoundView, "destinations" | "slots" | "result"> = {
     seq: round.seq,
     phase: round.phase,
     hidden: round.hidden,
@@ -75,7 +79,31 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
     startedBy: { id: round.startedBy.id, name: round.startedBy.name },
     ladder: { rungs: round.ladder.rungs.map((r) => ({ row: r.row, left: r.left })), rows: round.ladder.rows },
   };
-  const showDestinations = !round.hidden || round.phase === "revealed";
-  const withDestinations = showDestinations ? { ...base, destinations: [...round.destinations] } : base;
-  return round.phase === "revealed" ? { ...withDestinations, result: resultOf(round.reveal, nowMs) } : withDestinations;
+  const withDestinations: RoundView = { ...base, destinations: [...round.destinations] };
+  const withSlots: RoundView = !round.hidden && round.slots !== null ? { ...withDestinations, slots: [...round.slots] } : withDestinations;
+  return round.phase === "revealed" ? { ...withSlots, result: resultOf(round.reveal, nowMs) } : withSlots;
+}
+
+export interface DraftView {
+  rows: { id: string; name: string; count: number }[];
+  excluded: string[];
+  hidden: boolean;
+  rev: number;
+  editedBy: { id: string; name: string } | null;
+}
+
+/**
+ * 用意の写し（フレームの `draft`）。**用意の段（回が無いとき）だけ**載せる。回があれば undefined（フレームにキーを作らない）。
+ * 受け手で変わらない（用意は全員で共有する）。配列は状態と共有しない。
+ */
+export function toDraftView(s: AmidaState): DraftView | undefined {
+  if (s.round !== null) return undefined;
+  const d: AmidaDraft = s.draft;
+  return {
+    rows: d.rows.map((r) => ({ id: r.id, name: r.name, count: r.count })),
+    excluded: [...d.excluded],
+    hidden: d.hidden,
+    rev: d.rev,
+    editedBy: d.editedBy === null ? null : { id: d.editedBy.id, name: d.editedBy.name },
+  };
 }

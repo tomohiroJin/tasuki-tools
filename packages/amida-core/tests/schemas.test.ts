@@ -9,20 +9,28 @@ import {
   INITIAL_AMIDA_STATE,
   MAX_DESTINATION_LENGTH,
   MAX_LINES,
+  MAX_DRAFT_ROWS,
   MAX_MEMBER_ID_LENGTH,
   MAX_MEMBERS_PER_ROUND,
+  MAX_ROW_COUNT,
   fill,
-  start,
   toView,
 } from "../src/index.js";
-import { alice, bob, zero } from "./support.js";
+import { alice, bob, startWith, zero } from "./support.js";
 
-const startCmd = { command: "amida.start", destinations: ["朝会", "レビュー"], memberIds: ["p-a"], hidden: true };
+const startCmd = { command: "amida.start", rev: 3 };
+const draftCmd = {
+  command: "amida.draft",
+  rows: [{ id: "a1", name: "朝会", count: 1 }],
+  excluded: ["p-a"],
+  hidden: true,
+};
 const ok = (x: unknown): boolean => v.safeParse(AmidaCommandSchema, x).success;
 
 describe("AmidaCommandSchema", () => {
-  it("6 つのコマンドを受ける", () => {
+  it("7 つのコマンドを受ける", () => {
     expect(ok(startCmd)).toBe(true);
+    expect(ok(draftCmd)).toBe(true);
     expect(ok({ command: "amida.claim", line: 0 })).toBe(true);
     expect(ok({ command: "amida.unclaim", line: MAX_LINES - 1 })).toBe(true);
     expect(ok({ command: "amida.fill" })).toBe(true);
@@ -32,6 +40,8 @@ describe("AmidaCommandSchema", () => {
 
   it("余計なキーは拒む", () => {
     expect(ok({ ...startCmd, extra: 1 })).toBe(false);
+    expect(ok({ ...draftCmd, extra: 1 })).toBe(false);
+    expect(ok({ ...draftCmd, rows: [{ id: "a1", name: "x", count: 1, extra: 1 }] })).toBe(false);
     expect(ok({ command: "amida.claim", line: 0, by: "p-a" })).toBe(false);
     expect(ok({ command: "amida.fill", random: 1 })).toBe(false);
     expect(ok({ command: "amida.reset", seq: 1 })).toBe(false);
@@ -52,32 +62,58 @@ describe("AmidaCommandSchema", () => {
     }
   });
 
-  it("行き先は 1〜MAX_LINES 件・各 MAX_DESTINATION_LENGTH 字まで", () => {
-    expect(ok({ ...startCmd, destinations: [] })).toBe(false);
-    expect(ok({ ...startCmd, destinations: Array.from({ length: MAX_LINES }, () => "a") })).toBe(true);
-    expect(ok({ ...startCmd, destinations: Array.from({ length: MAX_LINES + 1 }, () => "a") })).toBe(false);
-    expect(ok({ ...startCmd, destinations: ["x".repeat(MAX_DESTINATION_LENGTH)] })).toBe(true);
-    expect(ok({ ...startCmd, destinations: ["x".repeat(MAX_DESTINATION_LENGTH + 1)] })).toBe(false);
-    expect(ok({ ...startCmd, destinations: [1] })).toBe(false);
+  it("始めるは版（rev）だけを運ぶ。古い形（行き先・割り振る人・伏せる）は拒む", () => {
+    expect(ok({ command: "amida.start", rev: 0 })).toBe(true);
+    expect(ok({ command: "amida.start" })).toBe(false);
+    for (const rev of [-1, 1.5, "1", Number.NaN, null]) expect(ok({ command: "amida.start", rev }), String(rev)).toBe(false);
+    expect(ok({ command: "amida.start", destinations: ["朝会", "レビュー"], memberIds: ["p-a"], hidden: true })).toBe(false);
+    expect(ok({ ...startCmd, hidden: true })).toBe(false);
+    expect(ok({ ...startCmd, memberIds: ["p-a"] })).toBe(false);
   });
 
-  it("割り振る人は 1〜MAX_MEMBERS_PER_ROUND 件・ID は 1〜MAX_MEMBER_ID_LENGTH 字", () => {
-    expect(ok({ ...startCmd, memberIds: [] })).toBe(false);
-    expect(ok({ ...startCmd, memberIds: Array.from({ length: MAX_MEMBERS_PER_ROUND }, (_, i) => `p${i}`) })).toBe(true);
-    expect(ok({ ...startCmd, memberIds: Array.from({ length: MAX_MEMBERS_PER_ROUND + 1 }, (_, i) => `p${i}`) })).toBe(false);
-    expect(ok({ ...startCmd, memberIds: [""] })).toBe(false);
-    expect(ok({ ...startCmd, memberIds: ["x".repeat(MAX_MEMBER_ID_LENGTH)] })).toBe(true);
-    expect(ok({ ...startCmd, memberIds: ["x".repeat(MAX_MEMBER_ID_LENGTH + 1)] })).toBe(false);
+  it("用意の書き換え: 行は 0〜MAX_DRAFT_ROWS 件・名前は MAX_DESTINATION_LENGTH 字まで・回数は 1〜MAX_ROW_COUNT の整数", () => {
+    const rowOf = (i: number) => ({ id: `r${i}`, name: "a", count: 1 });
+    expect(ok({ ...draftCmd, rows: [] })).toBe(true);
+    expect(ok({ ...draftCmd, rows: Array.from({ length: MAX_DRAFT_ROWS }, (_, i) => rowOf(i)) })).toBe(true);
+    expect(ok({ ...draftCmd, rows: Array.from({ length: MAX_DRAFT_ROWS + 1 }, (_, i) => rowOf(i)) })).toBe(false);
+    expect(ok({ ...draftCmd, rows: [{ id: "a", name: "", count: 1 }] })).toBe(true);
+    expect(ok({ ...draftCmd, rows: [{ id: "a", name: "x".repeat(MAX_DESTINATION_LENGTH), count: 1 }] })).toBe(true);
+    expect(ok({ ...draftCmd, rows: [{ id: "a", name: "x".repeat(MAX_DESTINATION_LENGTH + 1), count: 1 }] })).toBe(false);
+    for (const count of [0, MAX_ROW_COUNT + 1, 1.5, "1", Number.NaN, -1]) {
+      expect(ok({ ...draftCmd, rows: [{ id: "a", name: "x", count }] }), String(count)).toBe(false);
+    }
+    expect(ok({ ...draftCmd, rows: [{ id: "a", name: "x", count: MAX_ROW_COUNT }] })).toBe(true);
+    expect(ok({ ...draftCmd, rows: [{ id: "a", name: 1, count: 1 }] })).toBe(false);
+    expect(ok({ ...draftCmd, rows: [{ id: "a", count: 1 }] })).toBe(false);
   });
 
-  it("hidden は真偽値", () => {
-    expect(ok({ ...startCmd, hidden: "true" })).toBe(false);
+  it("用意の書き換え: 行の id は ^[A-Za-z0-9_-]{1,16}$ で、重なりを拒む", () => {
+    const withId = (id: unknown) => ok({ ...draftCmd, rows: [{ id, name: "x", count: 1 }] });
+    expect(withId("a")).toBe(true);
+    expect(withId("A_z-9")).toBe(true);
+    expect(withId("x".repeat(16))).toBe(true);
+    expect(withId("x".repeat(17))).toBe(false);
+    for (const bad of ["", "a b", "あ", "a.b", "a/b", 1, null]) expect(withId(bad), String(bad)).toBe(false);
+    expect(ok({ ...draftCmd, rows: [{ id: "a", name: "x", count: 1 }, { id: "b", name: "y", count: 1 }] })).toBe(true);
+    expect(ok({ ...draftCmd, rows: [{ id: "a", name: "x", count: 1 }, { id: "a", name: "y", count: 1 }] })).toBe(false);
+  });
+
+  it("用意の書き換え: 外した人は MAX_MEMBERS_PER_ROUND 件まで・各 1〜MAX_MEMBER_ID_LENGTH 字・伏せるは真偽値", () => {
+    expect(ok({ ...draftCmd, excluded: [] })).toBe(true);
+    expect(ok({ ...draftCmd, excluded: Array.from({ length: MAX_MEMBERS_PER_ROUND }, (_, i) => `p${i}`) })).toBe(true);
+    expect(ok({ ...draftCmd, excluded: Array.from({ length: MAX_MEMBERS_PER_ROUND + 1 }, (_, i) => `p${i}`) })).toBe(false);
+    expect(ok({ ...draftCmd, excluded: [""] })).toBe(false);
+    expect(ok({ ...draftCmd, excluded: ["x".repeat(MAX_MEMBER_ID_LENGTH)] })).toBe(true);
+    expect(ok({ ...draftCmd, excluded: ["x".repeat(MAX_MEMBER_ID_LENGTH + 1)] })).toBe(false);
+    expect(ok({ ...draftCmd, excluded: [1] })).toBe(false);
+    expect(ok({ ...draftCmd, hidden: "true" })).toBe(false);
+    expect(ok({ command: "amida.draft", rows: [], excluded: [] })).toBe(false);
   });
 
   it("巨大な配列は要素を調べる前に長さで落とす", () => {
     const huge = Array.from({ length: 100_000 }, () => 1);
-    for (const key of ["destinations", "memberIds"]) {
-      const r = v.safeParse(AmidaCommandSchema, { ...startCmd, [key]: huge });
+    for (const key of ["rows", "excluded"]) {
+      const r = v.safeParse(AmidaCommandSchema, { ...draftCmd, [key]: huge });
       expect(r.success).toBe(false);
       expect(r.issues).toHaveLength(1);
       expect(r.issues![0]!.type).toBe("max_length");
@@ -87,7 +123,7 @@ describe("AmidaCommandSchema", () => {
 
 describe("AmidaFrameSchema", () => {
   const present = [alice, bob];
-  const picking = start(INITIAL_AMIDA_STATE, { destinations: ["a", "b"], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present, random: zero })._unsafeUnwrap();
+  const picking = startWith(["a", "b"], { memberIds: [alice.id, bob.id], present })._unsafeUnwrap();
 
   it("回が無い・選ぶ段・開いた後の写しを受ける", () => {
     const opened = fill(picking, { random: zero, nowMs: 0 })._unsafeUnwrap();
@@ -95,6 +131,28 @@ describe("AmidaFrameSchema", () => {
       const frame = { type: "amida", round: toView(s, alice.id, 10), present };
       expect(v.safeParse(AmidaFrameSchema, frame).success).toBe(true);
     }
+  });
+
+  it("用意の段のフレームは draft を持てる。持たなくてもよい（回があるとき）", () => {
+    const draft = { rows: [{ id: "a", name: "朝会", count: 2 }], excluded: [alice.id], hidden: false, rev: 4, editedBy: alice };
+    expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft }).success).toBe(true);
+    expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft: { ...draft, editedBy: null } }).success).toBe(true);
+    expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present }).success).toBe(true);
+    for (const bad of [{ ...draft, rev: "4" }, { ...draft, rows: [{ id: "a" }] }, { ...draft, excluded: [1] }, { ...draft, hidden: 1 }, { ...draft, editedBy: {} }]) {
+      expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft: bad }).success).toBe(false);
+    }
+  });
+
+  it("選ぶ段の写しは destinations を持ち、slots は伏せない回にだけある", () => {
+    const open = startWith(["a", "b"], { memberIds: [alice.id, bob.id], present, hidden: false })._unsafeUnwrap();
+    const frame = (round: unknown) => v.safeParse(AmidaFrameSchema, { type: "amida", round, present });
+    const withSlots = frame(toView(open, alice.id, 0));
+    expect(withSlots.success).toBe(true);
+    expect(withSlots.success && withSlots.output.round?.slots).toEqual([...open.round!.slots!]);
+    const hiddenView = { ...toView(picking, alice.id, 0)! };
+    expect(frame(hiddenView).success).toBe(true);
+    expect(frame({ ...hiddenView, destinations: undefined }).success).toBe(false);
+    expect(frame({ ...hiddenView, slots: ["x"] }).success).toBe(false);
   });
 
   it("フレームは非 strict（サーバーが項目を足しても受ける）", () => {

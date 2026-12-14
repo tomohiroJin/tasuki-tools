@@ -22,6 +22,8 @@ const AMIDA_ERROR_MESSAGES: Record<AmidaErrorCode, string> = {
   AMIDA_NO_MEMBERS: "割り振る人を 1 人以上選んでください",
   AMIDA_DUPLICATE_MEMBER: "同じ人が 2 回選ばれています",
   AMIDA_MEMBER_NOT_PRESENT: "あみだを開いていない人は選べません",
+  AMIDA_DRAFT_CHANGED: "始める前に、ほかの人が用意を変えました。内容を見てから、もう一度押してください",
+  AMIDA_INVALID_DRAFT: "用意の内容が正しくありません",
   AMIDA_ALREADY_PICKING: "選んでいる途中のあみだがあります",
   AMIDA_NO_ROUND: "あみだが始まっていません",
   AMIDA_NOT_PICKING: "もう選べません",

@@ -6,6 +6,8 @@ import { createTokenBucketLimiter } from "@tasuki/rate-limit";
 import { InMemoryAmidaStore } from "../adapters/in-memory-amida-store.js";
 import { makeAmidaBroadcaster } from "../application/amida-broadcast.js";
 import {
+  AMIDA_DRAFT_CAPACITY,
+  AMIDA_DRAFT_REFILL_INTERVAL_MS,
   AMIDA_START_CAPACITY,
   AMIDA_START_REFILL_INTERVAL_MS,
   makeAmidaHandlers,
@@ -58,10 +60,15 @@ export function assembleAmida(base: AssemblyBase, timer: TimerSide): AmidaPart {
       capacity: AMIDA_START_CAPACITY,
       refillPerSec: 1000 / AMIDA_START_REFILL_INTERVAL_MS,
     }),
+    // 用意の書き換えの枠。**始めるの枠とは別の 1 本**（食い合わない）。鍵は同じく ルームコード:参加者 ID
+    draftLimiter: createTokenBucketLimiter({
+      capacity: AMIDA_DRAFT_CAPACITY,
+      refillPerSec: 1000 / AMIDA_DRAFT_REFILL_INTERVAL_MS,
+    }),
   });
   return {
     layer,
     destroy: { amidas },
-    onRosterBroadcast: (roomCode) => broadcaster.publish(roomCode),
+    onRosterBroadcast: (roomCode) => broadcaster.publishAfterRoster(roomCode),
   };
 }

@@ -9,7 +9,7 @@
  * アダプタ（`adapters/ws-adapter.ts`）とアプリ層の両方が使うので、どちらにも依存しないポートに置く。
  */
 import type { HubServerMsg } from "@tasuki/room-core";
-import type { AmidaErrorCode, RoundView } from "@tasuki/amida-core";
+import type { AmidaErrorCode, DraftView, RoundView } from "@tasuki/amida-core";
 
 /** 契約のコード（`AmidaErrorCode`）に絞ったエラー */
 type AmidaErrorFrame = { type: "error"; code: AmidaErrorCode; message: string };
@@ -25,6 +25,8 @@ export interface AmidaStateFrame {
   type: "amida";
   round: RoundView | null;
   present: AmidaPresentPerson[];
+  /** 共有の用意（#784）。**回が無いとき（用意の段）だけ載せる**。回があればキーごと無い */
+  draft?: DraftView;
 }
 
 export type AmidaServerMsg = AmidaStateFrame | AmidaErrorFrame | Extract<HubServerMsg, { type: "room.joined" | "error" }>;
