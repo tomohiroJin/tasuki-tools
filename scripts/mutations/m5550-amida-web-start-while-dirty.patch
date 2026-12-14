@@ -1,0 +1,23 @@
+# 変異 5550: amida-web-start-while-dirty
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 画面に出ている用意が、サーバーの用意と食い違ったまま始まる（版違いで拒まれる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5550-*.patch
+# 復元: git apply -R scripts/mutations/m5550-*.patch
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index f87416e11..12d91a3ca 100644
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -143,7 +143,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
+         {shared.moved && <span>{DRAFT_MOVED_TEXT}</span>}
+       </>
+     );
+-  const blocked = block !== null || shared.dirty || !canOperate;
++  const blocked = block !== null || !canOperate;
+ 
+   return (
+     <AmidaFrame

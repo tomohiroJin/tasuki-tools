@@ -1,0 +1,23 @@
+# 変異 5546: amida-web-removed-row-text-dropped
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 打っていた字が黙って消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5546-*.patch
+# 復元: git apply -R scripts/mutations/m5546-*.patch
+diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
+index 7778bce90..364d707bb 100644
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -94,7 +94,6 @@ export function relocateRemoved(
+     if (!previousIds.has(id) || present.has(id)) continue;
+     next.delete(id);
+     if (text.trim().length > 0 && !next.has(emptyId)) {
+-      next.set(emptyId, text);
+       moved = true;
+     }
+   }

@@ -1,0 +1,23 @@
+# 変異 5559: amida-web-start-command-without-rev
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 同期フックの層で版が落ちる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5559-*.patch
+# 復元: git apply -R scripts/mutations/m5559-*.patch
+diff --git a/apps/amida-web/src/hooks/use-amida-sync.ts b/apps/amida-web/src/hooks/use-amida-sync.ts
+index 5ce49c03c..9132d8cb9 100644
+--- a/apps/amida-web/src/hooks/use-amida-sync.ts
++++ b/apps/amida-web/src/hooks/use-amida-sync.ts
+@@ -137,7 +137,7 @@ export function useAmidaSync(roomCode: string): AmidaSync {
+           excluded: [...request.excluded],
+           hidden: request.hidden,
+         } satisfies AmidaCommand as unknown as Record<string, unknown>),
+-      start: (rev: number) => dispatch({ command: 'amida.start', rev }),
++      start: (rev: number) => dispatch({ command: 'amida.start', rev: rev - rev }),
+       claim: (line: number) => dispatch({ command: 'amida.claim', line }),
+       unclaim: (line: number) => dispatch({ command: 'amida.unclaim', line }),
+       fill: () => dispatch({ command: 'amida.fill' }),

@@ -362,4 +362,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/schemas.test.ts"],
     note: RESERVED_5500_5559 + " " + "#784。始めるの版に負の数を通す。",
   },
+  {
+    id: 4610,
+    label: "行き先の展開で、回数が 2 以上の行に番号を付けない（同じ名前を並べる）",
+    patch: "m4610-amida-web-expand-without-numbers.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/draft.test.ts"],
+    note: RESERVED_4540_4699 + " " + "#735。#784 で展開が amida-core へ移ったので、置き場を core に当て直した。「朝会」が 10 行並び、どの回の当番か結果から分からない。",
+  },
 ];

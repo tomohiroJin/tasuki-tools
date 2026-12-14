@@ -1,0 +1,29 @@
+# 変異 5547: amida-web-draft-marks-sending
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 打つたびに入力の欄が押せなくなる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5547-*.patch
+# 復元: git apply -R scripts/mutations/m5547-*.patch
+diff --git a/apps/amida-web/src/hooks/use-amida-sync.ts b/apps/amida-web/src/hooks/use-amida-sync.ts
+index 5ce49c03c..117ec892f 100644
+--- a/apps/amida-web/src/hooks/use-amida-sync.ts
++++ b/apps/amida-web/src/hooks/use-amida-sync.ts
+@@ -131,12 +131,12 @@ export function useAmidaSync(roomCode: string): AmidaSync {
+     return {
+       // 用意の書き換えは返事（フレーム）を待たない。`awaiting` を立てると、打つたびに入力の欄が押せなくなる（設計 §5.2）
+       draft: (request: DraftRequest) =>
+-        send({
++        dispatch({
+           command: 'amida.draft',
+           rows: request.rows.map((row) => ({ id: row.id, name: row.name, count: row.count })),
+           excluded: [...request.excluded],
+           hidden: request.hidden,
+-        } satisfies AmidaCommand as unknown as Record<string, unknown>),
++        } satisfies AmidaCommand),
+       start: (rev: number) => dispatch({ command: 'amida.start', rev }),
+       claim: (line: number) => dispatch({ command: 'amida.claim', line }),
+       unclaim: (line: number) => dispatch({ command: 'amida.unclaim', line }),

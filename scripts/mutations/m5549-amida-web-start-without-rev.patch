@@ -1,0 +1,24 @@
+# 変異 5549: amida-web-start-without-rev
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#   - apps/amida-web/tests/amida-room.test.tsx
+#
+# #784 版の検めが働かず、見ていない用意で始まる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5549-*.patch
+# 復元: git apply -R scripts/mutations/m5549-*.patch
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index f87416e11..5ca7c09f3 100644
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -96,7 +96,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
+   const start = (): void => {
+     if (block !== null || !canOperate || shared.dirty) return;
+     saveLastRows(safeLocalStorage(), model.rows);
+-    onStart(draft.rev);
++    onStart(0);
+   };
+ 
+   const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {

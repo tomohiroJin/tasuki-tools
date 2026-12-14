@@ -1,8 +1,11 @@
+
+#
+# #784 で PickingPanel が変わったので当て直した（壊し方は同じ）。
 diff --git a/apps/amida-web/src/components/PickingPanel.tsx b/apps/amida-web/src/components/PickingPanel.tsx
-index 7423496d6..e8e64a302 100644
+index a3a38c953..52198275b 100644
 --- a/apps/amida-web/src/components/PickingPanel.tsx
 +++ b/apps/amida-web/src/components/PickingPanel.tsx
-@@ -36,7 +36,7 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
+@@ -52,7 +52,7 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
          );
    const canPress = (line: number): boolean => {
      const owner = round.lines[line]?.owner ?? null;
@@ -10,4 +13,4 @@ index 7423496d6..e8e64a302 100644
 +    return canOperate && (owner === selfId || (owner === null && remaining > 0));
    };
    const onPress = (line: number): void => (round.lines[line]?.owner === selfId ? onUnclaim(line) : onClaim(line));
-   const pool = round.destinations === undefined ? null : round.destinations.map((name) => name ?? NO_DUTY_LABEL).join('・');
+   // 伏せる回は名前の一覧を脇（見出しの行の札から開く一覧）に出す。伏せない回は縦線の下に並ぶので出さない。

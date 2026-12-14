@@ -1,0 +1,23 @@
+# 変異 5556: amida-web-unseen-row-relocated
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#
+# #784 打ったばかりで送る前の行の字が、勝手に別の欄へ動く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5556-*.patch
+# 復元: git apply -R scripts/mutations/m5556-*.patch
+diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
+index 7778bce90..cba97cacb 100644
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -91,7 +91,7 @@ export function relocateRemoved(
+   const next = new Map(typing);
+   let moved = false;
+   for (const [id, text] of typing) {
+-    if (!previousIds.has(id) || present.has(id)) continue;
++    if (present.has(id)) continue;
+     next.delete(id);
+     if (text.trim().length > 0 && !next.has(emptyId)) {
+       next.set(emptyId, text);

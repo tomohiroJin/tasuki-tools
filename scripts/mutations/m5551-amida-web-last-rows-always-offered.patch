@@ -1,0 +1,23 @@
+# 変異 5551: amida-web-last-rows-always-offered
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/amida-room.test.tsx
+#
+# #784 前回の行き先は、誰も用意を変えていないときだけ出す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5551-*.patch
+# 復元: git apply -R scripts/mutations/m5551-*.patch
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index f87416e11..45030f727 100644
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -91,7 +91,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
+   const estimate = lineEstimate(names.length, members.length);
+   const block = startBlockOf(model.rows, members.length);
+   /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */
+-  const lastRows = draft.editedBy === null ? loadLastRows(safeLocalStorage()) : null;
++  const lastRows = draft.editedBy !== undefined ? loadLastRows(safeLocalStorage()) : null;
+ 
+   const start = (): void => {
+     if (block !== null || !canOperate || shared.dirty) return;

@@ -1,8 +1,20 @@
-diff --git a/apps/amida-web/src/setup/destinations.ts b/apps/amida-web/src/setup/destinations.ts
-index b266d91b..7ca5902a 100644
---- a/apps/amida-web/src/setup/destinations.ts
-+++ b/apps/amida-web/src/setup/destinations.ts
-@@ -29,7 +29,7 @@ export function expandDestinations(rows: readonly DestinationRow[]): string[] {
+# 変異 4610: amida-web-expand-without-numbers
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#   - apps/amida-web/tests/amida-room.test.tsx
+#
+# #735 行き先の展開で、回数が 2 以上の行に番号を付けない（同じ名前を並べる）。
+# #784 で展開が amida-core へ移ったので、対象を core の expandDestinations に当て直した（壊し方は同じ）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4610-*.patch
+# 復元: git apply -R scripts/mutations/m4610-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+index 6c8ef9048..2676e150d 100644
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -127,7 +127,7 @@ export function expandDestinations(rows: readonly Pick<DraftRow, "name" | "count
      const name = row.name.trim();
      const count = clampCount(row.count);
      if (count === 1) return [name];

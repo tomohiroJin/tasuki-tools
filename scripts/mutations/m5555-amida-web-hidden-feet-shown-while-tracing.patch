@@ -1,0 +1,23 @@
+# 変異 5555: amida-web-hidden-feet-shown-while-tracing
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/revealed.test.tsx
+#
+# #784 伏せる回は結果の段で初めて行き先を明かす。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5555-*.patch
+# 復元: git apply -R scripts/mutations/m5555-*.patch
+diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
+index ed53810e0..8fb8c2699 100644
+--- a/apps/amida-web/src/components/RevealedPanel.tsx
++++ b/apps/amida-web/src/components/RevealedPanel.tsx
+@@ -70,7 +70,7 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
+ 
+   const destinationsOf = (index: number | undefined): string => (index === undefined ? NO_DUTY_LABEL : (round.destinations[index] ?? NO_DUTY_LABEL));
+   // 伏せる回は結果の段で初めて出す。伏せない回は選ぶ段から出ていて、たどる間も出したまま（#784）
+-  const bottoms = done || !round.hidden ? result.slots.map((destination) => round.destinations[destination] ?? null) : null;
++  const bottoms = done || round.hidden ? result.slots.map((destination) => round.destinations[destination] ?? null) : null;
+   const nameOf = (id: string | null): string => (id === null ? '' : (round.members.find((member) => member.id === id)?.name ?? ''));
+ 
+   const traceReadout = (): string => {

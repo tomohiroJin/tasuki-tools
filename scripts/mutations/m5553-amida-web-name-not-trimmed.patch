@@ -1,0 +1,24 @@
+# 変異 5553: amida-web-name-not-trimmed
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 core の長さの上限は生の長さで数えるので、空白つきの名前が上限や重複の扱いで食い違う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5553-*.patch
+# 復元: git apply -R scripts/mutations/m5553-*.patch
+diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
+index 7778bce90..af3c193ac 100644
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -48,7 +48,7 @@ export function withTyping(base: DraftModel, typing: Typing): DraftModel {
+  * 末尾の空の行を外す（`keep` の行は、打っている最中なので残す）。
+  */
+ export function finalize(model: DraftModel, keep: ReadonlySet<string> = new Set()): DraftModel {
+-  const rows = model.rows.map((row) => ({ id: row.id, name: row.name.trim(), count: row.count }));
++  const rows = model.rows.map((row) => ({ id: row.id, name: row.name, count: row.count }));
+   while (rows.length > 0 && isBlankRow(rows[rows.length - 1]!) && !keep.has(rows[rows.length - 1]!.id)) rows.pop();
+   return { rows, excluded: model.excluded, hidden: model.hidden };
+ }

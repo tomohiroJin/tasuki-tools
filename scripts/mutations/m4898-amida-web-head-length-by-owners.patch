@@ -1,9 +1,12 @@
+
+#
+# #784 で Board が変わったので当て直した（壊し方は同じ）。
 diff --git a/apps/amida-web/src/components/Board.tsx b/apps/amida-web/src/components/Board.tsx
-index 74918024..2a3c5b6f 100644
+index e8bfada42..8d71f6b1b 100644
 --- a/apps/amida-web/src/components/Board.tsx
 +++ b/apps/amida-web/src/components/Board.tsx
-@@ -131,7 +131,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
-   const showFeet = revealed && bottoms !== null;
+@@ -133,7 +133,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
+   const tracing = mode === 'tracing';
    // 縦書きにする札の長さ（最長の名前・行き先）。細い列の札を、字が欠けない高さにする
    // 名前の札は、持ち主が決まっていく間も札の高さが変わらないよう、全員の名前（と空きの札）のうち最長で決める（向きも段で変わらない）
 -  const headLength = Math.max(verticalLength(FREE_LINE), ...round.members.map((member) => verticalLength(member.name)));
