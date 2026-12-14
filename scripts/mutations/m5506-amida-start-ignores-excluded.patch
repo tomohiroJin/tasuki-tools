@@ -1,0 +1,22 @@
+# 変異 5506: amida-start-ignores-excluded
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #784 始めるで外した人を引かず、開いている全員を割り振る人にする。外したはずの人が当番になる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5506-*.patch
+# 復元: git apply -R scripts/mutations/m5506-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -120,7 +120,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext):
+   if (names.some((n) => n.length === 0 || n.length > MAX_DESTINATION_LENGTH)) return fail("AMIDA_INVALID_DESTINATION");
+ 
+   // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり
+-  const members = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
++  const members = context.present.filter(() => true).map(copyPerson);
+   if (members.length === 0) return fail("AMIDA_NO_MEMBERS");
+ 
+   const lineCount = Math.max(names.length, members.length);

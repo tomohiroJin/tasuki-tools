@@ -1,0 +1,25 @@
+# 変異 5534: amida-roster-hook-keeps-leavers
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-broadcast.test.ts
+#
+# #784 名簿の配信で、去った人を外した人から落とさない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5534-*.patch
+# 復元: git apply -R scripts/mutations/m5534-*.patch
+diff --git a/apps/tasuki-sync/src/application/amida-broadcast.ts b/apps/tasuki-sync/src/application/amida-broadcast.ts
+--- a/apps/tasuki-sync/src/application/amida-broadcast.ts
++++ b/apps/tasuki-sync/src/application/amida-broadcast.ts
+@@ -100,10 +100,7 @@ export function makeAmidaBroadcaster(deps: AmidaBroadcasterDeps): AmidaBroadcast
+       const room = deps.store.get(roomCode);
+       const state = deps.amidas.get(roomCode);
+       if (room === undefined || state === undefined) return;
+-      const pruned = pruneDraft(
+-        state,
+-        room.participants.map((p) => p.id),
+-      );
++      const pruned = state;
+       if (pruned !== state) deps.amidas.put(roomCode, pruned);
+       broadcaster.publish(roomCode);
+     },

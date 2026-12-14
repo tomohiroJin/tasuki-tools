@@ -1,0 +1,21 @@
+# 変異 5508: amida-draft-view-during-round
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 用意の写しを回の間も返す。回があるフレームにも draft が載り、用意の段でないのに用意が出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5508-*.patch
+# 復元: git apply -R scripts/mutations/m5508-*.patch
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -97,7 +97,6 @@ export interface DraftView {
+  * 受け手で変わらない（用意は全員で共有する）。配列は状態と共有しない。
+  */
+ export function toDraftView(s: AmidaState): DraftView | undefined {
+-  if (s.round !== null) return undefined;
+   const d: AmidaDraft = s.draft;
+   return {
+     rows: d.rows.map((r) => ({ id: r.id, name: r.name, count: r.count })),

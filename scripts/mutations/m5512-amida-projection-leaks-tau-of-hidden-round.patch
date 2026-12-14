@@ -1,0 +1,35 @@
+# 変異 5512: amida-projection-leaks-tau-of-hidden-round
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/projection-invariant.test.ts
+#   - packages/amida-core/tests/projection.test.ts
+#
+# #784 伏せる回でも τ を引き、投影が hidden を見ずに slots を載せる。伏せる回の選ぶ段の写しから、どの縦線がどの行き先に着くかが読める。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5512-*.patch
+# 復元: git apply -R scripts/mutations/m5512-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -135,7 +135,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext):
+ 
+   // 伏せない回は、τ も始める時に同じ乱数源から引く（選ぶ段から行き先が縦線の下に並ぶ）。伏せる回は引かない
+   let slots: readonly number[] | null = null;
+-  if (!draft.hidden) {
++  if (true) {
+     const tau = drawPermutation(lineCount, context.random);
+     if (tau.isErr()) return err(tau.error);
+     slots = tau.value;
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -80,7 +80,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
+     ladder: { rungs: round.ladder.rungs.map((r) => ({ row: r.row, left: r.left })), rows: round.ladder.rows },
+   };
+   const withDestinations: RoundView = { ...base, destinations: [...round.destinations] };
+-  const withSlots: RoundView = !round.hidden && round.slots !== null ? { ...withDestinations, slots: [...round.slots] } : withDestinations;
++  const withSlots: RoundView = round.slots !== null ? { ...withDestinations, slots: [...round.slots] } : withDestinations;
+   return round.phase === "revealed" ? { ...withSlots, result: resultOf(round.reveal, nowMs) } : withSlots;
+ }
+ 

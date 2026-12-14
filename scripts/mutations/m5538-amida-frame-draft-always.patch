@@ -1,0 +1,22 @@
+# 変異 5538: amida-frame-draft-always
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-broadcast.test.ts
+#
+# #784 回があるフレームにも draft を載せる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5538-*.patch
+# 復元: git apply -R scripts/mutations/m5538-*.patch
+diff --git a/apps/tasuki-sync/src/application/amida-broadcast.ts b/apps/tasuki-sync/src/application/amida-broadcast.ts
+--- a/apps/tasuki-sync/src/application/amida-broadcast.ts
++++ b/apps/tasuki-sync/src/application/amida-broadcast.ts
+@@ -65,7 +65,7 @@ export function makeAmidaBroadcaster(deps: AmidaBroadcasterDeps): AmidaBroadcast
+       type: "amida",
+       round: deps.project(state, viewerId, nowMs),
+       present,
+-      ...(draft === undefined ? {} : { draft }),
++      draft: toDraftView({ ...state, round: null }),
+     };
+   };
+ 

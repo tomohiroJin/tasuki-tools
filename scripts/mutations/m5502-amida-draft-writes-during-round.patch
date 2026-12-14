@@ -1,0 +1,21 @@
+# 変異 5502: amida-draft-writes-during-round
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 回が進んでいる間も用意を書き換える。やり直した後に、前の回を始めた時の用意が残らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5502-*.patch
+# 復元: git apply -R scripts/mutations/m5502-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -82,7 +82,6 @@ const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.lengt
+  * 中身が変わったら版を 1 進め、`by`（送り主）を写す。同じ中身・回が進んでいる間は、同じ参照を返す。
+  */
+ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds: readonly string[]): DraftResult {
+-  if (s.round !== null) return ok(s);
+   if (!isValidInput(input)) return err({ code: "AMIDA_INVALID_DRAFT" });
+ 
+   const asked = new Set(input.excluded);

@@ -1,0 +1,22 @@
+# 変異 5519: amida-start-rev-newer-accepted
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #784 始めるの版の比較を ≠ から < へゆるめる。共有の用意より新しい版（未来の版）の始めるが通る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5519-*.patch
+# 復元: git apply -R scripts/mutations/m5519-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -113,7 +113,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext):
+   if (s.round?.phase === "picking") return fail("AMIDA_ALREADY_PICKING");
+   // 始める人の画面に出ていた用意と、いまの共有の用意が同じときだけ始める（始まる中身が見ていたものと必ず一致する）
+   const draft = s.draft;
+-  if (input.rev !== draft.rev) return fail("AMIDA_DRAFT_CHANGED");
++  if (input.rev < draft.rev) return fail("AMIDA_DRAFT_CHANGED");
+ 
+   if (draft.rows.length === 0) return fail("AMIDA_NO_DESTINATIONS");
+   const names = expandDestinations(draft.rows);

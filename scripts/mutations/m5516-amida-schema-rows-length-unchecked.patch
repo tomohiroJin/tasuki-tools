@@ -1,0 +1,21 @@
+# 変異 5516: amida-schema-rows-length-unchecked
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/schemas.test.ts
+#
+# #784 境界で、行の数の上限（30）を見ない。巨大な用意がそのまま状態に載り、全員へ配られる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5516-*.patch
+# 復元: git apply -R scripts/mutations/m5516-*.patch
+diff --git a/packages/amida-core/src/schemas.ts b/packages/amida-core/src/schemas.ts
+--- a/packages/amida-core/src/schemas.ts
++++ b/packages/amida-core/src/schemas.ts
+@@ -33,7 +33,6 @@ const draftRowSchema = v.strictObject({
+ /** **要素を調べる前に長さで落とす**（巨大な配列を走査させない）。同じ id が 2 つある用意は拒む */
+ const draftRowsSchema = v.pipe(
+   v.array(v.unknown()),
+-  v.maxLength(MAX_DRAFT_ROWS),
+   v.array(draftRowSchema),
+   v.check((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "row ids must be unique"),
+ );

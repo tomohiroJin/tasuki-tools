@@ -1,0 +1,23 @@
+# 変異 5513: amida-projection-drops-slots-of-open-round
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/projection.test.ts
+#   - packages/amida-core/tests/schemas.test.ts
+#
+# #784 伏せない回の写しから slots を落とす。画面が縦線の下に行き先を並べられない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5513-*.patch
+# 復元: git apply -R scripts/mutations/m5513-*.patch
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -80,7 +80,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
+     ladder: { rungs: round.ladder.rungs.map((r) => ({ row: r.row, left: r.left })), rows: round.ladder.rows },
+   };
+   const withDestinations: RoundView = { ...base, destinations: [...round.destinations] };
+-  const withSlots: RoundView = !round.hidden && round.slots !== null ? { ...withDestinations, slots: [...round.slots] } : withDestinations;
++  const withSlots: RoundView = false ? { ...withDestinations, slots: [...round.slots] } : withDestinations;
+   return round.phase === "revealed" ? { ...withSlots, result: resultOf(round.reveal, nowMs) } : withSlots;
+ }
+ 

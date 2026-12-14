@@ -1,0 +1,21 @@
+# 変異 5505: amida-start-ignores-rev
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #784 始めるで版を見ない。始めた人の画面に出ていた用意と、始まる回の中身が食い違う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5505-*.patch
+# 復元: git apply -R scripts/mutations/m5505-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -113,7 +113,6 @@ export function start(s: AmidaState, input: StartInput, context: StartContext):
+   if (s.round?.phase === "picking") return fail("AMIDA_ALREADY_PICKING");
+   // 始める人の画面に出ていた用意と、いまの共有の用意が同じときだけ始める（始まる中身が見ていたものと必ず一致する）
+   const draft = s.draft;
+-  if (input.rev !== draft.rev) return fail("AMIDA_DRAFT_CHANGED");
+ 
+   if (draft.rows.length === 0) return fail("AMIDA_NO_DESTINATIONS");
+   const names = expandDestinations(draft.rows);

@@ -5,20 +5,25 @@
 #
 # #735 始めるコマンドの枠を、ドメインに拒まれた始める（AMIDA_ALREADY_PICKING など）でも消費する。
 #
+# （#784 の作り直し）#784 でハンドラの組み立てが変わったので、同じ壊し方（拒まれた始めるでも枠を使う）で作り直した。
+#
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4566-*.patch
 # 復元: git apply -R scripts/mutations/m4566-*.patch
 diff --git a/apps/tasuki-sync/src/application/amida-handlers.ts b/apps/tasuki-sync/src/application/amida-handlers.ts
 --- a/apps/tasuki-sync/src/application/amida-handlers.ts
 +++ b/apps/tasuki-sync/src/application/amida-handlers.ts
-@@ -126,11 +126,11 @@
-       return;
-     }
-     const result = apply(base, cmd, me, presentOf(room), nowMs);
+@@ -168,6 +168,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
+       room.participants.map((p) => p.id),
+       nowMs,
+     );
 +    if (cmd.command === "amida.start") startLimiter.consume(limitKey, nowMs);
      if (result.isErr()) {
        failDomain(connId, result.error.code);
        return;
+@@ -177,7 +178,6 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
+       if (result.value === base) return;
+       draftLimiter.consume(limitKey, nowMs);
      }
 -    if (cmd.command === "amida.start") startLimiter.consume(limitKey, nowMs);
      // 保管してから配る。**保管と配信は必ず対にする。**

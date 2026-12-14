@@ -5,16 +5,18 @@
 #
 # #735 名簿の配信のたびに配り直す口（onRosterBroadcast）をつながない（切断・退出で開いている参加者が古いまま残る）。
 #
+# （#784 の作り直し）#784 で名簿の配信が publishAfterRoster になったので、同じ壊し方（口を繋がない）で作り直した。
+#
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4569-*.patch
 # 復元: git apply -R scripts/mutations/m4569-*.patch
 diff --git a/apps/tasuki-sync/src/assembly/amida.ts b/apps/tasuki-sync/src/assembly/amida.ts
 --- a/apps/tasuki-sync/src/assembly/amida.ts
 +++ b/apps/tasuki-sync/src/assembly/amida.ts
-@@ -62,6 +62,5 @@
+@@ -69,6 +69,5 @@ export function assembleAmida(base: AssemblyBase, timer: TimerSide): AmidaPart {
    return {
      layer,
      destroy: { amidas },
--    onRosterBroadcast: (roomCode) => broadcaster.publish(roomCode),
+-    onRosterBroadcast: (roomCode) => broadcaster.publishAfterRoster(roomCode),
    };
  }

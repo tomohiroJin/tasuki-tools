@@ -1,0 +1,22 @@
+# 変異 5524: amida-schema-start-negative-rev
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/schemas.test.ts
+#
+# #784 始めるの版に負の数を通す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5524-*.patch
+# 復元: git apply -R scripts/mutations/m5524-*.patch
+diff --git a/packages/amida-core/src/schemas.ts b/packages/amida-core/src/schemas.ts
+--- a/packages/amida-core/src/schemas.ts
++++ b/packages/amida-core/src/schemas.ts
+@@ -57,7 +57,7 @@ export const AmidaCommandSchema = v.variant("command", [
+   // 共有の用意から始める。運ぶのは、画面に出ていた用意の版だけ
+   v.strictObject({
+     command: v.literal("amida.start"),
+-    rev: v.pipe(v.number(), v.integer(), v.minValue(0)),
++    rev: v.pipe(v.number(), v.integer()),
+   }),
+   v.strictObject({ command: v.literal("amida.claim"), line: indexSchema }),
+   v.strictObject({ command: v.literal("amida.unclaim"), line: indexSchema }),
