@@ -128,8 +128,9 @@ export const LINES_LABEL = 'くじの列';
 export const lineButtonLabel = (index: number, owner: string): string => `${index} 列目・${owner}`;
 /** 下の伏せた札の読み上げ名 */
 export const HIDDEN_FOOT_LABEL = '伏せた行き先';
-/** 伏せる回で、下の札は開くまで「？」のまま、行き先の名前の並びを脇に出す（どの列かは開くまで分からない） */
-export const poolText = (names: string): string => `この中のどれかに着きます: ${names}`;
+/** 伏せる回の選ぶ段: 下の札は「？」のまま、行き先の名前の一覧を脇（見出しの行の札から開く）に出す。どの列かは開くまで分からない */
+export const POOL_BUTTON = '行き先の一覧';
+export const POOL_NOTE = 'どの列がどの行き先に着くかは、全部の列が決まるまで分かりません';
 export const FILL_BUTTON = 'のこりをランダムに決める';
 export const RESET_BUTTON = 'やり直す';
 

@@ -24,7 +24,8 @@ import {
   estimateText,
   footTraceLabel,
   lineButtonLabel,
-  poolText,
+  POOL_BUTTON,
+  POOL_NOTE,
   remainingText,
   removeNamedLabel,
   selfName,
@@ -295,20 +296,27 @@ describe('選ぶ画面', () => {
   it('Given 伏せる回 / When 見る / Then 下の札は「？」のまま、行き先の名前の並び（お休みの列を含む）を知らせに出す（どの列かは分からない）', () => {
     renderRoom(pickingRound());
     expect(screen.getAllByRole('img', { name: HIDDEN_FOOT_LABEL })).toHaveLength(4);
-    expect(screen.getByText(poolText('朝会・レビュー・お休み・お休み'))).toBeInTheDocument();
+    // 名前の一覧は脇（見出しの行の札から開く）。知らせには出さない
+    expect(screen.getByText(POOL_BUTTON)).toBeInTheDocument();
+    expect(screen.getByText(POOL_NOTE)).toBeInTheDocument();
+    const pool = within(document.querySelector<HTMLElement>('.amida-pool-list')!).getAllByRole('listitem');
+    expect(pool.map((li) => li.textContent)).toEqual(['朝会', 'レビュー', 'お休み', 'お休み']);
+    expect(document.querySelector('.amida-readout')).not.toHaveTextContent('朝会');
   });
 
   it('Given 伏せない回 / When 見る / Then 各列の下に行き先が並び（slots の順）、名前の並びは知らせに出さない。札を押すとその道を示す', () => {
     // slots[下の位置] = 行き先の番号: 位置 0 → レビュー・1 → お休み(2)・2 → 朝会・3 → お休み(3)
     renderRoom(pickingRound({ hidden: false, slots: [1, 2, 0, 3] }));
     expect(screen.queryAllByRole('img', { name: HIDDEN_FOOT_LABEL })).toHaveLength(0);
-    expect(screen.queryByText(/この中のどれかに着きます/)).not.toBeInTheDocument();
+    expect(screen.queryByText(POOL_BUTTON)).not.toBeInTheDocument();
     const feet = within(screen.getByRole('list', { name: '行き先' })).getAllByRole('button');
     expect(feet.map((foot) => foot.textContent?.replace('◇', ''))).toEqual(['レビュー', 'お休み', '朝会', 'お休み']);
     expect(document.querySelector('.bd-trace--picked')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: footTraceLabel('朝会') }));
     expect(document.querySelector('.bd-trace--picked')).not.toBeNull();
     expect(screen.getByRole('button', { name: footTraceLabel('朝会') })).toHaveAttribute('aria-pressed', 'true');
+    // 横線は 0-1 と 2-3 の入れ替え: 位置 2（朝会）に着くのは 4 列目（あき）。字でも分かる
+    expect(screen.getByText('あき（4 列目）→ 朝会')).toBeInTheDocument();
   });
 
   it('Given 割り振る人 / When 空いている列・自分の列を押す / Then claim・unclaim を送る（他人の列は押せない）', () => {

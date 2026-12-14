@@ -114,3 +114,19 @@ export function describeCards(cards: readonly CardLike[]): string {
     .map((card) => (card.kind === 'number' ? `number:${String(card.value)}` : card.kind))
     .join(', ');
 }
+
+/**
+ * あみだの `amida` フレームのうち、回の段が `phase` のものの `round`（#784）。
+ *
+ * 伏せる回の選ぶ段の写しに、縦線と行き先の対応（`slots`・`permutation`）と結果（`result`）の**キーが無い**ことを見るために使う。
+ * 値の中を探すのでなく**キーの有無**を見る（`undefined` を代入したキーは JSON に出ないので、wire では「キーが無い」と同じ）。
+ * 回の無いフレーム（用意の段）・ほかの種類のフレームは含まない。
+ */
+export function amidaRounds(payloads: readonly string[], phase: 'picking' | 'revealed'): Record<string, unknown>[] {
+  const rounds: Record<string, unknown>[] = [];
+  for (const frame of parseFrames(payloads)) {
+    const f = frame as { type?: unknown; round?: Record<string, unknown> | null };
+    if (f.type === 'amida' && f.round !== null && f.round !== undefined && f.round.phase === phase) rounds.push(f.round);
+  }
+  return rounds;
+}

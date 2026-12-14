@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '../harness/paths';
-import { CARD_KINDS, collectCards, describeCards, parseFrames } from '../support/ws-frames';
+import { CARD_KINDS, amidaRounds, collectCards, describeCards, parseFrames } from '../support/ws-frames';
 
 /** カードの単一情報源。ここがずれると走査が実体を取りこぼす。 */
 const DECK_SOURCE = readFileSync(path.join(REPO_ROOT, 'packages/poker-core/src/deck.ts'), 'utf8');
@@ -120,5 +120,22 @@ describe('parseFrames', () => {
     const parsed = parseFrames(['{"type":"a"}', 'not json', '{"type":"b"}']);
     // When / Then
     expect(parsed).toEqual([{ type: 'a' }, { type: 'b' }]);
+  });
+});
+
+describe('amidaRounds', () => {
+  const frame = (round: unknown) => JSON.stringify({ type: 'amida', round, present: [] });
+
+  it('Given 選ぶ段・開いた・用意の段・別の種類のフレーム / When 段で絞る / Then その段の round だけを順に返す', () => {
+    const payloads = [
+      frame(null),
+      frame({ phase: 'picking', n: 1 }),
+      JSON.stringify({ type: 'roster' }),
+      frame({ phase: 'revealed', n: 2 }),
+      frame({ phase: 'picking', n: 3 }),
+      'not json',
+    ];
+    expect(amidaRounds(payloads, 'picking').map((r) => r.n)).toEqual([1, 3]);
+    expect(amidaRounds(payloads, 'revealed').map((r) => r.n)).toEqual([2]);
   });
 });

@@ -106,6 +106,7 @@
 /* 枠の高さは「進み具合 + 見出しの行 + 舞台」。知らせと帯は舞台の中の下の帯（`.amida-strip`）に置く。
    文が長くなる・ボタンが折り返す・文字を拡大する、のどれでも枠は伸びず、盤の高さが吸う */
 .amida-frame {
+  position: relative;
   --amida-chrome: 16rem;
   /* 舞台の最小の高さ。字を拡大すると下の帯（知らせ・操作）が折り返しで 2 倍以上に伸びるので、拡大した分（1rem - 16px）の 12 倍を足す
      （字の大きさ 100% では 26rem・200% では 26rem + 12 × 16px。盤が舞台の 4 割を割らない） */
@@ -266,14 +267,51 @@
   font-size: var(--font-size-base);
   font-weight: 400;
 }
-.amida-pool {
-  flex: 1 1 100%;
-  min-inline-size: 0;
-  color: var(--ivory-dim);
-  font-size: var(--font-size-sm);
+/* 伏せる回の選ぶ段の「行き先の一覧」。見出しの行の札から開く脇の一覧で、知らせにも盤にも場所を取らない（開いても段の間で盤の高さが動かない） */
+.amida-pool > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.amida-pool > summary::-webkit-details-marker {
+  display: none;
+}
+.amida-pool-panel {
+  position: absolute;
+  z-index: 3;
+  inset-inline: var(--space-2);
+  max-block-size: min(60dvh, 24rem);
+  overflow-y: auto;
+  translate: 0 var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--felt-900);
+  box-shadow: 0 8px 24px var(--felt-sink);
+}
+.amida-pool-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.amida-pool-list > li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--felt-sink);
+  color: var(--ivory);
 }
 .amida-block {
   color: var(--ivory);
+}
+/* 伏せない回の選ぶ段で、下の札を押したときの知らせ（どの列がどの行き先に着くか）。結果の宣言と同じ金で、太さで目立たせる */
+.amida-traced {
+  color: var(--gold-lift);
+  font-weight: 700;
 }
 /* 帯の操作。段の間で盤の高さが動かないよう、押せる大きさの 1 段分（狭い幅は 2 段分）を常に確保し、1 段のときは真ん中に置く。
    下端に留まる帯（sticky）にはしない（文字を拡大すると舞台を覆う）。流れの中に置く。用意の段の「始める」だけ `ui-actions--dock` */
