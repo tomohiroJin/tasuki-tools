@@ -2122,14 +2122,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5480_5489 + " " + "#766。離れた位置の帯が理由なく押せないままになる。",
   },
   {
-    id: 5483,
-    label: "持ち帰りの帯を、ログの見出しの行（書き出しの中）へ戻して描く",
-    patch: "m5483-dice-takeaway-band-back-in-head.patch",
-    pkg: "apps/dice-web",
-    tests: ["tests/takeaway.test.tsx"],
-    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。帯が見出しの行へ戻ると、脇の幅 279px で見出しの行が約 190px 伸び、一覧の行数と 44px のボタンの約束が崩れる（脇のログは元の形：見出しの行はコピー・CSV だけ）。",
-  },
-  {
     id: 5490,
     label: "書き出しの文の見出しの時刻を、親の置き場へ引き継がず、ログが作り直されるたびに取り直す",
     patch: "m5490-dice-export-stamp-not-shared.patch",
@@ -2152,5 +2144,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
     note: RESERVED_5490_5499 + " " + "#766 と #769 の合わせ方。持ち帰りの帯を見出しの行から出して見出しの行が 2 ボタンになると、1024×640 の 100% は中ほどが送らず一覧が自分で送る形になる。行の高さは小数で、Chrome は末尾まで送った位置を整数に切り捨てるため、余白が無いと最後の行の下端が 0.7px ほど見える範囲の外に残り、E2E「末尾まで送ると最後の行が丸ごと読める」が落ちた。",
+  },
+  {
+    id: 5493,
+    label: "持ち帰りの帯を、ログの見出しの行（書き出しの中）へ戻して描く",
+    patch: "m5493-dice-takeaway-band-back-in-head.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5490_5499 + " " + "#766 と #769 の合わせ方。帯が見出しの行へ戻ると、脇の幅 279px で見出しの行が約 190px 伸び、一覧の行数と 44px のボタンの約束が崩れる（脇のログは元の形：見出しの行はコピー・CSV だけ）。",
+  },
+  {
+    id: 5494,
+    label: "持ち帰りの帯を置く main の下の余白（padding-block: 0 var(--space-4)）を外す",
+    patch: "m5494-dice-page-padding-block-removed.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5490_5499 + " " + "#766 と #769 の合わせ方。ページ自身の上の余白は .dice-screen へ移したので、この 1 行を外すと帯の下の余白が消えるのに、最初の画面の高さの数え方（.dice-screen）の試験は緑のままになる。",
   },
 ];

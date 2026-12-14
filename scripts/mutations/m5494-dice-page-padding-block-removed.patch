@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/index.css b/apps/dice-web/src/index.css
+index 68403e83c..ff6fe21b0 100644
+--- a/apps/dice-web/src/index.css
++++ b/apps/dice-web/src/index.css
+@@ -32,7 +32,6 @@
+   display: flex;
+   flex-direction: column;
+   flex: 1 1 auto;
+-  padding-block: 0 var(--space-4);
+ }
+ /* 失敗の一言 → 段組み。段組みが残りの高さを取る */
+ .dice-room {

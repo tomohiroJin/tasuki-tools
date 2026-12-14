@@ -40,6 +40,11 @@ describe('ページの骨組み（見出し → 段組みの 2 行が画面い�
     const wide = mediaBlock(code, WIDE);
     expect(wide).toMatch(/\.dice-screen\s*\{[^}]*min-block-size:\s*calc\(100dvh - var\(--space-4\)\);/);
   });
+
+  it('Given main（.ui-page） / When ページ自身の余白を読む / Then 上は 0、下だけ space-4 を持つ（上の余白は .dice-screen、帯のすぐ下の余白はページ）', () => {
+    const page = foundBody(rulesOf(code, '.ui-page:has(.dice-screen)'), '.ui-page:has(.dice-screen)');
+    expect(page).toMatch(/padding-block:\s*0 var\(--space-4\);/);
+  });
 });
 
 describe('段組み（盤と手元の 2 区画）', () => {
