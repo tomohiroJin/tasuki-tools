@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/stage-params.ts b/apps/dice-web/src/stage/stage-params.ts
+--- a/apps/dice-web/src/stage/stage-params.ts
++++ b/apps/dice-web/src/stage/stage-params.ts
+@@ -29,7 +29,7 @@
+   { maxDice: 2, depth: 5.5 },
+   { maxDice: 4, depth: 7.5 },
+   { maxDice: 6, depth: 8.75 },
+-  { maxDice: 10, depth: 11.25 },
++  { maxDice: 10, depth: 9 },
+ ] as const;
+ 
+ /** ダイスの大きさ。D6 の辺を 1.0 とし、ほかの形は同じ体積に合わせる（`shapes.ts`） */

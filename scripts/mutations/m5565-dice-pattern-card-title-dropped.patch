@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -36,7 +36,7 @@
+     <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING}>
+       {items.map((pattern) => (
+         <li key={pattern.id}>
+-          <button type="button" className="dice-pattern-card" aria-label={patternLabel(pattern)} title={patternLabel(pattern)} onClick={() => onPick(pattern)}>
++          <button type="button" className="dice-pattern-card" aria-label={patternLabel(pattern)} onClick={() => onPick(pattern)}>
+             <b>{pattern.name}</b>
+             <code>{patternExpr(pattern)}</code>
+           </button>

@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5449, RESERVED_5291_5349, RESERVED_5333_5369, RESERVED_5480_5489, RESERVED_5490_5499 } from "./reservations.mjs";
+import { RESERVED_3830_3899, RESERVED_3876_3889, RESERVED_3900_3929, RESERVED_3930_3979, RESERVED_3980_4009, RESERVED_4040_4059, RESERVED_4230_4319, RESERVED_4800_4849, RESERVED_5283_5349, RESERVED_5400_5449, RESERVED_5291_5349, RESERVED_5333_5369, RESERVED_5480_5489, RESERVED_5490_5499, RESERVED_5560_5589 } from "./reservations.mjs";
 
 const RESERVED_4030_4039 =
   "**対応表より後に足した変異。** 4030〜4039 は #725（ダイス）の並列の PR「3D」への敵対的レビューの指摘への直し（計算の予算・覚え・低い画面の CSS の試験の締め）に割り当てた範囲。";
@@ -2160,5 +2160,61 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_5490_5499 + " " + "#766 と #769 の合わせ方。ページ自身の上の余白は .dice-screen へ移したので、この 1 行を外すと帯の下の余白が消えるのに、最初の画面の高さの数え方（.dice-screen）の試験は緑のままになる。",
+  },
+  {
+    id: 5560,
+    label: "盤の最小の段（2 個まで）の奥行きを 5.5 から元の 4.5 に戻す（ダイスが大きく戻る）",
+    patch: "m5560-dice-board-tier-small-depth-back-to-old.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-camera.test.ts"],
+    note: RESERVED_5560_5589 + " " + "#785。利用者が決めた「サイコロをおよそ 8 割に」が戻る。1〜2 個の辺の見かけの幅の上限（92px）で拾う。",
+  },
+  {
+    id: 5561,
+    label: "盤の最大の段（10 個まで）の奥行きを 11.25 から元の 9 に戻す",
+    patch: "m5561-dice-board-tier-large-depth-back-to-old.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-camera.test.ts"],
+    note: RESERVED_5560_5589 + " " + "#785。10 個のときだけ大きさが戻る。10 個の辺の見かけの幅の上限（48px）で拾う。",
+  },
+  {
+    id: 5562,
+    label: "札の並びの列の指定（minmax(0, 1fr)）を外す",
+    patch: "m5562-dice-pattern-cards-column-unbounded.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5560_5589 + " " + "#785。列が札の最小幅まで広がり、長い式で並びの中が横に送れて名前が幅 0 になる。",
+  },
+  {
+    id: 5563,
+    label: "札の列を、名前 4 字下限・式は縮める形から、式が縮まない auto に戻す",
+    patch: "m5563-dice-pattern-card-columns-back-to-auto.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5560_5589 + " " + "#785。長い式が縮まず札が一覧からはみ出し、名前が消える。",
+  },
+  {
+    id: 5564,
+    label: "札の式の省略表示（text-overflow: ellipsis）を外す",
+    patch: "m5564-dice-pattern-card-expr-ellipsis-dropped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5560_5589 + " " + "#785。式が … でなく途中で切れ、省略されたことが分からない。",
+  },
+  {
+    id: 5565,
+    label: "札の title（全文のツールチップ）を外す",
+    patch: "m5565-dice-pattern-card-title-dropped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-cards.test.tsx"],
+    note: RESERVED_5560_5589 + " " + "#785。省略した名前・式の全文が、読み上げの名前以外では読めなくなる。",
+  },
+  {
+    id: 5566,
+    label: "札の並びの横の送り止め（overflow-x: hidden）を外す",
+    patch: "m5566-dice-pattern-cards-overflow-x-visible.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: RESERVED_5560_5589 + " " + "#785。overflow-y: auto だけだと横も送りになる。",
   },
 ];

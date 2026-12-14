@@ -279,3 +279,23 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
   });
 });
+
+describe('パターンの札の並びは長い名前・式で横に広がらない（#785）', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('Given 札の並び / When 規則を読む / Then 列は一覧の幅を上限にし（minmax(0, 1fr)）、横には送らない', () => {
+    const cards = foundBody(rulesOf(inputCode, '.dice-pattern-cards'), '.dice-pattern-cards');
+    expect(cards).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    expect(cards).toMatch(/overflow-x:\s*hidden;/);
+  });
+
+  it('Given 札 / When 規則を読む / Then 名前の列は 4 字ぶんを下限に消さず、式の列は縮めて省略（…）し、名前も省略する', () => {
+    const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
+    expect(card).toMatch(/grid-template-columns:\s*minmax\(4ch,\s*1fr\) minmax\(0,\s*auto\);/);
+    const expr = foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code');
+    expect(expr).toMatch(/min-inline-size:\s*0;/);
+    expect(expr).toMatch(/overflow:\s*hidden;/);
+    expect(expr).toMatch(/text-overflow:\s*ellipsis;/);
+    expect(expr).toMatch(/white-space:\s*nowrap;/);
+  });
+});

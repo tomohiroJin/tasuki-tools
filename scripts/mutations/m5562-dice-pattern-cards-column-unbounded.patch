@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -234,7 +234,6 @@
+ .dice-pattern-cards {
+   display: grid;
+   /* 列は一覧の幅を上限にする（列の指定が無いと、長い式の札の最小幅まで列が広がり、一覧の中で横に送れて名前が幅 0 になった。#785） */
+-  grid-template-columns: minmax(0, 1fr);
+   gap: var(--space-2);
+   align-content: start;
+   flex: 1 1 auto;

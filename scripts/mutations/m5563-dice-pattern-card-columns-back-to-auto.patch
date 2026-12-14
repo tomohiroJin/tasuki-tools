@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -272,7 +272,7 @@
+   box-sizing: border-box;
+   display: grid;
+   /* 名前の列は 4 字ぶんを下限にして消さない。式の列は中身の幅まで・足りなければ縮んで省略する（#785。全文は読み上げの名前と title） */
+-  grid-template-columns: minmax(4ch, 1fr) minmax(0, auto);
++  grid-template-columns: minmax(0, 1fr) auto;
+   align-items: center;
+   gap: var(--space-2);
+   inline-size: 100%;

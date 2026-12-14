@@ -1558,3 +1558,84 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
     await expect(panel.getByRole('status')).toContainText('読めないパターンが 20 件');
   });
 });
+
+/**
+ * @requirements #785（保存したパターンの名前・式がどれだけ長くても、札の並びは横に広がらず、名前は消えずに省略して見える）
+ */
+test.describe('長い名前・式の札でも、並びは横に広がらない', () => {
+  // 名前は 20 字（上限）。式は 10 項（上限）× 1D20 と修正値 -999 で最長（物理のダイスは 10 個で上限）。もう 1 件は ISSUE #785 の実測の式
+  const LONGEST_NAME = 'あいうえおかきくけこさしすせそたちつてと';
+  const LONGEST_TERMS = Array.from({ length: 10 }, () => ({ count: 1, sides: 20, color: 'auto' }));
+  const ITEMS = [
+    { id: 'long', name: LONGEST_NAME, spec: { terms: LONGEST_TERMS, modifier: -999 } },
+    {
+      id: 'issue',
+      name: 'WWWWWWWWWWWWWWWWWWWW',
+      spec: {
+        terms: [
+          { count: 2, sides: 20, color: 'auto' },
+          { count: 2, sides: 12, color: 'auto' },
+          { count: 2, sides: 10, color: 'auto' },
+          { count: 2, sides: 8, color: 'auto' },
+          { count: 1, sides: 6, color: 'auto' },
+        ],
+        modifier: 999,
+      },
+    },
+    { id: 'short', name: '', spec: { terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 } },
+  ];
+
+  test('Given 最長の名前と式を保存した 1024・1280・1920 / When 札の並びを測る / Then 並びも文書も横にはみ出さず、名前は幅を持ち、札は一覧の中に収まる', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    await page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), ITEMS);
+    await page.reload();
+    await expect(notationInput(page)).toBeVisible();
+    for (const size of [{ width: 1024, height: 700 }, SIZES[3], SIZES[5]]) {
+      await page.setViewportSize(size);
+      await settleLayout(page, size.width);
+      await showPatterns(page);
+      const label = `${size.width}×${size.height}`;
+      await expect(page.locator('.dice-pattern-card'), `${label}: 札が 3 枚`).toHaveCount(3);
+      const reading = await page.evaluate(() => {
+        const list = document.querySelector<HTMLElement>('.dice-pattern-cards')!;
+        const listBox = list.getBoundingClientRect();
+        const cards = [...document.querySelectorAll<HTMLElement>('.dice-pattern-card')].map((card) => {
+          const box = card.getBoundingClientRect();
+          const name = card.querySelector('b')!.getBoundingClientRect();
+          const expr = card.querySelector('code')!;
+          return {
+            label: card.getAttribute('aria-label'),
+            left: box.left,
+            right: box.right,
+            overflow: card.scrollWidth - card.clientWidth,
+            nameWidth: name.width,
+            exprClipped: expr.scrollWidth - expr.clientWidth,
+            exprRight: expr.getBoundingClientRect().right,
+          };
+        });
+        const doc = document.documentElement;
+        return {
+          list: { left: listBox.left, right: listBox.right, overflow: list.scrollWidth - list.clientWidth },
+          docOverflow: doc.scrollWidth - doc.clientWidth,
+          cards,
+        };
+      });
+      expect(reading.list.overflow, `${label}: 並びに横スクロールが無い`).toBe(0);
+      expect(reading.docOverflow, `${label}: 文書全体に横のはみ出しが無い`).toBe(0);
+      for (const card of reading.cards) {
+        const tag = `${label}: 「${card.label ?? ''}」`;
+        expect(card.overflow, `${tag} 札の中がはみ出さない`).toBe(0);
+        expect(card.left, `${tag} 札が一覧の左端から出ない`).toBeGreaterThanOrEqual(reading.list.left - 0.5);
+        expect(card.right, `${tag} 札が一覧の右端から出ない`).toBeLessThanOrEqual(reading.list.right + 0.5);
+        expect(card.exprRight, `${tag} 式が札の右端から出ない`).toBeLessThanOrEqual(card.right + 0.5);
+      }
+      // 名前のある札は、名前が消えない（幅 0 にならない）。省略表示は …（text-overflow）で、全文は読み上げの名前とツールチップに残る
+      for (const card of reading.cards.slice(0, 2)) expect(card.nameWidth, `${label}: 「${card.label ?? ''}」 名前の幅が 0 より大きい`).toBeGreaterThan(0);
+      const first = page.locator('.dice-pattern-card').first();
+      await expect(first, `${label}: 全文は読み上げの名前に残る`).toHaveAccessibleName(`${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999`);
+      await expect(first, `${label}: 全文はツールチップにも残る`).toHaveAttribute('title', `${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999`);
+    }
+  });
+});
