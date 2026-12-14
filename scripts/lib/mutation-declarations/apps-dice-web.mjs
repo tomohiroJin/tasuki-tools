@@ -2233,4 +2233,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-host.test.tsx"],
     note: RESERVED_5560_5589 + " " + "#785（#725 からの欠陥）。下調べが文脈を作らなくなった分、作れないことは舞台が知らせる。注記が「読み込みに失敗」になり、数字の盤と同じ理由が出ない。",
   },
+  {
+    id: 5569,
+    label: "「Markdown でコピー」の書き込みが終わった後に、知らせへ送り直さない",
+    patch: "m5569-dice-export-copy-not-rescrolled-after-settle.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-export.test.tsx"],
+    note: RESERVED_5560_5589 + " " + "#785（main にもある #769 からの欠陥）。前のコピーの done が 2 秒残っていると state が変わらず、古い経路がボタンへフォーカスを戻して中ほどが戻った後、知らせが見える範囲の外に残る。",
+  },
 ];

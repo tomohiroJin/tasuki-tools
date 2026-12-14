@@ -1,0 +1,24 @@
+# 変異 5569: dice-export-copy-not-rescrolled-after-settle
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-export.test.tsx
+#
+# #785（main にもある #769 からの欠陥）。「Markdown でコピー」を押した後、書き込みが終わってからは知らせへ送り直さない。
+# 前のコピーの「コピーしました」が 2 秒残っていると state が変わらず、古い経路（legacyCopy）が押したボタンへ
+# フォーカスを戻して中ほどが元の位置へ戻った後に、知らせが見える範囲の外に残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5569-*.patch
+# 復元: git apply -R scripts/mutations/m5569-*.patch
+diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -60,7 +60,7 @@
+           // 書き込みが終わった後にも、もう一度知らせへ送る。古い経路（legacyCopy）は終わりに押したボタンへフォーカスを戻し、
+           // 送り先の領域がそのボタンの位置へ戻って知らせが見える範囲の外に残る。前のコピーの done が 2 秒残っていると state が変わらず、
+           // 下の effect が再び走らない（記録: 押した 14ms 後に focus で panel の scrollTop が 163 → 0）
+-          void copy().then(() => setPressed((n) => n + 1));
++          void copy();
+         }}
+       >
+         {COPY_BUTTON}
