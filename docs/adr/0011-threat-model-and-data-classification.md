@@ -851,9 +851,9 @@ S1（見知らぬ第三者の入室）と S9（権限のなりすまし）は変
   状態の大きさは 1 ルームに投票 1 つ・選択肢 10 個・在席の人数で頭打ちになる
 - **持ち出し**: 結果の Markdown のコピーと持ち帰り箱（`docs/adr/0040`）へ入れるのは、締め切った結果だけで、その端末に見えている内容から作る。匿名の結果には名前が入らない
 
-## 追記（2026-12-07・#735） — あみだくじの伏せた行き先と、wire に載る行き先の名前・表示名をデータ分類に置く（Proposed）
+## 追記（2026-12-07・#735） — あみだくじの伏せた行き先と、wire に載る行き先の名前・表示名をデータ分類に置く（Accepted）
 
-> この追記は [`docs/adr/0042`](./0042-amida.md) と一緒に採択を待つ（Proposed）。設計は [`docs/superpowers/specs/2026-12-07-amida-design.md`](../superpowers/specs/2026-12-07-amida-design.md)。
+> この追記は [`docs/adr/0042`](./0042-amida.md) と一緒に、利用者が採択した（Accepted・2026-12-14）。設計は [`docs/superpowers/specs/2026-12-07-amida-design.md`](../superpowers/specs/2026-12-07-amida-design.md)。
 
 [#735](https://github.com/tomohiroJin/tasuki-tools/issues/735) であみだくじの文脈（`packages/amida-core`）と、その接続（`?tool=amida`）が加わる。
 脅威表の行は増やさず、既存の行の射程にあみだのコマンドが入ることと、新しく預かる値の分類を記録する。決定は [`docs/adr/0042`](./0042-amida.md)。
@@ -870,9 +870,9 @@ S1（見知らぬ第三者の入室）と S9（権限のなりすまし）は変
 - **S7（DoS）**: 始めるコマンドに、ルームと参加者ごとのトークンバケツを掛ける（`docs/adr/0042` 決定 6）。選ぶ・外す・入れ替えるは 1 回で 1 本しか動かず、状態の検めで足りる
 - **持ち出し**: Markdown・CSV の持ち出しは端末内で完結し、その端末に見えている内容だけを書き出す（開く前の伏せた行き先は入らない）。手直しの印を残す。貼り付け先・保存先は利用者が選ぶ
 
-## 追記（2026-12-09・#764） — あみだくじの横線を選ぶ段から配り、守るのは行き先の割り当て（τ）と伏せた行き先の名前に絞る（Proposed）
+## 追記（2026-12-09・#764） — あみだくじの横線を選ぶ段から配り、守るのは行き先の割り当て（τ）と伏せた行き先の名前に絞る（Accepted）
 
-> この追記は [`docs/adr/0042`](./0042-amida.md) の同じ日の追記と一緒に採択を待つ（Proposed）。設計は [`docs/superpowers/specs/2026-12-09-amida-redesign-design.md`](../superpowers/specs/2026-12-09-amida-redesign-design.md)。
+> この追記は [`docs/adr/0042`](./0042-amida.md) の同じ日の追記と一緒に、利用者が採択した（Accepted・2026-12-14）。設計は [`docs/superpowers/specs/2026-12-09-amida-redesign-design.md`](../superpowers/specs/2026-12-09-amida-redesign-design.md)。
 > 2026-12-07・#735 の追記の「選んでいる間は、横線・並べ替え・結果のキーも送らない」を、次で置き換える。
 
 - **選んでいる間に全員へ送らないもの（データ分類）**: 行き先の割り当て `slots`（τ）・縦線ごとの行き先 `permutation`・結果、そして**伏せた行き先の名前**（キーごと載せない。変わらない）。
@@ -881,9 +881,9 @@ S1（見知らぬ第三者の入室）と S9（権限のなりすまし）は変
 - **開いた後に全員へ送るもの**: `slots`・`permutation`・各行き先の担当・伏せていた行き先の名前。`result` から `rungs`・`rows` が外れて `ladder` に移る
 - そのほか（揮発のみ・テンプレート・S3・S7・持ち出し・ログに出さない）は 2026-12-07・#735 の追記のまま。脅威表の行は増やさない
 
-## 追記（2026-12-09・#769） — ダイスの保存したパターン（名前と式）を端末に置く（Proposed）
+## 追記（2026-12-09・#769） — ダイスの保存したパターン（名前と式）を端末に置く（Accepted）
 
-> この追記は採択を待つ（Proposed）。設計は [`docs/superpowers/specs/2026-12-09-dice-layout-design.md`](../superpowers/specs/2026-12-09-dice-layout-design.md)。
+> この追記は利用者が採択した（Accepted・2026-12-14）。設計は [`docs/superpowers/specs/2026-12-09-dice-layout-design.md`](../superpowers/specs/2026-12-09-dice-layout-design.md)。
 
 [#769](https://github.com/tomohiroJin/tasuki-tools/issues/769) でダイスに「保存したパターン」が加わる。脅威表の行は増やさず、新しく端末に置く値の分類を記録する。
 

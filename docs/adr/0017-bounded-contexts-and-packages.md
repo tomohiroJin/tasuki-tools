@@ -349,9 +349,9 @@ ISSUE の完了条件にある「`audit-structure` の対象に入る」は（�
 
 依存の向きの現況は `scripts/audit-dependency-direction.mjs` の `ALLOWED` を見ること。ここへ表を写さない。
 
-## 追記（2026-12-07・#735） — 文脈を 11 にする（Proposed）
+## 追記（2026-12-07・#735） — 文脈を 11 にする（Accepted）
 
-> この追記は [`docs/adr/0042`](./0042-amida.md) と一緒に採択を待つ（Proposed）。
+> この追記は [`docs/adr/0042`](./0042-amida.md) と一緒に、利用者が採択した（Accepted・2026-12-14）。
 
 [#735](https://github.com/tomohiroJin/tasuki-tools/issues/735) で**あみだくじの文脈** = `packages/amida-core`
 （行き先と割り振る人の検め・縦線の枠・選ぶ・ランダムに当てはめる・並べ替えと横線の組み立て・たどる・手直し・受け手ごとの投影・境界のスキーマ・上限と `durationMs`・持ち出しの形）が加わる。

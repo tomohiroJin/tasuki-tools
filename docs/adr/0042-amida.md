@@ -1,6 +1,6 @@
 # ADR-0042: あみだくじを 11 個目の文脈にし、横線は開く時にサーバーが引き、伏せた行き先は送らないことで守る
 
-- **ステータス**: Proposed
+- **ステータス**: Accepted（2026-12-14）
 - **関連**: [#735](https://github.com/tomohiroJin/tasuki-tools/issues/735) /
   [設計正本](../superpowers/specs/2026-12-07-amida-design.md)（§3 書き手の判断 A1〜A12・§4 振る舞い・§6 構成・§7 検討した案） /
   [`docs/adr/0011`](./0011-threat-model-and-data-classification.md)（脅威モデルとデータ分類） /
@@ -94,9 +94,9 @@ ISSUE の「実装時に決めること」は、利用者が「判断が必要�
 - 他のあみだくじのサービスの弱み（ISSUE の表）は、触って確かめていない（設計 §8）
 - 30 本の縦線が狭い幅で読めるか。実画面で確かめる
 
-## 追記（2026-12-09・#764） — 横線は始める時に引いて選ぶ段から配り、行き先の並べ替えは全員が選び終わった時に引く（Proposed）
+## 追記（2026-12-09・#764） — 横線は始める時に引いて選ぶ段から配り、行き先の並べ替えは全員が選び終わった時に引く（Accepted）
 
-> この追記は採択を待つ（Proposed）。設計は [`docs/superpowers/specs/2026-12-09-amida-redesign-design.md`](../superpowers/specs/2026-12-09-amida-redesign-design.md)。
+> この追記は利用者が採択した（Accepted・2026-12-14）。設計は [`docs/superpowers/specs/2026-12-09-amida-redesign-design.md`](../superpowers/specs/2026-12-09-amida-redesign-design.md)。
 > **決定 2 と決定 3 の一部を置き換える**（下の対応）。本文は書き換えない。
 
 [#764](https://github.com/tomohiroJin/tasuki-tools/issues/764) であみだくじの画面を作り直し、「選ぶ段から縦と横の線を全員に見せ、下の行き先だけを伏せる」ことを利用者が決めた（2026-12-09）。
