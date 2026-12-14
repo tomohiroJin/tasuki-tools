@@ -1104,10 +1104,12 @@ test.describe('積む幅では、盤が入力の上にあり、ページの先�
  * @requirements #725 設計 §12.9 の改定（2026-12-06・積む幅の決め）・§4.7（数字の盤へ退く）
  */
 test.describe('数字の盤でも、積む幅の盤は入力の上にあり、先頭のまま見え、振っても入力は動かない', () => {
-  const expectNumbersNarrowStable = async (page: Page, width: number, height: number): Promise<void> => {
+  const expectNumbersNarrowStable = async (page: Page, width: number, height: number, waitsForNote = false): Promise<void> => {
     await page.setViewportSize({ width, height });
     await createRoomAndOpenDice(page, NAME_A);
     await expectNumbersOnly(page);
+    // WebGL2 を取れない端末は、3D の舞台が文脈を作れないと分かってから理由の一言が出る（#785。下調べで文脈を作らなくなった）。出そろってから測る
+    if (waitsForNote) await expect(fallbackNote(page, FALLBACK_NOTE.webgl2)).toBeVisible();
     const before = await expectFirstScreen(page, '振る前');
     // 数字の盤も、3D の盤と同じ最低の高さを持つ（3D の塊が届く前後・数字へ退いた前後で、入力の位置が跳ねない）
     expect(before.board.bottom - before.board.top, '数字の盤の高さが 12rem 以上').toBeGreaterThanOrEqual(12 * 16 - 1);
@@ -1140,7 +1142,7 @@ test.describe('数字の盤でも、積む幅の盤は入力の上にあり、�
         return type === 'webgl2' ? null : original.call(this, type, ...rest);
       } as typeof HTMLCanvasElement.prototype.getContext;
     });
-    await expectNumbersNarrowStable(page, 390, 844);
+    await expectNumbersNarrowStable(page, 390, 844, true);
   });
 });
 
