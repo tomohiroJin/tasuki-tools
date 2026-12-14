@@ -20,6 +20,15 @@ describe('ログの見出しの行（#763）', () => {
   });
 });
 
+describe('脇の一覧の末尾（#769）', () => {
+  it('Given 脇の一覧が自分で送る形 / When 規則を読む / Then 末尾に 1px の余白を持つ（Chrome は送った位置を整数に丸め、行の高さが小数だと最後の行の下端が 0.7px ほど見える範囲の外に残る。送る中ほどの形では持たない）', () => {
+    const body = foundBody(rulesOf(css, '.dice-rail-panel .dice-log-scroll'), '.dice-rail-panel .dice-log-scroll');
+    expect(body).toMatch(/padding-block-end:\s*1px;/);
+    const mid = foundBody(rulesOf(css, ".dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll"), ".dice-rail-panel[data-log-scroll='mid'] .dice-log-scroll");
+    expect(mid).toMatch(/padding-block-end:\s*0;/);
+  });
+});
+
 describe('ログの行の色の印', () => {
   it.each(DICE_COLORS)('Given result.css / When %s の規則を集める / Then .dice-entry-die[data-color] にトークン var(--dice-%s) が当たる', (color) => {
     const body = foundBody(rulesOf(css, `.dice-entry-die[data-color='${color}']`), `.dice-entry-die[data-color='${color}']`);

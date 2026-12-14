@@ -2137,4 +2137,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/log-export.test.tsx"],
     note: RESERVED_5490_5499 + " " + "#766。5490 の直しの裏側。置き場を引き継ぐだけで取り直しをやめると、行が増えても古い時刻の文を書き出す。",
   },
+  {
+    id: 5492,
+    label: "脇の一覧が自分で送る形の末尾の 1px の余白を外す",
+    patch: "m5492-dice-list-end-slack-dropped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: RESERVED_5490_5499 + " " + "#766 と #769 の合わせ方。持ち帰りの帯を見出しの行から出して見出しの行が 2 ボタンになると、1024×640 の 100% は中ほどが送らず一覧が自分で送る形になる。行の高さは小数で、Chrome は末尾まで送った位置を整数に切り捨てるため、余白が無いと最後の行の下端が 0.7px ほど見える範囲の外に残り、E2E「末尾まで送ると最後の行が丸ごと読める」が落ちた。",
+  },
 ];
