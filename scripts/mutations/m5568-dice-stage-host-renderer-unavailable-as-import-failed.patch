@@ -1,0 +1,23 @@
+# 変異 5568: dice-stage-host-renderer-unavailable-as-import-failed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-host.test.tsx
+#
+# #785（#725 からの欠陥）。3D の舞台が文脈を作れなかったとき、WebGL2 の理由でなく importFailed の注記へ落とす
+# （「3D の読み込みに失敗」と出て、本当の理由が分からない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5568-*.patch
+# 復元: git apply -R scripts/mutations/m5568-*.patch
+diff --git a/apps/dice-web/src/stage/StageHost.tsx b/apps/dice-web/src/stage/StageHost.tsx
+--- a/apps/dice-web/src/stage/StageHost.tsx
++++ b/apps/dice-web/src/stage/StageHost.tsx
+@@ -67,7 +67,7 @@
+   const onLabelFailed = useCallback(() => setLabelFailed(true), []);
+   const onRenderFailed = useCallback(() => setImportFailed(true), []);
+   // 3D の舞台が自分の文脈を作れなかった（下調べは文脈を作らないので、ここで初めて分かる）。数字の盤と同じ `webgl2` の理由
+-  const onRendererUnavailable = useCallback(() => setRendererUnavailable(true), []);
++  const onRendererUnavailable = useCallback(() => setImportFailed(true), []);
+   const changeQuality = useCallback((next: StageQuality) => {
+     setQuality(next);
+     saveStageQuality(next);

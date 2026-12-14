@@ -1,0 +1,24 @@
+# 変異 5567: dice-detect-webgl2-creates-context-again
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/stage-host-numbers.test.tsx
+#   - apps/dice-web/tests/stage-host.test.tsx
+#
+# #785（#725 からの欠陥）。WebGL2 の下調べで、捨てるための文脈を作る（getContext('webgl2')）ようにする。
+# 下調べに数秒かかる端末（ソフトウェア描画）で、本体のスレッドが止まり、3D の舞台が作る分と合わせて 2 回払う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5567-*.patch
+# 復元: git apply -R scripts/mutations/m5567-*.patch
+diff --git a/apps/dice-web/src/stage/use-stage-mode.ts b/apps/dice-web/src/stage/use-stage-mode.ts
+--- a/apps/dice-web/src/stage/use-stage-mode.ts
++++ b/apps/dice-web/src/stage/use-stage-mode.ts
+@@ -11,7 +11,7 @@
+
+ export function detectWebgl2(): boolean {
+   // WebGL2 の型そのものが無い環境（古い端末・WebGL を持たない描画環境）は false。文脈は作らない
+-  return typeof WebGL2RenderingContext !== 'undefined';
++  return typeof WebGL2RenderingContext !== 'undefined' && document.createElement('canvas').getContext('webgl2') !== null;
+ }
+
+ /** 置かれたときに 1 度だけ確かめた、WebGL2 の型の有無 */

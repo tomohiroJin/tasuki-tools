@@ -150,11 +150,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const handlers = () => ({ onContextLost: vi.fn(), onLabelFailed: vi.fn(), onRenderFailed: vi.fn() });
+const handlers = () => ({ onContextLost: vi.fn(), onLabelFailed: vi.fn(), onRenderFailed: vi.fn(), onRendererUnavailable: vi.fn() });
 
 function stage(trays: readonly StageTray[], over: Partial<{ quality: 'standard' | 'crystal' | 'lite'; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
   const element = (
-    <DiceStage3D trays={trays} quality={over.quality ?? 'standard'} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} />
+    <DiceStage3D trays={trays} quality={over.quality ?? 'standard'} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} onRendererUnavailable={h.onRendererUnavailable} />
   );
   return { element, h };
 }
@@ -320,18 +320,19 @@ describe('React の StrictMode（開発時の二重の effect）', () => {
 });
 
 describe('退避の知らせ', () => {
-  it('Given 描画器を作れない（WebGL2 が取れない） / When 描く / Then onRenderFailed を呼ぶ', () => {
+  it('Given 描画器を作れない（WebGL2 が取れない） / When 描く / Then onRendererUnavailable を呼ぶ（onRenderFailed ではない）', () => {
     fake.failConstruct = true;
     const { element, h } = stage([stageTray({ durationMs: 60000 })]);
     render(element);
-    expect(h.onRenderFailed).toHaveBeenCalled();
+    expect(h.onRendererUnavailable).toHaveBeenCalled();
+    expect(h.onRenderFailed).not.toHaveBeenCalled();
   });
 
-  it('Given 環境の地図が作れない / When 描く / Then onRenderFailed を呼び、作りかけの描画器を解く', () => {
+  it('Given 環境の地図が作れない / When 描く / Then onRendererUnavailable を呼び、作りかけの描画器を解く', () => {
     fake.failEnvironment = true;
     const { element, h } = stage([stageTray({ durationMs: 60000 })]);
     render(element);
-    expect(h.onRenderFailed).toHaveBeenCalled();
+    expect(h.onRendererUnavailable).toHaveBeenCalled();
     expect(fake.renderers[0]?.disposed).toBe(1);
     expect(fake.renderers[0]?.lost).toBe(1);
   });

@@ -57,6 +57,7 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
   const reducedMotion = usePrefersReducedMotion();
   const webgl2 = useWebgl2Support();
   const [contextLost, setContextLost] = useState(false);
+  const [rendererUnavailable, setRendererUnavailable] = useState(false);
   const [importFailed, setImportFailed] = useState(false);
   const [labelFailed, setLabelFailed] = useState(false);
   const [quality, setQuality] = useState<StageQuality>(() => loadStageQuality());
@@ -65,12 +66,14 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
   const onContextLost = useCallback(() => setContextLost(true), []);
   const onLabelFailed = useCallback(() => setLabelFailed(true), []);
   const onRenderFailed = useCallback(() => setImportFailed(true), []);
+  // 3D の舞台が自分の文脈を作れなかった（下調べは文脈を作らないので、ここで初めて分かる）。数字の盤と同じ `webgl2` の理由
+  const onRendererUnavailable = useCallback(() => setRendererUnavailable(true), []);
   const changeQuality = useCallback((next: StageQuality) => {
     setQuality(next);
     saveStageQuality(next);
   }, []);
 
-  const reason = fallbackReasonOf({ reducedMotion, webgl2, contextLost, importFailed, labelFailed });
+  const reason = fallbackReasonOf({ reducedMotion, webgl2: webgl2 && !rendererUnavailable, contextLost, importFailed, labelFailed });
   if (reason !== null) {
     return (
       <>
@@ -90,6 +93,7 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
             onContextLost={onContextLost}
             onLabelFailed={onLabelFailed}
             onRenderFailed={onRenderFailed}
+            onRendererUnavailable={onRendererUnavailable}
           />
         </Suspense>
       </StageBoundary>

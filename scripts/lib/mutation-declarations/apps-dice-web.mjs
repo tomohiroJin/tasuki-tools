@@ -996,11 +996,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3996,
-    label: "WebGL2 の判定で、WebGL2 の型そのものが無い環境でも文脈を作って確かめる（型の有無の確認を外す）",
+    label: "WebGL2 の判定が、WebGL2 の型そのものが無い環境でも「ある」と答える（型の有無の確認を外す）",
     patch: "m3996-dice-3d-detect-webgl2-skips-type-check.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-host-numbers.test.tsx"],
-    note: RESERVED_3980_4009 + " " + "#725。WebGL2 を持たない描画環境で、文脈を作って確かめに行き、確かめ方次第で 3D を出そうとして空の盤になる（型が無ければ文脈を作らずに数字の盤）。",
+    note: RESERVED_3980_4009 + " " + "#725。WebGL2 を持たない描画環境で、3D を出そうとして空の盤になる（型が無ければ数字の盤）。#785 で下調べを型の有無だけにしたのに合わせてパッチを作り直した。",
   },
   {
     id: 3997,
@@ -2216,5 +2216,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_5560_5589 + " " + "#785。overflow-y: auto だけだと横も送りになる。",
+  },
+  {
+    id: 5567,
+    label: "WebGL2 の下調べで、捨てるための文脈を作る（getContext('webgl2')）",
+    patch: "m5567-dice-detect-webgl2-creates-context-again.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host-numbers.test.tsx", "tests/stage-host.test.tsx"],
+    note: RESERVED_5560_5589 + " " + "#785（#725 からの欠陥）。ソフトウェア描画の端末で、ダイスを開くたびに本体のスレッドが数秒止まり、3D の舞台が作る分と合わせて同じ重さを 2 回払う。",
+  },
+  {
+    id: 5568,
+    label: "3D の舞台が文脈を作れなかったときの知らせを、WebGL2 の理由でなく importFailed の理由へ落とす",
+    patch: "m5568-dice-stage-host-renderer-unavailable-as-import-failed.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host.test.tsx"],
+    note: RESERVED_5560_5589 + " " + "#785（#725 からの欠陥）。下調べが文脈を作らなくなった分、作れないことは舞台が知らせる。注記が「読み込みに失敗」になり、数字の盤と同じ理由が出ない。",
   },
 ];

@@ -331,7 +331,7 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
  * @requirements #725 設計 §4.7（出せないとき・文脈を失ったとき・塊を読めないときは数字の盤へ戻り、出目が読める）
  */
 test.describe('3D を出せないときは、数字の盤へ戻って出目が読める', () => {
-  test('Given getContext(webgl2) が null を返す / When 開いて振る / Then 数字の盤で出目が出て、理由の一言が出る（塊は取りに行かない）', async ({ page }) => {
+  test('Given getContext(webgl2) が null を返す / When 開いて振る / Then 数字の盤で出目が出て、理由の一言が出る（塊は取りに行って、舞台が文脈を作れず戻る）', async ({ page }) => {
     // Given: WebGL2 を取れない端末（文書の読み込みより前に差し替える）
     await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
@@ -339,7 +339,6 @@ test.describe('3D を出せないときは、数字の盤へ戻って出目が�
         return type === 'webgl2' ? null : original.call(this, type, ...rest);
       } as typeof HTMLCanvasElement.prototype.getContext;
     });
-    const scripts = watchScripts(page);
     await createRoomAndOpenDice(page, NAME_A);
 
     // When
@@ -351,7 +350,6 @@ test.describe('3D を出せないときは、数字の盤へ戻って出目が�
     await expectNumbersValues(page, reading.values);
     await expect(fallbackNote(page, FALLBACK_NOTE.webgl2)).toBeVisible();
     await expect(qualityToggle(page)).toHaveCount(0);
-    expect(await scripts.markedUrls(), '塊を取りに行かない').toEqual([]);
   });
 
   test('Given 3D が出ている / When WEBGL_lose_context で文脈を落とす / Then 数字の盤に戻り、理由が出て、振れる', async ({ page }) => {

@@ -160,6 +160,39 @@ describe('3D が出る場面', () => {
     expect(screen.getByText(FALLBACK_NOTES.importFailed)).toBeInTheDocument();
   });
 
+  it('Given 3D が出ている / When 描画器を作れなかったと知らせる / Then NumbersStage に戻り、WebGL2 の理由（数字の盤と同じ注記）を出し、切り替えは消える', async () => {
+    render(<StageHost {...props()} />);
+    await screen.findByTestId('stage3d');
+    act(() => threeDProps().onRendererUnavailable());
+    expect(screen.queryByTestId('stage3d')).toBeNull();
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument();
+    expect(screen.getByText(FALLBACK_NOTES.webgl2)).toBeInTheDocument();
+    expect(screen.queryByText(FALLBACK_NOTES.importFailed)).toBeNull();
+    expect(screen.queryByLabelText(QUALITY_LABEL)).toBeNull();
+  });
+
+  it('Given 描画器を作れなかった後 / When 札が更新される / Then 同じページの中では 3D に戻さない', async () => {
+    const view = render(<StageHost {...props()} />);
+    await screen.findByTestId('stage3d');
+    act(() => threeDProps().onRendererUnavailable());
+    view.rerender(<StageHost {...props({ trays: [stageTray({ durationMs: 1000, elapsedMs: 600 })] })} />);
+    expect(screen.queryByTestId('stage3d')).toBeNull();
+  });
+
+  it('Given getContext(webgl2) が null を返す端末 / When 描く / Then 下調べで文脈を作らず（getContext を呼ばず）、3D の舞台へ任せる', async () => {
+    webgl2 = false;
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+    render(<StageHost {...props()} />);
+    await screen.findByTestId('stage3d');
+    expect(getContext).not.toHaveBeenCalled();
+  });
+
+  it('Given WebGL2 の型が無い環境 / When 描く / Then WebGL2 の理由で数字の盤', () => {
+    vi.stubGlobal('WebGL2RenderingContext', undefined);
+    render(<StageHost {...props()} />);
+    expect(screen.getByText(FALLBACK_NOTES.webgl2)).toBeInTheDocument();
+  });
+
   it('Given 3D が出ている / When 動きを減らす設定に変わる / Then NumbersStage に戻り、3D を外す', async () => {
     render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');
