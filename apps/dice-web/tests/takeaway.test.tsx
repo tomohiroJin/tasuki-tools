@@ -1,5 +1,5 @@
 /**
- * 持ち帰りに入れる（#741）。主の列の盤の下に「ログを持ち帰りに入れる」の帯が出て、
+ * 持ち帰りに入れる（#741）。`<main>` の中、段組み（盤・手元）の後ろに「ログを持ち帰りに入れる」の帯が出て、
  * 押すとログの「Markdown でコピー」と同じ文字列を `log` の枠で送る。自分の伏せた未公開の出目は、本人の端末でも入れない。
  */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -111,7 +111,7 @@ describe('ダイスの持ち帰り（ログ）', () => {
     expect(putTexts()[0]).toBe(writeText.mock.calls[0]![0]);
   });
 
-  it.each([true, false])('Given 幅が広い=%s / When 帯の置き場を見る / Then 段組み（盤・手元）の外で、後ろ・ページの下（盤と式・「振る」の間に入れない）', (wide) => {
+  it.each([true, false])('Given 幅が広い=%s / When 帯の置き場を見る / Then `<main>` の中で、段組み（盤・手元）の後ろ（盤と式・「振る」の間に入れない）', (wide) => {
     stubWide(wide);
     renderRoom([settled()]);
     const band = screen.getByRole('button', PUT).closest('.dice-takeaway')!;

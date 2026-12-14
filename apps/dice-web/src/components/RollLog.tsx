@@ -201,7 +201,7 @@ function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement
 
 /**
  * 中ほどが送る形になった時（開いた時・幅や字の大きさを替えて送る形に変わった時）に、先頭の行が見える範囲に全体が入っていなければ、先頭の行が見える位置まで送る
- * （#769 レビュー 8 回目 3。文字 200% では見出しの行（44px のボタン 3 段）が中ほどの高さをほぼ埋め、開いても行が 1 行も読めなかった）。
+ * （#769 レビュー 8 回目 3。文字 200% では見出しの行（44px のボタンの段）が中ほどの高さをほぼ埋め、開いても行が 1 行も読めなかった）。
  * 見出しの行は中ほどの先頭に残り、上へ送れば見える。人が送った後（`scrollTop` が 0 でない）は動かさない。DOM を直接書く理由は `markMoreBelow` と同じ
  */
 function revealFirstRow(region: HTMLElement, panel: HTMLElement): void {

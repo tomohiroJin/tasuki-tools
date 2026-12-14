@@ -79,7 +79,7 @@ describe('ダイスのルーム', () => {
     const children = [...(workspace?.children ?? [])];
     const stage = screen.getByRole('region', { name: STAGE_LABEL }).closest('.dice-stage-area');
     const rail = screen.getByRole('region', { name: RAIL_LABEL });
-    // 持ち帰りの帯（#766）は段組みの外（広い幅も積む幅もページの下）なので、段組みの子は盤と手元の 2 つ
+    // 持ち帰りの帯（#766）は段組み（`.dice-screen`）の後ろ（main の中）なので、段組みの子は盤と手元の 2 つ
     expect(children).toEqual([stage, rail]);
     const form = screen.getByLabelText(NOTATION_LABEL).closest('form');
     expect(rail).toContainElement(form);

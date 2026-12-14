@@ -28,17 +28,17 @@ const WIDE = '(width >= 64rem)';
 
 describe('ページの骨組み（見出し → 段組みの 2 行が画面いっぱいの高さ）', () => {
   it('Given ダイスの部屋のページ / When 規則を読む / Then 見出しと段組みの 2 行の格子で、段組みが残りの高さを取り、ページの高さの下限は画面の高さ（100dvh）', () => {
-    const body = foundBody(rulesOf(code, '.ui-page:has(.dice-room)'), '.ui-page:has(.dice-room)');
+    const body = foundBody(rulesOf(code, '.dice-screen'), '.dice-screen');
     expect(body).toMatch(/grid-template-rows:\s*auto minmax\(0,\s*1fr\);/);
     expect(body).toMatch(/min-block-size:\s*100dvh;/);
     expect(body).toMatch(/gap:\s*var\(--space-3\);/);
   });
 
   it('Given 積む幅 / When ページの下の余白を読む / Then 帯（式と「振る」）が画面の下端に付くよう持たず、広い幅だけ var(--space-4) を持つ', () => {
-    const outside = foundBody(rulesOf(code, '.ui-page:has(.dice-room)'), '.ui-page:has(.dice-room)');
+    const outside = foundBody(rulesOf(code, '.dice-screen'), '.dice-screen');
     expect(outside).toMatch(/padding-block:\s*var\(--space-3\) 0;/);
     const wide = mediaBlock(code, WIDE);
-    expect(wide).toMatch(/\.ui-page:has\(\.dice-room\)\s*\{\s*padding-block-end:\s*var\(--space-4\);/);
+    expect(wide).toMatch(/\.dice-screen\s*\{[^}]*min-block-size:\s*calc\(100dvh - var\(--space-4\)\);/);
   });
 });
 
@@ -197,7 +197,7 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(log).toMatch(/min-block-size:\s*auto;/);
     // 書き出しのボタンは 44px の本物の大きさ（#763）。押せる範囲を外へ広げる余白・間の詰めは持たない
     expect(rulesOf(resultCode, '.dice-rail-panel .dice-log-export')).toEqual([]);
-    // 見出しの行（44px のボタン 3 段）は縮めない（低い送る形でボタンが潰れない）
+    // 見出しの行（44px のボタンの段）は縮めない（低い送る形でボタンが潰れない）
     expect(foundBody(rulesOf(resultCode, '.dice-log-head'), '.dice-log-head')).toMatch(/flex:\s*none;/);
   });
 

@@ -1276,11 +1276,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4802,
-    label: "ログの「Markdown でコピー」を小さい変種に戻す（隣の「持ち帰りに入れる」と背が揃わない）",
+    label: "ログの「Markdown でコピー」を小さい変種に戻す（隣の「CSV で保存」と背が揃わない）",
     patch: "m4802-dice-export-small-buttons.patch",
     pkg: "apps/dice-web",
     tests: ["tests/log-export.test.tsx"],
-    note: RESERVED_4800_4849 + " " + "#763。ログの出力のボタンの背が 36px に戻り、「持ち帰りに入れる」（44px）と揃わない。",
+    note: RESERVED_4800_4849 + " " + "#763。ログの出力のボタンの背が 36px に戻り、「CSV で保存」（44px）と揃わない。",
   },
   {
     id: 4803,
@@ -2099,11 +2099,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5480,
-    label: "持ち帰りの帯を、段組みの外（ページの下）でなく盤の区画の中へ描く",
+    label: "持ち帰りの帯を、段組みの後ろ（main の中）でなく盤の区画の中へ描く",
     patch: "m5480-dice-takeaway-band-inside-rail.patch",
     pkg: "apps/dice-web",
     tests: ["tests/takeaway.test.tsx", "tests/dice-room.test.tsx"],
-    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方（2026-12-14 に利用者が決めた）。帯が脇のスクロールの中に入ると、脇の幅 279px で帯・一覧の棒・中ほどの棒が同時に入らず、帯の高さが送る形の判定と互いを変える輪ができる。帯は段組みの外（ページの下）。盤の下に入れると盤が縮んで #769 の「盤は残りの高さを使い切る」を割った。",
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方（2026-12-14 に利用者が決めた）。帯が脇のスクロールの中に入ると、脇の幅 279px で帯・一覧の棒・中ほどの棒が同時に入らず、帯の高さが送る形の判定と互いを変える輪ができる。帯は main の中・段組み（100dvh）の後ろ。盤の区画の中に入れると盤が縮んで #769 の「盤は残りの高さを使い切る」を割った。",
   },
   {
     id: 5481,
@@ -2120,6 +2120,14 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/takeaway.test.tsx"],
     note: RESERVED_5480_5489 + " " + "#766。離れた位置の帯が理由なく押せないままになる。",
+  },
+  {
+    id: 5483,
+    label: "持ち帰りの帯を、ログの見出しの行（書き出しの中）へ戻して描く",
+    patch: "m5483-dice-takeaway-band-back-in-head.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/takeaway.test.tsx"],
+    note: RESERVED_5480_5489 + " " + "#766 と #769 の合わせ方。帯が見出しの行へ戻ると、脇の幅 279px で見出しの行が約 190px 伸び、一覧の行数と 44px のボタンの約束が崩れる（脇のログは元の形：見出しの行はコピー・CSV だけ）。",
   },
   {
     id: 5490,

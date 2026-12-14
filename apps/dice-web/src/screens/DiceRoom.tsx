@@ -99,6 +99,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
       <CutIn cue={cutInCue} />
       {sync.call !== null && <RoomCallNotice call={sync.call} roomCode={roomCode} onDismiss={sync.dismissCall} />}
       <main className="ui-page ui-page--wide">
+        <div className="dice-screen">
         <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} compact />
         <div className="dice-room">
           {sync.error && (
@@ -131,10 +132,11 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
             </div>
           )}
         </div>
+        </div>
+        {/* 持ち帰りの帯（#766）は main の中、段組み（`.dice-screen`・100dvh）の後ろ。100dvh の外なので、盤は最初の画面を使い切ったまま、帯はスクロールした先になる。
+            脇のスクロールと無関係なので、ログの形（送る場所）と帯の高さが互いを変える輪は作りの上で無い */}
+        {band}
       </main>
-      {/* 持ち帰りの帯は、段組み（盤・手元。最初の画面の高さを使い切る）の後ろ・ページの下に置く。段組みの中（盤の下・手元の前）に入れると、盤が帯の高さ（約 100px）だけ縮み、
-          「盤は残りの高さを使い切る」「最初の画面に盤と『振る』が収まる」（#769）を割った（実測）。帯は脇のスクロールと無関係なので、ログの形との輪も無い */}
-      {band !== null && <div className="ui-page ui-page--wide dice-takeaway-after">{band}</div>}
     </>
   );
 }
