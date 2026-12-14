@@ -12,7 +12,7 @@
  */
 import { expect, test } from '../fixtures/test';
 import { parseFrames, watchWebSocketFrames } from '../support/ws-frames';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, readEntry, roll, rollButton } from '../support/dice';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, readEntry, roll, rollButton, openLog } from '../support/dice';
 
 const NAME_A = 'e2e-dice-a';
 const NAME_B = 'e2e-dice-b';
@@ -30,18 +30,24 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、伏�
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-b');
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+    await openLog(page);
     await expect(logRegion(page)).toContainText('まだ振られていません');
+    await openLog(peer.page);
     await expect(logRegion(peer.page)).toContainText('まだ振られていません');
 
     // When
     await roll(page, '2D6+1');
 
     // Then: 止まったら両方にログの行が出る（転がっている間は出ない）
+    await openLog(page);
     const entryA = logEntries(page).first();
+    await openLog(peer.page);
     const entryB = logEntries(peer.page).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(entryB).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await openLog(page);
     await expect(logEntries(page)).toHaveCount(1);
+    await openLog(peer.page);
     await expect(logEntries(peer.page)).toHaveCount(1);
     expect((await entryB.textContent()) ?? '', '両方のログの行の文字列が一致する').toBe((await entryA.textContent()) ?? '');
 
@@ -74,6 +80,7 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、伏�
     await roll(page, '2D6+1', { secret: true });
 
     // Then: 振った側には出目と合計が出る
+    await openLog(page);
     const entryA = logEntries(page).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     const reading = await readEntry(entryA);
@@ -82,6 +89,7 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、伏�
     await expect(entryA).toContainText('伏せ中');
 
     // Then: もう片方には「伏せて振った」と式だけ（行が出るのを待ってから、無いものを確かめる）
+    await openLog(b);
     const entryB = logEntries(b).first();
     await expect(entryB).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(entryB).toContainText('伏せて振った');
@@ -141,7 +149,9 @@ test.describe('@core ダイスの URL を直接開いた人は、玄関で名乗
 
     // Then: 振ると、あかりの画面にも同じ行が届く
     await roll(b, '1D6');
+    await openLog(b);
     await expect(logEntries(b).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await openLog(page);
     await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(logEntries(page).first()).toContainText(NAME_B);
   });
@@ -152,6 +162,7 @@ test.describe('ダイスの画面の回帰', () => {
     // Given / When
     await createRoomAndOpenDice(page, NAME_A);
     await roll(page, '1D6');
+    await openLog(page);
     await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
     // Then
@@ -164,6 +175,7 @@ test.describe('ダイスの画面の回帰', () => {
     // Given: A が振り、止まるまで待つ
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     await roll(page, '2D6+1');
+    await openLog(page);
     const entryA = logEntries(page).first();
     await expect(entryA).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     const peer = await openPeer('dice-c');
@@ -172,6 +184,7 @@ test.describe('ダイスの画面の回帰', () => {
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_C);
 
     // Then: 転がり直しを待たず、止まった振りの行がすぐ出る（転がりの長さ 2200ms より短い待ちで見る）
+    await openLog(peer.page);
     const entryC = logEntries(peer.page).first();
     await expect(entryC).toBeVisible({ timeout: 1_000 });
     expect((await entryC.textContent()) ?? '', 'A の画面と同じ行').toBe((await entryA.textContent()) ?? '');
@@ -182,7 +195,8 @@ test.describe('ダイスの画面の回帰', () => {
     await createRoomAndOpenDice(page, NAME_A);
     await expect(rollButton(page)).toBeEnabled();
 
-    // When
+    // When: ログを開いてから振る（開く間に止まってしまわない）
+    await openLog(page);
     await roll(page, '2D6+1');
 
     // Then: 転がっている間は押せず、ログの行も無い

@@ -1,0 +1,12 @@
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -248,8 +248,7 @@
+     const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
+     if (region === null || log === null || panel === null) return;
+     const next = syncMidScroll(region, log, panel);
+-    if (next && !wasMidRef.current) revealFirstRow(region, panel);
+-    wasMidRef.current = next;
++        wasMidRef.current = next;
+     setMid(next);
+   };
+ 

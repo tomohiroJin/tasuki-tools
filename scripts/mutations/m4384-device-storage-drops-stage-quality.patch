@@ -1,15 +1,16 @@
-diff --git a/apps/landing/src/site/device-storage.ts b/apps/landing/src/site/device-storage.ts
 --- a/apps/landing/src/site/device-storage.ts
 +++ b/apps/landing/src/site/device-storage.ts
-@@ -168,11 +168,4 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
-     what: '面ごとに最後に振った色の並び',
-     when: '振ったとき',
+@@ -176,13 +176,6 @@
+     when: '保存・直す・消すを選んだとき',
    },
--  {
+   {
 -    key: 'tasuki.dice.stage-quality',
 -    place: 'localStorage',
 -    screen: 'Dice',
 -    what: '見た目の設定',
 -    when: '選んだとき',
 -  },
-   {
+-  {
+     key: 'tasuki.amida.templates',
+     place: 'localStorage',
+     screen: 'Amida',

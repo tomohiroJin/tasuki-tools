@@ -89,6 +89,35 @@ describe('LogExport（ログの見出しの行）', () => {
     expect(screen.queryByRole('textbox', { name: COPY_MANUAL_FIELD })).toBeNull();
   });
 
+  it('Given 幅が替わってログが作り直される（分をまたぐ） / When 同じ行をコピーする / Then 見出しの時刻は最初の文のまま（入れた文と同じ。#766）', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    stubClipboard(writeText);
+    const rolls = [settled()];
+    const stampStore = { current: null };
+    const first = render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} exportStamp={stampStore} />);
+    await press(COPY_BUTTON);
+    first.unmount();
+    vi.setSystemTime(NOW + 3 * 60_000);
+    render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} exportStamp={stampStore} />);
+    await press(COPY_BUTTON);
+    const [a, b] = writeText.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(b).toBe(a);
+  });
+
+  it('Given 同じ置き場のまま行が変わる / When コピーする / Then 見出しの時刻は取り直す', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    stubClipboard(writeText);
+    const stampStore = { current: null };
+    const view = (rolls: RollView[]) => <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} exportStamp={stampStore} />;
+    const { rerender } = render(view([settled()]));
+    await press(COPY_BUTTON);
+    vi.setSystemTime(NOW + 3 * 60_000);
+    rerender(view([settled(), settled({ id: 'r2' })]));
+    await press(COPY_BUTTON);
+    const [a, b] = writeText.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(a!.split('\n')[0]).not.toBe(b!.split('\n')[0]);
+  });
+
   it('Given クリップボードが拒む / When コピー / Then 失敗の一言と選べる欄が出る（2 秒で消えない）', async () => {
     stubClipboard(() => Promise.reject(new Error('denied')));
     renderLog([settled()]);
@@ -156,10 +185,54 @@ describe('LogExport（ログの見出しの行）', () => {
     expect(vi.mocked(downloadTextFile).mock.calls[0]![1]).toContain('"1","あや","1D4","2"');
   });
 
-  it('Given ログの出力のボタン / When 描く / Then 「Markdown でコピー」「CSV で保存」は小さい変種にしない（隣の「持ち帰りに入れる」と背を揃える・#763）', () => {
+  it('Given ログの出力のボタン / When 描く / Then 「Markdown でコピー」「CSV で保存」は小さい変種にしない（「CSV で保存」と背を揃える・#763）', () => {
     renderLog([rollView({ id: 'a', expr: '1D4', elapsedMs: 0, dice: [{ sides: 4, color: 'ruby', value: 2 }], total: 2, modifier: 0 })]);
     for (const name of [COPY_BUTTON, CSV_BUTTON]) {
       expect(screen.getByRole('button', { name }).className).toBe('ui-button ui-button--secondary');
     }
+  });
+});
+
+/**
+ * @requirements #769 レビュー 5 回目 2（押した後の知らせは、送る領域の見える範囲に入るよう、知らせの位置まで送る）
+ */
+describe('LogExport の知らせは、押した後に見える位置まで送る', () => {
+  it('Given 止まった振り / When CSV で保存を押す / Then 知らせの位置が見える範囲に入る（block: nearest。動きは付けない）', async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    renderLog([settled()]);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await press(CSV_BUTTON);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('status'));
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+  });
+
+  it('Given 同じ CSV をもう一度押す（知らせの文は同じ） / When 押す / Then もう一度送る（見える範囲の外へ送っていても戻す）', async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    renderLog([settled()]);
+    await press(CSV_BUTTON);
+    await press(CSV_BUTTON);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('Given クリップボードが拒む / When Markdown でコピーを押す / Then 失敗の知らせの位置まで送る', async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    stubClipboard(() => Promise.reject(new Error('denied')));
+    renderLog([settled()]);
+    await press(COPY_BUTTON);
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole('status'));
+  });
+
+  it('Given scrollIntoView を持たない環境 / When 押す / Then 落ちない', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: undefined });
+    renderLog([settled()]);
+    await press(CSV_BUTTON);
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
   });
 });

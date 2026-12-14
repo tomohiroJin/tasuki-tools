@@ -1,15 +1,13 @@
 /**
- * 持ち帰りに入れる（#741）。ログの見出しの行の Markdown コピーの隣に「持ち帰りに入れる」が出て、
- * 押すとコピーと同じ文字列を `log` の枠で送る。自分の伏せた未公開の出目は、本人の端末でも入れない。
+ * 持ち帰りに入れる（#741）。`<main>` の中、段組み（盤・手元）の後ろに「ログを持ち帰りに入れる」の帯が出て、
+ * 押すとログの「Markdown でコピー」と同じ文字列を `log` の枠で送る。自分の伏せた未公開の出目は、本人の端末でも入れない。
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RollView } from '@tasuki/dice-core';
 import { saveResumeIdentity } from '@tasuki/sync-client';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { App } from '../src/App';
-import { RollLog } from '../src/components/RollLog';
-import { COPY_BUTTON, CSV_BUTTON } from '../src/copy-result';
+import { COPY_BUTTON, CSV_BUTTON, LOG_TAKEAWAY_EMPTY, LOG_TAKEAWAY_HEADING } from '../src/copy-result';
 import { parseDiceTakeawayReceipt } from '../src/server-message';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, diceFrame, latestSocket, rollView } from './support/dice-states';
 
@@ -52,71 +50,120 @@ const ownHidden = () =>
 
 const PUT = { name: '持ち帰りに入れる' };
 
-function fakePort(): { port: TakeawayPort; put: ReturnType<typeof vi.fn<(slot: string, markdown: string) => void>> } {
-  const put = vi.fn<(slot: string, markdown: string) => void>();
-  return { port: { put, statusOf: () => 'idle' }, put };
+/** 広い幅（脇にログのタブがある）か積む幅か */
+function stubWide(wide: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query === '(width >= 64rem)',
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
-function renderLog(rolls: RollView[], takeaway: TakeawayPort) {
-  return render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} takeaway={takeaway} />);
+/** ルームを描く（`takeaway` の口はルームの同期が持つ。入れた文は送った JSON から読む） */
+function renderRoom(rolls: RollView[]): void {
+  saveResumeIdentity(RESUME);
+  render(<App />);
+  act(() => {
+    latestSocket().open();
+    latestSocket().deliver(JOINED);
+    latestSocket().deliver(ROSTER_FRAME);
+    latestSocket().deliver(diceFrame(rolls));
+  });
 }
 
+/** 送った `takeaway.put` の Markdown（押した順） */
+const putTexts = (): string[] =>
+  latestSocket()
+    .sentJson()
+    .filter((m) => m.command === 'takeaway.put')
+    .map((m) => String(m.markdown));
+
+/** @requirements #766 と #769 の合わせ方（利用者が 2026-12-14 に決めた: 持ち帰りの帯は脇のログの外に置く） */
 describe('ダイスの持ち帰り（ログ）', () => {
-  it('Given 止まった振り / When 持ち帰りに入れるを押す / Then コピーと同じ文字列を log の枠で渡す', async () => {
+  it('Given 止まった振り・広い幅 / When 持ち帰りに入れるを押す / Then 「Markdown でコピー」と同じ文字列を log の枠で渡す', async () => {
+    stubWide(true);
     const writeText = vi.fn((_text: string) => Promise.resolve());
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    const { port, put } = fakePort();
-    renderLog([settled()], port);
+    renderRoom([settled()]);
+    fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
     fireEvent.click(screen.getByRole('button', PUT));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
     });
-    expect(put).toHaveBeenCalledTimes(1);
-    expect(put).toHaveBeenCalledWith('log', writeText.mock.calls[0]![0]);
+    const sent = latestSocket().sentJson().filter((m) => m.command === 'takeaway.put');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ slot: 'log' });
+    expect(putTexts()[0]).toBe(writeText.mock.calls[0]![0]);
   });
 
-  // 既存の約束（e2e/specs/dice-result.spec.ts）: CSV の次の Tab はログの領域。持ち帰りは CSV より前に置く
-  it('Given 止まった振り / When ボタンの順を見る / Then 「CSV」がボタンの最後で、持ち帰りに入れるはその前', () => {
-    renderLog([settled()], fakePort().port);
-    const names = screen.getAllByRole('button').map((b) => b.textContent);
+  it('Given 帯を描いた後に分をまたぎ、ログのタブを開く / When 持ち帰りに入れる・Markdown でコピーを押す / Then 2 つは同じ文字列（見出しの時刻の置き場を共有する）', async () => {
+    stubWide(true);
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderRoom([settled()]);
+    vi.setSystemTime(NOW + 4 * 60_000);
+    fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
+    fireEvent.click(screen.getByRole('button', PUT));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    });
+    expect(putTexts()[0]).toBe(writeText.mock.calls[0]![0]);
+  });
+
+  it.each([true, false])('Given 幅が広い=%s / When 帯の置き場を見る / Then `<main>` の中で、段組み（盤・手元）の後ろ（盤と式・「振る」の間に入れない）', (wide) => {
+    stubWide(wide);
+    renderRoom([settled()]);
+    const band = screen.getByRole('button', PUT).closest('.dice-takeaway')!;
+    const workspace = document.querySelector('.dice-workspace')!;
+    expect(workspace.contains(band)).toBe(false);
+    expect(workspace.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([true, false])('Given 幅が広い=%s / When 持ち帰りの帯を見る / Then 見出し「ログを持ち帰りに入れる」の組に入っていて、読み上げの名前が同じ', (wide) => {
+    stubWide(wide);
+    renderRoom([settled()]);
+    const group = screen.getByRole('region', { name: LOG_TAKEAWAY_HEADING });
+    expect(within(group).getByRole('heading', { name: LOG_TAKEAWAY_HEADING })).toBeTruthy();
+    expect(within(group).getByRole('button', PUT)).toBeEnabled();
+  });
+
+  it('Given 止まった振り・広い幅 / When ログのタブの見出しの行を見る / Then ボタンは「CSV」で終わり、持ち帰りに入れるは含まれない（脇のログを元の形に保つ）', () => {
+    stubWide(true);
+    renderRoom([settled()]);
+    fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
+    const head = document.querySelector<HTMLElement>('.dice-log-head')!;
+    const names = [...head.querySelectorAll('button')].map((b) => b.textContent);
     expect(names.at(-1)).toBe(CSV_BUTTON);
-    expect(names.indexOf('持ち帰りに入れる')).toBeLessThan(names.indexOf(CSV_BUTTON));
+    expect(document.querySelector('.dice-log')!.querySelector('[data-takeaway-put]')).toBeNull();
   });
 
-  it('Given 見える行が無い / When 画面を見る / Then 持ち帰りに入れるは押せない', () => {
-    renderLog([], fakePort().port);
+  it('Given 見える行が無い / When 画面を見る / Then 持ち帰りに入れるは押せず、理由を帯のすぐ下で言う', () => {
+    stubWide(true);
+    renderRoom([]);
     expect(screen.getByRole('button', PUT)).toBeDisabled();
+    expect(within(screen.getByRole('region', { name: LOG_TAKEAWAY_HEADING })).getByText(LOG_TAKEAWAY_EMPTY)).toBeTruthy();
+  });
+
+  it('Given 見える行がある / When 画面を見る / Then 押せない理由は出さない', () => {
+    stubWide(true);
+    renderRoom([settled()]);
+    expect(screen.queryByText(LOG_TAKEAWAY_EMPTY)).toBeNull();
   });
 
   it('Given 自分の伏せた未公開の振り / When 持ち帰りに入れるを押す / Then 渡す文字列に出目も合計も入らない', () => {
-    const { port, put } = fakePort();
-    renderLog([ownHidden()], port);
+    stubWide(true);
+    renderRoom([ownHidden()]);
     fireEvent.click(screen.getByRole('button', PUT));
-    const text = put.mock.calls[0]![1];
+    const text = putTexts()[0]!;
     expect(text).toContain('伏せて振った');
     expect(text).not.toContain('ルビー 6');
     expect(text).not.toContain(' 12 ');
     expect(text).not.toContain('平均');
   });
-
-  it('Given 口を渡さない / When 画面を見る / Then 持ち帰りに入れるは描かない', () => {
-    render(<RollLog rolls={[settled()]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
-    expect(screen.queryByRole('button', PUT)).toBeNull();
-  });
 });
 
 describe('ダイスの持ち帰り（ルーム）', () => {
-  function renderRoom(rolls: RollView[]): void {
-    saveResumeIdentity(RESUME);
-    render(<App />);
-    act(() => {
-      latestSocket().open();
-      latestSocket().deliver(JOINED);
-      latestSocket().deliver(ROSTER_FRAME);
-      latestSocket().deliver(diceFrame(rolls));
-    });
-  }
-
   it('Given 止まった振り / When 持ち帰りに入れるを押す / Then takeaway.put を log の枠で送る', () => {
     renderRoom([settled()]);
     fireEvent.click(screen.getByRole('button', PUT));

@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input/patterns.ts
++++ b/apps/dice-web/src/input/patterns.ts
+@@ -74,7 +74,7 @@
+ /** 末尾に足す。式が合わなければ invalid・件数が上限なら full */
+ export function addPattern(items: readonly Pattern[], input: PatternInput, newId: () => string): PatternsResult {
+   if (validateSpec(input.spec).isErr()) return { ok: false, reason: 'invalid' };
+-  if (items.length >= MAX_PATTERNS) return { ok: false, reason: 'full' };
++  if (items.length > MAX_PATTERNS) return { ok: false, reason: 'full' };
+   return { ok: true, items: [...items, { id: newId(), name: normalizePatternName(input.name), spec: input.spec }] };
+ }
+ 

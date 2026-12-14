@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/storage/dice-patterns.ts
++++ b/apps/dice-web/src/storage/dice-patterns.ts
+@@ -66,7 +66,7 @@
+   const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
+   if (read.kind === 'unreadable') return false;
+   const { kept } = splitStored(read.rawItems);
+-  return writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, [...items, ...kept]);
++  return writeVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, [...items]);
+ }
+ 
+ /** 画面の操作 1 つ（足す・直す・消す）。端末の最新の一覧へ id で当てる */

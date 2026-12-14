@@ -1,23 +1,10 @@
-# 変異 4035: layout-low-media-height-dropped
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/layout-css.test.ts
-#   - apps/dice-web/tests/spacing-css.test.ts
-#
-# #725 低い画面の詰め方の @media の条件から、高さ（height < 48rem）を外す（通常の高さの画面も詰まる）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m4035-*.patch
-# 復元: git apply -R scripts/mutations/m4035-*.patch
-diff --git a/apps/dice-web/src/index.css b/apps/dice-web/src/index.css
 --- a/apps/dice-web/src/index.css
 +++ b/apps/dice-web/src/index.css
-@@ -85,7 +85,7 @@
-    ① 器の上の余白と見出しの下の余白（見出しと招待の行の部品そのものは変えない）、② 入力の列（`input.css`）、
-    ③ 盤の区画の高さ `--dice-stage-h` の下限を入力の列の最小の高さ（約 31rem）より少し上の 31.5rem まで下げる（入力の列が詰まった分だけ）。
-    盤の高さは区画から軽量版の切り替えの分（約 82px）を引いた残りで、下限でも 22rem（352px）を越える */
--@media (width >= 64rem) and (height < 48rem) {
-+@media (width >= 64rem) {
-   .ui-page:has(.dice-room) {
-     padding-block-start: var(--space-3);
+@@ -83,7 +83,6 @@
+     grid-template-rows: minmax(min-content, 1fr);
+     /* 脇の部品（直前の札・タブ・中ほどの下限・式と「振る」）が収まる高さまでが下限（固定の値でなく、中身の高さ）。
+        これより低い画面・文字を大きくした画面は、ページが伸びる（脇が画面を覆いきらず、「振る」が最初の画面に入る） */
+-    min-block-size: min-content;
+     gap: 0;
    }
+   .dice-stage-area {

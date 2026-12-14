@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/result/mid-scroll.ts
++++ b/apps/dice-web/src/result/mid-scroll.ts
+@@ -25,7 +25,7 @@
+ 
+ /** 中ほどが送るか。一覧の下限＋間＋書き出しが、中ほどの高さに入らないとき */
+ export function midScrollNeeded({ panelHeight, listFloor, gap, exportHeight }: MidScrollInput): boolean {
+-  return panelHeight < listFloor + gap + exportHeight - EPSILON_PX;
++  return panelHeight < listFloor + gap - EPSILON_PX;
+ }
+ 
+ export interface ScrollBox {

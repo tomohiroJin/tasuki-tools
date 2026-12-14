@@ -15,7 +15,7 @@ import { chooseCard, createRoom as createPokerRoom } from './poker';
 import { addRouletteGuest, openRouletteTool, spinButton, spinWaitMs } from './roulette';
 import { createRoom as createTimerRoom } from './timer';
 import { openTopicTool, setTopic } from './topic';
-import { openTrackTool, startWork } from './track';
+import { nowPanel, openTrackTool, startWork } from './track';
 import { castVote, openPoll, openVoteTool } from './vote';
 
 /** 持ち帰りに入れるボタン。 */
@@ -38,6 +38,7 @@ export const PUT_TOOLS: readonly PutTool[] = [
     open: async (page) => {
       await createRoomAndOpenDice(page, NAME);
       await roll(page, '2d6');
+      // ダイスの帯は脇のログの外（主の列の盤の下）にあるので、ログを開かなくても見える（#766・2026-12-14）
     },
   },
   {
@@ -64,6 +65,13 @@ export const PUT_TOOLS: readonly PutTool[] = [
     open: async (page) => {
       await openTrackTool(page, NAME);
       await startWork(page, '設計');
+      // 計測中の記録の Markdown は、時間が 1 分進むたびに変わる（h:mm は 1 分未満を切り捨てる）。入れた後に分をまたぐと「いまの中身が入れた中身と違う」になり、
+      // 成功の一言が消える（#766 の規則。設計の補遺と takeaway-put-changed の注）。帯の見え方を測るこの手順は、計測中の記録を押すことを約束していないので、
+      // 押す前に止めて、記録を動かない中身にする（止めた記録でも、押せるボタンとその帯は同じ）
+      // 1 秒に満たない区切りは残らない（記録が空になり、ボタンが押せなくなる）ので、経過が進んでから止める
+      await expect(nowPanel(page)).toContainText(/経過 0:00:(0[2-9]|[1-5]\d)/);
+      await nowPanel(page).getByRole('button', { name: '止める', exact: true }).click();
+      await expect(nowPanel(page).getByRole('button', { name: '止める', exact: true })).toHaveCount(0);
     },
   },
   {

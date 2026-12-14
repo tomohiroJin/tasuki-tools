@@ -9,10 +9,11 @@
  * **3D の塊は `React.lazy` の動的 import の先にだけ置く**。数字の盤のとき（動きを減らす設定・WebGL2 なし）は塊を読みに行かない。
  * この中では three・cannon-es を読まない（`tests/stage-lazy-boundary.test.ts` が見る）。
  * 数字の盤へ戻した理由は、動きを減らす設定のとき以外、一言で伝える（`FALLBACK_NOTES`）。
- * 軽量版の切り替えは 3D を描いているときだけ出し、選びを端末に覚える（`src/storage/stage-quality.ts`）。
+ * 見た目の選択は 3D を描いているときだけ出し、選びを端末に覚える（`src/storage/stage-quality.ts`）。出す場所は盤の下か、渡された差し込み先（`qualityTarget`）。
  * 区画（`layout`・`slot`）は決めない（受けた札と `layout` をそのまま渡す）。経過（`elapsedMs`）も進めない。
  */
 import { Component, Suspense, lazy, useCallback, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { usePrefersReducedMotion } from '@tasuki/web-kit/room';
 import { FALLBACK_NOTES } from '../copy-stage';
 import { loadStageQuality, saveStageQuality } from '../storage/stage-quality';
@@ -25,6 +26,11 @@ import { useWebgl2Support } from './use-stage-mode';
 export interface StageHostProps {
   readonly trays: readonly StageTray[];
   readonly layout: StageLayout;
+  /**
+   * 「ダイスの見た目」の選択の差し込み先（#769。「式を組む・保存する」の枠の中）。渡すと、選択は盤の下でなくこの要素の中に出す
+   * （要素が無い間は出さない）。渡さなければ、これまでどおり盤の下に出す
+   */
+  readonly qualityTarget?: HTMLElement | null;
 }
 
 /** 3D の塊。ここが唯一の入口（動的 import）。 */
@@ -47,7 +53,7 @@ class StageBoundary extends Component<{ readonly onError: () => void; readonly c
   }
 }
 
-export function StageHost({ trays, layout }: StageHostProps): ReactNode {
+export function StageHost({ trays, layout, qualityTarget }: StageHostProps): ReactNode {
   const reducedMotion = usePrefersReducedMotion();
   const webgl2 = useWebgl2Support();
   const [contextLost, setContextLost] = useState(false);
@@ -87,7 +93,11 @@ export function StageHost({ trays, layout }: StageHostProps): ReactNode {
           />
         </Suspense>
       </StageBoundary>
-      <QualityToggle quality={quality} onChange={changeQuality} />
+      {qualityTarget === undefined ? (
+        <QualityToggle quality={quality} onChange={changeQuality} />
+      ) : (
+        qualityTarget !== null && createPortal(<QualityToggle quality={quality} onChange={changeQuality} />, qualityTarget)
+      )}
     </>
   );
 }

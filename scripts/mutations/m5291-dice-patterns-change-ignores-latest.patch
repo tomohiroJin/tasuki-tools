@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/storage/dice-patterns.ts
++++ b/apps/dice-web/src/storage/dice-patterns.ts
+@@ -93,7 +93,7 @@
+   if (target === null) return { status: 'not-saved' };
+   const read = readVersionedList(target, DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, {});
+   if (read.kind === 'unreadable') return { status: 'not-saved' };
+-  const split = hasKey(target) ? splitStored(read.rawItems) : { shown: INITIAL_PATTERNS, kept: [] as readonly unknown[] };
++  const split = { shown: INITIAL_PATTERNS, kept: [] as readonly unknown[] };
+   const latest = split.shown;
+   const unknown = split.kept;
+   let next: readonly Pattern[];

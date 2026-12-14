@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -31,7 +31,7 @@
+   /* 知らせは帯の上に重ねて出す（帯の高さを増やさない。出入りで盤が動かない）。帯と同じ地・縁の札で、帯の上端に接する。
+      置き場の要素そのもの（`role="alert"`・`role="status"` の入れ物）は残るので、読み上げは変わらない */
+   .dice-form .dice-notice {
+-    position: absolute;
++    position: static;
+     inset-inline: clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5));
+     inset-block-end: calc(100% + var(--space-1));
+     min-block-size: 0;

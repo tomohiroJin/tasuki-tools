@@ -251,7 +251,8 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
   // #573: 投票（vote-web）の router.ts（location.replace を持つ）を足した（42 本）。
   // #736: track の platform/mini-window.ts を `@tasuki/web-kit/device` へ移したので外した（41 本）。
   // #735: あみだくじ（amida-web）の router.ts・platform/download.ts・platform/timezone.ts・storage/templates.ts を足した（45 本）。
-  assert.equal(WEB_IO_FILES.size, 45);
+  // #769: ダイスの保存したパターンの保存（dice-web の storage/dice-patterns.ts）を足した（46 本）。
+  assert.equal(WEB_IO_FILES.size, 46);
   for (const f of [
     "apps/agenda-web/src/platform/wall-clock.ts",
     "apps/poker-web/src/platform/entry-time.ts",

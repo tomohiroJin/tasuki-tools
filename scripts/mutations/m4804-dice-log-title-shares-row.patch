@@ -1,7 +1,6 @@
-diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -217,7 +217,7 @@
+@@ -537,7 +537,7 @@
  /* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
  @media (width < 40rem) {
    .dice-log-head > h2 {
@@ -9,4 +8,4 @@ diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 +    flex: 0 1 auto;
    }
  }
- .dice-log-export-status {
+ /* 象牙のシートの中では、見出しは墨色（要素層の見出しの色は暗い地の字用） */

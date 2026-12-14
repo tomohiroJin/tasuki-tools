@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -225,7 +225,7 @@
+   const overflowing = mid && panel.scrollHeight - panel.clientHeight > 1;
+   if (overflowing) panel.tabIndex = 0;
+   else panel.removeAttribute('tabindex');
+-  if (overflowing && moreBelowOf(panel)) panel.dataset.moreBelow = 'true';
++  if (false) panel.dataset.moreBelow = 'true';
+   else if (mid) panel.dataset.moreBelow = 'false';
+   else delete panel.dataset.moreBelow;
+   // 上に続き（見出しの行・先頭の行が上に隠れている）があるか。開いた時に中ほどを先頭の行まで送った時に、上にも続きがあることを示す

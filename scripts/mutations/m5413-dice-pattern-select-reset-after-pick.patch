@@ -1,0 +1,11 @@
+--- a/apps/dice-web/src/components/rail/PatternSelect.tsx
++++ b/apps/dice-web/src/components/rail/PatternSelect.tsx
+@@ -37,7 +37,7 @@
+       <select
+         id={selectId}
+         className="ui-select"
+-        value={picked}
++        value=""
+         onChange={(event) => {
+           const found = items.find((pattern) => pattern.id === event.target.value);
+           if (found === undefined) {

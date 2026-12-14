@@ -1,21 +1,10 @@
-# 変異 3899: dice-input-preview-not-scrollable
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/roll-form.test.tsx
-#
-# #725 広い幅で、入力の列の「これから振るダイス」の欄が中でスクロールしない（項が増えると欄の外へはみ出して、下の記法の欄と重なる。
-# 重ならずに収まるかそのものは E2E が測る）。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3899-*.patch
-# 復元: git apply -R scripts/mutations/m3899-*.patch
-diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -74,6 +74,5 @@
-        左の段の高さは左の部品だけで決まり、余りは最後の段（知らせの下）に出る */
-     contain: size;
--    overflow-y: auto;
-     /* フォーカスの輪（2px＋離れ 3px）と、小さいボタンの押せる範囲の広げ（上下 5px）が欄の外へ出て切れないよう、8px 取る。
-        キーで欄の端の部品へ進んだときも、同じ余白を残してスクロールする */
-     padding: var(--space-2);
+@@ -240,7 +240,6 @@
+   /* 上下の余白は画面の高さに応じて詰める（`index.css` の `--dice-cards-need` と同じ式。内側の余白は枠の外へはみ出すフォーカスの輪のぶん） */
+   padding: min(var(--space-2), 1vh) var(--space-2);
+   list-style: none;
+-  overflow-y: auto;
+   scroll-padding: var(--space-2);
+ }
+ /* 式の説明（パターンのタブの一覧の末尾。ログのタブには出さない）。一覧の中なので、中ほどの高さを固定で使わない（文字を大きくしても札を押し出さない。#769 レビュー 2 回目 2） */

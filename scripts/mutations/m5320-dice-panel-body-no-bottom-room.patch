@@ -1,0 +1,10 @@
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -314,7 +314,6 @@
+   gap: var(--space-4);
+   align-content: start;
+   /* 中身の下に、固定の帯の分の余白（いちばん下までスクロールすると、最後の操作が帯の上に余白つきで出る。#769 レビュー 2 回目 6） */
+-  padding-block-end: var(--space-5);
+ }
+ .dice-panel-build {
+   display: grid;
