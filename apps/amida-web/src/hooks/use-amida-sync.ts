@@ -8,7 +8,8 @@
  *   ここが持つのは、`amida` フレーム（全体のスナップショット）とコマンドだけ
  * - **様子と受け取った時刻は組で持ち、`amida` フレームを受けるたびに取り直す。** 開いた後のフレームは送る時点の経過（`elapsedMs`）を運ぶ
  * - 操作の失敗の文は、**自分が次の操作を送ったあとの最初の `amida` フレーム**で下ろす（他の人の操作で届いたフレームで、読む前に消さない）
- * - 送ってから返事（フレームか失敗）が届くまでは「送信中」。画面は押させない（二重押し）。入り直しでも下ろす
+ * - 送ってから返事（フレームか失敗）が届くまでは「送信中」。画面は押させない（二重押し）。入り直しでも下ろす。
+ *   **用意の書き換え（`draft`）だけは送信中にしない**（返事を待たない・#784）
  * - エラーフレームの文言は amida-core の `amidaErrorMessageFor`（`server-message.ts` の `amidaErrorText`）
  */
 import { useMemo, useRef, useState } from 'react';
@@ -37,9 +38,10 @@ const TEXTS = {
   retryExhausted: RETRY_EXHAUSTED_TEXT,
 } as const;
 
-export interface StartRequest {
-  readonly destinations: readonly string[];
-  readonly memberIds: readonly string[];
+/** 用意の書き換え（`amida.draft` の引数）。行き先の行・外した人・伏せる設定を丸ごと送る */
+export interface DraftRequest {
+  readonly rows: readonly { readonly id: string; readonly name: string; readonly count: number }[];
+  readonly excluded: readonly string[];
   readonly hidden: boolean;
 }
 
@@ -67,7 +69,10 @@ export interface AmidaSync {
   dismissCall(): void;
   /** 持ち帰りに入れる口（#741） */
   readonly takeaway: TakeawayPort;
-  start(request: StartRequest): void;
+  /** 用意を丸ごと置き換える。**返事を待たない**（送信中にしない。打つたびに欄が押せなくなるため） */
+  draft(request: DraftRequest): void;
+  /** 共有の用意から始める。画面に出ていた用意の版（`rev`）を運ぶ */
+  start(rev: number): void;
   claim(line: number): void;
   unclaim(line: number): void;
   fill(): void;
@@ -124,13 +129,15 @@ export function useAmidaSync(roomCode: string): AmidaSync {
       send(command as unknown as Record<string, unknown>);
     };
     return {
-      start: (request: StartRequest) =>
-        dispatch({
-          command: 'amida.start',
-          destinations: [...request.destinations],
-          memberIds: [...request.memberIds],
+      // 用意の書き換えは返事（フレーム）を待たない。`awaiting` を立てると、打つたびに入力の欄が押せなくなる（設計 §5.2）
+      draft: (request: DraftRequest) =>
+        send({
+          command: 'amida.draft',
+          rows: request.rows.map((row) => ({ id: row.id, name: row.name, count: row.count })),
+          excluded: [...request.excluded],
           hidden: request.hidden,
-        }),
+        } satisfies AmidaCommand as unknown as Record<string, unknown>),
+      start: (rev: number) => dispatch({ command: 'amida.start', rev }),
       claim: (line: number) => dispatch({ command: 'amida.claim', line }),
       unclaim: (line: number) => dispatch({ command: 'amida.unclaim', line }),
       fill: () => dispatch({ command: 'amida.fill' }),

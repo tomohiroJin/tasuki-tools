@@ -68,8 +68,9 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
 
   if (result === undefined) return null;
 
-  const destinationsOf = (index: number | undefined): string => (index === undefined ? NO_DUTY_LABEL : (round.destinations?.[index] ?? NO_DUTY_LABEL));
-  const bottoms = result.slots.map((destination) => round.destinations?.[destination] ?? null);
+  const destinationsOf = (index: number | undefined): string => (index === undefined ? NO_DUTY_LABEL : (round.destinations[index] ?? NO_DUTY_LABEL));
+  // 伏せる回は結果の段で初めて出す。伏せない回は選ぶ段から出ていて、たどる間も出したまま（#784）
+  const bottoms = done || !round.hidden ? result.slots.map((destination) => round.destinations[destination] ?? null) : null;
   const nameOf = (id: string | null): string => (id === null ? '' : (round.members.find((member) => member.id === id)?.name ?? ''));
 
   const traceReadout = (): string => {
@@ -158,7 +159,7 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
             onPress={() => undefined}
             animate={!reducedMotion && !done}
             initialElapsedMs={clock.initialElapsedMs}
-            bottoms={done ? bottoms : null}
+            bottoms={bottoms}
           />
         )}
       </AmidaFrame>

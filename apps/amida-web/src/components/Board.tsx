@@ -4,7 +4,7 @@
  * - **盤は舞台いっぱいに置き、横には送らない。** 列が取れる幅では縦の盤、取れなければ横倒し（`ladder/geometry.ts` の `layoutBoard`）。
  *   高さが足りない時（札の帯を取ると縦線が下限を割る時）も横倒しへ落ちる
  *   舞台の大きさは `ResizeObserver` で測る
- * - 3 つの見せ方（`mode`）: 選ぶ（縦線と横線は全員に見える・下の行き先は伏せた札）・たどる（全員の道を同時に描く・自分の道を太く）・
+ * - 3 つの見せ方（`mode`）: 選ぶ（縦線と横線は全員に見える・下の行き先は、伏せる回は伏せた札・伏せない回は行き先の札で、押すとその道を示す）・たどる（全員の道を同時に描く・自分の道を太く）・
  *   結果（名前か行き先を押すと、その人の道を太い線・暗い縁・始まりの ●・終わりの ◆ で示す。色だけに頼らない）
  * - SVG は読み上げに出さない（`aria-hidden`）。中身は札・知らせ・一覧が字で持つ
  * - 札は名前の並びと行き先の並びを、それぞれ 1 つのタブ止まりにして、矢印で動かす（縦の盤は ←→・横倒しは ↑↓）
@@ -33,9 +33,9 @@ export interface BoardProps {
   readonly round: RoundView;
   readonly mode: BoardMode;
   readonly selfId: string | null;
-  /** 結果で道を示している列 */
+  /** 道を示している列（結果の段・伏せない回の選ぶ段） */
   readonly selectedLine: number | null;
-  /** 結果: 名前か行き先を押した（`null` で外す） */
+  /** 名前か行き先を押した（`null` で外す）。結果の段と、伏せない回の選ぶ段（下の札） */
   onSelect(line: number | null): void;
   /** 選ぶ: その列を押せるか */
   canPress(line: number): boolean;
@@ -45,7 +45,7 @@ export interface BoardProps {
   readonly animate: boolean;
   /** 描き始めの経過（ms） */
   readonly initialElapsedMs: number;
-  /** 下の位置ごとの行き先（結果だけ。`null` は行き先の無い位置） */
+  /** 下の位置ごとの行き先（出すときだけ。`null` は行き先の無い位置。`null` 全体なら伏せた札） */
   readonly bottoms: readonly (string | null)[] | null;
 }
 
@@ -127,8 +127,10 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   const measuredWidth = measured.width;
   const nameOf = (id: string | null): string => (id === null ? FREE_LINE : (round.members.find((member) => member.id === id)?.name ?? ''));
   const revealed = mode === 'result';
-  // 行き先は、結果の段で明かす（選ぶ・たどる間は伏せた札。試作 A のとおり）
-  const showFeet = revealed && bottoms !== null;
+  // 下の札に行き先を出すか。**呼び出し側が決める**: 伏せない回は選ぶ段から（`slots`）、伏せる回は結果の段だけ（#784）。
+  // たどる間は、出していても押せない札にする（追う道は自分の道）
+  const showFeet = bottoms !== null;
+  const tracing = mode === 'tracing';
   // 縦書きにする札の長さ（最長の名前・行き先）。細い列の札を、字が欠けない高さにする
   // 名前の札は、持ち主が決まっていく間も札の高さが変わらないよう、全員の名前（と空きの札）のうち最長で決める（向きも段で変わらない）
   const headLength = Math.max(verticalLength(FREE_LINE), ...round.members.map((member) => verticalLength(member.name)));
@@ -142,7 +144,8 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
     () => Array.from({ length: count }, (_, line) => traceLine(round.ladder.rungs, rows, count, line)),
     [round.ladder.rungs, rows, count],
   );
-  const selected = revealed ? selectedLine : null;
+  // 道を示せるのは、選ぶ段（伏せない回の下の札から）と結果の段
+  const selected = tracing ? null : selectedLine;
   const selectedEnd = selected === null ? -1 : traces[selected]!.end;
   // たどる局面で追う 1 本（自分の道・無ければ最後に選んだ道）。ほかの道は抑える
   const focus = mode === 'tracing' ? selectedLine : null;
@@ -158,8 +161,8 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   }, [layout, follow, followEnd, height]);
 
   const headEnabled = round.lines.map((_, line) => (revealed ? true : canPress(line)));
-  const footEnabled = Array.from({ length: count }, () => revealed);
-  const headRoving = useRoving(layout.orient, headEnabled, selected ?? round.lines.findIndex((line) => line.owner === selfId && selfId !== null));
+  const footEnabled = Array.from({ length: count }, () => showFeet && !tracing);
+  const headRoving = useRoving(layout.orient, headEnabled, (revealed ? selected : null) ?? round.lines.findIndex((line) => line.owner === selfId && selfId !== null));
   const footRoving = useRoving(layout.orient, footEnabled, selectedEnd >= 0 ? selectedEnd : null);
 
   const traceStyle = { '--amida-trace-ms': `${round.result?.durationMs ?? 0}ms`, '--amida-trace-delay': `${-initialElapsedMs}ms` } as CSSProperties;
@@ -177,7 +180,7 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
   };
 
   const onBoardKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === 'Escape' && revealed && selected !== null) onSelect(null);
+    if (event.key === 'Escape' && !tracing && selected !== null) onSelect(null);
   };
 
   const boardStyle = {
@@ -284,6 +287,17 @@ export function Board({ round, mode, selfId, selectedLine, onSelect, canPress, o
             }
             const destination = bottoms[position] ?? null;
             const text = destination ?? NO_DUTY_LABEL;
+            if (tracing) {
+              return (
+                <li key={position} className="bd-foot-item" style={style}>
+                  <span className={`bd-foot${destination === null ? ' is-rest' : ''}`}>
+                    <span className="bd-foot-name">
+                      <DestinationText text={text} />
+                    </span>
+                  </span>
+                </li>
+              );
+            }
             const picked = position === selectedEnd;
             const lineHere = traces.findIndex((t) => t.end === position);
             return (
