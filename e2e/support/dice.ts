@@ -5,6 +5,7 @@
  * 同じ文脈のまま `/dice/?room=CODE` を直接開く。名乗りは玄関で済んでいるので、ダイスの画面は名前を聞かない。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { startRollTrace } from './roll-trace';
 
 /** ダイスの画面が開いていること（公開パスと見出し）。 */
 async function expectDiceOpen(page: Page): Promise<void> {
@@ -21,6 +22,8 @@ function roomCodeOf(inviteUrl: string): string {
 
 /** 玄関でルームを作り、そのルームのダイスを直接開く。**参加用 URL** を返す。 */
 export async function createRoomAndOpenDice(page: Page, name: string): Promise<string> {
+  // 「振る」が戻らない揺れの記録（落ちたときだけ添付される。`roll-trace.ts`）。開く前に始める
+  await startRollTrace(page);
   await page.goto('/');
   await page.getByLabel('あなたの名前').fill(name);
   await page.getByRole('button', { name: 'ルームを作る' }).click();
@@ -35,6 +38,7 @@ export async function createRoomAndOpenDice(page: Page, name: string): Promise<s
  * **呼び出し側は必ず別の `BrowserContext` の page を渡すこと**（同じ文脈だと 1 人目として復帰する）。
  */
 export async function joinRoomAndOpenDice(page: Page, inviteUrl: string, name: string): Promise<void> {
+  await startRollTrace(page);
   await page.goto(inviteUrl);
   await page.getByLabel('あなたの名前').fill(name);
   await page.getByRole('button', { name: '参加する' }).click();
@@ -76,7 +80,16 @@ export async function roll(page: Page, notation: string, options: { secret?: boo
 export async function closeSheets(page: Page): Promise<void> {
   const open = page.locator('dialog[open]');
   for (let before = await open.count(); before > 0; before = await open.count()) {
+    // `close` イベントは次の描画フレームで配られる（負荷で数秒遅れる）。フレームの遅れに頼らず、イベントそのものを待つ。
+    // `close` は伝播しない（bubble しない）が、捕捉（capture）なら文書で受けられる。Escape の前に仕掛ける
+    const closed = page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          document.addEventListener('close', () => resolve(), { capture: true, once: true });
+        }),
+    );
     await page.keyboard.press('Escape');
+    await closed;
     await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
     // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
     // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。

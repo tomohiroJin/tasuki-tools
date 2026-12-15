@@ -16,6 +16,7 @@
  */
 import { test as base, type Page } from '@playwright/test';
 import { attachConsoleLog, watchConsole, type ConsoleWatcher } from './console';
+import { attachRollTraceOnFailure } from '../support/roll-trace';
 
 /** 1 人ぶんの文脈。`page` と、その文脈のコンソール監視。 */
 export interface Peer {
@@ -40,6 +41,7 @@ export const test = base.extend<CoreFixtures>({
     watchers.set(page, watcher);
     await use(page);
     await attachConsoleLog(testInfo, 'page', watcher);
+    await attachRollTraceOnFailure(page, 'page', testInfo);
   },
 
   consoleWatcher: async ({ page }, use) => {
@@ -50,18 +52,19 @@ export const test = base.extend<CoreFixtures>({
   },
 
   openPeer: async ({ browser }, use, testInfo) => {
-    const opened: { label: string; watcher: ConsoleWatcher; close: () => Promise<void> }[] = [];
+    const opened: { label: string; page: Page; watcher: ConsoleWatcher; close: () => Promise<void> }[] = [];
 
     await use(async (label) => {
       const context = await browser.newContext();
       const page = await context.newPage();
       const watcher = watchConsole(page);
-      opened.push({ label, watcher, close: () => context.close() });
+      opened.push({ label, page, watcher, close: () => context.close() });
       return { page, console: watcher };
     });
 
     for (const peer of opened) {
       await attachConsoleLog(testInfo, peer.label, peer.watcher);
+      await attachRollTraceOnFailure(peer.page, peer.label, testInfo);
       await peer.close();
     }
   },
