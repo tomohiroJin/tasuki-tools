@@ -49,7 +49,7 @@ describe('NumbersStage', () => {
     expect(board.querySelector(':scope > .dice-hint')).toBeNull();
   });
 
-  it('Given 理由の一言を渡す / When 見る / Then 一言は盤の中の最初の子（札より前。盤のスクロールが上端のとき必ず見える・#785 直し 4）', () => {
+  it('Given 理由の一言を渡す / When 見る / Then 一言は盤の中の最初の子（札より前。盤のスクロールが上端のとき見える・#785 直し 4）', () => {
     render(<NumbersStage trays={[tray()]} layout="single" quality="lite" note="一言です" />);
     const board = screen.getByRole('region', { name: STAGE_LABEL });
     expect(board.firstElementChild).toHaveTextContent('一言です');

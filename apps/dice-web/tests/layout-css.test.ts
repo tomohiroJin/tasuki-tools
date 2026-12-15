@@ -112,7 +112,7 @@ describe('段組み（盤と手元の 2 区画）', () => {
     expect(empty).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
   });
 
-  it('Given 数字の盤の理由の一言（#785 直し 4） / When 規則を読む / Then 格子の全幅を使う最初の行（1 行目）に置き、一言があるときだけ札を 1 行ずつ下げる（盤のスクロールが上端のとき必ず見える）。sticky は使わない', () => {
+  it('Given 数字の盤の理由の一言（#785 直し 4） / When 規則を読む / Then 格子の全幅を使う最初の行（1 行目）に置き、一言があるときだけ札を 1 行ずつ下げる（盤のスクロールが上端のとき見える）。sticky は使わない', () => {
     const resultCss = read('src/result.css');
     const note = foundBody(rulesOf(resultCss, '.dice-stage-note'), '.dice-stage-note');
     expect(note).toMatch(/grid-column:\s*1\s*\/\s*-1;/);

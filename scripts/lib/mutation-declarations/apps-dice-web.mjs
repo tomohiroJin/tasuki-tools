@@ -2275,11 +2275,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5574,
-    label: "数字の盤の理由の一言の行（grid-row: 1）を外し、自動配置に任せる",
-    patch: "m5574-dice-stage-note-row-auto.patch",
+    label: "数字の盤の理由の一言の行を 1 行目（grid-row: 1）から最後の行側（grid-row: 99）へ送る",
+    patch: "m5574-dice-stage-note-row-last.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: RESERVED_5560_5589 + " " + "#785（直し 4）。一言が最初の行に固定されず、札の位置によっては札の下・間に出て、札が盤の高さを超えると隠れる。",
+    note: RESERVED_5560_5589 + " " + "#785（直し 4）。一言が札より下の行へ出て、札が盤の高さを超えると盤のスクロールの下に隠れる。検出は単体の layout-css.test.ts。E2E dice-layout.spec.ts の「札が盤の高さを超えるとき、スクロールが上端なら一言が見える範囲に入る」「一言は全ての札より上」も検出する（E2E は変異検査のランナーに載らないので tests には結ばない）。",
   },
   {
     id: 5575,
@@ -2295,6 +2295,6 @@ export const PKG_MUTATIONS = [
     patch: "m5576-dice-stage-note-last-child.patch",
     pkg: "apps/dice-web",
     tests: ["tests/numbers-stage.test.tsx"],
-    note: RESERVED_5560_5589 + " " + "#785（直し 4）。一言が盤の最後に置かれ、札が盤の高さを超えると、盤のスクロールの下に隠れて読めない。",
+    note: RESERVED_5560_5589 + " " + "#785（直し 4）。一言が DOM の最後の子に戻る。CSS の grid-row: 1 で見た目は同じだが、読み上げの順が札の後になる（理由が札の後に読まれる）。検出は numbers-stage.test.tsx の firstElementChild。",
   },
 ];
