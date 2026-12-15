@@ -1,0 +1,10 @@
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -141,7 +141,6 @@
+         setEmptyId(makeRowId());
+         // 移した字も、手が止まったら送る（送らないと、字は空の欄に残るだけで用意に入らない）
+         if (timer.current !== null) clearTimeout(timer.current);
+-        timer.current = setTimeout(flush, TYPING_SEND_MS);
+       }
+     }
+   }, [received, receivedModel, flush]);

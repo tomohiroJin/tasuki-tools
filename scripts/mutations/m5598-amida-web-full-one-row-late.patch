@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -193,7 +193,7 @@
+ 
+   const last = shown.rows[shown.rows.length - 1];
+   const fields: DraftField[] = shown.rows.map((row, index) => ({ row, empty: index === shown.rows.length - 1 && isBlankRow(row) }));
+-  const full = model.rows.length >= MAX_DRAFT_ROWS;
++  const full = model.rows.length > MAX_DRAFT_ROWS;
+   if (!full && (last === undefined || !isBlankRow(last))) fields.push({ row: { id: emptyId, name: '', count: 1 }, empty: true });
+ 
+   return {

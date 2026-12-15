@@ -1,0 +1,10 @@
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -100,7 +100,6 @@
+     const next = finalize(model, keep);
+     if (sameModel(next, finalize(live.current.base, keep))) return;
+     // 上限を超える用意は境界で拒まれ、打った字が黙って消える。送らず、画面に上限の知らせを出す
+-    if (next.rows.length > MAX_DRAFT_ROWS) return;
+     live.current.send(next);
+     inflight.current.push(next);
+     setSent(next);
