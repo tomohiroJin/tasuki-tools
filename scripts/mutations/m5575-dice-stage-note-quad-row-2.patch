@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -51,7 +51,7 @@
+   font-size: var(--font-size-xs);
+ }
+ .dice-stage[data-layout='quad'] > .dice-stage-note {
+-  grid-row: 3;
++  grid-row: 2;
+ }
+ .dice-tray {
+   display: grid;

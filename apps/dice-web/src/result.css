@@ -43,9 +43,15 @@
    盤の箱は区画いっぱいのまま変わらず、足りなければ盤の中で送る。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
 .dice-stage-note {
   grid-column: 1 / -1;
+  /* 行を明示する（自動配置だと、quad で slot 2・3 だけが残る間、空いた 1 行目へ入って札の上に出る。`grid-row: -1` は暗黙の行では効かない）。
+     札の行は single・pair が 1 行、quad が 2 行なので、その次の行（quad は下で 3） */
+  grid-row: 2;
   margin: 0;
   color: var(--ivory-dim);
   font-size: var(--font-size-xs);
+}
+.dice-stage[data-layout='quad'] > .dice-stage-note {
+  grid-row: 3;
 }
 .dice-tray {
   display: grid;

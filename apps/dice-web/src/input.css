@@ -271,8 +271,9 @@
 .dice-pattern-card {
   box-sizing: border-box;
   display: grid;
-  /* 名前の列は 4 字ぶんを下限にして消さない。式の列は中身の幅まで・足りなければ縮んで省略する（#785。全文は読み上げの名前と title） */
-  grid-template-columns: minmax(4ch, 1fr) minmax(0, auto);
+  /* 名前と式は幅を分け合う（どちらも minmax(0, auto)。余った幅は等しく配られ、短いほうが中身の幅で満たされたら残りを長いほうが取る。
+     式の列だけを auto にすると、長い式が先に伸びて名前が約 2 字に潰れた）。足りなければどちらも省略する（#785。全文は読み上げの名前と title） */
+  grid-template-columns: minmax(0, auto) minmax(0, auto);
   align-items: center;
   gap: var(--space-2);
   inline-size: 100%;
@@ -302,9 +303,13 @@
 .dice-pattern-card b:empty {
   display: none;
 }
-/* 式は名前の有無にかかわらず右に揃える（名前が無い札は、名前の列が無いので右端の列へ置く） */
+/* 名前が無い札は列を 1 つにして、式が札の中身の幅いっぱいを使う（名前の列と間を左に空けない） */
+.dice-pattern-card:has(> b:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* 式は名前の有無にかかわらず右に揃える（右端の列へ置く。名前が無い札は列が 1 つなので、その列） */
 .dice-pattern-card code {
-  grid-column: 2;
+  grid-column: -2 / -1;
   justify-self: end;
   min-inline-size: 0;
   max-inline-size: 100%;

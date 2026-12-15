@@ -1,10 +1,10 @@
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -305,7 +305,6 @@
- /* 式は名前の有無にかかわらず右に揃える（名前が無い札は、名前の列が無いので右端の列へ置く） */
+@@ -310,7 +310,6 @@
+ /* 式は名前の有無にかかわらず右に揃える（右端の列へ置く。名前が無い札は列が 1 つなので、その列） */
  .dice-pattern-card code {
-   grid-column: 2;
+   grid-column: -2 / -1;
 -  justify-self: end;
    min-inline-size: 0;
    max-inline-size: 100%;

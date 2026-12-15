@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -273,7 +273,7 @@
+   display: grid;
+   /* 名前と式は幅を分け合う（どちらも minmax(0, auto)。余った幅は等しく配られ、短いほうが中身の幅で満たされたら残りを長いほうが取る。
+      式の列だけを auto にすると、長い式が先に伸びて名前が約 2 字に潰れた）。足りなければどちらも省略する（#785。全文は読み上げの名前と title） */
+-  grid-template-columns: minmax(0, auto) minmax(0, auto);
++  grid-template-columns: minmax(4ch, 1fr) minmax(0, auto);
+   align-items: center;
+   gap: var(--space-2);
+   inline-size: 100%;

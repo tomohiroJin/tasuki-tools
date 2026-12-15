@@ -112,10 +112,13 @@ describe('段組み（盤と手元の 2 区画）', () => {
     expect(empty).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
   });
 
-  it('Given 数字の盤の理由の一言（#785） / When 規則を読む / Then 格子の全幅を 1 行で使い（2 列の盤でも札の列に混ざらない）、空の盤の見た目は呼ばない', () => {
+  it('Given 数字の盤の理由の一言（#785） / When 規則を読む / Then 格子の全幅を 1 行で使い（2 列の盤でも札の列に混ざらない）、札の行より下に置く（区画の割り方ごとに行を明示。自動配置に任せない）。空の盤の見た目は呼ばない', () => {
     const resultCss = read('src/result.css');
     const note = foundBody(rulesOf(resultCss, '.dice-stage-note'), '.dice-stage-note');
     expect(note).toMatch(/grid-column:\s*1\s*\/\s*-1;/);
+    expect(note).toMatch(/grid-row:\s*2;/);
+    const quad = foundBody(rulesOf(resultCss, ".dice-stage[data-layout='quad'] > .dice-stage-note"), ".dice-stage[data-layout='quad'] > .dice-stage-note");
+    expect(quad).toMatch(/grid-row:\s*3;/);
     expect(note).not.toMatch(/position:\s*(absolute|fixed|sticky)/);
   });
 
@@ -162,7 +165,7 @@ describe('選択の印と手元の帯（#769 レビュー 1）', () => {
 
   it('Given 名前の無いパターンの札 / When 規則を読む / Then 式は名前のある札と同じ右寄せ（左寄せへ落とす規則を持たない）', () => {
     expect(inputCode).not.toMatch(/b:empty \+ code/);
-    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/grid-column:\s*2;/);
+    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/grid-column:\s*-2\s*\/\s*-1;/);
   });
 });
 
@@ -296,9 +299,12 @@ describe('パターンの札の並びは長い名前・式で横に広がらな�
     expect(cards).toMatch(/overflow-x:\s*hidden;/);
   });
 
-  it('Given 札 / When 規則を読む / Then 名前の列は 4 字ぶんを下限に消さず、式の列は縮めて省略（…）し、名前も省略する', () => {
+  it('Given 札 / When 規則を読む / Then 名前と式は幅を分け合い（どちらも minmax(0, auto)。式が名前を 4 字に押し潰さない）、式は縮めて省略（…）し、名前も省略する。名前の無い札は式が全幅', () => {
     const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
-    expect(card).toMatch(/grid-template-columns:\s*minmax\(4ch,\s*1fr\) minmax\(0,\s*auto\);/);
+    expect(card).toMatch(/grid-template-columns:\s*minmax\(0,\s*auto\) minmax\(0,\s*auto\);/);
+    expect(card).not.toMatch(/4ch/);
+    const unnamed = foundBody(rulesOf(inputCode, '.dice-pattern-card:has(> b:empty)'), '.dice-pattern-card:has(> b:empty)');
+    expect(unnamed).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
     const expr = foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code');
     expect(expr).toMatch(/min-inline-size:\s*0;/);
     expect(expr).toMatch(/overflow:\s*hidden;/);

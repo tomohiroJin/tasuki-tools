@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -45,7 +45,6 @@
+   grid-column: 1 / -1;
+   /* 行を明示する（自動配置だと、quad で slot 2・3 だけが残る間、空いた 1 行目へ入って札の上に出る。`grid-row: -1` は暗黙の行では効かない）。
+      札の行は single・pair が 1 行、quad が 2 行なので、その次の行（quad は下で 3） */
+-  grid-row: 2;
+   margin: 0;
+   color: var(--ivory-dim);
+   font-size: var(--font-size-xs);
