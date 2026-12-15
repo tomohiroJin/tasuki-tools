@@ -1656,10 +1656,10 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
 });
 
 /**
- * @requirements #785（数字の盤へ戻した理由の一言は、札より下の行に出る。quad の盤で slot 2・3 だけが残る間も、札の上の空いた行に出ない）
+ * @requirements #785 直し 4（数字の盤へ戻した理由の一言は、盤の中の最初の行（札の上・全幅）に出る。quad の盤で slot 2・3 だけが残る間も、札が盤の高さを超えても、盤のスクロールが上端のとき見える）
  */
-test.describe('理由の一言は札の下に出る', () => {
-  test('Given quad の盤で slot 2 だけが残っている / When 理由の一言を足す / Then 一言は札より下にあり、全幅を使う（single・pair も同じ）', async ({ page }) => {
+test.describe('理由の一言は札の上（最初の行）に出る', () => {
+  test('Given quad の盤で slot 2 だけが残っている / When 理由の一言を足す / Then 一言は全ての札より上にあり、全幅を使う（single・pair も同じ）', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME);
     // 実際の盤と同じクラス・属性で組んだ箱を、実際の CSS で測る（`tray-plan.ts` は転がっている盤の slot を止まるまで変えないので、quad で 2・3 だけが残る）
@@ -1676,14 +1676,15 @@ test.describe('理由の一言は札の下に出る', () => {
           tray.innerHTML = '<p class="dice-tray-owner">A</p><ul class="dice-cards"><li class="dice-card"><span class="dice-card-kind">D6</span><span class="dice-card-value">3</span></li></ul>';
           stage.append(tray);
         }
+        // 実際の盤と同じく、一言は盤の最初の子
         const note = document.createElement('p');
         note.className = 'dice-stage-note ui-note';
         note.textContent = '理由';
-        stage.append(note);
+        stage.prepend(note);
         document.body.append(stage);
-        const trays = [...stage.querySelectorAll('.dice-tray')].map((el) => el.getBoundingClientRect().bottom);
+        const trays = [...stage.querySelectorAll('.dice-tray')].map((el) => el.getBoundingClientRect().top);
         const noteBox = note.getBoundingClientRect();
-        const result = { layout, slots, trayBottom: Math.max(...trays), noteTop: noteBox.top, noteWidth: noteBox.width, stageWidth: stage.getBoundingClientRect().width };
+        const result = { layout, slots, trayTop: Math.min(...trays), noteBottom: noteBox.bottom, noteWidth: noteBox.width, stageWidth: stage.getBoundingClientRect().width };
         stage.remove();
         return result;
       };
@@ -1691,8 +1692,53 @@ test.describe('理由の一言は札の下に出る', () => {
     });
     for (const c of cases) {
       const tag = `${c.layout} slot ${c.slots.join('・')}`;
-      expect(c.noteTop, `${tag}: 一言が札より下にある`).toBeGreaterThanOrEqual(c.trayBottom - 0.5);
+      expect(c.noteBottom, `${tag}: 一言が全ての札より上にある`).toBeLessThanOrEqual(c.trayTop + 0.5);
       expect(c.noteWidth, `${tag}: 一言が盤の全幅を使う`).toBeGreaterThanOrEqual(c.stageWidth - 1);
     }
+  });
+
+  test('Given quad の盤で札が盤の高さを超える（多くのサイコロ） / When 盤のスクロールが上端 / Then 一言が盤の見える範囲に入っている', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    const reading = await page.evaluate(() => {
+      // 盤の区画（高さが決まった箱）の子として、実際の盤と同じクラス・属性で組む。盤の箱の高さは固定で、札が超える
+      const area = document.createElement('div');
+      area.className = 'dice-stage-area';
+      area.style.cssText = 'position: fixed; inset-inline-start: 0; inset-block-start: 0; inline-size: 600px; block-size: 240px; z-index: -1; display: grid;';
+      const stage = document.createElement('section');
+      stage.className = 'dice-stage';
+      stage.setAttribute('data-layout', 'quad');
+      const note = document.createElement('p');
+      note.className = 'dice-stage-note ui-note';
+      note.textContent = '理由';
+      stage.append(note);
+      for (const slot of [0, 1, 2, 3]) {
+        const tray = document.createElement('div');
+        tray.className = 'dice-tray';
+        tray.setAttribute('data-slot', String(slot));
+        const cards = Array.from({ length: 30 }, () => '<li class="dice-card"><span class="dice-card-kind">D6</span><span class="dice-card-value">3</span></li>').join('');
+        tray.innerHTML = `<p class="dice-tray-owner">A</p><ul class="dice-cards">${cards}</ul>`;
+        stage.append(tray);
+      }
+      area.append(stage);
+      document.body.append(area);
+      stage.scrollTop = 0;
+      const stageBox = stage.getBoundingClientRect();
+      const noteBox = note.getBoundingClientRect();
+      const result = {
+        overflows: stage.scrollHeight > stage.clientHeight + 1,
+        scrollTop: stage.scrollTop,
+        noteTop: noteBox.top,
+        noteBottom: noteBox.bottom,
+        stageTop: stageBox.top,
+        stageBottom: stageBox.bottom,
+      };
+      area.remove();
+      return result;
+    });
+    expect(reading.overflows, '札が盤の高さを超えている（この試験の前提）').toBe(true);
+    expect(reading.scrollTop, '盤のスクロールが上端').toBe(0);
+    expect(reading.noteTop, '一言の上端が盤の見える範囲の中').toBeGreaterThanOrEqual(reading.stageTop - 0.5);
+    expect(reading.noteBottom, '一言の下端が盤の見える範囲の中').toBeLessThanOrEqual(reading.stageBottom + 0.5);
   });
 });

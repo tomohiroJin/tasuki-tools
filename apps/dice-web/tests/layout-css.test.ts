@@ -112,14 +112,17 @@ describe('段組み（盤と手元の 2 区画）', () => {
     expect(empty).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
   });
 
-  it('Given 数字の盤の理由の一言（#785） / When 規則を読む / Then 格子の全幅を 1 行で使い（2 列の盤でも札の列に混ざらない）、札の行より下に置く（区画の割り方ごとに行を明示。自動配置に任せない）。空の盤の見た目は呼ばない', () => {
+  it('Given 数字の盤の理由の一言（#785 直し 4） / When 規則を読む / Then 格子の全幅を使う最初の行（1 行目）に置き、一言があるときだけ札を 1 行ずつ下げる（盤のスクロールが上端のとき必ず見える）。sticky は使わない', () => {
     const resultCss = read('src/result.css');
     const note = foundBody(rulesOf(resultCss, '.dice-stage-note'), '.dice-stage-note');
     expect(note).toMatch(/grid-column:\s*1\s*\/\s*-1;/);
-    expect(note).toMatch(/grid-row:\s*2;/);
-    const quad = foundBody(rulesOf(resultCss, ".dice-stage[data-layout='quad'] > .dice-stage-note"), ".dice-stage[data-layout='quad'] > .dice-stage-note");
-    expect(quad).toMatch(/grid-row:\s*3;/);
+    expect(note).toMatch(/grid-row:\s*1;/);
     expect(note).not.toMatch(/position:\s*(absolute|fixed|sticky)/);
+    const rows: Record<string, string> = { '0': '2', '1': '2', '2': '3', '3': '3' };
+    for (const [slot, row] of Object.entries(rows)) {
+      const sel = `.dice-stage:has(> .dice-stage-note) > .dice-tray[data-slot='${slot}']`;
+      expect(foundBody(rulesOf(resultCss, sel), sel), sel).toMatch(new RegExp(`grid-row:\\s*${row};`));
+    }
   });
 
   it('Given まだ振られていない盤 / When 空の盤の規則を読む / Then 床と縁は語彙のトークンで描く（生の色を書かない）', () => {

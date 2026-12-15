@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/NumbersStage.tsx b/apps/dice-web/src/stage/NumbersStage.tsx
+--- a/apps/dice-web/src/stage/NumbersStage.tsx
++++ b/apps/dice-web/src/stage/NumbersStage.tsx
+@@ -43,8 +43,8 @@
+ export function NumbersStage({ trays, layout, note }: StageProps & { readonly note?: string | undefined }) {
+   return (
+     <section className="dice-stage" aria-label={STAGE_LABEL} data-layout={layout}>
+-      {note !== undefined && <p className="dice-stage-note ui-note">{note}</p>}
+       {trays.length === 0 ? <p className="dice-hint ui-note">{STAGE_EMPTY}</p> : trays.map((tray) => <Tray key={tray.key} tray={tray} />)}
++      {note !== undefined && <p className="dice-stage-note ui-note">{note}</p>}
+     </section>
+   );
+ }
