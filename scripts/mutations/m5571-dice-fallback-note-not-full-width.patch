@@ -1,11 +1,12 @@
 diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -42,7 +42,6 @@
- /* 数字の盤へ戻した理由の一言（#785）。盤の中の最後の行（札の下）。空の盤の文（`.dice-hint`）と違い、空の盤の見た目（床と縁）を呼ばない。
-    盤の箱は区画いっぱいのまま変わらず、足りなければ盤の中で送る。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
+@@ -43,8 +43,7 @@
+    盤の箱は区画いっぱいのまま変わらず、札が高さを超えれば盤の中で送る。盤のスクロールは上端から始まるので、開いた時と振った直後には一言が必ず見える
+    （最後の行に置くと、札が盤の高さを超えたとき下に隠れた）。`sticky` は札に重なるので使わない。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
  .dice-stage-note {
 -  grid-column: 1 / -1;
-   /* 行を明示する（自動配置だと、quad で slot 2・3 だけが残る間、空いた 1 行目へ入って札の上に出る。`grid-row: -1` は暗黙の行では効かない）。
-      札の行は single・pair が 1 行、quad が 2 行なので、その次の行（quad は下で 3） */
-   grid-row: 2;
+   grid-row: 1;
+   margin: 0;
+   color: var(--ivory-dim);
+   font-size: var(--font-size-xs);
