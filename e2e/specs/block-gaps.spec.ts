@@ -194,8 +194,13 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     const url = await openAmidaTool(page, 'block-amida');
     const peer = await openPeer('block-amida-b');
     await joinAmidaTool(peer.page, url, 'block-amida-b');
+    await expectBlocksSeparated(page, 'あみだ（入れる・空）');
     await fillDestinations(page, [{ name: LONG, count: 3 }, { name: 'レビュー', count: 1 }]);
-    await expectBlocksSeparated(page, 'あみだ（入れる）');
+    // 用意は全員で共有される。もう 1 人の画面にも同じ行が出て、「変えた人」の知らせが出る（#784）
+    await expect(peer.page.getByLabel('行き先 2 の名前', { exact: true })).toHaveValue('レビュー');
+    await expect(peer.page.locator('.amida-readout')).toContainText('さんが変えました');
+    await expectBlocksSeparated(page, 'あみだ（入れる・誰かが変えた）');
+    await expectBlocksSeparated(peer.page, 'あみだ（入れる・もう 1 人の画面）');
     await startButton(page).click();
     await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
     await expectBlocksSeparated(page, 'あみだ（選ぶ）');
@@ -204,6 +209,20 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expectBlocksSeparated(page, 'あみだ（結果・誰がどれか）');
     await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
     await expectBlocksSeparated(page, 'あみだ（結果・あみだ）');
+  });
+
+  test('Given 伏せない回のあみだ（選ぶ・縦線の下に行き先が並ぶ。#784） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, openPeer }) => {
+    test.setTimeout(180_000);
+    const url = await openAmidaTool(page, 'block-amida-open');
+    const peer = await openPeer('block-amida-open-b');
+    await joinAmidaTool(peer.page, url, 'block-amida-open-b');
+    await fillDestinations(page, [{ name: LONG, count: 3 }, { name: 'レビュー', count: 1 }]);
+    await page.getByRole('switch', { name: '行き先を開くまで伏せる', exact: true }).click();
+    await expect(page.getByRole('switch', { name: '行き先を開くまで伏せる', exact: true })).not.toBeChecked();
+    await startButton(page).click();
+    await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: '伏せた行き先', exact: true })).toHaveCount(0);
+    await expectBlocksSeparated(page, 'あみだ（伏せない・選ぶ）');
   });
 
   test('Given timer の映す画面（一時停止・残りわずか・時間切れ。#768） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, context, openPeer }) => {
