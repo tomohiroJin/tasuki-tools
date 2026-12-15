@@ -80,16 +80,7 @@ export async function roll(page: Page, notation: string, options: { secret?: boo
 export async function closeSheets(page: Page): Promise<void> {
   const open = page.locator('dialog[open]');
   for (let before = await open.count(); before > 0; before = await open.count()) {
-    // `close` イベントは次の描画フレームで配られる（負荷で数秒遅れる）。フレームの遅れに頼らず、イベントそのものを待つ。
-    // `close` は伝播しない（bubble しない）が、捕捉（capture）なら文書で受けられる。Escape の前に仕掛ける
-    const closed = page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          document.addEventListener('close', () => resolve(), { capture: true, once: true });
-        }),
-    );
     await page.keyboard.press('Escape');
-    await closed;
     await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
     // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
     // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
