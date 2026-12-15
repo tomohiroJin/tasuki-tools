@@ -2,11 +2,11 @@
  * 共有の用意（下書き）の編集（#784・設計 §5.2）。サーバーから届いた用意（`received`）に、自分の変更を重ねて送る。
  *
  * - 送る用意は、**送る直前の「最後に送った用意（返事待ち）か最後に受けた用意」へ、自分の変更を重ねて**作る。手元に用意の写しを別に育てない
- * - **打っている欄の字は、サーバーから届いた値で上書きしない**（`typing`）。250ms 手が止まるたび・欄を離れたときに送る
+ * - **打っている行の字は、サーバーから届いた値で上書きしない**（`typing`）。250ms 手が止まるたび・欄を離れたときに送る
  * - 離れた直後に古い値が見えないよう、最後に送った用意（`sent`）を、次のフレームが届くまで見せ続ける
  * - **足す欄は、決まった 1 つの識別子（`ADD_FIELD_ID`）を持ち、いつも出す**（上限のときも出す）。要素が入れ替わらないので、
  *   上限・ほかの人のフレーム・欄を空にする操作でフォーカスが外れない。足す欄の字（`pending`）は行ではない
- * - **足す欄の字が行になるのは、利用者が自分で確定したとき（Enter・欄を離れる・250ms 手が止まる）だけ**。
+ * - **足す欄の字が行になるのは、利用者が自分で確定したとき（Enter・欄を離れる）だけ**。手が止まっただけでは確定しない（名前が割れる）。
  *   そのとき上限に空きがあれば行にして送り、無ければ欄に残して知らせる。**空きができただけでは行にしない**（消された行が生き返らないように）
  * - 打っている行をほかの人が消したら、字は捨てず足す欄へ足してフォーカスも移す（送らない）。知らせは `moved`
  * - **用意の書き換えは「送信中」にしない**（返事を待たない）。「始める」だけが返事を待つ（`use-amida-sync.ts`）
@@ -68,8 +68,6 @@ export interface SharedDraft {
   blur(id: string): void;
   /** 足す欄を確定する（Enter）。空きがあれば行にして送る */
   submit(): void;
-  /** 日本語の変換の途中か（変換の途中は、足す欄の字を行にしない） */
-  compose(on: boolean): void;
   setCount(id: string, count: number): void;
   remove(id: string): void;
   toggleMember(id: string): void;
@@ -91,10 +89,9 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   const [focusRequest, setFocusRequest] = useState<string | null>(null);
 
   const base = sent ?? receivedModel;
-  const live = useRef({ base, typing, pending, focusedId, send, presentIds, receivedModel, composing: false });
+  const live = useRef({ base, typing, pending, focusedId, send, presentIds, receivedModel });
   useLayoutEffect(() => {
-    const { composing } = live.current;
-    live.current = { base, typing, pending, focusedId, send, presentIds, receivedModel, composing };
+    live.current = { base, typing, pending, focusedId, send, presentIds, receivedModel };
   });
   /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
   const inflight = useRef<DraftModel[]>([]);
@@ -206,11 +203,11 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
       } else {
         setTyping((currentTyping) => new Map(currentTyping).set(id, value));
       }
+      // 足す欄は手が止まっても確定しない（確定は Enter と欄を離れるときだけ。止まるたびに行にすると、1 つの名前が割れる）。
+      // 行の欄の送信の待ちも、足す欄を打つことでは動かさない
+      if (id === ADD_FIELD_ID) return;
       if (timer.current !== null) clearTimeout(timer.current);
-      timer.current = null;
-      // 日本語の変換の途中は、足す欄の字を行にしない（欄の字が書き換わって変換が壊れる）。確定したときに改めて数える
-      if (id === ADD_FIELD_ID && live.current.composing) return;
-      timer.current = setTimeout(() => flush(id === ADD_FIELD_ID), TYPING_SEND_MS);
+      timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
     },
     [flush],
   );
@@ -257,9 +254,6 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     },
     blur,
     submit: () => flush(true),
-    compose: (on) => {
-      live.current.composing = on;
-    },
     setCount: (id, count) => change((m) => ({ ...m, rows: m.rows.map((row) => (row.id === id ? { ...row, count } : row)) })),
     remove: (id) => change((m) => ({ ...m, rows: m.rows.filter((row) => row.id !== id) })),
     toggleMember: (id) => change((m) => ({ ...m, excluded: toggleExcluded(m.excluded, id) })),

@@ -3,19 +3,23 @@
 # 検出を期待するテスト:
 #   - apps/amida-web/tests/shared-setup.test.tsx
 #
-# #784 日本語の変換の途中で手が止まると、足す欄の字が行になって欄が書き換わり、変換が壊れる。
+# #784 直し 6。足す欄が、手が止まって 250ms で行になって送られる（1 つの名前が 2 行に割れる。変換の文節ごとの確定でも起きる）。
+# （番号 5618 は、変換の途中を見る仕組みを消したので、足す欄の手止まり確定を戻す変異へ作り直した）
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5618-*.patch
 # 復元: git apply -R scripts/mutations/m5618-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -209,7 +209,7 @@
+@@ -205,9 +205,9 @@
+       }
+       // 足す欄は手が止まっても確定しない（確定は Enter と欄を離れるときだけ。止まるたびに行にすると、1 つの名前が割れる）。
+       // 行の欄の送信の待ちも、足す欄を打つことでは動かさない
+-      if (id === ADD_FIELD_ID) return;
++      if (id === ADD_FIELD_ID && false) return;
        if (timer.current !== null) clearTimeout(timer.current);
-       timer.current = null;
-       // 日本語の変換の途中は、足す欄の字を行にしない（欄の字が書き換わって変換が壊れる）。確定したときに改めて数える
--      if (id === ADD_FIELD_ID && live.current.composing) return;
-+      if (id === ADD_FIELD_ID && live.current.composing && false) return;
-       timer.current = setTimeout(() => flush(id === ADD_FIELD_ID), TYPING_SEND_MS);
+-      timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
++      timer.current = setTimeout(() => flush(id === ADD_FIELD_ID), TYPING_SEND_MS);
      },
      [flush],
+   );

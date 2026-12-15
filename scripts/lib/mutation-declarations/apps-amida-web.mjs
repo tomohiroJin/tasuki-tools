@@ -873,11 +873,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5618,
-    label: "日本語の変換の途中でも、250ms 手が止まったら足す欄の字を行にする",
+    label: "足す欄で、250ms 手が止まったら字を行にして送る",
     patch: "m5618-amida-web-composing-text-made-row.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5590_5619 + " " + "#784 直し 5。変換の途中で欄の字が書き換わり、変換が壊れる。",
+    note: RESERVED_5590_5619 + " " + "#784 直し 6 で作り直し。手が止まるたびに行になり、1 つの名前が 2 行に割れる（変換の文節ごとの確定でも）。",
   },
   {
     id: 5619,
@@ -902,5 +902,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5620_5649 + " " + "#784 直し 5。確定していない字が、ほかの行の手止まりで用意に入る。",
+  },
+  {
+    id: 5622,
+    label: "足す欄を打つと、行の欄の 250ms の送信の待ちを取り消す",
+    patch: "m5622-amida-web-add-field-typing-cancels-row-send.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 6。足す欄を打つと、書き換えた行の名前が送られなくなる。",
   },
 ];

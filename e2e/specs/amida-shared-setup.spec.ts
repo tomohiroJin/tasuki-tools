@@ -148,6 +148,7 @@ test.describe('あみだくじの用意で、打っている欄の字はほか�
     const typing = first.pressSequentially('の進行です', { delay: 200 });
     await page.waitForTimeout(450);
     await emptyDestination(b).fill('レビュー');
+    await emptyDestination(b).press('Enter');
     await expect(destinationName(page, 2)).toHaveValue('レビュー');
     // Then: B の行が届いても、A の欄の字は上書きされない（打った分が残っている）
     expect(await first.inputValue()).toMatch(/^朝会の/);
@@ -216,6 +217,7 @@ test.describe('あみだくじの「始める」は、画面に出ていた用�
     // When: A への受信を止め、B が 3 行目を足し、A（古い版）が始めるを押す
     holding = true;
     await emptyDestination(b).fill('振り返り');
+    await emptyDestination(b).press('Enter');
     await expect(destinationName(b, 3)).toHaveValue('振り返り');
     // B の書き換えがサーバーに届くのを待つ（B の画面に「あなたが変えました」が出る = サーバーが版を進めた）
     await expect(readout(b)).toContainText('あなたが変えました');

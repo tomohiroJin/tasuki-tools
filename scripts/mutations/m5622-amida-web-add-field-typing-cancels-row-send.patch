@@ -1,0 +1,24 @@
+# 変異 5622: amida-web-add-field-typing-cancels-row-send
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 6。足す欄を打つと、行の欄の 250ms の送信の待ちが取り消され、書き換えた行の名前が送られない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5622-*.patch
+# 復元: git apply -R scripts/mutations/m5622-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -205,7 +205,10 @@
+       }
+       // 足す欄は手が止まっても確定しない（確定は Enter と欄を離れるときだけ。止まるたびに行にすると、1 つの名前が割れる）。
+       // 行の欄の送信の待ちも、足す欄を打つことでは動かさない
+-      if (id === ADD_FIELD_ID) return;
++      if (id === ADD_FIELD_ID) {
++        if (timer.current !== null) clearTimeout(timer.current);
++        return;
++      }
+       if (timer.current !== null) clearTimeout(timer.current);
+       timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
+     },

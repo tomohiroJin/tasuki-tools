@@ -40,7 +40,7 @@ export function destinationName(page: Page, n: number): Locator {
   return page.getByLabel(`行き先 ${n} の名前`, { exact: true });
 }
 
-/** 行き先を足す欄（最後の 1 つ。上限のときも出る固定の欄で、Enter・欄を離れる・250ms 手が止まると行になる。読み上げ名は「行き先を足す」）。 */
+/** 行き先を足す欄（最後の 1 つ。上限のときも出る固定の欄で、Enter・欄を離れると行になる。手が止まっただけでは行にならない。読み上げ名は「行き先を足す」）。 */
 export function emptyDestination(page: Page): Locator {
   return page.getByLabel('行き先を足す', { exact: true });
 }

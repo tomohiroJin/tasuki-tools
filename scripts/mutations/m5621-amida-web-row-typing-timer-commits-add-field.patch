@@ -10,11 +10,11 @@
 # 復元: git apply -R scripts/mutations/m5621-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -210,7 +210,7 @@
-       timer.current = null;
-       // 日本語の変換の途中は、足す欄の字を行にしない（欄の字が書き換わって変換が壊れる）。確定したときに改めて数える
-       if (id === ADD_FIELD_ID && live.current.composing) return;
--      timer.current = setTimeout(() => flush(id === ADD_FIELD_ID), TYPING_SEND_MS);
+@@ -207,7 +207,7 @@
+       // 行の欄の送信の待ちも、足す欄を打つことでは動かさない
+       if (id === ADD_FIELD_ID) return;
+       if (timer.current !== null) clearTimeout(timer.current);
+-      timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
 +      timer.current = setTimeout(() => flush(true), TYPING_SEND_MS);
      },
      [flush],

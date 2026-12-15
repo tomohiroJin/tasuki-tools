@@ -95,14 +95,76 @@ describe('共有の用意: 描く', () => {
 });
 
 describe('共有の用意: 送る', () => {
-  it('Given 名前を打つ / When 250ms 手が止まる / Then 前後の空白を落として送る。止まる前は送らない', () => {
-    renderSetup();
-    fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: ' 朝会 ' } });
+  it('Given 行の名前を書き換える / When 250ms 手が止まる / Then 前後の空白を落として送る。止まる前は送らない', () => {
+    renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
+    fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: ' 朝会の進行 ' } });
     wait(TYPING_SEND_MS - 10);
     expect(draftsSent()).toHaveLength(0);
     wait(20);
     expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => ({ name: r.name, count: r.count }))).toEqual([{ name: '朝会の進行', count: 1 }]);
+  });
+
+  it('Given 足す欄に名前を打つ / When 手が止まる（何秒でも）/ Then 送らず、字も欄に残る。Enter で行にして送る', () => {
+    renderSetup();
+    const field = screen.getByLabelText(ADD_ROW_LABEL);
+    fireEvent.change(field, { target: { value: ' 朝会 ' } });
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(0);
+    expect(field).toHaveValue(' 朝会 ');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(draftsSent()).toHaveLength(1);
     expect(draftsSent()[0]!.rows.map((r) => ({ name: r.name, count: r.count }))).toEqual([{ name: '朝会', count: 1 }]);
+  });
+
+  it('Given 行の名前を書き換えた直後 / When 足す欄を打つ / Then 行の書き換えは 250ms で送られ、足す欄の字は送られない', () => {
+    renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
+    fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: '朝会の進行' } });
+    fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: 'レビュー' } });
+    wait(TYPING_SEND_MS + 10);
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['朝会の進行']);
+  });
+
+  it('Given 足す欄で手が止まった後に続きを打つ / When Enter / Then 1 つの名前のまま 1 行で送る（割れない）', () => {
+    renderSetup();
+    const field = screen.getByLabelText(ADD_ROW_LABEL);
+    fireEvent.change(field, { target: { value: '田中' } });
+    wait(TYPING_SEND_MS + 10);
+    fireEvent.change(field, { target: { value: '田中太郎' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['田中太郎']);
+  });
+
+  it('Given 日本語の変換を 2 回に分けて確定する / When 間が空いて Enter / Then 1 行で送る', () => {
+    renderSetup();
+    const field = screen.getByLabelText(ADD_ROW_LABEL);
+    fireEvent.compositionStart(field);
+    fireEvent.change(field, { target: { value: '田中' } });
+    fireEvent.compositionEnd(field);
+    wait(400);
+    fireEvent.compositionStart(field);
+    fireEvent.change(field, { target: { value: '田中太郎' } });
+    fireEvent.compositionEnd(field);
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['田中太郎']);
+  });
+
+  it('Given 行の欄で変換中に、その行がほかの人に消された / When 足す欄を打って手が止まる / Then 足す欄は送られず、欄を離れると 1 行で送る', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    const second = screen.getByLabelText(destinationNameLabel(2));
+    second.focus();
+    fireEvent.compositionStart(second);
+    fireEvent.change(second, { target: { value: 'れび' } });
+    draftFrame({ rows: [row('a', '朝会')], rev: 2, editedBy: YUU });
+    const add = screen.getByLabelText(ADD_ROW_LABEL);
+    fireEvent.change(add, { target: { value: 'ふりかえり' } });
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(0);
+    fireEvent.blur(add);
+    expect(draftsSent()).toHaveLength(1);
   });
 
   it('Given 打っている途中 / When 欄を離れる / Then すぐ送る', () => {
@@ -114,9 +176,9 @@ describe('共有の用意: 送る', () => {
   });
 
   it('Given 打ち続ける / When 手が止まるたび / Then 打つ間は何度も送らない（250ms ごとに 1 通まで）', () => {
-    renderSetup();
-    const field = screen.getByLabelText(ADD_ROW_LABEL);
-    for (const text of ['朝', '朝会', '朝会の']) {
+    renderSetup({ rows: [row('a', '朝')], rev: 1, editedBy: AYA });
+    const field = screen.getByLabelText(destinationNameLabel(1));
+    for (const text of ['朝会', '朝会の', '朝会の進']) {
       fireEvent.change(field, { target: { value: text } });
       wait(100);
     }
@@ -306,7 +368,7 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
 });
 
 /**
- * 足す欄は、固定の 1 つの欄（要素が入れ替わらない）。字は利用者が確定したとき（Enter・欄を離れる・250ms 手が止まる）だけ
+ * 足す欄は、固定の 1 つの欄（要素が入れ替わらない）。字は利用者が確定したとき（Enter・欄を離れる）だけ。手が止まっただけでは送らない
  * 行になって送られ、空きができただけでは行にならない。上限で行にできない字は欄に残して知らせる
  * （#784 敵対的レビュー 4 回目。打ちかけを自動で行にする道が、消された行を生き返らせ・フォーカスを外していたため消した）。
  */
@@ -446,7 +508,7 @@ describe('共有の用意: 足す欄（固定の欄・利用者が確定した�
     expect(field).toHaveFocus();
   });
 
-  it('Given 日本語の変換の途中 / When 250ms 手が止まる / Then 行にしない（変換が壊れる）。確定したら行にして送る', () => {
+  it('Given 日本語の変換の途中 / When 手が止まる / Then 行にしない。変換が確定しても手止まりでは送らず、Enter で行にして送る', () => {
     renderSetup();
     const field = screen.getByLabelText(ADD_ROW_LABEL);
     field.focus();
@@ -457,6 +519,8 @@ describe('共有の用意: 足す欄（固定の欄・利用者が確定した�
     expect(field).toHaveValue('あさ');
     fireEvent.compositionEnd(field);
     wait(TYPING_SEND_MS + 10);
+    expect(draftsSent()).toHaveLength(0);
+    fireEvent.keyDown(field, { key: 'Enter' });
     expect(draftsSent()).toHaveLength(1);
     expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['あさ']);
   });
@@ -469,7 +533,7 @@ describe('共有の用意: 足す欄（固定の欄・利用者が確定した�
     field.focus();
     fireEvent.change(field, { target: { value: '' } });
     fireEvent.change(field, { target: { value: '31本目' } });
-    wait(TYPING_SEND_MS + 10);
+    fireEvent.keyDown(field, { key: 'Enter' });
     expect(draftsSent()).toHaveLength(1);
     const rows = draftsSent()[0]!.rows;
     draftFrame({ rows, rev: 6, editedBy: AYA });
@@ -540,7 +604,7 @@ describe('共有の用意: 足す欄（固定の欄・利用者が確定した�
   it('Given 名前の空の行が途中にある用意 / When 足す欄に打つ / Then 送る中身は、その空の行と打った行だけ（空の行を増やさない）', () => {
     renderSetup({ rows: [row('a', '朝会'), row('m', ''), row('b', 'レビュー')], rev: 3, editedBy: AYA });
     fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: '振り返り' } });
-    wait(TYPING_SEND_MS + 10);
+    fireEvent.keyDown(screen.getByLabelText(ADD_ROW_LABEL), { key: 'Enter' });
     expect(draftsSent()).toHaveLength(1);
     expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['朝会', '', 'レビュー', '振り返り']);
   });

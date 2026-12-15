@@ -216,11 +216,6 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
                   onFocus={() => shared.focus(row.id)}
                   onBlur={() => shared.blur(row.id)}
                   onKeyDown={onNameKeyDown(index)}
-                  onCompositionStart={() => shared.compose(true)}
-                  onCompositionEnd={(event) => {
-                    shared.compose(false);
-                    if (empty) shared.type(row.id, event.currentTarget.value);
-                  }}
                 />
                 {!empty && (
                   <>
