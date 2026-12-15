@@ -57,7 +57,10 @@ export function LogExport({
         onClick={() => {
           setLast('copy');
           setPressed((n) => n + 1);
-          void copy();
+          // 書き込みが終わった後にも、もう一度知らせへ送る。古い経路（legacyCopy）は終わりに押したボタンへフォーカスを戻し、
+          // 送り先の領域がそのボタンの位置へ戻って知らせが見える範囲の外に残る。前のコピーの done が 2 秒残っていると state が変わらず、
+          // 下の effect が再び走らない（記録: 押した 14ms 後に focus で panel の scrollTop が 163 → 0）
+          void copy().then(() => setPressed((n) => n + 1));
         }}
       >
         {COPY_BUTTON}

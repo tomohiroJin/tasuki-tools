@@ -55,7 +55,7 @@ describe('描いた舞台の文字は書体の常用の層に収まる', () => {
   });
 
   it.each(SCENES)('Given %s / When 3D の部品を描く / Then 外れる字は無く、描けている', (_label, trays) => {
-    const { container } = render(<DiceStage3D trays={trays} quality="crystal" layout={trays.length > 2 ? 'quad' : 'single'} onContextLost={vi.fn()} onLabelFailed={vi.fn()} onRenderFailed={vi.fn()} />);
+    const { container } = render(<DiceStage3D trays={trays} quality="crystal" layout={trays.length > 2 ? 'quad' : 'single'} onContextLost={vi.fn()} onLabelFailed={vi.fn()} onRenderFailed={vi.fn()} onRendererUnavailable={vi.fn()} />);
     expect(renderedText(container).length).toBeGreaterThan(3);
     expect(outsideBase([renderedText(container)])).toEqual([]);
   });

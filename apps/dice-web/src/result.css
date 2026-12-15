@@ -39,6 +39,29 @@
   background: var(--felt-800);
   text-align: center;
 }
+/* 数字の盤へ戻した理由の一言（#785）。盤の中の最初の行（札の上・全幅）。空の盤の文（`.dice-hint`）と違い、空の盤の見た目（床と縁）を呼ばない。
+   盤の箱は区画いっぱいのまま変わらず、札が高さを超えれば盤の中で送る。盤のスクロールが上端のとき（開いた時など）は一言が見える
+   （利用者が盤を下へ送ったあとに振り直すと、一言は上に隠れたままになる。スクロールを 0 へ戻す処理は無い。最後の行に置くと、札が盤の高さを超えたとき下に隠れた）。`sticky` は札に重なるので使わない。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
+.dice-stage-note {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
+}
+/* 一言があるときだけ、札を 1 行ずつ下げる（一言が無いときの札の行は上の `data-slot` の規則のまま） */
+.dice-stage:has(> .dice-stage-note) > .dice-tray[data-slot='0'] {
+  grid-row: 2;
+}
+.dice-stage:has(> .dice-stage-note) > .dice-tray[data-slot='1'] {
+  grid-row: 2;
+}
+.dice-stage:has(> .dice-stage-note) > .dice-tray[data-slot='2'] {
+  grid-row: 3;
+}
+.dice-stage:has(> .dice-stage-note) > .dice-tray[data-slot='3'] {
+  grid-row: 3;
+}
 .dice-tray {
   display: grid;
   gap: var(--space-2);

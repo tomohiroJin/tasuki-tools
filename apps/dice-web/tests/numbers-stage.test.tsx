@@ -41,6 +41,21 @@ describe('NumbersStage', () => {
     expect(group).toHaveTextContent('17');
   });
 
+  it('Given 理由の一言を渡す / When 見る / Then 一言は盤の中（盤の外に兄弟として足さない）に、空の盤の文と区別して出る（#785）', () => {
+    const { container } = render(<NumbersStage trays={[tray()]} layout="single" quality="lite" note="一言です" />);
+    const board = screen.getByRole('region', { name: STAGE_LABEL });
+    expect(board).toContainElement(screen.getByText('一言です'));
+    expect(container.children).toHaveLength(1);
+    expect(board.querySelector(':scope > .dice-hint')).toBeNull();
+  });
+
+  it('Given 理由の一言を渡す / When 見る / Then 一言は盤の中の最初の子（札より前。盤のスクロールが上端のとき見える・#785 直し 4）', () => {
+    render(<NumbersStage trays={[tray()]} layout="single" quality="lite" note="一言です" />);
+    const board = screen.getByRole('region', { name: STAGE_LABEL });
+    expect(board.firstElementChild).toHaveTextContent('一言です');
+    expect(board.firstElementChild).toHaveClass('dice-stage-note');
+  });
+
   it('Given 転がっている盤 / When まだ止まらない / Then 数字は待ちの表示で、止まると数字になる', () => {
     const { rerender } = render(<NumbersStage trays={[tray({ elapsedMs: 999 })]} layout="single" quality="lite" />);
     const group = screen.getByRole('group', { name: /あや/ });

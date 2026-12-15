@@ -1558,3 +1558,187 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
     await expect(panel.getByRole('status')).toContainText('読めないパターンが 20 件');
   });
 });
+
+/**
+ * @requirements #785（保存したパターンの名前・式がどれだけ長くても、札の並びは横に広がらず、名前は消えずに省略して見える）
+ */
+test.describe('長い名前・式の札でも、並びは横に広がらない', () => {
+  // 名前は 20 字（上限）。式は 10 項（上限）× 1D20 と修正値 -999 で最長（物理のダイスは 10 個で上限）。もう 1 件は ISSUE #785 の実測の式
+  const LONGEST_NAME = 'あいうえおかきくけこさしすせそたちつてと';
+  const LONGEST_TERMS = Array.from({ length: 10 }, () => ({ count: 1, sides: 20, color: 'auto' }));
+  const ITEMS = [
+    { id: 'long', name: LONGEST_NAME, spec: { terms: LONGEST_TERMS, modifier: -999 } },
+    {
+      id: 'issue',
+      name: 'WWWWWWWWWWWWWWWWWWWW',
+      spec: {
+        terms: [
+          { count: 2, sides: 20, color: 'auto' },
+          { count: 2, sides: 12, color: 'auto' },
+          { count: 2, sides: 10, color: 'auto' },
+          { count: 2, sides: 8, color: 'auto' },
+          { count: 1, sides: 6, color: 'auto' },
+        ],
+        modifier: 999,
+      },
+    },
+    { id: 'short', name: '', spec: { terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 } },
+    // 名前が無く式が最長の札（式は札の中身の幅いっぱいに出る）
+    { id: 'bare', name: '', spec: { terms: LONGEST_TERMS, modifier: -999 } },
+  ];
+
+  test('Given 最長の名前と式を保存した 1024・1280・1920 / When 札の並びを測る / Then 並びも文書も横にはみ出さず、名前は幅を持ち、札は一覧の中に収まる', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    await page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), ITEMS);
+    await page.reload();
+    await expect(notationInput(page)).toBeVisible();
+    for (const size of [{ width: 1024, height: 700 }, SIZES[3], SIZES[5]]) {
+      await page.setViewportSize(size);
+      await settleLayout(page, size.width);
+      await showPatterns(page);
+      const label = `${size.width}×${size.height}`;
+      await expect(page.locator('.dice-pattern-card'), `${label}: 札が 4 枚`).toHaveCount(4);
+      const reading = await page.evaluate(() => {
+        const list = document.querySelector<HTMLElement>('.dice-pattern-cards')!;
+        const listBox = list.getBoundingClientRect();
+        const cards = [...document.querySelectorAll<HTMLElement>('.dice-pattern-card')].map((card) => {
+          const box = card.getBoundingClientRect();
+          const name = card.querySelector('b')!.getBoundingClientRect();
+          const expr = card.querySelector('code')!;
+          return {
+            label: card.getAttribute('aria-label'),
+            left: box.left,
+            right: box.right,
+            overflow: card.scrollWidth - card.clientWidth,
+            nameWidth: name.width,
+            nameEm: name.width / parseFloat(getComputedStyle(card.querySelector('b')!).fontSize),
+            width: box.width,
+            // 札の中身の幅（縁と内側の余白を除く）。名前が無い札の式がこれいっぱいに出るかを見る
+            contentWidth: card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft) - parseFloat(getComputedStyle(card).paddingRight),
+            exprWidth: expr.getBoundingClientRect().width,
+            exprClipped: expr.scrollWidth - expr.clientWidth,
+            exprRight: expr.getBoundingClientRect().right,
+          };
+        });
+        const doc = document.documentElement;
+        return {
+          list: { left: listBox.left, right: listBox.right, overflow: list.scrollWidth - list.clientWidth },
+          docOverflow: doc.scrollWidth - doc.clientWidth,
+          cards,
+        };
+      });
+      expect(reading.list.overflow, `${label}: 並びに横スクロールが無い`).toBe(0);
+      expect(reading.docOverflow, `${label}: 文書全体に横のはみ出しが無い`).toBe(0);
+      for (const card of reading.cards) {
+        const tag = `${label}: 「${card.label ?? ''}」`;
+        expect(card.overflow, `${tag} 札の中がはみ出さない`).toBe(0);
+        expect(card.left, `${tag} 札が一覧の左端から出ない`).toBeGreaterThanOrEqual(reading.list.left - 0.5);
+        expect(card.right, `${tag} 札が一覧の右端から出ない`).toBeLessThanOrEqual(reading.list.right + 0.5);
+        expect(card.exprRight, `${tag} 式が札の右端から出ない`).toBeLessThanOrEqual(card.right + 0.5);
+      }
+      // 名前のある札は、名前が消えない（幅 0 にならない）。省略表示は …（text-overflow）で、全文は読み上げの名前とツールチップに残る
+      // 最長の式の札でも、名前は少なくとも 6 字ぶん（6em・札の幅の 4 割以上）見える（式が先に伸びて名前が約 2 字に潰れない。レビュー 3 回目 1）
+      for (const card of reading.cards.slice(0, 2)) {
+        const tag = `${label}: 「${card.label ?? ''}」`;
+        expect(card.nameEm, `${tag} 名前が 6 字ぶん以上見える`).toBeGreaterThanOrEqual(6);
+        expect(card.nameWidth / card.width, `${tag} 名前が札の幅の 4 割以上`).toBeGreaterThanOrEqual(0.4);
+      }
+      // 名前が無い最長の式の札は、式が札の中身の幅いっぱいに出る（名前の列と間を左に空けない）
+      const bare = reading.cards[3]!;
+      expect(bare.exprWidth, `${label}: 名前の無い札の式が中身の幅いっぱい`).toBeGreaterThanOrEqual(bare.contentWidth - 1);
+      const first = page.locator('.dice-pattern-card').first();
+      await expect(first, `${label}: 全文は読み上げの名前に残る`).toHaveAccessibleName(`${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999`);
+      await expect(first, `${label}: 全文はツールチップにも残る`).toHaveAttribute('title', `${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999`);
+    }
+  });
+});
+
+/**
+ * @requirements #785 直し 4（数字の盤へ戻した理由の一言は、盤の中の最初の行（札の上・全幅）に出る。quad の盤で slot 2・3 だけが残る間も、札が盤の高さを超えても、盤のスクロールが上端のとき見える）
+ */
+test.describe('理由の一言は札の上（最初の行）に出る', () => {
+  test('Given quad の盤で slot 2 だけが残っている / When 理由の一言を足す / Then 一言は全ての札より上にあり、全幅を使う（single・pair も同じ）', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    // 実際の盤と同じクラス・属性で組んだ箱を、実際の CSS で測る（`tray-plan.ts` は転がっている盤の slot を止まるまで変えないので、quad で 2・3 だけが残る）
+    const cases = await page.evaluate(() => {
+      const measure = (layout: string, slots: number[]) => {
+        const stage = document.createElement('section');
+        stage.className = 'dice-stage';
+        stage.setAttribute('data-layout', layout);
+        stage.style.cssText = 'position: fixed; inset-inline-start: 0; inset-block-start: 0; inline-size: 600px; z-index: -1;';
+        for (const slot of slots) {
+          const tray = document.createElement('div');
+          tray.className = 'dice-tray';
+          tray.setAttribute('data-slot', String(slot));
+          tray.innerHTML = '<p class="dice-tray-owner">A</p><ul class="dice-cards"><li class="dice-card"><span class="dice-card-kind">D6</span><span class="dice-card-value">3</span></li></ul>';
+          stage.append(tray);
+        }
+        // 実際の盤と同じく、一言は盤の最初の子
+        const note = document.createElement('p');
+        note.className = 'dice-stage-note ui-note';
+        note.textContent = '理由';
+        stage.prepend(note);
+        document.body.append(stage);
+        const trays = [...stage.querySelectorAll('.dice-tray')].map((el) => el.getBoundingClientRect().top);
+        const noteBox = note.getBoundingClientRect();
+        const result = { layout, slots, trayTop: Math.min(...trays), noteBottom: noteBox.bottom, noteWidth: noteBox.width, stageWidth: stage.getBoundingClientRect().width };
+        stage.remove();
+        return result;
+      };
+      return [measure('quad', [2, 3]), measure('quad', [2]), measure('quad', [0, 1, 2, 3]), measure('pair', [1]), measure('single', [0])];
+    });
+    for (const c of cases) {
+      const tag = `${c.layout} slot ${c.slots.join('・')}`;
+      expect(c.noteBottom, `${tag}: 一言が全ての札より上にある`).toBeLessThanOrEqual(c.trayTop + 0.5);
+      expect(c.noteWidth, `${tag}: 一言が盤の全幅を使う`).toBeGreaterThanOrEqual(c.stageWidth - 1);
+    }
+  });
+
+  test('Given quad の盤で札が盤の高さを超える（多くのサイコロ） / When 盤のスクロールが上端 / Then 一言が盤の見える範囲に入っている', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createRoomAndOpenDice(page, NAME);
+    const reading = await page.evaluate(() => {
+      // 盤の区画（高さが決まった箱）の子として、実際の盤と同じクラス・属性で組む。盤の箱の高さは固定で、札が超える
+      const area = document.createElement('div');
+      area.className = 'dice-stage-area';
+      area.style.cssText = 'position: fixed; inset-inline-start: 0; inset-block-start: 0; inline-size: 600px; block-size: 240px; z-index: -1; display: grid;';
+      const stage = document.createElement('section');
+      stage.className = 'dice-stage';
+      stage.setAttribute('data-layout', 'quad');
+      const note = document.createElement('p');
+      note.className = 'dice-stage-note ui-note';
+      note.textContent = '理由';
+      stage.append(note);
+      for (const slot of [0, 1, 2, 3]) {
+        const tray = document.createElement('div');
+        tray.className = 'dice-tray';
+        tray.setAttribute('data-slot', String(slot));
+        const cards = Array.from({ length: 30 }, () => '<li class="dice-card"><span class="dice-card-kind">D6</span><span class="dice-card-value">3</span></li>').join('');
+        tray.innerHTML = `<p class="dice-tray-owner">A</p><ul class="dice-cards">${cards}</ul>`;
+        stage.append(tray);
+      }
+      area.append(stage);
+      document.body.append(area);
+      stage.scrollTop = 0;
+      const stageBox = stage.getBoundingClientRect();
+      const noteBox = note.getBoundingClientRect();
+      const result = {
+        overflows: stage.scrollHeight > stage.clientHeight + 1,
+        scrollTop: stage.scrollTop,
+        noteTop: noteBox.top,
+        noteBottom: noteBox.bottom,
+        stageTop: stageBox.top,
+        stageBottom: stageBox.bottom,
+      };
+      area.remove();
+      return result;
+    });
+    expect(reading.overflows, '札が盤の高さを超えている（この試験の前提）').toBe(true);
+    expect(reading.scrollTop, '盤のスクロールが上端').toBe(0);
+    expect(reading.noteTop, '一言の上端が盤の見える範囲の中').toBeGreaterThanOrEqual(reading.stageTop - 0.5);
+    expect(reading.noteBottom, '一言の下端が盤の見える範囲の中').toBeLessThanOrEqual(reading.stageBottom + 0.5);
+  });
+});

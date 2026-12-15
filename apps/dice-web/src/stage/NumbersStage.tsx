@@ -36,9 +36,13 @@ function Tray({ tray }: { tray: StageTray }) {
 
 // `quality` はこの部品では使わない（3D の部品が受け取る引数で、数字の盤の見た目は変えない）
 // `layout` は根の `data-layout` に出すだけ（位置は `result.css` が `data-layout`・`data-slot` から格子で決める）
-export function NumbersStage({ trays, layout }: StageProps) {
+// `note` は数字の盤へ戻した理由の一言（#785）。**盤の中の最初の行（札の上・全幅）に置く**（盤の外に兄弟として足すと、盤の区画の残りの高さを分け合って盤の箱が縮む。
+// 一言は 3D の舞台が文脈を作れなかったと分かった後に出るので、出る前後で盤の箱が動かないことが要る。最後の行だと、札が盤の高さを超えたときスクロールの下に隠れる。
+// 盤のスクロールが上端のとき（開いた時など）は、最初の行なら見える。利用者が盤を下へ送ったあとに振り直すと上に隠れたままで、スクロールを戻す処理は無い）。空の盤の文（`.dice-hint`）とは別のクラス
+export function NumbersStage({ trays, layout, note }: StageProps & { readonly note?: string | undefined }) {
   return (
     <section className="dice-stage" aria-label={STAGE_LABEL} data-layout={layout}>
+      {note !== undefined && <p className="dice-stage-note ui-note">{note}</p>}
       {trays.length === 0 ? <p className="dice-hint ui-note">{STAGE_EMPTY}</p> : trays.map((tray) => <Tray key={tray.key} tray={tray} />)}
     </section>
   );

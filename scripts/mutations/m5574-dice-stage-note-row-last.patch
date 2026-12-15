@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -44,7 +44,7 @@
+    （利用者が盤を下へ送ったあとに振り直すと、一言は上に隠れたままになる。スクロールを 0 へ戻す処理は無い。最後の行に置くと、札が盤の高さを超えたとき下に隠れた）。`sticky` は札に重なるので使わない。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
+ .dice-stage-note {
+   grid-column: 1 / -1;
+-  grid-row: 1;
++  grid-row: 99;
+   margin: 0;
+   color: var(--ivory-dim);
+   font-size: var(--font-size-xs);

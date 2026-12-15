@@ -8,7 +8,7 @@
  *   （他人の伏せた札は「？」・数字・待ちの表示は `NumbersStage` の判定のまま）。canvas と区画の名前は `aria-hidden`。
  *   `display: none`・`hidden` 属性は使わない（読み上げから消える）。**3D の部品は値を DOM に出さない**
  * - canvas は操作もフォーカスも受けない（`pointer-events: none`）
- * - 失敗は親へ知らせる（`onContextLost`・`onLabelFailed`・`onRenderFailed`）。親が数字の盤へ戻す
+ * - 失敗は親へ知らせる（`onContextLost`・`onLabelFailed`・`onRenderFailed`・`onRendererUnavailable`）。親が数字の盤へ戻す
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STAGE_EMPTY } from '../copy-result';
@@ -26,11 +26,13 @@ export interface DiceStage3DProps extends StageProps {
   readonly onContextLost: () => void;
   /** 面への数字の割り付けに失敗した（数字の無いダイスで残さない） */
   readonly onLabelFailed: () => void;
-  /** 描画器を作れない・トークンが読めない・描画で例外が出た */
+  /** トークンが読めない・描画で例外が出た */
   readonly onRenderFailed: () => void;
+  /** 描画器を作れない（WebGL2 の文脈を作れない・環境の地図が作れない）。親は `webgl2` の理由で数字の盤へ戻す */
+  readonly onRendererUnavailable: () => void;
 }
 
-export default function DiceStage3D({ trays, quality, layout, onContextLost, onLabelFailed, onRenderFailed }: DiceStage3DProps) {
+export default function DiceStage3D({ trays, quality, layout, onContextLost, onLabelFailed, onRenderFailed, onRendererUnavailable }: DiceStage3DProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const [surface, setSurface] = useState<{ readonly canvas: HTMLCanvasElement; readonly settings: RenderSettings } | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -60,7 +62,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   }, []);
   const atlasFor = faces === null ? null : faces.atlasFor;
   const { requestFrame } = useTrayRolls({ trays, draw, atlasFor, onLabelFailed, onFailure: onRenderFailed });
-  useDiceRenderer({ surface, tokens, size, handleRef, onContextLost, onUnavailable: onRenderFailed, requestFrame });
+  useDiceRenderer({ surface, tokens, size, handleRef, onContextLost, onUnavailable: onRendererUnavailable, requestFrame });
 
   // 区画の割り方・間が変わったら、転がりをやり直さずに描き直す
   useEffect(() => {

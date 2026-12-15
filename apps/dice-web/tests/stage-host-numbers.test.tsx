@@ -64,8 +64,16 @@ describe('数字の盤になる場面（3D の塊を読みに行かない）', (
     expect(document.body.textContent).not.toContain('数字だけで表示');
   });
 
-  it("Given getContext('webgl2') が null / When 描く / Then NumbersStage・import は 0 回で、理由を一言出す", () => {
-    webgl2 = false;
+  it('Given 動きを減らす設定 / When 描く / Then WebGL2 の下調べで文脈を作らない（getContext を呼ばない）', () => {
+    reduced = true;
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+    render(<StageHost {...props()} />);
+    expect(getContext).not.toHaveBeenCalled();
+    expect(spy.imports).toBe(0);
+  });
+
+  it('Given WebGL2 の型そのものが無い環境 / When 描く / Then NumbersStage・import は 0 回で、理由を一言出す', () => {
+    vi.stubGlobal('WebGL2RenderingContext', undefined);
     render(<StageHost {...props()} />);
     expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument();
     expect(spy.imports).toBe(0);
@@ -81,30 +89,21 @@ describe('数字の盤になる場面（3D の塊を読みに行かない）', (
     expect(spy.imports).toBe(0);
   });
 
-  it('Given getContext が投げる / When 描く / Then 数字の盤（例外で落ちない）', () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
-      throw new Error('文脈を作れない');
-    });
-    render(<StageHost {...props()} />);
-    expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument();
-    expect(spy.imports).toBe(0);
-  });
-
   it('Given WebGL2 が無い（数字の盤） / When 転がっている振りを受ける / Then 札の elapsedMs は受けたまま（durationMs へ進めない）で、数字は待ちの表示', () => {
-    webgl2 = false;
+    vi.stubGlobal('WebGL2RenderingContext', undefined);
     render(<StageHost {...props({ trays: [stageTray({ durationMs: 1000, elapsedMs: 300 })] })} />);
     const values = [...document.querySelectorAll('.dice-card-value')].map((el) => el.textContent);
     expect(values).toEqual([PENDING_VALUE, PENDING_VALUE]);
   });
 
   it('Given 数字の盤 / When 見る / Then 品質の切り替えは無い', () => {
-    webgl2 = false;
+    vi.stubGlobal('WebGL2RenderingContext', undefined);
     render(<StageHost {...props()} />);
     expect(screen.queryByLabelText(QUALITY_LABEL)).toBeNull();
   });
 
   it('Given 数字の盤 / When 受けた trays と layout / Then そのまま NumbersStage に渡す（区画を自分で決めない）', () => {
-    webgl2 = false;
+    vi.stubGlobal('WebGL2RenderingContext', undefined);
     const trays = [stageTray({ key: 'a', slot: 0 }), hiddenStageTray({ key: 'b', slot: 1 })];
     render(<StageHost trays={trays} layout="pair" />);
     expect(document.querySelector('.dice-stage')?.getAttribute('data-layout')).toBe('pair');

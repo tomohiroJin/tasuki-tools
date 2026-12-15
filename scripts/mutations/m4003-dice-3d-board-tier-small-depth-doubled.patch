@@ -3,7 +3,7 @@
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/stage-camera.test.ts
 #
-# #725 盤の最小の段（2 個まで）の奥行きを 2 倍にする。
+# #725 盤の最小の段（2 個まで）の奥行きを 2 倍にする（#785 で奥行きが 4.5 から 5.5 になったので作り直した）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4003-*.patch
@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/stage/stage-params.ts b/apps/dice-web/src/stage/stage-params.ts
 --- a/apps/dice-web/src/stage/stage-params.ts
 +++ b/apps/dice-web/src/stage/stage-params.ts
-@@ -24,7 +24,7 @@
+@@ -26,7 +26,7 @@
   * 狭いほど読みやすいが、転がりが壁・ダイスに当たって傾いて止まりやすくなる（`placed` の割合・止まる時刻は PR 本文の計測の表）
   */
  export const BOARD_TIERS = [
--  { maxDice: 2, depth: 4.5 },
-+  { maxDice: 2, depth: 9 },
-   { maxDice: 4, depth: 6 },
-   { maxDice: 6, depth: 7 },
-   { maxDice: 10, depth: 9 },
+-  { maxDice: 2, depth: 5.5 },
++  { maxDice: 2, depth: 11 },
+   { maxDice: 4, depth: 7.5 },
+   { maxDice: 6, depth: 8.75 },
+   { maxDice: 10, depth: 11.25 },

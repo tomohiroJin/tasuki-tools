@@ -135,9 +135,9 @@ describe('ダイスの見かけの大きさ', () => {
   const RECTS = { single1280: { width: 770, height: 578 }, quadCell1280: { width: 395, height: 296 }, single320: { width: 290, height: 218 } } as const;
 
   it.each([
-    [1, 0.18, 0.25],
-    [2, 0.18, 0.25],
-    [10, 0.1, 0.14],
+    [1, 0.16, 0.2],
+    [2, 0.16, 0.2],
+    [10, 0.08, 0.1],
   ])('Given %i 個 / When 盤の短い辺に対する辺の長さ / Then %f 以上 %f 以下', (count, min, max) => {
     const ratio = 1 / boardFor(count).depth;
     expect(ratio).toBeGreaterThanOrEqual(min);
@@ -148,11 +148,23 @@ describe('ダイスの見かけの大きさ', () => {
     expect(unitPx(RECTS.single1280, boardFor(count))).toBeGreaterThanOrEqual(40);
   });
 
-  it('Given 2 個 / When 1280 の 1 盤・4 人の区画・320 幅の 1 盤 / Then D6 の辺の見かけの幅は 90px 以上・45px 以上・35px 以上', () => {
+  /** 2026-12-15 に「サイコロはもう少し小さくていい」と決めた大きさ（#785。それまでの約 8 割）。上限は、また大きくなる戻りを止める */
+  it.each([
+    [1, 78, 92],
+    [2, 78, 92],
+    [6, 52, 60],
+    [10, 41, 48],
+  ])('Given %i 個の 1280 の 1 盤 / When D6 の辺の見かけの幅 / Then %ipx 以上 %ipx 以下', (count, min, max) => {
+    const px = unitPx(RECTS.single1280, boardFor(count));
+    expect(px).toBeGreaterThanOrEqual(min);
+    expect(px).toBeLessThanOrEqual(max);
+  });
+
+  it('Given 2 個 / When 1280 の 1 盤・4 人の区画・320 幅の 1 盤 / Then D6 の辺の見かけの幅は 70px 以上・35px 以上・28px 以上（出目が読める下限）', () => {
     const board = boardFor(2);
-    expect(unitPx(RECTS.single1280, board)).toBeGreaterThanOrEqual(90);
-    expect(unitPx(RECTS.quadCell1280, board)).toBeGreaterThanOrEqual(45);
-    expect(unitPx(RECTS.single320, board)).toBeGreaterThanOrEqual(35);
+    expect(unitPx(RECTS.single1280, board)).toBeGreaterThanOrEqual(70);
+    expect(unitPx(RECTS.quadCell1280, board)).toBeGreaterThanOrEqual(35);
+    expect(unitPx(RECTS.single320, board)).toBeGreaterThanOrEqual(28);
   });
 
   it('Given 個数が増える / When 盤の奥行き / Then 増えるだけで減らない（段の表は小さい個数ほど狭い）', () => {

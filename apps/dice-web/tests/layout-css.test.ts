@@ -112,6 +112,19 @@ describe('段組み（盤と手元の 2 区画）', () => {
     expect(empty).toMatch(/border:\s*var\(--space-3\) solid var\(--felt-950\);/);
   });
 
+  it('Given 数字の盤の理由の一言（#785 直し 4） / When 規則を読む / Then 格子の全幅を使う最初の行（1 行目）に置き、一言があるときだけ札を 1 行ずつ下げる（盤のスクロールが上端のとき見える）。sticky は使わない', () => {
+    const resultCss = read('src/result.css');
+    const note = foundBody(rulesOf(resultCss, '.dice-stage-note'), '.dice-stage-note');
+    expect(note).toMatch(/grid-column:\s*1\s*\/\s*-1;/);
+    expect(note).toMatch(/grid-row:\s*1;/);
+    expect(note).not.toMatch(/position:\s*(absolute|fixed|sticky)/);
+    const rows: Record<string, string> = { '0': '2', '1': '2', '2': '3', '3': '3' };
+    for (const [slot, row] of Object.entries(rows)) {
+      const sel = `.dice-stage:has(> .dice-stage-note) > .dice-tray[data-slot='${slot}']`;
+      expect(foundBody(rulesOf(resultCss, sel), sel), sel).toMatch(new RegExp(`grid-row:\\s*${row};`));
+    }
+  });
+
   it('Given まだ振られていない盤 / When 空の盤の規則を読む / Then 床と縁は語彙のトークンで描く（生の色を書かない）', () => {
     const body = foundBody(rulesOf(stageCss, '.dice-stage3d-board--empty'), '.dice-stage3d-board--empty');
     expect(body).toMatch(/background:\s*var\(--felt-800\);/);
@@ -155,7 +168,7 @@ describe('選択の印と手元の帯（#769 レビュー 1）', () => {
 
   it('Given 名前の無いパターンの札 / When 規則を読む / Then 式は名前のある札と同じ右寄せ（左寄せへ落とす規則を持たない）', () => {
     expect(inputCode).not.toMatch(/b:empty \+ code/);
-    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/grid-column:\s*2;/);
+    expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/grid-column:\s*-2\s*\/\s*-1;/);
   });
 });
 
@@ -277,5 +290,28 @@ describe('広い幅のログのタブで、中ほどが送る形（data-log-scro
     expect(foundBody(rulesOf(resultCode, `${list}:focus-visible`), `${list}:focus-visible`)).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
     const carve = foundBody(rulesOf(resultCode, `${list}[data-more-below='true']:focus-visible`), `${list}[data-more-below='true']:focus-visible`);
     expect((carve.match(/linear-gradient\(/g) ?? []).length).toBe(2);
+  });
+});
+
+describe('パターンの札の並びは長い名前・式で横に広がらない（#785）', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('Given 札の並び / When 規則を読む / Then 列は一覧の幅を上限にし（minmax(0, 1fr)）、横には送らない', () => {
+    const cards = foundBody(rulesOf(inputCode, '.dice-pattern-cards'), '.dice-pattern-cards');
+    expect(cards).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    expect(cards).toMatch(/overflow-x:\s*hidden;/);
+  });
+
+  it('Given 札 / When 規則を読む / Then 名前と式は幅を分け合い（どちらも minmax(0, auto)。式が名前を 4 字に押し潰さない）、式は縮めて省略（…）し、名前も省略する。名前の無い札は式が全幅', () => {
+    const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
+    expect(card).toMatch(/grid-template-columns:\s*minmax\(0,\s*auto\) minmax\(0,\s*auto\);/);
+    expect(card).not.toMatch(/4ch/);
+    const unnamed = foundBody(rulesOf(inputCode, '.dice-pattern-card:has(> b:empty)'), '.dice-pattern-card:has(> b:empty)');
+    expect(unnamed).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    const expr = foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code');
+    expect(expr).toMatch(/min-inline-size:\s*0;/);
+    expect(expr).toMatch(/overflow:\s*hidden;/);
+    expect(expr).toMatch(/text-overflow:\s*ellipsis;/);
+    expect(expr).toMatch(/white-space:\s*nowrap;/);
   });
 });

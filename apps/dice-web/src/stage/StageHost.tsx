@@ -6,7 +6,9 @@
  * - 動きを減らす設定（途中で切り替えたときも、3D を外して片付け、数字の盤に戻る）
  * - WebGL2 が取れない・文脈を失った・3D の塊の読み込みに失敗した（配り直しで古い塊が消えた）・描画で例外が出た・面への割り付けに失敗した
  *
- * **3D の塊は `React.lazy` の動的 import の先にだけ置く**。数字の盤のとき（動きを減らす設定・WebGL2 なし）は塊を読みに行かない。
+ * **3D の塊は `React.lazy` の動的 import の先にだけ置く**。動きを減らす設定と、`WebGL2RenderingContext` の型が無い端末では塊を読みに行かない。
+ * 型はあるが文脈が作れない端末（ソフトウェア描画ではない無効の GPU など）は、塊を読み、3D の舞台が文脈を作れなかったと分かってから数字の盤へ戻る
+ * （下調べで文脈を作ると、ソフトウェア描画で数秒止まるため。`use-stage-mode.ts`）。
  * この中では three・cannon-es を読まない（`tests/stage-lazy-boundary.test.ts` が見る）。
  * 数字の盤へ戻した理由は、動きを減らす設定のとき以外、一言で伝える（`FALLBACK_NOTES`）。
  * 見た目の選択は 3D を描いているときだけ出し、選びを端末に覚える（`src/storage/stage-quality.ts`）。出す場所は盤の下か、渡された差し込み先（`qualityTarget`）。
@@ -57,6 +59,7 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
   const reducedMotion = usePrefersReducedMotion();
   const webgl2 = useWebgl2Support();
   const [contextLost, setContextLost] = useState(false);
+  const [rendererUnavailable, setRendererUnavailable] = useState(false);
   const [importFailed, setImportFailed] = useState(false);
   const [labelFailed, setLabelFailed] = useState(false);
   const [quality, setQuality] = useState<StageQuality>(() => loadStageQuality());
@@ -65,19 +68,17 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
   const onContextLost = useCallback(() => setContextLost(true), []);
   const onLabelFailed = useCallback(() => setLabelFailed(true), []);
   const onRenderFailed = useCallback(() => setImportFailed(true), []);
+  // 3D の舞台が自分の文脈を作れなかった（下調べは文脈を作らないので、ここで初めて分かる）。数字の盤と同じ `webgl2` の理由
+  const onRendererUnavailable = useCallback(() => setRendererUnavailable(true), []);
   const changeQuality = useCallback((next: StageQuality) => {
     setQuality(next);
     saveStageQuality(next);
   }, []);
 
-  const reason = fallbackReasonOf({ reducedMotion, webgl2, contextLost, importFailed, labelFailed });
+  const reason = fallbackReasonOf({ reducedMotion, webgl2: webgl2 && !rendererUnavailable, contextLost, importFailed, labelFailed });
   if (reason !== null) {
-    return (
-      <>
-        <NumbersStage trays={trays} layout={layout} quality="lite" />
-        {reason === 'reducedMotion' ? null : <p className="dice-hint ui-note">{FALLBACK_NOTES[reason]}</p>}
-      </>
-    );
+    // 一言は盤の中に置く（盤の外に足すと盤の区画を分け合って、一言が遅れて出たとき盤の箱が縮む。#785）
+    return <NumbersStage trays={trays} layout={layout} quality="lite" note={reason === 'reducedMotion' ? undefined : FALLBACK_NOTES[reason]} />;
   }
   return (
     <>
@@ -90,6 +91,7 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
             onContextLost={onContextLost}
             onLabelFailed={onLabelFailed}
             onRenderFailed={onRenderFailed}
+            onRendererUnavailable={onRendererUnavailable}
           />
         </Suspense>
       </StageBoundary>

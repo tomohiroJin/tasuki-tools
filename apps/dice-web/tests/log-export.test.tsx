@@ -229,6 +229,32 @@ describe('LogExport の知らせは、押した後に見える位置まで送る
     expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole('status'));
   });
 
+  it('Given 前のコピーの「コピーしました」が 2 秒の間残っている / When もう一度コピーを押す / Then コピーが終わった後（古い経路がフォーカスを戻した後）にも、もう一度知らせへ送る（main にもある #769 からの欠陥）', async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    let release: () => void = () => undefined;
+    let slow = false;
+    const writeText = vi.fn(() => (slow ? new Promise<void>((resolve) => { release = resolve; }) : Promise.resolve()));
+    stubClipboard(writeText);
+    renderLog([settled()]);
+    await press(COPY_BUTTON);
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+    slow = true;
+    // 2 秒の間は state が done のまま。もう一度押すと、押した直後は残った知らせの位置へ送れるが、書き込みの後に state は変わらない
+    const before = scrollIntoView.mock.calls.length;
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    });
+    const afterPress = scrollIntoView.mock.calls.length;
+    expect(afterPress).toBe(before + 1);
+    await act(async () => {
+      release();
+    });
+    // 書き込みが終わった（legacyCopy がフォーカスを戻して送りが動き得る）後に、もう一度送る
+    expect(scrollIntoView.mock.calls.length).toBe(afterPress + 1);
+    expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
+  });
+
   it('Given scrollIntoView を持たない環境 / When 押す / Then 落ちない', async () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: undefined });
     renderLog([settled()]);

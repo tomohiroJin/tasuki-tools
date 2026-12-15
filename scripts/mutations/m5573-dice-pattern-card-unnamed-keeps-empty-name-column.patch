@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -305,7 +305,6 @@
+ }
+ /* 名前が無い札は列を 1 つにして、式が札の中身の幅いっぱいを使う（名前の列と間を左に空けない） */
+ .dice-pattern-card:has(> b:empty) {
+-  grid-template-columns: minmax(0, 1fr);
+ }
+ /* 式は名前の有無にかかわらず右に揃える（右端の列へ置く。名前が無い札は列が 1 つなので、その列） */
+ .dice-pattern-card code {
