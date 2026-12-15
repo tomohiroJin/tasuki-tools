@@ -272,8 +272,8 @@ describe('用意の画面', () => {
 
   it('Given サーバーがエラーフレームを返した / When 受ける / Then amida-core の文言を出す', () => {
     renderRoom(null);
-    deliver({ type: 'error', code: 'AMIDA_MEMBER_NOT_PRESENT', message: 'x' });
-    expect(screen.getByRole('alert')).toHaveTextContent(amidaErrorMessageFor('AMIDA_MEMBER_NOT_PRESENT'));
+    deliver({ type: 'error', code: 'AMIDA_NO_MEMBERS', message: 'x' });
+    expect(screen.getByRole('alert')).toHaveTextContent(amidaErrorMessageFor('AMIDA_NO_MEMBERS'));
   });
 });
 
