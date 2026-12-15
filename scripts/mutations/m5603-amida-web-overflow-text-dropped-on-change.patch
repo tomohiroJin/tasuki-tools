@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -169,7 +169,7 @@
+       const sentIds = new Set(sentModel.rows.map((row) => row.id));
+       const stays = new Map<string, string>();
+       for (const [id, text] of typed) {
+-        if ((id === focused && next.rows.some((row) => row.id === id)) || (!sentIds.has(id) && text.trim().length > 0)) stays.set(id, text);
++        if ((id === focused && next.rows.some((row) => row.id === id)) ) stays.set(id, text);
+       }
+       setTyping(stays);
+     },

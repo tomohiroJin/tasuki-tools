@@ -1,0 +1,10 @@
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -194,7 +194,6 @@
+       setTyping((current) => {
+         if (!current.has(id)) return current;
+         // 上限で送れなかった行の字は、欄を離れても残す
+-        if (!sentModel.rows.some((row) => row.id === id) && (current.get(id) ?? '').trim().length > 0) return current;
+         const next = new Map(current);
+         next.delete(id);
+         return next;

@@ -6,7 +6,7 @@
  * 「当番なし」は「お休み」、「第 N 回」は「N 回目」、「ランダムに当てはめる」は「のこりをランダムに決める」と言い換える
  * （設計 `docs/superpowers/specs/2026-12-07-amida-design.md` の語はそのまま。持ち出しの字（amida-core）も同じ言い換えで揃える）。
  */
-import { MAX_DESTINATION_LENGTH, MAX_LINES, MIN_LINES, NO_DUTY_TEXT, RESULT_COLUMNS } from '@tasuki/amida-core';
+import { MAX_DESTINATION_LENGTH, MAX_DRAFT_ROWS, MAX_LINES, MIN_LINES, NO_DUTY_TEXT, RESULT_COLUMNS } from '@tasuki/amida-core';
 import { MAX_TEMPLATES } from './setup/template-rules';
 
 export const PAGE_HEADING = 'あみだくじ';
@@ -90,6 +90,11 @@ export const BLOCK_TEXT = {
   'too-few': `行き先と割り振る人は、多い方を ${MIN_LINES} 以上にしてください`,
   'too-many': `くじは ${MAX_LINES} 列までです。行き先か割り振る人を少なくしてください`,
 } as const;
+
+/** 行き先の行が上限ちょうど（始められる。これ以上は足せない） */
+export const ROW_LIMIT_FULL_TEXT = `行き先は ${MAX_DRAFT_ROWS} 行までです。これ以上は足せません`;
+/** 上限を超える行の字が欄に残っている（送っていない） */
+export const ROW_LIMIT_OVER_TEXT = `${MAX_DRAFT_ROWS} 行を超えた行は送られていません。行を少なくしてください`;
 
 // ── テンプレート ─────────────────────────────────────────────
 export const TEMPLATE_HEADING = 'テンプレート';

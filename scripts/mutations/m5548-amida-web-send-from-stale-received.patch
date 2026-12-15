@@ -9,15 +9,14 @@
 #       git apply scripts/mutations/m5548-*.patch
 # 復元: git apply -R scripts/mutations/m5548-*.patch
 diff --git a/apps/amida-web/src/hooks/use-shared-draft.ts b/apps/amida-web/src/hooks/use-shared-draft.ts
-index 675dd0d94..e8378d3d1 100644
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -74,7 +74,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
+@@ -80,7 +80,7 @@
    const [moved, setMoved] = useState(false);
    const [focusRequest, setFocusRequest] = useState<string | null>(null);
  
 -  const base = sent ?? receivedModel;
 +  const base = receivedModel;
-   const live = useRef({ base, typing, focusedId, emptyId, send });
+   const live = useRef({ base, typing, focusedId, emptyId, send, presentIds, receivedModel });
    useLayoutEffect(() => {
-     live.current = { base, typing, focusedId, emptyId, send };
+     live.current = { base, typing, focusedId, emptyId, send, presentIds, receivedModel };

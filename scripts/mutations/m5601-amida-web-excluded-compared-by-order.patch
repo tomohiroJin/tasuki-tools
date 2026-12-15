@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -75,7 +75,7 @@
+   return (
+     a.hidden === b.hidden &&
+     a.excluded.length === b.excluded.length &&
+-    a.excluded.every((id) => excluded.has(id)) &&
++    a.excluded.every((id, i) => id === b.excluded[i]) &&
+     a.rows.length === b.rows.length &&
+     a.rows.every((row, i) => row.id === b.rows[i]!.id && row.name === b.rows[i]!.name && row.count === b.rows[i]!.count)
+   );

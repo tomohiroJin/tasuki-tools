@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -147,7 +147,7 @@
+           )}
+         </span>
+         {shared.moved && <span>{DRAFT_MOVED_TEXT}</span>}
+-        {shared.overflow ? <span>{ROW_LIMIT_OVER_TEXT}</span> : shared.full ? <span>{ROW_LIMIT_FULL_TEXT}</span> : null}
++        {shared.overflow || shared.full ? <span>{ROW_LIMIT_OVER_TEXT}</span> : shared.full ? <span>{ROW_LIMIT_FULL_TEXT}</span> : null}
+       </>
+     );
+   const blocked = block !== null || shared.dirty || !canOperate;

@@ -5,18 +5,19 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
 import {
   ADD_ROW_LABEL,
-  BLOCK_TEXT,
   DRAFT_EMPTY_TEXT,
   DRAFT_MOVED_TEXT,
   DRAFT_SYNCING_TEXT,
   MEMBERS_HEADING,
+  ROW_LIMIT_FULL_TEXT,
+  ROW_LIMIT_OVER_TEXT,
   START_BUTTON,
   countMoreLabel,
   destinationNameLabel,
   draftEditedByText,
 } from '../src/copy';
 import { TYPING_SEND_MS } from '../src/hooks/use-shared-draft';
-import { AYA, JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, draftView, latestSocket } from './support/amida-states';
+import { AYA, JOINED, KEN, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, draftView, latestSocket } from './support/amida-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -225,16 +226,20 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     expect(sent[1]!.rows.map((r) => r.name)).toEqual(['朝会', 'レビューの時間']);
   });
 
-  it('Given 行が上限（30）に達した / When 見る / Then 空の欄を足さず、上限の知らせを出す。29 行なら空の欄がある', () => {
+  it('Given 行がちょうど上限（30） / When 見る / Then 空の欄を足さず「これ以上は足せません」を出す（減らす指示は出さず、始められる）。29 行なら空の欄がある', () => {
     const rows = Array.from({ length: 30 }, (_, i) => row(`r${i}`, `n${i}`));
     renderSetup({ rows, rev: 3, editedBy: AYA });
     expect(screen.queryByLabelText(ADD_ROW_LABEL)).toBeNull();
-    expect(screen.getByText(BLOCK_TEXT['too-many'], { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(ROW_LIMIT_FULL_TEXT, { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(ROW_LIMIT_FULL_TEXT, { exact: false })).not.toHaveTextContent('少なく');
+    expect(screen.queryByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeNull();
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
     draftFrame({ rows: rows.slice(0, 29), rev: 4, editedBy: YUU });
     expect(screen.getByLabelText(ADD_ROW_LABEL)).toBeInTheDocument();
+    expect(screen.queryByText(ROW_LIMIT_FULL_TEXT, { exact: false })).toBeNull();
   });
 
-  it('Given 空の欄に打つ間に、ほかの人が行を足して上限に達した / When 手が止まる / Then 31 行の用意は送らない', () => {
+  it('Given 空の欄に打つ間に、ほかの人が 30 行目を足した / When 手が止まる・欄を離れる / Then 31 行目は送らず字を欄に残し、理由を知らせる。始めるは押せる', () => {
     const rows = Array.from({ length: 29 }, (_, i) => row(`r${i}`, `n${i}`));
     renderSetup({ rows, rev: 3, editedBy: AYA });
     const empty = screen.getByLabelText(ADD_ROW_LABEL);
@@ -242,9 +247,37 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     fireEvent.change(empty, { target: { value: '31本目' } });
     draftFrame({ rows: [...rows, row('x', 'ほかの人の行')], rev: 4, editedBy: YUU });
     wait(TYPING_SEND_MS + 10);
+    fireEvent.blur(screen.getByDisplayValue('31本目'));
     wait(60_000);
-    for (const sent of draftsSent()) expect(sent.rows.length).toBeLessThanOrEqual(30);
-    expect(screen.getByText(BLOCK_TEXT['too-many'], { exact: false })).toBeInTheDocument();
+    expect(draftsSent()).toHaveLength(0);
+    expect(screen.getByDisplayValue('31本目')).toBeInTheDocument();
+    expect(screen.getByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 上限を超える字が欄に残っている / When 回数を押す / Then 上限までの行だけを送り、字は残す。行が空いたら送る', () => {
+    const rows = Array.from({ length: 29 }, (_, i) => row(`r${i}`, `n${i}`));
+    renderSetup({ rows, rev: 3, editedBy: AYA });
+    const empty = screen.getByLabelText(ADD_ROW_LABEL);
+    empty.focus();
+    fireEvent.change(empty, { target: { value: '31本目' } });
+    draftFrame({ rows: [...rows, row('x', 'ほかの人の行')], rev: 4, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('n0') }));
+    const sent = draftsSent();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.rows).toHaveLength(30);
+    expect(sent[0]!.rows[0]).toEqual(row('r0', 'n0', 2));
+    expect(sent[0]!.rows.map((r) => r.name)).not.toContain('31本目');
+    expect(screen.getByDisplayValue('31本目')).toBeInTheDocument();
+    // 返事（自分の書き換え）。続いて、ほかの人が 1 行消して空きができたら、残っていた字を送る
+    draftFrame({ rows: [row('r0', 'n0', 2), ...rows.slice(1), row('x', 'ほかの人の行')], rev: 5, editedBy: AYA });
+    expect(draftsSent()).toHaveLength(1);
+    draftFrame({ rows: [row('r0', 'n0', 2), ...rows.slice(2), row('x', 'ほかの人の行')], rev: 6, editedBy: YUU });
+    wait(TYPING_SEND_MS + 10);
+    const after = draftsSent();
+    expect(after).toHaveLength(2);
+    expect(after[1]!.rows.at(-1)!.name).toBe('31本目');
+    expect(after[1]!.rows).toHaveLength(30);
   });
 
   it('Given 自分の書き換えの返事待ち / When ほかの人の書き換えのフレームが先に届く / Then 返事待ちのまま（送った値を見せ続け、始めるは押せない）', () => {
@@ -255,5 +288,50 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeDisabled();
     draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 5, editedBy: AYA });
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+  });
+});
+
+describe('共有の用意: 自分の返事の見分け（外した人の並び・去った人。敵対的レビュー 2 回目）', () => {
+  const THREE = [AYA, YUU, KEN];
+  const threeFrame = (over: Partial<DraftView> = {}): void => deliver(amidaFrame(null, THREE, draftView(over)));
+  const renderThree = (draft: Partial<DraftView>): void => {
+    saveResumeIdentity(RESUME);
+    render(<App />);
+    act(() => {
+      latestSocket().open();
+      latestSocket().deliver(JOINED);
+      latestSocket().deliver(ROSTER_FRAME);
+      latestSocket().deliver(amidaFrame(null, THREE, draftView(draft)));
+    });
+  };
+  const base = { rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: AYA };
+
+  it('Given 名簿と逆の順に外した / When 外した人を送る / Then 名簿の順で送り、サーバーの返事（名簿の順）ですぐ返事待ちが下りる', () => {
+    renderThree(base);
+    fireEvent.click(screen.getByRole('button', { name: KEN.name }));
+    threeFrame({ ...base, excluded: [KEN.id], rev: 2 });
+    fireEvent.click(screen.getByRole('button', { name: YUU.name }));
+    expect(draftsSent().at(-1)!.excluded).toEqual([YUU.id, KEN.id]);
+    threeFrame({ ...base, excluded: [YUU.id, KEN.id], rev: 3 });
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 名簿の順と違う返事が来る / When 返事が届く / Then 中身が同じなら自分の返事として返事待ちを下ろし、その後のほかの人の行を次の送信で消さない', () => {
+    renderThree(base);
+    fireEvent.click(screen.getByRole('button', { name: KEN.name }));
+    threeFrame({ ...base, excluded: [KEN.id], rev: 2 });
+    fireEvent.click(screen.getByRole('button', { name: YUU.name }));
+    threeFrame({ ...base, excluded: [KEN.id, YUU.id], rev: 3 });
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+    threeFrame({ rows: [...base.rows, row('c', 'ゆうの行')], excluded: [YUU.id, KEN.id], rev: 4, editedBy: YUU });
+    expect(screen.getByDisplayValue('ゆうの行')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch'));
+    expect(draftsSent().at(-1)!.rows.map((r) => r.name)).toEqual(['朝会', 'レビュー', 'ゆうの行']);
+  });
+
+  it('Given 外した人が、あみだを開いていない（名簿には居る） / When ほかの人を外す / Then その人を落とさず、開いている人の後に並べて送る', () => {
+    renderThree({ ...base, excluded: ['p9'] });
+    fireEvent.click(screen.getByRole('button', { name: KEN.name }));
+    expect(draftsSent().at(-1)!.excluded).toEqual([KEN.id, 'p9']);
   });
 });

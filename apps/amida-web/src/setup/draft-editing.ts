@@ -53,11 +53,29 @@ export function finalize(model: DraftModel, keep: ReadonlySet<string> = new Set(
   return { rows, excluded: model.excluded, hidden: model.hidden };
 }
 
+/**
+ * 外した人を、サーバー（`setDraft`）と同じ形に整える。サーバーは名簿に居ない人を落として名簿の順に並べ直す。
+ * 画面は名簿を持たないので、「あみだを開いている人（名簿の順）」を先に、それ以外は前に受けた外した人の順で並べ、
+ * 開いている人でも前に受けた外した人でもない ID（去った人）は落とす。
+ */
+export function normalizeExcluded(excluded: readonly string[], presentIds: readonly string[], receivedExcluded: readonly string[]): string[] {
+  const asked = new Set(excluded);
+  const presentSet = new Set(presentIds);
+  return [...presentIds.filter((id) => asked.has(id)), ...receivedExcluded.filter((id) => asked.has(id) && !presentSet.has(id))];
+}
+
+/** 行の上限を超える行を、送る用意から外す（超えた行だけを送らない。上限までの行は送る） */
+export function capRows(model: DraftModel): DraftModel {
+  return model.rows.length > MAX_DRAFT_ROWS ? { ...model, rows: model.rows.slice(0, MAX_DRAFT_ROWS) } : model;
+}
+
+/** 中身が同じか。外した人は集合で比べる（並びはサーバーが名簿の順へ直す） */
 export function sameModel(a: DraftModel, b: DraftModel): boolean {
+  const excluded = new Set(b.excluded);
   return (
     a.hidden === b.hidden &&
     a.excluded.length === b.excluded.length &&
-    a.excluded.every((id, i) => id === b.excluded[i]) &&
+    a.excluded.every((id) => excluded.has(id)) &&
     a.rows.length === b.rows.length &&
     a.rows.every((row, i) => row.id === b.rows[i]!.id && row.name === b.rows[i]!.name && row.count === b.rows[i]!.count)
   );

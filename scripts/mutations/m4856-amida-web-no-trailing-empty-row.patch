@@ -10,15 +10,14 @@
 #       git apply scripts/mutations/m4856-*.patch
 # 復元: git apply -R scripts/mutations/m4856-*.patch
 diff --git a/apps/amida-web/src/hooks/use-shared-draft.ts b/apps/amida-web/src/hooks/use-shared-draft.ts
-index 675dd0d94..c14fd533e 100644
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -183,7 +183,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
- 
+@@ -213,7 +213,7 @@
    const last = shown.rows[shown.rows.length - 1];
    const fields: DraftField[] = shown.rows.map((row, index) => ({ row, empty: index === shown.rows.length - 1 && isBlankRow(row) }));
--  if (last === undefined || !isBlankRow(last)) fields.push({ row: { id: emptyId, name: '', count: 1 }, empty: true });
-+  if (last === undefined) fields.push({ row: { id: emptyId, name: '', count: 1 }, empty: true });
+   const full = model.rows.length >= MAX_DRAFT_ROWS;
+-  if (!full && (last === undefined || !isBlankRow(last))) fields.push({ row: { id: emptyId, name: '', count: 1 }, empty: true });
++  if (!full && last === undefined) fields.push({ row: { id: emptyId, name: '', count: 1 }, empty: true });
  
    return {
      fields,

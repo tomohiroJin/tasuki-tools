@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finalize, modelOf, relocateRemoved, rowsFromTemplate, sameModel, toggleExcluded, withTyping, type DraftModel } from '../src/setup/draft-editing';
+import { capRows, finalize, modelOf, normalizeExcluded, relocateRemoved, rowsFromTemplate, sameModel, toggleExcluded, withTyping, type DraftModel } from '../src/setup/draft-editing';
 
 const row = (id: string, name: string, count = 1) => ({ id, name, count });
 const model = (rows: DraftModel['rows'], over: Partial<DraftModel> = {}): DraftModel => ({ rows, excluded: [], hidden: true, ...over });
@@ -93,5 +93,39 @@ describe('rowsFromTemplate', () => {
       () => `id${++n}`,
     );
     expect(rows).toEqual([row('id1', '朝会', 2), row('id2', 'x', 30)]);
+  });
+});
+
+/**
+ * サーバーの `setDraft`（`amida-core/src/draft.ts`）が、送られた用意に加える変更は 2 つだけ:
+ * (1) 外した人を名簿の順に並べ直す (2) 名簿に居ない外した人を落とす。行（id・名前・回数）と伏せるは、そのまま写す。
+ * 画面は同じ整え方を送る前にかけ、送った値と返事が食い違う道を残さない。
+ */
+describe('normalizeExcluded（サーバーの整え方と揃える）', () => {
+  it('開いている人は名簿の順に並べ直す', () => {
+    expect(normalizeExcluded(['p3', 'p2'], ['p1', 'p2', 'p3'], [])).toEqual(['p2', 'p3']);
+  });
+  it('名簿に居るが開いていない人（前に受けた外した人）は残し、開いている人の後ろに前に受けた順で並べる', () => {
+    expect(normalizeExcluded(['p9', 'p2', 'p8'], ['p1', 'p2'], ['p8', 'p9'])).toEqual(['p2', 'p8', 'p9']);
+  });
+  it('開いてもおらず前に受けてもいない ID（去った人）は落とす', () => {
+    expect(normalizeExcluded(['p2', 'gone'], ['p1', 'p2'], [])).toEqual(['p2']);
+  });
+  it('重ねて数えない（開いている人が前に受けた外した人にも居るとき）', () => {
+    expect(normalizeExcluded(['p2'], ['p1', 'p2'], ['p2'])).toEqual(['p2']);
+  });
+});
+
+describe('sameModel の外した人は集合で比べる・capRows', () => {
+  it('並びだけ違う外した人は同じ中身', () => {
+    expect(sameModel(model([], { excluded: ['p3', 'p2'] }), model([], { excluded: ['p2', 'p3'] }))).toBe(true);
+    expect(sameModel(model([], { excluded: ['p3', 'p2'] }), model([], { excluded: ['p2', 'p4'] }))).toBe(false);
+  });
+  it('上限を超える行は後ろから外し、上限までは触らない', () => {
+    const rows = Array.from({ length: 31 }, (_, i) => row(`r${i}`, `n${i}`));
+    expect(capRows(model(rows)).rows).toHaveLength(30);
+    expect(capRows(model(rows)).rows.at(-1)!.id).toBe('r29');
+    const same = model(rows.slice(0, 30));
+    expect(capRows(same)).toBe(same);
   });
 });

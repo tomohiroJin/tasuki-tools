@@ -10,8 +10,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MAX_DRAFT_ROWS, type DraftRow, type DraftView } from '@tasuki/amida-core';
 import {
+  capRows,
   finalize,
   modelOf,
+  normalizeExcluded,
   relocateRemoved,
   rowsFromTemplate,
   sameModel,
@@ -48,6 +50,8 @@ export interface SharedDraft {
   readonly dirty: boolean;
   /** 行が上限（`MAX_DRAFT_ROWS`）に達している（空の欄を出さず、上限の知らせを出す） */
   readonly full: boolean;
+  /** 上限を超える行の字が欄に残っている（送っていない。欄の字は消さない） */
+  readonly overflow: boolean;
   /** 打っていた行をほかの人が消し、字を下の空の欄へ移した */
   readonly moved: boolean;
   /** いま移った字の欄（フォーカスを移す先）。移したら `clearFocusRequest` */
@@ -67,7 +71,7 @@ export interface SharedDraft {
   applyTemplate(rows: readonly DestinationRow[]): void;
 }
 
-export function useSharedDraft(received: DraftView, send: (input: DraftModel) => void): SharedDraft {
+export function useSharedDraft(received: DraftView, send: (input: DraftModel) => void, presentIds: readonly string[]): SharedDraft {
   const receivedModel = useMemo(() => modelOf(received), [received]);
   const [sent, setSent] = useState<DraftModel | null>(null);
   const [typing, setTyping] = useState<Typing>(() => new Map());
@@ -77,9 +81,9 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   const [focusRequest, setFocusRequest] = useState<string | null>(null);
 
   const base = sent ?? receivedModel;
-  const live = useRef({ base, typing, focusedId, emptyId, send });
+  const live = useRef({ base, typing, focusedId, emptyId, send, presentIds, receivedModel });
   useLayoutEffect(() => {
-    live.current = { base, typing, focusedId, emptyId, send };
+    live.current = { base, typing, focusedId, emptyId, send, presentIds, receivedModel };
   });
   /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
   const inflight = useRef<DraftModel[]>([]);
@@ -95,12 +99,15 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     [],
   );
 
-  /** 整えて送る。いま見えている用意と同じなら送らない（返事が来ない空振りを作らない） */
-  const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): void => {
-    const next = finalize(model, keep);
-    if (sameModel(next, finalize(live.current.base, keep))) return;
-    // 上限を超える用意は境界で拒まれ、打った字が黙って消える。送らず、画面に上限の知らせを出す
-    if (next.rows.length > MAX_DRAFT_ROWS) return;
+  /**
+   * 整えて送る。送る形は、サーバーが返す形（外した人は名簿の順・去った人は落とす）と上限までの行に揃える。
+   * いま見えている用意と同じなら送らない（サーバーは同じ中身にフレームを配らず、返事待ちが保険まで残るため）。
+   * 上限を超える行は送らない（字は欄に残る）。送る（または送らなかった）用意を返す
+   */
+  const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): DraftModel => {
+    const { base: current, presentIds: present, receivedModel: got } = live.current;
+    const next = capRows({ ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) });
+    if (sameModel(next, finalize(current, keep))) return next;
     live.current.send(next);
     inflight.current.push(next);
     setSent(next);
@@ -109,6 +116,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
       inflight.current = [];
       setSent(null);
     }, SENT_BACKSTOP_MS);
+    return next;
   }, []);
 
   /** 打っている欄が、すでにサーバーにある行なら、空になっても残す（打ち直すとき回数を失わない） */
@@ -117,11 +125,11 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     return focused !== null && current.rows.some((row) => row.id === focused) ? new Set([focused]) : new Set();
   }, []);
 
-  const flush = useCallback((): void => {
+  const flush = useCallback((): DraftModel => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
     const { base: current, typing: typed } = live.current;
-    commit(withTyping(current, typed), keepOf());
+    return commit(withTyping(current, typed), keepOf());
   }, [commit, keepOf]);
 
   // 新しいフレームが届いたとき: 自分の書き換えの返事（送った用意と同じ中身）なら、その分までの返事待ちを下ろす。
@@ -133,6 +141,9 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     const { typing: typed, emptyId: empty } = live.current;
     const result = relocateRemoved(typed, knownIds.current, received.rows, empty);
     knownIds.current = new Set(received.rows.map((row) => row.id));
+    // 上限で送れず残っていた字は、行が空いたら送る
+    const waiting = received.rows.length < MAX_DRAFT_ROWS && [...result.typing].some(([id, text]) => text.trim().length > 0 && !knownIds.current.has(id));
+    if (waiting && timer.current === null) timer.current = setTimeout(flush, TYPING_SEND_MS);
     if (result.typing.size !== typed.size || result.moved) {
       setTyping(result.typing);
       if (result.moved) {
@@ -153,10 +164,14 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
       timer.current = null;
       const { base: current, typing: typed, focusedId: focused } = live.current;
       const next = mutate(withTyping(current, typed));
-      commit(next, keepOf());
-      // 送った分の字は用意に入った。打っている欄（まだフォーカスがある行）の字だけ残す
-      const stays = focused !== null && next.rows.some((row) => row.id === focused) ? typed.get(focused) : undefined;
-      setTyping(stays === undefined || focused === null ? new Map() : new Map([[focused, stays]]));
+      const sentModel = commit(next, keepOf());
+      // 送った分の字は用意に入った。打っている欄（まだフォーカスがある行）の字と、上限で送れなかった行の字は残す
+      const sentIds = new Set(sentModel.rows.map((row) => row.id));
+      const stays = new Map<string, string>();
+      for (const [id, text] of typed) {
+        if ((id === focused && next.rows.some((row) => row.id === id)) || (!sentIds.has(id) && text.trim().length > 0)) stays.set(id, text);
+      }
+      setTyping(stays);
     },
     [commit, keepOf],
   );
@@ -175,9 +190,11 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     (id: string): void => {
       setFocusedId((current) => (current === id ? null : current));
       live.current.focusedId = null;
-      flush();
+      const sentModel = flush();
       setTyping((current) => {
         if (!current.has(id)) return current;
+        // 上限で送れなかった行の字は、欄を離れても残す
+        if (!sentModel.rows.some((row) => row.id === id) && (current.get(id) ?? '').trim().length > 0) return current;
         const next = new Map(current);
         next.delete(id);
         return next;
@@ -188,7 +205,9 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
 
   const shown = withTyping(base, typing);
   const keep = focusedId !== null && base.rows.some((row) => row.id === focusedId) ? new Set([focusedId]) : new Set<string>();
-  const model = finalize(shown, keep);
+  const shownModel = finalize(shown, keep);
+  const model = capRows(shownModel);
+  const overflow = shownModel.rows.length > MAX_DRAFT_ROWS;
   const dirty = !sameModel(model, finalize(receivedModel, keep));
 
   const last = shown.rows[shown.rows.length - 1];
@@ -201,6 +220,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     model,
     dirty,
     full,
+    overflow,
     moved,
     focusRequest,
     clearFocusRequest: () => setFocusRequest(null),

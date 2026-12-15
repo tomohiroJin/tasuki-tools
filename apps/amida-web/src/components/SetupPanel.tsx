@@ -42,6 +42,8 @@ import {
   estimateText,
   hiddenHintText,
   membersSummaryText,
+  ROW_LIMIT_FULL_TEXT,
+  ROW_LIMIT_OVER_TEXT,
   noDutyText,
   removeNamedLabel,
   rowCountText,
@@ -67,7 +69,11 @@ export interface SetupPanelProps {
 }
 
 export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStart }: SetupPanelProps) {
-  const shared = useSharedDraft(draft, onDraft);
+  const shared = useSharedDraft(
+    draft,
+    onDraft,
+    present.map((person) => person.id),
+  );
   const { model, fields } = shared;
   const [templatesOpen, setTemplatesOpen] = useState(false);
   /** 「全部消す」の前の行（元に戻す用）。何か入れたら下ろす */
@@ -141,7 +147,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
           )}
         </span>
         {shared.moved && <span>{DRAFT_MOVED_TEXT}</span>}
-        {shared.full && block !== 'too-many' && <span>{BLOCK_TEXT['too-many']}</span>}
+        {shared.overflow ? <span>{ROW_LIMIT_OVER_TEXT}</span> : shared.full ? <span>{ROW_LIMIT_FULL_TEXT}</span> : null}
       </>
     );
   const blocked = block !== null || shared.dirty || !canOperate;

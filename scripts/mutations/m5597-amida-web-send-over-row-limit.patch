@@ -1,10 +1,11 @@
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -100,7 +100,6 @@
-     const next = finalize(model, keep);
-     if (sameModel(next, finalize(live.current.base, keep))) return;
-     // 上限を超える用意は境界で拒まれ、打った字が黙って消える。送らず、画面に上限の知らせを出す
--    if (next.rows.length > MAX_DRAFT_ROWS) return;
+@@ -106,7 +106,7 @@
+    */
+   const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): DraftModel => {
+     const { base: current, presentIds: present, receivedModel: got } = live.current;
+-    const next = capRows({ ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) });
++    const next = ({ ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) });
+     if (sameModel(next, finalize(current, keep))) return next;
      live.current.send(next);
      inflight.current.push(next);
-     setSent(next);
