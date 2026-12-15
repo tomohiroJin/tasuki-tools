@@ -4,7 +4,7 @@
  * - 用意（行き先の行・回数・割り振る人・伏せる設定）は、サーバーの部屋の状態で、あみだを開いている全員の画面に同じに出る。
  *   後から入った人は最初から見る。来た人・去った人は割り振る人の一覧に反映される
  * - 同時に書き換えたときは、後に届いた用意が全員に出る（片方の変更が消えることがあるのは仕様）。打っている欄の字は消えない。
- *   打っている行をほかの人が消したら、字は下の空の欄へ移り、知らせが出る
+ *   打っている行をほかの人が消したら、字は足す欄へ移り（自動では送らない）、知らせが出る
  * - 「始める」は、画面に出ていた用意の版（rev）を送る。版違いは拒まれ、用意を見直してからもう一度押せる
  * - 伏せない回は、選ぶ段から各縦線の下に行き先が並び、たどった先と結果の担当が一致する
  *
@@ -158,7 +158,7 @@ test.describe('あみだくじの用意で、打っている欄の字はほか�
     await expect(destinationName(page, 2)).toHaveValue('レビュー');
   });
 
-  test('Given A が 2 行目の字を打っている / When B がその行を消す / Then A が打っていた字は下の空の欄に残り、フォーカスもそこへ移って、知らせが出る', async ({ page, openPeer }) => {
+  test('Given A が 2 行目の字を打っている / When B がその行を消す / Then A が打っていた字は足す欄に残り、フォーカスもそこへ移って、知らせが出る。A が確定するまで送らない', async ({ page, openPeer }) => {
     test.setTimeout(test.info().timeout + 30_000);
     const { b } = await twoOnSetup(page, openPeer, 'amida-removed');
     await fillDestinations(page, [
@@ -172,13 +172,17 @@ test.describe('あみだくじの用意で、打っている欄の字はほか�
     await second.fill('レビューの時間');
     await setupPanel(b).locator('.su-row').nth(1).getByRole('button', { name: /を消す$/ }).click();
 
-    // Then: 2 行目は B の画面から消え、A の画面では、打っていた字が（下の空の欄 = いまの 2 行目へ）残って、そこにフォーカスがある
+    // Then: 2 行目は B の画面から消え、A の画面では、打っていた字が足す欄へ残って、そこにフォーカスがある
     await expect(destinationName(b, 2)).toHaveCount(0);
     await expect(readout(page)).toContainText(MOVED_TEXT);
-    await expect(destinationName(page, 2)).toHaveValue('レビューの時間');
-    await expect(destinationName(page, 2)).toBeFocused();
-    // 字は捨てられていないので、そのまま共有され、B の画面にも出る
+    await expect(emptyDestination(page)).toHaveValue('レビューの時間');
+    await expect(emptyDestination(page)).toBeFocused();
+    // 自動では行にしない（空きができただけでは送らない）。A が確定する（Enter）と行になって共有され、B の画面にも出る
+    await expect(destinationName(b, 2)).toHaveCount(0);
+    await emptyDestination(page).press('Enter');
     await expect(destinationName(b, 2)).toHaveValue('レビューの時間');
+    await expect(destinationName(page, 2)).toHaveValue('レビューの時間');
+    await expect(emptyDestination(page)).toHaveValue('');
   });
 });
 

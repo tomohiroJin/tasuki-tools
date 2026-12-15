@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finalize, joinPending, modelOf, normalizeExcluded, relocateRemoved, rowsFromTemplate, sameModel, settleDraft, toggleExcluded, withTyping, type DraftModel } from '../src/setup/draft-editing';
+import { finalize, joinPending, modelOf, normalizeExcluded, relocateRemoved, rowsFromTemplate, sameModel, toggleExcluded, withTyping, type DraftModel } from '../src/setup/draft-editing';
 
 const row = (id: string, name: string, count = 1) => ({ id, name, count });
 const model = (rows: DraftModel['rows'], over: Partial<DraftModel> = {}): DraftModel => ({ rows, excluded: [], hidden: true, ...over });
@@ -8,13 +8,13 @@ const model = (rows: DraftModel['rows'], over: Partial<DraftModel> = {}): DraftM
  * @requirements #784 設計 §5.2（最後に受けた用意へ自分の変更を重ねて送る・打っている字を消さない）
  */
 describe('withTyping', () => {
-  it('Given 打っている字 / When 重ねる / Then 既にある行は名前だけ置き換わり（回数は残る）、まだ無い行は末尾へ足される', () => {
+  it('Given 打っている字 / When 重ねる / Then 既にある行は名前だけ置き換わり（回数は残る）。用意に無い行の字は重ねない（足す欄の字は確定するまで行ではない）', () => {
     const base = model([row('a', '朝会', 3)]);
     const typed = new Map([
       ['a', '朝会の進行'],
       ['b', 'レビュー'],
     ]);
-    expect(withTyping(base, typed).rows).toEqual([row('a', '朝会の進行', 3), row('b', 'レビュー', 1)]);
+    expect(withTyping(base, typed).rows).toEqual([row('a', '朝会の進行', 3)]);
   });
 
   it('Given 打っている字が無い / When 重ねる / Then 同じ参照を返す', () => {
@@ -123,83 +123,9 @@ describe('sameModel の外した人は集合で比べる', () => {
   });
 });
 
-/**
- * 行と打ちかけを分ける。行は上限（30）までで、収まらない字は行にせず打ちかけ（`pending`）に置く。字は捨てない。
- */
-describe('settleDraft（行と打ちかけを分ける）', () => {
-  const rowsOf = (n: number) => Array.from({ length: n }, (_, i) => row(`r${i}`, `n${i}`));
-  let n = 0;
-  const makeId = () => `new${++n}`;
-
-  it('Given 空きがある / When 整える / Then 何も動かさない（同じ参照・打ちかけは空）', () => {
-    const typing = new Map([['fresh', '朝会']]);
-    const r = settleDraft(model(rowsOf(10)), typing, '', [], 'e', makeId);
-    expect(r.typing).toBe(typing);
-    expect(r.pending).toBe('');
-    expect(r.promoted).toBe(false);
-    expect(r.nextEmptyId).toBe('e');
-  });
-
-  it('Given 上限で行にできない字 / When 整える / Then 行から外れ、打ちかけへ移る（捨てない）', () => {
-    const r = settleDraft(model(rowsOf(30)), new Map([['fresh', '31本目']]), '', [], 'e', makeId);
-    expect(r.typing.size).toBe(0);
-    expect(r.pending).toBe('31本目');
-    expect(r.promoted).toBe(false);
-  });
-
-  it('Given 29 行で打っている行が 2 つ / When 整える / Then 先の 1 つだけが行に残り、後の字は打ちかけへ', () => {
-    const r = settleDraft(
-      model(rowsOf(29)),
-      new Map([
-        ['f1', '先'],
-        ['f2', '後'],
-      ]),
-      '',
-      [],
-      'e',
-      makeId,
-    );
-    expect([...r.typing]).toEqual([['f1', '先']]);
-    expect(r.pending).toBe('後');
-  });
-
-  it('Given 打ちかけがあり空きができた / When 整える / Then 打ちかけは空の欄の識別子で行になり、次の空の欄の識別子が変わる', () => {
-    const r = settleDraft(model(rowsOf(29)), new Map(), '31本目', [], 'e', makeId);
-    expect([...r.typing]).toEqual([['e', '31本目']]);
-    expect(r.pending).toBe('');
-    expect(r.promoted).toBe(true);
-    expect(r.nextEmptyId).not.toBe('e');
-  });
-
-  it('Given 打ちかけがあり空きが無い / When 整える / Then そのまま（同じ参照・同じ字）', () => {
-    const typing = new Map<string, string>();
-    const r = settleDraft(model(rowsOf(30)), typing, '31本目', [], 'e', makeId);
-    expect(r.typing).toBe(typing);
-    expect(r.pending).toBe('31本目');
-    expect(r.promoted).toBe(false);
-  });
-
-  it('Given 消された行の字があり空きが無い / When 整える / Then 打ちかけの後ろに足す（先の字を捨てず、後から来た字も捨てない）。字を入れた欄は空の欄', () => {
-    const r = settleDraft(model(rowsOf(30)), new Map(), '先', ['後'], 'e', makeId);
-    expect(r.pending).toBe('先 後');
-    expect(r.incomingId).toBe('e');
-  });
-
-  it('Given 消された行の字があり空きがある / When 整える / Then 空の欄の識別子の行になり、その識別子が incomingId', () => {
-    const r = settleDraft(model(rowsOf(5)), new Map(), '', ['移した字'], 'e', makeId);
-    expect([...r.typing]).toEqual([['e', '移した字']]);
-    expect(r.incomingId).toBe('e');
-    expect(r.promoted).toBe(true);
-  });
-
-  it('Given 空きが 1 つで字が 2 つ / When 整える / Then 先の字だけが行になり、後の字は打ちかけへ', () => {
-    const r = settleDraft(model(rowsOf(29)), new Map(), '', ['一', '二'], 'e', makeId);
-    expect([...r.typing]).toEqual([['e', '一']]);
-    expect(r.pending).toBe('二');
-    expect(r.incomingId).toBe('e');
-  });
-
-  it('Given 足した打ちかけが名前の長さの上限を超える / When 足す / Then 上限で切る（サーバーに長すぎる名前を送らない）', () => {
+describe('joinPending', () => {
+  it('Given 字を足す / When 1 つにする / Then 空白を挟んで足し、名前の長さの上限で切る（サーバーに長すぎる名前を送らない）', () => {
+    expect(joinPending(['先', '後'])).toBe('先 後');
     expect(joinPending(['a'.repeat(30), 'b'.repeat(30)])).toHaveLength(40);
   });
 });

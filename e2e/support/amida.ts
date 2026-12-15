@@ -40,18 +40,19 @@ export function destinationName(page: Page, n: number): Locator {
   return page.getByLabel(`行き先 ${n} の名前`, { exact: true });
 }
 
-/** 行き先の最後の空の欄（常に 1 つある。読み上げ名は「行き先を足す」）。 */
+/** 行き先を足す欄（最後の 1 つ。上限のときも出る固定の欄で、Enter・欄を離れる・250ms 手が止まると行になる。読み上げ名は「行き先を足す」）。 */
 export function emptyDestination(page: Page): Locator {
   return page.getByLabel('行き先を足す', { exact: true });
 }
 
 /**
- * 行き先の行を入れる（最後の空の欄に入れると、次の空の欄ができる。回数は「＋」で増やす）。
- * 入れる前の行は空の欄だけの初期状態から使う。
+ * 行き先の行を入れる（足す欄に入れて Enter で行にする。回数は「＋」で増やす）。
+ * 入れる前の行は足す欄だけの初期状態から使う。
  */
 export async function fillDestinations(page: Page, rows: readonly { readonly name: string; readonly count: number }[]): Promise<void> {
   for (const row of rows) {
     await emptyDestination(page).fill(row.name);
+    await emptyDestination(page).press('Enter');
     for (let k = 1; k < row.count; k++) await page.getByRole('button', { name: `「${row.name}」の回数を 1 つ多く`, exact: true }).click();
   }
 }

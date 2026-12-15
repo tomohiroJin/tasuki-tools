@@ -176,13 +176,13 @@ describe('共有の用意: 打っている欄', () => {
     expect(screen.getByLabelText(destinationNameLabel(1))).toHaveValue('朝会の進行');
   });
 
-  it('Given 打っている行 / When ほかの人がその行を消した / Then 字は下の空の欄へ移り、フォーカスもそこへ移って、知らせが出る', () => {
+  it('Given 打っている行 / When ほかの人がその行を消した / Then 字は足す欄へ移り、フォーカスもそこへ移って、知らせが出る', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: AYA });
     const field = screen.getByLabelText(destinationNameLabel(2));
     field.focus();
     fireEvent.change(field, { target: { value: 'レビューの時間' } });
     draftFrame({ rows: [row('a', '朝会')], rev: 2, editedBy: YUU });
-    const empty = screen.getByLabelText(destinationNameLabel(2));
+    const empty = screen.getByLabelText(ADD_ROW_LABEL);
     expect(empty).toHaveValue('レビューの時間');
     expect(empty).toHaveFocus();
     expect(screen.getByText(DRAFT_MOVED_TEXT)).toBeInTheDocument();
@@ -212,7 +212,7 @@ describe('共有の用意: 始める', () => {
 });
 
 describe('共有の用意: 消された行の字・上限・返事待ち（敵対的レビューの指摘）', () => {
-  it('Given 打った字を送り、自分の返事の後に B がその行を消した / When 手が止まる / Then 移した字を空の欄の行として送る（始めるも押せるようになる）', () => {
+  it('Given 打った字を送り、自分の返事の後に B がその行を消した / When 手が止まる / Then 移した字は足す欄に残り、自動では送らない。欄を離れると行にして送る', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: AYA });
     const field = screen.getByLabelText(destinationNameLabel(2));
     field.focus();
@@ -221,17 +221,21 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     expect(draftsSent()).toHaveLength(1);
     draftFrame({ rows: [row('a', '朝会'), row('b', 'レビューの時間')], rev: 2, editedBy: AYA });
     draftFrame({ rows: [row('a', '朝会')], rev: 3, editedBy: YUU });
-    expect(screen.getByLabelText(destinationNameLabel(2))).toHaveValue('レビューの時間');
-    wait(TYPING_SEND_MS + 10);
+    const add = screen.getByLabelText(ADD_ROW_LABEL);
+    expect(add).toHaveValue('レビューの時間');
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(1);
+    fireEvent.blur(add);
     const sent = draftsSent();
     expect(sent).toHaveLength(2);
     expect(sent[1]!.rows.map((r) => r.name)).toEqual(['朝会', 'レビューの時間']);
+    expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveValue('');
   });
 
-  it('Given 行がちょうど上限（30） / When 見る / Then 空の欄を足さず「これ以上は足せません」を出す（減らす指示は出さず、始められる）。29 行なら空の欄がある', () => {
+  it('Given 行がちょうど上限（30） / When 見る / Then 足す欄は出したまま「これ以上は足せません」を出す（減らす指示は出さず、始められる）。29 行になると知らせが消える', () => {
     const rows = Array.from({ length: 30 }, (_, i) => row(`r${i}`, `n${i}`));
     renderSetup({ rows, rev: 3, editedBy: AYA });
-    expect(screen.queryByLabelText(ADD_ROW_LABEL)).toBeNull();
+    expect(screen.getByLabelText(ADD_ROW_LABEL)).toBeInTheDocument();
     expect(screen.getByText(ROW_LIMIT_FULL_TEXT, { exact: false })).toBeInTheDocument();
     expect(screen.queryByText(ROW_LIMIT_FULL_TEXT, { exact: false })).not.toHaveTextContent('少なく');
     expect(screen.queryByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeNull();
@@ -257,7 +261,7 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
   });
 
-  it('Given 上限を超える字が欄に残っている / When 回数を押す / Then 上限までの行だけを送り、字は残す。行が空いたら送る', () => {
+  it('Given 上限を超える字が欄に残っている / When 回数を押す / Then 上限までの行だけを送り、字は残す。空きができても自動では送らず、利用者が確定したときに送る', () => {
     const rows = Array.from({ length: 29 }, (_, i) => row(`r${i}`, `n${i}`));
     renderSetup({ rows, rev: 3, editedBy: AYA });
     const empty = screen.getByLabelText(ADD_ROW_LABEL);
@@ -273,11 +277,17 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     expect(sent[0]!.rows[0]).toEqual(row('r0', 'n0', 2));
     expect(sent[0]!.rows.map((r) => r.name)).not.toContain('31本目');
     expect(screen.getByDisplayValue('31本目')).toBeInTheDocument();
-    // 返事（自分の書き換え）。続いて、ほかの人が 1 行消して空きができたら、残っていた字を送る
+    // 返事（自分の書き換え）。続いて、ほかの人が 1 行消して空きができても、残っていた字は自動では送らない
     draftFrame({ rows: [row('r0', 'n0', 2), ...rows.slice(1), row('x', 'ほかの人の行')], rev: 5, editedBy: AYA });
     expect(draftsSent()).toHaveLength(1);
     draftFrame({ rows: [row('r0', 'n0', 2), ...rows.slice(2), row('x', 'ほかの人の行')], rev: 6, editedBy: YUU });
-    wait(TYPING_SEND_MS + 10);
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(1);
+    expect(screen.getByDisplayValue('31本目')).toBeInTheDocument();
+    // 利用者が欄を確定する（離れる）と、空きがあるので行にして送る
+    const add = screen.getByDisplayValue('31本目');
+    add.focus();
+    fireEvent.blur(add);
     const after = draftsSent();
     expect(after).toHaveLength(2);
     expect(after[1]!.rows.at(-1)!.name).toBe('31本目');
@@ -296,12 +306,13 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
 });
 
 /**
- * 上限（30 行）で行にできない字は「打ちかけ」として、空の欄だけが持つ。打ちかけは行ではない
- * （3 回続けて穴が出て作り替えた。#784 敵対的レビュー 3 回目）。
+ * 足す欄は、固定の 1 つの欄（要素が入れ替わらない）。字は利用者が確定したとき（Enter・欄を離れる・250ms 手が止まる）だけ
+ * 行になって送られ、空きができただけでは行にならない。上限で行にできない字は欄に残して知らせる
+ * （#784 敵対的レビュー 4 回目。打ちかけを自動で行にする道が、消された行を生き返らせ・フォーカスを外していたため消した）。
  */
-describe('共有の用意: 上限で行にできない字は空の欄の打ちかけ', () => {
+describe('共有の用意: 足す欄（固定の欄・利用者が確定したときだけ行になる）', () => {
   const full29 = Array.from({ length: 29 }, (_, i) => row(`r${i}`, `n${i}`));
-  /** 空の欄に打つ間に、ほかの人が 30 行目を足した（打ちかけ '31本目' が残る）。ほかの人が足した行を含む 30 行を返す */
+  /** 空の欄に打つ間に、ほかの人が 30 行目を足した（字 '31本目' が足す欄に残る）。ほかの人が足した行を含む 30 行を返す */
   function overflowSetup(): ReturnType<typeof row>[] {
     renderSetup({ rows: full29, rev: 3, editedBy: AYA });
     const empty = screen.getByLabelText(ADD_ROW_LABEL);
@@ -316,13 +327,39 @@ describe('共有の用意: 上限で行にできない字は空の欄の打ち�
   }
   const sentNames = (): string[] => draftsSent().flatMap((d) => d.rows.map((r) => r.name));
 
-  it('Given 打ちかけが残っている / When 見る / Then 欄は空の欄（＋）で、回数・消すの操作は出ない（行ではない）', () => {
+  it('Given 打ちかけが残っている / When 見る / Then 欄は足す欄（＋）で、回数・消すの操作は出ない（行ではない）', () => {
     overflowSetup();
     const field = screen.getByDisplayValue('31本目');
     expect(field).toHaveAccessibleName(ADD_ROW_LABEL);
     expect(screen.queryByRole('button', { name: removeNamedLabel('31本目') })).toBeNull();
     expect(screen.queryByRole('button', { name: countMoreLabel('31本目') })).toBeNull();
     expect(screen.queryByRole('button', { name: countMoreLabel('') })).toBeNull();
+  });
+
+  it('Given 打っている最中 / When ほかの人が 30 行目を足して上限に達した / Then 足す欄は同じ要素のままで、フォーカスも字も残る', () => {
+    renderSetup({ rows: full29, rev: 3, editedBy: AYA });
+    const empty = screen.getByLabelText(ADD_ROW_LABEL);
+    empty.focus();
+    fireEvent.change(empty, { target: { value: '31本' } });
+    draftFrame({ rows: [...full29, row('x', 'ほかの人の行')], rev: 4, editedBy: YUU });
+    const after = screen.getByLabelText(ADD_ROW_LABEL);
+    expect(after).toBe(empty);
+    expect(after).toHaveFocus();
+    expect(after).toHaveValue('31本');
+    draftFrame({ rows: full29, rev: 5, editedBy: YUU });
+    expect(screen.getByLabelText(ADD_ROW_LABEL)).toBe(empty);
+    expect(empty).toHaveFocus();
+  });
+
+  it('Given 打ちかけが残っている / When 欄を空にする / Then 足す欄は同じ要素のままで、フォーカスが残る', () => {
+    overflowSetup();
+    const field = screen.getByDisplayValue('31本目');
+    field.focus();
+    fireEvent.change(field, { target: { value: '' } });
+    const after = screen.getByLabelText(ADD_ROW_LABEL);
+    expect(after).toBe(field);
+    expect(after).toHaveFocus();
+    expect(screen.queryByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeNull();
   });
 
   it('Given 打ちかけが残っている / When 欄を離れても・時間が経っても / Then 字は消えず、送られない。行の回数を押しても巻き込まない', () => {
@@ -353,6 +390,16 @@ describe('共有の用意: 上限で行にできない字は空の欄の打ち�
     expect(screen.getByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeInTheDocument();
   });
 
+  it('Given 打ちかけが残っている / When Enter を押しても上限のまま / Then 行にならず、欄に残って知らせる', () => {
+    overflowSetup();
+    const field = screen.getByDisplayValue('31本目');
+    field.focus();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(draftsSent()).toHaveLength(0);
+    expect(screen.getByDisplayValue('31本目')).toBeInTheDocument();
+    expect(screen.getByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeInTheDocument();
+  });
+
   it('Given 打ちかけが残っている / When 全部消す / Then 行も打ちかけも空になり、後から空きができても字は送られない', () => {
     overflowSetup();
     fireEvent.click(screen.getByRole('button', { name: CLEAR_ALL }));
@@ -365,17 +412,91 @@ describe('共有の用意: 上限で行にできない字は空の欄の打ち�
     expect(draftsSent()).toHaveLength(1);
   });
 
-  it('Given 打ちかけが残っている / When ほかの人が行を消して空きができた / Then 打ちかけは行になって送られ、知らせが消える', () => {
+  it('Given 打ちかけが残っている / When ほかの人が行を消して空きができた / Then 自動では行にならず送られない。字は欄に残り、知らせは消える', () => {
     const full = overflowSetup();
     draftFrame({ rows: full.slice(1), rev: 5, editedBy: YUU });
-    wait(TYPING_SEND_MS + 10);
-    expect(draftsSent()).toHaveLength(1);
-    expect(draftsSent()[0]!.rows.at(-1)!.name).toBe('31本目');
-    expect(draftsSent()[0]!.rows).toHaveLength(30);
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(0);
+    expect(screen.getByDisplayValue('31本目')).toHaveAccessibleName(ADD_ROW_LABEL);
     expect(screen.queryByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeNull();
   });
 
-  it('Given 上限の用意で打っていた行 / When ほかの人がその行を消して上限のまま / Then 字は捨てず空の欄（打ちかけ）へ移り、移した知らせが出て、送られない', () => {
+  it('Given 空きができても残っている字 / When 利用者が欄を離れる / Then 行にして 1 通だけ送り、欄は空になる', () => {
+    const full = overflowSetup();
+    draftFrame({ rows: full.slice(1), rev: 5, editedBy: YUU });
+    const field = screen.getByDisplayValue('31本目');
+    field.focus();
+    fireEvent.blur(field);
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows).toHaveLength(30);
+    expect(draftsSent()[0]!.rows.at(-1)!.name).toBe('31本目');
+    expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveValue('');
+  });
+
+  it('Given 空きがある / When 足す欄で Enter を押す / Then 行にして送り、欄は空のまま同じ要素にフォーカスが残る', () => {
+    renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
+    const field = screen.getByLabelText(ADD_ROW_LABEL);
+    field.focus();
+    fireEvent.change(field, { target: { value: 'レビュー' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['朝会', 'レビュー']);
+    expect(screen.getByLabelText(ADD_ROW_LABEL)).toBe(field);
+    expect(field).toHaveValue('');
+    expect(field).toHaveFocus();
+  });
+
+  it('Given 日本語の変換の途中 / When 250ms 手が止まる / Then 行にしない（変換が壊れる）。確定したら行にして送る', () => {
+    renderSetup();
+    const field = screen.getByLabelText(ADD_ROW_LABEL);
+    field.focus();
+    fireEvent.compositionStart(field);
+    fireEvent.change(field, { target: { value: 'あさ' } });
+    wait(TYPING_SEND_MS * 4);
+    expect(draftsSent()).toHaveLength(0);
+    expect(field).toHaveValue('あさ');
+    fireEvent.compositionEnd(field);
+    wait(TYPING_SEND_MS + 10);
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['あさ']);
+  });
+
+  /** 空きがあって 250ms で行になった字（返事も届いた）の後の食い違いを見る */
+  function committed(): ReturnType<typeof row>[] {
+    const full = overflowSetup();
+    draftFrame({ rows: full.slice(1), rev: 5, editedBy: YUU });
+    const field = screen.getByDisplayValue('31本目');
+    field.focus();
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.change(field, { target: { value: '31本目' } });
+    wait(TYPING_SEND_MS + 10);
+    expect(draftsSent()).toHaveLength(1);
+    const rows = draftsSent()[0]!.rows;
+    draftFrame({ rows, rev: 6, editedBy: AYA });
+    return rows;
+  }
+
+  it('Given 字が行になって送られた / When ほかの人がその行を消した / Then 消えたままで、送り直さない（生き返らない）', () => {
+    const rows = committed();
+    draftFrame({ rows: rows.filter((r) => r.name !== '31本目'), rev: 7, editedBy: YUU });
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(1);
+    expect(screen.queryByDisplayValue('31本目')).toBeNull();
+  });
+
+  it('Given 字が行になって送られた / When ほかの人がその行の名前を変え、自分がほかの行を打つ / Then 改名が見え、送る用意でも戻さない', () => {
+    const rows = committed();
+    draftFrame({ rows: rows.map((r) => (r.name === '31本目' ? { ...r, name: '改名' } : r)), rev: 7, editedBy: YUU });
+    expect(screen.queryByDisplayValue('改名')).not.toBeNull();
+    const other = screen.getByLabelText(destinationNameLabel(1));
+    other.focus();
+    fireEvent.change(other, { target: { value: 'n1x' } });
+    wait(TYPING_SEND_MS + 10);
+    expect(draftsSent().at(-1)!.rows.map((r) => r.name)).toContain('改名');
+    expect(draftsSent().at(-1)!.rows.map((r) => r.name)).not.toContain('31本目');
+  });
+
+  it('Given 上限の用意で打っていた行 / When ほかの人がその行を消して上限のまま / Then 字は捨てず足す欄へ移り、移した知らせが出て、送られない', () => {
     const rows = Array.from({ length: 30 }, (_, i) => row(`r${i}`, `n${i}`));
     renderSetup({ rows, rev: 3, editedBy: AYA });
     const field = screen.getByLabelText(destinationNameLabel(2));
@@ -384,12 +505,13 @@ describe('共有の用意: 上限で行にできない字は空の欄の打ち�
     draftFrame({ rows: [rows[0]!, ...rows.slice(2), row('x', 'ほかの人の行')], rev: 4, editedBy: YUU });
     wait(60_000);
     expect(screen.getByDisplayValue('n1の続き')).toHaveAccessibleName(ADD_ROW_LABEL);
+    expect(screen.getByDisplayValue('n1の続き')).toHaveFocus();
     expect(screen.getByText(DRAFT_MOVED_TEXT)).toBeInTheDocument();
     expect(screen.getByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeInTheDocument();
     expect(sentNames()).not.toContain('n1の続き');
   });
 
-  it('Given 打ちかけが既にある / When 打っていた行がもう 1 つ消された / Then 先の字の後ろに空白を挟んで足す（どちらも捨てない）', () => {
+  it('Given 足す欄に字がある / When 打っていた行がもう 1 つ消された / Then 先の字の後ろに空白を挟んで足す（どちらも捨てない）', () => {
     const full = overflowSetup();
     const field = screen.getByLabelText(destinationNameLabel(2));
     field.focus();
@@ -399,7 +521,23 @@ describe('共有の用意: 上限で行にできない字は空の欄の打ち�
     expect(sentNames()).not.toContain('n1の続き');
   });
 
-  it('Given 名前の空の行が途中にある用意 / When 空の欄に打つ / Then 送る中身は、その空の行と打った行だけ（空の行を増やさない）', () => {
+  it('Given 打っていた行が消され同時に空きが 2 つできた / When 時間が経つ / Then 移した字は足す欄だけに残り、行にならず送られない。確定で 1 行だけ送る', () => {
+    const full = overflowSetup();
+    const field = screen.getByLabelText(destinationNameLabel(2));
+    field.focus();
+    fireEvent.change(field, { target: { value: 'n1の続き' } });
+    draftFrame({ rows: [full[0]!, ...full.slice(3)], rev: 5, editedBy: YUU });
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(0);
+    const add = screen.getByLabelText(ADD_ROW_LABEL);
+    expect(add).toHaveValue('31本目 n1の続き');
+    expect(add).toHaveFocus();
+    fireEvent.blur(add);
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name).slice(-2)).toEqual(['ほかの人の行', '31本目 n1の続き']);
+  });
+
+  it('Given 名前の空の行が途中にある用意 / When 足す欄に打つ / Then 送る中身は、その空の行と打った行だけ（空の行を増やさない）', () => {
     renderSetup({ rows: [row('a', '朝会'), row('m', ''), row('b', 'レビュー')], rev: 3, editedBy: AYA });
     fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: '振り返り' } });
     wait(TYPING_SEND_MS + 10);

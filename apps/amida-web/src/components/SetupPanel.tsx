@@ -84,7 +84,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
   const readoutId = `${ids}-readout`;
   const inputId = (rowId: string): string => `${ids}-name-${rowId}`;
 
-  // ほかの人が消した行の字を、下の空の欄へ移したら、フォーカスもそこへ移す
+  // ほかの人が消した行の字を、足す欄へ移したら、フォーカスもそこへ移す
   const { focusRequest, clearFocusRequest } = shared;
   useEffect(() => {
     if (focusRequest === null) return;
@@ -109,7 +109,9 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     const next = fields[index + 1];
-    if (next !== undefined) document.getElementById(inputId(next.row.id))?.focus();
+    // 足す欄（最後）は Enter で確定する（空きがあれば行にして送る）。欄は同じ要素のまま、続けて打てる
+    if (next === undefined) shared.submit();
+    else document.getElementById(inputId(next.row.id))?.focus();
   };
 
   const editedText = draft.editedBy === null ? DRAFT_EMPTY_TEXT : draftEditedByText(draft.editedBy.name, draft.editedBy.id === selfId);
@@ -214,6 +216,11 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
                   onFocus={() => shared.focus(row.id)}
                   onBlur={() => shared.blur(row.id)}
                   onKeyDown={onNameKeyDown(index)}
+                  onCompositionStart={() => shared.compose(true)}
+                  onCompositionEnd={(event) => {
+                    shared.compose(false);
+                    if (empty) shared.type(row.id, event.currentTarget.value);
+                  }}
                 />
                 {!empty && (
                   <>

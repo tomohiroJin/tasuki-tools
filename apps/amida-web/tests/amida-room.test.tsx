@@ -170,9 +170,9 @@ describe('用意の画面', () => {
     click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     expect(screen.getByText(countValueText(3))).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: '' } });
-    // 空にした行は最後の空の欄になる（回数を持ったまま）。空の欄はほかに増えない
+    // 名前を空にしても行のまま（回数を持ったまま）。足す欄とは別で、足す欄はほかに増えない
     expect(screen.queryByLabelText(destinationNameLabel(2))).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: 'レビュー' } });
+    fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: 'レビュー' } });
     expect(screen.getByLabelText(destinationNameLabel(1))).toHaveValue('レビュー');
     expect(screen.getByText(countValueText(3))).toBeInTheDocument();
     expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveValue('');
