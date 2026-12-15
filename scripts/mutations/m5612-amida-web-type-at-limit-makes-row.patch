@@ -1,0 +1,21 @@
+# 変異 5612: amida-web-type-at-limit-makes-row
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 上限に達した空の欄の字を行にして、31 行目を作る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5612-*.patch
+# 復元: git apply -R scripts/mutations/m5612-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -182,7 +182,7 @@
+       const { base: current, typing: typed, pending: waiting, emptyId: spare } = live.current;
+       if (id === spare) {
+         // 空の欄: 行にできる（上限に空きがある）あいだだけ行にする。できないあいだは字を打ちかけに置く（行でも送る字でもない）
+-        if (MAX_DRAFT_ROWS - finalize(withTyping(current, typed)).rows.length <= 0) {
++        if (MAX_DRAFT_ROWS - finalize(withTyping(current, typed)).rows.length < 0) {
+           live.current.pending = value;
+           setPending(value);
+           return;

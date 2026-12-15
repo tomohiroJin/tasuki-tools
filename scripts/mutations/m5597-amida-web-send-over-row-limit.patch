@@ -1,11 +1,22 @@
---- a/apps/amida-web/src/hooks/use-shared-draft.ts
-+++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -106,7 +106,7 @@
-    */
-   const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): DraftModel => {
-     const { base: current, presentIds: present, receivedModel: got } = live.current;
--    const next = capRows({ ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) });
-+    const next = ({ ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) });
-     if (sameModel(next, finalize(current, keep))) return next;
-     live.current.send(next);
-     inflight.current.push(next);
+# 変異 5597: amida-web-send-over-row-limit
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#   - apps/amida-web/tests/draft-editing.test.ts
+#
+# #784 行にできる数に上限を見ず、31 行の用意が境界で拒まれる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5597-*.patch
+# 復元: git apply -R scripts/mutations/m5597-*.patch
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -138,7 +138,7 @@
+   makeId: () => string,
+ ): Settled {
+   const known = new Set(base.rows.map((row) => row.id));
+-  let room = MAX_DRAFT_ROWS - base.rows.length;
++  let room = Number.POSITIVE_INFINITY;
+   const kept = new Map<string, string>();
+   const queue: { text: string; incoming: boolean }[] = [];
+   if (pending.trim().length > 0) queue.push({ text: pending, incoming: false });

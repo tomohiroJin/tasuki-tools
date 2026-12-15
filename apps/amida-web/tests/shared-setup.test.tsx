@@ -344,6 +344,15 @@ describe('共有の用意: 上限で行にできない字は空の欄の打ち�
     expect(draftsSent()).toHaveLength(0);
   });
 
+  it('Given 打ちかけが残っている / When 欄に字を打ち足す / Then 上限のままなので行にならず、送られず、知らせも残る', () => {
+    overflowSetup();
+    fireEvent.change(screen.getByDisplayValue('31本目'), { target: { value: '31本目の続き' } });
+    wait(60_000);
+    expect(draftsSent()).toHaveLength(0);
+    expect(screen.getByDisplayValue('31本目の続き')).toHaveAccessibleName(ADD_ROW_LABEL);
+    expect(screen.getByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeInTheDocument();
+  });
+
   it('Given 打ちかけが残っている / When 全部消す / Then 行も打ちかけも空になり、後から空きができても字は送られない', () => {
     overflowSetup();
     fireEvent.click(screen.getByRole('button', { name: CLEAR_ALL }));

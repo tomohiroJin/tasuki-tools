@@ -8,16 +8,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5556-*.patch
 # 復元: git apply -R scripts/mutations/m5556-*.patch
-diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
-index 7778bce90..cba97cacb 100644
 --- a/apps/amida-web/src/setup/draft-editing.ts
 +++ b/apps/amida-web/src/setup/draft-editing.ts
-@@ -91,7 +91,7 @@ export function relocateRemoved(
+@@ -101,7 +101,7 @@
+   received: readonly DraftRow[],
+ ): { readonly typing: Typing; readonly texts: readonly string[] } {
+   const present = new Set(received.map((row) => row.id));
+-  const removed = [...typing].filter(([id]) => previousIds.has(id) && !present.has(id));
++  const removed = [...typing].filter(([id]) => !present.has(id));
+   if (removed.length === 0) return { typing, texts: [] };
    const next = new Map(typing);
-   let moved = false;
-   for (const [id, text] of typing) {
--    if (!previousIds.has(id) || present.has(id)) continue;
-+    if (present.has(id)) continue;
-     next.delete(id);
-     if (text.trim().length > 0 && !next.has(emptyId)) {
-       next.set(emptyId, text);
+   for (const [id] of removed) next.delete(id);

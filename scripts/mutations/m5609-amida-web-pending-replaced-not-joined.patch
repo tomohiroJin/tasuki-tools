@@ -1,0 +1,22 @@
+# 変異 5609: amida-web-pending-replaced-not-joined
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 打ちかけが既にあるとき、後から来た字が先の字を消す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5609-*.patch
+# 復元: git apply -R scripts/mutations/m5609-*.patch
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -174,7 +174,7 @@
+   const unchanged = queue.length === 0 || (!promoted && rest.length === 1 && rest[0] === pending);
+   return {
+     typing: unchanged && kept.size === typing.size ? typing : kept,
+-    pending: queue.length === 0 ? pending : joinPending(rest),
++    pending: queue.length === 0 ? pending : (rest.at(-1) ?? ''),
+     nextEmptyId,
+     promoted,
+     incomingId,

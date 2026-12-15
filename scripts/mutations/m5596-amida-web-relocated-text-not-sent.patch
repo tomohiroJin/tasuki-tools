@@ -1,10 +1,20 @@
+# 変異 5596: amida-web-relocated-text-not-sent
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 行になった字（移した字・打ちかけ）が欄に残るだけで送られず、始めるも押せないまま。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5596-*.patch
+# 復元: git apply -R scripts/mutations/m5596-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -141,7 +141,6 @@
-         setEmptyId(makeRowId());
-         // 移した字も、手が止まったら送る（送らないと、字は空の欄に残るだけで用意に入らない）
-         if (timer.current !== null) clearTimeout(timer.current);
--        timer.current = setTimeout(flush, TYPING_SEND_MS);
-       }
+@@ -157,7 +157,6 @@
+     // 行になった字も、手が止まったら送る（送らないと、字は欄に残るだけで用意に入らない）
+     if (settled.promoted) {
+       if (timer.current !== null) clearTimeout(timer.current);
+-      timer.current = setTimeout(flush, TYPING_SEND_MS);
      }
    }, [received, receivedModel, flush]);
+ 

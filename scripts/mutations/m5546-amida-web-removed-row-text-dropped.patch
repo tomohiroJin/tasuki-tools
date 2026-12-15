@@ -9,15 +9,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5546-*.patch
 # 復元: git apply -R scripts/mutations/m5546-*.patch
-diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
-index 7778bce90..364d707bb 100644
 --- a/apps/amida-web/src/setup/draft-editing.ts
 +++ b/apps/amida-web/src/setup/draft-editing.ts
-@@ -94,7 +94,6 @@ export function relocateRemoved(
-     if (!previousIds.has(id) || present.has(id)) continue;
-     next.delete(id);
-     if (text.trim().length > 0 && !next.has(emptyId)) {
--      next.set(emptyId, text);
-       moved = true;
-     }
-   }
+@@ -105,7 +105,7 @@
+   if (removed.length === 0) return { typing, texts: [] };
+   const next = new Map(typing);
+   for (const [id] of removed) next.delete(id);
+-  return { typing: next, texts: removed.map(([, text]) => text).filter((text) => text.trim().length > 0) };
++  return { typing: next, texts: [] };
+ }
+ 
+ /** 打ちかけを足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */

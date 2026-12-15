@@ -1,11 +1,20 @@
+# 変異 5603: amida-web-overflow-text-dropped-on-change
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 上限を超えた状態の操作（回数など）で、打ちかけの字が黙って消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5603-*.patch
+# 復元: git apply -R scripts/mutations/m5603-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -169,7 +169,7 @@
-       const sentIds = new Set(sentModel.rows.map((row) => row.id));
+@@ -169,6 +169,7 @@
+       const { base: current, typing: typed, focusedId: focused } = live.current;
+       const next = mutate(withTyping(current, typed));
+       commit(next, keepOf());
++      setPending('');
+       // 送った分の字は用意に入った。打っている欄（まだフォーカスがある行）の字だけ残す
        const stays = new Map<string, string>();
-       for (const [id, text] of typed) {
--        if ((id === focused && next.rows.some((row) => row.id === id)) || (!sentIds.has(id) && text.trim().length > 0)) stays.set(id, text);
-+        if ((id === focused && next.rows.some((row) => row.id === id)) ) stays.set(id, text);
-       }
-       setTyping(stays);
-     },
+       for (const [id, text] of typed) if (id === focused && next.rows.some((row) => row.id === id)) stays.set(id, text);

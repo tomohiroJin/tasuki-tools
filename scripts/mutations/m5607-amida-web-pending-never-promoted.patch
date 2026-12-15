@@ -1,0 +1,22 @@
+# 変異 5607: amida-web-pending-never-promoted
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#   - apps/amida-web/tests/draft-editing.test.ts
+#
+# #784 空きができても打ちかけが行にならず、字が送られないまま残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5607-*.patch
+# 復元: git apply -R scripts/mutations/m5607-*.patch
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -141,7 +141,7 @@
+   let room = MAX_DRAFT_ROWS - base.rows.length;
+   const kept = new Map<string, string>();
+   const queue: { text: string; incoming: boolean }[] = [];
+-  if (pending.trim().length > 0) queue.push({ text: pending, incoming: false });
++  if (pending.trim().length > 0 && false) queue.push({ text: pending, incoming: false });
+   for (const [id, text] of typing) {
+     if (known.has(id) || text.trim().length === 0) kept.set(id, text);
+     else if (room > 0) {

@@ -1,10 +1,20 @@
+# 変異 5602: amida-web-overflow-text-dropped-on-blur
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 上限の競合で、欄を離れると打った字が黙って消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5602-*.patch
+# 復元: git apply -R scripts/mutations/m5602-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -194,7 +194,6 @@
+@@ -202,6 +202,7 @@
+       setFocusedId((current) => (current === id ? null : current));
+       live.current.focusedId = null;
+       flush();
++      setPending('');
        setTyping((current) => {
          if (!current.has(id)) return current;
-         // 上限で送れなかった行の字は、欄を離れても残す
--        if (!sentModel.rows.some((row) => row.id === id) && (current.get(id) ?? '').trim().length > 0) return current;
          const next = new Map(current);
-         next.delete(id);
-         return next;

@@ -1,11 +1,11 @@
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -106,7 +106,7 @@
+@@ -110,7 +110,7 @@
     */
    const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): DraftModel => {
      const { base: current, presentIds: present, receivedModel: got } = live.current;
--    const next = capRows({ ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) });
-+    const next = capRows({ ...finalize(model, keep), excluded: model.excluded });
+-    const next = { ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) };
++    const next = { ...finalize(model, keep), excluded: model.excluded };
      if (sameModel(next, finalize(current, keep))) return next;
      live.current.send(next);
      inflight.current.push(next);

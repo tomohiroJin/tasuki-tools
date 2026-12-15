@@ -1,0 +1,20 @@
+# 変異 5605: amida-web-clear-all-keeps-pending
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 「全部消す」で打ちかけが残り、消したはずの字が後から送られる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5605-*.patch
+# 復元: git apply -R scripts/mutations/m5605-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -248,7 +248,6 @@
+       const before = finalize(withTyping(live.current.base, live.current.typing)).rows;
+       // 行も打ちかけも空にする
+       live.current.pending = '';
+-      setPending('');
+       change((m) => ({ ...m, rows: [] }));
+       return before;
+     },

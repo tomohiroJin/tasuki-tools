@@ -8,15 +8,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5548-*.patch
 # 復元: git apply -R scripts/mutations/m5548-*.patch
-diff --git a/apps/amida-web/src/hooks/use-shared-draft.ts b/apps/amida-web/src/hooks/use-shared-draft.ts
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -80,7 +80,7 @@
+@@ -84,7 +84,7 @@
    const [moved, setMoved] = useState(false);
    const [focusRequest, setFocusRequest] = useState<string | null>(null);
  
 -  const base = sent ?? receivedModel;
 +  const base = receivedModel;
-   const live = useRef({ base, typing, focusedId, emptyId, send, presentIds, receivedModel });
+   const live = useRef({ base, typing, pending, focusedId, emptyId, send, presentIds, receivedModel });
    useLayoutEffect(() => {
-     live.current = { base, typing, focusedId, emptyId, send, presentIds, receivedModel };
+     live.current = { base, typing, pending, focusedId, emptyId, send, presentIds, receivedModel };

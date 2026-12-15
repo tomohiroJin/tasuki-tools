@@ -1,0 +1,21 @@
+# 変異 5613: amida-web-no-field-for-pending
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 上限のとき打ちかけを入れる欄が出ず、字が見えない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5613-*.patch
+# 復元: git apply -R scripts/mutations/m5613-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -222,7 +222,7 @@
+   const fields: DraftField[] = shown.rows.map((row, index) => ({ row, empty: index === shown.rows.length - 1 && isBlankRow(row) && !overflow }));
+   const full = model.rows.length >= MAX_DRAFT_ROWS;
+   // 空の欄は、行を足せるあいだ、または上限で行にできない打ちかけがあるあいだ出す
+-  if (overflow || (!full && (last === undefined || !isBlankRow(last)))) fields.push({ row: { id: emptyId, name: pending, count: 1 }, empty: true });
++  if (!full && (last === undefined || !isBlankRow(last))) fields.push({ row: { id: emptyId, name: pending, count: 1 }, empty: true });
+ 
+   return {
+     fields,
