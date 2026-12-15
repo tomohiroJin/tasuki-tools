@@ -262,6 +262,8 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     empty.focus();
     fireEvent.change(empty, { target: { value: '31本目' } });
     draftFrame({ rows: [...rows, row('x', 'ほかの人の行')], rev: 4, editedBy: YUU });
+    // 欄を離れてから操作する（打っている欄に重ねて残る道とは別に、上限で送れなかった字そのものが残ることを見る）
+    fireEvent.blur(screen.getByDisplayValue('31本目'));
     fireEvent.click(screen.getByRole('button', { name: countMoreLabel('n0') }));
     const sent = draftsSent();
     expect(sent).toHaveLength(1);
