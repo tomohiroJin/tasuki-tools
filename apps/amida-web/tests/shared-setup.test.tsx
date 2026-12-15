@@ -5,6 +5,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
 import {
   ADD_ROW_LABEL,
+  BLOCK_TEXT,
   DRAFT_EMPTY_TEXT,
   DRAFT_MOVED_TEXT,
   DRAFT_SYNCING_TEXT,
@@ -203,6 +204,56 @@ describe('共有の用意: 始める', () => {
     deliver({ type: 'error', code: 'AMIDA_DRAFT_CHANGED', message: 'x' });
     expect(screen.getByRole('alert')).toHaveTextContent(amidaErrorMessageFor('AMIDA_DRAFT_CHANGED'));
     draftFrame({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '振り返り')], rev: 4, editedBy: YUU });
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+  });
+});
+
+describe('共有の用意: 消された行の字・上限・返事待ち（敵対的レビューの指摘）', () => {
+  it('Given 打った字を送り、自分の返事の後に B がその行を消した / When 手が止まる / Then 移した字を空の欄の行として送る（始めるも押せるようになる）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: AYA });
+    const field = screen.getByLabelText(destinationNameLabel(2));
+    field.focus();
+    fireEvent.change(field, { target: { value: 'レビューの時間' } });
+    wait(TYPING_SEND_MS + 10);
+    expect(draftsSent()).toHaveLength(1);
+    draftFrame({ rows: [row('a', '朝会'), row('b', 'レビューの時間')], rev: 2, editedBy: AYA });
+    draftFrame({ rows: [row('a', '朝会')], rev: 3, editedBy: YUU });
+    expect(screen.getByLabelText(destinationNameLabel(2))).toHaveValue('レビューの時間');
+    wait(TYPING_SEND_MS + 10);
+    const sent = draftsSent();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.rows.map((r) => r.name)).toEqual(['朝会', 'レビューの時間']);
+  });
+
+  it('Given 行が上限（30）に達した / When 見る / Then 空の欄を足さず、上限の知らせを出す。29 行なら空の欄がある', () => {
+    const rows = Array.from({ length: 30 }, (_, i) => row(`r${i}`, `n${i}`));
+    renderSetup({ rows, rev: 3, editedBy: AYA });
+    expect(screen.queryByLabelText(ADD_ROW_LABEL)).toBeNull();
+    expect(screen.getByText(BLOCK_TEXT['too-many'], { exact: false })).toBeInTheDocument();
+    draftFrame({ rows: rows.slice(0, 29), rev: 4, editedBy: YUU });
+    expect(screen.getByLabelText(ADD_ROW_LABEL)).toBeInTheDocument();
+  });
+
+  it('Given 空の欄に打つ間に、ほかの人が行を足して上限に達した / When 手が止まる / Then 31 行の用意は送らない', () => {
+    const rows = Array.from({ length: 29 }, (_, i) => row(`r${i}`, `n${i}`));
+    renderSetup({ rows, rev: 3, editedBy: AYA });
+    const empty = screen.getByLabelText(ADD_ROW_LABEL);
+    empty.focus();
+    fireEvent.change(empty, { target: { value: '31本目' } });
+    draftFrame({ rows: [...rows, row('x', 'ほかの人の行')], rev: 4, editedBy: YUU });
+    wait(TYPING_SEND_MS + 10);
+    wait(60_000);
+    for (const sent of draftsSent()) expect(sent.rows.length).toBeLessThanOrEqual(30);
+    expect(screen.getByText(BLOCK_TEXT['too-many'], { exact: false })).toBeInTheDocument();
+  });
+
+  it('Given 自分の書き換えの返事待ち / When ほかの人の書き換えのフレームが先に届く / Then 返事待ちのまま（送った値を見せ続け、始めるは押せない）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
+    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    expect(draftsSent()).toHaveLength(1);
+    draftFrame({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '振り返り')], rev: 4, editedBy: YUU });
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeDisabled();
+    draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 5, editedBy: AYA });
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
   });
 });

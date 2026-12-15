@@ -111,7 +111,8 @@ const copyPerson = (p: Person): Person => ({ id: p.id, name: p.name });
 
 export function start(s: AmidaState, input: StartInput, context: StartContext): AmidaResult {
   if (s.round?.phase === "picking") return fail("AMIDA_ALREADY_PICKING");
-  // 始める人の画面に出ていた用意と、いまの共有の用意が同じときだけ始める（始まる中身が見ていたものと必ず一致する）
+  // 始める人の画面に出ていた用意と、いまの共有の用意が同じときだけ始める。
+  // 名前・外した人・伏せるかは見ていたものと一致する。割り振る人は始めた時点で開いている人（既定は開いている全員）から外した人を引いて決まり、名簿の変化では版は進まない
   const draft = s.draft;
   if (input.rev !== draft.rev) return fail("AMIDA_DRAFT_CHANGED");
 

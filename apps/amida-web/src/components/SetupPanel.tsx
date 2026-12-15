@@ -141,6 +141,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
           )}
         </span>
         {shared.moved && <span>{DRAFT_MOVED_TEXT}</span>}
+        {shared.full && block !== 'too-many' && <span>{BLOCK_TEXT['too-many']}</span>}
       </>
     );
   const blocked = block !== null || shared.dirty || !canOperate;

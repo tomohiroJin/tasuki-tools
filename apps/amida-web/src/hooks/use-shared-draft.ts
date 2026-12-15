@@ -8,7 +8,7 @@
  * - **用意の書き換えは「送信中」にしない**（返事を待たない）。「始める」だけが返事を待つ（`use-amida-sync.ts`）
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { DraftRow, DraftView } from '@tasuki/amida-core';
+import { MAX_DRAFT_ROWS, type DraftRow, type DraftView } from '@tasuki/amida-core';
 import {
   finalize,
   modelOf,
@@ -46,6 +46,8 @@ export interface SharedDraft {
   readonly model: DraftModel;
   /** 送っていない書き換え・返事待ちの書き換えがある（「始める」を押させない） */
   readonly dirty: boolean;
+  /** 行が上限（`MAX_DRAFT_ROWS`）に達している（空の欄を出さず、上限の知らせを出す） */
+  readonly full: boolean;
   /** 打っていた行をほかの人が消し、字を下の空の欄へ移した */
   readonly moved: boolean;
   /** いま移った字の欄（フォーカスを移す先）。移したら `clearFocusRequest` */
@@ -79,7 +81,8 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   useLayoutEffect(() => {
     live.current = { base, typing, focusedId, emptyId, send };
   });
-  const pending = useRef(0);
+  /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
+  const inflight = useRef<DraftModel[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const backstop = useRef<ReturnType<typeof setTimeout> | null>(null);
   const knownIds = useRef<ReadonlySet<string>>(new Set(received.rows.map((row) => row.id)));
@@ -96,12 +99,14 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): void => {
     const next = finalize(model, keep);
     if (sameModel(next, finalize(live.current.base, keep))) return;
+    // 上限を超える用意は境界で拒まれ、打った字が黙って消える。送らず、画面に上限の知らせを出す
+    if (next.rows.length > MAX_DRAFT_ROWS) return;
     live.current.send(next);
-    pending.current += 1;
+    inflight.current.push(next);
     setSent(next);
     if (backstop.current !== null) clearTimeout(backstop.current);
     backstop.current = setTimeout(() => {
-      pending.current = 0;
+      inflight.current = [];
       setSent(null);
     }, SENT_BACKSTOP_MS);
   }, []);
@@ -119,10 +124,12 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     commit(withTyping(current, typed), keepOf());
   }, [commit, keepOf]);
 
-  // 新しいフレームが届いたとき: 返事待ちを 1 つ減らし、打っていた行が消えていたら字を下の空の欄へ移す
+  // 新しいフレームが届いたとき: 自分の書き換えの返事（送った用意と同じ中身）なら、その分までの返事待ちを下ろす。
+  // ほかの人の書き換え・名簿の変化のフレームでは下ろさない。打っていた行が消えていたら字を下の空の欄へ移して送る
   useEffect(() => {
-    if (pending.current > 0) pending.current -= 1;
-    if (pending.current === 0) setSent(null);
+    const replied = inflight.current.findIndex((model) => sameModel(model, receivedModel));
+    if (replied >= 0) inflight.current = inflight.current.slice(replied + 1);
+    if (inflight.current.length === 0) setSent(null);
     const { typing: typed, emptyId: empty } = live.current;
     const result = relocateRemoved(typed, knownIds.current, received.rows, empty);
     knownIds.current = new Set(received.rows.map((row) => row.id));
@@ -132,9 +139,12 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
         setMoved(true);
         setFocusRequest(empty);
         setEmptyId(makeRowId());
+        // 移した字も、手が止まったら送る（送らないと、字は空の欄に残るだけで用意に入らない）
+        if (timer.current !== null) clearTimeout(timer.current);
+        timer.current = setTimeout(flush, TYPING_SEND_MS);
       }
     }
-  }, [received]);
+  }, [received, receivedModel, flush]);
 
   /** 押してすぐ送る変更（回数・消す・札・伏せる・テンプレート）。打っている途中の字も一緒に送る */
   const change = useCallback(
@@ -183,12 +193,14 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
 
   const last = shown.rows[shown.rows.length - 1];
   const fields: DraftField[] = shown.rows.map((row, index) => ({ row, empty: index === shown.rows.length - 1 && isBlankRow(row) }));
-  if (last === undefined || !isBlankRow(last)) fields.push({ row: { id: emptyId, name: '', count: 1 }, empty: true });
+  const full = model.rows.length >= MAX_DRAFT_ROWS;
+  if (!full && (last === undefined || !isBlankRow(last))) fields.push({ row: { id: emptyId, name: '', count: 1 }, empty: true });
 
   return {
     fields,
     model,
     dirty,
+    full,
     moved,
     focusRequest,
     clearFocusRequest: () => setFocusRequest(null),
