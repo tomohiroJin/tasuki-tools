@@ -127,6 +127,44 @@ export function cutIn(page: Page, title: string): Locator {
   return page.locator('body > .ui-cutin').filter({ has: page.locator('.ui-cutin-title', { hasText: title }) });
 }
 
+/**
+ * カットインの層が出た瞬間の題と添え書きを、ページの中で記録しておく（**ダイスを開く前に掛けること**。`addInitScript`）。
+ * 層は 1.8 秒しか出ず、負荷でページの主スレッドが数秒止まると、試験の問い合わせは層が消えた後に届く。
+ * 「見えている間に読む」のでなく「出たときに書き留めた記録を読む」ことで、読む時刻に依らず確かめられる。
+ */
+export async function recordCutIns(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen: { title: string; sub: string }[] = [];
+    (window as unknown as { __cutIns: typeof seen }).__cutIns = seen;
+    const scan = (): void => {
+      for (const layer of Array.from(document.querySelectorAll('body > .ui-cutin'))) {
+        const title = layer.querySelector('.ui-cutin-title')?.textContent ?? '';
+        const sub = layer.querySelector('.ui-cutin-sub')?.textContent ?? '';
+        const last = seen[seen.length - 1];
+        // 同じ層の描き直しで同じ記録を重ねない（題と添え書きが変わったときだけ足す）
+        if (last === undefined || last.title !== title || last.sub !== sub) seen.push({ title, sub });
+      }
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+  });
+}
+
+/** 記録したカットインのうち、題と添え書きが**同じ層で**そろっているものが出たこと（`recordCutIns` が前提）。 */
+export async function expectCutInRecorded(page: Page, title: string, sub: string): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ([t, s]) => ((window as unknown as { __cutIns?: { title: string; sub: string }[] }).__cutIns ?? []).some((r) => r.title.includes(t ?? '') && r.sub === s),
+          [title, sub],
+        ),
+      { message: `カットイン「${title}」（${sub}）が出た記録`, timeout: SETTLE_TIMEOUT_MS },
+    )
+    .toBe(true);
+}
+
 /** どのカットインの層でも */
 export function anyCutIn(page: Page): Locator {
   return page.locator('body > .ui-cutin');

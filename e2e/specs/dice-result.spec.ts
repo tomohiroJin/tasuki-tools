@@ -19,8 +19,9 @@ import {
   anyCutIn,
   copyButton,
   csvButton,
-  cutIn,
   entryTop,
+  expectCutInRecorded,
+  recordCutIns,
   firstVisibleEntry,
   logScroller,
   relayDice,
@@ -143,21 +144,22 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
   }) => {
     // Given: 2 人とも、伏せていない 2D6 の出目を 6・6 にして受ける
     await relayDice(page, { maxDoubles: true });
+    await recordCutIns(page);
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-cutin');
     const b = peer.page;
     await relayDice(b, { maxDoubles: true });
+    await recordCutIns(b);
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
 
     // When
     await roll(page, '2D6');
 
     // Then: 止まると、両方の画面に層が出て、ログの行に印と 6・6 が出る。
-    // 層は一定時間で消えるので、2 つの画面の確かめは並べる（片方を見ている間にもう片方の層が消えない）
+    // 層は 1.8 秒で消え、負荷では確かめの問い合わせが数秒遅れる。見えている間に読むのでなく、出た瞬間に書き留めた記録（題と添え書きが同じ層）を読む
     await Promise.all(
       [page, b].map(async (p) => {
-        await expect(cutIn(p, '全部最大')).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-        await expect(cutIn(p, '全部最大').locator('.ui-cutin-sub')).toHaveText(NAME_A);
+        await expectCutInRecorded(p, '全部最大', NAME_A);
         await openLog(p);
         await expect(logEntries(p).first()).toContainText('全部最大');
         expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
@@ -267,9 +269,15 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect(logEntries(b)).toHaveCount(50, { timeout: SETTLE_TIMEOUT_MS });
 
     // 領域を下の方へ（いちばん下だと、頭打ちで落ちる行が目印になりうる）。見えている先頭の行を目印にする
-    await logScroller(b).evaluate((el) => {
-      el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.6;
-    });
+    // `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
+    // 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む
+    await logScroller(b).evaluate(
+      (el) =>
+        new Promise<void>((resolve) => {
+          el.addEventListener('scroll', () => resolve(), { once: true });
+          el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.6;
+        }),
+    );
     await expect.poll(() => logScroller(b).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     const anchor = await firstVisibleEntry(b);
     expect(anchor.id, '目印は作り物の行').toMatch(/^ghost-\d+$/);
