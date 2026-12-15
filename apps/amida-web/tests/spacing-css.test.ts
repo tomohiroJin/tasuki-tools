@@ -31,6 +31,17 @@ describe('幅の段とトークンの約束', () => {
     expect(queries.length).toBeGreaterThan(3);
   });
 
+  it('Given 広い幅（64rem 以上）の規則 / When 舞台の高さの予算を読む / Then サイトのフッターを予算に入れ、舞台の最小は 20rem（文書を縦に送らせない・#784）', () => {
+    const wide = /@media \(width >= 64rem\) \{\s*\.amida-frame \{([^}]*)\}/.exec(code)?.[1] ?? '';
+    expect(wide).toMatch(/--amida-chrome:\s*calc\(16rem \+ var\(--site-footer-block-size\)\);/);
+    expect(wide).toMatch(/--amida-stage-min:\s*calc\(20rem \+ 9 \* \(1rem - 16px\)\);/);
+  });
+
+  it('Given 広い幅（64rem 以上）の規則 / When 帯を読む / Then 知らせと操作を左右 2 列に並べ、持ち帰りの帯は全幅の 1 行（#784）', () => {
+    expect(code).toMatch(/\.amida-frame:not\(\[data-step='setup'\]\) \.amida-strip \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;/);
+    expect(code).toMatch(/\.amida-strip-extra \{[^}]*grid-column:\s*1 \/ -1;/);
+  });
+
   it('Given あみだの CSS / When 色と字の大きさを探す / Then 生の色と px・rem の字の大きさを書かない', () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
     const fontSizes = [...code.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1]);

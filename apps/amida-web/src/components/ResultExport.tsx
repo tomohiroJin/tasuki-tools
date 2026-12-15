@@ -125,8 +125,10 @@ export interface ResultTakeawayProps {
 }
 
 /**
- * 持ち帰りの帯（#766）。枠（`AmidaFrame`）の下に置く。帯は添え書きつきで 1 行を丸ごと取り（約 190px）、枠の帯の中に入れると、
+ * 持ち帰りの帯（#766）。狭い幅（64rem 未満）では枠（`AmidaFrame`）の下に置く。帯は添え書きつきで 1 行を丸ごと取り（約 190px）、枠の帯の中に入れると、
  * 枠が画面を超えて盤が試作より低くなり、縦の盤になる幅も狭くなった（#766 の 11 回目）。枠の外なので、枠の高さ（盤・段の間の高さ）は動かない。
+ * **広い幅（64rem 以上）では、枠の下の帯の中（`stripExtra`）に戻す**（#784）。帯の横幅が広く、添え書きが 2 行に収まって帯が 80px で済み、
+ * サイトのフッターと合わせて文書が縦に送れなくなる（枠の外・下に置くと、フッターと合わせて 147px 送れていた）。
  * 中身は「Markdown でコピー」と同じ文字列（`toMarkdown`）。
  */
 export function ResultTakeaway({ rows, seq, ready, takeaway }: ResultTakeawayProps) {
@@ -134,6 +136,21 @@ export function ResultTakeaway({ rows, seq, ready, takeaway }: ResultTakeawayPro
   return (
     <div className="amida-takeaway">
       <TakeawayPutButton port={takeaway} slot={TAKEAWAY_SLOT} markdown={toMarkdown(rows, seq)} disabled={!ready || rows.length === 0} />
+    </div>
+  );
+}
+
+/** 見えない写しの口（何も送らない）。持ち帰りの帯の写しが、本物と同じ部品で同じ大きさになるためだけに使う */
+const GHOST_PORT: TakeawayPort = { put: () => undefined, statusOf: () => 'idle' };
+
+/**
+ * 持ち帰りの帯の見えない写し（広い幅の選ぶ段・#784）。結果の段は持ち帰りの帯が枠の下の帯の中にあるので、選ぶ段にも同じ大きさの場所を取り、
+ * 段の間で帯の高さ・盤の高さが動かないようにする。`AmidaFrame` の `stripExtra` に渡す。写しは `aria-hidden`・`visibility: hidden`（`.amida-ghost`）で、読み上げにも操作にも出ない。
+ */
+export function ResultTakeawayGhost() {
+  return (
+    <div className="amida-takeaway amida-ghost" aria-hidden="true">
+      <TakeawayPutButton port={GHOST_PORT} slot={TAKEAWAY_SLOT} markdown="" disabled />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import {
   traceReadoutText,
 } from '../copy';
 import type { RevealClock } from '../hooks/use-reveal-clock';
+import { useWideLayout } from '../hooks/use-wide-layout';
 import { defaultFocusLine } from '../ladder/focus';
 import { AmidaFrame } from './AmidaFrame';
 import { Board } from './Board';
@@ -60,6 +61,7 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
   const rows = resultRows(round);
   const done = clock.done;
 
+  const wide = useWideLayout();
   const [view, setView] = useState<View>('ladder');
   // 追う 1 本・最初に選んでおく列: 自分で押した列（最後に押したもの）・無ければ自分の最初の列
   const [selected, setSelected] = useState<number | null>(() => defaultFocusLine(round.lines, selfId, pressedLines));
@@ -128,6 +130,9 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
   // 説明の文（一覧の使い方・道を選ぶ促し）は本文の太さ・大きさ。結果の宣言（誰がどれか）だけが太く大きい
   const hint = done && (view === 'list' || (message === '' && selected === null));
 
+  // 持ち帰りの帯: 広い幅は枠の下の帯の中、狭い幅は枠の下（設計 §9.2）
+  const takeawayBand = <ResultTakeaway rows={rows} seq={round.seq} ready={done} takeaway={takeaway} />;
+
   return (
     <div className="amida-revealed">
       <AmidaFrame
@@ -142,6 +147,7 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
         readoutTone={hint ? 'hint' : undefined}
         actions={<ResultExport rows={rows} seq={round.seq} ready={done} onStatus={announce} />}
         actionsGhost={<ResultActionsGhost />}
+        stripExtra={wide ? takeawayBand : undefined}
       >
         {done && view === 'list' ? (
           <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />
@@ -163,7 +169,7 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
           />
         )}
       </AmidaFrame>
-      <ResultTakeaway rows={rows} seq={round.seq} ready={done} takeaway={takeaway} />
+      {!wide && takeawayBand}
     </div>
   );
 }

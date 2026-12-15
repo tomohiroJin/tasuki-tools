@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/components/PickingPanel.tsx
++++ b/apps/amida-web/src/components/PickingPanel.tsx
+@@ -110,7 +110,7 @@
+         </button>
+       }
+       actionsGhost={<ResultActionsGhost />}
+-      stripExtra={wide ? <ResultTakeawayGhost /> : undefined}
++      stripExtra={undefined}
+     >
+       <Board
+         round={round}

@@ -335,6 +335,31 @@
     font-size: var(--font-size-xs);
   }
 }
+/* 広い幅（64rem 以上）: 文書を縦に送らせない（#784・設計 §9.2）。
+   (1) 舞台の高さの予算にサイトのフッター（`--site-footer-block-size`・#738）を入れる。用意・選ぶ・たどる・結果のどの段にも同じに掛け、段の間で枠の高さを動かさない。
+   (2) 結果の段の持ち帰りの帯は、枠の下でなく帯の中（`.amida-strip-extra`）に置く。帯は「知らせ | 操作」の 1 行と、その下の全幅の持ち帰りの帯。
+   選ぶ段には見えない写し（`ResultTakeawayGhost`）を同じ場所に置き、段の間で帯の高さを同じにする。
+   狭い幅（64rem 未満）は今のまま、持ち帰りの帯は枠の下に置く（ここでは文書が送れてよい。送った先に帯とフッターがある） */
+@media (width >= 64rem) {
+  .amida-frame {
+    --amida-chrome: calc(16rem + var(--site-footer-block-size));
+    /* 舞台の最小の高さを下げる（26rem → 20rem）。短い画面（1024×640）でも、フッターまで含めて文書が送れない高さに収める */
+    --amida-stage-min: calc(20rem + 9 * (1rem - 16px));
+  }
+  .amida-frame:not([data-step='setup']) .amida-stage {
+    row-gap: var(--space-2);
+  }
+  .amida-frame:not([data-step='setup']) .amida-strip {
+    gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-4);
+  }
+  .amida-strip-extra {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+  }
+}
 /* 無効のボタン（たどる間の持ち帰り・やり直すなど）: 部品の既定は `filter` で字ごと暗くして 4.5:1 を割るので、字の明るさは保ち（象牙の控えめ）、
    塗り（沈めた地）と枠（細い罫）で無効を示す。押せないことは `disabled` と見た目の差（金から象牙へ）の両方で伝わる */
 .amida-frame .ui-button:disabled {

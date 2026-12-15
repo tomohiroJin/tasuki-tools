@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149, RESERVED_5500_5559 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149, RESERVED_5500_5559, RESERVED_5590_5619 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -686,5 +686,53 @@ export const PKG_MUTATIONS = [
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5500_5559 + " " + "#784 同期フックの層で版が落ちる。",
+  },
+  {
+    id: 5590,
+    label: "広い幅（64rem 以上）かの判定が、いつも「狭い」を返す",
+    patch: "m5590-amida-web-wide-layout-never-wide.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/use-wide-layout.test.tsx", "tests/wide-takeaway.test.tsx"],
+    note: RESERVED_5590_5619 + " " + "#784 持ち帰りの帯が広い幅でも枠の外に出て、文書が縦に送れてしまう。",
+  },
+  {
+    id: 5591,
+    label: "広い幅の舞台の高さの予算から、サイトのフッターを外す",
+    patch: "m5591-amida-web-chrome-without-footer.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_5590_5619 + " " + "#784 フッターの高さを予算に入れず、どの段でも文書が縦に送れる。",
+  },
+  {
+    id: 5592,
+    label: "広い幅の舞台の最小の高さを 20rem から 26rem へ戻す",
+    patch: "m5592-amida-web-stage-min-back-to-26rem.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_5590_5619 + " " + "#784 低い画面（1024×640）で、フッターまで含めると文書が縦に送れる。",
+  },
+  {
+    id: 5593,
+    label: "広い幅の帯を、知らせと操作の左右 2 列から 1 列（縦積み）に戻す",
+    patch: "m5593-amida-web-strip-single-column.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/spacing-css.test.ts"],
+    note: RESERVED_5590_5619 + " " + "#784 帯が縦に伸びて盤が縮み、文書が縦に送れる。",
+  },
+  {
+    id: 5594,
+    label: "選ぶ段に、持ち帰りの帯の見えない写しを置かない（広い幅）",
+    patch: "m5594-amida-web-picking-no-takeaway-ghost.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/wide-takeaway.test.tsx"],
+    note: RESERVED_5590_5619 + " " + "#784 選ぶ段と結果の段で、帯の高さ・盤の高さが動く。",
+  },
+  {
+    id: 5595,
+    label: "結果の段の持ち帰りの帯を、広い幅でも枠の下の帯の中へ置かない",
+    patch: "m5595-amida-web-wide-takeaway-not-in-strip.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/wide-takeaway.test.tsx"],
+    note: RESERVED_5590_5619 + " " + "#784 広い幅の結果の段で、持ち帰りの帯が消える。",
   },
 ];

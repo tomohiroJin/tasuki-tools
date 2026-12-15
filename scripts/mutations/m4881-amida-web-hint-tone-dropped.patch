@@ -1,6 +1,6 @@
 --- a/apps/amida-web/src/components/RevealedPanel.tsx
 +++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -138,7 +138,7 @@
+@@ -144,7 +144,7 @@
          stageRole={done ? 'tabpanel' : undefined}
          stageLabelledBy={tabId(view)}
          readout={done && message !== '' ? message : defaultReadout}
@@ -8,4 +8,4 @@
 +        readoutTone={undefined}
          actions={<ResultExport rows={rows} seq={round.seq} ready={done} onStatus={announce} />}
          actionsGhost={<ResultActionsGhost />}
-       >
+         stripExtra={wide ? takeawayBand : undefined}

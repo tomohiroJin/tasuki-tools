@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/components/RevealedPanel.tsx
++++ b/apps/amida-web/src/components/RevealedPanel.tsx
+@@ -147,7 +147,7 @@
+         readoutTone={hint ? 'hint' : undefined}
+         actions={<ResultExport rows={rows} seq={round.seq} ready={done} onStatus={announce} />}
+         actionsGhost={<ResultActionsGhost />}
+-        stripExtra={wide ? takeawayBand : undefined}
++        stripExtra={undefined}
+       >
+         {done && view === 'list' ? (
+           <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />

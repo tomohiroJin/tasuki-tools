@@ -139,6 +139,35 @@ export async function showList(page: Page, timeout?: number): Promise<void> {
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
 }
 
+/**
+ * 画面の大きさを替えた後、**画面と盤が新しい大きさに追いついた**か。落ち着いた（同じ測りが続く）だけでは、追いつく前の古い配置も「落ち着いて」見える。
+ *
+ * 追いつくのは次の 2 つ（どちらも `setViewportSize` の後に遅れる。#784 の直し 1 の調査・負荷の中で 100 回に 2〜3 回、300ms 以上遅れた）。
+ * - 画面の高さの単位 `100dvh` が `innerHeight` に追いつく（`innerHeight` は先に変わるが、`dvh` で組む舞台の高さは遅れて変わる）
+ * - 盤（`.bd`）の大きさが、置き場（`.amida-board-host`）の測り直し（ResizeObserver → React の描き直し）に追いつく。盤の幅は置き場の幅と同じ（縦の盤は高さも同じ）
+ * 盤が無い画面（用意の段・一覧）は、前者だけを見る。
+ */
+export async function boardCaughtUp(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;inline-size:1px;block-size:100dvh;inset-block-start:0';
+    document.body.appendChild(probe);
+    const dvh = probe.clientHeight;
+    probe.remove();
+    if (dvh !== window.innerHeight) return false;
+    const host = document.querySelector<HTMLElement>('.amida-board-host');
+    const board = host?.querySelector<HTMLElement>('.bd');
+    if (host === null || host === undefined || board === null || board === undefined) return true;
+    if (board.clientWidth !== host.clientWidth) return false;
+    return board.classList.contains('bd--v') ? board.clientHeight === host.clientHeight : board.clientHeight >= host.clientHeight;
+  });
+}
+
+/** 画面と盤が追いつくまで待つ（`boardCaughtUp`）。落ちるのは 8 秒たっても追いつかないときだけ。 */
+export async function waitForBoardCaughtUp(page: Page): Promise<void> {
+  await expect.poll(() => boardCaughtUp(page), { message: '画面と盤が新しい大きさに追いつかない', timeout: 8000, intervals: [50] }).toBe(true);
+}
+
 /** 結果の表の本体の行を、上から読む（「誰がどれか」へ切り替えてから）。 */
 export async function readResult(page: Page): Promise<ResultRowText[]> {
   await showList(page);

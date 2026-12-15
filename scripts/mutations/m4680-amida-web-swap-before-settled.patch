@@ -1,7 +1,7 @@
 --- a/apps/amida-web/src/components/RevealedPanel.tsx
 +++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -143,7 +143,7 @@
-         actionsGhost={<ResultActionsGhost />}
+@@ -150,7 +150,7 @@
+         stripExtra={wide ? takeawayBand : undefined}
        >
          {done && view === 'list' ? (
 -          <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />

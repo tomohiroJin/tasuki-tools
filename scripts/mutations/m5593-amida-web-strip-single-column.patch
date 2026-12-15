@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -351,7 +351,7 @@
+   }
+   .amida-frame:not([data-step='setup']) .amida-strip {
+     gap: var(--space-1);
+-    grid-template-columns: minmax(0, 1fr) auto;
++    grid-template-columns: minmax(0, 1fr);
+     align-items: center;
+     column-gap: var(--space-4);
+   }
