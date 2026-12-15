@@ -403,9 +403,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "grep -rn kill docs", "git commit -m \"$(cat <<'EOF'\nfix: push handling\nEOF\n)\"", "git log --grep=reset", "gh pr create --body 'close the loop, merge it'",
       "git reset HEAD~1", "git reset --soft HEAD~1", "git worktree add ../x -b fix/reset", "git worktree list", "git status && git diff | head", "git stash list",
       "sed -n '1,5p' push.md", "find . -name '*kill*'", "git branch -a",
-      // 2026-12-16 の追記（前は #612 の決めで聞いていた）: 先頭の `git -C <dir>` を 1 つ読む。取り出し・soft/mixed の reset・worktree の追加と一覧は、
-      // 場所に依らず枝も履歴も動かさない（未コミットの変更を消すかは決定 3 の判定が -C の先で別に見る）
-      "git -C ../wt checkout -- a.ts", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree list", "git -C ../wt reset -q HEAD a.ts",
+      // 2026-12-16 の追記（前は #612 の決めで聞いていた）: 先頭の `git -C <dir>` を 1 つ読む。取り出し・rev の無い reset・枝を作らない worktree の追加と一覧は、
+      // 他の作業ツリーの枝の先を動かさない（未コミットの変更を消すかは決定 3 の判定が -C の先で別に見る）
+      "git -C ../wt checkout -- a.ts", "git -C ../wt reset -q -- a.ts", "git -C ../wt reset", "git -C ../wt worktree list", "git -C ../wt worktree add ../x origin/main",
       // 引数の無い checkout は今の状態を出すだけ
       "git checkout",
       // 読むだけ・記録するだけの語だけの連鎖は、今までどおり通す（-C を 1 つ読む）
@@ -441,7 +441,32 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "git push", "git -C ../wt push origin x", "cd ../wt && git push -u origin x", "gh pr merge 3 --squash", "gh pr close 3", "git switch main",
       "git checkout main", "git -C ../wt checkout -b y", "git reset --hard HEAD~1", "cd ../wt && git reset --hard", "git worktree remove ../wt",
       "git branch -D x", "gh api -X PUT repos/o/r/pulls/3/merge",
+      // 敵対的レビュー: -C つきで、他の作業ツリーの枝の先を動かす形（rev のある reset〈soft・mixed も〉・枝を作る worktree add）
+      "git -C ../wt reset --soft HEAD~1", "git -C ../wt reset HEAD~1", "git -C ../wt reset --mixed origin/main", "git -C ../wt reset -q HEAD a.ts",
+      "git -C ../wt worktree add -b fix/x ../x origin/main", "git -C ../wt worktree add ../x -B fix/x",
+      "git -C ../wt status && git -C ../wt worktree add -q -b y ../y", "git -C ../wt log -1 | cat; git -C ../wt reset --soft HEAD~1",
     ]) assert.equal(askSub(c), "ask", c);
+    // まとめ役の -C つきの枝の作成は聞かない（サブエージェントだけの宣言）
+    const askLead = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    for (const c of ["git -C ../main worktree add -b fix/x ../x origin/main", "git -C ../wt reset --soft HEAD~1"]) assert.equal(askLead(c), null, c);
+    // -C の無い形は main のまま（本体の作業ツリーで、まとめ役の指示どおりに動く形）
+    for (const c of ["git reset --soft HEAD~1", "git reset HEAD~1", "git worktree add ../x -b fix/reset"]) assert.equal(askSub(c), null, c);
+  });
+
+  test("敵対的レビュー: OS を落としうる操作は、まとめ役でもサブエージェントでも聞く", () => {
+    const out = (c, sub) =>
+      decideHookOutput(JSON.stringify({ tool_name: "Bash", ...(sub ? { agent_id: "a1" } : {}), tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    for (const c of [
+      "reboot", "sudo reboot", "shutdown -h now", "sudo shutdown -r +1", "poweroff", "halt", "/sbin/reboot", "init 0", "sudo init 6", "telinit 0",
+      "kill 1", "kill -9 -1", "kill -KILL -1", "sudo kill -9 1", "kill -s KILL -- -1", "echo done; kill -1", "x=$(kill 1)", "bash -c 'sudo reboot'",
+    ]) {
+      assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
+      assert.equal(out(c, true), "ask", `サブ: ${c}`);
+    }
+    // まとめ役のほかの kill・pkill は聞かない（利用者の決め: まとめ役が判断する）。名前を口にするだけの形も
+    for (const c of ["kill 12345", "kill -TERM 3251768", "kill -9 12345", "pkill node", "killall node", "init", "grep -rn reboot docs", "echo 'shutdown'", "kill 11"]) {
+      assert.equal(out(c, false), null, c);
+    }
   });
 
   test("tame の穴（4 回目のレビュー）: ヒアドキュメントの終端の後ろのコマンド・gh api の書き込み・git の全体の選択肢と書き込み・sed の e/w/-f は「読むだけ」に数えない", () => {

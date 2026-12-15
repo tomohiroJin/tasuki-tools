@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index ffcf81d83..372377798 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -152,7 +152,7 @@ export const SUBAGENT_GUARDED_COMMANDS = [
+   },
+   {
+     id: "git-worktree-add-branch-other", program: "git", args: ["worktree", "add"], argOpts: GIT_ARG_OPTS,
+-    when: (words, start) => words.slice(0, start).includes("-C") && words.slice(start + 2).some((w) => w === "-b" || w === "-B"),
++    when: (words, start) => words.slice(0, start).includes("-C") && words.slice(start + 2).some((w) => w === "-b"),
+     why: "-C つきの worktree add -b|-B は、まとめ役の知らない枝を作る・付け替える",
+   },
+   {

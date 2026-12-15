@@ -48,6 +48,28 @@ export const GUARDED_COMMANDS = [
 ];
 
 /**
+ * OS を落としうるコマンド（2026-12-16 の追記・docs/adr/0037。利用者の言葉「尋ねるのは OS が落ちる危険を伴うもの」）。
+ * 本番デプロイ（{@link GUARDED_COMMANDS}）と同じ読み方で文字列全体を見て、まとめ役でもサブエージェントでも聞く。
+ * `kill` は対象に `1`（init）か `-1`（すべてのプロセス）があるときだけ。ほかの `kill`・`pkill` はまとめ役なら聞かない（まとめ役が判断する）。
+ * シグナルの指定（`kill -1 <PID>`・`kill -s 1 <PID>`）も語の `1`・`-1` に当たるが、迷う形は聞く側に倒す（決定 7）。
+ */
+export const OS_DOWN_COMMANDS = [
+  { id: "reboot", program: "reboot", why: "OS を再起動する" },
+  { id: "shutdown", program: "shutdown", why: "OS を止める・再起動する" },
+  { id: "poweroff", program: "poweroff", why: "OS の電源を切る" },
+  { id: "halt", program: "halt", why: "OS を止める" },
+  { id: "init-runlevel", program: "init", args: [], when: (words, start) => ["0", "6"].includes(words[start]), why: "init 0|6 は OS を止める・再起動する" },
+  { id: "telinit-runlevel", program: "telinit", args: [], when: (words, start) => ["0", "6"].includes(words[start]), why: "telinit 0|6 は OS を止める・再起動する" },
+  {
+    id: "kill-init-or-all",
+    program: "kill",
+    args: [],
+    when: (words) => words.some((w) => w === "1" || w === "-1"),
+    why: "PID 1（init）か -1（すべてのプロセス）へのシグナルは、OS やセッションを落としうる",
+  },
+];
+
+/**
  * `git` の、値を次の語に取る全体の選択肢（`git -C dir push`）。`git --help` の一覧と `man git` で洗った
  * （`--exec-path`・`--list-cmds` は `=` でしか値を取らない。全体の選択肢は省略形を受け付けない。2.43 で確認）。
  */
@@ -122,6 +144,17 @@ export const SUBAGENT_GUARDED_COMMANDS = [
     when: (words, start) => beforeDashDash(words.slice(start + 1)).some((w) => isLongOption(w, "--hard")), why: "reset --hard は、未コミットの変更と履歴を消す",
   },
   { id: "git-worktree-remove", program: "git", args: ["worktree", "remove"], argOpts: GIT_ARG_OPTS, why: "作業ツリーの削除は、まとめ役が棚卸しの後に行う" },
+  // 2026-12-16 の追記（敵対的レビュー）: `-C` つきで、他の作業ツリーの枝の先を動かす形。`-C` の無い形は main のまま（本体の作業ツリーでの日常の形として通す）
+  {
+    id: "git-reset-other-worktree", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS,
+    when: (words, start) => words.slice(0, start).includes("-C") && beforeDashDash(words.slice(start + 1)).some((w) => !w.startsWith("-")),
+    why: "-C の先の作業ツリーで rev を指す reset は、その作業ツリーの枝の先を動かす",
+  },
+  {
+    id: "git-worktree-add-branch-other", program: "git", args: ["worktree", "add"], argOpts: GIT_ARG_OPTS,
+    when: (words, start) => words.slice(0, start).includes("-C") && words.slice(start + 2).some((w) => w === "-b" || w === "-B"),
+    why: "-C つきの worktree add -b|-B は、まとめ役の知らない枝を作る・付け替える",
+  },
   {
     id: "git-branch-modify", program: "git", args: ["branch"], argOpts: GIT_ARG_OPTS,
     // -d/-D/-m/-M/-f/-c/-C（束ねた短い選択肢・長い選択肢の省略形も）。一覧・作成は読む形・日常の形として通す
@@ -856,9 +889,9 @@ export function hasShellExpansion(word) {
  * コマンドの文字列が、先頭が `git`（前に環境変数・`cd`・`sudo` ほかが無い）の**単一の単純なコマンド**で、
  * 全体の選択肢（`-C`・`-c` ほか）が無いなら、`{ sub, rest }`。それ以外は null（確かめてよい単純な形ではない）。
  *
- * `allowDir` のときだけ、先頭の `-C <パス>` を 1 つに限って読み、`{ sub, rest, dir }` を返す（#612。未コミットの変更の判定が、
- * そのパスを作業ツリーとして確かめるため）。パスが空・先頭の `~`・波括弧の展開を含む形と、`-C` が 2 つ以上・ほかの全体の選択肢が続く形は null。
- * サブエージェントの判定（`isSafeSimpleGit`）は `allowDir` を渡さない（`-C` の形は今までどおり聞く）。
+ * `allowDir` のときだけ、先頭の `-C <パス>` を 1 つに限って読み、`{ sub, rest, dir }` を返す。パスが空・先頭の `~`・波括弧の展開を含む形と、
+ * `-C` が 2 つ以上・ほかの全体の選択肢が続く形は null。渡すのは、未コミットの変更の判定（#612。そのパスを作業ツリーとして確かめる）と、
+ * サブエージェントの判定 `isSafeSimpleGit`（2026-12-16 の追記。他の作業ツリーの枝の先を動かす形は、その前に宣言が聞く）。
  * @param {string} command
  * @param {{ allowDir?: boolean }} [options]
  */
@@ -1069,10 +1102,13 @@ function residualForSubagent(command) {
   return keep.map((words) => words.map(quote).join(" ")).join("\n");
 }
 
-/** サブエージェントでも通してよい単純な git の形（ファイルの取り出し・安全な reset・worktree の追加と一覧）。 */
+/**
+ * サブエージェントでも通してよい単純な git の形（ファイルの取り出し・安全な reset・worktree の追加と一覧）。
+ * 先頭の `git -C <dir>` は 1 つだけ読む（2026-12-16 の追記）。`-C` つきで他の作業ツリーの枝の先を動かす形（rev のある `reset`〈`--soft`・`--mixed` も〉・
+ * 枝を作る `worktree add -b|-B`）は、ここへ来る前に宣言（`git-reset-other-worktree`・`git-worktree-add-branch-other`）が聞く（敵対的レビュー）。
+ * 取り出しが未コミットの変更を消すかは、決定 3 が `-C` の先で別に見る。
+ */
 function isSafeSimpleGit(command) {
-  // 先頭の `git -C <dir>` は 1 つだけ読む（2026-12-16 の追記。取り出し・soft/mixed の reset・worktree の追加と一覧は、場所に依らず枝も履歴も動かさない。
-  // 未コミットの変更を消すかは決定 3 が -C の先で別に見る）
   const g = simpleGitCommand(command, { allowDir: true });
   if (g === null) return false;
   const opts = beforeDashDash(g.rest);
@@ -1164,9 +1200,17 @@ export function decideProductionOutput(raw) {
   if (r.ask) return r.ask;
   if (r.skip) return null;
   const hits = findGuardedCommands(r.command);
-  if (hits.length === 0) return null;
-  const list = hits.map((h) => `${h.id}（${h.why}）`).join("・");
-  return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
+  if (hits.length > 0) {
+    const list = hits.map((h) => `${h.id}（${h.why}）`).join("・");
+    return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
+  }
+  // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
+  const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
+  if (down.length > 0) {
+    const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
+    return ask(`OS を落としうるコマンドです: ${list}。人の明示の指示があるときだけ承認してください（docs/adr/0037）。`);
+  }
+  return null;
 }
 
 /**

@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index ffcf81d83..0dfe6880c 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -64,7 +64,7 @@ export const OS_DOWN_COMMANDS = [
+     id: "kill-init-or-all",
+     program: "kill",
+     args: [],
+-    when: (words) => words.some((w) => w === "1" || w === "-1"),
++    when: (words) => words.some((w) => w === "1"),
+     why: "PID 1（init）か -1（すべてのプロセス）へのシグナルは、OS やセッションを落としうる",
+   },
+ ];

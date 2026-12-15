@@ -1,8 +1,8 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index d4c311701..090f32f90 100644
+index ffcf81d83..7726dc09f 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -718,7 +718,7 @@ export function isTameWords(words) {
+@@ -728,7 +728,7 @@ function isTameWords(words) {
    if (TAME_HEADS.has(name)) return true;
    if (name === "git") {
      // 先頭の `-C <dir>` は 1 つだけ読む（作業ツリーの指定。読むだけ・記録するだけかは場所に依らない。2026-12-16 の追記）
