@@ -5,6 +5,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
 import {
   ADD_ROW_LABEL,
+  CLEAR_ALL,
   DRAFT_EMPTY_TEXT,
   DRAFT_MOVED_TEXT,
   DRAFT_SYNCING_TEXT,
@@ -15,6 +16,7 @@ import {
   countMoreLabel,
   destinationNameLabel,
   draftEditedByText,
+  removeNamedLabel,
 } from '../src/copy';
 import { TYPING_SEND_MS } from '../src/hooks/use-shared-draft';
 import { AYA, JOINED, KEN, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, draftView, latestSocket } from './support/amida-states';
@@ -290,6 +292,110 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeDisabled();
     draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 5, editedBy: AYA });
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+  });
+});
+
+/**
+ * 上限（30 行）で行にできない字は「打ちかけ」として、空の欄だけが持つ。打ちかけは行ではない
+ * （3 回続けて穴が出て作り替えた。#784 敵対的レビュー 3 回目）。
+ */
+describe('共有の用意: 上限で行にできない字は空の欄の打ちかけ', () => {
+  const full29 = Array.from({ length: 29 }, (_, i) => row(`r${i}`, `n${i}`));
+  /** 空の欄に打つ間に、ほかの人が 30 行目を足した（打ちかけ '31本目' が残る）。ほかの人が足した行を含む 30 行を返す */
+  function overflowSetup(): ReturnType<typeof row>[] {
+    renderSetup({ rows: full29, rev: 3, editedBy: AYA });
+    const empty = screen.getByLabelText(ADD_ROW_LABEL);
+    empty.focus();
+    fireEvent.change(empty, { target: { value: '31本目' } });
+    const full = [...full29, row('x', 'ほかの人の行')];
+    draftFrame({ rows: full, rev: 4, editedBy: YUU });
+    fireEvent.blur(screen.getByDisplayValue('31本目'));
+    wait(TYPING_SEND_MS + 10);
+    expect(screen.getByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeInTheDocument();
+    return full;
+  }
+  const sentNames = (): string[] => draftsSent().flatMap((d) => d.rows.map((r) => r.name));
+
+  it('Given 打ちかけが残っている / When 見る / Then 欄は空の欄（＋）で、回数・消すの操作は出ない（行ではない）', () => {
+    overflowSetup();
+    const field = screen.getByDisplayValue('31本目');
+    expect(field).toHaveAccessibleName(ADD_ROW_LABEL);
+    expect(screen.queryByRole('button', { name: removeNamedLabel('31本目') })).toBeNull();
+    expect(screen.queryByRole('button', { name: countMoreLabel('31本目') })).toBeNull();
+    expect(screen.queryByRole('button', { name: countMoreLabel('') })).toBeNull();
+  });
+
+  it('Given 打ちかけが残っている / When 欄を離れても・時間が経っても / Then 字は消えず、送られない。行の回数を押しても巻き込まない', () => {
+    overflowSetup();
+    wait(60_000);
+    expect(screen.getByDisplayValue('31本目')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('n0') }));
+    expect(sentNames()).not.toContain('31本目');
+    expect(screen.getByDisplayValue('31本目')).toBeInTheDocument();
+  });
+
+  it('Given 打ちかけが残っている / When 欄を空にして、ほかの人が 1 行消した / Then 空にした字は送られない', () => {
+    const full = overflowSetup();
+    fireEvent.change(screen.getByDisplayValue('31本目'), { target: { value: '' } });
+    expect(screen.queryByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeNull();
+    draftFrame({ rows: full.slice(1), rev: 5, editedBy: YUU });
+    wait(TYPING_SEND_MS + 10);
+    expect(sentNames()).not.toContain('31本目');
+    expect(draftsSent()).toHaveLength(0);
+  });
+
+  it('Given 打ちかけが残っている / When 全部消す / Then 行も打ちかけも空になり、後から空きができても字は送られない', () => {
+    overflowSetup();
+    fireEvent.click(screen.getByRole('button', { name: CLEAR_ALL }));
+    expect(screen.queryByDisplayValue('31本目')).toBeNull();
+    expect(screen.queryByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeNull();
+    draftFrame({ rows: [], rev: 5, editedBy: AYA });
+    wait(60_000);
+    expect(sentNames()).not.toContain('31本目');
+    expect(draftsSent().at(-1)!.rows).toEqual([]);
+    expect(draftsSent()).toHaveLength(1);
+  });
+
+  it('Given 打ちかけが残っている / When ほかの人が行を消して空きができた / Then 打ちかけは行になって送られ、知らせが消える', () => {
+    const full = overflowSetup();
+    draftFrame({ rows: full.slice(1), rev: 5, editedBy: YUU });
+    wait(TYPING_SEND_MS + 10);
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.at(-1)!.name).toBe('31本目');
+    expect(draftsSent()[0]!.rows).toHaveLength(30);
+    expect(screen.queryByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeNull();
+  });
+
+  it('Given 上限の用意で打っていた行 / When ほかの人がその行を消して上限のまま / Then 字は捨てず空の欄（打ちかけ）へ移り、移した知らせが出て、送られない', () => {
+    const rows = Array.from({ length: 30 }, (_, i) => row(`r${i}`, `n${i}`));
+    renderSetup({ rows, rev: 3, editedBy: AYA });
+    const field = screen.getByLabelText(destinationNameLabel(2));
+    field.focus();
+    fireEvent.change(field, { target: { value: 'n1の続き' } });
+    draftFrame({ rows: [rows[0]!, ...rows.slice(2), row('x', 'ほかの人の行')], rev: 4, editedBy: YUU });
+    wait(60_000);
+    expect(screen.getByDisplayValue('n1の続き')).toHaveAccessibleName(ADD_ROW_LABEL);
+    expect(screen.getByText(DRAFT_MOVED_TEXT)).toBeInTheDocument();
+    expect(screen.getByText(ROW_LIMIT_OVER_TEXT, { exact: false })).toBeInTheDocument();
+    expect(sentNames()).not.toContain('n1の続き');
+  });
+
+  it('Given 打ちかけが既にある / When 打っていた行がもう 1 つ消された / Then 先の字の後ろに空白を挟んで足す（どちらも捨てない）', () => {
+    const full = overflowSetup();
+    const field = screen.getByLabelText(destinationNameLabel(2));
+    field.focus();
+    fireEvent.change(field, { target: { value: 'n1の続き' } });
+    draftFrame({ rows: [full[0]!, ...full.slice(2), row('y', '別の行')], rev: 5, editedBy: YUU });
+    expect(screen.getByDisplayValue('31本目 n1の続き')).toHaveAccessibleName(ADD_ROW_LABEL);
+    expect(sentNames()).not.toContain('n1の続き');
+  });
+
+  it('Given 名前の空の行が途中にある用意 / When 空の欄に打つ / Then 送る中身は、その空の行と打った行だけ（空の行を増やさない）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('m', ''), row('b', 'レビュー')], rev: 3, editedBy: AYA });
+    fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: '振り返り' } });
+    wait(TYPING_SEND_MS + 10);
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['朝会', '', 'レビュー', '振り返り']);
   });
 });
 

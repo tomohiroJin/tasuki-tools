@@ -64,11 +64,6 @@ export function normalizeExcluded(excluded: readonly string[], presentIds: reado
   return [...presentIds.filter((id) => asked.has(id)), ...receivedExcluded.filter((id) => asked.has(id) && !presentSet.has(id))];
 }
 
-/** 行の上限を超える行を、送る用意から外す（超えた行だけを送らない。上限までの行は送る） */
-export function capRows(model: DraftModel): DraftModel {
-  return model.rows.length > MAX_DRAFT_ROWS ? { ...model, rows: model.rows.slice(0, MAX_DRAFT_ROWS) } : model;
-}
-
 /** 中身が同じか。外した人は集合で比べる（並びはサーバーが名簿の順へ直す） */
 export function sameModel(a: DraftModel, b: DraftModel): boolean {
   const excluded = new Set(b.excluded);
@@ -96,25 +91,92 @@ export function rowsFromTemplate(rows: readonly DestinationRow[], makeId: () => 
 }
 
 /**
- * 打っている行を、ほかの人の用意が消したとき（前に受けた用意にあって、いま無い）、打っていた字を捨てず、下の空の欄へ移す。
- * 戻り値の `moved` が真なら、字が移った（呼び出し側が知らせとフォーカスの移動を行う）。
+ * 打っている行を、ほかの人の用意が消したとき（前に受けた用意にあって、いま無い）、その字を取り出す。
+ * 字は捨てない。置き場は `settleDraft` が決める（下の空の欄か、上限なら打ちかけ）。
+ * 打っていた行が残っている・まだ受けたことの無い行（打ったばかりで送る前）には触らない。
  */
 export function relocateRemoved(
   typing: Typing,
   previousIds: ReadonlySet<string>,
   received: readonly DraftRow[],
-  emptyId: string,
-): { readonly typing: Typing; readonly moved: boolean } {
+): { readonly typing: Typing; readonly texts: readonly string[] } {
   const present = new Set(received.map((row) => row.id));
+  const removed = [...typing].filter(([id]) => previousIds.has(id) && !present.has(id));
+  if (removed.length === 0) return { typing, texts: [] };
   const next = new Map(typing);
-  let moved = false;
+  for (const [id] of removed) next.delete(id);
+  return { typing: next, texts: removed.map(([, text]) => text).filter((text) => text.trim().length > 0) };
+}
+
+/** 打ちかけを足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */
+export const joinPending = (texts: readonly string[]): string => texts.join(' ').slice(0, MAX_DESTINATION_LENGTH);
+
+export interface Settled {
+  /** 行になる字（用意にまだ無い行の字を含む。上限に収まる分だけ） */
+  readonly typing: Typing;
+  /** 上限で行にできない字（空の欄の打ちかけ。行ではない）。無ければ空 */
+  readonly pending: string;
+  /** 空の欄の識別子を行に使った。次の空の欄の識別子はこれ */
+  readonly nextEmptyId: string;
+  /** 打ちかけだった字・あふれた字が行になった（送る） */
+  readonly promoted: boolean;
+  /** `incoming` の最初の字が入った欄の識別子（無ければ null） */
+  readonly incomingId: string | null;
+}
+
+/**
+ * 行にできる字と、できない字（打ちかけ）を分ける。行は用意の上限（`MAX_DRAFT_ROWS`）までで、
+ * あふれた字・待っていた打ちかけ・ほかの人に消された行の字（`incoming`）は、空きがあるあいだ順に行になり、
+ * 空きが無ければ打ちかけへ足す（先の字の後ろに空白を挟む）。字は捨てない。
+ */
+export function settleDraft(
+  base: DraftModel,
+  typing: Typing,
+  pending: string,
+  incoming: readonly string[],
+  emptyId: string,
+  makeId: () => string,
+): Settled {
+  const known = new Set(base.rows.map((row) => row.id));
+  let room = MAX_DRAFT_ROWS - base.rows.length;
+  const kept = new Map<string, string>();
+  const queue: { text: string; incoming: boolean }[] = [];
+  if (pending.trim().length > 0) queue.push({ text: pending, incoming: false });
   for (const [id, text] of typing) {
-    if (!previousIds.has(id) || present.has(id)) continue;
-    next.delete(id);
-    if (text.trim().length > 0 && !next.has(emptyId)) {
-      next.set(emptyId, text);
-      moved = true;
+    if (known.has(id) || text.trim().length === 0) kept.set(id, text);
+    else if (room > 0) {
+      kept.set(id, text);
+      room -= 1;
+    } else queue.push({ text, incoming: false });
+  }
+  for (const text of incoming) if (text.trim().length > 0) queue.push({ text, incoming: true });
+
+  let usedEmptyId = false;
+  let promoted = false;
+  let incomingId: string | null = null;
+  let incomingToPending = false;
+  const rest: string[] = [];
+  for (const item of queue) {
+    if (room > 0) {
+      const id = usedEmptyId ? makeId() : emptyId;
+      usedEmptyId = true;
+      kept.set(id, item.text);
+      room -= 1;
+      promoted = true;
+      if (item.incoming && incomingId === null && !incomingToPending) incomingId = id;
+    } else {
+      rest.push(item.text);
+      if (item.incoming && incomingId === null) incomingToPending = true;
     }
   }
-  return { typing: next, moved };
+  const nextEmptyId = usedEmptyId ? makeId() : emptyId;
+  if (incomingToPending) incomingId = nextEmptyId;
+  const unchanged = queue.length === 0 || (!promoted && rest.length === 1 && rest[0] === pending);
+  return {
+    typing: unchanged && kept.size === typing.size ? typing : kept,
+    pending: queue.length === 0 ? pending : joinPending(rest),
+    nextEmptyId,
+    promoted,
+    incomingId,
+  };
 }
