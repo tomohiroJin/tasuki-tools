@@ -11,7 +11,7 @@
  * 見るもの: コマンドの全文（`--body` の文字列とヒアドキュメントの中を含む）、`--body-file` の中身、
  * 枝のコミットメッセージ（`git log origin/main..HEAD`）。**行頭の単独の閉鎖**（`Closes #578`・`- Closes #578`）は
  * PR 本文では意図した閉鎖として通す。コミットメッセージでは、行頭でも squash の本文に連結されるので知らせる。
- * 知らせるだけで止めない（`ask`）。コミットが引けないときは、その分を飛ばす（本文の検査は続ける）。
+ * 知らせるだけで止めない（`permissionDecision` の無い出力。2026-12-16 の追記までは `ask`）。コミットが引けないときは、その分を飛ばす（本文の検査は続ける）。
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -55,8 +55,13 @@ export function findClosingKeywords(text, source = "body") {
   return found;
 }
 
-function ask(reason) {
-  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason } };
+/**
+ * 止めずに知らせる出力（`permissionDecision` を付けない。#622 と同じ形）。`systemMessage` は利用者に、`additionalContext` は Claude に届く。
+ * ISSUE が閉じるのはマージの時（人の承認の後）で、立てた後でも本文は `gh pr edit` で直せるので、2026-12-16 の追記で `ask` から知らせへ変えた（docs/adr/0037）。
+ */
+function inform(lines) {
+  const text = `${lines}\n（止めずに知らせています。PR を立てた後に本文やコミットを直してください。）`;
+  return { systemMessage: text, infoLines: lines, hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: text } };
 }
 
 /** `--body-file X`・`--body-file=X`・`-F X` の値（標準入力 `-` は読まない）。 */
@@ -73,7 +78,7 @@ function bodyFiles(words) {
 /**
  * @param {string} raw 標準入力の中身
  * @param {{ cwd?: string, readFile?: (p: string) => string | null, commitMessages?: (cwd: string) => { hash: string, message: string }[] }} [deps]
- * @returns {object | null} `ask` の出力か、何も無ければ null
+ * @returns {object | null} 止めずに知らせる出力か、何も無ければ null
  */
 export function decideClosingKeywordOutput(raw, { cwd: fallback = process.cwd(), readFile = defaultReadFile, commitMessages = defaultCommitMessages } = {}) {
   let input;
@@ -117,7 +122,7 @@ export function decideClosingKeywordOutput(raw, { cwd: fallback = process.cwd(),
     for (const f of findClosingKeywords(c.message, "commit")) lines.push(describe(f, `コミット ${c.hash.slice(0, 7)} のメッセージ`));
   }
   if (lines.length === 0) return null;
-  return ask(`閉鎖キーワードの事故になりうる記述があります（PR を立てる前に直せます）。\n${lines.join("\n")}\n人の確認が要ります（docs/adr/0037）。`);
+  return inform(`閉鎖キーワードの事故になりうる記述があります（docs/adr/0037）。\n${lines.join("\n")}`);
 }
 
 function defaultReadFile(p) {

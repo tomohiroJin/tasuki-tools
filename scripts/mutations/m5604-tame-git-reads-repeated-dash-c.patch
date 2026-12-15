@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index d4c311701..090f32f90 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -718,7 +718,7 @@ export function isTameWords(words) {
+   if (TAME_HEADS.has(name)) return true;
+   if (name === "git") {
+     // 先頭の `-C <dir>` は 1 つだけ読む（作業ツリーの指定。読むだけ・記録するだけかは場所に依らない。2026-12-16 の追記）
+-    if (words[1] === "-C" && words.length > 3 && !words[3].startsWith("-")) return isTameWords([words[0], ...words.slice(3)]);
++    if (words[1] === "-C" && words.length > 3) return isTameWords([words[0], ...words.slice(3)]);
+     if (words[1] === undefined || words[1].startsWith("-")) return false; // ほかの全体の選択肢（-c・--git-dir ほか）・2 つ目の -C があれば読み切れない
+     const sub = words[1];
+     // 全部の下位コマンドに共通: ファイルへ書く選択肢（--output と、その省略形）は読むだけでない

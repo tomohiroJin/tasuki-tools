@@ -384,8 +384,12 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       'eval "$(echo git push)"', "git -c alias.p=push p origin", "a=push; git $a origin", "x=$(echo kill); $x 1; kill $PID2",
       "git checkout -b x -- a.ts", "git reset --merge", "git worktree prune && git worktree remove x", "cat x | xargs -I{} sh -c 'git push {}'",
       "sh -c \"$CMD && git push\"", "git switch -", "git checkout $BRANCH", "git checkout -- ", "git -C x checkout main", "env GIT_DIR=x git reset --hard",
-      // #612: -C を読むのは未コミットの変更の判定だけ。サブエージェントの「単純な安全な形」は -C の形を含めない
-      "git -C ../wt checkout -- a.ts", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree list",
+      // 2026-12-16 の追記: -C があっても、枝の切り替え・reset --hard・worktree remove は聞く（宣言）
+      "git -C ../wt checkout main", "git -C ../wt reset --hard", "git -C ../wt worktree remove ../x", "git -C ../wt switch main",
+      // 展開が操作の名前になりうる形（変数・置換・引数を走らせる語）は、連鎖の中でも聞く
+      "G=git; $G push", "eval \"$(echo git push)\" && echo done", "git $(echo push) origin", "$(echo git) push origin",
+      // 置換の中も、同じ規則で 1 つずつ読む
+      "echo $(git -c alias.p=push p origin)", "x=\"$(cd ../wt && git -c alias.p=push p)\"",
     ]) assert.equal(askSub(c), "ask", c);
   });
 
@@ -396,7 +400,41 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "grep -rn kill docs", "git commit -m \"$(cat <<'EOF'\nfix: push handling\nEOF\n)\"", "git log --grep=reset", "gh pr create --body 'close the loop, merge it'",
       "git reset HEAD~1", "git reset --soft HEAD~1", "git worktree add ../x -b fix/reset", "git worktree list", "git status && git diff | head", "git stash list",
       "sed -n '1,5p' push.md", "find . -name '*kill*'", "git branch -a",
+      // 2026-12-16 の追記（前は #612 の決めで聞いていた）: 先頭の `git -C <dir>` を 1 つ読む。取り出し・soft/mixed の reset・worktree の追加と一覧は、
+      // 場所に依らず枝も履歴も動かさない（未コミットの変更を消すかは決定 3 の判定が -C の先で別に見る）
+      "git -C ../wt checkout -- a.ts", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree list", "git -C ../wt reset -q HEAD a.ts",
+      // 引数の無い checkout は今の状態を出すだけ
+      "git checkout", "cd ../wt && git checkout 2>/dev/null; git status --short",
+      // 連鎖の中でも、危ない操作の名前を自分の語に含まないコマンド（pnpm・cp・sleep ほか）は見ない。名前を含むコマンドが読む・記録する形なら通す
+      "cd ../wt && git add -A && git commit -q -m 'test: kill three mutants' && pnpm test", "git -C ../wt diff HEAD -- a.ts | grep push",
+      "PATH=/x:$PATH pnpm test && git -C ../wt log --oneline -1 && awk '{print $2}' f",
     ]) assert.equal(askSub(c), null, c);
+  });
+
+  test("2026-12-16 の追記: kill はシグナル 0（生きているかを見る）と一覧だけ通し、シグナルを送る形はサブエージェントでは聞く", () => {
+    const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    // 通す: 何も止めない形（ループの頭の予約語・置換の中の pgrep・コマンドの後ろの連鎖も）
+    for (const c of [
+      "kill -0 123", "kill -0 $PID", "kill -s 0 123", "kill -n 0 123", "kill -s0 123", "kill -l", "kill -L", "kill -l 9", "/bin/kill -0 123",
+      "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "until ! kill -0 42; do sleep 5; done",
+      "while kill -0 $(pgrep -of 'playwright test' || echo 99999999) 2>/dev/null; do sleep 5; done; echo ended",
+      "for p in 11 12; do kill -0 $p 2>/dev/null && echo alive $p; done", "kill -0 -- -1234",
+    ]) assert.equal(askSub(c), null, c);
+    // 聞く: シグナルを送る形（PID 1・-1・名前・広い範囲・自分の起こしたものと分からない変数）。シグナル 0 の後ろの別の選択肢も
+    for (const c of [
+      "kill 1", "kill -9 -1", "kill -KILL -1", "kill 12345", "kill -TERM 12345", "kill -9 12345", "kill -s KILL 12345", "kill $PID", "kill -- -4321", "kill",
+      "kill -0 -9 123", "kill -0 1 && kill 1", "while kill -0 1; do kill 1; done", "sudo kill -9 1",
+      "pkill node", "pkill -f 'playwright test'", "killall node", "killall -9 bun", "fuser -k 5173/tcp", "npx kill-port 5173", "tmux kill-server",
+    ]) assert.equal(askSub(c), "ask", c);
+  });
+
+  test("2026-12-16 の追記: 聞くに残す操作（push・マージ・枝・reset --hard・worktree remove）は、連鎖や -C があっても聞く", () => {
+    const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    for (const c of [
+      "git push", "git -C ../wt push origin x", "cd ../wt && git push -u origin x", "gh pr merge 3 --squash", "gh pr close 3", "git switch main",
+      "git checkout main", "git -C ../wt checkout -b y", "git reset --hard HEAD~1", "cd ../wt && git reset --hard", "git worktree remove ../wt",
+      "git branch -D x", "gh api -X PUT repos/o/r/pulls/3/merge",
+    ]) assert.equal(askSub(c), "ask", c);
   });
 
   test("tame の穴（4 回目のレビュー）: ヒアドキュメントの終端の後ろのコマンド・gh api の書き込み・git の全体の選択肢と書き込み・sed の e/w/-f は「読むだけ」に数えない", () => {
@@ -406,7 +444,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "gh api -X PUT repos/o/r/pulls/3/merge", "gh api repos/o/r/pulls/3/merge -X PUT", "gh api --method PUT repos/o/r/pulls/3/merge", "gh api -XPUT repos/o/r/pulls/3/merge",
       "gh api repos/o/r/pulls/3/merge -f merge_method=squash", "gh api graphql -F query=@q.graphql", "gh api x --input body.json", "gh pr merge 3", "gh -R a/b pr close 3",
       "gh repo delete x", "gh workflow run x.yml", "gh alias set x 'pr merge'",
-      "git -c core.sshCommand=x log", "git config push.default simple", "git -C ../wt log --grep=push", "git apply x.patch", "git --no-pager log",
+      "git -c core.sshCommand=x log", "git config push.default simple", "git apply x.patch", "git --no-pager log",
+      // 2026-12-16 の追記: -C は 1 つだけ読む。2 つ目の -C・-C の後ろの全体の選択肢は読み切れない
+      "git -C a -C b log", "git -C a -c core.pager=x log",
       // 5 回目: 引用符・コメントの中の << を本文の始まりと拾い、続く行を隠す形（飛ばしたテキストに危ない操作の名前があれば読めない）
       "echo \"<<EOF\"\ngit stash\nEOF", "# <<EOF\ngit checkout -- .\nEOF", "echo '<<EOF'\ngit push origin x\nEOF", "echo \"<<EOF\"\nkill 1\nEOF",
       // gh の短い選択肢の束・未知の選択肢
@@ -416,7 +456,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
     // 協力的なエージェントが書く、読む・印字する形は通す
     for (const c of ["gh api repos/o/r/pulls/3", "gh api -X GET repos/o/r/pulls", "gh api --method=GET repos/o/r/pulls", "gh pr view 3 --json state", "gh pr list --search 'close merge'",
       "gh -R a/b pr create --title x", "gh issue comment 5 --body 'closed by push'", "sed -n '1,5p' push.md", "sed -n '/kill/p' f.md", "sed -n '$p' f.md",
-      "git fetch origin && git log --oneline origin/main..HEAD", "cat <<EOF > f\nbody about push\nEOF", "git commit -m \"$(cat <<'EOF'\nfix: push\nEOF\n)\""]) assert.equal(isTameCommand(c), true, c);
+      "git fetch origin && git log --oneline origin/main..HEAD", "cat <<EOF > f\nbody about push\nEOF", "git commit -m \"$(cat <<'EOF'\nfix: push\nEOF\n)\"",
+      // 2026-12-16 の追記（前は読み切れないとしていた）: 先頭の `git -C <dir>` を 1 つ読む。読む・記録するかは場所に依らない
+      "git -C ../wt log --grep=push", "git -C ../wt commit -q -m 'restore the reset'", "git -C ../wt grep -n kill -- src"]) assert.equal(isTameCommand(c), true, c);
     // 終端の後ろのコマンドは、サブエージェントでは宣言にも当たって ask
     const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
     assert.equal(askSub("cat <<EOF > f\nbody\nEOF\ngit push"), "ask");

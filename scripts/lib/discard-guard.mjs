@@ -39,7 +39,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { isTameCommand, simpleGitCommand, mentionsDiscardOperation, hasShellExpansion, SHELL_TOOLS } from "./agent-guard.mjs";
+import {
+  isTameCommand,
+  isTameWords,
+  expandsIntoOperation,
+  simpleGitCommand,
+  mentionsDiscardOperation,
+  hasShellExpansion,
+  hasUnreadableQuote,
+  stripHeredocBodies,
+  lex,
+  SHELL_TOOLS,
+} from "./agent-guard.mjs";
 
 /** 通す（確かめなくてよい）ときの結果。 */
 const SAFE = Object.freeze({ verdict: "safe" });
@@ -93,6 +104,8 @@ function classify({ sub, rest }, exists) {
       if (before.length > 1 || before.some((w) => w.startsWith("-")) || paths.length === 0 || paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
       return { verdict: "check", target: { kind: "paths", paths, scope: "worktree", ...(before.length === 1 ? { withRev: true } : {}) } };
     }
+    // 引数の無い `git checkout` は今の状態を出すだけ（2026-12-16 の追記）
+    if (words.length === 0) return SAFE;
     if ((words[0] === "-b" || words[0] === "-B") && words.length >= 2 && words.length <= 3 && words.slice(1).every((w) => !w.startsWith("-"))) return SAFE;
     // `git checkout --detach [<rev>]`: HEAD を切り離すだけ。枝の切り替えと同じく、git 自身が上書きを拒む（#612）
     if (words[0] === "--detach" && words.length <= 2 && words.slice(1).every((w) => !w.startsWith("-"))) return SAFE;
@@ -132,12 +145,20 @@ function classify({ sub, rest }, exists) {
   if (sub === "stash") {
     const [first, ...tail] = rest;
     if (first === "list" || first === "show") return SAFE;
-    if (first === "pop" || first === "apply") return tail.length === 0 ? SAFE : UNKNOWN_FORM;
+    // pop・apply は、変更と食い違えば git 自身が拒む（`-q` は出力を減らすだけ。2026-12-16 の追記）
+    if (first === "pop" || first === "apply") return tail.every(quiet) ? SAFE : UNKNOWN_FORM;
     const body = first === "push" || first === "save" ? tail : rest;
     let untracked = false;
     for (let i = 0; i < body.length; i += 1) {
       const w = body[i];
+      // `git stash push [-q] [-m <文>] -- <path>…`: そのパスの変更（index も）を見る（2026-12-16 の追記）
+      if (w === "--" && first === "push") {
+        const paths = body.slice(i + 1);
+        if (paths.length === 0 || paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
+        return { verdict: "check", target: { kind: "paths", paths, scope: "any", ...(untracked ? { untracked: true } : {}) } };
+      }
       if (w === "-u" || w === "--include-untracked") untracked = true;
+      else if (quiet(w)) continue; // 出力を減らすだけ（2026-12-16 の追記）
       else if (w === "-m" || w === "--message") i += 1;
       else if (first === "save" && !w.startsWith("-")) continue; // save <文>
       else return UNKNOWN_FORM;
@@ -170,6 +191,43 @@ function classify({ sub, rest }, exists) {
   if (sub === "worktree") return rest.some((w) => w === "--force" || hasShort(w, "f")) ? UNKNOWN_FORM : SAFE;
   // 作業ツリーの変更を上書きしない git 組み込みの下位コマンド（別名は組み込みの名前を覆えない）。それ以外（別名・未知）は読めない
   return NON_DISCARDING_SUBS.has(sub) ? SAFE : UNKNOWN_FORM;
+}
+
+/** 入れ子をこれより深く読まない（越えたら消しうるとみなす）。 */
+const MAX_INERT_DEPTH = 8;
+
+/**
+ * 1 つの単純なコマンドが、未コミットの変更を消さないと読み切れるか（許可リスト。2026-12-16 の追記・docs/adr/0037）。
+ * - 消しうる git の操作の名前をそのコマンド自身の語に含まない（`cd x`・`mv a b`・`PATH=…:$PATH pnpm test`）。
+ *   ただし文字列全体に名前があり、コマンドの頭の語が展開か、先頭が git で展開を含む語があるとき（`S=stash; git $S`・`$G stash`）は通さない（`agent-guard.mjs` の `expandsIntoOperation`）
+ * - 読むだけ・記録するだけ（`isTameWords`。`git -C <dir> status`・`git commit -m "…reset…"`）
+ * - 先頭が `git`（`-C <dir>` は 1 つだけ）で、展開が無く、下位コマンドが場所に依らず消さない形（`classify` が `safe`。
+ *   `git rm`〈-f 無し〉・`git checkout --detach`・`git worktree add` ほか）。パスの存在で決まる形（`git checkout <1 語>`）は消しうる側に倒す
+ * @param {string[]} words
+ * @param {boolean} anywhere 文字列全体に消しうる操作の名前があるか
+ */
+function isInertWords(words, anywhere) {
+  if (!mentionsDiscardOperation(words.join(" ")) && !(anywhere && expandsIntoOperation(words))) return true;
+  if (isTameWords(words)) return true;
+  if (words[0] !== "git" || words.some((w) => /[$`]/.test(w))) return false;
+  const at = words[1] === "-C" && words[2] !== undefined ? 3 : 1;
+  if (words[at] === undefined || words[at].startsWith("-")) return false;
+  return classify({ sub: words[at], rest: words.slice(at + 1) }, () => true).verdict === "safe";
+}
+
+/**
+ * コマンドの文字列の、すべての単純なコマンド（入れ子の置換の中も）が消さないと読み切れるか（{@link isInertWords}）。
+ * 連鎖（`cd x && git rm -q a && git status`）を、形が単純でないというだけで聞かないため（2026-12-16 の追記）。
+ * 読めない引用・取り除けない heredoc・深すぎる入れ子は false（今までどおり、形が単純でないとして聞く）。
+ * @param {string} command
+ */
+export function everyCommandInert(command, depth = 0) {
+  if (depth > MAX_INERT_DEPTH || hasUnreadableQuote(command)) return false;
+  const stripped = stripHeredocBodies(command);
+  if (stripped === null) return false;
+  const { commands, nested } = lex(stripped);
+  const anywhere = mentionsDiscardOperation(command);
+  return commands.every((words) => isInertWords(words, anywhere)) && nested.every((inner) => everyCommandInert(inner, depth + 1));
 }
 
 /** 実在するディレクトリか（`git -C` の先の確かめ。本番の `dirExists`）。 */
@@ -206,6 +264,8 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
   if (!mentionsDiscardOperation(command)) return null;
   // 2. 読むだけ・記録するだけ（許可リスト）
   if (isTameCommand(command)) return null;
+  // 2'. 連鎖でも、どの単純なコマンドも消さないと読み切れるなら通す（2026-12-16 の追記。消しうるコマンドが 1 つでもあれば下へ進む）
+  if (everyCommandInert(command)) return null;
   // 3. 確かめてよい単純な形
   const baseCwd = typeof input.cwd === "string" && input.cwd !== "" ? input.cwd : defaultCwd;
   const simple = simpleGitCommand(command, { allowDir: true });

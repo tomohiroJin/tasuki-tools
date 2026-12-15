@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index 2a6fe520..ce4f2805 100644
+index d4c311701..67c4bab47 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -916,7 +916,7 @@ function residualForSubagent(command) {
-   if (stripped === null) return command;
-   const { commands, nested } = lex(stripped);
-   if (nested.length > 0) return command;
--  const keep = commands.filter((words) => !isBenignSubagentWords(words));
-+  const keep = commands;
-   // 何も除かなければ（データの heredoc の本文だけ取り除いた）元の文字列のまま読む（語をつなぎ直すと、引用符の中の `|`・`;`・`&&` が区切りになる）
-   if (keep.length === commands.length) return stripped;
-   // 除いたときは、語を 1 つずつ単一引用符で包み直して、読み直しても同じ語の並びになるようにする
+@@ -1121,7 +1121,7 @@ function subagentResidualAsks(command, depth = 0) {
+     const text = words.join(" ");
+     // 置換の跡（`$()`）も展開として扱う（`git $(echo push)`・`$(echo git) push` は聞く）
+     const concern = hasSubagentCandidate(text) || (anywhere && expandsIntoOperation(words));
+-    return concern && !isTameWords(words) && !isBenignSubagentWords(words) && !isSafeGitWords(words);
++    return concern && !isTameWords(words) && !isSafeGitWords(words);
+   });
+   // 置換の中（`$(pgrep …)`・`$(cat <<'EOF' …)` の残り）も、同じ規則で 1 つずつ読む
+   return asks || nested.some((inner) => subagentResidualAsks(inner, depth + 1));

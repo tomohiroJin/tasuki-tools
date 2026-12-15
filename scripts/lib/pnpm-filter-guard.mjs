@@ -1,5 +1,6 @@
 /**
- * `pnpm --filter <名前>` の名前が、workspace のどのパッケージにも当たらないときに聞く判定（#578・docs/adr/0037）。
+ * `pnpm --filter <名前>` の名前が、workspace のどのパッケージにも当たらないときに知らせる判定（#578・docs/adr/0037。
+ * 2026-12-16 の追記で、聞く〈ask〉から止めずに知らせる形へ変えた）。
  *
  * pnpm は、filter が 0 件に当たっても**成功（exit 0）で終わる**ことがある。実在しない名前（`@tasuki/tasuki-sync`。
  * 正しくは `@tasuki/sync`）を渡すと、テストが 1 本も走らないのに緑になる。そこで走らせる前に、名前を workspace と突き合わせる。
@@ -9,7 +10,7 @@
  *   `./dir`・`{dir}`・`[git ref]` は名前でないので当てに行かない（通す）
  * - workspace は `pnpm-workspace.yaml` の `packages:` の glob（`dir/*` と `dir`）を展開して、各 `package.json` の `name` を読む
  * - 一覧を引けないとき（workspace が見つからない）は通す。pnpm 自身が失敗する
- * - 歯止めであって壁ではない: `package.json` の scripts の中の `pnpm --filter` は読まない。`pnpm exec turbo run … --filter=…`・`pnpm turbo …` のように pnpm を経て turbo へ渡る `--filter` も pnpm の規則で照合する（turbo の文法とは違うので、名前が合わなければ聞く側に倒れる。実害のある誤検知は見つかっていない）
+ * - 歯止めであって壁ではない: `package.json` の scripts の中の `pnpm --filter` は読まない。`pnpm exec turbo run … --filter=…`・`pnpm turbo …` のように pnpm を経て turbo へ渡る `--filter` も pnpm の規則で照合する（turbo の文法とは違うので、名前が合わなければ知らせる側に倒れる。実害のある誤検知は見つかっていない）
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -111,12 +112,17 @@ export function readWorkspaceNames(cwd) {
   }
 }
 
-function ask(reason) {
-  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason } };
+/**
+ * 止めずに知らせる出力（`permissionDecision` を付けない。#622 と同じ形）。`systemMessage` は利用者に、`additionalContext` は Claude に届く。
+ * 名前の誤りは何も壊さない（偽の緑になるだけ）ので、2026-12-16 の追記で `ask` から知らせへ変えた（docs/adr/0037）。
+ */
+function inform(lines) {
+  const text = `${lines}\n（止めずに知らせています。結果を緑と読む前に、名前を直して流し直してください。）`;
+  return { systemMessage: text, infoLines: lines, hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: text } };
 }
 
 /**
- * Claude Code の PreToolUse フックの入力から、どこにも当たらない `pnpm --filter` なら `ask` を返す。当たらなければ null。
+ * Claude Code の PreToolUse フックの入力から、どこにも当たらない `pnpm --filter` なら、止めずに知らせる出力を返す。当たらなければ null。
  * @param {string} raw
  * @param {{ names?: string[] | null | ((cwd: string) => string[] | null) }} [deps] 名前の一覧（テストは配列か関数を渡す）
  */
@@ -142,7 +148,7 @@ export function decidePnpmFilterOutput(raw, { names = readWorkspaceNames } = {})
     return all.filter((n) => tail !== "" && n.includes(tail)).slice(0, 5);
   };
   const lines = missing.map((p) => `指定「${p}」に当たるパッケージがありません${hints(p).length > 0 ? `（近い名前: ${hints(p).join("・")}）` : ""}`);
-  return ask(
+  return inform(
     `pnpm --filter が、どのパッケージにも当たりません。pnpm は 0 件でも成功で終わるので、何も走らずに緑になります。${lines.join("。")}。名前は package.json の name で確かめてください（docs/adr/0037）。`,
   );
 }

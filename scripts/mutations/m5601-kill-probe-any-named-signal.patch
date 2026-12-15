@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index d4c311701..6f851c3f8 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -97,7 +97,7 @@ export function isKillProbe(args) {
+   if (first === "-l" || first === "-L" || first === "--list") return true;
+   let rest;
+   if (first === "-0" || first === "-s0" || first === "-n0") rest = args.slice(1);
+-  else if ((first === "-s" || first === "-n") && second === "0") rest = args.slice(2);
++  else if ((first === "-s" || first === "-n") && second !== undefined) rest = args.slice(2);
+   else return false;
+   return beforeDashDash(rest).every((w) => !w.startsWith("-"));
+ }

@@ -78,11 +78,14 @@ describe("decideClosingKeywordOutput", () => {
     assert.equal(decideClosingKeywordOutput(mk('gh pr create --body "$(cat <<\'EOF\'\n## 概要\nx\n\nCloses #578\nEOF\n)"'), deps()), null);
   });
 
-  test("コマンドの本文（ヒアドキュメントの中を含む）の地の文・バッククォートを ask", () => {
+  // 2026-12-16 の追記で ask から止めずに知らせる形へ変えた（ISSUE が閉じるのは人の承認の後のマージで、本文は立てた後でも直せる）。前は permissionDecision が "ask" だった
+  test("コマンドの本文（ヒアドキュメントの中を含む）の地の文・バッククォートを、止めずに知らせる", () => {
     const heredoc = 'gh pr create --body "$(cat <<\'EOF\'\n## 概要\n`Closes #578` と書く。後で Fixes #9 とする。\nEOF\n)"';
     const out = decideClosingKeywordOutput(mk(heredoc), deps());
-    assert.equal(out.hookSpecificOutput.permissionDecision, "ask");
-    const r = out.hookSpecificOutput.permissionDecisionReason;
+    assert.equal(out.hookSpecificOutput.permissionDecision, undefined);
+    assert.equal(out.hookSpecificOutput.additionalContext, out.systemMessage);
+    assert.doesNotMatch(out.infoLines, /止めずに/);
+    const r = out.systemMessage;
     assert.match(r, /#578/);
     assert.match(r, /バッククォート/);
     assert.match(r, /#9/);
@@ -92,17 +95,17 @@ describe("decideClosingKeywordOutput", () => {
   test("--body-file の中身を読む。読めなければ見ない", () => {
     const cmd = "gh pr create --body-file /tmp/b.md";
     const out = decideClosingKeywordOutput(mk(cmd), deps({ readFile: (p) => (p === "/tmp/b.md" ? "説明 Closes #3 です" : null) }));
-    assert.match(out.hookSpecificOutput.permissionDecisionReason, /#3/);
+    assert.match(out.systemMessage, /#3/);
     assert.equal(decideClosingKeywordOutput(mk(cmd), deps()), null);
   });
 
-  test("枝のコミットメッセージの閉鎖は、出どころ（短いハッシュ）つきで ask", () => {
+  test("枝のコミットメッセージの閉鎖は、出どころ（短いハッシュ）つきで知らせる", () => {
     const out = decideClosingKeywordOutput(mk("gh pr create --title x"), deps({ commitMessages: () => [{ hash: "abcdef1234", message: "docs: x\n\nCloses #241 とした" }] }));
-    assert.match(out.hookSpecificOutput.permissionDecisionReason, /abcdef1/);
-    assert.match(out.hookSpecificOutput.permissionDecisionReason, /squash/);
+    assert.match(out.systemMessage, /abcdef1/);
+    assert.match(out.systemMessage, /squash/);
   });
 
-  test("コミットの取得が投げても、ほかの検査は続ける（null か本文の ask）", () => {
+  test("コミットの取得が投げても、ほかの検査は続ける（null か本文の知らせ）", () => {
     const boom = () => { throw new Error("x"); };
     assert.equal(decideClosingKeywordOutput(mk("gh pr create --title x"), deps({ commitMessages: boom })), null);
   });

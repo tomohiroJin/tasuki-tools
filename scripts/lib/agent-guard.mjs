@@ -76,10 +76,30 @@ export function beforeDashDash(words) {
  */
 export function checkoutIsBranchOperation(words, start) {
   const rest = words.slice(start + 1);
+  // 引数の無い `git checkout` は何も切り替えない（今の状態を出すだけ。2026-12-16）
+  if (rest.length === 0) return false;
   const opts = beforeDashDash(rest);
   if (opts.some((w) => (/^-[A-Za-z]*[bBd]/.test(w) && !w.startsWith("--")) || isLongOption(w, "--orphan") || isLongOption(w, "--detach"))) return true;
   const k = rest.indexOf("--");
   return k === -1 || k === rest.length - 1;
+}
+
+/**
+ * `kill` の引数（`kill` の後ろの語）が、何も止めない形だけか（許可リスト。2026-12-16 の追記・docs/adr/0037）。
+ * 通す: `-l`・`-L`・`--list`（シグナルの一覧）、シグナル 0（`-0`・`-s 0`・`-n 0`・`-s0`・`-n0`。届けずに、生きているかだけを見る）。
+ * シグナル 0 の後ろに `-` で始まる語（`-9` ほか）があれば、どれをシグナルと読むかが kill の実装で分かれうるので通さない
+ * （`--` の後ろの対象は負の数〈プロセスグループ〉でもよい。シグナル 0 は届かない）。それ以外（シグナルを送る形）は通さない。
+ * @param {string[]} args
+ */
+export function isKillProbe(args) {
+  const [first, second] = args;
+  if (first === undefined) return false;
+  if (first === "-l" || first === "-L" || first === "--list") return true;
+  let rest;
+  if (first === "-0" || first === "-s0" || first === "-n0") rest = args.slice(1);
+  else if ((first === "-s" || first === "-n") && second === "0") rest = args.slice(2);
+  else return false;
+  return beforeDashDash(rest).every((w) => !w.startsWith("-"));
 }
 
 /**
@@ -158,7 +178,12 @@ export const SUBAGENT_GUARDED_COMMANDS = [
   },
   { id: "gh-api-write", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => !isReadOnlyGhApi(words, start + 1), why: "GitHub への書き込み（GET 以外・フィールド付き）は、人の承認の後にまとめ役が行う" },
   { id: "gh-pr-review-decide", program: "gh", args: ["pr", "review"], argOpts: GH_ARG_OPTS, when: (words, start) => !isNonDecidingGhReview(words.slice(start + 2)), why: "PR の承認・変更要求は、人の判断" },
-  { id: "kill", program: "kill", why: "プロセスの停止は、利用者の dev サーバーなどを止めうる" },
+  {
+    id: "kill", program: "kill", args: [],
+    // シグナル 0（生きているかを見るだけ）と一覧（`-l`）は何も止めないので通す（2026-12-16 の追記。docs/adr/0037）
+    when: (words, start) => !isKillProbe(words.slice(words.slice(0, start).map((w) => path.posix.basename(w)).lastIndexOf("kill") + 1)),
+    why: "プロセスの停止は、利用者の dev サーバーなどを止めうる",
+  },
   { id: "pkill", program: "pkill", why: "プロセスの停止は、利用者の dev サーバーなどを止めうる" },
   { id: "killall", program: "killall", why: "プロセスの停止は、利用者の dev サーバーなどを止めうる" },
 ];
@@ -685,14 +710,16 @@ function isSafeGitFetch(args) {
 }
 
 /** 1 つの単純なコマンド（語の並び）が、許可リストの「読むだけ・記録するだけ」か。 */
-function isTameWords(words) {
+export function isTameWords(words) {
   if (words.length === 0) return true;
   const name = path.posix.basename(words[0]);
   if (name === "sed") return isPrintOnlySed(words);
   if (name === "find") return !words.some((w) => FIND_EXEC.has(w) || w === "-delete" || w.startsWith("-fprint") || w.startsWith("-fls"));
   if (TAME_HEADS.has(name)) return true;
   if (name === "git") {
-    if (words[1] === undefined || words[1].startsWith("-")) return false; // 全体の選択肢（-C・-c ほか）があれば読み切れない
+    // 先頭の `-C <dir>` は 1 つだけ読む（作業ツリーの指定。読むだけ・記録するだけかは場所に依らない。2026-12-16 の追記）
+    if (words[1] === "-C" && words.length > 3 && !words[3].startsWith("-")) return isTameWords([words[0], ...words.slice(3)]);
+    if (words[1] === undefined || words[1].startsWith("-")) return false; // ほかの全体の選択肢（-c・--git-dir ほか）・2 つ目の -C があれば読み切れない
     const sub = words[1];
     // 全部の下位コマンドに共通: ファイルへ書く選択肢（--output と、その省略形）は読むだけでない
     if (words.some((w) => isLongOption(w, "--output"))) return false;
@@ -892,6 +919,10 @@ function hasSubagentCandidate(command) {
  * `fuser`〈-k は宣言〉・`gh pr review` の決めない形・`gh api` の GET の形）か。「迷う形は聞く」の受け皿へ落とさない（再レビュー I-1）。
  */
 function isBenignSubagentWords(words) {
+  // `kill -0 <PID>`（生きているかを見る）・`kill -l`。`while kill -0 …; do` の頭の予約語は読み飛ばす（2026-12-16 の追記）
+  let h = 0;
+  while (h < words.length && KEYWORDS.has(words[h])) h += 1;
+  if (h < words.length && path.posix.basename(words[h]) === "kill" && isKillProbe(words.slice(h + 1))) return true;
   // 許可リストの形だけ: 先頭の環境変数の代入が 1 つでもあれば通さない（`GIT_SSH_COMMAND=… git branch`）
   if (words.length === 0 || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0])) return false;
   if (findSubagentCommands(words.join(" ")).length > 0) return false;
@@ -1049,28 +1080,77 @@ export function unquotedDollarQuote(text) {
   return stack.length === 1 ? false : null;
 }
 
-/** 「迷う形は聞く」の対象から、上の読む・作る形の単純なコマンドを除いた残り。入れ子（置換・`bash -c`）があれば元のまま（fail closed）。 */
-function residualForSubagent(command) {
-  // `$'…'`・`$"…"`（ANSI-C・ロケールの引用）は lex が読めず、引用符の内外が食い違う。lex の結果を信じず、除かずに元のまま返す（fail closed）
-  if (hasUnreadableQuote(command)) return command;
-  const stripped = stripHeredocBodies(command);
-  if (stripped === null) return command;
-  const { commands, nested } = lex(stripped);
-  if (nested.length > 0) return command;
-  const keep = commands.filter((words) => !isBenignSubagentWords(words));
-  // 何も除かなければ（データの heredoc の本文だけ取り除いた）元の文字列のまま読む（語をつなぎ直すと、引用符の中の `|`・`;`・`&&` が区切りになる）
-  if (keep.length === commands.length) return stripped;
-  // 除いたときは、語を 1 つずつ単一引用符で包み直して、読み直しても同じ語の並びになるようにする
-  const quote = (w) => `'${w.replaceAll("'", "'\\''")}'`;
-  return keep.map((words) => words.map(quote).join(" ")).join("\n");
+/**
+ * 展開（`$`・置換）が、危ない操作の名前になりうるか: 頭の語（先頭の代入と予約語の後ろ）が展開か、頭が `git`・`gh`・引数を走らせる語
+ * （`eval`・シェル・`sudo`・`xargs` ほか）で展開を含む語がある（`S=stash; git $S`・`$G push`・`eval "$(echo git push)"`）。頭がほかのコマンドの引数の展開（`awk '{print $2}'`・`PATH=…:$PATH pnpm test`）は見ない（2026-12-16 の追記）。
+ * @param {string[]} words
+ */
+export function expandsIntoOperation(words) {
+  let h = 0;
+  while (h < words.length && (isAssignment(words[h]) || KEYWORDS.has(words[h]))) h += 1;
+  const head = words[h];
+  if (head === undefined) return false;
+  if (/[$`]/.test(head)) return true;
+  const name = path.posix.basename(head);
+  return (name === "git" || name === "gh" || runsItsArguments(name)) && words.slice(h + 1).some((w) => /[$`]/.test(w));
 }
 
-/** サブエージェントでも通してよい単純な git の形（ファイルの取り出し・安全な reset・worktree の追加と一覧）。 */
+/** 引数を別のコマンドとして走らせる語（`eval`・`watch`・シェル・`sudo`・`xargs` ほか。展開した文字列がそのまま実行されうる）。 */
+function runsItsArguments(name) {
+  return Object.hasOwn(WRAPPERS, name) || Object.hasOwn(REJOINERS, name) || SHELLS.has(name) || ["su", "runuser", "ssh", "source", "."].includes(name);
+}
+
+/**
+ * 「迷う形は聞く」を、単純なコマンドごとに当てる（2026-12-16 の追記。docs/adr/0037）。
+ * 聞くのは、危ない操作の名前を**そのコマンド自身の語に**含む（または文字列全体に名前があり、展開が名前になりうる。{@link expandsIntoOperation}）コマンドが、
+ * 読むだけ・記録するだけ（{@link isTameWords}）・読む形（{@link isBenignSubagentWords}）・単純な安全な git（{@link isSafeGitWords}）の
+ * どれでもないときだけ。名前を含まないコマンド（`cd`・`pnpm test`・`sleep` ほか）は、連鎖の中にあっても見ない。
+ * 読めない引用・取り除けない heredoc・入れ子の置換があれば、今までどおり文字列全体で判定する（fail closed）。
+ * @param {string} command
+ */
+function subagentResidualAsks(command, depth = 0) {
+  if (depth > MAX_DEPTH) return true;
+  // 読めない引用（`$'…'`）・取り除けない heredoc は、語の並びを信じず、文字列全体で判定する（fail closed）
+  const whole = () => hasSubagentCandidate(command) && !isTameCommand(command) && !isSafeSimpleGit(command);
+  if (hasUnreadableQuote(command)) return whole();
+  const stripped = stripHeredocBodies(command);
+  if (stripped === null) return whole();
+  const { commands, nested } = lex(stripped);
+  const anywhere = hasSubagentCandidate(stripped);
+  const asks = commands.some((words) => {
+    const text = words.join(" ");
+    // 置換の跡（`$()`）も展開として扱う（`git $(echo push)`・`$(echo git) push` は聞く）
+    const concern = hasSubagentCandidate(text) || (anywhere && expandsIntoOperation(words));
+    return concern && !isTameWords(words) && !isBenignSubagentWords(words) && !isSafeGitWords(words);
+  });
+  // 置換の中（`$(pgrep …)`・`$(cat <<'EOF' …)` の残り）も、同じ規則で 1 つずつ読む
+  return asks || nested.some((inner) => subagentResidualAsks(inner, depth + 1));
+}
+
+/** サブエージェントでも通してよい単純な git の形（文字列から。{@link isSafeGitWords}）。 */
 function isSafeSimpleGit(command) {
-  const g = simpleGitCommand(command);
-  if (g === null) return false;
+  const g = simpleGitCommand(command, { allowDir: true });
+  return g !== null && isSafeGit(g);
+}
+
+/**
+ * 語の並びが、サブエージェントでも通してよい単純な git の形か。先頭の `git -C <dir>` は 1 つだけ読む（2026-12-16 の追記。
+ * 取り出し・reset の soft/mixed・worktree の追加と一覧は、作業ツリーの場所に依らず枝も履歴も動かさない。未コミットの変更を消すかは決定 3 が別に見る）。
+ * 展開（`$`・置換）を含む語があれば通さない。
+ * @param {string[]} words
+ */
+function isSafeGitWords(words) {
+  if (words[0] !== "git" || words.some((w) => /[$`]/.test(w))) return false;
+  const at = words[1] === "-C" && words[2] !== undefined ? 3 : 1;
+  if (words[at] === undefined || words[at].startsWith("-")) return false;
+  return isSafeGit({ sub: words[at], rest: words.slice(at + 1) });
+}
+
+/** `{ sub, rest }` が、取り出し（`checkout [<rev>] -- <path>`）・安全な reset・worktree の追加と一覧か。 */
+function isSafeGit(g) {
   const opts = beforeDashDash(g.rest);
   if (g.sub === "checkout") {
+    if (g.rest.length === 0) return true; // 引数の無い `git checkout` は今の状態を出すだけ（2026-12-16 の追記）
     const k = g.rest.indexOf("--");
     // `git checkout [rev] -- path…`: rev は高々 1 語、枝を作る・切り離す選択肢は無く、pathspec が 1 つ以上
     return k !== -1 && k <= 1 && k < g.rest.length - 1 && g.rest.slice(0, k).every((w) => !w.startsWith("-"));
@@ -1157,8 +1237,7 @@ export function decideSubagentOutput(raw) {
     return ask(`サブエージェントからの呼び出しです: ${list}。まとめ役か人が行う操作です。人が任せたときだけ承認してください（docs/adr/0037）。`);
   }
   // 迷う形は聞く: 危ない操作の名前が文字列にあるのに、宣言に当たらず、読むだけでも単純な安全な形でもない（変数・別名・入れ子ほか）
-  const rest = residualForSubagent(command);
-  if (hasSubagentCandidate(rest) && !isTameCommand(rest) && !isSafeSimpleGit(rest)) {
+  if (subagentResidualAsks(command)) {
     return ask(`サブエージェントからの呼び出しで、push・マージ・枝の切り替え・reset・worktree・kill に当たるかを読み切れない形です。まとめ役か人が行う操作かもしれないので、人の確認が要ります（docs/adr/0037）。`);
   }
   return null;

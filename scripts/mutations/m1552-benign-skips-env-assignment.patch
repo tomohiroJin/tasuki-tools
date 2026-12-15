@@ -1,10 +1,10 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index 73e9fcfb..450d030d 100644
+index d4c311701..2c9c69100 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -856,7 +856,8 @@ function hasSubagentCandidate(command) {
-  */
- function isBenignSubagentWords(words) {
+@@ -924,7 +924,8 @@ function isBenignSubagentWords(words) {
+   while (h < words.length && KEYWORDS.has(words[h])) h += 1;
+   if (h < words.length && path.posix.basename(words[h]) === "kill" && isKillProbe(words.slice(h + 1))) return true;
    // 許可リストの形だけ: 先頭の環境変数の代入が 1 つでもあれば通さない（`GIT_SSH_COMMAND=… git branch`）
 -  if (words.length === 0 || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0])) return false;
 +  if (words.length === 0) return false;

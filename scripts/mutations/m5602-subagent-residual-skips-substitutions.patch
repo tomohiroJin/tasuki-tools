@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index d4c311701..a2ccbdf1a 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -1124,7 +1124,7 @@ function subagentResidualAsks(command, depth = 0) {
+     return concern && !isTameWords(words) && !isBenignSubagentWords(words) && !isSafeGitWords(words);
+   });
+   // 置換の中（`$(pgrep …)`・`$(cat <<'EOF' …)` の残り）も、同じ規則で 1 つずつ読む
+-  return asks || nested.some((inner) => subagentResidualAsks(inner, depth + 1));
++  return asks;
+ }
+ 
+ /** サブエージェントでも通してよい単純な git の形（文字列から。{@link isSafeGitWords}）。 */

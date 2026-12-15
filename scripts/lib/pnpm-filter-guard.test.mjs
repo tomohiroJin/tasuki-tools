@@ -56,11 +56,15 @@ describe("patternMatchesAny: pnpm の名前の照合", () => {
 
 describe("decidePnpmFilterOutput", () => {
   const mk = (command, extra = {}) => JSON.stringify({ tool_name: "Bash", cwd: "/w", tool_input: { command }, ...extra });
-  test("どのパッケージにも当たらない --filter は ask。理由に値と近い名前を書く", () => {
+  // 2026-12-16 の追記で ask から止めずに知らせる形へ変えた（名前の誤りは何も壊さず、偽の緑になるだけ）。前は permissionDecision が "ask" だった
+  test("どのパッケージにも当たらない --filter は、止めずに知らせる（permissionDecision を付けない）。知らせに値と近い名前を書く", () => {
     const out = decidePnpmFilterOutput(mk("pnpm --filter @tasuki/tasuki-sync test"), { names: NAMES });
-    assert.equal(out.hookSpecificOutput.permissionDecision, "ask");
-    assert.match(out.hookSpecificOutput.permissionDecisionReason, /@tasuki\/tasuki-sync/);
-    assert.match(out.hookSpecificOutput.permissionDecisionReason, /@tasuki\/sync/);
+    assert.equal(out.hookSpecificOutput.permissionDecision, undefined);
+    assert.match(out.systemMessage, /@tasuki\/tasuki-sync/);
+    assert.match(out.systemMessage, /@tasuki\/sync/);
+    assert.equal(out.hookSpecificOutput.additionalContext, out.systemMessage);
+    assert.match(out.infoLines, /@tasuki\/tasuki-sync/);
+    assert.doesNotMatch(out.infoLines, /止めずに/);
   });
   test("当たる・--filter が無い・pnpm でないときは null。名前の一覧を引かない", () => {
     assert.equal(decidePnpmFilterOutput(mk("pnpm --filter @tasuki/sync test"), { names: NAMES }), null);
@@ -75,8 +79,8 @@ describe("decidePnpmFilterOutput", () => {
   });
   test("複数の --filter は、当たらないものだけを理由に書く", () => {
     const out = decidePnpmFilterOutput(mk("pnpm --filter @tasuki/ui --filter nope test"), { names: NAMES });
-    assert.match(out.hookSpecificOutput.permissionDecisionReason, /nope/);
-    assert.doesNotMatch(out.hookSpecificOutput.permissionDecisionReason, /指定「@tasuki\/ui」/);
+    assert.match(out.systemMessage, /nope/);
+    assert.doesNotMatch(out.systemMessage, /指定「@tasuki\/ui」/);
   });
 });
 
