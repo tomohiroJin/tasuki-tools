@@ -43,6 +43,7 @@ import {
   isTameCommand,
   isTameWords,
   expandsIntoOperation,
+  headRunsArguments,
   simpleGitCommand,
   mentionsDiscardOperation,
   hasShellExpansion,
@@ -227,6 +228,8 @@ export function everyCommandInert(command, depth = 0) {
   if (stripped === null) return false;
   const { commands, nested } = lex(stripped);
   const anywhere = mentionsDiscardOperation(command);
+  // 引数・標準入力を走らせる頭（シェル・xargs ほか）があれば、コマンドごとには読み切れない（自動のセキュリティレビュー）
+  if (anywhere && commands.some(headRunsArguments)) return false;
   return commands.every((words) => isInertWords(words, anywhere)) && nested.every((inner) => everyCommandInert(inner, depth + 1));
 }
 

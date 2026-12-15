@@ -87,8 +87,8 @@ export function checkoutIsBranchOperation(words, start) {
 /**
  * `kill` の引数（`kill` の後ろの語）が、何も止めない形だけか（許可リスト。2026-12-16 の追記・docs/adr/0037）。
  * 通す: `-l`・`-L`・`--list`（シグナルの一覧）、シグナル 0（`-0`・`-s 0`・`-n 0`・`-s0`・`-n0`。届けずに、生きているかだけを見る）。
- * シグナル 0 の後ろに `-` で始まる語（`-9` ほか）があれば、どれをシグナルと読むかが kill の実装で分かれうるので通さない
- * （`--` の後ろの対象は負の数〈プロセスグループ〉でもよい。シグナル 0 は届かない）。それ以外（シグナルを送る形）は通さない。
+ * シグナル 0 の対象は、字どおりの PID（`--` の後ろは負の数〈プロセスグループ〉も。シグナル 0 は届かない）と `%job` だけ。
+ * `-` で始まる語（`-9` ほか。どれをシグナルと読むかが kill の実装で分かれうる）・展開・グロブがあれば通さない。それ以外（シグナルを送る形）は通さない。
  * @param {string[]} args
  */
 export function isKillProbe(args) {
@@ -99,7 +99,12 @@ export function isKillProbe(args) {
   if (first === "-0" || first === "-s0" || first === "-n0") rest = args.slice(1);
   else if ((first === "-s" || first === "-n") && second === "0") rest = args.slice(2);
   else return false;
-  return beforeDashDash(rest).every((w) => !w.startsWith("-"));
+  // 対象は字どおりの PID か %job だけ（`--` の後ろは負の数〈プロセスグループ〉も）。展開・グロブ・ほかの選択肢があれば通さない（自動のセキュリティレビュー）
+  const k = rest.indexOf("--");
+  const before = k === -1 ? rest : rest.slice(0, k);
+  const after = k === -1 ? [] : rest.slice(k + 1);
+  const job = (w) => /^%[\w%+-]*$/.test(w);
+  return before.every((w) => /^\d+$/.test(w) || job(w)) && after.every((w) => /^-?\d+$/.test(w) || job(w));
 }
 
 /**
@@ -1081,8 +1086,9 @@ export function unquotedDollarQuote(text) {
 }
 
 /**
- * 展開（`$`・置換）が、危ない操作の名前になりうるか: 頭の語（先頭の代入と予約語の後ろ）が展開か、頭が `git`・`gh`・引数を走らせる語
- * （`eval`・シェル・`sudo`・`xargs` ほか）で展開を含む語がある（`S=stash; git $S`・`$G push`・`eval "$(echo git push)"`）。頭がほかのコマンドの引数の展開（`awk '{print $2}'`・`PATH=…:$PATH pnpm test`）は見ない（2026-12-16 の追記）。
+ * 展開（`$`・置換）が、危ない操作の名前になりうるか: 頭の語（先頭の代入と予約語の後ろ）が展開か、頭が `git`・`gh` で展開を含む語がある
+ * （`S=stash; git $S`・`$G push`）。頭が引数を走らせる語（`eval`・シェル・`xargs` ほか）は、呼び手が先に {@link headRunsArguments} で聞く。
+ * 頭がほかのコマンドの引数の展開（`awk '{print $2}'`・`PATH=…:$PATH pnpm test`）は見ない（2026-12-16 の追記）。
  * @param {string[]} words
  */
 export function expandsIntoOperation(words) {
@@ -1092,7 +1098,19 @@ export function expandsIntoOperation(words) {
   if (head === undefined) return false;
   if (/[$`]/.test(head)) return true;
   const name = path.posix.basename(head);
-  return (name === "git" || name === "gh" || runsItsArguments(name)) && words.slice(h + 1).some((w) => /[$`]/.test(w));
+  return (name === "git" || name === "gh") && words.slice(h + 1).some((w) => /[$`]/.test(w));
+}
+
+/**
+ * コマンドの頭の語（先頭の代入と予約語の後ろ）が、引数・標準入力・ファイルを別のコマンドとして走らせる語か
+ * （`echo 'git push' | bash`・`echo push | xargs git`・`bash x.sh`）。文字列のどこかに操作の名前があるとき、
+ * 単純なコマンドごとの判定はこの形を読み切れないので聞く（自動のセキュリティレビュー。2026-12-16 の追記）。
+ * @param {string[]} words
+ */
+export function headRunsArguments(words) {
+  let h = 0;
+  while (h < words.length && (isAssignment(words[h]) || KEYWORDS.has(words[h]))) h += 1;
+  return words[h] !== undefined && runsItsArguments(path.posix.basename(words[h]));
 }
 
 /** 引数を別のコマンドとして走らせる語（`eval`・`watch`・シェル・`sudo`・`xargs` ほか。展開した文字列がそのまま実行されうる）。 */
@@ -1117,6 +1135,8 @@ function subagentResidualAsks(command, depth = 0) {
   if (stripped === null) return whole();
   const { commands, nested } = lex(stripped);
   const anywhere = hasSubagentCandidate(stripped);
+  // 引数・標準入力を走らせる頭（シェル・xargs ほか）があれば、コマンドごとには読み切れない（自動のセキュリティレビュー）
+  if (anywhere && commands.some(headRunsArguments)) return true;
   const asks = commands.some((words) => {
     const text = words.join(" ");
     // 置換の跡（`$()`）も展開として扱う（`git $(echo push)`・`$(echo git) push` は聞く）

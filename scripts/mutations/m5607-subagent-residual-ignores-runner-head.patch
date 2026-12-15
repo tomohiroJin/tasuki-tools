@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index e29de813b..4e2cf676b 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -1136,7 +1136,7 @@ function subagentResidualAsks(command, depth = 0) {
+   const { commands, nested } = lex(stripped);
+   const anywhere = hasSubagentCandidate(stripped);
+   // 引数・標準入力を走らせる頭（シェル・xargs ほか）があれば、コマンドごとには読み切れない（自動のセキュリティレビュー）
+-  if (anywhere && commands.some(headRunsArguments)) return true;
++  if (false) return true;
+   const asks = commands.some((words) => {
+     const text = words.join(" ");
+     // 置換の跡（`$()`）も展開として扱う（`git $(echo push)`・`$(echo git) push` は聞く）

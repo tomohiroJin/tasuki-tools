@@ -124,6 +124,8 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     "cd ../wt && git rm -q -f a.ts", "cd ../wt && git mv -f a.ts b.ts", "mv a b && git stash -q -- a.ts && git stash pop",
     "for f in a b; do git checkout -- $f; done", "S=stash; git $S", "G=git; $G stash", "git -C ../wt status && git -C ../wt checkout --theirs -- a.ts",
     "cd ../wt && git checkout a.ts", "cd ../wt && python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['git', 'stash'])\nEOF",
+    // 自動のセキュリティレビュー: 標準入力・引数を走らせる頭（シェル・xargs ほか）があれば、どれも消さないとはみなさない
+    "echo 'git stash' | bash", "echo stash | xargs git", "git status && printf 'git checkout -- a.ts' | sh", "echo 'git restore a.ts' > x.sh && bash x.sh",
     // 5 回目: 引用符・コメントの中の << で続く行を隠す形
     "echo \"<<EOF\"\ngit stash\nEOF", "# <<EOF\ngit checkout -- .\nEOF", "echo '$(cat <<EOF'\ngit stash\nEOF", "# $(cat <<EOF\ngit stash\nEOF",
   ];

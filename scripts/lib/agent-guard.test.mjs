@@ -390,6 +390,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "G=git; $G push", "eval \"$(echo git push)\" && echo done", "git $(echo push) origin", "$(echo git) push origin",
       // 置換の中も、同じ規則で 1 つずつ読む
       "echo $(git -c alias.p=push p origin)", "x=\"$(cd ../wt && git -c alias.p=push p)\"",
+      // 自動のセキュリティレビュー: 標準入力・引数を走らせる頭（シェル・xargs ほか）が連鎖にあり、文字列に操作の名前があれば聞く
+      "echo 'git push' | bash", "printf 'git checkout main' | sh", "echo push | xargs git", "echo origin | xargs git push",
+      "git log --oneline -1 && echo 'git reset --hard' | sh -s",
     ]) assert.equal(askSub(c), "ask", c);
   });
 
@@ -415,11 +418,16 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
     const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
     // 通す: 何も止めない形（ループの頭の予約語・置換の中の pgrep・コマンドの後ろの連鎖も）
     for (const c of [
-      "kill -0 123", "kill -0 $PID", "kill -s 0 123", "kill -n 0 123", "kill -s0 123", "kill -l", "kill -L", "kill -l 9", "/bin/kill -0 123",
+      "kill -0 123", "kill -s 0 123", "kill -n 0 123", "kill -s0 123", "kill -l", "kill -L", "kill -l 9", "/bin/kill -0 123",
       "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "until ! kill -0 42; do sleep 5; done",
-      "while kill -0 $(pgrep -of 'playwright test' || echo 99999999) 2>/dev/null; do sleep 5; done; echo ended",
-      "for p in 11 12; do kill -0 $p 2>/dev/null && echo alive $p; done", "kill -0 -- -1234",
+      "kill -0 -- -1234", "kill -0 %1", "kill -0 123 456",
     ]) assert.equal(askSub(c), null, c);
+    // 自動のセキュリティレビュー: 生きているかを見る形でも、対象が字どおりの PID・%job でない（展開・グロブ）ときは聞く
+    for (const c of [
+      "kill -0 $PID", "kill -0 $(pgrep -f x)", "kill -0 `cat pid`", "kill -0 1*", "kill -0 -1", "kill -0 abc",
+      "while kill -0 $(pgrep -of 'playwright test' || echo 99999999) 2>/dev/null; do sleep 5; done; echo ended",
+      "for p in 11 12; do kill -0 $p 2>/dev/null && echo alive $p; done",
+    ]) assert.equal(askSub(c), "ask", c);
     // 聞く: シグナルを送る形（PID 1・-1・名前・広い範囲・自分の起こしたものと分からない変数）。シグナル 0 の後ろの別の選択肢も
     for (const c of [
       "kill 1", "kill -9 -1", "kill -KILL -1", "kill 12345", "kill -TERM 12345", "kill -9 12345", "kill -s KILL 12345", "kill $PID", "kill -- -4321", "kill",

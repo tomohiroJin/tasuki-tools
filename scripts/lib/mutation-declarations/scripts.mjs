@@ -4024,14 +4024,8 @@ export const PKG_MUTATIONS = [
     tests: ["lib/agent-guard.test.mjs"],
     note: RESERVED_5600_5619 + " " + "echo $(git -c alias.p=push p origin) のように、置換の中の読み切れない push がサブエージェントから聞かずに通る。",
   },
-  {
-    id: 5603,
-    label: "展開が操作の名前になりうる形から、引数を走らせる語（eval・シェル・sudo・xargs ほか）を外す",
-    patch: "m5603-expansion-ignores-runner-arguments.patch",
-    pkg: "scripts",
-    tests: ["lib/agent-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "eval \"$(echo git push)\" がサブエージェントから聞かずに通る。",
-  },
+  // id 5603（展開の判定から引数を走らせる語を外す）は、同じ変更の中で消した。自動のセキュリティレビューの直しで、
+  // 引数を走らせる頭は先に headRunsArguments が聞くので、等価な変異になった（5607・5608 が代わりに守る）。番号は使い回さない
   {
     id: 5604,
     label: "読むだけの git の判定が、先頭の -C を 1 つに限らず続けて読む",
@@ -4055,5 +4049,21 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["lib/discard-guard.test.mjs"],
     note: RESERVED_5600_5619 + " " + "cd ../wt && git rm -q -f a.ts のような連鎖が聞かずに通り、未コミットの変更が消える。",
+  },
+  {
+    id: 5607,
+    label: "サブエージェントの受け皿が、引数・標準入力を走らせる頭（bash・sh・xargs ほか）のある連鎖をコマンドごとに読んで通す",
+    patch: "m5607-subagent-residual-ignores-runner-head.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。echo 'git push' | bash や echo push | xargs git が、サブエージェントから聞かずに通る。",
+  },
+  {
+    id: 5608,
+    label: "未コミットの変更の判定が、引数・標準入力を走らせる頭（bash・sh・xargs ほか）のある連鎖を、消さないとみなす",
+    patch: "m5608-discard-inert-ignores-runner-head.patch",
+    pkg: "scripts",
+    tests: ["lib/discard-guard.test.mjs"],
+    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。echo 'git stash' | bash が変更の有無を確かめずに通り、未コミットの変更が消える。",
   },
 ];

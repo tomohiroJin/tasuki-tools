@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 4b8fc3a23..1b0db632d 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -229,7 +229,7 @@ export function everyCommandInert(command, depth = 0) {
+   const { commands, nested } = lex(stripped);
+   const anywhere = mentionsDiscardOperation(command);
+   // 引数・標準入力を走らせる頭（シェル・xargs ほか）があれば、コマンドごとには読み切れない（自動のセキュリティレビュー）
+-  if (anywhere && commands.some(headRunsArguments)) return false;
++  if (false) return false;
+   return commands.every((words) => isInertWords(words, anywhere)) && nested.every((inner) => everyCommandInert(inner, depth + 1));
+ }
+ 

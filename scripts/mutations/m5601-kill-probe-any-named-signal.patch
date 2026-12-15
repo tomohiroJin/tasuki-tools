@@ -1,5 +1,5 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index d4c311701..6f851c3f8 100644
+index c9f2d33d0..6af01180f 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
 @@ -97,7 +97,7 @@ export function isKillProbe(args) {
@@ -9,5 +9,5 @@ index d4c311701..6f851c3f8 100644
 -  else if ((first === "-s" || first === "-n") && second === "0") rest = args.slice(2);
 +  else if ((first === "-s" || first === "-n") && second !== undefined) rest = args.slice(2);
    else return false;
-   return beforeDashDash(rest).every((w) => !w.startsWith("-"));
- }
+   // 対象は字どおりの PID か %job だけ（`--` の後ろは負の数〈プロセスグループ〉も）。展開・グロブ・ほかの選択肢があれば通さない（自動のセキュリティレビュー）
+   const k = rest.indexOf("--");
