@@ -1,8 +1,8 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index e29de813b..7e20fc395 100644
+index 7512b42ae..c6309ce3e 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -727,7 +727,8 @@ export function isTameWords(words) {
+@@ -699,7 +699,8 @@ function isTameWords(words) {
      if (words[1] === undefined || words[1].startsWith("-")) return false; // ほかの全体の選択肢（-c・--git-dir ほか）・2 つ目の -C があれば読み切れない
      const sub = words[1];
      // 全部の下位コマンドに共通: ファイルへ書く選択肢（--output と、その省略形）は読むだけでない

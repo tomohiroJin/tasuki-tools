@@ -39,19 +39,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import {
-  isTameCommand,
-  isTameWords,
-  expandsIntoOperation,
-  headRunsArguments,
-  simpleGitCommand,
-  mentionsDiscardOperation,
-  hasShellExpansion,
-  hasUnreadableQuote,
-  stripHeredocBodies,
-  lex,
-  SHELL_TOOLS,
-} from "./agent-guard.mjs";
+import { isTameCommand, simpleGitCommand, mentionsDiscardOperation, hasShellExpansion, SHELL_TOOLS } from "./agent-guard.mjs";
 
 /** 通す（確かめなくてよい）ときの結果。 */
 const SAFE = Object.freeze({ verdict: "safe" });
@@ -194,45 +182,6 @@ function classify({ sub, rest }, exists) {
   return NON_DISCARDING_SUBS.has(sub) ? SAFE : UNKNOWN_FORM;
 }
 
-/** 入れ子をこれより深く読まない（越えたら消しうるとみなす）。 */
-const MAX_INERT_DEPTH = 8;
-
-/**
- * 1 つの単純なコマンドが、未コミットの変更を消さないと読み切れるか（許可リスト。2026-12-16 の追記・docs/adr/0037）。
- * - 消しうる git の操作の名前をそのコマンド自身の語に含まない（`cd x`・`mv a b`・`PATH=…:$PATH pnpm test`）。
- *   ただし文字列全体に名前があり、コマンドの頭の語が展開か、先頭が git で展開を含む語があるとき（`S=stash; git $S`・`$G stash`）は通さない（`agent-guard.mjs` の `expandsIntoOperation`）
- * - 読むだけ・記録するだけ（`isTameWords`。`git -C <dir> status`・`git commit -m "…reset…"`）
- * - 先頭が `git`（`-C <dir>` は 1 つだけ）で、展開が無く、下位コマンドが場所に依らず消さない形（`classify` が `safe`。
- *   `git rm`〈-f 無し〉・`git checkout --detach`・`git worktree add` ほか）。パスの存在で決まる形（`git checkout <1 語>`）は消しうる側に倒す
- * @param {string[]} words
- * @param {boolean} anywhere 文字列全体に消しうる操作の名前があるか
- */
-function isInertWords(words, anywhere) {
-  if (!mentionsDiscardOperation(words.join(" ")) && !(anywhere && expandsIntoOperation(words))) return true;
-  if (isTameWords(words)) return true;
-  if (words[0] !== "git" || words.some((w) => /[$`]/.test(w))) return false;
-  const at = words[1] === "-C" && words[2] !== undefined ? 3 : 1;
-  if (words[at] === undefined || words[at].startsWith("-")) return false;
-  return classify({ sub: words[at], rest: words.slice(at + 1) }, () => true).verdict === "safe";
-}
-
-/**
- * コマンドの文字列の、すべての単純なコマンド（入れ子の置換の中も）が消さないと読み切れるか（{@link isInertWords}）。
- * 連鎖（`cd x && git rm -q a && git status`）を、形が単純でないというだけで聞かないため（2026-12-16 の追記）。
- * 読めない引用・取り除けない heredoc・深すぎる入れ子は false（今までどおり、形が単純でないとして聞く）。
- * @param {string} command
- */
-export function everyCommandInert(command, depth = 0) {
-  if (depth > MAX_INERT_DEPTH || hasUnreadableQuote(command)) return false;
-  const stripped = stripHeredocBodies(command);
-  if (stripped === null) return false;
-  const { commands, nested } = lex(stripped);
-  const anywhere = mentionsDiscardOperation(command);
-  // 引数・標準入力を走らせる頭（シェル・xargs ほか）があれば、コマンドごとには読み切れない（自動のセキュリティレビュー）
-  if (anywhere && commands.some(headRunsArguments)) return false;
-  return commands.every((words) => isInertWords(words, anywhere)) && nested.every((inner) => everyCommandInert(inner, depth + 1));
-}
-
 /** 実在するディレクトリか（`git -C` の先の確かめ。本番の `dirExists`）。 */
 function isDirectory(p) {
   try {
@@ -267,8 +216,6 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
   if (!mentionsDiscardOperation(command)) return null;
   // 2. 読むだけ・記録するだけ（許可リスト）
   if (isTameCommand(command)) return null;
-  // 2'. 連鎖でも、どの単純なコマンドも消さないと読み切れるなら通す（2026-12-16 の追記。消しうるコマンドが 1 つでもあれば下へ進む）
-  if (everyCommandInert(command)) return null;
   // 3. 確かめてよい単純な形
   const baseCwd = typeof input.cwd === "string" && input.cwd !== "" ? input.cwd : defaultCwd;
   const simple = simpleGitCommand(command, { allowDir: true });

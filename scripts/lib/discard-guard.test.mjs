@@ -85,12 +85,7 @@ describe("確かめなくてよい形（消さない・git 自身が上書きを
     "git switch -q main", "git switch --quiet main", "git switch --detach abc1234", "git switch -d abc1234", "git switch -q --detach origin/main", "git switch -q -c feat/x origin/main",
     // 2026-12-16 の追記: 引数の無い checkout・-q つきの pop/apply・-C つきの読む形
     "git checkout", "git stash pop -q", "git stash apply --quiet", "git -C ../wt log --grep=stash", "git -C ../wt commit -q -m 'restore the reset'",
-    // 2026-12-16 の追記: 連鎖でも、どのコマンドも消さないと読み切れるなら通す（シェルの mv・rm、-f の無い git rm/mv、--detach、worktree add、引数の展開ほか）
-    "cd ../wt && git rm -q a.patch", "cd ../wt && mv a.spec.ts /tmp/x/ && git status --porcelain", "rm -f x.tar && git -C ../wt archive HEAD -o x.tar",
-    "git -C ../wt status --porcelain && git -C ../wt checkout -q --detach abc1234 && git -C ../wt log --oneline -1",
-    "git fetch -q origin && git worktree add -q ../wt -b fix/x origin/main && git -C ../wt log --oneline -1", "git -C ../wt mv a.ts b.ts && git -C ../wt status",
-    "PATH=/x:$PATH pnpm test && git -C ../wt status --short | awk '{print $2}'", "git mv a.ts b.ts; git apply --check x.patch",
-    "cd ../wt && git add -A && git commit -q -m \"$(cat <<'EOF'\ntest: restore the cap check\nEOF\n)\" && git log --oneline -1",
+    "git -C ../wt status --porcelain && git -C ../wt log --oneline -1",
   ]) {
     test(command.split("\n")[0], async () => {
       const r = await decide(command, { dirty: "yes" });
@@ -120,7 +115,8 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     // ヒアドキュメントの終端の後ろに続く・閉じていない・gh api の書き込み
     "cat <<EOF > f\nbody\nEOF\ngit stash", "cat <<EOF\nunterminated\ngit stash", "echo \"a << b\"\ngit restore a.ts", "gh api -X PUT repos/o/r/pulls/3/merge && git stash",
     "git config x.y z && git stash",
-    // 2026-12-16 の追記: 連鎖でも、消しうるコマンドが 1 つでもあれば聞く。展開が git の語になりうる形・引数を走らせる語も
+    // 2026-12-16 の追記: 連鎖は、消さない形どうしでも今までどおり聞く（単一のコマンドだけを確かめる）。展開・引数を走らせる語も
+    "cd ../wt && git rm -q a.patch", "git -C ../wt status --porcelain && git -C ../wt checkout -q --detach abc1234",
     "cd ../wt && git rm -q -f a.ts", "cd ../wt && git mv -f a.ts b.ts", "mv a b && git stash -q -- a.ts && git stash pop",
     "for f in a b; do git checkout -- $f; done", "S=stash; git $S", "G=git; $G stash", "git -C ../wt status && git -C ../wt checkout --theirs -- a.ts",
     "cd ../wt && git checkout a.ts", "cd ../wt && python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['git', 'stash'])\nEOF",
@@ -281,8 +277,7 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
   });
 
   test("敵対的レビュー 1: -C の先が実在するディレクトリでない（グロブ・実在しない場所）なら、変更を確かめられないので聞く", async () => {
-    // 2026-12-16 の追記で `git -C ../wt switch -q main` を外した（場所に依らず消さない形なので、-C の先を見る前に通す。下で確かめる）
-    for (const c of ["git -C ../wt-6* checkout a.ts", "git -C ../wt-61? checkout -- a.ts", "git -C ../wt-612[x] stash", "git -C /nonexistent checkout a.ts"]) {
+    for (const c of ["git -C ../wt-6* checkout a.ts", "git -C ../wt-61? checkout -- a.ts", "git -C ../wt-612[x] stash", "git -C /nonexistent checkout a.ts", "git -C ../wt switch -q main"]) {
       const r = await decide(c, { dirty: "no", dirs: ["/w"] });
       assert.equal(r.ask, true, c);
       // /code-review: 理由は「形が単純でない」ではなく、-C の先が見つからないこと
@@ -291,8 +286,6 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
     }
     // 実在すれば今までどおり確かめる
     assert.equal((await decide("git -C ../wt checkout -- a.ts", { dirty: "no", dirs: ["/wt"] })).ask, false);
-    // 場所に依らず消さない形（git 自身が上書きを拒む）は、-C の先が無くても通す
-    assert.equal((await decide("git -C ../wt switch -q main", { dirty: "yes", dirs: ["/w"] })).ask, false);
   });
 
   test("パスが読み切れない・-C が 2 つ以上・ほかの全体の選択肢がある形は、今までどおり聞く", async () => {

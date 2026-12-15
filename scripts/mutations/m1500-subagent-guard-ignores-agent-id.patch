@@ -1,12 +1,12 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index 5977b177..cdfd050a 100644
+index 7512b42ae..41d84fbc9 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -850,7 +850,6 @@ export function decideSubagentOutput(raw) {
+@@ -1178,7 +1178,6 @@ export function decideSubagentOutput(raw) {
    const r = readShellCommand(raw);
    if (r.ask || r.skip) return null; // 読めない入力は本番デプロイの判定が ask に倒している
    const { input, command } = r;
 -  if (typeof input.agent_id !== "string" || input.agent_id === "") return null;
+   // 何も止めない・壊さない、字どおりの単一のコマンド（許可リスト。2026-12-16 の追記）
+   if (isLiteralHarmlessCommand(command)) return null;
    const sub = findSubagentCommands(command);
-   if (sub.length > 0) {
-     const list = sub.map((h) => `${h.id}（${h.why}）`).join("・");

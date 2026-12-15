@@ -2692,8 +2692,14 @@ export const PKG_MUTATIONS = [
     tests: ["lib/agent-guard.test.mjs"],
     note: RESERVED_1500_1569 + " " + "#578 PR #583 の再々レビュー。git branch --format '%(refname)' が名前の引数と読まれ、毎回聞かれる。",
   },
-  // id 1557（受け皿の読み直しで語を引用符なしでつなぎ直す）は 2026-12-16 に消した。受け皿は単純なコマンドごとに当てる形になり、
-  // 語をつなぎ直して読み直す段（residualForSubagent）そのものが無くなった（docs/adr/0037 の 2026-12-16 の追記）。番号は使い回さない
+  {
+    id: 1557,
+    label: "受け皿の読み直しで、除くものが無いときも語を引用符なしでつなぎ直す（quote の保存をやめる）",
+    patch: "m1557-residual-rejoins-quoted-words.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_1500_1569 + " " + "#578 PR #583 の再レビュー。grep -E \"kill|pkill\" や git commit -m \"fix: reset; kill\" のように引用符の中に区切り文字がある読むだけのコマンドが、サブエージェントで毎回聞かれる。",
+  },
   {
     id: 1558,
     label: "$'…'・$\"…\" を lex が読めない引用として検出しない",
@@ -4000,32 +4006,8 @@ export const PKG_MUTATIONS = [
     tests: ["vitest-dom-timeout.test.mjs"],
     note: RESERVED_5450_5459 + " " + "単体が毎回並んで走ると、DOM の試験が既定の 5 秒を超えて手元で偶発的に落ちる（2026-12-13、同じ機械で別の作業ツリーの全件の単体が同時に走っていた時に main で 2 回中 1 回）。",
   },
-  {
-    id: 5600,
-    label: "kill のシグナル 0 の後ろの選択肢（kill -0 -9 1）も、何も止めない形として通す",
-    patch: "m5600-kill-probe-allows-option-after-signal-zero.patch",
-    pkg: "scripts",
-    tests: ["lib/agent-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "サブエージェントの kill -0 -9 1 が、実装によってはシグナル 9 を送るのに聞かずに通る。",
-  },
-  {
-    id: 5601,
-    label: "kill -s・-n の値を見ず、どのシグナルでも生きているかを見るだけの形として通す",
-    patch: "m5601-kill-probe-any-named-signal.patch",
-    pkg: "scripts",
-    tests: ["lib/agent-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "サブエージェントの kill -s KILL <PID> が聞かずに通り、利用者の dev サーバーを止めうる。",
-  },
-  {
-    id: 5602,
-    label: "サブエージェントの受け皿が、置換（$(…)）の中のコマンドを読まない",
-    patch: "m5602-subagent-residual-skips-substitutions.patch",
-    pkg: "scripts",
-    tests: ["lib/agent-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "echo $(git -c alias.p=push p origin) のように、置換の中の読み切れない push がサブエージェントから聞かずに通る。",
-  },
-  // id 5603（展開の判定から引数を走らせる語を外す）は、同じ変更の中で消した。自動のセキュリティレビューの直しで、
-  // 引数を走らせる頭は先に headRunsArguments が聞くので、等価な変異になった（5607・5608 が代わりに守る）。番号は使い回さない
+  // id 5600〜5603・5605〜5608 は、同じ変更の途中で足して、マージ前に取り下げた（コマンドごと・入れ子ごとに読む判定をやめ、
+  // 字どおりの単一のコマンドの許可リストに倒したため。docs/adr/0037 の 2026-12-16 の追記）。番号は使い回さない
   {
     id: 5604,
     label: "読むだけの git の判定が、先頭の -C を 1 つに限らず続けて読む",
@@ -4035,35 +4017,27 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5600_5619 + " " + "git -C a -C b … のような、場所を読み切れない形まで読むだけとして通る。",
   },
   {
-    id: 5605,
-    label: "未コミットの変更の判定の連鎖で、展開が git の語になりうるコマンドを消さないとみなす",
-    patch: "m5605-discard-inert-ignores-expansion.patch",
-    pkg: "scripts",
-    tests: ["lib/discard-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "S=stash; git $S のような形が、変更の有無を確かめずに通り、未コミットの変更が消える。",
-  },
-  {
-    id: 5606,
-    label: "未コミットの変更の判定の連鎖で、形を読み切れない git（git rm -f ほか）も消さないとみなす",
-    patch: "m5606-discard-inert-accepts-unknown-form.patch",
-    pkg: "scripts",
-    tests: ["lib/discard-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "cd ../wt && git rm -q -f a.ts のような連鎖が聞かずに通り、未コミットの変更が消える。",
-  },
-  {
-    id: 5607,
-    label: "サブエージェントの受け皿が、引数・標準入力を走らせる頭（bash・sh・xargs ほか）のある連鎖をコマンドごとに読んで通す",
-    patch: "m5607-subagent-residual-ignores-runner-head.patch",
+    id: 5609,
+    label: "サブエージェントの字どおりの許可リスト（kill -0 <PID>）が、PID の位置に数字以外の語も許す",
+    patch: "m5609-literal-kill-probe-any-target.patch",
     pkg: "scripts",
     tests: ["lib/agent-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。echo 'git push' | bash や echo push | xargs git が、サブエージェントから聞かずに通る。",
+    note: RESERVED_5600_5619 + " " + "kill -0 1; kill 1 や kill -0 $PID が、生きているかを見るだけの形として聞かずに通る。",
   },
   {
-    id: 5608,
-    label: "未コミットの変更の判定が、引数・標準入力を走らせる頭（bash・sh・xargs ほか）のある連鎖を、消さないとみなす",
-    patch: "m5608-discard-inert-ignores-runner-head.patch",
+    id: 5610,
+    label: "サブエージェントの字どおりの許可リストが、シグナル 0 でない kill -s <名前> も通す",
+    patch: "m5610-literal-kill-probe-any-signal.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5600_5619 + " " + "サブエージェントの kill -s KILL <PID> が聞かずに通り、利用者の dev サーバーを止めうる。",
+  },
+  {
+    id: 5611,
+    label: "git stash push -- <path> を、変更を確かめずに通す",
+    patch: "m5611-discard-stash-push-pathspec-safe.patch",
     pkg: "scripts",
     tests: ["lib/discard-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。echo 'git stash' | bash が変更の有無を確かめずに通り、未コミットの変更が消える。",
+    note: RESERVED_5600_5619 + " " + "パスを指した stash が、そのパスの未コミットの変更を聞かずに退避する。",
   },
 ];

@@ -235,15 +235,17 @@ test("入口 再レビュー I-1: サブエージェント（agent_id つき）�
   }
 });
 
-test("入口（2026-12-16 の追記）: サブエージェントが生きているかを見て待つ形・連鎖の読む形は通し、プロセスを止める形・push は聞く", (t) => {
+test("入口（2026-12-16 の追記）: サブエージェントの字どおりの kill -0 <PID>・ps で待つ形・読む形は通し、組み立てた kill・止める形・push は聞く", (t) => {
   for (const c of [
-    "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited",
+    "kill -0 3251768",
     "while ps -p 3251768 > /dev/null; do sleep 10; done",
-    "cd ../wt && git rm -q a.patch && git status --short",
     "git -C ../wt status --porcelain && git -C ../wt log --oneline -1",
   ]) assert.equal(run(t, c, { agentId: "a1" }), null, c);
   // HEAD を動かす checkout --detach は、サブエージェントでは枝の切り替えとして聞く（まとめ役なら通す）
-  for (const c of ["kill 1", "kill -9 -1", "kill -TERM 3251768", "pkill node", "killall node", "git push", "cd ../wt && git reset --hard", "git -C ../wt checkout -q --detach HEAD"]) {
+  for (const c of [
+    "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "kill 1", "kill -9 -1", "kill -TERM 3251768", "pkill node", "killall node",
+    "git push", "cd ../wt && git reset --hard", "git -C ../wt checkout -q --detach HEAD",
+  ]) {
     assert.equal(run(t, c, { agentId: "a1" })?.hookSpecificOutput.permissionDecision, "ask", c);
   }
 });

@@ -386,13 +386,13 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "sh -c \"$CMD && git push\"", "git switch -", "git checkout $BRANCH", "git checkout -- ", "git -C x checkout main", "env GIT_DIR=x git reset --hard",
       // 2026-12-16 の追記: -C があっても、枝の切り替え・reset --hard・worktree remove は聞く（宣言）
       "git -C ../wt checkout main", "git -C ../wt reset --hard", "git -C ../wt worktree remove ../x", "git -C ../wt switch main",
-      // 展開が操作の名前になりうる形（変数・置換・引数を走らせる語）は、連鎖の中でも聞く
+      // 展開・置換・引数や標準入力を走らせる語（シェル・xargs ほか）は、文字列全体で読み、操作の名前があれば聞く（自動のセキュリティレビュー）
       "G=git; $G push", "eval \"$(echo git push)\" && echo done", "git $(echo push) origin", "$(echo git) push origin",
-      // 置換の中も、同じ規則で 1 つずつ読む
       "echo $(git -c alias.p=push p origin)", "x=\"$(cd ../wt && git -c alias.p=push p)\"",
-      // 自動のセキュリティレビュー: 標準入力・引数を走らせる頭（シェル・xargs ほか）が連鎖にあり、文字列に操作の名前があれば聞く
       "echo 'git push' | bash", "printf 'git checkout main' | sh", "echo push | xargs git", "echo origin | xargs git push",
-      "git log --oneline -1 && echo 'git reset --hard' | sh -s",
+      "git log --oneline -1 && echo 'git reset --hard' | sh -s", "bash -c 'echo \"git push\" | sh'",
+      // 連鎖は許可リストに当たらない（単一のコマンドだけを通す。2026-12-16 の追記）
+      "cd ../wt && git checkout 2>/dev/null; git status --short", "git -C ../wt status && git -C ../wt checkout -- a.ts",
     ]) assert.equal(askSub(c), "ask", c);
   });
 
@@ -407,25 +407,24 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       // 場所に依らず枝も履歴も動かさない（未コミットの変更を消すかは決定 3 の判定が -C の先で別に見る）
       "git -C ../wt checkout -- a.ts", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree list", "git -C ../wt reset -q HEAD a.ts",
       // 引数の無い checkout は今の状態を出すだけ
-      "git checkout", "cd ../wt && git checkout 2>/dev/null; git status --short",
-      // 連鎖の中でも、危ない操作の名前を自分の語に含まないコマンド（pnpm・cp・sleep ほか）は見ない。名前を含むコマンドが読む・記録する形なら通す
-      "cd ../wt && git add -A && git commit -q -m 'test: kill three mutants' && pnpm test", "git -C ../wt diff HEAD -- a.ts | grep push",
-      "PATH=/x:$PATH pnpm test && git -C ../wt log --oneline -1 && awk '{print $2}' f",
+      "git checkout",
+      // 読むだけ・記録するだけの語だけの連鎖は、今までどおり通す（-C を 1 つ読む）
+      "git -C ../wt diff HEAD -- a.ts | grep push", "git -C ../wt commit -q -m 'test: kill three mutants'", "git -C ../wt grep -n 'reset' -- src",
     ]) assert.equal(askSub(c), null, c);
   });
 
-  test("2026-12-16 の追記: kill はシグナル 0（生きているかを見る）と一覧だけ通し、シグナルを送る形はサブエージェントでは聞く", () => {
+  test("2026-12-16 の追記: 字どおりの単一の kill -0 <PID>・kill -l だけ通し、組み立てた形とシグナルを送る形はサブエージェントでは聞く", () => {
     const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
-    // 通す: 何も止めない形（ループの頭の予約語・置換の中の pgrep・コマンドの後ろの連鎖も）
+    // 通す: 字どおりの単一のコマンド（前後の空白は許す）。ps・pgrep は操作の名前を含まないので、ループに組んでも通る
     for (const c of [
-      "kill -0 123", "kill -s 0 123", "kill -n 0 123", "kill -s0 123", "kill -l", "kill -L", "kill -l 9", "/bin/kill -0 123",
-      "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "until ! kill -0 42; do sleep 5; done",
-      "kill -0 -- -1234", "kill -0 %1", "kill -0 123 456",
+      "kill -0 123", "kill -s 0 123", "kill -n 0 123", "kill -0 123 456", "kill -l", "kill -L", "kill -l 9", "  kill -0 3251768\n",
+      "while ps -p 3251768 > /dev/null; do sleep 10; done; echo exited", "pgrep -f 'playwright test'", "ps -o pid,args -p 42",
     ]) assert.equal(askSub(c), null, c);
-    // 自動のセキュリティレビュー: 生きているかを見る形でも、対象が字どおりの PID・%job でない（展開・グロブ）ときは聞く
+    // 聞く: 組み立てた形（ループ・連鎖・リダイレクト）・展開・置換・グロブ・負の数・%job・別の綴り（許可リストの外は全部）
     for (const c of [
-      "kill -0 $PID", "kill -0 $(pgrep -f x)", "kill -0 `cat pid`", "kill -0 1*", "kill -0 -1", "kill -0 abc",
-      "while kill -0 $(pgrep -of 'playwright test' || echo 99999999) 2>/dev/null; do sleep 5; done; echo ended",
+      "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "until ! kill -0 42; do sleep 5; done", "kill -0 123 2>/dev/null",
+      "kill -0 123 && echo alive", "kill -0 123; kill 1", "kill -0 $PID", "kill -0 $(pgrep -f x)", "kill -0 `cat pid`", "kill -0 1*", "kill -0 -1",
+      "kill -0 -- -1234", "kill -0 %1", "kill -0 abc", "kill -s0 123", "/bin/kill -0 123", "kill -0", "kill  -0 123", "kill -0 123\nkill 1",
       "for p in 11 12; do kill -0 $p 2>/dev/null && echo alive $p; done",
     ]) assert.equal(askSub(c), "ask", c);
     // 聞く: シグナルを送る形（PID 1・-1・名前・広い範囲・自分の起こしたものと分からない変数）。シグナル 0 の後ろの別の選択肢も

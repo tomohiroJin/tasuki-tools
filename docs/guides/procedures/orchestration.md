@@ -40,7 +40,8 @@
 
 - **読み取りと計測だけの役**は、「commit・push・マージ・ブランチ削除・PR と ISSUE への書き込みをしない」と書く
 - **プロセスを止めない**（`kill`・`pkill`・シェルの中断をしない。自分の起動したものが残ったら止めずに報告する）。dev サーバー・E2E を起動しない。
-  終わりを待つのは、生きているかを見るだけの形（`while kill -0 <PID> 2>/dev/null; do sleep 10; done`・`ps -p <PID>`・`pgrep`）でよい（フックは止めない。`docs/adr/0037` の 2026-12-16 の追記）
+  終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done`（`pgrep` も可）と書く。`while kill -0 <PID> …` のようにループや連鎖に組んだ `kill` はフックの確認で止まる
+  （通るのは字どおりの単一の `kill -0 <数字の PID>` だけ。`docs/adr/0037` の 2026-12-16 の追記）。指示の本文にこの行を写す
 - **ブランチを切り替えない。作業ツリーやコミットを巻き戻す git 操作は全部しない**
   （`checkout`・`switch`・`stash`・`reset`・`restore` を含む。`checkout -- <file>` だけ禁じると `checkout HEAD -- <file>` が抜ける）。
   代わりの手段を併記する: 過去の版は `git show <rev>:<path>` で読む・戻すなら `git apply -R` か手で直す・新しいコミットを足す。
