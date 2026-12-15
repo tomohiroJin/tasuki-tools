@@ -1,0 +1,21 @@
+# 変異 5620: amida-web-add-field-blur-does-not-commit
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 足す欄を離れても行にならず、字が用意に入らないまま残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5620-*.patch
+# 復元: git apply -R scripts/mutations/m5620-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -219,7 +219,7 @@
+     (id: string): void => {
+       setFocusedId((current) => (current === id ? null : current));
+       live.current.focusedId = null;
+-      flush(id === ADD_FIELD_ID);
++      flush(false);
+       setTyping((current) => {
+         if (!current.has(id)) return current;
+         const next = new Map(current);

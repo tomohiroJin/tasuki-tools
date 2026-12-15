@@ -5,7 +5,7 @@ diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/c
 index f87416e11..df1e6deea 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -100,7 +100,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
+@@ -106,7 +106,7 @@
    };
  
    const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
@@ -13,4 +13,4 @@ index f87416e11..df1e6deea 100644
 +    if (event.key !== 'Enter') return;
      event.preventDefault();
      const next = fields[index + 1];
-     if (next !== undefined) document.getElementById(inputId(next.row.id))?.focus();
+     // 足す欄（最後）は Enter で確定する（空きがあれば行にして送る）。欄は同じ要素のまま、続けて打てる

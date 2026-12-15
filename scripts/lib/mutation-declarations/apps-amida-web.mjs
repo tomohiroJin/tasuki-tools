@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149, RESERVED_5500_5559, RESERVED_5590_5619 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149, RESERVED_5500_5559, RESERVED_5590_5619, RESERVED_5620_5649 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -193,7 +193,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4856,
-    label: "行き先の最後に空の欄を足さない（最初の 1 つだけ）",
+    label: "行き先の最後に足す欄を出さない（最初の 1 つだけ）",
     patch: "m4856-amida-web-no-trailing-empty-row.patch",
     pkg: "apps/amida-web",
     tests: ["tests/amida-room.test.tsx"],
@@ -577,7 +577,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5546,
-    label: "ほかの人に消された行の字を、取り出さずに捨てる（空の欄にも打ちかけにも移らない）",
+    label: "ほかの人に消された行の字を、取り出さずに捨てる（足す欄にも移らない）",
     patch: "m5546-amida-web-removed-row-text-dropped.patch",
     pkg: "apps/amida-web",
     tests: ["tests/draft-editing.test.ts","tests/shared-setup.test.tsx"],
@@ -736,16 +736,8 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5590_5619 + " " + "#784 広い幅の結果の段で、持ち帰りの帯が消える。",
   },
   {
-    id: 5596,
-    label: "行になった字（移した字・打ちかけ）を、送る段取りに載せない",
-    patch: "m5596-amida-web-relocated-text-not-sent.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5590_5619 + " " + "#784 移した字が空の欄に残るだけで送られず、始めるも押せないまま。",
-  },
-  {
     id: 5597,
-    label: "行にできる数に上限を見ない（空きを無限として字を全部行にする）",
+    label: "足す欄を確定するとき、上限に空きがあるかを見ずに行にする（31 行目を送る）",
     patch: "m5597-amida-web-send-over-row-limit.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx", "tests/draft-editing.test.ts"],
@@ -753,7 +745,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5598,
-    label: "行が上限に達しても空の欄を足し、上限の知らせを出さない（境界を 1 行ずらす）",
+    label: "行が上限に達していても「これ以上は足せません」の知らせを出さない（境界を 1 行ずらす）",
     patch: "m5598-amida-web-full-one-row-late.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
@@ -785,7 +777,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5602,
-    label: "上限で行にできない字（打ちかけ）を、欄を離れたときに消す",
+    label: "上限で行にできない字を、足す欄を離れたときに消す",
     patch: "m5602-amida-web-overflow-text-dropped-on-blur.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
@@ -793,7 +785,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5603,
-    label: "上限で行にできない字（打ちかけ）を、回数などの操作で消す",
+    label: "上限で行にできない字を、回数などの操作で消す",
     patch: "m5603-amida-web-overflow-text-dropped-on-change.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
@@ -809,7 +801,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5605,
-    label: "「全部消す」で、打ちかけ（上限で行にできない字）を消さない",
+    label: "「全部消す」で、足す欄の字を消さない",
     patch: "m5605-amida-web-clear-all-keeps-pending.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
@@ -817,23 +809,15 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5606,
-    label: "打ちかけの欄にも、回数・消すの操作を出す（行ではないのに）",
+    label: "上限で字が残っている足す欄にも、回数・消すの操作を出す（行ではないのに）",
     patch: "m5606-amida-web-pending-field-has-row-controls.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5590_5619 + " " + "#784 打ちかけに、押しても効かない × と回数の操作が出る。",
   },
   {
-    id: 5607,
-    label: "空きができても、打ちかけを行にしない",
-    patch: "m5607-amida-web-pending-never-promoted.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx", "tests/draft-editing.test.ts"],
-    note: RESERVED_5590_5619 + " " + "#784 上限で止まった字が、空きができても送られないまま残る。",
-  },
-  {
     id: 5608,
-    label: "打ちかけの欄を空にしても、打ちかけを空にしない",
+    label: "足す欄を空にしても、欄の字を空にしない",
     patch: "m5608-amida-web-pending-cannot-be-emptied.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
@@ -841,7 +825,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5609,
-    label: "打ちかけが既にあるとき、後から来た字で置き換える（足さない）",
+    label: "足す欄に字があるとき、消された行の字で置き換える（足さない）",
     patch: "m5609-amida-web-pending-replaced-not-joined.patch",
     pkg: "apps/amida-web",
     tests: ["tests/draft-editing.test.ts", "tests/shared-setup.test.tsx"],
@@ -849,31 +833,15 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5610,
-    label: "足した打ちかけを、名前の長さの上限で切らない",
+    label: "足した字を、名前の長さの上限で切らない",
     patch: "m5610-amida-web-pending-join-not-cut.patch",
     pkg: "apps/amida-web",
     tests: ["tests/draft-editing.test.ts"],
     note: RESERVED_5590_5619 + " " + "#784 長すぎる名前が行になり、サーバーが用意を拒む。",
   },
   {
-    id: 5611,
-    label: "行にした分の空きを減らさない（空きが 1 つでも字を全部行にする）",
-    patch: "m5611-amida-web-settle-ignores-room-used.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/draft-editing.test.ts"],
-    note: RESERVED_5590_5619 + " " + "#784 31 行の用意を送る。",
-  },
-  {
-    id: 5612,
-    label: "上限に達した空の欄の字を、打ちかけでなく行にする（境界を 1 つずらす）",
-    patch: "m5612-amida-web-type-at-limit-makes-row.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5590_5619 + " " + "#784 31 行目の行ができ、上限を超えた用意を送る。",
-  },
-  {
     id: 5613,
-    label: "上限のとき、打ちかけを入れる空の欄を出さない",
+    label: "上限のとき、足す欄を出さない（上限で字を入れる欄も出さない）",
     patch: "m5613-amida-web-no-field-for-pending.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
@@ -881,18 +849,58 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5614,
-    label: "消された行の字を移しても、移した先にフォーカスを移さない",
+    label: "消された行の字を移しても、足す欄にフォーカスを移さない",
     patch: "m5614-amida-web-moved-focus-not-requested.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5590_5619 + " " + "#784 打っていた人のフォーカスが、移した字から外れる。",
   },
   {
-    id: 5615,
-    label: "打っている行が空きより多くても、全部行に残す",
-    patch: "m5615-amida-web-settle-fresh-rows-over-room-kept.patch",
+    id: 5616,
+    label: "消された行の字を足す欄へ移した後、手が止まったら自動で行にして送る",
+    patch: "m5616-amida-web-moved-text-sent-on-its-own.patch",
     pkg: "apps/amida-web",
-    tests: ["tests/draft-editing.test.ts"],
-    note: RESERVED_5590_5619 + " " + "#784 31 行目の行ができ、上限を超えた用意を送る。",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5590_5619 + " " + "#784 直し 5。確定していない字が、空きがあるだけで用意に入る。",
+  },
+  {
+    id: 5617,
+    label: "上限に達したとき、足す欄の識別子を変える（要素が入れ替わる）",
+    patch: "m5617-amida-web-add-field-id-changes-at-limit.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5590_5619 + " " + "#784 直し 5。上限に達した途端に足す欄が入れ替わり、打っている人のフォーカスが外れる。",
+  },
+  {
+    id: 5618,
+    label: "日本語の変換の途中でも、250ms 手が止まったら足す欄の字を行にする",
+    patch: "m5618-amida-web-composing-text-made-row.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5590_5619 + " " + "#784 直し 5。変換の途中で欄の字が書き換わり、変換が壊れる。",
+  },
+  {
+    id: 5619,
+    label: "足す欄の Enter で、字を確定しない（行にしない）",
+    patch: "m5619-amida-web-add-field-enter-does-not-commit.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5590_5619 + " " + "#784 直し 5。足す欄で Enter を押しても行にならない。",
+  },
+  {
+    id: 5620,
+    label: "足す欄を離れても、字を確定しない（行にしない）",
+    patch: "m5620-amida-web-add-field-blur-does-not-commit.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 5。足す欄を離れても字が行にならず、用意に入らない。",
+  },
+  {
+    id: 5621,
+    label: "別の行を打つ手が止まったとき、足す欄の確定していない字も行にして送る",
+    patch: "m5621-amida-web-row-typing-timer-commits-add-field.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 5。確定していない字が、ほかの行の手止まりで用意に入る。",
   },
 ];

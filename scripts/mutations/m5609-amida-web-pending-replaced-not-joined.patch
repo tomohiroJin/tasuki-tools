@@ -9,14 +9,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5609-*.patch
 # 復元: git apply -R scripts/mutations/m5609-*.patch
---- a/apps/amida-web/src/setup/draft-editing.ts
-+++ b/apps/amida-web/src/setup/draft-editing.ts
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
 @@ -174,7 +174,7 @@
-   const unchanged = queue.length === 0 || (!promoted && rest.length === 1 && rest[0] === pending);
-   return {
-     typing: unchanged && kept.size === typing.size ? typing : kept,
--    pending: queue.length === 0 ? pending : joinPending(rest),
-+    pending: queue.length === 0 ? pending : (rest.at(-1) ?? ''),
-     nextEmptyId,
-     promoted,
-     incomingId,
+     const relocated = relocateRemoved(typed, knownIds.current, received.rows);
+     knownIds.current = new Set(received.rows.map((row) => row.id));
+     if (relocated.texts.length === 0) return;
+-    const next = joinPending([waiting, ...relocated.texts].filter((text) => text.trim().length > 0));
++    const next = joinPending(relocated.texts);
+     live.current.pending = next;
+     setTyping(relocated.typing);
+     setPending(next);

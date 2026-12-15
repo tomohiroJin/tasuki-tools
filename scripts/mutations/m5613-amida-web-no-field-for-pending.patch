@@ -10,12 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5613-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -222,7 +222,7 @@
-   const fields: DraftField[] = shown.rows.map((row, index) => ({ row, empty: index === shown.rows.length - 1 && isBlankRow(row) && !overflow }));
-   const full = model.rows.length >= MAX_DRAFT_ROWS;
-   // 空の欄は、行を足せるあいだ、または上限で行にできない打ちかけがあるあいだ出す
--  if (overflow || (!full && (last === undefined || !isBlankRow(last)))) fields.push({ row: { id: emptyId, name: pending, count: 1 }, empty: true });
-+  if (!full && (last === undefined || !isBlankRow(last))) fields.push({ row: { id: emptyId, name: pending, count: 1 }, empty: true });
+@@ -238,7 +238,7 @@
+   const dirty = !sameModel(model, finalize(receivedModel, keep));
+ 
+   const fields: DraftField[] = shown.rows.map((row) => ({ row, empty: false }));
+-  fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });
++  if (!full) fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });
  
    return {
      fields,

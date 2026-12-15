@@ -11,7 +11,7 @@
 # 復元: git apply -R scripts/mutations/m5546-*.patch
 --- a/apps/amida-web/src/setup/draft-editing.ts
 +++ b/apps/amida-web/src/setup/draft-editing.ts
-@@ -105,7 +105,7 @@
+@@ -99,7 +99,7 @@
    if (removed.length === 0) return { typing, texts: [] };
    const next = new Map(typing);
    for (const [id] of removed) next.delete(id);
@@ -19,4 +19,4 @@
 +  return { typing: next, texts: [] };
  }
  
- /** 打ちかけを足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */
+ /** 足す欄の字に、移した字を足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */

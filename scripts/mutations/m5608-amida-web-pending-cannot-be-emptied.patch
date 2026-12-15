@@ -10,12 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5608-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -184,7 +184,7 @@
-         // 空の欄: 行にできる（上限に空きがある）あいだだけ行にする。できないあいだは字を打ちかけに置く（行でも送る字でもない）
-         if (MAX_DRAFT_ROWS - finalize(withTyping(current, typed)).rows.length <= 0) {
-           live.current.pending = value;
--          setPending(value);
-+          if (value !== '') setPending(value);
-           return;
-         }
-         if (waiting !== '') setPending('');
+@@ -202,7 +202,7 @@
+     (id: string, value: string): void => {
+       if (id === ADD_FIELD_ID) {
+         live.current.pending = value;
+-        setPending(value);
++        if (value !== '') setPending(value);
+       } else {
+         setTyping((currentTyping) => new Map(currentTyping).set(id, value));
+       }

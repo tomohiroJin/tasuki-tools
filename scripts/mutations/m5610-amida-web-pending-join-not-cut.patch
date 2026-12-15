@@ -10,12 +10,9 @@
 # 復元: git apply -R scripts/mutations/m5610-*.patch
 --- a/apps/amida-web/src/setup/draft-editing.ts
 +++ b/apps/amida-web/src/setup/draft-editing.ts
-@@ -109,7 +109,7 @@
+@@ -103,4 +103,4 @@
  }
  
- /** 打ちかけを足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */
+ /** 足す欄の字に、移した字を足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */
 -export const joinPending = (texts: readonly string[]): string => texts.join(' ').slice(0, MAX_DESTINATION_LENGTH);
 +export const joinPending = (texts: readonly string[]): string => texts.join(' ');
- 
- export interface Settled {
-   /** 行になる字（用意にまだ無い行の字を含む。上限に収まる分だけ） */

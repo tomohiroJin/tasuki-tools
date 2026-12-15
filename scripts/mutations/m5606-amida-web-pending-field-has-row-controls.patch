@@ -10,9 +10,9 @@
 # 復元: git apply -R scripts/mutations/m5606-*.patch
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -215,7 +215,7 @@
-                   onBlur={() => shared.blur(row.id)}
-                   onKeyDown={onNameKeyDown(index)}
+@@ -222,7 +222,7 @@
+                     if (empty) shared.type(row.id, event.currentTarget.value);
+                   }}
                  />
 -                {!empty && (
 +                {(!empty || shared.overflow) && (

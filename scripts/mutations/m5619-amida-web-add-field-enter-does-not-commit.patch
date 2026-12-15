@@ -1,0 +1,21 @@
+# 変異 5619: amida-web-add-field-enter-does-not-commit
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 足す欄の Enter が何も確定せず、行にならない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5619-*.patch
+# 復元: git apply -R scripts/mutations/m5619-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -110,7 +110,7 @@
+     event.preventDefault();
+     const next = fields[index + 1];
+     // 足す欄（最後）は Enter で確定する（空きがあれば行にして送る）。欄は同じ要素のまま、続けて打てる
+-    if (next === undefined) shared.submit();
++    if (next === undefined) return;
+     else document.getElementById(inputId(next.row.id))?.focus();
+   };
+ 

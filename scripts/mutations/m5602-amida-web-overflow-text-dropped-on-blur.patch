@@ -10,11 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5602-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -202,6 +202,7 @@
-       setFocusedId((current) => (current === id ? null : current));
-       live.current.focusedId = null;
-       flush();
-+      setPending('');
-       setTyping((current) => {
-         if (!current.has(id)) return current;
-         const next = new Map(current);
+@@ -156,7 +156,7 @@
+         }
+       }
+       commit(model, keep);
+-      if (added) {
++      if (withAdd) {
+         live.current.pending = '';
+         setPending('');
+       }

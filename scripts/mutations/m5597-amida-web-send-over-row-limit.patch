@@ -9,14 +9,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5597-*.patch
 # 復元: git apply -R scripts/mutations/m5597-*.patch
---- a/apps/amida-web/src/setup/draft-editing.ts
-+++ b/apps/amida-web/src/setup/draft-editing.ts
-@@ -138,7 +138,7 @@
-   makeId: () => string,
- ): Settled {
-   const known = new Set(base.rows.map((row) => row.id));
--  let room = MAX_DRAFT_ROWS - base.rows.length;
-+  let room = Number.POSITIVE_INFINITY;
-   const kept = new Map<string, string>();
-   const queue: { text: string; incoming: boolean }[] = [];
-   if (pending.trim().length > 0) queue.push({ text: pending, incoming: false });
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -150,7 +150,7 @@
+       let added = false;
+       if (withAdd && waiting.trim().length > 0) {
+         const withRow = { ...model, rows: [...model.rows, { id: makeRowId(), name: waiting, count: 1 }] };
+-        if (finalize(withRow, keep).rows.length <= MAX_DRAFT_ROWS) {
++        if (true) {
+           model = withRow;
+           added = true;
+         }

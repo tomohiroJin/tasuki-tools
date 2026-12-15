@@ -1,0 +1,20 @@
+# 変異 5616: amida-web-moved-text-sent-on-its-own
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 消された行の字が、空きがあるだけで自動で行になって送られる（確定していない字が用意に入る）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5616-*.patch
+# 復元: git apply -R scripts/mutations/m5616-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -180,6 +180,7 @@
+     setPending(next);
+     setMoved(true);
+     setFocusRequest(ADD_FIELD_ID);
++    timer.current = setTimeout(() => flush(true), TYPING_SEND_MS);
+   }, [received, receivedModel]);
+ 
+   /** 押してすぐ送る変更（回数・消す・札・伏せる・テンプレート）。打っている途中の字も一緒に送る（足す欄の字は確定するまで送らない） */
