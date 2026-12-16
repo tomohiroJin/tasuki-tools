@@ -1015,4 +1015,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5620_5649 + " " + "#784 直し 14。古いタイマーが後から lapses を増やし、次の「始める」の保留を取り消す。",
   },
+  {
+    id: 5643,
+    label: "書き換えの拒否だけでなく、どの失敗のフレームでも送った値を下ろす",
+    patch: "m5643-amida-web-any-error-drops-sent.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 15。始められない失敗でも用意が下ろされ、保留が取り消される。",
+  },
+  {
+    id: 5646,
+    label: "外した人の整えで、返事待ちの用意の外した人を残さない",
+    patch: "m5646-amida-web-excluded-drops-pending-base.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 15。返事の前の次の書き換えで、外した人が消える。",
+  },
+  {
+    id: 5647,
+    label: "足す欄の字を、「始める」の判定で 1 行として数えない",
+    patch: "m5647-amida-web-pending-not-counted-for-block.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 15。行が 0 で足す欄だけに字があると押せない。",
+  },
 ];

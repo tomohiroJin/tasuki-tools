@@ -52,7 +52,7 @@ import {
   rowCountText,
   selfName,
 } from '../copy';
-import { useSharedDraft } from '../hooks/use-shared-draft';
+import { ADD_FIELD_ID, useSharedDraft } from '../hooks/use-shared-draft';
 import type { DraftRequest } from '../hooks/use-amida-sync';
 import type { AmidaPerson } from '../server-message';
 import { loadLastRows, safeLocalStorage, saveLastRows } from '../storage/templates';
@@ -100,9 +100,12 @@ export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0,
   }, [focusRequest, clearFocusRequest, ids]);
 
   const members = present.filter((person) => !model.excluded.includes(person.id));
-  const names = expandDestinations(model.rows);
+  // 足す欄の字は、押すと欄を離れて行になるので、上限に空きがあれば 1 行として数える（行が 0 でも、打ってすぐ押せる）
+  const pendingCounted = shared.pending.trim().length > 0 && !shared.full;
+  const countedRows = pendingCounted ? [...model.rows, { id: ADD_FIELD_ID, name: shared.pending.trim(), count: 1 }] : model.rows;
+  const names = expandDestinations(countedRows);
   const estimate = lineEstimate(names.length, members.length);
-  const block = startBlockOf(model.rows, members.length);
+  const block = startBlockOf(countedRows, members.length);
   /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */
   const lastRows = draft.editedBy === null ? loadLastRows(safeLocalStorage()) : null;
 
@@ -126,7 +129,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0,
   const start = (): void => {
     if (block !== null || !canOperate || startingRef.current) return;
     setStartNotice(null);
-    if (!shared.dirty) {
+    if (!shared.dirty && !pendingCounted) {
       fireStart();
       return;
     }
@@ -135,6 +138,8 @@ export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0,
     lapsesAtPress.current = shared.lapses;
     editsAtPress.current = shared.edits;
     revSeen.current = draft.rev;
+    // 足す欄の字を行にして送る（押すと欄を離れる操作と同じ）。送った返事が届くまで保留する
+    if (pendingCounted) shared.submit();
   };
   // 用意のどの書き換えでも、始めるの知らせは消す
   useEffect(() => setStartNotice(null), [shared.edits]);
@@ -183,7 +188,9 @@ export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0,
     else document.getElementById(inputId(next.row.id))?.focus();
   };
 
-  const editedText = draft.editedBy === null ? DRAFT_EMPTY_TEXT : draftEditedByText(draft.editedBy.name, draft.editedBy.id === selfId);
+  // 送り主が空でも、版が進んでいれば「まだ空です」とは言わない（名簿から去った人を外した人から刈ったときは、版が進み送り主が空になる）
+  const editedText =
+    draft.editedBy === null ? (draft.rev === 0 ? DRAFT_EMPTY_TEXT : '') : draftEditedByText(draft.editedBy.name, draft.editedBy.id === selfId);
   const holdReason = shared.dirty ? DRAFT_SYNCING_TEXT : null;
 
   const readout =

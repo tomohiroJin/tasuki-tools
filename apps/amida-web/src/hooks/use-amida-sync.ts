@@ -114,7 +114,8 @@ export function useAmidaSync(roomCode: string): AmidaSync {
           handlers.joined(msg);
           return;
         case 'error':
-          setRejections((count) => count + 1);
+          // 数えるのは、用意の書き換えが捨てられたときだけ（始められない・参加できない等の失敗では、送った値を下ろさない）
+          if (msg.code === 'AMIDA_DRAFT_RATE_LIMITED') setRejections((count) => count + 1);
           awaitingReplyRef.current = false;
           setAwaiting(false);
           handlers.failed(msg.code, amidaErrorText(msg.code, msg.message));

@@ -172,7 +172,7 @@ describe("AmidaFrameSchema", () => {
 
 describe("AmidaErrorFrameSchema", () => {
   it("ドメインのコードと接続層の共通のコードを受ける", () => {
-    expect(AMIDA_ERROR_CODES).toEqual(expect.arrayContaining([...AMIDA_DOMAIN_ERROR_CODES, "INVALID_COMMAND", "RATE_LIMITED"]));
+    expect(AMIDA_ERROR_CODES).toEqual(expect.arrayContaining([...AMIDA_DOMAIN_ERROR_CODES, "INVALID_COMMAND", "RATE_LIMITED", "AMIDA_DRAFT_RATE_LIMITED"]));
     for (const code of AMIDA_ERROR_CODES) {
       expect(v.safeParse(AmidaErrorFrameSchema, { type: "error", code, message: "x" }).success).toBe(true);
     }

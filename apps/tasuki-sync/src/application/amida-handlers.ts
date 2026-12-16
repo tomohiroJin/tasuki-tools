@@ -156,9 +156,9 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
       // 回が始まると画面の用意の欄（`SetupPanel`）は外れて返事待ちも残らない。遅れて届いた書き換えへ失敗を返すと、
       // 回の画面に誤りの帯が出てしまう
       if (base.round !== null) return;
-      // 枠に当たったら捨てる。本人には失敗を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
+      // 枠に当たったら捨てる。本人には書き換え専用の失敗（`AMIDA_DRAFT_RATE_LIMITED`。始めるの `RATE_LIMITED` と分ける）を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
       if (draftLimiter.shouldReject(limitKey, nowMs)) {
-        fail(connId, "RATE_LIMITED");
+        fail(connId, "AMIDA_DRAFT_RATE_LIMITED");
         broadcaster.sendCurrent(connId, room.code);
         return;
       }

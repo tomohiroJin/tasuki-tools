@@ -1,0 +1,21 @@
+# 変異 5645: amida-core-prune-keeps-editor
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 直し 11。名簿から去った人を外した人から刈っても、送り主を空にしない。画面が、刈った版を自分の返事と見分けられない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5645-*.patch
+# 復元: git apply -R scripts/mutations/m5645-*.patch
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -111,7 +111,7 @@
+   const kept = new Set(rosterIds);
+   const excluded = s.draft.excluded.filter((id) => kept.has(id));
+   if (excluded.length === s.draft.excluded.length) return s;
+-  return { ...s, draft: { ...s.draft, excluded, rev: s.draft.rev + 1, editedBy: null } };
++  return { ...s, draft: { ...s.draft, excluded, rev: s.draft.rev + 1, editedBy: s.draft.editedBy } };
+ }
+ 
+ // ---- 展開と、始められない理由 ----

@@ -51,6 +51,8 @@ export interface SharedDraft {
   readonly fields: readonly DraftField[];
   /** 送る形に整えた、いま見えている用意（見積もり・テンプレートの保存に使う） */
   readonly model: DraftModel;
+  /** 足す欄の字（行ではない）。空でなければ、「始める」の判定では 1 行として数える */
+  readonly pending: string;
   /** 送っていない書き換え・返事待ちの書き換えがある（「始める」を押させない） */
   readonly dirty: boolean;
   /** 返事の保険（3 秒）が切れた回数。「始める」の保留が、返事の来ない書き換えを待ち続けないために数える */
@@ -138,7 +140,8 @@ export function useSharedDraft(
    */
   const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): DraftModel => {
     const { base: current, presentIds: present, receivedModel: got } = live.current;
-    const next = { ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) };
+    // 外した人の整え: 去った人は落とすが、返事待ちの用意の外した人（`current` が土台）も残す（落とすと、返事の前の次の書き換えで消える）
+    const next = { ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, [...new Set([...current.excluded, ...got.excluded])]) };
     if (sameModel(next, finalize(current, keep))) return next;
     live.current.send(next);
     inflight.current.push(next);
@@ -299,6 +302,7 @@ export function useSharedDraft(
   return {
     fields,
     model,
+    pending,
     dirty,
     lapses,
     edits,

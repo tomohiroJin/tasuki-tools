@@ -2175,4 +2175,12 @@ export const PKG_MUTATIONS = [
     tests: ["test/amida-handlers.test.ts"],
     note: RESERVED_5620_5649 + " " + "#784 直し 11。画面が送った値を見せ続ける。",
   },
+  {
+    id: 5648,
+    label: "頻度の枠で捨てる amida.draft に、始めるの RATE_LIMITED と同じコードを返す",
+    patch: "m5648-tasuki-sync-draft-rate-limit-shared-code.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 15。画面が書き換えの拒否と見分けられない。",
+  },
 ];

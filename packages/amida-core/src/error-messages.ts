@@ -13,6 +13,7 @@ const AMIDA_ERROR_MESSAGES: Record<AmidaErrorCode, string> = {
   INVALID_COMMAND: "コマンドの形式が不正です",
   NOT_IN_ROOM: "ルームに参加していません",
   RATE_LIMITED: "しばらく待ってから操作してください",
+  AMIDA_DRAFT_RATE_LIMITED: "用意を変える回数が多すぎます。少し待ってから、もう一度変えてください",
   MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
   INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
   AMIDA_NO_DESTINATIONS: "行き先を 1 つ以上入れてください",

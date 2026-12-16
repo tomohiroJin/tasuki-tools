@@ -10,11 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5623-*.patch
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -120,6 +120,6 @@
+@@ -127,7 +127,7 @@
+     onStart(draft.rev);
    };
    const start = (): void => {
 -    if (block !== null || !canOperate || startingRef.current) return;
 +    if (block !== null || !canOperate || startingRef.current || shared.dirty) return;
      setStartNotice(null);
-     if (!shared.dirty) {
+     if (!shared.dirty && !pendingCounted) {
        fireStart();

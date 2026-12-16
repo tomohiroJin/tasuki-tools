@@ -167,12 +167,12 @@ describe("setDraft", () => {
 });
 
 describe("pruneDraft（名簿から去った人を外した人から落とす）", () => {
-  it("名簿に居ない外した人を落とすが、版と送り主は変えない", () => {
+  it("名簿に居ない外した人を落とすと、版を進め、送り主は誰でもない（null）にする（画面の返事待ちと、始めるの版の突き合わせが見分けられる）", () => {
     const s = set(INITIAL_AMIDA_STATE, input({ excluded: [bob.id, dave.id] }), carol)._unsafeUnwrap();
     const pruned = pruneDraft(s, [alice.id, bob.id, carol.id]);
     expect(pruned.draft.excluded).toEqual([bob.id]);
-    expect(pruned.draft.rev).toBe(s.draft.rev);
-    expect(pruned.draft.editedBy).toEqual(carol);
+    expect(pruned.draft.rev).toBe(s.draft.rev + 1);
+    expect(pruned.draft.editedBy).toBeNull();
   });
 
   it("名簿に居る人は落とさない。落とすものが無ければ同じ参照を返す", () => {

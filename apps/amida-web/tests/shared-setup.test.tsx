@@ -791,9 +791,9 @@ describe('共有の用意: 失敗とほかの人の書き換え（PR #789 のレ
     renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
     fireEvent.click(screen.getByRole('button', { name: `${removeNamedLabel('朝会')}` }));
     expect(screen.queryByDisplayValue('朝会')).toBeNull();
-    deliver({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
+    deliver({ type: 'error', code: 'AMIDA_DRAFT_RATE_LIMITED', message: 'x' });
     expect(screen.getByDisplayValue('朝会')).toBeInTheDocument();
-    expect(screen.getByText(amidaErrorMessageFor('RATE_LIMITED'))).toBeInTheDocument();
+    expect(screen.getByText(amidaErrorMessageFor('AMIDA_DRAFT_RATE_LIMITED'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
   });
 
@@ -802,7 +802,7 @@ describe('共有の用意: 失敗とほかの人の書き換え（PR #789 のレ
     fireEvent.click(screen.getByRole('button', { name: `${removeNamedLabel('レビュー')}` }));
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
     expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
-    deliver({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
+    deliver({ type: 'error', code: 'AMIDA_DRAFT_RATE_LIMITED', message: 'x' });
     expect(startsSent()).toHaveLength(0);
     expect(screen.getByText(START_LAPSED_TEXT)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
@@ -875,6 +875,53 @@ describe('共有の用意: 返事で保険のタイマーを消す（PR #789 の
     const second = draftsSent().at(-1)!;
     expect(second.rows[0]!.name).toBe('朝会の進行');
     draftFrame({ rows: second.rows, excluded: second.excluded, hidden: second.hidden, rev: 3, editedBy: AYA });
+    expect(startsSent()).toHaveLength(1);
+  });
+});
+
+describe('共有の用意: 書き換えの拒否だけで返事待ちを下ろす（PR #789 の 5 回目のレビュー）', () => {
+  it('Given 書き換えの返事待ちで「始める」を保留 / When 始めるが AMIDA_TOO_FEW_LINES で拒まれる / Then 送った値も保留も落とさない（書き換えの拒否ではない）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('レビュー') }));
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+    deliver({ type: 'error', code: 'AMIDA_TOO_FEW_LINES', message: 'x' });
+    expect(screen.queryByDisplayValue('レビュー')).toBeNull();
+    expect(screen.queryByText(START_LAPSED_TEXT)).toBeNull();
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+  });
+});
+
+describe('共有の用意: 返事待ちの外した人と足す欄（PR #789 の 5 回目のレビュー）', () => {
+  it('Given 3 人のうち 1 人を外して返事待ち / When その人が去った名簿が届き、続けて別の書き換えを送る / Then 返事待ちの外した人を落とさない', () => {
+    saveResumeIdentity(RESUME);
+    render(<App />);
+    const rows = [row('a', '朝会'), row('b', 'レビュー')];
+    act(() => {
+      latestSocket().open();
+      latestSocket().deliver(JOINED);
+      latestSocket().deliver(ROSTER_FRAME);
+      latestSocket().deliver(amidaFrame(null, [AYA, YUU, KEN], draftView({ rows, rev: 1, editedBy: AYA })));
+    });
+    fireEvent.click(screen.getByRole('button', { name: KEN.name }));
+    expect(draftsSent().at(-1)!.excluded).toEqual([KEN.id]);
+    // 外した人が名簿から去る（版は進まない）
+    deliver(amidaFrame(null, [AYA, YUU], draftView({ rows, rev: 1, editedBy: AYA })));
+    fireEvent.click(screen.getByRole('switch'));
+    expect(draftsSent().at(-1)!.excluded).toEqual([KEN.id]);
+  });
+
+  it('Given 行が 0 で足す欄に「朝会」を打った / When 「始める」を押す / Then 押せて、欄が行になって送られ、返事のあと始まる', () => {
+    renderSetup();
+    fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: '朝会' } });
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(startsSent()).toHaveLength(0);
+    expect(draftsSent()).toHaveLength(1);
+    expect(draftsSent()[0]!.rows.map((r) => r.name)).toEqual(['朝会']);
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+    const sent = draftsSent()[0]!;
+    draftFrame({ rows: sent.rows, excluded: sent.excluded, hidden: sent.hidden, rev: 1, editedBy: AYA });
     expect(startsSent()).toHaveLength(1);
   });
 });

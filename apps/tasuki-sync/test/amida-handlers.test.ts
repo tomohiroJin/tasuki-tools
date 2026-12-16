@@ -1088,7 +1088,7 @@ describe("始める（共有の用意の版から）", () => {
  * @requirements #784 用意の書き換えの枠（設計 §7）
  */
 describe("用意の書き換えの枠（ルームと参加者ごとのトークンバケツ）", () => {
-  it(`時間を進めずに別の中身を送り続けると ${AMIDA_DRAFT_CAPACITY} 回通り、次からは捨て、本人へ失敗（RATE_LIMITED）といまの状態を 1 通返す`, async () => {
+  it(`時間を進めずに別の中身を送り続けると ${AMIDA_DRAFT_CAPACITY} 回通り、次からは捨て、本人へ書き換えの失敗（AMIDA_DRAFT_RATE_LIMITED）といまの状態を 1 通返す`, async () => {
     // Given
     const h = setup();
     await joined(h, "a-1", "Alice");
@@ -1100,7 +1100,7 @@ describe("用意の書き換えの枠（ルームと参加者ごとのトーク�
     await h.handle("a-1", draftWith("溢れた案"));
 
     // Then
-    expect(errorsTo(h, "a-1")).toEqual(["RATE_LIMITED"]);
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_DRAFT_RATE_LIMITED"]);
     expect(framesTo(h, "a-1")).toHaveLength(1);
     expect(lastFrame(h, "a-1").draft?.rows[0]?.name).toBe(`案${AMIDA_DRAFT_CAPACITY - 1}`);
     expect(framesTo(h, "b-1")).toEqual([]);

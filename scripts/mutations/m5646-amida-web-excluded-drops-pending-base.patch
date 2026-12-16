@@ -1,0 +1,21 @@
+# 変異 5646: amida-web-excluded-drops-pending-base
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 11。外した人の整えで、返事待ちの用意の外した人（土台）を残さない。返事の前の次の書き換えで消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5646-*.patch
+# 復元: git apply -R scripts/mutations/m5646-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -141,7 +141,7 @@
+   const commit = useCallback((model: DraftModel, keep: ReadonlySet<string>): DraftModel => {
+     const { base: current, presentIds: present, receivedModel: got } = live.current;
+     // 外した人の整え: 去った人は落とすが、返事待ちの用意の外した人（`current` が土台）も残す（落とすと、返事の前の次の書き換えで消える）
+-    const next = { ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, [...new Set([...current.excluded, ...got.excluded])]) };
++    const next = { ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, got.excluded) };
+     if (sameModel(next, finalize(current, keep))) return next;
+     live.current.send(next);
+     inflight.current.push(next);

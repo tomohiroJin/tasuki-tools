@@ -195,6 +195,15 @@ test.describe('あみだくじの「始める」は、送っていない書き�
     await startButton(page).click();
     await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
   });
+
+  test('Given 1 人で、行き先が 1 つ（2 本に足りない）＋足す欄に字を入れた / When 「始める」を 1 回押す / Then 足す欄の字を数えて押せて、行になって選ぶ段へ進む', async ({ page }) => {
+    await openAmidaTool(page, NAME_A);
+    await fillDestinations(page, [{ name: '朝会', count: 1 }]);
+    await emptyDestination(page).fill('レビュー');
+    await expect(startButton(page)).toBeEnabled();
+    await startButton(page).click();
+    await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+  });
 });
 
 test.describe('あみだくじの「始める」は、画面に出ていた用意の版で始め、版違いは拒んで見直させる', () => {

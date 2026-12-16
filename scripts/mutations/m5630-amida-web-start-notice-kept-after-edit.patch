@@ -10,8 +10,8 @@
 # 復元: git apply -R scripts/mutations/m5630-*.patch
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -133,7 +133,7 @@
-     revSeen.current = draft.rev;
+@@ -142,7 +142,7 @@
+     if (pendingCounted) shared.submit();
    };
    // 用意のどの書き換えでも、始めるの知らせは消す
 -  useEffect(() => setStartNotice(null), [shared.edits]);

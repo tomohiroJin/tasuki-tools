@@ -10,10 +10,10 @@
 # 復元: git apply -R scripts/mutations/m5535-*.patch
 --- a/apps/tasuki-sync/src/application/amida-handlers.ts
 +++ b/apps/tasuki-sync/src/application/amida-handlers.ts
-@@ -160,7 +160,6 @@
-       // 枠に当たったら捨てる。本人には失敗を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
+@@ -159,7 +159,6 @@
+       // 枠に当たったら捨てる。本人には書き換え専用の失敗（`AMIDA_DRAFT_RATE_LIMITED`。始めるの `RATE_LIMITED` と分ける）を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
        if (draftLimiter.shouldReject(limitKey, nowMs)) {
-         fail(connId, "RATE_LIMITED");
+         fail(connId, "AMIDA_DRAFT_RATE_LIMITED");
 -        broadcaster.sendCurrent(connId, room.code);
          return;
        }

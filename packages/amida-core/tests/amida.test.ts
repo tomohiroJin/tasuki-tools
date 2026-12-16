@@ -6,6 +6,7 @@ import {
   claim,
   claimableCount,
   fill,
+  pruneDraft,
   quotaOf,
   reset,
   revealDurationMs,
@@ -141,6 +142,13 @@ describe("start（共有の用意から始める）", () => {
     const exactly = "x".repeat(MAX_DESTINATION_LENGTH);
     const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: exactly, count: 2 }], excluded: [], hidden: true }, alice, rosterIds)._unsafeUnwrap();
     expect(start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr().code).toBe("AMIDA_INVALID_DESTINATION");
+  });
+
+  it("名簿から去った人を外した人から落とした後は、落とす前の版では始められない（AMIDA_DRAFT_CHANGED）", () => {
+    const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: "x", count: 1 }, { id: "b", name: "y", count: 1 }], excluded: [carol.id, dave.id], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+    const pruned = pruneDraft(drafted, [alice.id, bob.id, carol.id]);
+    expect(start(pruned, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
+    expect(start(pruned, { rev: pruned.draft.rev }, ctxOf()).isOk()).toBe(true);
   });
 
   it("名前が空・空白だけの行は、回数が 2 以上でも（「 1」「 2」に展開される前に）AMIDA_INVALID_DESTINATION で拒む", () => {

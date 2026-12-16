@@ -331,14 +331,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5500_5559 + " " + "#784。用意を置くとき、名簿に居ない外した人を落とさず、名簿の順にもそろえない。",
   },
   {
-    id: 5521,
-    label: "名簿の整理（人の操作でない）で用意の版を進める",
-    patch: "m5521-amida-prune-bumps-rev.patch",
-    pkg: "packages/amida-core",
-    tests: ["tests/draft.test.ts"],
-    note: RESERVED_5500_5559 + " " + "#784。名簿の整理（人の操作でない）で用意の版を進める。誰も変えていないのに、始めるの版が合わなくなる。",
-  },
-  {
     id: 5522,
     label: "core の検めで、回数の上限を見ない",
     patch: "m5522-amida-draft-count-upper-unchecked.patch",
@@ -393,5 +385,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/amida-core",
     tests: ["tests/amida.test.ts"],
     note: RESERVED_5620_5649 + " " + "#784 直し 13。名前が空で回数 2 以上の行が「 1」「 2」に展開されてすり抜け、名前の無い行き先で回が始まる。",
+  },
+  {
+    id: 5644,
+    label: "名簿から去った人を外した人から刈っても、用意の版を進めない",
+    patch: "m5644-amida-core-prune-keeps-rev.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/draft.test.ts", "tests/amida.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 15。刈る前の版で始められる。",
+  },
+  {
+    id: 5645,
+    label: "名簿から去った人を外した人から刈っても、送り主を空にしない",
+    patch: "m5645-amida-core-prune-keeps-editor.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/draft.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 15。画面が刈った版を自分の返事と見分けられない。",
   },
 ];

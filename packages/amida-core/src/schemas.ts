@@ -127,6 +127,8 @@ export const AMIDA_ERROR_CODES = [
   "INVALID_COMMAND",
   "NOT_IN_ROOM",
   "RATE_LIMITED",
+  // 用意の書き換え（`amida.draft`）だけが当たる枠切れ。ほかのコマンドの `RATE_LIMITED` と分け、画面が「書き換えが捨てられた」と見分けて送った値を下ろす
+  "AMIDA_DRAFT_RATE_LIMITED",
   "MESSAGE_TOO_LARGE",
   "INTERNAL_ERROR",
   ...AMIDA_DOMAIN_ERROR_CODES,
