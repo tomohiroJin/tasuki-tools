@@ -473,16 +473,22 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "bash -c 'sudo reboot'",
       // heredoc の本文も剥がさずに見る（自動のセキュリティレビュー。本文に字があるだけで聞くのは許容。決定 7）
       "bash <<'EOF'\nreboot\nEOF",
+      // 敵対的レビュー: init・telinit は語として現れたら、引数の形を問わず聞く（-t <秒> の後ろの runlevel・init 1・init S も）
+      "init", "init -t 5 0", "telinit -t 3 6", "init 1", "init S", "sudo /sbin/init q", "telinit",
     ]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);
     }
-    for (const c of ["init", "echo 'shutdown'", "grep -rn reboot docs"]) assert.equal(out(c, false), null, c);
+    for (const c of ["echo 'shutdown'", "grep -rn reboot docs", "pnpm init-db", "git init", "cat docs/init.md"]) assert.equal(out(c, false), null, c);
   });
 
   test("2026-12-16 の追記（まとめ役の決め）: kill は文字列全体の許可リストだけで、呼び出し元を問わず判断する", () => {
     const out = (c, sub) =>
       decideHookOutput(JSON.stringify({ tool_name: "Bash", ...(sub ? { agent_id: "a1" } : {}), tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    // 敵対的レビュー: 前に英字が来る kill（skills・SKILL.md）は kill の字に数えない
+    for (const c of ["cat .claude/skills/x/SKILL.md", "ls .claude/skills", "grep -i skill docs", "grep -rn Skill src"]) {
+      assert.equal(out(c, false), null, `まとめ役: ${c}`);
+    }
     // 1. 許可リストの形（kill [-<SIG>|-s <SIG>] <正の PID>…）は、まとめ役では通る。サブエージェントの字どおりの許可リスト（kill -0 ほか）も通る
     for (const c of ["kill 1234", "kill -9 1234", "kill -TERM 3251768", "kill -s TERM 1234 5678", "kill 11 12", "  kill -KILL 1234\n"]) {
       assert.equal(out(c, false), null, c);
@@ -498,6 +504,7 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
     }
     // 3. それ以外で kill の字（大文字・小文字を問わない）を含む形は、すべて聞く
     for (const c of [
+      "pkill -f vite", "sudo pkill node", "killall -9 bun", "grep -c killed log", "git diff -- scripts/mutations/m1-kill-x.patch",
       "xargs kill", "echo 1 | xargs kill 1234", "parallel kill 1234 ::: 1", "echo x | kill", "bash -c 'kill 5'", "sudo kill 5", "kill $P", "kill +1",
       "kill -9 -1", "kill -- -1234", "kill 0x1", "kill 001", "kill %1", "pkill node", "killall node", "while kill -0 42; do sleep 5; done", "KILL 5",
       "grep -rn kill docs", "git commit -m 'test: kill three mutants'", "/bin/kill 1234",

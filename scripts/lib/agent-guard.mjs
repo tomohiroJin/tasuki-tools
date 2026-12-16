@@ -49,14 +49,15 @@ export const GUARDED_COMMANDS = [
 
 /**
  * 呼び出し元を問わない `kill` の判定（2026-12-16 の追記・まとめ役の決め。自動のセキュリティレビューが同じ種類の指摘を続けたので、文字列全体の許可リストだけにした）。
- * command（前後の空白を除く）に `kill` の字（大文字・小文字を問わない部分文字列。`pkill`・`killall` も）があれば聞く。通すのは次の 2 つだけ:
+ * command（前後の空白を除く）に `kill` の字（大文字・小文字を問わず、前に英字が来ないもの。`killall`・`killed` も）か `pkill` の語があれば聞く。通すのは次の 2 つだけ:
  * - 全体が `kill [-<SIG>|-s <SIG>] <PID>…`（PID はふつうの正の 10 進）に完全に一致し、対象に `1` が無い
  * - サブエージェントの字どおりの許可リスト（{@link isLiteralHarmlessCommand}。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）
  * つなぎ・包み・引用符・`xargs`・`parallel` のどれがあっても聞く。字をわざとばらす形（`k''ill`）は範囲外（決定 7）。
  * @param {string} command
  */
 export function killNeedsAsk(command) {
-  if (!/kill/i.test(command)) return false;
+  // 前に英字が来る形（skills・SKILL.md）は数えない。pkill は前に英字が来るので別に当てる（敵対的レビュー）
+  if (!/(?<![a-z])kill/i.test(command) && !/\bpkill\b/i.test(command)) return false;
   const c = command.trim();
   if (isLiteralHarmlessCommand(c)) return false;
   const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);
@@ -74,8 +75,9 @@ export const OS_DOWN_COMMANDS = [
   { id: "shutdown", program: "shutdown", why: "OS を止める・再起動する" },
   { id: "poweroff", program: "poweroff", why: "OS の電源を切る" },
   { id: "halt", program: "halt", why: "OS を止める" },
-  { id: "init-runlevel", program: "init", args: [], when: (words, start) => ["0", "6"].includes(words[start]), why: "init 0|6 は OS を止める・再起動する" },
-  { id: "telinit-runlevel", program: "telinit", args: [], when: (words, start) => ["0", "6"].includes(words[start]), why: "telinit 0|6 は OS を止める・再起動する" },
+  // init・telinit は語として現れたら、引数の形を問わず聞く（`-t <秒>` の後ろの runlevel・`init 1`・`init S` も。runlevel を読み分けない。敵対的レビュー）
+  { id: "init", program: "init", why: "init は runlevel を切り替え、OS を止める・再起動する・単一ユーザーへ落としうる" },
+  { id: "telinit", program: "telinit", why: "telinit は runlevel を切り替え、OS を止める・再起動する・単一ユーザーへ落としうる" },
 ];
 
 /**
@@ -136,13 +138,6 @@ function isNonDecidingGhReview(args) {
 }
 
 /**
- * サブエージェントから呼ばれたときだけ人に聞くコマンドの宣言（#578・docs/adr/0037）。
- * 呼び出し元がサブエージェントかは、PreToolUse フックの入力の `agent_id` で見分ける（実測は docs/adr/0037）。
- * まとめ役（親）の呼び出しには `agent_id` が無く、止めない。サブエージェントに任せない操作を、
- * 一覧の正本のここに置く（`GUARDED_COMMANDS` と同じ読み方・同じ「歯止めであって壁ではない」限界）。
- * `when(words, start)` は、`args` に当たった後の絞り込み（`start` は `args` の先頭の語の位置）。
- */
-/**
  * `-C` つきでも通す `reset` の引数（許可リスト）: rev を書かず、選択肢は `-q`・`--quiet` だけ。パスは `--` の後ろにだけ書く
  * （`--` の無いパスは rev と見分けられない）。index の取り消しだけで、枝の先は動かさない。
  * @param {string[]} args `reset` の後ろの語
@@ -161,6 +156,13 @@ function isPlainWorktreeAddArgs(args) {
   return positional.length === 2 && positional.every((w) => !w.startsWith("-"));
 }
 
+/**
+ * サブエージェントから呼ばれたときだけ人に聞くコマンドの宣言（#578・docs/adr/0037）。
+ * 呼び出し元がサブエージェントかは、PreToolUse フックの入力の `agent_id` で見分ける（実測は docs/adr/0037）。
+ * まとめ役（親）の呼び出しには `agent_id` が無く、止めない。サブエージェントに任せない操作を、
+ * 一覧の正本のここに置く（`GUARDED_COMMANDS` と同じ読み方・同じ「歯止めであって壁ではない」限界）。
+ * `when(words, start)` は、`args` に当たった後の絞り込み（`start` は `args` の先頭の語の位置）。
+ */
 export const SUBAGENT_GUARDED_COMMANDS = [
   { id: "git-push", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, why: "push は、まとめ役か人が行う" },
   { id: "gh-pr-merge", program: "gh", args: ["pr", "merge"], argOpts: GH_ARG_OPTS, why: "PR のマージは、人の承認の後にまとめ役が行う" },
@@ -1133,8 +1135,8 @@ function residualForSubagent(command) {
 
 /**
  * サブエージェントでも通してよい単純な git の形（ファイルの取り出し・安全な reset・worktree の追加と一覧）。
- * 先頭の `git -C <dir>` は 1 つだけ読む（2026-12-16 の追記）。`-C` つきで他の作業ツリーの枝の先を動かす形（rev のある `reset`〈`--soft`・`--mixed` も〉・
- * 枝を作る `worktree add -b|-B`）は、ここへ来る前に宣言（`git-reset-other-worktree`・`git-worktree-add-branch-other`）が聞く（敵対的レビュー）。
+ * 先頭の `git -C <dir>` は 1 つだけ読む（2026-12-16 の追記）。`-C` つきの `reset`・`worktree add` のうち許可リスト（{@link isPlainResetArgs}・{@link isPlainWorktreeAddArgs}）の外の形は、
+ * ここへ来る前に宣言（`git-reset-other-worktree`・`git-worktree-add-other`）が聞く（敵対的レビュー）。
  * 取り出しが未コミットの変更を消すかは、決定 3 が `-C` の先で別に見る。
  */
 function isSafeSimpleGit(command) {

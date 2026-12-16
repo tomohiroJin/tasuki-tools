@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index a9b2bd1a7..3a5ccb768 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -57,7 +57,7 @@ export const GUARDED_COMMANDS = [
+  */
+ export function killNeedsAsk(command) {
+   // 前に英字が来る形（skills・SKILL.md）は数えない。pkill は前に英字が来るので別に当てる（敵対的レビュー）
+-  if (!/(?<![a-z])kill/i.test(command) && !/\bpkill\b/i.test(command)) return false;
++  if (!/kill/i.test(command) && !/\bpkill\b/i.test(command)) return false;
+   const c = command.trim();
+   if (isLiteralHarmlessCommand(c)) return false;
+   const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);

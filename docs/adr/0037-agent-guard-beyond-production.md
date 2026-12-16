@@ -67,7 +67,7 @@ ADR-0032 の範囲の外にある。
     `checkout -- <path>`・`restore <path>` の pathspec の語に zsh だけが展開する字（`#`・`^`・`|`・`(`・`~`、先頭の `=`）があるときも聞く（5 回目の敵対的レビュー。main からの穴）。
     `<` を含むコマンド（入力のリダイレクト・zsh の数の範囲 `file<1-9>.ts`）は単純な形にしない（4 回目の敵対的レビュー）。Claude Code のシェルは extendedglob を無効にして起動する（2026-11-15 に `setopt` で確かめた）が、利用者のシェルの設定には依らない。
     同じ理由で、`git checkout <1 語>` の語がグロブ（`*`・`?`・`[`。git の pathspec も同じ字をグロブとして読む）を含むか `:` で始まる（魔法の pathspec `:/a.ts`）ときは、文字どおりに実在しなくても枝とみなさず、パスとして変更を確かめる（敵対的レビューで、main からあった穴として見つかった）。`cd x && git …` を読む形は**足さない**（上の理由のとおり）。
-    サブエージェントの「単純な安全な形」（決定 2）は `-C` を読まないまま
+    サブエージェントの「単純な安全な形」（決定 2）は `-C` を読まないまま（2026-12-16 の追記で改めた: `-C` を 1 つ読む → [追記](./0037-agent-guard-beyond-production.md#追記2026-12-16--本当に危ないものだけを聞くproposed)）
   - 残余（#612 の /code-review）: 作業ツリーから消した追跡下のファイルを `git checkout <その名前>` で戻す形は、名前が実在しないので枝とみなして聞かない（消した変更だけが戻る。main からある形）
   - `git checkout --detach [<rev>]`・`git switch --detach|-d [<rev>]`・`-q` つきの `switch` は、git 自身が上書きを拒む枝の操作として通す（`-f`・`-m`・`--discard-changes` があれば聞く）
   - 実測（2026-11-12〜11-14 のトランスクリプト）: この判定の「形が単純でない」で止まった Bash は 117 件。1 行の連鎖 59 件のうち 29 件は分けるだけで通り、分けても止まる部分 32 か所のうち 21 か所がこの 2 つ（`checkout --detach` 18・`-C` 2・`switch -q` 1）だった。残りの書き方（つなぎ書き・heredoc で書いて同じ呼び出しで走らせる形）は判定を変えず、手順書で避ける（#612 の 2 本目）
@@ -83,11 +83,15 @@ ADR-0032 の範囲の外にある。
 
 ### 4. 名前が当たらない `pnpm --filter` は `ask`
 
+（2026-12-16 の追記で改めた: `ask` をやめ、止めずに知らせる → [追記](./0037-agent-guard-beyond-production.md#追記2026-12-16--本当に危ないものだけを聞くproposed)）
+
 `scripts/lib/pnpm-filter-guard.mjs`。pnpm は filter が 0 件に当たっても成功で終わる。`--filter`・`-F`・`--filter-prod` の値を、
 `pnpm-workspace.yaml` の `packages:` から読んだパッケージ名と突き合わせる（完全一致・スコープ無しは `@*/名前`・`*` は全文への glob。pnpm 11 で確かめた）。
-どれにも当たらなければ `ask`。パス（`./dir`）・git の参照・除外・読めない glob の workspace は通す（pnpm に任せる）。
+どれにも当たらなければ `ask`。パス（`./dir`）・git の参照・除外・読めない glob の workspace は通す（pnpm に任せる）。（2026-12-16 の追記で改めた: 止めずに知らせる → [追記](./0037-agent-guard-beyond-production.md#追記2026-12-16--本当に危ないものだけを聞くproposed)）
 
 ### 5. `gh pr create` の直前に、閉鎖キーワードの事故を `ask` で知らせる
+
+（2026-12-16 の追記で改めた: `ask` をやめ、止めずに知らせる → [追記](./0037-agent-guard-beyond-production.md#追記2026-12-16--本当に危ないものだけを聞くproposed)）
 
 `scripts/lib/closing-keywords.mjs`。コマンドの全文（ヒアドキュメントの中を含む）・`--body-file`・枝のコミットメッセージ（`git log origin/main..HEAD`）に、
 GitHub が閉鎖と読む形（`Closes`/`Fixes`/`Resolves` の活用形＋`#N`・`owner/repo#N`・URL）があるとき、
@@ -115,7 +119,7 @@ GitHub が閉鎖と読む形（`Closes`/`Fixes`/`Resolves` の活用形＋`#N`�
 `scripts/audit-agent-guard.mjs` は、入口（`scripts/agent-guard-hook.mjs`）が `import` でたどる部品を**すべて**追跡下にあるかを見る
 （一覧を手で持たず import をたどるので、部品を足して一覧に足し忘れない）。`.claude/settings.json` の配線（matcher `Bash|Monitor`・入口のコマンド）は
 ADR-0032 のまま変えない。判定は入口の中で順に流れる（本番デプロイ → サブエージェント → 未コミットの変更を消す git → `pnpm --filter` → 閉鎖キーワードと先行 PR）。
-いずれも `ask`（人が承認すれば進める）で、`deny` にはしない。
+いずれも `ask`（人が承認すれば進める）で、`deny` にはしない。（2026-12-16 の追記で改めた: 決定 4・5 は止めずに知らせる → [追記](./0037-agent-guard-beyond-production.md#追記2026-12-16--本当に危ないものだけを聞くproposed)）
 
 ## 影響
 - `$'`・`$"`（ANSI-C・ロケールの引用）は `lex` が読めず、引用符の内外が食い違うので、**引用符の外にある**ときは前の文字を問わず「読めない引用」として扱う（語の途中の `echo x$'\''` も）。引用符の内外は状態（外・単一引用符・二重引用符・`$(…)`・バッククォート・コメント）をたどって決める。引用符の**中**の `$` に続く引用符（`grep "main$"`・`grep -E 'reset$'` のような正規表現の行末の錨）は bash でも引用にならないので聞かない（2026-11-12 の利用者の決定。前の文字で見分ける形は `echo x$'\''` がすり抜けたので使わない）。状態をたどれない形（取り除けない heredoc・`${…}`・閉じない引用符）は、どこかに 1 つでもあれば読めない側へ倒す。データとして証明できる `git commit -m "$(cat <<'EOF' …)"` の本文の中の `$'…'` は取り除いた後に判定するので聞かない
@@ -160,8 +164,8 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 
 - **呼び出し元を問わず聞く**（まとめ役でもサブエージェントでも）:
   - 本番デプロイ（ADR-0032。変えない）
-  - OS を落としうるもの: 頭が `reboot`・`shutdown`・`poweroff`・`halt`（`sudo` ほかの後ろも）・`init 0|6`・`telinit 0|6`
-  - `kill` の字（大文字・小文字を問わない部分文字列。`pkill`・`killall` も）を含み、文字列全体が許可リストに当たらないもの（下の判定 5）
+  - OS を落としうるもの: 頭が `reboot`・`shutdown`・`poweroff`・`halt`（`sudo` ほかの後ろも）・`init`・`telinit`（引数の形を問わず。`-t <秒>` の後ろの runlevel・`init 1`・`init S` も。敵対的レビュー）
+  - `kill` の字（大文字・小文字を問わず、前に英字が来ないもの〈`skills`・`SKILL.md` は数えない〉と `pkill`。`killall` も）を含み、文字列全体が許可リストに当たらないもの（下の判定 5）
   - 未コミットの変更を実際に消す git（変更があるときだけ。決定 3 の仕組みは保つ）
 - **サブエージェントだけ聞く**（決定 2）: `git push`・`gh pr merge|close`・枝の切り替え（`checkout --detach` を含む）・`git reset --hard`・`git worktree remove`・枝の削除・
   `-C` つきの `reset`・`worktree add` のうち許可リストの外の形（他の作業ツリーの枝の先を動かす・枝を作る。`worktree add -b|-B`）・許可リストに当たる `kill <PID>`（シグナルを送る形）・`fuser -k`・tmux の停止
@@ -182,7 +186,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 3. **引数の無い `git checkout`**: 枝の操作にも、消す操作にも数えない（今の状態を出すだけ）
 4. **決定 3 の単純な形**: `git stash -q`・`git stash pop|apply -q`（変更と食い違えば git 自身が拒む）・`git stash push [-q] -- <path>`（そのパスの変更を見る）を足した。連鎖は今までどおり聞く
 5. **OS を落としうる操作**（`OS_DOWN_COMMANDS`）: 本番デプロイと同じ読み方で文字列全体を見て、呼び出し元を問わず聞く（入口の `decideProductionOutput` の中。当たればほかの判定を流さない）。
-   `kill` は宣言に入れず、文字列全体で見る（`killNeedsAsk`）。command に `kill` の字（大文字・小文字を問わない部分文字列）があれば聞き、通すのは次の 2 つだけ。
+   `kill` は宣言に入れず、文字列全体で見る（`killNeedsAsk`）。command に `kill` の字（大文字・小文字を問わず、前に英字が来ないもの。`/(?<![a-z])kill/i`）か `pkill` の語があれば聞き、通すのは次の 2 つだけ。
    (a) command 全体（前後の空白を除く）が `^kill( -[A-Z0-9]+| -s [A-Z0-9]+)?( [1-9][0-9]*)+$` に完全に一致し、対象に `1` が無い。
    (b) サブエージェントの字どおりの許可リスト（`isLiteralHarmlessCommand`。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）。
    つなぎ・包み・引用符・`xargs`・`parallel`・ループのどれがあっても聞く。まとめ役が組んだ `kill` の形も聞くので、終わりを待つのは `ps -p <PID>` と書く（手順書）。

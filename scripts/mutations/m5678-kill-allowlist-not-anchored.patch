@@ -1,9 +1,9 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index a9ff6b08c..afaaac448 100644
+index a9b2bd1a7..085b8d391 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -59,7 +59,7 @@ export function killNeedsAsk(command) {
-   if (!/kill/i.test(command)) return false;
+@@ -60,7 +60,7 @@ export function killNeedsAsk(command) {
+   if (!/(?<![a-z])kill/i.test(command) && !/\bpkill\b/i.test(command)) return false;
    const c = command.trim();
    if (isLiteralHarmlessCommand(c)) return false;
 -  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);
