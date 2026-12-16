@@ -473,12 +473,16 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "kill 1", "kill -9 -1", "kill -KILL -1", "sudo kill -9 1", "kill -s KILL -- -1", "echo done; kill -1", "x=$(kill 1)", "bash -c 'sudo reboot'",
       // 自動のセキュリティレビュー: 先頭の 0 で書いた 1・-1 も同じ数として見る
       "kill 001", "kill -9 -01", "kill -KILL -- -1", "kill -- -001",
+      // 自動のセキュリティレビュー: 対象は許可リスト（ふつうの正の 10 進の PID・%job）。ほかの書き方（+1・0x1・空白・展開・負の数）と、対象の 1 は聞く
+      "kill +1", "kill 0x1", "kill -- -01", "kill $PID", "kill 1 2", "kill ' 1'", "kill -9 -- 0", "kill -s KILL 0", "kill -9 -15 1234",
+      "echo 1 | xargs kill", "xargs kill < pids", "kill -0 $PID",
     ]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);
     }
     // まとめ役のほかの kill・pkill は聞かない（利用者の決め: まとめ役が判断する）。名前を口にするだけの形も
-    for (const c of ["kill 12345", "kill -TERM 3251768", "kill -9 12345", "pkill node", "killall node", "init", "grep -rn reboot docs", "echo 'shutdown'", "kill 11"]) {
+    for (const c of ["kill 12345", "kill -TERM 3251768", "kill -9 12345", "pkill node", "killall node", "init", "grep -rn reboot docs", "echo 'shutdown'", "kill 11",
+      "kill 1234", "kill -s TERM 1234 5678", "kill -n 15 1234", "kill -KILL -- 1234", "kill %1", "kill -0 1234", "kill -l", "kill -l 9", "kill -L"]) {
       assert.equal(out(c, false), null, c);
     }
   });

@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index d45df1e31..5f4b23e86 100644
+index b1ff42372..ddcb628dd 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -65,7 +65,7 @@ export const OS_DOWN_COMMANDS = [
-     program: "kill",
-     args: [],
-     // 先頭の 0 で書いた形（`001`・`-01`）も同じ数として見る（自動のセキュリティレビュー）。`--` の後ろも同じ語として見る
--    when: (words) => words.some((w) => /^-?0*1$/.test(w)),
-+    when: (words) => words.some((w) => /^0*1$/.test(w)),
-     why: "PID 1（init）か -1（すべてのプロセス）へのシグナルは、OS やセッションを落としうる",
-   },
- ];
+@@ -67,7 +67,7 @@ export function killTargetsNeedAsk(args) {
+   if (args[i] === "--") i += 1;
+   const targets = args.slice(i);
+   if (targets.length === 0) return true;
+-  return targets.some((w) => w === "1" || !(/^[1-9]\d*$/.test(w) || /^%[\w%+-]*$/.test(w)));
++  return targets.some((w) => !(/^[1-9]\d*$/.test(w) || /^%[\w%+-]*$/.test(w)));
+ }
+ 
+ export const OS_DOWN_COMMANDS = [

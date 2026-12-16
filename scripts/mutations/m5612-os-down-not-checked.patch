@@ -1,12 +1,12 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index ffcf81d83..d51336f92 100644
+index b1ff42372..9f1556c58 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -1205,7 +1205,7 @@ export function decideProductionOutput(raw) {
-     return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
+@@ -1247,7 +1247,7 @@ export function decideProductionOutput(raw) {
    }
    // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
--  const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
+   // データとして使われる heredoc の本文（`gh pr create --body "$(cat <<'EOF' … kill … EOF)"`）は文章なので、取り除いてから当てる（サブエージェントの宣言と同じ）
+-  const down = analyzeString(stripHeredocBodies(r.command) ?? r.command, 0, OS_DOWN_COMMANDS);
 +  const down = [];
    if (down.length > 0) {
      const list = down.map((h) => `${h.id}（${h.why}）`).join("・");

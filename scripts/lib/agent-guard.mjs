@@ -50,9 +50,26 @@ export const GUARDED_COMMANDS = [
 /**
  * OS を落としうるコマンド（2026-12-16 の追記・docs/adr/0037。利用者の言葉「尋ねるのは OS が落ちる危険を伴うもの」）。
  * 本番デプロイ（{@link GUARDED_COMMANDS}）と同じ読み方で文字列全体を見て、まとめ役でもサブエージェントでも聞く。
- * `kill` は対象に `1`（init）か `-1`（すべてのプロセス）があるときだけ。ほかの `kill`・`pkill` はまとめ役なら聞かない（まとめ役が判断する）。
- * シグナルの指定（`kill -1 <PID>`・`kill -s 1 <PID>`）も語の `1`・`-1` に当たるが、迷う形は聞く側に倒す（決定 7）。
+ * `kill` は対象を許可リストで見る（{@link killTargetsNeedAsk}）。ほかの `kill`・`pkill` はまとめ役なら聞かない（まとめ役が判断する）。
  */
+/**
+ * `kill` の対象を許可リストで見る（2026-12-16 の追記・自動のセキュリティレビュー。数え上げでなく許可リストに倒す）。
+ * シグナルの選択肢（先頭の `-<名前|数>`・`-s <sig>`・`-n <num>`・`-s<sig>`）を除いた対象が、
+ * ふつうの正の 10 進の PID（`/^[1-9]\d*$/`）か `%job` だけで、1 を含まないときだけ通す。`--` の後ろはすべて対象。
+ * 対象が無い形（`xargs kill`・標準入力から）も聞く。一覧（`-l`・`-L`・`--list`）は何も送らないので通す。
+ * @param {string[]} args `kill` の後ろの語
+ */
+export function killTargetsNeedAsk(args) {
+  if (["-l", "-L", "--list"].includes(args[0])) return false;
+  let i = 0;
+  if (args[0] === "-s" || args[0] === "-n") i = 2;
+  else if (args[0] !== undefined && args[0] !== "--" && args[0].startsWith("-")) i = 1;
+  if (args[i] === "--") i += 1;
+  const targets = args.slice(i);
+  if (targets.length === 0) return true;
+  return targets.some((w) => w === "1" || !(/^[1-9]\d*$/.test(w) || /^%[\w%+-]*$/.test(w)));
+}
+
 export const OS_DOWN_COMMANDS = [
   { id: "reboot", program: "reboot", why: "OS を再起動する" },
   { id: "shutdown", program: "shutdown", why: "OS を止める・再起動する" },
@@ -64,9 +81,12 @@ export const OS_DOWN_COMMANDS = [
     id: "kill-init-or-all",
     program: "kill",
     args: [],
-    // 先頭の 0 で書いた形（`001`・`-01`）も同じ数として見る（自動のセキュリティレビュー）。`--` の後ろも同じ語として見る
-    when: (words) => words.some((w) => /^-?0*1$/.test(w)),
-    why: "PID 1（init）か -1（すべてのプロセス）へのシグナルは、OS やセッションを落としうる",
+    when: (words, start) => {
+      let h = start - 1;
+      while (h >= 0 && path.posix.basename(words[h]) !== "kill") h -= 1;
+      return killTargetsNeedAsk(words.slice(h + 1));
+    },
+    why: "PID 1（init）・0 や負の数（プロセスのグループ・すべてのプロセス）・字どおりの PID でない対象へのシグナルは、OS やセッションを落としうる",
   },
 ];
 
@@ -1226,7 +1246,8 @@ export function decideProductionOutput(raw) {
     return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
   }
   // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
-  const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
+  // データとして使われる heredoc の本文（`gh pr create --body "$(cat <<'EOF' … kill … EOF)"`）は文章なので、取り除いてから当てる（サブエージェントの宣言と同じ）
+  const down = analyzeString(stripHeredocBodies(r.command) ?? r.command, 0, OS_DOWN_COMMANDS);
   if (down.length > 0) {
     const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
     return ask(`OS を落としうるコマンドです: ${list}。人の明示の指示があるときだけ承認してください（docs/adr/0037）。`);

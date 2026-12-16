@@ -47,7 +47,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   `git -C <パス> checkout [<rev>] -- <path>` の取り出しは、その先に未コミットの変更があれば止まり、無ければ止まらない。`-C` つきで通る `reset` は rev の無い `reset [-q] [-- <path>…]` だけ、`worktree add` は選択肢なしか `--detach`・`-q` だけでパスと rev を書いた形だけ（ほかは聞かれる）〈`docs/adr/0037` の 2026-12-16 の追記〉。細目は `docs/guides/procedures/orchestration.md` の共通の指示）
 - プロセスの終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done` と書く。`kill -0` はループや連鎖に組むと、サブエージェントでは聞かれる
   （サブエージェントで通る `kill` は、字どおりの単一の `kill -0 <数字の PID>`・`kill -s 0 <PID>`・`kill -n 0 <PID>`・`kill -l [<数>]`・`kill -L` だけ）。
-  シグナルを送る `kill`・`pkill`・`killall` も、サブエージェントでは聞かれる。OS を落としうるもの（`reboot`・`shutdown`・`init 0|6`・`kill 1`・`kill -9 -1` ほか）は、まとめ役でも聞かれる（`docs/adr/0037` の 2026-12-16 の追記）
+  シグナルを送る `kill`・`pkill`・`killall` も、サブエージェントでは聞かれる。OS を落としうるもの（`reboot`・`shutdown`・`init 0|6`、対象がふつうの正の PID・`%job` でない `kill`〈`kill 1`・`kill -9 -1`・`kill -- -<pgid>`・`kill $PID`〉ほか）は、まとめ役でも聞かれる（`docs/adr/0037` の 2026-12-16 の追記）
 - 別の作業ツリーで検査やテストを流すときも、相対パスにしない（cwd は本体なので、本体のスクリプトが本体を見て、比べないまま緑になる）。
   `node <作業ツリー>/scripts/<スクリプト>`・`pnpm -C <作業ツリー> …` と書く。ただし `audit-agent-entries.mjs` など呼び出しの cwd で根を決めるスクリプトは、
   パスを付けても本体を見るので、別の作業ツリーではまとめ役が流す（#612 の 3 回目のレビュー）

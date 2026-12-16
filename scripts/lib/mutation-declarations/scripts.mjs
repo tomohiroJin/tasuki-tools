@@ -4050,11 +4050,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5613,
-    label: "OS を落としうる kill の判定が、負の -1・-01（すべてのプロセス）を見ない",
+    label: "OS を落としうる kill の対象の許可リストが、PID 1（init）も正の PID として通す",
     patch: "m5613-os-down-kill-ignores-minus-one.patch",
     pkg: "scripts",
     tests: ["lib/agent-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "敵対的レビュー。まとめ役の kill -9 -1 が聞かずに通り、利用者のプロセスがすべて止まる。",
+    note: RESERVED_5600_5619 + " " + "敵対的レビュー。まとめ役の kill 1 が聞かずに通り、init へシグナルが届く。",
   },
   {
     id: 5614,
@@ -4074,10 +4074,18 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5616,
-    label: "OS を落としうる kill の判定が、先頭の 0 で書いた 1・-1（001・-01）を見ない",
+    label: "OS を落としうる kill の対象の許可リストが、正の 10 進の PID でない語（-1・+1・0x1・001）も通す",
     patch: "m5616-os-down-kill-ignores-leading-zeros.patch",
     pkg: "scripts",
     tests: ["lib/agent-guard.test.mjs"],
-    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。kill -9 -01 が聞かずに通り、すべてのプロセスが止まる。",
+    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。kill -9 -1・kill 0x1 が聞かずに通り、すべてのプロセスか init が止まる。",
+  },
+  {
+    id: 5617,
+    label: "OS を落としうる kill の判定が、対象の無い形（xargs kill ほか）を通す",
+    patch: "m5617-os-down-kill-without-targets-passes.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。echo 1 | xargs kill が聞かずに通り、init へシグナルが届く。",
   },
 ];
