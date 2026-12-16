@@ -40,8 +40,9 @@
 
 - **読み取りと計測だけの役**は、「commit・push・マージ・ブランチ削除・PR と ISSUE への書き込みをしない」と書く
 - **プロセスを止めない**（`kill`・`pkill`・シェルの中断をしない。自分の起動したものが残ったら止めずに報告する）。dev サーバー・E2E を起動しない。
-  終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done`（`pgrep` も可）と書く。`while kill -0 <PID> …` のようにループや連鎖に組んだ `kill` はフックの確認で止まる
-  （通る `kill` は、字どおりの単一の `kill -0 <数字の PID>`・`kill -s 0 <PID>`・`kill -n 0 <PID>`・`kill -l [<数>]`・`kill -L` だけ。`docs/adr/0037` の 2026-12-16 の追記）。指示の本文にこの行を写す
+  終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done`（`pgrep` も可）と書く。**まとめ役自身も同じ。** command に `kill` の字があると（ループや連鎖に組んだ `kill`・`grep killed` も）、
+  まとめ役でもフックの確認で止まる（通るのは字どおりの単一の `kill -0 <数字の PID>`・`kill -s 0 <PID>`・`kill -n 0 <PID>`・`kill -l [<数>]`・`kill -L` と、まとめ役の `kill [-<SIG>] <正の PID>`〈1 を除く〉だけ。
+  `docs/adr/0037` の 2026-12-16 の追記）。出力を探す語にも `kill` の字を入れない。指示の本文にこの行を写す
 - **ブランチを切り替えない。作業ツリーやコミットを巻き戻す git 操作は全部しない**
   （`checkout`・`switch`・`stash`・`reset`・`restore` を含む。`checkout -- <file>` だけ禁じると `checkout HEAD -- <file>` が抜ける）。
   代わりの手段を併記する: 過去の版は `git show <rev>:<path>` で読む・戻すなら `git apply -R` か手で直す・新しいコミットを足す。

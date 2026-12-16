@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index b1ff42372..0d3ebaf8e 100644
+index a9ff6b08c..e711eb793 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -66,7 +66,7 @@ export function killTargetsNeedAsk(args) {
-   else if (args[0] !== undefined && args[0] !== "--" && args[0].startsWith("-")) i = 1;
-   if (args[i] === "--") i += 1;
-   const targets = args.slice(i);
--  if (targets.length === 0) return true;
-+  if (targets.length === 0) return false;
-   return targets.some((w) => w === "1" || !(/^[1-9]\d*$/.test(w) || /^%[\w%+-]*$/.test(w)));
+@@ -60,7 +60,7 @@ export function killNeedsAsk(command) {
+   const c = command.trim();
+   if (isLiteralHarmlessCommand(c)) return false;
+   const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);
+-  if (m === null) return true;
++  if (m === null) return false;
+   return m[1].trim().split(" ").includes("1");
  }
  

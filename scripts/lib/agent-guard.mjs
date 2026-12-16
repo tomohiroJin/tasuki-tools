@@ -48,28 +48,27 @@ export const GUARDED_COMMANDS = [
 ];
 
 /**
- * OS を落としうるコマンド（2026-12-16 の追記・docs/adr/0037。利用者の言葉「尋ねるのは OS が落ちる危険を伴うもの」）。
- * 本番デプロイ（{@link GUARDED_COMMANDS}）と同じ読み方で文字列全体を見て、まとめ役でもサブエージェントでも聞く。
- * `kill` は対象を許可リストで見る（{@link killTargetsNeedAsk}）。ほかの `kill`・`pkill` はまとめ役なら聞かない（まとめ役が判断する）。
+ * 呼び出し元を問わない `kill` の判定（2026-12-16 の追記・まとめ役の決め。自動のセキュリティレビューが同じ種類の指摘を続けたので、文字列全体の許可リストだけにした）。
+ * command（前後の空白を除く）に `kill` の字（大文字・小文字を問わない部分文字列。`pkill`・`killall` も）があれば聞く。通すのは次の 2 つだけ:
+ * - 全体が `kill [-<SIG>|-s <SIG>] <PID>…`（PID はふつうの正の 10 進）に完全に一致し、対象に `1` が無い
+ * - サブエージェントの字どおりの許可リスト（{@link isLiteralHarmlessCommand}。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）
+ * つなぎ・包み・引用符・`xargs`・`parallel` のどれがあっても聞く。字をわざとばらす形（`k''ill`）は範囲外（決定 7）。
+ * @param {string} command
  */
-/**
- * `kill` の対象を許可リストで見る（2026-12-16 の追記・自動のセキュリティレビュー。数え上げでなく許可リストに倒す）。
- * シグナルの選択肢（先頭の `-<名前|数>`・`-s <sig>`・`-n <num>`・`-s<sig>`）を除いた対象が、
- * ふつうの正の 10 進の PID（`/^[1-9]\d*$/`）か `%job` だけで、1 を含まないときだけ通す。`--` の後ろはすべて対象。
- * 対象が無い形（`xargs kill`・標準入力から）も聞く。一覧（`-l`・`-L`・`--list`）は何も送らないので通す。
- * @param {string[]} args `kill` の後ろの語
- */
-export function killTargetsNeedAsk(args) {
-  if (["-l", "-L", "--list"].includes(args[0])) return false;
-  let i = 0;
-  if (args[0] === "-s" || args[0] === "-n") i = 2;
-  else if (args[0] !== undefined && args[0] !== "--" && args[0].startsWith("-")) i = 1;
-  if (args[i] === "--") i += 1;
-  const targets = args.slice(i);
-  if (targets.length === 0) return true;
-  return targets.some((w) => w === "1" || !(/^[1-9]\d*$/.test(w) || /^%[\w%+-]*$/.test(w)));
+export function killNeedsAsk(command) {
+  if (!/kill/i.test(command)) return false;
+  const c = command.trim();
+  if (isLiteralHarmlessCommand(c)) return false;
+  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);
+  if (m === null) return true;
+  return m[1].trim().split(" ").includes("1");
 }
 
+/**
+ * OS を落としうるコマンド（2026-12-16 の追記・docs/adr/0037。利用者の言葉「尋ねるのは OS が落ちる危険を伴うもの」）。
+ * 本番デプロイ（{@link GUARDED_COMMANDS}）と同じ読み方で文字列全体を見て、まとめ役でもサブエージェントでも聞く。
+ * `kill` は {@link killNeedsAsk} が文字列全体で見る（宣言には入れない）。
+ */
 export const OS_DOWN_COMMANDS = [
   { id: "reboot", program: "reboot", why: "OS を再起動する" },
   { id: "shutdown", program: "shutdown", why: "OS を止める・再起動する" },
@@ -77,13 +76,6 @@ export const OS_DOWN_COMMANDS = [
   { id: "halt", program: "halt", why: "OS を止める" },
   { id: "init-runlevel", program: "init", args: [], when: (words, start) => ["0", "6"].includes(words[start]), why: "init 0|6 は OS を止める・再起動する" },
   { id: "telinit-runlevel", program: "telinit", args: [], when: (words, start) => ["0", "6"].includes(words[start]), why: "telinit 0|6 は OS を止める・再起動する" },
-  {
-    id: "kill-init-or-all",
-    program: "kill",
-    args: [],
-    when: (words, _start, i) => killTargetsNeedAsk(words.slice(i + 1)),
-    why: "PID 1（init）・0 や負の数（プロセスのグループ・すべてのプロセス）・字どおりの PID でない対象へのシグナルは、OS やセッションを落としうる",
-  },
 ];
 
 /**
@@ -493,8 +485,7 @@ function matchHead(words, i, decls) {
     // 当たった語を `words` に持たせる（題の取り出しに使う。#504）
     if (g.program && g.args && name === g.program) {
       const start = skipOptions(words, i + 1, g.argOpts ?? []);
-      // `when` には、プログラムの語の位置 `i` も渡す（kill の対象を、その位置から後ろとして読むため。2026-12-16 の追記）
-      if (g.args.every((a, k) => words[start + k] === a) && (g.when === undefined || g.when(words, start, i))) {
+      if (g.args.every((a, k) => words[start + k] === a) && (g.when === undefined || g.when(words, start))) {
         hits.push({ ...g, words, start });
       }
     }
@@ -1243,12 +1234,9 @@ export function decideProductionOutput(raw) {
     return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
   }
   // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
-  // heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）。
-  // 引数を後ろに足す包み（xargs・parallel）を通った kill は、対象が文字列に無いので、語が並ぶだけで聞く
+  // heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）
   const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
-  if (/\b(?:xargs|parallel)\b/.test(r.command) && /(?<![\w-])kill(?![\w-])/.test(r.command)) {
-    down.push({ id: "kill-via-argument-wrapper", why: "xargs・parallel が後ろに足す対象は、文字列から読めない" });
-  }
+  if (killNeedsAsk(r.command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
   if (down.length > 0) {
     const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
     return ask(`OS を落としうるコマンドです: ${list}。人の明示の指示があるときだけ承認してください（docs/adr/0037）。`);
