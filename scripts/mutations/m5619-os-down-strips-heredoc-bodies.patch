@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 09c2b84f4..3fd67f256 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -1245,7 +1245,7 @@ export function decideProductionOutput(raw) {
+   // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
+   // heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）。
+   // 引数を後ろに足す包み（xargs・parallel）を通った kill は、対象が文字列に無いので、語が並ぶだけで聞く
+-  const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
++  const down = analyzeString(stripHeredocBodies(r.command) ?? r.command, 0, OS_DOWN_COMMANDS);
+   if (/\b(?:xargs|parallel)\b/.test(r.command) && /(?<![\w-])kill(?![\w-])/.test(r.command)) {
+     down.push({ id: "kill-via-argument-wrapper", why: "xargs・parallel が後ろに足す対象は、文字列から読めない" });
+   }

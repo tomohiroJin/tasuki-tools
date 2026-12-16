@@ -4088,4 +4088,20 @@ export const PKG_MUTATIONS = [
     tests: ["lib/agent-guard.test.mjs"],
     note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。echo 1 | xargs kill が聞かずに通り、init へシグナルが届く。",
   },
+  {
+    id: 5618,
+    label: "OS を落としうる判定が、xargs・parallel を通った kill を、対象の字で判断する",
+    patch: "m5618-os-down-kill-via-xargs-not-asked.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。echo 1 | xargs kill 1234 が聞かずに通り、xargs が足した 1 へシグナルが届く。",
+  },
+  {
+    id: 5619,
+    label: "OS を落としうる判定が、heredoc の本文を剥がしてから見る",
+    patch: "m5619-os-down-strips-heredoc-bodies.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5600_5619 + " " + "自動のセキュリティレビュー。bash <<'EOF' の本文の reboot が、聞かずに走る。",
+  },
 ];

@@ -476,6 +476,12 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       // 自動のセキュリティレビュー: 対象は許可リスト（ふつうの正の 10 進の PID・%job）。ほかの書き方（+1・0x1・空白・展開・負の数）と、対象の 1 は聞く
       "kill +1", "kill 0x1", "kill -- -01", "kill $PID", "kill 1 2", "kill ' 1'", "kill -9 -- 0", "kill -s KILL 0", "kill -9 -15 1234",
       "echo 1 | xargs kill", "xargs kill < pids", "kill -0 $PID",
+      // 自動のセキュリティレビュー: heredoc の本文も剥がさずに見る（本文に字があるだけで聞くのは許容。決定 7）
+      "bash <<'EOF'\nreboot\nEOF", "cat <<'EOF' | sh\nkill -9 -1\nEOF",
+      // 引数を後ろに足す包み（xargs・parallel）を通った kill は、対象の字にかかわらず聞く
+      "echo 1 | xargs kill 1234", "echo 1 | xargs -n1 kill -9 1234", "parallel kill 1234 ::: 1", "seq 1 | parallel -j1 kill -TERM 1234 {}",
+      // 対象は kill の語の位置から後ろ（前の語に kill が名前として出ても、その後ろを対象と取り違えない）
+      "env kill=1 kill 1", "/bin/kill -9 -1",
     ]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);
@@ -587,7 +593,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
   test("コードレビュー 2: サブエージェントの宣言は、データとして使われる heredoc の本文を取り除いてから当てる", () => {
     const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
     assert.equal(askSub("git commit -m \"$(cat <<'EOF'\nfeat: x\n\ngit push は止める\nEOF\n)\""), null);
-    assert.equal(askSub("gh pr create --title x --body \"$(cat <<'EOF'\nkill と gh pr merge の話\nEOF\n)\""), null);
+    assert.equal(askSub("gh pr create --title x --body \"$(cat <<'EOF'\ngh pr merge の話\nEOF\n)\""), null);
+    // 2026-12-16 の追記（前は null）: OS を落としうる判定は heredoc の本文を剥がさずに見るので、行の頭の kill は聞く（誤って聞くのは許容。決定 7）
+    assert.equal(askSub("gh pr create --title x --body \"$(cat <<'EOF'\nkill と gh pr merge の話\nEOF\n)\""), "ask");
     // 本文を隠さない形では今までどおり当たる
     assert.equal(askSub("bash <<'EOF'\ngit push origin x\nEOF"), "ask");
     assert.equal(askSub("git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git push"), "ask");

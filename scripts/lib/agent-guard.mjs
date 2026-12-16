@@ -81,11 +81,7 @@ export const OS_DOWN_COMMANDS = [
     id: "kill-init-or-all",
     program: "kill",
     args: [],
-    when: (words, start) => {
-      let h = start - 1;
-      while (h >= 0 && path.posix.basename(words[h]) !== "kill") h -= 1;
-      return killTargetsNeedAsk(words.slice(h + 1));
-    },
+    when: (words, _start, i) => killTargetsNeedAsk(words.slice(i + 1)),
     why: "PID 1（init）・0 や負の数（プロセスのグループ・すべてのプロセス）・字どおりの PID でない対象へのシグナルは、OS やセッションを落としうる",
   },
 ];
@@ -497,7 +493,8 @@ function matchHead(words, i, decls) {
     // 当たった語を `words` に持たせる（題の取り出しに使う。#504）
     if (g.program && g.args && name === g.program) {
       const start = skipOptions(words, i + 1, g.argOpts ?? []);
-      if (g.args.every((a, k) => words[start + k] === a) && (g.when === undefined || g.when(words, start))) {
+      // `when` には、プログラムの語の位置 `i` も渡す（kill の対象を、その位置から後ろとして読むため。2026-12-16 の追記）
+      if (g.args.every((a, k) => words[start + k] === a) && (g.when === undefined || g.when(words, start, i))) {
         hits.push({ ...g, words, start });
       }
     }
@@ -1246,8 +1243,12 @@ export function decideProductionOutput(raw) {
     return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
   }
   // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
-  // データとして使われる heredoc の本文（`gh pr create --body "$(cat <<'EOF' … kill … EOF)"`）は文章なので、取り除いてから当てる（サブエージェントの宣言と同じ）
-  const down = analyzeString(stripHeredocBodies(r.command) ?? r.command, 0, OS_DOWN_COMMANDS);
+  // heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）。
+  // 引数を後ろに足す包み（xargs・parallel）を通った kill は、対象が文字列に無いので、語が並ぶだけで聞く
+  const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
+  if (/\b(?:xargs|parallel)\b/.test(r.command) && /(?<![\w-])kill(?![\w-])/.test(r.command)) {
+    down.push({ id: "kill-via-argument-wrapper", why: "xargs・parallel が後ろに足す対象は、文字列から読めない" });
+  }
   if (down.length > 0) {
     const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
     return ask(`OS を落としうるコマンドです: ${list}。人の明示の指示があるときだけ承認してください（docs/adr/0037）。`);
