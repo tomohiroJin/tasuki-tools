@@ -4039,7 +4039,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5674,
-    label: "OS を落としうる操作（reboot・shutdown・init 0|6・kill 1 ほか）を、入口で見ない",
+    label: "OS を落としうる操作（reboot・shutdown・init・telinit〈形を問わない〉・kill 1 ほか）を、入口で見ない",
     patch: "m5674-os-down-not-checked.patch",
     pkg: "scripts",
     tests: ["lib/agent-guard.test.mjs"],
@@ -4124,5 +4124,13 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["lib/agent-guard.test.mjs"],
     note: RESERVED_5670_5699 + " " + "敵対的レビュー。init -t 5 0・init 1・init S が聞かずに通り、OS が止まる・単一ユーザーへ落ちる。",
+  },
+  {
+    id: 5685,
+    label: "telinit の判定が、runlevel の 0・6 だけを聞く",
+    patch: "m5685-telinit-asks-only-runlevel-zero-six.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5670_5699 + " " + "敵対的レビュー（5684 と対）。telinit -t 3 6・telinit だけが聞かずに通り、OS が止まる・runlevel が替わる。",
   },
 ];
