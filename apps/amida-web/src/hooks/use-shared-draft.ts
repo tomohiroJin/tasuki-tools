@@ -218,7 +218,12 @@ export function useSharedDraft(
       if (backstop.current !== null) clearTimeout(backstop.current);
       backstop.current = null;
     }
-    if (inflight.current.length === 0) setSent(null);
+    if (inflight.current.length === 0) {
+      // 返事待ちが空になったら、保険のタイマーも消す（古いタイマーが後から `lapses` を増やして、次の保留を取り消さない）
+      if (backstop.current !== null) clearTimeout(backstop.current);
+      backstop.current = null;
+      setSent(null);
+    }
     const { typing: typed, pending: waiting } = live.current;
     const relocated = relocateRemoved(typed, knownIds.current, received.rows);
     knownIds.current = new Set(received.rows.map((row) => row.id));

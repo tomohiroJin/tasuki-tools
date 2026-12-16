@@ -1007,4 +1007,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5620_5649 + " " + "#784 直し 12。自分の編集のフレームで送った値が戻る。",
   },
+  {
+    id: 5642,
+    label: "自分の返事で返事待ちが空になっても、保険のタイマーを消さない",
+    patch: "m5642-amida-web-reply-keeps-backstop.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 14。古いタイマーが後から lapses を増やし、次の「始める」の保留を取り消す。",
+  },
 ];

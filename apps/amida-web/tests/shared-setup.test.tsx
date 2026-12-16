@@ -851,3 +851,30 @@ describe('共有の用意: 名簿だけのフレーム（PR #789 の 2 回目の
     expect(screen.queryByDisplayValue('朝会')).toBeNull();
   });
 });
+
+describe('共有の用意: 返事で保険のタイマーを消す（PR #789 の 4 回目のレビュー）', () => {
+  it('Given 書き換えへの返事が 50ms で届いた / When 2.9 秒で行に打って「始める」を押し、3 秒を過ぎる / Then 古い保険で保留を取り消さない。自分の返事が届けば始まる', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    // 書き換えを送る（保険の 3 秒が掛かる）
+    fireEvent.click(screen.getByRole('switch'));
+    const mine = draftsSent()[0]!;
+    wait(50);
+    // 自分の返事が届く（返事待ちが空になる）
+    draftFrame({ rows: mine.rows, excluded: mine.excluded, hidden: mine.hidden, rev: 2, editedBy: AYA });
+    wait(2850);
+    // 打って、すぐ「始める」を押す（保留になる）
+    fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: '朝会の進行' } });
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+    // 最初の送信から 3 秒を過ぎる。古い保険は消えているので、保留は取り消されない
+    wait(200);
+    expect(screen.queryByText(START_LAPSED_TEXT)).toBeNull();
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+    // 手が止まって送られ、自分の返事が届くと始まる
+    wait(TYPING_SEND_MS);
+    const second = draftsSent().at(-1)!;
+    expect(second.rows[0]!.name).toBe('朝会の進行');
+    draftFrame({ rows: second.rows, excluded: second.excluded, hidden: second.hidden, rev: 3, editedBy: AYA });
+    expect(startsSent()).toHaveLength(1);
+  });
+});

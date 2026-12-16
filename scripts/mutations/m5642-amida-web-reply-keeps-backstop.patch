@@ -1,0 +1,21 @@
+# 変異 5642: amida-web-reply-keeps-backstop
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 11。自分の返事で返事待ちが空になっても、保険のタイマーを消さない。古いタイマーが後から lapses を増やし、次の「始める」の保留を取り消す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5642-*.patch
+# 復元: git apply -R scripts/mutations/m5642-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -220,7 +220,7 @@
+     }
+     if (inflight.current.length === 0) {
+       // 返事待ちが空になったら、保険のタイマーも消す（古いタイマーが後から `lapses` を増やして、次の保留を取り消さない）
+-      if (backstop.current !== null) clearTimeout(backstop.current);
++      if (false) clearTimeout(backstop.current!);
+       backstop.current = null;
+       setSent(null);
+     }
