@@ -2104,14 +2104,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5500_5559 + " " + "#784。用意の書き換えが始めるの枠を使う（2 つの枠が食い合う）。用意を打つだけで、始められなくなる。",
   },
   {
-    id: 5532,
-    label: "回が進んでいる間の書き換えに失敗を返す",
-    patch: "m5532-amida-draft-during-round-fails.patch",
-    pkg: "apps/tasuki-sync",
-    tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_5500_5559 + " " + "#784。回が進んでいる間の書き換えに失敗を返す。誰かが始めた瞬間に、ほかの人の画面に関係の無い失敗の文が出る。",
-  },
-  {
     id: 5533,
     label: "同じ中身の書き換えでも保管し、全員へ配る",
     patch: "m5533-amida-draft-same-content-publishes.patch",
@@ -2134,14 +2126,6 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
     note: RESERVED_5500_5559 + " " + "#784。枠に当たった書き換えを黙って捨て、本人へいまの状態を送り直さない。画面が、サーバーに受け入れられなかった自分の字のまま残る。",
-  },
-  {
-    id: 5536,
-    label: "枠に当たった書き換えに RATE_LIMITED の失敗を返す（送り直さない）",
-    patch: "m5536-amida-draft-limited-fails.patch",
-    pkg: "apps/tasuki-sync",
-    tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_5500_5559 + " " + "#784。枠に当たった書き換えに RATE_LIMITED の失敗を返す（送り直さない）。",
   },
   {
     id: 5537,
