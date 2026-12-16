@@ -1,0 +1,21 @@
+# 変異 5639: amida-core-excluded-capped-at-round-size
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/schemas.test.ts
+#
+# #784 直し 11。外した人の上限が 1 回の人数の上限（30）に戻る。61 人以上の部屋で絞れない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5639-*.patch
+# 復元: git apply -R scripts/mutations/m5639-*.patch
+--- a/packages/amida-core/src/schemas.ts
++++ b/packages/amida-core/src/schemas.ts
+@@ -41,7 +41,7 @@
+ /** 外した人。**要素を調べる前に長さで落とす** */
+ const excludedSchema = v.pipe(
+   v.array(v.unknown()),
+-  v.maxLength(MAX_EXCLUDED),
++  v.maxLength(30),
+   v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_MEMBER_ID_LENGTH))),
+ );
+ 

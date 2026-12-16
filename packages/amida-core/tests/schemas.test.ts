@@ -11,7 +11,7 @@ import {
   MAX_LINES,
   MAX_DRAFT_ROWS,
   MAX_MEMBER_ID_LENGTH,
-  MAX_MEMBERS_PER_ROUND,
+  MAX_EXCLUDED,
   MAX_ROW_COUNT,
   fill,
   toView,
@@ -98,10 +98,10 @@ describe("AmidaCommandSchema", () => {
     expect(ok({ ...draftCmd, rows: [{ id: "a", name: "x", count: 1 }, { id: "a", name: "y", count: 1 }] })).toBe(false);
   });
 
-  it("用意の書き換え: 外した人は MAX_MEMBERS_PER_ROUND 件まで・各 1〜MAX_MEMBER_ID_LENGTH 字・伏せるは真偽値", () => {
+  it("用意の書き換え: 外した人は MAX_EXCLUDED 件まで（1 回の人数の上限ではない）・各 1〜MAX_MEMBER_ID_LENGTH 字・伏せるは真偽値", () => {
     expect(ok({ ...draftCmd, excluded: [] })).toBe(true);
-    expect(ok({ ...draftCmd, excluded: Array.from({ length: MAX_MEMBERS_PER_ROUND }, (_, i) => `p${i}`) })).toBe(true);
-    expect(ok({ ...draftCmd, excluded: Array.from({ length: MAX_MEMBERS_PER_ROUND + 1 }, (_, i) => `p${i}`) })).toBe(false);
+    expect(ok({ ...draftCmd, excluded: Array.from({ length: MAX_EXCLUDED }, (_, i) => `p${i}`) })).toBe(true);
+    expect(ok({ ...draftCmd, excluded: Array.from({ length: MAX_EXCLUDED + 1 }, (_, i) => `p${i}`) })).toBe(false);
     expect(ok({ ...draftCmd, excluded: [""] })).toBe(false);
     expect(ok({ ...draftCmd, excluded: ["x".repeat(MAX_MEMBER_ID_LENGTH)] })).toBe(true);
     expect(ok({ ...draftCmd, excluded: ["x".repeat(MAX_MEMBER_ID_LENGTH + 1)] })).toBe(false);

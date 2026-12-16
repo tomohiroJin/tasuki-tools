@@ -13,7 +13,7 @@ import {
   MAX_DRAFT_ROWS,
   MAX_LINES,
   MAX_MEMBER_ID_LENGTH,
-  MAX_MEMBERS_PER_ROUND,
+  MAX_EXCLUDED,
   MAX_ROW_COUNT,
 } from "./limits.js";
 
@@ -41,7 +41,7 @@ const draftRowsSchema = v.pipe(
 /** 外した人。**要素を調べる前に長さで落とす** */
 const excludedSchema = v.pipe(
   v.array(v.unknown()),
-  v.maxLength(MAX_MEMBERS_PER_ROUND),
+  v.maxLength(MAX_EXCLUDED),
   v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_MEMBER_ID_LENGTH))),
 );
 

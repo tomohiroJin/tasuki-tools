@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5500_5559 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5500_5559, RESERVED_5620_5649 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -369,5 +369,21 @@ export const PKG_MUTATIONS = [
     pkg: "packages/amida-core",
     tests: ["tests/draft.test.ts"],
     note: RESERVED_4540_4699 + " " + "#735。#784 で展開が amida-core へ移ったので、置き場を core に当て直した。「朝会」が 10 行並び、どの回の当番か結果から分からない。",
+  },
+  {
+    id: 5639,
+    label: "外した人の上限が 1 回の人数の上限（30）に戻る",
+    patch: "m5639-amida-core-excluded-capped-at-round-size.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/schemas.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 12。61 人以上の部屋で絞れない。",
+  },
+  {
+    id: 5640,
+    label: "外した人の数の上限を、ドメインの守りで見ない",
+    patch: "m5640-amida-core-excluded-uncapped-in-domain.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/draft.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 12。巨大な外した人の列がドメインを通る。",
   },
 ];

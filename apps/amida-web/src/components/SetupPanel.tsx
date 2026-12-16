@@ -79,6 +79,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0,
     onDraft,
     present.map((person) => person.id),
     rejections,
+    selfId,
   );
   const { model, fields } = shared;
   const [templatesOpen, setTemplatesOpen] = useState(false);

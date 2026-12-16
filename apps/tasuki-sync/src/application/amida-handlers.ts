@@ -152,11 +152,10 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
       return;
     }
     if (cmd.command === "amida.draft") {
-      // 回が進んでいる間の書き換えは、何も変えずに捨てる（枠も使わない）。本人には失敗を返す（画面が送った値を見せ続けない）
-      if (base.round !== null) {
-        failDomain(connId, "AMIDA_ALREADY_PICKING");
-        return;
-      }
+      // 回が進んでいる間の書き換えは、何も変えず・失敗も返さず捨てる（枠も使わない）。
+      // 回が始まると画面の用意の欄（`SetupPanel`）は外れて返事待ちも残らない。遅れて届いた書き換えへ失敗を返すと、
+      // 回の画面に誤りの帯が出てしまう
+      if (base.round !== null) return;
       // 枠に当たったら捨てる。本人には失敗を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
       if (draftLimiter.shouldReject(limitKey, nowMs)) {
         fail(connId, "RATE_LIMITED");

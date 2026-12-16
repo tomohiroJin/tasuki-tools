@@ -828,3 +828,26 @@ describe('共有の用意: 失敗とほかの人の書き換え（PR #789 のレ
     expect(screen.getByRole('switch')).not.toBeChecked();
   });
 });
+
+describe('共有の用意: 名簿だけのフレーム（PR #789 の 2 回目のレビュー）', () => {
+  it('Given 行 X を消して返事待ち / When 名簿だけのフレーム（rev が進まない）が届き、続けて行 Y を足す / Then 送る用意に X は戻らない', () => {
+    renderSetup({ rows: [row('x', '朝会'), row('z', 'レビュー')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('朝会') }));
+    expect(draftsSent()).toHaveLength(1);
+    // 名簿だけが変わった（用意は古いまま・同じ rev）
+    deliver(amidaFrame(null, [AYA, YUU, KEN], draftView({ rows: [row('x', '朝会'), row('z', 'レビュー')], rev: 1, editedBy: YUU })));
+    expect(screen.queryByDisplayValue('朝会')).toBeNull();
+    const add = screen.getByLabelText(ADD_ROW_LABEL);
+    fireEvent.change(add, { target: { value: '振り返り' } });
+    fireEvent.keyDown(add, { key: 'Enter' });
+    expect(draftsSent()).toHaveLength(2);
+    expect(draftsSent()[1]!.rows.map((r) => r.name)).toEqual(['レビュー', '振り返り']);
+  });
+
+  it('Given 返事待ち / When rev が進んでも自分が変えたフレーム（編集者が自分）が自分の返事でなく届く / Then 送った値を下ろさない', () => {
+    renderSetup({ rows: [row('x', '朝会'), row('z', 'レビュー')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('朝会') }));
+    deliver(amidaFrame(null, [AYA, YUU], draftView({ rows: [row('x', '朝会'), row('z', 'レビュー')], rev: 2, editedBy: AYA })));
+    expect(screen.queryByDisplayValue('朝会')).toBeNull();
+  });
+});

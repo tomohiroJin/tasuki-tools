@@ -88,6 +88,8 @@ export function useSharedDraft(
   presentIds: readonly string[],
   /** サーバーが失敗を返した回数。増えたら、送った用意の返事待ちを捨てる（捨てられた書き換えの値を見せ続けない） */
   rejections = 0,
+  /** 自分の参加者 ID。ほかの人の書き換え（編集者が自分でないフレーム）の見分けに使う */
+  selfId: string | null = null,
 ): SharedDraft {
   const receivedModel = useMemo(() => modelOf(received), [received]);
   const [sent, setSent] = useState<DraftModel | null>(null);
@@ -101,9 +103,9 @@ export function useSharedDraft(
   const [focusRequest, setFocusRequest] = useState<string | null>(null);
 
   const base = sent ?? receivedModel;
-  const live = useRef({ base, typing, pending, focusedId, send, presentIds, receivedModel });
+  const live = useRef({ base, typing, pending, focusedId, send, presentIds, receivedModel, selfId });
   useLayoutEffect(() => {
-    live.current = { base, typing, pending, focusedId, send, presentIds, receivedModel };
+    live.current = { base, typing, pending, focusedId, send, presentIds, receivedModel, selfId };
   });
   /**
    * 利用者が用意を書き換えた（書き換えの入口は `type` と `change` の 2 つだけ）。「始める」の保留は、どの書き換えでも落とす（`edits`）。
@@ -117,6 +119,8 @@ export function useSharedDraft(
   const inflight = useRef<DraftModel[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const backstop = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** 直前に受けた用意の版 */
+  const revSeen = useRef(received.rev);
   const knownIds = useRef<ReadonlySet<string>>(new Set(received.rows.map((row) => row.id)));
 
   useEffect(
@@ -201,10 +205,15 @@ export function useSharedDraft(
   // ほかの人の書き換え・名簿の変化のフレームでは下ろさない。打っていた行が消えていたら、字を足す欄へ足す（行にも送りもしない）
   useEffect(() => {
     const replied = inflight.current.findIndex((model) => sameModel(model, receivedModel));
+    // ほかの人の書き換え: 版（`rev`）が直前に受けた版より進み、編集者が自分でないフレーム。
+    // 名簿の変化だけのフレーム（版が進まない。古い用意のまま届く）は、送った値の上書きに使わない
+    const advanced = received.rev > revSeen.current;
+    revSeen.current = received.rev;
+    const byOther = advanced && received.editedBy !== null && received.editedBy.id !== live.current.selfId;
     if (replied >= 0) inflight.current = inflight.current.slice(replied + 1);
-    // 自分の返事のどれにも当たらないフレーム（ほかの人の書き換え）は、届いた用意を正とする。
+    // 自分の返事のどれにも当たらない、ほかの人の書き換えは、届いた用意を正とする。
     // 送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう（後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
-    else {
+    else if (byOther) {
       inflight.current = [];
       if (backstop.current !== null) clearTimeout(backstop.current);
       backstop.current = null;

@@ -8,6 +8,13 @@ export const MIN_LINES = 2;
 export const MAX_LINES = 30;
 /** 1 回に割り振る人の数の上限。縦線の本数を超えて割り振る人はいられない。 */
 export const MAX_MEMBERS_PER_ROUND = MAX_LINES;
+/**
+ * 用意の「外した人」の数の上限。**1 回の人数の上限（`MAX_MEMBERS_PER_ROUND`）ではなく、部屋にいられる人数に合わせる**。
+ * 61 人以上の部屋では、30 人を外してもまだ 30 人を超える人が残るため、30 では絞れない。
+ * 部屋ごとの人数の上限は無いので、同期サーバーの 1 プロセスの接続の上限の既定値（`MAX_CONNECTIONS` 400。`apps/tasuki-sync/src/config.ts`）に揃える。
+ * 400 を超える人は 1 プロセスに居られない。配列は要素を調べる前にこの長さで落とす。
+ */
+export const MAX_EXCLUDED = 400;
 /** 行き先の名前の長さの上限（前後の空白を落とした後の UTF-16 の長さ）。 */
 export const MAX_DESTINATION_LENGTH = 40;
 /** wire で受ける参加者の ID の長さの上限。巨大な文字列を検証の前に落とす。 */

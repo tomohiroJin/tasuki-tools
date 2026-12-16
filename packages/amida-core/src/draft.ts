@@ -16,7 +16,7 @@ import {
   MAX_DRAFT_ROWS,
   MAX_LINES,
   MAX_MEMBER_ID_LENGTH,
-  MAX_MEMBERS_PER_ROUND,
+  MAX_EXCLUDED,
   MAX_ROW_COUNT,
   MIN_LINES,
 } from "./limits.js";
@@ -60,7 +60,7 @@ const copyRow = (r: DraftRow): DraftRow => ({ id: r.id, name: r.name, count: r.c
 /** 境界の外から（試験・内部の呼び出しで）形が崩れて来たときの守り。境界のスキーマと同じ上限 */
 function isValidInput(input: DraftInput): boolean {
   if (input.rows.length > MAX_DRAFT_ROWS) return false;
-  if (input.excluded.length > MAX_MEMBERS_PER_ROUND) return false;
+  if (input.excluded.length > MAX_EXCLUDED) return false;
   if (input.excluded.some((id) => id.length === 0 || id.length > MAX_MEMBER_ID_LENGTH)) return false;
   const ids = new Set<string>();
   for (const row of input.rows) {

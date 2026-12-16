@@ -10,8 +10,8 @@
 # 復元: git apply -R scripts/mutations/m5636-*.patch
 --- a/apps/tasuki-sync/src/application/amida-handlers.ts
 +++ b/apps/tasuki-sync/src/application/amida-handlers.ts
-@@ -159,7 +159,7 @@
-       }
+@@ -158,7 +158,7 @@
+       if (base.round !== null) return;
        // 枠に当たったら捨てる。本人には失敗を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
        if (draftLimiter.shouldReject(limitKey, nowMs)) {
 -        fail(connId, "RATE_LIMITED");

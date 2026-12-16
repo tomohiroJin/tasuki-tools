@@ -969,7 +969,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5632,
-    label: "ほかの人のフレーム（自分の返事のどれにも当たらない）が届いても、送った値と返事待ちを下ろさない",
+    label: "ほかの人の書き換え（版が進み編集者が自分でない）が届いても、送った値と返事待ちを下ろさない",
     patch: "m5632-amida-web-other-frame-keeps-sent.patch",
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
@@ -990,5 +990,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5620_5649 + " " + "#784 直し 11。保留が残る。",
+  },
+  {
+    id: 5637,
+    label: "版が進んだかを見ず、名簿だけのフレームでも送った値と返事待ちを下ろす",
+    patch: "m5637-amida-web-roster-frame-drops-sent.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 12。名簿だけのフレームで自分の削除が戻る。",
+  },
+  {
+    id: 5638,
+    label: "編集者が自分のフレームも、ほかの人の書き換えと見なして送った値を下ろす",
+    patch: "m5638-amida-web-own-edit-frame-drops-sent.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 12。自分の編集のフレームで送った値が戻る。",
   },
 ];

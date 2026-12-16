@@ -2161,11 +2161,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5635,
-    label: "回が進んでいる間に捨てる amida.draft へ失敗を返さない",
+    label: "回が進んでいる間に捨てる amida.draft へ失敗を返す",
     patch: "m5635-tasuki-sync-draft-while-round-silent.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
-    note: RESERVED_5620_5649 + " " + "#784 直し 11。画面が送った値を見せ続ける。",
+    note: RESERVED_5620_5649 + " " + "#784 直し 12。遅れて届いた書き換えに失敗を返し、回の画面に誤りの帯が出る。",
   },
   {
     id: 5636,

@@ -3,6 +3,7 @@ import {
   INITIAL_AMIDA_STATE,
   MAX_DESTINATION_LENGTH,
   MAX_DRAFT_ROWS,
+  MAX_EXCLUDED,
   MAX_LINES,
   MAX_ROW_COUNT,
   claim,
@@ -136,13 +137,16 @@ describe("setDraft", () => {
     expect(bad({ rows: [row("a", "x".repeat(MAX_DESTINATION_LENGTH + 1))] })).toBe("AMIDA_INVALID_DRAFT");
     const many = Array.from({ length: MAX_DRAFT_ROWS + 1 }, (_, i) => row(`r${i}`, "x"));
     expect(bad({ rows: many })).toBe("AMIDA_INVALID_DRAFT");
-    expect(bad({ excluded: Array.from({ length: MAX_LINES + 1 }, (_, i) => `p${i}`) })).toBe("AMIDA_INVALID_DRAFT");
+    expect(bad({ excluded: Array.from({ length: MAX_EXCLUDED + 1 }, (_, i) => `p${i}`) })).toBe("AMIDA_INVALID_DRAFT");
     expect(bad({ excluded: ["x".repeat(65)] })).toBe("AMIDA_INVALID_DRAFT");
 
     const okMany = Array.from({ length: MAX_DRAFT_ROWS }, (_, i) => row(`r${i}`, "x"));
     expect(set(INITIAL_AMIDA_STATE, input({ rows: okMany })).isOk()).toBe(true);
     expect(set(INITIAL_AMIDA_STATE, input({ rows: [row("a".repeat(16), "x".repeat(MAX_DESTINATION_LENGTH), MAX_ROW_COUNT)] })).isOk()).toBe(true);
     expect(set(INITIAL_AMIDA_STATE, input({ rows: [] })).isOk()).toBe(true);
+    // 部屋が大きいと、1 回の人数の上限より多くの人を外せる
+    expect(set(INITIAL_AMIDA_STATE, input({ excluded: Array.from({ length: MAX_LINES + 1 }, (_, i) => `p${i}`) })).isOk()).toBe(true);
+    expect(set(INITIAL_AMIDA_STATE, input({ excluded: Array.from({ length: MAX_EXCLUDED }, (_, i) => `p${i}`) })).isOk()).toBe(true);
   });
 
   it("元の状態も入力も書き換えない", () => {

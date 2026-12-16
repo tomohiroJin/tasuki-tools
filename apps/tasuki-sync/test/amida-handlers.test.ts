@@ -848,8 +848,7 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
     await startVia(h, "a-1", [alice]);
     h.sent.length = 0;
     for (let i = 0; i < 20; i++) await startVia(h, "a-1", [alice]);
-    // 選んでいる途中の用意の書き換えも失敗で返る（始める 1 回につき書き換えと始めるの 2 通）
-    expect(errorsTo(h, "a-1")).toEqual(Array.from({ length: 40 }, () => "AMIDA_ALREADY_PICKING"));
+    expect(errorsTo(h, "a-1")).toEqual(Array.from({ length: 20 }, () => "AMIDA_ALREADY_PICKING"));
     await h.handle("a-1", { command: "amida.reset" });
 
     // When
@@ -932,7 +931,7 @@ describe("用意（下書き）を共有する", () => {
     expect(h.amidas.get(ROOM)?.draft.rev).toBe(2);
   });
 
-  it("回が進んでいる間の書き換えは、状態を変えず・配らず、本人にだけ失敗（AMIDA_ALREADY_PICKING）を返す", async () => {
+  it("回が進んでいる間の書き換えは、状態を変えず・失敗も返さず・配らない（遅れて届いた書き換えで、回の画面に誤りの帯を出さない）", async () => {
     // Given
     const h = setup();
     await twoPicking(h);
@@ -942,9 +941,7 @@ describe("用意（下書き）を共有する", () => {
     await h.handle("b-1", draftWith("あとから"));
 
     // Then
-    expect(errorsTo(h, "b-1")).toEqual(["AMIDA_ALREADY_PICKING"]);
-    expect(framesTo(h, "b-1")).toEqual([]);
-    expect(h.sent.filter((x) => x.connId !== "b-1")).toEqual([]);
+    expect(h.sent).toEqual([]);
     expect(h.amidas.get(ROOM)).toBe(before);
   });
 
@@ -958,8 +955,8 @@ describe("用意（下書き）を共有する", () => {
     await h.handle("a-1", draftWith("あとから"));
     await h.handle("a-1", { command: "amida.reset" });
 
-    // Then: 書き換えは失敗で返り、やり直しは通る
-    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_ALREADY_PICKING"]);
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
     const frame = lastFrame(h, "b-1");
     expect(frame.round).toBeNull();
     expect(frame.draft?.rows.map((r) => r.name)).toEqual([SECRET_A, SECRET_B]);
