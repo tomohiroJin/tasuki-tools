@@ -481,14 +481,16 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     expect(after[1]!.rows).toHaveLength(30);
   });
 
-  it('Given 自分の書き換えの返事待ち / When ほかの人の書き換えのフレームが先に届く / Then 返事待ちのまま（送った値を見せ続け、始めるは押せない）', () => {
+  it('Given 自分の書き換えの返事待ち / When ほかの人の書き換えのフレームが先に届く / Then 届いた用意を正にして返事待ちを下ろす（ほかの人の行が見える）。自分の返事が後から届けば、画面はそうなる', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
     fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     expect(draftsSent()).toHaveLength(1);
     draftFrame({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '振り返り')], rev: 4, editedBy: YUU });
-    expect(screen.getByText(DRAFT_SYNCING_TEXT)).toBeInTheDocument();
-    draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 5, editedBy: AYA });
     expect(screen.queryByText(DRAFT_SYNCING_TEXT)).toBeNull();
+    expect(screen.getByDisplayValue('振り返り')).toBeInTheDocument();
+    draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 5, editedBy: AYA });
+    expect(screen.queryByDisplayValue('振り返り')).toBeNull();
+    expect(screen.getByText('× 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
   });
 });
@@ -778,5 +780,51 @@ describe('共有の用意: 自分の返事の見分け（外した人の並び�
     renderThree({ ...base, excluded: ['p9'] });
     fireEvent.click(screen.getByRole('button', { name: KEN.name }));
     expect(draftsSent().at(-1)!.excluded).toEqual([KEN.id, 'p9']);
+  });
+});
+
+/**
+ * @requirements #784 PR #789 のレビュー（サーバーが捨てた書き換え・返事を待つ間のほかの人の書き換え）
+ */
+describe('共有の用意: 失敗とほかの人の書き換え（PR #789 のレビュー）', () => {
+  it('Given 送った値が見えている / When サーバーが失敗を返す / Then 送った値を下ろしてサーバーの値に戻り、3 秒を待たない', () => {
+    renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
+    fireEvent.click(screen.getByRole('button', { name: `${removeNamedLabel('朝会')}` }));
+    expect(screen.queryByDisplayValue('朝会')).toBeNull();
+    deliver({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
+    expect(screen.getByDisplayValue('朝会')).toBeInTheDocument();
+    expect(screen.getByText(amidaErrorMessageFor('RATE_LIMITED'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 「始める」を保留している / When サーバーが失敗を返す / Then 保留をやめて知らせる（始めない）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: AYA });
+    fireEvent.click(screen.getByRole('button', { name: `${removeNamedLabel('レビュー')}` }));
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+    deliver({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
+    expect(startsSent()).toHaveLength(0);
+    expect(screen.getByText(START_LAPSED_TEXT)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+  });
+
+  it('Given M1 を送って返事待ち / When ほかの人の行 N が届き、続けて M2 を送る / Then N を消さない', () => {
+    renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
+    fireEvent.click(screen.getByRole('switch'));
+    expect(draftsSent()).toHaveLength(1);
+    draftFrame({ rows: [row('a', '朝会'), row('n', 'ゆうの行')], rev: 2, editedBy: YUU });
+    expect(screen.getByDisplayValue('ゆうの行')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `${removeNamedLabel('朝会')}` }));
+    expect(draftsSent().at(-1)!.rows.map((r) => r.name)).toEqual(['ゆうの行']);
+  });
+
+  it('Given 返事待ちのうちにほかの人の書き換えが届く / When 自分の返事が後から届く / Then 画面は自分の返事になる（後勝ち）', () => {
+    renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
+    fireEvent.click(screen.getByRole('switch'));
+    const mine = draftsSent()[0]!;
+    draftFrame({ rows: [row('a', '朝会'), row('n', 'ゆうの行')], rev: 2, editedBy: YUU });
+    draftFrame({ rows: mine.rows, excluded: mine.excluded, hidden: mine.hidden, rev: 3, editedBy: AYA });
+    expect(screen.queryByDisplayValue('ゆうの行')).toBeNull();
+    expect(screen.getByRole('switch')).not.toBeChecked();
   });
 });

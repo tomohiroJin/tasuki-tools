@@ -82,7 +82,13 @@ export interface SharedDraft {
   applyTemplate(rows: readonly DestinationRow[]): void;
 }
 
-export function useSharedDraft(received: DraftView, send: (input: DraftModel) => void, presentIds: readonly string[]): SharedDraft {
+export function useSharedDraft(
+  received: DraftView,
+  send: (input: DraftModel) => void,
+  presentIds: readonly string[],
+  /** サーバーが失敗を返した回数。増えたら、送った用意の返事待ちを捨てる（捨てられた書き換えの値を見せ続けない） */
+  rejections = 0,
+): SharedDraft {
   const receivedModel = useMemo(() => modelOf(received), [received]);
   const [sent, setSent] = useState<DraftModel | null>(null);
   const [lapses, setLapses] = useState(0);
@@ -142,6 +148,19 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     return next;
   }, []);
 
+  // サーバーが失敗を返した（用意の書き換えが捨てられた）。送った値と返事待ちを捨て、「始める」の保留は落とす（`lapses`）
+  const rejectionsSeen = useRef(rejections);
+  useEffect(() => {
+    if (rejections === rejectionsSeen.current) return;
+    rejectionsSeen.current = rejections;
+    if (inflight.current.length === 0) return;
+    inflight.current = [];
+    if (backstop.current !== null) clearTimeout(backstop.current);
+    backstop.current = null;
+    setSent(null);
+    setLapses((count) => count + 1);
+  }, [rejections]);
+
   /** 打っている欄が、すでにサーバーにある行なら、空になっても残す（打ち直すとき回数を失わない） */
   const keepOf = useCallback((): ReadonlySet<string> => {
     const { base: current, focusedId: focused } = live.current;
@@ -183,6 +202,13 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   useEffect(() => {
     const replied = inflight.current.findIndex((model) => sameModel(model, receivedModel));
     if (replied >= 0) inflight.current = inflight.current.slice(replied + 1);
+    // 自分の返事のどれにも当たらないフレーム（ほかの人の書き換え）は、届いた用意を正とする。
+    // 送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう（後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
+    else {
+      inflight.current = [];
+      if (backstop.current !== null) clearTimeout(backstop.current);
+      backstop.current = null;
+    }
     if (inflight.current.length === 0) setSent(null);
     const { typing: typed, pending: waiting } = live.current;
     const relocated = relocateRemoved(typed, knownIds.current, received.rows);

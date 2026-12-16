@@ -1,11 +1,11 @@
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -167,7 +167,7 @@
+@@ -200,7 +200,7 @@
    // 新しいフレームが届いたとき: 自分の書き換えの返事（送った用意と同じ中身）なら、その分までの返事待ちを下ろす。
    // ほかの人の書き換え・名簿の変化のフレームでは下ろさない。打っていた行が消えていたら、字を足す欄へ足す（行にも送りもしない）
    useEffect(() => {
 -    const replied = inflight.current.findIndex((model) => sameModel(model, receivedModel));
 +    const replied = inflight.current.findIndex(() => true);
      if (replied >= 0) inflight.current = inflight.current.slice(replied + 1);
-     if (inflight.current.length === 0) setSent(null);
-     const { typing: typed, pending: waiting } = live.current;
+     // 自分の返事のどれにも当たらないフレーム（ほかの人の書き換え）は、届いた用意を正とする。
+     // 送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう（後勝ち。自分の分が後から着けば、その返事で画面もそうなる）

@@ -1,0 +1,21 @@
+# 変異 5632: amida-web-other-frame-keeps-sent
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 11。ほかの人のフレーム（自分の返事のどれにも当たらない）が届いても、送った値と返事待ちを下ろさない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5632-*.patch
+# 復元: git apply -R scripts/mutations/m5632-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -204,7 +204,7 @@
+     if (replied >= 0) inflight.current = inflight.current.slice(replied + 1);
+     // 自分の返事のどれにも当たらないフレーム（ほかの人の書き換え）は、届いた用意を正とする。
+     // 送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう（後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
+-    else {
++    else if (inflight.current.length < 0) {
+       inflight.current = [];
+       if (backstop.current !== null) clearTimeout(backstop.current);
+       backstop.current = null;

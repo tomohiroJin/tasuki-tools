@@ -975,4 +975,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5620_5649 + " " + "#784 直し 10。移した字を確かめる前に知らせが消える。",
   },
+  {
+    id: 5632,
+    label: "ほかの人のフレーム（自分の返事のどれにも当たらない）が届いても、送った値と返事待ちを下ろさない",
+    patch: "m5632-amida-web-other-frame-keeps-sent.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 11。ほかの人の行が見えないまま、次の書き換えが消す。",
+  },
+  {
+    id: 5633,
+    label: "サーバーの失敗を受けても、送った値と返事待ちを下ろさない",
+    patch: "m5633-amida-web-rejection-ignored.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 11。捨てられた書き換えの値が 3 秒見え続けて消える。",
+  },
+  {
+    id: 5634,
+    label: "サーバーの失敗を受けても、「始める」の保留を落とさない",
+    patch: "m5634-amida-web-rejection-keeps-hold.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 11。保留が残る。",
+  },
 ];

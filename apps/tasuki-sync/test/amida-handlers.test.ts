@@ -848,7 +848,8 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
     await startVia(h, "a-1", [alice]);
     h.sent.length = 0;
     for (let i = 0; i < 20; i++) await startVia(h, "a-1", [alice]);
-    expect(errorsTo(h, "a-1")).toEqual(Array.from({ length: 20 }, () => "AMIDA_ALREADY_PICKING"));
+    // 選んでいる途中の用意の書き換えも失敗で返る（始める 1 回につき書き換えと始めるの 2 通）
+    expect(errorsTo(h, "a-1")).toEqual(Array.from({ length: 40 }, () => "AMIDA_ALREADY_PICKING"));
     await h.handle("a-1", { command: "amida.reset" });
 
     // When
@@ -931,7 +932,7 @@ describe("用意（下書き）を共有する", () => {
     expect(h.amidas.get(ROOM)?.draft.rev).toBe(2);
   });
 
-  it("回が進んでいる間の書き換えは、状態を変えず・失敗も返さず・配らない", async () => {
+  it("回が進んでいる間の書き換えは、状態を変えず・配らず、本人にだけ失敗（AMIDA_ALREADY_PICKING）を返す", async () => {
     // Given
     const h = setup();
     await twoPicking(h);
@@ -941,7 +942,9 @@ describe("用意（下書き）を共有する", () => {
     await h.handle("b-1", draftWith("あとから"));
 
     // Then
-    expect(h.sent).toEqual([]);
+    expect(errorsTo(h, "b-1")).toEqual(["AMIDA_ALREADY_PICKING"]);
+    expect(framesTo(h, "b-1")).toEqual([]);
+    expect(h.sent.filter((x) => x.connId !== "b-1")).toEqual([]);
     expect(h.amidas.get(ROOM)).toBe(before);
   });
 
@@ -955,8 +958,8 @@ describe("用意（下書き）を共有する", () => {
     await h.handle("a-1", draftWith("あとから"));
     await h.handle("a-1", { command: "amida.reset" });
 
-    // Then
-    expect(errorsTo(h, "a-1")).toEqual([]);
+    // Then: 書き換えは失敗で返り、やり直しは通る
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_ALREADY_PICKING"]);
     const frame = lastFrame(h, "b-1");
     expect(frame.round).toBeNull();
     expect(frame.draft?.rows.map((r) => r.name)).toEqual([SECRET_A, SECRET_B]);
@@ -1088,7 +1091,7 @@ describe("始める（共有の用意の版から）", () => {
  * @requirements #784 用意の書き換えの枠（設計 §7）
  */
 describe("用意の書き換えの枠（ルームと参加者ごとのトークンバケツ）", () => {
-  it(`時間を進めずに別の中身を送り続けると ${AMIDA_DRAFT_CAPACITY} 回通り、次からは失敗を返さず捨て、本人へいまの状態を 1 通返す`, async () => {
+  it(`時間を進めずに別の中身を送り続けると ${AMIDA_DRAFT_CAPACITY} 回通り、次からは捨て、本人へ失敗（RATE_LIMITED）といまの状態を 1 通返す`, async () => {
     // Given
     const h = setup();
     await joined(h, "a-1", "Alice");
@@ -1100,7 +1103,7 @@ describe("用意の書き換えの枠（ルームと参加者ごとのトーク�
     await h.handle("a-1", draftWith("溢れた案"));
 
     // Then
-    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(errorsTo(h, "a-1")).toEqual(["RATE_LIMITED"]);
     expect(framesTo(h, "a-1")).toHaveLength(1);
     expect(lastFrame(h, "a-1").draft?.rows[0]?.name).toBe(`案${AMIDA_DRAFT_CAPACITY - 1}`);
     expect(framesTo(h, "b-1")).toEqual([]);

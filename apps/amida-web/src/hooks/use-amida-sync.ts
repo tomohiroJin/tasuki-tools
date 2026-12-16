@@ -62,6 +62,8 @@ export interface AmidaSync {
   readonly receivedAt: number;
   /** 送ってから返事がまだ届いていない（押させない） */
   readonly sending: boolean;
+  /** サーバーが失敗を返した回数（用意の書き換えが捨てられたとき、画面が送った値を下ろすため） */
+  readonly rejections: number;
   readonly error: string | null;
   readonly retryNotice: string | null;
   clearError(): void;
@@ -86,6 +88,8 @@ export function useAmidaSync(roomCode: string): AmidaSync {
   /** 自分の操作を送ってから、その返事（フレームか失敗）をまだ受けていない */
   const awaitingReplyRef = useRef(false);
   const [awaiting, setAwaiting] = useState(false);
+  /** サーバーが失敗を返した回数（用意の書き換えが捨てられたとき、画面が送った値を下ろすため） */
+  const [rejections, setRejections] = useState(0);
 
   const room = useToolRoomSync({
     roomCode,
@@ -110,6 +114,7 @@ export function useAmidaSync(roomCode: string): AmidaSync {
           handlers.joined(msg);
           return;
         case 'error':
+          setRejections((count) => count + 1);
           awaitingReplyRef.current = false;
           setAwaiting(false);
           handlers.failed(msg.code, amidaErrorText(msg.code, msg.message));
@@ -160,6 +165,7 @@ export function useAmidaSync(roomCode: string): AmidaSync {
       receivedAt: slot?.receivedAt ?? 0,
       sending: awaiting,
       error: room.error,
+      rejections,
       retryNotice: room.retryNotice,
       clearError: room.clearError,
       call: room.call,
@@ -167,6 +173,6 @@ export function useAmidaSync(roomCode: string): AmidaSync {
       takeaway: room.takeaway,
       ...commands,
     }),
-    [room, slot, awaiting, commands],
+    [room, slot, awaiting, rejections, commands],
   );
 }

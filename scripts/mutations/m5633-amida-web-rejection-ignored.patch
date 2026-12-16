@@ -1,0 +1,21 @@
+# 変異 5633: amida-web-rejection-ignored
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 11。サーバーの失敗を受けても、送った値と返事待ちを下ろさず、保留も落とさない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5633-*.patch
+# 復元: git apply -R scripts/mutations/m5633-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -151,7 +151,7 @@
+   // サーバーが失敗を返した（用意の書き換えが捨てられた）。送った値と返事待ちを捨て、「始める」の保留は落とす（`lapses`）
+   const rejectionsSeen = useRef(rejections);
+   useEffect(() => {
+-    if (rejections === rejectionsSeen.current) return;
++    if (true) return;
+     rejectionsSeen.current = rejections;
+     if (inflight.current.length === 0) return;
+     inflight.current = [];

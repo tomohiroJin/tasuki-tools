@@ -208,6 +208,7 @@ TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh landing
 `amida.start` の形が `{ destinations, memberIds, hidden }` から `{ rev }` に**変わり**、`amida` フレームに用意の段だけ `draft` が載り、選ぶ段の写しに
 `destinations`（伏せる回でも）と `slots`（伏せない回だけ）が足される（決めたことは `docs/superpowers/specs/2026-12-15-amida-shared-setup-design.md`・`docs/adr/0042`・`0011` の 2026-12-15 の追記）。
 **後ろ向きの互換は持たない**（古い `amida.start` は受けない）。新しいアプリ・Caddy の断片・root の用意は要らない。
+回が進んでいる間の `amida.draft` は `AMIDA_ALREADY_PICKING`、頻度の枠（`AMIDA_DRAFT_CAPACITY`）に当たった `amida.draft` は `RATE_LIMITED`（と、いまのフレーム 1 通）を、送った接続だけへ返す（どちらも既存のコードで、コードは増えない。捨てることは変わらない）。画面は失敗を受けたら送った値を下ろす。
 
 配る順は **同期サーバーが先・画面が後**（変えない）。同期サーバーを含む `timer` を先頭に置き、そのあと `amida`。
 

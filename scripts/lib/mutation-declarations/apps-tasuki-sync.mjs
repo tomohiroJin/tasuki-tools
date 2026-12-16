@@ -24,6 +24,7 @@ import {
   RESERVED_4480_4539,
   RESERVED_4540_4699,
   RESERVED_5500_5559,
+  RESERVED_5620_5649,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -2173,5 +2174,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-broadcast.test.ts", "test/amida-handlers.test.ts"],
     note: RESERVED_5500_5559 + " " + "#784。フレームに draft を載せない。用意が全員の画面に出ない。",
+  },
+  {
+    id: 5635,
+    label: "回が進んでいる間に捨てる amida.draft へ失敗を返さない",
+    patch: "m5635-tasuki-sync-draft-while-round-silent.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 11。画面が送った値を見せ続ける。",
+  },
+  {
+    id: 5636,
+    label: "頻度の枠に当たって捨てる amida.draft へ失敗を返さない",
+    patch: "m5636-tasuki-sync-draft-rate-limit-silent.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 11。画面が送った値を見せ続ける。",
   },
 ];

@@ -65,17 +65,20 @@ export interface SetupPanelProps {
   /** 共有の用意（サーバーから届いた最後のもの） */
   readonly draft: DraftView;
   readonly canOperate: boolean;
+  /** サーバーが失敗を返した回数（増えたら、送った用意の返事待ちを捨てる） */
+  readonly rejections?: number;
   /** 用意を丸ごと送る（返事を待たない） */
   onDraft(request: DraftRequest): void;
   /** 共有の用意から始める（画面に出ていた版を運ぶ） */
   onStart(rev: number): void;
 }
 
-export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStart }: SetupPanelProps) {
+export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0, onDraft, onStart }: SetupPanelProps) {
   const shared = useSharedDraft(
     draft,
     onDraft,
     present.map((person) => person.id),
+    rejections,
   );
   const { model, fields } = shared;
   const [templatesOpen, setTemplatesOpen] = useState(false);
