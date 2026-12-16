@@ -309,7 +309,8 @@ export function useSharedDraft(
   const model = finalize(shown, keep);
   const full = model.rows.length >= MAX_DRAFT_ROWS;
   const overflow = full && pending.trim().length > 0;
-  const dirty = !sameModel(model, finalize(receivedModel, keep));
+  // 返事待ち（`sent`）が残っている間も、見ている用意は確定していない（中身が元に戻っていても、古い版のまま始めない）
+  const dirty = sent !== null || !sameModel(model, finalize(receivedModel, keep));
 
   const fields: DraftField[] = shown.rows.map((row) => ({ row, empty: false }));
   fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });

@@ -268,6 +268,7 @@ describe('共有の用意: 始める', () => {
     expect(pending).toBeDisabled();
     fireEvent.click(pending);
     draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 4, editedBy: AYA });
+    ack('applied');
     expect(startsSent()).toEqual([{ command: 'amida.start', rev: 4, members: [AYA.id, YUU.id] }]);
   });
 
@@ -282,6 +283,7 @@ describe('共有の用意: 始める', () => {
     const rows = draftsSent().at(-1)!.rows;
     expect(rows.map((r) => r.name)).toEqual(['朝会', 'レビュー']);
     draftFrame({ rows, rev: 2, editedBy: AYA });
+    ack('applied');
     expect(startsSent()).toEqual([{ command: 'amida.start', rev: 2, members: [AYA.id, YUU.id] }]);
   });
 
@@ -784,6 +786,8 @@ describe('共有の用意: 自分の返事の見分け（外した人の並び�
 });
 
 /** いちばん新しく送った書き換えの番号 */
+/** 3 人（あや・ゆう・けん）の名簿で用意のフレームを届ける */
+const deliver3 = (over: Partial<DraftView> = {}): void => deliver(amidaFrame(null, [AYA, YUU, KEN], draftView(over)));
 const lastSeq = (): number => draftsSent().at(-1)!.seq;
 /** サーバーの返事（`amida.ack`）を、番号を指して届ける。番号を省くと、いちばん新しく送った書き換えへの返事 */
 const ack = (outcome: 'applied' | 'unchanged' | 'rejected', seq: number = lastSeq()): void => deliver({ type: 'amida.ack', seq, outcome });
@@ -876,14 +880,46 @@ describe('共有の用意: 返事は番号で受ける', () => {
     expect(screen.getByText(DRAFT_SYNCING_TEXT)).toBeInTheDocument();
   });
 
-  it('Given 中身が同じ用意のフレームが、自分の返事より先に別の書き換えとして届く / When 返事（番号）が届く / Then 返事の番号で下ろす（中身の一致では下ろさない）', () => {
+  it('Given 「始める」を保留している / When 送った値と中身が同じフレームが先に届く（番号の返事はまだ） / Then 返事待ちのまま（同期中の表示が残り、始まらない）。番号の返事で始まる', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
     fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('レビュー') }));
-    // 送った値と同じ中身のフレーム（版は進むが、編集者は自分）。番号の返事が無いうちは、返事待ちのまま
-    draftFrame({ rows: [row('a', '朝会')], rev: 2, editedBy: AYA });
-    expect(screen.getByText(START_BUTTON)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('朝会') }));
-    expect(draftsSent().at(-1)!.rows).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    const sent = draftsSent().at(-1)!;
+    // 送った値と同じ中身のフレーム（編集者は自分）。中身の一致では返事とみなさない
+    draftFrame({ rows: sent.rows, excluded: sent.excluded, hidden: sent.hidden, rev: 2, editedBy: AYA });
+    expect(screen.getByText(DRAFT_SYNCING_TEXT)).toBeInTheDocument();
+    expect(startsSent()).toHaveLength(0);
+    ack('applied', sent.seq);
+    expect(screen.queryByText(DRAFT_SYNCING_TEXT)).toBeNull();
+    expect(startsSent()).toEqual([{ command: 'amida.start', rev: 2, members: [AYA.id, YUU.id] }]);
+  });
+
+  it('Given 伏せるを 2 回切り替えて中身が元に戻り、返事待ちが 2 つ残っている / When すぐ「始める」を押す / Then 保留になり（始まらない）、返事が全部届いてから始まる', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('switch'));
+    const first = lastSeq();
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(startsSent()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+    applied(2, first);
+    expect(startsSent()).toHaveLength(0);
+    applied(3);
+    expect(startsSent()).toEqual([{ command: 'amida.start', rev: 3, members: [AYA.id, YUU.id] }]);
+  });
+
+  it('Given 「始める」を保留している / When 保留の間に人があみだを開いた（名簿だけのフレーム。版は進まない） / Then 見ていない顔ぶれでは始めず、顔ぶれが変わったと知らせる', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('レビュー') }));
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(screen.getByRole('button', { name: START_PENDING_TEXT })).toBeDisabled();
+    deliver(amidaFrame(null, [AYA, YUU, KEN], draftView({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU })));
+    const sent = draftsSent().at(-1)!;
+    deliver3({ rows: sent.rows, excluded: sent.excluded, hidden: sent.hidden, rev: 2, editedBy: AYA });
+    ack('applied', sent.seq);
+    expect(startsSent()).toHaveLength(0);
+    expect(screen.getByText(START_OTHER_CHANGED_TEXT)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
   });
 });
 

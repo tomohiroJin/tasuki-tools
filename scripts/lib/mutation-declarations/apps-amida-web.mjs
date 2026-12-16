@@ -1071,4 +1071,28 @@ export const PKG_MUTATIONS = [
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5650_5669 + " " + "#784 直し 16。http の LAN で行が足せない。",
   },
+  {
+    id: 5659,
+    label: "届いた用意が返事待ちの中身と一致したら、番号の返事を待たずに下ろす（直し 16 の前の作り）",
+    patch: "m5659-amida-web-content-match-settles.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 17。中身の一致で返事とみなす穴が戻る。",
+  },
+  {
+    id: 5660,
+    label: "保留の間に割り振る人が増減しても、見ていない顔ぶれで始める",
+    patch: "m5660-amida-web-start-hold-ignores-members.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 17。保留の間に開いた人が、見ないまま回に入る。",
+  },
+  {
+    id: 5661,
+    label: "返事待ちが残っていても確定済みとみなす",
+    patch: "m5661-amida-web-dirty-ignores-pending-reply.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 17。伏せるを 2 回切り替えてすぐ押すと、古い版のまま始まる。",
+  },
 ];

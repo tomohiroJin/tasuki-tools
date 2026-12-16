@@ -1,0 +1,21 @@
+# 変異 5661: amida-web-dirty-ignores-pending-reply
+#
+# 検出を期待するテスト:
+#   - tests/shared-setup.test.tsx
+#
+# #784 直し 16。返事待ちが残っていても、中身が受けた用意と同じなら確定済みとみなす（古い版のまま即座に始まる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5661-*.patch
+# 復元: git apply -R scripts/mutations/m5661-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -310,7 +310,7 @@
+   const full = model.rows.length >= MAX_DRAFT_ROWS;
+   const overflow = full && pending.trim().length > 0;
+   // 返事待ち（`sent`）が残っている間も、見ている用意は確定していない（中身が元に戻っていても、古い版のまま始めない）
+-  const dirty = sent !== null || !sameModel(model, finalize(receivedModel, keep));
++  const dirty = !sameModel(model, finalize(receivedModel, keep));
+ 
+   const fields: DraftField[] = shown.rows.map((row) => ({ row, empty: false }));
+   fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });

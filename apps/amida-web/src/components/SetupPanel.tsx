@@ -120,6 +120,8 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
   const lapsesAtPress = useRef(0);
   const revSeen = useRef(0);
   const editsAtPress = useRef(0);
+  /** 押した時に見ていた、割り振る人の ID（保留の間に顔ぶれが変わったら、見ていない顔ぶれでは始めない） */
+  const membersAtPress = useRef<readonly string[]>([]);
   const fireStart = (): void => {
     startingRef.current = false;
     setStarting(false);
@@ -141,6 +143,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
     lapsesAtPress.current = shared.lapses;
     editsAtPress.current = shared.edits;
     revSeen.current = draft.rev;
+    membersAtPress.current = members.map((person) => person.id);
     // 足す欄の字を行にして送る（押すと欄を離れる操作と同じ）。送った返事が届くまで保留する
     if (pendingCounted) shared.submit();
   };
@@ -170,6 +173,12 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
       }
       revSeen.current = draft.rev;
     }
+    // 保留の間に、割り振る人が増えた・減った（版は進まない）なら、押した時に見ていた顔ぶれでは始まらない
+    const nowIds = members.map((person) => person.id);
+    if (nowIds.length !== membersAtPress.current.length || nowIds.some((id) => !membersAtPress.current.includes(id))) {
+      giveUp(START_OTHER_CHANGED_TEXT);
+      return;
+    }
     if (shared.dirty || !canOperate) return;
     // 始める直前にもう一度確かめる（行き先が 0 のまま始めない）
     // 理由は知らせの欄（`BLOCK_TEXT`）にいつも出ているので、保留をやめるだけにする
@@ -180,7 +189,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
     }
     fireStart();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fireStart は毎回作り直す。押した時点の値でなく、いまの値で始める
-  }, [starting, shared.dirty, shared.lapses, shared.edits, block, draft.rev, draft.editedBy, selfId, canOperate]);
+  }, [starting, shared.dirty, shared.lapses, shared.edits, block, draft.rev, draft.editedBy, selfId, canOperate, members.map((person) => person.id).join(',')]);
 
   const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;

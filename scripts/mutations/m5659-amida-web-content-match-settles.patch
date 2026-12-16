@@ -1,0 +1,20 @@
+# 変異 5659: amida-web-content-match-settles
+#
+# 検出を期待するテスト:
+#   - tests/shared-setup.test.tsx
+#
+# #784 直し 16。（直し 16 の前の作り）届いた用意が返事待ちの中身と一致したら、番号の返事を待たずに下ろす。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5659-*.patch
+# 復元: git apply -R scripts/mutations/m5659-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -242,6 +242,7 @@
+     // ほかの人の書き換えは、届いた用意を正とする。送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう
+     // （後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
+     if (byOther) settle(true);
++    if (inflight.current.some((entry) => sameModel(entry.model, receivedModel))) settle(true);
+     const { typing: typed, pending: waiting } = live.current;
+     const relocated = relocateRemoved(typed, knownIds.current, received.rows);
+     knownIds.current = new Set(received.rows.map((row) => row.id));

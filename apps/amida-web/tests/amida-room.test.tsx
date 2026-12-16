@@ -104,6 +104,8 @@ function echoDraft(by = AYA): void {
       draftView({ rows: sent.rows as DraftView['rows'], excluded: sent.excluded as string[], hidden: sent.hidden as boolean, rev, editedBy: by }),
     ),
   );
+  // 本物のサーバーと同じく、配ったあとに番号つきの返事を返す
+  deliver({ type: 'amida.ack', seq: sent.seq, outcome: 'applied' });
 }
 
 /** 行き先の最後の空の欄（読み上げ名は「行き先を足す」）に入れ、欄を離れて送り、サーバーの返しを受ける */
