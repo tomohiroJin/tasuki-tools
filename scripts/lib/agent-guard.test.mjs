@@ -406,7 +406,7 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "sed -n '1,5p' push.md", "git branch -a",
       // 2026-12-16 の追記（前は #612 の決めで聞いていた）: 先頭の `git -C <dir>` を 1 つ読む。取り出し・rev の無い reset・枝を作らない worktree の追加と一覧は、
       // 他の作業ツリーの枝の先を動かさない（未コミットの変更を消すかは決定 3 の判定が -C の先で別に見る）
-      "git -C ../wt checkout -- a.ts", "git -C ../wt reset -q -- a.ts", "git -C ../wt reset", "git -C ../wt worktree list", "git -C ../wt worktree add ../x origin/main",
+      "git -C ../wt checkout -- a.ts", "git -C ../wt reset -q -- a.ts", "git -C ../wt reset", "git -C ../wt worktree list", "git -C ../wt worktree add --detach ../x origin/main",
       // 引数の無い checkout は今の状態を出すだけ
       "git checkout",
       // 読むだけ・記録するだけの語だけの連鎖は、今までどおり通す（-C を 1 つ読む）
@@ -451,11 +451,15 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "git -C ../wt worktree add --orphan -b y ../y", "git -C ../wt worktree add -f ../x origin/main", "git -C ../wt worktree add --lock ../x origin/main",
       // rev の無い worktree add は、パスの名前の枝を作る
       "git -C ../wt worktree add ../x", "git -C ../wt worktree add -q ../x",
+      // PR #790 の 2 回目の /code-review: --detach の無い <path> <rev> は、rev がリモートにだけある枝の名前なら枝を作る
+      "git -C ../wt worktree add ../x fix/foo", "git -C ../wt worktree add ../x origin/main", "git -C ../wt worktree add --quiet ../x main",
+      // --detach を付けても、許可リストの外の選択肢（-f・--lock・-B）があれば聞く
+      "git -C ../wt worktree add --detach -f ../x origin/main", "git -C ../wt worktree add --detach --lock ../x main", "git -C ../wt worktree add --detach -B y ../x main",
       "git -C ../wt reset --soft", "git -C ../wt reset --merge", "git -C ../wt reset --keep", "git -C ../wt reset -N -- a.ts", "git -C ../wt reset --pathspec-from-file=f",
     ]) assert.equal(askSub(c), "ask", c);
-    // -C つきで通す許可リスト: worktree add は選択肢なしか --detach・-q だけでパスと rev、reset は rev の無い [-q] とパス指定
+    // -C つきで通す許可リスト: worktree add は --detach を付け〈-q・--quiet は可〉パスと rev を書いた形、reset は rev の無い [-q] とパス指定
     for (const c of [
-      "git -C ../wt worktree add ../x origin/main", "git -C ../wt worktree add -q --detach ../x abc1234", "git -C ../wt worktree add --quiet ../x main",
+      "git -C ../wt worktree add --detach ../x fix/foo", "git -C ../wt worktree add -q --detach ../x abc1234", "git -C ../wt worktree add ../x --detach main",
       "git -C ../wt reset", "git -C ../wt reset -q", "git -C ../wt reset -q -- a.ts b.ts", "git -C ../wt reset -- a.ts",
     ]) assert.equal(askSub(c), null, c);
     // まとめ役の -C つきの枝の作成は聞かない（サブエージェントだけの宣言）
@@ -475,11 +479,14 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "bash <<'EOF'\nreboot\nEOF",
       // 敵対的レビュー: init・telinit は語として現れたら、引数の形を問わず聞く（-t <秒> の後ろの runlevel・init 1・init S も）
       "init", "init -t 5 0", "telinit -t 3 6", "init 1", "init S", "sudo /sbin/init q", "telinit",
+      // PR #790 の 2 回目の /code-review: WSL から呼べる Windows 側の停止コマンド。語が現れたら引数の形を問わず聞く
+      "wsl.exe --shutdown", "shutdown.exe /s /t 0", "cmd.exe /c shutdown /r", "powershell.exe Stop-Computer", "pwsh.exe -c Restart-Computer",
+      "wsl --shutdown", "/mnt/c/Windows/System32/wsl.exe -t Ubuntu", "echo y | CMD.EXE /c x", "ls; wsl.exe -l",
     ]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);
     }
-    for (const c of ["echo 'shutdown'", "grep -rn reboot docs", "pnpm init-db", "git init", "cat docs/init.md"]) assert.equal(out(c, false), null, c);
+    for (const c of ["echo 'shutdown'", "grep -rn reboot docs", "pnpm init-db", "git init", "cat docs/init.md", "cat wsl-notes.md", "ls cmd.exe.bak"]) assert.equal(out(c, false), null, c);
   });
 
   test("2026-12-16 の追記（まとめ役の決め）: kill は文字列全体の許可リストだけで、呼び出し元を問わず判断する", () => {

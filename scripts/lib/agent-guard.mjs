@@ -148,11 +148,12 @@ function isPlainResetArgs(args) {
 }
 
 /**
- * `-C` つきでも通す `worktree add` の引数（許可リスト）: 選択肢は `--detach`・`-q`・`--quiet` だけ、語はパスと rev のちょうど 2 つ。
- * rev の無い形はパスの名前の枝を作るので通さない。`--` は使わない形だけ。
+ * `-C` つきでも通す `worktree add` の引数（許可リスト）: `--detach` を必ず付け、ほかの選択肢は `-q`・`--quiet` だけ、語はパスと rev のちょうど 2 つ。
+ * `--detach` の無い形は、rev がリモートにだけある枝の名前なら git が枝を作るので通さない（PR #790 の 2 回目の /code-review）。rev の無い形も同じ。`--` は使わない形だけ。
  * @param {string[]} args `worktree add` の後ろの語
  */
 function isPlainWorktreeAddArgs(args) {
+  if (!args.includes("--detach")) return false;
   const positional = args.filter((w) => !["--detach", "-q", "--quiet"].includes(w));
   return positional.length === 2 && positional.every((w) => !w.startsWith("-"));
 }
@@ -185,7 +186,7 @@ export const SUBAGENT_GUARDED_COMMANDS = [
   {
     id: "git-worktree-add-other", program: "git", args: ["worktree", "add"], argOpts: GIT_ARG_OPTS,
     when: (words, start) => words.slice(0, start).includes("-C") && !isPlainWorktreeAddArgs(words.slice(start + 2)),
-    why: "-C つきの worktree add は、選択肢なしか --detach・-q だけで、パスと rev を書いた形のほかは枝を作る・付け替える・押し切りうる",
+    why: "-C つきの worktree add は、--detach を付け〈-q は可〉パスと rev を書いた形のほかは枝を作る・付け替える・押し切りうる",
   },
   {
     id: "git-branch-modify", program: "git", args: ["branch"], argOpts: GIT_ARG_OPTS,
@@ -1240,6 +1241,13 @@ export function decideProductionOutput(raw) {
 }
 
 /**
+ * WSL から呼べる Windows 側の停止コマンドの語（PR #790 の 2 回目の /code-review）。語が現れたら、引数の形を問わず聞く。
+ * Windows 側の名前は大文字・小文字を区別しないので、ここも区別しない。前は行頭・空白・区切り・パスの `/`・`\`、後ろは行末・空白・区切りだけを境とする
+ * （`wsl-notes.md`・`cmd.exe.bak` は当たらない）。WSL の中から Windows 側を呼ぶことはめったにないので、誤って聞くのは許容する（決定 7）。
+ */
+const WINDOWS_STOP_WORD = /(?:^|[\s;&|()`'"/\\=])(wsl\.exe|wsl|shutdown\.exe|powershell\.exe|pwsh\.exe|cmd\.exe)(?=$|[\s;&|()`'"])/i;
+
+/**
  * OS を落としうる操作の当たり（呼び出し元を問わない。2026-12-16 の追記・docs/adr/0037）。
  * heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）。
  * @param {string} command
@@ -1247,6 +1255,8 @@ export function decideProductionOutput(raw) {
  */
 export function findOsDownCommands(command) {
   const down = analyzeString(command, 0, OS_DOWN_COMMANDS);
+  const win = WINDOWS_STOP_WORD.exec(command);
+  if (win !== null) down.push({ id: "windows", why: `${win[1]} は WSL から Windows 側を止める・再起動する（wsl --shutdown・shutdown.exe・Stop-Computer ほか）` });
   if (killNeedsAsk(command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
   return down;
 }

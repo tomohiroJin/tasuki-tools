@@ -4141,4 +4141,20 @@ export const PKG_MUTATIONS = [
     tests: ["agent-guard-hook.test.mjs"],
     note: RESERVED_5670_5699 + " " + "PR #790 の /code-review。grep -c killed log; git checkout -- src/a.ts で kill の理由しか出ず、人が承認すると未コミットの変更が捨てられる（先行 PR・閉鎖キーワード・サブエージェントの宣言の理由も落ちる）。",
   },
+  {
+    id: 5687,
+    label: "OS を落としうる操作の判定が、WSL から呼べる Windows 側の停止コマンドを見ない",
+    patch: "m5687-os-down-ignores-windows-stop-commands.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5670_5699 + " " + "PR #790 の 2 回目の /code-review。wsl.exe --shutdown・shutdown.exe /s /t 0・cmd.exe /c shutdown /r・powershell.exe Stop-Computer が聞かずに通り、Windows ごと止まる。",
+  },
+  {
+    id: 5688,
+    label: "-C つきの worktree add の許可リストが、--detach を求めない",
+    patch: "m5688-worktree-add-other-allows-without-detach.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5670_5699 + " " + "PR #790 の 2 回目の /code-review。サブエージェントの git -C <wt> worktree add ../x fix/foo が通り、rev がリモートにだけある枝の名前なら git が枝を作る。",
+  },
 ];

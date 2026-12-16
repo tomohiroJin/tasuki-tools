@@ -164,7 +164,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 
 - **呼び出し元を問わず聞く**（まとめ役でもサブエージェントでも）:
   - 本番デプロイ（ADR-0032。変えない）
-  - OS を落としうるもの: 頭が `reboot`・`shutdown`・`poweroff`・`halt`（`sudo` ほかの後ろも）・`init`・`telinit`（引数の形を問わず。`-t <秒>` の後ろの runlevel・`init 1`・`init S` も。敵対的レビュー）
+  - OS を落としうるもの: 頭が `reboot`・`shutdown`・`poweroff`・`halt`（`sudo` ほかの後ろも）・`init`・`telinit`（引数の形を問わず。`-t <秒>` の後ろの runlevel・`init 1`・`init S` も。敵対的レビュー）・WSL から呼べる Windows 側の停止コマンドの語（`wsl`・`wsl.exe`・`shutdown.exe`・`powershell.exe`・`pwsh.exe`・`cmd.exe`。大文字・小文字を問わず、引数の形を問わない。PR #790 の 2 回目の /code-review）
   - `kill` の字（例外の語〈`skills`（大文字・小文字を問わない）と `SKILL.md`〉を先に消し、残りに大文字・小文字を問わず `kill` の字があるもの。例外はこの 2 語だけで、`skill -KILL`・`xkill`・`SIGKILL`・`pkill`・`killall` も聞く）を含み、文字列全体が許可リストに当たらないもの（下の判定 5）
   - 未コミットの変更を実際に消す git（変更があるときだけ。決定 3 の仕組みは保つ）
 - **サブエージェントだけ聞く**（決定 2）: `git push`・`gh pr merge|close`・枝の切り替え（`checkout --detach` を含む）・`git reset --hard`・`git worktree remove`・枝の削除・
@@ -182,7 +182,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
    `while kill -0 <PID> 2>/dev/null; do sleep 10; done` のように組み立てた形は、今までどおり聞く。終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done` と書く（`ps` は操作の名前を含まないので、ループに組んでも聞かれない。`AGENTS.md` のコマンドの書き方・手順書 `orchestration.md`）
 2. **読むだけ・記録するだけの許可リスト（`isTameWords`）と単純な安全な git**: 先頭の `git -C <dir>` を 1 つだけ読む（2 つ目の `-C`・ほかの全体の選択肢は今までどおり読み切れない）。
    サブエージェントの `git -C <dir> checkout [<rev>] -- <path>`・`worktree list` と、下の許可リストの `reset`・`worktree add` も通す（#612 の決め「決定 2 の単純な安全な形は `-C` を読まない」を改める。消すかは決定 3 が `-C` の先で別に見る）。
-   `-C` つきで通る `reset` は rev の無い `reset [-q] [-- <path>…]` だけ、`worktree add` は選択肢なしか `--detach`・`-q` だけでパスと rev を書いた形だけ（ほかは聞かれる）。宣言 `git-reset-other-worktree`・`git-worktree-add-other` が許可リストの外を聞く（敵対的レビュー・自動のセキュリティレビュー。`-fB`・`--force -B` のような束ねた形を禁止の形で数えると漏れたため、許可リストに倒した）。`-C` の無い形は main のまま
+   `-C` つきで通る `reset` は rev の無い `reset [-q] [-- <path>…]` だけ、`worktree add` は `--detach` を付け（`-q` は可）パスと rev を書いた形だけ（`--detach` の無い形は、rev がリモートにだけある枝の名前なら git が枝を作る。PR #790 の 2 回目の /code-review）（ほかは聞かれる）。宣言 `git-reset-other-worktree`・`git-worktree-add-other` が許可リストの外を聞く（敵対的レビュー・自動のセキュリティレビュー。`-fB`・`--force -B` のような束ねた形を禁止の形で数えると漏れたため、許可リストに倒した）。`-C` の無い形は main のまま
 3. **引数の無い `git checkout`**: 枝の操作にも、消す操作にも数えない（今の状態を出すだけ）
 4. **決定 3 の単純な形**: `git stash -q`・`git stash pop|apply -q`（変更と食い違えば git 自身が拒む）・`git stash push [-q] -- <path>`（そのパスの変更を見る）を足した。連鎖は今までどおり聞く
 5. **OS を落としうる操作**（`OS_DOWN_COMMANDS`）: 本番デプロイと同じ読み方で文字列全体を見て、呼び出し元を問わず聞く（入口の `decideOsDownOutput`。すぐ返す近道は本番デプロイだけで、これはほかの判定〈未コミットの変更を消す git・先行 PR・閉鎖キーワード・サブエージェントの宣言〉と並ぶ独立した判定として、理由を合わせて出す。本番デプロイと同じ command にあれば、すぐ返す ask の理由に足す。PR #790 の /code-review）。
