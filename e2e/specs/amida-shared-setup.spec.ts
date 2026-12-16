@@ -36,7 +36,7 @@ const NAME_C = 'e2e-sd-c';
 const SELF = (name: string): string => `${name}（自分）`;
 
 /** 版違いで拒まれたときの文（`packages/amida-core/src/error-messages.ts`）。オラクルとして手で写す */
-const DRAFT_CHANGED_TEXT = '始める前に、ほかの人が用意を変えました。内容を見てから、もう一度押してください';
+const DRAFT_CHANGED_TEXT = '始める前に、いる人か用意が変わりました。確かめてから、もう一度押してください';
 /** 打っていた行がほかの人に消されたときの知らせ（`apps/amida-web/src/copy.ts`） */
 const MOVED_TEXT = 'この行はほかの人が消しました。入れていた字は下の空の欄に残しています';
 
