@@ -1,0 +1,21 @@
+# 変異 5662: amida-web-start-awaiting-cleared-by-any-frame
+#
+# 検出を期待するテスト:
+#   - tests/shared-setup.test.tsx
+#
+# #784 直し 16。「始める」の返事待ちを、回が始まっていないほかの人の用意のフレームでも下ろす。二度押しで amida.start が 2 通送られる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5662-*.patch
+# 復元: git apply -R scripts/mutations/m5662-*.patch
+--- a/apps/amida-web/src/hooks/use-amida-sync.ts
++++ b/apps/amida-web/src/hooks/use-amida-sync.ts
+@@ -112,7 +112,7 @@
+         case 'amida':
+           setSlot({ snapshot: msg.state, receivedAt: performance.now() });
+           // 失敗の表示は、自分の次の操作が通ったときだけ下ろす（他の人の操作で届いた分では下ろさない）
+-          if (awaitingStartRef.current && msg.state.round === null) return;
++          
+           if (awaitingReplyRef.current) handlers.clearError();
+           awaitingReplyRef.current = false;
+           awaitingStartRef.current = false;

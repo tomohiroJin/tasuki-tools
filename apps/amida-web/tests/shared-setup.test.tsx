@@ -1027,6 +1027,26 @@ describe('共有の用意: 返事待ちの外した人と足す欄', () => {
   });
 });
 
+describe('共有の用意: 始めるの二度押し', () => {
+  it('Given 「始める」を送った直後 / When ほかの人の用意のフレームが届き、もう一度押す / Then amida.start は 1 通だけ（回が始まる前に押せる状態へ戻らない）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(startsSent()).toHaveLength(1);
+    // ほかの人の用意だけが変わったフレーム（回は始まっていない）
+    draftFrame({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '夕会')], rev: 2, editedBy: KEN });
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(startsSent()).toHaveLength(1);
+  });
+
+  it('Given 「始める」を送った / When 失敗のフレームが届く / Then 押せる状態に戻り、もう一度始められる', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    deliver({ type: 'error', code: 'AMIDA_DRAFT_CHANGED', message: 'x' });
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(startsSent()).toHaveLength(2);
+  });
+});
+
 describe('共有の用意: 行の識別子の作り方', () => {
   it('Given crypto.randomUUID が無い文脈（http の LAN など） / When 足す欄から行を足す / Then 行が足せて、識別子は境界の形（英数字・- ・_ の 1〜16 字）に合う', () => {
     vi.stubGlobal('crypto', {});

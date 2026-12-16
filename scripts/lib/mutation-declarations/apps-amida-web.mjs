@@ -1095,4 +1095,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5650_5669 + " " + "#784 直し 17。伏せるを 2 回切り替えてすぐ押すと、古い版のまま始まる。",
   },
+  {
+    id: 5662,
+    label: "「始める」の返事待ちを、回が始まっていないほかの人の用意のフレームでも下ろす",
+    patch: "m5662-amida-web-start-awaiting-cleared-by-any-frame.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 18。二度押しで amida.start が 2 通送られ、回が始まった直後に誤りの帯が出る。",
+  },
 ];

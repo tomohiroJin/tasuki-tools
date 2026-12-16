@@ -93,6 +93,8 @@ export function useAmidaSync(roomCode: string): AmidaSync {
   const [slot, setSlot] = useState<{ snapshot: AmidaSnapshot; receivedAt: number } | null>(null);
   /** 自分の操作を送ってから、その返事（フレームか失敗）をまだ受けていない */
   const awaitingReplyRef = useRef(false);
+  /** 「始める」を送ったあと、回が始まる（または失敗が届く）まで待つ。ほかの人の用意のフレームでは下ろさない（二度押しで 2 通送らない） */
+  const awaitingStartRef = useRef(false);
   const [awaiting, setAwaiting] = useState(false);
   /** 用意の書き換えへの、いちばん新しい返事 */
   const [ack, setAck] = useState<AmidaAckState | null>(null);
@@ -110,8 +112,10 @@ export function useAmidaSync(roomCode: string): AmidaSync {
         case 'amida':
           setSlot({ snapshot: msg.state, receivedAt: performance.now() });
           // 失敗の表示は、自分の次の操作が通ったときだけ下ろす（他の人の操作で届いた分では下ろさない）
+          if (awaitingStartRef.current && msg.state.round === null) return;
           if (awaitingReplyRef.current) handlers.clearError();
           awaitingReplyRef.current = false;
+          awaitingStartRef.current = false;
           setAwaiting(false);
           return;
         case 'amida.ack':
@@ -122,11 +126,13 @@ export function useAmidaSync(roomCode: string): AmidaSync {
         case 'room.joined':
           // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
           awaitingReplyRef.current = false;
+          awaitingStartRef.current = false;
           setAwaiting(false);
           handlers.joined(msg);
           return;
         case 'error':
           awaitingReplyRef.current = false;
+          awaitingStartRef.current = false;
           setAwaiting(false);
           handlers.failed(msg.code, amidaErrorText(msg.code, msg.message));
           return;
@@ -154,7 +160,10 @@ export function useAmidaSync(roomCode: string): AmidaSync {
           excluded: [...request.excluded],
           hidden: request.hidden,
         } satisfies AmidaCommand as unknown as Record<string, unknown>),
-      start: (rev: number, members: readonly string[]) => dispatch({ command: 'amida.start', rev, members: [...members] }),
+      start: (rev: number, members: readonly string[]) => {
+        awaitingStartRef.current = true;
+        dispatch({ command: 'amida.start', rev, members: [...members] });
+      },
       claim: (line: number) => dispatch({ command: 'amida.claim', line }),
       unclaim: (line: number) => dispatch({ command: 'amida.unclaim', line }),
       fill: () => dispatch({ command: 'amida.fill' }),
