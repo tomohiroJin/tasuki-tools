@@ -1,11 +1,11 @@
 --- a/apps/amida-web/src/index.css
 +++ b/apps/amida-web/src/index.css
-@@ -342,7 +342,7 @@
-    狭い幅（64rem 未満）は今のまま、持ち帰りの帯は枠の下に置く（ここでは文書が送れてよい。送った先に帯とフッターがある） */
+@@ -343,7 +343,7 @@
  @media (width >= 64rem) {
    .amida-frame {
--    --amida-chrome: calc(16rem + var(--site-footer-block-size));
-+    --amida-chrome: 16rem;
+     --amida-takeaway-reserve: calc(4.7rem + var(--space-3));
+-    --amida-chrome: calc(16rem + var(--site-footer-block-size) + var(--amida-takeaway-reserve));
++    --amida-chrome: calc(16rem + var(--amida-takeaway-reserve));
      /* 舞台の最小の高さを下げる（26rem → 20rem）。短い画面（1024×640）でも、フッターまで含めて文書が送れない高さに収める */
-     --amida-stage-min: calc(20rem + 9 * (1rem - 16px));
+     --amida-stage-min: calc(20rem - var(--amida-takeaway-reserve) + 9 * (1rem - 16px));
    }

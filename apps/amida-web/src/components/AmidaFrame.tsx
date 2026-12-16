@@ -78,14 +78,9 @@ export interface AmidaFrameProps {
    * （結果の段だけボタンが 3 つで、狭い幅で折り返して帯が伸び、盤が縮んでいた）。用意の段は渡さない
    */
   readonly actionsGhost?: ReactNode;
-  /**
-   * 帯の中の、全幅の 1 行（広い幅（64rem 以上）の持ち帰りの帯。#784）。選ぶ段は同じ大きさの見えない写しを渡し、段の間で帯の高さを同じにする。
-   * 狭い幅では渡さない（持ち帰りの帯は枠の下に置く）
-   */
-  readonly stripExtra?: ReactNode;
 }
 
-export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, readoutTone, actions, actionsGhost, stripExtra }: AmidaFrameProps) {
+export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole, stageLabelledBy, children, readout, readoutId, readoutTone, actions, actionsGhost }: AmidaFrameProps) {
   const actionsClass = `ui-actions amida-actions${step === 'setup' ? ' ui-actions--dock' : ''}`;
   return (
     <section className="amida-frame" aria-labelledby={headingId} data-step={step}>
@@ -116,7 +111,6 @@ export function AmidaFrame({ step, heading, headingId, tools, stageId, stageRole
               </div>
             </div>
           )}
-          {stripExtra !== undefined && <div className="amida-strip-extra">{stripExtra}</div>}
         </div>
       </div>
     </section>

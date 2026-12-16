@@ -1,12 +1,12 @@
 diff --git a/apps/amida-web/src/components/RevealedPanel.tsx b/apps/amida-web/src/components/RevealedPanel.tsx
 --- a/apps/amida-web/src/components/RevealedPanel.tsx
 +++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -59,7 +59,7 @@
+@@ -58,7 +58,7 @@
    const tabId = (key: View): string => `${ids}-tab-${key}`;
    const result = round.result;
    const rows = resultRows(round);
 -  const done = clock.done;
 +  const done = true;
 
-   const wide = useWideLayout();
    const [view, setView] = useState<View>('ladder');
+   // 追う 1 本・最初に選んでおく列: 自分で押した列（最後に押したもの）・無ければ自分の最初の列

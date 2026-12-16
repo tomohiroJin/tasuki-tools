@@ -1,11 +1,22 @@
---- a/apps/amida-web/src/components/RevealedPanel.tsx
-+++ b/apps/amida-web/src/components/RevealedPanel.tsx
-@@ -147,7 +147,7 @@
-         readoutTone={hint ? 'hint' : undefined}
-         actions={<ResultExport rows={rows} seq={round.seq} ready={done} onStatus={announce} />}
-         actionsGhost={<ResultActionsGhost />}
--        stripExtra={wide ? takeawayBand : undefined}
-+        stripExtra={undefined}
-       >
-         {done && view === 'list' ? (
-           <ResultTable rows={rows} canOperate={canOperate && clock.settled} onSwap={onSwap} onAnnounce={announce} />
+# 変異 5595: amida-web-wide-takeaway-not-in-strip
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/spacing-css.test.ts
+#
+# #784 直し 7 で作り直し（帯は幅で置き場を替えず、枠の下に置いたままにしたため）。広い幅の、持ち帰りの帯の見込みの高さを 0 にする
+# （予算から引く分が無くなり、文書が縦に送れてしまう）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5595-*.patch
+# 復元: git apply -R scripts/mutations/m5595-*.patch
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -342,7 +342,7 @@
+    狭い幅（64rem 未満）は今のまま（ここでは文書が送れてよい。送った先に帯とフッターがある） */
+ @media (width >= 64rem) {
+   .amida-frame {
+-    --amida-takeaway-reserve: calc(4.7rem + var(--space-3));
++    --amida-takeaway-reserve: 0px;
+     --amida-chrome: calc(16rem + var(--site-footer-block-size) + var(--amida-takeaway-reserve));
+     /* 舞台の最小の高さを下げる（26rem → 20rem）。短い画面（1024×640）でも、フッターまで含めて文書が送れない高さに収める */
+     --amida-stage-min: calc(20rem - var(--amida-takeaway-reserve) + 9 * (1rem - 16px));

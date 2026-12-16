@@ -31,15 +31,16 @@ describe('幅の段とトークンの約束', () => {
     expect(queries.length).toBeGreaterThan(3);
   });
 
-  it('Given 広い幅（64rem 以上）の規則 / When 舞台の高さの予算を読む / Then サイトのフッターを予算に入れ、舞台の最小は 20rem（文書を縦に送らせない・#784）', () => {
+  it('Given 広い幅（64rem 以上）の規則 / When 舞台の高さの予算を読む / Then サイトのフッターと持ち帰りの帯の高さを予算に入れ、舞台の最小は 20rem から帯の分を引いた高さ（文書を縦に送らせない・#784）', () => {
     const wide = /@media \(width >= 64rem\) \{\s*\.amida-frame \{([^}]*)\}/.exec(code)?.[1] ?? '';
-    expect(wide).toMatch(/--amida-chrome:\s*calc\(16rem \+ var\(--site-footer-block-size\)\);/);
-    expect(wide).toMatch(/--amida-stage-min:\s*calc\(20rem \+ 9 \* \(1rem - 16px\)\);/);
+    expect(wide).toMatch(/--amida-takeaway-reserve:\s*calc\(4\.7rem \+ var\(--space-3\)\);/);
+    expect(wide).toMatch(/--amida-chrome:\s*calc\(16rem \+ var\(--site-footer-block-size\) \+ var\(--amida-takeaway-reserve\)\);/);
+    expect(wide).toMatch(/--amida-stage-min:\s*calc\(20rem - var\(--amida-takeaway-reserve\) \+ 9 \* \(1rem - 16px\)\);/);
   });
 
-  it('Given 広い幅（64rem 以上）の規則 / When 帯を読む / Then 知らせと操作を左右 2 列に並べ、持ち帰りの帯は全幅の 1 行（#784）', () => {
+  it('Given 広い幅（64rem 以上）の規則 / When 帯を読む / Then 知らせと操作を左右 2 列に並べる（持ち帰りの帯は帯の中に置かない・#784）', () => {
     expect(code).toMatch(/\.amida-frame:not\(\[data-step='setup'\]\) \.amida-strip \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;/);
-    expect(code).toMatch(/\.amida-strip-extra \{[^}]*grid-column:\s*1 \/ -1;/);
+    expect(code).not.toContain('amida-strip-extra');
   });
 
   it('Given あみだの CSS / When 色と字の大きさを探す / Then 生の色と px・rem の字の大きさを書かない', () => {

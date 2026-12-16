@@ -13,8 +13,7 @@ import { FILL_BUTTON, FREE_LINE, NO_DUTY_LABEL, PICKING_HEADING, POOL_BUTTON, PO
 import { traceLine } from '../ladder/geometry';
 import { AmidaFrame } from './AmidaFrame';
 import { Board } from './Board';
-import { useWideLayout } from '../hooks/use-wide-layout';
-import { ResultActionsGhost, ResultTakeawayGhost } from './ResultExport';
+import { ResultActionsGhost } from './ResultExport';
 
 export interface PickingPanelProps {
   readonly round: RoundView;
@@ -41,7 +40,6 @@ function closeOnEscape(event: KeyboardEvent<HTMLDetailsElement>): void {
 
 export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, onFill, onReset }: PickingPanelProps) {
   const headingId = useId();
-  const wide = useWideLayout();
   const isMember = selfId !== null && round.members.some((member) => member.id === selfId);
   // あと選べる数はサーバーと同じ式（枠と、ほかの人の取り分を空きに残すこと。amida-core の claimableCount）
   const remaining =
@@ -110,7 +108,6 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
         </button>
       }
       actionsGhost={<ResultActionsGhost />}
-      stripExtra={wide ? <ResultTakeawayGhost /> : undefined}
     >
       <Board
         round={round}
