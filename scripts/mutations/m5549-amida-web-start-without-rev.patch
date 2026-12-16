@@ -9,16 +9,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5549-*.patch
 # 復元: git apply -R scripts/mutations/m5549-*.patch
-diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index f87416e11..5ca7c09f3 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -96,7 +96,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
-   const start = (): void => {
-     if (block !== null || !canOperate || shared.dirty) return;
+@@ -116,7 +116,7 @@
+     startingRef.current = false;
+     setStarting(false);
      saveLastRows(safeLocalStorage(), model.rows);
 -    onStart(draft.rev);
 +    onStart(0);
    };
- 
-   const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
+   const start = (): void => {
+     if (block !== null || !canOperate || startingRef.current) return;

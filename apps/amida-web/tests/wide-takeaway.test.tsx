@@ -29,16 +29,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** 幅が 64rem 以上かだけを答える matchMedia（動きを減らす設定は「いいえ」） */
-function stubWidth(wide: boolean): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: wide && query === '(min-width: 64rem)',
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
-
 function renderRoom(round: RoundView): void {
   saveResumeIdentity(RESUME);
   render(<App />);
@@ -59,12 +49,12 @@ const finishReveal = (): void => {
 
 const takeaways = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.amida-takeaway')];
 
+/**
+ * 幅（64rem）の違いは、jsdom では測れない。広い幅で文書が縦に送れないこと・帯の大きさは E2E（`amida-layout`・`takeaway-put-size`）が見ている。
+ * ここは、置き場が幅で分かれていない（どの幅でも 1 か所）ことだけを見る。
+ */
 describe('持ち帰りの帯の置き場', () => {
-  it.each([
-    ['広い', true],
-    ['狭い', false],
-  ])('Given %s幅の結果の段 / When 帯を探す / Then 枠（.amida-frame）の外・下に 1 つだけあり、帯の中には無い', (_label, wide) => {
-    stubWidth(wide);
+  it('Given 結果の段 / When 帯を探す / Then どの幅でも置き場は 1 か所: 枠（.amida-frame）の外・下に 1 つだけで、帯の中には無い', () => {
     renderRoom(revealedRound());
     finishReveal();
     expect(takeaways()).toHaveLength(1);
@@ -72,11 +62,7 @@ describe('持ち帰りの帯の置き場', () => {
     expect(document.querySelector('.amida-strip-extra')).toBeNull();
   });
 
-  it.each([
-    ['広い', true],
-    ['狭い', false],
-  ])('Given %s幅の選ぶ段 / When 帯を探す / Then 持ち帰りの帯も写しも置かない', (_label, wide) => {
-    stubWidth(wide);
+  it('Given 選ぶ段 / When 帯を探す / Then 持ち帰りの帯も見えない写しも置かない', () => {
     renderRoom(pickingRound());
     expect(takeaways()).toHaveLength(0);
     expect(document.querySelector('.amida-strip-extra')).toBeNull();

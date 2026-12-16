@@ -1,0 +1,21 @@
+# 変異 5624: amida-web-start-other-frame-does-not-cancel
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 8。保留中にほかの人の書き換えのフレームが届いても保留をやめない（見ていない中身で始まる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5624-*.patch
+# 復元: git apply -R scripts/mutations/m5624-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -142,7 +142,7 @@
+       return;
+     }
+     if (draft.rev !== revSeen.current) {
+-      if (draft.editedBy !== null && draft.editedBy.id !== selfId) {
++      if (draft.editedBy !== null && draft.editedBy.id !== selfId && false) {
+         giveUp(START_OTHER_CHANGED_TEXT);
+         return;
+       }

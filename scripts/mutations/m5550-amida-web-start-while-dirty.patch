@@ -3,19 +3,18 @@
 # 検出を期待するテスト:
 #   - apps/amida-web/tests/shared-setup.test.tsx
 #
-# #784 画面に出ている用意が、サーバーの用意と食い違ったまま始まる（版違いで拒まれる）。
+# #784 直し 8 で作り直し。「始める」の保留中も押せる（二度押しできる）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5550-*.patch
 # 復元: git apply -R scripts/mutations/m5550-*.patch
-diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -150,7 +150,7 @@
-         {shared.overflow ? <span>{ROW_LIMIT_OVER_TEXT}</span> : shared.full ? <span>{ROW_LIMIT_FULL_TEXT}</span> : null}
+@@ -201,7 +201,7 @@
        </>
      );
--  const blocked = block !== null || shared.dirty || !canOperate;
+   // 送っていない書き換えがあっても押せる（押下は保留する）。保留中だけ、二度押しを防ぐために押せない
+-  const blocked = block !== null || !canOperate || starting;
 +  const blocked = block !== null || !canOperate;
  
    return (

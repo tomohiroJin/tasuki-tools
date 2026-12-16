@@ -53,6 +53,8 @@ export interface SharedDraft {
   readonly model: DraftModel;
   /** 送っていない書き換え・返事待ちの書き換えがある（「始める」を押させない） */
   readonly dirty: boolean;
+  /** 返事の保険（3 秒）が切れた回数。「始める」の保留が、返事の来ない書き換えを待ち続けないために数える */
+  readonly lapses: number;
   /** 行が上限（`MAX_DRAFT_ROWS`）に達している（足す欄は出したまま、上限の知らせを出す） */
   readonly full: boolean;
   /** 上限で行にできない字が、足す欄に残っている（行ではない・送らない） */
@@ -81,6 +83,7 @@ export interface SharedDraft {
 export function useSharedDraft(received: DraftView, send: (input: DraftModel) => void, presentIds: readonly string[]): SharedDraft {
   const receivedModel = useMemo(() => modelOf(received), [received]);
   const [sent, setSent] = useState<DraftModel | null>(null);
+  const [lapses, setLapses] = useState(0);
   const [typing, setTyping] = useState<Typing>(() => new Map());
   /** 足す欄の字。利用者が確定するまで行ではない */
   const [pending, setPending] = useState('');
@@ -123,6 +126,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     backstop.current = setTimeout(() => {
       inflight.current = [];
       setSent(null);
+      setLapses((count) => count + 1);
     }, SENT_BACKSTOP_MS);
     return next;
   }, []);
@@ -241,6 +245,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     fields,
     model,
     dirty,
+    lapses,
     full,
     overflow,
     moved,

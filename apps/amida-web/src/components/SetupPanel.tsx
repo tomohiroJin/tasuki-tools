@@ -11,7 +11,7 @@
  * - **用意はサーバーの部屋の状態で、全員で共有する**（#784）。行・割り振る人・伏せるの変更は `amida.draft` で丸ごと送り、
  *   画面は届いた用意（`draft`）を描く。打っている欄は上書きしない。「始める」は届いた版（`rev`）を送る（編集の仕組みは `use-shared-draft.ts`）
  */
-import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { MAX_DESTINATION_LENGTH, MAX_ROW_COUNT, expandDestinations, lineEstimate, startBlockOf, type DraftRow, type DraftView } from '@tasuki/amida-core';
 import {
   ADD_ROW_LABEL,
@@ -31,6 +31,9 @@ import {
   REMOVE_TEXT,
   SETUP_HEADING,
   START_BUTTON,
+  START_LAPSED_TEXT,
+  START_OTHER_CHANGED_TEXT,
+  START_PENDING_TEXT,
   TEMPLATE_TOGGLE,
   UNDO_CLEAR,
   countGroupLabel,
@@ -99,11 +102,55 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
   /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */
   const lastRows = draft.editedBy === null ? loadLastRows(safeLocalStorage()) : null;
 
-  const start = (): void => {
-    if (block !== null || !canOperate || shared.dirty) return;
+  /**
+   * 「始める」。送っていない書き換え（足す欄の確定を含む）があるうちに押されたら、押下を捨てず保留する
+   * （押すと先に欄を離れて書き換えが送られ、その間は押せなくなって、押下が消えていた）。自分の返事が全部届いたら、その時点の版で始める。
+   * 保留の間にほかの人の書き換えが届いたら、返事の保険が切れたら、保留をやめて知らせる（見ていない中身では始めない）
+   */
+  const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
+  const [startNotice, setStartNotice] = useState<string | null>(null);
+  const lapsesAtPress = useRef(0);
+  const revSeen = useRef(0);
+  const fireStart = (): void => {
+    startingRef.current = false;
+    setStarting(false);
     saveLastRows(safeLocalStorage(), model.rows);
     onStart(draft.rev);
   };
+  const start = (): void => {
+    if (block !== null || !canOperate || startingRef.current) return;
+    setStartNotice(null);
+    if (!shared.dirty) {
+      fireStart();
+      return;
+    }
+    startingRef.current = true;
+    setStarting(true);
+    lapsesAtPress.current = shared.lapses;
+    revSeen.current = draft.rev;
+  };
+  useEffect(() => {
+    if (!starting) return;
+    const giveUp = (text: string): void => {
+      startingRef.current = false;
+      setStarting(false);
+      setStartNotice(text);
+    };
+    if (shared.lapses !== lapsesAtPress.current) {
+      giveUp(START_LAPSED_TEXT);
+      return;
+    }
+    if (draft.rev !== revSeen.current) {
+      if (draft.editedBy !== null && draft.editedBy.id !== selfId) {
+        giveUp(START_OTHER_CHANGED_TEXT);
+        return;
+      }
+      revSeen.current = draft.rev;
+    }
+    if (!shared.dirty && canOperate) fireStart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fireStart は毎回作り直す。押した時点の値でなく、いまの値で始める
+  }, [starting, shared.dirty, shared.lapses, draft.rev, draft.editedBy, selfId, canOperate]);
 
   const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -148,11 +195,13 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
             </>
           )}
         </span>
+        {startNotice !== null && <span>{startNotice}</span>}
         {shared.moved && <span>{DRAFT_MOVED_TEXT}</span>}
         {shared.overflow ? <span>{ROW_LIMIT_OVER_TEXT}</span> : shared.full ? <span>{ROW_LIMIT_FULL_TEXT}</span> : null}
       </>
     );
-  const blocked = block !== null || shared.dirty || !canOperate;
+  // 送っていない書き換えがあっても押せる（押下は保留する）。保留中だけ、二度押しを防ぐために押せない
+  const blocked = block !== null || !canOperate || starting;
 
   return (
     <AmidaFrame
@@ -178,7 +227,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
       readoutId={readoutId}
       actions={
         <button type="button" className="ui-button" disabled={blocked} aria-describedby={blocked ? readoutId : undefined} onClick={start}>
-          {START_BUTTON}
+          {starting ? START_PENDING_TEXT : START_BUTTON}
         </button>
       }
     >
@@ -211,6 +260,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
                   value={row.name}
                   onChange={(event) => {
                     setCleared(null);
+                    setStartNotice(null);
                     shared.type(row.id, event.currentTarget.value);
                   }}
                   onFocus={() => shared.focus(row.id)}

@@ -1,0 +1,21 @@
+# 変異 5625: amida-web-start-lapse-does-not-cancel
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 8。返事の保険が切れても保留をやめない（古い版で始まる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5625-*.patch
+# 復元: git apply -R scripts/mutations/m5625-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -137,7 +137,7 @@
+       setStarting(false);
+       setStartNotice(text);
+     };
+-    if (shared.lapses !== lapsesAtPress.current) {
++    if (shared.lapses !== lapsesAtPress.current && false) {
+       giveUp(START_LAPSED_TEXT);
+       return;
+     }

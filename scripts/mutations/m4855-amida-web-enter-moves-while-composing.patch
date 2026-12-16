@@ -1,12 +1,9 @@
- 
 #
 # #784 で SetupPanel が変わったので当て直した（壊し方は同じ）。
-diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index f87416e11..df1e6deea 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -106,7 +106,7 @@
-   };
+@@ -153,7 +153,7 @@
+   }, [starting, shared.dirty, shared.lapses, draft.rev, draft.editedBy, selfId, canOperate]);
  
    const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
 -    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;

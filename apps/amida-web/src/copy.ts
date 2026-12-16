@@ -72,14 +72,20 @@ export const hiddenHintText = (hidden: boolean): string =>
 export const DRAFT_EMPTY_TEXT = 'まだ空です。入れた行き先は、開いている全員の画面に出ます';
 /** 最後に変えた人（自分なら「あなた」） */
 export const draftEditedByText = (name: string, isSelf: boolean): string => (isSelf ? 'あなたが変えました' : `${name} さんが変えました`);
-/** 送っていない書き換え・返事待ちの書き換えがあって、始められないとき */
-export const DRAFT_SYNCING_TEXT = '変更を全員に送っています。少し待ってから始めてください';
+/** 送っていない書き換え・返事待ちの書き換えがあるとき（始めるを押しても、届くまで保留する） */
+export const DRAFT_SYNCING_TEXT = '変更を全員に送っています。始めるを押すと、全員の画面に出てから始まります';
 /** 打っていた行をほかの人が消したとき */
 export const DRAFT_MOVED_TEXT = 'この行はほかの人が消しました。入れていた字は下の空の欄に残しています';
 /** テンプレートの一覧の先頭に出す、端末に覚えた前回の行き先 */
 export const LAST_DESTINATIONS_NAME = '前回の行き先';
 
 export const START_BUTTON = '始める';
+/** 送っていない書き換えがあるうちに「始める」を押したとき、返事が届くまでのボタンの字（二度押しを防ぐ） */
+export const START_PENDING_TEXT = '始めています';
+/** 保留中に、ほかの人が用意を変えたとき（見ていない中身で始めない） */
+export const START_OTHER_CHANGED_TEXT = 'ほかの人が用意を変えました。確かめてから、もう一度始めてください';
+/** 保留中に、書き換えの返事が届かなかったとき */
+export const START_LAPSED_TEXT = '変更が全員の画面に出たか、確かめられません。用意を見直して、もう一度始めてください';
 
 /** 始められない理由（始めるボタンの下に出す） */
 export const BLOCK_TEXT = {

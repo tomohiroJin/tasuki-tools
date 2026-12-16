@@ -13,6 +13,9 @@ import {
   ROW_LIMIT_FULL_TEXT,
   ROW_LIMIT_OVER_TEXT,
   START_BUTTON,
+  START_LAPSED_TEXT,
+  START_OTHER_CHANGED_TEXT,
+  START_PENDING_TEXT,
   countMoreLabel,
   destinationNameLabel,
   draftEditedByText,
@@ -50,6 +53,7 @@ const draftsSent = (): { rows: { id: string; name: string; count: number }[]; ex
     .sentJson()
     .filter((c) => c.command === 'amida.draft') as never;
 const commands = (): Record<string, unknown>[] => latestSocket().sentJson().filter((c) => typeof c.command === 'string' && c.command.startsWith('amida.'));
+const startsSent = (): Record<string, unknown>[] => commands().filter((c) => c.command === 'amida.start');
 const wait = (ms: number): void => {
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -252,15 +256,54 @@ describe('共有の用意: 打っている欄', () => {
 });
 
 describe('共有の用意: 始める', () => {
-  it('Given 打ったばかり（送っていない） / When 見る / Then 始めるは押せず、理由を字で出す。反映されたら押せて、受けた rev を送る', () => {
+  it('Given 打ったばかり（送っていない） / When 始めるを押す / Then 押下は保留され（始めています・二度押しできない）、自分の返事が届いたら受けた rev を送る', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
     fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
-    expect(screen.getByRole('button', { name: START_BUTTON })).toBeDisabled();
     expect(screen.getByText(DRAFT_SYNCING_TEXT)).toBeInTheDocument();
-    draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 4, editedBy: AYA });
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
-    expect(commands().at(-1)).toEqual({ command: 'amida.start', rev: 4 });
+    expect(startsSent()).toHaveLength(0);
+    const pending = screen.getByRole('button', { name: START_PENDING_TEXT });
+    expect(pending).toBeDisabled();
+    fireEvent.click(pending);
+    draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 4, editedBy: AYA });
+    expect(startsSent()).toEqual([{ command: 'amida.start', rev: 4 }]);
+  });
+
+  it('Given 足す欄に字を残している / When 欄を離れて（押す前の mousedown）始めるを押す / Then 押下は捨てられず、足した行が届いたら始まる（R1）', () => {
+    renderSetup({ rows: [row('a', '朝会')], rev: 1, editedBy: AYA });
+    const add = screen.getByLabelText(ADD_ROW_LABEL);
+    add.focus();
+    fireEvent.change(add, { target: { value: 'レビュー' } });
+    fireEvent.blur(add);
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(startsSent()).toHaveLength(0);
+    const rows = draftsSent().at(-1)!.rows;
+    expect(rows.map((r) => r.name)).toEqual(['朝会', 'レビュー']);
+    draftFrame({ rows, rev: 2, editedBy: AYA });
+    expect(startsSent()).toEqual([{ command: 'amida.start', rev: 2 }]);
+  });
+
+  it('Given 始めるを保留している / When ほかの人の書き換えのフレームが届く / Then 保留をやめて知らせ、始めない（見ていない中身で始めない）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
+    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    draftFrame({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '振り返り')], rev: 4, editedBy: YUU });
+    expect(screen.getByText(START_OTHER_CHANGED_TEXT)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
+    draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー'), row('c', '振り返り')], rev: 5, editedBy: AYA });
+    wait(60_000);
+    expect(startsSent()).toHaveLength(0);
+  });
+
+  it('Given 始めるを保留している / When 返事の保険（3 秒）が切れる / Then 保留をやめて知らせ、古い版で始めない', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
+    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    wait(3100);
+    expect(screen.getByText(START_LAPSED_TEXT)).toBeInTheDocument();
+    expect(startsSent()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
   });
 
   it('Given 版違いで拒まれた / When エラーを受ける / Then 文言を出し、もう一度押せる（用意を見直してから）', () => {
@@ -361,8 +404,9 @@ describe('共有の用意: 消された行の字・上限・返事待ち（敵�
     fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     expect(draftsSent()).toHaveLength(1);
     draftFrame({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '振り返り')], rev: 4, editedBy: YUU });
-    expect(screen.getByRole('button', { name: START_BUTTON })).toBeDisabled();
+    expect(screen.getByText(DRAFT_SYNCING_TEXT)).toBeInTheDocument();
     draftFrame({ rows: [row('a', '朝会', 2), row('b', 'レビュー')], rev: 5, editedBy: AYA });
+    expect(screen.queryByText(DRAFT_SYNCING_TEXT)).toBeNull();
     expect(screen.getByRole('button', { name: START_BUTTON })).toBeEnabled();
   });
 });

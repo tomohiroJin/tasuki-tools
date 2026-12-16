@@ -33,7 +33,7 @@ describe('幅の段とトークンの約束', () => {
 
   it('Given 広い幅（64rem 以上）の規則 / When 舞台の高さの予算を読む / Then サイトのフッターと持ち帰りの帯の高さを予算に入れ、舞台の最小は 20rem から帯の分を引いた高さ（文書を縦に送らせない・#784）', () => {
     const wide = /@media \(width >= 64rem\) \{\s*\.amida-frame \{([^}]*)\}/.exec(code)?.[1] ?? '';
-    expect(wide).toMatch(/--amida-takeaway-reserve:\s*calc\(4\.7rem \+ var\(--space-3\)\);/);
+    expect(wide).toMatch(/--amida-takeaway-reserve:\s*calc\(5rem \+ var\(--space-3\)\);/);
     expect(wide).toMatch(/--amida-chrome:\s*calc\(16rem \+ var\(--site-footer-block-size\) \+ var\(--amida-takeaway-reserve\)\);/);
     expect(wide).toMatch(/--amida-stage-min:\s*calc\(20rem - var\(--amida-takeaway-reserve\) \+ 9 \* \(1rem - 16px\)\);/);
   });

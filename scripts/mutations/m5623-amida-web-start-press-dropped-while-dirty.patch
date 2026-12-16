@@ -1,0 +1,20 @@
+# 変異 5623: amida-web-start-press-dropped-while-dirty
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 8。送っていない書き換えがあるうちの「始める」の押下を保留せず捨てる（足す欄に字を残して押すと始まらない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5623-*.patch
+# 復元: git apply -R scripts/mutations/m5623-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -120,6 +120,6 @@
+   };
+   const start = (): void => {
+-    if (block !== null || !canOperate || startingRef.current) return;
++    if (block !== null || !canOperate || startingRef.current || shared.dirty) return;
+     setStartNotice(null);
+     if (!shared.dirty) {
+       fireStart();
