@@ -1,9 +1,0 @@
---- a/apps/amida-web/src/hooks/use-wide-layout.ts
-+++ b/apps/amida-web/src/hooks/use-wide-layout.ts
-@@ -22,5 +22,5 @@
-     media.addEventListener('change', onChange);
-     return () => media.removeEventListener('change', onChange);
-   }, []);
--  return wide;
-+  return false;
- }

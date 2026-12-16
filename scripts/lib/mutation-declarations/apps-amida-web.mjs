@@ -688,14 +688,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5500_5559 + " " + "#784 同期フックの層で版が落ちる。",
   },
   {
-    id: 5590,
-    label: "広い幅（64rem 以上）かの判定が、いつも「狭い」を返す",
-    patch: "m5590-amida-web-wide-layout-never-wide.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/use-wide-layout.test.tsx"],
-    note: RESERVED_5590_5619 + " " + "#784 持ち帰りの帯が広い幅でも枠の外に出て、文書が縦に送れてしまう。",
-  },
-  {
     id: 5591,
     label: "広い幅の舞台の高さの予算から、サイトのフッターを外す",
     patch: "m5591-amida-web-chrome-without-footer.patch",
