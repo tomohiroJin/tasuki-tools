@@ -10,8 +10,8 @@
 # 復元: git apply -R scripts/mutations/m5617-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -238,7 +238,7 @@
-   const dirty = !sameModel(model, finalize(receivedModel, keep));
+@@ -313,7 +313,7 @@
+   const dirty = sent !== null || !sameModel(model, finalize(receivedModel, keep));
  
    const fields: DraftField[] = shown.rows.map((row) => ({ row, empty: false }));
 -  fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });
