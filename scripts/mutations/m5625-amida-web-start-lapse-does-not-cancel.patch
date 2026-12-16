@@ -10,10 +10,10 @@
 # 復元: git apply -R scripts/mutations/m5625-*.patch
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -137,7 +137,7 @@
+@@ -147,7 +147,7 @@
        setStarting(false);
-       setStartNotice(text);
-     };
+       return;
+     }
 -    if (shared.lapses !== lapsesAtPress.current) {
 +    if (shared.lapses !== lapsesAtPress.current && false) {
        giveUp(START_LAPSED_TEXT);

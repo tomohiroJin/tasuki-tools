@@ -1,0 +1,21 @@
+# 変異 5628: amida-web-start-skips-block-recheck
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 9。保留から始める直前に、始められない理由をもう一度確かめない（行き先 0・名簿 0 のまま start が送られる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5628-*.patch
+# 復元: git apply -R scripts/mutations/m5628-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -161,7 +161,7 @@
+     if (shared.dirty || !canOperate) return;
+     // 始める直前にもう一度確かめる（行き先が 0 のまま始めない）
+     // 理由は知らせの欄（`BLOCK_TEXT`）にいつも出ているので、保留をやめるだけにする
+-    if (block !== null) {
++    if (block !== null && false) {
+       startingRef.current = false;
+       setStarting(false);
+       return;

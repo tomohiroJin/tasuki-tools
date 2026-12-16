@@ -55,6 +55,8 @@ export interface SharedDraft {
   readonly dirty: boolean;
   /** 返事の保険（3 秒）が切れた回数。「始める」の保留が、返事の来ない書き換えを待ち続けないために数える */
   readonly lapses: number;
+  /** 利用者が用意を書き換えた回数（名前を打つ・回数・消す・割り振る人・伏せる・テンプレート・全部消す・足す欄に打つ）。「始める」の保留が、書き換えで落ちるために数える */
+  readonly edits: number;
   /** 行が上限（`MAX_DRAFT_ROWS`）に達している（足す欄は出したまま、上限の知らせを出す） */
   readonly full: boolean;
   /** 上限で行にできない字が、足す欄に残っている（行ではない・送らない） */
@@ -84,6 +86,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   const receivedModel = useMemo(() => modelOf(received), [received]);
   const [sent, setSent] = useState<DraftModel | null>(null);
   const [lapses, setLapses] = useState(0);
+  const [edits, setEdits] = useState(0);
   const [typing, setTyping] = useState<Typing>(() => new Map());
   /** 足す欄の字。利用者が確定するまで行ではない */
   const [pending, setPending] = useState('');
@@ -96,6 +99,11 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   useLayoutEffect(() => {
     live.current = { base, typing, pending, focusedId, send, presentIds, receivedModel };
   });
+  /** 利用者が用意を書き換えた（書き換えの入口は `type` と `change` の 2 つだけ）。打っていた行をほかの人が消した知らせは、書き換えで下ろす */
+  const noteEdit = useCallback((): void => {
+    setEdits((count) => count + 1);
+    setMoved(false);
+  }, []);
   /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
   const inflight = useRef<DraftModel[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -186,6 +194,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   /** 押してすぐ送る変更（回数・消す・札・伏せる・テンプレート）。打っている途中の字も一緒に送る（足す欄の字は確定するまで送らない） */
   const change = useCallback(
     (mutate: (model: DraftModel) => DraftModel): void => {
+      noteEdit();
       if (timer.current !== null) clearTimeout(timer.current);
       timer.current = null;
       const { base: current, typing: typed, focusedId: focused } = live.current;
@@ -196,11 +205,12 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
       for (const [id, text] of typed) if (id === focused && next.rows.some((row) => row.id === id)) stays.set(id, text);
       setTyping(stays);
     },
-    [commit, keepOf],
+    [commit, keepOf, noteEdit],
   );
 
   const type = useCallback(
     (id: string, value: string): void => {
+      noteEdit();
       if (id === ADD_FIELD_ID) {
         live.current.pending = value;
         setPending(value);
@@ -213,7 +223,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
       if (timer.current !== null) clearTimeout(timer.current);
       timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
     },
-    [flush],
+    [flush, noteEdit],
   );
 
   const blur = useCallback(
@@ -246,6 +256,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
     model,
     dirty,
     lapses,
+    edits,
     full,
     overflow,
     moved,

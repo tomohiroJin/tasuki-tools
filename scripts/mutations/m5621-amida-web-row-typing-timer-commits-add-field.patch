@@ -10,12 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5621-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -207,7 +207,7 @@
+@@ -221,7 +221,7 @@
        // 行の欄の送信の待ちも、足す欄を打つことでは動かさない
        if (id === ADD_FIELD_ID) return;
        if (timer.current !== null) clearTimeout(timer.current);
 -      timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
 +      timer.current = setTimeout(() => flush(true), TYPING_SEND_MS);
      },
-     [flush],
+     [flush, noteEdit],
    );

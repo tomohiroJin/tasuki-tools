@@ -10,8 +10,8 @@
 # 復元: git apply -R scripts/mutations/m5608-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -202,7 +202,7 @@
-     (id: string, value: string): void => {
+@@ -213,7 +213,7 @@
+       noteEdit();
        if (id === ADD_FIELD_ID) {
          live.current.pending = value;
 -        setPending(value);

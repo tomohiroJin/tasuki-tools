@@ -11,7 +11,7 @@
 # 復元: git apply -R scripts/mutations/m5618-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -205,9 +205,9 @@
+@@ -219,8 +219,8 @@
        }
        // 足す欄は手が止まっても確定しない（確定は Enter と欄を離れるときだけ。止まるたびに行にすると、1 つの名前が割れる）。
        // 行の欄の送信の待ちも、足す欄を打つことでは動かさない
@@ -21,5 +21,4 @@
 -      timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
 +      timer.current = setTimeout(() => flush(id === ADD_FIELD_ID), TYPING_SEND_MS);
      },
-     [flush],
-   );
+     [flush, noteEdit],

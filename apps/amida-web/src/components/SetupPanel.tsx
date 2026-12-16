@@ -112,6 +112,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
   const [startNotice, setStartNotice] = useState<string | null>(null);
   const lapsesAtPress = useRef(0);
   const revSeen = useRef(0);
+  const editsAtPress = useRef(0);
   const fireStart = (): void => {
     startingRef.current = false;
     setStarting(false);
@@ -128,8 +129,11 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
     startingRef.current = true;
     setStarting(true);
     lapsesAtPress.current = shared.lapses;
+    editsAtPress.current = shared.edits;
     revSeen.current = draft.rev;
   };
+  // 用意のどの書き換えでも、始めるの知らせは消す
+  useEffect(() => setStartNotice(null), [shared.edits]);
   useEffect(() => {
     if (!starting) return;
     const giveUp = (text: string): void => {
@@ -137,6 +141,12 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
       setStarting(false);
       setStartNotice(text);
     };
+    // 保留中に利用者が用意を書き換えたら、保留をやめる（押した時点の用意でなくなる。知らせは要らない。自分で変えたため）
+    if (shared.edits !== editsAtPress.current) {
+      startingRef.current = false;
+      setStarting(false);
+      return;
+    }
     if (shared.lapses !== lapsesAtPress.current) {
       giveUp(START_LAPSED_TEXT);
       return;
@@ -148,9 +158,17 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
       }
       revSeen.current = draft.rev;
     }
-    if (!shared.dirty && canOperate) fireStart();
+    if (shared.dirty || !canOperate) return;
+    // 始める直前にもう一度確かめる（行き先が 0 のまま始めない）
+    // 理由は知らせの欄（`BLOCK_TEXT`）にいつも出ているので、保留をやめるだけにする
+    if (block !== null) {
+      startingRef.current = false;
+      setStarting(false);
+      return;
+    }
+    fireStart();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fireStart は毎回作り直す。押した時点の値でなく、いまの値で始める
-  }, [starting, shared.dirty, shared.lapses, draft.rev, draft.editedBy, selfId, canOperate]);
+  }, [starting, shared.dirty, shared.lapses, shared.edits, block, draft.rev, draft.editedBy, selfId, canOperate]);
 
   const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -260,7 +278,6 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
                   value={row.name}
                   onChange={(event) => {
                     setCleared(null);
-                    setStartNotice(null);
                     shared.type(row.id, event.currentTarget.value);
                   }}
                   onFocus={() => shared.focus(row.id)}
