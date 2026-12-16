@@ -99,10 +99,13 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   useLayoutEffect(() => {
     live.current = { base, typing, pending, focusedId, send, presentIds, receivedModel };
   });
-  /** 利用者が用意を書き換えた（書き換えの入口は `type` と `change` の 2 つだけ）。打っていた行をほかの人が消した知らせは、書き換えで下ろす */
-  const noteEdit = useCallback((): void => {
+  /**
+   * 利用者が用意を書き換えた（書き換えの入口は `type` と `change` の 2 つだけ）。「始める」の保留は、どの書き換えでも落とす（`edits`）。
+   * 打っていた行をほかの人が消した知らせは、移した字を打ち続ける間（足す欄への `type`）は残し、行の欄への `type`・`change`・移した字の確定で下ろす
+   */
+  const noteEdit = useCallback((dismissMoved: boolean): void => {
     setEdits((count) => count + 1);
-    setMoved(false);
+    if (dismissMoved) setMoved(false);
   }, []);
   /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
   const inflight = useRef<DraftModel[]>([]);
@@ -168,6 +171,8 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
       if (added) {
         live.current.pending = '';
         setPending('');
+        // 移した字を確定した（行にした）ので、知らせは下ろす
+        setMoved(false);
       }
     },
     [commit, keepOf],
@@ -194,7 +199,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
   /** 押してすぐ送る変更（回数・消す・札・伏せる・テンプレート）。打っている途中の字も一緒に送る（足す欄の字は確定するまで送らない） */
   const change = useCallback(
     (mutate: (model: DraftModel) => DraftModel): void => {
-      noteEdit();
+      noteEdit(true);
       if (timer.current !== null) clearTimeout(timer.current);
       timer.current = null;
       const { base: current, typing: typed, focusedId: focused } = live.current;
@@ -210,7 +215,7 @@ export function useSharedDraft(received: DraftView, send: (input: DraftModel) =>
 
   const type = useCallback(
     (id: string, value: string): void => {
-      noteEdit();
+      noteEdit(id !== ADD_FIELD_ID);
       if (id === ADD_FIELD_ID) {
         live.current.pending = value;
         setPending(value);

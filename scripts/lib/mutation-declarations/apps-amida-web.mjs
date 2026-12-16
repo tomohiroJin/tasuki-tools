@@ -959,4 +959,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5620_5649 + " " + "#784 直し 9。古い知らせが残る。",
   },
+  {
+    id: 5630,
+    label: "用意を書き換えても、「始める」の保留をやめた知らせを下ろさない",
+    patch: "m5630-amida-web-start-notice-kept-after-edit.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 10。古い知らせが残る。",
+  },
+  {
+    id: 5631,
+    label: "移した字を足す欄で打ち続けると、1 字目で「行を消した」知らせを下ろす",
+    patch: "m5631-amida-web-moved-notice-dropped-by-add-field-typing.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 10。移した字を確かめる前に知らせが消える。",
+  },
 ];

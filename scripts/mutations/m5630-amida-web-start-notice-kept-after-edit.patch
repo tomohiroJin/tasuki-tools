@@ -1,0 +1,21 @@
+# 変異 5630: amida-web-start-notice-kept-after-edit
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 9。用意を書き換えても、「始める」の保留をやめた知らせを下ろさない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5630-*.patch
+# 復元: git apply -R scripts/mutations/m5630-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -133,7 +133,7 @@
+     revSeen.current = draft.rev;
+   };
+   // 用意のどの書き換えでも、始めるの知らせは消す
+-  useEffect(() => setStartNotice(null), [shared.edits]);
++  useEffect(() => undefined, [shared.edits]);
+   useEffect(() => {
+     if (!starting) return;
+     const giveUp = (text: string): void => {

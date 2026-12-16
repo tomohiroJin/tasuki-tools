@@ -10,12 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5629-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -102,7 +102,7 @@
-   /** 利用者が用意を書き換えた（書き換えの入口は `type` と `change` の 2 つだけ）。打っていた行をほかの人が消した知らせは、書き換えで下ろす */
-   const noteEdit = useCallback((): void => {
+@@ -105,7 +105,7 @@
+    */
+   const noteEdit = useCallback((dismissMoved: boolean): void => {
      setEdits((count) => count + 1);
--    setMoved(false);
-+    void 0;
+-    if (dismissMoved) setMoved(false);
++    if (dismissMoved) void 0;
    }, []);
    /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
    const inflight = useRef<DraftModel[]>([]);

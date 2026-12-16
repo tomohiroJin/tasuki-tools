@@ -342,6 +342,30 @@ describe('共有の用意: 始める', () => {
     expect(screen.queryByText(DRAFT_MOVED_TEXT)).toBeNull();
   });
 
+  it('Given 打っていた行をほかの人が消した知らせが出ている / When 移った字を打ち続ける / Then 知らせは残り、Enter で確定すると消える', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
+    const second = screen.getByLabelText(destinationNameLabel(2));
+    second.focus();
+    fireEvent.change(second, { target: { value: 'レビューの時間' } });
+    draftFrame({ rows: [row('a', '朝会')], rev: 2, editedBy: YUU });
+    const add = screen.getByLabelText(ADD_ROW_LABEL);
+    fireEvent.change(add, { target: { value: 'レビューの時間です' } });
+    fireEvent.change(add, { target: { value: 'レビューの時間です。' } });
+    expect(screen.getByText(DRAFT_MOVED_TEXT)).toBeInTheDocument();
+    fireEvent.keyDown(add, { key: 'Enter' });
+    expect(screen.queryByText(DRAFT_MOVED_TEXT)).toBeNull();
+  });
+
+  it('Given 保留がほかの人の書き換えで落ちた知らせが出ている / When 回数を変える / Then 知らせは消える', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
+    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('レビュー') }));
+    fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    draftFrame({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '振り返り')], rev: 4, editedBy: YUU });
+    expect(screen.getByText(START_OTHER_CHANGED_TEXT)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    expect(screen.queryByText(START_OTHER_CHANGED_TEXT)).toBeNull();
+  });
+
   it('Given 始めるを保留している / When ほかの人の書き換えのフレームが届く / Then 保留をやめて知らせ、始めない（見ていない中身で始めない）', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
     fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
