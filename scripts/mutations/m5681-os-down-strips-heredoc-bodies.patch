@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index a9ff6b08c..8a672b05e 100644
+index 994160bd1..db2e8a432 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -1235,7 +1235,7 @@ export function decideProductionOutput(raw) {
-   }
-   // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
-   // heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）
--  const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
-+  const down = analyzeString(stripHeredocBodies(r.command) ?? r.command, 0, OS_DOWN_COMMANDS);
-   if (killNeedsAsk(r.command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
-   if (down.length > 0) {
-     const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
+@@ -1246,7 +1246,7 @@ export function decideProductionOutput(raw) {
+  * @returns {{ id: string, why: string }[]}
+  */
+ export function findOsDownCommands(command) {
+-  const down = analyzeString(command, 0, OS_DOWN_COMMANDS);
++  const down = analyzeString(stripHeredocBodies(command) ?? command, 0, OS_DOWN_COMMANDS);
+   if (killNeedsAsk(command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
+   return down;
+ }

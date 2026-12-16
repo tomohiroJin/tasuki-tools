@@ -1,13 +1,13 @@
 diff --git a/scripts/agent-guard-hook.mjs b/scripts/agent-guard-hook.mjs
-index 59351cd1..023de6ba 100644
+index aa10fd694..30c741106 100644
 --- a/scripts/agent-guard-hook.mjs
 +++ b/scripts/agent-guard-hook.mjs
-@@ -52,7 +52,7 @@ async function run() {
+@@ -53,7 +53,7 @@ async function run() {
    // （確認が遅れたり時間切れになったりしても、本番のガードが fail-open にならない。docs/adr/0032 の追記）
    const deploy = decideProductionOutput(raw);
    let out = deploy;
 -  if (deploy !== null) {
 +  if (false) {
-     if (mentionsPrCreate(raw)) {
-       const h = deploy.hookSpecificOutput;
-       h.permissionDecisionReason = `${h.permissionDecisionReason}\n（このコマンドには gh pr create も含まれますが、先行 PR の確認は省きました。）`;
+     // 同じ command に OS を落としうる操作があれば、その理由も足す（同期の判定で、ネットワークを使わない。PR #790 の /code-review）
+     const down = decideOsDownOutput(raw);
+     if (down !== null) {

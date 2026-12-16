@@ -210,6 +210,41 @@ test("入口 I1: 未コミットの判定が当たっても、gh pr create の�
   assert.match(reason, /閉鎖キーワード/);
 });
 
+test("入口 PR #790 の /code-review: kill の字があっても、未コミットの変更を消す判定の理由を捨てない（近道は本番デプロイだけ）", (t) => {
+  const out = run(t, "grep -c killed log; git checkout -- src/a.ts");
+  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  const reason = out.hookSpecificOutput.permissionDecisionReason;
+  assert.match(reason, /OS を落としうる/);
+  assert.match(reason, /未コミットの変更/);
+});
+
+test("入口 PR #790 の /code-review: kill の字があっても、gh pr create の先行 PR と閉鎖キーワードの理由を捨てない", (t) => {
+  const out = run(t, 'gh pr create --title "x（#9）" --body "kill を外す。Fixes #9"', { prs: pr });
+  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  const reason = out.hookSpecificOutput.permissionDecisionReason;
+  assert.match(reason, /OS を落としうる/);
+  assert.match(reason, /PR #501/);
+  assert.match(reason, /閉鎖キーワード/);
+});
+
+test("入口 PR #790 の /code-review: サブエージェントの宣言と kill の理由が両方出る", (t) => {
+  const out = run(t, "git push origin x; kill -9 -1", { agentId: "a1" });
+  const reason = out.hookSpecificOutput.permissionDecisionReason;
+  assert.match(reason, /サブエージェント/);
+  assert.match(reason, /OS を落としうる/);
+});
+
+test("入口 PR #790 の /code-review: 本番デプロイと kill が同じ command にあれば、すぐ返す ask に両方の理由を書く（先行 PR は流さない）", (t) => {
+  const marker = path.join(os.tmpdir(), `hook-gh-${process.pid}-${Date.now()}`);
+  t.after(() => fs.rmSync(marker, { force: true }));
+  const out = run(t, "bash deploy/deploy.sh; kill -9 -1; gh pr create --title x", { prs: pr, ghMarker: marker });
+  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  const reason = out.hookSpecificOutput.permissionDecisionReason;
+  assert.match(reason, /本番デプロイ/);
+  assert.match(reason, /OS を落としうる/);
+  assert.equal(fs.existsSync(marker), false, "本番デプロイに当たったら先行 PR の確認（gh）は流さない");
+});
+
 test("入口 I1: pnpm --filter の判定が当たっても先行 PR の知らせを捨てない", (t) => {
   const out = run(t, 'pnpm --filter @nope/none test; gh pr create --title "x（#9）"', { prs: pr });
   const reason = out.hookSpecificOutput.permissionDecisionReason;

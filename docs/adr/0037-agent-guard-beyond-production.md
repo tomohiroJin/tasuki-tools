@@ -185,7 +185,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
    `-C` つきで通る `reset` は rev の無い `reset [-q] [-- <path>…]` だけ、`worktree add` は選択肢なしか `--detach`・`-q` だけでパスと rev を書いた形だけ（ほかは聞かれる）。宣言 `git-reset-other-worktree`・`git-worktree-add-other` が許可リストの外を聞く（敵対的レビュー・自動のセキュリティレビュー。`-fB`・`--force -B` のような束ねた形を禁止の形で数えると漏れたため、許可リストに倒した）。`-C` の無い形は main のまま
 3. **引数の無い `git checkout`**: 枝の操作にも、消す操作にも数えない（今の状態を出すだけ）
 4. **決定 3 の単純な形**: `git stash -q`・`git stash pop|apply -q`（変更と食い違えば git 自身が拒む）・`git stash push [-q] -- <path>`（そのパスの変更を見る）を足した。連鎖は今までどおり聞く
-5. **OS を落としうる操作**（`OS_DOWN_COMMANDS`）: 本番デプロイと同じ読み方で文字列全体を見て、呼び出し元を問わず聞く（入口の `decideProductionOutput` の中。当たればほかの判定を流さない）。
+5. **OS を落としうる操作**（`OS_DOWN_COMMANDS`）: 本番デプロイと同じ読み方で文字列全体を見て、呼び出し元を問わず聞く（入口の `decideOsDownOutput`。すぐ返す近道は本番デプロイだけで、これはほかの判定〈未コミットの変更を消す git・先行 PR・閉鎖キーワード・サブエージェントの宣言〉と並ぶ独立した判定として、理由を合わせて出す。本番デプロイと同じ command にあれば、すぐ返す ask の理由に足す。PR #790 の /code-review）。
    `kill` は宣言に入れず、文字列全体で見る（`killNeedsAsk`）。command から例外の語（`skills`〈大文字・小文字を問わない〉と `SKILL.md`）を消し、残りに `/kill/i` が当たれば聞き、通すのは次の 2 つだけ。
    (a) command 全体（前後の空白を除く）が `^kill( -[A-Z0-9]+| -s [A-Z0-9]+)?( [1-9][0-9]*)+$` に完全に一致し、対象に `1` が無い。
    (b) サブエージェントの字どおりの許可リスト（`isLiteralHarmlessCommand`。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）。

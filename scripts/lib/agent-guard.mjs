@@ -1236,15 +1236,39 @@ export function decideProductionOutput(raw) {
     const list = hits.map((h) => `${h.id}（${h.why}）`).join("・");
     return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
   }
-  // OS を落としうる操作は、呼び出し元（まとめ役・サブエージェント）を問わず聞く（2026-12-16 の追記・docs/adr/0037）
-  // heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）
-  const down = analyzeString(r.command, 0, OS_DOWN_COMMANDS);
-  if (killNeedsAsk(r.command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
-  if (down.length > 0) {
-    const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
-    return ask(`OS を落としうるコマンドです: ${list}。人の明示の指示があるときだけ承認してください（docs/adr/0037）。`);
-  }
   return null;
+}
+
+/**
+ * OS を落としうる操作の当たり（呼び出し元を問わない。2026-12-16 の追記・docs/adr/0037）。
+ * heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）。
+ * @param {string} command
+ * @returns {{ id: string, why: string }[]}
+ */
+export function findOsDownCommands(command) {
+  const down = analyzeString(command, 0, OS_DOWN_COMMANDS);
+  if (killNeedsAsk(command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
+  return down;
+}
+
+/** OS を落としうる操作の理由の文（{@link decideOsDownOutput} と、本番デプロイのすぐ返す ask の両方で使う）。 */
+export function osDownReason(down) {
+  const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
+  return `OS を落としうるコマンドです: ${list}。人の明示の指示があるときだけ承認してください（docs/adr/0037）。`;
+}
+
+/**
+ * OS を落としうる操作の判定（呼び出し元を問わない）。入口では、本番デプロイのすぐ返す道に入れず、
+ * `combineDecisions` の中の独立した判定として流す。ほかの判定（未コミットの変更を消す git・先行 PR・閉鎖キーワード・
+ * サブエージェントの宣言）の理由を落とさないため（PR #790 の /code-review）。
+ * @param {string} raw
+ * @returns {object | null}
+ */
+export function decideOsDownOutput(raw) {
+  const r = readShellCommand(raw);
+  if (r.ask || r.skip) return null; // 読めない入力は本番デプロイの判定が ask に倒している
+  const down = findOsDownCommands(r.command);
+  return down.length > 0 ? ask(osDownReason(down)) : null;
 }
 
 /**
@@ -1278,5 +1302,5 @@ export function decideSubagentOutput(raw) {
  * @returns {object | null}
  */
 export function decideHookOutput(raw) {
-  return decideProductionOutput(raw) ?? decideSubagentOutput(raw);
+  return decideProductionOutput(raw) ?? decideOsDownOutput(raw) ?? decideSubagentOutput(raw);
 }

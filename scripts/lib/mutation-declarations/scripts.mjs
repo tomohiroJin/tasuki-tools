@@ -4133,4 +4133,12 @@ export const PKG_MUTATIONS = [
     tests: ["lib/agent-guard.test.mjs"],
     note: RESERVED_5670_5699 + " " + "敵対的レビュー（5684 と対）。telinit -t 3 6・telinit だけが聞かずに通り、OS が止まる・runlevel が替わる。",
   },
+  {
+    id: 5686,
+    label: "入口が、OS を落としうる操作の ask を本番デプロイと同じくすぐ返す",
+    patch: "m5686-os-down-returns-early-at-entry.patch",
+    pkg: "scripts",
+    tests: ["agent-guard-hook.test.mjs"],
+    note: RESERVED_5670_5699 + " " + "PR #790 の /code-review。grep -c killed log; git checkout -- src/a.ts で kill の理由しか出ず、人が承認すると未コミットの変更が捨てられる（先行 PR・閉鎖キーワード・サブエージェントの宣言の理由も落ちる）。",
+  },
 ];

@@ -1,0 +1,13 @@
+diff --git a/scripts/agent-guard-hook.mjs b/scripts/agent-guard-hook.mjs
+index aa10fd694..15e5e7544 100644
+--- a/scripts/agent-guard-hook.mjs
++++ b/scripts/agent-guard-hook.mjs
+@@ -51,7 +51,7 @@ async function run() {
+   const cwd = workingDirectory(raw);
+   // 本番デプロイの判定を最初に評価する。当たったら先行 PR の確認は流さず、その ask をすぐ返す
+   // （確認が遅れたり時間切れになったりしても、本番のガードが fail-open にならない。docs/adr/0032 の追記）
+-  const deploy = decideProductionOutput(raw);
++  const deploy = decideProductionOutput(raw) ?? decideOsDownOutput(raw);
+   let out = deploy;
+   if (deploy !== null) {
+     // 同じ command に OS を落としうる操作があれば、その理由も足す（同期の判定で、ネットワークを使わない。PR #790 の /code-review）
