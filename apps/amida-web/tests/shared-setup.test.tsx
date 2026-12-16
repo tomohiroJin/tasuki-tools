@@ -815,12 +815,23 @@ describe('共有の用意: 返事は番号で受ける', () => {
   it('Given 書き換えを送った / When 何も変わらなかった返事（unchanged）が届く / Then 返事待ちを下ろす。知らせは出さず、「始める」の保留も落とさない', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 1, editedBy: YUU });
     fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('レビュー') }));
-    draftFrame({ rows: [row('a', '朝会')], rev: 1, editedBy: YUU });
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
+    expect(startsSent()).toHaveLength(0);
     ack('unchanged');
     expect(screen.queryByText(START_LAPSED_TEXT)).toBeNull();
     expect(screen.queryByText(DRAFT_SYNCING_TEXT)).toBeNull();
-    expect(startsSent()).toHaveLength(1);
+    expect(startsSent()).toEqual([{ command: 'amida.start', rev: 1, members: [AYA.id, YUU.id] }]);
+  });
+
+  it('Given 書き換えを 2 つ送り「始める」を保留 / When 1 つ目が拒まれる（rejected） / Then 2 つ目の返事待ちも下ろす（届いた用意を正にする）', () => {
+    renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー'), row('c', '夕会')], rev: 1, editedBy: YUU });
+    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('朝会') }));
+    const first = lastSeq();
+    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('レビュー') }));
+    ack('rejected', first);
+    expect(screen.getByDisplayValue('朝会')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('レビュー')).toBeInTheDocument();
+    expect(screen.queryByText(DRAFT_SYNCING_TEXT)).toBeNull();
   });
 
   it('Given 送った値が見えている / When 拒まれた返事（rejected）が届く / Then 送った値を下ろしてサーバーの値に戻り、3 秒を待たない。失敗の理由は失敗のフレームで出る', () => {
