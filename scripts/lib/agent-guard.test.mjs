@@ -501,6 +501,8 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "xargs kill", "echo 1 | xargs kill 1234", "parallel kill 1234 ::: 1", "echo x | kill", "bash -c 'kill 5'", "sudo kill 5", "kill $P", "kill +1",
       "kill -9 -1", "kill -- -1234", "kill 0x1", "kill 001", "kill %1", "pkill node", "killall node", "while kill -0 42; do sleep 5; done", "KILL 5",
       "grep -rn kill docs", "git commit -m 'test: kill three mutants'", "/bin/kill 1234",
+      // 許可リストの形の後ろに続く語（つなぎ・リダイレクト）も、全体が一致しないので聞く
+      "kill 1234; kill -9 -1", "kill 1234 && echo done", "kill -9 1234 2>/dev/null",
     ]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);
