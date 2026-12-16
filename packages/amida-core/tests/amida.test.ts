@@ -143,6 +143,13 @@ describe("start（共有の用意から始める）", () => {
     expect(start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr().code).toBe("AMIDA_INVALID_DESTINATION");
   });
 
+  it("名前が空・空白だけの行は、回数が 2 以上でも（「 1」「 2」に展開される前に）AMIDA_INVALID_DESTINATION で拒む", () => {
+    for (const [name, count] of [["", 3], ["  ", 2]] as const) {
+      const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name, count }], excluded: [], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+      expect(start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_INVALID_DESTINATION" });
+    }
+  });
+
   it("ちょうど上限の長さの行き先は通る", () => {
     const name = "x".repeat(MAX_DESTINATION_LENGTH);
     const r = roundOf(startWith([name, "b"], { memberIds: [alice.id] })._unsafeUnwrap());

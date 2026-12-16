@@ -117,6 +117,8 @@ export function start(s: AmidaState, input: StartInput, context: StartContext): 
   if (input.rev !== draft.rev) return fail("AMIDA_DRAFT_CHANGED");
 
   if (draft.rows.length === 0) return fail("AMIDA_NO_DESTINATIONS");
+  // 名前が空（空白だけ）の行は、展開の前に拒む（回数 2 以上は「 1」「 2」が付いて空でなくなり、すり抜ける。`startBlockOf` と同じ順）
+  if (draft.rows.some((row) => row.name.trim().length === 0)) return fail("AMIDA_INVALID_DESTINATION");
   const names = expandDestinations(draft.rows);
   if (names.some((n) => n.length === 0 || n.length > MAX_DESTINATION_LENGTH)) return fail("AMIDA_INVALID_DESTINATION");
 

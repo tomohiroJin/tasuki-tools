@@ -386,4 +386,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/draft.test.ts"],
     note: RESERVED_5620_5649 + " " + "#784 直し 12。巨大な外した人の列がドメインを通る。",
   },
+  {
+    id: 5641,
+    label: "始めるで、展開の前に空の名前を調べない",
+    patch: "m5641-amida-core-start-skips-empty-name-check.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/amida.test.ts"],
+    note: RESERVED_5620_5649 + " " + "#784 直し 13。名前が空で回数 2 以上の行が「 1」「 2」に展開されてすり抜け、名前の無い行き先で回が始まる。",
+  },
 ];
