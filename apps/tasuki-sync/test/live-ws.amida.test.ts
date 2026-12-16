@@ -267,7 +267,7 @@ describe("用意の共有（#784）", () => {
 });
 
 describe("名簿の変化と用意（#784）", () => {
-  it("外した人が名簿から去ると、次に配るフレームの用意の外した人から落ちる（版は変わらない）", async () => {
+  it("外した人が名簿から去ると、次に配るフレームの用意の外した人から落ちる（版は進み、送り主は空になる）", async () => {
     // Given: かえでを外した用意。ハブで作ったルームに timer の接続（退出の操作役）が居る
     const hub = await server.connectHub("hub");
     const code = await hubCreate(hub, "モブ", "あや");
@@ -286,7 +286,8 @@ describe("名簿の変化と用意（#784）", () => {
     // Then
     const f = frameOf(await a.take(isAmidaWith((x) => !x.present.some((p) => p.id === jb.participantId)), "退出の後の配り直し"));
     expect(f.draft?.excluded).toEqual([]);
-    expect(f.draft?.rev).toBe(1);
+    expect(f.draft?.rev).toBe(2);
+    expect(f.draft?.editedBy).toBeNull();
   });
 });
 
