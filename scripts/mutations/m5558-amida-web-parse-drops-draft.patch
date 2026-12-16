@@ -12,12 +12,12 @@ diff --git a/apps/amida-web/src/server-message.ts b/apps/amida-web/src/server-me
 index 8afb88b60..32b78cc44 100644
 --- a/apps/amida-web/src/server-message.ts
 +++ b/apps/amida-web/src/server-message.ts
-@@ -38,7 +38,7 @@ export function parseAmidaWebMessage(raw: string): AmidaWebMessage | null {
+@@ -44,7 +44,7 @@
    // `destinations?: …`。値の形は同じなので、型だけ `RoundView` に合わせる（中核の型が正本）。
    if (amida.isOk()) {
      const { round, present, draft } = amida.value;
 -    return { type: 'amida', state: { round: round as RoundView | null, present, ...(draft === undefined ? {} : { draft }) } };
 +    return { type: 'amida', state: { round: round as RoundView | null, present, } };
    }
-   const hub = parseBoundaryMessage(HubServerMsgSchema, raw);
-   return hub.isOk() ? hub.value : null;
+   const ack = parseBoundaryMessage(AmidaAckFrameSchema, raw);
+   if (ack.isOk()) return { type: 'amida.ack', ack: { seq: ack.value.seq, outcome: ack.value.outcome } };

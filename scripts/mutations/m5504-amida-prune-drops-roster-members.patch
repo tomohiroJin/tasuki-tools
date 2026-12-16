@@ -18,5 +18,5 @@ diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
 -  const excluded = s.draft.excluded.filter((id) => kept.has(id));
 +  const excluded = s.draft.excluded.filter((id) => !kept.has(id));
    if (excluded.length === s.draft.excluded.length) return s;
-   return { ...s, draft: { ...s.draft, excluded, rev: s.draft.rev + 1, editedBy: null } };
+   return { ...s, draft: { ...s.draft, excluded } };
  }

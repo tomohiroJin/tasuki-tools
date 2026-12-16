@@ -10,7 +10,7 @@
 # 復元: git apply -R scripts/mutations/m5629-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -105,7 +105,7 @@
+@@ -128,7 +128,7 @@
     */
    const noteEdit = useCallback((dismissMoved: boolean): void => {
      setEdits((count) => count + 1);
@@ -18,4 +18,4 @@
 +    if (dismissMoved) void 0;
    }, []);
    /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
-   const inflight = useRef<DraftModel[]>([]);
+   const inflight = useRef<{ seq: number; model: DraftModel }[]>([]);

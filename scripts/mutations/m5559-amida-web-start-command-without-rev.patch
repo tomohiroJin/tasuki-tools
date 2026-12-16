@@ -3,21 +3,19 @@
 # 検出を期待するテスト:
 #   - apps/amida-web/tests/shared-setup.test.tsx
 #
-# #784 同期フックの層で版が落ちる。
+# #784 直し 16。開始のコマンドに、渡された版でなく常に 0 を載せる。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5559-*.patch
 # 復元: git apply -R scripts/mutations/m5559-*.patch
-diff --git a/apps/amida-web/src/hooks/use-amida-sync.ts b/apps/amida-web/src/hooks/use-amida-sync.ts
-index 5ce49c03c..9132d8cb9 100644
 --- a/apps/amida-web/src/hooks/use-amida-sync.ts
 +++ b/apps/amida-web/src/hooks/use-amida-sync.ts
-@@ -137,7 +137,7 @@ export function useAmidaSync(roomCode: string): AmidaSync {
+@@ -154,7 +154,7 @@
            excluded: [...request.excluded],
            hidden: request.hidden,
          } satisfies AmidaCommand as unknown as Record<string, unknown>),
--      start: (rev: number) => dispatch({ command: 'amida.start', rev }),
-+      start: (rev: number) => dispatch({ command: 'amida.start', rev: rev - rev }),
+-      start: (rev: number, members: readonly string[]) => dispatch({ command: 'amida.start', rev, members: [...members] }),
++      start: (rev: number, members: readonly string[]) => dispatch({ command: 'amida.start', rev: rev - rev, members: [...members] }),
        claim: (line: number) => dispatch({ command: 'amida.claim', line }),
        unclaim: (line: number) => dispatch({ command: 'amida.unclaim', line }),
        fill: () => dispatch({ command: 'amida.fill' }),

@@ -1,0 +1,21 @@
+# 変異 5650: amida-web-ack-settles-all
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。返事（ack）で、番号より後に送った分の返事待ちまで下ろす。先に送った分の返事で、後に送った値が戻る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5650-*.patch
+# 復元: git apply -R scripts/mutations/m5650-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -221,7 +221,7 @@
+   useEffect(() => {
+     if (ack === null || ack.n === ackSeen.current) return;
+     ackSeen.current = ack.n;
+-    inflight.current = inflight.current.filter((entry) => entry.seq > ack.seq);
++    inflight.current = inflight.current.filter((entry) => false);
+     if (ack.outcome === 'rejected') {
+       settle(true);
+       setLapses((count) => count + 1);

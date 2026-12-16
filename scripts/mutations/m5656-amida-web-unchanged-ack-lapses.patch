@@ -1,0 +1,21 @@
+# 変異 5656: amida-web-unchanged-ack-lapses
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。何も変わらなかった返事（unchanged）でも、拒まれた扱いにして保留を落とし知らせる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5656-*.patch
+# 復元: git apply -R scripts/mutations/m5656-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -222,7 +222,7 @@
+     if (ack === null || ack.n === ackSeen.current) return;
+     ackSeen.current = ack.n;
+     inflight.current = inflight.current.filter((entry) => entry.seq > ack.seq);
+-    if (ack.outcome === 'rejected') {
++    if (ack.outcome !== 'applied') {
+       settle(true);
+       setLapses((count) => count + 1);
+       return;

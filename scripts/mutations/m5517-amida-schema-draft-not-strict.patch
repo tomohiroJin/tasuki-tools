@@ -11,12 +11,12 @@
 diff --git a/packages/amida-core/src/schemas.ts b/packages/amida-core/src/schemas.ts
 --- a/packages/amida-core/src/schemas.ts
 +++ b/packages/amida-core/src/schemas.ts
-@@ -48,7 +48,7 @@ const excludedSchema = v.pipe(
+@@ -49,7 +49,7 @@
  // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST。
  export const AmidaCommandSchema = v.variant("command", [
    // 用意を丸ごと置き換える（回が進んでいる間はサーバーが捨てる）。行き先・割り振る人（外した人）・伏せる設定をまとめて運ぶ
 -  v.strictObject({
 +  v.object({
      command: v.literal("amida.draft"),
-     rows: draftRowsSchema,
-     excluded: excludedSchema,
+     /** 送り手が付ける通し番号。サーバーは、どの `amida.draft` にも同じ番号の返事（`amida.ack`）を、送った人へちょうど 1 つ返す */
+     seq: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_DRAFT_SEQ)),

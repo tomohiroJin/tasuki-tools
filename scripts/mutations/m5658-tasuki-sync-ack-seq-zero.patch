@@ -1,0 +1,21 @@
+# 変異 5658: tasuki-sync-ack-seq-zero
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-handlers.test.ts
+#
+# #784 直し 16。返事に、送られた通し番号でなく 0 を載せる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5658-*.patch
+# 復元: git apply -R scripts/mutations/m5658-*.patch
+--- a/apps/tasuki-sync/src/application/amida-handlers.ts
++++ b/apps/tasuki-sync/src/application/amida-handlers.ts
+@@ -153,7 +153,7 @@
+     }
+     // 用意の書き換えには、どの結果でも、送った人へ同じ通し番号の返事を 1 つ返す（画面は返事待ちを番号で下ろす）
+     const ack = (outcome: "applied" | "unchanged" | "rejected"): void => {
+-      if (cmd.command === "amida.draft") send(connId, { type: "amida.ack", seq: cmd.seq, outcome });
++      if (cmd.command === "amida.draft") send(connId, { type: "amida.ack", seq: 0, outcome });
+     };
+     if (cmd.command === "amida.draft") {
+       // 回が進んでいる間の書き換えは、何も変えず・失敗も返さず捨てる（枠も使わない）。返事（rejected）だけ返す。

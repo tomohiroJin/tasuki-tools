@@ -11,12 +11,12 @@
 diff --git a/packages/amida-core/src/schemas.ts b/packages/amida-core/src/schemas.ts
 --- a/packages/amida-core/src/schemas.ts
 +++ b/packages/amida-core/src/schemas.ts
-@@ -57,7 +57,7 @@ export const AmidaCommandSchema = v.variant("command", [
+@@ -60,7 +60,7 @@
    // 共有の用意から始める。運ぶのは、画面に出ていた用意の版だけ
    v.strictObject({
      command: v.literal("amida.start"),
 -    rev: v.pipe(v.number(), v.integer(), v.minValue(0)),
 +    rev: v.pipe(v.number(), v.integer()),
+     /** 始める人の画面に出ていた、割り振る人の ID の並び。サーバーが導いた顔ぶれと集合で比べ、違えば始めない。**要素を調べる前に長さで落とす** */
+     members: v.pipe(v.array(v.unknown()), v.maxLength(MAX_EXCLUDED), v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_MEMBER_ID_LENGTH)))),
    }),
-   v.strictObject({ command: v.literal("amida.claim"), line: indexSchema }),
-   v.strictObject({ command: v.literal("amida.unclaim"), line: indexSchema }),

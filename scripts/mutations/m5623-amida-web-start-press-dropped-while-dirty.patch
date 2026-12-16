@@ -10,8 +10,8 @@
 # 復元: git apply -R scripts/mutations/m5623-*.patch
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -127,7 +127,7 @@
-     onStart(draft.rev);
+@@ -130,7 +130,7 @@
+     );
    };
    const start = (): void => {
 -    if (block !== null || !canOperate || startingRef.current) return;

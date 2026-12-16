@@ -1,0 +1,21 @@
+# 変異 5652: amida-web-rejected-keeps-later-sends
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。拒まれた返事（rejected）で、後に送った分の返事待ちを残す（全部下ろさない）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5652-*.patch
+# 復元: git apply -R scripts/mutations/m5652-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -223,7 +223,7 @@
+     ackSeen.current = ack.n;
+     inflight.current = inflight.current.filter((entry) => entry.seq > ack.seq);
+     if (ack.outcome === 'rejected') {
+-      settle(true);
++      settle(false);
+       setLapses((count) => count + 1);
+       return;
+     }

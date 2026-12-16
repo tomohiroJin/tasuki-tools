@@ -25,6 +25,7 @@ import {
   RESERVED_4540_4699,
   RESERVED_5500_5559,
   RESERVED_5620_5649,
+  RESERVED_5650_5669,
 } from "./reservations.mjs";
 
 const RESERVED_1080_1089 =
@@ -2182,5 +2183,21 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-handlers.test.ts"],
     note: RESERVED_5620_5649 + " " + "#784 直し 15。画面が書き換えの拒否と見分けられない。",
+  },
+  {
+    id: 5655,
+    label: "当てた書き換えに返事（applied）を返さない",
+    patch: "m5655-tasuki-sync-draft-applied-no-ack.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。画面が返事待ちを下ろせず 3 秒の保険まで待つ。",
+  },
+  {
+    id: 5658,
+    label: "返事に送られた通し番号でなく 0 を載せる",
+    patch: "m5658-tasuki-sync-ack-seq-zero.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。画面が返事を取り違える。",
   },
 ];

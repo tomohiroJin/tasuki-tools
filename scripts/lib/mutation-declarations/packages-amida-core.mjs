@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5500_5559, RESERVED_5620_5649 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5500_5559, RESERVED_5620_5649, RESERVED_5650_5669 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -387,19 +387,11 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5620_5649 + " " + "#784 直し 13。名前が空で回数 2 以上の行が「 1」「 2」に展開されてすり抜け、名前の無い行き先で回が始まる。",
   },
   {
-    id: 5644,
-    label: "名簿から去った人を外した人から刈っても、用意の版を進めない",
-    patch: "m5644-amida-core-prune-keeps-rev.patch",
+    id: 5653,
+    label: "始めるが、見ていた顔ぶれとサーバーの顔ぶれの違いを見ない",
+    patch: "m5653-amida-start-skips-members-compare.patch",
     pkg: "packages/amida-core",
-    tests: ["tests/draft.test.ts", "tests/amida.test.ts"],
-    note: RESERVED_5620_5649 + " " + "#784 直し 15。刈る前の版で始められる。",
-  },
-  {
-    id: 5645,
-    label: "名簿から去った人を外した人から刈っても、送り主を空にしない",
-    patch: "m5645-amida-core-prune-keeps-editor.patch",
-    pkg: "packages/amida-core",
-    tests: ["tests/draft.test.ts"],
-    note: RESERVED_5620_5649 + " " + "#784 直し 15。画面が刈った版を自分の返事と見分けられない。",
+    tests: ["tests/amida.test.ts"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。名簿の変化のあとに、見ていない顔ぶれで回が始まる。",
   },
 ];

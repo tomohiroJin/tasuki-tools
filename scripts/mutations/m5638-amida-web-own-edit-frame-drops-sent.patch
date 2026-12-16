@@ -10,12 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5638-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -209,7 +209,7 @@
-     // 名簿の変化だけのフレーム（版が進まない。古い用意のまま届く）は、送った値の上書きに使わない
+@@ -238,7 +238,7 @@
+     // 自分の書き換えの返事かどうかは、中身でなく番号（`ack`）で見る
      const advanced = received.rev > revSeen.current;
      revSeen.current = received.rev;
 -    const byOther = advanced && received.editedBy !== null && received.editedBy.id !== live.current.selfId;
 +    const byOther = advanced && received.editedBy !== null && true;
-     if (replied >= 0) inflight.current = inflight.current.slice(replied + 1);
-     // 自分の返事のどれにも当たらない、ほかの人の書き換えは、届いた用意を正とする。
-     // 送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう（後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
+     // ほかの人の書き換えは、届いた用意を正とする。送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう
+     // （後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
+     if (byOther) settle(true);

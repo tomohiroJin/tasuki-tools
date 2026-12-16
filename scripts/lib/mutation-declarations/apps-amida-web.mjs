@@ -4,7 +4,7 @@
  * 項目の意味と足し方は、入口 `scripts/lib/mutation-declarations.mjs` の冒頭と `docs/guides/procedures/mutations.md`。
  * 足すときは、この配列の末尾へ。**ID は表全体（全部のファイル）で一意で、詰めない・使い回さない。**
  */
-import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149, RESERVED_5500_5559, RESERVED_5590_5619, RESERVED_5620_5649 } from "./reservations.mjs";
+import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149, RESERVED_5500_5559, RESERVED_5590_5619, RESERVED_5620_5649, RESERVED_5650_5669 } from "./reservations.mjs";
 
 export const PKG_MUTATIONS = [
   {
@@ -976,22 +976,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5620_5649 + " " + "#784 直し 11。ほかの人の行が見えないまま、次の書き換えが消す。",
   },
   {
-    id: 5633,
-    label: "サーバーの失敗を受けても、送った値と返事待ちを下ろさない",
-    patch: "m5633-amida-web-rejection-ignored.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5620_5649 + " " + "#784 直し 11。捨てられた書き換えの値が 3 秒見え続けて消える。",
-  },
-  {
-    id: 5634,
-    label: "サーバーの失敗を受けても、「始める」の保留を落とさない",
-    patch: "m5634-amida-web-rejection-keeps-hold.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5620_5649 + " " + "#784 直し 11。保留が残る。",
-  },
-  {
     id: 5637,
     label: "版が進んだかを見ず、名簿だけのフレームでも送った値と返事待ちを下ろす",
     patch: "m5637-amida-web-roster-frame-drops-sent.patch",
@@ -1016,14 +1000,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5620_5649 + " " + "#784 直し 14。古いタイマーが後から lapses を増やし、次の「始める」の保留を取り消す。",
   },
   {
-    id: 5643,
-    label: "書き換えの拒否だけでなく、どの失敗のフレームでも送った値を下ろす",
-    patch: "m5643-amida-web-any-error-drops-sent.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5620_5649 + " " + "#784 直し 15。始められない失敗でも用意が下ろされ、保留が取り消される。",
-  },
-  {
     id: 5646,
     label: "外した人の整えで、返事待ちの用意の外した人を残さない",
     patch: "m5646-amida-web-excluded-drops-pending-base.patch",
@@ -1038,5 +1014,61 @@ export const PKG_MUTATIONS = [
     pkg: "apps/amida-web",
     tests: ["tests/shared-setup.test.tsx"],
     note: RESERVED_5620_5649 + " " + "#784 直し 15。行が 0 で足す欄だけに字があると押せない。",
+  },
+  {
+    id: 5649,
+    label: "返事（ack）の番号までの返事待ちを下ろさない",
+    patch: "m5649-amida-web-ack-never-settles.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。送った値が 3 秒の保険まで見え続ける。",
+  },
+  {
+    id: 5650,
+    label: "返事（ack）で、番号より後に送った分の返事待ちまで下ろす",
+    patch: "m5650-amida-web-ack-settles-all.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。先に送った分の返事で、後に送った値が戻る。",
+  },
+  {
+    id: 5651,
+    label: "拒まれた返事（rejected）でも、「始める」の保留を落とさない",
+    patch: "m5651-amida-web-rejected-keeps-hold.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。捨てられた書き換えのあと保留が残る。",
+  },
+  {
+    id: 5652,
+    label: "拒まれた返事（rejected）で、後に送った分の返事待ちを残す",
+    patch: "m5652-amida-web-rejected-keeps-later-sends.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。捨てられた値が見え続ける。",
+  },
+  {
+    id: 5654,
+    label: "「始める」が割り振る人の ID を運ばない",
+    patch: "m5654-amida-web-start-without-members.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/amida-room.test.tsx", "tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。顔ぶれの違いをサーバーが見られない。",
+  },
+  {
+    id: 5656,
+    label: "何も変わらなかった返事（unchanged）でも保留を落として知らせる",
+    patch: "m5656-amida-web-unchanged-ack-lapses.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。変わらない書き換えで誤った知らせが出る。",
+  },
+  {
+    id: 5657,
+    label: "行の識別子が crypto.randomUUID の有無を見ない",
+    patch: "m5657-amida-web-row-id-unguarded.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/shared-setup.test.tsx"],
+    note: RESERVED_5650_5669 + " " + "#784 直し 16。http の LAN で行が足せない。",
   },
 ];

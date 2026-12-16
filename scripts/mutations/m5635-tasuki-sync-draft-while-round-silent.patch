@@ -3,19 +3,19 @@
 # 検出を期待するテスト:
 #   - apps/tasuki-sync/test/amida-handlers.test.ts
 #
-# #784 直し 11。回が進んでいる間に捨てる `amida.draft` へ失敗を返す。回の画面に誤りの帯が出る。
+# #784 直し 16。回が進んでいる間に捨てる `amida.draft` へ失敗を返す。回の画面に誤りの帯が出る。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5635-*.patch
 # 復元: git apply -R scripts/mutations/m5635-*.patch
 --- a/apps/tasuki-sync/src/application/amida-handlers.ts
 +++ b/apps/tasuki-sync/src/application/amida-handlers.ts
-@@ -155,7 +155,7 @@
-       // 回が進んでいる間の書き換えは、何も変えず・失敗も返さず捨てる（枠も使わない）。
-       // 回が始まると画面の用意の欄（`SetupPanel`）は外れて返事待ちも残らない。遅れて届いた書き換えへ失敗を返すと、
-       // 回の画面に誤りの帯が出てしまう
--      if (base.round !== null) return;
-+      if (base.round !== null) { failDomain(connId, "AMIDA_ALREADY_PICKING"); return; }
+@@ -159,7 +159,7 @@
+       // 回が進んでいる間の書き換えは、何も変えず・失敗も返さず捨てる（枠も使わない）。返事（rejected）だけ返す。
+       // 回が始まると画面の用意の欄（`SetupPanel`）は外れるので、遅れて届いた書き換えへ失敗を返すと、回の画面に誤りの帯が出てしまう
+       if (base.round !== null) {
+-        ack("rejected");
++        failDomain(connId, "AMIDA_ALREADY_PICKING"); ack("rejected");
+         return;
+       }
        // 枠に当たったら捨てる。本人には書き換え専用の失敗（`AMIDA_DRAFT_RATE_LIMITED`。始めるの `RATE_LIMITED` と分ける）を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
-       if (draftLimiter.shouldReject(limitKey, nowMs)) {
-         fail(connId, "AMIDA_DRAFT_RATE_LIMITED");

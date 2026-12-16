@@ -2,21 +2,20 @@
 #
 # 検出を期待するテスト:
 #   - apps/amida-web/tests/shared-setup.test.tsx
-#   - apps/amida-web/tests/amida-room.test.tsx
 #
-# #784 版の検めが働かず、見ていない用意で始まる。
+# #784 直し 16。「始める」が、画面に出ていた版を運ばず 0 を運ぶ。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5549-*.patch
 # 復元: git apply -R scripts/mutations/m5549-*.patch
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -116,7 +116,7 @@
-     startingRef.current = false;
+@@ -125,7 +125,7 @@
      setStarting(false);
      saveLastRows(safeLocalStorage(), model.rows);
--    onStart(draft.rev);
-+    onStart(0);
+     onStart(
+-      draft.rev,
++      0,
+       members.map((person) => person.id),
+     );
    };
-   const start = (): void => {
-     if (block !== null || !canOperate || startingRef.current) return;

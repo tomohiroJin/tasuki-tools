@@ -10,12 +10,12 @@
 # 復元: git apply -R scripts/mutations/m5614-*.patch
 --- a/apps/amida-web/src/hooks/use-shared-draft.ts
 +++ b/apps/amida-web/src/hooks/use-shared-draft.ts
-@@ -179,7 +179,7 @@
+@@ -251,7 +251,7 @@
      setTyping(relocated.typing);
      setPending(next);
      setMoved(true);
 -    setFocusRequest(ADD_FIELD_ID);
 +    setFocusRequest(null);
-   }, [received, receivedModel]);
+   }, [received, receivedModel, settle]);
  
    /** 押してすぐ送る変更（回数・消す・札・伏せる・テンプレート）。打っている途中の字も一緒に送る（足す欄の字は確定するまで送らない） */
