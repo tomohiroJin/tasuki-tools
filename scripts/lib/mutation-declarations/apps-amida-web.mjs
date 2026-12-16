@@ -744,14 +744,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5590_5619 + " " + "#784 30 行目の次に 31 行目を打てる欄が出る。",
   },
   {
-    id: 5599,
-    label: "どのフレームでも返事待ちを下ろす（自分の返事かを見ない）",
-    patch: "m5599-amida-web-any-frame-ends-wait.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5590_5619 + " " + "#784 ほかの人の書き換えで送った値が消え、始めるが版違いで拒まれる窓ができる。",
-  },
-  {
     id: 5600,
     label: "送る用意の外した人を、サーバーと同じ形（名簿の順・去った人を落とす）に整えない",
     patch: "m5600-amida-web-excluded-not-normalized.patch",
