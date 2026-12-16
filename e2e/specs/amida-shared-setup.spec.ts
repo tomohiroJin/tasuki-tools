@@ -187,6 +187,16 @@ test.describe('あみだくじの用意で、打っている欄の字はほか�
   });
 });
 
+test.describe('あみだくじの「始める」は、送っていない書き換えがあっても押下を捨てない', () => {
+  test('Given 足す欄に字を入れたまま（Enter を押さない） / When 「始める」を 1 回押す / Then 足した行も入って選ぶ段へ進む', async ({ page }) => {
+    await openAmidaTool(page, NAME_A);
+    await fillDestinations(page, [{ name: '朝会', count: 2 }]);
+    await emptyDestination(page).fill('レビュー');
+    await startButton(page).click();
+    await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+  });
+});
+
 test.describe('あみだくじの「始める」は、画面に出ていた用意の版で始め、版違いは拒んで見直させる', () => {
   test('Given A の画面が B の書き換えを受けていない（版が古い） / When A が始めるを押す / Then 拒まれて文が出て、B の行が見え、もう一度押すと B の行も入れて始まる', async ({ page, openPeer }) => {
     test.setTimeout(test.info().timeout + 30_000);
@@ -212,6 +222,8 @@ test.describe('あみだくじの「始める」は、画面に出ていた用�
       { name: 'レビュー', count: 1 },
     ]);
     await expect(destinationName(b, 2)).toHaveValue('レビュー');
+    // 「始める」は送っていない書き換えがあっても押せる（押下は保留する）ので、自分の書き換えの返事が届いたことを字で待つ
+    await expect(readout(page)).toContainText('あなたが変えました');
     await expect(startButton(page)).toBeEnabled();
 
     // When: A への受信を止め、B が 3 行目を足し、A（古い版）が始めるを押す
