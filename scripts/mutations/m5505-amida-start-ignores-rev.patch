@@ -18,4 +18,4 @@ diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
 -  if (input.rev !== draft.rev) return fail("AMIDA_DRAFT_CHANGED");
  
    if (draft.rows.length === 0) return fail("AMIDA_NO_DESTINATIONS");
-   const names = expandDestinations(draft.rows);
+   // 名前が空（空白だけ）の行は、展開の前に拒む（回数 2 以上は「 1」「 2」が付いて空でなくなり、すり抜ける。`startBlockOf` と同じ順）
