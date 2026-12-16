@@ -358,7 +358,8 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       assert.deepEqual(sub(`git ${g} push origin x`), ["git-push"], g);
       assert.deepEqual(sub(`git ${g} switch main`), ["git-switch"], g);
       assert.deepEqual(sub(`git ${g} worktree remove ../x`), ["git-worktree-remove"], g);
-      assert.deepEqual(sub(`git ${g} reset --hard`), ["git-reset-hard"], g);
+      // 2026-12-16 の追記: -C つきの reset は、許可リストの外なら git-reset-other-worktree にも当たる
+      assert.deepEqual(sub(`git ${g} reset --hard`), g === "-C ../wt" ? ["git-reset-hard", "git-reset-other-worktree"] : ["git-reset-hard"], g);
     }
   });
 
@@ -445,7 +446,18 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "git -C ../wt reset --soft HEAD~1", "git -C ../wt reset HEAD~1", "git -C ../wt reset --mixed origin/main", "git -C ../wt reset -q HEAD a.ts",
       "git -C ../wt worktree add -b fix/x ../x origin/main", "git -C ../wt worktree add ../x -B fix/x",
       "git -C ../wt status && git -C ../wt worktree add -q -b y ../y", "git -C ../wt log -1 | cat; git -C ../wt reset --soft HEAD~1",
+      // 自動のセキュリティレビュー: 束ねた短い選択肢・長い選択肢・許可リストの外の選択肢は、-C つきなら聞く（許可リストに倒す）
+      "git -C ../wt worktree add -fB fix/x ../x", "git -C ../wt worktree add --force -B fix/x ../x", "git -C ../wt worktree add -qb y ../y",
+      "git -C ../wt worktree add --orphan -b y ../y", "git -C ../wt worktree add -f ../x origin/main", "git -C ../wt worktree add --lock ../x origin/main",
+      // rev の無い worktree add は、パスの名前の枝を作る
+      "git -C ../wt worktree add ../x", "git -C ../wt worktree add -q ../x",
+      "git -C ../wt reset --soft", "git -C ../wt reset --merge", "git -C ../wt reset --keep", "git -C ../wt reset -N -- a.ts", "git -C ../wt reset --pathspec-from-file=f",
     ]) assert.equal(askSub(c), "ask", c);
+    // -C つきで通す許可リスト: worktree add は選択肢なしか --detach・-q だけでパスと rev、reset は rev の無い [-q] とパス指定
+    for (const c of [
+      "git -C ../wt worktree add ../x origin/main", "git -C ../wt worktree add -q --detach ../x abc1234", "git -C ../wt worktree add --quiet ../x main",
+      "git -C ../wt reset", "git -C ../wt reset -q", "git -C ../wt reset -q -- a.ts b.ts", "git -C ../wt reset -- a.ts",
+    ]) assert.equal(askSub(c), null, c);
     // まとめ役の -C つきの枝の作成は聞かない（サブエージェントだけの宣言）
     const askLead = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
     for (const c of ["git -C ../main worktree add -b fix/x ../x origin/main", "git -C ../wt reset --soft HEAD~1"]) assert.equal(askLead(c), null, c);
@@ -459,6 +471,8 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
     for (const c of [
       "reboot", "sudo reboot", "shutdown -h now", "sudo shutdown -r +1", "poweroff", "halt", "/sbin/reboot", "init 0", "sudo init 6", "telinit 0",
       "kill 1", "kill -9 -1", "kill -KILL -1", "sudo kill -9 1", "kill -s KILL -- -1", "echo done; kill -1", "x=$(kill 1)", "bash -c 'sudo reboot'",
+      // 自動のセキュリティレビュー: 先頭の 0 で書いた 1・-1 も同じ数として見る
+      "kill 001", "kill -9 -01", "kill -KILL -- -1", "kill -- -001",
     ]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);

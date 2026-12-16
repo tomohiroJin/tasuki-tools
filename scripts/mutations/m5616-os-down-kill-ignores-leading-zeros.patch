@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index d45df1e31..722a91e7b 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -65,7 +65,7 @@ export const OS_DOWN_COMMANDS = [
+     program: "kill",
+     args: [],
+     // 先頭の 0 で書いた形（`001`・`-01`）も同じ数として見る（自動のセキュリティレビュー）。`--` の後ろも同じ語として見る
+-    when: (words) => words.some((w) => /^-?0*1$/.test(w)),
++    when: (words) => words.some((w) => /^-?1$/.test(w)),
+     why: "PID 1（init）か -1（すべてのプロセス）へのシグナルは、OS やセッションを落としうる",
+   },
+ ];

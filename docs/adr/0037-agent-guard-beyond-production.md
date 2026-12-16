@@ -160,10 +160,10 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 
 - **呼び出し元を問わず聞く**（まとめ役でもサブエージェントでも）:
   - 本番デプロイ（ADR-0032。変えない）
-  - OS を落としうるもの: 頭が `reboot`・`shutdown`・`poweroff`・`halt`（`sudo` ほかの後ろも）・`init 0|6`・`telinit 0|6`・対象に `1`（init）か `-1`（すべてのプロセス）がある `kill`
+  - OS を落としうるもの: 頭が `reboot`・`shutdown`・`poweroff`・`halt`（`sudo` ほかの後ろも）・`init 0|6`・`telinit 0|6`・対象に `1`（init）か `-1`（すべてのプロセス。先頭の 0 で書いた `001`・`-01` も）がある `kill`
   - 未コミットの変更を実際に消す git（変更があるときだけ。決定 3 の仕組みは保つ）
 - **サブエージェントだけ聞く**（決定 2）: `git push`・`gh pr merge|close`・枝の切り替え（`checkout --detach` を含む）・`git reset --hard`・`git worktree remove`・枝の削除・
-  `-C` つきで他の作業ツリーの枝の先を動かす形（rev のある `reset`・`worktree add -b|-B`）・プロセスを止めるもの（`kill <PID>`・`pkill`・`killall`・`fuser -k`・`kill-port`・tmux の停止）
+  `-C` つきの `reset`・`worktree add` のうち許可リストの外の形（他の作業ツリーの枝の先を動かす・枝を作る。`worktree add -b|-B`）・プロセスを止めるもの（`kill <PID>`・`pkill`・`killall`・`fuser -k`・`kill-port`・tmux の停止）
 - **聞かない**: まとめ役のプロセスの停止（上の OS を落としうる形を除く。利用者の決め「プロセスの停止はオーケストレータで判断して」）・
   サブエージェントの字どおりの単一の `kill -0 <PID>`・`kill -s 0 <PID>`・`kill -n 0 <PID>`・`kill -l`・`kill -L`・`ps`・`pgrep`・止まった command のうち上に当たらないもの
 - `AGENTS.md` の「人の明示の指示か承認を待つ操作」は、フックが見る上の形に加えて、エージェントが自分で聞く（フックが全部を見るわけではない）
@@ -176,12 +176,12 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
    `kill -0 <数字の PID>…`・`kill -s 0 <PID>…`・`kill -n 0 <PID>…`・`kill -l [<数>]`・`kill -L`。つなぎ（`;`・`&&`・`|`・改行）・置換・展開・リダイレクト・引用符・グロブは字として許さないので、一致しない。
    `while kill -0 <PID> 2>/dev/null; do sleep 10; done` のように組み立てた形は、今までどおり聞く。終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done` と書く（`ps` は操作の名前を含まないので、ループに組んでも聞かれない。`AGENTS.md` のコマンドの書き方・手順書 `orchestration.md`）
 2. **読むだけ・記録するだけの許可リスト（`isTameWords`）と単純な安全な git**: 先頭の `git -C <dir>` を 1 つだけ読む（2 つ目の `-C`・ほかの全体の選択肢は今までどおり読み切れない）。
-   サブエージェントの `git -C <dir> checkout [<rev>] -- <path>`・rev の無い `reset`・枝を作らない `worktree add`・`worktree list` も通す（#612 の決め「決定 2 の単純な安全な形は `-C` を読まない」を改める。消すかは決定 3 が `-C` の先で別に見る）。
-   `-C` つきの rev のある `reset`（`--soft`・`--mixed` も）と `worktree add -b|-B` は、他の作業ツリーの枝の先を動かすので通さない（敵対的レビュー）。`-C` の無い形は main のまま
+   サブエージェントの `git -C <dir> checkout [<rev>] -- <path>`・`worktree list` と、下の許可リストの `reset`・`worktree add` も通す（#612 の決め「決定 2 の単純な安全な形は `-C` を読まない」を改める。消すかは決定 3 が `-C` の先で別に見る）。
+   `-C` つきで通る `reset` は rev の無い `reset [-q] [-- <path>…]` だけ、`worktree add` は選択肢なしか `--detach`・`-q` だけでパスと rev を書いた形だけ（ほかは聞かれる）。宣言 `git-reset-other-worktree`・`git-worktree-add-other` が許可リストの外を聞く（敵対的レビュー・自動のセキュリティレビュー。`-fB`・`--force -B` のような束ねた形を禁止の形で数えると漏れたため、許可リストに倒した）。`-C` の無い形は main のまま
 3. **引数の無い `git checkout`**: 枝の操作にも、消す操作にも数えない（今の状態を出すだけ）
 4. **決定 3 の単純な形**: `git stash -q`・`git stash pop|apply -q`（変更と食い違えば git 自身が拒む）・`git stash push [-q] -- <path>`（そのパスの変更を見る）を足した。連鎖は今までどおり聞く
 5. **OS を落としうる操作**（`OS_DOWN_COMMANDS`）: 本番デプロイと同じ読み方で文字列全体を見て、呼び出し元を問わず聞く（入口の `decideProductionOutput` の中。当たればほかの判定を流さない）。
-   `kill` は語に `1`・`-1` があれば聞く（`kill -1 <PID>` のようにシグナルの指定に当たる形も聞く側に倒す。決定 7）。測った 9 日間にこの形は 0 件で、件数は変わらない（敵対的レビュー）
+   `kill` は語が `1`・`-1`（先頭の 0 を許す `/^-?0*1$/`）なら聞く（`kill -1 <PID>` のようにシグナルの指定に当たる形も聞く側に倒す。決定 7）。測った 9 日間にこの形は 0 件で、件数は変わらない（敵対的レビュー）
 6. **決定 4・決定 5**: `ask` をやめ、**止めずに知らせる**（`permissionDecision` を付けない出力。#622 と同じ形で `systemMessage`・`additionalContext` に載せる）。ほかの判定の `ask` と重なれば理由に足す
 
 ### 途中で捨てた作り

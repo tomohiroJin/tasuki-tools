@@ -64,7 +64,8 @@ export const OS_DOWN_COMMANDS = [
     id: "kill-init-or-all",
     program: "kill",
     args: [],
-    when: (words) => words.some((w) => w === "1" || w === "-1"),
+    // 先頭の 0 で書いた形（`001`・`-01`）も同じ数として見る（自動のセキュリティレビュー）。`--` の後ろも同じ語として見る
+    when: (words) => words.some((w) => /^-?0*1$/.test(w)),
     why: "PID 1（init）か -1（すべてのプロセス）へのシグナルは、OS やセッションを落としうる",
   },
 ];
@@ -133,6 +134,25 @@ function isNonDecidingGhReview(args) {
  * 一覧の正本のここに置く（`GUARDED_COMMANDS` と同じ読み方・同じ「歯止めであって壁ではない」限界）。
  * `when(words, start)` は、`args` に当たった後の絞り込み（`start` は `args` の先頭の語の位置）。
  */
+/**
+ * `-C` つきでも通す `reset` の引数（許可リスト）: rev を書かず、選択肢は `-q`・`--quiet` だけ。パスは `--` の後ろにだけ書く
+ * （`--` の無いパスは rev と見分けられない）。index の取り消しだけで、枝の先は動かさない。
+ * @param {string[]} args `reset` の後ろの語
+ */
+function isPlainResetArgs(args) {
+  return beforeDashDash(args).every((w) => w === "-q" || w === "--quiet");
+}
+
+/**
+ * `-C` つきでも通す `worktree add` の引数（許可リスト）: 選択肢は `--detach`・`-q`・`--quiet` だけ、語はパスと rev のちょうど 2 つ。
+ * rev の無い形はパスの名前の枝を作るので通さない。`--` は使わない形だけ。
+ * @param {string[]} args `worktree add` の後ろの語
+ */
+function isPlainWorktreeAddArgs(args) {
+  const positional = args.filter((w) => !["--detach", "-q", "--quiet"].includes(w));
+  return positional.length === 2 && positional.every((w) => !w.startsWith("-"));
+}
+
 export const SUBAGENT_GUARDED_COMMANDS = [
   { id: "git-push", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, why: "push は、まとめ役か人が行う" },
   { id: "gh-pr-merge", program: "gh", args: ["pr", "merge"], argOpts: GH_ARG_OPTS, why: "PR のマージは、人の承認の後にまとめ役が行う" },
@@ -144,16 +164,17 @@ export const SUBAGENT_GUARDED_COMMANDS = [
     when: (words, start) => beforeDashDash(words.slice(start + 1)).some((w) => isLongOption(w, "--hard")), why: "reset --hard は、未コミットの変更と履歴を消す",
   },
   { id: "git-worktree-remove", program: "git", args: ["worktree", "remove"], argOpts: GIT_ARG_OPTS, why: "作業ツリーの削除は、まとめ役が棚卸しの後に行う" },
-  // 2026-12-16 の追記（敵対的レビュー）: `-C` つきで、他の作業ツリーの枝の先を動かす形。`-C` の無い形は main のまま（本体の作業ツリーでの日常の形として通す）
+  // 2026-12-16 の追記（敵対的レビュー・自動のセキュリティレビュー）: `-C` つきの reset・worktree add は、許可リストの形だけ通し、ほかは聞く
+  // （他の作業ツリーの枝の先を動かす・枝を作る形を、禁止の形を数えずに止める）。`-C` の無い形は main のまま（本体の作業ツリーでの日常の形として通す）
   {
     id: "git-reset-other-worktree", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS,
-    when: (words, start) => words.slice(0, start).includes("-C") && beforeDashDash(words.slice(start + 1)).some((w) => !w.startsWith("-")),
-    why: "-C の先の作業ツリーで rev を指す reset は、その作業ツリーの枝の先を動かす",
+    when: (words, start) => words.slice(0, start).includes("-C") && !isPlainResetArgs(words.slice(start + 1)),
+    why: "-C の先の作業ツリーで rev を指す・選択肢つきの reset は、その作業ツリーの枝の先を動かしうる",
   },
   {
-    id: "git-worktree-add-branch-other", program: "git", args: ["worktree", "add"], argOpts: GIT_ARG_OPTS,
-    when: (words, start) => words.slice(0, start).includes("-C") && words.slice(start + 2).some((w) => w === "-b" || w === "-B"),
-    why: "-C つきの worktree add -b|-B は、まとめ役の知らない枝を作る・付け替える",
+    id: "git-worktree-add-other", program: "git", args: ["worktree", "add"], argOpts: GIT_ARG_OPTS,
+    when: (words, start) => words.slice(0, start).includes("-C") && !isPlainWorktreeAddArgs(words.slice(start + 2)),
+    why: "-C つきの worktree add は、選択肢なしか --detach・-q だけで、パスと rev を書いた形のほかは枝を作る・付け替える・押し切りうる",
   },
   {
     id: "git-branch-modify", program: "git", args: ["branch"], argOpts: GIT_ARG_OPTS,

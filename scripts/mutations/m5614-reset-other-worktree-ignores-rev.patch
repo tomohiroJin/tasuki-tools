@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index ffcf81d83..1d2967408 100644
+index d45df1e31..8554c657b 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -147,7 +147,7 @@ export const SUBAGENT_GUARDED_COMMANDS = [
-   // 2026-12-16 の追記（敵対的レビュー）: `-C` つきで、他の作業ツリーの枝の先を動かす形。`-C` の無い形は main のまま（本体の作業ツリーでの日常の形として通す）
-   {
-     id: "git-reset-other-worktree", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS,
--    when: (words, start) => words.slice(0, start).includes("-C") && beforeDashDash(words.slice(start + 1)).some((w) => !w.startsWith("-")),
-+    when: (words, start) => words.slice(0, start).includes("-C") && beforeDashDash(words.slice(start + 1)).some((w) => w.startsWith("--h")),
-     why: "-C の先の作業ツリーで rev を指す reset は、その作業ツリーの枝の先を動かす",
-   },
-   {
+@@ -140,7 +140,7 @@ function isNonDecidingGhReview(args) {
+  * @param {string[]} args `reset` の後ろの語
+  */
+ function isPlainResetArgs(args) {
+-  return beforeDashDash(args).every((w) => w === "-q" || w === "--quiet");
++  return beforeDashDash(args).every((w) => w.startsWith("-"));
+ }
+ 
+ /**
