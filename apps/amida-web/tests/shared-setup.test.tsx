@@ -322,7 +322,7 @@ describe('共有の用意: 始める', () => {
     expect(startsSent()).toHaveLength(0);
   });
 
-  it('Given 始めるを保留している / When 返事の時点で始められない理由が出ている（名簿が空） / Then 保留をやめ、始めない。理由は知らせの欄に出ている', () => {
+  it('Given 始めるを保留している / When 名簿が空になった / Then 保留をやめ、始めない。理由は知らせの欄に出ている', () => {
     renderSetup({ rows: [row('a', '朝会'), row('b', 'レビュー')], rev: 3, editedBy: AYA });
     fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));

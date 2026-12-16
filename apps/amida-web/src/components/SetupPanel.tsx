@@ -180,13 +180,8 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
       return;
     }
     if (shared.dirty || !canOperate) return;
-    // 始める直前にもう一度確かめる（行き先が 0 のまま始めない）
-    // 理由は知らせの欄（`BLOCK_TEXT`）にいつも出ているので、保留をやめるだけにする
-    if (block !== null) {
-      startingRef.current = false;
-      setStarting(false);
-      return;
-    }
+    // 始められない理由（`block`）は、行き先（自分の書き換えで保留をやめる・ほかの人の書き換えで知らせて止まる）と
+    // 割り振る人（上で顔ぶれを比べて止まる）が変わらない限り、押した時のまま変わらない。ここへ来る時点で、押した時に確かめた「始められる」のまま
     fireStart();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fireStart は毎回作り直す。押した時点の値でなく、いまの値で始める
   }, [starting, shared.dirty, shared.lapses, shared.edits, block, draft.rev, draft.editedBy, selfId, canOperate, members.map((person) => person.id).join(',')]);

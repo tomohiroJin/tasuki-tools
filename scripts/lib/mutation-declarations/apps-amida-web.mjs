@@ -936,14 +936,6 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5620_5649 + " " + "#784 直し 9。書き換えた後の用意（打ちかけの名前）で回が始まる。",
   },
   {
-    id: 5628,
-    label: "保留から始める直前に、始められない理由をもう一度確かめない",
-    patch: "m5628-amida-web-start-skips-block-recheck.patch",
-    pkg: "apps/amida-web",
-    tests: ["tests/shared-setup.test.tsx"],
-    note: RESERVED_5620_5649 + " " + "#784 直し 9。行き先 0・名簿 0 のまま start が送られる。",
-  },
-  {
     id: 5629,
     label: "用意を書き換えても、打っていた行をほかの人が消した知らせを下ろさない",
     patch: "m5629-amida-web-edit-keeps-moved-notice.patch",
