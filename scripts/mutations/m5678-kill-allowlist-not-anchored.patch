@@ -1,9 +1,9 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index a9b2bd1a7..085b8d391 100644
+index b43ba84dd..7f9fd1a65 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -60,7 +60,7 @@ export function killNeedsAsk(command) {
-   if (!/(?<![a-z])kill/i.test(command) && !/\bpkill\b/i.test(command)) return false;
+@@ -61,7 +61,7 @@ export function killNeedsAsk(command) {
+   if (!/kill/i.test(command.replace(/skills/gi, "").replaceAll("SKILL.md", ""))) return false;
    const c = command.trim();
    if (isLiteralHarmlessCommand(c)) return false;
 -  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);

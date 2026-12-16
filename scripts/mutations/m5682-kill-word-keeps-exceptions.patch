@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index b43ba84dd..64a293a28 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -58,7 +58,7 @@ export const GUARDED_COMMANDS = [
+ export function killNeedsAsk(command) {
+   // 例外の語（`skills`〈大文字・小文字を問わない〉と `SKILL.md`）を先に消し、残りに `kill` の字があれば見る。例外はこの 2 語だけ
+   // （`skill -KILL`・`xkill`・`SIGKILL`・`pkill` は残る。敵対的レビュー・自動のセキュリティレビュー）
+-  if (!/kill/i.test(command.replace(/skills/gi, "").replaceAll("SKILL.md", ""))) return false;
++  if (!/kill/i.test(command)) return false;
+   const c = command.trim();
+   if (isLiteralHarmlessCommand(c)) return false;
+   const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);

@@ -165,7 +165,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 - **呼び出し元を問わず聞く**（まとめ役でもサブエージェントでも）:
   - 本番デプロイ（ADR-0032。変えない）
   - OS を落としうるもの: 頭が `reboot`・`shutdown`・`poweroff`・`halt`（`sudo` ほかの後ろも）・`init`・`telinit`（引数の形を問わず。`-t <秒>` の後ろの runlevel・`init 1`・`init S` も。敵対的レビュー）
-  - `kill` の字（大文字・小文字を問わず、前に英字が来ないもの〈`skills`・`SKILL.md` は数えない〉と `pkill`。`killall` も）を含み、文字列全体が許可リストに当たらないもの（下の判定 5）
+  - `kill` の字（例外の語〈`skills`（大文字・小文字を問わない）と `SKILL.md`〉を先に消し、残りに大文字・小文字を問わず `kill` の字があるもの。例外はこの 2 語だけで、`skill -KILL`・`xkill`・`SIGKILL`・`pkill`・`killall` も聞く）を含み、文字列全体が許可リストに当たらないもの（下の判定 5）
   - 未コミットの変更を実際に消す git（変更があるときだけ。決定 3 の仕組みは保つ）
 - **サブエージェントだけ聞く**（決定 2）: `git push`・`gh pr merge|close`・枝の切り替え（`checkout --detach` を含む）・`git reset --hard`・`git worktree remove`・枝の削除・
   `-C` つきの `reset`・`worktree add` のうち許可リストの外の形（他の作業ツリーの枝の先を動かす・枝を作る。`worktree add -b|-B`）・許可リストに当たる `kill <PID>`（シグナルを送る形）・`fuser -k`・tmux の停止
@@ -186,7 +186,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 3. **引数の無い `git checkout`**: 枝の操作にも、消す操作にも数えない（今の状態を出すだけ）
 4. **決定 3 の単純な形**: `git stash -q`・`git stash pop|apply -q`（変更と食い違えば git 自身が拒む）・`git stash push [-q] -- <path>`（そのパスの変更を見る）を足した。連鎖は今までどおり聞く
 5. **OS を落としうる操作**（`OS_DOWN_COMMANDS`）: 本番デプロイと同じ読み方で文字列全体を見て、呼び出し元を問わず聞く（入口の `decideProductionOutput` の中。当たればほかの判定を流さない）。
-   `kill` は宣言に入れず、文字列全体で見る（`killNeedsAsk`）。command に `kill` の字（大文字・小文字を問わず、前に英字が来ないもの。`/(?<![a-z])kill/i`）か `pkill` の語があれば聞き、通すのは次の 2 つだけ。
+   `kill` は宣言に入れず、文字列全体で見る（`killNeedsAsk`）。command から例外の語（`skills`〈大文字・小文字を問わない〉と `SKILL.md`）を消し、残りに `/kill/i` が当たれば聞き、通すのは次の 2 つだけ。
    (a) command 全体（前後の空白を除く）が `^kill( -[A-Z0-9]+| -s [A-Z0-9]+)?( [1-9][0-9]*)+$` に完全に一致し、対象に `1` が無い。
    (b) サブエージェントの字どおりの許可リスト（`isLiteralHarmlessCommand`。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）。
    つなぎ・包み・引用符・`xargs`・`parallel`・ループのどれがあっても聞く。まとめ役が組んだ `kill` の形も聞くので、終わりを待つのは `ps -p <PID>` と書く（手順書）。

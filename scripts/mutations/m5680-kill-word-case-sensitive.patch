@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index a9b2bd1a7..eef173855 100644
+index b43ba84dd..6dbb69500 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -57,7 +57,7 @@ export const GUARDED_COMMANDS = [
-  */
+@@ -58,7 +58,7 @@ export const GUARDED_COMMANDS = [
  export function killNeedsAsk(command) {
-   // 前に英字が来る形（skills・SKILL.md）は数えない。pkill は前に英字が来るので別に当てる（敵対的レビュー）
--  if (!/(?<![a-z])kill/i.test(command) && !/\bpkill\b/i.test(command)) return false;
-+  if (!/(?<![a-z])kill/.test(command) && !/\bpkill\b/.test(command)) return false;
+   // 例外の語（`skills`〈大文字・小文字を問わない〉と `SKILL.md`）を先に消し、残りに `kill` の字があれば見る。例外はこの 2 語だけ
+   // （`skill -KILL`・`xkill`・`SIGKILL`・`pkill` は残る。敵対的レビュー・自動のセキュリティレビュー）
+-  if (!/kill/i.test(command.replace(/skills/gi, "").replaceAll("SKILL.md", ""))) return false;
++  if (!/kill/.test(command.replace(/skills/gi, "").replaceAll("SKILL.md", ""))) return false;
    const c = command.trim();
    if (isLiteralHarmlessCommand(c)) return false;
    const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);

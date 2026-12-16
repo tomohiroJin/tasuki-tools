@@ -49,15 +49,16 @@ export const GUARDED_COMMANDS = [
 
 /**
  * 呼び出し元を問わない `kill` の判定（2026-12-16 の追記・まとめ役の決め。自動のセキュリティレビューが同じ種類の指摘を続けたので、文字列全体の許可リストだけにした）。
- * command（前後の空白を除く）に `kill` の字（大文字・小文字を問わず、前に英字が来ないもの。`killall`・`killed` も）か `pkill` の語があれば聞く。通すのは次の 2 つだけ:
+ * command（前後の空白を除く）に `kill` の字（例外の語 `skills`〈大文字・小文字を問わない〉と `SKILL.md` を消した残りに、大文字・小文字を問わず。`pkill`・`xkill`・`SIGKILL`・`killed` も）があれば聞く。通すのは次の 2 つだけ:
  * - 全体が `kill [-<SIG>|-s <SIG>] <PID>…`（PID はふつうの正の 10 進）に完全に一致し、対象に `1` が無い
  * - サブエージェントの字どおりの許可リスト（{@link isLiteralHarmlessCommand}。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）
  * つなぎ・包み・引用符・`xargs`・`parallel` のどれがあっても聞く。字をわざとばらす形（`k''ill`）は範囲外（決定 7）。
  * @param {string} command
  */
 export function killNeedsAsk(command) {
-  // 前に英字が来る形（skills・SKILL.md）は数えない。pkill は前に英字が来るので別に当てる（敵対的レビュー）
-  if (!/(?<![a-z])kill/i.test(command) && !/\bpkill\b/i.test(command)) return false;
+  // 例外の語（`skills`〈大文字・小文字を問わない〉と `SKILL.md`）を先に消し、残りに `kill` の字があれば見る。例外はこの 2 語だけ
+  // （`skill -KILL`・`xkill`・`SIGKILL`・`pkill` は残る。敵対的レビュー・自動のセキュリティレビュー）
+  if (!/kill/i.test(command.replace(/skills/gi, "").replaceAll("SKILL.md", ""))) return false;
   const c = command.trim();
   if (isLiteralHarmlessCommand(c)) return false;
   const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);
