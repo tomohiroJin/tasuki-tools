@@ -9,7 +9,7 @@
  * ここは形を検めるだけで、見せる・隠す判断は持たない。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { AMIDA_ERROR_CODES, AmidaFrameSchema, amidaErrorMessageFor, type AmidaErrorCode, type DraftView, type RoundView } from '@tasuki/amida-core';
+import { AMIDA_ERROR_CODES, AmidaAckFrameSchema, AmidaFrameSchema, amidaErrorMessageFor, type AmidaErrorCode, type DraftView, type RoundView } from '@tasuki/amida-core';
 import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { TopicFrameSchema, type TopicState } from '@tasuki/topic-core';
 
@@ -27,7 +27,13 @@ export interface AmidaSnapshot {
   readonly draft?: DraftView | undefined;
 }
 
-export type AmidaWebMessage = { type: 'topic'; state: TopicState } | { type: 'amida'; state: AmidaSnapshot } | HubServerMsg;
+/** 用意の書き換えへの返事（`amida.ack`。送った番号つき） */
+export interface AmidaAck {
+  readonly seq: number;
+  readonly outcome: 'applied' | 'unchanged' | 'rejected';
+}
+
+export type AmidaWebMessage = { type: 'topic'; state: TopicState } | { type: 'amida'; state: AmidaSnapshot } | { type: 'amida.ack'; ack: AmidaAck } | HubServerMsg;
 
 /** 契約に合うフレームだけを返す。合わなければ `null`（捨てる判断は同期フックが持つ）。 */
 export function parseAmidaWebMessage(raw: string): AmidaWebMessage | null {
@@ -40,6 +46,8 @@ export function parseAmidaWebMessage(raw: string): AmidaWebMessage | null {
     const { round, present, draft } = amida.value;
     return { type: 'amida', state: { round: round as RoundView | null, present, ...(draft === undefined ? {} : { draft }) } };
   }
+  const ack = parseBoundaryMessage(AmidaAckFrameSchema, raw);
+  if (ack.isOk()) return { type: 'amida.ack', ack: { seq: ack.value.seq, outcome: ack.value.outcome } };
   const hub = parseBoundaryMessage(HubServerMsgSchema, raw);
   return hub.isOk() ? hub.value : null;
 }

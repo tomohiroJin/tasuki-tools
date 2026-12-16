@@ -193,15 +193,15 @@ describe("用意（draft）を載せる（#784）", () => {
 });
 
 describe("makeAmidaBroadcaster.publishAfterRoster（名簿の配信）", () => {
-  it("名簿に居ない人を外した人から落としてから配る。版を進め、送り主は空にする", () => {
+  it("名簿に居ない人を外した人から落としてから配る。版と送り主は変えない", () => {
     const { broadcaster, sent, amidas } = setup();
     amidas.put(ROOM_CODE, withExcluded(["p-3", "p-gone"]));
     expect(amidas.get(ROOM_CODE)?.draft.excluded).toEqual(["p-3", "p-gone"]);
     broadcaster.publishAfterRoster(ROOM_CODE);
     const stored = amidas.get(ROOM_CODE)?.draft;
     expect(stored?.excluded).toEqual(["p-3"]);
-    expect(stored?.rev).toBe(2);
-    expect(stored?.editedBy).toBeNull();
+    expect(stored?.rev).toBe(1);
+    expect(stored?.editedBy).toEqual({ id: "p-1", name: "あおい" });
     expect(frames(sent)).toHaveLength(3);
     for (const { frame } of frames(sent)) expect(frame.draft?.excluded).toEqual(["p-3"]);
   });

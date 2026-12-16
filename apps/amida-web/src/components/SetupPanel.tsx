@@ -52,7 +52,7 @@ import {
   rowCountText,
   selfName,
 } from '../copy';
-import { ADD_FIELD_ID, useSharedDraft } from '../hooks/use-shared-draft';
+import { ADD_FIELD_ID, useSharedDraft, type DraftAck } from '../hooks/use-shared-draft';
 import type { DraftRequest } from '../hooks/use-amida-sync';
 import type { AmidaPerson } from '../server-message';
 import { loadLastRows, safeLocalStorage, saveLastRows } from '../storage/templates';
@@ -65,20 +65,20 @@ export interface SetupPanelProps {
   /** 共有の用意（サーバーから届いた最後のもの） */
   readonly draft: DraftView;
   readonly canOperate: boolean;
-  /** サーバーが失敗を返した回数（増えたら、送った用意の返事待ちを捨てる） */
-  readonly rejections?: number;
-  /** 用意を丸ごと送る（返事を待たない） */
-  onDraft(request: DraftRequest): void;
-  /** 共有の用意から始める（画面に出ていた版を運ぶ） */
-  onStart(rev: number): void;
+  /** 用意の書き換えへの、いちばん新しい返事（番号つき） */
+  readonly ack?: DraftAck | null;
+  /** 用意を丸ごと送る（返事を待たない）。`seq` は通し番号 */
+  onDraft(request: DraftRequest, seq: number): void;
+  /** 共有の用意から始める（画面に出ていた版と、割り振る人の ID を運ぶ） */
+  onStart(rev: number, members: readonly string[]): void;
 }
 
-export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0, onDraft, onStart }: SetupPanelProps) {
+export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onDraft, onStart }: SetupPanelProps) {
   const shared = useSharedDraft(
     draft,
     onDraft,
     present.map((person) => person.id),
-    rejections,
+    ack,
     selfId,
   );
   const { model, fields } = shared;
@@ -124,7 +124,10 @@ export function SetupPanel({ present, selfId, draft, canOperate, rejections = 0,
     startingRef.current = false;
     setStarting(false);
     saveLastRows(safeLocalStorage(), model.rows);
-    onStart(draft.rev);
+    onStart(
+      draft.rev,
+      members.map((person) => person.id),
+    );
   };
   const start = (): void => {
     if (block !== null || !canOperate || startingRef.current) return;

@@ -13,6 +13,7 @@ import {
   MAX_DRAFT_ROWS,
   MAX_LINES,
   MAX_MEMBER_ID_LENGTH,
+  MAX_DRAFT_SEQ,
   MAX_EXCLUDED,
   MAX_ROW_COUNT,
 } from "./limits.js";
@@ -50,6 +51,8 @@ export const AmidaCommandSchema = v.variant("command", [
   // 用意を丸ごと置き換える（回が進んでいる間はサーバーが捨てる）。行き先・割り振る人（外した人）・伏せる設定をまとめて運ぶ
   v.strictObject({
     command: v.literal("amida.draft"),
+    /** 送り手が付ける通し番号。サーバーは、どの `amida.draft` にも同じ番号の返事（`amida.ack`）を、送った人へちょうど 1 つ返す */
+    seq: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_DRAFT_SEQ)),
     rows: draftRowsSchema,
     excluded: excludedSchema,
     hidden: v.boolean(),
@@ -58,6 +61,8 @@ export const AmidaCommandSchema = v.variant("command", [
   v.strictObject({
     command: v.literal("amida.start"),
     rev: v.pipe(v.number(), v.integer(), v.minValue(0)),
+    /** 始める人の画面に出ていた、割り振る人の ID の並び。サーバーが導いた顔ぶれと集合で比べ、違えば始めない。**要素を調べる前に長さで落とす** */
+    members: v.pipe(v.array(v.unknown()), v.maxLength(MAX_EXCLUDED), v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_MEMBER_ID_LENGTH)))),
   }),
   v.strictObject({ command: v.literal("amida.claim"), line: indexSchema }),
   v.strictObject({ command: v.literal("amida.unclaim"), line: indexSchema }),
@@ -110,6 +115,18 @@ const draftViewSchema = v.object({
   rev: v.number(),
   editedBy: v.nullable(personSchema),
 });
+
+/**
+ * 用意の書き換え（`amida.draft`）への返事。**どの書き換えにも、送った人へちょうど 1 つ**（当てたとき・何も変わらなかったとき・拒んだとき）。
+ * 画面はこれで「送った書き換えの返事待ち」を下ろす（中身の一致では見分けない）。
+ * 拒んだときの理由は、別の失敗のフレーム（`error`）で来る（回が進んでいる間は黙って捨てるので、返事だけ来る）
+ */
+export const AmidaAckFrameSchema = v.object({
+  type: v.literal("amida.ack"),
+  seq: v.number(),
+  outcome: v.picklist(["applied", "unchanged", "rejected"]),
+});
+export type AmidaAckFrame = v.InferOutput<typeof AmidaAckFrameSchema>;
 
 export const AmidaFrameSchema = v.object({
   type: v.literal("amida"),

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AMIDA_DOMAIN_ERROR_CODES,
   AMIDA_ERROR_CODES,
+  AmidaAckFrameSchema,
   AmidaCommandSchema,
   AmidaErrorFrameSchema,
   AmidaFrameSchema,
@@ -11,6 +12,7 @@ import {
   MAX_LINES,
   MAX_DRAFT_ROWS,
   MAX_MEMBER_ID_LENGTH,
+  MAX_DRAFT_SEQ,
   MAX_EXCLUDED,
   MAX_ROW_COUNT,
   fill,
@@ -18,9 +20,10 @@ import {
 } from "../src/index.js";
 import { alice, bob, startWith, zero } from "./support.js";
 
-const startCmd = { command: "amida.start", rev: 3 };
+const startCmd = { command: "amida.start", rev: 3, members: ["p-a"] };
 const draftCmd = {
   command: "amida.draft",
+  seq: 1,
   rows: [{ id: "a1", name: "朝会", count: 1 }],
   excluded: ["p-a"],
   hidden: true,
@@ -63,12 +66,36 @@ describe("AmidaCommandSchema", () => {
   });
 
   it("始めるは版（rev）だけを運ぶ。古い形（行き先・割り振る人・伏せる）は拒む", () => {
-    expect(ok({ command: "amida.start", rev: 0 })).toBe(true);
+    expect(ok({ command: "amida.start", rev: 0, members: [] })).toBe(true);
     expect(ok({ command: "amida.start" })).toBe(false);
-    for (const rev of [-1, 1.5, "1", Number.NaN, null]) expect(ok({ command: "amida.start", rev }), String(rev)).toBe(false);
+    for (const rev of [-1, 1.5, "1", Number.NaN, null]) expect(ok({ command: "amida.start", rev, members: [] }), String(rev)).toBe(false);
     expect(ok({ command: "amida.start", destinations: ["朝会", "レビュー"], memberIds: ["p-a"], hidden: true })).toBe(false);
     expect(ok({ ...startCmd, hidden: true })).toBe(false);
     expect(ok({ ...startCmd, memberIds: ["p-a"] })).toBe(false);
+  });
+
+  it("始めるは、画面に出ていた割り振る人（members）を必ず運ぶ。長さ・各 ID の長さを境界で落とす", () => {
+    expect(ok({ command: "amida.start", rev: 0 })).toBe(false);
+    expect(ok({ ...startCmd, members: Array.from({ length: MAX_EXCLUDED }, (_, i) => `p${i}`) })).toBe(true);
+    expect(ok({ ...startCmd, members: Array.from({ length: MAX_EXCLUDED + 1 }, (_, i) => `p${i}`) })).toBe(false);
+    expect(ok({ ...startCmd, members: [""] })).toBe(false);
+    expect(ok({ ...startCmd, members: ["x".repeat(MAX_MEMBER_ID_LENGTH + 1)] })).toBe(false);
+    expect(ok({ ...startCmd, members: [1] })).toBe(false);
+  });
+
+  it("用意の書き換えは通し番号（seq。0〜MAX_DRAFT_SEQ の整数）を必ず運ぶ", () => {
+    const { seq: _omit, ...withoutSeq } = draftCmd;
+    expect(ok(withoutSeq)).toBe(false);
+    expect(ok({ ...draftCmd, seq: 0 })).toBe(true);
+    expect(ok({ ...draftCmd, seq: MAX_DRAFT_SEQ })).toBe(true);
+    for (const seq of [-1, 1.5, MAX_DRAFT_SEQ + 1, "1", null, Number.NaN]) expect(ok({ ...draftCmd, seq }), String(seq)).toBe(false);
+  });
+
+  it("書き換えへの返事（amida.ack）は、通し番号と結果（applied・unchanged・rejected）を持つ", () => {
+    const parse = (x: unknown): boolean => v.safeParse(AmidaAckFrameSchema, x).success;
+    for (const outcome of ["applied", "unchanged", "rejected"]) expect(parse({ type: "amida.ack", seq: 3, outcome })).toBe(true);
+    expect(parse({ type: "amida.ack", seq: 3, outcome: "other" })).toBe(false);
+    expect(parse({ type: "amida.ack", outcome: "applied" })).toBe(false);
   });
 
   it("用意の書き換え: 行は 0〜MAX_DRAFT_ROWS 件・名前は MAX_DESTINATION_LENGTH 字まで・回数は 1〜MAX_ROW_COUNT の整数", () => {

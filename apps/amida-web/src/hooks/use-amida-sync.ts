@@ -24,6 +24,7 @@ import {
   parseAmidaRoomCall,
   parseAmidaTakeawayReceipt,
   parseAmidaWebMessage,
+  type AmidaAck,
   type AmidaSnapshot,
 } from '../server-message';
 
@@ -39,6 +40,11 @@ const TEXTS = {
 } as const;
 
 /** 用意の書き換え（`amida.draft` の引数）。行き先の行・外した人・伏せる設定を丸ごと送る */
+/** 受けた返事（`n` は受けた順。同じ番号・結果でも新しい返事と見分ける） */
+export interface AmidaAckState extends AmidaAck {
+  readonly n: number;
+}
+
 export interface DraftRequest {
   readonly rows: readonly { readonly id: string; readonly name: string; readonly count: number }[];
   readonly excluded: readonly string[];
@@ -62,8 +68,8 @@ export interface AmidaSync {
   readonly receivedAt: number;
   /** 送ってから返事がまだ届いていない（押させない） */
   readonly sending: boolean;
-  /** サーバーが失敗を返した回数（用意の書き換えが捨てられたとき、画面が送った値を下ろすため） */
-  readonly rejections: number;
+  /** 用意の書き換えへの、いちばん新しい返事（番号つき）。同じ返事でも新しい値で来る（`n` が進む） */
+  readonly ack: AmidaAckState | null;
   readonly error: string | null;
   readonly retryNotice: string | null;
   clearError(): void;
@@ -71,10 +77,10 @@ export interface AmidaSync {
   dismissCall(): void;
   /** 持ち帰りに入れる口（#741） */
   readonly takeaway: TakeawayPort;
-  /** 用意を丸ごと置き換える。**返事を待たない**（送信中にしない。打つたびに欄が押せなくなるため） */
-  draft(request: DraftRequest): void;
-  /** 共有の用意から始める。画面に出ていた用意の版（`rev`）を運ぶ */
-  start(rev: number): void;
+  /** 用意を丸ごと置き換える。**返事を待たない**（送信中にしない。打つたびに欄が押せなくなるため）。`seq` は送り手が付ける通し番号で、返事（`ack`）が運んでくる */
+  draft(request: DraftRequest, seq: number): void;
+  /** 共有の用意から始める。画面に出ていた用意の版（`rev`）と、割り振る人の ID を運ぶ */
+  start(rev: number, members: readonly string[]): void;
   claim(line: number): void;
   unclaim(line: number): void;
   fill(): void;
@@ -88,8 +94,9 @@ export function useAmidaSync(roomCode: string): AmidaSync {
   /** 自分の操作を送ってから、その返事（フレームか失敗）をまだ受けていない */
   const awaitingReplyRef = useRef(false);
   const [awaiting, setAwaiting] = useState(false);
-  /** サーバーが失敗を返した回数（用意の書き換えが捨てられたとき、画面が送った値を下ろすため） */
-  const [rejections, setRejections] = useState(0);
+  /** 用意の書き換えへの、いちばん新しい返事 */
+  const [ack, setAck] = useState<AmidaAckState | null>(null);
+  const ackCount = useRef(0);
 
   const room = useToolRoomSync({
     roomCode,
@@ -107,6 +114,11 @@ export function useAmidaSync(roomCode: string): AmidaSync {
           awaitingReplyRef.current = false;
           setAwaiting(false);
           return;
+        case 'amida.ack':
+          // 返事は番号で受ける（失敗のフレームは、用意の書き換えの返事とは数えない。理由を出すだけ）
+          ackCount.current += 1;
+          setAck({ ...msg.ack, n: ackCount.current });
+          return;
         case 'room.joined':
           // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
           awaitingReplyRef.current = false;
@@ -114,8 +126,6 @@ export function useAmidaSync(roomCode: string): AmidaSync {
           handlers.joined(msg);
           return;
         case 'error':
-          // 数えるのは、用意の書き換えが捨てられたときだけ（始められない・参加できない等の失敗では、送った値を下ろさない）
-          if (msg.code === 'AMIDA_DRAFT_RATE_LIMITED') setRejections((count) => count + 1);
           awaitingReplyRef.current = false;
           setAwaiting(false);
           handlers.failed(msg.code, amidaErrorText(msg.code, msg.message));
@@ -136,14 +146,15 @@ export function useAmidaSync(roomCode: string): AmidaSync {
     };
     return {
       // 用意の書き換えは返事（フレーム）を待たない。`awaiting` を立てると、打つたびに入力の欄が押せなくなる（設計 §5.2）
-      draft: (request: DraftRequest) =>
+      draft: (request: DraftRequest, seq: number) =>
         send({
           command: 'amida.draft',
+          seq,
           rows: request.rows.map((row) => ({ id: row.id, name: row.name, count: row.count })),
           excluded: [...request.excluded],
           hidden: request.hidden,
         } satisfies AmidaCommand as unknown as Record<string, unknown>),
-      start: (rev: number) => dispatch({ command: 'amida.start', rev }),
+      start: (rev: number, members: readonly string[]) => dispatch({ command: 'amida.start', rev, members: [...members] }),
       claim: (line: number) => dispatch({ command: 'amida.claim', line }),
       unclaim: (line: number) => dispatch({ command: 'amida.unclaim', line }),
       fill: () => dispatch({ command: 'amida.fill' }),
@@ -166,7 +177,7 @@ export function useAmidaSync(roomCode: string): AmidaSync {
       receivedAt: slot?.receivedAt ?? 0,
       sending: awaiting,
       error: room.error,
-      rejections,
+      ack,
       retryNotice: room.retryNotice,
       clearError: room.clearError,
       call: room.call,
@@ -174,6 +185,6 @@ export function useAmidaSync(roomCode: string): AmidaSync {
       takeaway: room.takeaway,
       ...commands,
     }),
-    [room, slot, awaiting, rejections, commands],
+    [room, slot, awaiting, ack, commands],
   );
 }

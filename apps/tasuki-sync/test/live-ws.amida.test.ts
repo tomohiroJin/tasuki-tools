@@ -118,12 +118,13 @@ const rowsOf = () => [
 async function begin(client: LiveAmidaClient, everyone: string[], memberIds: string[], hidden = true): Promise<void> {
   client.send({
     command: "amida.draft",
+    seq: 0,
     rows: rowsOf(),
     excluded: everyone.filter((id) => !memberIds.includes(id)),
     hidden,
   });
   const f = frameOf(await client.take(isAmidaWith((x) => x.draft?.rows.length === 2 && x.draft.hidden === hidden), "用意の共有"));
-  client.send({ command: "amida.start", rev: f.draft?.rev ?? -1 });
+  client.send({ command: "amida.start", rev: f.draft?.rev ?? -1, members: memberIds });
 }
 
 /** 2 本のあみだの接続を同じルームへ参加させる。 */
@@ -207,7 +208,7 @@ describe("用意の共有（#784）", () => {
     const { code, a, b, ja } = await twoAmida();
 
     // When: いずみが用意を書き換える
-    a.send({ command: "amida.draft", rows: rowsOf(), excluded: [], hidden: false });
+    a.send({ command: "amida.draft", seq: 0, rows: rowsOf(), excluded: [], hidden: false });
 
     // Then: かえでの画面に、いずみが変えたと分かる用意が届く
     const f = frameOf(await b.take(isAmidaWith((x) => x.draft?.rows.length === 2), "b に用意"));
@@ -233,11 +234,11 @@ describe("用意の共有（#784）", () => {
   it("古い版（rev）で始めると AMIDA_DRAFT_CHANGED で拒まれ、回は始まらない", async () => {
     // Given
     const { a, b } = await twoAmida();
-    a.send({ command: "amida.draft", rows: rowsOf(), excluded: [], hidden: true });
+    a.send({ command: "amida.draft", seq: 0, rows: rowsOf(), excluded: [], hidden: true });
     await b.take(isAmidaWith((x) => x.draft?.rev === 1), "b に版 1");
 
     // When
-    b.send({ command: "amida.start", rev: 0 });
+    b.send({ command: "amida.start", rev: 0, members: [] });
 
     // Then
     const err = await b.take((m) => m.type === "error", "古い版の拒み");
@@ -267,7 +268,7 @@ describe("用意の共有（#784）", () => {
 });
 
 describe("名簿の変化と用意（#784）", () => {
-  it("外した人が名簿から去ると、次に配るフレームの用意の外した人から落ちる（版は進み、送り主は空になる）", async () => {
+  it("外した人が名簿から去ると、次に配るフレームの用意の外した人から落ちる（版は変わらない）", async () => {
     // Given: かえでを外した用意。ハブで作ったルームに timer の接続（退出の操作役）が居る
     const hub = await server.connectHub("hub");
     const code = await hubCreate(hub, "モブ", "あや");
@@ -277,7 +278,7 @@ describe("名簿の変化と用意（#784）", () => {
     await amidaJoin(a, code, "いずみ");
     const b = await server.connectAmida("b");
     const jb = await amidaJoin(b, code, "かえで");
-    a.send({ command: "amida.draft", rows: rowsOf(), excluded: [jb.participantId], hidden: true });
+    a.send({ command: "amida.draft", seq: 0, rows: rowsOf(), excluded: [jb.participantId], hidden: true });
     await a.take(isAmidaWith((f) => f.draft?.excluded.length === 1), "かえでを外した用意");
 
     // When: かえでを退出させる
@@ -286,8 +287,7 @@ describe("名簿の変化と用意（#784）", () => {
     // Then
     const f = frameOf(await a.take(isAmidaWith((x) => !x.present.some((p) => p.id === jb.participantId)), "退出の後の配り直し"));
     expect(f.draft?.excluded).toEqual([]);
-    expect(f.draft?.rev).toBe(2);
-    expect(f.draft?.editedBy).toBeNull();
+    expect(f.draft?.rev).toBe(1);
   });
 });
 
@@ -387,7 +387,7 @@ describe("ほかの道具の接続", () => {
     const before = amidaRaw(a).length;
 
     // When
-    d.sendRaw(JSON.stringify({ command: "amida.start", rev: 0 }));
+    d.sendRaw(JSON.stringify({ command: "amida.start", rev: 0, members: [] }));
 
     // Then
     const err = await d.take((m) => m.type === "error", "ダイスの接続の拒み");

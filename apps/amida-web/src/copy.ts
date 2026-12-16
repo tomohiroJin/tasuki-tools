@@ -83,7 +83,7 @@ export const START_BUTTON = '始める';
 /** 送っていない書き換えがあるうちに「始める」を押したとき、返事が届くまでのボタンの字（二度押しを防ぐ） */
 export const START_PENDING_TEXT = '始めています';
 /** 保留中に、ほかの人が用意を変えたとき（見ていない中身で始めない） */
-export const START_OTHER_CHANGED_TEXT = 'ほかの人が用意を変えました。確かめてから、もう一度始めてください';
+export const START_OTHER_CHANGED_TEXT = 'いる人か用意が変わりました。確かめてから、もう一度始めてください';
 /** 保留中に、書き換えの返事が届かなかったとき */
 export const START_LAPSED_TEXT = '変更が全員の画面に出たか、確かめられません。用意を見直して、もう一度始めてください';
 

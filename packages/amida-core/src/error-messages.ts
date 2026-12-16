@@ -21,7 +21,7 @@ const AMIDA_ERROR_MESSAGES: Record<AmidaErrorCode, string> = {
   AMIDA_TOO_FEW_LINES: `行き先と割り振る人は、多い方を ${MIN_LINES} 以上にしてください`,
   AMIDA_TOO_MANY_LINES: `行き先と割り振る人は、それぞれ ${MAX_LINES} までです`,
   AMIDA_NO_MEMBERS: "割り振る人を 1 人以上選んでください",
-  AMIDA_DRAFT_CHANGED: "始める前に、ほかの人が用意を変えました。内容を見てから、もう一度押してください",
+  AMIDA_DRAFT_CHANGED: "始める前に、いる人か用意が変わりました。確かめてから、もう一度押してください",
   AMIDA_INVALID_DRAFT: "用意の内容が正しくありません",
   AMIDA_ALREADY_PICKING: "選んでいる途中のあみだがあります",
   AMIDA_NO_ROUND: "あみだが始まっていません",

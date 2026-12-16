@@ -208,7 +208,8 @@ TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh landing
 `amida.start` の形が `{ destinations, memberIds, hidden }` から `{ rev }` に**変わり**、`amida` フレームに用意の段だけ `draft` が載り、選ぶ段の写しに
 `destinations`（伏せる回でも）と `slots`（伏せない回だけ）が足される（決めたことは `docs/superpowers/specs/2026-12-15-amida-shared-setup-design.md`・`docs/adr/0042`・`0011` の 2026-12-15 の追記）。
 **後ろ向きの互換は持たない**（古い `amida.start` は受けない）。新しいアプリ・Caddy の断片・root の用意は要らない。
-頻度の枠（`AMIDA_DRAFT_CAPACITY`）に当たった `amida.draft` は、**新しい失敗のコード `AMIDA_DRAFT_RATE_LIMITED`**（と、いまのフレーム 1 通）を、送った接続だけへ返す（始めるの `RATE_LIMITED` と分け、画面が「書き換えが捨てられた」と見分けるため）。古い画面はこのコードを契約外として捨て、送った値が 3 秒見えてから戻る（元の動き。害は小さい）。回が進んでいる間の `amida.draft` は、これまでどおり黙って捨てる。名簿から去った人を外した人から刈ると、用意の版が進み送り主が空になる。`excluded` の上限は 30 から 400（`MAX_EXCLUDED`）に広がる（古いサーバーは 31 件以上を `INVALID_COMMAND` で拒む。同期サーバーを先に配る順なら起きない）。
+**直し 16（PR #789 の 6 回目のレビュー）で、返事の取り方を替えた**: `amida.draft` に送り手が付ける通し番号 `seq` が増え、サーバーは**どの `amida.draft` にも、送った接続へちょうど 1 つ**、新しい返事のフレーム `{ "type": "amida.ack", "seq", "outcome" }` を返す（`outcome` は `applied`・`unchanged`・`rejected`。当てた配信より後に届く）。画面は、返事待ちをこの番号で下ろす（中身の一致では見分けない）。`amida.start` には、始める人の画面に出ていた割り振る人の ID の並び `members` が増え、サーバーが導いた顔ぶれと集合で違えば `AMIDA_DRAFT_CHANGED` で拒む（名簿の変化は版を進めないため、版だけでは見えない顔ぶれの違いを見る）。頻度の枠（`AMIDA_DRAFT_CAPACITY`）に当たった `amida.draft` には、失敗のコード `AMIDA_DRAFT_RATE_LIMITED`（始めるの `RATE_LIMITED` と分けた）といまのフレーム 1 通のあと、返事（`rejected`）が返る。回が進んでいる間の `amida.draft` は、これまでどおり失敗を返さず捨て、返事（`rejected`）だけ返す。`excluded` の上限は 30 から 400（`MAX_EXCLUDED`）に広がる。名簿から去った人を外した人から刈っても、版・送り主は変えない。
+**古い画面 × 新しいサーバー**: 古い画面の `amida.draft`（`seq` 無し）と `amida.start`（`members` 無し）は境界で `INVALID_COMMAND` になり、用意の書き換えも始めるも通らない（読み込み直せば新しい画面になる）。**古いサーバー × 新しい画面**: `seq`・`members` を余計な項目として `INVALID_COMMAND` で拒む。どちらも、同期サーバーを先に配る順なら、窓は配布の数分に収まる。
 
 配る順は **同期サーバーが先・画面が後**（変えない）。同期サーバーを含む `timer` を先頭に置き、そのあと `amida`。
 

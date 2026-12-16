@@ -37,7 +37,16 @@ export const ADD_FIELD_ID = '+add';
 
 /** 行の識別子（`^[A-Za-z0-9_-]{1,16}$`）。秘密でもくじの乱数でもない */
 export function makeRowId(): string {
-  return crypto.randomUUID().replaceAll('-', '').slice(0, 12);
+  // `crypto.randomUUID` は、安全でない文脈（http の LAN など）では無い。`storage/templates.ts` の `defaultNewId` と同じ守りで、時刻と乱数から作る
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID().replaceAll('-', '').slice(0, 12);
+  return `${Date.now().toString(36).slice(-6)}${Math.random().toString(36).slice(2, 8)}`.padEnd(12, '0').slice(0, 12);
+}
+
+/** 用意の書き換えへの返事 */
+export interface DraftAck {
+  readonly n: number;
+  readonly seq: number;
+  readonly outcome: 'applied' | 'unchanged' | 'rejected';
 }
 
 export interface DraftField {
@@ -84,12 +93,16 @@ export interface SharedDraft {
   applyTemplate(rows: readonly DestinationRow[]): void;
 }
 
+/** 送る書き換えの通し番号。画面が作り直されても戻らない（前の画面が送った書き換えの返事が、あとから届いても取り違えない） */
+let nextSeq = 1;
+
 export function useSharedDraft(
   received: DraftView,
-  send: (input: DraftModel) => void,
+  /** 用意を送る。`seq` は送り手が付ける通し番号（サーバーが同じ番号の返事を返す） */
+  send: (input: DraftModel, seq: number) => void,
   presentIds: readonly string[],
-  /** サーバーが失敗を返した回数。増えたら、送った用意の返事待ちを捨てる（捨てられた書き換えの値を見せ続けない） */
-  rejections = 0,
+  /** 用意の書き換えへの返事（番号つき）。同じ返事でも `n` が進む。返事で返事待ちを下ろす */
+  ack: DraftAck | null = null,
   /** 自分の参加者 ID。ほかの人の書き換え（編集者が自分でないフレーム）の見分けに使う */
   selfId: string | null = null,
 ): SharedDraft {
@@ -118,7 +131,7 @@ export function useSharedDraft(
     if (dismissMoved) setMoved(false);
   }, []);
   /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
-  const inflight = useRef<DraftModel[]>([]);
+  const inflight = useRef<{ seq: number; model: DraftModel }[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const backstop = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 直前に受けた用意の版 */
@@ -143,8 +156,9 @@ export function useSharedDraft(
     // 外した人の整え: 去った人は落とすが、返事待ちの用意の外した人（`current` が土台）も残す（落とすと、返事の前の次の書き換えで消える）
     const next = { ...finalize(model, keep), excluded: normalizeExcluded(model.excluded, present, [...new Set([...current.excluded, ...got.excluded])]) };
     if (sameModel(next, finalize(current, keep))) return next;
-    live.current.send(next);
-    inflight.current.push(next);
+    const seq = nextSeq++;
+    live.current.send(next, seq);
+    inflight.current.push({ seq, model: next });
     setSent(next);
     if (backstop.current !== null) clearTimeout(backstop.current);
     backstop.current = setTimeout(() => {
@@ -154,19 +168,6 @@ export function useSharedDraft(
     }, SENT_BACKSTOP_MS);
     return next;
   }, []);
-
-  // サーバーが失敗を返した（用意の書き換えが捨てられた）。送った値と返事待ちを捨て、「始める」の保留は落とす（`lapses`）
-  const rejectionsSeen = useRef(rejections);
-  useEffect(() => {
-    if (rejections === rejectionsSeen.current) return;
-    rejectionsSeen.current = rejections;
-    if (inflight.current.length === 0) return;
-    inflight.current = [];
-    if (backstop.current !== null) clearTimeout(backstop.current);
-    backstop.current = null;
-    setSent(null);
-    setLapses((count) => count + 1);
-  }, [rejections]);
 
   /** 打っている欄が、すでにサーバーにある行なら、空になっても残す（打ち直すとき回数を失わない） */
   const keepOf = useCallback((): ReadonlySet<string> => {
@@ -204,29 +205,43 @@ export function useSharedDraft(
     [commit, keepOf],
   );
 
+  /** 返事待ちを全部下ろし、保険のタイマーも消す。画面は届いた用意に戻る */
+  const settle = useCallback((all: boolean): void => {
+    if (all) inflight.current = [];
+    if (inflight.current.length > 0) return;
+    if (backstop.current !== null) clearTimeout(backstop.current);
+    backstop.current = null;
+    setSent(null);
+  }, []);
+
+  // 用意の書き換えへの返事（番号つき）。**この番号までの返事待ちを下ろす**（中身が同じかでは見分けない）。
+  // 拒まれた（rejected）なら、その後ろも含めて全部下ろし、届いた用意を正にする。「始める」の保留は落とす（`lapses`）。
+  // 何も変わらなかった（unchanged）なら、知らせは出さない（サーバーの用意は送った中身のまま）
+  const ackSeen = useRef<number | null>(null);
+  useEffect(() => {
+    if (ack === null || ack.n === ackSeen.current) return;
+    ackSeen.current = ack.n;
+    inflight.current = inflight.current.filter((entry) => entry.seq > ack.seq);
+    if (ack.outcome === 'rejected') {
+      settle(true);
+      setLapses((count) => count + 1);
+      return;
+    }
+    settle(false);
+  }, [ack, settle]);
+
   // 新しいフレームが届いたとき: 自分の書き換えの返事（送った用意と同じ中身）なら、その分までの返事待ちを下ろす。
   // ほかの人の書き換え・名簿の変化のフレームでは下ろさない。打っていた行が消えていたら、字を足す欄へ足す（行にも送りもしない）
   useEffect(() => {
-    const replied = inflight.current.findIndex((model) => sameModel(model, receivedModel));
     // ほかの人の書き換え: 版（`rev`）が直前に受けた版より進み、編集者が自分でないフレーム。
-    // 名簿の変化だけのフレーム（版が進まない。古い用意のまま届く）は、送った値の上書きに使わない
+    // 名簿の変化だけのフレーム（版が進まない。古い用意のまま届く）は、送った値の上書きに使わない。
+    // 自分の書き換えの返事かどうかは、中身でなく番号（`ack`）で見る
     const advanced = received.rev > revSeen.current;
     revSeen.current = received.rev;
     const byOther = advanced && received.editedBy !== null && received.editedBy.id !== live.current.selfId;
-    if (replied >= 0) inflight.current = inflight.current.slice(replied + 1);
-    // 自分の返事のどれにも当たらない、ほかの人の書き換えは、届いた用意を正とする。
-    // 送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう（後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
-    else if (byOther) {
-      inflight.current = [];
-      if (backstop.current !== null) clearTimeout(backstop.current);
-      backstop.current = null;
-    }
-    if (inflight.current.length === 0) {
-      // 返事待ちが空になったら、保険のタイマーも消す（古いタイマーが後から `lapses` を増やして、次の保留を取り消さない）
-      if (backstop.current !== null) clearTimeout(backstop.current);
-      backstop.current = null;
-      setSent(null);
-    }
+    // ほかの人の書き換えは、届いた用意を正とする。送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう
+    // （後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
+    if (byOther) settle(true);
     const { typing: typed, pending: waiting } = live.current;
     const relocated = relocateRemoved(typed, knownIds.current, received.rows);
     knownIds.current = new Set(received.rows.map((row) => row.id));
@@ -237,7 +252,7 @@ export function useSharedDraft(
     setPending(next);
     setMoved(true);
     setFocusRequest(ADD_FIELD_ID);
-  }, [received, receivedModel]);
+  }, [received, receivedModel, settle]);
 
   /** 押してすぐ送る変更（回数・消す・札・伏せる・テンプレート）。打っている途中の字も一緒に送る（足す欄の字は確定するまで送らない） */
   const change = useCallback(

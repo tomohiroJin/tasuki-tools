@@ -118,7 +118,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
       case "amida.draft":
         return setDraft(base, { rows: cmd.rows, excluded: cmd.excluded, hidden: cmd.hidden }, me, rosterIds);
       case "amida.start":
-        return start(base, { rev: cmd.rev }, { by: me, present, random: draw.random });
+        return start(base, { rev: cmd.rev, members: cmd.members }, { by: me, present, random: draw.random });
       case "amida.claim":
         return claim(base, cmd.line, me.id, draw);
       case "amida.unclaim":
@@ -151,15 +151,22 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
       fail(connId, "RATE_LIMITED");
       return;
     }
+    // 用意の書き換えには、どの結果でも、送った人へ同じ通し番号の返事を 1 つ返す（画面は返事待ちを番号で下ろす）
+    const ack = (outcome: "applied" | "unchanged" | "rejected"): void => {
+      if (cmd.command === "amida.draft") send(connId, { type: "amida.ack", seq: cmd.seq, outcome });
+    };
     if (cmd.command === "amida.draft") {
-      // 回が進んでいる間の書き換えは、何も変えず・失敗も返さず捨てる（枠も使わない）。
-      // 回が始まると画面の用意の欄（`SetupPanel`）は外れて返事待ちも残らない。遅れて届いた書き換えへ失敗を返すと、
-      // 回の画面に誤りの帯が出てしまう
-      if (base.round !== null) return;
+      // 回が進んでいる間の書き換えは、何も変えず・失敗も返さず捨てる（枠も使わない）。返事（rejected）だけ返す。
+      // 回が始まると画面の用意の欄（`SetupPanel`）は外れるので、遅れて届いた書き換えへ失敗を返すと、回の画面に誤りの帯が出てしまう
+      if (base.round !== null) {
+        ack("rejected");
+        return;
+      }
       // 枠に当たったら捨てる。本人には書き換え専用の失敗（`AMIDA_DRAFT_RATE_LIMITED`。始めるの `RATE_LIMITED` と分ける）を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
       if (draftLimiter.shouldReject(limitKey, nowMs)) {
         fail(connId, "AMIDA_DRAFT_RATE_LIMITED");
         broadcaster.sendCurrent(connId, room.code);
+        ack("rejected");
         return;
       }
     }
@@ -173,17 +180,22 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     );
     if (result.isErr()) {
       failDomain(connId, result.error.code);
+      ack("rejected");
       return;
     }
     if (cmd.command === "amida.draft") {
-      // 同じ中身の書き換えは何も変わらない（同じ参照）。保管も配信もしない・枠も使わない
-      if (result.value === base) return;
+      // 同じ中身の書き換えは何も変わらない（同じ参照）。保管も配信もしない・枠も使わない。返事（unchanged）だけ返す
+      if (result.value === base) {
+        ack("unchanged");
+        return;
+      }
       draftLimiter.consume(limitKey, nowMs);
     }
     if (cmd.command === "amida.start") startLimiter.consume(limitKey, nowMs);
     // 保管してから配る。**保管と配信は必ず対にする。**
     amidas.put(room.code, result.value);
     broadcaster.publish(room.code);
+    ack("applied");
   }
 
   return {

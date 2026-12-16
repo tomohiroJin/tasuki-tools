@@ -82,6 +82,12 @@ export const INITIAL_AMIDA_STATE: AmidaState = { seq: 0, round: null, draft: INI
 export interface StartInput {
   /** 画面に出ていた用意の版。共有の用意の版と違えば始めない */
   readonly rev: number;
+  /**
+   * 始める人の画面に出ていた、割り振る人の ID（並びは問わない）。サーバーが導いた顔ぶれと集合で比べ、違えば `AMIDA_DRAFT_CHANGED`。
+   * 名簿の変化（開いている人・外した人が抜けて戻る）では版は進まないので、版だけでは顔ぶれの違いが見えない。
+   * 境界のスキーマ（`amida.start`）が必須にする。無いときは比べない（核の試験・内部の呼び出し用）
+   */
+  readonly members?: readonly string[];
 }
 
 export interface StartContext {
@@ -109,6 +115,12 @@ const inRange = (i: number, length: number): boolean => Number.isInteger(i) && i
 
 const copyPerson = (p: Person): Person => ({ id: p.id, name: p.name });
 
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...left].every((id) => right.has(id));
+}
+
 export function start(s: AmidaState, input: StartInput, context: StartContext): AmidaResult {
   if (s.round?.phase === "picking") return fail("AMIDA_ALREADY_PICKING");
   // 始める人の画面に出ていた用意と、いまの共有の用意が同じときだけ始める。
@@ -124,6 +136,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext): 
 
   // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり
   const members = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
+  if (input.members !== undefined && !sameIds(input.members, members.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
   if (members.length === 0) return fail("AMIDA_NO_MEMBERS");
 
   const lineCount = Math.max(names.length, members.length);

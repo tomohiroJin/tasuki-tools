@@ -144,11 +144,22 @@ describe("start（共有の用意から始める）", () => {
     expect(start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr().code).toBe("AMIDA_INVALID_DESTINATION");
   });
 
-  it("名簿から去った人を外した人から落とした後は、落とす前の版では始められない（AMIDA_DRAFT_CHANGED）", () => {
+  it("割り振る人（members）が、始める人の画面に出ていたものと違えば AMIDA_DRAFT_CHANGED。並びは問わない", () => {
     const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: "x", count: 1 }, { id: "b", name: "y", count: 1 }], excluded: [carol.id, dave.id], hidden: true }, alice, rosterIds)._unsafeUnwrap();
-    const pruned = pruneDraft(drafted, [alice.id, bob.id, carol.id]);
-    expect(start(pruned, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
-    expect(start(pruned, { rev: pruned.draft.rev }, ctxOf()).isOk()).toBe(true);
+    const rev = drafted.draft.rev;
+    expect(start(drafted, { rev, members: [bob.id, alice.id] }, ctxOf()).isOk()).toBe(true);
+    for (const members of [[alice.id], [alice.id, bob.id, carol.id], [], [alice.id, "p-x"]]) {
+      expect(start(drafted, { rev, members }, ctxOf())._unsafeUnwrapErr(), members.join()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
+    }
+  });
+
+  it("外した人が名簿から抜けて刈られ、戻ってくると、版は同じでも割り振る人が増えるので、前の顔ぶれのままでは始められない", () => {
+    const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: "x", count: 1 }, { id: "b", name: "y", count: 1 }], excluded: [carol.id], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+    const seen = [alice.id, bob.id, dave.id];
+    const pruned = pruneDraft(drafted, [alice.id, bob.id, dave.id]);
+    expect(pruned.draft.rev).toBe(drafted.draft.rev);
+    expect(start(pruned, { rev: drafted.draft.rev, members: seen }, { by: alice, present: [alice, bob, dave], random: zero }).isOk()).toBe(true);
+    expect(start(pruned, { rev: drafted.draft.rev, members: seen }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
   });
 
   it("名前が空・空白だけの行は、回数が 2 以上でも（「 1」「 2」に展開される前に）AMIDA_INVALID_DESTINATION で拒む", () => {

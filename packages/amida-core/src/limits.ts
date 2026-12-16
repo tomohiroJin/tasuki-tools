@@ -15,6 +15,8 @@ export const MAX_MEMBERS_PER_ROUND = MAX_LINES;
  * 400 を超える人は 1 プロセスに居られない。配列は要素を調べる前にこの長さで落とす。
  */
 export const MAX_EXCLUDED = 400;
+/** `amida.draft` の通し番号の上限（送り手が 1 から数える。2^31 未満の整数） */
+export const MAX_DRAFT_SEQ = 2_147_483_647;
 /** 行き先の名前の長さの上限（前後の空白を落とした後の UTF-16 の長さ）。 */
 export const MAX_DESTINATION_LENGTH = 40;
 /** wire で受ける参加者の ID の長さの上限。巨大な文字列を検証の前に落とす。 */

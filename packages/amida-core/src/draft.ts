@@ -103,15 +103,15 @@ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds
 }
 
 /**
- * 名簿から去った人を外した人から落とす（roulette の `prune` と同じ）。中身が変わるので版は進める（始めるの版の突き合わせと、
- * 画面の返事待ちの見分けのため）。送り主は誰でもない（null）にする。
+ * 名簿から去った人を外した人から落とす（roulette の `prune` と同じ）。人の操作ではないので、版も送り主も変えない。
+ * 顔ぶれの変化は、始めるが `members` を比べて見る（`start`）
  * 回が進んでいる間も落とす（用意は回の間も残る）。落とすものが無ければ同じ参照を返す。
  */
 export function pruneDraft(s: AmidaState, rosterIds: readonly string[]): AmidaState {
   const kept = new Set(rosterIds);
   const excluded = s.draft.excluded.filter((id) => kept.has(id));
   if (excluded.length === s.draft.excluded.length) return s;
-  return { ...s, draft: { ...s.draft, excluded, rev: s.draft.rev + 1, editedBy: null } };
+  return { ...s, draft: { ...s.draft, excluded } };
 }
 
 // ---- 展開と、始められない理由 ----

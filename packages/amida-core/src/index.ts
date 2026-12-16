@@ -2,6 +2,7 @@ export {
   DRAFT_ROW_ID_PATTERN,
   MAX_DESTINATION_LENGTH,
   MAX_DRAFT_ROWS,
+  MAX_DRAFT_SEQ,
   MAX_EXCLUDED,
   MAX_LINES,
   MAX_MEMBER_ID_LENGTH,
@@ -42,7 +43,8 @@ export {
   startBlockOf,
 } from "./draft.js";
 export type { AmidaDraft, DraftInput, DraftRow, LineEstimate, StartBlock } from "./draft.js";
-export { AMIDA_ERROR_CODES, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
+export { AMIDA_ERROR_CODES, AmidaAckFrameSchema, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
+export type { AmidaAckFrame } from "./schemas.js";
 export type { AmidaCommand, AmidaErrorCode, AmidaFrame } from "./schemas.js";
 export { amidaErrorMessageFor } from "./error-messages.js";
 export {

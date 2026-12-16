@@ -103,7 +103,7 @@ export function AmidaRoom({ roomCode }: { roomCode: string }) {
               selfId={sync.selfId}
               draft={sync.amida.draft ?? NO_DRAFT}
               canOperate={canOperate}
-              rejections={sync.rejections}
+              ack={sync.ack}
               onDraft={sync.draft}
               onStart={sync.start}
             />

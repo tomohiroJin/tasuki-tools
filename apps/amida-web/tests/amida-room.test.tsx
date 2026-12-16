@@ -151,7 +151,7 @@ describe('用意の画面', () => {
     expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveFocus();
   });
 
-  it('Given 名前と回数を入れた / When 始める / Then 見ている用意の版（rev）だけを送り、行き先を次の前回の行き先に覚える', () => {
+  it('Given 名前と回数を入れた / When 始める / Then 見ている用意の版（rev）と割り振る人の ID を送り、行き先を次の前回の行き先に覚える', () => {
     renderRoom(null);
     addDestination('朝会');
     click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
@@ -159,7 +159,7 @@ describe('用意の画面', () => {
     expect(screen.getByText(countValueText(3))).toBeInTheDocument();
     expect(screen.getByText(estimateText(3, 2), { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
-    expect(commands().at(-1)).toEqual({ command: 'amida.start', rev: 3 });
+    expect(commands().at(-1)).toEqual({ command: 'amida.start', rev: 3, members: [AYA.id, YUU.id] });
     expect(loadLastRows(localStorage)).toEqual([{ name: '朝会', count: 3 }]);
   });
 
@@ -196,7 +196,7 @@ describe('用意の画面', () => {
     expect(screen.getByRole('button', { name: countMoreLabel('朝会') })).toBeDisabled();
   });
 
-  it('Given 1 人を外し、伏せるを切った / When 用意を送る / Then 外した人と hidden を、行と一緒に丸ごと送る（始めるは rev だけ）', () => {
+  it('Given 1 人を外し、伏せるを切った / When 用意を送る / Then 外した人と hidden を、行と一緒に丸ごと送る（始めるは rev と、割り振る人の ID）', () => {
     renderRoom(null, [AYA, YUU, KEN]);
     addDestination('レビュー');
     click(within(members()).getByRole('button', { name: 'ゆう' }));
@@ -206,7 +206,7 @@ describe('用意の画面', () => {
     expect(sent).toMatchObject({ command: 'amida.draft', excluded: ['p2'], hidden: false });
     expect(sent.rows.map((row) => ({ name: row.name, count: row.count }))).toEqual([{ name: 'レビュー', count: 1 }]);
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
-    expect(commands().at(-1)).toEqual({ command: 'amida.start', rev: 3 });
+    expect(commands().at(-1)).toEqual({ command: 'amida.start', rev: 3, members: [AYA.id, KEN.id] });
   });
 
   it('Given 行き先が無い / When 見る / Then 始めるは押せず、理由を字で出す', () => {
