@@ -1,5 +1,5 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index b43ba84dd..ee19ad99a 100644
+index b9a2372cb..c7d055074 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
 @@ -58,7 +58,7 @@ export const GUARDED_COMMANDS = [
@@ -10,4 +10,4 @@ index b43ba84dd..ee19ad99a 100644
 +  if (!/kill/i.test(command.replace(/skill/gi, "").replaceAll("SKILL.md", ""))) return false;
    const c = command.trim();
    if (isLiteralHarmlessCommand(c)) return false;
-   const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);
+   // PID は 7 桁まで（pid_max の上限 4194304 は 7 桁）。数値で 4194304 を超えるものと 1 は聞く（32 ビットで折り返す値ほか。PR #790 の 3 回目の /code-review）

@@ -482,6 +482,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       // PR #790 の 2 回目の /code-review: WSL から呼べる Windows 側の停止コマンド。語が現れたら引数の形を問わず聞く
       "wsl.exe --shutdown", "shutdown.exe /s /t 0", "cmd.exe /c shutdown /r", "powershell.exe Stop-Computer", "pwsh.exe -c Restart-Computer",
       "wsl --shutdown", "/mnt/c/Windows/System32/wsl.exe -t Ubuntu", "echo y | CMD.EXE /c x", "ls; wsl.exe -l",
+      // PR #790 の 3 回目の /code-review: 語として現れたら形を問わず聞く（loginctl を読むだけの形も。決定 7）。sysrq-trigger は字で見る
+      "wslconfig.exe /terminate Ubuntu", "wslconfig /t Ubuntu", "loginctl reboot", "loginctl list-sessions", "echo b > /proc/sysrq-trigger",
+      "sudo tee /proc/sysrq-trigger", "kexec -e", "sudo kexec -l /boot/vmlinuz",
     ]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);
@@ -497,7 +500,7 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       assert.equal(out(c, false), null, `まとめ役: ${c}`);
     }
     // 1. 許可リストの形（kill [-<SIG>|-s <SIG>] <正の PID>…）は、まとめ役では通る。サブエージェントの字どおりの許可リスト（kill -0 ほか）も通る
-    for (const c of ["kill 1234", "kill -9 1234", "kill -TERM 3251768", "kill -s TERM 1234 5678", "kill 11 12", "  kill -KILL 1234\n"]) {
+    for (const c of ["kill 1234", "kill -9 1234", "kill -TERM 3251768", "kill -s TERM 1234 5678", "kill 11 12", "  kill -KILL 1234\n", "kill -9 4194304", "kill 1234567"]) {
       assert.equal(out(c, false), null, c);
     }
     for (const c of ["kill -0 1234", "kill -s 0 1234", "kill -n 0 1234", "kill -l", "kill -L"]) {
@@ -505,7 +508,8 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       assert.equal(out(c, true), null, `サブ: ${c}`);
     }
     // 2. 対象に 1 があれば聞く
-    for (const c of ["kill 1", "kill -9 1", "kill 1 2", "kill -s KILL 1234 1"]) {
+    // PR #790 の 3 回目の /code-review: PID は 7 桁まで・4194304（pid_max の上限）まで。超えれば聞く（32 ビットで折り返して -1 になる値ほか）
+    for (const c of ["kill 1", "kill -9 1", "kill 1 2", "kill -s KILL 1234 1", "kill -9 4294967295", "kill 4294967297", "kill 99999999", "kill 4194305", "kill 1234 9999999"]) {
       assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
       assert.equal(out(c, true), "ask", `サブ: ${c}`);
     }

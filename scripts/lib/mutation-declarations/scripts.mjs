@@ -4157,4 +4157,20 @@ export const PKG_MUTATIONS = [
     tests: ["lib/agent-guard.test.mjs"],
     note: RESERVED_5670_5699 + " " + "PR #790 の 2 回目の /code-review。サブエージェントの git -C <wt> worktree add ../x fix/foo が通り、rev がリモートにだけある枝の名前なら git が枝を作る。",
   },
+  {
+    id: 5689,
+    label: "kill の許可リストが、PID の上限（4194304）を見ない",
+    patch: "m5689-kill-allowlist-no-pid-limit.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5670_5699 + " " + "PR #790 の 3 回目の /code-review。7 桁の 9999999 が許可リストで通る（8 桁以上は正規表現が止める）。上限を超える PID は 32 ビットで折り返して別の対象になりうる。",
+  },
+  {
+    id: 5690,
+    label: "OS を落としうる操作の判定が、wslconfig・loginctl・kexec・sysrq-trigger を見ない",
+    patch: "m5690-os-down-ignores-other-words.patch",
+    pkg: "scripts",
+    tests: ["lib/agent-guard.test.mjs"],
+    note: RESERVED_5670_5699 + " " + "PR #790 の 3 回目の /code-review。wslconfig.exe /terminate Ubuntu・loginctl reboot・kexec -e・echo b > /proc/sysrq-trigger が聞かずに通り、OS やセッションが落ちる。",
+  },
 ];

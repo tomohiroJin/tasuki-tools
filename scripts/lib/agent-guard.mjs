@@ -50,7 +50,7 @@ export const GUARDED_COMMANDS = [
 /**
  * 呼び出し元を問わない `kill` の判定（2026-12-16 の追記・まとめ役の決め。自動のセキュリティレビューが同じ種類の指摘を続けたので、文字列全体の許可リストだけにした）。
  * command（前後の空白を除く）に `kill` の字（例外の語 `skills`〈大文字・小文字を問わない〉と `SKILL.md` を消した残りに、大文字・小文字を問わず。`pkill`・`xkill`・`SIGKILL`・`killed` も）があれば聞く。通すのは次の 2 つだけ:
- * - 全体が `kill [-<SIG>|-s <SIG>] <PID>…`（PID はふつうの正の 10 進）に完全に一致し、対象に `1` が無い
+ * - 全体が `kill [-<SIG>|-s <SIG>] <PID>…`（PID は 7 桁までの正の 10 進）に完全に一致し、対象に `1` も 4194304 を超える値も無い
  * - サブエージェントの字どおりの許可リスト（{@link isLiteralHarmlessCommand}。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）
  * つなぎ・包み・引用符・`xargs`・`parallel` のどれがあっても聞く。字をわざとばらす形（`k''ill`）は範囲外（決定 7）。
  * @param {string} command
@@ -61,9 +61,10 @@ export function killNeedsAsk(command) {
   if (!/kill/i.test(command.replace(/skills/gi, "").replaceAll("SKILL.md", ""))) return false;
   const c = command.trim();
   if (isLiteralHarmlessCommand(c)) return false;
-  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]*)+)$/.exec(c);
+  // PID は 7 桁まで（pid_max の上限 4194304 は 7 桁）。数値で 4194304 を超えるものと 1 は聞く（32 ビットで折り返す値ほか。PR #790 の 3 回目の /code-review）
+  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]{0,6})+)$/.exec(c);
   if (m === null) return true;
-  return m[1].trim().split(" ").includes("1");
+  return m[1].trim().split(" ").some((p) => p === "1" || Number(p) > PID_MAX_LIMIT);
 }
 
 /**
@@ -1240,6 +1241,16 @@ export function decideProductionOutput(raw) {
   return null;
 }
 
+/** Linux の pid_max の上限（64 ビットで 2^22）。許可リストの kill の PID はこれまで。 */
+const PID_MAX_LIMIT = 4194304;
+
+/**
+ * ほかに OS やセッションを落としうる語（PR #790 の 3 回目の /code-review）。語として現れたら、引数の形を問わず聞く
+ * （`loginctl` を読むだけの形も聞く。決定 7）。境は {@link WINDOWS_STOP_WORD} と同じ。`sysrq-trigger` は字として現れたら聞く。
+ * 列挙は既知の経路まで。新しい経路が見つかれば語を足す（docs/adr/0037 の 2026-12-16 の追記の残余）。
+ */
+const OTHER_DOWN_WORD = /(?:^|[\s;&|()`'"/\\=])(wslconfig\.exe|wslconfig|loginctl|kexec)(?=$|[\s;&|()`'"])|(sysrq-trigger)/i;
+
 /**
  * WSL から呼べる Windows 側の停止コマンドの語（PR #790 の 2 回目の /code-review）。語が現れたら、引数の形を問わず聞く。
  * Windows 側の名前は大文字・小文字を区別しないので、ここも区別しない。前は行頭・空白・区切り・パスの `/`・`\`、後ろは行末・空白・区切りだけを境とする
@@ -1256,6 +1267,8 @@ const WINDOWS_STOP_WORD = /(?:^|[\s;&|()`'"/\\=])(wsl\.exe|wsl|shutdown\.exe|pow
 export function findOsDownCommands(command) {
   const down = analyzeString(command, 0, OS_DOWN_COMMANDS);
   const win = WINDOWS_STOP_WORD.exec(command);
+  const other = OTHER_DOWN_WORD.exec(command);
+  if (other !== null) down.push({ id: "os-down-word", why: `${other[1] ?? other[2]} は OS・セッションを止める・切り替えうる（wslconfig /terminate・loginctl reboot・kexec -e・/proc/sysrq-trigger ほか）` });
   if (win !== null) down.push({ id: "windows", why: `${win[1]} は WSL から Windows 側を止める・再起動する（wsl --shutdown・shutdown.exe・Stop-Computer ほか）` });
   if (killNeedsAsk(command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
   return down;
