@@ -120,9 +120,9 @@ ISSUE の「実装時に決めること」は、利用者が「判断が必要�
 選んだ人の道は線の太さ・始まりの ●・終わりの ◆・知らせの字で示す（色だけに頼らず、動きを減らす設定でも同じ）。結果は「あみだ」と「誰がどれか」の切り替え。
 段が変わっても枠の高さは動かさない（選ぶ・たどる・結果で差 0px）。「行き先を伏せる」は既定で入。
 
-## 追記（2026-12-15・#784） — 用意を全員で共有し、「伏せない」回は選ぶ段から縦線の下に行き先を並べる（Proposed）
+## 追記（2026-12-15・#784） — 用意を全員で共有し、「伏せない」回は選ぶ段から縦線の下に行き先を並べる（Accepted）
 
-> この追記は Proposed。採択は利用者が行う。設計は [`docs/superpowers/specs/2026-12-15-amida-shared-setup-design.md`](../superpowers/specs/2026-12-15-amida-shared-setup-design.md)。
+> この追記は利用者が採択した（Accepted・2026-12-17）。設計は [`docs/superpowers/specs/2026-12-15-amida-shared-setup-design.md`](../superpowers/specs/2026-12-15-amida-shared-setup-design.md)。
 > **決定 3、2026-12-09・#764 の追記の「τ は全部の縦線が埋まった時に引く」、決定 4・決定 6 の一部を置き換える**（下の対応）。本文と、2026-12-09・#764 の追記は書き換えない。
 
 [#784](https://github.com/tomohiroJin/tasuki-tools/issues/784) で、2 つの取り違えが分かった（利用者・2026-12-15）。
