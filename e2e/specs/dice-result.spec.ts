@@ -24,6 +24,7 @@ import {
   expectNoCutInRecorded,
   recordCutIns,
   recordRollingDrawn,
+  trackDiceSockets,
   wasRollingDrawn,
   firstVisibleEntry,
   logScroller,
@@ -151,13 +152,22 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
     await relayDice(page, { maxDoubles: true });
     await recordCutIns(page);
     await recordRollingDrawn(page);
+    const socketsA = trackDiceSockets(page);
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-cutin');
     const b = peer.page;
     await relayDice(b, { maxDoubles: true });
     await recordCutIns(b);
     await recordRollingDrawn(b);
+    const socketsB = trackDiceSockets(b);
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    const sockets = new Map([
+      [page, socketsA],
+      [b, socketsB],
+    ]);
+    // 振る前の開閉の数（振りの間に切れたかを、この差で見る）。数えられていることも確かめる（数え損ねると切断を見落とす）
+    const beforeRoll = new Map([...sockets].map(([p, log]) => [p, { ...log }]));
+    for (const [p, log] of beforeRoll) expect(log.opened, `${p === page ? 'A' : 'B'}: ダイスの WebSocket を数えられている`).toBeGreaterThan(0);
 
     // When
     await roll(page, '2D6');
@@ -172,15 +182,24 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
         await openLog(p);
         await expect(logEntries(p).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
         expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
+        const label = p === page ? 'A' : 'B';
+        // 振りの間に ws が閉じた・開き直した画面は、参加が外れていた間があり、製品は見張りを空にする（`nextCutIn`）。
+        // 切れた時刻と転がりの描画の前後は分からないので、出る・出ないのどちらも求めず、「描いた」から外して注記だけ残す
+        const now = sockets.get(p)!;
+        const then = beforeRoll.get(p)!;
+        if (now.closed !== then.closed || now.opened !== then.opened) {
+          test.info().annotations.push({ type: 'cut-in-branch', description: `${label}:disconnected` });
+          return false;
+        }
         const isDrawn = await wasRollingDrawn(p, NAME_A);
-        test.info().annotations.push({ type: 'cut-in-branch', description: `${p === page ? 'A' : 'B'}:${isDrawn ? 'rolling-drawn' : 'rolling-not-drawn'}` });
+        test.info().annotations.push({ type: 'cut-in-branch', description: `${label}:${isDrawn ? 'rolling-drawn' : 'rolling-not-drawn'}` });
         if (isDrawn) await expectCutInRecorded(p, '全部最大', NAME_A);
         else await expectNoCutInRecorded(p);
         return isDrawn;
       }),
     );
     // 少なくとも 1 つの画面は転がりを描いている（両方とも描かなかったなら、カットインを確かめていないので緑にしない）
-    if (!drawn.includes(true)) test.info().annotations.push({ type: 'cut-in-branch', description: 'both-not-drawn: カットインを確かめられなかった' });
+    if (!drawn.includes(true)) test.info().annotations.push({ type: 'cut-in-branch', description: 'none-drawn: カットインを確かめられなかった（描かなかった・切れた）' });
     expect(drawn, '少なくとも 1 つの画面が転がりを描いた（カットインを確かめた）').toContain(true);
 
     // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る。

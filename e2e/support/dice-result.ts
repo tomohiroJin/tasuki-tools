@@ -180,7 +180,7 @@ const PENDING_CARD_VALUE = '…';
  * 3D の舞台でも、読み上げ用に数字の盤を重ねて描く（`DiceStage3D`）ので、どの舞台でも札がある。
  * 待ちの表示が数字へ書き換わる記録（`characterDataOldValue`）と、外された文字の節も見て、観測の前に書き換わった描画も拾う。
  *
- * 制限: 記録の鍵は振りでなく持ち主の名前なので、1 人が 1 回だけ振る試験向け。また接続が切れている間（`joined` が偽）に描いた転がりも「描いた」に数えるので、製品が出さない回を誤って落としうる。
+ * 制限: 記録の鍵は振りでなく持ち主の名前なので、1 人が 1 回だけ振る試験向け。また接続が切れている間（`joined` が偽）に描いた転がりも「描いた」に数えるので、振りの間の切断は `trackDiceSockets` で見分けて外すこと（外さないと、製品が出さない回を誤って落としうる）。
  */
 export async function recordRollingDrawn(page: Page): Promise<void> {
   await page.addInitScript((pending: string) => {
@@ -204,6 +204,31 @@ export async function recordRollingDrawn(page: Page): Promise<void> {
       new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
     });
   }, PENDING_CARD_VALUE);
+}
+
+/** その画面のダイスの WebSocket の開いた・閉じた回数（`trackDiceSockets` の返り値） */
+export interface DiceSocketLog {
+  opened: number;
+  closed: number;
+}
+
+/**
+ * その画面のダイスの WebSocket の開閉を数える（`page.on('websocket')`。**ダイスを開く前に掛けること**）。
+ *
+ * 製品の `nextCutIn` は、参加が外れている間（`joined` が偽。切断で下り、再接続の後の `room.joined` で戻る）は見張りを空にし、
+ * その間に描いた転がりの振りにはカットインを出さない。`joined` を示す DOM は無い（接続の知らせの帯は ws の状態で決まり、入り直しの応答の前に消える）ので、
+ * 試験の側で ws の閉じ・開き直しを数え、振りの間に切れた画面を見分ける。
+ */
+export function trackDiceSockets(page: Page): DiceSocketLog {
+  const log: DiceSocketLog = { opened: 0, closed: 0 };
+  page.on('websocket', (socket) => {
+    if (!/\/ws\?.*\btool=dice\b/.test(socket.url())) return;
+    log.opened += 1;
+    socket.on('close', () => {
+      log.closed += 1;
+    });
+  });
+  return log;
 }
 
 /** その人の振りが、この画面で転がっている札として描かれたか（`recordRollingDrawn` が前提） */
