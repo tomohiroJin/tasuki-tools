@@ -5,6 +5,7 @@
  * 同じ文脈のまま `/dice/?room=CODE` を直接開く。名乗りは玄関で済んでいるので、ダイスの画面は名前を聞かない。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { startRollTrace } from './roll-trace';
 
 /** ダイスの画面が開いていること（公開パスと見出し）。 */
 async function expectDiceOpen(page: Page): Promise<void> {
@@ -21,6 +22,8 @@ function roomCodeOf(inviteUrl: string): string {
 
 /** 玄関でルームを作り、そのルームのダイスを直接開く。**参加用 URL** を返す。 */
 export async function createRoomAndOpenDice(page: Page, name: string): Promise<string> {
+  // 「振る」が戻らない揺れの記録（落ちたときだけ添付される。`roll-trace.ts`）。開く前に始める
+  await startRollTrace(page);
   await page.goto('/');
   await page.getByLabel('あなたの名前').fill(name);
   await page.getByRole('button', { name: 'ルームを作る' }).click();
@@ -35,6 +38,7 @@ export async function createRoomAndOpenDice(page: Page, name: string): Promise<s
  * **呼び出し側は必ず別の `BrowserContext` の page を渡すこと**（同じ文脈だと 1 人目として復帰する）。
  */
 export async function joinRoomAndOpenDice(page: Page, inviteUrl: string, name: string): Promise<void> {
+  await startRollTrace(page);
   await page.goto(inviteUrl);
   await page.getByLabel('あなたの名前').fill(name);
   await page.getByRole('button', { name: '参加する' }).click();

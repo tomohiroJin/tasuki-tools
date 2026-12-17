@@ -19,8 +19,13 @@ import {
   anyCutIn,
   copyButton,
   csvButton,
-  cutIn,
   entryTop,
+  expectCutInRecorded,
+  expectNoCutInRecorded,
+  recordCutIns,
+  recordRollingDrawn,
+  trackDiceSockets,
+  wasRollingDrawn,
   firstVisibleEntry,
   logScroller,
   relayDice,
@@ -35,6 +40,8 @@ import { pauseClockNow } from '../support/clock';
 
 const NAME_A = 'e2e-dres-a';
 const NAME_B = 'e2e-dres-b';
+/** ログの領域へ書いた位置が `scroll` イベントとして届くのを待つ上限 */
+const SCROLL_EVENT_TIMEOUT_MS = 2000;
 
 /**
  * @requirements #725 設計 §4.4・§12（ふせた振りの公開。公開で変わるのはログの行だけ）
@@ -137,38 +144,70 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
 });
 
 test.describe('ダイスの当たりの振り（全部最大）にはカットインとログの印が出る', () => {
-  test('Given 中継で 2D6 の値を 6・6 に書き換える / When 止まる / Then 両方の画面のカットインの層に「全部最大」が出て、ログの行に印が出る。再読み込みの後は層が出ない', async ({
+  test('Given 中継で 2D6 の値を 6・6 に書き換える / When 止まる / Then 転がりを描いた画面ではカットインの層に「全部最大」が出て（描かなかった画面では出ない）、両方の画面のログの行に印が出る。再読み込みの後は層が出ない', async ({
     page,
     openPeer,
   }) => {
     // Given: 2 人とも、伏せていない 2D6 の出目を 6・6 にして受ける
     await relayDice(page, { maxDoubles: true });
+    await recordCutIns(page);
+    await recordRollingDrawn(page);
+    const socketsA = trackDiceSockets(page);
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-cutin');
     const b = peer.page;
     await relayDice(b, { maxDoubles: true });
+    await recordCutIns(b);
+    await recordRollingDrawn(b);
+    const socketsB = trackDiceSockets(b);
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    const sockets = new Map([
+      [page, socketsA],
+      [b, socketsB],
+    ]);
+    // 振る前の開閉の数（振りの間に切れたかを、この差で見る）。数えられていることも確かめる（数え損ねると切断を見落とす）
+    const beforeRoll = new Map([...sockets].map(([p, log]) => [p, { ...log }]));
+    for (const [p, log] of beforeRoll) expect(log.opened, `${p === page ? 'A' : 'B'}: ダイスの WebSocket を数えられている`).toBeGreaterThan(0);
 
     // When
     await roll(page, '2D6');
 
-    // Then: 止まると、両方の画面に層が出て、ログの行に印と 6・6 が出る。
-    // 層は一定時間で消えるので、2 つの画面の確かめは並べる（片方を見ている間にもう片方の層が消えない）
-    await Promise.all(
+    // Then: 止まると、両方の画面のログの行に印と 6・6 が出る。
+    // カットインは、その画面が転がりを描いた振りにだけ出る（製品の設計。`cut-in-view.ts` の `nextCutIn`）。負荷で主スレッドが転がりの間ずっと止まった画面は、
+    // 止まった後の振りしか描かず、設計どおり層を出さない。そこで、札が転がっている姿（待ちの表示）で描かれたかを先に見て、期待を分ける。
+    // ログの行は止まった描画で出るので、行が出た時点で、転がりの描画があったならその記録は済んでいる。
+    // 層は 1.8 秒で消え、負荷では確かめの問い合わせが数秒遅れる。見えている間に読むのでなく、出た瞬間に書き留めた記録（題と添え書きが同じ層）を読む
+    const drawn = await Promise.all(
       [page, b].map(async (p) => {
-        await expect(cutIn(p, '全部最大')).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-        await expect(cutIn(p, '全部最大').locator('.ui-cutin-sub')).toHaveText(NAME_A);
         await openLog(p);
-        await expect(logEntries(p).first()).toContainText('全部最大');
+        await expect(logEntries(p).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
         expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
+        const label = p === page ? 'A' : 'B';
+        // 振りの間に ws が閉じた・開き直した画面は、参加が外れていた間があり、製品は見張りを空にする（`nextCutIn`）。
+        // 切れた時刻と転がりの描画の前後は分からないので、出る・出ないのどちらも求めず、「描いた」から外して注記だけ残す
+        const now = sockets.get(p)!;
+        const then = beforeRoll.get(p)!;
+        if (now.closed !== then.closed || now.opened !== then.opened) {
+          test.info().annotations.push({ type: 'cut-in-branch', description: `${label}:disconnected` });
+          return false;
+        }
+        const isDrawn = await wasRollingDrawn(p, NAME_A);
+        test.info().annotations.push({ type: 'cut-in-branch', description: `${label}:${isDrawn ? 'rolling-drawn' : 'rolling-not-drawn'}` });
+        if (isDrawn) await expectCutInRecorded(p, '全部最大', NAME_A);
+        else await expectNoCutInRecorded(p);
+        return isDrawn;
       }),
     );
+    // 少なくとも 1 つの画面は転がりを描いている（両方とも描かなかったなら、カットインを確かめていないので緑にしない）
+    if (!drawn.includes(true)) test.info().annotations.push({ type: 'cut-in-branch', description: 'none-drawn: カットインを確かめられなかった（描かなかった・切れた）' });
+    expect(drawn, '少なくとも 1 つの画面が転がりを描いた（カットインを確かめた）').toContain(true);
 
-    // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る
+    // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る。
+    // 層は出てもすぐ消えるので、いま見えるかでなく、読み込み直した後の記録（`recordCutIns` は読み込みごとに空から）が空であることを見る
     await page.reload();
     await openLog(page);
     await expect(logEntries(page).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
-    await expect(anyCutIn(page)).toHaveCount(0);
+    await expectNoCutInRecorded(page);
   });
 
   test('Given 動きを減らす設定 / When 同じ振りが止まる / Then 層は描かれず、印は出る', async ({ page }) => {
@@ -267,9 +306,43 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect(logEntries(b)).toHaveCount(50, { timeout: SETTLE_TIMEOUT_MS });
 
     // 領域を下の方へ（いちばん下だと、頭打ちで落ちる行が目印になりうる）。見えている先頭の行を目印にする
-    await logScroller(b).evaluate((el) => {
-      el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.6;
-    });
+    // `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
+    // 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む。
+    // 位置が変わらなかったとき（既にその位置）はイベントが来ないので待たない。待ちは 2 秒で諦め、分かる文言で落とす
+    // イベントが届いても、製品の錨（`RollLog.tsx` の layout effect）が古い位置へ戻していることがある（戻した後も、待ち行列のイベントは届く）。
+    // 届いたら位置が目標の近く（±2px）かを見て、離れていれば書き直して待ち直す。上限は全体で 2 秒
+    const scrolled = await logScroller(b).evaluate(
+      (el, limitMs) =>
+        new Promise<string>((resolve) => {
+          const target = (el.scrollHeight - el.clientHeight) * 0.6;
+          const near = (): boolean => Math.abs(el.scrollTop - target) <= 2;
+          let writes = 0;
+          const finish = (result: string): void => {
+            clearTimeout(timer);
+            el.removeEventListener('scroll', onScroll);
+            resolve(result);
+          };
+          const write = (): void => {
+            const before = el.scrollTop;
+            writes += 1;
+            el.scrollTop = target;
+            // 既にその位置なら、位置が変わらずイベントは来ない
+            if (el.scrollTop === before && near()) finish('unchanged');
+          };
+          const onScroll = (): void => {
+            if (near()) finish('scrolled');
+            else write();
+          };
+          const timer = setTimeout(
+            () => finish(`timeout: ${String(limitMs)}ms 以内に目標の位置に落ち着かない（目標 ${String(target)}・最後の scrollTop ${String(el.scrollTop)}・書いた回数 ${String(writes)}）`),
+            limitMs,
+          );
+          el.addEventListener('scroll', onScroll);
+          write();
+        }),
+      SCROLL_EVENT_TIMEOUT_MS,
+    );
+    expect(scrolled, 'ログの領域を書いた位置へスクロールした（目標の近くで scroll イベントが届いた）').not.toMatch(/^timeout/);
     await expect.poll(() => logScroller(b).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     const anchor = await firstVisibleEntry(b);
     expect(anchor.id, '目印は作り物の行').toMatch(/^ghost-\d+$/);

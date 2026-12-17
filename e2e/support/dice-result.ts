@@ -127,6 +127,126 @@ export function cutIn(page: Page, title: string): Locator {
   return page.locator('body > .ui-cutin').filter({ has: page.locator('.ui-cutin-title', { hasText: title }) });
 }
 
+/**
+ * カットインの層が出た瞬間の題と添え書きを、ページの中で記録しておく（**ダイスを開く前に掛けること**。`addInitScript`）。
+ * 層は 1.8 秒しか出ず、負荷でページの主スレッドが数秒止まると、試験の問い合わせは層が消えた後に届く。
+ * 「見えている間に読む」のでなく「出たときに書き留めた記録を読む」ことで、読む時刻に依らず確かめられる。
+ */
+export async function recordCutIns(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen: { title: string; sub: string }[] = [];
+    (window as unknown as { __cutIns: typeof seen }).__cutIns = seen;
+    const scan = (): void => {
+      for (const layer of Array.from(document.querySelectorAll('body > .ui-cutin'))) {
+        const title = layer.querySelector('.ui-cutin-title')?.textContent ?? '';
+        const sub = layer.querySelector('.ui-cutin-sub')?.textContent ?? '';
+        const last = seen[seen.length - 1];
+        // 同じ層の描き直しで同じ記録を重ねない（題と添え書きが変わったときだけ足す）
+        if (last === undefined || last.title !== title || last.sub !== sub) seen.push({ title, sub });
+      }
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+  });
+}
+
+/** 記録したカットインのうち、題と添え書きが**同じ層で**そろっているものが出たこと（`recordCutIns` が前提）。 */
+export async function expectCutInRecorded(page: Page, title: string, sub: string): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ([t, s]) => ((window as unknown as { __cutIns?: { title: string; sub: string }[] }).__cutIns ?? []).some((r) => r.title.includes(t ?? '') && r.sub === s),
+          [title, sub],
+        ),
+      { message: `カットイン「${title}」（${sub}）が出た記録`, timeout: SETTLE_TIMEOUT_MS },
+    )
+    .toBe(true);
+}
+
+/** 札の待ちの表示（`apps/dice-web/src/copy-result.ts` の `PENDING_VALUE`） */
+const PENDING_CARD_VALUE = '…';
+
+/**
+ * 数字の盤の札が「転がっている」（待ちの表示 `…`）で描かれた振りの持ち主の名前を、ページの中で記録しておく
+ * （**ダイスを開く前に掛けること**。`addInitScript`）。
+ *
+ * 製品は、その画面が転がりを描いていなかった振りにはカットインを出さない（`apps/dice-web/src/result/cut-in-view.ts` の `nextCutIn`。
+ * 再接続・途中参加・描き直しで既に止まっていた振りに出さないための設計）。負荷でページの主スレッドが転がりの間ずっと止まると、
+ * 止まった後の振りだけが描かれ、設計どおりカットインは出ない。カットインを確かめる前に、その画面が転がりを描いたかをこれで見分ける。
+ *
+ * 見分けの根拠: 札の待ちの表示（`NumbersStage`）と `nextCutIn` は、同じ描画の同じ経過（`DiceRoom` の `since`）で「止まっていない」を判定する。
+ * 3D の舞台でも、読み上げ用に数字の盤を重ねて描く（`DiceStage3D`）ので、どの舞台でも札がある。
+ * 待ちの表示が数字へ書き換わる記録（`characterDataOldValue`）と、外された文字の節も見て、観測の前に書き換わった描画も拾う。
+ *
+ * 制限: 記録の鍵は振りでなく持ち主の名前なので、1 人が 1 回だけ振る試験向け。また接続が切れている間（`joined` が偽）に描いた転がりも「描いた」に数えるので、振りの間の切断は `trackDiceSockets` で見分けて外すこと（外さないと、製品が出さない回を誤って落としうる）。
+ */
+export async function recordRollingDrawn(page: Page): Promise<void> {
+  await page.addInitScript((pending: string) => {
+    const owners: string[] = [];
+    (window as unknown as { __rollingDrawn: string[] }).__rollingDrawn = owners;
+    const note = (node: Node | null): void => {
+      const tray = (node instanceof Element ? node : node?.parentElement)?.closest('.dice-stage .dice-tray');
+      const owner = tray?.querySelector('.dice-tray-owner')?.textContent ?? null;
+      if (owner !== null && !owners.includes(owner)) owners.push(owner);
+    };
+    const scan = (records: MutationRecord[]): void => {
+      for (const value of Array.from(document.querySelectorAll('.dice-stage .dice-card-value'))) if (value.textContent === pending) note(value);
+      for (const record of records) {
+        if (record.type === 'characterData' && record.oldValue === pending) note(record.target);
+        if (record.type === 'childList' && record.target instanceof Element && record.target.matches('.dice-card-value')) {
+          if (Array.from(record.removedNodes).some((removed) => removed.textContent === pending)) note(record.target);
+        }
+      }
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
+    });
+  }, PENDING_CARD_VALUE);
+}
+
+/** その画面のダイスの WebSocket の開いた・閉じた回数（`trackDiceSockets` の返り値） */
+export interface DiceSocketLog {
+  opened: number;
+  closed: number;
+}
+
+/**
+ * その画面のダイスの WebSocket の開閉を数える（`page.on('websocket')`。**ダイスを開く前に掛けること**）。
+ *
+ * 製品の `nextCutIn` は、参加が外れている間（`joined` が偽。切断で下り、再接続の後の `room.joined` で戻る）は見張りを空にし、
+ * その間に描いた転がりの振りにはカットインを出さない。`joined` を示す DOM は無い（接続の知らせの帯は ws の状態で決まり、入り直しの応答の前に消える）ので、
+ * 試験の側で ws の閉じ・開き直しを数え、振りの間に切れた画面を見分ける。
+ */
+export function trackDiceSockets(page: Page): DiceSocketLog {
+  const log: DiceSocketLog = { opened: 0, closed: 0 };
+  page.on('websocket', (socket) => {
+    if (!/\/ws\?.*\btool=dice\b/.test(socket.url())) return;
+    log.opened += 1;
+    socket.on('close', () => {
+      log.closed += 1;
+    });
+  });
+  return log;
+}
+
+/** その人の振りが、この画面で転がっている札として描かれたか（`recordRollingDrawn` が前提） */
+export async function wasRollingDrawn(page: Page, owner: string): Promise<boolean> {
+  return page.evaluate((name) => ((window as unknown as { __rollingDrawn?: string[] }).__rollingDrawn ?? []).includes(name), owner);
+}
+
+/**
+ * 記録したカットインが 1 つも無いこと（`recordCutIns` が前提）。層は合図の描画の後の effect の `setTimeout` で出るので、
+ * 先に 2 フレームとその後のタスクを待ってから読む（待たずに読むと、出る前に見て恒真になる）。
+ */
+export async function expectNoCutInRecorded(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))));
+  const seen = await page.evaluate(() => (window as unknown as { __cutIns?: { title: string; sub: string }[] }).__cutIns ?? null);
+  expect(seen, 'カットインの記録の仕組みが掛かっている').not.toBeNull();
+  expect(seen, '転がりを描かなかった振りにはカットインを出さない').toEqual([]);
+}
+
 /** どのカットインの層でも */
 export function anyCutIn(page: Page): Locator {
   return page.locator('body > .ui-cutin');
