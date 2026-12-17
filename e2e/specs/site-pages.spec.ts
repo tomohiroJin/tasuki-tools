@@ -76,9 +76,10 @@ test.describe('@smoke 説明のページの経路が玄関の HTML を返す', (
 test.describe('@core 玄関のフッターから説明のページへ入れる', () => {
   test('Given 玄関の作成の画面 / When フッターの「データの扱い」を押す / Then 同じタブで /privacy/ が開き、h1 がデータの扱いで、WebSocket を 1 本も開かない', async ({ page }) => {
     // 接続は文書ごとに数える。各文書の頭で WebSocket を包み、その文書で作った本数を window に持たせる
-    // （init script は文書ごとに入り直すので、玄関の分と説明のページの分が混ざらない）。
-    // page.on('websocket') で数えると、玄関の接続の知らせが Playwright に遅れて届き、移った後の分として数えることがあった
-    // （v4.9.0 の e2e:prod で落ち、直す前の試験を本番に 5 回当てて 2 回落ちた）
+    // （init script は文書ごとに入り直すので、玄関の分と説明のページの分が混ざらない）。数えるのはメインの文書の
+    // WebSocket だけで、Worker・iframe から作る接続は数えない（いまの画面には無い）。
+    // 前は page.on('websocket') でボタンが見えてから数え、v4.9.0 の e2e:prod で落ちた（直す前の試験を本番に 5 回当てて 2 回落ちた）。
+    // 玄関の接続の知らせが Playwright に遅れて届いたか、玄関が繋ぎ直したと見られる（推測）。どちらでも、文書ごとに数えれば混ざらない
     await page.addInitScript(() => {
       const Native = window.WebSocket;
       const counted = window as unknown as { __tasukiSocketsCreated: number };
