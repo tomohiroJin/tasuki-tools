@@ -76,12 +76,16 @@ test.describe('@smoke 説明のページの経路が玄関の HTML を返す', (
 test.describe('@core 玄関のフッターから説明のページへ入れる', () => {
   test('Given 玄関の作成の画面 / When フッターの「データの扱い」を押す / Then 同じタブで /privacy/ が開き、h1 がデータの扱いで、WebSocket を 1 本も開かない', async ({ page }) => {
     // Given: 玄関の作成の画面（ここでは WebSocket をつなぐ）。つないだ後に、説明のページへ移る
+    // 聞き手は玄関を開く前に付ける。玄関はボタンを描いた後に接続を開くことがあり（v4.9.0 の本番で 5 回中 4 回）、
+    // ボタンを見てから聞き手を付けると、遅れて開いた玄関の接続を説明のページのものとして数えてしまう
+    const sockets: string[] = [];
+    page.on('websocket', (ws) => sockets.push(ws.url()));
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'ルームを作る' })).toBeVisible();
     await expect(footerLinks(page)).toHaveCount(4);
+    await expect.poll(() => sockets.length, { message: '玄関の WebSocket が開く' }).toBeGreaterThan(0);
     // 説明のページへ移ってからの接続だけを数える
-    const sockets: string[] = [];
-    page.on('websocket', (ws) => sockets.push(ws.url()));
+    const landingSocketCount = sockets.length;
 
     // When
     await page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' }).click();
@@ -91,7 +95,7 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
     await expect(page.getByRole('heading', { level: 1, name: 'データの扱い' })).toBeVisible();
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' })).toHaveAttribute('aria-current', 'page');
     await page.waitForLoadState('networkidle');
-    expect(sockets, '説明のページが開いた WebSocket').toEqual([]);
+    expect(sockets.slice(landingSocketCount), '説明のページが開いた WebSocket').toEqual([]);
   });
 });
 
