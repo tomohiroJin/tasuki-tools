@@ -165,6 +165,61 @@ export async function expectCutInRecorded(page: Page, title: string, sub: string
     .toBe(true);
 }
 
+/** 札の待ちの表示（`apps/dice-web/src/copy-result.ts` の `PENDING_VALUE`） */
+const PENDING_CARD_VALUE = '…';
+
+/**
+ * 数字の盤の札が「転がっている」（待ちの表示 `…`）で描かれた振りの持ち主の名前を、ページの中で記録しておく
+ * （**ダイスを開く前に掛けること**。`addInitScript`）。
+ *
+ * 製品は、その画面が転がりを描いていなかった振りにはカットインを出さない（`apps/dice-web/src/result/cut-in-view.ts` の `nextCutIn`。
+ * 再接続・途中参加・描き直しで既に止まっていた振りに出さないための設計）。負荷でページの主スレッドが転がりの間ずっと止まると、
+ * 止まった後の振りだけが描かれ、設計どおりカットインは出ない。カットインを確かめる前に、その画面が転がりを描いたかをこれで見分ける。
+ *
+ * 見分けの根拠: 札の待ちの表示（`NumbersStage`）と `nextCutIn` は、同じ描画の同じ経過（`DiceRoom` の `since`）で「止まっていない」を判定する。
+ * 3D の舞台でも、読み上げ用に数字の盤を重ねて描く（`DiceStage3D`）ので、どの舞台でも札がある。
+ * 待ちの表示が数字へ書き換わる記録（`characterDataOldValue`）と、外された文字の節も見て、観測の前に書き換わった描画も拾う。
+ */
+export async function recordRollingDrawn(page: Page): Promise<void> {
+  await page.addInitScript((pending: string) => {
+    const owners: string[] = [];
+    (window as unknown as { __rollingDrawn: string[] }).__rollingDrawn = owners;
+    const note = (node: Node | null): void => {
+      const tray = (node instanceof Element ? node : node?.parentElement)?.closest('.dice-stage .dice-tray');
+      const owner = tray?.querySelector('.dice-tray-owner')?.textContent ?? null;
+      if (owner !== null && !owners.includes(owner)) owners.push(owner);
+    };
+    const scan = (records: MutationRecord[]): void => {
+      for (const value of Array.from(document.querySelectorAll('.dice-stage .dice-card-value'))) if (value.textContent === pending) note(value);
+      for (const record of records) {
+        if (record.type === 'characterData' && record.oldValue === pending) note(record.target);
+        if (record.type === 'childList' && record.target instanceof Element && record.target.matches('.dice-card-value')) {
+          if (Array.from(record.removedNodes).some((removed) => removed.textContent === pending)) note(record.target);
+        }
+      }
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
+    });
+  }, PENDING_CARD_VALUE);
+}
+
+/** その人の振りが、この画面で転がっている札として描かれたか（`recordRollingDrawn` が前提） */
+export async function wasRollingDrawn(page: Page, owner: string): Promise<boolean> {
+  return page.evaluate((name) => ((window as unknown as { __rollingDrawn?: string[] }).__rollingDrawn ?? []).includes(name), owner);
+}
+
+/**
+ * 記録したカットインが 1 つも無いこと（`recordCutIns` が前提）。層は合図の描画の後の effect の `setTimeout` で出るので、
+ * 先に 2 フレームとその後のタスクを待ってから読む（待たずに読むと、出る前に見て恒真になる）。
+ */
+export async function expectNoCutInRecorded(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))));
+  const seen = await page.evaluate(() => (window as unknown as { __cutIns?: { title: string; sub: string }[] }).__cutIns ?? null);
+  expect(seen, 'カットインの記録の仕組みが掛かっている').not.toBeNull();
+  expect(seen, '転がりを描かなかった振りにはカットインを出さない').toEqual([]);
+}
+
 /** どのカットインの層でも */
 export function anyCutIn(page: Page): Locator {
   return page.locator('body > .ui-cutin');

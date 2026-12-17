@@ -21,7 +21,10 @@ import {
   csvButton,
   entryTop,
   expectCutInRecorded,
+  expectNoCutInRecorded,
   recordCutIns,
+  recordRollingDrawn,
+  wasRollingDrawn,
   firstVisibleEntry,
   logScroller,
   relayDice,
@@ -138,31 +141,39 @@ test.describe('ダイスの盤は人ごとの区画に割れ、狭い幅では�
 });
 
 test.describe('ダイスの当たりの振り（全部最大）にはカットインとログの印が出る', () => {
-  test('Given 中継で 2D6 の値を 6・6 に書き換える / When 止まる / Then 両方の画面のカットインの層に「全部最大」が出て、ログの行に印が出る。再読み込みの後は層が出ない', async ({
+  test('Given 中継で 2D6 の値を 6・6 に書き換える / When 止まる / Then 転がりを描いた画面ではカットインの層に「全部最大」が出て（描かなかった画面では出ない）、両方の画面のログの行に印が出る。再読み込みの後は層が出ない', async ({
     page,
     openPeer,
   }) => {
     // Given: 2 人とも、伏せていない 2D6 の出目を 6・6 にして受ける
     await relayDice(page, { maxDoubles: true });
     await recordCutIns(page);
+    await recordRollingDrawn(page);
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-cutin');
     const b = peer.page;
     await relayDice(b, { maxDoubles: true });
     await recordCutIns(b);
+    await recordRollingDrawn(b);
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
 
     // When
     await roll(page, '2D6');
 
-    // Then: 止まると、両方の画面に層が出て、ログの行に印と 6・6 が出る。
+    // Then: 止まると、両方の画面のログの行に印と 6・6 が出る。
+    // カットインは、その画面が転がりを描いた振りにだけ出る（製品の設計。`cut-in-view.ts` の `nextCutIn`）。負荷で主スレッドが転がりの間ずっと止まった画面は、
+    // 止まった後の振りしか描かず、設計どおり層を出さない。そこで、札が転がっている姿（待ちの表示）で描かれたかを先に見て、期待を分ける。
+    // ログの行は止まった描画で出るので、行が出た時点で、転がりの描画があったならその記録は済んでいる。
     // 層は 1.8 秒で消え、負荷では確かめの問い合わせが数秒遅れる。見えている間に読むのでなく、出た瞬間に書き留めた記録（題と添え書きが同じ層）を読む
     await Promise.all(
       [page, b].map(async (p) => {
-        await expectCutInRecorded(p, '全部最大', NAME_A);
         await openLog(p);
-        await expect(logEntries(p).first()).toContainText('全部最大');
+        await expect(logEntries(p).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
         expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
+        const drawn = await wasRollingDrawn(p, NAME_A);
+        test.info().annotations.push({ type: 'cut-in-branch', description: `${p === page ? 'A' : 'B'}:${drawn ? 'rolling-drawn' : 'rolling-not-drawn'}` });
+        if (drawn) await expectCutInRecorded(p, '全部最大', NAME_A);
+        else await expectNoCutInRecorded(p);
       }),
     );
 
