@@ -1,0 +1,22 @@
+# 変異 5654: amida-web-start-without-members
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/amida-room.test.tsx
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。「始める」が、割り振る人の ID を運ばず空の並びを送る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5654-*.patch
+# 復元: git apply -R scripts/mutations/m5654-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -126,7 +126,7 @@
+     saveLastRows(safeLocalStorage(), model.rows);
+     onStart(
+       draft.rev,
+-      members.map((person) => person.id),
++      [],
+     );
+   };
+   const start = (): void => {

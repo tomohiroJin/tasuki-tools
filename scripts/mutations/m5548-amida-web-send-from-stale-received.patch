@@ -1,0 +1,21 @@
+# 変異 5548: amida-web-send-from-stale-received
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 返事の前に続けて押した回数が、前の押した分を踏んで消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5548-*.patch
+# 復元: git apply -R scripts/mutations/m5548-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -102,7 +102,7 @@
+   const [moved, setMoved] = useState(false);
+   const [focusRequest, setFocusRequest] = useState<string | null>(null);
+ 
+-  const base = sent ?? receivedModel;
++  const base = receivedModel;
+   const live = useRef({ base, typing, pending, focusedId, send, presentIds, receivedModel, selfId });
+   useLayoutEffect(() => {
+     live.current = { base, typing, pending, focusedId, send, presentIds, receivedModel, selfId };

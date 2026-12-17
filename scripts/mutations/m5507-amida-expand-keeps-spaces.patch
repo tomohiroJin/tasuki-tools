@@ -1,0 +1,23 @@
+# 変異 5507: amida-expand-keeps-spaces
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #784 展開で行き先の名前の前後の空白を落とさない。空白だけの名前が通り、空白つきの行き先ができる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5507-*.patch
+# 復元: git apply -R scripts/mutations/m5507-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -124,7 +124,7 @@ export function clampCount(value: number): number {
+ /** 行を名前の並びへ展開する。名前は前後の空白を落とす。回数 1 は名前のまま、2 以上は「名前 k」 */
+ export function expandDestinations(rows: readonly Pick<DraftRow, "name" | "count">[]): string[] {
+   return rows.flatMap((row) => {
+-    const name = row.name.trim();
++    const name = row.name;
+     const count = clampCount(row.count);
+     if (count === 1) return [name];
+     return Array.from({ length: count }, (_, k) => `${name} ${k + 1}`);

@@ -1,0 +1,23 @@
+# 変異 5557: amida-web-open-round-pool-shown
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/amida-room.test.tsx
+#
+# #784 伏せない回で、同じ行き先が 2 か所に出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5557-*.patch
+# 復元: git apply -R scripts/mutations/m5557-*.patch
+diff --git a/apps/amida-web/src/components/PickingPanel.tsx b/apps/amida-web/src/components/PickingPanel.tsx
+index a3a38c953..25721a511 100644
+--- a/apps/amida-web/src/components/PickingPanel.tsx
++++ b/apps/amida-web/src/components/PickingPanel.tsx
+@@ -57,7 +57,7 @@ export function PickingPanel({ round, selfId, canOperate, onClaim, onUnclaim, on
+   const onPress = (line: number): void => (round.lines[line]?.owner === selfId ? onUnclaim(line) : onClaim(line));
+   // 伏せる回は名前の一覧を脇（見出しの行の札から開く一覧）に出す。伏せない回は縦線の下に並ぶので出さない。
+   // 知らせに入れると、行き先の多い回で知らせが伸びて盤が縮み、段の間で盤の高さが動く
+-  const pool = round.hidden ? round.destinations.map((name) => name ?? NO_DUTY_LABEL) : null;
++  const pool = true ? round.destinations.map((name) => name ?? NO_DUTY_LABEL) : null;
+   const bottoms = bottomsOf(round);
+   const [traced, setTraced] = useState<{ readonly seq: number; readonly line: number | null }>({ seq: round.seq, line: null });
+   const selectedLine = traced.seq === round.seq ? traced.line : null;

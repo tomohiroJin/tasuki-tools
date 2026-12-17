@@ -1,13 +1,13 @@
-diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index c8ab26392..0b0f464cd 100644
+#
+# #784 で SetupPanel が変わったので当て直した（壊し方は同じ）。
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -111,7 +111,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
-   };
+@@ -192,7 +192,7 @@
+   }, [starting, shared.dirty, shared.lapses, shared.edits, block, draft.rev, draft.editedBy, selfId, canOperate, members.map((person) => person.id).join(',')]);
  
    const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
 -    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
 +    if (event.key !== 'Enter') return;
      event.preventDefault();
-     document.getElementById(inputId(index + 1))?.focus();
-   };
+     const next = fields[index + 1];
+     // 足す欄（最後）は Enter で確定する（空きがあれば行にして送る）。欄は同じ要素のまま、続けて打てる

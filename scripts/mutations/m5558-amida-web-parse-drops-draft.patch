@@ -1,0 +1,23 @@
+# 変異 5558: amida-web-parse-drops-draft
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/server-message.test.ts
+#
+# #784 用意の段が、サーバーの用意を見ずに空のまま出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5558-*.patch
+# 復元: git apply -R scripts/mutations/m5558-*.patch
+diff --git a/apps/amida-web/src/server-message.ts b/apps/amida-web/src/server-message.ts
+index 8afb88b60..32b78cc44 100644
+--- a/apps/amida-web/src/server-message.ts
++++ b/apps/amida-web/src/server-message.ts
+@@ -44,7 +44,7 @@
+   // `destinations?: …`。値の形は同じなので、型だけ `RoundView` に合わせる（中核の型が正本）。
+   if (amida.isOk()) {
+     const { round, present, draft } = amida.value;
+-    return { type: 'amida', state: { round: round as RoundView | null, present, ...(draft === undefined ? {} : { draft }) } };
++    return { type: 'amida', state: { round: round as RoundView | null, present, } };
+   }
+   const ack = parseBoundaryMessage(AmidaAckFrameSchema, raw);
+   if (ack.isOk()) return { type: 'amida.ack', ack: { seq: ack.value.seq, outcome: ack.value.outcome } };

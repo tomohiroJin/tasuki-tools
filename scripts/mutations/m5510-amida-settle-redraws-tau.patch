@@ -1,0 +1,25 @@
+# 変異 5510: amida-settle-redraws-tau
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#   - packages/amida-core/tests/projection.test.ts
+#
+# #784 全部埋まった時に、始めた時に引いた τ を捨てて引き直す。選ぶ段で見えていた対応と、結果の担当が食い違う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5510-*.patch
+# 復元: git apply -R scripts/mutations/m5510-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -168,8 +168,8 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
+   // 伏せる回は、ここで初めて引く。横線（σ）とは独立なので、どの縦線を選んでもどの行き先に着く確率も等しい
+   const slots: readonly number[] | null = round.slots;
+   let drawn: readonly number[];
+-  if (slots !== null) {
+-    drawn = slots;
++  if (false) {
++    drawn = round.slots!;
+   } else {
+     const tau = drawPermutation(owners.length, context.random);
+     if (tau.isErr()) return err(tau.error);

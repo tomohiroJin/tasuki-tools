@@ -11,7 +11,11 @@
  * - **乱数の権威はサーバー**。横線（始める時）・下の位置と行き先の対応（全部の縦線が埋まった時）・ランダムに当てはめるの乱数はここで `deps.random` から引く
  * - 開く・入れ替える時刻と、配るときの経過は**同じ単調時計**から取る（`amida-broadcast.ts` も同じ時計を受ける）。
  *   ここで読む時刻は**整数の ms に切り捨てる**（開いた時刻を整数で持つ。配る経過も投影が整数へ切り捨てる）
- * - 連打の歯止めは**始めるコマンドだけ**に掛けるルームと参加者ごとのトークンバケツ（設計 §4.8。容量
+ * - **用意（行き先・割り振る人・伏せる）はサーバーの状態に持ち、全員で共有する**（#784）。`amida.draft` は用意を丸ごと置き換える
+ *   （後に書いた人が勝つ）。`amida.start { rev }` は版が合うときだけ共有の用意から始める。割り振る人は**始めた時点の
+ *   「あみだを開いている人」から外した人を引いた集まり**（wire から受けない）
+ * - **回が進んでいる間の `amida.draft` は、何も変えず・失敗も返さず捨てる**（始めた瞬間に、ほかの人の打ちかけが後追いで届くのは普通に起きる）
+ * - 連打の歯止めは**始めるコマンドと用意の書き換え**に、別々の枠を掛けるルームと参加者ごとのトークンバケツ（設計 §4.8。容量
  *   {@link AMIDA_START_CAPACITY}・補充 {@link AMIDA_START_REFILL_INTERVAL_MS} に 1 回。鍵は `ルームコード:参加者 ID`）。
  *   選ぶ・外す・入れ替えるは 1 回で 1 本しか動かないので、状態の検めで足りる。dice の振るコマンドの枠と同じ形で、
  *   別のインスタンスを `assembly/amida.ts` が作って渡す。判定 → 始める → **成功したときだけ**消費
@@ -27,6 +31,7 @@ import {
   fill,
   INITIAL_AMIDA_STATE,
   reset,
+  setDraft,
   start,
   swap,
   unclaim,
@@ -56,11 +61,23 @@ import { TOOL_AMIDA } from "./tool-id.js";
 export const AMIDA_START_CAPACITY = 5;
 export const AMIDA_START_REFILL_INTERVAL_MS = 10_000;
 
+/**
+ * 用意の書き換えの枠（設計 §7）。ルームと参加者ごとのトークンバケツで、容量 30・補充は 100ms に 1 回（毎秒 10 回）。
+ * 書き換えのたびに、あみだを開いている全員へ全体のフレームを配るので、1 人の連打が配信の量になるのを抑える。
+ * 画面は名前を 250ms ごとにしか送らないので、ふつうに打つ・押す限り当たらない。始めるの枠とは別のインスタンスを使う。
+ */
+export const AMIDA_DRAFT_CAPACITY = 30;
+export const AMIDA_DRAFT_REFILL_INTERVAL_MS = 100;
+
 /** 始めるコマンドの枠。参加の総当たり用・ダイスの振りの `RateLimiter` とは別のインスタンスを渡す（枠を食い合わない） */
 export type AmidaStartLimiter = Pick<RateLimiter, "shouldReject" | "consume">;
 
+/** 用意の書き換えの枠。始めるの枠とも別のインスタンス */
+export type AmidaDraftLimiter = Pick<RateLimiter, "shouldReject" | "consume">;
+
 export interface AmidaHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   startLimiter: AmidaStartLimiter;
+  draftLimiter: AmidaDraftLimiter;
   amidas: AmidaStore;
   broadcaster: AmidaBroadcaster;
   send: (connId: string, msg: AmidaServerMsg) => void;
@@ -75,7 +92,7 @@ export interface AmidaHandlers {
 }
 
 export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
-  const { amidas, broadcaster, send, monotonicClock, random, startLimiter } = deps;
+  const { amidas, broadcaster, send, monotonicClock, random, startLimiter, draftLimiter } = deps;
 
   /** コマンドの失敗。文言は amida-core の文言表から引く。 */
   function fail(connId: string, code: AmidaErrorCode): void {
@@ -88,11 +105,20 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
   }
 
   /** コマンドを状態へ当てる。`me` は名簿から接続 ID で引いた送り主 */
-  function apply(base: AmidaState, cmd: AmidaCommand, me: Person, present: readonly Person[], nowMs: number) {
+  function apply(
+    base: AmidaState,
+    cmd: AmidaCommand,
+    me: Person,
+    present: readonly Person[],
+    rosterIds: readonly string[],
+    nowMs: number,
+  ) {
     const draw: DrawContext = { random: { randomInt: (n) => random.randomInt(n) }, nowMs };
     switch (cmd.command) {
+      case "amida.draft":
+        return setDraft(base, { rows: cmd.rows, excluded: cmd.excluded, hidden: cmd.hidden }, me, rosterIds);
       case "amida.start":
-        return start(base, { destinations: cmd.destinations, memberIds: cmd.memberIds, hidden: cmd.hidden }, { by: me, present, random: draw.random });
+        return start(base, { rev: cmd.rev, members: cmd.members }, { by: me, present, random: draw.random });
       case "amida.claim":
         return claim(base, cmd.line, me.id, draw);
       case "amida.unclaim":
@@ -125,15 +151,51 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
       fail(connId, "RATE_LIMITED");
       return;
     }
-    const result = apply(base, cmd, me, presentOf(room), nowMs);
+    // 用意の書き換えには、どの結果でも、送った人へ同じ通し番号の返事を 1 つ返す（画面は返事待ちを番号で下ろす）
+    const ack = (outcome: "applied" | "unchanged" | "rejected"): void => {
+      if (cmd.command === "amida.draft") send(connId, { type: "amida.ack", seq: cmd.seq, outcome });
+    };
+    if (cmd.command === "amida.draft") {
+      // 回が進んでいる間の書き換えは、何も変えず・失敗も返さず捨てる（枠も使わない）。返事（rejected）だけ返す。
+      // 回が始まると画面の用意の欄（`SetupPanel`）は外れるので、遅れて届いた書き換えへ失敗を返すと、回の画面に誤りの帯が出てしまう
+      if (base.round !== null) {
+        ack("rejected");
+        return;
+      }
+      // 枠に当たったら捨てる。本人には書き換え専用の失敗（`AMIDA_DRAFT_RATE_LIMITED`。始めるの `RATE_LIMITED` と分ける）を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
+      if (draftLimiter.shouldReject(limitKey, nowMs)) {
+        fail(connId, "AMIDA_DRAFT_RATE_LIMITED");
+        broadcaster.sendCurrent(connId, room.code);
+        ack("rejected");
+        return;
+      }
+    }
+    const result = apply(
+      base,
+      cmd,
+      me,
+      presentOf(room),
+      room.participants.map((p) => p.id),
+      nowMs,
+    );
     if (result.isErr()) {
       failDomain(connId, result.error.code);
+      ack("rejected");
       return;
+    }
+    if (cmd.command === "amida.draft") {
+      // 同じ中身の書き換えは何も変わらない（同じ参照）。保管も配信もしない・枠も使わない。返事（unchanged）だけ返す
+      if (result.value === base) {
+        ack("unchanged");
+        return;
+      }
+      draftLimiter.consume(limitKey, nowMs);
     }
     if (cmd.command === "amida.start") startLimiter.consume(limitKey, nowMs);
     // 保管してから配る。**保管と配信は必ず対にする。**
     amidas.put(room.code, result.value);
     broadcaster.publish(room.code);
+    ack("applied");
   }
 
   return {

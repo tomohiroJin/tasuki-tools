@@ -6,7 +6,7 @@
  * 「当番なし」は「お休み」、「第 N 回」は「N 回目」、「ランダムに当てはめる」は「のこりをランダムに決める」と言い換える
  * （設計 `docs/superpowers/specs/2026-12-07-amida-design.md` の語はそのまま。持ち出しの字（amida-core）も同じ言い換えで揃える）。
  */
-import { MAX_DESTINATION_LENGTH, MAX_LINES, MIN_LINES, NO_DUTY_TEXT, RESULT_COLUMNS } from '@tasuki/amida-core';
+import { MAX_DESTINATION_LENGTH, MAX_DRAFT_ROWS, MAX_LINES, MIN_LINES, NO_DUTY_TEXT, RESULT_COLUMNS } from '@tasuki/amida-core';
 import { MAX_TEMPLATES } from './setup/template-rules';
 
 export const PAGE_HEADING = 'あみだくじ';
@@ -61,9 +61,31 @@ export const selfName = (name: string): string => `${name}（自分）`;
 export const membersSummaryText = (chosen: number, present: number): string => `${chosen} 人（あみだを開いている ${present} 人中）`;
 
 export const HIDDEN_LABEL = '行き先を開くまで伏せる';
-export const HIDDEN_HINT = '伏せると、開くまで行き先の名前はどの画面にも送りません';
+/** 伏せるかの説明。名前は用意の段から全員に出る。伏せると、全部の列が決まるまで、どの列がどの行き先に着くかは誰にも分からない（#784） */
+export const hiddenHintText = (hidden: boolean): string =>
+  hidden
+    ? '伏せると、全部の列が決まるまで、どの列がどの行き先に着くかは誰にも分かりません'
+    : '伏せないと、選ぶ前から、どの列がどの行き先に着くかが見えます。早く選んだ人が有利です';
+
+// ── 共有の用意（#784）──
+/** まだ誰も変えていないとき */
+export const DRAFT_EMPTY_TEXT = 'まだ空です。入れた行き先は、開いている全員の画面に出ます';
+/** 最後に変えた人（自分なら「あなた」） */
+export const draftEditedByText = (name: string, isSelf: boolean): string => (isSelf ? 'あなたが変えました' : `${name} さんが変えました`);
+/** 送っていない書き換え・返事待ちの書き換えがあるとき（始めるを押しても、届くまで保留する） */
+export const DRAFT_SYNCING_TEXT = '変更を全員に送っています。始めるを押すと、全員の画面に出てから始まります';
+/** 打っていた行をほかの人が消したとき */
+export const DRAFT_MOVED_TEXT = 'この行はほかの人が消しました。入れていた字は下の空の欄に残しています';
+/** テンプレートの一覧の先頭に出す、端末に覚えた前回の行き先 */
+export const LAST_DESTINATIONS_NAME = '前回の行き先';
 
 export const START_BUTTON = '始める';
+/** 送っていない書き換えがあるうちに「始める」を押したとき、返事が届くまでのボタンの字（二度押しを防ぐ） */
+export const START_PENDING_TEXT = '始めています';
+/** 保留中に、ほかの人が用意を変えたとき（見ていない中身で始めない） */
+export const START_OTHER_CHANGED_TEXT = 'いる人か用意が変わりました。確かめてから、もう一度始めてください';
+/** 保留中に、書き換えの返事が届かなかったとき */
+export const START_LAPSED_TEXT = '変更が全員の画面に出たか、確かめられません。用意を見直して、もう一度始めてください';
 
 /** 始められない理由（始めるボタンの下に出す） */
 export const BLOCK_TEXT = {
@@ -74,6 +96,11 @@ export const BLOCK_TEXT = {
   'too-few': `行き先と割り振る人は、多い方を ${MIN_LINES} 以上にしてください`,
   'too-many': `くじは ${MAX_LINES} 列までです。行き先か割り振る人を少なくしてください`,
 } as const;
+
+/** 行き先の行が上限ちょうど（始められる。これ以上は足せない） */
+export const ROW_LIMIT_FULL_TEXT = `行き先は ${MAX_DRAFT_ROWS} 行までです。これ以上は足せません`;
+/** 上限を超える行の字が欄に残っている（送っていない） */
+export const ROW_LIMIT_OVER_TEXT = `${MAX_DRAFT_ROWS} 行を超えた行は送られていません。行を少なくしてください`;
 
 // ── テンプレート ─────────────────────────────────────────────
 export const TEMPLATE_HEADING = 'テンプレート';
@@ -112,8 +139,9 @@ export const LINES_LABEL = 'くじの列';
 export const lineButtonLabel = (index: number, owner: string): string => `${index} 列目・${owner}`;
 /** 下の伏せた札の読み上げ名 */
 export const HIDDEN_FOOT_LABEL = '伏せた行き先';
-/** 伏せない回で、下の札は開くまで「？」のまま、行き先の名前の並びを脇に出す */
-export const poolText = (names: string): string => `この中のどれかに着きます: ${names}`;
+/** 伏せる回の選ぶ段: 下の札は「？」のまま、行き先の名前の一覧を脇（見出しの行の札から開く）に出す。どの列かは開くまで分からない */
+export const POOL_BUTTON = '行き先の一覧';
+export const POOL_NOTE = 'どの列がどの行き先に着くかは、全部の列が決まるまで分かりません';
 export const FILL_BUTTON = 'のこりをランダムに決める';
 export const RESET_BUTTON = 'やり直す';
 

@@ -1,0 +1,21 @@
+# 変異 5631: amida-web-moved-notice-dropped-by-add-field-typing
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 9。移した字を足す欄で打ち続けると、1 字目で「ほかの人が行を消した」知らせが消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5631-*.patch
+# 復元: git apply -R scripts/mutations/m5631-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -215,7 +215,7 @@
+ 
+   const type = useCallback(
+     (id: string, value: string): void => {
+-      noteEdit(id !== ADD_FIELD_ID);
++      noteEdit(true);
+       if (id === ADD_FIELD_ID) {
+         live.current.pending = value;
+         setPending(value);

@@ -1,0 +1,21 @@
+# 変異 5621: amida-web-row-typing-timer-commits-add-field
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 別の行を打つ手が止まっただけで、足す欄の確定していない字が行になって送られる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5621-*.patch
+# 復元: git apply -R scripts/mutations/m5621-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -221,7 +221,7 @@
+       // 行の欄の送信の待ちも、足す欄を打つことでは動かさない
+       if (id === ADD_FIELD_ID) return;
+       if (timer.current !== null) clearTimeout(timer.current);
+-      timer.current = setTimeout(() => flush(false), TYPING_SEND_MS);
++      timer.current = setTimeout(() => flush(true), TYPING_SEND_MS);
+     },
+     [flush, noteEdit],
+   );

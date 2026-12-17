@@ -68,8 +68,9 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
 
   if (result === undefined) return null;
 
-  const destinationsOf = (index: number | undefined): string => (index === undefined ? NO_DUTY_LABEL : (round.destinations?.[index] ?? NO_DUTY_LABEL));
-  const bottoms = result.slots.map((destination) => round.destinations?.[destination] ?? null);
+  const destinationsOf = (index: number | undefined): string => (index === undefined ? NO_DUTY_LABEL : (round.destinations[index] ?? NO_DUTY_LABEL));
+  // 伏せる回は結果の段で初めて出す。伏せない回は選ぶ段から出ていて、たどる間も出したまま（#784）
+  const bottoms = done || !round.hidden ? result.slots.map((destination) => round.destinations[destination] ?? null) : null;
   const nameOf = (id: string | null): string => (id === null ? '' : (round.members.find((member) => member.id === id)?.name ?? ''));
 
   const traceReadout = (): string => {
@@ -127,6 +128,10 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
   // 説明の文（一覧の使い方・道を選ぶ促し）は本文の太さ・大きさ。結果の宣言（誰がどれか）だけが太く大きい
   const hint = done && (view === 'list' || (message === '' && selected === null));
 
+  // 持ち帰りの帯: どの幅でも枠の下の 1 か所に置く（幅で置き場を替えると、幅をまたぐたびに付け直されてボタンが外れる）。
+  // 広い幅で文書を縦に送らせないのは、舞台の高さの予算にこの帯の高さを入れる CSS で行う（設計 §9.2）
+  const takeawayBand = <ResultTakeaway rows={rows} seq={round.seq} ready={done} takeaway={takeaway} />;
+
   return (
     <div className="amida-revealed">
       <AmidaFrame
@@ -158,11 +163,11 @@ export function RevealedPanel({ round, selfId, pressedLines = [], clock, reduced
             onPress={() => undefined}
             animate={!reducedMotion && !done}
             initialElapsedMs={clock.initialElapsedMs}
-            bottoms={done ? bottoms : null}
+            bottoms={bottoms}
           />
         )}
       </AmidaFrame>
-      <ResultTakeaway rows={rows} seq={round.seq} ready={done} takeaway={takeaway} />
+      {takeawayBand}
     </div>
   );
 }

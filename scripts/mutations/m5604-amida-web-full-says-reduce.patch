@@ -1,0 +1,11 @@
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -197,7 +197,7 @@
+         </span>
+         {startNotice !== null && <span>{startNotice}</span>}
+         {shared.moved && <span>{DRAFT_MOVED_TEXT}</span>}
+-        {shared.overflow ? <span>{ROW_LIMIT_OVER_TEXT}</span> : shared.full ? <span>{ROW_LIMIT_FULL_TEXT}</span> : null}
++        {shared.overflow || shared.full ? <span>{ROW_LIMIT_OVER_TEXT}</span> : shared.full ? <span>{ROW_LIMIT_FULL_TEXT}</span> : null}
+       </>
+     );
+   // 送っていない書き換えがあっても押せる（押下は保留する）。保留中だけ、二度押しを防ぐために押せない

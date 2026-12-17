@@ -1,0 +1,22 @@
+# 変異 5546: amida-web-removed-row-text-dropped
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 打っていた字が黙って消える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5546-*.patch
+# 復元: git apply -R scripts/mutations/m5546-*.patch
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -99,7 +99,7 @@
+   if (removed.length === 0) return { typing, texts: [] };
+   const next = new Map(typing);
+   for (const [id] of removed) next.delete(id);
+-  return { typing: next, texts: removed.map(([, text]) => text).filter((text) => text.trim().length > 0) };
++  return { typing: next, texts: [] };
+ }
+ 
+ /** 足す欄の字に、移した字を足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */

@@ -106,6 +106,7 @@
 /* 枠の高さは「進み具合 + 見出しの行 + 舞台」。知らせと帯は舞台の中の下の帯（`.amida-strip`）に置く。
    文が長くなる・ボタンが折り返す・文字を拡大する、のどれでも枠は伸びず、盤の高さが吸う */
 .amida-frame {
+  position: relative;
   --amida-chrome: 16rem;
   /* 舞台の最小の高さ。字を拡大すると下の帯（知らせ・操作）が折り返しで 2 倍以上に伸びるので、拡大した分（1rem - 16px）の 12 倍を足す
      （字の大きさ 100% では 26rem・200% では 26rem + 12 × 16px。盤が舞台の 4 割を割らない） */
@@ -266,14 +267,51 @@
   font-size: var(--font-size-base);
   font-weight: 400;
 }
-.amida-pool {
-  flex: 1 1 100%;
-  min-inline-size: 0;
-  color: var(--ivory-dim);
-  font-size: var(--font-size-sm);
+/* 伏せる回の選ぶ段の「行き先の一覧」。見出しの行の札から開く脇の一覧で、知らせにも盤にも場所を取らない（開いても段の間で盤の高さが動かない） */
+.amida-pool > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.amida-pool > summary::-webkit-details-marker {
+  display: none;
+}
+.amida-pool-panel {
+  position: absolute;
+  z-index: 3;
+  inset-inline: var(--space-2);
+  max-block-size: min(60dvh, 24rem);
+  overflow-y: auto;
+  translate: 0 var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--felt-900);
+  box-shadow: 0 8px 24px var(--felt-sink);
+}
+.amida-pool-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.amida-pool-list > li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--felt-sink);
+  color: var(--ivory);
 }
 .amida-block {
   color: var(--ivory);
+}
+/* 伏せない回の選ぶ段で、下の札を押したときの知らせ（どの列がどの行き先に着くか）。結果の宣言と同じ金で、太さで目立たせる */
+.amida-traced {
+  color: var(--gold-lift);
+  font-weight: 700;
 }
 /* 帯の操作。段の間で盤の高さが動かないよう、押せる大きさの 1 段分（狭い幅は 2 段分）を常に確保し、1 段のときは真ん中に置く。
    下端に留まる帯（sticky）にはしない（文字を拡大すると舞台を覆う）。流れの中に置く。用意の段の「始める」だけ `ui-actions--dock` */
@@ -295,6 +333,28 @@
     min-inline-size: 0;
     padding-inline: var(--space-2);
     font-size: var(--font-size-xs);
+  }
+}
+/* 広い幅（64rem 以上）: 文書を縦に送らせない（#784・設計 §9.2）。
+   (1) 舞台の高さの予算にサイトのフッター（`--site-footer-block-size`・#738）を入れる。用意・選ぶ・たどる・結果のどの段にも同じに掛け、段の間で枠の高さを動かさない。
+   (2) 結果の段の持ち帰りの帯（`.amida-takeaway`）は、どの幅でも枠の下の 1 か所に置いたまま（置き場を幅で替えると、64rem をまたぐたびに付け直されてボタンが外れる）。
+   広い幅では、この帯の高さ（帯 80px（1024・1280）＋ 間 12px。1920 では帯 70px だが大きい方に合わせる。添え書きが 2 行に収まる）と枠との間（`--amida-takeaway-reserve`）を、舞台の高さの予算（`--amida-chrome`）と最小（`--amida-stage-min`）から引く。帯は「知らせ | 操作」の 1 行。
+   狭い幅（64rem 未満）は今のまま（ここでは文書が送れてよい。送った先に帯とフッターがある） */
+@media (width >= 64rem) {
+  .amida-frame {
+    --amida-takeaway-reserve: calc(5rem + var(--space-3));
+    --amida-chrome: calc(16rem + var(--site-footer-block-size) + var(--amida-takeaway-reserve));
+    /* 舞台の最小の高さを下げる（26rem → 20rem）。短い画面（1024×640）でも、フッターまで含めて文書が送れない高さに収める */
+    --amida-stage-min: calc(20rem - var(--amida-takeaway-reserve) + 9 * (1rem - 16px));
+  }
+  .amida-frame:not([data-step='setup']) .amida-stage {
+    row-gap: var(--space-2);
+  }
+  .amida-frame:not([data-step='setup']) .amida-strip {
+    gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-4);
   }
 }
 /* 無効のボタン（たどる間の持ち帰り・やり直すなど）: 部品の既定は `filter` で字ごと暗くして 4.5:1 を割るので、字の明るさは保ち（象牙の控えめ）、

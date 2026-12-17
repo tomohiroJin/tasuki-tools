@@ -1,0 +1,22 @@
+# 変異 5518: amida-clamp-count-no-upper
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 回数の展開で上限に収めない。巨大な回数が名前の並びへ展開される。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5518-*.patch
+# 復元: git apply -R scripts/mutations/m5518-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -118,7 +118,7 @@ export function pruneDraft(s: AmidaState, rosterIds: readonly string[]): AmidaSt
+ /** 回数の欄の字を回数にする。数でなければ 1、範囲の外は 1〜{@link MAX_ROW_COUNT} に収める */
+ export function clampCount(value: number): number {
+   if (!Number.isFinite(value)) return 1;
+-  return Math.min(MAX_ROW_COUNT, Math.max(1, Math.trunc(value)));
++  return Math.max(1, Math.trunc(value));
+ }
+ 
+ /** 行を名前の並びへ展開する。名前は前後の空白を落とす。回数 1 は名前のまま、2 以上は「名前 k」 */

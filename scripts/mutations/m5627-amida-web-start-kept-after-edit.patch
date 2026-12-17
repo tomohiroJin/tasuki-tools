@@ -1,0 +1,21 @@
+# 変異 5627: amida-web-start-kept-after-edit
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 9。「始める」の保留中に利用者が用意を書き換えても、保留をやめない（打ちかけの名前で始まる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5627-*.patch
+# 復元: git apply -R scripts/mutations/m5627-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -142,7 +142,7 @@
+       setStartNotice(text);
+     };
+     // 保留中に利用者が用意を書き換えたら、保留をやめる（押した時点の用意でなくなる。知らせは要らない。自分で変えたため）
+-    if (shared.edits !== editsAtPress.current) {
++    if (shared.edits !== editsAtPress.current && false) {
+       startingRef.current = false;
+       setStarting(false);
+       return;

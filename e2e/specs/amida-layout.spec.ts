@@ -7,7 +7,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, expectScreenAcrossWidths, expectTouchTargets, resolveColors, scanContrast } from '../support/a11y';
-import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
+import { boardCaughtUp, fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton, waitForBoardCaughtUp } from '../support/amida';
 import { pauseClockNow } from '../support/clock';
 
 const WIDTHS = [320, 390, 768, 1280, 1920] as const;
@@ -108,7 +108,9 @@ async function settledSizes(page: Page): Promise<Sizes> {
     .poll(
       async () => {
         current = JSON.stringify(await sizes(page));
-        steady = current === previous ? steady + 1 : 0;
+        // 同じ測りが続くだけでは、追いつく前の古い配置も「落ち着いて」見える。画面と盤が追いついてから数える（`boardCaughtUp`）
+        const caughtUp = await boardCaughtUp(page);
+        steady = caughtUp && current === previous ? steady + 1 : 0;
         previous = current;
         return steady;
       },
@@ -790,13 +792,15 @@ test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×36
     { width: 740, height: 360, zoom: 100 },
     { width: 844, height: 390, zoom: 125 },
     { width: 740, height: 360, zoom: 125 },
-    // 縦の盤になる大きさ（ノート）。縦の枝（`facts.vertical`）を毎回通す
+    // ノートの大きさ。64rem 以上は文書を縦に送らせない（#784）ので、舞台は低く、列が少なくても盤の向きが変わる。
+    // 縦の枝（`facts.vertical`）は 100% の 2 つで、横倒しの枝は文字 125%（舞台が 196px まで低くなり、2 列でも縦線の下限 48px を割る）で、それぞれ毎回通す
     { width: 1024, height: 768, zoom: 100, vertical: true },
-    { width: 1024, height: 768, zoom: 125, vertical: true },
+    { width: 1024, height: 768, zoom: 125, vertical: false },
     { width: 1280, height: 800, zoom: 100, vertical: true },
   ] as const;
   for (const { width, height, zoom, ...rest } of cases) {
-    const mustBeVertical = 'vertical' in rest;
+    const mustBeVertical = 'vertical' in rest && rest.vertical;
+    const mustBeHorizontal = 'vertical' in rest && !rest.vertical;
     await page.setViewportSize({ width, height });
     await page.evaluate((z) => document.documentElement.style.setProperty('font-size', `${z}%`), zoom);
     await expect(async () => {
@@ -814,6 +818,7 @@ test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×36
       });
       expect(facts.rails.length).toBeGreaterThan(0);
       if (mustBeVertical) expect(facts.vertical, `${width}×${height} ${zoom}%: 縦の盤になる大きさ`).toBe(true);
+      if (mustBeHorizontal) expect(facts.vertical, `${width}×${height} ${zoom}%: 横倒しの盤になる大きさ（舞台が低い）`).toBe(false);
       for (const rail of facts.rails) {
         // 上から下（横倒しは左から右）へ描かれ、長さが 48px 以上（実装の `RAIL_V_MIN`）
         if (facts.vertical) expect(rail.y2 - rail.y1, `${width}×${height} ${zoom}%: 縦線が逆さ・短い`).toBeGreaterThanOrEqual(48);
@@ -827,9 +832,12 @@ test('Given 選ぶ段の 8 列 / When 横向きのスマホ（844×390・740×36
   }
 });
 
-// 向きは 1 回のくじの中で段によらず同じ（#764 10 回目）。普段のノートの大きさでは、列が取れる限り縦の盤のまま
-for (const count of [12, 16, 24] as const) {
-  test(`Given ${count} 列のくじ / When ノートの大きさ（1366×768・1280×800・1024×768）で選ぶ段と結果の段を測る / Then 向きが同じで、列が 47px 取れる幅では縦の盤`, async ({ page, openPeer }) => {
+// 向きは 1 回のくじの中で段によらず同じ（#764 10 回目）。
+// 64rem 以上は文書を縦に送らせない（#784・設計 §9.2）ため舞台が低く、列が取れていても盤が横倒しになる。**縦の盤で描ける最大の列数**を、画面ごとに数で固定する
+// （実測。舞台の高さ 1366×768 = 294px・1280×800 = 315px・1024×768 = 284px・1920×1080 = 606px。縦になる最大の列数の 1 つ上で横倒しになる）
+const MAX_VERTICAL_COLUMNS = { '1366x768': 12, '1280x800': 11, '1024x768': 9, '1920x1080': 29 } as const;
+for (const count of [9, 10, 11, 12, 13, 29, 30] as const) {
+  test(`Given ${count} 列のくじ / When ノートの大きさ（1366×768・1280×800・1024×768・1920×1080）で選ぶ段と結果の段を測る / Then 向きが同じで、縦の盤は画面ごとの最大の列数（12・11・9・29）まで`, async ({ page, openPeer }) => {
     test.setTimeout(240_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const url = await openAmidaTool(page, 'さとうはなこ');
@@ -842,6 +850,7 @@ for (const count of [12, 16, 24] as const) {
       { width: 1366, height: 768 },
       { width: 1280, height: 800 },
       { width: 1024, height: 768 },
+      { width: 1920, height: 1080 },
     ] as const;
     const orient = async (): Promise<{ vertical: boolean; host: number }> =>
       page.evaluate(() => ({
@@ -851,6 +860,7 @@ for (const count of [12, 16, 24] as const) {
     // 画面の大きさを変えたあと、舞台の測り直し（ResizeObserver）が済んで盤の幅が落ち着くまで待ってから測る
     const settled = async (view: { width: number; height: number }): Promise<{ vertical: boolean; host: number }> => {
       await page.setViewportSize(view);
+      await waitForBoardCaughtUp(page);
       let last = -1;
       await expect(async () => {
         const now = await orient();
@@ -872,8 +882,9 @@ for (const count of [12, 16, 24] as const) {
       const now = await settled(view);
       const before = picking.get(key)!;
       expect(now.vertical, `${key} ${count} 列: 選ぶ段と結果の段で盤の向きが違う`).toBe(before.vertical);
-      // 列が 47px 取れる幅なら縦の盤（横倒しは舞台より高く、縦に送らないと全員が見えない）
-      if (now.host / count >= 47) expect(now.vertical, `${key} ${count} 列（舞台の幅 ${now.host}px）は縦の盤`).toBe(true);
+      // 縦の盤は画面ごとの最大の列数まで。1 つ上の列数から横倒し（舞台が低いので、縦線が下限を割る）。両側を数で固定する
+      const max = MAX_VERTICAL_COLUMNS[key as keyof typeof MAX_VERTICAL_COLUMNS];
+      expect(now.vertical, `${key} ${count} 列（舞台の幅 ${now.host}px）: 縦の盤は ${max} 列まで`).toBe(count <= max);
     }
   });
 }
@@ -895,4 +906,86 @@ test('Given 選ぶ段（操作はランダムのボタン 1 つ） / When 幅 32
     });
     expect(Math.abs(m.button - m.inner), `${String(width)}px: ランダムのボタン ${m.button.toFixed(1)} と帯の全幅 ${m.inner.toFixed(1)}`).toBeLessThanOrEqual(1);
   }
+});
+
+// 64rem 以上では、どの段でも文書を縦に送らせない（#784・設計 §9.2・S16）。64rem 未満は送れてよく、送った先に持ち帰りの帯とフッターがある
+test('Given 4 列のくじ / When 用意・選ぶ・たどる・結果の各段を、64rem 以上の画面で測る / Then 文書は縦に送れず、枠の高さは段の間で動かない。狭い幅は送った先に持ち帰りの帯とフッターがある', async ({ page, openPeer }) => {
+  test.setTimeout(300_000);
+  await page.clock.install();
+  const url = await openAmidaTool(page, 'さとうはなこ');
+  const peer = await openPeer('すずきたろう');
+  await joinAmidaTool(peer.page, url, 'すずきたろう');
+  await fillDestinations(page, [{ name: '朝会の進行', count: 4 }]);
+  // 縦に送れる量（0 なら送れない）。枠の高さ・持ち帰りの帯とフッターの上端も一緒に測る
+  const measure = async (): Promise<{ scroll: number; frame: number; frameBottom: number; takeTop: number; footerTop: number; docHeight: number }> =>
+    page.evaluate(() => {
+      const box = (selector: string): DOMRect | undefined => document.querySelector(selector)?.getBoundingClientRect();
+      return {
+        scroll: document.documentElement.scrollHeight - window.innerHeight,
+        frame: Math.round(box('.amida-frame')?.height ?? -1),
+        frameBottom: Math.round(box('.amida-frame')?.bottom ?? -1),
+        takeTop: Math.round(box('.amida-takeaway:not(.amida-ghost)')?.top ?? -1),
+        footerTop: Math.round(box('footer')?.top ?? -1),
+        docHeight: document.documentElement.scrollHeight,
+      };
+    });
+  const wide = [
+    { width: 1024, height: 768 },
+    { width: 1280, height: 800 },
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+    // 低い画面。舞台の最小の高さを 20rem に下げて、フッターまで含めて収める（盤は 156px の窓で、行を送って見る）
+    { width: 1024, height: 640 },
+  ] as const;
+  const frames = new Map<string, number>();
+  const check = async (step: string, view: { width: number; height: number }, narrow: boolean): Promise<void> => {
+    await page.setViewportSize(view);
+    await waitForBoardCaughtUp(page);
+    const key = `${step}@${view.width}x${view.height}`;
+    await expect(async () => {
+      const m = await measure();
+      if (narrow) {
+        // 送った先に、持ち帰りの帯（結果の段）とフッターがある
+        expect(m.footerTop, `${key}: フッターは枠の下`).toBeGreaterThanOrEqual(m.frameBottom);
+        if (step === 'result') expect(m.takeTop, `${key}: 持ち帰りの帯は枠の下でフッターの上`).toBeGreaterThanOrEqual(m.frameBottom);
+        if (step === 'result') expect(m.takeTop, `${key}: 持ち帰りの帯はフッターの上`).toBeLessThan(m.footerTop);
+        expect(m.docHeight, `${key}: 文書はフッターまで続く`).toBeGreaterThan(m.footerTop);
+      } else {
+        expect(m.scroll, `${key}: 文書は縦に送れない`).toBe(0);
+        const before = frames.get(`${view.width}x${view.height}`);
+        if (step !== 'setup' && before !== undefined) expect(m.frame, `${key}: 枠の高さが段の間で動く`).toBe(before);
+      }
+    }).toPass({ timeout: 8000 });
+    if (step === 'result' && !narrow && view.height === 640) {
+      // 低い画面でも、行き先の札は字が切れず（横にも縦にも溢れない）・押せる大きさ（44px 以上）
+      const feet = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.bd-foot')].map((el) => ({ h: el.getBoundingClientRect().height, over: el.scrollWidth - el.clientWidth + (el.scrollHeight - el.clientHeight) })),
+      );
+      expect(feet.length, `${key}: 行き先の札を測った`).toBe(4);
+      for (const foot of feet) {
+        expect(foot.h, `${key}: 行き先の札の高さ`).toBeGreaterThanOrEqual(44);
+        expect(foot.over, `${key}: 行き先の札の字が溢れる`).toBeLessThanOrEqual(0);
+      }
+    }
+    if (!narrow && step === 'picking') frames.set(`${view.width}x${view.height}`, (await measure()).frame);
+  };
+  const stepAll = async (step: string): Promise<void> => {
+    for (const view of wide) await check(step, view, false);
+    await check(step, { width: 390, height: 844 }, true);
+  };
+  await stepAll('setup');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await startButton(page).click();
+  await expect(page.getByRole('button', { name: /^1 列目・/ })).toBeVisible();
+  await stepAll('picking');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await pauseClockNow(page);
+  await fillButton(page).dispatchEvent('click');
+  await expect(page.locator('.amida-frame[data-step="tracing"]')).toBeVisible();
+  await stepAll('tracing');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.resume();
+  await showList(page, 30_000);
+  await page.getByRole('tab', { name: 'あみだ', exact: true }).click();
+  await stepAll('result');
 });

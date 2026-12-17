@@ -1,0 +1,21 @@
+# 変異 5559: amida-web-start-command-without-rev
+#
+# 検出を期待するテスト:
+#   - tests/shared-setup.test.tsx
+#
+# #784 直し 16。開始のコマンドに、渡された版でなく常に 0 を載せる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5559-*.patch
+# 復元: git apply -R scripts/mutations/m5559-*.patch
+--- a/apps/amida-web/src/hooks/use-amida-sync.ts
++++ b/apps/amida-web/src/hooks/use-amida-sync.ts
+@@ -162,7 +162,7 @@
+         } satisfies AmidaCommand as unknown as Record<string, unknown>),
+       start: (rev: number, members: readonly string[]) => {
+         awaitingStartRef.current = true;
+-        dispatch({ command: 'amida.start', rev, members: [...members] });
++        dispatch({ command: 'amida.start', rev: rev - rev, members: [...members] });
+       },
+       claim: (line: number) => dispatch({ command: 'amida.claim', line }),
+       unclaim: (line: number) => dispatch({ command: 'amida.unclaim', line }),

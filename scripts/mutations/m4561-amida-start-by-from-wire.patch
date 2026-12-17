@@ -3,21 +3,19 @@
 # 検出を期待するテスト:
 #   - apps/tasuki-sync/test/amida-handlers.test.ts
 #
-# #735 始めた人を、名簿から接続 ID で引いた送り主でなく、wire の memberIds の先頭から取る（参加者 ID を wire から受ける）。
+# #784 直し 16。始める人（by）を、接続した本人でなく名簿の先頭にする。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4561-*.patch
 # 復元: git apply -R scripts/mutations/m4561-*.patch
-diff --git a/apps/tasuki-sync/src/application/amida-handlers.ts b/apps/tasuki-sync/src/application/amida-handlers.ts
-index 1a92f4e2b..bf3f92b3f 100644
 --- a/apps/tasuki-sync/src/application/amida-handlers.ts
 +++ b/apps/tasuki-sync/src/application/amida-handlers.ts
-@@ -92,7 +92,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
-     const draw: DrawContext = { random: { randomInt: (n) => random.randomInt(n) }, nowMs };
-     switch (cmd.command) {
+@@ -118,7 +118,7 @@
+       case "amida.draft":
+         return setDraft(base, { rows: cmd.rows, excluded: cmd.excluded, hidden: cmd.hidden }, me, rosterIds);
        case "amida.start":
--        return start(base, { destinations: cmd.destinations, memberIds: cmd.memberIds, hidden: cmd.hidden }, { by: me, present, random: draw.random });
-+        return start(base, { destinations: cmd.destinations, memberIds: cmd.memberIds, hidden: cmd.hidden }, { by: present.find((p) => p.id === cmd.memberIds[0]) ?? me, present, random: draw.random });
+-        return start(base, { rev: cmd.rev, members: cmd.members }, { by: me, present, random: draw.random });
++        return start(base, { rev: cmd.rev, members: cmd.members }, { by: present[0] ?? me, present, random: draw.random });
        case "amida.claim":
          return claim(base, cmd.line, me.id, draw);
        case "amida.unclaim":

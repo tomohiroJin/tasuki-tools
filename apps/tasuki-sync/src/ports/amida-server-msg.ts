@@ -9,7 +9,7 @@
  * アダプタ（`adapters/ws-adapter.ts`）とアプリ層の両方が使うので、どちらにも依存しないポートに置く。
  */
 import type { HubServerMsg } from "@tasuki/room-core";
-import type { AmidaErrorCode, RoundView } from "@tasuki/amida-core";
+import type { AmidaAckFrame, AmidaErrorCode, DraftView, RoundView } from "@tasuki/amida-core";
 
 /** 契約のコード（`AmidaErrorCode`）に絞ったエラー */
 type AmidaErrorFrame = { type: "error"; code: AmidaErrorCode; message: string };
@@ -25,9 +25,14 @@ export interface AmidaStateFrame {
   type: "amida";
   round: RoundView | null;
   present: AmidaPresentPerson[];
+  /** 共有の用意（#784）。**回が無いとき（用意の段）だけ載せる**。回があればキーごと無い */
+  draft?: DraftView;
 }
 
-export type AmidaServerMsg = AmidaStateFrame | AmidaErrorFrame | Extract<HubServerMsg, { type: "room.joined" | "error" }>;
+/** 用意の書き換え（`amida.draft`）への返事。送った人へだけ、どの書き換えにもちょうど 1 つ（`AmidaAckFrameSchema`） */
+export type AmidaAckMsg = AmidaAckFrame;
+
+export type AmidaServerMsg = AmidaStateFrame | AmidaAckMsg | AmidaErrorFrame | Extract<HubServerMsg, { type: "room.joined" | "error" }>;
 
 /**
  * あみだの接続へ、アダプタ自身が組み立てて送るフレーム（サイズ超過・内部エラー）。

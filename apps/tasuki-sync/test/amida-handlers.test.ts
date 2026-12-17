@@ -7,8 +7,10 @@
  */
 import { describe, expect, it } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
-import { revealDurationMs, toView, trace, type AmidaCommand, type RoundView } from "@tasuki/amida-core";
+import { revealDurationMs, toView, trace, type RoundView } from "@tasuki/amida-core";
 import {
+  AMIDA_DRAFT_CAPACITY,
+  AMIDA_DRAFT_REFILL_INTERVAL_MS,
   AMIDA_START_CAPACITY,
   AMIDA_START_REFILL_INTERVAL_MS,
   makeAmidaHandlers,
@@ -79,6 +81,10 @@ function setup(start = MONO_START): Harness {
     monotonicClock,
     random: { randomInt: (n) => randomInt(n) },
     // 本番（`assembly/amida.ts`）と同じ定数で作る（始めるコマンドの歯止め・設計 §4.8）
+    draftLimiter: createTokenBucketLimiter({
+      capacity: AMIDA_DRAFT_CAPACITY,
+      refillPerSec: 1000 / AMIDA_DRAFT_REFILL_INTERVAL_MS,
+    }),
     startLimiter: createTokenBucketLimiter({
       capacity: AMIDA_START_CAPACITY,
       refillPerSec: 1000 / AMIDA_START_REFILL_INTERVAL_MS,
@@ -158,18 +164,41 @@ const rawTo = (h: Harness, connId: string): string =>
     .map((s) => JSON.stringify(s.msg))
     .join("\n");
 
-const startCmd = (memberIds: string[], destinations: string[] = [SECRET_A, SECRET_B], hidden = true): AmidaCommand => ({
-  command: "amida.start",
-  destinations,
-  memberIds,
+/** 用意の行（回数 1）。id は行の順 */
+const rowsOf = (names: readonly string[]) => names.map((name, i) => ({ id: `r${i}`, name, count: 1 }));
+
+/** 名簿のうち `memberIds` に無い人を「外した人」にして、用意を書き換えるコマンド */
+const draftCmd = (h: Harness, memberIds: readonly string[], destinations: readonly string[] = [SECRET_A, SECRET_B], hidden = true) => ({
+  command: "amida.draft",
+    seq: 0,
+  rows: rowsOf(destinations),
+  excluded: (h.store.get(ROOM)?.participants ?? []).map((p) => p.id).filter((id) => !memberIds.includes(id)),
   hidden,
 });
+
+/** いまあみだを開いている人のうち、`memberIds` に居る人（始める人の画面に出ている、割り振る人の ID） */
+const shownMembers = (h: Harness, memberIds: readonly string[]): string[] =>
+  (h.store.get(ROOM)?.participants ?? [])
+    .filter((p) => [...p.connections.values()].includes(TOOL_AMIDA) && memberIds.includes(p.id))
+    .map((p) => p.id);
+
+/** 用意を置いて、いま共有されている版で始める（`amida.draft` → `amida.start { rev }`） */
+async function startVia(
+  h: Harness,
+  connId: string,
+  memberIds: readonly string[],
+  destinations: readonly string[] = [SECRET_A, SECRET_B],
+  hidden = true,
+): Promise<void> {
+  await h.handle(connId, draftCmd(h, memberIds, destinations, hidden));
+  await h.handle(connId, { command: "amida.start", rev: h.amidas.get(ROOM)?.draft.rev ?? 0, members: shownMembers(h, memberIds) });
+}
 
 /** 2 人（Alice・Bob）があみだを開き、2 本の縦線を伏せて始めた状態 */
 async function twoPicking(h: Harness): Promise<{ alice: string; bob: string }> {
   const alice = await joined(h, "a-1", "Alice");
   const bob = await joined(h, "b-1", "Bob");
-  await h.handle("a-1", startCmd([alice, bob]));
+  await startVia(h, "a-1", [alice, bob]);
   if (errorsTo(h, "a-1").length > 0) throw new Error(`前提の構築に失敗した: 始められない ${errorsTo(h, "a-1").join(",")}`);
   h.sent.length = 0;
   return { alice, bob };
@@ -211,11 +240,12 @@ describe("あみだの接続でルームへ入る", () => {
     addOtherToolPerson(h, "p-b", "Bob", "d-1", "dice");
 
     // When
-    await h.handle("t-1", startCmd(["p-a", "p-b"]));
+    await h.handle("t-1", { command: "amida.start", rev: 0, members: [] });
+    await h.handle("t-1", { command: "amida.draft", seq: 0, rows: [], excluded: [], hidden: true });
     await h.handle("d-1", { command: "amida.fill" });
 
     // Then
-    expect(errorsTo(h, "t-1")).toEqual(["NOT_IN_ROOM"]);
+    expect(errorsTo(h, "t-1")).toEqual(["NOT_IN_ROOM", "NOT_IN_ROOM"]);
     expect(errorsTo(h, "d-1")).toEqual(["NOT_IN_ROOM"]);
     expect(h.amidas.get(ROOM)).toBeUndefined();
   });
@@ -284,7 +314,7 @@ describe("始める", () => {
     const bob = await joined(h, "b-1", "Bob");
 
     // When
-    await h.handle("b-1", startCmd([alice, bob]));
+    await startVia(h, "b-1", [alice, bob]);
 
     // Then
     for (const connId of ["a-1", "b-1"]) {
@@ -305,25 +335,74 @@ describe("始める", () => {
     const bob = await joined(h, "b-1", "Bob");
 
     // When: Bob が Alice だけを割り振る人にして始める
-    await h.handle("b-1", startCmd([alice]));
+    await startVia(h, "b-1", [alice]);
 
     // Then
     expect(errorsTo(h, "b-1")).toEqual([]);
     expect(lastRound(h, "a-1").startedBy).toEqual({ id: bob, name: "Bob" });
   });
 
-  it("あみだを開いていない人（ハブ・ダイスの接続だけ）は割り振る人に選べない（AMIDA_MEMBER_NOT_PRESENT）", async () => {
-    // Given: Carol はハブとダイスの接続だけで在席している
+  it("あみだを開いていない人（ハブ・ダイスの接続だけ）は、外されていなくても割り振る人に入らない", async () => {
+    // Given: Carol はハブとダイスの接続だけで在席している（用意では外していない）
     const h = setup();
     const alice = await joined(h, "a-1", "Alice");
     addOtherToolPerson(h, "p-carol", "Carol", "h-3", null);
     addConnection(h, "p-carol", "d-3", "dice");
 
     // When
-    await h.handle("a-1", startCmd([alice, "p-carol"]));
+    await startVia(h, "a-1", [alice, "p-carol"]);
 
     // Then
-    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_MEMBER_NOT_PRESENT"]);
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(lastRound(h, "a-1").members).toEqual([{ id: alice, name: "Alice" }]);
+  });
+
+  it("始める人の画面に出ていた割り振る人（members）と、サーバーが導いた顔ぶれが違えば AMIDA_DRAFT_CHANGED（版が同じでも。後から人が開いた場合）", async () => {
+    // Given: Alice・Bob が開いていて、Alice の画面は [Alice, Bob] の顔ぶれ。その後 Carol が開く
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    const bob = await joined(h, "b-1", "Bob");
+    await h.handle("a-1", draftCmd(h, [alice, bob]));
+    const rev = h.amidas.get(ROOM)?.draft.rev ?? -1;
+    await joined(h, "c-1", "Carol");
+    h.sent.length = 0;
+
+    // When: 古い顔ぶれのまま始める
+    await h.handle("a-1", { command: "amida.start", rev, members: [alice, bob] });
+
+    // Then: 拒まれ、回は始まらない
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_DRAFT_CHANGED"]);
+    expect(h.amidas.get(ROOM)?.round).toBeNull();
+  });
+
+  it("割り振る人は、始めた時点であみだを開いている人から外した人を引いた集まり。後から開いた人は入った状態で入る", async () => {
+    // Given: Alice・Bob が開いていて、Bob を外した用意
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    const bob = await joined(h, "b-1", "Bob");
+    await h.handle("a-1", draftCmd(h, [alice]));
+    // Carol が後から開く（外されていない）
+    const carol = await joined(h, "c-1", "Carol");
+
+    // When
+    await h.handle("a-1", { command: "amida.start", rev: h.amidas.get(ROOM)?.draft.rev ?? -1, members: [alice, carol] });
+
+    // Then
+    expect(lastRound(h, "c-1").members.map((m) => m.id)).toEqual([alice, carol]);
+    expect(lastRound(h, "c-1").members.map((m) => m.id)).not.toContain(bob);
+  });
+
+  it("wire から割り振る人・行き先・伏せる設定は受けない（古い形の amida.start は INVALID_COMMAND）", async () => {
+    // Given
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+
+    // When
+    await h.handle("a-1", { command: "amida.start", destinations: ["a", "b"], memberIds: [alice], hidden: true });
+    await h.handle("a-1", { command: "amida.start", rev: 0, memberIds: [alice] });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND", "INVALID_COMMAND"]);
     expect(h.amidas.get(ROOM)?.round).toBeNull();
   });
 
@@ -365,32 +444,32 @@ describe("始める", () => {
  * @requirements #735 伏せた行き先（設計 §4.2・§6.2・Review Focus 1・2）
  */
 describe("伏せて始める", () => {
-  it("選んでいる間、どの接続へ送ったフレームの生テキストにも行き先の名前と result のキーが無い", async () => {
+  it("選んでいる間、どの接続へ送ったフレームの生テキストにも slots・permutation・result のキーが無い（名前の一覧は載る）", async () => {
     // Given
     const h = setup();
     const alice = await joined(h, "a-1", "Alice");
     const bob = await joined(h, "b-1", "Bob");
 
     // When: 伏せて始め、1 本選ぶ
-    await h.handle("a-1", startCmd([alice, bob]));
+    await startVia(h, "a-1", [alice, bob]);
     await h.handle("b-1", { command: "amida.claim", line: 1 });
 
     // Then
     expect(framesTo(h, "a-1").length).toBeGreaterThan(1);
     for (const connId of ["a-1", "b-1"]) {
       const raw = rawTo(h, connId);
-      expect(raw).not.toContain(SECRET_A);
-      expect(raw).not.toContain(SECRET_B);
       expect(raw).not.toContain("\"result\"");
-      expect(raw).not.toContain("\"destinations\"");
-      // 横線は選ぶ段から配る。下の位置と行き先の対応・列と行き先の対応は開くまで無い（#764）
-      expect(raw).toContain("\"ladder\"");
       expect(raw).not.toContain("\"slots\"");
       expect(raw).not.toContain("\"permutation\"");
+      // 横線と、名前の一覧は選ぶ段から配る
+      expect(raw).toContain("\"ladder\"");
+      expect(lastRound(h, connId).destinations).toEqual([SECRET_A, SECRET_B]);
     }
+    // 状態にも τ は無い
+    expect(h.amidas.get(ROOM)?.round?.slots).toBeNull();
   });
 
-  it("途中で入った人の最初の 1 通にも、行き先の名前と result のキーが無い", async () => {
+  it("途中で入った人の最初の 1 通にも、slots・permutation・result のキーが無い。用意（draft）は載らない", async () => {
     // Given
     const h = setup();
     await twoPicking(h);
@@ -402,15 +481,14 @@ describe("伏せて始める", () => {
     expect(framesTo(h, "c-1")).toHaveLength(1);
     const raw = rawTo(h, "c-1");
     expect(raw).toContain("\"picking\"");
-    expect(raw).not.toContain(SECRET_A);
-    expect(raw).not.toContain(SECRET_B);
     expect(raw).not.toContain("\"result\"");
     expect(raw).toContain("\"ladder\"");
     expect(raw).not.toContain("\"slots\"");
     expect(raw).not.toContain("\"permutation\"");
+    expect(raw).not.toContain("\"draft\"");
   });
 
-  it("拒まれた操作の後も、行き先の名前は送らない", async () => {
+  it("拒まれた操作の後も、slots・permutation は送らない", async () => {
     // Given
     const h = setup();
     await twoPicking(h);
@@ -421,21 +499,55 @@ describe("伏せて始める", () => {
 
     // Then
     expect(errorsTo(h, "a-1")).toEqual(["AMIDA_QUOTA_REACHED"]);
-    expect(rawTo(h, "a-1")).not.toContain(SECRET_A);
+    expect(rawTo(h, "a-1")).not.toContain("\"slots\"");
+    expect(rawTo(h, "a-1")).not.toContain("\"permutation\"");
   });
 
-  it("伏せないで始めると、選んでいる間から行き先の名前が届く（それでも result は無い）", async () => {
+  it("全部埋まる直前まで、伏せる回の τ はサーバーのメモリにも無い。埋まった時に初めて引く", async () => {
+    // Given
+    const h = setup();
+    await twoPicking(h);
+
+    // When
+    await h.handle("a-1", { command: "amida.claim", line: 0 });
+    const half = h.amidas.get(ROOM)?.round;
+    await h.handle("b-1", { command: "amida.claim", line: 1 });
+
+    // Then
+    expect(half?.slots).toBeNull();
+    expect(JSON.stringify(half)).not.toContain("permutation");
+    expect(lastRound(h, "a-1").result?.slots).toHaveLength(2);
+  });
+
+  it("伏せないで始めると、選んでいる間から名前の一覧と slots が全員へ届く（result は無い）。全部埋まっても τ は変わらない", async () => {
     // Given
     const h = setup();
     const alice = await joined(h, "a-1", "Alice");
     const bob = await joined(h, "b-1", "Bob");
+    h.setRandom((n) => n - 1);
 
     // When
-    await h.handle("a-1", startCmd([alice, bob], ["朝会", "ふりかえり"], false));
+    await startVia(h, "a-1", [alice, bob], ["朝会", "ふりかえり"], false);
 
     // Then
-    expect(lastRound(h, "b-1").destinations).toEqual(["朝会", "ふりかえり"]);
+    const early = lastRound(h, "b-1");
+    expect(early.destinations).toEqual(["朝会", "ふりかえり"]);
+    expect(early.slots).toEqual([...(h.amidas.get(ROOM)?.round?.slots ?? [])]);
+    expect([...(early.slots ?? [])].sort()).toEqual([0, 1]);
     expect(rawTo(h, "b-1")).not.toContain("\"result\"");
+    expect(lastRound(h, "a-1").slots).toEqual(early.slots);
+
+    // When: 全部埋めて開く（乱数を変えても τ は引き直さない）
+    h.setRandom(() => 0);
+    await h.handle("a-1", { command: "amida.claim", line: 0 });
+    await h.handle("b-1", { command: "amida.claim", line: 1 });
+
+    // Then: 選ぶ段で見えていた対応と結果が一致する
+    const after = lastRound(h, "b-1");
+    expect(after.phase).toBe("revealed");
+    expect(after.result?.slots).toEqual(early.slots);
+    const bottoms = trace(early.ladder.rungs, early.ladder.rows, 2);
+    expect(after.result?.permutation).toEqual(bottoms.map((b) => early.slots![b]!));
   });
 });
 
@@ -503,7 +615,7 @@ describe("選ぶ・開く", () => {
     const h = setup();
     const alice = await joined(h, "a-1", "Alice");
     await joined(h, "b-1", "Bob");
-    await h.handle("a-1", startCmd([alice]));
+    await startVia(h, "a-1", [alice]);
 
     // When
     await h.handle("b-1", { command: "amida.claim", line: 0 });
@@ -517,7 +629,7 @@ describe("選ぶ・開く", () => {
     const h = setup();
     const alice = await joined(h, "a-1", "Alice");
     await joined(h, "b-1", "Bob");
-    await h.handle("a-1", startCmd([alice], ["朝会 1", "朝会 2"]));
+    await startVia(h, "a-1", [alice], ["朝会 1", "朝会 2"]);
 
     // When
     await h.handle("b-1", { command: "amida.fill" });
@@ -627,7 +739,7 @@ describe("やり直す", () => {
     // When
     await h.handle("b-1", { command: "amida.reset" });
     const afterReset = lastFrame(h, "a-1").round;
-    await h.handle("b-1", startCmd([alice, bob]));
+    await startVia(h, "b-1", [alice, bob]);
 
     // Then
     expect(afterReset).toBeNull();
@@ -651,7 +763,7 @@ describe("やり直す", () => {
 async function startUntilLimited(h: Harness, connId: string, memberIds: string[]): Promise<number> {
   for (let passed = 0; passed < 100; passed++) {
     h.sent.length = 0;
-    await h.handle(connId, startCmd(memberIds));
+    await startVia(h, connId, memberIds);
     if (errorsTo(h, connId).includes("RATE_LIMITED")) return passed;
     await h.handle(connId, { command: "amida.reset" });
   }
@@ -688,7 +800,7 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
 
     // When
     h.advance(AMIDA_START_REFILL_INTERVAL_MS);
-    await h.handle("a-1", startCmd([alice]));
+    await startVia(h, "a-1", [alice]);
 
     // Then
     expect(errorsTo(h, "a-1")).toEqual([]);
@@ -702,7 +814,7 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
     await startUntilLimited(h, "a-1", [alice]);
     // 枠の外で始めておく（別の人が始める）
     const bob = await joined(h, "b-1", "Bob");
-    await h.handle("b-1", startCmd([alice, bob]));
+    await startVia(h, "b-1", [alice, bob]);
     h.sent.length = 0;
 
     // When
@@ -726,7 +838,7 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
     h.sent.length = 0;
 
     // When
-    await h.handle("b-1", startCmd([bob]));
+    await startVia(h, "b-1", [bob]);
 
     // Then
     expect(errorsTo(h, "b-1")).toEqual([]);
@@ -747,7 +859,7 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
     h.sent.length = 0;
 
     // When
-    await h.handle("z-1", startCmd([alice]));
+    await startVia(h, "z-1", [alice]);
 
     // Then
     expect(errorsTo(h, "z-1")).toEqual([]);
@@ -758,9 +870,9 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
     // Given: 1 回始めた後、選んでいる途中に 20 回始めようとする
     const h = setup();
     const alice = await joined(h, "a-1", "Alice");
-    await h.handle("a-1", startCmd([alice]));
+    await startVia(h, "a-1", [alice]);
     h.sent.length = 0;
-    for (let i = 0; i < 20; i++) await h.handle("a-1", startCmd([alice]));
+    for (let i = 0; i < 20; i++) await startVia(h, "a-1", [alice]);
     expect(errorsTo(h, "a-1")).toEqual(Array.from({ length: 20 }, () => "AMIDA_ALREADY_PICKING"));
     await h.handle("a-1", { command: "amida.reset" });
 
@@ -769,5 +881,377 @@ describe("始めるコマンドの歯止め（ルームと参加者ごとのト�
 
     // Then: 最初の 1 回の分だけ減っている
     expect(passed).toBe(AMIDA_START_CAPACITY - 1);
+  });
+});
+
+/** 用意の行を 1 つだけ変えた書き換え（枠の試験で、毎回中身を変えるため） */
+const draftWith = (name: string, hidden = true) => ({
+  command: "amida.draft",
+    seq: 0,
+  rows: [{ id: "r0", name, count: 1 }],
+  excluded: [] as string[],
+  hidden,
+});
+
+/**
+ * @requirements #784 用意の共有（設計 §4.1〜§4.4・§6.1）
+ */
+describe("用意（下書き）を共有する", () => {
+  it("書き換えると保管され、あみだを開いている全員へ draft つきのフレームが届く。送り主は名簿から引く", async () => {
+    // Given
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+
+    // When
+    await h.handle("a-1", { command: "amida.draft", seq: 0, rows: [{ id: "r0", name: "朝会", count: 2 }], excluded: [], hidden: false });
+
+    // Then
+    for (const connId of ["a-1", "b-1"]) {
+      expect(lastFrame(h, connId).round).toBeNull();
+      expect(lastFrame(h, connId).draft).toEqual({
+        rows: [{ id: "r0", name: "朝会", count: 2 }],
+        excluded: [],
+        hidden: false,
+        rev: 1,
+        editedBy: { id: alice, name: "Alice" },
+      });
+    }
+    expect(h.amidas.get(ROOM)?.draft.rev).toBe(1);
+  });
+
+  it("後に書いた人の用意が全体になる（版は 1 ずつ進み、editedBy は最後の人）", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    const bob = await joined(h, "b-1", "Bob");
+
+    // When
+    await h.handle("a-1", draftWith("A の案"));
+    await h.handle("b-1", draftWith("B の案", false));
+
+    // Then
+    const draft = lastFrame(h, "a-1").draft;
+    expect(draft?.rows.map((r) => r.name)).toEqual(["B の案"]);
+    expect(draft?.hidden).toBe(false);
+    expect(draft?.rev).toBe(2);
+    expect(draft?.editedBy).toEqual({ id: bob, name: "Bob" });
+  });
+
+  it("同じ中身の書き換えは何も変えず、配らず、枠も使わない", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+    await h.handle("a-1", draftWith("朝会"));
+    const stored = h.amidas.get(ROOM);
+    h.sent.length = 0;
+
+    // When: 枠の容量の倍だけ同じ中身を送る
+    for (let i = 0; i < AMIDA_DRAFT_CAPACITY * 2; i++) await h.handle("b-1", { ...draftWith("朝会"), seq: i });
+
+    // Then: 配らず、送った人へ「何も変わらなかった」返事だけ（番号つき）を、書き換えの数だけ返す
+    expect(h.sent.every((x) => x.connId === "b-1" && x.msg.type === "amida.ack" && x.msg.outcome === "unchanged")).toBe(true);
+    expect(h.sent.map((x) => (x.msg.type === "amida.ack" ? x.msg.seq : -1))).toEqual(Array.from({ length: AMIDA_DRAFT_CAPACITY * 2 }, (_, i) => i));
+    expect(h.amidas.get(ROOM)).toBe(stored);
+    await h.handle("b-1", draftWith("朝会!"));
+    expect(h.amidas.get(ROOM)?.draft.rev).toBe(2);
+  });
+
+  it("回が進んでいる間の書き換えは、状態を変えず・失敗も返さず・配らない（遅れて届いた書き換えで、回の画面に誤りの帯を出さない）", async () => {
+    // Given
+    const h = setup();
+    await twoPicking(h);
+    const before = h.amidas.get(ROOM);
+
+    // When
+    await h.handle("b-1", { ...draftWith("あとから"), seq: 7 });
+
+    // Then: 失敗は返さず・配らない。返事（rejected。番号つき）だけを送り主へ返す
+    expect(errorsTo(h, "b-1")).toEqual([]);
+    expect(h.sent).toEqual([{ connId: "b-1", msg: { type: "amida.ack", seq: 7, outcome: "rejected" } }]);
+    expect(h.amidas.get(ROOM)).toBe(before);
+  });
+
+  it("開いた後の書き換えも捨てる。やり直すと、前の回を始めた時の用意がそのまま出る", async () => {
+    // Given
+    const h = setup();
+    await twoRevealed(h);
+    const startedWith = h.amidas.get(ROOM)?.draft;
+
+    // When
+    await h.handle("a-1", draftWith("あとから"));
+    await h.handle("a-1", { command: "amida.reset" });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    const frame = lastFrame(h, "b-1");
+    expect(frame.round).toBeNull();
+    expect(frame.draft?.rows.map((r) => r.name)).toEqual([SECRET_A, SECRET_B]);
+    expect(frame.draft?.rev).toBe(startedWith?.rev);
+  });
+
+  it("回があるフレームには draft のキーが無い。回が無いフレームには載る", async () => {
+    // Given
+    const h = setup();
+    await twoPicking(h);
+
+    // Then: 回があるときのフレーム
+    await h.handle("a-1", { command: "amida.claim", line: 0 });
+    expect(rawTo(h, "a-1")).not.toContain("\"draft\"");
+    expect(rawTo(h, "b-1")).not.toContain("\"draft\"");
+
+    // When: 開いてやり直す
+    await h.handle("b-1", { command: "amida.claim", line: 1 });
+    h.sent.length = 0;
+    await h.handle("a-1", { command: "amida.reset" });
+
+    // Then
+    expect(rawTo(h, "a-1")).toContain("\"draft\"");
+  });
+
+  it("後から開いた人は、最初の 1 通で共有の用意を受ける", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await h.handle("a-1", draftWith("朝会"));
+
+    // When
+    await h.handle("c-1", { command: "room.join", code: ROOM, displayName: "Carol" });
+
+    // Then
+    expect(framesTo(h, "c-1")).toHaveLength(1);
+    expect(lastFrame(h, "c-1").draft?.rows.map((r) => r.name)).toEqual(["朝会"]);
+  });
+
+  it("形や上限の外（同じ id・行の数・回数）は INVALID_COMMAND で、状態を変えない", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    const before = h.amidas.get(ROOM);
+
+    // When
+    await h.handle("a-1", { command: "amida.draft", seq: 0, rows: [{ id: "x", name: "a", count: 1 }, { id: "x", name: "b", count: 1 }], excluded: [], hidden: true });
+    await h.handle("a-1", { command: "amida.draft", seq: 0, rows: Array.from({ length: 31 }, (_, i) => ({ id: `r${i}`, name: "a", count: 1 })), excluded: [], hidden: true });
+    await h.handle("a-1", { command: "amida.draft", seq: 0, rows: [{ id: "x", name: "a", count: 31 }], excluded: [], hidden: true });
+    await h.handle("a-1", { command: "amida.draft", seq: 0, rows: [{ id: "x", name: "a".repeat(41), count: 1 }], excluded: [], hidden: true });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND", "INVALID_COMMAND", "INVALID_COMMAND", "INVALID_COMMAND"]);
+    expect(h.amidas.get(ROOM)).toBe(before);
+  });
+
+  it("外した人のうち、名簿に居ない人はサーバーが落としてから置く", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    const bob = await joined(h, "b-1", "Bob");
+
+    // When
+    await h.handle("a-1", { command: "amida.draft", seq: 0, rows: [], excluded: ["p-ghost", bob], hidden: true });
+
+    // Then
+    expect(lastFrame(h, "a-1").draft?.excluded).toEqual([bob]);
+  });
+});
+
+/**
+ * @requirements #784 始めるは版つき（設計 §4.4）
+ */
+describe("始める（共有の用意の版から）", () => {
+  it("版が違えば AMIDA_DRAFT_CHANGED で拒み、状態も配信も変えない。始めるの枠も減らさない", async () => {
+    // Given
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await h.handle("a-1", draftCmd(h, [alice]));
+    const before = h.amidas.get(ROOM);
+    h.sent.length = 0;
+
+    // When: 古い版で 20 回始めようとする
+    for (let i = 0; i < 20; i++) await h.handle("a-1", { command: "amida.start", rev: 0, members: [] });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(Array.from({ length: 20 }, () => "AMIDA_DRAFT_CHANGED"));
+    expect(framesTo(h, "a-1")).toEqual([]);
+    expect(h.amidas.get(ROOM)).toBe(before);
+    expect(await startUntilLimited(h, "a-1", [alice])).toBe(AMIDA_START_CAPACITY);
+  });
+
+  it("始まる回の中身は、その版の用意と一致する（行き先・伏せる・割り振る人）", async () => {
+    // Given
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    const bob = await joined(h, "b-1", "Bob");
+    await h.handle("b-1", { command: "amida.draft", seq: 0, rows: [{ id: "r0", name: "朝会", count: 2 }, { id: "r1", name: "夕会", count: 1 }], excluded: [alice], hidden: false });
+
+    // When
+    await h.handle("a-1", { command: "amida.start", rev: 1, members: [bob] });
+
+    // Then
+    const round = lastRound(h, "b-1");
+    expect(round.destinations).toEqual(["朝会 1", "朝会 2", "夕会"]);
+    expect(round.hidden).toBe(false);
+    expect(round.members).toEqual([{ id: bob, name: "Bob" }]);
+    expect(round.startedBy.id).toBe(alice);
+  });
+
+  it("どの書き換えにも、送った人へだけ同じ番号の返事が 1 つ返る（applied: 当てた・unchanged: 変わらない）", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+    const acks = (connId: string) => h.sent.flatMap((x) => (x.connId === connId && x.msg.type === "amida.ack" ? [`${x.msg.seq}:${x.msg.outcome}`] : []));
+
+    // When: 当たる・同じ中身（拒む場合は、回の間と枠切れで別に確かめる）
+    await h.handle("a-1", { ...draftWith("朝会"), seq: 10 });
+    await h.handle("a-1", { ...draftWith("朝会"), seq: 11 });
+
+    // Then
+    expect(acks("a-1")).toEqual(["10:applied", "11:unchanged"]);
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(acks("b-1")).toEqual([]);
+  });
+
+  it("返事は、当てた書き換えの配信（draft つきのフレーム）より後に届く", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", { ...draftWith("朝会"), seq: 1 });
+
+    // Then
+    const types = h.sent.filter((x) => x.connId === "a-1").map((x) => x.msg.type);
+    expect(types).toEqual(["amida", "amida.ack"]);
+  });
+
+  it("枠に当たった書き換えにも、失敗・いまの状態に続けて、番号つきの返事（rejected）が返る", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    for (let i = 0; i < AMIDA_DRAFT_CAPACITY; i++) await h.handle("a-1", draftWith(`案${i}`));
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", { ...draftWith("溢れた案"), seq: 99 });
+
+    // Then
+    expect(h.sent.map((x) => x.msg.type)).toEqual(["error", "amida", "amida.ack"]);
+    expect(h.sent.at(-1)?.msg).toEqual({ type: "amida.ack", seq: 99, outcome: "rejected" });
+  });
+
+  it("書き換えが 1 つ後に届けば、先の版での始めるは拒まれる（後に書いた人が勝つ）", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+    await h.handle("a-1", draftWith("A の案"));
+    await h.handle("b-1", draftWith("B の案"));
+
+    // When: Alice は自分の版（1）のまま始めようとする
+    await h.handle("a-1", { command: "amida.start", rev: 1, members: [] });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_DRAFT_CHANGED"]);
+    expect(h.amidas.get(ROOM)?.round).toBeNull();
+  });
+});
+
+/**
+ * @requirements #784 用意の書き換えの枠（設計 §7）
+ */
+describe("用意の書き換えの枠（ルームと参加者ごとのトークンバケツ）", () => {
+  it(`時間を進めずに別の中身を送り続けると ${AMIDA_DRAFT_CAPACITY} 回通り、次からは捨て、本人へ書き換えの失敗（AMIDA_DRAFT_RATE_LIMITED）といまの状態を 1 通返す`, async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+
+    // When
+    for (let i = 0; i < AMIDA_DRAFT_CAPACITY; i++) await h.handle("a-1", draftWith(`案${i}`));
+    h.sent.length = 0;
+    await h.handle("a-1", draftWith("溢れた案"));
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_DRAFT_RATE_LIMITED"]);
+    expect(framesTo(h, "a-1")).toHaveLength(1);
+    expect(lastFrame(h, "a-1").draft?.rows[0]?.name).toBe(`案${AMIDA_DRAFT_CAPACITY - 1}`);
+    expect(framesTo(h, "b-1")).toEqual([]);
+    expect(h.amidas.get(ROOM)?.draft.rev).toBe(AMIDA_DRAFT_CAPACITY);
+  });
+
+  it("補充の間隔だけ進めると 1 回通る", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    for (let i = 0; i < AMIDA_DRAFT_CAPACITY; i++) await h.handle("a-1", draftWith(`案${i}`));
+    await h.handle("a-1", draftWith("溢れた案"));
+    h.sent.length = 0;
+
+    // When
+    h.advance(AMIDA_DRAFT_REFILL_INTERVAL_MS);
+    await h.handle("a-1", draftWith("補充後の案"));
+
+    // Then
+    expect(lastFrame(h, "a-1").draft?.rows[0]?.name).toBe("補充後の案");
+    expect(h.amidas.get(ROOM)?.draft.rev).toBe(AMIDA_DRAFT_CAPACITY + 1);
+  });
+
+  it("書き換えの枠と始めるの枠は別（食い合わない）", async () => {
+    // Given: 書き換えの枠を使い切る
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    for (let i = 0; i < AMIDA_DRAFT_CAPACITY; i++) {
+      await h.handle("a-1", { ...draftWith(`案${i}`), rows: [{ id: "r0", name: `案${i}`, count: 2 }] });
+    }
+    await h.handle("a-1", draftWith("溢れた案"));
+
+    // When: 始める（版は枠で拒まれた書き換えの手前のもの）
+    h.sent.length = 0;
+    await h.handle("a-1", { command: "amida.start", rev: h.amidas.get(ROOM)?.draft.rev ?? -1, members: [alice] });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(h.amidas.get(ROOM)?.round?.phase).toBe("picking");
+  });
+
+  it("始めるの枠を使い切っても、書き換えは通る", async () => {
+    // Given
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await startUntilLimited(h, "a-1", [alice]);
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", draftWith("新しい案"));
+
+    // Then
+    expect(lastFrame(h, "a-1").draft?.rows[0]?.name).toBe("新しい案");
+  });
+
+  it("別の参加者・別のルームの同じ参加者 ID は影響を受けない", async () => {
+    // Given
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+    h.store.put({
+      code: "ROOM-B",
+      createdAt: 0,
+      participants: [
+        { id: alice, displayName: "Alice", connections: new Map<string, string | null>([["z-1", TOOL_AMIDA]]), joinedAt: 0 },
+      ],
+    });
+    for (let i = 0; i < AMIDA_DRAFT_CAPACITY; i++) await h.handle("a-1", draftWith(`案${i}`));
+    await h.handle("a-1", draftWith("溢れた案"));
+    h.sent.length = 0;
+
+    // When
+    await h.handle("b-1", draftWith("Bob の案"));
+    await h.handle("z-1", draftWith("別のルームの案"));
+
+    // Then
+    expect(lastFrame(h, "b-1").draft?.rows[0]?.name).toBe("Bob の案");
+    expect(h.amidas.get("ROOM-B")?.draft.rows[0]?.name).toBe("別のルームの案");
   });
 });

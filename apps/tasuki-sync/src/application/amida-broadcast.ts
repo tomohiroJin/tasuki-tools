@@ -12,7 +12,7 @@
  * 経過を整数へ切り捨てるのは投影の側）。
  */
 import type { Room } from "@tasuki/room-core";
-import { INITIAL_AMIDA_STATE, type AmidaState, type RoundView } from "@tasuki/amida-core";
+import { INITIAL_AMIDA_STATE, pruneDraft, toDraftView, type AmidaState, type RoundView } from "@tasuki/amida-core";
 import type { AmidaPresentPerson, AmidaServerMsg } from "../ports/amida-server-msg.js";
 import type { AmidaStore } from "../ports/amida-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
@@ -37,6 +37,11 @@ export interface AmidaBroadcaster {
   publish(roomCode: string): void;
   /** 参加・復帰した 1 本の接続へ、いまの状態を送る（無ければ既定の状態を置いてから送る） */
   sendCurrent(connId: string, roomCode: string): void;
+  /**
+   * 名簿が配られたとき（参加・切断・退出・改名）に呼ぶ。**名簿から去った人を、用意の「外した人」から落としてから**配る（#784・設計 §6.3）。
+   * 落とすのは人の操作ではないので、用意の版・送り主は変えない
+   */
+  publishAfterRoster(roomCode: string): void;
 }
 
 /**
@@ -53,13 +58,18 @@ export function presentOf(room: Room): AmidaPresentPerson[] {
 const ownerOf = (room: Room, connId: string) => room.participants.find((p) => p.connections.has(connId));
 
 export function makeAmidaBroadcaster(deps: AmidaBroadcasterDeps): AmidaBroadcaster {
-  const frameFor = (state: AmidaState, viewerId: string, present: AmidaPresentPerson[], nowMs: number): AmidaServerMsg => ({
-    type: "amida",
-    round: deps.project(state, viewerId, nowMs),
-    present,
-  });
+  const frameFor = (state: AmidaState, viewerId: string, present: AmidaPresentPerson[], nowMs: number): AmidaServerMsg => {
+    // 用意は用意の段（回が無いとき）だけ載せる。回があれば `draft` のキーごと作らない
+    const draft = toDraftView(state);
+    return {
+      type: "amida",
+      round: deps.project(state, viewerId, nowMs),
+      present,
+      ...(draft === undefined ? {} : { draft }),
+    };
+  };
 
-  return {
+  const broadcaster: AmidaBroadcaster = {
     publish(roomCode) {
       const room = deps.store.get(roomCode);
       const state = deps.amidas.get(roomCode);
@@ -86,5 +96,17 @@ export function makeAmidaBroadcaster(deps: AmidaBroadcasterDeps): AmidaBroadcast
       }
       deps.send(connId, frameFor(state, owner.id, presentOf(room), deps.clock.now()));
     },
+    publishAfterRoster(roomCode) {
+      const room = deps.store.get(roomCode);
+      const state = deps.amidas.get(roomCode);
+      if (room === undefined || state === undefined) return;
+      const pruned = pruneDraft(
+        state,
+        room.participants.map((p) => p.id),
+      );
+      if (pruned !== state) deps.amidas.put(roomCode, pruned);
+      broadcaster.publish(roomCode);
+    },
   };
+  return broadcaster;
 }

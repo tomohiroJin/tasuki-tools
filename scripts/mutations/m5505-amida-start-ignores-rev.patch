@@ -1,0 +1,21 @@
+# 変異 5505: amida-start-ignores-rev
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/amida.test.ts
+#
+# #784 始めるで版を見ない。始めた人の画面に出ていた用意と、始まる回の中身が食い違う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5505-*.patch
+# 復元: git apply -R scripts/mutations/m5505-*.patch
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -114,7 +114,6 @@
+   // 始める人の画面に出ていた用意と、いまの共有の用意が同じときだけ始める。
+   // 名前・外した人・伏せるかは見ていたものと一致する。割り振る人は始めた時点で開いている人（既定は開いている全員）から外した人を引いて決まり、名簿の変化では版は進まない
+   const draft = s.draft;
+-  if (input.rev !== draft.rev) return fail("AMIDA_DRAFT_CHANGED");
+ 
+   if (draft.rows.length === 0) return fail("AMIDA_NO_DESTINATIONS");
+   // 名前が空（空白だけ）の行は、展開の前に拒む（回数 2 以上は「 1」「 2」が付いて空でなくなり、すり抜ける。`startBlockOf` と同じ順）

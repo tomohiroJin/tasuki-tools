@@ -1,0 +1,22 @@
+# 変異 5520: amida-draft-keeps-roster-leavers
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 用意を置くとき、名簿に居ない外した人を落とさず、名簿の順にもそろえない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5520-*.patch
+# 復元: git apply -R scripts/mutations/m5520-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -86,7 +86,7 @@ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds
+   if (!isValidInput(input)) return err({ code: "AMIDA_INVALID_DRAFT" });
+ 
+   const asked = new Set(input.excluded);
+-  const excluded = rosterIds.filter((id) => asked.has(id));
++  const excluded = [...asked];
+   const draft = s.draft;
+   if (sameRows(draft.rows, input.rows) && sameIds(draft.excluded, excluded) && draft.hidden === input.hidden) return ok(s);
+ 

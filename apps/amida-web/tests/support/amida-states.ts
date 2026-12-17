@@ -1,5 +1,5 @@
 // 台本つきの偽の WebSocket は共有（`@tasuki/test-css/scripted-web-socket`）。ここには、このアプリの固定データだけを残す
-import type { ResultView, RoundView } from '@tasuki/amida-core';
+import type { DraftView, ResultView, RoundView } from '@tasuki/amida-core';
 
 export { ScriptedWebSocket, latestSocket } from '@tasuki/test-css/scripted-web-socket';
 
@@ -23,7 +23,10 @@ export const ROSTER_FRAME = {
   },
 };
 
-/** 選ぶ段の回（既定: あやが始め、あや・ゆうに 4 列。伏せている。あやが 0 列目を持つ） */
+/**
+ * 選ぶ段の回（既定: あやが始め、あや・ゆうに 4 列。伏せている。あやが 0 列目を持つ）。
+ * 行き先の名前の並びは、伏せる回でも選ぶ段から載る（#784）。**`slots` は伏せない回だけ**（`hidden: false` と一緒に渡す）
+ */
 export function pickingRound(over: Partial<RoundView> = {}): RoundView {
   return {
     seq: 1,
@@ -34,6 +37,7 @@ export function pickingRound(over: Partial<RoundView> = {}): RoundView {
     members: [AYA, YUU],
     lines: [{ owner: 'p1' }, { owner: null }, { owner: 'p2' }, { owner: null }],
     startedBy: AYA,
+    destinations: ['朝会', 'レビュー', null, null],
     // 横線は選ぶ段から配る（#764）。4 列で、段 0 に 0-1 と 2-3
     ladder: {
       rungs: [
@@ -83,6 +87,11 @@ export function revealedRound(over: Partial<RoundView> = {}, result: Partial<Res
   };
 }
 
-export function amidaFrame(round: RoundView | null, present = [AYA, YUU]) {
-  return { type: 'amida', round, present };
+/** 共有の用意（既定: 誰も変えていない空の用意）。回が無いときだけフレームに載る */
+export function draftView(over: Partial<DraftView> = {}): DraftView {
+  return { rows: [], excluded: [], hidden: true, rev: 0, editedBy: null, ...over };
+}
+
+export function amidaFrame(round: RoundView | null, present = [AYA, YUU], draft?: DraftView) {
+  return draft === undefined ? { type: 'amida', round, present } : { type: 'amida', round, present, draft };
 }

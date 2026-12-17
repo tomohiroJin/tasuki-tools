@@ -6,17 +6,21 @@
 #
 # #735 投影で result を段に依らず載せる（選ぶ段では値を undefined にして、キーだけを作る）。
 #
+#
+# （#784 の作り直し）#784 で投影の組み立てが変わったので、同じ壊し方（result を段に依らず載せる）で作り直した。
+#
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4541-*.patch
 # 復元: git apply -R scripts/mutations/m4541-*.patch
 diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
-index b27326ca..fa86e37b 100644
 --- a/packages/amida-core/src/projection.ts
 +++ b/packages/amida-core/src/projection.ts
-@@ -69,5 +69,5 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
+@@ -81,7 +81,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
    };
-   const showDestinations = !round.hidden || round.phase === "revealed";
-   const withDestinations = showDestinations ? { ...base, destinations: [...round.destinations] } : base;
--  return round.phase === "revealed" ? { ...withDestinations, result: resultOf(round.reveal, nowMs) } : withDestinations;
-+  return { ...withDestinations, result: round.phase === "revealed" ? resultOf(round.reveal, nowMs) : undefined } as RoundView;
+   const withDestinations: RoundView = { ...base, destinations: [...round.destinations] };
+   const withSlots: RoundView = !round.hidden && round.slots !== null ? { ...withDestinations, slots: [...round.slots] } : withDestinations;
+-  return round.phase === "revealed" ? { ...withSlots, result: resultOf(round.reveal, nowMs) } : withSlots;
++  return { ...withSlots, result: round.phase === "revealed" ? resultOf(round.reveal, nowMs) : undefined } as RoundView;
  }
+ 
+ export interface DraftView {

@@ -40,18 +40,19 @@ export function destinationName(page: Page, n: number): Locator {
   return page.getByLabel(`行き先 ${n} の名前`, { exact: true });
 }
 
-/** 行き先の最後の空の欄（常に 1 つある。読み上げ名は「行き先を足す」）。 */
+/** 行き先を足す欄（最後の 1 つ。上限のときも出る固定の欄で、Enter・欄を離れると行になる。手が止まっただけでは行にならない。読み上げ名は「行き先を足す」）。 */
 export function emptyDestination(page: Page): Locator {
   return page.getByLabel('行き先を足す', { exact: true });
 }
 
 /**
- * 行き先の行を入れる（最後の空の欄に入れると、次の空の欄ができる。回数は「＋」で増やす）。
- * 入れる前の行は空の欄だけの初期状態から使う。
+ * 行き先の行を入れる（足す欄に入れて Enter で行にする。回数は「＋」で増やす）。
+ * 入れる前の行は足す欄だけの初期状態から使う。
  */
 export async function fillDestinations(page: Page, rows: readonly { readonly name: string; readonly count: number }[]): Promise<void> {
   for (const row of rows) {
     await emptyDestination(page).fill(row.name);
+    await emptyDestination(page).press('Enter');
     for (let k = 1; k < row.count; k++) await page.getByRole('button', { name: `「${row.name}」の回数を 1 つ多く`, exact: true }).click();
   }
 }
@@ -137,6 +138,35 @@ export async function showList(page: Page, timeout?: number): Promise<void> {
   const tab = page.getByRole('tab', { name: '誰がどれか', exact: true });
   await expect(tab).toBeVisible(timeout === undefined ? undefined : { timeout });
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+}
+
+/**
+ * 画面の大きさを替えた後、**画面と盤が新しい大きさに追いついた**か。落ち着いた（同じ測りが続く）だけでは、追いつく前の古い配置も「落ち着いて」見える。
+ *
+ * 追いつくのは次の 2 つ（どちらも `setViewportSize` の後に遅れる。#784 の直し 1 の調査・負荷の中で 100 回に 2〜3 回、300ms 以上遅れた）。
+ * - 画面の高さの単位 `100dvh` が `innerHeight` に追いつく（`innerHeight` は先に変わるが、`dvh` で組む舞台の高さは遅れて変わる）
+ * - 盤（`.bd`）の大きさが、置き場（`.amida-board-host`）の測り直し（ResizeObserver → React の描き直し）に追いつく。盤の幅は置き場の幅と同じ（縦の盤は高さも同じ）
+ * 盤が無い画面（用意の段・一覧）は、前者だけを見る。
+ */
+export async function boardCaughtUp(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;inline-size:1px;block-size:100dvh;inset-block-start:0';
+    document.body.appendChild(probe);
+    const dvh = probe.clientHeight;
+    probe.remove();
+    if (dvh !== window.innerHeight) return false;
+    const host = document.querySelector<HTMLElement>('.amida-board-host');
+    const board = host?.querySelector<HTMLElement>('.bd');
+    if (host === null || host === undefined || board === null || board === undefined) return true;
+    if (board.clientWidth !== host.clientWidth) return false;
+    return board.classList.contains('bd--v') ? board.clientHeight === host.clientHeight : board.clientHeight >= host.clientHeight;
+  });
+}
+
+/** 画面と盤が追いつくまで待つ（`boardCaughtUp`）。落ちるのは 8 秒たっても追いつかないときだけ。 */
+export async function waitForBoardCaughtUp(page: Page): Promise<void> {
+  await expect.poll(() => boardCaughtUp(page), { message: '画面と盤が新しい大きさに追いつかない', timeout: 8000, intervals: [50] }).toBe(true);
 }
 
 /** 結果の表の本体の行を、上から読む（「誰がどれか」へ切り替えてから）。 */

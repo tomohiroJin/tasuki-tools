@@ -1,0 +1,20 @@
+# 変異 5535: amida-draft-limited-silent
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-handlers.test.ts
+#
+# #784 枠に当たった書き換えを黙って捨て、本人へいまの状態を送り直さない。画面が、サーバーに受け入れられなかった自分の字のまま残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5535-*.patch
+# 復元: git apply -R scripts/mutations/m5535-*.patch
+--- a/apps/tasuki-sync/src/application/amida-handlers.ts
++++ b/apps/tasuki-sync/src/application/amida-handlers.ts
+@@ -165,7 +165,6 @@
+       // 枠に当たったら捨てる。本人には書き換え専用の失敗（`AMIDA_DRAFT_RATE_LIMITED`。始めるの `RATE_LIMITED` と分ける）を返し、いまの状態も 1 通送り直す（画面がサーバーの値に戻る）
+       if (draftLimiter.shouldReject(limitKey, nowMs)) {
+         fail(connId, "AMIDA_DRAFT_RATE_LIMITED");
+-        broadcaster.sendCurrent(connId, room.code);
+         ack("rejected");
+         return;
+       }

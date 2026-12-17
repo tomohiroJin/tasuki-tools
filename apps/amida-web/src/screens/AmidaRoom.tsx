@@ -8,6 +8,7 @@
  * - 切断中（`sync.joined` が偽）と送信中は押させない。接続の告知を帯で出す
  * - 段は回の有無と `phase` で決まる（回が無い = 用意・`picking` = 選ぶ・`revealed` = 開いた）
  */
+import type { DraftView } from '@tasuki/amida-core';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {
   ConnectionBanner,
@@ -27,6 +28,9 @@ import { useAmidaSync } from '../hooks/use-amida-sync';
 import { useRevealClock } from '../hooks/use-reveal-clock';
 import { pressedAfterClaim, pressedAfterUnclaim } from '../ladder/focus';
 import { hubPathFor, redirectTo } from '../router';
+
+/** 古いサーバー（`draft` を載せない）につないだときの用意。参照を固定して、編集の仕組みが毎回「新しい用意が来た」と見ないようにする */
+const NO_DRAFT: DraftView = { rows: [], excluded: [], hidden: true, rev: 0, editedBy: null };
 
 export function AmidaRoom({ roomCode }: { roomCode: string }) {
   const sync = useAmidaSync(roomCode);
@@ -94,7 +98,15 @@ export function AmidaRoom({ roomCode }: { roomCode: string }) {
               {WAITING_TEXT}
             </p>
           ) : round === null ? (
-            <SetupPanel present={sync.amida.present} selfId={sync.selfId} canOperate={canOperate} onStart={sync.start} />
+            <SetupPanel
+              present={sync.amida.present}
+              selfId={sync.selfId}
+              draft={sync.amida.draft ?? NO_DRAFT}
+              canOperate={canOperate}
+              ack={sync.ack}
+              onDraft={sync.draft}
+              onStart={sync.start}
+            />
           ) : round.phase === 'picking' ? (
             <PickingPanel
               round={round}

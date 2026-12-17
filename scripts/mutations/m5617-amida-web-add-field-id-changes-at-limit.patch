@@ -1,0 +1,21 @@
+# 変異 5617: amida-web-add-field-id-changes-at-limit
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 上限に達した途端に足す欄の要素が入れ替わり、打っている人のフォーカスが外れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5617-*.patch
+# 復元: git apply -R scripts/mutations/m5617-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -313,7 +313,7 @@
+   const dirty = sent !== null || !sameModel(model, finalize(receivedModel, keep));
+ 
+   const fields: DraftField[] = shown.rows.map((row) => ({ row, empty: false }));
+-  fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });
++  fields.push({ row: { id: full ? `${ADD_FIELD_ID}x` : ADD_FIELD_ID, name: pending, count: 1 }, empty: true });
+ 
+   return {
+     fields,

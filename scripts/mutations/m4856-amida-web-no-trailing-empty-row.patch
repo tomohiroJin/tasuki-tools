@@ -1,13 +1,22 @@
-diff --git a/apps/amida-web/src/setup/destinations.ts b/apps/amida-web/src/setup/destinations.ts
-index 23591b979..ac8daca40 100644
---- a/apps/amida-web/src/setup/destinations.ts
-+++ b/apps/amida-web/src/setup/destinations.ts
-@@ -72,7 +72,7 @@ export const isEmptyRow = (row: DestinationRow): boolean => row.name.trim().leng
- /** 最後に空の欄が 1 つあるようにする（入れる欄が常に見える。#764）。最後が埋まっていれば空の行を 1 つ足す */
- export function withTrailingEmpty(rows: readonly DestinationRow[]): DestinationRow[] {
-   const last = rows.at(-1);
--  return last === undefined || !isEmptyRow(last) ? [...rows, EMPTY_ROW] : [...rows];
-+  return last === undefined ? [EMPTY_ROW] : [...rows];
- }
+# 変異 4856: amida-web-no-trailing-empty-row
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/amida-room.test.tsx
+#
+# #764 行き先の最後に空の欄を足さない（最初の 1 つだけ）。
+# #784 で空の欄を作る処理が共有の用意の編集（use-shared-draft.ts の fields）へ移ったので、当て直した（壊し方は同じ）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m4856-*.patch
+# 復元: git apply -R scripts/mutations/m4856-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -313,7 +313,7 @@
+   const dirty = sent !== null || !sameModel(model, finalize(receivedModel, keep));
  
- /** 最後の空の欄（と、そこに続く空の行）を外す。始める・テンプレートに保存するのはこの並び */
+   const fields: DraftField[] = shown.rows.map((row) => ({ row, empty: false }));
+-  fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });
++  if (shown.rows.length === 0) fields.push({ row: { id: ADD_FIELD_ID, name: pending, count: 1 }, empty: true });
+ 
+   return {
+     fields,

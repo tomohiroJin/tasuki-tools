@@ -1,0 +1,21 @@
+# 変異 5629: amida-web-edit-keeps-moved-notice
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 9。用意を書き換えても、打っていた行をほかの人が消した知らせを下ろさない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5629-*.patch
+# 復元: git apply -R scripts/mutations/m5629-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -128,7 +128,7 @@
+    */
+   const noteEdit = useCallback((dismissMoved: boolean): void => {
+     setEdits((count) => count + 1);
+-    if (dismissMoved) setMoved(false);
++    if (dismissMoved) void 0;
+   }, []);
+   /** 送って、まだ自分の返事（同じ中身のフレーム）が来ていない用意（古い順） */
+   const inflight = useRef<{ seq: number; model: DraftModel }[]>([]);

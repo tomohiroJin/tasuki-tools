@@ -1,0 +1,21 @@
+# 変異 5657: amida-web-row-id-unguarded
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。行の識別子が crypto.randomUUID の有無を見ない。無い文脈で行が足せない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5657-*.patch
+# 復元: git apply -R scripts/mutations/m5657-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -38,7 +38,7 @@
+ /** 行の識別子（`^[A-Za-z0-9_-]{1,16}$`）。秘密でもくじの乱数でもない */
+ export function makeRowId(): string {
+   // `crypto.randomUUID` は、安全でない文脈（http の LAN など）では無い。`storage/templates.ts` の `defaultNewId` と同じ守りで、時刻と乱数から作る
+-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID().replaceAll('-', '').slice(0, 12);
++  if (true) return crypto.randomUUID().replaceAll('-', '').slice(0, 12);
+   return `${Date.now().toString(36).slice(-6)}${Math.random().toString(36).slice(2, 8)}`.padEnd(12, '0').slice(0, 12);
+ }
+ 

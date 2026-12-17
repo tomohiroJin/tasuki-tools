@@ -1,0 +1,21 @@
+# 変異 5551: amida-web-last-rows-always-offered
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/amida-room.test.tsx
+#
+# #784 前回の行き先は、誰も用意を変えていないときだけ出す。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5551-*.patch
+# 復元: git apply -R scripts/mutations/m5551-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -107,7 +107,7 @@
+   const estimate = lineEstimate(names.length, members.length);
+   const block = startBlockOf(countedRows, members.length);
+   /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */
+-  const lastRows = draft.editedBy === null ? loadLastRows(safeLocalStorage()) : null;
++  const lastRows = draft.editedBy !== undefined ? loadLastRows(safeLocalStorage()) : null;
+ 
+   /**
+    * 「始める」。送っていない書き換え（足す欄の確定を含む）があるうちに押されたら、押下を捨てず保留する

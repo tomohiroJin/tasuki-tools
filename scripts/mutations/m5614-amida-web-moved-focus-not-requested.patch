@@ -1,0 +1,21 @@
+# 変異 5614: amida-web-moved-focus-not-requested
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 消された行の字を移しても、フォーカスが移らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5614-*.patch
+# 復元: git apply -R scripts/mutations/m5614-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -251,7 +251,7 @@
+     setTyping(relocated.typing);
+     setPending(next);
+     setMoved(true);
+-    setFocusRequest(ADD_FIELD_ID);
++    setFocusRequest(null);
+   }, [received, receivedModel, settle]);
+ 
+   /** 押してすぐ送る変更（回数・消す・札・伏せる・テンプレート）。打っている途中の字も一緒に送る（足す欄の字は確定するまで送らない） */

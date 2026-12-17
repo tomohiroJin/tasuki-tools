@@ -1,0 +1,22 @@
+# 変異 5523: amida-projection-shares-slots
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/projection.test.ts
+#
+# #784 投影が状態の slots の配列をそのまま渡す。受け取った側が書き換えると、サーバーの状態の τ が変わる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5523-*.patch
+# 復元: git apply -R scripts/mutations/m5523-*.patch
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -80,7 +80,7 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
+     ladder: { rungs: round.ladder.rungs.map((r) => ({ row: r.row, left: r.left })), rows: round.ladder.rows },
+   };
+   const withDestinations: RoundView = { ...base, destinations: [...round.destinations] };
+-  const withSlots: RoundView = !round.hidden && round.slots !== null ? { ...withDestinations, slots: [...round.slots] } : withDestinations;
++  const withSlots: RoundView = !round.hidden && round.slots !== null ? { ...withDestinations, slots: round.slots as number[] } : withDestinations;
+   return round.phase === "revealed" ? { ...withSlots, result: resultOf(round.reveal, nowMs) } : withSlots;
+ }
+ 

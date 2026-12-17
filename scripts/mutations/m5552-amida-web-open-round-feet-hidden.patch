@@ -1,0 +1,23 @@
+# 変異 5552: amida-web-open-round-feet-hidden
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/amida-room.test.tsx
+#
+# #784 伏せない回なのに、選ぶ段から行き先が見えない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5552-*.patch
+# 復元: git apply -R scripts/mutations/m5552-*.patch
+diff --git a/apps/amida-web/src/components/PickingPanel.tsx b/apps/amida-web/src/components/PickingPanel.tsx
+index a3a38c953..73e0350e1 100644
+--- a/apps/amida-web/src/components/PickingPanel.tsx
++++ b/apps/amida-web/src/components/PickingPanel.tsx
+@@ -27,7 +27,7 @@ export interface PickingPanelProps {
+ 
+ /** 縦線の下の行き先（伏せない回だけ。`slots[下の位置]` = 行き先の番号）。伏せる回は `null`（札をかぶせたまま） */
+ export function bottomsOf(round: RoundView): (string | null)[] | null {
+-  return round.slots === undefined ? null : round.slots.map((destination) => round.destinations[destination] ?? null);
++  return round.slots !== undefined ? null : (round.slots ?? []).map((destination) => round.destinations[destination] ?? null);
+ }
+ 
+ /** Esc で行き先の一覧を閉じる（開いた札へフォーカスを戻す） */

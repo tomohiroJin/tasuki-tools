@@ -1,0 +1,21 @@
+# 変異 5550: amida-web-start-while-dirty
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 8 で作り直し。「始める」の保留中も押せる（二度押しできる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5550-*.patch
+# 復元: git apply -R scripts/mutations/m5550-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -201,7 +201,7 @@
+       </>
+     );
+   // 送っていない書き換えがあっても押せる（押下は保留する）。保留中だけ、二度押しを防ぐために押せない
+-  const blocked = block !== null || !canOperate || starting;
++  const blocked = block !== null || !canOperate;
+ 
+   return (
+     <AmidaFrame

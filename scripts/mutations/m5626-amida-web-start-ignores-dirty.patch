@@ -1,0 +1,21 @@
+# 変異 5626: amida-web-start-ignores-dirty
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 8。送っていない書き換えがあっても、保留せずすぐ始める（返事の前の版で始まる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5626-*.patch
+# 復元: git apply -R scripts/mutations/m5626-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -129,7 +129,7 @@
+   const start = (): void => {
+     if (block !== null || !canOperate || startingRef.current) return;
+     setStartNotice(null);
+-    if (!shared.dirty && !pendingCounted) {
++    if (true) {
+       fireStart();
+       return;
+     }

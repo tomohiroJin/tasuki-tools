@@ -1,0 +1,21 @@
+# 変異 5606: amida-web-pending-field-has-row-controls
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 打ちかけ（行ではない）に消す・回数の操作が出て、押しても効かない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5606-*.patch
+# 復元: git apply -R scripts/mutations/m5606-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -217,7 +217,7 @@
+                   onBlur={() => shared.blur(row.id)}
+                   onKeyDown={onNameKeyDown(index)}
+                 />
+-                {!empty && (
++                {(!empty || shared.overflow) && (
+                   <>
+                     <span className="su-stepper" role="group" aria-label={countGroupLabel(row.name.trim())}>
+                       <button

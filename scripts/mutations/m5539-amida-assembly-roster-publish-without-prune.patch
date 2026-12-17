@@ -1,0 +1,21 @@
+# 変異 5539: amida-assembly-roster-publish-without-prune
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/live-ws.amida.test.ts
+#
+# #784 組み立てが、名簿の配信で整理せずに配るだけにする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5539-*.patch
+# 復元: git apply -R scripts/mutations/m5539-*.patch
+diff --git a/apps/tasuki-sync/src/assembly/amida.ts b/apps/tasuki-sync/src/assembly/amida.ts
+--- a/apps/tasuki-sync/src/assembly/amida.ts
++++ b/apps/tasuki-sync/src/assembly/amida.ts
+@@ -69,6 +69,6 @@ export function assembleAmida(base: AssemblyBase, timer: TimerSide): AmidaPart {
+   return {
+     layer,
+     destroy: { amidas },
+-    onRosterBroadcast: (roomCode) => broadcaster.publishAfterRoster(roomCode),
++    onRosterBroadcast: (roomCode) => broadcaster.publish(roomCode),
+   };
+ }

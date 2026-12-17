@@ -1,0 +1,22 @@
+# 変異 5522: amida-draft-count-upper-unchecked
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 core の検めで、回数の上限を見ない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5522-*.patch
+# 復元: git apply -R scripts/mutations/m5522-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -67,7 +67,7 @@ function isValidInput(input: DraftInput): boolean {
+     if (!DRAFT_ROW_ID_PATTERN.test(row.id) || ids.has(row.id)) return false;
+     ids.add(row.id);
+     if (row.name.length > MAX_DESTINATION_LENGTH) return false;
+-    if (!Number.isInteger(row.count) || row.count < 1 || row.count > MAX_ROW_COUNT) return false;
++    if (!Number.isInteger(row.count) || row.count < 1) return false;
+   }
+   return true;
+ }

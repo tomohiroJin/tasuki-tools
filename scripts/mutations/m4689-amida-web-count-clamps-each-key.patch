@@ -1,13 +1,16 @@
+
+#
+# #784 で SetupPanel が変わったので当て直した（壊し方は同じ）。
 diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index c8ab26392..dfd6fb900 100644
+index f87416e11..403cd368c 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -220,7 +220,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
-                           type="button"
-                           className="su-step"
-                           aria-label={countMoreLabel(row.name.trim())}
--                          disabled={row.count >= MAX_ROW_COUNT}
-+                          disabled={false}
-                           onClick={() => updateRow(index, { count: row.count + 1 })}
-                         >
-                           {COUNT_MORE_TEXT}
+@@ -227,7 +227,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
+                         type="button"
+                         className="su-step"
+                         aria-label={countMoreLabel(row.name.trim())}
+-                        disabled={row.count >= MAX_ROW_COUNT || !canOperate}
++                        disabled={!canOperate}
+                         onClick={() => shared.setCount(row.id, row.count + 1)}
+                       >
+                         {COUNT_MORE_TEXT}

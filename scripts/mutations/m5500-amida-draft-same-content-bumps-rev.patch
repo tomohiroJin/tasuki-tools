@@ -1,0 +1,21 @@
+# 変異 5500: amida-draft-same-content-bumps-rev
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 同じ中身の書き換えでも版を進め、送り主を写す（同じ参照を返さない）。打つたびに全員へ配る量が増え、始めるの版の突き合わせも毎回ずれる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5500-*.patch
+# 復元: git apply -R scripts/mutations/m5500-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -88,7 +88,6 @@ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds
+   const asked = new Set(input.excluded);
+   const excluded = rosterIds.filter((id) => asked.has(id));
+   const draft = s.draft;
+-  if (sameRows(draft.rows, input.rows) && sameIds(draft.excluded, excluded) && draft.hidden === input.hidden) return ok(s);
+ 
+   return ok({
+     ...s,

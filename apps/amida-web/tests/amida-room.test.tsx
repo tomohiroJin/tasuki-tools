@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { amidaErrorMessageFor, type RoundView } from '@tasuki/amida-core';
+import { amidaErrorMessageFor, type DraftView, type RoundView } from '@tasuki/amida-core';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
 import {
@@ -10,6 +10,7 @@ import {
   FILL_BUTTON,
   HIDDEN_FOOT_LABEL,
   HIDDEN_LABEL,
+  LAST_DESTINATIONS_NAME,
   MEMBERS_HEADING,
   RESET_BUTTON,
   START_BUTTON,
@@ -21,21 +22,30 @@ import {
   countValueText,
   destinationNameLabel,
   estimateText,
+  footTraceLabel,
   lineButtonLabel,
-  poolText,
+  POOL_BUTTON,
+  POOL_NOTE,
   remainingText,
   removeNamedLabel,
   selfName,
+  templateApplyLabel,
 } from '../src/copy';
 import { loadLastRows } from '../src/storage/templates';
-import { AYA, JOINED, KEN, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, latestSocket, pickingRound } from './support/amida-states';
+import { AYA, JOINED, KEN, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, draftView, latestSocket, pickingRound } from './support/amida-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
   redirectTo: vi.fn(),
 }));
 
+/** サーバーの代わりに数える用意の版と、いま開いている人（echoDraft が使う） */
+let rev = 0;
+let presentNow = [AYA, YUU];
+
 beforeEach(() => {
+  rev = 0;
+  presentNow = [AYA, YUU];
   ScriptedWebSocket.instances = [];
   vi.stubGlobal('WebSocket', ScriptedWebSocket);
   localStorage.clear();
@@ -54,8 +64,9 @@ function renderRoom(round: RoundView | null | undefined, present = [AYA, YUU]): 
     if (round === undefined) return;
     latestSocket().deliver(JOINED);
     latestSocket().deliver(ROSTER_FRAME);
-    latestSocket().deliver(amidaFrame(round, present));
+    latestSocket().deliver(amidaFrame(round, present, round === null ? draftView() : undefined));
   });
+  presentNow = present;
 }
 
 const deliver = (msg: unknown): void => {
@@ -77,9 +88,37 @@ describe('あみだくじの入口', () => {
   });
 });
 
-/** 行き先の最後の空の欄（読み上げ名は「行き先を足す」）に入れる */
+/**
+ * サーバーの代わり: 最後に送った用意を、次の版の用意として全員へ配る（中身が同じなら、本物と同じく何も配らない）。
+ */
+function echoDraft(by = AYA): void {
+  const sent = commands()
+    .filter((c) => c.command === 'amida.draft')
+    .at(-1);
+  if (sent === undefined) return;
+  rev += 1;
+  deliver(
+    amidaFrame(
+      null,
+      presentNow,
+      draftView({ rows: sent.rows as DraftView['rows'], excluded: sent.excluded as string[], hidden: sent.hidden as boolean, rev, editedBy: by }),
+    ),
+  );
+  // 本物のサーバーと同じく、配ったあとに番号つきの返事を返す
+  deliver({ type: 'amida.ack', seq: sent.seq, outcome: 'applied' });
+}
+
+/** 行き先の最後の空の欄（読み上げ名は「行き先を足す」）に入れ、欄を離れて送り、サーバーの返しを受ける */
 const addDestination = (name: string): void => {
-  fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: name } });
+  const field = screen.getByLabelText(ADD_ROW_LABEL);
+  fireEvent.change(field, { target: { value: name } });
+  fireEvent.blur(field);
+  echoDraft();
+};
+/** 押して、サーバーの返しを受ける */
+const click = (element: HTMLElement): void => {
+  fireEvent.click(element);
+  echoDraft();
 };
 const members = () => screen.getByRole('region', { name: MEMBERS_HEADING });
 
@@ -114,29 +153,28 @@ describe('用意の画面', () => {
     expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveFocus();
   });
 
-  it('Given 名前と回数を入れた / When 始める / Then 展開した行き先・全員・伏せるを送り、行き先を次の既定に覚える', () => {
+  it('Given 名前と回数を入れた / When 始める / Then 見ている用意の版（rev）と割り振る人の ID を送り、行き先を次の前回の行き先に覚える', () => {
     renderRoom(null);
     addDestination('朝会');
-    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
-    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     expect(screen.getByText(countValueText(3))).toBeInTheDocument();
     expect(screen.getByText(estimateText(3, 2), { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
-    expect(commands()).toEqual([{ command: 'amida.start', destinations: ['朝会 1', '朝会 2', '朝会 3'], memberIds: ['p1', 'p2'], hidden: true }]);
+    expect(commands().at(-1)).toEqual({ command: 'amida.start', rev: 3, members: [AYA.id, YUU.id] });
     expect(loadLastRows(localStorage)).toEqual([{ name: '朝会', count: 3 }]);
   });
 
   it('Given 朝会 ×3 / When 名前を消して打ち直す / Then 回数は 3 のままで、行は増えも減りもしない（名前の編集で回数を失わない）', () => {
     renderRoom(null);
     addDestination('朝会');
-    const more = screen.getByRole('button', { name: countMoreLabel('朝会') });
-    fireEvent.click(more);
-    fireEvent.click(more);
+    click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     expect(screen.getByText(countValueText(3))).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: '' } });
-    // 空にした行は最後の空の欄になる（回数を持ったまま）。空の欄はほかに増えない
+    // 名前を空にしても行のまま（回数を持ったまま）。足す欄とは別で、足す欄はほかに増えない
     expect(screen.queryByLabelText(destinationNameLabel(2))).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(ADD_ROW_LABEL), { target: { value: 'レビュー' } });
+    fireEvent.change(screen.getByLabelText(destinationNameLabel(1)), { target: { value: 'レビュー' } });
     expect(screen.getByLabelText(destinationNameLabel(1))).toHaveValue('レビュー');
     expect(screen.getByText(countValueText(3))).toBeInTheDocument();
     expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveValue('');
@@ -146,29 +184,31 @@ describe('用意の画面', () => {
     renderRoom(null);
     addDestination('朝会');
     expect(screen.getByRole('button', { name: countLessLabel('朝会') })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
+    click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     expect(screen.getByText(countValueText(2))).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: countLessLabel('朝会') }));
+    click(screen.getByRole('button', { name: countLessLabel('朝会') }));
     expect(screen.getByText(countValueText(1))).toBeInTheDocument();
   });
 
   it('Given 回数が列の上限 / When 見る / Then 「＋」は押せない', () => {
     renderRoom(null);
     addDestination('朝会');
-    const more = screen.getByRole('button', { name: countMoreLabel('朝会') });
-    for (let i = 1; i < 30; i++) fireEvent.click(more);
+    for (let i = 1; i < 30; i++) click(screen.getByRole('button', { name: countMoreLabel('朝会') }));
     expect(screen.getByText(countValueText(30))).toBeInTheDocument();
-    expect(more).toBeDisabled();
+    expect(screen.getByRole('button', { name: countMoreLabel('朝会') })).toBeDisabled();
   });
 
-  it('Given 1 人を外し、伏せるを切った / When 始める / Then 外した人は送らず、hidden は偽', () => {
+  it('Given 1 人を外し、伏せるを切った / When 用意を送る / Then 外した人と hidden を、行と一緒に丸ごと送る（始めるは rev と、割り振る人の ID）', () => {
     renderRoom(null, [AYA, YUU, KEN]);
     addDestination('レビュー');
-    fireEvent.click(within(members()).getByRole('button', { name: 'ゆう' }));
+    click(within(members()).getByRole('button', { name: 'ゆう' }));
     expect(within(members()).getByRole('button', { name: 'ゆう' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('switch', { name: HIDDEN_LABEL }));
+    click(screen.getByRole('switch', { name: HIDDEN_LABEL }));
+    const sent = commands().at(-1) as { rows: { name: string; count: number }[]; excluded: string[]; hidden: boolean };
+    expect(sent).toMatchObject({ command: 'amida.draft', excluded: ['p2'], hidden: false });
+    expect(sent.rows.map((row) => ({ name: row.name, count: row.count }))).toEqual([{ name: 'レビュー', count: 1 }]);
     fireEvent.click(screen.getByRole('button', { name: START_BUTTON }));
-    expect(commands()).toEqual([{ command: 'amida.start', destinations: ['レビュー'], memberIds: ['p1', 'p3'], hidden: false }]);
+    expect(commands().at(-1)).toEqual({ command: 'amida.start', rev: 3, members: [AYA.id, KEN.id] });
   });
 
   it('Given 行き先が無い / When 見る / Then 始めるは押せず、理由を字で出す', () => {
@@ -177,19 +217,33 @@ describe('用意の画面', () => {
     expect(screen.getByText('行き先を 1 つ以上入れてください')).toBeInTheDocument();
   });
 
-  it('Given 前に始めた行き先を覚えている / When 用意の画面を開く / Then その行き先が既定で入っていて、最後に空の欄がある', () => {
+  it('Given 前に始めた行き先を覚えている・誰も用意を変えていない / When 用意の画面を開く / Then 自動では入れず、テンプレートの先頭に「前回の行き先」が出て、押せば用意として送る', () => {
     localStorage.setItem('tasuki.amida.last-destinations', JSON.stringify({ version: 1, items: [{ rows: [{ name: 'ふりかえり', count: 2 }] }] }));
     renderRoom(null);
+    expect(screen.queryByLabelText(destinationNameLabel(1))).not.toBeInTheDocument();
+    expect(commands()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: TEMPLATE_TOGGLE }));
+    fireEvent.click(screen.getByRole('button', { name: templateApplyLabel(LAST_DESTINATIONS_NAME) }));
+    const sent = commands().at(-1) as { rows: { name: string; count: number }[] };
+    expect(sent.rows.map((row) => ({ name: row.name, count: row.count }))).toEqual([{ name: 'ふりかえり', count: 2 }]);
+    echoDraft();
     expect(screen.getByLabelText(destinationNameLabel(1))).toHaveValue('ふりかえり');
     expect(screen.getByText(countValueText(2))).toBeInTheDocument();
-    expect(screen.getByLabelText(ADD_ROW_LABEL)).toHaveValue('');
+  });
+
+  it('Given 前に始めた行き先を覚えている・だれかが用意を変えた / When テンプレートを開く / Then 「前回の行き先」は出ない', () => {
+    localStorage.setItem('tasuki.amida.last-destinations', JSON.stringify({ version: 1, items: [{ rows: [{ name: 'ふりかえり', count: 2 }] }] }));
+    renderRoom(null);
+    addDestination('朝会');
+    fireEvent.click(screen.getByRole('button', { name: TEMPLATE_TOGGLE }));
+    expect(screen.queryByRole('button', { name: templateApplyLabel(LAST_DESTINATIONS_NAME) })).not.toBeInTheDocument();
   });
 
   it('Given 行を 2 つにした / When 1 行目を消す / Then 2 行目が 1 行目になる', () => {
     renderRoom(null);
     addDestination('A');
     addDestination('B');
-    fireEvent.click(screen.getByRole('button', { name: removeNamedLabel('A') }));
+    click(screen.getByRole('button', { name: removeNamedLabel('A') }));
     expect(screen.getByLabelText(destinationNameLabel(1))).toHaveValue('B');
     expect(screen.queryByLabelText(destinationNameLabel(2))).not.toBeInTheDocument();
   });
@@ -198,13 +252,13 @@ describe('用意の画面', () => {
     renderRoom(null);
     addDestination('A');
     addDestination('B');
-    fireEvent.click(screen.getByRole('button', { name: CLEAR_ALL }));
+    click(screen.getByRole('button', { name: CLEAR_ALL }));
     expect(screen.queryByLabelText(destinationNameLabel(1))).not.toBeInTheDocument();
     expect(screen.getByText(CLEARED_TEXT)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: UNDO_CLEAR }));
+    click(screen.getByRole('button', { name: UNDO_CLEAR }));
     expect(screen.getByLabelText(destinationNameLabel(1))).toHaveValue('A');
     expect(screen.getByLabelText(destinationNameLabel(2))).toHaveValue('B');
-    fireEvent.click(screen.getByRole('button', { name: CLEAR_ALL }));
+    click(screen.getByRole('button', { name: CLEAR_ALL }));
     addDestination('C');
     expect(screen.queryByRole('button', { name: UNDO_CLEAR })).not.toBeInTheDocument();
   });
@@ -220,8 +274,8 @@ describe('用意の画面', () => {
 
   it('Given サーバーがエラーフレームを返した / When 受ける / Then amida-core の文言を出す', () => {
     renderRoom(null);
-    deliver({ type: 'error', code: 'AMIDA_MEMBER_NOT_PRESENT', message: 'x' });
-    expect(screen.getByRole('alert')).toHaveTextContent(amidaErrorMessageFor('AMIDA_MEMBER_NOT_PRESENT'));
+    deliver({ type: 'error', code: 'AMIDA_NO_MEMBERS', message: 'x' });
+    expect(screen.getByRole('alert')).toHaveTextContent(amidaErrorMessageFor('AMIDA_NO_MEMBERS'));
   });
 });
 
@@ -241,10 +295,30 @@ describe('選ぶ画面', () => {
     expect(document.querySelectorAll('.bd-rail')).toHaveLength(4);
   });
 
-  it('Given 伏せない回 / When 見る / Then 下の札は開くまで「？」のまま、行き先の名前の並び（お休みの列を含む）を知らせに出す', () => {
-    renderRoom(pickingRound({ hidden: false, destinations: ['朝会', 'レビュー', null, null] }));
+  it('Given 伏せる回 / When 見る / Then 下の札は「？」のまま、行き先の名前の並び（お休みの列を含む）を知らせに出す（どの列かは分からない）', () => {
+    renderRoom(pickingRound());
     expect(screen.getAllByRole('img', { name: HIDDEN_FOOT_LABEL })).toHaveLength(4);
-    expect(screen.getByText(poolText('朝会・レビュー・お休み・お休み'))).toBeInTheDocument();
+    // 名前の一覧は脇（見出しの行の札から開く）。知らせには出さない
+    expect(screen.getByText(POOL_BUTTON)).toBeInTheDocument();
+    expect(screen.getByText(POOL_NOTE)).toBeInTheDocument();
+    const pool = within(document.querySelector<HTMLElement>('.amida-pool-list')!).getAllByRole('listitem');
+    expect(pool.map((li) => li.textContent)).toEqual(['朝会', 'レビュー', 'お休み', 'お休み']);
+    expect(document.querySelector('.amida-readout')).not.toHaveTextContent('朝会');
+  });
+
+  it('Given 伏せない回 / When 見る / Then 各列の下に行き先が並び（slots の順）、名前の並びは知らせに出さない。札を押すとその道を示す', () => {
+    // slots[下の位置] = 行き先の番号: 位置 0 → レビュー・1 → お休み(2)・2 → 朝会・3 → お休み(3)
+    renderRoom(pickingRound({ hidden: false, slots: [1, 2, 0, 3] }));
+    expect(screen.queryAllByRole('img', { name: HIDDEN_FOOT_LABEL })).toHaveLength(0);
+    expect(screen.queryByText(POOL_BUTTON)).not.toBeInTheDocument();
+    const feet = within(screen.getByRole('list', { name: '行き先' })).getAllByRole('button');
+    expect(feet.map((foot) => foot.textContent?.replace('◇', ''))).toEqual(['レビュー', 'お休み', '朝会', 'お休み']);
+    expect(document.querySelector('.bd-trace--picked')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: footTraceLabel('朝会') }));
+    expect(document.querySelector('.bd-trace--picked')).not.toBeNull();
+    expect(screen.getByRole('button', { name: footTraceLabel('朝会') })).toHaveAttribute('aria-pressed', 'true');
+    // 横線は 0-1 と 2-3 の入れ替え: 位置 2（朝会）に着くのは 4 列目（あき）。字でも分かる
+    expect(screen.getByText('あき（4 列目）→ 朝会')).toBeInTheDocument();
   });
 
   it('Given 割り振る人 / When 空いている列・自分の列を押す / Then claim・unclaim を送る（他人の列は押せない）', () => {

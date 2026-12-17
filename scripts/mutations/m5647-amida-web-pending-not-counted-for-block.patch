@@ -1,0 +1,21 @@
+# 変異 5647: amida-web-pending-not-counted-for-block
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 11。足す欄の字を、「始める」の判定で 1 行として数えない。行が 0 で足す欄だけに字があると押せない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5647-*.patch
+# 復元: git apply -R scripts/mutations/m5647-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -102,7 +102,7 @@
+   const members = present.filter((person) => !model.excluded.includes(person.id));
+   // 足す欄の字は、押すと欄を離れて行になるので、上限に空きがあれば 1 行として数える（行が 0 でも、打ってすぐ押せる）
+   const pendingCounted = shared.pending.trim().length > 0 && !shared.full;
+-  const countedRows = pendingCounted ? [...model.rows, { id: ADD_FIELD_ID, name: shared.pending.trim(), count: 1 }] : model.rows;
++  const countedRows = false ? [...model.rows, { id: ADD_FIELD_ID, name: shared.pending.trim(), count: 1 }] : model.rows;
+   const names = expandDestinations(countedRows);
+   const estimate = lineEstimate(names.length, members.length);
+   const block = startBlockOf(countedRows, members.length);

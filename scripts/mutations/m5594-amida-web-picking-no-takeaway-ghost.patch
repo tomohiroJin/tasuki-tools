@@ -1,0 +1,21 @@
+# 変異 5594: amida-web-picking-no-takeaway-ghost
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/spacing-css.test.ts
+#
+# #784 直し 7 で作り直し（写しを置かなくしたため）。広い幅の舞台の高さの予算に、持ち帰りの帯の分を入れない（文書が縦に送れてしまう）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5594-*.patch
+# 復元: git apply -R scripts/mutations/m5594-*.patch
+--- a/apps/amida-web/src/index.css
++++ b/apps/amida-web/src/index.css
+@@ -343,7 +343,7 @@
+ @media (width >= 64rem) {
+   .amida-frame {
+     --amida-takeaway-reserve: calc(5rem + var(--space-3));
+-    --amida-chrome: calc(16rem + var(--site-footer-block-size) + var(--amida-takeaway-reserve));
++    --amida-chrome: calc(16rem + var(--site-footer-block-size));
+     /* 舞台の最小の高さを下げる（26rem → 20rem）。短い画面（1024×640）でも、フッターまで含めて文書が送れない高さに収める */
+     --amida-stage-min: calc(20rem - var(--amida-takeaway-reserve) + 9 * (1rem - 16px));
+   }

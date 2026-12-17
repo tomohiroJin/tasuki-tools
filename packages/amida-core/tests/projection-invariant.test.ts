@@ -5,6 +5,7 @@ import {
   claim,
   fill,
   reset,
+  setDraft,
   start,
   swap,
   toView,
@@ -32,13 +33,10 @@ const opArb = fc.oneof(
   fc.record({ kind: fc.constant("wait" as const), ms: fc.integer({ min: 0, max: 10_000 }) }),
 );
 
-/** JSON の中に現れる形（`"` や制御文字は逃がされる） */
-const needle = (name: string): string => JSON.stringify(name).slice(1, -1);
-
 const reach = { hiddenPicking: 0, revealed: 0 };
 
 describe("性質: 投影", () => {
-  it("伏せた選ぶ段の投影は、どの行き先の名前も含まない。選ぶ段は result を持たない", () => {
+  it("選ぶ段の投影は result・permutation を持たない。伏せる回は slots も持たない（名前の一覧はどちらでも載る）", () => {
     fc.assert(
       fc.property(
         destinationsArb,
@@ -50,8 +48,19 @@ describe("性質: 投影", () => {
           const random = seeded(seed);
           let now = 0;
           const begin = (s: AmidaState, h: boolean): AmidaState => {
-            const r = start(s, { destinations, memberIds: members.map((m) => m.id), hidden: h }, { by: people[0]!, present: people, random });
-            return r.isOk() ? r.value : s;
+            const drafted = setDraft(
+              s,
+              {
+                rows: destinations.map((name, i) => ({ id: `r${i}`, name, count: 1 })),
+                excluded: people.map((p) => p.id).filter((id) => !members.some((m) => m.id === id)),
+                hidden: h,
+              },
+              people[0]!,
+              people.map((p) => p.id),
+            );
+            const base = drafted.isOk() ? drafted.value : s;
+            const r = start(base, { rev: base.draft.rev }, { by: people[0]!, present: people, random });
+            return r.isOk() ? r.value : base;
           };
           let s = begin(INITIAL_AMIDA_STATE, hidden);
           const check = (): void => {
@@ -66,14 +75,18 @@ describe("性質: 投影", () => {
               if (round.phase === "picking") {
                 expect("result" in v!).toBe(false);
                 expect(text).toContain("\"ladder\"");
-                expect(text).not.toContain("slots");
                 expect(text).not.toContain("permutation");
+                // 名前の一覧は、どちらの設定でも選ぶ段から載る（秘密でない）
+                expect(v!.destinations).toEqual(round.destinations);
                 if (round.hidden) {
                   reach.hiddenPicking++;
-                  expect("destinations" in v!).toBe(false);
-                  for (const d of destinations) expect(text).not.toContain(needle(d));
+                  // 伏せる回は、縦線と行き先の対応（τ）がどのキーにも無く、状態にも作られていない
+                  expect(text).not.toContain("slots");
+                  expect("slots" in v!).toBe(false);
+                  expect(round.slots).toBeNull();
                 } else {
-                  expect(v!.destinations).toEqual(round.destinations);
+                  expect(v!.slots).toEqual(round.slots);
+                  expect(round.slots).not.toBeNull();
                 }
               } else {
                 reach.revealed++;

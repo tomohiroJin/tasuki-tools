@@ -1,0 +1,21 @@
+# 変異 5649: amida-web-ack-never-settles
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。返事（ack）の番号までの返事待ちを下ろさない。送った値が 3 秒の保険まで見え続ける。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5649-*.patch
+# 復元: git apply -R scripts/mutations/m5649-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -221,7 +221,7 @@
+   useEffect(() => {
+     if (ack === null || ack.n === ackSeen.current) return;
+     ackSeen.current = ack.n;
+-    inflight.current = inflight.current.filter((entry) => entry.seq > ack.seq);
++    inflight.current = inflight.current.filter((entry) => true);
+     if (ack.outcome === 'rejected') {
+       settle(true);
+       setLapses((count) => count + 1);

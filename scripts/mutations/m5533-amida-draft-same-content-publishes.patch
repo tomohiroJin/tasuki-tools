@@ -1,0 +1,21 @@
+# 変異 5533: amida-draft-same-content-publishes
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/amida-handlers.test.ts
+#
+# #784 直し 16。同じ中身の書き換えでも何も変わらない扱いにせず、保管・配信する。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5533-*.patch
+# 復元: git apply -R scripts/mutations/m5533-*.patch
+--- a/apps/tasuki-sync/src/application/amida-handlers.ts
++++ b/apps/tasuki-sync/src/application/amida-handlers.ts
+@@ -185,7 +185,7 @@
+     }
+     if (cmd.command === "amida.draft") {
+       // 同じ中身の書き換えは何も変わらない（同じ参照）。保管も配信もしない・枠も使わない。返事（unchanged）だけ返す
+-      if (result.value === base) {
++      if (false) {
+         ack("unchanged");
+         return;
+       }

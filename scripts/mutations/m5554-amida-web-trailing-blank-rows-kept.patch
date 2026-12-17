@@ -1,0 +1,23 @@
+# 変異 5554: amida-web-trailing-blank-rows-kept
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#
+# #784 サーバーに空の名前の行が残り、始めるが「名前の無い行き先」で拒まれる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5554-*.patch
+# 復元: git apply -R scripts/mutations/m5554-*.patch
+diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
+index 7778bce90..52750cec6 100644
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -49,7 +49,7 @@ export function withTyping(base: DraftModel, typing: Typing): DraftModel {
+  */
+ export function finalize(model: DraftModel, keep: ReadonlySet<string> = new Set()): DraftModel {
+   const rows = model.rows.map((row) => ({ id: row.id, name: row.name.trim(), count: row.count }));
+-  while (rows.length > 0 && isBlankRow(rows[rows.length - 1]!) && !keep.has(rows[rows.length - 1]!.id)) rows.pop();
++  while (false && rows.length > 0 && isBlankRow(rows[rows.length - 1]!) && !keep.has(rows[rows.length - 1]!.id)) rows.pop();
+   return { rows, excluded: model.excluded, hidden: model.hidden };
+ }
+ 

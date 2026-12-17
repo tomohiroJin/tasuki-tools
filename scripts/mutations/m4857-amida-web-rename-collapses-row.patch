@@ -1,13 +1,16 @@
-diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index f549f6874..aabc9f97b 100644
---- a/apps/amida-web/src/components/SetupPanel.tsx
-+++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -97,7 +97,7 @@ export function SetupPanel({ present, selfId, canOperate, onStart }: SetupPanelP
-     const edited = rows.map((row, i) => (i === index ? { ...row, ...patch } : row));
-     // 編集した行は、空になっても動かさない（名前を消して打ち直すとき、回数を失わない）。
-     // 後ろの空の行だけを 1 つに寄せ、最後が空の欄になるようにする
--    setRows(withTrailingEmpty([...edited.slice(0, index + 1), ...withoutTrailingEmpty(edited.slice(index + 1))]));
-+    setRows(withTrailingEmpty(withoutTrailingEmpty(edited)));
-     setCleared(null);
-   };
-   const removeRow = (index: number): void => change(rows.filter((_, i) => i !== index));
+
+#
+# #784 で名前の編集が共有の用意への重ね（withTyping）になったので、名前を編集した行の回数を失う壊し方に当て直した。
+diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
+index 7778bce90..60f9ad3c6 100644
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -34,7 +34,7 @@
+ /** 用意に、打っている字を重ねる（既にある行の名前を置き換える。回数は残る。用意に無い行の字は重ねない） */
+ export function withTyping(base: DraftModel, typing: Typing): DraftModel {
+   if (typing.size === 0) return base;
+-  return { ...base, rows: base.rows.map((row) => (typing.has(row.id) ? { ...row, name: typing.get(row.id)! } : row)) };
++  return { ...base, rows: base.rows.map((row) => (typing.has(row.id) ? { id: row.id, name: typing.get(row.id)!, count: 1 } : row)) };
+ }
+ 
+ /**

@@ -6,9 +6,11 @@ import {
   claim,
   claimableCount,
   fill,
+  pruneDraft,
   quotaOf,
   reset,
   revealDurationMs,
+  setDraft,
   start,
   swap,
   trace,
@@ -17,20 +19,13 @@ import {
   type RevealedRound,
   type Round,
 } from "../src/index.js";
-import { alice, bob, carol, cycle, dave, seeded, zero } from "./support.js";
-
-const present = [alice, bob, carol, dave];
+import { alice, bob, carol, cycle, dave, roster, seeded, startWith, withDraft, zero } from "./support.js";
 
 const started = (
   destinations: readonly string[],
   memberIds: readonly string[],
   options: { hidden?: boolean; state?: AmidaState } = {},
-): AmidaState =>
-  start(
-    options.state ?? INITIAL_AMIDA_STATE,
-    { destinations, memberIds, hidden: options.hidden ?? true },
-    { by: alice, present, random: zero },
-  )._unsafeUnwrap();
+): AmidaState => startWith(destinations, { memberIds, ...options })._unsafeUnwrap();
 
 const roundOf = (s: AmidaState): Round => {
   if (s.round === null) expect.fail("回が無い");
@@ -56,9 +51,18 @@ describe("quotaOf", () => {
   });
 });
 
-describe("start", () => {
-  it("行き先を trim し、割り振る人の名前を present から写し、回の番号を進める", () => {
-    const s = started(["  朝会 ", "レビュー"], [bob.id, alice.id], { hidden: false });
+describe("start（共有の用意から始める）", () => {
+  const rosterIds = roster.map((p) => p.id);
+  const ctxOf = (present = roster) => ({ by: alice, present, random: zero });
+
+  it("行き先を展開して trim し、割り振る人を present から（外した人を除いて）名簿の順に写し、回の番号を進める", () => {
+    const drafted = setDraft(
+      INITIAL_AMIDA_STATE,
+      { rows: [{ id: "a", name: "  朝会 ", count: 1 }, { id: "b", name: "レビュー", count: 2 }], excluded: [carol.id, dave.id], hidden: false },
+      bob,
+      rosterIds,
+    )._unsafeUnwrap();
+    const s = start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrap();
     expect(s.seq).toBe(1);
     const r = roundOf(s);
     expect(r).toEqual({
@@ -66,11 +70,45 @@ describe("start", () => {
       startedBy: alice,
       hidden: false,
       ladder: r.ladder,
-      destinations: ["朝会", "レビュー"],
-      members: [bob, alice],
-      claims: [null, null],
+      slots: r.slots,
+      destinations: ["朝会", "レビュー 1", "レビュー 2"],
+      members: [alice, bob],
+      claims: [null, null, null],
       phase: "picking",
     });
+    expect(s.draft).toBe(drafted.draft);
+  });
+
+  it("割り振る人は、いまあみだを開いている人から外した人を引いた集まり（開いていない人・外した人は入らない）", () => {
+    const present = [alice, carol, dave];
+    const s = startWith(["a", "b"], { present, memberIds: [alice.id, carol.id, dave.id] });
+    expect(roundOf(s._unsafeUnwrap()).members).toEqual([alice, carol, dave]);
+    // 外した人は入らない
+    const base = withDraft(INITIAL_AMIDA_STATE, ["a", "b"], { memberIds: [alice.id, bob.id, carol.id] });
+    expect(base.draft.excluded).toEqual([dave.id]);
+    const r = start(base, { rev: base.draft.rev }, { by: alice, present: [alice, bob, dave], random: zero })._unsafeUnwrap();
+    expect(roundOf(r).members).toEqual([alice, bob]);
+  });
+
+  it("後から開いた人（外されていない）は入った状態で割り振る人に入る", () => {
+    const base = withDraft(INITIAL_AMIDA_STATE, ["a", "b"], { memberIds: [alice.id] });
+    const r = start(base, { rev: base.draft.rev }, { by: alice, present: [alice, bob], random: zero })._unsafeUnwrap();
+    // 外したのは bob・carol・dave。bob は外されたまま
+    expect(roundOf(r).members).toEqual([alice]);
+    const open = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: "a", count: 1 }, { id: "b", name: "b", count: 1 }], excluded: [], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+    const r2 = start(open, { rev: open.draft.rev }, { by: alice, present: [alice, bob, dave], random: zero })._unsafeUnwrap();
+    expect(roundOf(r2).members).toEqual([alice, bob, dave]);
+  });
+
+  it("名前は始めた時点の写し（present の余計なキーを持ち込まない）", () => {
+    const drafted = withDraft(INITIAL_AMIDA_STATE, ["a", "b"], { memberIds: [bob.id] });
+    const s = start(
+      drafted,
+      { rev: drafted.draft.rev },
+      { by: { ...alice, extra: 1 } as typeof alice, present: [{ ...bob, extra: 2 } as typeof bob], random: zero },
+    )._unsafeUnwrap();
+    expect(roundOf(s).members).toEqual([bob]);
+    expect(roundOf(s).startedBy).toEqual(alice);
   });
 
   it("縦線の本数は行き先と人数の大きい方。足りない行き先は null（当番なし）", () => {
@@ -81,72 +119,183 @@ describe("start", () => {
     expect(r2.destinations).toEqual(["a", "b", "c", "d"]);
   });
 
-  it("名前は始めた時点の写し（present の余計なキーを持ち込まない）", () => {
-    const s = start(
-      INITIAL_AMIDA_STATE,
-      { destinations: ["a", "b"], memberIds: [bob.id], hidden: true },
-      { by: { ...alice, extra: 1 } as typeof alice, present: [{ ...bob, extra: 2 } as typeof bob], random: zero },
-    )._unsafeUnwrap();
-    expect(roundOf(s).members).toEqual([bob]);
-    expect(roundOf(s).startedBy).toEqual(alice);
+  it("版（rev）が違えば AMIDA_DRAFT_CHANGED で拒み、状態は変えない", () => {
+    const drafted = withDraft(INITIAL_AMIDA_STATE, ["a", "b"]);
+    for (const rev of [drafted.draft.rev - 1, drafted.draft.rev + 1, 0]) {
+      expect(start(drafted, { rev }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
+    }
+    expect(start(drafted, { rev: drafted.draft.rev }, ctxOf()).isOk()).toBe(true);
   });
 
-  it("空・空白だけ・長すぎる行き先は AMIDA_INVALID_DESTINATION", () => {
-    for (const bad of ["", "   ", "x".repeat(MAX_DESTINATION_LENGTH + 1)]) {
-      const r = start(INITIAL_AMIDA_STATE, { destinations: ["a", bad], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present, random: zero });
-      expect(r._unsafeUnwrapErr()).toEqual({ code: "AMIDA_INVALID_DESTINATION" });
+  it("始まる回の中身は、その版の用意と一致する（用意が変わった後の古い版では始まらない）", () => {
+    const first = withDraft(INITIAL_AMIDA_STATE, ["a", "b"]);
+    const second = setDraft(first, { rows: [{ id: "x", name: "z", count: 1 }, { id: "y", name: "w", count: 1 }], excluded: [], hidden: true }, bob, rosterIds)._unsafeUnwrap();
+    expect(start(second, { rev: first.draft.rev }, ctxOf())._unsafeUnwrapErr().code).toBe("AMIDA_DRAFT_CHANGED");
+    expect(roundOf(start(second, { rev: second.draft.rev }, ctxOf())._unsafeUnwrap()).destinations.slice(0, 2)).toEqual(["z", "w"]);
+  });
+
+  it("空・空白だけ・長すぎる行き先は AMIDA_INVALID_DESTINATION（展開の後の長さで数える）", () => {
+    for (const bad of ["", "   "]) {
+      expect(startWith(["a", bad])._unsafeUnwrapErr()).toEqual({ code: "AMIDA_INVALID_DESTINATION" });
+    }
+    // 名前は 40 字ちょうどでも、回数で「 1」が付くと 42 字になって拒む
+    const exactly = "x".repeat(MAX_DESTINATION_LENGTH);
+    const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: exactly, count: 2 }], excluded: [], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+    expect(start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr().code).toBe("AMIDA_INVALID_DESTINATION");
+  });
+
+  it("割り振る人（members）が、始める人の画面に出ていたものと違えば AMIDA_DRAFT_CHANGED。並びは問わない", () => {
+    const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: "x", count: 1 }, { id: "b", name: "y", count: 1 }], excluded: [carol.id, dave.id], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+    const rev = drafted.draft.rev;
+    expect(start(drafted, { rev, members: [bob.id, alice.id] }, ctxOf()).isOk()).toBe(true);
+    for (const members of [[alice.id], [alice.id, bob.id, carol.id], [], [alice.id, "p-x"]]) {
+      expect(start(drafted, { rev, members }, ctxOf())._unsafeUnwrapErr(), members.join()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
     }
   });
 
-  it("ちょうど上限の長さの行き先は通る（trim の後で数える）", () => {
+  it("外した人が名簿から抜けて刈られ、戻ってくると、版は同じでも割り振る人が増えるので、前の顔ぶれのままでは始められない", () => {
+    const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: "x", count: 1 }, { id: "b", name: "y", count: 1 }], excluded: [carol.id], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+    const seen = [alice.id, bob.id, dave.id];
+    const pruned = pruneDraft(drafted, [alice.id, bob.id, dave.id]);
+    expect(pruned.draft.rev).toBe(drafted.draft.rev);
+    expect(start(pruned, { rev: drafted.draft.rev, members: seen }, { by: alice, present: [alice, bob, dave], random: zero }).isOk()).toBe(true);
+    expect(start(pruned, { rev: drafted.draft.rev, members: seen }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
+  });
+
+  it("名前が空・空白だけの行は、回数が 2 以上でも（「 1」「 2」に展開される前に）AMIDA_INVALID_DESTINATION で拒む", () => {
+    for (const [name, count] of [["", 3], ["  ", 2]] as const) {
+      const drafted = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name, count }], excluded: [], hidden: true }, alice, rosterIds)._unsafeUnwrap();
+      expect(start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_INVALID_DESTINATION" });
+    }
+  });
+
+  it("ちょうど上限の長さの行き先は通る", () => {
     const name = "x".repeat(MAX_DESTINATION_LENGTH);
-    const r = roundOf(started([` ${name} `, "b"], [alice.id]));
+    const r = roundOf(startWith([name, "b"], { memberIds: [alice.id] })._unsafeUnwrap());
     expect(r.destinations[0]).toBe(name);
   });
 
   it("行き先が 1 つも無ければ AMIDA_NO_DESTINATIONS", () => {
-    const r = start(INITIAL_AMIDA_STATE, { destinations: [], memberIds: [alice.id, bob.id], hidden: true }, { by: alice, present, random: zero });
-    expect(r._unsafeUnwrapErr()).toEqual({ code: "AMIDA_NO_DESTINATIONS" });
+    expect(startWith([])._unsafeUnwrapErr()).toEqual({ code: "AMIDA_NO_DESTINATIONS" });
   });
 
-  it("割り振る人が居ない・重なる・その場に居ない", () => {
-    const run = (memberIds: string[]) =>
-      start(INITIAL_AMIDA_STATE, { destinations: ["a", "b"], memberIds, hidden: true }, { by: alice, present, random: zero })._unsafeUnwrapErr().code;
-    expect(run([])).toBe("AMIDA_NO_MEMBERS");
-    expect(run([alice.id, alice.id])).toBe("AMIDA_DUPLICATE_MEMBER");
-    expect(run([alice.id, "p-ghost"])).toBe("AMIDA_MEMBER_NOT_PRESENT");
+  it("割り振る人が居なければ AMIDA_NO_MEMBERS（全員を外した・誰も開いていない）", () => {
+    expect(startWith(["a", "b"], { memberIds: [] })._unsafeUnwrapErr()).toEqual({ code: "AMIDA_NO_MEMBERS" });
+    expect(startWith(["a", "b"], { present: [] })._unsafeUnwrapErr()).toEqual({ code: "AMIDA_NO_MEMBERS" });
   });
 
   it("縦線が 2 本未満・上限を超えると拒む。ちょうど上限は通る", () => {
-    const one = start(INITIAL_AMIDA_STATE, { destinations: ["a"], memberIds: [alice.id], hidden: true }, { by: alice, present, random: zero });
-    expect(one._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_FEW_LINES" });
+    expect(startWith(["a"], { memberIds: [alice.id] })._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_FEW_LINES" });
     const names = (n: number) => Array.from({ length: n }, (_, i) => `d${i}`);
-    const over = start(INITIAL_AMIDA_STATE, { destinations: names(MAX_LINES + 1), memberIds: [alice.id], hidden: true }, { by: alice, present, random: zero });
-    expect(over._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_MANY_LINES" });
-    expect(roundOf(started(names(MAX_LINES), [alice.id])).claims).toHaveLength(MAX_LINES);
+    expect(startWith(names(MAX_LINES), { memberIds: [alice.id] })._unsafeUnwrap().round!.claims).toHaveLength(MAX_LINES);
+    // 行の数の上限（30）の内でも、回数の展開で 31 本になれば拒む
+    const drafted = setDraft(
+      INITIAL_AMIDA_STATE,
+      { rows: [{ id: "a", name: "a", count: MAX_LINES }, { id: "b", name: "b", count: 1 }], excluded: [], hidden: true },
+      alice,
+      roster.map((p) => p.id),
+    )._unsafeUnwrap();
+    expect(start(drafted, { rev: drafted.draft.rev }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_MANY_LINES" });
   });
 
   it("人数が縦線の上限を超えると AMIDA_TOO_MANY_LINES", () => {
     const many = Array.from({ length: MAX_LINES + 1 }, (_, i) => ({ id: `p-${i}`, name: `n${i}` }));
-    const r = start(
+    const drafted = setDraft(
       INITIAL_AMIDA_STATE,
-      { destinations: ["a"], memberIds: many.map((p) => p.id), hidden: true },
-      { by: alice, present: many, random: zero },
-    );
+      { rows: [{ id: "a", name: "a", count: 1 }], excluded: [], hidden: true },
+      alice,
+      many.map((p) => p.id),
+    )._unsafeUnwrap();
+    const r = start(drafted, { rev: drafted.draft.rev }, { by: alice, present: many, random: zero });
     expect(r._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_MANY_LINES" });
   });
 
   it("選んでいる段の回があれば AMIDA_ALREADY_PICKING。開いた段からは始められ、番号が進む", () => {
     const s = started(["a", "b"], [alice.id, bob.id]);
-    const again = start(s, { destinations: ["a", "b"], memberIds: [alice.id], hidden: true }, { by: bob, present, random: zero });
-    expect(again._unsafeUnwrapErr()).toEqual({ code: "AMIDA_ALREADY_PICKING" });
+    expect(start(s, { rev: s.draft.rev }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_ALREADY_PICKING" });
 
     const opened = fill(s, ctx)._unsafeUnwrap();
     expect(roundOf(opened).phase).toBe("revealed");
-    const next = start(opened, { destinations: ["x", "y"], memberIds: [bob.id], hidden: false }, { by: bob, present, random: zero })._unsafeUnwrap();
+    const next = start(opened, { rev: opened.draft.rev }, { by: bob, present: roster, random: zero })._unsafeUnwrap();
     expect(next.seq).toBe(2);
     expect(roundOf(next).seq).toBe(2);
     expect(roundOf(next).phase).toBe("picking");
+  });
+
+  it("検めの順: 選んでいる途中 → 版 → 行き先なし → 行き先の不正 → 割り振る人なし → 縦線の数", () => {
+    const picking = started(["a", "b"], [alice.id, bob.id]);
+    // 選んでいる途中は、版が違っても ALREADY_PICKING
+    expect(start(picking, { rev: 999 }, ctxOf())._unsafeUnwrapErr().code).toBe("AMIDA_ALREADY_PICKING");
+    // 版が違えば、行き先なしより先に DRAFT_CHANGED
+    expect(start(INITIAL_AMIDA_STATE, { rev: 5 }, ctxOf())._unsafeUnwrapErr().code).toBe("AMIDA_DRAFT_CHANGED");
+    // 行き先なし・割り振る人なしが両方なら行き先なしが先
+    expect(startWith([], { memberIds: [] })._unsafeUnwrapErr().code).toBe("AMIDA_NO_DESTINATIONS");
+    expect(startWith(["", "b"], { memberIds: [] })._unsafeUnwrapErr().code).toBe("AMIDA_INVALID_DESTINATION");
+  });
+
+  it("伏せない回は始める時に τ（slots）を引く。伏せる回は null", () => {
+    const open = roundOf(startWith(["a", "b", "c"], { hidden: false, random: seeded(7) })._unsafeUnwrap());
+    expect(open.slots).not.toBeNull();
+    expect([...open.slots!].sort()).toEqual([0, 1, 2, 3].slice(0, open.destinations.length));
+    const hid = roundOf(startWith(["a", "b", "c"], { hidden: true, random: seeded(7) })._unsafeUnwrap());
+    expect(hid.slots).toBeNull();
+  });
+
+  it("横線（σ）を引いた後で τ を引く（伏せるでも σ は同じ引き方）", () => {
+    const hidden = roundOf(startWith(["a", "b", "c"], { hidden: true, random: seeded(11) })._unsafeUnwrap());
+    const open = roundOf(startWith(["a", "b", "c"], { hidden: false, random: seeded(11) })._unsafeUnwrap());
+    expect(open.ladder).toEqual(hidden.ladder);
+  });
+});
+
+describe("τ（slots）を引くとき", () => {
+  const openMembers = [alice.id, bob.id];
+
+  it("伏せない回は全部埋まっても τ を引き直さない（始めた時の値のまま）。結果の担当は選ぶ段で見えていた対応と一致する", () => {
+    for (const seed of [1, 2, 3, 5, 8, 13, 21]) {
+      const picking = startWith(["a", "b", "c", "d"], { hidden: false, memberIds: openMembers, random: seeded(seed) })._unsafeUnwrap();
+      const slotsAtStart = [...roundOf(picking).slots!];
+      const random = cycle([3, 1, 4, 1, 5, 9, 2, 6]);
+      const opened = fill(picking, { random, nowMs: 5 })._unsafeUnwrap();
+      const r = revealedOf(opened);
+      expect(r.slots).toEqual(slotsAtStart);
+      expect(r.reveal.slots).toEqual(slotsAtStart);
+      // 選ぶ段で見えていた対応: 縦線 line の下は slots[trace(line)]
+      const bottoms = trace(r.ladder.rungs, r.ladder.rows, r.claims.length);
+      expect(r.reveal.permutation).toEqual(bottoms.map((b) => slotsAtStart[b]));
+    }
+  });
+
+  it("伏せない回の settle は乱数を引かない（σ・τ は始める時に引き終わっている）", () => {
+    const picking = startWith(["a", "b"], { hidden: false, memberIds: openMembers })._unsafeUnwrap();
+    let s = mustClaim(picking, 0, alice.id);
+    const counting = cycle([0]);
+    s = claim(s, 1, bob.id, { random: counting, nowMs: 0 })._unsafeUnwrap();
+    expect(revealedOf(s).phase).toBe("revealed");
+    expect(counting.asked).toEqual([]);
+  });
+
+  it("伏せる回は全部の縦線が埋まるまで τ を引かず、埋まった時に初めて引く", () => {
+    const picking = startWith(["a", "b", "c"], { hidden: true, memberIds: openMembers })._unsafeUnwrap();
+    expect(roundOf(picking).slots).toBeNull();
+    const half = mustClaim(picking, 0, alice.id);
+    expect(roundOf(half).slots).toBeNull();
+    const counting = cycle([1]);
+    const opened = fill(half, { random: counting, nowMs: 0 })._unsafeUnwrap();
+    const r = revealedOf(opened);
+    expect(r.slots).toBeNull();
+    expect(r.reveal.slots).toHaveLength(r.claims.length);
+    expect([...r.reveal.slots].sort()).toEqual([0, 1, 2, 3].slice(0, r.claims.length));
+  });
+});
+
+describe("reset と用意", () => {
+  it("やり直しても用意は前の回を始めた時のまま残り、rev・editedBy も変わらない", () => {
+    const s = started(["a", "b"], [alice.id, bob.id]);
+    const back = reset(s)._unsafeUnwrap();
+    expect(back.round).toBeNull();
+    expect(back.draft).toBe(s.draft);
+    expect(back.seq).toBe(1);
   });
 });
 
@@ -274,12 +423,13 @@ describe("開く（reveal の中身）", () => {
     }
   });
 
-  it("開く前の状態に τ（slots）も permutation も無い", () => {
-    const s = mustClaim(started(["a", "b", "c"], [alice.id, bob.id, carol.id]), 0, alice.id);
+  it("伏せる回の開く前の状態に τ（slots は null）も permutation も無い", () => {
+    const s = mustClaim(started(["a", "b", "c"], [alice.id, bob.id, carol.id], { hidden: true }), 0, alice.id);
     const r = roundOf(s);
     expect("reveal" in r).toBe(false);
-    expect(JSON.stringify(r)).not.toContain("slots");
+    expect(r.slots).toBeNull();
     expect(JSON.stringify(r)).not.toContain("permutation");
+    expect(JSON.stringify(r)).not.toMatch(/"slots":\[/);
   });
 
   it("開く時に引く乱数は τ の分だけ（横線は始める時に引いている）", () => {
@@ -415,7 +565,8 @@ describe("swap", () => {
 describe("reset", () => {
   it("回を消し、番号は保つ", () => {
     const s = reset(started(["a", "b"], [alice.id]))._unsafeUnwrap();
-    expect(s).toEqual({ seq: 1, round: null });
+    expect(s).toEqual({ seq: 1, round: null, draft: s.draft });
+    expect(s.draft.rows.map((r) => r.name)).toEqual(["a", "b"]);
   });
 
   it("回が無ければ AMIDA_NO_ROUND", () => {

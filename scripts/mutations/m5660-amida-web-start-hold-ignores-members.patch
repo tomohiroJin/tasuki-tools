@@ -1,0 +1,21 @@
+# 変異 5660: amida-web-start-hold-ignores-members
+#
+# 検出を期待するテスト:
+#   - tests/shared-setup.test.tsx
+#
+# #784 直し 16。保留の間に割り振る人が増減しても、押した時に見ていない顔ぶれで始める。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5660-*.patch
+# 復元: git apply -R scripts/mutations/m5660-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -175,7 +175,7 @@
+     }
+     // 保留の間に、割り振る人が増えた・減った（版は進まない）なら、押した時に見ていた顔ぶれでは始まらない
+     const nowIds = members.map((person) => person.id);
+-    if (nowIds.length !== membersAtPress.current.length || nowIds.some((id) => !membersAtPress.current.includes(id))) {
++    if (false) {
+       giveUp(START_OTHER_CHANGED_TEXT);
+       return;
+     }

@@ -1,0 +1,12 @@
+
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -307,7 +307,7 @@
+   const shown = withTyping(base, typing);
+   const keep = focusedId !== null && base.rows.some((row) => row.id === focusedId) ? new Set([focusedId]) : new Set<string>();
+   const model = finalize(shown, keep);
+-  const full = model.rows.length >= MAX_DRAFT_ROWS;
++  const full = model.rows.length > MAX_DRAFT_ROWS;
+   const overflow = full && pending.trim().length > 0;
+   // 返事待ち（`sent`）が残っている間も、見ている用意は確定していない（中身が元に戻っていても、古い版のまま始めない）
+   const dirty = sent !== null || !sameModel(model, finalize(receivedModel, keep));

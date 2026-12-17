@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "bun:test";
 import type { Room } from "@tasuki/room-core";
-import { INITIAL_AMIDA_STATE, toView, type AmidaState, type RoundView } from "@tasuki/amida-core";
+import { INITIAL_AMIDA_STATE, setDraft, toView, type AmidaState, type RoundView } from "@tasuki/amida-core";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryAmidaStore } from "../src/adapters/in-memory-amida-store.js";
 import { makeAmidaBroadcaster, presentOf } from "../src/application/amida-broadcast.js";
@@ -64,6 +64,7 @@ const viewerEcho = (_s: AmidaState, viewerId: string, _nowMs: number): RoundView
   lines: [],
   startedBy: { id: viewerId, name: viewerId },
   ladder: { rungs: [], rows: 0 },
+  destinations: [],
 });
 
 function setup(project: (s: AmidaState, viewerId: string, nowMs: number) => RoundView | null = toView) {
@@ -145,6 +146,78 @@ describe("makeAmidaBroadcaster.sendCurrent", () => {
     amidas.delete(ROOM_CODE);
     store.remove(ROOM_CODE);
     broadcaster.sendCurrent("c-amida-1", ROOM_CODE);
+    expect(sent).toEqual([]);
+    expect(amidas.get(ROOM_CODE)).toBeUndefined();
+  });
+});
+
+const withExcluded = (excluded: string[]): AmidaState =>
+  setDraft(
+    INITIAL_AMIDA_STATE,
+    { rows: [{ id: "r0", name: "朝会", count: 1 }], excluded, hidden: true },
+    { id: "p-1", name: "あおい" },
+    ["p-1", "p-2", "p-3", "p-gone"],
+  )._unsafeUnwrap();
+
+describe("用意（draft）を載せる（#784）", () => {
+  it("用意の段（回が無いとき）のフレームに draft が載る。どの受け手にも同じ用意", () => {
+    const { broadcaster, sent, amidas } = setup();
+    amidas.put(ROOM_CODE, withExcluded(["p-3"]));
+    broadcaster.publish(ROOM_CODE);
+    expect(frames(sent)).toHaveLength(3);
+    for (const { frame } of frames(sent)) {
+      expect(frame.draft).toEqual({
+        rows: [{ id: "r0", name: "朝会", count: 1 }],
+        excluded: ["p-3"],
+        hidden: true,
+        rev: 1,
+        editedBy: { id: "p-1", name: "あおい" },
+      });
+    }
+  });
+
+  it("回があるフレームには draft のキーが無い", () => {
+    const { broadcaster, sent, amidas } = setup(viewerEcho);
+    amidas.put(ROOM_CODE, { ...withExcluded([]), round: {} as never });
+    broadcaster.publish(ROOM_CODE);
+    expect(frames(sent)).toHaveLength(3);
+    for (const { frame } of frames(sent)) expect("draft" in frame).toBe(false);
+  });
+
+  it("参加・復帰した 1 本の最初の 1 通にも、用意の段なら draft が載る", () => {
+    const { broadcaster, sent, amidas } = setup();
+    amidas.put(ROOM_CODE, withExcluded([]));
+    broadcaster.sendCurrent("c-amida-2", ROOM_CODE);
+    expect(frames(sent)[0]?.frame.draft?.rev).toBe(1);
+  });
+});
+
+describe("makeAmidaBroadcaster.publishAfterRoster（名簿の配信）", () => {
+  it("名簿に居ない人を外した人から落としてから配る。版と送り主は変えない", () => {
+    const { broadcaster, sent, amidas } = setup();
+    amidas.put(ROOM_CODE, withExcluded(["p-3", "p-gone"]));
+    expect(amidas.get(ROOM_CODE)?.draft.excluded).toEqual(["p-3", "p-gone"]);
+    broadcaster.publishAfterRoster(ROOM_CODE);
+    const stored = amidas.get(ROOM_CODE)?.draft;
+    expect(stored?.excluded).toEqual(["p-3"]);
+    expect(stored?.rev).toBe(1);
+    expect(stored?.editedBy).toEqual({ id: "p-1", name: "あおい" });
+    expect(frames(sent)).toHaveLength(3);
+    for (const { frame } of frames(sent)) expect(frame.draft?.excluded).toEqual(["p-3"]);
+  });
+
+  it("名簿に居る人は落とさない（あみだを開いていなくても、名簿に居る間は外した記録を残す）", () => {
+    const { broadcaster, amidas } = setup();
+    amidas.put(ROOM_CODE, withExcluded(["p-1", "p-2", "p-3"]));
+    const before = amidas.get(ROOM_CODE);
+    broadcaster.publishAfterRoster(ROOM_CODE);
+    expect(amidas.get(ROOM_CODE)).toBe(before);
+  });
+
+  it("状態がまだ無いルームには何も置かず・送らない", () => {
+    const { broadcaster, sent, amidas } = setup();
+    amidas.delete(ROOM_CODE);
+    broadcaster.publishAfterRoster(ROOM_CODE);
     expect(sent).toEqual([]);
     expect(amidas.get(ROOM_CODE)).toBeUndefined();
   });

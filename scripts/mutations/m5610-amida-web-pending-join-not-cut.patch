@@ -1,0 +1,18 @@
+# 変異 5610: amida-web-pending-join-not-cut
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#
+# #784 足した打ちかけが名前の長さの上限を超え、サーバーに長すぎる名前を送る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5610-*.patch
+# 復元: git apply -R scripts/mutations/m5610-*.patch
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -103,4 +103,4 @@
+ }
+ 
+ /** 足す欄の字に、移した字を足して 1 つの字にする（先の字の後ろに空白を挟む。名前の長さの上限で切る） */
+-export const joinPending = (texts: readonly string[]): string => texts.join(' ').slice(0, MAX_DESTINATION_LENGTH);
++export const joinPending = (texts: readonly string[]): string => texts.join(' ');

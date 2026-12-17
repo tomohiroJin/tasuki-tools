@@ -1,0 +1,21 @@
+# 変異 5632: amida-web-other-frame-keeps-sent
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。ほかの人の書き換え（版が進み編集者が自分でない）が届いても、送った値と返事待ちを下ろさない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5632-*.patch
+# 復元: git apply -R scripts/mutations/m5632-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -241,7 +241,7 @@
+     const byOther = advanced && received.editedBy !== null && received.editedBy.id !== live.current.selfId;
+     // ほかの人の書き換えは、届いた用意を正とする。送った値を見せ続けると、ほかの人の行が見えないまま次の書き換えで消してしまう
+     // （後勝ち。自分の分が後から着けば、その返事で画面もそうなる）
+-    if (byOther) settle(true);
++    if (false) settle(true);
+     const { typing: typed, pending: waiting } = live.current;
+     const relocated = relocateRemoved(typed, knownIds.current, received.rows);
+     knownIds.current = new Set(received.rows.map((row) => row.id));

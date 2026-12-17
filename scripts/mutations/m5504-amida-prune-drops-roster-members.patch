@@ -1,0 +1,22 @@
+# 変異 5504: amida-prune-drops-roster-members
+#
+# 検出を期待するテスト:
+#   - packages/amida-core/tests/draft.test.ts
+#
+# #784 名簿の配信での整理が、名簿に居る人を外した人から落とし、居ない人を残す。外したはずの人が割り振る人に戻る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5504-*.patch
+# 復元: git apply -R scripts/mutations/m5504-*.patch
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -109,7 +109,7 @@
+  */
+ export function pruneDraft(s: AmidaState, rosterIds: readonly string[]): AmidaState {
+   const kept = new Set(rosterIds);
+-  const excluded = s.draft.excluded.filter((id) => kept.has(id));
++  const excluded = s.draft.excluded.filter((id) => !kept.has(id));
+   if (excluded.length === s.draft.excluded.length) return s;
+   return { ...s, draft: { ...s.draft, excluded } };
+ }

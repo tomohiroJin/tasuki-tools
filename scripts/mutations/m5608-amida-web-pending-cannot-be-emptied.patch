@@ -1,0 +1,21 @@
+# 変異 5608: amida-web-pending-cannot-be-emptied
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 打ちかけの欄を空にしても字が残る（消した字が後から送られる）。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5608-*.patch
+# 復元: git apply -R scripts/mutations/m5608-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -218,7 +218,7 @@
+       noteEdit(id !== ADD_FIELD_ID);
+       if (id === ADD_FIELD_ID) {
+         live.current.pending = value;
+-        setPending(value);
++        if (value !== '') setPending(value);
+       } else {
+         setTyping((currentTyping) => new Map(currentTyping).set(id, value));
+       }

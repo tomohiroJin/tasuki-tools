@@ -1,0 +1,22 @@
+# 変異 5597: amida-web-send-over-row-limit
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#   - apps/amida-web/tests/draft-editing.test.ts
+#
+# #784 行にできる数に上限を見ず、31 行の用意が境界で拒まれる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5597-*.patch
+# 復元: git apply -R scripts/mutations/m5597-*.patch
+--- a/apps/amida-web/src/hooks/use-shared-draft.ts
++++ b/apps/amida-web/src/hooks/use-shared-draft.ts
+@@ -150,7 +150,7 @@
+       let added = false;
+       if (withAdd && waiting.trim().length > 0) {
+         const withRow = { ...model, rows: [...model.rows, { id: makeRowId(), name: waiting, count: 1 }] };
+-        if (finalize(withRow, keep).rows.length <= MAX_DRAFT_ROWS) {
++        if (true) {
+           model = withRow;
+           added = true;
+         }

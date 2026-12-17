@@ -1,7 +1,8 @@
 /**
  * あみだくじ（#735）。
  *
- * - `@core` — 伏せて始めると、開くまでどの画面の WebSocket の受信にも行き先の名前が無いこと（途中で入った人の最初の 1 通を含む）・
+ * - `@core` — 伏せて始めると、開くまでどの画面の WebSocket の受信にも、縦線と行き先の対応（`slots`・`permutation`）と結果（`result`）が無いこと
+ *   （途中で入った人の最初の 1 通を含む。行き先の名前は用意の段から全員に届くのでよい。#784）・
  *   列を選ぶと相手の画面でも埋まり、枠を超えては選べないこと・「のこりをランダムに決める」で開き、全員の画面に同じ結果の表が出ること・
  *   動きを減らす設定では表が直ちに出て、そうでない画面はたどる演出の後に出ること。
  *   **本番にあみだが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/amida/` がまだ無い。`deploy/amida`）。
@@ -16,7 +17,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { parseFrames, watchWebSocketFrames } from '../support/ws-frames';
+import { amidaRounds, watchWebSocketFrames } from '../support/ws-frames';
 import {
   copyMarkdownButton,
   csvButton,
@@ -47,7 +48,7 @@ const NAME_B = 'e2e-amida-b';
 const NAME_C = 'e2e-amida-c';
 
 /**
- * 伏せる行き先の名前。**他のどのフレームにも出ない字**にする（ルーム名・参加者の名前・道具の ID と重ならない）。
+ * 行き先の名前。**他のどのフレームにも出ない字**にする（ルーム名・参加者の名前・道具の ID と重ならない）。開いた後に名前が届くことを見る目印に使う。
  * 回数 4 で「hidden-dest-735 1」〜「hidden-dest-735 4」に分かれる。
  */
 const SECRET = 'hidden-dest-735';
@@ -89,14 +90,6 @@ async function startHiddenRound(
   return { inviteUrl, b, framesA, framesB };
 }
 
-/** 受信フレームのうち、`amida` フレームで選ぶ段の回を運ぶもの。 */
-function pickingFrames(payloads: readonly string[]): unknown[] {
-  return parseFrames(payloads).filter((frame) => {
-    const f = frame as { type?: unknown; round?: { phase?: unknown } | null };
-    return f.type === 'amida' && f.round?.phase === 'picking';
-  });
-}
-
 /** 結果の表から Markdown の期待を手で組む（オラクルは amida-core の `toMarkdown` を引かない）。 */
 function expectedMarkdown(seq: number, rows: readonly ResultRowText[]): string {
   const body = rows.map((row) => `| ${row.destination} | ${row.member} | ${row.adjusted} |`);
@@ -107,8 +100,8 @@ function expectedMarkdown(seq: number, rows: readonly ResultRowText[]): string {
 /**
  * @requirements #735
  */
-test.describe('@core あみだくじは伏せた行き先を開くまで誰にも届けず、開くと全員の画面に同じ結果の表を出す', () => {
-  test('Given 2 人が伏せて始めた / When 列を選び、途中で 3 人目が入り、のこりをランダムに決める / Then 開くまでどの受信にも行き先の名前が無く、枠を超えて選べず、開くと全員に同じ表が出る（動きを減らす画面は直ちに・他は演出の後）', async ({
+test.describe('@core あみだくじは伏せる回の縦線と行き先の対応を開くまで誰にも届けず、開くと全員の画面に同じ結果の表を出す', () => {
+  test('Given 2 人が伏せて始めた / When 列を選び、途中で 3 人目が入り、のこりをランダムに決める / Then 開くまでどの受信にも slots・permutation・result が無く、枠を超えて選べず、開くと全員に同じ表が出る（動きを減らす画面は直ちに・他は演出の後）', async ({
     page,
     openPeer,
   }) => {
@@ -151,7 +144,7 @@ test.describe('@core あみだくじは伏せた行き先を開くまで誰に�
     await expect(lineButton(page, 3)).toHaveAccessibleName(lineName(3, NAME_B));
     await expect(lineButton(c, 3)).toHaveAccessibleName(lineName(3, NAME_B));
 
-    // Then: 開く前までの受信に、行き先の名前が 1 つも無い（C の最初の 1 通を含む）
+    // Then: 開く前までの受信に、縦線と行き先の対応も結果も無い（C の最初の 1 通を含む）。行き先の名前は用意の段から届いている
     const beforeReveal = { a: framesA.payloads.length, b: framesB.payloads.length, c: framesC.payloads.length };
     const hiddenSeen = [
       { who: 'A', payloads: framesA.payloads.slice(0, beforeReveal.a) },
@@ -159,16 +152,20 @@ test.describe('@core あみだくじは伏せた行き先を開くまで誰に�
       { who: 'C', payloads: framesC.payloads.slice(0, beforeReveal.c) },
     ];
     for (const { who, payloads } of hiddenSeen) {
-      expect(pickingFrames(payloads).length, `${who} は選ぶ段のあみだのフレームを受けている`).toBeGreaterThan(0);
+      expect(amidaRounds(payloads, 'picking').length, `${who} は選ぶ段のあみだのフレームを受けている`).toBeGreaterThan(0);
       for (const payload of payloads) {
-        expect(payload, `${who} の受信に行き先の名前が無い`).not.toContain(SECRET);
         // 横線は選ぶ段から配るが、下の位置と行き先の対応（slots）・列と行き先の対応（permutation）は開くまでどの受信にも無い（#764）
         expect(payload, `${who} の受信に slots が無い`).not.toContain('"slots"');
         expect(payload, `${who} の受信に permutation が無い`).not.toContain('"permutation"');
       }
-      for (const frame of pickingFrames(payloads)) {
-        expect((frame as { round?: { ladder?: { rungs?: unknown } } }).round?.ladder?.rungs, `${who} の選ぶ段のフレームに横線がある`).toBeDefined();
+      for (const round of amidaRounds(payloads, 'picking')) {
+        expect((round.ladder as { rungs?: unknown } | undefined)?.rungs, `${who} の選ぶ段のフレームに横線がある`).toBeDefined();
+        // 伏せる回の選ぶ段の写しは、名前の一覧（destinations）を持つが、slots・permutation・result のキーを持たない（`undefined` を代入したキーも無い）
+        expect(round.destinations, `${who} の選ぶ段のフレームに行き先の名前の並びがある`).toBeDefined();
+        for (const key of ['slots', 'permutation', 'result']) expect(round, `${who} の選ぶ段のフレームに ${key} のキーが無い`).not.toHaveProperty(key);
       }
+      // 行き先の名前は用意の段で届いている（上の「無い」が、見えるはずのものを見落とす検査でないこと）
+      expect(payloads.some((payload) => payload.includes(SECRET)), `${who} には用意の段から行き先の名前が届いている`).toBe(true);
     }
 
     // When: B が「のこりをランダムに決める」を押す
@@ -275,8 +272,11 @@ test.describe('あみだくじのテンプレート', () => {
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('tasuki.amida.templates') ?? 'null') as unknown);
     expect(stored, '版つきで端末に残る').toMatchObject({ version: 1, items: [{ name: '週の始まり' }] });
 
-    // When: 開き直す（まだ始めていないので、行き先は空の 1 行に戻る）
+    // When: 開き直す
     await page.reload();
+    // 用意はルームの共有の状態なので、開き直しても行き先は残っている。全部消してから、テンプレートで入れ直す
+    await expect(destinationName(page, 1)).toHaveValue('朝会の進行');
+    await page.getByRole('button', { name: '行き先を全部消す', exact: true }).click();
     await expect(emptyDestination(page)).toHaveValue('');
     await expect(destinationName(page, 1)).toHaveCount(0);
     await templateToggle(page).click();

@@ -1,0 +1,21 @@
+# 変異 5549: amida-web-start-without-rev
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 直し 16。「始める」が、画面に出ていた版を運ばず 0 を運ぶ。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5549-*.patch
+# 復元: git apply -R scripts/mutations/m5549-*.patch
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -125,7 +125,7 @@
+     setStarting(false);
+     saveLastRows(safeLocalStorage(), model.rows);
+     onStart(
+-      draft.rev,
++      0,
+       members.map((person) => person.id),
+     );
+   };

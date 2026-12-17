@@ -1,0 +1,24 @@
+# 変異 5545: amida-web-typing-overwritten-by-frame
+#
+# 検出を期待するテスト:
+#   - apps/amida-web/tests/draft-editing.test.ts
+#   - apps/amida-web/tests/shared-setup.test.tsx
+#
+# #784 打っている欄の字を、サーバーから届いた値で上書きする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/m5545-*.patch
+# 復元: git apply -R scripts/mutations/m5545-*.patch
+diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
+index 7778bce90..713be1601 100644
+--- a/apps/amida-web/src/setup/draft-editing.ts
++++ b/apps/amida-web/src/setup/draft-editing.ts
+@@ -33,7 +33,7 @@
+ 
+ /** 用意に、打っている字を重ねる（既にある行の名前を置き換える。回数は残る。用意に無い行の字は重ねない） */
+ export function withTyping(base: DraftModel, typing: Typing): DraftModel {
+-  if (typing.size === 0) return base;
++  if (typing.size >= 0) return base;
+   return { ...base, rows: base.rows.map((row) => (typing.has(row.id) ? { ...row, name: typing.get(row.id)! } : row)) };
+ }
+ 

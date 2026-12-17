@@ -1,13 +1,13 @@
+# （#784 の作り直し）#784 で τ の持ち方が変わった（始めた時に引いた slots を使う）ので、同じ壊し方で作り直した。
 diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
-index c04d8dad5..54af34e3c 100644
 --- a/packages/amida-core/src/amida.ts
 +++ b/packages/amida-core/src/amida.ts
-@@ -151,7 +151,7 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
-   const slots = drawPermutation(owners.length, context.random);
-   if (slots.isErr()) return err(slots.error);
+@@ -176,7 +176,7 @@ function settle(s: AmidaState, round: PickingRound, context: DrawContext): Amida
+     drawn = tau.value;
+   }
    const bottoms = trace(round.ladder.rungs, round.ladder.rows, owners.length);
--  const permutation = bottoms.map((bottom) => slots.value[bottom]!);
-+  const permutation = bottoms.map((_, line) => slots.value[line]!);
+-  const permutation = bottoms.map((bottom) => drawn[bottom]!);
++  const permutation = bottoms.map((_, line) => drawn[line]!);
  
    const drawnOwners: string[] = Array.from({ length: owners.length }, () => "");
    permutation.forEach((slot, line) => {

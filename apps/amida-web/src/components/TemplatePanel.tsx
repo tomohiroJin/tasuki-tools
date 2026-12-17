@@ -16,6 +16,7 @@ import {
   TEMPLATE_OVERWRITE,
   TEMPLATE_SAVE,
   TEMPLATE_STATUS,
+  LAST_DESTINATIONS_NAME,
   templateApplyLabel,
   templateDeleteLabel,
   templateOverwriteLabel,
@@ -33,7 +34,15 @@ import {
 
 type Status = keyof typeof TEMPLATE_STATUS;
 
-export function TemplatePanel({ rows, onApply }: { rows: readonly DestinationRow[]; onApply(rows: DestinationRow[]): void }) {
+export interface TemplatePanelProps {
+  /** いま共有されている行（保存・上書きの中身） */
+  readonly rows: readonly DestinationRow[];
+  /** 端末に覚えた前回の行き先。誰も用意を変えていないときだけ渡され、一覧の先頭に出す（#784） */
+  readonly lastRows?: readonly DestinationRow[] | null | undefined;
+  onApply(rows: DestinationRow[]): void;
+}
+
+export function TemplatePanel({ rows, lastRows, onApply }: TemplatePanelProps) {
   const [templates, setTemplates] = useState<AmidaTemplate[]>(() => loadTemplates(safeLocalStorage()));
   const [name, setName] = useState('');
   const [status, setStatus] = useState<Status | null>(null);
@@ -66,10 +75,28 @@ export function TemplatePanel({ rows, onApply }: { rows: readonly DestinationRow
           {TEMPLATE_SAVE}
         </button>
       </div>
-      {templates.length === 0 ? (
+      {templates.length === 0 && !lastRows ? (
         <p className="ui-note">{TEMPLATE_EMPTY}</p>
       ) : (
         <ul className="ui-stack ui-stack--tight amida-template-list" aria-label={TEMPLATE_LIST_LABEL}>
+          {lastRows && (
+            <li className="amida-template">
+              <span className="amida-template-name">{LAST_DESTINATIONS_NAME}</span>
+              <span className="amida-row-actions">
+                <button
+                  type="button"
+                  className="ui-button ui-button--secondary ui-button--sm"
+                  aria-label={templateApplyLabel(LAST_DESTINATIONS_NAME)}
+                  onClick={() => {
+                    onApply(lastRows.map((row) => ({ name: row.name, count: row.count })));
+                    setStatus('applied');
+                  }}
+                >
+                  {TEMPLATE_APPLY}
+                </button>
+              </span>
+            </li>
+          )}
           {templates.map((template) => (
             <li key={template.id} className="amida-template">
               <span className="amida-template-name">{template.name}</span>
