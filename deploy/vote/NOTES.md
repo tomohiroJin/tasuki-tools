@@ -2,7 +2,7 @@
 
 共通の手順は [`../README.md`](../README.md) を参照。
 
-> **2026-12-17 に初めて配った**（`v4.9.0`）。順は timer（同期サーバー）→ 初回の用意（root。dice・vote・amida の web root と断片 85・87・88 を 1 本のスクリプトで置き、validate・reload。置いた直後に 3 つのパスが 404 を確かめた）→ dice → vote → amida → ほかの静的アプリ → landing で、下の手順表のとおり。配った後は `verify:prod` でハッシュ一致。記録は [`../RELEASES.md`](../RELEASES.md) の先頭。以下は配る前に書いた手順で、実際もこの順だった。
+> **2026-12-17 に初めて配った**（`v4.9.0`）。順は timer（同期サーバー）→ 初回の用意（root。dice・vote・amida の web root と断片 85・87・88 を 1 本のスクリプトでまとめて置き、validate・reload。置いた直後に 3 つのパスが 404 を確かめた）→ dice → vote → amida → ほかの静的アプリ → landing。下の手順表と違うのは、3 つの道具の用意をまとめたため、vote と amida は用意から配布までの間に先の道具の配布が挟まったこと（間の長さは測っていない）。配った後は `verify:prod` でハッシュ一致、e2e:prod は 1 件落ちた（説明のページの試験の競合）。記録は [`../RELEASES.md`](../RELEASES.md) の先頭。以下は配る前に書いた手順。
 
 ## 配る時機（#573）
 

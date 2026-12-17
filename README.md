@@ -49,7 +49,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 4. お題（Topic Board）
 
-お題を用意して、ルームの全員（玄関・timer・poker・ルーレット）に見せるツール。玄関の 3 枚目の札から開く。**本番公開中**（初回公開は 2026-09-27・[#91](https://github.com/tomohiroJin/tasuki-tools/issues/91)。配布の手順は [`deploy/topic/NOTES.md`](deploy/topic/NOTES.md)）。
+お題を用意して、ルームの全員（玄関・timer・poker・ルーレット）に見せるツール。玄関の「進める」の区画の札から開く。**本番公開中**（初回公開は 2026-09-27・[#91](https://github.com/tomohiroJin/tasuki-tools/issues/91)。配布の手順は [`deploy/topic/NOTES.md`](deploy/topic/NOTES.md)）。
 
 - **構成**
   - [`packages/topic-core`](packages/topic-core/) — ドメインロジック（お題・定型バンク・検証・AI 生成のプロンプト）
@@ -64,7 +64,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 5. 進行役ルーレット（Facilitator Roulette）
 
-その場の入る人から次の進行役をルーレットで決めるツール。玄関の 4 枚目の札から開く。**本番公開中**（初回公開は 2026-10-14・[#94](https://github.com/tomohiroJin/tasuki-tools/issues/94)。配布の手順は [`deploy/roulette/NOTES.md`](deploy/roulette/NOTES.md)）。
+その場の入る人から次の進行役をルーレットで決めるツール。玄関の「始める」の区画の札から開く。**本番公開中**（初回公開は 2026-10-14・[#94](https://github.com/tomohiroJin/tasuki-tools/issues/94)。配布の手順は [`deploy/roulette/NOTES.md`](deploy/roulette/NOTES.md)）。
 
 - **構成**
   - [`packages/roulette-core`](packages/roulette-core/) — ドメインロジック（入る人・当たりの引き方（毎回入る人から一様に引く））
@@ -79,7 +79,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 6. 進行タイマー（Agenda Timer）
 
-会の進行表（名前と長さを持つステップの並び）をルームの全員で同じ懐中時計の盤に映し、いまのステップの残りと、会全体が予定より押しているか巻いているかを見せるツール。玄関の 5 枚目の札から開く。**本番公開中**（初回公開は 2026-10-21・[#429](https://github.com/tomohiroJin/tasuki-tools/issues/429) の第 1 段。配布の手順は [`deploy/agenda/NOTES.md`](deploy/agenda/NOTES.md)）。
+会の進行表（名前と長さを持つステップの並び）をルームの全員で同じ懐中時計の盤に映し、いまのステップの残りと、会全体が予定より押しているか巻いているかを見せるツール。玄関の「進める」の区画の札から開く。**本番公開中**（初回公開は 2026-10-21・[#429](https://github.com/tomohiroJin/tasuki-tools/issues/429) の第 1 段。配布の手順は [`deploy/agenda/NOTES.md`](deploy/agenda/NOTES.md)）。
 
 - **構成**
   - [`packages/agenda-core`](packages/agenda-core/) — ドメインロジック（シナリオの検証と展開・進行の遷移・押し巻きと終了見込みの計算）
@@ -96,7 +96,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 7. チェックイン・チェックアウト（Check-in Cards）
 
-会の始まり（チェックイン）と終わり（チェックアウト）に、全員が絞り込んだ札から 1 枚を伏せて出し、一斉に開いて、誰がどれを出したか（匿名なら分布）を見せるツール。玄関の 6 枚目の札から開く。2026-10-30 に本番へ配った（[#406](https://github.com/tomohiroJin/tasuki-tools/issues/406)・配布の記録は [`deploy/checkin/NOTES.md`](deploy/checkin/NOTES.md)）。
+会の始まり（チェックイン）と終わり（チェックアウト）に、全員が絞り込んだ札から 1 枚を伏せて出し、一斉に開いて、誰がどれを出したか（匿名なら分布）を見せるツール。玄関の「始める」の区画の札から開く。2026-10-30 に本番へ配った（[#406](https://github.com/tomohiroJin/tasuki-tools/issues/406)・配布の記録は [`deploy/checkin/NOTES.md`](deploy/checkin/NOTES.md)）。
 
 - **構成**
   - [`packages/checkin-core`](packages/checkin-core/) — ドメインロジック（やり方の表・回の遷移・受け手ごとの投影・境界のスキーマ）
@@ -112,7 +112,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 8. うちわけ（Uchiwake）
 
-モブ・ペア・勉強会の最中に、ルームの全員が同じ画面で「いまやっていること」を切り替え、何に何分使ったかを積み上げるツール。終わりに、作業名ごとの合計・割合と時系列を Markdown でコピーして持ち帰る。玄関の 7 枚目の札から開く。**本番公開中**（初回公開は 2026-12-01・[#476](https://github.com/tomohiroJin/tasuki-tools/issues/476)。配布の記録は [`deploy/track/NOTES.md`](deploy/track/NOTES.md)）。
+モブ・ペア・勉強会の最中に、ルームの全員が同じ画面で「いまやっていること」を切り替え、何に何分使ったかを積み上げるツール。終わりに、作業名ごとの合計・割合と時系列を Markdown でコピーして持ち帰る。玄関の「記録する」の区画の札から開く。**本番公開中**（初回公開は 2026-12-01・[#476](https://github.com/tomohiroJin/tasuki-tools/issues/476)。配布の記録は [`deploy/track/NOTES.md`](deploy/track/NOTES.md)）。
 
 - **構成**
   - [`packages/track-core`](packages/track-core/) — ドメインロジック（区切りの列の遷移・手直し・集計と候補・Markdown の組み立て・境界のスキーマ）
@@ -138,7 +138,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 10. 投票（Quick Vote）
 
-会の途中でその場で問いを立て、ルームの全員が票を入れて、締め切ったら全員に同じ結果を出すツール。玄関の 8 枚目の札から開く。**本番公開中**（初回公開は 2026-12-17・[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573)。配布の記録は [`deploy/vote/NOTES.md`](deploy/vote/NOTES.md)）。
+会の途中でその場で問いを立て、ルームの全員が票を入れて、締め切ったら全員に同じ結果を出すツール。玄関の「決める」の区画の札から開く。**本番公開中**（初回公開は 2026-12-17・[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573)。配布の記録は [`deploy/vote/NOTES.md`](deploy/vote/NOTES.md)）。
 
 - **構成**
   - [`packages/vote-core`](packages/vote-core/) — ドメインロジック（投票の遷移・受け手ごとの投影・結果の Markdown・境界のスキーマ）

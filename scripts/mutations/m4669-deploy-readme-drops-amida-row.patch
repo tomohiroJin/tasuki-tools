@@ -8,5 +8,5 @@ index 2b95ac79..a7734f6b 100644
  | `vote` | （無し・静的） | — | `/var/www/tasuki-vote` | `/vote/` | 公開中 |
 -| `amida` | （無し・静的） | — | `/var/www/tasuki-amida` | `/amida/` | 公開中 |
  
- > **配った回ごとの記録（v4.8.0 から遡る。日付・タグ・配った順とその理由・確かめた結果）は [`RELEASES.md`](RELEASES.md) にある。**
+ > **配った回ごとの記録（新しい回から遡る。日付・タグ・配った順とその理由・確かめた結果）は [`RELEASES.md`](RELEASES.md) にある。**
  > ほかの文書が「`deploy/README.md` の冒頭の注記」「配った回の注記」と呼ぶのは、この記録のこと（#723 で分けた）。
