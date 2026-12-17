@@ -230,8 +230,10 @@ describe("うちわけの全員切断", () => {
     await trackJoin(track, code, "あや");
     track.send({ command: "track.start", label: "実装", kind: "work" });
     await track.take(isTrackWith((v) => v.segments.length === 1), "開始");
+    // 開始から切断までの長さは単調時計で計る（壁時計は手元の WSL で 30 秒ごとに数秒跳ぶ。test/live-ws.wall-clock-jump.test.ts）
+    const startedAt = performance.now();
     await Bun.sleep(1100);
-    const beforeClose = Date.now();
+    const openFor = performance.now() - startedAt;
     await track.close();
     await hub.close();
 
@@ -245,8 +247,8 @@ describe("うちわけの全員切断", () => {
     const [segment] = view.segments;
     expect(segment!.autoClosed).toBe(true);
     expect(view.resumeOffer).toBe(true);
-    const closedAtWall = view.epochWallMs + segment!.endMs!;
-    expect(Math.abs(closedAtWall - beforeClose)).toBeLessThan(GRACE_MS);
+    const segmentLength = segment!.endMs! - segment!.startMs;
+    expect(Math.abs(segmentLength - openFor)).toBeLessThan(GRACE_MS);
   });
 
   it("猶予の内に戻れば（再読み込み）、区切りは閉じない", async () => {

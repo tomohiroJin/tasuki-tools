@@ -247,9 +247,9 @@ export async function shootBoard(page: Page): Promise<Buffer> {
  */
 export async function expectBoardStill(page: Page, holdMs: number): Promise<void> {
   const first = await shootBoard(page);
-  const startedAt = Date.now();
+  const startedAt = performance.now();
   let samples = 1;
-  while (Date.now() - startedAt < holdMs || samples < 3) {
+  while (performance.now() - startedAt < holdMs || samples < 3) {
     const next = await shootBoard(page);
     expect(next.equals(first), `止まった後の盤の絵が変わった（${samples} 枚目）`).toBe(true);
     samples += 1;

@@ -128,9 +128,9 @@ test.describe('poker の開票の演出（#639・#670）', () => {
     await everyoneVotes(pages, ['3', '3']);
     await expect(cutIn(page, UNANIMOUS)).toBeVisible();
     // 出ている最中に押す（層は操作を奪わない）。押せるまでが、動きの終わりより前
-    const clickedAt = Date.now();
+    const clickedAt = performance.now();
     await page.getByRole('button', { name: '再投票' }).click();
-    expect(Date.now() - clickedAt, '押せるまでが動きの終わりより前').toBeLessThan(CUTIN_DELAY_2_SEATS_MS + CUTIN_MS);
+    expect(performance.now() - clickedAt, '押せるまでが動きの終わりより前').toBeLessThan(CUTIN_DELAY_2_SEATS_MS + CUTIN_MS);
     for (const p of pages) await expect(p.getByRole('heading', { name: 'あなたのカード' })).toBeVisible();
     await expect(cutIn(page, UNANIMOUS)).toHaveCount(0);
     await expect(band(page, UNANIMOUS)).toHaveCount(0);
@@ -145,9 +145,9 @@ test.describe('poker の開票の演出（#639・#670）', () => {
     const other = pages[1]!;
     await everyoneVotes(pages, ['3', '3']);
     await expect(cutIn(other, UNANIMOUS)).toBeVisible();
-    const clickedAt = Date.now();
+    const clickedAt = performance.now();
     await other.getByRole('button', { name: '次のアイテムへ' }).click();
-    expect(Date.now() - clickedAt, '押せるまでが動きの終わりより前').toBeLessThan(MOTION_END_2_SEATS_MS);
+    expect(performance.now() - clickedAt, '押せるまでが動きの終わりより前').toBeLessThan(MOTION_END_2_SEATS_MS);
     for (const p of pages) await expect(p.getByRole('heading', { name: 'あなたのカード' })).toBeVisible();
     await expect(band(other, UNANIMOUS)).toHaveCount(0);
   });

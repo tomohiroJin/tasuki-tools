@@ -200,9 +200,9 @@ test("describePriorWork: 先行が無くても切れていれば truncated を�
 
 test("runCommand: 時間切れで SIGKILL し、SIGTERM を無視する子も終わらせる", async () => {
   const stubborn = 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000);';
-  const t0 = Date.now();
+  const t0 = performance.now();
   await assert.rejects(runCommand(process.execPath, ["-e", stubborn], { timeoutMs: 100 }), /時間切れ/);
-  assert.ok(Date.now() - t0 < 3000);
+  assert.ok(performance.now() - t0 < 3000);
 });
 
 test("runCommand: 標準入力は閉じている（読もうとして待たない）", async () => {

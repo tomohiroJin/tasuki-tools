@@ -123,7 +123,7 @@ test.describe('ルーレットの変わった動きは全員の画面で同じ�
     for (const p of [page, peerB.page, peerC.page]) await recordResultTime(p);
 
     // When: A が回す
-    const clickedAt = Date.now();
+    const clickedAt = performance.now();
     await spinButton(page).click();
 
     // Then その1: C は動きを減らす設定。回転を待たず 1 秒以内に結果を言い、円盤は回らない
@@ -137,7 +137,7 @@ test.describe('ルーレットの変わった動きは全員の画面で同じ�
     expect(Number.isFinite(settledAngleC), 'C の円盤の角度を読めた').toBe(true);
 
     // Then その2: A と B は、普通の止まる時刻（4 秒）を過ぎても結果を言わない（動きの分だけ延びている）
-    const untilPlainStop = PLAIN_MS + 400 - (Date.now() - clickedAt);
+    const untilPlainStop = PLAIN_MS + 400 - (performance.now() - clickedAt);
     if (untilPlainStop > 0) await page.waitForTimeout(untilPlainStop);
     await expect(roulettePhrase(page), 'A は普通の時刻の後もまだ回している').toHaveText(`${NAME_A} さんが回しました`);
     await expect(roulettePhrase(peerB.page), 'B は普通の時刻の後もまだ回している').toHaveText(`${NAME_A} さんが回しました`);
