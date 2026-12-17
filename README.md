@@ -128,7 +128,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 9. ダイス（Dice）
 
-ルームの全員が同じ出目を同時に見られるダイスの道具。誰かが振ると、ダイスが盤の上を転がり（見た目は「ふつう」「クリスタル」「軽い」から選べ、既定は 1 個ずつ色が違う。盤に同時に出すのは全員の分で 10 個まで）、全員の画面に同じ出目が出て、その場のログに残る。玄関の札の脇に置いた小道具（卓の上のダイス）から開く（札には並べない）。**未公開**（4 本が揃ってから、まとめて配る。配布の手順は [`deploy/dice/NOTES.md`](deploy/dice/NOTES.md)・[#725](https://github.com/tomohiroJin/tasuki-tools/issues/725)）。
+ルームの全員が同じ出目を同時に見られるダイスの道具。誰かが振ると、ダイスが盤の上を転がり（見た目は「ふつう」「クリスタル」「軽い」から選べ、既定は 1 個ずつ色が違う。盤に同時に出すのは全員の分で 10 個まで）、全員の画面に同じ出目が出て、その場のログに残る。玄関の札の脇に置いた小道具（卓の上のダイス）から開く（札には並べない）。**本番公開中**（初回公開は 2026-12-17・[#725](https://github.com/tomohiroJin/tasuki-tools/issues/725)。配布の記録は [`deploy/dice/NOTES.md`](deploy/dice/NOTES.md)）。
 
 - **構成**
   - [`packages/dice-core`](packages/dice-core/) — ドメインロジック（出目の決め方・式の解釈・境界のスキーマ）
@@ -138,7 +138,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 10. 投票（Quick Vote）
 
-会の途中でその場で問いを立て、ルームの全員が票を入れて、締め切ったら全員に同じ結果を出すツール。玄関の 8 枚目の札から開く。**未公開**（配布の手順は [`deploy/vote/NOTES.md`](deploy/vote/NOTES.md)・[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573)）。
+会の途中でその場で問いを立て、ルームの全員が票を入れて、締め切ったら全員に同じ結果を出すツール。玄関の 8 枚目の札から開く。**本番公開中**（初回公開は 2026-12-17・[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573)。配布の記録は [`deploy/vote/NOTES.md`](deploy/vote/NOTES.md)）。
 
 - **構成**
   - [`packages/vote-core`](packages/vote-core/) — ドメインロジック（投票の遷移・受け手ごとの投影・結果の Markdown・境界のスキーマ）
@@ -153,7 +153,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 11. あみだくじ（Amida）
 
-スプリントのイベントの進行役や係のように、**「人の並び × 行き先の並び」を一度に割り振る**あみだくじの道具。ルームの参加者が自分の手元で縦線を選び、全員が選び終わると、たどる様子と結果を全員が同時に見る。行き先を伏せて始めると、開くまで行き先の名前はどの端末にも届かない。結果は手直しの印つきで Markdown・CSV に持ち出せる。玄関の札の「決める」の区画から開く。**未公開**（配布の手順は [`deploy/amida/NOTES.md`](deploy/amida/NOTES.md)・[#735](https://github.com/tomohiroJin/tasuki-tools/issues/735)）。
+スプリントのイベントの進行役や係のように、**「人の並び × 行き先の並び」を一度に割り振る**あみだくじの道具。ルームの参加者が自分の手元で縦線を選び、全員が選び終わると、たどる様子と結果を全員が同時に見る。行き先を伏せて始めると、開くまで行き先の名前はどの端末にも届かない。結果は手直しの印つきで Markdown・CSV に持ち出せる。玄関の札の「決める」の区画から開く。**本番公開中**（初回公開は 2026-12-17・[#735](https://github.com/tomohiroJin/tasuki-tools/issues/735)。配布の記録は [`deploy/amida/NOTES.md`](deploy/amida/NOTES.md)）。
 
 - **構成**
   - [`packages/amida-core`](packages/amida-core/) — ドメインロジック（縦線の枠・並べ替えと横線の組み立て・たどる・手直し・受け手ごとの投影・境界のスキーマ）
@@ -176,6 +176,9 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 | 進行タイマー | <https://tasuki.niku9.click/agenda/> |
 | チェックイン・チェックアウト（Check-in Cards） | <https://tasuki.niku9.click/checkin/> |
 | うちわけ（Uchiwake） | <https://tasuki.niku9.click/track/> |
+| ダイス（Dice） | <https://tasuki.niku9.click/dice/> |
+| 投票（Quick Vote） | <https://tasuki.niku9.click/vote/> |
+| あみだくじ（Amida） | <https://tasuki.niku9.click/amida/> |
 
 > ルームを作るのも名乗るのも**玄関 1 つだけ**です（#95 S5c）。ルームコードを伴わずに各ツールの URL を開くと、
 > 玄関へ送られます。
@@ -183,7 +186,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 > Slack などに URL を貼ると、Tasuki の紹介（題名・一行の説明・画像）が出ます（[#434](https://github.com/tomohiroJin/tasuki-tools/issues/434)）。
 > 検索エンジンには出しません（`robots.txt` と `X-Robots-Tag: noindex`）。
 >
-> 玄関と各道具の画面の下端のフッターから、説明のページを開けます（[#738](https://github.com/tomohiroJin/tasuki-tools/issues/738)・**配布するまで本番にはありません**）:
+> 玄関と各道具の画面の下端のフッターから、説明のページを開けます（[#738](https://github.com/tomohiroJin/tasuki-tools/issues/738)）:
 > [Tasuki について](https://tasuki.niku9.click/about/)・[使い方](https://tasuki.niku9.click/guide/)・
 > [データの扱い](https://tasuki.niku9.click/privacy/)・[お問い合わせ](https://tasuki.niku9.click/contact/)。
 > 玄関の中の画面で、ルームには接続しません。お問い合わせの窓口は GitHub の Issues（要望・困りごとのテンプレートがあります）です。
@@ -238,6 +241,9 @@ TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest /
 | Agenda Timer | `/agenda/` | 本番公開中 |
 | Check-in Cards | `/checkin/` | 本番公開中 |
 | Uchiwake（うちわけ） | `/track/` | 本番公開中 |
+| Dice（ダイス） | `/dice/` | 本番公開中 |
+| Quick Vote（投票） | `/vote/` | 本番公開中 |
+| Amida（あみだくじ） | `/amida/` | 本番公開中 |
 
 公開の履歴は次のとおりです（GitHub Releases は使っていません。大きめの配布には注釈付きタグを打ち、変更点の要約をタグの本文に書いています。配布の詳しい記録は各 Issue と [`deploy/RELEASES.md`](deploy/RELEASES.md) にあります）。
 
@@ -257,6 +263,7 @@ TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest /
 | 2026-11-22 | `v4.7.0`（v4.6.1 以降の 21 PR）。合言葉の設定を timer から玄関へ移してルーム全体で使えるようにし、お題に型（TDD・リファクタリング・設計・デバッグ）と選んだ言語の定型を足した。ルーレットの変わった動き・poker の開票の演出と見積もりの記録の通し番号・Check-in Cards のやり方の追加・timer のまとめの Markdown コピーなど、7 つの道具に機能を足した。AI お題生成の認証を Console の API キーへ切り替え、Node を 26 系の LTS へ移したのもこの回 | [#638](https://github.com/tomohiroJin/tasuki-tools/issues/638)・[#634](https://github.com/tomohiroJin/tasuki-tools/issues/634)・[#640](https://github.com/tomohiroJin/tasuki-tools/issues/640)・[#639](https://github.com/tomohiroJin/tasuki-tools/issues/639)・[#635](https://github.com/tomohiroJin/tasuki-tools/issues/635)・[#459](https://github.com/tomohiroJin/tasuki-tools/issues/459) ほか |
 | 2026-11-22 | `v4.7.1`（v4.7.0 以降の 2 PR）。機能の追加は無く、本番の Caddy を 2.11.9・同期サーバーの Bun を 1.4.4 へ上げた（2.11.7 のビルドに使われた Go・`golang.org/x/net` に HTTP/2 サーバーの脆弱性が残っていたため。Bun は 1.4.4 の HTTP/1.1・WebSocket・`Bun.serve` のセキュリティ修正のため）。画面とメッセージの形は変わらない。上限を超えたフレームの close のコードだけが 1006 から 1009 になった（Bun の変更。画面は close のコードを見ない） | [#668](https://github.com/tomohiroJin/tasuki-tools/issues/668) |
 | 2026-12-01 | `v4.8.0`（v4.7.1 以降の 36 PR）。作業の内訳をルームで記録する道具「うちわけ」を初回公開し、玄関に 7 枚目の札を出した。玄関から全員を同じ道具へ呼べるようにし、timer のランダム交代・poker と Check-in Cards の開票のカットイン・agenda の時間切れの音・agenda・roulette・checkin の結果の Markdown コピーと端末に残す記録などを足した。同期サーバーの Bun を 1.4.5 へ上げた（llhttp・BoringSSL ほかのセキュリティ修正） | [#476](https://github.com/tomohiroJin/tasuki-tools/issues/476)・[#677](https://github.com/tomohiroJin/tasuki-tools/issues/677)・[#660](https://github.com/tomohiroJin/tasuki-tools/issues/660)・[#670](https://github.com/tomohiroJin/tasuki-tools/issues/670)・[#671](https://github.com/tomohiroJin/tasuki-tools/issues/671)・[#679](https://github.com/tomohiroJin/tasuki-tools/issues/679) ほか |
+| 2026-12-17 | `v4.9.0`（v4.8.0 以降の 48 PR）。ダイス・投票（Quick Vote）・あみだくじを初回公開し、玄関を区画に分けた卓へ並べ直した。各道具の結果を玄関で 1 本にまとめて持ち帰る箱・サイトのフッターと説明の 4 ページ・timer の時間切れの延長のルールとミニ表示・映す画面・poker のキーボード操作などを足した | [#725](https://github.com/tomohiroJin/tasuki-tools/issues/725)・[#573](https://github.com/tomohiroJin/tasuki-tools/issues/573)・[#735](https://github.com/tomohiroJin/tasuki-tools/issues/735)・[#741](https://github.com/tomohiroJin/tasuki-tools/issues/741)・[#738](https://github.com/tomohiroJin/tasuki-tools/issues/738)・[#742](https://github.com/tomohiroJin/tasuki-tools/issues/742) ほか |
 
 単一 monorepo への統合（[epic #15](https://github.com/tomohiroJin/tasuki-tools/issues/15)・
 設計: [`docs/superpowers/specs/2026-08-04-monorepo-unification-design.md`](docs/superpowers/specs/2026-08-04-monorepo-unification-design.md)）、
