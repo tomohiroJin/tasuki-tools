@@ -75,55 +75,66 @@ test.describe('@smoke 説明のページの経路が玄関の HTML を返す', (
  */
 test.describe('@core 玄関のフッターから説明のページへ入れる', () => {
   test('Given 玄関の作成の画面 / When フッターの「データの扱い」を押す / Then 同じタブで /privacy/ が開き、h1 がデータの扱いで、WebSocket を 1 本も開かない', async ({ page }) => {
-    // 接続は 2 通りで数える。
-    // - タブ全体の知らせ（page.on('websocket')）: Worker・iframe から作る接続も捕まえる
-    // - 文書ごとの数（各文書の頭で WebSocket を包み、その文書で作った本数を window に持たせる。init script は文書ごとに入り直す）
-    // 知らせは、文書が接続を作ってから遅れて Playwright に届く。前はボタンが見えてから聞き手を付けたので、
-    // 遅れて届いた玄関の知らせを説明のページの分として数え、v4.9.0 の e2e:prod で落ちた（本番に 5 回当てて 2 回）。
-    // 本番で 10 回測ると、ボタンが見えた時点で玄関は 1 本作り終えていて、知らせはその 1〜35ms 後に届いた（その 10 回では繋ぎ直しは無かった）。
-    // なので、押す直前に、玄関の知らせが文書の数に追いついてから基準を取る
-    const sockets: string[] = [];
-    page.on('websocket', (ws) => sockets.push(ws.url()));
+    // 接続は文書の中だけで数える。各文書の頭（init script は文書ごとに入り直す）で WebSocket・Worker・SharedWorker を包み、
+    // その文書で作った本数を window に持たせる。Worker の中の接続は、Worker を作ったこと自体を 0 本で禁じて捕まえ、
+    // iframe などの埋め込みは要素の数で禁じる。
+    // タブ全体の知らせ（page.on('websocket')）は使わない。知らせは文書が接続を作ってから遅れて Playwright に届くので
+    // （本番で 10 回測って 1〜35ms）、玄関の分が移った後に届いて説明のページの分として数えられ、v4.9.0 の e2e:prod で落ちた（本番に 5 回当てて 2 回）。
+    // 基準を取って差し引く形は、どこで基準を取っても遅れの窓が残った（#795 のレビューで 4 回）
     await page.addInitScript(() => {
-      const Native = window.WebSocket;
-      const counted = window as unknown as { __tasukiSocketsCreated: number };
-      counted.__tasukiSocketsCreated = 0;
-      window.WebSocket = class extends Native {
+      const counted = window as unknown as { __tasukiCreated: { sockets: number; workers: number } };
+      counted.__tasukiCreated = { sockets: 0, workers: 0 };
+      const NativeSocket = window.WebSocket;
+      window.WebSocket = class extends NativeSocket {
         constructor(url: string | URL, protocols?: string | string[]) {
           super(url, protocols);
-          counted.__tasukiSocketsCreated += 1;
+          counted.__tasukiCreated.sockets += 1;
         }
       };
+      const NativeWorker = window.Worker;
+      window.Worker = class extends NativeWorker {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          super(url, options);
+          counted.__tasukiCreated.workers += 1;
+        }
+      };
+      const NativeSharedWorker = window.SharedWorker;
+      if (NativeSharedWorker !== undefined) {
+        window.SharedWorker = class extends NativeSharedWorker {
+          constructor(url: string | URL, options?: string | WorkerOptions) {
+            super(url, options);
+            counted.__tasukiCreated.workers += 1;
+          }
+        };
+      }
     });
-    const socketsCreatedInDocument = () =>
-      page.evaluate(() => (window as unknown as { __tasukiSocketsCreated?: number }).__tasukiSocketsCreated ?? -1);
+    /** いまの文書で作った本数と、埋め込みの要素の数。init script が入っていなければ sockets が -1。 */
+    const createdInDocument = () =>
+      page.evaluate(() => {
+        const created = (window as unknown as { __tasukiCreated?: { sockets: number; workers: number } }).__tasukiCreated;
+        return {
+          sockets: created?.sockets ?? -1,
+          workers: created?.workers ?? -1,
+          embeds: document.querySelectorAll('iframe, frame, object, embed').length,
+        };
+      });
 
     // Given: 玄関の作成の画面（ここでは WebSocket をつなぐ）。つないだ後に、説明のページへ移る
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'ルームを作る' })).toBeVisible();
     await expect(footerLinks(page)).toHaveCount(4);
     // 数える仕組みが効いていることを、玄関が作った接続で確かめる（0 のままなら包み方が効いていない）
-    await expect.poll(socketsCreatedInDocument, { message: '玄関の文書で作った WebSocket' }).toBeGreaterThan(0);
-    const footerLink = page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' });
-    await expect(footerLink).toBeVisible();
-    // 押す直前に、玄関の文書の本数を読み直し、知らせがそこへ追いつくのを待ってから基準を取る
-    // （玄関が途中で繋ぎ直しても、その分は基準に入る。残る窓は、ここから押すまでの間だけ）
-    await expect
-      .poll(async () => sockets.length - (await socketsCreatedInDocument()), { message: '玄関の WebSocket の知らせが文書の本数に追いつく' })
-      .toBeGreaterThanOrEqual(0);
-    const baseline = sockets.length;
+    await expect.poll(async () => (await createdInDocument()).sockets, { message: '玄関の文書で作った WebSocket' }).toBeGreaterThan(0);
 
     // When
-    await footerLink.click();
+    await page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' }).click();
 
     // Then
     await expect.poll(() => new URL(page.url()).pathname, { message: '説明のページの経路' }).toBe('/privacy/');
     await expect(page.getByRole('heading', { level: 1, name: 'データの扱い' })).toBeVisible();
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' })).toHaveAttribute('aria-current', 'page');
     await page.waitForLoadState('networkidle');
-    // 説明のページの文書で作った本数（init script が入ったことは -1 でないことで分かる）と、タブ全体の知らせの両方を見る
-    expect(await socketsCreatedInDocument(), '説明のページの文書で作った WebSocket').toBe(0);
-    expect(sockets.slice(baseline), '説明のページへ移ってからタブで開いた WebSocket').toEqual([]);
+    expect(await createdInDocument(), '説明のページの文書で作った WebSocket・Worker と埋め込み').toEqual({ sockets: 0, workers: 0, embeds: 0 });
   });
 });
 
