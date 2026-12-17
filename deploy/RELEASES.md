@@ -6,6 +6,22 @@
 - **足し方**: 配った回の文書 PR で、先頭（この案内の直後）に引用ブロックを 1 つ足す（[`README.md`](README.md) の「配る時の確認の一覧」の「記録」）。過去の回は書き換えない
 - **読み方**: #723 で `README.md` の「アプリ一覧」の直後から字面のまま移した。文中の「上の」「下の」「冒頭の」は `README.md` の節を指す（節へのリンクは `README.md` へ向けてある）。道具ごとの記録は各 `<app>/NOTES.md`
 
+> **#725（ダイス）・#573（Quick Vote）・#735（あみだくじ）の初公開と、#741（持ち帰りの箱）・#738（説明のページ）・#742（timer の延長）ほか、v4.8.0 以降の 48 PR は 2026-12-17 の夜にまとめて配った**（`v4.9.0`）。
+> 用意の転送の前と `deploy.sh timer` の直前に 8787 の接続 0 本を確かめ、次の順に流した（Caddy の reload は timer の起動〈20:04:11〉の約 1 分後〈退避は 20:04:59〉で、その間に接続は確かめていない）。
+> ① `deploy.sh timer`（20:04 JST・同期サーバーの再起動・PID 51008）→
+> ② dice・vote・amida の初回の用意（root。`/var/www/tasuki-{dice,vote,amida}`・`85-dice.conf`・`87-vote.conf`・`88-amida.conf`・包括の `handle {` が 1 本か・validate・reload。
+> 置いた直後に 3 つのパスが 404〈web root が空で断片が効いている〉を確かめた。退避は `/var/backups/caddy-v490-20261217-200459`）→
+> ③ dice → vote → amida → poker → topic → roulette → agenda → checkin → track → landing。
+> 同期サーバーを先にしたのは、新しい 3 つの道具（`?tool=dice`・`vote`・`amida`）に加えて #751・#752・#729・#772・#789 で wire が変わるため（[`dice/NOTES.md`](dice/NOTES.md)・[`vote/NOTES.md`](vote/NOTES.md)・[`amida/NOTES.md`](amida/NOTES.md) の順。#774 の問いなしの投票は同期サーバーが先が必須）。
+> 新しい道具の断片を置いてから、その道具の配布までを続けて流した（空の web root を指す窓を短くする）。
+> 行き先の表（`TOOL_DESTINATIONS`）が全道具の画面に入るので静的アプリは 11 本すべて配り、玄関の札と区画が変わる landing を最後にした。env・Bun・本番の `site.conf` は変えていない（`deploy/caddy/tasuki.conf` の差分はコメント 3 行だけ）。
+> 配布のコマンドは Node 26.13.1 を `PATH` の前に付けて人が端末で流した（root の 1 本は `~/tasuki-release/v490/` に置いたスクリプト。置いた 4 ファイルの sha256 を手元と照合した）。
+> 配った後は NRestarts=0（時間をおいて 2 回）・起動ログ `ai enabled=true`。`pnpm verify:prod --e2e` で 11 本のハッシュ一致（dice の 3D の遅延読み込みの塊を含む）・`/ws` 426。
+> 説明のページ 4 つ（`/about/`・`/guide/`・`/privacy/`・`/contact/`）は 200 で玄関の HTML を返した。
+> ⚠ **e2e:prod は 107 件中 106 passed・1 failed**（`e2e/specs/site-pages.spec.ts` の `@core`「説明のページは WebSocket を 1 本も開かない」）。
+> 本番で `/privacy/` を直に開くと WebSocket は 0 本（3 回）。玄関からフッターで辿ると 5 回とも 1 本開き、そのうち 4 回は「ルームを作る」が見えた後・URL が `/` のとき（玄関の画面）に開いていた。
+> 試験はボタンが見えてから数え始めるので、それを数えていた。説明のページの欠陥ではなく、試験が数え始めるのが早い（推測: 手元より遅い本番で、玄関の接続がボタンの後にずれた）。試験の直しは別の PR。
+
 > **#476（うちわけ・track の初公開）・#677（全員を同じ道具へ呼ぶ）・#679（同期サーバーの Bun 1.4.4 → 1.4.5・PR #719）ほか、v4.7.1 以降の 36 PR は 2026-12-01 の未明にまとめて配った**（`v4.8.0`）。
 > 同期サーバーと Caddy に触る直前ごと（①②③の前）に 8787 の接続 0 本を確かめ、次の順に流した。
 > ① Bun の実体の入れ替え（root。ユニットの `ExecStart` が `/usr/local/bin/bun` を使うことを確かめ、1.4.4 を `/usr/local/bin/bun-1.4.4` へ退避）→

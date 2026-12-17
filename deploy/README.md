@@ -19,11 +19,11 @@ Tasuki の各アプリは「自分の systemd ユニット + 固有ポート + C
 | `agenda` | （無し・静的） | — | `/var/www/tasuki-agenda` | `/agenda/` | 公開中 |
 | `checkin` | （無し・静的） | — | `/var/www/tasuki-checkin` | `/checkin/` | 公開中 |
 | `track` | （無し・静的） | — | `/var/www/tasuki-track` | `/track/` | 公開中 |
-| `dice` | （無し・静的） | — | `/var/www/tasuki-dice` | `/dice/` | 未公開（#725・資材のみ。配布は利用者の指示を待つ） |
-| `vote` | （無し・静的） | — | `/var/www/tasuki-vote` | `/vote/` | 未公開（#573・資材のみ。配る順は [`vote/NOTES.md`](vote/NOTES.md)） |
-| `amida` | （無し・静的） | — | `/var/www/tasuki-amida` | `/amida/` | 未公開（#735・資材のみ。配布は利用者の指示を待つ） |
+| `dice` | （無し・静的） | — | `/var/www/tasuki-dice` | `/dice/` | 公開中 |
+| `vote` | （無し・静的） | — | `/var/www/tasuki-vote` | `/vote/` | 公開中 |
+| `amida` | （無し・静的） | — | `/var/www/tasuki-amida` | `/amida/` | 公開中 |
 
-> **配った回ごとの記録（v4.8.0 から遡る。日付・タグ・配った順とその理由・確かめた結果）は [`RELEASES.md`](RELEASES.md) にある。**
+> **配った回ごとの記録（新しい回から遡る。日付・タグ・配った順とその理由・確かめた結果）は [`RELEASES.md`](RELEASES.md) にある。**
 > ほかの文書が「`deploy/README.md` の冒頭の注記」「配った回の注記」と呼ぶのは、この記録のこと（#723 で分けた）。
 >
 > 記録から、今も効く注意:
