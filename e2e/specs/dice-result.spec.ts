@@ -39,6 +39,8 @@ import { pauseClockNow } from '../support/clock';
 
 const NAME_A = 'e2e-dres-a';
 const NAME_B = 'e2e-dres-b';
+/** ログの領域へ書いた位置が `scroll` イベントとして届くのを待つ上限 */
+const SCROLL_EVENT_TIMEOUT_MS = 2000;
 
 /**
  * @requirements #725 設計 §4.4・§12（ふせた振りの公開。公開で変わるのはログの行だけ）
@@ -165,23 +167,28 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
     // 止まった後の振りしか描かず、設計どおり層を出さない。そこで、札が転がっている姿（待ちの表示）で描かれたかを先に見て、期待を分ける。
     // ログの行は止まった描画で出るので、行が出た時点で、転がりの描画があったならその記録は済んでいる。
     // 層は 1.8 秒で消え、負荷では確かめの問い合わせが数秒遅れる。見えている間に読むのでなく、出た瞬間に書き留めた記録（題と添え書きが同じ層）を読む
-    await Promise.all(
+    const drawn = await Promise.all(
       [page, b].map(async (p) => {
         await openLog(p);
         await expect(logEntries(p).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
         expect((await readEntry(logEntries(p).first())).values).toEqual([6, 6]);
-        const drawn = await wasRollingDrawn(p, NAME_A);
-        test.info().annotations.push({ type: 'cut-in-branch', description: `${p === page ? 'A' : 'B'}:${drawn ? 'rolling-drawn' : 'rolling-not-drawn'}` });
-        if (drawn) await expectCutInRecorded(p, '全部最大', NAME_A);
+        const isDrawn = await wasRollingDrawn(p, NAME_A);
+        test.info().annotations.push({ type: 'cut-in-branch', description: `${p === page ? 'A' : 'B'}:${isDrawn ? 'rolling-drawn' : 'rolling-not-drawn'}` });
+        if (isDrawn) await expectCutInRecorded(p, '全部最大', NAME_A);
         else await expectNoCutInRecorded(p);
+        return isDrawn;
       }),
     );
+    // 少なくとも 1 つの画面は転がりを描いている（両方とも描かなかったなら、カットインを確かめていないので緑にしない）
+    if (!drawn.includes(true)) test.info().annotations.push({ type: 'cut-in-branch', description: 'both-not-drawn: カットインを確かめられなかった' });
+    expect(drawn, '少なくとも 1 つの画面が転がりを描いた（カットインを確かめた）').toContain(true);
 
-    // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る
+    // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る。
+    // 層は出てもすぐ消えるので、いま見えるかでなく、読み込み直した後の記録（`recordCutIns` は読み込みごとに空から）が空であることを見る
     await page.reload();
     await openLog(page);
     await expect(logEntries(page).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
-    await expect(anyCutIn(page)).toHaveCount(0);
+    await expectNoCutInRecorded(page);
   });
 
   test('Given 動きを減らす設定 / When 同じ振りが止まる / Then 層は描かれず、印は出る', async ({ page }) => {
@@ -281,14 +288,23 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
 
     // 領域を下の方へ（いちばん下だと、頭打ちで落ちる行が目印になりうる）。見えている先頭の行を目印にする
     // `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
-    // 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む
-    await logScroller(b).evaluate(
-      (el) =>
-        new Promise<void>((resolve) => {
-          el.addEventListener('scroll', () => resolve(), { once: true });
+    // 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む。
+    // 位置が変わらなかったとき（既にその位置）はイベントが来ないので待たない。待ちは 2 秒で諦め、分かる文言で落とす
+    const scrolled = await logScroller(b).evaluate(
+      (el, limitMs) =>
+        new Promise<string>((resolve) => {
+          const before = el.scrollTop;
+          const timer = setTimeout(() => resolve(`timeout: scroll イベントが ${String(limitMs)}ms 以内に届かない（${String(before)} → ${String(el.scrollTop)}）`), limitMs);
+          el.addEventListener('scroll', () => { clearTimeout(timer); resolve('scrolled'); }, { once: true });
           el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.6;
+          if (el.scrollTop === before) {
+            clearTimeout(timer);
+            resolve('unchanged');
+          }
         }),
+      SCROLL_EVENT_TIMEOUT_MS,
     );
+    expect(scrolled, 'ログの領域を書いた位置へスクロールした（scroll イベントが届いた）').not.toMatch(/^timeout/);
     await expect.poll(() => logScroller(b).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     const anchor = await firstVisibleEntry(b);
     expect(anchor.id, '目印は作り物の行').toMatch(/^ghost-\d+$/);

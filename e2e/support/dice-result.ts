@@ -179,6 +179,8 @@ const PENDING_CARD_VALUE = '…';
  * 見分けの根拠: 札の待ちの表示（`NumbersStage`）と `nextCutIn` は、同じ描画の同じ経過（`DiceRoom` の `since`）で「止まっていない」を判定する。
  * 3D の舞台でも、読み上げ用に数字の盤を重ねて描く（`DiceStage3D`）ので、どの舞台でも札がある。
  * 待ちの表示が数字へ書き換わる記録（`characterDataOldValue`）と、外された文字の節も見て、観測の前に書き換わった描画も拾う。
+ *
+ * 制限: 記録の鍵は振りでなく持ち主の名前なので、1 人が 1 回だけ振る試験向け。また接続が切れている間（`joined` が偽）に描いた転がりも「描いた」に数えるので、製品が出さない回を誤って落としうる。
  */
 export async function recordRollingDrawn(page: Page): Promise<void> {
   await page.addInitScript((pending: string) => {

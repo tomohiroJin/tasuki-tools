@@ -3,7 +3,7 @@
  *
  * 普段は何も出さない。**落ちたときだけ**、試験の失敗の添付（`roll-trace`）に次を時刻つきで出す。
  * - `ws>>` / `ws<<`: 画面が送った・受けたフレーム（先頭 80 字。種別と形が読める程度）
- * - `button`: 「振る」の `disabled` の移りと、その理由（`rolling` = 転がり中の案内が出ている / `not-rolling` = 案内が無いのに押せない＝送信中・操作できない側）
+ * - `button`: 「振る」の `disabled` と、手元の案内の欄（`.dice-notice-text`。転がり中の案内・誤りの文）の文言の移り。解釈はしない（読む側に任せる）
  * - `gap`: ページの主スレッドの止まり（100ms 刻みの心拍が 1 秒以上途切れた）
  *
  * 使い方: `startRollTrace(page)` を**開く前**（`goto` の前）に呼ぶ（`createRoomAndOpenDice`・`joinRoomAndOpenDice` が呼ぶ）。
@@ -20,6 +20,9 @@ interface Trace {
 
 const traces = new WeakMap<Page, Trace>();
 
+/** 後始末でページの中の記録を待つ上限 */
+const PAGE_EVENTS_TIMEOUT_MS = 2000;
+
 /** ページの中で、ボタンの移りと心拍の途切れを記録する（`addInitScript`）。 */
 function installInPageRecorder(): void {
   const events: PageEvents = [];
@@ -34,17 +37,18 @@ function installInPageRecorder(): void {
     let last = '';
     const read = (): void => {
       const button = Array.from(document.querySelectorAll('button')).find((el) => el.textContent?.trim() === '振る');
-      let state = '(ボタン無し)';
-      if (button !== undefined) {
-        const hint = document.querySelector('.dice-hint') !== null;
-        state = button.disabled ? `disabled(${hint ? 'rolling' : 'not-rolling'})` : 'enabled';
-      }
+      // 解釈はしない（読む側に任せる）。ボタンの disabled と、手元の案内の欄（`.dice-notice-text`）の文言をそのまま書く
+      const notice = Array.from(document.querySelectorAll('.dice-notice-text'))
+        .map((el) => el.textContent?.trim() ?? '')
+        .join(' / ');
+      const disabled = button === undefined ? '(ボタン無し)' : `disabled=${String(button.disabled)}`;
+      const state = `${disabled} notice="${notice}"`;
       if (state !== last) {
         last = state;
         events.push([Date.now(), `button ${state}`]);
       }
     };
-    new MutationObserver(read).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });
+    new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
     read();
   });
 }
@@ -65,7 +69,14 @@ export async function startRollTrace(page: Page): Promise<void> {
 export async function attachRollTraceOnFailure(page: Page, label: string, testInfo: TestInfo): Promise<void> {
   const trace = traces.get(page);
   if (trace === undefined || testInfo.status === testInfo.expectedStatus) return;
-  const inPage = await page.evaluate(() => (window as unknown as { __rollTrace?: PageEvents }).__rollTrace ?? []).catch(() => [] as PageEvents);
+  // 落ちた試験のページは固まっていることがある。後始末を止めないよう、ページの中の記録は 2 秒で諦める（ws の記録は手元にあるので出す）
+  const fromPage = page.evaluate(() => (window as unknown as { __rollTrace?: PageEvents }).__rollTrace ?? []).catch(() => [] as PageEvents);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = new Promise<PageEvents>((resolve) => {
+    timer = setTimeout(() => resolve([[Date.now(), `page-events unavailable (no answer within ${String(PAGE_EVENTS_TIMEOUT_MS)}ms)`]]), PAGE_EVENTS_TIMEOUT_MS);
+  });
+  const inPage = await Promise.race([fromPage, giveUp]);
+  clearTimeout(timer);
   const lines = [...trace.frames, ...inPage].sort((a, b) => a[0] - b[0]);
   if (lines.length === 0) return;
   const origin = lines[0]?.[0] ?? 0;
