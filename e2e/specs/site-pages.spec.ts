@@ -75,11 +75,15 @@ test.describe('@smoke 説明のページの経路が玄関の HTML を返す', (
  */
 test.describe('@core 玄関のフッターから説明のページへ入れる', () => {
   test('Given 玄関の作成の画面 / When フッターの「データの扱い」を押す / Then 同じタブで /privacy/ が開き、h1 がデータの扱いで、WebSocket を 1 本も開かない', async ({ page }) => {
-    // 接続は文書ごとに数える。各文書の頭で WebSocket を包み、その文書で作った本数を window に持たせる
-    // （init script は文書ごとに入り直すので、玄関の分と説明のページの分が混ざらない）。数えるのはメインの文書の
-    // WebSocket だけで、Worker・iframe から作る接続は数えない（いまの画面には無い）。
-    // 前は page.on('websocket') でボタンが見えてから数え、v4.9.0 の e2e:prod で落ちた（直す前の試験を本番に 5 回当てて 2 回落ちた）。
-    // 玄関の接続の知らせが Playwright に遅れて届いたか、玄関が繋ぎ直したと見られる（推測）。どちらでも、文書ごとに数えれば混ざらない
+    // 接続は 2 通りで数える。
+    // - タブ全体の知らせ（page.on('websocket')）: Worker・iframe から作る接続も捕まえる
+    // - 文書ごとの数（各文書の頭で WebSocket を包み、その文書で作った本数を window に持たせる。init script は文書ごとに入り直す）
+    // 知らせは、文書が接続を作ってから遅れて Playwright に届く。前はボタンが見えてから聞き手を付けたので、
+    // 遅れて届いた玄関の知らせを説明のページの分として数え、v4.9.0 の e2e:prod で落ちた（本番に 5 回当てて 2 回）。
+    // 本番で 10 回測ると、ボタンが見えた時点で玄関は 1 本作り終えていて、知らせはその 1〜35ms 後に届いた（繋ぎ直しは無かった）。
+    // なので、玄関の知らせが文書の数に追いついてから基準を取る
+    const sockets: string[] = [];
+    page.on('websocket', (ws) => sockets.push(ws.url()));
     await page.addInitScript(() => {
       const Native = window.WebSocket;
       const counted = window as unknown as { __tasukiSocketsCreated: number };
@@ -100,6 +104,10 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
     await expect(footerLinks(page)).toHaveCount(4);
     // 数える仕組みが効いていることを、玄関が作った接続で確かめる（0 のままなら包み方が効いていない）
     await expect.poll(socketsCreatedInDocument, { message: '玄関の文書で作った WebSocket' }).toBeGreaterThan(0);
+    const landingCreated = await socketsCreatedInDocument();
+    // 玄関の知らせが届ききるのを待ってから基準を取る。ここより後の知らせは、説明のページへ移ってからのもの
+    await expect.poll(() => sockets.length, { message: '玄関の WebSocket の知らせ' }).toBeGreaterThanOrEqual(landingCreated);
+    const baseline = sockets.length;
 
     // When
     await page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' }).click();
@@ -109,8 +117,9 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
     await expect(page.getByRole('heading', { level: 1, name: 'データの扱い' })).toBeVisible();
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' })).toHaveAttribute('aria-current', 'page');
     await page.waitForLoadState('networkidle');
-    // 説明のページの文書で作った本数（init script が入ったことは -1 でないことで分かる）
+    // 説明のページの文書で作った本数（init script が入ったことは -1 でないことで分かる）と、タブ全体の知らせの両方を見る
     expect(await socketsCreatedInDocument(), '説明のページの文書で作った WebSocket').toBe(0);
+    expect(sockets.slice(baseline), '説明のページへ移ってからタブで開いた WebSocket').toEqual([]);
   });
 });
 
