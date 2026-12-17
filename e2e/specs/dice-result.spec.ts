@@ -290,21 +290,40 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     // `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
     // 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む。
     // 位置が変わらなかったとき（既にその位置）はイベントが来ないので待たない。待ちは 2 秒で諦め、分かる文言で落とす
+    // イベントが届いても、製品の錨（`RollLog.tsx` の layout effect）が古い位置へ戻していることがある（戻した後も、待ち行列のイベントは届く）。
+    // 届いたら位置が目標の近く（±2px）かを見て、離れていれば書き直して待ち直す。上限は全体で 2 秒
     const scrolled = await logScroller(b).evaluate(
       (el, limitMs) =>
         new Promise<string>((resolve) => {
-          const before = el.scrollTop;
-          const timer = setTimeout(() => resolve(`timeout: scroll イベントが ${String(limitMs)}ms 以内に届かない（${String(before)} → ${String(el.scrollTop)}）`), limitMs);
-          el.addEventListener('scroll', () => { clearTimeout(timer); resolve('scrolled'); }, { once: true });
-          el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.6;
-          if (el.scrollTop === before) {
+          const target = (el.scrollHeight - el.clientHeight) * 0.6;
+          const near = (): boolean => Math.abs(el.scrollTop - target) <= 2;
+          let writes = 0;
+          const finish = (result: string): void => {
             clearTimeout(timer);
-            resolve('unchanged');
-          }
+            el.removeEventListener('scroll', onScroll);
+            resolve(result);
+          };
+          const write = (): void => {
+            const before = el.scrollTop;
+            writes += 1;
+            el.scrollTop = target;
+            // 既にその位置なら、位置が変わらずイベントは来ない
+            if (el.scrollTop === before && near()) finish('unchanged');
+          };
+          const onScroll = (): void => {
+            if (near()) finish('scrolled');
+            else write();
+          };
+          const timer = setTimeout(
+            () => finish(`timeout: ${String(limitMs)}ms 以内に目標の位置に落ち着かない（目標 ${String(target)}・最後の scrollTop ${String(el.scrollTop)}・書いた回数 ${String(writes)}）`),
+            limitMs,
+          );
+          el.addEventListener('scroll', onScroll);
+          write();
         }),
       SCROLL_EVENT_TIMEOUT_MS,
     );
-    expect(scrolled, 'ログの領域を書いた位置へスクロールした（scroll イベントが届いた）').not.toMatch(/^timeout/);
+    expect(scrolled, 'ログの領域を書いた位置へスクロールした（目標の近くで scroll イベントが届いた）').not.toMatch(/^timeout/);
     await expect.poll(() => logScroller(b).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     const anchor = await firstVisibleEntry(b);
     expect(anchor.id, '目印は作り物の行').toMatch(/^ghost-\d+$/);
