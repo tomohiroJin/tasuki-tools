@@ -358,7 +358,8 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       assert.deepEqual(sub(`git ${g} push origin x`), ["git-push"], g);
       assert.deepEqual(sub(`git ${g} switch main`), ["git-switch"], g);
       assert.deepEqual(sub(`git ${g} worktree remove ../x`), ["git-worktree-remove"], g);
-      assert.deepEqual(sub(`git ${g} reset --hard`), ["git-reset-hard"], g);
+      // 2026-12-16 の追記: -C つきの reset は、許可リストの外なら git-reset-other-worktree にも当たる
+      assert.deepEqual(sub(`git ${g} reset --hard`), g === "-C ../wt" ? ["git-reset-hard", "git-reset-other-worktree"] : ["git-reset-hard"], g);
     }
   });
 
@@ -384,8 +385,15 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       'eval "$(echo git push)"', "git -c alias.p=push p origin", "a=push; git $a origin", "x=$(echo kill); $x 1; kill $PID2",
       "git checkout -b x -- a.ts", "git reset --merge", "git worktree prune && git worktree remove x", "cat x | xargs -I{} sh -c 'git push {}'",
       "sh -c \"$CMD && git push\"", "git switch -", "git checkout $BRANCH", "git checkout -- ", "git -C x checkout main", "env GIT_DIR=x git reset --hard",
-      // #612: -C を読むのは未コミットの変更の判定だけ。サブエージェントの「単純な安全な形」は -C の形を含めない
-      "git -C ../wt checkout -- a.ts", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree list",
+      // 2026-12-16 の追記: -C があっても、枝の切り替え・reset --hard・worktree remove は聞く（宣言）
+      "git -C ../wt checkout main", "git -C ../wt reset --hard", "git -C ../wt worktree remove ../x", "git -C ../wt switch main",
+      // 展開・置換・引数や標準入力を走らせる語（シェル・xargs ほか）は、文字列全体で読み、操作の名前があれば聞く（自動のセキュリティレビュー）
+      "G=git; $G push", "eval \"$(echo git push)\" && echo done", "git $(echo push) origin", "$(echo git) push origin",
+      "echo $(git -c alias.p=push p origin)", "x=\"$(cd ../wt && git -c alias.p=push p)\"",
+      "echo 'git push' | bash", "printf 'git checkout main' | sh", "echo push | xargs git", "echo origin | xargs git push",
+      "git log --oneline -1 && echo 'git reset --hard' | sh -s", "bash -c 'echo \"git push\" | sh'",
+      // 連鎖は許可リストに当たらない（単一のコマンドだけを通す。2026-12-16 の追記）
+      "cd ../wt && git checkout 2>/dev/null; git status --short", "git -C ../wt status && git -C ../wt checkout -- a.ts",
     ]) assert.equal(askSub(c), "ask", c);
   });
 
@@ -393,10 +401,131 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
     const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
     for (const c of [
       "git checkout origin/main -- a.test.ts", "git checkout HEAD -- a.ts b.ts", "git checkout -- a.ts", "git commit -m 'fix push'", 'echo "git push"',
-      "grep -rn kill docs", "git commit -m \"$(cat <<'EOF'\nfix: push handling\nEOF\n)\"", "git log --grep=reset", "gh pr create --body 'close the loop, merge it'",
+      "git commit -m \"$(cat <<'EOF'\nfix: push handling\nEOF\n)\"", "git log --grep=reset", "gh pr create --body 'close the loop, merge it'",
       "git reset HEAD~1", "git reset --soft HEAD~1", "git worktree add ../x -b fix/reset", "git worktree list", "git status && git diff | head", "git stash list",
-      "sed -n '1,5p' push.md", "find . -name '*kill*'", "git branch -a",
+      "sed -n '1,5p' push.md", "git branch -a",
+      // 2026-12-16 の追記（前は #612 の決めで聞いていた）: 先頭の `git -C <dir>` を 1 つ読む。取り出し・rev の無い reset・枝を作らない worktree の追加と一覧は、
+      // 他の作業ツリーの枝の先を動かさない（未コミットの変更を消すかは決定 3 の判定が -C の先で別に見る）
+      "git -C ../wt checkout -- a.ts", "git -C ../wt reset -q -- a.ts", "git -C ../wt reset", "git -C ../wt worktree list", "git -C ../wt worktree add --detach ../x origin/main",
+      // 引数の無い checkout は今の状態を出すだけ
+      "git checkout",
+      // 読むだけ・記録するだけの語だけの連鎖は、今までどおり通す（-C を 1 つ読む）
+      "git -C ../wt diff HEAD -- a.ts | grep push", "git -C ../wt commit -q -m 'test: three mutants'", "git -C ../wt grep -n 'reset' -- src",
     ]) assert.equal(askSub(c), null, c);
+  });
+
+  test("2026-12-16 の追記: 字どおりの単一の kill -0 <PID>・kill -l だけ通し、組み立てた形とシグナルを送る形はサブエージェントでは聞く", () => {
+    const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    // 通す: 字どおりの単一のコマンド（前後の空白は許す）。ps・pgrep は操作の名前を含まないので、ループに組んでも通る
+    for (const c of [
+      "kill -0 123", "kill -s 0 123", "kill -n 0 123", "kill -0 123 456", "kill -l", "kill -L", "kill -l 9", "  kill -0 3251768\n",
+      "while ps -p 3251768 > /dev/null; do sleep 10; done; echo exited", "pgrep -f 'playwright test'", "ps -o pid,args -p 42",
+    ]) assert.equal(askSub(c), null, c);
+    // 聞く: 組み立てた形（ループ・連鎖・リダイレクト）・展開・置換・グロブ・負の数・%job・別の綴り（許可リストの外は全部）
+    for (const c of [
+      "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "until ! kill -0 42; do sleep 5; done", "kill -0 123 2>/dev/null",
+      "kill -0 123 && echo alive", "kill -0 123; kill 1", "kill -0 $PID", "kill -0 $(pgrep -f x)", "kill -0 `cat pid`", "kill -0 1*", "kill -0 -1",
+      "kill -0 -- -1234", "kill -0 %1", "kill -0 abc", "kill -s0 123", "/bin/kill -0 123", "kill -0", "kill  -0 123", "kill -0 123\nkill 1",
+      "for p in 11 12; do kill -0 $p 2>/dev/null && echo alive $p; done",
+    ]) assert.equal(askSub(c), "ask", c);
+    // 聞く: シグナルを送る形（PID 1・-1・名前・広い範囲・自分の起こしたものと分からない変数）。シグナル 0 の後ろの別の選択肢も
+    for (const c of [
+      "kill 1", "kill -9 -1", "kill -KILL -1", "kill 12345", "kill -TERM 12345", "kill -9 12345", "kill -s KILL 12345", "kill $PID", "kill -- -4321", "kill",
+      "kill -0 -9 123", "kill -0 1 && kill 1", "while kill -0 1; do kill 1; done", "sudo kill -9 1",
+      "pkill node", "pkill -f 'playwright test'", "killall node", "killall -9 bun", "fuser -k 5173/tcp", "npx kill-port 5173", "tmux kill-server",
+    ]) assert.equal(askSub(c), "ask", c);
+  });
+
+  test("2026-12-16 の追記: 聞くに残す操作（push・マージ・枝・reset --hard・worktree remove）は、連鎖や -C があっても聞く", () => {
+    const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    for (const c of [
+      "git push", "git -C ../wt push origin x", "cd ../wt && git push -u origin x", "gh pr merge 3 --squash", "gh pr close 3", "git switch main",
+      "git checkout main", "git -C ../wt checkout -b y", "git reset --hard HEAD~1", "cd ../wt && git reset --hard", "git worktree remove ../wt",
+      "git branch -D x", "gh api -X PUT repos/o/r/pulls/3/merge",
+      // 敵対的レビュー: -C つきで、他の作業ツリーの枝の先を動かす形（rev のある reset〈soft・mixed も〉・枝を作る worktree add）
+      "git -C ../wt reset --soft HEAD~1", "git -C ../wt reset HEAD~1", "git -C ../wt reset --mixed origin/main", "git -C ../wt reset -q HEAD a.ts",
+      "git -C ../wt worktree add -b fix/x ../x origin/main", "git -C ../wt worktree add ../x -B fix/x",
+      "git -C ../wt status && git -C ../wt worktree add -q -b y ../y", "git -C ../wt log -1 | cat; git -C ../wt reset --soft HEAD~1",
+      // 自動のセキュリティレビュー: 束ねた短い選択肢・長い選択肢・許可リストの外の選択肢は、-C つきなら聞く（許可リストに倒す）
+      "git -C ../wt worktree add -fB fix/x ../x", "git -C ../wt worktree add --force -B fix/x ../x", "git -C ../wt worktree add -qb y ../y",
+      "git -C ../wt worktree add --orphan -b y ../y", "git -C ../wt worktree add -f ../x origin/main", "git -C ../wt worktree add --lock ../x origin/main",
+      // rev の無い worktree add は、パスの名前の枝を作る
+      "git -C ../wt worktree add ../x", "git -C ../wt worktree add -q ../x",
+      // PR #790 の 2 回目の /code-review: --detach の無い <path> <rev> は、rev がリモートにだけある枝の名前なら枝を作る
+      "git -C ../wt worktree add ../x fix/foo", "git -C ../wt worktree add ../x origin/main", "git -C ../wt worktree add --quiet ../x main",
+      // --detach を付けても、許可リストの外の選択肢（-f・--lock・-B）があれば聞く
+      "git -C ../wt worktree add --detach -f ../x origin/main", "git -C ../wt worktree add --detach --lock ../x main", "git -C ../wt worktree add --detach -B y ../x main",
+      "git -C ../wt reset --soft", "git -C ../wt reset --merge", "git -C ../wt reset --keep", "git -C ../wt reset -N -- a.ts", "git -C ../wt reset --pathspec-from-file=f",
+    ]) assert.equal(askSub(c), "ask", c);
+    // -C つきで通す許可リスト: worktree add は --detach を付け〈-q・--quiet は可〉パスと rev を書いた形、reset は rev の無い [-q] とパス指定
+    for (const c of [
+      "git -C ../wt worktree add --detach ../x fix/foo", "git -C ../wt worktree add -q --detach ../x abc1234", "git -C ../wt worktree add ../x --detach main",
+      "git -C ../wt reset", "git -C ../wt reset -q", "git -C ../wt reset -q -- a.ts b.ts", "git -C ../wt reset -- a.ts",
+    ]) assert.equal(askSub(c), null, c);
+    // まとめ役の -C つきの枝の作成は聞かない（サブエージェントだけの宣言）
+    const askLead = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    for (const c of ["git -C ../main worktree add -b fix/x ../x origin/main", "git -C ../wt reset --soft HEAD~1"]) assert.equal(askLead(c), null, c);
+    // -C の無い形は main のまま（本体の作業ツリーで、まとめ役の指示どおりに動く形）
+    for (const c of ["git reset --soft HEAD~1", "git reset HEAD~1", "git worktree add ../x -b fix/reset"]) assert.equal(askSub(c), null, c);
+  });
+
+  test("敵対的レビュー: OS を落としうる操作（reboot ほか）は、まとめ役でもサブエージェントでも聞く", () => {
+    const out = (c, sub) =>
+      decideHookOutput(JSON.stringify({ tool_name: "Bash", ...(sub ? { agent_id: "a1" } : {}), tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    for (const c of [
+      "reboot", "sudo reboot", "shutdown -h now", "sudo shutdown -r +1", "poweroff", "halt", "/sbin/reboot", "init 0", "sudo init 6", "telinit 0",
+      "bash -c 'sudo reboot'",
+      // heredoc の本文も剥がさずに見る（自動のセキュリティレビュー。本文に字があるだけで聞くのは許容。決定 7）
+      "bash <<'EOF'\nreboot\nEOF",
+      // 敵対的レビュー: init・telinit は語として現れたら、引数の形を問わず聞く（-t <秒> の後ろの runlevel・init 1・init S も）
+      "init", "init -t 5 0", "telinit -t 3 6", "init 1", "init S", "sudo /sbin/init q", "telinit",
+      // PR #790 の 2 回目の /code-review: WSL から呼べる Windows 側の停止コマンド。語が現れたら引数の形を問わず聞く
+      "wsl.exe --shutdown", "shutdown.exe /s /t 0", "cmd.exe /c shutdown /r", "powershell.exe Stop-Computer", "pwsh.exe -c Restart-Computer",
+      "wsl --shutdown", "/mnt/c/Windows/System32/wsl.exe -t Ubuntu", "echo y | CMD.EXE /c x", "ls; wsl.exe -l",
+      // PR #790 の 3 回目の /code-review: 語として現れたら形を問わず聞く（loginctl を読むだけの形も。決定 7）。sysrq-trigger は字で見る
+      "wslconfig.exe /terminate Ubuntu", "wslconfig /t Ubuntu", "loginctl reboot", "loginctl list-sessions", "echo b > /proc/sysrq-trigger",
+      "sudo tee /proc/sysrq-trigger", "kexec -e", "sudo kexec -l /boot/vmlinuz",
+    ]) {
+      assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
+      assert.equal(out(c, true), "ask", `サブ: ${c}`);
+    }
+    for (const c of ["echo 'shutdown'", "grep -rn reboot docs", "pnpm init-db", "git init", "cat docs/init.md", "cat wsl-notes.md", "ls cmd.exe.bak"]) assert.equal(out(c, false), null, c);
+  });
+
+  test("2026-12-16 の追記（まとめ役の決め）: kill は文字列全体の許可リストだけで、呼び出し元を問わず判断する", () => {
+    const out = (c, sub) =>
+      decideHookOutput(JSON.stringify({ tool_name: "Bash", ...(sub ? { agent_id: "a1" } : {}), tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
+    // 敵対的レビュー・自動のセキュリティレビュー: 例外の語（skills・SKILL.md）を先に消してから kill の字を見る。例外はこの 2 語だけ
+    for (const c of ["cat .claude/skills/a/SKILL.md", "ls .claude/skills", "grep -i skills docs", "cat .claude/SKILLS/x"]) {
+      assert.equal(out(c, false), null, `まとめ役: ${c}`);
+    }
+    // 1. 許可リストの形（kill [-<SIG>|-s <SIG>] <正の PID>…）は、まとめ役では通る。サブエージェントの字どおりの許可リスト（kill -0 ほか）も通る
+    for (const c of ["kill 1234", "kill -9 1234", "kill -TERM 3251768", "kill -s TERM 1234 5678", "kill 11 12", "  kill -KILL 1234\n", "kill -9 4194304", "kill 1234567"]) {
+      assert.equal(out(c, false), null, c);
+    }
+    for (const c of ["kill -0 1234", "kill -s 0 1234", "kill -n 0 1234", "kill -l", "kill -L"]) {
+      assert.equal(out(c, false), null, `まとめ役: ${c}`);
+      assert.equal(out(c, true), null, `サブ: ${c}`);
+    }
+    // 2. 対象に 1 があれば聞く
+    // PR #790 の 3 回目の /code-review: PID は 7 桁まで・4194304（pid_max の上限）まで。超えれば聞く（32 ビットで折り返して -1 になる値ほか）
+    for (const c of ["kill 1", "kill -9 1", "kill 1 2", "kill -s KILL 1234 1", "kill -9 4294967295", "kill 4294967297", "kill 99999999", "kill 4194305", "kill 1234 9999999"]) {
+      assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
+      assert.equal(out(c, true), "ask", `サブ: ${c}`);
+    }
+    // 3. それ以外で kill の字（大文字・小文字を問わない）を含む形は、すべて聞く
+    for (const c of [
+      "skill -KILL u", "xkill", "timeout -s SIGKILL 5 x", "pkill", "grep -i skill docs", "ls skills/../kill",
+      "pkill -f vite", "sudo pkill node", "killall -9 bun", "grep -c killed log", "git diff -- scripts/mutations/m1-kill-x.patch",
+      "xargs kill", "echo 1 | xargs kill 1234", "parallel kill 1234 ::: 1", "echo x | kill", "bash -c 'kill 5'", "sudo kill 5", "kill $P", "kill +1",
+      "kill -9 -1", "kill -- -1234", "kill 0x1", "kill 001", "kill %1", "pkill node", "killall node", "while kill -0 42; do sleep 5; done", "KILL 5",
+      "grep -rn kill docs", "git commit -m 'test: kill three mutants'", "/bin/kill 1234",
+      // 許可リストの形の後ろに続く語（つなぎ・リダイレクト）も、全体が一致しないので聞く
+      "kill 1234; kill -9 -1", "kill 1234 && echo done", "kill -9 1234 2>/dev/null",
+    ]) {
+      assert.equal(out(c, false), "ask", `まとめ役: ${c}`);
+      assert.equal(out(c, true), "ask", `サブ: ${c}`);
+    }
   });
 
   test("tame の穴（4 回目のレビュー）: ヒアドキュメントの終端の後ろのコマンド・gh api の書き込み・git の全体の選択肢と書き込み・sed の e/w/-f は「読むだけ」に数えない", () => {
@@ -406,7 +535,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
       "gh api -X PUT repos/o/r/pulls/3/merge", "gh api repos/o/r/pulls/3/merge -X PUT", "gh api --method PUT repos/o/r/pulls/3/merge", "gh api -XPUT repos/o/r/pulls/3/merge",
       "gh api repos/o/r/pulls/3/merge -f merge_method=squash", "gh api graphql -F query=@q.graphql", "gh api x --input body.json", "gh pr merge 3", "gh -R a/b pr close 3",
       "gh repo delete x", "gh workflow run x.yml", "gh alias set x 'pr merge'",
-      "git -c core.sshCommand=x log", "git config push.default simple", "git -C ../wt log --grep=push", "git apply x.patch", "git --no-pager log",
+      "git -c core.sshCommand=x log", "git config push.default simple", "git apply x.patch", "git --no-pager log",
+      // 2026-12-16 の追記: -C は 1 つだけ読む。2 つ目の -C・-C の後ろの全体の選択肢は読み切れない
+      "git -C a -C b log", "git -C a -c core.pager=x log",
       // 5 回目: 引用符・コメントの中の << を本文の始まりと拾い、続く行を隠す形（飛ばしたテキストに危ない操作の名前があれば読めない）
       "echo \"<<EOF\"\ngit stash\nEOF", "# <<EOF\ngit checkout -- .\nEOF", "echo '<<EOF'\ngit push origin x\nEOF", "echo \"<<EOF\"\nkill 1\nEOF",
       // gh の短い選択肢の束・未知の選択肢
@@ -416,7 +547,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
     // 協力的なエージェントが書く、読む・印字する形は通す
     for (const c of ["gh api repos/o/r/pulls/3", "gh api -X GET repos/o/r/pulls", "gh api --method=GET repos/o/r/pulls", "gh pr view 3 --json state", "gh pr list --search 'close merge'",
       "gh -R a/b pr create --title x", "gh issue comment 5 --body 'closed by push'", "sed -n '1,5p' push.md", "sed -n '/kill/p' f.md", "sed -n '$p' f.md",
-      "git fetch origin && git log --oneline origin/main..HEAD", "cat <<EOF > f\nbody about push\nEOF", "git commit -m \"$(cat <<'EOF'\nfix: push\nEOF\n)\""]) assert.equal(isTameCommand(c), true, c);
+      "git fetch origin && git log --oneline origin/main..HEAD", "cat <<EOF > f\nbody about push\nEOF", "git commit -m \"$(cat <<'EOF'\nfix: push\nEOF\n)\"",
+      // 2026-12-16 の追記（前は読み切れないとしていた）: 先頭の `git -C <dir>` を 1 つ読む。読む・記録するかは場所に依らない
+      "git -C ../wt log --grep=push", "git -C ../wt commit -q -m 'restore the reset'", "git -C ../wt grep -n kill -- src"]) assert.equal(isTameCommand(c), true, c);
     // 終端の後ろのコマンドは、サブエージェントでは宣言にも当たって ask
     const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
     assert.equal(askSub("cat <<EOF > f\nbody\nEOF\ngit push"), "ask");
@@ -495,7 +628,9 @@ describe("サブエージェントの危ない操作（#578・docs/adr/0037）",
   test("コードレビュー 2: サブエージェントの宣言は、データとして使われる heredoc の本文を取り除いてから当てる", () => {
     const askSub = (c) => decideHookOutput(JSON.stringify({ tool_name: "Bash", agent_id: "a1", tool_input: { command: c } }))?.hookSpecificOutput?.permissionDecision ?? null;
     assert.equal(askSub("git commit -m \"$(cat <<'EOF'\nfeat: x\n\ngit push は止める\nEOF\n)\""), null);
-    assert.equal(askSub("gh pr create --title x --body \"$(cat <<'EOF'\nkill と gh pr merge の話\nEOF\n)\""), null);
+    assert.equal(askSub("gh pr create --title x --body \"$(cat <<'EOF'\ngh pr merge の話\nEOF\n)\""), null);
+    // 2026-12-16 の追記（前は null）: OS を落としうる判定は heredoc の本文を剥がさずに見るので、行の頭の kill は聞く（誤って聞くのは許容。決定 7）
+    assert.equal(askSub("gh pr create --title x --body \"$(cat <<'EOF'\nkill と gh pr merge の話\nEOF\n)\""), "ask");
     // 本文を隠さない形では今までどおり当たる
     assert.equal(askSub("bash <<'EOF'\ngit push origin x\nEOF"), "ask");
     assert.equal(askSub("git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git push"), "ask");

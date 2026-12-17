@@ -48,6 +48,41 @@ export const GUARDED_COMMANDS = [
 ];
 
 /**
+ * 呼び出し元を問わない `kill` の判定（2026-12-16 の追記・まとめ役の決め。自動のセキュリティレビューが同じ種類の指摘を続けたので、文字列全体の許可リストだけにした）。
+ * command（前後の空白を除く）に `kill` の字（例外の語 `skills`〈大文字・小文字を問わない〉と `SKILL.md` を消した残りに、大文字・小文字を問わず。`pkill`・`xkill`・`SIGKILL`・`killed` も）があれば聞く。通すのは次の 2 つだけ:
+ * - 全体が `kill [-<SIG>|-s <SIG>] <PID>…`（PID は 7 桁までの正の 10 進）に完全に一致し、対象に `1` も 4194304 を超える値も無い
+ * - サブエージェントの字どおりの許可リスト（{@link isLiteralHarmlessCommand}。`kill -n 0 <PID>`・`kill -l`・`kill -L` ほか）
+ * つなぎ・包み・引用符・`xargs`・`parallel` のどれがあっても聞く。字をわざとばらす形（`k''ill`）は範囲外（決定 7）。
+ * @param {string} command
+ */
+export function killNeedsAsk(command) {
+  // 例外の語（`skills`〈大文字・小文字を問わない〉と `SKILL.md`）を先に消し、残りに `kill` の字があれば見る。例外はこの 2 語だけ
+  // （`skill -KILL`・`xkill`・`SIGKILL`・`pkill` は残る。敵対的レビュー・自動のセキュリティレビュー）
+  if (!/kill/i.test(command.replace(/skills/gi, "").replaceAll("SKILL.md", ""))) return false;
+  const c = command.trim();
+  if (isLiteralHarmlessCommand(c)) return false;
+  // PID は 7 桁まで（pid_max の上限 4194304 は 7 桁）。数値で 4194304 を超えるものと 1 は聞く（32 ビットで折り返す値ほか。PR #790 の 3 回目の /code-review）
+  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]{0,6})+)$/.exec(c);
+  if (m === null) return true;
+  return m[1].trim().split(" ").some((p) => p === "1" || Number(p) > PID_MAX_LIMIT);
+}
+
+/**
+ * OS を落としうるコマンド（2026-12-16 の追記・docs/adr/0037。利用者の言葉「尋ねるのは OS が落ちる危険を伴うもの」）。
+ * 本番デプロイ（{@link GUARDED_COMMANDS}）と同じ読み方で文字列全体を見て、まとめ役でもサブエージェントでも聞く。
+ * `kill` は {@link killNeedsAsk} が文字列全体で見る（宣言には入れない）。
+ */
+export const OS_DOWN_COMMANDS = [
+  { id: "reboot", program: "reboot", why: "OS を再起動する" },
+  { id: "shutdown", program: "shutdown", why: "OS を止める・再起動する" },
+  { id: "poweroff", program: "poweroff", why: "OS の電源を切る" },
+  { id: "halt", program: "halt", why: "OS を止める" },
+  // init・telinit は語として現れたら、引数の形を問わず聞く（`-t <秒>` の後ろの runlevel・`init 1`・`init S` も。runlevel を読み分けない。敵対的レビュー）
+  { id: "init", program: "init", why: "init は runlevel を切り替え、OS を止める・再起動する・単一ユーザーへ落としうる" },
+  { id: "telinit", program: "telinit", why: "telinit は runlevel を切り替え、OS を止める・再起動する・単一ユーザーへ落としうる" },
+];
+
+/**
  * `git` の、値を次の語に取る全体の選択肢（`git -C dir push`）。`git --help` の一覧と `man git` で洗った
  * （`--exec-path`・`--list-cmds` は `=` でしか値を取らない。全体の選択肢は省略形を受け付けない。2.43 で確認）。
  */
@@ -76,6 +111,8 @@ export function beforeDashDash(words) {
  */
 export function checkoutIsBranchOperation(words, start) {
   const rest = words.slice(start + 1);
+  // 引数の無い `git checkout` は何も切り替えない（今の状態を出すだけ。2026-12-16）
+  if (rest.length === 0) return false;
   const opts = beforeDashDash(rest);
   if (opts.some((w) => (/^-[A-Za-z]*[bBd]/.test(w) && !w.startsWith("--")) || isLongOption(w, "--orphan") || isLongOption(w, "--detach"))) return true;
   const k = rest.indexOf("--");
@@ -103,6 +140,26 @@ function isNonDecidingGhReview(args) {
 }
 
 /**
+ * `-C` つきでも通す `reset` の引数（許可リスト）: rev を書かず、選択肢は `-q`・`--quiet` だけ。パスは `--` の後ろにだけ書く
+ * （`--` の無いパスは rev と見分けられない）。index の取り消しだけで、枝の先は動かさない。
+ * @param {string[]} args `reset` の後ろの語
+ */
+function isPlainResetArgs(args) {
+  return beforeDashDash(args).every((w) => w === "-q" || w === "--quiet");
+}
+
+/**
+ * `-C` つきでも通す `worktree add` の引数（許可リスト）: `--detach` を必ず付け、ほかの選択肢は `-q`・`--quiet` だけ、語はパスと rev のちょうど 2 つ。
+ * `--detach` の無い形は、rev がリモートにだけある枝の名前なら git が枝を作るので通さない（PR #790 の 2 回目の /code-review）。rev の無い形も同じ。`--` は使わない形だけ。
+ * @param {string[]} args `worktree add` の後ろの語
+ */
+function isPlainWorktreeAddArgs(args) {
+  if (!args.includes("--detach")) return false;
+  const positional = args.filter((w) => !["--detach", "-q", "--quiet"].includes(w));
+  return positional.length === 2 && positional.every((w) => !w.startsWith("-"));
+}
+
+/**
  * サブエージェントから呼ばれたときだけ人に聞くコマンドの宣言（#578・docs/adr/0037）。
  * 呼び出し元がサブエージェントかは、PreToolUse フックの入力の `agent_id` で見分ける（実測は docs/adr/0037）。
  * まとめ役（親）の呼び出しには `agent_id` が無く、止めない。サブエージェントに任せない操作を、
@@ -120,6 +177,18 @@ export const SUBAGENT_GUARDED_COMMANDS = [
     when: (words, start) => beforeDashDash(words.slice(start + 1)).some((w) => isLongOption(w, "--hard")), why: "reset --hard は、未コミットの変更と履歴を消す",
   },
   { id: "git-worktree-remove", program: "git", args: ["worktree", "remove"], argOpts: GIT_ARG_OPTS, why: "作業ツリーの削除は、まとめ役が棚卸しの後に行う" },
+  // 2026-12-16 の追記（敵対的レビュー・自動のセキュリティレビュー）: `-C` つきの reset・worktree add は、許可リストの形だけ通し、ほかは聞く
+  // （他の作業ツリーの枝の先を動かす・枝を作る形を、禁止の形を数えずに止める）。`-C` の無い形は main のまま（本体の作業ツリーでの日常の形として通す）
+  {
+    id: "git-reset-other-worktree", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS,
+    when: (words, start) => words.slice(0, start).includes("-C") && !isPlainResetArgs(words.slice(start + 1)),
+    why: "-C の先の作業ツリーで rev を指す・選択肢つきの reset は、その作業ツリーの枝の先を動かしうる",
+  },
+  {
+    id: "git-worktree-add-other", program: "git", args: ["worktree", "add"], argOpts: GIT_ARG_OPTS,
+    when: (words, start) => words.slice(0, start).includes("-C") && !isPlainWorktreeAddArgs(words.slice(start + 2)),
+    why: "-C つきの worktree add は、--detach を付け〈-q は可〉パスと rev を書いた形のほかは枝を作る・付け替える・押し切りうる",
+  },
   {
     id: "git-branch-modify", program: "git", args: ["branch"], argOpts: GIT_ARG_OPTS,
     // -d/-D/-m/-M/-f/-c/-C（束ねた短い選択肢・長い選択肢の省略形も）。一覧・作成は読む形・日常の形として通す
@@ -692,7 +761,9 @@ function isTameWords(words) {
   if (name === "find") return !words.some((w) => FIND_EXEC.has(w) || w === "-delete" || w.startsWith("-fprint") || w.startsWith("-fls"));
   if (TAME_HEADS.has(name)) return true;
   if (name === "git") {
-    if (words[1] === undefined || words[1].startsWith("-")) return false; // 全体の選択肢（-C・-c ほか）があれば読み切れない
+    // 先頭の `-C <dir>` は 1 つだけ読む（作業ツリーの指定。読むだけ・記録するだけかは場所に依らない。2026-12-16 の追記）
+    if (words[1] === "-C" && words.length > 3 && !words[3].startsWith("-")) return isTameWords([words[0], ...words.slice(3)]);
+    if (words[1] === undefined || words[1].startsWith("-")) return false; // ほかの全体の選択肢（-c・--git-dir ほか）・2 つ目の -C があれば読み切れない
     const sub = words[1];
     // 全部の下位コマンドに共通: ファイルへ書く選択肢（--output と、その省略形）は読むだけでない
     if (words.some((w) => isLongOption(w, "--output"))) return false;
@@ -852,9 +923,9 @@ export function hasShellExpansion(word) {
  * コマンドの文字列が、先頭が `git`（前に環境変数・`cd`・`sudo` ほかが無い）の**単一の単純なコマンド**で、
  * 全体の選択肢（`-C`・`-c` ほか）が無いなら、`{ sub, rest }`。それ以外は null（確かめてよい単純な形ではない）。
  *
- * `allowDir` のときだけ、先頭の `-C <パス>` を 1 つに限って読み、`{ sub, rest, dir }` を返す（#612。未コミットの変更の判定が、
- * そのパスを作業ツリーとして確かめるため）。パスが空・先頭の `~`・波括弧の展開を含む形と、`-C` が 2 つ以上・ほかの全体の選択肢が続く形は null。
- * サブエージェントの判定（`isSafeSimpleGit`）は `allowDir` を渡さない（`-C` の形は今までどおり聞く）。
+ * `allowDir` のときだけ、先頭の `-C <パス>` を 1 つに限って読み、`{ sub, rest, dir }` を返す。パスが空・先頭の `~`・波括弧の展開を含む形と、
+ * `-C` が 2 つ以上・ほかの全体の選択肢が続く形は null。渡すのは、未コミットの変更の判定（#612。そのパスを作業ツリーとして確かめる）と、
+ * サブエージェントの判定 `isSafeSimpleGit`（2026-12-16 の追記。他の作業ツリーの枝の先を動かす形は、その前に宣言が聞く）。
  * @param {string} command
  * @param {{ allowDir?: boolean }} [options]
  */
@@ -1065,12 +1136,18 @@ function residualForSubagent(command) {
   return keep.map((words) => words.map(quote).join(" ")).join("\n");
 }
 
-/** サブエージェントでも通してよい単純な git の形（ファイルの取り出し・安全な reset・worktree の追加と一覧）。 */
+/**
+ * サブエージェントでも通してよい単純な git の形（ファイルの取り出し・安全な reset・worktree の追加と一覧）。
+ * 先頭の `git -C <dir>` は 1 つだけ読む（2026-12-16 の追記）。`-C` つきの `reset`・`worktree add` のうち許可リスト（{@link isPlainResetArgs}・{@link isPlainWorktreeAddArgs}）の外の形は、
+ * ここへ来る前に宣言（`git-reset-other-worktree`・`git-worktree-add-other`）が聞く（敵対的レビュー）。
+ * 取り出しが未コミットの変更を消すかは、決定 3 が `-C` の先で別に見る。
+ */
 function isSafeSimpleGit(command) {
-  const g = simpleGitCommand(command);
+  const g = simpleGitCommand(command, { allowDir: true });
   if (g === null) return false;
   const opts = beforeDashDash(g.rest);
   if (g.sub === "checkout") {
+    if (g.rest.length === 0) return true; // 引数の無い `git checkout` は今の状態を出すだけ（2026-12-16 の追記）
     const k = g.rest.indexOf("--");
     // `git checkout [rev] -- path…`: rev は高々 1 語、枝を作る・切り離す選択肢は無く、pathspec が 1 つ以上
     return k !== -1 && k <= 1 && k < g.rest.length - 1 && g.rest.slice(0, k).every((w) => !w.startsWith("-"));
@@ -1087,6 +1164,27 @@ function isSafeSimpleGit(command) {
 export function findSubagentCommands(command) {
   // データとして使われる heredoc の本文（git commit -m "$(cat <<'EOF' …)"）は文章なので、宣言を当てる前に取り除く（コードレビュー 2）
   return analyzeString(stripHeredocBodies(command) ?? command, 0, SUBAGENT_GUARDED_COMMANDS);
+}
+
+/**
+ * サブエージェントでも聞かない、字どおりの単一のコマンド（許可リスト。2026-12-16 の追記・docs/adr/0037）。
+ * 文字列**全体**がどれかに一致するときだけ通す。つなぎ（`;`・`&`・`|`・改行）・置換（`$(`・バッククォート）・展開（`$`）・
+ * リダイレクト・引用符・グロブは、どの形も字として含まないので、一致しない（聞く側に倒れる）。
+ * - `kill -0 <PID>…`・`kill -s 0 <PID>…`・`kill -n 0 <PID>…`: シグナル 0 は届かず、生きているかを見るだけ。PID は字どおりの数字だけ
+ * - `kill -l [<数>]`・`kill -L`: シグナルの一覧
+ * `while kill -0 <PID>; do …; done` のように組み立てた形は、ここに当たらず聞く。終わりを待つのは `ps -p <PID>` を使う
+ * （`ps` は危ない操作の名前を含まないので、ループに組んでも聞かれない。手順書 `docs/guides/procedures/orchestration.md`）。
+ */
+const LITERAL_HARMLESS = [
+  /^kill (?:-0|-s 0|-n 0)(?: [0-9]+)+$/,
+  /^kill -l(?: [0-9]+)?$/,
+  /^kill -L$/,
+];
+
+/** @param {string} command */
+export function isLiteralHarmlessCommand(command) {
+  const c = command.trim();
+  return LITERAL_HARMLESS.some((re) => re.test(c));
 }
 
 const RULE_REF = "AGENTS.md「AI 運用規則」の「人の明示の指示か承認を待つ操作」に当たります（docs/adr/0032）。";
@@ -1136,9 +1234,64 @@ export function decideProductionOutput(raw) {
   if (r.ask) return r.ask;
   if (r.skip) return null;
   const hits = findGuardedCommands(r.command);
-  if (hits.length === 0) return null;
-  const list = hits.map((h) => `${h.id}（${h.why}）`).join("・");
-  return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
+  if (hits.length > 0) {
+    const list = hits.map((h) => `${h.id}（${h.why}）`).join("・");
+    return ask(`本番デプロイに当たるコマンドです: ${list}。人の明示の指示があるときだけ承認してください。${RULE_REF}`);
+  }
+  return null;
+}
+
+/** Linux の pid_max の上限（64 ビットで 2^22）。許可リストの kill の PID はこれまで。 */
+const PID_MAX_LIMIT = 4194304;
+
+/**
+ * ほかに OS やセッションを落としうる語（PR #790 の 3 回目の /code-review）。語として現れたら、引数の形を問わず聞く
+ * （`loginctl` を読むだけの形も聞く。決定 7）。境は {@link WINDOWS_STOP_WORD} と同じ。`sysrq-trigger` は字として現れたら聞く。
+ * 列挙は既知の経路まで。新しい経路が見つかれば語を足す（docs/adr/0037 の 2026-12-16 の追記の残余）。
+ */
+const OTHER_DOWN_WORD = /(?:^|[\s;&|()`'"/\\=])(wslconfig\.exe|wslconfig|loginctl|kexec)(?=$|[\s;&|()`'"])|(sysrq-trigger)/i;
+
+/**
+ * WSL から呼べる Windows 側の停止コマンドの語（PR #790 の 2 回目の /code-review）。語が現れたら、引数の形を問わず聞く。
+ * Windows 側の名前は大文字・小文字を区別しないので、ここも区別しない。前は行頭・空白・区切り・パスの `/`・`\`、後ろは行末・空白・区切りだけを境とする
+ * （`wsl-notes.md`・`cmd.exe.bak` は当たらない）。WSL の中から Windows 側を呼ぶことはめったにないので、誤って聞くのは許容する（決定 7）。
+ */
+const WINDOWS_STOP_WORD = /(?:^|[\s;&|()`'"/\\=])(wsl\.exe|wsl|shutdown\.exe|powershell\.exe|pwsh\.exe|cmd\.exe)(?=$|[\s;&|()`'"])/i;
+
+/**
+ * OS を落としうる操作の当たり（呼び出し元を問わない。2026-12-16 の追記・docs/adr/0037）。
+ * heredoc の本文は剥がさず、生の command 全体で見る（`bash <<'EOF'` の本文は走る。本文に字があるだけで聞くのは許容する。決定 7・自動のセキュリティレビュー）。
+ * @param {string} command
+ * @returns {{ id: string, why: string }[]}
+ */
+export function findOsDownCommands(command) {
+  const down = analyzeString(command, 0, OS_DOWN_COMMANDS);
+  const win = WINDOWS_STOP_WORD.exec(command);
+  const other = OTHER_DOWN_WORD.exec(command);
+  if (other !== null) down.push({ id: "os-down-word", why: `${other[1] ?? other[2]} は OS・セッションを止める・切り替えうる（wslconfig /terminate・loginctl reboot・kexec -e・/proc/sysrq-trigger ほか）` });
+  if (win !== null) down.push({ id: "windows", why: `${win[1]} は WSL から Windows 側を止める・再起動する（wsl --shutdown・shutdown.exe・Stop-Computer ほか）` });
+  if (killNeedsAsk(command)) down.push({ id: "kill", why: "kill の字を含み、字どおりの kill [-<SIG>] <正の PID>（1 を除く）でない" });
+  return down;
+}
+
+/** OS を落としうる操作の理由の文（{@link decideOsDownOutput} と、本番デプロイのすぐ返す ask の両方で使う）。 */
+export function osDownReason(down) {
+  const list = down.map((h) => `${h.id}（${h.why}）`).join("・");
+  return `OS を落としうるコマンドです: ${list}。人の明示の指示があるときだけ承認してください（docs/adr/0037）。`;
+}
+
+/**
+ * OS を落としうる操作の判定（呼び出し元を問わない）。入口では、本番デプロイのすぐ返す道に入れず、
+ * `combineDecisions` の中の独立した判定として流す。ほかの判定（未コミットの変更を消す git・先行 PR・閉鎖キーワード・
+ * サブエージェントの宣言）の理由を落とさないため（PR #790 の /code-review）。
+ * @param {string} raw
+ * @returns {object | null}
+ */
+export function decideOsDownOutput(raw) {
+  const r = readShellCommand(raw);
+  if (r.ask || r.skip) return null; // 読めない入力は本番デプロイの判定が ask に倒している
+  const down = findOsDownCommands(r.command);
+  return down.length > 0 ? ask(osDownReason(down)) : null;
 }
 
 /**
@@ -1151,6 +1304,8 @@ export function decideSubagentOutput(raw) {
   if (r.ask || r.skip) return null; // 読めない入力は本番デプロイの判定が ask に倒している
   const { input, command } = r;
   if (typeof input.agent_id !== "string" || input.agent_id === "") return null;
+  // 何も止めない・壊さない、字どおりの単一のコマンド（許可リスト。2026-12-16 の追記）
+  if (isLiteralHarmlessCommand(command)) return null;
   const sub = findSubagentCommands(command);
   if (sub.length > 0) {
     const list = sub.map((h) => `${h.id}（${h.why}）`).join("・");
@@ -1170,5 +1325,5 @@ export function decideSubagentOutput(raw) {
  * @returns {object | null}
  */
 export function decideHookOutput(raw) {
-  return decideProductionOutput(raw) ?? decideSubagentOutput(raw);
+  return decideProductionOutput(raw) ?? decideOsDownOutput(raw) ?? decideSubagentOutput(raw);
 }

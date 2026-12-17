@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index b9a2372cb..751b42a6a 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -62,7 +62,7 @@ export function killNeedsAsk(command) {
+   const c = command.trim();
+   if (isLiteralHarmlessCommand(c)) return false;
+   // PID は 7 桁まで（pid_max の上限 4194304 は 7 桁）。数値で 4194304 を超えるものと 1 は聞く（32 ビットで折り返す値ほか。PR #790 の 3 回目の /code-review）
+-  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]{0,6})+)$/.exec(c);
++  const m = /^kill(?: -[A-Z0-9]+| -s [A-Z0-9]+)?((?: [1-9][0-9]{0,6})+)/.exec(c);
+   if (m === null) return true;
+   return m[1].trim().split(" ").some((p) => p === "1" || Number(p) > PID_MAX_LIMIT);
+ }

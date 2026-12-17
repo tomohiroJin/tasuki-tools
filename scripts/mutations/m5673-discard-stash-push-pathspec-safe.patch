@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 3a55ab38c..719855c62 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -144,7 +144,7 @@ function classify({ sub, rest }, exists) {
+       if (w === "--" && first === "push") {
+         const paths = body.slice(i + 1);
+         if (paths.length === 0 || paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
+-        return { verdict: "check", target: { kind: "paths", paths, scope: "any", ...(untracked ? { untracked: true } : {}) } };
++        return SAFE;
+       }
+       if (w === "-u" || w === "--include-untracked") untracked = true;
+       else if (quiet(w)) continue; // 出力を減らすだけ（2026-12-16 の追記）

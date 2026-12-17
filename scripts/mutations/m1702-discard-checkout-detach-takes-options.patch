@@ -1,9 +1,9 @@
 diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
-index f49d07a2..791df5fe 100644
+index 3a55ab38c..f49f1550b 100644
 --- a/scripts/lib/discard-guard.mjs
 +++ b/scripts/lib/discard-guard.mjs
-@@ -89,7 +89,7 @@ function classify({ sub, rest }, exists) {
-     }
+@@ -97,7 +97,7 @@ function classify({ sub, rest }, exists) {
+     if (words.length === 0) return SAFE;
      if ((words[0] === "-b" || words[0] === "-B") && words.length >= 2 && words.length <= 3 && words.slice(1).every((w) => !w.startsWith("-"))) return SAFE;
      // `git checkout --detach [<rev>]`: HEAD を切り離すだけ。枝の切り替えと同じく、git 自身が上書きを拒む（#612）
 -    if (words[0] === "--detach" && words.length <= 2 && words.slice(1).every((w) => !w.startsWith("-"))) return SAFE;

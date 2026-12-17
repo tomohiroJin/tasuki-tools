@@ -49,6 +49,10 @@ describe("確かめてよい単純な形: 変更があれば聞き、無けれ�
     ["git stash push --include-untracked", { kind: "all", scope: "any", untracked: true }],
     ["git reset --hard", { kind: "all", scope: "any" }],
     ["git reset --hard origin/main", { kind: "all", scope: "any" }],
+    // 2026-12-16 の追記: -q と、push の pathspec（そのパスの変更を見る）
+    ["git stash -q", { kind: "all", scope: "any" }],
+    ["git stash push -q -- a.ts", { kind: "paths", paths: ["a.ts"], scope: "any" }],
+    ["git stash push -u -- a.ts b.ts", { kind: "paths", paths: ["a.ts", "b.ts"], scope: "any", untracked: true }],
   ];
   for (const [command, target, existing = []] of cases) {
     test(command, async () => {
@@ -79,6 +83,9 @@ describe("確かめなくてよい形（消さない・git 自身が上書きを
     // #612: HEAD を切り離す・-q つきの枝の切り替えも、git 自身が上書きを拒む（-f・-m・--discard-changes が無い）
     "git checkout --detach", "git checkout --detach abc1234", "git checkout -q --detach origin/main", "git checkout --quiet --detach refactor/591-x",
     "git switch -q main", "git switch --quiet main", "git switch --detach abc1234", "git switch -d abc1234", "git switch -q --detach origin/main", "git switch -q -c feat/x origin/main",
+    // 2026-12-16 の追記: 引数の無い checkout・-q つきの pop/apply・-C つきの読む形
+    "git checkout", "git stash pop -q", "git stash apply --quiet", "git -C ../wt log --grep=stash", "git -C ../wt commit -q -m 'restore the reset'",
+    "git -C ../wt status --porcelain && git -C ../wt log --oneline -1",
   ]) {
     test(command.split("\n")[0], async () => {
       const r = await decide(command, { dirty: "yes" });
@@ -94,7 +101,7 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     "git checkout main a.ts", "git checkout a.ts b.ts", "git checkout --force main", "git checkout -f -- a.ts", "git checkout -b x -- a.ts",
     "git restore --pathspec-from-file=list.txt", "git restore --pathspec-from-file list.txt", "git restore -p a.ts", "git restore --patch a.ts",
     "git restore --stag --work a.ts", "git restore -SW a.ts", "git restore --staged --worktree a.ts",
-    "git stash drop", "git stash clear", "git stash branch x", "git stash --include-untr", "git stash push -- a.ts",
+    "git stash drop", "git stash clear", "git stash branch x", "git stash --include-untr", "git stash push --", "git stash push -- ^a.ts",
     "git reset --har", "git reset --h", "git reset --merge", "git reset --keep", "git reset --hard HEAD~1 extra", "git clean -fd", "git clean -n -f", "git switch -f main", "git switch --discard-changes main", "git switch -C x",
     "cd ../other && git checkout -- a.ts", "pushd ../other; git restore a.ts", "cd /x; git stash", "git checkout -- a.ts; git stash", "git stash && git stash pop", "git checkout -- a.ts | cat",
     "GIT_DIR=/x/.git git checkout -- a.ts", "GIT_WORK_TREE=/x git restore a.ts", "GIT_INDEX_FILE=/tmp/i git stash", "GIT_CONFIG_GLOBAL=/x git stash", "GIT_CEILING_DIRECTORIES=/ git stash",
@@ -107,7 +114,14 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     "git checkout -- a.ts\ngit stash", "git alias-co -- a.ts git restore",
     // ヒアドキュメントの終端の後ろに続く・閉じていない・gh api の書き込み
     "cat <<EOF > f\nbody\nEOF\ngit stash", "cat <<EOF\nunterminated\ngit stash", "echo \"a << b\"\ngit restore a.ts", "gh api -X PUT repos/o/r/pulls/3/merge && git stash",
-    "git -C ../wt log --grep=stash", "git config x.y z && git stash",
+    "git config x.y z && git stash",
+    // 2026-12-16 の追記: 連鎖は、消さない形どうしでも今までどおり聞く（単一のコマンドだけを確かめる）。展開・引数を走らせる語も
+    "cd ../wt && git rm -q a.patch", "git -C ../wt status --porcelain && git -C ../wt checkout -q --detach abc1234",
+    "cd ../wt && git rm -q -f a.ts", "cd ../wt && git mv -f a.ts b.ts", "mv a b && git stash -q -- a.ts && git stash pop",
+    "for f in a b; do git checkout -- $f; done", "S=stash; git $S", "G=git; $G stash", "git -C ../wt status && git -C ../wt checkout --theirs -- a.ts",
+    "cd ../wt && git checkout a.ts", "cd ../wt && python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['git', 'stash'])\nEOF",
+    // 自動のセキュリティレビュー: 標準入力・引数を走らせる頭（シェル・xargs ほか）があれば、どれも消さないとはみなさない
+    "echo 'git stash' | bash", "echo stash | xargs git", "git status && printf 'git checkout -- a.ts' | sh", "echo 'git restore a.ts' > x.sh && bash x.sh",
     // 5 回目: 引用符・コメントの中の << で続く行を隠す形
     "echo \"<<EOF\"\ngit stash\nEOF", "# <<EOF\ngit checkout -- .\nEOF", "echo '$(cat <<EOF'\ngit stash\nEOF", "# $(cat <<EOF\ngit stash\nEOF",
   ];
@@ -278,7 +292,7 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
     for (const c of [
       "git -C ../a -C b stash", "git -C ~/wt stash", "git -C {a,b} stash", "git -C $W stash", "git -C \"$W\" stash", "git -C ../wt -c core.worktree=/x stash",
       "git -C ../wt --git-dir=/x/.git stash", "git -c x=y -C ../wt stash", "git -C ../wt -- stash", "git -C '' stash",
-      "cd ../wt && git -C . stash", "git -C ../wt stash && git -C ../wt stash pop", "GIT_DIR=/x git -C ../wt stash", "git -C ../wt log --grep=stash",
+      "cd ../wt && git -C . stash", "git -C ../wt stash && git -C ../wt stash pop", "GIT_DIR=/x git -C ../wt stash",
     ]) {
       assert.equal((await decide(c, { dirty: "no" })).ask, true, c);
     }

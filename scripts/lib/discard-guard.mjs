@@ -93,6 +93,8 @@ function classify({ sub, rest }, exists) {
       if (before.length > 1 || before.some((w) => w.startsWith("-")) || paths.length === 0 || paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
       return { verdict: "check", target: { kind: "paths", paths, scope: "worktree", ...(before.length === 1 ? { withRev: true } : {}) } };
     }
+    // 引数の無い `git checkout` は今の状態を出すだけ（2026-12-16 の追記）
+    if (words.length === 0) return SAFE;
     if ((words[0] === "-b" || words[0] === "-B") && words.length >= 2 && words.length <= 3 && words.slice(1).every((w) => !w.startsWith("-"))) return SAFE;
     // `git checkout --detach [<rev>]`: HEAD を切り離すだけ。枝の切り替えと同じく、git 自身が上書きを拒む（#612）
     if (words[0] === "--detach" && words.length <= 2 && words.slice(1).every((w) => !w.startsWith("-"))) return SAFE;
@@ -132,12 +134,20 @@ function classify({ sub, rest }, exists) {
   if (sub === "stash") {
     const [first, ...tail] = rest;
     if (first === "list" || first === "show") return SAFE;
-    if (first === "pop" || first === "apply") return tail.length === 0 ? SAFE : UNKNOWN_FORM;
+    // pop・apply は、変更と食い違えば git 自身が拒む（`-q` は出力を減らすだけ。2026-12-16 の追記）
+    if (first === "pop" || first === "apply") return tail.every(quiet) ? SAFE : UNKNOWN_FORM;
     const body = first === "push" || first === "save" ? tail : rest;
     let untracked = false;
     for (let i = 0; i < body.length; i += 1) {
       const w = body[i];
+      // `git stash push [-q] [-m <文>] -- <path>…`: そのパスの変更（index も）を見る（2026-12-16 の追記）
+      if (w === "--" && first === "push") {
+        const paths = body.slice(i + 1);
+        if (paths.length === 0 || paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
+        return { verdict: "check", target: { kind: "paths", paths, scope: "any", ...(untracked ? { untracked: true } : {}) } };
+      }
       if (w === "-u" || w === "--include-untracked") untracked = true;
+      else if (quiet(w)) continue; // 出力を減らすだけ（2026-12-16 の追記）
       else if (w === "-m" || w === "--message") i += 1;
       else if (first === "save" && !w.startsWith("-")) continue; // save <文>
       else return UNKNOWN_FORM;

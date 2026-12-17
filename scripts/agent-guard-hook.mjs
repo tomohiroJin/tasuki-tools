@@ -10,14 +10,14 @@
  * `scripts/lib/prior-pr-hook.mjs`）。マージ済み・閉じた PR だけなら ask にせず、`permissionDecision` の無い出力（`systemMessage` に行）を書く（#622）。
  * 本番デプロイの判定が先で、その振る舞いは変えない。
  *
- * 本番デプロイの判定の後に、#578 の判定を順に流す（docs/adr/0037）: サブエージェントの危ない操作（本番デプロイの判定の中）・
+ * 本番デプロイの判定の後に、#578 の判定を順に流す（docs/adr/0037）: OS を落としうる操作（呼び出し元を問わない）・サブエージェントの危ない操作・
  * 未コミットの変更を消す git・どこにも当たらない `pnpm --filter`・閉鎖キーワード（`gh pr create` の直前。先行 PR の確認と理由を 1 つにまとめる）。
  *
  * 常に exit 0 で終わる（exit 2 は「拒む」になり、人が承認して進める道が無くなる）。
  */
 import fs from "node:fs";
 import { isDirectRun } from "./lib/direct-run.mjs";
-import { decideProductionOutput, decideSubagentOutput } from "./lib/agent-guard.mjs";
+import { decideOsDownOutput, decideProductionOutput, decideSubagentOutput } from "./lib/agent-guard.mjs";
 import { combineDecisions } from "./lib/hook-combine.mjs";
 import { decideDiscardOutput, defaultIsDirty } from "./lib/discard-guard.mjs";
 import { decidePnpmFilterOutput } from "./lib/pnpm-filter-guard.mjs";
@@ -54,6 +54,12 @@ async function run() {
   const deploy = decideProductionOutput(raw);
   let out = deploy;
   if (deploy !== null) {
+    // 同じ command に OS を落としうる操作があれば、その理由も足す（同期の判定で、ネットワークを使わない。PR #790 の /code-review）
+    const down = decideOsDownOutput(raw);
+    if (down !== null) {
+      const h = deploy.hookSpecificOutput;
+      h.permissionDecisionReason = `${h.permissionDecisionReason}\n${down.hookSpecificOutput.permissionDecisionReason}`;
+    }
     if (mentionsPrCreate(raw)) {
       const h = deploy.hookSpecificOutput;
       h.permissionDecisionReason = `${h.permissionDecisionReason}\n（このコマンドには gh pr create も含まれますが、先行 PR の確認は省きました。）`;
@@ -61,6 +67,8 @@ async function run() {
   } else {
     // 近道は本番デプロイだけ。ほかの判定は判定ごとに try を分け（投げたら ask）、理由を全部まとめる（docs/adr/0037）
     out = await combineDecisions([
+      // OS を落としうる操作（呼び出し元を問わない）。近道にせず、ほかの判定の理由と合わせて出す（PR #790 の /code-review）
+      { name: "OS を落としうる操作", run: () => decideOsDownOutput(raw) },
       { name: "サブエージェントの操作", run: () => decideSubagentOutput(raw) },
       { name: "未コミットの変更を消す git", run: () => decideDiscardOutput(raw, { isDirty: defaultIsDirty, cwd }) },
       { name: "pnpm --filter", run: () => decidePnpmFilterOutput(raw) },

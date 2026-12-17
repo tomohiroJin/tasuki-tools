@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index a9b2bd1a7..cd0ad0e95 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -76,7 +76,7 @@ export const OS_DOWN_COMMANDS = [
+   { id: "poweroff", program: "poweroff", why: "OS の電源を切る" },
+   { id: "halt", program: "halt", why: "OS を止める" },
+   // init・telinit は語として現れたら、引数の形を問わず聞く（`-t <秒>` の後ろの runlevel・`init 1`・`init S` も。runlevel を読み分けない。敵対的レビュー）
+-  { id: "init", program: "init", why: "init は runlevel を切り替え、OS を止める・再起動する・単一ユーザーへ落としうる" },
++  { id: "init", program: "init", args: [], when: (words, start) => ["0", "6"].includes(words[start]), why: "init は runlevel を切り替え、OS を止める・再起動する・単一ユーザーへ落としうる" },
+   { id: "telinit", program: "telinit", why: "telinit は runlevel を切り替え、OS を止める・再起動する・単一ユーザーへ落としうる" },
+ ];
+ 

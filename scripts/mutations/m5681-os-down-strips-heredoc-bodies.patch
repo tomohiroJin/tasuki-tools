@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index b9a2372cb..7c6bc2e06 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -1265,7 +1265,7 @@ const WINDOWS_STOP_WORD = /(?:^|[\s;&|()`'"/\\=])(wsl\.exe|wsl|shutdown\.exe|pow
+  * @returns {{ id: string, why: string }[]}
+  */
+ export function findOsDownCommands(command) {
+-  const down = analyzeString(command, 0, OS_DOWN_COMMANDS);
++  const down = analyzeString(stripHeredocBodies(command) ?? command, 0, OS_DOWN_COMMANDS);
+   const win = WINDOWS_STOP_WORD.exec(command);
+   const other = OTHER_DOWN_WORD.exec(command);
+   if (other !== null) down.push({ id: "os-down-word", why: `${other[1] ?? other[2]} は OS・セッションを止める・切り替えうる（wslconfig /terminate・loginctl reboot・kexec -e・/proc/sysrq-trigger ほか）` });

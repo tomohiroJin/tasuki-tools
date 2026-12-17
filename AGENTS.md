@@ -43,7 +43,11 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 - ファイルは編集の道具（Claude Code なら Write・Edit）で書く。heredoc で書いて同じ呼び出しで走らせない。
   スクリプトはファイルに置き、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流す。**フックが止める操作（git・gh の書き込み・`kill`・本番デプロイ）はスクリプトに入れず、Bash で 1 つずつ流す**（スクリプトの中はフックが見ない。回避の道に使わない）
 - 別の作業ツリーの git は `cd <パス> && git …` でなく `git -C <パス> …` と書く。パスは実在する作業ツリーをそのまま書き（変数・`~`・グロブ・波括弧を使わない）、`-C` は 1 つだけ（それ以外の形は聞かれる。条件の正本は `docs/adr/0037` 決定 3 の追記）。
-  **ただしサブエージェントでは、`-C` があっても `checkout`・`switch`・`reset`・`worktree` は止まる**（`-C` を外すと本体の作業ツリーで動くので外さない。その操作はまとめ役が流す。細目は `docs/guides/procedures/orchestration.md` の共通の指示）
+  **ただしサブエージェントでは、`-C` があっても枝の切り替え（`switch`・`checkout <枝>`・`checkout --detach`）・許可リストの外の `reset`・`worktree add`・`worktree remove` は止まる**（`-C` を外すと本体の作業ツリーで動くので外さない。その操作はまとめ役が流す。
+  `git -C <パス> checkout [<rev>] -- <path>` の取り出しは、その先に未コミットの変更があれば止まり、無ければ止まらない。`-C` つきで通る `reset` は rev の無い `reset [-q] [-- <path>…]` だけ、`worktree add` は `--detach` を付け（`-q` は可）パスと rev を書いた形だけ（`--detach` の無い形は、rev がリモートにだけある枝の名前なら git が枝を作る。PR #790 の 2 回目の /code-review）（ほかは聞かれる）〈`docs/adr/0037` の 2026-12-16 の追記〉。細目は `docs/guides/procedures/orchestration.md` の共通の指示）
+- プロセスの終わりを待つのは、まとめ役もサブエージェントも `while ps -p <PID> > /dev/null; do sleep 10; done` と書く。command に `kill` の字（`pkill`・`killall`・`grep killed` も）があると、
+  まとめ役でも聞かれる。通るのは字どおりの単一の `kill [-<SIG>|-s <SIG>] <正の PID>…`（1 を除く。サブエージェントでは聞かれる）と、`kill -0 <PID>`・`kill -s 0 <PID>`・`kill -n 0 <PID>`・`kill -l [<数>]`・`kill -L` だけ。
+  出力を探す語にも `kill` の字を入れない（`killed` でなく `survived|検出` ほか）。`reboot`・`shutdown`・`init`・`telinit`（引数の形を問わず）・Windows 側の `wsl`・`shutdown.exe`・`powershell.exe`・`pwsh.exe`・`cmd.exe`・`wslconfig`・`loginctl`・`kexec`・`sysrq-trigger` も、まとめ役でも聞かれる（`docs/adr/0037` の 2026-12-16 の追記）
 - 別の作業ツリーで検査やテストを流すときも、相対パスにしない（cwd は本体なので、本体のスクリプトが本体を見て、比べないまま緑になる）。
   `node <作業ツリー>/scripts/<スクリプト>`・`pnpm -C <作業ツリー> …` と書く。ただし `audit-agent-entries.mjs` など呼び出しの cwd で根を決めるスクリプトは、
   パスを付けても本体を見るので、別の作業ツリーではまとめ役が流す（#612 の 3 回目のレビュー）
