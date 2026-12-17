@@ -80,8 +80,8 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
     // - 文書ごとの数（各文書の頭で WebSocket を包み、その文書で作った本数を window に持たせる。init script は文書ごとに入り直す）
     // 知らせは、文書が接続を作ってから遅れて Playwright に届く。前はボタンが見えてから聞き手を付けたので、
     // 遅れて届いた玄関の知らせを説明のページの分として数え、v4.9.0 の e2e:prod で落ちた（本番に 5 回当てて 2 回）。
-    // 本番で 10 回測ると、ボタンが見えた時点で玄関は 1 本作り終えていて、知らせはその 1〜35ms 後に届いた（繋ぎ直しは無かった）。
-    // なので、玄関の知らせが文書の数に追いついてから基準を取る
+    // 本番で 10 回測ると、ボタンが見えた時点で玄関は 1 本作り終えていて、知らせはその 1〜35ms 後に届いた（その 10 回では繋ぎ直しは無かった）。
+    // なので、押す直前に、玄関の知らせが文書の数に追いついてから基準を取る
     const sockets: string[] = [];
     page.on('websocket', (ws) => sockets.push(ws.url()));
     await page.addInitScript(() => {
@@ -104,13 +104,17 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
     await expect(footerLinks(page)).toHaveCount(4);
     // 数える仕組みが効いていることを、玄関が作った接続で確かめる（0 のままなら包み方が効いていない）
     await expect.poll(socketsCreatedInDocument, { message: '玄関の文書で作った WebSocket' }).toBeGreaterThan(0);
-    const landingCreated = await socketsCreatedInDocument();
-    // 玄関の知らせが届ききるのを待ってから基準を取る。ここより後の知らせは、説明のページへ移ってからのもの
-    await expect.poll(() => sockets.length, { message: '玄関の WebSocket の知らせ' }).toBeGreaterThanOrEqual(landingCreated);
+    const footerLink = page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' });
+    await expect(footerLink).toBeVisible();
+    // 押す直前に、玄関の文書の本数を読み直し、知らせがそこへ追いつくのを待ってから基準を取る
+    // （玄関が途中で繋ぎ直しても、その分は基準に入る。残る窓は、ここから押すまでの間だけ）
+    await expect
+      .poll(async () => sockets.length - (await socketsCreatedInDocument()), { message: '玄関の WebSocket の知らせが文書の本数に追いつく' })
+      .toBeGreaterThanOrEqual(0);
     const baseline = sockets.length;
 
     // When
-    await page.getByRole('contentinfo').getByRole('link', { name: 'データの扱い' }).click();
+    await footerLink.click();
 
     // Then
     await expect.poll(() => new URL(page.url()).pathname, { message: '説明のページの経路' }).toBe('/privacy/');
