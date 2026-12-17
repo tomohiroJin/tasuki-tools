@@ -104,11 +104,11 @@ export async function waitForLine(
   predicate: (line: string) => boolean,
   timeoutMs = 3_000,
 ): Promise<string> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = performance.now() + timeoutMs;
   for (;;) {
     const found = lines.find(predicate);
     if (found !== undefined) return found;
-    if (Date.now() >= deadline) {
+    if (performance.now() >= deadline) {
       throw new Error(`waitForLine: 条件を満たす行が来なかった（既知の行: ${lines.join(' / ')}）`);
     }
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -243,9 +243,9 @@ export class WsClient {
     predicate: (msg: unknown) => boolean,
     timeoutMs = 5_000,
   ): Promise<unknown> {
-    const deadline = Date.now() + timeoutMs;
+    const deadline = performance.now() + timeoutMs;
     for (;;) {
-      const msg = await this.next(Math.max(1, deadline - Date.now()));
+      const msg = await this.next(Math.max(1, deadline - performance.now()));
       if (predicate(msg)) return msg;
     }
   }

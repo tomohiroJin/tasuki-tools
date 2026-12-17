@@ -51,7 +51,7 @@ async function connectUntilAccepted(
   name: string,
   timeoutMs = 8_000,
 ): Promise<RawWsClient> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = performance.now() + timeoutMs;
   for (;;) {
     const client = await raw(port, {});
     client.send({ type: 'create-room', name });
@@ -67,7 +67,7 @@ async function connectUntilAccepted(
     ]);
     if (accepted) return client;
     client.close();
-    if (Date.now() >= deadline) throw new Error('切断後も接続枠が解放されなかった');
+    if (performance.now() >= deadline) throw new Error('切断後も接続枠が解放されなかった');
   }
 }
 

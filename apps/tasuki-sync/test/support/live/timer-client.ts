@@ -70,14 +70,14 @@ export class LiveClient {
     label: string,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   ): Promise<ServerMsg> {
-    const deadline = Date.now() + timeoutMs;
+    const deadline = performance.now() + timeoutMs;
     for (;;) {
       while (this.cursor < this.received.length) {
         const msg = this.received[this.cursor]!;
         this.cursor += 1;
         if (predicate(msg)) return msg;
       }
-      const remaining = deadline - Date.now();
+      const remaining = deadline - performance.now();
       if (remaining <= 0) {
         throw new LiveSetupError(
           `${this.label}: ${label} を待ったが届かなかった（受信: ${this.summary()}）`,
@@ -96,10 +96,10 @@ export class LiveClient {
     label: string,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   ): Promise<void> {
-    const deadline = Date.now() + timeoutMs;
+    const deadline = performance.now() + timeoutMs;
     for (;;) {
       if (predicate(this.received)) return;
-      const remaining = deadline - Date.now();
+      const remaining = deadline - performance.now();
       if (remaining <= 0) {
         throw new LiveSetupError(
           `${this.label}: ${label} にならなかった（受信: ${this.summary()}）`,

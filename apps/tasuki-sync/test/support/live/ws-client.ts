@@ -44,14 +44,14 @@ export abstract class LiveWsClient<TMsg extends { type: string }> {
     what: string,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   ): Promise<TMsg> {
-    const deadline = Date.now() + timeoutMs;
+    const deadline = performance.now() + timeoutMs;
     for (;;) {
       while (this.cursor < this.received.length) {
         const msg = this.received[this.cursor];
         this.cursor += 1;
         if (msg !== undefined && predicate(msg)) return msg;
       }
-      const left = deadline - Date.now();
+      const left = deadline - performance.now();
       if (left <= 0) throw new LiveSetupError(this.takeTimeoutMessage(what));
       await this.waitForFrame(left);
     }
@@ -66,10 +66,10 @@ export abstract class LiveWsClient<TMsg extends { type: string }> {
     label: string,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   ): Promise<void> {
-    const deadline = Date.now() + timeoutMs;
+    const deadline = performance.now() + timeoutMs;
     for (;;) {
       if (predicate(this.received)) return;
-      const remaining = deadline - Date.now();
+      const remaining = deadline - performance.now();
       if (remaining <= 0) {
         throw new LiveSetupError(
           `${this.label}: ${label} にならなかった（受信: ${this.summary(", ") || "（なし）"}）`,
