@@ -179,6 +179,10 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     page,
     openPeer,
   }) => {
+    // 止めた時計を進める `runFor` は、進めた分の 3D のコマを同期で描く。全件を並列で流すと、`runFor(2_500)` だけで 37〜44 秒かかり
+    // （ソフトウェア描画。トレースで 3 回測った）、既定の 60 秒を超えて落ちた。直列では 144 件とも通る。止めた時計を秒単位で進める他の試験と同じく延ばす
+    test.setTimeout(150_000);
+
     // Given: もう片方（B）の時計だけを止めて手で進める（見ている間が転がりの途中であることを、実時間に頼らず固定する）
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('stage-b');
