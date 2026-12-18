@@ -41,9 +41,9 @@ function waitClose(ws: WebSocket): Promise<number> {
  * 「onConnect が実際に記録されたか」を条件にし、上限時間は十分に長く取る。
  */
 async function waitFor(predicate: () => boolean, timeoutMs = 3_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = performance.now() + timeoutMs;
   while (!predicate()) {
-    if (Date.now() >= deadline) {
+    if (performance.now() >= deadline) {
       throw new Error(`waitFor: ${timeoutMs}ms 待ったが条件を満たさなかった`);
     }
     await Bun.sleep(5);

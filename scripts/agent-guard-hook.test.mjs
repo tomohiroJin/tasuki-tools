@@ -87,14 +87,14 @@ spawn("sleep", ["30"], { stdio: "inherit", detached: true });
 setInterval(() => {}, 1000);`,
   );
   tool("git", `const a = process.argv.slice(2); if (a[0] === 'rev-parse') process.stdout.write('docs/9-x\\n'); else process.stdout.write('');`);
-  const started = Date.now();
+  const started = performance.now();
   const r = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ tool_name: "Bash", cwd: bin, tool_input: { command } }),
     encoding: "utf8",
     timeout: 40_000,
     env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
   });
-  return { r, elapsed: Date.now() - started };
+  return { r, elapsed: performance.now() - started };
 }
 
 test("入口: 孫が出力の管を握ったままでも、子の上限（10 秒）の少し上で ask を書いて終わる", (t) => {
