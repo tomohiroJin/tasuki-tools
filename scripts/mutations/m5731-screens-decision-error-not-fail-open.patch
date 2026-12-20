@@ -1,0 +1,12 @@
+diff --git a/scripts/ci-scope.mjs b/scripts/ci-scope.mjs
+--- a/scripts/ci-scope.mjs
++++ b/scripts/ci-scope.mjs
+@@ -69,7 +69,7 @@ export function decideScreensOrAll(files, load = loadResolvedTargets) {
+     return decideScreens(files, load());
+   } catch (error) {
+     console.log(`画面の判定ができないため全アプリを撮ります: ${error.message}`);
+-    return { screens: true, apps: [] };
++    return { screens: false, apps: [] };
+   }
+ }
+ 

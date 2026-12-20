@@ -1,0 +1,11 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -399,7 +399,6 @@ jobs:
+         if: steps.scope.outputs.screens == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+ 
+       - run: pnpm build
+-        continue-on-error: true
+         if: steps.scope.outputs.screens == 'true'
+ 
+       # 撮る。通常の E2E（pnpm e2e・シャード）とは別の設定で流す（e2e/playwright.screenshots.config.ts）。サーバーの起動は同じ globalSetup。

@@ -456,4 +456,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/screenshot-targets.test.ts"],
     note: "#806。綴りの違いで 0 件のまま緑になり、撮ったつもりで何も見せられない。",
   },
+  {
+    id: 5728,
+    label: "撮影の着き方（OPENERS）から、表にあるアプリが欠ける",
+    patch: "m5728-screens-openers-misses-an-app.patch",
+    pkg: "e2e",
+    tests: ["tests/screenshot-targets.test.ts"],
+    note: "#806。そのアプリだけ撮影が着き方を持たず、撮影の段が落ちるか黙って飛ぶ（表と着き方の食い違い）。",
+  },
 ];
