@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index e12423b73..d2d3e6bbd 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -190,7 +190,6 @@ jobs:
+   # シャードの各ステップは scope が false でも成功で終わるので、コードに関わらない変更でも常に success になる。
+   e2e:
+     needs: e2e-shard
+-    if: always()
+     runs-on: ubuntu-latest
+     steps:
+       - name: E2E の全シャードが通ったか

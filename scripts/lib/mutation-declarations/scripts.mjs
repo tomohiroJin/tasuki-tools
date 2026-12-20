@@ -4173,4 +4173,20 @@ export const PKG_MUTATIONS = [
     tests: ["lib/agent-guard.test.mjs"],
     note: RESERVED_5670_5699 + " " + "PR #790 の 3 回目の /code-review。wslconfig.exe /terminate Ubuntu・loginctl reboot・kexec -e・echo b > /proc/sysrq-trigger が聞かずに通り、OS やセッションが落ちる。",
   },
+  {
+    id: 5700,
+    label: "E2E の集約ジョブ e2e が、if: always() を持たない",
+    patch: "m5700-e2e-aggregate-drops-always.patch",
+    pkg: "scripts",
+    tests: ["e2e-shard-workflow.test.mjs"],
+    note: "#801 の敵対的レビュー。シャードが落ちると集約の e2e が「飛ばし」になり、必須チェックが緑扱いで通りうる。",
+  },
+  {
+    id: 5701,
+    label: "E2E の集約ジョブ e2e が、シャードの結果を見ずに成功で終わる（test を true にする）",
+    patch: "m5701-e2e-aggregate-ignores-result.patch",
+    pkg: "scripts",
+    tests: ["e2e-shard-workflow.test.mjs"],
+    note: "#801 の敵対的レビュー。シャードが落ちても集約の e2e が緑になり、必須チェックが偽の緑で通る。",
+  },
 ];

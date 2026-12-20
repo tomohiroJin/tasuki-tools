@@ -1,6 +1,6 @@
 /**
  * ワークフロー同士の「写し」を比べる補助（#562）。`scripts/e2e-repeat-workflow.test.mjs` が使う。
- * ci.yml の e2e ジョブの準備の段を、手動起動の e2e-repeat.yml が写している。ずれを見つけるための部品。
+ * ci.yml の e2e-shard ジョブ（#801 で e2e をシャードに分けた）の準備の段を、手動起動の e2e-repeat.yml が写している。ずれを見つけるための部品。
  */
 import { splitJobs, splitSteps, stripComments, topLevelEnvBlock } from "./workflow.mjs";
 
@@ -67,6 +67,12 @@ const REPEAT_ONLY_ARG = /^--(repeat-each|retries|trace|reporter)(=|$)/;
 const KNOWN_REPEAT_COMMANDS = [/^mkdir -p "\$GITHUB_WORKSPACE\/e2e-repeat-results"$/];
 /** repeat 用の env。写しの側にだけある。 */
 const REPEAT_ONLY_ENV = /^(REPEAT|PLAYWRIGHT_JSON_OUTPUT_NAME):/;
+/**
+ * シャード用の env と引数（#801）。ci.yml の側にだけある（e2e を matrix で分けるため。写しは全件を 1 本で流す）。
+ * 引数は `--shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"` の形だけを許す。別の形（固定の 1/4 など）は外さず、ずれとして残す。
+ */
+const CI_ONLY_ENV = /^(SHARD_INDEX: \$\{\{ strategy\.job-index \}\}|SHARD_TOTAL: \$\{\{ strategy\.job-total \}\})$/;
+const CI_ONLY_SHARD_ARG = / --shard "\$\(\(SHARD_INDEX \+ 1\)\)\/\$SHARD_TOTAL"/;
 
 /** `pnpm e2e` の段を、{ args: `pnpm e2e` の引数, extras: run と name 以外の鍵の行 } に分ける。 */
 export function e2eStepShape(stepText, { repeatSide }) {
@@ -89,18 +95,20 @@ export function e2eStepShape(stepText, { repeatSide }) {
     const entry = line.replace(/^\s*- /, "  ");
     if (/^\s*name:/.test(entry)) continue;
     if (repeatSide && REPEAT_ONLY_ENV.test(entry.trim())) continue;
+    if (!repeatSide && CI_ONLY_ENV.test(entry.trim())) continue;
     extras.push({ indent: indentOf(entry), text: entry.trim() });
   }
   // 空になった `env:` の見出しを落とす
   const kept = extras.filter((e, i) => !(e.text === "env:" && !(extras[i + 1] && extras[i + 1].indent > e.indent)));
-  const command = commands.find((c) => /^pnpm e2e(\s|$)/.test(c)) ?? "";
-  const others = commands.filter((c) => c !== command);
+  const found = commands.find((c) => /^pnpm e2e(\s|$)/.test(c)) ?? "";
+  const command = repeatSide ? found : found.replace(CI_ONLY_SHARD_ARG, "");
+  const others = commands.filter((c) => c !== found);
   const tokens = command.split(/\s+/).filter(Boolean).slice(2).filter((t) => t !== "--");
   return { command, args: repeatSide ? tokens.filter((t) => !REPEAT_ONLY_ARG.test(t)) : tokens, extras: kept.map((e) => e.text), others };
 }
 
 /**
- * ci.yml の e2e ジョブの `pnpm e2e` の段と、e2e-repeat.yml の段を比べ、ずれを文で返す（空なら一致）。
+ * ci.yml の e2e-shard ジョブの `pnpm e2e` の段と、e2e-repeat.yml の段を比べ、ずれを文で返す（空なら一致）。
  * - コマンドは `pnpm e2e` であること。
  * - 写しの引数（repeat 用の --repeat-each・--retries・--trace・--reporter を除く）が、ci.yml の引数と等しいこと。
  * - run の中の pnpm e2e 以外の行: ci.yml 側は無いこと、写し側は既知の mkdir だけ。
@@ -113,7 +121,7 @@ export function compareE2eStep(ciWorkflow, repeatWorkflow) {
     if (i < 0) throw new Error(`${job} に pnpm e2e の段がありません`);
     return steps[i];
   };
-  const ci = e2eStepShape(stepOf(ciWorkflow, "e2e"), { repeatSide: false });
+  const ci = e2eStepShape(stepOf(ciWorkflow, "e2e-shard"), { repeatSide: false });
   let rp;
   try {
     rp = e2eStepShape(stepOf(repeatWorkflow, "e2e-repeat"), { repeatSide: true });

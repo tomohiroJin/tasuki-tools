@@ -1,7 +1,7 @@
 /**
  * ci.yml の `e2e-webkit` ジョブ（WebKit の E2E・#674・docs/adr/0031 の追記）の自己テスト。
  *
- * 1. **e2e ジョブとの写しがずれない**: checkout から `pnpm build` までの準備の段が、e2e ジョブと同じであること。
+ * 1. **e2e-shard ジョブとの写しがずれない**: checkout から `pnpm build` までの準備の段が、e2e-shard ジョブ（#801 で e2e をシャードに分けた）と同じであること。
  *    違ってよいのはブラウザの段だけ（キャッシュの鍵の末尾・`playwright install`・`install-deps` の対象）。
  *    写しを減らす composite action を採らない理由は `scripts/e2e-repeat-workflow.test.mjs` の冒頭と同じ
  *    （`scripts/local-check.mjs` が ci.yml の run の段からコマンドを導く前提が崩れる）。
@@ -30,9 +30,9 @@ function stepsOf(workflow, jobName) {
 
 const asChromium = (step) => step.replaceAll("webkit", "chromium");
 
-describe("e2e-webkit の準備の段が e2e ジョブと同じ（#674）", () => {
+describe("e2e-webkit の準備の段が e2e-shard ジョブと同じ（#674）", () => {
   test("ブラウザの段を読み替えれば、checkout から build まで同じ", () => {
-    const e2e = stepsOf(CI, "e2e").prep;
+    const e2e = stepsOf(CI, "e2e-shard").prep;
     const webkit = stepsOf(CI, "e2e-webkit").prep;
     assert.ok(e2e.length >= 10, `e2e の準備の段が少なすぎます（${e2e.length}）。読み違いの疑い`);
     assert.deepEqual(webkit.map(asChromium), e2e);
@@ -48,7 +48,7 @@ describe("e2e-webkit の準備の段が e2e ジョブと同じ（#674）", () =>
 
   test("ずれたら捕まえる: action の固定・版の読み方・scope の条件を変えた写しは同じと見なさない", () => {
     const job = (text) => stepsOf(text, "e2e-webkit").prep.map(asChromium);
-    const e2e = stepsOf(CI, "e2e").prep;
+    const e2e = stepsOf(CI, "e2e-shard").prep;
     const webkitStart = CI.indexOf("  e2e-webkit:");
     assert.ok(webkitStart > 0, "前提: e2e-webkit ジョブがあること");
     const head = CI.slice(0, webkitStart);

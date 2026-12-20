@@ -50,9 +50,14 @@ CI では `ci`・`e2e` と並列の別ジョブなので、`ci` の臨界経路�
 
 ```bash
 pnpm build            # web アプリのビルドが必要（^build として依存）
-pnpm e2e              # ローカル環境に立てて全シナリオを実行
+pnpm e2e              # ローカル環境に立てて全シナリオを実行（全件は CI の仕事。PR の前は下の絞り込みを使う）
 pnpm e2e -- --grep @smoke   # @smoke タグのシナリオだけ実行
+pnpm e2e -- specs/<名前>.spec.ts   # 触った画面の spec だけ実行
+pnpm e2e -- --shard 1/4     # 全件を 4 つに分けた 1 つ（CI の `e2e-shard` と同じ分け方）
 ```
+
+**PR の前に手元で流すのは、触った範囲だけです**（触ったパッケージの単体＋関係するアプリの spec＋`@core`。`pnpm e2e -- --grep @core`）。
+E2E の全件は CI が `e2e-shard` に分けて流します（段ごとの使い分けは [`checks.md`](./checks.md)の「変異検査と E2E は、段ごとに流す範囲を変えます」）。
 
 E2E は実行ごとに空きポート・設定・ログの置き場を分けるため、`pnpm dev` や
 別の E2E と同時実行できます。同じ checkout で並行する場合は、実行中にソースや
@@ -81,7 +86,7 @@ gh workflow run e2e-repeat.yml --ref <ブランチ> -f repeat=5   # repeat は 3
 gh run list --workflow e2e-repeat.yml --limit 1               # 起こした実行の確認
 ```
 
-中身は `ci.yml` の `e2e` ジョブと同じ準備（action の固定・Chromium と Caddy の取得とキャッシュ・`pnpm build`）のあと、
+中身は `ci.yml` の `e2e-shard` ジョブと同じ準備（action の固定・Chromium と Caddy の取得とキャッシュ・`pnpm build`）のあと、
 `pnpm e2e -- --repeat-each=<回数> --retries=0 --trace=retain-on-failure --reporter=list,json` を流します。再試行（CI の設定では 1 回）で揺れが隠れないよう 0 にし、
 `--max-failures` は付けずに最後まで流します。落ちた回の trace を残すため `--trace=retain-on-failure` を付けます（設定の既定は retries 0 では trace を作りません）。`ci.yml` との写しがずれたら `scripts/e2e-repeat-workflow.test.mjs` が落ちます（準備を composite action に寄せなかったのは、`pnpm check:full` が `ci.yml` の段からコマンドを導いており、寄せるとその前提が崩れて変更が `ci.yml` 全体に広がるためです）。
 所要時間の上限（`timeout-minutes`）は「15 分 + 回数 × 6 分」を、回数ごとの表で引きます（式に算術が無いため）（`ci.yml` の E2E は 1 回で約 4.5 分）。
