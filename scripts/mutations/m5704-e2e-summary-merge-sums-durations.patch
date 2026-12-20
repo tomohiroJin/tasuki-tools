@@ -1,13 +1,12 @@
 diff --git a/scripts/summarize-e2e-ci.mjs b/scripts/summarize-e2e-ci.mjs
-index 7349f09b5..c63f4f6b2 100644
 --- a/scripts/summarize-e2e-ci.mjs
 +++ b/scripts/summarize-e2e-ci.mjs
-@@ -123,7 +123,7 @@ export function mergeSummaries(summaries) {
+@@ -139,7 +139,7 @@
    return {
      tests,
      counts: countsOf(tests),
 -    durationMs: known.length > 0 ? Math.max(...known) : null,
 +    durationMs: known.length > 0 ? known.reduce((a, b) => a + b, 0) : null,
-     shardDurationsMs: durations,
-     errors: summaries.flatMap((s) => s.errors),
-   };
+     shards,
+     missingShards,
+     shardTotal: total,

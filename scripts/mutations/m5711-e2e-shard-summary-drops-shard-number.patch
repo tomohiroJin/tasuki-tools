@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -186,7 +186,7 @@
+           TITLE: e2e-shard (${{ matrix.shard }})
+           # 集約の表の行の番号。ジョブの表示（matrix.shard）と同じ番号を要約に入れる（入力の並びで振らない）。
+           SHARD: ${{ matrix.shard }}
+-        run: node scripts/summarize-e2e-ci.mjs e2e/test-results --title "$TITLE" --shard "$SHARD" --json-out e2e-ci-summary/summary.json >> "$GITHUB_STEP_SUMMARY"
++        run: node scripts/summarize-e2e-ci.mjs e2e/test-results --title "$TITLE" --json-out e2e-ci-summary/summary.json >> "$GITHUB_STEP_SUMMARY"
+       # 上げる段の失敗でもシャードを赤にしない（continue-on-error）。「Re-run failed jobs」で流し直すと、1 回目が上げた同じ名前の成果物とぶつかる
+       # （upload-artifact v4 は同名を拒む）ので、overwrite: true で上書きする。
+       - name: Upload E2E summary

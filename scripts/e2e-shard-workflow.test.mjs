@@ -107,6 +107,20 @@ describe("ci.yml の E2E の結果を job summary に出す段（#803）", () =>
     assert.doesNotMatch(upload, /name: e2e-summary-\d/);
   });
 
+  test("シャードの番号は matrix の値を --shard で要約へ入れ、集約はシャードの数を --shard-total で渡す（matrix の行数と合う）", () => {
+    const shard = stepsOf("e2e-shard").find((s) => s.includes("scripts/summarize-e2e-ci.mjs"));
+    assert.match(shard, /^\s+SHARD: \$\{\{ matrix\.shard \}\}\s*$/m);
+    assert.match(shard, /--shard "\$SHARD"/);
+    const agg = stepsOf("e2e").find((s) => s.includes("scripts/summarize-e2e-ci.mjs"));
+    assert.match(agg, /--shard-total "\$SHARD_TOTAL"/);
+    const total = Number(/^\s+SHARD_TOTAL: (\d+)\s*$/m.exec(agg)?.[1]);
+    const matrix = /^\s+shard: \[([\d, ]+)\]\s*$/m.exec(stripComments(CI.slice(CI.indexOf("\n  e2e-shard:\n"), CI.indexOf("\n  e2e:\n"))))?.[1];
+    assert.ok(matrix, "e2e-shard の matrix.shard がある");
+    const rows = matrix.split(",").map((n) => Number(n.trim()));
+    assert.deepEqual(rows, Array.from({ length: rows.length }, (_, i) => i + 1), "matrix.shard は 1 から続く");
+    assert.equal(total, rows.length, "集約の SHARD_TOTAL は matrix の行数");
+  });
+
   test("集約の段は、checkout の後ろ（スクリプトを読むため）に並ぶ", () => {
     const steps = stepsOf("e2e");
     const at = (needle) => steps.findIndex((s) => s.includes(needle));

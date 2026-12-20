@@ -4245,4 +4245,28 @@ export const PKG_MUTATIONS = [
     tests: ["e2e-shard-workflow.test.mjs"],
     note: "#803。流し直し（Re-run failed jobs）で成果物の名前がぶつかる・アップロードが一時的に落ちると、見せるだけの段でシャードが赤くなる。",
   },
+  {
+    id: 5709,
+    label: "E2E の要約の合算が、シャードの番号を要約の番号でなく入力の並びで振る",
+    patch: "m5709-e2e-summary-shard-number-by-position.patch",
+    pkg: "scripts",
+    tests: ["summarize-e2e-ci.test.mjs"],
+    note: "#803。シャード 2 の要約が欠けると、3・4 が 2・3 と出て、遅いシャードの番号が実際の番号とずれる。",
+  },
+  {
+    id: 5710,
+    label: "E2E の要約の合算が、シャードの並びを文字列順にする（10 が 2 の前に来る）",
+    patch: "m5710-e2e-summary-shard-sorted-as-string.patch",
+    pkg: "scripts",
+    tests: ["summarize-e2e-ci.test.mjs"],
+    note: "#803。シャードが 10 本以上になると表の行が数の順に並ばない。",
+  },
+  {
+    id: 5711,
+    label: "e2e-shard の summary の段が、--shard で番号を渡さない",
+    patch: "m5711-e2e-shard-summary-drops-shard-number.patch",
+    pkg: "scripts",
+    tests: ["e2e-shard-workflow.test.mjs"],
+    note: "#803。要約に番号が入らず、集約の表が入力（成果物の並び）の順の番号で出る。",
+  },
 ];
