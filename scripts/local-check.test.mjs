@@ -48,6 +48,14 @@ test("WebKit の E2E（#674）は全件の段で E2E の後に流し、速い段
   assert.ok(fast.filter((c) => c.job === "e2e-webkit").every((c) => c.reason));
 });
 
+test("PR ごとの撮影（#806）は、全件の段でも流さず理由つきで省略する（見せるだけで合否に使わない）", () => {
+  for (const mode of ["full", "fast"]) {
+    const screens = planChecks(deriveChecks(workflow), mode, true).filter((c) => c.job === "screens");
+    assert.ok(screens.some((c) => c.command.includes("e2e:screens")), "前提: screens ジョブの撮影の段を読めていること");
+    assert.ok(screens.every((c) => c.reason), mode);
+  }
+});
+
 test("CI に足した検査・変えた引数が自動で全件の段に入る", () => {
   const changed = workflow.replace("- run: pnpm lint", "- run: node scripts/new-check.mjs --strict\n      - run: pnpm lint --new-flag");
   const plan = planChecks(deriveChecks(changed), "full", true);

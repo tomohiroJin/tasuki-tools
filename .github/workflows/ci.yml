@@ -323,6 +323,104 @@ jobs:
           path: e2e/test-results/
           retention-days: 7
 
+  # PR ごとの画面の撮影（#806）。画面に触れる PR で、触ったアプリの主な状態を DoD の幅（320・390・768・1280・1920）で撮り、成果物にして PR から開けるようにする。
+  # 動くものを利用者に見せるのが遅く、見た目のずれが大きくなってから見つかった（2026-12 の大反省会・#763〜#769）ので、手元で起動しなくても見られる形にする。
+  # **見せるだけで、合否に使わない**（ADR 0035 決定 4）。必須チェックに入れず、どのジョブの needs にもしない。ジョブも撮影の段も continue-on-error で、落ちても PR を赤くしない。
+  # **PR へのコメントは書かない**（GITHUB_TOKEN の権限は read を既定にする。ADR 0012 D8）。代わりに job summary に成果物の名前と開き方を書く。PR の Checks から、この summary と成果物に届く。
+  # 画面に触れるか・どのアプリかは scripts/ci-scope.mjs（表は e2e/screenshots/targets.json）が決める。触れない PR では、準備も撮影も飛ばす（ステップ単位の if）。
+  # **準備の段は e2e-shard の写し**（scope の出力の名前だけが違う）。ずれたら scripts/screens-workflow.test.mjs が落ちる。手元は live-check（docs/guides/procedures/live-check.md の「PR ごとに見せる」）。
+  screens:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - id: toolchain
+        run: |
+          node_version="$(jq -er .node toolchain.json)"
+          bun_version="$(jq -er .bun toolchain.json)"
+          caddy_version="$(jq -er .caddy toolchain.json)"
+          { echo "node=$node_version"; echo "bun=$bun_version"; echo "caddy=$caddy_version"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ steps.toolchain.outputs.node }}
+
+      - id: scope
+        run: node scripts/ci-scope.mjs
+
+      - run: corepack enable
+        if: steps.scope.outputs.screens == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: steps.scope.outputs.screens == 'true'
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+
+      - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.screens == 'true'
+
+      - name: Cache Caddy
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.scope.outputs.screens == 'true'
+        with:
+          path: ~/.cache/tasuki-e2e
+          key: caddy-${{ steps.toolchain.outputs.caddy }}
+
+      - id: playwright-version
+        if: steps.scope.outputs.screens == 'true'
+        run: echo "version=$(node -p "require('./e2e/package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.scope.outputs.screens == 'true'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.playwright-version.outputs.version }}-chromium
+      - run: pnpm --filter @tasuki/e2e exec playwright install --with-deps chromium
+        if: steps.scope.outputs.screens == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+      - run: pnpm --filter @tasuki/e2e exec playwright install-deps chromium
+        if: steps.scope.outputs.screens == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+
+      - run: pnpm build
+        if: steps.scope.outputs.screens == 'true'
+
+      # 撮る。通常の E2E（pnpm e2e・シャード）とは別の設定で流す（e2e/playwright.screenshots.config.ts）。サーバーの起動は同じ globalSetup。
+      - name: 画面を撮る（主な幅）
+        if: steps.scope.outputs.screens == 'true'
+        continue-on-error: true
+        env:
+          TASUKI_SHOT_APPS: ${{ steps.scope.outputs.screen_apps }}
+          TASUKI_SHOT_DIR: screens-out
+        run: pnpm --filter @tasuki/e2e e2e:screens
+
+      # 成果物の中で開ける index.html を作る（Markdown は捨てる。URL が要る summary は upload の後に出す）
+      - name: 撮った画面の index.html を作る
+        if: always() && steps.scope.outputs.screens == 'true'
+        continue-on-error: true
+        run: node scripts/summarize-screens.mjs screens-out --artifact-name "screens" --html-out screens-out/index.html > /dev/null
+      - name: Upload screens
+        id: upload-screens
+        if: always() && steps.scope.outputs.screens == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: screens-${{ github.run_id }}
+          path: screens-out/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+      - name: 撮った画面の場所を summary に出す
+        if: always() && steps.scope.outputs.screens == 'true'
+        continue-on-error: true
+        env:
+          ARTIFACT_NAME: screens-${{ github.run_id }}
+          ARTIFACT_URL: ${{ steps.upload-screens.outputs.artifact-url }}
+        run: node scripts/summarize-screens.mjs screens-out --artifact-name "$ARTIFACT_NAME" --artifact-url "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+
   # ランダムな順のテスト（#524・#495 の B）。各パッケージの test を --sequence.shuffle（vitest）・
   # --randomize（bun）つきで流し、前のテストの状態に頼る順番依存を見つける。
   # 種は毎回変えてログの先頭に出し、落ちたパッケージごとに同じ種で手元で再現するコマンドを出す。
