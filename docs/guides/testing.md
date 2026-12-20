@@ -50,9 +50,14 @@ CI では `ci`・`e2e` と並列の別ジョブなので、`ci` の臨界経路�
 
 ```bash
 pnpm build            # web アプリのビルドが必要（^build として依存）
-pnpm e2e              # ローカル環境に立てて全シナリオを実行
+pnpm e2e              # ローカル環境に立てて全シナリオを実行（全件は CI の仕事。PR の前は下の絞り込みを使う）
 pnpm e2e -- --grep @smoke   # @smoke タグのシナリオだけ実行
+pnpm e2e -- specs/<名前>.spec.ts   # 触った画面の spec だけ実行
+pnpm e2e -- --shard 1/4     # 全件を 4 つに分けた 1 つ（CI の `e2e-shard` と同じ分け方）
 ```
+
+**PR の前に手元で流すのは、触った範囲だけです**（触ったパッケージの単体＋関係するアプリの spec＋`@core`。`pnpm e2e -- --grep @core`）。
+E2E の全件は CI が `e2e-shard` に分けて流します（段ごとの使い分けは [`checks.md`](./checks.md)の「変異検査と E2E は、段ごとに流す範囲を変えます」）。
 
 E2E は実行ごとに空きポート・設定・ログの置き場を分けるため、`pnpm dev` や
 別の E2E と同時実行できます。同じ checkout で並行する場合は、実行中にソースや
