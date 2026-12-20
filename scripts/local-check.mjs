@@ -67,14 +67,12 @@ export function deriveChecks(workflow) {
     const id = /^\s*(?:- )?id: ([\w-]+)$/m.exec(step.text)?.[1];
     let reason;
     if (["toolchain", "scope", "playwright-version"].includes(id)) reason = `CI の準備（${id}）。手元は事前の版チェックと差分判定を使う`;
+    if (/^node scripts\/summarize-e2e-ci\.mjs(?:\s|$)/.test(command)) reason = "CI の job summary（#803）。手元は端末の出力を読む";
     if (["corepack enable", "pnpm install --frozen-lockfile"].includes(command) || /^pnpm --filter @tasuki\/e2e exec playwright install/.test(command)) {
       reason = "CI の導入処理。手元では先に依存・ブラウザを導入する";
     }
     if (/^node scripts\/install-with-supply-chain-check\.mjs(?:\s|$)/.test(command)) {
       reason = "新規チェックアウトの CI で install の検証実行を確かめる処理。導入済みの手元では省略する";
-    }
-    if (/^node scripts\/summarize-e2e-ci\.mjs(?:\s|$)/.test(command)) {
-      reason = "CI の job summary（#803）。手元は端末の出力を読む";
     }
     if (step.job === "mutation-all" || step.job === "e2e") reason = "CI の結果集約。手元は最後の一覧と終了コードで集約する";
     if (reason) { checks.push({ job: step.job, command, reason }); continue; }
