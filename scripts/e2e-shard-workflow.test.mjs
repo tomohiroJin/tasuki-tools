@@ -7,7 +7,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { aggregateJobProblems, jobTimeoutMinutes } from "./lib/workflow.mjs";
+import { aggregateJobProblems, jobTimeoutMinutes, splitJobs, splitSteps, stripComments } from "./lib/workflow.mjs";
 
 const CI = fs.readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 const AGG = { job: "e2e", needs: "e2e-shard" };
@@ -42,5 +42,67 @@ describe("ci.yml の e2e 集約ジョブ（#801）", () => {
 
   test("成果物の名前はシャードごとに変わり、ジョブの表示（matrix.shard・1 始まり）と同じ番号を使う", () => {
     assert.match(CI, /name: e2e-artifacts-\$\{\{ matrix\.shard \}\}/);
+  });
+});
+
+/** ジョブの段（コメントを外したテキスト）。 */
+const stepsOf = (job) => {
+  const found = splitJobs(CI).find((j) => j.name === job);
+  assert.ok(found, `${job} ジョブがある`);
+  return splitSteps(found.lines).map((s) => stripComments(s.text));
+};
+const summaryStepOf = (job) => stepsOf(job).find((s) => s.includes("scripts/summarize-e2e-ci.mjs"));
+
+describe("ci.yml の E2E の結果を job summary に出す段（#803）", () => {
+  test("e2e-shard・e2e-webkit・e2e のどれにも、結果を summary へ流す段がある", () => {
+    for (const job of ["e2e-shard", "e2e-webkit", "e2e"]) {
+      const step = summaryStepOf(job);
+      assert.ok(step, `${job} に summarize-e2e-ci.mjs の段がある`);
+      assert.match(step, />> "\$GITHUB_STEP_SUMMARY"/, job);
+    }
+  });
+
+  test("どの段も、先の段が落ちた後でも走り（always）、集計の失敗でジョブを赤にしない（continue-on-error）", () => {
+    for (const job of ["e2e-shard", "e2e-webkit", "e2e"]) {
+      const step = summaryStepOf(job);
+      assert.match(step, /^\s+if: always\(\)/m, `${job}: if: always()`);
+      assert.match(step, /^\s+continue-on-error: true\s*$/m, `${job}: continue-on-error`);
+    }
+  });
+
+  test("main の必須チェックの判定の段は continue-on-error にしない（集計の段を足しても判定を弱めない）", () => {
+    const gate = stepsOf("e2e").find((s) => s.includes('test "$RESULT" = success'));
+    assert.ok(gate, "前提: 判定の段があること");
+    assert.doesNotMatch(gate, /continue-on-error/);
+  });
+
+  test("シャードは要約を成果物に上げ、集約が同じ鍵の組で受ける（上げる名前の頭・受ける pattern・置き場）", () => {
+    const shard = summaryStepOf("e2e-shard");
+    const jsonOut = /--json-out (\S+)/.exec(shard)?.[1];
+    assert.ok(jsonOut, "--json-out がある");
+    const upload = stepsOf("e2e-shard").find((s) => s.includes("name: e2e-summary-${{ matrix.shard }}"));
+    assert.ok(upload, "成果物の名前は e2e-summary-<番号>");
+    assert.match(upload, /^\s+if: always\(\)/m);
+    assert.ok(upload.includes(`path: ${jsonOut}`), "上げるファイルは --json-out と同じ");
+    const download = stepsOf("e2e").find((s) => s.includes("actions/download-artifact@"));
+    assert.ok(download, "集約が成果物を受ける");
+    assert.match(download, /^\s+pattern: e2e-summary-\*\s*$/m);
+    const dir = /^\s+path: (\S+)\s*$/m.exec(download)?.[1];
+    assert.ok(summaryStepOf("e2e").includes(`summarize-e2e-ci.mjs ${dir} `), "集計は受けた置き場を読む");
+    // 成果物の名前はシャードごとに変わる（同じ名前は 1 つの run で重複すると upload が落ちる）
+    assert.doesNotMatch(upload, /name: e2e-summary-\d/);
+  });
+
+  test("集約の段は、checkout の後ろ（スクリプトを読むため）に並ぶ", () => {
+    const steps = stepsOf("e2e");
+    const at = (needle) => steps.findIndex((s) => s.includes(needle));
+    assert.ok(at("actions/checkout@") >= 0 && at("actions/checkout@") < at("summarize-e2e-ci.mjs"));
+    assert.ok(at("actions/download-artifact@") < at("summarize-e2e-ci.mjs"));
+  });
+
+  test("入力は Playwright の設定が CI で書く JSON。シャードと WebKit は同じ置き場（e2e/test-results）を読む", () => {
+    const config = fs.readFileSync(new URL("../e2e/playwright.config.ts", import.meta.url), "utf8");
+    assert.match(config, /if \(isCi\) reporters\.push\(\['json', \{ outputFile: `\$\{TEST_RESULTS_DIR\}\/results\.json` \}\]\)/);
+    for (const job of ["e2e-shard", "e2e-webkit"]) assert.match(summaryStepOf(job), /summarize-e2e-ci\.mjs e2e\/test-results /, job);
   });
 });
