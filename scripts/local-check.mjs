@@ -73,24 +73,27 @@ export function deriveChecks(workflow) {
     if (/^node scripts\/install-with-supply-chain-check\.mjs(?:\s|$)/.test(command)) {
       reason = "新規チェックアウトの CI で install の検証実行を確かめる処理。導入済みの手元では省略する";
     }
-    if (step.job === "mutation-all") reason = "CI の結果集約。手元は最後の一覧と終了コードで集約する";
+    if (step.job === "mutation-all" || step.job === "e2e") reason = "CI の結果集約。手元は最後の一覧と終了コードで集約する";
     if (reason) { checks.push({ job: step.job, command, reason }); continue; }
     const matrix = jobs.find((j) => j.name === step.job).lines.map((l) => l.text).join("\n");
     const shell = /^\s*shell:\s*(.+)$/m.exec(step.text)?.[1];
     if (shell && shell !== "bash") throw new Error(`行 ${step.line}: 未対応の shell: ${shell}`);
-    if (step.job === "mutation") {
-      if (/^\s*working-directory:/m.test(step.text)) throw new Error("mutation の作業場所を再現できません");
+    // シャードに分けたジョブ（mutation と e2e-shard・#801）。段が SHARD_INDEX・SHARD_TOTAL を env で受ける段だけを、シャードの数だけ流す。
+    // mutation は全段がシャードの段。e2e-shard の build などシャードを使わない段は、1 回だけ流す（下の else）
+    const isShardJob = step.job === "mutation" || step.job === "e2e-shard";
+    if (isShardJob && (step.job === "mutation" || /\bSHARD_(INDEX|TOTAL)\b/.test(step.text))) {
+      if (/^\s*working-directory:/m.test(step.text)) throw new Error(`${step.job} の作業場所を再現できません`);
       const shard = /^ {8}shard: \[([\d, ]+)\]\s*$/m.exec(matrix);
       const dimensions = matrix.split(/^ {4}steps:/m)[0].match(/^ {8}[\w-]+:/gm) ?? [];
-      if (!shard || dimensions.length !== 1) throw new Error("mutation の matrix は shard の一軸だけにしてください");
+      if (!shard || dimensions.length !== 1) throw new Error(`${step.job} の matrix は shard の一軸だけにしてください`);
       const total = shard[1].split(",").length;
       const expected = { SHARD_INDEX: "${{ strategy.job-index }}", SHARD_TOTAL: "${{ strategy.job-total }}" };
       const entries = [...step.text.matchAll(/^ {10}([\w-]+): (.+)$/gm)].map((m) => [m[1], m[2]]);
-      if (JSON.stringify(Object.fromEntries(entries)) !== JSON.stringify(expected)) throw new Error("mutation の env を再現できません");
+      if (JSON.stringify(Object.fromEntries(entries)) !== JSON.stringify(expected)) throw new Error(`${step.job} の env を再現できません`);
       if (command.includes("${{")) throw new Error("run 内の GitHub 式は env 経由にしてください");
       for (let i = 0; i < total; i++) checks.push({ job: step.job, command, env: { SHARD_INDEX: String(i), SHARD_TOTAL: String(total) } });
     } else {
-      if (/^\s*env:|^\s*working-directory:|\$\{\{|^\s*matrix:/m.test(step.text) || /^\s*matrix:/m.test(matrix)) {
+      if (/^\s*env:|^\s*working-directory:|\$\{\{|^\s*matrix:/m.test(step.text) || (!isShardJob && /^\s*matrix:/m.test(matrix))) {
         throw new Error(`行 ${step.line}: CI 固有の env・作業場所・式・matrix を再現できません`);
       }
       checks.push({ job: step.job, command });
@@ -98,7 +101,7 @@ export function deriveChecks(workflow) {
   }
   if (parsed === 0 || parsed !== runCount) throw new Error(`workflow の run をすべて読めません（${parsed}/${runCount}）。ブロック形式を使ってください`);
   // E2E と変異は最後にする。各ジョブの中の順序とコマンドは保存する。
-  const order = ["ci", "docs", "quality", "shuffle", "e2e", "e2e-webkit", "mutation", "mutation-all"];
+  const order = ["ci", "docs", "quality", "shuffle", "e2e-shard", "e2e", "e2e-webkit", "mutation", "mutation-all"];
   return checks.sort((a, b) => (order.indexOf(a.job) < 0 ? 0 : order.indexOf(a.job)) - (order.indexOf(b.job) < 0 ? 0 : order.indexOf(b.job)));
 }
 
@@ -111,7 +114,7 @@ export function planChecks(checks, mode, code) {
       mutationSeen = true;
       return { job: check.job, command: "node scripts/mutation-check.mjs --changed" };
     }
-    if (check.job === "e2e" || check.job === "e2e-webkit" || check.job === "shuffle" || check.command === "pnpm build") {
+    if (check.job === "e2e-shard" || check.job === "e2e-webkit" || check.job === "shuffle" || check.command === "pnpm build") {
       return { ...check, reason: "速い段では省略。全件の段で流す" };
     }
     if (!code && /^pnpm (typecheck|lint|test)$/.test(check.command)) return { ...check, reason: "差分は文書のみ" };

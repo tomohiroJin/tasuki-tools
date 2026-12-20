@@ -24,7 +24,11 @@ const read = (rel) => fs.readFileSync(new URL(`../${rel}`, import.meta.url), "ut
 const CI = read(".github/workflows/ci.yml");
 const REPEAT = read(".github/workflows/e2e-repeat.yml");
 
-const ciSteps = () => splitE2eSteps(CI, "e2e", { stripScope: true });
+// ci.yml の E2E の段（#801: シャードごとに --shard を渡す）。env の 2 行と --shard の引数は、シャードを分ける CI だけのもの
+const CI_E2E_RUN = '        run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"\n';
+const CI_E2E_HEAD = "      - name: E2E（分けた 1 つ）\n";
+
+const ciSteps = () => splitE2eSteps(CI, "e2e-shard", { stripScope: true });
 const repeatSteps = (text = REPEAT) => splitE2eSteps(text, "e2e-repeat", { stripScope: false });
 
 describe("準備の段が ci.yml の e2e ジョブと同じ", () => {
@@ -66,9 +70,9 @@ describe("準備の段が ci.yml の e2e ジョブと同じ", () => {
     assert.deepEqual(repeatSteps().between, ciSteps().between);
     const extra = "      - run: node scripts/extra-e2e-setup.mjs\n";
     const insert = (text, before, ifLine) => text.replace(before, `${extra}${ifLine}${before}`);
-    const ci2 = insert(CI, "      - run: pnpm e2e\n", "        if: steps.scope.outputs.code == 'true'\n");
+    const ci2 = insert(CI, CI_E2E_HEAD, "");
     assert.notEqual(ci2, CI, "前提: 置き換えが当たること");
-    const ciExtra = splitE2eSteps(ci2, "e2e", { stripScope: true }).between;
+    const ciExtra = splitE2eSteps(ci2, "e2e-shard", { stripScope: true }).between;
     assert.equal(ciExtra.length, 1);
     // 写さなければ赤（ci.yml だけが段を足した）
     assert.notDeepEqual(repeatSteps().between, ciExtra);
@@ -81,13 +85,17 @@ describe("準備の段が ci.yml の e2e ジョブと同じ", () => {
   test("pnpm e2e の段: ci.yml の引数と run 以外の鍵（env など）が写しにある。repeat 用の引数・env だけが違う", () => {
     assert.deepEqual(compareE2eStep(CI, REPEAT), []);
     // ci.yml が引数を変えたら、写しにも入れるまで赤
-    const ciArgs = CI.replace("      - run: pnpm e2e\n", "      - run: pnpm e2e -- --workers=4\n");
+    const ciArgs = CI.replace(CI_E2E_RUN, CI_E2E_RUN.replace("\n", " --workers=4\n"));
     assert.notEqual(ciArgs, CI, "前提: 置き換えが当たること");
     assert.ok(compareE2eStep(ciArgs, REPEAT).length > 0, "ci.yml の引数の変更が見逃された");
     const repeatArgs = REPEAT.replace('--repeat-each="$REPEAT"', '--repeat-each="$REPEAT" --workers=4');
     assert.deepEqual(compareE2eStep(ciArgs, repeatArgs), []);
+    // シャードの引数・env は ci.yml だけのもの（外して比べる）。ただし決まった形だけ。別の形（固定の番号・別の env）はずれとして残る
+    assert.deepEqual(compareE2eStep(CI.replace(CI_E2E_RUN, '        run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL" --workers=4\n'), REPEAT.replace('--repeat-each="$REPEAT"', '--repeat-each="$REPEAT" --workers=4')), []);
+    assert.ok(compareE2eStep(CI.replace(CI_E2E_RUN, '        run: pnpm e2e -- --shard 1/4\n'), REPEAT).length > 0, "固定のシャードの引数が見逃された");
+    assert.ok(compareE2eStep(CI.replace("          SHARD_INDEX: ${{ strategy.job-index }}\n", "          SHARD_INDEX: 0\n"), REPEAT).length > 0, "固定の SHARD_INDEX が見逃された");
     // ci.yml が e2e の段に env を足したら、写しにも入れるまで赤
-    const ciEnv = CI.replace("      - run: pnpm e2e\n", "      - run: pnpm e2e\n        env:\n          TASUKI_FLAG: \"1\"\n");
+    const ciEnv = CI.replace("          SHARD_TOTAL: ${{ strategy.job-total }}\n        run: pnpm e2e", "          SHARD_TOTAL: ${{ strategy.job-total }}\n          TASUKI_FLAG: \"1\"\n        run: pnpm e2e");
     assert.notEqual(ciEnv, CI, "前提: 置き換えが当たること");
     assert.ok(compareE2eStep(ciEnv, REPEAT).length > 0, "ci.yml の env の追加が見逃された");
     const repeatEnv = REPEAT.replace("          REPEAT: ${{ inputs.repeat }}\n", "          REPEAT: ${{ inputs.repeat }}\n          TASUKI_FLAG: \"1\"\n");
@@ -107,7 +115,7 @@ describe("準備の段が ci.yml の e2e ジョブと同じ", () => {
 
   test("pnpm e2e の段の run に、ほかの行を足したら赤（ci.yml 側は不可・写し側は既知の mkdir だけ可）", () => {
     // 複数行の run にして、ci.yml に export を足す
-    const ciExport = CI.replace("      - run: pnpm e2e\n", "      - run: |\n          export TASUKI_X=1\n          pnpm e2e\n");
+    const ciExport = CI.replace(CI_E2E_RUN, '        run: |\n          export TASUKI_X=1\n          pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"\n');
     assert.notEqual(ciExport, CI, "前提: 置き換えが当たること");
     assert.ok(compareE2eStep(ciExport, REPEAT).length > 0, "ci.yml の run の export が見逃された");
     // 写しに export を足す（mkdir 以外の行）
@@ -117,7 +125,7 @@ describe("準備の段が ci.yml の e2e ジョブと同じ", () => {
   });
 
   test("ジョブ直下の設定（env・container・services など）を足していない。runs-on と、workflow 直下の env が同じ", () => {
-    assert.deepEqual(jobLevelKeys(CI, "e2e"), ["runs-on", "steps"], "ci.yml の e2e ジョブに設定が増えた。写しへの影響を見てください");
+    assert.deepEqual(jobLevelKeys(CI, "e2e-shard"), ["name", "runs-on", "timeout-minutes", "strategy", "steps"], "ci.yml の e2e-shard ジョブに設定が増えた。写しへの影響を見てください");
     const allowed = ["runs-on", "timeout-minutes", "steps"];
     assert.deepEqual(jobLevelKeys(REPEAT, "e2e-repeat"), allowed);
     const line = (text, re) => re.exec(text)?.[0];
@@ -127,7 +135,7 @@ describe("準備の段が ci.yml の e2e ジョブと同じ", () => {
     assert.equal(topLevelEnv(REPEAT), topLevelEnv(CI));
     assert.notEqual(topLevelEnv(CI.replace('COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"\n', 'COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"\n  EXTRA_FLAG: "1"\n')), topLevelEnv(REPEAT));
     // env を足した ci.yml は検出できる
-    assert.notDeepEqual(jobLevelKeys(CI.replace("  e2e:\n    runs-on: ubuntu-latest\n", "  e2e:\n    runs-on: ubuntu-latest\n    env:\n      X: 1\n"), "e2e"), ["runs-on", "steps"]);
+    assert.notDeepEqual(jobLevelKeys(CI.replace("  e2e-shard:\n", "  e2e-shard:\n    env:\n      X: 1\n"), "e2e-shard"), jobLevelKeys(CI, "e2e-shard"));
   });
 });
 
@@ -202,7 +210,7 @@ describe("local-check が拾わない", () => {
     const commands = deriveChecks(CI).map((c) => c.command);
     assert.ok(!commands.some((c) => c.includes("--repeat-each") || c.includes("summarize-e2e-repeat")));
     // ci.yml の `pnpm e2e` は 1 回きりで、繰り返しの引数を持たない
-    assert.ok(commands.includes("pnpm e2e"));
+    assert.ok(commands.some((c) => c.startsWith("pnpm e2e -- --shard ")));
   });
 
   test("もし e2e-repeat.yml を渡されれば、CI 固有の env・式を再現できないと止まる（黙って段に入らない）", () => {
