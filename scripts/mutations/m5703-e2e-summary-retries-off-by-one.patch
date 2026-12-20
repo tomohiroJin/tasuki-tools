@@ -1,0 +1,13 @@
+diff --git a/scripts/summarize-e2e-ci.mjs b/scripts/summarize-e2e-ci.mjs
+index 7349f09b5..bb232fb1f 100644
+--- a/scripts/summarize-e2e-ci.mjs
++++ b/scripts/summarize-e2e-ci.mjs
+@@ -86,7 +86,7 @@ export function summarizeReport(report) {
+       id,
+       file,
+       status: statusOf(test),
+-      retries: Math.max(0, results.length - 1),
++      retries: Math.max(0, results.length),
+       durationMs: results.reduce((sum, r) => sum + (Number.isFinite(r.duration) ? r.duration : 0), 0),
+     });
+   }
