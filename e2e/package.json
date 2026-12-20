@@ -7,8 +7,9 @@
     "test": "vitest run",
     "e2e": "TASUKI_E2E_TARGET=local playwright test",
     "e2e:webkit": "TASUKI_E2E_TARGET=local TASUKI_E2E_BROWSER=webkit playwright test",
+    "e2e:screens": "TASUKI_E2E_TARGET=local playwright test -c playwright.screenshots.config.ts",
     "e2e:prod": "TASUKI_E2E_TARGET=production playwright test --grep \"@smoke|@core\"",
-    "lint": "eslint harness fixtures support specs tests --no-error-on-unmatched-pattern",
+    "lint": "eslint harness fixtures support specs screenshots tests --no-error-on-unmatched-pattern",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

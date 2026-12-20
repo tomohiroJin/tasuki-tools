@@ -9,8 +9,10 @@
     "fixtures",
     "support",
     "specs",
+    "screenshots",
     "tests",
     "playwright.config.ts",
+    "playwright.screenshots.config.ts",
     "vitest.config.ts"
   ]
 }
