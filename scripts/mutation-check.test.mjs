@@ -22,6 +22,7 @@ import {
   isHeavyGroup,
 } from "./mutation-check.mjs";
 import { MUTATIONS } from "./lib/mutation-declarations.mjs";
+import { aggregateJobProblems } from "./lib/workflow.mjs";
 import { mechanismFilesFrom, selectMutations } from "./lib/mutation-select.mjs";
 import { groupByControl } from "./lib/mutation-partition.mjs";
 import * as lockLib from "./lib/mutation-lock.mjs";
@@ -580,12 +581,7 @@ describe("CI への配線: 変異検査を分けて流す（#481）", () => {
   });
 
   test("集約のジョブはシャードのジョブを needs に持ち、いつも走り、結果が success でなければ赤くなる", () => {
-    const block = ci.slice(ci.indexOf("\n  mutation-all:"), ci.indexOf("\n  quality:"));
-    assert.ok(block.length > 0, "mutation-all ジョブが見つからない");
-    assert.match(block, /^\s*needs: mutation\s*$/m);
-    assert.match(block, /^\s*if: always\(\)\s*$/m);
-    assert.match(block, /^\s*RESULT: \$\{\{ needs\.mutation\.result \}\}\s*$/m);
-    assert.match(block, /test "\$RESULT" = success/);
+    assert.deepEqual(aggregateJobProblems(ci, { job: "mutation-all", needs: "mutation" }), []);
   });
 });
 
