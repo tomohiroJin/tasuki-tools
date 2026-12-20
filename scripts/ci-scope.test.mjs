@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { decideScope, parseDiffOutput, formatOutputs } from "./ci-scope.mjs";
+import { decideScope, parseDiffOutput, formatOutputs, buildOutputs, decideScreensOrAll } from "./ci-scope.mjs";
 
 describe("decideScope", () => {
   test("文書だけの変更では code が false", () => {
@@ -63,5 +63,30 @@ describe("formatOutputs", () => {
     const scope = { code: false };
     // When / Then
     assert.equal(formatOutputs(scope), "code=false\n");
+  });
+});
+
+describe("画面の判定が壊れても、code の出力は変わらない（#806）", () => {
+  const broken = () => {
+    throw new Error("表が壊れています");
+  };
+
+  test("表が読めないときは全アプリを撮る側へ倒す（apps が空＝全アプリ）", () => {
+    assert.deepEqual(decideScreensOrAll(["apps/dice-web/src/a.tsx"], broken), { screens: true, apps: [] });
+  });
+
+  test("code の行は、表が正しいときと壊れているときで同じ", () => {
+    for (const files of [["docs/a.md"], ["scripts/x.mjs"], ["apps/dice-web/src/a.tsx"]]) {
+      const scope = decideScope(files);
+      const ok = buildOutputs(scope, files);
+      const ng = buildOutputs(scope, files, broken);
+      assert.equal(ng.split("\n")[0], ok.split("\n")[0], files.join(","));
+      assert.equal(ng, `code=${scope.code}\nscreens=true\nscreen_apps=\n`);
+    }
+  });
+
+  test("読めても形が壊れた表（apps が無い）で判定が落ちる場合も同じ", () => {
+    const files = ["docs/a.md"];
+    assert.equal(buildOutputs({ code: false }, files, () => ({})), "code=false\nscreens=true\nscreen_apps=\n");
   });
 });
