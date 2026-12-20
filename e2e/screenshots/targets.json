@@ -1,0 +1,18 @@
+{
+  "//": "PR ごとの撮影（#806）の、アプリと変更の置き場の対応。**アプリを足すときは 1 行足す**（apps/ の足し忘れは scripts/ci-screens.test.mjs が落とす。開く手順は e2e/screenshots/openers.ts に同じ名前で足す）。paths は『変更されるとそのアプリの画面が変わる』置き場の接頭辞。shared は『変わると全アプリの画面が変わりうる』置き場（全アプリを撮る）。",
+  "apps": [
+    { "app": "landing", "paths": ["apps/landing/"] },
+    { "app": "timer", "paths": ["apps/timer-web/", "packages/timer-core/"] },
+    { "app": "poker", "paths": ["apps/poker-web/", "packages/poker-core/"] },
+    { "app": "topic", "paths": ["apps/topic-web/", "packages/topic-core/"] },
+    { "app": "roulette", "paths": ["apps/roulette-web/", "packages/roulette-core/"] },
+    { "app": "agenda", "paths": ["apps/agenda-web/", "packages/agenda-core/"] },
+    { "app": "checkin", "paths": ["apps/checkin-web/", "packages/checkin-core/"] },
+    { "app": "track", "paths": ["apps/track-web/", "packages/track-core/"] },
+    { "app": "dice", "paths": ["apps/dice-web/", "packages/dice-core/"] },
+    { "app": "amida", "paths": ["apps/amida-web/", "packages/amida-core/"] },
+    { "app": "vote", "paths": ["apps/vote-web/", "packages/vote-core/"] }
+  ],
+  "shared": ["packages/ui/", "packages/web-kit/", "packages/invite-ui/", "packages/markdown/", "e2e/screenshots/"],
+  "notScreens": ["apps/tasuki-sync/"]
+}

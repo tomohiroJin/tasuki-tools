@@ -12,6 +12,7 @@
 
 import fs from "node:fs";
 import { decideScope } from "./lib/ci-scope.mjs";
+import { decideScreens, formatScreenOutputs, loadTargets } from "./lib/ci-screens.mjs";
 import { execFileSync } from "node:child_process";
 import { isDirectRun } from "./lib/direct-run.mjs";
 
@@ -61,18 +62,23 @@ function changedFiles() {
 
 function main() {
   let scope;
+  let screens;
+  const targets = loadTargets();
   try {
     const files = changedFiles();
     scope = decideScope(files);
-    console.log(`変更 ${files.length} ファイル → code=${scope.code}`);
+    // 画面に触れるか・どのアプリか（#806）。撮影は見せるだけの別ジョブが読む。code の判定とは独立
+    screens = decideScreens(files, targets);
+    console.log(`変更 ${files.length} ファイル → code=${scope.code} screens=${screens.screens} apps=${screens.apps.join(",")}`);
     for (const f of files) console.log(`  ${f}`);
   } catch (error) {
     // **fail-open**: 判定できなければ全部走らせる
     scope = { code: true };
+    screens = decideScreens([], targets);
     console.log(`判定できないため全ジョブを走らせます: ${error.message}`);
   }
   const out = process.env.GITHUB_OUTPUT;
-  if (out) fs.appendFileSync(out, formatOutputs(scope));
+  if (out) fs.appendFileSync(out, formatOutputs(scope) + formatScreenOutputs(screens));
 }
 
 if (isDirectRun(import.meta.url, process.argv[1])) main();
