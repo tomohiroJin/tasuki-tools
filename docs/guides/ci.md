@@ -60,6 +60,7 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 | `e2e-shard`（matrix の行ごとに 1 つ） | E2E（Chromium）の全件を `--shard k/n` で分けた 1 つ（#801。`docs/adr/0029` の変異検査と同じ方式。4 本で始めた） | コードに関わる変更 |
 | `e2e` | `e2e-shard` の全シャードが通ったかを 1 つにまとめる。**main の必須チェックの名前**（シャードの数を変えても名前を変えない） | **常時**（シャードの結果を見るだけ） |
 | `e2e-webkit` | E2E の `@core`・`@webkit` を WebKit で（`pnpm e2e:webkit`。`docs/adr/0031` の追記（#674）） | コードに関わる変更 |
+| `screens` | PR で画面に触れた変更の、触ったアプリの主な状態を 5 つの幅で撮って成果物にする（#806。見せるだけ。必須チェックに入れず、落ちても赤くならない。[`procedures/live-check.md`](./procedures/live-check.md#pr-ごとに見せる806)） | **PR のとき**・画面に触れる変更（`scripts/ci-scope.mjs` の `screens`） |
 | `shuffle` | ランダムな順のテスト（`node scripts/test-shuffled.mjs --all`。[`testing.md`](./testing.md#ランダムな順のテスト524)） | コードに関わる変更 |
 | `mutation`（matrix の行ごとに 1 つ） | 変異検査の全件を `--shard k/n` で分けた 1 つ（[検査系](./checks.md#検査系)。`docs/adr/0029`） | コードに関わる変更 |
 | `mutation-all` | `mutation` の全シャードが通ったかを 1 つにまとめる（必須チェックにするときはこれを指す） | **常時**（シャードの結果を見るだけ） |
