@@ -1,17 +1,18 @@
 /**
- * 未コミットの変更を消しうる git の手前で人に聞く判定（#578・docs/adr/0037）。
+ * 未コミットの変更を消しうる git の手前で人に聞く（実際に消すとき）・確かめられない形は deny で書き直させる判定（#578・docs/adr/0037）。
  *
  * ## 作り（許可リスト・fail closed）
  *
  * 禁止の形を数え上げる作りは、`cd`・`GIT_DIR`・`-c core.worktree`・入れ子の文字列・省略形ほか、すり抜けの形が尽きなかった
- * （3 回の敵対的レビューで穴が出た）ので、**確かめてよい単純な形だけを許可リストに書き、ほかは全部聞く**作りにした。
+ * （3 回の敵対的レビューで穴が出た）ので、**確かめてよい単純な形だけを許可リストに書き、ほかは全部止めて書き直させる**作りにした。
  *
  * 1. **候補**: コマンドの文字列のどこかに `git` と、`checkout`・`restore`・`stash`・`reset`・`clean`・`switch` のどれかがある（入れ子の中も含め、素朴な文字列の走査）
  * 2. **読むだけ・記録するだけ**（`grep 'git stash' …`・`git commit -m "…"`・`git log`・`git stash list`）なら通す（許可リスト。`agent-guard.mjs` の `isTameCommand`）
  * 3. **確かめてよい単純な形**だけ、`cwd` で未コミットの変更を見る: 1 つのコマンドだけ（`;`・`&&`・`|`・置換・入れ子の文字列が無い）、
  *    先頭が `git`（前に環境変数・`cd`・`sudo` が無い）、全体の選択肢（`-C`・`-c`・`--git-dir` ほか）が無く、下位コマンドの選択肢が既知の少数だけ。
- *    変更があれば聞き、無ければ通す。**確かめ自体が失敗したら聞く**
- * 4. **それ以外の候補は全部聞く**（理由は「形が単純でないので確かめられない」）。誤って聞くのは許容し、誤って通すのをなくす
+ *    変更があれば聞き（ask）、無ければ通す。**確かめ自体が失敗したら聞く**
+ * 4. **それ以外の候補は、聞かずに deny にして書き直し方を返す**（2026-12-20・#804。理由は「形が単純でないので確かめられない」。直し方は `REWRITE_GUIDE`）。誤って止めるのは許容し、誤って通すのをなくす
+ *    聞く（ask）のは、3. で実際に変更があるとき・確かめ自体が失敗したときだけ（固定の一覧の「実際に消す操作」）
  *
  * ## 確かめてよい単純な形
  *
@@ -19,9 +20,9 @@
  *   `git checkout -b|-B <名前> [<開始点>]`・`git checkout <枝>`（実在するパスでない 1 語）・`git checkout --detach [<rev>]` は枝の操作で、git 自身が上書きを拒むので通す
  * - `git restore [--] <path>…`: 同じく作業ツリーの変更。`git restore --staged|-S [--] <path>…` は作業ツリーを消さないので通す
  * - `git stash [push|save] [-u|--include-untracked] [-m <文>]`: 追跡中の変更（index も含む。`-u` は追跡外も）を見る。
- *   `stash list|show`・`pop`・`apply`（引数なし）は通す。`drop`・`clear`・`branch` ほかは聞く
+ *   `stash list|show`・`pop`・`apply`（引数なし）は通す。`drop`・`clear`・`branch` ほかは書き直させる（deny）
  * - `git reset --hard [<rev>]`: 追跡中の変更を見る。`--soft`・`--mixed`・`-q` と rev・path だけの reset は通す。ほかの選択肢（`--merge`・`--keep`・省略形）は聞く
- * - `git clean`: `-n`・`--dry-run` があれば通す。ほかは聞く
+ * - `git clean`: `-n`・`--dry-run` があれば通す。ほかは書き直させる（deny）
  * - `git switch <枝>`・`git switch -c <名前> [<開始点>]`・`git switch --detach|-d [<rev>]`（どれも `-q` 可）は通す。ほかの選択肢（`-f`・`--discard-changes`・`-C`）は聞く
  * - 先頭の `git -C <リテラルのパス>` は 1 つだけ読み、そのパスを作業ツリーとして上の形を確かめる（#612。兄弟の作業ツリーでは
  *   Claude Code の `cd` が次の呼び出しに残らないため）。`-C` が 2 つ以上・ほかの全体の選択肢・`$`・先頭の `~`・波括弧のある形と、
@@ -195,6 +196,17 @@ function ask(reason) {
   return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason } };
 }
 
+/** 確かめられない形は聞かずに止め、書き直し方を返す（2026-12-20・#804。deny は人が承認する道が無いので、直し方を必ず添える）。 */
+function deny(reason) {
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } };
+}
+
+/** 確かめられる単純な形の書き方（deny の理由に添える）。 */
+const REWRITE_GUIDE =
+  "次のように書き直してください: git は 1 呼び出しに 1 つだけ（&&・;・|・for・bash -c・eval でつながない。確認と操作も別の呼び出しにする）、" +
+  "先頭を git にする（環境変数・cd・sudo を前に付けない）、別の作業ツリーは `git -C <パスそのまま> …`（-C は 1 つ・-c や --git-dir は付けない）、" +
+  "変数・~・グロブ・波括弧・$(…)・$'…' を使わない。読むだけの git status・git log などは、何とつないでもかまいません";
+
 const describeTarget = (t) => (t.kind === "paths" ? t.paths.join("・") : "作業ツリー全体");
 
 /**
@@ -225,14 +237,14 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
   // -C の先が実在するディレクトリでなければ（グロブ・zsh の =cmd ほかシェルが展開する語・誤った場所）、git が実際に動く場所が分からない（#612 の敵対的レビュー 1）
   const dirKnown = simple?.dir === undefined || dirExists(cwd);
   if (!dirKnown) {
-    return ask(`git -C の先（${simple.dir}）が実在するディレクトリでないので、どの作業ツリーの変更が消えるか確かめられません（グロブ・誤った場所ほか）。パスをそのまま書き直すか、消えてよいか人が確かめてください（docs/adr/0037）。`);
+    return deny(`git -C の先（${simple.dir}）が実在するディレクトリでないので、どの作業ツリーの変更が消えるか確かめられません（グロブ・誤った場所ほか）。実在する作業ツリーのパスをそのまま書き直してください（docs/adr/0037）。`);
   }
   // 残余: -C のとき、後ろの引数のグロブはシェルが呼び出しの cwd（baseCwd）で展開するが、ここは -C の先でパスを見る。
   // 今はグロブの語を確かめる側（聞く側）に倒しているので誤って通さない。グロブを存在だけで判定する形に縮めるときは、この食い違いを先に塞ぐ
   const result = simple === null ? UNKNOWN_FORM : classify(simple, existsIn);
   if (result.verdict === "safe") return null;
   if (result.verdict === "unknown-form") {
-    return ask("未コミットの変更を消しうる git かもしれませんが、形が単純でないので（複数のコマンド・入れ子・環境変数や -C/-c・未知の選択肢ほか）確かめられません。消えてよいか人の確認が要ります（docs/adr/0037）。");
+    return deny(`未コミットの変更を消しうる git（checkout・restore・stash・reset・clean・switch ほか）かもしれませんが、形が単純でないので（複数のコマンド・入れ子・環境変数や -C/-c・未知の選択肢ほか）確かめられません。${REWRITE_GUIDE}（docs/adr/0037）。`);
   }
   // 4. 変更を見る。確かめ自体が失敗したら聞く
   const state = await isDirty(cwd, result.target);

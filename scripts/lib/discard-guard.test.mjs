@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { decideDiscardOutput, defaultIsDirty } from "./discard-guard.mjs";
 
 /**
- * 判定を `isDirty` の答え（yes / no / unknown）ごとに流し、ask か通すか（null）と、確かめた対象を返す。
+ * 判定を `isDirty` の答え（yes / no / unknown）ごとに流し、`stopped`（止めたか。ask か deny）と、ask（変更がある・確かめられない）・deny（確かめられない形。直し方を返す）・通す（null）と、確かめた対象を返す。
  * exists は「実在するパス」の集合を与える。
  */
 async function decide(command, { dirty = "no", existing = [], cwd = "/w", tool = "Bash", dirs = null } = {}) {
@@ -23,7 +23,8 @@ async function decide(command, { dirty = "no", existing = [], cwd = "/w", tool =
     dirExists: (d) => dirs === null || dirs.includes(d),
     isDirty: async (dir, target) => (calls.push({ dir, target }), dirty),
   });
-  return { ask: out?.hookSpecificOutput?.permissionDecision === "ask", reason: out?.hookSpecificOutput?.permissionDecisionReason ?? "", calls };
+  const decision = out?.hookSpecificOutput?.permissionDecision ?? null;
+  return { stopped: decision === "ask" || decision === "deny", decision, reason: out?.hookSpecificOutput?.permissionDecisionReason ?? "", calls };
 }
 
 describe("確かめてよい単純な形: 変更があれば聞き、無ければ通す", () => {
@@ -57,12 +58,12 @@ describe("確かめてよい単純な形: 変更があれば聞き、無けれ�
   for (const [command, target, existing = []] of cases) {
     test(command, async () => {
       const yes = await decide(command, { dirty: "yes", existing });
-      assert.equal(yes.ask, true);
+      assert.equal(yes.stopped, true);
       assert.deepEqual(yes.calls, [{ dir: "/w", target }]);
-      assert.equal((await decide(command, { dirty: "no", existing })).ask, false);
+      assert.equal((await decide(command, { dirty: "no", existing })).stopped, false);
       // 確かめ自体が失敗したら聞く
       const unknown = await decide(command, { dirty: "unknown", existing });
-      assert.equal(unknown.ask, true);
+      assert.equal(unknown.stopped, true);
       assert.match(unknown.reason, /確かめられませんでした/);
     });
   }
@@ -89,7 +90,7 @@ describe("確かめなくてよい形（消さない・git 自身が上書きを
   ]) {
     test(command.split("\n")[0], async () => {
       const r = await decide(command, { dirty: "yes" });
-      assert.equal(r.ask, false, r.reason);
+      assert.equal(r.stopped, false, r.reason);
       assert.deepEqual(r.calls, []);
     });
   }
@@ -128,24 +129,24 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
   for (const command of forms) {
     test(command.replaceAll("\n", "\\n"), async () => {
       const r = await decide(command, { dirty: "no" });
-      assert.equal(r.ask, true, "聞かずに通った");
+      assert.equal(r.stopped, true, "聞かずに通った");
     });
   }
   test("コードレビュー 1: シェルが展開する語（{a,b}・~）を含む pathspec は、展開前の文字のままでは確かめられないので聞く", async () => {
     for (const c of ["git checkout -- {a,b}.ts", "git restore {a,b}.ts", "git restore ~/x.ts", "git checkout HEAD -- {a..c}.ts", "git stash push -- {a,b}"]) {
-      assert.equal((await decide(c, { dirty: "no" })).ask, true, c);
+      assert.equal((await decide(c, { dirty: "no" })).stopped, true, c);
     }
     // 展開されない形（HEAD~1・stash@{0}・* の glob は git 側の pathspec）は今までどおり確かめる
-    assert.equal((await decide("git reset --hard HEAD~1", { dirty: "no" })).ask, false);
+    assert.equal((await decide("git reset --hard HEAD~1", { dirty: "no" })).stopped, false);
     assert.equal((await decide("git checkout -- 'src/*.ts'", { dirty: "yes" })).calls.length, 1);
   });
 
   test("コードレビュー 5: 未コミットの変更を消しうるほかの git（rm -f・mv -f・checkout-index -f・read-tree --reset・submodule --force・worktree remove -f）は聞く。-f の無い形は通す", async () => {
     for (const c of ["git rm -f a.ts", "git rm --force a.ts", "git rm -rf dir", "git mv -f a b", "git checkout-index -f -a", "git read-tree --reset -u HEAD", "git submodule update --force", "git submodule deinit -f x", "git worktree remove -f ../x", "git worktree remove --force ../x"]) {
-      assert.equal((await decide(c, { dirty: "no" })).ask, true, c);
+      assert.equal((await decide(c, { dirty: "no" })).stopped, true, c);
     }
     for (const c of ["git rm a.ts", "git rm --cached a.ts", "git mv a b", "git checkout-index a", "git worktree remove ../x", "git worktree add ../x", "git worktree list", "git submodule status", "git submodule update --init"]) {
-      assert.equal((await decide(c, { dirty: "yes" })).ask, false, c);
+      assert.equal((await decide(c, { dirty: "yes" })).stopped, false, c);
     }
   });
 
@@ -153,14 +154,14 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     // 再レビュー: `:` で始まる魔法の pathspec（`:/a.ts`・`:(icase)A.TS`）も同じ（文字どおりには実在しないが、git はパスとして取り出す）
     // 引用符で包んだ `:(icase)A.TS` も 1 語の魔法の pathspec として変更を確かめる
     const icase = await decide("git checkout ':(icase)A.TS'", { dirty: "yes" });
-    assert.equal(icase.ask, true);
+    assert.equal(icase.stopped, true);
     assert.deepEqual(icase.calls, [{ dir: "/w", target: { kind: "paths", paths: [":(icase)A.TS"], scope: "worktree" } }]);
-    assert.equal((await decide("git checkout ':(icase)A.TS'", { dirty: "no" })).ask, false);
+    assert.equal((await decide("git checkout ':(icase)A.TS'", { dirty: "no" })).stopped, false);
     for (const w of ["a.t*", "a.t?", "[a].ts", "src/*", ":/a.ts", ":!b.ts"]) {
       const r = await decide(`git checkout ${w}`, { dirty: "yes" });
-      assert.equal(r.ask, true, w);
+      assert.equal(r.stopped, true, w);
       assert.deepEqual(r.calls, [{ dir: "/w", target: { kind: "paths", paths: [w], scope: "worktree" } }], w);
-      assert.equal((await decide(`git checkout ${w}`, { dirty: "no" })).ask, false, w);
+      assert.equal((await decide(`git checkout ${w}`, { dirty: "no" })).stopped, false, w);
     }
   });
 
@@ -170,31 +171,31 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     // 3 回目の自動レビュー: 途中の ^ は前の部分が実在しなくても否定（a.t^x は a.ts に当たる）。^ はどこにあっても聞く（main^ も聞く側に倒す）
     for (const c of ["git checkout ^b.ts", "git checkout ^src", "git checkout src/^b.ts", "git checkout a.ts~zz", "git checkout '*.ts~b.ts'", "git checkout '*.ts~1'", "git checkout a.ts~1", "git checkout a.ts^", "git checkout a.t^x", "git checkout HEAD^", "git checkout main^2", "git checkout HEAD~2^"]) {
       const r = await decide(c, { dirty: "no", existing: ["a.ts"] });
-      assert.equal(r.ask, true, c);
+      assert.equal(r.stopped, true, c);
       assert.deepEqual(r.calls, [], c);
     }
     // 4 回目のレビュー: 許可リストの字の外（zsh の # ・ 先頭の = ・ 括弧の選択 ・ |）も、確かめずに聞く
     for (const c of ["git checkout b.tss#", "git checkout 'b#.ts'", "git checkout =git", "git checkout '(b.ts|x)'", "git checkout 'b.ts|x'"]) {
       const r = await decide(c, { dirty: "no" });
-      assert.equal(r.ask, true, c);
+      assert.equal(r.stopped, true, c);
       assert.deepEqual(r.calls, [], c);
     }
     // zsh の数の範囲 <1-9> は字句の段でリダイレクトに見える。< を含む形は単純な形にしない
-    assert.equal((await decide("git checkout file<1-9>.ts", { dirty: "no" })).ask, true);
+    assert.equal((await decide("git checkout file<1-9>.ts", { dirty: "no" })).stopped, true);
     // 許可リストの字だけの名前・@{-1}・パスの区切りは今までどおり
     for (const c of ["git checkout HEAD~1", "git checkout main", "git checkout origin/main~3", "git checkout HEAD~", "git checkout feat/x-1.2_y", "git checkout @{-1}"]) {
-      assert.equal((await decide(c, { dirty: "yes" })).ask, false, c);
+      assert.equal((await decide(c, { dirty: "yes" })).stopped, false, c);
     }
   });
 
   test("5 回目のレビュー: -- の後ろ・restore の pathspec にある zsh だけの字（#・^・|・(・~・先頭の =）は、確かめても当たらないので聞く。メッセージの # は聞かない", async () => {
     for (const c of ["git checkout -- b.tss#", "git restore b.t#s", "git checkout HEAD -- ^a.ts", "git restore 'a.ts~b'", "git checkout -- =a.ts", "git restore 'a|b.ts'"]) {
       const r = await decide(c, { dirty: "no" });
-      assert.equal(r.ask, true, c);
+      assert.equal(r.stopped, true, c);
       assert.deepEqual(r.calls, [], c);
     }
     for (const c of ["git stash push -m 'wip #612'", "git checkout HEAD~1 -- a.ts", "git restore --source HEAD~2 a.ts"]) {
-      assert.equal((await decide(c, { dirty: "no" })).ask, false, c);
+      assert.equal((await decide(c, { dirty: "no" })).stopped, false, c);
     }
   });
 
@@ -202,28 +203,28 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     const yes = await decide("git checkout HEAD -- a.ts", { dirty: "yes" });
     assert.match(yes.reason, /未コミットの変更があります/);
     const un = await decide("git checkout HEAD -- a.ts", { dirty: "untracked" });
-    assert.equal(un.ask, true);
+    assert.equal(un.stopped, true);
     assert.match(un.reason, /追跡外のファイルを上書きします/);
     assert.doesNotMatch(un.reason, /未コミットの変更があります/);
   });
 
   test("再レビュー: mkdir -p <パス> && cat > <パス> << 'EOF' の本文に操作の名前があっても通る（mkdir は作るだけ）。mkdir の後ろの別のコマンドは別に判定する", async () => {
     const body = "mkdir -p /tmp/x && cat > /tmp/x/f << 'EOF'\ngit checkout -- file で戻す\nEOF";
-    assert.equal((await decide(body, { dirty: "yes" })).ask, false);
-    assert.equal((await decide("mkdir -p x && git checkout -- .", { dirty: "yes" })).ask, true);
-    assert.equal((await decide("mkdir -p x && git stash", { dirty: "no" })).ask, true); // 単純でない形は聞く
-    assert.equal((await decide(`${body}\ngit checkout -- a.ts`, { dirty: "yes" })).ask, true);
+    assert.equal((await decide(body, { dirty: "yes" })).stopped, false);
+    assert.equal((await decide("mkdir -p x && git checkout -- .", { dirty: "yes" })).stopped, true);
+    assert.equal((await decide("mkdir -p x && git stash", { dirty: "no" })).stopped, true); // 単純でない形は聞く
+    assert.equal((await decide(`${body}\ngit checkout -- a.ts`, { dirty: "yes" })).stopped, true);
   });
 
   test("自動レビュー: 引用符の外の $'・$\" は前の文字を問わず読めない引用として、単純でない形に倒す。引用符の中の錨（grep の行末の $）は聞かない。データの heredoc の本文の $'…' は聞かない", async () => {
     for (const c of ["echo x$'a' && git stash", "echo $'a' && git checkout -- ."]) {
-      assert.equal((await decide(c, { dirty: "no" })).ask, true, c);
+      assert.equal((await decide(c, { dirty: "no" })).stopped, true, c);
     }
     for (const c of ['git log --oneline | grep -E \'reset$\'', 'git status --short | grep -E "^ M.*checkout\\.mjs$"', 'echo "cost: 5$" && git stash list']) {
-      assert.equal((await decide(c, { dirty: "no" })).ask, false, c);
+      assert.equal((await decide(c, { dirty: "no" })).stopped, false, c);
     }
-    assert.equal((await decide("git commit -m \"$(cat <<'EOF'\nfix: $'\\n' と git stash の説明\nEOF\n)\"", { dirty: "yes" })).ask, false);
-    assert.equal((await decide("git stash $'x'", { dirty: "no" })).ask, true);
+    assert.equal((await decide("git commit -m \"$(cat <<'EOF'\nfix: $'\\n' と git stash の説明\nEOF\n)\"", { dirty: "yes" })).stopped, false);
+    assert.equal((await decide("git stash $'x'", { dirty: "no" })).stopped, true);
   });
 
   test("#612: --detach・-q を足しても、ほかの選択肢・余分な語・pathspec がある形は今までどおり聞く", async () => {
@@ -231,7 +232,7 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
       "git checkout --detach -f abc1234", "git checkout --detach -f", "git checkout -f --detach abc1234", "git switch --detach -f", "git switch -d --discard-changes", "git checkout --detach abc1234 extra", "git checkout --detach -- a.ts", "git checkout -m --detach x",
       "git switch -q -f main", "git switch --detach -f abc1234", "git switch -q --discard-changes main", "git switch --detach abc1234 extra", "git switch -q -C x",
     ]) {
-      assert.equal((await decide(c, { dirty: "no" })).ask, true, c);
+      assert.equal((await decide(c, { dirty: "no" })).stopped, true, c);
     }
   });
 
@@ -250,9 +251,9 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
     ];
     for (const [command, dir, target] of cases) {
       const yes = await decide(command, { dirty: "yes" });
-      assert.equal(yes.ask, true, command);
+      assert.equal(yes.stopped, true, command);
       assert.deepEqual(yes.calls, [{ dir, target }], command);
-      assert.equal((await decide(command, { dirty: "no" })).ask, false, command);
+      assert.equal((await decide(command, { dirty: "no" })).stopped, false, command);
       assert.match((await decide(command, { dirty: "unknown" })).reason, /確かめられませんでした/, command);
     }
   });
@@ -260,7 +261,7 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
   test("確かめなくてよい形は、-C があっても何も確かめずに通す", async () => {
     for (const c of ["git -C /x/Tasuki-review-591 checkout -q --detach d4aff35f", "git -C ../wt switch -q main", "git -C ../wt worktree list", "git -C /x reset --soft HEAD~1"]) {
       const r = await decide(c, { dirty: "yes" });
-      assert.equal(r.ask, false, `${c}: ${r.reason}`);
+      assert.equal(r.stopped, false, `${c}: ${r.reason}`);
       assert.deepEqual(r.calls, [], c);
     }
   });
@@ -279,13 +280,13 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
   test("敵対的レビュー 1: -C の先が実在するディレクトリでない（グロブ・実在しない場所）なら、変更を確かめられないので聞く", async () => {
     for (const c of ["git -C ../wt-6* checkout a.ts", "git -C ../wt-61? checkout -- a.ts", "git -C ../wt-612[x] stash", "git -C /nonexistent checkout a.ts", "git -C ../wt switch -q main"]) {
       const r = await decide(c, { dirty: "no", dirs: ["/w"] });
-      assert.equal(r.ask, true, c);
+      assert.equal(r.stopped, true, c);
       // /code-review: 理由は「形が単純でない」ではなく、-C の先が見つからないこと
       assert.match(r.reason, /git -C の先（.+）が実在するディレクトリでない/, c);
       assert.deepEqual(r.calls, [], c);
     }
     // 実在すれば今までどおり確かめる
-    assert.equal((await decide("git -C ../wt checkout -- a.ts", { dirty: "no", dirs: ["/wt"] })).ask, false);
+    assert.equal((await decide("git -C ../wt checkout -- a.ts", { dirty: "no", dirs: ["/wt"] })).stopped, false);
   });
 
   test("パスが読み切れない・-C が 2 つ以上・ほかの全体の選択肢がある形は、今までどおり聞く", async () => {
@@ -294,15 +295,54 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
       "git -C ../wt --git-dir=/x/.git stash", "git -c x=y -C ../wt stash", "git -C ../wt -- stash", "git -C '' stash",
       "cd ../wt && git -C . stash", "git -C ../wt stash && git -C ../wt stash pop", "GIT_DIR=/x git -C ../wt stash",
     ]) {
-      assert.equal((await decide(c, { dirty: "no" })).ask, true, c);
+      assert.equal((await decide(c, { dirty: "no" })).stopped, true, c);
+    }
+  });
+});
+
+describe("確かめられない形は聞かずに deny にし、書き直し方を返す（2026-12-20・#804）", () => {
+  const forms = [
+    "git stash && git pull && git stash pop", "for f in a b; do git checkout -- $f; done", "G=git; $G stash", "cd ../wt && git checkout a.ts",
+    "git rm -f a.ts", "git -C ../wt stash && git -C ../wt stash pop", "git -C ~/wt stash", "git -c core.x=y stash", "bash -c 'git stash'", "git checkout -- {a,b}.ts",
+  ];
+  test("単純でない形は deny（ask でも通すでもない）で、理由に直し方がある", async () => {
+    for (const c of forms) {
+      const r = await decide(c, { dirty: "no" });
+      assert.equal(r.decision, "deny", c);
+      assert.deepEqual(r.calls, [], c);
+      // 直し方: 1 呼び出しに 1 つの git・先頭を git にする・別の作業ツリーは git -C <パスそのまま>・展開を使わない
+      assert.match(r.reason, /1 呼び出しに 1 つ/, c);
+      assert.match(r.reason, /git -C <パス/, c);
+      assert.match(r.reason, /変数・~・グロブ/, c);
+      assert.doesNotMatch(r.reason, /人の確認が要ります/, c);
+    }
+  });
+
+  test("-C の先が実在しないときも deny で、パスをそのまま書き直すよう返す", async () => {
+    const r = await decide("git -C ../wt-6* checkout a.ts", { dirty: "no", dirs: ["/w"] });
+    assert.equal(r.decision, "deny");
+    assert.match(r.reason, /git -C の先（.+）が実在するディレクトリでない/);
+    assert.match(r.reason, /パスをそのまま書き直して/);
+  });
+
+  test("変更がある・確かめられない（git が答えない）ときは、今までどおり ask（固定の一覧の「実際に消す操作」）", async () => {
+    assert.equal((await decide("git checkout -- a.ts", { dirty: "yes" })).decision, "ask");
+    assert.equal((await decide("git stash", { dirty: "unknown" })).decision, "ask");
+    assert.equal((await decide("git reset --hard", { dirty: "yes" })).decision, "ask");
+    assert.equal((await decide("git checkout -- a.ts", { dirty: "no" })).decision, null);
+  });
+
+  test("読むだけ・記録するだけの連鎖と、名前を口にするだけの文字列は止めない", async () => {
+    for (const c of ["git status && git log --oneline | head", "git commit -m 'fix: stash と reset の説明'", "grep -rn 'git stash' docs", "git fetch origin && git log origin/main..HEAD"]) {
+      assert.equal((await decide(c, { dirty: "yes" })).decision, null, c);
     }
   });
 });
 
 describe("入力の読み方", () => {
   test("Monitor も同じに扱う。シェル以外の道具・読めない入力・command が文字列でないものは null", async () => {
-    assert.equal((await decide("git stash", { dirty: "yes", tool: "Monitor" })).ask, true);
-    assert.equal((await decide("git stash", { dirty: "yes", tool: "Read" })).ask, false);
+    assert.equal((await decide("git stash", { dirty: "yes", tool: "Monitor" })).stopped, true);
+    assert.equal((await decide("git stash", { dirty: "yes", tool: "Read" })).stopped, false);
     const deps = { isDirty: async () => "yes" };
     assert.equal(await decideDiscardOutput("not json", deps), null);
     assert.equal(await decideDiscardOutput(JSON.stringify({ tool_name: "Bash", tool_input: {} }), deps), null);
@@ -327,16 +367,16 @@ describe("手順書の正当な形（現物から）", () => {
   test("手順書の git apply -R の戻し方は、変更があっても聞かない（#603）", async () => {
     for (const line of Object.values(passing).flat()) {
       const command = line.replace(/<[^>]+>/g, "x");
-      assert.equal((await decide(command, { dirty: "yes" })).ask, false, command);
+      assert.equal((await decide(command, { dirty: "yes" })).stopped, false, command);
     }
   });
   test("取り出し・復元は、変更が無ければ通り、作業ツリーに未コミットの変更があれば聞く。--staged だけの外しは通る", async () => {
     for (const line of Object.values(docs).flat().filter((l) => !l.includes("--staged"))) {
       const command = line.replace(/<[^>]+>/g, "x.ts");
-      assert.equal((await decide(command, { dirty: "no" })).ask, false, command);
-      assert.equal((await decide(command, { dirty: "yes" })).ask, true, command);
+      assert.equal((await decide(command, { dirty: "no" })).stopped, false, command);
+      assert.equal((await decide(command, { dirty: "yes" })).stopped, true, command);
     }
-    assert.equal((await decide("git restore --staged -- x.ts", { dirty: "yes" })).ask, false);
+    assert.equal((await decide("git restore --staged -- x.ts", { dirty: "yes" })).stopped, false);
   });
 });
 

@@ -6,6 +6,13 @@ import { decideHookOutput } from "./agent-guard.mjs";
 /** `scripts/lib/prior-pr-hook.mjs` の自己テスト（#504）。引き方は偽物を渡す。 */
 
 const input = (command, tool_name = "Bash") => JSON.stringify({ tool_name, tool_input: { command } });
+/** 止めずに知らせる出力か（`permissionDecision` が無く、利用者向けの `systemMessage` と Claude 向けの `additionalContext` がある。2026-12-20・#804: 聞かない）。 */
+function assertInformed(out) {
+  assert.notEqual(out, null, "何も返らなかった");
+  assert.equal(out.hookSpecificOutput.permissionDecision, undefined, "止めている（ask・deny）");
+  assert.ok(out.systemMessage.length > 0);
+  assert.equal(out.hookSpecificOutput.additionalContext, out.systemMessage);
+}
 const found = { state: "found", lines: ["⚠ 同じ ISSUE #504 の他の PR・枝があります", "  - PR #501"] };
 const none = { state: "none", lines: ["ok"] };
 const notRun = { state: "not-run", lines: ["⚠ 未実行です（理由）"] };
@@ -32,12 +39,12 @@ test("title を --title・-t・=付き・引用符つきで取る", async () => 
   assert.equal(extractTitle(["gh", "pr", "create"]), null);
 });
 
-test("gh pr create で先行があれば ask。理由に行を載せる", async () => {
+test("gh pr create で先行があれば知らせる。理由に行を載せる", async () => {
   const d = deps({ result: found });
   const out = await decidePriorPrOutput(input("gh pr create --title 'docs: x'"), d);
-  assert.equal(out.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
   assert.equal(out.hookSpecificOutput.hookEventName, "PreToolUse");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /PR #501/);
+  assert.match(out.systemMessage, /PR #501/);
   assert.deepEqual(d.calls[0].numbers, [504]);
   assert.equal(d.calls[0].branch, "docs/504-x");
 });
@@ -55,10 +62,10 @@ test("番号はブランチと題の最大 2 つを引く（同じなら 1 つ�
   assert.deepEqual(e.calls[0].numbers, [504]);
 });
 
-test("切れて none のときは ask に倒す（無いと言い切れない）", async () => {
+test("切れて none のときは 知らせる（止めない）（無いと言い切れない）", async () => {
   const out = await decidePriorPrOutput(input("gh pr create"), deps({ result: { state: "none", truncated: true, lines: ["⚠ 検索が上限に当たりました"] } }));
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /上限/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /上限/);
 });
 
 test("--head があれば、自分の枝と番号はそちらから取る", async () => {
@@ -90,19 +97,19 @@ test("cd の先が登録済みの worktree なら、その場所で引く", asyn
   assert.deepEqual(d.asked, ["/repo"]); // 登録の一覧は、フックの入力の cwd で引く
 });
 
-test("cd の先が登録外なら、何も流さずに ask（信用できない場所の git 設定を許可の前に実行しない）", async () => {
+test("cd の先が登録外なら、何も流さずに知らせる（信用できない場所の git 設定を許可の前に実行しない）", async () => {
   const d = deps({ result: none });
   const out = await decidePriorPrOutput(input("cd /tmp/evil && gh pr create"), d);
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /\/tmp\/evil.*worktree ではありません/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /\/tmp\/evil.*worktree ではありません/);
   assert.deepEqual(d.branches, []); // git rev-parse を流さない
   assert.deepEqual(d.calls, []); // 先行 PR の lookup（gh・git ls-remote）を流さない
 });
 
-test("登録の一覧を引けないときも、cd の先では何も流さずに ask", async () => {
+test("登録の一覧を引けないときも、cd の先では何も流さずに知らせる", async () => {
   const d = { ...deps(), registeredWorktrees: () => { throw new Error("git: not a repo"); } };
   const out = await decidePriorPrOutput(input("cd /other/wt && gh pr create"), d);
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
   assert.deepEqual(d.branches, []);
   assert.deepEqual(d.calls, []);
 });
@@ -114,13 +121,13 @@ test("cd の無いコマンドでは、登録の一覧を引かない（入力�
 });
 
 // timeout: 上限が効かず永久に待つ形（変異 872）を、Node 26 でも数秒で失敗にする（#441）。
-test("全体の上限: lookup が終わらなくても、上限の内に ask を返す", { timeout: 5000 }, async () => {
+test("全体の上限: lookup が終わらなくても、上限の内に 知らせを返す", { timeout: 5000 }, async () => {
   const d = { ...deps(), lookup: () => new Promise(() => {}) };
   const t0 = performance.now();
   const out = await decidePriorPrOutputWithin(input("gh pr create"), d, 50);
   assert.ok(performance.now() - t0 < 2000);
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /上限/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /上限/);
 });
 
 test("全体の上限: gh pr create でないコマンドは待たずに null", { timeout: 5000 }, async () => {
@@ -141,7 +148,7 @@ test("gh pr create 以外で pr create が引数に出ても当てない（位�
   }
   assert.equal(d.calls.length, 0);
   const out = await decidePriorPrOutput(input("gh -R a/b pr create"), deps({ result: found }));
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
 });
 
 test("ISSUE でない数字のブランチ名は番号なしとして扱い、題から取る", async () => {
@@ -155,7 +162,7 @@ test("ISSUE でない数字のブランチ名は番号なしとして扱い、�
 
 test("gh pr new（create の別名）も当てる", async () => {
   const out = await decidePriorPrOutput(input("gh pr new --title x"), deps({ result: found }));
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
 });
 
 test("-t<値>・-t=…でない 1 語の形・--title=<値> から題を取る", async () => {
@@ -169,7 +176,7 @@ test("-t<値>・-t=…でない 1 語の形・--title=<値> から題を取る",
 test("ブランチに番号が無くても題の番号で引く", async () => {
   const d = deps({ branch: "main", result: found });
   const out = await decidePriorPrOutput(input("gh pr create -t 'x #7'"), d);
-  assert.equal(out.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
   assert.deepEqual(d.calls[0].numbers, [7]);
 });
 
@@ -179,10 +186,10 @@ test("番号がどこにも無ければ引かずに通す", async () => {
   assert.equal(d.calls.length, 0);
 });
 
-test("引けなかったとき（not-run）は ask に倒す", async () => {
+test("引けなかったとき（not-run）は 知らせる（止めない）", async () => {
   const out = await decidePriorPrOutput(input("gh pr create"), deps({ result: notRun }));
-  assert.equal(out.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /未実行/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /未実行/);
 });
 
 test("gh pr create でないコマンド・Bash 以外の道具は引かない", async () => {
@@ -197,7 +204,7 @@ test("gh pr create でないコマンド・Bash 以外の道具は引かない",
 test("複合コマンド・bash -c・env の包みの中の gh pr create も当てる", async () => {
   for (const c of ["git push && gh pr create --title x", "bash -c 'gh pr create'", "env FOO=1 gh pr create", "cd x; gh -R a/b pr create"]) {
     const out = await decidePriorPrOutput(input(c), deps({ result: found }));
-    assert.equal(out?.hookSpecificOutput.permissionDecision, "ask", c);
+    assertInformed(out);
   }
 });
 
@@ -228,21 +235,21 @@ test("#622: 先行がマージ済み・閉じた PR だけ（past）なら止め
   }
 });
 
-test("#622: past でも検索が切れていれば ask（無いと言い切れない）", async () => {
+test("#622: past でも検索が切れていれば 知らせる（無いと言い切れない）", async () => {
   const out = await decidePriorPrOutput(input("gh pr create"), deps({ result: { state: "past", truncated: true, lines: ["⚠ 検索が上限に当たりました"] } }));
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
 });
 
-test("#622: past でも検索が切れていれば ask。理由文に「止めません」は無い（人の確認が要ると食い違う）", async () => {
+test("#622: past でも検索が切れていれば、先行ありの知らせ。「開いた PR・枝は無い」の知らせにならない（無いと言い切れない）", async () => {
   const past = { state: "past", truncated: true, lines: ["同じ ISSUE #504 の他の PR はマージ済みか閉じたものだけです（開いた PR・枝はありません）", "  - PR #501（マージ済み）x", "⚠ 検索が上限に当たりました"] };
   const out = await decidePriorPrOutput(input("gh pr create"), deps({ result: past }));
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.doesNotMatch(out.hookSpecificOutput.permissionDecisionReason, /止めません/);
+  assertInformed(out);
+  assert.doesNotMatch(out.systemMessage, /止めません/);
 });
 
-test("#622: 未実行（not-run）は ask のまま", async () => {
+test("#622: 未実行（not-run）は 知らせのまま（過去の知らせにならない）", async () => {
   const out = await decidePriorPrOutput(input("gh pr create"), deps({ result: notRun }));
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
 });
 
 // ---- #622: 番号ごとの状態をまとめる順（found > not-run > past > none）。番号ごとに gh の結果を変える偽物で確かめる ----
@@ -270,13 +277,13 @@ for (const [name, order] of [["past が先の番号", [504, 505]], ["not-run が
   });
 }
 
-test("#622: defaultLookup: past と not-run の組は、入口でも ask", async () => {
+test("#622: defaultLookup: past と not-run の組は、入口でも知らせる", async () => {
   const lookup = defaultLookup(runnersByNumber({ 504: [mergedPr(504)], 505: "fail" }));
   const out = await decidePriorPrOutput(
     input('gh pr create --title "docs: x（#505）"'),
     { ...deps({ branch: "docs/504-x" }), lookup },
   );
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(out);
 });
 
 test("#622: defaultLookup: found は not-run・past より強い。past だけなら past・どちらも無ければ none", async () => {

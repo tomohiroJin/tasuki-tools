@@ -30,12 +30,20 @@ function run(t, command, { prs = "[]", branch = "docs/9-x", ghMarker = null, age
   return r.stdout.trim() === "" ? null : JSON.parse(r.stdout);
 }
 
+/** 止めずに知らせる出力か（`permissionDecision` が無く、`systemMessage` と `additionalContext` がある。2026-12-20・#804: 先行 PR の確認は聞かない）。 */
+function assertInformed(out) {
+  assert.notEqual(out, null, "何も返らなかった");
+  assert.equal("permissionDecision" in out.hookSpecificOutput, false, "止めている（ask・deny）");
+  assert.ok(out.systemMessage.length > 0);
+  assert.equal(out.hookSpecificOutput.additionalContext, out.systemMessage);
+}
+
 const pr = JSON.stringify([{ number: 501, title: "docs: 先行（#9）", body: "", state: "OPEN", headRefName: "x/501" }]);
 
-test("入口: gh pr create で先行 PR があれば ask を返す（配線）", (t) => {
+test("入口: gh pr create で先行 PR があれば、止めずに知らせる（配線）", (t) => {
   const out = run(t, 'gh pr create --title "x（#9）"', { prs: pr });
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /PR #501/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /PR #501/);
 });
 
 test("入口: 先行が無ければ何も返さない・gh pr list は引かない", (t) => {
@@ -52,7 +60,7 @@ test("入口: 本番デプロイは従来どおり ask", (t) => {
 test("入口: --head の枝を自分の枝とし、その PR は先行に数えない", (t) => {
   const own = JSON.stringify([{ number: 501, title: "docs: 自分（#9）", body: "", state: "OPEN", headRefName: "docs/9-y" }]);
   assert.equal(run(t, "gh pr create --head docs/9-y", { prs: own, branch: "main" }), null);
-  assert.equal(run(t, "gh pr create", { prs: own, branch: "docs/9-x" })?.hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(run(t, "gh pr create", { prs: own, branch: "docs/9-x" }));
 });
 
 test("入口: 本番デプロイに当たるコマンドでは先行 PR の確認（gh）を流さず、デプロイの ask をすぐ返す", (t) => {
@@ -67,10 +75,10 @@ test("入口: 本番デプロイに当たるコマンドでは先行 PR の確�
   assert.doesNotMatch(plain.hookSpecificOutput.permissionDecisionReason, /省きました/);
 });
 
-test("入口: cd の先が登録外なら、そこでは何も流さずに ask", (t) => {
+test("入口: cd の先が登録外なら、そこでは何も流さずに、確認を省いたと知らせる", (t) => {
   const out = run(t, "cd /tmp && gh pr create --title 'x（#9）'", { prs: pr });
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /worktree ではありません/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /worktree ではありません/);
 });
 
 /** SIGTERM を無視し、孫（別のセッションに移った sleep と、同じグループの sleep）が出力の管を握ったままにする偽の gh を置いて起動する。 */
@@ -97,10 +105,10 @@ setInterval(() => {}, 1000);`,
   return { r, elapsed: performance.now() - started };
 }
 
-test("入口: 孫が出力の管を握ったままでも、子の上限（10 秒）の少し上で ask を書いて終わる", (t) => {
+test("入口: 孫が出力の管を握ったままでも、子の上限（10 秒）の少し上で、確かめられなかったと知らせて終わる", (t) => {
   const { r, elapsed } = runWithStubbornGh(t, 'gh pr create --title "x（#9）"');
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask");
+  assertInformed(JSON.parse(r.stdout));
   assert.ok(elapsed < 16_000, `終わるまでに ${elapsed} ms かかった（フックの時間切れを超えうる）`);
 });
 
@@ -130,11 +138,13 @@ function runInRepo(t, input, { files = {} } = {}) {
   return { dir, out: r.stdout.trim() === "" ? null : JSON.parse(r.stdout), reason: r.stdout.trim() === "" ? "" : JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason };
 }
 
-test("入口: サブエージェント（agent_id あり）の git push は ask、まとめ役（agent_id なし）は通す（#578）", (t) => {
-  const sub = runInRepo(t, { agent_id: "a1", agent_type: "general-purpose", tool_input: { command: "git push origin HEAD" } });
-  assert.equal(sub.out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(sub.reason, /サブエージェント/);
-  assert.equal(runInRepo(t, { tool_input: { command: "git push origin HEAD" } }).out, null);
+test("入口: main への push は、サブエージェントでもまとめ役でも ask。main 以外への push は、どちらも通す（#578・2026-12-20 の #804 で一覧を絞った）", (t) => {
+  for (const extra of [{ agent_id: "a1", agent_type: "general-purpose" }, {}]) {
+    const main = runInRepo(t, { ...extra, tool_input: { command: "git push origin main" } });
+    assert.equal(main.out?.hookSpecificOutput.permissionDecision, "ask");
+    assert.match(main.reason, /main へのマージ/);
+    assert.equal(runInRepo(t, { ...extra, tool_input: { command: "git push origin HEAD" } }).out, null);
+  }
 });
 
 test("入口: 未コミットの変更を消す git は、変更があるときだけ ask（#578）", (t) => {
@@ -177,7 +187,7 @@ test("入口: git -C <パス> の未コミットの変更は、cwd でなく -C 
   assert.equal(runInRepo(t, { tool_input: { command: `git -C ${dirty} checkout -q --detach HEAD` } }).out, null);
   // 敵対的レビュー 1: -C の先をグロブで書くと、文字どおりには実在しない。a.ts を枝と取り違えて通さず、聞く（実際の git は展開した先の変更を消す）
   const globbed = runInRepo(t, { tool_input: { command: `git -C ${dirty.slice(0, -2)}* checkout a.ts` } });
-  assert.equal(globbed.out?.hookSpecificOutput.permissionDecision, "ask");
+  assert.equal(globbed.out?.hookSpecificOutput.permissionDecision, "deny");
   // 逆向き: cwd に変更があっても、-C の先がきれいなら通す
   const clean = runInRepo(t, { tool_input: { command: "git stash" } });
   assert.equal(clean.out, null);
@@ -201,25 +211,27 @@ test("入口: gh pr create の本文・コミットの閉鎖キーワードは�
   assert.equal(run(t, 'gh pr create --title "x（#9）" --body "Closes #5"'), null);
 });
 
-test("入口 I1: 未コミットの判定が当たっても、gh pr create の先行 PR の知らせと閉鎖キーワードの知らせを捨てず、理由を全部まとめる", (t) => {
+test("入口 I1: 未コミットの判定（deny）が出ても、gh pr create の先行 PR の知らせと閉鎖キーワードの知らせを捨てず、理由を全部まとめる", (t) => {
   const out = run(t, 'GIT_DIR=x git stash; gh pr create --title "x（#9）" --body "説明に Fixes #9 と書く"', { prs: pr });
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+  assert.equal(out?.hookSpecificOutput.permissionDecision, "deny");
   const reason = out.hookSpecificOutput.permissionDecisionReason;
   assert.match(reason, /未コミットの変更/);
   assert.match(reason, /PR #501/);
   assert.match(reason, /閉鎖キーワード/);
+  // 直し方が理由に入る
+  assert.match(reason, /1 呼び出しに 1 つ/);
 });
 
-test("入口 PR #790 の /code-review: kill の字があっても、未コミットの変更を消す判定の理由を捨てない（近道は本番デプロイだけ）", (t) => {
-  const out = run(t, "grep -c killed log; git checkout -- src/a.ts");
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
+test("入口 PR #790 の /code-review: OS を落とす操作があっても、未コミットの変更を消す判定の理由を捨てない（近道は本番デプロイだけ）", (t) => {
+  const out = run(t, "reboot; git checkout -- src/a.ts");
+  assert.equal(out?.hookSpecificOutput.permissionDecision, "deny");
   const reason = out.hookSpecificOutput.permissionDecisionReason;
   assert.match(reason, /OS を落としうる/);
   assert.match(reason, /未コミットの変更/);
 });
 
-test("入口 PR #790 の /code-review: kill の字があっても、gh pr create の先行 PR と閉鎖キーワードの理由を捨てない", (t) => {
-  const out = run(t, 'gh pr create --title "x（#9）" --body "kill を外す。Fixes #9"', { prs: pr });
+test("入口 PR #790 の /code-review: OS を落とす操作があっても、gh pr create の先行 PR と閉鎖キーワードの理由を捨てない", (t) => {
+  const out = run(t, 'reboot; gh pr create --title "x（#9）" --body "Fixes #9"', { prs: pr });
   assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
   const reason = out.hookSpecificOutput.permissionDecisionReason;
   assert.match(reason, /OS を落としうる/);
@@ -227,14 +239,16 @@ test("入口 PR #790 の /code-review: kill の字があっても、gh pr create
   assert.match(reason, /閉鎖キーワード/);
 });
 
-test("入口 PR #790 の /code-review: サブエージェントの宣言と kill の理由が両方出る", (t) => {
-  const out = run(t, "git push origin x; kill -9 -1", { agentId: "a1" });
-  const reason = out.hookSpecificOutput.permissionDecisionReason;
-  assert.match(reason, /サブエージェント/);
-  assert.match(reason, /OS を落としうる/);
+test("入口 PR #790 の /code-review: main へのマージと OS を落とす操作の理由が両方出る（サブエージェントでも同じ）", (t) => {
+  for (const agentId of [undefined, "a1"]) {
+    const out = run(t, "git push origin main; kill -9 -1", { agentId });
+    const reason = out.hookSpecificOutput.permissionDecisionReason;
+    assert.match(reason, /main へのマージ/);
+    assert.match(reason, /OS を落としうる/);
+  }
 });
 
-test("入口 PR #790 の /code-review: 本番デプロイと kill が同じ command にあれば、すぐ返す ask に両方の理由を書く（先行 PR は流さない）", (t) => {
+test("入口 PR #790 の /code-review: 本番デプロイと kill -9 -1 が同じ command にあれば、すぐ返す ask に両方の理由を書く（先行 PR は流さない）", (t) => {
   const marker = path.join(os.tmpdir(), `hook-gh-${process.pid}-${Date.now()}`);
   t.after(() => fs.rmSync(marker, { force: true }));
   const out = run(t, "bash deploy/deploy.sh; kill -9 -1; gh pr create --title x", { prs: pr, ghMarker: marker });
@@ -247,43 +261,42 @@ test("入口 PR #790 の /code-review: 本番デプロイと kill が同じ comm
 
 test("入口 I1: pnpm --filter の判定が当たっても先行 PR の知らせを捨てない", (t) => {
   const out = run(t, 'pnpm --filter @nope/none test; gh pr create --title "x（#9）"', { prs: pr });
-  const reason = out.hookSpecificOutput.permissionDecisionReason;
-  assert.match(reason, /--filter/);
-  assert.match(reason, /PR #501/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /--filter/);
+  assert.match(out.systemMessage, /PR #501/);
 });
 
-test("入口 コードレビュー 3: サブエージェントの ask が出ても、先行 PR・閉鎖キーワードの知らせを捨てない（近道は本番デプロイだけ）", (t) => {
-  const bin = null;
-  const out = run(t, 'git push -u origin x && gh pr create --title "x（#9）" --body "説明に fixes #5 と書く"', { prs: pr, agentId: "a1" });
+test("入口 コードレビュー 3: main へのマージの ask が出ても、先行 PR・閉鎖キーワードの知らせを捨てない（近道は本番デプロイだけ）", (t) => {
+  const out = run(t, 'git push origin main && gh pr create --title "x（#9）" --body "説明に fixes #5 と書く"', { prs: pr, agentId: "a1" });
   const reason = out.hookSpecificOutput.permissionDecisionReason;
-  assert.match(reason, /サブエージェント/);
+  assert.match(reason, /main へのマージ/);
   assert.match(reason, /PR #501/);
   assert.match(reason, /閉鎖キーワード/);
 });
 
-test("入口 再レビュー I-1: サブエージェント（agent_id つき）の読む形・作る形は、入口でも通る。変更する形は聞く", (t) => {
-  for (const c of ["git branch newbr", "git -C ../wt branch --show-current", "pnpm test && git branch --show-current", "fuser 5173/tcp", "gh pr review 583 --comment -b x", "gh api repos/o/r/pulls/3"]) {
-    assert.equal(run(t, c, { agentId: "a1" }), null, c);
-  }
-  for (const c of ["git branch -D x", "fuser -k 5173/tcp", "gh pr review 583 --approve", "tmux kill-window -t dev"]) {
+test("入口（2026-12-20・#804）: サブエージェントのかつての ask（読む形・変更する形・kill 系・tmux・gh の書き込み・push）は、固定の一覧に無ければ通す", (t) => {
+  for (const c of [
+    "git branch newbr", "git -C ../wt branch --show-current", "pnpm test && git branch --show-current", "fuser 5173/tcp", "gh pr review 583 --comment -b x", "gh api repos/o/r/pulls/3",
+    "git branch -D x", "fuser -k 5173/tcp", "gh pr review 583 --approve", "tmux kill-window -t dev",
+    "kill -0 3251768", "while ps -p 3251768 > /dev/null; do sleep 10; done", "git -C ../wt status --porcelain && git -C ../wt log --oneline -1",
+    "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "kill -TERM 3251768", "pkill node", "killall node", "git push", "git push origin HEAD",
+  ]) assert.equal(run(t, c, { agentId: "a1" }), null, c);
+});
+
+test("入口（2026-12-20・#804）: 固定の一覧は、サブエージェントでも聞く（kill 1・kill -9 -1・main への push・gh pr merge）", (t) => {
+  for (const c of ["kill 1", "kill -9 -1", "git push origin main", "gh pr merge 3 --squash"]) {
     assert.equal(run(t, c, { agentId: "a1" })?.hookSpecificOutput.permissionDecision, "ask", c);
   }
 });
 
-test("入口（2026-12-16 の追記）: サブエージェントの字どおりの kill -0 <PID>・ps で待つ形・読む形は通し、組み立てた kill・止める形・push は聞く", (t) => {
-  for (const c of [
-    "kill -0 3251768",
-    "while ps -p 3251768 > /dev/null; do sleep 10; done",
-    "git -C ../wt status --porcelain && git -C ../wt log --oneline -1",
-  ]) assert.equal(run(t, c, { agentId: "a1" }), null, c);
-  // HEAD を動かす checkout --detach は、サブエージェントでは枝の切り替えとして聞く（まとめ役なら通す）
-  for (const c of [
-    "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "kill 1", "kill -9 -1", "kill -TERM 3251768", "pkill node", "killall node",
-    "git push", "cd ../wt && git reset --hard", "git -C ../wt checkout -q --detach HEAD",
-  ]) {
-    assert.equal(run(t, c, { agentId: "a1" })?.hookSpecificOutput.permissionDecision, "ask", c);
+test("入口（2026-12-20・#804）: 確かめられない形の git（つないだ・変数・展開）は聞かずに deny にして、書き直し方を返す", (t) => {
+  for (const c of ["cd ../wt && git reset --hard", "for f in a b; do git checkout -- $f; done"]) {
+    const out = run(t, c, { agentId: "a1" });
+    assert.equal(out?.hookSpecificOutput.permissionDecision, "deny", c);
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /1 呼び出しに 1 つ/, c);
   }
 });
+
 
 // ---- #622: 入口の配線。開いた PR・PR の無い枝では ask、マージ済み・閉じた PR だけなら通す ----
 
@@ -308,27 +321,26 @@ test("入口（#622・2026-12-16 の追記）: マージ済みの知らせと閉
   assert.match(out.hookSpecificOutput.additionalContext, /閉鎖キーワード/);
 });
 
-test("入口（2026-12-16 の追記）: 開いた先行 PR の ask は残り、閉鎖キーワードの知らせは理由に足す（「止めずに」は混ぜない）", (t) => {
+test("入口（2026-12-20・#804）: 開いた先行 PR の知らせと閉鎖キーワードの知らせは、止めずに両方を知らせる", (t) => {
   const out = run(t, 'gh pr create --title "x（#9）" --body "説明に Fixes #9 と書く"', { prs: pr });
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /PR #501/);
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /閉鎖キーワード/);
-  assert.doesNotMatch(out.hookSpecificOutput.permissionDecisionReason, /止めずに/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /PR #501/);
+  assert.match(out.systemMessage, /閉鎖キーワード/);
 });
 
-test("入口（#622）: 知らせと同時でも、止める判定（未コミットを消す git・サブエージェントの push・本番デプロイ）は ask のまま残り、理由に「止めずに」を混ぜない", (t) => {
-  // 2026-12-16 の追記で「当たらない --filter」は止める判定から外した（下で、知らせだけになることを確かめる）
-  const cases = [
-    ['git checkout -- a.txt && gh pr create --title "x（#9）"', {}, /未コミット|変更/],
-    ['git push && gh pr create --title "x（#9）"', { agentId: "a1" }, /サブエージェント/],
-  ];
+test("入口（#622・#804）: 知らせと同時でも、止める判定（未コミットを消す git の deny・main へのマージ・本番デプロイ）は止めたまま残り、理由に「止めずに」を混ぜない", (t) => {
   const filterOnly = run(t, 'pnpm --filter @nope/none test && gh pr create --title "x（#9）"', { prs: prOf("MERGED") });
   assert.equal("permissionDecision" in filterOnly.hookSpecificOutput, false);
   assert.match(filterOnly.systemMessage, /--filter/);
   assert.match(filterOnly.systemMessage, /PR #501（マージ済み）/);
-  for (const [command, opts, expected] of cases) {
+  const cases = [
+    ['git checkout -- a.txt && gh pr create --title "x（#9）"', {}, "deny", /未コミット|変更/],
+    ['gh pr merge 3 && gh pr create --title "x（#9）"', { agentId: "a1" }, "ask", /main へのマージ/],
+    ['gh pr merge 3 && gh pr create --title "x（#9）"', {}, "ask", /main へのマージ/],
+  ];
+  for (const [command, opts, decision, expected] of cases) {
     const out = run(t, command, { prs: prOf("MERGED"), ...opts });
-    assert.equal(out?.hookSpecificOutput.permissionDecision, "ask", command);
+    assert.equal(out?.hookSpecificOutput.permissionDecision, decision, command);
     const reason = out.hookSpecificOutput.permissionDecisionReason;
     assert.match(reason, expected, command);
     assert.match(reason, /PR #501（マージ済み）/, command);
@@ -339,12 +351,12 @@ test("入口（#622）: 知らせと同時でも、止める判定（未コミ�
   assert.doesNotMatch(deploy.hookSpecificOutput.permissionDecisionReason, /止めずに/);
 });
 
-test("入口（#622）: 開いた PR とマージ済みが混ざれば ask", (t) => {
+test("入口（#622・#804）: 開いた PR とマージ済みが混ざれば、止めずに開いた PR を知らせる", (t) => {
   const mixed = JSON.stringify([
     { number: 501, title: "済（#9）", body: "", state: "MERGED", headRefName: "x/501" },
     { number: 502, title: "開（#9）", body: "", state: "OPEN", headRefName: "x/502" },
   ]);
   const out = run(t, 'gh pr create --title "x（#9）"', { prs: mixed });
-  assert.equal(out?.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /PR #502/);
+  assertInformed(out);
+  assert.match(out.systemMessage, /PR #502/);
 });
