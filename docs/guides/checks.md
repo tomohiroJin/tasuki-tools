@@ -87,7 +87,7 @@ bash -c 'set -euo pipefail; targets="$(node scripts/list-scan-targets.mjs shell)
 - 誤って止めうるもの: 名前で見る型の限界として、同じ名前の別の束縛（`const test = /a/; test.skip`）も
   テストの定義と区別せず止めます。テストのファイルの中では稀なので、そのときは別の名前にしてください
 - 見つかったら、`.only` は外し、`.skip` 系は理由を書くか外します。**検査側を緩める（走査対象から外す・例外を足す）のは、
-  人の承認を待つ操作です**（`AGENTS.md`「AI 運用規則」）
+  PR 本文に何を弱めるか・なぜかを書き、main へのマージの確かめで見ていただく操作です**（`AGENTS.md`「AI 運用規則」の (b)）
 
 **ADR の索引と実体のずれは、`scripts/audit-adr-index.mjs` が止めます**（#723。機械で守れる規則は検査にする
 [`docs/adr/0030`](../adr/0030-ai-driven-development-operations.md) 決定 2）。索引は手で書くので、ADR を足す・題を直す・追記を足すたびに
