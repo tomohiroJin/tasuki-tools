@@ -98,7 +98,8 @@ function main() {
   const artifactName = option("--artifact-name");
   if (!dir || dir.startsWith("--") || !artifactName) {
     console.error("使い方: node scripts/summarize-screens.mjs <画像のディレクトリ> --artifact-name <名前> [--artifact-url <URL>] [--html-out <ファイル>]");
-    process.exit(2);
+    process.exitCode = 2;
+    return;
   }
   const shots = collectShots(dir);
   const htmlOut = option("--html-out");
