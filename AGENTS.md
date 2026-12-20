@@ -65,6 +65,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 (a) **取り返しのつかない操作。** エージェントは自分の判断では行わず、人の明示の指示か承認の後に行う。一覧に無くても、取り消せない・外へ出る・秘密に触れる操作なら聞く
 
+- **main へのマージ。** 利用者が確かめた後にだけ行う（利用者が自分でマージするか、利用者の明示の指示を受けてまとめ役がマージする）。まとめ役もサブエージェントも、自分の判断で main へマージしない。`gh pr merge --auto` も使わない。マージを頼むのは、CI の必須チェックが全部緑になってから
 - 本番デプロイ（deploy.sh / systemctl / Caddy reload）。Claude Code ではフックが人に聞く（一覧の正本は `scripts/lib/agent-guard.mjs`。`docs/adr/0032`）
   - Codex には `.codex/hooks.json` で本番デプロイを `deny` する歯止めを置いている（`docs/adr/0032` の追記）。プロジェクトとフックを信頼しないと効かない。効いていても、人の承認を待つ操作のまま（実測の記録と手元の用意は [`docs/guides/development-environments.md`](docs/guides/development-environments.md) の「Codex で作業するとき」）
 - 秘密・資格情報（`docs/adr/0011` の分類）を読む・書く・移す
@@ -74,7 +75,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 (b) **PR に入れて、main へのマージの確かめで見ていただくもの。** 事前に聞かず、別の承認の場も作らない。PR 本文に「これは (b) に当たる。マージをもって採択する（確かめる）」と明記する
 
-- ADR の採択・却下（Proposed → Accepted / Rejected）・憲法の改版
+- ADR の採択・却下（Proposed → Accepted / Rejected）・憲法の改版。「マージで採択」と書けるのは**追記**だけ。新しい ADR は Proposed で入れ、別の PR で Accepted に書き換える（`docs/adr/0030` 決定 1 の 2026-12-20 の追記の「ステータスの書き方」）
 - 検査を飛ばす・無効にする・弱める変更（テストの skip・変異の宣言の削除・走査対象の除外の追加）。何を弱めるか・なぜかを PR 本文に書く
 
 **作業の終わりに**
