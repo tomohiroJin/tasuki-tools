@@ -1,4 +1,5 @@
 import path from "node:path";
+import { parseIdList } from "./mutation-id.mjs";
 import { groupByControl, partitionMutations, distribute } from "./mutation-partition.mjs";
 
 /**
@@ -49,11 +50,7 @@ export function parseSelector(args) {
     } else if (arg === "--shard") {
       found.push(parseShard(value));
     } else if (arg === "--id") {
-      const parts = value.split(",");
-      if (!parts.every((p) => /^[1-9]\d*$/.test(p))) {
-        throw new Error(`--id は正の整数をカンマで区切って書きます: ${value}`);
-      }
-      found.push({ kind: "id", ids: parts.map(Number) });
+      found.push({ kind: "id", ids: parseIdList(value) });
     } else {
       const pkg = value.replace(/\/+$/, "");
       if (pkg === "") throw new Error(`--pkg の値が空です: ${value}`);

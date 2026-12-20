@@ -126,7 +126,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 - `TASUKI_E2E_BASE_URL=https://<公開ドメイン> pnpm verify:prod` — 本番に配った後の、読むだけの確かめ（公開中の道具の配信ハッシュと手元のビルドの一致・公開パス・`/ws` の 426。`--e2e` で続けて `pnpm e2e:prod`。配る時の確認の一覧は [`deploy/README.md`](deploy/README.md)）
 - `pnpm changes:since <前のタグ>` — 前のタグから HEAD までのコミットを、wire・同期サーバー・`deploy/` に触れたかの印つきで並べる（配る順を決める材料。読むだけで、順は人が決める）
 - `node scripts/check-toolchain.mjs <test|e2e|e2e-webkit|mutation>` — 開発環境の版（Node・pnpm・Bun・Chromium・WebKit・ffmpeg・Caddy）が宣言と合うか。`pnpm test`・`pnpm e2e`・`pnpm e2e:webkit`・変異検査は先にこれを通し、合わなければ始めない（`docs/adr/0031`）
-- `node scripts/mutation-check.mjs` — 変異検査（全件。手元の実装中は `--changed` / `--pkg <dir>` / `--id <番号,…>` で絞る。`--jobs <数>` で作業ツリーを分けて並列に流せる。CI は `--shard k/n` で分ける。段ごとの使い分けは `docs/guides/checks.md`）
+- `node scripts/mutation-check.mjs` — 変異検査（全件。手元の実装中は `--changed` / `--pkg <dir>` / `--id <名前か番号,…>` で絞る。`--jobs <数>` で作業ツリーを分けて並列に流せる。CI は `--shard k/n` で分ける。段ごとの使い分けは `docs/guides/checks.md`）
 
 個別の監査（`node scripts/audit-*.mjs`）・リンク検査（`node scripts/check-links.mjs`）・scripts の自己テストのコマンドと、それぞれが何を見るかは
 [`docs/guides/checks.md`](docs/guides/checks.md)（検査系）。対象の決まり方・新しいパッケージを足したときの直し方も同じ。

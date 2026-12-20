@@ -85,11 +85,14 @@ describe("宣言の表の置き場（#380）", () => {
   // #723 で、表を置き場（pkg）ごとのファイルへ割った。入口（上）は束ねるだけで、宣言の実体はこの下にある
   const DECLARATIONS_DIR = "scripts/lib/mutation-declarations";
 
-  test("ID は正の整数で、表全体で重複しない", () => {
-    // Given / When / Then: 表を全件回す
+  test("ID は数字（凍結）かパッチ名から導いた名前で、表全体で重複しない", () => {
+    // Given / When / Then: 表を全件回す（新しい形は #802・ADR 0043。読み込み時の検証は `lib/mutation-id.test.mjs`）
     const seen = new Set();
     for (const m of MUTATIONS) {
-      assert.ok(Number.isInteger(m.id) && m.id > 0, `ID が正の整数でない: ${m.id}`);
+      assert.ok(
+        (Number.isInteger(m.id) && m.id > 0) || m.patch === `${m.id}.patch`,
+        `ID が数字でも、パッチ名から導いた名前でもない: ${m.id}`,
+      );
       assert.ok(!seen.has(m.id), `ID が重複している: ${m.id}`);
       seen.add(m.id);
     }

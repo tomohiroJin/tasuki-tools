@@ -40,6 +40,11 @@ describe("parseSelector: 指定の解釈", () => {
     assert.deepEqual(parseSelector(["--id", "7"]), { kind: "id", ids: [7] });
   });
 
+  test("--id は新しい形（<pkg>--<短い名前>）も、数字と混ぜて書ける（#802）", () => {
+    assert.deepEqual(parseSelector(["--id", "7,scripts--foo-bar"]), { kind: "id", ids: [7, "scripts--foo-bar"] });
+    assert.throws(() => parseSelector(["--id", "foo"]), /--id は/);
+  });
+
   test("--pkg は末尾のスラッシュを落とす", () => {
     assert.deepEqual(parseSelector(["--pkg", "apps/timer-web/"]), { kind: "pkg", pkg: "apps/timer-web" });
   });

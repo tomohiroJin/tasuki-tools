@@ -16,6 +16,7 @@
  * 全件に倒れる）。作業ツリーの汚れの検査からは除外する（宣言を書き足した直後でも流せるように）。
  * どちらも `mutation-check.test.mjs` の「宣言の表の置き場（#380）」が見る。
  */
+import { withMutationId } from "./mutation-id.mjs";
 import { PKG_MUTATIONS as appsAgendaWeb } from "./mutation-declarations/apps-agenda-web.mjs";
 import { PKG_MUTATIONS as appsAmidaWeb } from "./mutation-declarations/apps-amida-web.mjs";
 import { PKG_MUTATIONS as appsCheckinWeb } from "./mutation-declarations/apps-checkin-web.mjs";
@@ -60,6 +61,8 @@ import { PKG_MUTATIONS as scripts } from "./mutation-declarations/scripts.mjs";
  *       `docs/plans/codebase-refactoring/plan.md` の作業記録であり、以後に
  *       書き換えた実装（ADR-0006 決定 4 が変異を要求する）はそこに追記されない。
  *
+ * id: 数字（既存・凍結）か、書かずにパッチのファイル名から導く（新しい変異。`mutation-id.mjs`・ADR 0043）。
+ *
  * 並びはファイル名の辞書順（足す場所が名前で決まり、並行の作業が同じ行を触らない）。1 つの pkg の中は、そのファイルに書いた順。
  */
 export const MUTATIONS = [
@@ -94,4 +97,4 @@ export const MUTATIONS = [
   ...packagesVoteCore,
   ...packagesWebKit,
   ...scripts,
-];
+].map(withMutationId);
