@@ -76,7 +76,7 @@
 
 計画のタスクは、**1 つの振る舞い（利用者が 1 つの操作として動かして見られるまとまり。EARS の 1 行ではない）ごと**に切り、各タスクを動く状態で終える
 （[`pr-granularity.md`](./pr-granularity.md)）。新しい道具は、骨組み（1 つの操作が端から端まで動く）を最初のタスクにする。
-各タスクは Red → Green → **Refactor** の 3 段で書き、Refactor の段を省かない（憲法 原則 I・[`definition-of-done.md`](./definition-of-done.md) 1・6）。
+各タスクは Red → Green → **Refactor** の 3 段で書き、Refactor の段を省かない（憲法 原則 I・[`definition-of-done.md`](./definition-of-done.md) 1・6）。文書や設定だけのタスクは、テストの段を「該当なし」と書き（DoD 1 と同じ）、Refactor の段（重複と早すぎる抽象を見る）は残す。
 
 ```markdown
 ### Task N: <1 つの振る舞い>
