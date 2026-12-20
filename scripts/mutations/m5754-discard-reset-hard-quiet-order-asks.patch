@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 64d62490e..c4880a880 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -175,7 +175,7 @@ function classify({ sub, rest }, exists) {
+   if (sub === "reset") {
+     if (rest.includes("--hard")) {
+       // `-q` は出力を減らすだけ。並び（`--hard -q HEAD`・`-q --hard HEAD`）は問わない
+-      const others = rest.filter((w) => w !== "--hard" && !quiet(w));
++      const others = rest.filter((w) => w !== "--hard");
+       return others.length <= 1 && others.every((w) => !w.startsWith("-")) ? { verdict: "check", target: { kind: "all", scope: "any" } } : ASK_DISCARD;
+     }
+     // ほかの選択肢（`--merge`・`--keep`・省略形 `--har`）は読み切れない

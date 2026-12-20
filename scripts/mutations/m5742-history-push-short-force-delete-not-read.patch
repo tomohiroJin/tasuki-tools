@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..fca67f18d 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -228,7 +228,7 @@ function pushRewritesRemote(args) {
+       continue;
+     }
+     if (w.startsWith("-")) {
+-      if (/^-[A-Za-z]*[fd][A-Za-z]*$/.test(w)) return true; // 束ねた短い選択肢（-f・-fu・-d）
++      if (false) return true; // 束ねた短い選択肢（-f・-fu・-d）
+       continue;
+     }
+     if (w.startsWith("+") || (w.startsWith(":") && w.length > 1)) return true; // +<ref>（force）・:<枝>（削除）

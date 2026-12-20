@@ -1,12 +1,13 @@
 diff --git a/scripts/agent-guard-hook.mjs b/scripts/agent-guard-hook.mjs
-index d9a58b814..6e765ad20 100644
+index ed5c078a4..42c3e5578 100644
 --- a/scripts/agent-guard-hook.mjs
 +++ b/scripts/agent-guard-hook.mjs
-@@ -70,7 +70,6 @@ async function run() {
+@@ -70,7 +70,7 @@ async function run() {
      out = await combineDecisions([
        // OS を落としうる操作（呼び出し元を問わない）。近道にせず、ほかの判定の理由と合わせて出す（PR #790 の /code-review）
        { name: "OS を落としうる操作", run: () => decideOsDownOutput(raw) },
 -      { name: "main へのマージ", run: () => decideMergeOutput(raw) },
++
+       { name: "履歴を失わせる操作", run: () => decideHistoryOutput(raw) },
        { name: "未コミットの変更を消す git", run: () => decideDiscardOutput(raw, { isDirty: defaultIsDirty, cwd }) },
        { name: "pnpm --filter", run: () => decidePnpmFilterOutput(raw) },
-       { name: "閉鎖キーワード", run: () => decideClosingKeywordOutput(raw, { cwd }) },

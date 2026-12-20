@@ -1,13 +1,15 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index eef332af9..06a19cde3 100644
+index 20ab6f519..ad7a2a8b9 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -414,7 +414,7 @@ function matchHead(words, i, decls) {
-     // 当たった語を `words` に持たせる（題の取り出しに使う。#504）
+@@ -504,8 +504,8 @@ function matchHead(words, i, decls) {
      if (sameProgram && g.args) {
        const start = skipOptions(words, i + 1, g.argOpts ?? []);
--      if (g.args.every((a, k) => words[start + k] === a) && (g.when === undefined || g.when(words, start))) {
-+      if (words.some((_, j) => g.args.every((a, k) => words[j + k] === a)) && (g.when === undefined || g.when(words, start))) {
-         hits.push({ ...g, words, start });
-       }
-     }
+       let at = start;
+-      let ok = true;
+-      for (const a of g.args) {
++      let ok = words.some((_, j) => g.args.every((a, k) => words[j + k] === a));
++      for (const a of []) {
+         at = skipOptions(words, at, g.argOpts ?? []);
+         if (words[at] !== a) {
+           ok = false;

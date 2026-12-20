@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..ca6b0f4f7 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -216,7 +216,7 @@ export const HISTORY_COMMANDS = [
+ /** `git reset` の引数が、`--hard`（省略形も）で HEAD 以外の rev へ動かすか。rev を書かない形・`HEAD`・`@` は HEAD のままなので当てない（未コミットの変更の判定が見る）。 */
+ function resetsHardToOtherRev(args) {
+   if (!args.some((w) => isLongOption(w, "--hard"))) return false;
+-  return beforeDashDash(args).some((w) => !w.startsWith("-") && w !== "HEAD" && w !== "@");
++  return beforeDashDash(args).some((w) => !w.startsWith("-"));
+ }
+ 
+ /** `git push` の引数が、リモートの履歴を書き換える（force）か、枝を消す（`--delete`・`-d`・`:<枝>`・`--prune`）か。 */

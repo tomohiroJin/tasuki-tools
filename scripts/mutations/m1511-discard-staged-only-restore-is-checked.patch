@@ -1,11 +1,11 @@
 diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
-index 7f07133c..c8dfb209 100644
+index 64d62490e..de8eaaac6 100644
 --- a/scripts/lib/discard-guard.mjs
 +++ b/scripts/lib/discard-guard.mjs
-@@ -126,7 +126,7 @@ function classify({ sub, rest }, exists) {
-       else return UNKNOWN_FORM;
+@@ -145,7 +145,7 @@ function classify({ sub, rest }, exists) {
      }
-     if (paths.length === 0 || paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
+     if (paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
+     if (paths.length === 0) return ASK_DISCARD;
 -    if (staged) return SAFE;
 +    if (false) return SAFE;
      return { verdict: "check", target: { kind: "paths", paths, scope: "worktree", ...(withRev ? { withRev: true } : {}) } };

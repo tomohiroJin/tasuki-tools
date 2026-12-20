@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index eef332af9..0d65a54fa 100644
+index 20ab6f519..fe709e5e7 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -132,7 +132,7 @@ export function beforeDashDash(words) {
-  * `gh api` でマージする形（`PUT …/pulls/<番号>/merge`）は見ない（限界）。
+@@ -159,7 +159,7 @@ export function beforeDashDash(words) {
+  * `gh api` でマージする形（`…/pulls/<番号>/merge`・graphql の `mergePullRequest`）も聞く。
   */
  export const MERGE_COMMANDS = [
 -  { id: "gh-pr-merge", program: "gh", args: ["pr", "merge"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
 +  { id: "gh-pr-merge", program: "gh", args: ["pr", "merg"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
    {
-     id: "git-push-main", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => pushesToMain(words.slice(start + 1)),
-     why: "main への直接の push（main へのマージと同じ）",
+     id: "gh-api-merge", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => ghApiMerges(words.slice(start + 1)),
+     why: "gh api での PR のマージ（pulls/<番号>/merge・mergePullRequest・enablePullRequestAutoMerge）",

@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..353f93632 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -224,7 +224,7 @@ function pushRewritesRemote(args) {
+   for (const w of args) {
+     if (w === "--") continue;
+     if (w.startsWith("--")) {
+-      if (["--force", "--force-with-lease", "--force-if-includes", "--delete", "--prune"].some((full) => isLongOption(w, full))) return true;
++      if (["--force", "--force-with-lease", "--force-if-includes"].some((full) => isLongOption(w, full))) return true;
+       continue;
+     }
+     if (w.startsWith("-")) {

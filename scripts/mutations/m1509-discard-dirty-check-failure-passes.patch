@@ -1,10 +1,10 @@
 diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
-index d0b4e14c..f6190c23 100644
+index 64d62490e..1660a2a75 100644
 --- a/scripts/lib/discard-guard.mjs
 +++ b/scripts/lib/discard-guard.mjs
-@@ -171,7 +171,7 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
+@@ -290,7 +290,7 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
    }
-   // 4. 変更を見る。確かめ自体が失敗したら聞く
+   // 3. 変更を見る。確かめ自体が失敗したら聞く
    const state = await isDirty(cwd, result.target);
 -  if (state === "no") return null;
 +  if (state === "no" || state === "unknown") return null;

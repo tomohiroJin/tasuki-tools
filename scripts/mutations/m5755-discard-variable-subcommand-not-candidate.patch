@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index d9c047f4a..3793b083f 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -257,7 +257,7 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
+   const candidates = invocations.filter((h) => {
+     if (h.id === "unreadable") return true; // 入れ子が深すぎて読み切れない
+     const sub = h.words[h.start];
+-    return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$")); // `git $S` の変数は何の下位コマンドか分からない
++    return sub !== undefined && DISCARD_SUBS.has(sub); // `git $S` の変数は何の下位コマンドか分からない
+   });
+   if (candidates.length === 0) return null;
+   const baseCwd = typeof input.cwd === "string" && input.cwd !== "" ? input.cwd : defaultCwd;

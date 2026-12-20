@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index eef332af9..ccbe4d73f 100644
+index 20ab6f519..f09d33268 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -728,7 +728,7 @@ export const OPERATION_WORDS = Object.freeze({
+@@ -839,7 +839,7 @@ export const OPERATION_WORDS = Object.freeze({
     * read-tree --reset -u・submodule update --force・worktree remove -f）。merge・pull・rebase・cherry-pick・revert・apply・am は
     * 変更があると git 自身が拒む（`--abort`・`--quit` は消すが日常の作業を止めるので含めない）。
     */
 -  gitDiscard: ["checkout", "restore", "stash", "reset", "clean", "switch", "rm", "mv", "checkout-index", "read-tree", "submodule", "worktree"],
 +  gitDiscard: ["checkout", "restore", "stash", "reset", "clean", "switch", "mv", "checkout-index", "read-tree", "submodule", "worktree"],
-   gh: ["merge"],
+   /** gh の操作: PR のマージ（`gh pr merge`）と、`gh api`（PR のマージ・枝の削除になりうる。2026-12-20・#804）。 */
+   gh: ["merge", "api"],
  });
- 

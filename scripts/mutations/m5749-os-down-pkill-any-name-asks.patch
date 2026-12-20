@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..e056687ca 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -84,7 +84,7 @@ export const OS_DOWN_COMMANDS = [
+   { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
+   {
+     // 名前を 1 つ指す `pkill node`・`killall node` は聞かない。ユーザーの全プロセス（`-u`）と、全部に当たるパターンだけ
+-    id: "pkill-broad", program: "pkill", args: [], when: (words) => killsBroadly(words, "pkill"),
++    id: "pkill-broad", program: "pkill", args: [], when: () => true,
+     why: "pkill の対象がユーザーの全プロセス（-u）か全部に当たるパターンで、セッションごと落としうる",
+   },
+   {

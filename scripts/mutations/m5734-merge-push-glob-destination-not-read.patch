@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..dcd6e9c84 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -189,7 +189,7 @@ function pushesToMain(args) {
+     const bare = w.replace(/^\+/, "");
+     if (bare === ":") return true; // matching: 同じ名前の枝を全部送る
+     const dst = bare.split(":").at(-1).replace(/^refs\/heads\//, "");
+-    if (dst === "main" || dst.includes("*")) return true;
++    if (dst === "main") return true;
+   }
+   return false;
+ }

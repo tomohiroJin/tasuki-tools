@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..b007437c8 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -172,7 +172,7 @@ export const MERGE_COMMANDS = [
+ 
+ /** `gh api` の引数が、PR のマージ（REST の `pulls/<番号>/merge`・graphql の mutation）か。 */
+ function ghApiMerges(args) {
+-  return args.some((w) => /pulls\/[^/\s]+\/merge/.test(w) || /mergePullRequest|enablePullRequestAutoMerge/.test(w));
++  return args.some((w) => /pulls\/[^/\s]+\/merge/.test(w));
+ }
+ 
+ /**

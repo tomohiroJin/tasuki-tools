@@ -1,8 +1,8 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index eef332af9..64c070676 100644
+index 20ab6f519..f8a35d92b 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -77,7 +77,7 @@ export const OS_DOWN_COMMANDS = [
+@@ -78,7 +78,7 @@ export const OS_DOWN_COMMANDS = [
    { id: "cmd-exe", program: "cmd.exe", ci: true, why: "cmd.exe は Windows 側を止める・再起動する（shutdown /r ほか）" },
    {
      // 全プロセス（`kill -9 -1`）と init（`kill 1`）を狙う形だけ。ほかの kill（`kill -0`・PID を指す形）は固定の一覧に入らない
@@ -10,4 +10,4 @@ index eef332af9..64c070676 100644
 +    id: "kill-all", program: "kill", args: [], when: () => true,
      why: "kill の対象に PID 1（init）か -1（全プロセス）があり、OS・セッションごと落としうる",
    },
- ];
+   { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
