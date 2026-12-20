@@ -12,10 +12,13 @@ import {
   SHELL_TOOLS,
   OS_DOWN_COMMANDS,
   MERGE_COMMANDS,
+  HISTORY_COMMANDS,
   findGuardedCommands,
   findCommandsMatching,
   findOsDownCommands,
   findMergeCommands,
+  findHistoryCommands,
+  decideHistoryOutput,
   decideHookOutput,
   isTameCommand,
   hasUnreadableQuote,
@@ -353,6 +356,12 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "gh pr merge 12 --squash", "gh pr merge 12 --auto --squash", "gh -R a/b pr merge 3", "gh --repo=a/b pr merge 3 --merge", "sudo gh pr merge 3", "bash -c 'gh pr merge 3'", "cd x && gh pr merge 3 --rebase",
       "git push origin main", "git push origin HEAD:main", "git push -f origin main", "git push --force-with-lease origin main", "git push origin +main", "git push origin feature:main",
       "git push origin refs/heads/main", "git push origin HEAD:refs/heads/main", "git push origin :main", "git -C ../wt push origin main", "git push --all origin", "git push --mirror", "cd x && git push origin main",
+      // 2026-12-20 の PR #817 のレビュー: pr の後ろの -R・--repo・gh api でのマージ・heredoc で走らせる形・全部の枝を送る形（省略形・--branches・matching の `:`・glob の refspec）
+      "gh pr -R o/r merge 1", "gh pr --repo=o/r merge 1", "gh pr -R o/r merge 1 --auto", "gh api -X PUT repos/o/r/pulls/1/merge", "gh api --method PUT /repos/o/r/pulls/1/merge -f merge_method=squash",
+      "gh api repos/{owner}/{repo}/pulls/$N/merge -X PUT", "gh api graphql -f query='mutation { mergePullRequest(input:{pullRequestId:\"x\"}) { clientMutationId } }'",
+      "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input:{pullRequestId:\"x\"}) { clientMutationId } }'",
+      "bash <<'EOF'\ngh pr merge 1\nEOF", "bash <<'EOF'\ngh api -X PUT repos/o/r/pulls/1/merge\nEOF",
+      "git push --al", "git push --al origin", "git push --mirr", "git push --branches origin", "git push origin :", "git push origin +:", "git push origin 'refs/heads/*:refs/heads/*'", "git push origin '+refs/heads/*:refs/heads/*'", "git push origin '*:*'",
       // 値を次の語に取る全体の選択肢（git --help の一覧）をサブコマンドと読み違えない
       "git -c core.x=y push origin main", "git --git-dir .git push origin main", "git --git-dir=.git push origin main", "git --work-tree . push origin main", "git --namespace ns push origin main",
       "git --config-env a.b=HOME push origin main", "git --config-env=a.b=HOME push origin main", "git --attr-source HEAD push origin main", "git --no-pager push origin main",
@@ -363,6 +372,79 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
     }
     assert.match(reason("gh pr merge 3"), /main へのマージは利用者の確かめの後/);
     assert.match(reason("git push origin main", true), /main へのマージは利用者の確かめの後/);
+  });
+
+  test("OS を落とす操作の足し: killall5・ユーザーの全プロセスを狙う pkill・killall（-u）・全部に当たるパターンは聞く。名前を 1 つ指す形は聞かない（PR #817 のレビュー）", () => {
+    for (const c of [
+      "killall5", "sudo killall5 -9", "pkill -u vscode", "pkill -U 1000", "pkill -9 -u vscode", "pkill -9u vscode", "pkill --euid vscode", "pkill --uid=1000", "killall -u vscode", "killall --user vscode",
+      "sudo pkill -u vscode node", "pkill .", "pkill ''", "pkill '.*'", "pkill -f .", "pkill -9 ''", "killall -r .", "bash -c 'pkill -u vscode'",
+    ]) {
+      assert.equal(decision(c), "ask", `まとめ役: ${c}`);
+      assert.equal(decision(c, true), "ask", `サブ: ${c}`);
+      assert.ok(findOsDownCommands(c).length > 0, c);
+    }
+    for (const c of ["pkill node", "pkill -f vite", "pkill -9 node", "killall node", "killall -SIGUSR1 node", "pkill -USR1 node", "pkill -f 'vite dev'", "killall -s KILL vite", "echo pkill -u x", "grep killall5 docs"]) {
+      assert.equal(decision(c), null, `まとめ役: ${c}`);
+    }
+  });
+
+  test("push していないコミットを落とす・他人の枝の履歴を書き換える操作は、まとめ役でもサブエージェントでも聞く（AGENTS.md の (a)）", () => {
+    for (const c of [
+      // git reset --hard <HEAD 以外>
+      "git reset --hard HEAD~1", "git reset --hard HEAD~3", "git reset --hard origin/main", "git reset --hard abc1234", "git reset --hard HEAD^", "git reset -q --hard origin/main", "git reset --hard -q origin/main",
+      "git reset --har origin/main", "git -C ../wt reset --hard HEAD~1", "cd x && git reset --hard origin/main", "sudo git reset --hard HEAD~2",
+      // リモートの履歴の書き換え（force push）
+      "git push -f", "git push -f origin feature/x", "git push --force origin feature/x", "git push --force-with-lease origin feature/x", "git push --force-with-lease=feature/x:abc origin feature/x",
+      "git push --force-if-includes origin x", "git push origin +feature/x", "git push origin +HEAD:feature/x", "git push -fu origin x", "git push --forc origin x", "git -C ../wt push -f",
+      // リモートの枝の削除
+      "git push origin --delete feature/x", "git push --delete origin feature/x", "git push -d origin feature/x", "git push origin :feature/x", "git push origin :refs/heads/feature/x", "git push --prune origin", "git push --dele origin x",
+      "gh api -X DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method=DELETE repos/o/r/git/refs/heads/feature/x", "gh api -XDELETE repos/o/r/git/refs/heads/x",
+      "gh api -X delete repos/o/r/git/refs/heads/x",
+    ]) {
+      assert.equal(decision(c), "ask", `まとめ役: ${c}`);
+      assert.equal(decision(c, true), "ask", `サブ: ${c}`);
+      assert.ok(findHistoryCommands(c).length > 0, c);
+    }
+    assert.match(reason("git reset --hard origin/main"), /push していないコミット・他人の枝の履歴を失わせうる操作/);
+  });
+
+  test("履歴を失わせる操作の足しの反対側: HEAD のままの reset --hard・soft・通常の push・ref の削除でない gh api は聞かない（消す側の確かめは未コミットの変更の判定）", () => {
+    for (const c of [
+      "git reset --hard", "git reset --hard HEAD", "git reset --hard @", "git reset --hard -q", "git reset --soft HEAD~1", "git reset --mixed origin/main", "git reset HEAD~1", "git reset -q HEAD a.ts", "git reset --hard -- a.ts",
+      "git push", "git push origin HEAD", "git push -u origin feature/x", "git push origin feature/x", "git push --tags", "git push --dry-run origin x", "git push --follow-tags origin x", "git push origin main-fix", "git push origin feature:feature",
+      "git branch -D feature/x", "git branch -f feature HEAD~5", "gh pr close 3", "gh pr close 3 --delete-branch", "tmux kill-server", "fuser -k 3000/tcp",
+      "gh api repos/o/r/git/refs/heads/feature", "gh api -X DELETE repos/o/r/issues/comments/3", "gh api -X PATCH repos/o/r/git/refs/heads/feature -f sha=abc",
+      "git commit -m 'git push --force と git reset --hard origin/main の説明'", "grep -rn 'push --delete' docs", "echo git reset --hard HEAD~1",
+      "git commit -m \"$(cat <<'EOF'\nfix: git push --force と reset --hard HEAD~1 と gh api -X DELETE …/git/refs/heads/x の説明\nEOF\n)\"",
+    ]) {
+      assert.equal(decision(c), null, `まとめ役: ${c}`);
+      assert.equal(decision(c, true), null, `サブ: ${c}`);
+    }
+  });
+
+  test("残余（ADR 0037 の追記に名指しで書く）: $(…)・変数を宛先にした push は見ない。-f などの選択肢そのものは読める", () => {
+    for (const c of ["git push origin $(echo +feature)", "git push $F origin", "git push origin ${B}", "git push origin $B"]) assert.equal(decision(c), null, c);
+    assert.equal(decision("git push -f origin $B"), "ask");
+  });
+
+  test("履歴を失わせる操作の宣言: id は重複せず、どれも理由と program を持つ。入口の判定にまとめた形（decideHookOutput）にも入る", () => {
+    const seen = new Set();
+    for (const g of HISTORY_COMMANDS) {
+      assert.ok(!seen.has(g.id), g.id);
+      seen.add(g.id);
+      assert.ok(g.why && g.program, g.id);
+    }
+    assert.equal(decideHistoryOutput(JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push -f" } }))?.hookSpecificOutput?.permissionDecision, "ask");
+    assert.equal(decideHistoryOutput(JSON.stringify({ tool_name: "Read", tool_input: {} })), null);
+    assert.equal(decideHistoryOutput("not json"), null);
+  });
+
+  test("heredoc で走らせる gh pr merge・gh api は、本文を読んで聞く。データの heredoc（git commit・gh pr create の本文）は文章として隠す", () => {
+    for (const c of ["bash <<'EOF'\ngh pr merge 1\nEOF", "sh <<EOF\ngh api -X PUT repos/o/r/pulls/1/merge\nEOF", "bash <<'EOF'\ngit push -f origin x\nEOF", "bash <<'EOF'\ngh api graphql -f query='mutation { mergePullRequest(input:{}) { x } }'\nEOF"]) {
+      assert.equal(decision(c), "ask", c);
+    }
+    assert.ok(findMergeCommands("bash <<'EOF'\ngh pr merge 1\nEOF").length > 0);
+    assert.deepEqual(findMergeCommands("gh pr create --title x --body \"$(cat <<'EOF'\ngh pr merge の話\nEOF\n)\""), []);
   });
 
   test("main へのマージの宣言: id は重複せず、どれも理由と program を持つ", () => {
@@ -377,8 +459,8 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
   test("main 以外への push・マージでない gh は聞かない（push はまとめ役が行う、は文書の規則でフックは見ない）", () => {
     for (const c of [
       "git push origin fix/804-x", "git push -u origin chore/804-hook-ask-list", "git push origin main-fix", "git push origin mainline", "git push origin HEAD:fix/x", "git push",
-      "git push origin", "git push --force-with-lease origin chore/x", "git push-helper main", "gh pr view 3", "gh pr list", "gh pr create --title x", "gh pr close 3", "gh pr review 3 --approve",
-      "gh api -X PUT repos/o/r/pulls/3/merge", "grep 'gh pr merge' docs/a.md", "echo git push origin main", "git commit -m 'merge: gh pr merge の話'",
+      "git push origin", "git push-helper main", "gh pr view 3", "gh pr list", "gh pr create --title x", "gh pr close 3", "gh pr review 3 --approve",
+      "gh api repos/o/r/pulls/3", "gh api repos/o/r/pulls/3/files", "gh api -X PUT repos/o/r/issues/3/labels", "grep 'gh pr merge' docs/a.md", "echo git push origin main", "git commit -m 'merge: gh pr merge の話'",
       "git commit -m \"$(cat <<'EOF'\nfeat: x\n\ngh pr merge と git push origin main の説明\nEOF\n)\"",
       "gh pr create --title x --body \"$(cat <<'EOF'\ngh pr merge の話\nEOF\n)\"",
     ]) {
@@ -389,10 +471,10 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
 
   test("サブエージェントだけの宣言はやめた: 枝の切り替え・reset・worktree・branch・push・kill 系・tmux・gh の書き込みは、サブエージェントでも聞かない", () => {
     for (const c of [
-      "git push origin HEAD", "git -C ../wt push --force-with-lease", "cd x && git -c core.x=y push", "gh pr close 3", "git switch main", "git checkout main", "git checkout -b new",
-      "git reset --hard origin/main", "git worktree remove ../wt", "git -C ../wt checkout main", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree add -b fix/x ../x origin/main",
+      "git push origin HEAD", "git -C ../wt push --force-with-lease-x", "cd x && git -c core.x=y push", "gh pr close 3", "git switch main", "git checkout main", "git checkout -b new",
+      "git reset --hard", "git reset --hard HEAD", "git worktree remove ../wt", "git -C ../wt checkout main", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree add -b fix/x ../x origin/main",
       "git branch -D other", "git branch -f other HEAD", "npx kill-port 5173", "pnpm dlx kill-port 5173", "tmux kill-session -t x", "tmux send-keys -t dev C-c", "tmux respawn-pane -k -t dev",
-      "gh api repos/o/r/issues -f title=x", "gh api -X DELETE repos/o/r", "gh pr review 3 --request-changes", "sudo pkill node",
+      "gh api repos/o/r/issues -f title=x", "gh api -X DELETE repos/o/r/issues/comments/3", "gh pr review 3 --request-changes", "sudo pkill node",
       // 読み切れない形（変数・別名・入れ子）も、字面だけでは聞かない
       'eval "$(echo git push)"', "a=push; git $a origin", "G=git; $G push", "echo 'git push' | bash", "git $(echo push) origin",
     ]) {

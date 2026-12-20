@@ -8,7 +8,8 @@
  * ## 何を止めるか
  *
  * `AGENTS.md`「AI 運用規則」の「人の明示の指示か承認を待つ操作」のうち、**人に聞く固定の一覧**（2026-12-20・#804。docs/adr/0037）:
- * ① 本番デプロイ（{@link GUARDED_COMMANDS}）・② OS を落とす操作（{@link OS_DOWN_COMMANDS}）・③ main へのマージ（{@link MERGE_COMMANDS}）。
+ * ① 本番デプロイ（{@link GUARDED_COMMANDS}）・② OS を落とす操作（{@link OS_DOWN_COMMANDS}）・③ main へのマージ（{@link MERGE_COMMANDS}）・
+ * ④ push していないコミットを落とす・他人の枝の履歴を書き換える操作（{@link HISTORY_COMMANDS}）。
  * 未コミットの変更を実際に消す操作は `scripts/lib/discard-guard.mjs` が聞く。一覧に無いものは、字面や形が読めないことを理由に聞かない。
  * 止め方は「拒む」ではなく「人に聞く」（Claude Code の `permissionDecision: "ask"`）。人が明示に指示したときは、
  * その場で承認すれば設定を書き換えずに進められる（#490 の EARS 2）。
@@ -80,7 +81,32 @@ export const OS_DOWN_COMMANDS = [
     id: "kill-all", program: "kill", args: [], when: (words) => killTargetsEveryone(words),
     why: "kill の対象に PID 1（init）か -1（全プロセス）があり、OS・セッションごと落としうる",
   },
+  { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
+  {
+    // 名前を 1 つ指す `pkill node`・`killall node` は聞かない。ユーザーの全プロセス（`-u`）と、全部に当たるパターンだけ
+    id: "pkill-broad", program: "pkill", args: [], when: (words) => killsBroadly(words, "pkill"),
+    why: "pkill の対象がユーザーの全プロセス（-u）か全部に当たるパターンで、セッションごと落としうる",
+  },
+  {
+    id: "killall-broad", program: "killall", args: [], when: (words) => killsBroadly(words, "killall"),
+    why: "killall の対象がユーザーの全プロセス（-u）か全部に当たるパターンで、セッションごと落としうる",
+  },
 ];
+
+/** 名前に当たる全部を表すパターン（`pkill .`・`pkill ''`・`pkill '.*'`）。 */
+const MATCH_ALL_PATTERNS = new Set(["", ".", ".*", ".+", "^", "$", "*"]);
+
+/**
+ * `pkill`・`killall` が、ユーザーの全プロセス（`-u <user>`・`-U`・`--user`・`--euid`・`--uid`・`-9u` のように束ねた形）か、
+ * 全部に当たるパターン（{@link MATCH_ALL_PATTERNS}）を対象にするか。名前を 1 つ指す形は当てない。
+ * @param {string[]} words コマンドの語（前に `sudo` などの包むコマンドがあってもよい）
+ * @param {"pkill" | "killall"} name
+ */
+function killsBroadly(words, name) {
+  const at = words.findIndex((w) => path.posix.basename(w) === name);
+  const args = words.slice(at + 1);
+  return args.some((w) => /^-[0-9a-z]*u$/.test(w) || w === "-U" || /^-u\S/.test(w) || /^--(?:user|euid|uid)(?:=|$)/.test(w) || (!w.startsWith("-") && MATCH_ALL_PATTERNS.has(w)));
+}
 
 /**
  * `kill` の引数に、全プロセス（`-1`）か PID 1 があるか。`-s <名前>`・`-n <番号>` の値は数えない（`kill -s 1 123` は SIGHUP の指定）。
@@ -127,31 +153,93 @@ export function beforeDashDash(words) {
 /**
  * main へのマージ（docs/adr/0037 の 2026-12-20 の追記・#804。`AGENTS.md` の (a)「人の明示の指示か承認を待つ操作」）。
  * 利用者が確かめるのは main へのマージだけなので、まとめ役でもサブエージェントでも、呼び出し元を問わず聞く。
- * 宛先は引かない（無状態。`gh pr merge` の PR の宛先が main でなくても聞く）。`git push` は宛先が main と分かる形だけ聞く
+ * 宛先は引かない（無状態。`gh pr merge` の PR の宛先が main でなくても聞く）。`git push` は宛先が main と分かる形
+ * （`HEAD:main`・`+main`・`refs/heads/main`・全部の枝を送る `--all`・`--branches`・`--mirror`〈省略形も〉・`:`・`refs/heads/*`）だけ聞く
  * （宛先を書かない `git push` は、今の枝の上流を見ないと分からないので聞かない。限界）。
- * `gh api` でマージする形（`PUT …/pulls/<番号>/merge`）は見ない（限界）。
+ * `gh api` でマージする形（`…/pulls/<番号>/merge`・graphql の `mergePullRequest`）も聞く。
  */
 export const MERGE_COMMANDS = [
   { id: "gh-pr-merge", program: "gh", args: ["pr", "merge"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
+  {
+    id: "gh-api-merge", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => ghApiMerges(words.slice(start + 1)),
+    why: "gh api での PR のマージ（pulls/<番号>/merge・mergePullRequest・enablePullRequestAutoMerge）",
+  },
   {
     id: "git-push-main", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => pushesToMain(words.slice(start + 1)),
     why: "main への直接の push（main へのマージと同じ）",
   },
 ];
 
+/** `gh api` の引数が、PR のマージ（REST の `pulls/<番号>/merge`・graphql の mutation）か。 */
+function ghApiMerges(args) {
+  return args.some((w) => /pulls\/[^/\s]+\/merge/.test(w) || /mergePullRequest|enablePullRequestAutoMerge/.test(w));
+}
+
 /**
- * `git push` の引数が、main を宛先にするか。refspec の宛先（`HEAD:main`・`feature:main`・`:main`・`+main`・`refs/heads/main`）か、`--all`・`--mirror`。
+ * `git push` の引数が、main を宛先にするか。refspec の宛先（`HEAD:main`・`feature:main`・`:main`・`+main`・`refs/heads/main`）か、
+ * 全部の枝を送る形（`--all`・`--branches`・`--mirror`〈省略形 `--al`・`--mirr` も。git の parse-options は一意な前方一致を受け付ける〉・
+ * matching の `:`・宛先の glob `refs/heads/*`）。
  * 宛先は「最後の `:` の後ろ」か語そのもの。`main-fix`・`mainline` のような別の名前には当てない。
  * @param {string[]} args `push` の後ろの語
  */
 function pushesToMain(args) {
   for (const w of args) {
-    if (w === "--all" || w === "--mirror") return true;
+    if (isLongOption(w, "--all") || isLongOption(w, "--branches") || isLongOption(w, "--mirror")) return true;
     if (w.startsWith("-")) continue;
-    const dst = w.replace(/^\+/, "").split(":").at(-1).replace(/^refs\/heads\//, "");
-    if (dst === "main") return true;
+    const bare = w.replace(/^\+/, "");
+    if (bare === ":") return true; // matching: 同じ名前の枝を全部送る
+    const dst = bare.split(":").at(-1).replace(/^refs\/heads\//, "");
+    if (dst === "main" || dst.includes("*")) return true;
   }
   return false;
+}
+
+/**
+ * push していないコミットを黙って落とす操作と、他人の枝の履歴の書き換え・削除（`AGENTS.md` の (a)。2026-12-20・#804）。
+ * 呼び出し元を問わず聞く。無状態で、形だけを見る（`git rev-list` で push 済みかは引かない）。
+ */
+export const HISTORY_COMMANDS = [
+  {
+    id: "git-reset-hard-rev", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS, when: (words, start) => resetsHardToOtherRev(words.slice(start + 1)),
+    why: "git reset --hard <HEAD 以外> は、push していないコミットを黙って落とす",
+  },
+  {
+    id: "git-push-rewrite", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => pushRewritesRemote(words.slice(start + 1)),
+    why: "リモートの枝の履歴の書き換え（force push）・削除（--delete・:<枝>・--prune）",
+  },
+  {
+    id: "gh-api-delete-branch", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => ghApiDeletesBranch(words.slice(start + 1)),
+    why: "gh api でのリモートの枝の削除（DELETE …/git/refs/heads/…）",
+  },
+];
+
+/** `git reset` の引数が、`--hard`（省略形も）で HEAD 以外の rev へ動かすか。rev を書かない形・`HEAD`・`@` は HEAD のままなので当てない（未コミットの変更の判定が見る）。 */
+function resetsHardToOtherRev(args) {
+  if (!args.some((w) => isLongOption(w, "--hard"))) return false;
+  return beforeDashDash(args).some((w) => !w.startsWith("-") && w !== "HEAD" && w !== "@");
+}
+
+/** `git push` の引数が、リモートの履歴を書き換える（force）か、枝を消す（`--delete`・`-d`・`:<枝>`・`--prune`）か。 */
+function pushRewritesRemote(args) {
+  for (const w of args) {
+    if (w === "--") continue;
+    if (w.startsWith("--")) {
+      if (["--force", "--force-with-lease", "--force-if-includes", "--delete", "--prune"].some((full) => isLongOption(w, full))) return true;
+      continue;
+    }
+    if (w.startsWith("-")) {
+      if (/^-[A-Za-z]*[fd][A-Za-z]*$/.test(w)) return true; // 束ねた短い選択肢（-f・-fu・-d）
+      continue;
+    }
+    if (w.startsWith("+") || (w.startsWith(":") && w.length > 1)) return true; // +<ref>（force）・:<枝>（削除）
+  }
+  return false;
+}
+
+/** `gh api` の引数が、枝の ref を DELETE するか（`-X DELETE`・`--method=DELETE` と `git/refs/heads/`）。 */
+function ghApiDeletesBranch(args) {
+  const deletes = args.some((w, i) => /^(?:-X|--method=)delete$/i.test(w) || (/^(?:-X|--method)$/.test(w) && (args[i + 1] ?? "").toUpperCase() === "DELETE"));
+  return deletes && args.some((w) => /git\/refs\/heads\//.test(w));
 }
 
 /**
@@ -410,13 +498,22 @@ function matchHead(words, i, decls) {
       }
     }
     // `args`: 選択肢（`argOpts` は値を取るもの。`gh -R a/b`）を除いた最初の語から並ぶ語（`gh pr create`）。
+    // 語と語の間の選択肢も読み飛ばす（`gh pr -R a/b merge`・`gh pr --repo=a/b merge`。2026-12-20・#804）。
     // 位置を固定する（`gh issue list --search pr create` の引数の中の並びには当てない）。
-    // 当たった語を `words` に持たせる（題の取り出しに使う。#504）
+    // 当たった語を `words` に持たせる（題の取り出しに使う。#504）。`start` は最初の語の位置
     if (sameProgram && g.args) {
       const start = skipOptions(words, i + 1, g.argOpts ?? []);
-      if (g.args.every((a, k) => words[start + k] === a) && (g.when === undefined || g.when(words, start))) {
-        hits.push({ ...g, words, start });
+      let at = start;
+      let ok = true;
+      for (const a of g.args) {
+        at = skipOptions(words, at, g.argOpts ?? []);
+        if (words[at] !== a) {
+          ok = false;
+          break;
+        }
+        at += 1;
       }
+      if (ok && (g.when === undefined || g.when(words, start))) hits.push({ ...g, words, start });
     }
   }
   return hits;
@@ -517,6 +614,20 @@ function analyzeString(src, depth, decls) {
  */
 export function findGuardedCommands(command) {
   return analyzeString(command, 0, GUARDED_COMMANDS);
+}
+
+/** あらゆる `git` の呼び出し（下位コマンドを問わない）。未コミットの変更を消す git の候補を、コマンドの語から探すのに使う。 */
+const GIT_ANY = [{ id: "git", program: "git", args: [], argOpts: GIT_ARG_OPTS, why: "git の呼び出し" }];
+
+/**
+ * コマンドの文字列に出る `git` の呼び出しを、包むコマンド（`sudo`・`env`・`bash -c`・`xargs`・`ssh` ほか）の中も読んで返す（2026-12-20・#804）。
+ * 文字列に `git` と下位コマンドの名前が出るだけ（`grep 'git stash'`・`rm -rf x/.git`・`pnpm clean`）は当てない。
+ * データとして使われる heredoc の本文は取り除いてから読む。読み切れなければ（入れ子が深すぎる）`id: "unreadable"` の当たりを含める。
+ * @param {string} command
+ * @returns {{ id: string, words?: string[], start?: number }[]} `words` は呼び出しの語の並び・`start` は下位コマンドの位置（全体の選択肢の後ろ）
+ */
+export function findGitInvocations(command) {
+  return analyzeString(stripHeredocBodies(command) ?? command, 0, GIT_ANY);
 }
 
 /**
@@ -729,7 +840,8 @@ export const OPERATION_WORDS = Object.freeze({
    * 変更があると git 自身が拒む（`--abort`・`--quit` は消すが日常の作業を止めるので含めない）。
    */
   gitDiscard: ["checkout", "restore", "stash", "reset", "clean", "switch", "rm", "mv", "checkout-index", "read-tree", "submodule", "worktree"],
-  gh: ["merge"],
+  /** gh の操作: PR のマージ（`gh pr merge`）と、`gh api`（PR のマージ・枝の削除になりうる。2026-12-20・#804）。 */
+  gh: ["merge", "api"],
 });
 
 const wordsRe = (words) => new RegExp(`(?<![\\w-])(?:${words.join("|")})(?![\\w-])`);
@@ -1095,10 +1207,34 @@ export function decideMergeOutput(raw) {
 }
 
 /**
- * 本番デプロイ・OS を落とす操作・main へのマージの判定をまとめた形（本番デプロイが先）。入口は別々に呼ぶ（束ね方は `scripts/lib/hook-combine.mjs`）。
+ * push していないコミットを落とす・他人の枝の履歴を書き換える操作の宣言（{@link HISTORY_COMMANDS}）に当たるものを返す。
+ * heredoc の本文の扱いは {@link findMergeCommands} と同じ。
+ * @param {string} command
+ * @returns {{ id: string, why: string }[]}
+ */
+export function findHistoryCommands(command) {
+  return analyzeString(stripHeredocBodies(command) ?? command, 0, HISTORY_COMMANDS);
+}
+
+/**
+ * push していないコミットを落とす・他人の枝の履歴を書き換える操作の判定（まとめ役でもサブエージェントでも聞く。`AGENTS.md` の (a)）。
+ * @param {string} raw
+ * @returns {object | null}
+ */
+export function decideHistoryOutput(raw) {
+  const r = readShellCommand(raw);
+  if (r.ask || r.skip) return null; // 読めない入力は本番デプロイの判定が ask に倒している
+  const hits = findHistoryCommands(r.command);
+  if (hits.length === 0) return null;
+  const list = hits.map((h) => `${h.id}（${h.why}）`).join("・");
+  return ask(`push していないコミット・他人の枝の履歴を失わせうる操作です: ${list}。人の明示の指示があるときだけ承認してください（AGENTS.md の (a)・docs/adr/0037）。`);
+}
+
+/**
+ * 本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作の判定をまとめた形（本番デプロイが先）。入口は別々に呼ぶ（束ね方は `scripts/lib/hook-combine.mjs`）。
  * @param {string} raw 標準入力の中身
  * @returns {object | null}
  */
 export function decideHookOutput(raw) {
-  return decideProductionOutput(raw) ?? decideOsDownOutput(raw) ?? decideMergeOutput(raw);
+  return decideProductionOutput(raw) ?? decideOsDownOutput(raw) ?? decideMergeOutput(raw) ?? decideHistoryOutput(raw);
 }

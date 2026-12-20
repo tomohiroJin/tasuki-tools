@@ -147,6 +147,17 @@ test("入口: main への push は、サブエージェントでもまとめ役�
   }
 });
 
+test("入口（PR #817 のレビュー）: push していないコミットを落とす・他人の枝の履歴を書き換える操作は、サブエージェントでもまとめ役でも ask。通常の push は通す", (t) => {
+  for (const extra of [{ agent_id: "a1", agent_type: "general-purpose" }, {}]) {
+    for (const command of ["git push --force-with-lease origin feature/x", "git push origin --delete feature/x", "git reset --hard origin/main", "gh api -X DELETE repos/o/r/git/refs/heads/x"]) {
+      const r = runInRepo(t, { ...extra, tool_input: { command } });
+      assert.equal(r.out?.hookSpecificOutput.permissionDecision, "ask", command);
+      assert.match(r.reason, /履歴を失わせうる/, command);
+    }
+    assert.equal(runInRepo(t, { ...extra, tool_input: { command: "git push -u origin feature/x" } }).out, null);
+  }
+});
+
 test("入口: 未コミットの変更を消す git は、変更があるときだけ ask（#578）", (t) => {
   assert.equal(runInRepo(t, { tool_input: { command: "git checkout -- a.ts" } }).out, null);
   assert.equal(runInRepo(t, { tool_input: { command: "git stash" } }).out, null);

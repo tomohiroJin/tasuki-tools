@@ -10,7 +10,7 @@
  * `scripts/lib/prior-pr-hook.mjs`）。`permissionDecision` の無い出力で、`systemMessage` に行を書く（#622）。
  * 本番デプロイの判定が先で、その振る舞いは変えない。
  *
- * 本番デプロイの判定の後に、ほかの判定を順に流す（docs/adr/0037）: OS を落としうる操作・main へのマージ（どちらも呼び出し元を問わない）・
+ * 本番デプロイの判定の後に、ほかの判定を順に流す（docs/adr/0037）: OS を落としうる操作・main へのマージ・push していないコミットを落とす／他人の枝の履歴を書き換える操作（どれも呼び出し元を問わない）・
  * 未コミットの変更を消す git（変更があれば ask・確かめられない形は deny で直し方を返す）・どこにも当たらない `pnpm --filter`・閉鎖キーワード（`gh pr create` の直前。先行 PR の確認と理由を 1 つにまとめる）。
  * 人に聞く（ask）のは、この固定の一覧だけ（2026-12-20・#804）。先行 PR・閉鎖キーワード・`pnpm --filter` は、止めずに知らせる。
  *
@@ -18,7 +18,7 @@
  */
 import fs from "node:fs";
 import { isDirectRun } from "./lib/direct-run.mjs";
-import { decideMergeOutput, decideOsDownOutput, decideProductionOutput } from "./lib/agent-guard.mjs";
+import { decideHistoryOutput, decideMergeOutput, decideOsDownOutput, decideProductionOutput } from "./lib/agent-guard.mjs";
 import { combineDecisions } from "./lib/hook-combine.mjs";
 import { decideDiscardOutput, defaultIsDirty } from "./lib/discard-guard.mjs";
 import { decidePnpmFilterOutput } from "./lib/pnpm-filter-guard.mjs";
@@ -71,6 +71,7 @@ async function run() {
       // OS を落としうる操作（呼び出し元を問わない）。近道にせず、ほかの判定の理由と合わせて出す（PR #790 の /code-review）
       { name: "OS を落としうる操作", run: () => decideOsDownOutput(raw) },
       { name: "main へのマージ", run: () => decideMergeOutput(raw) },
+      { name: "履歴を失わせる操作", run: () => decideHistoryOutput(raw) },
       { name: "未コミットの変更を消す git", run: () => decideDiscardOutput(raw, { isDirty: defaultIsDirty, cwd }) },
       { name: "pnpm --filter", run: () => decidePnpmFilterOutput(raw) },
       { name: "閉鎖キーワード", run: () => decideClosingKeywordOutput(raw, { cwd }) },
