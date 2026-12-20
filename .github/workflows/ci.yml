@@ -185,13 +185,17 @@ jobs:
         env:
           TITLE: e2e-shard (${{ matrix.shard }})
         run: node scripts/summarize-e2e-ci.mjs e2e/test-results --title "$TITLE" --json-out e2e-ci-summary/summary.json >> "$GITHUB_STEP_SUMMARY"
+      # 上げる段の失敗でもシャードを赤にしない（continue-on-error）。「Re-run failed jobs」で流し直すと、1 回目が上げた同じ名前の成果物とぶつかる
+      # （upload-artifact v4 は同名を拒む）ので、overwrite: true で上書きする。
       - name: Upload E2E summary
         if: always() && steps.scope.outputs.code == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-summary-${{ matrix.shard }}
           path: e2e-ci-summary/summary.json
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 7
 
       # 落ちたときに原因が追えるように、Caddy と同期サーバーのログまで残す。

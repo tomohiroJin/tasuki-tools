@@ -1,0 +1,11 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -190,7 +190,6 @@ jobs:
+       # （upload-artifact v4 は同名を拒む）ので、overwrite: true で上書きする。
+       - name: Upload E2E summary
+         if: always() && steps.scope.outputs.code == 'true'
+-        continue-on-error: true
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+         with:
+           name: e2e-summary-${{ matrix.shard }}

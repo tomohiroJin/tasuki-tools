@@ -70,6 +70,20 @@ describe("ci.yml の E2E の結果を job summary に出す段（#803）", () =>
     }
   });
 
+  test("見せるだけの段は、どれも continue-on-error（シャードのアップロード・集約の checkout・download・集計）。判定の段は持たない", () => {
+    const shardUpload = stepsOf("e2e-shard").find((s) => s.includes("name: e2e-summary-${{ matrix.shard }}"));
+    assert.ok(shardUpload, "前提: シャードのアップロードの段があること");
+    assert.match(shardUpload, /^\s+continue-on-error: true\s*$/m, "e2e-shard のアップロード");
+    // 流し直し（Re-run failed jobs）で同じ名前の成果物とぶつかっても落ちない
+    assert.match(shardUpload, /^\s+overwrite: true\s*$/m, "e2e-shard のアップロード: overwrite");
+    const agg = stepsOf("e2e");
+    for (const needle of ["actions/checkout@", "actions/download-artifact@", "scripts/summarize-e2e-ci.mjs"]) {
+      const step = agg.find((s) => s.includes(needle));
+      assert.ok(step, `前提: 集約に ${needle} の段があること`);
+      assert.match(step, /^\s+continue-on-error: true\s*$/m, `e2e（集約）の ${needle}`);
+    }
+  });
+
   test("main の必須チェックの判定の段は continue-on-error にしない（集計の段を足しても判定を弱めない）", () => {
     const gate = stepsOf("e2e").find((s) => s.includes('test "$RESULT" = success'));
     assert.ok(gate, "前提: 判定の段があること");

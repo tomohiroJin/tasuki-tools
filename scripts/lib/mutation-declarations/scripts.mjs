@@ -4237,4 +4237,12 @@ export const PKG_MUTATIONS = [
     tests: ["e2e-shard-workflow.test.mjs"],
     note: "#803。落ちたシャード（flaky が最も多く出る所）にだけ summary が出ず、成功したシャードの表だけが残る。",
   },
+  {
+    id: 5708,
+    label: "e2e-shard の summary のアップロードの段が、continue-on-error を持たない",
+    patch: "m5708-e2e-shard-upload-summary-no-continue-on-error.patch",
+    pkg: "scripts",
+    tests: ["e2e-shard-workflow.test.mjs"],
+    note: "#803。流し直し（Re-run failed jobs）で成果物の名前がぶつかる・アップロードが一時的に落ちると、見せるだけの段でシャードが赤くなる。",
+  },
 ];
