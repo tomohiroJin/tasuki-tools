@@ -44,7 +44,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { findGitInvocations, simpleGitCommand, stripHeredocBodies, mentionsDiscardOperation, hasUnreadableQuote, hasShellExpansion, OPERATION_WORDS, SHELL_TOOLS } from "./agent-guard.mjs";
+import { findGitInvocations, simpleGitCommand, mentionsDiscardOperation, hasUnreadableQuote, hasShellExpansion, OPERATION_WORDS, SHELL_TOOLS } from "./agent-guard.mjs";
 
 /** 通す（確かめなくてよい）ときの結果。 */
 const SAFE = Object.freeze({ verdict: "safe" });
@@ -267,9 +267,8 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
     // 単純でない形（つないだ・展開した・`cd`・環境変数・`-c` など）は、cwd で変更を確かめられない。消さない形（読むだけ・枝の切り替えほか）の
     // 呼び出しだけなら通し、確かめが要る形・消す操作そのものが 1 つでもあれば、書き直させる（deny）
     // `git checkout <1 語>` の 1 語が枝かパスかは、実際の作業場所（`cd` の先）で決まるので、つないだ形ではパスかもしれない側に倒す（`exists` は常に真）。
-    // `<` が残る形は入力のリダイレクトか zsh の数の範囲（`file<1-9>.ts`）で、字句の段で語が欠けて見えるので、確かめない
+    // 入力のリダイレクト・zsh の数の範囲（`file<1-9>.ts`）で語が欠けて見える形も、パスを取る形（checkout・restore ほか）は確かめが要る形になるので deny に倒れる
     const allSafe =
-      !(stripHeredocBodies(command) ?? command).includes("<") &&
       candidates.every((h) => h.id !== "unreadable" && h.words[h.start] !== undefined && !h.words[h.start].startsWith("$") && classify({ sub: h.words[h.start], rest: h.words.slice(h.start + 1) }, () => true).verdict === "safe");
     return allSafe ? null : denyUnknownForm();
   }
