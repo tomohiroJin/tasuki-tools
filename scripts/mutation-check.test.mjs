@@ -387,7 +387,7 @@ describe("選び方の指定の配線（#387）", () => {
   test("宣言に無い番号はエラーで止まる", () => {
     const r = run("--id", "99999");
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /宣言に無い変異の番号です: 99999/);
+    assert.match(r.stderr, /宣言に無い変異の ID です: 99999/);
   });
 
   test("--changed の 0 件の終了は、ロックより後にある", () => {

@@ -116,7 +116,7 @@ describe("検査スクリプトは process.exit で終わらない（#540）", (
     assert.equal(countOf(r.source, needle), 0, "ふくらませられていません");
     // Then: 終了コードは 1。ふくらませた 3 つ分が最後の番号まで届く
     assert.equal(r.status, 1, `exit 1 になりません。stderr 末尾:\n${r.stderr.slice(-300)}`);
-    assert.equal(countOf(r.stderr, "宣言に無い変異の番号です"), 3, "3 つ分が届いていません（stderr が途中で切れた）");
+    assert.equal(countOf(r.stderr, "宣言に無い変異の ID です"), 3, "3 つ分が届いていません（stderr が途中で切れた）");
     assert.match(r.stderr, /114999\n$/, "最後の番号まで届いていません（stderr が途中で切れた）");
   });
 
