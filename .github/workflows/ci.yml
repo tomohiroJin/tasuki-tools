@@ -328,7 +328,8 @@ jobs:
   # **見せるだけで、合否に使わない**（ADR 0035 決定 4）。必須チェックに入れず、どのジョブの needs にもしない。ジョブも撮影の段も continue-on-error で、落ちても PR を赤くしない。
   # **PR へのコメントは書かない**（GITHUB_TOKEN の権限は read を既定にする。ADR 0012 D8）。代わりに job summary に成果物の名前と開き方を書く。PR の Checks から、この summary と成果物に届く。
   # 画面に触れるか・どのアプリかは scripts/ci-scope.mjs（表は e2e/screenshots/targets.json）が決める。触れない PR では、準備も撮影も飛ばす（ステップ単位の if）。
-  # **準備の段は e2e-shard の写し**（scope の出力の名前だけが違う）。ずれたら scripts/screens-workflow.test.mjs が落ちる。手元は live-check（docs/guides/procedures/live-check.md の「PR ごとに見せる」）。
+  # **全段に continue-on-error**（準備の段の失敗でも Checks を赤くしない。見せるだけの仕組み）。
+  # **準備の段は e2e-shard の写し**（scope の出力の名前と continue-on-error だけが違う）。ずれたら scripts/screens-workflow.test.mjs が落ちる。手元は live-check（docs/guides/procedures/live-check.md の「PR ごとに見せる」）。
   screens:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -336,34 +337,42 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        continue-on-error: true
         with:
           fetch-depth: 0
 
       - id: toolchain
+        continue-on-error: true
         run: |
           node_version="$(jq -er .node toolchain.json)"
           bun_version="$(jq -er .bun toolchain.json)"
           caddy_version="$(jq -er .caddy toolchain.json)"
           { echo "node=$node_version"; echo "bun=$bun_version"; echo "caddy=$caddy_version"; } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        continue-on-error: true
         with:
           node-version: ${{ steps.toolchain.outputs.node }}
 
       - id: scope
+        continue-on-error: true
         run: node scripts/ci-scope.mjs
 
       - run: corepack enable
+        continue-on-error: true
         if: steps.scope.outputs.screens == 'true'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        continue-on-error: true
         if: steps.scope.outputs.screens == 'true'
         with:
           bun-version: ${{ steps.toolchain.outputs.bun }}
 
       - run: pnpm install --frozen-lockfile
+        continue-on-error: true
         if: steps.scope.outputs.screens == 'true'
 
       - name: Cache Caddy
+        continue-on-error: true
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: steps.scope.outputs.screens == 'true'
         with:
@@ -371,9 +380,11 @@ jobs:
           key: caddy-${{ steps.toolchain.outputs.caddy }}
 
       - id: playwright-version
+        continue-on-error: true
         if: steps.scope.outputs.screens == 'true'
         run: echo "version=$(node -p "require('./e2e/package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
+        continue-on-error: true
         id: playwright-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: steps.scope.outputs.screens == 'true'
@@ -381,11 +392,14 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ steps.playwright-version.outputs.version }}-chromium
       - run: pnpm --filter @tasuki/e2e exec playwright install --with-deps chromium
+        continue-on-error: true
         if: steps.scope.outputs.screens == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
       - run: pnpm --filter @tasuki/e2e exec playwright install-deps chromium
+        continue-on-error: true
         if: steps.scope.outputs.screens == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
 
       - run: pnpm build
+        continue-on-error: true
         if: steps.scope.outputs.screens == 'true'
 
       # 撮る。通常の E2E（pnpm e2e・シャード）とは別の設定で流す（e2e/playwright.screenshots.config.ts）。サーバーの起動は同じ globalSetup。
