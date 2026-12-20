@@ -10,7 +10,7 @@ describe("decideScreens（画面に触れる PR か・どのアプリか。#806�
   test("文書・CI・同期サーバーだけの変更では撮らない", () => {
     for (const files of [
       ["docs/guides/ci.md", "README.md"],
-      [".github/workflows/ci.yml", "scripts/ci-scope.mjs"],
+      [".github/workflows/e2e-repeat.yml", "scripts/ci-scope.mjs"],
       ["apps/tasuki-sync/src/server.ts"],
       ["packages/protocol/src/index.ts"],
     ]) {
@@ -33,6 +33,20 @@ describe("decideScreens（画面に触れる PR か・どのアプリか。#806�
 
   test("撮影の仕組み（e2e/screenshots/）の変更は、全アプリを撮って確かめる", () => {
     assert.deepEqual(decideScreens(["e2e/screenshots/openers.ts"], targets), { screens: true, apps: ALL });
+  });
+
+  test("撮り方・まとめ方の仕組みの変更（設定・補助・まとめのスクリプト・ci.yml）は、全アプリを撮って確かめる", () => {
+    for (const f of [
+      "e2e/playwright.screenshots.config.ts",
+      "e2e/package.json",
+      "e2e/support/poker.ts",
+      "e2e/harness/paths.ts",
+      "scripts/summarize-screens.mjs",
+      "scripts/lib/ci-screens.mjs",
+      ".github/workflows/ci.yml",
+    ]) {
+      assert.deepEqual(decideScreens([f], targets), { screens: true, apps: ALL }, f);
+    }
   });
 
   test("表に無いアプリ（apps/ の新顔）は、全アプリを撮る側へ倒す", () => {
