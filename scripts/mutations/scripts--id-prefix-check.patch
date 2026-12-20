@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-id.mjs b/scripts/lib/mutation-id.mjs
+index 9913f7d75..c0a1da19b 100644
+--- a/scripts/lib/mutation-id.mjs
++++ b/scripts/lib/mutation-id.mjs
+@@ -42,7 +42,7 @@ export function withMutationId(declaration) {
+       `パッチ名が <pkg>--<短い名前>.patch の形（小文字・数字・ハイフン）ではありません: ${patch}`,
+     );
+   }
+-  if (match[1] !== pkgSlug(pkg)) {
++  if (match[1] === "") {
+     throw new Error(`パッチ名の接頭辞が pkg と合いません: ${patch}（${pkg} なら ${pkgSlug(pkg)}--）`);
+   }
+   return { ...declaration, id: patch.slice(0, -".patch".length) };
