@@ -1,0 +1,11 @@
+diff --git a/scripts/lib/ci-screens.mjs b/scripts/lib/ci-screens.mjs
+--- a/scripts/lib/ci-screens.mjs
++++ b/scripts/lib/ci-screens.mjs
+@@ -25,7 +25,6 @@ export function decideScreens(changedFiles, targets) {
+   if (!Array.isArray(changedFiles) || changedFiles.length === 0) return { screens: true, apps: all };
+   const hit = new Set();
+   for (const file of changedFiles) {
+-    if (isNotScreenFile(file)) continue;
+     if (targets.notScreens.some((p) => file.startsWith(p))) continue;
+     if (targets.shared.some((p) => file.startsWith(p))) return { screens: true, apps: all };
+     const owner = targets.apps.find((a) => a.paths.some((p) => file.startsWith(p)));

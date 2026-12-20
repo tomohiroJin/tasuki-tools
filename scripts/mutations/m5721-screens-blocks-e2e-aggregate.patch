@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -214,7 +214,7 @@ jobs:
+   # **main の必須チェックの名前は `e2e`**（ruleset）。シャードの数を変えても名前が変わらないよう、この 1 つを指す。
+   # シャードの各ステップは scope が false でも成功で終わるので、コードに関わらない変更でも常に success になる。
+   e2e:
+-    needs: e2e-shard
++    needs: [e2e-shard, screens]
+     if: always()
+     runs-on: ubuntu-latest
+     steps:

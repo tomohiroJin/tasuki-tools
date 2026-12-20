@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -414,7 +414,7 @@ jobs:
+           overwrite: true
+           retention-days: 14
+       - name: 撮った画面の場所を summary に出す
+-        if: always() && steps.scope.outputs.screens == 'true'
++        if: always()
+         continue-on-error: true
+         env:
+           ARTIFACT_NAME: screens-${{ github.run_id }}

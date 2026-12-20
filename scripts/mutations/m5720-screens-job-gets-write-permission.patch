@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -334,6 +334,8 @@ jobs:
+     runs-on: ubuntu-latest
+     timeout-minutes: 20
+     continue-on-error: true
++    permissions:
++      pull-requests: write
+     steps:
+       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+         with:

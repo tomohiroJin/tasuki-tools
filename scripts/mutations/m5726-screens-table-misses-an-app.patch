@@ -1,0 +1,13 @@
+diff --git a/e2e/screenshots/targets.json b/e2e/screenshots/targets.json
+--- a/e2e/screenshots/targets.json
++++ b/e2e/screenshots/targets.json
+@@ -10,8 +10,7 @@
+     { "app": "checkin", "paths": ["apps/checkin-web/", "packages/checkin-core/"] },
+     { "app": "track", "paths": ["apps/track-web/", "packages/track-core/"] },
+     { "app": "dice", "paths": ["apps/dice-web/", "packages/dice-core/"] },
+-    { "app": "amida", "paths": ["apps/amida-web/", "packages/amida-core/"] },
+-    { "app": "vote", "paths": ["apps/vote-web/", "packages/vote-core/"] }
++    { "app": "amida", "paths": ["apps/amida-web/", "packages/amida-core/"] }
+   ],
+   "shared": ["packages/ui/", "packages/web-kit/", "packages/invite-ui/", "packages/markdown/", "e2e/screenshots/"],
+   "notScreens": ["apps/tasuki-sync/"]

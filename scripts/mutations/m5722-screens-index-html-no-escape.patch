@@ -1,0 +1,12 @@
+diff --git a/scripts/summarize-screens.mjs b/scripts/summarize-screens.mjs
+--- a/scripts/summarize-screens.mjs
++++ b/scripts/summarize-screens.mjs
+@@ -61,7 +61,7 @@ export function renderSummary(shots, { artifactName, artifactUrl }) {
+   return `${lines.join("\n")}\n`;
+ }
+ 
+-const escapeHtml = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
++const escapeHtml = (s) => s;
+ 
+ /** 成果物の中で開く `index.html`（アプリ・状態ごとに、幅の順で画像を並べる）。 */
+ export function renderIndexHtml(shots) {
