@@ -86,7 +86,7 @@ jobs:
       # - `--retries=0`: CI（CI=true）の設定は再試行 1 回。再試行で隠れる揺れを数えるために 0 にする。
       # - `--trace=retain-on-failure`: 設定の trace は on-first-retry で、retries 0 では作られない。揺れの原因を追うために落ちた回の trace を残す。
       # - `--max-failures` は付けない: 落ちても最後まで流す。
-      # - reporter は設定の list・html のうち html を json に替える（--reporter は設定を丸ごと置き換える）。
+      # - reporter は設定の list・html（CI では json も）を list,json に替える（--reporter は設定を丸ごと置き換える）。
       #   JSON の出力先は環境変数で渡す（turbo.json の e2e の passThroughEnv に宣言がある）。
       # 回数は env 経由で渡す（式を run へ直接書かない）。
       - name: E2E を繰り返し流す

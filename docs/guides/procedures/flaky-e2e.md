@@ -22,7 +22,8 @@ job summary（実行画面の Summary）には、`scripts/summarize-e2e-ci.mjs` 
 | flaky | 流し直して通ったテストの件数と、spec のファイルごとの件数・テストごとの流し直し回数と所要時間 |
 | 流し直し | 再試行が走った回数の合計 |
 | 所要時間 | Playwright の計測（準備の時間は含まない）。集約の `e2e` では、最も遅いシャードとシャードごとの所要時間 |
-| 遅い順の上位 | 重い spec が同じシャードに寄っていないかを見る材料 |
+| 遅い順の上位 | 重い spec が同じシャードに寄っていないかを見る材料（所要時間は再試行を含む） |
+| 打ち切られた | 打ち切られた（interrupted）テスト。Playwright は「飛ばし」に数えるので、飛ばしの件数が増えたらここを見る |
 
 **見せるだけで、PR を赤にしません**（`failOnFlakyTests` は使わない）。flaky の件数が減ってから扱いを決めます。
 
@@ -31,7 +32,7 @@ job summary（実行画面の Summary）には、`scripts/summarize-e2e-ci.mjs` 
 ### 1. 同じ条件で揺れを再現する
 
 1. 揺れた spec・テストの名前を、job summary から写す（記憶でなく出力から）
-2. 手元で、その spec だけを繰り返す。CI と同じく再試行は 0 にして、落ちる割合を見る
+2. 手元で、その spec だけを繰り返す。**CI は再試行 1 回（揺れを隠す）だが、ここは再試行を 0 にして**（`E2E repeat` と同じ。手元の設定の既定も 0）、再試行に隠されない落ちる割合を見る
 
    ```bash
    pnpm e2e -- specs/<名前>.spec.ts --repeat-each=20 --retries=0 --trace=retain-on-failure

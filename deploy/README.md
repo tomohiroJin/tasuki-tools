@@ -303,8 +303,11 @@ ssh "$TASUKI_SSH_HOST" 'journalctl -u tasuki-sync -n 12 -o cat'
 1. **その試験だけを、本番に何回か当てる。** 全件を流し直さない（本番の同期サーバーの枠を使う）。
 
    ```bash
-   TASUKI_E2E_BASE_URL="$HOST" pnpm e2e:prod -- specs/<名前>.spec.ts --grep "<試験の題の一部>" --repeat-each=5 --trace=retain-on-failure
+   TASUKI_E2E_BASE_URL="$HOST" pnpm e2e:prod -- specs/<名前>.spec.ts --grep "(@smoke|@core).*<試験の題の一部>" --repeat-each=5 --trace=retain-on-failure
    ```
+
+   `e2e:prod` は `--grep "@smoke|@core"` を既に渡していて、**`--grep` を 2 回渡すと後ろが勝つ**（`--list` で実測: 重ねた `--grep "Given"` は 855 件、タグの絞りが外れる）。
+   本番に当てるのはタグつきだけなので、タグを正規表現に含めて 1 回で渡す（タグは題の頭にある。`--list` で 107 件）。
 
    - 5 回とも落ちる → 本番の不具合か、本番と手元の差（Caddy・ヘッダ・配信の版）。次の 2 へ
    - 一部だけ落ちる → 揺れ。落ちた回の trace で段ごとの所要を測り、手順書の分類に当てる（本番は制限時間が長い: テスト 120 秒・`expect` 10 秒）
