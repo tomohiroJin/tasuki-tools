@@ -59,6 +59,25 @@ describe("renderSummary", () => {
   });
 });
 
+describe("renderSummary: 撮るはずのアプリが撮れていないとき", () => {
+  test("1 枚も無いアプリを「撮れなかった」として並べる（撮れたアプリは並べない）", () => {
+    const md = renderSummary(shots, { artifactName: "screens-1", artifactUrl: "", expectedApps: ["poker", "timer", "vote", "dice"] });
+    assert.match(md, /撮れなかった\*\*: vote・dice/);
+    assert.doesNotMatch(md, /撮れなかった[^\n]*(poker|timer)/);
+  });
+
+  test("全部撮れていれば何も出さない・指定が無ければ見ない", () => {
+    assert.doesNotMatch(renderSummary(shots, { artifactName: "s", artifactUrl: "", expectedApps: ["poker", "timer"] }), /撮れなかった/);
+    assert.doesNotMatch(renderSummary(shots, { artifactName: "s", artifactUrl: "" }), /撮れなかった/);
+  });
+
+  test("1 枚も無いときも、撮るはずだったアプリを並べる", () => {
+    const md = renderSummary([], { artifactName: "s", artifactUrl: "", expectedApps: ["poker", "vote"] });
+    assert.match(md, /撮れた画像がありません/);
+    assert.match(md, /撮れなかった: poker・vote/);
+  });
+});
+
 describe("renderIndexHtml", () => {
   test("アプリごとに画像を並べ、名前の記号をエスケープする", () => {
     const html = renderIndexHtml([...shots, { app: "a<b", state: "room", width: 320, file: "a<b/room-320.png" }]);

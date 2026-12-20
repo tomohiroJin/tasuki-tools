@@ -67,6 +67,9 @@ describe("screens ジョブは見せるだけで PR を赤くしない（#806）
     assert.match(summary, /continue-on-error: true/);
     assert.match(summary, /scripts\/summarize-screens\.mjs/);
     assert.match(summary, /ARTIFACT_URL: \$\{\{ steps\.upload-screens\.outputs\.artifact-url \}\}/);
+    // 撮るはずのアプリを渡し、一部の撮り損ねも summary に出す
+    assert.match(summary, /SCREEN_APPS: \$\{\{ steps\.scope\.outputs\.screen_apps \}\}/);
+    assert.match(summary, /--apps "\$SCREEN_APPS"/);
   });
 });
 

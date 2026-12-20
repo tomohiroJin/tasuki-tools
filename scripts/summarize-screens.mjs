@@ -2,7 +2,7 @@
 /**
  * PR ごとの撮影（`ci.yml` の `screens` ジョブ・#806）の結果を、job summary 用の Markdown と、成果物の中で開ける `index.html` にする。
  *
- * 使い方: `node scripts/summarize-screens.mjs <画像のディレクトリ> --artifact-name <名前> [--artifact-url <URL>] [--html-out <ファイル>]`
+ * 使い方: `node scripts/summarize-screens.mjs <画像のディレクトリ> --artifact-name <名前> [--artifact-url <URL>] [--html-out <ファイル>] [--apps <撮るはずのアプリ,…>]`
  * - 画像は `<アプリ>/<状態>-<幅>.png`（`e2e/screenshots/capture.shots.ts` が書く）。
  * - Markdown を標準出力へ書く（ワークフローは `$GITHUB_STEP_SUMMARY` へ流す）。
  * - **見せるだけで、PR を赤くしない。** 画像が 1 枚も無くても、無いと書いて終了コード 0（撮影が落ちたかどうかは撮影の段が示す）。
@@ -10,6 +10,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { loadTargets } from "./lib/ci-screens.mjs";
 import { isDirectRun } from "./lib/direct-run.mjs";
 
 const SHOT = /^([^/]+)\/([a-z][a-z0-9-]*)-(\d+)\.png$/;
@@ -36,11 +37,17 @@ export function collectShots(dir) {
 
 const unique = (values) => [...new Set(values)];
 
-/** job summary の Markdown。 */
-export function renderSummary(shots, { artifactName, artifactUrl }) {
+/**
+ * job summary の Markdown。`expectedApps` は撮るはずだったアプリ（`screen_apps`）。
+ * 1 枚も無いアプリを「撮れなかった」として並べる（一部のアプリだけ落ちても、撮れたアプリの陰で見落とさない）。省略（空）なら見ない。
+ */
+export function renderSummary(shots, { artifactName, artifactUrl, expectedApps = [] }) {
   const lines = ["## 画面の撮影（見せるだけ・合否に使わない）", ""];
+  const shot = new Set(shots.map((s) => s.app));
+  const missing = expectedApps.filter((a) => !shot.has(a));
   if (shots.length === 0) {
     lines.push("撮れた画像がありません。撮影の段の記録を見てください（この段は必須の検査に関わりません）。");
+    if (missing.length > 0) lines.push("", `撮れなかった: ${missing.join("・")}`);
     return `${lines.join("\n")}\n`;
   }
   const artifact = artifactUrl ? `[${artifactName}](${artifactUrl})` : `\`${artifactName}\``;
@@ -49,6 +56,7 @@ export function renderSummary(shots, { artifactName, artifactUrl }) {
     "",
     `**開き方**: この実行の画面下の「Artifacts」にある ${artifact} をダウンロードして解凍し、\`index.html\` を開きます（画像は \`<アプリ>/<状態>-<幅>.png\`）。`,
     "",
+    ...(missing.length > 0 ? [`**撮れなかった**: ${missing.join("・")}（撮影の段の記録を見てください）`, ""] : []),
     "| アプリ | 状態 | 幅 |",
     "|---|---|---|",
   );
@@ -97,14 +105,17 @@ function main() {
   const dir = args[0];
   const artifactName = option("--artifact-name");
   if (!dir || dir.startsWith("--") || !artifactName) {
-    console.error("使い方: node scripts/summarize-screens.mjs <画像のディレクトリ> --artifact-name <名前> [--artifact-url <URL>] [--html-out <ファイル>]");
+    console.error("使い方: node scripts/summarize-screens.mjs <画像のディレクトリ> --artifact-name <名前> [--artifact-url <URL>] [--html-out <ファイル>] [--apps <撮るはずのアプリ,…>]");
     process.exitCode = 2;
     return;
   }
   const shots = collectShots(dir);
+  // --apps は撮るはずだったアプリ（カンマ区切り）。空文字は「全アプリ」（ci-scope.mjs が絞らなかったとき）。付けなければ見ない
+  const appsOption = option("--apps");
+  const expectedApps = appsOption === undefined ? [] : appsOption.trim() === "" ? loadTargets().apps.map((a) => a.app) : appsOption.split(",").map((a) => a.trim()).filter((a) => a !== "");
   const htmlOut = option("--html-out");
   if (htmlOut && shots.length > 0) fs.writeFileSync(htmlOut, renderIndexHtml(shots));
-  process.stdout.write(renderSummary(shots, { artifactName, artifactUrl: option("--artifact-url") ?? "" }));
+  process.stdout.write(renderSummary(shots, { artifactName, artifactUrl: option("--artifact-url") ?? "", expectedApps }));
 }
 
 if (isDirectRun(import.meta.url, process.argv[1])) main();

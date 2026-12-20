@@ -433,7 +433,8 @@ jobs:
         env:
           ARTIFACT_NAME: screens-${{ github.run_id }}
           ARTIFACT_URL: ${{ steps.upload-screens.outputs.artifact-url }}
-        run: node scripts/summarize-screens.mjs screens-out --artifact-name "$ARTIFACT_NAME" --artifact-url "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+          SCREEN_APPS: ${{ steps.scope.outputs.screen_apps }}
+        run: node scripts/summarize-screens.mjs screens-out --artifact-name "$ARTIFACT_NAME" --artifact-url "$ARTIFACT_URL" --apps "$SCREEN_APPS" >> "$GITHUB_STEP_SUMMARY"
 
   # ランダムな順のテスト（#524・#495 の B）。各パッケージの test を --sequence.shuffle（vitest）・
   # --randomize（bun）つきで流し、前のテストの状態に頼る順番依存を見つける。
