@@ -96,7 +96,7 @@ describe("確かめなくてよい形（消さない・git 自身が上書きを
   }
 });
 
-describe("単純でない形は、変更の有無にかかわらず全部聞く（誤って聞くのは許容し、誤って通さない）", () => {
+describe("単純でない形・消す操作そのものは、変更の有無にかかわらず止める（deny か ask。誤って止めるのは許容し、誤って通さない）", () => {
   const forms = [
     // 3 回の敵対的レビューで出たすり抜けの形
     "git checkout main a.ts", "git checkout a.ts b.ts", "git checkout --force main", "git checkout -f -- a.ts", "git checkout -b x -- a.ts",
@@ -112,17 +112,14 @@ describe("単純でない形は、変更の有無にかかわらず全部聞く�
     "sh -c 'cd x && git stash'", "bash -c \"git checkout -- a.ts\"", "eval 'git stash'", "ssh host git stash", "echo ok && sh -c 'git restore a.ts'",
     "find . -exec git checkout -- {} ;", "xargs git checkout --", "echo $(git stash)", "echo `git restore a.ts`", "git stash $(echo)", "git checkout -- $F",
     "watch git stash", "nohup git stash", "timeout 5 git stash", "sh <<EOF\ngit stash\nEOF",
-    "git checkout -- a.ts\ngit stash", "git alias-co -- a.ts git restore",
+    "git checkout -- a.ts\ngit stash",
     // ヒアドキュメントの終端の後ろに続く・閉じていない・gh api の書き込み
     "cat <<EOF > f\nbody\nEOF\ngit stash", "cat <<EOF\nunterminated\ngit stash", "echo \"a << b\"\ngit restore a.ts", "gh api -X PUT repos/o/r/pulls/3/merge && git stash",
     "git config x.y z && git stash",
-    // 2026-12-16 の追記: 連鎖は、消さない形どうしでも今までどおり聞く（単一のコマンドだけを確かめる）。展開・引数を走らせる語も
-    "cd ../wt && git rm -q a.patch", "git -C ../wt status --porcelain && git -C ../wt checkout -q --detach abc1234",
+    // 2026-12-16 の追記: 連鎖は、確かめが要る形・消す形が 1 つでもあれば止める（消さない形どうしの連鎖は、下の「字句で候補を決める」で通す）
     "cd ../wt && git rm -q -f a.ts", "cd ../wt && git mv -f a.ts b.ts", "mv a b && git stash -q -- a.ts && git stash pop",
-    "for f in a b; do git checkout -- $f; done", "S=stash; git $S", "G=git; $G stash", "git -C ../wt status && git -C ../wt checkout --theirs -- a.ts",
-    "cd ../wt && git checkout a.ts", "cd ../wt && python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['git', 'stash'])\nEOF",
-    // 自動のセキュリティレビュー: 標準入力・引数を走らせる頭（シェル・xargs ほか）があれば、どれも消さないとはみなさない
-    "echo 'git stash' | bash", "echo stash | xargs git", "git status && printf 'git checkout -- a.ts' | sh", "echo 'git restore a.ts' > x.sh && bash x.sh",
+    "for f in a b; do git checkout -- $f; done", "S=stash; git $S", "git -C ../wt status && git -C ../wt checkout --theirs -- a.ts",
+    "cd ../wt && git checkout a.ts",
     // 5 回目: 引用符・コメントの中の << で続く行を隠す形
     "echo \"<<EOF\"\ngit stash\nEOF", "# <<EOF\ngit checkout -- .\nEOF", "echo '$(cat <<EOF'\ngit stash\nEOF", "# $(cat <<EOF\ngit stash\nEOF",
   ];
@@ -302,8 +299,9 @@ describe("#612: git -C <リテラルのパス> が 1 つだけの形は、その
 
 describe("確かめられない形は聞かずに deny にし、書き直し方を返す（2026-12-20・#804）", () => {
   const forms = [
-    "git stash && git pull && git stash pop", "for f in a b; do git checkout -- $f; done", "G=git; $G stash", "cd ../wt && git checkout a.ts",
-    "git rm -f a.ts", "git -C ../wt stash && git -C ../wt stash pop", "git -C ~/wt stash", "git -c core.x=y stash", "bash -c 'git stash'", "git checkout -- {a,b}.ts",
+    "git stash && git pull && git stash pop", "for f in a b; do git checkout -- $f; done", "git stash $(echo)", "cd ../wt && git checkout a.ts",
+    "cd ../wt && git reset --hard", "git -C ../wt stash && git -C ../wt stash pop", "git -C ~/wt stash", "git -c core.x=y stash", "bash -c 'git stash'", "git checkout -- {a,b}.ts",
+    "GIT_DIR=x git stash", "git status --porcelain && git checkout -- a.ts", "git clean -fd && git status", "xargs git checkout --", "git -C ../wt -C sub stash",
   ];
   test("単純でない形は deny（ask でも通すでもない）で、理由に直し方がある", async () => {
     for (const c of forms) {
@@ -336,6 +334,76 @@ describe("確かめられない形は聞かずに deny にし、書き直し方�
     for (const c of ["git status && git log --oneline | head", "git commit -m 'fix: stash と reset の説明'", "grep -rn 'git stash' docs", "git fetch origin && git log origin/main..HEAD"]) {
       assert.equal((await decide(c, { dirty: "yes" })).decision, null, c);
     }
+  });
+});
+
+describe("破棄の操作そのものを単独の単純な形で書いたときは、deny でなく ask（人が承認する道を消さない。PR #817 のレビュー）", () => {
+  // 変更の有無を読み切れない形は、変更が無くても ask。直し方を書く deny は、書き直せば読める形だけ
+  const forms = [
+    "git clean -f", "git clean -fd", "git clean -fdx", "git stash drop", "git stash drop stash@{0}", "git stash clear", "git stash branch x",
+    "git checkout -f main", "git checkout --force main", "git switch -f main", "git switch --discard-changes main", "git switch -C feat origin/main",
+    "git reset --keep HEAD~1", "git reset --merge", "git worktree remove --force /tmp/x", "git worktree remove -f /tmp/x", "git rm -f a.ts", "git rm -rf dir",
+    "git restore --worktree a.ts", "git restore -W a.ts", "git restore --staged --worktree a.ts", "git stash push -k", "git submodule update --force",
+    "git -C ../wt clean -fd", "git -C ../wt stash drop",
+  ];
+  test("変更が無くても ask（deny ではない）。直し方の deny の文言は混ざらない", async () => {
+    for (const c of forms) {
+      const r = await decide(c, { dirty: "no" });
+      assert.equal(r.decision, "ask", c);
+      assert.deepEqual(r.calls, [], c);
+      assert.doesNotMatch(r.reason, /書き直してください/, c);
+    }
+  });
+  test("並びが違うだけの `git reset --hard -q HEAD` は、`git reset --hard` と同じに変更を見る（変更があれば ask・無ければ通す）", async () => {
+    for (const c of ["git reset --hard -q HEAD", "git reset -q --hard HEAD", "git reset --hard --quiet", "git reset --hard -q"]) {
+      const yes = await decide(c, { dirty: "yes" });
+      assert.equal(yes.decision, "ask", c);
+      assert.deepEqual(yes.calls, [{ dir: "/w", target: { kind: "all", scope: "any" } }], c);
+      assert.equal((await decide(c, { dirty: "no" })).decision, null, c);
+    }
+  });
+  test("つないだ・展開した形は、同じ操作でも deny（書き直せば読める）", async () => {
+    for (const c of ["git status && git clean -fd", "cd ../wt && git stash drop", "bash -c 'git checkout -f main'", "git clean -fd $(echo x)", "GIT_DIR=x git clean -f"]) {
+      const r = await decide(c, { dirty: "no" });
+      assert.equal(r.decision, "deny", c);
+      assert.match(r.reason, /1 呼び出しに 1 つ/, c);
+    }
+  });
+});
+
+describe("候補は、字句に分けたコマンドの語で決める（名前が文字列に出るだけでは候補にしない。PR #817 のレビュー）", () => {
+  const passing = [
+    "rm -rf /tmp/x/.git", "git status --porcelain && mv a b", "git status && pnpm clean", "git diff --stat && pnpm run restore",
+    "pnpm test 2>&1 | grep -E \"survived|reset\"; git status", "git log -1 && node scripts/x.mjs --reset", "git status --porcelain; ls",
+    "git add a.ts && git commit -m \"fix: reset the state\"", "git commit -m 'fix: restore the stash' && git push origin HEAD",
+    "git commit -m \"$(cat <<'EOF'\nfix: git reset --hard の説明\nEOF\n)\" && git status",
+    "node -e \"const g='git'; const a=[]; a.push('reset')\"", "echo 'git stash' | bash", "echo stash | xargs git",
+    "git diff > /tmp/x.patch && git apply -R /tmp/x.patch", "git status --porcelain -- a.ts && git apply -R /tmp/break.patch",
+    "gh pr view 817 && git log -1", "git alias-co -- a.ts git restore",
+    // 消さない形（読むだけ・枝の切り替え・-f の無い rm・worktree）は、つないでも通す
+    "cd ../wt && git rm -q a.patch", "git -C ../wt status --porcelain && git -C ../wt checkout -q --detach abc1234", "git fetch origin && git switch -c feat/x origin/main",
+    "git -C ../wt status && git -C ../wt worktree list", "git worktree add --detach /tmp/x origin/main && git -C /tmp/x log -1",
+  ];
+  test("消す git を実際に流さない形は、変更の有無にかかわらず通す", async () => {
+    for (const c of passing) {
+      const r = await decide(c, { dirty: "yes" });
+      assert.equal(r.decision, null, `${c}: ${r.reason}`);
+      assert.deepEqual(r.calls, [], c);
+    }
+  });
+  test("消す git を実際に流す形は、つないだ・包んだ・入れ子でも候補になる", async () => {
+    for (const c of ["gh pr view 817 && git checkout -- a.ts", "sudo git stash", "env FOO=1 git reset --hard", "timeout 5 git clean -fd", "echo $(git stash)", "sh <<EOF\ngit stash\nEOF", "git commit -m x && /usr/bin/git restore a.ts"]) {
+      assert.equal((await decide(c, { dirty: "no" })).decision, "deny", c);
+    }
+  });
+  test("読めない引用（$'…'）があるときだけ、文字列に名前が出るかで見る", async () => {
+    assert.equal((await decide("echo $'a' && git stash", { dirty: "no" })).decision, "deny");
+    assert.equal((await decide("echo $'a' && ls", { dirty: "no" })).decision, null);
+  });
+  test("deny の直し方の「何とつないでもかまいません」は、この判定と一致する（読むだけ・消さない git・git 以外は通る）", async () => {
+    const r = await decide("git status && git stash", { dirty: "no" });
+    assert.match(r.reason, /何とつないでもかまいません/);
+    for (const c of ["git status && git log --oneline | head", "git status && pnpm clean", "git log -1 && ls && git switch main"]) assert.equal((await decide(c, { dirty: "yes" })).decision, null, c);
   });
 });
 
