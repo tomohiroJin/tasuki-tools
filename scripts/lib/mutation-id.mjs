@@ -10,7 +10,7 @@
  */
 
 /** 数字の ID の最大（凍結。これより大きい数字は新しく使わない）。 */
-export const LEGACY_ID_CEILING = 5690;
+export const LEGACY_ID_CEILING = 5701;
 
 const NAME = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const PATCH_NAME = new RegExp(`^(${NAME})--(${NAME})\\.patch$`);

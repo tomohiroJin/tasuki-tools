@@ -16,7 +16,7 @@
   `MUTATIONS` を export する入口です（#723 で割った。1 ファイルの末尾へ全員が足して衝突していたため）
 - パッチ: `scripts/mutations/<pkg の / を - に替えた名前>--<短い名前>.patch`（例: `packages-room-core--seat-limit.patch`）。
   **ID はこのファイル名から `.patch` を除いたもの**で、宣言には書かない（`scripts/lib/mutation-id.mjs`・`docs/adr/0043`）。
-  `m<数字>-<名前>.patch`・`id: <数字>` の既存の変異は凍結した旧い名前で、そのまま残す（数字は 5690 まで。新しくは使えない）。
+  `m<数字>-<名前>.patch`・`id: <数字>` の既存の変異は凍結した旧い名前で、そのまま残す（数字は 5701 まで。新しくは使えない）。
   `RESERVED_*`（数字の帯の記録）も、旧い変異の記録として残すだけで、新しくは足さない
 - 宣言とパッチは 1 対 1（`scripts/lib/mutation-preflight.mjs` の `assertMutationPatchesBijective` を、入口 `scripts/mutation-check.mjs` が実行の初めに呼ぶ）
 
