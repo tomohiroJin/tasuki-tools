@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index eef332af9..0d65a54fa 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -132,7 +132,7 @@ export function beforeDashDash(words) {
+  * `gh api` でマージする形（`PUT …/pulls/<番号>/merge`）は見ない（限界）。
+  */
+ export const MERGE_COMMANDS = [
+-  { id: "gh-pr-merge", program: "gh", args: ["pr", "merge"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
++  { id: "gh-pr-merge", program: "gh", args: ["pr", "merg"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
+   {
+     id: "git-push-main", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => pushesToMain(words.slice(start + 1)),
+     why: "main への直接の push（main へのマージと同じ）",

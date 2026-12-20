@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index eef332af9..eb4a30075 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -148,7 +148,7 @@ function pushesToMain(args) {
+   for (const w of args) {
+     if (w === "--all" || w === "--mirror") return true;
+     if (w.startsWith("-")) continue;
+-    const dst = w.replace(/^\+/, "").split(":").at(-1).replace(/^refs\/heads\//, "");
++    const dst = w;
+     if (dst === "main") return true;
+   }
+   return false;

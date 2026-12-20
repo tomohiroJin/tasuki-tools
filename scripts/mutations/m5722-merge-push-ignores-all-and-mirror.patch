@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index eef332af9..55737466e 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -146,7 +146,7 @@ export const MERGE_COMMANDS = [
+  */
+ function pushesToMain(args) {
+   for (const w of args) {
+-    if (w === "--all" || w === "--mirror") return true;
++    if (false) return true;
+     if (w.startsWith("-")) continue;
+     const dst = w.replace(/^\+/, "").split(":").at(-1).replace(/^refs\/heads\//, "");
+     if (dst === "main") return true;

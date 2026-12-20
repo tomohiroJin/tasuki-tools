@@ -353,6 +353,9 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "gh pr merge 12 --squash", "gh pr merge 12 --auto --squash", "gh -R a/b pr merge 3", "gh --repo=a/b pr merge 3 --merge", "sudo gh pr merge 3", "bash -c 'gh pr merge 3'", "cd x && gh pr merge 3 --rebase",
       "git push origin main", "git push origin HEAD:main", "git push -f origin main", "git push --force-with-lease origin main", "git push origin +main", "git push origin feature:main",
       "git push origin refs/heads/main", "git push origin HEAD:refs/heads/main", "git push origin :main", "git -C ../wt push origin main", "git push --all origin", "git push --mirror", "cd x && git push origin main",
+      // 値を次の語に取る全体の選択肢（git --help の一覧）をサブコマンドと読み違えない
+      "git -c core.x=y push origin main", "git --git-dir .git push origin main", "git --git-dir=.git push origin main", "git --work-tree . push origin main", "git --namespace ns push origin main",
+      "git --config-env a.b=HOME push origin main", "git --config-env=a.b=HOME push origin main", "git --attr-source HEAD push origin main", "git --no-pager push origin main",
     ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);
@@ -409,7 +412,7 @@ describe("部品の試験: 読むだけ・記録するだけ・heredoc・引用�
       "cat <<EOF > f\nbody\nEOF\ngit push", "cat <<'EOF'\nx\nEOF\ngit push origin x", "cat <<EOF\nunterminated\ngit push",
       "echo \"a << b\"\ngit push origin x", "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git push",
       "gh api -X PUT repos/o/r/pulls/3/merge", "gh api repos/o/r/pulls/3/merge -X PUT", "gh api --method PUT repos/o/r/pulls/3/merge", "gh api -XPUT repos/o/r/pulls/3/merge",
-      "gh api repos/o/r/pulls/3/merge -f merge_method=squash", "gh api graphql -F query=@q.graphql", "gh api x --input body.json", "gh pr merge 3", "gh -R a/b pr close 3",
+      "gh api repos/o/r/pulls/3/merge -f merge_method=squash", "gh api graphql -F query=@q.graphql", "gh api x --input body.json", "gh pr merge 3", "gh -R a/b pr close 3", "gh api graphql", "gh api graphql --jq .data", "gh api graphql --paginate",
       "gh repo delete x", "gh workflow run x.yml", "gh alias set x 'pr merge'",
       "git -c core.sshCommand=x log", "git config push.default simple", "git apply x.patch", "git --no-pager log",
       // 2026-12-16 の追記: -C は 1 つだけ読む。2 つ目の -C・-C の後ろの全体の選択肢は読み切れない

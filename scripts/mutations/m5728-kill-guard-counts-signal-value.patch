@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index eef332af9..eddb755e9 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -92,7 +92,7 @@ function killTargetsEveryone(words) {
+   const args = words.slice(at + 1);
+   for (let i = 0; i < args.length; i += 1) {
+     const w = args[i];
+-    if (w === "-s" || w === "-n") {
++    if (false) {
+       i += 1; // 値（シグナル）は対象でない
+       continue;
+     }

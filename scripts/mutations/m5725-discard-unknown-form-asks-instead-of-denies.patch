@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 4a8d97140..64da23f06 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -244,7 +244,7 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
+   const result = simple === null ? UNKNOWN_FORM : classify(simple, existsIn);
+   if (result.verdict === "safe") return null;
+   if (result.verdict === "unknown-form") {
+-    return deny(`未コミットの変更を消しうる git（checkout・restore・stash・reset・clean・switch ほか）かもしれませんが、形が単純でないので（複数のコマンド・入れ子・環境変数や -C/-c・未知の選択肢ほか）確かめられません。${REWRITE_GUIDE}（docs/adr/0037）。`);
++    return ask(`未コミットの変更を消しうる git（checkout・restore・stash・reset・clean・switch ほか）かもしれませんが、形が単純でないので（複数のコマンド・入れ子・環境変数や -C/-c・未知の選択肢ほか）確かめられません。${REWRITE_GUIDE}（docs/adr/0037）。`);
+   }
+   // 4. 変更を見る。確かめ自体が失敗したら聞く
+   const state = await isDirty(cwd, result.target);

@@ -1,11 +1,11 @@
 diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index 9321d059..5db49dd3 100644
+index eef332af9..3946b708d 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -294,7 +294,7 @@ function matchHead(words, i, decls) {
-   for (const g of decls) {
+@@ -403,7 +403,7 @@ function matchHead(words, i, decls) {
+     const sameProgram = g.program !== undefined && (g.ci ? name.toLowerCase() : name) === g.program;
      if (g.script && name === path.posix.basename(g.script)) hits.push(g);
-     if (g.program && name === g.program) {
+     if (sameProgram) {
 -      if (!g.subcommands && !g.args) hits.push(g);
 +      if (true) hits.push(g);
        else if (g.subcommands) {
