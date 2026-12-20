@@ -30,7 +30,7 @@ function stepsOf(workflow, jobName) {
 
 const asChromium = (step) => step.replaceAll("webkit", "chromium");
 
-describe("e2e-webkit の準備の段が e2e ジョブと同じ（#674）", () => {
+describe("e2e-webkit の準備の段が e2e-shard ジョブと同じ（#674）", () => {
   test("ブラウザの段を読み替えれば、checkout から build まで同じ", () => {
     const e2e = stepsOf(CI, "e2e-shard").prep;
     const webkit = stepsOf(CI, "e2e-webkit").prep;

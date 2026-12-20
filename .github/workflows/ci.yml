@@ -181,7 +181,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e-artifacts-${{ strategy.job-index }}
+          name: e2e-artifacts-${{ matrix.shard }}
           path: e2e/test-results/
           retention-days: 7
 
@@ -202,8 +202,8 @@ jobs:
 
   # E2E の一部を WebKit（iPhone の端末）でも流す（#674・docs/adr/0031 の追記）。招待は QR を読んで iOS の Safari で
   # 開くことが多いが、Chromium だけでは iOS での崩れを配る前に拾えない。流すのは @core と @webkit（e2e/playwright.config.ts）。
-  # e2e に足すと臨界経路が伸びる（WebKit は 1 ワーカーで約 5 分）ので、並列の別ジョブにする。
-  # **準備の段は e2e の写し**（ブラウザの段だけが違う）。ずれたら scripts/e2e-webkit-workflow.test.mjs が落ちる。
+  # e2e-shard に足すと臨界経路が伸びる（WebKit は 1 ワーカーで約 5 分）ので、並列の別ジョブにする。
+  # **準備の段は e2e-shard の写し**（ブラウザの段だけが違う）。ずれたら scripts/e2e-webkit-workflow.test.mjs が落ちる。
   e2e-webkit:
     runs-on: ubuntu-latest
     timeout-minutes: 30

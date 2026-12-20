@@ -1,7 +1,7 @@
 /**
  * `.github/workflows/e2e-repeat.yml`（手動起動の E2E 繰り返し実行・#562）の自己テスト。
  *
- * 1. **ci.yml の e2e ジョブとの写しがずれない**: 準備の段（checkout から `pnpm build` まで。action の固定・版の読み方・
+ * 1. **ci.yml の e2e-shard ジョブとの写しがずれない**: 準備の段（checkout から `pnpm build` まで。action の固定・版の読み方・
  *    Chromium と Caddy の取得とキャッシュ・版の検査に使う `pnpm install`）が、ci.yml と同じであること。
  *    ci.yml の `scope` の段とそれを見る `if:` だけが違う（手動のジョブは常に全部流す）ので、比べる前に外す。
  *    原則 X: 複製を減らす composite action・reusable workflow は、ci.yml の 5 ジョブが同じ準備を既に写している
@@ -31,7 +31,7 @@ const CI_E2E_HEAD = "      - name: E2E（分けた 1 つ）\n";
 const ciSteps = () => splitE2eSteps(CI, "e2e-shard", { stripScope: true });
 const repeatSteps = (text = REPEAT) => splitE2eSteps(text, "e2e-repeat", { stripScope: false });
 
-describe("準備の段が ci.yml の e2e ジョブと同じ", () => {
+describe("準備の段が ci.yml の e2e-shard ジョブと同じ", () => {
   test("checkout・toolchain・setup-node・corepack・setup-bun・install・Caddy・Playwright・build が同じ", () => {
     const ci = ciSteps();
     assert.ok(ci.prep.length >= 10, `ci.yml の準備の段が少なすぎます（${ci.prep.length}）。読み違いの疑い`);
