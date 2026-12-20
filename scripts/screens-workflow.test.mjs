@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { splitJobs, splitSteps, stripComments } from "./lib/workflow.mjs";
 import { normalizeStep } from "./lib/workflow-compare.mjs";
+import { formatScreenOutputs } from "./lib/ci-screens.mjs";
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const CI = read(".github/workflows/ci.yml");
@@ -90,6 +91,16 @@ describe("画面に触れない PR では撮影の手順が飛ぶ（#806）", ()
     const after = steps.slice(scope + 1);
     assert.ok(after.length >= 10, `scope より後の段が少なすぎます（${after.length}）。読み違いの疑い`);
     for (const s of after) assert.match(s, /^\s*if: .*steps\.scope\.outputs\.screens == 'true'/m, s);
+  });
+});
+
+describe("scope の出力の名前が、ci-scope.mjs の出す名前と合う", () => {
+  test("screens ジョブが読む steps.scope.outputs.<名前> は、ci-scope.mjs が書く名前（code・screens・screen_apps）だけ", () => {
+    const written = new Set(["code", ...[...formatScreenOutputs({ screens: true, apps: ["x"] }).matchAll(/^(\w+)=/gm)].map((m) => m[1])]);
+    assert.deepEqual([...written].sort(), ["code", "screen_apps", "screens"]);
+    const read = new Set([...code(job(CI, "screens")).matchAll(/steps\.scope\.outputs\.(\w+)/g)].map((m) => m[1]));
+    assert.ok(read.has("screens") && read.has("screen_apps"), "前提: 画面の判定の出力を読んでいること");
+    for (const name of read) assert.ok(written.has(name), `ci-scope.mjs が書かない出力を読んでいる: ${name}`);
   });
 });
 
