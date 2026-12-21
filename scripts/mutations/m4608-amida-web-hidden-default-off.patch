@@ -1,9 +1,9 @@
 diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index 9c9839bd3..672fd400c 100644
+index 41d2e1177..ab3f347d3 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -398,7 +398,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
-             <GuestForm guests={model.guests} disabled={!canOperate} onAdd={addGuest} onRemove={shared.removeGuest} />
+@@ -400,7 +400,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
+             </div>
            </details>
            <label className="su-switch">
 -            <input type="checkbox" role="switch" checked={model.hidden} disabled={!canOperate} onChange={(event) => shared.setHidden(event.currentTarget.checked)} />
