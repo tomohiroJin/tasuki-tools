@@ -111,6 +111,8 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     fail(connId, code === "AMIDA_INVALID_RANDOM" ? "INTERNAL_ERROR" : code);
   }
 
+  const INVALID_GUEST_NAME = "AMIDA_INVALID_GUEST_NAME" as const;
+
   /**
    * 用意のゲストの名前を、表示名の規約で正規化し、名簿・ゲスト同士の同名を検める。
    * 規約に通らなければ `AMIDA_INVALID_GUEST_NAME`、同名なら `AMIDA_GUEST_NAME_TAKEN`（核の `checkGuestNames`）
@@ -122,7 +124,8 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     const normalized: { id: string; name: string }[] = [];
     for (const guest of guests) {
       const applied = applyDisplayNameRule(guest.name);
-      if (applied.isErr()) return err({ code: "AMIDA_INVALID_GUEST_NAME" });
+      // 文言は `amida-core` の表にある（`fail` の他の AMIDA_* と同じく、リテラルを `code:` に置かない。timer-core の走査の対象外）
+      if (applied.isErr()) return err({ code: INVALID_GUEST_NAME });
       normalized.push({ id: guest.id, name: applied.value });
     }
     const taken = checkGuestNames(

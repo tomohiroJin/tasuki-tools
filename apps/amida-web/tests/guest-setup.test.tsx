@@ -88,7 +88,6 @@ const deliver = (msg: unknown): void => {
     latestSocket().deliver(msg);
   });
 };
-const draftFrame = (over: Partial<DraftView> = {}): void => deliver(amidaFrame(null, [AYA, YUU], draftView(over)));
 type Sent = { seq: number; rows: { id: string; name: string; count: number }[]; excluded: string[]; guests: { id: string; name: string }[]; hidden: boolean };
 const draftsSent = (): Sent[] =>
   latestSocket()
