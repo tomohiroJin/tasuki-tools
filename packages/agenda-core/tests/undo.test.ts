@@ -134,6 +134,14 @@ describe("undoAdvance（自動で次へ）", () => {
     expect(back.phase).toBe("paused");
   });
 
+  it("押すまで待つ区切りは、持ち時間を過ぎていても（オーバー中でも）running のまま戻る（止めない）", () => {
+    // kpt の s-1 は 5 分（300 秒）の wait。開始 1000 の 400_000 でオーバー中に次へ → 405_000 に取り消す
+    const s = must(next(begin(), { stepId: "s-1", now: 400_000 }));
+    const back = must(undoAdvance(s, { toId: "s-2", now: 405_000 }));
+    expect(back.phase).toBe("running");
+    expect(toView(back, 405_000).stepTimerMs).toBe(404_000);
+  });
+
   it("期限の 1ms 前の取り消しは running のまま戻る", () => {
     const s = must(next(begin(advanceInput, 0), { stepId: "s-1", now: 55_000 }));
     const back = must(undoAdvance(s, { toId: "s-2", now: 59_999 }));
