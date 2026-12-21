@@ -82,52 +82,11 @@ export const OS_DOWN_COMMANDS = [
     why: "kill の対象に PID 1（init）か -1（全プロセス）があり、OS・セッションごと落としうる",
   },
   { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
-  {
-    // 名前を 1 つ指す `pkill node`・`killall node` は聞かない。ユーザーの全プロセス（`-u`）と、全部に当たるパターンだけ
-    id: "pkill-broad", program: "pkill", args: [], when: (words) => killsBroadly(words, "pkill"),
-    why: "pkill の対象がユーザーの全プロセス（-u）か全部に当たるパターンで、セッションごと落としうる",
-  },
-  {
-    id: "killall-broad", program: "killall", args: [], when: (words) => killsBroadly(words, "killall"),
-    why: "killall の対象がユーザーの全プロセス（-u）か全部に当たるパターンで、セッションごと落としうる",
-  },
+  // pkill・killall は引数を読まずに全部聞く（-u・-U・-v・--inverse・束ねた旗・パターンの読み分けは、穴が 3 回以上出たので許可リスト側へ倒した。
+  // このリポジトリではプロセスを止めない決まりなので、日常で使わず、全部聞いても止まる回数は増えない。素の `kill` は上の `kill-all` の形だけ）
+  { id: "pkill", program: "pkill", why: "pkill は名前に当たるプロセスを止める（-u・-v・パターンしだいでセッションごと落としうる）" },
+  { id: "killall", program: "killall", why: "killall は名前に当たるプロセスを止める（-u・-r しだいでセッションごと落としうる）" },
 ];
-
-/** 名前に当たる全部を表すパターン（`pkill .`・`pkill ''`・`pkill '.*'`）。 */
-const MATCH_ALL_PATTERNS = new Set(["", ".", ".*", ".+", "^", "$", "*"]);
-
-/**
- * `pkill`・`killall` が、ユーザーの全プロセス（`-u <user>`・`-U`・`--user`・`--euid`・`--uid`・`-9u`・`-U1000` のように束ねた・つなげた形）か、
- * `pkill -v`・`--inverse`（当たらない全部）か、
- * 全部に当たるパターン（{@link MATCH_ALL_PATTERNS}）を対象にするか。名前を 1 つ指す形は当てない。
- * @param {string[]} words コマンドの語（前に `sudo` などの包むコマンドがあってもよい）
- * @param {"pkill" | "killall"} name
- */
-function killsBroadly(words, name) {
-  const at = words.findIndex((w) => path.posix.basename(w) === name);
-  const args = words.slice(at + 1);
-  return args.some(
-    (w) =>
-      /^--(?:user|euid|uid)(?:=|$)/.test(w) ||
-      // `pkill --inverse` は、パターンに**当たらない**全プロセスが対象になる（`pkill -v node` は node 以外の全部）
-      (name === "pkill" && w === "--inverse") ||
-      clusterHasUserOrInvert(w, name) ||
-      (!w.startsWith("-") && MATCH_ALL_PATTERNS.has(w)),
-  );
-}
-
-/** シグナルの名前に見える束ね（`-USR1`・`-HUP`・`-TTOU`・`-SIGUSR1`。大文字 2 字以上と数字だけ）。`-U1000` は大文字が 1 字なので当たらない。 */
-const SIGNAL_LIKE = /^-(?:SIG)?[A-Z]{2,}[0-9]*$/;
-
-/**
- * 束ねた短い選択肢（`-9u`・`-U1000`・`-9U1000`・`-fuvscode`・`-Acu`）を 1 字ずつ見て、`u`・`U`（ユーザーの全プロセス）か、pkill の `v`（当たらない全部）があるか。
- * 引数を取らない旗を挟んでも漏らさないよう、並びでなく字の有無で見る。シグナルの名前（{@link SIGNAL_LIKE}）は除く。killall の `-v` は詳細表示なので当てない。
- * 誤って聞くのは許容する（小文字のシグナルの名前 `-hup`・`-usr1` も聞く側に倒れる）。
- */
-function clusterHasUserOrInvert(w, name) {
-  if (!/^-[A-Za-z0-9]+$/.test(w) || SIGNAL_LIKE.test(w)) return false;
-  return /[uU]/.test(w) || (name === "pkill" && w.includes("v"));
-}
 
 /**
  * `kill` の引数に、全プロセス（`-1`）か PID 1 があるか。`-s <名前>`・`-n <番号>` の値は数えない（`kill -s 1 123` は SIGHUP の指定）。
@@ -230,7 +189,7 @@ export const HISTORY_COMMANDS = [
   },
   {
     id: "gh-api-delete-branch", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => ghApiDeletesBranch(words.slice(start + 1)),
-    why: "gh api でのリモートの枝の削除・強制の書き換え（DELETE・PATCH …/git/refs/heads/…・graphql の deleteRef・updateRef・updateRefs）",
+    why: "gh api での ref（枝・タグ）の削除・書き換え（…/git/refs/…・graphql の deleteRef・updateRef・updateRefs。メソッドは読まず、ref を指す形は全部聞く）",
   },
 ];
 
@@ -267,19 +226,6 @@ function pushRewritesRemote(args) {
   return false;
 }
 
-/** `gh api` の引数に書かれたメソッド（`-X PATCH`・`-XPATCH`・`-X=PATCH`・`--method PATCH`・`--method=patch`）を、大文字にして全部返す。 */
-function ghApiMethods(args) {
-  const methods = [];
-  args.forEach((w, i) => {
-    if (w === "-X" || w === "--method") methods.push((args[i + 1] ?? "").toUpperCase());
-    else {
-      const m = /^(?:-X=?|--method=)(.+)$/.exec(w);
-      if (m) methods.push(m[1].toUpperCase());
-    }
-  });
-  return methods;
-}
-
 /** URL エンコード（`git%2Frefs`）を戻す。戻せない語はそのまま。 */
 function decodeUrl(w) {
   try {
@@ -290,13 +236,13 @@ function decodeUrl(w) {
 }
 
 /**
- * `gh api` の引数が、ref（枝・タグ）を消す・書き換えるか。REST の DELETE か PATCH（メソッドの旗の形は {@link ghApiMethods}）で、
- * パスが `git/refs`（URL エンコードを戻してから見る。`heads`・`tags` を問わない）を含む形、または graphql の `deleteRef`・`updateRef`・`updateRefs`
- * （PR #817 の 2 回目のレビュー）。`-F query=@file` のようにファイルから渡す query は読めない（残余）。
+ * `gh api` の引数のどれかが、ref を指す（`git/refs`。大文字小文字を問わず、`%2F` のエンコードを戻してから見る）か、
+ * graphql の ref を変える mutation（`deleteRef`・`updateRef`・`updateRefs`）を含むか。メソッド（`-X`・`--method` の形）は読まない:
+ * 旗の形の読み分けは穴が 3 回以上出たので、許可リスト側へ倒した（ref を読むだけの `gh api …/git/refs/…` も聞く）。
+ * `-F query=@file` のようにファイルから渡す query は読めない（残余）。
  */
 function ghApiDeletesBranch(args) {
-  const rewrites = ghApiMethods(args).some((m) => m === "DELETE" || m === "PATCH");
-  return (rewrites && args.some((w) => /git\/refs(?:\/|$)/i.test(decodeUrl(w)))) || args.some((w) => /\b(?:deleteRef|updateRefs?)\b/.test(w));
+  return args.some((w) => /git\/refs/i.test(decodeUrl(w)) || /\b(?:deleteRef|updateRefs?)\b/.test(w));
 }
 
 /**

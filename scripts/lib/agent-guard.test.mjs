@@ -339,7 +339,7 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
   test("kill: 生きているかを見る・シグナルを送る日常の形は聞かない（kill -0 ほか）。聞くのは、全プロセス・init を狙う形だけ", () => {
     for (const c of [
       "kill -0 1234", "kill -s 0 1234", "kill -n 0 1234", "kill -l", "kill -L", "kill 1234", "kill -9 1234", "kill -TERM 3251768", "kill -s TERM 1234 5678", "kill -1 1234",
-      "kill -s 1 1234", "kill -n 1 1234", "while kill -0 42; do sleep 5; done", "pkill -f vite", "killall node", "xargs kill", "echo 1 | xargs kill 1234", "kill $P", "/bin/kill 1234",
+      "kill -s 1 1234", "kill -n 1 1234", "while kill -0 42; do sleep 5; done", "xargs kill", "echo 1 | xargs kill 1234", "kill $P", "/bin/kill 1234",
       "grep -c killed log", "xkill", "git commit -m 'test: kill three mutants'", "tmux kill-server", "fuser -k 5173/tcp", "npx kill-port 5173",
     ]) {
       assert.equal(decision(c), null, `まとめ役: ${c}`);
@@ -375,18 +375,19 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
     assert.match(reason("git push origin main", true), /main へのマージは利用者の確かめの後/);
   });
 
-  test("OS を落とす操作の足し: killall5・ユーザーの全プロセスを狙う pkill・killall（-u）・全部に当たるパターンは聞く。名前を 1 つ指す形は聞かない（PR #817 のレビュー）", () => {
+  test("OS を落とす操作の足し: killall5・pkill・killall は、引数を読まずに全部聞く（旗の読み分けは穴が 3 回以上出たので、許可リスト側へ倒した。PR #817 の 2 回目のレビュー）", () => {
     for (const c of [
-      "killall5", "sudo killall5 -9", "pkill -u vscode", "pkill -U 1000", "pkill -9 -u vscode", "pkill -9u vscode", "pkill -v -f vite", "pkill -v node", "pkill --inverse node", "pkill -fv vite", "pkill -Uvscode", "pkill -9U1000", "pkill -U1000 node", "pkill -9u1000", "pkill -fuvscode x", "sudo pkill -v x",
-      // 引数を取らない旗を挟んだ束ね（字の有無で見る。2026-12-21・自動のセキュリティレビュー）
-      "pkill -Acu vscode", "pkill -Fu x", "pkill -fxU1000 y", "pkill -ev node", "pkill -lv node", "pkill -Av node", "killall -Iu vscode", "killall -eu vscode", "pkill --euid vscode", "pkill --uid=1000", "killall -u vscode", "killall --user vscode",
-      "sudo pkill -u vscode node", "pkill .", "pkill ''", "pkill '.*'", "pkill -f .", "pkill -9 ''", "killall -r .", "bash -c 'pkill -u vscode'",
+      "killall5", "sudo killall5 -9", "pkill node", "pkill -f vite", "pkill -9 node", "killall node", "pkill -u vscode", "pkill -U 1000", "pkill -9u vscode", "pkill -v -f vite", "pkill -v node",
+      "pkill --inverse node", "pkill -fv vite", "pkill -Uvscode", "pkill -9U1000", "pkill -Acu vscode", "pkill -Fu x", "pkill -fxU1000 y", "pkill -ev node", "pkill --euid vscode", "pkill --uid=1000",
+      "killall -u vscode", "killall --user vscode", "killall -Iu vscode", "killall -r .", "pkill .", "pkill ''", "pkill '.*'", "pkill '[a-z]*'", "pkill -f .", "pkill -USR1 node", "pkill -HUP node",
+      "killall -SIGUSR1 node", "killall -s KILL vite", "sudo pkill node", "/usr/bin/pkill node", "bash -c 'pkill node'", "echo node | xargs pkill", "ls && pkill -f vite", "env X=1 killall node",
     ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);
       assert.ok(findOsDownCommands(c).length > 0, c);
     }
-    for (const c of ["pkill node", "pkill -f vite", "pkill -9 node", "killall node", "killall -SIGUSR1 node", "pkill -USR1 node", "pkill -USR2 node", "pkill -TTOU node", "pkill -HUP node", "pkill -SIGHUP node", "pkill -QUIT node", "killall -HUP node", "killall -v node", "pkill -f 'vite dev'", "killall -s KILL vite", "echo pkill -u x", "grep killall5 docs"]) {
+    // 名前が文字列に出るだけ・別のコマンドは聞かない
+    for (const c of ["echo pkill -u x", "grep killall5 docs", "grep -rn pkill docs", "git commit -m 'fix: pkill node の説明'", "ls pkill.log", "tmux kill-server", "fuser -k 5173/tcp", "kill -9 1234"]) {
       assert.equal(decision(c), null, `まとめ役: ${c}`);
     }
   });
@@ -411,6 +412,9 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       // メソッドの旗の形・エンコードしたパス・heads 以外の ref（タグ）も
       "gh api -X=PATCH repos/o/r/git/refs/heads/x -f sha=abc", "gh api --method=patch repos/o/r/git/refs/heads/x -f sha=abc", "gh api -X=DELETE repos/o/r/git/refs/heads/x",
       "gh api -X PATCH repos/o/r/git%2Frefs%2Fheads%2Fx -f sha=abc", "gh api -X DELETE repos/o/r/git%2frefs/heads/x", "gh api -X DELETE repos/o/r/git/refs/tags/v1", "gh api -X PATCH repos/o/r/git/refs/tags/v1 -f sha=abc",
+      // メソッドは読まない: ref を指す形は、GET でも旗の形が何でも聞く（旗の読み分けは穴が 3 回以上出たので許可リスト側へ倒した。2026-12-21）
+      "gh api repos/o/r/git/refs/heads/feature", "gh api -X GET repos/o/r/git/refs/tags/v1", "gh api repos/o/r/git/refs/heads/x --method=PaTcH -f sha=abc", "gh api -X 'PATCH' repos/o/r/git/refs/heads/x", "gh api repos/o/r/GIT/REFS/heads/x",
+      "gh api -XDELETE repos/o/r/git%2Frefs%2Fheads%2Fx", "gh api repos/o/r/git%2FRefs/heads/x -f sha=abc", "gh api repos/o/r/git/refs/heads/x --input body.json", "sudo gh api -X PATCH repos/o/r/git/refs/heads/x", "bash -c 'gh api -X PATCH repos/o/r/git/refs/heads/x'",
       "gh api graphql -f query='mutation { deleteRef(input:{refId:\"x\"}) { clientMutationId } }'", "gh api graphql -f query='mutation { updateRef(input:{refId:\"x\",oid:\"y\",force:true}) { clientMutationId } }'",
       "gh api graphql -f query='mutation { updateRefs(input:{repositoryId:\"x\",refUpdates:[]}) { clientMutationId } }'",
     ]) {
@@ -426,7 +430,7 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "git reset --hard", "git reset --hard HEAD", "git reset --hard @", "git reset --hard -q", "git reset --soft HEAD~1", "git reset --mixed origin/main", "git reset HEAD~1", "git reset -q HEAD a.ts", "git reset --hard -- a.ts",
       "git push", "git push origin HEAD", "git push -u origin feature/x", "git push origin feature/x", "git push --tags", "git push --dry-run origin x", "git push --follow-tags origin x", "git push origin main-fix", "git push origin feature:feature",
       "git branch -D feature/x", "git branch -f feature HEAD~5", "gh pr close 3", "gh pr close 3 --delete-branch", "tmux kill-server", "fuser -k 3000/tcp",
-      "gh api repos/o/r/git/refs/heads/feature", "gh api -X DELETE repos/o/r/issues/comments/3", "gh api -X PATCH repos/o/r/issues/comments/3 -f body=x", "gh api -X GET repos/o/r/git/refs/tags/v1",
+      "gh api -X DELETE repos/o/r/issues/comments/3", "gh api -X PATCH repos/o/r/issues/comments/3 -f body=x",
       "git commit -m 'git push --force と git reset --hard origin/main の説明'", "grep -rn 'push --delete' docs", "echo git reset --hard HEAD~1",
       "git commit -m \"$(cat <<'EOF'\nfix: git push --force と reset --hard HEAD~1 と gh api -X DELETE …/git/refs/heads/x の説明\nEOF\n)\"",
     ]) {
@@ -487,7 +491,7 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "git push origin HEAD", "git -C ../wt push --force-with-lease-x", "cd x && git -c core.x=y push", "gh pr close 3", "git switch main", "git checkout main", "git checkout -b new",
       "git reset --hard", "git reset --hard HEAD", "git worktree remove ../wt", "git -C ../wt checkout main", "git -C ../wt reset --soft HEAD~1", "git -C ../wt worktree add -b fix/x ../x origin/main",
       "git branch -D other", "git branch -f other HEAD", "npx kill-port 5173", "pnpm dlx kill-port 5173", "tmux kill-session -t x", "tmux send-keys -t dev C-c", "tmux respawn-pane -k -t dev",
-      "gh api repos/o/r/issues -f title=x", "gh api -X DELETE repos/o/r/issues/comments/3", "gh pr review 3 --request-changes", "sudo pkill node",
+      "gh api repos/o/r/issues -f title=x", "gh api -X DELETE repos/o/r/issues/comments/3", "gh pr review 3 --request-changes",
       // 読み切れない形（変数・別名・入れ子）も、字面だけでは聞かない
       'eval "$(echo git push)"', "a=push; git $a origin", "G=git; $G push", "echo 'git push' | bash", "git $(echo push) origin",
     ]) {
