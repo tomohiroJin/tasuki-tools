@@ -822,6 +822,14 @@ describe("agenda.back（済んだステップへ戻る）", () => {
     expect(h.sent.filter((s) => s.connId === "a-2")).toEqual([]);
   });
 
+  it("通番がいまと違う押下（戻り先は済んだステップのまま）は、戻さず送り主にだけ現在の状態を返す", async () => {
+    const h = await atSecond();
+    await h.handle("a-2", { command: "agenda.back", toId: "s-1", seq: 0 });
+    expect(viewsTo(h, "a-2")).toHaveLength(1);
+    expect(viewsTo(h, "a-2")[0]).toMatchObject({ phase: "running", currentId: "s-2" });
+    expect(h.sent.filter((s) => s.connId === "a-1")).toEqual([]);
+  });
+
   it("戻した後は、直前の進みの取り消しが当たらない", async () => {
     const h = await atSecond();
     await h.handle("a-2", { command: "agenda.back", toId: "s-1", seq: 1 });
