@@ -139,9 +139,9 @@ export type NameConflict = (existing: readonly { participantId: string; displayN
 /**
  * ゲストの名前が、名簿の全参加者（在室を問わない）や、前に並ぶゲストと同じでないかを見る（#786）。
  * **同じ名前かは渡された `conflicts` だけで決め、ここで文字列を比べない**（写しを持つと、参加の重複拒否と大文字小文字の扱いが食い違う。roulette の `addGuest` と同じ）。
- * 名前は正規化済みで受ける（正規化は同期サーバーが表示名の規約で行う）。重なれば `AMIDA_GUEST_NAME_TAKEN`、重ならなければ null
+ * 名前は正規化済みで受ける。重なれば `AMIDA_GUEST_NAME_TAKEN`、重ならなければ null
  */
-export function checkGuestNames(
+function checkGuestNames(
   guests: readonly DraftGuest[],
   roster: readonly { readonly id: string; readonly name: string }[],
   conflicts: NameConflict,
@@ -152,6 +152,44 @@ export function checkGuestNames(
     existing.push({ participantId: guest.id, displayName: guest.name });
   }
   return null;
+}
+
+/** ゲストの受け入れに渡す規約。核は `room-core` に依存しないので、同期サーバーが表示名の規約の関数を渡す */
+export interface GuestRules {
+  /** 名前を表示名の規約で正規化する。規約に通らなければ null */
+  readonly normalize: (name: string) => string | null;
+  /** 同名の判定（参加の重複拒否と同じ関数を渡す） */
+  readonly conflicts: NameConflict;
+}
+
+/**
+ * 用意のゲストの受け入れの判定（#786）。**送られてきた生の名前**を、順に次のとおり検める:
+ *
+ * 1. 名前を `normalize` で正規化する。通らなければ `AMIDA_INVALID_GUEST_NAME`
+ * 2. 正規化した後の (ID, 名前) が保存済みの用意と同じゲストは「保存済み」。照らし直さない。
+ *    照らし直すと、同名の人が入ったあとは行き先を直すだけの書き換えまで拒まれ、そのゲストを消すまで誰も用意を直せなくなる
+ * 3. 保存済みでないゲストだけに、同名を当てる。相手は名簿の全参加者（在室を問わない）・保存済みのゲスト・前に並ぶ新しいゲスト。
+ *    重なれば `AMIDA_GUEST_NAME_TAKEN`
+ *
+ * 通れば、正規化した名前のゲストを**送られた並びのまま**返す。性質は `tests/admit-guests.test.ts`
+ */
+export function admitGuests(
+  next: readonly DraftGuest[],
+  saved: readonly DraftGuest[],
+  roster: readonly { readonly id: string; readonly name: string }[],
+  rules: GuestRules,
+): Result<DraftGuest[], AmidaError<"AMIDA_INVALID_GUEST_NAME" | "AMIDA_GUEST_NAME_TAKEN">> {
+  const normalized: DraftGuest[] = [];
+  for (const guest of next) {
+    const name = rules.normalize(guest.name);
+    if (name === null) return err({ code: "AMIDA_INVALID_GUEST_NAME" });
+    normalized.push({ id: guest.id, name });
+  }
+  const isSaved = (g: DraftGuest): boolean => saved.some((s) => s.id === g.id && s.name === g.name);
+  const kept = normalized.filter(isSaved);
+  const added = normalized.filter((g) => !isSaved(g));
+  const taken = checkGuestNames(added, [...roster, ...kept], rules.conflicts);
+  return taken === null ? ok(normalized) : err(taken);
 }
 
 /**

@@ -12,7 +12,6 @@ import {
   MAX_GUESTS,
   MAX_GUEST_NAME_LENGTH,
   MAX_LINES,
-  checkGuestNames,
   claim,
   claimableCount,
   fill,
@@ -127,32 +126,6 @@ describe("用意のゲスト", () => {
   it("ゲストは回が進んでいる間の書き換えを受けない（用意と同じ）", () => {
     const picking = startWith(["a", "b"], { guests: [guestA] })._unsafeUnwrap();
     expect(setDraft(picking, input({ guests: [] }), alice, rosterIds)._unsafeUnwrap()).toBe(picking);
-  });
-});
-
-describe("checkGuestNames（名前の重複）", () => {
-  // 同名の判定は渡された関数だけで決める（`room-core` の `conflictsWithExisting` と同じ形。ここでは大文字小文字を畳んで比べる）
-  const conflicts = (existing: readonly { participantId: string; displayName: string }[], name: string): boolean =>
-    existing.some((e) => e.displayName.trim().toLowerCase() === name.trim().toLowerCase());
-  const people = roster.map((p) => ({ id: p.id, name: p.name }));
-
-  it("名簿の全参加者（在室を問わない）と同じ名前のゲストは AMIDA_GUEST_NAME_TAKEN", () => {
-    expect(checkGuestNames([{ id: "g-1", name: "アリス" }], people, conflicts)).toEqual({ code: "AMIDA_GUEST_NAME_TAKEN" });
-    expect(checkGuestNames([{ id: "g-1", name: "ALICE" }], [{ id: "p-a", name: "alice" }], conflicts)).toEqual({ code: "AMIDA_GUEST_NAME_TAKEN" });
-  });
-
-  it("ゲスト同士の重複も AMIDA_GUEST_NAME_TAKEN（後ろのゲストが前と同じ）", () => {
-    expect(checkGuestNames([guestA, { id: "g-2", name: guestA.name }], people, conflicts)).toEqual({ code: "AMIDA_GUEST_NAME_TAKEN" });
-  });
-
-  it("重ならなければ null。ゲストが空でも null", () => {
-    expect(checkGuestNames([guestA, guestB], people, conflicts)).toBeNull();
-    expect(checkGuestNames([], people, conflicts)).toBeNull();
-  });
-
-  it("ゲスト自身を相手にしない（同じ ID のゲストは 1 回しか数えない）", () => {
-    // 1 人のゲストが自分と衝突して拒まれない
-    expect(checkGuestNames([guestA], people, conflicts)).toBeNull();
   });
 });
 

@@ -1334,6 +1334,21 @@ describe("ゲスト（ルームにいない人）", () => {
     expect(h.amidas.get(ROOM)?.draft.guests).toEqual([]);
   });
 
+  it("同名は、正規化した後の名前で見る。全角の ａｌｉｃｅ は名簿の Alice と同名、全角と半角の Zed を別 ID で送っても同名（ハンドラが核へ規約を渡している）", async () => {
+    // Given
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", { ...guestCmd(h, [alice], [{ id: "g-1", name: "ａｌｉｃｅ" }]), seq: 1 });
+    await h.handle("a-1", { ...guestCmd(h, [alice], [{ id: "g-1", name: "Ｚｅｄ" }, { id: "g-2", name: "Zed" }]), seq: 2 });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_GUEST_NAME_TAKEN", "AMIDA_GUEST_NAME_TAKEN"]);
+    expect(h.amidas.get(ROOM)?.draft.guests).toEqual([]);
+  });
+
   it("境界の形（g- の無い ID・上限を超える人数・重複 ID・長すぎる名前）は INVALID_COMMAND で、状態は変わらない", async () => {
     // Given
     const h = setup();

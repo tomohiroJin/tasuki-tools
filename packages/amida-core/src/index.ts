@@ -38,7 +38,7 @@ export { toDraftView, toView } from "./projection.js";
 export type { DraftView, LadderView, LineView, ResultView, RoundView } from "./projection.js";
 export {
   INITIAL_DRAFT,
-  checkGuestNames,
+  admitGuests,
   clampCount,
   expandDestinations,
   lineEstimate,
@@ -46,7 +46,7 @@ export {
   setDraft,
   startBlockOf,
 } from "./draft.js";
-export type { AmidaDraft, DraftGuest, DraftInput, DraftRow, LineEstimate, NameConflict, StartBlock } from "./draft.js";
+export type { AmidaDraft, DraftGuest, DraftInput, DraftRow, GuestRules, LineEstimate, NameConflict, StartBlock } from "./draft.js";
 export { AMIDA_ERROR_CODES, AmidaAckFrameSchema, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
 export type { AmidaAckFrame } from "./schemas.js";
 export type { AmidaCommand, AmidaErrorCode, AmidaFrame } from "./schemas.js";

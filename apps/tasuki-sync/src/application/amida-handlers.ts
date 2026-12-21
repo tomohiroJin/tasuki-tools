@@ -26,12 +26,12 @@
  * - **ログを書かない。** 表示名・行き先の名前は利用者の入力で、ログへ出さない
  */
 import { conflictsWithExisting, findParticipantByConnId, type Room } from "@tasuki/room-core";
-import { err, ok, type Result } from "neverthrow";
+import { err } from "neverthrow";
 import type { RateLimiter } from "@tasuki/rate-limit";
 import {
   amidaErrorMessageFor,
   AmidaCommandSchema,
-  checkGuestNames,
+  admitGuests,
   claim,
   fill,
   INITIAL_AMIDA_STATE,
@@ -42,10 +42,10 @@ import {
   unclaim,
   type AmidaCommand,
   type AmidaDomainErrorCode,
-  type AmidaError,
   type AmidaErrorCode,
   type AmidaState,
   type DrawContext,
+  type GuestRules,
   type Person,
 } from "@tasuki/amida-core";
 import { applyDisplayNameRule } from "./display-name-rule.js";
@@ -111,37 +111,17 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     fail(connId, code === "AMIDA_INVALID_RANDOM" ? "INTERNAL_ERROR" : code);
   }
 
-  const INVALID_GUEST_NAME = "AMIDA_INVALID_GUEST_NAME" as const;
-
   /**
-   * 用意のゲストの名前を、表示名の規約で正規化し、名簿・ゲスト同士の同名を検める。
-   * 規約に通らなければ `AMIDA_INVALID_GUEST_NAME`、同名なら `AMIDA_GUEST_NAME_TAKEN`（核の `checkGuestNames`）
+   * ゲストの受け入れの規約。名前は表示名の規約（`applyDisplayNameRule`）で正規化し、同名は参加の重複拒否と同じ関数（`conflictsWithExisting`）で見る。
+   * 判定そのもの（保存済みの見分け・同名・並び）は核の `admitGuests` が持つ。ここは規約を渡すだけ
    */
-  function normalizedGuests(
-    guests: readonly { readonly id: string; readonly name: string }[],
-    room: Room,
-    saved: readonly { readonly id: string; readonly name: string }[],
-  ): Result<{ id: string; name: string }[], AmidaError> {
-    const normalized: { id: string; name: string }[] = [];
-    for (const guest of guests) {
-      const applied = applyDisplayNameRule(guest.name);
-      // 文言は `amida-core` の表にある（`fail` の他の AMIDA_* と同じく、リテラルを `code:` に置かない。timer-core の走査の対象外）
-      if (applied.isErr()) return err({ code: INVALID_GUEST_NAME });
-      normalized.push({ id: guest.id, name: applied.value });
-    }
-    // 同名の検めは「今の用意に無いゲスト」だけに当てる（同じ ID・同じ名前が保存済みのものは照らし直さない）。
-    // 保存後に同名の人が入室しても、用意の書き換えが拒まれ続けないようにする（#786 のレビュー）。
-    // 保存済みのゲストは、新しいゲストの同名を見る名簿の側に加える
-    const isSaved = (g: { id: string; name: string }) => saved.some((s) => s.id === g.id && s.name === g.name);
-    const kept = normalized.filter(isSaved);
-    const added = normalized.filter((g) => !isSaved(g));
-    const taken = checkGuestNames(
-      added,
-      [...room.participants.map((p) => ({ id: p.id, name: p.displayName })), ...kept],
-      conflictsWithExisting,
-    );
-    return taken === null ? ok(normalized) : err(taken);
-  }
+  const guestRules: GuestRules = {
+    normalize: (name) => {
+      const applied = applyDisplayNameRule(name);
+      return applied.isErr() ? null : applied.value;
+    },
+    conflicts: conflictsWithExisting,
+  };
 
   /** コマンドを状態へ当てる。`me` は名簿から接続 ID で引いた送り主 */
   function apply(
@@ -154,7 +134,12 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     const draw: DrawContext = { random: { randomInt: (n) => random.randomInt(n) }, nowMs };
     switch (cmd.command) {
       case "amida.draft": {
-        const guests = normalizedGuests(cmd.guests, room, base.draft.guests);
+        const guests = admitGuests(
+          cmd.guests,
+          base.draft.guests,
+          room.participants.map((p) => ({ id: p.id, name: p.displayName })),
+          guestRules,
+        );
         if (guests.isErr()) return err(guests.error);
         return setDraft(
           base,
