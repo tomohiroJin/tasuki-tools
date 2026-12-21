@@ -14,8 +14,10 @@
 - 宣言の表: `MUTATIONS`。実体は置き場（`pkg`）ごとのファイル `scripts/lib/mutation-declarations/<pkg の / を - に替えた名前>.mjs`
   （例: `apps/agenda-web` → `apps-agenda-web.mjs`・`scripts` → `scripts.mjs`）にあり、`scripts/lib/mutation-declarations.mjs` がそれを束ねて
   `MUTATIONS` を export する入口です（#723 で割った。1 ファイルの末尾へ全員が足して衝突していたため）
-- 予約の帯の文言（`RESERVED_*`）: 1 つの pkg だけが使うものはその pkg のファイルの冒頭、複数の pkg が使うものは `scripts/lib/mutation-declarations/reservations.mjs`
-- パッチ: `scripts/mutations/m<ID>-<短い名前>.patch`
+- パッチ: `scripts/mutations/<pkg の / を - に替えた名前>--<短い名前>.patch`（例: `packages-room-core--seat-limit.patch`）。
+  **ID はこのファイル名から `.patch` を除いたもの**で、宣言には書かない（`scripts/lib/mutation-id.mjs`・`docs/adr/0043`）。
+  `m<数字>-<名前>.patch`・`id: <数字>` の既存の変異は凍結した旧い名前で、そのまま残す（数字は 5701 まで。新しくは使えない）。
+  `RESERVED_*`（数字の帯の記録）も、旧い変異の記録として残すだけで、新しくは足さない
 - 宣言とパッチは 1 対 1（`scripts/lib/mutation-preflight.mjs` の `assertMutationPatchesBijective` を、入口 `scripts/mutation-check.mjs` が実行の初めに呼ぶ）
 
 ## 足す
@@ -33,16 +35,11 @@
 - **足した字や名前を使うパッチが、既存にあるときは、足した後に既存のパッチを引く。** 書体の base 層に字を足すと、その字を使う既存のパッチの前提が変わって死ぬ
 - **自動のセキュリティレビューが、変異の当たった製品コードを脆弱性として報告したら、まず `git status` と対応するパッチを確かめる。** 変異が当たったまま残っている疑いがある
 
-### 2. 番号を決める
+### 2. 名前を決める
 
-```bash
-grep -rho 'id: [0-9]*' scripts/lib/mutation-declarations/ | awk '{print $2}' | sort -n | tail -1
-```
-
-いまの最大に 1 を足します（番号は表全体で一意なので、割った先の全部のファイルを引く）。**番号は詰めない・使い回さない**（過去の記録が番号で変異を指している）。
-複数の作業を並行に進めるときは、ISSUE で範囲を割り当ててから使います（各ファイルの頭と `reservations.mjs` の `RESERVED_*` が例）。
-範囲は最初から**多めに**予約します。並行の作業は、思ったより変異を足します（[並行実装のまとめ役](./orchestration.md)）。
-同じ番号が別のブランチで使われていたら、後から merge する側が付け直します。
+`<pkg の / を - に替えた名前>--<短い名前>`（小文字・数字・ハイフン。例: `scripts--audit-focus-skip`）。短い名前は、守る性質が分かる語にします。
+**番号は決めない・予約しない。** 並列の枝が別々の名前を足せば ID はぶつからず、同じ名前を足したときだけ、同じパッチのファイルが
+両方の枝に足されて git が衝突として見せます（後から入る側が名前を変えます）。名前の形と接頭辞は読み込み時に確かめられます。
 
 ### 3. パッチを作る
 
@@ -54,12 +51,12 @@ git add <壊すファイル>
 git diff --quiet -- <壊すファイル>   # 成功すれば、作業ツリーと index の差は無い
 # 1. 壊す（エディタで 1 か所だけ直す）
 # 2. 差分をパッチにする（パスは a/… b/… のリポジトリ相対になる）
-git diff -- <壊したファイル> > scripts/mutations/m<ID>-<短い名前>.patch
+git diff -- <壊したファイル> > scripts/mutations/<名前>.patch
 # 3. 戻す（作ったパッチを逆に当てる）
-git apply -R scripts/mutations/m<ID>-<短い名前>.patch
+git apply -R scripts/mutations/<名前>.patch
 git diff --quiet -- <壊したファイル>   # 成功すれば戻っている
 # 4. 当たることを確かめる（作業ツリーは変わらない）
-git apply --check scripts/mutations/m<ID>-<短い名前>.patch
+git apply --check scripts/mutations/<名前>.patch
 ```
 
 - **手順 0 を飛ばさない。** `git diff -- <ファイル>` は作業ツリーと index の差を取るので、壊す前の未コミットの変更が index に載っていないと、
@@ -75,13 +72,11 @@ git apply --check scripts/mutations/m<ID>-<短い名前>.patch
 
 **その `pkg` のファイル**（`scripts/lib/mutation-declarations/<pkg の / を - に替えた名前>.mjs`）の配列の末尾に足します。
 新しい `pkg` の最初の変異なら、同じ形のファイルを足し、入口（`scripts/lib/mutation-declarations.mjs`）の import と `MUTATIONS` に 1 行ずつ足します。
-帯の文言（`RESERVED_*`）を足すときは、その pkg のファイルの冒頭に置きます。別の pkg のファイルからも使うなら `reservations.mjs` に `export` 付きで置き、使う側で import します。
 
 ```js
 {
-  id: <ID>,
   label: "<何をどう壊すか。label だけで壊し方が分かるように>",
-  patch: "m<ID>-<短い名前>.patch",
+  patch: "<pkg の接頭辞>--<短い名前>.patch",   // id は書かない（ファイル名から導く）
   pkg: "<対象のディレクトリ。例: packages/room-core・apps/tasuki-sync・scripts>",
   tests: ["<pkg からの相対パス。検出を期待するテスト>"],
   note: "<ISSUE 番号。壊れると何が起きるか（利用者から見て）>",
@@ -101,7 +96,7 @@ git apply --check scripts/mutations/m<ID>-<短い名前>.patch
 ### 5. 検出されることを確かめる
 
 ```bash
-node scripts/mutation-check.mjs --id <ID>
+node scripts/mutation-check.mjs --id <名前>
 ```
 
 - 作業ツリーは、宣言の表（束ねる入口と、割った先の `scripts/lib/mutation-declarations/`）・パッチ・入口（`DIRTY_CHECK_EXCLUDES`）のほかは綺麗にしておく。それ以外の変更は先にコミットする
@@ -114,6 +109,10 @@ node scripts/mutation-check.mjs --id <ID>
 - **「未検出」なら、テストが性質を守っていない。** テストを足すか直して（TDD の Red から）、もう一度流す。
   **変異を弱めたり消したりして通さない**（検査を弱める変更。`AGENTS.md`「AI 運用規則」）
 - 対照実行（変異を当てる前の実行）が落ちたら、変異ではなくテストかランナーが壊れている。先にそちらを直す
+- **手元で検出され、CI でだけ「未検出」になる変異は、テストが本物の時間に頼っている。** 偽の `indexedDB` の `setTimeout(0)` を `act` が待たない・本体の rAF や `setInterval` が負荷の下で走って経過が進んで見える、など（#476 第 2 段の #699 の 3148・#701 の 3204）。
+  偽の時計に替えると、`advanceTimersByTime` で確実に走って逆に見逃す。時計を止める（`vi.spyOn(...).mockImplementation(() => 0)`）か、未了の要求を数えて待つ。直したら、変異を当てて 10 回以上繰り返し、毎回赤を確かめる
+- **同じファイルに続く変異で、2 本目が元と同じ長さの置き換え（`floor`→`round` など）だと、復元の判定（`git status`）をすり抜けて変異が残ることがある**（#683 のレビューで再現。道具の側は直していない）。
+  変異を流した後は `git update-index --really-refresh` してから `git status` を見る。同じ長さの置き換えを避ける
 
 最後に、関係する変異をまとめて流します（PR を出す前の段。`docs/guides/checks.md` の段の表）。
 
@@ -189,17 +188,22 @@ ls scripts/mutations/.lock scripts/mutations/.applied
 「宣言した変異が当たること」が `git apply --check` で全件を見て、落ちたものを名指しします。
 
 ```bash
-git apply --check scripts/mutations/m<ID>-*.patch
+git apply --check scripts/mutations/<名前>.patch
 ```
 
 1. 宣言の `label` と古いパッチを読み、**何をどう壊していたか**を確かめる
 2. いまのコードで、**同じ壊し方**を手で再現する（壊す場所が移っていれば、移った先で）
 3. 「足す」の手順 3 のとおり、`git diff` で同じファイル名のパッチを上書きし、戻し、`git apply --check` で確かめる
-4. `node scripts/mutation-check.mjs --id <ID>` で検出されることを確かめる
+4. `node scripts/mutation-check.mjs --id <名前>` で検出されることを確かめる
 
+- **製品ファイルは、コメントや docstring を 1 行直しただけでも、同じファイルに当たる別のパッチを死なせる**（文脈の行がずれる）。
+  触った直後に全件の `git apply --check` を流す。実装役に作り直す番号を渡すときは、先に `grep -l '<触るファイル>' scripts/mutations/*.patch` で同じファイルに当たるパッチを全部挙げる
+  （#590 では、指示した 2 本だけを流した実装役が、ほかの 7 本が死んだまま「完了」と報告した）
+- **製品コードを書き換える実装役の指示の完了条件に、全件の `git apply --check`（何も出ないこと）と `node --test scripts/mutation-check.test.mjs`（fail 0）を入れる。**
+  後者は `pnpm test` に入っていない。まとめ役も、戻ってきたら `--changed --plan` が案内する `--id` の組を自分で流す
 - **変異そのものは変えない。** `label`（壊し方）は同じまま、パッチの文脈だけを合わせる
 - 守っていたテストが別のファイルへ移った・対象が別のパッケージへ移ったときは、`pkg`・`tests` を直し、`note` に理由を足す
-- 作り直した変異の番号は、PR 本文の「変更内容」に書く（例: 「m608・m612 を作り直し」）
+- 作り直した変異の ID（名前。旧い変異は番号）は、PR 本文の「変更内容」に書く（例: 「m608・scripts--audit-focus-skip を作り直し」）
 
 ## 消す
 
@@ -207,7 +211,7 @@ git apply --check scripts/mutations/m<ID>-*.patch
 権限の確認そのものが消えた）と、等価な変異だと分かったときだけです。
 
 - 消すのは検査を弱める変更に当たるので、消す理由を PR 本文に書き、main へのマージの確かめで見ていただく（`AGENTS.md`「AI 運用規則」の (b)・`docs/adr/0030` 決定 1 の 2026-12-20 の追記）
-- 宣言を消した場所（その `pkg` のファイルの中）に、消した理由と番号をコメントで残す。**番号は詰めない**
+- 宣言を消した場所（その `pkg` のファイルの中）に、消した理由と ID をコメントで残す。**旧い変異の番号は詰めない・名前は使い回さない**
   （`scripts/lib/mutation-declarations/apps-tasuki-sync.mjs` の id 2・5、`packages-room-core.mjs` の id 48 のコメントが例）
 - パッチのファイルも消す（宣言とパッチは 1 対 1）
 

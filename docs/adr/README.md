@@ -97,6 +97,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 - [0009](./0009-ci-scope-and-checks.md) — CI が守る範囲と検査の配置
 - [0014](./0014-scan-target-integrity.md) — 検査の走査対象の決め方
 - [0029](./0029-mutation-shards-in-ci.md) — 変異検査の流し方
+- [0043](./0043-mutation-id-from-patch-name.md) — 変異の ID をパッチのファイル名から導く（通しの連番を外す）
 - [0034](./0034-scheduled-mutation-survey.md) — 自動の変異の定期調査（**Rejected**。採らなかった案の記録）
 - ガイド: [`checks.md`](../guides/checks.md)・[`testing.md`](../guides/testing.md)・[`ci.md`](../guides/ci.md)・手順書 [`mutations.md`](../guides/procedures/mutations.md)
 
@@ -177,6 +178,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0040](./0040-takeaway-box.md) | 持ち帰り箱をルームの持ち物にし、道具の画面が押されたときだけ Markdown の節を預け、玄関が 1 本にまとめる | Accepted | 0011 の追記（#741）と一緒に採択した（2026-12-08） |
 | [0041](./0041-vote.md) | 投票を 10 個目の文脈にし、締め切るまで票の中身を受け手ごとの投影で伏せ、匿名の結果に名前を載せない | Accepted | 0011・0017・0018 の追記（#573）と一緒に採択した（2026-12-08） |
 | [0042](./0042-amida.md) | あみだくじを 11 個目の文脈にし、横線は開く時にサーバーが引き、伏せた行き先は送らないことで守る | Accepted | 2026-12-14 に採択。0011・0017・0018 の追記（#735）も同時に採択 |
+| [0043](./0043-mutation-id-from-patch-name.md) | 変異の ID を通しの連番から外し、パッチのファイル名から導く | Proposed |
 
 ## 追記の索引
 

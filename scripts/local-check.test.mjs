@@ -11,7 +11,6 @@ const workflow = fs.readFileSync(new URL("../.github/workflows/ci.yml", import.m
 test("CI の全検査と matrix の全シャードを同じ引数で導く", () => {
   const checks = deriveChecks(workflow);
   assert.ok(checks.some((c) => c.command === "pnpm typecheck"));
-  assert.ok(checks.some((c) => c.command === "pnpm e2e"));
   assert.ok(checks.some((c) => c.command.includes("shellcheck -x --source-path=deploy --severity=warning")));
   assert.ok(checks.some((c) => c.command.includes("node --test $targets")));
   assert.deepEqual(planChecks(checks, "full", false), checks);
@@ -20,11 +19,28 @@ test("CI の全検査と matrix の全シャードを同じ引数で導く", () 
   ]);
 });
 
+test("E2E（#801）は e2e-shard の matrix の全シャードを同じ引数で導き、集約ジョブ e2e は手元では省略する", () => {
+  const checks = deriveChecks(workflow);
+  const shards = checks.filter((c) => c.job === "e2e-shard" && !c.reason && /^pnpm e2e -- --shard /.test(c.command));
+  assert.deepEqual(shards.map((c) => c.env), [0, 1, 2, 3].map((i) => ({ SHARD_INDEX: String(i), SHARD_TOTAL: "4" })));
+  assert.equal(new Set(shards.map((c) => c.command)).size, 1);
+  // build は全シャードで 1 回だけ（シャードの数だけ流さない）
+  assert.equal(checks.filter((c) => c.job === "e2e-shard" && c.command === "pnpm build").length, 1);
+  // 集約ジョブ e2e は結果をまとめるだけ。手元は最後の一覧と終了コードで集約する
+  const aggregate = checks.filter((c) => c.job === "e2e");
+  assert.ok(aggregate.length > 0 && aggregate.every((c) => c.reason), JSON.stringify(aggregate));
+  // 全件の段でも、集約ジョブは流さない
+  assert.ok(planChecks(checks, "full", true).filter((c) => c.job === "e2e").every((c) => c.reason));
+  // 速い段では E2E のシャードを理由つきで省略する
+  assert.ok(planChecks(checks, "fast", true).filter((c) => c.job === "e2e-shard").every((c) => c.reason));
+});
+
 test("WebKit の E2E（#674）は全件の段で E2E の後に流し、速い段では理由つきで省略する", () => {
   const full = planChecks(deriveChecks(workflow), "full", true);
   const commands = full.filter((c) => !c.reason).map((c) => c.command);
   assert.ok(commands.includes("pnpm e2e:webkit"), commands.join("\n"));
-  assert.ok(commands.indexOf("pnpm e2e") < commands.indexOf("pnpm e2e:webkit"));
+  const firstShard = commands.findIndex((c) => c.startsWith("pnpm e2e -- --shard "));
+  assert.ok(firstShard >= 0 && firstShard < commands.indexOf("pnpm e2e:webkit"));
   // WebKit の導入は CI の導入処理として省く（手元は先に入れる）
   assert.ok(full.some((c) => c.command.includes("playwright install --with-deps webkit") && c.reason));
   const fast = planChecks(deriveChecks(workflow), "fast", true);
@@ -44,6 +60,7 @@ test("読めない YAML・CI 固有の環境を黙って無視しない", () => 
     workflow.replace("run: pnpm lint", "run: >\n          pnpm lint"),
     workflow.replace("run: pnpm lint", "run: pnpm lint\n        env:\n          EXTRA: true"),
     workflow.replace("shard: [1, 2, 3, 4, 5]", "shard: [1, 2, 3, 4]\n        platform: [linux, mac]"),
+    workflow.replace("shard: [1, 2, 3, 4]\n", "shard: [1, 2, 3, 4]\n        platform: [linux, mac]\n"),
     workflow.replace("run: pnpm lint", "run: echo ${{ secrets.EXAMPLE }}"),
     workflow.replace("      - run: pnpm lint", "      - {run: pnpm lint}"),
     workflow.replace("    runs-on: ubuntu-latest", "    env:\n      EXTRA: true\n    runs-on: ubuntu-latest"),
@@ -55,7 +72,7 @@ test("読めない YAML・CI 固有の環境を黙って無視しない", () => 
 test("速い段は build・E2E を理由つきで省略し、変異を --changed にする", () => {
   const plan = planChecks(deriveChecks(workflow), "fast", true);
   assert.ok(plan.some((c) => c.command === "pnpm test" && !c.reason));
-  assert.ok(plan.filter((c) => /pnpm (build|e2e)$/.test(c.command)).every((c) => c.reason));
+  assert.ok(plan.filter((c) => /pnpm (build|e2e)( -- --shard .*)?$/.test(c.command)).every((c) => c.reason));
   assert.equal(plan.filter((c) => c.command === "node scripts/mutation-check.mjs --changed" && !c.reason).length, 1);
   const docs = planChecks(deriveChecks(workflow), "fast", false);
   assert.ok(docs.find((c) => c.command === "pnpm test").reason);

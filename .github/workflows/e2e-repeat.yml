@@ -34,7 +34,7 @@ jobs:
     # 実測が上限の半分に収まらない・超えそうなら、上げる前に回数か並べ方を見直す。
     timeout-minutes: ${{ fromJSON('{"3":33,"5":45,"10":75,"20":135}')[inputs.repeat] }}
     steps:
-      # ここから `pnpm build` までは ci.yml の e2e ジョブと同じ準備。**写しなので、ずれたら
+      # ここから `pnpm build` までは ci.yml の e2e-shard ジョブと同じ準備。**写しなので、ずれたら
       # scripts/e2e-repeat-workflow.test.mjs が落ちる**（ci.yml の `scope` の段と、それを見る `if:` だけが違う。
       # この手動のジョブは常に全部流す）。ci.yml 側を直したら、ここも同じに直す。
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

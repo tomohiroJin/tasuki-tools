@@ -11,6 +11,13 @@
 - **時間の上限を持つテストは、線形の実装と、遅くなった実装（O(N²) など）の両方を実測してから上限を置く。** 入力を倍にして差を開ける。
   CI は手元より 10 倍以上遅いことがあり、手元で緑でも CI の既定の時間切れに掛かる。**timeout は延ばさない。**
   網羅（全角度×全席のような組）は、描き方を純粋関数へ切り出してその上で回し、DOM は代表の局面だけにする。減らした後も、関係する変異が赤のままか確かめる
+- **試験の期限・経過・待つ長さは、壁時計（`Date.now()`）でなく `performance.now()`（単調時計）で測る。** 手元の WSL の壁時計は跳ぶ（2026-12-17 に 90 秒測って 3 回。約 30 秒ごとに約 1 秒戻り、約 3.7 秒進む）。
+  猶予の誤差が 3367ms（許容 200ms）で落ちた `live-ws.track.test.ts` は、この跳び（約 3.7 秒）が原因と見られる（負荷でなく時計。PR #796 で単調時計へ直した。再現の試験は `apps/tasuki-sync/test/live-ws.wall-clock-jump.test.ts`）。
+  製品の時刻（サーバーの時計・`epochWallMs`）と比べる所は、長さどうしで比べる形にする。壁時計の E2E の上限は、誤った実装の値と混んだ環境の正しい値が重なると偽の赤になるので、単体（偽の時計）へ移す
+- **偽の `AudioContext` の試験は、「何個作ったか」だけ数えると、違う音が鳴っても緑になる**（時打ちもトーンも 2 打だった。#669）。周波数の並び・`fetch` の URL・鳴らしたバッファの中身まで見る。
+  読んでいる途中の古い試聴を鳴らさない非同期の通し番号は、試験が無いと誰も気づかない（条件を恒真にしても 539 件が緑だった）ので、守る試験を足す
+- **Node 25 以降はグローバルの `localStorage` が jsdom を覆う。** jsdom を使う vitest は `execArgv: ['--no-experimental-webstorage']` を付ける（`apps/*-web/vitest.config.ts` が例）。
+  決して解決しない Promise を待つ試験は、Node 26 の `node --test` では終わらない（CI のシャードが上限に当たった）ので、`{ timeout }` を付ける
 - **ブラウザで作りにくい状態**（時間に依存する・サーバー側の状態）は、最小の WebSocket クライアントで確定的に作り、サーバーを実際に起動する試験（`apps/tasuki-sync/test/support/` のヘルパ）で受ける
 - **ヘルパを作る前に、既存を探す。** `grep -rn "export function" apps/tasuki-sync/test/support/` のように、置き場を引いてから作る（同名のものを作り直して多数のテストを壊した例がある）
 - **アプリに関わる検証は、Playwright の `e2e` タスク（`cache: false`）へ置く。** `@tasuki/e2e#test`（`e2e/` の単体テスト）は `turbo.json` で `inputs` を宣言しておらず、既定でパッケージ（`e2e/`）の中だけを見るので、`apps/` の変更ではキャッシュが外れず、偽の緑になる。
@@ -50,9 +57,14 @@ CI では `ci`・`e2e` と並列の別ジョブなので、`ci` の臨界経路�
 
 ```bash
 pnpm build            # web アプリのビルドが必要（^build として依存）
-pnpm e2e              # ローカル環境に立てて全シナリオを実行
+pnpm e2e              # ローカル環境に立てて全シナリオを実行（全件は CI の仕事。PR の前は下の絞り込みを使う）
 pnpm e2e -- --grep @smoke   # @smoke タグのシナリオだけ実行
+pnpm e2e -- specs/<名前>.spec.ts   # 触った画面の spec だけ実行
+pnpm e2e -- --shard 1/4     # 全件を 4 つに分けた 1 つ（CI の `e2e-shard` と同じ分け方）
 ```
+
+**PR の前に手元で流すのは、触った範囲だけです**（触ったパッケージの単体＋関係するアプリの spec＋`@core`。`pnpm e2e -- --grep @core`）。
+E2E の全件は CI が `e2e-shard` に分けて流します（段ごとの使い分けは [`checks.md`](./checks.md)の「変異検査と E2E は、段ごとに流す範囲を変えます」）。
 
 E2E は実行ごとに空きポート・設定・ログの置き場を分けるため、`pnpm dev` や
 別の E2E と同時実行できます。同じ checkout で並行する場合は、実行中にソースや
@@ -65,6 +77,14 @@ SIGKILL ではプロセスが残る場合があります。次回の実行は別
 シナリオ・タグの一覧、本番向け実行（`pnpm e2e:prod`）、終了後の確認コマンド、
 異常終了時の詳しい復旧手順は [`e2e/README.md`](../../e2e/README.md) を参照してください
 （詳細の正本はそちらです。ここでは二重管理しません）。
+
+### E2E を書く・直すときの注意
+
+- **時間切れで落ちたら、落ちた段でなくトレースの段ごとの所要を見る。** `--trace retain-on-failure` で取り、`trace.zip` の `*.trace` の before/after の `startTime`・`endTime` を並べる。
+  PR #797 では click で止まって見えたが、本当は止めた時計の `runFor(2_500)` が並列で 37〜44 秒かかっていた（直列では全部通る）。「負荷で揺れる」とまとめていた落ちの中に、別の真因（壁時計の跳び・制限時間の不足）が混じっていた
+- **E2E の構成には AI が無い。** お題の「AI で作る」は出ないので、`routeWebSocket` で `aiUnlocked: true` の `topic` フレームを差し込む（`e2e/specs/topic-generating.spec.ts`）
+- **日本語のルーム名を使っても、`encodeURIComponent` の抜けは捕まらない。** ルームコードは記号を `-` にし、日本語はブラウザが符号化して値が同じになる。符号化は単体テストで守り、「日本語なら符号化の経路を通る」と書かない（#715）
+- **本番にも当てる `@core` の E2E に、新機能の確かめを足さない**（配る前の本番で `e2e:prod` が落ちる）。期待値を画面から数えた件数にしない（#676）
 
 ### E2E の不安定さを測る（手動起動）
 
@@ -81,7 +101,7 @@ gh workflow run e2e-repeat.yml --ref <ブランチ> -f repeat=5   # repeat は 3
 gh run list --workflow e2e-repeat.yml --limit 1               # 起こした実行の確認
 ```
 
-中身は `ci.yml` の `e2e` ジョブと同じ準備（action の固定・Chromium と Caddy の取得とキャッシュ・`pnpm build`）のあと、
+中身は `ci.yml` の `e2e-shard` ジョブと同じ準備（action の固定・Chromium と Caddy の取得とキャッシュ・`pnpm build`）のあと、
 `pnpm e2e -- --repeat-each=<回数> --retries=0 --trace=retain-on-failure --reporter=list,json` を流します。再試行（CI の設定では 1 回）で揺れが隠れないよう 0 にし、
 `--max-failures` は付けずに最後まで流します。落ちた回の trace を残すため `--trace=retain-on-failure` を付けます（設定の既定は retries 0 では trace を作りません）。`ci.yml` との写しがずれたら `scripts/e2e-repeat-workflow.test.mjs` が落ちます（準備を composite action に寄せなかったのは、`pnpm check:full` が `ci.yml` の段からコマンドを導いており、寄せるとその前提が崩れて変更が `ci.yml` 全体に広がるためです）。
 所要時間の上限（`timeout-minutes`）は「15 分 + 回数 × 6 分」を、回数ごとの表で引きます（式に算術が無いため）（`ci.yml` の E2E は 1 回で約 4.5 分）。

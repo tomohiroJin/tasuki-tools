@@ -236,6 +236,9 @@ major は Dependency Dashboard の Issue に提示。決定は ADR 0008）。脆
   - 推移依存のメジャーが入れ替わっていないこと（`git diff pnpm-lock.yaml` で、同じ名前の
     パッケージの先頭の数字が変わった行を見ます）
 
+- **Renovate の PR が main と衝突しても、手で解いてマージしません。** Renovate が作り直すのを待ちます（衝突した PR は Renovate が既定の設定〈`rebaseWhen`〉で作り直します。lockfile の解き直しは上の週 1 回の PR）。
+  `pnpm-lock.yaml` の衝突を手で解くと、Renovate が選んだ解と main に入った版が混ざり、どちらでもない lockfile になります。枝は Renovate のものなので、push は他人の枝の書き換えに当たり、次の実行で上書きされます。
+  急ぐときは PR 本文の rebase/retry のチェックボックスを使います（PR への書き込みなので、印を付けてよいかは先に人へ聞きます）。作り直された PR は、上のマージ前の確かめを流してから取り込みます
 - **自動マージはしません。** 取り込みは人が判断します。CI が緑であることを
   確認してからマージしてください
 - Renovate 側の待機期間は pnpm 側（7 日）以上に設定してあります。下回らせると

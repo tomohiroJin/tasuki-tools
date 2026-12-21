@@ -5,14 +5,16 @@
 
 ## 手元でまとめて流す（#488）
 
-`pnpm check:fast` が実装中の速い段、`pnpm check:full` が PR 前の全件の段です。
+`pnpm check:fast` が実装中の速い段、`pnpm check:full` が CI の全検査を手元で流す全件の段です。
+E2E と変異の全件は CI に任せ、PR の前に手元で流すのは触った範囲だけです（[`checks.md`](./checks.md) の「変異検査と E2E は、段ごとに流す範囲を変えます」）。
 Node から直接 `node scripts/local-check.mjs fast` / `node scripts/local-check.mjs full` でも起動できます。
 `pnpm check:full --list` のように `--list` を付けると、検査を実行せず予定と省略理由だけを出します
 （速い段は変異の見込みも出すので、`mutation-check --changed --plan` の差分の計算と `git ls-remote` だけは走ります）。
 
 検査の一覧は `.github/workflows/ci.yml` の `run` から毎回導きます。全件の段は型・lint・単体・build・
 E2E（WebKit の `pnpm e2e:webkit` を含む）・ランダムな順のテスト・監査・リンク・scripts の自己テスト・shellcheck・変異を CI と同じ引数で実行します。
-変異は matrix の全シャードを手元では順に実行し、各シャードの `--jobs` は CI のままです。
+変異と E2E（`e2e-shard`）は matrix の全シャードを手元では順に実行します（変異の各シャードの `--jobs` は CI のまま。E2E は `--shard k/n` を CI と同じ引数で渡す）。
+集約ジョブ（`e2e`・`mutation-all`）は手元では流さず、最後の一覧と終了コードで集約します。
 CI のジョブの分け方は変えません。途中で失敗しても残りを流し、最後に成功・失敗・省略理由を一覧にして、
 一つでも失敗したら非ゼロで終わります。
 
@@ -55,7 +57,8 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 | `ci` | typecheck / lint / test / build | コードに関わる変更（`*.md` 以外が 1 つでもある） |
 | `quality` | 供給網の検証つきの install と、[検査系](./checks.md#検査系)の一覧のうち下の `docs`・`mutation` に無い監査・scripts の自己テスト・shellcheck | 同上 |
 | `docs` | リンク検査と、`*.md` や設定だけの変更でも流す監査（`audit-plan-gate`・`audit-agent-entries`・`audit-toolchain`・`audit-agent-guard`・`audit-codex-guard`・`audit-adr-index`） | **常時** |
-| `e2e` | E2E（Chromium） | コードに関わる変更 |
+| `e2e-shard`（matrix の行ごとに 1 つ） | E2E（Chromium）の全件を `--shard k/n` で分けた 1 つ（#801。`docs/adr/0029` の変異検査と同じ方式。4 本で始めた） | コードに関わる変更 |
+| `e2e` | `e2e-shard` の全シャードが通ったかを 1 つにまとめる。**main の必須チェックの名前**（シャードの数を変えても名前を変えない） | **常時**（シャードの結果を見るだけ） |
 | `e2e-webkit` | E2E の `@core`・`@webkit` を WebKit で（`pnpm e2e:webkit`。`docs/adr/0031` の追記（#674）） | コードに関わる変更 |
 | `shuffle` | ランダムな順のテスト（`node scripts/test-shuffled.mjs --all`。[`testing.md`](./testing.md#ランダムな順のテスト524)） | コードに関わる変更 |
 | `mutation`（matrix の行ごとに 1 つ） | 変異検査の全件を `--shard k/n` で分けた 1 つ（[検査系](./checks.md#検査系)。`docs/adr/0029`） | コードに関わる変更 |
@@ -89,4 +92,6 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 - 結果は枝の名前でなく、**コミットの headSha** から引く。古いコミットの赤を、新しい赤と読まない
 - ジョブの内訳は `gh run view --job <id> --log` の行頭の時刻から出せる
 - `gh run view` が成功を示していても、ジョブが待機のままのことがある。マージの前に、そのコミットの check-runs が全部 completed かを API で見る
-- 手元の `pnpm test` の緑は CI の緑ではない。全件は `pnpm check:full` で流す
+- 手元の `pnpm test` の緑は CI の緑ではない。E2E と変異の全件は CI に任せ、手元は触った範囲だけを流す
+  （2026-10-27 の利用者の判断。[`checks.md`](./checks.md) の「変異検査と E2E は、段ごとに流す範囲を変えます」）。`pnpm check:full` は手元で全件を流したいときの道具で、PR の前の既定ではない
+- `e2e` は集約ジョブの名前。赤のときは、どの `e2e-shard (k)` が落ちたかを見る（落ちたシャードの成果物は `e2e-artifacts-<k>`。k は `e2e-shard (k)` と同じ番号）

@@ -86,8 +86,21 @@ jobs:
 
   # E2E は既存の検査と**並列の別ジョブ**にする。同じジョブに足すと、
   # ユニットテストの結果を見るのに E2E の所要時間を待つことになる。
-  e2e:
+  # #801: 1 つのジョブ（2 ワーカー）で 33〜49 分かかっていたので、変異検査（下の mutation）と同じ方式で --shard k/n に分ける。
+  # 全シャードの結果は、下の集約ジョブ `e2e`（main の必須チェックの名前）が 1 つにまとめる。**このジョブの名前を `e2e` に戻さない**。
+  # **増やすときは matrix の行を足すだけ**（スクリプトは変えない）。
+  e2e-shard:
+    name: e2e-shard (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    # 子が固まったときに既定の 360 分まで待たない。1 つのシャードの実測を見て決め直す（#801）。
+    timeout-minutes: 40
+    strategy:
+      # 1 つが落ちても他を止めない。落ちた spec を一度にすべて見るため
+      fail-fast: false
+      matrix:
+        # **表示用の番号。** --shard へ渡す番号と数は matrix の値から取らず、GitHub が数える
+        # strategy.job-index / job-total から取る（下のステップ。mutation と同じ理由）。
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -155,22 +168,42 @@ jobs:
 
       - run: pnpm build
         if: steps.scope.outputs.code == 'true'
-      - run: pnpm e2e
+      - name: E2E（分けた 1 つ）
         if: steps.scope.outputs.code == 'true'
+        env:
+          SHARD_INDEX: ${{ strategy.job-index }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
+        run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"
 
       # 落ちたときに原因が追えるように、Caddy と同期サーバーのログまで残す。
+      # 名前はシャードごとに変える（同じ名前の artifact は 1 つの run で重複すると upload が落ちる）。
       - name: Upload E2E artifacts
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e-artifacts
+          name: e2e-artifacts-${{ matrix.shard }}
           path: e2e/test-results/
           retention-days: 7
 
+  # E2E のシャードを 1 つにまとめる。シャードが 1 つでも success でなければ（失敗・取り消し・飛ばし）赤くなる。
+  # **main の必須チェックの名前は `e2e`**（ruleset）。シャードの数を変えても名前が変わらないよう、この 1 つを指す。
+  # シャードの各ステップは scope が false でも成功で終わるので、コードに関わらない変更でも常に success になる。
+  e2e:
+    needs: e2e-shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: E2E の全シャードが通ったか
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "E2E のシャードの結果: $RESULT"
+          test "$RESULT" = success
+
   # E2E の一部を WebKit（iPhone の端末）でも流す（#674・docs/adr/0031 の追記）。招待は QR を読んで iOS の Safari で
   # 開くことが多いが、Chromium だけでは iOS での崩れを配る前に拾えない。流すのは @core と @webkit（e2e/playwright.config.ts）。
-  # e2e に足すと臨界経路が伸びる（WebKit は 1 ワーカーで約 5 分）ので、並列の別ジョブにする。
-  # **準備の段は e2e の写し**（ブラウザの段だけが違う）。ずれたら scripts/e2e-webkit-workflow.test.mjs が落ちる。
+  # e2e-shard に足すと臨界経路が伸びる（WebKit は 1 ワーカーで約 5 分）ので、並列の別ジョブにする。
+  # **準備の段は e2e-shard の写し**（ブラウザの段だけが違う）。ずれたら scripts/e2e-webkit-workflow.test.mjs が落ちる。
   e2e-webkit:
     runs-on: ubuntu-latest
     timeout-minutes: 30
