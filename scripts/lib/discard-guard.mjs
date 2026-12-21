@@ -62,6 +62,29 @@ const ASK_DISCARD = Object.freeze({ verdict: "ask-discard" });
 /** 候補にする下位コマンド（未コミットの変更を消しうる git の操作の名前。`agent-guard.mjs` の唯一の置き場から取る）。 */
 const DISCARD_SUBS = new Set(OPERATION_WORDS.gitDiscard);
 
+/**
+ * git の組み込みの下位コマンドの名前（許可リスト。`git help -a` の Main Porcelain・Ancillary・Low-level ほか、`git --list-cmds=…` の全部。2.43 で数えた）。
+ * これの外の名前は、利用者の設定の別名（`git co`・`git -c alias.zz='checkout -f' zz`）か外部の `git-<名前>` で、何を走らせるか読めないので、
+ * 候補にして書き直させる（組み込みの名前を別名で覆うことはできない。2026-12-21・PR #817 の 3 回目のレビュー）。
+ */
+const GIT_BUILTIN_SUBS = new Set([
+  "add", "am", "annotate", "apply", "archive", "bisect", "blame", "branch", "bugreport", "bundle", "cat-file", "check-attr", "check-ignore", "check-mailmap",
+  "check-ref-format", "checkout", "checkout--worker", "checkout-index", "cherry", "cherry-pick", "citool", "clean", "clone", "column", "commit", "commit-graph",
+  "commit-tree", "config", "count-objects", "credential", "credential-cache", "credential-cache--daemon", "credential-store", "daemon", "describe", "diagnose",
+  "diff", "diff-files", "diff-index", "diff-tree", "difftool", "difftool--helper", "fast-export", "fast-import", "fetch", "fetch-pack", "filter-branch",
+  "fmt-merge-msg", "for-each-ref", "for-each-repo", "format-patch", "fsck", "fsck-objects", "fsmonitor--daemon", "gc", "get-tar-commit-id", "grep", "gui",
+  "hash-object", "help", "hook", "http-backend", "http-fetch", "http-push", "imap-send", "index-pack", "init", "init-db", "instaweb", "interpret-trailers",
+  "log", "ls-files", "ls-remote", "ls-tree", "mailinfo", "mailsplit", "maintenance", "merge", "merge-base", "merge-file", "merge-index", "merge-octopus",
+  "merge-one-file", "merge-ours", "merge-recursive", "merge-recursive-ours", "merge-recursive-theirs", "merge-resolve", "merge-subtree", "merge-tree",
+  "mergetool", "mktag", "mktree", "multi-pack-index", "mv", "name-rev", "notes", "p4", "pack-objects", "pack-redundant", "pack-refs", "patch-id", "pickaxe",
+  "prune", "prune-packed", "pull", "push", "quiltimport", "range-diff", "read-tree", "rebase", "receive-pack", "reflog", "remote", "remote-ext", "remote-fd",
+  "remote-ftp", "remote-ftps", "remote-http", "remote-https", "repack", "replace", "request-pull", "rerere", "reset", "restore", "rev-list", "rev-parse",
+  "revert", "rm", "send-email", "send-pack", "sh-i18n", "sh-i18n--envsubst", "sh-setup", "shell", "shortlog", "show", "show-branch", "show-index", "show-ref",
+  "sparse-checkout", "stage", "stash", "status", "stripspace", "submodule", "submodule--helper", "svn", "switch", "symbolic-ref", "tag", "unpack-file",
+  "unpack-objects", "update-index", "update-ref", "update-server-info", "upload-archive", "upload-archive--writer", "upload-pack", "var", "verify-commit",
+  "verify-pack", "verify-tag", "version", "web--browse", "whatchanged", "worktree", "write-tree",
+]);
+
 /** `:` で始まる魔法の pathspec（`:/a.ts`・`:(icase)A.TS`）。枝の名前は `:` で始まれない（#612 の再レビュー）。 */
 const isMagicPathspec = (w) => w.startsWith(":");
 
@@ -97,6 +120,8 @@ const hasShort = (w, c) => /^-[A-Za-z]+$/.test(w) && w.includes(c);
 function classify({ sub, rest }, exists) {
   // シェルが展開する語（`{a,b}`・`{a..c}`・先頭の `~`）は、展開前の文字のままでは git status に渡せない（コードレビュー 1）
   if (rest.some(hasShellExpansion)) return UNKNOWN_FORM;
+  // 組み込みの外の名前（別名・外部コマンド）は、何を走らせるか読めない（候補の側と同じ許可リスト）
+  if (!GIT_BUILTIN_SUBS.has(sub)) return UNKNOWN_FORM;
   const quiet = (w) => w === "-q" || w === "--quiet";
   if (sub === "checkout") {
     const words = rest.filter((w) => !quiet(w));
@@ -223,7 +248,9 @@ function deny(reason) {
 const REWRITE_GUIDE =
   "次のように書き直してください: 未コミットの変更を消しうる git は 1 呼び出しに 1 つだけ（&&・;・|・for・bash -c・eval でつながない。確認と操作も別の呼び出しにする）、" +
   "先頭を git にする（環境変数・cd・sudo を前に付けない）、別の作業ツリーは `git -C <パスそのまま> …`（-C は 1 つ・-c や --git-dir は付けない）、" +
-  "変数・~・グロブ・波括弧・$(…)・$'…' と、zsh だけが展開する字（^・#・|・括弧）を使わない。読むだけの git status・git log などや、消さない git・git 以外のコマンドは、何とつないでもかまいません";
+  "変数・~・グロブ・波括弧・$(…)・$'…' と、zsh だけが展開する字（^・#・|・括弧）を使わない、" +
+  "別名を使わず組み込みの名前で書く（git co でなく git checkout。外部の git-<名前> も同じ）、" +
+  "xargs・parallel を経た git は下位コマンドにかかわらず止まる（対象を並べて 1 回の git に書く）。読むだけの git status・git log などや、消さない git・git 以外のコマンドは、何とつないでもかまいません";
 
 const describeTarget = (t) => (t.kind === "paths" ? t.paths.join("・") : "作業ツリー全体");
 
@@ -261,7 +288,8 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
     // 置き換えの印（`-I{}`）があれば下位コマンドそのものも入る（`echo checkout | xargs -I{} git {} -- a.ts`）。読むだけの語（diff・log・fetch ほか）も、
     // 足された引数（`--output`・`--upload-pack`）でファイルを書く・別のコマンドを走らせうる。まとめ役が日常で流す形は xargs を経ない
     if (viaXargs(h.words, h.start)) return true;
-    return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$")); // `git $S` の変数は何の下位コマンドか分からない
+    // `git $S` の変数は何の下位コマンドか分からない。組み込みの外の名前（別名・外部コマンド）も同じ
+    return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$") || !GIT_BUILTIN_SUBS.has(sub));
   });
   if (candidates.length === 0) return null;
   const baseCwd = typeof input.cwd === "string" && input.cwd !== "" ? input.cwd : defaultCwd;

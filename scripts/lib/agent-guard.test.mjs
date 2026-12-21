@@ -339,13 +339,19 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
   test("kill: 生きているかを見る・シグナルを送る日常の形は聞かない（kill -0 ほか）。聞くのは、全プロセス・init を狙う形だけ", () => {
     for (const c of [
       "kill -0 1234", "kill -s 0 1234", "kill -n 0 1234", "kill -l", "kill -L", "kill 1234", "kill -9 1234", "kill -TERM 3251768", "kill -s TERM 1234 5678", "kill -1 1234",
-      "kill -s 1 1234", "kill -n 1 1234", "while kill -0 42; do sleep 5; done", "xargs kill", "echo 1 | xargs kill 1234", "kill $P", "/bin/kill 1234",
+      "kill -s 1 1234", "kill -n 1 1234", "while kill -0 42; do sleep 5; done", "kill $P", "/bin/kill 1234", "kill -0 -s 0 1234", "kill 10", "kill 100 200", "kill -9 10",
       "grep -c killed log", "xkill", "git commit -m 'test: kill three mutants'", "tmux kill-server", "fuser -k 5173/tcp", "npx kill-port 5173",
     ]) {
       assert.equal(decision(c), null, `まとめ役: ${c}`);
       assert.equal(decision(c, true), null, `サブ: ${c}`);
     }
-    for (const c of ["kill 1", "kill -9 1", "kill 5 1", "kill -s KILL 1234 1", "kill -9 -1", "kill -- -1", "kill -TERM -1", "sudo kill -9 -1", "bash -c 'kill -9 -1'", "echo x; kill 1"]) {
+    for (const c of [
+      "kill 1", "kill -9 1", "kill 5 1", "kill -s KILL 1234 1", "kill -9 -1", "kill -- -1", "kill -TERM -1", "sudo kill -9 -1", "bash -c 'kill -9 -1'", "echo x; kill 1",
+      // 0（プロセスグループ）・先頭の 0 を除くと 1 になる値・負の数（PR #817 の 3 回目のレビュー）
+      "kill 0", "kill -9 0", "kill -s KILL 0", "kill 00", "kill 01", "kill 001", "kill -9 01", "kill -9 -1234", "kill -- -1234", "kill -TERM -5", "kill 1234 -5", "sudo kill -9 0",
+      // xargs・parallel を経た kill は、後から足される対象を読めないので引数を読まずに聞く
+      "xargs kill", "echo 1 | xargs kill 1234", "echo 1234 | xargs kill -9", "parallel kill ::: 1234", "echo 1234 | parallel -j2 kill",
+    ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);
     }
@@ -366,6 +372,11 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "git -c core.x=y push origin main", "git --git-dir .git push origin main", "git --git-dir=.git push origin main", "git --work-tree . push origin main", "git --namespace ns push origin main",
       "git --config-env a.b=HOME push origin main", "git --config-env=a.b=HOME push origin main", "git --attr-source HEAD push origin main", "git --no-pager push origin main",
       "echo main | xargs git push origin", "echo HEAD:main | xargs -n1 git push origin",
+      // parallel も xargs と同じ。gh api の枝のマージ（repos/<o>/<r>/merges）・graphql の mergeBranch・createCommitOnBranch（メソッドは読まず語の一致。PR #817 の 3 回目のレビュー）
+      "parallel gh pr merge ::: 817", "parallel git push origin ::: main", "echo main | parallel git push origin",
+      "gh api -X POST repos/o/r/merges -f base=main -f head=feat", "gh api repos/o/r/merges --method POST -f base=main", "gh api /repos/o/r/merges -f base=main -f head=x", "gh api repos/o/r%2Fmerges",
+      "gh api graphql -f query='mutation { mergeBranch(input:{repositoryId:\"x\",base:\"main\",head:\"y\"}) { clientMutationId } }'",
+      "gh api graphql -f query='mutation { createCommitOnBranch(input:{}) { commit { oid } } }'", "sudo gh api -X POST repos/o/r/merges", "bash -c 'gh api -X POST repos/o/r/merges'",
     ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);
@@ -381,13 +392,16 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "pkill --inverse node", "pkill -fv vite", "pkill -Uvscode", "pkill -9U1000", "pkill -Acu vscode", "pkill -Fu x", "pkill -fxU1000 y", "pkill -ev node", "pkill --euid vscode", "pkill --uid=1000",
       "killall -u vscode", "killall --user vscode", "killall -Iu vscode", "killall -r .", "pkill .", "pkill ''", "pkill '.*'", "pkill '[a-z]*'", "pkill -f .", "pkill -USR1 node", "pkill -HUP node",
       "killall -SIGUSR1 node", "killall -s KILL vite", "sudo pkill node", "/usr/bin/pkill node", "bash -c 'pkill node'", "echo node | xargs pkill", "ls && pkill -f vite", "env X=1 killall node",
+      // skill（procps の旧い信号送り）も pkill と同じに全部聞く。parallel を経た形も（PR #817 の 3 回目のレビュー）
+      "skill -KILL -u vscode", "skill node", "skill -9 -t pts/1", "sudo skill -KILL node", "/usr/bin/skill node", "bash -c 'skill -u x'", "echo node | xargs skill",
+      "parallel pkill ::: node", "parallel reboot ::: 1", "parallel shutdown ::: now", "echo node | parallel killall",
     ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);
       assert.ok(findOsDownCommands(c).length > 0, c);
     }
     // 名前が文字列に出るだけ・別のコマンドは聞かない
-    for (const c of ["echo pkill -u x", "grep killall5 docs", "grep -rn pkill docs", "git commit -m 'fix: pkill node の説明'", "ls pkill.log", "tmux kill-server", "fuser -k 5173/tcp", "kill -9 1234"]) {
+    for (const c of ["echo pkill -u x", "grep killall5 docs", "grep -rn pkill docs", "git commit -m 'fix: pkill node の説明'", "ls pkill.log", "tmux kill-server", "fuser -k 5173/tcp", "kill -9 1234", "echo skill", "grep -rn skill docs", "ls .claude/skills"]) {
       assert.equal(decision(c), null, `まとめ役: ${c}`);
     }
   });
@@ -402,6 +416,7 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "git push --force-if-includes origin x", "git push origin +feature/x", "git push origin +HEAD:feature/x", "git push -fu origin x", "git push --forc origin x", "git -C ../wt push -f",
       // xargs は標準入力から後ろの引数を足すので、何が渡るか読めない（2026-12-21・PR #817 の 2 回目のレビュー）
       "echo --hard origin/main | xargs git reset", "echo --hard | xargs git reset", "echo -f | xargs git push origin feature/x", "xargs -n1 git push",
+      "parallel git push -f ::: origin", "parallel git reset --hard ::: HEAD~3", "echo -f | parallel git push origin feature/x",
       // リモートの枝の削除
       "git push origin --delete feature/x", "git push --delete origin feature/x", "git push -d origin feature/x", "git push origin :feature/x", "git push origin :refs/heads/feature/x", "git push --prune origin", "git push --dele origin x",
       "gh api -X DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method=DELETE repos/o/r/git/refs/heads/feature/x", "gh api -XDELETE repos/o/r/git/refs/heads/x",

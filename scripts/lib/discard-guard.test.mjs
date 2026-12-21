@@ -310,6 +310,10 @@ describe("確かめられない形は聞かずに deny にし、書き直し方�
     "echo checkout | xargs -I{} git status {}", "echo x | xargs git foo",
     // 読むだけの語も例外にしない（足された引数 `--output`・`--upload-pack` でファイルを書く・コマンドを走らせうる。2026-12-21・自動のセキュリティレビュー）
     "git ls-files | xargs git add", "git ls-files -m | xargs git log -1 --", "git diff --name-only | xargs -n1 git blame", "echo --output=x | xargs git diff", "echo origin | xargs git fetch", "echo x | xargs git status",
+    // parallel も xargs と同じ（後ろから引数が足される。2026-12-21・PR #817 の 3 回目のレビュー）
+    "git diff --name-only | parallel git checkout", "parallel git reset --hard ::: HEAD~3", "echo stash | parallel git", "parallel git {} ::: stash", "git ls-files | parallel -j4 git add",
+    // 組み込みの外の下位コマンド（別名・外部の git-<名前>）は、何を走らせるか読めない。組み込みの名前で書き直させる
+    "git co -f", "git -c alias.zz='checkout -f' zz", "git nuke", "git status && git co -- a.ts", "git alias-co -- a.ts git restore", "git lfs pull",
     // `<1-9>`・`<->` は zsh が `1.ts 2.ts` に展開する。字句の段で語が欠け、引数なしの `git checkout`（通す形）に見える
     "git checkout <1-9>.ts", "git checkout <->.ts", "git checkout <1-9>", "git status; git checkout <1-9>.ts", "git status && git restore <->", "git checkout file<1-9>.ts",
   ];
@@ -388,7 +392,9 @@ describe("候補は、字句に分けたコマンドの語で決める（名前�
     "git add a.ts && git commit -m \"fix: reset the state\"", "git commit -m 'fix: restore the stash' && git push origin HEAD",
     "git commit -m \"$(cat <<'EOF'\nfix: git reset --hard の説明\nEOF\n)\" && git status",
     "node -e \"const g='git'; const a=[]; a.push('reset')\"", "echo 'git stash' | bash", "git diff > /tmp/x.patch && git apply -R /tmp/x.patch", "git status --porcelain -- a.ts && git apply -R /tmp/break.patch",
-    "gh pr view 817 && git log -1", "git alias-co -- a.ts git restore",
+    "gh pr view 817 && git log -1", "grep 'git alias-co' docs",
+    // 組み込みの下位コマンド（許可リストの中）は、読むだけ・記録するだけなら通る
+    "git status", "git log --oneline && git rev-parse HEAD", "git -C ../wt diff --stat && git ls-files", "git add a.ts && git commit -m x && git push origin HEAD", "git worktree list && git branch -a",
     // 消さない形（読むだけ・枝の切り替え・-f の無い rm・worktree）は、つないでも通す
     "cd ../wt && git rm -q a.patch", "git -C ../wt status --porcelain && git -C ../wt checkout -q --detach abc1234", "git fetch origin && git switch -c feat/x origin/main",
     "git -C ../wt status && git -C ../wt worktree list", "git worktree add --detach /tmp/x origin/main && git -C /tmp/x log -1",
@@ -413,6 +419,17 @@ describe("候補は、字句に分けたコマンドの語で決める（名前�
     const r = await decide("git status && git stash", { dirty: "no" });
     assert.match(r.reason, /何とつないでもかまいません/);
     for (const c of ["git status && git log --oneline | head", "git status && pnpm clean", "git log -1 && ls && git switch main"]) assert.equal((await decide(c, { dirty: "yes" })).decision, null, c);
+  });
+  test("deny の直し方は、xargs・parallel を経た git が下位コマンドにかかわらず止まること・別名を使わないことを言う（PR #817 の 3 回目のレビュー）", async () => {
+    for (const c of ["git ls-files | xargs git add", "git ls-files | parallel git add"]) {
+      const r = await decide(c, { dirty: "no" });
+      assert.equal(r.decision, "deny", c);
+      assert.match(r.reason, /xargs・parallel を経た git は下位コマンドにかかわらず止まる/, c);
+      assert.match(r.reason, /対象を並べて 1 回の git に書く/, c);
+    }
+    const alias = await decide("git co -f", { dirty: "no" });
+    assert.equal(alias.decision, "deny");
+    assert.match(alias.reason, /別名を使わず組み込みの名前で書く/);
   });
 });
 

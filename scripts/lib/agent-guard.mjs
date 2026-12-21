@@ -77,20 +77,25 @@ export const OS_DOWN_COMMANDS = [
   { id: "pwsh-exe", program: "pwsh.exe", ci: true, why: "pwsh.exe は Windows 側を止める・再起動する（Restart-Computer ほか）" },
   { id: "cmd-exe", program: "cmd.exe", ci: true, why: "cmd.exe は Windows 側を止める・再起動する（shutdown /r ほか）" },
   {
-    // 全プロセス（`kill -9 -1`）と init（`kill 1`）を狙う形だけ。ほかの kill（`kill -0`・PID を指す形）は固定の一覧に入らない
-    id: "kill-all", program: "kill", args: [], when: (words) => killTargetsEveryone(words),
-    why: "kill の対象に PID 1（init）か -1（全プロセス）があり、OS・セッションごと落としうる",
+    // 全プロセス（`kill -9 -1`）・自分のプロセスグループ（`kill 0`）・負の数（プロセスグループ。`kill -- -1234`）・init（`kill 1`・`kill 01`）を狙う形だけ。
+    // ほかの kill（`kill -0`・PID を指す形）は固定の一覧に入らない。`xargs`・`parallel` を経た kill は、後から足される対象を読めないので引数を読まずに全部聞く
+    id: "kill-all", program: "kill", args: [], when: (words, start) => viaXargs(words, start) || killTargetsEveryone(words),
+    why: "kill の対象に 0（プロセスグループ）・負の数（グループ・-1 は全プロセス）・PID 1（init）があるか、xargs・parallel で対象を足しており、OS・セッションごと落としうる",
   },
   { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
   // pkill・killall は引数を読まずに全部聞く（-u・-U・-v・--inverse・束ねた旗・パターンの読み分けは、穴が 3 回以上出たので許可リスト側へ倒した。
   // このリポジトリではプロセスを止めない決まりなので、日常で使わず、全部聞いても止まる回数は増えない。素の `kill` は上の `kill-all` の形だけ）
   { id: "pkill", program: "pkill", why: "pkill は名前に当たるプロセスを止める（-u・-v・パターンしだいでセッションごと落としうる）" },
   { id: "killall", program: "killall", why: "killall は名前に当たるプロセスを止める（-u・-r しだいでセッションごと落としうる）" },
+  // procps の旧い `skill`（`skill -KILL -u <user>`）。pkill と同じ作りで、引数を読まずに全部聞く
+  { id: "skill", program: "skill", why: "skill は名前・端末・利用者に当たるプロセスへ信号を送る（-u・-t しだいでセッションごと落としうる）" },
 ];
 
 /**
- * `kill` の引数に、全プロセス（`-1`）か PID 1 があるか。`-s <名前>`・`-n <番号>` の値は数えない（`kill -s 1 123` は SIGHUP の指定）。
- * `-1` は先頭ならシグナル（`kill -1 123`）、2 つ目以降なら対象（`kill -9 -1`・`kill -- -1`）。
+ * `kill` の引数に、広く効く対象があるか: `0`（自分のプロセスグループ）・先頭の 0 を除くと 1 になる値（`1`・`01`・`001`。init）・
+ * `-` で始まる負の数（プロセスグループ。`-1` は全プロセス。`kill -9 -1234`・`kill -- -1234` も）。
+ * `-s <名前>`・`-n <番号>` の値は数えない（`kill -s 1 123` は SIGHUP の指定）。先頭の `-<数>` はシグナル（`kill -1 123`・`kill -0 123`）、
+ * 2 つ目以降（と `--` の後ろ）の `-<数>` は対象。
  * @param {string[]} words コマンドの語（`sudo kill …` のように前に包むコマンドがあってもよい）
  */
 function killTargetsEveryone(words) {
@@ -102,7 +107,9 @@ function killTargetsEveryone(words) {
       i += 1; // 値（シグナル）は対象でない
       continue;
     }
-    if (w === "1" || (w === "-1" && i > 0)) return true;
+    if (w === "--") continue;
+    if (i === 0 && w.startsWith("-")) continue; // 先頭の旗はシグナル（`-9`・`-TERM`・`-0`）
+    if (/^0*[01]$/.test(w) || /^-\d+$/.test(w)) return true;
   }
   return false;
 }
@@ -142,7 +149,7 @@ export const MERGE_COMMANDS = [
   { id: "gh-pr-merge", program: "gh", args: ["pr", "merge"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
   {
     id: "gh-api-merge", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => ghApiMerges(words.slice(start + 1)),
-    why: "gh api での PR のマージ（pulls/<番号>/merge・mergePullRequest・enablePullRequestAutoMerge）",
+    why: "gh api での main へのマージ（pulls/<番号>/merge・repos/<o>/<r>/merges・mergePullRequest・enablePullRequestAutoMerge・mergeBranch・createCommitOnBranch）",
   },
   {
     id: "git-push-main", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => viaXargs(words, start) || pushesToMain(words.slice(start + 1)),
@@ -150,9 +157,15 @@ export const MERGE_COMMANDS = [
   },
 ];
 
-/** `gh api` の引数が、PR のマージ（REST の `pulls/<番号>/merge`・graphql の mutation）か。 */
+/**
+ * `gh api` の引数が、main へのマージ（REST の `pulls/<番号>/merge`・枝のマージ `repos/<o>/<r>/merges`・graphql の `mergePullRequest`・
+ * `enablePullRequestAutoMerge`・`mergeBranch`・`createCommitOnBranch`）か。メソッドは読まず、語の一致で見る（URL エンコードは戻してから）。
+ */
 function ghApiMerges(args) {
-  return args.some((w) => /pulls\/[^/\s]+\/merge/.test(w) || /mergePullRequest|enablePullRequestAutoMerge/.test(w));
+  return args.some((w) => {
+    const d = decodeUrl(w);
+    return /pulls\/[^/\s]+\/merge/.test(d) || d.includes("/merges") || /mergePullRequest|enablePullRequestAutoMerge|mergeBranch|createCommitOnBranch/.test(d);
+  });
 }
 
 /**
@@ -194,13 +207,14 @@ export const HISTORY_COMMANDS = [
 ];
 
 /**
- * `xargs` を経た呼び出しか（`… | xargs git reset`）。標準入力から後ろの引数が足されるので、語の並びだけでは何が渡るか読めない
- * （`echo --hard origin/main | xargs git reset`・`git diff --name-only | xargs git checkout`。PR #817 の 2 回目のレビュー）。
+ * `xargs`・`parallel` を経た呼び出しか（`… | xargs git reset`・`git diff --name-only | parallel git checkout`）。
+ * 標準入力（`parallel` は `:::` の後ろも）から後ろの引数が足されるので、語の並びだけでは何が渡るか読めない
+ * （`echo --hard origin/main | xargs git reset`・`git diff --name-only | xargs git checkout`。PR #817 の 2・3 回目のレビュー）。
  * @param {string[]} words 呼び出しの語の並び
  * @param {number} start 下位コマンドの位置（`git` の後ろ）
  */
 export function viaXargs(words, start) {
-  return words.slice(0, start).some((w) => path.posix.basename(w) === "xargs");
+  return words.slice(0, start).some((w) => ["xargs", "parallel"].includes(path.posix.basename(w)));
 }
 
 /** `git reset` の引数が、`--hard`（省略形も）で HEAD 以外の rev へ動かすか。rev を書かない形・`HEAD`・`@` は HEAD のままなので当てない（未コミットの変更の判定が見る）。 */
@@ -279,6 +293,8 @@ const WRAPPERS = {
   stdbuf: { argOpts: ["-i", "-o", "-e"] },
   timeout: { argOpts: ["-s", "-k", "--signal", "--kill-after"], positional: 1 },
   xargs: { argOpts: ["-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s", "--arg-file", "--delimiter", "--max-args", "--max-procs", "--max-lines"] },
+  // GNU parallel。`parallel <コマンド> ::: <引数>` の形で、xargs と同じく後ろから引数が足される
+  parallel: { argOpts: ["-a", "-j", "-n", "-N", "-L", "-I", "-S", "--arg-file", "--jobs", "--max-args", "--max-replace-args", "--max-lines", "--sshlogin", "--delimiter", "-d"] },
 };
 
 /** 残りの語を 1 つの文字列として読み直すコマンド。 */
