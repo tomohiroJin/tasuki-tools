@@ -97,7 +97,8 @@ export const OS_DOWN_COMMANDS = [
 const MATCH_ALL_PATTERNS = new Set(["", ".", ".*", ".+", "^", "$", "*"]);
 
 /**
- * `pkill`・`killall` が、ユーザーの全プロセス（`-u <user>`・`-U`・`--user`・`--euid`・`--uid`・`-9u` のように束ねた形）か、
+ * `pkill`・`killall` が、ユーザーの全プロセス（`-u <user>`・`-U`・`--user`・`--euid`・`--uid`・`-9u`・`-U1000` のように束ねた・つなげた形）か、
+ * `pkill -v`・`--inverse`（当たらない全部）か、
  * 全部に当たるパターン（{@link MATCH_ALL_PATTERNS}）を対象にするか。名前を 1 つ指す形は当てない。
  * @param {string[]} words コマンドの語（前に `sudo` などの包むコマンドがあってもよい）
  * @param {"pkill" | "killall"} name
@@ -105,7 +106,16 @@ const MATCH_ALL_PATTERNS = new Set(["", ".", ".*", ".+", "^", "$", "*"]);
 function killsBroadly(words, name) {
   const at = words.findIndex((w) => path.posix.basename(w) === name);
   const args = words.slice(at + 1);
-  return args.some((w) => /^-[0-9a-z]*u$/.test(w) || w === "-U" || /^-u\S/.test(w) || /^--(?:user|euid|uid)(?:=|$)/.test(w) || (!w.startsWith("-") && MATCH_ALL_PATTERNS.has(w)));
+  return args.some(
+    (w) =>
+      /^-[0-9a-z]*[uU]$/.test(w) ||
+      // `-uroot`・`-U1000`・`-9U1000`・`-fuvscode`（値をつなげた形）。`-USR1`・`-USR2` はシグナルの名前なので除く
+      /^-[0-9efilnoqvwx]*[uU](?!SR[12]$)\S/.test(w) ||
+      /^--(?:user|euid|uid)(?:=|$)/.test(w) ||
+      // `pkill -v`・`--inverse` は、パターンに**当たらない**全プロセスが対象になる（`pkill -v node` は node 以外の全部）。killall の `-v` は詳細表示なので当てない
+      (name === "pkill" && (w === "--inverse" || /^-[0-9a-z]*v$/.test(w))) ||
+      (!w.startsWith("-") && MATCH_ALL_PATTERNS.has(w)),
+  );
 }
 
 /**
@@ -209,7 +219,7 @@ export const HISTORY_COMMANDS = [
   },
   {
     id: "gh-api-delete-branch", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => ghApiDeletesBranch(words.slice(start + 1)),
-    why: "gh api でのリモートの枝の削除（DELETE …/git/refs/heads/…）",
+    why: "gh api でのリモートの枝の削除・強制の書き換え（DELETE・PATCH …/git/refs/heads/…・graphql の deleteRef・updateRef・updateRefs）",
   },
 ];
 
@@ -246,10 +256,13 @@ function pushRewritesRemote(args) {
   return false;
 }
 
-/** `gh api` の引数が、枝の ref を DELETE するか（`-X DELETE`・`--method=DELETE` と `git/refs/heads/`）。 */
+/**
+ * `gh api` の引数が、枝の ref を消す・強制で書き換えるか。REST の DELETE か PATCH（`-X`・`--method`・`-XDELETE` の形）と `git/refs/heads/`、
+ * または graphql の `deleteRef`・`updateRef`・`updateRefs`（PR #817 の 2 回目のレビュー）。`-F query=@file` のようにファイルから渡す query は読めない（残余）。
+ */
 function ghApiDeletesBranch(args) {
-  const deletes = args.some((w, i) => /^(?:-X|--method=)delete$/i.test(w) || (/^(?:-X|--method)$/.test(w) && (args[i + 1] ?? "").toUpperCase() === "DELETE"));
-  return deletes && args.some((w) => /git\/refs\/heads\//.test(w));
+  const rewrites = args.some((w, i) => /^(?:-X|--method=)(?:delete|patch)$/i.test(w) || (/^(?:-X|--method)$/.test(w) && /^(?:DELETE|PATCH)$/i.test(args[i + 1] ?? "")));
+  return (rewrites && args.some((w) => /git\/refs\/heads\//.test(w))) || args.some((w) => /\b(?:deleteRef|updateRefs?)\b/.test(w));
 }
 
 /**

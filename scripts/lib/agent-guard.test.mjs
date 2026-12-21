@@ -377,14 +377,14 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
 
   test("OS を落とす操作の足し: killall5・ユーザーの全プロセスを狙う pkill・killall（-u）・全部に当たるパターンは聞く。名前を 1 つ指す形は聞かない（PR #817 のレビュー）", () => {
     for (const c of [
-      "killall5", "sudo killall5 -9", "pkill -u vscode", "pkill -U 1000", "pkill -9 -u vscode", "pkill -9u vscode", "pkill --euid vscode", "pkill --uid=1000", "killall -u vscode", "killall --user vscode",
+      "killall5", "sudo killall5 -9", "pkill -u vscode", "pkill -U 1000", "pkill -9 -u vscode", "pkill -9u vscode", "pkill -v -f vite", "pkill -v node", "pkill --inverse node", "pkill -fv vite", "pkill -Uvscode", "pkill -9U1000", "pkill -U1000 node", "pkill -9u1000", "pkill -fuvscode x", "sudo pkill -v x", "pkill --euid vscode", "pkill --uid=1000", "killall -u vscode", "killall --user vscode",
       "sudo pkill -u vscode node", "pkill .", "pkill ''", "pkill '.*'", "pkill -f .", "pkill -9 ''", "killall -r .", "bash -c 'pkill -u vscode'",
     ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);
       assert.ok(findOsDownCommands(c).length > 0, c);
     }
-    for (const c of ["pkill node", "pkill -f vite", "pkill -9 node", "killall node", "killall -SIGUSR1 node", "pkill -USR1 node", "pkill -f 'vite dev'", "killall -s KILL vite", "echo pkill -u x", "grep killall5 docs"]) {
+    for (const c of ["pkill node", "pkill -f vite", "pkill -9 node", "killall node", "killall -SIGUSR1 node", "pkill -USR1 node", "pkill -USR2 node", "pkill -hup node", "pkill -TTOU node", "killall -v node", "pkill -f 'vite dev'", "killall -s KILL vite", "echo pkill -u x", "grep killall5 docs"]) {
       assert.equal(decision(c), null, `まとめ役: ${c}`);
     }
   });
@@ -403,6 +403,11 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "git push origin --delete feature/x", "git push --delete origin feature/x", "git push -d origin feature/x", "git push origin :feature/x", "git push origin :refs/heads/feature/x", "git push --prune origin", "git push --dele origin x",
       "gh api -X DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method=DELETE repos/o/r/git/refs/heads/feature/x", "gh api -XDELETE repos/o/r/git/refs/heads/x",
       "gh api -X delete repos/o/r/git/refs/heads/x",
+      // 枝の強制の書き換え（PATCH）と graphql の deleteRef・updateRef・updateRefs（2026-12-21・PR #817 の 2 回目のレビュー）
+      "gh api -X PATCH repos/o/r/git/refs/heads/main -F force=true -f sha=abc", "gh api --method PATCH repos/o/r/git/refs/heads/feat -F force=true -f sha=abc", "gh api --method=PATCH repos/o/r/git/refs/heads/x -f sha=abc",
+      "gh api -XPATCH repos/o/r/git/refs/heads/x -f sha=abc", "gh api -X patch repos/o/r/git/refs/heads/x -f sha=abc",
+      "gh api graphql -f query='mutation { deleteRef(input:{refId:\"x\"}) { clientMutationId } }'", "gh api graphql -f query='mutation { updateRef(input:{refId:\"x\",oid:\"y\",force:true}) { clientMutationId } }'",
+      "gh api graphql -f query='mutation { updateRefs(input:{repositoryId:\"x\",refUpdates:[]}) { clientMutationId } }'",
     ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);
@@ -416,7 +421,7 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       "git reset --hard", "git reset --hard HEAD", "git reset --hard @", "git reset --hard -q", "git reset --soft HEAD~1", "git reset --mixed origin/main", "git reset HEAD~1", "git reset -q HEAD a.ts", "git reset --hard -- a.ts",
       "git push", "git push origin HEAD", "git push -u origin feature/x", "git push origin feature/x", "git push --tags", "git push --dry-run origin x", "git push --follow-tags origin x", "git push origin main-fix", "git push origin feature:feature",
       "git branch -D feature/x", "git branch -f feature HEAD~5", "gh pr close 3", "gh pr close 3 --delete-branch", "tmux kill-server", "fuser -k 3000/tcp",
-      "gh api repos/o/r/git/refs/heads/feature", "gh api -X DELETE repos/o/r/issues/comments/3", "gh api -X PATCH repos/o/r/git/refs/heads/feature -f sha=abc",
+      "gh api repos/o/r/git/refs/heads/feature", "gh api -X DELETE repos/o/r/issues/comments/3", "gh api -X PATCH repos/o/r/issues/comments/3 -f body=x", "gh api -X PATCH repos/o/r/git/refs/tags/v1 -f sha=abc",
       "git commit -m 'git push --force と git reset --hard origin/main の説明'", "grep -rn 'push --delete' docs", "echo git reset --hard HEAD~1",
       "git commit -m \"$(cat <<'EOF'\nfix: git push --force と reset --hard HEAD~1 と gh api -X DELETE …/git/refs/heads/x の説明\nEOF\n)\"",
     ]) {
