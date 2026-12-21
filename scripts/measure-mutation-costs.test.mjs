@@ -100,6 +100,16 @@ describe("parseMutationLog", () => {
     assert.equal(r.detectSec, 2);
   });
 
+  test("新しい形の ID（<pkg>--<短い名前>・#802）も読める。数字は数のまま", () => {
+    const log = [
+      line(0, "", "--- 変異 #apps-s--seat-limit: z ---"),
+      line(1, "", `  対照: ○ 通過（${bunCmd("t.test.ts", "apps/s")}）`),
+      line(3, "", "  検出: ○ 検出された（exit code 1）"),
+    ].join("\n");
+    const [r] = parseMutationLog(log);
+    assert.equal(r.id, "apps-s--seat-limit");
+  });
+
   test("先頭の BOM があっても読める。検出まで届かなかった変異（途中で切れたログ）は数えない", () => {
     const cut = `﻿${line(0, "w1", "--- 変異 #9: q ---")}\n${line(1, "w1", `  対照: ○ 通過（${bunCmd("t.test.ts", "apps/s")}）`)}`;
     assert.deepEqual(parseMutationLog(cut), []);

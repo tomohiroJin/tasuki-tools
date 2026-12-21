@@ -140,7 +140,7 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 
 | 段 | 変異検査 | E2E |
 |---|---|---|
-| 実装中（タスクごと） | `--changed`、または `--pkg <触ったパッケージ>`・`--id <番号>`（宣言を触った枝は `--changed` が全件に倒れるので、こちらで絞る） | 触った画面の spec だけ（`cd e2e && pnpm exec playwright test specs/<名前>.spec.ts`） |
+| 実装中（タスクごと） | `--changed`、または `--pkg <触ったパッケージ>`・`--id <名前か番号>`（宣言を触った枝は `--changed` が全件に倒れるので、こちらで絞る） | 触った画面の spec だけ（`cd e2e && pnpm exec playwright test specs/<名前>.spec.ts`） |
 | PR を出す前 | `--changed`（足りなければ `--jobs <コアの数>` を足す）。全件に倒れたら手元は `--id` で絞り、全件は CI に任せる | 触った範囲だけ: 関係するアプリの spec＋`@core`（`pnpm e2e -- --grep @core`）。全件は CI に任せる。単体は `pnpm check:fast` が全パッケージを流す（DoD 1） |
 | CI | 全件を `--shard k/n` でジョブに分け、各ジョブが `--jobs` で並列に流す | 全件を `e2e-shard`（matrix 4 本。`--shard k/n`）に分けて流し、集約ジョブ `e2e` が全シャードの結果をまとめる（#801） |
 

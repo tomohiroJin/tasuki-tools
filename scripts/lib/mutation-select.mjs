@@ -1,4 +1,5 @@
 import path from "node:path";
+import { parseIdList } from "./mutation-id.mjs";
 import { groupByControl, partitionMutations, distribute } from "./mutation-partition.mjs";
 
 /**
@@ -49,11 +50,7 @@ export function parseSelector(args) {
     } else if (arg === "--shard") {
       found.push(parseShard(value));
     } else if (arg === "--id") {
-      const parts = value.split(",");
-      if (!parts.every((p) => /^[1-9]\d*$/.test(p))) {
-        throw new Error(`--id は正の整数をカンマで区切って書きます: ${value}`);
-      }
-      found.push({ kind: "id", ids: parts.map(Number) });
+      found.push({ kind: "id", ids: parseIdList(value) });
     } else {
       const pkg = value.replace(/\/+$/, "");
       if (pkg === "") throw new Error(`--pkg の値が空です: ${value}`);
@@ -92,7 +89,7 @@ export function selectMutations(mutations, resolved) {
     case "id": {
       const known = new Set(mutations.map((m) => m.id));
       const unknown = resolved.ids.filter((id) => !known.has(id));
-      if (unknown.length > 0) throw new Error(`宣言に無い変異の番号です: ${unknown.join(", ")}`);
+      if (unknown.length > 0) throw new Error(`宣言に無い変異の ID です: ${unknown.join(", ")}`);
       const wanted = new Set(resolved.ids);
       return { selected: pick(mutations.filter((m) => wanted.has(m.id)), ["--id"]), fallbackToAll: null };
     }
@@ -240,7 +237,7 @@ export function formatForecast(selector, { selected, fallbackToAll }, { seconds,
         `${candidateSeconds === null ? "" : `・見込み約 ${formatDuration(candidateSeconds)}`}。宣言の tests・pkg の書き換えだけの変異は拾いません）`,
     );
   } else {
-    lines.push("  手元で絞るなら: --id <番号> か --pkg <パッケージ>（差分のパッケージ・パッチに当たる変異はありません）");
+    lines.push("  手元で絞るなら: --id <ID> か --pkg <パッケージ>（差分のパッケージ・パッチに当たる変異はありません）");
   }
   return lines;
 }
