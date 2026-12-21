@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -92,7 +92,7 @@
+   const [awaitingBackSeq, setAwaitingBackSeq] = useState<number | null>(null);
+   useEffect(() => {
+     if (awaitingBackSeq === null || view.advanceSeq <= awaitingBackSeq || view.phase !== 'paused') return;
+-    document.querySelector<HTMLElement>('.run-pause')?.focus();
++    document.querySelector<HTMLElement>('.run-pause');
+     setAwaitingBackSeq(null);
+   }, [awaitingBackSeq, view.advanceSeq, view.phase]);
+   const summaryHeadingId = useId();

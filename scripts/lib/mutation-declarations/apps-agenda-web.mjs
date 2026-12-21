@@ -1793,4 +1793,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/agenda-room.test.tsx"],
     note: "#771 の 2 切れ目。戻れない（所要 0 の飛ばした）行に押せるボタンが出る。",
   },
+  {
+    label: "戻る確認が、進みの通番が変わっても下りない",
+    patch: "apps-agenda-web--back-confirm-survives-seq-change.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/agenda-room.test.tsx"],
+    note: "#771 の 2 切れ目のレビュー。別の人の操作の後も古い確認が残り、押すと古い状態へ戻ろうとする。",
+  },
+  {
+    label: "確認で「戻る」を押した後、フォーカスを手元の帯の「再開」へ送らない",
+    patch: "apps-agenda-web--back-skips-resume-focus.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/agenda-room.test.tsx"],
+    note: "#771 の 2 切れ目のレビュー。押した行のボタンが無くなり、キーボード・読み上げの利用者がフォーカスを見失う。",
+  },
 ];

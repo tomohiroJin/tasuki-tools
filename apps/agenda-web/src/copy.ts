@@ -272,5 +272,3 @@ export const BACK_CONFIRM_YES = '戻る';
 export const BACK_CONFIRM_NO = 'やめる';
 /** 戻ったあとの知らせ（画面に数秒）と読み上げ */
 export const backedNotice = (name: string): string => `${name} に戻りました`;
-/** 終了の一覧の操作の列の見出し（読み上げだけ） */
-export const SUMMARY_BACK_LABEL = '戻る';

@@ -5,14 +5,13 @@
 import { Fragment } from 'react';
 import { summaryOf, type AgendaView } from '@tasuki/agenda-core';
 import { clockStyleOf, durationClock, signedDuration, summaryTotals } from '../agenda-view';
-import { BACK_BUTTON_ATTR, BackConfirm, useBackAsking } from './BackConfirm';
+import { BACK_BUTTON_ATTR, BackConfirm, isBackable, useBackAsking } from './BackConfirm';
 import {
   BACK_BUTTON,
   DRIFT_LABEL,
   PLANNED_LABEL,
   SKIP_BUTTON,
   SPENT_LABEL,
-  SUMMARY_BACK_LABEL,
   SUMMARY_EXTENSION_LABEL,
   SUMMARY_STEP_LABEL,
   SUMMARY_TOTAL_LABEL,
@@ -41,7 +40,7 @@ interface Props {
 }
 
 export function SummaryTable({ view, canOperate, onBack }: Props) {
-  const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq));
+  const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq), view.advanceSeq, (id) => isBackable(view, id));
   // 書き方は会の予定の合計（盤と同じ `clockStyleOf`）で決める。下の `planned` は表の行の足し上げで、行の定義が変わると盤とずれるので使わない
   const style = clockStyleOf(view);
   const summary = summaryOf(view);
@@ -63,16 +62,13 @@ export function SummaryTable({ view, canOperate, onBack }: Props) {
             <th scope="col">{SUMMARY_EXTENSION_LABEL}</th>
             <th scope="col">{SPENT_LABEL}</th>
             <th scope="col">{DRIFT_LABEL}</th>
-            <th scope="col" className="ui-visually-hidden">
-              {SUMMARY_BACK_LABEL}
-            </th>
           </tr>
         </thead>
         {rowGroups.map((group) => (
           <tbody key={group.round}>
             {view.rounds >= 2 && (
               <tr className="summary-round">
-                <th colSpan={6} scope="rowgroup">
+                <th colSpan={5} scope="rowgroup">
                   {roundHeading(group.round)}
                 </th>
               </tr>
@@ -82,17 +78,12 @@ export function SummaryTable({ view, canOperate, onBack }: Props) {
                 <tr className={row.skipped ? 'is-skipped' : undefined}>
                   <th scope="row" className="summary-name">
                     {row.name}
-                  </th>
-                  <td>{minutesText(row.plannedMs / MIN)}</td>
-                  <td>{row.extensionMs > 0 ? extensionCell(row.extensionMs / MIN) : ''}</td>
-                  <td>{row.skipped ? SKIP_BUTTON : durationClock(row.spentMs, style)}</td>
-                  <td className={toneOf(row.diffMs)}>{signedDuration(row.diffMs, style)}</td>
-                  <td>
+                    {/* 列を足さず、名前のセルの中・名前の下に置く（狭い幅で横スクロールと名前の列の潰れを増やさない） */}
                     {!row.skipped && (
                       <button
                         type="button"
                         {...{ [BACK_BUTTON_ATTR]: row.id }}
-                        className="ui-button ui-button--quiet ui-button--sm"
+                        className="ui-button ui-button--quiet ui-button--sm summary-back-button"
                         aria-label={backRowLabel(row.name)}
                         disabled={!canOperate}
                         onClick={() => backAsking.ask(row.id)}
@@ -100,11 +91,15 @@ export function SummaryTable({ view, canOperate, onBack }: Props) {
                         {BACK_BUTTON}
                       </button>
                     )}
-                  </td>
+                  </th>
+                  <td>{minutesText(row.plannedMs / MIN)}</td>
+                  <td>{row.extensionMs > 0 ? extensionCell(row.extensionMs / MIN) : ''}</td>
+                  <td>{row.skipped ? SKIP_BUTTON : durationClock(row.spentMs, style)}</td>
+                  <td className={toneOf(row.diffMs)}>{signedDuration(row.diffMs, style)}</td>
                 </tr>
                 {backAsking.askingId === row.id && !row.skipped && (
                   <tr className="summary-back">
-                    <td colSpan={6}>
+                    <td colSpan={5}>
                       <BackConfirm name={row.name} canOperate={canOperate} onYes={backAsking.confirm} onNo={backAsking.cancel} />
                     </td>
                   </tr>
@@ -120,7 +115,6 @@ export function SummaryTable({ view, canOperate, onBack }: Props) {
             <td>{extension > 0 ? extensionCell(extension / MIN) : ''}</td>
             <td>{durationClock(spent, style)}</td>
             <td className={`summary-total ${toneOf(summary.driftMs)}`}>{signedDuration(summary.driftMs, style)}</td>
-            <td />
 
           </tr>
         </tfoot>

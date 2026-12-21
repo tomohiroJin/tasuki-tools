@@ -6,10 +6,17 @@
  * 押した瞬間に写しが運ぶ `advanceSeq` を載せる（古い画面・2 人目の押下はサーバーが捨てる）。
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { AgendaView } from '@tasuki/agenda-core';
 import { BACK_CONFIRM_NO, BACK_CONFIRM_YES, backConfirmText } from '../copy';
 
 /** 戻るボタンの目印（確認を閉じたときにフォーカスを返す先） */
 export const BACK_BUTTON_ATTR = 'data-back-button';
+
+/** 戻れる行か（所要が確定し、飛ばしておらず、いまのステップでない） */
+export const isBackable = (view: AgendaView, id: string): boolean => {
+  const step = view.steps.find((x) => x.id === id);
+  return step !== undefined && !step.skipped && step.spentMs !== null && view.currentId !== id;
+};
 
 export interface BackAsking {
   /** いま尋ねている行（無ければ null） */
@@ -20,9 +27,19 @@ export interface BackAsking {
   confirm(): void;
 }
 
-/** 戻る確認の状態。`onBack` には尋ねていた行の ID を渡す */
-export function useBackAsking(onBack: (toId: string) => void): BackAsking {
-  const [askingId, setAskingId] = useState<string | null>(null);
+/**
+ * 戻る確認の状態。`onBack` には尋ねていた行の ID を渡す。
+ * 尋ねている間に、進みの通番が変わったとき・その行が済んだ行でなくなったとき（別の人が戻した・進めたとき）は確認を下ろす
+ * （残すと、その行が後でもう一度済んだときに確認が出直してフォーカスを奪う）。
+ */
+export function useBackAsking(onBack: (toId: string) => void, seq: number, askable: (id: string) => boolean): BackAsking {
+  const [asked, setAsked] = useState<{ id: string; seq: number } | null>(null);
+  const askingId = asked !== null && asked.seq === seq && askable(asked.id) ? asked.id : null;
+  const stale = asked !== null && askingId === null;
+  useEffect(() => {
+    if (stale) setAsked(null);
+  }, [stale]);
+  const setAskingId = useCallback((id: string | null): void => setAsked(id === null ? null : { id, seq }), [seq]);
   /** 閉じた後にフォーカスを返す行 */
   const [returnId, setReturnId] = useState<string | null>(null);
   useEffect(() => {
@@ -30,15 +47,15 @@ export function useBackAsking(onBack: (toId: string) => void): BackAsking {
     document.querySelector<HTMLElement>(`[${BACK_BUTTON_ATTR}="${CSS.escape(returnId)}"]`)?.focus();
     setReturnId(null);
   }, [askingId, returnId]);
-  const ask = useCallback((id: string) => setAskingId(id), []);
+  const ask = useCallback((id: string) => setAskingId(id), [setAskingId]);
   const cancel = useCallback(() => {
     setReturnId(askingId);
     setAskingId(null);
-  }, [askingId]);
+  }, [askingId, setAskingId]);
   const confirm = useCallback(() => {
     if (askingId !== null) onBack(askingId);
     setAskingId(null);
-  }, [askingId, onBack]);
+  }, [askingId, onBack, setAskingId]);
   return { askingId, ask, cancel, confirm };
 }
 

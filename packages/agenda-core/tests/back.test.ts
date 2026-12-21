@@ -151,6 +151,17 @@ describe("goBack（済んだステップへ戻る）", () => {
     expect(advanceIfDue(resumed, 200_000)).toBe(resumed);
   });
 
+  it("自動で次へ進んだステップ（所要が持ち時間ちょうど）へ戻っても、再開した瞬間にまた自動で進まない", () => {
+    const input: ScenarioInput = { title: "a", steps: [{ name: "A", durationSec: 60, onTimeout: "advance" }, { name: "B", durationSec: 60, onTimeout: "wait" }] };
+    // 開始 0・期限ちょうど 60_000 で自動で次へ進む（A の所要は 60_000 = 持ち時間）
+    const advanced = advanceIfDue(begin(input, 0), 70_000);
+    expect(advanced.steps[0]!.spentMs).toBe(60_000);
+    const back = must(backTo(advanced, "s-1", 80_000));
+    const resumed = must(resume(back, 90_000));
+    expect(deadlineOf(resumed)).toBeNull();
+    expect(advanceIfDue(resumed, 500_000)).toBe(resumed);
+  });
+
   it("持ち時間に満たない自動の次へのステップへ戻った場合は、再開後に残りで自動の次へが働く", () => {
     const input: ScenarioInput = { title: "a", steps: [{ name: "A", durationSec: 60, onTimeout: "advance" }, { name: "B", durationSec: 60, onTimeout: "wait" }, { name: "C", durationSec: 60, onTimeout: "wait" }] };
     let s = begin(input, 0);

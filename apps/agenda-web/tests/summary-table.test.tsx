@@ -52,7 +52,8 @@ function finished() {
 }
 
 const rowOf = (name: string): HTMLElement => {
-  const cell = screen.getByRole('rowheader', { name });
+  // 名前のセルには、済んだ行の「ここに戻る」（読み上げ名「<名前> に戻る」）が入る。名前そのものか、名前で始まるものを引く
+  const cell = screen.getByRole('rowheader', { name: (n) => n === name || n.startsWith(`${name} `) });
   return cell.closest('tr')!;
 };
 
@@ -108,7 +109,7 @@ describe('終了の一覧', () => {
     joinedRoom(v);
     const headings = screen.getAllByRole('rowheader').filter((h) => h.getAttribute('scope') === 'rowgroup');
     expect(headings.map((h) => h.textContent)).toEqual([roundHeading(1), roundHeading(2), roundHeading(3)]);
-    expect(headings.every((h) => h.getAttribute('colspan') === '6')).toBe(true);
+    expect(headings.every((h) => h.getAttribute('colspan') === '5')).toBe(true);
     // 回ごとに <tbody> が分かれ、それぞれの先頭が見出しの行
     const bodies = [...document.querySelectorAll('.summary-table tbody')];
     expect(bodies).toHaveLength(3);

@@ -87,6 +87,14 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
     // 変更をするときは、印を消費する場所をここと揃える（`AgendaRoom` の `consumeStartArrival`）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 確認で「戻る」を押した後は、戻った（通番が増えて一時停止になった）フレームを受けたら、手元の帯の「再開」へフォーカスを送る
+  // （押した行のボタンは無くなる。終了の後の一覧からも同じ）。押した時点の通番を覚えて、戻る前の一時停止では動かさない
+  const [awaitingBackSeq, setAwaitingBackSeq] = useState<number | null>(null);
+  useEffect(() => {
+    if (awaitingBackSeq === null || view.advanceSeq <= awaitingBackSeq || view.phase !== 'paused') return;
+    document.querySelector<HTMLElement>('.run-pause')?.focus();
+    setAwaitingBackSeq(null);
+  }, [awaitingBackSeq, view.advanceSeq, view.phase]);
   const summaryHeadingId = useId();
   // Markdown の見出しの日時は「この端末が会の終了を最初に受け取った時刻」（映す表示の間に終わった会は、一覧を出す前の、終わりを受け取った時刻になる）。映す表示の出入りで一覧の部品が作り直されても変わらないよう、
   // ここ（映す表示の出入りで捨てられない所）で持つ。終了でなくなったら（最初からやり直し）捨て、もう一度終わったら取り直す
@@ -158,6 +166,10 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
   }
 
   const note = extensionLine(view);
+  const onBack = (toId: string, seq: number): void => {
+    setAwaitingBackSeq(seq);
+    actions.back(toId, seq);
+  };
   return (
     <div className={finished ? 'run run--finished' : 'run'}>
       <div className="run-bar">
@@ -198,7 +210,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
             <h2 id={summaryHeadingId} className="run-summary-heading">
               {FINISHED_LABEL}
             </h2>
-            <SummaryTable view={view} canOperate={canOperate} onBack={actions.back} />
+            <SummaryTable view={view} canOperate={canOperate} onBack={onBack} />
             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} takeaway={takeaway} />}
             {historyHref !== undefined && (
               <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
@@ -208,7 +220,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
             {historyHref !== undefined && recordFailed && <p className="ui-note run-records-note">{RECORDS_UNAVAILABLE}</p>}
           </section>
         ) : (
-          <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} onBack={actions.back} />
+          <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} onBack={onBack} />
         )}
         <div className="run-reset">
           <ResetControl canOperate={canOperate} onReset={actions.reset} />

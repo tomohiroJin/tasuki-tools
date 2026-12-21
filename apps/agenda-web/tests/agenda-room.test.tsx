@@ -923,6 +923,49 @@ describe('済んだステップへ戻る', () => {
     expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-1', seq: 2 }]);
   });
 
+  it('Given 確認を開いたまま別の人が同じ行へ戻した / When 後でその行がもう一度済む / Then 確認は消えたままで、出直してフォーカスを奪わない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    expect(screen.getByText(backConfirmText('S1'))).toBeTruthy();
+    d.back(190_000, 's-1');
+    deliverAgenda(d.view(190_000));
+    expect(screen.queryByText(backConfirmText('S1'))).toBeNull();
+    d.resume(200_000).next(260_000);
+    deliverAgenda(d.view(260_000));
+    expect(screen.queryByText(backConfirmText('S1'))).toBeNull();
+    expect(document.activeElement).not.toBe(screen.queryByRole('button', { name: BACK_CONFIRM_NO }));
+  });
+
+  it('Given 確認を開いている / When 別の操作で進みの通番が変わった（行は済んだまま）/ Then 確認を下ろす', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    d.next(200_000);
+    deliverAgenda(d.view(200_000));
+    expect(screen.queryByText(backConfirmText('S1'))).toBeNull();
+  });
+
+  it('Given 確認で「戻る」を押した / When 戻ったフレームを受ける / Then フォーカスは手元の帯の「再開」へ移る', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-1');
+    deliverAgenda(d.view(190_000));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 終了の一覧 / When 見る / Then 「ここに戻る」は列を足さず、名前のセルの中にあり、確認の行も 5 列にまたがる', () => {
+    const d = new Driver([1, 2]).next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    expect(document.querySelectorAll('.summary-table thead th')).toHaveLength(5);
+    const button = screen.getByRole('button', { name: backRowLabel('S1') });
+    expect(button.closest('th')?.getAttribute('scope')).toBe('row');
+    fireEvent.click(button);
+    expect(document.querySelector('.summary-back td')?.getAttribute('colspan')).toBe('5');
+  });
+
   it('Given 飛ばしたステップのある終了の一覧 / When 見る / Then 飛ばした行には「戻る」が無く、済んだ行にはある', () => {
     const d = new Driver([1, 2, 3]).skip('s-3').next(60_000).next(180_000);
     joinedRoom(d.view(300_000));

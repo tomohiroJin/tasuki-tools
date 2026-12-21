@@ -5,7 +5,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { AgendaView } from '@tasuki/agenda-core';
 import { isSingleStepRounds, scrollTopToReveal, stepRows, type StepRow } from '../agenda-view';
-import { BACK_BUTTON_ATTR, BackConfirm, useBackAsking } from './BackConfirm';
+import { BACK_BUTTON_ATTR, BackConfirm, isBackable, useBackAsking } from './BackConfirm';
 import {
   BACK_BUTTON,
   DONE_MARK,
@@ -108,7 +108,7 @@ const FLAT_LIST_MAX_ROWS = 20;
 
 export function StepList({ view, canOperate, onSetSkipped, onBack }: Props) {
   const headingId = useId();
-  const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq));
+  const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq), view.advanceSeq, (id) => isBackable(view, id));
   const boxRef = useRef<HTMLOListElement>(null);
   const rows = stepRows(view);
   // 回数 2 以上、または回数 1 でも `FLAT_LIST_MAX_ROWS` を超えたら枠（スクロール・キーボード）を持つ。

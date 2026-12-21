@@ -445,4 +445,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/schemas.test.ts"],
     note: "#771 の 2 切れ目。古いサーバーのフレームの通番が 1 になり、画面が最初の進みを戻りと見間違える。",
   },
+  {
+    label: "自動で次へ進んだ（所要が持ち時間ちょうどの）ステップへ戻ったとき、自動の次へを止める境目が「以上」でなく「超える」になる",
+    patch: "packages-agenda-core--back-overdue-boundary.patch",
+    pkg: "packages/agenda-core",
+    tests: ["tests/back.test.ts"],
+    note: "#771 の 2 切れ目のレビュー。再開した瞬間に、期限ちょうどのステップがまた自動で次へ進み、戻ったことが無駄になる。",
+  },
 ];

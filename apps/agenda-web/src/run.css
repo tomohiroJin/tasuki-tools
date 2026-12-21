@@ -319,6 +319,11 @@
   padding: var(--space-2) 0;
   list-style: none;
 }
+/* 名前のセルの中・名前の下（列を足さない） */
+.summary-back-button {
+  display: block;
+  margin-top: var(--space-1);
+}
 .summary-back td {
   padding: var(--space-2) 0;
   border-bottom: 0;

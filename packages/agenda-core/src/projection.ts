@@ -72,7 +72,10 @@ export function driftMs(v: AgendaView): number {
   return projectedEndMs(v) - plannedTotalMs(v);
 }
 
-/** 終了の一覧。行の差の合計は押し巻きと等しい（飛ばした区切りは所要 0・差 −予定）。 */
+/**
+ * 終了の一覧。行の差の合計は押し巻きと等しい（飛ばした区切りは所要 0・差 −予定）。
+ * ただし済んだステップへ戻した（`goBack`）会では、捨てた時間が会全体の経過に入り行の所要に入らないので、合わなくなりうる（spec §17 B2）。
+ */
 export function summaryOf(v: AgendaView): Summary {
   const rows = v.steps.map((x): SummaryRow => {
     const plannedMs = x.durationSec * 1000;
