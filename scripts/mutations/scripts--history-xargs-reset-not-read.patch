@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -200,7 +200,7 @@
+  */
+ export const HISTORY_COMMANDS = [
+   {
+-    id: "git-reset-hard-rev", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS, when: (words, start) => viaXargs(words, start) || resetsHardToOtherRev(words.slice(start + 1)),
++    id: "git-reset-hard-rev", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS, when: (words, start) => resetsHardToOtherRev(words.slice(start + 1)),
+     why: "git reset --hard <HEAD 以外> は、push していないコミットを黙って落とす",
+   },
+   {

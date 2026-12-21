@@ -1,0 +1,10 @@
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -258,7 +258,6 @@
+     if (h.id === "unreadable") return true; // 入れ子が深すぎて読み切れない
+     const sub = h.words[h.start];
+     // `xargs git …` は標準入力から後ろの引数が足されるので、下位コマンドが無くても（`echo stash | xargs git`）候補にする
+-    if (viaXargs(h.words, h.start)) return sub === undefined || DISCARD_SUBS.has(sub) || sub.startsWith("$");
+     return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$")); // `git $S` の変数は何の下位コマンドか分からない
+   });
+   if (candidates.length === 0) return null;

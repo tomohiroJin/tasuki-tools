@@ -397,6 +397,8 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       // リモートの履歴の書き換え（force push）
       "git push -f", "git push -f origin feature/x", "git push --force origin feature/x", "git push --force-with-lease origin feature/x", "git push --force-with-lease=feature/x:abc origin feature/x",
       "git push --force-if-includes origin x", "git push origin +feature/x", "git push origin +HEAD:feature/x", "git push -fu origin x", "git push --forc origin x", "git -C ../wt push -f",
+      // xargs は標準入力から後ろの引数を足すので、何が渡るか読めない（2026-12-21・PR #817 の 2 回目のレビュー）
+      "echo --hard origin/main | xargs git reset", "echo --hard | xargs git reset", "echo -f | xargs git push origin feature/x", "xargs -n1 git push",
       // リモートの枝の削除
       "git push origin --delete feature/x", "git push --delete origin feature/x", "git push -d origin feature/x", "git push origin :feature/x", "git push origin :refs/heads/feature/x", "git push --prune origin", "git push --dele origin x",
       "gh api -X DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method DELETE repos/o/r/git/refs/heads/feature/x", "gh api --method=DELETE repos/o/r/git/refs/heads/feature/x", "gh api -XDELETE repos/o/r/git/refs/heads/x",
