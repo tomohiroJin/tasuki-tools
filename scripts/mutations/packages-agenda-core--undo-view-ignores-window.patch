@@ -1,13 +1,13 @@
 diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
-index b69631181..5df6f151c 100644
+index 795911bfe..0774ec3b6 100644
 --- a/packages/agenda-core/src/agenda.ts
 +++ b/packages/agenda-core/src/agenda.ts
-@@ -184,7 +184,7 @@ export function toView(s: AgendaState, now: number): AgendaView {
+@@ -195,7 +195,7 @@ export function toView(s: AgendaState, now: number): AgendaView {
    const stepTimerMs = finished ? 0 : s.accumulatedMs + (s.runningSince === null ? 0 : now - s.runningSince);
    const stepSpentMs = finished || s.stepStartedAt === null ? 0 : now - s.stepStartedAt;
    const la = s.lastAdvance;
--  const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
-+  const undo: UndoView | null = la !== null ? { toId: la.toId, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
+-  const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, seq: la.seq, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
++  const undo: UndoView | null = la !== null ? { toId: la.toId, seq: la.seq, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
    return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo };
  }
  

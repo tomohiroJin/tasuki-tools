@@ -171,6 +171,17 @@ describe("undoAdvance（自動で次へ）", () => {
     expect(deadlineOf(again)).toBeNull();
   });
 
+  it("一時停止を挟んだ区切りは、積算した計時を含めて持ち時間を過ぎたかを判断する", () => {
+    let s = begin(advanceInput, 0);
+    s = must(pause(s, 50_000));
+    s = must(resume(s, 52_000));
+    s = must(next(s, { stepId: "s-1", now: 57_000 }));
+    // 計時は、止める前の積算 50_000 ＋ 再開（52_000）から取り消し（62_000）までの 10_000 ＝ 60_000（持ち時間ちょうど）
+    const back = must(undoAt(s, "s-2", 62_000));
+    expect(deadlineOf(back)).toBeNull();
+    expect(advanceIfDue(back, 999_999)).toBe(back);
+  });
+
   it("期限をまだ過ぎていない自動の区切りへ戻したときは止めない（自動の次へが続きから効く）", () => {
     const s = must(next(begin(advanceInput, 0), { stepId: "s-1", now: 20_000 }));
     const back = must(undoAt(s, "s-2", 25_000));

@@ -2207,4 +2207,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/agenda-handlers.test.ts"],
     note: "#771。古い画面や 2 人目の取り消しが、全員へ配られて二重に戻る。",
   },
+  {
+    label: "取り消しのハンドラが、コマンドの進みの通番を渡さず、いまの状態の通番を自分で渡す（遅れて届いた古い取り消しも効く）",
+    patch: "apps-tasuki-sync--agenda-undo-seq-ignored.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/agenda-handlers.test.ts"],
+    note: "#771 のレビュー。取り消した後に同じ先へもう一度進むと、遅れて届いた古い取り消しが新しい進みを戻す。",
+  },
 ];

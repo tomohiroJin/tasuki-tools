@@ -1,13 +1,13 @@
 diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
-index b69631181..acb77d65c 100644
+index 795911bfe..f487b81e8 100644
 --- a/packages/agenda-core/src/agenda.ts
 +++ b/packages/agenda-core/src/agenda.ts
-@@ -142,7 +142,7 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; now: n
+@@ -152,7 +152,7 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; seq: n
      runningSince: la.runningSince,
      accumulatedMs: la.accumulatedMs,
      finishedAtMs: null,
 -    lastAdvance: null,
 +    lastAdvance: la,
    };
-   const deadline = deadlineOf(restored);
    const from = steps.find((x) => x.id === la.fromId);
+   // 戻した区切りの計時が、取り消した時刻までに持ち時間に達しているか（一時停止中の計時は動かない）

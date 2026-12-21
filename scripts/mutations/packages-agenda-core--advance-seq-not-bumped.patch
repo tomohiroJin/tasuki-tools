@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+index 795911bfe..25b2a0b12 100644
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -104,7 +104,7 @@ function moveForward(s: AgendaState, at: number): AgendaState {
+  */
+ function advanceStep(s: AgendaState, at: number): AgendaState {
+   const moved = moveForward(s, at);
+-  const seq = s.advanceSeq + 1;
++  const seq = s.advanceSeq;
+   return {
+     ...moved,
+     advanceSeq: seq,

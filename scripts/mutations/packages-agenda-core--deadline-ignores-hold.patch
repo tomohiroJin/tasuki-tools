@@ -1,0 +1,12 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+index 795911bfe..c0d68dea9 100644
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -168,7 +168,6 @@ const budgetOf = (step: PlannedStep): number => (step.durationSec + step.extensi
+ export function deadlineOf(s: AgendaState): number | null {
+   if (s.phase !== "running" || s.runningSince === null) return null;
+   // 取り消して戻した、持ち時間を過ぎたステップは、自動の次へを止めている（超過を許す）
+-  if (s.holdId !== null) return null;
+   const step = s.steps.find((x) => x.id === s.currentId);
+   if (step === undefined) return null;
+   return s.runningSince + budgetOf(step) - s.accumulatedMs;

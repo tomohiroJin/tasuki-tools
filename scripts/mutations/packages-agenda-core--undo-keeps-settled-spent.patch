@@ -1,11 +1,11 @@
 diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
-index b69631181..f706b230a 100644
+index 795911bfe..6c309827f 100644
 --- a/packages/agenda-core/src/agenda.ts
 +++ b/packages/agenda-core/src/agenda.ts
-@@ -132,7 +132,7 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; now: n
+@@ -142,7 +142,7 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; seq: n
    if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
    const la = s.lastAdvance;
-   if (la === null || la.toId !== input.toId || input.now - la.at >= UNDO_WINDOW_MS) return ok(s);
+   if (la === null || la.toId !== input.toId || la.seq !== input.seq || input.now - la.at >= UNDO_WINDOW_MS) return ok(s);
 -  const steps = s.steps.map((x) => (la.settledIds.includes(x.id) ? { ...x, spentMs: null } : x));
 +  const steps = s.steps;
    const restored: AgendaState = {

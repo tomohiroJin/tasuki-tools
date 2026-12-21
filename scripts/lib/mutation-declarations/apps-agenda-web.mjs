@@ -1709,4 +1709,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/records-on-finish.test.tsx"],
     note: "#771。終了を取り消してもう一度終了すると、同じ会の記録が重複して増える。",
   },
+  {
+    label: "「取り消す」が、写しが運ぶ進みの通番を載せず、0 を送る",
+    patch: "apps-agenda-web--undo-sends-no-seq.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/undo-notice.test.tsx", "tests/agenda-room.test.tsx"],
+    note: "#771 のレビュー。通番が合わず、2 回目以降の進みを取り消せない（サーバーが何もしない）。",
+  },
 ];

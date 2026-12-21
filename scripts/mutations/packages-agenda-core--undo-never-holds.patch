@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+index 795911bfe..0bfa9cafb 100644
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -158,7 +158,7 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; seq: n
+   // 戻した区切りの計時が、取り消した時刻までに持ち時間に達しているか（一時停止中の計時は動かない）
+   const timerMs = la.accumulatedMs + (la.runningSince === null ? 0 : input.now - la.runningSince);
+   const overdue = from !== undefined && from.onTimeout === "advance" && timerMs >= budgetOf(from);
+-  return ok({ ...restored, holdId: overdue ? la.fromId : null });
++  return ok({ ...restored, holdId: null });
+ }
+ 
+ /** いまの区切りの持ち時間（ms） */
