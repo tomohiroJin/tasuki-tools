@@ -435,12 +435,13 @@ test.describe('進行タイマーは「次へ」の直後に取り消せる', ()
     }
     await page.getByRole('button', { name: '次へ', exact: true }).click();
     await expect(page.getByRole('button', { name: '次へ', exact: true })).toHaveCount(0);
-    await expect(page.getByText('終了しました', { exact: true })).toBeVisible();
+    // 「終了しました」は見える知らせと読み上げの領域（agenda-live）の両方に出るので、見える知らせに絞る
+    await expect(page.locator('.run-undo-text')).toHaveText('終了しました');
 
     await page.getByRole('button', { name: '取り消す', exact: true }).click();
     await expect(dialName(page)).toHaveText('予備');
     await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
-    await expect(page.getByText('取り消しました', { exact: true })).toBeVisible();
+    await expect(page.locator('.run-undo-text')).toHaveText('取り消しました');
 
     expect(consoleWatcher.errors).toEqual([]);
   });
