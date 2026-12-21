@@ -48,7 +48,7 @@ export function commandToTests(command, runner) {
 }
 
 const LINE = /^\uFEFF?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.(\d+)Z (?:\[(w\d+)\] )?(.*)$/;
-const MUTATION = /^--- 変異 #(\d+):/;
+const MUTATION = /^--- 変異 #(\S+):/;
 const CONTROL = /^ {2}対照: ○ 通過(（使い回し）)?（(.+)（cwd: ([^,]+), runner: (\w+)））$/;
 const DETECT = /^ {2}検出: [○×]/;
 
@@ -67,7 +67,7 @@ export function parseMutationLog(text) {
     const body = m[4];
     let hit;
     if ((hit = MUTATION.exec(body))) {
-      open.set(worker, { id: Number(hit[1]), start: at });
+      open.set(worker, { id: /^\d+$/.test(hit[1]) ? Number(hit[1]) : hit[1], start: at });
     } else if ((hit = CONTROL.exec(body))) {
       const cur = open.get(worker);
       if (!cur || cur.controlAt !== undefined) continue;
@@ -219,7 +219,7 @@ export function weightsFrom({ defaults, rows }, fallback = RUNNER_COST_SECONDS) 
 export function simulateShards(records, { shards, jobs, weightOf, isHeavy }) {
   const byId = new Map();
   for (const r of records) byId.set(r.id, r);
-  const mutations = [...byId.values()].sort((a, b) => a.id - b.id).map((r) => ({ id: r.id, pkg: r.pkg, tests: r.tests, runner: r.runner }));
+  const mutations = [...byId.values()].sort((a, b) => String(a.id).localeCompare(String(b.id), "en", { numeric: true })).map((r) => ({ id: r.id, pkg: r.pkg, tests: r.tests, runner: r.runner }));
   const seconds = (m) => {
     const r = byId.get(m.id);
     return (r.controlSec ?? 0) + r.detectSec;
