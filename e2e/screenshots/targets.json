@@ -1,0 +1,22 @@
+{
+  "//": "PR ごとの撮影（#806）の、アプリと変更の置き場の対応。**アプリを足すときは 1 行足す**（apps/ の足し忘れは scripts/ci-screens.test.mjs が落とす。開く手順は e2e/screenshots/openers.ts に同じ名前で足す）。paths はそのアプリの置き場（apps/ の package.json の位置と、E2E の Caddy が読む deploy/<アプリ>/）。**パッケージはここに書かない**: 各アプリの package.json の workspace 依存を推移的にたどり、1 つのアプリだけが読むものはそのアプリの置き場、2 つ以上が読むもの（ui・room-core・sync-client・protocol など）は共有として scripts/lib/ci-screens.mjs が導く。shared はパッケージでない置き場（変わると全アプリの画面が変わりうる。全アプリを撮る）。",
+  "apps": [
+    { "app": "landing", "paths": ["apps/landing/", "deploy/landing/"] },
+    { "app": "timer", "paths": ["apps/timer-web/", "deploy/timer/"] },
+    { "app": "poker", "paths": ["apps/poker-web/", "deploy/poker/"] },
+    { "app": "topic", "paths": ["apps/topic-web/", "deploy/topic/"] },
+    { "app": "roulette", "paths": ["apps/roulette-web/", "deploy/roulette/"] },
+    { "app": "agenda", "paths": ["apps/agenda-web/", "deploy/agenda/"] },
+    { "app": "checkin", "paths": ["apps/checkin-web/", "deploy/checkin/"] },
+    { "app": "track", "paths": ["apps/track-web/", "deploy/track/"] },
+    { "app": "dice", "paths": ["apps/dice-web/", "deploy/dice/"] },
+    { "app": "amida", "paths": ["apps/amida-web/", "deploy/amida/"] },
+    { "app": "vote", "paths": ["apps/vote-web/", "deploy/vote/"] }
+  ],
+  "shared": [
+    "e2e/screenshots/", "e2e/playwright.screenshots.config.ts", "e2e/playwright.config.ts", "e2e/package.json", "e2e/support/", "e2e/harness/", "e2e/fixtures/",
+    "deploy/caddy/", "toolchain.json",
+    "scripts/summarize-screens.mjs", "scripts/lib/ci-screens.mjs", ".github/workflows/ci.yml"
+  ],
+  "notScreens": ["apps/tasuki-sync/"]
+}

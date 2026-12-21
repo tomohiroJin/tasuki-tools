@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/ci-screens.mjs b/scripts/lib/ci-screens.mjs
+--- a/scripts/lib/ci-screens.mjs
++++ b/scripts/lib/ci-screens.mjs
+@@ -22,7 +22,7 @@ function isNotScreenFile(file) {
+  */
+ export function decideScreens(changedFiles, targets) {
+   const all = targets.apps.map((a) => a.app);
+-  if (!Array.isArray(changedFiles) || changedFiles.length === 0) return { screens: true, apps: all };
++  if (!Array.isArray(changedFiles) || changedFiles.length === 0) return { screens: false, apps: [] };
+   const hit = new Set();
+   for (const file of changedFiles) {
+     if (isNotScreenFile(file)) continue;

@@ -1,0 +1,12 @@
+diff --git a/scripts/summarize-screens.mjs b/scripts/summarize-screens.mjs
+--- a/scripts/summarize-screens.mjs
++++ b/scripts/summarize-screens.mjs
+@@ -31,7 +31,7 @@ export function collectShots(dir) {
+       if (shot) found.push(shot);
+     }
+   }
+-  return found.sort((a, b) => a.app.localeCompare(b.app) || a.state.localeCompare(b.state) || a.width - b.width);
++  return found.sort((a, b) => a.app.localeCompare(b.app) || a.state.localeCompare(b.state) || String(a.width).localeCompare(String(b.width)));
+ }
+ 
+ const unique = (values) => [...new Set(values)];

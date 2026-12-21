@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -393,7 +393,7 @@ jobs:
+         if: steps.scope.outputs.screens == 'true'
+         continue-on-error: true
+         env:
+-          TASUKI_SHOT_APPS: ${{ steps.scope.outputs.screen_apps }}
++          TASUKI_SHOT_APPS: ${{ steps.scope.outputs.apps }}
+           TASUKI_SHOT_DIR: screens-out
+         run: pnpm --filter @tasuki/e2e e2e:screens
+ 

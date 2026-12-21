@@ -448,4 +448,18 @@ export const PKG_MUTATIONS = [
       RESERVED_5470_5479 + " " + "敵対的レビュー。Playwright の pauseAt の振る舞いが変わって時計が止まらなくても補助は通り、" +
       "spec は止まった前提のまま実時間で動く盤を見て、時々だけ赤になる。",
   },
+  {
+    label: "撮るアプリの指定が、知らない名前を落とさずに黙って捨てる",
+    patch: "e2e--screens-unknown-app-name-ignored.patch",
+    pkg: "e2e",
+    tests: ["tests/screenshot-targets.test.ts"],
+    note: "#806。綴りの違いで 0 件のまま緑になり、撮ったつもりで何も見せられない。",
+  },
+  {
+    label: "撮影の着き方（OPENERS）から、表にあるアプリが欠ける",
+    patch: "e2e--screens-openers-misses-an-app.patch",
+    pkg: "e2e",
+    tests: ["tests/screenshot-targets.test.ts"],
+    note: "#806。そのアプリだけ撮影が着き方を持たず、撮影の段が落ちるか黙って飛ぶ（表と着き方の食い違い）。",
+  },
 ];

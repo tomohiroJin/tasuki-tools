@@ -12,6 +12,7 @@
 
 import fs from "node:fs";
 import { decideScope } from "./lib/ci-scope.mjs";
+import { decideScreens, formatScreenOutputs, loadResolvedTargets } from "./lib/ci-screens.mjs";
 import { execFileSync } from "node:child_process";
 import { isDirectRun } from "./lib/direct-run.mjs";
 
@@ -59,20 +60,44 @@ function changedFiles() {
   throw new Error(`判定に対応していないイベントです: ${eventName}`);
 }
 
+/**
+ * 画面の判定（#806）。表が読めない・判定が落ちたときは、撮る側（全アプリ。`apps` が空なら撮影は全アプリ）へ倒す。
+ * **ここで落ちても、code の判定と出力は変えない**（見せるだけの撮影の不具合で、必須の検査の範囲を巻き込まない）。
+ */
+export function decideScreensOrAll(files, load = loadResolvedTargets) {
+  try {
+    return decideScreens(files, load());
+  } catch (error) {
+    console.log(`画面の判定ができないため全アプリを撮ります: ${error.message}`);
+    return { screens: true, apps: [] };
+  }
+}
+
+/** `$GITHUB_OUTPUT` へ書く全行（code の行は画面の判定の成否に左右されない）。 */
+export function buildOutputs(scope, files, load = loadResolvedTargets) {
+  return formatOutputs(scope) + formatScreenOutputs(decideScreensOrAll(files, load));
+}
+
 function main() {
   let scope;
+  let files = [];
   try {
-    const files = changedFiles();
+    files = changedFiles();
     scope = decideScope(files);
-    console.log(`変更 ${files.length} ファイル → code=${scope.code}`);
-    for (const f of files) console.log(`  ${f}`);
   } catch (error) {
     // **fail-open**: 判定できなければ全部走らせる
     scope = { code: true };
+    files = [];
     console.log(`判定できないため全ジョブを走らせます: ${error.message}`);
   }
+  // 画面に触れるか・どのアプリか（#806）。撮影は見せるだけの別ジョブが読む。code の判定とは独立
+  const outputs = buildOutputs(scope, files);
+  if (files.length > 0) {
+    console.log(`変更 ${files.length} ファイル → ${outputs.trim().split("\n").join(" ")}`);
+    for (const f of files) console.log(`  ${f}`);
+  }
   const out = process.env.GITHUB_OUTPUT;
-  if (out) fs.appendFileSync(out, formatOutputs(scope));
+  if (out) fs.appendFileSync(out, outputs);
 }
 
 if (isDirectRun(import.meta.url, process.argv[1])) main();

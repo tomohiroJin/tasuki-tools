@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/ci-screens.mjs b/scripts/lib/ci-screens.mjs
+--- a/scripts/lib/ci-screens.mjs
++++ b/scripts/lib/ci-screens.mjs
+@@ -62,7 +62,7 @@ export function resolveTargets(targets, manifests) {
+   closures.forEach((names, i) => names.forEach((n) => users.set(n, [...(users.get(n) ?? []), i])));
+   const dirOf = (name) => `${byName.get(name).dir}/`;
+   const sorted = (xs) => [...xs].sort();
+-  const sharedPackages = sorted([...users].filter(([, idx]) => idx.length >= 2).map(([n]) => dirOf(n)));
++  const sharedPackages = sorted([...users].filter(([, idx]) => idx.length >= 3).map(([n]) => dirOf(n)));
+   return {
+     apps: targets.apps.map((a, i) => ({
+       app: a.app,

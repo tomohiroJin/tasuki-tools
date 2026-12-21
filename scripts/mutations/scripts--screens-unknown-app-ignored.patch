@@ -1,0 +1,11 @@
+diff --git a/scripts/lib/ci-screens.mjs b/scripts/lib/ci-screens.mjs
+--- a/scripts/lib/ci-screens.mjs
++++ b/scripts/lib/ci-screens.mjs
+@@ -31,7 +31,6 @@ export function decideScreens(changedFiles, targets) {
+     const owner = targets.apps.find((a) => a.paths.some((p) => file.startsWith(p)));
+     if (owner) hit.add(owner.app);
+     // 表に無いアプリ（apps/ の新顔）は、どれを撮ればよいか分からないので全アプリ
+-    else if (file.startsWith("apps/")) return { screens: true, apps: all };
+   }
+   return { screens: hit.size > 0, apps: all.filter((a) => hit.has(a)) };
+ }

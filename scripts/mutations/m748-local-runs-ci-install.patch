@@ -1,11 +1,12 @@
+diff --git a/scripts/local-check.mjs b/scripts/local-check.mjs
 --- a/scripts/local-check.mjs
 +++ b/scripts/local-check.mjs
-@@ -71,7 +71,7 @@
+@@ -72,7 +72,7 @@ export function deriveChecks(workflow) {
        reason = "CI の導入処理。手元では先に依存・ブラウザを導入する";
      }
      if (/^node scripts\/install-with-supply-chain-check\.mjs(?:\s|$)/.test(command)) {
 -      reason = "新規チェックアウトの CI で install の検証実行を確かめる処理。導入済みの手元では省略する";
 +      reason = undefined;
      }
+     if (step.job === "screens") reason = "CI の PR ごとの撮影（#806）。見せるだけで合否に使わない。手元は live-check（docs/guides/procedures/live-check.md）";
      if (step.job === "mutation-all" || step.job === "e2e") reason = "CI の結果集約。手元は最後の一覧と終了コードで集約する";
-     if (reason) { checks.push({ job: step.job, command, reason }); continue; }

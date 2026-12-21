@@ -1,0 +1,10 @@
+diff --git a/scripts/lib/ci-screens.mjs b/scripts/lib/ci-screens.mjs
+--- a/scripts/lib/ci-screens.mjs
++++ b/scripts/lib/ci-screens.mjs
+@@ -38,5 +38,5 @@ export function decideScreens(changedFiles, targets) {
+ 
+ /** `$GITHUB_OUTPUT` へ書く行。 */
+ export function formatScreenOutputs(result) {
+-  return `screens=${result.screens}\nscreen_apps=${result.apps.join(",")}\n`;
++  return `screens=${result.screens}\napps=${result.apps.join(",")}\n`;
+ }

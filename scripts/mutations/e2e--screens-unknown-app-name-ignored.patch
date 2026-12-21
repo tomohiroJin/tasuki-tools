@@ -1,0 +1,12 @@
+diff --git a/e2e/screenshots/targets.ts b/e2e/screenshots/targets.ts
+--- a/e2e/screenshots/targets.ts
++++ b/e2e/screenshots/targets.ts
+@@ -29,7 +29,7 @@ export function resolveShotApps(env: Record<string, string | undefined>, known:
+   if (raw === undefined || raw === '' || raw === 'all') return known;
+   const wanted = raw.split(',').map((s) => s.trim()).filter((s) => s !== '');
+   const unknown = wanted.filter((a) => !known.includes(a));
+-  if (unknown.length > 0) {
++  if (unknown.length > 99) {
+     throw new Error(`TASUKI_SHOT_APPS に知らないアプリがあります: ${unknown.join(', ')}（表: ${known.join(', ')}）`);
+   }
+   return known.filter((a) => wanted.includes(a));

@@ -1,0 +1,12 @@
+diff --git a/e2e/playwright.screenshots.config.ts b/e2e/playwright.screenshots.config.ts
+--- a/e2e/playwright.screenshots.config.ts
++++ b/e2e/playwright.screenshots.config.ts
+@@ -10,7 +10,7 @@ import { defineConfig } from '@playwright/test';
+ import base from './playwright.config';
+ 
+ export default defineConfig(base, {
+-  testDir: './screenshots',
++  testDir: './specs',
+   testMatch: '**/*.shots.ts',
+   // 撮影は見せるだけ。流し直しで揺れを隠さず、1 回で落ちたら落ちたと見せる
+   retries: 0,
