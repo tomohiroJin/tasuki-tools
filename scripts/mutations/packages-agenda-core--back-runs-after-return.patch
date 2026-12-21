@@ -1,0 +1,12 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -184,7 +184,7 @@
+   const overdue = target.onTimeout === "advance" && spent >= budgetOf(target);
+   return ok({
+     ...s,
+-    phase: "paused",
++    phase: "running",
+     steps,
+     currentId: target.id,
+     stepStartedAt: input.now - spent,

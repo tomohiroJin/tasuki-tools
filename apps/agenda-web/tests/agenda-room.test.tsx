@@ -923,6 +923,14 @@ describe('済んだステップへ戻る', () => {
     expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-1', seq: 2 }]);
   });
 
+  it('Given 飛ばしたステップのある終了の一覧 / When 見る / Then 飛ばした行には「戻る」が無く、済んだ行にはある', () => {
+    const d = new Driver([1, 2, 3]).skip('s-3').next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    expect(screen.getByRole('button', { name: backRowLabel('S1') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: backRowLabel('S2') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: backRowLabel('S3') })).toBeNull();
+  });
+
   it('Given 終了した画面 / When 戻ったフレームを受ける / Then 進行の画面へ戻り、「S1 に戻りました」を知らせる', () => {
     const d = new Driver([1, 2]).next(60_000).next(180_000);
     joinedRoom(d.view(300_000));

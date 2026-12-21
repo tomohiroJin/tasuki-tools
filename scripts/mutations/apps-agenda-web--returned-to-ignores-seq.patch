@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/agenda-view.ts b/apps/agenda-web/src/agenda-view.ts
+--- a/apps/agenda-web/src/agenda-view.ts
++++ b/apps/agenda-web/src/agenda-view.ts
+@@ -138,7 +138,7 @@
+  * 取り消しは進みの通番を変えず、戻るときは 1 増えるので、通番が増えて位置が戻ったことで見分ける。
+  */
+ export function returnedTo(prev: AgendaView, next: AgendaView): StepView | null {
+-  if (!movedBack(prev, next) || next.advanceSeq <= prev.advanceSeq) return null;
++  if (!movedBack(prev, next)) return null;
+   return currentStep(next) ?? null;
+ }
+ 

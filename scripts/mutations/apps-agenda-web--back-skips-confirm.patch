@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/StepList.tsx b/apps/agenda-web/src/components/StepList.tsx
+--- a/apps/agenda-web/src/components/StepList.tsx
++++ b/apps/agenda-web/src/components/StepList.tsx
+@@ -140,7 +140,7 @@
+         </li>,
+       );
+     }
+-    items.push(<RowItem key={row.id} row={row} grouped={grouped} flatRounds={flatRounds} canOperate={canOperate} onSetSkipped={onSetSkipped} onAskBack={backAsking.ask} />);
++    items.push(<RowItem key={row.id} row={row} grouped={grouped} flatRounds={flatRounds} canOperate={canOperate} onSetSkipped={onSetSkipped} onAskBack={(id) => onBack(id, view.advanceSeq)} />);
+     // 戻る確認は、押した行の直後に差し込む
+     if (backAsking.askingId === row.id && row.status === 'done') {
+       items.push(

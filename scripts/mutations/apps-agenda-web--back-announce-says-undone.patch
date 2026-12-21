@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/hooks/use-run-signals.ts b/apps/agenda-web/src/hooks/use-run-signals.ts
+--- a/apps/agenda-web/src/hooks/use-run-signals.ts
++++ b/apps/agenda-web/src/hooks/use-run-signals.ts
+@@ -65,7 +65,7 @@
+     if (wentBack(prev, next)) parts.push(UNDONE_ANNOUNCE);
+     // 済んだステップへ戻ったとき（#771 の 2 切れ目）。いまのステップの案内の代わりに、戻ったことを戻り先の名前で言う
+     const returned = returnedTo(prev, next);
+-    if (returned !== null) parts.push(backedNotice(returned.name));
++    if (returned !== null) parts.push(UNDONE_ANNOUNCE);
+     else if (stepChanged) parts.push(announceStep(centerLines(next).name));
+     if (struck) parts.push(TIMEOUT_ANNOUNCE);
+     if (prev.phase === 'running' && next.phase === 'paused') parts.push(PAUSED_ANNOUNCE);

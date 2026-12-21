@@ -1,0 +1,11 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -175,7 +175,6 @@
+  */
+ export function goBack(s: AgendaState, input: { toId: string; seq: number; now: number }): R<"AGENDA_NOT_STARTED"> {
+   if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
+-  if (input.seq !== s.advanceSeq) return ok(s);
+   const idx = s.steps.findIndex((x) => x.id === input.toId);
+   const target = s.steps[idx];
+   if (target === undefined || target.skipped || target.spentMs === null) return ok(s);

@@ -1,0 +1,12 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -187,7 +187,7 @@
+     phase: "paused",
+     steps,
+     currentId: target.id,
+-    stepStartedAt: input.now - spent,
++    stepStartedAt: input.now,
+     runningSince: null,
+     accumulatedMs: spent,
+     finishedAtMs: null,

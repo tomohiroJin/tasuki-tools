@@ -1,0 +1,12 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -178,7 +178,7 @@
+   if (input.seq !== s.advanceSeq) return ok(s);
+   const idx = s.steps.findIndex((x) => x.id === input.toId);
+   const target = s.steps[idx];
+-  if (target === undefined || target.skipped || target.spentMs === null) return ok(s);
++  if (target === undefined || target.skipped) return ok(s);
+   const spent = target.spentMs;
+   const steps = s.steps.map((x, i) => (i >= idx ? { ...x, spentMs: null } : x));
+   const overdue = target.onTimeout === "advance" && spent >= budgetOf(target);
