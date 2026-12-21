@@ -44,7 +44,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { findGitInvocations, simpleGitCommand, mentionsDiscardOperation, hasUnreadableQuote, hasShellExpansion, OPERATION_WORDS, SHELL_TOOLS } from "./agent-guard.mjs";
+import { findGitInvocations, simpleGitCommand, mentionsDiscardOperation, hasUnreadableQuote, hasShellExpansion, viaXargs, stripHeredocBodies, OPERATION_WORDS, SHELL_TOOLS } from "./agent-guard.mjs";
 
 /** 通す（確かめなくてよい）ときの結果。 */
 const SAFE = Object.freeze({ verdict: "safe" });
@@ -257,6 +257,8 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
   const candidates = invocations.filter((h) => {
     if (h.id === "unreadable") return true; // 入れ子が深すぎて読み切れない
     const sub = h.words[h.start];
+    // `xargs git …` は標準入力から後ろの引数が足されるので、下位コマンドが無くても（`echo stash | xargs git`）候補にする
+    if (viaXargs(h.words, h.start)) return sub === undefined || DISCARD_SUBS.has(sub) || sub.startsWith("$");
     return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$")); // `git $S` の変数は何の下位コマンドか分からない
   });
   if (candidates.length === 0) return null;
@@ -267,9 +269,17 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
     // 単純でない形（つないだ・展開した・`cd`・環境変数・`-c` など）は、cwd で変更を確かめられない。消さない形（読むだけ・枝の切り替えほか）の
     // 呼び出しだけなら通し、確かめが要る形・消す操作そのものが 1 つでもあれば、書き直させる（deny）
     // `git checkout <1 語>` の 1 語が枝かパスかは、実際の作業場所（`cd` の先）で決まるので、つないだ形ではパスかもしれない側に倒す（`exists` は常に真）。
-    // 入力のリダイレクト・zsh の数の範囲（`file<1-9>.ts`）で語が欠けて見える形も、パスを取る形（checkout・restore ほか）は確かめが要る形になるので deny に倒れる
+    // 入力のリダイレクト・zsh の数の範囲（`<1-9>.ts`・`<->`）は、字句の段で語が欠けて見え（`git checkout <1-9>.ts` が `git checkout` だけに見える）、
+    // 引数なしの `git checkout` は通す形なので、パスを取る形が素通りする。zsh が `1.ts 2.ts` に展開する形は、確かめられない形として止める
+    // （2026-12-21・PR #817 の 2 回目のレビュー。daab60ea3 の「確かめは冗長」は誤りだった）
+    // `xargs git …` は標準入力から引数が足される（`git diff --name-only | xargs git checkout`）ので、何が渡るか読めない形として通さない
     const allSafe =
-      candidates.every((h) => h.id !== "unreadable" && h.words[h.start] !== undefined && !h.words[h.start].startsWith("$") && classify({ sub: h.words[h.start], rest: h.words.slice(h.start + 1) }, () => true).verdict === "safe");
+      !/<\d*-\d*>/.test(stripHeredocBodies(command) ?? command) &&
+      candidates.every(
+        (h) =>
+          h.id !== "unreadable" && !viaXargs(h.words, h.start) && h.words[h.start] !== undefined && !h.words[h.start].startsWith("$") &&
+          classify({ sub: h.words[h.start], rest: h.words.slice(h.start + 1) }, () => true).verdict === "safe",
+      );
     return allSafe ? null : denyUnknownForm();
   }
   // `git -C <パス>` は、そのパスを作業ツリーとして確かめる（#612。パスの存在も変更もそこで見る）

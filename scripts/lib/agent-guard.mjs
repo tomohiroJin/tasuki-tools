@@ -165,7 +165,7 @@ export const MERGE_COMMANDS = [
     why: "gh api での PR のマージ（pulls/<番号>/merge・mergePullRequest・enablePullRequestAutoMerge）",
   },
   {
-    id: "git-push-main", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => pushesToMain(words.slice(start + 1)),
+    id: "git-push-main", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => viaXargs(words, start) || pushesToMain(words.slice(start + 1)),
     why: "main への直接の push（main へのマージと同じ）",
   },
 ];
@@ -200,11 +200,11 @@ function pushesToMain(args) {
  */
 export const HISTORY_COMMANDS = [
   {
-    id: "git-reset-hard-rev", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS, when: (words, start) => resetsHardToOtherRev(words.slice(start + 1)),
+    id: "git-reset-hard-rev", program: "git", args: ["reset"], argOpts: GIT_ARG_OPTS, when: (words, start) => viaXargs(words, start) || resetsHardToOtherRev(words.slice(start + 1)),
     why: "git reset --hard <HEAD 以外> は、push していないコミットを黙って落とす",
   },
   {
-    id: "git-push-rewrite", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => pushRewritesRemote(words.slice(start + 1)),
+    id: "git-push-rewrite", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => viaXargs(words, start) || pushRewritesRemote(words.slice(start + 1)),
     why: "リモートの枝の履歴の書き換え（force push）・削除（--delete・:<枝>・--prune）",
   },
   {
@@ -212,6 +212,16 @@ export const HISTORY_COMMANDS = [
     why: "gh api でのリモートの枝の削除（DELETE …/git/refs/heads/…）",
   },
 ];
+
+/**
+ * `xargs` を経た呼び出しか（`… | xargs git reset`）。標準入力から後ろの引数が足されるので、語の並びだけでは何が渡るか読めない
+ * （`echo --hard origin/main | xargs git reset`・`git diff --name-only | xargs git checkout`。PR #817 の 2 回目のレビュー）。
+ * @param {string[]} words 呼び出しの語の並び
+ * @param {number} start 下位コマンドの位置（`git` の後ろ）
+ */
+export function viaXargs(words, start) {
+  return words.slice(0, start).some((w) => path.posix.basename(w) === "xargs");
+}
 
 /** `git reset` の引数が、`--hard`（省略形も）で HEAD 以外の rev へ動かすか。rev を書かない形・`HEAD`・`@` は HEAD のままなので当てない（未コミットの変更の判定が見る）。 */
 function resetsHardToOtherRev(args) {

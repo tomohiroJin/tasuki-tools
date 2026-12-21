@@ -365,6 +365,7 @@ describe("人に聞くのは固定の一覧だけ（2026-12-20・#804・docs/adr
       // 値を次の語に取る全体の選択肢（git --help の一覧）をサブコマンドと読み違えない
       "git -c core.x=y push origin main", "git --git-dir .git push origin main", "git --git-dir=.git push origin main", "git --work-tree . push origin main", "git --namespace ns push origin main",
       "git --config-env a.b=HOME push origin main", "git --config-env=a.b=HOME push origin main", "git --attr-source HEAD push origin main", "git --no-pager push origin main",
+      "echo main | xargs git push origin", "echo HEAD:main | xargs -n1 git push origin",
     ]) {
       assert.equal(decision(c), "ask", `まとめ役: ${c}`);
       assert.equal(decision(c, true), "ask", `サブ: ${c}`);

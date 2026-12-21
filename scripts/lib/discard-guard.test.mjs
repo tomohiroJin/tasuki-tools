@@ -302,6 +302,11 @@ describe("確かめられない形は聞かずに deny にし、書き直し方�
     "git stash && git pull && git stash pop", "for f in a b; do git checkout -- $f; done", "git stash $(echo)", "cd ../wt && git checkout a.ts",
     "cd ../wt && git reset --hard", "git -C ../wt stash && git -C ../wt stash pop", "git -C ~/wt stash", "git -c core.x=y stash", "bash -c 'git stash'", "git checkout -- {a,b}.ts",
     "GIT_DIR=x git stash", "git status --porcelain && git checkout -- a.ts", "git clean -fd && git status", "xargs git checkout --", "git -C ../wt -C sub stash",
+    // xargs は標準入力から後ろの引数を足す。`--` が無い形・引数が後から来る形も、何が渡るか読めないので止める（2026-12-21・PR #817 の 2 回目のレビュー）
+    "git diff --name-only | xargs git checkout", "git ls-files -m | xargs -n1 git checkout", "git ls-files -m | xargs -r git checkout", "xargs -a list.txt git checkout",
+    "xargs git checkout < files.txt", "echo --hard | xargs git reset", "echo --hard origin/main | xargs git reset", "echo -f main | xargs git checkout", "echo stash | xargs git",
+    // `<1-9>`・`<->` は zsh が `1.ts 2.ts` に展開する。字句の段で語が欠け、引数なしの `git checkout`（通す形）に見える
+    "git checkout <1-9>.ts", "git checkout <->.ts", "git checkout <1-9>", "git status; git checkout <1-9>.ts", "git status && git restore <->", "git checkout file<1-9>.ts",
   ];
   test("単純でない形は deny（ask でも通すでもない）で、理由に直し方がある", async () => {
     for (const c of forms) {
@@ -377,7 +382,7 @@ describe("候補は、字句に分けたコマンドの語で決める（名前�
     "pnpm test 2>&1 | grep -E \"survived|reset\"; git status", "git log -1 && node scripts/x.mjs --reset", "git status --porcelain; ls",
     "git add a.ts && git commit -m \"fix: reset the state\"", "git commit -m 'fix: restore the stash' && git push origin HEAD",
     "git commit -m \"$(cat <<'EOF'\nfix: git reset --hard の説明\nEOF\n)\" && git status",
-    "node -e \"const g='git'; const a=[]; a.push('reset')\"", "echo 'git stash' | bash", "echo stash | xargs git",
+    "node -e \"const g='git'; const a=[]; a.push('reset')\"", "echo 'git stash' | bash",
     "git diff > /tmp/x.patch && git apply -R /tmp/x.patch", "git status --porcelain -- a.ts && git apply -R /tmp/break.patch",
     "gh pr view 817 && git log -1", "git alias-co -- a.ts git restore",
     // 消さない形（読むだけ・枝の切り替え・-f の無い rm・worktree）は、つないでも通す
