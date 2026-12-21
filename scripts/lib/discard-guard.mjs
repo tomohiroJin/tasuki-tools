@@ -62,15 +62,6 @@ const ASK_DISCARD = Object.freeze({ verdict: "ask-discard" });
 /** 候補にする下位コマンド（未コミットの変更を消しうる git の操作の名前。`agent-guard.mjs` の唯一の置き場から取る）。 */
 const DISCARD_SUBS = new Set(OPERATION_WORDS.gitDiscard);
 
-/**
- * `xargs git <語>` で、候補から外してよい下位コマンドの語（読むだけ・記録するだけ。置き換えの印が無いときだけ）。
- * これ以外の語（`checkout`・`stash` ほかの破棄の操作・`$S`・`{}`・未知の語）は、xargs を経たら候補にして止める（fail closed）。
- */
-const XARGS_PLAIN_SUBS = new Set([
-  "status", "log", "diff", "show", "blame", "grep", "ls-files", "ls-tree", "ls-remote", "rev-parse", "rev-list", "cat-file", "describe", "shortlog",
-  "name-rev", "merge-base", "for-each-ref", "add", "commit", "fetch", "tag", "branch", "remote", "reflog",
-]);
-
 /** `:` で始まる魔法の pathspec（`:/a.ts`・`:(icase)A.TS`）。枝の名前は `:` で始まれない（#612 の再レビュー）。 */
 const isMagicPathspec = (w) => w.startsWith(":");
 
@@ -266,13 +257,10 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
   const candidates = invocations.filter((h) => {
     if (h.id === "unreadable") return true; // 入れ子が深すぎて読み切れない
     const sub = h.words[h.start];
-    // `xargs git …` は標準入力から後ろの引数が足されるので、下位コマンドが無くても（`echo stash | xargs git`）候補にする。
-    // 置き換えの印（`-I{}`・`-i`・`--replace`）があれば、下位コマンドそのものが入力から入る（`echo checkout | xargs -I{} git {} -- a.ts`）ので、語にかかわらず候補にする。
-    // 印が無いときは、読むだけ・記録するだけと分かる下位コマンドの語（{@link XARGS_PLAIN_SUBS}）だけ候補から外す
-    if (viaXargs(h.words, h.start)) {
-      const replaces = h.words.slice(0, h.start).some((w) => /^-[Ii]/.test(w) || /^--replace(?:=|$)/.test(w));
-      return replaces || sub === undefined || !XARGS_PLAIN_SUBS.has(sub);
-    }
+    // `xargs git …` は、下位コマンドの語にかかわらず常に候補にする（例外なし）。標準入力から後ろの引数が足され（`echo stash | xargs git`）、
+    // 置き換えの印（`-I{}`）があれば下位コマンドそのものも入る（`echo checkout | xargs -I{} git {} -- a.ts`）。読むだけの語（diff・log・fetch ほか）も、
+    // 足された引数（`--output`・`--upload-pack`）でファイルを書く・別のコマンドを走らせうる。まとめ役が日常で流す形は xargs を経ない
+    if (viaXargs(h.words, h.start)) return true;
     return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$")); // `git $S` の変数は何の下位コマンドか分からない
   });
   if (candidates.length === 0) return null;

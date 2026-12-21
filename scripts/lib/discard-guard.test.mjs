@@ -308,6 +308,8 @@ describe("確かめられない形は聞かずに deny にし、書き直し方�
     // 下位コマンドそのものを xargs の入力から入れる形（置き換えの印）。語にかかわらず止める
     "echo checkout | xargs -I{} git {} -- a.ts", "echo checkout | xargs -I X git X -- a.ts", "echo checkout | xargs -i git {} -- a.ts", "echo checkout | xargs --replace=% git % a.ts",
     "echo checkout | xargs -I{} git status {}", "echo x | xargs git foo",
+    // 読むだけの語も例外にしない（足された引数 `--output`・`--upload-pack` でファイルを書く・コマンドを走らせうる。2026-12-21・自動のセキュリティレビュー）
+    "git ls-files | xargs git add", "git ls-files -m | xargs git log -1 --", "git diff --name-only | xargs -n1 git blame", "echo --output=x | xargs git diff", "echo origin | xargs git fetch", "echo x | xargs git status",
     // `<1-9>`・`<->` は zsh が `1.ts 2.ts` に展開する。字句の段で語が欠け、引数なしの `git checkout`（通す形）に見える
     "git checkout <1-9>.ts", "git checkout <->.ts", "git checkout <1-9>", "git status; git checkout <1-9>.ts", "git status && git restore <->", "git checkout file<1-9>.ts",
   ];
@@ -385,8 +387,7 @@ describe("候補は、字句に分けたコマンドの語で決める（名前�
     "pnpm test 2>&1 | grep -E \"survived|reset\"; git status", "git log -1 && node scripts/x.mjs --reset", "git status --porcelain; ls",
     "git add a.ts && git commit -m \"fix: reset the state\"", "git commit -m 'fix: restore the stash' && git push origin HEAD",
     "git commit -m \"$(cat <<'EOF'\nfix: git reset --hard の説明\nEOF\n)\" && git status",
-    "node -e \"const g='git'; const a=[]; a.push('reset')\"", "echo 'git stash' | bash", "git ls-files | xargs git add", "git ls-files -m | xargs git log -1 --", "git diff --name-only | xargs -n1 git blame",
-    "git diff > /tmp/x.patch && git apply -R /tmp/x.patch", "git status --porcelain -- a.ts && git apply -R /tmp/break.patch",
+    "node -e \"const g='git'; const a=[]; a.push('reset')\"", "echo 'git stash' | bash", "git diff > /tmp/x.patch && git apply -R /tmp/x.patch", "git status --porcelain -- a.ts && git apply -R /tmp/break.patch",
     "gh pr view 817 && git log -1", "git alias-co -- a.ts git restore",
     // 消さない形（読むだけ・枝の切り替え・-f の無い rm・worktree）は、つないでも通す
     "cd ../wt && git rm -q a.patch", "git -C ../wt status --porcelain && git -C ../wt checkout -q --detach abc1234", "git fetch origin && git switch -c feat/x origin/main",
