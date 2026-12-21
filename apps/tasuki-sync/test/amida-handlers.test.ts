@@ -1472,4 +1472,34 @@ describe("ゲスト（ルームにいない人）", () => {
     await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Bob" }, { id: "g-bbb", name: "bob" }]));
     expect(errorsTo(h, "a-1")).toEqual(["AMIDA_GUEST_NAME_TAKEN"]);
   });
+
+  it("保存済みのゲストと同じ ID でも、名前を名簿の人の名前に変えれば新しいゲストとして検める（ID だけで見分けない）", async () => {
+    // Given: 名簿に Alice。保存済みのゲスト g-aaa は名簿の誰とも重ならない名前
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "X" }]));
+    h.sent.length = 0;
+
+    // When: 同じ ID のまま、名前を名簿の人（Alice）の名前へ変える
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Alice" }]));
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_GUEST_NAME_TAKEN"]);
+    expect(h.amidas.get(ROOM)?.draft.guests).toEqual([{ id: "g-aaa", name: "X" }]);
+  });
+
+  it("保存済みのゲストと同名（正規化で一致する形）の新しいゲストを別の ID で足すと拒む（保存済みも照合相手に入る）", async () => {
+    // Given: 保存済みのゲスト g-aaa「ゲストZ」。名簿の誰ともその名前は重ならない
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Zed" }]));
+    h.sent.length = 0;
+
+    // When: 保存済みはそのまま、別の ID で大文字小文字だけ違う同名を足す
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Zed" }, { id: "g-bbb", name: "ZED" }]));
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_GUEST_NAME_TAKEN"]);
+    expect(h.amidas.get(ROOM)?.draft.guests).toEqual([{ id: "g-aaa", name: "Zed" }]);
+  });
 });

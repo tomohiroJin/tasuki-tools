@@ -2228,4 +2228,18 @@ export const PKG_MUTATIONS = [
     tests: ["test/amida-handlers.test.ts"],
     note: "#786 のレビュー。保存済みのゲストと同名の人が入室すると、行き先だけを直す書き換えまで AMIDA_GUEST_NAME_TAKEN で拒まれ、そのゲストを消すまで用意を直せない。",
   },
+  {
+    label: "保存済みのゲストの見分けを ID だけにする（名前が同じかを見ない）",
+    patch: "apps-tasuki-sync--guest-saved-matched-by-id-only.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786 のレビュー 2 回目。保存済みのゲストと同じ ID のまま名前を名簿の人の名前に変えると、新しいゲストとして検められず同名が通る。",
+  },
+  {
+    label: "保存済みのゲストを、新しいゲストの同名を見る名簿の側に加えない",
+    patch: "apps-tasuki-sync--guest-saved-not-in-roster.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786 のレビュー 2 回目。保存済みのゲストと同名の新しいゲストを別の ID で足すと通り、同名のゲストが 2 人並ぶ。",
+  },
 ];
