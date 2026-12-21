@@ -11,8 +11,8 @@
 diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
 --- a/packages/amida-core/src/amida.ts
 +++ b/packages/amida-core/src/amida.ts
-@@ -188,7 +188,6 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
-   if (!round.members.some((m) => m.id === byId)) return fail("AMIDA_NOT_MEMBER");
+@@ -275,7 +275,6 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
+   if (!round.members.some((m) => m.id === byId) || round.guestIds.includes(byId)) return fail("AMIDA_NOT_MEMBER");
    if (!inRange(line, round.claims.length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
    if (round.claims[line] !== null) return fail("AMIDA_LINE_TAKEN");
 -  if (claimableCount(round.claims, round.members.map((m) => m.id), byId) <= 0) return fail("AMIDA_QUOTA_REACHED");

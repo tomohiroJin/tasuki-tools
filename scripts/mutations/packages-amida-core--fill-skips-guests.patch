@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index 842b48b5d..3c6c1914b 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -324,7 +324,7 @@ export function fill(s: AmidaState, context: DrawContext): AmidaResult {
+   if (round === null) return fail("AMIDA_NO_ROUND");
+   if (round.phase !== "picking") return fail("AMIDA_NOT_PICKING");
+ 
+-  const claims = drawFill(round.claims, round.members, context.random);
++  const claims = drawFill(round.claims, round.members.filter((m) => !round.guestIds.includes(m.id)), context.random);
+   if (claims.isErr()) return err(claims.error);
+   return settle(s, { ...round, claims: claims.value }, context);
+ }

@@ -154,7 +154,7 @@ describe("makeAmidaBroadcaster.sendCurrent", () => {
 const withExcluded = (excluded: string[]): AmidaState =>
   setDraft(
     INITIAL_AMIDA_STATE,
-    { rows: [{ id: "r0", name: "朝会", count: 1 }], excluded, hidden: true },
+    { rows: [{ id: "r0", name: "朝会", count: 1 }], excluded, guests: [], hidden: true },
     { id: "p-1", name: "あおい" },
     ["p-1", "p-2", "p-3", "p-gone"],
   )._unsafeUnwrap();
@@ -169,6 +169,7 @@ describe("用意（draft）を載せる（#784）", () => {
       expect(frame.draft).toEqual({
         rows: [{ id: "r0", name: "朝会", count: 1 }],
         excluded: ["p-3"],
+        guests: [],
         hidden: true,
         rev: 1,
         editedBy: { id: "p-1", name: "あおい" },

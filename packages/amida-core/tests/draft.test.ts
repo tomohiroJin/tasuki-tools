@@ -33,7 +33,7 @@ const set = (s: AmidaState, i: DraftInput, by = alice) => setDraft(s, i, by, ros
 
 describe("初期の用意", () => {
   it("空・伏せる・版 0・だれも変えていない", () => {
-    expect(INITIAL_AMIDA_STATE.draft).toEqual({ rows: [], excluded: [], hidden: true, rev: 0, editedBy: null });
+    expect(INITIAL_AMIDA_STATE.draft).toEqual({ rows: [], excluded: [], guests: [], hidden: true, rev: 0, editedBy: null });
   });
 });
 
@@ -43,6 +43,7 @@ describe("setDraft", () => {
     expect(s.draft).toEqual({
       rows: [row("a", "朝会"), row("b", "レビュー", 2)],
       excluded: [],
+      guests: [],
       hidden: true,
       rev: 1,
       editedBy: bob,
@@ -197,6 +198,7 @@ describe("toDraftView", () => {
     expect(v).toEqual({
       rows: [row("a", "朝会"), row("b", "レビュー", 2)],
       excluded: [bob.id],
+      guests: [],
       hidden: true,
       rev: 1,
       editedBy: carol,

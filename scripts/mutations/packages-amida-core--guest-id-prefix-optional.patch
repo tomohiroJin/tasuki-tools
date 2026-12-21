@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/limits.ts b/packages/amida-core/src/limits.ts
+index 67db97aff..e3c1ca78c 100644
+--- a/packages/amida-core/src/limits.ts
++++ b/packages/amida-core/src/limits.ts
+@@ -29,7 +29,7 @@ export const MAX_GUESTS = MAX_MEMBERS_PER_ROUND;
+  */
+ export const MAX_GUEST_NAME_LENGTH = 40;
+ /** ゲストの識別子の形（画面が作る）。`g-` で始まり、参加者の ID（UUID・`p_…`）と衝突しない。 */
+-export const GUEST_ID_PATTERN = /^g-[A-Za-z0-9_-]{1,16}$/;
++export const GUEST_ID_PATTERN = /^(g-)?[A-Za-z0-9_-]{1,16}$/;
+ /** 行き先の名前の長さの上限（前後の空白を落とした後の UTF-16 の長さ）。 */
+ export const MAX_DESTINATION_LENGTH = 40;
+ /** wire で受ける参加者の ID の長さの上限。巨大な文字列を検証の前に落とす。 */

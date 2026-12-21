@@ -11,12 +11,12 @@
 diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
 --- a/packages/amida-core/src/amida.ts
 +++ b/packages/amida-core/src/amida.ts
-@@ -135,7 +135,7 @@
-   if (names.some((n) => n.length === 0 || n.length > MAX_DESTINATION_LENGTH)) return fail("AMIDA_INVALID_DESTINATION");
- 
-   // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり
--  const members = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
-+  const members = context.present.filter(() => true).map(copyPerson);
-   if (input.members !== undefined && !sameIds(input.members, members.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
-   if (members.length === 0) return fail("AMIDA_NO_MEMBERS");
+@@ -145,6 +145,6 @@
+   // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり + ゲスト（足した順。#786）。
+   // 顔ぶれの照合（`input.members`）はルームにいる人だけで行う。ゲストは版（`rev`）が守る（ゲストを足す・消すは用意の書き換えで、版が進む）
+-  const room = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
++  const room = context.present.filter(() => true).map(copyPerson);
+   if (input.members !== undefined && !sameIds(input.members, room.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
+   const guests = draft.guests.map(copyPerson);
+   const members = [...room, ...guests];
  

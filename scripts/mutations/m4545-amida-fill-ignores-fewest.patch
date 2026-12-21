@@ -12,12 +12,12 @@ diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
 index be52565e..a3fd06da 100644
 --- a/packages/amida-core/src/amida.ts
 +++ b/packages/amida-core/src/amida.ts
-@@ -203,7 +203,7 @@ export function fill(s: AmidaState, context: DrawContext): AmidaResult {
+@@ -306,7 +306,7 @@ function drawFill(
      if (free.length === 0) break;
-     const counts = round.members.map((m) => countOf(claims, m.id));
+     const counts = people.map((m) => countOf(claims, m.id));
      const fewest = Math.min(...counts);
--    const candidates = round.members.filter((_, i) => counts[i] === fewest);
-+    const candidates = round.members.filter((_, i) => counts[i]! >= fewest);
-     const who = drawIndex(context.random, candidates.length);
-     if (who === undefined) return fail("AMIDA_INVALID_RANDOM");
-     const at = drawIndex(context.random, free.length);
+-    const candidates = people.filter((_, i) => counts[i] === fewest);
++    const candidates = people.filter((_, i) => counts[i]! >= fewest);
+     const who = drawIndex(random, candidates.length);
+     if (who === undefined) return err({ code: "AMIDA_INVALID_RANDOM" });
+     const at = drawIndex(random, free.length);

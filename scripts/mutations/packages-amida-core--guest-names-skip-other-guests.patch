@@ -1,0 +1,12 @@
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+index ffc833fb1..3cd663fae 100644
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -149,7 +149,6 @@ export function checkGuestNames(
+   const existing = roster.map((p) => ({ participantId: p.id, displayName: p.name }));
+   for (const guest of guests) {
+     if (conflicts(existing, guest.name)) return { code: "AMIDA_GUEST_NAME_TAKEN" };
+-    existing.push({ participantId: guest.id, displayName: guest.name });
+   }
+   return null;
+ }

@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index 842b48b5d..db3e3eb48 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -183,7 +183,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext):
+     phase: "picking",
+   };
+   // ルームにいる割り振る人が居ない（全員ゲスト）回は、選ぶ人が居ないので、始めた時点で全部をゲストへ当てはめて開く
+-  return settle({ ...s, seq }, round, { random: context.random, nowMs: context.nowMs });
++  return ok({ ...s, seq, round });
+ }
+ 
+ /** ルームにいる割り振る人が全員、もう選べない（選び終えた）。ゲストの当てはめの合図。居なければ真 */

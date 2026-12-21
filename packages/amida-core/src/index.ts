@@ -1,7 +1,10 @@
 export {
   DRAFT_ROW_ID_PATTERN,
+  GUEST_ID_PATTERN,
   MAX_DESTINATION_LENGTH,
   MAX_DRAFT_ROWS,
+  MAX_GUEST_NAME_LENGTH,
+  MAX_GUESTS,
   MAX_DRAFT_SEQ,
   MAX_EXCLUDED,
   MAX_LINES,
@@ -35,6 +38,7 @@ export { toDraftView, toView } from "./projection.js";
 export type { DraftView, LadderView, LineView, ResultView, RoundView } from "./projection.js";
 export {
   INITIAL_DRAFT,
+  checkGuestNames,
   clampCount,
   expandDestinations,
   lineEstimate,
@@ -42,7 +46,7 @@ export {
   setDraft,
   startBlockOf,
 } from "./draft.js";
-export type { AmidaDraft, DraftInput, DraftRow, LineEstimate, StartBlock } from "./draft.js";
+export type { AmidaDraft, DraftGuest, DraftInput, DraftRow, LineEstimate, NameConflict, StartBlock } from "./draft.js";
 export { AMIDA_ERROR_CODES, AmidaAckFrameSchema, AmidaCommandSchema, AmidaErrorFrameSchema, AmidaFrameSchema } from "./schemas.js";
 export type { AmidaAckFrame } from "./schemas.js";
 export type { AmidaCommand, AmidaErrorCode, AmidaFrame } from "./schemas.js";

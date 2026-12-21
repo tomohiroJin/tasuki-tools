@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index 842b48b5d..4ce345e59 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -148,7 +148,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext):
+   const room = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
+   if (input.members !== undefined && !sameIds(input.members, room.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
+   const guests = draft.guests.map(copyPerson);
+-  const members = [...room, ...guests];
++  const members = room;
+   if (members.length === 0) return fail("AMIDA_NO_MEMBERS");
+ 
+   const lineCount = Math.max(names.length, members.length);

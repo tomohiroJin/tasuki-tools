@@ -11,8 +11,8 @@
 diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
 --- a/packages/amida-core/src/draft.ts
 +++ b/packages/amida-core/src/draft.ts
-@@ -64,7 +64,7 @@ function isValidInput(input: DraftInput): boolean {
-   if (input.excluded.some((id) => id.length === 0 || id.length > MAX_MEMBER_ID_LENGTH)) return false;
+@@ -89,7 +89,7 @@ function isValidInput(input: DraftInput): boolean {
+   }
    const ids = new Set<string>();
    for (const row of input.rows) {
 -    if (!DRAFT_ROW_ID_PATTERN.test(row.id) || ids.has(row.id)) return false;

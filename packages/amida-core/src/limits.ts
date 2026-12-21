@@ -17,6 +17,19 @@ export const MAX_MEMBERS_PER_ROUND = MAX_LINES;
 export const MAX_EXCLUDED = 400;
 /** `amida.draft` の通し番号の上限（送り手が 1 から数える。2^31 未満の整数） */
 export const MAX_DRAFT_SEQ = 2_147_483_647;
+/**
+ * 用意に足せるゲスト（ルームにいない人）の数の上限。割り振る人の合計の上限（`MAX_MEMBERS_PER_ROUND`）に収める。
+ * 参加者との合計が縦線の上限を超える用意は、始めるときに `AMIDA_TOO_MANY_LINES` で拒む。
+ */
+export const MAX_GUESTS = MAX_MEMBERS_PER_ROUND;
+/**
+ * ゲストの名前の長さの上限（UTF-16 の長さ）。参加者の表示名の上限（`@tasuki/room-core` の `MAX_DISPLAY_NAME`）と同じ値。
+ * amida-core は room-core に依存しないので値を持ち、同期サーバーの試験が 2 つが一致していることを固定する。
+ * 名前の正規化・空の判定・同名の判定は、同期サーバーが表示名の規約（`applyDisplayNameRule`・`conflictsWithExisting`）で行う。
+ */
+export const MAX_GUEST_NAME_LENGTH = 40;
+/** ゲストの識別子の形（画面が作る）。`g-` で始まり、参加者の ID（UUID・`p_…`）と衝突しない。 */
+export const GUEST_ID_PATTERN = /^g-[A-Za-z0-9_-]{1,16}$/;
 /** 行き先の名前の長さの上限（前後の空白を落とした後の UTF-16 の長さ）。 */
 export const MAX_DESTINATION_LENGTH = 40;
 /** wire で受ける参加者の ID の長さの上限。巨大な文字列を検証の前に落とす。 */

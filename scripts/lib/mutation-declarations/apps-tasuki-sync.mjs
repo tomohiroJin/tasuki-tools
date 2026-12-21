@@ -2200,4 +2200,25 @@ export const PKG_MUTATIONS = [
     tests: ["test/amida-handlers.test.ts"],
     note: RESERVED_5650_5669 + " " + "#784 直し 16。画面が返事を取り違える。",
   },
+  {
+    label: "ゲストの名前を表示名の規約で正規化せず、送られた字のまま保存する",
+    patch: "apps-tasuki-sync--guest-name-not-normalized.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786。前後・中の空白や字面の無い字を含む名前が、全員の画面・結果に載る。",
+  },
+  {
+    label: "ゲストの同名（名簿・ゲスト同士）を検めない",
+    patch: "apps-tasuki-sync--guest-conflict-unchecked.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786。参加者と同じ名前のゲストが並び、結果で見分けが付かない。",
+  },
+  {
+    label: "ゲストの同名の相手を、あみだを開いている人だけにする（名簿の全参加者としない）",
+    patch: "apps-tasuki-sync--guest-conflict-ignores-absent-people.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786。ルームに居るがあみだを開いていない人と同じ名前のゲストが通り、その人が後で開くと同名が 2 人並ぶ。",
+  },
 ];

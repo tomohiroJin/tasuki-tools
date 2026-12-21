@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index 842b48b5d..0b9340bed 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -272,7 +272,7 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
+   if (round === null) return fail("AMIDA_NO_ROUND");
+   if (round.phase !== "picking") return fail("AMIDA_NOT_PICKING");
+   // ゲストは自分で選べない（ID は参加者と衝突しない形だが、守りとしてゲストの ID を明示で拒む）
+-  if (!round.members.some((m) => m.id === byId) || round.guestIds.includes(byId)) return fail("AMIDA_NOT_MEMBER");
++  if (!round.members.some((m) => m.id === byId)) return fail("AMIDA_NOT_MEMBER");
+   if (!inRange(line, round.claims.length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
+   if (round.claims[line] !== null) return fail("AMIDA_LINE_TAKEN");
+   if (claimableCount(round.claims, round.members.map((m) => m.id), byId) <= 0) return fail("AMIDA_QUOTA_REACHED");

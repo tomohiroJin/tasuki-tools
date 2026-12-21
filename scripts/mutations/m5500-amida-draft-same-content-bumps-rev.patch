@@ -11,11 +11,13 @@
 diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
 --- a/packages/amida-core/src/draft.ts
 +++ b/packages/amida-core/src/draft.ts
-@@ -88,7 +88,6 @@ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds
-   const asked = new Set(input.excluded);
+@@ -118,9 +118,6 @@ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds
    const excluded = rosterIds.filter((id) => asked.has(id));
    const draft = s.draft;
--  if (sameRows(draft.rows, input.rows) && sameIds(draft.excluded, excluded) && draft.hidden === input.hidden) return ok(s);
- 
+   const guests = input.guests ?? [];
+-  if (sameRows(draft.rows, input.rows) && sameIds(draft.excluded, excluded) && draft.hidden === input.hidden && sameGuests(draft.guests, guests)) {
+-    return ok(s);
+-  }
+
    return ok({
      ...s,

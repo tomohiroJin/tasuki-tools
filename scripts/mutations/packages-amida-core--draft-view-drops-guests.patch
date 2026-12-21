@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/projection.ts b/packages/amida-core/src/projection.ts
+index c9720e164..9c7604c50 100644
+--- a/packages/amida-core/src/projection.ts
++++ b/packages/amida-core/src/projection.ts
+@@ -104,7 +104,7 @@ export function toDraftView(s: AmidaState): DraftView | undefined {
+   return {
+     rows: d.rows.map((r) => ({ id: r.id, name: r.name, count: r.count })),
+     excluded: [...d.excluded],
+-    guests: d.guests.map((g) => ({ id: g.id, name: g.name })),
++    guests: [],
+     hidden: d.hidden,
+     rev: d.rev,
+     editedBy: d.editedBy === null ? null : { id: d.editedBy.id, name: d.editedBy.name },

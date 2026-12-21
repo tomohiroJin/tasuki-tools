@@ -9,8 +9,11 @@ import * as v from "valibot";
 import { AMIDA_DOMAIN_ERROR_CODES } from "./errors.js";
 import {
   DRAFT_ROW_ID_PATTERN,
+  GUEST_ID_PATTERN,
   MAX_DESTINATION_LENGTH,
   MAX_DRAFT_ROWS,
+  MAX_GUEST_NAME_LENGTH,
+  MAX_GUESTS,
   MAX_LINES,
   MAX_MEMBER_ID_LENGTH,
   MAX_DRAFT_SEQ,
@@ -39,6 +42,21 @@ const draftRowsSchema = v.pipe(
   v.check((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "row ids must be unique"),
 );
 
+/**
+ * ゲスト（ルームにいない人・#786）。ID は `g-` で始まる形（参加者の ID と衝突しない）、名前は 1 字以上。
+ * 名前の規約（正規化・同名）はサーバーが表示名の規約で適用する。**要素を調べる前に長さで落とす**。同じ id が 2 つある用意は拒む
+ */
+const draftGuestSchema = v.strictObject({
+  id: v.pipe(v.string(), v.regex(GUEST_ID_PATTERN)),
+  name: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_GUEST_NAME_LENGTH)),
+});
+const draftGuestsSchema = v.pipe(
+  v.array(v.unknown()),
+  v.maxLength(MAX_GUESTS),
+  v.array(draftGuestSchema),
+  v.check((guests) => new Set(guests.map((g) => g.id)).size === guests.length, "guest ids must be unique"),
+);
+
 /** 外した人。**要素を調べる前に長さで落とす** */
 const excludedSchema = v.pipe(
   v.array(v.unknown()),
@@ -55,6 +73,7 @@ export const AmidaCommandSchema = v.variant("command", [
     seq: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_DRAFT_SEQ)),
     rows: draftRowsSchema,
     excluded: excludedSchema,
+    guests: draftGuestsSchema,
     hidden: v.boolean(),
   }),
   // 共有の用意から始める。運ぶのは、画面に出ていた用意の版だけ
@@ -111,6 +130,7 @@ const roundViewSchema = v.object({
 const draftViewSchema = v.object({
   rows: v.array(v.object({ id: v.string(), name: v.string(), count: v.number() })),
   excluded: v.array(v.string()),
+  guests: v.array(personSchema),
   hidden: v.boolean(),
   rev: v.number(),
   editedBy: v.nullable(personSchema),
