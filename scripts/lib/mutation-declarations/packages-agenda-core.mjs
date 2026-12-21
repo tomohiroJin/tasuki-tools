@@ -319,4 +319,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/schemas.test.ts"],
     note: "#771 のレビュー。数の精度を超えた通番を境界が拒まない。",
   },
+  {
+    label: "最初からやり直すと進みの通番を 0 に戻す（引き継がない）",
+    patch: "packages-agenda-core--reset-drops-advance-seq.patch",
+    pkg: "packages/agenda-core",
+    tests: ["tests/undo.test.ts"],
+    note: "#771 の /code-review。やり直す前の遅れた取り消しが、やり直した後の同じ進みに当たる。",
+  },
 ];
