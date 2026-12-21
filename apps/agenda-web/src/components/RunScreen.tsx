@@ -14,17 +14,19 @@ import type { SummaryMoment } from '../summary-markdown';
 import { FINISHED_LABEL, PROJECT_BUTTON, RECORDS_LINK, RECORDS_UNAVAILABLE, SPEAK_SUMMARY_BUTTON } from '../copy';
 import { recordOf } from '../record-of';
 import { deviceStorage } from '../storage/device-storage';
-import { addRecord } from '../storage/records';
+import { addRecord, deleteRecord } from '../storage/records';
 import { Dial } from './Dial';
 import { ProjectionView } from './ProjectionView';
 import { ResetControl } from './ResetControl';
 import { RunControls } from './RunControls';
 import { StepList } from './StepList';
+import { UndoNotice } from './UndoNotice';
 import { SummaryCopy } from './SummaryCopy';
 import { SummaryTable } from './SummaryTable';
 
 export interface RunActions {
   next(stepId: string): void;
+  undo(toId: string | null, seq: number): void;
   pause(): void;
   resume(): void;
   extend(stepId: string, minutes: ExtendMinutes): void;
@@ -38,6 +40,8 @@ interface Props {
   wallNow: Date;
   reducedMotion: boolean;
   striking: boolean;
+  /** 直前の進みが取り消されたのを知らせている間（#771。ルームの画面が前の盤と比べて決める） */
+  undone?: boolean;
   canOperate: boolean;
   actions: RunActions;
   soundToggle: ReactNode;
@@ -63,7 +67,7 @@ interface Props {
   takeaway?: TakeawayPort | undefined;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, undone = false, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -103,6 +107,22 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
     const storage = deviceStorage();
     const result = storage === null ? null : addRecord(storage, recordOf(view, summaryAt, summaryAt.wallMs));
     setRecordFailed(result === null || !result.ok);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryAt]);
+
+  // 終了が取り消されたとき（#771。終了でなくなって `summaryAt` が捨てられたとき）、その終了で残した記録を外す。取り消した会は終わっていないので、
+  // もう一度終了したときに上の効果が残し直す（置き換えになり、同じ会の記録が増えない）。外すのは、この画面が終了を受け取ったときに控えた識別
+  // （`recordOf` の `r-<受け取った時刻>`）。画面を開き直した後は控えが無く、同じ結果の判断（`addRecord`）だけが働く。
+  // 最初からやり直した（開始前に戻った）ときは、この部品ごと無くなって走らないので、終わった会の記録は残る
+  const lastRecordIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (summaryAt !== null) {
+      lastRecordIdRef.current = recordOf(view, summaryAt, summaryAt.wallMs).id;
+      return;
+    }
+    const storage = deviceStorage();
+    if (storage !== null && lastRecordIdRef.current !== undefined) deleteRecord(storage, lastRecordIdRef.current);
+    lastRecordIdRef.current = undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summaryAt]);
 
@@ -161,9 +181,13 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, canOperate, 
           onPause={actions.pause}
           onResume={actions.resume}
           onExtend={actions.extend}
+          onUndo={actions.undo}
+          undone={undone}
         />
       )}
       <div className="run-aside">
+        {/* 終了は操作の帯が無いので、終了の一覧の上に出す（終了も取り消せる） */}
+        {finished && <UndoNotice undo={view.undo} undone={false} canOperate={canOperate} onUndo={actions.undo} />}
         {finished ? (
           <section className="ui-panel run-summary" aria-labelledby={summaryHeadingId}>
             <h2 id={summaryHeadingId} className="run-summary-heading">

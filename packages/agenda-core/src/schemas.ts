@@ -74,6 +74,9 @@ export const ScenarioInputSchema = v.pipe(
 
 const stepIdStr = v.pipe(v.string(), v.minLength(1), v.maxLength(16));
 
+/** 進みの通番（`agenda.undo` が運ぶ）。0 以上の安全な整数。進むたびに 1 増えるので上限は数の限界で足りる */
+const advanceSeqNum = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
+
 // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST。
 export const AgendaCommandSchema = v.variant("command", [
   v.strictObject({ command: v.literal("agenda.scenario.set"), scenario: ScenarioInputSchema }),
@@ -88,6 +91,9 @@ export const AgendaCommandSchema = v.variant("command", [
   }),
   v.strictObject({ command: v.literal("agenda.skip"), stepId: stepIdStr, skipped: v.boolean() }),
   v.strictObject({ command: v.literal("agenda.reset") }),
+  // 直前の進み（次へ・自動で次へ・終了）の取り消し。`toId` は進んだ先のステップ ID（終了は null）、`seq` はその進みの通番。
+  // どちらかが合わなければサーバーが何もしない（#771）
+  v.strictObject({ command: v.literal("agenda.undo"), toId: v.nullable(stepIdStr), seq: advanceSeqNum }),
   v.strictObject({ command: v.literal("agenda.sync") }),
 ]);
 export type AgendaCommand = v.InferOutput<typeof AgendaCommandSchema>;
@@ -123,6 +129,8 @@ const AgendaViewSchema = v.object({
   runElapsedMs: v.number(),
   stepTimerMs: v.number(),
   stepSpentMs: v.number(),
+  // 取り消せる進みが無い・古いサーバー（項目が無い）は null として読む（#771。`rounds` と同じ読み方）
+  undo: v.optional(v.nullable(v.object({ toId: v.nullable(v.string()), seq: v.number(), remainingMs: v.number() })), null),
 });
 
 export const AgendaFrameSchema = v.object({

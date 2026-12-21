@@ -34,6 +34,7 @@ import {
   resume,
   setSkipped,
   start,
+  undoAdvance,
   type AgendaCommand,
   type AgendaErrorCode,
   type AgendaState,
@@ -144,6 +145,8 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
           return extend(state, { stepId: cmd.stepId, minutes: cmd.minutes });
         case "agenda.skip":
           return setSkipped(state, { stepId: cmd.stepId, skipped: cmd.skipped });
+        case "agenda.undo":
+          return undoAdvance(state, { toId: cmd.toId, seq: cmd.seq, now });
         case "agenda.reset":
           return reset(state);
       }

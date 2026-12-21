@@ -94,6 +94,8 @@ export interface AgendaSync {
   setScenario(input: ScenarioInput): void;
   start(): void;
   next(stepId: string): void;
+  /** 直前の進みを取り消す（#771）。`toId` は進んだ先のステップ（終了は null）・`seq` はその進みの通番。どちらかが合わなければサーバーが何もしない */
+  undo(toId: string | null, seq: number): void;
   pause(): void;
   resume(): void;
   /** いまのステップを延長する（分は 1 / 3 / 5） */
@@ -168,6 +170,7 @@ export function useAgendaSync(roomCode: string): AgendaSync {
       setScenario: (scenario: ScenarioInput) => sendCommand({ command: 'agenda.scenario.set', scenario: { title: scenario.title, steps: [...scenario.steps], ...(roundsOf(scenario) > 1 ? { rounds: scenario.rounds } : {}) } }),
       start: () => sendCommand({ command: 'agenda.start' }),
       next: (stepId: string) => sendCommand({ command: 'agenda.next', stepId }),
+      undo: (toId: string | null, seq: number) => sendCommand({ command: 'agenda.undo', toId, seq }),
       pause: () => sendCommand({ command: 'agenda.pause' }),
       resume: () => sendCommand({ command: 'agenda.resume' }),
       extend: (stepId: string, minutes: ExtendMinutes) => sendCommand({ command: 'agenda.extend', stepId, minutes }),

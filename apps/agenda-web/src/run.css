@@ -707,3 +707,22 @@
     display: none;
   }
 }
+
+/* ── 直前の進みの取り消し（#771） ─────────────────────── */
+/* 操作の帯の最上段（終了のときは終了の一覧の上）。何が起きたかの一言と「取り消す」を 1 行に置く。帯が狭くても一言は折り返し、ボタンは字を折らない */
+.run-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.run-undo-text {
+  margin: 0;
+  min-width: 0;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-sm);
+}
+.run-undo-button {
+  flex: none;
+  white-space: nowrap;
+}

@@ -23,15 +23,17 @@ export interface Summary {
 
 const isActive = (v: AgendaView): boolean => v.phase === "running" || v.phase === "paused";
 
-/** 経過を `deltaMs` 進める。running は 3 つすべて・paused は区切りの計時を除く・idle と終了は同じ値。 */
+/** 経過を `deltaMs` 進める。running は 3 つすべて・paused は区切りの計時を除く・idle と終了は同じ値（取り消せる残りだけは全部で減る）。 */
 export function advanceView(v: AgendaView, deltaMs: number): AgendaView {
+  // 取り消せる残りは位相に関わらず減る（終了の取り消しも同じ期限）。尽きたら null
+  const undo = v.undo !== null && v.undo.remainingMs > deltaMs ? { ...v.undo, remainingMs: v.undo.remainingMs - deltaMs } : null;
   if (v.phase === "running") {
-    return { ...v, runElapsedMs: v.runElapsedMs + deltaMs, stepTimerMs: v.stepTimerMs + deltaMs, stepSpentMs: v.stepSpentMs + deltaMs };
+    return { ...v, runElapsedMs: v.runElapsedMs + deltaMs, stepTimerMs: v.stepTimerMs + deltaMs, stepSpentMs: v.stepSpentMs + deltaMs, undo };
   }
   if (v.phase === "paused") {
-    return { ...v, runElapsedMs: v.runElapsedMs + deltaMs, stepSpentMs: v.stepSpentMs + deltaMs };
+    return { ...v, runElapsedMs: v.runElapsedMs + deltaMs, stepSpentMs: v.stepSpentMs + deltaMs, undo };
   }
-  return v;
+  return v.undo === null ? v : { ...v, undo };
 }
 
 /** 区切りの持ち時間（長さ＋延長） */

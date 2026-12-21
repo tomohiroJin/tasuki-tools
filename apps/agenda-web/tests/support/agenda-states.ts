@@ -13,6 +13,7 @@ import {
   setSkipped,
   start,
   toView,
+  undoAdvance,
   type AgendaState,
   type AgendaView,
   type StepInput,
@@ -74,6 +75,11 @@ export class Driver {
   }
   skip(stepId: string, skipped = true): this {
     this.s = unwrap(setSkipped(this.s, { stepId, skipped }));
+    return this;
+  }
+  /** 直前の進みの取り消し（`toId` は進んだ先。終了は null。通番はいまの記録のもの） */
+  undo(at: number, toId: string | null): this {
+    this.s = unwrap(undoAdvance(this.s, { toId, seq: this.s.lastAdvance?.seq ?? -1, now: this.now(at) }));
     return this;
   }
   view(at: number): AgendaView {

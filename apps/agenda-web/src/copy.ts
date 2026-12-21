@@ -250,3 +250,11 @@ export const DEFAULT_ERROR_TEXT = '操作を完了できませんでした';
 // 混雑で参加を拒まれたとき。**poker の「混み合っています」を写さない**（「混」「雑」が base 層外）
 export const RETRY_WAITING_TEXT = '参加を待っています。自動で入り直しています…';
 export const RETRY_EXHAUSTED_TEXT = '参加できません。時間をおいてから再読込してください';
+
+// 直前の進みの取り消し（#771）。次へ（自動で次へ・終了を含む）の直後の短い間だけ、全員の画面に出す
+export const UNDO_BUTTON = '取り消す';
+export const ADVANCED_NOTICE = '次のステップへ進みました';
+export const FINISHED_NOTICE = '終了しました';
+/** 取り消したあとの知らせ（画面に数秒）と読み上げ（前のステップの名前の前に言う） */
+export const UNDONE_NOTICE = '取り消しました';
+export const UNDONE_ANNOUNCE = '取り消しました';

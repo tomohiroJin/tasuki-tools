@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+index e0f1d210b..4736eb224 100644
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -40,7 +40,7 @@ export function replaceScenario(
+   // 境界で検証済みの入力を前提にする。ドメイン側の守りは空の区切りだけ
+   if (input.steps.length === 0) return fail("INVALID_SCENARIO");
+   // 進みの通番は引き継ぐ（置き換える前の遅れた取り消しが、置き換えた後の同じ進みに当たらないように）
+-  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input), advanceSeq: s.advanceSeq });
++  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input) });
+ }
+ 
+ /** 開始する。最初の区切りが始まる。 */
