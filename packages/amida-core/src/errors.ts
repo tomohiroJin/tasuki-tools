@@ -12,7 +12,7 @@ export const AMIDA_DOMAIN_ERROR_CODES = [
   "AMIDA_NO_MEMBERS",
   "AMIDA_DRAFT_CHANGED",
   "AMIDA_INVALID_DRAFT",
-  // ゲストの名前（#786）。規約に通らない名前は同期サーバーが `AMIDA_INVALID_GUEST_NAME`、同じ名前は `checkGuestNames` が `AMIDA_GUEST_NAME_TAKEN`
+  // ゲストの名前（#786）。規約に通らない名前は `admitGuests` が `AMIDA_INVALID_GUEST_NAME`、同じ名前は同じ関数が `AMIDA_GUEST_NAME_TAKEN`
   "AMIDA_INVALID_GUEST_NAME",
   "AMIDA_GUEST_NAME_TAKEN",
   "AMIDA_ALREADY_PICKING",
