@@ -306,9 +306,18 @@ describe("undoAdvance（拒む・何もしない）", () => {
     expect(must(undoAdvance(again, { toId: "s-2", seq: 2, now: 14_000 })).currentId).toBe("s-1");
   });
 
-  it("最初からやり直すと通番は 0 に戻る", () => {
-    expect(must(reset(advancedOnce())).advanceSeq).toBe(0);
+  it("最初からやり直しても、シナリオを置き換えても、通番は 0 に戻らず引き継ぐ", () => {
+    expect(must(reset(advancedOnce())).advanceSeq).toBe(1);
+    expect(must(replaceScenario(must(reset(advancedOnce())), kptInput)).advanceSeq).toBe(1);
     expect(INITIAL_AGENDA_STATE.advanceSeq).toBe(0);
+  });
+
+  it("最初からやり直して同じ先へ進んでも、やり直す前の遅れた取り消し（同じ toId・前の通番）は当たらない（/code-review の指摘）", () => {
+    const before = advancedOnce(); // s-1 → s-2・通番 1
+    const again = must(next(must(start(must(reset(before)), 12_000)), { stepId: "s-1", now: 13_000 })); // やり直して s-1 → s-2
+    expect(again.currentId).toBe("s-2");
+    expect(undoAdvance(again, { toId: "s-2", seq: 1, now: 14_000 })._unsafeUnwrap()).toBe(again);
+    expect(must(undoAt(again, "s-2", 14_000)).currentId).toBe("s-1");
   });
 
   it("直前に進んだのが別のステップなら、前の進みは取り消せない（取り消せるのは直前の 1 回だけ）", () => {

@@ -39,7 +39,8 @@ export function replaceScenario(
   if (s.phase === "finished") return fail("AGENDA_FINISHED");
   // 境界で検証済みの入力を前提にする。ドメイン側の守りは空の区切りだけ
   if (input.steps.length === 0) return fail("INVALID_SCENARIO");
-  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input) });
+  // 進みの通番は引き継ぐ（置き換える前の遅れた取り消しが、置き換えた後の同じ進みに当たらないように）
+  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input), advanceSeq: s.advanceSeq });
 }
 
 /** 開始する。最初の区切りが始まる。 */
@@ -247,5 +248,6 @@ export function reset(s: AgendaState): R {
   if (s.phase === "idle") return ok(s);
   // 展開済みの steps をまた回数倍しない。1 回目の定義へ戻してから展開する
   const steps = expand(definitionOf(s));
-  return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps });
+  // 進みの通番は引き継ぐ（やり直す前の遅れた取り消しが、やり直した後の同じ進みに当たらないように）
+  return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps, advanceSeq: s.advanceSeq });
 }
