@@ -108,14 +108,25 @@ function killsBroadly(words, name) {
   const args = words.slice(at + 1);
   return args.some(
     (w) =>
-      /^-[0-9a-z]*[uU]$/.test(w) ||
-      // `-uroot`・`-U1000`・`-9U1000`・`-fuvscode`（値をつなげた形）。`-USR1`・`-USR2` はシグナルの名前なので除く
-      /^-[0-9efilnoqvwx]*[uU](?!SR[12]$)\S/.test(w) ||
       /^--(?:user|euid|uid)(?:=|$)/.test(w) ||
-      // `pkill -v`・`--inverse` は、パターンに**当たらない**全プロセスが対象になる（`pkill -v node` は node 以外の全部）。killall の `-v` は詳細表示なので当てない
-      (name === "pkill" && (w === "--inverse" || /^-[0-9a-z]*v$/.test(w))) ||
+      // `pkill --inverse` は、パターンに**当たらない**全プロセスが対象になる（`pkill -v node` は node 以外の全部）
+      (name === "pkill" && w === "--inverse") ||
+      clusterHasUserOrInvert(w, name) ||
       (!w.startsWith("-") && MATCH_ALL_PATTERNS.has(w)),
   );
+}
+
+/** シグナルの名前に見える束ね（`-USR1`・`-HUP`・`-TTOU`・`-SIGUSR1`。大文字 2 字以上と数字だけ）。`-U1000` は大文字が 1 字なので当たらない。 */
+const SIGNAL_LIKE = /^-(?:SIG)?[A-Z]{2,}[0-9]*$/;
+
+/**
+ * 束ねた短い選択肢（`-9u`・`-U1000`・`-9U1000`・`-fuvscode`・`-Acu`）を 1 字ずつ見て、`u`・`U`（ユーザーの全プロセス）か、pkill の `v`（当たらない全部）があるか。
+ * 引数を取らない旗を挟んでも漏らさないよう、並びでなく字の有無で見る。シグナルの名前（{@link SIGNAL_LIKE}）は除く。killall の `-v` は詳細表示なので当てない。
+ * 誤って聞くのは許容する（小文字のシグナルの名前 `-hup`・`-usr1` も聞く側に倒れる）。
+ */
+function clusterHasUserOrInvert(w, name) {
+  if (!/^-[A-Za-z0-9]+$/.test(w) || SIGNAL_LIKE.test(w)) return false;
+  return /[uU]/.test(w) || (name === "pkill" && w.includes("v"));
 }
 
 /**
@@ -256,13 +267,36 @@ function pushRewritesRemote(args) {
   return false;
 }
 
+/** `gh api` の引数に書かれたメソッド（`-X PATCH`・`-XPATCH`・`-X=PATCH`・`--method PATCH`・`--method=patch`）を、大文字にして全部返す。 */
+function ghApiMethods(args) {
+  const methods = [];
+  args.forEach((w, i) => {
+    if (w === "-X" || w === "--method") methods.push((args[i + 1] ?? "").toUpperCase());
+    else {
+      const m = /^(?:-X=?|--method=)(.+)$/.exec(w);
+      if (m) methods.push(m[1].toUpperCase());
+    }
+  });
+  return methods;
+}
+
+/** URL エンコード（`git%2Frefs`）を戻す。戻せない語はそのまま。 */
+function decodeUrl(w) {
+  try {
+    return decodeURIComponent(w);
+  } catch {
+    return w;
+  }
+}
+
 /**
- * `gh api` の引数が、枝の ref を消す・強制で書き換えるか。REST の DELETE か PATCH（`-X`・`--method`・`-XDELETE` の形）と `git/refs/heads/`、
- * または graphql の `deleteRef`・`updateRef`・`updateRefs`（PR #817 の 2 回目のレビュー）。`-F query=@file` のようにファイルから渡す query は読めない（残余）。
+ * `gh api` の引数が、ref（枝・タグ）を消す・書き換えるか。REST の DELETE か PATCH（メソッドの旗の形は {@link ghApiMethods}）で、
+ * パスが `git/refs`（URL エンコードを戻してから見る。`heads`・`tags` を問わない）を含む形、または graphql の `deleteRef`・`updateRef`・`updateRefs`
+ * （PR #817 の 2 回目のレビュー）。`-F query=@file` のようにファイルから渡す query は読めない（残余）。
  */
 function ghApiDeletesBranch(args) {
-  const rewrites = args.some((w, i) => /^(?:-X|--method=)(?:delete|patch)$/i.test(w) || (/^(?:-X|--method)$/.test(w) && /^(?:DELETE|PATCH)$/i.test(args[i + 1] ?? "")));
-  return (rewrites && args.some((w) => /git\/refs\/heads\//.test(w))) || args.some((w) => /\b(?:deleteRef|updateRefs?)\b/.test(w));
+  const rewrites = ghApiMethods(args).some((m) => m === "DELETE" || m === "PATCH");
+  return (rewrites && args.some((w) => /git\/refs(?:\/|$)/i.test(decodeUrl(w)))) || args.some((w) => /\b(?:deleteRef|updateRefs?)\b/.test(w));
 }
 
 /**
