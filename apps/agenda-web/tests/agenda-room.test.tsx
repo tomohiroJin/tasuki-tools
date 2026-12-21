@@ -16,7 +16,12 @@ import {
   EXTEND_LABEL,
   PREVIEW_CHIME_BUTTON,
   SOUND_SETTINGS_HEADING,
+  ADVANCED_NOTICE,
   FINISHED_ANNOUNCE,
+  FINISHED_NOTICE,
+  UNDO_BUTTON,
+  UNDONE_ANNOUNCE,
+  UNDONE_NOTICE,
   NEXT_BUTTON,
   PAUSE_BUTTON,
   RESET_BUTTON,
@@ -38,6 +43,7 @@ import {
 } from '../src/copy';
 import { playChime, preloadChime, previewChime, unlockAudio } from '../src/platform/sound';
 import { CHIME_SETTING_KEY, SOUND_SETTING_KEY } from '../src/hooks/use-sound-setting';
+import { UNDONE_NOTICE_MS } from '../src/hooks/use-run-signals';
 import { Driver, MIN } from './support/agenda-states';
 import { IDLE_AGENDA, RESUME, ScriptedWebSocket, latestSocket, runningAgenda } from './support/scripted-web-socket';
 
@@ -707,5 +713,100 @@ describe('時間切れの音の設定（組む画面）', () => {
     fireEvent.change(screen.getByRole('combobox', { name: CHIME_LABEL }), { target: { value: 'bell' } });
     fireEvent.click(screen.getByRole('button', { name: PREVIEW_CHIME_BUTTON }));
     expect(previewChime).toHaveBeenCalledWith('bell');
+  });
+});
+
+/**
+ * 「次へ」の直後の取り消し（#771）。進んだ直後の短い間だけ、手元の操作の帯（終了後は一覧の上）に「取り消す」と
+ * 何が起きたかを全員の画面に出す。取り消したら全員に知らせ、読み上げでも伝える。期限の判断はサーバーが持つ。
+ *
+ * @requirements #771
+ */
+describe('次へを取り消す', () => {
+  const live = (): string => document.querySelector<HTMLElement>('[aria-live="polite"].agenda-live')?.textContent ?? '';
+
+  it('Given 次へで s-2 へ進んだ直後のフレーム / When 画面を見る / Then 何が起きたかと「取り消す」が出る', () => {
+    const d = new Driver([1, 2, 3]).next(1 * MIN);
+    joinedRoom(d.view(1 * MIN + 1000));
+    expect(screen.getByText(ADVANCED_NOTICE)).toBeTruthy();
+    expect(screen.getByRole('button', { name: UNDO_BUTTON })).toBeTruthy();
+  });
+
+  it('Given 取り消せる進みが無いフレーム / When 画面を見る / Then 「取り消す」は出ない', () => {
+    joinedRoom(new Driver([1, 2, 3]).view(1000));
+    expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
+    expect(screen.queryByText(ADVANCED_NOTICE)).toBeNull();
+  });
+
+  it('Given 取り消せる進み / When 「取り消す」を押す / Then 進んだ先の ID を載せた agenda.undo を送る', () => {
+    const d = new Driver([1, 2, 3]).next(1 * MIN);
+    joinedRoom(d.view(1 * MIN + 1000));
+    fireEvent.click(screen.getByRole('button', { name: UNDO_BUTTON }));
+    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: 's-2' }]);
+  });
+
+  it('Given 最後のステップで終了した直後のフレーム / When 「取り消す」を押す / Then 終了を表す null を載せて送る', () => {
+    const d = new Driver([1]).next(1 * MIN);
+    joinedRoom(d.view(1 * MIN + 1000));
+    expect(screen.getByText(FINISHED_NOTICE)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: UNDO_BUTTON }));
+    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: null }]);
+  });
+
+  it('Given 参加していない（切断中）/ When 画面を見る / Then 「取り消す」は押せない', () => {
+    saveResumeIdentity(RESUME);
+    render(<App />);
+    act(() => latestSocket().open());
+    deliverAgenda(new Driver([1, 2]).next(1 * MIN).view(1 * MIN + 1000));
+    expect(screen.getByRole('button', { name: UNDO_BUTTON }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('Given 次へで進んだ画面 / When 取り消されて前のステップへ戻ったフレームを受ける / Then 取り消したと知らせ、読み上げ、「取り消す」は消える', () => {
+    const d = new Driver([1, 2, 3]).next(1 * MIN);
+    joinedRoom(d.view(1 * MIN + 1000));
+    d.undo(1 * MIN + 2000, 's-2');
+    deliverAgenda(d.view(1 * MIN + 2000));
+    expect(screen.getByText(UNDONE_NOTICE)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
+    expect(live()).toContain(UNDONE_ANNOUNCE);
+    expect(live()).toContain('S1');
+  });
+
+  it('Given 終了した画面 / When 取り消されて最後のステップへ戻ったフレームを受ける / Then 取り消したと知らせ、進行の画面に戻る', () => {
+    const d = new Driver([1]).next(1 * MIN);
+    joinedRoom(d.view(1 * MIN + 1000));
+    d.undo(1 * MIN + 2000, null);
+    deliverAgenda(d.view(1 * MIN + 2000));
+    expect(screen.getByText(UNDONE_NOTICE)).toBeTruthy();
+    expect(screen.getByRole('button', { name: NEXT_BUTTON })).toBeTruthy();
+    expect(live()).toContain(UNDONE_ANNOUNCE);
+  });
+
+  it('Given 取り消したと知らせている / When 数秒たつ / Then 知らせは消える', () => {
+    vi.useFakeTimers();
+    try {
+      const d = new Driver([1, 2, 3]).next(1 * MIN);
+      joinedRoom(d.view(1 * MIN + 1000));
+      d.undo(1 * MIN + 2000, 's-2');
+      deliverAgenda(d.view(1 * MIN + 2000));
+      expect(screen.getByText(UNDONE_NOTICE)).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(UNDONE_NOTICE_MS - 1);
+      });
+      expect(screen.getByText(UNDONE_NOTICE)).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(screen.queryByText(UNDONE_NOTICE)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Given 取り消しではなく通常の次へのフレーム / When 受ける / Then 「取り消しました」とは知らせない', () => {
+    joinedRoom(runningAgenda(1000));
+    deliverAgenda({ ...runningAgenda(1000), currentId: 's-2' });
+    expect(screen.queryByText(UNDONE_NOTICE)).toBeNull();
+    expect(live()).not.toContain(UNDONE_ANNOUNCE);
   });
 });

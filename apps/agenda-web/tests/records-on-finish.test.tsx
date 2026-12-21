@@ -15,7 +15,7 @@ const T2 = new Date(Date.UTC(2026, 10, 23, 6, 40, 0));
 const finished = new Driver([1, 2], '朝会').next(90_000).next(250_000).view(250_000);
 const running = new Driver([1, 2], '朝会').view(30_000);
 const noop = () => undefined;
-const actions = { next: noop, pause: noop, resume: noop, extend: noop, setSkipped: noop, reset: noop };
+const actions = { next: noop, undo: noop, pause: noop, resume: noop, extend: noop, setSkipped: noop, reset: noop };
 
 const screenAt = (view: typeof finished, wallNow: Date, historyHref?: string) => (
   <RunScreen
@@ -144,5 +144,61 @@ describe('終了の一覧が出たときの端末の記録', () => {
     localStorage.setItem(RECORDS_KEY, '{oops');
     finishOn(T1, '/agenda/?view=history');
     expect(screen.getByText(RECORDS_UNAVAILABLE)).toBeTruthy();
+  });
+});
+
+/**
+ * 終了を取り消したとき・もう一度終了したとき（#771）。取り消した終了の記録は外し、もう一度終了したら残し直す（同じ会の記録を重複して増やさない）。
+ *
+ * @requirements #771
+ */
+describe('終了を取り消してもう一度終了したときの端末の記録', () => {
+  const d = new Driver([1, 2], '朝会').next(90_000).next(250_000);
+  const firstFinish = d.view(250_000);
+  const backToRunning = new Driver([1, 2], '朝会').next(90_000).next(250_000).undo(255_000, null).view(255_000);
+  const secondFinish = new Driver([1, 2], '朝会').next(90_000).next(250_000).undo(255_000, null).next(400_000).view(400_000);
+
+  it('Given 終了して記録が残った / When 取り消して最後のステップへ戻り、もう一度終了する / Then 前の記録を置き換え、1 件のまま（中身は 2 回目）', () => {
+    const view = render(screenAt(running, T1));
+    view.rerender(screenAt(firstFinish, T1));
+    expect(loadRecords(localStorage)).toHaveLength(1);
+    view.rerender(screenAt(backToRunning, T1));
+    view.rerender(screenAt(secondFinish, T2));
+    const records = loadRecords(localStorage);
+    expect(records).toHaveLength(1);
+    expect(records[0]?.savedAtMs).toBe(T2.getTime());
+    expect(records[0]?.markdown).toBe(summaryMarkdown(secondFinish, { wallMs: T2.getTime(), tzOffsetMin: -T2.getTimezoneOffset() }));
+  });
+
+  it('Given 終了して記録が残った / When 終了を取り消す（もう一度終了する前）/ Then 終わっていない会の記録は残らない', () => {
+    const view = render(screenAt(running, T1));
+    view.rerender(screenAt(firstFinish, T1));
+    expect(loadRecords(localStorage)).toHaveLength(1);
+    view.rerender(screenAt(backToRunning, T1));
+    expect(loadRecords(localStorage)).toEqual([]);
+  });
+
+  it('Given 取り消す前に別の日の記録がある / When 別の会の終了を取り消す / Then 別の記録は消えない', () => {
+    finishOn(T1);
+    const other = render(screenAt(new Driver([1, 2], '夕会').view(30_000), T2));
+    other.rerender(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).view(120_000), T2));
+    other.rerender(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).undo(125_000, null).view(125_000), T2));
+    expect(loadRecords(localStorage).map((r) => r.title)).toEqual(['朝会']);
+  });
+
+  it('Given 終了した記録がある / When 取り消さずに最初からやり直す（この画面が無くなる）/ Then 終わった会の記録は残る', () => {
+    const view = render(screenAt(running, T1));
+    view.rerender(screenAt(firstFinish, T1));
+    view.unmount();
+    expect(loadRecords(localStorage)).toHaveLength(1);
+  });
+
+  it('Given 取り消す前に別の会の記録がある / When 取り消してもう一度終了する / Then 別の会の記録は残る', () => {
+    finishOn(T1);
+    const other = render(screenAt(new Driver([1, 2], '夕会').view(30_000), T2));
+    other.rerender(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).view(120_000), T2));
+    other.rerender(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).undo(125_000, null).view(125_000), new Date(T2.getTime() + 60_000)));
+    other.rerender(screenAt(new Driver([1, 2], '夕会').next(60_000).next(120_000).undo(125_000, null).next(200_000).view(200_000), new Date(T2.getTime() + 60_000)));
+    expect(loadRecords(localStorage).map((r) => r.title).sort()).toEqual(['夕会', '朝会']);
   });
 });

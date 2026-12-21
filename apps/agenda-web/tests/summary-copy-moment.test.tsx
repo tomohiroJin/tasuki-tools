@@ -17,7 +17,7 @@ const T3 = new Date(Date.UTC(2026, 10, 23, 8, 15, 0));
 const finished = new Driver([1, 2], '朝会').next(90_000).next(250_000).view(250_000);
 const running = new Driver([1, 2], '朝会').view(30_000);
 const noop = () => undefined;
-const actions = { next: noop, pause: noop, resume: noop, extend: noop, setSkipped: noop, reset: noop };
+const actions = { next: noop, undo: noop, pause: noop, resume: noop, extend: noop, setSkipped: noop, reset: noop };
 
 /** その時刻で書かれるはずの見出しの行 */
 const headingAt = (t: Date): string => summaryMarkdown(finished, { wallMs: t.getTime(), tzOffsetMin: -t.getTimezoneOffset() }).split('\n')[0]!;

@@ -195,6 +195,7 @@ export function previewView(d: Draft): AgendaView | null {
     runElapsedMs: 0,
     stepTimerMs: 0,
     stepSpentMs: 0,
+    undo: null,
   };
 }
 
