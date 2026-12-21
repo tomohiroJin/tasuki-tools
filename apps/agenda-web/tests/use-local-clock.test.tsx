@@ -148,3 +148,47 @@ describe('手元の時計', () => {
     expect(result.current).toEqual(finished);
   });
 });
+
+/**
+ * 取り消せる残りの期限切れ（#771）。終了のように描き直さない局面でも、期限が来たら「取り消す」を下ろす。
+ */
+describe('取り消せる残りの期限', () => {
+  const finishedWithUndo = (remainingMs: number): AgendaView => view({ phase: 'finished', undo: { toId: null, seq: 1, remainingMs } });
+
+  it('Given 終了した状態で取り消せる残りが 3000ms / When 残りの時間が過ぎる / Then 描き直して取り消せる残りを下ろす（rAF は使わない）', () => {
+    const { result } = renderHook(() => useLocalClock(finishedWithUndo(3000), 10_000, false));
+    expect(result.current?.undo).toEqual({ toId: null, seq: 1, remainingMs: 3000 });
+    expect(rafCallbacks.size).toBe(0);
+    nowMs += 3000;
+    act(() => vi.advanceTimersByTime(3000));
+    expect(result.current?.undo).toBeNull();
+  });
+
+  it('Given 取り消せる残りが 3000ms / When 2999ms 過ぎる / Then まだ下ろさない', () => {
+    const { result } = renderHook(() => useLocalClock(finishedWithUndo(3000), 10_000, false));
+    nowMs += 2999;
+    act(() => vi.advanceTimersByTime(2999));
+    expect(result.current?.undo).not.toBeNull();
+  });
+
+  it('Given 受け取ってから時間がたっている / When 描く / Then 受け取ってからの経過を引いた残りで、その分だけ待って下ろす', () => {
+    nowMs = 12_000; // 受け取ってから 2000ms
+    const { result } = renderHook(() => useLocalClock(finishedWithUndo(3000), 10_000, false));
+    expect(result.current?.undo).toEqual({ toId: null, seq: 1, remainingMs: 1000 });
+    nowMs += 1000;
+    act(() => vi.advanceTimersByTime(1000));
+    expect(result.current?.undo).toBeNull();
+  });
+
+  it('Given 取り消せる残りがある / When 外す / Then 予約も止まる', () => {
+    const { unmount } = renderHook(() => useLocalClock(finishedWithUndo(3000), 10_000, false));
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('Given 取り消せる残りが無い終了 / When 描く / Then 予約を持たない', () => {
+    renderHook(() => useLocalClock(view({ phase: 'finished' }), 10_000, false));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

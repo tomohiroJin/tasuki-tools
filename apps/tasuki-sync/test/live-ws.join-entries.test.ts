@@ -538,7 +538,8 @@ const EXPECTED: Record<string, unknown> = {
         "currentId": null,
         "runElapsedMs": 0,
         "stepTimerMs": 0,
-        "stepSpentMs": 0
+        "stepSpentMs": 0,
+        "undo": null
       }
     }
   ],
@@ -559,7 +560,8 @@ const EXPECTED: Record<string, unknown> = {
         "currentId": null,
         "runElapsedMs": 0,
         "stepTimerMs": 0,
-        "stepSpentMs": 0
+        "stepSpentMs": 0,
+        "undo": null
       }
     }
   ],

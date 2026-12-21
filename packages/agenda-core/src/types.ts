@@ -33,6 +33,30 @@ export interface PlannedStep extends StepInput {
 
 export type AgendaPhase = "idle" | "running" | "paused" | "finished";
 
+/**
+ * 直前の「進み」（次へ・自動で次へ・終了）の記録（#771）。取り消しに要る値だけを持つ。
+ * 戻すのは進んだ操作が書き換えた分だけ（計時の基準・通り過ぎた区切りの所要・終了の確定）で、
+ * 進んだ後の延長・飛ばしの操作は残す。
+ */
+export interface LastAdvance {
+  /** 進む前のいまのステップ */
+  readonly fromId: string;
+  /** 進んだ先のステップ。終了なら null（取り消しの対象を識別する値。コマンドが載せる） */
+  readonly toId: string | null;
+  /** この進みの通番（進むたびに 1 増える `advanceSeq`）。同じ先へ 2 度進んだときに、古い取り消しを見分ける */
+  readonly seq: number;
+  /** 単調時計。進んだ時刻（自動で次へは期限ちょうど）。取り消せる期間の基準 */
+  readonly at: number;
+  /** 進むときに所要を確定した区切り（`fromId` と、通り過ぎた飛ばし済みの区切り）。戻すと所要は null に戻る */
+  readonly settledIds: readonly string[];
+  /** 進む前の位相（running か paused） */
+  readonly phase: "running" | "paused";
+  /** 進む前の単調時計の基準（前のステップを続きから進めるために戻す） */
+  readonly stepStartedAt: number | null;
+  readonly runningSince: number | null;
+  readonly accumulatedMs: number;
+}
+
 export interface AgendaState {
   readonly phase: AgendaPhase;
   readonly title: string;
@@ -50,9 +74,28 @@ export interface AgendaState {
   readonly accumulatedMs: number;
   /** 終了した時点の実時間の経過（確定値） */
   readonly finishedAtMs: number | null;
+  /** 直前の進み（取り消せる間の記録。無ければ null。期限は時刻で判断し、この値は過ぎても残る） */
+  readonly lastAdvance: LastAdvance | null;
+  /** 進みの通番。進む（次へ・自動で次へ・終了）たびに 1 増える。最初からやり直しても・シナリオを置き換えても 0 に戻さず引き継ぐ（ルームを作り直したときだけ 0 から始まる） */
+  readonly advanceSeq: number;
+  /**
+   * 自動の次へを止めているステップ（#771）。取り消して戻したステップが持ち時間を過ぎていて「自動で次へ」のとき、
+   * そのステップは超過を許して進み続ける（進める・終えるのは人の「次へ」だけ）。ステップを離れたら null に戻る。無ければ null
+   */
+  readonly holdId: string | null;
 }
 
 export type StepView = PlannedStep;
+
+/** 取り消せる進み（画面の「取り消す」に使う） */
+export interface UndoView {
+  /** 進んだ先のステップ。終了なら null。取り消しのコマンドが載せる */
+  readonly toId: string | null;
+  /** 取り消す進みの通番。取り消しのコマンドが `toId` と一緒に載せる */
+  readonly seq: number;
+  /** 取り消せる残り（ms。送る時点で計る） */
+  readonly remainingMs: number;
+}
 
 export interface AgendaView {
   readonly phase: AgendaPhase;
@@ -66,4 +109,6 @@ export interface AgendaView {
   readonly stepTimerMs: number;
   /** いまのステップの所要 */
   readonly stepSpentMs: number;
+  /** 直前の進みを取り消せる間だけ値を持つ（#771）。過ぎたら null */
+  readonly undo: UndoView | null;
 }

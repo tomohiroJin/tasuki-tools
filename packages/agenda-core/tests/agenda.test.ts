@@ -383,7 +383,7 @@ describe("toView", () => {
   it("単調時計の値を出力に持たない", () => {
     const keys = Object.keys(toView(running(1000), 2000));
     for (const k of ["startedAt", "stepStartedAt", "runningSince", "accumulatedMs", "finishedAtMs"]) expect(keys).not.toContain(k);
-    expect(keys.sort()).toEqual(["currentId", "phase", "rounds", "runElapsedMs", "steps", "stepSpentMs", "stepTimerMs", "title"].sort());
+    expect(keys.sort()).toEqual(["currentId", "phase", "rounds", "runElapsedMs", "steps", "stepSpentMs", "stepTimerMs", "title", "undo"].sort());
   });
 });
 

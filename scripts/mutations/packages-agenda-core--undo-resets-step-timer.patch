@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+index b69631181..b9fa1d610 100644
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -139,7 +139,7 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; now: n
+     steps,
+     currentId: la.fromId,
+     stepStartedAt: la.stepStartedAt,
+-    runningSince: la.runningSince,
++    runningSince: input.now,
+     accumulatedMs: la.accumulatedMs,
+     finishedAtMs: null,
+     lastAdvance: null,

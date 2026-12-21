@@ -10,7 +10,8 @@
  *   `requestAnimationFrame` で見張り、3 つの経過（区切りの計時・所要・実時間）の秒のどれかが変わった回だけ描き直す。
  *   残りが 0 になる瞬間は区切りの計時の秒の境目なので、時打ちの判定（`crossedZero`）は遅くとも 1 フレームで届く
  * - 動きを減らす設定では 1 秒ごと（rAF は使わない）
- * - 状態が無い・終わった状態は描き直さない（動かないものに予約を持たない）
+ * - 状態が無い・終わった状態は描き直さない（動かないものに予約を持たない）。
+ *   ただし取り消せる残り（`undo`）があるときは、尽きる時刻に 1 度だけ描き直す（#771）
  * - 外したら予約を取り消す
  */
 import { useEffect, useRef, useState } from 'react';
@@ -52,6 +53,23 @@ export function useLocalClock(view: AgendaView | null, receivedAt: number, reduc
     frameId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frameId);
   }, [animated, reducedMotion]);
+
+  // 取り消せる残りが尽きる時刻にも描き直して、「取り消す」を下ろす（#771）。終了のように秒では描き直さない局面でも要る。
+  // 受け取った時刻から数えるので、フレームが替わるたびに張り直す。早く目覚めたときは残りを見て張り直す
+  useEffect(() => {
+    const remaining = view?.undo?.remainingMs;
+    if (remaining === undefined) return;
+    const left = (): number => remaining - (performance.now() - receivedAt);
+    let id: ReturnType<typeof setTimeout>;
+    const arm = (): void => {
+      id = setTimeout(() => {
+        setTick((n) => n + 1);
+        if (left() > 0) arm();
+      }, Math.max(left(), 0));
+    };
+    arm();
+    return () => clearTimeout(id);
+  }, [view, receivedAt]);
 
   return live;
 }

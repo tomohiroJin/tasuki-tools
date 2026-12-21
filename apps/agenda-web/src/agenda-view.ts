@@ -113,6 +113,20 @@ function driftLine(v: AgendaView): string {
 
 const currentStep = (v: AgendaView): StepView | undefined => v.steps.find((x) => x.id === v.currentId);
 
+/** 進み具合の位置。進行中・一時停止中はいまのステップの並び順・終了はステップの数（どのステップよりも先）・開始前は null */
+const progressOf = (v: AgendaView): number | null =>
+  v.phase === 'idle' ? null : v.phase === 'finished' ? v.steps.length : v.steps.findIndex((x) => x.id === v.currentId);
+
+/**
+ * 前の写しからいまの写しへ、ステップが戻ったか（#771。直前の進みの取り消し）。
+ * 位置は進む一方で、戻るのは取り消しだけ（最初からやり直すと開始前になるので数えない）。
+ */
+export function wentBack(prev: AgendaView, next: AgendaView): boolean {
+  const from = progressOf(prev);
+  const to = progressOf(next);
+  return from !== null && to !== null && to < from;
+}
+
 /** 定義のステップ数（回数で展開する前。回数 1 なら展開後と同じ） */
 export const definedStepCount = (v: AgendaView): number => v.steps.filter((s) => s.round === 1).length;
 

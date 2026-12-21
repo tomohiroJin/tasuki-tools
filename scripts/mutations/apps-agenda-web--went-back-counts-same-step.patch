@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/agenda-view.ts b/apps/agenda-web/src/agenda-view.ts
+index 7cd1618bf..bb733dab6 100644
+--- a/apps/agenda-web/src/agenda-view.ts
++++ b/apps/agenda-web/src/agenda-view.ts
+@@ -124,7 +124,7 @@ const progressOf = (v: AgendaView): number | null =>
+ export function wentBack(prev: AgendaView, next: AgendaView): boolean {
+   const from = progressOf(prev);
+   const to = progressOf(next);
+-  return from !== null && to !== null && to < from;
++  return from !== null && to !== null && to <= from;
+ }
+ 
+ /** 定義のステップ数（回数で展開する前。回数 1 なら展開後と同じ） */

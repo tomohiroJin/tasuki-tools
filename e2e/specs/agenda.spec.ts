@@ -375,3 +375,74 @@ test.describe('進行タイマーは前に使ったシナリオを下書きへ�
     expect(consoleWatcher.errors).toEqual([]);
   });
 });
+
+/**
+ * 「次へ」の直後の取り消し（#771）。`@core` ではない（本番の確かめには入れない・ルームを 1 つ足す）。
+ * 取り消せる間（10 秒）の判断はサーバーが持つ。この仕様は、押した直後（数秒のうち）の 2 人の画面を見る。
+ * 期限切れ（10 秒後）は待たず、`packages/agenda-core` と `apps/tasuki-sync` の偽の時計の検査が持つ。
+ *
+ * @requirements #771
+ */
+test.describe('進行タイマーは「次へ」の直後に取り消せる', () => {
+  test('Given 2 人が同じルーム / When A が次へを押す / Then 2 人の画面に「取り消す」が出て、B が取り消すと 2 人とも前のステップに戻り、取り消しが知らされる', async ({
+    page,
+    openPeer,
+    consoleWatcher,
+  }) => {
+    const inviteUrl = await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    const peer = await openPeer('agenda-b');
+    await joinAgendaTool(peer.page, inviteUrl, NAME_B);
+    const b = peer.page;
+    await expect(dialName(b)).toHaveText('K を出す');
+
+    // 次へを押す前は取り消せない
+    await expect(page.getByRole('button', { name: '取り消す', exact: true })).toHaveCount(0);
+
+    // A が次へ → 2 人の画面に何が起きたかと「取り消す」が出る
+    await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(dialName(page)).toHaveText('P を出す');
+    await expect(dialName(b)).toHaveText('P を出す');
+    for (const p of [page, b]) {
+      await expect(p.getByText('次のステップへ進みました', { exact: true })).toBeVisible();
+      await expect(p.getByRole('button', { name: '取り消す', exact: true })).toBeVisible();
+    }
+
+    // B が取り消す → 2 人とも前のステップへ戻り、取り消したと知らされ、「取り消す」は消える
+    await b.getByRole('button', { name: '取り消す', exact: true }).click();
+    await expect(dialName(page)).toHaveText('K を出す');
+    await expect(dialName(b)).toHaveText('K を出す');
+    for (const p of [page, b]) {
+      await expect(p.getByText('取り消しました', { exact: true })).toBeVisible();
+      await expect(p.getByRole('button', { name: '取り消す', exact: true })).toHaveCount(0);
+    }
+
+    // 戻ったあとも 2 人の画面は揃ったまま（前のステップが続きから進む時間の数え方は、agenda-core の単体が持つ）
+    await settleFrames(page, b);
+    await expect(dialName(page)).toHaveText('K を出す');
+    await expect(dialName(b)).toHaveText('K を出す');
+
+    expect(consoleWatcher.errors).toEqual([]);
+    expect(peer.console.errors).toEqual([]);
+  });
+
+  test('Given 最後のステップ / When 次へで終了する / Then 「取り消す」が出て、取り消すと最後のステップに戻る', async ({ page, consoleWatcher }) => {
+    await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    for (const name of ['P を出す', '投票', 'Try の議論', '予備'] as const) {
+      await page.getByRole('button', { name: '次へ', exact: true }).click();
+      await expect(dialName(page)).toHaveText(name);
+    }
+    await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(page.getByRole('button', { name: '次へ', exact: true })).toHaveCount(0);
+    // 「終了しました」は見える知らせと読み上げの領域（agenda-live）の両方に出るので、見える知らせに絞る
+    await expect(page.locator('.run-undo-text')).toHaveText('終了しました');
+
+    await page.getByRole('button', { name: '取り消す', exact: true }).click();
+    await expect(dialName(page)).toHaveText('予備');
+    await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
+    await expect(page.locator('.run-undo-text')).toHaveText('取り消しました');
+
+    expect(consoleWatcher.errors).toEqual([]);
+  });
+});

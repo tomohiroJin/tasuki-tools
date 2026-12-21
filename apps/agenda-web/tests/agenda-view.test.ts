@@ -17,6 +17,7 @@ import {
   roundBadge,
   signedDuration,
   stepRows,
+  wentBack,
   summaryText,
 } from '../src/agenda-view';
 import { FOOTER_SEPARATOR } from '../src/copy';
@@ -315,5 +316,46 @@ describe('長い会の時計', () => {
     expect(signedDuration(-600_000, 'h:mm:ss')).toBe('−0:10:00');
     expect(signedDuration(400, 'h:mm:ss')).toBe('0:00:00');
     expect(durationClock(7_500_000, 'h:mm:ss')).toBe('2:05:00');
+  });
+});
+
+/**
+ * 前の写しからいまの写しへ、ステップが戻ったか（取り消しの知らせの判断・#771）。
+ */
+describe('wentBack（取り消しで戻ったか）', () => {
+  it('次へを取り消して前のステップへ戻ったら true', () => {
+    const d = new Driver([5, 7]).next(1 * MIN);
+    const advanced = d.view(1 * MIN + 1000);
+    d.undo(1 * MIN + 2000, 's-2');
+    expect(wentBack(advanced, d.view(1 * MIN + 2000))).toBe(true);
+  });
+
+  it('終了を取り消して最後のステップへ戻ったら true', () => {
+    const d = new Driver([5]).next(1 * MIN);
+    const finished = d.view(1 * MIN + 1000);
+    d.undo(1 * MIN + 2000, null);
+    expect(wentBack(finished, d.view(1 * MIN + 2000))).toBe(true);
+  });
+
+  it('進んだときと、同じステップのままのときは false', () => {
+    const d = new Driver([5, 7]);
+    const first = d.view(1000);
+    expect(wentBack(first, d.view(2000))).toBe(false);
+    d.next(1 * MIN);
+    expect(wentBack(first, d.view(1 * MIN))).toBe(false);
+  });
+
+  it('最後のステップから終了へ進んだときは false', () => {
+    const d = new Driver([5]);
+    const running = d.view(1000);
+    d.next(2000);
+    expect(wentBack(running, d.view(2000))).toBe(false);
+  });
+
+  it('開始前に戻った（最初から）ときと、開始前から始まったときは false', () => {
+    const d = new Driver([5, 7]).next(1 * MIN);
+    const advanced = d.view(1 * MIN);
+    expect(wentBack(advanced, idleView([5, 7]))).toBe(false);
+    expect(wentBack(idleView([5, 7]), advanced)).toBe(false);
   });
 });

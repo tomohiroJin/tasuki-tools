@@ -6,9 +6,9 @@
  */
 import { err, ok, type Result } from "neverthrow";
 import type { AgendaError } from "./errors.js";
-import { MAX_STEP_BUDGET_SEC } from "./limits.js";
+import { MAX_STEP_BUDGET_SEC, UNDO_WINDOW_MS } from "./limits.js";
 import { definitionOf, expand, roundsOf } from "./scenario.js";
-import type { AgendaState, AgendaView, PlannedStep, ScenarioInput } from "./types.js";
+import type { AgendaState, AgendaView, PlannedStep, ScenarioInput, UndoView } from "./types.js";
 
 export const INITIAL_AGENDA_STATE: AgendaState = {
   phase: "idle",
@@ -21,6 +21,9 @@ export const INITIAL_AGENDA_STATE: AgendaState = {
   runningSince: null,
   accumulatedMs: 0,
   finishedAtMs: null,
+  lastAdvance: null,
+  advanceSeq: 0,
+  holdId: null,
 };
 
 type R<C extends AgendaError["code"] = never> = Result<AgendaState, AgendaError<C>>;
@@ -36,7 +39,8 @@ export function replaceScenario(
   if (s.phase === "finished") return fail("AGENDA_FINISHED");
   // 境界で検証済みの入力を前提にする。ドメイン側の守りは空の区切りだけ
   if (input.steps.length === 0) return fail("INVALID_SCENARIO");
-  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input) });
+  // 進みの通番は引き継ぐ（置き換える前の遅れた取り消しが、置き換えた後の同じ進みに当たらないように）
+  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input), advanceSeq: s.advanceSeq });
 }
 
 /** 開始する。最初の区切りが始まる。 */
@@ -53,6 +57,7 @@ export function start(s: AgendaState, now: number): R<"AGENDA_EMPTY" | "AGENDA_A
     runningSince: now,
     accumulatedMs: 0,
     finishedAtMs: null,
+    lastAdvance: null,
   });
 }
 
@@ -63,8 +68,8 @@ export function next(s: AgendaState, input: { stepId: string; now: number }): R<
   return ok(advanceStep(s, input.now));
 }
 
-/** いまの区切りを `at` で確定して次へ進める（running / paused の状態だけが渡る）。`next` と `advanceIfDue` が共有する。 */
-function advanceStep(s: AgendaState, at: number): AgendaState {
+/** いまの区切りを `at` で確定して次へ進める（running / paused の状態だけが渡る）。 */
+function moveForward(s: AgendaState, at: number): AgendaState {
   const idx = s.steps.findIndex((x) => x.id === s.currentId);
   const spent = at - (s.stepStartedAt ?? at);
   const nextIdx = s.steps.findIndex((x, i) => i > idx && !x.skipped);
@@ -94,12 +99,77 @@ function advanceStep(s: AgendaState, at: number): AgendaState {
   };
 }
 
+/**
+ * 区切りを進めて、取り消しに要る記録（`lastAdvance`）を残す。`next` と `advanceIfDue` が共有する。
+ * 記録するのは、所要を確定した区切り（終えた区切りと通り過ぎた飛ばし済み）と、進む前の計時の基準。
+ */
+function advanceStep(s: AgendaState, at: number): AgendaState {
+  const moved = moveForward(s, at);
+  const seq = s.advanceSeq + 1;
+  return {
+    ...moved,
+    advanceSeq: seq,
+    // 進んだら、前のステップで止めていた自動の次へは解ける
+    holdId: null,
+    lastAdvance: {
+      fromId: s.currentId!,
+      toId: moved.currentId,
+      seq,
+      at,
+      settledIds: moved.steps.filter((x, i) => x.spentMs !== s.steps[i]!.spentMs).map((x) => x.id),
+      // running / paused の状態だけが渡る
+      phase: s.phase as "running" | "paused",
+      stepStartedAt: s.stepStartedAt,
+      runningSince: s.runningSince,
+      accumulatedMs: s.accumulatedMs,
+    },
+  };
+}
+
+/**
+ * 直前の進み（次へ・自動で次へ・終了）を取り消して、前の区切りを続きから進める（#771）。
+ *
+ * - `toId` は取り消す対象（進んだ先の区切り。終了なら null）、`seq` はその進みの通番。**どちらかがいまの記録と違えば何もしない**
+ *   （古い画面・2 人目の押下で二重に戻らない。取り消した後に同じ先へもう一度進んでも、遅れて届いた古い取り消しは通番で捨てる）
+ * - 進んでから `UNDO_WINDOW_MS` を過ぎたら何もしない。**期限はここ（サーバー）が経過で確かめる**
+ * - 取り消せるのは直前の 1 回だけ（取り消した後は記録を消す）
+ * - 間に流れた時間は前の区切りに足す（計時の基準を進む前へ戻す）。進んだ先は始まっていなかった扱い。会全体の経過は途切れない
+ * - 位相は進む前の位相（running か paused）に戻す
+ * - 戻した区切りが自動で次へで、すでに持ち時間を過ぎているときは、**その区切りの自動の次へを止める**（`holdId`。すぐまた自動で進まず、
+ *   取り消すまでの時間も次の区切りへ移らない。超過を許して続け、進める・終えるのは人の「次へ」だけ）。まだ過ぎていなければ止めない
+ * - 進んだ後の延長・飛ばしは残す
+ */
+export function undoAdvance(s: AgendaState, input: { toId: string | null; seq: number; now: number }): R<"AGENDA_NOT_STARTED"> {
+  if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
+  const la = s.lastAdvance;
+  if (la === null || la.toId !== input.toId || la.seq !== input.seq || input.now - la.at >= UNDO_WINDOW_MS) return ok(s);
+  const steps = s.steps.map((x) => (la.settledIds.includes(x.id) ? { ...x, spentMs: null } : x));
+  const restored: AgendaState = {
+    ...s,
+    phase: la.phase,
+    steps,
+    currentId: la.fromId,
+    stepStartedAt: la.stepStartedAt,
+    runningSince: la.runningSince,
+    accumulatedMs: la.accumulatedMs,
+    finishedAtMs: null,
+    lastAdvance: null,
+  };
+  const from = steps.find((x) => x.id === la.fromId);
+  // 戻した区切りの計時が、取り消した時刻までに持ち時間に達しているか（一時停止中の計時は動かない）
+  const timerMs = la.accumulatedMs + (la.runningSince === null ? 0 : input.now - la.runningSince);
+  const overdue = from !== undefined && from.onTimeout === "advance" && timerMs >= budgetOf(from);
+  return ok({ ...restored, holdId: overdue ? la.fromId : null });
+}
+
 /** いまの区切りの持ち時間（ms） */
 const budgetOf = (step: PlannedStep): number => (step.durationSec + step.extensionSec) * 1000;
 
 /** 計時が持ち時間に達する単調時計の時刻。running のときだけ値を持つ（一時停止・開始前・終了は null）。 */
 export function deadlineOf(s: AgendaState): number | null {
   if (s.phase !== "running" || s.runningSince === null) return null;
+  // 取り消して戻した、持ち時間を過ぎたステップは、自動の次へを止めている（超過を許す）
+  if (s.holdId !== null) return null;
   const step = s.steps.find((x) => x.id === s.currentId);
   if (step === undefined) return null;
   return s.runningSince + budgetOf(step) - s.accumulatedMs;
@@ -125,7 +195,9 @@ export function toView(s: AgendaState, now: number): AgendaView {
   const runElapsedMs = finished ? (s.finishedAtMs ?? 0) : s.startedAt === null ? 0 : now - s.startedAt;
   const stepTimerMs = finished ? 0 : s.accumulatedMs + (s.runningSince === null ? 0 : now - s.runningSince);
   const stepSpentMs = finished || s.stepStartedAt === null ? 0 : now - s.stepStartedAt;
-  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs };
+  const la = s.lastAdvance;
+  const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, seq: la.seq, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
+  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo };
 }
 
 /** 一時停止。区切りの計時は止まり、実時間は進む。 */
@@ -176,5 +248,6 @@ export function reset(s: AgendaState): R {
   if (s.phase === "idle") return ok(s);
   // 展開済みの steps をまた回数倍しない。1 回目の定義へ戻してから展開する
   const steps = expand(definitionOf(s));
-  return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps });
+  // 進みの通番は引き継ぐ（やり直す前の遅れた取り消しが、やり直した後の同じ進みに当たらないように）
+  return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps, advanceSeq: s.advanceSeq });
 }

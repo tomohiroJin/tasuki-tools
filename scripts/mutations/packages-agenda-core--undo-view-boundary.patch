@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/projection.ts b/packages/agenda-core/src/projection.ts
+index 658e63d15..3b8520157 100644
+--- a/packages/agenda-core/src/projection.ts
++++ b/packages/agenda-core/src/projection.ts
+@@ -26,7 +26,7 @@ const isActive = (v: AgendaView): boolean => v.phase === "running" || v.phase ==
+ /** 経過を `deltaMs` 進める。running は 3 つすべて・paused は区切りの計時を除く・idle と終了は同じ値（取り消せる残りだけは全部で減る）。 */
+ export function advanceView(v: AgendaView, deltaMs: number): AgendaView {
+   // 取り消せる残りは位相に関わらず減る（終了の取り消しも同じ期限）。尽きたら null
+-  const undo = v.undo !== null && v.undo.remainingMs > deltaMs ? { ...v.undo, remainingMs: v.undo.remainingMs - deltaMs } : null;
++  const undo = v.undo !== null && v.undo.remainingMs >= deltaMs ? { ...v.undo, remainingMs: v.undo.remainingMs - deltaMs } : null;
+   if (v.phase === "running") {
+     return { ...v, runElapsedMs: v.runElapsedMs + deltaMs, stepTimerMs: v.stepTimerMs + deltaMs, stepSpentMs: v.stepSpentMs + deltaMs, undo };
+   }
