@@ -6,6 +6,7 @@ import {
   INITIAL_AGENDA_STATE,
   advanceIfDue,
   extend,
+  goBack,
   next,
   pause,
   replaceScenario,
@@ -80,6 +81,11 @@ export class Driver {
   /** 直前の進みの取り消し（`toId` は進んだ先。終了は null。通番はいまの記録のもの） */
   undo(at: number, toId: string | null): this {
     this.s = unwrap(undoAdvance(this.s, { toId, seq: this.s.lastAdvance?.seq ?? -1, now: this.now(at) }));
+    return this;
+  }
+  /** 済んだステップへ戻る（通番はいまのもの） */
+  back(at: number, toId: string): this {
+    this.s = unwrap(goBack(this.s, { toId, seq: this.s.advanceSeq, now: this.now(at) }));
     return this;
   }
   view(at: number): AgendaView {

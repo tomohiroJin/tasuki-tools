@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { announcementFor } from '../src/hooks/use-run-signals';
-import { UNDONE_ANNOUNCE, announceStep } from '../src/copy';
+import { UNDONE_ANNOUNCE, announceStep, backedNotice } from '../src/copy';
 import { Driver, MIN } from './support/agenda-states';
 
 describe('announcementFor の取り消し', () => {
@@ -24,6 +24,23 @@ describe('announcementFor の取り消し', () => {
     const finished = d.view(1 * MIN + 1000);
     d.undo(1 * MIN + 2000, null);
     expect(announcementFor(finished, d.view(1 * MIN + 2000), false)).toContain(UNDONE_ANNOUNCE);
+  });
+
+  it('Given 済んだステップへ戻った / When 前の盤といまの盤を比べる / Then 戻り先の名前で「戻りました」と読み、取り消したとは言わない', () => {
+    const d = new Driver([5, 7, 9]).next(1 * MIN).next(2 * MIN);
+    const before = d.view(2 * MIN + 1000);
+    d.back(2 * MIN + 2000, 's-1');
+    const said = announcementFor(before, d.view(2 * MIN + 2000), false);
+    expect(said).toContain(backedNotice('S1'));
+    expect(said).not.toContain(UNDONE_ANNOUNCE);
+    expect(said).not.toContain(announceStep('S1'));
+  });
+
+  it('Given 終了の後から戻った / When 前の盤といまの盤を比べる / Then 戻り先の名前で「戻りました」と読む', () => {
+    const d = new Driver([5]).next(1 * MIN);
+    const finished = d.view(1 * MIN + 1000);
+    d.back(1 * MIN + 2000, 's-1');
+    expect(announcementFor(finished, d.view(1 * MIN + 2000), false)).toContain(backedNotice('S1'));
   });
 
   it('Given 通常の次へ・延長・一時停止 / When 前の盤といまの盤を比べる / Then 取り消したとは読み上げない', () => {

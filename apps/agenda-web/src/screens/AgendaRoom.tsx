@@ -113,7 +113,7 @@ function PhaseView({
   const live = useLocalClock(view, sync.receivedAt, reducedMotion) ?? view;
   const wallNow = useWallClock();
   const { soundState, soundOn, toggleSound, chimeId, setChimeId } = useSoundSetting();
-  const { striking, undone, announcement, announce } = useRunSignals(live, { frame: view, joined: sync.joined, soundOn, chimeId, reducedMotion });
+  const { striking, undone, returnedTo, announcement, announce } = useRunSignals(live, { frame: view, joined: sync.joined, soundOn, chimeId, reducedMotion });
   // 組む画面でも進める画面でも、開いたら覚えている音を先に読む（時間切れの瞬間に間に合わせる・#669 D8）
   useEffect(() => {
     preloadChime(chimeId);
@@ -188,6 +188,7 @@ function PhaseView({
           reducedMotion={reducedMotion}
           striking={striking}
           undone={undone}
+          returnedTo={returnedTo}
           canOperate={sync.joined}
           actions={sync}
           onSpeakSummary={() => announce(summaryText(live))}

@@ -133,6 +133,8 @@ const AgendaViewSchema = v.object({
   stepSpentMs: v.number(),
   // 取り消せる進みが無い・古いサーバー（項目が無い）は null として読む（#771。`rounds` と同じ読み方）
   undo: v.optional(v.nullable(v.object({ toId: v.nullable(v.string()), seq: v.number(), remainingMs: v.number() })), null),
+  // 古いサーバー（項目が無い）は 0 として読む（#771）
+  advanceSeq: v.optional(v.number(), 0),
 });
 
 export const AgendaFrameSchema = v.object({

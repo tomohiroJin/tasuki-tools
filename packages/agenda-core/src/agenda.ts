@@ -232,7 +232,7 @@ export function toView(s: AgendaState, now: number): AgendaView {
   const stepSpentMs = finished || s.stepStartedAt === null ? 0 : now - s.stepStartedAt;
   const la = s.lastAdvance;
   const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, seq: la.seq, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
-  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo };
+  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo, advanceSeq: s.advanceSeq };
 }
 
 /** 一時停止。区切りの計時は止まり、実時間は進む。 */

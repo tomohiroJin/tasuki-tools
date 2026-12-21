@@ -68,29 +68,29 @@ afterEach(() => {
  */
 describe('進行表の回の見出し', () => {
   it('Given 回数 2 以上 / When 描く / Then 回ごとの見出し「1 回」「2 回」で区切られる', () => {
-    render(<StepList view={new Driver([1, 1], 'LT', 'wait', 3).view(0)} canOperate onSetSkipped={noop} />);
+    render(<StepList view={new Driver([1, 1], 'LT', 'wait', 3).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([roundHeading(1), roundHeading(2), roundHeading(3)]);
     expect(screen.getAllByRole('listitem').filter(isRow)).toHaveLength(6);
   });
 
   it('Given 回数 1 / When 描く / Then 見出しも枠のクラスも無い（第 1 段のまま）', () => {
-    const { container } = render(<StepList view={new Driver([1, 1]).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver([1, 1]).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(screen.queryAllByRole('heading', { level: 3 })).toEqual([]);
     expect(container.querySelector('.step-list-rows--scroll')).toBeNull();
     expect(container.querySelector('.step-list-round')).toBeNull();
   });
 
   it('Given 回数 2 以上 / When 描く / Then 行の番号は回の中の 1 から振り直す', () => {
-    const { container } = render(<StepList view={new Driver([1, 1], 'LT', 'wait', 2).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver([1, 1], 'LT', 'wait', 2).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect([...container.querySelectorAll('.step-list-number')].map((n) => n.textContent)).toEqual(['1', '2', '1', '2']);
   });
 
   it('Given 回数 2 以上 / When 描く / Then スキップの読み上げ名に回が入る。回数 1 は第 1 段のまま', () => {
-    render(<StepList view={new Driver([1, 1], 'LT', 'wait', 3).view(0)} canOperate onSetSkipped={noop} />);
+    render(<StepList view={new Driver([1, 1], 'LT', 'wait', 3).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(screen.getByRole('button', { name: skipStepLabel(1, 3) }).getAttribute('aria-label')).toBe('3 回のステップ 1 をスキップ');
     expect(screen.queryByRole('button', { name: 'ステップ 1 をスキップ' })).toBeNull();
     cleanup();
-    render(<StepList view={new Driver([1, 1, 1]).view(0)} canOperate onSetSkipped={noop} />);
+    render(<StepList view={new Driver([1, 1, 1]).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(screen.getByRole('button', { name: 'ステップ 3 をスキップ' })).toBeDefined();
   });
 });
@@ -100,7 +100,7 @@ describe('進行表の回の見出し', () => {
  */
 describe('1 ステップの回（朝会）の進行表', () => {
   it('Given 回数 2 以上で 1 回あたり 1 ステップ / When 描く / Then 回の見出しを出さず、行の番号に回の数（1〜N）を出す（m462）', () => {
-    const { container } = render(<StepList view={new Driver([1], 'Daily', 'wait', 6).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver([1], 'Daily', 'wait', 6).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(screen.queryAllByRole('heading', { level: 3 })).toEqual([]);
     expect(container.querySelector('.step-list-round')).toBeNull();
     expect([...container.querySelectorAll('.step-list-number')].map((n) => n.textContent)).toEqual(['1', '2', '3', '4', '5', '6']);
@@ -109,20 +109,20 @@ describe('1 ステップの回（朝会）の進行表', () => {
   });
 
   it('Given 1 回あたり 1 ステップ / When 描く / Then 枠のクラスとキーボードの tabindex は回数 2 以上のまま', () => {
-    const { container } = render(<StepList view={new Driver([1], 'Daily', 'wait', 6).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver([1], 'Daily', 'wait', 6).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const box = container.querySelector('.step-list-rows--scroll');
     expect(box?.getAttribute('tabindex')).toBe('0');
     expect(box?.getAttribute('aria-labelledby')).toBe(container.querySelector('h2')?.id);
   });
 
   it('Given 1 回あたり 2 ステップ以上 / When 描く / Then これまでどおり回の見出しで区切る', () => {
-    const { container } = render(<StepList view={new Driver([1, 1], 'LT', 'wait', 2).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver([1, 1], 'LT', 'wait', 2).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([roundHeading(1), roundHeading(2)]);
     expect(container.querySelectorAll('.step-list-round')).toHaveLength(2);
   });
 
   it('Given 回数 1 で 2 ステップ / When 描く / Then 枠も見出しも無い（第 1 段の DOM のまま）', () => {
-    const { container } = render(<StepList view={new Driver([1, 1]).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver([1, 1]).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(container.querySelector('.step-list-rows--scroll')).toBeNull();
     expect(container.querySelector('.step-list-round')).toBeNull();
     expect(screen.getByRole('button', { name: 'ステップ 2 をスキップ' })).toBeDefined();
@@ -130,7 +130,7 @@ describe('1 ステップの回（朝会）の進行表', () => {
 
   it('Given 1 回あたり 1 ステップ / When 描く / Then スキップ・戻すの読み上げ名は回を名指す', () => {
     const d = new Driver([1], 'Daily', 'wait', 4).skip('s-3');
-    render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} />);
+    render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(screen.getByRole('button', { name: skipRoundLabel(2) }).getAttribute('aria-label')).toBe('2 回をスキップ');
     expect(screen.getByRole('button', { name: unskipRoundLabel(3) }).getAttribute('aria-label')).toBe('3 回を戻す');
     expect(screen.queryByRole('button', { name: /ステップ/ })).toBeNull();
@@ -158,7 +158,7 @@ describe('scrollTopToReveal', () => {
 describe('進行表の枠のスクロール', () => {
   it('Given 回数 2 以上 / When 描く / Then 枠はキーボードで届き、進行表の見出しで名前が付く。回数 1 には属性が無い', () => {
     const d = new Driver([1, 1], 'LT', 'wait', 6);
-    const { container, unmount } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} />);
+    const { container, unmount } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const box = container.querySelector('.step-list-rows--scroll');
     expect(box?.getAttribute('tabindex')).toBe('0');
     const labelledBy = box?.getAttribute('aria-labelledby') ?? '';
@@ -166,7 +166,7 @@ describe('進行表の枠のスクロール', () => {
     expect(container.querySelector('h2')?.id).toBe(labelledBy);
     unmount();
 
-    const single = render(<StepList view={new Driver([1, 1, 1]).view(0)} canOperate onSetSkipped={noop} />);
+    const single = render(<StepList view={new Driver([1, 1, 1]).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const ol = single.container.querySelector('.step-list-rows');
     expect(ol?.hasAttribute('tabindex')).toBe(false);
     expect(ol?.hasAttribute('aria-labelledby')).toBe(false);
@@ -174,7 +174,7 @@ describe('進行表の枠のスクロール', () => {
 
 
   it('Given 回数 1 で 21 ステップ / When 描く / Then 枠のクラスが付き、回の見出しは無い', () => {
-    const { container } = render(<StepList view={new Driver(Array.from({ length: 21 }, () => 1)).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver(Array.from({ length: 21 }, () => 1)).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const box = container.querySelector<HTMLElement>('.step-list-rows--scroll');
     expect(box).not.toBeNull();
     expect(box?.tabIndex).toBe(0);
@@ -184,7 +184,7 @@ describe('進行表の枠のスクロール', () => {
   });
 
   it('Given 回数 1 で 20 ステップ / When 描く / Then 枠も見出しも無い（第 1 段の DOM のまま）', () => {
-    const { container } = render(<StepList view={new Driver(Array.from({ length: 20 }, () => 1)).view(0)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={new Driver(Array.from({ length: 20 }, () => 1)).view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(container.querySelector('.step-list-rows--scroll')).toBeNull();
     expect(screen.queryAllByRole('heading', { level: 3 })).toEqual([]);
     expect(container.querySelector('.step-list-round')).toBeNull();
@@ -195,11 +195,11 @@ describe('進行表の枠のスクロール', () => {
     override(Element.prototype, 'scrollIntoView', { value: scrollIntoView, writable: true });
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const d = new Driver(Array.from({ length: 30 }, () => 1));
-    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} />);
+    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const box = container.querySelector('.step-list-rows--scroll');
     expect(box).not.toBeNull();
     for (let i = 0; i < 24; i++) d.next((i + 1) * MIN);
-    rerender(<StepList view={d.view(25 * MIN)} canOperate onSetSkipped={noop} />);
+    rerender(<StepList view={d.view(25 * MIN)} canOperate onSetSkipped={noop} onBack={noop} />);
     // 25 番目の行は上から 24 × ROW_H ＝ 960、下端は 1000。枠の高さ BOX_H の分を引いた所まで送る
     expect(box?.scrollTop).toBe(24 * ROW_H + ROW_H - BOX_H);
     expect(box?.scrollTop).toBe(880);
@@ -212,11 +212,11 @@ describe('進行表の枠のスクロール', () => {
     override(Element.prototype, 'scrollIntoView', { value: scrollIntoView, writable: true });
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const d = new Driver([1], 'Daily', 'wait', 10);
-    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} />);
+    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const box = container.querySelector('.step-list-rows--scroll');
     expect(container.querySelector('.step-list-round')).toBeNull();
     for (let i = 0; i < 6; i++) d.next((i + 1) * MIN);
-    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} />);
+    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(box?.scrollTop).toBe(160);
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(scrollTo).not.toHaveBeenCalled();
@@ -228,7 +228,7 @@ describe('進行表の枠のスクロール', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
 
     const d = new Driver([1, 1], 'LT', 'wait', 6);
-    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} />);
+    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const box = container.querySelector('.step-list-rows--scroll');
     expect(box).not.toBeNull();
     // 最初の描画: 1 行目は収まっている
@@ -236,7 +236,7 @@ describe('進行表の枠のスクロール', () => {
 
     // 7 つ目（index 6）の区切りへ。枠の中の位置 240・高さ 40 → 下にはみ出す: 240 + 40 − 120 = 160
     for (let i = 0; i < 6; i++) d.next((i + 1) * MIN);
-    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} />);
+    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(box?.scrollTop).toBe(scrollTopToReveal({ scrollTop: 0, clientHeight: BOX_H }, { top: 6 * ROW_H, height: ROW_H }));
     expect(box?.scrollTop).toBe(160);
     expect(scrollIntoView).not.toHaveBeenCalled();
@@ -245,30 +245,30 @@ describe('進行表の枠のスクロール', () => {
 
   it('Given 枠がすでにスクロールしている / When 区切りがもう 1 つ移る / Then 枠の中の位置で測り、scrollTop が足し込まれる（m460）', () => {
     const d = new Driver([1, 1], 'LT', 'wait', 6);
-    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} />);
+    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     const box = container.querySelector('.step-list-rows--scroll');
     for (let i = 0; i < 6; i++) d.next((i + 1) * MIN);
-    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} />);
+    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} onBack={noop} />);
     // 二段目: scrollTop が 0 でない所（160）から index 7 へ。枠の中の位置 280・高さ 40 → 280 + 40 − 120 = 200
     expect(box?.scrollTop).toBe(160);
     d.next(7 * MIN);
-    rerender(<StepList view={d.view(8 * MIN)} canOperate onSetSkipped={noop} />);
+    rerender(<StepList view={d.view(8 * MIN)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(box?.scrollTop).toBe(200);
   });
 
   it('Given 途中から参加した / When 最初の描画 / Then いまの行へ合わせる', () => {
     const d = new Driver([1, 1], 'LT', 'wait', 6);
     for (let i = 0; i < 8; i++) d.next((i + 1) * MIN);
-    const { container } = render(<StepList view={d.view(9 * MIN)} canOperate onSetSkipped={noop} />);
+    const { container } = render(<StepList view={d.view(9 * MIN)} canOperate onSetSkipped={noop} onBack={noop} />);
     // index 8 → 8 * 40 + 40 − 120 = 240
     expect(container.querySelector('.step-list-rows--scroll')?.scrollTop).toBe(240);
   });
 
   it('Given 回数 1 / When 区切りが移る / Then 枠が無いので scrollTop を触らない', () => {
     const d = new Driver([1, 1, 1, 1, 1, 1, 1]);
-    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} />);
+    const { container, rerender } = render(<StepList view={d.view(0)} canOperate onSetSkipped={noop} onBack={noop} />);
     for (let i = 0; i < 6; i++) d.next((i + 1) * MIN);
-    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} />);
+    rerender(<StepList view={d.view(7 * MIN)} canOperate onSetSkipped={noop} onBack={noop} />);
     expect(container.querySelector('.step-list-rows')?.scrollTop).toBe(0);
   });
 });

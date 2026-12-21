@@ -15,7 +15,7 @@ const T2 = new Date(Date.UTC(2026, 10, 23, 6, 40, 0));
 const finished = new Driver([1, 2], '朝会').next(90_000).next(250_000).view(250_000);
 const running = new Driver([1, 2], '朝会').view(30_000);
 const noop = () => undefined;
-const actions = { next: noop, undo: noop, pause: noop, resume: noop, extend: noop, setSkipped: noop, reset: noop };
+const actions = { next: noop, undo: noop, back: noop, pause: noop, resume: noop, extend: noop, setSkipped: noop, reset: noop };
 
 const screenAt = (view: typeof finished, wallNow: Date, historyHref?: string) => (
   <RunScreen
@@ -168,6 +168,20 @@ describe('終了を取り消してもう一度終了したときの端末の記�
     expect(records).toHaveLength(1);
     expect(records[0]?.savedAtMs).toBe(T2.getTime());
     expect(records[0]?.markdown).toBe(summaryMarkdown(secondFinish, { wallMs: T2.getTime(), tzOffsetMin: -T2.getTimezoneOffset() }));
+  });
+
+  it('Given 終了して記録が残った / When 済んだステップへ戻り、もう一度終了する / Then 戻った会の記録は外れ、2 回目の終了で 1 件だけ残る', () => {
+    const view = render(screenAt(running, T1));
+    view.rerender(screenAt(firstFinish, T1));
+    expect(loadRecords(localStorage)).toHaveLength(1);
+    const wentBackTo = new Driver([1, 2], '朝会').next(90_000).next(250_000).back(255_000, 's-1');
+    view.rerender(screenAt(wentBackTo.view(255_000), T1));
+    expect(loadRecords(localStorage)).toEqual([]);
+    const again = wentBackTo.next(300_000).next(400_000).view(400_000);
+    view.rerender(screenAt(again, T2));
+    const records = loadRecords(localStorage);
+    expect(records).toHaveLength(1);
+    expect(records[0]?.markdown).toBe(summaryMarkdown(again, { wallMs: T2.getTime(), tzOffsetMin: -T2.getTimezoneOffset() }));
   });
 
   it('Given 終了して記録が残った / When 終了を取り消す（もう一度終了する前）/ Then 終わっていない会の記録は残らない', () => {

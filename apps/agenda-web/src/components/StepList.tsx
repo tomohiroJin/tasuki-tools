@@ -5,12 +5,16 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { AgendaView } from '@tasuki/agenda-core';
 import { isSingleStepRounds, scrollTopToReveal, stepRows, type StepRow } from '../agenda-view';
+import { BACK_BUTTON_ATTR, BackConfirm, useBackAsking } from './BackConfirm';
 import {
+  BACK_BUTTON,
   DONE_MARK,
   NOW_MARK,
   SKIP_BUTTON,
   STEP_LIST_HEADING,
   UNSKIP_BUTTON,
+  backRoundLabel,
+  backStepLabel,
   extensionSuffix,
   minutesText,
   roundHeading,
@@ -24,6 +28,8 @@ interface Props {
   view: AgendaView;
   canOperate: boolean;
   onSetSkipped: (stepId: string, skipped: boolean) => void;
+  /** 済んだステップへ戻る（#771 の 2 切れ目）。`seq` は押した時点の進みの通番 */
+  onBack: (toId: string, seq: number) => void;
 }
 
 function Mark({ row }: { row: StepRow }) {
@@ -39,6 +45,7 @@ function RowItem({
   flatRounds,
   canOperate,
   onSetSkipped,
+  onAskBack,
 }: {
   row: StepRow;
   grouped: boolean;
@@ -46,6 +53,7 @@ function RowItem({
   flatRounds: boolean;
   canOperate: boolean;
   onSetSkipped: Props['onSetSkipped'];
+  onAskBack: (id: string) => void;
 }) {
   const labelRound = grouped ? row.round : undefined;
   return (
@@ -68,6 +76,18 @@ function RowItem({
           {SKIP_BUTTON}
         </button>
       )}
+      {row.status === 'done' && (
+        <button
+          type="button"
+          {...{ [BACK_BUTTON_ATTR]: row.id }}
+          className="ui-button ui-button--quiet ui-button--sm step-list-skip"
+          aria-label={flatRounds ? backRoundLabel(row.round) : backStepLabel(row.number, labelRound)}
+          disabled={!canOperate}
+          onClick={() => onAskBack(row.id)}
+        >
+          {BACK_BUTTON}
+        </button>
+      )}
       {row.status === 'skipped' && (
         <button
           type="button"
@@ -86,8 +106,9 @@ function RowItem({
 /** 回数 1 の平らな一覧を枠なしで出す最大の行数（第 1 段で撮影して確かめた 20 行。#455 で定義の上限が 40 になった） */
 const FLAT_LIST_MAX_ROWS = 20;
 
-export function StepList({ view, canOperate, onSetSkipped }: Props) {
+export function StepList({ view, canOperate, onSetSkipped, onBack }: Props) {
   const headingId = useId();
+  const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq));
   const boxRef = useRef<HTMLOListElement>(null);
   const rows = stepRows(view);
   // 回数 2 以上、または回数 1 でも `FLAT_LIST_MAX_ROWS` を超えたら枠（スクロール・キーボード）を持つ。
@@ -119,7 +140,15 @@ export function StepList({ view, canOperate, onSetSkipped }: Props) {
         </li>,
       );
     }
-    items.push(<RowItem key={row.id} row={row} grouped={grouped} flatRounds={flatRounds} canOperate={canOperate} onSetSkipped={onSetSkipped} />);
+    items.push(<RowItem key={row.id} row={row} grouped={grouped} flatRounds={flatRounds} canOperate={canOperate} onSetSkipped={onSetSkipped} onAskBack={backAsking.ask} />);
+    // 戻る確認は、押した行の直後に差し込む
+    if (backAsking.askingId === row.id && row.status === 'done') {
+      items.push(
+        <li key={`back-${row.id}`} className="step-list-back">
+          <BackConfirm name={row.name} canOperate={canOperate} onYes={backAsking.confirm} onNo={backAsking.cancel} />
+        </li>,
+      );
+    }
   });
 
   return (

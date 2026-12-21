@@ -27,6 +27,8 @@ import { SummaryTable } from './SummaryTable';
 export interface RunActions {
   next(stepId: string): void;
   undo(toId: string | null, seq: number): void;
+  /** 済んだステップへ戻る（#771 の 2 切れ目）。`seq` は押した時点の進みの通番 */
+  back(toId: string, seq: number): void;
   pause(): void;
   resume(): void;
   extend(stepId: string, minutes: ExtendMinutes): void;
@@ -42,6 +44,8 @@ interface Props {
   striking: boolean;
   /** 直前の進みが取り消されたのを知らせている間（#771。ルームの画面が前の盤と比べて決める） */
   undone?: boolean;
+  /** 済んだステップへ戻ったのを知らせている間、戻り先の名前（#771 の 2 切れ目。ルームの画面が前の盤と比べて決める） */
+  returnedTo?: string | null;
   canOperate: boolean;
   actions: RunActions;
   soundToggle: ReactNode;
@@ -67,7 +71,7 @@ interface Props {
   takeaway?: TakeawayPort | undefined;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, undone = false, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, undone = false, returnedTo = null, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -183,6 +187,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
           onExtend={actions.extend}
           onUndo={actions.undo}
           undone={undone}
+          returnedTo={returnedTo}
         />
       )}
       <div className="run-aside">
@@ -193,7 +198,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
             <h2 id={summaryHeadingId} className="run-summary-heading">
               {FINISHED_LABEL}
             </h2>
-            <SummaryTable view={view} />
+            <SummaryTable view={view} canOperate={canOperate} onBack={actions.back} />
             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} takeaway={takeaway} />}
             {historyHref !== undefined && (
               <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
@@ -203,7 +208,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
             {historyHref !== undefined && recordFailed && <p className="ui-note run-records-note">{RECORDS_UNAVAILABLE}</p>}
           </section>
         ) : (
-          <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} />
+          <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} onBack={actions.back} />
         )}
         <div className="run-reset">
           <ResetControl canOperate={canOperate} onReset={actions.reset} />

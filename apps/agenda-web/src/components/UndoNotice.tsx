@@ -7,18 +7,20 @@
  * 読み上げは領域（`agenda-live`）が 1 つ持つので、ここでは役割（role）を持たない。
  */
 import type { UndoView } from '@tasuki/agenda-core';
-import { ADVANCED_NOTICE, FINISHED_NOTICE, UNDONE_NOTICE, UNDO_BUTTON } from '../copy';
+import { ADVANCED_NOTICE, FINISHED_NOTICE, UNDONE_NOTICE, UNDO_BUTTON, backedNotice } from '../copy';
 
 interface Props {
   /** 取り消せる進み（無ければ null） */
   undo: UndoView | null;
   /** 取り消したと知らせる間だけ true */
   undone: boolean;
+  /** 済んだステップへ戻ったと知らせている間、戻り先の名前（#771 の 2 切れ目。取り消しではないので、取り消したとは言わない）。無ければ省く */
+  returnedTo?: string | null;
   canOperate: boolean;
   onUndo: (toId: string | null, seq: number) => void;
 }
 
-export function UndoNotice({ undo, undone, canOperate, onUndo }: Props) {
+export function UndoNotice({ undo, undone, returnedTo = null, canOperate, onUndo }: Props) {
   if (undo !== null) {
     return (
       <div className="run-undo">
@@ -26,6 +28,13 @@ export function UndoNotice({ undo, undone, canOperate, onUndo }: Props) {
         <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
           {UNDO_BUTTON}
         </button>
+      </div>
+    );
+  }
+  if (returnedTo !== null) {
+    return (
+      <div className="run-undo">
+        <p className="run-undo-text">{backedNotice(returnedTo)}</p>
       </div>
     );
   }

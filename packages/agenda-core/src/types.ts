@@ -111,4 +111,9 @@ export interface AgendaView {
   readonly stepSpentMs: number;
   /** 直前の進みを取り消せる間だけ値を持つ（#771）。過ぎたら null */
   readonly undo: UndoView | null;
+  /**
+   * 進みの通番（#771）。済んだステップへ戻る押下が、押した時点の通番を載せる（古い画面・2 人目の押下をサーバーが捨てる）。
+   * 戻ると 1 増えるので、画面は「前の写しより通番が増えて、位置が戻った」ことで、取り消しでなく戻ったと見分ける
+   */
+  readonly advanceSeq: number;
 }
