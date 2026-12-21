@@ -45,7 +45,17 @@ const scenario: fc.Arbitrary<Scenario> = fc
   .record({
     roster: fc.array(cleanName, { maxLength: 3 }),
     saved: fc.array(cleanName, { maxLength: 3 }),
-    plan: fc.array(fc.oneof(rawName.map((name) => ({ name })), fc.nat(5).map((ref) => ({ ref }))), { maxLength: 6 }),
+    plan: fc.array(
+      fc.oneof(
+        // 新しいゲスト
+        rawName.map((name) => ({ name })),
+        // 保存済みのゲストを、そのまま送る
+        fc.nat(5).map((ref) => ({ ref })),
+        // 保存済みのゲストと同じ ID のまま、名前を言い換える（大文字小文字・全角・別の名前）
+        fc.record({ ref: fc.nat(5), name: rawName }),
+      ),
+      { maxLength: 6 },
+    ),
   })
   .map(({ roster, saved, plan }) => {
     const savedGuests = saved.map((name, i) => ({ id: `g-s${i}`, name }));
@@ -56,7 +66,7 @@ const scenario: fc.Arbitrary<Scenario> = fc
         const s = savedGuests[entry.ref % Math.max(savedGuests.length, 1)];
         if (s !== undefined && !used.has(s.id)) {
           used.add(s.id);
-          next.push({ ...s });
+          next.push({ id: s.id, name: "name" in entry ? entry.name : s.name });
         }
         return;
       }
@@ -172,6 +182,15 @@ describe("admitGuests（拒否の理由と、同名の相手）", () => {
     // 保存後に同名の人が入室しても、保存済みのまま送れば通る
     const joined = [...people, { id: "p-c", name: "Carol" }];
     expect(admitGuests(saved, saved, joined, rules)._unsafeUnwrap()).toEqual(saved);
+  });
+
+  it("保存済みと同じ ID でも、名前が字面まで同じでなければ新しいゲストとして検める（別の名前・大文字小文字の違い）", () => {
+    const saved = [{ id: "g-s", name: "carol" }];
+    // 名簿の人の名前に変えた
+    expect(admitGuests([{ id: "g-s", name: "アリス" }], saved, people, rules)._unsafeUnwrapErr()).toEqual({ code: "AMIDA_GUEST_NAME_TAKEN" });
+    // 大文字小文字だけを変えた。保存済みではなく新しいゲストなので、名簿の同名（大文字小文字の違い）を拒む
+    const withCarol = [...people, { id: "p-c", name: "Carol" }];
+    expect(admitGuests([{ id: "g-s", name: "Carol" }], saved, withCarol, rules)._unsafeUnwrapErr()).toEqual({ code: "AMIDA_GUEST_NAME_TAKEN" });
   });
 
   it("重ならなければ通る。ゲストが空でも通る", () => {
