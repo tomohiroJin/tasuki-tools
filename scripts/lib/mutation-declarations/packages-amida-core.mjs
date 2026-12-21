@@ -485,4 +485,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/guests.test.ts"],
     note: "#786。足したゲストがほかの人の画面に出ない。",
   },
+  {
+    label: "名簿から人が去ったときの用意の掃除（pruneDraft）が、ゲストまで落とす",
+    patch: "packages-amida-core--prune-draft-drops-guests.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/guests.test.ts"],
+    note: "#786 のレビュー。人が去るたびに足したゲストが消える（以前のテストは pruneDraft を呼ばず、壊しても緑だった）。",
+  },
 ];

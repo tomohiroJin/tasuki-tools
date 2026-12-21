@@ -1451,4 +1451,25 @@ describe("ゲスト（ルームにいない人）", () => {
     await h.handle("a-1", { command: "amida.start", rev: 1, members: [alice] });
     expect(errorsTo(h, "a-1")).toEqual(["AMIDA_NO_MEMBERS", "AMIDA_DRAFT_CHANGED"]);
   });
+
+  it("ゲストを足した後に同名の人が入っても、保存済みのゲストは照らし直さない（行き先だけを直す書き換えが通る）。新しいゲストの同名は拒む", async () => {
+    // Given: Alice がゲスト Bob を足し、その後に同名の Bob がルームへ入る
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Bob" }]));
+    await joined(h, "b-1", "Bob");
+    h.sent.length = 0;
+
+    // When: ゲストはそのままで、行き先の名前だけを変える
+    await h.handle("a-1", { ...guestCmd(h, [alice], [{ id: "g-aaa", name: "Bob" }]), rows: rowsOf(["変えた"]), seq: 9 });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(h.amidas.get(ROOM)?.draft.rows.map((r) => r.name)).toEqual(["変えた"]);
+    expect(h.amidas.get(ROOM)?.draft.guests).toEqual([{ id: "g-aaa", name: "Bob" }]);
+
+    // 新しく足すゲストが名簿の人と同名なら、いままでどおり拒む
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Bob" }, { id: "g-bbb", name: "bob" }]));
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_GUEST_NAME_TAKEN"]);
+  });
 });

@@ -17,10 +17,12 @@ import {
   claimableCount,
   fill,
   lineEstimate,
+  pruneDraft,
   resultRows,
   setDraft,
   start,
   startBlockOf,
+  swap,
   toCsv,
   toDraftView,
   toMarkdown,
@@ -114,10 +116,12 @@ describe("用意のゲスト", () => {
     expect(setDraft(INITIAL_AMIDA_STATE, input({ guests: [{ id: "g-x", name: "あ".repeat(MAX_GUEST_NAME_LENGTH) }] }), alice, rosterIds).isOk()).toBe(true);
   });
 
-  it("名簿から人が去っても（pruneDraft）ゲストは残る", () => {
+  it("名簿から人が去っても（pruneDraft）ゲストは残る。外した人だけが落ちる", () => {
     // ゲストは名簿の人ではない
-    const s = setDraft(INITIAL_AMIDA_STATE, input({ guests: [guestA], excluded: [dave.id] }), alice, rosterIds)._unsafeUnwrap();
-    expect(s.draft.guests).toEqual([guestA]);
+    const s = setDraft(INITIAL_AMIDA_STATE, input({ guests: [guestA], excluded: [dave.id, carol.id] }), alice, rosterIds)._unsafeUnwrap();
+    const pruned = pruneDraft(s, rosterIds.filter((id) => id !== dave.id));
+    expect(pruned.draft.excluded).toEqual([carol.id]);
+    expect(pruned.draft.guests).toEqual([guestA]);
   });
 
   it("ゲストは回が進んでいる間の書き換えを受けない（用意と同じ）", () => {
@@ -387,7 +391,29 @@ describe("結果・持ち帰りにゲストの名前を参加者と同じ形で�
     expect(csv).toContain(`"${guestA.name}"`);
     expect(markdown).not.toContain("ゲスト（");
     expect(markdown).not.toContain("手直しあり");
-    // 手直し（入れ替え）をしても、その行にだけ印が付く
     expect(csv.split("\r\n")[0]).toBe("行き先,メンバー,手直し");
+  });
+
+  it("ゲストの行を入れ替えて手直しすると、入れ替えた 2 行にだけ手直しの印が付く（Markdown・CSV）", () => {
+    const filled = fill(startWith(["朝会", "レビュー", "掃除"], { memberIds: [alice.id, bob.id], guests: [guestA] })._unsafeUnwrap(), ctx)._unsafeUnwrap();
+    const before = resultRows(toView(filled, "v", 0)!);
+    const guestLine = before.findIndex((x) => x.owner?.id === guestA.id);
+    const otherLine = before.findIndex((x) => x.owner?.id === alice.id);
+    expect(before.every((x) => x.adjusted === false)).toBe(true);
+
+    const swapped = swap(filled, guestLine, otherLine, 1_000_000_000)._unsafeUnwrap();
+    const rows = resultRows(toView(swapped, "v", 0)!);
+
+    const marked = rows.flatMap((x, i) => (x.adjusted ? [i] : []));
+    expect(marked.sort()).toEqual([guestLine, otherLine].sort());
+    expect(rows[guestLine]!.owner?.id).toBe(alice.id);
+    expect(rows[otherLine]!.owner?.id).toBe(guestA.id);
+    // 印の付かない行（入れ替えていない 3 行目）は空のまま
+    const untouched = rows.findIndex((_, i) => i !== guestLine && i !== otherLine);
+    expect(rows[untouched]!.adjusted).toBe(false);
+    expect(toMarkdown(rows, 1)).toContain("手直し");
+    const csvRows = toCsv(rows).split("\r\n").slice(1, -1);
+    expect(csvRows.length).toBe(3);
+    expect(csvRows.filter((l) => l.endsWith(`,""`))).toHaveLength(1); // 印が空なのは入れ替えていない行だけ
   });
 });

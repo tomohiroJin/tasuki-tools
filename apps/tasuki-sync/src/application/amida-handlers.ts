@@ -120,6 +120,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
   function normalizedGuests(
     guests: readonly { readonly id: string; readonly name: string }[],
     room: Room,
+    saved: readonly { readonly id: string; readonly name: string }[],
   ): Result<{ id: string; name: string }[], AmidaError> {
     const normalized: { id: string; name: string }[] = [];
     for (const guest of guests) {
@@ -128,9 +129,15 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
       if (applied.isErr()) return err({ code: INVALID_GUEST_NAME });
       normalized.push({ id: guest.id, name: applied.value });
     }
+    // 同名の検めは「今の用意に無いゲスト」だけに当てる（同じ ID・同じ名前が保存済みのものは照らし直さない）。
+    // 保存後に同名の人が入室しても、用意の書き換えが拒まれ続けないようにする（#786 のレビュー）。
+    // 保存済みのゲストは、新しいゲストの同名を見る名簿の側に加える
+    const isSaved = (g: { id: string; name: string }) => saved.some((s) => s.id === g.id && s.name === g.name);
+    const kept = normalized.filter(isSaved);
+    const added = normalized.filter((g) => !isSaved(g));
     const taken = checkGuestNames(
-      normalized,
-      room.participants.map((p) => ({ id: p.id, name: p.displayName })),
+      added,
+      [...room.participants.map((p) => ({ id: p.id, name: p.displayName })), ...kept],
       conflictsWithExisting,
     );
     return taken === null ? ok(normalized) : err(taken);
@@ -147,7 +154,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     const draw: DrawContext = { random: { randomInt: (n) => random.randomInt(n) }, nowMs };
     switch (cmd.command) {
       case "amida.draft": {
-        const guests = normalizedGuests(cmd.guests, room);
+        const guests = normalizedGuests(cmd.guests, room, base.draft.guests);
         if (guests.isErr()) return err(guests.error);
         return setDraft(
           base,

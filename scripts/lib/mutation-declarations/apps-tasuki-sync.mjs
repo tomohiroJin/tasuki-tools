@@ -2221,4 +2221,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/amida-handlers.test.ts"],
     note: "#786。ルームに居るがあみだを開いていない人と同じ名前のゲストが通り、その人が後で開くと同名が 2 人並ぶ。",
   },
+  {
+    label: "ゲストの同名の検めを、保存済みのゲストにも当てる（今の用意に無いゲストだけにしない）",
+    patch: "apps-tasuki-sync--guest-conflict-rechecks-saved-guests.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786 のレビュー。保存済みのゲストと同名の人が入室すると、行き先だけを直す書き換えまで AMIDA_GUEST_NAME_TAKEN で拒まれ、そのゲストを消すまで用意を直せない。",
+  },
 ];
