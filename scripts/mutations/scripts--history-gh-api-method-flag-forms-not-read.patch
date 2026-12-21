@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -273,7 +273,7 @@
+   args.forEach((w, i) => {
+     if (w === "-X" || w === "--method") methods.push((args[i + 1] ?? "").toUpperCase());
+     else {
+-      const m = /^(?:-X=?|--method=)(.+)$/.exec(w);
++      const m = null;
+       if (m) methods.push(m[1].toUpperCase());
+     }
+   });

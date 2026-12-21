@@ -1,11 +1,10 @@
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -113,7 +113,7 @@
-       /^-[0-9efilnoqvwx]*[uU](?!SR[12]$)\S/.test(w) ||
+@@ -110,7 +110,6 @@
+     (w) =>
        /^--(?:user|euid|uid)(?:=|$)/.test(w) ||
-       // `pkill -v`・`--inverse` は、パターンに**当たらない**全プロセスが対象になる（`pkill -v node` は node 以外の全部）。killall の `-v` は詳細表示なので当てない
--      (name === "pkill" && (w === "--inverse" || /^-[0-9a-z]*v$/.test(w))) ||
-+      (name === "pkill" && /^-[0-9a-z]*v$/.test(w)) ||
+       // `pkill --inverse` は、パターンに**当たらない**全プロセスが対象になる（`pkill -v node` は node 以外の全部）
+-      (name === "pkill" && w === "--inverse") ||
+       clusterHasUserOrInvert(w, name) ||
        (!w.startsWith("-") && MATCH_ALL_PATTERNS.has(w)),
    );
- }

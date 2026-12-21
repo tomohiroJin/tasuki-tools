@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -117,7 +117,7 @@
+ }
+ 
+ /** シグナルの名前に見える束ね（`-USR1`・`-HUP`・`-TTOU`・`-SIGUSR1`。大文字 2 字以上と数字だけ）。`-U1000` は大文字が 1 字なので当たらない。 */
+-const SIGNAL_LIKE = /^-(?:SIG)?[A-Z]{2,}[0-9]*$/;
++const SIGNAL_LIKE = /^$/;
+ 
+ /**
+  * 束ねた短い選択肢（`-9u`・`-U1000`・`-9U1000`・`-fuvscode`・`-Acu`）を 1 字ずつ見て、`u`・`U`（ユーザーの全プロセス）か、pkill の `v`（当たらない全部）があるか。
