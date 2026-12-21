@@ -27,6 +27,7 @@ import {
   type Typing,
 } from '../setup/draft-editing';
 import type { DestinationRow } from '../setup/destinations';
+import { withGuest, withoutGuest } from '../setup/guests';
 
 /** 名前を打つ手が止まってから送るまでの間（ms） */
 export const TYPING_SEND_MS = 250;
@@ -86,6 +87,9 @@ export interface SharedDraft {
   setCount(id: string, count: number): void;
   remove(id: string): void;
   toggleMember(id: string): void;
+  /** ゲスト（ルームにいない人）を足す・消す（#786）。名前は呼び出し側が検めて正規化したものを渡す */
+  addGuest(guest: { readonly id: string; readonly name: string }): void;
+  removeGuest(id: string): void;
   setHidden(hidden: boolean): void;
   /** 行を全部消す。消す前の行を返す（元に戻す用） */
   clearAll(): readonly DraftRow[];
@@ -338,6 +342,8 @@ export function useSharedDraft(
     setCount: (id, count) => change((m) => ({ ...m, rows: m.rows.map((row) => (row.id === id ? { ...row, count } : row)) })),
     remove: (id) => change((m) => ({ ...m, rows: m.rows.filter((row) => row.id !== id) })),
     toggleMember: (id) => change((m) => ({ ...m, excluded: toggleExcluded(m.excluded, id) })),
+    addGuest: (guest) => change((m) => withGuest(m, guest)),
+    removeGuest: (id) => change((m) => withoutGuest(m, id)),
     setHidden: (hidden) => change((m) => ({ ...m, hidden })),
     clearAll: () => {
       const before = finalize(withTyping(live.current.base, live.current.typing)).rows;

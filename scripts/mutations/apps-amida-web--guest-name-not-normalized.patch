@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/setup/guests.ts b/apps/amida-web/src/setup/guests.ts
+index edd38f3e7..a720aaa7a 100644
+--- a/apps/amida-web/src/setup/guests.ts
++++ b/apps/amida-web/src/setup/guests.ts
+@@ -32,7 +32,7 @@ export function checkGuestName(
+   if (rendersAsNothing(name) || name.length > MAX_DISPLAY_NAME) return { ok: false, problem: 'invalid' };
+   const others = [...present.map((p) => ({ participantId: p.id, displayName: p.name })), ...guests.map((g) => ({ participantId: g.id, displayName: g.name }))];
+   if (conflictsWithExisting(others, name)) return { ok: false, problem: 'taken' };
+-  return { ok: true, name };
++  return { ok: true, name: raw };
+ }
+ 
+ /** ゲストを足す（足した順の末尾へ） */

@@ -24,6 +24,7 @@ import {
   DRAFT_EMPTY_TEXT,
   DRAFT_MOVED_TEXT,
   DRAFT_SYNCING_TEXT,
+  GUEST_PROBLEM_TEXT,
   HIDDEN_LABEL,
   MEMBERS_EMPTY,
   MEMBERS_HEADING,
@@ -52,11 +53,13 @@ import {
   rowCountText,
   selfName,
 } from '../copy';
-import { ADD_FIELD_ID, useSharedDraft, type DraftAck } from '../hooks/use-shared-draft';
+import { ADD_FIELD_ID, makeRowId, useSharedDraft, type DraftAck } from '../hooks/use-shared-draft';
 import type { DraftRequest } from '../hooks/use-amida-sync';
 import type { AmidaPerson } from '../server-message';
 import { loadLastRows, safeLocalStorage, saveLastRows } from '../storage/templates';
+import { checkGuestName, makeGuestId } from '../setup/guests';
 import { AmidaFrame } from './AmidaFrame';
+import { GuestForm } from './GuestForm';
 import { TemplatePanel } from './TemplatePanel';
 
 export interface SetupPanelProps {
@@ -104,8 +107,10 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
   const pendingCounted = shared.pending.trim().length > 0 && !shared.full;
   const countedRows = pendingCounted ? [...model.rows, { id: ADD_FIELD_ID, name: shared.pending.trim(), count: 1 }] : model.rows;
   const names = expandDestinations(countedRows);
-  const estimate = lineEstimate(names.length, members.length);
-  const block = startBlockOf(countedRows, members.length);
+  // 割り振る人 = いる人（外していない）＋ゲスト（#786）。ゲストも縦線を持つので、見積もりと「始められない理由」に数える
+  const memberCount = members.length + model.guests.length;
+  const estimate = lineEstimate(names.length, memberCount);
+  const block = startBlockOf(countedRows, memberCount);
   /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */
   const lastRows = draft.editedBy === null ? loadLastRows(safeLocalStorage()) : null;
 
@@ -185,6 +190,15 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
     fireStart();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fireStart は毎回作り直す。押した時点の値でなく、いまの値で始める
   }, [starting, shared.dirty, shared.lapses, shared.edits, block, draft.rev, draft.editedBy, selfId, canOperate, members.map((person) => person.id).join(',')]);
+
+  /** ゲストを足す。通れば `null`、通らなければ理由の字（欄の下に出る） */
+  const addGuest = (raw: string): string | null => {
+    const checked = checkGuestName(raw, present, model.guests);
+    if (!checked.ok) return GUEST_PROBLEM_TEXT[checked.problem];
+    setCleared(null);
+    shared.addGuest({ id: makeGuestId(makeRowId), name: checked.name });
+    return null;
+  };
 
   const onNameKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -360,7 +374,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
           <details className="su-members-box" open>
             <summary>
               {MEMBERS_HEADING}
-              <span className="su-count">{membersSummaryText(members.length, present.length)}</span>
+              <span className="su-count">{membersSummaryText(members.length, present.length, model.guests.length)}</span>
             </summary>
             {present.length === 0 ? (
               <p className="ui-note">{MEMBERS_EMPTY}</p>
@@ -381,6 +395,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
                 ))}
               </ul>
             )}
+            <GuestForm guests={model.guests} disabled={!canOperate} onAdd={addGuest} onRemove={shared.removeGuest} />
           </details>
           <label className="su-switch">
             <input type="checkbox" role="switch" checked={model.hidden} disabled={!canOperate} onChange={(event) => shared.setHidden(event.currentTarget.checked)} />

@@ -953,6 +953,48 @@
   content: '○ ';
   content: '○ ' / '';
 }
+/* ゲスト（ルームにいない人・#786）: 札は割り振る人と同じ並び。名前の右に消す「×」 */
+.su-guests {
+  display: grid;
+  gap: var(--space-2);
+}
+.su-guest {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-full);
+  background: var(--gold-tint);
+  color: var(--ivory);
+  font-size: var(--font-size-sm);
+  padding-inline-start: var(--space-3);
+}
+.su-guest-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.su-guest .su-remove {
+  flex: none;
+  font-size: var(--font-size-base);
+}
+.su-guest-form {
+  display: grid;
+  gap: var(--space-2);
+}
+.su-guest-form > .ui-note {
+  margin: 0;
+}
+.su-guest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.su-guest-row > .ui-input {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+}
 .su-switch {
   display: flex;
   flex-direction: row;

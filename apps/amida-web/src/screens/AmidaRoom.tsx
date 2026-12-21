@@ -30,7 +30,7 @@ import { pressedAfterClaim, pressedAfterUnclaim } from '../ladder/focus';
 import { hubPathFor, redirectTo } from '../router';
 
 /** 古いサーバー（`draft` を載せない）につないだときの用意。参照を固定して、編集の仕組みが毎回「新しい用意が来た」と見ないようにする */
-const NO_DRAFT: DraftView = { rows: [], excluded: [], hidden: true, rev: 0, editedBy: null };
+const NO_DRAFT: DraftView = { rows: [], excluded: [], guests: [], hidden: true, rev: 0, editedBy: null };
 
 export function AmidaRoom({ roomCode }: { roomCode: string }) {
   const sync = useAmidaSync(roomCode);

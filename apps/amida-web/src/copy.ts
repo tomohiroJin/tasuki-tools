@@ -6,7 +6,7 @@
  * 「当番なし」は「お休み」、「第 N 回」は「N 回目」、「ランダムに当てはめる」は「のこりをランダムに決める」と言い換える
  * （設計 `docs/superpowers/specs/2026-12-07-amida-design.md` の語はそのまま。持ち出しの字（amida-core）も同じ言い換えで揃える）。
  */
-import { MAX_DESTINATION_LENGTH, MAX_DRAFT_ROWS, MAX_LINES, MIN_LINES, NO_DUTY_TEXT, RESULT_COLUMNS } from '@tasuki/amida-core';
+import { MAX_DESTINATION_LENGTH, MAX_DRAFT_ROWS, MAX_GUESTS, MAX_LINES, MIN_LINES, NO_DUTY_TEXT, RESULT_COLUMNS } from '@tasuki/amida-core';
 import { MAX_TEMPLATES } from './setup/template-rules';
 
 export const PAGE_HEADING = 'あみだくじ';
@@ -58,7 +58,21 @@ export const noDutyText = (count: number): string => `行き先が足りない $
 export const MEMBERS_HEADING = '割り振る人';
 export const MEMBERS_EMPTY = 'あみだを開いている人がいません';
 export const selfName = (name: string): string => `${name}（自分）`;
-export const membersSummaryText = (chosen: number, present: number): string => `${chosen} 人（あみだを開いている ${present} 人中）`;
+export const membersSummaryText = (chosen: number, present: number, guests = 0): string =>
+  `${chosen} 人（あみだを開いている ${present} 人中）${guests > 0 ? `＋ゲスト ${guests} 人` : ''}`;
+
+// ── ゲスト（ルームにいない人・#786）──
+/** 名前を入れる欄の上の説明（欄の見出しを兼ねる） */
+export const GUEST_HINT = 'ルームにいない人は、名前を入れて足せます。ゲストの列は、いる人が選んだあとに自動で決まります';
+export const GUEST_INPUT_LABEL = 'ゲストの名前';
+export const GUEST_ADD_BUTTON = '足す';
+export const guestRemoveLabel = (name: string): string => `ゲスト「${name}」を消す`;
+/** 足せない理由（欄の下に出す）。同名は、いる人と足したゲストの間で見る（ほかの人は始める前にサーバーが見る） */
+export const GUEST_PROBLEM_TEXT = {
+  invalid: '名前の形が正しくありません',
+  taken: '同じ名前の人がいます。別の名前にしてください',
+  full: `ゲストは ${MAX_GUESTS} 人までです`,
+} as const;
 
 export const HIDDEN_LABEL = '行き先を開くまで伏せる';
 /** 伏せるかの説明。名前は用意の段から全員に出る。伏せると、全部の列が決まるまで、どの列がどの行き先に着くかは誰にも分からない（#784） */

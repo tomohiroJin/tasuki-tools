@@ -1,12 +1,9 @@
-
-#
-# #784 で伏せる設定は共有の用意（既定 true）になったので、画面の「伏せる」の表示を常に切にする壊し方に当て直した。
 diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index f87416e11..b8686596a 100644
+index 9c9839bd3..672fd400c 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -289,7 +289,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, onDraft, onStar
-             )}
+@@ -398,7 +398,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
+             <GuestForm guests={model.guests} disabled={!canOperate} onAdd={addGuest} onRemove={shared.removeGuest} />
            </details>
            <label className="su-switch">
 -            <input type="checkbox" role="switch" checked={model.hidden} disabled={!canOperate} onChange={(event) => shared.setHidden(event.currentTarget.checked)} />

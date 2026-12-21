@@ -48,6 +48,8 @@ export interface AmidaAckState extends AmidaAck {
 export interface DraftRequest {
   readonly rows: readonly { readonly id: string; readonly name: string; readonly count: number }[];
   readonly excluded: readonly string[];
+  /** ゲスト（ルームにいない人・#786） */
+  readonly guests: readonly { readonly id: string; readonly name: string }[];
   readonly hidden: boolean;
 }
 
@@ -158,6 +160,7 @@ export function useAmidaSync(roomCode: string): AmidaSync {
           seq,
           rows: request.rows.map((row) => ({ id: row.id, name: row.name, count: row.count })),
           excluded: [...request.excluded],
+          guests: request.guests.map((guest) => ({ id: guest.id, name: guest.name })),
           hidden: request.hidden,
         } satisfies AmidaCommand as unknown as Record<string, unknown>),
       start: (rev: number, members: readonly string[]) => {

@@ -89,7 +89,7 @@ export function revealedRound(over: Partial<RoundView> = {}, result: Partial<Res
 
 /** 共有の用意（既定: 誰も変えていない空の用意）。回が無いときだけフレームに載る */
 export function draftView(over: Partial<DraftView> = {}): DraftView {
-  return { rows: [], excluded: [], hidden: true, rev: 0, editedBy: null, ...over };
+  return { rows: [], excluded: [], guests: [], hidden: true, rev: 0, editedBy: null, ...over };
 }
 
 export function amidaFrame(round: RoundView | null, present = [AYA, YUU], draft?: DraftView) {

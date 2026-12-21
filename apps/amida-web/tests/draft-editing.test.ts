@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { finalize, joinPending, modelOf, normalizeExcluded, relocateRemoved, rowsFromTemplate, sameModel, toggleExcluded, withTyping, type DraftModel } from '../src/setup/draft-editing';
 
 const row = (id: string, name: string, count = 1) => ({ id, name, count });
-const model = (rows: DraftModel['rows'], over: Partial<DraftModel> = {}): DraftModel => ({ rows, excluded: [], hidden: true, ...over });
+const model = (rows: DraftModel['rows'], over: Partial<DraftModel> = {}): DraftModel => ({ rows, excluded: [], guests: [], hidden: true, ...over });
 
 /**
  * @requirements #784 設計 §5.2（最後に受けた用意へ自分の変更を重ねて送る・打っている字を消さない）
@@ -51,10 +51,11 @@ describe('sameModel・toggleExcluded・modelOf', () => {
   });
 
   it('Given 受けた用意 / When モデルにする / Then 配列は共有しない', () => {
-    const view = { rows: [row('a', 'x')], excluded: ['p2'], hidden: false, rev: 3, editedBy: null };
+    const view = { rows: [row('a', 'x')], excluded: ['p2'], guests: [{ id: 'g-a', name: 'ゲスト' }], hidden: false, rev: 3, editedBy: null };
     const m = modelOf(view);
     expect(m.rows).not.toBe(view.rows);
-    expect(m).toEqual({ rows: [row('a', 'x')], excluded: ['p2'], hidden: false });
+    expect(m).toEqual({ rows: [row('a', 'x')], excluded: ['p2'], guests: [{ id: 'g-a', name: 'ゲスト' }], hidden: false });
+    expect(m.guests).not.toBe(view.guests);
   });
 });
 

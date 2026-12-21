@@ -1,21 +1,13 @@
-# 変異 5647: amida-web-pending-not-counted-for-block
-#
-# 検出を期待するテスト:
-#   - apps/amida-web/tests/shared-setup.test.tsx
-#
-# #784 直し 11。足す欄の字を、「始める」の判定で 1 行として数えない。行が 0 で足す欄だけに字があると押せない。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m5647-*.patch
-# 復元: git apply -R scripts/mutations/m5647-*.patch
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index 9c9839bd3..011a50b29 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -102,7 +102,7 @@
+@@ -105,7 +105,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
    const members = present.filter((person) => !model.excluded.includes(person.id));
    // 足す欄の字は、押すと欄を離れて行になるので、上限に空きがあれば 1 行として数える（行が 0 でも、打ってすぐ押せる）
    const pendingCounted = shared.pending.trim().length > 0 && !shared.full;
 -  const countedRows = pendingCounted ? [...model.rows, { id: ADD_FIELD_ID, name: shared.pending.trim(), count: 1 }] : model.rows;
 +  const countedRows = false ? [...model.rows, { id: ADD_FIELD_ID, name: shared.pending.trim(), count: 1 }] : model.rows;
    const names = expandDestinations(countedRows);
-   const estimate = lineEstimate(names.length, members.length);
-   const block = startBlockOf(countedRows, members.length);
+   // 割り振る人 = いる人（外していない）＋ゲスト（#786）。ゲストも縦線を持つので、見積もりと「始められない理由」に数える
+   const memberCount = members.length + model.guests.length;
