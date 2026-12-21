@@ -49,11 +49,29 @@ describe("decideScreens（画面に触れる PR か・どのアプリか。#806�
       "e2e/package.json",
       "e2e/support/poker.ts",
       "e2e/harness/paths.ts",
+      "e2e/playwright.config.ts",
+      "e2e/fixtures/test.ts",
+      "deploy/caddy/tasuki.conf",
+      "toolchain.json",
       "scripts/summarize-screens.mjs",
       "scripts/lib/ci-screens.mjs",
       ".github/workflows/ci.yml",
     ]) {
       assert.deepEqual(decideScreens([f], targets), { screens: true, apps: ALL }, f);
+    }
+  });
+
+  test("アプリの配信の設定（E2E の Caddy が読む deploy/<アプリ>/）の変更は、そのアプリを撮る", () => {
+    assert.deepEqual(decideScreens(["deploy/poker/caddy/20-poker.conf"], targets), { screens: true, apps: ["poker"] });
+  });
+
+  test("E2E の Caddy が読む断片の置き場は、すべて表のどこかに当たる（配信の変更で撮り損ねない）", () => {
+    // e2e/harness/paths.ts は読み込むと環境変数を触るので、import せず字で読む（FRAGMENT_SOURCES・SITE_CONF_SOURCE）
+    const rels = fs.readFileSync(new URL("../e2e/harness/paths.ts", import.meta.url), "utf8")
+      .match(/'deploy\/[^']+\.conf'/g).map((q) => q.slice(1, -1));
+    assert.ok(rels.length >= 12 && rels.includes("deploy/caddy/tasuki.conf"), `読めた断片: ${rels.length}`);
+    for (const rel of rels) {
+      assert.equal(decideScreens([rel], targets).screens, true, rel);
     }
   });
 

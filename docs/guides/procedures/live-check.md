@@ -171,7 +171,7 @@ ss -tlnp | grep -E ':(8787|517[3-9]|518[0-3])\b'
   ダウンロードして解凍し、`index.html` を開くと、アプリ・状態ごとに幅の順で並びます（画像は `<アプリ>/<状態>-<幅>.png`）
 - **見せるだけで、合否に使いません**（ADR 0035 決定 4）。画素は比べず、必須チェックにも入れず、落ちても PR は赤くなりません
 - **PR にコメントは書きません**（`GITHUB_TOKEN` の権限は read を既定にする。ADR 0012 D8）。PR の Checks から届くので、本文にリンクは書きません
-- 画面に触れない PR（文書・CI・同期サーバー・試験だけ）では、撮影は飛びます。どの変更がどのアプリに当たるかの表は `e2e/screenshots/targets.json`、状態への着き方は `e2e/screenshots/openers.ts`。
+- 画面に触れない PR（文書・同期サーバー・試験だけ。`ci.yml` は撮影の仕組みなので撮る）では、撮影は飛びます。どの変更がどのアプリに当たるかの表は `e2e/screenshots/targets.json`、状態への着き方は `e2e/screenshots/openers.ts`。
   **アプリを足すときは、この 2 つに 1 行ずつ足します**（足し忘れは `scripts/ci-screens.test.mjs`・`e2e/tests/screenshot-targets.test.ts` が落とします）
 - 手元で同じ撮影を流すには、`TASUKI_SHOT_APPS=roulette,agenda pnpm --filter @tasuki/e2e e2e:screens`（既定は全アプリ。画像は e2e の test-results の下の screens に出ます。`TASUKI_SHOT_DIR` で変えられます）。通常の `pnpm e2e` には混ざりません
 
