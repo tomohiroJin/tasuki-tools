@@ -376,6 +376,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
               {MEMBERS_HEADING}
               <span className="su-count">{membersSummaryText(members.length, present.length, model.guests.length)}</span>
             </summary>
+            <div className="su-members-body">
             {present.length === 0 ? (
               <p className="ui-note">{MEMBERS_EMPTY}</p>
             ) : (
@@ -396,6 +397,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
               </ul>
             )}
             <GuestForm guests={model.guests} disabled={!canOperate} onAdd={addGuest} onRemove={shared.removeGuest} />
+            </div>
           </details>
           <label className="su-switch">
             <input type="checkbox" role="switch" checked={model.hidden} disabled={!canOperate} onChange={(event) => shared.setHidden(event.currentTarget.checked)} />
