@@ -47,7 +47,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 - Bash は 1 呼び出しに 1 操作。確認（`git status --porcelain`・`git log`）と操作（`checkout`・`stash`・`worktree remove`）を `&&`・`;`・for でつながない
 - ファイルは編集の道具（Claude Code なら Write・Edit）で書く。heredoc で書いて同じ呼び出しで走らせない。
-  スクリプトはファイルに置き、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流す。**フックが止める操作（本番デプロイ・main へのマージ・未コミットの変更を消す git）はスクリプトに入れず、Bash で 1 つずつ流す**（スクリプトの中はフックが見ない。回避の道に使わない）
+  スクリプトはファイルに置き、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流す。**フックが止める操作（本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・未コミットの変更を消す git。一覧は下の (a)）はスクリプトに入れず、Bash で 1 つずつ流す**（スクリプトの中はフックが見ない。回避の道に使わない）
 - 別の作業ツリーの git は `cd <パス> && git …` でなく `git -C <パス> …` と書く（パスは実在する作業ツリーをそのまま・`-C` は 1 つ。`-C` を外すと本体の作業ツリーで動くので外さない）
 - プロセスの終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done` と書く
 - 別の作業ツリーで検査やテストを流すときも、相対パスにしない（cwd は本体なので、本体のスクリプトが本体を見て、比べないまま緑になる）。
@@ -62,7 +62,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 - **main へのマージ。** 利用者が確かめた後にだけ行う（利用者が自分でマージするか、利用者の明示の指示を受けてまとめ役がマージする）。まとめ役もサブエージェントも、自分の判断で main へマージしない。`gh pr merge --auto` も使わない。マージを頼むのは、CI の必須チェックが全部緑になってから。Claude Code ではフックが人に聞く（`gh pr merge`・main への `git push`。`docs/adr/0037` の 2026-12-20 の追記）
 - 本番デプロイ（deploy.sh / systemctl / Caddy reload）。Claude Code ではフックが人に聞く（一覧の正本は `scripts/lib/agent-guard.mjs`。`docs/adr/0032`）
   - Codex には `.codex/hooks.json` で本番デプロイを `deny` する歯止めを置いている（`docs/adr/0032` の追記）。プロジェクトとフックを信頼しないと効かない。効いていても、人の承認を待つ操作のまま（実測の記録と手元の用意は [`docs/guides/development-environments.md`](docs/guides/development-environments.md) の「Codex で作業するとき」）
-- OS を落とす操作（`reboot`・`shutdown`・`init` ほか。全プロセスや PID 1 を狙う `kill` も）と、実際に未コミットの変更を消す操作。force push・枝の削除・`reset --hard <rev>` も。Claude Code ではどれもフックが人に聞く（`docs/adr/0037`）。**フックが人に聞くのは、本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・実際に未コミットの変更を消す操作だけ**
+- OS を落とす操作（`reboot`・`shutdown`・`init` ほか。全プロセスや PID 1 を狙う `kill`・引数を問わない `pkill`・`killall` も）と、実際に未コミットの変更を消す操作。force push・枝の削除・`reset --hard <rev>`・`gh api` での ref の削除・書き換えも。Claude Code ではどれもフックが人に聞く（`docs/adr/0037`）。**フックが人に聞くのは、本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・実際に未コミットの変更を消す操作だけ**
 - 秘密・資格情報（`docs/adr/0011` の分類）を読む・書く・移す
 - 他人のブランチの履歴の書き換え・force push
 - データや記録の削除
