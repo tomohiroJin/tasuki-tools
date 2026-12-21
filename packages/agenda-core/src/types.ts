@@ -76,7 +76,7 @@ export interface AgendaState {
   readonly finishedAtMs: number | null;
   /** 直前の進み（取り消せる間の記録。無ければ null。期限は時刻で判断し、この値は過ぎても残る） */
   readonly lastAdvance: LastAdvance | null;
-  /** 進みの通番。進む（次へ・自動で次へ・終了）たびに 1 増え、最初からやり直すと 0 に戻る */
+  /** 進みの通番。進む（次へ・自動で次へ・終了）たびに 1 増える。最初からやり直しても・シナリオを置き換えても 0 に戻さず引き継ぐ（ルームを作り直したときだけ 0 から始まる） */
   readonly advanceSeq: number;
   /**
    * 自動の次へを止めているステップ（#771）。取り消して戻したステップが持ち時間を過ぎていて「自動で次へ」のとき、
