@@ -332,3 +332,21 @@ describe("controlGroupKey: 対照の組の鍵", () => {
     assert.equal(groupByControl([{ id: 1, ...a }])[0].key, controlGroupKey(a));
   });
 });
+
+describe("partitionMutations: 数字と名前の ID が混ざっても全件を 1 回ずつ割る（#802）", () => {
+  const mixed = [
+    { id: 5690, pkg: "scripts", tests: ["a.test.mjs"] },
+    { id: "scripts--id-prefix-check", pkg: "scripts", tests: ["b.test.mjs"] },
+    { id: "apps-landing--hero-order", pkg: "apps/landing", tests: ["c.test.ts"] },
+    { id: 12, pkg: "apps/landing", tests: ["c.test.ts"] },
+    { id: "packages-ui--token-name", pkg: "packages/ui", tests: ["d.test.ts"] },
+  ];
+  for (const n of [1, 2, 3]) {
+    test(`n=${n}: 合わせると全件で、重ならない`, () => {
+      const parts = partitionMutations(mixed, n, () => 1, () => false);
+      const ids = parts.flat().map((m) => m.id);
+      assert.equal(ids.length, mixed.length);
+      assert.deepEqual(new Set(ids), new Set(mixed.map((m) => m.id)));
+    });
+  }
+});

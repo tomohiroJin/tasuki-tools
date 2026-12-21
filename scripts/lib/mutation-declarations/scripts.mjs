@@ -4189,4 +4189,12 @@ export const PKG_MUTATIONS = [
     tests: ["e2e-shard-workflow.test.mjs"],
     note: "#801 の敵対的レビュー。シャードが落ちても集約の e2e が緑になり、必須チェックが偽の緑で通る。",
   },
+  // 新しい形（ID を書かず、パッチ名から導く。#802・ADR 0043）
+  {
+    label: "パッチ名の接頭辞と pkg の一致の検査が、どの名前も通す（別の pkg の名前を借りられる）",
+    patch: "scripts--id-prefix-check.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-id.test.mjs"],
+    note: "#802。接頭辞を見ないと、別の pkg の名前を付けた変異が読み込みを通り、ID から置き場が読めなくなって衝突の見分けが崩れる。",
+  },
 ];

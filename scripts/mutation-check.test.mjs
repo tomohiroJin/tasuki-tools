@@ -85,11 +85,14 @@ describe("宣言の表の置き場（#380）", () => {
   // #723 で、表を置き場（pkg）ごとのファイルへ割った。入口（上）は束ねるだけで、宣言の実体はこの下にある
   const DECLARATIONS_DIR = "scripts/lib/mutation-declarations";
 
-  test("ID は正の整数で、表全体で重複しない", () => {
-    // Given / When / Then: 表を全件回す
+  test("ID は数字（凍結）かパッチ名から導いた名前で、表全体で重複しない", () => {
+    // Given / When / Then: 表を全件回す（新しい形は #802・ADR 0043。読み込み時の検証は `lib/mutation-id.test.mjs`）
     const seen = new Set();
     for (const m of MUTATIONS) {
-      assert.ok(Number.isInteger(m.id) && m.id > 0, `ID が正の整数でない: ${m.id}`);
+      assert.ok(
+        (Number.isInteger(m.id) && m.id > 0) || m.patch === `${m.id}.patch`,
+        `ID が数字でも、パッチ名から導いた名前でもない: ${m.id}`,
+      );
       assert.ok(!seen.has(m.id), `ID が重複している: ${m.id}`);
       seen.add(m.id);
     }
@@ -120,7 +123,8 @@ describe("宣言の表の置き場（#380）", () => {
     // 入口の束ね忘れ（import はあるが配列に並べていない）は、機構の検査（上）では見えない
     const files = fs.readdirSync(path.join(WORKSPACE_ROOT, DECLARATIONS_DIR)).filter((n) => n.endsWith(".mjs") && n !== "reservations.mjs");
     assert.ok(files.length > 1, `割った先が見つからない: ${DECLARATIONS_DIR}`);
-    const bundled = new Set(MUTATIONS.map((m) => m.id));
+    // 新しい形の変異は id を書かない（#802）ので、宣言とパッチは 1 対 1 のパッチ名で突き合わせる
+    const bundled = new Set(MUTATIONS.map((m) => m.patch));
     let total = 0;
     for (const name of files) {
       // When
@@ -129,8 +133,8 @@ describe("宣言の表の置き場（#380）", () => {
       total += PKG_MUTATIONS.length;
       // Then: 置き場（pkg の / を - に替えた名前）と、入口に並んでいること
       for (const m of PKG_MUTATIONS) {
-        assert.equal(`${m.pkg.replaceAll("/", "-")}.mjs`, name, `変異 #${m.id}: pkg（${m.pkg}）がファイル名（${name}）と合わない`);
-        assert.ok(bundled.has(m.id), `変異 #${m.id}（${name}）が入口の MUTATIONS に無い（束ね忘れ）`);
+        assert.equal(`${m.pkg.replaceAll("/", "-")}.mjs`, name, `変異 ${m.patch}: pkg（${m.pkg}）がファイル名（${name}）と合わない`);
+        assert.ok(bundled.has(m.patch), `変異 ${m.patch}（${name}）が入口の MUTATIONS に無い（束ね忘れ）`);
       }
     }
     assert.equal(total, MUTATIONS.length, "割った先の合計と入口の件数が合わない");
@@ -383,7 +387,7 @@ describe("選び方の指定の配線（#387）", () => {
   test("宣言に無い番号はエラーで止まる", () => {
     const r = run("--id", "99999");
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /宣言に無い変異の番号です: 99999/);
+    assert.match(r.stderr, /宣言に無い変異の ID です: 99999/);
   });
 
   test("--changed の 0 件の終了は、ロックより後にある", () => {

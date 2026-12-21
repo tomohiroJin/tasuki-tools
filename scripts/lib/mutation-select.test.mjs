@@ -40,6 +40,11 @@ describe("parseSelector: 指定の解釈", () => {
     assert.deepEqual(parseSelector(["--id", "7"]), { kind: "id", ids: [7] });
   });
 
+  test("--id は新しい形（<pkg>--<短い名前>）も、数字と混ぜて書ける（#802）", () => {
+    assert.deepEqual(parseSelector(["--id", "7,scripts--foo-bar"]), { kind: "id", ids: [7, "scripts--foo-bar"] });
+    assert.throws(() => parseSelector(["--id", "foo"]), /--id は/);
+  });
+
   test("--pkg は末尾のスラッシュを落とす", () => {
     assert.deepEqual(parseSelector(["--pkg", "apps/timer-web/"]), { kind: "pkg", pkg: "apps/timer-web" });
   });
@@ -211,7 +216,7 @@ describe("selectMutations: --id / --pkg / 全件", () => {
   });
 
   test("--id に宣言に無い番号があればエラー", () => {
-    assert.throws(() => selectMutations(MUTS, { kind: "id", ids: [1, 99] }), /宣言に無い変異の番号です: 99/);
+    assert.throws(() => selectMutations(MUTS, { kind: "id", ids: [1, 99] }), /宣言に無い変異の ID です: 99/);
   });
 
   test("--pkg は pkg の完全一致（前方一致にしない）", () => {
@@ -399,6 +404,6 @@ describe("全件に倒れる前に知らせる（#508）", () => {
     assert.match(lines[1], /9p の上では 1 件 1〜2 分/);
     assert.match(lines[2], /node scripts\/mutation-check\.mjs --id 810,811（.*2 件・見込み約 20 秒/);
     const none = formatForecast({ kind: "changed", base: "origin/main" }, sel(526, "x"), { seconds: 1, jobs: 1, candidates: [] });
-    assert.match(none[2], /--id <番号> か --pkg <パッケージ>/);
+    assert.match(none[2], /--id <ID> か --pkg <パッケージ>/);
   });
 });

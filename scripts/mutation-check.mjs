@@ -14,7 +14,7 @@
  *   node scripts/mutation-check.mjs --full   変異の属するパッケージ全体を実行
  *   node scripts/mutation-check.mjs --changed           origin/main との差分に関係する変異だけ（#387）
  *   node scripts/mutation-check.mjs --changed --base <ref>  基準を変える（積み上げた枝・機構を変えた枝）
- *   node scripts/mutation-check.mjs --id 150,151        番号で選ぶ
+ *   node scripts/mutation-check.mjs --id 150,scripts--foo  ID（数字か名前）で選ぶ
  *   node scripts/mutation-check.mjs --pkg apps/roulette-web  pkg の完全一致で選ぶ
  *   node scripts/mutation-check.mjs --shard 2/4         全件を 4 つに分けた 2 つ目（#481。CI のジョブ分け）
  *   node scripts/mutation-check.mjs --jobs 4            作業ツリーを 4 つに分けて並列に流す（#481。どの選び方とも組める）
