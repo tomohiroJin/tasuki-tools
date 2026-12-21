@@ -1,7 +1,7 @@
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -165,7 +165,7 @@
-     why: "gh api での PR のマージ（pulls/<番号>/merge・mergePullRequest・enablePullRequestAutoMerge）",
+@@ -152,7 +152,7 @@
+     why: "gh api での main へのマージ（pulls/<番号>/merge・repos/<o>/<r>/merges・mergePullRequest・enablePullRequestAutoMerge・mergeBranch・createCommitOnBranch）",
    },
    {
 -    id: "git-push-main", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => viaXargs(words, start) || pushesToMain(words.slice(start + 1)),

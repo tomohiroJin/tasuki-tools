@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -164,7 +164,7 @@
+ function ghApiMerges(args) {
+   return args.some((w) => {
+     const d = decodeUrl(w);
+-    return /pulls\/[^/\s]+\/merge/.test(d) || d.includes("/merges") || /mergePullRequest|enablePullRequestAutoMerge|mergeBranch|createCommitOnBranch/.test(d);
++    return /pulls\/[^/\s]+\/merge/.test(d) || d.includes("/merges") || /mergePullRequest|enablePullRequestAutoMerge|mergeBranch/.test(d);
+   });
+ }
+ 

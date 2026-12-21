@@ -1,13 +1,11 @@
-diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index eef332af9..9eae01837 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -96,7 +96,7 @@ function killTargetsEveryone(words) {
-       i += 1; // 値（シグナル）は対象でない
-       continue;
+@@ -109,7 +109,7 @@
      }
--    if (w === "1" || (w === "-1" && i > 0)) return true;
-+    if (w === "1") return true;
+     if (w === "--") continue;
+     if (i === 0 && w.startsWith("-")) continue; // 先頭の旗はシグナル（`-9`・`-TERM`・`-0`）
+-    if (/^0*[01]$/.test(w) || /^-\d+$/.test(w)) return true;
++    if (/^0*[01]$/.test(w)) return true;
    }
    return false;
  }

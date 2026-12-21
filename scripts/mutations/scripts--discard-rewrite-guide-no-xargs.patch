@@ -1,0 +1,11 @@
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -250,7 +250,7 @@
+   "先頭を git にする（環境変数・cd・sudo を前に付けない）、別の作業ツリーは `git -C <パスそのまま> …`（-C は 1 つ・-c や --git-dir は付けない）、" +
+   "変数・~・グロブ・波括弧・$(…)・$'…' と、zsh だけが展開する字（^・#・|・括弧）を使わない、" +
+   "別名を使わず組み込みの名前で書く（git co でなく git checkout。外部の git-<名前> も同じ）、" +
+-  "xargs・parallel を経た git は下位コマンドにかかわらず止まる（対象を並べて 1 回の git に書く）。読むだけの git status・git log などや、消さない git・git 以外のコマンドは、何とつないでもかまいません";
++  "読むだけの git status・git log などや、消さない git・git 以外のコマンドは、何とつないでもかまいません";
+ 
+ const describeTarget = (t) => (t.kind === "paths" ? t.paths.join("・") : "作業ツリー全体");
+ 

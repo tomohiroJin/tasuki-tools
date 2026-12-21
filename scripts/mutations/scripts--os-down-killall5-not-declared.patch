@@ -1,8 +1,8 @@
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -81,7 +81,7 @@
-     id: "kill-all", program: "kill", args: [], when: (words) => killTargetsEveryone(words),
-     why: "kill の対象に PID 1（init）か -1（全プロセス）があり、OS・セッションごと落としうる",
+@@ -82,7 +82,7 @@
+     id: "kill-all", program: "kill", args: [], when: (words, start) => viaXargs(words, start) || killTargetsEveryone(words),
+     why: "kill の対象に 0（プロセスグループ）・負の数（グループ・-1 は全プロセス）・PID 1（init）があるか、xargs・parallel で対象を足しており、OS・セッションごと落としうる",
    },
 -  { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
 +  { id: "killall5", program: "killall5x", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },

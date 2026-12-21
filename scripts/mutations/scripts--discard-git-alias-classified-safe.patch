@@ -1,0 +1,11 @@
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -121,7 +121,7 @@
+   // シェルが展開する語（`{a,b}`・`{a..c}`・先頭の `~`）は、展開前の文字のままでは git status に渡せない（コードレビュー 1）
+   if (rest.some(hasShellExpansion)) return UNKNOWN_FORM;
+   // 組み込みの外の名前（別名・外部コマンド）は、何を走らせるか読めない（候補の側と同じ許可リスト）
+-  if (!GIT_BUILTIN_SUBS.has(sub)) return UNKNOWN_FORM;
++  if (false) return UNKNOWN_FORM;
+   const quiet = (w) => w === "-q" || w === "--quiet";
+   if (sub === "checkout") {
+     const words = rest.filter((w) => !quiet(w));

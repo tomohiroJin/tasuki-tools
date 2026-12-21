@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -294,7 +294,7 @@
+   timeout: { argOpts: ["-s", "-k", "--signal", "--kill-after"], positional: 1 },
+   xargs: { argOpts: ["-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s", "--arg-file", "--delimiter", "--max-args", "--max-procs", "--max-lines"] },
+   // GNU parallel。`parallel <コマンド> ::: <引数>` の形で、xargs と同じく後ろから引数が足される
+-  parallel: { argOpts: ["-a", "-j", "-n", "-N", "-L", "-I", "-S", "--arg-file", "--jobs", "--max-args", "--max-replace-args", "--max-lines", "--sshlogin", "--delimiter", "-d"] },
++  parallelx: { argOpts: ["-a", "-j", "-n", "-N", "-L", "-I", "-S", "--arg-file", "--jobs", "--max-args", "--max-replace-args", "--max-lines", "--sshlogin", "--delimiter", "-d"] },
+ };
+ 
+ /** 残りの語を 1 つの文字列として読み直すコマンド。 */

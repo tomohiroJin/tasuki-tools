@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -88,7 +88,7 @@
+   { id: "pkill", program: "pkill", why: "pkill は名前に当たるプロセスを止める（-u・-v・パターンしだいでセッションごと落としうる）" },
+   { id: "killall", program: "killall", why: "killall は名前に当たるプロセスを止める（-u・-r しだいでセッションごと落としうる）" },
+   // procps の旧い `skill`（`skill -KILL -u <user>`）。pkill と同じ作りで、引数を読まずに全部聞く
+-  { id: "skill", program: "skill", why: "skill は名前・端末・利用者に当たるプロセスへ信号を送る（-u・-t しだいでセッションごと落としうる）" },
++  { id: "skill", program: "skillx", why: "skill は名前・端末・利用者に当たるプロセスへ信号を送る（-u・-t しだいでセッションごと落としうる）" },
+ ];
+ 
+ /**

@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -214,7 +214,7 @@
+  * @param {number} start 下位コマンドの位置（`git` の後ろ）
+  */
+ export function viaXargs(words, start) {
+-  return words.slice(0, start).some((w) => ["xargs", "parallel"].includes(path.posix.basename(w)));
++  return words.slice(0, start).some((w) => ["xargs"].includes(path.posix.basename(w)));
+ }
+ 
+ /** `git reset` の引数が、`--hard`（省略形も）で HEAD 以外の rev へ動かすか。rev を書かない形・`HEAD`・`@` は HEAD のままなので当てない（未コミットの変更の判定が見る）。 */
