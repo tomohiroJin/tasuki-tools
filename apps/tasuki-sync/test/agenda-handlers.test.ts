@@ -760,3 +760,90 @@ describe("agenda.undo（直前の進みの取り消し）", () => {
     expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND"]);
   });
 });
+
+/**
+ * 済んだステップへ戻る（#771 の 2 切れ目）。期限は無く、誰でも戻せる。戻した後は一時停止。
+ */
+describe("agenda.back（済んだステップへ戻る）", () => {
+  /** s-1 を 5_000 に始め、10 秒後に次へで s-2 へ進んだ後（通番 1）、記録を空にする */
+  async function atSecond(): Promise<Harness> {
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "a-2", "Bob");
+    await loadScenario(h, "a-1");
+    await h.handle("a-1", { command: "agenda.start" });
+    h.advance(10_000);
+    await h.handle("a-1", { command: "agenda.next", stepId: "s-1" });
+    h.sent.length = 0;
+    return h;
+  }
+
+  it("別の人が済んだステップの行から戻すと、全員の画面でそのステップが一時停止になり、後ろは未着手に戻る", async () => {
+    const h = await atSecond();
+    // 取り消しの窓（10 秒）を過ぎてから戻す
+    h.advance(30_000);
+
+    await h.handle("a-2", { command: "agenda.back", toId: "s-1", seq: 1 });
+
+    for (const id of ["a-1", "a-2"]) {
+      const v = viewsTo(h, id).at(-1)!;
+      expect(v).toMatchObject({ phase: "paused", currentId: "s-1", undo: null, stepTimerMs: 10_000 });
+      expect(v.steps.map((x) => x.spentMs)).toEqual([null, null]);
+    }
+    expect(errorsTo(h, "a-2")).toEqual([]);
+  });
+
+  it("戻すと期限の予約は消える（一時停止中は自動で次へが働かない）", async () => {
+    const h = await atSecond();
+    h.advance(30_000);
+    await h.handle("a-2", { command: "agenda.back", toId: "s-1", seq: 1 });
+    expect(h.armed()).toBeUndefined();
+  });
+
+  it("再開すると、確定していた所要の続きから期限が張られる", async () => {
+    const h = await atSecond();
+    h.advance(30_000);
+    await h.handle("a-2", { command: "agenda.back", toId: "s-1", seq: 1 });
+    h.advance(5_000);
+    await h.handle("a-1", { command: "agenda.resume" });
+    // 開始 5_000・戻した 45_000・再開 50_000。再開 + 残り（60_000 − 確定した所要 10_000）
+    expect(h.armed()?.atMs).toBe(100_000);
+  });
+
+  it("通番が古い押下は、全員へ配らず送り主にだけ現在の状態を返す（二重に戻らない）", async () => {
+    const h = await atSecond();
+    await h.handle("a-2", { command: "agenda.back", toId: "s-1", seq: 1 });
+    h.sent.length = 0;
+
+    await h.handle("a-1", { command: "agenda.back", toId: "s-1", seq: 1 });
+
+    expect(viewsTo(h, "a-1")).toHaveLength(1);
+    expect(viewsTo(h, "a-1")[0]).toMatchObject({ phase: "paused", currentId: "s-1" });
+    expect(h.sent.filter((s) => s.connId === "a-2")).toEqual([]);
+  });
+
+  it("戻した後は、直前の進みの取り消しが当たらない", async () => {
+    const h = await atSecond();
+    await h.handle("a-2", { command: "agenda.back", toId: "s-1", seq: 1 });
+    h.sent.length = 0;
+    await h.handle("a-1", { command: "agenda.undo", toId: "s-2", seq: 1 });
+    expect(viewsTo(h, "a-1")[0]).toMatchObject({ currentId: "s-1", undo: null });
+    expect(h.sent.filter((s) => s.connId === "a-2")).toEqual([]);
+  });
+
+  it("開始前は AGENDA_NOT_STARTED を送り主にだけ返す", async () => {
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "a-2", "Bob");
+    await h.handle("a-1", { command: "agenda.back", toId: "s-1", seq: 0 });
+    expect(errorsTo(h, "a-1")).toEqual(["AGENDA_NOT_STARTED"]);
+    expect(h.sent.filter((s) => s.connId === "a-2")).toEqual([]);
+  });
+
+  it("形の不正な戻り（toId が null・通番が無い）は INVALID_COMMAND", async () => {
+    const h = await atSecond();
+    await h.handle("a-1", { command: "agenda.back", toId: null, seq: 1 });
+    await h.handle("a-1", { command: "agenda.back", toId: "s-1" });
+    expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND", "INVALID_COMMAND"]);
+  });
+});

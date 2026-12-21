@@ -26,6 +26,7 @@ import {
   AgendaCommandSchema,
   deadlineOf,
   extend,
+  goBack,
   INITIAL_AGENDA_STATE,
   next,
   pause,
@@ -147,6 +148,8 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
           return setSkipped(state, { stepId: cmd.stepId, skipped: cmd.skipped });
         case "agenda.undo":
           return undoAdvance(state, { toId: cmd.toId, seq: cmd.seq, now });
+        case "agenda.back":
+          return goBack(state, { toId: cmd.toId, seq: cmd.seq, now });
         case "agenda.reset":
           return reset(state);
       }
