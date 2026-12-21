@@ -94,4 +94,5 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 - `gh run view` が成功を示していても、ジョブが待機のままのことがある。マージの前に、そのコミットの check-runs が全部 completed かを API で見る
 - 手元の `pnpm test` の緑は CI の緑ではない。E2E と変異の全件は CI に任せ、手元は触った範囲だけを流す
   （2026-10-27 の利用者の判断。[`checks.md`](./checks.md) の「変異検査と E2E は、段ごとに流す範囲を変えます」）。`pnpm check:full` は手元で全件を流したいときの道具で、PR の前の既定ではない
+- E2E の flaky・流し直し・所要時間は、各 `e2e-shard (k)`・`e2e-webkit`・集約の `e2e` の実行画面の Summary に出る（`scripts/summarize-e2e-ci.mjs`・#803）。見せるだけで PR は赤くならない。読み方と扱いは [`procedures/flaky-e2e.md`](./procedures/flaky-e2e.md)
 - `e2e` は集約ジョブの名前。赤のときは、どの `e2e-shard (k)` が落ちたかを見る（落ちたシャードの成果物は `e2e-artifacts-<k>`。k は `e2e-shard (k)` と同じ番号）

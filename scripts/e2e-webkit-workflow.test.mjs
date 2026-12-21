@@ -66,13 +66,14 @@ describe("e2e-webkit の準備の段が e2e-shard ジョブと同じ（#674）",
 });
 
 describe("e2e-webkit が流すもの（#674）", () => {
-  test("build の後は pnpm e2e:webkit と、落ちたときの成果物の保存だけ", () => {
+  test("build の後は pnpm e2e:webkit と、結果の summary への出力（#803）と、落ちたときの成果物の保存だけ", () => {
     const rest = stepsOf(CI, "e2e-webkit").rest;
-    assert.equal(rest.length, 2, rest.join("\n---\n"));
+    assert.equal(rest.length, 3, rest.join("\n---\n"));
     assert.match(rest[0], /^\s*- run: pnpm e2e:webkit$/m);
     assert.match(rest[0], /if: steps\.scope\.outputs\.code == 'true'/);
-    assert.match(rest[1], /actions\/upload-artifact@/);
-    assert.match(rest[1], /if: failure\(\)/);
+    assert.match(rest[1], /scripts\/summarize-e2e-ci\.mjs/);
+    assert.match(rest[2], /actions\/upload-artifact@/);
+    assert.match(rest[2], /if: failure\(\)/);
   });
 
   test("時間の上限がある（固まったときに既定の 360 分まで待たない）", () => {

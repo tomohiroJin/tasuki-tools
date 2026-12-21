@@ -43,7 +43,7 @@ function commandOf(step) {
 /** 全 run を拾ったことも照合する。未知の構文を静かに飛ばさない。 */
 export function deriveChecks(workflow) {
   // uses で検査を追加した場合も、手元の対象から黙って落とさない。
-  const setupActions = new Set(["actions/checkout", "actions/setup-node", "oven-sh/setup-bun", "actions/cache", "actions/upload-artifact"]);
+  const setupActions = new Set(["actions/checkout", "actions/setup-node", "oven-sh/setup-bun", "actions/cache", "actions/upload-artifact", "actions/download-artifact"]);
   for (const line of workflow.split("\n").filter((l) => !/^\s*#/.test(l) && /\buses\s*:/.test(l))) {
     const action = /^\s*(?:- )?uses: ([\w/-]+)@\S+/.exec(line)?.[1];
     if (!setupActions.has(action)) throw new Error(`手元で再現できない action です: ${line.trim()}`);
@@ -67,6 +67,7 @@ export function deriveChecks(workflow) {
     const id = /^\s*(?:- )?id: ([\w-]+)$/m.exec(step.text)?.[1];
     let reason;
     if (["toolchain", "scope", "playwright-version"].includes(id)) reason = `CI の準備（${id}）。手元は事前の版チェックと差分判定を使う`;
+    if (/^node scripts\/summarize-e2e-ci\.mjs(?:\s|$)/.test(command)) reason = "CI の job summary（#803）。手元は端末の出力を読む";
     if (["corepack enable", "pnpm install --frozen-lockfile"].includes(command) || /^pnpm --filter @tasuki\/e2e exec playwright install/.test(command)) {
       reason = "CI の導入処理。手元では先に依存・ブラウザを導入する";
     }

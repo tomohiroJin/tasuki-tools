@@ -1,0 +1,13 @@
+diff --git a/e2e/playwright.config.ts b/e2e/playwright.config.ts
+index 99fefcf2e..3e066aba3 100644
+--- a/e2e/playwright.config.ts
++++ b/e2e/playwright.config.ts
+@@ -19,7 +19,7 @@ const isCi = process.env['CI'] !== undefined;
+  * 手動の繰り返し実行（e2e-repeat.yml）は `--reporter=list,json` を渡して設定の reporter ごと置き換えるので、ここは通らない。
+  */
+ const reporters: ReporterDescription[] = [['list'], ['html', { outputFolder: `${TEST_RESULTS_DIR}/html`, open: 'never' }]];
+-if (isCi) reporters.push(['json', { outputFile: `${TEST_RESULTS_DIR}/results.json` }]);
++if (!isCi) reporters.push(['json', { outputFile: `${TEST_RESULTS_DIR}/results.json` }]);
+ 
+ const chromium: Project = { name: 'chromium', use: { ...devices['Desktop Chrome'] } };
+ 

@@ -1,0 +1,13 @@
+diff --git a/scripts/summarize-e2e-ci.mjs b/scripts/summarize-e2e-ci.mjs
+index 7349f09b5..c1f2b3bc8 100644
+--- a/scripts/summarize-e2e-ci.mjs
++++ b/scripts/summarize-e2e-ci.mjs
+@@ -35,7 +35,7 @@ function statusOf(test) {
+     case "unexpected":
+       return "failed";
+     case "flaky":
+-      return "flaky";
++      return "passed";
+     case "skipped":
+       return "skipped";
+   }

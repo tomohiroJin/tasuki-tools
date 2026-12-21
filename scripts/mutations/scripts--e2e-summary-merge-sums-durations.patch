@@ -1,0 +1,12 @@
+diff --git a/scripts/summarize-e2e-ci.mjs b/scripts/summarize-e2e-ci.mjs
+--- a/scripts/summarize-e2e-ci.mjs
++++ b/scripts/summarize-e2e-ci.mjs
+@@ -139,7 +139,7 @@
+   return {
+     tests,
+     counts: countsOf(tests),
+-    durationMs: known.length > 0 ? Math.max(...known) : null,
++    durationMs: known.length > 0 ? known.reduce((a, b) => a + b, 0) : null,
+     shards,
+     missingShards,
+     shardTotal: total,

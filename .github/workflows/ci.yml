@@ -88,7 +88,7 @@ jobs:
   # ユニットテストの結果を見るのに E2E の所要時間を待つことになる。
   # #801: 1 つのジョブ（2 ワーカー）で 33〜49 分かかっていたので、変異検査（下の mutation）と同じ方式で --shard k/n に分ける。
   # 全シャードの結果は、下の集約ジョブ `e2e`（main の必須チェックの名前）が 1 つにまとめる。**このジョブの名前を `e2e` に戻さない**。
-  # **増やすときは matrix の行を足すだけ**（スクリプトは変えない）。
+  # **増やすときは matrix の行を足し、集約ジョブ e2e の SHARD_TOTAL を合わせる**（スクリプトは変えない。ずれたら自己テストが落ちる）。
   e2e-shard:
     name: e2e-shard (${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -175,6 +175,31 @@ jobs:
           SHARD_TOTAL: ${{ strategy.job-total }}
         run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"
 
+      # flaky・流し直し・所要時間を job summary に出す（#803）。再試行 1 回が揺れを隠していて誰も読んでいなかったので、読める場所に出す。
+      # 入力は e2e/playwright.config.ts が CI で書く JSON（results.json）。**見せるだけで、赤にしない**（failOnFlakyTests は使わない）。
+      # 落ちた後も出したいので always()。集計の失敗でジョブを赤にしないよう continue-on-error（成否は上の段と集約ジョブ e2e が決める）。
+      # 要約は成果物にして、集約ジョブ e2e が全シャードの表を出す（生の JSON は大きいので、集計済みの要約だけを上げる）。
+      - name: E2E の結果を summary に出す
+        if: always() && steps.scope.outputs.code == 'true'
+        continue-on-error: true
+        env:
+          TITLE: e2e-shard (${{ matrix.shard }})
+          # 集約の表の行の番号。ジョブの表示（matrix.shard）と同じ番号を要約に入れる（入力の並びで振らない）。
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/summarize-e2e-ci.mjs e2e/test-results --title "$TITLE" --shard "$SHARD" --json-out e2e-ci-summary/summary.json >> "$GITHUB_STEP_SUMMARY"
+      # 上げる段の失敗でもシャードを赤にしない（continue-on-error）。「Re-run failed jobs」で流し直すと、1 回目が上げた同じ名前の成果物とぶつかる
+      # （upload-artifact v4 は同名を拒む）ので、overwrite: true で上書きする。
+      - name: Upload E2E summary
+        if: always() && steps.scope.outputs.code == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-summary-${{ matrix.shard }}
+          path: e2e-ci-summary/summary.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
       # 落ちたときに原因が追えるように、Caddy と同期サーバーのログまで残す。
       # 名前はシャードごとに変える（同じ名前の artifact は 1 つの run で重複すると upload が落ちる）。
       - name: Upload E2E artifacts
@@ -199,6 +224,25 @@ jobs:
         run: |
           echo "E2E のシャードの結果: $RESULT"
           test "$RESULT" = success
+
+      # 全シャードの flaky・流し直し・シャードごとの所要時間・遅い順を summary に出す（#803）。**見せるだけ**で、上の判定を変えない。
+      # どの段も always()（シャードが落ちた後でも出す）と continue-on-error（集計の失敗でこのジョブを赤にしない。必須チェックの名前を持つため）。
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: always()
+        continue-on-error: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: always()
+        continue-on-error: true
+        with:
+          pattern: e2e-summary-*
+          path: e2e-ci-summary
+      - name: 全シャードの E2E の結果を summary に出す
+        if: always()
+        continue-on-error: true
+        env:
+          # シャードの数（e2e-shard の matrix の行数。自己テストが合うことを見る）。要約の上がらなかった番号を「要約なし」と出すため。
+          SHARD_TOTAL: 4
+        run: node scripts/summarize-e2e-ci.mjs e2e-ci-summary --title "全シャード" --shard-total "$SHARD_TOTAL" >> "$GITHUB_STEP_SUMMARY"
 
   # E2E の一部を WebKit（iPhone の端末）でも流す（#674・docs/adr/0031 の追記）。招待は QR を読んで iOS の Safari で
   # 開くことが多いが、Chromium だけでは iOS での崩れを配る前に拾えない。流すのは @core と @webkit（e2e/playwright.config.ts）。
@@ -263,6 +307,13 @@ jobs:
         if: steps.scope.outputs.code == 'true'
       - run: pnpm e2e:webkit
         if: steps.scope.outputs.code == 'true'
+
+      # flaky・流し直し・所要時間を job summary に出す（#803）。理由は e2e-shard の同じ段と同じ（見せるだけ・赤にしない）。
+      # WebKit は 1 つのジョブなので、成果物にはしない。
+      - name: E2E の結果を summary に出す
+        if: always() && steps.scope.outputs.code == 'true'
+        continue-on-error: true
+        run: node scripts/summarize-e2e-ci.mjs e2e/test-results --title "e2e-webkit" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload E2E WebKit artifacts
         if: failure()

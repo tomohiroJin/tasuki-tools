@@ -4,7 +4,7 @@
  * **このファイルの default export は規約（名前付きエクスポート優先）の例外。**
  * Playwright が default export を要求するため。
  */
-import { defineConfig, devices, type Project } from '@playwright/test';
+import { defineConfig, devices, type Project, type ReporterDescription } from '@playwright/test';
 import { resolveBrowser } from './harness/browser';
 import { TEST_RESULTS_DIR } from './harness/paths';
 import { resolveTarget } from './harness/target';
@@ -13,6 +13,13 @@ const target = resolveTarget(process.env);
 const browser = resolveBrowser(process.env);
 const isProduction = target.kind === 'production';
 const isCi = process.env['CI'] !== undefined;
+
+/**
+ * 結果の JSON（job summary の集計の入力・#803）。CI でだけ出す。手元は list と html で足りる。
+ * 手動の繰り返し実行（e2e-repeat.yml）は `--reporter=list,json` を渡して設定の reporter ごと置き換えるので、ここは通らない。
+ */
+const reporters: ReporterDescription[] = [['list'], ['html', { outputFolder: `${TEST_RESULTS_DIR}/html`, open: 'never' }]];
+if (isCi) reporters.push(['json', { outputFile: `${TEST_RESULTS_DIR}/results.json` }]);
 
 const chromium: Project = { name: 'chromium', use: { ...devices['Desktop Chrome'] } };
 
@@ -49,7 +56,7 @@ export default defineConfig({
   retries: isProduction ? 0 : isCi ? 1 : 0,
   timeout: isProduction ? 120_000 : 60_000,
   expect: { timeout: isProduction ? 10_000 : 5_000 },
-  reporter: [['list'], ['html', { outputFolder: `${TEST_RESULTS_DIR}/html`, open: 'never' }]],
+  reporter: reporters,
   use: {
     baseURL: target.baseURL,
     navigationTimeout: isProduction ? 30_000 : 15_000,

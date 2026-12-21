@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 76efbcbfb..d0c370d99 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -180,7 +180,7 @@ jobs:
+       # 落ちた後も出したいので always()。集計の失敗でジョブを赤にしないよう continue-on-error（成否は上の段と集約ジョブ e2e が決める）。
+       # 要約は成果物にして、集約ジョブ e2e が全シャードの表を出す（生の JSON は大きいので、集計済みの要約だけを上げる）。
+       - name: E2E の結果を summary に出す
+-        if: always() && steps.scope.outputs.code == 'true'
++        if: steps.scope.outputs.code == 'true'
+         continue-on-error: true
+         env:
+           TITLE: e2e-shard (${{ matrix.shard }})

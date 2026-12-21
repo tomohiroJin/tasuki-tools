@@ -1,0 +1,12 @@
+diff --git a/scripts/summarize-e2e-ci.mjs b/scripts/summarize-e2e-ci.mjs
+--- a/scripts/summarize-e2e-ci.mjs
++++ b/scripts/summarize-e2e-ci.mjs
+@@ -131,7 +131,7 @@
+ export function mergeSummaries(summaries, { total = null } = {}) {
+   const tests = summaries.flatMap((s) => s.tests);
+   const shards = summaries
+-    .map((s, i) => ({ shard: Number.isInteger(s.shard) && s.shard > 0 ? s.shard : i + 1, durationMs: s.durationMs }))
++    .map((s, i) => ({ shard: i + 1, durationMs: s.durationMs }))
+     .sort((a, b) => a.shard - b.shard);
+   const known = shards.map((s) => s.durationMs).filter((d) => d !== null);
+   const present = new Set(shards.map((s) => s.shard));

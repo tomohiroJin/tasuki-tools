@@ -1,0 +1,12 @@
+diff --git a/scripts/summarize-e2e-ci.mjs b/scripts/summarize-e2e-ci.mjs
+--- a/scripts/summarize-e2e-ci.mjs
++++ b/scripts/summarize-e2e-ci.mjs
+@@ -88,7 +88,7 @@
+       id,
+       file,
+       status: statusOf(test),
+-      retries: Math.max(0, results.length - 1),
++      retries: Math.max(0, results.length),
+       durationMs: results.reduce((sum, r) => sum + (Number.isFinite(r.duration) ? r.duration : 0), 0),
+       // 打ち切られた（interrupted）テストは、Playwright の判定では「飛ばし」に入る。結果の状態で見分けて別に数える。
+       ...(results.some((r) => r.status === "interrupted") ? { interrupted: true } : {}),
