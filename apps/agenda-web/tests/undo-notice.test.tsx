@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { UndoNotice } from '../src/components/UndoNotice';
 import { ADVANCED_NOTICE, FINISHED_NOTICE, UNDONE_NOTICE, UNDO_BUTTON } from '../src/copy';
 
-const advanced = { toId: 's-2', remainingMs: 8000 };
-const finished = { toId: null, remainingMs: 8000 };
+const advanced = { toId: 's-2', seq: 3, remainingMs: 8000 };
+const finished = { toId: null, seq: 5, remainingMs: 8000 };
 
 describe('UndoNotice', () => {
   it('Given 取り消せる進みが次のステップへの移りだった / When 描く / Then 進んだと知らせて「取り消す」を出す', () => {
@@ -29,12 +29,12 @@ describe('UndoNotice', () => {
     const onUndo = vi.fn();
     const first = render(<UndoNotice undo={advanced} undone={false} canOperate onUndo={onUndo} />);
     fireEvent.click(screen.getByRole('button', { name: UNDO_BUTTON }));
-    expect(onUndo.mock.calls).toEqual([['s-2']]);
+    expect(onUndo.mock.calls).toEqual([['s-2', 3]]);
     first.unmount();
     onUndo.mockClear();
     render(<UndoNotice undo={finished} undone={false} canOperate onUndo={onUndo} />);
     fireEvent.click(screen.getByRole('button', { name: UNDO_BUTTON }));
-    expect(onUndo.mock.calls).toEqual([[null]]);
+    expect(onUndo.mock.calls).toEqual([[null, 5]]);
   });
 
   it('Given 操作できない（切断中）/ When 描く / Then 「取り消す」は押せない', () => {

@@ -742,7 +742,14 @@ describe('次へを取り消す', () => {
     const d = new Driver([1, 2, 3]).next(1 * MIN);
     joinedRoom(d.view(1 * MIN + 1000));
     fireEvent.click(screen.getByRole('button', { name: UNDO_BUTTON }));
-    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: 's-2' }]);
+    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: 's-2', seq: 1 }]);
+  });
+
+  it('Given 2 回進んだ後の取り消せる進み / When 「取り消す」を押す / Then 写しが運ぶ通番（2）を載せて送る', () => {
+    const d = new Driver([1, 2, 3]).next(1 * MIN).next(2 * MIN);
+    joinedRoom(d.view(2 * MIN + 1000));
+    fireEvent.click(screen.getByRole('button', { name: UNDO_BUTTON }));
+    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: 's-3', seq: 2 }]);
   });
 
   it('Given 最後のステップで終了した直後のフレーム / When 「取り消す」を押す / Then 終了を表す null を載せて送る', () => {
@@ -750,7 +757,7 @@ describe('次へを取り消す', () => {
     joinedRoom(d.view(1 * MIN + 1000));
     expect(screen.getByText(FINISHED_NOTICE)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: UNDO_BUTTON }));
-    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: null }]);
+    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: null, seq: 1 }]);
   });
 
   it('Given 参加していない（切断中）/ When 画面を見る / Then 「取り消す」は押せない', () => {

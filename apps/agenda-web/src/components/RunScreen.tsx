@@ -26,7 +26,7 @@ import { SummaryTable } from './SummaryTable';
 
 export interface RunActions {
   next(stepId: string): void;
-  undo(toId: string | null): void;
+  undo(toId: string | null, seq: number): void;
   pause(): void;
   resume(): void;
   extend(stepId: string, minutes: ExtendMinutes): void;

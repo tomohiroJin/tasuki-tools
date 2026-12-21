@@ -2,7 +2,7 @@
  * 直前の進みの取り消し（#771）。「次へ」（自動で次へ・終了を含む）の直後の短い間だけ、何が起きたかと「取り消す」を出す。
  * 取り消した直後は、取り消したと数秒知らせる。どちらも全員の画面に出る（取り消せる間かは、サーバーが写しに載せる `undo`）。
  *
- * 取り消す対象は押した瞬間に写しが運ぶ `undo.toId`（進んだ先のステップ。終了は null）を載せる。
+ * 取り消す対象は押した瞬間に写しが運ぶ `undo.toId`（進んだ先のステップ。終了は null）と `undo.seq`（その進みの通番）を載せる。
  * 古い画面・2 人目の押下はサーバーが捨てる（「次へ」の `stepId` と同じ仕組み）。
  * 読み上げは領域（`agenda-live`）が 1 つ持つので、ここでは役割（role）を持たない。
  */
@@ -15,7 +15,7 @@ interface Props {
   /** 取り消したと知らせる間だけ true */
   undone: boolean;
   canOperate: boolean;
-  onUndo: (toId: string | null) => void;
+  onUndo: (toId: string | null, seq: number) => void;
 }
 
 export function UndoNotice({ undo, undone, canOperate, onUndo }: Props) {
@@ -23,7 +23,7 @@ export function UndoNotice({ undo, undone, canOperate, onUndo }: Props) {
     return (
       <div className="run-undo">
         <p className="run-undo-text">{undo.toId === null ? FINISHED_NOTICE : ADVANCED_NOTICE}</p>
-        <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId)}>
+        <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
           {UNDO_BUTTON}
         </button>
       </div>

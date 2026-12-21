@@ -146,7 +146,7 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
         case "agenda.skip":
           return setSkipped(state, { stepId: cmd.stepId, skipped: cmd.skipped });
         case "agenda.undo":
-          return undoAdvance(state, { toId: cmd.toId, now });
+          return undoAdvance(state, { toId: cmd.toId, seq: cmd.seq, now });
         case "agenda.reset":
           return reset(state);
       }

@@ -22,6 +22,8 @@ export const INITIAL_AGENDA_STATE: AgendaState = {
   accumulatedMs: 0,
   finishedAtMs: null,
   lastAdvance: null,
+  advanceSeq: 0,
+  holdId: null,
 };
 
 type R<C extends AgendaError["code"] = never> = Result<AgendaState, AgendaError<C>>;
@@ -102,11 +104,16 @@ function moveForward(s: AgendaState, at: number): AgendaState {
  */
 function advanceStep(s: AgendaState, at: number): AgendaState {
   const moved = moveForward(s, at);
+  const seq = s.advanceSeq + 1;
   return {
     ...moved,
+    advanceSeq: seq,
+    // 進んだら、前のステップで止めていた自動の次へは解ける
+    holdId: null,
     lastAdvance: {
       fromId: s.currentId!,
       toId: moved.currentId,
+      seq,
       at,
       settledIds: moved.steps.filter((x, i) => x.spentMs !== s.steps[i]!.spentMs).map((x) => x.id),
       // running / paused の状態だけが渡る
@@ -121,17 +128,20 @@ function advanceStep(s: AgendaState, at: number): AgendaState {
 /**
  * 直前の進み（次へ・自動で次へ・終了）を取り消して、前の区切りを続きから進める（#771）。
  *
- * - `toId` は取り消す対象（進んだ先の区切り。終了なら null）。いまの状態と合わなければ何もしない（古い画面・2 人目の押下で二重に戻らない）
+ * - `toId` は取り消す対象（進んだ先の区切り。終了なら null）、`seq` はその進みの通番。**どちらかがいまの記録と違えば何もしない**
+ *   （古い画面・2 人目の押下で二重に戻らない。取り消した後に同じ先へもう一度進んでも、遅れて届いた古い取り消しは通番で捨てる）
  * - 進んでから `UNDO_WINDOW_MS` を過ぎたら何もしない。**期限はここ（サーバー）が経過で確かめる**
  * - 取り消せるのは直前の 1 回だけ（取り消した後は記録を消す）
  * - 間に流れた時間は前の区切りに足す（計時の基準を進む前へ戻す）。進んだ先は始まっていなかった扱い。会全体の経過は途切れない
- * - 戻した区切りが自動で次へで、すでに期限を過ぎているときは**一時停止で戻す**（すぐまた自動で進まないように）。それ以外は進む前の位相
+ * - 位相は進む前の位相（running か paused）に戻す
+ * - 戻した区切りが自動で次へで、すでに持ち時間を過ぎているときは、**その区切りの自動の次へを止める**（`holdId`。すぐまた自動で進まず、
+ *   取り消すまでの時間も次の区切りへ移らない。超過を許して続け、進める・終えるのは人の「次へ」だけ）。まだ過ぎていなければ止めない
  * - 進んだ後の延長・飛ばしは残す
  */
-export function undoAdvance(s: AgendaState, input: { toId: string | null; now: number }): R<"AGENDA_NOT_STARTED"> {
+export function undoAdvance(s: AgendaState, input: { toId: string | null; seq: number; now: number }): R<"AGENDA_NOT_STARTED"> {
   if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
   const la = s.lastAdvance;
-  if (la === null || la.toId !== input.toId || input.now - la.at >= UNDO_WINDOW_MS) return ok(s);
+  if (la === null || la.toId !== input.toId || la.seq !== input.seq || input.now - la.at >= UNDO_WINDOW_MS) return ok(s);
   const steps = s.steps.map((x) => (la.settledIds.includes(x.id) ? { ...x, spentMs: null } : x));
   const restored: AgendaState = {
     ...s,
@@ -144,12 +154,11 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; now: n
     finishedAtMs: null,
     lastAdvance: null,
   };
-  const deadline = deadlineOf(restored);
   const from = steps.find((x) => x.id === la.fromId);
-  if (deadline !== null && from?.onTimeout === "advance" && deadline <= input.now) {
-    return ok({ ...restored, phase: "paused", accumulatedMs: la.accumulatedMs + (input.now - (la.runningSince ?? input.now)), runningSince: null });
-  }
-  return ok(restored);
+  // 戻した区切りの計時が、取り消した時刻までに持ち時間に達しているか（一時停止中の計時は動かない）
+  const timerMs = la.accumulatedMs + (la.runningSince === null ? 0 : input.now - la.runningSince);
+  const overdue = from !== undefined && from.onTimeout === "advance" && timerMs >= budgetOf(from);
+  return ok({ ...restored, holdId: overdue ? la.fromId : null });
 }
 
 /** いまの区切りの持ち時間（ms） */
@@ -158,6 +167,8 @@ const budgetOf = (step: PlannedStep): number => (step.durationSec + step.extensi
 /** 計時が持ち時間に達する単調時計の時刻。running のときだけ値を持つ（一時停止・開始前・終了は null）。 */
 export function deadlineOf(s: AgendaState): number | null {
   if (s.phase !== "running" || s.runningSince === null) return null;
+  // 取り消して戻した、持ち時間を過ぎたステップは、自動の次へを止めている（超過を許す）
+  if (s.holdId !== null) return null;
   const step = s.steps.find((x) => x.id === s.currentId);
   if (step === undefined) return null;
   return s.runningSince + budgetOf(step) - s.accumulatedMs;
@@ -184,7 +195,7 @@ export function toView(s: AgendaState, now: number): AgendaView {
   const stepTimerMs = finished ? 0 : s.accumulatedMs + (s.runningSince === null ? 0 : now - s.runningSince);
   const stepSpentMs = finished || s.stepStartedAt === null ? 0 : now - s.stepStartedAt;
   const la = s.lastAdvance;
-  const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
+  const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, seq: la.seq, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
   return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo };
 }
 

@@ -18,7 +18,7 @@ interface Props {
   onResume: () => void;
   onExtend: (stepId: string, minutes: ExtendMinutes) => void;
   /** 直前の進みの取り消し（#771）。取り消せる間と取り消した直後の知らせを、帯の最上段に出す */
-  onUndo: (toId: string | null) => void;
+  onUndo: (toId: string | null, seq: number) => void;
   undone: boolean;
 }
 
