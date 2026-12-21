@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m452-*.patch
 # 復元: git apply -R scripts/mutations/m452-*.patch
 diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
-index b40803a2..c33f6b3f 100644
+index e0f1d210b..629514c3a 100644
 --- a/packages/agenda-core/src/agenda.ts
 +++ b/packages/agenda-core/src/agenda.ts
-@@ -175,6 +175,6 @@ export function setSkipped(
+@@ -247,7 +247,7 @@ export function setSkipped(
  export function reset(s: AgendaState): R {
    if (s.phase === "idle") return ok(s);
    // 展開済みの steps をまた回数倍しない。1 回目の定義へ戻してから展開する
 -  const steps = expand(definitionOf(s));
 +  const steps = expand({ title: s.title, steps: s.steps, rounds: s.rounds });
-   return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps });
+   // 進みの通番は引き継ぐ（やり直す前の遅れた取り消しが、やり直した後の同じ進みに当たらないように）
+   return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps, advanceSeq: s.advanceSeq });
  }
