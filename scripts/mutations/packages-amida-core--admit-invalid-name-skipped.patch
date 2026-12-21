@@ -1,0 +1,12 @@
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -182,7 +182,7 @@
+   const normalized: DraftGuest[] = [];
+   for (const guest of next) {
+     const name = rules.normalize(guest.name);
+-    if (name === null) return err({ code: "AMIDA_INVALID_GUEST_NAME" });
++    if (name === null) continue;
+     normalized.push({ id: guest.id, name });
+   }
+   const isSaved = (g: DraftGuest): boolean => saved.some((s) => s.id === g.id && s.name === g.name);

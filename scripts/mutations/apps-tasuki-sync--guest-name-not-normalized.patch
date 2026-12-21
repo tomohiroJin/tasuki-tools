@@ -1,12 +1,12 @@
 diff --git a/apps/tasuki-sync/src/application/amida-handlers.ts b/apps/tasuki-sync/src/application/amida-handlers.ts
 --- a/apps/tasuki-sync/src/application/amida-handlers.ts
 +++ b/apps/tasuki-sync/src/application/amida-handlers.ts
-@@ -127,7 +127,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
-       const applied = applyDisplayNameRule(guest.name);
-       // 文言は `amida-core` の表にある（`fail` の他の AMIDA_* と同じく、リテラルを `code:` に置かない。timer-core の走査の対象外）
-       if (applied.isErr()) return err({ code: INVALID_GUEST_NAME });
--      normalized.push({ id: guest.id, name: applied.value });
-+      normalized.push({ id: guest.id, name: guest.name });
-     }
-     // 同名の検めは「今の用意に無いゲスト」だけに当てる（同じ ID・同じ名前が保存済みのものは照らし直さない）。
-     // 保存後に同名の人が入室しても、用意の書き換えが拒まれ続けないようにする（#786 のレビュー）。
+@@ -118,7 +118,7 @@
+   const guestRules: GuestRules = {
+     normalize: (name) => {
+       const applied = applyDisplayNameRule(name);
+-      return applied.isErr() ? null : applied.value;
++      return applied.isErr() ? null : name;
+     },
+     conflicts: conflictsWithExisting,
+   };
