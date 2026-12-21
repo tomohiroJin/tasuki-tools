@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -262,7 +262,7 @@
+  */
+ function ghApiDeletesBranch(args) {
+   const rewrites = args.some((w, i) => /^(?:-X|--method=)(?:delete|patch)$/i.test(w) || (/^(?:-X|--method)$/.test(w) && /^(?:DELETE|PATCH)$/i.test(args[i + 1] ?? "")));
+-  return (rewrites && args.some((w) => /git\/refs\/heads\//.test(w))) || args.some((w) => /\b(?:deleteRef|updateRefs?)\b/.test(w));
++  return (rewrites && args.some((w) => /git\/refs\/heads\//.test(w)));
+ }
+ 
+ /**
