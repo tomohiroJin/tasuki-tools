@@ -2242,4 +2242,18 @@ export const PKG_MUTATIONS = [
     tests: ["test/amida-handlers.test.ts"],
     note: "#786 のレビュー 2 回目。保存済みのゲストと同名の新しいゲストを別の ID で足すと通り、同名のゲストが 2 人並ぶ。",
   },
+  {
+    label: "保存済みのゲストの見分けを名前だけにする（ID が同じかを見ない）",
+    patch: "apps-tasuki-sync--guest-saved-matched-by-name-only.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786 のレビュー 3 回目。保存済みのゲストと字面が同じ名前の新しいゲストを別の ID で足すと保存済みと見なされ、同名のゲストが 2 人並ぶ。",
+  },
+  {
+    label: "始めるに、同期サーバーの時刻でなく 0 を渡す",
+    patch: "apps-tasuki-sync--amida-start-now-zero.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/amida-handlers.test.ts"],
+    note: "#786 のレビュー 3 回目。ゲストだけで始めた回が開いた時刻 0 で開き、全員の画面で演出が飛び、入れ替えの AMIDA_STILL_REVEALING も素通りする。",
+  },
 ];

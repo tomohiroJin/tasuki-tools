@@ -1502,4 +1502,36 @@ describe("ゲスト（ルームにいない人）", () => {
     expect(errorsTo(h, "a-1")).toEqual(["AMIDA_GUEST_NAME_TAKEN"]);
     expect(h.amidas.get(ROOM)?.draft.guests).toEqual([{ id: "g-aaa", name: "Zed" }]);
   });
+
+  it("保存済みのゲストと字面がまったく同じ名前の新しいゲストを別の ID で足すと拒む（名前だけで保存済みと見なさない）", async () => {
+    // Given: 保存済みのゲスト g-aaa「Zed」。名簿の誰ともその名前は重ならない
+    const h = setup();
+    const alice = await joined(h, "a-1", "Alice");
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Zed" }]));
+    h.sent.length = 0;
+
+    // When: 保存済みはそのまま、別の ID で字面が同じ名前を足す
+    await h.handle("a-1", guestCmd(h, [alice], [{ id: "g-aaa", name: "Zed" }, { id: "g-bbb", name: "Zed" }]));
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["AMIDA_GUEST_NAME_TAKEN"]);
+    expect(h.amidas.get(ROOM)?.draft.guests).toEqual([{ id: "g-aaa", name: "Zed" }]);
+  });
+
+  it("ゲストだけで始めた回は、始めた時刻（同期サーバーの単調時計）で開く（開いた時刻が 0 にならない）", async () => {
+    // Given: 時計を進めた後の時刻で始める。ゲストが 2 人で、ルームにいる人は割り振らない
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await h.handle("a-1", guestCmd(h, [], [{ id: "g-1", name: "一" }, { id: "g-2", name: "二" }], false));
+    h.advance(3_000);
+
+    // When
+    await h.handle("a-1", { command: "amida.start", rev: 1, members: [] });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    const round = h.amidas.get(ROOM)?.round;
+    if (round?.phase !== "revealed") throw new Error("前提: ゲストだけの回はその場で開く");
+    expect(round.reveal.revealedAt).toBe(MONO_START + 3_000);
+  });
 });
