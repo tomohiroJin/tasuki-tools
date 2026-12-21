@@ -88,6 +88,8 @@ export const AgendaCommandSchema = v.variant("command", [
   }),
   v.strictObject({ command: v.literal("agenda.skip"), stepId: stepIdStr, skipped: v.boolean() }),
   v.strictObject({ command: v.literal("agenda.reset") }),
+  // 直前の進み（次へ・自動で次へ・終了）の取り消し。`toId` は進んだ先のステップ ID（終了は null）。合わなければサーバーが何もしない（#771）
+  v.strictObject({ command: v.literal("agenda.undo"), toId: v.nullable(stepIdStr) }),
   v.strictObject({ command: v.literal("agenda.sync") }),
 ]);
 export type AgendaCommand = v.InferOutput<typeof AgendaCommandSchema>;
@@ -123,6 +125,8 @@ const AgendaViewSchema = v.object({
   runElapsedMs: v.number(),
   stepTimerMs: v.number(),
   stepSpentMs: v.number(),
+  // 取り消せる進みが無い・古いサーバー（項目が無い）は null として読む（#771。`rounds` と同じ読み方）
+  undo: v.optional(v.nullable(v.object({ toId: v.nullable(v.string()), remainingMs: v.number() })), null),
 });
 
 export const AgendaFrameSchema = v.object({

@@ -12,8 +12,8 @@ diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agend
 --- a/packages/agenda-core/src/agenda.ts
 +++ b/packages/agenda-core/src/agenda.ts
 @@ -65,7 +65,7 @@ export function next(s: AgendaState, input: { stepId: string; now: number }): R<
- /** いまの区切りを `at` で確定して次へ進める（running / paused の状態だけが渡る）。`next` と `advanceIfDue` が共有する。 */
- function advanceStep(s: AgendaState, at: number): AgendaState {
+ /** いまの区切りを `at` で確定して次へ進める（running / paused の状態だけが渡る）。 */
+ function moveForward(s: AgendaState, at: number): AgendaState {
    const idx = s.steps.findIndex((x) => x.id === s.currentId);
 -  const spent = at - (s.stepStartedAt ?? at);
 +  const spent = s.accumulatedMs + (s.runningSince === null ? 0 : at - s.runningSince);
