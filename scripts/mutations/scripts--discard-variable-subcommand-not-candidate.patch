@@ -1,0 +1,11 @@
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -289,7 +289,7 @@
+     // 足された引数（`--output`・`--upload-pack`）でファイルを書く・別のコマンドを走らせうる。まとめ役が日常で流す形は xargs を経ない
+     if (viaXargs(h.words, h.start)) return true;
+     // `git $S` の変数は何の下位コマンドか分からない。組み込みの外の名前（別名・外部コマンド）も同じ
+-    return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$") || !GIT_BUILTIN_SUBS.has(sub));
++    return sub !== undefined && DISCARD_SUBS.has(sub);
+   });
+   if (candidates.length === 0) return null;
+   const baseCwd = typeof input.cwd === "string" && input.cwd !== "" ? input.cwd : defaultCwd;

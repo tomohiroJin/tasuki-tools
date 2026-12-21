@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -82,7 +82,7 @@
+     id: "kill-all", program: "kill", args: [], when: (words, start) => viaXargs(words, start) || killTargetsEveryone(words),
+     why: "kill の対象に 0（プロセスグループ）・負の数（グループ・-1 は全プロセス）・PID 1（init）があるか、xargs・parallel で対象を足しており、OS・セッションごと落としうる",
+   },
+-  { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
++  { id: "killall5", program: "killall5x", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
+   // pkill・killall は引数を読まずに全部聞く（-u・-U・-v・--inverse・束ねた旗・パターンの読み分けは、穴が 3 回以上出たので許可リスト側へ倒した。
+   // このリポジトリではプロセスを止めない決まりなので、日常で使わず、全部聞いても止まる回数は増えない。素の `kill` は上の `kill-all` の形だけ）
+   { id: "pkill", program: "pkill", why: "pkill は名前に当たるプロセスを止める（-u・-v・パターンしだいでセッションごと落としうる）" },

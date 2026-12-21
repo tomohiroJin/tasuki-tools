@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -204,7 +204,7 @@
+     why: "git reset --hard <HEAD 以外> は、push していないコミットを黙って落とす",
+   },
+   {
+-    id: "git-push-rewrite", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => viaXargs(words, start) || pushRewritesRemote(words.slice(start + 1)),
++    id: "git-push-rewrite", program: "git", args: ["push"], argOpts: GIT_ARG_OPTS, when: (words, start) => pushRewritesRemote(words.slice(start + 1)),
+     why: "リモートの枝の履歴の書き換え（force push）・削除（--delete・:<枝>・--prune）",
+   },
+   {

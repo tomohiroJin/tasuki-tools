@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -146,7 +146,7 @@
+  * `gh api` でマージする形（`…/pulls/<番号>/merge`・graphql の `mergePullRequest`）も聞く。
+  */
+ export const MERGE_COMMANDS = [
+-  { id: "gh-pr-merge", program: "gh", args: ["pr", "merge"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
++  { id: "gh-pr-merge", program: "gh", args: ["pr", "merg"], argOpts: GH_ARG_OPTS, why: "PR のマージ（--auto・--squash・--merge・--rebase のどれも）" },
+   {
+     id: "gh-api-merge", program: "gh", args: ["api"], argOpts: GH_ARG_OPTS, when: (words, start) => ghApiMerges(words.slice(start + 1)),
+     why: "gh api での main へのマージ（pulls/<番号>/merge・repos/<o>/<r>/merges・mergePullRequest・enablePullRequestAutoMerge・mergeBranch・createCommitOnBranch）",

@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -79,7 +79,7 @@
+   {
+     // 全プロセス（`kill -9 -1`）・自分のプロセスグループ（`kill 0`）・負の数（プロセスグループ。`kill -- -1234`）・init（`kill 1`・`kill 01`）を狙う形だけ。
+     // ほかの kill（`kill -0`・PID を指す形）は固定の一覧に入らない。`xargs`・`parallel` を経た kill は、後から足される対象を読めないので引数を読まずに全部聞く
+-    id: "kill-all", program: "kill", args: [], when: (words, start) => viaXargs(words, start) || killTargetsEveryone(words),
++    id: "kill-all", program: "kill", args: [], when: (words) => killTargetsEveryone(words),
+     why: "kill の対象に 0（プロセスグループ）・負の数（グループ・-1 は全プロセス）・PID 1（init）があるか、xargs・parallel で対象を足しており、OS・セッションごと落としうる",
+   },
+   { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },

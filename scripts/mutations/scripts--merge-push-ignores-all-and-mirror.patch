@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..a5d1ae92a 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -184,7 +184,7 @@ function ghApiMerges(args) {
+  */
+ function pushesToMain(args) {
+   for (const w of args) {
+-    if (isLongOption(w, "--all") || isLongOption(w, "--branches") || isLongOption(w, "--mirror")) return true;
++    if (false) return true;
+     if (w.startsWith("-")) continue;
+     const bare = w.replace(/^\+/, "");
+     if (bare === ":") return true; // matching: 同じ名前の枝を全部送る

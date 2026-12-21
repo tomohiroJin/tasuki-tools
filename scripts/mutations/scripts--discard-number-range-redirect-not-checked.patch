@@ -1,0 +1,10 @@
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -274,7 +274,6 @@
+     // （2026-12-21・PR #817 の 2 回目のレビュー。daab60ea3 の「確かめは冗長」は誤りだった）
+     // `xargs git …` は標準入力から引数が足される（`git diff --name-only | xargs git checkout`）ので、何が渡るか読めない形として通さない
+     const allSafe =
+-      !/<\d*-\d*>/.test(stripHeredocBodies(command) ?? command) &&
+       candidates.every(
+         (h) =>
+           h.id !== "unreadable" && !viaXargs(h.words, h.start) && h.words[h.start] !== undefined && !h.words[h.start].startsWith("$") &&

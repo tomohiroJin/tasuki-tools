@@ -40,34 +40,29 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 - 会話で利用者が決めたことは、その場で正本（`AGENTS.md`・ADR・ガイド・ISSUE・振り返りのどれか）へ書く。メモリだけに置かない
 - 同じブランチ・作業ツリーを別のエージェントが触っていないか確かめる。並行するなら分ける
 - 同じ ISSUE の開いた PR・マージ済みの PR・リモートの枝を確かめる。確かめる時は、**始め**と、**PR を立てる前・終わりを報告する前**。見つけたら（途中でも）、続ける前に人へ伝える。
-  引くコマンド（`gh pr list`・`git ls-remote`）と、検査・フックが何を聞くかは [`docs/guides/procedures/prior-work.md`](docs/guides/procedures/prior-work.md)。
+  引くコマンド（`gh pr list`・`git ls-remote`）と、検査・フックが何を知らせるかは [`docs/guides/procedures/prior-work.md`](docs/guides/procedures/prior-work.md)。
   `git fetch --prune` はしない（他の作業ツリーの参照を消す）。検査とフック（`docs/adr/0030` 決定 5）があっても、人が確かめる操作は残る
 
-**コマンドの書き方**（フックの確認で作業が止まらないため。まとめ役もサブエージェントも同じ。#612）
+**コマンドの書き方**（#612・#804。フックは、確かめられない形の git を deny にして書き直し方を返す。細目はその文言にある）
 
-- Bash は 1 呼び出しに 1 操作。確認（`git status --porcelain`・`git log`）と操作（`checkout`・`stash`・`worktree remove`）を `&&`・`;`・for でつながない。
-  つなぐと、未コミットの変更を消す git の判定（`docs/adr/0037` 決定 3）が形を読み切れず、変更の有無にかかわらず人に聞く
-  （#612 の実測の記録は `docs/adr/0037` 決定 3 の追記）
+- Bash は 1 呼び出しに 1 操作。確認（`git status --porcelain`・`git log`）と操作（`checkout`・`stash`・`worktree remove`）を `&&`・`;`・for でつながない
 - ファイルは編集の道具（Claude Code なら Write・Edit）で書く。heredoc で書いて同じ呼び出しで走らせない。
-  スクリプトはファイルに置き、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流す。**フックが止める操作（git・gh の書き込み・`kill`・本番デプロイ）はスクリプトに入れず、Bash で 1 つずつ流す**（スクリプトの中はフックが見ない。回避の道に使わない）
-- 別の作業ツリーの git は `cd <パス> && git …` でなく `git -C <パス> …` と書く。パスは実在する作業ツリーをそのまま書き（変数・`~`・グロブ・波括弧を使わない）、`-C` は 1 つだけ（それ以外の形は聞かれる。条件の正本は `docs/adr/0037` 決定 3 の追記）。
-  **ただしサブエージェントでは、`-C` があっても枝の切り替え（`switch`・`checkout <枝>`・`checkout --detach`）・許可リストの外の `reset`・`worktree add`・`worktree remove` は止まる**（`-C` を外すと本体の作業ツリーで動くので外さない。その操作はまとめ役が流す。
-  `git -C <パス> checkout [<rev>] -- <path>` の取り出しは、その先に未コミットの変更があれば止まり、無ければ止まらない。`-C` つきで通る `reset` は rev の無い `reset [-q] [-- <path>…]` だけ、`worktree add` は `--detach` を付け（`-q` は可）パスと rev を書いた形だけ（`--detach` の無い形は、rev がリモートにだけある枝の名前なら git が枝を作る。PR #790 の 2 回目の /code-review）（ほかは聞かれる）〈`docs/adr/0037` の 2026-12-16 の追記〉。細目は `docs/guides/procedures/orchestration.md` の共通の指示）
-- プロセスの終わりを待つのは、まとめ役もサブエージェントも `while ps -p <PID> > /dev/null; do sleep 10; done` と書く。command に `kill` の字（`pkill`・`killall`・`grep killed` も）があると、
-  まとめ役でも聞かれる。通るのは字どおりの単一の `kill [-<SIG>|-s <SIG>] <正の PID>…`（1 を除く。サブエージェントでは聞かれる）と、`kill -0 <PID>`・`kill -s 0 <PID>`・`kill -n 0 <PID>`・`kill -l [<数>]`・`kill -L` だけ。
-  出力を探す語にも `kill` の字を入れない（`killed` でなく `survived|検出` ほか）。`reboot`・`shutdown`・`init`・`telinit`（引数の形を問わず）・Windows 側の `wsl`・`shutdown.exe`・`powershell.exe`・`pwsh.exe`・`cmd.exe`・`wslconfig`・`loginctl`・`kexec`・`sysrq-trigger` も、まとめ役でも聞かれる（`docs/adr/0037` の 2026-12-16 の追記）
+  スクリプトはファイルに置き、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流す。**フックが止める操作（本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・未コミットの変更を消す git。一覧は下の (a)）はスクリプトに入れず、Bash で 1 つずつ流す**（スクリプトの中はフックが見ない。回避の道に使わない）
+- 別の作業ツリーの git は `cd <パス> && git …` でなく `git -C <パス> …` と書く（パスは実在する作業ツリーをそのまま・`-C` は 1 つ。`-C` を外すと本体の作業ツリーで動くので外さない）
+- プロセスの終わりを待つのは `while ps -p <PID> > /dev/null; do sleep 10; done` と書く
 - 別の作業ツリーで検査やテストを流すときも、相対パスにしない（cwd は本体なので、本体のスクリプトが本体を見て、比べないまま緑になる）。
   `node <作業ツリー>/scripts/<スクリプト>`・`pnpm -C <作業ツリー> …` と書く。ただし `audit-agent-entries.mjs` など呼び出しの cwd で根を決めるスクリプトは、
   パスを付けても本体を見るので、別の作業ツリーではまとめ役が流す（#612 の 3 回目のレビュー）
-- サブエージェントへの指示に写す細目（heredoc で本文を文章として扱う形・`node -e` の語ほか）は [`docs/guides/procedures/orchestration.md`](docs/guides/procedures/orchestration.md) の共通の指示
+- サブエージェントへの指示に写す細目は [`docs/guides/procedures/orchestration.md`](docs/guides/procedures/orchestration.md) の共通の指示
 
 **人の明示の指示か承認を待つ操作**（基準は `docs/adr/0030` 決定 1 とその 2026-12-20 の追記。二つに分ける）
 
 (a) **取り返しのつかない操作。** エージェントは自分の判断では行わず、人の明示の指示か承認の後に行う。一覧に無くても、取り消せない・外へ出る・秘密に触れる操作なら聞く
 
-- **main へのマージ。** 利用者が確かめた後にだけ行う（利用者が自分でマージするか、利用者の明示の指示を受けてまとめ役がマージする）。まとめ役もサブエージェントも、自分の判断で main へマージしない。`gh pr merge --auto` も使わない。マージを頼むのは、CI の必須チェックが全部緑になってから
+- **main へのマージ。** 利用者が確かめた後にだけ行う（利用者が自分でマージするか、利用者の明示の指示を受けてまとめ役がマージする）。まとめ役もサブエージェントも、自分の判断で main へマージしない。`gh pr merge --auto` も使わない。マージを頼むのは、CI の必須チェックが全部緑になってから。Claude Code ではフックが人に聞く（`gh pr merge`・main への `git push`。`docs/adr/0037` の 2026-12-20 の追記）
 - 本番デプロイ（deploy.sh / systemctl / Caddy reload）。Claude Code ではフックが人に聞く（一覧の正本は `scripts/lib/agent-guard.mjs`。`docs/adr/0032`）
   - Codex には `.codex/hooks.json` で本番デプロイを `deny` する歯止めを置いている（`docs/adr/0032` の追記）。プロジェクトとフックを信頼しないと効かない。効いていても、人の承認を待つ操作のまま（実測の記録と手元の用意は [`docs/guides/development-environments.md`](docs/guides/development-environments.md) の「Codex で作業するとき」）
+- OS を落とす操作（`reboot`・`shutdown`・`init` ほか。全プロセスや PID 1 を狙う `kill`・引数を問わない `pkill`・`killall` も）と、実際に未コミットの変更を消す操作。force push・枝の削除・`reset --hard <rev>`・`gh api` での ref の削除・書き換えも。Claude Code ではどれもフックが人に聞く（`docs/adr/0037`）。**フックが人に聞くのは、本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・実際に未コミットの変更を消す操作だけ**
 - 秘密・資格情報（`docs/adr/0011` の分類）を読む・書く・移す
 - 他人のブランチの履歴の書き換え・force push
 - データや記録の削除

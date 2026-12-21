@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..8ad397679 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -506,7 +506,6 @@ function matchHead(words, i, decls) {
+       let at = start;
+       let ok = true;
+       for (const a of g.args) {
+-        at = skipOptions(words, at, g.argOpts ?? []);
+         if (words[at] !== a) {
+           ok = false;
+           break;

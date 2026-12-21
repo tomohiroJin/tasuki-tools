@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -242,7 +242,7 @@
+  * `-F query=@file` のようにファイルから渡す query は読めない（残余）。
+  */
+ function ghApiDeletesBranch(args) {
+-  return args.some((w) => /git\/refs/i.test(decodeUrl(w)) || /\b(?:deleteRef|updateRefs?)\b/.test(w));
++  return args.some((w) => /git\/refs/i.test(w) || /\b(?:deleteRef|updateRefs?)\b/.test(w));
+ }
+ 
+ /**

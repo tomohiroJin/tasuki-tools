@@ -1,0 +1,11 @@
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -287,7 +287,7 @@
+     // `xargs git …` は、下位コマンドの語にかかわらず常に候補にする（例外なし）。標準入力から後ろの引数が足され（`echo stash | xargs git`）、
+     // 置き換えの印（`-I{}`）があれば下位コマンドそのものも入る（`echo checkout | xargs -I{} git {} -- a.ts`）。読むだけの語（diff・log・fetch ほか）も、
+     // 足された引数（`--output`・`--upload-pack`）でファイルを書く・別のコマンドを走らせうる。まとめ役が日常で流す形は xargs を経ない
+-    if (viaXargs(h.words, h.start)) return true;
++    if (viaXargs(h.words, h.start)) return sub === undefined || DISCARD_SUBS.has(sub);
+     // `git $S` の変数は何の下位コマンドか分からない。組み込みの外の名前（別名・外部コマンド）も同じ
+     return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$") || !GIT_BUILTIN_SUBS.has(sub));
+   });

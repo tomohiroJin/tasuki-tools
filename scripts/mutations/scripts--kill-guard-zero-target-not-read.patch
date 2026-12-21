@@ -1,0 +1,11 @@
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -109,7 +109,7 @@
+     }
+     if (w === "--") continue;
+     if (i === 0 && w.startsWith("-")) continue; // 先頭の旗はシグナル（`-9`・`-TERM`・`-0`）
+-    if (/^0*[01]$/.test(w) || /^-\d+$/.test(w)) return true;
++    if (/^0*1$/.test(w) || /^-\d+$/.test(w)) return true;
+   }
+   return false;
+ }

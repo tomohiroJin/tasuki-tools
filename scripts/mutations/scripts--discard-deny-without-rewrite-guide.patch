@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 64d62490e..11793075a 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -229,7 +229,7 @@ const describeTarget = (t) => (t.kind === "paths" ? t.paths.join("・") : "作
+ 
+ /** 形が単純でない（つないだ・展開した・`cd` や環境変数を前に付けた）ときの deny。 */
+ const denyUnknownForm = () =>
+-  deny(`未コミットの変更を消しうる git（checkout・restore・stash・reset・clean・switch ほか）かもしれませんが、形が単純でないので（複数のコマンド・入れ子・環境変数や -C/-c・展開・未知の選択肢ほか）確かめられません。${REWRITE_GUIDE}（docs/adr/0037）。`);
++  deny(`未コミットの変更を消しうる git（checkout・restore・stash・reset・clean・switch ほか）かもしれませんが、形が単純でないので（複数のコマンド・入れ子・環境変数や -C/-c・展開・未知の選択肢ほか）確かめられません。（docs/adr/0037）。`);
+ 
+ /**
+  * Claude Code の PreToolUse フックの入力から、未コミットの変更を消しうる git なら `ask`（実際に消すとき・消す操作そのものを読み切れないとき）か

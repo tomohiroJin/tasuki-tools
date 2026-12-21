@@ -1,8 +1,6 @@
-diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
-index 5de6aaf2..f1883dcb 100644
 --- a/scripts/lib/discard-guard.mjs
 +++ b/scripts/lib/discard-guard.mjs
-@@ -53,7 +53,7 @@ const NON_DISCARDING_SUBS = new Set([
+@@ -86,7 +86,7 @@
  ]);
  
  /** `:` で始まる魔法の pathspec（`:/a.ts`・`:(icase)A.TS`）。枝の名前は `:` で始まれない（#612 の再レビュー）。 */

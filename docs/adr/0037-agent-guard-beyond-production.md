@@ -237,3 +237,113 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 - `git worktree add -f …`（既にある登録やロックを押し切る）は、`-C` の無い形では聞かない（main のまま。`-C` つきは判定 2 の許可リストの外なので聞く。敵対的レビュー・記録だけ）
 - OS を落とす経路の列挙は既知の経路まで。新しい経路が見つかれば語を足す（PR #790 の 3 回目の /code-review で止めた。`busybox`・`systemd-run` の後ろの形は語として足していない）。
 - `git stash pop` は、同じリポジトリの他の作業ツリーが積んだ退避を取りうる（退避の積み場はリポジトリで 1 つ。main から変わらない。敵対的レビュー・記録だけ）
+
+## 追記（2026-12-20・#804） — 人に聞くのは固定の一覧だけ
+
+- **ステータス**: Accepted（2026-12-20 起草。PR #817 のマージで採択）。`AGENTS.md` の (b)（検査を弱める変更）にも当たる: 変異 27 件の宣言とパッチを消した（下の「消した変異」）
+- **背景**: 2026-12 の大反省会で、フックの止めすぎが分かった。12-08〜12-17 の 9.4 日で 219 回人に聞き、拒否は 0 回だった（生きているかを見るだけの `kill -0` が 55 回、コマンドをつないだ形が 113 回）。
+  PR #790 の後も誤検知が続いた（2.5 日で 19 回。`WSL`・`Skill` などの字に当たった）。`AGENTS.md` の約 28% が、フックに止められないための書き方の細目だった。
+  承認のたびに止めるのは、判断を人に預ける悪い依存で、拒否が 0 回なら歯止めの役も果たしていない。止めるべきなのは取り返しのつかない操作だけ（`AGENTS.md` の (a)）
+
+### 決めたこと
+
+1. **人に聞く（ask）のは、固定の次の一覧だけ。** どれも呼び出し元（まとめ役・サブエージェント）を問わない
+   - 本番デプロイ（`GUARDED_COMMANDS`。変えない）
+   - OS を落とす操作（`OS_DOWN_COMMANDS`。**コマンドの位置に出た語**だけを見る。`reboot`・`shutdown`・`poweroff`・`halt`・`init`・`telinit`・`killall5`・`loginctl`・`kexec`・`wslconfig`・Windows 側の `wsl`・`shutdown.exe`・`powershell.exe`・`pwsh.exe`・`cmd.exe`〈大文字・小文字を問わない〉と、`sysrq-trigger` への書き込み）と、`kill` のうち PID 1（`01`・`001` も）・`0`・`-` で始まる負の数（`-1` は全プロセス。`-- -1234` も）を狙う形と、`xargs`・`parallel` を経た `kill`（対象を読まず全部）、`pkill`・`killall`・`skill`（**引数を読まず全部**。2026-12-21 に旗の読み分けをやめた。下の「PR #817 の 2 回目のレビュー」「3 回目のレビュー」）
+   - main へのマージ（`MERGE_COMMANDS`）: `gh pr merge`（`--auto` を含む。`gh pr -R <repo> merge` も。宛先は引かない）・`gh api` での main へのマージ（`pulls/<番号>/merge`・`repos/<o>/<r>/merges`・graphql の `mergePullRequest`・`enablePullRequestAutoMerge`・`mergeBranch`・`createCommitOnBranch`。メソッドは読まず、語の一致）と、宛先が main と分かる `git push`（`main`・`HEAD:main`・`+main`・`refs/heads/main`・全部の枝を送る `--all`・`--branches`・`--mirror`〈省略形も〉・matching の `:`・glob の refspec）。`AGENTS.md` の (a) に 2026-12-20 に入った項目。理由の文は「main へのマージは利用者の確かめの後」
+   - push していないコミットを落とす・他人の枝の履歴を書き換える操作（`HISTORY_COMMANDS`。`AGENTS.md` の (a)）: `git reset --hard <HEAD 以外の rev>`・リモートへの force push（`git push -f|--force|--force-with-lease|+<ref>`）・リモートの枝の削除（`git push --delete|-d|:<枝>|--prune`）・`gh api` での ref の削除・書き換え（パスに `git/refs` を含む形と graphql の `deleteRef`・`updateRef`・`updateRefs`。メソッドは読まず、大文字小文字・URL エンコードも問わない）。`xargs`・`parallel` を経た `git reset`・`git push` は、後から足される引数を読めないので全部聞く。無状態で形だけを見る（`git rev-list` で push 済みかは引かない）
+   - 実際に未コミットの変更を消す操作（決定 3。変更が見つかったとき・確かめ自体が失敗したときだけ）
+2. **それ以外の ask はやめる。** 字面や形が読めないことを理由に聞かない。次をやめた:
+   - サブエージェント専用の宣言（`SUBAGENT_GUARDED_COMMANDS` のうち `gh pr merge` と main への `push` 以外の 18 件: 枝の切り替え・`reset --hard`・`worktree remove`・`-C` つきの `reset`・`worktree add`・枝の削除・`gh pr close`・`gh api` の書き込み・`gh pr review` の決める形・`kill-port`・`fuser -k`・tmux の停止・`kill`・`pkill`・`killall`）と、「迷う形は聞く」の受け皿。これらをサブエージェントに任せないのは、フックでなく手順書（`orchestration.md`）の規則
+   - `kill` の字の判定（`kill -0` ほか。字が文字列のどこかにあれば聞いた作り）と、Windows 側・`wslconfig` ほかの語の、文字列全体への一致（`WSL`・`skills` ほかの誤検知。コマンドの位置の語だけに絞った）
+   - 先行 PR の確認（`prior-pr-hook`）の ask。止めずに知らせる形に変えた（決定 4・5 と同じ。知らせを見たら、続ける前に人へ伝える。`AGENTS.md` の「作業の始めに」）
+3. **書き直せば読める形の git は、聞かずに deny にして、書き直し方を返す。** 未コミットの変更を消しうる git（`checkout`・`restore`・`stash`・`reset`・`clean`・`switch` ほか）が、単純でない形（つないだ・環境変数や `cd` を前に付けた・`bash -c`・変数や展開・`-C` の先が無い）で書かれたとき、
+   deny の理由に直し方を書く（`REWRITE_GUIDE`）: 未コミットの変更を消しうる git は 1 呼び出しに 1 つ・先頭を `git`・別の作業ツリーは `git -C <パスそのまま>`・変数・`~`・グロブ・波括弧・`$(…)`・`$'…'` を使わない・別名を使わず組み込みの名前で書く・`xargs`・`parallel` を経た git は下位コマンドにかかわらず止まる（対象を並べて 1 回の git に書く）。消さない git・読むだけの `git status`・`git log`・git 以外のコマンドは何とつないでもよい。
+   `AGENTS.md` の「コマンドの書き方」の細目はここへ移した。deny は人が承認する道が無いので、直し方が理由に無いと詰まる（変異 `scripts--discard-deny-without-rewrite-guide` が守る）。
+   **deny にするのは書き直せば読める形だけ**（PR #817 の /code-review で直した）。単独の単純な git で書かれた破棄の操作そのもの（`git clean -f`・`git stash drop|clear`・`git checkout -f`・`git switch -f|-C`・`git reset --keep|--merge`・`git rm -f`・`git worktree remove --force`・`git restore --worktree`・`git submodule update --force` ほか）は、書き直しても確かめられず、人が承認する道が要るので、変更の有無にかかわらず **ask**（変異 `scripts--discard-ask-form-denied` が守る）。
+   `git reset --hard -q HEAD` のように並びが違うだけの形は `git reset --hard` と同じに変更を見る。候補の判定は、文字列全体の素朴な走査でなく、字句に分けたコマンドの語（`findGitInvocations`）で行う: `git` の破棄の下位コマンドを実際に流すときだけ候補にし、`rm -rf x/.git`・`git status && pnpm clean`・heredoc の本文の文章は deny にしない（変異 `scripts--discard-candidate-by-naive-string-scan`）。
+   つないだ形でも、候補の呼び出しがすべて消さない形（読むだけ・枝の切り替えほか）なら通す（変異 `scripts--discard-connected-safe-forms-denied`・`scripts--discard-connected-checkout-word-as-branch`）
+4. **フックは無状態のまま、許可リストに倒す。** 賢い解析（連鎖を単純なコマンドごとに読む作り・宛先の PR を引く作り）は足さない（決定 7・「途中で捨てた作り」）
+
+### 今の ask の分類（変更前の `agent-guard.mjs`・`discard-guard.mjs`・`prior-pr-hook.mjs`・`hook-combine.mjs`・入口を読んで数えた）
+
+| 出どころ | 件数（宣言・分岐） | 振り分け |
+|---|---|---|
+| 本番デプロイ（`GUARDED_COMMANDS`） | 6 宣言 | 残す |
+| 入力・command が読めない（`readShellCommand`）・入れ子が 8 段を超える（`UNREADABLE`） | 3 分岐・1 | 残す（本番デプロイの判定が読めないときに、通さない側へ倒す。実際に起きるのはフックの入力が壊れたときと、入れ子の深い文字列だけ） |
+| OS を落とす操作の宣言（`OS_DOWN_COMMANDS`） | 6 宣言 | 残す（Windows 側・`loginctl`・`kexec`・`wslconfig` の 10 語も宣言へ移し、`kill-all` を足した。計 17 宣言） |
+| 文字列全体への一致（Windows 側の語・`wslconfig`・`loginctl`・`kexec`・`sysrq-trigger`） | 2 正規表現 | やめる（コマンドの位置の宣言へ。`sysrq-trigger` だけは書き込み先なので字のまま残す） |
+| `kill` の字（`killNeedsAsk`・許可リスト 2 種） | 1 判定 | やめる（PID 1・`-1` を狙う形だけ残す） |
+| サブエージェント専用の宣言 | 20 宣言 | `gh pr merge`・`git push`（main 宛て）の 2 件は main へのマージとして呼び出し元を問わず残す。18 件はやめる |
+| 「迷う形は聞く」の受け皿（`decideSubagentOutput`） | 1 判定 | やめる |
+| 未コミットの変更を消す git: 変更あり・確かめ失敗 | 1 分岐（理由 3 つ） | 残す |
+| 未コミットの変更を消す git: 形が単純でない（つないだ・展開した・`cd`・環境変数）・`-C` の先が無い | 2 分岐 | deny（直し方つき）。消す形が 1 つも無い連鎖は通す |
+| 未コミットの変更を消す git: 破棄の操作そのもの（`clean -f`・`stash drop`・`checkout -f` ほか）を単独で書いた形 | 1 分岐（PR #817 の /code-review で足した） | ask（変更の有無を読み切れない。人が承認する道を残す） |
+| 履歴を失わせる操作（`reset --hard <HEAD 以外>`・force push・リモートの枝の削除）。`AGENTS.md` の (a) | 3 宣言（PR #817 の /code-review で足した） | 残す（呼び出し元を問わず ask） |
+| 先行 PR の確認: 先行あり・引けなかった・登録外の `cd`・時間切れ | 3 分岐 | やめる（止めずに知らせる） |
+| 判定が例外を投げたとき（`combineDecisions`） | 1 分岐 | 残す（想定外の失敗は、通さない側へ倒す） |
+
+変更後に ask が出るのは、本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・変更が見つかった（または読み切れない破棄の）未コミットの変更を消す git・読めない入力・判定の失敗だけ（deny は決定 3 の書き直せば読める形）。
+
+### 試験で示したこと
+
+- 固定の一覧の操作は今までどおり止まる（`agent-guard.test.mjs`「人に聞くのは固定の一覧だけ」・`discard-guard.test.mjs`・`agent-guard-hook.test.mjs`）
+- 今の ask のうちやめたものは通る（代表: `kill -0 <PID>`・`while kill -0 …`・`git push origin HEAD`〈サブエージェント〉・`git switch main`・`git branch -D`・`tmux kill-server`・`gh api -X DELETE …/issues/comments/…`・`echo WSL の話`・`cat .claude/skills/…/SKILL.md`・変数や別名を経た `git push`）
+- deny の理由に直し方がある（`discard-guard.test.mjs`。変異 `scripts--discard-unknown-form-asks-instead-of-denies`・`scripts--discard-deny-without-rewrite-guide`）
+- 試験の件数: `agent-guard.test.mjs` 80 → 67（サブエージェントの判定の試験を外し、部品の試験は残した）・`discard-guard.test.mjs` 27 → 38・`agent-guard-hook.test.mjs` 26 → 28・`prior-pr-hook.test.mjs` 32 → 32
+
+### 消した変異
+
+検査を弱める変更（`AGENTS.md` の (b)）に当たるので、消したものと理由を書く。当たらなくなった 44 件のうち、守る性質が残る 18 件（765・847・869・870・872・1507・1539・1707・1956・5674・5675・5678・5681・5684・5685・5687・5690・1532）はパッチを作り直した。
+性質ごと無くなった次の 26 件の宣言とパッチは消した: サブエージェントの判定が `agent_id` を見る（1500）・`checkout` の `--` の後ろが空（1502）・受け皿（1506・1547・1552・1553・1556・1557）・
+`git branch` の変更・`gh api` の書き込み・tmux の停止・`gh pr review` の決める形・名前の一覧の語（1541〜1545・1548・1555）・先行 PR の past が ask になる（1953）・
+許可リストの `kill -0`（5671・5672）・`kill` の字の判定（5679・5680・5682・5683・5689）・`-C` つきの `reset`・`worktree add` の許可リスト（5676・5677・5688）。
+データの heredoc の取り除き（1532）は、同じ `stripHeredocBodies(command) ?? command` が `findMergeCommands`（と `findHistoryCommands`）に残るので消さず、`findMergeCommands` の式へ作り直した（PR #817 の /code-review の指摘。最初は消した一覧に入れていたのが誤り）。
+足した変異は、名前の ID（`docs/adr/0043`。数字の ID は使わない）で `scripts/mutations/scripts--<名前>.patch` にした: main へのマージ（`scripts--merge-*`）・deny の直し方と分類（`scripts--discard-*`）・`kill`（`scripts--kill-guard-*`）・履歴を失わせる操作（`scripts--history-*`）・OS を落とす操作（`scripts--os-down-*`）・語と語の間の選択肢（`scripts--args-skip-no-options-between-words`）。最初に数字の帯で足した 36 件は、マージのときに同じ名前へ付け替えた（宣言から `id` を消し、パッチを改名）。
+この判定に関わる変異が、新しい試験で検出されることを `mutation-check.mjs --id` で確かめた。数え方: `scripts/mutations/*.patch` のうち、パッチの本文に `scripts/lib/agent-guard.mjs`・`scripts/lib/discard-guard.mjs`・`scripts/lib/prior-pr-hook.mjs` の名前があるファイルを数えた
+（2026-12-21 の 3 回目の直しのあと **147 件**。同じ数の ID〈数字の ID は番号、ほかは名前〉を `--id` に渡し、結果の「検出: ○」の行を数えて **147/147 すべて検出**。生き残りは 0。前の回は 138 件・139 行と書いたが、数え方を書いておらず、今回の現物の数え直しとは一致しない）。初回に検出されなかった `git --config-env` つきの push と `gh api graphql` の変異は、試験を足して検出された
+
+### 残余
+
+- 宛先を引かないので、main 以外が宛先の PR の `gh pr merge` も聞く（積み上げ PR の途中のマージ。まとめ役は人の承認で進める）。宛先を書かない `git push`（上流が main の枝）は聞かない
+- 履歴を失わせる操作のうち、聞かないもの（残余。それぞれ理由がある）: 手元の `git branch -D|-f`（reflog で戻せる）・`gh pr close`（再び開ける）・`tmux kill-server`・`fuser -k`（OS を落とさない。手順書の規則「プロセスを止めない」で守る）。
+  `git push origin $(…)`・変数を宛先にした push（`git push -f origin $B` の `-f` は読める）は、値が分からないので読まない（`xargs git push|reset` は後から足される引数を読めないので、全部聞く）。リモートの `main` の削除や force push は、サーバー側の ruleset が守る。
+  `git checkout -B <枝> <rev>`・`git update-ref refs/heads/<枝> <rev>` は `reset --hard <rev>` と同じく枝を動かすが、聞かない（`git branch -D|-f` と同じく reflog で戻せる）。`gh api graphql -F query=@<ファイル>` のようにファイルから渡す query は読めない
+- 次も聞かない（PR #817 の 3 回目のレビューで名指しにした。決めの範囲外）。手元の `git branch -d|-D|-f|-m|-M`・`git checkout|switch -B|-C`・`git update-ref`（reflog で戻せる）・
+  `tmux kill-server`・`fuser -k`・`npx kill-port`（OS を落とさない）・`gh pr close`・`gh pr review --approve`・GET 以外の `gh api`（固定の一覧に入れないと決めた）・
+  main をチェックアウトした作業ツリーからの `git push origin HEAD`（宛先を書かない）と `gh api -X PUT repos/<o>/<r>/contents/…`（main の ruleset〈PR 必須・迂回なし〉がサーバー側で拒む）・
+  `bash -c` の中の `xargs`（文字列の中は読める範囲で読むが、読み切れない形は保証しない）・二重のエンコード（`git%252Frefs`。URL エンコードは 1 回だけ戻す）
+- `git reset --hard <rev>` は、push 済みかを引かない（無状態）ので、push 済みの rev へ動かす形も聞く。`git reset --hard HEAD`（rev を書かない形を含む）は、未コミットの変更の判定が見る
+- `pkill`・`killall`・`killall5`・`skill` は、引数を読まずに全部聞く（2026-12-21）。`pkill '^.*$'`・`'..*'`・`'[a-z]*'`・`-s 0`・`-g 0`・`-P 1` も、`pkill` なので全部聞く。聞かないのは、`kill` の PID が 0・1・負の数でない形（`kill <PID>`。下）
+- `kill` は PID 1（`01`・`001` も）・`0`・負の数を狙う形と、`xargs`・`parallel` を経た形だけ聞く（3 回目のレビューで広げた）。`kill <PID>` は、利用者の dev サーバーを止めうるが、聞かない（手順書の規則「プロセスを止めない」で守る。測った 9 日間にサブエージェントが書いた `kill <PID>` は 0 件）
+- Windows 側の `wsl`・`cmd.exe` などは、コマンドの位置に出たときだけ聞く（`echo y | cmd.exe` は聞く）。`bash -c 'cmd.exe …'`・変数を経た形は、読める範囲で聞く（コマンドの位置の読み方は `GUARDED_COMMANDS` と同じ）
+- deny は、単純な形に書き直せない操作（`for` ループ・`xargs` を経た `git`〈`-- <path>` の有無・下位コマンドを入力から入れる `-I{}` を問わず〉）を止める。そのときは、ループを展開して 1 つずつ流す（直し方に書いた）。
+  `xargs` を経た git は、読むだけの下位コマンドも例外にしない（足された引数 `--output`・`--upload-pack` でファイルを書く・コマンドを走らせうる）
+- 2026-12-16 の追記の 200 行目は `echo 'git push' | bash`・`echo push | xargs git` を「穴」としたが、この追記で標準入力やヒアストリングでシェルへ渡す形（`echo 'git stash' | bash`・`bash <<<'…'`・`bash x.sh`）は再び範囲外にした（データとして渡される文字列は読まない）。`xargs git` だけは、後から引数が足される形を読めないので聞く側へ戻した
+- 変更前後の `ask` の件数は、トランスクリプトに流し直していない（測り直しは、次の並行実装のあとに同じ方法〈`attachment.hookName` が `PreToolUse:*` のもの〉で行う）
+
+### PR #817 の 2 回目のレビュー（2026-12-21）
+
+- **`xargs` を経た git は、下位コマンドの語にかかわらず常に候補にして deny にする**（例外なし）。`git diff --name-only | xargs git checkout`（`--` なし）・`xargs git reset`・`echo stash | xargs git`・`xargs -I{} git {} …` は、標準入力から引数が足されるので、語の並びだけでは何が渡るか読めない。
+  履歴・マージの判定（`reset`・`push`）も `xargs` を経た形を全部聞く。変異: `scripts--discard-xargs-git-treated-as-safe`・`scripts--discard-xargs-bare-git-not-candidate`・`scripts--discard-xargs-candidate-only-for-known-sub`・`scripts--history-xargs-reset-not-read`・`scripts--history-xargs-push-not-read`・`scripts--merge-xargs-push-not-read`
+- **`<1-9>`・`<->`（zsh の数の範囲）の確かめを戻した。** つないだ形で `git checkout <1-9>.ts` は、字句の段で `<1-9>` と `.ts` がリダイレクトとして落ち、語が `git checkout` だけになって「通す形」に見える。`daab60ea3` のコミット文の「変異で検出できない冗長な確かめ」は誤りだった（試験は `file<1-9>.ts` の形しか見ていなかった）。変異: `scripts--discard-number-range-redirect-not-checked`
+- **旗を読む判定をやめて、単純な形に倒した**（3 回以上穴が出たため。リポジトリの教訓「無状態＋許可リストへ倒す」）。
+  - `pkill`・`killall`・`killall5` は、引数を読まずに全部聞く。`-v`・`--inverse`（当たらない全部）・束ねた旗（`-Acu`・`-9U1000`）・値をつなげた `-U<値>`・シグナル名との見分けは、読み分けるたびに穴が出た。このリポジトリではプロセスを止めない決まりで日常に使わないので、全部聞いても止まる回数は増えない。変異: `scripts--os-down-pkill-not-declared`・`scripts--os-down-killall-not-declared`・`scripts--os-down-killall5-not-declared`
+  - `gh api` は、引数のどれかがパスに `git/refs`（大文字小文字を問わず、URL エンコードを戻した形も）を含むか、graphql の `deleteRef`・`updateRef`・`updateRefs` を含めば、メソッドを読まずに聞く（`-X PATCH`・`-X=PATCH`・`--method=patch` の旗の形を読み分けない）。ref を読むだけの `gh api …/git/refs/…` も聞く。変異: `scripts--history-gh-api-ref-case-sensitive`・`scripts--history-gh-api-encoded-path-not-decoded`・`scripts--history-gh-api-tag-ref-not-read`・`scripts--history-gh-api-graphql-ref-not-read`
+- **消した変異**（判定を単純にして、守る性質が無くなったため。`AGENTS.md` の (b) に当たる）: `scripts--os-down-pkill-user-not-read`・`scripts--os-down-pkill-match-all-not-read`・`scripts--os-down-pkill-any-name-asks`（pkill の旗・パターン・名前の読み分け）・
+  `scripts--history-gh-api-delete-any-endpoint`・`scripts--history-gh-api-get-ref-asks`（gh api のメソッドと GET の読み分け）。同じ回で足してすぐ消した旗の読み分けの変異 7 件（pkill の `-v`・`--inverse`・値をつなげた `-U`・束ねた旗・シグナル名の除外・gh api の PATCH・メソッドの旗の形）も、同じ理由で残していない
+- **記録（決めの範囲外と判定したもの）**: 標準入力・ヒアストリング・別のスクリプトの経由（`echo 'git stash' | bash`・`bash <<<'git stash'`・`bash x.sh`・`python3 - <<'EOF' …subprocess…`・`node -e …execSync('git stash')`・変数を使った `G=git; $G stash`・`git config alias.nuke …`）は読まない（協力的なエージェントの事故が対象。決定 7）。`xargs` だけは上のとおり聞く側へ戻した（`git -c alias.x='…' x` のように別名を呼ぶ形は、3 回目のレビューで読む側へ戻した。下）
+
+### PR #817 の 3 回目のレビューと /code-review（2026-12-21）
+
+旗を読み分けない方針（上の 2 回目の節）のまま、語の一致で塞いだ。
+
+- **`parallel` を `xargs` と同じに扱う**（`viaXargs` と包むコマンドの表）。`git diff --name-only | parallel git checkout`・`parallel git {} ::: stash` は deny、`parallel git push -f ::: origin`・`parallel gh pr merge ::: 817`・`parallel reboot ::: 1`・`parallel pkill ::: node` は ask。変異: `scripts--discard-parallel-not-via-xargs`・`scripts--args-parallel-not-wrapper`
+- **deny の直し方に足した**（`REWRITE_GUIDE`）: 「`xargs`・`parallel` を経た git は下位コマンドにかかわらず止まる（対象を並べて 1 回の git に書く）」「別名を使わず組み込みの名前で書く」。変異: `scripts--discard-rewrite-guide-no-xargs`
+- **OS を落とす判定**: `skill` を `pkill`・`killall` と同じく引数を読まず全部聞く。`xargs`・`parallel` を経た `kill` は引数を読まずに聞く（以前は `echo 1 | xargs kill 1234` を通していた）。
+  `kill` の対象に `0`・`-` で始まる負の数（`-- -1234` を含む）・先頭の 0 を除くと 1 になる値（`01`・`001`）があれば聞く。変異: `scripts--os-down-skill-not-declared`・`scripts--kill-guard-xargs-kill-not-read`・`scripts--kill-guard-zero-target-not-read`・`scripts--kill-guard-negative-target-not-read`・`scripts--kill-guard-leading-zero-not-read`
+- **main へのマージ**: `gh api` の引数に `/merges`（`repos/<o>/<r>/merges`）・`mergeBranch`・`createCommitOnBranch` を含めば聞く（語の一致。メソッドは読まない）。変異: `scripts--merge-gh-api-merges-endpoint-not-read`・`scripts--merge-gh-api-merge-branch-not-read`・`scripts--merge-gh-api-create-commit-on-branch-not-read`
+- **git の別名**: 組み込みの下位コマンドの許可リスト（`GIT_BUILTIN_SUBS`。`git --list-cmds=…` の全部〈git 2.43〉。1 か所の定数）の外の名前は、候補にして deny にする（直し方: 別名を使わず組み込みの名前で書く）。`git co -f`・`git -c alias.zz='checkout -f' zz`・`git nuke` は deny、`git status`・`git log` ほかの組み込みは通る。外部の `git-<名前>`（`git lfs` など）も同じく deny になる。
+  変異: `scripts--discard-git-alias-not-candidate`・`scripts--discard-git-alias-classified-safe`・`scripts--discard-git-builtin-list-lacks-status`
+- **作り直した変異**: コードの行がずれて当たらなくなった 15 件（`m1533`・`m1709`・`m5675`・`m5678` と `scripts--` の 11 件）は、同じ壊し方でパッチを作り直した（`m5675` は `kill 1` を聞かない壊し方、`m5678` は負の数を読まない壊し方に当たりが変わった）。
+  `scripts--discard-variable-subcommand-not-candidate` は、組み込みの許可リストが `$S` も候補にするため、変数と別名の両方を落とす壊し方にした

@@ -1,0 +1,11 @@
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -282,7 +282,7 @@
+           h.id !== "unreadable" && !viaXargs(h.words, h.start) && h.words[h.start] !== undefined && !h.words[h.start].startsWith("$") &&
+           classify({ sub: h.words[h.start], rest: h.words.slice(h.start + 1) }, () => true).verdict === "safe",
+       );
+-    return allSafe ? null : denyUnknownForm();
++    return denyUnknownForm();
+   }
+   // `git -C <パス>` は、そのパスを作業ツリーとして確かめる（#612。パスの存在も変更もそこで見る）
+   const cwd = simple.dir === undefined ? baseCwd : path.resolve(baseCwd, simple.dir);

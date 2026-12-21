@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 20ab6f519..20838075d 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -1189,7 +1189,7 @@ export function decideOsDownOutput(raw) {
+  * @returns {{ id: string, why: string }[]}
+  */
+ export function findMergeCommands(command) {
+-  return analyzeString(stripHeredocBodies(command) ?? command, 0, MERGE_COMMANDS);
++  return analyzeString(command, 0, MERGE_COMMANDS);
+ }
+ 
+ /**
