@@ -62,6 +62,17 @@ export function memberToggle(page: Page, name: string): Locator {
   return setupPanel(page).getByRole('button', { name, exact: true });
 }
 
+/** ゲスト（ルームにいない人）の名前の欄・足すボタン・足したゲストの札を消すボタン（#786）。 */
+export function guestInput(page: Page): Locator {
+  return setupPanel(page).getByRole('textbox', { name: 'ゲストの名前', exact: true });
+}
+export function guestAddButton(page: Page): Locator {
+  return setupPanel(page).getByRole('button', { name: '足す', exact: true });
+}
+export function guestRemoveButton(page: Page, name: string): Locator {
+  return setupPanel(page).getByRole('button', { name: `ゲスト「${name}」を消す`, exact: true });
+}
+
 /** 「行き先を開くまで伏せる」のスイッチ。 */
 export function hiddenSwitch(page: Page): Locator {
   return page.getByRole('switch', { name: '行き先を開くまで伏せる', exact: true });
