@@ -27,7 +27,7 @@
 
 | ガイド | いつ読むか |
 |---|---|
-| [`product-positioning.md`](./product-positioning.md) | 次に作る機能を選ぶ・機能を提案する前に（利用の場と、作らないもの） |
+| [`product-positioning.md`](./product-positioning.md) | 次に作る機能を選ぶ・機能を提案する前に（利用の場・作らないもの・組み合わせで勝つ・名前の扱い） |
 | [`ears-writing.md`](./ears-writing.md) | 機能系の ISSUE の「振る舞い」節を書くとき |
 | [`plan-writing.md`](./plan-writing.md) | 実装計画（`docs/superpowers/plans/`）を書くとき。Constitution Check ゲートの様式 |
 | [`design-doc-revision.md`](./design-doc-revision.md) | マージ済みの設計文書（`docs/superpowers/` の設計・実装計画）を直すとき |
