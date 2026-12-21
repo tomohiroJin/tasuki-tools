@@ -1,10 +1,10 @@
 diff --git a/apps/agenda-web/src/components/SummaryTable.tsx b/apps/agenda-web/src/components/SummaryTable.tsx
 --- a/apps/agenda-web/src/components/SummaryTable.tsx
 +++ b/apps/agenda-web/src/components/SummaryTable.tsx
-@@ -88,7 +88,7 @@
-                   <td>{row.skipped ? SKIP_BUTTON : durationClock(row.spentMs, style)}</td>
-                   <td className={toneOf(row.diffMs)}>{signedDuration(row.diffMs, style)}</td>
-                   <td>
+@@ -79,7 +79,7 @@
+                   <th scope="row" className="summary-name">
+                     {row.name}
+                     {/* 列を足さず、名前のセルの中・名前の下に置く（狭い幅で横スクロールと名前の列の潰れを増やさない） */}
 -                    {!row.skipped && (
 +                    {true && (
                        <button

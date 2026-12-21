@@ -11,9 +11,9 @@
 diff --git a/apps/agenda-web/src/components/SummaryTable.tsx b/apps/agenda-web/src/components/SummaryTable.tsx
 --- a/apps/agenda-web/src/components/SummaryTable.tsx
 +++ b/apps/agenda-web/src/components/SummaryTable.tsx
-@@ -43,7 +43,7 @@
+@@ -42,7 +42,7 @@
  export function SummaryTable({ view, canOperate, onBack }: Props) {
-   const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq));
+   const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq), view.advanceSeq, (id) => isBackable(view, id));
    // 書き方は会の予定の合計（盤と同じ `clockStyleOf`）で決める。下の `planned` は表の行の足し上げで、行の定義が変わると盤とずれるので使わない
 -  const style = clockStyleOf(view);
 +  const style = 'm:ss';
