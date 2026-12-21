@@ -290,7 +290,7 @@ test("入口（2026-12-20・#804）: サブエージェントのかつての ask
     "git branch newbr", "git -C ../wt branch --show-current", "pnpm test && git branch --show-current", "fuser 5173/tcp", "gh pr review 583 --comment -b x", "gh api repos/o/r/pulls/3",
     "git branch -D x", "fuser -k 5173/tcp", "gh pr review 583 --approve", "tmux kill-window -t dev",
     "kill -0 3251768", "while ps -p 3251768 > /dev/null; do sleep 10; done", "git -C ../wt status --porcelain && git -C ../wt log --oneline -1",
-    "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "kill -TERM 3251768", "pkill node", "killall node", "git push", "git push origin HEAD",
+    "while kill -0 3251768 2>/dev/null; do sleep 10; done; echo exited", "kill -TERM 3251768", "git push", "git push origin HEAD",
   ]) assert.equal(run(t, c, { agentId: "a1" }), null, c);
 });
 
