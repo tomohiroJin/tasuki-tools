@@ -53,7 +53,7 @@ describe("quotaOf", () => {
 
 describe("start（共有の用意から始める）", () => {
   const rosterIds = roster.map((p) => p.id);
-  const ctxOf = (present = roster) => ({ by: alice, present, random: zero });
+  const ctxOf = (present = roster) => ({ by: alice, present, random: zero, nowMs: 0 });
 
   it("行き先を展開して trim し、割り振る人を present から（外した人を除いて）名簿の順に写し、回の番号を進める", () => {
     const drafted = setDraft(
@@ -73,6 +73,7 @@ describe("start（共有の用意から始める）", () => {
       slots: r.slots,
       destinations: ["朝会", "レビュー 1", "レビュー 2"],
       members: [alice, bob],
+      guestIds: [],
       claims: [null, null, null],
       phase: "picking",
     });
@@ -86,17 +87,17 @@ describe("start（共有の用意から始める）", () => {
     // 外した人は入らない
     const base = withDraft(INITIAL_AMIDA_STATE, ["a", "b"], { memberIds: [alice.id, bob.id, carol.id] });
     expect(base.draft.excluded).toEqual([dave.id]);
-    const r = start(base, { rev: base.draft.rev }, { by: alice, present: [alice, bob, dave], random: zero })._unsafeUnwrap();
+    const r = start(base, { rev: base.draft.rev }, { by: alice, present: [alice, bob, dave], random: zero, nowMs: 0 })._unsafeUnwrap();
     expect(roundOf(r).members).toEqual([alice, bob]);
   });
 
   it("後から開いた人（外されていない）は入った状態で割り振る人に入る", () => {
     const base = withDraft(INITIAL_AMIDA_STATE, ["a", "b"], { memberIds: [alice.id] });
-    const r = start(base, { rev: base.draft.rev }, { by: alice, present: [alice, bob], random: zero })._unsafeUnwrap();
+    const r = start(base, { rev: base.draft.rev }, { by: alice, present: [alice, bob], random: zero, nowMs: 0 })._unsafeUnwrap();
     // 外したのは bob・carol・dave。bob は外されたまま
     expect(roundOf(r).members).toEqual([alice]);
     const open = setDraft(INITIAL_AMIDA_STATE, { rows: [{ id: "a", name: "a", count: 1 }, { id: "b", name: "b", count: 1 }], excluded: [], hidden: true }, alice, rosterIds)._unsafeUnwrap();
-    const r2 = start(open, { rev: open.draft.rev }, { by: alice, present: [alice, bob, dave], random: zero })._unsafeUnwrap();
+    const r2 = start(open, { rev: open.draft.rev }, { by: alice, present: [alice, bob, dave], random: zero, nowMs: 0 })._unsafeUnwrap();
     expect(roundOf(r2).members).toEqual([alice, bob, dave]);
   });
 
@@ -105,7 +106,7 @@ describe("start（共有の用意から始める）", () => {
     const s = start(
       drafted,
       { rev: drafted.draft.rev },
-      { by: { ...alice, extra: 1 } as typeof alice, present: [{ ...bob, extra: 2 } as typeof bob], random: zero },
+      { by: { ...alice, extra: 1 } as typeof alice, present: [{ ...bob, extra: 2 } as typeof bob], random: zero, nowMs: 0 },
     )._unsafeUnwrap();
     expect(roundOf(s).members).toEqual([bob]);
     expect(roundOf(s).startedBy).toEqual(alice);
@@ -158,7 +159,7 @@ describe("start（共有の用意から始める）", () => {
     const seen = [alice.id, bob.id, dave.id];
     const pruned = pruneDraft(drafted, [alice.id, bob.id, dave.id]);
     expect(pruned.draft.rev).toBe(drafted.draft.rev);
-    expect(start(pruned, { rev: drafted.draft.rev, members: seen }, { by: alice, present: [alice, bob, dave], random: zero }).isOk()).toBe(true);
+    expect(start(pruned, { rev: drafted.draft.rev, members: seen }, { by: alice, present: [alice, bob, dave], random: zero, nowMs: 0 }).isOk()).toBe(true);
     expect(start(pruned, { rev: drafted.draft.rev, members: seen }, ctxOf())._unsafeUnwrapErr()).toEqual({ code: "AMIDA_DRAFT_CHANGED" });
   });
 
@@ -206,7 +207,7 @@ describe("start（共有の用意から始める）", () => {
       alice,
       many.map((p) => p.id),
     )._unsafeUnwrap();
-    const r = start(drafted, { rev: drafted.draft.rev }, { by: alice, present: many, random: zero });
+    const r = start(drafted, { rev: drafted.draft.rev }, { by: alice, present: many, random: zero, nowMs: 0 });
     expect(r._unsafeUnwrapErr()).toEqual({ code: "AMIDA_TOO_MANY_LINES" });
   });
 
@@ -216,7 +217,7 @@ describe("start（共有の用意から始める）", () => {
 
     const opened = fill(s, ctx)._unsafeUnwrap();
     expect(roundOf(opened).phase).toBe("revealed");
-    const next = start(opened, { rev: opened.draft.rev }, { by: bob, present: roster, random: zero })._unsafeUnwrap();
+    const next = start(opened, { rev: opened.draft.rev }, { by: bob, present: roster, random: zero, nowMs: 0 })._unsafeUnwrap();
     expect(next.seq).toBe(2);
     expect(roundOf(next).seq).toBe(2);
     expect(roundOf(next).phase).toBe("picking");

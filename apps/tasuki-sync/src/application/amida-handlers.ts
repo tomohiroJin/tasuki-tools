@@ -14,6 +14,9 @@
  * - **用意（行き先・割り振る人・伏せる）はサーバーの状態に持ち、全員で共有する**（#784）。`amida.draft` は用意を丸ごと置き換える
  *   （後に書いた人が勝つ）。`amida.start { rev }` は版が合うときだけ共有の用意から始める。割り振る人は**始めた時点の
  *   「あみだを開いている人」から外した人を引いた集まり**（wire から受けない）
+ * - **ゲスト（ルームにいない人・#786）は用意に載せる。** 名前は表示名の規約（`applyDisplayNameRule`）で正規化して保存し、
+ *   名簿の全参加者（在室を問わない）・前に並ぶゲストと同じ名前は、参加の重複拒否と同じ関数（`conflictsWithExisting`）で拒む。
+ *   規約は roulette のゲスト（`roulette-handlers.ts`）と同じ。始めるときは、割り振る人にゲストが加わり、`start` に現在の時刻を渡す
  * - **回が進んでいる間の `amida.draft` は、何も変えず・失敗も返さず捨てる**（始めた瞬間に、ほかの人の打ちかけが後追いで届くのは普通に起きる）
  * - 連打の歯止めは**始めるコマンドと用意の書き換え**に、別々の枠を掛けるルームと参加者ごとのトークンバケツ（設計 §4.8。容量
  *   {@link AMIDA_START_CAPACITY}・補充 {@link AMIDA_START_REFILL_INTERVAL_MS} に 1 回。鍵は `ルームコード:参加者 ID`）。
@@ -22,11 +25,13 @@
  *   （`AMIDA_ALREADY_PICKING` などで拒まれた始めるは枠を減らさない）
  * - **ログを書かない。** 表示名・行き先の名前は利用者の入力で、ログへ出さない
  */
-import { findParticipantByConnId } from "@tasuki/room-core";
+import { conflictsWithExisting, findParticipantByConnId, type Room } from "@tasuki/room-core";
+import { err } from "neverthrow";
 import type { RateLimiter } from "@tasuki/rate-limit";
 import {
   amidaErrorMessageFor,
   AmidaCommandSchema,
+  admitGuests,
   claim,
   fill,
   INITIAL_AMIDA_STATE,
@@ -40,8 +45,10 @@ import {
   type AmidaErrorCode,
   type AmidaState,
   type DrawContext,
+  type GuestRules,
   type Person,
 } from "@tasuki/amida-core";
+import { applyDisplayNameRule } from "./display-name-rule.js";
 import type { AmidaServerMsg } from "../ports/amida-server-msg.js";
 import type { AmidaStore } from "../ports/amida-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
@@ -104,21 +111,45 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
     fail(connId, code === "AMIDA_INVALID_RANDOM" ? "INTERNAL_ERROR" : code);
   }
 
+  /**
+   * ゲストの受け入れの規約。名前は表示名の規約（`applyDisplayNameRule`）で正規化し、同名は参加の重複拒否と同じ関数（`conflictsWithExisting`）で見る。
+   * 判定そのもの（保存済みの見分け・同名・並び）は核の `admitGuests` が持つ。ここは規約を渡すだけ
+   */
+  const guestRules: GuestRules = {
+    normalize: (name) => {
+      const applied = applyDisplayNameRule(name);
+      return applied.isErr() ? null : applied.value;
+    },
+    conflicts: conflictsWithExisting,
+  };
+
   /** コマンドを状態へ当てる。`me` は名簿から接続 ID で引いた送り主 */
   function apply(
     base: AmidaState,
     cmd: AmidaCommand,
     me: Person,
-    present: readonly Person[],
-    rosterIds: readonly string[],
+    room: Room,
     nowMs: number,
   ) {
     const draw: DrawContext = { random: { randomInt: (n) => random.randomInt(n) }, nowMs };
     switch (cmd.command) {
-      case "amida.draft":
-        return setDraft(base, { rows: cmd.rows, excluded: cmd.excluded, hidden: cmd.hidden }, me, rosterIds);
+      case "amida.draft": {
+        const guests = admitGuests(
+          cmd.guests,
+          base.draft.guests,
+          room.participants.map((p) => ({ id: p.id, name: p.displayName })),
+          guestRules,
+        );
+        if (guests.isErr()) return err(guests.error);
+        return setDraft(
+          base,
+          { rows: cmd.rows, excluded: cmd.excluded, guests: guests.value, hidden: cmd.hidden },
+          me,
+          room.participants.map((p) => p.id),
+        );
+      }
       case "amida.start":
-        return start(base, { rev: cmd.rev, members: cmd.members }, { by: me, present, random: draw.random });
+        return start(base, { rev: cmd.rev, members: cmd.members }, { by: me, present: presentOf(room), random: draw.random, nowMs });
       case "amida.claim":
         return claim(base, cmd.line, me.id, draw);
       case "amida.unclaim":
@@ -170,14 +201,7 @@ export function makeAmidaHandlers(deps: AmidaHandlerDeps): AmidaHandlers {
         return;
       }
     }
-    const result = apply(
-      base,
-      cmd,
-      me,
-      presentOf(room),
-      room.participants.map((p) => p.id),
-      nowMs,
-    );
+    const result = apply(base, cmd, me, room, nowMs);
     if (result.isErr()) {
       failDomain(connId, result.error.code);
       ack("rejected");

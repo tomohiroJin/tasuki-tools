@@ -1,0 +1,12 @@
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -188,7 +188,7 @@
+   const isSaved = (g: DraftGuest): boolean => saved.some((s) => s.id === g.id && s.name === g.name);
+   const kept = normalized.filter(isSaved);
+   const added = normalized.filter((g) => !isSaved(g));
+-  const taken = checkGuestNames(added, [...roster, ...kept], rules.conflicts);
++  const taken = checkGuestNames(added, [...roster], rules.conflicts);
+   return taken === null ? ok(normalized) : err(taken);
+ }
+

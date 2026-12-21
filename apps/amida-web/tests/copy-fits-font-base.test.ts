@@ -41,6 +41,13 @@ describe('UI の文言は書体の常用の層に収まる', () => {
     expect(outsideBase([NO_DUTY_TEXT, ...RESULT_COLUMNS, markdownHeading(3), ADJUSTED_TEXT, ADJUSTED_NOTE])).toEqual([]);
   });
 
+  it('割り振る人の数の文言は、ゲストの枝（＋ゲスト N 人）の字も base 層に収まる（allTexts の仮の値ではゲストの枝を通らない）', () => {
+    const withGuests = copy.membersSummaryText(2, 3, 1);
+    // 枝を通っていること（通らなければ下の判定は空振りする）
+    expect(withGuests).toContain('ゲスト');
+    expect(outsideBase([withGuests, copy.membersSummaryText(2, 3)])).toEqual([]);
+  });
+
   it('Given あみだの文言とエラーの文言 / When 常用の層の範囲に当てる / Then 外れる字は無い', () => {
     const texts = allTexts();
     expect(outsideBase(texts)).toEqual([]);

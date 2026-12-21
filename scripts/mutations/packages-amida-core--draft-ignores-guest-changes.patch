@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+index ffc833fb1..7fe0df684 100644
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -100,7 +100,7 @@ const sameRows = (a: readonly DraftRow[], b: readonly DraftRow[]): boolean =>
+   a.length === b.length && a.every((r, i) => r.id === b[i]!.id && r.name === b[i]!.name && r.count === b[i]!.count);
+ 
+ const sameGuests = (a: readonly DraftGuest[], b: readonly DraftGuest[]): boolean =>
+-  a.length === b.length && a.every((g, i) => g.id === b[i]!.id && g.name === b[i]!.name);
++  a.length === b.length;
+ 
+ const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id, i) => id === b[i]);
+ 

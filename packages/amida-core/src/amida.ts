@@ -6,6 +6,8 @@
  * - **下の位置 → 行き先の対応（τ）**: 行き先を**伏せない**回は、始める時に引いて選ぶ段から全員へ配る（#784）。
  *   **伏せる**回は、全部の縦線が埋まった遷移の中で初めて引く（#764。選んでいる間は状態に無い）。引き直さない
  * - **用意（行き先・割り振る人・伏せる）は状態に持ち**（`draft.ts`）、始めるは共有の用意の版（`rev`）から始める（#784）
+ * - **ゲスト（ルームにいない人・#786）は用意に載り、始めたとき割り振る人に加わる。** ゲストは自分で選べない。
+ *   ルームにいる割り振る人が全員選び終えた時点（ルームにいる人が居なければ始めた時点）で、残りの縦線を「ランダムに当てはめる」と同じ引き方でゲストへ当てる
  * - 失敗は投げずに `Result` で返す。失敗したときに状態は変わらない
  */
 import { err, ok, type Result } from "neverthrow";
@@ -52,8 +54,13 @@ interface RoundBase {
   readonly slots: readonly number[] | null;
   /** 長さは縦線の本数。足りない分は `null`（当番なし） */
   readonly destinations: readonly (string | null)[];
-  /** 割り振る人。名前は始めた時点の写し */
+  /** 割り振る人（ルームにいる人 → ゲストの順）。名前は始めた時点の写し */
   readonly members: readonly Person[];
+  /**
+   * `members` のうちゲスト（ルームにいない人）の ID。ゲストは自分で選べない（`claim` は拒む）。
+   * ルームにいる割り振る人が全員選び終えた時点で、残りの縦線を `settle` がゲストへ当てはめる（#786）
+   */
+  readonly guestIds: readonly string[];
   /** 縦線ごとの持ち主の id。長さは縦線の本数 */
   readonly claims: readonly (string | null)[];
 }
@@ -95,6 +102,8 @@ export interface StartContext {
   readonly by: Person;
   /** あみだを開いている参加者（割り振る人はこの中から選ぶ） */
   readonly present: readonly Person[];
+  /** いまの時刻（単調時計）。ルームにいる割り振る人が居ない回は、始めた時点で開くので、その時刻を使う */
+  readonly nowMs: number;
 }
 
 export interface DrawContext {
@@ -134,9 +143,12 @@ export function start(s: AmidaState, input: StartInput, context: StartContext): 
   const names = expandDestinations(draft.rows);
   if (names.some((n) => n.length === 0 || n.length > MAX_DESTINATION_LENGTH)) return fail("AMIDA_INVALID_DESTINATION");
 
-  // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり
-  const members = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
-  if (input.members !== undefined && !sameIds(input.members, members.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
+  // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり + ゲスト（足した順。#786）。
+  // 顔ぶれの照合（`input.members`）はルームにいる人だけで行う。ゲストは版（`rev`）が守る（ゲストを足す・消すは用意の書き換えで、版が進む）
+  const room = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
+  if (input.members !== undefined && !sameIds(input.members, room.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
+  const guests = draft.guests.map(copyPerson);
+  const members = [...room, ...guests];
   if (members.length === 0) return fail("AMIDA_NO_MEMBERS");
 
   const lineCount = Math.max(names.length, members.length);
@@ -158,25 +170,47 @@ export function start(s: AmidaState, input: StartInput, context: StartContext): 
   }
 
   const seq = s.seq + 1;
-  return ok({
-    ...s,
+  const round: PickingRound = {
     seq,
-    round: {
-      seq,
-      startedBy: copyPerson(context.by),
-      hidden: draft.hidden,
-      ladder: ladder.value,
-      slots,
-      destinations: Array.from({ length: lineCount }, (_, i) => names[i] ?? null),
-      members,
-      claims: Array.from({ length: lineCount }, () => null),
-      phase: "picking",
-    },
-  });
+    startedBy: copyPerson(context.by),
+    hidden: draft.hidden,
+    ladder: ladder.value,
+    slots,
+    destinations: Array.from({ length: lineCount }, (_, i) => names[i] ?? null),
+    members,
+    guestIds: guests.map((g) => g.id),
+    claims: Array.from({ length: lineCount }, () => null),
+    phase: "picking",
+  };
+  // ルームにいる割り振る人が居ない（全員ゲスト）回は、選ぶ人が居ないので、始めた時点で全部をゲストへ当てはめて開く
+  return settle({ ...s, seq }, round, { random: context.random, nowMs: context.nowMs });
 }
 
-/** 全部の縦線が埋まっていれば開き、空きが残っていれば選ぶ段のまま */
-function settle(s: AmidaState, round: PickingRound, context: DrawContext): AmidaResult {
+/** ルームにいる割り振る人が全員、もう選べない（選び終えた）。ゲストの当てはめの合図。居なければ真 */
+function roomIsDone(round: PickingRound): boolean {
+  const ids = round.members.map((m) => m.id);
+  return round.members.every((m) => round.guestIds.includes(m.id) || claimableCount(round.claims, ids, m.id) === 0);
+}
+
+/**
+ * ゲストが居て、ルームにいる割り振る人が全員選び終えたなら、残りの縦線をゲストへ当てはめる（#786）。
+ * 引き方は「ランダムに当てはめる」（`fill`）と同じ（持っている本数が少ない人から・同じ本数なら乱数・空きも乱数）。
+ * ゲストは選べる上限を超えない（残りは、ゲストの取り分を空きに残す決まり（`claimableCount`）で、ゲストの枠に収まる）
+ */
+function assignGuests(round: PickingRound, random: RandomSource): Result<PickingRound, AmidaError> {
+  if (round.guestIds.length === 0 || !round.claims.some((c) => c === null) || !roomIsDone(round)) return ok(round);
+  const guests = round.members.filter((m) => round.guestIds.includes(m.id));
+  return drawFill(round.claims, guests, random).map((claims) => ({ ...round, claims }));
+}
+
+/**
+ * 全部の縦線が埋まっていれば開き、空きが残っていれば選ぶ段のまま。
+ * 開く前に、ゲストの当てはめを済ませる（`assignGuests`）
+ */
+function settle(s: AmidaState, picking: PickingRound, context: DrawContext): AmidaResult {
+  const assigned = assignGuests(picking, context.random);
+  if (assigned.isErr()) return err(assigned.error);
+  const round = assigned.value;
   const owners = round.claims;
   if (owners.some((c) => c === null)) return ok({ ...s, round });
 
@@ -237,7 +271,8 @@ export function claim(s: AmidaState, line: number, byId: string, context: DrawCo
   const round = s.round;
   if (round === null) return fail("AMIDA_NO_ROUND");
   if (round.phase !== "picking") return fail("AMIDA_NOT_PICKING");
-  if (!round.members.some((m) => m.id === byId)) return fail("AMIDA_NOT_MEMBER");
+  // ゲストは自分で選べない（ID は参加者と衝突しない形だが、守りとしてゲストの ID を明示で拒む）
+  if (!round.members.some((m) => m.id === byId) || round.guestIds.includes(byId)) return fail("AMIDA_NOT_MEMBER");
   if (!inRange(line, round.claims.length)) return fail("AMIDA_LINE_OUT_OF_RANGE");
   if (round.claims[line] !== null) return fail("AMIDA_LINE_TAKEN");
   if (claimableCount(round.claims, round.members.map((m) => m.id), byId) <= 0) return fail("AMIDA_QUOTA_REACHED");
@@ -257,28 +292,41 @@ export function unclaim(s: AmidaState, line: number, byId: string): AmidaResult 
 }
 
 /**
- * 空いている縦線を全部埋める。持っている本数が少ない人から順に（同じ本数なら乱数で）、乱数で選んだ空いている縦線へ当てる。
- * 少ない人から当てるので、誰も枠（`quotaOf`）を超えない。
+ * 空いている縦線を全部、`people` へ当てる。持っている本数が少ない人から順に（同じ本数なら乱数で）、乱数で選んだ空いている縦線へ当てる。
+ * 少ない人から当てるので、誰も枠（`quotaOf`）を超えない。「ランダムに当てはめる」（`fill`）とゲストの当てはめ（`assignGuests`）が共有する
+ */
+function drawFill(
+  claimsNow: readonly (string | null)[],
+  people: readonly Person[],
+  random: RandomSource,
+): Result<(string | null)[], AmidaError> {
+  const claims = [...claimsNow];
+  for (;;) {
+    const free = claims.flatMap((c, i) => (c === null ? [i] : []));
+    if (free.length === 0) break;
+    const counts = people.map((m) => countOf(claims, m.id));
+    const fewest = Math.min(...counts);
+    const candidates = people.filter((_, i) => counts[i] === fewest);
+    const who = drawIndex(random, candidates.length);
+    if (who === undefined) return err({ code: "AMIDA_INVALID_RANDOM" });
+    const at = drawIndex(random, free.length);
+    if (at === undefined) return err({ code: "AMIDA_INVALID_RANDOM" });
+    claims[free[at]!] = candidates[who]!.id;
+  }
+  return ok(claims);
+}
+
+/**
+ * 空いている縦線を全部埋める（ゲストの分も含めて）。引き方は `drawFill`。
  */
 export function fill(s: AmidaState, context: DrawContext): AmidaResult {
   const round = s.round;
   if (round === null) return fail("AMIDA_NO_ROUND");
   if (round.phase !== "picking") return fail("AMIDA_NOT_PICKING");
 
-  const claims = [...round.claims];
-  for (;;) {
-    const free = claims.flatMap((c, i) => (c === null ? [i] : []));
-    if (free.length === 0) break;
-    const counts = round.members.map((m) => countOf(claims, m.id));
-    const fewest = Math.min(...counts);
-    const candidates = round.members.filter((_, i) => counts[i] === fewest);
-    const who = drawIndex(context.random, candidates.length);
-    if (who === undefined) return fail("AMIDA_INVALID_RANDOM");
-    const at = drawIndex(context.random, free.length);
-    if (at === undefined) return fail("AMIDA_INVALID_RANDOM");
-    claims[free[at]!] = candidates[who]!.id;
-  }
-  return settle(s, { ...round, claims }, context);
+  const claims = drawFill(round.claims, round.members, context.random);
+  if (claims.isErr()) return err(claims.error);
+  return settle(s, { ...round, claims: claims.value }, context);
 }
 
 /** 開いて演出が終わった後、2 つの行き先の担当を入れ替える（手直し）。くじで決まった担当は残す。 */

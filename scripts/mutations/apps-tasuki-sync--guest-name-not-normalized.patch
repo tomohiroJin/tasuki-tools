@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/application/amida-handlers.ts b/apps/tasuki-sync/src/application/amida-handlers.ts
+--- a/apps/tasuki-sync/src/application/amida-handlers.ts
++++ b/apps/tasuki-sync/src/application/amida-handlers.ts
+@@ -118,7 +118,7 @@
+   const guestRules: GuestRules = {
+     normalize: (name) => {
+       const applied = applyDisplayNameRule(name);
+-      return applied.isErr() ? null : applied.value;
++      return applied.isErr() ? null : name;
+     },
+     conflicts: conflictsWithExisting,
+   };

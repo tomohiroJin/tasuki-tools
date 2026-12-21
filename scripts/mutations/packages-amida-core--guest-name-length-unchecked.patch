@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+index ffc833fb1..589011589 100644
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -84,7 +84,7 @@ function isValidInput(input: DraftInput): boolean {
+   for (const guest of guests) {
+     if (!GUEST_ID_PATTERN.test(guest.id) || guestIds.has(guest.id)) return false;
+     guestIds.add(guest.id);
+-    if (guest.name.length === 0 || guest.name.length > MAX_GUEST_NAME_LENGTH) return false;
++    if (guest.name.length === 0) return false;
+   }
+   const ids = new Set<string>();
+   for (const row of input.rows) {

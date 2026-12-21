@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index 842b48b5d..ba74c16f8 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -198,7 +198,7 @@ function roomIsDone(round: PickingRound): boolean {
+  * ゲストは選べる上限を超えない（残りは、ゲストの取り分を空きに残す決まり（`claimableCount`）で、ゲストの枠に収まる）
+  */
+ function assignGuests(round: PickingRound, random: RandomSource): Result<PickingRound, AmidaError> {
+-  if (round.guestIds.length === 0 || !round.claims.some((c) => c === null) || !roomIsDone(round)) return ok(round);
++  if (round.guestIds.length >= 0 || !round.claims.some((c) => c === null) || !roomIsDone(round)) return ok(round);
+   const guests = round.members.filter((m) => round.guestIds.includes(m.id));
+   return drawFill(round.claims, guests, random).map((claims) => ({ ...round, claims }));
+ }

@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index 9c9839bd3..939f3ef5f 100644
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -133,7 +133,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
+     saveLastRows(safeLocalStorage(), model.rows);
+     onStart(
+       draft.rev,
+-      members.map((person) => person.id),
++      [...members.map((person) => person.id), ...model.guests.map((guest) => guest.id)],
+     );
+   };
+   const start = (): void => {

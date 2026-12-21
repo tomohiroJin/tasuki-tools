@@ -10,12 +10,11 @@
 # 復元: git apply -R scripts/mutations/m5653-*.patch
 --- a/packages/amida-core/src/amida.ts
 +++ b/packages/amida-core/src/amida.ts
-@@ -136,7 +136,7 @@
- 
-   // 割り振る人 = いまあみだを開いている人（名簿の順）から、外した人を引いた集まり
-   const members = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
--  if (input.members !== undefined && !sameIds(input.members, members.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
+@@ -147,6 +147,6 @@
+   // 顔ぶれの照合（`input.members`）はルームにいる人だけで行う。ゲストは版（`rev`）が守る（ゲストを足す・消すは用意の書き換えで、版が進む）
+   const room = context.present.filter((p) => !draft.excluded.includes(p.id)).map(copyPerson);
+-  if (input.members !== undefined && !sameIds(input.members, room.map((p) => p.id))) return fail("AMIDA_DRAFT_CHANGED");
 +  if (input.members !== undefined && false) return fail("AMIDA_DRAFT_CHANGED");
+   const guests = draft.guests.map(copyPerson);
+   const members = [...room, ...guests];
    if (members.length === 0) return fail("AMIDA_NO_MEMBERS");
- 
-   const lineCount = Math.max(names.length, members.length);

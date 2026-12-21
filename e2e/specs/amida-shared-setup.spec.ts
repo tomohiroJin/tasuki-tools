@@ -7,6 +7,7 @@
  *   打っている行をほかの人が消したら、字は足す欄へ移り（自動では送らない）、知らせが出る
  * - 「始める」は、画面に出ていた用意の版（rev）を送る。版違いは拒まれ、用意を見直してからもう一度押せる
  * - 伏せない回は、選ぶ段から各縦線の下に行き先が並び、たどった先と結果の担当が一致する
+ * - ルームにいない人（ゲスト）は、用意の段で名前だけで足せて（#786）、ほかの人の画面にも出る。いる人が選び終えると、ゲストの列は自動で決まり、結果にゲストの名前が出る
  *
  * 画面の目印は `apps/amida-web/src/copy.ts` から写した（`support/amida.ts`）。待ちは固定の sleep でなく、画面の変化を待つ。
  */
@@ -16,6 +17,9 @@ import {
   destinationName,
   emptyDestination,
   fillDestinations,
+  guestAddButton,
+  guestInput,
+  guestRemoveButton,
   hiddenFeet,
   hiddenSwitch,
   joinAmidaTool,
@@ -307,6 +311,59 @@ test.describe('あみだくじの伏せない回は、選ぶ段から各縦線�
     const rows = await readResult(page);
     expect(rows.find((row) => row.destination === '朝会')?.member, 'たどった先の列を選んだ人が担当').toBe(NAME_A);
     expect(rows.find((row) => row.destination === 'レビュー')?.member, 'たどった先の列を選んだ人が担当').toBe(NAME_B);
+    expect(await readResult(b)).toEqual(rows);
+  });
+});
+
+const GUEST = 'e2e-sd-guest';
+
+/**
+ * @requirements #786
+ */
+test.describe('あみだくじのゲスト（ルームにいない人）は、名前だけで割り振る人に足せて、列は自動で決まる', () => {
+  test('Given 2 人が用意の画面にいる / When A がゲストを足し、B の画面にも出て、始めて、2 人が列を選ぶ / Then ゲストの列は自動で埋まって回が開き、結果にゲストの名前が（印なしで）出る。足し直した同名は拒まれ、消すと B の画面からも消える', async ({ page, openPeer }) => {
+    test.setTimeout(test.info().timeout + 30_000);
+    const { b } = await twoOnSetup(page, openPeer, 'amida-guest');
+
+    // When: A が行き先 3 つを入れ、ゲストを足す
+    await fillDestinations(page, [
+      { name: '朝会', count: 1 },
+      { name: 'レビュー', count: 1 },
+      { name: '振り返り', count: 1 },
+    ]);
+    await guestInput(page).fill(GUEST);
+    await guestAddButton(page).click();
+
+    // Then: A にも B にもゲストの札が出る。同じ名前は足せない
+    await expect(guestRemoveButton(page, GUEST)).toBeVisible();
+    await expect(guestRemoveButton(b, GUEST)).toBeVisible();
+    await guestInput(b).fill(GUEST);
+    await guestAddButton(b).click();
+    await expect(b.getByRole('alert')).toContainText('同じ名前の人がいます');
+    await expect(guestRemoveButton(b, GUEST)).toHaveCount(1);
+
+    // When: ゲストを消して足し直しても、B の画面に追いつく（消すと B からも消える）
+    await guestRemoveButton(page, GUEST).click();
+    await expect(guestRemoveButton(b, GUEST)).toHaveCount(0);
+    await guestInput(page).fill(GUEST);
+    await guestAddButton(page).click();
+    await expect(guestRemoveButton(b, GUEST)).toBeVisible();
+
+    // When: 始める（いる 2 人＋ゲスト 1 人 = 3 列）。A と B が 1 列ずつ選ぶ
+    await hiddenSwitch(page).click();
+    await expect(hiddenSwitch(b)).not.toBeChecked();
+    await startButton(page).click();
+    await expect(lineButton(page, 1)).toBeVisible();
+    await expect(lineButton(b, 1)).toBeVisible();
+    await lineButton(page, 1).click();
+    await lineButton(b, 2).click();
+
+    // Then: ゲストの 3 列目はサーバーが埋め、全部が埋まって結果が出る。結果にゲストの名前が、印なしで出る
+    await expect(tracingNotice(page)).toBeVisible({ timeout: REVEAL_TIMEOUT_MS });
+    await showList(page, REVEAL_TIMEOUT_MS);
+    await showList(b, REVEAL_TIMEOUT_MS);
+    const rows = await readResult(page);
+    expect(rows.map((row) => row.member).sort(), '3 つの行き先が、A・B・ゲストに 1 つずつ').toEqual([NAME_A, NAME_B, GUEST].sort());
     expect(await readResult(b)).toEqual(rows);
   });
 });

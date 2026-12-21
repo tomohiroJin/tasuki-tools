@@ -1,0 +1,12 @@
+diff --git a/packages/amida-core/src/schemas.ts b/packages/amida-core/src/schemas.ts
+index 6e6b874d8..ffc174282 100644
+--- a/packages/amida-core/src/schemas.ts
++++ b/packages/amida-core/src/schemas.ts
+@@ -54,7 +54,6 @@ const draftGuestsSchema = v.pipe(
+   v.array(v.unknown()),
+   v.maxLength(MAX_GUESTS),
+   v.array(draftGuestSchema),
+-  v.check((guests) => new Set(guests.map((g) => g.id)).size === guests.length, "guest ids must be unique"),
+ );
+ 
+ /** 外した人。**要素を調べる前に長さで落とす** */

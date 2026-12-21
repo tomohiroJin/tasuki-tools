@@ -10,15 +10,15 @@
 # 復元: git apply -R scripts/mutations/m4566-*.patch
 --- a/apps/tasuki-sync/src/application/amida-handlers.ts
 +++ b/apps/tasuki-sync/src/application/amida-handlers.ts
-@@ -170,6 +170,7 @@
+@@ -207,6 +207,7 @@
          return;
        }
      }
 +    if (cmd.command === "amida.start") startLimiter.consume(limitKey, nowMs);
-     const result = apply(
-       base,
-       cmd,
-@@ -191,7 +192,6 @@
+     const result = apply(base, cmd, me, room, nowMs);
+     if (result.isErr()) {
+       failDomain(connId, result.error.code);
+@@ -220,7 +221,6 @@
        }
        draftLimiter.consume(limitKey, nowMs);
      }

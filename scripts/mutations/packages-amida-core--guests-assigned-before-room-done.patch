@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/amida.ts b/packages/amida-core/src/amida.ts
+index 842b48b5d..b4ed7245f 100644
+--- a/packages/amida-core/src/amida.ts
++++ b/packages/amida-core/src/amida.ts
+@@ -189,7 +189,7 @@ export function start(s: AmidaState, input: StartInput, context: StartContext):
+ /** ルームにいる割り振る人が全員、もう選べない（選び終えた）。ゲストの当てはめの合図。居なければ真 */
+ function roomIsDone(round: PickingRound): boolean {
+   const ids = round.members.map((m) => m.id);
+-  return round.members.every((m) => round.guestIds.includes(m.id) || claimableCount(round.claims, ids, m.id) === 0);
++  return round.members.some((m) => round.guestIds.includes(m.id) || claimableCount(round.claims, ids, m.id) === 0);
+ }
+ 
+ /**

@@ -1,16 +1,8 @@
-# 変異 5547: amida-web-draft-marks-sending
-#
-# 検出を期待するテスト:
-#   - tests/shared-setup.test.tsx
-#
-# #784 直し 16。用意の書き換えを「送信中」にする（返事を待つ送り方にする）。打つたびに入力の欄が押せなくなる。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m5547-*.patch
-# 復元: git apply -R scripts/mutations/m5547-*.patch
+diff --git a/apps/amida-web/src/hooks/use-amida-sync.ts b/apps/amida-web/src/hooks/use-amida-sync.ts
+index 1335796e9..c560ed389 100644
 --- a/apps/amida-web/src/hooks/use-amida-sync.ts
 +++ b/apps/amida-web/src/hooks/use-amida-sync.ts
-@@ -153,13 +153,13 @@
+@@ -155,14 +155,14 @@ export function useAmidaSync(roomCode: string): AmidaSync {
      return {
        // 用意の書き換えは返事（フレーム）を待たない。`awaiting` を立てると、打つたびに入力の欄が押せなくなる（設計 §5.2）
        draft: (request: DraftRequest, seq: number) =>
@@ -20,6 +12,7 @@
            seq,
            rows: request.rows.map((row) => ({ id: row.id, name: row.name, count: row.count })),
            excluded: [...request.excluded],
+           guests: request.guests.map((guest) => ({ id: guest.id, name: guest.name })),
            hidden: request.hidden,
 -        } satisfies AmidaCommand as unknown as Record<string, unknown>),
 +        } satisfies AmidaCommand),

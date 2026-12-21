@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
+index 9c9839bd3..cbcff9153 100644
+--- a/apps/amida-web/src/components/SetupPanel.tsx
++++ b/apps/amida-web/src/components/SetupPanel.tsx
+@@ -108,7 +108,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
+   const countedRows = pendingCounted ? [...model.rows, { id: ADD_FIELD_ID, name: shared.pending.trim(), count: 1 }] : model.rows;
+   const names = expandDestinations(countedRows);
+   // 割り振る人 = いる人（外していない）＋ゲスト（#786）。ゲストも縦線を持つので、見積もりと「始められない理由」に数える
+-  const memberCount = members.length + model.guests.length;
++  const memberCount = members.length;
+   const estimate = lineEstimate(names.length, memberCount);
+   const block = startBlockOf(countedRows, memberCount);
+   /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */

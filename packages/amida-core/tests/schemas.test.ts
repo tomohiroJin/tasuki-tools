@@ -9,6 +9,8 @@ import {
   AmidaFrameSchema,
   INITIAL_AMIDA_STATE,
   MAX_DESTINATION_LENGTH,
+  MAX_GUESTS,
+  MAX_GUEST_NAME_LENGTH,
   MAX_LINES,
   MAX_DRAFT_ROWS,
   MAX_MEMBER_ID_LENGTH,
@@ -26,6 +28,7 @@ const draftCmd = {
   seq: 1,
   rows: [{ id: "a1", name: "朝会", count: 1 }],
   excluded: ["p-a"],
+  guests: [],
   hidden: true,
 };
 const ok = (x: unknown): boolean => v.safeParse(AmidaCommandSchema, x).success;
@@ -139,7 +142,7 @@ describe("AmidaCommandSchema", () => {
 
   it("巨大な配列は要素を調べる前に長さで落とす", () => {
     const huge = Array.from({ length: 100_000 }, () => 1);
-    for (const key of ["rows", "excluded"]) {
+    for (const key of ["rows", "excluded", "guests"]) {
       const r = v.safeParse(AmidaCommandSchema, { ...draftCmd, [key]: huge });
       expect(r.success).toBe(false);
       expect(r.issues).toHaveLength(1);
@@ -161,7 +164,7 @@ describe("AmidaFrameSchema", () => {
   });
 
   it("用意の段のフレームは draft を持てる。持たなくてもよい（回があるとき）", () => {
-    const draft = { rows: [{ id: "a", name: "朝会", count: 2 }], excluded: [alice.id], hidden: false, rev: 4, editedBy: alice };
+    const draft = { rows: [{ id: "a", name: "朝会", count: 2 }], excluded: [alice.id], guests: [{ id: "g-a", name: "ゲスト" }], hidden: false, rev: 4, editedBy: alice };
     expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft }).success).toBe(true);
     expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft: { ...draft, editedBy: null } }).success).toBe(true);
     expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present }).success).toBe(true);
@@ -204,5 +207,44 @@ describe("AmidaErrorFrameSchema", () => {
       expect(v.safeParse(AmidaErrorFrameSchema, { type: "error", code, message: "x" }).success).toBe(true);
     }
     expect(v.safeParse(AmidaErrorFrameSchema, { type: "error", code: "DICE_EMPTY", message: "x" }).success).toBe(false);
+  });
+});
+
+describe("用意のゲスト（#786）", () => {
+  const guest = (id: unknown, name: unknown) => ({ id, name });
+
+  it("ゲストは必ず運ぶ（無ければ拒む）。0〜MAX_GUESTS 件、各 id は g- で始まる形・名前は 1〜MAX_GUEST_NAME_LENGTH 字", () => {
+    const { guests: _omitted, ...withoutGuests } = draftCmd;
+    expect(ok(withoutGuests)).toBe(false);
+    expect(ok({ ...draftCmd, guests: [] })).toBe(true);
+    expect(ok({ ...draftCmd, guests: Array.from({ length: MAX_GUESTS }, (_, i) => guest(`g-${i}`, `ゲスト${i}`)) })).toBe(true);
+    expect(ok({ ...draftCmd, guests: Array.from({ length: MAX_GUESTS + 1 }, (_, i) => guest(`g-${i}`, `ゲスト${i}`)) })).toBe(false);
+    expect(ok({ ...draftCmd, guests: [guest("g-a", "あ".repeat(MAX_GUEST_NAME_LENGTH))] })).toBe(true);
+    expect(ok({ ...draftCmd, guests: [guest("g-a", "あ".repeat(MAX_GUEST_NAME_LENGTH + 1))] })).toBe(false);
+    expect(ok({ ...draftCmd, guests: [guest("g-a", "")] })).toBe(false);
+    expect(ok({ ...draftCmd, guests: [guest("g-a", 1)] })).toBe(false);
+  });
+
+  it("ゲストの id は ^g-[A-Za-z0-9_-]{1,16}$。参加者の ID の形（g- の無いもの）・重なりを拒む", () => {
+    expect(ok({ ...draftCmd, guests: [guest("g-A_z-9", "x")] })).toBe(true);
+    expect(ok({ ...draftCmd, guests: [guest(`g-${"x".repeat(16)}`, "x")] })).toBe(true);
+    for (const bad of ["", "g-", "x-abc", "p_abc", "g-a b", "g-あ", `g-${"x".repeat(17)}`, 1, null]) {
+      expect(ok({ ...draftCmd, guests: [guest(bad, "x")] }), String(bad)).toBe(false);
+    }
+    expect(ok({ ...draftCmd, guests: [guest("g-a", "x"), guest("g-a", "y")] })).toBe(false);
+    expect(ok({ ...draftCmd, guests: [guest("g-a", "x"), guest("g-b", "x")] })).toBe(true);
+  });
+
+  it("ゲストに余計なキーがあれば拒む（strict）", () => {
+    expect(ok({ ...draftCmd, guests: [{ id: "g-a", name: "x", present: true }] })).toBe(false);
+  });
+
+  it("配る用意（フレームの draft）はゲストを必ず運ぶ", () => {
+    const present = [alice, bob];
+    const draft = { rows: [], excluded: [], guests: [{ id: "g-a", name: "ゲスト" }], hidden: true, rev: 1, editedBy: null };
+    expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft }).success).toBe(true);
+    const { guests: _omitted, ...without } = draft;
+    expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft: without }).success).toBe(false);
+    expect(v.safeParse(AmidaFrameSchema, { type: "amida", round: null, present, draft: { ...draft, guests: [{ id: "g-a" }] } }).success).toBe(false);
   });
 });

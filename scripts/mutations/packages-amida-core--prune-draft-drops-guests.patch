@@ -1,0 +1,13 @@
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+index ffc833fb1..19ed4a51a 100644
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -163,7 +163,7 @@ export function pruneDraft(s: AmidaState, rosterIds: readonly string[]): AmidaSt
+   const kept = new Set(rosterIds);
+   const excluded = s.draft.excluded.filter((id) => kept.has(id));
+   if (excluded.length === s.draft.excluded.length) return s;
+-  return { ...s, draft: { ...s.draft, excluded } };
++  return { ...s, draft: { ...s.draft, excluded, guests: [] } };
+ }
+ 
+ // ---- 展開と、始められない理由 ----

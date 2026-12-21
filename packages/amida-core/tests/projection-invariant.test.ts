@@ -59,7 +59,7 @@ describe("性質: 投影", () => {
               people.map((p) => p.id),
             );
             const base = drafted.isOk() ? drafted.value : s;
-            const r = start(base, { rev: base.draft.rev }, { by: people[0]!, present: people, random });
+            const r = start(base, { rev: base.draft.rev }, { by: people[0]!, present: people, random, nowMs: 0 });
             return r.isOk() ? r.value : base;
           };
           let s = begin(INITIAL_AMIDA_STATE, hidden);

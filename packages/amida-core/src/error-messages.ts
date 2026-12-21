@@ -23,6 +23,8 @@ const AMIDA_ERROR_MESSAGES: Record<AmidaErrorCode, string> = {
   AMIDA_NO_MEMBERS: "割り振る人を 1 人以上選んでください",
   AMIDA_DRAFT_CHANGED: "始める前に、いる人か用意が変わりました。確かめてから、もう一度押してください",
   AMIDA_INVALID_DRAFT: "用意の内容が正しくありません",
+  AMIDA_INVALID_GUEST_NAME: "ゲストの名前の形が正しくありません",
+  AMIDA_GUEST_NAME_TAKEN: "同じ名前の人がいます。別の名前にしてください",
   AMIDA_ALREADY_PICKING: "選んでいる途中のあみだがあります",
   AMIDA_NO_ROUND: "あみだが始まっていません",
   AMIDA_NOT_PICKING: "もう選べません",

@@ -18,4 +18,4 @@ diff --git a/packages/amida-core/src/schemas.ts b/packages/amida-core/src/schema
 -  v.check((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "row ids must be unique"),
  );
  
- /** 外した人。**要素を調べる前に長さで落とす** */
+ /**

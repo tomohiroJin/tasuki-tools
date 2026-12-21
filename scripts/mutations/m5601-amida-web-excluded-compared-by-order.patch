@@ -1,8 +1,10 @@
+diff --git a/apps/amida-web/src/setup/draft-editing.ts b/apps/amida-web/src/setup/draft-editing.ts
+index 60a0825ac..7238922ac 100644
 --- a/apps/amida-web/src/setup/draft-editing.ts
 +++ b/apps/amida-web/src/setup/draft-editing.ts
-@@ -75,7 +75,7 @@
-   return (
-     a.hidden === b.hidden &&
+@@ -69,7 +69,7 @@ export function sameModel(a: DraftModel, b: DraftModel): boolean {
+     a.guests.length === b.guests.length &&
+     a.guests.every((guest, i) => guest.id === b.guests[i]!.id && guest.name === b.guests[i]!.name) &&
      a.excluded.length === b.excluded.length &&
 -    a.excluded.every((id) => excluded.has(id)) &&
 +    a.excluded.every((id, i) => id === b.excluded[i]) &&

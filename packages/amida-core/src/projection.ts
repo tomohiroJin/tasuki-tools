@@ -87,6 +87,8 @@ export function toView(s: AmidaState, _viewerId: string, nowMs: number): RoundVi
 export interface DraftView {
   rows: { id: string; name: string; count: number }[];
   excluded: string[];
+  /** ゲスト（ルームにいない人）。足した順 */
+  guests: { id: string; name: string }[];
   hidden: boolean;
   rev: number;
   editedBy: { id: string; name: string } | null;
@@ -102,6 +104,7 @@ export function toDraftView(s: AmidaState): DraftView | undefined {
   return {
     rows: d.rows.map((r) => ({ id: r.id, name: r.name, count: r.count })),
     excluded: [...d.excluded],
+    guests: d.guests.map((g) => ({ id: g.id, name: g.name })),
     hidden: d.hidden,
     rev: d.rev,
     editedBy: d.editedBy === null ? null : { id: d.editedBy.id, name: d.editedBy.name },

@@ -11,8 +11,8 @@
 diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
 --- a/packages/amida-core/src/draft.ts
 +++ b/packages/amida-core/src/draft.ts
-@@ -97,7 +97,7 @@ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds
-       excluded,
+@@ -128,7 +128,7 @@ export function setDraft(s: AmidaState, input: DraftInput, by: Person, rosterIds
+       guests: guests.map(copyGuest),
        hidden: input.hidden,
        rev: draft.rev + 1,
 -      editedBy: copyPerson(by),

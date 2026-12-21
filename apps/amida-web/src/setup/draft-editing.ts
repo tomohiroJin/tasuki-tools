@@ -6,7 +6,7 @@
  *   足す欄の字は行ではない。利用者が確定したときだけ、画面が行にして送る（空きができただけでは行にしない）
  * - 送る前に、名前の前後の空白を落とし、末尾の空の行を外す（空の欄は画面だけの欄で、サーバーに空の行を残さない）
  */
-import type { DraftRow, DraftView } from '@tasuki/amida-core';
+import type { DraftGuest, DraftRow, DraftView } from '@tasuki/amida-core';
 import { MAX_DESTINATION_LENGTH, MAX_DRAFT_ROWS, MAX_ROW_COUNT } from '@tasuki/amida-core';
 import type { DestinationRow } from './destinations';
 
@@ -14,17 +14,20 @@ import type { DestinationRow } from './destinations';
 export interface DraftModel {
   readonly rows: readonly DraftRow[];
   readonly excluded: readonly string[];
+  /** ゲスト（ルームにいない人）。足した順 */
+  readonly guests: readonly DraftGuest[];
   readonly hidden: boolean;
 }
 
 /** 打っている途中の字（既にある行の `id` → 字） */
 export type Typing = ReadonlyMap<string, string>;
 
-export const EMPTY_MODEL: DraftModel = { rows: [], excluded: [], hidden: true };
+export const EMPTY_MODEL: DraftModel = { rows: [], excluded: [], guests: [], hidden: true };
 
-export const modelOf = (view: Pick<DraftView, 'rows' | 'excluded' | 'hidden'>): DraftModel => ({
+export const modelOf = (view: Pick<DraftView, 'rows' | 'excluded' | 'guests' | 'hidden'>): DraftModel => ({
   rows: view.rows.map((row) => ({ id: row.id, name: row.name, count: row.count })),
   excluded: [...view.excluded],
+  guests: view.guests.map((guest) => ({ id: guest.id, name: guest.name })),
   hidden: view.hidden,
 });
 
@@ -44,7 +47,7 @@ export function withTyping(base: DraftModel, typing: Typing): DraftModel {
 export function finalize(model: DraftModel, keep: ReadonlySet<string> = new Set()): DraftModel {
   const rows = model.rows.map((row) => ({ id: row.id, name: row.name.trim(), count: row.count }));
   while (rows.length > 0 && isBlankRow(rows[rows.length - 1]!) && !keep.has(rows[rows.length - 1]!.id)) rows.pop();
-  return { rows, excluded: model.excluded, hidden: model.hidden };
+  return { rows, excluded: model.excluded, guests: model.guests, hidden: model.hidden };
 }
 
 /**
@@ -63,6 +66,8 @@ export function sameModel(a: DraftModel, b: DraftModel): boolean {
   const excluded = new Set(b.excluded);
   return (
     a.hidden === b.hidden &&
+    a.guests.length === b.guests.length &&
+    a.guests.every((guest, i) => guest.id === b.guests[i]!.id && guest.name === b.guests[i]!.name) &&
     a.excluded.length === b.excluded.length &&
     a.excluded.every((id) => excluded.has(id)) &&
     a.rows.length === b.rows.length &&

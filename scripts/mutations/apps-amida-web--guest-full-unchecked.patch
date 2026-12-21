@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/setup/guests.ts b/apps/amida-web/src/setup/guests.ts
+index edd38f3e7..5e57f35a6 100644
+--- a/apps/amida-web/src/setup/guests.ts
++++ b/apps/amida-web/src/setup/guests.ts
+@@ -27,7 +27,7 @@ export function checkGuestName(
+   present: readonly { readonly id: string; readonly name: string }[],
+   guests: readonly DraftGuest[],
+ ): GuestCheck {
+-  if (guests.length >= MAX_GUESTS) return { ok: false, problem: 'full' };
++  if (guests.length > MAX_GUESTS) return { ok: false, problem: 'full' };
+   const name = normalizeDisplayName(raw);
+   if (rendersAsNothing(name) || name.length > MAX_DISPLAY_NAME) return { ok: false, problem: 'invalid' };
+   const others = [...present.map((p) => ({ participantId: p.id, displayName: p.name })), ...guests.map((g) => ({ participantId: g.id, displayName: g.name }))];

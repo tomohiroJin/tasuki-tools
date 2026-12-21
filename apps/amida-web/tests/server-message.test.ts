@@ -30,7 +30,7 @@ describe('parseAmidaWebMessage', () => {
   });
 
   it('Given 用意の段の draft / When 読む / Then draft を持つ。回があるときや古いサーバー（draft 無し）では持たない。壊れた draft は捨てる', () => {
-    const draft = { rows: [{ id: 'a1', name: '朝会', count: 2 }], excluded: ['p2'], hidden: false, rev: 4, editedBy: { id: 'p1', name: 'あや' } };
+    const draft = { rows: [{ id: 'a1', name: '朝会', count: 2 }], excluded: ['p2'], guests: [{ id: 'g-a', name: 'ゲスト' }], hidden: false, rev: 4, editedBy: { id: 'p1', name: 'あや' } };
     const withDraft = parse(amidaFrame(null, undefined, draft));
     if (withDraft?.type !== 'amida') throw new Error('amida として読めない');
     expect(withDraft.state.draft).toEqual(draft);
