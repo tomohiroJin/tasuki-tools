@@ -957,6 +957,8 @@
 .su-guests {
   display: grid;
   gap: var(--space-2);
+  /* details の中身は格子の子にならず gap が効かないので、札の並びとの間は外の余白で取る（block-gaps の 8px） */
+  margin-block-start: var(--space-2);
 }
 .su-guest {
   display: inline-flex;
