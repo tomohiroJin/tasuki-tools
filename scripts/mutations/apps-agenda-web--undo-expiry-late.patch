@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-local-clock.ts b/apps/agenda-web/src/hooks/use-local-clock.ts
+index 5b937dc95..62ede6b4b 100644
+--- a/apps/agenda-web/src/hooks/use-local-clock.ts
++++ b/apps/agenda-web/src/hooks/use-local-clock.ts
+@@ -65,7 +65,7 @@ export function useLocalClock(view: AgendaView | null, receivedAt: number, reduc
+       id = setTimeout(() => {
+         setTick((n) => n + 1);
+         if (left() > 0) arm();
+-      }, Math.max(left(), 0));
++      }, Math.max(left(), 0) + 1);
+     };
+     arm();
+     return () => clearTimeout(id);

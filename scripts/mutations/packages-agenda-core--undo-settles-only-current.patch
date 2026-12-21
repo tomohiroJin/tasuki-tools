@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+index b69631181..0437e862f 100644
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -108,7 +108,7 @@ function advanceStep(s: AgendaState, at: number): AgendaState {
+       fromId: s.currentId!,
+       toId: moved.currentId,
+       at,
+-      settledIds: moved.steps.filter((x, i) => x.spentMs !== s.steps[i]!.spentMs).map((x) => x.id),
++      settledIds: [s.currentId!],
+       // running / paused の状態だけが渡る
+       phase: s.phase as "running" | "paused",
+       stepStartedAt: s.stepStartedAt,

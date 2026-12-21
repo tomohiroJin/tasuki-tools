@@ -2200,4 +2200,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/amida-handlers.test.ts"],
     note: RESERVED_5650_5669 + " " + "#784 直し 16。画面が返事を取り違える。",
   },
+  {
+    label: "取り消しのハンドラが、コマンドの進んだ先の ID を渡さず、いまの記録の ID を自分で渡す（古い画面の取り消しも効く）",
+    patch: "apps-tasuki-sync--agenda-undo-target-ignored.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/agenda-handlers.test.ts"],
+    note: "#771。古い画面や 2 人目の取り消しが、全員へ配られて二重に戻る。",
+  },
 ];

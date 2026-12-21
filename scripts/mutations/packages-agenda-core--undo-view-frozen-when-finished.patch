@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/projection.ts b/packages/agenda-core/src/projection.ts
+index 658e63d15..8f866cf55 100644
+--- a/packages/agenda-core/src/projection.ts
++++ b/packages/agenda-core/src/projection.ts
+@@ -33,7 +33,7 @@ export function advanceView(v: AgendaView, deltaMs: number): AgendaView {
+   if (v.phase === "paused") {
+     return { ...v, runElapsedMs: v.runElapsedMs + deltaMs, stepSpentMs: v.stepSpentMs + deltaMs, undo };
+   }
+-  return v.undo === null ? v : { ...v, undo };
++  return v;
+ }
+ 
+ /** 区切りの持ち時間（長さ＋延長） */

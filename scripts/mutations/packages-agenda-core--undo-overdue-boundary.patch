@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+index b69631181..fff822498 100644
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -146,7 +146,7 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; now: n
+   };
+   const deadline = deadlineOf(restored);
+   const from = steps.find((x) => x.id === la.fromId);
+-  if (deadline !== null && from?.onTimeout === "advance" && deadline <= input.now) {
++  if (deadline !== null && from?.onTimeout === "advance" && deadline < input.now) {
+     return ok({ ...restored, phase: "paused", accumulatedMs: la.accumulatedMs + (input.now - (la.runningSince ?? input.now)), runningSince: null });
+   }
+   return ok(restored);
