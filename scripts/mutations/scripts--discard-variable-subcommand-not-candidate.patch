@@ -1,11 +1,9 @@
-diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
-index d9c047f4a..3793b083f 100644
 --- a/scripts/lib/discard-guard.mjs
 +++ b/scripts/lib/discard-guard.mjs
-@@ -257,7 +257,7 @@ export async function decideDiscardOutput(raw, { exists, isDirty, cwd: defaultCw
-   const candidates = invocations.filter((h) => {
-     if (h.id === "unreadable") return true; // 入れ子が深すぎて読み切れない
-     const sub = h.words[h.start];
+@@ -261,7 +261,7 @@
+     // 置き換えの印（`-I{}`）があれば下位コマンドそのものも入る（`echo checkout | xargs -I{} git {} -- a.ts`）。読むだけの語（diff・log・fetch ほか）も、
+     // 足された引数（`--output`・`--upload-pack`）でファイルを書く・別のコマンドを走らせうる。まとめ役が日常で流す形は xargs を経ない
+     if (viaXargs(h.words, h.start)) return true;
 -    return sub !== undefined && (DISCARD_SUBS.has(sub) || sub.startsWith("$")); // `git $S` の変数は何の下位コマンドか分からない
 +    return sub !== undefined && DISCARD_SUBS.has(sub); // `git $S` の変数は何の下位コマンドか分からない
    });

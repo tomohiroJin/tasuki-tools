@@ -1,13 +1,11 @@
-diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
-index 20ab6f519..30c002e0c 100644
 --- a/scripts/lib/agent-guard.mjs
 +++ b/scripts/lib/agent-guard.mjs
-@@ -81,7 +81,7 @@ export const OS_DOWN_COMMANDS = [
+@@ -81,7 +81,7 @@
      id: "kill-all", program: "kill", args: [], when: (words) => killTargetsEveryone(words),
      why: "kill の対象に PID 1（init）か -1（全プロセス）があり、OS・セッションごと落としうる",
    },
 -  { id: "killall5", program: "killall5", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
 +  { id: "killall5", program: "killall5x", why: "killall5 は init とセッション以外の全プロセスに信号を送る（OS・セッションごと落としうる）" },
-   {
-     // 名前を 1 つ指す `pkill node`・`killall node` は聞かない。ユーザーの全プロセス（`-u`）と、全部に当たるパターンだけ
-     id: "pkill-broad", program: "pkill", args: [], when: (words) => killsBroadly(words, "pkill"),
+   // pkill・killall は引数を読まずに全部聞く（-u・-U・-v・--inverse・束ねた旗・パターンの読み分けは、穴が 3 回以上出たので許可リスト側へ倒した。
+   // このリポジトリではプロセスを止めない決まりなので、日常で使わず、全部聞いても止まる回数は増えない。素の `kill` は上の `kill-all` の形だけ）
+   { id: "pkill", program: "pkill", why: "pkill は名前に当たるプロセスを止める（-u・-v・パターンしだいでセッションごと落としうる）" },
