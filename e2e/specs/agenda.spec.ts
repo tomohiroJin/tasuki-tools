@@ -570,7 +570,7 @@ test.describe('進行タイマーの映す表示は ← で戻れる', () => {
     await page.keyboard.press('ArrowRight');
     await expect(dialName(b)).toHaveText('P を出す');
     await expect(notice.getByText('次のステップへ進みました', { exact: true })).toBeVisible();
-    await expect(notice.getByText('← で取り消せます', { exact: true })).toBeVisible();
+    await expect(notice.getByText('← で取り消し', { exact: true })).toBeVisible();
     await expect(notice.getByRole('button')).toHaveCount(0);
 
     // 窓の中の ← は取り消し
@@ -609,32 +609,61 @@ test.describe('進行タイマーの映す表示は ← で戻れる', () => {
  */
 test.describe('進行タイマーの映す表示の知らせは盤に重ならない', () => {
   test('Given 映す表示で進んだ直後と取り消した直後 / When 4 つの画面の大きさで知らせを測る / Then 盤・名前・操作帯と交わらない', async ({ page, consoleWatcher }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(240_000);
     await openAgendaTool(page, NAME_A);
     await loadSampleAndStart(page);
     await page.getByRole('button', { name: '映す表示', exact: true }).click();
-    const overlaps = (): Promise<Record<string, number>> =>
+    // 送らない位置（scrollTop 0）のまま測る（送ると、知らせが盤の上に出て、重なりを見逃す）
+    const measure = (): Promise<{ overlaps: Record<string, number>; dialTop: number; topHeight: number; noticeHeight: number; lineHeight: number; scrollTop: number }> =>
       page.evaluate(() => {
         const rect = (sel: string): DOMRect | null => document.querySelector(sel)?.getBoundingClientRect() ?? null;
         const area = (a: DOMRect | null, c: DOMRect | null): number =>
           a === null || c === null ? 0 : Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
         const n = rect('.projection-notice');
-        // 知らせは操作帯の一部。帯の中の操作ボタンとも交わらない
-        const buttons = [...document.querySelectorAll('.projection-strip .ui-button')].reduce((sum, b) => sum + area(n, b.getBoundingClientRect()), 0);
-        return { dialSvg: area(n, rect('.projection-dial svg')), dialName: area(n, rect('.projection .dial-name')), strip: buttons };
+        const strip = document.querySelector('.projection-strip.is-shown') === null ? null : rect('.projection-strip');
+        const noticeEl = document.querySelector('.projection-notice .run-undo-text');
+        return {
+          overlaps: {
+            dialSvg: area(n, rect('.projection-dial svg')),
+            dialName: area(n, rect('.projection .dial-name')),
+            side: area(n, rect('.projection-side')),
+            corner: area(n, rect('.projection-corner > *')),
+            strip: area(n, strip),
+          },
+          dialTop: rect('.projection-dial')?.top ?? -1,
+          topHeight: rect('.projection-top')?.height ?? -1,
+          noticeHeight: n?.height ?? 0,
+          lineHeight: noticeEl === null ? 0 : parseFloat(getComputedStyle(noticeEl).fontSize) * 2,
+          scrollTop: document.querySelector('.projection')?.scrollTop ?? -1,
+        };
       });
+    const noOverlap = { dialSvg: 0, dialName: 0, side: 0, corner: 0, strip: 0 };
     for (const [width, height] of [[320, 568], [568, 320], [768, 1024], [1280, 720]] as const) {
       await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      const before = await measure();
+      const check = async (label: string): Promise<void> => {
+        const m = await measure();
+        expect(m.scrollTop, `${label}（${width}×${height}）: 送らない位置`).toBe(0);
+        expect(m.overlaps, `${label}（${width}×${height}）: 知らせの重なり`).toEqual(noOverlap);
+        expect(Math.abs(m.dialTop - before.dialTop), `${label}（${width}×${height}）: 盤が動く`).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.topHeight - before.topHeight), `${label}（${width}×${height}）: 上端の枠の高さが変わる`).toBeLessThanOrEqual(1);
+        expect(m.noticeHeight, `${label}（${width}×${height}）: 知らせが 1 行を超える（${m.noticeHeight}）`).toBeLessThanOrEqual(m.lineHeight);
+      };
       await page.keyboard.press('ArrowRight');
       await expect(page.locator('.projection-notice')).toBeVisible();
-      // 知らせが出ている間は、マウスを動かさなくても帯が出ている
-      await expect(page.locator('.projection-strip')).toHaveClass(/is-shown/);
-      // 背の低い画面は、帯が出ている間は最下部まで送ると中身が帯の上に出る（既存の dock の spec と同じ測り方。送る前は、操作帯そのものも盤の下端に掛かる）
-      await page.locator('.projection').evaluate((el) => el.scrollTo(0, el.scrollHeight));
-      expect(await overlaps(), `進んだ直後（${width}×${height}）`).toEqual({ dialSvg: 0, dialName: 0, strip: 0 });
+      await check('進んだ直後');
       await page.keyboard.press('ArrowLeft');
-      await expect(page.locator('.projection-notice').getByText('取り消しました', { exact: true })).toBeVisible();
-      expect(await overlaps(), `取り消した直後（${width}×${height}）`).toEqual({ dialSvg: 0, dialName: 0, strip: 0 });
+      await expect(page.locator('.projection-notice').getByText('取り消しました')).toBeVisible();
+      await check('取り消した直後');
+      await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 8000 });
+      // 窓が閉じるのを待ち、窓の外の ← で戻る
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.projection-notice')).toBeVisible();
+      await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 20_000 });
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('.projection-notice').getByText('に戻りました')).toBeVisible();
+      await check('戻った直後');
       await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 8000 });
     }
     expect(consoleWatcher.errors).toEqual([]);

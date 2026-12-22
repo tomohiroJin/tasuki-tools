@@ -29,11 +29,10 @@ export function UndoNotice({ undo, undone, returnedTo = null, canOperate, onUndo
   if (undo !== null) {
     return (
       <div className="run-undo">
+        {/* 案内（キー）は先頭に置く（映す表示は 1 行で、はみ出すと後ろから省略されるため、大事な語を先に出す）。切断中は ← が効かないので、案内も出さない */}
+        {keyHint !== undefined && canOperate && <p className="run-undo-text run-undo-key">{keyHint}</p>}
         <p className="run-undo-text">{undo.toId === null ? FINISHED_NOTICE : ADVANCED_NOTICE}</p>
-        {keyHint !== undefined ? (
-          // 切断中は ← が効かない（キーは操作できるときだけ働く）ので、案内も出さない
-          canOperate && <p className="run-undo-text run-undo-key">{keyHint}</p>
-        ) : (
+        {keyHint === undefined && (
           <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
             {UNDO_BUTTON}
           </button>

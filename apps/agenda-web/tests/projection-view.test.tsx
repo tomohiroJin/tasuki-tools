@@ -356,21 +356,20 @@ describe('映す表示の ← キー', () => {
     expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
     const projection = document.querySelector('.projection')!;
     expect(projection.contains(notice)).toBe(true);
-    // 知らせは操作帯の中（盤・横の列の外）に入り、出ている間は帯が出ている
+    // 知らせは上端の枠の中（盤・横の列・操作帯の外）に入る。案内は文の先頭
     expect(notice.closest('.projection-body')).toBeNull();
-    expect(notice.closest('.projection-strip')).toHaveClass('is-shown');
+    expect(notice.closest('.projection-strip')).toBeNull();
+    expect(notice.closest('.projection-top')).not.toBeNull();
+    expect(notice.closest('.run-undo')?.firstElementChild?.textContent).toBe(PROJECT_UNDO_HINT);
   });
 
-  it('Given 知らせが下りた / When マウスを動かしていない / Then 帯も消える（知らせが出ている間だけ帯を出したままにする）', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  it('Given 知らせが出ている / When マウスを動かしていない / Then 操作帯は出ない（帯の表示は知らせに左右されない）。取り消しの知らせも同じ', () => {
     const d = atThird();
     projecting(d.view(inWindow));
-    expect(document.querySelector('.projection-strip')).toHaveClass('is-shown');
+    expect(document.querySelector('.projection-strip')).not.toHaveClass('is-shown');
     d.undo(3 * MIN + 2000, 's-3');
     deliverAgenda(d.view(3 * MIN + 2000));
-    expect(document.querySelector('.projection-strip')).toHaveClass('is-shown');
-    act(() => vi.advanceTimersByTime(UNDONE_NOTICE_MS));
-    expect(document.querySelector('.projection-notice')).toBeNull();
+    expect(screen.getByText(UNDONE_NOTICE)).toBeInTheDocument();
     expect(document.querySelector('.projection-strip')).not.toHaveClass('is-shown');
   });
 

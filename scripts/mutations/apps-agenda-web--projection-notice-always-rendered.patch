@@ -1,9 +1,8 @@
 diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
 --- a/apps/agenda-web/src/components/ProjectionView.tsx
 +++ b/apps/agenda-web/src/components/ProjectionView.tsx
-@@ -192,5 +192,5 @@ export function ProjectionView({
-       <div ref={stripRef} className={stripShown ? 'projection-strip is-shown' : 'projection-strip'}>
-         {/* 知らせ（進んだ直後・取り消し・戻り）は帯の最上段に入れ、出ている間は帯を出しておく。帯は盤に重ならない余白の仕組みを持つので、知らせも盤と重ならない。ボタンは置かず、文で ← を案内する */}
+@@ -164,4 +164,4 @@
+             送らない位置で盤・横の列を覆わない。ボタンは置かず、文で ← を案内する */}
 -        {hasNotice && (
 +        {true && (
            <div className="projection-notice">

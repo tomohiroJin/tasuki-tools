@@ -582,19 +582,34 @@
   z-index: 1;
   flex: none;
 }
-/* 直前の進み・取り消し・戻りの知らせ（#771 の 3 切れ目）。操作帯（`.projection-strip`）の最上段（帯の 1 行を専有）に入れ、知らせが出ている間は帯を出したままにする。
-   帯は固定で盤に重ならない余白の仕組み（`use-projection-clearance`）を持つので、知らせも盤・名前に重ならず、出入りで盤が跳ねない */
+/* 直前の進み・取り消し・戻りの知らせ（#771 の 3 切れ目）。上端の枠の左の 1 行（枠は高さ 0 のまま・流れの外なので、枠の高さ・盤・操作帯を動かさない）。
+   右は音の切り替えの隅の分を空ける。上端の盤の上の空き（32〜50px）に 1 行で収め、横の列・盤を覆わない */
 .projection-notice {
-  flex: 1 0 100%;
+  position: absolute;
+  top: var(--space-3);
+  inset-inline: var(--space-4) 9rem;
+  pointer-events: none;
+}
+/* 接続の帯が出ている間は、帯の下（隅と同じ行）に置く。帯の上に重ねない */
+.projection-top:has(> .ui-banner) > .projection-notice {
+  top: 100%;
 }
 .projection-notice .run-undo {
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: var(--space-4);
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  column-gap: var(--space-3);
 }
+/* 1 行に固定し、はみ出す分は省略する（折り返して高くなると、横の列や盤を覆った）。大事な語（← の案内）を先頭に置く */
 .projection-notice .run-undo-text {
   color: var(--ivory);
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.projection-notice .run-undo-key {
+  flex: none;
 }
 .projection-notice .run-undo-key {
   color: var(--ivory-dim);

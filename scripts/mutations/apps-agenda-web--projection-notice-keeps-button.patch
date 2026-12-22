@@ -1,7 +1,7 @@
 diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
 --- a/apps/agenda-web/src/components/ProjectionView.tsx
 +++ b/apps/agenda-web/src/components/ProjectionView.tsx
-@@ -194,5 +194,5 @@ export function ProjectionView({
+@@ -165,5 +165,5 @@
          {hasNotice && (
            <div className="projection-notice">
 -            <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />

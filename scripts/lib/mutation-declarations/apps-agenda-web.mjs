@@ -1920,18 +1920,18 @@ export const PKG_MUTATIONS = [
     note: "#771 の 3 切れ目。← を押すと、ひとつ前でなくふたつ前のステップまで巻き戻り、話し直す範囲が思ったより広がる（最初のステップでは戻れない）。",
   },
   {
-    label: "映す表示の知らせが、操作帯の 1 行を専有せず、ボタンと同じ行に並ぶ",
+    label: "映す表示の知らせの文が、折り返しを許す（1 行に固定しない）",
     patch: "apps-agenda-web--projection-notice-in-flow.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/css-formulas.test.ts"],
-    note: "#771 の 3 切れ目。知らせが帯の 1 行に収まらずボタンの行を押し分け、帯の高さが読めなくなる（盤との重なりの余白がずれる）。",
+    note: "#771 の 3 切れ目。狭い幅で知らせが折り返して高くなり、横の列や盤の下側を覆う（送らない位置で約 10 秒隠れる）。",
   },
   {
-    label: "映す表示の知らせが出ている間、操作帯を出したままにしない",
+    label: "映す表示の知らせが出ている間、操作帯も出す",
     patch: "apps-agenda-web--projection-notice-strip-not-held.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/projection-view.test.tsx"],
-    note: "#771 の 3 切れ目。知らせは帯の中にあるので、帯が隠れると知らせも見えない（映す表示を見る人に伝わらない）。",
+    note: "#771 の 3 切れ目。進んだ直後に帯が約 10 秒出て、送らない位置の盤の下側や横の列を覆う（main では → で何も覆わない）。",
   },
   {
     label: "映す表示が、知らせが無いときも知らせの枠を描く",

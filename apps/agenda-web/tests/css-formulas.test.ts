@@ -112,9 +112,18 @@ describe('映す表示の中の接続の告知の帯', () => {
     expect(withBanner).toContain('align-self: flex-end;');
   });
 
-  it('Given 取り消し・戻りの知らせ（#771 の 3 切れ目） / When 規則を見る / Then 操作帯の最上段で 1 行を専有し、流れの外に浮かべない（盤に重ならない）', () => {
+  it('Given 取り消し・戻りの知らせ（#771 の 3 切れ目） / When 規則を見る / Then 上端の枠の左に流れの外で置き（枠の高さ・盤を動かさない）、右は隅の分を空ける', () => {
     const body = ruleBody(css, '.projection-notice');
-    expect(body).toContain('flex: 1 0 100%;');
-    expect(body).not.toContain('position: absolute;');
+    expect(body).toContain('position: absolute;');
+    expect(body).toContain('top: var(--space-3);');
+    expect(body).toContain('inset-inline: var(--space-4) 9rem;');
+  });
+
+  it('Given 知らせの文 / When 規則を見る / Then 折り返さず 1 行に固定し、はみ出す分は省略する（折り返して高くなると横の列・盤を覆った）', () => {
+    const body = ruleBody(css, '.projection-notice .run-undo-text');
+    expect(body).toContain('white-space: nowrap;');
+    expect(body).toContain('overflow: hidden;');
+    expect(body).toContain('text-overflow: ellipsis;');
+    expect(ruleBody(css, '.projection-notice .run-undo')).toContain('flex-wrap: nowrap;');
   });
 });
