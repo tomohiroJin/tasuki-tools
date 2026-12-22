@@ -1,0 +1,10 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -608,5 +608,5 @@
+ }
+ .projection-notice .run-undo-key {
+-  flex: none;
++  flex: 0 1 auto;
+ }
+ .projection-notice .run-undo-key {

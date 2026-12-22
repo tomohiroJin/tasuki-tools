@@ -1,0 +1,10 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -589,5 +589,5 @@
+   position: absolute;
+   /* 接続の帯が出ている間は、帯の下（隅と同じ行）に置く。帯の高さは `use-measured-block-size` が測る（帯が無いときは 0）。帯の上に重ねない */
+-  top: calc(var(--projection-top-height, 0px) + var(--space-3));
++  top: var(--space-3);
+   inset-inline: var(--space-4) 9rem;
+   pointer-events: none;

@@ -90,6 +90,9 @@ export function ProjectionView({
   const stripRef = useRef<HTMLDivElement>(null);
   useMeasuredBlockSize(stripRef, '--projection-strip-height');
   const bodyRef = useRef<HTMLDivElement>(null);
+  // 上端の枠（接続の帯が出ている間だけ高さを持つ）の高さを測る。知らせは枠の外に置くので、帯が出ている間はその下へ寄せる
+  const topRef = useRef<HTMLDivElement>(null);
+  useMeasuredBlockSize(topRef, '--projection-top-height');
   const { shown, reveal } = useStrip();
   // 帯に中身の下端が隠れる量だけ、帯が出ている間の余白を取る（隠れないときは 0 で、帯の出し入れで盤が動かない）
   useProjectionClearance(rootRef, bodyRef, stripRef, shown);
@@ -158,16 +161,7 @@ export function ProjectionView({
   const following = nextStepName(view);
   return (
     <div ref={rootRef} className="projection" data-hides-site-footer tabIndex={-1} onMouseMove={reveal}>
-      <div className="projection-top">
-        {banner}
-        {/* 知らせ（進んだ直後・取り消し・戻り）は上端の枠の左の 1 行（折り返さず、はみ出す分は省略）。枠の高さ・盤・操作帯を動かさず、
-            送らない位置で盤・横の列を覆わない。ボタンは置かず、文で ← を案内する */}
-        {hasNotice && (
-          <div className="projection-notice">
-            <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />
-          </div>
-        )}
-      </div>
+      <div ref={topRef} className="projection-top">{banner}</div>
       <div className="projection-corner">{soundToggle}</div>
       <div ref={bodyRef} className="projection-body">
         <div className="projection-dial">
@@ -217,6 +211,13 @@ export function ProjectionView({
         </button>
         <span className="projection-hint">{PROJECT_KEYS_HINT}</span>
       </div>
+      {/* 知らせ（進んだ直後・取り消し・戻り）は音の隅と同じ作法で、sticky な上端の枠の外・流れの外に置く（スクロールで流れる。枠の中だと、送ったとき盤に乗る）。
+          左の 1 行（折り返さず、はみ出す分は省略）。枠の高さ・盤・操作帯を動かさない。ボタンは置かず、文で ← を案内する */}
+      {hasNotice && (
+        <div className="projection-notice">
+          <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />
+        </div>
+      )}
     </div>
   );
 }

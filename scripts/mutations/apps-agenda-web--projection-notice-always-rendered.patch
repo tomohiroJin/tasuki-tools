@@ -1,9 +1,10 @@
 diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
 --- a/apps/agenda-web/src/components/ProjectionView.tsx
 +++ b/apps/agenda-web/src/components/ProjectionView.tsx
-@@ -164,4 +164,4 @@
-             送らない位置で盤・横の列を覆わない。ボタンは置かず、文で ← を案内する */}
--        {hasNotice && (
-+        {true && (
-           <div className="projection-notice">
-             <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />
+@@ -214,5 +214,5 @@
+       {/* 知らせ（進んだ直後・取り消し・戻り）は音の隅と同じ作法で、sticky な上端の枠の外・流れの外に置く（スクロールで流れる。枠の中だと、送ったとき盤に乗る）。
+           左の 1 行（折り返さず、はみ出す分は省略）。枠の高さ・盤・操作帯を動かさない。ボタンは置かず、文で ← を案内する */}
+-      {hasNotice && (
++      {true && (
+         <div className="projection-notice">
+           <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />

@@ -614,7 +614,7 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
     await loadSampleAndStart(page);
     await page.getByRole('button', { name: '映す表示', exact: true }).click();
     // 送らない位置（scrollTop 0）のまま測る（送ると、知らせが盤の上に出て、重なりを見逃す）
-    const measure = (): Promise<{ overlaps: Record<string, number>; dialTop: number; topHeight: number; noticeHeight: number; lineHeight: number; scrollTop: number }> =>
+    const measure = (): Promise<{ overlaps: Record<string, number>; dialTop: number; topHeight: number; noticeHeight: number; lineHeight: number; scrollTop: number; keyClipped: boolean }> =>
       page.evaluate(() => {
         const rect = (sel: string): DOMRect | null => document.querySelector(sel)?.getBoundingClientRect() ?? null;
         const area = (a: DOMRect | null, c: DOMRect | null): number =>
@@ -635,6 +635,11 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
           noticeHeight: n?.height ?? 0,
           lineHeight: noticeEl === null ? 0 : parseFloat(getComputedStyle(noticeEl).fontSize) * 2,
           scrollTop: document.querySelector('.projection')?.scrollTop ?? -1,
+          // 案内（← で取り消し）は省略されない（省略されると操作が読めない）
+          keyClipped: (() => {
+            const key = document.querySelector('.projection-notice .run-undo-key');
+            return key !== null && key.scrollWidth > key.clientWidth;
+          })(),
         };
       });
     const noOverlap = { dialSvg: 0, dialName: 0, side: 0, corner: 0, strip: 0 };
@@ -649,6 +654,15 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
         expect(Math.abs(m.dialTop - before.dialTop), `${label}（${width}×${height}）: 盤が動く`).toBeLessThanOrEqual(1);
         expect(Math.abs(m.topHeight - before.topHeight), `${label}（${width}×${height}）: 上端の枠の高さが変わる`).toBeLessThanOrEqual(1);
         expect(m.noticeHeight, `${label}（${width}×${height}）: 知らせが 1 行を超える（${m.noticeHeight}）`).toBeLessThanOrEqual(m.lineHeight);
+        expect(m.keyClipped, `${label}（${width}×${height}）: 案内「← で取り消し」が省略されている`).toBe(false);
+        // 縦に送った位置でも、知らせは盤・名前・横の列に乗らない（上端の枠に貼りつかず、音の隅と同じくスクロールで流れる）
+        const max = await page.locator('.projection').evaluate((el) => el.scrollHeight - el.clientHeight);
+        for (const y of max > 0 ? [Math.min(80, max), max] : []) {
+          await page.locator('.projection').evaluate((el, top) => el.scrollTo(0, top), y);
+          const s = await measure();
+          expect(s.overlaps, `${label}（${width}×${height}）: scrollTop ${y} の知らせの重なり`).toEqual({ ...noOverlap, strip: s.overlaps['strip'] });
+        }
+        await page.locator('.projection').evaluate((el) => el.scrollTo(0, 0));
       };
       await page.keyboard.press('ArrowRight');
       await expect(page.locator('.projection-notice')).toBeVisible();
@@ -668,4 +682,48 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
     }
     expect(consoleWatcher.errors).toEqual([]);
   });
+
+  for (const [width, height] of [[320, 568], [1280, 720]] as const) {
+    test(`Given 映す表示で知らせが出ている / When 接続の帯（同期できていません）が出る（${width}×${height}） / Then 知らせは帯の下に寄り、帯・音の隅・盤・名前・横の列と交わらない`, async ({ page, consoleWatcher }) => {
+      test.setTimeout(90_000);
+      // 実サーバーへ中継し、ページへ契約に合わないフレームを差し込める口を作る（`notices-a11y.spec.ts` と同じ作法。ツールを開く前に掛ける）
+      let client: import('@playwright/test').WebSocketRoute | null = null;
+      await page.routeWebSocket(/\/ws\?.*\btool=agenda\b/, (ws) => {
+        const server = ws.connectToServer();
+        ws.onMessage((message) => server.send(message));
+        server.onMessage((message) => ws.send(message));
+        client = ws;
+      });
+      await openAgendaTool(page, NAME_A);
+      await loadSampleAndStart(page);
+      await page.setViewportSize({ width, height });
+      await page.getByRole('button', { name: '映す表示', exact: true }).click();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.projection-notice')).toBeVisible();
+      expect(client, '中継が接続を掴んでいない').not.toBeNull();
+      (client as unknown as import('@playwright/test').WebSocketRoute).send(JSON.stringify({ type: 'agenda' }));
+      await expect(page.locator('.projection .ui-banner').filter({ hasText: '同期できていません' })).toBeVisible();
+      await expect(page.locator('.projection-notice')).toBeVisible();
+      // 帯の高さは ResizeObserver が測って変数へ入れる（描画のあとに追いつく）
+      await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--projection-top-height'))).not.toBe('0px');
+      const m = await page.evaluate(() => {
+        const rect = (sel: string): DOMRect | null => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const area = (a: DOMRect | null, c: DOMRect | null): number =>
+          a === null || c === null ? 0 : Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
+        const n = rect('.projection-notice');
+        return {
+          banner: area(n, rect('.projection .ui-banner')),
+          corner: area(n, rect('.projection-corner > *')),
+          dialSvg: area(n, rect('.projection-dial svg')),
+          dialName: area(n, rect('.projection .dial-name')),
+          side: area(n, rect('.projection-side')),
+          noticeTop: n?.top ?? -1,
+          bannerBottom: rect('.projection .ui-banner')?.bottom ?? -1,
+        };
+      });
+      expect({ ...m, noticeTop: 0, bannerBottom: 0 }, `帯つき（${width}×${height}）の知らせの重なり`).toEqual({ banner: 0, corner: 0, dialSvg: 0, dialName: 0, side: 0, noticeTop: 0, bannerBottom: 0 });
+      expect(m.noticeTop, `帯つき（${width}×${height}）: 知らせが帯の下にない`).toBeGreaterThanOrEqual(m.bannerBottom);
+      expect(consoleWatcher.errors).toEqual([]);
+    });
+  }
 });

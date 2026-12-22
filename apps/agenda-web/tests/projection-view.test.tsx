@@ -356,10 +356,11 @@ describe('映す表示の ← キー', () => {
     expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
     const projection = document.querySelector('.projection')!;
     expect(projection.contains(notice)).toBe(true);
-    // 知らせは上端の枠の中（盤・横の列・操作帯の外）に入る。案内は文の先頭
+    // 知らせは音の隅と同じく、sticky な上端の枠の外（盤・横の列・操作帯の外）。外枠の直下の子。案内は文の先頭
     expect(notice.closest('.projection-body')).toBeNull();
     expect(notice.closest('.projection-strip')).toBeNull();
-    expect(notice.closest('.projection-top')).not.toBeNull();
+    expect(notice.closest('.projection-top')).toBeNull();
+    expect(notice.closest('.projection-notice')?.parentElement).toBe(projection);
     expect(notice.closest('.run-undo')?.firstElementChild?.textContent).toBe(PROJECT_UNDO_HINT);
   });
 

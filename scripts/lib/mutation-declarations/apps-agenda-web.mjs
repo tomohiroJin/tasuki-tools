@@ -1934,6 +1934,20 @@ export const PKG_MUTATIONS = [
     note: "#771 の 3 切れ目。進んだ直後に帯が約 10 秒出て、送らない位置の盤の下側や横の列を覆う（main では → で何も覆わない）。",
   },
   {
+    label: "映す表示の知らせが、接続の帯が出ていても帯の下へ寄らない",
+    patch: "apps-agenda-web--projection-notice-ignores-banner.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/css-formulas.test.ts"],
+    note: "#771 の 3 切れ目のレビュー。切断中・同期できていないときに、知らせが接続の帯に重なる。",
+  },
+  {
+    label: "映す表示の知らせの案内「← で取り消し」が縮められ、狭い幅で省略される",
+    patch: "apps-agenda-web--projection-notice-key-shrinks.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/css-formulas.test.ts"],
+    note: "#771 の 3 切れ目のレビュー。320px で案内が「← で…」に省略され、← で取り消せることが読めない。",
+  },
+  {
     label: "映す表示が、知らせが無いときも知らせの枠を描く",
     patch: "apps-agenda-web--projection-notice-always-rendered.patch",
     pkg: "apps/agenda-web",
