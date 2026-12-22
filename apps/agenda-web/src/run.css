@@ -582,6 +582,36 @@
   z-index: 1;
   flex: none;
 }
+/* 直前の進み・取り消し・戻りの知らせ（#771 の 3 切れ目）。上端の枠の左の 1 行（枠は高さ 0 のまま・流れの外なので、枠の高さ・盤・操作帯を動かさない）。
+   右は音の切り替えの隅の分を空ける。上端の盤の上の空き（32〜50px）に 1 行で収め、横の列・盤を覆わない。
+   音の隅（`.projection-corner`）と同じ理由で、sticky な上端の枠の外に置く（枠の中だと、縦に送ったとき上端に留まって盤・名前に乗る） */
+.projection-notice {
+  position: absolute;
+  /* 接続の帯が出ている間は、帯の下（隅と同じ行）に置く。帯の高さは `use-measured-block-size` が測る（帯が無いときは 0）。帯の上に重ねない */
+  top: calc(var(--projection-top-height, 0px) + var(--space-3));
+  inset-inline: var(--space-4) 9rem;
+  pointer-events: none;
+}
+.projection-notice .run-undo {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  column-gap: var(--space-3);
+}
+/* 1 行に固定し、はみ出す分は省略する（折り返して高くなると、横の列や盤を覆った）。大事な語（← の案内）を先頭に置く */
+.projection-notice .run-undo-text {
+  color: var(--ivory);
+  font-size: var(--font-size-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.projection-notice .run-undo-key {
+  flex: none;
+}
+.projection-notice .run-undo-key {
+  color: var(--ivory-dim);
+}
 /* 音の切り替えの隅。帯が無いときは main と同じく右上の隅に浮かべる（流れの外・スクロールで流れる）。
    上端の枠（sticky）の中に置くと、スクロールしても上に留まり盤の上に乗った */
 .projection-corner {

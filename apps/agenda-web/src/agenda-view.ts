@@ -142,6 +142,21 @@ export function returnedTo(prev: AgendaView, next: AgendaView): StepView | null 
   return currentStep(next) ?? null;
 }
 
+/**
+ * 映す表示の ← で戻る先（#771 の 3 切れ目）。いまのステップより前で最後に済んだ（所要が確定し、飛ばしていない）ステップの ID。
+ * 終了の後は最後に済んだステップ。開始前・戻れる先が無いときは null。
+ * 済んだの定義は行の「ここに戻る」（`isBackable`）と同じ（所要の確定・飛ばしていない）
+ */
+export function backTargetId(v: AgendaView): string | null {
+  const to = progressOf(v);
+  if (to === null) return null;
+  for (let i = Math.min(to, v.steps.length) - 1; i >= 0; i--) {
+    const step = v.steps[i];
+    if (step !== undefined && !step.skipped && step.spentMs !== null) return step.id;
+  }
+  return null;
+}
+
 /** 定義のステップ数（回数で展開する前。回数 1 なら展開後と同じ） */
 export const definedStepCount = (v: AgendaView): number => v.steps.filter((s) => s.round === 1).length;
 

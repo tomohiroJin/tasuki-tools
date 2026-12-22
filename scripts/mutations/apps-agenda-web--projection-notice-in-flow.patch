@@ -1,0 +1,10 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -605,5 +605,5 @@
+   font-size: var(--font-size-sm);
+   line-height: 1.2;
+-  white-space: nowrap;
++  white-space: normal;
+   overflow: hidden;
+   text-overflow: ellipsis;

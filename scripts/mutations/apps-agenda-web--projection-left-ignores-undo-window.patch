@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -120,7 +120,7 @@ export function ProjectionView({
+       } else if (e.key === 'ArrowLeft') {
+         // ← は取り消しの窓の中なら取り消し（手元の帯の「取り消す」と同じ値）、窓の外ならひとつ前の済んだステップへ（確認は挟まない。
+         // 映す表示は一手で操作する場で、失うのはいまのステップの経過だけ。戻した後は一時停止で、→ でもう一度進められる）。戻る先が無ければ何もしない
+-        const undo = cur.view.undo;
++        const undo = null as typeof cur.view.undo;
+         const backTo = undo === null ? backTargetId(cur.view) : null;
+         if (undo !== null) {
+           e.preventDefault();

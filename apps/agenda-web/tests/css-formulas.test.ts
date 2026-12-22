@@ -112,4 +112,23 @@ describe('映す表示の中の接続の告知の帯', () => {
     expect(withBanner).toContain('align-self: flex-end;');
   });
 
+  it('Given 取り消し・戻りの知らせ（#771 の 3 切れ目） / When 規則を見る / Then 左上に流れの外で置き（盤を動かさない）、右は隅の分を空ける', () => {
+    const body = ruleBody(css, '.projection-notice');
+    expect(body).toContain('position: absolute;');
+    // 接続の帯が出ている間は帯の下へ寄せる（帯の高さは測って変数へ入る）
+    expect(body).toContain('top: calc(var(--projection-top-height, 0px) + var(--space-3));');
+    expect(body).toContain('inset-inline: var(--space-4) 9rem;');
+  });
+
+  it('Given 案内「← で取り消し」 / When 規則を見る / Then 縮まない（狭い幅で省略されると操作が読めない。後ろの文が先に省略される）', () => {
+    expect(ruleBody(css, '.projection-notice .run-undo-key')).toContain('flex: none;');
+  });
+
+  it('Given 知らせの文 / When 規則を見る / Then 折り返さず 1 行に固定し、はみ出す分は省略する（折り返して高くなると横の列・盤を覆った）', () => {
+    const body = ruleBody(css, '.projection-notice .run-undo-text');
+    expect(body).toContain('white-space: nowrap;');
+    expect(body).toContain('overflow: hidden;');
+    expect(body).toContain('text-overflow: ellipsis;');
+    expect(ruleBody(css, '.projection-notice .run-undo')).toContain('flex-wrap: nowrap;');
+  });
 });

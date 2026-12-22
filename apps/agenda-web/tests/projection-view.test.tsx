@@ -7,8 +7,25 @@ import { ROOM_HEADER_TEXT } from '@tasuki/invite-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
-import { EXTEND_LABEL, NEXT_BUTTON, NEXT_STEP_LABEL, PROJECTED_END_LABEL, PROJECT_BUTTON, PROJECT_EXIT_BUTTON, STEP_LIST_HEADING } from '../src/copy';
-import { Driver } from './support/agenda-states';
+import {
+  ADVANCED_NOTICE,
+  EXTEND_LABEL,
+  FINISHED_NOTICE,
+  NEXT_BUTTON,
+  NEXT_STEP_LABEL,
+  PROJECTED_END_LABEL,
+  PROJECT_BUTTON,
+  PROJECT_EXIT_BUTTON,
+  PROJECT_KEYS_HINT,
+  PROJECT_UNDO_HINT,
+  STEP_LIST_HEADING,
+  UNDONE_ANNOUNCE,
+  UNDONE_NOTICE,
+  UNDO_BUTTON,
+  backedNotice,
+} from '../src/copy';
+import { UNDONE_NOTICE_MS } from '../src/hooks/use-run-signals';
+import { Driver, MIN } from './support/agenda-states';
 import { IDLE_AGENDA, RESUME, ScriptedWebSocket, latestSocket, runningAgenda } from './support/scripted-web-socket';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -234,5 +251,173 @@ describe('映す表示', () => {
     deliverAgenda({ ...IDLE_AGENDA, title: 'Retro', steps: runningAgenda().steps });
     expect(document.querySelector('.projection')).toBeNull();
     expect(screen.getByRole('link', { name: ROOM_HEADER_TEXT.back })).toBeInTheDocument();
+  });
+});
+
+/**
+ * 映す表示の ← キー（#771 の 3 切れ目）。取り消しの窓の中なら取り消し、窓の外ならひとつ前の済んだステップへ（確認なし）。
+ * 映す表示にも知らせを出す（ボタンは置かず、文で ← を案内する）。
+ *
+ * @requirements #771
+ */
+describe('映す表示の ← キー', () => {
+  const live = (): string => document.querySelector<HTMLElement>('[aria-live="polite"].agenda-live')?.textContent ?? '';
+  /** S1・S2 を済ませて S3 が進行中（180 秒で進んだ）。取り消しの窓は 10 秒 */
+  const atThird = () => new Driver([1, 2, 3, 4]).next(1 * MIN).next(3 * MIN);
+  const inWindow = 3 * MIN + 1000;
+  const afterWindow = 3 * MIN + 30_000;
+
+  it('Given 取り消しの窓の中 / When ← を押す / Then 進んだ先の ID と通番を載せた agenda.undo を送り、agenda.back は送らない', () => {
+    projecting(atThird().view(inWindow));
+    press('ArrowLeft');
+    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: 's-3', seq: 2 }]);
+    expect(sentCommands('agenda.back')).toEqual([]);
+  });
+
+  it('Given 終了した直後（窓の中） / When ← を押す / Then 終了を表す null を載せた agenda.undo を送る', () => {
+    projecting(new Driver([1]).next(1 * MIN).view(1 * MIN + 1000));
+    press('ArrowLeft');
+    expect(sentCommands('agenda.undo')).toEqual([{ command: 'agenda.undo', toId: null, seq: 1 }]);
+  });
+
+  it('Given 窓の外・S3 が進行中 / When ← を押す / Then 確認なしで、すぐ前の済んだ S2 と通番を載せた agenda.back を送る', () => {
+    projecting(atThird().view(afterWindow));
+    press('ArrowLeft');
+    expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-2', seq: 2 }]);
+    expect(sentCommands('agenda.undo')).toEqual([]);
+  });
+
+  it('Given 窓の外・すぐ前が飛ばしたステップ / When ← を押す / Then 飛ばしたステップを越えて済んだステップへ戻す', () => {
+    const d = new Driver([1, 2, 3]).skip('s-2').next(1 * MIN);
+    projecting(d.view(1 * MIN + 30_000));
+    press('ArrowLeft');
+    expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-1', seq: 1 }]);
+  });
+
+  it('Given 窓の外・終了の後 / When ← を押す / Then 最後に済んだステップへ戻す', () => {
+    projecting(new Driver([1, 2]).next(1 * MIN).next(3 * MIN).view(5 * MIN));
+    press('ArrowLeft');
+    expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-2', seq: 2 }]);
+  });
+
+  it('Given 最初のステップ（窓の外・戻れる先が無い） / When ← を押す / Then 何も送らない', () => {
+    projecting(new Driver([1, 2]).view(30_000));
+    press('ArrowLeft');
+    expect(sentCommands('agenda.back')).toEqual([]);
+    expect(sentCommands('agenda.undo')).toEqual([]);
+  });
+
+  it.each([['altKey'], ['ctrlKey'], ['metaKey']])('Given 映す表示 / When %s と一緒に ← を押す / Then 何も送らない', (mod) => {
+    projecting(atThird().view(afterWindow));
+    press('ArrowLeft', { [mod]: true });
+    expect(sentCommands('agenda.back')).toEqual([]);
+    expect(sentCommands('agenda.undo')).toEqual([]);
+  });
+
+  it('Given 映す表示 / When ← を押しっぱなし（repeat） / Then 何も送らない', () => {
+    projecting(atThird().view(afterWindow));
+    press('ArrowLeft', { repeat: true });
+    expect(sentCommands('agenda.back')).toEqual([]);
+  });
+
+  it('Given 参加していない（切断中） / When ← を押す / Then 何も送らない', () => {
+    projecting(atThird().view(afterWindow));
+    act(() => latestSocket().drop());
+    press('ArrowLeft');
+    expect(sentCommands('agenda.back')).toEqual([]);
+  });
+
+  it('Given 手元の表示 / When ← を押す / Then 何も送らない（キーは映す表示の間だけ）', () => {
+    saveResumeIdentity(RESUME);
+    render(<App />);
+    act(() => {
+      latestSocket().open();
+      latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+      latestSocket().deliver({ type: 'agenda', state: atThird().view(afterWindow) });
+    });
+    press('ArrowLeft');
+    expect(sentCommands('agenda.back')).toEqual([]);
+    expect(sentCommands('agenda.undo')).toEqual([]);
+  });
+
+  it('Given 窓の外で戻したあと（一時停止の S2） / When もう一度 ← を押す / Then さらに前の S1 へ戻す', () => {
+    const d = atThird();
+    projecting(d.view(afterWindow));
+    d.back(afterWindow, 's-2');
+    deliverAgenda(d.view(afterWindow));
+    press('ArrowLeft');
+    expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-1', seq: 3 }]);
+  });
+
+  it('Given 進んだ直後（窓の中） / When 映す表示を見る / Then 進んだことと ← の案内を文で出し、ボタンは置かない。盤・横の列・操作帯の外にある', () => {
+    projecting(atThird().view(inWindow));
+    const notice = screen.getByText(ADVANCED_NOTICE);
+    expect(screen.getByText(PROJECT_UNDO_HINT)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
+    const projection = document.querySelector('.projection')!;
+    expect(projection.contains(notice)).toBe(true);
+    // 知らせは音の隅と同じく、sticky な上端の枠の外（盤・横の列・操作帯の外）。外枠の直下の子。案内は文の先頭
+    expect(notice.closest('.projection-body')).toBeNull();
+    expect(notice.closest('.projection-strip')).toBeNull();
+    expect(notice.closest('.projection-top')).toBeNull();
+    expect(notice.closest('.projection-notice')?.parentElement).toBe(projection);
+    expect(notice.closest('.run-undo')?.firstElementChild?.textContent).toBe(PROJECT_UNDO_HINT);
+  });
+
+  it('Given 知らせが出ている / When マウスを動かしていない / Then 操作帯は出ない（帯の表示は知らせに左右されない）。取り消しの知らせも同じ', () => {
+    const d = atThird();
+    projecting(d.view(inWindow));
+    expect(document.querySelector('.projection-strip')).not.toHaveClass('is-shown');
+    d.undo(3 * MIN + 2000, 's-3');
+    deliverAgenda(d.view(3 * MIN + 2000));
+    expect(screen.getByText(UNDONE_NOTICE)).toBeInTheDocument();
+    expect(document.querySelector('.projection-strip')).not.toHaveClass('is-shown');
+  });
+
+  it('Given 終了した直後（窓の中） / When 映す表示を見る / Then 終了したことを出す', () => {
+    projecting(new Driver([1]).next(1 * MIN).view(1 * MIN + 1000));
+    expect(screen.getByText(FINISHED_NOTICE)).toBeInTheDocument();
+    expect(screen.getByText(PROJECT_UNDO_HINT)).toBeInTheDocument();
+  });
+
+  it('Given 窓の外 / When 映す表示を見る / Then 進んだ知らせは出ない', () => {
+    projecting(atThird().view(afterWindow));
+    expect(screen.queryByText(ADVANCED_NOTICE)).toBeNull();
+    expect(screen.queryByText(PROJECT_UNDO_HINT)).toBeNull();
+    // 知らせが無いときは、知らせの枠そのものを描かない
+    expect(document.querySelector('.projection-notice')).toBeNull();
+  });
+
+  it('Given 映す表示で進んだ直後 / When 取り消されたフレームを受ける / Then 「取り消しました」を映す表示にも出し、案内は消え、読み上げる', () => {
+    const d = atThird();
+    projecting(d.view(inWindow));
+    d.undo(3 * MIN + 2000, 's-3');
+    deliverAgenda(d.view(3 * MIN + 2000));
+    expect(document.querySelector('.projection')!.contains(screen.getByText(UNDONE_NOTICE))).toBe(true);
+    expect(screen.queryByText(PROJECT_UNDO_HINT)).toBeNull();
+    expect(live()).toContain(UNDONE_ANNOUNCE);
+  });
+
+  it('Given 映す表示 / When 済んだステップへ戻ったフレームを受ける / Then 「S2 に戻りました」を映す表示にも出し、数秒で消える', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const d = atThird();
+    projecting(d.view(afterWindow));
+    d.back(afterWindow + 1000, 's-2');
+    deliverAgenda(d.view(afterWindow + 1000));
+    const notice = screen.getByText(backedNotice('S2'));
+    expect(document.querySelector('.projection')!.contains(notice)).toBe(true);
+    expect(screen.queryByText(UNDONE_NOTICE)).toBeNull();
+    expect(live()).toContain(backedNotice('S2'));
+    act(() => vi.advanceTimersByTime(UNDONE_NOTICE_MS));
+    expect(screen.queryByText(backedNotice('S2'))).toBeNull();
+  });
+
+  it('Given キーの案内 / When 読む / Then ← を足し、Esc は映す表示を閉じる意味の語にして ← の「戻る」と紛れさせない', () => {
+    projecting();
+    expect(PROJECT_KEYS_HINT).toContain('←');
+    expect(PROJECT_KEYS_HINT).toContain('← 前へ');
+    expect(PROJECT_KEYS_HINT).toContain('Esc 閉じる');
+    expect(PROJECT_KEYS_HINT).not.toContain('戻る');
+    expect(document.querySelector('.projection-hint')?.textContent).toBe(PROJECT_KEYS_HINT);
   });
 });

@@ -1,0 +1,10 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -197,5 +197,5 @@
+         )}
+       </div>
+-      <div ref={stripRef} className={shown ? 'projection-strip is-shown' : 'projection-strip'}>
++      <div ref={stripRef} className={shown || hasNotice ? 'projection-strip is-shown' : 'projection-strip'}>
+         {active && (
+           <>

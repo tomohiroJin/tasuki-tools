@@ -1,0 +1,10 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -94,5 +94,5 @@
+   // 帯に中身の下端が隠れる量だけ、帯が出ている間の余白を取る（隠れないときは 0 で、帯の出し入れで盤が動かない）
+   useProjectionClearance(rootRef, bodyRef, stripRef, shown);
+-  const hasNotice = view.undo !== null || undone || returnedTo !== null;
++  const hasNotice = view.undo !== null || undone;
+   const paused = view.phase === 'paused';
+   const active = view.phase === 'running' || paused;

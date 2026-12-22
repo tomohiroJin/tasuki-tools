@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -124,7 +124,7 @@ export function ProjectionView({
+         const backTo = undo === null ? backTargetId(cur.view) : null;
+         if (undo !== null) {
+           e.preventDefault();
+-          cur.onUndo(undo.toId, undo.seq);
++          cur.onUndo(null, undo.seq);
+         } else if (backTo !== null) {
+           e.preventDefault();
+           cur.onBack(backTo, cur.view.advanceSeq);
