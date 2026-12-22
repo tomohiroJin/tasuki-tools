@@ -399,8 +399,9 @@ describe('映す表示の ← キー', () => {
   it('Given キーの案内 / When 読む / Then ← を足し、Esc は映す表示を閉じる意味の語にして ← の「戻る」と紛れさせない', () => {
     projecting();
     expect(PROJECT_KEYS_HINT).toContain('←');
-    expect(PROJECT_KEYS_HINT).toContain('Esc で映す表示を閉じる');
-    expect(PROJECT_KEYS_HINT).not.toContain('Esc で戻る');
+    expect(PROJECT_KEYS_HINT).toContain('← 前へ');
+    expect(PROJECT_KEYS_HINT).toContain('Esc 閉じる');
+    expect(PROJECT_KEYS_HINT).not.toContain('戻る');
     expect(document.querySelector('.projection-hint')?.textContent).toBe(PROJECT_KEYS_HINT);
   });
 });

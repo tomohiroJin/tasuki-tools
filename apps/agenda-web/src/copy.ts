@@ -155,8 +155,9 @@ export const unskipStepLabel = (n: number, round?: number): string =>
 // 映す表示（spec §7.5）
 export const PROJECT_BUTTON = '映す表示';
 export const PROJECT_EXIT_BUTTON = '手元の表示に戻る';
-// ← は「前へ」（進んだ直後は取り消し・それ以外はひとつ前の済んだステップへ）。Esc は「映す表示を閉じる」と語を分け、← の「戻る」と紛れさせない（#771 の 3 切れ目）
-export const PROJECT_KEYS_HINT = 'Space で一時停止・→ で次へ・← で前へ・Esc で映す表示を閉じる';
+// ← は「前へ」（進んだ直後は取り消し・それ以外はひとつ前の済んだステップへ）。Esc は「閉じる」と語を分け、← の「前へ」と紛れさせない。
+// 操作帯は 768px で 1 行に収める必要がある（長い文だと 2 行に折れ、帯の高さが 32px 増えて縦のスクロールが出た・#771 の 3 切れ目）
+export const PROJECT_KEYS_HINT = '← 前へ・→ 次へ・Space 一時停止・Esc 閉じる';
 /** 映す表示の知らせの横に添える、取り消しのキーの案内（映す表示にはボタンを置かず、文で言う） */
 export const PROJECT_UNDO_HINT = '← で取り消せます';
 export const DRIFT_LABEL = '予定より';
