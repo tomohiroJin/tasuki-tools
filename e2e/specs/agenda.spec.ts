@@ -600,3 +600,40 @@ test.describe('進行タイマーの映す表示は ← で戻れる', () => {
     expect(peer.console.errors).toEqual([]);
   });
 });
+
+/**
+ * 映す表示の知らせ（`.projection-notice`）は、盤・ステップの名前・操作帯に重ならない（#771 の 3 切れ目・レビュー）。
+ * 知らせを出した状態（進んだ直後・取り消した直後）で、矩形の交わりを測る。
+ *
+ * @requirements #771
+ */
+test.describe('進行タイマーの映す表示の知らせは盤に重ならない', () => {
+  test('Given 映す表示で進んだ直後と取り消した直後 / When 4 つの画面の大きさで知らせを測る / Then 盤・名前・操作帯と交わらない', async ({ page, consoleWatcher }) => {
+    test.setTimeout(90_000);
+    await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    await page.getByRole('button', { name: '映す表示', exact: true }).click();
+    const overlaps = (): Promise<Record<string, number>> =>
+      page.evaluate(() => {
+        const rect = (sel: string): DOMRect | null => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const area = (a: DOMRect | null, c: DOMRect | null): number =>
+          a === null || c === null ? 0 : Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
+        const n = rect('.projection-notice');
+        return { dialSvg: area(n, rect('.projection-dial svg')), dialName: area(n, rect('.projection .dial-name')), strip: area(n, rect('.projection-strip.is-shown')) };
+      });
+    for (const [width, height] of [[320, 568], [568, 320], [768, 1024], [1280, 720]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.projection-notice')).toBeVisible();
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.move(width / 2 + 3, height / 2 + 3);
+      await expect(page.locator('.projection-strip')).toHaveClass(/is-shown/);
+      expect(await overlaps(), `進んだ直後（${width}×${height}）`).toEqual({ dialSvg: 0, dialName: 0, strip: 0 });
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('.projection-notice').getByText('取り消しました', { exact: true })).toBeVisible();
+      expect(await overlaps(), `取り消した直後（${width}×${height}）`).toEqual({ dialSvg: 0, dialName: 0, strip: 0 });
+      await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 8000 });
+    }
+    expect(consoleWatcher.errors).toEqual([]);
+  });
+});
