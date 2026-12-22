@@ -1,0 +1,12 @@
+diff --git a/packages/agenda-core/src/schemas.ts b/packages/agenda-core/src/schemas.ts
+--- a/packages/agenda-core/src/schemas.ts
++++ b/packages/agenda-core/src/schemas.ts
+@@ -95,7 +95,7 @@
+   // どちらかが合わなければサーバーが何もしない（#771）
+   v.strictObject({ command: v.literal("agenda.undo"), toId: v.nullable(stepIdStr), seq: advanceSeqNum }),
+   // 済んだステップへ戻る。`toId` は戻り先のステップ ID、`seq` は押した時点の進みの通番（合わなければサーバーが何もしない。#771）
+-  v.strictObject({ command: v.literal("agenda.back"), toId: stepIdStr, seq: advanceSeqNum }),
++  v.strictObject({ command: v.literal("agenda.back"), toId: stepIdStr, seq: v.number() }),
+   v.strictObject({ command: v.literal("agenda.sync") }),
+ ]);
+ export type AgendaCommand = v.InferOutput<typeof AgendaCommandSchema>;

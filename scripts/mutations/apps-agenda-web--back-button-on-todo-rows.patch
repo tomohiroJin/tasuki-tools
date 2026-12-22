@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/StepList.tsx b/apps/agenda-web/src/components/StepList.tsx
+--- a/apps/agenda-web/src/components/StepList.tsx
++++ b/apps/agenda-web/src/components/StepList.tsx
+@@ -76,7 +76,7 @@
+           {SKIP_BUTTON}
+         </button>
+       )}
+-      {row.status === 'done' && (
++      {row.status !== 'skipped' && (
+         <button
+           type="button"
+           {...{ [BACK_BUTTON_ATTR]: row.id }}

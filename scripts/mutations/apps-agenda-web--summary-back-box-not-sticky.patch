@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -335,7 +335,7 @@
+ }
+ /* 確認のセルは表の幅いっぱい（狭い幅では枠の見える幅より広い）。中の箱を枠の見える幅に収めて左端に貼りつけ、横に動かしても「戻る」が見える範囲に残す */
+ .summary-table .back-confirm {
+-  position: sticky;
++  position: relative;
+   inset-inline-start: 0;
+   inline-size: 100cqi;
+   box-sizing: border-box;

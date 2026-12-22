@@ -162,6 +162,41 @@ export function undoAdvance(s: AgendaState, input: { toId: string | null; seq: n
   return ok({ ...restored, holdId: overdue ? la.fromId : null });
 }
 
+/**
+ * 済んだステップへ戻る（#771 の 2 切れ目・spec §17）。
+ *
+ * - 戻れるのは、所要が確定していて飛ばしていないステップ（ラウンドをまたいでよい・終了の後でもよい）。**期限は無い**
+ * - `seq` は押した時点の進みの通番。**いまの通番と違えば何もしない**（古い画面・2 人目の押下で二重に戻らない）。戻ったら通番を 1 進める
+ * - 戻り先は確定していた所要から続きを数える。戻り先より後に済んだステップと、いまのステップは、着く前と同じ未着手（所要 null）に戻す。
+ *   **流れた時間は足さない**（取り消し `undoAdvance` と違い、後から気付いて戻すのは、もう一度話す決め）
+ * - 延長・飛ばしの印は残す（未着手のステップが延長を持つ形は、取り消しでもすでに生じる）
+ * - 位相は一時停止。戻り先が自動で次へで持ち時間を過ぎていれば、再開しても自動の次へを止める（`holdId`）
+ * - 直前の取り消しの記録は消す（戻した後の「取り消す」が古い進みに当たらない）。戻りそのものは取り消せない
+ */
+export function goBack(s: AgendaState, input: { toId: string; seq: number; now: number }): R<"AGENDA_NOT_STARTED"> {
+  if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
+  if (input.seq !== s.advanceSeq) return ok(s);
+  const idx = s.steps.findIndex((x) => x.id === input.toId);
+  const target = s.steps[idx];
+  if (target === undefined || target.skipped || target.spentMs === null) return ok(s);
+  const spent = target.spentMs;
+  const steps = s.steps.map((x, i) => (i >= idx ? { ...x, spentMs: null } : x));
+  const overdue = target.onTimeout === "advance" && spent >= budgetOf(target);
+  return ok({
+    ...s,
+    phase: "paused",
+    steps,
+    currentId: target.id,
+    stepStartedAt: input.now - spent,
+    runningSince: null,
+    accumulatedMs: spent,
+    finishedAtMs: null,
+    lastAdvance: null,
+    advanceSeq: s.advanceSeq + 1,
+    holdId: overdue ? target.id : null,
+  });
+}
+
 /** いまの区切りの持ち時間（ms） */
 const budgetOf = (step: PlannedStep): number => (step.durationSec + step.extensionSec) * 1000;
 
@@ -197,7 +232,7 @@ export function toView(s: AgendaState, now: number): AgendaView {
   const stepSpentMs = finished || s.stepStartedAt === null ? 0 : now - s.stepStartedAt;
   const la = s.lastAdvance;
   const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, seq: la.seq, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
-  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo };
+  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo, advanceSeq: s.advanceSeq };
 }
 
 /** 一時停止。区切りの計時は止まり、実時間は進む。 */

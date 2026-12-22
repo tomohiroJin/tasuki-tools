@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/hooks/use-run-signals.ts b/apps/agenda-web/src/hooks/use-run-signals.ts
+--- a/apps/agenda-web/src/hooks/use-run-signals.ts
++++ b/apps/agenda-web/src/hooks/use-run-signals.ts
+@@ -187,7 +187,7 @@
+   // 戻ったという知らせも UNDONE_NOTICE_MS で下ろす。続けて戻ったときは、新しい名前で数え直す
+   useEffect(() => {
+     if (returned === null) return;
+-    const timer = setTimeout(() => setReturned(null), UNDONE_NOTICE_MS);
++    const timer = setTimeout(() => setReturned(null), UNDONE_NOTICE_MS * 2);
+     return () => clearTimeout(timer);
+   }, [returned]);
+ 

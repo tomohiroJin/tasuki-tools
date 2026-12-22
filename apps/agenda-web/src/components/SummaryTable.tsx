@@ -2,9 +2,12 @@
  * 終了の一覧（#429 spec §4.3）。ステップごとの予定・追加（延長）・かかった時間・予定より（差）と、合計の押し巻き。
  * 行は agenda-core の `summaryOf` が持ち、ここは書き方だけを決める（合計の差 ＝ `summaryOf(v).driftMs`）。
  */
+import { Fragment } from 'react';
 import { summaryOf, type AgendaView } from '@tasuki/agenda-core';
 import { clockStyleOf, durationClock, signedDuration, summaryTotals } from '../agenda-view';
+import { BACK_BUTTON_ATTR, BackConfirm, isBackable, useBackAsking } from './BackConfirm';
 import {
+  BACK_BUTTON,
   DRIFT_LABEL,
   PLANNED_LABEL,
   SKIP_BUTTON,
@@ -12,6 +15,7 @@ import {
   SUMMARY_EXTENSION_LABEL,
   SUMMARY_STEP_LABEL,
   SUMMARY_TOTAL_LABEL,
+  backRowLabel,
   extensionCell,
   minutesText,
   roundHeading,
@@ -28,7 +32,15 @@ const toneOf = (ms: number): string => {
   return ms > 0 ? 'is-late' : 'is-early';
 };
 
-export function SummaryTable({ view }: { view: AgendaView }) {
+interface Props {
+  view: AgendaView;
+  canOperate: boolean;
+  /** 済んだステップへ戻る（#771 の 2 切れ目）。`seq` は押した時点の進みの通番 */
+  onBack: (toId: string, seq: number) => void;
+}
+
+export function SummaryTable({ view, canOperate, onBack }: Props) {
+  const backAsking = useBackAsking((toId) => onBack(toId, view.advanceSeq), view.advanceSeq, (id) => isBackable(view, id));
   // 書き方は会の予定の合計（盤と同じ `clockStyleOf`）で決める。下の `planned` は表の行の足し上げで、行の定義が変わると盤とずれるので使わない
   const style = clockStyleOf(view);
   const summary = summaryOf(view);
@@ -62,15 +74,37 @@ export function SummaryTable({ view }: { view: AgendaView }) {
               </tr>
             )}
             {group.rows.map((row) => (
-              <tr key={row.id} className={row.skipped ? 'is-skipped' : undefined}>
-                <th scope="row" className="summary-name">
-                  {row.name}
-                </th>
-                <td>{minutesText(row.plannedMs / MIN)}</td>
-                <td>{row.extensionMs > 0 ? extensionCell(row.extensionMs / MIN) : ''}</td>
-                <td>{row.skipped ? SKIP_BUTTON : durationClock(row.spentMs, style)}</td>
-                <td className={toneOf(row.diffMs)}>{signedDuration(row.diffMs, style)}</td>
-              </tr>
+              <Fragment key={row.id}>
+                <tr className={row.skipped ? 'is-skipped' : undefined}>
+                  <th scope="row" className="summary-name">
+                    {row.name}
+                    {/* 列を足さず、名前のセルの中・名前の下に置く（狭い幅で横スクロールと名前の列の潰れを増やさない） */}
+                    {!row.skipped && (
+                      <button
+                        type="button"
+                        {...{ [BACK_BUTTON_ATTR]: row.id }}
+                        className="ui-button ui-button--quiet ui-button--sm summary-back-button"
+                        aria-label={backRowLabel(row.name)}
+                        disabled={!canOperate}
+                        onClick={() => backAsking.ask(row.id)}
+                      >
+                        {BACK_BUTTON}
+                      </button>
+                    )}
+                  </th>
+                  <td>{minutesText(row.plannedMs / MIN)}</td>
+                  <td>{row.extensionMs > 0 ? extensionCell(row.extensionMs / MIN) : ''}</td>
+                  <td>{row.skipped ? SKIP_BUTTON : durationClock(row.spentMs, style)}</td>
+                  <td className={toneOf(row.diffMs)}>{signedDuration(row.diffMs, style)}</td>
+                </tr>
+                {backAsking.askingId === row.id && !row.skipped && (
+                  <tr className="summary-back">
+                    <td colSpan={5}>
+                      <BackConfirm name={row.name} canOperate={canOperate} onYes={backAsking.confirm} onNo={backAsking.cancel} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         ))}
@@ -81,6 +115,7 @@ export function SummaryTable({ view }: { view: AgendaView }) {
             <td>{extension > 0 ? extensionCell(extension / MIN) : ''}</td>
             <td>{durationClock(spent, style)}</td>
             <td className={`summary-total ${toneOf(summary.driftMs)}`}>{signedDuration(summary.driftMs, style)}</td>
+
           </tr>
         </tfoot>
       </table>

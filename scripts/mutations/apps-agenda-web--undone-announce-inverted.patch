@@ -1,13 +1,12 @@
 diff --git a/apps/agenda-web/src/hooks/use-run-signals.ts b/apps/agenda-web/src/hooks/use-run-signals.ts
-index 4968c16d2..8420356f3 100644
 --- a/apps/agenda-web/src/hooks/use-run-signals.ts
 +++ b/apps/agenda-web/src/hooks/use-run-signals.ts
-@@ -61,7 +61,7 @@ export function announcementFor(prev: AgendaView, next: AgendaView, struck: bool
+@@ -62,7 +62,7 @@
    } else if (isActive(next)) {
      const stepChanged = prev.currentId !== next.currentId || !isActive(prev);
      // 直前の進みが取り消されて戻ったとき（#771）。前のステップの名前の前に、取り消したことを言う
 -    if (wentBack(prev, next)) parts.push(UNDONE_ANNOUNCE);
 +    if (!wentBack(prev, next)) parts.push(UNDONE_ANNOUNCE);
-     if (stepChanged) parts.push(announceStep(centerLines(next).name));
-     if (struck) parts.push(TIMEOUT_ANNOUNCE);
-     if (prev.phase === 'running' && next.phase === 'paused') parts.push(PAUSED_ANNOUNCE);
+     // 済んだステップへ戻ったとき（#771 の 2 切れ目）。いまのステップの案内の代わりに、戻ったことを戻り先の名前で言う
+     const returned = returnedTo(prev, next);
+     if (returned !== null) parts.push(backedNotice(returned.name));

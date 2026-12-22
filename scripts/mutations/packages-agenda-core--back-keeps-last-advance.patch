@@ -1,0 +1,12 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -191,7 +191,7 @@
+     runningSince: null,
+     accumulatedMs: spent,
+     finishedAtMs: null,
+-    lastAdvance: null,
++    lastAdvance: s.lastAdvance,
+     advanceSeq: s.advanceSeq + 1,
+     holdId: overdue ? target.id : null,
+   });

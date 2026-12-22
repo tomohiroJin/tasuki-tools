@@ -27,6 +27,8 @@ import { SummaryTable } from './SummaryTable';
 export interface RunActions {
   next(stepId: string): void;
   undo(toId: string | null, seq: number): void;
+  /** 済んだステップへ戻る（#771 の 2 切れ目）。`seq` は押した時点の進みの通番 */
+  back(toId: string, seq: number): void;
   pause(): void;
   resume(): void;
   extend(stepId: string, minutes: ExtendMinutes): void;
@@ -42,6 +44,8 @@ interface Props {
   striking: boolean;
   /** 直前の進みが取り消されたのを知らせている間（#771。ルームの画面が前の盤と比べて決める） */
   undone?: boolean;
+  /** 済んだステップへ戻ったのを知らせている間、戻り先の名前（#771 の 2 切れ目。ルームの画面が前の盤と比べて決める） */
+  returnedTo?: string | null;
   canOperate: boolean;
   actions: RunActions;
   soundToggle: ReactNode;
@@ -67,7 +71,7 @@ interface Props {
   takeaway?: TakeawayPort | undefined;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, undone = false, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, undone = false, returnedTo = null, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -83,6 +87,18 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
     // 変更をするときは、印を消費する場所をここと揃える（`AgendaRoom` の `consumeStartArrival`）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 確認で「戻る」を押した後は、戻った（通番が増えて一時停止になった）フレームを受けたら、手元の帯の「再開」へフォーカスを送る
+  // （押した行のボタンは無くなる。終了の後の一覧からも同じ）。押した時点の通番を覚えて、戻る前の一時停止では動かさない
+  // 通番が変わったフレームでは必ず待ちを下ろす（自分の「戻る」が捨てられた場合に、後の別の人の一時停止でフォーカスを奪わない）。
+  // 送るのは、通番がちょうど +1・いまのステップが押した戻り先・一時停止のときだけ
+  const [awaitingBack, setAwaitingBack] = useState<{ seq: number; toId: string } | null>(null);
+  useEffect(() => {
+    if (awaitingBack === null || view.advanceSeq === awaitingBack.seq) return;
+    if (view.advanceSeq === awaitingBack.seq + 1 && view.currentId === awaitingBack.toId && view.phase === 'paused') {
+      document.querySelector<HTMLElement>('.run-pause')?.focus();
+    }
+    setAwaitingBack(null);
+  }, [awaitingBack, view.advanceSeq, view.currentId, view.phase]);
   const summaryHeadingId = useId();
   // Markdown の見出しの日時は「この端末が会の終了を最初に受け取った時刻」（映す表示の間に終わった会は、一覧を出す前の、終わりを受け取った時刻になる）。映す表示の出入りで一覧の部品が作り直されても変わらないよう、
   // ここ（映す表示の出入りで捨てられない所）で持つ。終了でなくなったら（最初からやり直し）捨て、もう一度終わったら取り直す
@@ -154,6 +170,10 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
   }
 
   const note = extensionLine(view);
+  const onBack = (toId: string, seq: number): void => {
+    setAwaitingBack({ seq, toId });
+    actions.back(toId, seq);
+  };
   return (
     <div className={finished ? 'run run--finished' : 'run'}>
       <div className="run-bar">
@@ -183,6 +203,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
           onExtend={actions.extend}
           onUndo={actions.undo}
           undone={undone}
+          returnedTo={returnedTo}
         />
       )}
       <div className="run-aside">
@@ -193,7 +214,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
             <h2 id={summaryHeadingId} className="run-summary-heading">
               {FINISHED_LABEL}
             </h2>
-            <SummaryTable view={view} />
+            <SummaryTable view={view} canOperate={canOperate} onBack={onBack} />
             {summaryAt !== null && <SummaryCopy view={view} at={summaryAt} takeaway={takeaway} />}
             {historyHref !== undefined && (
               <a className="ui-button ui-button--quiet ui-button--sm run-records-link" href={historyHref} target="_blank" rel="noopener">
@@ -203,7 +224,7 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
             {historyHref !== undefined && recordFailed && <p className="ui-note run-records-note">{RECORDS_UNAVAILABLE}</p>}
           </section>
         ) : (
-          <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} />
+          <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} onBack={onBack} />
         )}
         <div className="run-reset">
           <ResetControl canOperate={canOperate} onReset={actions.reset} />

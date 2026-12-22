@@ -20,9 +20,11 @@ interface Props {
   /** 直前の進みの取り消し（#771）。取り消せる間と取り消した直後の知らせを、帯の最上段に出す */
   onUndo: (toId: string | null, seq: number) => void;
   undone: boolean;
+  /** 済んだステップへ戻ったと知らせている間、戻り先の名前（#771 の 2 切れ目） */
+  returnedTo: string | null;
 }
 
-export function RunControls({ view, canOperate, onNext, onPause, onResume, onExtend, onUndo, undone }: Props) {
+export function RunControls({ view, canOperate, onNext, onPause, onResume, onExtend, onUndo, undone, returnedTo }: Props) {
   const currentId = view.currentId;
   const disabled = !canOperate || currentId === null;
   const paused = view.phase === 'paused';
@@ -31,7 +33,7 @@ export function RunControls({ view, canOperate, onNext, onPause, onResume, onExt
   useMeasuredBlockSize(barRef, '--run-controls-height');
   return (
     <div ref={barRef} className="run-controls">
-      <UndoNotice undo={view.undo} undone={undone} canOperate={canOperate} onUndo={onUndo} />
+      <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} />
       <div className="run-extend" role="group" aria-label={EXTEND_LABEL}>
         <span className="run-extend-label" aria-hidden="true">
           {EXTEND_LABEL}

@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -324,7 +324,7 @@
+   display: block;
+   margin-top: var(--space-1);
+   /* 狭い幅で「ここ／に戻／る」と割れない */
+-  white-space: nowrap;
++  white-space: normal;
+ }
+ /* `.summary-table td { white-space: nowrap }` より詳細度を上げて、確認の文を折り返す（狭い幅で「戻る」が枠の外へ出ない） */
+ .summary-table .summary-back td {

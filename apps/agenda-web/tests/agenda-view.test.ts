@@ -16,6 +16,7 @@ import {
   projectedEndClock,
   roundBadge,
   signedDuration,
+  returnedTo,
   stepRows,
   wentBack,
   summaryText,
@@ -357,5 +358,48 @@ describe('wentBack（取り消しで戻ったか）', () => {
     const advanced = d.view(1 * MIN);
     expect(wentBack(advanced, idleView([5, 7]))).toBe(false);
     expect(wentBack(idleView([5, 7]), advanced)).toBe(false);
+  });
+
+  it('済んだステップへ戻った（進みの通番が増えた）ときは、取り消しではないので false', () => {
+    const d = new Driver([5, 7, 9]).next(1 * MIN).next(2 * MIN);
+    const before = d.view(2 * MIN + 1000);
+    d.back(2 * MIN + 2000, 's-1');
+    expect(wentBack(before, d.view(2 * MIN + 2000))).toBe(false);
+  });
+});
+
+/**
+ * 前の写しからいまの写しへ、済んだステップへ戻ったか。戻ったなら戻り先のステップ（知らせに名前を出す。#771 の 2 切れ目）。
+ */
+describe('returnedTo（済んだステップへ戻ったか）', () => {
+  it('済んだステップへ戻ったら、戻り先のステップを返す', () => {
+    const d = new Driver([5, 7, 9]).next(1 * MIN).next(2 * MIN);
+    const before = d.view(2 * MIN + 1000);
+    d.back(2 * MIN + 2000, 's-2');
+    expect(returnedTo(before, d.view(2 * MIN + 2000))?.name).toBe('S2');
+  });
+
+  it('終了の後から戻ったときも返す', () => {
+    const d = new Driver([5]).next(1 * MIN);
+    const finished = d.view(1 * MIN + 1000);
+    d.back(1 * MIN + 2000, 's-1');
+    expect(returnedTo(finished, d.view(1 * MIN + 2000))?.name).toBe('S1');
+  });
+
+  it('取り消しで戻ったとき・進んだとき・同じステップのままのときは null', () => {
+    const d = new Driver([5, 7]).next(1 * MIN);
+    const advanced = d.view(1 * MIN + 1000);
+    d.undo(1 * MIN + 2000, 's-2');
+    expect(returnedTo(advanced, d.view(1 * MIN + 2000))).toBeNull();
+    const d2 = new Driver([5, 7]);
+    const first = d2.view(1000);
+    expect(returnedTo(first, d2.view(2000))).toBeNull();
+    d2.next(1 * MIN);
+    expect(returnedTo(first, d2.view(1 * MIN))).toBeNull();
+  });
+
+  it('開始前に戻った（最初から）ときは null', () => {
+    const d = new Driver([5, 7]).next(1 * MIN);
+    expect(returnedTo(d.view(1 * MIN), idleView([5, 7]))).toBeNull();
   });
 });

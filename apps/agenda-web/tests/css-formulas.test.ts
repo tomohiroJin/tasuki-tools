@@ -28,6 +28,29 @@ describe('進行表の枠の高さの上限', () => {
   });
 });
 
+describe('終了の一覧の「ここに戻る」と確認（#771）', () => {
+  const css = read('run.css');
+
+  it('Given 狭い幅 / When 規則を見る / Then 確認の行は表の nowrap に詳細度で勝って折り返す', () => {
+    const body = ruleBody(css, '.summary-table .summary-back td');
+    expect(body).toContain('white-space: normal;');
+    // 表の既定（.summary-table td）は後ろにある nowrap。単独のクラスでは負ける
+    expect(css).not.toContain('\n.summary-back td {');
+  });
+
+  it('Given 一覧が横にはみ出す幅 / When 規則を見る / Then 確認の箱は一覧の枠の見える幅（cqi）に収め、左端に貼りつく', () => {
+    expect(ruleBody(css, '.summary-scroll')).toContain('container-type: inline-size;');
+    const body = ruleBody(css, '.summary-table .back-confirm');
+    expect(body).toContain('position: sticky;');
+    expect(body).toContain('inset-inline-start: 0;');
+    expect(body).toContain('inline-size: 100cqi;');
+  });
+
+  it('Given 狭い幅 / When 規則を見る / Then 「ここに戻る」のボタンは 1 行に保つ', () => {
+    expect(ruleBody(css, '.summary-back-button')).toContain('white-space: nowrap;');
+  });
+});
+
 describe('読み上げのボタン（フォーカスで現れたとき）', () => {
   it('Given フォーカスが当たる / When 規則を見る / Then ui-button--sm と同じ最小の高さと上下の padding に戻す', () => {
     const body = ruleBody(read('run.css'), '.run-speak.ui-visually-hidden:focus-visible');

@@ -1,0 +1,14 @@
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+index 5b255f494..4a6c43512 100644
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -96,8 +96,8 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
+     if (awaitingBack === null || view.advanceSeq === awaitingBack.seq) return;
+     if (view.advanceSeq === awaitingBack.seq + 1 && view.currentId === awaitingBack.toId && view.phase === 'paused') {
+       document.querySelector<HTMLElement>('.run-pause')?.focus();
++      setAwaitingBack(null);
+     }
+-    setAwaitingBack(null);
+   }, [awaitingBack, view.advanceSeq, view.currentId, view.phase]);
+   const summaryHeadingId = useId();
+   // Markdown の見出しの日時は「この端末が会の終了を最初に受け取った時刻」（映す表示の間に終わった会は、一覧を出す前の、終わりを受け取った時刻になる）。映す表示の出入りで一覧の部品が作り直されても変わらないよう、

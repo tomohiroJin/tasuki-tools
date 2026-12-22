@@ -17,6 +17,8 @@ import {
   PREVIEW_CHIME_BUTTON,
   SOUND_SETTINGS_HEADING,
   ADVANCED_NOTICE,
+  BACK_CONFIRM_NO,
+  BACK_CONFIRM_YES,
   FINISHED_ANNOUNCE,
   FINISHED_NOTICE,
   UNDO_BUTTON,
@@ -36,6 +38,10 @@ import {
   START_BUTTON,
   STEP_LIST_HEADING,
   TIMEOUT_ANNOUNCE,
+  backConfirmText,
+  backRowLabel,
+  backStepLabel,
+  backedNotice,
   extendButton,
   extensionNote,
   skipStepLabel,
@@ -815,5 +821,254 @@ describe('次へを取り消す', () => {
     deliverAgenda({ ...runningAgenda(1000), currentId: 's-2' });
     expect(screen.queryByText(UNDONE_NOTICE)).toBeNull();
     expect(live()).not.toContain(UNDONE_ANNOUNCE);
+  });
+});
+
+/**
+ * 済んだステップへ戻る（#771 の 2 切れ目）。進行表（終了後は一覧）の済んだ行から、確認を挟んで戻す。
+ * 戻ったら全員に「◯◯ に戻りました」を数秒出し、読み上げでも伝える。
+ *
+ * @requirements #771
+ */
+describe('済んだステップへ戻る', () => {
+  const live = (): string => document.querySelector<HTMLElement>('[aria-live="polite"].agenda-live')?.textContent ?? '';
+  /** S1・S2 を済ませて S3 が進行中 */
+  const atThird = () => new Driver([1, 2, 3, 4]).next(60_000).next(180_000);
+
+  it('Given S3 が進行中 / When 進行表を見る / Then 済んだ S1・S2 の行にだけ「ここに戻る」がある', () => {
+    joinedRoom(atThird().view(181_000));
+    expect(screen.getByRole('button', { name: backStepLabel(1) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: backStepLabel(2) })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: backStepLabel(3) })).toBeNull();
+    expect(screen.queryByRole('button', { name: backStepLabel(4) })).toBeNull();
+  });
+
+  it('Given 飛ばしたステップがある / When 進行表を見る / Then 飛ばした行には「ここに戻る」が無い', () => {
+    const d = new Driver([1, 2, 3, 4]).skip('s-2').next(60_000);
+    joinedRoom(d.view(61_000));
+    expect(screen.getByRole('button', { name: backStepLabel(1) })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: backStepLabel(2) })).toBeNull();
+  });
+
+  it('Given 済んだ行 / When 「ここに戻る」を押す / Then 確認が出て、まだ送らない。「やめる」にフォーカスがある', () => {
+    joinedRoom(atThird().view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    expect(screen.getByText(backConfirmText('S1'))).toBeTruthy();
+    expect(sentCommands('agenda.back')).toEqual([]);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: BACK_CONFIRM_NO }));
+  });
+
+  it('Given 確認が出ている / When 「やめる」を押す / Then 送らず、確認は閉じて、押した行のボタンへフォーカスが返る', () => {
+    joinedRoom(atThird().view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_NO }));
+    expect(screen.queryByText(backConfirmText('S1'))).toBeNull();
+    expect(sentCommands('agenda.back')).toEqual([]);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: backStepLabel(1) }));
+  });
+
+  it('Given 確認が出ている / When 「戻る」を押す / Then 戻り先の ID と写しが運ぶ通番（2）を載せた agenda.back を 1 度だけ送る', () => {
+    joinedRoom(atThird().view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(2) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-2', seq: 2 }]);
+    expect(screen.queryByText(backConfirmText('S2'))).toBeNull();
+  });
+
+  it('Given 参加していない（切断中）/ When 画面を見る / Then 「ここに戻る」は押せない', () => {
+    saveResumeIdentity(RESUME);
+    render(<App />);
+    act(() => latestSocket().open());
+    deliverAgenda(atThird().view(181_000));
+    expect(screen.getByRole('button', { name: backStepLabel(1) }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('Given S3 が進行中の画面 / When S1 へ戻ったフレームを受ける / Then 「S1 に戻りました」を知らせ、読み上げ、取り消したとは言わない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    d.back(190_000, 's-1');
+    deliverAgenda(d.view(190_000));
+    expect(screen.getByText(backedNotice('S1'))).toBeTruthy();
+    expect(screen.queryByText(UNDONE_NOTICE)).toBeNull();
+    expect(live()).toContain(backedNotice('S1'));
+    expect(live()).not.toContain(UNDONE_ANNOUNCE);
+    // 戻り先は一時停止で、後ろは未着手に戻っている（S2 の行にも「ここに戻る」は無い）
+    expect(screen.getByRole('button', { name: RESUME_BUTTON })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: backStepLabel(2) })).toBeNull();
+  });
+
+  it('Given 戻ったと知らせている / When 数秒たつ / Then 知らせは消える', () => {
+    vi.useFakeTimers();
+    try {
+      const d = atThird();
+      joinedRoom(d.view(181_000));
+      d.back(190_000, 's-1');
+      deliverAgenda(d.view(190_000));
+      expect(screen.getByText(backedNotice('S1'))).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(UNDONE_NOTICE_MS);
+      });
+      expect(screen.queryByText(backedNotice('S1'))).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Given 終了した画面 / When 一覧の行から戻る / Then 一覧の行にも確認があり、戻り先の ID と通番を載せて送る', () => {
+    const d = new Driver([1, 2]).next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    fireEvent.click(screen.getByRole('button', { name: backRowLabel('S1') }));
+    expect(screen.getByText(backConfirmText('S1'))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    expect(sentCommands('agenda.back')).toEqual([{ command: 'agenda.back', toId: 's-1', seq: 2 }]);
+  });
+
+  it('Given 確認を開いたまま別の人が同じ行へ戻した / When 後でその行がもう一度済む / Then 確認は消えたままで、出直してフォーカスを奪わない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    expect(screen.getByText(backConfirmText('S1'))).toBeTruthy();
+    d.back(190_000, 's-1');
+    deliverAgenda(d.view(190_000));
+    expect(screen.queryByText(backConfirmText('S1'))).toBeNull();
+    d.resume(200_000).next(260_000);
+    deliverAgenda(d.view(260_000));
+    expect(screen.queryByText(backConfirmText('S1'))).toBeNull();
+    expect(document.activeElement).not.toBe(screen.queryByRole('button', { name: BACK_CONFIRM_NO }));
+  });
+
+  it('Given 確認を開いている / When 別の操作で進みの通番が変わった（行は済んだまま）/ Then 確認を下ろす', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    d.next(200_000);
+    deliverAgenda(d.view(200_000));
+    expect(screen.queryByText(backConfirmText('S1'))).toBeNull();
+  });
+
+  it('Given 確認で「戻る」を押した / When 戻ったフレームを受ける / Then フォーカスは手元の帯の「再開」へ移る', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-1');
+    deliverAgenda(d.view(190_000));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 終了の一覧 / When 見る / Then 「ここに戻る」は列を足さず、名前のセルの中にあり、確認の行も 5 列にまたがる', () => {
+    const d = new Driver([1, 2]).next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    expect(document.querySelectorAll('.summary-table thead th')).toHaveLength(5);
+    const button = screen.getByRole('button', { name: backRowLabel('S1') });
+    expect(button.closest('th')?.getAttribute('scope')).toBe('row');
+    fireEvent.click(button);
+    expect(document.querySelector('.summary-back td')?.getAttribute('colspan')).toBe('5');
+  });
+
+  it('Given 自分の「戻る」が別の人の次へで捨てられた / When 後で別の人が一時停止する / Then フォーカスを「再開」へ奪わない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    // 同じ瞬間に別の人が次へ（サーバーは自分の back を通番違いで捨てる）
+    d.next(182_000);
+    deliverAgenda(d.view(182_000));
+    const other = screen.getByRole('button', { name: backStepLabel(2) });
+    other.focus();
+    d.pause(400_000);
+    deliverAgenda(d.view(400_000));
+    expect(document.activeElement).toBe(other);
+  });
+
+  it('R3-A Given 自分の「戻る」が取り消しで捨てられ、通番が +1 されたが戻り先と違う / When 後で同じ通番のまま戻り先で一時停止になる / Then フォーカスを奪わない', () => {
+    const d = new Driver([1, 2, 3, 4]).next(60_000);
+    joinedRoom(d.view(61_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    // 同じ瞬間に別の人が取り消し（S1 へ。通番は変わらない・S1 の所要は未確定に戻るので自分の back は捨てられる）
+    d.undo(62_000, 's-2');
+    deliverAgenda(d.view(62_000));
+    // 別の人が次へ（通番 +1・いまは S2）→ ここで待ちは下ろされるはず
+    d.next(70_000);
+    deliverAgenda(d.view(70_000));
+    // もう一度取り消す（通番はそのまま・いまは S1）
+    d.undo(72_000, 's-2');
+    deliverAgenda(d.view(72_000));
+    const other = screen.getAllByRole('button')[0]!;
+    other.focus();
+    d.pause(80_000);
+    deliverAgenda(d.view(80_000));
+    expect(d.view(80_000).currentId).toBe('s-1');
+    expect(d.view(80_000).phase).toBe('paused');
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 自分は押していない / When 別の人が戻したフレームを受ける / Then フォーカスを動かさない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    screen.getByRole('button', { name: backStepLabel(2) }).focus();
+    d.back(190_000, 's-1');
+    deliverAgenda(d.view(190_000));
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 自分が S1 へ戻ると押した / When 別の人が先に S2 へ戻したフレームを受ける / Then 戻り先が違うのでフォーカスを送らない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-2');
+    deliverAgenda(d.view(190_000));
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 自分が S1 へ戻ると押した / When 通番が 2 進んだ（別の人の戻りが続いた）フレームだけを受ける / Then フォーカスを送らない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-2').back(191_000, 's-1');
+    deliverAgenda(d.view(191_000));
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 自分が S1 へ戻ると押した / When 通番が +1 で戻り先に着いたが一時停止でないフレームを受ける / Then フォーカスを送らない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-1');
+    deliverAgenda({ ...d.view(190_000), phase: 'running' });
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: PAUSE_BUTTON }));
+  });
+
+  it('Given 終了の一覧から「戻る」を押した / When 戻ったフレームを受ける / Then 「再開」へフォーカスが移る', () => {
+    const d = new Driver([1, 2]).next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    fireEvent.click(screen.getByRole('button', { name: backRowLabel('S1') }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(310_000, 's-1');
+    deliverAgenda(d.view(310_000));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 飛ばしたステップのある終了の一覧 / When 見る / Then 飛ばした行には「戻る」が無く、済んだ行にはある', () => {
+    const d = new Driver([1, 2, 3]).skip('s-3').next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    expect(screen.getByRole('button', { name: backRowLabel('S1') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: backRowLabel('S2') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: backRowLabel('S3') })).toBeNull();
+  });
+
+  it('Given 終了した画面 / When 戻ったフレームを受ける / Then 進行の画面へ戻り、「S1 に戻りました」を知らせる', () => {
+    const d = new Driver([1, 2]).next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    d.back(310_000, 's-1');
+    deliverAgenda(d.view(310_000));
+    // 見える知らせ（.run-undo-text）と読み上げの領域の 2 か所に同じ文が出る
+    expect(document.querySelector('.run-undo-text')?.textContent).toBe(backedNotice('S1'));
+    expect(screen.getByRole('button', { name: RESUME_BUTTON })).toBeTruthy();
+    expect(live()).toContain(backedNotice('S1'));
   });
 });

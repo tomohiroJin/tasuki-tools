@@ -258,3 +258,17 @@ export const FINISHED_NOTICE = '終了しました';
 /** 取り消したあとの知らせ（画面に数秒）と読み上げ（前のステップの名前の前に言う） */
 export const UNDONE_NOTICE = '取り消しました';
 export const UNDONE_ANNOUNCE = '取り消しました';
+
+// 済んだステップへ戻る（#771 の 2 切れ目）。進行表（終了後は一覧）の済んだ行に置く
+export const BACK_BUTTON = 'ここに戻る';
+export const backStepLabel = (n: number, round?: number): string => `${round === undefined ? '' : `${round} 回の`}ステップ ${n} に戻る`;
+/** 1 ステップの回（朝会）では行が回そのもの（例「3 回に戻る」） */
+export const backRoundLabel = (round: number): string => `${round} ${ROUNDS_UNIT}に戻る`;
+/** 終了の一覧の行のボタンの読み上げ名（一覧にはステップの番号が無いので名前で言う。名前は利用者の入力） */
+export const backRowLabel = (name: string): string => `${name} に戻る`;
+/** 確認の文。ステップの名前は利用者の入力 */
+export const backConfirmText = (name: string): string => `${name} に戻りますか。後ろのステップの所要は消えます`;
+export const BACK_CONFIRM_YES = '戻る';
+export const BACK_CONFIRM_NO = 'やめる';
+/** 戻ったあとの知らせ（画面に数秒）と読み上げ */
+export const backedNotice = (name: string): string => `${name} に戻りました`;

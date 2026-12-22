@@ -21,7 +21,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { budgetMs, type AgendaView } from '@tasuki/agenda-core';
-import { centerLines, driftTone, wentBack, type DriftTone } from '../agenda-view';
+import { centerLines, driftTone, returnedTo, wentBack, type DriftTone } from '../agenda-view';
 import {
   FINISHED_ANNOUNCE,
   PAUSED_ANNOUNCE,
@@ -30,6 +30,7 @@ import {
   TIMEOUT_ANNOUNCE,
   UNDONE_ANNOUNCE,
   announceStep,
+  backedNotice,
 } from '../copy';
 import { playChime, type ChimeId } from '../platform/sound';
 import { crossedZero } from '../timeout-signal';
@@ -62,7 +63,10 @@ export function announcementFor(prev: AgendaView, next: AgendaView, struck: bool
     const stepChanged = prev.currentId !== next.currentId || !isActive(prev);
     // 直前の進みが取り消されて戻ったとき（#771）。前のステップの名前の前に、取り消したことを言う
     if (wentBack(prev, next)) parts.push(UNDONE_ANNOUNCE);
-    if (stepChanged) parts.push(announceStep(centerLines(next).name));
+    // 済んだステップへ戻ったとき（#771 の 2 切れ目）。いまのステップの案内の代わりに、戻ったことを戻り先の名前で言う
+    const returned = returnedTo(prev, next);
+    if (returned !== null) parts.push(backedNotice(returned.name));
+    else if (stepChanged) parts.push(announceStep(centerLines(next).name));
     if (struck) parts.push(TIMEOUT_ANNOUNCE);
     if (prev.phase === 'running' && next.phase === 'paused') parts.push(PAUSED_ANNOUNCE);
     if (prev.phase === 'paused' && next.phase === 'running' && !stepChanged) parts.push(RESUMED_ANNOUNCE);
@@ -85,7 +89,7 @@ interface Options {
 export function useRunSignals(
   view: AgendaView | null,
   { frame, joined, soundOn, chimeId, reducedMotion }: Options,
-): { striking: boolean; undone: boolean; announcement: string; announce: (text: string) => void } {
+): { striking: boolean; undone: boolean; returnedTo: string | null; announcement: string; announce: (text: string) => void } {
   const prevRef = useRef<AgendaView | null>(null);
   /** 切断した時点で持っていたフレーム。入り直してから次のフレームが届くまでは比べない */
   const staleFrameRef = useRef<AgendaView | null>(null);
@@ -94,6 +98,8 @@ export function useRunSignals(
   const [striking, setStriking] = useState(false);
   /** 直前の進みが取り消されたのを受けて、数秒だけ true（#771。全員の画面に知らせる） */
   const [undone, setUndone] = useState(false);
+  /** 済んだステップへ戻ったのを受けて、数秒だけ戻り先の名前（#771 の 2 切れ目。全員の画面に知らせる） */
+  const [returned, setReturned] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   /** 空にした後に入れる文（同じ文を続けて読ませるため） */
   const [pending, setPending] = useState<string | null>(null);
@@ -139,6 +145,8 @@ export function useRunSignals(
     }
     if (prev === null) return;
     if (wentBack(prev, view)) setUndone(true);
+    const returned = returnedTo(prev, view);
+    if (returned !== null) setReturned(returned.name);
     const said = announcementFor(prev, view, struck);
     if (said !== null) announceRef.current(said);
   }, [view, frame, joined]);
@@ -176,5 +184,12 @@ export function useRunSignals(
     return () => clearTimeout(timer);
   }, [undone]);
 
-  return { striking, undone, announcement, announce };
+  // 戻ったという知らせも UNDONE_NOTICE_MS で下ろす。続けて戻ったときは、新しい名前で数え直す
+  useEffect(() => {
+    if (returned === null) return;
+    const timer = setTimeout(() => setReturned(null), UNDONE_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [returned]);
+
+  return { striking, undone, returnedTo: returned, announcement, announce };
 }

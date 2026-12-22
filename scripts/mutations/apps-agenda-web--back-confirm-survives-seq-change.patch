@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/BackConfirm.tsx b/apps/agenda-web/src/components/BackConfirm.tsx
+--- a/apps/agenda-web/src/components/BackConfirm.tsx
++++ b/apps/agenda-web/src/components/BackConfirm.tsx
+@@ -34,7 +34,7 @@
+  */
+ export function useBackAsking(onBack: (toId: string) => void, seq: number, askable: (id: string) => boolean): BackAsking {
+   const [asked, setAsked] = useState<{ id: string; seq: number } | null>(null);
+-  const askingId = asked !== null && asked.seq === seq && askable(asked.id) ? asked.id : null;
++  const askingId = asked !== null && askable(asked.id) ? asked.id : null;
+   const stale = asked !== null && askingId === null;
+   useEffect(() => {
+     if (stale) setAsked(null);

@@ -96,6 +96,8 @@ export interface AgendaSync {
   next(stepId: string): void;
   /** 直前の進みを取り消す（#771）。`toId` は進んだ先のステップ（終了は null）・`seq` はその進みの通番。どちらかが合わなければサーバーが何もしない */
   undo(toId: string | null, seq: number): void;
+  /** 済んだステップへ戻る（#771 の 2 切れ目）。`toId` は戻り先・`seq` は押した時点の進みの通番。通番が合わなければサーバーが何もしない */
+  back(toId: string, seq: number): void;
   pause(): void;
   resume(): void;
   /** いまのステップを延長する（分は 1 / 3 / 5） */
@@ -171,6 +173,7 @@ export function useAgendaSync(roomCode: string): AgendaSync {
       start: () => sendCommand({ command: 'agenda.start' }),
       next: (stepId: string) => sendCommand({ command: 'agenda.next', stepId }),
       undo: (toId: string | null, seq: number) => sendCommand({ command: 'agenda.undo', toId, seq }),
+      back: (toId: string, seq: number) => sendCommand({ command: 'agenda.back', toId, seq }),
       pause: () => sendCommand({ command: 'agenda.pause' }),
       resume: () => sendCommand({ command: 'agenda.resume' }),
       extend: (stepId: string, minutes: ExtendMinutes) => sendCommand({ command: 'agenda.extend', stepId, minutes }),

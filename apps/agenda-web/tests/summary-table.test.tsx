@@ -52,7 +52,8 @@ function finished() {
 }
 
 const rowOf = (name: string): HTMLElement => {
-  const cell = screen.getByRole('rowheader', { name });
+  // 名前のセルには、済んだ行の「ここに戻る」（読み上げ名「<名前> に戻る」）が入る。名前そのものか、名前で始まるものを引く
+  const cell = screen.getByRole('rowheader', { name: (n) => n === name || n.startsWith(`${name} `) });
   return cell.closest('tr')!;
 };
 

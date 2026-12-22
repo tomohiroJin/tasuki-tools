@@ -1,0 +1,12 @@
+diff --git a/packages/agenda-core/src/schemas.ts b/packages/agenda-core/src/schemas.ts
+--- a/packages/agenda-core/src/schemas.ts
++++ b/packages/agenda-core/src/schemas.ts
+@@ -134,7 +134,7 @@
+   // 取り消せる進みが無い・古いサーバー（項目が無い）は null として読む（#771。`rounds` と同じ読み方）
+   undo: v.optional(v.nullable(v.object({ toId: v.nullable(v.string()), seq: v.number(), remainingMs: v.number() })), null),
+   // 古いサーバー（項目が無い）は 0 として読む（#771）
+-  advanceSeq: v.optional(v.number(), 0),
++  advanceSeq: v.optional(v.number(), 1),
+ });
+ 
+ export const AgendaFrameSchema = v.object({

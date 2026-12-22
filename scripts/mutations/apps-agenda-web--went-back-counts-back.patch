@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/agenda-view.ts b/apps/agenda-web/src/agenda-view.ts
+--- a/apps/agenda-web/src/agenda-view.ts
++++ b/apps/agenda-web/src/agenda-view.ts
+@@ -123,7 +123,7 @@
+  * 後者は進みの通番が増えるので、ここでは数えない（`returnedTo` が見る）。
+  */
+ export function wentBack(prev: AgendaView, next: AgendaView): boolean {
+-  return movedBack(prev, next) && next.advanceSeq <= prev.advanceSeq;
++  return movedBack(prev, next);
+ }
+ 
+ /** 位置が戻ったか（取り消しも、済んだステップへ戻るのも） */

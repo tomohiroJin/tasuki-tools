@@ -119,12 +119,27 @@ const progressOf = (v: AgendaView): number | null =>
 
 /**
  * 前の写しからいまの写しへ、ステップが戻ったか（#771。直前の進みの取り消し）。
- * 位置は進む一方で、戻るのは取り消しだけ（最初からやり直すと開始前になるので数えない）。
+ * 位置は進む一方で、戻るのは取り消しと、済んだステップへ戻る操作（最初からやり直すと開始前になるので数えない）。
+ * 後者は進みの通番が増えるので、ここでは数えない（`returnedTo` が見る）。
  */
 export function wentBack(prev: AgendaView, next: AgendaView): boolean {
+  return movedBack(prev, next) && next.advanceSeq <= prev.advanceSeq;
+}
+
+/** 位置が戻ったか（取り消しも、済んだステップへ戻るのも） */
+function movedBack(prev: AgendaView, next: AgendaView): boolean {
   const from = progressOf(prev);
   const to = progressOf(next);
   return from !== null && to !== null && to < from;
+}
+
+/**
+ * 前の写しからいまの写しへ、済んだステップへ戻ったか（#771 の 2 切れ目）。戻ったなら戻り先のステップ（知らせに名前を出す）。
+ * 取り消しは進みの通番を変えず、戻るときは 1 増えるので、通番が増えて位置が戻ったことで見分ける。
+ */
+export function returnedTo(prev: AgendaView, next: AgendaView): StepView | null {
+  if (!movedBack(prev, next) || next.advanceSeq <= prev.advanceSeq) return null;
+  return currentStep(next) ?? null;
 }
 
 /** 定義のステップ数（回数で展開する前。回数 1 なら展開後と同じ） */

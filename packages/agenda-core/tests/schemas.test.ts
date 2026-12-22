@@ -115,6 +115,26 @@ describe("AgendaCommandSchema", () => {
     expect(ok(AgendaCommandSchema, { command: "agenda.undo", toId: "s-2", seq: "1" })).toBe(false);
   });
 
+  it("back は戻り先のステップ ID（null は不可）と進みの通番を必ず載せ、余剰は落ちる（#771）", () => {
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: 1 })).toBe(true);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", seq: 1 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2" })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: null, seq: 1 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "", seq: 1 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "x".repeat(16), seq: 1 })).toBe(true);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "x".repeat(17), seq: 1 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: 1, x: 1 })).toBe(false);
+  });
+
+  it("back の通番は 0 以上の安全な整数だけ", () => {
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: 0 })).toBe(true);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: Number.MAX_SAFE_INTEGER })).toBe(true);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: -1 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: 1.5 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: Number.MAX_SAFE_INTEGER + 1 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.back", toId: "s-2", seq: "1" })).toBe(false);
+  });
+
   it("stepId は 1〜16 字", () => {
     expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "" })).toBe(false);
     expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "x".repeat(16) })).toBe(true);
@@ -174,6 +194,12 @@ describe("フレーム", () => {
   });
   it("コマンドの時間切れの振る舞いは列挙のまま（知らない値は拒む）", () => {
     expect(ok(AgendaCommandSchema, { command: "agenda.scenario.set", scenario: scenario({ steps: [step({ onTimeout: "future" })] }) })).toBe(false);
+  });
+  it("進みの通番（advanceSeq）を運ぶ。古いサーバーのフレーム（項目なし）は 0 として読む（#771）", () => {
+    const withSeq = v.safeParse(AgendaFrameSchema, { type: "agenda", state: { ...view, advanceSeq: 4 } });
+    expect(withSeq.success && withSeq.output.state.advanceSeq).toBe(4);
+    const none = v.safeParse(AgendaFrameSchema, { type: "agenda", state: view });
+    expect(none.success && none.output.state.advanceSeq).toBe(0);
   });
   it("取り消せる進み（undo）は進んだ先と残りを運ぶ。無ければ null として読む（#771）", () => {
     const withUndo = v.safeParse(AgendaFrameSchema, { type: "agenda", state: { ...view, undo: { toId: "s-2", seq: 3, remainingMs: 7000 } } });

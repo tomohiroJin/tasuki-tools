@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/BackConfirm.tsx b/apps/agenda-web/src/components/BackConfirm.tsx
+--- a/apps/agenda-web/src/components/BackConfirm.tsx
++++ b/apps/agenda-web/src/components/BackConfirm.tsx
+@@ -49,7 +49,7 @@
+   }, [askingId, returnId]);
+   const ask = useCallback((id: string) => setAskingId(id), [setAskingId]);
+   const cancel = useCallback(() => {
+-    setReturnId(askingId);
++    setReturnId(null);
+     setAskingId(null);
+   }, [askingId, setAskingId]);
+   const confirm = useCallback(() => {

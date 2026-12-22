@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -327,7 +327,7 @@
+   white-space: nowrap;
+ }
+ /* `.summary-table td { white-space: nowrap }` より詳細度を上げて、確認の文を折り返す（狭い幅で「戻る」が枠の外へ出ない） */
+-.summary-table .summary-back td {
++.summary-back td {
+   padding: var(--space-2) 0;
+   border-bottom: 0;
+   text-align: start;

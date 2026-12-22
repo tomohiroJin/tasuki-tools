@@ -314,6 +314,32 @@
 .step-list-skip {
   flex: none;
 }
+/* 済んだ行から戻る確認（行の直後に差し込む）。「最初から」の確認（.reset-confirm）と同じ枠 */
+.step-list-back {
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+/* 名前のセルの中・名前の下（列を足さない） */
+.summary-back-button {
+  display: block;
+  margin-top: var(--space-1);
+  /* 狭い幅で「ここ／に戻／る」と割れない */
+  white-space: nowrap;
+}
+/* `.summary-table td { white-space: nowrap }` より詳細度を上げて、確認の文を折り返す（狭い幅で「戻る」が枠の外へ出ない） */
+.summary-table .summary-back td {
+  padding: var(--space-2) 0;
+  border-bottom: 0;
+  text-align: start;
+  white-space: normal;
+}
+/* 確認のセルは表の幅いっぱい（狭い幅では枠の見える幅より広い）。中の箱を枠の見える幅に収めて左端に貼りつけ、横に動かしても「戻る」が見える範囲に残す */
+.summary-table .back-confirm {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: 100cqi;
+  box-sizing: border-box;
+}
 /* 枠の高さの上限（撮影で詰める値はここ 1 か所）。枠のクラスを付けるかは `StepList.tsx` が決める（値はそこだけに置く） */
 .step-list-rows--scroll {
   max-height: var(--step-list-max-height);
@@ -415,6 +441,8 @@
 }
 .summary-scroll {
   overflow-x: auto;
+  /* 確認の箱が、表の幅でなく枠の見える幅（cqi）に収まるように */
+  container-type: inline-size;
 }
 .summary-table {
   width: 100%;

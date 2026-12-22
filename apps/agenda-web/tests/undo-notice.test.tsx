@@ -7,7 +7,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { UndoNotice } from '../src/components/UndoNotice';
-import { ADVANCED_NOTICE, FINISHED_NOTICE, UNDONE_NOTICE, UNDO_BUTTON } from '../src/copy';
+import { ADVANCED_NOTICE, FINISHED_NOTICE, UNDONE_NOTICE, UNDO_BUTTON, backedNotice } from '../src/copy';
 
 const advanced = { toId: 's-2', seq: 3, remainingMs: 8000 };
 const finished = { toId: null, seq: 5, remainingMs: 8000 };
@@ -45,6 +45,13 @@ describe('UndoNotice', () => {
   it('Given 取り消した直後 / When 描く / Then 取り消したと知らせ、「取り消す」は出さない', () => {
     render(<UndoNotice undo={null} undone canOperate onUndo={() => undefined} />);
     expect(screen.getByText(UNDONE_NOTICE)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
+  });
+
+  it('Given 済んだステップへ戻った直後 / When 描く / Then 戻り先の名前で「戻りました」と知らせ、「取り消す」は出さない', () => {
+    render(<UndoNotice undo={null} undone={false} returnedTo="Try" canOperate onUndo={() => undefined} />);
+    expect(screen.getByText(backedNotice('Try'))).toBeTruthy();
+    expect(screen.queryByText(UNDONE_NOTICE)).toBeNull();
     expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
   });
 

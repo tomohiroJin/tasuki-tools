@@ -446,3 +446,99 @@ test.describe('進行タイマーは「次へ」の直後に取り消せる', ()
     expect(consoleWatcher.errors).toEqual([]);
   });
 });
+
+/**
+ * 済んだステップの行から戻る（#771 の 2 切れ目）。`@core` ではない（本番の確かめには入れない・ルームを 1 つ足す）。
+ * 戻した後の時間の数え方・通番の判断は agenda-core と同期サーバーの単体が持つ。この仕様は、2 人の画面と、終了の後の一覧を見る。
+ *
+ * @requirements #771
+ */
+test.describe('進行タイマーは済んだステップの行から戻れる', () => {
+  test('Given 2 人が同じルームで 2 つ進めた / When B が 1 つ目の行から確認して戻る / Then 2 人とも 1 つ目で一時停止になり、戻ったと知らされ、後ろは未着手に戻る', async ({
+    page,
+    openPeer,
+    consoleWatcher,
+  }) => {
+    const inviteUrl = await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    const peer = await openPeer('agenda-b');
+    await joinAgendaTool(peer.page, inviteUrl, NAME_B);
+    const b = peer.page;
+    for (const name of ['P を出す', '投票'] as const) {
+      await page.getByRole('button', { name: '次へ', exact: true }).click();
+      await expect(dialName(page)).toHaveText(name);
+      await expect(dialName(b)).toHaveText(name);
+    }
+
+    // 済んだ 2 つの行にだけ「ここに戻る」がある
+    await expect(b.getByRole('button', { name: 'ステップ 1 に戻る', exact: true })).toBeVisible();
+    await expect(b.getByRole('button', { name: 'ステップ 2 に戻る', exact: true })).toBeVisible();
+    await expect(b.getByRole('button', { name: 'ステップ 3 に戻る', exact: true })).toHaveCount(0);
+
+    // 押しただけでは戻らず、確認が出る。やめると何も変わらない
+    await b.getByRole('button', { name: 'ステップ 1 に戻る', exact: true }).click();
+    await expect(b.getByText('K を出す に戻りますか。後ろのステップの所要は消えます', { exact: true })).toBeVisible();
+    await b.getByRole('button', { name: 'やめる', exact: true }).click();
+    await expect(dialName(page)).toHaveText('投票');
+
+    // 確認して戻る → 2 人とも 1 つ目へ戻り、一時停止になる
+    await b.getByRole('button', { name: 'ステップ 1 に戻る', exact: true }).click();
+    await b.getByRole('button', { name: '戻る', exact: true }).click();
+    await expect(dialName(page)).toHaveText('K を出す');
+    await expect(dialName(b)).toHaveText('K を出す');
+    for (const p of [page, b]) {
+      await expect(p.locator('.run-undo-text')).toHaveText('K を出す に戻りました');
+      await expect(p.getByRole('button', { name: '再開', exact: true })).toBeVisible();
+      // 後ろは未着手に戻ったので、2 つ目の行に「ここに戻る」は無い
+      await expect(p.getByRole('button', { name: 'ステップ 2 に戻る', exact: true })).toHaveCount(0);
+    }
+
+    await settleFrames(page, b);
+    await expect(dialName(page)).toHaveText('K を出す');
+    await expect(dialName(b)).toHaveText('K を出す');
+
+    expect(consoleWatcher.errors).toEqual([]);
+    expect(peer.console.errors).toEqual([]);
+  });
+
+  test('Given 幅 320px で終了した / When 一覧の行で戻る確認を開く / Then 「ここに戻る」は 1 行で、確認の「戻る」は一覧の枠の内側にある', async ({ page, consoleWatcher }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '終了', exact: true })).toBeVisible();
+
+    const open = page.getByRole('button', { name: '投票 に戻る', exact: true });
+    const openBox = await open.boundingBox();
+    // 1 行（ボタンの高さが 2 行分に割れていない）
+    expect(openBox!.height).toBeLessThan(60);
+    await open.click();
+    const yes = page.getByRole('button', { name: '戻る', exact: true });
+    await expect(yes).toBeVisible();
+    const yesBox = await yes.boundingBox();
+    const scrollBox = await page.locator('.summary-scroll').boundingBox();
+    expect(yesBox!.x + yesBox!.width).toBeLessThanOrEqual(scrollBox!.x + scrollBox!.width);
+
+    expect(consoleWatcher.errors).toEqual([]);
+  });
+
+  test('Given 最後まで進めて終了した / When 一覧の行から戻る / Then そのステップで一時停止になり、終了の一覧は消える', async ({ page, consoleWatcher }) => {
+    await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    for (const name of ['P を出す', '投票', 'Try の議論', '予備'] as const) {
+      await page.getByRole('button', { name: '次へ', exact: true }).click();
+      await expect(dialName(page)).toHaveText(name);
+    }
+    await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '終了', exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: '投票 に戻る', exact: true }).click();
+    await page.getByRole('button', { name: '戻る', exact: true }).click();
+    await expect(dialName(page)).toHaveText('投票');
+    await expect(page.getByRole('heading', { name: '終了', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '再開', exact: true })).toBeVisible();
+    await expect(page.locator('.run-undo-text')).toHaveText('投票 に戻りました');
+
+    expect(consoleWatcher.errors).toEqual([]);
+  });
+});

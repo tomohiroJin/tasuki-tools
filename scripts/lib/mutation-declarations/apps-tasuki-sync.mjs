@@ -2249,4 +2249,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/agenda-handlers.test.ts"],
     note: "#771 のレビュー。取り消した後に同じ先へもう一度進むと、遅れて届いた古い取り消しが新しい進みを戻す。",
   },
+  {
+    label: "戻るのハンドラが、コマンドの進みの通番を渡さず、いまの状態の通番を自分で渡す（古い画面の押下も効く）",
+    patch: "apps-tasuki-sync--agenda-back-seq-ignored.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/agenda-handlers.test.ts"],
+    note: "#771 の 2 切れ目。2 人目の押下・古い画面の押下が、全員へ配られて二重に戻る。",
+  },
 ];
