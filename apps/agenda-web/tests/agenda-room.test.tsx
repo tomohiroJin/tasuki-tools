@@ -966,6 +966,50 @@ describe('済んだステップへ戻る', () => {
     expect(document.querySelector('.summary-back td')?.getAttribute('colspan')).toBe('5');
   });
 
+  it('Given 自分の「戻る」が別の人の次へで捨てられた / When 後で別の人が一時停止する / Then フォーカスを「再開」へ奪わない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    // 同じ瞬間に別の人が次へ（サーバーは自分の back を通番違いで捨てる）
+    d.next(182_000);
+    deliverAgenda(d.view(182_000));
+    const other = screen.getByRole('button', { name: backStepLabel(2) });
+    other.focus();
+    d.pause(400_000);
+    deliverAgenda(d.view(400_000));
+    expect(document.activeElement).toBe(other);
+  });
+
+  it('Given 自分は押していない / When 別の人が戻したフレームを受ける / Then フォーカスを動かさない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    screen.getByRole('button', { name: backStepLabel(2) }).focus();
+    d.back(190_000, 's-1');
+    deliverAgenda(d.view(190_000));
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 自分が S1 へ戻ると押した / When 別の人が先に S2 へ戻したフレームを受ける / Then 戻り先が違うのでフォーカスを送らない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-2');
+    deliverAgenda(d.view(190_000));
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 終了の一覧から「戻る」を押した / When 戻ったフレームを受ける / Then 「再開」へフォーカスが移る', () => {
+    const d = new Driver([1, 2]).next(60_000).next(180_000);
+    joinedRoom(d.view(300_000));
+    fireEvent.click(screen.getByRole('button', { name: backRowLabel('S1') }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(310_000, 's-1');
+    deliverAgenda(d.view(310_000));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
   it('Given 飛ばしたステップのある終了の一覧 / When 見る / Then 飛ばした行には「戻る」が無く、済んだ行にはある', () => {
     const d = new Driver([1, 2, 3]).skip('s-3').next(60_000).next(180_000);
     joinedRoom(d.view(300_000));

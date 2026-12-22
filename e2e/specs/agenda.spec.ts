@@ -501,6 +501,27 @@ test.describe('進行タイマーは済んだステップの行から戻れる',
     expect(peer.console.errors).toEqual([]);
   });
 
+  test('Given 幅 320px で終了した / When 一覧の行で戻る確認を開く / Then 「ここに戻る」は 1 行で、確認の「戻る」は一覧の枠の内側にある', async ({ page, consoleWatcher }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '終了', exact: true })).toBeVisible();
+
+    const open = page.getByRole('button', { name: '投票 に戻る', exact: true });
+    const openBox = await open.boundingBox();
+    // 1 行（ボタンの高さが 2 行分に割れていない）
+    expect(openBox!.height).toBeLessThan(60);
+    await open.click();
+    const yes = page.getByRole('button', { name: '戻る', exact: true });
+    await expect(yes).toBeVisible();
+    const yesBox = await yes.boundingBox();
+    const scrollBox = await page.locator('.summary-scroll').boundingBox();
+    expect(yesBox!.x + yesBox!.width).toBeLessThanOrEqual(scrollBox!.x + scrollBox!.width);
+
+    expect(consoleWatcher.errors).toEqual([]);
+  });
+
   test('Given 最後まで進めて終了した / When 一覧の行から戻る / Then そのステップで一時停止になり、終了の一覧は消える', async ({ page, consoleWatcher }) => {
     await openAgendaTool(page, NAME_A);
     await loadSampleAndStart(page);

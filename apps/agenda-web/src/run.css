@@ -323,8 +323,11 @@
 .summary-back-button {
   display: block;
   margin-top: var(--space-1);
+  /* 狭い幅で「ここ／に戻／る」と割れない */
+  white-space: nowrap;
 }
-.summary-back td {
+/* `.summary-table td { white-space: nowrap }` より詳細度を上げて、確認の文を折り返す（狭い幅で「戻る」が枠の外へ出ない） */
+.summary-table .summary-back td {
   padding: var(--space-2) 0;
   border-bottom: 0;
   text-align: start;
