@@ -981,6 +981,29 @@ describe('済んだステップへ戻る', () => {
     expect(document.activeElement).toBe(other);
   });
 
+  it('R3-A Given 自分の「戻る」が取り消しで捨てられ、通番が +1 されたが戻り先と違う / When 後で同じ通番のまま戻り先で一時停止になる / Then フォーカスを奪わない', () => {
+    const d = new Driver([1, 2, 3, 4]).next(60_000);
+    joinedRoom(d.view(61_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    // 同じ瞬間に別の人が取り消し（S1 へ。通番は変わらない・S1 の所要は未確定に戻るので自分の back は捨てられる）
+    d.undo(62_000, 's-2');
+    deliverAgenda(d.view(62_000));
+    // 別の人が次へ（通番 +1・いまは S2）→ ここで待ちは下ろされるはず
+    d.next(70_000);
+    deliverAgenda(d.view(70_000));
+    // もう一度取り消す（通番はそのまま・いまは S1）
+    d.undo(72_000, 's-2');
+    deliverAgenda(d.view(72_000));
+    const other = screen.getAllByRole('button')[0]!;
+    other.focus();
+    d.pause(80_000);
+    deliverAgenda(d.view(80_000));
+    expect(d.view(80_000).currentId).toBe('s-1');
+    expect(d.view(80_000).phase).toBe('paused');
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
   it('Given 自分は押していない / When 別の人が戻したフレームを受ける / Then フォーカスを動かさない', () => {
     const d = atThird();
     joinedRoom(d.view(181_000));

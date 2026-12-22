@@ -1850,6 +1850,13 @@ export const PKG_MUTATIONS = [
     note: "#771 の 2 回目のレビュー。確認の「戻る」が何も起こさない（待ちだけ立つ）。",
   },
   {
+    label: "戻った後のフォーカスの待ちを、条件が揃ったときだけ下ろし、通番が変わっただけでは残す",
+    patch: "apps-agenda-web--back-wait-kept-on-mismatch.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/agenda-room.test.tsx"],
+    note: "#771 の 3 回目のレビュー。捨てられた自分の「戻る」の待ちが残り、後の別の人の一時停止でフォーカスが「再開」へ飛ぶ。",
+  },
+  {
     label: "終了の一覧の確認の箱が、枠の見える幅でなく表の幅に広がる",
     patch: "apps-agenda-web--summary-back-box-table-wide.patch",
     pkg: "apps/agenda-web",
