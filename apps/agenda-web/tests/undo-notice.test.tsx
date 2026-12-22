@@ -59,4 +59,20 @@ describe('UndoNotice', () => {
     const { container } = render(<UndoNotice undo={null} undone={false} canOperate onUndo={() => undefined} />);
     expect(container.textContent).toBe('');
   });
+
+  it('Given キーの案内を渡した（映す表示） / When 取り消せる進みを描く / Then 「取り消す」のボタンの代わりに案内の文を出す', () => {
+    render(<UndoNotice undo={advanced} undone={false} canOperate onUndo={() => undefined} keyHint="← で取り消せます" />);
+    expect(screen.getByText(ADVANCED_NOTICE)).toBeTruthy();
+    expect(screen.getByText('← で取り消せます')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
+  });
+
+  it('Given キーの案内を渡した / When 取り消した知らせ・戻った知らせを描く / Then 案内は添えない', () => {
+    const first = render(<UndoNotice undo={null} undone canOperate onUndo={() => undefined} keyHint="← で取り消せます" />);
+    expect(screen.getByText(UNDONE_NOTICE)).toBeTruthy();
+    expect(screen.queryByText('← で取り消せます')).toBeNull();
+    first.unmount();
+    render(<UndoNotice undo={null} undone={false} returnedTo="Try" canOperate onUndo={() => undefined} keyHint="← で取り消せます" />);
+    expect(screen.queryByText('← で取り消せます')).toBeNull();
+  });
 });

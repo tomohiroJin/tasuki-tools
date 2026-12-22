@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  backTargetId,
   centerLines,
   clockStyleForPlannedMs,
   clockStyleOf,
@@ -401,5 +402,46 @@ describe('returnedTo（済んだステップへ戻ったか）', () => {
   it('開始前に戻った（最初から）ときは null', () => {
     const d = new Driver([5, 7]).next(1 * MIN);
     expect(returnedTo(d.view(1 * MIN), idleView([5, 7]))).toBeNull();
+  });
+});
+
+/**
+ * 映す表示の ← で戻る先（#771 の 3 切れ目）。いまのステップより前で最後に済んだ（所要が確定し、飛ばしていない）ステップ。
+ */
+describe('backTargetId（← で戻る先）', () => {
+  it('2 つ目のステップが進行中なら、済んだ 1 つ目', () => {
+    const d = new Driver([5, 7]).next(1 * MIN);
+    expect(backTargetId(d.view(1 * MIN + 20_000))).toBe('s-1');
+  });
+
+  it('3 つ目が進行中なら、すぐ前の済んだステップ（2 つ目）', () => {
+    const d = new Driver([1, 2, 3]).next(1 * MIN).next(3 * MIN);
+    expect(backTargetId(d.view(3 * MIN + 20_000))).toBe('s-2');
+  });
+
+  it('すぐ前が飛ばしたステップなら、それを越えて済んだステップへ', () => {
+    const d = new Driver([1, 2, 3]).skip('s-2').next(1 * MIN);
+    expect(backTargetId(d.view(1 * MIN + 20_000))).toBe('s-1');
+  });
+
+  it('終了の後は、最後に済んだステップ（最後が飛ばしなら、その前）', () => {
+    const done = new Driver([1, 2]).next(1 * MIN).next(3 * MIN);
+    expect(backTargetId(done.view(5 * MIN))).toBe('s-2');
+    const skipped = new Driver([1, 2]).skip('s-2').next(1 * MIN);
+    expect(backTargetId(skipped.view(5 * MIN))).toBe('s-1');
+  });
+
+  it('最初のステップ・済んだステップが無いときは null', () => {
+    const d = new Driver([5, 7]);
+    expect(backTargetId(d.view(1000))).toBeNull();
+  });
+
+  it('開始前は null', () => {
+    expect(backTargetId(idleView([5, 7]))).toBeNull();
+  });
+
+  it('一時停止中も同じ（いまのステップより前の済んだステップ）', () => {
+    const d = new Driver([1, 2]).next(1 * MIN).pause(1 * MIN + 30_000);
+    expect(backTargetId(d.view(1 * MIN + 40_000))).toBe('s-1');
   });
 });

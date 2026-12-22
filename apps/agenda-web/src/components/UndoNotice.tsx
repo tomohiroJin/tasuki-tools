@@ -18,16 +18,25 @@ interface Props {
   returnedTo?: string | null;
   canOperate: boolean;
   onUndo: (toId: string | null, seq: number) => void;
+  /**
+   * 渡すと「取り消す」のボタンの代わりに、この文（キーの案内）を添える（映す表示はキーで操作する場で、ボタンを置かない。#771 の 3 切れ目）。
+   * 取り消した知らせ・戻った知らせは、手元の画面と同じ
+   */
+  keyHint?: string;
 }
 
-export function UndoNotice({ undo, undone, returnedTo = null, canOperate, onUndo }: Props) {
+export function UndoNotice({ undo, undone, returnedTo = null, canOperate, onUndo, keyHint }: Props) {
   if (undo !== null) {
     return (
       <div className="run-undo">
         <p className="run-undo-text">{undo.toId === null ? FINISHED_NOTICE : ADVANCED_NOTICE}</p>
-        <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
-          {UNDO_BUTTON}
-        </button>
+        {keyHint !== undefined ? (
+          <p className="run-undo-text run-undo-key">{keyHint}</p>
+        ) : (
+          <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
+            {UNDO_BUTTON}
+          </button>
+        )}
       </div>
     );
   }

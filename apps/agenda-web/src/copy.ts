@@ -155,7 +155,10 @@ export const unskipStepLabel = (n: number, round?: number): string =>
 // 映す表示（spec §7.5）
 export const PROJECT_BUTTON = '映す表示';
 export const PROJECT_EXIT_BUTTON = '手元の表示に戻る';
-export const PROJECT_KEYS_HINT = 'Space で一時停止・→ で次へ・Esc で戻る';
+// ← は「前へ」（進んだ直後は取り消し・それ以外はひとつ前の済んだステップへ）。Esc は「映す表示を閉じる」と語を分け、← の「戻る」と紛れさせない（#771 の 3 切れ目）
+export const PROJECT_KEYS_HINT = 'Space で一時停止・→ で次へ・← で前へ・Esc で映す表示を閉じる';
+/** 映す表示の知らせの横に添える、取り消しのキーの案内（映す表示にはボタンを置かず、文で言う） */
+export const PROJECT_UNDO_HINT = '← で取り消せます';
 export const DRIFT_LABEL = '予定より';
 export const NEXT_STEP_LABEL = '次';
 export const PROJECTED_END_LABEL = '終了見込み';

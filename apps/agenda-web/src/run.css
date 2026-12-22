@@ -582,6 +582,32 @@
   z-index: 1;
   flex: none;
 }
+/* 直前の進み・取り消し・戻りの知らせ（#771 の 3 切れ目）。上端の枠（sticky）の下端に浮かべる（流れの外なので、盤・横の列・操作帯を動かさず、重ならない）。
+   左上に置き、右上の音の切り替えの隅と並ばせない（幅が足りないときは、隅を避けて折り返す）。押せる部品は無いので、下の盤への当たりを奪わない */
+.projection-notice {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: var(--space-4);
+  margin-block-start: var(--space-3);
+  max-inline-size: calc(100% - 9rem);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--dock-edge);
+  border-radius: var(--radius-lg);
+  background: var(--dock-ground);
+  pointer-events: none;
+}
+.projection-notice .run-undo {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  column-gap: var(--space-4);
+}
+.projection-notice .run-undo-text {
+  color: var(--ivory);
+  font-size: var(--font-size-base);
+}
+.projection-notice .run-undo-key {
+  color: var(--ivory-dim);
+}
 /* 音の切り替えの隅。帯が無いときは main と同じく右上の隅に浮かべる（流れの外・スクロールで流れる）。
    上端の枠（sticky）の中に置くと、スクロールしても上に留まり盤の上に乗った */
 .projection-corner {

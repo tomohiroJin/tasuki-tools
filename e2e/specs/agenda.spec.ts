@@ -542,3 +542,61 @@ test.describe('進行タイマーは済んだステップの行から戻れる',
     expect(consoleWatcher.errors).toEqual([]);
   });
 });
+
+/**
+ * 映す表示の `←` キー（#771 の 3 切れ目）。`@core` ではない（本番の確かめには入れない・ルームを 1 つ足す）。
+ * 取り消しの窓（10 秒）の中は取り消し、窓の外はひとつ前の済んだステップへ（確認なし）。窓の外は、知らせが下りるのを実時間で待つ
+ * （窓の判断はサーバーが持つので、画面の時計だけを進めても確かめにならない）。細かい場合分け（飛ばしたステップを越える・修飾キー・押しっぱなし）は単体が持つ。
+ *
+ * @requirements #771
+ */
+test.describe('進行タイマーの映す表示は ← で戻れる', () => {
+  test('Given 2 人が同じルームで A が映す表示 / When A が → のあと ← を押し、窓が閉じてからもう一度 → と ← を押す / Then 窓の中は取り消し、窓の外は前のステップへ戻り、2 人に知らせが出る', async ({
+    page,
+    openPeer,
+    consoleWatcher,
+  }) => {
+    test.setTimeout(90_000);
+    const inviteUrl = await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    const peer = await openPeer('agenda-b');
+    await joinAgendaTool(peer.page, inviteUrl, NAME_B);
+    const b = peer.page;
+    await page.getByRole('button', { name: '映す表示', exact: true }).click();
+    const notice = page.locator('.projection-notice');
+    await expect(notice).toHaveCount(0);
+
+    // → で進む。映す表示にも知らせが出て、ボタンは無く、文で ← を案内する
+    await page.keyboard.press('ArrowRight');
+    await expect(dialName(b)).toHaveText('P を出す');
+    await expect(notice.getByText('次のステップへ進みました', { exact: true })).toBeVisible();
+    await expect(notice.getByText('← で取り消せます', { exact: true })).toBeVisible();
+    await expect(notice.getByRole('button')).toHaveCount(0);
+
+    // 窓の中の ← は取り消し
+    await page.keyboard.press('ArrowLeft');
+    await expect(dialName(b)).toHaveText('K を出す');
+    await expect(notice.getByText('取り消しました', { exact: true })).toBeVisible();
+    await expect(b.locator('.run-undo-text')).toHaveText('取り消しました');
+
+    // もう一度進み、窓（10 秒）が閉じるのを待つ。知らせが下りたら窓の外
+    await page.keyboard.press('ArrowRight');
+    await expect(dialName(b)).toHaveText('P を出す');
+    await expect(notice).toHaveCount(0, { timeout: 20_000 });
+
+    // 窓の外の ← は、確認なしでひとつ前の済んだステップへ戻る（戻り先は一時停止）
+    await page.keyboard.press('ArrowLeft');
+    await expect(dialName(b)).toHaveText('K を出す');
+    await expect(notice.getByText('K を出す に戻りました', { exact: true })).toBeVisible();
+    await expect(b.locator('.run-undo-text')).toHaveText('K を出す に戻りました');
+    await expect(b.getByRole('button', { name: '再開', exact: true })).toBeVisible();
+
+    // 最初のステップでは ← は何もしない
+    await page.keyboard.press('ArrowLeft');
+    await settleFrames(page, b);
+    await expect(dialName(b)).toHaveText('K を出す');
+
+    expect(consoleWatcher.errors).toEqual([]);
+    expect(peer.console.errors).toEqual([]);
+  });
+});

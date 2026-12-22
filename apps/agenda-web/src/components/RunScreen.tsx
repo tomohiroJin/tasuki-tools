@@ -155,10 +155,14 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
         wallNow={wallNow}
         reducedMotion={reducedMotion}
         striking={striking}
+        undone={undone}
+        returnedTo={returnedTo}
         canOperate={canOperate}
         onNext={actions.next}
         onPause={actions.pause}
         onResume={actions.resume}
+        onUndo={actions.undo}
+        onBack={actions.back}
         onExit={() => {
           setProjecting(false);
           setReturnFocus(true);
