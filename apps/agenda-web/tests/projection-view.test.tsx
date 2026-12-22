@@ -370,6 +370,8 @@ describe('映す表示の ← キー', () => {
     projecting(atThird().view(afterWindow));
     expect(screen.queryByText(ADVANCED_NOTICE)).toBeNull();
     expect(screen.queryByText(PROJECT_UNDO_HINT)).toBeNull();
+    // 知らせが無いときは、知らせの枠そのものを描かない
+    expect(document.querySelector('.projection-notice')).toBeNull();
   });
 
   it('Given 映す表示で進んだ直後 / When 取り消されたフレームを受ける / Then 「取り消しました」を映す表示にも出し、案内は消え、読み上げる', () => {

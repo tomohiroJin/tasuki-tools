@@ -1926,4 +1926,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/css-formulas.test.ts"],
     note: "#771 の 3 切れ目。知らせが出入りするたびに盤と操作帯が動き、映す表示の段組みの検査（agenda-projection-dock）が崩れる。",
   },
+  {
+    label: "映す表示が、知らせが無いときも知らせの枠を描く",
+    patch: "apps-agenda-web--projection-notice-always-rendered.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/projection-view.test.tsx"],
+    note: "#771 の 3 切れ目のレビュー。空の枠が常に盤の上に残り、枠の縁が出たままになる。",
+  },
+  {
+    label: "切断中でも映す表示の知らせに「← で取り消せます」を出す",
+    patch: "apps-agenda-web--projection-hint-while-disconnected.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/undo-notice.test.tsx"],
+    note: "#771 の 3 切れ目のレビュー。切断中は ← が効かないのに、取り消せると案内する。",
+  },
 ];

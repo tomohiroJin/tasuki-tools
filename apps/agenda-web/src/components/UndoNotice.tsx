@@ -31,7 +31,8 @@ export function UndoNotice({ undo, undone, returnedTo = null, canOperate, onUndo
       <div className="run-undo">
         <p className="run-undo-text">{undo.toId === null ? FINISHED_NOTICE : ADVANCED_NOTICE}</p>
         {keyHint !== undefined ? (
-          <p className="run-undo-text run-undo-key">{keyHint}</p>
+          // 切断中は ← が効かない（キーは操作できるときだけ働く）ので、案内も出さない
+          canOperate && <p className="run-undo-text run-undo-key">{keyHint}</p>
         ) : (
           <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
             {UNDO_BUTTON}

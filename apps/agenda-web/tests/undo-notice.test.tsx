@@ -67,6 +67,12 @@ describe('UndoNotice', () => {
     expect(screen.queryByRole('button', { name: UNDO_BUTTON })).toBeNull();
   });
 
+  it('Given キーの案内を渡したが操作できない（切断中） / When 取り消せる進みを描く / Then 進んだ知らせだけ出し、効かない ← の案内は出さない', () => {
+    render(<UndoNotice undo={advanced} undone={false} canOperate={false} onUndo={() => undefined} keyHint="← で取り消せます" />);
+    expect(screen.getByText(ADVANCED_NOTICE)).toBeTruthy();
+    expect(screen.queryByText('← で取り消せます')).toBeNull();
+  });
+
   it('Given キーの案内を渡した / When 取り消した知らせ・戻った知らせを描く / Then 案内は添えない', () => {
     const first = render(<UndoNotice undo={null} undone canOperate onUndo={() => undefined} keyHint="← で取り消せます" />);
     expect(screen.getByText(UNDONE_NOTICE)).toBeTruthy();

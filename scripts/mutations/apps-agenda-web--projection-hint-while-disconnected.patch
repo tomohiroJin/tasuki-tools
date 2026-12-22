@@ -1,0 +1,9 @@
+diff --git a/apps/agenda-web/src/components/UndoNotice.tsx b/apps/agenda-web/src/components/UndoNotice.tsx
+--- a/apps/agenda-web/src/components/UndoNotice.tsx
++++ b/apps/agenda-web/src/components/UndoNotice.tsx
+@@ -33,4 +33,4 @@ export function UndoNotice({ undo, undone, returnedTo = null, canOperate, onUndo, keyHint }: Props) {
+         {keyHint !== undefined ? (
+           // 切断中は ← が効かない（キーは操作できるときだけ働く）ので、案内も出さない
+-          canOperate && <p className="run-undo-text run-undo-key">{keyHint}</p>
++          <p className="run-undo-text run-undo-key">{keyHint}</p>
+         ) : (
