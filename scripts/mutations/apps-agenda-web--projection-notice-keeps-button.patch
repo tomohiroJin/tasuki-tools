@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -162,7 +162,7 @@ export function ProjectionView({
+         {/* 知らせは上端の枠の下端に浮かべる（流れの外）。盤・横の列・操作帯を動かさず、重ならない。ボタンは置かず、文で ← を案内する */}
+         {(view.undo !== null || undone || returnedTo !== null) && (
+           <div className="projection-notice">
+-            <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />
++            <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} />
+           </div>
+         )}
+       </div>

@@ -1,13 +1,12 @@
 diff --git a/apps/agenda-web/src/components/UndoNotice.tsx b/apps/agenda-web/src/components/UndoNotice.tsx
-index 2f8cdbf57..c34d4bb76 100644
 --- a/apps/agenda-web/src/components/UndoNotice.tsx
 +++ b/apps/agenda-web/src/components/UndoNotice.tsx
-@@ -23,7 +23,7 @@ export function UndoNotice({ undo, undone, canOperate, onUndo }: Props) {
-     return (
-       <div className="run-undo">
-         <p className="run-undo-text">{undo.toId === null ? FINISHED_NOTICE : ADVANCED_NOTICE}</p>
--        <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
-+        <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, 0)}>
-           {UNDO_BUTTON}
-         </button>
-       </div>
+@@ -33,7 +33,7 @@ export function UndoNotice({ undo, undone, returnedTo = null, canOperate, onUndo, keyHint }: Props) {
+         {keyHint !== undefined ? (
+           <p className="run-undo-text run-undo-key">{keyHint}</p>
+         ) : (
+-          <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, undo.seq)}>
++          <button type="button" className="ui-button ui-button--secondary ui-button--sm run-undo-button" disabled={!canOperate} onClick={() => onUndo(undo.toId, 0)}>
+             {UNDO_BUTTON}
+           </button>
+         )}

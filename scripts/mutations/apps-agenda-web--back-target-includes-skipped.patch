@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/agenda-view.ts b/apps/agenda-web/src/agenda-view.ts
+--- a/apps/agenda-web/src/agenda-view.ts
++++ b/apps/agenda-web/src/agenda-view.ts
+@@ -152,7 +152,7 @@ export function backTargetId(v: AgendaView): string | null {
+   if (to === null) return null;
+   for (let i = Math.min(to, v.steps.length) - 1; i >= 0; i--) {
+     const step = v.steps[i];
+-    if (step !== undefined && !step.skipped && step.spentMs !== null) return step.id;
++    if (step !== undefined && step.spentMs !== null) return step.id;
+   }
+   return null;
+ }
