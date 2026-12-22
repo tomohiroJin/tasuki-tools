@@ -333,6 +333,13 @@
   text-align: start;
   white-space: normal;
 }
+/* 確認のセルは表の幅いっぱい（狭い幅では枠の見える幅より広い）。中の箱を枠の見える幅に収めて左端に貼りつけ、横に動かしても「戻る」が見える範囲に残す */
+.summary-table .back-confirm {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: 100cqi;
+  box-sizing: border-box;
+}
 /* 枠の高さの上限（撮影で詰める値はここ 1 か所）。枠のクラスを付けるかは `StepList.tsx` が決める（値はそこだけに置く） */
 .step-list-rows--scroll {
   max-height: var(--step-list-max-height);
@@ -434,6 +441,8 @@
 }
 .summary-scroll {
   overflow-x: auto;
+  /* 確認の箱が、表の幅でなく枠の見える幅（cqi）に収まるように */
+  container-type: inline-size;
 }
 .summary-table {
   width: 100%;

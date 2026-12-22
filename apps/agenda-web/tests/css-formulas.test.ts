@@ -38,6 +38,14 @@ describe('終了の一覧の「ここに戻る」と確認（#771）', () => {
     expect(css).not.toContain('\n.summary-back td {');
   });
 
+  it('Given 一覧が横にはみ出す幅 / When 規則を見る / Then 確認の箱は一覧の枠の見える幅（cqi）に収め、左端に貼りつく', () => {
+    expect(ruleBody(css, '.summary-scroll')).toContain('container-type: inline-size;');
+    const body = ruleBody(css, '.summary-table .back-confirm');
+    expect(body).toContain('position: sticky;');
+    expect(body).toContain('inset-inline-start: 0;');
+    expect(body).toContain('inline-size: 100cqi;');
+  });
+
   it('Given 狭い幅 / When 規則を見る / Then 「ここに戻る」のボタンは 1 行に保つ', () => {
     expect(ruleBody(css, '.summary-back-button')).toContain('white-space: nowrap;');
   });

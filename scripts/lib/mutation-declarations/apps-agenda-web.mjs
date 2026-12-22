@@ -1849,4 +1849,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/agenda-room.test.tsx"],
     note: "#771 の 2 回目のレビュー。確認の「戻る」が何も起こさない（待ちだけ立つ）。",
   },
+  {
+    label: "終了の一覧の確認の箱が、枠の見える幅でなく表の幅に広がる",
+    patch: "apps-agenda-web--summary-back-box-table-wide.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/css-formulas.test.ts"],
+    note: "#771 の E2E。狭い幅で右端に寄った確認の「戻る」が、一覧の枠の見える範囲の外に出る。",
+  },
+  {
+    label: "終了の一覧の確認の箱が、左端に貼りつかない",
+    patch: "apps-agenda-web--summary-back-box-not-sticky.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/css-formulas.test.ts"],
+    note: "#771 の E2E。一覧を横に動かすと、確認の「戻る」が見える範囲の外へ流れる。",
+  },
 ];

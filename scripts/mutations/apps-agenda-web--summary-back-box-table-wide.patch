@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
+--- a/apps/agenda-web/src/run.css
++++ b/apps/agenda-web/src/run.css
+@@ -337,7 +337,7 @@
+ .summary-table .back-confirm {
+   position: sticky;
+   inset-inline-start: 0;
+-  inline-size: 100cqi;
++  inline-size: 100%;
+   box-sizing: border-box;
+ }
+ /* 枠の高さの上限（撮影で詰める値はここ 1 か所）。枠のクラスを付けるかは `StepList.tsx` が決める（値はそこだけに置く） */
