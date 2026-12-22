@@ -705,7 +705,7 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
       await expect(page.locator('.projection .ui-banner').filter({ hasText: '同期できていません' })).toBeVisible();
       await expect(page.locator('.projection-notice')).toBeVisible();
       // 帯の高さは ResizeObserver が測って変数へ入れる（描画のあとに追いつく）
-      await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--projection-top-height'))).not.toBe('0px');
+      await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--projection-top-height'))).toMatch(/^[1-9]\d*(\.\d+)?px$/);
       const m = await page.evaluate(() => {
         const rect = (sel: string): DOMRect | null => document.querySelector(sel)?.getBoundingClientRect() ?? null;
         const area = (a: DOMRect | null, c: DOMRect | null): number =>
