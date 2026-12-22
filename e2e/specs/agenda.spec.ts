@@ -619,15 +619,18 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
         const area = (a: DOMRect | null, c: DOMRect | null): number =>
           a === null || c === null ? 0 : Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
         const n = rect('.projection-notice');
-        return { dialSvg: area(n, rect('.projection-dial svg')), dialName: area(n, rect('.projection .dial-name')), strip: area(n, rect('.projection-strip.is-shown')) };
+        // 知らせは操作帯の一部。帯の中の操作ボタンとも交わらない
+        const buttons = [...document.querySelectorAll('.projection-strip .ui-button')].reduce((sum, b) => sum + area(n, b.getBoundingClientRect()), 0);
+        return { dialSvg: area(n, rect('.projection-dial svg')), dialName: area(n, rect('.projection .dial-name')), strip: buttons };
       });
     for (const [width, height] of [[320, 568], [568, 320], [768, 1024], [1280, 720]] as const) {
       await page.setViewportSize({ width, height });
       await page.keyboard.press('ArrowRight');
       await expect(page.locator('.projection-notice')).toBeVisible();
-      await page.mouse.move(width / 2, height / 2);
-      await page.mouse.move(width / 2 + 3, height / 2 + 3);
+      // 知らせが出ている間は、マウスを動かさなくても帯が出ている
       await expect(page.locator('.projection-strip')).toHaveClass(/is-shown/);
+      // 背の低い画面は、帯が出ている間は最下部まで送ると中身が帯の上に出る（既存の dock の spec と同じ測り方。送る前は、操作帯そのものも盤の下端に掛かる）
+      await page.locator('.projection').evaluate((el) => el.scrollTo(0, el.scrollHeight));
       expect(await overlaps(), `進んだ直後（${width}×${height}）`).toEqual({ dialSvg: 0, dialName: 0, strip: 0 });
       await page.keyboard.press('ArrowLeft');
       await expect(page.locator('.projection-notice').getByText('取り消しました', { exact: true })).toBeVisible();

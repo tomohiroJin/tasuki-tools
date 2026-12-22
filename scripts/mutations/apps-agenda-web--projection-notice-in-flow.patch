@@ -1,12 +1,10 @@
 diff --git a/apps/agenda-web/src/run.css b/apps/agenda-web/src/run.css
 --- a/apps/agenda-web/src/run.css
 +++ b/apps/agenda-web/src/run.css
-@@ -585,7 +585,7 @@
- /* 直前の進み・取り消し・戻りの知らせ（#771 の 3 切れ目）。上端の枠（sticky）の下端に浮かべる（流れの外なので、盤・横の列・操作帯を動かさず、重ならない）。
-    左上に置き、右上の音の切り替えの隅と並ばせない（幅が足りないときは、隅を避けて折り返す）。押せる部品は無いので、下の盤への当たりを奪わない */
+@@ -586,5 +586,5 @@
+    帯は固定で盤に重ならない余白の仕組み（`use-projection-clearance`）を持つので、知らせも盤・名前に重ならず、出入りで盤が跳ねない */
  .projection-notice {
--  position: absolute;
-+  position: static;
-   top: 100%;
-   inset-inline-start: var(--space-4);
-   margin-block-start: var(--space-3);
+-  flex: 1 0 100%;
++  flex: 0 1 auto;
+ }
+ .projection-notice .run-undo {

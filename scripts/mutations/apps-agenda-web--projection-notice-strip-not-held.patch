@@ -1,0 +1,10 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -94,5 +94,5 @@ export function ProjectionView({
+   // 帯に中身の下端が隠れる量だけ、帯が出ている間の余白を取る（隠れないときは 0 で、帯の出し入れで盤が動かない）
+   // 知らせが出ている間は帯を出したままにする（3 秒で消える挙動は、知らせが下りてから再び効く）
+   const hasNotice = view.undo !== null || undone || returnedTo !== null;
+-  const stripShown = shown || hasNotice;
++  const stripShown = shown;
+   useProjectionClearance(rootRef, bodyRef, stripRef, stripShown);

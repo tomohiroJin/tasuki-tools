@@ -1,12 +1,10 @@
 diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
 --- a/apps/agenda-web/src/components/ProjectionView.tsx
 +++ b/apps/agenda-web/src/components/ProjectionView.tsx
-@@ -160,7 +160,7 @@ export function ProjectionView({
-       <div className="projection-top">
-         {banner}
-         {/* 知らせは上端の枠の下端に浮かべる（流れの外）。盤・横の列・操作帯を動かさず、重ならない。ボタンは置かず、文で ← を案内する */}
--        {(view.undo !== null || undone || returnedTo !== null) && (
+@@ -192,5 +192,5 @@ export function ProjectionView({
+       <div ref={stripRef} className={stripShown ? 'projection-strip is-shown' : 'projection-strip'}>
+         {/* 知らせ（進んだ直後・取り消し・戻り）は帯の最上段に入れ、出ている間は帯を出しておく。帯は盤に重ならない余白の仕組みを持つので、知らせも盤と重ならない。ボタンは置かず、文で ← を案内する */}
+-        {hasNotice && (
 +        {true && (
            <div className="projection-notice">
              <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />
-           </div>

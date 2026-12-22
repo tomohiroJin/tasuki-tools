@@ -92,7 +92,10 @@ export function ProjectionView({
   const bodyRef = useRef<HTMLDivElement>(null);
   const { shown, reveal } = useStrip();
   // 帯に中身の下端が隠れる量だけ、帯が出ている間の余白を取る（隠れないときは 0 で、帯の出し入れで盤が動かない）
-  useProjectionClearance(rootRef, bodyRef, stripRef, shown);
+  // 知らせが出ている間は帯を出したままにする（3 秒で消える挙動は、知らせが下りてから再び効く）
+  const hasNotice = view.undo !== null || undone || returnedTo !== null;
+  const stripShown = shown || hasNotice;
+  useProjectionClearance(rootRef, bodyRef, stripRef, stripShown);
   const paused = view.phase === 'paused';
   const active = view.phase === 'running' || paused;
 
@@ -157,15 +160,7 @@ export function ProjectionView({
   const following = nextStepName(view);
   return (
     <div ref={rootRef} className="projection" data-hides-site-footer tabIndex={-1} onMouseMove={reveal}>
-      <div className="projection-top">
-        {banner}
-        {/* 知らせは上端の枠の下端に浮かべる（流れの外）。盤・横の列・操作帯を動かさず、重ならない。ボタンは置かず、文で ← を案内する */}
-        {(view.undo !== null || undone || returnedTo !== null) && (
-          <div className="projection-notice">
-            <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />
-          </div>
-        )}
-      </div>
+      <div className="projection-top">{banner}</div>
       <div className="projection-corner">{soundToggle}</div>
       <div ref={bodyRef} className="projection-body">
         <div className="projection-dial">
@@ -194,7 +189,13 @@ export function ProjectionView({
           </dl>
         )}
       </div>
-      <div ref={stripRef} className={shown ? 'projection-strip is-shown' : 'projection-strip'}>
+      <div ref={stripRef} className={stripShown ? 'projection-strip is-shown' : 'projection-strip'}>
+        {/* 知らせ（進んだ直後・取り消し・戻り）は帯の最上段に入れ、出ている間は帯を出しておく。帯は盤に重ならない余白の仕組みを持つので、知らせも盤と重ならない。ボタンは置かず、文で ← を案内する */}
+        {hasNotice && (
+          <div className="projection-notice">
+            <UndoNotice undo={view.undo} undone={undone} returnedTo={returnedTo} canOperate={canOperate} onUndo={onUndo} keyHint={PROJECT_UNDO_HINT} />
+          </div>
+        )}
         {active && (
           <>
             <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canOperate} onClick={thenRefocus(paused ? onResume : onPause)}>
