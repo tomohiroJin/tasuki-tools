@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/RunScreen.tsx b/apps/agenda-web/src/components/RunScreen.tsx
+--- a/apps/agenda-web/src/components/RunScreen.tsx
++++ b/apps/agenda-web/src/components/RunScreen.tsx
+@@ -172,7 +172,7 @@
+   const note = extensionLine(view);
+   const onBack = (toId: string, seq: number): void => {
+     setAwaitingBack({ seq, toId });
+-    actions.back(toId, seq);
++    void actions.back;
+   };
+   return (
+     <div className={finished ? 'run run--finished' : 'run'}>

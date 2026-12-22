@@ -1000,6 +1000,26 @@ describe('済んだステップへ戻る', () => {
     expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
   });
 
+  it('Given 自分が S1 へ戻ると押した / When 通番が 2 進んだ（別の人の戻りが続いた）フレームだけを受ける / Then フォーカスを送らない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-2').back(191_000, 's-1');
+    deliverAgenda(d.view(191_000));
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: RESUME_BUTTON }));
+  });
+
+  it('Given 自分が S1 へ戻ると押した / When 通番が +1 で戻り先に着いたが一時停止でないフレームを受ける / Then フォーカスを送らない', () => {
+    const d = atThird();
+    joinedRoom(d.view(181_000));
+    fireEvent.click(screen.getByRole('button', { name: backStepLabel(1) }));
+    fireEvent.click(screen.getByRole('button', { name: BACK_CONFIRM_YES }));
+    d.back(190_000, 's-1');
+    deliverAgenda({ ...d.view(190_000), phase: 'running' });
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: PAUSE_BUTTON }));
+  });
+
   it('Given 終了の一覧から「戻る」を押した / When 戻ったフレームを受ける / Then 「再開」へフォーカスが移る', () => {
     const d = new Driver([1, 2]).next(60_000).next(180_000);
     joinedRoom(d.view(300_000));

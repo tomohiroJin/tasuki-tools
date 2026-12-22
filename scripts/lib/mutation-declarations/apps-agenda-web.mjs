@@ -1843,10 +1843,10 @@ export const PKG_MUTATIONS = [
     note: "#771 の 2 回目のレビュー。ボタンが「ここ／に戻／る」と割れる。",
   },
   {
-    label: "戻った後のフォーカスの待ちを、通番が変わっても下ろさない",
-    patch: "apps-agenda-web--back-wait-never-cleared.patch",
+    label: "確認で「戻る」を押しても、進める画面が戻るコマンドを送らない",
+    patch: "apps-agenda-web--back-not-sent.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/agenda-room.test.tsx"],
-    note: "#771 の 2 回目のレビュー。待ちが残り続ける。",
+    note: "#771 の 2 回目のレビュー。確認の「戻る」が何も起こさない（待ちだけ立つ）。",
   },
 ];
