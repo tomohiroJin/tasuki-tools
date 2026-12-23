@@ -24,25 +24,44 @@ export function affectedFilesOf(patchPath) {
  * files を index の中身へ書き戻す（変異を戻す 1 回の試み）。通常サイクルの復元（入口の `restoreCurrentMutation`）と
  * 前回の異常終了からの回復（下の `recoverFromCrashedRun`）の両方がこれを通る。
  *
- * **先に mtime を今に進める（#831）。** `git checkout --` は stat（大きさ・時刻）が index と一致したファイルを「最新」とみなし、
+ * **先に mtime を epoch 0（1970-01-01）にずらす（#831）。** `git checkout --` は stat（大きさ・時刻）が index と一致したファイルを「最新」とみなし、
  * 中身を読まずに飛ばす。同じ大きさの変異が秒の粒度で同じ時刻に当たると、変異が当たったままでも書き戻さない
  * （`git update-index --refresh`・`--really-refresh` も stat が一致したものは読み直さない。2026-12-24 に一時リポジトリで実測）。
- * 時刻を進めれば stat が index と食い違うので、git は中身を比べて書き戻す。戻ったかは呼び出し側が中身のハッシュで確かめる
+ * stat が index と食い違えば、git は中身を比べて書き戻す。戻ったかは呼び出し側が中身のハッシュで確かめる
  * （`mutation-git.mjs` の `isRestoredToHead`）。無いファイルは触らない（作らない）。
  *
+ * **「今」にしない理由**（#831 の /code-review）: git は mtime を秒の粒度で比べる。変異を当てて戻すまでが index の mtime と同じ秒に
+ * 収まると、「今」も同じ秒になって stat が一致したままになり、1 回目が書き戻さない（300ms の再試行が秒の境目を越えるかに頼る）。
+ * epoch 0 は、作業ツリーのファイルの index の mtime と一致しない値として選んだ。
+ *
+ * 書き戻した後、epoch 0 のまま残ったファイル（中身がすでに index と同じで、git が書き直さなかったもの）は時刻を「今」へ戻す。
+ * 遠い過去の時刻のまま残すと、時刻で見るビルドの道具が古いファイルと読む。stat が index と食い違っても、git は中身を比べて clean とする。
+ *
  * @param {string[]} files - cwd からの相対パス
- * @param {{ cwd?: string, stdio?: import("node:child_process").StdioOptions }} [opts]
+ * @param {{ cwd?: string, stdio?: import("node:child_process").StdioOptions, clock?: () => Date }} [opts]
+ *   clock は「今」（試験が同じ秒の場合を作るために渡す）
  */
-export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit" } = {}) {
-  const now = new Date();
-  for (const f of files) {
+export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit", clock = () => new Date() } = {}) {
+  const touch = (f, time) => {
     try {
-      fs.utimesSync(path.join(cwd, f), now, now);
+      fs.utimesSync(path.join(cwd, f), time, time);
     } catch {
-      // 無い（消えた）ファイルは時刻を進められない。git checkout -- が作り直す
+      // 無い（消えた）ファイルは時刻を変えられない。git checkout -- が作り直す
+    }
+  };
+  for (const f of files) touch(f, new Date(0));
+  try {
+    execFileSync("git", ["checkout", "--", ...files], { cwd, stdio });
+  } finally {
+    const now = clock();
+    for (const f of files) {
+      try {
+        if (fs.statSync(path.join(cwd, f)).mtimeMs === 0) touch(f, now);
+      } catch {
+        // 無いファイルは見ない
+      }
     }
   }
-  execFileSync("git", ["checkout", "--", ...files], { cwd, stdio });
 }
 
 /**

@@ -171,4 +171,33 @@ describe("戻す（checkoutFromIndex）: stat が一致して中身が違うフ�
     assert.equal(fs.readFileSync(path.join(dir, "a.ts"), "utf8"), ORIGINAL, "git checkout -- が書き戻さなかった");
     assert.equal(isRestoredToHead(["a.ts"], dir), true);
   });
+
+  /**
+   * 「今」が index の mtime と同じ秒の中にある場合（#831 の /code-review）。変異を当てて戻すまでが 1 秒に収まると、時刻を「今」へ
+   * 進めても git は秒の粒度で比べて stat が一致したと見て、1 回目の `git checkout --` が書き戻さない（再試行が秒の境目を越えるかに頼る）。
+   * 本物の時計で同じ秒を毎回作るのは境目に左右されるので、時計を注入して「index の mtime と同じ秒の半ば」を「今」として渡す。
+   */
+  test("「今」が index の mtime と同じ秒の中でも、1 回目の書き戻しで戻す", (t) => {
+    // Given: index の mtime は past（秒ちょうど）。「今」を同じ秒の 0.5 秒後にする
+    const { dir, past } = repo(t);
+    mutateKeepingStat(dir, "a.ts", past);
+    const sameSecond = new Date(past.getTime() + 500);
+    // When: 1 回だけ書き戻す
+    checkoutFromIndex(["a.ts"], { cwd: dir, stdio: "pipe", clock: () => sameSecond });
+    // Then
+    assert.equal(fs.readFileSync(path.join(dir, "a.ts"), "utf8"), ORIGINAL, "同じ秒の中で、1 回目の git checkout -- が書き戻さなかった");
+  });
+
+  test("中身が index と同じで書き戻されなかったファイルの mtime を、遠い過去のまま残さない", (t) => {
+    // Given: 触っていないファイル（前回の異常終了からの回復で、すでに戻っていた場合）
+    const { dir } = repo(t);
+    const before = Date.now();
+    // When
+    checkoutFromIndex(["b.ts"], { cwd: dir, stdio: "pipe" });
+    // Then: 中身はそのまま、時刻は「今」（ビルドの道具が古いファイルと見ない）、git status も clean
+    assert.equal(fs.readFileSync(path.join(dir, "b.ts"), "utf8"), ORIGINAL);
+    assert.ok(fs.statSync(path.join(dir, "b.ts")).mtimeMs >= before - 2000, "mtime が遠い過去のまま残った");
+    assert.equal(git(dir, "status", "--porcelain"), "");
+    assert.equal(isRestoredToHead(["b.ts"], dir), true);
+  });
 });

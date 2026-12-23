@@ -29,7 +29,7 @@ export const RESTORE_RETRY_DELAY_MS = 300;
  * @param {() => void} io.checkoutFn - 復元コマンドを 1 回試みる。失敗時は投げてよい
  *   （ここで捕まえ、次の試行へ回す。最後の試行の例外も握りつぶし、戻ったかどうかは
  *   常に isRestoredFn で判定する）
- * @param {() => boolean} io.isRestoredFn - files が HEAD と一致していれば true
+ * @param {() => boolean} io.isRestoredFn - files が HEAD と一致していれば true。投げたら「戻っていない」として次の試行へ回す
  * @param {(attempt: number) => void} io.waitFn - 次の試行前の待機（試行番号を渡す）
  * @param {number} [io.maxAttempts]
  * @returns {{ restored: boolean, attempts: number }}
@@ -45,10 +45,23 @@ export function restoreWithRetry(
       // 投げても即座には諦めない。index.lock の競合は一過性であり得るため、
       // 最終判定は下の isRestoredFn に委ねる（コマンドの成否では判定しない）。
     }
-    if (isRestoredFn()) return { restored: true, attempts: attempt };
+    if (restoredOrFalse(isRestoredFn)) return { restored: true, attempts: attempt };
     if (attempt < maxAttempts) waitFn(attempt);
   }
   return { restored: false, attempts: maxAttempts };
+}
+
+/**
+ * 戻ったかの確かめを 1 回流す。**投げたら「戻っていない」とする**（#831 の /code-review）。
+ * 確かめは中身のハッシュ（`git ls-files`・`git hash-object`）を取るので、ファイルが途中で消えた・clean フィルタが失敗した、で投げうる。
+ * 例外のまま抜けると、再試行も致命の知らせも飛ばし、シグナルの経路では何も知らせずに変異が当たったまま残る。
+ */
+function restoredOrFalse(isRestoredFn) {
+  try {
+    return isRestoredFn() === true;
+  } catch {
+    return false;
+  }
 }
 
 /**

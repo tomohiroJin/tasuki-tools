@@ -111,6 +111,44 @@ describe("復元の再試行と検証", () => {
     assert.equal(calls, 4);
   });
 
+  test("isRestoredFn が投げ続けても、抜けずに「戻っていない」として最大試行回数まで再試行する（#831 の /code-review）", () => {
+    // Given: 戻ったかの確かめ（ls-files・hash-object）が投げる —— ファイルが途中で消えた・clean フィルタが失敗した、など
+    let checkoutCalls = 0;
+    let result;
+    // When
+    assert.doesNotThrow(() => {
+      result = restoreWithRetry(["a.ts"], {
+        checkoutFn: () => {
+          checkoutCalls += 1;
+        },
+        isRestoredFn: () => {
+          throw new Error("hash-object failed");
+        },
+        waitFn: () => {},
+        maxAttempts: 3,
+      });
+    }, "isRestoredFn の例外がそのまま抜け、再試行も致命の知らせも飛ばした");
+    // Then: 致命的な結果を返す（呼び出し側が知らせを出し、マーカーを残す）
+    assert.equal(result.restored, false);
+    assert.equal(result.attempts, 3);
+    assert.equal(checkoutCalls, 3);
+  });
+
+  test("isRestoredFn が 1 回だけ投げ、次の試行で戻れば、戻ったとする", () => {
+    let calls = 0;
+    const result = restoreWithRetry(["a.ts"], {
+      checkoutFn: () => {},
+      isRestoredFn: () => {
+        calls += 1;
+        if (calls === 1) throw new Error("ENOENT");
+        return true;
+      },
+      waitFn: () => {},
+      maxAttempts: 5,
+    });
+    assert.deepEqual(result, { restored: true, attempts: 2 });
+  });
+
   test("致命的な結果のメッセージに、残っているファイル名がすべて出る", () => {
     // Given / When
     const msg = formatRestoreFailureMessage(
