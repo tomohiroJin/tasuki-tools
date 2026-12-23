@@ -145,6 +145,28 @@ describe("宣言の表の置き場（#380）", () => {
     }
   });
 
+  test("割った先のファイルは PKG_MUTATIONS と RESERVED_* だけを export し、宣言の値は文字列・数・文字列の配列だけ（#829）", async () => {
+    // --changed は基準と今の宣言を値で比べて「変えた」を決める。関数・正規表現の値や、宣言の外の export に効く値は比較から漏れる
+    for (const name of fs.readdirSync(DECLARATIONS_DIR_ABS)) {
+      // Given / When
+      const mod = await import(pathToFileURL(path.join(DECLARATIONS_DIR_ABS, name)).href);
+      // Then
+      for (const key of Object.keys(mod)) {
+        assert.ok(key === "PKG_MUTATIONS" || key.startsWith("RESERVED_"), `${name} が宣言の外の名前を export している: ${key}`);
+        if (key.startsWith("RESERVED_")) assert.equal(typeof mod[key], "string", `${name} の ${key}`);
+      }
+    }
+    for (const m of MUTATIONS) {
+      for (const [key, value] of Object.entries(m)) {
+        const ok =
+          typeof value === "string" ||
+          (typeof value === "number" && Number.isFinite(value)) ||
+          (Array.isArray(value) && value.every((v) => typeof v === "string"));
+        assert.ok(ok, `変異 ${m.id} の ${key} が文字列・数・文字列の配列ではない`);
+      }
+    }
+  });
+
   test("割った先のファイルの宣言は、1 件残らず入口の MUTATIONS に入り、pkg がファイル名と合う（#723）", async () => {
     // Given: 割った先（予約の帯の共通ファイルを除く）を、入口を通さずに 1 つずつ読む。
     // 入口の束ね忘れ（import はあるが配列に並べていない）は、機構の検査（上）では見えない

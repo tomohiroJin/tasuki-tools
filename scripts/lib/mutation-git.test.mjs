@@ -1,5 +1,9 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { loadDeclarationsAt } from "./mutation-git.mjs";
 import { MUTATIONS } from "./mutation-declarations.mjs";
 
@@ -23,6 +27,40 @@ describe("loadDeclarationsAt: 基準の宣言を git から読む（#829）", ()
       loaded.find((m) => m.id === 3830),
       frozen,
     );
+  });
+
+  test("基準と HEAD で宣言が違えば、基準（merge-base）の側の宣言を返す（HEAD の宣言を返さない）", () => {
+    // Given: 一時のリポジトリに、宣言の tests だけが違う 2 つのコミット（基準 → HEAD）を作る
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), "tasuki-829-git-"));
+    try {
+      const git = (...args) =>
+        execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args], {
+          cwd: repo,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        }).trim();
+      const write = (rel, text) => {
+        fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+        fs.writeFileSync(path.join(repo, rel), text);
+      };
+      const declaration = (tests) =>
+        `export const PKG_MUTATIONS = [{ id: 1, patch: "m1-x.patch", pkg: "apps/x", tests: [${JSON.stringify(tests)}], label: "x" }];\n`;
+      git("init", "-q");
+      write(ENTRY, `import { PKG_MUTATIONS } from "./mutation-declarations/apps-x.mjs";\nexport const MUTATIONS = [...PKG_MUTATIONS];\n`);
+      write("scripts/lib/mutation-declarations/apps-x.mjs", declaration("tests/base.test.ts"));
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+      const base = git("rev-parse", "HEAD");
+      write("scripts/lib/mutation-declarations/apps-x.mjs", declaration("tests/head.test.ts"));
+      git("commit", "-q", "-am", "head");
+      // When
+      const loaded = loadDeclarationsAt(base, ENTRY, { cwd: repo });
+      // Then: 基準の側の tests が返る。HEAD の側を返すと、tests だけを書き換えた宣言が「変えた」に数えられない
+      assert.deepEqual(loaded.map((m) => m.tests), [["tests/base.test.ts"]]);
+      assert.deepEqual(loadDeclarationsAt("HEAD", ENTRY, { cwd: repo }).map((m) => m.tests), [["tests/head.test.ts"]]);
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   test("基準が無ければ投げる（呼び出し側が全件に倒す）", () => {

@@ -100,8 +100,9 @@ export function changedFilesSince(base) {
  * 読み込みは同期の `require`（Node の require(esm)）で行う。入口の `main()` が同期のため。宣言のファイルはトップレベルの await を使わない。
  * 読めなければ投げる（基準や入口が無い・git が失敗した・読み込みが例外）。呼び出し側（選び方）は全件に倒す。
  */
-export function loadDeclarationsAt(base, entryRelPath) {
-  const opts = { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
+export function loadDeclarationsAt(base, entryRelPath, { cwd = REPO_ROOT } = {}) {
+  // cwd は試験が一時のリポジトリを指すためのもの（基準と HEAD で宣言が違う局面を作る。#829 のレビュー）
+  const opts = { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
   const mergeBase = execFileSync("git", ["merge-base", base, "HEAD"], opts).trim();
   const sources = new Map();
   const show = (rel) => {

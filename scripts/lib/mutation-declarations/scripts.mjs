@@ -4647,4 +4647,11 @@ export const PKG_MUTATIONS = [
     tests: ["lib/mutation-select.test.mjs"],
     note: "#829。基準の宣言を取り出せないと、足した変異が 1 件も選ばれないまま緑になる。",
   },
+  {
+    label: "--changed の基準の宣言を、merge-base でなく HEAD から読む（基準と今の宣言が常に同じになる）",
+    patch: "scripts--select-base-declarations-read-from-head.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#829 の敵対的レビュー。宣言の tests だけを書き換えた変異が「変えた」に数えられず、手元で 1 件も流れない。",
+  },
 ];
