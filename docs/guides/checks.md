@@ -26,6 +26,7 @@ node scripts/audit-agent-guard.mjs               # AI ツールの設定（.clau
 node scripts/audit-codex-guard.mjs               # Codex の設定（.codex/hooks.json）が本番デプロイを deny で止める入口へ配線されているか（ADR-0032 の追記・#578）
 node scripts/audit-adr-index.mjs                 # ADR の索引（各置き場の README の一覧・主題別の地図・docs/adr/addenda.md）が ADR の実体と合っているか（ADR-0030 決定 2・#723。下の段落）
 node scripts/mutation-check.mjs                  # 変異検査
+node scripts/mutation-patch-check.mjs            # 変異のパッチが全部いまのコードへ当たるか（読むだけ。push の前に流す。#830・下の段落）
 node scripts/check-links.mjs                     # リンク検査
 
 # 自己テスト（対象は git から導出。scripts/*.test.mjs 全件）
@@ -170,6 +171,11 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
   子の出力は行の頭に `[w番号]` を付けてその場で流れます。子のテストランナーの並列は、コア ÷ ワーカーの数に抑えます（`--test-workers`。時間切れを「検出」と数えないため）
 - **変異が増えて CI が遅くなったら、`.github/workflows/ci.yml` の `mutation` ジョブの matrix の行を足します**（スクリプトは変えない）。
   目安は設計正本 §6。各シャード・各ワーカーの所要時間はログの最後に出ます
+
+**変異のパッチが当たるかは、`scripts/mutation-patch-check.mjs` が流す前に確かめます**（#830）。`scripts/mutations/*.patch` の全件に
+`git apply --check` をかけ、当たらないパッチの名前を並べて非 0 で終わります（0 件も非 0）。作業ツリーを書き換えません。根はスクリプトの置き場から決めます。
+CI と `pnpm check:fast` では、同じ確かめ（`scripts/lib/mutation-patch-apply.mjs`）を `scripts/mutation-check.test.mjs` の「宣言した変異が当たること」が流すので、
+別の段にはしていません。push の前に単独で流す手順は [`mutations.md`](procedures/mutations.md) の「作り直す」にあります。
 
 **変異を足すときは、宣言を表 `MUTATIONS` に足し（その `pkg` のファイル `scripts/lib/mutation-declarations/<pkg の / を - に替えた名前>.mjs` の末尾）、パッチを `scripts/mutations/` に置きます**
 （宣言とパッチは 1 対 1。ID は詰めない・使い回さない）。表は #380 で機構（`scripts/mutation-check.mjs`）から分け、#723 で置き場ごとのファイルに割りました（`scripts/lib/mutation-declarations.mjs` は束ねる入口）。

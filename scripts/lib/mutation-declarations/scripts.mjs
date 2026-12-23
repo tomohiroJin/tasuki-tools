@@ -4626,4 +4626,11 @@ export const PKG_MUTATIONS = [
     tests: ["lib/discard-guard.test.mjs"],
     note: "2026-12-21 の #804 の PR #817 の 3 回目のレビュー（docs/adr/0037 の追記）。許可リストが欠けると、日常の git status が deny になり作業が止まる。",
   },
+  {
+    label: "パッチが当たるかの確かめが、git apply --check の終了コード 1（当たらない）を当たったと数える",
+    patch: "scripts--patch-check-exit-1-counted-as-applies.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-patch-apply.test.mjs"],
+    note: "#830。当たらないパッチが push の前の確かめ（mutation-patch-check.mjs）と自己テストの「宣言した変異が当たること」をすり抜け、CI の変異のシャードで初めて止まる。",
+  },
 ];
