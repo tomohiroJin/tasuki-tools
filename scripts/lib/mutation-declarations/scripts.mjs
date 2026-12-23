@@ -4626,4 +4626,25 @@ export const PKG_MUTATIONS = [
     tests: ["lib/discard-guard.test.mjs"],
     note: "2026-12-21 の #804 の PR #817 の 3 回目のレビュー（docs/adr/0037 の追記）。許可リストが欠けると、日常の git status が deny になり作業が止まる。",
   },
+  {
+    label: "git restore の --worktree/-W を --staged と取り違え、作業ツリーを戻す restore を変更の有無を見ずに通す",
+    patch: "scripts--discard-restore-worktree-passes.patch",
+    pkg: "scripts",
+    tests: ["lib/discard-guard.test.mjs"],
+    note: "#836（docs/adr/0037 の 2026-12-24 の追記）。git restore --source <rev> --worktree -- <path> が、作業ツリーの未コミットの変更を聞かずに消す。",
+  },
+  {
+    label: "git restore --staged --worktree を、--staged だけと同じに通す（作業ツリーも戻すのに変更を見ない）",
+    patch: "scripts--discard-restore-staged-worktree-passes.patch",
+    pkg: "scripts",
+    tests: ["lib/discard-guard.test.mjs"],
+    note: "#836（docs/adr/0037 の 2026-12-24 の追記）。git restore -SW <path> が、作業ツリーとステージ済みの変更を聞かずに消す。",
+  },
+  {
+    label: "git restore --staged --worktree を、作業ツリーの変更だけで見る（ステージ済みだけの変更を見ない）",
+    patch: "scripts--discard-restore-staged-worktree-scope-worktree.patch",
+    pkg: "scripts",
+    tests: ["lib/discard-guard.test.mjs"],
+    note: "#836（docs/adr/0037 の 2026-12-24 の追記）。git add した変更が、git restore --staged --worktree で聞かずに消える。",
+  },
 ];
