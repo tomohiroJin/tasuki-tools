@@ -34,7 +34,8 @@
  *
  * ## 手順書との関係
  *
- * `docs/guides/procedures/adversarial-review.md` の `git checkout origin/main -- <テスト>` → `git checkout HEAD -- <テスト>` は、
+ * #837 以降、手順書は往復しない（重ねたらコミットする）。作業ツリー側の差だけを見るこの決まりは、往復していた頃からのもので、今も正しい。
+ * 往復（`git checkout origin/main -- <テスト>` → `git checkout HEAD -- <テスト>`）は、
  * 1 回目で index と作業ツリーを書き換える（HEAD との差は **ステージ済みの変更**になる）ので、2 回目を止めないよう、
  * `checkout`・`restore` では**作業ツリーの未コミットの変更（index との差）だけ**を見る。ステージ済みだけの変更を
  * `git checkout <rev> -- <path>` が上書きするときは聞かない（ADR-0037 の残余）。stash と reset --hard は index の変更も見る。
