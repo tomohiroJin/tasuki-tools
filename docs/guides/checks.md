@@ -144,6 +144,14 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 | PR を出す前 | `--changed`（足りなければ `--jobs <コアの数>` を足す）。全件に倒れたら手元は `--id` で絞り、全件は CI に任せる | 触った範囲だけ: 関係するアプリの spec＋`@core`（`pnpm e2e -- --grep @core`）。全件は CI に任せる。単体は `pnpm check:fast` が全パッケージを流す（DoD 1） |
 | CI | 全件を `--shard k/n` でジョブに分け、各ジョブが `--jobs` で並列に流す | 全件を `e2e-shard`（matrix 4 本。`--shard k/n`）に分けて流し、集約ジョブ `e2e` が全シャードの結果をまとめる（#801） |
 
+**CSS だけの直しでも、そのアプリの単体と、横断の段組みの E2E を流してから push します**（#834。まとめ役が自分で直すときも同じ）。
+CSS には単体の約束（各アプリの `tests/spacing-css.test.ts` ほか。余白の持ち主・トークン）と、横断の E2E（`e2e/specs/layout*.spec.ts`・`e2e/specs/block-gaps.spec.ts`）がかかっています。
+#825 では、まとめ役が子の margin だけの直しを単体を流さずに push し、余白の持ち主の約束（`spacing-css.test.ts`）に反して CI が落ちました。
+
+- 単体: `pnpm -C <作業ツリー>/apps/<アプリ> test`（触ったアプリの全件。`spacing-css.test.ts` を含む）。共有の CSS（`packages/ui`）なら、使う全アプリ分（`pnpm check:fast` が全パッケージを流す）
+- E2E: `cd e2e && pnpm exec playwright test specs/block-gaps.spec.ts specs/layout.spec.ts`（触った画面の `*-layout.spec.ts` も足す）。全件は流さない（上の表）
+- 置き場そのものを変えるときは、先に実画面で測る（[`live-check.md`](./procedures/live-check.md)「要素の置き場を決める前に測る」）
+
 `pnpm check:fast` は E2E を省略します。`pnpm check:full` は E2E の全シャードを順に流すので、E2E の部分だけで手元で約 30 分かかります（変異の全シャードも流すので、全体はもっと長くなります）。PR の前の既定にはしません（CI の結果を待つか、上の絞り込みを使う）。
 
 - `--changed` は `origin/main` との差分から、**同じパッケージの中で**関係する変異を選びます（パッケージ間の依存はたどりません）。
