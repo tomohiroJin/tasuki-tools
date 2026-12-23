@@ -133,8 +133,10 @@ CSS の測り・置き場（sticky の枠・帯の高さを測って寄せる・
 
 1. まず単体で捕まえられないかを考える。測りの計算を純粋な関数に出せるなら、そこを単体のテストと変異で守る
 2. 壊す前に、どのテストが落ちるはずかを書く
-3. 壊して戻す手順は、上の「3. パッチを作る」と同じ（壊す前に `git diff --quiet -- <ファイル>`・差分を作業ツリーの外へ取る・`git apply -R` で戻す）。戻したら `git status --porcelain -- <ファイル>` を見る
-4. 触った spec だけを流す（`cd e2e && pnpm exec playwright test specs/<名前>.spec.ts`。`docs/guides/checks.md` の段の表）。壊した状態で赤・戻した状態で緑を見る
+3. 次の順で流す。壊す前に `git diff --quiet -- <ファイル>` で差分が無いことを確かめ、上の「3. パッチを作る」と同じに、壊す → 差分を作業ツリーの外へ取る →
+   **壊した状態で赤を見る** → `git apply -R <パッチ>` で戻す → `git status --porcelain -- <ファイル>` が空 → **戻した状態で緑を見る**
+4. 触った spec だけを流す（`pnpm -C e2e e2e specs/<名前>.spec.ts`。別の作業ツリーでは `pnpm -C <作業ツリー>/e2e e2e specs/<名前>.spec.ts`。`docs/guides/checks.md` の段の表）。
+   `cd` で動かない。`e2e` のスクリプトが `TASUKI_E2E_TARGET=local` を付ける（`pnpm exec playwright test` では付かず、ハーネスが落ちる）
 5. PR 本文に、下の形で残す。壊し方ごとに 1 つ。「確かめた」の 1 文だけにしない（#828 はそれで、壊し方と赤が残らなかった）
 
 PR 本文に残す形（「テスト方法」の後ろに足す）:
@@ -152,7 +154,7 @@ PR 本文に残す形（「テスト方法」の後ろに足す）:
   <git diff の出力>
   ```
 
-- 流したコマンド: `cd e2e && pnpm exec playwright test specs/<名前>.spec.ts`
+- 流したコマンド: `pnpm -C e2e e2e specs/<名前>.spec.ts`
 - 赤の出力（落ちたテストの名前と、期待と実際の行）:
 
   ```text
