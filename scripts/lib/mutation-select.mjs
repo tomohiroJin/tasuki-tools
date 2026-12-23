@@ -121,33 +121,102 @@ export function selectMutations(mutations, resolved) {
  * 条件 1 から `${patchDir}/` 配下は外す。`pkg` が `scripts` の変異は、無関係なパッチの変更でも
  * `scripts/` 配下に当たって全部選ばれてしまうため（パッチの変更は条件 3 が扱う）。
  *
- * **全件に倒す**: 差分が取れない（`changedFiles === null`）か、変異検査の機構が差分にあるか、
+ * 4. その変異の宣言を、基準から足した・変えた（#829。下の「宣言のファイル」）
+ *
+ * **宣言のファイル**（`declarationDir` の下。`scripts/lib/mutation-declarations/` の pkg ごとのファイルと予約の帯の文言）は、
+ * 機構の一覧（入口の import をたどったもの）に入るが、**機構に数えない**。差分にあれば、基準の宣言（`loadBaseDeclarations()`）と
+ * 今の宣言（`mutations`）を ID で突き合わせ、足した・変えた宣言を条件 4 で選ぶ。消した宣言は選ばない（流す変異が無い）。
+ * 宣言のファイルは条件 1 の pkg 配下の変更にも数えない（`scripts/` の下にあるので、数えると pkg が `scripts` の変異が全部選ばれる）。
+ * 束ねる入口（`scripts/lib/mutation-declarations.mjs`）・ID の決め方（`mutation-id.mjs`）など、宣言の読み込みと書式を決めるファイルは
+ * `declarationDir` の外にあるので、今までどおり機構として全件に倒す。
+ *
+ * **全件に倒す**: 差分が取れない（`changedFiles === null`）か、変異検査の機構（宣言のファイルを除く）が差分にあるか、
  * リポジトリのルート直下の `.md` 以外のファイル（lockfile・`package.json`・`tsconfig.base.json` など、
- * 全パッケージのテストに効く共通設定）が差分にあるとき。
+ * 全パッケージのテストに効く共通設定）が差分にあるか、宣言のファイルが差分にあるのに基準の宣言を読めない（投げた）とき。
  * 迷ったら多く流す（`scripts/ci-scope.mjs` と同じ fail-open の向き）。
+ *
+ * `ignoreUnreadableBase` は手元で絞る候補（{@link narrowingCandidates}）のためのもの。基準の宣言を読めなければ条件 4 を使わない。
  */
-function selectByChange(mutations, { changedFiles, mechanismFiles, patchDir, affectedFilesOf, ignoreRootConfigs = false, notPkgChanges = [] }) {
+function selectByChange(
+  mutations,
+  {
+    changedFiles,
+    mechanismFiles,
+    patchDir,
+    affectedFilesOf,
+    declarationDir = null,
+    loadBaseDeclarations = null,
+    ignoreRootConfigs = false,
+    ignoreUnreadableBase = false,
+    notPkgChanges = [],
+  },
+) {
   const all = (reason) => ({
     selected: mutations.map((mutation) => ({ mutation, reasons: [reason] })),
     fallbackToAll: reason,
   });
   if (changedFiles === null) return all("差分が取れない");
   const changed = new Set(changedFiles);
-  const touchedMechanism = mechanismFiles.filter((f) => changed.has(f));
+  const isDeclarationFile = (f) => declarationDir !== null && f.startsWith(declarationDir);
+  const touchedMechanism = mechanismFiles.filter((f) => changed.has(f) && !isDeclarationFile(f));
   if (touchedMechanism.length > 0) return all(`変異検査の機構が変わった（${touchedMechanism.join(", ")}）`);
   const rootConfigs = ignoreRootConfigs ? [] : changedFiles.filter((f) => !f.includes("/") && !f.endsWith(".md"));
   if (rootConfigs.length > 0) return all(`ルートの共通設定が変わった（${rootConfigs.join(", ")}）`);
 
+  // 条件 4 の材料。宣言のファイルが差分に無ければ、基準の宣言を読まない（git に聞く手間を省く）
+  let declarationChanges = new Map();
+  if (changedFiles.some(isDeclarationFile)) {
+    try {
+      declarationChanges = diffDeclarations(loadBaseDeclarations(), mutations);
+    } catch (e) {
+      if (!ignoreUnreadableBase) return all(`基準の宣言を読めない（${e.message}）`);
+    }
+  }
+
   const selected = [];
   for (const mutation of mutations) {
     const reasons = [];
-    // `${pkg}/` で比べる。`apps/a` が `apps/a-x` に前方一致で当たらないように。パッチの置き場は除く
-    if (changedFiles.some((f) => f.startsWith(`${mutation.pkg}/`) && !f.startsWith(`${patchDir}/`) && !notPkgChanges.includes(f))) reasons.push(`pkg 配下の変更（${mutation.pkg}）`);
+    // `${pkg}/` で比べる。`apps/a` が `apps/a-x` に前方一致で当たらないように。パッチの置き場・宣言のファイルは除く
+    if (
+      changedFiles.some(
+        (f) => f.startsWith(`${mutation.pkg}/`) && !f.startsWith(`${patchDir}/`) && !isDeclarationFile(f) && !notPkgChanges.includes(f),
+      )
+    ) {
+      reasons.push(`pkg 配下の変更（${mutation.pkg}）`);
+    }
     if (affectedFilesOf(mutation).some((f) => changed.has(f))) reasons.push("パッチが触るファイルの変更");
     if (changed.has(`${patchDir}/${mutation.patch}`)) reasons.push("パッチ自体の変更");
+    if (declarationChanges.has(mutation.id)) reasons.push(declarationChanges.get(mutation.id));
     if (reasons.length > 0) selected.push({ mutation, reasons });
   }
   return { selected, fallbackToAll: null };
+}
+
+/**
+ * 基準の宣言と今の宣言を ID で突き合わせ、足した・変えた宣言の ID から理由への Map を返す。消した宣言は入れない。
+ * 「変えた」はキーの並びに依らずに比べる（`label`・`note` だけの書き換えも変えたに数える。迷ったら多めに）。
+ */
+function diffDeclarations(baseDeclarations, headDeclarations) {
+  if (!Array.isArray(baseDeclarations)) throw new Error("基準の宣言が配列ではありません");
+  const before = new Map(baseDeclarations.map((d) => [d.id, canonical(d)]));
+  const result = new Map();
+  for (const d of headDeclarations) {
+    if (!before.has(d.id)) result.set(d.id, "宣言を足した");
+    else if (before.get(d.id) !== canonical(d)) result.set(d.id, "宣言を変えた");
+  }
+  return result;
+}
+
+/** 宣言を、キーの並びに依らない文字列にする（値は文字列・数・配列・入れ子のオブジェクト）。 */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.keys(value)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "undefined";
 }
 
 /**
@@ -178,9 +247,9 @@ export function mechanismFilesFrom(source, selfRelPath, readSource = null) {
 }
 
 /**
- * `--changed` が全件に倒れたとき、手元で絞るための候補（#508）。全件に倒す 2 つの条件（機構・ルートの共通設定）を
- * 外して、同じ規則で選び直す。**宣言の `tests`・`pkg` の書き換えだけの変異は拾わない**（そのために全件へ倒している）。
- * 拾い漏れは CI の全件が拾う。差分が取れないときは null。
+ * `--changed` が全件に倒れたとき、手元で絞るための候補（#508）。全件に倒す条件（機構・ルートの共通設定・基準の宣言を読めない）を
+ * 外して、同じ規則で選び直す。足した・変えた宣言も拾う（#829）。**基準の宣言を読めなかったときだけ、宣言の書き換えだけの変異を拾わない**
+ * （そのために全件へ倒している）。拾い漏れは CI の全件が拾う。差分が取れないときは null。
  */
 export function narrowingCandidates(mutations, resolved) {
   if (resolved.kind !== "changed" || resolved.changedFiles === null) return null;
@@ -190,6 +259,7 @@ export function narrowingCandidates(mutations, resolved) {
     ...resolved,
     mechanismFiles: [],
     ignoreRootConfigs: true,
+    ignoreUnreadableBase: true,
     notPkgChanges: resolved.mechanismFiles,
   });
   return selected.map((s) => s.mutation);
@@ -233,11 +303,11 @@ export function formatForecast(selector, { selected, fallbackToAll }, { seconds,
   if (candidates !== null && candidates.length > 0) {
     lines.push(
       `  手元で絞るなら: node scripts/mutation-check.mjs --id ${candidates.map((m) => m.id).join(",")}` +
-        `（差分のパッケージ・パッチに当たる ${candidates.length} 件` +
-        `${candidateSeconds === null ? "" : `・見込み約 ${formatDuration(candidateSeconds)}`}。宣言の tests・pkg の書き換えだけの変異は拾いません）`,
+        `（差分のパッケージ・パッチ・足した・変えた宣言に当たる ${candidates.length} 件` +
+        `${candidateSeconds === null ? "" : `・見込み約 ${formatDuration(candidateSeconds)}`}。基準の宣言を読めなかったときは、宣言の書き換えだけの変異を拾いません）`,
     );
   } else {
-    lines.push("  手元で絞るなら: --id <ID> か --pkg <パッケージ>（差分のパッケージ・パッチに当たる変異はありません）");
+    lines.push("  手元で絞るなら: --id <ID> か --pkg <パッケージ>（差分のパッケージ・パッチ・足した・変えた宣言に当たる変異はありません）");
   }
   return lines;
 }

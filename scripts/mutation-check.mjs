@@ -96,12 +96,13 @@ import {
 import { createControlCache } from "./lib/mutation-control-cache.mjs";
 import { parseJobs, parseTestWorkers } from "./lib/mutation-parallel.mjs";
 import { MUTATIONS } from "./lib/mutation-declarations.mjs";
-import { MUTATIONS_DIR, REPO_ROOT, WORKSPACE_ROOT } from "./lib/mutation-paths.mjs";
+import { MUTATIONS_DIR, REPO_ROOT, WORKSPACE_ROOT, DECLARATIONS_DIR, DECLARATIONS_ENTRY } from "./lib/mutation-paths.mjs";
 import {
   gitStatusPorcelain,
   gitStatusPorcelainStrict,
   isRestoredToHead,
   changedFilesSince,
+  loadDeclarationsAt,
   refExists,
   baseFreshnessLine,
 } from "./lib/mutation-git.mjs";
@@ -200,12 +201,16 @@ function applyMutation(mutation) {
  * parseSelector の結果に、`--changed` のときだけ選び方の材料を足す。
  * リポジトリのルートとワークスペースのルートが違うときは、`pkg`（ワークスペース基準）と
  * 差分（リポジトリ基準）を比べられないので、差分を null にして全件に倒す。
+ * 基準の宣言（#829）は、宣言のファイルが差分にあるときだけ選び方が読む。1 回読めたら覚えておく（絞る候補でもう一度引くため）。
  */
 function resolveSelector(selector) {
   if (selector.kind === "shard") return { ...selector, weightOf: weightOfGroup, isHeavy: isHeavyGroup };
   if (selector.kind !== "changed") return selector;
   const self = fileURLToPath(import.meta.url);
+  let baseDeclarations = null;
   return {
+    declarationDir: `${path.relative(REPO_ROOT, DECLARATIONS_DIR)}/`,
+    loadBaseDeclarations: () => (baseDeclarations ??= loadDeclarationsAt(selector.base, path.relative(REPO_ROOT, DECLARATIONS_ENTRY))),
     ...selector,
     changedFiles: REPO_ROOT === WORKSPACE_ROOT ? changedFilesSince(selector.base) : null,
     mechanismFiles: mechanismFilesFrom(fs.readFileSync(self, "utf8"), path.relative(REPO_ROOT, self), (rel) =>

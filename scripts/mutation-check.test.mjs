@@ -24,6 +24,7 @@ import {
 import { MUTATIONS } from "./lib/mutation-declarations.mjs";
 import { aggregateJobProblems } from "./lib/workflow.mjs";
 import { mechanismFilesFrom, selectMutations } from "./lib/mutation-select.mjs";
+import { DECLARATIONS_DIR as DECLARATIONS_DIR_ABS, DECLARATIONS_ENTRY } from "./lib/mutation-paths.mjs";
 import { groupByControl } from "./lib/mutation-partition.mjs";
 import * as lockLib from "./lib/mutation-lock.mjs";
 import * as gitLib from "./lib/mutation-git.mjs";
@@ -75,8 +76,9 @@ const WORKSPACE_ROOT = path.resolve(SCRIPTS_DIR, "..");
  *
  * - ID は表全体で一意。表を移す・書き足すときに行を落とす・二重に貼る事故を拾う
  *   （`--id` は「宣言に無い番号」しか止めない）
- * - 表は `--changed` の機構に数える（入口の import から導く。設計正本 §4・#380 の計画の判断 2）。
- *   宣言を書き足した枝は、表が入口の中にあった頃と同じく全件に倒れる
+ * - 表は `--changed` の機構の一覧に入る（入口の import から導く。設計正本 §4・#380 の計画の判断 2）。
+ *   ただし割った先（`scripts/lib/mutation-declarations/`）は全件に倒さず、基準の宣言と比べて足した・変えた宣言だけを選ぶ（#829）。
+ *   束ねる入口と ID の決め方（`mutation-id.mjs`）は読み込みの仕組みなので、差分にあれば全件に倒れる
  * - 作業ツリーの汚れの検査は、表とパッチの置き場を除外する。宣言とパッチを書き足した直後
  *   （未コミット）でも流せるように
  */
@@ -116,6 +118,31 @@ describe("宣言の表の置き場（#380）", () => {
     const split = fs.readdirSync(path.join(WORKSPACE_ROOT, DECLARATIONS_DIR)).map((n) => `${DECLARATIONS_DIR}/${n}`);
     assert.ok(split.length > 1, `割った先が見つからない: ${DECLARATIONS_DIR}`);
     for (const f of split) assert.ok(mechanism.includes(f), `機構に無い: ${f}`);
+  });
+
+  test("--changed: 割った先の差分は全件に倒さず、入口と ID の決め方の差分は全件に倒す（本物の機構の一覧で。#829）", () => {
+    // Given: resolveSelector と同じ材料（入口の import をたどった機構・宣言のファイルの置き場）。基準の宣言は今の宣言と同じ
+    const source = fs.readFileSync(path.join(SCRIPTS_DIR, "mutation-check.mjs"), "utf8");
+    const mechanismFiles = mechanismFilesFrom(source, "scripts/mutation-check.mjs", (rel) => fs.readFileSync(path.join(WORKSPACE_ROOT, rel), "utf8"));
+    const resolved = (changedFiles) => ({
+      kind: "changed",
+      changedFiles,
+      mechanismFiles,
+      patchDir: "scripts/mutations",
+      affectedFilesOf: () => [],
+      declarationDir: `${path.relative(WORKSPACE_ROOT, DECLARATIONS_DIR_ABS)}/`,
+      loadBaseDeclarations: () => MUTATIONS,
+    });
+    // When / Then: 割った先（予約の帯を含む）は機構の一覧に入っているが、差分にあっても全件に倒れない
+    for (const name of fs.readdirSync(DECLARATIONS_DIR_ABS)) {
+      const f = `${DECLARATIONS_DIR}/${name}`;
+      assert.ok(mechanismFiles.includes(f), `機構の一覧に無い: ${f}`);
+      assert.equal(selectMutations(MUTATIONS, resolved([f])).fallbackToAll, null, f);
+    }
+    // 入口と ID の決め方は全件に倒れる
+    for (const f of [path.relative(WORKSPACE_ROOT, DECLARATIONS_ENTRY), "scripts/lib/mutation-id.mjs"]) {
+      assert.match(selectMutations(MUTATIONS, resolved([f])).fallbackToAll ?? "", /変異検査の機構が変わった/, f);
+    }
   });
 
   test("割った先のファイルの宣言は、1 件残らず入口の MUTATIONS に入り、pkg がファイル名と合う（#723）", async () => {
