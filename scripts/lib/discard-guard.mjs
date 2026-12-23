@@ -29,6 +29,7 @@
  *   （`<rev>` が HEAD 以外のときは、push していないコミットを落とすので、`agent-guard.mjs` の `HISTORY_COMMANDS` が別に聞く）
  * - `git clean`: `-n`・`--dry-run` があれば通す。ほかは聞く
  * - `git switch <枝>`・`git switch -c <名前> [<開始点>]`・`git switch --detach|-d [<rev>]`（どれも `-q` 可）は通す。ほかの選択肢（`-f`・`--discard-changes`・`-C`）は聞く
+ * - 引数が `-h`・`--help` の 1 つだけの形（`git restore -h` ほか）は、使い方を出すだけなので通す（#836 のレビュー）
  * - 先頭の `git -C <リテラルのパス>` は 1 つだけ読み、そのパスを作業ツリーとして上の形を確かめる（#612。兄弟の作業ツリーでは
  *   Claude Code の `cd` が次の呼び出しに残らないため）。`-C` が 2 つ以上・ほかの全体の選択肢・`$`・先頭の `~`・波括弧のある形と、
  *   `-C` の先が実在するディレクトリでない形（グロブほか、シェルが展開する語）は聞く
@@ -123,6 +124,9 @@ function classify({ sub, rest }, exists) {
   if (rest.some(hasShellExpansion)) return UNKNOWN_FORM;
   // 組み込みの外の名前（別名・外部コマンド）は、何を走らせるか読めない（候補の側と同じ許可リスト）
   if (!GIT_BUILTIN_SUBS.has(sub)) return UNKNOWN_FORM;
+  // 選択肢が -h・--help の 1 つだけなら、使い方（`git help <sub>`）を出すだけで何も消さない（#836 のレビュー）。
+  // ほかの語と並ぶ形（`git restore -h a.ts`）は、使い方を出すだけとは限らないので下の判定に任せる
+  if (rest.length === 1 && (rest[0] === "-h" || rest[0] === "--help")) return SAFE;
   const quiet = (w) => w === "-q" || w === "--quiet";
   if (sub === "checkout") {
     const words = rest.filter((w) => !quiet(w));

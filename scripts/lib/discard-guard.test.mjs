@@ -97,6 +97,10 @@ describe("確かめなくてよい形（消さない・git 自身が上書きを
     // 2026-12-16 の追記: 引数の無い checkout・-q つきの pop/apply・-C つきの読む形
     "git checkout", "git stash pop -q", "git stash apply --quiet", "git -C ../wt log --grep=stash", "git -C ../wt commit -q -m 'restore the reset'",
     "git -C ../wt status --porcelain && git -C ../wt log --oneline -1",
+    // #836 のレビュー: 選択肢が -h・--help の 1 つだけなら使い方を出すだけで、何も消さない
+    "git restore -h", "git restore --help", "git checkout -h", "git checkout --help", "git reset -h", "git reset --help",
+    "git clean -h", "git clean --help", "git stash -h", "git stash --help", "git switch -h", "git switch --help",
+    "git rm -h", "git read-tree -h", "git -C ../wt restore -h", "git status && git restore -h",
   ]) {
     test(command.split("\n")[0], async () => {
       const r = await decide(command, { dirty: "yes" });
@@ -113,6 +117,8 @@ describe("単純でない形・消す操作そのものは、変更の有無に�
     "git restore --pathspec-from-file=list.txt", "git restore --pathspec-from-file list.txt", "git restore -p a.ts", "git restore --patch a.ts",
     // 長い選択肢の省略形（--work）・値を取る -s を束ねた形は読み切れない（#836 で --worktree/-W・-SW/-WS は確かめる側へ移した）
     "git restore --stag --work a.ts", "git restore --work a.ts", "git restore -Ws HEAD a.ts", "git restore -SWp a.ts",
+    // #836 のレビュー: -h・--help がほかの語と並ぶ形は、使い方を出すだけとは限らないので今までどおり止める
+    "git restore -h a.ts", "git restore a.ts --help", "git checkout -h -- a.ts", "git clean -h -f", "git stash drop -h", "git switch -h -f main",
     "git stash drop", "git stash clear", "git stash branch x", "git stash --include-untr", "git stash push --", "git stash push -- ^a.ts",
     "git reset --har", "git reset --h", "git reset --merge", "git reset --keep", "git reset --hard HEAD~1 extra", "git clean -fd", "git clean -n -f", "git switch -f main", "git switch --discard-changes main", "git switch -C x",
     "cd ../other && git checkout -- a.ts", "pushd ../other; git restore a.ts", "cd /x; git stash", "git checkout -- a.ts; git stash", "git stash && git stash pop", "git checkout -- a.ts | cat",

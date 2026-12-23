@@ -350,7 +350,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 
 ## 追記（2026-12-24・#836） — 作業ツリーを明示した restore も変更を見る
 
-- **ステータス**: Accepted（この追記を入れる PR のマージで採択）
+- **ステータス**: Accepted（2026-12-24 起草。PR #841 のマージで採択）
 - **背景**: `git restore` の許可リストに `--worktree`/`-W` が無く、`git restore --source origin/main --worktree -- <path>` が、対象に未コミットの変更が無くても読み切れない破棄の操作として ask になった。
   #826 のレビュー役 2 体が main と比べるためにこの形を使い、4 件聞いた（うち 2 件は作業ツリーが clean で、失う変更は無かった）。1 件目は承認まで約 12 時間止まった
 - **決めたこと**: `restore` の許可リストに `--worktree`/`-W` を足す（決定 3 の「破棄の操作そのもの」の例から `git restore --worktree` を外した）
@@ -360,3 +360,4 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 - **試験で示したこと**: `discard-guard.test.mjs` の「確かめてよい単純な形」に 9 形を足し、実際の git で、clean なら通す・作業ツリーに変更があれば聞く・`--staged --worktree` はステージ済みだけでも聞く・`--worktree` だけはステージ済みだけなら通す、を確かめた。
   変異: `scripts--discard-restore-worktree-passes`・`scripts--discard-restore-staged-worktree-passes`・`scripts--discard-restore-staged-worktree-scope-worktree`
 - **残余**: 聞かずに通す形が増える（clean な作業ツリーでの `--worktree`）。変更があれば今までどおり聞くので、決定 1 の「実際に未コミットの変更を消す操作」の範囲は変わらない
+  `--staged` だけの restore（`-S` も）は、index だけを戻して作業ツリーを消さないので、今も変更を見ずに通す（ステージ済みの変更は index から外れるが、作業ツリーに残る）
