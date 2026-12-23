@@ -9,7 +9,8 @@
  *   （`cat > <パス> <<'EOF'`・`cat >> …`・`tee`）・`for … in …; do`・`python3 -c`・`node -e`
  * - **通す（知らせもしない）**: `$(cat <<'EOF' … EOF)` を引数にする形（`git commit -m`・`gh pr create --body`）・
  *   `while ps -p <PID> > /dev/null; do sleep 10; done`・ファイルに置いたスクリプト（`node <パス>`）・
- *   スクリプトのファイルや `-c`・`-m` を渡したうえで、標準入力にデータを渡す形（`node a.mjs <<'EOF'`）
+ *   スクリプトのファイルや `-m` を渡したうえで、標準入力にデータを渡す形（`node a.mjs <<'EOF'`・`python3 -m json.tool <<'EOF'`）・
+ *   シェルの `-c`（`bash -c '…' <<'EOF'`）。`python3 -c`・`node -e` は標準入力にデータがあっても知らせる
  *
  * 入口（`scripts/agent-guard-hook.mjs`）は、ほかの判定（本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・
  * 未コミットの変更を消す git）が決定（ask・deny）を返したときは、この判定を流さない（既存の決定を今の形のまま返す）。
