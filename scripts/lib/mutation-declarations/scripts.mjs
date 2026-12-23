@@ -4647,4 +4647,18 @@ export const PKG_MUTATIONS = [
     tests: ["lib/mutation-git.test.mjs"],
     note: "#831。git status に出ない変更（前の実行が残した変異・見えない未コミットの変更）があっても流し始め、対照実行が壊れたコードを相手にするか、復元の git checkout -- が変更を消す。",
   },
+  {
+    label: "中身の比べ方が生のハッシュ（--no-filters）を見ず、変換後のハッシュだけで「違う」とする",
+    patch: "scripts--content-check-ignores-raw-hash.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831 のレビュー。index に CRLF のままのファイルが autocrlf=true・text=auto の下にあると、触っていないのに流す前の確かめが毎回止め、そのファイルを触る変異は復元できないとして止まる。",
+  },
+  {
+    label: "流す前の確かめが、選んだ変異が 0 件でも全パッチのファイルのハッシュを取る",
+    patch: "scripts--hidden-changes-checked-with-nothing-selected.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831 のレビュー。check:fast の --changed が 0 件のときも約 640 ファイルのハッシュを取り、9p の上で 6〜16 秒待たされる。",
+  },
 ];
