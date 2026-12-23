@@ -4662,7 +4662,7 @@ export const PKG_MUTATIONS = [
     note: "#831 のレビュー。check:fast の --changed が 0 件のときも約 640 ファイルのハッシュを取り、9p の上で 6〜16 秒待たされる。",
   },
   {
-    label: "戻す前の mtime を epoch 0 でなく「今」にずらす（index の mtime と同じ秒なら stat が一致したまま）",
+    label: "戻す前の mtime を遠い過去でなく「今」（new Date()）にずらす（index の mtime と同じ秒なら stat が一致したまま）",
     patch: "scripts--restore-checkout-touches-to-now.patch",
     pkg: "scripts",
     tests: ["lib/mutation-git.test.mjs"],
@@ -4674,5 +4674,19 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["lib/mutation-restore.test.mjs"],
     note: "#831 の /code-review。中身のハッシュの確かめが投げると、再試行も致命の知らせも飛ばして抜け、シグナルの経路では何も知らせずに変異が当たったまま残る。",
+  },
+  {
+    label: "git checkout -- が失敗したとき、前触りの遠い過去の時刻を「今」へ戻さない",
+    patch: "scripts--restore-checkout-leaves-stale-mtime-on-failure.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831 の最後の確かめ。index.lock の競合で戻せなかったファイルが 1970 年の時刻のまま残り、時刻で見るビルドの道具が古いファイルと読む。",
+  },
+  {
+    label: "index の mtime が 0 のエントリでも、前触りの時刻を 1 秒でなく epoch 0 にする（index と一致する）",
+    patch: "scripts--restore-checkout-stale-time-equals-zero-index-mtime.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831 の最後の確かめ。index の mtime が 0 のファイルは前触りしても stat が一致したままで、何度試しても戻らず致命的に止まる。",
   },
 ];

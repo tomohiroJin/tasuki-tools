@@ -1,12 +1,12 @@
 diff --git a/scripts/lib/mutation-marker.mjs b/scripts/lib/mutation-marker.mjs
-index 8375f9bbf..e8998bf6a 100644
+index 3f393ddd6..43c602817 100644
 --- a/scripts/lib/mutation-marker.mjs
 +++ b/scripts/lib/mutation-marker.mjs
-@@ -49,7 +49,6 @@ export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit", c
-       // 無い（消えた）ファイルは時刻を変えられない。git checkout -- が作り直す
+@@ -51,7 +51,6 @@ export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit" }
      }
    };
--  for (const f of files) touch(f, new Date(0));
+   const stale = staleTimeFor(files, cwd);
+-  for (const f of files) touch(f, stale.get(f));
    try {
      execFileSync("git", ["checkout", "--", ...files], { cwd, stdio });
    } finally {
