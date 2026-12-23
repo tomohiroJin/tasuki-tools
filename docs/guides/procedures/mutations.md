@@ -135,7 +135,7 @@ CSS の測り・置き場（sticky の枠・帯の高さを測って寄せる・
 2. 壊す前に、どのテストが落ちるはずかを書く
 3. 次の順で流す（リポジトリ直下から。上の「3. パッチを作る」の順をそのまま写し、赤と緑を足したもの）:
    `git add <ファイル>` → `git diff --quiet -- <ファイル>` → 壊す → `git diff -- <ファイル>` を作業ツリーの外へ取る →
-   **壊した状態で赤を見る** → `git apply -R <パッチ>` → `git diff --quiet -- <ファイル>`（成功すれば戻っている。`git status --porcelain` は `git add` 済みで `M  <ファイル>` が残るので使わない） →
+   **壊した状態で赤を見る** → パッチが空でないことを見る（壊した後に `git add` し直すと空になり、`apply -R` が失敗するのに次の `git diff --quiet` は 0 で、偽の「戻った」になる） → `git apply -R <パッチ>`（0 で終わったことを見る） → `git diff --quiet -- <ファイル>`（成功すれば戻っている。`git status --porcelain` は `git add` 済みで `M  <ファイル>` が残るので使わない） →
    **戻した状態で緑を見る**。戻すのに `git checkout` を使わない
 4. 触った spec だけを流す（`pnpm -C e2e e2e specs/<名前>.spec.ts`。別の作業ツリーでは `pnpm -C <作業ツリー>/e2e e2e specs/<名前>.spec.ts`。`docs/guides/checks.md` の段の表）。
    `cd` で動かない。`e2e` のスクリプトが `TASUKI_E2E_TARGET=local` を付ける（`pnpm exec playwright test` では付かず、ハーネスが落ちる）
