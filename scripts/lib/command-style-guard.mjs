@@ -1,0 +1,218 @@
+/**
+ * コマンドの書き方の判定（#835・docs/adr/0037 の 2026-12-24 の追記）。`AGENTS.md`「コマンドの書き方」の決まりのうち、
+ * フックで見られるものを 3 つに分ける。
+ *
+ * - **deny（書き直し方を返す）**: 標準入力（heredoc・`<<<`）の本文を、インタプリタにコードとして流す形
+ *   （`python3 - <<'EOF'`・`python3 <<'EOF'`・`node <<'EOF'`・`bash <<'EOF'`・`sh <<<'…'` ほか）。
+ *   本文のコードはフックから読めず、歯止めの外になる。記録の 25 件はどれも Edit で済んだ
+ * - **止めずに知らせる**（`permissionDecision` を付けない。`additionalContext` はモデルに届く）: heredoc でファイルを書く形
+ *   （`cat > <パス> <<'EOF'`・`cat >> …`・`tee`）・`for … in …; do`・`python3 -c`・`node -e`
+ * - **通す（知らせもしない）**: `$(cat <<'EOF' … EOF)` を引数にする形（`git commit -m`・`gh pr create --body`）・
+ *   `while ps -p <PID> > /dev/null; do sleep 10; done`・ファイルに置いたスクリプト（`node <パス>`）・
+ *   スクリプトのファイルや `-c`・`-m` を渡したうえで、標準入力にデータを渡す形（`node a.mjs <<'EOF'`）
+ *
+ * 入口（`scripts/agent-guard-hook.mjs`）は、ほかの判定（本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・
+ * 未コミットの変更を消す git）が決定（ask・deny）を返したときは、この判定を流さない（既存の決定を今の形のまま返す）。
+ *
+ * 歯止めであって壁ではない: パイプでインタプリタへ渡す形（`cat x | python3 -`）・`bash -c` の文字列の中・変数を経た呼び出しは読まない。
+ * 設計方針: 純粋関数だけを置く。追加依存は禁止。
+ */
+import path from "node:path";
+import { lex, SHELL_TOOLS } from "./agent-guard.mjs";
+
+/** heredoc の演算子と終端の語を置き換える印（字句に分けた後で、どのコマンドが標準入力に本文を受けるかを見るため）。 */
+const HEREDOC_MARK = "__tasuki_heredoc__";
+/** ヒアストリング（`<<<`）の演算子を置き換える印。次の語が本文。 */
+const HERESTRING_MARK = "__tasuki_herestring__";
+
+/** 入れ子（`$(…)`）をこれより深く読まない。 */
+const MAX_DEPTH = 8;
+
+/** heredoc の演算子（`<<TAG`・`<<-TAG`・`<<'TAG'`・`<<"TAG"`・`<<\TAG`）。`<<<` は含めない。 */
+const HEREDOC_OP = /(?<!<)<<(?!<)(-?)\s*(?:'([^']+)'|"([^"]+)"|\\?([A-Za-z_][\w-]*))/g;
+
+/**
+ * heredoc の本文を取り除き、演算子を印の語に置き換える。終端の行が無ければ、後ろを全部本文とみなす。
+ * @param {string} src
+ */
+function markStdinBodies(src) {
+  const lines = src.split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].replace(/<<</g, ` ${HERESTRING_MARK} `);
+    const tags = [...line.matchAll(HEREDOC_OP)];
+    out.push(line.replace(HEREDOC_OP, ` ${HEREDOC_MARK} `));
+    let cursor = i;
+    for (const m of tags) {
+      const tag = m[2] ?? m[3] ?? m[4];
+      const end = lines.findIndex((l, k) => k > cursor && (m[1] === "-" ? l.replace(/^\t+/, "") : l) === tag);
+      if (end === -1) return out.join("\n");
+      cursor = end;
+    }
+    i = cursor;
+  }
+  return out.join("\n");
+}
+
+/** 環境変数の代入（`FOO=bar`）か。 */
+const isAssignment = (w) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(w);
+/** 起動の位置に来ても、次の語が本当のコマンドになる語。 */
+const PREFIX_WORDS = new Set(["!", "{", "then", "else", "do", "time", "nohup", "command", "exec"]);
+
+/** 起動の位置（前置きの語・代入・`env`・`sudo` の選択肢を読み飛ばした先）。 */
+function headIndex(words) {
+  let i = 0;
+  for (;;) {
+    while (i < words.length && (isAssignment(words[i]) || PREFIX_WORDS.has(words[i]))) i += 1;
+    const name = path.posix.basename(words[i] ?? "");
+    if (name === "env" || name === "sudo") {
+      i += 1;
+      while (i < words.length && (words[i].startsWith("-") || isAssignment(words[i]))) i += ["-u", "-g", "--unset", "--user"].includes(words[i]) ? 2 : 1;
+      continue;
+    }
+    return i;
+  }
+}
+
+const SHELL_NAMES = /^(?:bash|sh|zsh|dash|ksh|ash|mksh|fish)$/;
+
+/**
+ * インタプリタごとの選択肢の読み方。
+ * - `inline`: コードを引数で渡す選択肢（`-c`・`-e`）。あれば標準入力はデータ
+ * - `notify`: `inline` を知らせる対象にするか（`python3 -c`・`node -e`。シェルの `-c` は知らせない）
+ * - `module`: モジュールを走らせる選択肢（`python3 -m`）。標準入力はデータ
+ * - `stdin`: 標準入力からコードを読む選択肢（`bash -s`）
+ * - `value`: 次の語を値に取る選択肢
+ */
+const INTERPRETERS = [
+  { re: /^python(?:\d+(?:\.\d+)?)?$/, notify: true, inline: (w) => /^-[A-Za-z]*c$/.test(w), module: (w) => /^-[A-Za-z]*m/.test(w) && !w.startsWith("--"), value: ["-W", "-X", "-Q"] },
+  {
+    re: /^(?:node|nodejs|bun)$/, notify: true,
+    inline: (w) => ["-e", "--eval", "-p", "--print"].includes(w) || /^--(?:eval|print)=/.test(w),
+    value: ["-r", "--require", "--import", "-C", "--conditions", "--loader", "--input-type"],
+  },
+  { re: SHELL_NAMES, inline: (w) => /^-[A-Za-z]*c[A-Za-z]*$/.test(w), stdin: (w) => /^-[A-Za-z]*s[A-Za-z]*$/.test(w), value: ["-o", "+o", "-O", "+O", "--rcfile", "--init-file"] },
+  { re: /^(?:perl|ruby)$/, inline: (w) => /^-[A-Za-z]*[eE]$/.test(w) },
+  { re: /^php$/, inline: (w) => w === "-r" },
+];
+
+/**
+ * 1 つの単純なコマンド（語の並び）の書き方。
+ * @param {string[]} words
+ * @param {boolean} nested `$(…)` の中か（中の `cat <<'EOF'` は引数を作るデータなので知らせない）
+ * @returns {string[]} 当たった種類
+ */
+function classifyWords(words, nested) {
+  const h = headIndex(words);
+  if (h >= words.length) return [];
+  const name = path.posix.basename(words[h]);
+  if (name === "for") return ["for-loop"];
+  const fedStdin = words.includes(HEREDOC_MARK) || words.includes(HERESTRING_MARK);
+  if ((name === "cat" || name === "tee") && fedStdin) return nested ? [] : ["heredoc-file"];
+  const spec = INTERPRETERS.find((s) => s.re.test(name));
+  if (spec === undefined) return [];
+  // 印と、ヒアストリングの本文の語を除いた引数
+  const args = [];
+  for (let k = h + 1; k < words.length; k += 1) {
+    if (words[k] === HEREDOC_MARK) continue;
+    if (words[k] === HERESTRING_MARK) {
+      k += 1;
+      continue;
+    }
+    args.push(words[k]);
+  }
+  let k = 0;
+  let inline = false;
+  let module = false;
+  let stdinFlag = false;
+  while (k < args.length) {
+    const w = args[k];
+    if (w === "--") {
+      k += 1;
+      break;
+    }
+    if (w === "-" || !/^[-+]/.test(w)) break;
+    if (spec.inline(w)) {
+      inline = true;
+      break;
+    }
+    if (spec.module?.(w)) {
+      module = true;
+      break;
+    }
+    if (spec.stdin?.(w)) stdinFlag = true;
+    k += (spec.value ?? []).includes(w) ? 2 : 1;
+  }
+  if (inline) return spec.notify ? ["inline-code"] : [];
+  if (module || !fedStdin) return [];
+  const positional = args[k];
+  return stdinFlag || positional === undefined || positional === "-" ? ["stdin-script"] : [];
+}
+
+function classifyMarked(src, depth, nested) {
+  if (depth > MAX_DEPTH) return [];
+  const { commands, nested: inner } = lex(src);
+  const found = [];
+  for (const words of commands) found.push(...classifyWords(words, nested));
+  for (const s of inner) found.push(...classifyMarked(s, depth + 1, true));
+  return found;
+}
+
+/**
+ * コマンドの文字列の書き方を分ける。
+ * @param {string} command
+ * @returns {{ kind: "stdin-script" | "heredoc-file" | "for-loop" | "inline-code" }[]} 当たった種類（出現順・重複なし）
+ */
+export function classifyCommandStyle(command) {
+  return [...new Set(classifyMarked(markStdinBodies(command), 0, false))].map((kind) => ({ kind }));
+}
+
+const RULE = "AGENTS.md「コマンドの書き方」の決まりから外れる書き方です（docs/adr/0037 の 2026-12-24 の追記）。";
+
+/** 書き直し方（deny の理由と知らせの両方で使う）。 */
+const REWRITE = "ファイルは Write・Edit で書き、スクリプトが要るなら Write で作業ツリーの外に置いてから、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流してください。";
+
+const DENY_REASON =
+  "標準入力（heredoc・<<<）の本文をインタプリタにコードとして流す形（python3 - <<'EOF'・node <<'EOF'・bash <<'EOF' ほか）は止めます。" +
+  "本文のコードはフックから読めず、歯止めの外になります（AGENTS.md「コマンドの書き方」・docs/adr/0037 の 2026-12-24 の追記）。" +
+  `書き直し方: ソースやテストの書き換えは Edit で直接直してください。${REWRITE}`;
+
+const INFO_LINES = {
+  "heredoc-file": "heredoc の本文を cat・tee に渡しています。ファイルは Write・Edit で書いてください（テストのファイルへの追記も Edit で足せます）。",
+  "for-loop": "for のループでコマンドをつないでいます。Bash は 1 呼び出しに 1 操作です。対象を並べて 1 回のコマンドに書くか、1 つずつ別の呼び出しで流してください。",
+  "inline-code": "python3 -c・node -e でコードを渡しています（中身はフックから読めません）。スクリプトは Write でファイルに置き、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流してください。",
+};
+
+/**
+ * Claude Code の PreToolUse フックの入力から、書き方の判定の出力を返す。当たらなければ null。
+ * deny が 1 つでもあれば deny（知らせの行を理由に足す）。知らせだけなら `permissionDecision` の無い出力で、
+ * `additionalContext`（モデルに届く）と `systemMessage`（人の画面）に同じ文を書く（`pnpm-filter-guard.mjs` と同じ形）。
+ * @param {string} raw 標準入力の中身
+ * @returns {object | null}
+ */
+export function decideCommandStyleOutput(raw) {
+  let input;
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return null; // 読めない入力は本番デプロイの判定が ask に倒している
+  }
+  if (input === null || typeof input !== "object" || !SHELL_TOOLS.includes(input.tool_name)) return null;
+  const command = input.tool_input?.command;
+  if (typeof command !== "string") return null;
+  const kinds = classifyCommandStyle(command).map((h) => h.kind);
+  if (kinds.length === 0) return null;
+  const lines = kinds.filter((k) => k !== "stdin-script").map((k) => INFO_LINES[k]);
+  if (kinds.includes("stdin-script")) {
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: [DENY_REASON, ...lines].join("\n"),
+      },
+    };
+  }
+  const infoLines = `${RULE}\n${lines.join("\n")}`;
+  const text = `${infoLines}\n（止めずに知らせています。次の呼び出しから書き直してください。）`;
+  return { systemMessage: text, infoLines, hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: text } };
+}

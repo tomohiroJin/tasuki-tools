@@ -371,3 +371,61 @@ test("入口（#622・#804）: 開いた PR とマージ済みが混ざれば、
   assertInformed(out);
   assert.match(out.systemMessage, /PR #502/);
 });
+
+/** 書き方の判定（#835）の deny の理由に出る文。既存の決定の理由に混ざっていないことを見る。 */
+const STYLE_DENY = /インタプリタにコードとして流す形/;
+
+test("入口（#835）: 標準入力の本文をインタプリタにコードとして流す形は deny で、書き直し方を返す（配線）", (t) => {
+  for (const command of ["python3 - <<'EOF'\nprint(1)\nEOF", "node <<'EOF'\nconsole.log(1)\nEOF", "bash <<<'echo hi'"]) {
+    const out = run(t, command);
+    assert.equal(out?.hookSpecificOutput.permissionDecision, "deny", command);
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, STYLE_DENY, command);
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /python3 -I <パス>/, command);
+  }
+});
+
+test("入口（#835）: heredoc でファイルを書く・for・python3 -c・node -e は止めずに知らせ、モデルに届く additionalContext に書く（配線）", (t) => {
+  for (const command of ["cat > /tmp/x.txt <<'EOF'\nx\nEOF", "for f in a b; do git apply --check $f; done", "python3 -c 'print(1)'", "node -e 'console.log(1)'"]) {
+    const out = run(t, command);
+    assertInformed(out);
+    assert.match(out.hookSpecificOutput.additionalContext, /AGENTS\.md「コマンドの書き方」/, command);
+  }
+});
+
+test("入口（#835）: $(cat <<'EOF' …) を引数にする形と while ps -p の待ちは、知らせもしない", (t) => {
+  for (const command of [
+    "git commit -m \"$(cat <<'EOF'\nfeat: x\nEOF\n)\"",
+    "gh pr create --title t --body \"$(cat <<'EOF'\n本文\nEOF\n)\"",
+    "while ps -p 1234 > /dev/null; do sleep 10; done",
+    "node /home/x/scripts/a.mjs",
+  ]) {
+    assert.equal(run(t, command), null, command);
+  }
+});
+
+test("入口（#835）: 既存の判定（本番デプロイ・OS を落とす操作・main へのマージ・履歴・未コミットの変更）は今の形のまま優先し、deny や知らせに化けない", (t) => {
+  const cases = [
+    ["bash <<'EOF'\n./deploy/deploy.sh\nEOF", "ask", /本番デプロイ/],
+    ["bash <<'EOF'\nreboot\nEOF", "ask", /OS を落としうる/],
+    ["for b in x; do git push origin HEAD:main; done", "ask", /main へのマージ/],
+    ["gh pr merge 3\npython3 - <<'EOF'\nprint(1)\nEOF", "ask", /main へのマージ/],
+    ["git push -f origin x\nnode <<'EOF'\nconsole.log(1)\nEOF", "ask", /push していないコミット/],
+    ["git checkout -- a.txt && python3 -c 'print(1)'", "deny", /未コミット|変更/],
+  ];
+  for (const [command, decision, expected] of cases) {
+    const out = run(t, command);
+    assert.equal(out?.hookSpecificOutput.permissionDecision, decision, command);
+    const reason = out.hookSpecificOutput.permissionDecisionReason;
+    assert.match(reason, expected, command);
+    assert.doesNotMatch(reason, STYLE_DENY, command);
+    assert.doesNotMatch(reason, /コマンドの書き方」の決まりから外れる/, command);
+    assert.equal("additionalContext" in out.hookSpecificOutput, false, command);
+  }
+});
+
+test("入口（#835）: 知らせ同士（pnpm --filter と書き方）は 1 つの知らせにまとめる", (t) => {
+  const out = run(t, "for p in a; do pnpm --filter @nope/x test; done");
+  assertInformed(out);
+  assert.match(out.systemMessage, /--filter/);
+  assert.match(out.systemMessage, /for のループ/);
+});
