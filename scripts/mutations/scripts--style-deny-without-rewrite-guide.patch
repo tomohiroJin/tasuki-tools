@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 1a5888718..46e4d6026 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -175,7 +175,7 @@ const REWRITE = "ファイルは Write・Edit で書き、スクリプトが要
+ const DENY_REASON =
+   "標準入力（heredoc・<<<）の本文をインタプリタにコードとして流す形（python3 - <<'EOF'・node <<'EOF'・bash <<'EOF' ほか）は止めます。" +
+   "本文のコードはフックから読めず、歯止めの外になります（AGENTS.md「コマンドの書き方」・docs/adr/0037 の 2026-12-24 の追記）。" +
+-  `書き直し方: ソースやテストの書き換えは Edit で直接直してください。${REWRITE}`;
++  "";
+ 
+ const INFO_LINES = {
+   "heredoc-file": "heredoc の本文を cat・tee に渡しています。ファイルは Write・Edit で書いてください（テストのファイルへの追記も Edit で足せます）。",

@@ -1,0 +1,13 @@
+diff --git a/scripts/agent-guard-hook.mjs b/scripts/agent-guard-hook.mjs
+index 47cea1e0b..4f21127fb 100644
+--- a/scripts/agent-guard-hook.mjs
++++ b/scripts/agent-guard-hook.mjs
+@@ -84,7 +84,7 @@ async function run() {
+     ]);
+     // 書き方の判定（#835）は、ほかの判定が決定（ask・deny）を返さなかったときだけ流す。既存の決定は今の形のまま返し、
+     // ask が deny に、決定が知らせに化けないようにする（docs/adr/0037 の 2026-12-24 の追記）
+-    if (out?.hookSpecificOutput?.permissionDecision === undefined) {
++    if (true) {
+       const prev = out;
+       out = await combineDecisions([
+         { name: "ほかの判定の知らせ", run: () => prev },

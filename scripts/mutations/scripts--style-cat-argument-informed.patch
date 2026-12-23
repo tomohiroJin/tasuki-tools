@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 1a5888718..9cf0498e3 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -108,7 +108,7 @@ function classifyWords(words, nested) {
+   const name = path.posix.basename(words[h]);
+   if (name === "for") return ["for-loop"];
+   const fedStdin = words.includes(HEREDOC_MARK) || words.includes(HERESTRING_MARK);
+-  if ((name === "cat" || name === "tee") && fedStdin) return nested ? [] : ["heredoc-file"];
++  if ((name === "cat" || name === "tee") && fedStdin) return ["heredoc-file"];
+   const spec = INTERPRETERS.find((s) => s.re.test(name));
+   if (spec === undefined) return [];
+   // 印と、ヒアストリングの本文の語を除いた引数

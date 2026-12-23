@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 1a5888718..efd5ea4d6 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -143,7 +143,7 @@ function classifyWords(words, nested) {
+     if (spec.stdin?.(w)) stdinFlag = true;
+     k += (spec.value ?? []).includes(w) ? 2 : 1;
+   }
+-  if (inline) return spec.notify ? ["inline-code"] : [];
++  if (inline) return [];
+   if (module || !fedStdin) return [];
+   const positional = args[k];
+   return stdinFlag || positional === undefined || positional === "-" ? ["stdin-script"] : [];
