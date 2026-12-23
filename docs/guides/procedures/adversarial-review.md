@@ -75,6 +75,7 @@ git -C <使い捨ての作業ツリー> diff --name-only --no-renames --diff-fil
 git -C <使い捨ての作業ツリー> checkout origin/main -- <テストのファイル>
 git -C <使い捨ての作業ツリー> commit -q -m "tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）"
 git -C <使い捨ての作業ツリー> log -1 --format=%s
+git -C <使い捨ての作業ツリー> log -1 --format=%H%n%P
 git -C <使い捨ての作業ツリー> status --porcelain
 pnpm -C <使い捨ての作業ツリー>/<パッケージのディレクトリ> test
 git -C <使い捨ての作業ツリー> status --porcelain
@@ -89,8 +90,10 @@ git worktree remove <使い捨ての作業ツリー>
     3. **main にある**（`--diff-filter=MD` で、変更・削除されたものだけにする。PR が足しただけのファイルは main に無いので入らず、残って流れる。`--no-renames` で、改名は元のパスの削除として出る）
   - **`checkout` に渡すのは、ここで出たファイルだけ。** ディレクトリごとは渡さない（`scripts/`・`scripts/lib/` のようにテストと製品が同じディレクトリにあると、製品コードまで main の版に戻り、偽の緑になる）。
     テストのファイルだけを重ねると、補助が PR の版のまま残り、補助で期待を緩めた PR が緑になる。PR が変えていないテスト側のファイルは、HEAD と main で同じなので重ねなくてよい。
-    出力が空なら、重ねるものが無い。`checkout` を流さず（引数が無いと失敗する）、そのことを報告する。パスが 1 つでも origin/main に無い（main が後で消した）と、`checkout` は全体が失敗して何も重ならない。
+    `e2e/` の下の道具・設定（`e2e/harness/*`・`playwright.config.ts` など）も対象に入るので、main の版に戻る。製品は正しいのに赤なら、戻った道具・設定をまず疑う。
+    出力が空なら、重ねるものが無い。`checkout` を流さず（パスの引数が無いまま流すと、終了コード 0 で HEAD が origin/main へ移り、main のコードを流して偽の緑になる）、そのことを報告する。パスが 1 つでも origin/main に無い（main が後で消した）と、`checkout` は全体が失敗して何も重ならない。
   - **`checkout` の終了コードが 0 でなければ止める。** 続く `commit` の `nothing to commit`（非 0）を「続けてよい」としてよいのは、`checkout` が 0 で終わったときだけ。
+  - **テストを流す前に、`log -1 --format=%H%n%P`（1 行目が HEAD、2 行目がその親）で、HEAD が控えた PR の SHA か、親が控えた PR の SHA である tmp のコミットかを見る。どちらでもなければ（HEAD が origin/main へ移っている）止めて報告する。**
   - テストを流す前に、`log -1 --format=%s` で `tmp: main のテストを…` のコミットが載ったかを確かめる。
     重ねたものが HEAD と同じだったときは、tmp のコミットは載らない。ただし main と同じテストを流すので、比べたことにはなる。分かれ目は、`commit` の後の `git -C <使い捨ての作業ツリー> status --porcelain` が空かどうか。空なら重ねたものが HEAD と同じなので、そのまま比べられる。空でなければコミットに失敗しているので、止めて出力を報告する。
   - テストが追跡外のファイル（ignore されていない coverage・test-results・snapshots など）を残すと、clean にならず `worktree remove` が断り、`--force`（人に聞く形）が要る。

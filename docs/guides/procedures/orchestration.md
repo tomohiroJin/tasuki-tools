@@ -73,6 +73,8 @@ ADR の採択・検査を弱める変更（同 (b)）は事前に聞かず、PR 
   `git -C <使い捨て> diff --name-only --no-renames --diff-filter=MD origin/main...HEAD | grep -E '(^|/)(tests?|__tests__|e2e)/|\.(test|spec)\.'` で出たパスだけを `checkout` に渡す（空なら重ねない。main に無いパスが 1 つでもあると全体が失敗して何も重ならない）。
   ディレクトリごとは渡さない（テストと製品が同じ場所にあると製品コードまで main の版に戻る）。テストのファイルだけだと補助が PR の版のまま残り、期待を緩めた PR が緑になる（#837 のレビュー）。
   **`checkout` の終了コードが 0 でなければ止める。** `commit` の `nothing to commit`（非 0）を続けてよいのは、`checkout` が 0 で終わったときだけ（重ねたものが HEAD と同じ）。
+  パスの引数が無いまま `checkout origin/main --` を流すと、終了コード 0 で HEAD が origin/main へ移り、main のコードを流して偽の緑になる。流す前に `git -C <使い捨て> log -1 --format=%H%n%P` で、HEAD が控えた PR の SHA か、親が控えた PR の SHA である tmp のコミットかを見る（どちらでもなければ止めて報告する）。
+  `e2e/` の下の道具・設定も重なって main の版に戻る。製品は正しいのに赤なら、戻った道具・設定をまず疑う。
   テストを流す前に `git -C <使い捨て> log -1 --format=%s` で tmp のコミットが載ったかを確かめる。載らないときの分かれ目は、`commit` の後の `git -C <使い捨て> status --porcelain` が空かどうか。空なら重ねたものが HEAD と同じなので、main と同じテストを流して比べられる。空でなければコミットに失敗しているので、止めて出力を報告する。
   テストが追跡外のファイルを残したら（`git -C <使い捨て> status --porcelain`）、`git -C <使い捨て> add -A` の後、別の呼び出しで `commit -q -m "tmp: テストの出力"` を流してから `remove` する（`--force` を避ける）。依存はまとめ役が入れる（上の「依存の入れ方」）。
   詳細は [敵対的レビュー](./adversarial-review.md) 手順 3

@@ -466,6 +466,7 @@ describe("手順書の正当な形（現物から）", () => {
       "git -C <使い捨ての作業ツリー> commit -q -m \"tmp: テストの出力\"",
       "git -C <使い捨ての作業ツリー> diff --name-only --no-renames --diff-filter=MD origin/main...HEAD | grep -E '(^|/)(tests?|__tests__|e2e)/|\\.(test|spec)\\.'",
       "git -C <使い捨ての作業ツリー> log -1 --format=%s",
+      "git -C <使い捨ての作業ツリー> log -1 --format=%H%n%P",
     ],
     "docs/guides/procedures/orchestration.md": [
       "git -C <使い捨て> commit -q -m \"tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）\"",
@@ -473,6 +474,7 @@ describe("手順書の正当な形（現物から）", () => {
       "git -C <使い捨て> add -A",
       "git -C <使い捨て> diff --name-only --no-renames --diff-filter=MD origin/main...HEAD | grep -E '(^|/)(tests?|__tests__|e2e)/|\\.(test|spec)\\.'",
       "git -C <使い捨て> log -1 --format=%s",
+      "git -C <使い捨て> log -1 --format=%H%n%P",
     ],
   };
   test("手順書にいまもその行がある（表が古びたら赤にする）", () => {
