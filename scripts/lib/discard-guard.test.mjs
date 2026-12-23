@@ -446,7 +446,7 @@ describe("入力の読み方", () => {
 describe("手順書の正当な形（現物から）", () => {
   const read = (rel) => fs.readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
   const docs = {
-    "docs/guides/procedures/adversarial-review.md": ["git checkout origin/main -- <テストのファイル>", "git checkout HEAD -- <テストのファイル>"],
+    "docs/guides/procedures/adversarial-review.md": ["git -C <使い捨ての作業ツリー> checkout origin/main -- <テストのファイル>", "git -C <使い捨ての作業ツリー> checkout HEAD -- <テストのファイル>"],
     "docs/guides/procedures/live-check.md": ["git restore --staged -- <一時ファイル>"],
     "docs/guides/dependency-overrides.md": ["git checkout -- pnpm-lock.yaml <書き換わった package.json>", "git checkout -- pnpm-workspace.yaml pnpm-lock.yaml"],
   };
@@ -456,7 +456,10 @@ describe("手順書の正当な形（現物から）", () => {
     "docs/guides/procedures/adversarial-review.md": ["git apply -R <作業ツリーの外>/break.patch"],
   };
   test("手順書にいまもその行がある（表が古びたら赤にする）", () => {
-    for (const [rel, lines] of Object.entries({ ...docs, ...passing })) for (const line of lines) assert.ok(read(rel).includes(line), `${rel}: ${line}`);
+    // 同じ手順書が docs と passing の両方に鍵を持つので、`{ ...docs, ...passing }` では後が前を上書きして docs 側が照合されない（#837 のレビュー）。鍵ごとに配列を結合する
+    const merged = {};
+    for (const table of [docs, passing]) for (const [rel, lines] of Object.entries(table)) merged[rel] = [...(merged[rel] ?? []), ...lines];
+    for (const [rel, lines] of Object.entries(merged)) for (const line of lines) assert.ok(read(rel).includes(line), `${rel}: ${line}`);
   });
   test("手順書の git apply -R の戻し方は、変更があっても聞かない（#603）", async () => {
     for (const line of Object.values(passing).flat()) {
@@ -466,9 +469,12 @@ describe("手順書の正当な形（現物から）", () => {
   });
   test("取り出し・復元は、変更が無ければ通り、作業ツリーに未コミットの変更があれば聞く。--staged だけの外しは通る", async () => {
     for (const line of Object.values(docs).flat().filter((l) => !l.includes("--staged"))) {
-      const command = line.replace(/<[^>]+>/g, "x.ts");
-      assert.equal((await decide(command, { dirty: "no" })).stopped, false, command);
-      assert.equal((await decide(command, { dirty: "yes" })).stopped, true, command);
+      // `-C` の先は実在するディレクトリでないと deny（書き直し）になり、「通る」を見ていることにならない。先に `-C` の先を実在の形（/wt）にしてから、残りの <…> を置く（#837 のレビュー）
+      const command = line.replace(/<使い捨ての作業ツリー>/g, "/wt").replace(/<[^>]+>/g, "x.ts");
+      const clean = await decide(command, { dirty: "no", dirs: command.includes("-C /wt") ? ["/wt"] : null });
+      assert.equal(clean.stopped, false, `${command}: ${clean.reason}`);
+      assert.equal(clean.calls.length, 1, command);
+      assert.equal((await decide(command, { dirty: "yes", dirs: command.includes("-C /wt") ? ["/wt"] : null })).decision, "ask", command);
     }
     assert.equal((await decide("git restore --staged -- x.ts", { dirty: "yes" })).stopped, false);
   });
