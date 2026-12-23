@@ -164,16 +164,21 @@ test("セキュリティレビュー 1: 包む語（timeout・nice・if・sudo -
   }
 });
 
-test("セキュリティレビュー 2: 引用符・注釈の中の << で終端を探さない。読めない（終端が無い）heredoc は止める", () => {
+test("セキュリティレビュー 2: 引用符・注釈の中の << で終端を探さない。終端の行が無くても、演算子の行は読む", () => {
   for (const command of [
     "echo '<<X'\npython3 - <<'EOF'\nx\nEOF",
     "# <<X\npython3 - <<'EOF'\nx\nEOF",
     "echo \"a <<X\" && python3 - <<'EOF'\nx\nEOF",
     "echo a # <<X\nnode <<'EOF'\nx\nEOF",
-    "cat <<'EOF'\nx",
-    "cat > /tmp/a <<'EOF'\nx\nEOF\nEXTRA <<'Y'\nz",
+    "python3 - <<'EOF'\nprint(1)",
   ]) {
     assert.ok(denied(command), command);
+  }
+});
+
+test("読めない heredoc（終端の行が無い・終端の語に展開がある・語が無い）は deny にしない（fail open。docs/adr/0037 の 2026-12-24 の追記）", () => {
+  for (const command of ["cat <<'EOF'\nx", "cat > /tmp/a <<'EOF'\nx\nEOF\nEXTRA <<'Y'\nz", "cat <<$T\nx\n$T", "cat <<"]) {
+    assert.equal(denied(command), false, command);
   }
 });
 
@@ -183,15 +188,13 @@ test("セキュリティレビュー 3: fd の番号つきの heredoc・ヒア�
   }
 });
 
-test("セキュリティレビュー 4: 終端の語の文法（空白入りの引用・. を含む語・語の途中の \\ と引用・展開）を読む。読めなければ止める", () => {
+test("セキュリティレビュー 4: 終端の語の文法（空白入りの引用・. を含む語・語の途中の \\ と引用）を読む", () => {
   for (const command of [
     "python3 - <<'E O F'\nx\nE O F",
     "python3 - <<EOF.py\nx\nEOF.py",
     "python3 - <<E\\OF\nx\nEOF",
     "python3 - <<\"EOF\"x\nx\nEOFx",
     "python3 - << 'EOF'\nx\nEOF",
-    "cat <<$T\nx\n$T",
-    "cat <<",
   ]) {
     assert.ok(denied(command), command);
   }
@@ -206,15 +209,9 @@ test("セキュリティレビュー 5: 標準入力の別名（/dev/stdin・/de
   }
 });
 
-test("セキュリティレビュー 6: 標準入力があり、知らない選択肢が前にあれば deny（値を取る選択肢を数え違えても通さない）", () => {
-  for (const command of [
-    "perl -I lib <<'EOF'\nprint 1;\nEOF",
-    "ruby -r json <<'EOF'\nputs 1\nEOF",
-    "php -d x=1 <<'EOF'\n<?php echo 1;\nEOF",
-    "node --unknown-flag x.mjs <<'EOF'\nx\nEOF",
-    "python3 -Z a.py <<'EOF'\nx\nEOF",
-  ]) {
-    assert.ok(denied(command), command);
+test("知らない選択肢は値を取らないとして読み、後ろのスクリプトのファイルにデータを渡す形は deny にしない（fail open。セキュリティレビュー 6 は塞がない）", () => {
+  for (const command of ["node --some-new-flag /x/a.mjs <<'EOF'\ndata\nEOF", "python3 -Z /x/a.py <<'EOF'\ndata\nEOF"]) {
+    assert.equal(denied(command), false, command);
   }
 });
 

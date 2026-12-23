@@ -74,9 +74,10 @@ function readHeredocWord(src, j) {
 /**
  * heredoc の本文を取り除き、演算子（`<<`・`<<-`・`<<<`。前の fd の番号も）を印の語に置き換える。
  * bash の引用の状態（単一・二重・`$'…'`・置換 `$(…)`・バッククォート・算術 `$((…))`）と注釈をたどり、**コードの位置の `<<` だけ**を読む
- * （`echo '<<X'`・`# <<X` は演算子でない）。終端の語が読めない・終端の行が無い heredoc は読めないとして null（fail closed）。
+ * （`echo '<<X'`・`# <<X` は演算子でない）。終端の語が読めない・終端の行が無い heredoc は、そこまでを読んで後ろを本文とみなす
+ * （読めない形は deny にしない。fail open。docs/adr/0037 の 2026-12-24 の追記: この判定は書き方の癖を直す歯止めで、境界ではない）。
  * @param {string} src
- * @returns {string | null}
+ * @returns {string}
  */
 function markStdinBodies(src) {
   let out = "";
@@ -109,7 +110,7 @@ function markStdinBodies(src) {
           if (nl === -1) break;
           s = nl + 1;
         }
-        if (end === -1) return null;
+        if (end === -1) return out; // 終端の行が無ければ、後ろを全部本文とみなす（演算子の行は読んだまま）
         pos = end + 1;
       }
       pending.length = 0;
@@ -213,7 +214,8 @@ function markStdinBodies(src) {
       if (strip) j += 1;
       while (src[j] === " " || src[j] === "\t") j += 1;
       const word = readHeredocWord(src, j);
-      if (word === null) return null;
+      // 終端の語が読めなければ、印だけ置いて後ろを読まない（読めない形は deny にしない。fail open）
+      if (word === null) return `${out} ${HEREDOC_MARK} `;
       pending.push({ tag: word.tag, strip });
       out += ` ${HEREDOC_MARK} `;
       i = word.end;
@@ -222,8 +224,7 @@ function markStdinBodies(src) {
     out += c;
     i += 1;
   }
-  // 本文の始まる改行が無いまま終わった heredoc は読めない
-  return pending.length > 0 ? null : out;
+  return out;
 }
 
 /** 標準入力を指す引数（`-` と、その別名）。 */
@@ -237,25 +238,16 @@ const SHELL_NAMES = /^(?:bash|sh|zsh|dash|ksh|ash|mksh|fish)$/;
  * - `notify`: `inline` を知らせる対象にするか（`python3 -c`・`node -e`。シェルの `-c` は知らせない）
  * - `module`: モジュールを走らせる選択肢（`python3 -m`）。標準入力はデータ
  * - `stdin`: 標準入力からコードを読む選択肢（`bash -s`）
- * - `value`: 次の語を値に取る選択肢
- * - `known`: 値を取らないと分かっている選択肢。ここに無い選択肢（と `--名前=値` でない形）が前にあり、標準入力に本文があれば、
- *   値の数え違いで本当の引数を読み違えうるので stdin-script として止める（fail closed。セキュリティレビュー 6）
+ * - `value`: 次の語を値に取る選択肢（知らない選択肢は値を取らないとして読む。数え違えたら通す側に倒れる。fail open）
  */
 const INTERPRETERS = [
-  {
-    re: /^python(?:\d+(?:\.\d+)?)?$/, notify: true, inline: (w) => /^-[A-Za-z]*c$/.test(w), module: (w) => /^-[A-Za-z]*m/.test(w) && !w.startsWith("--"),
-    value: ["-W", "-X"], known: (w) => /^-[bBdEhiIOPqRsSuvVx]+$/.test(w) || /^-[WX]./.test(w),
-  },
+  { re: /^python(?:\d+(?:\.\d+)?)?$/, notify: true, inline: (w) => /^-[A-Za-z]*c$/.test(w), module: (w) => /^-[A-Za-z]*m/.test(w) && !w.startsWith("--"), value: ["-W", "-X", "-Q"] },
   {
     re: /^(?:node|nodejs|bun)$/, notify: true,
     inline: (w) => ["-e", "--eval", "-p", "--print"].includes(w) || /^--(?:eval|print)=/.test(w),
     value: ["-r", "--require", "--import", "-C", "--conditions", "--loader", "--input-type"],
-    known: (w) => ["--no-warnings", "--enable-source-maps", "--trace-warnings", "--trace-uncaught", "--expose-gc", "--experimental-vm-modules"].includes(w),
   },
-  {
-    re: SHELL_NAMES, inline: (w) => /^-[A-Za-z]*c[A-Za-z]*$/.test(w), stdin: (w) => /^-[A-Za-z]*s[A-Za-z]*$/.test(w), value: ["-o", "+o", "-O", "+O", "--rcfile", "--init-file"],
-    known: (w) => /^[-+][abefhiklmnprtuvxBCEHPT]+$/.test(w) || ["--login", "--norc", "--noprofile", "--posix"].includes(w),
-  },
+  { re: SHELL_NAMES, inline: (w) => /^-[A-Za-z]*c[A-Za-z]*$/.test(w), stdin: (w) => /^-[A-Za-z]*s[A-Za-z]*$/.test(w), value: ["-o", "+o", "-O", "+O", "--rcfile", "--init-file"] },
   { re: /^(?:perl|ruby)$/, inline: (w) => /^-[A-Za-z]*[eE]$/.test(w) },
   { re: /^php$/, inline: (w) => w === "-r" },
 ];
@@ -289,7 +281,6 @@ function classifyWords(words, nested) {
   let inline = false;
   let module = false;
   let stdinFlag = false;
-  let unknown = false;
   while (k < args.length) {
     const w = args[k];
     if (w === "--") {
@@ -306,13 +297,10 @@ function classifyWords(words, nested) {
       break;
     }
     if (spec.stdin?.(w)) stdinFlag = true;
-    else if (!(spec.value ?? []).includes(w) && !/^--[^=]+=/.test(w) && !spec.known?.(w)) unknown = true;
     k += (spec.value ?? []).includes(w) ? 2 : 1;
   }
   if (inline) return spec.notify ? ["inline-code"] : [];
-  if (!fedStdin) return [];
-  if (unknown) return ["stdin-script"];
-  if (module) return [];
+  if (module || !fedStdin) return [];
   const positional = args[k];
   return stdinFlag || positional === undefined || STDIN_PATHS.has(positional) ? ["stdin-script"] : [];
 }
@@ -329,13 +317,10 @@ function classifyMarked(src, depth, nested) {
 /**
  * コマンドの文字列の書き方を分ける。
  * @param {string} command
- * 読めない heredoc（終端の語に展開がある・終端の行が無い）は `unreadable-heredoc` だけを返す（本文がコードとして流れるかを確かめられない）。
- * @returns {{ kind: "stdin-script" | "unreadable-heredoc" | "heredoc-file" | "for-loop" | "inline-code" }[]} 当たった種類（出現順・重複なし）
+ * @returns {{ kind: "stdin-script" | "heredoc-file" | "for-loop" | "inline-code" }[]} 当たった種類（出現順・重複なし）
  */
 export function classifyCommandStyle(command) {
-  const marked = markStdinBodies(command);
-  if (marked === null) return [{ kind: "unreadable-heredoc" }];
-  return [...new Set(classifyMarked(marked, 0, false))].map((kind) => ({ kind }));
+  return [...new Set(classifyMarked(markStdinBodies(command), 0, false))].map((kind) => ({ kind }));
 }
 
 const RULE = "AGENTS.md「コマンドの書き方」の決まりから外れる書き方です（docs/adr/0037 の 2026-12-24 の追記）。";
@@ -347,10 +332,6 @@ const DENY_REASON =
   "標準入力（heredoc・<<<）の本文をインタプリタにコードとして流す形（python3 - <<'EOF'・node <<'EOF'・bash <<'EOF' ほか）は止めます。" +
   "本文のコードはフックから読めず、歯止めの外になります（AGENTS.md「コマンドの書き方」・docs/adr/0037 の 2026-12-24 の追記）。" +
   `書き直し方: ソースやテストの書き換えは Edit で直接直してください。${REWRITE}`;
-
-const UNREADABLE_REASON =
-  "heredoc（<<）を読み切れませんでした（終端の語に $・バッククォートがある・終端の行が無い ほか）。本文がコードとして流れるかを確かめられないので止めます（docs/adr/0037 の 2026-12-24 の追記）。" +
-  `書き直し方: 終端の語は '…' で囲んだ英字にし、本文の後ろに終端だけの行を置く。ファイルやスクリプトなら、${REWRITE}`;
 
 const INFO_LINES = {
   "heredoc-file": "heredoc の本文を cat・tee に渡しています。ファイルは Write・Edit で書いてください（テストのファイルへの追記も Edit で足せます）。",
@@ -377,13 +358,13 @@ export function decideCommandStyleOutput(raw) {
   if (typeof command !== "string") return null;
   const kinds = classifyCommandStyle(command).map((h) => h.kind);
   if (kinds.length === 0) return null;
-  const lines = kinds.filter((k) => Object.hasOwn(INFO_LINES, k)).map((k) => INFO_LINES[k]);
-  if (kinds.includes("stdin-script") || kinds.includes("unreadable-heredoc")) {
+  const lines = kinds.filter((k) => k !== "stdin-script").map((k) => INFO_LINES[k]);
+  if (kinds.includes("stdin-script")) {
     return {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
         permissionDecision: "deny",
-        permissionDecisionReason: [kinds.includes("unreadable-heredoc") ? UNREADABLE_REASON : DENY_REASON, ...lines].join("\n"),
+        permissionDecisionReason: [DENY_REASON, ...lines].join("\n"),
       },
     };
   }
