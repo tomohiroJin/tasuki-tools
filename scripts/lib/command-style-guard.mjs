@@ -18,7 +18,7 @@
  * 設計方針: 純粋関数だけを置く。追加依存は禁止。
  */
 import path from "node:path";
-import { lex, SHELL_TOOLS } from "./agent-guard.mjs";
+import { commandHeadIndex, lex, SHELL_TOOLS } from "./agent-guard.mjs";
 
 /** heredoc の演算子と終端の語を置き換える印（字句に分けた後で、どのコマンドが標準入力に本文を受けるかを見るため）。 */
 const HEREDOC_MARK = "__tasuki_heredoc__";
@@ -28,51 +28,206 @@ const HERESTRING_MARK = "__tasuki_herestring__";
 /** 入れ子（`$(…)`）をこれより深く読まない。 */
 const MAX_DEPTH = 8;
 
-/** heredoc の演算子（`<<TAG`・`<<-TAG`・`<<'TAG'`・`<<"TAG"`・`<<\TAG`）。`<<<` は含めない。 */
-const HEREDOC_OP = /(?<!<)<<(?!<)(-?)\s*(?:'([^']+)'|"([^"]+)"|\\?([A-Za-z_][\w-]*))/g;
+/** 語の区切り（空白・制御演算子・リダイレクト）。 */
+const BREAK = /[\s;&|()<>]/;
 
 /**
- * heredoc の本文を取り除き、演算子を印の語に置き換える。終端の行が無ければ、後ろを全部本文とみなす。
+ * heredoc の終端の語を、bash の文法（引用符・`\` を外した文字の並び）で読む。展開（`$`・バッククォート）を含む語や空の語は読めない（null）。
  * @param {string} src
+ * @param {number} j 語の始まり
+ * @returns {{ tag: string, end: number } | null}
+ */
+function readHeredocWord(src, j) {
+  let tag = "";
+  let k = j;
+  while (k < src.length) {
+    const c = src[k];
+    if (c === "'") {
+      const e = src.indexOf("'", k + 1);
+      if (e === -1) return null;
+      tag += src.slice(k + 1, e);
+      k = e + 1;
+    } else if (c === '"') {
+      let e = k + 1;
+      while (e < src.length && src[e] !== '"') {
+        if (src[e] === "$" || src[e] === "`") return null;
+        if (src[e] === "\\" && '$`"\\'.includes(src[e + 1] ?? "")) e += 1;
+        tag += src[e];
+        e += 1;
+      }
+      if (e >= src.length) return null;
+      k = e + 1;
+    } else if (c === "\\") {
+      if (k + 1 >= src.length || src[k + 1] === "\n") return null;
+      tag += src[k + 1];
+      k += 2;
+    } else if (c === "$" || c === "`") return null;
+    else if (BREAK.test(c)) break;
+    else {
+      tag += c;
+      k += 1;
+    }
+  }
+  return tag === "" ? null : { tag, end: k };
+}
+
+/**
+ * heredoc の本文を取り除き、演算子（`<<`・`<<-`・`<<<`。前の fd の番号も）を印の語に置き換える。
+ * bash の引用の状態（単一・二重・`$'…'`・置換 `$(…)`・バッククォート・算術 `$((…))`）と注釈をたどり、**コードの位置の `<<` だけ**を読む
+ * （`echo '<<X'`・`# <<X` は演算子でない）。終端の語が読めない・終端の行が無い heredoc は読めないとして null（fail closed）。
+ * @param {string} src
+ * @returns {string | null}
  */
 function markStdinBodies(src) {
-  const lines = src.split("\n");
-  const out = [];
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].replace(/<<</g, ` ${HERESTRING_MARK} `);
-    const tags = [...line.matchAll(HEREDOC_OP)];
-    out.push(line.replace(HEREDOC_OP, ` ${HEREDOC_MARK} `));
-    let cursor = i;
-    for (const m of tags) {
-      const tag = m[2] ?? m[3] ?? m[4];
-      const end = lines.findIndex((l, k) => k > cursor && (m[1] === "-" ? l.replace(/^\t+/, "") : l) === tag);
-      if (end === -1) return out.join("\n");
-      cursor = end;
-    }
-    i = cursor;
-  }
-  return out.join("\n");
-}
-
-/** 環境変数の代入（`FOO=bar`）か。 */
-const isAssignment = (w) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(w);
-/** 起動の位置に来ても、次の語が本当のコマンドになる語。 */
-const PREFIX_WORDS = new Set(["!", "{", "then", "else", "do", "time", "nohup", "command", "exec"]);
-
-/** 起動の位置（前置きの語・代入・`env`・`sudo` の選択肢を読み飛ばした先）。 */
-function headIndex(words) {
+  let out = "";
+  /** @type {{ k: string, d?: number }[]} */
+  const stack = [{ k: "top" }];
+  const pending = [];
+  const wordStart = () => out === "" || BREAK.test(out.at(-1));
+  const dropFd = () => {
+    out = out.replace(/(^|[\s;&|()])\d+$/, "$1");
+  };
   let i = 0;
-  for (;;) {
-    while (i < words.length && (isAssignment(words[i]) || PREFIX_WORDS.has(words[i]))) i += 1;
-    const name = path.posix.basename(words[i] ?? "");
-    if (name === "env" || name === "sudo") {
-      i += 1;
-      while (i < words.length && (words[i].startsWith("-") || isAssignment(words[i]))) i += ["-u", "-g", "--unset", "--user"].includes(words[i]) ? 2 : 1;
+  while (i < src.length) {
+    const ctx = stack.at(-1);
+    const c = src[i];
+    const code = ctx.k === "top" || ctx.k === "sub" || ctx.k === "bt";
+    if (c === "\n" && code && pending.length > 0) {
+      // 演算子の行の終わり。本文を順に読み飛ばす
+      out += "\n";
+      let pos = i + 1;
+      for (const p of pending) {
+        let end = -1;
+        for (let s = pos; s <= src.length; ) {
+          const nl = src.indexOf("\n", s);
+          const stop = nl === -1 ? src.length : nl;
+          const line = src.slice(s, stop);
+          if ((p.strip ? line.replace(/^\t+/, "") : line) === p.tag) {
+            end = stop;
+            break;
+          }
+          if (nl === -1) break;
+          s = nl + 1;
+        }
+        if (end === -1) return null;
+        pos = end + 1;
+      }
+      pending.length = 0;
+      i = pos;
       continue;
     }
-    return i;
+    if (ctx.k === "sq") {
+      if (c === "'") stack.pop();
+      out += c;
+      i += 1;
+      continue;
+    }
+    if (ctx.k === "ansi") {
+      if (c === "\\") {
+        out += src.slice(i, i + 2);
+        i += 2;
+        continue;
+      }
+      if (c === "'") stack.pop();
+      out += c;
+      i += 1;
+      continue;
+    }
+    if (ctx.k === "arith") {
+      if (c === "(") ctx.d += 1;
+      else if (c === ")" && ctx.d > 0) ctx.d -= 1;
+      else if (c === ")" && src[i + 1] === ")") {
+        stack.pop();
+        out += "))";
+        i += 2;
+        continue;
+      }
+      out += c;
+      i += 1;
+      continue;
+    }
+    if (c === "\\") {
+      out += src.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (c === "$" && src[i + 1] === "(") {
+      const arith = src[i + 2] === "(";
+      stack.push(arith ? { k: "arith", d: 0 } : { k: "sub", d: 0 });
+      out += arith ? "$((" : "$(";
+      i += arith ? 3 : 2;
+      continue;
+    }
+    if (c === "`") {
+      if (ctx.k === "bt") stack.pop();
+      else stack.push({ k: "bt" });
+      out += c;
+      i += 1;
+      continue;
+    }
+    if (ctx.k === "dq") {
+      if (c === '"') stack.pop();
+      out += c;
+      i += 1;
+      continue;
+    }
+    // ここから先はコードの位置（外・置換・バッククォートの中）
+    if (c === "#" && wordStart()) {
+      const nl = src.indexOf("\n", i);
+      i = nl === -1 ? src.length : nl; // 注釈は読まない（改行は残す）
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      stack.push({ k: c === "'" ? "sq" : "dq" });
+      out += c;
+      i += 1;
+      continue;
+    }
+    if (c === "$" && src[i + 1] === "'") {
+      stack.push({ k: "ansi" });
+      out += "$'";
+      i += 2;
+      continue;
+    }
+    if (c === "(" && src[i + 1] === "(" && wordStart()) {
+      stack.push({ k: "arith", d: 0 });
+      out += "((";
+      i += 2;
+      continue;
+    }
+    if (ctx.k === "sub" && c === "(") ctx.d += 1;
+    if (ctx.k === "sub" && c === ")") {
+      if (ctx.d > 0) ctx.d -= 1;
+      else stack.pop();
+    }
+    if (src.startsWith("<<<", i)) {
+      dropFd();
+      out += ` ${HERESTRING_MARK} `;
+      i += 3;
+      continue;
+    }
+    if (src.startsWith("<<", i)) {
+      dropFd();
+      let j = i + 2;
+      const strip = src[j] === "-";
+      if (strip) j += 1;
+      while (src[j] === " " || src[j] === "\t") j += 1;
+      const word = readHeredocWord(src, j);
+      if (word === null) return null;
+      pending.push({ tag: word.tag, strip });
+      out += ` ${HEREDOC_MARK} `;
+      i = word.end;
+      continue;
+    }
+    out += c;
+    i += 1;
   }
+  // 本文の始まる改行が無いまま終わった heredoc は読めない
+  return pending.length > 0 ? null : out;
 }
+
+/** 標準入力を指す引数（`-` と、その別名）。 */
+const STDIN_PATHS = new Set(["-", "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0"]);
 
 const SHELL_NAMES = /^(?:bash|sh|zsh|dash|ksh|ash|mksh|fish)$/;
 
@@ -83,15 +238,24 @@ const SHELL_NAMES = /^(?:bash|sh|zsh|dash|ksh|ash|mksh|fish)$/;
  * - `module`: モジュールを走らせる選択肢（`python3 -m`）。標準入力はデータ
  * - `stdin`: 標準入力からコードを読む選択肢（`bash -s`）
  * - `value`: 次の語を値に取る選択肢
+ * - `known`: 値を取らないと分かっている選択肢。ここに無い選択肢（と `--名前=値` でない形）が前にあり、標準入力に本文があれば、
+ *   値の数え違いで本当の引数を読み違えうるので stdin-script として止める（fail closed。セキュリティレビュー 6）
  */
 const INTERPRETERS = [
-  { re: /^python(?:\d+(?:\.\d+)?)?$/, notify: true, inline: (w) => /^-[A-Za-z]*c$/.test(w), module: (w) => /^-[A-Za-z]*m/.test(w) && !w.startsWith("--"), value: ["-W", "-X", "-Q"] },
+  {
+    re: /^python(?:\d+(?:\.\d+)?)?$/, notify: true, inline: (w) => /^-[A-Za-z]*c$/.test(w), module: (w) => /^-[A-Za-z]*m/.test(w) && !w.startsWith("--"),
+    value: ["-W", "-X"], known: (w) => /^-[bBdEhiIOPqRsSuvVx]+$/.test(w) || /^-[WX]./.test(w),
+  },
   {
     re: /^(?:node|nodejs|bun)$/, notify: true,
     inline: (w) => ["-e", "--eval", "-p", "--print"].includes(w) || /^--(?:eval|print)=/.test(w),
     value: ["-r", "--require", "--import", "-C", "--conditions", "--loader", "--input-type"],
+    known: (w) => ["--no-warnings", "--enable-source-maps", "--trace-warnings", "--trace-uncaught", "--expose-gc", "--experimental-vm-modules"].includes(w),
   },
-  { re: SHELL_NAMES, inline: (w) => /^-[A-Za-z]*c[A-Za-z]*$/.test(w), stdin: (w) => /^-[A-Za-z]*s[A-Za-z]*$/.test(w), value: ["-o", "+o", "-O", "+O", "--rcfile", "--init-file"] },
+  {
+    re: SHELL_NAMES, inline: (w) => /^-[A-Za-z]*c[A-Za-z]*$/.test(w), stdin: (w) => /^-[A-Za-z]*s[A-Za-z]*$/.test(w), value: ["-o", "+o", "-O", "+O", "--rcfile", "--init-file"],
+    known: (w) => /^[-+][abefhiklmnprtuvxBCEHPT]+$/.test(w) || ["--login", "--norc", "--noprofile", "--posix"].includes(w),
+  },
   { re: /^(?:perl|ruby)$/, inline: (w) => /^-[A-Za-z]*[eE]$/.test(w) },
   { re: /^php$/, inline: (w) => w === "-r" },
 ];
@@ -103,7 +267,7 @@ const INTERPRETERS = [
  * @returns {string[]} 当たった種類
  */
 function classifyWords(words, nested) {
-  const h = headIndex(words);
+  const h = commandHeadIndex(words);
   if (h >= words.length) return [];
   const name = path.posix.basename(words[h]);
   if (name === "for") return ["for-loop"];
@@ -125,6 +289,7 @@ function classifyWords(words, nested) {
   let inline = false;
   let module = false;
   let stdinFlag = false;
+  let unknown = false;
   while (k < args.length) {
     const w = args[k];
     if (w === "--") {
@@ -141,12 +306,15 @@ function classifyWords(words, nested) {
       break;
     }
     if (spec.stdin?.(w)) stdinFlag = true;
+    else if (!(spec.value ?? []).includes(w) && !/^--[^=]+=/.test(w) && !spec.known?.(w)) unknown = true;
     k += (spec.value ?? []).includes(w) ? 2 : 1;
   }
   if (inline) return spec.notify ? ["inline-code"] : [];
-  if (module || !fedStdin) return [];
+  if (!fedStdin) return [];
+  if (unknown) return ["stdin-script"];
+  if (module) return [];
   const positional = args[k];
-  return stdinFlag || positional === undefined || positional === "-" ? ["stdin-script"] : [];
+  return stdinFlag || positional === undefined || STDIN_PATHS.has(positional) ? ["stdin-script"] : [];
 }
 
 function classifyMarked(src, depth, nested) {
@@ -161,10 +329,13 @@ function classifyMarked(src, depth, nested) {
 /**
  * コマンドの文字列の書き方を分ける。
  * @param {string} command
- * @returns {{ kind: "stdin-script" | "heredoc-file" | "for-loop" | "inline-code" }[]} 当たった種類（出現順・重複なし）
+ * 読めない heredoc（終端の語に展開がある・終端の行が無い）は `unreadable-heredoc` だけを返す（本文がコードとして流れるかを確かめられない）。
+ * @returns {{ kind: "stdin-script" | "unreadable-heredoc" | "heredoc-file" | "for-loop" | "inline-code" }[]} 当たった種類（出現順・重複なし）
  */
 export function classifyCommandStyle(command) {
-  return [...new Set(classifyMarked(markStdinBodies(command), 0, false))].map((kind) => ({ kind }));
+  const marked = markStdinBodies(command);
+  if (marked === null) return [{ kind: "unreadable-heredoc" }];
+  return [...new Set(classifyMarked(marked, 0, false))].map((kind) => ({ kind }));
 }
 
 const RULE = "AGENTS.md「コマンドの書き方」の決まりから外れる書き方です（docs/adr/0037 の 2026-12-24 の追記）。";
@@ -176,6 +347,10 @@ const DENY_REASON =
   "標準入力（heredoc・<<<）の本文をインタプリタにコードとして流す形（python3 - <<'EOF'・node <<'EOF'・bash <<'EOF' ほか）は止めます。" +
   "本文のコードはフックから読めず、歯止めの外になります（AGENTS.md「コマンドの書き方」・docs/adr/0037 の 2026-12-24 の追記）。" +
   `書き直し方: ソースやテストの書き換えは Edit で直接直してください。${REWRITE}`;
+
+const UNREADABLE_REASON =
+  "heredoc（<<）を読み切れませんでした（終端の語に $・バッククォートがある・終端の行が無い ほか）。本文がコードとして流れるかを確かめられないので止めます（docs/adr/0037 の 2026-12-24 の追記）。" +
+  `書き直し方: 終端の語は '…' で囲んだ英字にし、本文の後ろに終端だけの行を置く。ファイルやスクリプトなら、${REWRITE}`;
 
 const INFO_LINES = {
   "heredoc-file": "heredoc の本文を cat・tee に渡しています。ファイルは Write・Edit で書いてください（テストのファイルへの追記も Edit で足せます）。",
@@ -202,13 +377,13 @@ export function decideCommandStyleOutput(raw) {
   if (typeof command !== "string") return null;
   const kinds = classifyCommandStyle(command).map((h) => h.kind);
   if (kinds.length === 0) return null;
-  const lines = kinds.filter((k) => k !== "stdin-script").map((k) => INFO_LINES[k]);
-  if (kinds.includes("stdin-script")) {
+  const lines = kinds.filter((k) => Object.hasOwn(INFO_LINES, k)).map((k) => INFO_LINES[k]);
+  if (kinds.includes("stdin-script") || kinds.includes("unreadable-heredoc")) {
     return {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
         permissionDecision: "deny",
-        permissionDecisionReason: [DENY_REASON, ...lines].join("\n"),
+        permissionDecisionReason: [kinds.includes("unreadable-heredoc") ? UNREADABLE_REASON : DENY_REASON, ...lines].join("\n"),
       },
     };
   }

@@ -1257,3 +1257,22 @@ export function decideHistoryOutput(raw) {
 export function decideHookOutput(raw) {
   return decideProductionOutput(raw) ?? decideOsDownOutput(raw) ?? decideMergeOutput(raw) ?? decideHistoryOutput(raw);
 }
+
+/**
+ * 単純なコマンド（語の並び）の、本当に走るコマンドの位置を返す。代入・予約語（{@link KEYWORDS}）と、包むコマンド（{@link WRAPPERS}。
+ * `sudo -u root`・`timeout 60`・`nice -n 5` ほか）の選択肢を、宣言の判定（`analyzeWords`）と同じ表で読み飛ばす。
+ * 書き方の判定（`scripts/lib/command-style-guard.mjs`・#835）が使う。`command -v`（場所を調べるだけ）は語の数を返す（走るコマンドなし）。
+ * @param {string[]} words
+ * @returns {number} 位置（`words.length` なら走るコマンドが無い）
+ */
+export function commandHeadIndex(words) {
+  let i = 0;
+  for (;;) {
+    while (i < words.length && (isAssignment(words[i]) || KEYWORDS.has(words[i]))) i += 1;
+    if (i >= words.length) return words.length;
+    const name = path.posix.basename(words[i]);
+    if (!Object.hasOwn(WRAPPERS, name)) return i;
+    if (name === "command" && (words[i + 1] === "-v" || words[i + 1] === "-V")) return words.length;
+    i = skipOptions(words, i + 1, WRAPPERS[name].argOpts) + (WRAPPERS[name].positional ?? 0);
+  }
+}

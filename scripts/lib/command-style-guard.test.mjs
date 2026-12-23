@@ -145,6 +145,98 @@ test("deny と知らせるが同じコマンドにあれば deny を返し、知
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /for/);
 });
 
+/** deny（stdin-script か読めない heredoc）になるか。 */
+const denied = (command) => decideCommandStyleOutput(raw(command))?.hookSpecificOutput.permissionDecision === "deny";
+
+test("セキュリティレビュー 1: 包む語（timeout・nice・if・sudo -u・stdbuf・time・!）の後ろのインタプリタも deny", () => {
+  for (const command of [
+    "timeout 60 python3 - <<'EOF'\nx\nEOF",
+    "nice bash <<'EOF'\nx\nEOF",
+    "nice -n 5 bash <<'EOF'\nx\nEOF",
+    "if python3 - <<'EOF'\nx\nEOF\nthen echo ok; fi",
+    "sudo -u root python3 <<'EOF'\nx\nEOF",
+    "stdbuf -o0 python3 - <<'EOF'\nx\nEOF",
+    "time python3 - <<'EOF'\nx\nEOF",
+    "! node <<'EOF'\nx\nEOF",
+    "nohup node <<'EOF'\nx\nEOF",
+  ]) {
+    assert.ok(denied(command), command);
+  }
+});
+
+test("セキュリティレビュー 2: 引用符・注釈の中の << で終端を探さない。読めない（終端が無い）heredoc は止める", () => {
+  for (const command of [
+    "echo '<<X'\npython3 - <<'EOF'\nx\nEOF",
+    "# <<X\npython3 - <<'EOF'\nx\nEOF",
+    "echo \"a <<X\" && python3 - <<'EOF'\nx\nEOF",
+    "echo a # <<X\nnode <<'EOF'\nx\nEOF",
+    "cat <<'EOF'\nx",
+    "cat > /tmp/a <<'EOF'\nx\nEOF\nEXTRA <<'Y'\nz",
+  ]) {
+    assert.ok(denied(command), command);
+  }
+});
+
+test("セキュリティレビュー 3: fd の番号つきの heredoc・ヒアストリング（0<<・0<<<）も deny", () => {
+  for (const command of ["python3 0<<'EOF'\nx\nEOF", "bash 0<<<'echo hi'", "node 0<< EOF\nx\nEOF"]) {
+    assert.ok(denied(command), command);
+  }
+});
+
+test("セキュリティレビュー 4: 終端の語の文法（空白入りの引用・. を含む語・語の途中の \\ と引用・展開）を読む。読めなければ止める", () => {
+  for (const command of [
+    "python3 - <<'E O F'\nx\nE O F",
+    "python3 - <<EOF.py\nx\nEOF.py",
+    "python3 - <<E\\OF\nx\nEOF",
+    "python3 - <<\"EOF\"x\nx\nEOFx",
+    "python3 - << 'EOF'\nx\nEOF",
+    "cat <<$T\nx\n$T",
+    "cat <<",
+  ]) {
+    assert.ok(denied(command), command);
+  }
+  // 読める終端の語なら、本文の行は読まない（本文の python3 - は deny にしない）
+  assert.equal(decideCommandStyleOutput(raw("git commit -m \"$(cat <<'E O F'\npython3 - <<'X'\nE O F\n)\"")), null);
+  assert.equal(decideCommandStyleOutput(raw("git commit -m \"$(cat <<EOF.md\nfor a in b; do c; done\nEOF.md\n)\"")), null);
+});
+
+test("セキュリティレビュー 5: 標準入力の別名（/dev/stdin・/dev/fd/0・/proc/self/fd/0）は - と同じに deny", () => {
+  for (const command of ["python3 /dev/stdin <<'EOF'\nx\nEOF", "node /dev/fd/0 <<'EOF'\nx\nEOF", "bash /proc/self/fd/0 <<'EOF'\nx\nEOF"]) {
+    assert.ok(denied(command), command);
+  }
+});
+
+test("セキュリティレビュー 6: 標準入力があり、知らない選択肢が前にあれば deny（値を取る選択肢を数え違えても通さない）", () => {
+  for (const command of [
+    "perl -I lib <<'EOF'\nprint 1;\nEOF",
+    "ruby -r json <<'EOF'\nputs 1\nEOF",
+    "php -d x=1 <<'EOF'\n<?php echo 1;\nEOF",
+    "node --unknown-flag x.mjs <<'EOF'\nx\nEOF",
+    "python3 -Z a.py <<'EOF'\nx\nEOF",
+  ]) {
+    assert.ok(denied(command), command);
+  }
+});
+
+test("セキュリティレビューの直しの後も、通すと決めた形は通す（引数の $(cat <<'EOF' …)・引用符の中の <<・算術の <<・既知の選択肢とスクリプトのファイル）", () => {
+  for (const command of [
+    "git commit -m \"$(cat <<'EOF'\nfeat: x 'q' \"dq\" <<X\n\n- y\nEOF\n)\"",
+    "gh pr create --title t --body \"$(cat <<'EOF'\n## 概要\n# 見出し <<Y\nEOF\n)\"",
+    "git add a && git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\"",
+    "echo \"1 << 2\"",
+    "grep -n '<<EOF' docs/a.md",
+    "echo a # 注釈の中の <<X は演算子でない",
+    "echo $'a\\'<<X'",
+    "echo $((1<<2))",
+    "node --no-warnings /x/a.mjs <<'EOF'\ndata\nEOF",
+    "node --input-type=module /x/a.mjs",
+    "python3 -I -u /x/a.py <<'EOF'\ndata\nEOF",
+    "bash -e /x/a.sh <<< 'data'",
+  ]) {
+    assert.equal(decideCommandStyleOutput(raw(command)), null, command);
+  }
+});
+
 test("シェルの道具でない・読めない入力は null（読めない入力は本番デプロイの判定が ask に倒す）", () => {
   assert.equal(decideCommandStyleOutput(raw("python3 - <<'EOF'\nx\nEOF", "Write")), null);
   assert.equal(decideCommandStyleOutput("{not json"), null);
