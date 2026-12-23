@@ -173,7 +173,7 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
   目安は設計正本 §6。各シャード・各ワーカーの所要時間はログの最後に出ます
 
 **変異のパッチが当たるかは、`scripts/mutation-patch-check.mjs` が流す前に確かめます**（#830）。`scripts/mutations/*.patch` の全件に
-`git apply --check` をかけ、当たらないパッチの名前を並べて非 0 で終わります（0 件も非 0）。作業ツリーを書き換えません。根はスクリプトの置き場から決めます。
+`git apply --check` をかけ、当たらないパッチの名前を並べて非 0 で終わります（0 件も非 0）。作業ツリーを書き換えません。根はスクリプトの置き場から決め、引数を渡すと使い方を出して 2 で終わります。
 CI と `pnpm check:fast` では、同じ確かめ（`scripts/lib/mutation-patch-apply.mjs`）を `scripts/mutation-check.test.mjs` の「宣言した変異が当たること」が流すので、
 別の段にはしていません。push の前に単独で流す手順は [`mutations.md`](procedures/mutations.md) の「作り直す」にあります。
 

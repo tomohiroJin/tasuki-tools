@@ -14,7 +14,7 @@
  * 対象は宣言の表でなく置き場の全パッチ（宣言とパッチの 1 対 1 は、変異検査の流す前の確かめ `assertMutationPatchesBijective` が見る）。
  * 確かめ方は `lib/mutation-patch-apply.mjs`（`mutation-check.test.mjs` の「宣言した変異が当たること」と共有）。
  *
- * 終了コード: 全部当たれば 0。当たらないパッチがある・パッチが 0 件（空振り）なら 1。
+ * 終了コード: 全部当たれば 0。当たらないパッチがある・パッチが 0 件（空振り）なら 1。引数を渡したら、確かめずに使い方を出して 2。
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,7 +25,17 @@ import { hasZeroScanTargets } from "./lib/scan-targets.mjs";
 
 const TAG = "[mutation-patch-check]";
 
+const USAGE =
+  "使い方: node <作業ツリー>/scripts/mutation-patch-check.mjs（引数は取らない。全パッチを確かめる）\n" +
+  "  根はこのスクリプトの置き場で決まります。別の作業ツリーを確かめるときは、パスを渡さず、その作業ツリーのスクリプトを流してください。";
+
 async function run() {
+  // 引数を黙って捨てると、別の作業ツリーのパスや --changed を渡した人に、置き場の結果を緑として見せる（#830 のレビュー）
+  if (process.argv.length > 2) {
+    console.error(`${TAG} 引数は取りません: ${process.argv.slice(2).join(" ")}\n${USAGE}`);
+    process.exitCode = 2;
+    return;
+  }
   const names = fs
     .readdirSync(MUTATIONS_DIR)
     .filter((f) => f.endsWith(".patch"))

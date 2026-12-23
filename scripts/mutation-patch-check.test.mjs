@@ -41,8 +41,13 @@ function makeSandbox(patches) {
   return root;
 }
 
-function run(scriptPath) {
-  return spawnSync(process.execPath, [scriptPath], { encoding: "utf8", timeout: 60_000 });
+function run(scriptPath, args = []) {
+  return spawnSync(process.execPath, [scriptPath, ...args], { encoding: "utf8", timeout: 60_000 });
+}
+
+/** 経過の秒数（`（1.2 秒）`）を伏せる。起動ごとに揺れる値を、出力の比較に持ち込まない。 */
+function maskSeconds(text) {
+  return text.replace(/（\d+(?:\.\d+)? 秒）/g, "（N 秒）");
 }
 
 function withSandbox(patches, fn) {
@@ -81,6 +86,21 @@ describe("mutation-patch-check.mjs", () => {
     });
   });
 
+  test("引数を受けたら（別の作業ツリーのパス・--changed）、何も確かめずに使い方を出して 2 で終わる", () => {
+    // Given: 当たらないパッチを持つ足場。引数を黙って捨てると、置き場のこのパッチを確かめて 1 になる
+    withSandbox({ "b--bad.patch": BAD }, (root, entry) => {
+      for (const args of [["/some/other/clone"], ["--changed"], ["--help"]]) {
+        // When
+        const r = run(entry, args);
+        // Then
+        assert.equal(r.status, 2, `${args.join(" ")}: ${r.stdout}${r.stderr}`);
+        assert.match(r.stderr, /使い方: node <作業ツリー>\/scripts\/mutation-patch-check\.mjs/);
+        assert.match(r.stderr, /別の作業ツリー/);
+        assert.doesNotMatch(r.stdout, /走査対象/, `${args.join(" ")}: 確かめを始めている`);
+      }
+    });
+  });
+
   test("パッチが 0 件なら、空振りとして非 0 で終わる", () => {
     withSandbox({}, (root, entry) => {
       // When
@@ -104,7 +124,7 @@ describe("mutation-patch-check.mjs", () => {
         const viaLink = run(link);
         // Then
         assert.equal(viaLink.status, direct.status);
-        assert.equal(viaLink.stderr, direct.stderr);
+        assert.equal(maskSeconds(viaLink.stderr), maskSeconds(direct.stderr));
       } finally {
         fs.rmSync(linkDir, { recursive: true, force: true });
       }
