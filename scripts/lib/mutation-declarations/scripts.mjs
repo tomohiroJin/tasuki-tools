@@ -4634,7 +4634,7 @@ export const PKG_MUTATIONS = [
     note: "#831。stat が index と一致したまま変異が残っても「戻った」として印（.applied）を消し、次のテストが壊れたコードを相手に流れる。",
   },
   {
-    label: "戻す前に mtime を進めず（atime だけ進め）、stat が一致したファイルを git checkout -- が書き戻さない",
+    label: "戻す前に mtime をずらさず、stat が一致したファイルを git checkout -- が書き戻さない",
     patch: "scripts--restore-checkout-keeps-stale-mtime.patch",
     pkg: "scripts",
     tests: ["lib/mutation-git.test.mjs"],
@@ -4660,5 +4660,19 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["lib/mutation-git.test.mjs"],
     note: "#831 のレビュー。check:fast の --changed が 0 件のときも約 640 ファイルのハッシュを取り、9p の上で 6〜16 秒待たされる。",
+  },
+  {
+    label: "戻す前の mtime を epoch 0 でなく「今」にずらす（index の mtime と同じ秒なら stat が一致したまま）",
+    patch: "scripts--restore-checkout-touches-to-now.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831 の /code-review。変異を当てて戻すまでが 1 秒に収まると 1 回目の git checkout -- が書き戻さず、300ms の再試行が秒の境目を越えるかに頼る。",
+  },
+  {
+    label: "戻ったかの確かめ（isRestoredFn）の例外を、「戻っていない」にせずそのまま投げる",
+    patch: "scripts--restore-check-throw-escapes-retry.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-restore.test.mjs"],
+    note: "#831 の /code-review。中身のハッシュの確かめが投げると、再試行も致命の知らせも飛ばして抜け、シグナルの経路では何も知らせずに変異が当たったまま残る。",
   },
 ];
