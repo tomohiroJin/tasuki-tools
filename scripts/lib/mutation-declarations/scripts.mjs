@@ -4626,4 +4626,25 @@ export const PKG_MUTATIONS = [
     tests: ["lib/discard-guard.test.mjs"],
     note: "2026-12-21 の #804 の PR #817 の 3 回目のレビュー（docs/adr/0037 の追記）。許可リストが欠けると、日常の git status が deny になり作業が止まる。",
   },
+  {
+    label: "戻ったかの判定が中身のハッシュを見ず、git status だけで「戻った」とする",
+    patch: "scripts--restore-check-ignores-content.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831。stat が index と一致したまま変異が残っても「戻った」として印（.applied）を消し、次のテストが壊れたコードを相手に流れる。",
+  },
+  {
+    label: "戻す前に mtime を進めず（atime だけ進め）、stat が一致したファイルを git checkout -- が書き戻さない",
+    patch: "scripts--restore-checkout-keeps-stale-mtime.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831。stat が index と一致したまま残った変異を戻せず、再試行を使い切って致命的に止まり、次の起動の回復も同じ所で止まり続ける。",
+  },
+  {
+    label: "流す前の clean の確かめが、中身の違うファイルが 1 つだけなら止めない",
+    patch: "scripts--hidden-changes-lets-one-file-pass.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-git.test.mjs"],
+    note: "#831。git status に出ない変更（前の実行が残した変異・見えない未コミットの変更）があっても流し始め、対照実行が壊れたコードを相手にするか、復元の git checkout -- が変更を消す。",
+  },
 ];
