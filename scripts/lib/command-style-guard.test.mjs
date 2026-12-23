@@ -42,6 +42,11 @@ test("deny: ヒアストリング（<<<）の本文をインタプリタにコ�
   }
 });
 
+test("ヒアストリング（<<<）の本文は次の 1 語だけで、後ろのコマンドも読む", () => {
+  assert.deepEqual(kinds("bash <<<'echo hi'\nfor f in a b; do echo $f; done"), ["stdin-script", "for-loop"]);
+  assert.deepEqual(kinds("node /x/a.mjs <<< 'data' && node -e 'console.log(1)'"), ["inline-code"]);
+});
+
 test("deny の出力は permissionDecision: deny で、理由に書き直し方（Write・Edit・node <パス>・python3 -I <パス>）がある", () => {
   const out = decideCommandStyleOutput(raw("python3 - <<'EOF'\nprint(1)\nEOF"));
   assert.equal(out.hookSpecificOutput.permissionDecision, "deny");
