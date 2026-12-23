@@ -145,14 +145,17 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 | CI | 全件を `--shard k/n` でジョブに分け、各ジョブが `--jobs` で並列に流す | 全件を `e2e-shard`（matrix 4 本。`--shard k/n`）に分けて流し、集約ジョブ `e2e` が全シャードの結果をまとめる（#801） |
 
 **CSS だけの直しでも、そのアプリの単体と、横断の段組みの E2E を流してから push します**（#834。まとめ役が自分で直すときも同じ）。
-CSS には単体の約束（`spacing-css.test.ts`。置かれたアプリだけで、置き場はアプリで違う。`git ls-files '*spacing-css*'` で引く。余白の持ち主・トークン）と、
-横断の E2E（余白の持ち主を見る `e2e/specs/spacing.spec.ts`・全画面の重なりと間を見る `e2e/specs/block-gaps.spec.ts`・触った画面の名前を含む layout の spec）がかかっています。
-layout の spec は画面ごとに分かれていて、`git ls-files 'e2e/specs/*layout*'` で引きます（`layout.spec.ts` はお題ツールと玄関だけを見るので、それだけでは足りません）。
+CSS には単体の約束（`spacing-css.test.ts`。置かれたアプリだけで、置き場はアプリで違う。`git -C <作業ツリー> ls-files '*spacing-css*'` で引く。余白の持ち主・トークン）と、
+横断の E2E（余白の持ち主を見る `e2e/specs/spacing.spec.ts`・主な画面の重なりと間を見る `e2e/specs/block-gaps.spec.ts`〈track は入っていない〉・触った画面の layout の spec）がかかっています。
+layout の spec は、あるアプリにだけ置かれています。`git -C <作業ツリー> ls-files 'e2e/specs/*layout*'` で引いた**実在のファイル名**を書きます（名前の並びは揃っていません。
+`amida-layout.spec.ts`・`dice-layout.spec.ts`・`vote-layout.spec.ts` は `<画面>-layout`、poker・timer は逆の `layout-poker.spec.ts`・`layout-timer.spec.ts`、`layout.spec.ts` はお題ツールと玄関だけを見ます）。
+agenda・checkin・roulette・takeaway には layout の spec が無く、track の段組みは `e2e/specs/track-left-column.spec.ts` が見ています。
+存在しない名前を渡しても、Playwright は拾ったテストが全部で 0 件のときしか止まらないので、ほかの spec が当たれば黙って緑になります。流す前に名前の実在を `ls-files` で確かめます。
 #825 では、まとめ役が子の margin だけの直しを単体を流さずに push し、余白の持ち主の約束（`spacing-css.test.ts`）に反して CI が落ちました。
 
 - 単体（実装役も流す）: `pnpm -C <作業ツリー>/apps/<アプリ> test`（触ったアプリの全件。`spacing-css.test.ts` があれば含む）。共有の CSS（`packages/ui`）なら、使う全アプリ分（`pnpm check:fast` が全パッケージを流す）。流したコミットを報告に書く
-- E2E（まとめ役が push の前に流す。サブエージェントは E2E を起動しない。[`orchestration.md`](./procedures/orchestration.md) §2・§3）: 先に `node <作業ツリー>/scripts/check-toolchain.mjs e2e`、続けて別の呼び出しで
-  `pnpm -C <作業ツリー>/e2e e2e specs/spacing.spec.ts specs/block-gaps.spec.ts specs/<触った画面>-layout.spec.ts`（`e2e` スクリプトが `TASUKI_E2E_TARGET=local` を付ける）。全件は流さない（上の表）
+- E2E（まとめ役が push の前に流す。サブエージェントは E2E を起動しない。[`orchestration.md`](./procedures/orchestration.md) §3 の「dev サーバー・E2E を起動しない」）: 先に `node <作業ツリー>/scripts/check-toolchain.mjs e2e`、続けて別の呼び出しで
+  `pnpm -C <作業ツリー>/e2e e2e specs/spacing.spec.ts specs/block-gaps.spec.ts <上で引いた実在の spec>`（`e2e` スクリプトが `TASUKI_E2E_TARGET=local` を付ける）。全件は流さない（上の表）
 - 置き場そのものを変えるときは、先に実画面で測る（[`live-check.md`](./procedures/live-check.md)「要素の置き場を決める前に測る」）
 
 `pnpm check:fast` は E2E を省略します。`pnpm check:full` は E2E の全シャードを順に流すので、E2E の部分だけで手元で約 30 分かかります（変異の全シャードも流すので、全体はもっと長くなります）。PR の前の既定にはしません（CI の結果を待つか、上の絞り込みを使う）。
