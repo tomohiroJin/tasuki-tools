@@ -4626,4 +4626,25 @@ export const PKG_MUTATIONS = [
     tests: ["lib/discard-guard.test.mjs"],
     note: "2026-12-21 の #804 の PR #817 の 3 回目のレビュー（docs/adr/0037 の追記）。許可リストが欠けると、日常の git status が deny になり作業が止まる。",
   },
+  {
+    label: "--changed で、宣言のファイルの差分を機構に数え直す（宣言を足しただけで全件に倒れる）",
+    patch: "scripts--select-declarations-as-mechanism.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-select.test.mjs"],
+    note: "#829。変異を 1 件足すたびに --changed が全件（約 3300 件）に倒れ、手元の差分の変異が使えない。",
+  },
+  {
+    label: "--changed で、基準から書き換えた宣言（tests・pkg だけの書き換え）を選ばない",
+    patch: "scripts--select-ignores-changed-declaration.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-select.test.mjs"],
+    note: "#829。宣言の tests を指し替えた変異が手元で流れず、新しい tests で検出されないことに CI まで気づかない。",
+  },
+  {
+    label: "--changed で、基準の宣言を読めなくても全件に倒さない（宣言の差分を黙って捨てる）",
+    patch: "scripts--select-unreadable-base-not-fallback.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-select.test.mjs"],
+    note: "#829。基準の宣言を取り出せないと、足した変異が 1 件も選ばれないまま緑になる。",
+  },
 ];
