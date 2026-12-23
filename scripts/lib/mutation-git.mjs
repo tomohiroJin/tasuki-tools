@@ -56,6 +56,11 @@ export function gitStatusPorcelainStrict() {
  * - index を書き換え、`.git/index.lock` を取る。このファイルは読むだけで、復元の再試行が相手にしている index.lock の競合を自分で増やす
  *   （並列の作業ツリー〈`mutation-worktrees.mjs`〉は index が別なので競合はしないが、上の 1 つ目の理由で使えない）
  *
+ * **変換後と生の 2 つのハッシュを取り、両方が blob と違うときだけ「違う」とする。** git は index に CRLF のままあるファイルを、
+ * `core.autocrlf=true`・`text=auto` の下でも変換しない（`git status` は clean）。`hash-object` はこの特例を見ずに LF へ変換するので、
+ * 変換後のハッシュだけでは触っていないファイルを「違う」とする（#831 のレビュー）。生のハッシュ（`--no-filters`）が blob と一致すれば、
+ * 作業ツリーのバイト列はコミットした中身そのものなので「同じ」でよい。clean フィルタを通す側の一致は、変換されて入ったファイルのため。
+ *
  * index に無いのに作業ツリーにある・index にあるのに作業ツリーに無い・衝突中（stage が 0 でない）も「違う」に数える。
  * シンボリックリンク（mode 120000）は中身を比べない（hash-object はリンク先を読むため。stat の変化は `git status` が拾う）。
  *
@@ -86,14 +91,22 @@ export function contentMismatches(files, cwd = REPO_ROOT) {
     }
   };
   const toHash = files.filter((f) => exists(f) && indexed.get(f)?.blob && indexed.get(f).mode !== "120000");
-  const hashes = new Map();
-  if (toHash.length > 0) {
-    const out = execFileSync("git", ["hash-object", "--stdin-paths"], { cwd, encoding: "utf8", input: toHash.join("\n") + "\n" });
+  const hashOf = (extra) => {
+    const hashes = new Map();
+    if (toHash.length === 0) return hashes;
+    const out = execFileSync("git", ["hash-object", ...extra, "--stdin-paths"], {
+      cwd,
+      encoding: "utf8",
+      input: toHash.join("\n") + "\n",
+    });
     out
       .trim()
       .split("\n")
       .forEach((h, i) => hashes.set(toHash[i], h.trim()));
-  }
+    return hashes;
+  };
+  const filtered = hashOf([]);
+  const raw = hashOf(["--no-filters"]);
 
   return files.filter((f) => {
     const entry = indexed.get(f);
@@ -101,7 +114,7 @@ export function contentMismatches(files, cwd = REPO_ROOT) {
     if (entry.mode === "120000") return false;
     if (entry.blob === null) return true; // 衝突中
     if (!exists(f)) return true; // index にあるのに消えている
-    return hashes.get(f) !== entry.blob;
+    return filtered.get(f) !== entry.blob && raw.get(f) !== entry.blob;
   });
 }
 
@@ -124,12 +137,30 @@ export function hiddenChangesRefusal(files, cwd = REPO_ROOT) {
     "[mutation-check] 作業ツリーに、git status に出ない変更があります（stat が index と一致したまま、中身が違う）。\n" +
     "前の実行の変異が当たったまま残っているか、未コミットの変更です。変異検査は復元のために\n" +
     "git checkout -- を使うため、未コミット変更があると消えてしまいます。\n" +
-    "時刻を進めると git status・git diff に出ます。中身を見て、変異なら戻し、自分の変更ならコミットしてから再実行してください。\n\n" +
+    "時刻を進めると git status・git diff に出ます。中身を見て、変異なら戻し、自分の変更ならコミットしてから再実行してください。\n" +
+    "（下のパスはリポジトリの直下からの相対です。コマンドはリポジトリの直下で流してください）\n\n" +
     "中身が index と違うファイル:\n" +
     hidden.map((f) => `  - ${f}`).join("\n") +
     "\n\n" +
     hidden.map((f) => `  touch ${f} && git diff -- ${f}`).join("\n")
   );
+}
+
+/**
+ * 流す前の確かめ（{@link hiddenChangesRefusal}）の入口。入口 `mutation-check.mjs` の main がこれを呼ぶ（#831 のレビュー）。
+ *
+ * **選んだ変異が 0 件なら確かめない。** 当てなければ復元の `git checkout --` も流れず、消す危険が無い。全パッチが触るファイル
+ * （約 640 件）のハッシュは 9p の上で 6〜16 秒かかり、`check:fast` の変異の段（`--changed`。docs だけの枝は 0 件）が毎回払っていた。
+ * 1 件でも選べば、選んだ変異のでなく**宣言の全部の**パッチが触るファイルを見る。残った変異は、選んだ変異のテストが読む別のファイルにもありうる。
+ *
+ * @param {unknown[]} selected - 選んだ変異（件数だけを見る）
+ * @param {object[]} mutations - 宣言の全部
+ * @param {{ filesOf: (m: object) => string[], refusalFn?: (files: string[]) => string | null }} io
+ * @returns {string | null}
+ */
+export function refuseHiddenChangesBeforeRun(selected, mutations, { filesOf, refusalFn = hiddenChangesRefusal }) {
+  if (selected.length === 0) return null;
+  return refusalFn([...new Set(mutations.flatMap((m) => filesOf(m)))]);
 }
 
 /**

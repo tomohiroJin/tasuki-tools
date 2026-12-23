@@ -133,6 +133,8 @@ describe("復元の再試行と検証", () => {
     assert.match(msg, /git hash-object apps\/x\.ts/);
     assert.match(msg, /git rev-parse :apps\/x\.ts/);
     assert.match(msg, /touch apps\/x\.ts/);
+    // パスはリポジトリ直下からの相対。apps/ から流すと apps/apps/x.ts を探して失敗する（#831 のレビュー）
+    assert.match(msg, /リポジトリの直下で/);
   });
 });
 

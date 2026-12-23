@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { isRestoredToHead, hiddenChangesRefusal } from "./mutation-git.mjs";
+import { isRestoredToHead, hiddenChangesRefusal, refuseHiddenChangesBeforeRun } from "./mutation-git.mjs";
 import { checkoutFromIndex } from "./mutation-marker.mjs";
 
 /**
@@ -63,6 +63,30 @@ describe("戻ったかの判定（isRestoredToHead）: stat が一致して中�
     const { dir } = repo(t);
     assert.equal(isRestoredToHead(["a.ts", "b.ts"], dir), true);
   });
+
+  /**
+   * index に CRLF のままコミットされたファイルは、改行の変換（`core.autocrlf=true`・`text=auto`）の下でも git は変換しない
+   * （「index に CRLF があるファイルは変換しない」特例）。`hash-object` はこの特例を見ずに LF へ変換してハッシュを取るので、
+   * 変換後のハッシュだけで比べると、触っていないファイルを「違う」とする（流す前の確かめが毎回止め、復元も止まる）。
+   */
+  for (const [name, setup] of [
+    ["core.autocrlf=true", (dir) => git(dir, "config", "core.autocrlf", "true")],
+    ["info/attributes の text=auto", (dir) => fs.writeFileSync(path.join(dir, ".git", "info", "attributes"), "* text=auto\n")],
+  ]) {
+    test(`CRLF のままコミットされたファイルは、${name} の下でも、触っていなければ「戻った」と判定する`, (t) => {
+      // Given: 変換なしで CRLF のままコミットし、そのあと変換を有効にする
+      const { dir } = repo(t);
+      git(dir, "config", "core.autocrlf", "false");
+      fs.writeFileSync(path.join(dir, "c.ts"), "const y = 1;\r\nconst z = 2;\r\n");
+      git(dir, "add", "c.ts");
+      git(dir, "commit", "-qm", "crlf");
+      setup(dir);
+      // 前提: git status は clean を返す
+      assert.equal(git(dir, "status", "--porcelain"), "", "前提が作れていない: git status が変更を報告した");
+      // When / Then
+      assert.equal(isRestoredToHead(["c.ts"], dir), true, "触っていないのに「戻っていない」と判定した");
+    });
+  }
 });
 
 /**
@@ -83,11 +107,52 @@ describe("流す前の clean の確かめ（hiddenChangesRefusal）: stat が一
     assert.doesNotMatch(reason, /b\.ts/);
     assert.match(reason, /touch a\.ts/);
     assert.match(reason, /git diff/);
+    // 示すコマンドはリポジトリ直下からの相対パス。下位のディレクトリで流すと別のパスを指す（#831 のレビュー）
+    assert.match(reason, /リポジトリの直下で/);
   });
 
   test("中身も index と一致していれば止めない", (t) => {
     const { dir } = repo(t);
     assert.equal(hiddenChangesRefusal(["a.ts", "b.ts"], dir), null);
+  });
+});
+
+/**
+ * 流す前の確かめを、変異を 1 件も当てない実行（`--changed` の 0 件）では走らせない（#831 のレビュー）。
+ * 当てなければ復元の `git checkout --` も流れず、消す危険が無い。全パッチが触るファイル（約 640 件）のハッシュは、
+ * 9p の上で 6〜16 秒かかった（`check:fast` の変異の段が毎回払う）。
+ */
+describe("流す前の確かめの入口（refuseHiddenChangesBeforeRun）（#831）", () => {
+  const mutations = [{ patch: "p1.patch" }, { patch: "p2.patch" }];
+  const filesOf = (m) => (m.patch === "p1.patch" ? ["a.ts", "b.ts"] : ["b.ts", "c.ts"]);
+
+  test("選んだ変異が 0 件なら、ファイルを読まず、確かめを呼ばない", () => {
+    let calls = 0;
+    const result = refuseHiddenChangesBeforeRun([], mutations, {
+      filesOf: () => {
+        calls += 1;
+        return [];
+      },
+      refusalFn: () => {
+        calls += 1;
+        return "止める";
+      },
+    });
+    assert.equal(result, null);
+    assert.equal(calls, 0, "0 件なのにハッシュを取りに行った");
+  });
+
+  test("1 件でも選べば、宣言の全部のパッチが触るファイルを重複なしで確かめに渡す（残った変異は選んだ変異のテストも壊すため）", () => {
+    const seen = [];
+    const result = refuseHiddenChangesBeforeRun([{ patch: "p1.patch" }], mutations, {
+      filesOf,
+      refusalFn: (files) => {
+        seen.push(files);
+        return "止める";
+      },
+    });
+    assert.equal(result, "止める");
+    assert.deepEqual(seen, [["a.ts", "b.ts", "c.ts"]]);
   });
 });
 

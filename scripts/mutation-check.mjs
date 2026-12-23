@@ -102,7 +102,7 @@ import {
   gitStatusPorcelain,
   gitStatusPorcelainStrict,
   isRestoredToHead,
-  hiddenChangesRefusal,
+  refuseHiddenChangesBeforeRun,
   changedFilesSince,
   refExists,
   baseFreshnessLine,
@@ -302,21 +302,22 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  // git status は stat が index と一致したファイルの中身を読まない。どのパッチかが触るファイルを中身のハッシュでも見る（#831）
-  const hidden = hiddenChangesRefusal([
-    ...new Set(MUTATIONS.flatMap((m) => affectedFilesOf(path.join(MUTATIONS_DIR, m.patch)))),
-  ]);
-  if (hidden !== null) {
-    console.error(hidden);
-    process.exitCode = 1;
-    return;
-  }
-
   if (selection.selected.length === 0) {
     // `--changed` の 0 件は正常な結果（docs だけの枝など）。--id / --pkg の 0 件は selectMutations がエラーにする。
     // **ロック・復元・健全性の検査・未コミット変更の検査を通ったあとで終える**（緑が「検査した」を意味するため）。
     // ロックの解放は process.on("exit") が行う
     console.log(`[mutation-check] ${header}。この差分に該当する変異はありません。`);
+    return;
+  }
+
+  // git status は stat が index と一致したファイルの中身を読まない。どのパッチかが触るファイルを中身のハッシュでも見る（#831）。
+  // 0 件の終了より後に置く: 変異を当てない実行には消す危険が無く、9p の上ではハッシュに 6〜16 秒かかる（関数の側も 0 件では見ない）
+  const hidden = refuseHiddenChangesBeforeRun(selection.selected, MUTATIONS, {
+    filesOf: (m) => affectedFilesOf(path.join(MUTATIONS_DIR, m.patch)),
+  });
+  if (hidden !== null) {
+    console.error(hidden);
+    process.exitCode = 1;
     return;
   }
 

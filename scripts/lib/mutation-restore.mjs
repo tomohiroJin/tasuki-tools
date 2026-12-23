@@ -68,7 +68,8 @@ export function formatRestoreFailureMessage(files, attempts) {
     files.map((f) => `  - ${f}`).join("\n") +
     "\n" +
     "git status が空でも、stat が index と一致して中身が違うまま残ることがあります。中身で確かめ（2 つのハッシュが違えば残っている）、\n" +
-    "残っていれば時刻を進めてから戻してください（stat が一致したままだと git checkout -- は書き戻しません）:\n" +
+    "残っていれば時刻を進めてから戻してください（stat が一致したままだと git checkout -- は書き戻しません）。\n" +
+    "パスはリポジトリの直下からの相対なので、リポジトリの直下で流してください:\n" +
     files.map((f) => `  git hash-object ${f}; git rev-parse :${f}\n  touch ${f} && git checkout -- ${f}`).join("\n")
   );
 }
