@@ -21,7 +21,8 @@
  *
  * - `git checkout [<rev>] -- <path>…`・`git checkout <path>`（実在するパス 1 つ）: そのパスの**作業ツリーの未コミットの変更**（index との差）を見る。
  *   `git checkout -b|-B <名前> [<開始点>]`・`git checkout <枝>`（実在するパスでない 1 語）・`git checkout --detach [<rev>]` は枝の操作で、git 自身が上書きを拒むので通す
- * - `git restore [--] <path>…`: 同じく作業ツリーの変更。`git restore --staged|-S [--] <path>…` は作業ツリーを消さないので通す
+ * - `git restore [--worktree|-W] [--source <rev>] [--] <path>…`: 同じく作業ツリーの変更。`git restore --staged|-S [--] <path>…` は作業ツリーを消さないので通す。
+ *   `--staged --worktree`（`-SW`・`-WS` も）は index も戻すので、ステージ済みの変更も見る（#836）
  * - `git stash [push|save] [-u|--include-untracked] [-m <文>]`: 追跡中の変更（index も含む。`-u` は追跡外も）を見る。
  *   `stash list|show`・`pop`・`apply`（引数なし）は通す。`drop`・`clear`・`branch` ほかは聞く（変更の有無を読み切れない）
  * - `git reset --hard [-q] [<rev>]`: 追跡中の変更を見る。`--soft`・`--mixed`・`-q` と rev・path だけの reset は通す。ほかの選択肢（`--merge`・`--keep`・省略形）は聞く
@@ -152,8 +153,10 @@ function classify({ sub, rest }, exists) {
     return ASK_DISCARD;
   }
   if (sub === "restore") {
-    // 許可リスト: --staged/-S・--source <rev>/-s <rev>（`=`・つなげた形も）・`--`・path だけ。ほかの選択肢（--worktree・-p ほか）は読み切れない
+    // 許可リスト: --staged/-S・--worktree/-W（束ねた -SW・-WS も）・--source <rev>/-s <rev>（`=`・つなげた形も）・`--`・path だけ。
+    // ほかの選択肢（-p・省略形の --work・-s を束ねた -Ws ほか）は読み切れない
     let staged = false;
+    let worktree = false;
     let withRev = false;
     const paths = [];
     let ended = false;
@@ -162,7 +165,12 @@ function classify({ sub, rest }, exists) {
       if (ended || !w.startsWith("-")) paths.push(w);
       else if (w === "--") ended = true;
       else if (w === "--staged" || w === "-S") staged = true;
-      else if (w === "-s" || w === "--source") {
+      // --worktree/-W は既定の動き（作業ツリーを戻す）を明示するだけ（#836）
+      else if (w === "--worktree" || w === "-W") worktree = true;
+      else if (w === "-SW" || w === "-WS") {
+        staged = true;
+        worktree = true;
+      } else if (w === "-s" || w === "--source") {
         withRev = true;
         i += 1; // 値は次の語
       } else if (/^--source=./.test(w) || /^-s[^-\s]/.test(w)) withRev = true;
@@ -170,8 +178,10 @@ function classify({ sub, rest }, exists) {
     }
     if (paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
     if (paths.length === 0) return ASK_DISCARD;
-    if (staged) return SAFE;
-    return { verdict: "check", target: { kind: "paths", paths, scope: "worktree", ...(withRev ? { withRev: true } : {}) } };
+    // --staged だけは index だけを戻し、作業ツリーを消さない
+    if (staged && !worktree) return SAFE;
+    // --staged --worktree は index と作業ツリーの両方を戻すので、ステージ済みの変更も見る（#836）
+    return { verdict: "check", target: { kind: "paths", paths, scope: staged ? "any" : "worktree", ...(withRev ? { withRev: true } : {}) } };
   }
   if (sub === "stash") {
     const [first, ...tail] = rest;

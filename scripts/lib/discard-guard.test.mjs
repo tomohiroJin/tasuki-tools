@@ -41,6 +41,16 @@ describe("確かめてよい単純な形: 変更があれば聞き、無けれ�
     ["git restore a.ts", { kind: "paths", paths: ["a.ts"], scope: "worktree" }],
     ["git restore -- a.ts", { kind: "paths", paths: ["a.ts"], scope: "worktree" }],
     ["git restore .", { kind: "paths", paths: ["."], scope: "worktree" }],
+    // #836: --worktree/-W は既定の動き（作業ツリーを戻す）を明示するだけ。--staged と両方なら index も戻すので、ステージ済みも見る
+    ["git restore --worktree a.ts", { kind: "paths", paths: ["a.ts"], scope: "worktree" }],
+    ["git restore -W -- a.ts", { kind: "paths", paths: ["a.ts"], scope: "worktree" }],
+    ["git restore --source origin/main --worktree -- apps/x/src", { kind: "paths", paths: ["apps/x/src"], scope: "worktree", withRev: true }],
+    ["git restore --source=HEAD~1 -W a.ts", { kind: "paths", paths: ["a.ts"], scope: "worktree", withRev: true }],
+    ["git restore --staged --worktree a.ts", { kind: "paths", paths: ["a.ts"], scope: "any" }],
+    ["git restore -W -S -- a.ts", { kind: "paths", paths: ["a.ts"], scope: "any" }],
+    ["git restore -SW a.ts", { kind: "paths", paths: ["a.ts"], scope: "any" }],
+    ["git restore -WS a.ts", { kind: "paths", paths: ["a.ts"], scope: "any" }],
+    ["git restore -s HEAD~1 --staged --worktree -- a.ts", { kind: "paths", paths: ["a.ts"], scope: "any", withRev: true }],
     ["git stash", { kind: "all", scope: "any" }],
     ["git stash push", { kind: "all", scope: "any" }],
     ["git stash push -m wip", { kind: "all", scope: "any" }],
@@ -101,7 +111,8 @@ describe("単純でない形・消す操作そのものは、変更の有無に�
     // 3 回の敵対的レビューで出たすり抜けの形
     "git checkout main a.ts", "git checkout a.ts b.ts", "git checkout --force main", "git checkout -f -- a.ts", "git checkout -b x -- a.ts",
     "git restore --pathspec-from-file=list.txt", "git restore --pathspec-from-file list.txt", "git restore -p a.ts", "git restore --patch a.ts",
-    "git restore --stag --work a.ts", "git restore -SW a.ts", "git restore --staged --worktree a.ts",
+    // 長い選択肢の省略形（--work）・値を取る -s を束ねた形は読み切れない（#836 で --worktree/-W・-SW/-WS は確かめる側へ移した）
+    "git restore --stag --work a.ts", "git restore --work a.ts", "git restore -Ws HEAD a.ts", "git restore -SWp a.ts",
     "git stash drop", "git stash clear", "git stash branch x", "git stash --include-untr", "git stash push --", "git stash push -- ^a.ts",
     "git reset --har", "git reset --h", "git reset --merge", "git reset --keep", "git reset --hard HEAD~1 extra", "git clean -fd", "git clean -n -f", "git switch -f main", "git switch --discard-changes main", "git switch -C x",
     "cd ../other && git checkout -- a.ts", "pushd ../other; git restore a.ts", "cd /x; git stash", "git checkout -- a.ts; git stash", "git stash && git stash pop", "git checkout -- a.ts | cat",
@@ -357,7 +368,7 @@ describe("破棄の操作そのものを単独の単純な形で書いたとき�
     "git clean -f", "git clean -fd", "git clean -fdx", "git stash drop", "git stash drop stash@{0}", "git stash clear", "git stash branch x",
     "git checkout -f main", "git checkout --force main", "git switch -f main", "git switch --discard-changes main", "git switch -C feat origin/main",
     "git reset --keep HEAD~1", "git reset --merge", "git worktree remove --force /tmp/x", "git worktree remove -f /tmp/x", "git rm -f a.ts", "git rm -rf dir",
-    "git restore --worktree a.ts", "git restore -W a.ts", "git restore --staged --worktree a.ts", "git stash push -k", "git submodule update --force",
+    "git restore --work a.ts", "git restore -p a.ts", "git stash push -k", "git submodule update --force",
     "git -C ../wt clean -fd", "git -C ../wt stash drop",
   ];
   test("変更が無くても ask（deny ではない）。直し方の deny の文言は混ざらない", async () => {
@@ -526,6 +537,21 @@ describe("defaultIsDirty: 実際の git で", () => {
     assert.equal(await defaultIsDirty(dir, rev(["a.ts"])), "no");
     fs.writeFileSync(path.join(dir, "a.ts"), "2");
     assert.equal(await defaultIsDirty(dir, rev(["a.ts", "new.ts"])), "yes"); // 追跡下の変更が先
+  });
+
+  test("#836: restore --worktree は作業ツリーがきれいなら聞かず、変更があれば聞く。--staged --worktree はステージ済みだけでも聞く", async (t) => {
+    const dir = repo(t);
+    const run = async (command) =>
+      (await decideDiscardOutput(JSON.stringify({ tool_name: "Bash", cwd: dir, tool_input: { command } }), { isDirty: defaultIsDirty }))?.hookSpecificOutput?.permissionDecision ?? null;
+    const forms = ["git restore --worktree -- a.ts", "git restore --source HEAD --worktree -- a.ts", "git restore --staged --worktree -- a.ts", "git restore -SW a.ts"];
+    for (const c of forms) assert.equal(await run(c), null, `clean: ${c}`);
+    fs.writeFileSync(path.join(dir, "a.ts"), "2");
+    for (const c of forms) assert.equal(await run(c), "ask", `作業ツリーに変更: ${c}`);
+    git(dir, "add", "a.ts"); // ステージ済みだけ（作業ツリーは index と同じ）
+    assert.equal(await run("git restore --staged --worktree -- a.ts"), "ask");
+    assert.equal(await run("git restore -SW a.ts"), "ask");
+    // --worktree だけは index から戻すので、ステージ済みだけの変更は消さない（rev 無しの restore と同じ）
+    assert.equal(await run("git restore --worktree -- a.ts"), null);
   });
 
   test("追跡していない新規ファイルは、-u の stash だけが対象", async (t) => {
