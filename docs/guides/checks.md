@@ -146,16 +146,19 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 
 **CSS だけの直しでも、そのアプリの単体と、横断の段組みの E2E を流してから push します**（#834。まとめ役が自分で直すときも同じ）。
 CSS には単体の約束（`spacing-css.test.ts`。置かれたアプリだけで、置き場はアプリで違う。`git -C <作業ツリー> ls-files '*spacing-css*'` で引く。余白の持ち主・トークン）と、
-横断の E2E（余白の持ち主を見る `e2e/specs/spacing.spec.ts`・主な画面の重なりと間を見る `e2e/specs/block-gaps.spec.ts`〈track は入っていない〉・触った画面の layout の spec）がかかっています。
-layout の spec は、あるアプリにだけ置かれています。`git -C <作業ツリー> ls-files 'e2e/specs/*layout*'` で引いた**実在のファイル名**を書きます（名前の並びは揃っていません。
-`amida-layout.spec.ts`・`dice-layout.spec.ts`・`vote-layout.spec.ts` は `<画面>-layout`、poker・timer は逆の `layout-poker.spec.ts`・`layout-timer.spec.ts`、`layout.spec.ts` はお題ツールと玄関だけを見ます）。
-agenda・checkin・roulette・takeaway には layout の spec が無く、track の段組みは `e2e/specs/track-left-column.spec.ts` が見ています。
+横断の E2E（余白の持ち主を見る `e2e/specs/spacing.spec.ts`・主な画面の重なりと間を見る `e2e/specs/block-gaps.spec.ts`〈track は入っていない〉・触った画面の段組みの spec）がかかっています。
+段組みの spec は名前の雛形（`*layout*`）では拾えません。agenda の映す表示の帯は `agenda-projection-dock.spec.ts`、進行中の帯は `header-and-dock.spec.ts` が見ていて、どちらも名前に layout を含みません（#828 で 768×1024 の縦スクロールを捕まえたのは前者）。
+**触ったアプリごとに、2 つの引き方を両方流して**実在のファイル名を集めます。
+- 名前で引く: `git -C <作業ツリー> ls-files 'e2e/specs/<アプリ>*'`（agenda なら `agenda-projection-dock.spec.ts`・`agenda.spec.ts`。`layout-poker.spec.ts`・`layout-timer.spec.ts` のように `layout-<アプリ>` と逆に付いたものもあるので、`'e2e/specs/*<アプリ>*'` でも引く）
+- 中身で引く: `git -C <作業ツリー> grep -l -i '<アプリ>' -- e2e/specs`（agenda なら `header-and-dock.spec.ts` ほかが出る。横断の spec が多く当たるので、出た名前の `describe` を `git -C <作業ツリー> grep -n 'describe(' -- e2e/specs/<名前>` で読み、触った画面を見ているものに絞る）
+アプリの名前と画面の名前がずれるもの（玄関の `layout.spec.ts`・`landing-*.spec.ts`、持ち帰りの `takeaway-put-*.spec.ts`、track の `track-left-column.spec.ts`）は、画面の名前でも同じ 2 つで引きます。
+引いた結果は、書く前に `git -C <作業ツリー> ls-files e2e/specs/<名前>` が 1 行を返すことで確かめます。spec が増え減りしても、この引き方なら古くなりません。
 存在しない名前を渡しても、Playwright は拾ったテストが全部で 0 件のときしか止まらないので、ほかの spec が当たれば黙って緑になります。流す前に名前の実在を `ls-files` で確かめます。
 #825 では、まとめ役が子の margin だけの直しを単体を流さずに push し、余白の持ち主の約束（`spacing-css.test.ts`）に反して CI が落ちました。
 
 - 単体（実装役も流す）: `pnpm -C <作業ツリー>/apps/<アプリ> test`（触ったアプリの全件。`spacing-css.test.ts` があれば含む）。共有の CSS（`packages/ui`）なら、使う全アプリ分（`pnpm check:fast` が全パッケージを流す）。流したコミットを報告に書く
 - E2E（まとめ役が push の前に流す。サブエージェントは E2E を起動しない。[`orchestration.md`](./procedures/orchestration.md) §3 の「dev サーバー・E2E を起動しない」）: 先に `node <作業ツリー>/scripts/check-toolchain.mjs e2e`、続けて別の呼び出しで
-  `pnpm -C <作業ツリー>/e2e e2e specs/spacing.spec.ts specs/block-gaps.spec.ts <上で引いた実在の spec>`（`e2e` スクリプトが `TASUKI_E2E_TARGET=local` を付ける）。全件は流さない（上の表）
+  `pnpm -C <作業ツリー>/e2e e2e specs/spacing.spec.ts specs/block-gaps.spec.ts <上の 2 つの引き方で集めた実在の spec>`（`e2e` スクリプトが `TASUKI_E2E_TARGET=local` を付ける）。全件は流さない（上の表）
 - 置き場そのものを変えるときは、先に実画面で測る（[`live-check.md`](./procedures/live-check.md)「要素の置き場を決める前に測る」）
 
 `pnpm check:fast` は E2E を省略します。`pnpm check:full` は E2E の全シャードを順に流すので、E2E の部分だけで手元で約 30 分かかります（変異の全シャードも流すので、全体はもっと長くなります）。PR の前の既定にはしません（CI の結果を待つか、上の絞り込みを使う）。
