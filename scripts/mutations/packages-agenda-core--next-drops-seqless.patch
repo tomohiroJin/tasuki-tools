@@ -1,0 +1,9 @@
+diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
+--- a/packages/agenda-core/src/agenda.ts
++++ b/packages/agenda-core/src/agenda.ts
+@@ -72,4 +72,4 @@
+   if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
+   if (s.phase === "finished" || s.currentId !== input.stepId) return ok(s);
+-  if (input.seq !== undefined && input.seq !== s.advanceSeq) return ok(s);
++  if (input.seq !== s.advanceSeq) return ok(s);
+   return ok(advanceStep(s, input.now));

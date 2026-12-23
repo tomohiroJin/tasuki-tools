@@ -1,0 +1,8 @@
+diff --git a/apps/agenda-web/src/hooks/use-agenda-sync.ts b/apps/agenda-web/src/hooks/use-agenda-sync.ts
+--- a/apps/agenda-web/src/hooks/use-agenda-sync.ts
++++ b/apps/agenda-web/src/hooks/use-agenda-sync.ts
+@@ -174,3 +174,3 @@
+       start: () => sendCommand({ command: 'agenda.start' }),
+-      next: (stepId: string, seq: number) => sendCommand({ command: 'agenda.next', stepId, seq }),
++      next: (stepId: string) => sendCommand({ command: 'agenda.next', stepId }),
+       undo: (toId: string | null, seq: number) => sendCommand({ command: 'agenda.undo', toId, seq }),
