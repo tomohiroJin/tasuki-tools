@@ -71,7 +71,7 @@ git log --oneline origin/main..HEAD
 
 ```bash
 git worktree add --detach <使い捨ての作業ツリー> <レビューする HEAD>
-git -C <使い捨ての作業ツリー> ls-tree -r --name-only origin/main -- <ディレクトリ>
+git -C <使い捨ての作業ツリー> ls-tree -r --name-only origin/main -- <ディレクトリ> | grep -E '\.(test|spec)\.'
 git -C <使い捨ての作業ツリー> checkout origin/main -- <テストのファイル>
 git -C <使い捨ての作業ツリー> commit -q -m "tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）"
 git -C <使い捨ての作業ツリー> log -1 --format=%s
@@ -82,22 +82,23 @@ git -C <使い捨ての作業ツリー> commit -q -m "tmp: テストの出力"
 git worktree remove <使い捨ての作業ツリー>
 ```
 
-  - `ls-tree` の行は、ディレクトリを渡すときに、main にあるパスを出して確かめる。**`checkout` に渡すのは、ここで出たものだけ**（パスが 1 つでも origin/main に無いと、`checkout` は全体が失敗して何も重ならない）。
+  - `ls-tree` の行は、main にあるテストのファイルを出す。名前に `.test.`・`.spec.` を含むものだけを選ぶ。**`checkout` に渡すのは、ここで出たテストのファイルだけ**（パスが 1 つでも origin/main に無いと、`checkout` は全体が失敗して何も重ならない）。
+    **ディレクトリごとは渡さない。** `scripts/`・`scripts/lib/` のようにテストと製品が同じディレクトリにあると、製品コードまで main の版に戻り、main のコードに main のテストを当てるだけの偽の緑になる。
   - **`checkout` の終了コードが 0 でなければ止める。** 続く `commit` の `nothing to commit`（非 0）を「続けてよい」としてよいのは、`checkout` が 0 で終わったときだけ。
   - テストを流す前に、`log -1 --format=%s` で `tmp: main のテストを…` のコミットが載ったかを確かめる。
-    重ねたものが HEAD と同じだったときは、tmp のコミットは載らない。ただし main と同じテストを流すので、比べたことにはなる。載らず、HEAD とも違うなら、重なっていない（偽の緑）ので止める。
+    重ねたものが HEAD と同じだったときは、tmp のコミットは載らない。ただし main と同じテストを流すので、比べたことにはなる。分かれ目は、`commit` の後の `git -C <使い捨ての作業ツリー> status --porcelain` が空かどうか。空なら重ねたものが HEAD と同じなので、そのまま比べられる。空でなければコミットに失敗しているので、止めて出力を報告する。
   - テストが追跡外のファイル（ignore されていない coverage・test-results・snapshots など）を残すと、clean にならず `worktree remove` が断り、`--force`（人に聞く形）が要る。
     `remove` の前に `status --porcelain` を見て、残っていれば `add -A` の後、別の呼び出しで `commit -q -m "tmp: テストの出力"` を流してから `remove` する（どの枝にも載らない）。
 
   - 1 行目は detached なので、コミットはどの枝にも載らない。依存は、まとめ役が使い捨てにも main の作業ツリーにも入れる（[`orchestration.md`](./orchestration.md) §2）。
-  - 2 行目は、ファイルでもディレクトリでも渡せる（HEAD にあるかを先に確かめる手順は要らない）。
-    重ねた結果が index に載り、3 行目でコミットするので、作業ツリーは clean になる。
+  - 3 行目は、テストのファイルだけを渡す（HEAD にあるかを先に確かめる手順は要らない）。
+    重ねた結果が index に載り、4 行目でコミットするので、作業ツリーは clean になる。
     重ねたものが HEAD と同じだと、`commit` は `nothing to commit` で非 0 になる。この非 0 は重ねたものが HEAD と同じという意味で、続けてよい。HEAD に無いテストを重ねても、戻す操作が無いので詰まらない。
     PR が改名・移動・削除したテスト（main にだけあるテスト）も、テストの実行の対象（`node --test` の glob・vitest の `include`）に入れば、変更後のコードに当たる。
     **重ねたテストのファイル名（かテストの件数）が実行の出力に出たかを確かめる。出なければ、当てられなかったものとして報告する**（対象の外へ重ねると集められず、緑になる）。
     ただし、そのテストが消えた・改名された理由は、手順 2 の「消えたコード」と同じく指摘として確かめる（流して緑なら足りる、ではない）。
     「main の作業ツリーで流す」は変更後のコードに何も当てないので、代わりにならない
-  - 5 行目の `git worktree remove` は、clean なので `--force` なしで通る。`--force` はフックが人に聞く形なので使わない。
+  - 最後の行の `git worktree remove` は、clean なので `--force` なしで通る。`--force` はフックが人に聞く形なので使わない。
     取り出し（`checkout <rev> -- <path>`）は、作業ツリーの未コミットの変更（index との差）だけを見る（`scripts/lib/discard-guard.mjs` の「手順書との関係」・`docs/adr/0037`）。
     作ったばかりの使い捨てには無いので、聞かれない。人に聞かれるのは、重ねる前から未コミットの変更があるときだけ
 

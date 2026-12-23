@@ -447,7 +447,7 @@ describe("手順書の正当な形（現物から）", () => {
   const read = (rel) => fs.readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
   const docs = {
     "docs/guides/procedures/adversarial-review.md": ["git -C <使い捨ての作業ツリー> checkout origin/main -- <テストのファイル>"],
-    "docs/guides/procedures/orchestration.md": ["git -C <使い捨て> checkout origin/main -- <テストのファイルかディレクトリ>"],
+    "docs/guides/procedures/orchestration.md": ["git -C <使い捨て> checkout origin/main -- <テストのファイル>"],
     "docs/guides/procedures/live-check.md": ["git restore --staged -- <一時ファイル>"],
     "docs/guides/dependency-overrides.md": ["git checkout -- pnpm-lock.yaml <書き換わった package.json>", "git checkout -- pnpm-workspace.yaml pnpm-lock.yaml"],
   };
@@ -464,14 +464,14 @@ describe("手順書の正当な形（現物から）", () => {
       "git -C <使い捨ての作業ツリー> status --porcelain",
       "git -C <使い捨ての作業ツリー> add -A",
       "git -C <使い捨ての作業ツリー> commit -q -m \"tmp: テストの出力\"",
-      "git -C <使い捨ての作業ツリー> ls-tree -r --name-only origin/main -- <ディレクトリ>",
+      "git -C <使い捨ての作業ツリー> ls-tree -r --name-only origin/main -- <ディレクトリ> | grep -E '\\.(test|spec)\\.'",
       "git -C <使い捨ての作業ツリー> log -1 --format=%s",
     ],
     "docs/guides/procedures/orchestration.md": [
       "git -C <使い捨て> commit -q -m \"tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）\"",
       "git worktree remove <パス>",
       "git -C <使い捨て> add -A",
-      "git -C <使い捨て> ls-tree -r --name-only origin/main -- <ディレクトリ>",
+      "git -C <使い捨て> ls-tree -r --name-only origin/main -- <ディレクトリ> | grep -E '\\.(test|spec)\\.'",
       "git -C <使い捨て> log -1 --format=%s",
     ],
   };

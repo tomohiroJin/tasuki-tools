@@ -33,14 +33,16 @@ ss -tlnp | grep -E ':(8787|517[3-9]|518[0-3])\b'
 全部を起動するか、玄関・同期サーバー・確かめたいツールの 3 つだけを起動します。どちらもバックグラウンドで動かし、ログをファイルへ残します。
 
 ```bash
-pnpm dev > /tmp/tasuki-dev.log 2>&1 &
+pnpm dev > /tmp/tasuki-dev.log 2>&1 & echo $!
 ```
 
 ```bash
-pnpm --filter @tasuki/sync dev > /tmp/tasuki-sync.log 2>&1 &
-pnpm --filter @tasuki/landing dev > /tmp/tasuki-landing.log 2>&1 &
-pnpm --filter @tasuki/roulette-web dev > /tmp/tasuki-roulette.log 2>&1 &
+pnpm --filter @tasuki/sync dev > /tmp/tasuki-sync.log 2>&1 & echo $!
+pnpm --filter @tasuki/landing dev > /tmp/tasuki-landing.log 2>&1 & echo $!
+pnpm --filter @tasuki/roulette-web dev > /tmp/tasuki-roulette.log 2>&1 & echo $!
 ```
+
+- **`echo $!` に出た PID を控える**（後片付けの木の入口。手順 6）。Claude Code の `run_in_background` が返すのは task ID で、OS の PID ではないので、PID の代わりにならない。
 
 - 起動したら、ログにエラーが無いこと・**ログに出た URL のポートが手順 1 の固定のポートと同じ**ことを確かめる
 - 同期サーバーが立ったかは `ss -tlnp | grep ':8787\b'` で見る
