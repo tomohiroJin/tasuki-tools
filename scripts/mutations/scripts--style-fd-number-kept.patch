@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index c6ed51d1f..89ee8055d 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -86,7 +86,7 @@ function markStdinBodies(src) {
+   const pending = [];
+   const wordStart = () => out === "" || BREAK.test(out.at(-1));
+   const dropFd = () => {
+-    out = out.replace(/(^|[\s;&|()])\d+$/, "$1");
++    out = out.replace(/(^|[\s;&|()])\d+$/, "$&");
+   };
+   let i = 0;
+   while (i < src.length) {

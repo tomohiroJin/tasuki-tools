@@ -1,12 +1,13 @@
 diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
-index 1a5888718..defbdc931 100644
+index 61c28d549..038210816 100644
 --- a/scripts/lib/command-style-guard.mjs
 +++ b/scripts/lib/command-style-guard.mjs
-@@ -49,7 +49,6 @@ function markStdinBodies(src) {
-       if (end === -1) return out.join("\n");
-       cursor = end;
+@@ -113,7 +113,7 @@ function markStdinBodies(src) {
+         pos = end + 1;
+       }
+       pending.length = 0;
+-      i = pos;
++      i += 1;
+       continue;
      }
--    i = cursor;
-   }
-   return out.join("\n");
- }
+     if (ctx.k === "sq") {

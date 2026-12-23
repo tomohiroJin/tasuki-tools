@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/agent-guard.mjs b/scripts/lib/agent-guard.mjs
+index 08e9a13e3..5d0aa337e 100644
+--- a/scripts/lib/agent-guard.mjs
++++ b/scripts/lib/agent-guard.mjs
+@@ -1271,7 +1271,7 @@ export function commandHeadIndex(words) {
+     while (i < words.length && (isAssignment(words[i]) || KEYWORDS.has(words[i]))) i += 1;
+     if (i >= words.length) return words.length;
+     const name = path.posix.basename(words[i]);
+-    if (!Object.hasOwn(WRAPPERS, name)) return i;
++    if (!Object.hasOwn(WRAPPERS, name) || name !== "env") return i;
+     if (name === "command" && (words[i + 1] === "-v" || words[i + 1] === "-V")) return words.length;
+     i = skipOptions(words, i + 1, WRAPPERS[name].argOpts) + (WRAPPERS[name].positional ?? 0);
+   }

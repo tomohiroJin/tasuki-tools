@@ -1,13 +1,13 @@
 diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
-index 1a5888718..70621ea7f 100644
+index 61c28d549..ff1573130 100644
 --- a/scripts/lib/command-style-guard.mjs
 +++ b/scripts/lib/command-style-guard.mjs
-@@ -39,7 +39,7 @@ function markStdinBodies(src) {
-   const lines = src.split("\n");
-   const out = [];
-   for (let i = 0; i < lines.length; i += 1) {
--    const line = lines[i].replace(/<<</g, ` ${HERESTRING_MARK} `);
-+    const line = lines[i];
-     const tags = [...line.matchAll(HEREDOC_OP)];
-     out.push(line.replace(HEREDOC_OP, ` ${HEREDOC_MARK} `));
-     let cursor = i;
+@@ -200,7 +200,7 @@ function markStdinBodies(src) {
+       if (ctx.d > 0) ctx.d -= 1;
+       else stack.pop();
+     }
+-    if (src.startsWith("<<<", i)) {
++    if (false) {
+       dropFd();
+       out += ` ${HERESTRING_MARK} `;
+       i += 3;

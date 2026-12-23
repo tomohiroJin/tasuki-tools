@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 61c28d549..d2141b79f 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -172,7 +172,7 @@ function markStdinBodies(src) {
+       continue;
+     }
+     // ここから先はコードの位置（外・置換・バッククォートの中）
+-    if (c === "#" && wordStart()) {
++    if (c === "#" && false) {
+       const nl = src.indexOf("\n", i);
+       i = nl === -1 ? src.length : nl; // 注釈は読まない（改行は残す）
+       continue;
