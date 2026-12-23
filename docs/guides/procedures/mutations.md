@@ -114,8 +114,10 @@ node scripts/mutation-check.mjs --id <名前>
 - **同じ長さの置き換え（`floor`→`round`・`<`→`>` など）は、stat（大きさ・時刻）が index と一致すると `git status` に出ない**（#683・#771 のレビューで再現）。
   git は stat が一致したファイルの中身を読まず、`git checkout --` も書き戻さない。`git update-index --refresh`・`--really-refresh` も読み直さない（#831 で実測）。
   道具は #831 で直した: 戻ったかと、流す前の clean かを、パッチが触るファイルの中身のハッシュ（`git hash-object` と index の blob）でも見て、
-  戻すときは時刻を進めてから `git checkout --` を流す（`scripts/lib/mutation-git.mjs`・`mutation-marker.mjs`）。
-  手で確かめるときは `git hash-object <ファイル>` と `git rev-parse :<ファイル>` を比べる。`git status` が空でも安心しない
+  戻すときは時刻を index と必ず違う遠い過去（epoch 0。index の mtime が 0 なら 1 秒）へずらしてから `git checkout --` を流す
+  （`scripts/lib/mutation-git.mjs`・`mutation-marker.mjs`。「今」へ進めると、index の mtime と同じ秒の中では stat が一致したままになる）。
+  手で確かめるときは、リポジトリの直下で `git hash-object <ファイル>` と `git rev-parse :<ファイル>` を比べる。`git status` が空でも安心しない。
+  手で戻すときは、`touch <ファイル>` で時刻を進め、**次の秒になってから** `git checkout -- <ファイル>` を流す（同じ秒のうちだと書き戻さないことがある）
 
 最後に、関係する変異をまとめて流します（PR を出す前の段。`docs/guides/checks.md` の段の表）。
 

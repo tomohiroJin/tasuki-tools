@@ -1,4 +1,4 @@
-import { test, describe } from "node:test";
+import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -175,29 +175,62 @@ describe("戻す（checkoutFromIndex）: stat が一致して中身が違うフ�
   /**
    * 「今」が index の mtime と同じ秒の中にある場合（#831 の /code-review）。変異を当てて戻すまでが 1 秒に収まると、時刻を「今」へ
    * 進めても git は秒の粒度で比べて stat が一致したと見て、1 回目の `git checkout --` が書き戻さない（再試行が秒の境目を越えるかに頼る）。
-   * 本物の時計で同じ秒を毎回作るのは境目に左右されるので、時計を注入して「index の mtime と同じ秒の半ば」を「今」として渡す。
+   * 本物の時計で同じ秒を毎回作るのは境目に左右されるので、`Date` そのものを差し替えて「index の mtime と同じ秒の半ば」を「今」にする
+   * （引数で時計を渡す形は、実装が引数を通らずに本物の `new Date()` を使うと、2026 年の今と 2020 年の index が食い違って偽の緑になった）。
    */
   test("「今」が index の mtime と同じ秒の中でも、1 回目の書き戻しで戻す", (t) => {
     // Given: index の mtime は past（秒ちょうど）。「今」を同じ秒の 0.5 秒後にする
     const { dir, past } = repo(t);
     mutateKeepingStat(dir, "a.ts", past);
-    const sameSecond = new Date(past.getTime() + 500);
+    mock.timers.enable({ apis: ["Date"], now: past.getTime() + 500 });
     // When: 1 回だけ書き戻す
-    checkoutFromIndex(["a.ts"], { cwd: dir, stdio: "pipe", clock: () => sameSecond });
+    try {
+      checkoutFromIndex(["a.ts"], { cwd: dir, stdio: "pipe" });
+    } finally {
+      mock.timers.reset();
+    }
     // Then
     assert.equal(fs.readFileSync(path.join(dir, "a.ts"), "utf8"), ORIGINAL, "同じ秒の中で、1 回目の git checkout -- が書き戻さなかった");
   });
 
-  test("中身が index と同じで書き戻されなかったファイルの mtime を、遠い過去のまま残さない", (t) => {
-    // Given: 触っていないファイル（前回の異常終了からの回復で、すでに戻っていた場合）
+  /**
+   * index の mtime が 0 のエントリ（#831 の最後の確かめ）。前触りの時刻を決め打ちの epoch 0 にすると index と一致し、
+   * stat が一致したままで何度試しても戻らない（素の `git checkout --` なら、mtime が 0 でない作業ツリーのファイルは戻せていた）。
+   */
+  test("index の mtime が 0 でも、1 回目の書き戻しで戻す", (t) => {
+    // Given: mtime 0 でコミットし、同じ大きさの変異を当てて mtime を 0 へ戻す
     const { dir } = repo(t);
-    const before = Date.now();
+    const zero = new Date(0);
+    fs.utimesSync(path.join(dir, "a.ts"), zero, zero);
+    git(dir, "add", "a.ts"); // index の mtime を 0 にする（中身は同じなのでコミットは要らない）
+    mutateKeepingStat(dir, "a.ts", zero);
+    assert.equal(git(dir, "status", "--porcelain"), "", "前提が作れていない: git status が変更を報告した");
     // When
-    checkoutFromIndex(["b.ts"], { cwd: dir, stdio: "pipe" });
-    // Then: 中身はそのまま、時刻は「今」（ビルドの道具が古いファイルと見ない）、git status も clean
-    assert.equal(fs.readFileSync(path.join(dir, "b.ts"), "utf8"), ORIGINAL);
-    assert.ok(fs.statSync(path.join(dir, "b.ts")).mtimeMs >= before - 2000, "mtime が遠い過去のまま残った");
-    assert.equal(git(dir, "status", "--porcelain"), "");
-    assert.equal(isRestoredToHead(["b.ts"], dir), true);
+    checkoutFromIndex(["a.ts"], { cwd: dir, stdio: "pipe" });
+    // Then
+    assert.equal(fs.readFileSync(path.join(dir, "a.ts"), "utf8"), ORIGINAL, "index の mtime が 0 のとき、git checkout -- が書き戻さなかった");
+  });
+
+  /**
+   * 後始末: `git checkout --` が失敗したとき（index.lock の競合など）、前触りでずらした遠い過去の時刻を残さない。
+   * 残すと、時刻で見るビルドの道具が古いファイルと読む。git 2.43.0 では、前触りした同じ中身のファイルも checkout が書き直すので、
+   * この分岐に入るのは checkout が失敗したときと、git が書き直さない場合に限られる。ここでは index.lock を置いて checkout を失敗させる。
+   */
+  test("git checkout -- が失敗しても、前触りの遠い過去の時刻を残さない", (t) => {
+    // Given: 変異が当たったまま、index.lock が残っている
+    const { dir, past } = repo(t);
+    mutateKeepingStat(dir, "a.ts", past);
+    const lock = path.join(dir, ".git", "index.lock");
+    fs.writeFileSync(lock, "");
+    const before = Date.now();
+    // When: checkout は失敗して投げる（呼び出し側の restoreWithRetry が捕まえて再試行する）
+    try {
+      assert.throws(() => checkoutFromIndex(["a.ts"], { cwd: dir, stdio: "pipe" }));
+    } finally {
+      fs.rmSync(lock);
+    }
+    // Then: 戻ってはいないが、時刻は「今」
+    assert.equal(fs.readFileSync(path.join(dir, "a.ts"), "utf8"), MUTATED);
+    assert.ok(fs.statSync(path.join(dir, "a.ts")).mtimeMs >= before - 2000, "前触りの遠い過去の時刻が残った");
   });
 });
