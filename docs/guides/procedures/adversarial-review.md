@@ -71,10 +71,11 @@ git log --oneline origin/main..HEAD
 
 ```bash
 git worktree add --detach <使い捨ての作業ツリー> <レビューする HEAD>
-git -C <使い捨ての作業ツリー> ls-tree -r --name-only origin/main -- <ディレクトリ> | grep -E '\.(test|spec)\.'
+git -C <使い捨ての作業ツリー> diff --name-only --no-renames --diff-filter=MD origin/main...HEAD | grep -E '(^|/)(tests?|__tests__|e2e)/|\.(test|spec)\.'
 git -C <使い捨ての作業ツリー> checkout origin/main -- <テストのファイル>
 git -C <使い捨ての作業ツリー> commit -q -m "tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）"
 git -C <使い捨ての作業ツリー> log -1 --format=%s
+git -C <使い捨ての作業ツリー> status --porcelain
 pnpm -C <使い捨ての作業ツリー>/<パッケージのディレクトリ> test
 git -C <使い捨ての作業ツリー> status --porcelain
 git -C <使い捨ての作業ツリー> add -A
@@ -82,8 +83,13 @@ git -C <使い捨ての作業ツリー> commit -q -m "tmp: テストの出力"
 git worktree remove <使い捨ての作業ツリー>
 ```
 
-  - `ls-tree` の行は、main にあるテストのファイルを出す。名前に `.test.`・`.spec.` を含むものだけを選ぶ。**`checkout` に渡すのは、ここで出たテストのファイルだけ**（パスが 1 つでも origin/main に無いと、`checkout` は全体が失敗して何も重ならない）。
-    **ディレクトリごとは渡さない。** `scripts/`・`scripts/lib/` のようにテストと製品が同じディレクトリにあると、製品コードまで main の版に戻り、main のコードに main のテストを当てるだけの偽の緑になる。
+  - `diff` の行は、重ねる対象を選ぶ。対象は、次の 3 つを全部満たすファイル。
+    1. **PR が変えたファイル**（`diff --name-only origin/main...HEAD`）
+    2. **テスト側の場所**にある（パスに `/tests/`・`/test/`・`/__tests__/`・`e2e/` を含む、または名前に `.test.`・`.spec.` を含む。補助の `tests/support/*`・`tests/setup.ts` も入る）
+    3. **main にある**（`--diff-filter=MD` で、変更・削除されたものだけにする。PR が足しただけのファイルは main に無いので入らず、残って流れる。`--no-renames` で、改名は元のパスの削除として出る）
+  - **`checkout` に渡すのは、ここで出たファイルだけ。** ディレクトリごとは渡さない（`scripts/`・`scripts/lib/` のようにテストと製品が同じディレクトリにあると、製品コードまで main の版に戻り、偽の緑になる）。
+    テストのファイルだけを重ねると、補助が PR の版のまま残り、補助で期待を緩めた PR が緑になる。PR が変えていないテスト側のファイルは、HEAD と main で同じなので重ねなくてよい。
+    出力が空なら、重ねるものが無い。`checkout` を流さず（引数が無いと失敗する）、そのことを報告する。パスが 1 つでも origin/main に無い（main が後で消した）と、`checkout` は全体が失敗して何も重ならない。
   - **`checkout` の終了コードが 0 でなければ止める。** 続く `commit` の `nothing to commit`（非 0）を「続けてよい」としてよいのは、`checkout` が 0 で終わったときだけ。
   - テストを流す前に、`log -1 --format=%s` で `tmp: main のテストを…` のコミットが載ったかを確かめる。
     重ねたものが HEAD と同じだったときは、tmp のコミットは載らない。ただし main と同じテストを流すので、比べたことにはなる。分かれ目は、`commit` の後の `git -C <使い捨ての作業ツリー> status --porcelain` が空かどうか。空なら重ねたものが HEAD と同じなので、そのまま比べられる。空でなければコミットに失敗しているので、止めて出力を報告する。
@@ -91,7 +97,7 @@ git worktree remove <使い捨ての作業ツリー>
     `remove` の前に `status --porcelain` を見て、残っていれば `add -A` の後、別の呼び出しで `commit -q -m "tmp: テストの出力"` を流してから `remove` する（どの枝にも載らない）。
 
   - 1 行目は detached なので、コミットはどの枝にも載らない。依存は、まとめ役が使い捨てにも main の作業ツリーにも入れる（[`orchestration.md`](./orchestration.md) §2）。
-  - 3 行目は、テストのファイルだけを渡す（HEAD にあるかを先に確かめる手順は要らない）。
+  - 3 行目は、`diff` が選んだファイルだけを渡す（HEAD にあるかを先に確かめる手順は要らない）。
     重ねた結果が index に載り、4 行目でコミットするので、作業ツリーは clean になる。
     重ねたものが HEAD と同じだと、`commit` は `nothing to commit` で非 0 になる。この非 0 は重ねたものが HEAD と同じという意味で、続けてよい。HEAD に無いテストを重ねても、戻す操作が無いので詰まらない。
     PR が改名・移動・削除したテスト（main にだけあるテスト）も、テストの実行の対象（`node --test` の glob・vitest の `include`）に入れば、変更後のコードに当たる。
