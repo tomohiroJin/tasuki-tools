@@ -96,7 +96,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 - [0006](./0006-test-conventions.md) — テスト規約
 - [0009](./0009-ci-scope-and-checks.md) — CI が守る範囲と検査の配置
 - [0014](./0014-scan-target-integrity.md) — 検査の走査対象の決め方
-- [0029](./0029-mutation-shards-in-ci.md) — 変異検査の流し方
+- [0029](./0029-mutation-shards-in-ci.md) — 変異検査の流し方（E2E を変異の対象にしないことは #832 の追記）
 - [0043](./0043-mutation-id-from-patch-name.md) — 変異の ID をパッチのファイル名から導く（通しの連番を外す）
 - [0034](./0034-scheduled-mutation-survey.md) — 自動の変異の定期調査（**Rejected**。採らなかった案の記録）
 - ガイド: [`checks.md`](../guides/checks.md)・[`testing.md`](../guides/testing.md)・[`ci.md`](../guides/ci.md)・手順書 [`mutations.md`](../guides/procedures/mutations.md)
@@ -164,7 +164,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0026](./0026-facilitator-roulette.md) | ルーレットを 5 つ目の文脈にし、乱数と一周の規則をサーバーが持つ（決定 4 は #427 で撤回） | Accepted | 決定 4 は撤回（決定 4 の中の「撤回」の段） |
 | [0027](./0027-agenda-timer.md) | 進行タイマーを 6 つ目の文脈にし、自動で次へ移す判断と期限をサーバーが持つ | Accepted | |
 | [0028](./0028-checkin-cards.md) | 会の始まりと終わりの札を 7 つ目の文脈にし、匿名はサーバーが送らないことで守る | Accepted | |
-| [0029](./0029-mutation-shards-in-ci.md) | 変異検査は全件のまま、ジョブと作業ツリーの 2 段に分けて並行に流す | Accepted | |
+| [0029](./0029-mutation-shards-in-ci.md) | 変異検査は全件のまま、ジョブと作業ツリーの 2 段に分けて並行に流す | Accepted | #832 の追記（E2E を変異の対象にしない）は、この追記を入れる PR のマージで採択 |
 | [0030](./0030-ai-driven-development-operations.md) | AI 駆動開発の運用 —— 任せる範囲を決め、品質は機械的な検査で保証する | Accepted | 追記は決定 1・決定 3・決定 5 の中（`####`）にある。#578 の追記は Accepted。#798 の追記（決定 1）も Accepted（この追記を入れた PR のマージで採択） |
 | [0031](./0031-toolchain-declaration-and-preflight.md) | 開発環境の版は 1 か所で宣言し、合わないときは検査の前に止める | Accepted | 追記（#441・#674）も Accepted |
 | [0032](./0032-agent-guard-for-production-commands.md) | 本番デプロイのコマンドは、AI ツールのフックで人に聞いてから走らせる | Accepted | 追記は決定 5 の節の下（`####`）にある。決定 5 は #491 の追記で決め直した。#622 と #578（Codex）の追記は Accepted。範囲の拡張は 0037 |
