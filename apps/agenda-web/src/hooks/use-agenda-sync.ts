@@ -93,7 +93,8 @@ export interface AgendaSync {
   /** シナリオを置き換える（始まる前だけ） */
   setScenario(input: ScenarioInput): void;
   start(): void;
-  next(stepId: string): void;
+  /** 次へ進む。`seq` は押した時点の進みの通番（#833）。通番が合わなければサーバーが何もしない */
+  next(stepId: string, seq: number): void;
   /** 直前の進みを取り消す（#771）。`toId` は進んだ先のステップ（終了は null）・`seq` はその進みの通番。どちらかが合わなければサーバーが何もしない */
   undo(toId: string | null, seq: number): void;
   /** 済んだステップへ戻る（#771 の 2 切れ目）。`toId` は戻り先・`seq` は押した時点の進みの通番。通番が合わなければサーバーが何もしない */
@@ -171,7 +172,7 @@ export function useAgendaSync(roomCode: string): AgendaSync {
     return {
       setScenario: (scenario: ScenarioInput) => sendCommand({ command: 'agenda.scenario.set', scenario: { title: scenario.title, steps: [...scenario.steps], ...(roundsOf(scenario) > 1 ? { rounds: scenario.rounds } : {}) } }),
       start: () => sendCommand({ command: 'agenda.start' }),
-      next: (stepId: string) => sendCommand({ command: 'agenda.next', stepId }),
+      next: (stepId: string, seq: number) => sendCommand({ command: 'agenda.next', stepId, seq }),
       undo: (toId: string | null, seq: number) => sendCommand({ command: 'agenda.undo', toId, seq }),
       back: (toId: string, seq: number) => sendCommand({ command: 'agenda.back', toId, seq }),
       pause: () => sendCommand({ command: 'agenda.pause' }),

@@ -137,7 +137,7 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
         case "agenda.start":
           return start(state, now);
         case "agenda.next":
-          return next(state, { stepId: cmd.stepId, now });
+          return next(state, { stepId: cmd.stepId, seq: cmd.seq, now });
         case "agenda.pause":
           return pause(state, now);
         case "agenda.resume":

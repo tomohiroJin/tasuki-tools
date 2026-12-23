@@ -745,6 +745,47 @@ describe("agenda.undo（直前の進みの取り消し）", () => {
     expect(h.sent.filter((s) => s.connId === "a-1")).toEqual([]);
   });
 
+  it("次へ → 取り消す → 取り消し前の画面（通番 0）の「次へ」は、もう一度進まず、送り主にだけいまの全体を返す（#833）", async () => {
+    const h = await started();
+    h.advance(10_000);
+    await h.handle("a-1", { command: "agenda.next", stepId: "s-1", seq: 0 });
+    await h.handle("a-1", { command: "agenda.undo", toId: "s-2", seq: 1 });
+    h.sent.length = 0;
+    // B（a-2）の画面は進む前（s-1・通番 0）のまま
+    await h.handle("a-2", { command: "agenda.next", stepId: "s-1", seq: 0 });
+    expect(viewsTo(h, "a-2")).toHaveLength(1);
+    expect(viewsTo(h, "a-2")[0]).toMatchObject({ currentId: "s-1", advanceSeq: 1 });
+    expect(h.sent.filter((s) => s.connId === "a-1")).toEqual([]);
+  });
+
+  it("取り消した後の画面（通番 1）から押した「次へ」は進む（#833）", async () => {
+    const h = await started();
+    h.advance(10_000);
+    await h.handle("a-1", { command: "agenda.next", stepId: "s-1", seq: 0 });
+    await h.handle("a-1", { command: "agenda.undo", toId: "s-2", seq: 1 });
+    h.sent.length = 0;
+    await h.handle("a-2", { command: "agenda.next", stepId: "s-1", seq: 1 });
+    for (const id of ["a-1", "a-2"]) expect(viewsTo(h, id).at(-1)).toMatchObject({ currentId: "s-2", advanceSeq: 2 });
+  });
+
+  it("通番を載せない「次へ」（古い画面）は、取り消しの後でも今までどおり stepId だけで判断して進む（#833）", async () => {
+    const h = await started();
+    h.advance(10_000);
+    await h.handle("a-1", { command: "agenda.next", stepId: "s-1" });
+    await h.handle("a-1", { command: "agenda.undo", toId: "s-2", seq: 1 });
+    h.sent.length = 0;
+    await h.handle("a-2", { command: "agenda.next", stepId: "s-1" });
+    expect(viewsTo(h, "a-2").at(-1)).toMatchObject({ currentId: "s-2" });
+    expect(errorsTo(h, "a-2")).toEqual([]);
+  });
+
+  it("形の不正な通番（負・文字列）の agenda.next は INVALID_COMMAND", async () => {
+    const h = await started();
+    await h.handle("a-1", { command: "agenda.next", stepId: "s-1", seq: -1 });
+    await h.handle("a-1", { command: "agenda.next", stepId: "s-1", seq: "0" });
+    expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND", "INVALID_COMMAND"]);
+  });
+
   it("開始前の取り消しは AGENDA_NOT_STARTED を送り主にだけ返す", async () => {
     const h = setup();
     await joined(h, "a-1", "Alice");

@@ -81,7 +81,8 @@ const advanceSeqNum = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 export const AgendaCommandSchema = v.variant("command", [
   v.strictObject({ command: v.literal("agenda.scenario.set"), scenario: ScenarioInputSchema }),
   v.strictObject({ command: v.literal("agenda.start") }),
-  v.strictObject({ command: v.literal("agenda.next"), stepId: stepIdStr }),
+  // `seq` は押した時点の進みの通番（#833）。省略できるのは、古い画面（通番を知らない）の「次へ」を受けるため。省略時は `stepId` だけで判断する
+  v.strictObject({ command: v.literal("agenda.next"), stepId: stepIdStr, seq: v.optional(advanceSeqNum) }),
   v.strictObject({ command: v.literal("agenda.pause") }),
   v.strictObject({ command: v.literal("agenda.resume") }),
   v.strictObject({
