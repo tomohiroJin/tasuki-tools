@@ -455,16 +455,30 @@ describe("手順書の正当な形（現物から）", () => {
     "docs/guides/procedures/mutations.md": ["git apply -R scripts/mutations/<名前>.patch"],
     "docs/guides/procedures/adversarial-review.md": ["git apply -R <作業ツリーの外>/break.patch"],
   };
+  // 読むだけの確認（重ねる前に HEAD にあるかを見る。#837）。変更の有無を問わず通る
+  const readOnly = {
+    "docs/guides/procedures/adversarial-review.md": ["git -C <使い捨ての作業ツリー> cat-file -e HEAD:<テストのファイル>"],
+    "docs/guides/procedures/orchestration.md": ["git -C <使い捨て> cat-file -e HEAD:<テスト>"],
+  };
   test("手順書にいまもその行がある（表が古びたら赤にする）", () => {
     // 同じ手順書が docs と passing の両方に鍵を持つので、`{ ...docs, ...passing }` では後が前を上書きして docs 側が照合されない（#837 のレビュー）。鍵ごとに配列を結合する
     const merged = {};
-    for (const table of [docs, passing]) for (const [rel, lines] of Object.entries(table)) merged[rel] = [...(merged[rel] ?? []), ...lines];
+    for (const table of [docs, passing, readOnly]) for (const [rel, lines] of Object.entries(table)) merged[rel] = [...(merged[rel] ?? []), ...lines];
     for (const [rel, lines] of Object.entries(merged)) for (const line of lines) assert.ok(read(rel).includes(line), `${rel}: ${line}`);
   });
   test("手順書の git apply -R の戻し方は、変更があっても聞かない（#603）", async () => {
     for (const line of Object.values(passing).flat()) {
       const command = line.replace(/<[^>]+>/g, "x");
       assert.equal((await decide(command, { dirty: "yes" })).stopped, false, command);
+    }
+  });
+  test("cat-file -e の確認は、変更があっても通る（#837）", async () => {
+    for (const line of Object.values(readOnly).flat()) {
+      const command = line.replace(/<使い捨ての作業ツリー>|<使い捨て>/g, "/wt").replace(/<[^>]+>/g, "x.ts");
+      for (const dirty of ["no", "yes"]) {
+        const r = await decide(command, { dirty, dirs: ["/wt"] });
+        assert.equal(r.stopped, false, `${command}: ${r.reason}`);
+      }
     }
   });
   test("取り出し・復元は、変更が無ければ通り、作業ツリーに未コミットの変更があれば聞く。--staged だけの外しは通る", async () => {

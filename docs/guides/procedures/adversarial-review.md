@@ -65,10 +65,17 @@ git log --oneline origin/main..HEAD
   その中での取り出し・流す・戻すは、レビュー役が `git -C <使い捨ての作業ツリー> …` で行う
 
 ```bash
+git -C <使い捨ての作業ツリー> cat-file -e HEAD:<テストのファイル>
 git -C <使い捨ての作業ツリー> checkout origin/main -- <テストのファイル>
 pnpm -C <使い捨ての作業ツリー>/<パッケージのディレクトリ> test
 git -C <使い捨ての作業ツリー> checkout HEAD -- <テストのファイル>
 ```
+
+  **重ねる前に、`cat-file -e` で HEAD にそのファイルがあるかを見る**（あれば終了コード 0）。HEAD に無いものは重ねない。
+  PR がテストを改名・移動・削除したときや、枝が分かれた後に main がテストを足したときは、main にだけあるファイルがある。
+  それを重ねると、`checkout HEAD -- …` が `pathspec … did not match any file(s) known to git` で戻せず、追跡外のファイルが残って
+  `git worktree remove` が `--force`（フックが人に聞く）を求める。main にだけあるテストは、main の作業ツリー（`git worktree add --detach <パス> origin/main`）の側で流す。
+  誤って重ねたら、レビュー役は `reset` も `rm` も使わず、残ったファイルをまとめ役へ報告する。まとめ役が `git -C <使い捨ての作業ツリー> reset -q -- <テストのファイル>` で index から外し、追跡外に残ったファイルを消してから `git worktree remove` する。
 
   **流したら、必ず `checkout HEAD -- …` で戻す。** 重ねたまま残すと、使い捨ては変更があるので、まとめ役の `git worktree remove` が
   `contains modified or untracked files, use --force`（終了コード 128）で断る。`--force` はフックが人に聞く形なので、止まりを片付けに移すだけになる。
