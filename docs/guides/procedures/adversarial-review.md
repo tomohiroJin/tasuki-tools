@@ -65,13 +65,29 @@ git log --oneline origin/main..HEAD
   **まとめ役**が、使い捨ての作成・重ね・コミット・片付けを、本体を cwd に `git -C <使い捨ての作業ツリー> …` で行う（レビュー役・実装役にコミットさせない決まりのまま）。
   **レビュー役**は、渡された使い捨ての作業ツリーでテストを流して読むだけ。`checkout`・`commit`・`pnpm install` はしない。
 
+  **使い捨てはコミット済みの HEAD から作られるので、レビューする作業ツリーの未コミットの変更は比べる対象から漏れる。**
+  作る前に、`git -C <レビューする作業ツリー> status --porcelain` が空であることを確かめ、HEAD の SHA を記録する。
+  空でなければ、まとめ役が実装役にコミットを頼んでから作る。
+
 ```bash
 git worktree add --detach <使い捨ての作業ツリー> <レビューする HEAD>
+git -C <使い捨ての作業ツリー> ls-tree -r --name-only origin/main -- <ディレクトリ>
 git -C <使い捨ての作業ツリー> checkout origin/main -- <テストのファイル>
 git -C <使い捨ての作業ツリー> commit -q -m "tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）"
+git -C <使い捨ての作業ツリー> log -1 --format=%s
 pnpm -C <使い捨ての作業ツリー>/<パッケージのディレクトリ> test
+git -C <使い捨ての作業ツリー> status --porcelain
+git -C <使い捨ての作業ツリー> add -A
+git -C <使い捨ての作業ツリー> commit -q -m "tmp: テストの出力"
 git worktree remove <使い捨ての作業ツリー>
 ```
+
+  - `ls-tree` の行は、ディレクトリを渡すときに、main にあるパスを出して確かめる。**`checkout` に渡すのは、ここで出たものだけ**（パスが 1 つでも origin/main に無いと、`checkout` は全体が失敗して何も重ならない）。
+  - **`checkout` の終了コードが 0 でなければ止める。** 続く `commit` の `nothing to commit`（非 0）を「続けてよい」としてよいのは、`checkout` が 0 で終わったときだけ。
+  - テストを流す前に、`log -1 --format=%s` で `tmp: main のテストを…` のコミットが載ったかを確かめる。
+    重ねたものが HEAD と同じだったときは、tmp のコミットは載らない。ただし main と同じテストを流すので、比べたことにはなる。載らず、HEAD とも違うなら、重なっていない（偽の緑）ので止める。
+  - テストが追跡外のファイル（ignore されていない coverage・test-results・snapshots など）を残すと、clean にならず `worktree remove` が断り、`--force`（人に聞く形）が要る。
+    `remove` の前に `status --porcelain` を見て、残っていれば `add -A` の後、別の呼び出しで `commit -q -m "tmp: テストの出力"` を流してから `remove` する（どの枝にも載らない）。
 
   - 1 行目は detached なので、コミットはどの枝にも載らない。依存は、まとめ役が使い捨てにも main の作業ツリーにも入れる（[`orchestration.md`](./orchestration.md) §2）。
   - 2 行目は、ファイルでもディレクトリでも渡せる（HEAD にあるかを先に確かめる手順は要らない）。

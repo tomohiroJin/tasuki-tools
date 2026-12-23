@@ -461,10 +461,18 @@ describe("手順書の正当な形（現物から）", () => {
     "docs/guides/procedures/adversarial-review.md": [
       "git -C <使い捨ての作業ツリー> commit -q -m \"tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）\"",
       "git worktree remove <使い捨ての作業ツリー>",
+      "git -C <使い捨ての作業ツリー> status --porcelain",
+      "git -C <使い捨ての作業ツリー> add -A",
+      "git -C <使い捨ての作業ツリー> commit -q -m \"tmp: テストの出力\"",
+      "git -C <使い捨ての作業ツリー> ls-tree -r --name-only origin/main -- <ディレクトリ>",
+      "git -C <使い捨ての作業ツリー> log -1 --format=%s",
     ],
     "docs/guides/procedures/orchestration.md": [
       "git -C <使い捨て> commit -q -m \"tmp: main のテストを重ねた（レビュー用・どの枝にも載らない）\"",
       "git worktree remove <パス>",
+      "git -C <使い捨て> add -A",
+      "git -C <使い捨て> ls-tree -r --name-only origin/main -- <ディレクトリ>",
+      "git -C <使い捨て> log -1 --format=%s",
     ],
   };
   test("手順書にいまもその行がある（表が古びたら赤にする）", () => {
