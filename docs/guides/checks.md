@@ -144,18 +144,18 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 | PR を出す前 | `--changed`（足りなければ `--jobs <コアの数>` を足す）。全件に倒れたら手元は `--id` で絞り、全件は CI に任せる | 触った範囲だけ: 関係するアプリの spec＋`@core`（`pnpm e2e -- --grep @core`）。全件は CI に任せる。単体は `pnpm check:fast` が全パッケージを流す（DoD 1） |
 | CI | 全件を `--shard k/n` でジョブに分け、各ジョブが `--jobs` で並列に流す | 全件を `e2e-shard`（matrix 4 本。`--shard k/n`）に分けて流し、集約ジョブ `e2e` が全シャードの結果をまとめる（#801） |
 
-**CSS を触った変更は、単体を流してから push し、E2E は全件の緑を見てから完了を報告します**（#834。まとめ役が自分で直すときも同じ。上の「PR の前に手元で全件を流さない」は、CSS を触らない変更の既定）。
+**CSS を触った変更は、単体を流してから push し、push の後、CI の E2E の緑を見てから完了を報告します**（#834。まとめ役が自分で直すときも同じ）。上の利用者の決め（全件は CI、手元は変えた所だけ）は CSS でも変わりません。違うのは報告の時期だけです。
 CSS には単体の約束（`spacing-css.test.ts`。置かれたアプリだけで、置き場はアプリで違う。`git -C <作業ツリー> ls-files '*spacing-css*'` で引く。余白の持ち主・トークン）と、
 横断の E2E（余白の持ち主を見る `e2e/specs/spacing.spec.ts`・主な画面の重なりと間を見る `e2e/specs/block-gaps.spec.ts`〈track は入っていない〉・各画面の段組みの spec）がかかっています。
 段組みの spec は、名前（`*layout*`・`<画面>-layout`）でも中身（アプリ名の grep・`describe`）でも選び切れません。横断で画面を測るものが多く、選び方から 3 回続けて穴が出ました（#828 で縦スクロールを捕まえた `agenda-projection-dock.spec.ts` は名前に layout が無く、`rows-alignment.spec.ts`・`buttons.spec.ts` は describe にアプリ名が出ません）。
-**そのため spec を選びません。CSS（`*.css`・style の値）を触った変更は、E2E の全件の緑を見てから完了と報告します**（マージも頼みません）。手元で早く見たくて一部の spec を先に流すのは構いませんが、それで完了とはしません（存在しない名前を渡しても、Playwright は全部で 0 件のときしか止まらず、黙って緑になります）。
+**そのため spec を選びません。CSS（`*.css`・style の値）を触った変更は、CI の E2E の緑を見てから完了と報告します**（マージも頼みません）。手元で早く見たくて、変えた所の spec を先に流すのは構いませんが、それで完了とはしません（存在しない名前を渡しても、Playwright は全部で 0 件のときしか止まらず、黙って緑になります）。
 #825 では、まとめ役が子の margin だけの直しを単体を流さずに push し、余白の持ち主の約束（`spacing-css.test.ts`）に反して CI が落ちました。
 
 - 単体（実装役も流す）: `pnpm -C <作業ツリー>/apps/<アプリ> test`（触ったアプリの全件。`spacing-css.test.ts` があれば含む）。共有の CSS（`packages/ui`）なら、使う全アプリ分（`pnpm check:fast` が全パッケージを流す）。流したコミットを報告に書く
-- E2E の全件（まとめ役が流す。サブエージェントは E2E を起動しない。[`orchestration.md`](./procedures/orchestration.md) §3 の「dev サーバー・E2E を起動しない」）。次のどちらかで、緑を見るまで完了を報告せず、マージも頼みません:
-  - 手元: 先に `node <作業ツリー>/scripts/check-toolchain.mjs e2e`、続けて別の呼び出しで `pnpm -C <作業ツリー>/e2e e2e`（`e2e` スクリプトが `TASUKI_E2E_TARGET=local` を付ける）
-  - CI: push して、集約ジョブ `e2e` が緑になるのを `gh pr checks <番号>` で確かめる
-- PR 本文に「E2E 全件: 手元 <件数> passed／CI の e2e 緑（run の番号）」を書く
+- E2E（サブエージェントは E2E を起動しない。[`orchestration.md`](./procedures/orchestration.md) §3 の「dev サーバー・E2E を起動しない」）: push した後、CI の `e2e` と `e2e-webkit` の**両方**が緑になるのを `gh pr checks <番号>` で見るまで、完了を報告せず、マージも頼みません。
+  `e2e` は Chromium だけで、WebKit は別ジョブの `e2e-webkit` です（`@webkit` の spec が段組みやボタンの配置を測っています）。どちらも main の必須チェックです
+- どのコミットの緑かを確かめる: `gh pr checks <番号>` は SHA を出しません。緑の run について `gh run view <run の番号> --json headSha` が `git rev-parse HEAD` と一致することを確かめます
+- PR 本文に「E2E: CI の e2e・e2e-webkit が緑（run の番号・headSha）」を書く
 - 置き場そのものを変えるときは、先に実画面で測る（[`live-check.md`](./procedures/live-check.md)「要素の置き場を決める前に測る」）
 
 `pnpm check:fast` は E2E を省略します。`pnpm check:full` は E2E の全シャードを順に流すので、E2E の部分だけで手元で約 30 分かかります（変異の全シャードも流すので、全体はもっと長くなります）。PR の前の既定にはしません（CI の結果を待つか、上の絞り込みを使う）。
