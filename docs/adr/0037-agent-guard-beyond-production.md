@@ -353,11 +353,14 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 - **ステータス**: Accepted（2026-12-24 起草。PR #841 のマージで採択）
 - **背景**: `git restore` の許可リストに `--worktree`/`-W` が無く、`git restore --source origin/main --worktree -- <path>` が、対象に未コミットの変更が無くても読み切れない破棄の操作として ask になった。
   #826 のレビュー役 2 体が main と比べるためにこの形を使い、4 件聞いた（うち 2 件は作業ツリーが clean で、失う変更は無かった）。1 件目は承認まで約 12 時間止まった
-- **決めたこと**: `restore` の許可リストに `--worktree`/`-W` を足す（決定 3 の「破棄の操作そのもの」の例から `git restore --worktree` を外した）
+- **決めたこと**: `restore` の許可リストに `--worktree`/`-W` を足す（追記（#804）の決定 3 の「破棄の操作そのもの」の例の `git restore --worktree` は、例に残したまま、変更を見る形へ移した旨の注をこの追記へのリンクつきで付けた）
   - `--worktree` だけ（`--source`/`-s` つきも）は、既定の動き（作業ツリーを戻す）を明示するだけなので、rev 無し・rev つきの今の形と同じく、作業ツリーの変更（index との差）を見る（scope `worktree`）
   - `--staged --worktree`（束ねた `-SW`・`-WS` も）は index と作業ツリーの両方を戻すので、ステージ済みの変更も見る（scope `any`）。`--staged` だけは今までどおり通す
   - 長い選択肢の省略形（`--work`）・値を取る `-s` を束ねた形（`-Ws <rev>`）・ほかの選択肢を束ねた形（`-SWp`）は、今までどおり読み切れない形として ask
+  - 未コミットの変更を消しうる git（`restore`・`checkout`・`reset`・`clean`・`stash`・`switch` ほか）で、引数が `-h`・`--help` の 1 つだけの形は、使い方を出すだけなので聞かずに通す（#836 のレビュー。`git restore -h` が人に聞いた。
+    レビュー役が実際の git で、この 6 つに `-h` を付けても使い方を出すだけで何も消さないことを確かめた）。変異: `scripts--discard-help-with-other-words-passes`
 - **試験で示したこと**: `discard-guard.test.mjs` の「確かめてよい単純な形」に 9 形を足し、実際の git で、clean なら通す・作業ツリーに変更があれば聞く・`--staged --worktree` はステージ済みだけでも聞く・`--worktree` だけはステージ済みだけなら通す、を確かめた。
   変異: `scripts--discard-restore-worktree-passes`・`scripts--discard-restore-staged-worktree-passes`・`scripts--discard-restore-staged-worktree-scope-worktree`
 - **残余**: 聞かずに通す形が増える（clean な作業ツリーでの `--worktree`）。変更があれば今までどおり聞くので、決定 1 の「実際に未コミットの変更を消す操作」の範囲は変わらない
   `--staged` だけの restore（`-S` も）は、index だけを戻して作業ツリーを消さないので、今も変更を見ずに通す（ステージ済みの変更は index から外れるが、作業ツリーに残る）
+  `-h`・`--help` を 1 つだけ渡す形も、聞かずに通す形として増えた。`-h`・`--help` がほかの語と並ぶ形（`git restore -h a.ts`・`git checkout -h -- a.ts`・`git clean -h -f`）は、使い方を出すだけとは限らないので今までどおり聞く
