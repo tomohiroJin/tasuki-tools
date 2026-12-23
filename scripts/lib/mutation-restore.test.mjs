@@ -124,6 +124,16 @@ describe("復元の再試行と検証", () => {
     assert.match(msg, /手動/);
     assert.match(msg, /5/);
   });
+
+  test("致命的な結果のメッセージが、git status が空でも残りうることと、確かめ方・戻し方を示す（#831）", () => {
+    // Given / When
+    const msg = formatRestoreFailureMessage(["apps/x.ts"], 5);
+    // Then: stat が index と一致すると git status は空で、git checkout -- も書き戻さない。中身で確かめ、時刻を進めてから戻す
+    assert.match(msg, /git status/);
+    assert.match(msg, /git hash-object apps\/x\.ts/);
+    assert.match(msg, /git rev-parse :apps\/x\.ts/);
+    assert.match(msg, /touch apps\/x\.ts/);
+  });
 });
 
 /**

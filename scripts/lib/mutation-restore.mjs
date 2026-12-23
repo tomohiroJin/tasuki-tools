@@ -56,13 +56,20 @@ export function restoreWithRetry(
  *
  * 長い走行のログに `console.error` の 1 行が流れて見逃された実例があるため、
  * **致命的である旨・試行回数・残っているファイル名**を必ず含める。
+ *
+ * 確かめ方と戻し方も添える（#831）。stat（大きさ・時刻）が index と一致すると、変異が当たったままでも `git status` は空で、
+ * `git checkout --` も書き戻さない。中身のハッシュで確かめ、時刻を進めてから戻す。
  */
 export function formatRestoreFailureMessage(files, attempts) {
   return (
     `[mutation-check] 致命的: ${attempts} 回試行しても復元できませんでした。\n` +
     "製品コードに変異が当たったままです（認証バイパスや入力検証の迂回を含みうる）。\n" +
     "手動で以下を確認し、必要なら git checkout -- で戻してください:\n" +
-    files.map((f) => `  - ${f}`).join("\n")
+    files.map((f) => `  - ${f}`).join("\n") +
+    "\n" +
+    "git status が空でも、stat が index と一致して中身が違うまま残ることがあります。中身で確かめ（2 つのハッシュが違えば残っている）、\n" +
+    "残っていれば時刻を進めてから戻してください（stat が一致したままだと git checkout -- は書き戻しません）:\n" +
+    files.map((f) => `  git hash-object ${f}; git rev-parse :${f}\n  touch ${f} && git checkout -- ${f}`).join("\n")
   );
 }
 

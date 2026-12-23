@@ -1,8 +1,11 @@
 /**
  * 変異検査（`scripts/mutation-check.mjs`）が git に聞くこと（読むだけ）: 作業ツリーの汚れ・戻ったか・`--changed` の差分・基準の新しさ。
- * 入口から出した（#723）。変異を当てる・戻す git の操作（`git apply`・`git checkout --`）は入口と `mutation-marker.mjs` の側。
+ * 入口から出した（#723）。変異を当てる git の操作（`git apply`）は入口、戻す操作（`git checkout --`）は `mutation-marker.mjs` の `checkoutFromIndex`。
+ * 「戻ったか」「clean か」は `git status` に加えて中身のハッシュでも見る（#831。`contentMismatches`）。
  */
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { checkBaseFreshness } from "./base-freshness.mjs";
 import { REPO_ROOT } from "./mutation-paths.mjs";
 
@@ -41,7 +44,97 @@ export function gitStatusPorcelainStrict() {
 }
 
 /**
- * files が HEAD と一致しているか（`git status --porcelain` の出力が空かどうかで見る）。
+ * files のうち、作業ツリーの**中身**が index と違うものを返す（#831）。stat（大きさ・時刻）でなく、ハッシュで比べる。
+ *
+ * **なぜ `git status` だけでは足りないか。** git は stat が index と一致したファイルの中身を読み直さない。変異は `<` を `>` に替えるような
+ * 同じ大きさの置き換えが多く、時刻が秒の粒度で一致すると、変異が当たったままでも `git status` は clean を返す
+ * （2026-12-22、#771 のレビューで実測。#683 のレビューでも再現していた）。
+ *
+ * **比べ方: `git hash-object`（作業ツリーの中身。`.gitattributes` の clean フィルタを通す）と、`git ls-files -s` の index の blob。**
+ * `git update-index --refresh` の後の比較にしなかった理由:
+ * - `--refresh` も stat が一致したエントリは読み直さない（`ie_match_stat` で一致すれば最新とみなす）。この穴そのものを塞がない
+ * - index を書き換え、`.git/index.lock` を取る。このファイルは読むだけで、復元の再試行が相手にしている index.lock の競合を自分で増やす
+ *   （並列の作業ツリー〈`mutation-worktrees.mjs`〉は index が別なので競合はしないが、上の 1 つ目の理由で使えない）
+ *
+ * index に無いのに作業ツリーにある・index にあるのに作業ツリーに無い・衝突中（stage が 0 でない）も「違う」に数える。
+ * シンボリックリンク（mode 120000）は中身を比べない（hash-object はリンク先を読むため。stat の変化は `git status` が拾う）。
+ *
+ * @param {string[]} files - cwd からの相対パス
+ * @param {string} [cwd] - リポジトリのルート（試験は一時リポジトリを渡す）
+ * @returns {string[]} 中身が違うファイル（files の順）
+ */
+export function contentMismatches(files, cwd = REPO_ROOT) {
+  if (files.length === 0) return [];
+  const wanted = new Set(files);
+  /** path → { mode, blob }。衝突中は blob を null にする。 */
+  const indexed = new Map();
+  const ls = execFileSync("git", ["ls-files", "-s", "-z"], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+  for (const record of ls.split("\0")) {
+    if (record === "") continue;
+    const tab = record.indexOf("\t");
+    const file = record.slice(tab + 1);
+    if (!wanted.has(file)) continue;
+    const [mode, blob, stage] = record.slice(0, tab).split(" ");
+    indexed.set(file, { mode, blob: stage === "0" && !indexed.has(file) ? blob : null });
+  }
+
+  const exists = (f) => {
+    try {
+      return fs.lstatSync(path.join(cwd, f)).isFile();
+    } catch {
+      return false;
+    }
+  };
+  const toHash = files.filter((f) => exists(f) && indexed.get(f)?.blob && indexed.get(f).mode !== "120000");
+  const hashes = new Map();
+  if (toHash.length > 0) {
+    const out = execFileSync("git", ["hash-object", "--stdin-paths"], { cwd, encoding: "utf8", input: toHash.join("\n") + "\n" });
+    out
+      .trim()
+      .split("\n")
+      .forEach((h, i) => hashes.set(toHash[i], h.trim()));
+  }
+
+  return files.filter((f) => {
+    const entry = indexed.get(f);
+    if (entry === undefined) return exists(f); // index に無い: 作業ツリーにあれば違う
+    if (entry.mode === "120000") return false;
+    if (entry.blob === null) return true; // 衝突中
+    if (!exists(f)) return true; // index にあるのに消えている
+    return hashes.get(f) !== entry.blob;
+  });
+}
+
+/**
+ * 流し始める前の「作業ツリーが clean か」の、`git status` に出ない側（#831）。変異のパッチが触るファイルのうち、
+ * stat が index と一致したまま中身が違うものがあれば、止める理由を返す（無ければ null）。
+ *
+ * 前の実行が残した変異（戻ったと誤って判定し、印〈.applied〉を消したもの）なら、対照実行が壊れたコードを相手に流れる。
+ * 本当の未コミットの変更なら、復元の `git checkout --` が消す。どちらか分からないので、自動では戻さず止める。
+ * 見るのはパッチが触るファイルだけ（ほかのファイルは変異検査が書き換えない。全ファイルのハッシュは重い）。
+ *
+ * @param {string[]} files - パッチが触るファイル（cwd からの相対パス）
+ * @param {string} [cwd]
+ * @returns {string | null}
+ */
+export function hiddenChangesRefusal(files, cwd = REPO_ROOT) {
+  const hidden = contentMismatches(files, cwd);
+  if (hidden.length === 0) return null;
+  return (
+    "[mutation-check] 作業ツリーに、git status に出ない変更があります（stat が index と一致したまま、中身が違う）。\n" +
+    "前の実行の変異が当たったまま残っているか、未コミットの変更です。変異検査は復元のために\n" +
+    "git checkout -- を使うため、未コミット変更があると消えてしまいます。\n" +
+    "時刻を進めると git status・git diff に出ます。中身を見て、変異なら戻し、自分の変更ならコミットしてから再実行してください。\n\n" +
+    "中身が index と違うファイル:\n" +
+    hidden.map((f) => `  - ${f}`).join("\n") +
+    "\n\n" +
+    hidden.map((f) => `  touch ${f} && git diff -- ${f}`).join("\n")
+  );
+}
+
+/**
+ * files が HEAD と一致しているか。`git status --porcelain` の出力が空で、**かつ中身が index と一致する**（{@link contentMismatches} が空）ときだけ真。
+ * status は index と HEAD の差（ステージした変更）と stat の違いを、中身の比較は stat が一致したまま中身が違うファイルを見る（#831）。
  *
  * **将来の注意（Minor・レビュー指摘）**: 変異パッチが**新規ファイルを追加する**形になると、
  * `git checkout --` では新規ファイルは消えず `git status --porcelain` が「?? 」行を
@@ -50,12 +143,12 @@ export function gitStatusPorcelainStrict() {
  * 現行の `MUTATIONS`（既存ファイルの変更のみ）には該当が無い。新規ファイルを追加する
  * 変異を足す場合は、`git clean` 等で未追跡ファイルも戻す手当てが別途必要になる。
  */
-export function isRestoredToHead(files) {
+export function isRestoredToHead(files, cwd = REPO_ROOT) {
   const out = execFileSync("git", ["status", "--porcelain", "--", ...files], {
-    cwd: REPO_ROOT,
+    cwd,
     encoding: "utf8",
   });
-  return out.trim() === "";
+  return out.trim() === "" && contentMismatches(files, cwd).length === 0;
 }
 
 /**

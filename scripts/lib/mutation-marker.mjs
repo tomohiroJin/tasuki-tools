@@ -21,6 +21,31 @@ export function affectedFilesOf(patchPath) {
 }
 
 /**
+ * files を index の中身へ書き戻す（変異を戻す 1 回の試み）。通常サイクルの復元（入口の `restoreCurrentMutation`）と
+ * 前回の異常終了からの回復（下の `recoverFromCrashedRun`）の両方がこれを通る。
+ *
+ * **先に mtime を今に進める（#831）。** `git checkout --` は stat（大きさ・時刻）が index と一致したファイルを「最新」とみなし、
+ * 中身を読まずに飛ばす。同じ大きさの変異が秒の粒度で同じ時刻に当たると、変異が当たったままでも書き戻さない
+ * （`git update-index --refresh`・`--really-refresh` も stat が一致したものは読み直さない。2026-12-24 に一時リポジトリで実測）。
+ * 時刻を進めれば stat が index と食い違うので、git は中身を比べて書き戻す。戻ったかは呼び出し側が中身のハッシュで確かめる
+ * （`mutation-git.mjs` の `isRestoredToHead`）。無いファイルは触らない（作らない）。
+ *
+ * @param {string[]} files - cwd からの相対パス
+ * @param {{ cwd?: string, stdio?: import("node:child_process").StdioOptions }} [opts]
+ */
+export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit" } = {}) {
+  const now = new Date();
+  for (const f of files) {
+    try {
+      fs.utimesSync(path.join(cwd, f), now, now);
+    } catch {
+      // 無い（消えた）ファイルは時刻を進められない。git checkout -- が作り直す
+    }
+  }
+  execFileSync("git", ["checkout", "--", ...files], { cwd, stdio });
+}
+
+/**
  * 適用中の変異をディスクに残すマーカー。
  *
  * **なぜメモリだけでは足りないか。** 入口（`mutation-check.mjs`）の signal ハンドラは SIGINT/SIGTERM/SIGHUP しか捕まえられない。
@@ -56,8 +81,7 @@ export function recoverFromCrashedRun() {
     .filter(Boolean);
 
   const outcome = decideCrashRecovery(files, {
-    checkoutFn: () =>
-      execFileSync("git", ["checkout", "--", ...files], { cwd: REPO_ROOT, stdio: "inherit" }),
+    checkoutFn: () => checkoutFromIndex(files),
     isRestoredFn: () => isRestoredToHead(files),
     waitFn: () => sleepSync(RESTORE_RETRY_DELAY_MS),
     clearMarkerFn: clearMarker,
