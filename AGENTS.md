@@ -43,7 +43,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   引くコマンド（`gh pr list`・`git ls-remote`）と、検査・フックが何を知らせるかは [`docs/guides/procedures/prior-work.md`](docs/guides/procedures/prior-work.md)。
   `git fetch --prune` はしない（他の作業ツリーの参照を消す）。検査とフック（`docs/adr/0030` 決定 5）があっても、人が確かめる操作は残る
 
-**コマンドの書き方**（#612・#804。フックは、確かめられない形の git を deny にして書き直し方を返す。細目はその文言にある）
+**コマンドの書き方**（#612・#804・#835。フックは、確かめられない形の git と、heredoc・`<<<` の本文をインタプリタにコードとして流す形を deny にして書き直し方を返す。heredoc でファイルを書く形・for・`python3 -c`・`node -e` は止めずに知らせる。細目はその文言と `docs/adr/0037` の 2026-12-24 の追記にある）
 
 - Bash は 1 呼び出しに 1 操作。確認（`git status --porcelain`・`git log`）と操作（`checkout`・`stash`・`worktree remove`）を `&&`・`;`・for でつながない
 - ファイルは編集の道具（Claude Code なら Write・Edit）で書く。heredoc で書いて同じ呼び出しで走らせない。

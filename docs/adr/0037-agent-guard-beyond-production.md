@@ -347,3 +347,61 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
   変異: `scripts--discard-git-alias-not-candidate`・`scripts--discard-git-alias-classified-safe`・`scripts--discard-git-builtin-list-lacks-status`
 - **作り直した変異**: コードの行がずれて当たらなくなった 15 件（`m1533`・`m1709`・`m5675`・`m5678` と `scripts--` の 11 件）は、同じ壊し方でパッチを作り直した（`m5675` は `kill 1` を聞かない壊し方、`m5678` は負の数を読まない壊し方に当たりが変わった）。
   `scripts--discard-variable-subcommand-not-candidate` は、組み込みの許可リストが `$S` も候補にするため、変数と別名の両方を落とす壊し方にした
+
+## 追記（2026-12-24・#835） — コマンドの書き方を見る判定
+
+- **ステータス**: Accepted（2026-12-24 起草。この追記を入れる PR のマージで採択）
+- **背景**: `AGENTS.md` の「コマンドの書き方」は、heredoc でファイルを書いて同じ呼び出しで走らせること・for でつなぐことを避けると決めているが、フックは通していた。
+  2026-12-22 の並列で実装役 2 体が heredoc・`python3 -` を使い、#828 の実装役は heredoc・for・`mv` を 3 回続けて使って作業メモをリポジトリに入れた（どれも自己申告）。
+  一方で heredoc を一律に止めると、`gh pr create --body "$(cat <<'EOF' …)"` などの正当な使い方まで止まる。
+  上の「PR #817 の 2 回目のレビュー」の記録は、標準入力でインタプリタへ渡す形（`python3 - <<'EOF' …`）を範囲外としていた。この追記で、その形を書き方の判定として deny の側へ移す（未コミットの変更の判定は、今までどおり本文を読まない）
+
+### 数えたこと
+
+2026-12-20〜12-23 のサブエージェントの記録（15 体・Bash の呼び出し 1763 件。まとめ役が手元で数えた）:
+
+| 形 | 件数 | 別の書き方 |
+|---|---|---|
+| `for` | 35 | ほとんどはパッチに `git apply --check` を並べる読むだけの形。1 回のコマンドに対象を並べるか、1 つずつ流せば済んだ |
+| heredoc でファイルを書く | 21 | 多くは `cat >> <リポジトリのテストのファイル> <<'EOF'`。Edit で済んだ |
+| heredoc でスクリプトを流す | 13 | ソースの書き換え。Edit で済んだ |
+| `python3 -` | 12 | ソースの書き換え。Edit で済んだ |
+| `node -e` | 7 | ファイルに置いたスクリプトで済んだ |
+
+どれも別の書き方（Write・Edit・ファイルに置いたスクリプト）で済んだ。
+
+### 決めたこと
+
+判定は `scripts/lib/command-style-guard.mjs`（入口は `scripts/agent-guard-hook.mjs`）。
+
+1. **deny（書き直し方を返す）**: 標準入力（heredoc・`<<<`）の本文を、インタプリタにコードとして流す形。`python3 - <<…`・`python3 <<…`・`node <<…`・`node - <<…`・`bash <<…`・`sh <<…`・`bash -s <<…` ほか
+   （`python*`・`node`・`bun`・シェル・`perl`・`ruby`・`php`。`env`・`sudo`・環境変数の代入を前に付けた形も）。
+   理由: 本文のコードはフックから読めず、歯止めの外になる。記録の 25 件（heredoc でスクリプトを流す 13・`python3 -` 12）はどれも Edit で済んだ。
+   返す文に書き直し方を書く: ファイルは Write・Edit で書く。スクリプトは Write で置いて、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流す
+2. **止めずに知らせる**: heredoc でファイルを書く形（`cat > / >> <パス> <<…`・`cat <<… > <パス>`・`tee`）・`for … in …; do`・`python3 -c`・`node -e`（`--eval`・`-p`・`--print` も）。
+   知らせる文に、決まり（`AGENTS.md`「コマンドの書き方」）と書き直し方を書く。件数が多く（heredoc でファイルを書く 21・for 35・`node -e` 7）、読むだけの形も混ざるので、止めずにモデルへ知らせる
+3. **今までどおり通す（知らせもしない）**: `$(cat <<'EOF' … EOF)` を引数にする形（`git commit -m "$(cat <<'EOF' …)"`・`gh pr create --body "$(cat <<'EOF' …)"`）・
+   `while ps -p <PID> > /dev/null; do sleep 10; done`・ファイルに置いたスクリプト（`node <パス>`・`python3 -I <パス>`）・
+   スクリプトのファイルや `-m` を渡したうえで標準入力にデータを渡す形（`node a.mjs <<'EOF'`・`python3 -m json.tool <<'EOF'`）・heredoc の本文の文章（本文の行はコマンドとして読まない）
+4. **既存の判定が今の形のまま優先する。** ほかの判定（本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・未コミットの変更を消す git）が決定（ask・deny）を返したときは、
+   書き方の判定を流さない。`bash <<'EOF'` の中の `reboot`・`./deploy/deploy.sh` は今までどおり ask で、deny に化けない（deny は人が承認する道が無い）。
+   決定が無いときだけ、ほかの判定の知らせ（`pnpm --filter`・先行 PR・閉鎖キーワード）と書き方の判定を `combineDecisions` で束ねる
+5. **知らせはモデルに届く形で出す。** Claude Code の PreToolUse フックの出力の仕様（[公式の文書](https://code.claude.com/docs/en/hooks)、2026-12-24 に読んだ）:
+   「The `additionalContext` field passes a string from your hook into Claude's context window.」（PreToolUse では「next to the tool result」に入る）・
+   `systemMessage` は「Warning message shown to the user」・`permissionDecisionReason` は「For `"deny"`, shown to Claude. For `"allow"` and `"defer"`, written to the debug log only」。
+   そこで知らせは `permissionDecision` を付けずに `hookSpecificOutput.additionalContext`（モデル）と `systemMessage`（人）に同じ文を書く（`pnpm-filter-guard.mjs` と同じ形）。
+   `permissionDecision: "allow"` は使わない（理由がモデルに届かず、許可の確認も飛ばしてしまう）。
+   既存の知らせ（先行 PR の `systemMessage`）も、入口の `combineDecisions` が知らせだけのときに同じ文を `additionalContext` に写すので、モデルに届いている
+
+### 試験で示したこと
+
+- `scripts/lib/command-style-guard.test.mjs`: deny・知らせる・通すの各形と、deny の理由・知らせの文の書き直し方
+- `scripts/agent-guard-hook.test.mjs`: 入口の配線（deny・知らせ・通す）と、既存の ask（本番デプロイ・OS を落とす操作・main へのマージ・履歴）・deny（未コミットの変更）が今の形のまま返ること。知らせ同士（`pnpm --filter` と for）は 1 つにまとまること
+- 足した変異（`scripts--style-*` の 10 件）は `mutation-check.mjs --id` で 10/10 検出: `-` を標準入力と読む・`<<<` を読む・スクリプトのファイルへのデータは通す・`$(cat <<'EOF' …)` は知らせない・for と `-c`/`-e` を知らせる・本文の行を読まない・deny の直し方・`additionalContext`・既存の決定を上書きしない
+
+### 残余
+
+- パイプでインタプリタへ渡す形（`cat x | python3 -`・`echo '…' | bash`）・`bash -c` の文字列の中の heredoc・変数を経た呼び出し・`source /dev/stdin` は読まない（歯止めであって壁ではない。決定 7）
+- 知らせは止めないので、読まずに進めれば守られない。終わりの報告の自己申告（`orchestration.md` §3）と併せて見る
+- 既存の決定（ask・deny）があるときは、書き方の知らせを出さない（決定の理由を今の形のまま保つため）
+- この判定の後の、止まった回数・書き直した回数は測っていない（次の並行実装のあとに、同じ記録で数える）
