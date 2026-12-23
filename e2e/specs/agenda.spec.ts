@@ -473,6 +473,8 @@ test.describe('進行タイマーは「次へ」の直後に取り消せる', ()
     // B の画面が追いつく（止めた更新と、B の次へへのサーバーの返事が順に届く）→ B も K を出す
     holding = false;
     for (const m of held.splice(0)) (toBrowser as unknown as import('@playwright/test').WebSocketRoute).send(m);
+    // 追いついたことは、取り消しを受け取った B に出る「取り消しました」で待つ（止める前から K を出すなので、名前では待てない）
+    await expect(b.locator('.run-undo-text')).toHaveText('取り消しました');
     await expect(dialName(b)).toHaveText('K を出す');
     await expect(dialName(page)).toHaveText('K を出す');
 
