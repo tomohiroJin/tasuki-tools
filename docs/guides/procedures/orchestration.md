@@ -177,14 +177,13 @@ Claude Code のまとめ役は、通知か利用者の発言でしか動かな�
   判定は、同じ ID の `tool_result` が無い `tool_use` が **1 つでも残っている**（最後のものに限らない。並列の呼び出しでは、後の呼び出しの結果が先に書かれ、途中の 1 つだけが ask で 44 分止まった例がある）こと、かつ**その結果の無い `tool_use` の行そのものの `timestamp`** が **15 分より古い**こと。
   古さを「記録の最後の行」から測らない（止まっている間にも、`task-notification` の行や遅れて書かれる ask の attachment の行が新しい時刻で書き足され、時計がやり直しになって止まりを見落とす）。
   止まりの閾値は 15 分に固定する（見に行く間隔とは分ける）。
-  記録の形（2026-12-24 に手元の全サブエージェントの記録で数えた）: `tool_use` の行は `type: "assistant"` で、`message.content` の中の `{type: "tool_use", id, name, input}` が呼び出し。
-  `tool_use` を含む行 62332 のうち `timestamp` を持つのは 55354 で、持たない行がある（その `tool_use` は、直前の時刻のある行の `timestamp` で測る）。
-  並列の呼び出しは同じ行に複数の `tool_use` が入る（5106 行が複数・最大 22 個）ので、行でなく `tool_use` の `id` ごとに `tool_result` の有無を見る。
-- **判定の前に、結果の無い `tool_use` の `name` を見る**（Bash なら `input.run_in_background` も）。15 分の固定は「10 分以内に返る道具」が前提である。
-  - 15 分で止まりとするのは、**前景の Bash（`run_in_background` が無い）・Read・Edit・Write・Grep・Glob** など、10 分以内に返る道具だけ
-  - **Monitor・`run_in_background` の Bash・Agent（入れ子）・時間のかかる MCP の呼び出し・`TaskStop`・`SendMessage`・`ToolSearch`・`WebFetch` ほか上に無い道具は止まりの候補から外し、判定しない。** 15 分を超えても動いていることがある。
-    確かめるのは、ask の行（上）があるか、利用者に進みを聞くかだけにする。Monitor・背景の Bash は、その終了の通知（`task-notification`）が来ているかを見る
-  - 手元の全記録の `tool_use`（71649 個）の道具別の内訳は、Bash 45066（うち `run_in_background` 付き 502）・Edit 13326・Read 8626・Write 3436・Monitor 937 ほか。サブエージェントの記録に Agent（入れ子）は無かった（2026-12-24 に数えた）
+  記録の形: 呼び出しは `type: "assistant"` の行の `message.content` の中の `{type: "tool_use", id, name, input}`。本物の行は `timestamp` を持ち、1 行に `tool_use` は 1 つ。
+  **`type: "api-request-blob"` の行は、本物の行とその `tool_result` より後に書かれる写しなので見ない**（時刻が無く、同じ id の `tool_use` を写している。見ると並列の呼び出しが複数入った行に見え、件数も膨らむ。2026-12-24 にレビューが全サブエージェントの記録で確かめた）。
+- **判定の前に、結果の無い `tool_use` の `name` を見る**（Bash なら `input.run_in_background` も）。15 分の固定は「結果がすぐ返る道具」が前提である。
+  - 15 分で止まりとするのは、結果がすぐ返る道具。**前景の Bash・Read・Edit・Write・Grep・Glob に加え、背景の Bash（`run_in_background` 付き）・Monitor・`TaskStop`・`ToolSearch`** も入れる。
+    背景の Bash は「背景で起動した」知らせが、Monitor は「始まった」知らせが、すぐ返る（記録では数秒〜数十秒）。15 分を超えて結果の無いものは、確認画面で止まっている（ask の行があるものだけだった）。判定から外すと見落とす
+  - **判定から外す（止まりと決めない）のは、前景の Agent（入れ子）と、長くかかりうる MCP の呼び出しだけ。** 15 分を超えても動いていることがある。
+    確かめるのは、ask の行（上）があるか、利用者に進みを聞くかだけにする
   `timestamp` は UTC（`Z`）なので、`date -u` と比べる。ask の行（`type: "attachment"` の `permissionDecision: "ask"`）があれば、止まった理由として `permissionDecisionReason` を読む
 
 **止まっていたとき**: ask の行があれば理由を読んで分ける。ask の行が無い止まり（Claude Code 自身の確認画面の待ち）も同じで、利用者に確認画面で拒否してもらう
