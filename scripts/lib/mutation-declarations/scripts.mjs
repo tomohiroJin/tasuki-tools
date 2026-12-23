@@ -4647,4 +4647,11 @@ export const PKG_MUTATIONS = [
     tests: ["lib/discard-guard.test.mjs"],
     note: "#836（docs/adr/0037 の 2026-12-24 の追記）。git add した変更が、git restore --staged --worktree で聞かずに消える。",
   },
+  {
+    label: "未コミットの変更を消しうる git で、-h・--help がほかの語と並んでいても、使い方を出すだけとみなして通す",
+    patch: "scripts--discard-help-with-other-words-passes.patch",
+    pkg: "scripts",
+    tests: ["lib/discard-guard.test.mjs"],
+    note: "#836 のレビュー。git checkout -h -- a.ts・git clean -h -f のように -h を混ぜた形が、変更の有無を見ずに通る。",
+  },
 ];
