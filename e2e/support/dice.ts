@@ -84,8 +84,11 @@ export async function closeSheets(page: Page): Promise<void> {
     await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
     // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
     // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
-    // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ
-    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0);
+    // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ。
+    // `close` イベントは別のタスクで届く。GPU が詰まって主スレッドが 1 回に数秒以上止まると、`open` 属性が外れた後も中身が残ったまま 5 秒を越える
+    // （#849 の再現: 3D の舞台が振りを描いている画面で、別の画面が GPU を詰まらせる。`.ui-drawer-body` が Expected 0・Received 1 のまま 5 秒）。
+    // 止まりは必ず終わるので、この待ちだけ上限を延ばす（健全なときは延びない）
+    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
   }
 }
 

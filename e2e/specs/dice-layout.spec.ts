@@ -16,12 +16,11 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, scanContrast } from '../support/a11y';
 import { LAYOUT_FOLLOW_TIMEOUT_MS, closeSheets, settleRailLayout, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
+import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { visibleBoard } from '../support/dice-stage';
 
 const NAME = 'e2e-layout';
 
-/** 振りが止まってログの行が出るまでの余裕を含めた待ち。 */
-const SETTLE_TIMEOUT_MS = 10_000;
 
 /** 守る 6 つの大きさ（幅 × 高さ）。 */
 const SIZES = [
@@ -341,6 +340,8 @@ test.describe('ダイスの画面は文字 200% でも横に溢れず、「振�
     for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
       await closeSheets(page);
       await page.setViewportSize(size);
+      // 64rem の境をまたぐと、手元の作り（広い幅のタブ・積む幅のシート）が React で描き直されるまで古いまま。追いついてから測る
+      await settleRailLayout(page);
       const label = `${size.width}×${size.height}・文字 200%`;
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${label}: 横に溢れない`).toBeLessThanOrEqual(0);
       await rollButton(page).scrollIntoViewIfNeeded();
@@ -683,6 +684,8 @@ test.describe('文字 200% でも、最初の画面に「振る」と盤が見�
     for (const size of [SIZES[1], SIZES[3]]) {
       await closeSheets(page);
       await page.setViewportSize(size);
+      // 64rem の境をまたぐと、手元の作りが React で描き直されるまで古いまま（`.dice-form` の高さも変わる）。追いついてから測る
+      await settleRailLayout(page);
       await page.evaluate(() => window.scrollTo(0, 0));
       const label = `${size.width}×${size.height}・文字 200%`;
       await expect(rollButton(page), `${label}: 「振る」は最初の画面の中`).toBeInViewport({ ratio: 1 });

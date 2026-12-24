@@ -13,6 +13,7 @@ import { expect, test } from '../fixtures/test';
 import { expectFieldsAtLeast16px } from '../support/a11y';
 import { expectDockPinned, expectScreen, scanButtons, scrollToBottom } from '../support/buttons';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, rollButton, rollNow, openLog, openPanel, closeSheets } from '../support/dice';
+import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import {
   addDice,
   addDieButton,
@@ -29,8 +30,6 @@ import { visibleBoard } from '../support/dice-stage';
 const NAME_A = 'e2e-input-a';
 const NAME_B = 'e2e-input-b';
 
-/** 転がりが止まるまでの余裕を含めた待ち。 */
-const SETTLE_TIMEOUT_MS = 10_000;
 
 /**
  * @requirements #725 設計 §4.2・§4.9・§12.2（ボタンだけで色ちがいの項を組める）
