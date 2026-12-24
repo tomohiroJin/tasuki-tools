@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..dbf15eb4f 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -252,8 +252,6 @@ export function createSender(deps: SenderDeps): Sender {
+       isReady = false;
+       inFlight = false;
+       dirty = false;
+-      sentBuilds = new Set();
+-      sentAtlases = new Set();
+       for (const entry of images.values()) entry.bitmap?.close?.();
+       images = new Map();
+       lastSent = 0;

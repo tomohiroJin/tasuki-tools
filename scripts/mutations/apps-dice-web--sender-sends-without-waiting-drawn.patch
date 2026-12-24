@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..c00e9d8fe 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -182,7 +182,7 @@ export function createSender(deps: SenderDeps): Sender {
+   }
+ 
+   function flush(given?: readonly TrayDraw[]): void {
+-    if (stopped || !isReady || inFlight || !dirty) return;
++    if (stopped || !isReady || !dirty) return;
+     let frames: readonly TrayDraw[];
+     try {
+       frames = given ?? deps.compose();

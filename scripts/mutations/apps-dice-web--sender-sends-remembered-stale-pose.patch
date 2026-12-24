@@ -1,0 +1,29 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..994c656e0 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -142,6 +142,7 @@ export function createSender(deps: SenderDeps): Sender {
+   let sentAtlases = new Set<string>();
+   let images = new Map<string, ImageEntry>();
+   let lastPainted = false;
++  let remembered: readonly TrayDraw[] | undefined;
+ 
+   const pending = (): number => [...images.values()].filter((entry) => entry.state === 'pending').length;
+ 
+@@ -185,7 +186,7 @@ export function createSender(deps: SenderDeps): Sender {
+     if (stopped || !isReady || inFlight || !dirty) return;
+     let frames: readonly TrayDraw[];
+     try {
+-      frames = given ?? deps.compose();
++      frames = given ?? remembered ?? deps.compose();
+     } catch {
+       fail();
+       return;
+@@ -268,6 +269,7 @@ export function createSender(deps: SenderDeps): Sender {
+     draw(frames): void {
+       if (stopped) return;
+       dirty = true;
++      if (frames !== undefined) remembered = frames;
+       updatePainted();
+       flush(frames);
+     },

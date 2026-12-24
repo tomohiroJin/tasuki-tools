@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..cd5170cfd 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -146,7 +146,7 @@ export function createSender(deps: SenderDeps): Sender {
+   const pending = (): number => [...images.values()].filter((entry) => entry.state === 'pending').length;
+ 
+   function updatePainted(): void {
+-    const painted = !stopped && isReady && lastSent > 0 && presented === lastSent && !dirty && pending() === 0;
++    const painted = !stopped && isReady && lastSent > 0 && presented === lastSent && !dirty;
+     if (painted === lastPainted) return;
+     lastPainted = painted;
+     deps.onPainted(painted);

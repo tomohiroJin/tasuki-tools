@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..125a1222e 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -231,7 +231,6 @@ export function createSender(deps: SenderDeps): Sender {
+     }
+     seq += 1;
+     const message: DrawMessage = { type: 'draw', gen, seq, frames: outFrames, rects: [...deps.rects()], builds, atlases };
+-    for (const build of builds) sentBuilds.add(build.key);
+     for (const atlas of atlases) {
+       sentAtlases.add(atlas.key);
+       images.delete(atlas.key);

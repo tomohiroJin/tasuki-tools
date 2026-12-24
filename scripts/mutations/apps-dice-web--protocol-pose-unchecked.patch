@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/worker-protocol.ts b/apps/dice-web/src/stage/worker-protocol.ts
+index a8696e242..dccc357b8 100644
+--- a/apps/dice-web/src/stage/worker-protocol.ts
++++ b/apps/dice-web/src/stage/worker-protocol.ts
+@@ -49,7 +49,7 @@ const FrameSchema = v.object({
+   key: v.string(),
+   slot: SlotSchema,
+   board: v.object({ width: Count, depth: Count }),
+-  pose: v.nullable(v.custom<Float32Array>((value) => value instanceof Float32Array, 'Float32Array ではない')),
++  pose: v.nullable(v.custom<Float32Array>(() => true, 'Float32Array ではない')),
+ });
+ 
+ const RectSchema = v.object({ slot: SlotSchema, x: Count, y: Count, width: Count, height: Count });
