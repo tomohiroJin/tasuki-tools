@@ -368,4 +368,4 @@
 
 ## 0044 ダイスの 3D の舞台の描画を、同じ配信元の Worker の OffscreenCanvas へ移す
 
-- [追記（2026-12-25・#849） — 描き終えの合図は rAF を 2 回待つ・置き場の 2 つ・data-painted の作り](./0044-dice-stage-offscreen-worker.md#追記2026-12-25849--描き終えの合図は-raf-を-2-回待つ置き場の-2-つdata-painted-の作り) — 決定 3 の「rAF を 1 回待つ」を 2 回に改める・`TrayDraw` と `atlasKeyOf` の置き場（`stage-scene.ts`・`face-atlas.ts`）・主スレッドの道の `createMainPaint` の意味と `data-painted` の属性への直書き — ステータス: Accepted（追記の冒頭の行。PR #853 のマージで採択）
+- [追記（2026-12-25・#849） — 描き終えの合図は rAF を 2 回待つ・置き場の 2 つ・data-painted の作り](./0044-dice-stage-offscreen-worker.md#追記2026-12-25849--描き終えの合図は-raf-を-2-回待つ置き場の-2-つdata-painted-の作り) — 決定 3 の「rAF を 1 回待つ」を 2 回に改める・`TrayDraw` と `atlasKeyOf` の置き場（`stage-scene.ts`・`face-atlas.ts`）・主スレッドの道の `createMainPaint` の意味と `data-painted` の属性への直書き・WebKit の `@webkit` の spec は Worker の中の WebGL2 の可否で期待を分ける（CI の WebKit では Worker の道を確かめられない） — ステータス: Accepted（追記の冒頭の行。PR #853 のマージで採択）
