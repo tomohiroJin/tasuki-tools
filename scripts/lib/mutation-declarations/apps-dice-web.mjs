@@ -2622,6 +2622,20 @@ export const PKG_MUTATIONS = [
     note: "#849。Worker は外れた盤の組み立てを解くので、戻った盤が組み立てを持たない Worker へ姿だけ送られ、盤が空になる。",
   },
   {
+    label: "描く道が、描けたかを無視して描けたと答える（描画器が無くても draw が真を返す）",
+    patch: "apps-dice-web--tray-rolls-ignores-draw-result.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-tray-rolls.test.tsx"],
+    note: "#849。描けなかった tick でも onDrew を呼び、主スレッドの道の data-painted が空の canvas で真になる。",
+  },
+  {
+    label: "止めた Worker の取っ手の draw が、描けたと答える（倒れた直後・外れた後）",
+    patch: "apps-dice-web--offscreen-handle-draws-after-stop.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-offscreen-handle.test.tsx"],
+    note: "#849。倒れた直後は片付けより先に描くループが走りうる。取っ手が描けたと答えると、新しい canvas が空のまま data-painted が真になる。",
+  },
+  {
     label: "Worker の入口が、描き終えの合図（presented）を返さない",
     patch: "apps-dice-web--worker-entry-never-presents.patch",
     pkg: "apps/dice-web",
