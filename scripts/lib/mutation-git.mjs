@@ -3,8 +3,13 @@
  * 入口から出した（#723）。変異を当てる・戻す git の操作（`git apply`・`git checkout --`）は入口と `mutation-marker.mjs` の側。
  */
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { checkBaseFreshness } from "./base-freshness.mjs";
 import { REPO_ROOT } from "./mutation-paths.mjs";
+import { mechanismFilesFrom } from "./mutation-select.mjs";
 
 /**
  * 作業ツリーの汚れを見る。ただし入口のスクリプト自身の置き場（scripts/mutation-check.mjs・
@@ -84,6 +89,39 @@ export function changedFilesSince(base) {
     ];
   } catch {
     return null;
+  }
+}
+
+/**
+ * `--changed` の基準の宣言を読む（#829）。基準と HEAD の merge-base（{@link changedFilesSince} と同じ起点）から、
+ * 宣言の入口 `entryRelPath` とその相対 import（割った先・予約の帯・ID の決め方）を `git show` で取り出し、
+ * 一時ディレクトリに同じ相対パスで置いて読み込み、その `MUTATIONS` を返す。一時ディレクトリは読み終えたら消す。
+ *
+ * 読み込みは同期の `require`（Node の require(esm)）で行う。入口の `main()` が同期のため。宣言のファイルはトップレベルの await を使わない。
+ * 読めなければ投げる（基準や入口が無い・git が失敗した・読み込みが例外）。呼び出し側（選び方）は全件に倒す。
+ */
+export function loadDeclarationsAt(base, entryRelPath, { cwd = REPO_ROOT } = {}) {
+  // cwd は試験が一時のリポジトリを指すためのもの（基準と HEAD で宣言が違う局面を作る。#829 のレビュー）
+  const opts = { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
+  const mergeBase = execFileSync("git", ["merge-base", base, "HEAD"], opts).trim();
+  const sources = new Map();
+  const show = (rel) => {
+    if (!sources.has(rel)) sources.set(rel, execFileSync("git", ["show", `${mergeBase}:${rel}`], opts));
+    return sources.get(rel);
+  };
+  mechanismFilesFrom(show(entryRelPath), entryRelPath, show);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tasuki-mutation-base-"));
+  try {
+    for (const [rel, text] of sources) {
+      const dest = path.join(dir, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, text);
+    }
+    const { MUTATIONS } = createRequire(import.meta.url)(path.join(dir, entryRelPath));
+    if (!Array.isArray(MUTATIONS)) throw new Error(`基準の ${entryRelPath} が MUTATIONS（配列）を export していません`);
+    return MUTATIONS;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
