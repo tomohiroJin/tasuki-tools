@@ -29,7 +29,7 @@ export const RESTORE_RETRY_DELAY_MS = 300;
  * @param {() => void} io.checkoutFn - 復元コマンドを 1 回試みる。失敗時は投げてよい
  *   （ここで捕まえ、次の試行へ回す。最後の試行の例外も握りつぶし、戻ったかどうかは
  *   常に isRestoredFn で判定する）
- * @param {() => boolean} io.isRestoredFn - files が HEAD と一致していれば true
+ * @param {() => boolean} io.isRestoredFn - files が HEAD と一致していれば true。投げたら「戻っていない」として次の試行へ回す
  * @param {(attempt: number) => void} io.waitFn - 次の試行前の待機（試行番号を渡す）
  * @param {number} [io.maxAttempts]
  * @returns {{ restored: boolean, attempts: number }}
@@ -45,10 +45,23 @@ export function restoreWithRetry(
       // 投げても即座には諦めない。index.lock の競合は一過性であり得るため、
       // 最終判定は下の isRestoredFn に委ねる（コマンドの成否では判定しない）。
     }
-    if (isRestoredFn()) return { restored: true, attempts: attempt };
+    if (restoredOrFalse(isRestoredFn)) return { restored: true, attempts: attempt };
     if (attempt < maxAttempts) waitFn(attempt);
   }
   return { restored: false, attempts: maxAttempts };
+}
+
+/**
+ * 戻ったかの確かめを 1 回流す。**投げたら「戻っていない」とする**（#831 の /code-review）。
+ * 確かめは中身のハッシュ（`git ls-files`・`git hash-object`）を取るので、ファイルが途中で消えた・clean フィルタが失敗した、で投げうる。
+ * 例外のまま抜けると、再試行も致命の知らせも飛ばし、シグナルの経路では何も知らせずに変異が当たったまま残る。
+ */
+function restoredOrFalse(isRestoredFn) {
+  try {
+    return isRestoredFn() === true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -56,13 +69,21 @@ export function restoreWithRetry(
  *
  * 長い走行のログに `console.error` の 1 行が流れて見逃された実例があるため、
  * **致命的である旨・試行回数・残っているファイル名**を必ず含める。
+ *
+ * 確かめ方と戻し方も添える（#831）。stat（大きさ・時刻）が index と一致すると、変異が当たったままでも `git status` は空で、
+ * `git checkout --` も書き戻さない。中身のハッシュで確かめ、時刻を進めてから戻す。
  */
 export function formatRestoreFailureMessage(files, attempts) {
   return (
     `[mutation-check] 致命的: ${attempts} 回試行しても復元できませんでした。\n` +
     "製品コードに変異が当たったままです（認証バイパスや入力検証の迂回を含みうる）。\n" +
     "手動で以下を確認し、必要なら git checkout -- で戻してください:\n" +
-    files.map((f) => `  - ${f}`).join("\n")
+    files.map((f) => `  - ${f}`).join("\n") +
+    "\n" +
+    "git status が空でも、stat が index と一致して中身が違うまま残ることがあります。中身で確かめ（2 つのハッシュが違えば残っている）、\n" +
+    "残っていれば時刻を進めてから戻してください（stat が一致したままだと git checkout -- は書き戻しません）。\n" +
+    "パスはリポジトリの直下からの相対なので、リポジトリの直下で流してください:\n" +
+    files.map((f) => `  git hash-object ${f}; git rev-parse :${f}\n  touch ${f} && git checkout -- ${f}`).join("\n")
   );
 }
 

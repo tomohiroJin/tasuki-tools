@@ -11,12 +11,13 @@
 diff --git a/packages/agenda-core/src/agenda.ts b/packages/agenda-core/src/agenda.ts
 --- a/packages/agenda-core/src/agenda.ts
 +++ b/packages/agenda-core/src/agenda.ts
-@@ -58,7 +58,7 @@ export function start(s: AgendaState, now: number): R<"AGENDA_EMPTY" | "AGENDA_A
- /** 次の区切りへ進む。区切り ID が違えば何もしない（古い押下を捨てる）。一時停止中なら次は動いて始まる。 */
- export function next(s: AgendaState, input: { stepId: string; now: number }): R<"AGENDA_NOT_STARTED"> {
+@@ -70,7 +70,7 @@ export function start(s: AgendaState, now: number): R<"AGENDA_EMPTY" | "AGENDA_A
+  */
+ export function next(s: AgendaState, input: { stepId: string; seq?: number | undefined; now: number }): R<"AGENDA_NOT_STARTED"> {
    if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
 -  if (s.phase === "finished" || s.currentId !== input.stepId) return ok(s);
 +  if (s.phase === "finished") return ok(s);
+   if (input.seq !== undefined && input.seq !== s.advanceSeq) return ok(s);
    return ok(advanceStep(s, input.now));
  }
  

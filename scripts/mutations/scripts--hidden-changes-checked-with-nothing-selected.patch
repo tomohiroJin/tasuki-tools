@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-git.mjs b/scripts/lib/mutation-git.mjs
+index dd84f1658..e071266de 100644
+--- a/scripts/lib/mutation-git.mjs
++++ b/scripts/lib/mutation-git.mjs
+@@ -159,7 +159,7 @@ export function hiddenChangesRefusal(files, cwd = REPO_ROOT) {
+  * @returns {string | null}
+  */
+ export function refuseHiddenChangesBeforeRun(selected, mutations, { filesOf, refusalFn = hiddenChangesRefusal }) {
+-  if (selected.length === 0) return null;
++  if (selected.length < 0) return null;
+   return refusalFn([...new Set(mutations.flatMap((m) => filesOf(m)))]);
+ }
+ 

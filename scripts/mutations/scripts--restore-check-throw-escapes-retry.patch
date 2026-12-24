@@ -1,0 +1,15 @@
+diff --git a/scripts/lib/mutation-restore.mjs b/scripts/lib/mutation-restore.mjs
+index ec06d2d47..e9250e01c 100644
+--- a/scripts/lib/mutation-restore.mjs
++++ b/scripts/lib/mutation-restore.mjs
+@@ -59,8 +59,8 @@ export function restoreWithRetry(
+ function restoredOrFalse(isRestoredFn) {
+   try {
+     return isRestoredFn() === true;
+-  } catch {
+-    return false;
++  } catch (e) {
++    throw e;
+   }
+ }
+ 

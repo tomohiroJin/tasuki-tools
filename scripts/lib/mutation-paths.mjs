@@ -14,6 +14,15 @@ export const SCRIPT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.ur
 export const WORKSPACE_ROOT = path.resolve(SCRIPT_DIR, ".."); // Tasuki/（ワークスペースのルート）
 /** 変異のパッチ・適用中の印（`.applied`）・ロック（`.lock`）の置き場。 */
 export const MUTATIONS_DIR = path.join(SCRIPT_DIR, "mutations");
+/**
+ * 宣言の入口（束ねて `MUTATIONS` を export する）。宣言の読み込みの仕組みなので、`--changed` では機構に数える（差分にあれば全件）。
+ */
+export const DECLARATIONS_ENTRY = path.join(SCRIPT_DIR, "lib", "mutation-declarations.mjs");
+/**
+ * 宣言のファイルの置き場（pkg ごとのファイルと予約の帯の文言）。`--changed` では機構に数えず、基準の宣言と比べて
+ * 足した・変えた宣言だけを選ぶ（#829。`mutation-select.mjs` の `selectByChange`）。宣言の書式・読み込みを決めるファイルはここに置かない。
+ */
+export const DECLARATIONS_DIR = path.join(SCRIPT_DIR, "lib", "mutation-declarations");
 
 /**
  * リポジトリのルート（`.git` を持つ場所）。単一ワークスペース化により

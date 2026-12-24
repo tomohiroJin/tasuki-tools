@@ -153,9 +153,17 @@ describe('映す表示', () => {
 
   it('Given 映す表示・s-2 へ移った / When → を押す / Then いまの s-2 を載せた agenda.next を送る', () => {
     projecting();
-    deliverAgenda({ ...runningAgenda(1000), currentId: 's-2' });
+    deliverAgenda({ ...runningAgenda(1000), currentId: 's-2', advanceSeq: 3 });
     press('ArrowRight');
-    expect(sentCommands('agenda.next')).toEqual([{ command: 'agenda.next', stepId: 's-2' }]);
+    // 押した時点の進みの通番（#833）を載せる
+    expect(sentCommands('agenda.next')).toEqual([{ command: 'agenda.next', stepId: 's-2', seq: 3 }]);
+  });
+
+  it('Given 映す表示・通番 3 / When 「次へ」のボタンを押す / Then 通番 3 を載せた agenda.next を送る（#833）', () => {
+    projecting();
+    deliverAgenda({ ...runningAgenda(1000), currentId: 's-2', advanceSeq: 3 });
+    fireEvent.click(screen.getByRole('button', { name: NEXT_BUTTON }));
+    expect(sentCommands('agenda.next')).toEqual([{ command: 'agenda.next', stepId: 's-2', seq: 3 }]);
   });
 
   it('Given 映す表示・進行中 / When Space を押す / Then 一時停止を送り、一時停止中なら再開を送る', () => {

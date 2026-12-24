@@ -382,3 +382,24 @@ describe("advanceView の undo", () => {
     expect(advanceView(toView(begin(), 2000), 3000).undo).toBeNull();
   });
 });
+
+describe("next の通番（#833・取り消した後の古い画面の「次へ」）", () => {
+  it("次へ → 取り消す → 取り消し前の通番を載せた古い「次へ」は、もう一度進まない（同じ参照）", () => {
+    // A: s-1 → s-2（通番 0 → 1）。取り消すと s-1 に戻る（通番は 1 のまま）
+    const undone = must(undoAt(advancedOnce(), "s-2", 12_000));
+    expect(undone.advanceSeq).toBe(1);
+    // B の画面は進む前（s-1・通番 0）のまま。stepId だけなら一致するが、通番が違うので捨てる
+    expect(must(next(undone, { stepId: "s-1", seq: 0, now: 13_000 }))).toBe(undone);
+  });
+
+  it("いまの通番と同じなら進む", () => {
+    const undone = must(undoAt(advancedOnce(), "s-2", 12_000));
+    const s = must(next(undone, { stepId: "s-1", seq: undone.advanceSeq, now: 13_000 }));
+    expect(s.currentId).toBe("s-2");
+  });
+
+  it("通番を載せない「次へ」（古い画面）は、今までどおり stepId だけで判断して進む", () => {
+    const undone = must(undoAt(advancedOnce(), "s-2", 12_000));
+    expect(must(next(undone, { stepId: "s-1", now: 13_000 })).currentId).toBe("s-2");
+  });
+});

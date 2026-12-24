@@ -1,0 +1,10 @@
+--- a/scripts/lib/mutation-select.mjs
++++ b/scripts/lib/mutation-select.mjs
+@@ -169,7 +169,6 @@ function selectByChange(
+     try {
+       declarationChanges = diffDeclarations(loadBaseDeclarations(), mutations);
+     } catch (e) {
+-      if (!ignoreUnreadableBase) return all(`基準の宣言を読めない（${e.message}）`);
+     }
+   }
+
