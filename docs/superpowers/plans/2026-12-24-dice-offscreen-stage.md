@@ -9,7 +9,7 @@
 
 **Architecture:** 決めは [`docs/adr/0044`](../../adr/0044-dice-stage-offscreen-worker.md)（以下「ADR」）。描画（three の描画器・場面・テクスチャ）だけを、
 同じ配信元の module の Worker の `OffscreenCanvas` へ移す。時計・転がりの選び方・物理・区画・DOM・読み上げは主スレッドに残す。
-主スレッドは、Worker が「描いた」（`drawn`）を返すまで次を送らず、返事が来たらその時点の時刻で姿を組み直して送る。Worker は描いたらすぐ `drawn` を返し、自分の `requestAnimationFrame` を 1 回待ってから「画面に届いた」（`presented`）を返す（時刻は読まない）。`presented` は描き終えの印にだけ使う。
+主スレッドは、Worker が「描いた」（`drawn`）を返すまで次を送らず、返事が来たらその時点の時刻で姿を組み直して送る。Worker は描いたらすぐ `drawn` を返し、自分の `requestAnimationFrame` を 1 回（追記で 2 回に改めた）待ってから「画面に届いた」（`presented`）を返す（時刻は読まない）。`presented` は描き終えの印にだけ使う。
 Worker が使えない端末は今の主スレッドの描画へ、それも使えなければ今の数字の盤へ倒す（3 段）。通信は Valibot の契約を正本にし、受ける側で検める。
 
 **Tech Stack:** TypeScript・React 19・Vite 8（rolldown）・three 0.187.0・cannon-es 0.20.0・Valibot・vitest・Playwright 1.66（Chromium の headless-shell・WebKit の iPhone 15）。
@@ -133,7 +133,7 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 | `ready` | `gen` | 描画器を作れた。最初の `draw` を送る |
 | `unavailable` | `gen` | WebGL2 が取れない・描画器や環境の地図を作れない → 決定 2 の 2 段目 |
 | `drawn` | `gen`・`seq` | 描いた（すぐ返す）。**次を送ってよい合図にだけ使う。** 描き直しの要りがあれば今の時刻で組んで送る |
-| `presented` | `gen`・`seq` | `drawn` の後、Worker の `requestAnimationFrame` を 1 回待ってから返す。**描き終えの印（`data-painted`）にだけ使う** |
+| `presented` | `gen`・`seq` | `drawn` の後、Worker の `requestAnimationFrame` を 1 回（追記で 2 回に改めた）待ってから返す。**描き終えの印（`data-painted`）にだけ使う** |
 | `contextLost` | `gen` | 今の `onContextLost`（数字の盤・`contextLost` の理由） |
 | `failed` | `gen` | 描画の例外・受けた通信が契約に合わない → `ready` の前なら 2 段目、後なら今の `onRenderFailed`（`importFailed` の理由） |
 
@@ -342,7 +342,7 @@ PR 3 の本文には 1・2 の前後の表（刻みの総数・500ms 超・5 秒
 
 - [ ] `createDiceRenderer` と `createEnvironmentMap` を `dice-renderer.ts` へ移し、`canvas` の型を `HTMLCanvasElement | OffscreenCanvas` にする。`use-dice-renderer.ts` はそれを動的 import で読む（読み込みの reject は `importFailed`）。今の `stage-3d.test.tsx`・`stage-renderer-unavailable.test.ts` が緑のままを見る（`vi.mock('three')` の先が変わらないこと）
 - [ ] `m4056` のパッチを新しいファイルで作り直し、`node scripts/mutation-check.mjs --id 4056` で検出を見る。`node scripts/mutation-patch-check.mjs` で全部当たる
-- [ ] `createWorkerRuntime({ post, createRenderer, afterPresent })` が `handle(message)` を返す形。`stage-worker.ts` は `self.onmessage` と `afterPresent = (done) => requestAnimationFrame(() => done())` だけ
+- [ ] `createWorkerRuntime({ post, createRenderer, afterPresent })` が `handle(message)` を返す形。`stage-worker.ts` は `self.onmessage` と `afterPresent = (done) => requestAnimationFrame(() => done())` だけ（追記で rAF を 2 回待つ形に改めた）
 - [ ] 赤 → 緑を 1 つずつ: `init` で描画器を作って `ready`／作れなければ `unavailable`／2 度目の `init` は前を `dispose` してから作り、受けた鍵を捨てる／`atlases` の画像からテクスチャを作る／`draw` で描いたら同じタスクで `drawn`、`afterPresent` が呼んだ後に `presented`（どちらも同じ `gen`・`seq`）。`afterPresent` の前に `presented` を返さない／組み立てが要る格子を引けないとき（主スレッドの不変条件 5 が破れた）は `failed`／`builds` は鍵ごとに覚え、`frames` に無い鍵は解く／描画で投げたら `failed` を 1 度だけ／契約に合わない通信は `failed`／文脈の喪失で `contextLost`／`dispose` で全部を解く／全部の返事に今の `gen`
 - [ ] 格子の `ImageBitmap`: `createImageBitmap` に `imageOrientation: 'flipY'`・`premultiplyAlpha: 'none'` を渡すことを、偽の `createImageBitmap` で並べて固定する
 - [ ] `WEB_IO_FILES` に `dice-renderer.ts`・`worker-runtime.ts`・`stage-worker.ts` を名指しで足す（**(b)**。上の表）。層の監査（`node scripts/audit-*.mjs`）で、3 本が端末 I/O の規則で緑・純粋判断のファイルが 3 本を読んでいないことを見る。

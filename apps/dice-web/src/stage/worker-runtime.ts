@@ -23,7 +23,7 @@ import * as v from 'valibot';
 export interface WorkerRuntimeDeps {
   readonly post: (message: WorkerToHost) => void;
   readonly createRenderer: (canvas: OffscreenCanvas, settings: RenderSettings, tokens: StageTokens, onContextLost: () => void) => RendererHandle | null;
-  /** 次の表示まで待つ（入口は `requestAnimationFrame` を 1 回待つ）。済んだら `done` を呼ぶ */
+  /** 次の表示まで待つ（入口は `requestAnimationFrame` を 2 回待つ。ADR 0044 の追記（2026-12-25））。済んだら `done` を呼ぶ */
   readonly afterPresent: (done: () => void) => void;
 }
 

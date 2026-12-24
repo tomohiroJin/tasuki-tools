@@ -154,3 +154,23 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
 ### 段
 
 計画の PR の並びのとおり、この ADR（Proposed）→ 採択（Accepted。別の PR）→ Worker で描く（1 本）→ 待ちを戻す、の順に入れる。
+
+## 追記（2026-12-25・#849） — 描き終えの合図は rAF を 2 回待つ・置き場の 2 つ・data-painted の作り
+
+- **ステータス**: Accepted（2026-12-25 起草。この追記を入れる PR のマージで採択）
+
+> 上の決定と本文は変えない。決定 3 の「Worker の `requestAnimationFrame` を 1 回待つ」と、影響の同じ句を、実装で改めた形に置き換える。
+
+1. **`presented` は、Worker の `requestAnimationFrame` を 2 回待ってから返す**（決定 3 の「1 回」を改める）。
+   実装（Task 4）で、全件を並列に流した重い描画の下では、1 回待った合図の直後に撮った絵が 1 コマ前のままのことがあった
+   （止めた時計の 8D6 の E2E で 12 回中 6 回）。2 回にすると 44/44 で撮った絵が新しかった（present-race の試験は 40/40）。
+   `drawn`（次を送ってよい）は rAF を待たないままで、変わらない。`requestAnimationFrame` を書いてよいのは `stage-worker.ts` だけ、という決めも変わらない。
+   単体の試験（`tests/stage-worker-entry.test.ts`）が「`drawn` は rAF を待たず、`presented` は 2 回目の後」を固定する。
+   これも実測で決めた順序で、仕様の保証ではない（影響の同じ注記のとおり）
+2. **型と鍵の置き場**: `TrayDraw` は `stage-scene.ts` に、`atlasKeyOf` は `face-atlas.ts` に置いた（計画は `use-tray-rolls.ts`・`use-face-textures.ts`）。
+   Worker の束から辿れるファイルは時刻を読めない・フックを持つ層から辿ってはいけない、という層の規則（`audit-dependency-direction`・字句の試験）を満たすため。型と純粋な鍵だけで、振る舞いは変わらない
+3. **`data-painted` の作りを 2 つ変えた**（決定 3 の「描き終えの印にだけ使う」は変わらない）:
+   - `createMainPaint` の意味: `drew()` は無条件に真、`requested()`（描き直しの要りが立った時）が偽にする。以前は `drew(more)` が「まだ転がっているか」で決まり、
+     止めた時計の下では主スレッドの道で `data-painted` が永久に偽だった。描画器がまだ無い間は `drew` を呼ばない（`DiceStage3D` が見る）
+   - `data-painted` は React の状態にせず、根の要素の属性へ直に書く。状態の更新は遅れて描かれるので、止めた時計の上で撮る側が古い true を読みうるため。
+     偽にするのは、送った・描いた同じ呼び出しの中
