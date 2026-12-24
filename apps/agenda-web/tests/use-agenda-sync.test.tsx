@@ -188,7 +188,7 @@ describe('進行タイマーの操作', () => {
     act(() => {
       result.current.setScenario(scenario);
       result.current.start();
-      result.current.next('s-1');
+      result.current.next('s-1', 4);
       result.current.pause();
       result.current.resume();
       result.current.extend('s-1', 3);
@@ -198,7 +198,7 @@ describe('進行タイマーの操作', () => {
     expect(latestSocket().sentJson().slice(1)).toEqual([
       { command: 'agenda.scenario.set', scenario },
       { command: 'agenda.start' },
-      { command: 'agenda.next', stepId: 's-1' },
+      { command: 'agenda.next', stepId: 's-1', seq: 4 },
       { command: 'agenda.pause' },
       { command: 'agenda.resume' },
       { command: 'agenda.extend', stepId: 's-1', minutes: 3 },

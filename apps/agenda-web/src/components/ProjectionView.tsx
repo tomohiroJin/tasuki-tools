@@ -36,7 +36,7 @@ interface Props {
   reducedMotion: boolean;
   striking: boolean;
   canOperate: boolean;
-  onNext: (stepId: string) => void;
+  onNext: (stepId: string, seq: number) => void;
   onPause: () => void;
   onResume: () => void;
   /** ← の取り消し（取り消しの窓の中。手元の帯の「取り消す」と同じ値） */
@@ -120,7 +120,7 @@ export function ProjectionView({
       const id = cur.view.currentId;
       if (e.key === 'ArrowRight' && id !== null) {
         e.preventDefault();
-        cur.onNext(id);
+        cur.onNext(id, cur.view.advanceSeq);
       } else if (e.key === 'ArrowLeft') {
         // ← は取り消しの窓の中なら取り消し（手元の帯の「取り消す」と同じ値）、窓の外ならひとつ前の済んだステップへ（確認は挟まない。
         // 映す表示は一手で操作する場で、失うのはいまのステップの経過だけ。戻した後は一時停止で、→ でもう一度進められる）。戻る先が無ければ何もしない
@@ -200,7 +200,7 @@ export function ProjectionView({
               type="button"
               className="ui-button ui-button--sm"
               disabled={!canOperate || view.currentId === null}
-              onClick={thenRefocus(() => view.currentId !== null && onNext(view.currentId))}
+              onClick={thenRefocus(() => view.currentId !== null && onNext(view.currentId, view.advanceSeq))}
             >
               {NEXT_BUTTON}
             </button>

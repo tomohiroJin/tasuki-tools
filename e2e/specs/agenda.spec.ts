@@ -426,6 +426,65 @@ test.describe('進行タイマーは「次へ」の直後に取り消せる', ()
     expect(peer.console.errors).toEqual([]);
   });
 
+  test('Given B の画面が更新を受け取れない / When A が次へ → 取り消す の後に B が古い画面から次へを押す / Then もう一度進まず、B の画面が追いついたあとの次へは進む（#833）', async ({
+    page,
+    openPeer,
+    consoleWatcher,
+  }) => {
+    const inviteUrl = await openAgendaTool(page, NAME_A);
+    await loadSampleAndStart(page);
+    const peer = await openPeer('agenda-b');
+    const b = peer.page;
+    // B へ届くサーバーのフレームを止められるようにする（実サーバーへ中継し、止めている間は溜めて、離したら順に流す）。ツールを開く前に掛ける
+    let holding = false;
+    const held: string[] = [];
+    let toBrowser: import('@playwright/test').WebSocketRoute | null = null;
+    await b.routeWebSocket(/\/ws\?.*\btool=agenda\b/, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((message) => server.send(message));
+      server.onMessage((message) => {
+        if (holding) held.push(typeof message === 'string' ? message : message.toString());
+        else ws.send(message);
+      });
+      toBrowser = ws;
+    });
+    const sentB = watchSentFrames(b);
+    await joinAgendaTool(b, inviteUrl, NAME_B);
+    await expect(dialName(b)).toHaveText('K を出す');
+
+    // B の画面が止まっている間に、A が次へ → 取り消す（1〜2）
+    holding = true;
+    await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(dialName(page)).toHaveText('P を出す');
+    await page.getByRole('button', { name: '取り消す', exact: true }).click();
+    await expect(dialName(page)).toHaveText('K を出す');
+    await expect.poll(() => held.length, { message: 'B へ向けた 2 つの更新（次へ・取り消し）が止まっている' }).toBeGreaterThanOrEqual(2);
+    await expect(dialName(b)).toHaveText('K を出す');
+
+    // B が古い画面（K を出す・通番 0）から次へ（3）→ サーバーは何もしない。A の画面は K を出すのまま（4 の二重に進まない）
+    const before = sentB.payloads.length;
+    await b.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect
+      .poll(() => parseFrames(sentB.payloads.slice(before)).filter((f) => (f as { command?: unknown }).command === 'agenda.next'))
+      .toEqual([{ command: 'agenda.next', stepId: expect.any(String), seq: 0 }]);
+    await settleFrames(page, b);
+    await expect(dialName(page)).toHaveText('K を出す');
+
+    // B の画面が追いつく（止めた更新と、B の次へへのサーバーの返事が順に届く）→ B も K を出す
+    holding = false;
+    for (const m of held.splice(0)) (toBrowser as unknown as import('@playwright/test').WebSocketRoute).send(m);
+    await expect(dialName(b)).toHaveText('K を出す');
+    await expect(dialName(page)).toHaveText('K を出す');
+
+    // 追いついた画面（通番 1）からの次へは進む
+    await b.getByRole('button', { name: '次へ', exact: true }).click();
+    await expect(dialName(page)).toHaveText('P を出す');
+    await expect(dialName(b)).toHaveText('P を出す');
+
+    expect(consoleWatcher.errors).toEqual([]);
+    expect(peer.console.errors).toEqual([]);
+  });
+
   test('Given 最後のステップ / When 次へで終了する / Then 「取り消す」が出て、取り消すと最後のステップに戻る', async ({ page, consoleWatcher }) => {
     await openAgendaTool(page, NAME_A);
     await loadSampleAndStart(page);

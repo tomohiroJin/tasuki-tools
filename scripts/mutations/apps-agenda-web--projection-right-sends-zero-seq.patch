@@ -1,0 +1,8 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -122,3 +122,3 @@
+         e.preventDefault();
+-        cur.onNext(id, cur.view.advanceSeq);
++        cur.onNext(id, 0);
+       } else if (e.key === 'ArrowLeft') {

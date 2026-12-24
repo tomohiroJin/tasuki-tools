@@ -1,0 +1,8 @@
+diff --git a/packages/agenda-core/src/schemas.ts b/packages/agenda-core/src/schemas.ts
+--- a/packages/agenda-core/src/schemas.ts
++++ b/packages/agenda-core/src/schemas.ts
+@@ -84,3 +84,3 @@
+   // `seq` は押した時点の進みの通番（#833）。省略できるのは、古い画面（通番を知らない）の「次へ」を受けるため。省略時は `stepId` だけで判断する
+-  v.strictObject({ command: v.literal("agenda.next"), stepId: stepIdStr, seq: v.optional(advanceSeqNum) }),
++  v.strictObject({ command: v.literal("agenda.next"), stepId: stepIdStr, seq: advanceSeqNum }),
+   v.strictObject({ command: v.literal("agenda.pause") }),
