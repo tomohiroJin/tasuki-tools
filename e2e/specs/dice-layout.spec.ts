@@ -862,7 +862,12 @@ async function settleLogScroll(page: Page): Promise<void> {
   await expect
     .poll(
       async () => {
-        const state = await page.evaluate(() => {
+        const state = await page.evaluate(async () => {
+          // `RollLog` の測り直しは `ResizeObserver` で来る（描画の更新の中で届く）。2 コマ待ってから読む。待たないと、描画が遅い間は
+          // 測り直す前の古い形（送る形になる前）を「落ち着いた」と読む（Worker で描く舞台は、GPU 側の混み方で主スレッドのコマが遅れうる。#849）
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          });
           const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
           const list = document.querySelector<HTMLElement>('.dice-log-scroll');
           if (panel === null || list === null) return 'ログが無い';
