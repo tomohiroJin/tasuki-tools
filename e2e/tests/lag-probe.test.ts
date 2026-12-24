@@ -10,7 +10,7 @@
 import { createContext, runInContext } from 'node:vm';
 import type { BrowserContext, TestInfo } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
-import { LAG_BINDING, LAG_STATS, lagFileOf, lagProbeScript, watchLag } from '../support/lag-probe';
+import { LAG_BINDING, LAG_STATS, WORKER_STATS, lagFileOf, lagProbeScript, watchLag, workerProbeScript } from '../support/lag-probe';
 
 interface Sandbox {
   setInterval: typeof setInterval;
@@ -48,14 +48,58 @@ describe('watchLag', () => {
     expect(addInitScript).not.toHaveBeenCalled();
   });
 
-  it('Given 記録先がある / When 付ける / Then 遅れの受け口と、ページの先頭で流す字句を 1 つずつ付ける', async () => {
+  it('Given 記録先がある / When 付ける / Then 遅れの受け口と、ページの先頭で流す字句（停止の記録と Worker の数え）を付ける', async () => {
     const exposeBinding = vi.fn();
     const addInitScript = vi.fn();
     const context = { exposeBinding, addInitScript } as unknown as BrowserContext;
     await watchLag(context, 'page', { workerIndex: 0, file: '/x/a.spec.ts', line: 1 } as TestInfo, '/tmp/lag.jsonl');
     expect(exposeBinding).toHaveBeenCalledTimes(1);
     expect(exposeBinding.mock.calls[0]?.[0]).toBe(LAG_BINDING);
-    expect(addInitScript).toHaveBeenCalledTimes(1);
+    expect(addInitScript).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('workerProbeScript', () => {
+  class FakeWorker {
+    readonly listeners: ((event: { data: unknown }) => void)[] = [];
+    readonly posted: unknown[] = [];
+    addEventListener(_type: string, listener: (event: { data: unknown }) => void): void {
+      this.listeners.push(listener);
+    }
+    postMessage(message: unknown): void {
+      this.posted.push(message);
+    }
+    emit(data: unknown): void {
+      for (const listener of this.listeners) listener({ data });
+    }
+  }
+
+  it('Given Worker が無い端末・枝 / When 流す / Then 何もしない（数字の置き場も作らない）', () => {
+    const sandbox = pageGlobals(() => undefined);
+    createContext(sandbox);
+    runInContext(workerProbeScript(), sandbox);
+    expect(sandbox[WORKER_STATS]).toBeUndefined();
+  });
+
+  it('Given Worker がある / When 起こして ready・drawn・presented が返り、draw を送る / Then 最初の ready までの ms と、draw・drawn・presented の数を数え、中身は包んだ Worker へそのまま渡す', async () => {
+    const sandbox = pageGlobals(() => undefined);
+    sandbox['Worker'] = FakeWorker;
+    createContext(sandbox);
+    runInContext(workerProbeScript(), sandbox);
+    const Wrapped = sandbox['Worker'] as unknown as new () => FakeWorker;
+    const worker = new Wrapped();
+    await sleep(30);
+    worker.emit({ type: 'ready', gen: 1 });
+    worker.emit({ type: 'ready', gen: 2 });
+    worker.postMessage({ type: 'draw', seq: 1 });
+    worker.postMessage({ type: 'init' });
+    worker.emit({ type: 'drawn', seq: 1 });
+    worker.emit({ type: 'presented', seq: 1 });
+    const stats = sandbox[WORKER_STATS] as { readyMs: number[]; draws: number; drawn: number; presented: number };
+    expect(stats.readyMs, '最初の ready だけ').toHaveLength(1);
+    expect(stats.readyMs[0]).toBeGreaterThanOrEqual(25);
+    expect([stats.draws, stats.drawn, stats.presented]).toEqual([1, 1, 1]);
+    expect(worker.posted, '送ったものはそのまま渡る').toEqual([{ type: 'draw', seq: 1 }, { type: 'init' }]);
   });
 });
 

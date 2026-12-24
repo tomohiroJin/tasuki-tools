@@ -40,6 +40,45 @@ export function lagProbeScript(intervalMs: number, thresholdMs: number): string 
 })();`;
 }
 
+/** Worker の数字を置く大域 */
+export const WORKER_STATS = '__tasukiWorkerStats';
+
+/**
+ * Worker の数字を数える字句（`Worker` が無い端末・枝では何もしない）: 起こしてから最初の `ready` までの ms（期限は置かない。固まりの兆しの記録）・
+ * 送った `draw`・受けた `drawn`・`presented` の数。**メッセージの中身は読まない**（型の名前だけ）。
+ */
+export function workerProbeScript(): string {
+  return `(() => {
+  const Original = globalThis.Worker;
+  if (typeof Original !== 'function') return;
+  const now = globalThis.performance.now.bind(globalThis.performance);
+  const stats = { readyMs: [], draws: 0, drawn: 0, presented: 0 };
+  globalThis.${WORKER_STATS} = stats;
+  globalThis.Worker = new Proxy(Original, {
+    construct(target, args) {
+      const worker = new target(...args);
+      const startedAt = now();
+      let first = true;
+      worker.addEventListener('message', (event) => {
+        const type = event.data && event.data.type;
+        if (type === 'ready' && first) {
+          first = false;
+          stats.readyMs.push(Math.round(now() - startedAt));
+        }
+        if (type === 'drawn') stats.drawn += 1;
+        if (type === 'presented') stats.presented += 1;
+      });
+      const post = worker.postMessage.bind(worker);
+      worker.postMessage = (message, transfer) => {
+        if (message && message.type === 'draw') stats.draws += 1;
+        return post(message, transfer);
+      };
+      return worker;
+    },
+  });
+})();`;
+}
+
 /** 記録先（環境変数が空なら、記録しない） */
 export function lagFileOf(env: NodeJS.ProcessEnv): string {
   return env['TASUKI_E2E_LAG_FILE'] ?? '';
@@ -56,6 +95,7 @@ export async function watchLag(context: BrowserContext, label: string, testInfo:
     appendFileSync(file, `${JSON.stringify({ kind: 'lag', gap, label, worker: testInfo.workerIndex, test: testIdOf(testInfo) })}\n`);
   });
   await context.addInitScript(lagProbeScript(LAG_INTERVAL_MS, LAG_THRESHOLD_MS));
+  await context.addInitScript(workerProbeScript());
 }
 
 /** 試験の終わりに、ページごとの刻みの総数を書く（ページが閉じていれば飛ばす）。 */
@@ -69,5 +109,11 @@ export async function finishLag(context: BrowserContext, label: string, testInfo
       continue;
     }
     appendFileSync(file, `${JSON.stringify({ kind: 'ticks', ticks, label, worker: testInfo.workerIndex, test: testIdOf(testInfo) })}\n`);
+    const stats = await page
+      .evaluate((name) => (globalThis as unknown as Record<string, { readyMs: number[]; draws: number; drawn: number; presented: number } | undefined>)[name], WORKER_STATS)
+      .catch(() => undefined);
+    if (stats !== undefined) {
+      appendFileSync(file, `${JSON.stringify({ kind: 'worker', ...stats, label, worker: testInfo.workerIndex, test: testIdOf(testInfo) })}\n`);
+    }
   }
 }
