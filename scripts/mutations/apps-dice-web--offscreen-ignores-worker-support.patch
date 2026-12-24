@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-offscreen-stage.ts b/apps/dice-web/src/stage/use-offscreen-stage.ts
+index ecbfd73f1..b66e57e52 100644
+--- a/apps/dice-web/src/stage/use-offscreen-stage.ts
++++ b/apps/dice-web/src/stage/use-offscreen-stage.ts
+@@ -30,7 +30,7 @@ export const defaultCreateWorker: StageWorkerFactory = () => new Worker(new URL(
+ /** この端末で Worker の OffscreenCanvas が使えそうか（型の有無だけを見る。文脈は作らない。`docs/adr/0039` の追記（#785）と同じ理由） */
+ export function workerSupport(): { readonly worker: boolean; readonly transferControl: boolean } {
+   return {
+-    worker: typeof Worker === 'function',
++    worker: false,
+     transferControl: typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function',
+   };
+ }
