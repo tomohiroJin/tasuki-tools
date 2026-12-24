@@ -3,13 +3,25 @@
  * 読み込みが済んだ後に描画器を作ると、誰も解かない描画器と WebGL の文脈が残る。外れた後は作らない。
  * 描画器は本物（`dice-renderer.ts`）で、three の `WebGLRenderer` だけを偽物にして、作られた数を数える。
  */
-import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+type Rtl = typeof import('@testing-library/react');
+type UseRenderer = typeof import('../src/stage/use-dice-renderer');
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { settingsOf } from '../src/stage/quality-settings';
 import type { StageTokens } from '../src/stage/stage-colors';
-import { preloadDiceRenderer, useDiceRenderer, type RendererHandle } from '../src/stage/use-dice-renderer';
 
+import type { RendererHandle } from '../src/stage/use-dice-renderer';
+
+// 描画器の塊は 1 度読めたら覚える。「まだ覚えていない」を試験の並びに依らず作るため、試験ごとにモジュールを読み直す（React も同じ組で読み直す）
+let rtl: Rtl;
+let lib: UseRenderer;
 const fake = vi.hoisted(() => ({ renderers: 0 }));
+
+beforeEach(async () => {
+  fake.renderers = 0;
+  vi.resetModules();
+  rtl = await import('@testing-library/react');
+  lib = await import('../src/stage/use-dice-renderer');
+});
 
 vi.mock('three', async (importOriginal) => {
   const actual = await importOriginal<typeof import('three')>();
@@ -65,10 +77,10 @@ function options() {
 describe('主スレッドの描画器の塊の読み込み中に部品が外れる', () => {
   it('Given 塊を読み込み中（まだ覚えていない） / When 読み込みが済む前に外れる / Then 描画器を作らない', async () => {
     const stable = options();
-    const view = renderHook(() => useDiceRenderer(stable));
+    const view = rtl.renderHook(() => lib.useDiceRenderer(stable));
     view.unmount();
     // 読み込みが済むのを待つ（外れた後に済んでも、作らない）
-    await preloadDiceRenderer();
+    await lib.preloadDiceRenderer();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fake.renderers).toBe(0);
     expect(stable.handleRef.current).toBeNull();
@@ -76,8 +88,8 @@ describe('主スレッドの描画器の塊の読み込み中に部品が外れ�
 
   it('Given 塊を覚えた後 / When 部品が付く / Then 描画器を作り、外れるときに置き場を空にして解く（対照）', async () => {
     const stable = options();
-    const view = renderHook(() => useDiceRenderer(stable));
-    await waitFor(() => expect(fake.renderers).toBe(1));
+    const view = rtl.renderHook(() => lib.useDiceRenderer(stable));
+    await rtl.waitFor(() => expect(fake.renderers).toBe(1));
     expect(stable.handleRef.current).not.toBeNull();
     view.unmount();
     expect(stable.handleRef.current).toBeNull();

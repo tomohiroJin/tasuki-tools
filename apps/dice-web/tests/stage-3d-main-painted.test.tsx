@@ -3,13 +3,17 @@
  * そのあいだに `data-painted="true"` になると、撮る側（E2E の `expectPainted`）が空の盤を撮る。
  * 描画器の塊を先読みしない別ファイルで見る（`stage-3d-worker.test.tsx` は先読みするので、この壊れ方が見えない）。
  */
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+type Rtl = typeof import('@testing-library/react');
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import DiceStage3D from '../src/stage/DiceStage3D';
+type Stage = typeof import('../src/stage/DiceStage3D');
 import type { StageTray } from '../src/stage/types';
 import { fakeContext } from './support/stage-canvas';
 import { stageTray } from './support/stage-states';
 
+// 描画器の塊は 1 度読めたら覚える（`use-dice-renderer` の `loaded`）。「まだ読めていない」を試験の並びに依らず作るため、試験ごとにモジュールを読み直す
+// （React も同じ組で読み直すので、@testing-library/react と部品は読み直した後に動的に取る）
+let rtl: Rtl;
+let DiceStage3D: Stage['default'];
 const fake = vi.hoisted(() => ({ renderers: 0 }));
 
 vi.mock('three', async (importOriginal) => {
@@ -63,11 +67,14 @@ function frames(count: number): void {
     const first = [...queue.entries()][0];
     if (first === undefined) return;
     queue.delete(first[0]);
-    act(() => first[1](0));
+    rtl.act(() => first[1](0));
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
+  rtl = await import('@testing-library/react');
+  DiceStage3D = (await import('../src/stage/DiceStage3D')).default;
   queue = new Map();
   fake.renderers = 0;
   let next = 1;
@@ -84,7 +91,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
+  rtl.cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -110,7 +117,7 @@ const rootOf = (container: HTMLElement): HTMLElement => container.querySelector(
 
 describe('主スレッドの道の data-painted', () => {
   it('Given 描画器の塊がまだ読めていない / When 描くループが回る / Then 描画器が無いあいだは data-painted は false のまま（空の盤を描けたことにしない）', () => {
-    const { container } = render(stage([arriving()]));
+    const { container } = rtl.render(stage([arriving()]));
     expect(rootOf(container).dataset.renderer).toBe('main');
     frames(3);
     expect(fake.renderers, '描画器はまだ無い').toBe(0);
@@ -118,8 +125,8 @@ describe('主スレッドの道の data-painted', () => {
   });
 
   it('Given 描画器の塊が読めた / When 描くループが回る / Then 描いた後に data-painted が true になる（対照）', async () => {
-    const { container } = render(stage([arriving()]));
-    await waitFor(() => expect(fake.renderers).toBe(1));
+    const { container } = rtl.render(stage([arriving()]));
+    await rtl.waitFor(() => expect(fake.renderers).toBe(1));
     frames(3);
     expect(rootOf(container).dataset.painted).toBe('true');
   });
