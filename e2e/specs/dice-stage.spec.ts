@@ -22,6 +22,8 @@ import {
   MAIN_RENDERER_CHUNK,
   STAGE_CHUNK,
   STAGE_WORKER_CHUNK,
+  THREE_MARKER,
+  CANNON_MARKER,
   denyWebgl2,
   denyWebgl2InWorkerOnly,
   installWorkerCspProbe,
@@ -91,6 +93,7 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
     page,
     openPeer,
     consoleWatcher,
+    request,
   }) => {
     // Given: Worker の束の応答を包んで文脈を数える（包んだ後も、本番と同じ CSP が応答に残ることを下で見る）
     await trackWebglContexts(page);
@@ -130,6 +133,13 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
       expect(marked.filter((path) => STAGE_WORKER_CHUNK.test(path)), 'Worker の束が 1 本').toHaveLength(1);
       expect(scripts.urls.filter((url) => MAIN_RENDERER_CHUNK.test(new URL(url).pathname)), '主スレッド用の描画器の塊は届かない').toEqual([]);
     }
+
+    // Then: Worker の束は three（描画）だけで、cannon-es（物理。主スレッドに残る）を連れてこない（ADR 0044 決定 1。連れてくると Worker の束が膨らみ、物理が 2 本になる）
+    const workerUrl = scriptsA.urls.find((url) => STAGE_WORKER_CHUNK.test(new URL(url).pathname));
+    expect(workerUrl, 'Worker の束の URL').toBeDefined();
+    const workerBody = await (await request.get(workerUrl as string)).text();
+    expect(workerBody.includes(THREE_MARKER), 'Worker の束に three がある（印の対照）').toBe(true);
+    expect(workerBody.includes(CANNON_MARKER), 'Worker の束に cannon-es が入っていない').toBe(false);
 
     // Then: 包んだ Worker の束の応答にも、本番と同じ CSP が残っている（落ちていると、下の「CSP の違反が無い」が恒真になる）
     const headers = workerHeaders.headers();
