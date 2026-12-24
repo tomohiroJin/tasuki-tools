@@ -134,6 +134,15 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
   };
 }
 
+/**
+ * 格子の 2D の canvas から、Worker へ送る画像（`ImageBitmap`）を作る（非同期。呼ぶたびに新しい画像で、送ると主スレッドからは消える）。
+ * three は `ImageBitmap` の画像に `UNPACK_FLIP_Y`・`UNPACK_PREMULTIPLY_ALPHA` を当てない（`texture.flipY`・`premultiplyAlpha` が効かない）ので、
+ * 今の `CanvasTexture`（`flipY` 真・`premultiplyAlpha` 偽）と同じ向きとアルファになるよう、作る側で上下を返し、アルファを掛け直さない選択にする。
+ */
+export function atlasBitmapOf(canvas: HTMLCanvasElement, create: (image: ImageBitmapSource, options?: ImageBitmapOptions) => Promise<ImageBitmap> = (image, options) => createImageBitmap(image, options)): Promise<ImageBitmap> {
+  return create(canvas, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+}
+
 /** 画面の canvas を作る（`document` に触れるので、フックの層に置く） */
 function createDocumentCanvas(width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');

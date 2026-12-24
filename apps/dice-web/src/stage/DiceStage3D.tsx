@@ -62,7 +62,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   }, []);
   const atlasFor = faces === null ? null : faces.atlasFor;
   const { requestFrame } = useTrayRolls({ trays, draw, atlasFor, onLabelFailed, onFailure: onRenderFailed });
-  useDiceRenderer({ surface, tokens, size, handleRef, onContextLost, onUnavailable: onRendererUnavailable, requestFrame });
+  useDiceRenderer({ surface, tokens, size, handleRef, onContextLost, onUnavailable: onRendererUnavailable, onImportFailed: onRenderFailed, requestFrame });
 
   // 区画の割り方・間が変わったら、転がりをやり直さずに描き直す
   useEffect(() => {

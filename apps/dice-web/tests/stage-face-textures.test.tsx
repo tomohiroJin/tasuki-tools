@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { atlasKeyOf, drawAtlas, type AtlasContext, type AtlasStyle } from '../src/stage/face-atlas';
 import type { FaceText } from '../src/stage/face-labels';
 import { DIE_COLOR_TOKENS, contrastRatio, parseTokenColor } from '../src/stage/stage-colors';
-import { createFaceTextureStore, fontFallback, useDisplayFont, FONT_WAIT_MS } from '../src/stage/use-face-textures';
+import { atlasBitmapOf, createFaceTextureStore, fontFallback, useDisplayFont, FONT_WAIT_MS } from '../src/stage/use-face-textures';
 import { fakeContext } from './support/stage-canvas';
 
 const DISPLAY = "'Fraunces', 'Zen Kaku Gothic New', serif";
@@ -96,6 +96,17 @@ describe('useDisplayFont', () => {
   it('Given 書体がまだ読めていない（null） / When 待つ / Then 決めない', () => {
     const { result } = renderHook(() => useDisplayFont(null));
     expect(result.current).toBeNull();
+  });
+});
+
+describe('atlasBitmapOf（Worker へ送る格子の画像）', () => {
+  it('Given 格子の canvas / When 画像にする / Then 向きを上下反転・アルファを掛け直さない選択で作る（three は ImageBitmap に flipY・premultiplyAlpha を当てないため）', async () => {
+    const canvas = {} as HTMLCanvasElement;
+    const bitmap = {} as ImageBitmap;
+    const create = vi.fn(() => Promise.resolve(bitmap));
+    await expect(atlasBitmapOf(canvas, create)).resolves.toBe(bitmap);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(canvas, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
   });
 });
 

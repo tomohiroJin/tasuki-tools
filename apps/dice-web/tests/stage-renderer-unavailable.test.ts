@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { settingsOf } from '../src/stage/quality-settings';
 import { stageTokensFrom } from '../src/stage/stage-colors';
-import { createDiceRenderer } from '../src/stage/use-dice-renderer';
+import { createDiceRenderer } from '../src/stage/dice-renderer';
 
 const VALUES: Record<string, string> = {
   '--felt-800': '#10382a',
