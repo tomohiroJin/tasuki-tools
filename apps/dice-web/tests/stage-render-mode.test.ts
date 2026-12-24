@@ -223,6 +223,22 @@ describe('送り方: 姿と載せ物は送る瞬間に決める', () => {
     expect(h.last().message.atlases).toHaveLength(0);
   });
 
+  it('Given 盤が画面から外れた（Worker が組み立てを解く） / When その盤が戻る / Then 組み立てを載せ直す（外れた盤の鍵を覚えない）', () => {
+    const h = started(harness(() => [frame('a', noneBuild), frame('b', noneBuild)]));
+    h.sender.draw();
+    expect(h.last().message.builds.map((b) => b.key)).toEqual(['a', 'b']);
+    h.sender.onDrawn(1, 1);
+    // b が外れる
+    h.setComposer(() => [frame('a', noneBuild)]);
+    h.sender.draw();
+    expect(h.last().message.builds).toHaveLength(0);
+    h.sender.onDrawn(1, 2);
+    // b が戻る
+    h.setComposer(() => [frame('a', noneBuild), frame('b', noneBuild)]);
+    h.sender.draw();
+    expect(h.last().message.builds.map((b) => b.key)).toEqual(['b']);
+  });
+
   it('Given 2 度目の init（世代が替わる） / When 次に送る / Then 全部の組み立てと格子が載り直る', async () => {
     const h = started();
     h.sender.draw();
