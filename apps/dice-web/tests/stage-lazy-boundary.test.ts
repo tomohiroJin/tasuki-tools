@@ -216,7 +216,9 @@ describe('3D の配信の境', () => {
 
   it('Given DiceStage3D.tsx の塊 / When 静的でない辺（動的 import・Worker）で届くファイルを見る / Then 描画器の塊と Worker の入口から静的に届くものだけ（ほかが増えたら赤）', () => {
     const entry = path.join(SRC, 'stage/DiceStage3D.tsx');
-    const viaEdges = [...chunkReach(entry)].filter((file) => !valueReach(entry).has(file));
+    // 値の辺で届く範囲は 1 回だけ辿る（filter の中で辿り直すと、届くファイルの数だけ全体を辿り、CI の混んだ環境で 20 秒を超えた）
+    const byValue = valueReach(entry);
+    const viaEdges = [...chunkReach(entry)].filter((file) => !byValue.has(file));
     const allowed = new Set([...staticReach(path.join(SRC, 'stage/dice-renderer.ts')), ...staticReach(path.join(SRC, 'stage/stage-worker.ts'))]);
     expect(viaEdges.length).toBeGreaterThan(0);
     expect(viaEdges.filter((file) => !allowed.has(file)).map(rel)).toEqual([]);
