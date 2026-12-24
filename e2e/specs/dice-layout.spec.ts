@@ -15,13 +15,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, scanContrast } from '../support/a11y';
-import { closeSheets, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
+import { LAYOUT_FOLLOW_TIMEOUT_MS, closeSheets, settleRailLayout, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
+import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { visibleBoard } from '../support/dice-stage';
 
 const NAME = 'e2e-layout';
 
-/** 振りが止まってログの行が出るまでの余裕を含めた待ち。 */
-const SETTLE_TIMEOUT_MS = 10_000;
 
 /** 守る 6 つの大きさ（幅 × 高さ）。 */
 const SIZES = [
@@ -43,8 +42,8 @@ interface Box {
 /** 幅を替えた直後は、手元の段組み（広い幅のタブ・積む幅の札と「ログ N」）が React で描き直されるまで古いまま。描き直った後で測る */
 async function settleLayout(page: Page, width: number): Promise<void> {
   const tabs = page.locator('.dice-tabs');
-  if (width >= 1024) await expect(tabs).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
-  else await expect(tabs).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
+  if (width >= 1024) await expect(tabs).toHaveCount(1, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
+  else await expect(tabs).toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
 }
 
 async function boardBox(page: Page): Promise<Box> {
@@ -341,6 +340,8 @@ test.describe('ダイスの画面は文字 200% でも横に溢れず、「振�
     for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
       await closeSheets(page);
       await page.setViewportSize(size);
+      // 64rem の境をまたぐと、手元の作り（広い幅のタブ・積む幅のシート）が React で描き直されるまで古いまま。追いついてから測る
+      await settleRailLayout(page);
       const label = `${size.width}×${size.height}・文字 200%`;
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${label}: 横に溢れない`).toBeLessThanOrEqual(0);
       await rollButton(page).scrollIntoViewIfNeeded();
@@ -613,11 +614,17 @@ test.describe('幅をまたいだ後も、ログのシートを開ける', () =>
       [768, 1024],
     ] as const) {
       await page.setViewportSize({ width: narrow, height: 844 });
+      await settleRailLayout(page);
       await page.getByRole('button', { name: /^ログ/ }).click();
       await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow}: 開く`).toBeVisible();
       await page.setViewportSize({ width: wide, height: 800 });
+      await settleRailLayout(page);
       await expect(page.getByRole('tab', { name: /^ログ/ }), `${wide}: タブになる`).toBeVisible();
       await page.setViewportSize({ width: narrow, height: 844 });
+      // 作りが追いつく前は古い（広い幅の）作りで、シートの `<dialog>` が無いので `toBeHidden` が恒真になる。追いついてから確かめる。
+      // ただし開いた状態が閉じに戻らない欠陥（変異 5295）でも、描き直した `<dialog>` には showModal が呼ばれず、この行は通る。
+      // その欠陥を見分けるのは、次の「もう一度開く」（開いたままの状態では押しても開かない）
+      await settleRailLayout(page);
       await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow} に戻った: 閉じた状態から`).toBeHidden();
       await page.getByRole('button', { name: /^ログ/ }).click();
       await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow} に戻った: もう一度開く`).toBeVisible();
@@ -677,6 +684,8 @@ test.describe('文字 200% でも、最初の画面に「振る」と盤が見�
     for (const size of [SIZES[1], SIZES[3]]) {
       await closeSheets(page);
       await page.setViewportSize(size);
+      // 64rem の境をまたぐと、手元の作りが React で描き直されるまで古いまま（`.dice-form` の高さも変わる）。追いついてから測る
+      await settleRailLayout(page);
       await page.evaluate(() => window.scrollTo(0, 0));
       const label = `${size.width}×${size.height}・文字 200%`;
       await expect(rollButton(page), `${label}: 「振る」は最初の画面の中`).toBeInViewport({ ratio: 1 });

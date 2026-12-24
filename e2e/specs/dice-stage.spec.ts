@@ -15,7 +15,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { closeSheets, createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, readEntry, roll, rollButton, rollNow } from '../support/dice';
 import { pickPattern, termColorSelect, variantButton } from '../support/dice-input';
-import { revealButton } from '../support/dice-result';
+import { SETTLE_TIMEOUT_MS, revealButton } from '../support/dice-result';
 import { pauseClockNow } from '../support/clock';
 import {
   FALLBACK_NOTE,
@@ -55,8 +55,6 @@ const NAME_B = 'stage-b';
 const NAME_C = 'stage-c';
 const NAME_D = 'stage-d';
 
-/** 転がりが止まるまでの余裕を含めた待ち（`2D6` は 2200ms・`5D6` は 2650ms）。 */
-const SETTLE_TIMEOUT_MS = 10_000;
 
 /** 止まった後に絵が変わらないことを見続ける長さ。 */
 const STILL_HOLD_MS = 2_000;

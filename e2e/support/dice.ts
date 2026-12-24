@@ -84,19 +84,46 @@ export async function closeSheets(page: Page): Promise<void> {
     await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
     // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
     // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
-    // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ
-    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0);
+    // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ。
+    // `close` イベントは別のタスクで届く。GPU が詰まって主スレッドが 1 回に数秒以上止まると、`open` 属性が外れた後も中身が残ったまま 5 秒を越える
+    // （#849 の再現: 3D の舞台が振りを描いている画面で、別の画面が GPU を詰まらせる。`.ui-drawer-body` が Expected 0・Received 1 のまま 5 秒）。
+    // 止まりは必ず終わるので、この待ちだけ上限を延ばす（健全なときは延びない）
+    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0, { timeout: SHEET_CLOSE_TIMEOUT_MS });
   }
+}
+
+/**
+ * シートの閉じる処理（`close` イベントで中身が外れる）が終わるまでの上限（`closeSheets`）。
+ * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
+ */
+export const SHEET_CLOSE_TIMEOUT_MS = 30_000;
+
+/**
+ * 幅を替えてから、画面が今の幅の作りへ描き変わるまでの上限（`settleRailLayout`）。
+ * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
+ */
+export const LAYOUT_FOLLOW_TIMEOUT_MS = 30_000;
+
+/**
+ * 幅を替えた直後の画面が、今の幅の作り（広い幅のタブ・積む幅のシート）に描き変わるのを待つ。
+ *
+ * 幅の判定（`useWideRail`）は `matchMedia` の `change` イベントで React へ届き、このイベントは**描画の 1 フレームの中で**配られる（#849）。
+ * 別の画面の 3D などで GPU が詰まるとフレームが 5 秒以上出ず、その間は `matchMedia(...).matches` が新しい幅でも React は古い作りのまま
+ * （`getByRole('tablist')` が既定の 5 秒の待ちで見つからない）。フレームは遅れても必ず来るので、この待ちだけ上限を延ばす（健全なときは延びない）。
+ * フレームを自分で進める手（`requestAnimationFrame` を待つ）は、時計を止めた画面（`pauseClockNow`）で固まるので使わない。
+ * 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）。
+ */
+export async function settleRailLayout(page: Page): Promise<void> {
+  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
+  // 積む幅では、広い幅の作り（タブ）が無くなったことを待つ（開いたシートの後ろのボタンは操作の対象外なので、ボタンは待たない）
+  if (wide) await expect(page.getByRole('tablist')).toBeVisible({ timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
+  else await expect(page.locator('.dice-tabs')).toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
 }
 
 /** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */
 export async function openLog(page: Page): Promise<void> {
-  // 幅を替えた直後は、React が幅の判定（広い幅のタブ・積む幅のシート）を描き直すまでの間、古い作りのまま。
-  // 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）
-  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
-  // 積む幅では、広い幅の作り（タブ）が無くなったことを待つ（開いたシートの後ろのボタンは操作の対象外なので、ボタンは待たない）
-  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
-  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
+  // 幅を替えた直後は、React が幅の判定を描き直すまでの間、古い作りのまま（`settleRailLayout`）
+  await settleRailLayout(page);
   if (await logRegion(page).isVisible()) return;
   // 広い幅はタブ・積む幅はボタン（描かれるまで待つ。どちらも名前は「ログ N」）
   await page.getByRole('tab', { name: /^ログ/ }).or(page.getByRole('button', { name: /^ログ/ })).first().click();
@@ -105,10 +132,8 @@ export async function openLog(page: Page): Promise<void> {
 
 /** 脇のタブ「パターン」を選ぶ（広い幅。積む幅は選ぶ欄が常にあるので何もしない）。 */
 export async function showPatterns(page: Page): Promise<void> {
-  // 幅を替えた直後は、React が描き直すまで古い作りのまま（広い幅のタブが残っていて、数えた後に消える）。CSS の境目が今どちらかを読み、その作りになるのを待つ
-  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
-  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
-  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
+  // 幅を替えた直後は、React が描き直すまで古い作りのまま（広い幅のタブが残っていて、数えた後に消える。`settleRailLayout`）
+  await settleRailLayout(page);
   const tab = page.getByRole('tab', { name: 'パターン', exact: true });
   if ((await tab.count()) > 0 && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
 }

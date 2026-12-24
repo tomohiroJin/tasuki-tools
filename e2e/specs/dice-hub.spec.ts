@@ -26,14 +26,13 @@ import {
   rosterRow,
 } from '../support/dice-hub';
 import { logEntries, rollButton, roll, openLog } from '../support/dice';
+import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { toolCard } from '../support/hub';
 import { settle } from '../support/style';
 
 const NAME_A = 'e2e-hub-a';
 const NAME_B = 'e2e-hub-b';
 
-/** 転がりが止まるまでの余裕を含めた待ち。 */
-const SETTLE_TIMEOUT_MS = 10_000;
 
 /** 小道具の置き場を測る 4 つの幅（扇は 1280 以上）。 */
 const WIDTHS = [320, 768, 1280, 1920] as const;

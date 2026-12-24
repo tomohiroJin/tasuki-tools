@@ -13,13 +13,12 @@
 import { expect, test } from '../fixtures/test';
 import { parseFrames, watchWebSocketFrames } from '../support/ws-frames';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, readEntry, roll, rollButton, openLog } from '../support/dice';
+import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 
 const NAME_A = 'e2e-dice-a';
 const NAME_B = 'e2e-dice-b';
 const NAME_C = 'e2e-dice-c';
 
-/** 転がりが止まるまでの余裕を含めた待ち（`2D6+1` は 2200ms）。 */
-const SETTLE_TIMEOUT_MS = 10_000;
 
 /**
  * @requirements #725
