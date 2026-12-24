@@ -51,6 +51,37 @@ test.describe('3D の舞台は WebKit（iPhone）でも Worker で描かれる',
       };
     });
     console.log(`TMP-DIAG ${JSON.stringify(diag)} messages=${JSON.stringify(consoleWatcher.messages)}`);
+    // TMP-DIAG: 同じ束で Worker をもう 1 つ起こし、Worker の中で文脈が作れるかを属性ごとに見る
+    const workerUrl = await page.evaluate(
+      () => performance.getEntriesByType('resource').map((e) => e.name).find((n) => /stage-worker-[^/]*\.js/.test(n)) ?? null,
+    );
+    console.log(`TMP-DIAG workerUrl=${workerUrl} workers=${page.workers().map((w) => w.url()).join(',')}`);
+    if (workerUrl !== null) {
+      const spawned = page.waitForEvent('worker', { timeout: 10_000 });
+      await page.evaluate((url) => {
+        (window as unknown as { tmpDiagWorker: Worker }).tmpDiagWorker = new Worker(url, { type: 'module' });
+      }, workerUrl);
+      const w = await spawned;
+      const inWorker = await w.evaluate(() => {
+        const tryCtx = (type: string, attrs?: object) => {
+          try {
+            const ctx = new OffscreenCanvas(4, 4).getContext(type as 'webgl2', attrs as WebGLContextAttributes);
+            return ctx === null ? 'null' : 'ok';
+          } catch (e) {
+            return `throws: ${String(e)}`;
+          }
+        };
+        return {
+          offscreen: typeof OffscreenCanvas,
+          webgl2: tryCtx('webgl2'),
+          webgl2Three: tryCtx('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance', depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: false }),
+          webgl2NoAa: tryCtx('webgl2', { antialias: false }),
+          webgl: tryCtx('webgl'),
+          bitmaprenderer: tryCtx('bitmaprenderer'),
+        };
+      });
+      console.log(`TMP-DIAG inWorker=${JSON.stringify(inWorker)}`);
+    }
     await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'worker');
     expect(reading.values, '2D6 の出目が 2 つ').toHaveLength(2);
     await expectNumbersValues(page, reading.values);
