@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-marker.mjs b/scripts/lib/mutation-marker.mjs
+index 3f393ddd6..8922131eb 100644
+--- a/scripts/lib/mutation-marker.mjs
++++ b/scripts/lib/mutation-marker.mjs
+@@ -93,7 +93,7 @@ function staleTimeFor(files, cwd) {
+       continue;
+     }
+     const m = line.match(/^\s+mtime: (\d+):/);
+-    if (m && current !== null && result.has(current) && Number(m[1]) === 0) result.set(current, new Date(1000));
++    if (m && current !== null && result.has(current) && Number(m[1]) === 0) result.set(current, new Date(0));
+   }
+   return result;
+ }

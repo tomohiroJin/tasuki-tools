@@ -49,7 +49,8 @@
  *
  * 安全性:
  * - 作業ツリーに未コミット変更がある状態では実行を拒否する（変異が復元で消えると
- *   取り返しがつかないため）。
+ *   取り返しがつかないため）。パッチが触るファイルは、`git status` に出ない変更（stat が index と
+ *   一致したまま中身が違う）も中身のハッシュで見て拒否する（#831）。
  * - 復元は git checkout -- で行い、異常終了（Ctrl-C 含む）時にも必ず実行する。
  *   「現在適用中の変異」をモジュールスコープの変数で追跡し、シグナルハンドラ・
  *   uncaughtException ハンドラの両方から同じ復元処理を呼べるようにしている。
@@ -101,13 +102,14 @@ import {
   gitStatusPorcelain,
   gitStatusPorcelainStrict,
   isRestoredToHead,
+  refuseHiddenChangesBeforeRun,
   changedFilesSince,
   loadDeclarationsAt,
   refExists,
   baseFreshnessLine,
 } from "./lib/mutation-git.mjs";
 import { acquireLock } from "./lib/mutation-lock.mjs";
-import { affectedFilesOf, writeMarker, clearMarker, recoverFromCrashedRun } from "./lib/mutation-marker.mjs";
+import { affectedFilesOf, writeMarker, clearMarker, recoverFromCrashedRun, checkoutFromIndex } from "./lib/mutation-marker.mjs";
 import { decideMutationRestore, sleepSync, RESTORE_MAX_ATTEMPTS, RESTORE_RETRY_DELAY_MS } from "./lib/mutation-restore.mjs";
 import { assertToolchain, assertMutationTestsExist, assertMutationPatchesBijective } from "./lib/mutation-preflight.mjs";
 import { runTests, controlKeyOf, weightOfGroup, isHeavyGroup } from "./lib/mutation-runner.mjs";
@@ -148,8 +150,7 @@ function restoreCurrentMutation() {
   const files = currentlyAppliedFiles;
 
   const outcome = decideMutationRestore(files, {
-    checkoutFn: () =>
-      execFileSync("git", ["checkout", "--", ...files], { cwd: REPO_ROOT, stdio: "inherit" }),
+    checkoutFn: () => checkoutFromIndex(files),
     isRestoredFn: () => isRestoredToHead(files),
     waitFn: () => sleepSync(RESTORE_RETRY_DELAY_MS),
     clearMarkerFn: clearMarker,
@@ -306,12 +307,22 @@ function main() {
     process.exitCode = 1;
     return;
   }
-
   if (selection.selected.length === 0) {
     // `--changed` の 0 件は正常な結果（docs だけの枝など）。--id / --pkg の 0 件は selectMutations がエラーにする。
     // **ロック・復元・健全性の検査・未コミット変更の検査を通ったあとで終える**（緑が「検査した」を意味するため）。
     // ロックの解放は process.on("exit") が行う
     console.log(`[mutation-check] ${header}。この差分に該当する変異はありません。`);
+    return;
+  }
+
+  // git status は stat が index と一致したファイルの中身を読まない。どのパッチかが触るファイルを中身のハッシュでも見る（#831）。
+  // 0 件の終了より後に置く: 変異を当てない実行には消す危険が無く、9p の上ではハッシュに 6〜16 秒かかる（関数の側も 0 件では見ない）
+  const hidden = refuseHiddenChangesBeforeRun(selection.selected, MUTATIONS, {
+    filesOf: (m) => affectedFilesOf(path.join(MUTATIONS_DIR, m.patch)),
+  });
+  if (hidden !== null) {
+    console.error(hidden);
+    process.exitCode = 1;
     return;
   }
 

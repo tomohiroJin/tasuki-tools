@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/mutation-marker.mjs b/scripts/lib/mutation-marker.mjs
+index 3f393ddd6..43c602817 100644
+--- a/scripts/lib/mutation-marker.mjs
++++ b/scripts/lib/mutation-marker.mjs
+@@ -51,7 +51,6 @@ export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit" }
+     }
+   };
+   const stale = staleTimeFor(files, cwd);
+-  for (const f of files) touch(f, stale.get(f));
+   try {
+     execFileSync("git", ["checkout", "--", ...files], { cwd, stdio });
+   } finally {

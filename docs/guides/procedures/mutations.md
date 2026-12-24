@@ -111,8 +111,13 @@ node scripts/mutation-check.mjs --id <名前>
 - 対照実行（変異を当てる前の実行）が落ちたら、変異ではなくテストかランナーが壊れている。先にそちらを直す
 - **手元で検出され、CI でだけ「未検出」になる変異は、テストが本物の時間に頼っている。** 偽の `indexedDB` の `setTimeout(0)` を `act` が待たない・本体の rAF や `setInterval` が負荷の下で走って経過が進んで見える、など（#476 第 2 段の #699 の 3148・#701 の 3204）。
   偽の時計に替えると、`advanceTimersByTime` で確実に走って逆に見逃す。時計を止める（`vi.spyOn(...).mockImplementation(() => 0)`）か、未了の要求を数えて待つ。直したら、変異を当てて 10 回以上繰り返し、毎回赤を確かめる
-- **同じファイルに続く変異で、2 本目が元と同じ長さの置き換え（`floor`→`round` など）だと、復元の判定（`git status`）をすり抜けて変異が残ることがある**（#683 のレビューで再現。道具の側は直していない）。
-  変異を流した後は `git update-index --really-refresh` してから `git status` を見る。同じ長さの置き換えを避ける
+- **同じ長さの置き換え（`floor`→`round`・`<`→`>` など）は、stat（大きさ・時刻）が index と一致すると `git status` に出ない**（#683・#771 のレビューで再現）。
+  git は stat が一致したファイルの中身を読まず、`git checkout --` も書き戻さない。`git update-index --refresh`・`--really-refresh` も読み直さない（#831 で実測）。
+  道具は #831 で直した: 戻ったかと、流す前の clean かを、パッチが触るファイルの中身のハッシュ（`git hash-object` と index の blob）でも見て、
+  戻すときは時刻を index と必ず違う遠い過去（epoch 0。index の mtime が 0 なら 1 秒）へずらしてから `git checkout --` を流す
+  （`scripts/lib/mutation-git.mjs`・`mutation-marker.mjs`。「今」へ進めると、index の mtime と同じ秒の中では stat が一致したままになる）。
+  手で確かめるときは、リポジトリの直下で `git hash-object <ファイル>` と `git rev-parse :<ファイル>` を比べる。`git status` が空でも安心しない。
+  手で戻すときは、`touch <ファイル>` で時刻を進め、**次の秒になってから** `git checkout -- <ファイル>` を流す（同じ秒のうちだと書き戻さないことがある）
 
 最後に、関係する変異をまとめて流します（PR を出す前の段。`docs/guides/checks.md` の段の表）。
 
@@ -171,6 +176,8 @@ ls scripts/mutations/.lock scripts/mutations/.applied
 
 - `git status --porcelain` の出力が空か確かめます。出力が残っていたら、そのままコミット・push せず、
   `git diff` と実行のログで変異とほかの変更を区別します。一括の `git reset --hard` や `git checkout -- .` で戻しません
+- 空でも、stat が index と一致したまま変異が残ることがあります（上の「同じ長さの置き換え」）。再実行は、パッチが触るファイルを中身のハッシュでも確かめ、
+  残っていれば止まってファイルを挙げます（#831）
 - `.lock` と `.applied` は無視対象なので、`git status` が空でも存在することがあります。
   `ls` の「そのようなファイルやディレクトリはありません」は、そのファイルが残っていないことを表します
 - 残っていたら、前の親と子が終了したことを確認して、同じ変異検査のコマンドを起動し直します。

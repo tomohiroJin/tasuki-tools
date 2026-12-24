@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-git.mjs b/scripts/lib/mutation-git.mjs
+index e13a77a9d..f1f0d2c99 100644
+--- a/scripts/lib/mutation-git.mjs
++++ b/scripts/lib/mutation-git.mjs
+@@ -148,7 +148,7 @@ export function isRestoredToHead(files, cwd = REPO_ROOT) {
+     cwd,
+     encoding: "utf8",
+   });
+-  return out.trim() === "" && contentMismatches(files, cwd).length === 0;
++  return out.trim() === "";
+ }
+ 
+ /**
