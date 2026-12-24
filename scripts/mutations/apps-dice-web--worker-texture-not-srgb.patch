@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/worker-runtime.ts b/apps/dice-web/src/stage/worker-runtime.ts
+index 23e38f4ba..d7f3319a0 100644
+--- a/apps/dice-web/src/stage/worker-runtime.ts
++++ b/apps/dice-web/src/stage/worker-runtime.ts
+@@ -117,7 +117,6 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
+           for (const atlas of message.atlases) {
+             if (textures.has(atlas.key)) continue;
+             const texture = new Texture(atlas.bitmap);
+-            texture.colorSpace = SRGBColorSpace;
+             texture.anisotropy = 4;
+             texture.needsUpdate = true;
+             textures.set(atlas.key, texture);

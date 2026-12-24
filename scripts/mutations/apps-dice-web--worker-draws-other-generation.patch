@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/worker-runtime.ts b/apps/dice-web/src/stage/worker-runtime.ts
+index 23e38f4ba..2a66c9789 100644
+--- a/apps/dice-web/src/stage/worker-runtime.ts
++++ b/apps/dice-web/src/stage/worker-runtime.ts
+@@ -113,7 +113,7 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
+           renderer.resize(message.width, message.height, message.pixelRatio);
+           return;
+         case 'draw': {
+-          if (message.gen !== gen || renderer === null || failed || settings === null || tokens === null) return;
++          if (renderer === null || failed || settings === null || tokens === null) return;
+           for (const atlas of message.atlases) {
+             if (textures.has(atlas.key)) continue;
+             const texture = new Texture(atlas.bitmap);

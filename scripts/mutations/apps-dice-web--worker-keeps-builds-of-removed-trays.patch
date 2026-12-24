@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/worker-runtime.ts b/apps/dice-web/src/stage/worker-runtime.ts
+index 23e38f4ba..4b1dbb291 100644
+--- a/apps/dice-web/src/stage/worker-runtime.ts
++++ b/apps/dice-web/src/stage/worker-runtime.ts
+@@ -124,7 +124,6 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
+           }
+           for (const build of message.builds) builds.set(build.key, dieBuildOf(build));
+           const live = new Set(message.frames.map((frame) => frame.key));
+-          for (const key of [...builds.keys()]) if (!live.has(key)) builds.delete(key);
+           const frames: TrayDraw[] = message.frames.map((frame) => ({ key: frame.key, slot: frame.slot, board: frame.board, build: builds.get(frame.key) ?? null, pose: frame.pose }));
+           try {
+             renderer.draw(frames, message.rects as readonly SlotRect[]);

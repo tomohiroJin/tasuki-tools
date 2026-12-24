@@ -1,0 +1,14 @@
+diff --git a/apps/dice-web/src/stage/worker-runtime.ts b/apps/dice-web/src/stage/worker-runtime.ts
+index 23e38f4ba..51dae75b3 100644
+--- a/apps/dice-web/src/stage/worker-runtime.ts
++++ b/apps/dice-web/src/stage/worker-runtime.ts
+@@ -134,8 +134,8 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
+           }
+           const { seq } = message;
+           const mine = message.gen;
+-          deps.post({ type: 'drawn', gen: mine, seq });
+           deps.afterPresent(() => {
++            deps.post({ type: 'drawn', gen: mine, seq });
+             if (mine === gen && !failed) deps.post({ type: 'presented', gen: mine, seq });
+           });
+           return;
