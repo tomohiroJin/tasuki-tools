@@ -94,7 +94,6 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
   }) => {
     // Given: Worker の束の応答を包んで文脈を数える（包んだ後も、本番と同じ CSP が応答に残ることを下で見る）
     await trackWebglContexts(page);
-    await installWorkerCspProbe(page);
     const workerHeaders = watchWorkerScriptHeaders(page);
     const scriptsA = watchScripts(page);
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
@@ -132,10 +131,6 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
       expect(scripts.urls.filter((url) => MAIN_RENDERER_CHUNK.test(new URL(url).pathname)), '主スレッド用の描画器の塊は届かない').toEqual([]);
     }
 
-    // Then: 包んだ Worker の中でも、本番と同じ CSP が効いている（Worker の束の先頭で `new Function` を試すと断られる）。
-    // 包み方が CSP を落とすと、ここが「許された」になって赤になる（CDP 経由の `evaluate` の中の `eval` は CSP を受けないので、束の字句として試す）
-    expect(await workerCspProbe(page), 'Worker の中で new Function が断られる（CSP が効いている）').toBe('blocked');
-
     // Then: 包んだ Worker の束の応答にも、本番と同じ CSP が残っている（落ちていると、下の「CSP の違反が無い」が恒真になる）
     const headers = workerHeaders.headers();
     expect(headers.length, 'Worker の束が届いた').toBeGreaterThan(0);
@@ -149,6 +144,17 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
       expect(watcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
       expect(watcher.errors, 'コンソールのエラー').toEqual([]);
     }
+  });
+
+  test('Given 包んだ Worker の束 / When Worker の中で new Function を試す / Then 断られ（本番と同じ CSP が効いている）、その違反は Worker の console.error として監視に届く', async ({ page, consoleWatcher }) => {
+    // 包み方が CSP を落とすと、ここが「許された」になって赤になる（CDP 経由の `evaluate` の中の `eval` は CSP を受けないので、束の字句として試す）。
+    // 探りがわざと起こす違反は、この試験の中だけに閉じる（上の試験は「違反が無い」を見るので、探りを入れない）
+    await installWorkerCspProbe(page);
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectStage3d(page);
+    expect(await workerCspProbe(page), 'Worker の中で new Function が断られる（CSP が効いている）').toBe('blocked');
+    // 対照: Worker の中の違反が、監視（`watchConsole` の Worker の `console`）に届く。届かなければ、上の「違反が無い」は恒真になる
+    await expect.poll(() => consoleWatcher.errors.filter((line) => /^\[worker error\] Content Security Policy violation/.test(line)).length, { message: 'Worker の中の CSP の違反が監視に届く' }).toBeGreaterThan(0);
   });
 
   test('Given 時計を止めて 8D6 を振る / When 時計を進めて撮る / Then 転がる間は絵が動き、止まった後は時計をどれだけ進めても絵がバイトで同じ（U6）', async ({ page }) => {

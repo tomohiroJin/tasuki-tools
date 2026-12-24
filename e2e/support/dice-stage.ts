@@ -330,6 +330,15 @@ export async function removeTransferControl(page: Page): Promise<void> {
 const workerPrefixes = new WeakMap<BrowserContext, string[]>();
 
 /**
+ * Worker の中の CSP の違反を、Worker の `console.error` へ出す字句（先頭に必ず足す）。
+ * Worker の中の違反はページのコンソールにも、Playwright の Worker の `console` にも出ないので、`securitypolicyviolation` を自分で聞いて、
+ * `watchConsole`（Worker の `console` も聞く）が拾えるようにする
+ */
+const REPORT_CSP_IN_WORKER = `self.addEventListener('securitypolicyviolation', (event) => {
+  console.error('Content Security Policy violation: ' + event.violatedDirective + ' ' + event.blockedURI);
+});`;
+
+/**
  * Worker の束の応答の先頭へ `prefix` を足す（**最初の `goto` より前に呼ぶ**）。
  *
  * **応答のヘッダー（本番と同じ CSP・型・キャッシュ）を落とさない**: `route.fetch()` の応答に本文だけを替えて返す。
@@ -344,7 +353,7 @@ async function prependToWorkerScript(page: Page, prefix: string): Promise<void> 
     known.push(prefix);
     return;
   }
-  const prefixes = [prefix];
+  const prefixes = [REPORT_CSP_IN_WORKER, prefix];
   workerPrefixes.set(context, prefixes);
   await context.route(STAGE_WORKER_CHUNK, async (route) => {
     const response = await route.fetch();

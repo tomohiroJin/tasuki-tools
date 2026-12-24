@@ -18,6 +18,8 @@ export interface ConsoleWatcher {
 /**
  * ページのコンソールと未捕捉例外の監視を始める。
  *
+ * Worker（`page.on('worker')`）の `console` も、同じ配列に入れる（行頭に `[worker …]` が付く）。
+ *
  * `pageerror` も errors に含める。React の描画中に例外が飛んでも
  * `console` には出ないことがあり、そちらだけ見ていると取り逃す。
  */
@@ -29,6 +31,14 @@ export function watchConsole(page: Page): ConsoleWatcher {
     const line = `[${message.type()}] ${message.text()}`;
     messages.push(line);
     if (message.type() === 'error') errors.push(line);
+  });
+  // Worker の中の出力（3D の舞台は Worker で描く。ADR 0044）。CSP の違反は、Worker の中で起きたものはページのコンソールに出ない
+  page.on('worker', (worker) => {
+    worker.on('console', (message) => {
+      const line = `[worker ${message.type()}] ${message.text()}`;
+      messages.push(line);
+      if (message.type() === 'error') errors.push(line);
+    });
   });
   page.on('pageerror', (error) => {
     const line = `[pageerror] ${error.message}`;
