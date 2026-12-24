@@ -58,6 +58,10 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
     rootRef.current?.setAttribute('data-painted', String(painted));
   }, []);
   const [mainPaint] = useState(() => createMainPaint(writePainted));
+  // 描画器（動的 import の塊）が出来るまで、描いても canvas は空のまま。描けたことにしない（`handleRef` が空なら `draw` は黙って抜ける）
+  const onMainDrew = useCallback((): void => {
+    if (handleRef.current !== null) mainPaint.drew();
+  }, [mainPaint]);
   const onFallbackToMain = useCallback((canvasMoved: boolean): void => {
     setMode('main');
     writePainted(false);
@@ -102,7 +106,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
     atlasFor,
     onLabelFailed,
     onFailure: failOnce,
-    onDrew: mode === 'main' ? mainPaint.drew : undefined,
+    onDrew: mode === 'main' ? onMainDrew : undefined,
     onRequested: mode === 'main' ? mainPaint.requested : undefined,
   });
   useDiceRenderer({ enabled: mode === 'main', surface, tokens, size, handleRef, onContextLost, onUnavailable: onRendererUnavailable, onImportFailed: failOnce, requestFrame });
