@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/DiceStage3D.tsx b/apps/dice-web/src/stage/DiceStage3D.tsx
+index e8fead251..a178a7a0a 100644
+--- a/apps/dice-web/src/stage/DiceStage3D.tsx
++++ b/apps/dice-web/src/stage/DiceStage3D.tsx
+@@ -60,7 +60,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
+   const [mainPaint] = useState(() => createMainPaint(writePainted));
+   // 描画器（動的 import の塊）が出来るまで、描いても canvas は空のまま。描けたことにしない（`handleRef` が空なら `draw` は黙って抜ける）
+   const onMainDrew = useCallback((): void => {
+-    if (handleRef.current !== null) mainPaint.drew();
++    mainPaint.drew();
+   }, [mainPaint]);
+   const onFallbackToMain = useCallback((canvasMoved: boolean): void => {
+     setMode('main');

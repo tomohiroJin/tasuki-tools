@@ -2608,6 +2608,13 @@ export const PKG_MUTATIONS = [
     note: "#849。外れた後に読み込みが終わると、誰も解かない描画器と文脈が残る。",
   },
   {
+    label: "主スレッドの道で、描画器がまだ無くても描けたことにする（data-painted が空の盤で真になる）",
+    patch: "apps-dice-web--main-painted-without-renderer.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-3d-main-painted.test.tsx"],
+    note: "#849。倒した直後・途中参加で、動的 import が済むまで canvas は空なのに撮る側が待ちを終え、空の盤を撮る。",
+  },
+  {
     label: "Worker の入口が、描き終えの合図（presented）を返さない",
     patch: "apps-dice-web--worker-entry-never-presents.patch",
     pkg: "apps/dice-web",
