@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { DICE_COLORS } from '@tasuki/dice-core';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { drawAtlas, type AtlasContext, type AtlasStyle } from '../src/stage/face-atlas';
+import { atlasKeyOf, drawAtlas, type AtlasContext, type AtlasStyle } from '../src/stage/face-atlas';
 import type { FaceText } from '../src/stage/face-labels';
 import { DIE_COLOR_TOKENS, contrastRatio, parseTokenColor } from '../src/stage/stage-colors';
 import { createFaceTextureStore, fontFallback, useDisplayFont, FONT_WAIT_MS } from '../src/stage/use-face-textures';
@@ -126,6 +126,19 @@ describe('createFaceTextureStore', () => {
     const a = store.atlasFor('d6', texts(['1', '2', '3', '4', '5', '6']), COLOR);
     expect(store.atlasFor('d6', texts(['6', '5', '4', '3', '2', '1']), COLOR)).not.toBe(a);
     expect(store.atlasFor('d6', texts(['1', '2', '3', '4', '5', '6']), { css: '#4a7fe0', value: 0x4a7fe0 })).not.toBe(a);
+  });
+
+  it('Given 格子の 2D の canvas を引く / When 同じ形・字・色を 2 回 / Then 同じ canvas・鍵は atlasKeyOf（マスの大きさ・札かどうかを含む）で、描くのは 1 度だけ', () => {
+    const { ctx, log } = fakeContext();
+    const store = createFaceTextureStore({ ...deps(ctx), plate: true });
+    const faces = texts(['1', '2', '3', '4', '5', '6']);
+    const a = store.canvasFor('d6', faces, COLOR);
+    const b = store.canvasFor('d6', faces, COLOR);
+    expect(b.canvas).toBe(a.canvas);
+    expect(log.fillText).toHaveLength(6);
+    expect(a.key).toBe(atlasKeyOf({ kind: 'd6', texts: faces, color: COLOR, cellPx: 128, plate: true }));
+    const other = createFaceTextureStore({ ...deps(fakeContext().ctx), cellPx: 256 }).canvasFor('d6', faces, COLOR);
+    expect(other.key).not.toBe(a.key);
   });
 
   it('Given 解く / When dispose を 2 回 / Then 持っていた全部が 1 回ずつ解かれる', () => {

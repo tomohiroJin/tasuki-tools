@@ -41,6 +41,7 @@ import type { PhysicalDie } from './simulate';
 import type { ShapeKind } from './shapes';
 import type { TokenColor, StageTokens } from './stage-colors';
 import { BOARD, CAMERA, CRYSTAL, RECORD, RENDER } from './stage-params';
+import type { StageSlot } from './types';
 
 /** ライトの強さ（物理の単位。環境の地図が主で、これは影と陰の向きを足す） */
 const LIGHT = { key: 2.4, ambient: 0.55, keyPosition: [4, 10, 6] as const, shadowSpan: 12 } as const;
@@ -130,6 +131,16 @@ export interface DieBuild {
   readonly labels: TrayLabels;
   /** 数字の格子のテクスチャ（形・字・色ごとに 1 枚を使い回す。解くのは持ち主） */
   atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): Texture;
+}
+
+/** 1 盤ぶんの描く内容。`build` が null の間は空の盤（受け皿だけ）。`pose` はダイスごとの位置と向き（描画器と、主スレッドの組み立ての両方が読むので、ここに置く） */
+export interface TrayDraw {
+  readonly key: string;
+  readonly slot: StageSlot;
+  /** 盤の床の広さ（物理のダイスの個数で決まる。選ぶあいだの空の盤も同じ広さ） */
+  readonly board: BoardSize;
+  readonly build: DieBuild | null;
+  readonly pose: Float32Array | null;
 }
 
 export interface TrayScene {

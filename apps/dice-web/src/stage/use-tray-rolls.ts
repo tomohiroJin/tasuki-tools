@@ -14,7 +14,7 @@
  */
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { DiceColor } from '@tasuki/dice-core';
-import { boardFor, type BoardSize } from './board';
+import { boardFor } from './board';
 import { stepChoice, START_CHOICE, type ChoiceProgress, type ChosenRoll } from './choose-roll';
 import { labelsForTray } from './face-labels';
 import { needsFrame, mayCompute } from './frame-loop';
@@ -22,19 +22,12 @@ import { placedPose } from './place';
 import { monotonicMs, placeOnArrival, playbackMs, poseOf, topIndicesOf } from './playback';
 import { physicalDiceOf, type PhysicalDie } from './simulate';
 import { COMPUTE } from './stage-params';
-import type { DieBuild } from './stage-scene';
+import type { DieBuild, TrayDraw } from './stage-scene';
 import { EMPTY_TRAY_CACHE, cacheGet, cachePut, type TrayCache } from './tray-cache';
-import type { StageDie, StageSlot, StageTray } from './types';
+import type { StageDie, StageTray } from './types';
 
-/** 1 盤ぶんの描く内容。`build` が null の間は空の盤（受け皿だけ）。`pose` はダイスごとの位置と向き */
-export interface TrayDraw {
-  readonly key: string;
-  readonly slot: StageSlot;
-  /** 盤の床の広さ（物理のダイスの個数で決まる。選ぶあいだの空の盤も同じ広さ） */
-  readonly board: BoardSize;
-  readonly build: DieBuild | null;
-  readonly pose: Float32Array | null;
-}
+/** 1 盤ぶんの描く内容（型の置き場は描画器も読む `stage-scene.ts`。ここからも引ける） */
+export type { TrayDraw };
 
 export interface TrayEngineCallbacks {
   /** 描く。描画器が無いあいだは何もしない関数でよい。投げたら `onFailure` */
