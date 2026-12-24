@@ -286,6 +286,8 @@ describe('契約・文脈・後片付け', () => {
     h.send(init(3));
     h.send({ type: 'draw', gen: 3, seq: 'x' });
     h.send({ type: 'nope' });
+    // 形はほぼ正しいが、seq が文字・姿が配列の draw（検めずに描けば描けてしまう）
+    h.send({ type: 'draw', gen: 3, seq: 'x', frames: [{ key: 'a', slot: 0, board, pose: [1, 2] }], rects: RECTS, builds: [], atlases: [] });
     expect(h.posts.filter((p) => p.type === 'failed')).toEqual([{ type: 'failed', gen: 3 }]);
     expect(h.renderers[0]!.drawn).toHaveLength(0);
   });

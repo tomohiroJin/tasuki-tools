@@ -2433,7 +2433,7 @@ export const PKG_MUTATIONS = [
     note: "#849。文脈を失っても数字の盤へ退避せず、盤が空のまま止まる。",
   },
   {
-    label: "Worker が契約に合わない通信でも失敗を返すだけで、その先を処理し続ける",
+    label: "Worker が受けた通信を契約で検めず、そのまま処理する",
     patch: "apps-dice-web--worker-draws-invalid-message.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-worker-runtime.test.ts"],
