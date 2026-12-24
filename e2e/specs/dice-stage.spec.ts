@@ -580,7 +580,8 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     await expect(qualityToggle(page)).toHaveValue('standard');
   });
 
-  test('Given 品質を 20 回切り替える / When 文脈とコンソールを見る / Then 生きた文脈は現在の 1 つだけで、"Too many active WebGL contexts" が無く、3D のまま', async ({
+  for (const renderer of ['worker', 'main'] as const) {
+  test(`Given 品質を 20 回切り替える（${renderer} で描く） / When 文脈とコンソールを見る / Then 生きた文脈は現在の 1 つだけで、"Too many active WebGL contexts" が無く、3D のまま`, async ({
     page,
     consoleWatcher,
   }) => {
@@ -589,12 +590,13 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
 
     // Given: 作られた WebGL2 の文脈を全部覚えておく（GC に頼らず、手放されたかを数える）
     await trackWebglContexts(page);
+    // main: Worker で描けない端末（`transferControlToOffscreen` が無い）。主スレッドの描画器の `dispose` も、同じ数え方で確かめる（ADR 0044 の影響）
+    if (renderer === 'main') await removeTransferControl(page);
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
     // 描画器ができたしるし: Worker の `OffscreenCanvas` には three が `data-engine` を付けられない（DOM の canvas ではない）ので、
     // 覚えた文脈の総数が 1 つ増え、描き終えた（`data-painted`）ことで待つ
-    const worker = await stageRenderer(page);
-    expect(worker, '初めは Worker で描く').toBe('worker');
+    expect(await stageRenderer(page), `初めは ${renderer} で描く`).toBe(renderer);
     await openPanel(page);
 
     // When: 切り替えのたびに canvas が作り直される。新しい canvas に描画器（three が `data-engine` を付ける）ができるのを待つ
@@ -613,11 +615,12 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     const contexts = await liveWebglContexts(page);
     expect(contexts.total, '切り替えのたびに文脈を作り直している（数える対象が在る）').toBeGreaterThanOrEqual(20);
     expect(contexts.live, '古い canvas の文脈を手放している').toBe(1);
-    expect(workerCount(page), 'Worker は 1 つのまま（canvas を移し替える）').toBe(1);
-    await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'worker');
+    expect(workerCount(page), renderer === 'worker' ? 'Worker は 1 つのまま（canvas を移し替える）' : 'Worker を起こさない').toBe(renderer === 'worker' ? 1 : 0);
+    await expect(stageRoot(page)).toHaveAttribute('data-renderer', renderer);
     expect(consoleWatcher.messages.filter((line) => line.includes('Too many active WebGL contexts')), '文脈が溜まっていない').toEqual([]);
     expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
   });
+  }
 });
 
 /**
@@ -816,9 +819,11 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
     return attributes.width / box.width;
   };
 
-  test('Given 振った後 / When 1280×800・1920×1080・1024×768 で見る / Then 盤は入力の左に並んで画面の中に収まり、ログは下の段。canvas は盤の箱を満たし、描画の大きさは箱に追従する', async ({ page }) => {
-    // Given: 描画の大きさは、覚えた文脈（Worker の中の文脈）から読む
+  for (const renderer of ['worker', 'main'] as const) {
+  test(`Given 振った後（${renderer} で描く） / When 1280×800・1920×1080・1024×768 で見る / Then 盤は入力の左に並んで画面の中に収まり、ログは下の段。canvas は盤の箱を満たし、描画の大きさは箱に追従する`, async ({ page }) => {
+    // Given: 描画の大きさは、覚えた文脈（Worker の中の文脈）から読む。main は Worker で描けない端末（主スレッドの描画器でも同じ追従を確かめる。ADR 0044 の影響）
     await trackWebglContexts(page);
+    if (renderer === 'main') await removeTransferControl(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
     await roll(page, '2D6');
@@ -858,7 +863,9 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
       expect(boxes.board.right - boxes.board.left, `${label}: 幅ごとに盤の箱の大きさが違う（測り方が空振りしていない）`).not.toBe(lastWidth);
       lastWidth = boxes.board.right - boxes.board.left;
     }
+    expect(await stageRenderer(page), `最後まで ${renderer} で描いている`).toBe(renderer);
   });
+  }
 
   test('Given 画面の高さを変える / When 1280 の幅で 600・800・900 の高さにする / Then 盤の箱は高さに合わせて大きさを変え（下限と上限の中）、入力と同じ高さで、ログと重ならない', async ({ page }) => {
     // Given
