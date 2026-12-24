@@ -111,6 +111,44 @@ describe("復元の再試行と検証", () => {
     assert.equal(calls, 4);
   });
 
+  test("isRestoredFn が投げ続けても、抜けずに「戻っていない」として最大試行回数まで再試行する（#831 の /code-review）", () => {
+    // Given: 戻ったかの確かめ（ls-files・hash-object）が投げる —— ファイルが途中で消えた・clean フィルタが失敗した、など
+    let checkoutCalls = 0;
+    let result;
+    // When
+    assert.doesNotThrow(() => {
+      result = restoreWithRetry(["a.ts"], {
+        checkoutFn: () => {
+          checkoutCalls += 1;
+        },
+        isRestoredFn: () => {
+          throw new Error("hash-object failed");
+        },
+        waitFn: () => {},
+        maxAttempts: 3,
+      });
+    }, "isRestoredFn の例外がそのまま抜け、再試行も致命の知らせも飛ばした");
+    // Then: 致命的な結果を返す（呼び出し側が知らせを出し、マーカーを残す）
+    assert.equal(result.restored, false);
+    assert.equal(result.attempts, 3);
+    assert.equal(checkoutCalls, 3);
+  });
+
+  test("isRestoredFn が 1 回だけ投げ、次の試行で戻れば、戻ったとする", () => {
+    let calls = 0;
+    const result = restoreWithRetry(["a.ts"], {
+      checkoutFn: () => {},
+      isRestoredFn: () => {
+        calls += 1;
+        if (calls === 1) throw new Error("ENOENT");
+        return true;
+      },
+      waitFn: () => {},
+      maxAttempts: 5,
+    });
+    assert.deepEqual(result, { restored: true, attempts: 2 });
+  });
+
   test("致命的な結果のメッセージに、残っているファイル名がすべて出る", () => {
     // Given / When
     const msg = formatRestoreFailureMessage(
@@ -123,6 +161,18 @@ describe("復元の再試行と検証", () => {
     // Then: 見逃しようのない書き方であること（致命的だと分かる語と試行回数）
     assert.match(msg, /手動/);
     assert.match(msg, /5/);
+  });
+
+  test("致命的な結果のメッセージが、git status が空でも残りうることと、確かめ方・戻し方を示す（#831）", () => {
+    // Given / When
+    const msg = formatRestoreFailureMessage(["apps/x.ts"], 5);
+    // Then: stat が index と一致すると git status は空で、git checkout -- も書き戻さない。中身で確かめ、時刻を進めてから戻す
+    assert.match(msg, /git status/);
+    assert.match(msg, /git hash-object apps\/x\.ts/);
+    assert.match(msg, /git rev-parse :apps\/x\.ts/);
+    assert.match(msg, /touch apps\/x\.ts/);
+    // パスはリポジトリ直下からの相対。apps/ から流すと apps/apps/x.ts を探して失敗する（#831 のレビュー）
+    assert.match(msg, /リポジトリの直下で/);
   });
 });
 

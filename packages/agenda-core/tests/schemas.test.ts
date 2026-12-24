@@ -140,6 +140,16 @@ describe("AgendaCommandSchema", () => {
     expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "x".repeat(16) })).toBe(true);
     expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "x".repeat(17) })).toBe(false);
   });
+
+  it("agenda.next の seq は省略できる（古い画面）。載せるなら 0 以上の安全な整数（#833）", () => {
+    expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "s-1" })).toBe(true);
+    expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "s-1", seq: 0 })).toBe(true);
+    expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "s-1", seq: Number.MAX_SAFE_INTEGER })).toBe(true);
+    expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "s-1", seq: -1 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "s-1", seq: 1.5 })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "s-1", seq: "1" })).toBe(false);
+    expect(ok(AgendaCommandSchema, { command: "agenda.next", stepId: "s-1", seq: Number.MAX_SAFE_INTEGER + 1 })).toBe(false);
+  });
 });
 
 describe("ScenarioInputSchema", () => {

@@ -21,20 +21,23 @@
  *
  * - `git checkout [<rev>] -- <path>…`・`git checkout <path>`（実在するパス 1 つ）: そのパスの**作業ツリーの未コミットの変更**（index との差）を見る。
  *   `git checkout -b|-B <名前> [<開始点>]`・`git checkout <枝>`（実在するパスでない 1 語）・`git checkout --detach [<rev>]` は枝の操作で、git 自身が上書きを拒むので通す
- * - `git restore [--] <path>…`: 同じく作業ツリーの変更。`git restore --staged|-S [--] <path>…` は作業ツリーを消さないので通す
+ * - `git restore [--worktree|-W] [--source <rev>] [--] <path>…`: 同じく作業ツリーの変更。`git restore --staged|-S [--] <path>…` は作業ツリーを消さないので通す。
+ *   `--staged --worktree`（`-SW`・`-WS` も）は index も戻すので、ステージ済みの変更も見る（#836）
  * - `git stash [push|save] [-u|--include-untracked] [-m <文>]`: 追跡中の変更（index も含む。`-u` は追跡外も）を見る。
  *   `stash list|show`・`pop`・`apply`（引数なし）は通す。`drop`・`clear`・`branch` ほかは聞く（変更の有無を読み切れない）
  * - `git reset --hard [-q] [<rev>]`: 追跡中の変更を見る。`--soft`・`--mixed`・`-q` と rev・path だけの reset は通す。ほかの選択肢（`--merge`・`--keep`・省略形）は聞く
  *   （`<rev>` が HEAD 以外のときは、push していないコミットを落とすので、`agent-guard.mjs` の `HISTORY_COMMANDS` が別に聞く）
  * - `git clean`: `-n`・`--dry-run` があれば通す。ほかは聞く
  * - `git switch <枝>`・`git switch -c <名前> [<開始点>]`・`git switch --detach|-d [<rev>]`（どれも `-q` 可）は通す。ほかの選択肢（`-f`・`--discard-changes`・`-C`）は聞く
+ * - 引数が `-h`・`--help` の 1 つだけの形（`git restore -h` ほか）は、使い方を出すだけなので通す（#836 のレビュー）
  * - 先頭の `git -C <リテラルのパス>` は 1 つだけ読み、そのパスを作業ツリーとして上の形を確かめる（#612。兄弟の作業ツリーでは
  *   Claude Code の `cd` が次の呼び出しに残らないため）。`-C` が 2 つ以上・ほかの全体の選択肢・`$`・先頭の `~`・波括弧のある形と、
  *   `-C` の先が実在するディレクトリでない形（グロブほか、シェルが展開する語）は聞く
  *
  * ## 手順書との関係
  *
- * `docs/guides/procedures/adversarial-review.md` の `git checkout origin/main -- <テスト>` → `git checkout HEAD -- <テスト>` は、
+ * #837 以降、手順書は往復しない（重ねたらコミットする）。作業ツリー側の差だけを見るこの決まりは、往復していた頃からのもので、今も正しい。
+ * 往復（`git checkout origin/main -- <テスト>` → `git checkout HEAD -- <テスト>`）は、
  * 1 回目で index と作業ツリーを書き換える（HEAD との差は **ステージ済みの変更**になる）ので、2 回目を止めないよう、
  * `checkout`・`restore` では**作業ツリーの未コミットの変更（index との差）だけ**を見る。ステージ済みだけの変更を
  * `git checkout <rev> -- <path>` が上書きするときは聞かない（ADR-0037 の残余）。stash と reset --hard は index の変更も見る。
@@ -122,6 +125,9 @@ function classify({ sub, rest }, exists) {
   if (rest.some(hasShellExpansion)) return UNKNOWN_FORM;
   // 組み込みの外の名前（別名・外部コマンド）は、何を走らせるか読めない（候補の側と同じ許可リスト）
   if (!GIT_BUILTIN_SUBS.has(sub)) return UNKNOWN_FORM;
+  // 選択肢が -h・--help の 1 つだけなら、使い方（`git help <sub>`）を出すだけで何も消さない（#836 のレビュー）。
+  // ほかの語と並ぶ形（`git restore -h a.ts`）は、使い方を出すだけとは限らないので下の判定に任せる
+  if (rest.length === 1 && (rest[0] === "-h" || rest[0] === "--help")) return SAFE;
   const quiet = (w) => w === "-q" || w === "--quiet";
   if (sub === "checkout") {
     const words = rest.filter((w) => !quiet(w));
@@ -152,8 +158,10 @@ function classify({ sub, rest }, exists) {
     return ASK_DISCARD;
   }
   if (sub === "restore") {
-    // 許可リスト: --staged/-S・--source <rev>/-s <rev>（`=`・つなげた形も）・`--`・path だけ。ほかの選択肢（--worktree・-p ほか）は読み切れない
+    // 許可リスト: --staged/-S・--worktree/-W（束ねた -SW・-WS も）・--source <rev>/-s <rev>（`=`・つなげた形も）・`--`・path だけ。
+    // ほかの選択肢（-p・省略形の --work・-s を束ねた -Ws ほか）は読み切れない
     let staged = false;
+    let worktree = false;
     let withRev = false;
     const paths = [];
     let ended = false;
@@ -162,7 +170,12 @@ function classify({ sub, rest }, exists) {
       if (ended || !w.startsWith("-")) paths.push(w);
       else if (w === "--") ended = true;
       else if (w === "--staged" || w === "-S") staged = true;
-      else if (w === "-s" || w === "--source") {
+      // --worktree/-W は既定の動き（作業ツリーを戻す）を明示するだけ（#836）
+      else if (w === "--worktree" || w === "-W") worktree = true;
+      else if (w === "-SW" || w === "-WS") {
+        staged = true;
+        worktree = true;
+      } else if (w === "-s" || w === "--source") {
         withRev = true;
         i += 1; // 値は次の語
       } else if (/^--source=./.test(w) || /^-s[^-\s]/.test(w)) withRev = true;
@@ -170,8 +183,10 @@ function classify({ sub, rest }, exists) {
     }
     if (paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
     if (paths.length === 0) return ASK_DISCARD;
-    if (staged) return SAFE;
-    return { verdict: "check", target: { kind: "paths", paths, scope: "worktree", ...(withRev ? { withRev: true } : {}) } };
+    // --staged だけは index だけを戻し、作業ツリーを消さない
+    if (staged && !worktree) return SAFE;
+    // --staged --worktree は index と作業ツリーの両方を戻すので、ステージ済みの変更も見る（#836）
+    return { verdict: "check", target: { kind: "paths", paths, scope: staged ? "any" : "worktree", ...(withRev ? { withRev: true } : {}) } };
   }
   if (sub === "stash") {
     const [first, ...tail] = rest;

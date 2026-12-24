@@ -1,0 +1,8 @@
+diff --git a/apps/agenda-web/src/components/RunControls.tsx b/apps/agenda-web/src/components/RunControls.tsx
+--- a/apps/agenda-web/src/components/RunControls.tsx
++++ b/apps/agenda-web/src/components/RunControls.tsx
+@@ -57,3 +57,3 @@
+         </button>
+-        <button type="button" className="ui-button ui-button--lg run-next" disabled={disabled} onClick={() => currentId !== null && onNext(currentId, view.advanceSeq)}>
++        <button type="button" className="ui-button ui-button--lg run-next" disabled={disabled} onClick={() => currentId !== null && onNext(currentId, 0)}>
+           {NEXT_BUTTON}

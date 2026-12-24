@@ -206,6 +206,98 @@ describe("selectMutations: --changed の選び方", () => {
   });
 });
 
+/**
+ * 宣言のファイルの差分（#829）。宣言のファイル（`scripts/lib/mutation-declarations/` の下）は機構の一覧に入るが、
+ * 全件に倒さず、基準の宣言と今の宣言を比べて、足した・変えた宣言だけを選ぶ。
+ * 束ねる入口（`scripts/lib/mutation-declarations.mjs`）と ID の決め方（`mutation-id.mjs`）は読み込みの仕組みなので、全件に倒す。
+ */
+const DECL_DIR = "scripts/lib/mutation-declarations/";
+const DECL_ENTRY = "scripts/lib/mutation-declarations.mjs";
+const D_A = { id: 1, pkg: "apps/a", patch: "m01-a.patch", tests: ["tests/a.test.ts"], label: "a" };
+const D_B = { id: 2, pkg: "apps/b", patch: "m02-b.patch", tests: ["tests/b.test.ts"], label: "b" };
+const D_D = { id: 3, pkg: "apps/d", patch: "m03-d.patch", tests: ["tests/d.test.ts"], label: "d" };
+const D_NEW = { id: "apps-d--new", pkg: "apps/d", patch: "apps-d--new.patch", tests: ["tests/d.test.ts"], label: "new" };
+const D_SCRIPTS = { id: 5, pkg: "scripts", patch: "m05-s.patch", tests: ["lib/s.test.mjs"], label: "s" };
+const DECL_TOUCHES = { 1: ["apps/a/src/x.ts"], 2: ["packages/c/src/y.ts"], 3: ["apps/d/src/z.ts"], "apps-d--new": ["apps/d/src/z.ts"], 5: ["scripts/x.mjs"] };
+
+/** 宣言の差分の造作。`base` は基準の宣言（配列）か、読み込みが投げる Error。 */
+function changedDecl(changedFiles, base) {
+  return {
+    ...changed(changedFiles),
+    mechanismFiles: ["scripts/mutation-check.mjs", "scripts/lib/mutation-select.mjs", DECL_ENTRY, "scripts/lib/mutation-id.mjs", `${DECL_DIR}apps-a.mjs`, `${DECL_DIR}apps-d.mjs`, `${DECL_DIR}reservations.mjs`],
+    declarationDir: DECL_DIR,
+    loadBaseDeclarations: () => {
+      if (base instanceof Error) throw base;
+      return base;
+    },
+    affectedFilesOf: (m) => DECL_TOUCHES[m.id],
+  };
+}
+
+describe("selectMutations: --changed と宣言のファイルの差分（#829）", () => {
+  const BASE = [D_A, D_B, D_D, D_SCRIPTS];
+
+  test("宣言を 1 件足しただけの差分は、全件に倒さずその 1 件だけを選ぶ", () => {
+    const s = selectMutations([...BASE, D_NEW], changedDecl([`${DECL_DIR}apps-d.mjs`, "scripts/mutations/apps-d--new.patch"], BASE));
+    assert.equal(s.fallbackToAll, null);
+    assert.deepEqual(ids(s), ["apps-d--new"]);
+    assert.match(s.selected[0].reasons.join(), /宣言を足した/);
+  });
+
+  test("パッチを置かずに宣言だけを足した差分でも、その宣言を選ぶ（パッチ自体の規則に頼らない）", () => {
+    const s = selectMutations([...BASE, D_NEW], changedDecl([`${DECL_DIR}apps-d.mjs`], BASE));
+    assert.deepEqual(ids(s), ["apps-d--new"]);
+  });
+
+  test("宣言を足した差分に対象のファイルの変更があれば、今までの規則でそのファイルに当たる変異も選ぶ", () => {
+    const s = selectMutations([...BASE, D_NEW], changedDecl([`${DECL_DIR}apps-d.mjs`, "packages/c/src/y.ts"], BASE));
+    assert.deepEqual(ids(s), [2, "apps-d--new"]);
+  });
+
+  test("宣言の tests だけを変えた差分は、その 1 件を選ぶ", () => {
+    const head = [D_A, { ...D_B, tests: ["tests/b2.test.ts"] }, D_D, D_SCRIPTS];
+    const s = selectMutations(head, changedDecl([`${DECL_DIR}apps-b.mjs`], BASE));
+    assert.equal(s.fallbackToAll, null);
+    assert.deepEqual(ids(s), [2]);
+    assert.match(s.selected[0].reasons.join(), /宣言を変えた/);
+  });
+
+  test("宣言の pkg を変えた差分も、その 1 件を選ぶ（キーの並びの違いは変えたことにしない）", () => {
+    const head = [{ label: "a", tests: ["tests/a.test.ts"], patch: "m01-a.patch", pkg: "apps/a", id: 1 }, D_B, { ...D_D, pkg: "apps/dd" }, D_SCRIPTS];
+    assert.deepEqual(ids(selectMutations(head, changedDecl([`${DECL_DIR}apps-d.mjs`], BASE))), [3]);
+  });
+
+  test("消した宣言は選ばない（全件にも倒さない）", () => {
+    const s = selectMutations([D_A, D_D, D_SCRIPTS], changedDecl([`${DECL_DIR}apps-b.mjs`], BASE));
+    assert.equal(s.fallbackToAll, null);
+    assert.deepEqual(ids(s), []);
+  });
+
+  test("宣言のファイルの変更は pkg 配下の変更に数えない（pkg が scripts の変異を全部選ばない）", () => {
+    const s = selectMutations([...BASE, D_NEW], changedDecl([`${DECL_DIR}apps-d.mjs`, `${DECL_DIR}reservations.mjs`], BASE));
+    assert.deepEqual(ids(s), ["apps-d--new"]);
+  });
+
+  test("読み込みの仕組みのファイル（束ねる入口・ID の決め方）の差分は、今までどおり全件に倒す", () => {
+    for (const mech of [DECL_ENTRY, "scripts/lib/mutation-id.mjs"]) {
+      const s = selectMutations([...BASE, D_NEW], changedDecl([`${DECL_DIR}apps-d.mjs`, mech], BASE));
+      assert.deepEqual(ids(s), [1, 2, 3, 5, "apps-d--new"]);
+      assert.match(s.fallbackToAll, new RegExp(`変異検査の機構が変わった（${mech.replaceAll(".", "\\.")}）`));
+    }
+  });
+
+  test("基準の宣言を読めなければ全件に倒し、理由を出す", () => {
+    const s = selectMutations([...BASE, D_NEW], changedDecl([`${DECL_DIR}apps-d.mjs`], new Error("git show が失敗した")));
+    assert.deepEqual(ids(s), [1, 2, 3, 5, "apps-d--new"]);
+    assert.match(s.fallbackToAll, /基準の宣言を読めない（git show が失敗した）/);
+  });
+
+  test("宣言のファイルが差分に無ければ、基準の宣言を読まない", () => {
+    const s = selectMutations(BASE, changedDecl(["apps/a/src/other.ts"], new Error("読んではならない")));
+    assert.deepEqual(ids(s), [1]);
+  });
+});
+
 describe("selectMutations: --id / --pkg / 全件", () => {
   test("全件はすべてを宣言の順に返す", () => {
     assert.deepEqual(ids(selectMutations(MUTS, { kind: "all" })), [1, 2, 3, 4]);
@@ -367,6 +459,19 @@ describe("全件に倒れる前に知らせる（#508）", () => {
     assert.equal(narrowingCandidates(MUTS, { kind: "all" }), null);
   });
 
+  test("絞る候補は、足した・変えた宣言も拾い、基準の宣言を読めなければその規則だけを外す（#829）", () => {
+    const base = [D_A, D_B, D_D, D_SCRIPTS];
+    const head = [D_A, { ...D_B, tests: ["tests/b2.test.ts"] }, D_D, D_SCRIPTS, D_NEW];
+    // 入口（機構）が変わって全件に倒れても、足した・変えた宣言は候補に残る
+    const resolved = changedDecl([DECL_ENTRY, `${DECL_DIR}apps-d.mjs`, `${DECL_DIR}apps-b.mjs`], base);
+    assert.notEqual(selectMutations(head, resolved).fallbackToAll, null);
+    assert.deepEqual(narrowingCandidates(head, resolved).map((m) => m.id), [2, "apps-d--new"]);
+    // 基準を読めず全件に倒れたときは、宣言の規則を外して残りの規則で選び直す（投げない）
+    const unreadable = changedDecl([`${DECL_DIR}apps-d.mjs`, "apps/a/src/other.ts"], new Error("x"));
+    assert.match(selectMutations(head, unreadable).fallbackToAll, /基準の宣言を読めない/);
+    assert.deepEqual(narrowingCandidates(head, unreadable).map((m) => m.id), [1]);
+  });
+
   test("見込みは対照の組の重さの和で、--jobs のときは分けた最も長いワーカーの重さ（和を割らない。#546）", () => {
     const muts = [
       { id: 1, pkg: "a", tests: ["t1"] },
@@ -403,6 +508,9 @@ describe("全件に倒れる前に知らせる（#508）", () => {
     assert.match(lines[1], /^⚠ --changed が全件に切り替わりました/);
     assert.match(lines[1], /9p の上では 1 件 1〜2 分/);
     assert.match(lines[2], /node scripts\/mutation-check\.mjs --id 810,811（.*2 件・見込み約 20 秒/);
+    // 候補は足した・変えた宣言も拾う（#829）。拾わないのは基準の宣言を読めなかったときだけ
+    assert.match(lines[2], /差分のパッケージ・パッチ・足した・変えた宣言に当たる 2 件/);
+    assert.match(lines[2], /基準の宣言を読めなかったときは、宣言の書き換えだけの変異を拾いません/);
     const none = formatForecast({ kind: "changed", base: "origin/main" }, sel(526, "x"), { seconds: 1, jobs: 1, candidates: [] });
     assert.match(none[2], /--id <ID> か --pkg <パッケージ>/);
   });

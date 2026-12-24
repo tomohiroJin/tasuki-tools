@@ -1,0 +1,10 @@
+--- a/scripts/lib/mutation-select.mjs
++++ b/scripts/lib/mutation-select.mjs
+@@ -202,7 +202,6 @@ function diffDeclarations(baseDeclarations, headDeclarations) {
+   const result = new Map();
+   for (const d of headDeclarations) {
+     if (!before.has(d.id)) result.set(d.id, "宣言を足した");
+-    else if (before.get(d.id) !== canonical(d)) result.set(d.id, "宣言を変えた");
+   }
+   return result;
+ }

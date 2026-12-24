@@ -21,6 +21,84 @@ export function affectedFilesOf(patchPath) {
 }
 
 /**
+ * files を index の中身へ書き戻す（変異を戻す 1 回の試み）。通常サイクルの復元（入口の `restoreCurrentMutation`）と
+ * 前回の異常終了からの回復（下の `recoverFromCrashedRun`）の両方がこれを通る。
+ *
+ * **先に mtime を、index の mtime と必ず違う遠い過去へずらす（#831）。** `git checkout --` は stat（大きさ・時刻）が index と一致した
+ * ファイルを「最新」とみなし、中身を読まずに飛ばす。同じ大きさの変異が秒の粒度で同じ時刻に当たると、変異が当たったままでも書き戻さない
+ * （`git update-index --refresh`・`--really-refresh` も stat が一致したものは読み直さない。2026-12-24 に一時リポジトリで実測）。
+ * stat が index と食い違えば、git は中身を比べて書き戻す。戻ったかは呼び出し側が中身のハッシュで確かめる
+ * （`mutation-git.mjs` の `isRestoredToHead`）。無いファイルは触らない（作らない）。
+ *
+ * ずらす先は epoch 0（1970-01-01）。index の mtime が 0 のエントリだけは 1 秒にする（`staleTimeFor`）。
+ * **「今」にしない理由**（#831 の /code-review）: git は mtime を秒の粒度で比べる。変異を当てて戻すまでが index の mtime と同じ秒に
+ * 収まると、「今」も同じ秒になって stat が一致したままになり、1 回目が書き戻さない（300ms の再試行が秒の境目を越えるかに頼る）。
+ * **決め打ちの epoch 0 にしない理由**（#831 の最後の確かめ）: index の mtime が 0 のエントリでは一致してしまい、何度試しても戻らない。
+ *
+ * 後始末: 書き戻しの後、前触りの遠い過去の時刻のまま残ったファイルは、時刻を「今」へ戻す（時刻で見るビルドの道具が古いファイルと読むため）。
+ * git 2.43.0 では、前触りした同じ中身のファイルも checkout が書き直すので、ここに入るのは主に `git checkout --` が失敗したとき
+ * （index.lock の競合など。呼び出し側の `restoreWithRetry` が再試行する）。
+ *
+ * @param {string[]} files - cwd からの相対パス
+ * @param {{ cwd?: string, stdio?: import("node:child_process").StdioOptions }} [opts]
+ */
+export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit" } = {}) {
+  const touch = (f, time) => {
+    try {
+      fs.utimesSync(path.join(cwd, f), time, time);
+    } catch {
+      // 無い（消えた）ファイルは時刻を変えられない。git checkout -- が作り直す
+    }
+  };
+  const stale = staleTimeFor(files, cwd);
+  for (const f of files) touch(f, stale.get(f));
+  try {
+    execFileSync("git", ["checkout", "--", ...files], { cwd, stdio });
+  } finally {
+    const now = new Date();
+    for (const f of files) {
+      try {
+        if (fs.statSync(path.join(cwd, f)).mtimeMs === stale.get(f).getTime()) touch(f, now);
+      } catch {
+        // 無いファイルは見ない
+      }
+    }
+  }
+}
+
+/**
+ * 前触りの時刻を files ごとに決める: epoch 0。ただし index の mtime（秒）が 0 のエントリは 1 秒（index と必ず違う値にする）。
+ * index の mtime は `git ls-files --debug` で読む。読めなければ（index に無いファイル・git の失敗）epoch 0 のまま。
+ *
+ * @param {string[]} files
+ * @param {string} cwd
+ * @returns {Map<string, Date>}
+ */
+function staleTimeFor(files, cwd) {
+  const result = new Map(files.map((f) => [f, new Date(0)]));
+  let out = "";
+  try {
+    out = execFileSync("git", ["-c", "core.quotePath=false", "ls-files", "--debug", "--", ...files], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return result;
+  }
+  let current = null;
+  for (const line of out.split("\n")) {
+    if (!line.startsWith(" ")) {
+      current = line;
+      continue;
+    }
+    const m = line.match(/^\s+mtime: (\d+):/);
+    if (m && current !== null && result.has(current) && Number(m[1]) === 0) result.set(current, new Date(1000));
+  }
+  return result;
+}
+
+/**
  * 適用中の変異をディスクに残すマーカー。
  *
  * **なぜメモリだけでは足りないか。** 入口（`mutation-check.mjs`）の signal ハンドラは SIGINT/SIGTERM/SIGHUP しか捕まえられない。
@@ -56,8 +134,7 @@ export function recoverFromCrashedRun() {
     .filter(Boolean);
 
   const outcome = decideCrashRecovery(files, {
-    checkoutFn: () =>
-      execFileSync("git", ["checkout", "--", ...files], { cwd: REPO_ROOT, stdio: "inherit" }),
+    checkoutFn: () => checkoutFromIndex(files),
     isRestoredFn: () => isRestoredToHead(files),
     waitFn: () => sleepSync(RESTORE_RETRY_DELAY_MS),
     clearMarkerFn: clearMarker,

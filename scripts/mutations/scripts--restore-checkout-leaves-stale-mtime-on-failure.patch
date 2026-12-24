@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-marker.mjs b/scripts/lib/mutation-marker.mjs
+index 3f393ddd6..722c53154 100644
+--- a/scripts/lib/mutation-marker.mjs
++++ b/scripts/lib/mutation-marker.mjs
+@@ -58,7 +58,7 @@ export function checkoutFromIndex(files, { cwd = REPO_ROOT, stdio = "inherit" }
+     const now = new Date();
+     for (const f of files) {
+       try {
+-        if (fs.statSync(path.join(cwd, f)).mtimeMs === stale.get(f).getTime()) touch(f, now);
++        if (fs.statSync(path.join(cwd, f)).mtimeMs === stale.get(f).getTime()) touch(f, stale.get(f));
+       } catch {
+         // 無いファイルは見ない
+       }

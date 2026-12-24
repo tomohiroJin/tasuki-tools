@@ -1961,4 +1961,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/undo-notice.test.tsx"],
     note: "#771 の 3 切れ目のレビュー。切断中は ← が効かないのに、取り消せると案内する。",
   },
+  {
+    label: "同期フックの「次へ」が、押した時点の通番を載せずに送る",
+    patch: "apps-agenda-web--next-sync-sends-no-seq.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/use-agenda-sync.test.tsx"],
+    note: "#833。サーバーが古い画面の「次へ」を通番で捨てられず、取り消した進みがもう一度起きる。",
+  },
+  {
+    label: "手元の帯の「次へ」が、押した時点の通番でなく 0 を載せて送る",
+    patch: "apps-agenda-web--next-button-sends-zero-seq.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/agenda-room.test.tsx"],
+    note: "#833。通番が 0 でない会で、サーバーが通番の違いで捨てて「次へ」が効かない。",
+  },
+  {
+    label: "映す表示の → が、押した時点の通番でなく 0 を載せて送る",
+    patch: "apps-agenda-web--projection-right-sends-zero-seq.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/projection-view.test.tsx"],
+    note: "#833。通番が 0 でない会で、→ を押してもサーバーが捨てて進まない。",
+  },
+  {
+    label: "映す表示の「次へ」ボタンが、押した時点の通番でなく 0 を載せて送る",
+    patch: "apps-agenda-web--projection-next-button-sends-zero-seq.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/projection-view.test.tsx"],
+    note: "#833。通番が 0 でない会で、映す表示のボタンを押してもサーバーが捨てて進まない。",
+  },
 ];

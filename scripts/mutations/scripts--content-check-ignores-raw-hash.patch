@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-git.mjs b/scripts/lib/mutation-git.mjs
+index dd84f1658..813785913 100644
+--- a/scripts/lib/mutation-git.mjs
++++ b/scripts/lib/mutation-git.mjs
+@@ -114,7 +114,7 @@ export function contentMismatches(files, cwd = REPO_ROOT) {
+     if (entry.mode === "120000") return false;
+     if (entry.blob === null) return true; // 衝突中
+     if (!exists(f)) return true; // index にあるのに消えている
+-    return filtered.get(f) !== entry.blob && raw.get(f) !== entry.blob;
++    return filtered.get(f) !== entry.blob;
+   });
+ }
+ 

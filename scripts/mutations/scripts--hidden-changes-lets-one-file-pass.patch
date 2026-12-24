@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-git.mjs b/scripts/lib/mutation-git.mjs
+index e13a77a9d..e47020a69 100644
+--- a/scripts/lib/mutation-git.mjs
++++ b/scripts/lib/mutation-git.mjs
+@@ -119,7 +119,7 @@ export function contentMismatches(files, cwd = REPO_ROOT) {
+  */
+ export function hiddenChangesRefusal(files, cwd = REPO_ROOT) {
+   const hidden = contentMismatches(files, cwd);
+-  if (hidden.length === 0) return null;
++  if (hidden.length <= 1) return null;
+   return (
+     "[mutation-check] 作業ツリーに、git status に出ない変更があります（stat が index と一致したまま、中身が違う）。\n" +
+     "前の実行の変異が当たったまま残っているか、未コミットの変更です。変異検査は復元のために\n" +

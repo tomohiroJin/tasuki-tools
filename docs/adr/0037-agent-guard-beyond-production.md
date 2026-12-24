@@ -260,7 +260,7 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 3. **書き直せば読める形の git は、聞かずに deny にして、書き直し方を返す。** 未コミットの変更を消しうる git（`checkout`・`restore`・`stash`・`reset`・`clean`・`switch` ほか）が、単純でない形（つないだ・環境変数や `cd` を前に付けた・`bash -c`・変数や展開・`-C` の先が無い）で書かれたとき、
    deny の理由に直し方を書く（`REWRITE_GUIDE`）: 未コミットの変更を消しうる git は 1 呼び出しに 1 つ・先頭を `git`・別の作業ツリーは `git -C <パスそのまま>`・変数・`~`・グロブ・波括弧・`$(…)`・`$'…'` を使わない・別名を使わず組み込みの名前で書く・`xargs`・`parallel` を経た git は下位コマンドにかかわらず止まる（対象を並べて 1 回の git に書く）。消さない git・読むだけの `git status`・`git log`・git 以外のコマンドは何とつないでもよい。
    `AGENTS.md` の「コマンドの書き方」の細目はここへ移した。deny は人が承認する道が無いので、直し方が理由に無いと詰まる（変異 `scripts--discard-deny-without-rewrite-guide` が守る）。
-   **deny にするのは書き直せば読める形だけ**（PR #817 の /code-review で直した）。単独の単純な git で書かれた破棄の操作そのもの（`git clean -f`・`git stash drop|clear`・`git checkout -f`・`git switch -f|-C`・`git reset --keep|--merge`・`git rm -f`・`git worktree remove --force`・`git restore --worktree`・`git submodule update --force` ほか）は、書き直しても確かめられず、人が承認する道が要るので、変更の有無にかかわらず **ask**（変異 `scripts--discard-ask-form-denied` が守る）。
+   **deny にするのは書き直せば読める形だけ**（PR #817 の /code-review で直した）。単独の単純な git で書かれた破棄の操作そのもの（`git clean -f`・`git stash drop|clear`・`git checkout -f`・`git switch -f|-C`・`git reset --keep|--merge`・`git rm -f`・`git worktree remove --force`・`git restore --worktree`〈2026-12-24 の [追記](./0037-agent-guard-beyond-production.md#追記2026-12-24836--作業ツリーを明示した-restore-も変更を見る)で、変更を見る形へ移した〉・`git submodule update --force` ほか）は、書き直しても確かめられず、人が承認する道が要るので、変更の有無にかかわらず **ask**（変異 `scripts--discard-ask-form-denied` が守る）。
    `git reset --hard -q HEAD` のように並びが違うだけの形は `git reset --hard` と同じに変更を見る。候補の判定は、文字列全体の素朴な走査でなく、字句に分けたコマンドの語（`findGitInvocations`）で行う: `git` の破棄の下位コマンドを実際に流すときだけ候補にし、`rm -rf x/.git`・`git status && pnpm clean`・heredoc の本文の文章は deny にしない（変異 `scripts--discard-candidate-by-naive-string-scan`）。
    つないだ形でも、候補の呼び出しがすべて消さない形（読むだけ・枝の切り替えほか）なら通す（変異 `scripts--discard-connected-safe-forms-denied`・`scripts--discard-connected-checkout-word-as-branch`）
 4. **フックは無状態のまま、許可リストに倒す。** 賢い解析（連鎖を単純なコマンドごとに読む作り・宛先の PR を引く作り）は足さない（決定 7・「途中で捨てた作り」）
@@ -347,6 +347,23 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
   変異: `scripts--discard-git-alias-not-candidate`・`scripts--discard-git-alias-classified-safe`・`scripts--discard-git-builtin-list-lacks-status`
 - **作り直した変異**: コードの行がずれて当たらなくなった 15 件（`m1533`・`m1709`・`m5675`・`m5678` と `scripts--` の 11 件）は、同じ壊し方でパッチを作り直した（`m5675` は `kill 1` を聞かない壊し方、`m5678` は負の数を読まない壊し方に当たりが変わった）。
   `scripts--discard-variable-subcommand-not-candidate` は、組み込みの許可リストが `$S` も候補にするため、変数と別名の両方を落とす壊し方にした
+
+## 追記（2026-12-24・#836） — 作業ツリーを明示した restore も変更を見る
+
+- **ステータス**: Accepted（2026-12-24 起草。PR #841 のマージで採択）
+- **背景**: `git restore` の許可リストに `--worktree`/`-W` が無く、`git restore --source origin/main --worktree -- <path>` が、対象に未コミットの変更が無くても読み切れない破棄の操作として ask になった。
+  #826 のレビュー役 2 体が main と比べるためにこの形を使い、4 件聞いた（うち 2 件は作業ツリーが clean で、失う変更は無かった）。1 件目は承認まで約 12 時間止まった
+- **決めたこと**: `restore` の許可リストに `--worktree`/`-W` を足す（追記（#804）の決定 3 の「破棄の操作そのもの」の例の `git restore --worktree` は、例に残したまま、変更を見る形へ移した旨の注をこの追記へのリンクつきで付けた）
+  - `--worktree` だけ（`--source`/`-s` つきも）は、既定の動き（作業ツリーを戻す）を明示するだけなので、rev 無し・rev つきの今の形と同じく、作業ツリーの変更（index との差）を見る（scope `worktree`）
+  - `--staged --worktree`（束ねた `-SW`・`-WS` も）は index と作業ツリーの両方を戻すので、ステージ済みの変更も見る（scope `any`）。`--staged` だけは今までどおり通す
+  - 長い選択肢の省略形（`--work`）・値を取る `-s` を束ねた形（`-Ws <rev>`）・ほかの選択肢を束ねた形（`-SWp`）は、今までどおり読み切れない形として ask
+  - 未コミットの変更を消しうる git（`restore`・`checkout`・`reset`・`clean`・`stash`・`switch` ほか）で、引数が `-h`・`--help` の 1 つだけの形は、使い方を出すだけなので聞かずに通す（#836 のレビュー。`git restore -h` が人に聞いた。
+    レビュー役が実際の git で、この 6 つに `-h` を付けても使い方を出すだけで何も消さないことを確かめた）。変異: `scripts--discard-help-with-other-words-passes`
+- **試験で示したこと**: `discard-guard.test.mjs` の「確かめてよい単純な形」に 9 形を足し、実際の git で、clean なら通す・作業ツリーに変更があれば聞く・`--staged --worktree` はステージ済みだけでも聞く・`--worktree` だけはステージ済みだけなら通す、を確かめた。
+  変異: `scripts--discard-restore-worktree-passes`・`scripts--discard-restore-staged-worktree-passes`・`scripts--discard-restore-staged-worktree-scope-worktree`
+- **残余**: 聞かずに通す形が増える（clean な作業ツリーでの `--worktree`）。変更があれば今までどおり聞くので、決定 1 の「実際に未コミットの変更を消す操作」の範囲は変わらない
+  `--staged` だけの restore（`-S` も）は、index だけを戻して作業ツリーを消さないので、今も変更を見ずに通す（ステージ済みの変更は index から外れるが、作業ツリーに残る）
+  `-h`・`--help` を 1 つだけ渡す形も、聞かずに通す形として増えた。`-h`・`--help` がほかの語と並ぶ形（`git restore -h a.ts`・`git checkout -h -- a.ts`・`git clean -h -f`）は、使い方を出すだけとは限らないので今までどおり聞く
 
 ## 追記（2026-12-24・#835） — コマンドの書き方を見る判定
 
