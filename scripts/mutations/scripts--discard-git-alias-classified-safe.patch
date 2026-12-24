@@ -1,11 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 3c2491d24..a3fcca0ba 100644
 --- a/scripts/lib/discard-guard.mjs
 +++ b/scripts/lib/discard-guard.mjs
-@@ -121,7 +121,7 @@
+@@ -123,7 +123,7 @@ function classify({ sub, rest }, exists) {
    // シェルが展開する語（`{a,b}`・`{a..c}`・先頭の `~`）は、展開前の文字のままでは git status に渡せない（コードレビュー 1）
    if (rest.some(hasShellExpansion)) return UNKNOWN_FORM;
    // 組み込みの外の名前（別名・外部コマンド）は、何を走らせるか読めない（候補の側と同じ許可リスト）
 -  if (!GIT_BUILTIN_SUBS.has(sub)) return UNKNOWN_FORM;
 +  if (false) return UNKNOWN_FORM;
-   const quiet = (w) => w === "-q" || w === "--quiet";
-   if (sub === "checkout") {
-     const words = rest.filter((w) => !quiet(w));
+   // 選択肢が -h・--help の 1 つだけなら、使い方（`git help <sub>`）を出すだけで何も消さない（#836 のレビュー）。
+   // ほかの語と並ぶ形（`git restore -h a.ts`）は、使い方を出すだけとは限らないので下の判定に任せる
+   if (rest.length === 1 && (rest[0] === "-h" || rest[0] === "--help")) return SAFE;
