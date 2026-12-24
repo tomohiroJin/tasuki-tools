@@ -2636,6 +2636,13 @@ export const PKG_MUTATIONS = [
     note: "#849。倒れた直後は片付けより先に描くループが走りうる。取っ手が描けたと答えると、新しい canvas が空のまま data-painted が真になる。",
   },
   {
+    label: "止まった盤だけになっても、描くループが次の予約を続ける（続きが要るかを見ない）",
+    patch: "apps-dice-web--tray-rolls-reserves-when-settled.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-tray-rolls.test.tsx"],
+    note: "#849。静かな盤の間も毎フレーム描き続け、Worker の道では Worker と合成が SwiftShader を取り合ってスクロールなどが遅れる。E2E（dice-stage の「静かな盤は何も送らず」）も同じ壊し方で赤になる。",
+  },
+  {
     label: "Worker の入口が、描き終えの合図（presented）を返さない",
     patch: "apps-dice-web--worker-entry-never-presents.patch",
     pkg: "apps/dice-web",
