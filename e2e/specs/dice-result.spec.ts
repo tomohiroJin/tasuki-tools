@@ -288,7 +288,8 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     }
     await expect(scroller).toBeFocused();
     await page.keyboard.press('PageDown');
-    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    // PageDown は滑らかなスクロール（アニメーション）で動く。Worker の描画と合成のコマを分け合う混んだ環境では、1 コマごとが遅れて 5 秒（既定）で足りないことがある
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop), { timeout: SETTLE_TIMEOUT_MS }).toBeGreaterThan(0);
   });
 
   test('Given 中継で 50 件の満杯のログを届け、領域を下の方までスクロールして、見えている先頭の行の位置を測る / When もう 1 人が実際に振る・続けて中継で伏せた行の 1 つを公開に書き換える / Then 測った行の画面の上の位置が動かない（1px 以内）', async ({
