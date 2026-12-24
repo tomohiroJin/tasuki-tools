@@ -5,12 +5,12 @@
  * 8D6 の転がりの 2 秒間（振って 0.3 秒後から）に、描き方ごとに数える:
  * - 主スレッドの `requestAnimationFrame` の呼び出し（描くループの刻み。主スレッドで描く道では、これが描いたコマ数）
  * - Worker の道: 送った `draw`・返った `drawn`・返った `presented`（`drawn` と `presented` を分けた効き目）
- * 流し方: `TASUKI_E2E_MEASURE_FILE=/path/measure.jsonl pnpm -C e2e e2e specs/dice-stage-measure.spec.ts --workers 1 --repeat-each 5 --retries 0`
+ * 流し方: `TASUKI_E2E_LAG_FILE=/path/lag.jsonl TASUKI_E2E_MEASURE_FILE=/path/measure.jsonl pnpm -C e2e e2e specs/dice-stage-measure.spec.ts --workers 1 --repeat-each 5 --retries 0`
  */
 import { appendFileSync } from 'node:fs';
 import { expect, test } from '../fixtures/test';
 import { createRoomAndOpenDice, notationInput, rollButton } from '../support/dice';
-import { WORKER_STATS, watchLag } from '../support/lag-probe';
+import { WORKER_STATS } from '../support/lag-probe';
 import { expectStage3d, removeTransferControl, stageRoot } from '../support/dice-stage';
 
 const MEASURE_FILE = process.env['TASUKI_E2E_MEASURE_FILE'] ?? '';
@@ -19,9 +19,9 @@ const WINDOW_MS = 2_000;
 
 if (MEASURE_FILE !== '') {
   for (const mode of ['worker', 'main'] as const) {
-    test(`測定: ${mode} で 8D6 が転がる ${WINDOW_MS}ms の、1 秒あたりのコマ数`, async ({ page }, testInfo) => {
-      // Worker の数え（`workerProbeScript`）を使う。停止の記録の道具は付けるだけ（記録先は別）
-      await watchLag(page.context(), 'measure', testInfo, '/dev/null');
+    test(`測定: ${mode} で 8D6 が転がる ${WINDOW_MS}ms の、1 秒あたりのコマ数`, async ({ page }) => {
+      // Worker の数え（`workerProbeScript`）は、fixture が `TASUKI_E2E_LAG_FILE` のあるときに付ける
+      expect(process.env['TASUKI_E2E_LAG_FILE'] ?? '', 'この測定は TASUKI_E2E_LAG_FILE も要る（Worker の数えを付けるため）').not.toBe('');
       await page.addInitScript(() => {
         const original = window.requestAnimationFrame.bind(window);
         const counter = { raf: 0 };
