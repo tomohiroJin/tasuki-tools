@@ -31,6 +31,26 @@ test.describe('3D の舞台は WebKit（iPhone）でも Worker で描かれる',
 
     // Then: 3D のまま、Worker の OffscreenCanvas で描く。出目は隠した数字の盤がログと同じ並びで持つ
     await expectStage3d(page);
+    // TMP-DIAG（#853 の調べ。消す）: WebKit が主スレッドへ倒れた理由を CI のログへ出す
+    const diag = await page.evaluate(() => {
+      const probe = (make: () => unknown) => {
+        try {
+          return String(make() !== null);
+        } catch (e) {
+          return `throws: ${String(e)}`;
+        }
+      };
+      return {
+        ua: navigator.userAgent,
+        worker: typeof Worker,
+        offscreen: typeof OffscreenCanvas,
+        transferControl: typeof (HTMLCanvasElement.prototype as { transferControlToOffscreen?: unknown }).transferControlToOffscreen,
+        offscreenWebgl2: typeof OffscreenCanvas === 'undefined' ? 'n/a' : probe(() => new OffscreenCanvas(4, 4).getContext('webgl2')),
+        offscreenWebgl: typeof OffscreenCanvas === 'undefined' ? 'n/a' : probe(() => new OffscreenCanvas(4, 4).getContext('webgl')),
+        canvasWebgl2: probe(() => document.createElement('canvas').getContext('webgl2')),
+      };
+    });
+    console.log(`TMP-DIAG ${JSON.stringify(diag)} messages=${JSON.stringify(consoleWatcher.messages)}`);
     await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'worker');
     expect(reading.values, '2D6 の出目が 2 つ').toHaveLength(2);
     await expectNumbersValues(page, reading.values);
