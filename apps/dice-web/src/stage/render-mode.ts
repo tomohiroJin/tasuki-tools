@@ -70,10 +70,11 @@ export function fallbackFor(event: FailureEvent, phase: Phase): Fallback {
 
 /**
  * 主スレッドで描く道（`data-renderer="main"`）の `data-painted`。この道には `presented` が無いので、描くループがその `tick` で描き、
- * 続きが要らない（転がっていない・選んでいない・大きさの変化が無い）ときに真、要りが立てば（`requested`）・続きが要れば偽。初めは偽（通知もしない）。
+ * 描き終えて（`drew`）、その後に描き直しの要り（`requested`）が立っていないときに真、要りが立てば偽。初めは偽（通知もしない）。
+ * 転がりが続くかは見ない（時計を止めた画面では、次の `tick` は来ず、最後に描いた絵が撮る絵になる）。
  * 前提: 主スレッドの canvas は、同じタスクで描いた絵が撮る絵に出る。
  */
-export function createMainPaint(onPainted: (painted: boolean) => void): { drew(more: boolean): void; requested(): void } {
+export function createMainPaint(onPainted: (painted: boolean) => void): { drew(): void; requested(): void } {
   let painted = false;
   const set = (value: boolean): void => {
     if (value === painted) return;
@@ -81,7 +82,7 @@ export function createMainPaint(onPainted: (painted: boolean) => void): { drew(m
     onPainted(value);
   };
   return {
-    drew: (more) => set(!more),
+    drew: () => set(true),
     requested: () => set(false),
   };
 }

@@ -11,7 +11,9 @@ const runtime = createWorkerRuntime({
   post: (message) => self.postMessage(message),
   createRenderer: createDiceRenderer,
   afterPresent: (done) => {
-    requestAnimationFrame(() => done());
+    // rAF を 2 回待つ。1 回だと、全件を並列に流した重い描画で、合図（`presented`）の直後に撮った絵が 1 コマ前のままのことがあった
+    // （止めた時計の 8D6 を 12 回流して 2 回。2 回待つと 44 回中 0 回）。コンポジタが Worker の最後の絵を取り込むまでに、描画のコマがもう 1 つ要る
+    requestAnimationFrame(() => requestAnimationFrame(() => done()));
   },
 });
 

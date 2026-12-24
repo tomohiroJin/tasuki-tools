@@ -433,20 +433,19 @@ describe('主スレッドで描く道の data-painted（createMainPaint）', () 
     expect(seen).toEqual([]);
   });
 
-  it('Given 描いて続きが要らない / When drew(false) / Then true。続きが要る（drew(true)）・要りが立つ（requested）と false に戻る', () => {
+  it('Given 描いた / When drew / Then true（転がりが続いていても、描いた絵が撮る絵）。描き直しの要りが立つ（requested）と false に戻り、描くと true。同じ値は 2 度知らせない', () => {
     const seen: boolean[] = [];
     const paint = createMainPaint((value) => seen.push(value));
-    paint.drew(true);
-    expect(seen).toEqual([]);
-    paint.drew(false);
+    paint.requested();
+    expect(seen, '初めから偽なので、要りが立っても知らせない').toEqual([]);
+    paint.drew();
     expect(seen).toEqual([true]);
-    paint.drew(false);
+    paint.drew();
     expect(seen).toEqual([true]);
     paint.requested();
     expect(seen).toEqual([true, false]);
-    paint.drew(false);
-    paint.drew(true);
-    expect(seen).toEqual([true, false, true, false]);
+    paint.drew();
+    expect(seen).toEqual([true, false, true]);
   });
 });
 

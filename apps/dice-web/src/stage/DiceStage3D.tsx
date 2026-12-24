@@ -51,12 +51,18 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   // 描き方。Worker の型が無い端末は初めから主スレッド。倒したら、同じページの中では Worker に戻さない（canvas を移していれば作り直す）
   const [mode, setMode] = useState<RenderMode>(() => initialRenderMode(workerSupport()));
   const [canvasEpoch, setCanvasEpoch] = useState(0);
-  const [painted, setPainted] = useState(false);
-  const [mainPaint] = useState(() => createMainPaint(setPainted));
+  const rootRef = useRef<HTMLDivElement>(null);
+  // `data-painted` は React の状態にせず、根の属性へ直に書く。状態の更新は遅れて描かれるので、止めた時計の上で撮る側が古い true を読みうる
+  // （偽にするのは、送った・描いた同じ呼び出しの中）。属性の初めの値は JSX の定数 "false"
+  const writePainted = useCallback((painted: boolean): void => {
+    rootRef.current?.setAttribute('data-painted', String(painted));
+  }, []);
+  const [mainPaint] = useState(() => createMainPaint(writePainted));
   const onFallbackToMain = useCallback((canvasMoved: boolean): void => {
     setMode('main');
+    writePainted(false);
     if (canvasMoved) setCanvasEpoch((epoch) => epoch + 1);
-  }, []);
+  }, [writePainted]);
   // 描画の失敗は、描くループ・送る側・Worker のどこから来ても数字の盤への知らせを 1 度だけ
   const failedRef = useRef(false);
   const failOnce = useCallback((): void => {
@@ -113,7 +119,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
     onFallbackToMain,
     onContextLost,
     onRenderFailed: failOnce,
-    onPainted: setPainted,
+    onPainted: writePainted,
   });
 
   // 区画の割り方・間が変わったら、転がりをやり直さずに描き直す
@@ -137,7 +143,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   }, []);
 
   return (
-    <div className="dice-stage3d" data-layout={layout} data-quality={quality} data-renderer={mode} data-painted={String(painted)}>
+    <div className="dice-stage3d" ref={rootRef} data-layout={layout} data-quality={quality} data-renderer={mode} data-painted="false">
       {/* 盤が 1 つも無いあいだは、CSS が空の盤（床と縁）を描き、まだ振られていない旨を飾りの字で出す（読み上げは下の数字の盤が同じ文を持つので二重にしない） */}
       <div className={trays.length === 0 ? 'dice-stage3d-board dice-stage3d-board--empty' : 'dice-stage3d-board'} ref={boardRef}>
         {/* 品質が変わるとアンチエイリアスの設定が変わるので、canvas ごと作り直す（文脈の設定は作った後に変えられない） */}

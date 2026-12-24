@@ -62,7 +62,7 @@ export async function watchLag(context: BrowserContext, label: string, testInfo:
 export async function finishLag(context: BrowserContext, label: string, testInfo: TestInfo, file: string): Promise<void> {
   if (file === '') return;
   for (const page of context.pages()) {
-    let ticks = 0;
+    let ticks: number;
     try {
       ticks = await page.evaluate((name) => (globalThis as unknown as Record<string, { ticks: number } | undefined>)[name]?.ticks ?? 0, LAG_STATS);
     } catch {
