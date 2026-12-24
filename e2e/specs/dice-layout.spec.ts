@@ -620,7 +620,9 @@ test.describe('幅をまたいだ後も、ログのシートを開ける', () =>
       await settleRailLayout(page);
       await expect(page.getByRole('tab', { name: /^ログ/ }), `${wide}: タブになる`).toBeVisible();
       await page.setViewportSize({ width: narrow, height: 844 });
-      // 作りが追いつく前は古い（広い幅の）作りで、シートの `<dialog>` が無いので `toBeHidden` が恒真になる。追いついてから確かめる
+      // 作りが追いつく前は古い（広い幅の）作りで、シートの `<dialog>` が無いので `toBeHidden` が恒真になる。追いついてから確かめる。
+      // ただし開いた状態が閉じに戻らない欠陥（変異 5295）でも、描き直した `<dialog>` には showModal が呼ばれず、この行は通る。
+      // その欠陥を見分けるのは、次の「もう一度開く」（開いたままの状態では押しても開かない）
       await settleRailLayout(page);
       await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow} に戻った: 閉じた状態から`).toBeHidden();
       await page.getByRole('button', { name: /^ログ/ }).click();
