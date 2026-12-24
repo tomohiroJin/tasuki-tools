@@ -58,10 +58,6 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
     rootRef.current?.setAttribute('data-painted', String(painted));
   }, []);
   const [mainPaint] = useState(() => createMainPaint(writePainted));
-  // 描画器（動的 import の塊）が出来るまで、描いても canvas は空のまま。描けたことにしない（`handleRef` が空なら `draw` は黙って抜ける）
-  const onMainDrew = useCallback((): void => {
-    if (handleRef.current !== null) mainPaint.drew();
-  }, [mainPaint]);
   const onFallbackToMain = useCallback((canvasMoved: boolean): void => {
     setMode('main');
     writePainted(false);
@@ -95,9 +91,8 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
     rectsRef.current = rects;
   }, [rects]);
 
-  const draw = useCallback((frames: readonly TrayDraw[]): void => {
-    handleRef.current?.draw(frames, rectsRef.current);
-  }, []);
+  // 描けたか（描画器がまだ無ければ false。倒れた直後に残った止めた Worker の取っ手も false）を返す。主スレッドの道の `data-painted` はこれだけを頼りにする
+  const draw = useCallback((frames: readonly TrayDraw[]): boolean => handleRef.current?.draw(frames, rectsRef.current) ?? false, []);
   // Worker で描くとき、格子の貼り付けは Worker 側で作る。主スレッドの組み立ては「格子の持ち主が揃った」ことだけを見る（呼ばれない）
   const atlasFor = faces === null ? null : mode === 'worker' ? workerAtlasMarker : faces.atlasFor;
   const { requestFrame, composeNow } = useTrayRolls({
@@ -106,7 +101,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
     atlasFor,
     onLabelFailed,
     onFailure: failOnce,
-    onDrew: mode === 'main' ? onMainDrew : undefined,
+    onDrew: mode === 'main' ? mainPaint.drew : undefined,
     onRequested: mode === 'main' ? mainPaint.requested : undefined,
   });
   useDiceRenderer({ enabled: mode === 'main', surface, tokens, size, handleRef, onContextLost, onUnavailable: onRendererUnavailable, onImportFailed: failOnce, requestFrame });

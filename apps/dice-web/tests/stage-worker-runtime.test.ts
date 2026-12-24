@@ -112,6 +112,7 @@ function harness(options: { createReturnsNull?: boolean } = {}) {
             }
             renderer.drawn.push({ frames, rects });
             calls.push('renderer.draw');
+            return true;
           },
           dispose: () => {
             renderer.calls.push('dispose');

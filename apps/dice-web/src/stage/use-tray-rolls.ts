@@ -30,8 +30,8 @@ import type { StageDie, StageTray } from './types';
 export type { TrayDraw };
 
 export interface TrayEngineCallbacks {
-  /** 描く。描画器が無いあいだは何もしない関数でよい。投げたら `onFailure` */
-  readonly draw: (frames: readonly TrayDraw[]) => void;
+  /** 描く（投げたら `onFailure`）。描けたかを返す（描画器がまだ無い・止めた Worker の取っ手は false。false のとき `onDrew` を呼ばない） */
+  readonly draw: (frames: readonly TrayDraw[]) => boolean;
   /** 数字のテクスチャを引く関数。書体が決まるまで null（数字を貼る盤は空の盤のまま待つ） */
   readonly atlasFor: DieBuild['atlasFor'] | null;
   /** 割り付けに失敗した（舞台全体を数字の盤へ戻す） */
@@ -217,13 +217,14 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
     const now = deps.now();
     const visible = mayCompute(deps.visibility());
     let anyRolling: boolean;
+    let drew: boolean;
     try {
       if (visible) stepOnce(now);
       const composed = composeFrames(now);
       anyRolling = composed.anyRolling;
       // 大きさの変化は、この描きで受けた。描いている最中に新しく届いたぶんだけを、次のフレームの理由にする
       resized = false;
-      callbacks.draw(composed.frames);
+      drew = callbacks.draw(composed.frames);
     } catch {
       // 選ぶ計算・字の割り付け・姿の補間・描きのどれが投げても、数字の盤へ退避する（空の盤のまま同じ例外を繰り返さない）
       fail();
@@ -232,7 +233,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
     // 裏のタブでは回し続けない（戻ったとき `requestFrame` が再開する）
     const more = visible && needsFrame({ anyRolling, anyChoosing: choosing.size > 0, resized });
     if (more) handle = deps.requestFrame(tick);
-    callbacks.onDrew?.(more);
+    if (drew) callbacks.onDrew?.(more);
   }
 
   const engine: TrayEngine = {

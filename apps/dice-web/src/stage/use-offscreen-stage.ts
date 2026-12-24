@@ -163,9 +163,12 @@ function createSession(createWorker: StageWorkerFactory, read: () => SessionRead
       if (ended || worker === null || current === null) return;
       send({ type: 'resize', gen, width, height, pixelRatio: devicePixelRatio });
     },
-    draw(frames, nextRects): void {
+    draw(frames, nextRects): boolean {
+      // 止めた Worker（倒れた後・外れた後）の取っ手が、片付けの前に呼ばれても、描けたと答えない
+      if (ended || worker === null) return false;
       rects = nextRects;
       sender.draw(frames);
+      return true;
     },
     dispose(): void {
       // 片付けは `detach`（1 マイクロタスク遅らせる）が受け持つ

@@ -56,6 +56,7 @@ function harness(seed = 1) {
   const callbacks = {
     draw: vi.fn((frames: readonly TrayDraw[]) => {
       draws.push(frames);
+      return true;
     }),
     atlasFor: (() => {
       throw new Error('このテストでは格子を作らない');
@@ -543,7 +544,7 @@ describe('useTrayRolls', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
   });
 
-  function Probe({ trays, draw }: { trays: readonly StageTray[]; draw: (frames: readonly TrayDraw[]) => void }) {
+  function Probe({ trays, draw }: { trays: readonly StageTray[]; draw: (frames: readonly TrayDraw[]) => boolean }) {
     useTrayRolls({ trays, draw, atlasFor: null, onLabelFailed: vi.fn(), onFailure: vi.fn() });
     return null;
   }
@@ -559,7 +560,7 @@ describe('useTrayRolls', () => {
       queue.delete(handle);
     });
     vi.stubGlobal('cancelAnimationFrame', cancel);
-    const { unmount } = render(<Probe trays={[stageTray({ durationMs: 2200 })]} draw={vi.fn()} />);
+    const { unmount } = render(<Probe trays={[stageTray({ durationMs: 2200 })]} draw={vi.fn(() => true)} />);
     expect(queue.size).toBe(1);
     unmount();
     expect(cancel).toHaveBeenCalled();
@@ -575,7 +576,7 @@ describe('useTrayRolls', () => {
     });
     vi.stubGlobal('cancelAnimationFrame', (handle: number) => queue.delete(handle));
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-    render(<Probe trays={[stageTray({ durationMs: 2200 })]} draw={vi.fn()} />);
+    render(<Probe trays={[stageTray({ durationMs: 2200 })]} draw={vi.fn(() => true)} />);
     expect(queue.size).toBe(0);
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -644,5 +645,20 @@ describe('composeNow（Worker へ送るときに、今の時刻で姿を組む�
     expect(onRequested).toHaveBeenCalledTimes(1);
     h.flush();
     expect(onDrew).toHaveBeenLastCalledWith(false);
+  });
+
+  it('Given 描けなかった（draw が false を返す。描画器がまだ無い・止めた Worker の取っ手） / When tick で描く / Then onDrew を呼ばない。描けたら呼ぶ', () => {
+    const h = harness();
+    const onDrew = vi.fn();
+    h.engine.setCallbacks({ ...h.callbacks, onDrew });
+    h.engine.setTrays([stageTray({ durationMs: 2200 })]);
+    h.callbacks.draw.mockImplementation(() => false);
+    h.flush();
+    expect(h.callbacks.draw).toHaveBeenCalled();
+    expect(onDrew).not.toHaveBeenCalled();
+    h.callbacks.draw.mockImplementation(() => true);
+    h.engine.requestFrame();
+    h.flush();
+    expect(onDrew).toHaveBeenCalledTimes(1);
   });
 });

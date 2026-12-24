@@ -24,8 +24,8 @@ import { applyLook, buildCrystalEnvironmentScene, buildEnvironmentScene, createB
 export interface RendererHandle {
   /** 描画の大きさ（CSS の px）と端末の画素比 */
   resize(width: number, height: number, devicePixelRatio: number): void;
-  /** 全部の盤を、区画の矩形へ描く。区画の無い盤・外れた盤の場面は解く */
-  draw(frames: readonly TrayDraw[], rects: readonly SlotRect[]): void;
+  /** 全部の盤を、区画の矩形へ描く。区画の無い盤・外れた盤の場面は解く。**描けたか**を返す（解いた後・止めた Worker・まだ描けない取っ手は false） */
+  draw(frames: readonly TrayDraw[], rects: readonly SlotRect[]): boolean;
   /** 資源を全部解き、文脈を手放す。2 度目は何もしない */
   dispose(): void;
 }
@@ -100,8 +100,8 @@ export function createDiceRenderer(
       renderer.setPixelRatio(pixelRatioFor(devicePixelRatio, settings));
       renderer.setSize(nextWidth, nextHeight, false);
     },
-    draw(frames, rects): void {
-      if (disposed) return;
+    draw(frames, rects): boolean {
+      if (disposed) return false;
       renderer.setScissorTest(false);
       renderer.clear();
       renderer.setScissorTest(true);
@@ -128,6 +128,7 @@ export function createDiceRenderer(
         tray.dispose();
         scenes.delete(key);
       }
+      return true;
     },
     dispose(): void {
       if (disposed) return;
