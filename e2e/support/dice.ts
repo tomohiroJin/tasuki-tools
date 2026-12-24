@@ -88,11 +88,20 @@ export async function closeSheets(page: Page): Promise<void> {
     // `close` イベントは別のタスクで届く。GPU が詰まって主スレッドが 1 回に数秒以上止まると、`open` 属性が外れた後も中身が残ったまま 5 秒を越える
     // （#849 の再現: 3D の舞台が振りを描いている画面で、別の画面が GPU を詰まらせる。`.ui-drawer-body` が Expected 0・Received 1 のまま 5 秒）。
     // 止まりは必ず終わるので、この待ちだけ上限を延ばす（健全なときは延びない）
-    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
+    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0, { timeout: SHEET_CLOSE_TIMEOUT_MS });
   }
 }
 
-/** 幅を替えてから、画面が今の幅の作りへ描き変わるまでの上限（テストの時間切れ 60 秒より短く。`settleRailLayout`） */
+/**
+ * シートの閉じる処理（`close` イベントで中身が外れる）が終わるまでの上限（`closeSheets`）。
+ * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
+ */
+export const SHEET_CLOSE_TIMEOUT_MS = 30_000;
+
+/**
+ * 幅を替えてから、画面が今の幅の作りへ描き変わるまでの上限（`settleRailLayout`）。
+ * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
+ */
 export const LAYOUT_FOLLOW_TIMEOUT_MS = 30_000;
 
 /**
