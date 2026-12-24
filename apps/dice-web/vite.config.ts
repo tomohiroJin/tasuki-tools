@@ -11,6 +11,9 @@ export default defineConfig({
   // @tasuki/dev-hub-redirect）。ルームコードを伴わない URL は `/` へ送り返すが、
   // :5181 では `/` がこのサーバー自身なので、`/` を玄関（:5175）へ送って断つ。
   plugins: [react(), hubRedirectPlugin()],
+  // 3D の舞台の Worker（ADR 0044）は、モジュールの Worker として束ねる（既定の iife だと、動的 import を持つ束が作れない）。
+  // 束は同じ配信元の `/dice/assets/` に出る（CSP は変えない）
+  worker: { format: 'es' },
   server: {
     // 既定ポートを明示する。画面のアプリを同時に起動するため、既定のままだと取り合いになる。
     port: 5181,

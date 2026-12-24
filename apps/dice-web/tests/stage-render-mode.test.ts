@@ -3,7 +3,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { atlasKeyOf } from '../src/stage/face-atlas';
-import { atlasRequestsOf, createSender, fallbackFor, initialRenderMode, type AtlasRequest, type SenderDeps } from '../src/stage/render-mode';
+import { atlasRequestsOf, createMainPaint, createSender, fallbackFor, initialRenderMode, type AtlasRequest, type SenderDeps } from '../src/stage/render-mode';
 import type { DieBuild, TrayDraw } from '../src/stage/stage-scene';
 import type { TokenColor } from '../src/stage/stage-colors';
 import type { DrawMessage } from '../src/stage/worker-protocol';
@@ -423,6 +423,30 @@ describe('送り方: composeNow', () => {
     h.sender.stop();
     h.sender.draw();
     expect(h.posts).toHaveLength(0);
+  });
+});
+
+describe('主スレッドで描く道の data-painted（createMainPaint）', () => {
+  it('Given 初め / When 何も描いていない / Then false（通知もしない）', () => {
+    const seen: boolean[] = [];
+    createMainPaint((value) => seen.push(value));
+    expect(seen).toEqual([]);
+  });
+
+  it('Given 描いて続きが要らない / When drew(false) / Then true。続きが要る（drew(true)）・要りが立つ（requested）と false に戻る', () => {
+    const seen: boolean[] = [];
+    const paint = createMainPaint((value) => seen.push(value));
+    paint.drew(true);
+    expect(seen).toEqual([]);
+    paint.drew(false);
+    expect(seen).toEqual([true]);
+    paint.drew(false);
+    expect(seen).toEqual([true]);
+    paint.requested();
+    expect(seen).toEqual([true, false]);
+    paint.drew(false);
+    paint.drew(true);
+    expect(seen).toEqual([true, false, true, false]);
   });
 });
 

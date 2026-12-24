@@ -582,3 +582,67 @@ describe('useTrayRolls', () => {
     expect(queue.size).toBe(1);
   });
 });
+
+describe('composeNow（Worker へ送るときに、今の時刻で姿を組む。ADR 0044）', () => {
+  /** 止まる間際（置いた状態）で来る盤。選ぶ計算が要らず、すぐ姿が組める */
+  const arriving = (over: Partial<StageTray> = {}): StageTray => stageTray({ durationMs: 1000, elapsedMs: 950, ...over });
+
+  it('Given 選び終えた盤 / When composeNow / Then 描くループの tick と同じ組み方の姿を、今の時刻で返す。予約はしない', () => {
+    const h = harness();
+    h.engine.setTrays([arriving()]);
+    h.flush();
+    const drawn = h.draws.at(-1) as readonly TrayDraw[];
+    const composed = h.engine.composeNow();
+    expect(composed.map((f) => ({ key: f.key, slot: f.slot, board: f.board, hasBuild: f.build !== null }))).toEqual(drawn.map((f) => ({ key: f.key, slot: f.slot, board: f.board, hasBuild: f.build !== null })));
+    expect(Array.from(composed[0]?.pose as Float32Array)).toEqual(Array.from(drawn[0]?.pose as Float32Array));
+    expect(h.pending()).toBe(0);
+    expect(h.callbacks.draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given 選んでいる途中の盤 / When composeNow を 3 回 / Then stepChoice は呼ばれない（選ぶ計算を進めない）。盤は空のまま', () => {
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 2200 })]);
+    expect(stepChoice).not.toHaveBeenCalled();
+    for (let i = 0; i < 3; i++) {
+      const frames = h.engine.composeNow();
+      expect(frames[0]?.build).toBeNull();
+      expect(frames[0]?.pose).toBeNull();
+    }
+    expect(stepChoice).not.toHaveBeenCalled();
+  });
+
+  it('Given 姿の補間が投げる / When composeNow / Then 投げ直し、onFailure を 1 度だけ呼び、予約を取り消す。以後の tick は描かない', () => {
+    const h = harness();
+    h.engine.setTrays([arriving()]);
+    expect(h.pending()).toBe(1);
+    poseOf.mockImplementationOnce(() => {
+      throw new Error('補間できない');
+    });
+    expect(() => h.engine.composeNow()).toThrow('補間できない');
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+    expect(h.pending()).toBe(0);
+    expect(() => h.engine.composeNow()).not.toThrow();
+    h.engine.requestFrame();
+    h.flush();
+    expect(h.callbacks.draw).not.toHaveBeenCalled();
+    expect(h.callbacks.onFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given onDrew・onRequested / When tick で描く・要りが立つ / Then 描いた後に続きが要るかと、要りが立ったことを知らせる', () => {
+    const h = harness();
+    const onDrew = vi.fn();
+    const onRequested = vi.fn();
+    h.engine.setCallbacks({ ...h.callbacks, onDrew, onRequested });
+    h.engine.setTrays([stageTray({ durationMs: 2200 })]);
+    expect(onRequested).toHaveBeenCalled();
+    onRequested.mockClear();
+    h.flush();
+    expect(onDrew).toHaveBeenLastCalledWith(true);
+    for (let i = 0; i < 12 && h.pending() > 0; i++) h.flush();
+    h.advance(5000);
+    h.engine.requestFrame();
+    expect(onRequested).toHaveBeenCalledTimes(1);
+    h.flush();
+    expect(onDrew).toHaveBeenLastCalledWith(false);
+  });
+});

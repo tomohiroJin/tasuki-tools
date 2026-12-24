@@ -68,6 +68,24 @@ export function fallbackFor(event: FailureEvent, phase: Phase): Fallback {
   }
 }
 
+/**
+ * 主スレッドで描く道（`data-renderer="main"`）の `data-painted`。この道には `presented` が無いので、描くループがその `tick` で描き、
+ * 続きが要らない（転がっていない・選んでいない・大きさの変化が無い）ときに真、要りが立てば（`requested`）・続きが要れば偽。初めは偽（通知もしない）。
+ * 前提: 主スレッドの canvas は、同じタスクで描いた絵が撮る絵に出る。
+ */
+export function createMainPaint(onPainted: (painted: boolean) => void): { drew(more: boolean): void; requested(): void } {
+  let painted = false;
+  const set = (value: boolean): void => {
+    if (value === painted) return;
+    painted = value;
+    onPainted(value);
+  };
+  return {
+    drew: (more) => set(!more),
+    requested: () => set(false),
+  };
+}
+
 // ---- 送り方 ----
 
 /** 数字の格子 1 枚の注文 */

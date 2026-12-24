@@ -14,10 +14,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { STAGE_EMPTY } from '../copy-result';
 import { NumbersStage } from './NumbersStage';
 import { slotRects, type SlotRect } from './camera-fit';
+import type { DieBuild } from './stage-scene';
 import { settingsOf, type RenderSettings } from './quality-settings';
+import { createMainPaint, initialRenderMode, type RenderMode } from './render-mode';
 import type { StageProps } from './types';
 import { useDiceRenderer, type RendererHandle } from './use-dice-renderer';
 import { useFaceTextures } from './use-face-textures';
+import { defaultCreateWorker, useOffscreenStage, workerSupport, type StageWorkerFactory } from './use-offscreen-stage';
 import { useStageTokens } from './use-stage-tokens';
 import { useTrayRolls, type TrayDraw } from './use-tray-rolls';
 
@@ -30,21 +33,46 @@ export interface DiceStage3DProps extends StageProps {
   readonly onRenderFailed: () => void;
   /** 描画器を作れない（WebGL2 の文脈を作れない・環境の地図が作れない）。親は `webgl2` の理由で数字の盤へ戻す */
   readonly onRendererUnavailable: () => void;
+  /** Worker の起こし方（試験で偽物を渡す。既定は同じ配信元の束） */
+  readonly createWorker?: StageWorkerFactory;
 }
 
-export default function DiceStage3D({ trays, quality, layout, onContextLost, onLabelFailed, onRenderFailed, onRendererUnavailable }: DiceStage3DProps) {
+/** Worker で描くときの `atlasFor`（格子の持ち主が揃ったしるし）。貼り付けは Worker 側が作るので、呼ばれたら取り違え */
+const workerAtlasMarker: DieBuild['atlasFor'] = () => {
+  throw new Error('Worker で描くときは、主スレッドで格子の貼り付けを作らない');
+};
+
+export default function DiceStage3D({ trays, quality, layout, onContextLost, onLabelFailed, onRenderFailed, onRendererUnavailable, createWorker = defaultCreateWorker }: DiceStage3DProps) {
   const boardRef = useRef<HTMLDivElement>(null);
-  const [surface, setSurface] = useState<{ readonly canvas: HTMLCanvasElement; readonly settings: RenderSettings } | null>(null);
+  const [rawSurface, setRawSurface] = useState<{ readonly canvas: HTMLCanvasElement; readonly settings: RenderSettings; readonly epoch: number } | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const handleRef = useRef<RendererHandle | null>(null);
   const settings = settingsOf(quality);
+  // 描き方。Worker の型が無い端末は初めから主スレッド。倒したら、同じページの中では Worker に戻さない（canvas を移していれば作り直す）
+  const [mode, setMode] = useState<RenderMode>(() => initialRenderMode(workerSupport()));
+  const [canvasEpoch, setCanvasEpoch] = useState(0);
+  const [painted, setPainted] = useState(false);
+  const [mainPaint] = useState(() => createMainPaint(setPainted));
+  const onFallbackToMain = useCallback((canvasMoved: boolean): void => {
+    setMode('main');
+    if (canvasMoved) setCanvasEpoch((epoch) => epoch + 1);
+  }, []);
+  // 描画の失敗は、描くループ・送る側・Worker のどこから来ても数字の盤への知らせを 1 度だけ
+  const failedRef = useRef(false);
+  const failOnce = useCallback((): void => {
+    if (failedRef.current) return;
+    failedRef.current = true;
+    onRenderFailed();
+  }, [onRenderFailed]);
   // canvas と、それを作ったときの設定を組で持つ。見た目が変わると canvas ごと替わる（この参照も品質が変わるときだけ変わる）
   const attachCanvas = useCallback(
     (element: HTMLCanvasElement | null): void => {
-      setSurface(element === null ? null : { canvas: element, settings });
+      setRawSurface(element === null ? null : { canvas: element, settings, epoch: canvasEpoch });
     },
-    [settings],
+    [settings, canvasEpoch],
   );
+  // 倒して canvas を作り直す間（新しい canvas の ref が届くまで）、移した後の古い canvas を描画器へ渡さない
+  const surface = rawSurface !== null && rawSurface.epoch === canvasEpoch ? rawSurface : null;
 
   const tokenSet = useStageTokens(boardRef, onRenderFailed);
   const tokens = tokenSet === null ? null : tokenSet.tokens;
@@ -60,9 +88,33 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   const draw = useCallback((frames: readonly TrayDraw[]): void => {
     handleRef.current?.draw(frames, rectsRef.current);
   }, []);
-  const atlasFor = faces === null ? null : faces.atlasFor;
-  const { requestFrame } = useTrayRolls({ trays, draw, atlasFor, onLabelFailed, onFailure: onRenderFailed });
-  useDiceRenderer({ surface, tokens, size, handleRef, onContextLost, onUnavailable: onRendererUnavailable, onImportFailed: onRenderFailed, requestFrame });
+  // Worker で描くとき、格子の貼り付けは Worker 側で作る。主スレッドの組み立ては「格子の持ち主が揃った」ことだけを見る（呼ばれない）
+  const atlasFor = faces === null ? null : mode === 'worker' ? workerAtlasMarker : faces.atlasFor;
+  const { requestFrame, composeNow } = useTrayRolls({
+    trays,
+    draw,
+    atlasFor,
+    onLabelFailed,
+    onFailure: failOnce,
+    onDrew: mode === 'main' ? mainPaint.drew : undefined,
+    onRequested: mode === 'main' ? mainPaint.requested : undefined,
+  });
+  useDiceRenderer({ enabled: mode === 'main', surface, tokens, size, handleRef, onContextLost, onUnavailable: onRendererUnavailable, onImportFailed: failOnce, requestFrame });
+  useOffscreenStage({
+    enabled: mode === 'worker',
+    createWorker,
+    surface,
+    tokens,
+    size,
+    handleRef,
+    faces,
+    composeNow,
+    requestFrame,
+    onFallbackToMain,
+    onContextLost,
+    onRenderFailed: failOnce,
+    onPainted: setPainted,
+  });
 
   // 区画の割り方・間が変わったら、転がりをやり直さずに描き直す
   useEffect(() => {
@@ -85,11 +137,11 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   }, []);
 
   return (
-    <div className="dice-stage3d" data-layout={layout} data-quality={quality}>
+    <div className="dice-stage3d" data-layout={layout} data-quality={quality} data-renderer={mode} data-painted={String(painted)}>
       {/* 盤が 1 つも無いあいだは、CSS が空の盤（床と縁）を描き、まだ振られていない旨を飾りの字で出す（読み上げは下の数字の盤が同じ文を持つので二重にしない） */}
       <div className={trays.length === 0 ? 'dice-stage3d-board dice-stage3d-board--empty' : 'dice-stage3d-board'} ref={boardRef}>
         {/* 品質が変わるとアンチエイリアスの設定が変わるので、canvas ごと作り直す（文脈の設定は作った後に変えられない） */}
-        <canvas key={quality} ref={attachCanvas}className="dice-stage3d-canvas" aria-hidden="true" />
+        <canvas key={`${quality}-${canvasEpoch}`} ref={attachCanvas} className="dice-stage3d-canvas" aria-hidden="true" />
         {trays.length === 0 && (
           <p className="dice-stage3d-empty" aria-hidden="true">
             {STAGE_EMPTY}

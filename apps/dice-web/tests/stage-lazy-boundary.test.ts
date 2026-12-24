@@ -206,8 +206,8 @@ describe('3D の配信の境', () => {
   });
 
   it('Given src/ の全ファイル / When three・cannon-es を読むファイルを集める / Then どれも src/stage/ の下で、DiceStage3D.tsx から（動的 import・Worker の先も辿って）届く', () => {
-    // Worker を起こす側（`use-offscreen-stage.ts`）が入るまでは、Worker の入口からも辿る
-    const reach = new Set([...chunkReach(path.join(SRC, 'stage/DiceStage3D.tsx')), ...chunkReach(path.join(SRC, 'stage/stage-worker.ts'))]);
+    // Worker の入口は、`use-offscreen-stage.ts` の `new Worker(new URL(...))` の辺で DiceStage3D.tsx から届く
+    const reach = chunkReach(path.join(SRC, 'stage/DiceStage3D.tsx'));
     for (const file of importersOfThree) {
       expect(rel(file).startsWith('stage/'), `${rel(file)} は src/stage/ の外`).toBe(true);
       expect(reach.has(file), `${rel(file)} が DiceStage3D.tsx から辿れない（入口の束に入りうる）`).toBe(true);
@@ -281,11 +281,23 @@ describe('CSP を変えないための禁止', () => {
   const BLOB_DOWNLOAD_FILE = 'platform/download.ts';
   const BLOB_IDENTIFIERS = new Set(['Blob', 'createObjectURL']);
 
+  // 3D の舞台を Worker で描く（ADR 0044 決定 5）。`Worker` を書いてよいのは `stage/use-offscreen-stage.ts` だけで、
+  // 起こし方は `new Worker(new URL('<文字列>', import.meta.url), { type: 'module' })` の 1 つだけ（下の試験が形と数を見る）。
+  // blob:・data:・SharedWorker・importScripts は同じ場所でも許さない。
+  const WORKER_FILE = 'stage/use-offscreen-stage.ts';
+
   function bannedUses(file: string): string[] {
     const hits: string[] = [];
     const allowBlob = rel(file) === BLOB_DOWNLOAD_FILE;
+    const allowWorker = rel(file) === WORKER_FILE;
     const visit = (node: ts.Node): void => {
-      if (ts.isIdentifier(node) && BANNED_IDENTIFIERS.has(node.text) && !(allowBlob && BLOB_IDENTIFIERS.has(node.text))) hits.push(node.text);
+      if (
+        ts.isIdentifier(node) &&
+        BANNED_IDENTIFIERS.has(node.text) &&
+        !(allowBlob && BLOB_IDENTIFIERS.has(node.text)) &&
+        !(allowWorker && node.text === 'Worker')
+      )
+        hits.push(node.text);
       if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'Function') hits.push('new Function');
       ts.forEachChild(node, visit);
     };
@@ -295,6 +307,16 @@ describe('CSP を変えないための禁止', () => {
 
   it('Given src/ の全ファイル / When 字句を見る / Then eval・new Function・Worker・Blob・wasm・URL.createObjectURL を使わない', () => {
     expect(all.flatMap((file) => bannedUses(file).map((hit) => `${rel(file)}: ${hit}`))).toEqual([]);
+  });
+
+  it('Given src/ の全ファイル / When new Worker を探す / Then use-offscreen-stage.ts に 1 つだけで、new URL(文字列, import.meta.url) と { type: module } の形で、先は stage-worker.ts', () => {
+    const calls = all.flatMap((file) => workerCallsOf(file).map((call) => ({ file: rel(file), ...call })));
+    expect(calls).toEqual([{ file: WORKER_FILE, url: './stage-worker.ts', urlShape: true, moduleOptions: true }]);
+  });
+
+  it('Given src/ の全ファイル / When new Worker を探す / Then 束の入口 stage-worker.ts は実在し、use-offscreen-stage.ts から new URL の先として辿れる', () => {
+    const entry = path.join(SRC, 'stage/stage-worker.ts');
+    expect(chunkReach(path.join(SRC, 'stage/use-offscreen-stage.ts')).has(entry)).toBe(true);
   });
 
   it('Given src/ の全ファイル / When style 要素・外部の取得を見る / Then <style> の注入・fetch・Image の取得を舞台が持たない', () => {
