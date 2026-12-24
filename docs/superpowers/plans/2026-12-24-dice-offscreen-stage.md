@@ -9,7 +9,7 @@
 
 **Architecture:** 決めは [`docs/adr/0044`](../../adr/0044-dice-stage-offscreen-worker.md)（以下「ADR」）。描画（three の描画器・場面・テクスチャ）だけを、
 同じ配信元の module の Worker の `OffscreenCanvas` へ移す。時計・転がりの選び方・物理・区画・DOM・読み上げは主スレッドに残す。
-主スレッドは、Worker が描き終えを返すまで次を送らず、返事が来たらその時点の時刻で姿を組み直して送る。Worker は描いた後に自分の `requestAnimationFrame` を 1 回待ってから「描き終えた」を返す（時刻は読まない）。
+主スレッドは、Worker が「描いた」（`drawn`）を返すまで次を送らず、返事が来たらその時点の時刻で姿を組み直して送る。Worker は描いたらすぐ `drawn` を返し、自分の `requestAnimationFrame` を 1 回待ってから「画面に届いた」（`presented`）を返す（時刻は読まない）。`presented` は描き終えの印にだけ使う。
 Worker が使えない端末は今の主スレッドの描画へ、それも使えなければ今の数字の盤へ倒す（3 段）。通信は Valibot の契約を正本にし、受ける側で検める。
 
 **Tech Stack:** TypeScript・React 19・Vite 8（rolldown）・three 0.187.0・cannon-es 0.20.0・Valibot・vitest・Playwright 1.66（Chromium の headless-shell・WebKit の iPhone 15）。
@@ -26,7 +26,7 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 | III. 揮発インメモリと単純運用 | 該当なし | 同期サーバー・wire に触れない |
 | IV. 境界の型安全 | 通過 | 主スレッド ⇄ Worker の通信を Valibot のスキーマ（`worker-protocol.ts`）で受ける側が検める |
 | V. 実画面検証 | 通過 | Caddy 越しの E2E（本番と同じ CSP）で Worker の描画と違反 0 を見る。WebKit は `@webkit` の spec を足して CI の `e2e-webkit` で見る |
-| VI. 依存は内向き | 通過 | 倒し方の判断・送り方の状態遷移は純粋関数。Worker・canvas・時計に触るのは同期フックと Worker の入口と、`WEB_IO_FILES` に名指しした描画器のファイルだけ |
+| VI. 依存は内向き | 通過 | 倒し方の判断・送り方の状態遷移は純粋関数。Worker・canvas・時計に触るのは同期フックと、`WEB_IO_FILES` に名指しした 3 本（描画器・Worker の処理・Worker の入口）だけ |
 | VII. 検査は壊して確かめる | 通過 | E2E の補助と字句の試験の書き換えは、壊した実装で赤を見る（Task 3・4）。新しい振る舞いに変異を足す。パッチの当たらなくなる変異を作り直す |
 | VIII. 記録が正本 | 通過 | 通信の契約の正本は `worker-protocol.ts` の 1 か所。数字の格子の鍵は 1 つの関数を両側で使う |
 | IX. 小さく回す | 通過 | 振る舞い「Worker で描く」は 1 本の PR（PR 3）。その前の ADR の 2 本と、後の待ちを戻す 1 本だけを分ける（下の「PR の並び」） |
@@ -57,6 +57,7 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 | **描き終えをすぐ返すと、直後に撮った絵が前のフレームのことがある。Worker の `requestAnimationFrame` を 1 回待ってから返すと、古い絵は撮らない** | 試し `present-race2.mjs`（レビュー役の `present-race.mjs` の形。下の表） |
 | `page.addInitScript` は Worker で走らない。代わりに、Worker の束の応答を `context.route` で包むと、包んだ字句が Worker の入口の module より先に走る。`page.workers()[0].evaluate` で、Worker の中の文脈を数え・`WEBGL_lose_context` で落とせる。拒む字句（`getContext('webgl2')` に null）も効く | 試し `instrument`・`deny` |
 | `page.on('response')` は Worker の束と、それが読む module の応答も拾う | 試し |
+| 主スレッドの時計を止めたままでも、Worker の rAF の後の返事は届く。canvas が画面の外・`visibility: hidden`・大きさ 0 でも届く（止めたまま 4 秒で 46 回） | レビュー役の試し `raf-throughput.mjs` |
 | 停止の記録の道具（`addInitScript` で `setInterval`・`performance.now` を先に握る）は、後から `page.clock.install()` したページで偽の時計に乗らない（止めた 3 秒の間に実時間で 61 回刻んだ） | 試し `lag-clock-probe.mjs` |
 | `transferControlToOffscreen`: Chrome 69・Firefox 105・Safari 16.4。OffscreenCanvas の `webgl2`: Safari 17。module の Worker: Chrome 80・Firefox 114・Safari 15 | MDN browser-compat-data の `api/HTMLCanvasElement.json`・`api/OffscreenCanvas.json`・`api/Worker.json`（2026-12-24 の main） |
 | Vite の `worker.format` は `'es' \| 'iife'`、既定は `'iife'` | Vite の文書「Worker Options」 |
@@ -75,13 +76,24 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 | 同 | 止めない | 40・2000 | 0 | 701ms | 6ms |
 | すぐ返し、撮る側が連続 2 枚が同じになるまで撮り直す（レビューの案 (a)） | 止める | 20・200 | 0（撮り直し 17 回） | 3ms | — |
 
-- 採るのは「Worker の rAF を 1 回待つ」（レビューの案 (b)）。仕組みが小さく（Worker の入口の 1 か所）、絵の正しさを撮る側の推測（2 枚が同じなら新しい）に頼らない。
+「知らせまでの最長」の欄は 1 回の外れ値で大きく揺れる（同じ手でも回ごとに数百 ms 違う）。手どうしの速さの比べには使わない。比べるのは下の 1 秒あたりのコマ数で行う。
+
+**返事を 2 つに分ける**（2 回目のレビュー。`node present-race3.mjs <split|raf1|none> <回数> <重さ> [noclock]`。前半で送るのは 1 つまでの形で 5 秒続けて回してコマ数を数え、後半で上と同じ古い絵の比べをする）:
+
+| 手 | 次を送る合図 | 描き終えの印 | 重さ 200 の fps | 重さ 2000 の fps | 古い絵を撮った回 |
+|---|---|---|---|---|---|
+| すぐ返す（対照） | `drawn`（すぐ） | `drawn` | 29.6 | 6.8 | 11/20（200）・5/5（2000） |
+| rAF を 1 回待って返す（1 回目のレビューの後の形） | `drawn`（rAF の後） | `drawn` | 21.6 | 3.2 | 0/20（200）・0/5（2000） |
+| **2 つに分ける（採用）** | `drawn`（すぐ） | `presented`（rAF の後） | **27.4** | **4.2** | **0/20（200・時計あり）・0/40（2000・時計あり）・0/40（2000・時計なし）** |
+
+- レビュー役の `raf-throughput.mjs` では、待たない形が 23.6〜32.6fps、rAF を待つ形が 13.6〜21fps だった（重さ 200）。分けると、待たない形に近いコマ数に戻る（重さ 2000 では差が残る。推測では、`presented` の rAF と次の描画が同じ Worker の上で並ぶため）
+- 採るのは「2 つに分ける」（レビューの案 (b) を、レビューの提案どおり分けた形）。仕組みは小さく（Worker の入口の 1 か所）、絵の正しさを撮る側の推測（2 枚が同じなら新しい）に頼らない。
   案 (a) は、合成が 2 枚ぶん遅れると古い絵どうしが同じになって通ってしまう（今回は起きなかったが、防げない）。`bitmaprenderer` へ送る形は通信と主スレッドの canvas が増える
 - 弱める案 (c) は採らない（主張は変えない）
-- 実測で決めた順序で、仕様の保証ではない（ADR の影響）。PR 3 の変異の代わりの記録として、「rAF を待たずに返す」に壊して E2E の絵の比べが赤になることを見る（Task 4）
+- 実測で決めた順序で、仕様の保証ではない（ADR の影響）。PR 3 の変異の代わりの記録として、「`presented` を rAF を待たずに返す」に壊して E2E の絵の比べが赤になることを見る（Task 4）
 
-**試しの記録**: 一時のファイルは作業ツリーの外の `/home/vscode/wt-orch/notes/tmp-dice-offscreen/`（`run-probe.mjs`・`site/`・`present-race2.mjs`・`lag-clock-probe.mjs`。コミットしない）と、
-レビュー役の `/home/vscode/wt-orch/notes/tmp-review-dice-offscreen/`（`present-race.mjs`・`gpu-info.mjs`・`vite-probe/`）。
+**試しの記録**: 一時のファイルは作業ツリーの外の `/home/vscode/wt-orch/notes/tmp-dice-offscreen/`（`run-probe.mjs`・`site/`・`present-race2.mjs`・`present-race3.mjs`・`lag-clock-probe.mjs`。コミットしない）と、
+レビュー役の `/home/vscode/wt-orch/notes/tmp-review-dice-offscreen/`（`present-race.mjs`・`raf-throughput.mjs`・`gpu-info.mjs`・`vite-probe/`）。
 サーバーを立てず、`context.route` で配り、本番の CSP の文字列を付けた。
 **確かめていないこと**: Vite が実際に束ねた舞台の Worker（ハッシュつきの名前・`base: '/dice/'` の下の URL）・Caddy 越し・WebKit の Worker の描画と `route` の効き方・GPU のある実機・Firefox。
 
@@ -116,9 +128,10 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 
 | `type` | 中身 | 主スレッドの扱い |
 |---|---|---|
-| `ready` | `gen` | 描画器を作れた。期限の時計を止め、最初の `draw` を送る |
+| `ready` | `gen` | 描画器を作れた。最初の `draw` を送る |
 | `unavailable` | `gen` | WebGL2 が取れない・描画器や環境の地図を作れない → 決定 2 の 2 段目 |
-| `drawn` | `gen`・`seq` | 描いて、次の表示の合図まで来た。描き直しの要りがあれば今の時刻で組んで送る。無ければ `data-painted="true"` |
+| `drawn` | `gen`・`seq` | 描いた（すぐ返す）。**次を送ってよい合図にだけ使う。** 描き直しの要りがあれば今の時刻で組んで送る |
+| `presented` | `gen`・`seq` | `drawn` の後、Worker の `requestAnimationFrame` を 1 回待ってから返す。**描き終えの印（`data-painted`）にだけ使う** |
 | `contextLost` | `gen` | 今の `onContextLost`（数字の盤・`contextLost` の理由） |
 | `failed` | `gen` | 描画の例外・受けた通信が契約に合わない → `ready` の前なら 2 段目、後なら今の `onRenderFailed`（`importFailed` の理由） |
 
@@ -127,29 +140,41 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 - 格子の画像は `createImageBitmap(canvas, { imageOrientation: 'flipY', premultiplyAlpha: 'none' })` で作る。three は `ImageBitmap` に `flipY`・`premultiplyAlpha` を当てないので（上の「調べた事実」）、
   今の `CanvasTexture`（`flipY` 真・`premultiplyAlpha` 偽）と同じ向きとアルファになるのはこの 2 つの選択肢の組。単体で 2 つを並べて固定し、E2E の絵（数字が正しい向きで、縁が黒ずまない）で見る。
   **着手時に確かめる**: 札（クリスタル。地が透明）の縁が、今の主スレッドの描画と同じ絵になること（`premultiplyAlpha: 'none'` で縁の色が変わらないか）
+- 格子の 2D の canvas は、主スレッドで鍵ごとに 1 枚だけ描いて覚える（今の `createFaceTextureStore` と同じ）。`ImageBitmap` は移すと主スレッドから消えるので、世代ごとに、送る前にその canvas から作り直す。
+  `createImageBitmap` は**非同期**なので、画像は「待っている（Promise）」か「揃った（送れる）」かのどちらかで持つ（下の「送り方」の不変条件 5）
 
 ## 送り方（`render-mode.ts` の状態遷移と、`use-offscreen-stage.ts`）
 
 **不変条件**
 
-1. **送るのは 1 つまで。** `drawn` が来るまで次の `draw` を送らない
+1. **送るのは 1 つまで。** `drawn` が来るまで次の `draw` を送らない（`presented` は待たない）
 2. **姿と載せ物は送る瞬間に決める。** 描くループが回っても、送れない間は「描き直しの要り」（と大きさが変わったか）だけを覚え、フレームの中身は覚えない。
    `drawn` が来たら、要りがあれば `composeNow()`（今の時刻で全部の盤の姿を組む）を呼び、その場で送る。
    `builds`・`atlases` は、その送りの中で「今の世代の Worker がまだ受けていない鍵」を載せ、送ったら受けた鍵の集合に足す
 3. **世代が替わったら、受けた鍵の集合を空にする。** 品質の替えで 2 度目の `init` を送ったら、次の `draw` で、使う全部の組み立てと格子を載せ直す
-4. `data-painted` は、`drawn` の `seq` が最後に送った `seq` と同じで、かつ描き直しの要りが無いときだけ `true`
+4. `data-painted` は、`presented` の `seq` が最後に送った `seq` と同じで、かつ描き直しの要りが無く、かつ待っている格子の画像が無いときだけ `true`。
+   送った・要りが立った・画像を待ち始めた時点で `false`
+5. **格子の画像が揃っていない組み立ては載せない。** ある盤の組み立てに要る格子のうち、Worker がまだ受けておらず、画像も揃っていない（`createImageBitmap` を待っている）ものが 1 つでもあれば、
+   その盤は**組み立てを載せず、空の盤（`build` も `pose` も null）で送る**（今の「書体が決まるまで空の盤のまま待つ」と同じ見え方）。画像は送る瞬間に作り始める。
+   画像の Promise が解けたら、描き直しの要りを立て、送っていなければ**その場で** `composeNow()` で送る（主スレッドの `requestAnimationFrame` を待たない。時計を止めた画面で固まらない）。
+   同じ盤の組み立てと、その格子は同じ送りに載せる（Worker の `addDice` が格子を引けずに投げることが無い）。`createImageBitmap` が reject したら、今の格子の失敗と同じく `onRenderFailed`（数字の盤）
+6. **`composeNow()` は描くループの `tick` の描く部分と同じ組み方で、`stepOnce` を呼ばない**（選ぶ計算を進めない。止めた時計の上で、送るたびに計算が 1 歩進むことが無い）。
+   **投げたら、`tick` と同じく `fail()`**（選びかけを捨て、予約を取り消し、`onFailure` で数字の盤へ。1 度だけ）
 
 - 2 のため、時刻が絵より先へ進んでも、絵の遅れは「1 回の描画の時間」までになる（遅い端末で、ログと読み上げが先に止まり、絵が少し遅れて止まる幅もこれまで）。
   止まった後は、最後の送りが `durationMs` の後の姿を組むので、必ず止まった姿で終わる
 - `page.clock` で時計を止めた画面: `runFor` の間は主スレッドの描くループが同期で回り、送れない間は要りだけが立つ。`runFor` の後に `drawn` が届くと、止まった時刻で組んで送る（主スレッドの `requestAnimationFrame` を待たない）。
-  `drawn` は Worker の `requestAnimationFrame` の後に届き、Worker の rAF は `page.clock` の外なので、止めた時計の上でも届く
+  `drawn`・`presented` は Worker から届き、`presented` の前の Worker の rAF は `page.clock` の外なので、止めた時計の上でも届く（レビュー役の試しで、止めたまま 4 秒で 46 回）
 
 **単体で固定する組**（Task 1）
 
 - 送っている間に、新しい鍵の盤の要りが 2 回来る → 返事の後の 1 回の送りに、その盤の組み立てと格子が載る（2 回目で上書きされて消えない）
 - 載せた鍵は次の送りに載らない／2 度目の `init` の後の送りに、全部の鍵が載り直る
-- 古い `seq`・古い世代の `drawn` では `data-painted` を立てない／要りが残っていれば立てない
+- 古い `seq`・古い世代の `presented` では `data-painted` を立てない／要りが残っていれば立てない／`drawn` だけでは立てない
 - 返事の後の送りの姿は、返事の時刻の `composeNow()` のもの（覚えた古い姿ではない）
+- 格子の画像を待っている盤: 組み立てを載せずに空の盤で送る／待っている間は `data-painted` が `false`／Promise が解けると、送っていなければすぐ、送っていれば `drawn` の後に、組み立てと格子を同じ送りに載せる／reject で `onRenderFailed` を 1 度だけ
+- 同じ格子を使う盤が 2 つ → 画像は 1 回だけ作り、1 回だけ載せる
+- `composeNow()` を呼んでも選ぶ計算（`stepChoice`）は呼ばれない／`composeNow()` が投げたら `onFailure` を 1 度だけ・以後は送らない
 
 ## 倒し方（`render-mode.ts`）
 
@@ -159,17 +184,21 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 | `new Worker` が同期で投げる | `main`（**Worker を作ってから canvas を移す**ので、canvas はまだ使える。作り直さない） | — |
 | Worker の `error`・`messageerror`（束が読めない・Firefox 105〜113 の module の Worker・束の評価の例外） | `main` | 数字の盤（`importFailed`） |
 | `unavailable` | `main` | —（`ready` の後には来ない。来たら契約違反として `failed`） |
-| `ready` が `WORKER_READY_TIMEOUT_MS` までに来ない | `main` | — |
+| `ready` がいつまでも来ない | **倒さない**（期限を置かない。下） | — |
 | `failed`・契約に合わない返事 | `main` | 数字の盤（`importFailed`） |
 | `contextLost` | `main`（作る途中で失った） | 数字の盤（`contextLost`） |
 | 主スレッド用の描画器の塊（`dice-renderer.ts` の動的 import）が reject する | 数字の盤（`importFailed`） | 同 |
 | 主スレッドでも描画器を作れない | 数字の盤（`webgl2`） | 同 |
 
-- `main` へ倒す時点で、Worker をすぐ `terminate` する（期限の後に遅れて来た `ready` も、世代と終えた Worker で二重に捨てる）。canvas を移していれば `key` を替えて作り直す
+- `main` へ倒す時点で、Worker をすぐ `terminate` する（倒した後に遅れて来た返事も、世代と終えた Worker で二重に捨てる）。canvas を移していれば `key` を替えて作り直す
 - 一度 `main` へ倒したら、同じページの中では Worker に戻さない。品質を替えても `main` のまま
-- `WORKER_READY_TIMEOUT_MS` は 10 秒を起点にし、PR 3 で CI と手元の `ready` までの時間（SwiftShader では文脈を作るだけで数秒。`docs/adr/0039` の追記 #785）を測って決める。
-  期限は主スレッドの `setTimeout` で、`page.clock` を止めると進まない。E2E は `data-renderer` と `data-painted="true"` を待ってから時計を止める（`expectStage3d` が待つ）。
-  期限を越えて `main` へ倒れた回は、E2E の「`data-renderer="worker"`」の試験が赤になる（揺れでなく、期限が短い印として扱う）
+- **`ready` の期限では倒さない**（ADR 決定 2。2 回目のレビューの勧めどおり）。わけ:
+  - Worker の `init` も、文脈の作成と環境の地図（PMREM）のシェーダーで同じ GPU プロセスを待つ。SwiftShader では文脈を作るだけで数秒かかる（`docs/adr/0039` の追記 #785）。
+    込んだ CI では 10 秒を越えうる（推測）。期限で倒すと、この ADR が直したい込み具合のときにこそ主スレッドへ倒れ、同じページでは戻らない
+  - 倒した後に主スレッドで作る時間が足されると、E2E の `STAGE_READY_TIMEOUT_MS`（20 秒。`e2e/support/dice-stage.ts:209`）を越えうる
+  - 主スレッドの `setTimeout` の期限は、`page.clock` を止めると進まず、`runFor` で飛ばすと誤って切れる。時計を止めた E2E の前提が増える
+- 受け入れること: `ready` も失敗も返さずに黙って固まる Worker では、盤は空のまま（数字は隠した数字の盤が読み上げ、ログにも出る）。そういう固まり方が実際にあるという根拠は無い。
+  E2E では `expectStage3d` が `data-renderer` と `data-painted="true"` を `STAGE_READY_TIMEOUT_MS` まで待つので、固まりは赤として見える。PR 3 の本文に、CI と手元の `ready` までの時間の分布を記録する（固まりの兆しの記録として）
 - 見分け方: 舞台の根 `.dice-stage3d` に `data-renderer="worker" | "main"`
 - jsdom（単体）には `transferControlToOffscreen` も `Worker` も無いので、今の `stage-3d.test.tsx` は自然に `main` の道の試験として意味を保つ。Worker の道は偽の Worker を注入して試す
 
@@ -179,7 +208,7 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 - Worker は時刻を読まない。描いた後の「次の表示まで待つ」だけに Worker の `requestAnimationFrame` を使い、引数を読まない（入口の `stage-worker.ts` だけ。処理の側へは関数で注入）
 - **時計を止めると、主スレッドの描くループが回らず、新しい `draw` は送られない。絵は最後に描いた姿で止まる**
 - `page.clock.runFor(n)` の間は、送れない間に要りが立つだけなので、今のように進めた分の全部のコマを描かない（今は `runFor(2_500)` で 37〜44 秒。`dice-stage.spec.ts:180` のコメント）。これが短くなると見込む（測る）
-- 裏のタブ: Worker の `requestAnimationFrame` は止まりうるので、`drawn` が遅れる。主スレッドの描くループも裏では回らない（`mayCompute`）ので、戻ったときに続く
+- 裏のタブ: Worker の `requestAnimationFrame` は止まりうるので、`presented` が遅れる（`drawn` は rAF を待たないので、送り方は止まらない）。主スレッドの描くループも裏では回らない（`mayCompute`）ので、戻ったときに続く
 - E2E の `shootBoard` は、撮る前に `data-painted="true"` を Node 側の `expect.poll`（`page.evaluate` を繰り返す）で待つ。ページの `requestAnimationFrame` を使う待ち（`locator` の安定待ち）は、時計を止めた画面で固まるので使わない
 - 時計を止めた E2E（`dice-stage.spec.ts:117` の 8D6・`:176` の伏せた振り・`:473`・`:499`・`:556`・`:810`・`:941`）は、`shootBoard` が描き終えを待つ形になるだけで、主張（転がる間は動く・止まった後はバイトで同じ・DOM に出目が無い）は変えない
 
@@ -230,6 +259,7 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 | 同じ試験の 119 行の辿り方を `staticReach` から `chunkReach` へ | three を読んでよいファイルの集合が、動的 import と Worker の先まで広がる | 主スレッド用の描画器を動的 import に、Worker の側を Worker の束に置くため（ADR 決定 5） | 静的でない辺で届くファイルの名指し・`main.tsx` からの静的な辿り（105 行）は変えない |
 | Worker の束の時刻の禁止を `valueReach`（型だけの辺を辿らない）で見る | 型だけで繋がるファイルの中身を見ない | 型は実行時に束に入らない | 新しい検査そのもの。値の辺を足したら赤になることを壊して見る |
 | `expectStageDomHidesValues` の許可の一覧に `data-renderer`・`data-painted` | 舞台の DOM に出てよい属性が 2 つ増える | 描き方と描き終えを E2E が見分けるため（ADR 決定 2・3） | 値の形の検査（2 語ずつ）。出目を含む値は通らない |
+| `scripts/lib/layer-direction.mjs` の `WEB_IO_FILES` に `apps/dice-web/src/stage/dice-renderer.ts`・`worker-runtime.ts`・`stage-worker.ts` の 3 本 | この 3 本を純粋判断の層から外し、端末 I/O の層に数える。`use` で始まらないのに、ブラウザの大域（canvas の `webglcontextlost`・WebGL・Worker の `self`・`requestAnimationFrame`）に触れてよくなる。純粋判断の層の規則（読んでよい先は `domain`・`protocol`・`web-kit/pure` だけ）がこの 3 本に掛からなくなる | 描画器は今 `use-dice-renderer.ts`（同期フックの層）にあり、Worker からも読むためにフックの外へ出す。Worker の処理は描画器を読むので、純粋判断の層に置くと「純粋判断が端末 I/O を読む」で監査が赤になる（`LAYER_ALLOWED` の `web/pure` に `web/io` は無い）。名前を `use-` にすると、フックでないのにフックの層に入る | 3 本の読み先は端末 I/O の規則（`domain`・`web/pure`・`web-kit/pure`・`web-kit/device`）で見られる。`react` を読まない（`FORBIDDEN_EXTERNAL_LAYERS`）。Worker の束の時刻の禁止（`valueReach`）がこの 3 本の中身を別に見る。純粋判断のファイル（`render-mode.ts`・`worker-protocol.ts`・`stage-scene.ts` ほか）は純粋判断のまま |
 
 ## 変異
 
@@ -248,8 +278,8 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 **足す変異**（名前から ID を導く。`docs/adr/0043`。宣言に `id` を書かない）:
 
 - 倒し方: Worker の型があっても `main` を返す／`ready` の前の失敗で `main` へ倒れない／`ready` の後の失敗で `main` へ倒れる（数字の盤にならない）／倒したときに `terminate` しない
-- 送り方: 返事を待たずに送る／載せ物を送る瞬間でなく要りの立った時点で決める（上書きで組み立てが消える）／世代が替わっても受けた鍵の集合を空にしない／返事の `seq` を見ずに `data-painted` を立てる／返事の後に覚えた古い姿を送る（`composeNow` を呼ばない）／世代の違う返事を捨てない
-- Worker の処理: `init` で WebGL2 が取れないのに `unavailable` を返さない／2 度目の `init` で前の描画器を解かない（文脈が溜まる）／文脈の喪失を返さない／契約に合わない通信を描く
+- 送り方: 返事を待たずに送る／載せ物を送る瞬間でなく要りの立った時点で決める（上書きで組み立てが消える）／世代が替わっても受けた鍵の集合を空にしない／返事の `seq` を見ずに `data-painted` を立てる／`drawn` で `data-painted` を立てる（`presented` を待たない）／返事の後に覚えた古い姿を送る（`composeNow` を呼ばない）／世代の違う返事を捨てない／格子の画像が揃う前に組み立てを載せる／画像を待っている間も `data-painted` を立てる／画像が揃っても送り直さない／`composeNow` が `stepOnce` を呼ぶ／`composeNow` の例外を `fail()` へ回さない
+- Worker の処理: `init` で WebGL2 が取れないのに `unavailable` を返さない／2 度目の `init` で前の描画器を解かない（文脈が溜まる）／文脈の喪失を返さない／契約に合わない通信を描く／`drawn` を `afterPresent` の後まで遅らせる（コマ数が減る。単体で `drawn` が描いた直後の同じタスクで返ることを見る）
 - 契約: `pose` の型の検査を外す（`v.unknown()`）
 - 格子: `imageOrientation` を外す（数字が上下逆）／`premultiplyAlpha: 'none'` を外す／`atlasKeyOf` から `cellPx` を外す（品質を替えても古い大きさの格子を引く）
 
@@ -307,9 +337,10 @@ PR 3 の本文には 1・2 の前後の表（刻みの総数・500ms 超・5 秒
 - [ ] `createDiceRenderer` と `createEnvironmentMap` を `dice-renderer.ts` へ移し、`canvas` の型を `HTMLCanvasElement | OffscreenCanvas` にする。`use-dice-renderer.ts` はそれを動的 import で読む（読み込みの reject は `importFailed`）。今の `stage-3d.test.tsx`・`stage-renderer-unavailable.test.ts` が緑のままを見る（`vi.mock('three')` の先が変わらないこと）
 - [ ] `m4056` のパッチを新しいファイルで作り直し、`node scripts/mutation-check.mjs --id 4056` で検出を見る。`node scripts/mutation-patch-check.mjs` で全部当たる
 - [ ] `createWorkerRuntime({ post, createRenderer, afterPresent })` が `handle(message)` を返す形。`stage-worker.ts` は `self.onmessage` と `afterPresent = (done) => requestAnimationFrame(() => done())` だけ
-- [ ] 赤 → 緑を 1 つずつ: `init` で描画器を作って `ready`／作れなければ `unavailable`／2 度目の `init` は前を `dispose` してから作り、受けた鍵を捨てる／`atlases` の画像からテクスチャを作る／`draw` で描き、`afterPresent` が呼んだ後に `drawn`（同じ `gen`・`seq`）。`afterPresent` の前には返さない／`builds` は鍵ごとに覚え、`frames` に無い鍵は解く／描画で投げたら `failed` を 1 度だけ／契約に合わない通信は `failed`／文脈の喪失で `contextLost`／`dispose` で全部を解く／全部の返事に今の `gen`
+- [ ] 赤 → 緑を 1 つずつ: `init` で描画器を作って `ready`／作れなければ `unavailable`／2 度目の `init` は前を `dispose` してから作り、受けた鍵を捨てる／`atlases` の画像からテクスチャを作る／`draw` で描いたら同じタスクで `drawn`、`afterPresent` が呼んだ後に `presented`（どちらも同じ `gen`・`seq`）。`afterPresent` の前に `presented` を返さない／組み立てが要る格子を引けないとき（主スレッドの不変条件 5 が破れた）は `failed`／`builds` は鍵ごとに覚え、`frames` に無い鍵は解く／描画で投げたら `failed` を 1 度だけ／契約に合わない通信は `failed`／文脈の喪失で `contextLost`／`dispose` で全部を解く／全部の返事に今の `gen`
 - [ ] 格子の `ImageBitmap`: `createImageBitmap` に `imageOrientation: 'flipY'`・`premultiplyAlpha: 'none'` を渡すことを、偽の `createImageBitmap` で並べて固定する
-- [ ] 層の監査（`node scripts/audit-*.mjs`）。`dice-renderer.ts`・`worker-runtime.ts`・`stage-worker.ts` の層の決め方を見て、要れば `WEB_IO_FILES` に名指しする
+- [ ] `WEB_IO_FILES` に `dice-renderer.ts`・`worker-runtime.ts`・`stage-worker.ts` を名指しで足す（**(b)**。上の表）。層の監査（`node scripts/audit-*.mjs`）で、3 本が端末 I/O の規則で緑・純粋判断のファイルが 3 本を読んでいないことを見る。
+  壊して赤を見る: `render-mode.ts`（純粋判断）から `dice-renderer.ts` を読む
 - [ ] 変異を足す（Worker の処理・格子）
 
 ### Task 3: Worker で描く（主スレッドの側）と字句の試験
@@ -317,7 +348,7 @@ PR 3 の本文には 1・2 の前後の表（刻みの総数・500ms 超・5 秒
 **Files:** `apps/dice-web/src/stage/use-offscreen-stage.ts`（新）・`use-tray-rolls.ts`（`composeNow`）・`DiceStage3D.tsx`・`StageHost.tsx`（要れば知らせの受け口だけ）・`apps/dice-web/vite.config.ts`・`tests/stage-lazy-boundary.test.ts`・`tests/stage-3d-worker.test.tsx`（新）
 
 - [ ] Worker を作る関数を注入できる形にし（既定は `() => new Worker(new URL('./stage-worker.ts', import.meta.url), { type: 'module' })`）、単体は偽の Worker（`postMessage` を記録し、返事を手で送る）で回す
-- [ ] 赤 → 緑: 型があれば `data-renderer="worker"` で Worker を作ってから canvas を移す／`new Worker` が投げたら移さずに `main`／`ready` の前の `error`・`messageerror`・`unavailable`・期限切れで `terminate` して canvas を作り直して `main`／`ready` の後の失敗は数字の盤の知らせ／`main` の描画器の読み込みの reject で `onRenderFailed`／`main` でも作れなければ `onRendererUnavailable`／送り方（偽の Worker が返事を返すまで 2 つ目を送らない・返事の後は `composeNow` の姿）／`data-painted` の行き来／品質の替えで同じ Worker に新しい世代の `init` と、次の送りで全部の載せ物／外れるときに `dispose` と `terminate`
+- [ ] 赤 → 緑: 型があれば `data-renderer="worker"` で Worker を作ってから canvas を移す／`new Worker` が投げたら移さずに `main`／`ready` の前の `error`・`messageerror`・`unavailable`・`failed` で `terminate` して canvas を作り直して `main`／`ready` が来ないままでは倒れない（偽の時計を進めても `worker` のまま）／`ready` の後の失敗は数字の盤の知らせ／`main` の描画器の読み込みの reject で `onRenderFailed`／`main` でも作れなければ `onRendererUnavailable`／送り方（偽の Worker が `drawn` を返すまで 2 つ目を送らない・返事の後は `composeNow` の姿・格子の画像を待つ盤は空で送り、揃ったらその場で送る）／`data-painted` の行き来（`presented` で立ち、`drawn` では立たない）／`composeNow` の例外で `onRenderFailed` を 1 度だけ／品質の替えで同じ Worker に新しい世代の `init` と、次の送りで全部の載せ物／外れるときに `dispose` と `terminate`
 - [ ] **StrictMode**: 同じ canvas の `transferControlToOffscreen` は 1 度しか呼べない。effect の片付けを 1 マイクロタスク遅らせ、同じ canvas で effect が走り直したら片付けを取り消す（`queueMicrotask` は `page.clock` の偽物の外）。今の StrictMode の試験（`stage-3d.test.tsx:305`）と同じ主張を Worker の道でも書く
 - [ ] 置いた状態の姿は覚えの配列を使い回している（`poseOf` の `chosen.pose`）。`draw` は複製で送り、移さない（移すと覚えが空になる。単体で止める）
 - [ ] `vite.config.ts` に `worker: { format: 'es' }`。ビルドの現物で Worker の束の名前を確かめ、E2E の `STAGE_WORKER_CHUNK`・`MAIN_RENDERER_CHUNK` に写す。3D の塊（`DiceStage3D-*.js`）に `THREE.WebGLRenderer` の印が残らないこと
@@ -331,7 +362,7 @@ PR 3 の本文には 1・2 の前後の表（刻みの総数・500ms 超・5 秒
   - `trackWebglContexts`: Worker の描画器の `forceContextLoss` を外すと、20 回の試験が赤
   - `denyWebgl2`: Worker 側の拒みを外すと、「数字の盤」の試験が赤（3D が出る）
   - 包み方: `route.fulfill` で応答のヘッダーを落とす形にすると、CSP の違反の検査に頼る試験が意味を失うことを確かめる（違反を起こす字句を足して、正しい包み方では違反が出て、ヘッダーを落とすと出ないこと）
-  - 描き終えの合図: `stage-worker.ts` の `afterPresent` を「すぐ呼ぶ」に壊すと、時計を止めた 8D6（`:117`）か伏せた振りの公開の前後（`:217`）が赤になる（試しでは、重い描画で 40 回中 40 回が古い絵）。赤にならなければ、その spec に `present-race` の形の比べ（知らせの直後と 1.5 秒後が同じ）を足す
+  - 描き終えの合図: `stage-worker.ts` の `afterPresent` を「すぐ呼ぶ」（`presented` を rAF を待たずに返す）に壊すと、時計を止めた 8D6（`:117`）か伏せた振りの公開の前後（`:217`）が赤になる（試しでは、重い描画で 40 回中 40 回が古い絵）。赤にならなければ、その spec に `present-race` の形の比べ（知らせの直後と 1.5 秒後が同じ）を足す
 - [ ] 時計を止めた E2E の 1 本（`:117`）で、返事が時計を止めたまま届くこと・`runFor` の時間が縮むことを測る（PR 本文に前後の秒）
 - [ ] `@webkit` の spec を足し、CI の `e2e-webkit` で見る（手元は sudo が要るので任せる。`AGENTS.md` の基本コマンド）
 - [ ] 触った範囲: `pnpm -C e2e e2e specs/dice-stage.spec.ts --retries 0`・`--repeat-each 3`、`pnpm -C e2e test`・`typecheck`
@@ -340,7 +371,8 @@ PR 3 の本文には 1・2 の前後の表（刻みの総数・500ms 超・5 秒
 
 - [ ] 停止の記録の道具を `e2e/fixtures/` に入れる（環境変数で入れたときだけ効く。刻みの総数を書く。`page.clock.install()` の下でも実時間で刻むことを自己テストで固定する）
 - [ ] 「測り方」の 1・2 を main（道具だけを当てた手元の差分）と枝で流し、前後の表を PR 本文に載せる
-- [ ] `WORKER_READY_TIMEOUT_MS` を決めるため、CI と手元で `ready` までの時間を記録する
+- [ ] CI と手元で、Worker を起こしてから `ready` までの時間を記録する（期限は置かない。固まりの兆しの記録として PR 本文に分布を載せる）
+- [ ] 1 秒あたりのコマ数を、主スレッドで描く形（main）と Worker の形で比べて PR 本文に載せる（`drawn` と `presented` を分けた効き目の記録）
 
 ## Tasks（PR 4）
 
@@ -362,7 +394,7 @@ PR 3 の本文には 1・2 の前後の表（刻みの総数・500ms 超・5 秒
 ## Review Focus
 
 1. 時計: Worker の束が時刻を読まず、`requestAnimationFrame` が入口の 1 か所の合図だけか。時計を止めた E2E が今と同じ主張のままか。`data-painted` の待ちが恒真になっていないか
-2. 送り方: 載せ物を送る瞬間に決めているか。世代の替わりで載せ直すか。返事の後に古い姿を送っていないか
+2. 送り方: 載せ物を送る瞬間に決めているか。世代の替わりで載せ直すか。返事の後に古い姿を送っていないか。格子の画像を待つ盤に組み立てを載せていないか。`drawn` と `presented` の役目が混ざっていないか。`composeNow` が選ぶ計算を進めず、投げたら `fail()` へ行くか
 3. 倒し方: 全部の経路が単体と E2E で固定されているか。移した canvas を主スレッドで使おうとする経路が無いか（`InvalidStateError`）。倒したら `terminate` しているか
 4. CSP: 本番の行が変わっていない。`new Worker` の形が 1 つに閉じている。`blob:`・`eval` が増えていない。E2E の包みが CSP のヘッダーを落としていない
 5. 文脈の後片付け: 品質の替え・外れるとき・StrictMode で、文脈が溜まらず、捨てた canvas に作り直さないか

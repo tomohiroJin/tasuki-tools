@@ -35,6 +35,9 @@
 - **Worker が描き終えてすぐ知らせても、その絵が画面に届いているとは限らない**（レビュー役の試し `present-race.mjs` の形）。描き終えの知らせの直後に撮った絵が前のフレームだった回は、
   知らせをすぐ返すと 20 回中 12 回（重さ 200）・40 回中 40 回（重さ 2000）。**描いた後に Worker の `requestAnimationFrame` を 1 回待ってから知らせると、20 回中 0 回・40 回中 0 回**
   （時計を止めても止めなくても。主スレッドの停止は最長 6ms のまま）
+- ただし、その rAF を「次を送ってよい」の合図にも兼ねると、1 秒あたりのコマ数が減る（重さ 200 で 29.6 → 21.6fps）。返事を「描いた」（すぐ返す。次を送る合図）と
+  「画面に届いた」（rAF の後。描き終えの印にだけ使う）の 2 つに分けると、古い絵は 20 回中 0 回・40 回中 0 回のまま、27.4fps（重さ 2000 では 3.2 → 4.2fps。すぐ返す形は 6.8fps）
+- 主スレッドの時計を止めたままでも、Worker の rAF の後の返事は届く。canvas が画面の外・`visibility: hidden`・大きさ 0 でも届いた（レビュー役の試し `raf-throughput.mjs`。止めたまま 4 秒で 46 回）
 
 **対応する端末**（MDN の browser-compat-data。`api/HTMLCanvasElement.json`・`api/OffscreenCanvas.json`・`api/Worker.json`）:
 
@@ -59,9 +62,10 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
 | **Worker**（`stage/stage-worker.ts` を入口にした束） | three の描画器・場面・形・環境の地図・数字のテクスチャ（主スレッドから受けた画像から作る）・文脈の喪失の受け取り。**時刻を読まない**（決定 3） |
 | **主スレッド** | 転がりの選び方と物理（cannon-es）・再生の時刻（`use-tray-rolls.ts` の描くループ・`requestAnimationFrame`・`performance.now`）・止まりの判定（`use-dice-clock.ts`）・区画の矩形（`slotRects`）・盤の名前の DOM・読み上げ用の数字の盤（`NumbersStage`）・トークンの読み取り・書体の待ちと数字の格子の 2D 描画 |
 
-- **送るのは 1 つまで**: 主スレッドは、Worker が描き終えを返すまで次を送らない。その間に描くループが回ったら「描き直しが要る」とだけ覚える。
+- **送るのは 1 つまで**: 主スレッドは、Worker が「描いた」（`drawn`）を返すまで次を送らない。その間に描くループが回ったら「描き直しが要る」とだけ覚える。
   返事が来たら、**その時点の時刻で姿を組み直して**送る（覚えておいた古いフレームを送らない）。描くのが遅い端末でも、待ち行列が伸びず、絵が時刻から遅れるのは 1 フレームの描画の分までになる
-- 何を載せるか（盤の組み立て・数字の格子）は**送る瞬間に決める**。Worker がまだ受けていない分だけ載せ、描き直し（品質の替え）で Worker が持ち物を捨てたら、次の送りで全部を載せ直す
+- 何を載せるか（盤の組み立て・数字の格子）は**送る瞬間に決める**。Worker がまだ受けていない分だけ載せ、描き直し（品質の替え）で Worker が持ち物を捨てたら、次の送りで全部を載せ直す。
+  **数字の格子の画像（`createImageBitmap` は非同期）がまだ揃っていない盤は、組み立てを載せず空の盤で送る。** 画像が揃ったら描き直しを要る印にし、送れるならその場で送る。揃うまでは描き終えの印を立てない
 - 数字の格子は主スレッドが 2D の canvas に描き、`ImageBitmap` にして Worker へ移す（書体の読み込みを主スレッドの `document.fonts` のまま使う）。
   three は `ImageBitmap` に `flipY`・`premultiplyAlpha` を当てない（`three/src/renderers/webgl/WebGLTextures.js` の 980〜989 行）ので、向きとアルファは `createImageBitmap` の選択肢（`imageOrientation: 'flipY'`・`premultiplyAlpha: 'none'`）で決める
 - 入力は無い（canvas は操作もフォーカスも受けない。いまの `pointer-events: none` のまま）
@@ -77,9 +81,12 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
    - `new Worker` が同期で投げた（canvas を移す前に Worker を作るので、canvas はまだ使える）
    - Worker の `error`・`messageerror`（束が読めない・Firefox 105〜113 の module の Worker）
    - Worker の中で WebGL2 が取れない・描画器や環境の地図を作れない（Safari 16.4〜16.x ほか）と知らせた（`unavailable`）
-   - `ready` が期限（計画の `WORKER_READY_TIMEOUT_MS`）までに来ない
 
    倒した時点で Worker をすぐ `terminate` する。canvas はもう移してあるので、**canvas を作り直して**今の描画器（`createDiceRenderer`）を使う。
+   **`ready` が来るまでの期限では倒さない。** Worker の `init` も、文脈の作成と環境の地図のシェーダーで、込んだ GPU プロセスを待つ。期限で倒すと、この ADR が直したい込み具合のときにこそ主スレッドへ倒れ、
+   同じページでは戻らない（主スレッドで作る分の時間も足される）。倒すのは、はっきりした失敗（上の 4 つ）だけにする。
+   受け入れること: `ready` も失敗も返さずに黙って固まる Worker では、盤は空のまま（数字は隠した数字の盤が読み上げ、ログにも出る）。そういう固まり方が実際にあるという根拠は無い。
+   E2E は `expectStage3d` の待ち（`STAGE_READY_TIMEOUT_MS`）で、固まりを赤として見る
 3. **数字の盤**: 次のとき。
    - 主スレッドでも描画器を作れない（今の `webgl2` の理由）
    - 主スレッドで描くとき用の塊の読み込みに失敗した（今の `importFailed` の理由）
@@ -95,11 +102,13 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
 
 - 再生の時刻・選び方の予算・止まりの判定は、今のまま主スレッドの `performance.now()` と `requestAnimationFrame`・`setInterval` で決める
 - **Worker は時刻を読まない。** 受けた姿をそのまま描く。`performance`・`Date`・`setTimeout`・`setInterval` を使わない
-- 例外は 1 つ: Worker は描いた後に自分の `requestAnimationFrame` を 1 回待ってから描き終えを返す（背景の実測。待たないと、知らせの直後の絵が前のフレームのことがある）。
+- 例外は 1 つ: Worker は描いたらすぐ「描いた」（`drawn`）を返し、その後に自分の `requestAnimationFrame` を 1 回待って「画面に届いた」（`presented`）を返す
+  （背景の実測。待たないと、知らせの直後の絵が前のフレームのことがある。待つのを次の送りの合図にも兼ねると、コマ数が減る）。
+  `drawn` は送り方（次を送ってよい）にだけ、`presented` は描き終えの印にだけ使う。
   **コールバックの引数（時刻）は読まない。** `requestAnimationFrame` を書いてよいのは Worker の入口のファイル（`stage-worker.ts`）だけで、処理の側へは「次の表示まで待つ」関数として注入する
 - `page.clock` で主スレッドの時計を止めると、描くループが回らず、新しい姿は送られない。絵は最後に描いた姿で止まる。Worker の `requestAnimationFrame` は `page.clock` の外なので、止めた時計の上でも描き終えの返事は届く
   （時計を止めた E2E（`dice-stage.spec.ts:117`・`:176` ほか）は意味を保つ）
-- 描き終えを待てるよう、舞台の根に `data-painted`（`true` か `false`）を置く。`true` は「最後に送った姿を描き、その後の表示の合図まで来た、かつ描き直しの要りが無い」。
+- 描き終えを待てるよう、舞台の根に `data-painted`（`true` か `false`）を置く。`true` は「最後に送った姿の `presented` が来た、かつ描き直しの要りが無い、かつ待っている格子の画像が無い」。
   E2E は撮る前に、これを Node 側から読み直して待つ（ページの `requestAnimationFrame` に頼らない）
 - Worker の時刻の禁止と `requestAnimationFrame` の置き場は、Worker の束の字句の試験で止める
 
@@ -129,6 +138,7 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
   - `stage-lazy-boundary.test.ts` の `Worker` の禁止に、1 ファイルの例外を足す
   - 同じ試験の「three・cannon-es を読むファイルは `DiceStage3D.tsx` から静的に辿れる」の辿り方を、動的 import と Worker の起こし方の先まで広げる
   - E2E の `expectStageDomHidesValues` の許可の一覧に、属性を 2 つ（`data-renderer`・`data-painted`）、値の形の検査つきで足す
+  - `scripts/lib/layer-direction.mjs` の `WEB_IO_FILES` に、`use` で始まらないのにブラウザの大域（canvas の事件・WebGL・Worker の `self`・`requestAnimationFrame`）に触れる 3 本を名指しで足す
   - 代わりに足す検査: `new Worker` の引数の形・Worker の束の時刻の禁止・広げた辿り方で届くファイルの名指し
 - E2E の WebGL の文脈を見る所（`trackWebglContexts`・「`getContext(webgl2)` が null を返す」の 4 本・`WEBGL_lose_context` で落とす 1 本）は、
   主スレッドの `getContext` の差し替えでは Worker に届かない（`addInitScript` は Worker で走らない）。Worker の束の応答を `route` で包み、
