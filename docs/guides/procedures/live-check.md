@@ -33,14 +33,16 @@ ss -tlnp | grep -E ':(8787|517[3-9]|518[0-3])\b'
 全部を起動するか、玄関・同期サーバー・確かめたいツールの 3 つだけを起動します。どちらもバックグラウンドで動かし、ログをファイルへ残します。
 
 ```bash
-pnpm dev > /tmp/tasuki-dev.log 2>&1 &
+pnpm dev > /tmp/tasuki-dev.log 2>&1 & echo $!
 ```
 
 ```bash
-pnpm --filter @tasuki/sync dev > /tmp/tasuki-sync.log 2>&1 &
-pnpm --filter @tasuki/landing dev > /tmp/tasuki-landing.log 2>&1 &
-pnpm --filter @tasuki/roulette-web dev > /tmp/tasuki-roulette.log 2>&1 &
+pnpm --filter @tasuki/sync dev > /tmp/tasuki-sync.log 2>&1 & echo $!
+pnpm --filter @tasuki/landing dev > /tmp/tasuki-landing.log 2>&1 & echo $!
+pnpm --filter @tasuki/roulette-web dev > /tmp/tasuki-roulette.log 2>&1 & echo $!
 ```
+
+- **`echo $!` に出た PID を控える**（後片付けの木の入口。手順 6）。Claude Code の `run_in_background` が返すのは task ID で、OS の PID ではないので、PID の代わりにならない。
 
 - 起動したら、ログにエラーが無いこと・**ログに出た URL のポートが手順 1 の固定のポートと同じ**ことを確かめる
 - 同期サーバーが立ったかは `ss -tlnp | grep ':8787\b'` で見る
@@ -126,8 +128,8 @@ await browser.close();
 - **`document.fonts.check()` は、該当する面が無いと true を返す。** `status === 'loaded'` の `FontFace` を探す
 - **通知は、出したかでなく、操作した地点から見えるかを測る**（`getBoundingClientRect().top` とスクロール位置）
 - **dev サーバーの初回のロードは遅い。** 温めてから測る
-- **「1px も変わらない」という予測**（死んだ規則の削除など）は、画素比較で確かめる。変更前の撮影は `git stash` でなく、
-  `git restore --source <前のコミット> --worktree -- <パス>` で取る（`git checkout <SHA> -- <パス>` は index も書く。未追跡のファイルの `git diff` は常に空）
+- **「1px も変わらない」という予測**（死んだ規則の削除など）は、画素比較で確かめる。変更前の撮影は `git stash` でも、作業ツリーを差し替えて戻す形でもなく、
+  前のコミットの作業ツリーを別に作って（`git worktree add --detach <パス> <前のコミット>`。作成と片付けはまとめ役。[敵対的レビュー](./adversarial-review.md) 手順 3・#837）そちらで取る
 - **応答しないサーバーを作るときは、自分で起動した同期サーバーのプロセスに `SIGSTOP`・`SIGCONT` を送る**（接続は生きたまま応答だけ止まる）。他の人のプロセスには送らない
 
 ## 5. 報告する
@@ -154,6 +156,20 @@ ss -tlnp | grep -E ':(8787|517[3-9]|518[0-3])\b'
 ```
 
 自分が起動したものが残っていたら、その pid を止めてから、もう一度確かめます。別の人のものは止めません。
+
+**止め方は、起動したときに控えた PID を `kill <PID>` で止める。`pkill`・`killall` は使わない**（#837）。
+`pkill`・`killall` は、引数を問わずフックが人に聞く（`docs/adr/0037`）。#828 のレビューは、`pkill -KILL -P <PID>` で子を止めようとして承認待ちで止まった。
+
+- `pnpm dev` のプロセスは木になっている（pnpm → turbo → 各パッケージの pnpm・sh → vite・bun）。待ち受けているのは木の先の葉で、`ps --ppid <PID>` の 1 段では届かない。止める順は次のとおり
+  1. **`kill` の前に、その PID が自分の木に入るかを確かめる。** 起動したときに記録した PID から下る木を `ps -o pid,ppid,args` で出し、`ss -tlnp` の `pid=` に出た待ち受けがその木に入るものだけを、**1 つずつ `kill <PID>`**。
+     木に入らない PID（他のセッションや利用者の dev サーバー。8787 は headroom のプロキシが使うことがある）は止めず、まとめ役へ報告する
+  2. 残った親（pnpm・turbo・sh）も、同じ木に入るものだけを `kill <PID>`
+  3. `ss -tlnp` で、自分の木の待ち受けが無くなったことを確かめる
+- 起動したときに控えた PID（背景で起動した呼び出しの PID）が、上の木の入口になる。控えていなければ、自分のものと確かめられないので止めない
+- PID は数字をそのまま書く（変数や展開にしない）。プロセスグループへの `kill -- -<PGID>`・全部を狙う `-1`・PID 1 は、フックが聞く形なので使わない（`kill <PID>` の形は聞かれない。同 2026-12-20 の追記）
+- **誰が止めるか。** `orchestration.md` §3 の既定は「サブエージェントはプロセスを止めない・dev サーバーを起動しない」。
+  この手順を任された役（まとめ役が指示の本文で「実画面を確かめる」と任せた実装役・レビュー役）は、その例外として、**自分が起動したものだけ**を、上の形で止める。
+  任されていない役は、そもそも起動しないので止める場面が無い。止められずに残ったもの・他の人のものは、止めずにまとめ役へ報告する
 
 作業ツリーに置いた一時 spec・比較のページも、リポジトリの外の作業用のディレクトリへ移します。
 `git status --short` と `git diff --cached --name-only` で、作業ツリーにもステージにも一時ファイルが残っていないか確かめます。
