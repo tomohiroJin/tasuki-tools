@@ -89,14 +89,29 @@ export async function closeSheets(page: Page): Promise<void> {
   }
 }
 
-/** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */
-export async function openLog(page: Page): Promise<void> {
-  // 幅を替えた直後は、React が幅の判定（広い幅のタブ・積む幅のシート）を描き直すまでの間、古い作りのまま。
-  // 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）
+/** 幅を替えてから、画面が今の幅の作りへ描き変わるまでの上限（テストの時間切れ 60 秒より短く。`settleRailLayout`） */
+export const LAYOUT_FOLLOW_TIMEOUT_MS = 30_000;
+
+/**
+ * 幅を替えた直後の画面が、今の幅の作り（広い幅のタブ・積む幅のシート）に描き変わるのを待つ。
+ *
+ * 幅の判定（`useWideRail`）は `matchMedia` の `change` イベントで React へ届き、このイベントは**描画の 1 フレームの中で**配られる（#849）。
+ * 別の画面の 3D などで GPU が詰まるとフレームが 5 秒以上出ず、その間は `matchMedia(...).matches` が新しい幅でも React は古い作りのまま
+ * （`getByRole('tablist')` が既定の 5 秒の待ちで見つからない）。フレームは遅れても必ず来るので、この待ちだけ上限を延ばす（健全なときは延びない）。
+ * フレームを自分で進める手（`requestAnimationFrame` を待つ）は、時計を止めた画面（`pauseClockNow`）で固まるので使わない。
+ * 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）。
+ */
+async function settleRailLayout(page: Page): Promise<void> {
   const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
   // 積む幅では、広い幅の作り（タブ）が無くなったことを待つ（開いたシートの後ろのボタンは操作の対象外なので、ボタンは待たない）
-  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
-  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
+  if (wide) await expect(page.getByRole('tablist')).toBeVisible({ timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
+  else await expect(page.locator('.dice-tabs')).toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
+}
+
+/** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */
+export async function openLog(page: Page): Promise<void> {
+  // 幅を替えた直後は、React が幅の判定を描き直すまでの間、古い作りのまま（`settleRailLayout`）
+  await settleRailLayout(page);
   if (await logRegion(page).isVisible()) return;
   // 広い幅はタブ・積む幅はボタン（描かれるまで待つ。どちらも名前は「ログ N」）
   await page.getByRole('tab', { name: /^ログ/ }).or(page.getByRole('button', { name: /^ログ/ })).first().click();
@@ -105,10 +120,8 @@ export async function openLog(page: Page): Promise<void> {
 
 /** 脇のタブ「パターン」を選ぶ（広い幅。積む幅は選ぶ欄が常にあるので何もしない）。 */
 export async function showPatterns(page: Page): Promise<void> {
-  // 幅を替えた直後は、React が描き直すまで古い作りのまま（広い幅のタブが残っていて、数えた後に消える）。CSS の境目が今どちらかを読み、その作りになるのを待つ
-  const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
-  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
-  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
+  // 幅を替えた直後は、React が描き直すまで古い作りのまま（広い幅のタブが残っていて、数えた後に消える。`settleRailLayout`）
+  await settleRailLayout(page);
   const tab = page.getByRole('tab', { name: 'パターン', exact: true });
   if ((await tab.count()) > 0 && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
 }

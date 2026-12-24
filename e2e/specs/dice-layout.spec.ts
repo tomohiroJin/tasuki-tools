@@ -15,7 +15,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, scanContrast } from '../support/a11y';
-import { closeSheets, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
+import { LAYOUT_FOLLOW_TIMEOUT_MS, closeSheets, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
 import { visibleBoard } from '../support/dice-stage';
 
 const NAME = 'e2e-layout';
@@ -43,8 +43,8 @@ interface Box {
 /** 幅を替えた直後は、手元の段組み（広い幅のタブ・積む幅の札と「ログ N」）が React で描き直されるまで古いまま。描き直った後で測る */
 async function settleLayout(page: Page, width: number): Promise<void> {
   const tabs = page.locator('.dice-tabs');
-  if (width >= 1024) await expect(tabs).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
-  else await expect(tabs).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
+  if (width >= 1024) await expect(tabs).toHaveCount(1, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
+  else await expect(tabs).toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
 }
 
 async function boardBox(page: Page): Promise<Box> {
