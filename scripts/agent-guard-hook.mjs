@@ -14,6 +14,9 @@
  * 未コミットの変更を消す git（変更があれば ask・確かめられない形は deny で直し方を返す）・どこにも当たらない `pnpm --filter`・閉鎖キーワード（`gh pr create` の直前。先行 PR の確認と理由を 1 つにまとめる）。
  * 人に聞く（ask）のは、この固定の一覧だけ（2026-12-20・#804）。先行 PR・閉鎖キーワード・`pnpm --filter` は、止めずに知らせる。
  *
+ * 最後に、ほかの判定が決定（ask・deny）を返さなかったときだけ、コマンドの書き方を見る（#835・`scripts/lib/command-style-guard.mjs`）:
+ * 標準入力の本文をインタプリタにコードとして流す形は deny、heredoc でファイルを書く・for・`python3 -c`・`node -e` は止めずに知らせる。
+ *
  * 常に exit 0 で終わる（exit 2 は「拒む」になり、人が承認して進める道が無くなる）。
  */
 import fs from "node:fs";
@@ -23,6 +26,7 @@ import { combineDecisions } from "./lib/hook-combine.mjs";
 import { decideDiscardOutput, defaultIsDirty } from "./lib/discard-guard.mjs";
 import { decidePnpmFilterOutput } from "./lib/pnpm-filter-guard.mjs";
 import { decideClosingKeywordOutput } from "./lib/closing-keywords.mjs";
+import { decideCommandStyleOutput } from "./lib/command-style-guard.mjs";
 import {
   decidePriorPrOutputWithin,
   defaultCurrentBranch,
@@ -78,6 +82,15 @@ async function run() {
       // 先行 PR の確認（ネットワークを使う）は gh pr create のときだけ
       { name: "先行 PR の確認", run: () => (mentionsPrCreate(raw) ? priorPr(raw, cwd) : null) },
     ]);
+    // 書き方の判定（#835）は、ほかの判定が決定（ask・deny）を返さなかったときだけ流す。既存の決定は今の形のまま返し、
+    // ask が deny に、決定が知らせに化けないようにする（docs/adr/0037 の 2026-12-24 の追記）
+    if (out?.hookSpecificOutput?.permissionDecision === undefined) {
+      const prev = out;
+      out = await combineDecisions([
+        { name: "ほかの判定の知らせ", run: () => prev },
+        { name: "コマンドの書き方", run: () => decideCommandStyleOutput(raw) },
+      ]);
+    }
   }
   if (out !== null) process.stdout.write(`${JSON.stringify(out)}\n`);
 }

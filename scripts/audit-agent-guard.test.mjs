@@ -111,7 +111,7 @@ describe("入口が読み込む部品を import からたどる（#578）", () =
       }
     };
     const deps = collectEntryDependencies(HOOK_SCRIPT, read);
-    for (const lib of ["agent-guard", "discard-guard", "pnpm-filter-guard", "closing-keywords", "prior-pr-hook", "prior-work"]) {
+    for (const lib of ["agent-guard", "discard-guard", "pnpm-filter-guard", "closing-keywords", "prior-pr-hook", "prior-work", "command-style-guard"]) {
       assert.ok(deps.some((d) => d.endsWith(`${lib}.mjs`)), lib);
     }
   });

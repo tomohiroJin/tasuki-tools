@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index c6ed51d1f..23d73437a 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -228,7 +228,7 @@ function markStdinBodies(src) {
+ }
+ 
+ /** 標準入力を指す引数（`-` と、その別名）。 */
+-const STDIN_PATHS = new Set(["-", "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0"]);
++const STDIN_PATHS = new Set(["-"]);
+ 
+ const SHELL_NAMES = /^(?:bash|sh|zsh|dash|ksh|ash|mksh|fish)$/;
+ 

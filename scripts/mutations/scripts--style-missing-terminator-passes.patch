@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index c6ed51d1f..35e661c5e 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -110,7 +110,7 @@ function markStdinBodies(src) {
+           if (nl === -1) break;
+           s = nl + 1;
+         }
+-        if (end === -1) return out; // 終端の行が無ければ、後ろを全部本文とみなす（演算子の行は読んだまま）
++        if (end === -1) return ""; // 終端の行が無ければ、後ろを全部本文とみなす（演算子の行は読んだまま）
+         pos = end + 1;
+       }
+       pending.length = 0;

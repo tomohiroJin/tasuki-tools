@@ -1,0 +1,11 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 1a5888718..25dd74fd2 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -214,5 +214,5 @@ export function decideCommandStyleOutput(raw) {
+   }
+   const infoLines = `${RULE}\n${lines.join("\n")}`;
+   const text = `${infoLines}\n（止めずに知らせています。次の呼び出しから書き直してください。）`;
+-  return { systemMessage: text, infoLines, hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: text } };
++  return { systemMessage: text, infoLines, hookSpecificOutput: { hookEventName: "PreToolUse" } };
+ }

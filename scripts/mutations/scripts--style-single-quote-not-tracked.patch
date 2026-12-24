@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 61c28d549..c20e90d8a 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -177,7 +177,7 @@ function markStdinBodies(src) {
+       i = nl === -1 ? src.length : nl; // 注釈は読まない（改行は残す）
+       continue;
+     }
+-    if (c === "'" || c === '"') {
++    if (c === '"') {
+       stack.push({ k: c === "'" ? "sq" : "dq" });
+       out += c;
+       i += 1;

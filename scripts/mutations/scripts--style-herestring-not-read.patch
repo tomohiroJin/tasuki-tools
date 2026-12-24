@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 61c28d549..ff1573130 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -200,7 +200,7 @@ function markStdinBodies(src) {
+       if (ctx.d > 0) ctx.d -= 1;
+       else stack.pop();
+     }
+-    if (src.startsWith("<<<", i)) {
++    if (false) {
+       dropFd();
+       out += ` ${HERESTRING_MARK} `;
+       i += 3;

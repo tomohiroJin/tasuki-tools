@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/command-style-guard.mjs b/scripts/lib/command-style-guard.mjs
+index 61c28d549..78f76578b 100644
+--- a/scripts/lib/command-style-guard.mjs
++++ b/scripts/lib/command-style-guard.mjs
+@@ -270,7 +270,6 @@ function classifyWords(words, nested) {
+   const h = commandHeadIndex(words);
+   if (h >= words.length) return [];
+   const name = path.posix.basename(words[h]);
+-  if (name === "for") return ["for-loop"];
+   const fedStdin = words.includes(HEREDOC_MARK) || words.includes(HERESTRING_MARK);
+   if ((name === "cat" || name === "tee") && fedStdin) return nested ? [] : ["heredoc-file"];
+   const spec = INTERPRETERS.find((s) => s.re.test(name));

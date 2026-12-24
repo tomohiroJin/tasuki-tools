@@ -364,3 +364,77 @@ ADR-0032 のまま変えない。判定は入口の中で順に流れる（本�
 - **残余**: 聞かずに通す形が増える（clean な作業ツリーでの `--worktree`）。変更があれば今までどおり聞くので、決定 1 の「実際に未コミットの変更を消す操作」の範囲は変わらない
   `--staged` だけの restore（`-S` も）は、index だけを戻して作業ツリーを消さないので、今も変更を見ずに通す（ステージ済みの変更は index から外れるが、作業ツリーに残る）
   `-h`・`--help` を 1 つだけ渡す形も、聞かずに通す形として増えた。`-h`・`--help` がほかの語と並ぶ形（`git restore -h a.ts`・`git checkout -h -- a.ts`・`git clean -h -f`）は、使い方を出すだけとは限らないので今までどおり聞く
+
+## 追記（2026-12-24・#835） — コマンドの書き方を見る判定
+
+- **ステータス**: Accepted（2026-12-24 起草。この追記を入れる PR のマージで採択）
+- **背景**: `AGENTS.md` の「コマンドの書き方」は、heredoc でファイルを書いて同じ呼び出しで走らせること・for でつなぐことを避けると決めているが、フックは通していた。
+  2026-12-22 の並列で実装役 2 体が heredoc・`python3 -` を使い、#828 の実装役は heredoc・for・`mv` を 3 回続けて使って作業メモをリポジトリに入れた（どれも自己申告）。
+  一方で heredoc を一律に止めると、`gh pr create --body "$(cat <<'EOF' …)"` などの正当な使い方まで止まる。
+  上の「PR #817 の 2 回目のレビュー」の記録は、標準入力でインタプリタへ渡す形（`python3 - <<'EOF' …`）を範囲外としていた。この追記で、その形を書き方の判定として deny の側へ移す（未コミットの変更の判定は、今までどおり本文を読まない）
+
+### 数えたこと
+
+2026-12-20〜12-23 のサブエージェントの記録（15 体・Bash の呼び出し 1763 件。まとめ役が手元で数えた）:
+数えた範囲は、2026-12-24 に、まとめ役の 1 セッション（#829〜#838 の前の並行実装。Claude Code のセッション `351cb919-…` の `subagents/*.jsonl` 35 本。実装役とレビュー役の全部）。
+assistant の `Bash` の呼び出しを、`timestamp` が 2026-12-20T00:00Z 以上・2026-12-24T00:00Z 未満のものに限った。
+「15 体」は 35 本のうち、下の形のどれかに当たった記録の数。分類はまとめ役の手元のスクリプト（`count-shell-forms.mjs`。正規表現での分類で、フックの判定とは別）。2026-12-24 に実装役が同じ範囲で流し直し、下の数と一致した:
+
+| 形 | 件数 | 別の書き方 |
+|---|---|---|
+| `for` | 35 | ほとんどはパッチに `git apply --check` を並べる読むだけの形。1 回のコマンドに対象を並べるか、1 つずつ流せば済んだ |
+| heredoc でファイルを書く | 21 | 多くは `cat >> <リポジトリのテストのファイル> <<'EOF'`。Edit で済んだ |
+| heredoc でスクリプトを流す | 13 | ソースの書き換え。Edit で済んだ |
+| `python3 -` | 12 | ソースの書き換え。Edit で済んだ |
+| `node -e` | 7 | ファイルに置いたスクリプトで済んだ |
+
+どれも別の書き方（Write・Edit・ファイルに置いたスクリプト）で済んだ。
+
+### 決めたこと
+
+判定は `scripts/lib/command-style-guard.mjs`（入口は `scripts/agent-guard-hook.mjs`）。
+
+0. **この判定は、正直なエージェントの書き方の癖を直す歯止めであって、意図したすり抜けを塞ぐ境界ではない。** 境界は既存の判定
+   （未コミットの変更を消す git・本番デプロイ・main へのマージ・OS を落とす操作・履歴を失わせる操作）で、そちらは今の作りのまま変えない。
+   この判定はシェルの文法を読み切らない。引用・展開・複合コマンド・包む語ほかで書き換えれば通る形が残る。それは境界ではないので塞がない。
+   記録に実際に出た形（下の 1）を確実に deny にし、知らせる形（下の 2）を確実に知らせる。**それ以外の読みにくい形は通す**（fail open。読めないものを deny にしない。
+   終端の行が無い・終端の語が読めない heredoc は、演算子の行までを読んで後ろを本文とみなす。知らない選択肢は値を取らないとして読む）
+1. **deny（書き直し方を返す）**: 標準入力（heredoc・`<<<`）の本文を、インタプリタにコードとして流す形。`python3 - <<…`・`python3 <<…`・`node <<…`・`node - <<…`・`bash <<…`・`sh <<…`・`bash -s <<…` ほか
+   （`python*`・`node`・`bun`・シェル・`perl`・`ruby`・`php`。`cd <パス> &&`・環境変数の代入・`env`・`sudo`・`timeout`・`nice` ほかを前に付けた形も。
+   包む語と予約語は、宣言の判定と同じ表〈`agent-guard.mjs` の `WRAPPERS`・`KEYWORDS`・`skipOptions`〉を `commandHeadIndex` で共有して読む。既存の判定の振る舞いは変えていない）。
+   引用符・注釈の中の `<<` は演算子と読まない。fd の番号つき（`0<<`・`0<<<`）・標準入力の別名（`/dev/stdin`・`/dev/fd/0`・`/proc/self/fd/0`）も `-` と同じに扱う（最初の自動のセキュリティレビューの 1・2・3・5）。
+   理由: 本文のコードはフックから読めず、歯止めの外になる。記録の 25 件（heredoc でスクリプトを流す 13・`python3 -` 12）はどれも Edit で済んだ。
+   返す文に書き直し方を書く: ファイルは Write・Edit で書く。スクリプトは Write で置いて、別の呼び出しで `node <パス>`・`python3 -I <パス>` を流す
+2. **止めずに知らせる**: heredoc でファイルを書く形（`cat > / >> <パス> <<…`・`cat <<… > <パス>`・`tee`）・`for … in …; do`・`python3 -c`・`node -e`（`--eval`・`-p`・`--print` も）。
+   知らせる文に、決まり（`AGENTS.md`「コマンドの書き方」）と書き直し方を書く。件数が多く（heredoc でファイルを書く 21・for 35・`node -e` 7）、読むだけの形も混ざるので、止めずにモデルへ知らせる
+3. **今までどおり通す（知らせもしない）**: `$(cat <<'EOF' … EOF)` を引数にする形（`git commit -m "$(cat <<'EOF' …)"`・`gh pr create --body "$(cat <<'EOF' …)"`）・
+   `while ps -p <PID> > /dev/null; do sleep 10; done`・ファイルに置いたスクリプト（`node <パス>`・`python3 -I <パス>`）・
+   スクリプトのファイルや `-m` を渡したうえで標準入力にデータを渡す形（`node a.mjs <<'EOF'`・`python3 -m json.tool <<'EOF'`）・heredoc の本文の文章（本文の行はコマンドとして読まない）
+4. **既存の判定が今の形のまま優先する。** ほかの判定（本番デプロイ・OS を落とす操作・main へのマージ・履歴を失わせる操作・未コミットの変更を消す git）が決定（ask・deny）を返したときは、
+   書き方の判定を流さない。`bash <<'EOF'` の中の `reboot`・`./deploy/deploy.sh` は今までどおり ask で、deny に化けない（deny は人が承認する道が無い）。
+   決定が無いときだけ、ほかの判定の知らせ（`pnpm --filter`・先行 PR・閉鎖キーワード）と書き方の判定を `combineDecisions` で束ねる
+5. **知らせはモデルに届く形で出す。** Claude Code の PreToolUse フックの出力の仕様（[公式の文書](https://code.claude.com/docs/en/hooks)、2026-12-24 に読んだ）:
+   「The `additionalContext` field passes a string from your hook into Claude's context window.」（PreToolUse では「next to the tool result」に入る）・
+   `systemMessage` は「Warning message shown to the user」・`permissionDecisionReason` は「For `"deny"`, shown to Claude. For `"allow"` and `"defer"`, written to the debug log only」。
+   そこで知らせは `permissionDecision` を付けずに `hookSpecificOutput.additionalContext`（モデル）と `systemMessage`（人）に同じ文を書く（`pnpm-filter-guard.mjs` と同じ形）。
+   `permissionDecision: "allow"` は使わない（理由がモデルに届かず、許可の確認も飛ばしてしまう）。
+   既存の知らせ（先行 PR の `systemMessage`）も、入口の `combineDecisions` が知らせだけのときに同じ文を `additionalContext` に写すので、モデルに届いている
+
+### 試験で示したこと
+
+- `scripts/lib/command-style-guard.test.mjs`: deny・知らせる・通すの各形と、deny の理由・知らせの文の書き直し方
+- `scripts/agent-guard-hook.test.mjs`: 入口の配線（deny・知らせ・通す）と、既存の ask（本番デプロイ・OS を落とす操作・main へのマージ・履歴）・deny（未コミットの変更）が今の形のまま返ること。知らせ同士（`pnpm --filter` と for）は 1 つにまとまること
+- 足した変異（`scripts--style-*` の 16 件）は `mutation-check.mjs --id` で 16/16 検出: `-` を標準入力と読む・`<<<` を読み後ろのコマンドも読む・スクリプトのファイルへのデータは通す・`$(cat <<'EOF' …)` は知らせない・for と `-c`/`-e` を知らせる・本文の行を読まない・deny の直し方・`additionalContext`・既存の決定を上書きしない・
+  包む語を読み飛ばす・単一引用符と注釈の中の `<<` を読まない・終端の無い heredoc でも演算子の行は読む・fd の番号・標準入力の別名
+
+### 残余
+
+- **この判定は境界ではない（決めたこと 0）。** シェルの文法を読み切らないので、書き換えれば通る形が残り、塞がない。
+  自動のセキュリティレビューが 2 回目に挙げた形（`python -i`・`python -m code`・ANSI-C の `$'…'` で書いた演算子や引数・コマンドの語より前のリダイレクト・
+  複合コマンド〈`{ …; }`・`( … )`・`while`〉に付けた heredoc・heredoc の中の `$(…)`・`/proc/<pid>/fd/0`・算術と入れ子の取り違え・`env -S` ほか）は塞がない。
+  最初のレビューの 6（知らない選択肢が前にある `perl -I lib <<'EOF'`・`ruby -r json <<'EOF'` ほか）と、読めない heredoc を deny にする直し（2・4 の fail closed の部分）も、一度直してから fail open の方針で戻した。
+  継ぎはぎでは収束しなかったため（直すたびにシェルの文法の別の隙間が出た。`docs/guides/procedures/adversarial-review.md`「同じ所から 3 回穴が出たら作りを変える」・憲法 X）
+- パイプでインタプリタへ渡す形（`cat x | python3 -`・`echo '…' | bash`）・`bash -c` の文字列の中の heredoc・変数を経た呼び出し・`source /dev/stdin` は読まない（歯止めであって壁ではない。決定 7）
+- 知らせは止めないので、読まずに進めれば守られない。終わりの報告の自己申告（`orchestration.md` §3）と併せて見る
+- 既存の決定（ask・deny）があるときは、書き方の知らせを出さない（決定の理由を今の形のまま保つため）
+- この判定の後の、止まった回数・書き直した回数は測っていない（次の並行実装のあとに、同じ記録で数える）
