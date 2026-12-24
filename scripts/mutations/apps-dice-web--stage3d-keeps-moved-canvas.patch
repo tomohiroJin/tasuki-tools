@@ -1,13 +1,13 @@
 diff --git a/apps/dice-web/src/stage/DiceStage3D.tsx b/apps/dice-web/src/stage/DiceStage3D.tsx
-index 3c1d5d482..4b8f704e8 100644
+index 450e7d76d..37463d11a 100644
 --- a/apps/dice-web/src/stage/DiceStage3D.tsx
 +++ b/apps/dice-web/src/stage/DiceStage3D.tsx
-@@ -55,7 +55,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
-   const [mainPaint] = useState(() => createMainPaint(setPainted));
+@@ -61,7 +61,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
    const onFallbackToMain = useCallback((canvasMoved: boolean): void => {
      setMode('main');
+     writePainted(false);
 -    if (canvasMoved) setCanvasEpoch((epoch) => epoch + 1);
 +    if (canvasMoved && false) setCanvasEpoch((epoch) => epoch + 1);
-   }, []);
+   }, [writePainted]);
    // 描画の失敗は、描くループ・送る側・Worker のどこから来ても数字の盤への知らせを 1 度だけ
    const failedRef = useRef(false);
