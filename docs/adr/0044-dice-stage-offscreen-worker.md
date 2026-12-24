@@ -108,7 +108,7 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
   **コールバックの引数（時刻）は読まない。** `requestAnimationFrame` を書いてよいのは Worker の入口のファイル（`stage-worker.ts`）だけで、処理の側へは「次の表示まで待つ」関数として注入する
 - `page.clock` で主スレッドの時計を止めると、描くループが回らず、新しい姿は送られない。絵は最後に描いた姿で止まる。Worker の `requestAnimationFrame` は `page.clock` の外なので、止めた時計の上でも描き終えの返事は届く
   （時計を止めた E2E（`dice-stage.spec.ts:117`・`:176` ほか）は意味を保つ）
-- 描き終えを待てるよう、舞台の根に `data-painted`（`true` か `false`）を置く。`true` は「最後に送った姿の `presented` が来た、かつ描き直しの要りが無い、かつ待っている格子の画像が無い」。
+- 描き終えを待てるよう、舞台の根に `data-painted`（`true` か `false`）を置く。`true` は「最後に送った姿の `presented` が来た、かつ描き直しの要りが無い、かつ待っている格子の画像が無い」。初めの値は `false` で、Worker で描く道では、`ready` の後に 1 度でも送るまで `true` にしない（固まった Worker が描き終えに見えないように）。主スレッドで描く道（`data-renderer="main"`）では `presented` が無いので、描くループが描き終え、描き直しの要りも待っている格子の画像も無いときに `true` にする。
   E2E は撮る前に、これを Node 側から読み直して待つ（ページの `requestAnimationFrame` に頼らない）
 - Worker の時刻の禁止と `requestAnimationFrame` の置き場は、Worker の束の字句の試験で止める
 
