@@ -61,10 +61,17 @@ export function start(s: AgendaState, now: number): R<"AGENDA_EMPTY" | "AGENDA_A
   });
 }
 
-/** 次の区切りへ進む。区切り ID が違えば何もしない（古い押下を捨てる）。一時停止中なら次は動いて始まる。 */
-export function next(s: AgendaState, input: { stepId: string; now: number }): R<"AGENDA_NOT_STARTED"> {
+/**
+ * 次の区切りへ進む。区切り ID が違えば何もしない（古い押下を捨てる）。一時停止中なら次は動いて始まる。
+ *
+ * `seq` は押した時点の進みの通番（#833）。**載っていて、いまの通番と違えば何もしない**
+ * （次へ → 取り消す の後に、取り消し前の画面から届いた「次へ」は、`stepId` が合ってしまうので通番で捨てる）。
+ * **載っていない「次へ」（古い画面）は受けて、今までどおり `stepId` だけで判断する**（配る順は同期サーバーが先・画面が後）。
+ */
+export function next(s: AgendaState, input: { stepId: string; seq?: number | undefined; now: number }): R<"AGENDA_NOT_STARTED"> {
   if (s.phase === "idle") return fail("AGENDA_NOT_STARTED");
   if (s.phase === "finished" || s.currentId !== input.stepId) return ok(s);
+  if (input.seq !== undefined && input.seq !== s.advanceSeq) return ok(s);
   return ok(advanceStep(s, input.now));
 }
 

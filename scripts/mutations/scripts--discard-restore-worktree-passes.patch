@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 15d479d6e..35849171a 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -166,7 +166,7 @@ function classify({ sub, rest }, exists) {
+       else if (w === "--") ended = true;
+       else if (w === "--staged" || w === "-S") staged = true;
+       // --worktree/-W は既定の動き（作業ツリーを戻す）を明示するだけ（#836）
+-      else if (w === "--worktree" || w === "-W") worktree = true;
++      else if (w === "--worktree" || w === "-W") staged = true;
+       else if (w === "-SW" || w === "-WS") {
+         staged = true;
+         worktree = true;

@@ -125,8 +125,10 @@ node scripts/mutation-check.mjs --id <名前>
 node scripts/mutation-check.mjs --changed
 ```
 
-宣言の表（割った先のどのファイルでも）を書き足した枝は「機構の変更」に当たり、`--changed` は全件に倒れます。流し始める前に件数・見込みの時間と、
-手元で絞る `--id` の候補が出ます（`--plan` を足すと見込みだけを出して終わる）。手元はその `--id` で絞り、全件は CI に任せます。
+割った先（`scripts/lib/mutation-declarations/`）に宣言を書き足しただけの枝では、`--changed` は全件に倒れず、足した・変えた宣言と、
+差分の対象のファイルに当たる変異を選びます（#829）。束ねる入口（`scripts/lib/mutation-declarations.mjs`）に行を足す新しい pkg の最初の変異は、
+「機構の変更」に当たり全件に倒れます。流し始める前に件数・見込みの時間が出て、全件に倒れたときは手元で絞る `--id` の候補も出ます
+（`--plan` を足すと見込みだけを出して終わる）。全件に倒れたら手元はその `--id` で絞り、全件は CI に任せます。
 
 ## 途中で止める
 
@@ -191,12 +193,20 @@ ls scripts/mutations/.lock scripts/mutations/.applied
 ## 作り直す
 
 周りのコードを変えると、パッチの文脈（直前・直後の行）が合わなくなり、`git apply` が失敗します。そうなった変異は
-**結果の表に「未検出」として現れないまま死にます**（検査ごと異常終了するため）。`scripts/mutation-check.test.mjs` の
-「宣言した変異が当たること」が `git apply --check` で全件を見て、落ちたものを名指しします。
+**結果の表に「未検出」として現れないまま死にます**（検査ごと異常終了するため）。
+
+**製品コード・検査の本体を触った枝は、push の前に全パッチが当たるかを流します**（#830）。当たらないパッチの名前を 1 行ずつ並べて非 0 で終わります。
+読むだけで作業ツリーを書き換えないので、未コミットの変更があっても流せます。全件で 32 コアの手元で約 14 秒・4 コアで約 30 秒でした（#830 の実測。当時 3411 件）。
 
 ```bash
-git apply --check scripts/mutations/<名前>.patch
+node scripts/mutation-patch-check.mjs              # 全パッチ。別の作業ツリーなら node <作業ツリー>/scripts/mutation-patch-check.mjs
+git apply --check scripts/mutations/<名前>.patch   # 1 件だけ
 ```
+
+- 根はスクリプトの置き場から決まります。引数は取らず、渡すと（別の作業ツリーのパス・`--changed` も）確かめずに使い方を出して 2 で終わります。別の作業ツリーで流すときは、パスを渡さず、その作業ツリーのスクリプトを指す
+- 同じ確かめは `scripts/mutation-check.test.mjs` の「宣言した変異が当たること」も行い（確かめ方は `scripts/lib/mutation-patch-apply.mjs` を共有）、
+  `pnpm check:fast` と CI の scripts の自己テストで流れます。push の前に単独で流すのは、自己テスト全体（数分）を待たずに当たらないパッチを知るためです。
+  `pnpm check:fast` に別の段として足していないのは、同じ全件を 2 回流すことになるためです
 
 1. 宣言の `label` と古いパッチを読み、**何をどう壊していたか**を確かめる
 2. いまのコードで、**同じ壊し方**を手で再現する（壊す場所が移っていれば、移った先で）
@@ -204,9 +214,9 @@ git apply --check scripts/mutations/<名前>.patch
 4. `node scripts/mutation-check.mjs --id <名前>` で検出されることを確かめる
 
 - **製品ファイルは、コメントや docstring を 1 行直しただけでも、同じファイルに当たる別のパッチを死なせる**（文脈の行がずれる）。
-  触った直後に全件の `git apply --check` を流す。実装役に作り直す番号を渡すときは、先に `grep -l '<触るファイル>' scripts/mutations/*.patch` で同じファイルに当たるパッチを全部挙げる
+  触った直後に全件の `git apply --check`（`node scripts/mutation-patch-check.mjs`）を流す。実装役に作り直す番号を渡すときは、先に `grep -l '<触るファイル>' scripts/mutations/*.patch` で同じファイルに当たるパッチを全部挙げる
   （#590 では、指示した 2 本だけを流した実装役が、ほかの 7 本が死んだまま「完了」と報告した）
-- **製品コードを書き換える実装役の指示の完了条件に、全件の `git apply --check`（何も出ないこと）と `node --test scripts/mutation-check.test.mjs`（fail 0）を入れる。**
+- **製品コードを書き換える実装役の指示の完了条件に、全件の `git apply --check`（`node scripts/mutation-patch-check.mjs` が 0 で終わること）と `node --test scripts/mutation-check.test.mjs`（fail 0）を入れる。**
   後者は `pnpm test` に入っていない。まとめ役も、戻ってきたら `--changed --plan` が案内する `--id` の組を自分で流す
 - **変異そのものは変えない。** `label`（壊し方）は同じまま、パッチの文脈だけを合わせる
 - 守っていたテストが別のファイルへ移った・対象が別のパッケージへ移ったときは、`pkg`・`tests` を直し、`note` に理由を足す

@@ -1,0 +1,11 @@
+--- a/scripts/lib/mutation-select.mjs
++++ b/scripts/lib/mutation-select.mjs
+@@ -158,7 +158,7 @@ function selectByChange(
+   if (changedFiles === null) return all("差分が取れない");
+   const changed = new Set(changedFiles);
+   const isDeclarationFile = (f) => declarationDir !== null && f.startsWith(declarationDir);
+-  const touchedMechanism = mechanismFiles.filter((f) => changed.has(f) && !isDeclarationFile(f));
++  const touchedMechanism = mechanismFiles.filter((f) => changed.has(f));
+   if (touchedMechanism.length > 0) return all(`変異検査の機構が変わった（${touchedMechanism.join(", ")}）`);
+   const rootConfigs = ignoreRootConfigs ? [] : changedFiles.filter((f) => !f.includes("/") && !f.endsWith(".md"));
+   if (rootConfigs.length > 0) return all(`ルートの共通設定が変わった（${rootConfigs.join(", ")}）`);

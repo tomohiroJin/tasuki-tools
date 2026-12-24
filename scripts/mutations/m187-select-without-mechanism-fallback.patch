@@ -9,15 +9,15 @@
 #
 # #387。機構を変えた枝で --changed が機構の変異だけ（あるいは 0 件）を流し、
 # 変えた機構が他の変異の検出を壊していても手元で気づけなくなる。
+# #829 で宣言のファイルを機構から外す条件が隣に入ったので作り直した（壊し方は同じ）。
 diff --git a/scripts/lib/mutation-select.mjs b/scripts/lib/mutation-select.mjs
-index 8c2ea0a9..615b5e4e 100644
 --- a/scripts/lib/mutation-select.mjs
 +++ b/scripts/lib/mutation-select.mjs
-@@ -137,7 +137,6 @@ function selectByChange(mutations, { changedFiles, mechanismFiles, patchDir, aff
-   if (changedFiles === null) return all("差分が取れない");
+@@ -159,7 +159,6 @@ function selectByChange(
    const changed = new Set(changedFiles);
-   const touchedMechanism = mechanismFiles.filter((f) => changed.has(f));
+   const isDeclarationFile = (f) => declarationDir !== null && f.startsWith(declarationDir);
+   const touchedMechanism = mechanismFiles.filter((f) => changed.has(f) && !isDeclarationFile(f));
 -  if (touchedMechanism.length > 0) return all(`変異検査の機構が変わった（${touchedMechanism.join(", ")}）`);
    const rootConfigs = ignoreRootConfigs ? [] : changedFiles.filter((f) => !f.includes("/") && !f.endsWith(".md"));
    if (rootConfigs.length > 0) return all(`ルートの共通設定が変わった（${rootConfigs.join(", ")}）`);
- 
+

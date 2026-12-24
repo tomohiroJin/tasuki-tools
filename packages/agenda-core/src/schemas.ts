@@ -74,14 +74,15 @@ export const ScenarioInputSchema = v.pipe(
 
 const stepIdStr = v.pipe(v.string(), v.minLength(1), v.maxLength(16));
 
-/** 進みの通番（`agenda.undo` が運ぶ）。0 以上の安全な整数。進むたびに 1 増えるので上限は数の限界で足りる */
+/** 進みの通番（`agenda.undo`・`agenda.back`・`agenda.next` が運ぶ）。0 以上の安全な整数。進むたびに 1 増えるので上限は数の限界で足りる */
 const advanceSeqNum = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 
 // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST。
 export const AgendaCommandSchema = v.variant("command", [
   v.strictObject({ command: v.literal("agenda.scenario.set"), scenario: ScenarioInputSchema }),
   v.strictObject({ command: v.literal("agenda.start") }),
-  v.strictObject({ command: v.literal("agenda.next"), stepId: stepIdStr }),
+  // `seq` は押した時点の進みの通番（#833）。省略できるのは、古い画面（通番を知らない）の「次へ」を受けるため。省略時は `stepId` だけで判断する
+  v.strictObject({ command: v.literal("agenda.next"), stepId: stepIdStr, seq: v.optional(advanceSeqNum) }),
   v.strictObject({ command: v.literal("agenda.pause") }),
   v.strictObject({ command: v.literal("agenda.resume") }),
   v.strictObject({

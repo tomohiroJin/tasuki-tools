@@ -1,13 +1,12 @@
 diff --git a/packages/agenda-core/src/schemas.ts b/packages/agenda-core/src/schemas.ts
-index b93fe5463..ff576df91 100644
 --- a/packages/agenda-core/src/schemas.ts
 +++ b/packages/agenda-core/src/schemas.ts
 @@ -75,7 +75,7 @@ export const ScenarioInputSchema = v.pipe(
  const stepIdStr = v.pipe(v.string(), v.minLength(1), v.maxLength(16));
- 
- /** 進みの通番（`agenda.undo` が運ぶ）。0 以上の安全な整数。進むたびに 1 増えるので上限は数の限界で足りる */
+
+ /** 進みの通番（`agenda.undo`・`agenda.back`・`agenda.next` が運ぶ）。0 以上の安全な整数。進むたびに 1 増えるので上限は数の限界で足りる */
 -const advanceSeqNum = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 +const advanceSeqNum = v.pipe(v.number(), v.safeInteger());
- 
+
  // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST。
  export const AgendaCommandSchema = v.variant("command", [

@@ -1,0 +1,11 @@
+--- a/scripts/lib/mutation-git.mjs
++++ b/scripts/lib/mutation-git.mjs
+@@ -106,7 +106,7 @@ export function loadDeclarationsAt(base, entryRelPath, { cwd = REPO_ROOT } = {}) {
+   const mergeBase = execFileSync("git", ["merge-base", base, "HEAD"], opts).trim();
+   const sources = new Map();
+   const show = (rel) => {
+-    if (!sources.has(rel)) sources.set(rel, execFileSync("git", ["show", `${mergeBase}:${rel}`], opts));
++    if (!sources.has(rel)) sources.set(rel, execFileSync("git", ["show", `HEAD:${rel}`], opts));
+     return sources.get(rel);
+   };
+   mechanismFilesFrom(show(entryRelPath), entryRelPath, show);

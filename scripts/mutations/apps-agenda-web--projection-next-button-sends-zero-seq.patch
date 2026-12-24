@@ -1,0 +1,8 @@
+diff --git a/apps/agenda-web/src/components/ProjectionView.tsx b/apps/agenda-web/src/components/ProjectionView.tsx
+--- a/apps/agenda-web/src/components/ProjectionView.tsx
++++ b/apps/agenda-web/src/components/ProjectionView.tsx
+@@ -202,3 +202,3 @@
+               disabled={!canOperate || view.currentId === null}
+-              onClick={thenRefocus(() => view.currentId !== null && onNext(view.currentId, view.advanceSeq))}
++              onClick={thenRefocus(() => view.currentId !== null && onNext(view.currentId, 0))}
+             >
