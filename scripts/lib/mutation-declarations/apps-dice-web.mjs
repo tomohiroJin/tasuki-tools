@@ -2604,7 +2604,7 @@ export const PKG_MUTATIONS = [
     label: "主スレッドの描画器を、外れた後でも作る（読み込みの後の取り消しの確かめを外す）",
     patch: "apps-dice-web--main-renderer-creates-after-cancel.patch",
     pkg: "apps/dice-web",
-    tests: ["tests/stage-3d-main-renderer-import.test.tsx"],
+    tests: ["tests/stage-3d-main-renderer-cancel.test.tsx"],
     note: "#849。外れた後に読み込みが終わると、誰も解かない描画器と文脈が残る。",
   },
   {
