@@ -180,7 +180,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0041](./0041-vote.md) | 投票を 10 個目の文脈にし、締め切るまで票の中身を受け手ごとの投影で伏せ、匿名の結果に名前を載せない | Accepted | 0011・0017・0018 の追記（#573）と一緒に採択した（2026-12-08） |
 | [0042](./0042-amida.md) | あみだくじを 11 個目の文脈にし、横線は開く時にサーバーが引き、伏せた行き先は送らないことで守る | Accepted | 2026-12-14 に採択。0011・0017・0018 の追記（#735）も同時に採択 |
 | [0043](./0043-mutation-id-from-patch-name.md) | 変異の ID を通しの連番から外し、パッチのファイル名から導く | Proposed |
-| [0044](./0044-dice-stage-offscreen-worker.md) | ダイスの 3D の舞台の描画を、同じ配信元の Worker の OffscreenCanvas へ移す | Proposed | 0039 決定 4 の Worker の禁止の部分を改める（CSP は変えない） |
+| [0044](./0044-dice-stage-offscreen-worker.md) | ダイスの 3D の舞台の描画を、同じ配信元の Worker の OffscreenCanvas へ移す | Accepted | 0039 決定 4 の Worker の禁止の部分を改める（CSP は変えない） |
 
 ## 追記の索引
 
