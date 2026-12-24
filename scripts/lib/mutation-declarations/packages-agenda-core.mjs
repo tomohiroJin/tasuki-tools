@@ -452,4 +452,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/back.test.ts"],
     note: "#771 の 2 切れ目のレビュー。再開した瞬間に、期限ちょうどのステップがまた自動で次へ進み、戻ったことが無駄になる。",
   },
+  {
+    label: "「次へ」が、載っている進みの通番を見ずに、stepId だけで進む",
+    patch: "packages-agenda-core--next-ignores-seq.patch",
+    pkg: "packages/agenda-core",
+    tests: ["tests/undo.test.ts"],
+    note: "#833。次へ → 取り消す → 古い画面の「次へ」で、取り消したはずの進みがもう一度起きる。",
+  },
+  {
+    label: "「次へ」が、通番の載っていない押下（古い画面）を捨てる",
+    patch: "packages-agenda-core--next-drops-seqless.patch",
+    pkg: "packages/agenda-core",
+    tests: ["tests/undo.test.ts"],
+    note: "#833。同期サーバーを先に配った直後、古い画面の「次へ」が効かなくなる。",
+  },
+  {
+    label: "agenda.next の通番が必須になり、通番の無いコマンドを INVALID_COMMAND で拒む",
+    patch: "packages-agenda-core--next-seq-required.patch",
+    pkg: "packages/agenda-core",
+    tests: ["tests/schemas.test.ts"],
+    note: "#833。同期サーバーを先に配った直後、古い画面の「次へ」が拒まれて効かなくなる。",
+  },
 ];

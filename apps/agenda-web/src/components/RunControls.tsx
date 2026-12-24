@@ -13,7 +13,8 @@ import { EXTEND_LABEL, NEXT_BUTTON, PAUSE_BUTTON, RESUME_BUTTON, extendButton } 
 interface Props {
   view: AgendaView;
   canOperate: boolean;
-  onNext: (stepId: string) => void;
+  /** `seq` は押した時点の進みの通番（#833）。取り消しの後の古い画面の押下をサーバーが捨てる */
+  onNext: (stepId: string, seq: number) => void;
   onPause: () => void;
   onResume: () => void;
   onExtend: (stepId: string, minutes: ExtendMinutes) => void;
@@ -54,7 +55,7 @@ export function RunControls({ view, canOperate, onNext, onPause, onResume, onExt
         <button type="button" className="ui-button ui-button--secondary run-pause" disabled={disabled} onClick={paused ? onResume : onPause}>
           {paused ? RESUME_BUTTON : PAUSE_BUTTON}
         </button>
-        <button type="button" className="ui-button ui-button--lg run-next" disabled={disabled} onClick={() => currentId !== null && onNext(currentId)}>
+        <button type="button" className="ui-button ui-button--lg run-next" disabled={disabled} onClick={() => currentId !== null && onNext(currentId, view.advanceSeq)}>
           {NEXT_BUTTON}
         </button>
       </div>

@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 15d479d6e..321ca3976 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -181,7 +181,7 @@ function classify({ sub, rest }, exists) {
+     // --staged だけは index だけを戻し、作業ツリーを消さない
+     if (staged && !worktree) return SAFE;
+     // --staged --worktree は index と作業ツリーの両方を戻すので、ステージ済みの変更も見る（#836）
+-    return { verdict: "check", target: { kind: "paths", paths, scope: staged ? "any" : "worktree", ...(withRev ? { withRev: true } : {}) } };
++    return { verdict: "check", target: { kind: "paths", paths, scope: "worktree", ...(withRev ? { withRev: true } : {}) } };
+   }
+   if (sub === "stash") {
+     const [first, ...tail] = rest;

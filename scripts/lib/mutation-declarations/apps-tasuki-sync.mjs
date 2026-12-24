@@ -2256,4 +2256,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/agenda-handlers.test.ts"],
     note: "#771 の 2 切れ目。2 人目の押下・古い画面の押下が、全員へ配られて二重に戻る。",
   },
+  {
+    label: "「次へ」のハンドラが、コマンドの進みの通番を渡さない（stepId だけで進む）",
+    patch: "apps-tasuki-sync--next-drops-seq.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/agenda-handlers.test.ts"],
+    note: "#833。次へ → 取り消す → 古い画面の「次へ」で、取り消したはずの進みがもう一度起き、全員へ配られる。",
+  },
 ];
