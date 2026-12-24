@@ -133,11 +133,11 @@ describe('進める画面の操作', () => {
   it('Given s-1 から s-2 へ移ったフレームを受けた / When 「次へ」を押す / Then いまの s-2 を載せた agenda.next を送る', () => {
     // Given
     joinedRoom(runningAgenda(1000));
-    deliverAgenda({ ...runningAgenda(1000), currentId: 's-2' });
+    deliverAgenda({ ...runningAgenda(1000), currentId: 's-2', advanceSeq: 3 });
     // When
     fireEvent.click(screen.getByRole('button', { name: NEXT_BUTTON }));
-    // Then: 前に描いた s-1 ではなく、押した瞬間のいまの ID
-    expect(sentCommands('agenda.next')).toEqual([{ command: 'agenda.next', stepId: 's-2' }]);
+    // Then: 前に描いた s-1 ではなく、押した瞬間のいまの ID と、押した時点の進みの通番（#833）
+    expect(sentCommands('agenda.next')).toEqual([{ command: 'agenda.next', stepId: 's-2', seq: 3 }]);
   });
 
   it('Given 進行中 / When 「このステップに」の +3 分を押す / Then いまの ID と minutes: 3 の agenda.extend を送る', () => {

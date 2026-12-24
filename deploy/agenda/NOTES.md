@@ -99,6 +99,27 @@ TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh timer    # 同期サーバ�
 TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh agenda
 ```
 
+## #771（取り消し・戻る）と #833（「次へ」の通番）の配布の順
+
+「次へ」の直後の取り消し（#823・`agenda.undo`・写しの `undo` と `advanceSeq`）、済んだステップへ戻る（#826・`agenda.back`）、
+「次へ」に進みの通番 `seq` を載せる（#833・`agenda.next`）の配り方（設計 [§16〜§19](../../docs/superpowers/specs/2026-10-19-agenda-timer-design.md)）。
+映す表示の `←` キー（#828）は wire を変えない。上の記録は書き換えない。まだ配っていない。
+
+**`deploy.sh timer` → `deploy.sh agenda` の順に流す。** 同期サーバー（timer の配布で入れ替わる）を先に新しくする。
+
+- 理由（#833）: 古い同期サーバーの `agenda.next` は `v.strictObject({ command, stepId })` で、余計な項目 `seq` を拒む。
+  新しい画面は「次へ」に必ず `seq` を載せるので、**agenda を先に配ると、すべての「次へ」が `INVALID_COMMAND` になる**（主な操作が止まる）
+- 理由（#771）: 古い同期サーバーは `agenda.undo`・`agenda.back` を `INVALID_COMMAND` で拒む。agenda を先に配ると、取り消す・ここに戻るだけが効かない（ほかの操作は通る）
+- 正順の窓（新しい同期サーバー × 古い画面）は安全側に倒れる。新しい同期サーバーは `seq` の無い「次へ」を受けて、今までどおり `stepId` だけで判断する。
+  この間は、次へ → 取り消す → 古い画面の「次へ」で二重に進みうる限界が残る（画面が配り直されれば消える）。古い画面は取り消し・戻るを出さない
+- 同期サーバーを再起動するのは `deploy.sh timer` だけで、**本番のルームがすべて消える**。利用者の明示の指示を得て、使っていない時間帯に行う
+- 逆順になったら、同期サーバーを配り直せば閉じる
+
+```bash
+TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh timer    # 同期サーバーもここで入れ替わる
+TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh agenda
+```
+
 ## 静的サイト
 
 同期サーバーを持ちません。`app.env` に `STATIC_ONLY=1` を置いてあるため:

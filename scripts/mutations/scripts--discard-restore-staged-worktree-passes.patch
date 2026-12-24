@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/discard-guard.mjs b/scripts/lib/discard-guard.mjs
+index 15d479d6e..b85b3a7cb 100644
+--- a/scripts/lib/discard-guard.mjs
++++ b/scripts/lib/discard-guard.mjs
+@@ -179,7 +179,7 @@ function classify({ sub, rest }, exists) {
+     if (paths.some(hasZshOnlyPattern)) return UNKNOWN_FORM;
+     if (paths.length === 0) return ASK_DISCARD;
+     // --staged だけは index だけを戻し、作業ツリーを消さない
+-    if (staged && !worktree) return SAFE;
++    if (staged) return SAFE;
+     // --staged --worktree は index と作業ツリーの両方を戻すので、ステージ済みの変更も見る（#836）
+     return { verdict: "check", target: { kind: "paths", paths, scope: staged ? "any" : "worktree", ...(withRev ? { withRev: true } : {}) } };
+   }

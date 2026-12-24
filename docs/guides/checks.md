@@ -26,6 +26,7 @@ node scripts/audit-agent-guard.mjs               # AI ツールの設定（.clau
 node scripts/audit-codex-guard.mjs               # Codex の設定（.codex/hooks.json）が本番デプロイを deny で止める入口へ配線されているか（ADR-0032 の追記・#578）
 node scripts/audit-adr-index.mjs                 # ADR の索引（各置き場の README の一覧・主題別の地図・docs/adr/addenda.md）が ADR の実体と合っているか（ADR-0030 決定 2・#723。下の段落）
 node scripts/mutation-check.mjs                  # 変異検査
+node scripts/mutation-patch-check.mjs            # 変異のパッチが全部いまのコードへ当たるか（読むだけ。push の前に流す。#830・下の段落）
 node scripts/check-links.mjs                     # リンク検査
 
 # 自己テスト（対象は git から導出。scripts/*.test.mjs 全件）
@@ -140,9 +141,23 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
 
 | 段 | 変異検査 | E2E |
 |---|---|---|
-| 実装中（タスクごと） | `--changed`、または `--pkg <触ったパッケージ>`・`--id <名前か番号>`（`--changed` が全件に倒れた枝は、こちらで絞る） | 触った画面の spec だけ（`cd e2e && pnpm exec playwright test specs/<名前>.spec.ts`） |
+| 実装中（タスクごと） | `--changed`、または `--pkg <触ったパッケージ>`・`--id <名前か番号>`（`--changed` が全件に倒れた枝は、こちらで絞る） | 触った画面の spec だけ（`pnpm -C <作業ツリー>/e2e e2e specs/<名前>.spec.ts`。先に `node <作業ツリー>/scripts/check-toolchain.mjs e2e`） |
 | PR を出す前 | `--changed`（足りなければ `--jobs <コアの数>` を足す）。全件に倒れたら手元は `--id` で絞り、全件は CI に任せる | 触った範囲だけ: 関係するアプリの spec＋`@core`（`pnpm e2e -- --grep @core`）。全件は CI に任せる。単体は `pnpm check:fast` が全パッケージを流す（DoD 1） |
 | CI | 全件を `--shard k/n` でジョブに分け、各ジョブが `--jobs` で並列に流す | 全件を `e2e-shard`（matrix 4 本。`--shard k/n`）に分けて流し、集約ジョブ `e2e` が全シャードの結果をまとめる（#801） |
+
+**CSS を触った変更は、単体を流してから push し、push の後、CI の E2E の緑を見てから完了を報告します**（#834。まとめ役が自分で直すときも同じ）。上の利用者の決め（全件は CI、手元は変えた所だけ）は CSS でも変わりません。違うのは報告の時期だけです。
+CSS には単体の約束（`spacing-css.test.ts`。置かれたアプリだけで、置き場はアプリで違う。`git -C <作業ツリー> ls-files '*spacing-css*'` で引く。余白の持ち主・トークン）と、
+横断の E2E（余白の持ち主を見る `e2e/specs/spacing.spec.ts`・主な画面の重なりと間を見る `e2e/specs/block-gaps.spec.ts`〈track は入っていない〉・各画面の段組みの spec）がかかっています。
+段組みの spec は、名前（`*layout*`・`<画面>-layout`）でも中身（アプリ名の grep・`describe`）でも選び切れません。横断で画面を測るものが多く、選び方から 3 回続けて穴が出ました（#828 で縦スクロールを捕まえた `agenda-projection-dock.spec.ts` は名前に layout が無く、`rows-alignment.spec.ts`・`buttons.spec.ts` は describe にアプリ名が出ません）。
+**そのため spec を選びません。CSS（`*.css`・style の値）を触った変更は、CI の E2E の緑を見てから完了と報告します**（マージも頼みません）。手元で早く見たくて、変えた所の spec を先に流すのは構いませんが、それで完了とはしません（存在しない名前を渡しても、Playwright は全部で 0 件のときしか止まらず、黙って緑になります）。
+#825 では、まとめ役が子の margin だけの直しを単体を流さずに push し、余白の持ち主の約束（`spacing-css.test.ts`）に反して CI が落ちました。
+
+- 単体（実装役も流す）: `pnpm -C <作業ツリー>/apps/<アプリ> test`（触ったアプリの全件。`spacing-css.test.ts` があれば含む）。共有の CSS（`packages/ui`）なら、使う全アプリ分（`pnpm check:fast` が全パッケージを流す）。流したコミットを報告に書く
+- E2E（サブエージェントは E2E を起動しない。[`orchestration.md`](./procedures/orchestration.md) §3 の「dev サーバー・E2E を起動しない」）: push した後、CI の `e2e` と `e2e-webkit` の**両方**が緑になるのを `gh pr checks <番号>` で見るまで、完了を報告せず、マージも頼みません。
+  `e2e` は Chromium だけで、WebKit は別ジョブの `e2e-webkit` です（`@webkit` の spec が段組みやボタンの配置を測っています）。どちらも main の必須チェックです
+- どのコミットの緑かを確かめる: `gh pr checks <番号>` は SHA を出しません。緑の run について `gh run view <run の番号> --json headSha` が `git rev-parse HEAD` と一致することを確かめます
+- PR 本文に「E2E: CI の e2e・e2e-webkit が緑（run の番号・headSha）」を書く
+- 置き場そのものを変えるときは、先に実画面で測る（[`live-check.md`](./procedures/live-check.md)「要素の置き場を決める前に測る」）
 
 `pnpm check:fast` は E2E を省略します。`pnpm check:full` は E2E の全シャードを順に流すので、E2E の部分だけで手元で約 30 分かかります（変異の全シャードも流すので、全体はもっと長くなります）。PR の前の既定にはしません（CI の結果を待つか、上の絞り込みを使う）。
 
@@ -174,6 +189,11 @@ CI は変異も E2E も全件を流し続けます。手元で絞った分の漏
   子の出力は行の頭に `[w番号]` を付けてその場で流れます。子のテストランナーの並列は、コア ÷ ワーカーの数に抑えます（`--test-workers`。時間切れを「検出」と数えないため）
 - **変異が増えて CI が遅くなったら、`.github/workflows/ci.yml` の `mutation` ジョブの matrix の行を足します**（スクリプトは変えない）。
   目安は設計正本 §6。各シャード・各ワーカーの所要時間はログの最後に出ます
+
+**変異のパッチが当たるかは、`scripts/mutation-patch-check.mjs` が流す前に確かめます**（#830）。`scripts/mutations/*.patch` の全件に
+`git apply --check` をかけ、当たらないパッチの名前を並べて非 0 で終わります（0 件も非 0）。作業ツリーを書き換えません。根はスクリプトの置き場から決め、引数を渡すと使い方を出して 2 で終わります。
+CI と `pnpm check:fast` では、同じ確かめ（`scripts/lib/mutation-patch-apply.mjs`）を `scripts/mutation-check.test.mjs` の「宣言した変異が当たること」が流すので、
+別の段にはしていません。push の前に単独で流す手順は [`mutations.md`](procedures/mutations.md) の「作り直す」にあります。
 
 **変異を足すときは、宣言を表 `MUTATIONS` に足し（その `pkg` のファイル `scripts/lib/mutation-declarations/<pkg の / を - に替えた名前>.mjs` の末尾）、パッチを `scripts/mutations/` に置きます**
 （宣言とパッチは 1 対 1。ID は詰めない・使い回さない）。表は #380 で機構（`scripts/mutation-check.mjs`）から分け、#723 で置き場ごとのファイルに割りました（`scripts/lib/mutation-declarations.mjs` は束ねる入口）。

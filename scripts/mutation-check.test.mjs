@@ -30,6 +30,7 @@ import * as lockLib from "./lib/mutation-lock.mjs";
 import * as gitLib from "./lib/mutation-git.mjs";
 import * as restoreLib from "./lib/mutation-restore.mjs";
 import * as runnerLib from "./lib/mutation-runner.mjs";
+import { findUnappliablePatches } from "./lib/mutation-patch-apply.mjs";
 
 /**
  * `scripts/mutation-check.mjs` の自己テスト（#174）。
@@ -303,24 +304,19 @@ describe("宣言から実行コマンドまでの配線", () => {
  *
  * ここは `--check` だけを使う。**作業ツリーを一切変えない**ので、
  * 未コミット変更があっても・他の検査と並走しても安全である。
+ *
+ * 確かめ方は `lib/mutation-patch-apply.mjs`（push の前に流す入口 `scripts/mutation-patch-check.mjs` と共有する。#830）。
  */
 describe("宣言した変異が当たること", () => {
   // 件数は書かない。宣言（MUTATIONS）そのものを回すので、対象を足せば自動で増える。
-  test("宣言したすべての変異のパッチが、いまの製品コードへ適用できる", () => {
+  test("宣言したすべての変異のパッチが、いまの製品コードへ適用できる", async () => {
     // Given: 対応表が指すパッチファイル
-    const failures = [];
+    const byPatch = new Map(MUTATIONS.map((m) => [path.join(SCRIPTS_DIR, "mutations", m.patch), m]));
 
     // When: 1 件ずつ `git apply --check`（読み取りのみ。作業ツリーは変わらない）
-    for (const m of MUTATIONS) {
-      const patch = path.join(SCRIPTS_DIR, "mutations", m.patch);
-      const result = spawnSync("git", ["apply", "--check", patch], {
-        cwd: WORKSPACE_ROOT,
-        encoding: "utf8",
-      });
-      if (result.status !== 0) {
-        failures.push(`変異 #${m.id}（${m.patch}）: ${String(result.stderr).trim()}`);
-      }
-    }
+    const failures = (await findUnappliablePatches([...byPatch.keys()], { cwd: WORKSPACE_ROOT })).map(
+      ({ patch, message }) => `変異 #${byPatch.get(patch).id}（${byPatch.get(patch).patch}）: ${message}`,
+    );
 
     // Then: 1 件でも当たらなければ、その変異は**検出の結果表に現れないまま死んでいる**
     assert.deepEqual(

@@ -25,7 +25,8 @@ import { SummaryCopy } from './SummaryCopy';
 import { SummaryTable } from './SummaryTable';
 
 export interface RunActions {
-  next(stepId: string): void;
+  /** `seq` は押した時点の進みの通番（#833） */
+  next(stepId: string, seq: number): void;
   undo(toId: string | null, seq: number): void;
   /** 済んだステップへ戻る（#771 の 2 切れ目）。`seq` は押した時点の進みの通番 */
   back(toId: string, seq: number): void;
