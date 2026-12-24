@@ -12,7 +12,7 @@ const runtime = createWorkerRuntime({
   createRenderer: createDiceRenderer,
   afterPresent: (done) => {
     // rAF を 2 回待つ。1 回だと、全件を並列に流した重い描画で、合図（`presented`）の直後に撮った絵が 1 コマ前のままのことがあった
-    // （止めた時計の 8D6 を 12 回流して 2 回。2 回待つと 44 回中 0 回）。コンポジタが Worker の最後の絵を取り込むまでに、描画のコマがもう 1 つ要る
+    // （止めた時計の 8D6 の E2E 1 本を `--repeat-each 12` で流して 6 件落ちた。2 回待つと `--repeat-each 24` で 24 件通った。ADR 0044 の追記（2026-12-25）に条件を書く）。コンポジタが Worker の最後の絵を取り込むまでに、描画のコマがもう 1 つ要る
     requestAnimationFrame(() => requestAnimationFrame(() => done()));
   },
 });

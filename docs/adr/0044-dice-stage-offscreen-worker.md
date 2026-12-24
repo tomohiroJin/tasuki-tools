@@ -163,7 +163,11 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
 
 1. **`presented` は、Worker の `requestAnimationFrame` を 2 回待ってから返す**（決定 3 の「1 回」を改める）。
    実装（Task 4）で、全件を並列に流した重い描画の下では、1 回待った合図の直後に撮った絵が 1 コマ前のままのことがあった
-   （止めた時計の 8D6 の E2E で 12 回中 6 回）。2 回にすると 44/44 で撮った絵が新しかった（present-race の試験は 40/40）。
+   （1 回待つ形で、止めた時計の 8D6 の E2E 1 本を `--repeat-each 12 --retries 0` で流し、6 件落ちた。同じ条件の別の回は 5 件落ちた。
+   落ちた理由は「止まった後に時計を進めて絵が変わった」と「転がっている間に絵が動く」で、どちらも撮った絵が 1 コマ古いときの形）。
+   2 回待つ形で同じ 8D6 の試験を `--repeat-each 24` で流し、24 件通った。8D6 の試験と、描き終えの合図の直後に撮る present-race の 2 本
+   （Worker と主スレッド）を足して `--repeat-each 20` で流し、60 件通った。present-race の 2 本だけを `--repeat-each 6` で流し、12 件通った
+   （いずれも手元の 1 台・Chromium・既定の並列）。
    `drawn`（次を送ってよい）は rAF を待たないままで、変わらない。`requestAnimationFrame` を書いてよいのは `stage-worker.ts` だけ、という決めも変わらない。
    単体の試験（`tests/stage-worker-entry.test.ts`）が「`drawn` は rAF を待たず、`presented` は 2 回目の後」を固定する。
    これも実測で決めた順序で、仕様の保証ではない（影響の同じ注記のとおり）
