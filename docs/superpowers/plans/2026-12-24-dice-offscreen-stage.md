@@ -33,6 +33,8 @@ Worker が使えない端末は今の主スレッドの描画へ、それも使�
 | X. 抽象は実需で | 通過 | 描画器の切り出し・通信・倒し方は、同じ PR の中で Worker と主スレッドの 2 つの呼び出し箇所を持つ。呼び出し箇所の無い途中の層だけの PR を作らない |
 | XI. 秘密と個人情報を持ち込まない | 通過 | Worker へ送るのは、今の描画器へ渡しているのと同じもの（伏せた札は数字の格子を作らない）。足す DOM の属性は 2 語の値だけ（`data-renderer`・`data-painted`） |
 
+**逸脱なし。** Complexity Tracking での正当化を要する項目はない（ADR 0039 の Worker の禁止を外すことは、原則 II のとおり ADR 0044 で決める）。
+
 ## Global Constraints
 
 - **本番の CSP の行（`deploy/caddy/tasuki.conf:72`）は変えない。** `worker-src` も足さない
