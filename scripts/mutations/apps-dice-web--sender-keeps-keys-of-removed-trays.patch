@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 496c0081e..dee2e4880 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -257,7 +257,7 @@ export function createSender(deps: SenderDeps): Sender {
+     }
+     // 画面から外れた盤の組み立ては、Worker が解く。戻ってきたら載せ直す
+     const keys = new Set(frames.map((frame) => frame.key));
+-    for (const key of [...sentBuilds]) if (!keys.has(key)) sentBuilds.delete(key);
++    void keys;
+     inFlight = true;
+     dirty = false;
+     lastSent = seq;

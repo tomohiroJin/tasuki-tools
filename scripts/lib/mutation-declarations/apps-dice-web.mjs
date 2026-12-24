@@ -2615,6 +2615,13 @@ export const PKG_MUTATIONS = [
     note: "#849。倒した直後・途中参加で、動的 import が済むまで canvas は空なのに撮る側が待ちを終え、空の盤を撮る。",
   },
   {
+    label: "画面から外れた盤の組み立ての鍵を、送った覚えから抜かない（戻ってきても載せ直さない）",
+    patch: "apps-dice-web--sender-keeps-keys-of-removed-trays.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-render-mode.test.ts"],
+    note: "#849。Worker は外れた盤の組み立てを解くので、戻った盤が組み立てを持たない Worker へ姿だけ送られ、盤が空になる。",
+  },
+  {
     label: "Worker の入口が、描き終えの合図（presented）を返さない",
     patch: "apps-dice-web--worker-entry-never-presents.patch",
     pkg: "apps/dice-web",
