@@ -81,11 +81,12 @@ export async function closeSheets(page: Page): Promise<void> {
   const open = page.locator('dialog[open]');
   for (let before = await open.count(); before > 0; before = await open.count()) {
     await page.keyboard.press('Escape');
-    await expect.poll(() => open.count(), { message: '下からのシートが閉じる' }).toBeLessThan(before);
+    // 閉じる処理も描画のフレームに依る（#849）。フレームが遅れる間は既定の 5 秒を越えうるので、幅の追従と同じ上限で待つ
+    await expect.poll(() => open.count(), { message: '下からのシートが閉じる', timeout: LAYOUT_FOLLOW_TIMEOUT_MS }).toBeLessThan(before);
     // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
     // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
     // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ
-    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0);
+    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
   }
 }
 
@@ -101,7 +102,7 @@ export const LAYOUT_FOLLOW_TIMEOUT_MS = 30_000;
  * フレームを自分で進める手（`requestAnimationFrame` を待つ）は、時計を止めた画面（`pauseClockNow`）で固まるので使わない。
  * 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）。
  */
-async function settleRailLayout(page: Page): Promise<void> {
+export async function settleRailLayout(page: Page): Promise<void> {
   const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
   // 積む幅では、広い幅の作り（タブ）が無くなったことを待つ（開いたシートの後ろのボタンは操作の対象外なので、ボタンは待たない）
   if (wide) await expect(page.getByRole('tablist')).toBeVisible({ timeout: LAYOUT_FOLLOW_TIMEOUT_MS });

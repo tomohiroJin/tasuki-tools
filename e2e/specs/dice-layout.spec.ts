@@ -15,7 +15,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, scanContrast } from '../support/a11y';
-import { LAYOUT_FOLLOW_TIMEOUT_MS, closeSheets, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
+import { LAYOUT_FOLLOW_TIMEOUT_MS, closeSheets, settleRailLayout, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
 import { visibleBoard } from '../support/dice-stage';
 
 const NAME = 'e2e-layout';
@@ -613,11 +613,15 @@ test.describe('幅をまたいだ後も、ログのシートを開ける', () =>
       [768, 1024],
     ] as const) {
       await page.setViewportSize({ width: narrow, height: 844 });
+      await settleRailLayout(page);
       await page.getByRole('button', { name: /^ログ/ }).click();
       await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow}: 開く`).toBeVisible();
       await page.setViewportSize({ width: wide, height: 800 });
+      await settleRailLayout(page);
       await expect(page.getByRole('tab', { name: /^ログ/ }), `${wide}: タブになる`).toBeVisible();
       await page.setViewportSize({ width: narrow, height: 844 });
+      // 作りが追いつく前は古い（広い幅の）作りで、シートの `<dialog>` が無いので `toBeHidden` が恒真になる。追いついてから確かめる
+      await settleRailLayout(page);
       await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow} に戻った: 閉じた状態から`).toBeHidden();
       await page.getByRole('button', { name: /^ログ/ }).click();
       await expect(page.getByRole('dialog', { name: 'ログ' }), `${narrow} に戻った: もう一度開く`).toBeVisible();
