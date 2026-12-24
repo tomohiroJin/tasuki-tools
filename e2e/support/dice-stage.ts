@@ -365,6 +365,44 @@ async function prependToWorkerScript(page: Page, prefix: string): Promise<void> 
   });
 }
 
+/**
+ * 主スレッドの `requestAnimationFrame` の呼び出しと、Worker へ送る `draw` を数える字句（`addInitScript` で流す。**最初の `goto` より前**）。
+ * 静かな盤（止まった盤だけ）の間に、描くループが回り続けていないかを見る（#849。レビューの測り）
+ */
+const TRAFFIC_PROBE = `(() => {
+  const c = { raf: 0, draws: 0 };
+  globalThis.__stageTraffic = c;
+  const origRaf = globalThis.requestAnimationFrame.bind(globalThis);
+  globalThis.requestAnimationFrame = (cb) => origRaf((t) => { c.raf += 1; cb(t); });
+  const Original = globalThis.Worker;
+  if (typeof Original !== 'function') return;
+  globalThis.Worker = new Proxy(Original, {
+    construct(target, args) {
+      const worker = new target(...args);
+      const post = worker.postMessage.bind(worker);
+      worker.postMessage = (message, transfer) => {
+        if (message && message.type === 'draw') c.draws += 1;
+        return post(message, transfer);
+      };
+      return worker;
+    },
+  });
+})();`;
+
+/** 静かな盤の数えを始める（**最初の `goto` より前**） */
+export async function watchStageTraffic(page: Page): Promise<void> {
+  await page.addInitScript(TRAFFIC_PROBE);
+}
+
+/** これまでの主スレッドの rAF の呼び出し数と、Worker へ送った `draw` の数 */
+export async function stageTraffic(page: Page): Promise<{ readonly raf: number; readonly draws: number }> {
+  return page.evaluate(() => {
+    const traffic = (globalThis as unknown as { __stageTraffic?: { raf: number; draws: number } }).__stageTraffic;
+    if (traffic === undefined) throw new Error('数えの字句が入っていない（watchStageTraffic が先）');
+    return { raf: traffic.raf, draws: traffic.draws };
+  });
+}
+
 /** 文脈を覚える字句（`OffscreenCanvas` の `getContext` を包む。Worker の束の先頭へ足す） */
 const TRACK_IN_WORKER = `(() => {
   const seen = new Set();

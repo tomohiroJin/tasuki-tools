@@ -33,6 +33,8 @@ import {
   removeTransferControl,
   expectPainted,
   stageRenderer,
+  stageTraffic,
+  watchStageTraffic,
   watchWorkerScriptHeaders,
   workerCount,
   expectBoardBesideForm,
@@ -166,6 +168,27 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
     // 対照: Worker の中の違反が、監視（`watchConsole` の Worker の `console`）に届く。届かなければ、上の「違反が無い」は恒真になる
     await expect.poll(() => consoleWatcher.errors.filter((line) => /^\[worker error\] Content Security Policy violation/.test(line)).length, { message: 'Worker の中の CSP の違反が監視に届く' }).toBeGreaterThan(0);
   });
+
+  for (const renderer of ['worker', 'main'] as const) {
+    test(`Given 振って止まり、描き終えた（${renderer} で描く） / When 2 秒そのままにする / Then 静かな盤は何も送らず、描くループも回らない（Worker への draw も主スレッドの rAF も 0 回）`, async ({ page }) => {
+      // 静かな間に描き続けると、Worker と合成が SwiftShader を取り合い、スクロールなど合成に頼る操作が遅れる（`dice-result` の PageDown の件）
+      await watchStageTraffic(page);
+      if (renderer === 'main') await removeTransferControl(page);
+      await createRoomAndOpenDice(page, NAME_A);
+      await roll(page, '2D6');
+      await settledEntry(page);
+      await expectStage3d(page);
+      expect(await stageRenderer(page), `${renderer} で描いている`).toBe(renderer);
+      await expectPainted(page);
+      // 描き終えた直後の後始末（presented の返事・最後の予約）が済むのを 1 コマ待ってから数え始める
+      await page.waitForTimeout(500);
+      const before = await stageTraffic(page);
+      await page.waitForTimeout(2_000);
+      const after = await stageTraffic(page);
+      expect(after.draws - before.draws, 'Worker への draw').toBe(0);
+      expect(after.raf - before.raf, '主スレッドの rAF').toBe(0);
+    });
+  }
 
   test('Given 時計を止めて 8D6 を振る / When 時計を進めて撮る / Then 転がる間は絵が動き、止まった後は時計をどれだけ進めても絵がバイトで同じ（U6）', async ({ page }) => {
     // Given: ページの時計（rAF・performance.now・タイマー）を手で進める。撮る処理が全件の並列で遅れても、転がりの途中を確かに撮れる
