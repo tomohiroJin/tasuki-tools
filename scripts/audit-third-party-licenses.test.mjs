@@ -4,6 +4,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
+  extractCoreLicense,
   extractLicenseComment,
   findLicenseProblems,
   parseLicensesOutput,
@@ -75,6 +76,21 @@ describe("parseLicensesOutput", () => {
 
   test("JSON でない出力は例外にする（空の一覧として緑にしない）", () => {
     assert.throws(() => parseLicensesOutput("No licenses in packages found"));
+  });
+});
+
+describe("extractCoreLicense", () => {
+  test("本体の文だけを取り出し、道具が抱える依存の一覧は落とす", () => {
+    const md = "# Vite core license\nMIT License\n\nCopyright (c) V\n\n# Licenses of bundled dependencies\nApache-2.0";
+    assert.equal(extractCoreLicense(md), "MIT License\n\nCopyright (c) V");
+  });
+
+  test("見出しの無い文は、MIT License から終わりまでを返す", () => {
+    assert.equal(extractCoreLicense("MIT License\n\nCopyright (c) R\n"), "MIT License\n\nCopyright (c) R");
+  });
+
+  test("MIT でなくなったら例外にする", () => {
+    assert.throws(() => extractCoreLicense("Apache License"));
   });
 });
 

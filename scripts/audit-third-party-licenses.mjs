@@ -13,9 +13,10 @@
  * ## 何を見ていないか
  *
  * - **配信物に実際に入ったか**は見ない。サーバーだけで使う依存も載るが、載せすぎは害にならない
- * - 開発時だけの依存は見ない（配らない）
+ * - 開発時だけの依存は、配信物に補助のコードを差し込むビルド道具（`BUILD_TOOLS`）だけを載せる。
+ *   別の道具がコードを差し込むようになっても、自動では気づかない
  * - 依存の `package.json` の申告が正しいかは見ない（申告と同梱の文が食い違っても分からない）
- * - 自分で合成した音声・自作の画像は対象外
+ * - 自作の画像と効果音は対象外。読み上げの音声（AivisSpeech で合成）は、出所と条件を表記の冒頭と README に書く
  *
  * 表記に版は書かない。書くと、中身が変わらない版上げのたびに Renovate の PR が赤くなる。
  */
@@ -30,6 +31,12 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const NOTICES_PATH = "apps/landing/public/third-party-licenses.txt";
 const FONTS_DIR = "packages/ui/src/fonts";
 const RESET_CSS_PATH = "apps/timer-web/src/styles/reset.css";
+
+/**
+ * 配信する JS に自分の補助のコードを差し込むビルド道具（Vite の先読み・Rolldown のモジュール変換）。
+ * devDependencies なので `pnpm licenses list --prod` には出ない。
+ */
+const BUILD_TOOLS = ["vite", "rolldown"];
 
 /** 依存に許すライセンス。足すときは、本体の MIT と一緒に配れるかを確かめてから足す。 */
 const ALLOWED_LICENSES = new Set(["MIT", "ISC"]);
@@ -58,6 +65,14 @@ export function findLicenseProblems(entries) {
   });
 }
 
+/** ビルド道具のライセンス文から、本体の MIT の文だけを取り出す（道具が抱える依存は配信物に入らない）。 */
+export function extractCoreLicense(text) {
+  const [core] = text.replaceAll("\r\n", "\n").split(/^# Licenses of bundled dependencies$/m);
+  const start = core.indexOf("MIT License\n");
+  if (start < 0) throw new Error("ビルド道具のライセンス文に MIT License が見つかりません");
+  return core.slice(start).trim();
+}
+
 /** CSS のコメントに写した MIT の許諾文を取り出す。 */
 export function extractLicenseComment(css) {
   const m = /^ \* (MIT License\n[\s\S]*?)\s*\*\//m.exec(css.replaceAll("\r\n", "\n"));
@@ -77,7 +92,9 @@ export function renderNotices(entries) {
   return [
     "Tasuki が使っているソフトウェアと書体のライセンス\n" +
       "Third-party software and fonts used by Tasuki\n\n" +
-      "Tasuki 本体のライセンスは MIT です: https://github.com/tomohiroJin/tasuki-tools/blob/main/LICENSE\n",
+      "Tasuki 本体のライセンスは MIT です: https://github.com/tomohiroJin/tasuki-tools/blob/main/LICENSE\n\n" +
+      "読み上げの音声は AivisSpeech で合成しました。音声モデルのライセンスは ACML 1.0 です（禁止事項があります）:\n" +
+      "https://github.com/Aivis-Project/ACML/blob/master/ACML-1.0.md\n",
     ...unique,
   ].join("\n");
 }
@@ -101,6 +118,15 @@ function readDependencies() {
     maxBuffer: 64 * 1024 * 1024,
   });
   return parseLicensesOutput(stdout).map(readPackage);
+}
+
+/** ビルド道具のライセンス。Rolldown は Vite の依存なので、Vite の実体の隣から読む。 */
+function readBuildTools() {
+  const viteDir = fs.realpathSync(path.join(REPO_ROOT, "apps/landing/node_modules/vite"));
+  return BUILD_TOOLS.map((name) => {
+    const { license, text } = readPackage({ name, license: "MIT", dir: path.join(viteDir, "..", name) });
+    return { name, license, text: extractCoreLicense(text ?? ""), platformBinary: false };
+  });
 }
 
 /** 依存としては現れない同梱物（自己ホストの書体・写した CSS）。 */
@@ -139,8 +165,11 @@ function main() {
     return;
   }
 
+  const omitted = dependencies.filter((d) => d.platformBinary).map((d) => d.name);
+  if (omitted.length > 0) console.log(`[audit-third-party-licenses] OS ごとの実行ファイルとして表記から除く: ${omitted.join(", ")}`);
+
   const problems = findLicenseProblems(dependencies);
-  const expected = renderNotices([...dependencies, ...fonts, ...styles]);
+  const expected = renderNotices([...dependencies, ...readBuildTools(), ...fonts, ...styles]);
   const noticesFile = path.join(REPO_ROOT, NOTICES_PATH);
   if (problems.length === 0 && process.argv.includes("--write")) fs.writeFileSync(noticesFile, expected);
 
