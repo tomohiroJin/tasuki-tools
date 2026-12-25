@@ -22,7 +22,10 @@ test("CI の全検査と matrix の全シャードを同じ引数で導く", () 
 test("E2E（#801）は e2e-shard の matrix の全シャードを同じ引数で導き、集約ジョブ e2e は手元では省略する", () => {
   const checks = deriveChecks(workflow);
   const shards = checks.filter((c) => c.job === "e2e-shard" && !c.reason && /^pnpm e2e -- --shard /.test(c.command));
-  assert.deepEqual(shards.map((c) => c.env), [0, 1, 2, 3].map((i) => ({ SHARD_INDEX: String(i), SHARD_TOTAL: "4" })));
+  // シャードの境目の重み（#856）も CI と同じものを渡す。渡さないと、手元のシャードが CI と違う組になる
+  const weights = /PWTEST_SHARD_WEIGHTS: "([\d:]+)"/.exec(workflow)?.[1];
+  assert.ok(weights, "前提: ci.yml に重みがあること");
+  assert.deepEqual(shards.map((c) => c.env), [0, 1, 2, 3].map((i) => ({ SHARD_INDEX: String(i), SHARD_TOTAL: "4", PWTEST_SHARD_WEIGHTS: weights })));
   assert.equal(new Set(shards.map((c) => c.command)).size, 1);
   // build は全シャードで 1 回だけ（シャードの数だけ流さない）
   assert.equal(checks.filter((c) => c.job === "e2e-shard" && c.command === "pnpm build").length, 1);
@@ -33,6 +36,16 @@ test("E2E（#801）は e2e-shard の matrix の全シャードを同じ引数で
   assert.ok(planChecks(checks, "full", true).filter((c) => c.job === "e2e").every((c) => c.reason));
   // 速い段では E2E のシャードを理由つきで省略する
   assert.ok(planChecks(checks, "fast", true).filter((c) => c.job === "e2e-shard").every((c) => c.reason));
+});
+
+test("E2E のシャードの重み（#856）は、matrix の行数と合う数の並びだけを受ける。ほかの形は再現できないと止まる", () => {
+  const line = /^ +PWTEST_SHARD_WEIGHTS: .+$/m.exec(workflow)?.[0];
+  assert.ok(line, "前提: ci.yml に重みがあること");
+  for (const value of ['"1:1:1"', '"1:1:1:x"', "${{ vars.WEIGHTS }}"]) {
+    const changed = workflow.replace(line, line.replace(/: .+$/, () => `: ${value}`));
+    assert.notEqual(changed, workflow, "前提: 置き換えが当たること");
+    assert.throws(() => deriveChecks(changed), /env を再現できません/, value);
+  }
 });
 
 test("WebKit の E2E（#674）は全件の段で E2E の後に流し、速い段では理由つきで省略する", () => {

@@ -119,6 +119,16 @@ describe('turbo.json の WAYLAND_DISPLAY passThroughEnv', () => {
   }
 });
 
+describe('turbo.json の PWTEST_SHARD_WEIGHTS passThroughEnv', () => {
+  /**
+   * CI の `e2e-shard` は、シャードの境目をこの変数で Playwright へ渡す（#856）。strict モードで届かないと、
+   * **落ちずに**件数だけの割り方へ戻り、1 本のシャードだけが長くなる。緑のままなので、ここで固定する。
+   */
+  it('Given turbo.json / When e2e タスクを見る / Then PWTEST_SHARD_WEIGHTS が passThroughEnv に含まれる', () => {
+    expect(readTurboJson().tasks['e2e']?.passThroughEnv ?? []).toContain('PWTEST_SHARD_WEIGHTS');
+  });
+});
+
 describe('turbo.json の PLAYWRIGHT_JSON_OUTPUT_NAME passThroughEnv', () => {
   /**
    * 同じ壊れ方の再来を止める（#562）。手動起動の E2E 繰り返し実行（`.github/workflows/e2e-repeat.yml`）は、

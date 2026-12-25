@@ -90,10 +90,15 @@ export function deriveChecks(workflow) {
       if (!shard || dimensions.length !== 1) throw new Error(`${step.job} の matrix は shard の一軸だけにしてください`);
       const total = shard[1].split(",").length;
       const expected = { SHARD_INDEX: "${{ strategy.job-index }}", SHARD_TOTAL: "${{ strategy.job-total }}" };
-      const entries = [...step.text.matchAll(/^ {10}([\w-]+): (.+)$/gm)].map((m) => [m[1], m[2]]);
+      const all = [...step.text.matchAll(/^ {10}([\w-]+): (.+)$/gm)].map((m) => [m[1], m[2]]);
+      // E2E のシャードの境目の重み（#856）。matrix の行数と合う数の並びだけを受け、同じ値を渡す。ほかの形は下の照合で落とす
+      const isWeights = ([key, value]) =>
+        step.job === "e2e-shard" && key === "PWTEST_SHARD_WEIGHTS" && /^"\d+(:\d+)*"$/.test(value) && value.split(":").length === total;
+      const entries = all.filter((e) => !isWeights(e));
+      const weights = Object.fromEntries(all.filter(isWeights).map(([key, value]) => [key, value.slice(1, -1)]));
       if (JSON.stringify(Object.fromEntries(entries)) !== JSON.stringify(expected)) throw new Error(`${step.job} の env を再現できません`);
       if (command.includes("${{")) throw new Error("run 内の GitHub 式は env 経由にしてください");
-      for (let i = 0; i < total; i++) checks.push({ job: step.job, command, env: { SHARD_INDEX: String(i), SHARD_TOTAL: String(total) } });
+      for (let i = 0; i < total; i++) checks.push({ job: step.job, command, env: { SHARD_INDEX: String(i), SHARD_TOTAL: String(total), ...weights } });
     } else {
       if (/^\s*env:|^\s*working-directory:|\$\{\{|^\s*matrix:/m.test(step.text) || (!isShardJob && /^\s*matrix:/m.test(matrix))) {
         throw new Error(`行 ${step.line}: CI 固有の env・作業場所・式・matrix を再現できません`);

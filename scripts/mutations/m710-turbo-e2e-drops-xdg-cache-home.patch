@@ -1,13 +1,13 @@
 diff --git a/turbo.json b/turbo.json
-index e2d2e0c..0f19aa5 100644
+index 3058121c3..f05ea2bfd 100644
 --- a/turbo.json
 +++ b/turbo.json
-@@ -49,7 +49,7 @@
+@@ -95,7 +95,7 @@
      "e2e": {
        "dependsOn": ["^build"],
        "cache": false,
--      "passThroughEnv": ["PLAYWRIGHT_JSON_OUTPUT_NAME", "TASUKI_E2E_CADDY_PORT", "TASUKI_E2E_SYNC_PORT", "TASUKI_E2E_BASE_URL", "PLAYWRIGHT_BROWSERS_PATH", "WAYLAND_DISPLAY", "npm_config_playwright_browsers_path", "npm_package_config_playwright_browsers_path", "XDG_CACHE_HOME", "LOCALAPPDATA"]
-+      "passThroughEnv": ["PLAYWRIGHT_JSON_OUTPUT_NAME", "TASUKI_E2E_CADDY_PORT", "TASUKI_E2E_SYNC_PORT", "TASUKI_E2E_BASE_URL", "PLAYWRIGHT_BROWSERS_PATH", "WAYLAND_DISPLAY", "npm_config_playwright_browsers_path", "npm_package_config_playwright_browsers_path", "LOCALAPPDATA"]
+-      "passThroughEnv": ["PLAYWRIGHT_JSON_OUTPUT_NAME", "PWTEST_SHARD_WEIGHTS", "TASUKI_E2E_CADDY_PORT", "TASUKI_E2E_SYNC_PORT", "TASUKI_E2E_BASE_URL", "PLAYWRIGHT_BROWSERS_PATH", "WAYLAND_DISPLAY", "npm_config_playwright_browsers_path", "npm_package_config_playwright_browsers_path", "XDG_CACHE_HOME", "LOCALAPPDATA"]
++      "passThroughEnv": ["PLAYWRIGHT_JSON_OUTPUT_NAME", "PWTEST_SHARD_WEIGHTS", "TASUKI_E2E_CADDY_PORT", "TASUKI_E2E_SYNC_PORT", "TASUKI_E2E_BASE_URL", "PLAYWRIGHT_BROWSERS_PATH", "WAYLAND_DISPLAY", "npm_config_playwright_browsers_path", "npm_package_config_playwright_browsers_path", "LOCALAPPDATA"]
      },
      "e2e:prod": {
        "cache": false,

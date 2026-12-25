@@ -68,10 +68,10 @@ const KNOWN_REPEAT_COMMANDS = [/^mkdir -p "\$GITHUB_WORKSPACE\/e2e-repeat-result
 /** repeat 用の env。写しの側にだけある。 */
 const REPEAT_ONLY_ENV = /^(REPEAT|PLAYWRIGHT_JSON_OUTPUT_NAME):/;
 /**
- * シャード用の env と引数（#801）。ci.yml の側にだけある（e2e を matrix で分けるため。写しは全件を 1 本で流す）。
+ * シャード用の env と引数（#801。境目の重み PWTEST_SHARD_WEIGHTS は #856）。ci.yml の側にだけある（e2e を matrix で分けるため。写しは全件を 1 本で流す）。
  * 引数は `--shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"` の形だけを許す。別の形（固定の 1/4 など）は外さず、ずれとして残す。
  */
-const CI_ONLY_ENV = /^(SHARD_INDEX: \$\{\{ strategy\.job-index \}\}|SHARD_TOTAL: \$\{\{ strategy\.job-total \}\})$/;
+const CI_ONLY_ENV = /^(SHARD_INDEX: \$\{\{ strategy\.job-index \}\}|SHARD_TOTAL: \$\{\{ strategy\.job-total \}\}|PWTEST_SHARD_WEIGHTS: "\d+(:\d+)*")$/;
 const CI_ONLY_SHARD_ARG = / --shard "\$\(\(SHARD_INDEX \+ 1\)\)\/\$SHARD_TOTAL"/;
 
 /** `pnpm e2e` の段を、{ args: `pnpm e2e` の引数, extras: run と name 以外の鍵の行 } に分ける。 */

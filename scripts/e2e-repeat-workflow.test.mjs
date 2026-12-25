@@ -94,6 +94,10 @@ describe("準備の段が ci.yml の e2e-shard ジョブと同じ", () => {
     assert.deepEqual(compareE2eStep(CI.replace(CI_E2E_RUN, '        run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL" --workers=4\n'), REPEAT.replace('--repeat-each="$REPEAT"', '--repeat-each="$REPEAT" --workers=4')), []);
     assert.ok(compareE2eStep(CI.replace(CI_E2E_RUN, '        run: pnpm e2e -- --shard 1/4\n'), REPEAT).length > 0, "固定のシャードの引数が見逃された");
     assert.ok(compareE2eStep(CI.replace("          SHARD_INDEX: ${{ strategy.job-index }}\n", "          SHARD_INDEX: 0\n"), REPEAT).length > 0, "固定の SHARD_INDEX が見逃された");
+    // シャードの重み（#856）も ci.yml だけのもの。数の並びだけを外し、別の形（式など）はずれとして残す
+    const weightsLine = /^ +PWTEST_SHARD_WEIGHTS: .+$/m.exec(CI)?.[0];
+    assert.ok(weightsLine, "前提: ci.yml に重みがあること");
+    assert.ok(compareE2eStep(CI.replace(weightsLine, "          PWTEST_SHARD_WEIGHTS: x"), REPEAT).length > 0, "数でない重みが見逃された");
     // ci.yml が e2e の段に env を足したら、写しにも入れるまで赤
     const ciEnv = CI.replace("          SHARD_TOTAL: ${{ strategy.job-total }}\n        run: pnpm e2e", "          SHARD_TOTAL: ${{ strategy.job-total }}\n          TASUKI_FLAG: \"1\"\n        run: pnpm e2e");
     assert.notEqual(ciEnv, CI, "前提: 置き換えが当たること");

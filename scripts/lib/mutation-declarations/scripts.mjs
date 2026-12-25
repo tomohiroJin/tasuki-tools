@@ -4878,4 +4878,11 @@ export const PKG_MUTATIONS = [
     tests: ["audit-third-party-licenses.test.mjs"],
     note: "#740。入れた環境で表記の顔ぶれが変わり、別の OS で作り直すと CI の照合が赤くなる。",
   },
+  {
+    label: "local-check が、E2E のシャードの重みの数を matrix の行数と照合しない",
+    patch: "scripts--local-shard-weights-count-unchecked.patch",
+    pkg: "scripts",
+    tests: ["local-check.test.mjs"],
+    note: "#856。シャードの数だけを変えたずれに、手元の全件の段が E2E を始めるまで気づけない。",
+  },
 ];

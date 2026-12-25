@@ -1,0 +1,13 @@
+diff --git a/scripts/local-check.mjs b/scripts/local-check.mjs
+index cb28f4a06..1f3f334e6 100644
+--- a/scripts/local-check.mjs
++++ b/scripts/local-check.mjs
+@@ -93,7 +93,7 @@ export function deriveChecks(workflow) {
+       const all = [...step.text.matchAll(/^ {10}([\w-]+): (.+)$/gm)].map((m) => [m[1], m[2]]);
+       // E2E のシャードの境目の重み（#856）。matrix の行数と合う数の並びだけを受け、同じ値を渡す。ほかの形は下の照合で落とす
+       const isWeights = ([key, value]) =>
+-        step.job === "e2e-shard" && key === "PWTEST_SHARD_WEIGHTS" && /^"\d+(:\d+)*"$/.test(value) && value.split(":").length === total;
++        step.job === "e2e-shard" && key === "PWTEST_SHARD_WEIGHTS" && /^"\d+(:\d+)*"$/.test(value);
+       const entries = all.filter((e) => !isWeights(e));
+       const weights = Object.fromEntries(all.filter(isWeights).map(([key, value]) => [key, value.slice(1, -1)]));
+       if (JSON.stringify(Object.fromEntries(entries)) !== JSON.stringify(expected)) throw new Error(`${step.job} の env を再現できません`);
