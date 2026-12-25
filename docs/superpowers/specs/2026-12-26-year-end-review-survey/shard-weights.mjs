@@ -1,6 +1,7 @@
 // #856 段 0: E2E のシャードの重み（PWTEST_SHARD_WEIGHTS）を、CI の実測の秒から計算する（検査ではない。CI にはつながない）
 // 使い方: gh run download <run の番号> -p 'e2e-summary-*' -D <置き場>
 //         node shard-weights.mjs <置き場>
+// 注意: Playwright は skip の印の付いた試験を大きさに数えないが、ここでは数える（測った run に skip は 0 件）。skip が増えたら除くこと。
 // 置き場の各ディレクトリの summary.json を全部読む。Playwright と同じく、ファイル名順に並べた連続の範囲で切る。
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
