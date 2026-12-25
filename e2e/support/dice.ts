@@ -5,6 +5,7 @@
  * 同じ文脈のまま `/dice/?room=CODE` を直接開く。名乗りは玄関で済んでいるので、ダイスの画面は名前を聞かない。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { settleStageFirstPaint } from './dice-stage';
 import { startRollTrace } from './roll-trace';
 
 /** ダイスの画面が開いていること（公開パスと見出し）。 */
@@ -30,6 +31,7 @@ export async function createRoomAndOpenDice(page: Page, name: string): Promise<s
   const inviteUrl = await page.getByLabel('参加用 URL').inputValue();
   await page.goto(`/dice/?room=${encodeURIComponent(roomCodeOf(inviteUrl))}`);
   await expectDiceOpen(page);
+  await settleStageFirstPaint(page);
   return inviteUrl;
 }
 
@@ -45,6 +47,7 @@ export async function joinRoomAndOpenDice(page: Page, inviteUrl: string, name: s
   await expect(page.getByRole('list', { name: 'ツール' })).toBeVisible();
   await page.goto(`/dice/?room=${encodeURIComponent(roomCodeOf(inviteUrl))}`);
   await expectDiceOpen(page);
+  await settleStageFirstPaint(page);
 }
 
 /** 式の入力欄。 */
@@ -85,39 +88,27 @@ export async function closeSheets(page: Page): Promise<void> {
     // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
     // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
     // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ。
-    // `close` イベントは別のタスクで届く。GPU が詰まって主スレッドが 1 回に数秒以上止まると、`open` 属性が外れた後も中身が残ったまま 5 秒を越える
-    // （#849 の再現: 3D の舞台が振りを描いている画面で、別の画面が GPU を詰まらせる。`.ui-drawer-body` が Expected 0・Received 1 のまま 5 秒）。
-    // 止まりは必ず終わるので、この待ちだけ上限を延ばす（健全なときは延びない）
-    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0, { timeout: SHEET_CLOSE_TIMEOUT_MS });
+    // `close` イベントは画面のフレームの中で届く。Worker で描く（ADR 0044）ので主スレッドのタイマーは止まらないが、開いた直後の最初の表示の間は
+    // フレームが 4〜6.5 秒出ないことがあり、その間は `open` 属性が外れても中身が残る（#849）。だから、開いた側（`createRoomAndOpenDice`・
+    // `joinRoomAndOpenDice`・再読み込みの後）で最初の表示が終わる（描き終え）のを待ってから操作する。ここの待ちは設定の既定のまま
+    await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0);
   }
 }
-
-/**
- * シートの閉じる処理（`close` イベントで中身が外れる）が終わるまでの上限（`closeSheets`）。
- * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
- */
-export const SHEET_CLOSE_TIMEOUT_MS = 30_000;
-
-/**
- * 幅を替えてから、画面が今の幅の作りへ描き変わるまでの上限（`settleRailLayout`）。
- * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
- */
-export const LAYOUT_FOLLOW_TIMEOUT_MS = 30_000;
 
 /**
  * 幅を替えた直後の画面が、今の幅の作り（広い幅のタブ・積む幅のシート）に描き変わるのを待つ。
  *
  * 幅の判定（`useWideRail`）は `matchMedia` の `change` イベントで React へ届き、このイベントは**描画の 1 フレームの中で**配られる（#849）。
- * 別の画面の 3D などで GPU が詰まるとフレームが 5 秒以上出ず、その間は `matchMedia(...).matches` が新しい幅でも React は古い作りのまま
- * （`getByRole('tablist')` が既定の 5 秒の待ちで見つからない）。フレームは遅れても必ず来るので、この待ちだけ上限を延ばす（健全なときは延びない）。
+ * フレームが出ない間（最初の表示の 4〜6.5 秒。`settleStageFirstPaint`）は、`matchMedia(...).matches` が新しい幅でも React は古い作りのまま。
+ * 最初の表示が終わってから操作するので、この待ちは設定の既定のまま、古い作りが今の作りへ追いつくまでを見る。
  * フレームを自分で進める手（`requestAnimationFrame` を待つ）は、時計を止めた画面（`pauseClockNow`）で固まるので使わない。
  * 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）。
  */
 export async function settleRailLayout(page: Page): Promise<void> {
   const wide = await page.evaluate(() => window.matchMedia('(width >= 64rem)').matches);
   // 積む幅では、広い幅の作り（タブ）が無くなったことを待つ（開いたシートの後ろのボタンは操作の対象外なので、ボタンは待たない）
-  if (wide) await expect(page.getByRole('tablist')).toBeVisible({ timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
-  else await expect(page.locator('.dice-tabs')).toHaveCount(0, { timeout: LAYOUT_FOLLOW_TIMEOUT_MS });
+  if (wide) await expect(page.getByRole('tablist')).toBeVisible();
+  else await expect(page.locator('.dice-tabs')).toHaveCount(0);
 }
 
 /** ログを開く（#769。ログは既定で閉じている）。広い幅は脇のタブ「ログ N」を、積む幅はボタン「ログ N」（下からのシート）を押す。開いていれば何もしない。 */

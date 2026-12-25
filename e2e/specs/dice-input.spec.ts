@@ -25,7 +25,7 @@ import {
   termColorSelect,
   variantButton,
 } from '../support/dice-input';
-import { visibleBoard } from '../support/dice-stage';
+import { settleStageFirstPaint, visibleBoard } from '../support/dice-stage';
 
 const NAME_A = 'e2e-input-a';
 const NAME_B = 'e2e-input-b';
@@ -177,6 +177,7 @@ test.describe('ダイスの入力は記法・選ぶだけの組み合わせ・�
 
     // When: 開き直して、同じ押し方をする（色は選び直さない）
     await page.reload();
+    await settleStageFirstPaint(page);
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     await addDice(page, 6, 2);
     await variantButton(page, 1, '2D6').click();
@@ -347,6 +348,8 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
     // Given
     await page.setViewportSize({ width: 1366, height: 650 });
     await createRoomAndOpenDice(page, NAME_A);
+    // `boundingBox()` は待たず、盤が出る前だと null を返す（比べる元が null になる）ので、盤が見えてから測る
+    await expect(visibleBoard(page)).toBeVisible();
     const before = { board: await visibleBoard(page).boundingBox(), roll: await rollButton(page).boundingBox() };
 
     // When: 2D6 を振って、止まってログの行が出るまで待つ
