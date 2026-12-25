@@ -67,12 +67,12 @@ node docs/superpowers/specs/2026-12-26-year-end-review-survey/tool-touch-points.
 | amida（12-08） | 103 | 11 | 40 | 9 | 7 | 18 | 13 | 5 |
 
 - 製品コードは 8〜12 本で増えていない。**後の 2 つで増えたのは、テストとパッチの貼り直し**
-- 監査・scripts の 9 本は、track・vote・amida で同じファイル
+- 監査・scripts の 9 本は 4 回とも同じファイル
 
 | ID | 場所 | 困ること | 直し方 | 効果 | 量 |
 |---|---|---|---|---|---|
 | E1 | 監査が並べる道具名（D8 と同じ） | 道具を足すたび同じ監査を手で直す | D8 のとおり、`tool-id.ts` から名前を導き、実体との照合は残す。人の判断を書く表（`ALLOWED` など）は導かないので、9 本のうち数本は残る | 中 | M |
-| E2 | 道具の数・並びを直書きしたテスト（landing・`e2e/`・tasuki-sync） | 道具を足すたびに 25〜40 本を直す。数字を 1 つ増やすだけのものが混じる | 期待値を一覧から導く。**綴りと並びを字で固定するテストは 1 か所に残す**（全部を導くと、一覧が壊れても緑になる） | 大 | M |
+| E2 | 道具の数・並びを直書きしたテスト（landing・`e2e/`・tasuki-sync） | 道具を足すたびに 22〜40 本を直す。数字を 1 つ増やすだけのものが混じる | 期待値を一覧から導く。**綴りと並びを字で固定するテストは 1 か所に残す**（全部を導くと、一覧が壊れても緑になる） | 大 | M |
 | E3 | 一覧の行の近くに当てた変異パッチ | 道具を足すたびに 9〜18 本を貼り直す | A2・E1・E2 で手書きの一覧が減れば自然に減る。残ったものだけを見る | 中 | — |
 
 直した後は、次に足す道具（リーンコーヒー）の差分を同じスクリプトで数えて比べる。それまでは、直した一覧ごとに「足すときに開かなくてよくなったファイル」を PR 本文に書く。
@@ -100,13 +100,13 @@ node docs/superpowers/specs/2026-12-26-year-end-review-survey/tool-touch-points.
 |---|---|---|---|
 | 1-1 | D1 | `audit-structure.mjs` の計算を覚える | 直す前と後の出力が一致すること |
 | 1-2 | C1 | E2E のシャードの境目を実測の秒に合わせる | 4 本の合計の件数が今と同じこと。`turbo.json` に渡す設定も足し、効いたことを CI の件数の内訳で見る |
-| 1-3 | D2・D3 | 変異の検出を最初の失敗で止め、起動の `npx` を外す | 検出された変異の数が今と同じこと。対照の実行には効かせない |
+| 1-3 | D2・D3・D10 | 変異の検出を最初の失敗で止め、起動の `npx` を外す。待つテストを別のファイルへ分ける | 検出された変異の数が今と同じこと。対照の実行には効かせない。D10 は対象テストの並びを変え、偏りの表の鍵が変わるので、1-8 より前に入れる |
 | 1-4 | C5・C9・C3 | E2E の固定の待ちと、同じ状態の作り直しを減らす | `--repeat-each` を CI で流して揺れを見る。C3 は 3 つの状態と、知らせが出る前の基準を全部残す。残せなければ行わない |
 | 1-5 | C4・C6・C7 | 重なる E2E を減らす。**守りを薄くする変更**（`AGENTS.md` の (b)） | 代わりに守るものを壊して赤を見てから減らす。C7 は、判定の厳しい方の式（差 ÷ 前の値）を C6 の掃引へ移してから消す |
-| 1-6 | C8（C12 を一緒に） | 盤に関係しないダイスの E2E を、動きを減らす設定で流す。**守りを薄くする変更**（同上） | 1 件ずつ、配置・結果の行が出る時機・枠の開く動きのどれも見ていないことを確かめてから移す |
+| 1-6 | C8（C12 を一緒に） | 盤に関係しないダイスの E2E を、動きを減らす設定で流す。**守りを薄くする変更**（同上） | 1 件ずつ、盤の描き方で配置が変わらないことと、結果の行が出る時機・枠の開く動きを見ていないことを確かめてから移す |
 | 1-7 | C2・D7 | DOM の要らない単体を node 環境で流す | 移すパッケージの変異を流す。製品コードの `typeof window` で別の道を通らないかを見る |
 | 1-8 | D4、C1 の重みの更新 | 偏りの表を、直した後の値で測り直す | 1-3〜1-7 の後に行う |
-| 1-9 | D5・D6・D10 | typecheck と lint を、必須チェックの `quality` へ移す。監査の漏れを塞ぐ。待つテストを分ける | D5 は新しいジョブを作らない（必須チェックの一覧を変えないため）。依存の build が両方のジョブで要るので、縮む秒を先に測り、得が無ければ行わない |
+| 1-9 | D5・D6 | typecheck と lint を、必須チェックの `quality` へ移す。監査の漏れを塞ぐ | D5 は新しいジョブを作らない（必須チェックの一覧を変えないため）。依存の build が両方のジョブで要るので、縮む秒を先に測り、得が無ければ行わない |
 | 1-10 | — | 手元の `check:fast` を測り、遅い段を直す | D1 の後に測る。直すものが無ければ、測った値を #856 に書いて終える |
 
 ### 段 2: コードを直す
@@ -136,7 +136,7 @@ node docs/superpowers/specs/2026-12-26-year-end-review-survey/tool-touch-points.
 ### 進めるときの決まり
 
 - **ADR 0007 の基準（使い手 2 つ以上・20 行以上）を、PR ごとに確かめる。** B1・B4 は 1 か所あたりが短い。B4 は新しい共有を作らず、既にある `useToolRoomSync` の既定値に移す形に限る。基準を満たさないと分かったら、理由を書いて残す
-- **不具合の修正を混ぜない。** B1 は、web-kit の `usePrefersReducedMotion` に購読直後の読み直しが無いこと（コードから読んだもので、再現はしていない）の修正を含む。修正は別の ISSUE で行い、B1 はその後に振る舞いを変えない寄せとして入れる。B3 でも、dice にだけある「押せないボタンへ戻さない」守りを、寄せるついでに他の画面へ広げない
+- **不具合の修正を混ぜない。** B1 は、web-kit の `usePrefersReducedMotion` に購読直後の読み直しが無いこと（コードから読んだもので、再現はしていない）の修正を含む。修正は別の ISSUE で行い、B1 はその後に振る舞いを変えない寄せとして入れる。B3 でも、「押せないボタンへ戻さない」守りは dice の `RevealControl` と track の `ClearControl` にある。寄せるときにこの 2 つから落とさず、残りの 5 か所へ広げもしない
 - 伏せた情報を守る場所（A1）では、道具ごとの投影のテストをそのまま残す
 - A2 では「発火しうるものを全部止めてから、実体を消す」順を守る
 - 製品コードを動かした PR は、push の前に `node scripts/mutation-patch-check.mjs` を流す
@@ -162,7 +162,7 @@ node docs/superpowers/specs/2026-12-26-year-end-review-survey/tool-touch-points.
 | 定型文のデータなので分けて数える（3 本） | `topic-bank-tdd.ts`・`topic-bank-refactoring.ts`・`topic-bank-debugging.ts` |
 | 項目で小さくなる、または触る（10 本） | `handlers.ts`（A10）・`poker-handlers.ts`・`poker-room-entry.ts`（A3）・`poker-commit-room-action.ts`（A4）・`timer-snapshot-dto.ts`（A6）・`hub-handlers.ts`（A9）・`create-sync-server.ts`（A2）・`RoomPage.tsx`（B9）・`SetupPanel.tsx`（B10）・`RouletteRoom.tsx`（B7） |
 | 理由を書いて残す（A・B の報告 3 節。12 本） | `use-hub-sync.ts`・`Session.tsx`・`use-timer-sync.ts`・`aggregate.ts`・`evolve.ts`・`decide.ts`・`schemas.ts`（timer-core）・`ws-adapter.ts`・`roulette.ts`・`round.ts`・`display-name.ts`・`amida.ts`（amida-core） |
-| 共有の同期フックなので、B4・B6 で触った後に見る（1 本） | `use-tool-room-sync.ts` |
+| 共有の同期フックなので、B4・B6 で触った後、2-9 で F1 と一緒に見る（1 本） | `use-tool-room-sync.ts` |
 | **まだ判断していない（F1。14 本）** | `roulette-view.ts`（441 行）・`useSync.ts`（poker）・`RosterPanel.tsx`・`shapes.ts`・`use-shared-draft.ts`・`OpenForm.tsx`・`RollLog.tsx`・`takeaway-put-button.tsx`・`ScenarioBuilder.tsx`・`Board.tsx`（amida）・`use-tray-rolls.ts`・`stage-scene.ts`・`agenda-view.ts`・`render-mode.ts` |
 
 F1 では、変える理由が 2 つ以上あるものだけを分け、残すものは理由を補遺に書く。
