@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/worker-runtime.ts b/apps/dice-web/src/stage/worker-runtime.ts
+index 23e38f4ba..b96779bf5 100644
+--- a/apps/dice-web/src/stage/worker-runtime.ts
++++ b/apps/dice-web/src/stage/worker-runtime.ts
+@@ -54,7 +54,6 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
+       // 解く途中の失敗は、これ以上どうにもならない（文脈は手放す）
+     }
+     renderer = null;
+-    for (const texture of textures.values()) texture.dispose();
+     textures = new Map();
+     builds = new Map();
+   }

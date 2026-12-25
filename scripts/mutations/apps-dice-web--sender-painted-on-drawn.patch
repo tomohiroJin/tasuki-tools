@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..055a9aae7 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -274,6 +274,8 @@ export function createSender(deps: SenderDeps): Sender {
+     onDrawn(g): void {
+       if (g !== gen || stopped) return;
+       inFlight = false;
++      presented = lastSent;
++      updatePainted();
+       flush();
+     },
+     onPresented(g, s): void {

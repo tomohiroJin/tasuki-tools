@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..3b7736e1a 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -64,7 +64,7 @@ export function fallbackFor(event: FailureEvent, phase: Phase): Fallback {
+     case 'contextLost':
+       return phase === 'beforeReady' ? { to: 'main' } : { to: 'numbers', via: 'contextLost' };
+     default:
+-      return phase === 'beforeReady' ? { to: 'main' } : NUMBERS_FAILED;
++      return NUMBERS_FAILED;
+   }
+ }
+ 

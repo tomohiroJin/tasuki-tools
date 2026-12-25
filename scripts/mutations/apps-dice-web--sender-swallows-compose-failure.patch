@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..732a0c477 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -187,7 +187,6 @@ export function createSender(deps: SenderDeps): Sender {
+     try {
+       frames = given ?? deps.compose();
+     } catch {
+-      fail();
+       return;
+     }
+     const builds: DrawBuild[] = [];

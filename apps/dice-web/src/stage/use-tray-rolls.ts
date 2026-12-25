@@ -14,7 +14,7 @@
  */
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { DiceColor } from '@tasuki/dice-core';
-import { boardFor, type BoardSize } from './board';
+import { boardFor } from './board';
 import { stepChoice, START_CHOICE, type ChoiceProgress, type ChosenRoll } from './choose-roll';
 import { labelsForTray } from './face-labels';
 import { needsFrame, mayCompute } from './frame-loop';
@@ -22,29 +22,26 @@ import { placedPose } from './place';
 import { monotonicMs, placeOnArrival, playbackMs, poseOf, topIndicesOf } from './playback';
 import { physicalDiceOf, type PhysicalDie } from './simulate';
 import { COMPUTE } from './stage-params';
-import type { DieBuild } from './stage-scene';
+import type { DieBuild, TrayDraw } from './stage-scene';
 import { EMPTY_TRAY_CACHE, cacheGet, cachePut, type TrayCache } from './tray-cache';
-import type { StageDie, StageSlot, StageTray } from './types';
+import type { StageDie, StageTray } from './types';
 
-/** 1 盤ぶんの描く内容。`build` が null の間は空の盤（受け皿だけ）。`pose` はダイスごとの位置と向き */
-export interface TrayDraw {
-  readonly key: string;
-  readonly slot: StageSlot;
-  /** 盤の床の広さ（物理のダイスの個数で決まる。選ぶあいだの空の盤も同じ広さ） */
-  readonly board: BoardSize;
-  readonly build: DieBuild | null;
-  readonly pose: Float32Array | null;
-}
+/** 1 盤ぶんの描く内容（型の置き場は描画器も読む `stage-scene.ts`。ここからも引ける） */
+export type { TrayDraw };
 
 export interface TrayEngineCallbacks {
-  /** 描く。描画器が無いあいだは何もしない関数でよい。投げたら `onFailure` */
-  readonly draw: (frames: readonly TrayDraw[]) => void;
+  /** 描く（投げたら `onFailure`）。描けたかを返す（描画器がまだ無い・止めた Worker の取っ手は false。false のとき `onDrew` を呼ばない） */
+  readonly draw: (frames: readonly TrayDraw[]) => boolean;
   /** 数字のテクスチャを引く関数。書体が決まるまで null（数字を貼る盤は空の盤のまま待つ） */
   readonly atlasFor: DieBuild['atlasFor'] | null;
   /** 割り付けに失敗した（舞台全体を数字の盤へ戻す） */
   readonly onLabelFailed: () => void;
   /** 描画で例外が出た（数字の盤へ戻す） */
   readonly onFailure: () => void;
+  /** 描いた（`tick`）。続きが要るか（転がっている・選んでいる・大きさの変化がある）を知らせる。主スレッドで描く道の `data-painted` が使う */
+  readonly onDrew?: ((more: boolean) => void) | undefined;
+  /** 描き直しの要りが立った（`requestFrame`）。主スレッドで描く道の `data-painted` が使う */
+  readonly onRequested?: (() => void) | undefined;
 }
 
 /** 時計・予約・乱数など、大域に触れるものの受け口（試験では差し替える） */
@@ -62,6 +59,11 @@ export interface TrayEngine {
   setTrays(trays: readonly StageTray[]): void;
   /** 描きたい（区画の大きさが変わった・描画器を作り直した・`slot` が変わった・書体が決まった）。裏のタブなら戻ったときに */
   requestFrame(resized?: boolean): void;
+  /**
+   * 今の時刻で、全部の盤の姿を組む（Worker へ送る側が、送る瞬間に呼ぶ）。**選ぶ計算は進めない**（`stepOnce` を呼ばない。止めた時計の上で、
+   * 送るたびに計算が 1 歩進まない）。予約も draw もしない。投げたら `tick` と同じく数字の盤への退避（`onFailure` を 1 度だけ）へ倒し、投げ返す
+   */
+  composeNow(): readonly TrayDraw[];
   /** 予約を取り消す（部品が外れる）。覚えは持ったまま */
   stop(): void;
 }
@@ -190,39 +192,48 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
     return build;
   }
 
+  /** 今の時刻で、全部の盤の姿を組む（選ぶ計算は進めない。描くループの `tick` と Worker へ送る側が同じ組み方を使う） */
+  function composeFrames(now: number): { readonly frames: TrayDraw[]; readonly anyRolling: boolean } {
+    let anyRolling = false;
+    const frames: TrayDraw[] = latest.trays.map((tray) => {
+      const entry = cacheGet(cache, tray.key);
+      const board = boardFor(physicalDiceOf(tray.dice).length);
+      if (entry === undefined) return { key: tray.key, slot: tray.slot, board, build: null, pose: null };
+      const ms = monotonicMs(
+        peaks.get(tray.key),
+        playbackMs({ trayElapsedMs: tray.elapsedMs, propsAtMs: latest.atMs, nowMs: now, durationMs: tray.durationMs }),
+      );
+      peaks.set(tray.key, ms);
+      if (entry.chosen.kind === 'rolled' && ms < tray.durationMs) anyRolling = true;
+      const build = buildFor(tray.key);
+      return { key: tray.key, slot: tray.slot, board, build, pose: build === null ? null : poseOf(entry.chosen, ms, tray.durationMs) };
+    });
+    return { frames, anyRolling };
+  }
+
   function tick(): void {
     handle = 0;
     if (failed) return;
     const now = deps.now();
     const visible = mayCompute(deps.visibility());
-    let anyRolling = false;
+    let anyRolling: boolean;
+    let drew: boolean;
     try {
       if (visible) stepOnce(now);
-      const frames: TrayDraw[] = latest.trays.map((tray) => {
-        const entry = cacheGet(cache, tray.key);
-        const board = boardFor(physicalDiceOf(tray.dice).length);
-        if (entry === undefined) return { key: tray.key, slot: tray.slot, board, build: null, pose: null };
-        const ms = monotonicMs(
-          peaks.get(tray.key),
-          playbackMs({ trayElapsedMs: tray.elapsedMs, propsAtMs: latest.atMs, nowMs: now, durationMs: tray.durationMs }),
-        );
-        peaks.set(tray.key, ms);
-        if (entry.chosen.kind === 'rolled' && ms < tray.durationMs) anyRolling = true;
-        const build = buildFor(tray.key);
-        return { key: tray.key, slot: tray.slot, board, build, pose: build === null ? null : poseOf(entry.chosen, ms, tray.durationMs) };
-      });
+      const composed = composeFrames(now);
+      anyRolling = composed.anyRolling;
       // 大きさの変化は、この描きで受けた。描いている最中に新しく届いたぶんだけを、次のフレームの理由にする
       resized = false;
-      callbacks.draw(frames);
+      drew = callbacks.draw(composed.frames);
     } catch {
       // 選ぶ計算・字の割り付け・姿の補間・描きのどれが投げても、数字の盤へ退避する（空の盤のまま同じ例外を繰り返さない）
       fail();
       return;
     }
     // 裏のタブでは回し続けない（戻ったとき `requestFrame` が再開する）
-    if (visible && needsFrame({ anyRolling, anyChoosing: choosing.size > 0, resized })) {
-      handle = deps.requestFrame(tick);
-    }
+    const more = visible && needsFrame({ anyRolling, anyChoosing: choosing.size > 0, resized });
+    if (more) handle = deps.requestFrame(tick);
+    if (drew) callbacks.onDrew?.(more);
   }
 
   const engine: TrayEngine = {
@@ -255,11 +266,21 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
       lastSignature = signature;
     },
     requestFrame(isResize = false): void {
+      callbacks.onRequested?.();
       if (isResize) resized = true;
       if (handle !== 0) return;
       // 裏のタブでは予約しない（戻ったとき `visibilitychange` から呼ばれる）
       if (!mayCompute(deps.visibility())) return;
       handle = deps.requestFrame(tick);
+    },
+    composeNow(): readonly TrayDraw[] {
+      try {
+        return composeFrames(deps.now()).frames;
+      } catch (error) {
+        // 描くループと同じく、数字の盤への退避へ倒す（1 度だけ。選びかけを捨て、予約を取り消す）。呼んだ側へも投げ返す
+        fail();
+        throw error;
+      }
     },
     stop(): void {
       if (handle !== 0) deps.cancelFrame(handle);
@@ -288,12 +309,12 @@ export interface UseTrayRollsOptions extends TrayEngineCallbacks {
  * 盤ごとの転がりを選んで描くループ。返す `requestFrame` は、区画の大きさが変わったとき・描画器を作り直したときに呼ぶ。
  * 描く内容は `draw` に渡す（描画器が決めた区画へ描く）。
  */
-export function useTrayRolls(options: UseTrayRollsOptions): { readonly requestFrame: (resized?: boolean) => void } {
-  const { trays, draw, atlasFor, onLabelFailed, onFailure } = options;
-  const [engine] = useState(() => createTrayEngine(browserDeps(), { draw, atlasFor, onLabelFailed, onFailure }));
+export function useTrayRolls(options: UseTrayRollsOptions): { readonly requestFrame: (resized?: boolean) => void; readonly composeNow: () => readonly TrayDraw[] } {
+  const { trays, draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested } = options;
+  const [engine] = useState(() => createTrayEngine(browserDeps(), { draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested }));
   useLayoutEffect(() => {
-    engine.setCallbacks({ draw, atlasFor, onLabelFailed, onFailure });
-  }, [engine, draw, atlasFor, onLabelFailed, onFailure]);
+    engine.setCallbacks({ draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested });
+  }, [engine, draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested]);
   useLayoutEffect(() => {
     engine.setTrays(trays);
   }, [engine, trays]);
@@ -305,5 +326,5 @@ export function useTrayRolls(options: UseTrayRollsOptions): { readonly requestFr
       engine.stop();
     };
   }, [engine]);
-  return { requestFrame: engine.requestFrame };
+  return { requestFrame: engine.requestFrame, composeNow: engine.composeNow };
 }

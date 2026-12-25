@@ -19,7 +19,24 @@ import { SETTLE_TIMEOUT_MS, revealButton } from '../support/dice-result';
 import { pauseClockNow } from '../support/clock';
 import {
   FALLBACK_NOTE,
+  MAIN_RENDERER_CHUNK,
   STAGE_CHUNK,
+  STAGE_WORKER_CHUNK,
+  THREE_MARKER,
+  CANNON_MARKER,
+  denyWebgl2,
+  denyWebgl2InWorkerOnly,
+  installWorkerCspProbe,
+  workerCspProbe,
+  loseLiveWebglContext,
+  liveDrawingBuffer,
+  removeTransferControl,
+  expectPainted,
+  stageRenderer,
+  stageTraffic,
+  watchStageTraffic,
+  watchWorkerScriptHeaders,
+  workerCount,
   expectBoardBesideForm,
   expectBoardStill,
   expectEmptyBoard3d,
@@ -74,12 +91,15 @@ async function settledEntry(page: Page) {
  * @requirements #725 設計 §6.5（本番と同じ CSP のまま、3D の舞台が描かれる）
  */
 test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で canvas に描かれる', () => {
-  test('Given Caddy 越しの /dice/ / When ふたりが振る / Then 舞台は canvas で描かれ、3D の塊が 1 本だけ届き、CSP の違反もエラーも無い', async ({
+  test('Given Caddy 越しの /dice/ / When ふたりが振る / Then 舞台は Worker の canvas で描かれ、3D の塊と Worker の束が 1 本ずつだけ届き、CSP の違反もエラーも無い', async ({
     page,
     openPeer,
     consoleWatcher,
+    request,
   }) => {
-    // Given
+    // Given: Worker の束の応答を包んで文脈を数える（包んだ後も、本番と同じ CSP が応答に残ることを下で見る）
+    await trackWebglContexts(page);
+    const workerHeaders = watchWorkerScriptHeaders(page);
     const scriptsA = watchScripts(page);
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('stage-b');
@@ -100,11 +120,35 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
     await expectStage3d(peer.page);
     expect((await shootBoard(page)).equals(emptyBoard), '振った後の盤の絵が、空の盤のまま').toBe(false);
 
-    // Then: 3D の塊（three・cannon-es の印を含む js）はちょうど 1 本届き、それは舞台の塊のファイル
+    // Then: Chromium では Worker の OffscreenCanvas で描く（主スレッドの canvas ではない）
+    await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'worker');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-renderer', 'worker');
+    expect(page.workers(), 'Worker は 1 つ').toHaveLength(1);
+    const contexts = await liveWebglContexts(page);
+    expect(contexts.live, '生きた WebGL2 の文脈は Worker の中の 1 つ').toBe(1);
+
+    // Then: 印を含む js（three・cannon-es）はちょうど 2 本届く: 3D の塊と Worker の束。主スレッドで描くとき用の描画器の塊は届かない
     for (const scripts of [scriptsA, scriptsB]) {
-      const marked = await scripts.markedUrls();
-      expect(marked, '印を含む js は 3D の塊の 1 本だけ').toHaveLength(1);
-      expect(marked[0], '印を含む js は舞台の塊のファイル').toMatch(STAGE_CHUNK);
+      const marked = (await scripts.markedUrls()).map((url) => new URL(url).pathname);
+      expect(marked, '印を含む js は 3D の塊と Worker の束の 2 本だけ').toHaveLength(2);
+      expect(marked.filter((path) => STAGE_CHUNK.test(path)), '3D の塊が 1 本').toHaveLength(1);
+      expect(marked.filter((path) => STAGE_WORKER_CHUNK.test(path)), 'Worker の束が 1 本').toHaveLength(1);
+      expect(scripts.urls.filter((url) => MAIN_RENDERER_CHUNK.test(new URL(url).pathname)), '主スレッド用の描画器の塊は届かない').toEqual([]);
+    }
+
+    // Then: Worker の束は three（描画）だけで、cannon-es（物理。主スレッドに残る）を連れてこない（ADR 0044 決定 1。連れてくると Worker の束が膨らみ、物理が 2 本になる）
+    const workerUrl = scriptsA.urls.find((url) => STAGE_WORKER_CHUNK.test(new URL(url).pathname));
+    expect(workerUrl, 'Worker の束の URL').toBeDefined();
+    const workerBody = await (await request.get(workerUrl as string)).text();
+    expect(workerBody.includes(THREE_MARKER), 'Worker の束に three がある（印の対照）').toBe(true);
+    expect(workerBody.includes(CANNON_MARKER), 'Worker の束に cannon-es が入っていない').toBe(false);
+
+    // Then: 包んだ Worker の束の応答にも、本番と同じ CSP が残っている（落ちていると、下の「CSP の違反が無い」が恒真になる）
+    const headers = workerHeaders.headers();
+    expect(headers.length, 'Worker の束が届いた').toBeGreaterThan(0);
+    for (const header of headers) {
+      expect(header['content-security-policy'], 'Worker の束の応答に CSP が残る').toContain("script-src 'self'");
+      expect(header['content-type'], 'Worker の束の型が残る').toMatch(/javascript/);
     }
 
     // Then: CSP の違反も、コンソールのエラーも無い（WebGL・three の警告は error ではない）
@@ -113,6 +157,38 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
       expect(watcher.errors, 'コンソールのエラー').toEqual([]);
     }
   });
+
+  test('Given 包んだ Worker の束 / When Worker の中で new Function を試す / Then 断られ（本番と同じ CSP が効いている）、その違反は Worker の console.error として監視に届く', async ({ page, consoleWatcher }) => {
+    // 包み方が CSP を落とすと、ここが「許された」になって赤になる（CDP 経由の `evaluate` の中の `eval` は CSP を受けないので、束の字句として試す）。
+    // 探りがわざと起こす違反は、この試験の中だけに閉じる（上の試験は「違反が無い」を見るので、探りを入れない）
+    await installWorkerCspProbe(page);
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectStage3d(page);
+    expect(await workerCspProbe(page), 'Worker の中で new Function が断られる（CSP が効いている）').toBe('blocked');
+    // 対照: Worker の中の違反が、監視（`watchConsole` の Worker の `console`）に届く。届かなければ、上の「違反が無い」は恒真になる
+    await expect.poll(() => consoleWatcher.errors.filter((line) => /^\[worker error\] Content Security Policy violation/.test(line)).length, { message: 'Worker の中の CSP の違反が監視に届く' }).toBeGreaterThan(0);
+  });
+
+  for (const renderer of ['worker', 'main'] as const) {
+    test(`Given 振って止まり、描き終えた（${renderer} で描く） / When 2 秒そのままにする / Then 静かな盤は何も送らず、描くループも回らない（Worker への draw も主スレッドの rAF も 0 回）`, async ({ page }) => {
+      // 静かな間に描き続けると、Worker と合成が SwiftShader を取り合い、スクロールなど合成に頼る操作が遅れる（`dice-result` の PageDown の件）
+      await watchStageTraffic(page);
+      if (renderer === 'main') await removeTransferControl(page);
+      await createRoomAndOpenDice(page, NAME_A);
+      await roll(page, '2D6');
+      await settledEntry(page);
+      await expectStage3d(page);
+      expect(await stageRenderer(page), `${renderer} で描いている`).toBe(renderer);
+      await expectPainted(page);
+      // 描き終えた直後の後始末（presented の返事・最後の予約）が済むのを 1 コマ待ってから数え始める
+      await page.waitForTimeout(500);
+      const before = await stageTraffic(page);
+      await page.waitForTimeout(2_000);
+      const after = await stageTraffic(page);
+      expect(after.draws - before.draws, 'Worker への draw').toBe(0);
+      expect(after.raf - before.raf, '主スレッドの rAF').toBe(0);
+    });
+  }
 
   test('Given 時計を止めて 8D6 を振る / When 時計を進めて撮る / Then 転がる間は絵が動き、止まった後は時計をどれだけ進めても絵がバイトで同じ（U6）', async ({ page }) => {
     // Given: ページの時計（rAF・performance.now・タイマー）を手で進める。撮る処理が全件の並列で遅れても、転がりの途中を確かに撮れる
@@ -146,6 +222,31 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
       expect((await shootBoard(page)).equals(settled), `止まった後に ${step}ms 進めて絵が変わった`).toBe(true);
     }
   });
+
+  // 描き終えの合図（`data-painted="true"`）の直後に撮った絵が、あとで撮った絵と同じ（合図が早すぎて、撮る絵が古いままにならない）。
+  // Worker の道（`presented` を待つ）と主スレッドの道（同じタスクで描く前提。ADR 0044 決定 3）の両方で見る
+  for (const mode of ['worker', 'main'] as const) {
+    test(`Given ${mode} で 8D6 を転がしている途中で時計を止める / When 描き終えの合図の直後と 1.5 秒後に撮る / Then 同じ絵（撮る絵が古くない）`, async ({ page }) => {
+      test.setTimeout(150_000);
+      await page.clock.install();
+      if (mode === 'main') await removeTransferControl(page);
+      await createRoomAndOpenDice(page, NAME_A);
+      await expectStage3d(page);
+      await expect(stageRoot(page)).toHaveAttribute('data-renderer', mode);
+      await pauseClockNow(page);
+      await notationInput(page).fill('8D6');
+      await pressUnderFrozenClock(rollButton(page));
+      await expect(numbersValues(page)).toHaveCount(8);
+      await page.clock.runFor(200);
+      await page.clock.runFor(300);
+
+      // 合図の直後に撮る（`shootBoard` が合図を待ってすぐ撮る）。1.5 秒おいて撮り直しても同じ
+      const right = await shootBoard(page);
+      await page.waitForTimeout(1_500);
+      const later = await shootBoard(page);
+      expect(later.equals(right), '合図の直後の絵が、1.5 秒後の絵と同じ').toBe(true);
+    });
+  }
 
   test('Given 2D6 を振った / When 止まる / Then 隠した数字の盤の数字が、ログの行の出目と同じ並びで出る', async ({ page }) => {
     // Given
@@ -287,11 +388,13 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
       // Then: 入口の js は届いている（見ている対象が在る）が、塊は届かず、印を含む js も無い
       expect(scripts.urls.length, '入口の js は届いている').toBeGreaterThan(0);
       expect(scripts.urls.filter((url) => STAGE_CHUNK.test(new URL(url).pathname)), '3D の塊は届かない').toEqual([]);
+      expect(scripts.urls.filter((url) => STAGE_WORKER_CHUNK.test(new URL(url).pathname)), 'Worker の束は届かない').toEqual([]);
+      expect(scripts.urls.filter((url) => MAIN_RENDERER_CHUNK.test(new URL(url).pathname)), '主スレッド用の描画器の塊は届かない').toEqual([]);
       expect(await scripts.markedUrls(), '印を含む js が無い').toEqual([]);
     });
   });
 
-  test('Given 動きを減らさない / When 振る / Then 印を含む js が 1 本だけ届く（印が正しいことの対照）', async ({ page }) => {
+  test('Given 動きを減らさない / When 振る / Then 印を含む js が 3D の塊と Worker の束の 2 本だけ届く（印が正しいことの対照）', async ({ page }) => {
     // Given
     const scripts = watchScripts(page);
     await createRoomAndOpenDice(page, NAME_A);
@@ -302,9 +405,10 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
 
     // Then
     await expectStage3d(page);
-    const marked = await scripts.markedUrls();
-    expect(marked, '印を含む js は 1 本').toHaveLength(1);
-    expect(new URL(marked[0] as string).pathname).toMatch(STAGE_CHUNK);
+    const marked = (await scripts.markedUrls()).map((url) => new URL(url).pathname);
+    expect(marked, '印を含む js は 2 本').toHaveLength(2);
+    expect(marked.filter((path) => STAGE_CHUNK.test(path)), '3D の塊').toHaveLength(1);
+    expect(marked.filter((path) => STAGE_WORKER_CHUNK.test(path)), 'Worker の束').toHaveLength(1);
   });
 
   test('Given ビルドの成果物 / When 玄関・timer・ダイスの最初の束を集める / Then 印を含むものが無い', async ({ page, request }) => {
@@ -336,12 +440,7 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
 test.describe('3D を出せないときは、数字の盤へ戻って出目が読める', () => {
   test('Given getContext(webgl2) が null を返す / When 開いて振る / Then 数字の盤で出目が出て、理由の一言が出る（塊は取りに行って、舞台が文脈を作れず戻る）', async ({ page }) => {
     // Given: WebGL2 を取れない端末（文書の読み込みより前に差し替える）
-    await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-        return type === 'webgl2' ? null : original.call(this, type, ...rest);
-      } as typeof HTMLCanvasElement.prototype.getContext;
-    });
+    await denyWebgl2(page);
     await createRoomAndOpenDice(page, NAME_A);
 
     // When
@@ -356,17 +455,13 @@ test.describe('3D を出せないときは、数字の盤へ戻って出目が�
   });
 
   test('Given 3D が出ている / When WEBGL_lose_context で文脈を落とす / Then 数字の盤に戻り、理由が出て、振れる', async ({ page }) => {
-    // Given
+    // Given: 作られた文脈を覚える（Worker の中の文脈を落とすため）
+    await trackWebglContexts(page);
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
 
-    // When
-    await stageCanvas(page).evaluate((canvas) => {
-      const gl = (canvas as HTMLCanvasElement).getContext('webgl2');
-      const lose = gl?.getExtension('WEBGL_lose_context');
-      if (gl === null || gl === undefined || lose === null || lose === undefined) throw new Error('WEBGL_lose_context が取れない');
-      lose.loseContext();
-    });
+    // When: 描いている文脈を落とす（Worker の中の `OffscreenCanvas` の文脈。移した後の主スレッドの canvas からは取れない）
+    await loseLiveWebglContext(page);
 
     // Then
     await expect(fallbackNote(page, FALLBACK_NOTE.contextLost)).toBeVisible();
@@ -390,6 +485,98 @@ test.describe('3D を出せないときは、数字の盤へ戻って出目が�
     await expect(fallbackNote(page, FALLBACK_NOTE.importFailed)).toBeVisible();
     await expectNumbersOnly(page);
     await expectNumbersValues(page, reading.values);
+  });
+
+  test('Given transferControlToOffscreen が無い端末 / When 開いて振る / Then 3D のまま主スレッドで描き（data-renderer=main）、理由の一言も CSP の違反も無い。Worker の束は届かない', async ({ page, consoleWatcher }) => {
+    // Given: 型を消す（Worker の型はある。canvas を移せない端末）
+    await removeTransferControl(page);
+    const scripts = watchScripts(page);
+    await createRoomAndOpenDice(page, NAME_A);
+
+    // When
+    await roll(page, '2D6');
+    const reading = await settledEntry(page);
+
+    // Then: 3D のまま（主スレッドの描画）で、出目はログと同じ
+    await expectStage3d(page);
+    await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'main');
+    await expectNumbersValues(page, reading.values);
+    await expect(page.getByText('数字だけで表示しています')).toHaveCount(0);
+    expect(page.workers(), 'Worker は起こさない').toHaveLength(0);
+    expect(scripts.urls.filter((url) => STAGE_WORKER_CHUNK.test(new URL(url).pathname)), 'Worker の束は届かない').toEqual([]);
+    expect(scripts.urls.filter((url) => MAIN_RENDERER_CHUNK.test(new URL(url).pathname)), '主スレッド用の描画器の塊が届く').toHaveLength(1);
+    expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+    expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
+  });
+
+  test('Given Worker の束だけが読めない / When 開いて振る / Then 3D のまま data-renderer=main で描き、理由の一言は出ず、主スレッド用の描画器の塊が届く', async ({ page, consoleWatcher }) => {
+    // Given: Worker の束のファイルだけを落とす（3D の塊は読める）
+    await page.route(STAGE_WORKER_CHUNK, (route) => route.abort());
+    const scripts = watchScripts(page);
+    await createRoomAndOpenDice(page, NAME_A);
+
+    // When
+    await roll(page, '2D6');
+    const reading = await settledEntry(page);
+
+    // Then: ready の前の失敗は、数字の盤でなく主スレッドの描画へ倒れる
+    await expectStage3d(page);
+    await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'main');
+    await expectNumbersValues(page, reading.values);
+    await expect(page.getByText('数字だけで表示しています')).toHaveCount(0);
+    expect(scripts.urls.filter((url) => MAIN_RENDERER_CHUNK.test(new URL(url).pathname)), '主スレッド用の描画器の塊が届く').toHaveLength(1);
+    expect(consoleWatcher.errors.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+  });
+
+  test('Given Worker の束と主スレッド用の描画器の塊の両方が読めない / When 開いて振る / Then 数字の盤に退いて出目が読め、理由が出る（importFailed）', async ({ page }) => {
+    // Given: transferControlToOffscreen を消して主スレッドの道へ倒し、その描画器の塊だけを落とす
+    await removeTransferControl(page);
+    await page.route(MAIN_RENDERER_CHUNK, (route) => route.abort());
+    await createRoomAndOpenDice(page, NAME_A);
+
+    // When
+    await roll(page, '2D6');
+    const reading = await settledEntry(page);
+
+    // Then
+    await expect(fallbackNote(page, FALLBACK_NOTE.importFailed)).toBeVisible();
+    await expectNumbersOnly(page);
+    await expectNumbersValues(page, reading.values);
+  });
+
+  test('Given 主スレッドで描く（transferControlToOffscreen が無い） / When WEBGL_lose_context で文脈を落とす / Then 数字の盤に戻り、理由が出て、振れる', async ({ page }) => {
+    // Given
+    await removeTransferControl(page);
+    await trackWebglContexts(page);
+    await createRoomAndOpenDice(page, NAME_A);
+    await expectStage3d(page);
+    await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'main');
+
+    // When: 主スレッドの canvas の文脈を落とす
+    await loseLiveWebglContext(page);
+
+    // Then
+    await expect(fallbackNote(page, FALLBACK_NOTE.contextLost)).toBeVisible();
+    await expectNumbersOnly(page);
+    await roll(page, '2D6');
+    const reading = await settledEntry(page);
+    await expectNumbersValues(page, reading.values);
+  });
+
+  test('Given Worker の束だけが WebGL2 を拒む（主スレッドは取れる） / When 開いて振る / Then 3D のまま data-renderer=main（数字の盤にはならない）', async ({ page }) => {
+    // Given: 片方だけ拒む。Worker の中は null、主スレッドは本物（`denyWebgl2` は両方拒むので、ここでは使わない）
+    await denyWebgl2InWorkerOnly(page);
+    await createRoomAndOpenDice(page, NAME_A);
+
+    // When
+    await roll(page, '2D6');
+    const reading = await settledEntry(page);
+
+    // Then
+    await expectStage3d(page);
+    await expect(stageRoot(page)).toHaveAttribute('data-renderer', 'main');
+    await expectNumbersValues(page, reading.values);
+    await expect(page.getByText('数字だけで表示しています')).toHaveCount(0);
   });
 });
 
@@ -432,7 +619,8 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     await expect(qualityToggle(page)).toHaveValue('standard');
   });
 
-  test('Given 品質を 20 回切り替える / When 文脈とコンソールを見る / Then 生きた文脈は現在の 1 つだけで、"Too many active WebGL contexts" が無く、3D のまま', async ({
+  for (const renderer of ['worker', 'main'] as const) {
+  test(`Given 品質を 20 回切り替える（${renderer} で描く） / When 文脈とコンソールを見る / Then 生きた文脈は現在の 1 つだけで、"Too many active WebGL contexts" が無く、3D のまま`, async ({
     page,
     consoleWatcher,
   }) => {
@@ -441,9 +629,13 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
 
     // Given: 作られた WebGL2 の文脈を全部覚えておく（GC に頼らず、手放されたかを数える）
     await trackWebglContexts(page);
+    // main: Worker で描けない端末（`transferControlToOffscreen` が無い）。主スレッドの描画器の `dispose` も、同じ数え方で確かめる（ADR 0044 の影響）
+    if (renderer === 'main') await removeTransferControl(page);
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
-    const created = page.locator('.dice-stage3d-canvas[data-engine]');
+    // 描画器ができたしるし: Worker の `OffscreenCanvas` には three が `data-engine` を付けられない（DOM の canvas ではない）ので、
+    // 覚えた文脈の総数が 1 つ増え、描き終えた（`data-painted`）ことで待つ
+    expect(await stageRenderer(page), `初めは ${renderer} で描く`).toBe(renderer);
     await openPanel(page);
 
     // When: 切り替えのたびに canvas が作り直される。新しい canvas に描画器（three が `data-engine` を付ける）ができるのを待つ
@@ -452,7 +644,8 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
       const look = looks[i % looks.length] as (typeof looks)[number];
       await qualityToggle(page).selectOption(look);
       await expect(qualityToggle(page)).toHaveValue(look);
-      await expect(created).toHaveCount(1, { timeout: 20_000 });
+      await expect.poll(async () => (await liveWebglContexts(page)).total, { message: `${i + 1} 回目の切り替えで文脈が 1 つ増える`, timeout: 20_000 }).toBe(i + 2);
+      await expectPainted(page);
     }
 
     // Then: 20 回作り直した（作った文脈が 20 を超える）のに、失われていない文脈は今の canvas の 1 つだけ
@@ -461,9 +654,12 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     const contexts = await liveWebglContexts(page);
     expect(contexts.total, '切り替えのたびに文脈を作り直している（数える対象が在る）').toBeGreaterThanOrEqual(20);
     expect(contexts.live, '古い canvas の文脈を手放している').toBe(1);
+    expect(workerCount(page), renderer === 'worker' ? 'Worker は 1 つのまま（canvas を移し替える）' : 'Worker を起こさない').toBe(renderer === 'worker' ? 1 : 0);
+    await expect(stageRoot(page)).toHaveAttribute('data-renderer', renderer);
     expect(consoleWatcher.messages.filter((line) => line.includes('Too many active WebGL contexts')), '文脈が溜まっていない').toEqual([]);
     expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
   });
+  }
 });
 
 /**
@@ -654,15 +850,19 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
   const bufferRatio = async (page: Page): Promise<number> => {
     const [box, attributes] = await Promise.all([
       stageCanvas(page).boundingBox(),
-      stageCanvas(page).evaluate((element) => ({ width: (element as HTMLCanvasElement).width, height: (element as HTMLCanvasElement).height })),
+      // Worker の `OffscreenCanvas` の大きさは DOM の `width` 属性に出ない（移した canvas は 300×150 のまま）。生きた文脈の描画の大きさから読む
+      liveDrawingBuffer(page),
     ]);
     if (box === null) throw new Error('canvas の箱が測れない');
     expect(attributes.height / box.height, '描画の縦横の比が箱と同じ').toBeCloseTo(attributes.width / box.width, 1);
     return attributes.width / box.width;
   };
 
-  test('Given 振った後 / When 1280×800・1920×1080・1024×768 で見る / Then 盤は入力の左に並んで画面の中に収まり、ログは下の段。canvas は盤の箱を満たし、描画の大きさは箱に追従する', async ({ page }) => {
-    // Given
+  for (const renderer of ['worker', 'main'] as const) {
+  test(`Given 振った後（${renderer} で描く） / When 1280×800・1920×1080・1024×768 で見る / Then 盤は入力の左に並んで画面の中に収まり、ログは下の段。canvas は盤の箱を満たし、描画の大きさは箱に追従する`, async ({ page }) => {
+    // Given: 描画の大きさは、覚えた文脈（Worker の中の文脈）から読む。main は Worker で描けない端末（主スレッドの描画器でも同じ追従を確かめる。ADR 0044 の影響）
+    await trackWebglContexts(page);
+    if (renderer === 'main') await removeTransferControl(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME_A);
     await roll(page, '2D6');
@@ -702,7 +902,9 @@ test.describe('広い幅では盤が左・入力が右の列・ログが下に�
       expect(boxes.board.right - boxes.board.left, `${label}: 幅ごとに盤の箱の大きさが違う（測り方が空振りしていない）`).not.toBe(lastWidth);
       lastWidth = boxes.board.right - boxes.board.left;
     }
+    expect(await stageRenderer(page), `最後まで ${renderer} で描いている`).toBe(renderer);
   });
+  }
 
   test('Given 画面の高さを変える / When 1280 の幅で 600・800・900 の高さにする / Then 盤の箱は高さに合わせて大きさを変え（下限と上限の中）、入力と同じ高さで、ログと重ならない', async ({ page }) => {
     // Given
@@ -902,12 +1104,7 @@ test.describe('数字の盤でも、広い幅の段組みは同じで、入力�
 
   test('Given getContext(webgl2) が null を返す / When 開いて振る / Then 数字の盤が同じ位置に出て、入力と「振る」は画面の中。振っても入力・盤の区画・ログは動かない', async ({ page }) => {
     // Given: WebGL2 を取れない端末（文書の読み込みより前に差し替える）
-    await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-        return type === 'webgl2' ? null : original.call(this, type, ...rest);
-      } as typeof HTMLCanvasElement.prototype.getContext;
-    });
+    await denyWebgl2(page);
 
     // When / Then
     await expectNumbersLayoutStable(page);
@@ -1137,12 +1334,7 @@ test.describe('数字の盤でも、積む幅の盤は入力の上にあり、�
   });
 
   test('Given getContext(webgl2) が null の 390×844 / When 開いて 2D6 を振る / Then 数字の盤が入力の上で先頭のまま見え、入力は動かない', async ({ page }) => {
-    await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-        return type === 'webgl2' ? null : original.call(this, type, ...rest);
-      } as typeof HTMLCanvasElement.prototype.getContext;
-    });
+    await denyWebgl2(page);
     await expectNumbersNarrowStable(page, 390, 844);
   });
 
@@ -1154,11 +1346,8 @@ test.describe('数字の盤でも、積む幅の盤は入力の上にあり、�
     [1280, 800],
   ] as const) {
     test(`Given getContext(webgl2) が null の ${width}×${height} / When 開く / Then 理由の一言が出る前後（3D の舞台から数字の盤へ替わる間）で、見える盤の箱と盤の区画の箱は 1 通りのまま`, async ({ page }) => {
+      await denyWebgl2(page);
       await page.addInitScript((noteText) => {
-        const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
-        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-          return type === 'webgl2' ? null : original.call(this, type, ...rest);
-        } as typeof HTMLCanvasElement.prototype.getContext;
         // 毎フレーム、見える盤と盤の区画の箱（と、一言が出ているか）を控える
         const seen = { board: new Set<string>(), area: new Set<string>(), withNote: 0, withoutNote: 0 };
         (window as unknown as { __boxes: typeof seen }).__boxes = seen;

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-face-textures.ts b/apps/dice-web/src/stage/use-face-textures.ts
+index 38760ec8e..cbf99c505 100644
+--- a/apps/dice-web/src/stage/use-face-textures.ts
++++ b/apps/dice-web/src/stage/use-face-textures.ts
+@@ -140,7 +140,7 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore
+  * 今の `CanvasTexture`（`flipY` 真・`premultiplyAlpha` 偽）と同じ向きとアルファになるよう、作る側で上下を返し、アルファを掛け直さない選択にする。
+  */
+ export function atlasBitmapOf(canvas: HTMLCanvasElement, create: (image: ImageBitmapSource, options?: ImageBitmapOptions) => Promise<ImageBitmap> = (image, options) => createImageBitmap(image, options)): Promise<ImageBitmap> {
+-  return create(canvas, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
++  return create(canvas, { premultiplyAlpha: 'none' });
+ }
+ 
+ /** 画面の canvas を作る（`document` に触れるので、フックの層に置く） */

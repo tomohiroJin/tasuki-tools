@@ -34,7 +34,7 @@ import {
   trays,
 } from '../support/dice-result';
 import { addDice, modifierUpButton, variantButton } from '../support/dice-input';
-import { expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
+import { expectPainted, expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
 import { expectTouchTargets } from '../support/a11y';
 import { pauseClockNow } from '../support/clock';
 
@@ -287,6 +287,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
       if (await scroller.evaluate((el) => el === document.activeElement)) break;
     }
     await expect(scroller).toBeFocused();
+    await expectPainted(page);
     await page.keyboard.press('PageDown');
     await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   });

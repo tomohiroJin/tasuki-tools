@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..bc9e3a39e 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -173,7 +173,6 @@ export function createSender(deps: SenderDeps): Sender {
+         entry.bitmap = bitmap;
+         dirty = true;
+         updatePainted();
+-        flush();
+       },
+       () => {
+         if (mine === gen) fail();

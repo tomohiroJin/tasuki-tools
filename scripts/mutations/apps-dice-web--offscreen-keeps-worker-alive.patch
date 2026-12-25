@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/use-offscreen-stage.ts b/apps/dice-web/src/stage/use-offscreen-stage.ts
+index ecbfd73f1..f9fab8960 100644
+--- a/apps/dice-web/src/stage/use-offscreen-stage.ts
++++ b/apps/dice-web/src/stage/use-offscreen-stage.ts
+@@ -91,7 +91,6 @@ function createSession(createWorker: StageWorkerFactory, read: () => SessionRead
+       worker.removeEventListener('message', onMessage as EventListener);
+       worker.removeEventListener('error', onError);
+       worker.removeEventListener('messageerror', onError);
+-      worker.terminate();
+       worker = null;
+     }
+   }

@@ -6,11 +6,12 @@
 import { act, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { Texture } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as chooseRoll from '../src/stage/choose-roll';
 import { STAGE_EMPTY, STAGE_LABEL, HIDDEN_VALUE } from '../src/copy-result';
 import DiceStage3D from '../src/stage/DiceStage3D';
 import { buildCrystalEnvironmentScene, buildEnvironmentScene } from '../src/stage/stage-scene';
+import { preloadDiceRenderer } from '../src/stage/use-dice-renderer';
 import type { StageTray } from '../src/stage/types';
 import { fakeContext } from './support/stage-canvas';
 import { hiddenStageTray, stageTray } from './support/stage-states';
@@ -124,6 +125,12 @@ function settle(limit = 5000): void {
   }
   throw new Error(`選ぶ計算が ${limit} フレームで終わらない`);
 }
+
+// 描画器の塊は動的 import（ADR 0044）。初めの 1 度は非同期なので、先に読んでおき、各試験は同期の作り直しで見る
+// （読み込みの失敗は stage-3d-main-renderer-import.test.tsx が見る）
+beforeAll(async () => {
+  await preloadDiceRenderer();
+});
 
 beforeEach(() => {
   fake.renderers.length = 0;

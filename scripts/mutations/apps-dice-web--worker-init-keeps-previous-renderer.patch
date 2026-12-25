@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/worker-runtime.ts b/apps/dice-web/src/stage/worker-runtime.ts
+index 23e38f4ba..19a4eaeff 100644
+--- a/apps/dice-web/src/stage/worker-runtime.ts
++++ b/apps/dice-web/src/stage/worker-runtime.ts
+@@ -85,7 +85,6 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
+       const message = parsed.output;
+       switch (message.type) {
+         case 'init': {
+-          release();
+           failed = false;
+           gen = message.gen;
+           settings = message.settings;

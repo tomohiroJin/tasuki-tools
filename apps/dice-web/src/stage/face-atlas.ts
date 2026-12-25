@@ -10,6 +10,7 @@
 import { atlasGrid, faceCells, type FaceCell } from './face-uv';
 import type { FaceText } from './face-labels';
 import type { ShapeKind } from './shapes';
+import type { TokenColor } from './stage-colors';
 
 /** 描く先の 2D コンテキストのうち、使うものだけ（`CanvasRenderingContext2D` が満たす。試験では記録する偽物を渡す） */
 export interface AtlasContext {
@@ -58,6 +59,24 @@ const TEXT_RATIO = 0.62;
 const OUTLINE_RATIO = 0.08;
 /** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
 const PLATE_OUTLINE_RATIO = 0.16;
+
+/** 格子 1 枚を決める値（形・字・色・マスの大きさ・札かどうか） */
+export interface AtlasKeyInput {
+  readonly kind: ShapeKind;
+  readonly texts: readonly FaceText[];
+  readonly color: TokenColor;
+  readonly cellPx: number;
+  readonly plate: boolean;
+}
+
+/**
+ * 格子の鍵。**主スレッドの 2D の覚えと、Worker のテクスチャの覚えが、同じこの関数で引く**（鍵の書き方を両側で持たない。ADR 0044 決定 4）。
+ * マスの大きさと札かどうかも鍵に入れる（品質を替えても、古い大きさの格子を引かない）。
+ */
+export function atlasKeyOf(input: AtlasKeyInput): string {
+  const texts = input.texts.map((t) => `${t.text}${t.underline ? '_' : ''}`).join(',');
+  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? 'plate' : 'face'}`;
+}
 
 /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */
 export function atlasSize(kind: ShapeKind, cellPx: number): { readonly width: number; readonly height: number } {

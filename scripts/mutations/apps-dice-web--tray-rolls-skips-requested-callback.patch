@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+index 3082397f9..b023cf30d 100644
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -265,7 +265,6 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
+       lastSignature = signature;
+     },
+     requestFrame(isResize = false): void {
+-      callbacks.onRequested?.();
+       if (isResize) resized = true;
+       if (handle !== 0) return;
+       // 裏のタブでは予約しない（戻ったとき `visibilitychange` から呼ばれる）

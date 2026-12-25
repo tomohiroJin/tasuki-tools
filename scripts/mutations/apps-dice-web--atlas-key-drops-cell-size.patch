@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/face-atlas.ts b/apps/dice-web/src/stage/face-atlas.ts
+index 99135c377..2d69518d6 100644
+--- a/apps/dice-web/src/stage/face-atlas.ts
++++ b/apps/dice-web/src/stage/face-atlas.ts
+@@ -75,7 +75,7 @@ export interface AtlasKeyInput {
+  */
+ export function atlasKeyOf(input: AtlasKeyInput): string {
+   const texts = input.texts.map((t) => `${t.text}${t.underline ? '_' : ''}`).join(',');
+-  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? 'plate' : 'face'}`;
++  return `${input.kind}|${input.color.css}|${texts}|${input.plate ? 'plate' : 'face'}`;
+ }
+ 
+ /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */

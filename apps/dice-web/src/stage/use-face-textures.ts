@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three';
-import { atlasSize, drawAtlas, type AtlasContext } from './face-atlas';
+import { atlasKeyOf, atlasSize, drawAtlas, type AtlasContext } from './face-atlas';
 import type { FaceText } from './face-labels';
 import type { ShapeKind } from './shapes';
 import { cssOfColor, facePaintFor, type StageTokens, type TokenColor } from './stage-colors';
@@ -66,6 +66,8 @@ export function useDisplayFont(fontDisplay: string | null, waitMs: number = FONT
 export interface FaceTextureStore {
   /** 形・字・色の格子のテクスチャ（同じものは同じ参照。描くのは最初の 1 度だけ） */
   atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): Texture;
+  /** 格子の 2D の canvas（鍵は `atlasKeyOf`。同じものは同じ canvas で、描くのは最初の 1 度だけ）。Worker へ送る画像の元（`createImageBitmap`） */
+  canvasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): { readonly key: string; readonly canvas: HTMLCanvasElement };
   /** 持っているテクスチャを全部解く。2 度目は何もしない */
   dispose(): void;
 }
@@ -83,13 +85,14 @@ export interface FaceTextureDeps {
 
 export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore {
   const textures = new Map<string, Texture>();
+  const canvases = new Map<string, HTMLCanvasElement>();
   let disposed = false;
-  return {
-    atlasFor(kind, texts, color): Texture {
-      const key = `${kind}|${color.css}|${texts.map((t) => `${t.text}${t.underline ? '_' : ''}`).join(',')}`;
-      const found = textures.get(key);
-      if (found !== undefined) return found;
-      const { width, height } = atlasSize(kind, deps.cellPx);
+
+  function canvasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): { readonly key: string; readonly canvas: HTMLCanvasElement } {
+    const key = atlasKeyOf({ kind, texts, color, cellPx: deps.cellPx, plate: deps.plate === true });
+    const found = canvases.get(key);
+    if (found !== undefined) return { key, canvas: found };
+    const { width, height } = atlasSize(kind, deps.cellPx);
       const canvas = deps.createCanvas(width, height);
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('2D の描画面を作れない');
@@ -104,6 +107,16 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
         fontFamily: deps.fontFamily,
         plate,
       });
+    canvases.set(key, canvas);
+    return { key, canvas };
+  }
+
+  return {
+    canvasFor,
+    atlasFor(kind, texts, color): Texture {
+      const { key, canvas } = canvasFor(kind, texts, color);
+      const found = textures.get(key);
+      if (found !== undefined) return found;
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       texture.anisotropy = 4;
@@ -116,8 +129,18 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       disposed = true;
       for (const texture of textures.values()) texture.dispose();
       textures.clear();
+      canvases.clear();
     },
   };
+}
+
+/**
+ * 格子の 2D の canvas から、Worker へ送る画像（`ImageBitmap`）を作る（非同期。呼ぶたびに新しい画像で、送ると主スレッドからは消える）。
+ * three は `ImageBitmap` の画像に `UNPACK_FLIP_Y`・`UNPACK_PREMULTIPLY_ALPHA` を当てない（`texture.flipY`・`premultiplyAlpha` が効かない）ので、
+ * 今の `CanvasTexture`（`flipY` 真・`premultiplyAlpha` 偽）と同じ向きとアルファになるよう、作る側で上下を返し、アルファを掛け直さない選択にする。
+ */
+export function atlasBitmapOf(canvas: HTMLCanvasElement, create: (image: ImageBitmapSource, options?: ImageBitmapOptions) => Promise<ImageBitmap> = (image, options) => createImageBitmap(image, options)): Promise<ImageBitmap> {
+  return create(canvas, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
 }
 
 /** 画面の canvas を作る（`document` に触れるので、フックの層に置く） */

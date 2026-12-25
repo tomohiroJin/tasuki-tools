@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 496c0081e..8e787e20a 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -83,7 +83,7 @@ export function createMainPaint(onPainted: (painted: boolean) => void): { drew()
+   };
+   return {
+     drew: () => set(true),
+-    requested: () => set(false),
++    requested: () => undefined,
+   };
+ }
+ 

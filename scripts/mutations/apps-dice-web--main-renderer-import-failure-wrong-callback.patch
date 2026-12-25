@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-dice-renderer.ts b/apps/dice-web/src/stage/use-dice-renderer.ts
+index 34838f19b..5f88d687e 100644
+--- a/apps/dice-web/src/stage/use-dice-renderer.ts
++++ b/apps/dice-web/src/stage/use-dice-renderer.ts
+@@ -73,7 +73,7 @@ export function useDiceRenderer(options: UseDiceRendererOptions): void {
+       create(loaded);
+     } else {
+       preloadDiceRenderer().then(create, () => {
+-        if (!cancelled) latest.current.onImportFailed();
++        if (!cancelled) latest.current.onUnavailable();
+       });
+     }
+     return () => {

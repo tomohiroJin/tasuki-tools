@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/use-dice-renderer.ts b/apps/dice-web/src/stage/use-dice-renderer.ts
+index 34838f19b..5a338ebcd 100644
+--- a/apps/dice-web/src/stage/use-dice-renderer.ts
++++ b/apps/dice-web/src/stage/use-dice-renderer.ts
+@@ -58,7 +58,6 @@ export function useDiceRenderer(options: UseDiceRendererOptions): void {
+     let cancelled = false;
+     let handle: RendererHandle | null = null;
+     const create = (module: RendererModule): void => {
+-      if (cancelled) return;
+       handle = module.createDiceRenderer(surface.canvas, surface.settings, tokens, () => latest.current.onContextLost());
+       if (handle === null) {
+         latest.current.onUnavailable();

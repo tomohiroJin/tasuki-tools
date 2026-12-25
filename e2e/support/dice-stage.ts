@@ -7,7 +7,7 @@
  * - 舞台の根は `.dice-stage3d`。canvas・盤の名前（`aria-hidden`）と、読み上げ用に視覚的に隠した数字の盤（`NumbersStage`）が入る。
  *   3D を描いていないとき（動きを減らす設定・WebGL2 なし・文脈の喪失・塊の失敗）は根が無く、数字の盤が見える形で出る。
  */
-import { expect, type Locator, type Page, type Response } from '@playwright/test';
+import { expect, type BrowserContext, type Locator, type Page, type Response } from '@playwright/test';
 
 /** three の塊にだけ載る文字列（`THREE.WebGLRenderer` のエラー文） */
 export const THREE_MARKER = 'THREE.WebGLRenderer';
@@ -213,6 +213,16 @@ export async function expectStage3d(page: Page): Promise<void> {
   await expect(stageRoot(page)).toHaveCount(1, { timeout: STAGE_READY_TIMEOUT_MS });
   await expect(stageCanvas(page)).toBeVisible({ timeout: STAGE_READY_TIMEOUT_MS });
   await expect(stageCanvas(page)).toHaveCount(1);
+  // 描き方（`worker` か `main`）が在り、描き終えた（`data-painted="true"`）。Node 側で繰り返し読む（ページの rAF を使う待ちは、止めた時計で固まる）
+  await expect.poll(() => stageRenderer(page), { message: 'data-renderer が worker か main', timeout: STAGE_READY_TIMEOUT_MS }).toMatch(/^(worker|main)$/);
+  await expectPainted(page);
+}
+
+/** 描き終えた（`data-painted="true"`）。Node 側で繰り返し読む。時計を止めた画面でも固まらない（`page.evaluate` はページの rAF を待たない）。 */
+export async function expectPainted(page: Page): Promise<void> {
+  await expect
+    .poll(() => stageRoot(page).getAttribute('data-painted', { timeout: STAGE_READY_TIMEOUT_MS }), { message: 'data-painted が true（描き終えた）', timeout: STAGE_READY_TIMEOUT_MS })
+    .toBe('true');
 }
 
 /** 数字の盤だけが出ている（3D の根も canvas も無く、数字の盤が見える・視覚的に隠れていない）。 */
@@ -234,6 +244,9 @@ export async function expectNumbersValues(page: Page, values: readonly number[])
  * （`page.clock.pauseAt`）で固まる。盤を画面の中央へ送り、箱を測って、その範囲を `page.screenshot` で撮る（待つものが無い）。
  */
 export async function shootBoard(page: Page): Promise<Buffer> {
+  // 撮る前に、描き終えるのを待つ（Worker の描きは主スレッドと別に進むので、撮った絵が古いままにならないように）。
+  // `locator.getAttribute` は止めた時計の上でも固まらない（要素の安定を待たない）
+  await expectPainted(page);
   const board = stageBoard(page);
   await board.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const box = await board.boundingBox();
@@ -291,8 +304,129 @@ export function watchScripts(page: Page): ScriptWatcher {
 }
 
 /**
+ * Worker の束の URL（`vite` のハッシュ付き。`apps/dice-web/dist/assets/stage-worker-*.js` の現物から写した名前）。
+ * 3D の舞台の描画（three の `WebGLRenderer`）は、この束の中の `OffscreenCanvas` に対して行われる（ADR 0044）。
+ */
+export const STAGE_WORKER_CHUNK = /\/assets\/stage-worker-[\w-]+\.js$/;
+/** 主スレッドで描くとき（`data-renderer="main"`）にだけ届く描画器の塊（`dice-renderer-*.js`）。Worker で描くあいだは届かない */
+export const MAIN_RENDERER_CHUNK = /\/assets\/dice-renderer-[\w-]+\.js$/;
+
+/** 舞台の描き方（`data-renderer`）。Worker の `OffscreenCanvas` で描くか、主スレッドで描くか */
+export type StageRenderer = 'worker' | 'main';
+
+/** 舞台の根の `data-renderer`。 */
+export async function stageRenderer(page: Page): Promise<string | null> {
+  return stageRoot(page).getAttribute('data-renderer');
+}
+
+/** `transferControlToOffscreen` を消す（Worker で描けない端末。**最初の `goto` より前に呼ぶ**）。舞台は主スレッドで描く道へ倒れる。 */
+export async function removeTransferControl(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(HTMLCanvasElement.prototype, 'transferControlToOffscreen');
+  });
+}
+
+/** Worker の束の先頭へ足す字句の置き場（文脈ごと。ひとつの `route` が全部を順に足す）。 */
+const workerPrefixes = new WeakMap<BrowserContext, string[]>();
+
+/**
+ * Worker の中の CSP の違反を、Worker の `console.error` へ出す字句（先頭に必ず足す）。
+ * Worker の中の違反はページのコンソールにも、Playwright の Worker の `console` にも出ないので、`securitypolicyviolation` を自分で聞いて、
+ * `watchConsole`（Worker の `console` も聞く）が拾えるようにする
+ */
+const REPORT_CSP_IN_WORKER = `self.addEventListener('securitypolicyviolation', (event) => {
+  console.error('Content Security Policy violation: ' + event.violatedDirective + ' ' + event.blockedURI);
+});`;
+
+/**
+ * Worker の束の応答の先頭へ `prefix` を足す（**最初の `goto` より前に呼ぶ**）。
+ *
+ * **応答のヘッダー（本番と同じ CSP・型・キャッシュ）を落とさない**: `route.fetch()` の応答に本文だけを替えて返す。
+ * 自分で `contentType` だけの応答を作ると CSP が外れて、「CSP の違反が無い」検査が恒真になる
+ * （`watchWorkerScriptHeaders` が、包んだ後も Worker の束の応答に本番と同じ CSP が残ることを見る）。
+ * 束が先頭で静的 `import` するなら、足した字句は import の後に評価されて間に合わないので、投げて気づかせる。
+ */
+async function prependToWorkerScript(page: Page, prefix: string): Promise<void> {
+  const context = page.context();
+  const known = workerPrefixes.get(context);
+  if (known !== undefined) {
+    known.push(prefix);
+    return;
+  }
+  const prefixes = [REPORT_CSP_IN_WORKER, prefix];
+  workerPrefixes.set(context, prefixes);
+  await context.route(STAGE_WORKER_CHUNK, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n)*import[\s{*"'`]/.test(body)) {
+      throw new Error('Worker の束が先頭で import している（足した字句が先に評価されない）');
+    }
+    await route.fulfill({ response, body: `${prefixes.join('\n')}\n${body}` });
+  });
+}
+
+/**
+ * 主スレッドの `requestAnimationFrame` の呼び出しと、Worker へ送る `draw` を数える字句（`addInitScript` で流す。**最初の `goto` より前**）。
+ * 静かな盤（止まった盤だけ）の間に、描くループが回り続けていないかを見る（#849。レビューの測り）
+ */
+const TRAFFIC_PROBE = `(() => {
+  const c = { raf: 0, draws: 0 };
+  globalThis.__stageTraffic = c;
+  const origRaf = globalThis.requestAnimationFrame.bind(globalThis);
+  globalThis.requestAnimationFrame = (cb) => origRaf((t) => { c.raf += 1; cb(t); });
+  const Original = globalThis.Worker;
+  if (typeof Original !== 'function') return;
+  globalThis.Worker = new Proxy(Original, {
+    construct(target, args) {
+      const worker = new target(...args);
+      const post = worker.postMessage.bind(worker);
+      worker.postMessage = (message, transfer) => {
+        if (message && message.type === 'draw') c.draws += 1;
+        return post(message, transfer);
+      };
+      return worker;
+    },
+  });
+})();`;
+
+/** 静かな盤の数えを始める（**最初の `goto` より前**） */
+export async function watchStageTraffic(page: Page): Promise<void> {
+  await page.addInitScript(TRAFFIC_PROBE);
+}
+
+/** これまでの主スレッドの rAF の呼び出し数と、Worker へ送った `draw` の数 */
+export async function stageTraffic(page: Page): Promise<{ readonly raf: number; readonly draws: number }> {
+  return page.evaluate(() => {
+    const traffic = (globalThis as unknown as { __stageTraffic?: { raf: number; draws: number } }).__stageTraffic;
+    if (traffic === undefined) throw new Error('数えの字句が入っていない（watchStageTraffic が先）');
+    return { raf: traffic.raf, draws: traffic.draws };
+  });
+}
+
+/** 文脈を覚える字句（`OffscreenCanvas` の `getContext` を包む。Worker の束の先頭へ足す） */
+const TRACK_IN_WORKER = `(() => {
+  const seen = new Set();
+  self.__trackedGl = seen;
+  const original = OffscreenCanvas.prototype.getContext;
+  OffscreenCanvas.prototype.getContext = function (type, ...rest) {
+    const context = original.call(this, type, ...rest);
+    if (type === 'webgl2' && context !== null) seen.add(context);
+    return context;
+  };
+})();`;
+
+/** WebGL2 を拒む字句（Worker の束の先頭へ足す。**主スレッドの拒みと必ず対で使う**） */
+const DENY_IN_WORKER = `(() => {
+  const original = OffscreenCanvas.prototype.getContext;
+  OffscreenCanvas.prototype.getContext = function (type, ...rest) {
+    return type === 'webgl2' ? null : original.call(this, type, ...rest);
+  };
+})();`;
+
+/**
  * ページが作った WebGL2 の文脈を全部覚える（**最初の `goto` より前に呼ぶ**）。覚えた文脈は手放されないので、
  * 描画器の後片付けが文脈を失わせたかを、ブラウザの GC に頼らず `liveWebglContexts` で数えられる。
+ * 主スレッド（`HTMLCanvasElement`）と Worker（`OffscreenCanvas`）の両方を包む。数えるのは `window` と全部の Worker の合計。
  */
 export async function trackWebglContexts(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -305,15 +439,113 @@ export async function trackWebglContexts(page: Page): Promise<void> {
       return context;
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
+  await prependToWorkerScript(page, TRACK_IN_WORKER);
 }
 
-/** 覚えた WebGL2 の文脈のうち、まだ失われていない数と、覚えた総数。 */
-export async function liveWebglContexts(page: Page): Promise<{ readonly live: number; readonly total: number }> {
-  return page.evaluate(() => {
-    const seen = (window as unknown as { __trackedGl: Set<WebGL2RenderingContext> }).__trackedGl;
-    const all = [...seen];
-    return { live: all.filter((context) => !context.isContextLost()).length, total: all.length };
+/**
+ * WebGL2 を拒む（`getContext('webgl2')` が null を返す端末。**最初の `goto` より前に呼ぶ**）。
+ * **主スレッドと Worker の両方で拒む**: Worker だけ拒むと、舞台は主スレッドの描画へ倒れて 3D が出る
+ * （それは「Worker の束が使えないとき 3D のまま main で描く」試験が別に固定する）。片方だけ拒む形は使わない。
+ */
+export async function denyWebgl2(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type === 'webgl2' ? null : original.call(this, type, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
   });
+  await prependToWorkerScript(page, DENY_IN_WORKER);
+}
+
+/** Worker の束の先頭で `new Function` を試す字句（CSP が効いていれば断られる。結果は `self.__cspProbe`） */
+const CSP_PROBE_IN_WORKER = `self.__cspProbe = (() => {
+  try {
+    new Function('return 1')();
+    return 'allowed';
+  } catch {
+    return 'blocked';
+  }
+})();`;
+
+/** Worker の束に CSP の探りを足す（**最初の `goto` より前に呼ぶ**。包んだ Worker に本番と同じ CSP が効くかを `workerCspProbe` で見る）。 */
+export async function installWorkerCspProbe(page: Page): Promise<void> {
+  await prependToWorkerScript(page, CSP_PROBE_IN_WORKER);
+}
+
+/** 探りの結果（`blocked` なら CSP が効いている）。Worker が無ければ投げる。 */
+export async function workerCspProbe(page: Page): Promise<string> {
+  const worker = page.workers()[0];
+  if (worker === undefined) throw new Error('Worker が無い');
+  return worker.evaluate(() => String((globalThis as unknown as { __cspProbe?: string }).__cspProbe));
+}
+
+/**
+ * Worker の中でだけ WebGL2 を拒む（主スレッドは本物のまま。**最初の `goto` より前に呼ぶ**）。
+ * 舞台は ready の前の失敗として、主スレッドの描画（`data-renderer="main"`）へ倒れる。`denyWebgl2` と取り違えない。
+ */
+export async function denyWebgl2InWorkerOnly(page: Page): Promise<void> {
+  await prependToWorkerScript(page, DENY_IN_WORKER);
+}
+
+/** 生きている文脈を 1 つ落とす（`WEBGL_lose_context`。Worker の中の文脈も、主スレッドの canvas の文脈も、覚えた文脈から落とす）。`trackWebglContexts` が先 */
+export async function loseLiveWebglContext(page: Page): Promise<void> {
+  const lose = (): boolean => {
+    const seen = (globalThis as unknown as { __trackedGl?: Set<WebGL2RenderingContext> }).__trackedGl;
+    const context = seen === undefined ? undefined : [...seen].find((candidate) => !candidate.isContextLost());
+    const extension = context?.getExtension('WEBGL_lose_context');
+    if (context === undefined || extension === null || extension === undefined) return false;
+    extension.loseContext();
+    return true;
+  };
+  const results = await Promise.all([page.evaluate(lose), ...page.workers().map((worker) => worker.evaluate(lose))]);
+  if (!results.some(Boolean)) throw new Error('落とせる文脈が無い（WEBGL_lose_context が取れない・trackWebglContexts を先に呼んだか）');
+}
+
+/** Worker の束の応答のヘッダー（届いた順）。包んだ応答にも、本番と同じ CSP・型が残っているかを見る。**最初の `goto` より前に呼ぶ** */
+export function watchWorkerScriptHeaders(page: Page): { readonly headers: () => readonly Readonly<Record<string, string>>[] } {
+  const seen: Record<string, string>[] = [];
+  page.on('response', (response: Response) => {
+    if (STAGE_WORKER_CHUNK.test(new URL(response.url()).pathname)) seen.push(response.headers());
+  });
+  return { headers: () => seen };
+}
+
+/** 覚えた文脈の読み取り（`window` か Worker の中で流す） */
+interface TrackedReading {
+  readonly live: number;
+  readonly total: number;
+  /** 生きている文脈の描画の大きさ（`drawingBufferWidth`・`drawingBufferHeight`） */
+  readonly buffers: readonly { readonly width: number; readonly height: number }[];
+}
+
+function readTracked(): TrackedReading {
+  const seen = (globalThis as unknown as { __trackedGl?: Set<WebGL2RenderingContext> }).__trackedGl;
+  const all = seen === undefined ? [] : [...seen];
+  const alive = all.filter((context) => !context.isContextLost());
+  return { live: alive.length, total: all.length, buffers: alive.map((context) => ({ width: context.drawingBufferWidth, height: context.drawingBufferHeight })) };
+}
+
+/** `window` と全部の Worker の、覚えた文脈の読み取り。 */
+async function trackedReadings(page: Page): Promise<readonly TrackedReading[]> {
+  return Promise.all([page.evaluate(readTracked), ...page.workers().map((worker) => worker.evaluate(readTracked))]);
+}
+
+/** 覚えた WebGL2 の文脈のうち、まだ失われていない数と、覚えた総数（`window` と全部の Worker の合計）。 */
+export async function liveWebglContexts(page: Page): Promise<{ readonly live: number; readonly total: number }> {
+  const readings = await trackedReadings(page);
+  return { live: readings.reduce((sum, r) => sum + r.live, 0), total: readings.reduce((sum, r) => sum + r.total, 0) };
+}
+
+/** 生きている文脈の描画の大きさ（ちょうど 1 つあること）。Worker の `OffscreenCanvas` は DOM の `width` 属性に出ないので、文脈から読む。 */
+export async function liveDrawingBuffer(page: Page): Promise<{ readonly width: number; readonly height: number }> {
+  const buffers = (await trackedReadings(page)).flatMap((r) => r.buffers);
+  if (buffers.length !== 1) throw new Error(`生きた文脈が 1 つでない（${buffers.length}）。trackWebglContexts を先に呼んだか`);
+  return buffers[0] as { readonly width: number; readonly height: number };
+}
+
+/** 生きている Worker の数（品質を替えても 1 つのまま）。 */
+export function workerCount(page: Page): number {
+  return page.workers().length;
 }
 
 /** 盤の名前が、盤の中のどの区画（`slot`）に置かれているか（左上を 0。single は 0・pair は左右・quad は 2×2）。 */
@@ -359,7 +591,7 @@ async function dumpStage(page: Page): Promise<readonly DumpedElement[]> {
 }
 
 /** 舞台の DOM に出てよい属性の名前。ここに無い属性（`data-value` など）が付いたら赤になる。 */
-const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-quality']);
+const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-quality', 'data-renderer', 'data-painted']);
 
 /**
  * 他人が伏せた振りの 3D の舞台の DOM（属性と字）に、出目が出ていない。
@@ -377,6 +609,9 @@ export async function expectStageDomHidesValues(page: Page, owners: readonly str
       expect(ALLOWED_ATTRIBUTES.has(name), `舞台の DOM に許可の無い属性 ${el.tag}[${name}=${value}]`).toBe(true);
       if (name === 'style') expect(value, `style は区画の位置だけ（${el.tag}）`).toMatch(/^left: [\d.]+px; top: [\d.]+px;$/);
       if (name === 'data-quality') expect(value, `data-quality は見た目の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|lite)$/);
+      // 描き方と描き終えの合図。値は 2 語ずつだけ（出目を含む値は通さない）
+      if (name === 'data-renderer') expect(value, `data-renderer は worker か main だけ（${el.tag}）`).toMatch(/^(worker|main)$/);
+      if (name === 'data-painted') expect(value, `data-painted は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);
       if (name === 'aria-label') expect(labels.has(value), `aria-label が持ち主の名前でも数字の盤の名前でもない: ${value}`).toBe(true);
     }
     for (const text of el.texts) {

@@ -154,3 +154,36 @@ Safari 16.4〜16.x は OffscreenCanvas はあるが WebGL2 が取れない。Fir
 ### 段
 
 計画の PR の並びのとおり、この ADR（Proposed）→ 採択（Accepted。別の PR）→ Worker で描く（1 本）→ 待ちを戻す、の順に入れる。
+
+## 追記（2026-12-25・#849） — 描き終えの合図は rAF を 2 回待つ・置き場の 2 つ・data-painted の作り
+
+- **ステータス**: Accepted（2026-12-25 起草。PR #853 のマージで採択）
+
+> 上の決定と本文は変えない。決定 3 の「Worker の `requestAnimationFrame` を 1 回待つ」と、影響の同じ句を、実装で改めた形に置き換える。
+> 影響の「WebKit で Worker の描画が動くことは、`@webkit` の短い spec を足して CI で確かめる」も、4 で置き換える。
+
+1. **`presented` は、Worker の `requestAnimationFrame` を 2 回待ってから返す**（決定 3 の「1 回」を改める）。
+   実装（Task 4）で、全件を並列に流した重い描画の下では、1 回待った合図の直後に撮った絵が 1 コマ前のままのことがあった
+   （1 回待つ形で、止めた時計の 8D6 の E2E 1 本を `--repeat-each 12 --retries 0` で流し、6 件落ちた。同じ条件の別の回は 5 件落ちた。
+   落ちた理由は「止まった後に時計を進めて絵が変わった」と「転がっている間に絵が動く」で、どちらも撮った絵が 1 コマ古いときの形）。
+   2 回待つ形で同じ 8D6 の試験を `--repeat-each 24` で流し、24 件通った。8D6 の試験と、描き終えの合図の直後に撮る present-race の 2 本
+   （Worker と主スレッド）を足して `--repeat-each 20` で流し、60 件通った。present-race の 2 本だけを `--repeat-each 6` で流し、12 件通った
+   （いずれも手元の 1 台・Chromium・既定の並列）。
+   `drawn`（次を送ってよい）は rAF を待たないままで、変わらない。`requestAnimationFrame` を書いてよいのは `stage-worker.ts` だけ、という決めも変わらない。
+   単体の試験（`tests/stage-worker-entry.test.ts`）が「`drawn` は rAF を待たず、`presented` は 2 回目の後」を固定する。
+   これも実測で決めた順序で、仕様の保証ではない（影響の同じ注記のとおり）
+2. **型と鍵の置き場**: `TrayDraw` は `stage-scene.ts` に、`atlasKeyOf` は `face-atlas.ts` に置いた（計画は `use-tray-rolls.ts`・`use-face-textures.ts`）。
+   Worker の束から辿れるファイルは時刻を読めない・フックを持つ層から辿ってはいけない、という層の規則（`audit-dependency-direction`・字句の試験）を満たすため。型と純粋な鍵だけで、振る舞いは変わらない
+3. **`data-painted` の作りを 2 つ変えた**（決定 3 の「描き終えの印にだけ使う」は変わらない）:
+   - `createMainPaint` の意味: `drew()` は無条件に真、`requested()`（描き直しの要りが立った時）が偽にする。以前は `drew(more)` が「まだ転がっているか」で決まり、
+     止めた時計の下では主スレッドの道で `data-painted` が永久に偽だった。`RendererHandle.draw` が描けたかを返し、描けたときだけ `drew` を呼ぶ（描画器がまだ無い間・倒れた直後に残った止めた Worker の取っ手は、描けなかったと返す）
+   - `data-painted` は React の状態にせず、根の要素の属性へ直に書く。状態の更新は遅れて描かれるので、止めた時計の上で撮る側が古い true を読みうるため。
+     偽にするのは、送った・描いた同じ呼び出しの中
+4. **WebKit の `@webkit` の spec は、その場の Worker で WebGL2 が作れるかで期待を分ける**（影響の「WebKit で Worker の描画が動くことを CI で確かめる」を置き換える。検査を弱める変更）。
+   CI の `e2e-webkit`（Playwright の WebKit・Linux・版 2405。UA は iPhone を名乗るが iOS の WebKit ではない）では、Worker の中の `OffscreenCanvas` の `getContext` が
+   `webgl2`・`webgl` とも `null` を返し、`bitmaprenderer` だけ作れた（主スレッドの `OffscreenCanvas` では `webgl2` を作れた。PR #853 の CI の記録）。
+   舞台は決定 2 のとおり `ready` の前の `unavailable` で主スレッドへ倒れ、描き終えた。spec は同じ配信元の Worker の束をもう 1 つ起こして確かめ、
+   作れるなら `data-renderer="worker"` とエラー 0 件を、作れないなら `data-renderer="main"`・描き終え（`data-painted="true"`）・倒れた理由の知らせ
+   （Worker の中の three の `Error creating WebGL context`）だけが出ることを求める。
+   **確かめられなくなったもの**: WebKit で Worker で描く道（CI でも手元でも）。実機の iPhone の Safari で Worker の中の WebGL2 が作れるかは確かめていない。
+   作れなければ、iPhone では常に主スレッドの道になり、この ADR の効き目は出ない（見た目は前と同じで、Worker の束を余計に受け取り、コンソールに知らせが 1 行出る）

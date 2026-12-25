@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 2fe15b2f8..25c191165 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -26,7 +26,7 @@ export type RenderMode = 'worker' | 'main';
+ 
+ /** 初めの描き方。`Worker` か `transferControlToOffscreen` の型が無い端末は、初めから主スレッドで描く（型の有無だけ見る。文脈は作らない） */
+ export function initialRenderMode(support: { readonly worker: boolean; readonly transferControl: boolean }): RenderMode {
+-  return support.worker && support.transferControl ? 'worker' : 'main';
++  return support.worker && support.transferControl ? 'main' : 'main';
+ }
+ 
+ /** 描画器が `ready`（作れた）の返事を返す前か後か */

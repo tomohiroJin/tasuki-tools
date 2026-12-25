@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/DiceStage3D.tsx b/apps/dice-web/src/stage/DiceStage3D.tsx
+index aa54229f1..3e0f0424e 100644
+--- a/apps/dice-web/src/stage/DiceStage3D.tsx
++++ b/apps/dice-web/src/stage/DiceStage3D.tsx
+@@ -92,7 +92,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
+   }, [rects]);
+ 
+   // 描けたか（描画器がまだ無ければ false。倒れた直後に残った止めた Worker の取っ手も false）を返す。主スレッドの道の `data-painted` はこれだけを頼りにする
+-  const draw = useCallback((frames: readonly TrayDraw[]): boolean => handleRef.current?.draw(frames, rectsRef.current) ?? false, []);
++  const draw = useCallback((frames: readonly TrayDraw[]): boolean => (handleRef.current?.draw(frames, rectsRef.current), true), []);
+   // Worker で描くとき、格子の貼り付けは Worker 側で作る。主スレッドの組み立ては「格子の持ち主が揃った」ことだけを見る（呼ばれない）
+   const atlasFor = faces === null ? null : mode === 'worker' ? workerAtlasMarker : faces.atlasFor;
+   const { requestFrame, composeNow } = useTrayRolls({

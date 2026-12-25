@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+index 3082397f9..ce0f13d13 100644
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -274,6 +274,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
+     },
+     composeNow(): readonly TrayDraw[] {
+       try {
++        stepOnce(deps.now());
+         return composeFrames(deps.now()).frames;
+       } catch (error) {
+         // 描くループと同じく、数字の盤への退避へ倒す（1 度だけ。選びかけを捨て、予約を取り消す）。呼んだ側へも投げ返す

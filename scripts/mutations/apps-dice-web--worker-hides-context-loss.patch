@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/worker-runtime.ts b/apps/dice-web/src/stage/worker-runtime.ts
+index 23e38f4ba..44273384a 100644
+--- a/apps/dice-web/src/stage/worker-runtime.ts
++++ b/apps/dice-web/src/stage/worker-runtime.ts
+@@ -94,7 +94,7 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
+           let created: RendererHandle | null;
+           try {
+             created = deps.createRenderer(message.canvas, message.settings, message.tokens, () => {
+-              if (mine === gen) deps.post({ type: 'contextLost', gen: mine });
++              if (mine === gen) return;
+             });
+           } catch {
+             created = null;
