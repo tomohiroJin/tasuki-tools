@@ -23,6 +23,9 @@ interface FrameStats {
   readonly rafOver: number;
 }
 
+/** フレームの空き（rAF の間隔が閾値を超えた回）をその場で渡す先（`exposeBinding` で付ける名前） */
+export const RAF_GAP_BINDING = '__tasukiRafGapReport';
+
 /** 遅れを渡す先（`exposeBinding` で付ける名前） */
 export const LAG_BINDING = '__tasukiLagReport';
 /** 刻みの総数を置く大域 */
@@ -58,7 +61,11 @@ export function lagProbeScript(intervalMs: number, thresholdMs: number): string 
       if (lastFrame !== null) {
         const interval = now - lastFrame;
         if (interval > stats.rafMaxGap) stats.rafMaxGap = Math.round(interval);
-        if (interval > ${thresholdMs}) stats.rafOver += 1;
+        if (interval > ${thresholdMs}) {
+          stats.rafOver += 1;
+          // その場で書く（reload の前の画面の分も残り、最初の表示の止まりと操作中の止まりを時刻と URL で分けられる）
+          if (typeof globalThis.${RAF_GAP_BINDING} === 'function') globalThis.${RAF_GAP_BINDING}(Math.round(interval), globalThis.location ? globalThis.location.href : '');
+        }
       }
       lastFrame = now;
       realRaf(onFrame);
@@ -121,6 +128,9 @@ export async function watchLag(context: BrowserContext, label: string, testInfo:
   if (file === '') return;
   await context.exposeBinding(LAG_BINDING, (_source, gap: number) => {
     appendFileSync(file, `${JSON.stringify({ kind: 'lag', gap, label, worker: testInfo.workerIndex, test: testIdOf(testInfo) })}\n`);
+  });
+  await context.exposeBinding(RAF_GAP_BINDING, (_source, gap: number, url: string) => {
+    appendFileSync(file, `${JSON.stringify({ kind: 'rafGap', gap, url, at: new Date().toISOString(), label, worker: testInfo.workerIndex, test: testIdOf(testInfo) })}\n`);
   });
   await context.addInitScript(lagProbeScript(LAG_INTERVAL_MS, LAG_THRESHOLD_MS));
   await context.addInitScript(workerProbeScript());

@@ -1489,7 +1489,6 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
 
     // When: 両方を開き直す
     await page.reload();
-    await settleStageFirstPaint(page);
     await peer.page.reload();
     await expectStage3d(page);
     await expectStage3d(peer.page);

@@ -5,6 +5,7 @@
  * 「`/dice/?room=CODE` を直接開く」道とは別に、**小道具を押して入る**道をここに持つ。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { settleStageFirstPaint } from './dice-stage';
 
 /** 小道具の名前（見える字そのもの。`aria-label` で別の名前を付けない）。 */
 export const PROP_NAME = 'Dice';
@@ -46,6 +47,8 @@ export async function expectDiceScreen(page: Page, code: string): Promise<void> 
   await expect.poll(() => new URL(page.url()).pathname, { message: 'ダイスの公開パス' }).toBe('/dice/');
   expect(new URL(page.url()).searchParams.get('room'), 'ダイスのルームは玄関のルームと同じ').toBe(code);
   await expect(page.getByRole('heading', { level: 1, name: 'ダイス', exact: true })).toBeVisible();
+  // 最初の表示の間はフレームが出ず、シートや幅の変化が届かない（`settleStageFirstPaint`）。小道具から入る道も、同じ待ちを通す
+  await settleStageFirstPaint(page);
 }
 
 /** 選択画面の名簿の、名前の行。 */

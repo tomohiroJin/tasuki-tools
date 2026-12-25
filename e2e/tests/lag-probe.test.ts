@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { createContext, runInContext } from 'node:vm';
 import type { BrowserContext, TestInfo } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
-import { LAG_BINDING, LAG_STATS, WORKER_STATS, finishLag, lagFileOf, lagProbeScript, watchLag, workerProbeScript } from '../support/lag-probe';
+import { LAG_BINDING, LAG_STATS, RAF_GAP_BINDING, WORKER_STATS, finishLag, lagFileOf, lagProbeScript, watchLag, workerProbeScript } from '../support/lag-probe';
 
 interface Sandbox {
   setInterval: typeof setInterval;
@@ -56,8 +56,8 @@ describe('watchLag', () => {
     const addInitScript = vi.fn();
     const context = { exposeBinding, addInitScript } as unknown as BrowserContext;
     await watchLag(context, 'page', { workerIndex: 0, file: '/x/a.spec.ts', line: 1 } as TestInfo, '/tmp/lag.jsonl');
-    expect(exposeBinding).toHaveBeenCalledTimes(1);
-    expect(exposeBinding.mock.calls[0]?.[0]).toBe(LAG_BINDING);
+    expect(exposeBinding).toHaveBeenCalledTimes(2);
+    expect(exposeBinding.mock.calls.map((call) => call[0])).toEqual([LAG_BINDING, RAF_GAP_BINDING]);
     expect(addInitScript).toHaveBeenCalledTimes(2);
   });
 });
@@ -196,6 +196,34 @@ describe('lagProbeScript の rAF の空き（フレームの止まり）', () =>
     expect(stats.rafOver, '閾値を超えた空き').toBeGreaterThanOrEqual(1);
     expect(stats.rafMaxGap).toBeGreaterThan(200);
     expect(gaps, 'タイマーは刻んだままなので、停止の記録（lag）には出ない').toEqual([]);
+  });
+
+  it('Given フレームが閾値を超えて空く / When 空く / Then その場で、間隔と URL を渡す（試験の終わりを待たない）。閾値以下は渡さない', async () => {
+    const reports: [number, string][] = [];
+    const delay = { ms: 5 };
+    const sandbox = sandboxWithRaf(delay);
+    sandbox[RAF_GAP_BINDING] = (gap: number, url: string) => reports.push([gap, url]);
+    sandbox['location'] = { href: 'http://x.test/dice/?room=ABC' };
+    createContext(sandbox);
+    runInContext(lagProbeScript(5, 100), sandbox);
+    await sleep(40);
+    expect(reports, '空いていないあいだは渡さない').toEqual([]);
+    delay.ms = 250;
+    await sleep(600);
+    expect(reports.length).toBeGreaterThanOrEqual(1);
+    expect(reports[0]?.[0]).toBeGreaterThan(200);
+    expect(reports[0]?.[1]).toBe('http://x.test/dice/?room=ABC');
+  });
+
+  it('Given 渡す先が無い（束縛が付いていない） / When 空く / Then 例外にならず、合計は数える', async () => {
+    const delay = { ms: 5 };
+    const sandbox = sandboxWithRaf(delay);
+    createContext(sandbox);
+    runInContext(lagProbeScript(5, 100), sandbox);
+    await sleep(40);
+    delay.ms = 250;
+    await sleep(600);
+    expect((sandbox[LAG_STATS] as RafStats).rafOver).toBeGreaterThanOrEqual(1);
   });
 
   it('Given rAF が無い端末 / When 流す / Then 例外にならず、タイマーの刻みは数える。rAF の数字は 0', async () => {
