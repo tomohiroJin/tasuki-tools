@@ -34,7 +34,7 @@ import {
   trays,
 } from '../support/dice-result';
 import { addDice, modifierUpButton, variantButton } from '../support/dice-input';
-import { expectPainted, expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
+import { expectPainted, settleStageFirstPaint, expectBoardBesideForm, expectSameBox, layoutBoxes, pressUnderFrozenClock, visibleBoard } from '../support/dice-stage';
 import { expectTouchTargets } from '../support/a11y';
 import { pauseClockNow } from '../support/clock';
 
@@ -205,6 +205,7 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
     // Then: 再読み込み（最初から止まっている振り）では層が出ない。印はログの行に残る。
     // 層は出てもすぐ消えるので、いま見えるかでなく、読み込み直した後の記録（`recordCutIns` は読み込みごとに空から）が空であることを見る
     await page.reload();
+    await settleStageFirstPaint(page);
     await openLog(page);
     await expect(logEntries(page).first()).toContainText('全部最大', { timeout: SETTLE_TIMEOUT_MS });
     await expectNoCutInRecorded(page);

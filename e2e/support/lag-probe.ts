@@ -3,6 +3,7 @@
  *
  * - 文脈ごとに、ページの先頭で 50ms の間隔のタイマーを置き、前回からの遅れが 500ms を超えた回を JSONL へ 1 行ずつ書く（`kind: 'lag'`）
  * - 試験の終わりに、文脈（ページ）ごとの**刻みの総数**を 1 行書く（`kind: 'ticks'`）。刻みが 0 のページは道具が生きていないので、集計から外して数を別に出す
+ * - 同じ行に **rAF の空き**（`rafCount`・`rafMaxGap`・`rafOver`）も書く。タイマーが刻んでもフレームが出ない間（開いた直後の最初の表示）は、`lag` には出ない
  * - `page.clock.install()` の下でも実時間で刻む: 道具は**先に握った** `setInterval`・`performance.now` を使う
  *   （時計の偽物は、あとから大域を差し替えるだけで、握った本物には届かない。`tests/lag-probe.test.ts` が同じ形で固定する）
  */
@@ -13,6 +14,14 @@ import type { BrowserContext, TestInfo } from '@playwright/test';
 export const LAG_INTERVAL_MS = 50;
 /** 停止として記録する遅れ（ms。刻みの間隔を引いた後） */
 export const LAG_THRESHOLD_MS = 500;
+
+/** ページに置く数字: タイマーの刻み・rAF の数・フレームの間隔の最長（ms）・閾値を超えた回数 */
+interface FrameStats {
+  readonly ticks: number;
+  readonly rafCount: number;
+  readonly rafMaxGap: number;
+  readonly rafOver: number;
+}
 
 /** 遅れを渡す先（`exposeBinding` で付ける名前） */
 export const LAG_BINDING = '__tasukiLagReport';
@@ -27,7 +36,7 @@ export function lagProbeScript(intervalMs: number, thresholdMs: number): string 
   return `(() => {
   const realSetInterval = globalThis.setInterval.bind(globalThis);
   const realNow = globalThis.performance.now.bind(globalThis.performance);
-  const stats = { ticks: 0 };
+  const stats = { ticks: 0, rafCount: 0, rafMaxGap: 0, rafOver: 0 };
   globalThis.${LAG_STATS} = stats;
   let last = realNow();
   realSetInterval(() => {
@@ -37,6 +46,25 @@ export function lagProbeScript(intervalMs: number, thresholdMs: number): string 
     if (gap > ${thresholdMs}) globalThis.${LAG_BINDING}(Math.round(gap));
     last = now;
   }, ${intervalMs});
+  // rAF の空き（フレームの止まり）: タイマーは刻んでも、画面のフレームが出ない間がある（#849。\`close\`・\`matchMedia\` の \`change\` はフレームの中で配られる）。
+  // 先に握った本物の rAF で、フレームごとに前回との間隔を測る（\`watchStageTraffic\` の rAF の数え・\`page.clock.install\` の偽物には数えられない）。
+  // 動くぶんだけフレームを要るので、記録を取るときだけ効く（環境変数）。rAF が無い端末では何もしない
+  const realRaf = typeof globalThis.requestAnimationFrame === 'function' ? globalThis.requestAnimationFrame.bind(globalThis) : null;
+  if (realRaf !== null) {
+    let lastFrame = null;
+    const onFrame = () => {
+      const now = realNow();
+      stats.rafCount += 1;
+      if (lastFrame !== null) {
+        const interval = now - lastFrame;
+        if (interval > stats.rafMaxGap) stats.rafMaxGap = Math.round(interval);
+        if (interval > ${thresholdMs}) stats.rafOver += 1;
+      }
+      lastFrame = now;
+      realRaf(onFrame);
+    };
+    realRaf(onFrame);
+  }
 })();`;
 }
 
@@ -102,13 +130,14 @@ export async function watchLag(context: BrowserContext, label: string, testInfo:
 export async function finishLag(context: BrowserContext, label: string, testInfo: TestInfo, file: string): Promise<void> {
   if (file === '') return;
   for (const page of context.pages()) {
-    let ticks: number;
+    let counts: FrameStats;
     try {
-      ticks = await page.evaluate((name) => (globalThis as unknown as Record<string, { ticks: number } | undefined>)[name]?.ticks ?? 0, LAG_STATS);
+      counts = await page.evaluate((name) => (globalThis as unknown as Record<string, FrameStats | undefined>)[name] ?? { ticks: 0, rafCount: 0, rafMaxGap: 0, rafOver: 0 }, LAG_STATS);
     } catch {
       continue;
     }
-    appendFileSync(file, `${JSON.stringify({ kind: 'ticks', ticks, label, worker: testInfo.workerIndex, test: testIdOf(testInfo) })}\n`);
+    const { ticks, rafCount, rafMaxGap, rafOver } = counts;
+    appendFileSync(file, `${JSON.stringify({ kind: 'ticks', ticks, rafCount, rafMaxGap, rafOver, label, worker: testInfo.workerIndex, test: testIdOf(testInfo) })}\n`);
     const stats = await page
       .evaluate((name) => (globalThis as unknown as Record<string, { readyMs: number[]; draws: number; drawn: number; presented: number } | undefined>)[name], WORKER_STATS)
       .catch(() => undefined);

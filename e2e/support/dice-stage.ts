@@ -225,6 +225,34 @@ export async function expectPainted(page: Page): Promise<void> {
     .toBe('true');
 }
 
+/**
+ * 開いた直後の最初の表示が終わるのを待つ（3D の舞台なら描き終え、数字の盤ならその形が決まるまで）。
+ *
+ * 並列の多くのブラウザが同時にソフトウェアの WebGL で最初の表示をすると、Worker の最初の `draw` から `presented` までの間（4〜6.5 秒）、
+ * 画面のフレームが出ない。主スレッドのタイマーは刻むので、停止の記録（`lag-probe.ts` の `lag`）には出ないが、`<dialog>` の `close` イベントや
+ * `matchMedia` の `change` はフレームの中で配られるので届かない（シートが閉じない・幅の作りが追いつかない）。最初の表示の後に操作を始めれば避けられる。
+ *
+ * 数字の盤になる試験（動きを減らす設定・WebGL2 や塊の失敗）は、舞台の根が出ない。**「根がまだ出ていない」と「数字の盤で決まり」を取り違えない**ように、
+ * 次のどれかで終わる。どれでもなければ、塊を読み込み中（数字の盤が仮に出ている）か、描き中として待つ。
+ * - 根があり、`data-painted="true"`（3D を描き終えた）
+ * - 根が無く、動きを減らす設定（`matchMedia`）が効いている（理由の一言は出ない数字の盤）
+ * - 根が無く、数字へ戻した理由の一言（`.dice-stage-note`）が出ている（WebGL2 なし・文脈の喪失・塊の失敗）
+ * Node 側で繰り返し読む（`page.evaluate` はページの rAF を待たないので、時計を止めた画面でも固まらない）。
+ */
+export async function settleStageFirstPaint(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const root = document.querySelector('.dice-stage3d');
+          if (root !== null) return root.getAttribute('data-painted') === 'true';
+          return window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.dice-stage-note') !== null;
+        }),
+      { message: '最初の表示が終わる（3D は描き終え・数字の盤は形が決まる）', timeout: STAGE_READY_TIMEOUT_MS },
+    )
+    .toBe(true);
+}
+
 /** 数字の盤だけが出ている（3D の根も canvas も無く、数字の盤が見える・視覚的に隠れていない）。 */
 export async function expectNumbersOnly(page: Page): Promise<void> {
   await expect(numbersRegion(page)).toBeVisible();

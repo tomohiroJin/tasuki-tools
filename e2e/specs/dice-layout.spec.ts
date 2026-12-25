@@ -17,7 +17,7 @@ import { expect, test } from '../fixtures/test';
 import { expectReadable, scanContrast } from '../support/a11y';
 import { closeSheets, settleRailLayout, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
-import { visibleBoard } from '../support/dice-stage';
+import { settleStageFirstPaint, visibleBoard } from '../support/dice-stage';
 
 const NAME = 'e2e-layout';
 
@@ -644,6 +644,7 @@ test.describe('2 つのタブで保存したパターンは、両方が残る', 
     const other = await page.context().newPage();
     await other.setViewportSize({ width: 1280, height: 800 });
     await other.goto(page.url());
+    await settleStageFirstPaint(other);
     await expect(notationInput(other)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
     const save = async (target: Page, name: string, notation: string): Promise<void> => {
@@ -1529,6 +1530,7 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
     const other = await page.context().newPage();
     await other.setViewportSize({ width: 1280, height: 800 });
     await other.goto(page.url());
+    await settleStageFirstPaint(other);
     await expect(notationInput(other)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
     const panel = await openPanel(page);
@@ -1553,6 +1555,7 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
       page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), items);
     await put(Array.from({ length: 21 }, (_, i) => ({ id: `p${String(i)}`, name: `札${String(i)}`, spec })));
     await page.reload();
+    await settleStageFirstPaint(page);
     await expect(notationInput(page)).toBeVisible();
     let panel = await openPanel(page);
     await expect(panel.locator('.dice-saved-row'), '画面は 20 件').toHaveCount(20);
@@ -1564,6 +1567,7 @@ test.describe('別のタブでの変更と上限を超えた保存値は、画�
     await closeSheets(page);
     await put(Array.from({ length: 20 }, () => ({ broken: true })));
     await page.reload();
+    await settleStageFirstPaint(page);
     await expect(notationInput(page)).toBeVisible();
     panel = await openPanel(page);
     await panel.getByRole('button', { name: 'D6 を 1 個足す', exact: true }).click();
@@ -1607,6 +1611,7 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
     await createRoomAndOpenDice(page, NAME);
     await page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), ITEMS);
     await page.reload();
+    await settleStageFirstPaint(page);
     await expect(notationInput(page)).toBeVisible();
     for (const size of [{ width: 1024, height: 700 }, SIZES[3], SIZES[5]]) {
       await page.setViewportSize(size);

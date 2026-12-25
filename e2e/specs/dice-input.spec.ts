@@ -25,7 +25,7 @@ import {
   termColorSelect,
   variantButton,
 } from '../support/dice-input';
-import { visibleBoard } from '../support/dice-stage';
+import { settleStageFirstPaint, visibleBoard } from '../support/dice-stage';
 
 const NAME_A = 'e2e-input-a';
 const NAME_B = 'e2e-input-b';
@@ -177,6 +177,7 @@ test.describe('ダイスの入力は記法・選ぶだけの組み合わせ・�
 
     // When: 開き直して、同じ押し方をする（色は選び直さない）
     await page.reload();
+    await settleStageFirstPaint(page);
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     await addDice(page, 6, 2);
     await variantButton(page, 1, '2D6').click();

@@ -32,6 +32,7 @@ import {
   liveDrawingBuffer,
   removeTransferControl,
   expectPainted,
+  settleStageFirstPaint,
   stageRenderer,
   stageTraffic,
   watchStageTraffic,
@@ -597,6 +598,7 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
       await qualityToggle(page).selectOption(value);
       await expect(qualityToggle(page)).toHaveValue(value);
       await page.reload();
+      await settleStageFirstPaint(page);
       await openPanel(page);
       await expect(qualityToggle(page)).toBeVisible();
       await expect(qualityToggle(page)).toHaveValue(value);
@@ -611,10 +613,12 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
 
     // When / Then
     await page.reload();
+    await settleStageFirstPaint(page);
     await openPanel(page);
     await expect(qualityToggle(page)).toHaveValue('lite');
     await page.evaluate(() => localStorage.setItem('tasuki.dice.stage-quality', JSON.stringify({ version: 1, items: ['crystal'] })));
     await page.reload();
+    await settleStageFirstPaint(page);
     await openPanel(page);
     await expect(qualityToggle(page)).toHaveValue('standard');
   });
@@ -1485,6 +1489,7 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
 
     // When: 両方を開き直す
     await page.reload();
+    await settleStageFirstPaint(page);
     await peer.page.reload();
     await expectStage3d(page);
     await expectStage3d(peer.page);

@@ -7,10 +7,13 @@
  * - 遅れが閾値を超えた回だけ、遅れを渡す
  * ページの上の振る舞いは `node:vm` の大域で見る（ブラウザを起動しない。時計を差し替える形は `page.clock.install()` と同じ: 大域の関数を置き換える）。
  */
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createContext, runInContext } from 'node:vm';
 import type { BrowserContext, TestInfo } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
-import { LAG_BINDING, LAG_STATS, WORKER_STATS, lagFileOf, lagProbeScript, watchLag, workerProbeScript } from '../support/lag-probe';
+import { LAG_BINDING, LAG_STATS, WORKER_STATS, finishLag, lagFileOf, lagProbeScript, watchLag, workerProbeScript } from '../support/lag-probe';
 
 interface Sandbox {
   setInterval: typeof setInterval;
@@ -150,5 +153,82 @@ describe('lagProbeScript', () => {
     await sleep(30);
     expect(gaps.length).toBeGreaterThanOrEqual(1);
     expect(gaps[0]).toBeGreaterThan(60);
+  });
+});
+
+describe('lagProbeScript の rAF の空き（フレームの止まり）', () => {
+  interface RafStats {
+    ticks: number;
+    rafCount: number;
+    rafMaxGap: number;
+    rafOver: number;
+  }
+
+  /** 実時間で `frameMs` ごとにコールバックを呼ぶ偽の rAF（`delay.ms` を後から大きくすると、フレームが出ない間を作れる） */
+  function sandboxWithRaf(delay: { ms: number }): Sandbox {
+    const sandbox = pageGlobals(() => undefined);
+    sandbox['requestAnimationFrame'] = (callback: (t: number) => void): number => Number(setTimeout(() => callback(performance.now()), delay.ms));
+    return sandbox;
+  }
+
+  it('Given rAF がある / When フレームが出続ける / Then フレームの数が増え、最長の間隔は閾値より短く、500ms 超の回数は 0', async () => {
+    const sandbox = sandboxWithRaf({ ms: 5 });
+    createContext(sandbox);
+    runInContext(lagProbeScript(5, 100), sandbox);
+    await sleep(150);
+    const stats = sandbox[LAG_STATS] as RafStats;
+    expect(stats.rafCount).toBeGreaterThan(5);
+    expect(stats.rafMaxGap).toBeLessThan(100);
+    expect(stats.rafOver).toBe(0);
+  });
+
+  it('Given フレームが出ない間がある（タイマーは刻む） / When 閾値を超えて空く / Then 最長の間隔と超えた回数に出る（タイマーの遅れには出ない）', async () => {
+    const gaps: number[] = [];
+    const delay = { ms: 5 };
+    const sandbox = sandboxWithRaf(delay);
+    sandbox[LAG_BINDING] = (gap: number) => gaps.push(gap);
+    createContext(sandbox);
+    runInContext(lagProbeScript(5, 100), sandbox);
+    await sleep(40);
+    delay.ms = 250;
+    await sleep(600);
+    const stats = sandbox[LAG_STATS] as RafStats;
+    expect(stats.rafOver, '閾値を超えた空き').toBeGreaterThanOrEqual(1);
+    expect(stats.rafMaxGap).toBeGreaterThan(200);
+    expect(gaps, 'タイマーは刻んだままなので、停止の記録（lag）には出ない').toEqual([]);
+  });
+
+  it('Given rAF が無い端末 / When 流す / Then 例外にならず、タイマーの刻みは数える。rAF の数字は 0', async () => {
+    const sandbox = pageGlobals(() => undefined);
+    createContext(sandbox);
+    runInContext(lagProbeScript(5, 1_000), sandbox);
+    await sleep(60);
+    const stats = sandbox[LAG_STATS] as RafStats;
+    expect(stats.ticks).toBeGreaterThan(3);
+    expect([stats.rafCount, stats.rafMaxGap, stats.rafOver]).toEqual([0, 0, 0]);
+  });
+
+  it('Given 流した後に rAF を止まった偽物へ差し替える / When フレームが空く / Then 握った本物で数え続ける', async () => {
+    const sandbox = sandboxWithRaf({ ms: 5 });
+    createContext(sandbox);
+    runInContext(lagProbeScript(5, 1_000), sandbox);
+    await sleep(30);
+    sandbox['requestAnimationFrame'] = () => 0;
+    const stats = sandbox[LAG_STATS] as RafStats;
+    const before = stats.rafCount;
+    await sleep(100);
+    expect(stats.rafCount).toBeGreaterThan(before + 3);
+  });
+});
+
+describe('finishLag', () => {
+  it('Given ページの数字 / When 試験が終わる / Then 刻みの行に rAF の数字（数・最長・超えた回数）を書く', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'lag-probe-')), 'lag.jsonl');
+    const stats = { ticks: 7, rafCount: 40, rafMaxGap: 5200, rafOver: 2 };
+    const page = { evaluate: () => Promise.resolve(stats) };
+    const context = { pages: () => [page] } as unknown as BrowserContext;
+    await finishLag(context, 'page', { workerIndex: 3, file: '/x/a.spec.ts', line: 9 } as TestInfo, file);
+    const row = JSON.parse(readFileSync(file, 'utf8').split('\n')[0] ?? '') as Record<string, unknown>;
+    expect(row).toMatchObject({ kind: 'ticks', ticks: 7, rafCount: 40, rafMaxGap: 5200, rafOver: 2, label: 'page', worker: 3, test: 'a.spec.ts:9' });
   });
 });
