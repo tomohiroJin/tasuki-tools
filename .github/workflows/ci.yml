@@ -731,6 +731,11 @@ jobs:
       - run: node scripts/audit-supply-chain-config.mjs
         if: steps.scope.outputs.code == 'true'
 
+      # 実行時の依存のライセンス（許可の一覧）と、サイトに置く第三者の表記のずれを見る（#740）。
+      # node_modules のライセンス文を読むので install の後ろに置く。
+      - run: node scripts/audit-third-party-licenses.mjs
+        if: steps.scope.outputs.code == 'true'
+
       # 対象は列挙しない。scripts/ 配下の *.test.mjs を git から導出する。
       # 列挙をハードコードすると、新しいテストが黙って走らない（#135 経路⑬）。
       - name: scripts の自己テスト

@@ -20,6 +20,15 @@ function tagsOf(html: string, name: 'meta' | 'link'): Array<Record<string, strin
 const PAGES = ['/', '/timer/', '/poker/', '/topic/', '/roulette/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/'] as const;
 
 test.describe('@smoke サイトの外側', () => {
+  test('Given 稼働中のサイト / When /third-party-licenses.txt を GET / Then 200・text/plain で書体のライセンス文を含む（#740）', async ({
+    request,
+  }) => {
+    const response = await request.get('/third-party-licenses.txt');
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/plain');
+    expect(await response.text()).toContain('SIL OPEN FONT LICENSE');
+  });
+
   test('Given 稼働中のサイト / When /robots.txt を GET / Then 200・text/plain で Disallow: / を含む', async ({
     request,
   }) => {

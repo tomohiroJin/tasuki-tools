@@ -229,6 +229,20 @@ pnpm test    # 全パッケージのテストを実行する
 
 TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest / bun:test / Playwright（E2E） / turbo
 
+## ライセンス
+
+コードも文書（`docs/` の ADR・ガイドを含む）も [MIT License](LICENSE) です。ただし、次の第三者のものは除きます。
+
+- **使っているソフトウェアと書体**: それぞれのライセンスに従います（書体は SIL Open Font License 1.1）
+- **読み上げの音声**（timer と agenda の `public/sounds/` の `voice-*`・`count-*`・`timeout-*`）: AivisSpeech で合成しました。
+  音声モデルのライセンスは [ACML 1.0](https://github.com/Aivis-Project/ACML/blob/master/ACML-1.0.md) です。
+  本人や公式と誤解させる使い方などが禁じられているので、音声を取り出して使うときは原文を確かめてください
+
+使っているソフトウェアと書体のライセンスは
+[`apps/landing/public/third-party-licenses.txt`](apps/landing/public/third-party-licenses.txt) にまとめ、サイトの「Tasuki について」からも読めます。
+
+個人で運営しているため、外からの Pull Request の受け入れの手順は用意していません。要望や不具合は GitHub Issues へお寄せください。
+
 ## ステータス
 
 | ツール | 公開パス | 状態 |

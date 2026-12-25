@@ -4864,4 +4864,18 @@ export const PKG_MUTATIONS = [
     tests: ["lib/discard-guard.test.mjs"],
     note: "#836 のレビュー。git checkout -h -- a.ts・git clean -h -f のように -h を混ぜた形が、変更の有無を見ずに通る。",
   },
+  {
+    label: "audit-third-party-licenses が、許可した名前を含むだけのライセンスの式（MIT OR GPL-3.0 など）を通す",
+    patch: "scripts--third-party-license-partial-match.patch",
+    pkg: "scripts",
+    tests: ["audit-third-party-licenses.test.mjs"],
+    note: "#740。許可していない条件の付いた依存が、確かめられないまま配られる。",
+  },
+  {
+    label: "audit-third-party-licenses が、OS ごとの実行ファイルも表記に載せる",
+    patch: "scripts--third-party-license-lists-platform-binary.patch",
+    pkg: "scripts",
+    tests: ["audit-third-party-licenses.test.mjs"],
+    note: "#740。入れた環境で表記の顔ぶれが変わり、別の OS で作り直すと CI の照合が赤くなる。",
+  },
 ];

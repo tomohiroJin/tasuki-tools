@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-third-party-licenses.mjs b/scripts/audit-third-party-licenses.mjs
+index 034453b05..f2bab0429 100644
+--- a/scripts/audit-third-party-licenses.mjs
++++ b/scripts/audit-third-party-licenses.mjs
+@@ -52,7 +52,7 @@ export function parseLicensesOutput(stdout) {
+ export function findLicenseProblems(entries) {
+   return entries.flatMap(({ name, license, text }) => {
+     const problems = [];
+-    if (!ALLOWED_LICENSES.has(license)) problems.push(`${name}: 許可していないライセンスです（${license}）`);
++    if (![...ALLOWED_LICENSES].some((l) => license.includes(l))) problems.push(`${name}: 許可していないライセンスです（${license}）`);
+     if (!text?.trim()) problems.push(`${name}: ライセンス文が同梱されていません`);
+     return problems;
+   });

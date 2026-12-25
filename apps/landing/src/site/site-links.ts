@@ -11,3 +11,6 @@ export const CONTACT_EMAIL = 'contact@niku9.click';
 
 /** セキュリティの問題の知らせ方（`SECURITY.md`）。 */
 export const SECURITY_URL = 'https://github.com/tomohiroJin/tasuki-tools/blob/main/SECURITY.md';
+
+/** 使っているソフトウェアと書体のライセンス（`public/` に置く生成物。作り直すのは `scripts/audit-third-party-licenses.mjs --write`・#740）。 */
+export const THIRD_PARTY_LICENSES_PATH = '/third-party-licenses.txt';

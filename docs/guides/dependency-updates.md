@@ -239,6 +239,9 @@ major は Dependency Dashboard の Issue に提示。決定は ADR 0008）。脆
 - **Renovate の PR が main と衝突しても、手で解いてマージしません。** Renovate が作り直すのを待ちます（衝突した PR は Renovate が既定の設定〈`rebaseWhen`〉で作り直します。lockfile の解き直しは上の週 1 回の PR）。
   `pnpm-lock.yaml` の衝突を手で解くと、Renovate が選んだ解と main に入った版が混ざり、どちらでもない lockfile になります。枝は Renovate のものなので、push は他人の枝の書き換えに当たり、次の実行で上書きされます。
   急ぐときは PR 本文の rebase/retry のチェックボックスを使います（PR への書き込みなので、印を付けてよいかは先に人へ聞きます）。作り直された PR は、上のマージ前の確かめを流してから取り込みます
+- **`audit-third-party-licenses` が赤くなったら**、依存の顔ぶれかライセンス文が変わっています（版上げだけでは赤くなりません）。
+  「一致しません」なら、その PR の内容を取り込んだ自分の枝で `node scripts/audit-third-party-licenses.mjs --write` を流し、差分を読んでコミットします。
+  「許可していないライセンス」なら、本体の MIT と一緒に配れるかを確かめるまで取り込みません（#740）
 - **自動マージはしません。** 取り込みは人が判断します。CI が緑であることを
   確認してからマージしてください
 - Renovate 側の待機期間は pnpm 側（7 日）以上に設定してあります。下回らせると

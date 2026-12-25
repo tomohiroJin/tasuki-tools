@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-third-party-licenses.mjs b/scripts/audit-third-party-licenses.mjs
+index 034453b05..53b6dcb9f 100644
+--- a/scripts/audit-third-party-licenses.mjs
++++ b/scripts/audit-third-party-licenses.mjs
+@@ -71,7 +71,7 @@ export function extractLicenseComment(css) {
+  */
+ export function renderNotices(entries) {
+   const sections = entries
+-    .filter((e) => !e.platformBinary)
++    .filter(() => true)
+     .map((e) => `${RULE}\n${e.name} (${e.license})\n${RULE}\n\n${(e.text ?? "").replaceAll("\r\n", "\n").trim()}\n`);
+   const unique = [...new Set(sections)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+   return [
