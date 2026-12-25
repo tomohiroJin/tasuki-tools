@@ -106,7 +106,7 @@ Playwright の `--shard` は件数だけで等分するので、重い spec が�
 - **古くなっても、テストの漏れ・重なりは出ません**（Playwright がファイル名順の並びを連続した範囲に切るだけ）。偏って遅くなるだけです
 - 直すのは、`e2e` の Summary の「シャードごとの所要時間」が目立って開いてきたとき。spec を足すたびには直しません
 - 測り直し方: run の成果物 `e2e-summary-*` のテストをファイル名順に並べ、延べ秒を等分する位置で切った件数を、`:` でつないで書く。
-  計算するスクリプトは `docs/superpowers/specs/2026-12-26-year-end-review-survey/shard-weights.mjs`
+  計算するスクリプトは、PR #857（年末の大見直しの調査）で足した `shard-weights.mjs`
 - シャードの数を変えたら、重みの数も揃えます（違うと Playwright が落ち、`scripts/e2e-shard-workflow.test.mjs` も赤くなる）
 - `PWTEST_` で始まる変数で、Playwright の公開の設定ではありません。版を上げて効かなくなると、落ちずに件数の等分へ戻ります。
   Playwright を上げたら、シャードごとの件数が重みに沿っているかを Summary で見ます
