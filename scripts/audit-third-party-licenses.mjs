@@ -38,6 +38,12 @@ const RESET_CSS_PATH = "apps/timer-web/src/styles/reset.css";
  */
 const BUILD_TOOLS = ["vite", "rolldown"];
 
+/**
+ * Rolldown のモジュール変換の補助は esbuild のコードを元にしている。esbuild は依存に入らないので、
+ * 公式の文（github.com/evanw/esbuild の LICENSE.md・2026-12-25 に取得）を写して置く。
+ */
+const ESBUILD_LICENSE_PATH = "scripts/licenses/LICENSE-esbuild.txt";
+
 /** 依存に許すライセンス。足すときは、本体の MIT と一緒に配れるかを確かめてから足す。 */
 const ALLOWED_LICENSES = new Set(["MIT", "ISC"]);
 
@@ -65,7 +71,8 @@ export function findLicenseProblems(entries) {
   });
 }
 
-/** ビルド道具のライセンス文から、本体の MIT の文だけを取り出す（道具が抱える依存は配信物に入らない）。 */
+/** ビルド道具のライセンス文から、本体の MIT の文だけを取り出す。
+ * 道具が抱える依存の一覧は落とす。配信物に入る補助のコードの元になったもの（esbuild）は、別に載せる（`ESBUILD_LICENSE_PATH`）。 */
 export function extractCoreLicense(text) {
   const [core] = text.replaceAll("\r\n", "\n").split(/^# Licenses of bundled dependencies$/m);
   const start = core.indexOf("MIT License\n");
@@ -123,10 +130,17 @@ function readDependencies() {
 /** ビルド道具のライセンス。Rolldown は Vite の依存なので、Vite の実体の隣から読む。 */
 function readBuildTools() {
   const viteDir = fs.realpathSync(path.join(REPO_ROOT, "apps/landing/node_modules/vite"));
-  return BUILD_TOOLS.map((name) => {
+  const esbuild = {
+    name: "esbuild (Rolldown の補助のコードの元)",
+    license: "MIT",
+    text: fs.readFileSync(path.join(REPO_ROOT, ESBUILD_LICENSE_PATH), "utf8"),
+    platformBinary: false,
+  };
+  const tools = BUILD_TOOLS.map((name) => {
     const { license, text } = readPackage({ name, license: "MIT", dir: path.join(viteDir, "..", name) });
     return { name, license, text: extractCoreLicense(text ?? ""), platformBinary: false };
   });
+  return [...tools, esbuild];
 }
 
 /** 依存としては現れない同梱物（自己ホストの書体・写した CSS）。 */

@@ -40,6 +40,12 @@ describe("0 件ガードと判定の配線: scripts/audit-third-party-licenses.m
     assert.match(r.stderr, /いまの依存と一致しません/);
   });
 
+  test("補助のコードの元の esbuild が表記から抜けると非ゼロで終了する", () => {
+    const r = runBroken("return [...tools, esbuild];", "return tools;");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /いまの依存と一致しません/);
+  });
+
   test("表記がいまの依存と違うと非ゼロで終了する", () => {
     const r = runBroken('const RULE = "=".repeat(72);', 'const RULE = "=".repeat(71);');
     assert.notEqual(r.status, 0);
