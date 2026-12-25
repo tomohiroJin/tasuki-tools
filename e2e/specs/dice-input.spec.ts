@@ -347,6 +347,8 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
     // Given
     await page.setViewportSize({ width: 1366, height: 650 });
     await createRoomAndOpenDice(page, NAME_A);
+    // `boundingBox()` は待たず、盤が出る前だと null を返す（比べる元が null になる）ので、盤が見えてから測る
+    await expect(visibleBoard(page)).toBeVisible();
     const before = { board: await visibleBoard(page).boundingBox(), roll: await rollButton(page).boundingBox() };
 
     // When: 2D6 を振って、止まってログの行が出るまで待つ

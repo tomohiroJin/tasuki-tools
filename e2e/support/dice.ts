@@ -85,31 +85,24 @@ export async function closeSheets(page: Page): Promise<void> {
     // `<dialog>` の `close` イベントは `open` 属性が外れた後に（別のタスクで）届き、そこで「開いた状態」を閉じに戻してフォーカスを開いたボタンへ戻す。
     // 戻る前に次の操作（欄を打つなど）を始めると、途中でフォーカスを奪われて打鍵が落ちる（#769 レビュー 3 回目で揺れた）。
     // シートの中身（`.ui-drawer-body`）は開いている間だけ描かれる（`use-sheet.ts`）ので、無くなったことで「閉じる処理が終わった」を待つ。
-    // `close` イベントは別のタスクで届く。GPU が詰まって主スレッドが 1 回に数秒以上止まると、`open` 属性が外れた後も中身が残ったまま 5 秒を越える
-    // （#849 の再現: 3D の舞台が振りを描いている画面で、別の画面が GPU を詰まらせる。`.ui-drawer-body` が Expected 0・Received 1 のまま 5 秒）。
-    // 止まりは必ず終わるので、この待ちだけ上限を延ばす（健全なときは延びない）
+    // `close` イベントは別のタスクで届く。主スレッドが 1 回に数秒以上止まると、`open` 属性が外れた後も中身が残ったまま上限を越える（#849）。
+    // 舞台を Worker で描く（ADR 0044）ので主スレッドは止まらず、既定の待ちで足りる
     await expect(page.locator('.ui-drawer-body'), 'シートの閉じる処理が終わる（中身が外れ、フォーカスが戻る）').toHaveCount(0, { timeout: SHEET_CLOSE_TIMEOUT_MS });
   }
 }
 
-/**
- * シートの閉じる処理（`close` イベントで中身が外れる）が終わるまでの上限（`closeSheets`）。
- * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
- */
-export const SHEET_CLOSE_TIMEOUT_MS = 30_000;
+/** シートの閉じる処理（`close` イベントで中身が外れる）が終わるまでの上限（`closeSheets`）。Playwright の既定と同じ 5 秒 */
+export const SHEET_CLOSE_TIMEOUT_MS = 5_000;
 
-/**
- * 幅を替えてから、画面が今の幅の作りへ描き変わるまでの上限（`settleRailLayout`）。
- * 1 回の待ちの上限で、1 本の試験の時間切れ（60 秒）より短い。待ちを重ねる試験では合計が 60 秒を越えうる（#849）
- */
-export const LAYOUT_FOLLOW_TIMEOUT_MS = 30_000;
+/** 幅を替えてから、画面が今の幅の作りへ描き変わるまでの上限（`settleRailLayout`）。Playwright の既定と同じ 5 秒 */
+export const LAYOUT_FOLLOW_TIMEOUT_MS = 5_000;
 
 /**
  * 幅を替えた直後の画面が、今の幅の作り（広い幅のタブ・積む幅のシート）に描き変わるのを待つ。
  *
  * 幅の判定（`useWideRail`）は `matchMedia` の `change` イベントで React へ届き、このイベントは**描画の 1 フレームの中で**配られる（#849）。
- * 別の画面の 3D などで GPU が詰まるとフレームが 5 秒以上出ず、その間は `matchMedia(...).matches` が新しい幅でも React は古い作りのまま
- * （`getByRole('tablist')` が既定の 5 秒の待ちで見つからない）。フレームは遅れても必ず来るので、この待ちだけ上限を延ばす（健全なときは延びない）。
+ * 主スレッドが止まるとフレームが出ず、その間は `matchMedia(...).matches` が新しい幅でも React は古い作りのまま（#849。舞台を Worker で描く
+ * ADR 0044 の後は止まらない）。この待ちは、古い作りが今の作りへ追いつくまでを見る。
  * フレームを自分で進める手（`requestAnimationFrame` を待つ）は、時計を止めた画面（`pauseClockNow`）で固まるので使わない。
  * 固定の時間は待たず、CSS の境目（64rem）が今どちらかを読み、その作りの部品が描かれるのを待つ（ページの時計は使わない）。
  */
