@@ -26,6 +26,7 @@ import {
   sc039aUnreachableBranchInApps,
   stripStringsAndComments,
   extractPublicDeclarations,
+  isReferencedElsewhere,
   sc039bUnusedPublicData,
   sc039cSelfOnlyPublicSymbols,
   extractContractNames,
@@ -1117,6 +1118,30 @@ describe("stripStringsAndComments: 剥がしすぎず、行番号も崩さない
     const stripped = stripStringsAndComments(source);
     // Then
     assert.doesNotMatch(stripped, /STRINGBODY|BLOCKBODY|LINEBODY/);
+  });
+});
+
+describe("isReferencedElsewhere: 剥がした結果を覚えても、答えは中身で決まる（#856）", () => {
+  const own = "packages/x-core/src/a.ts";
+  const other = "packages/x-core/src/b.ts";
+
+  test("同じパスの中身が変わったら、答えも変わる", () => {
+    // Given（同じパスで、使っている版と、コメントで触れているだけの版）
+    const using = new Map([[other, "export const y = target + 1;"]]);
+    const mentioning = new Map([[other, "// target は使わない\nexport const y = 1;"]]);
+    // When
+    const answers = [using, mentioning, using].map((sources) => isReferencedElsewhere("target", own, sources));
+    // Then
+    assert.deepEqual(answers, [true, false, true]);
+  });
+
+  test("同じソースに別の名前を続けて聞いても、名前ごとに答える", () => {
+    // Given
+    const sources = new Map([[other, 'export const y = used + 1; const s = "quoted";']]);
+    // When
+    const answers = ["used", "quoted", "used"].map((name) => isReferencedElsewhere(name, own, sources));
+    // Then
+    assert.deepEqual(answers, [true, false, true]);
   });
 });
 

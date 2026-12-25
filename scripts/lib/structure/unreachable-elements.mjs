@@ -159,6 +159,23 @@ function stripNamedReexports(source) {
   );
 }
 
+/** {@link strippedForReference} の結果。鍵はソースの中身そのもの。 */
+const strippedByContent = new Map();
+
+/**
+ * 参照の判定に使う形（再エクスポート・文字列・コメントを除いたソース）を返す。
+ *
+ * 判定は「記号の数 × 製品コードのファイル数」だけ呼ばれるので、剥がした結果を覚える（#856。覚えないと監査の時間の大半を占める）。
+ * **鍵はパスでなく中身にする。** パスにすると、同じパスで中身の違うソースを渡したときに古い答えを返す。
+ */
+function strippedForReference(source) {
+  const known = strippedByContent.get(source);
+  if (known !== undefined) return known;
+  const stripped = stripStringsAndComments(stripNamedReexports(source));
+  strippedByContent.set(source, stripped);
+  return stripped;
+}
+
 export function isReferencedElsewhere(name, ownFile, productSources) {
   const re = new RegExp(`\\b${name}\\b`);
   // 記号を公開しているパッケージのディレクトリ（"packages/timer-core/"）。
@@ -166,7 +183,7 @@ export function isReferencedElsewhere(name, ownFile, productSources) {
   for (const [file, src] of productSources) {
     if (file === ownFile) continue;
     // 欠陥4の修正: 文字列リテラル・コメントを除去してから照合し、識別子としての使用のみを見る。
-    if (!re.test(stripStringsAndComments(stripNamedReexports(src)))) continue;
+    if (!re.test(strippedForReference(src))) continue;
     // 同じパッケージの中なら、識別子が一致すればその記号の参照である（相対 import で届く）。
     if (ownPackageDir === null || file.startsWith(ownPackageDir)) return true;
     // **別のパッケージからの参照は、公開元を取り込んでいるファイルに限る（#214）。**
