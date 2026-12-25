@@ -1135,6 +1135,16 @@ describe("isReferencedElsewhere: 剥がした結果を覚えても、答えは�
     assert.deepEqual(answers, [true, false, true]);
   });
 
+  test("再エクスポートしているだけのファイルは、参照に数えない（型の形も同じ）", () => {
+    // Given（値と型の素通しの再エクスポート）
+    const value = new Map([[other, 'export { target } from "./a.js";']]);
+    const type = new Map([[other, 'export type { target } from "./a.js";']]);
+    // When
+    const answers = [value, type].map((sources) => isReferencedElsewhere("target", own, sources));
+    // Then
+    assert.deepEqual(answers, [false, false]);
+  });
+
   test("同じソースに別の名前を続けて聞いても、名前ごとに答える", () => {
     // Given
     const sources = new Map([[other, 'export const y = used + 1; const s = "quoted";']]);
