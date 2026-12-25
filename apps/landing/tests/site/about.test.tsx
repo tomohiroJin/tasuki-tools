@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { AboutPage } from '../../src/site/AboutPage.js';
-import { REPO_URL } from '../../src/site/site-links.js';
+import { REPO_URL, THIRD_PARTY_LICENSES_PATH } from '../../src/site/site-links.js';
 import { OFF_HAND_TOOLS, TOOLS } from '../../src/tools.js';
 import { ZONES } from '../../src/table/zones.js';
 
@@ -47,6 +47,13 @@ describe('紹介のページ', () => {
     render(<AboutPage />);
 
     expect(screen.getByRole('link', { name: 'GitHub のリポジトリ' })).toHaveAttribute('href', REPO_URL);
+  });
+
+  it('Given 紹介のページ / When ライセンスを読む / Then MIT と書き、使っているソフトウェアと書体のライセンスへのリンクがある（#740）', () => {
+    render(<AboutPage />);
+
+    expect(screen.getByRole('main').textContent).toContain('MIT ライセンス');
+    expect(screen.getByRole('link', { name: '使っているソフトウェアと書体のライセンス' })).toHaveAttribute('href', THIRD_PARTY_LICENSES_PATH);
   });
 
   it('Given 紹介のページ / When 3 つの性質を読む / Then データの扱いとお問い合わせへの内部リンクがある', () => {

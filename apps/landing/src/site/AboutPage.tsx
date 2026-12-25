@@ -1,6 +1,6 @@
 import { OFF_HAND_TOOLS, TOOLS } from '../tools.js';
 import { tableLayout } from '../table/table-layout.js';
-import { REPO_URL } from './site-links.js';
+import { REPO_URL, THIRD_PARTY_LICENSES_PATH } from './site-links.js';
 import { SitePage, sitePath, siteHref } from './SitePage.js';
 import { Glyph, SiteHeroArt, SiteMark, type GlyphName } from './SiteArt.js';
 
@@ -125,6 +125,9 @@ export function AboutPage() {
           <p>
             ソースコードと、決めたことの記録は GitHub で公開しています。
             <a href={REPO_URL}>GitHub のリポジトリ</a>
+          </p>
+          <p>
+            Tasuki は MIT ライセンスです。<a href={THIRD_PARTY_LICENSES_PATH}>使っているソフトウェアと書体のライセンス</a>
           </p>
         </section>
 

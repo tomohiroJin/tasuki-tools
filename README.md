@@ -229,6 +229,14 @@ pnpm test    # 全パッケージのテストを実行する
 
 TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest / bun:test / Playwright（E2E） / turbo
 
+## ライセンス
+
+コードも文書（`docs/` の ADR・ガイドを含む）も [MIT License](LICENSE) です。
+使っているソフトウェアと書体のライセンスは
+[`apps/landing/public/third-party-licenses.txt`](apps/landing/public/third-party-licenses.txt) にまとめ、サイトの「Tasuki について」からも読めます。
+
+個人で運営しているため、外からの Pull Request の受け入れの手順は用意していません。要望や不具合は GitHub Issues へお寄せください。
+
 ## ステータス
 
 | ツール | 公開パス | 状態 |
