@@ -2,7 +2,7 @@
 
 > マージ後の節は書き換えない。後から分かったことは末尾の補遺の節に書き、置き換えた古い節の末尾に改定の印を足す（`docs/guides/design-doc-revision.md`）。
 > #856 段 0 の領域ごとの報告。進める順と扱いの正本は [`../2026-12-26-year-end-review-survey.md`](../2026-12-26-year-end-review-survey.md)。
-> 根拠の欄の `c-*.mjs`・`c-*.txt`・`dup.json`・`d-copy`・`clean.log`・`summary.json` は計測の作業ファイルで、リポジトリには入れていない（残したのは同じ置き場のスクリプト 2 本だけ）。
+> 根拠の欄の `c-*.mjs`・`c-*.txt`・`dup.json`・`d-copy`・`clean.log`・`summary.json` は計測の作業ファイルで、リポジトリには入れていない（残したのは同じ置き場のスクリプト 2 本と `node-env-tests.md` だけ）。
 
 - CI の値は run 51742914210 のログ 1 本（変異 3,504 件）。実行ごとに揺れる
 - 手元の実測は `d-copy`（main `a476c6e79` の `git archive`。リポジトリの外）で行った。手元の main の宣言は 3,506 件で、ログより 2 件多い（`scripts--third-party-license-*`）

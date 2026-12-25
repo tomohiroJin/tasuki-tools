@@ -2,7 +2,7 @@
 
 > マージ後の節は書き換えない。後から分かったことは末尾の補遺の節に書き、置き換えた古い節の末尾に改定の印を足す（`docs/guides/design-doc-revision.md`）。
 > #856 段 0 の領域ごとの報告。進める順と扱いの正本は [`../2026-12-26-year-end-review-survey.md`](../2026-12-26-year-end-review-survey.md)。
-> 根拠の欄の `c-*.mjs`・`c-*.txt`・`dup.json`・`d-copy`・`clean.log`・`summary.json` は計測の作業ファイルで、リポジトリには入れていない（残したのは同じ置き場のスクリプト 2 本だけ）。
+> 根拠の欄の `c-*.mjs`・`c-*.txt`・`dup.json`・`d-copy`・`clean.log`・`summary.json` は計測の作業ファイルで、リポジトリには入れていない（残したのは同じ置き場のスクリプト 2 本と `node-env-tests.md` だけ）。
 
 対象は main `a476c6e79`。CI の値は run 51742914210（E2E 887 件・85 spec・全部緑・再試行 0）の `summary.json` と `clean.log`。リポジトリは書き換えていない。
 
@@ -21,7 +21,7 @@
 | ID | 場所 | 困ること（具体例） | 直し方 | 効果 | 量 | 危険・変異のパッチへの影響 | 根拠 |
 |---|---|---|---|---|---|---|---|
 | C1 | `.github/workflows/ci.yml:173-176`・`turbo.json:98` | 件数は 222/222/222/221 で等しいのに、延べは 1825/1124/444/1387 秒。シャード 3 は 226 秒で終わり、シャード 1 を 12 分待つ | Playwright 1.66 の `PWTEST_SHARD_WEIGHTS=170:102:441:174` を渡す。**`turbo.json` の `e2e.passThroughEnv` にも足す**（strict なので、足さないと届かず、黙って今の割り方のままになる） | 大 | S | 下の「シャードの割り方」。範囲を連続して切るだけなので、重みが古くても漏れ・重なりは出ない。変異への影響は無い見込み | `c-shard.mjs`・`shard-weights.mjs`、Playwright の `lib/runner/index.js:2581-2612`・`lib/cli/testActions.js:201` |
-| C2 | DOM 環境の 14 パッケージの `vitest.config.ts` | 純粋な計算の試験まで jsdom を作る。例: agenda-web 22/46、dice-web 39/70、timer-web 54/158 | 既定を `.ts` は node・`.tsx` は jsdom に分ける。DOM が要る `.ts` 38 本には `// @vitest-environment jsdom` を付ける（一覧は `c-node.txt`） | 中〜大（CI で測って決める） | M | DOM が要る試験を node で流せば多くは落ちて気づける。ただし製品コードの `typeof window` の分岐は、黙って別の道を通りうる。`scripts/vitest-dom-timeout.test.mjs` は設定の `environment: 'jsdom'` の字を読むので、書き方を合わせる。変異は同じ設定で流れるので、該当パッケージの変異を流して確かめる | `c-node.mjs`（実際に流した）・`c-unit.txt` |
+| C2 | DOM 環境の 14 パッケージの `vitest.config.ts` | 純粋な計算の試験まで jsdom を作る。例: agenda-web 22/46、dice-web 39/70、timer-web 54/158 | 既定を `.ts` は node・`.tsx` は jsdom に分ける。DOM が要る `.ts` 38 本には `// @vitest-environment jsdom` を付ける（一覧は [`node-env-tests.md`](./node-env-tests.md)） | 中〜大（CI で測って決める） | M | DOM が要る試験を node で流せば多くは落ちて気づける。ただし製品コードの `typeof window` の分岐は、黙って別の道を通りうる。`scripts/vitest-dom-timeout.test.mjs` は設定の `environment: 'jsdom'` の字を読むので、書き方を合わせる。変異は同じ設定で流れるので、該当パッケージの変異を流して確かめる | `c-node.mjs`（実際に流した）・`c-unit.txt` |
 | C3 | `e2e/specs/agenda.spec.ts:670-` | 1 件で 79.4 秒。4 つの大きさごとに、取り消しの窓と知らせが消えるのを実時間で待つ（1 つ約 19.5 秒） | 「進んだ直後」「取り消した直後」「戻った直後」の 3 つの状態を 1 回ずつ作り、それぞれの知らせが出ている間に 4 つの大きさを測る。知らせが出る前の基準（盤と上端の枠の位置）も、大きさごとに先に測る | 中（見込み −60 秒。3 状態を残すと減りは小さくなりうる） | S | **見る経路が変わる**（「その大きさで知らせが新しく出る」から「出たまま大きさが変わる」へ）ので、PR に書く。取り消した・戻った知らせは 4 秒で消える（`use-run-signals.ts:42`）。4 つを測り切れるかは未確認で、切れなければ行わない。測り終えた時に知らせがまだ出ていることも確かめる | `c-list.txt`・同 spec :670-745 |
 | C4 | `e2e/specs/dice-stage.spec.ts:627-666` | 品質の 20 回切り替えが main 101.2 秒・worker 59.0 秒。1 回ごとに文脈を作り直す | 20 回を 6 回（3 種 × 2 巡）に減らす | 中（見込み −100 秒） | S | **薄くする案。** 代わりに守るのは同じ試験の `contexts.live === 1`。1 つでも手放し損ねれば 6 回でも赤になる。コンソールの警告は文脈が約 16 個を超えてから出るので、6 回では見張りにならない。`total >= 20` の値も直す。**直す前に、`forceContextLoss` を外して 6 回で赤になることを確かめる** | 同 :645-662、`docs/superpowers/plans/2026-12-24-dice-offscreen-stage.md:368` |
 | C5 | `e2e/specs/timer-display-grid.spec.ts:233-312,675-676` | 約 1,660 点を 1 点約 0.37 秒で測る。うち 80〜90ms は固定の待ち（30ms×3・20ms×4） | (a) 固定の待ちを「続けて 2 回同じ値」に変える (b) `settleLight` を 2 回続けて呼ぶ所（:675-676）の 1 回目を消す | 大（見込み −190〜−240 秒） | S | 手元の比較では値の違いは 0/132 点。ただし負荷の高い機械での値。過去に 9/240 落ちた経緯があるので、`--repeat-each=3` を CI で流して確かめる。`waitLayout` は残す | `c-sweep.mjs`・`c-sweep2.mjs` |

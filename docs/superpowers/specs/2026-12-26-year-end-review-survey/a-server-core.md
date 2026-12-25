@@ -2,7 +2,7 @@
 
 > マージ後の節は書き換えない。後から分かったことは末尾の補遺の節に書き、置き換えた古い節の末尾に改定の印を足す（`docs/guides/design-doc-revision.md`）。
 > #856 段 0 の領域ごとの報告。進める順と扱いの正本は [`../2026-12-26-year-end-review-survey.md`](../2026-12-26-year-end-review-survey.md)。
-> 根拠の欄の `c-*.mjs`・`c-*.txt`・`dup.json`・`d-copy`・`clean.log`・`summary.json` は計測の作業ファイルで、リポジトリには入れていない（残したのは同じ置き場のスクリプト 2 本だけ）。
+> 根拠の欄の `c-*.mjs`・`c-*.txt`・`dup.json`・`d-copy`・`clean.log`・`summary.json` は計測の作業ファイルで、リポジトリには入れていない（残したのは同じ置き場のスクリプト 2 本と `node-env-tests.md` だけ）。
 
 基準: main `a476c6e79`。読み取りと計測だけで、テスト・型検査・変異検査は流していません。
 「事実」は読んだか数えたもの、「推測」はそう書きます。パス列の `sync/` は `apps/tasuki-sync/src/` の略です。
