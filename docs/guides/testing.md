@@ -60,7 +60,7 @@ pnpm build            # web アプリのビルドが必要（^build として依
 pnpm e2e              # ローカル環境に立てて全シナリオを実行（全件は CI の仕事。PR の前は下の絞り込みを使う）
 pnpm e2e -- --grep @smoke   # @smoke タグのシナリオだけ実行
 pnpm e2e -- specs/<名前>.spec.ts   # 触った画面の spec だけ実行
-pnpm e2e -- --shard 1/4     # 全件を 4 つに分けた 1 つ（CI の `e2e-shard` と同じ分け方）
+pnpm e2e -- --shard 1/4     # 全件を件数で 4 つに分けた 1 つ。CI の `e2e-shard` と同じ組にするには、ci.yml の PWTEST_SHARD_WEIGHTS を環境変数で付ける（#856）
 ```
 
 **PR の前に手元で流すのは、触った範囲だけです**（触ったパッケージの単体＋関係するアプリの spec＋`@core`。`pnpm e2e -- --grep @core`）。
