@@ -667,13 +667,10 @@ test.describe('進行タイマーの映す表示は ← で戻れる', () => {
  * @requirements #771
  */
 test.describe('進行タイマーの映す表示の知らせは盤に重ならない', () => {
-  test('Given 映す表示で進んだ直後と取り消した直後 / When 4 つの画面の大きさで知らせを測る / Then 盤・名前・操作帯と交わらない', async ({ page, consoleWatcher }) => {
+  test('Given 映す表示で進んだ直後と取り消した直後 / When 4 つの画面の大きさで知らせを測る / Then 盤・名前・操作帯と交わらない', async ({ page: firstPage, consoleWatcher, openPeer }) => {
     test.setTimeout(240_000);
-    await openAgendaTool(page, NAME_A);
-    await loadSampleAndStart(page);
-    await page.getByRole('button', { name: '映す表示', exact: true }).click();
     // 送らない位置（scrollTop 0）のまま測る（送ると、知らせが盤の上に出て、重なりを見逃す）
-    const measure = (): Promise<{ overlaps: Record<string, number>; dialTop: number; topHeight: number; noticeHeight: number; lineHeight: number; scrollTop: number; keyClipped: boolean }> =>
+    const measureOn = (page: import('@playwright/test').Page): Promise<{ overlaps: Record<string, number>; dialTop: number; topHeight: number; noticeHeight: number; lineHeight: number; scrollTop: number; keyClipped: boolean }> =>
       page.evaluate(() => {
         const rect = (sel: string): DOMRect | null => document.querySelector(sel)?.getBoundingClientRect() ?? null;
         const area = (a: DOMRect | null, c: DOMRect | null): number =>
@@ -702,7 +699,11 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
         };
       });
     const noOverlap = { dialSvg: 0, dialName: 0, side: 0, corner: 0, strip: 0 };
-    for (const [width, height] of [[320, 568], [568, 320], [768, 1024], [1280, 720]] as const) {
+    const checkSize = async (page: import('@playwright/test').Page, width: number, height: number): Promise<void> => {
+      await openAgendaTool(page, NAME_A);
+      await loadSampleAndStart(page);
+      await page.getByRole('button', { name: '映す表示', exact: true }).click();
+      const measure = (): ReturnType<typeof measureOn> => measureOn(page);
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(300);
       const before = await measure();
@@ -738,7 +739,16 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
       await expect(page.locator('.projection-notice').getByText('に戻りました')).toBeVisible();
       await check('戻った直後');
       await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 8000 });
-    }
+    };
+    // 取り消しの窓と知らせが消えるのを実時間で待つ（1 つ約 20 秒）ので、大きさごとに別のルームの別の画面を開き、同時に流す（#856）
+    const others = [await openPeer('notice-568x320'), await openPeer('notice-768x1024'), await openPeer('notice-1280x720')] as const;
+    await Promise.all([
+      checkSize(firstPage, 320, 568),
+      checkSize(others[0].page, 568, 320),
+      checkSize(others[1].page, 768, 1024),
+      checkSize(others[2].page, 1280, 720),
+    ]);
+    for (const peer of others) expect(peer.console.errors).toEqual([]);
     expect(consoleWatcher.errors).toEqual([]);
   });
 
