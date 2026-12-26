@@ -131,7 +131,8 @@ test.describe('ダイスの盤は 6 つの大きさで大きく出て、状態�
  *
  * 札の並び・ログ・入力の帯を測る試験は、速い数字の盤で流す（`createRoomAndOpenNumbersDice`）。3D の盤でも同じ配置であることを、ここで見張る。
  * 同じルーム・同じ出目のまま、3D の盤で全部の大きさを測り、WebGL の文脈を落として数字の盤にしてからもう一度測る。比べるのは、盤の区画と、
- * 盤の中を除く全部の要素の、箱・色・端を薄く消すマスク・`data-*` の印（送る領域など）。大きさは、数字の盤で流す試験が使うものを含める（1024×640 と 1920×1080 も）。
+ * 盤の中を除く全部の要素の、箱・色・端を薄く消すマスク・`data-*` の印（送る領域など）。大きさ・文字の大きさ・状態（振る前・ログ・書き出しの知らせ）は、
+ * 数字の盤で流す試験が使うものをそろえる（試験を移す・大きさを足すときは、ここにも足す）。
  */
 test.describe('盤の描き方が変わっても、盤の外の配置は変わらない', () => {
   /** 盤の区画の中を除く、全部の要素の箱と見た目（区画そのものは含む） */
@@ -148,50 +149,74 @@ test.describe('盤の描き方が変わっても、盤の外の配置は変わ�
         }),
     );
 
-  test('Given 振った後の札・ログ / When 7 つの大きさ × 文字 100%・200% を、3D の盤と数字の盤で測る / Then 盤の外の要素の箱と見た目は全部同じ', async ({ page }) => {
-    test.setTimeout(180_000);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await trackWebglContexts(page);
-    await createRoomAndOpenDice(page, NAME);
-    for (const notation of ['1D20', '3D6']) {
-      await roll(page, notation);
-      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
-    }
-    await openLog(page);
-    await expect(logEntries(page)).toHaveCount(2, { timeout: SETTLE_TIMEOUT_MS });
+  const LOW_WIDE = { width: 1024, height: 640 };
+  const LAPTOP = { width: 1366, height: 768 };
+  /** 1280 の 588〜624・1164〜1236 は、ログの送る形（中ほど・一覧）が替わる高さの近く */
+  const CASES = [
+    { state: '振る前', rolled: false, sizes: [[100, [...SIZES, LOW_WIDE]], [200, [...SIZES, LOW_WIDE, { width: 1280, height: 640 }]]] },
+    { state: '振った後・文字 100%・150%', rolled: true, sizes: [[100, [...SIZES, LOW_WIDE, LAPTOP, { width: 1024, height: 700 }, { width: 1280, height: 588 }, { width: 1280, height: 612 }]], [150, [LOW_WIDE, LAPTOP, SIZES[5]]]] },
+    { state: '振った後・文字 200%', rolled: true, sizes: [[200, [...SIZES, LOW_WIDE, LAPTOP, { width: 1280, height: 1164 }, { width: 1280, height: 1212 }]]] },
+  ] as const;
 
-    const measureAll = async (): Promise<Map<string, string[]>> => {
-      const out = new Map<string, string[]>();
-      for (const scale of [100, 200]) {
-        await page.evaluate((v) => {
-          document.documentElement.style.fontSize = `${String(v)}%`;
-        }, scale);
-        for (const size of [...SIZES, { width: 1024, height: 640 }]) {
-          for (const face of ['札', 'ログ'] as const) {
+  for (const { state, rolled, sizes } of CASES) {
+    test(`Given ${state} / When 札${rolled ? '・ログ・書き出しの知らせ' : ''}を、3D の盤と数字の盤で測る / Then 盤の外の要素の箱と見た目は全部同じ`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await trackWebglContexts(page);
+      await createRoomAndOpenDice(page, NAME);
+      if (rolled) {
+        for (const notation of ['1D20', '2D6', '3D6']) {
+          await roll(page, notation);
+          await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+        }
+        await openLog(page);
+        await expect(logEntries(page)).toHaveCount(3, { timeout: SETTLE_TIMEOUT_MS });
+      }
+
+      const measureAll = async (): Promise<Map<string, string[]>> => {
+        const out = new Map<string, string[]>();
+        const measure = async (label: string): Promise<void> => {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          out.set(label, await settledRead(page, looksOutsideBoard));
+        };
+        for (const [scale, list] of sizes) {
+          await page.evaluate((v) => {
+            document.documentElement.style.fontSize = `${String(v)}%`;
+          }, scale);
+          for (const size of list) {
+            const label = `${String(size.width)}×${String(size.height)}・文字 ${String(scale)}%`;
             await closeSheets(page);
             await page.setViewportSize(size);
             await settleLayout(page, size.width);
-            if (face === '札') await showPatterns(page);
-            else await openLog(page);
-            await page.evaluate(() => window.scrollTo(0, 0));
-            out.set(`${size.width}×${size.height}・文字 ${scale}%・${face}`, await settledRead(page, looksOutsideBoard));
+            await showPatterns(page);
+            await measure(`${label}・札`);
+            if (!rolled) continue;
+            await openLog(page);
+            await measure(`${label}・ログ`);
+            // 書き出しの知らせを見る試験は、広い幅だけ
+            if (size.width < 1024) continue;
+            const download = page.waitForEvent('download');
+            await page.getByRole('button', { name: 'CSV で保存' }).click();
+            await download;
+            await expect(page.locator('.dice-log-export-status')).toHaveText('保存しました');
+            await measure(`${label}・知らせ`);
           }
         }
+        return out;
+      };
+      await expect(stageRoot(page), '3D の盤で測る').toHaveCount(1);
+      const stage3d = await measureAll();
+      await expect(stageRoot(page), '測り終えるまで 3D の盤').toHaveCount(1);
+      await closeSheets(page);
+      await loseLiveWebglContext(page);
+      await expectNumbersOnly(page);
+      const numbers = await measureAll();
+      for (const [label, looks] of stage3d) {
+        expect(looks.length, `${label}: 測った要素がある`).toBeGreaterThan(30);
+        expect(numbers.get(label), `${label}: 数字の盤でも盤の外の箱と見た目は同じ`).toEqual(looks);
       }
-      return out;
-    };
-    await expect(stageRoot(page), '3D の盤で測る').toHaveCount(1);
-    const stage3d = await measureAll();
-    await expect(stageRoot(page), '測り終えるまで 3D の盤').toHaveCount(1);
-    await closeSheets(page);
-    await loseLiveWebglContext(page);
-    await expectNumbersOnly(page);
-    const numbers = await measureAll();
-    for (const [label, looks] of stage3d) {
-      expect(looks.length, `${label}: 測った要素がある`).toBeGreaterThan(30);
-      expect(numbers.get(label), `${label}: 数字の盤でも盤の外の箱と見た目は同じ`).toEqual(looks);
-    }
-  });
+    });
+  }
 
   /** 続けて 3 回同じになるまで読む（幅を替えた後のログの測り直し・シートの開く動きの途中を読まない）。 */
   async function settledRead(page: Page, read: (page: Page) => Promise<string[]>): Promise<string[]> {
