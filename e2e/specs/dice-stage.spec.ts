@@ -624,11 +624,11 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
   });
 
   for (const renderer of ['worker', 'main'] as const) {
-  test(`Given 品質を 20 回切り替える（${renderer} で描く） / When 文脈とコンソールを見る / Then 生きた文脈は現在の 1 つだけで、"Too many active WebGL contexts" が無く、3D のまま`, async ({
+  test(`Given 品質を 6 回切り替える（${renderer} で描く） / When 文脈とコンソールを見る / Then 生きた文脈は現在の 1 つだけで、コンソールのエラーが無く、3D のまま`, async ({
     page,
     consoleWatcher,
   }) => {
-    // 20 回の作り直しは、全件を並列で流すと 1 回ごとに秒単位で遅れる（ソフトウェア描画の文脈の用意）。既定の 60 秒を超える
+    // 作り直しは、全件を並列で流すと 1 回ごとに秒単位で遅れる（ソフトウェア描画の文脈の用意）。既定の 60 秒では足りないことがある
     test.setTimeout(180_000);
 
     // Given: 作られた WebGL2 の文脈を全部覚えておく（GC に頼らず、手放されたかを数える）
@@ -643,8 +643,10 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     await openPanel(page);
 
     // When: 切り替えのたびに canvas が作り直される。新しい canvas に描画器（three が `data-engine` を付ける）ができるのを待つ
+    // 3 種を 2 巡。手放し損ねは、下の「生きた文脈は 1 つ」が 1 回分から捕まえるので、文脈が溜まってブラウザが警告する（約 16 個）まで回さない（#856）
     const looks = ['lite', 'crystal', 'standard'] as const;
-    for (let i = 0; i < 20; i += 1) {
+    const switches = looks.length * 2;
+    for (let i = 0; i < switches; i += 1) {
       const look = looks[i % looks.length] as (typeof looks)[number];
       await qualityToggle(page).selectOption(look);
       await expect(qualityToggle(page)).toHaveValue(look);
@@ -652,15 +654,14 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
       await expectPainted(page);
     }
 
-    // Then: 20 回作り直した（作った文脈が 20 を超える）のに、失われていない文脈は今の canvas の 1 つだけ
+    // Then: 切り替えのたびに作り直した（初めの 1 つ＋切り替えの数）のに、失われていない文脈は今の canvas の 1 つだけ
     await expectStage3d(page);
     await expect(fallbackNote(page, FALLBACK_NOTE.contextLost)).toHaveCount(0);
     const contexts = await liveWebglContexts(page);
-    expect(contexts.total, '切り替えのたびに文脈を作り直している（数える対象が在る）').toBeGreaterThanOrEqual(20);
+    expect(contexts.total, '切り替えのたびに文脈を作り直している（数える対象が在る）').toBe(switches + 1);
     expect(contexts.live, '古い canvas の文脈を手放している').toBe(1);
     expect(workerCount(page), renderer === 'worker' ? 'Worker は 1 つのまま（canvas を移し替える）' : 'Worker を起こさない').toBe(renderer === 'worker' ? 1 : 0);
     await expect(stageRoot(page)).toHaveAttribute('data-renderer', renderer);
-    expect(consoleWatcher.messages.filter((line) => line.includes('Too many active WebGL contexts')), '文脈が溜まっていない').toEqual([]);
     expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
   });
   }

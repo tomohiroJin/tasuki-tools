@@ -468,8 +468,9 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
 
   for (const nameCase of [
     // 個数は、直す前（半角の幅で数えていたとき）に名前が欠けた個数（𠮷 は 4・5・7・9、🍣 は 3〜9）と、欠けなかった個数（𠮷 の 3・6・13）の両方。数え方の誤りは、個数ごとに見積もりが行の境目をまたぐかどうかで出る
-    ...[3, 4, 5, 6, 7, 9, 13].map((n) => ({ label: `BMP の外の漢字 𠮷 × ${String(n)}`, host: '𠮷'.repeat(n), guest: '𠮷田𠮷' })),
-    ...[3, 4, 5, 6, 7, 9, 13].map((n) => ({ label: `絵文字 🍣 × ${String(n)}`, host: '🍣'.repeat(n), guest: '🍣山田' })),
+    // 1 つのルームで両方を測る（#856）。漢字をドライバー・絵文字を次の人に置く。3 個だけは逆（🍣 × 3 の欠けは、ドライバーの札でしか出ない）
+    { label: '絵文字 🍣 × 3・BMP の外の漢字 𠮷 × 3', host: '🍣'.repeat(3), guest: '𠮷'.repeat(3) },
+    ...[4, 5, 6, 7, 9, 13].map((n) => ({ label: `BMP の外の漢字 𠮷 × ${String(n)}・絵文字 🍣 × ${String(n)}`, host: '𠮷'.repeat(n), guest: '🍣'.repeat(n) })),
     { label: '結合の絵文字（👨‍👩‍👧 を 12 個・👨‍👩‍👧山田）', host: '👨\u200D👩\u200D👧'.repeat(12), guest: '👨\u200D👩\u200D👧山田' },
   ] as const) {
     test(`Given ${nameCase.label} / When 1920×1080・1280×720・640×480 で開く / Then 名前が札の中で欠けない（BMP の外の字を半角の幅で数えて、字が大きすぎて末尾が切れない。レビュー 13）`, async ({ page, openPeer }) => {
@@ -609,9 +610,8 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
   });
 
   for (const nameCase of [
-    { label: '8 字の名前（たかはしけんいち）', host: 'たかはしけんいち', guest: '渡辺 健一郎' },
+    // 「8 字×渡辺 健一郎」「山田×Christopher Montgomery」は、下の「並びの切り替え位置」の掃引が同じ高さと幅を測る（#856）
     { label: '大文字の英字の名前（WILLIAM WORTHINGTON・MMMMMMMM WWWWWWWW）', host: 'WILLIAM WORTHINGTON', guest: 'MMMMMMMM WWWWWWWW' },
-    { label: '長い次の人（Christopher Montgomery）', host: '山田', guest: 'Christopher Montgomery' },
     { label: '長い英字の名前（Mo Montgomery-Worthington Li・Ng Wolverhampton Yu）', host: 'Mo Montgomery-Worthington Li', guest: 'Ng Wolverhampton Yu' },
     { label: '短い名前（2 字）', host: '山田', guest: '佐藤' },
   ] as const) {
@@ -833,25 +833,30 @@ test.describe('映す画面は、どの大きさでも画面に収まり、数�
       await startGlanceSession(page, openPeer, undefined, { host: pair.host, guest: pair.guest });
       const display = await openDisplayPage(page, page.context());
       await display.emulateMedia({ reducedMotion: 'reduce' });
-      // 並びが変わる幅は高さ 480・500・720・1080 で 600・629・985・1503（実測）。その前後と、高さ 480 の幅 640（接続の行の高さを幅で切り替えていたとき 66% 跳んだ。レビュー 11）
-      const windows: [number, number, number][] = [[480, 586, 606], [480, 632, 650], [500, 615, 635], [720, 971, 991], [1080, 1489, 1509]];
+      // 横並びに変わる幅は高さ 480・500・720・1080 で 638・669・985・1503（#856 で測り直した。前の 600・629 は境目から外れていた）。その前後 4px を測る。
+      // 高さ 480 の窓は幅 639→640 を含む（接続の行の高さを幅 640 で切り替えていたとき 66% 跳んだ。レビュー 11）
+      const windows = [[480, 638], [500, 669], [720, 985], [1080, 1503]] as const;
       const failures: string[] = [];
-      let measured = 0;
-      for (const [height, from, to] of windows) {
+      for (const [height, center] of windows) {
         let previous: Light | null = null;
-        for (let width = from; width <= to; width += 1) {
+        let sawStacked = false;
+        let sawSide = false;
+        for (let width = center - 4; width <= center + 4; width += 1) {
           const m = await settleLight(display, width, height);
-          measured += 1;
+          if (m.stacked) sawStacked = true;
+          else sawSide = true;
           if (previous) {
             m.fonts.forEach((font, i) => {
               const before = previous!.fonts[i]!;
-              if (Math.abs(font - before) / Math.max(font, before) > 0.2) failures.push(`高さ ${String(height)}: 幅 ${String(width - 1)}→${String(width)} で ${String(i)} 枚目の名前の字が跳ぶ（${before.toFixed(1)}→${font.toFixed(1)}px）`);
+              // 前の値で割る（増える向きは、大きい方で割るより厳しい）
+              if (Math.abs(font - before) / before > 0.2) failures.push(`高さ ${String(height)}: 幅 ${String(width - 1)}→${String(width)} で ${String(i)} 枚目の名前の字が跳ぶ（${before.toFixed(1)}→${font.toFixed(1)}px）`);
             });
           }
           previous = m;
         }
+        // 空振りの防止: 窓を狭くしたので、並びの変わる幅が窓の外へ動いたら落とす
+        if (!sawStacked || !sawSide) failures.push(`高さ ${String(height)}: 幅 ${String(center - 4)}〜${String(center + 4)} に並びの境目が無い（縦並び ${String(sawStacked)}・横並び ${String(sawSide)}。窓の中心を測り直す）`);
       }
-      expect(measured, '掃引が空').toBeGreaterThan(80);
       expect(failures, '名前の字の 1px の跳び').toEqual([]);
     });
   }
