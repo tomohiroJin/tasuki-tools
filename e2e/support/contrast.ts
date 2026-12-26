@@ -17,7 +17,7 @@ export interface Rgba {
   readonly a: number;
 }
 
-function parseColor(css: string): Rgba | null {
+export function parseColor(css: string): Rgba | null {
   const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)/.exec(css);
   if (m === null) return null;
   return {
@@ -44,11 +44,11 @@ function channel(value: number): number {
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
 
-function relativeLuminance({ r, g, b }: Rgba): number {
+export function relativeLuminance({ r, g, b }: Rgba): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
-function contrastRatio(fg: Rgba, bg: Rgba): number {
+export function contrastRatio(fg: Rgba, bg: Rgba): number {
   const [lighter, darker] = [relativeLuminance(fg), relativeLuminance(bg)].sort((x, y) => y - x);
   return ((lighter as number) + 0.05) / ((darker as number) + 0.05);
 }
