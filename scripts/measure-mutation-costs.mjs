@@ -32,8 +32,8 @@ import { MUTATIONS } from "./lib/mutation-declarations.mjs";
 /** 載せる目安（`mutation-weights.mjs` の JSDoc と手順書と同じ）: 組の合計がこの秒数以上で、見積もりの半分以下（実測が見積もりの 2 倍以上）。 */
 export const HEAVY_TOTAL_SECONDS = 30;
 
-/** ランナーの語（`npx vitest run`・`bun test`・`node --test`）。コマンドは、この語の後ろにフラグ、続けてテストの並び。 */
-const RUNNER_WORDS = { vitest: /\bvitest run\b/, bun: /\bbun test\b/, node: /\bnode --test\b/ };
+/** ランナーの語（`vitest.mjs run`（#856 より前のログは `npx vitest run`）・`bun test`・`node --test`）。コマンドは、この語の後ろにフラグ、続けてテストの並び。 */
+const RUNNER_WORDS = { vitest: /\bvitest(?:\.mjs)? run\b/, bun: /\bbun test\b/, node: /\bnode --test\b/ };
 
 /**
  * 対照のコマンド（`runTests` が出す文字列の、cwd の前まで）から、テストの並びを戻す。

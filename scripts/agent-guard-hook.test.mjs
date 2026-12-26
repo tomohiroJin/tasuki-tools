@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
  * 入口のフック（scripts/agent-guard-hook.mjs）を実際に起動する自己テスト（#504）。
  * 配線（本番デプロイの判定の後に先行 PR の判定を呼ぶこと）は部品のテストでは守れない。
  * gh と git は PATH の先頭に置いた偽物で、ネットワークは叩かない。
+ * 子の時間切れ（10 秒）を待つテストは `agent-guard-hook-timeout.test.mjs` に分けた（変異のたびに待たないため。#856）。
  */
 
 const HOOK = new URL("./agent-guard-hook.mjs", import.meta.url).pathname;
@@ -79,37 +80,6 @@ test("入口: cd の先が登録外なら、そこでは何も流さずに、確
   const out = run(t, "cd /tmp && gh pr create --title 'x（#9）'", { prs: pr });
   assertInformed(out);
   assert.match(out.systemMessage, /worktree ではありません/);
-});
-
-/** SIGTERM を無視し、孫（別のセッションに移った sleep と、同じグループの sleep）が出力の管を握ったままにする偽の gh を置いて起動する。 */
-function runWithStubbornGh(t, command) {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "hook-stubborn-"));
-  t.after(() => fs.rmSync(bin, { recursive: true, force: true }));
-  const tool = (name, body) => fs.writeFileSync(path.join(bin, name), `#!${process.execPath}\n${body}\n`, { mode: 0o755 });
-  tool(
-    "gh",
-    `const { spawn } = require("node:child_process");
-process.on("SIGTERM", () => {});
-spawn("sleep", ["30"], { stdio: "inherit" });
-spawn("sleep", ["30"], { stdio: "inherit", detached: true });
-setInterval(() => {}, 1000);`,
-  );
-  tool("git", `const a = process.argv.slice(2); if (a[0] === 'rev-parse') process.stdout.write('docs/9-x\\n'); else process.stdout.write('');`);
-  const started = performance.now();
-  const r = spawnSync(process.execPath, [HOOK], {
-    input: JSON.stringify({ tool_name: "Bash", cwd: bin, tool_input: { command } }),
-    encoding: "utf8",
-    timeout: 40_000,
-    env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
-  });
-  return { r, elapsed: performance.now() - started };
-}
-
-test("入口: 孫が出力の管を握ったままでも、子の上限（10 秒）の少し上で、確かめられなかったと知らせて終わる", (t) => {
-  const { r, elapsed } = runWithStubbornGh(t, 'gh pr create --title "x（#9）"');
-  assert.equal(r.status, 0, r.stderr);
-  assertInformed(JSON.parse(r.stdout));
-  assert.ok(elapsed < 16_000, `終わるまでに ${elapsed} ms かかった（フックの時間切れを超えうる）`);
 });
 
 /** 本物の git で作った作業ツリーの cwd と、偽の gh（先行 PR は無い）で入口を起動する（#578 の判定の配線）。 */

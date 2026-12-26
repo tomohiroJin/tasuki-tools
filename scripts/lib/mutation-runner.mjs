@@ -73,16 +73,34 @@ export function detectRunner(pkgDir) {
 }
 
 /**
+ * 対象のパッケージ自身の vitest の入口のパス。`npx` を挟まないのは、起動のたびに解決で 0.4 秒ほどかかるため（#856）。
+ * 無ければ例外にする。上の階層や別の版へ倒すと、パッケージのテストと違う版で判定することになる。
+ */
+function resolveVitestEntry(pkg) {
+  const dir = path.join(WORKSPACE_ROOT, pkg, "node_modules", "vitest");
+  const pkgJsonPath = path.join(dir, "package.json");
+  if (!fs.existsSync(pkgJsonPath)) {
+    throw new Error(`vitest が見つかりません（${pkg}/node_modules/vitest）。pnpm install を流してください。`);
+  }
+  return path.join(dir, JSON.parse(fs.readFileSync(pkgJsonPath, "utf8")).bin.vitest);
+}
+
+/**
  * ランナーごとに、実行コマンドと引数を組み立てる。
  *
  * `testWorkers` はテストランナーの並列の上限（`--jobs` の子が受け取る。`scripts/lib/mutation-parallel.mjs` の
  * testWorkersPerJob）。null なら今までのコマンドのまま。bun test は 1 つのプロセスの中でファイルを順に流すので足さない。
+ *
+ * `stopAtFirstFailure` は、最初の失敗で止めるか（#856）。1 本落ちれば「検出」と決まるので、検出の実行にだけ渡す。
+ * `--full` では無視する。効くのは vitest だけ: `node --test` には同じ指定が無く、`bun test --bail` は落ちた後に `afterAll` を
+ * 流さずに終わるので、テストが起こしたサーバーの子プロセスが残る。
  */
-export function buildCommand(runner, mutation, full, testWorkers = null) {
+export function buildCommand(runner, mutation, full, testWorkers = null, stopAtFirstFailure = false) {
   switch (runner) {
     case "vitest": {
+      const bail = stopAtFirstFailure && !full ? ["--bail=1"] : [];
       const limit = testWorkers === null ? [] : [`--maxWorkers=${testWorkers}`];
-      return { cmd: "npx", args: ["vitest", "run", ...limit, ...(full ? [] : mutation.tests)] };
+      return { cmd: process.execPath, args: [resolveVitestEntry(mutation.pkg), "run", ...limit, ...bail, ...(full ? [] : mutation.tests)] };
     }
     case "bun":
       return { cmd: resolveBunBin(), args: full ? ["test"] : ["test", ...mutation.tests] };
@@ -117,15 +135,17 @@ export function buildCommand(runner, mutation, full, testWorkers = null) {
  * 実行する。
  * full=false: 対応表のテストファイルのみ（既定）。
  * full=true : パッケージ全体（--full）。
+ * stopAtFirstFailure: 最初の失敗で止める（変異を当てた後の実行だけ。{@link buildCommand}）。
+ * spawn: 子プロセスの起動（自己テストが偽物を渡す）。
  * @returns {{passed: boolean, exitCode: number|null, output: string, command: string}}
  *          passed は「テストが 1 件も落ちずに完走した」= exit code 0。
  *          「検出」かどうかの解釈は呼び出し側（対照実行か変異後の実行か）で決める。
  */
-export function runTests(mutation, full, testWorkers = null) {
+export function runTests(mutation, full, testWorkers = null, stopAtFirstFailure = false, spawn = spawnSync) {
   const pkgDir = path.join(WORKSPACE_ROOT, mutation.pkg);
   const runner = detectRunner(pkgDir);
-  const { cmd, args } = buildCommand(runner, mutation, full, testWorkers);
-  const result = spawnSync(cmd, args, {
+  const { cmd, args } = buildCommand(runner, mutation, full, testWorkers, stopAtFirstFailure);
+  const result = spawn(cmd, args, {
     cwd: pkgDir,
     stdio: "pipe",
     encoding: "utf8",

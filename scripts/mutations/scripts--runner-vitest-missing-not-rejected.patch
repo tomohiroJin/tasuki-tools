@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/mutation-runner.mjs b/scripts/lib/mutation-runner.mjs
+index a520f44d7..251b1930f 100644
+--- a/scripts/lib/mutation-runner.mjs
++++ b/scripts/lib/mutation-runner.mjs
+@@ -80,6 +80,7 @@ function resolveVitestEntry(pkg) {
+   const dir = path.join(WORKSPACE_ROOT, pkg, "node_modules", "vitest");
+   const pkgJsonPath = path.join(dir, "package.json");
+   if (!fs.existsSync(pkgJsonPath)) {
++    return "vitest";
+     throw new Error(`vitest が見つかりません（${pkg}/node_modules/vitest）。pnpm install を流してください。`);
+   }
+   return path.join(dir, JSON.parse(fs.readFileSync(pkgJsonPath, "utf8")).bin.vitest);

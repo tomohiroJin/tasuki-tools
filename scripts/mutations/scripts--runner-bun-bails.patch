@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-runner.mjs b/scripts/lib/mutation-runner.mjs
+index a520f44d7..2649a49a2 100644
+--- a/scripts/lib/mutation-runner.mjs
++++ b/scripts/lib/mutation-runner.mjs
+@@ -103,7 +103,7 @@ export function buildCommand(runner, mutation, full, testWorkers = null, stopAtF
+       return { cmd: process.execPath, args: [resolveVitestEntry(mutation.pkg), "run", ...limit, ...bail, ...(full ? [] : mutation.tests)] };
+     }
+     case "bun":
+-      return { cmd: resolveBunBin(), args: full ? ["test"] : ["test", ...mutation.tests] };
++      return { cmd: resolveBunBin(), args: full ? ["test"] : ["test", ...(stopAtFirstFailure ? ["--bail=1"] : []), ...mutation.tests] };
+     case "node": {
+       const nodeLimit = testWorkers === null ? [] : [`--test-concurrency=${testWorkers}`];
+       if (full) {

@@ -1,0 +1,13 @@
+diff --git a/scripts/measure-mutation-costs.mjs b/scripts/measure-mutation-costs.mjs
+index 0f535a0c1..11da511ca 100644
+--- a/scripts/measure-mutation-costs.mjs
++++ b/scripts/measure-mutation-costs.mjs
+@@ -33,7 +33,7 @@ import { MUTATIONS } from "./lib/mutation-declarations.mjs";
+ export const HEAVY_TOTAL_SECONDS = 30;
+ 
+ /** ランナーの語（`vitest.mjs run`（#856 より前のログは `npx vitest run`）・`bun test`・`node --test`）。コマンドは、この語の後ろにフラグ、続けてテストの並び。 */
+-const RUNNER_WORDS = { vitest: /\bvitest(?:\.mjs)? run\b/, bun: /\bbun test\b/, node: /\bnode --test\b/ };
++const RUNNER_WORDS = { vitest: /\bvitest run\b/, bun: /\bbun test\b/, node: /\bnode --test\b/ };
+ 
+ /**
+  * 対照のコマンド（`runTests` が出す文字列の、cwd の前まで）から、テストの並びを戻す。
