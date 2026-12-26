@@ -1,0 +1,28 @@
+diff --git a/scripts/lib/structure/unreachable-elements.mjs b/scripts/lib/structure/unreachable-elements.mjs
+index 8a7c92223..accb0462e 100644
+--- a/scripts/lib/structure/unreachable-elements.mjs
++++ b/scripts/lib/structure/unreachable-elements.mjs
+@@ -168,11 +168,11 @@ const strippedByContent = new Map();
+  * 判定は、最大で「記号の数 × 製品コードのファイル数」だけ呼ばれるので、剥がした結果を覚える（#856。覚えないと監査の時間の大半を占める）。
+  * **鍵はパスでなく中身にする。** パスにすると、同じパスで中身の違うソースを渡したときに古い答えを返す。
+  */
+-function strippedForReference(source) {
+-  const known = strippedByContent.get(source);
++function strippedForReference(source, file) {
++  const known = strippedByContent.get(file);
+   if (known !== undefined) return known;
+   const stripped = stripStringsAndComments(stripNamedReexports(source));
+-  strippedByContent.set(source, stripped);
++  strippedByContent.set(file, stripped);
+   return stripped;
+ }
+ 
+@@ -183,7 +183,7 @@ export function isReferencedElsewhere(name, ownFile, productSources) {
+   for (const [file, src] of productSources) {
+     if (file === ownFile) continue;
+     // 欠陥4の修正: 文字列リテラル・コメントを除去してから照合し、識別子としての使用のみを見る。
+-    if (!re.test(strippedForReference(src))) continue;
++    if (!re.test(strippedForReference(src, file))) continue;
+     // 同じパッケージの中なら、識別子が一致すればその記号の参照である（相対 import で届く）。
+     if (ownPackageDir === null || file.startsWith(ownPackageDir)) return true;
+     // **別のパッケージからの参照は、公開元を取り込んでいるファイルに限る（#214）。**
