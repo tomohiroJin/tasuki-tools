@@ -56,6 +56,8 @@ const FIXTURE = [
 describe("commandToTests: 対照のコマンドからテストの並びを戻す", () => {
   test("vitest・bun・node のそれぞれで、前置きとフラグを除いたテストの並びになる", () => {
     assert.deepEqual(commandToTests("npx vitest run --maxWorkers=1 test/a.test.ts test/b.test.ts", "vitest"), ["test/a.test.ts", "test/b.test.ts"]);
+    // #856 から npx を挟まず、入口のファイルを Node で起動する。前の形のログも読めるままにする
+    assert.deepEqual(commandToTests("/opt/node /w/packages/x/node_modules/vitest/vitest.mjs run --maxWorkers=1 test/a.test.ts", "vitest"), ["test/a.test.ts"]);
     assert.deepEqual(commandToTests("bun test test/live.test.ts", "bun"), ["test/live.test.ts"]);
     assert.deepEqual(commandToTests("node --test --test-concurrency=1 lib/x.test.mjs b.test.mjs", "node"), ["lib/x.test.mjs", "b.test.mjs"]);
   });

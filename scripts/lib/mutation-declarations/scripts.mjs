@@ -2271,7 +2271,7 @@ export const PKG_MUTATIONS = [
     label: '単純でない形の候補（cd && git stash ほか）を、確かめずに通す',
     patch: "m1507-discard-unknown-form-passes.patch",
     pkg: "scripts",
-    tests: ["lib/discard-guard.test.mjs", "agent-guard-hook.test.mjs"],
+    tests: ["lib/discard-guard.test.mjs"],
     note: RESERVED_1500_1569 + " " + '#578。cd 先や GIT_DIR を使った git stash・restore が、変更の有無を確かめられずに素通りし、別の作業の未コミットの変更が消える。',
   },
   {
@@ -2319,7 +2319,7 @@ export const PKG_MUTATIONS = [
     label: 'どのパッケージにも当たらない --filter を聞かない',
     patch: "m1513-pnpm-filter-nonmatching-passes.patch",
     pkg: "scripts",
-    tests: ["lib/pnpm-filter-guard.test.mjs", "agent-guard-hook.test.mjs"],
+    tests: ["lib/pnpm-filter-guard.test.mjs"],
     note: RESERVED_1500_1569 + " " + '#578。@tasuki/tasuki-sync のような実在しない名前で、テストが 1 本も走らずに緑になる。',
   },
   {
@@ -2873,7 +2873,7 @@ export const PKG_MUTATIONS = [
     label: "git -C の先が実在するディレクトリかを見ない",
     patch: "m1707-discard-dash-c-skips-dir-exists.patch",
     pkg: "scripts",
-    tests: ["lib/discard-guard.test.mjs", "agent-guard-hook.test.mjs"],
+    tests: ["lib/discard-guard.test.mjs"],
     note: RESERVED_1700_1719 + " " + "#612 の敵対的レビュー 1。git -C ../wt-6* checkout a.ts で a.ts を枝と取り違えて聞かずに通し、シェルが展開した作業ツリーの未コミットの変更が消える。",
   },
   {
@@ -3297,7 +3297,7 @@ export const PKG_MUTATIONS = [
     label: "フックの lookup が、番号ごとの状態をまとめるとき、past を not-run より先に採る",
     patch: "m1954-prior-pr-hook-lookup-past-hides-not-run.patch",
     pkg: "scripts",
-    tests: ["lib/prior-pr-hook.test.mjs", "agent-guard-hook.test.mjs"],
+    tests: ["lib/prior-pr-hook.test.mjs"],
     note: RESERVED_1950_1959 + " " + "#622。片方の番号を確かめられなかったのに、もう片方が過去だけという理由で通す。",
   },
   {
@@ -3313,7 +3313,7 @@ export const PKG_MUTATIONS = [
     label: "フックが、マージ済み・閉じた PR だけ（past）のとき、行を見せずに何も出さない",
     patch: "m1956-prior-pr-hook-past-silent.patch",
     pkg: "scripts",
-    tests: ["lib/prior-pr-hook.test.mjs", "agent-guard-hook.test.mjs"],
+    tests: ["lib/prior-pr-hook.test.mjs"],
     note: RESERVED_1950_1959 + " " + "#622 のレビュー。題の番号だけで当たった過去の PR は、どの経路でも行が出ない。",
   },
   {
@@ -3329,7 +3329,7 @@ export const PKG_MUTATIONS = [
     label: "入口が、ask と止めずに知らせる出力が同時のとき、知らせを ask の理由に足さず落とす",
     patch: "m1958-hook-combine-info-dropped-with-ask.patch",
     pkg: "scripts",
-    tests: ["lib/hook-combine.test.mjs", "agent-guard-hook.test.mjs"],
+    tests: ["lib/hook-combine.test.mjs"],
     note: RESERVED_1950_1959 + " " + "#622 のレビュー。過去の PR の行が、人の確認の場面でだけ消える。",
   },
   {
@@ -3337,7 +3337,7 @@ export const PKG_MUTATIONS = [
     label: "入口が、知らせを ask の理由に足すとき、行だけでなく「止めずに知らせます」の文までそのまま足す",
     patch: "m1959-hook-combine-info-text-with-stop-note.patch",
     pkg: "scripts",
-    tests: ["lib/hook-combine.test.mjs", "agent-guard-hook.test.mjs"],
+    tests: ["lib/hook-combine.test.mjs"],
     note: RESERVED_1950_1959 + " " + "#622 の 2 回目のレビュー。人の確認が要る場面で、理由文が「止めずに」と「人の確認が要ります」を並べて矛盾する。",
   },
   {
@@ -4905,5 +4905,26 @@ export const PKG_MUTATIONS = [
     pkg: "scripts",
     tests: ["e2e-shard-workflow.test.mjs"],
     note: "#856 のレビュー。落ちないまま件数の等分へ戻り、重い spec の寄ったシャードだけが長くなる。",
+  },
+  {
+    label: "検出の実行を、最初の失敗で止めない",
+    patch: "scripts--runner-detection-without-bail.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-runner.test.mjs"],
+    note: "#856。判定は変わらないまま、落ちたテストの後ろの時間切れを全部待ち、変異検査が黙って遅くなる。",
+  },
+  {
+    label: "パッケージに vitest が無いとき、例外にせず名前だけのコマンドを組む",
+    patch: "scripts--runner-vitest-missing-not-rejected.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-runner.test.mjs"],
+    note: "#856。入れ忘れが、直し方の分からない対照実行の失敗になる。",
+  },
+  {
+    label: "CI のログの数え上げが、npx を挟まない vitest のコマンドを読めない",
+    patch: "scripts--measure-costs-old-vitest-word-only.patch",
+    pkg: "scripts",
+    tests: ["measure-mutation-costs.test.mjs"],
+    note: "#856。組の鍵がずれ、重さの表を測り直しても、どの組にも当たらない。",
   },
 ];

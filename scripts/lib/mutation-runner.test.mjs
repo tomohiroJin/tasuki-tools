@@ -96,20 +96,57 @@ describe("detectRunner: ランナーの決め方", () => {
 describe("テストランナーの並列の上限（--jobs の子・#481 レビュー）", () => {
   const m = { id: 1, pkg: "scripts", tests: ["lib/a.test.mjs"] };
 
+  // vitest の入口は対象のパッケージから解くので、実在するパッケージを指す。先頭の 1 つは入口のパス
+  const v = { id: 2, pkg: "packages/web-kit", tests: ["tests/a.test.ts"] };
+  const vitestArgs = (...rest) => buildCommand("vitest", v, ...rest).args.slice(1);
+
   test("vitest には --maxWorkers を、node --test には --test-concurrency を足す", () => {
-    assert.deepEqual(buildCommand("vitest", m, false, 1).args, ["vitest", "run", "--maxWorkers=1", "lib/a.test.mjs"]);
+    assert.deepEqual(vitestArgs(false, 1), ["run", "--maxWorkers=1", "tests/a.test.ts"]);
     assert.deepEqual(buildCommand("node", m, false, 2).args, ["--test", "--test-concurrency=2", "lib/a.test.mjs"]);
-    assert.deepEqual(buildCommand("vitest", m, true, 1).args, ["vitest", "run", "--maxWorkers=1"]);
+    assert.deepEqual(vitestArgs(true, 1), ["run", "--maxWorkers=1"]);
   });
 
   test("上限が無ければ今までのコマンドのまま（直列の実行は変えない）", () => {
-    assert.deepEqual(buildCommand("vitest", m, false).args, ["vitest", "run", "lib/a.test.mjs"]);
+    assert.deepEqual(vitestArgs(false), ["run", "tests/a.test.ts"]);
     assert.deepEqual(buildCommand("node", m, false, null).args, ["--test", "lib/a.test.mjs"]);
   });
 
   test("bun test は 1 つのプロセスの中でファイルを順に流すので、足さない", () => {
     const sync = { id: 3, pkg: "apps/tasuki-sync", tests: ["test/a.test.ts"] };
     assert.deepEqual(buildCommand("bun", sync, false, 1).args, ["test", "test/a.test.ts"]);
+  });
+});
+
+describe("最初の失敗で止める（検出の実行だけ・#856）", () => {
+  const web = { id: 2, pkg: "packages/web-kit", tests: ["tests/a.test.ts"] };
+  const sync = { id: 3, pkg: "apps/tasuki-sync", tests: ["test/a.test.ts"] };
+  const scripts = { id: 1, pkg: "scripts", tests: ["lib/a.test.mjs"] };
+
+  test("vitest と bun test には --bail=1 を足す。node --test には同じ指定が無いので足さない", () => {
+    assert.deepEqual(buildCommand("vitest", web, false, 1, true).args.slice(1), ["run", "--maxWorkers=1", "--bail=1", "tests/a.test.ts"]);
+    assert.deepEqual(buildCommand("bun", sync, false, 1, true).args, ["test", "--bail=1", "test/a.test.ts"]);
+    assert.deepEqual(buildCommand("node", scripts, false, null, true).args, ["--test", "lib/a.test.mjs"]);
+  });
+
+  test("指定しなければ足さない（対照の実行）。--full は指定しても足さない（全体を流すための指定）", () => {
+    for (const [runner, m] of [["vitest", web], ["bun", sync]]) {
+      assert.equal(buildCommand(runner, m, false, 1).args.includes("--bail=1"), false, `${runner} の対照`);
+      assert.equal(buildCommand(runner, m, true, 1, true).args.includes("--bail=1"), false, `${runner} の --full`);
+    }
+  });
+});
+
+describe("vitest の入口（npx を挟まない・#856）", () => {
+  test("対象のパッケージ自身の node_modules の vitest を、いまの Node で起動する", () => {
+    const { cmd, args } = buildCommand("vitest", { id: 2, pkg: "packages/web-kit", tests: [] }, false);
+    assert.equal(cmd, process.execPath);
+    assert.equal(args[0], path.resolve(SCRIPTS_DIR, "..", "packages/web-kit/node_modules/vitest/vitest.mjs"));
+    assert.ok(fs.existsSync(args[0]));
+  });
+
+  test("パッケージに vitest が無ければ例外（上の階層や別の版へ倒さない）", () => {
+    // Given: vitest を持たない scripts/（上の階層にあっても使わない）
+    assert.throws(() => buildCommand("vitest", { id: 1, pkg: "scripts", tests: ["a"] }, false), /vitest が見つかりません（scripts\/node_modules/);
   });
 });
 

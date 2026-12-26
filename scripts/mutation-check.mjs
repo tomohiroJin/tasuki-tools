@@ -25,7 +25,7 @@
  *
  * テストランナー:
  * リポジトリには 3 種類のランナーが混在する（apps/tasuki-sync は bun test、
- * packages/ui は node --test、それ以外は vitest）。全パッケージへ npx vitest を
+ * packages/ui は node --test、それ以外は vitest）。全パッケージへ vitest を
  * 決め打ちすると、ランナーが違うパッケージでは「コマンドが見つからない」まま
  * exit code が非 0 になり、テストを 1 件も実行せずに「検出」と誤報告する
  * （#136 で発覚。apps/tasuki-sync の変異 #3・#5・#10 がこの状態だった）。
@@ -46,6 +46,7 @@
  * 「テストが見つからない」旨のメッセージを文字列一致で拾う個別ガードは不要になる
  * （かつてはここに vitest 専用の "No test files found" 一致があったが、対照実行に
  * 一本化して削除した）。
+ * 変異を当てた後の実行にだけ、最初の失敗で止める指定（vitest・bun の `--bail=1`）を足す（1 本落ちれば検出と決まる。#856）。
  *
  * 安全性:
  * - 作業ツリーに未コミット変更がある状態では実行を拒否する（変異が復元で消えると
@@ -428,7 +429,7 @@ function main() {
     let restored = false;
     try {
       applyMutation(mutation);
-      const testResult = runTests(mutation, full, testWorkers);
+      const testResult = runTests(mutation, full, testWorkers, true);
       outcome = { ...mutation, detected: !testResult.passed, exitCode: testResult.exitCode, output: testResult.output };
     } finally {
       restored = restoreCurrentMutation();

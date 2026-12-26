@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-runner.mjs b/scripts/lib/mutation-runner.mjs
+index c0665037c..58019a062 100644
+--- a/scripts/lib/mutation-runner.mjs
++++ b/scripts/lib/mutation-runner.mjs
+@@ -95,7 +95,7 @@ function resolveVitestEntry(pkg) {
+  * `--full` では無視する。`node --test` には同じ指定が無い。
+  */
+ export function buildCommand(runner, mutation, full, testWorkers = null, stopAtFirstFailure = false) {
+-  const bail = stopAtFirstFailure && !full ? ["--bail=1"] : [];
++  const bail = [];
+   switch (runner) {
+     case "vitest": {
+       const limit = testWorkers === null ? [] : [`--maxWorkers=${testWorkers}`];
