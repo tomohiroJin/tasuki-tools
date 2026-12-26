@@ -704,6 +704,7 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
       await loadSampleAndStart(page);
       await page.getByRole('button', { name: '映す表示', exact: true }).click();
       const measure = (): ReturnType<typeof measureOn> => measureOn(page);
+      const size = `${width}×${height}`;
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(300);
       const before = await measure();
@@ -723,22 +724,24 @@ test.describe('進行タイマーの映す表示の知らせは盤に重なら�
           expect(s.overlaps, `${label}（${width}×${height}）: scrollTop ${y} の知らせの重なり`).toEqual({ ...noOverlap, strip: s.overlaps['strip'] });
         }
         await page.locator('.projection').evaluate((el) => el.scrollTo(0, 0));
+        // 測っている間に知らせが消えていたら、重なりは 0 になって緑に見える
+        expect(await page.locator('.projection-notice').isVisible(), `${label}（${size}）: 測り終える前に知らせが消えた`).toBe(true);
       };
       await page.keyboard.press('ArrowRight');
-      await expect(page.locator('.projection-notice')).toBeVisible();
+      await expect(page.locator('.projection-notice'), `${size}: 知らせが出ない`).toBeVisible();
       await check('進んだ直後');
       await page.keyboard.press('ArrowLeft');
-      await expect(page.locator('.projection-notice').getByText('取り消しました')).toBeVisible();
+      await expect(page.locator('.projection-notice').getByText('取り消しました'), `${size}: 知らせが出ない`).toBeVisible();
       await check('取り消した直後');
-      await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 8000 });
+      await expect(page.locator('.projection-notice'), `${size}: 知らせが消えない`).toHaveCount(0, { timeout: 8000 });
       // 窓が閉じるのを待ち、窓の外の ← で戻る
       await page.keyboard.press('ArrowRight');
-      await expect(page.locator('.projection-notice')).toBeVisible();
-      await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 20_000 });
+      await expect(page.locator('.projection-notice'), `${size}: 知らせが出ない`).toBeVisible();
+      await expect(page.locator('.projection-notice'), `${size}: 知らせが消えない`).toHaveCount(0, { timeout: 20_000 });
       await page.keyboard.press('ArrowLeft');
-      await expect(page.locator('.projection-notice').getByText('に戻りました')).toBeVisible();
+      await expect(page.locator('.projection-notice').getByText('に戻りました'), `${size}: 知らせが出ない`).toBeVisible();
       await check('戻った直後');
-      await expect(page.locator('.projection-notice')).toHaveCount(0, { timeout: 8000 });
+      await expect(page.locator('.projection-notice'), `${size}: 知らせが消えない`).toHaveCount(0, { timeout: 8000 });
     };
     // 取り消しの窓と知らせが消えるのを実時間で待つ（1 つ約 20 秒）ので、大きさごとに別のルームの別の画面を開き、同時に流す（#856）
     const others = [await openPeer('notice-568x320'), await openPeer('notice-768x1024'), await openPeer('notice-1280x720')] as const;
