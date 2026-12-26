@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-runner.mjs b/scripts/lib/mutation-runner.mjs
+index a520f44d7..9735b6a4d 100644
+--- a/scripts/lib/mutation-runner.mjs
++++ b/scripts/lib/mutation-runner.mjs
+@@ -144,7 +144,7 @@ export function buildCommand(runner, mutation, full, testWorkers = null, stopAtF
+ export function runTests(mutation, full, testWorkers = null, stopAtFirstFailure = false, spawn = spawnSync) {
+   const pkgDir = path.join(WORKSPACE_ROOT, mutation.pkg);
+   const runner = detectRunner(pkgDir);
+-  const { cmd, args } = buildCommand(runner, mutation, full, testWorkers, stopAtFirstFailure);
++  const { cmd, args } = buildCommand(runner, mutation, full, testWorkers);
+   const result = spawn(cmd, args, {
+     cwd: pkgDir,
+     stdio: "pipe",

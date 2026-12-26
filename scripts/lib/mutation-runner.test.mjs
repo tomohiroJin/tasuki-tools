@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { detectRunner, buildCommand, controlKeyOf } from "./mutation-runner.mjs";
+import { detectRunner, buildCommand, controlKeyOf, runTests } from "./mutation-runner.mjs";
 
 /**
  * `scripts/lib/mutation-runner.mjs` の自己テスト。もとは `scripts/mutation-check.test.mjs` にあった（#174・#481）。
@@ -122,17 +122,27 @@ describe("最初の失敗で止める（検出の実行だけ・#856）", () => 
   const sync = { id: 3, pkg: "apps/tasuki-sync", tests: ["test/a.test.ts"] };
   const scripts = { id: 1, pkg: "scripts", tests: ["lib/a.test.mjs"] };
 
-  test("vitest と bun test には --bail=1 を足す。node --test には同じ指定が無いので足さない", () => {
+  test("vitest には --bail=1 を足す。bun test と node --test には足さない", () => {
     assert.deepEqual(buildCommand("vitest", web, false, 1, true).args.slice(1), ["run", "--maxWorkers=1", "--bail=1", "tests/a.test.ts"]);
-    assert.deepEqual(buildCommand("bun", sync, false, 1, true).args, ["test", "--bail=1", "test/a.test.ts"]);
+    // bun は --bail で終わるとき afterAll を流さず、テストが起こしたサーバーの子プロセスが残る（#856 のレビュー）
+    assert.deepEqual(buildCommand("bun", sync, false, 1, true).args, ["test", "test/a.test.ts"]);
     assert.deepEqual(buildCommand("node", scripts, false, null, true).args, ["--test", "lib/a.test.mjs"]);
   });
 
   test("指定しなければ足さない（対照の実行）。--full は指定しても足さない（全体を流すための指定）", () => {
-    for (const [runner, m] of [["vitest", web], ["bun", sync]]) {
-      assert.equal(buildCommand(runner, m, false, 1).args.includes("--bail=1"), false, `${runner} の対照`);
-      assert.equal(buildCommand(runner, m, true, 1, true).args.includes("--bail=1"), false, `${runner} の --full`);
-    }
+    assert.equal(buildCommand("vitest", web, false, 1).args.includes("--bail=1"), false, "対照");
+    assert.equal(buildCommand("vitest", web, true, 1, true).args.includes("--bail=1"), false, "--full");
+  });
+
+  test("runTests は、指定をコマンドまで渡す（切れても判定は変わらず、黙って遅くなるだけなので見る）", () => {
+    // Given: 起動だけを偽物にする（子プロセスは起こさない）
+    const calls = [];
+    const spawn = (cmd, args) => (calls.push(args), { status: 1, stdout: "", stderr: "" });
+    // When: 検出の実行と、対照の実行
+    runTests(web, false, 1, true, spawn);
+    runTests(web, false, 1, false, spawn);
+    // Then
+    assert.deepEqual(calls.map((args) => args.includes("--bail=1")), [true, false]);
   });
 });
 

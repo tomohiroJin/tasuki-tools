@@ -1,5 +1,5 @@
 diff --git a/scripts/lib/mutation-runner.mjs b/scripts/lib/mutation-runner.mjs
-index c0665037c..0724a4ca5 100644
+index a520f44d7..251b1930f 100644
 --- a/scripts/lib/mutation-runner.mjs
 +++ b/scripts/lib/mutation-runner.mjs
 @@ -80,6 +80,7 @@ function resolveVitestEntry(pkg) {

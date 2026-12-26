@@ -4927,4 +4927,18 @@ export const PKG_MUTATIONS = [
     tests: ["measure-mutation-costs.test.mjs"],
     note: "#856。組の鍵がずれ、重さの表を測り直しても、どの組にも当たらない。",
   },
+  {
+    label: "runTests が、最初の失敗で止める指定をコマンドへ渡さない",
+    patch: "scripts--run-tests-drops-bail.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-runner.test.mjs"],
+    note: "#856 のレビュー。判定は変わらないので、変異検査が黙って遅くなる。",
+  },
+  {
+    label: "bun test にも、最初の失敗で止める指定を付ける",
+    patch: "scripts--runner-bun-bails.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-runner.test.mjs"],
+    note: "#856 のレビュー。bun は --bail で終わるとき afterAll を流さず、テストが起こしたサーバーの子プロセスが残る。",
+  },
 ];
