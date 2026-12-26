@@ -643,7 +643,7 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     await openPanel(page);
 
     // When: 切り替えのたびに canvas が作り直される。新しい canvas に描画器（three が `data-engine` を付ける）ができるのを待つ
-    // 3 種を 2 巡。手放し損ねは、下の「生きた文脈は 1 つ」が 1 回分から捕まえるので、文脈が溜まってブラウザが警告する（約 16 個）まで回さない（#856）
+    // 3 種を 2 巡。手放し損ねは、下の「生きた文脈は 1 つ」が 1 回分から捕まえる。主スレッドでブラウザの警告が出る数（約 16 個）までは回さない（#856）
     const looks = ['lite', 'crystal', 'standard'] as const;
     const switches = looks.length * 2;
     for (let i = 0; i < switches; i += 1) {
