@@ -4879,6 +4879,20 @@ export const PKG_MUTATIONS = [
     note: "#740。入れた環境で表記の顔ぶれが変わり、別の OS で作り直すと CI の照合が赤くなる。",
   },
   {
+    label: "構造の監査が、剥がした結果をソースの中身でなくパスで覚える",
+    patch: "scripts--structure-strip-memo-by-path.patch",
+    pkg: "scripts",
+    tests: ["audit-structure.test.mjs"],
+    note: "#856。同じパスで中身の違うソースを渡すと古い答えを返し、使われていない公開記号を見逃す。",
+  },
+  {
+    label: "構造の監査が、素通しの再エクスポートを参照に数える",
+    patch: "scripts--structure-counts-reexport-as-reference.patch",
+    pkg: "scripts",
+    tests: ["audit-structure.test.mjs"],
+    note: "#856 のレビュー。使われていない公開記号の数が実際より小さく出て、良くなったように見える。",
+  },
+  {
     label: "local-check が、E2E のシャードの重みの数を matrix の行数と照合しない",
     patch: "scripts--local-shard-weights-count-unchecked.patch",
     pkg: "scripts",
