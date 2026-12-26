@@ -42,7 +42,7 @@ export async function createRoomAndOpenDice(page: Page, name: string): Promise<s
  * （3D の盤の品質の欄が枠から消え、枠の中身の高さが変わる）。
  * 動きを減らす設定で数字の盤にしないのは、ログの行が止まる前から出て、全部の要素に短い遷移が付く（変えた直後に読むと前の値が返る）から。
  *
- * 前提（盤の外の箱がどちらの描き方でも同じ）は `dice-layout.spec.ts` の「盤の描き方が変わっても」の試験が見張る。
+ * 前提（盤の外の箱と見た目がどちらの描き方でも同じ）は `dice-layout.spec.ts` の「盤の描き方が変わっても」の試験が見張る。
  */
 export async function createRoomAndOpenNumbersDice(page: Page, name: string): Promise<string> {
   await denyWebgl2(page);

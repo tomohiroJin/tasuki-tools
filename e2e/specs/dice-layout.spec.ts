@@ -130,22 +130,25 @@ test.describe('ダイスの盤は 6 つの大きさで大きく出て、状態�
  * @requirements #856（札とログの試験を、数字の盤で流す前提）
  *
  * 札の並び・ログ・入力の帯を測る試験は、速い数字の盤で流す（`createRoomAndOpenNumbersDice`）。3D の盤でも同じ配置であることを、ここで見張る。
- * 同じルーム・同じ出目のまま、3D の盤で全部の大きさを測り、WebGL の文脈を落として数字の盤にしてからもう一度測る。比べるのは、盤の区画の箱と、
- * 盤の中を除く全部の要素の箱。
+ * 同じルーム・同じ出目のまま、3D の盤で全部の大きさを測り、WebGL の文脈を落として数字の盤にしてからもう一度測る。比べるのは、盤の区画と、
+ * 盤の中を除く全部の要素の、箱・色・端を薄く消すマスク・`data-*` の印（送る領域など）。大きさは、数字の盤で流す試験が使うものを含める（1024×640 と 1920×1080 も）。
  */
 test.describe('盤の描き方が変わっても、盤の外の配置は変わらない', () => {
-  /** 盤の区画の中を除く、全部の要素の箱（区画そのものは含む） */
-  const boxesOutsideBoard = (page: Page): Promise<string[]> =>
+  /** 盤の区画の中を除く、全部の要素の箱と見た目（区画そのものは含む） */
+  const looksOutsideBoard = (page: Page): Promise<string[]> =>
     page.evaluate(() =>
       [...document.body.querySelectorAll('*')]
         .filter((el) => el.closest('.dice-stage-area') === null || el.classList.contains('dice-stage-area'))
         .map((el) => {
           const { x, y, width, height } = el.getBoundingClientRect();
-          return `${el.tagName}.${el.getAttribute('class') ?? ''} ${[x, y, width, height].map((v) => v.toFixed(1)).join(' ')}（中身の高さ ${String(el.scrollHeight)}）`;
+          const style = getComputedStyle(el);
+          const look = `字 ${style.color}・地 ${style.backgroundColor}・縁 ${style.borderTopColor}・マスク ${style.maskImage}`;
+          const marks = el instanceof HTMLElement ? JSON.stringify(el.dataset) : '';
+          return `${el.tagName}.${el.getAttribute('class') ?? ''} ${[x, y, width, height].map((v) => v.toFixed(1)).join(' ')}（中身の高さ ${String(el.scrollHeight)}・${look}・印 ${marks}）`;
         }),
     );
 
-  test('Given 振った後の札・ログ / When 5 つの大きさ × 文字 100%・200% を、3D の盤と数字の盤で測る / Then 盤の外の要素の箱は全部同じ', async ({ page }) => {
+  test('Given 振った後の札・ログ / When 7 つの大きさ × 文字 100%・200% を、3D の盤と数字の盤で測る / Then 盤の外の要素の箱と見た目は全部同じ', async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     await trackWebglContexts(page);
@@ -163,7 +166,7 @@ test.describe('盤の描き方が変わっても、盤の外の配置は変わ�
         await page.evaluate((v) => {
           document.documentElement.style.fontSize = `${String(v)}%`;
         }, scale);
-        for (const size of SIZES.slice(0, 5)) {
+        for (const size of [...SIZES, { width: 1024, height: 640 }]) {
           for (const face of ['札', 'ログ'] as const) {
             await closeSheets(page);
             await page.setViewportSize(size);
@@ -171,7 +174,7 @@ test.describe('盤の描き方が変わっても、盤の外の配置は変わ�
             if (face === '札') await showPatterns(page);
             else await openLog(page);
             await page.evaluate(() => window.scrollTo(0, 0));
-            out.set(`${size.width}×${size.height}・文字 ${scale}%・${face}`, await settledBoxes(page, boxesOutsideBoard));
+            out.set(`${size.width}×${size.height}・文字 ${scale}%・${face}`, await settledRead(page, looksOutsideBoard));
           }
         }
       }
@@ -184,14 +187,14 @@ test.describe('盤の描き方が変わっても、盤の外の配置は変わ�
     await loseLiveWebglContext(page);
     await expectNumbersOnly(page);
     const numbers = await measureAll();
-    for (const [label, boxes] of stage3d) {
-      expect(boxes.length, `${label}: 測った要素がある`).toBeGreaterThan(30);
-      expect(numbers.get(label), `${label}: 数字の盤でも盤の外の箱は同じ`).toEqual(boxes);
+    for (const [label, looks] of stage3d) {
+      expect(looks.length, `${label}: 測った要素がある`).toBeGreaterThan(30);
+      expect(numbers.get(label), `${label}: 数字の盤でも盤の外の箱と見た目は同じ`).toEqual(looks);
     }
   });
 
   /** 続けて 3 回同じになるまで読む（幅を替えた後のログの測り直し・シートの開く動きの途中を読まない）。 */
-  async function settledBoxes(page: Page, read: (page: Page) => Promise<string[]>): Promise<string[]> {
+  async function settledRead(page: Page, read: (page: Page) => Promise<string[]>): Promise<string[]> {
     let last = await read(page);
     let same = 0;
     await expect
@@ -202,7 +205,7 @@ test.describe('盤の描き方が変わっても、盤の外の配置は変わ�
           last = now;
           return same;
         },
-        { message: '盤の外の箱が落ち着く', timeout: SETTLE_TIMEOUT_MS, intervals: [50] },
+        { message: '盤の外の配置が落ち着く', timeout: SETTLE_TIMEOUT_MS, intervals: [50] },
       )
       .toBeGreaterThanOrEqual(2);
     return last;
