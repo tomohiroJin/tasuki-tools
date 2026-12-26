@@ -45,6 +45,20 @@ describe("ci.yml の e2e 集約ジョブ（#801）", () => {
   });
 });
 
+describe("ci.yml の E2E のシャードの重み（#856）", () => {
+  test("e2e の段が PWTEST_SHARD_WEIGHTS を渡し、重みの数が matrix の行数と合い、どれも正の数", () => {
+    // Given
+    const step = stepsOf("e2e-shard").find((s) => s.includes("run: pnpm e2e "));
+    const rows = /^\s+shard: \[([\d, ]+)\]\s*$/m.exec(CI.slice(CI.indexOf("\n  e2e-shard:\n")))[1].split(",");
+    // When
+    const weights = /^\s+PWTEST_SHARD_WEIGHTS: "([\d:]+)"\s*$/m.exec(step)?.[1].split(":").map(Number);
+    // Then
+    assert.ok(weights, "PWTEST_SHARD_WEIGHTS がある");
+    assert.equal(weights.length, rows.length);
+    assert.ok(weights.every((w) => w > 0), "0 の重みは、そのシャードで 1 件も流さない");
+  });
+});
+
 /** ジョブの段（コメントを外したテキスト）。 */
 const stepsOf = (job) => {
   const found = splitJobs(CI).find((j) => j.name === job);

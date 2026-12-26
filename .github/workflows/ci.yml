@@ -88,7 +88,7 @@ jobs:
   # ユニットテストの結果を見るのに E2E の所要時間を待つことになる。
   # #801: 1 つのジョブ（2 ワーカー）で 33〜49 分かかっていたので、変異検査（下の mutation）と同じ方式で --shard k/n に分ける。
   # 全シャードの結果は、下の集約ジョブ `e2e`（main の必須チェックの名前）が 1 つにまとめる。**このジョブの名前を `e2e` に戻さない**。
-  # **増やすときは matrix の行を足し、集約ジョブ e2e の SHARD_TOTAL を合わせる**（スクリプトは変えない。ずれたら自己テストが落ちる）。
+  # **増やすときは matrix の行を足し、集約ジョブ e2e の SHARD_TOTAL と、下の PWTEST_SHARD_WEIGHTS の数を合わせる**（スクリプトは変えない。ずれたら自己テストが落ちる）。
   e2e-shard:
     name: e2e-shard (${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -171,6 +171,10 @@ jobs:
       - name: E2E（分けた 1 つ）
         if: steps.scope.outputs.code == 'true'
         env:
+          # シャードの境目の重み（#856）。Playwright は既定では件数だけで等分し、重い spec の寄ったシャードだけが長くなる。
+          # 値はシャードごとの件数の目安で、実測の秒が等しくなる位置で切ったもの。古くなっても漏れ・重なりは出ない（偏るだけ）。
+          # 数は matrix の行数と揃える（違うと Playwright が落ちる）。測り直し方は docs/guides/ci.md の「E2E のシャードの重み」。
+          PWTEST_SHARD_WEIGHTS: "170:102:441:174"
           SHARD_INDEX: ${{ strategy.job-index }}
           SHARD_TOTAL: ${{ strategy.job-total }}
         run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"

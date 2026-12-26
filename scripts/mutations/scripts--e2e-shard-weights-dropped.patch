@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index be87535c8..119ad1455 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -174,7 +174,6 @@ jobs:
+           # シャードの境目の重み（#856）。Playwright は既定では件数だけで等分し、重い spec の寄ったシャードだけが長くなる。
+           # 値はシャードごとの件数の目安で、実測の秒が等しくなる位置で切ったもの。古くなっても漏れ・重なりは出ない（偏るだけ）。
+           # 数は matrix の行数と揃える（違うと Playwright が落ちる）。測り直し方は docs/guides/ci.md の「E2E のシャードの重み」。
+-          PWTEST_SHARD_WEIGHTS: "170:102:441:174"
+           SHARD_INDEX: ${{ strategy.job-index }}
+           SHARD_TOTAL: ${{ strategy.job-total }}
+         run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"

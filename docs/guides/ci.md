@@ -57,7 +57,7 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 | `ci` | typecheck / lint / test / build | コードに関わる変更（`*.md` 以外が 1 つでもある） |
 | `quality` | 供給網の検証つきの install と、[検査系](./checks.md#検査系)の一覧のうち下の `docs`・`mutation` に無い監査・scripts の自己テスト・shellcheck | 同上 |
 | `docs` | リンク検査と、`*.md` や設定だけの変更でも流す監査（`audit-plan-gate`・`audit-agent-entries`・`audit-toolchain`・`audit-agent-guard`・`audit-codex-guard`・`audit-adr-index`） | **常時** |
-| `e2e-shard`（matrix の行ごとに 1 つ） | E2E（Chromium）の全件を `--shard k/n` で分けた 1 つ（#801。`docs/adr/0029` の変異検査と同じ方式。4 本で始めた） | コードに関わる変更 |
+| `e2e-shard`（matrix の行ごとに 1 つ） | E2E（Chromium）の全件を `--shard k/n` で分けた 1 つ（#801。`docs/adr/0029` の変異検査と同じ方式。4 本で始めた。境目は実測の秒で決める。下の「E2E のシャードの重み」） | コードに関わる変更 |
 | `e2e` | `e2e-shard` の全シャードが通ったかを 1 つにまとめる。**main の必須チェックの名前**（シャードの数を変えても名前を変えない） | **常時**（シャードの結果を見るだけ） |
 | `e2e-webkit` | E2E の `@core`・`@webkit` を WebKit で（`pnpm e2e:webkit`。`docs/adr/0031` の追記（#674）） | コードに関わる変更 |
 | `screens` | PR で画面に触れた変更の、触ったアプリの主な状態を 5 つの幅で撮って成果物にする（#806。見せるだけ。必須チェックに入れず、落ちても赤くならない。[`procedures/live-check.md`](./procedures/live-check.md#pr-ごとに見せる806)） | **PR のとき**・画面に触れる変更（`scripts/ci-scope.mjs` の `screens`） |
@@ -97,3 +97,16 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
   （2026-10-27 の利用者の判断。[`checks.md`](./checks.md) の「変異検査と E2E は、段ごとに流す範囲を変えます」）。`pnpm check:full` は手元で全件を流したいときの道具で、PR の前の既定ではない
 - E2E の flaky・流し直し・所要時間は、各 `e2e-shard (k)`・`e2e-webkit`・集約の `e2e` の実行画面の Summary に出る（`scripts/summarize-e2e-ci.mjs`・#803）。見せるだけで PR は赤くならない。読み方と扱いは [`procedures/flaky-e2e.md`](./procedures/flaky-e2e.md)
 - `e2e` は集約ジョブの名前。赤のときは、どの `e2e-shard (k)` が落ちたかを見る（落ちたシャードの成果物は `e2e-artifacts-<k>`。k は `e2e-shard (k)` と同じ番号）
+
+## E2E のシャードの重み（#856）
+
+Playwright の `--shard` は件数だけで等分するので、重い spec が寄ったシャードだけが長くなります。そこで `e2e-shard` の段は、
+境目の重みを環境変数 `PWTEST_SHARD_WEIGHTS`（例: `170:102:441:174`。シャードごとの件数の目安）で渡します。
+
+- **古くなっても、テストの漏れ・重なりは出ません**（Playwright がファイル名順の並びを連続した範囲に切るだけ）。偏って遅くなるだけです
+- 直すのは、`e2e` の Summary の「シャードごとの所要時間」が目立って開いてきたとき。spec を足すたびには直しません
+- 測り直し方: run の成果物 `e2e-summary-*` のテストをファイル名順に並べ、延べ秒を等分する位置で切った件数を、`:` でつないで書く。
+  計算するスクリプトは [`shard-weights.mjs`](../superpowers/specs/2026-12-26-year-end-review-survey/shard-weights.mjs)
+- シャードの数を変えたら、重みの数も揃えます（違うと Playwright が落ち、`scripts/e2e-shard-workflow.test.mjs` も赤くなる）
+- `PWTEST_` で始まる変数で、Playwright の公開の設定ではありません。版を上げて効かなくなると、落ちずに件数の等分へ戻ります。
+  Playwright を上げたら、シャードごとの件数が重みに沿っているかを Summary で見ます

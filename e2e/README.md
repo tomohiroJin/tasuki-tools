@@ -13,7 +13,7 @@
 # リポジトリルートから
 pnpm e2e              # ローカル環境に立てて全シナリオを実行（全件は CI の `e2e-shard` の仕事。PR の前は触った範囲だけ流す。#801）
 pnpm e2e -- --grep @smoke   # @smoke タグのシナリオだけ実行
-pnpm e2e -- --shard 1/4     # 全件を 4 つに分けた 1 つ（CI の `e2e-shard` と同じ分け方）
+pnpm e2e -- --shard 1/4     # 全件を件数で 4 つに分けた 1 つ。CI の `e2e-shard` と同じ組にするには、ci.yml の PWTEST_SHARD_WEIGHTS を環境変数で付ける（#856）
 pnpm e2e:webkit       # WebKit（iPhone 15 の端末）で @core と @webkit だけを実行（#674）
 
 # 本番を外から確認する（何も起動しない。既に動いているサーバーへ当てるだけ）

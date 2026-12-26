@@ -4892,4 +4892,18 @@ export const PKG_MUTATIONS = [
     tests: ["audit-structure.test.mjs"],
     note: "#856 のレビュー。使われていない公開記号の数が実際より小さく出て、良くなったように見える。",
   },
+  {
+    label: "local-check が、E2E のシャードの重みの数を matrix の行数と照合しない",
+    patch: "scripts--local-shard-weights-count-unchecked.patch",
+    pkg: "scripts",
+    tests: ["local-check.test.mjs"],
+    note: "#856。シャードの数だけを変えたずれに、手元の全件の段が E2E を始めるまで気づけない。",
+  },
+  {
+    label: "ci.yml の e2e-shard が、シャードの重み（PWTEST_SHARD_WEIGHTS）を渡さない",
+    patch: "scripts--e2e-shard-weights-dropped.patch",
+    pkg: "scripts",
+    tests: ["e2e-shard-workflow.test.mjs"],
+    note: "#856 のレビュー。落ちないまま件数の等分へ戻り、重い spec の寄ったシャードだけが長くなる。",
+  },
 ];

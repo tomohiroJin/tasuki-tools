@@ -462,4 +462,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/screenshot-targets.test.ts"],
     note: "#806。そのアプリだけ撮影が着き方を持たず、撮影の段が落ちるか黙って飛ぶ（表と着き方の食い違い）。",
   },
+  {
+    label: "turbo の e2e タスクが PWTEST_SHARD_WEIGHTS を渡さない",
+    patch: "e2e--turbo-drops-shard-weights.patch",
+    pkg: "e2e",
+    tests: ["tests/turbo-env.test.ts"],
+    note: "#856。strict モードでシャードの重みが届かず、落ちないまま件数の等分へ戻り、CI の E2E が 1 本だけ長くなる。",
+  },
 ];
