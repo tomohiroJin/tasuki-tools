@@ -13,8 +13,10 @@ describe('道具の一覧の読み取り', () => {
   it('Given 定数と一覧 / When 読む / Then 一覧の並びで返し、コメントの中は読まない', () => {
     // Given
     const comments = '/*\nexport const TOOL_IDS = [TOOL_OLD] as const;\n*/\n// export const TOOL_C = "c";\n';
-    // When / Then
-    expect(parseToolIds(comments + A + B + listOf('\n  TOOL_B, // 後から足した\n  TOOL_A,\n'))).toEqual(['b', 'a']);
+    // When
+    const ids = parseToolIds(comments + A + B + listOf('\n  TOOL_B, // 後から足した\n  TOOL_A,\n'));
+    // Then
+    expect(ids).toEqual(['b', 'a']);
   });
 
   it.each([
@@ -26,8 +28,10 @@ describe('道具の一覧の読み取り', () => {
     ['同じ綴りの定数', A + 'export const TOOL_B = "a";\n' + listOf('TOOL_A, TOOL_B')],
     ['読めない形の定数', A + "export const TOOL_B = 'b' as string;\n" + listOf('TOOL_A')],
   ])('Given %s / When 読む / Then 一部を返さずに投げる', (_label, source) => {
-    // When / Then
-    expect(() => parseToolIds(source)).toThrow('道具の一覧');
+    // Given: 上の表の壊れたソース / When: 読む
+    const read = (): string[] => parseToolIds(source);
+    // Then
+    expect(read).toThrow('道具の一覧');
   });
 });
 
