@@ -25,8 +25,7 @@ export default defineConfig({
     // 広げて競合フレイクを安定化する（テスト内容は変えない）。
     testTimeout: 20000,
     hookTimeout: 20000,
-    // Vitest 4 で `test.poolOptions` は削除され、旧 poolOptions は最上位のオプションに
-    // なった（`poolOptions.forks.maxForks` → `maxWorkers`）。並列度 4 の意図は変えない。
-    maxWorkers: 4,
+    // 並列の上限 4 は package.json の test に書く。ここに書くと projects の組が引き継ぎ、コマンドの
+    // `--maxWorkers`（変異検査が子の並列を抑えるのに渡す。docs/adr/0029）より強くなる（#856）
   },
 });

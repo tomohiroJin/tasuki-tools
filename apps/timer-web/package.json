@@ -7,8 +7,8 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test": "vitest run",
-    "test:unit": "vitest run",
+    "test": "vitest run --maxWorkers=4",
+    "test:unit": "vitest run --maxWorkers=4",
     "test:watch": "vitest watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test"

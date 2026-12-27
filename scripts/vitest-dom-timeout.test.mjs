@@ -40,12 +40,13 @@ function domMarkedTests(dir) {
   return testFiles(dir).filter((p) => /^\/\/ @vitest-environment (jsdom|happy-dom)\n/.test(fs.readFileSync(p, "utf8")));
 }
 
+/** パッケージの全部のテスト。vitest の既定の名前（.test・.spec と js・mjs など）で、置き場を問わず拾う。 */
 function testFiles(dir) {
-  return ["test", "tests"]
-    .map((d) => path.join(dir, d))
-    .filter((d) => fs.existsSync(d))
-    .flatMap((d) => fs.readdirSync(d, { recursive: true }).map((n) => path.join(d, n)))
-    .filter((p) => /\.test\.tsx?$/.test(p));
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return ["node_modules", "dist"].includes(e.name) ? [] : testFiles(p);
+    return /\.(test|spec)\.[cm]?[jt]sx?$/.test(e.name) ? [p] : [];
+  });
 }
 
 function vitestConfigs() {
@@ -78,12 +79,16 @@ test("DOM の環境の設定は、.ts を node・.tsx を jsdom の組に分け�
   for (const rel of configs) {
     const root = path.dirname(path.join(REPO_ROOT, rel));
     const dir = fs.existsSync(path.join(root, "tests")) ? "tests" : "test";
-    assert.deepEqual(readProjects(fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")), [
+    const source = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    assert.doesNotMatch(source, /^[^/]*\bexclude:/m, `${rel}: exclude で組からテストを外さない`);
+    // 組が引き継いで、変異検査の渡す --maxWorkers より強くなる（docs/adr/0029 の「子の並列を抑える」が効かなくなる）
+    assert.doesNotMatch(source, /^[^/]*\bmaxWorkers:/m, `${rel}: maxWorkers は package.json の test に書く`);
+    assert.deepEqual(readProjects(source), [
       { name: "node", environment: "node", include: `${dir}/**/*.test.ts` },
       { name: "dom", environment: "jsdom", include: `${dir}/**/*.test.tsx` },
     ], rel);
-    // 組の include の外（もう片方の名前のディレクトリ）にテストを置いていない
-    assert.deepEqual(testFiles(root).filter((p) => !p.startsWith(path.join(root, dir) + path.sep)), [], rel);
+    // 組の include が拾わない名前・置き場のテストが無い
+    assert.deepEqual(testFiles(root).filter((p) => !p.startsWith(path.join(root, dir) + path.sep) || !/\.test\.tsx?$/.test(p)), [], rel);
   }
 });
 

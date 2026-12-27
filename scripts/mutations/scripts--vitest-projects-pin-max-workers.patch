@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/vitest.config.ts b/apps/timer-web/vitest.config.ts
+index 704a9e5e5..626bd3196 100644
+--- a/apps/timer-web/vitest.config.ts
++++ b/apps/timer-web/vitest.config.ts
+@@ -25,6 +25,7 @@ export default defineConfig({
+     // 広げて競合フレイクを安定化する（テスト内容は変えない）。
+     testTimeout: 20000,
+     hookTimeout: 20000,
++    maxWorkers: 4,
+     // 並列の上限 4 は package.json の test に書く。ここに書くと projects の組が引き継ぎ、コマンドの
+     // `--maxWorkers`（変異検査が子の並列を抑えるのに渡す。docs/adr/0029）より強くなる（#856）
+   },

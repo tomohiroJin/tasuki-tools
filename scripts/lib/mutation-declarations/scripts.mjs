@@ -4962,4 +4962,11 @@ export const PKG_MUTATIONS = [
     tests: ["vitest-dom-timeout.test.mjs"],
     note: "#856。テストは緑のまま、画面を描かないテストまで jsdom を作り、単体と変異検査が黙って遅くなる。",
   },
+  {
+    label: "timer-web の vitest の設定に maxWorkers を書く（projects の組が引き継ぐ）",
+    patch: "scripts--vitest-projects-pin-max-workers.patch",
+    pkg: "scripts",
+    tests: ["vitest-dom-timeout.test.mjs"],
+    note: "#856 のレビュー。変異検査の渡す --maxWorkers が効かなくなり、CPU の取り合いの時間切れが「検出」に数わる（docs/adr/0029）。",
+  },
 ];

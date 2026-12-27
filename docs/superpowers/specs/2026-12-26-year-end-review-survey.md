@@ -232,6 +232,11 @@ F1 では、変える理由が 2 つ以上あるものだけを分け、残す�
 - **D7**: 変異は同じ設定で流れるので、C2 で一緒に済む。`// @vitest-environment node` は付けない
 - **同じテストが流れること**: 14 パッケージの全部のテストの名前と合否が、前後で一致した。流す時間の合計は手元で 262 秒から 189 秒（4 つずつ並べて 1 回）
 - **`typeof window` の分岐**: node の組で `window`・`document`・`matchMedia` などを読んだら記録する仕掛けを入れて全部流した。
-  `window` を読んだのは `apps/dice-web` の three の読み込みだけで、製品コードの分岐を node の側で通るテストは無かった。
+  読んだのは `apps/dice-web` の three・react-dom・testing-library の読み込みだけで、製品コードの分岐を node の側で通るテストは無かった。
   Node が自分で持つ `navigator` は、この仕掛けでは見えない。製品の `.ts` で字で探すと、使うのは `timer-web` の `sound.ts` と `invite-ui` の `use-copy-text.ts` だけで、どちらの試験にも印がある
-- **見張り**: 片方の組の include が壊れても vitest は緑で終わるので、`scripts/vitest-dom-timeout.test.mjs` で 2 つの組の形も見る
+- **見張り**: 片方の組の include が壊れても vitest は緑で終わるので、`scripts/vitest-dom-timeout.test.mjs` で 2 つの組の形と、組が拾わない名前・置き場のテストが無いことも見る
+- **並列の上限**: 組（`extends: true`）は設定の `maxWorkers` を引き継ぎ、コマンドの `--maxWorkers` より強くなる。変異検査が子の並列を抑える指定（`docs/adr/0029`）が
+  `timer-web` で効かなくなっていたので、上限の 4 を `package.json` の `test` へ移した（敵対的レビューの指摘）
+- **印の付け忘れは機械では止めない**: DOM の要る `.ts` に印が無いと、多くは落ちて気づく。`typeof window` で早く戻る製品コードを「何も起きない」と確かめる試験だけは緑になりうるが、
+  いまは 1 本も無い。node の組に罠の setup を足すと全部のテストで読み込みが増えるので、書き方の決まり（`docs/guides/testing.md`）に留めた
+- **測り直し**: `node-env-tests.md` の測り直しの手順（`--environment node`）は、組に分ける前の設定でだけ使える

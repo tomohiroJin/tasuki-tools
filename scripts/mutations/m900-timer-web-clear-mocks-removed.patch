@@ -1,5 +1,5 @@
 diff --git a/apps/timer-web/vitest.config.ts b/apps/timer-web/vitest.config.ts
-index 31bba8379..25def7f1d 100644
+index 704a9e5e5..da77ac79b 100644
 --- a/apps/timer-web/vitest.config.ts
 +++ b/apps/timer-web/vitest.config.ts
 @@ -9,7 +9,6 @@ export default defineConfig({

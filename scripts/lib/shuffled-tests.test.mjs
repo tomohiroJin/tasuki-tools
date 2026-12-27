@@ -45,9 +45,9 @@ test("実リポジトリの全パッケージが、流すか理由つきで対�
 
 test("再現のコマンドは、ルートからそのまま貼れて、同じ種を含む", () => {
   const run = planShuffledRuns(ROOT, 123).find((r) => r.dir === "apps/timer-web");
-  assert.equal(reproCommand(run), "cd apps/timer-web && pnpm exec vitest run --sequence.shuffle --sequence.seed=123");
+  assert.equal(reproCommand(run), "cd apps/timer-web && pnpm exec vitest run --maxWorkers=4 --sequence.shuffle --sequence.seed=123");
   // --root で別のワークスペースを流したときは、そこへの絶対パスから cd する
-  assert.equal(reproCommand(run, "/work/ws"), "cd /work/ws/apps/timer-web && pnpm exec vitest run --sequence.shuffle --sequence.seed=123");
+  assert.equal(reproCommand(run, "/work/ws"), "cd /work/ws/apps/timer-web && pnpm exec vitest run --maxWorkers=4 --sequence.shuffle --sequence.seed=123");
 });
 
 test("ワークスペースの列挙は yaml のコメント行に左右されない", () => {
