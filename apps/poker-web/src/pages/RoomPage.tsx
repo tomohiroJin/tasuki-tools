@@ -3,7 +3,7 @@
 // **ここで名前は聞かない**（#95 S5c・R9）。名乗る場所は玄関に 1 つだけあり、
 // 端末に同一性が無いままここへ来た人は玄関の参加画面へ送り返す。
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { CutIn, type CutInCue } from '@tasuki/web-kit/room';
+import { CutIn, RoomGoneView, type CutInCue } from '@tasuki/web-kit/room';
 import { RoomHeader } from '@tasuki/invite-ui';
 import { CardHand } from '../components/CardHand';
 import { CardTableBoundary } from '../components/CardTableBoundary';
@@ -168,16 +168,9 @@ export function RoomPage({ roomId, sync }: Props) {
   useShortcutKeys({ enabled: keyboardOn, onKey: onShortcut });
 
   // room-not-found はページ全体をエラー表示に（FR-015 / US1-AS3）
+  // **消えたルームの選択画面へは送らない**（戻り先は `/`。理由は `RoomGoneView`）
   if (sync.error?.code === 'room-not-found') {
-    return (
-      <main className="ui-page ui-page--prose">
-        <h1>ルームが見つかりません</h1>
-        <p>ルームは終了したか、リンクが正しくない可能性があります。</p>
-        {/* **消えたルームの選択画面へは送らない。** ハブはそこで存在しないルームの
-            参加画面を出し、名乗っても必ず失敗する（timer の `SessionLost` と同じ扱い）。 */}
-        <a className="ui-button ui-button--quiet" href="/">トップへ戻る</a>
-      </main>
-    );
+    return <RoomGoneView />;
   }
 
   const { snapshot } = sync;

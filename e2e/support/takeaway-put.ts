@@ -1,9 +1,9 @@
 /**
- * 「持ち帰りに入れる」のボタンが出る画面まで、10 の道具を 1 人で進める手順と、ボタンの実寸を測る補助（#763）。
+ * 「持ち帰りに入れる」のボタンが出る画面まで、10 の道具を 1 人で進める手順と、字の折れを数える補助（#763）。
  *
  * 利用者の言葉:「持ち帰りに入れるのボタンがすべての機能でサイズあっていない」。
  * 共通の部品（`TakeawayPutButton`）は同じだが、置き場の CSS（横いっぱいに伸びる・小さい変種の隣で背が違う）で道具ごとに大きさが変わっていた。
- * ここは道具ごとの画面を作る手順だけを持つ。測って固定するのは `takeaway-put-size.spec.ts`。
+ * ここは道具ごとの画面を作る手順と字の折れの数え方を持つ。ボタンを測って固定するのは `takeaway-put-size.spec.ts`。
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../fixtures/test';
@@ -137,13 +137,6 @@ export const PUT_TOOLS: readonly PutTool[] = [
     },
   },
 ];
-
-/** ボタンの箱（ページの座標ではなく、ボタンそのものの大きさ）。 */
-export async function putBox(page: Page): Promise<{ width: number; height: number }> {
-  const box = await putButton(page).boundingBox();
-  if (box === null) throw new Error('持ち帰りに入れるボタンの箱が測れない');
-  return { width: box.width, height: box.height };
-}
 
 /**
  * 字の行の切れ目が、語の途中に入っていないかを数える（#766 の 3 回目のレビュー）。

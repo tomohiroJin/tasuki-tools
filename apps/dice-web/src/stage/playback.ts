@@ -112,11 +112,6 @@ export function topIndicesOf(chosen: ChosenRoll): readonly number[] {
   return chosen.kind === 'rolled' ? chosen.recording.topIndices : chosen.topIndices;
 }
 
-/** 転がりが止まったか（再生の時刻が `durationMs` に届いた） */
-export function isSettledAt(ms: number, durationMs: number): boolean {
-  return ms >= durationMs;
-}
-
 /**
  * 再生の時刻を単調にする。札が届くたびに基準（`propsAtMs`）が置き直され、経過は 100ms ごとの時計から来るため、
  * 時計の刻みの手前で置き直すと計算した時刻が少し戻りうる。盤ごとに、出した時刻の最大より戻さない。

@@ -50,25 +50,15 @@
    * **α の数値をコンポーネントに書かせないための語彙。**
    * 実体は `@tasuki/ui` の派生トークンで、ここでは計器の名前を張り直すだけ。
    * こうしておくと、卓の色を変えたときに画面側を 1 行も触らずに追従できる。 */
-  --signal-hover: var(--gold-lift);
   --signal-tint: var(--gold-tint);
   --signal-veil: var(--gold-veil);
   --signal-edge: var(--gold-edge);
   --on-signal: var(--on-gold);
 
-  --ok-hover: var(--jade-lift);
-  --ok-tint: var(--jade-tint);
-  --ok-veil: var(--jade-veil);
-  --ok-edge: var(--jade-edge);
-  --on-ok: var(--on-jade);
-
-  --urgent-hover: var(--rose-lift);
   --urgent-tint: var(--rose-tint);
-  --urgent-veil: var(--rose-veil);
   --urgent-edge: var(--rose-edge);
   --urgent-pale: var(--rose-pale);
   --urgent-glow: var(--rose-glow);
-  --on-urgent: var(--on-rose);
 
   /* 注意（caution）。「正常でも危険でもない」中間の状態: 再接続中・離脱中・代理・
    * 難易度の中位など。**当面は主操作と同じ真鍮に張る。**
@@ -77,7 +67,6 @@
    * 扱いを分ける。役割で名前を付けておけば、後で分けたくなっても 1 行で済む。 */
   --caution: var(--signal);
   --caution-tint: var(--signal-tint);
-  --caution-veil: var(--signal-veil);
   --caution-edge: var(--signal-edge);
 
   --panel-hover: var(--felt-lift); /* --panel-2 のホバー面 */

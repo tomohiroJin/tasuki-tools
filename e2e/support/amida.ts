@@ -122,11 +122,6 @@ export function resultTable(page: Page): Locator {
   return page.getByRole('table', { name: 'あみだくじの結果', exact: true });
 }
 
-/** 結果の名前の札（押すとその人の道をたどる。読み上げ名は「名前 の道をたどる」）。 */
-export function traceByName(page: Page, name: string): Locator {
-  return page.getByRole('button', { name: `${name} の道をたどる`, exact: true });
-}
-
 /** 結果の知らせ（選んだ人 → 行き先の字）。 */
 export function readout(page: Page): Locator {
   return page.locator('.amida-readout');
