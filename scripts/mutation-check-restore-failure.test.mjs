@@ -150,32 +150,42 @@ describe("復元に失敗しても .applied（戻っていない唯一の記録�
 });
 
 describe("--jobs auto は、前回の実行が残した変異を戻した回を直列で流し、流し直せることを知らせる（#868 のレビュー）", { timeout: 300_000 }, () => {
-  test("残った変異を戻し、並列には切り替えずに知らせる", (t) => {
+  test("残った変異を戻し、並列に切り替えないまま、選んだ変異を全部流す", (t) => {
     const root = makeSandbox("lib");
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     fs.rmSync(path.join(root, ".git", "index.lock"));
-    // 見込みが auto の下限を超える件数にする。パッチは 1 つなので、知らせの後の対応の検査で止まり、変異は流れない
+    // 数件で auto の下限を超えるように、写しの下限を下げる
+    const parallel = path.join(root, "scripts", "lib", "mutation-parallel.mjs");
+    const limit = "export const AUTO_JOBS_MIN_SECONDS = 120;";
+    const source = fs.readFileSync(parallel, "utf8");
+    assert.equal(source.split(limit).length - 1, 1, "下げる対象（auto の下限）がありません");
+    fs.writeFileSync(parallel, source.replace(limit, "export const AUTO_JOBS_MIN_SECONDS = 0;"));
+    // 対照の組を 2 つにする（1 つだと、並列に決めてもワーカーは 1 つになる）
+    fs.copyFileSync(path.join(root, "pkgx", "x.test.mjs"), path.join(root, "pkgx", "y.test.mjs"));
+    fs.copyFileSync(path.join(root, "scripts", "mutations", "m1-sandbox.patch"), path.join(root, "scripts", "mutations", "m2-sandbox.patch"));
     fs.writeFileSync(
       path.join(root, "scripts", "lib", "mutation-declarations.mjs"),
-      'export const MUTATIONS = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, label: "s", patch: `m${i + 1}-s.patch`, pkg: "pkgx", tests: ["x.test.mjs"], note: "s" }));\n',
+      'export const MUTATIONS = [["x.test.mjs", 1], ["y.test.mjs", 2]].map(([f, id]) => ({ id, label: "s", patch: `m${id}-sandbox.patch`, pkg: "pkgx", tests: [f], note: "s" }));\n',
     );
     fs.writeFileSync(path.join(root, ".gitignore"), "scripts/mutations/.applied\nscripts/mutations/.lock\n");
     execFileSync("git", ["add", "-A"], { cwd: root });
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "many"], { cwd: root });
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "two"], { cwd: root });
     // 前回の実行が、変異を当てたまま強制終了した形
     fs.writeFileSync(path.join(root, "pkgx", "lib.mjs"), "export const v = 2;\n");
     fs.writeFileSync(path.join(root, "scripts", "mutations", ".applied"), "pkgx/lib.mjs");
 
+    const { NODE_TEST_CONTEXT: _outer, ...env } = process.env;
     const r = spawnSync(process.execPath, [path.join(root, "scripts", "mutation-check.mjs"), "--jobs", "auto"], {
       cwd: root,
       encoding: "utf8",
       timeout: 120_000,
+      env,
     });
 
-    assert.match(fs.readFileSync(path.join(root, "pkgx", "lib.mjs"), "utf8"), /v = 1/, `残った変異が戻っていません。stderr:\n${r.stderr.slice(-500)}`);
-    assert.match(r.stdout, /⚠ 未コミットの変更がある/);
-    assert.match(r.stdout, /⚠ 前回の実行が残した変異を戻しました。この回は直列のまま流します/);
-    assert.doesNotMatch(r.stdout, /並列の実行|ワーカー/);
-    assert.doesNotMatch(r.stdout, /--- 変異 #/);
+    assert.equal(r.status, 0, `stdout:\n${r.stdout.slice(-800)}\nstderr:\n${r.stderr.slice(-800)}`);
+    assert.match(r.stdout, /⚠ 前回の実行が残した変異を戻しました。この回は並列にしません/);
+    assert.doesNotMatch(r.stdout, /並列: 作業ツリー/);
+    assert.equal(r.stdout.match(/検出: ○ 検出された/g)?.length, 2);
+    assert.match(fs.readFileSync(path.join(root, "pkgx", "lib.mjs"), "utf8"), /v = 1/);
   });
 });

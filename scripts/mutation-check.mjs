@@ -304,7 +304,7 @@ function main() {
   // 残った変異が `scripts/lib/` にあったとき、このプロセスは変異の当たったモジュールを読み込んだままで、ファイルを戻しても直らない
   // （並列の後片づけの判定が壊れたまま、別の実行の作業ツリーを消す例をレビューで再現した）
   if (hadLeftover && jobsNote !== null) {
-    console.log("[mutation-check] ⚠ 前回の実行が残した変異を戻しました。この回は直列のまま流します（次の回からは並列になります）");
+    console.log("[mutation-check] ⚠ 前回の実行が残した変異を戻しました。この回は並列にしません。ほかに未コミットの変更が無ければ、次の回から並列になります");
   }
 
   if (!assertMutationTestsExist() || !assertMutationPatchesBijective()) {
