@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -23,9 +23,11 @@ test('Given packages/web-kit/src/room/loading-view.tsx / When 読み込み中の
   assert.deepEqual(hits[0][1].split(/\s+/).sort(), ['loading-note', 'ui-note']);
 });
 
-test('Given 5 アプリ / When LoadingView を見る / Then 自前の loading-note を持たず web-kit を読む', () => {
-  for (const a of ['agenda', 'checkin', 'poker', 'roulette', 'topic']) {
-    assert.match(read(`apps/${a}-web/src/App.tsx`), /LoadingView.*from '@tasuki\/web-kit\/room'/);
-    assert.doesNotMatch(read(`apps/${a}-web/src/index.css`), /\.loading-note/);
-  }
-});
+for (const a of ['agenda', 'amida', 'checkin', 'dice', 'poker', 'roulette', 'topic', 'track', 'vote']) {
+  test(`Given ${a}-web の src / When 読み込み中の一言を探す / Then 自前の loading-note を持たず web-kit の LoadingView を読む`, () => {
+    const src = `apps/${a}-web/src`;
+    assert.match(read(`${src}/App.tsx`), /LoadingView.*from '@tasuki\/web-kit\/room'/);
+    const files = readdirSync(root + src, { recursive: true }).filter((f) => /\.(tsx?|css)$/.test(f));
+    assert.deepEqual(files.filter((f) => read(`${src}/${f}`).includes('loading-note')), []);
+  });
+}

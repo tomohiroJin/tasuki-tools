@@ -1,7 +1,7 @@
 /**
  * 入室の門（読み込み中・ルームが無い・参加中）の文言（#472・#463-C3）。
  *
- * 正本はこの 1 か所。アプリに写しを書かない（agenda・checkin・roulette・topic が同じ文を出す）。
+ * 正本はこの 1 か所。アプリに写しを書かない（timer 以外の道具が同じ文を出す）。
  * 書体の base 層に収まるかは `tests/room-gate-copy-fits-font-base.test.ts` が測る。
  */
 export const ROOM_GATE_TEXT = {
