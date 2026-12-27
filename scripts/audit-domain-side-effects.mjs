@@ -67,12 +67,18 @@ import {
   formatTargetDiff,
 } from "./lib/scan-targets.mjs";
 import { isDirectRun } from "./lib/direct-run.mjs";
+import { corePackageOf, readToolIds, webPackageOf, withToolExceptions } from "./lib/tools.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
 
+/** 道具の一覧（同期サーバーの `tool-id.ts` が正本。#856 の D8）。 */
+const TOOL_IDS = readToolIds(REPO_ROOT);
+
 /**
  * 走査するドメインパッケージ。
+ *
+ * 道具のドメインは道具の一覧から導く。時計・乱数は、使う道具も引数で受ける（Date.now() や Math.random() を置いたら赤になるべき）。
  *
  * **`packages/` を readdir して `-core` で終わるものを拾う導出にしてはならない**
  * （`docs/adr/0014` 決定 3 の MUST NOT。pnpm の解決規則の自作再実装にあたる）。
@@ -80,48 +86,27 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
  * 宣言＋全単射照合はパッケージが増えた時点で赤くなり、書いた人に判断を強制する。
  */
 export const DOMAIN_PACKAGES = [
-  "packages/poker-core",
+  ...TOOL_IDS.map(corePackageOf),
   "packages/room-core",
-  // お題の文脈（#91）。timer・poker・room と同格のドメインパッケージ。
-  "packages/topic-core",
-  // ルーレットの文脈（#94）。時計と乱数は引数で受ける（Date.now() や Math.random() を置いたら赤になるべき）。
-  "packages/roulette-core",
-  // 進行タイマーの文脈（#429）。時計は引数で受ける。
-  "packages/agenda-core",
-  // 会の始まりと終わりの札の文脈（#406）。乱数は引数で受ける。
-  "packages/checkin-core",
-  // うちわけの文脈（#476）。時計は引数で受ける。
-  "packages/track-core",
-  // ダイスの文脈（#725）。時計と乱数は引数で受ける。
-  "packages/dice-core",
-  // 投票の文脈（#573）。時計も乱数も使わない。
-  "packages/vote-core",
-  // あみだくじの文脈（#735）。時計と乱数は引数で受ける。
-  "packages/amida-core",
-  "packages/timer-core",
   // #91 PR 3 で新設。純粋な関数のみ（Date.now() や Math.random() を置いたら赤になるべき）。
   "packages/markdown",
 ];
 
+/** 道具だけの例外: 画面を外す理由に書き足すことがあるもの。 */
+const TOOL_WEB_REASONS = {
+  timer: { reason: "アプリ層。NoAiProvider は ProblemProvider ポートのアダプタ" },
+};
+
 /** 走査から外すパッケージ。**理由が要る。** 実在しなくなったら落ちる（ADR-0014 決定 2）。 */
 export const EXCLUDED_PACKAGES = [
   { pkg: "apps/landing", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/poker-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/topic-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/roulette-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/agenda-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/checkin-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/track-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/dice-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/vote-web", reason: "アプリ層。副作用を置いてよい境界" },
-  { pkg: "apps/amida-web", reason: "アプリ層。副作用を置いてよい境界" },
+  ...withToolExceptions(TOOL_IDS, { reason: "アプリ層。副作用を置いてよい境界" }, TOOL_WEB_REASONS).map(({ id, value }) => ({ pkg: webPackageOf(id), ...value })),
   {
     pkg: "apps/tasuki-sync",
     reason:
       "アプリ層。時刻は Clock（timer）/ MonotonicClock（poker）ポートのアダプタが読む。" +
       "#95 S2 で apps/timer-sync と apps/poker-sync がここへ統合された",
   },
-  { pkg: "apps/timer-web", reason: "アプリ層。NoAiProvider は ProblemProvider ポートのアダプタ" },
   { pkg: "e2e", reason: "テストコード。ドメインではない" },
   {
     pkg: "packages/invite-ui",

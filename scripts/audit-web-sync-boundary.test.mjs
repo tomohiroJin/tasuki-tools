@@ -14,6 +14,7 @@ import {
   declaredPathsOf,
   listWebAppDirs,
 } from "./audit-web-sync-boundary.mjs";
+import { diffTargets } from "./lib/scan-targets.mjs";
 
 const timerApp = {
   app: "apps/timer-web",
@@ -87,8 +88,18 @@ test("declaredPathsOf の出力に timer/poker 双方の宣言パスが含まれ
 });
 
 test("WEB_APPS は web アプリすべてを宣言している（片側検査を避ける）", () => {
-  const apps = WEB_APPS.map((a) => a.app).sort();
-  assert.deepEqual(apps, ["apps/agenda-web", "apps/amida-web", "apps/checkin-web", "apps/dice-web", "apps/landing", "apps/poker-web", "apps/roulette-web", "apps/timer-web", "apps/topic-web", "apps/track-web", "apps/vote-web"]);
+  // Given: 道具の画面は道具の一覧から導く（綴りを字で固定するのは lib/tools.test.mjs）。landing は手で足す
+  const apps = WEB_APPS.map((a) => a.app);
+  // When / Then: 実体（vite.config.ts の実在）と両方向で一致する
+  assert.deepEqual(diffTargets(apps, listWebAppDirs()), { missing: [], unexpected: [] });
+  assert.ok(apps.includes("apps/landing"));
+});
+
+test("道具だけの例外は timer と poker の 2 つで、ほかの web アプリは同期の接続を自分で持たない", () => {
+  // Given: 例外の表は守りを緩める場所なので、増えたら気づけるよう字で固定する
+  const loose = WEB_APPS.filter((a) => [...a.syncModules, ...a.allowedImporters, ...a.wsHolders].length > 0);
+  // When / Then
+  assert.deepEqual(loose.map((a) => a.app).sort(), ["apps/poker-web", "apps/timer-web"]);
 });
 
 test("wsHolders が空の宣言は「どこにも書いてはいけない」を意味する", () => {

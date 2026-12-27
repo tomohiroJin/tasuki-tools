@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/tools.mjs b/scripts/lib/tools.mjs
+index c50dca678..40f34b394 100644
+--- a/scripts/lib/tools.mjs
++++ b/scripts/lib/tools.mjs
+@@ -71,7 +71,7 @@ export function parseToolIds(source) {
+ 
+   const unknown = entries.filter((e) => !idOf.has(e));
+   if (unknown.length > 0) throw unreadable(`${LIST_CONST} に、道具の定数でないものがあります: ${unknown.map((e) => e || "（空）").join(" / ")}`);
+-  if (new Set(entries).size !== entries.length) throw unreadable(`${LIST_CONST} に同じ定数が 2 回あります`);
++  if (false) throw unreadable(`${LIST_CONST} に同じ定数が 2 回あります`);
+   const unlisted = [...idOf.keys()].filter((name) => !entries.includes(name));
+   if (unlisted.length > 0) throw unreadable(`${LIST_CONST} に入っていない定数があります: ${unlisted.join(" / ")}`);
+   return entries.map((e) => idOf.get(e));

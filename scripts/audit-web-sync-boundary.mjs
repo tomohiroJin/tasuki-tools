@@ -21,7 +21,7 @@
  * 宣言した web アプリ（{@link WEB_APPS}）ごとに、`src` 配下の `.ts` / `.tsx` / `.js` / `.jsx`
  * について検査 1・2 を見る。
  *
- * **4 つの web アプリすべてを宣言する**（timer / poker / LP / topic）。poker-web には
+ * **web アプリすべてを宣言する**（道具の画面は道具の一覧から導き、LP を手で足す。#856 の D8）。poker-web には
  * `sync/client` に相当するモジュールが無く、`hooks/useSync.ts` が `new WebSocket` を
  * 直接持つ。検査 1 だけだと poker 側は宣言が空でも通ってしまう（片側検査）。
  * 検査 2 が全アプリに効く形なので、これで poker 側も縛られる。
@@ -111,8 +111,31 @@ import {
   diffTargets,
 } from "./lib/scan-targets.mjs";
 import { isDirectRun } from "./lib/direct-run.mjs";
+import { readToolIds, webPackageOf, withToolExceptions } from "./lib/tools.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/**
+ * 道具の画面に共通の宣言。接続の実体は `@tasuki/sync-client` にあり、**src は WS を自分で持たない**。
+ * **空は弱い宣言ではない** —— `wsHolders: []` は「1 行でも `new WebSocket(` を書いたら違反」という最も強い形である
+ * （自己テストがこの意味を固定している）。
+ *
+ * ⚠ この宣言は**画面（`.tsx`）が `@tasuki/sync-client` を直接 import することは見ない**（`syncModules` はアプリ内の
+ * 相対パスだけを見る）。その守りは、topic-web から後の各アプリの `tests/screens-do-not-import-sync-client.test.ts` が持つ。
+ */
+const NO_OWN_SYNC = { syncModules: [], allowedImporters: [], wsHolders: [] };
+
+/** 道具だけの例外（共通の宣言と違うところ）。 */
+const TOOL_SYNC_EXCEPTIONS = {
+  timer: {
+    syncModules: ["src/sync/client.ts"],
+    // dispatch.ts を許す理由はファイル冒頭の docstring を参照
+    // （同期クライアント自身の実装の一部・import type のみ）。
+    allowedImporters: ["src/sync/use-timer-sync.ts", "src/sync/dispatch.ts"],
+  },
+  // poker-web に sync/client 相当のモジュールは無い（フックが WS を直接持つ）。
+  poker: { wsHolders: ["src/hooks/useSync.ts"] },
+};
 
 /**
  * 検査対象の宣言。
@@ -122,101 +145,9 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
  * - `wsHolders`: `new WebSocket(` を書いてよいファイル
  */
 export const WEB_APPS = [
-  {
-    app: "apps/timer-web",
-    syncModules: ["src/sync/client.ts"],
-    // dispatch.ts を許す理由はファイル冒頭の docstring を参照
-    // （同期クライアント自身の実装の一部・import type のみ）。
-    allowedImporters: ["src/sync/use-timer-sync.ts", "src/sync/dispatch.ts"],
-    // #95 S5a で `new WebSocket(` は `@tasuki/sync-client` へ移った。**空は弱い宣言ではなく
-    // 「どこにも書いてはいけない」である**（自己テストがこの意味を固定している）。
-    wsHolders: [],
-  },
-  {
-    app: "apps/poker-web",
-    // poker-web に sync/client 相当のモジュールは無い（フックが WS を直接持つ）。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: ["src/hooks/useSync.ts"],
-  },
-  {
-    app: "apps/landing",
-    // LP は #95 S5a で同期クライアントになる（ADR-0019 が web 層の射程をここへ広げた）。
-    // 接続の実体は `@tasuki/sync-client` にあり、**LP の `src` は WS を自分で持たない**。
-    // **この 3 つが空であることが宣言である** —— `wsHolders: []` は「1 行でも
-    // `new WebSocket(` を書いたら違反」という最も強い形で検査 2 を効かせる。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/topic-web",
-    // #91 PR 2。接続の実体は `@tasuki/sync-client` にあり、**src は WS を自分で持たない**
-    // （landing と同じ宣言。`wsHolders: []` は「1 行でも `new WebSocket(` を書いたら違反」）。
-    // ⚠ この宣言は**画面（`.tsx`）が `@tasuki/sync-client` を直接 import することは見ない**
-    // （`syncModules` はアプリ内の相対パスだけを見る）。その守りは Task 4 の
-    // `tests/screens-do-not-import-sync-client.test.ts` が topic-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/roulette-web",
-    // #94 PR 2。topic-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
-    // 画面（`.tsx`）が `@tasuki/sync-client` を直接 import することは、この宣言は見ない。
-    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が roulette-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/agenda-web",
-    // #429。roulette-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
-    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が agenda-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/checkin-web",
-    // #406。agenda-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
-    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が checkin-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/track-web",
-    // #476。agenda-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
-    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が track-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/dice-web",
-    // #725。track-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
-    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が dice-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/vote-web",
-    // #573。dice-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
-    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が vote-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
-  {
-    app: "apps/amida-web",
-    // #735。dice-web と同じ宣言（接続の実体は `@tasuki/sync-client`。src は WS を自分で持たない）。
-    // その守りは `tests/screens-do-not-import-sync-client.test.ts` が amida-web の中で持つ。
-    syncModules: [],
-    allowedImporters: [],
-    wsHolders: [],
-  },
+  ...withToolExceptions(readToolIds(REPO_ROOT), NO_OWN_SYNC, TOOL_SYNC_EXCEPTIONS).map(({ id, value }) => ({ app: webPackageOf(id), ...value })),
+  // LP は #95 S5a で同期クライアントになった（ADR-0019 が web 層の射程をここへ広げた）。接続の実体は `@tasuki/sync-client` にある。
+  { app: "apps/landing", ...NO_OWN_SYNC },
 ];
 
 /**

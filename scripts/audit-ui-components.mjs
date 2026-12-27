@@ -65,12 +65,13 @@ import postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { diffTargets, findEmptyScanDimensions, listRepoFiles } from "./lib/scan-targets.mjs";
 import { isDirectRun } from "./lib/direct-run.mjs";
+import { readToolIds, webPackageOf } from "./lib/tools.mjs";
 import { listWebAppDirs } from "./audit-web-sync-boundary.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** web アプリの宣言。実体（`vite.config.ts` の実在）と全単射で照合する。 */
-export const WEB_APPS = ["apps/landing", "apps/poker-web", "apps/timer-web", "apps/topic-web", "apps/roulette-web", "apps/agenda-web", "apps/checkin-web", "apps/track-web", "apps/dice-web", "apps/vote-web", "apps/amida-web"];
+/** web アプリの宣言。道具の画面は道具の一覧（同期サーバーの `tool-id.ts`）から導く。実体（`vite.config.ts` の実在）と全単射で照合する。 */
+export const WEB_APPS = ["apps/landing", ...readToolIds(REPO_ROOT).map(webPackageOf)];
 
 /** 部品層。ここは「画面の CSS」から外し、部品の規則で見る。 */
 export const COMPONENTS_DIR = "packages/ui/src/components/";

@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-structure.mjs b/scripts/audit-structure.mjs
+index 36d377387..28826af85 100644
+--- a/scripts/audit-structure.mjs
++++ b/scripts/audit-structure.mjs
+@@ -1234,7 +1234,7 @@ function main() {
+   for (const pin of METRIC_FILE_PINS) existenceTargets.push(pin.path);
+   const missingTargets = findMissingPaths(REPO_ROOT, existenceTargets);
+ 
+-  if (hasTargetDrift(drift) || missingTargets.length > 0) {
++  if (missingTargets.length > 0) {
+     const merged = {
+       missing: [...drift.missing, ...missingTargets].sort(),
+       unexpected: drift.unexpected,
