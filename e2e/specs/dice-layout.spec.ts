@@ -15,9 +15,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, scanContrast } from '../support/a11y';
-import { closeSheets, settleRailLayout, createRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
+import { closeSheets, settleRailLayout, createRoomAndOpenDice, createRoomAndOpenNumbersDice, logEntries, notationInput, openLog, openPanel, roll, rollButton, secretCheckbox, showPatterns } from '../support/dice';
+import { contrastRatio, parseColor, relativeLuminance, type Rgba } from '../support/contrast';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
-import { settleStageFirstPaint, visibleBoard } from '../support/dice-stage';
+import { expectNumbersOnly, loseLiveWebglContext, settleStageFirstPaint, stageRoot, trackWebglContexts, visibleBoard } from '../support/dice-stage';
 
 const NAME = 'e2e-layout';
 
@@ -125,6 +126,117 @@ test.describe('ダイスの盤は 6 つの大きさで大きく出て、状態�
   });
 });
 
+/**
+ * @requirements #856（札とログの試験を、数字の盤で流す前提）
+ *
+ * 札の並び・ログ・入力の帯を測る試験は、速い数字の盤で流す（`createRoomAndOpenNumbersDice`）。3D の盤でも同じ配置であることを、ここで見張る。
+ * 同じルーム・同じ出目のまま、3D の盤で全部の大きさを測り、WebGL の文脈を落として数字の盤にしてからもう一度測る。比べるのは、盤の区画と、
+ * 盤の中を除く全部の要素の、箱・色・端を薄く消すマスク・`data-*` の印（送る領域など）。大きさ・文字の大きさ・状態（振る前・ログ・書き出しの知らせ）は、
+ * 数字の盤で流す試験が使うものをそろえる（試験を移す・大きさを足すときは、ここにも足す）。
+ */
+test.describe('盤の描き方が変わっても、盤の外の配置は変わらない', () => {
+  /** 盤の区画の中を除く、全部の要素の箱と見た目（区画そのものは含む） */
+  const looksOutsideBoard = (page: Page): Promise<string[]> =>
+    page.evaluate(() =>
+      [...document.body.querySelectorAll('*')]
+        .filter((el) => el.closest('.dice-stage-area') === null || el.classList.contains('dice-stage-area'))
+        .map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          const look = `字 ${style.color}・地 ${style.backgroundColor}・縁 ${style.borderTopColor}・マスク ${style.maskImage}`;
+          const marks = el instanceof HTMLElement ? JSON.stringify(el.dataset) : '';
+          return `${el.tagName}.${el.getAttribute('class') ?? ''} ${[x, y, width, height].map((v) => v.toFixed(1)).join(' ')}（中身の高さ ${String(el.scrollHeight)}・${look}・印 ${marks}）`;
+        }),
+    );
+
+  const LOW_WIDE = { width: 1024, height: 640 };
+  const LAPTOP = { width: 1366, height: 768 };
+  /** 1280 の 588〜624・1164〜1236 は、ログの送る形（中ほど・一覧）が替わる高さの近く */
+  const CASES = [
+    { state: '振る前', rolled: false, sizes: [[100, [...SIZES, LOW_WIDE]], [200, [...SIZES, LOW_WIDE, { width: 1280, height: 640 }]]] },
+    { state: '振った後・文字 100%・150%', rolled: true, sizes: [[100, [...SIZES, LOW_WIDE, LAPTOP, { width: 1024, height: 700 }, { width: 1280, height: 588 }, { width: 1280, height: 612 }]], [150, [LOW_WIDE, LAPTOP, SIZES[5]]]] },
+    { state: '振った後・文字 200%', rolled: true, sizes: [[200, [...SIZES, LOW_WIDE, LAPTOP, { width: 1280, height: 1164 }, { width: 1280, height: 1212 }]]] },
+  ] as const;
+
+  for (const { state, rolled, sizes } of CASES) {
+    test(`Given ${state} / When 札${rolled ? '・ログ・書き出しの知らせ' : ''}を、3D の盤と数字の盤で測る / Then 盤の外の要素の箱と見た目は全部同じ`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await trackWebglContexts(page);
+      await createRoomAndOpenDice(page, NAME);
+      if (rolled) {
+        for (const notation of ['1D20', '2D6', '3D6']) {
+          await roll(page, notation);
+          await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+        }
+        await openLog(page);
+        await expect(logEntries(page)).toHaveCount(3, { timeout: SETTLE_TIMEOUT_MS });
+      }
+
+      const measureAll = async (): Promise<Map<string, string[]>> => {
+        const out = new Map<string, string[]>();
+        const measure = async (label: string): Promise<void> => {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          out.set(label, await settledRead(page, looksOutsideBoard));
+        };
+        for (const [scale, list] of sizes) {
+          await page.evaluate((v) => {
+            document.documentElement.style.fontSize = `${String(v)}%`;
+          }, scale);
+          for (const size of list) {
+            const label = `${String(size.width)}×${String(size.height)}・文字 ${String(scale)}%`;
+            await closeSheets(page);
+            await page.setViewportSize(size);
+            await settleLayout(page, size.width);
+            await showPatterns(page);
+            await measure(`${label}・札`);
+            if (!rolled) continue;
+            await openLog(page);
+            await measure(`${label}・ログ`);
+            // 書き出しの知らせを見る試験は、広い幅だけ
+            if (size.width < 1024) continue;
+            const download = page.waitForEvent('download');
+            await page.getByRole('button', { name: 'CSV で保存' }).click();
+            await download;
+            await expect(page.locator('.dice-log-export-status')).toHaveText('保存しました');
+            await measure(`${label}・知らせ`);
+          }
+        }
+        return out;
+      };
+      await expect(stageRoot(page), '3D の盤で測る').toHaveCount(1);
+      const stage3d = await measureAll();
+      await expect(stageRoot(page), '測り終えるまで 3D の盤').toHaveCount(1);
+      await closeSheets(page);
+      await loseLiveWebglContext(page);
+      await expectNumbersOnly(page);
+      const numbers = await measureAll();
+      for (const [label, looks] of stage3d) {
+        expect(looks.length, `${label}: 測った要素がある`).toBeGreaterThan(30);
+        expect(numbers.get(label), `${label}: 数字の盤でも盤の外の箱と見た目は同じ`).toEqual(looks);
+      }
+    });
+  }
+
+  /** 続けて 3 回同じになるまで読む（幅を替えた後のログの測り直し・シートの開く動きの途中を読まない）。 */
+  async function settledRead(page: Page, read: (page: Page) => Promise<string[]>): Promise<string[]> {
+    let last = await read(page);
+    let same = 0;
+    await expect
+      .poll(
+        async () => {
+          const now = await read(page);
+          same = JSON.stringify(now) === JSON.stringify(last) ? same + 1 : 0;
+          last = now;
+          return same;
+        },
+        { message: '盤の外の配置が落ち着く', timeout: SETTLE_TIMEOUT_MS, intervals: [50] },
+      )
+      .toBeGreaterThanOrEqual(2);
+    return last;
+  }
+});
+
 test.describe('ダイスの積む幅の最初の画面に、盤の全体と「振る」が収まる', () => {
   test('Given 320×640・390×844・768×1024 / When 何もスクロールせずに開く / Then 盤の全体・直前の札・式の欄・「振る」が画面の中にあり、「振る」の帯は画面の下端に接する', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -146,7 +258,7 @@ test.describe('ダイスの積む幅の最初の画面に、盤の全体と「�
 test.describe('ダイスの手元はキーボードだけで操作でき、読み上げに名前と状態が出る', () => {
   test('Given 広い幅 / When タブを矢印・Home・End で移し、Tab を進める / Then 選んだタブが切り替わり、フォーカスはそのタブにあり、次の Tab は「式を組む・保存」', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     const tablist = page.getByRole('tablist', { name: '手元の面' });
     const patterns = tablist.getByRole('tab', { name: 'パターン', exact: true });
     const log = tablist.getByRole('tab', { name: /^ログ/ });
@@ -191,7 +303,7 @@ test.describe('ダイスの手元はキーボードだけで操作でき、読�
 
   test('Given 積む幅 / When ログのシートを開いて Esc で閉じる / Then ログはシート（名前つき）で開き、閉じると「ログ N」へフォーカスが戻る', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await rollAndSettle(page);
     await closeSheets(page);
     const opener = page.getByRole('button', { name: /^ログ/ });
@@ -207,7 +319,7 @@ test.describe('ダイスの手元はキーボードだけで操作でき、読�
 
   test('Given 直前の札 / When 振る前と後を読む / Then 名前は「直前の結果」で、合計は画像の名前として読める', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     const last = page.getByRole('group', { name: '直前の結果' });
     await expect(last).toContainText('まだ振っていません');
     await rollAndSettle(page);
@@ -245,72 +357,53 @@ test.describe('ダイスの画面は字が読める色で、出目の札の枠�
 
   test('Given 6 色の出目の札 / When 札の枠線の色と地の色を測る / Then 枠線は 3 つの地（卓・札の地・象牙の枠）のどれの上でも 3:1 以上（札の中の地に対して）', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     // 札の枠線に使うトークンを解き、札の地（--felt-950。枠の中は --coal）に対する比を測る
-    const ratios = await page.evaluate(() => {
-      const resolve = (token: string): [number, number, number] => {
+    const INKS = ['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'clear'].map((color) => `--dice-${color}`);
+    const GROUNDS = ['--felt-950', '--coal'];
+    const colors = await page.evaluate((tokens) => {
+      return tokens.map((token) => {
         const probe = document.createElement('div');
         probe.style.color = `var(${token})`;
         document.body.append(probe);
-        const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(probe).color);
+        const { color } = getComputedStyle(probe);
         probe.remove();
-        return [Number(m?.[1]), Number(m?.[2]), Number(m?.[3])];
-      };
-      const lum = ([r, g, b]: [number, number, number]): number => {
-        const f = (c: number): number => {
-          const s = c / 255;
-          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-        };
-        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-      };
-      const ratio = (a: [number, number, number], b: [number, number, number]): number => {
-        const [hi, lo] = [Math.max(lum(a), lum(b)), Math.min(lum(a), lum(b))];
-        return (hi + 0.05) / (lo + 0.05);
-      };
-      const grounds = ['--felt-950', '--coal'].map((token) => [token, resolve(token)] as const);
-      const out: string[] = [];
-      for (const color of ['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'clear']) {
-        const ink = resolve(`--dice-${color}`);
-        for (const [token, ground] of grounds) {
-          const value = ratio(ink, ground);
-          if (value < 3) out.push(`${color} on ${token} ${value.toFixed(2)}`);
-        }
+        return [token, color] as const;
+      });
+    }, [...INKS, ...GROUNDS]);
+    const colorOf = new Map(colors.map(([token, css]) => [token, solidColor(css, token)] as const));
+    const low: string[] = [];
+    for (const ink of INKS) {
+      for (const ground of GROUNDS) {
+        const value = contrastRatio(colorOf.get(ink)!, colorOf.get(ground)!);
+        if (value < 3) low.push(`${ink} on ${ground} ${value.toFixed(2)}`);
       }
-      return out;
-    });
-    expect(ratios, '札の枠線が札の地に対して 3:1 に満たない組').toEqual([]);
+    }
+    expect(low, '札の枠線が札の地に対して 3:1 に満たない組').toEqual([]);
   });
 });
 
+/** ブラウザから読んだ色を解く。読めない・透けている色は、比を計算できないので落とす。 */
+function solidColor(css: string, label: string): Rgba {
+  const color = parseColor(css);
+  if (color === null || color.a !== 1) throw new Error(`${label}: 不透明の色として読めない（${css}）`);
+  return color;
+}
+
 /** ログの出目の札の枠線が、札の地（背景）に対して 3:1 以上（見えている札だけを測る）。 */
 async function expectTileBordersContrast(page: Page, label: string): Promise<void> {
-  const result = await page.evaluate(() => {
-    const parse = (value: string): [number, number, number] | null => {
-      const m = /rgba?\((\d+), (\d+), (\d+)/.exec(value);
-      return m === null ? null : [Number(m[1]), Number(m[2]), Number(m[3])];
-    };
-    const lum = ([r, g, b]: [number, number, number]): number => {
-      const f = (c: number): number => {
-        const s = c / 255;
-        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      };
-      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-    };
-    const tiles = [...document.querySelectorAll('.dice-entry-die:not(.dice-entry-die--hidden) .dice-entry-tile')];
-    const low: string[] = [];
-    for (const tile of tiles) {
-      const style = getComputedStyle(tile);
-      const border = parse(style.borderTopColor);
-      const ground = parse(style.backgroundColor);
-      if (border === null || ground === null) continue;
-      const [hi, lo] = [Math.max(lum(border), lum(ground)), Math.min(lum(border), lum(ground))];
-      const value = (hi + 0.05) / (lo + 0.05);
-      if (value < 3) low.push(`${tile.getAttribute('aria-label') ?? '?'} ${value.toFixed(2)}`);
-    }
-    return { count: tiles.length, low };
-  });
-  expect(result.count, `${label}: 測った札がある`).toBeGreaterThan(0);
-  expect(result.low, `${label}: 枠線が札の地に対して 3:1 に満たない札`).toEqual([]);
+  const tiles = await page.locator('.dice-entry-die:not(.dice-entry-die--hidden) .dice-entry-tile').evaluateAll((els) =>
+    els.map((el) => {
+      const style = getComputedStyle(el);
+      return { name: el.getAttribute('aria-label') ?? '?', border: style.borderTopColor, ground: style.backgroundColor };
+    }),
+  );
+  expect(tiles.length, `${label}: 測った札がある`).toBeGreaterThan(0);
+  const low = tiles
+    .map((tile) => ({ name: tile.name, value: contrastRatio(solidColor(tile.border, tile.name), solidColor(tile.ground, tile.name)) }))
+    .filter((tile) => tile.value < 3)
+    .map((tile) => `${tile.name} ${tile.value.toFixed(2)}`);
+  expect(low, `${label}: 枠線が札の地に対して 3:1 に満たない札`).toEqual([]);
 }
 
 test.describe('ダイスの枠と下からのシートは、動きを減らす設定で動かない', () => {
@@ -379,7 +472,7 @@ test.describe('ダイスのログは広い幅でも流し読みできる', () =>
   test('Given 4 回振った / When 広い幅でログを開く / Then 画面の高さ 700px 以上は全体が見える行が 2 行以上（1920 は 4 行）、未満は 1 行以上で送ると続きが読め、書き出しは見出しの行（一覧の外・一覧の上）にある', async ({ page }) => {
     test.setTimeout(150_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const notation of ['1D20', '2D6', '1D20', '1D20']) {
       await roll(page, notation);
       await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
@@ -479,7 +572,7 @@ test.describe('上に続きがある印は、字にかからない', () => {
   test('Given 4 回振ったログ / When 文字 100%・150%・200% の広い 3 つで開く / Then 先頭の行の名前と式の字、Shift+Tab でフォーカスしたボタンの字が、印の帯の外にあり、上端を薄く消さない', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const notation of ['1D20', '2D6', '1D20', '1D20']) {
       await roll(page, notation);
       await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
@@ -563,7 +656,7 @@ test.describe('ダイスの選択の印は、強制カラーでも形で分か�
     test(`Given 強制カラー ${forcedColors} / When タブとつまみを見る / Then 選ばれたタブだけが下線を持ち、つまみはオンで縁とチェックの印が出る`, async ({ page }) => {
       await page.emulateMedia({ forcedColors });
       await page.setViewportSize({ width: 1280, height: 800 });
-      await createRoomAndOpenDice(page, NAME);
+      await createRoomAndOpenNumbersDice(page, NAME);
       const tabs = page.getByRole('tablist').getByRole('tab');
       const lines = async (): Promise<Array<{ style: string; width: number; selected: string | null }>> =>
         tabs.evaluateAll((els) =>
@@ -606,7 +699,7 @@ test.describe('幅をまたいだ後も、ログのシートを開ける', () =>
   test('Given 積む幅でシートを開いたまま / When 広い幅へ → 積む幅へ戻る / Then 「ログ N」を押すとまた開く（768↔1024 も）', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await roll(page, '1D6');
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     for (const [narrow, wide] of [
@@ -678,7 +771,7 @@ test.describe('文字 200% でも、最初の画面に「振る」と盤が見�
   test('Given 文字 200% / When 390×844・1280×800 で開く（スクロールしない） / Then 「振る」は最初の画面の中で、下端の帯は画面の 3 割以内', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
     });
@@ -719,7 +812,7 @@ test.describe('式の欄は打った式が全部見える幅を取り、「振�
   test('Given 320・390・768 × 文字 100%・200% / When 1D20+5 を打つ / Then 欄に式が全部入り（はみ出さない）、「振る」は最初の画面の中', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const scale of [100, 200]) {
       await page.evaluate((v) => {
         document.documentElement.style.fontSize = `${String(v)}%`;
@@ -746,7 +839,7 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
   test('Given 広い幅 3 つ × 文字 100%・200% / When パターンのタブを見る / Then 1 枚目の札が一覧の中に丸ごと見える', async ({ page }) => {
     test.setTimeout(150_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const scale of [100, 200]) {
       await page.evaluate((v) => {
         document.documentElement.style.fontSize = `${String(v)}%`;
@@ -774,7 +867,7 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
 
   test('Given 1280×800・1920×1080 / When 札の大きさと地の色を測る / Then 札は押せる大きさ（44px）で高さを抑え、地は明るい象牙でなく暗い面（盤より先に目に入らない）で、字は 4.5:1 以上', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const size of [SIZES[3], SIZES[5]]) {
       await page.setViewportSize(size);
       await settleLayout(page, size.width);
@@ -783,24 +876,14 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
         const card = document.querySelector<HTMLElement>('.dice-pattern-card');
         if (card === null) return null;
         const style = getComputedStyle(card);
-        const channels = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?/.exec(style.backgroundColor);
-        const lin = (v: number): number => {
-          const c = v / 255;
-          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-        };
-        const lum = (r: number, g: number, b: number): number => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-        const color = /rgb\((\d+), (\d+), (\d+)/.exec(style.color);
-        const bg = [Number(channels?.[1]), Number(channels?.[2]), Number(channels?.[3])] as const;
-        const fg = [Number(color?.[1]), Number(color?.[2]), Number(color?.[3])] as const;
-        const lb = lum(...bg);
-        const lf = lum(...fg);
-        return { height: card.getBoundingClientRect().height, bgLum: lb, ratio: (Math.max(lb, lf) + 0.05) / (Math.min(lb, lf) + 0.05), alpha: Number(channels?.[4] ?? 1) };
+        return { height: card.getBoundingClientRect().height, ground: style.backgroundColor, ink: style.color };
       });
       expect(reading, `${label}: 札がある`).not.toBeNull();
       expect(reading!.height, `${label}: 札は押せる大きさ`).toBeGreaterThanOrEqual(44);
       expect(reading!.height, `${label}: 札の高さを抑える（象牙の面積を減らす）`).toBeLessThanOrEqual(48);
-      expect(reading!.bgLum, `${label}: 札の地は明るい象牙でない（暗い面）`).toBeLessThan(0.1);
-      expect(reading!.ratio, `${label}: 札の字は 4.5:1 以上`).toBeGreaterThanOrEqual(4.5);
+      const ground = solidColor(reading!.ground, `${label}: 札の地`);
+      expect(relativeLuminance(ground), `${label}: 札の地は明るい象牙でない（暗い面）`).toBeLessThan(0.1);
+      expect(contrastRatio(solidColor(reading!.ink, `${label}: 札の字`), ground), `${label}: 札の字は 4.5:1 以上`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });
@@ -947,7 +1030,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
   test('Given 1 回振ったログ・広い幅 4 つ × 文字 100%・200% / When ログのタブを見る / Then 一覧に 1 行目が丸ごと見え、書き出しのボタンは（中ほどを送れば）中ほどの中に丸ごと入る', async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await roll(page, '2D6');
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     for (const scale of [100, 200]) {
@@ -997,7 +1080,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
   test('Given CSV を保存して知らせが出た・広い幅 4 つ × 文字 100%・200% / When ログのタブを見る / Then 知らせが有っても一覧に 1 行目が丸ごと見え、知らせと書き出しのボタンは（送れば）中ほどの中に入る', async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await roll(page, '2D6');
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     await openLog(page);
@@ -1034,7 +1117,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
   test('Given 1 回振ったログ・広い幅 4 つ × 文字 100%・200% / When 「CSV で保存」「Markdown でコピー」を押す（先に送らない） / Then 知らせが中ほどの見える範囲に入る', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await roll(page, '2D6');
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     await openLog(page);
@@ -1090,7 +1173,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
   test('Given 3 回振ったログ・一覧が送る形になる最小の高さの近くの帯（100% の 1280×588〜624・200% の 1280×1164〜1236） / When 「CSV で保存」を押して知らせが出る / Then 送る形・一覧の送りの位置は押す前と同じで、知らせと押したボタンは見える範囲にある', async ({ page }, testInfo) => {
     test.setTimeout(420_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const expr of ['2D6', '1D20+5', '3D6']) {
       await roll(page, expr);
       await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
@@ -1196,7 +1279,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
   test('Given 3 回振ったログ・広い幅 × 文字 100%・200% / When ログのタブから Tab で送る領域に入る / Then 輪の内側の端と行の字の箱の間が 2px 以上あり、盤・「振る」の位置は変わらない', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const expr of ['2D6', '1D20+5', '3D6']) {
       await roll(page, expr);
       await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
@@ -1262,7 +1345,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
   test('Given 3 回振ったログ・広い幅 4 つ × 文字 100%・200% / When ログのタブから Tab で送れる領域に入る / Then 輪が 4 辺とも切れず、続きの印は末尾まで送ると消える', async ({ page }, testInfo) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const expr of ['2D6', '1D20+5', '3D6']) {
       await roll(page, expr);
       await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
@@ -1359,7 +1442,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
   test('Given 1 回振ったログ・広い幅 4 つ × 文字 100%・200% / When パターン→ログ→パターンとタブを切り替える / Then 盤の区画の高さと「振る」の位置は 1px 以内で同じ', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await roll(page, '2D6');
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     for (const scale of [100, 200]) {
@@ -1407,7 +1490,7 @@ test.describe('文字 200% の低い広い画面は、「振る」が最初の�
   test('Given 1024×640・1280×640・1366×650 × 文字 200% / When 「振る」までスクロールする / Then 画面の中に入り、横にはみ出さない', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
     });
@@ -1430,7 +1513,7 @@ test.describe('ログの行は下端で切れたら続きを示し、出目の�
   test('Given 4 回振ったログ（1280×800） / When 一覧を見る / Then 続きがあるとき手がかりの印が付き、末尾までスクロールすると消える。書き出しと重ならない', async ({ page }) => {
     test.setTimeout(150_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     for (const notation of ['1D20', '2D6', '1D20', '1D20', '3D6']) {
       await roll(page, notation);
       await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
@@ -1467,7 +1550,7 @@ test.describe('ログの行は下端で切れたら続きを示し、出目の�
   test('Given 出目の札 / When 種類の字と札の枠を測る / Then 種類の字は札の枠の外にあり、枠と 2px 以上の間を取る（1280×800・390×844）', async ({ page }, testInfo) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await roll(page, '2D6');
     await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     for (const size of [SIZES[3], SIZES[1]]) {
@@ -1608,7 +1691,7 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
   test('Given 最長の名前と式を保存した 1024・1280・1920 / When 札の並びを測る / Then 並びも文書も横にはみ出さず、名前は幅を持ち、札は一覧の中に収まる', async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     await page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), ITEMS);
     await page.reload();
     await settleStageFirstPaint(page);
@@ -1680,7 +1763,7 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
 test.describe('理由の一言は札の上（最初の行）に出る', () => {
   test('Given quad の盤で slot 2 だけが残っている / When 理由の一言を足す / Then 一言は全ての札より上にあり、全幅を使う（single・pair も同じ）', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     // 実際の盤と同じクラス・属性で組んだ箱を、実際の CSS で測る（`tray-plan.ts` は転がっている盤の slot を止まるまで変えないので、quad で 2・3 だけが残る）
     const cases = await page.evaluate(() => {
       const measure = (layout: string, slots: number[]) => {
@@ -1718,7 +1801,7 @@ test.describe('理由の一言は札の上（最初の行）に出る', () => {
 
   test('Given quad の盤で札が盤の高さを超える（多くのサイコロ） / When 盤のスクロールが上端 / Then 一言が盤の見える範囲に入っている', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await createRoomAndOpenDice(page, NAME);
+    await createRoomAndOpenNumbersDice(page, NAME);
     const reading = await page.evaluate(() => {
       // 盤の区画（高さが決まった箱）の子として、実際の盤と同じクラス・属性で組む。盤の箱の高さは固定で、札が超える
       const area = document.createElement('div');
