@@ -1,21 +1,21 @@
 # 変異 3859: dice-destroy-keeps-state
 #
 # 検出を期待するテスト:
-#   - apps/tasuki-sync/test/destroy-room.test.ts
+#   - apps/tasuki-sync/test/tool-room-lifetime.test.ts
 #
-# #725 ルームの破棄でダイスの状態を消さない（同じコードで作り直したルームに前の振りが残る）。
+# #725。ルーム破棄でダイスの状態を消さない。前の振りが残り、状態が増え続ける。
+# （#856）破棄の中身が道具ごとの組み立てへ移ったので、同じ壊し方で移動先に作り直した。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3859-*.patch
 # 復元: git apply -R scripts/mutations/m3859-*.patch
-diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
---- a/apps/tasuki-sync/src/application/destroy-room.ts
-+++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -199,7 +199,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
-     agendas.remove(roomCode);
-     checkins.remove(roomCode);
-     tracks.remove(roomCode);
--    dices.remove(roomCode);
-     votes.remove(roomCode);
-     amidas.remove(roomCode);
-   };
+diff --git a/apps/tasuki-sync/src/assembly/dice.ts b/apps/tasuki-sync/src/assembly/dice.ts
+--- a/apps/tasuki-sync/src/assembly/dice.ts
++++ b/apps/tasuki-sync/src/assembly/dice.ts
+@@ -57,5 +57,5 @@ export function assembleDice(base: AssemblyBase, timer: TimerSide): DicePart {
+       refillPerSec: 1000 / DICE_ROLL_REFILL_INTERVAL_MS,
+     }),
+   });
+-  return { layer, states: dices, destroy: { stop: () => {}, remove: (roomCode) => dices.remove(roomCode) } };
++  return { layer, states: dices, destroy: { stop: () => {}, remove: () => {} } };
+ }

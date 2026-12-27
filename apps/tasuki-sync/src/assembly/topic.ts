@@ -73,11 +73,7 @@ export function createTopicResources(
 export interface TopicPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: TopicHandlers;
-  /** 破棄の共通経路へ渡す分（寿命はルームごとに 1 つ）。 */
-  readonly destroy: {
-    readonly topics: TopicResources["topics"];
-    readonly topicGenerator: TopicResources["generator"];
-  };
+  readonly states: InMemoryRoomStateStore<TopicState>;
 }
 
 /**
@@ -114,7 +110,12 @@ export function assembleTopic(
   });
   return {
     layer,
-    destroy: { topics: resources.topics, topicGenerator: resources.generator },
+    states: resources.topics,
+    destroy: {
+      // 進行中の生成を中断する（子プロセスを止め、AI の枠を返す）。
+      stop: (roomCode) => resources.generator.cancel(roomCode),
+      remove: (roomCode) => resources.topics.remove(roomCode),
+    },
     // お題の生成も止める（子プロセスを残さない。#91）。
     close: () => resources.generator.cancelAll(),
   };

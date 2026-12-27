@@ -14,8 +14,7 @@ import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 export interface RoulettePart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: RouletteHandlers;
-  /** 破棄の共通経路へ渡す分。 */
-  readonly destroy: { readonly roulettes: InMemoryRoomStateStore<RouletteState> };
+  readonly states: InMemoryRoomStateStore<RouletteState>;
 }
 
 /**
@@ -53,5 +52,5 @@ export function assembleRoulette(base: AssemblyBase, timer: TimerSide): Roulette
     random: createCryptoRandomSource(),
     logger,
   });
-  return { layer, destroy: { roulettes } };
+  return { layer, states: roulettes, destroy: { stop: () => {}, remove: (roomCode) => roulettes.remove(roomCode) } };
 }

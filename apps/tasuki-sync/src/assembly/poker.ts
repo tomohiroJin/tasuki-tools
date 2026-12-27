@@ -18,8 +18,7 @@ export interface PokerPart extends ToolPartBase {
   readonly layer: PokerHandlers;
   /** 投票ラウンドの保管。名簿とはルームコードで対になる。 */
   readonly rounds: InMemoryRoundStore;
-  /** 破棄の共通経路へ渡す分（寿命はツールごとではなくルームごと・#95 S4a）。 */
-  readonly destroy: { readonly rounds: InMemoryRoundStore };
+  readonly states: InMemoryRoundStore;
 }
 
 /** poker のメッセージ層。お題の配信（参加した本人へ 1 通・#91）は受け取る。 */
@@ -49,5 +48,12 @@ export function assemblePoker(base: AssemblyBase, timer: TimerSide, topicBroadca
     // 人をルームから外す（#419）。
     removeFromRoom: timer.removeFromRoom,
   });
-  return { layer, rounds, destroy: { rounds }, close: () => gameTimer.clearAll() };
+  return {
+    layer,
+    rounds,
+    states: rounds,
+    // `gameTimer` の予約は破棄で止めていない（消えたルームで発火しても、状態が引けなければ何もしない）。
+    destroy: { stop: () => {}, remove: (roomCode) => rounds.remove(roomCode) },
+    close: () => gameTimer.clearAll(),
+  };
 }

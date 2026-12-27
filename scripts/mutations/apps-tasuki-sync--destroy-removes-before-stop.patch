@@ -1,0 +1,29 @@
+# 変異 apps-tasuki-sync--destroy-removes-before-stop: ルーム破棄で道具の状態を捨ててから予約を止める
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/destroy-room.test.ts
+#
+# #856。道具の stop と remove の順を逆にする。停止処理の途中で発火した予約が、状態を失ったルームを触りうる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--destroy-removes-before-stop.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--destroy-removes-before-stop.patch
+diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
+--- a/apps/tasuki-sync/src/application/destroy-room.ts
++++ b/apps/tasuki-sync/src/application/destroy-room.ts
+@@ -75,13 +75,13 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
+ 
+   return (roomCode: string): void => {
+     scheduler?.clear(roomCode);
+-    for (const tool of tools) tool.stop(roomCode);
++    for (const tool of tools) tool.remove(roomCode);
+     roomCalls.clearRoom(roomCode);
+     takeaways.clearRoom(roomCode);
+     presence?.clearRoomTimers(roomCode);
+     releaseRoom(roomCode);
+     store.remove(roomCode);
+     timers.remove(roomCode);
+-    for (const tool of tools) tool.remove(roomCode);
++    for (const tool of tools) tool.stop(roomCode);
+   };
+ }

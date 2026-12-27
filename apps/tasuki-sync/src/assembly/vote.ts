@@ -11,8 +11,7 @@ import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 export interface VotePart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: VoteHandlers;
-  /** 破棄の共通経路へ渡す分。猶予・予約は持たない。 */
-  readonly destroy: { readonly votes: InMemoryRoomStateStore<VoteState> };
+  readonly states: InMemoryRoomStateStore<VoteState>;
 }
 
 /**
@@ -45,7 +44,8 @@ export function assembleVote(base: AssemblyBase, timer: TimerSide): VotePart {
   });
   return {
     layer,
-    destroy: { votes },
+    states: votes,
+    destroy: { stop: () => {}, remove: (roomCode) => votes.remove(roomCode) },
     onRosterBroadcast: (roomCode) => layer.rosterChanged(roomCode),
   };
 }

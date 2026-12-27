@@ -11,11 +11,7 @@ import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 export interface CheckinPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: CheckinHandlers;
-  /** 破棄の共通経路へ渡す分（猶予のタイマーはハンドラが持つ）。 */
-  readonly destroy: {
-    readonly checkins: InMemoryRoomStateStore<CheckinState>;
-    readonly checkinGrace: { clearRoom(roomCode: string): void };
-  };
+  readonly states: InMemoryRoomStateStore<CheckinState>;
 }
 
 /**
@@ -51,7 +47,11 @@ export function assembleCheckin(base: AssemblyBase, timer: TimerSide): CheckinPa
   });
   return {
     layer,
-    destroy: { checkins, checkinGrace: { clearRoom: (roomCode) => layer.clearRoom(roomCode) } },
+    states: checkins,
+    destroy: {
+      stop: (roomCode) => layer.clearRoom(roomCode),
+      remove: (roomCode) => checkins.remove(roomCode),
+    },
     onRosterBroadcast: (roomCode) => layer.rosterChanged(roomCode),
     close: () => layer.clearAll(),
   };

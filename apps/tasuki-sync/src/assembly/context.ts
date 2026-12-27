@@ -28,11 +28,13 @@ import type { Logger } from "../application/log/logger.js";
 import type { RefEncoder } from "../application/log/ref-encoder.js";
 import type { PokerHandlerDeps } from "../application/poker-handlers.js";
 import type { RateLimitGate } from "../application/rate-limit-gate.js";
+import type { ToolRoomLifetime } from "../application/destroy-room.js";
 import type { TokenStore } from "../application/token-store.js";
 import type { Broadcaster } from "../ports/broadcaster.js";
 import type { HubBroadcaster } from "../ports/hub-broadcaster.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RandomSource } from "../ports/random-source.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { WallClock } from "../ports/wall-clock.js";
 import type { RateLimiter } from "@tasuki/rate-limit";
 
@@ -110,31 +112,12 @@ export interface TimerSide {
 
 /** 道具ごとの組み立てが返すものの共通部分。畳む側（`createSyncServer`）が表を回して使う。 */
 export interface ToolPartBase {
+  /** ルームの破棄で行う後始末（寿命はツールごとではなくルームごと・#95 S4a。必須の理由は {@link ToolRoomLifetime}）。 */
+  readonly destroy: ToolRoomLifetime;
+  /** その道具の、ルームごとの状態の保管。破棄で消えることを、本番の配線のまま覗いて確かめるためにも使う。 */
+  readonly states: RoomStateStore<unknown>;
   /** 名簿が配られたあとに呼ぶ（チェックインが席を測り直す・#406）。要らない道具は置かない。 */
   readonly onRosterBroadcast?: (roomCode: string) => void;
   /** サーバーを止めるときの後始末（猶予・予約・子プロセスの解放）。無ければ置かない。 */
   readonly close?: () => void;
-}
-
-type UnionToIntersection<U> = (U extends unknown ? (arg: U) => void : never) extends (arg: infer I) => void ? I : never;
-
-/** 破棄の束で、2 つの部品が同じ鍵を返したときの失敗（後勝ちで黙って上書きしない）。 */
-export class DuplicateKeyError extends Error {
-  override readonly name = "DuplicateKeyError";
-}
-
-/**
- * 各部品が返す `destroy` を 1 つの束に合わせる。**同じ鍵を 2 つの部品が返したら落ちる**
- * （展開 `...a, ...b` は後勝ちで、片方の保管が破棄から黙って外れる）。型は全部品の積。
- * 余計な鍵（受け側の型に無い鍵）は、呼ぶ側が `AssertNever<Exclude<keyof 束, keyof 受け側>>` で型検査に落とす。
- */
-export function mergeDisjoint<T extends readonly object[]>(...parts: T): UnionToIntersection<T[number]> {
-  const merged: Record<string, unknown> = {};
-  for (const part of parts) {
-    for (const [key, value] of Object.entries(part)) {
-      if (key in merged) throw new DuplicateKeyError(`破棄の束で鍵「${key}」が重複しています`);
-      merged[key] = value;
-    }
-  }
-  return merged as UnionToIntersection<T[number]>;
 }

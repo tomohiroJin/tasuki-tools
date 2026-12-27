@@ -12,11 +12,7 @@ import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 export interface TrackPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: TrackHandlers;
-  /** 破棄の共通経路へ渡す分。 */
-  readonly destroy: {
-    readonly tracks: InMemoryRoomStateStore<TrackState>;
-    readonly trackAutoStop: { clearRoom(roomCode: string): void };
-  };
+  readonly states: InMemoryRoomStateStore<TrackState>;
 }
 
 /**
@@ -67,7 +63,11 @@ export function assembleTrack(base: AssemblyBase, timer: TimerSide): TrackPart {
   });
   return {
     layer,
-    destroy: { tracks, trackAutoStop: { clearRoom: (roomCode) => autoStop.clearRoom(roomCode) } },
+    states: tracks,
+    destroy: {
+      stop: (roomCode) => autoStop.clearRoom(roomCode),
+      remove: (roomCode) => tracks.remove(roomCode),
+    },
     onRosterBroadcast: (roomCode) => autoStop.rosterChanged(roomCode),
     close: () => autoStop.clearAll(),
   };

@@ -95,11 +95,8 @@ export const PKG_MUTATIONS = [
     label: "ルーム破棄がお題の生成を中断しない",
     patch: "m80-destroy-room-skips-topic-cancel.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
-    note:
-      "#91・E6。ルーム破棄から `topicGenerator.cancel(roomCode)` を消す。" +
-      "破棄されたルームの進行中のお題生成（子プロセス・AI の枠）が止まらないまま" +
-      "走り続ける欠陥。#91 PR 3 で隣の `delegator?.cancel` が消えたので作り直した。",
+    tests: ["test/tool-room-lifetime.test.ts"],
+    note: "#91・E6。お題の組み立ての `stop` が生成を中断しない。破棄されたルームの進行中のお題生成（子プロセス・AI の枠）が止まらないまま走り続ける欠陥。",
   },
   {
     id: 81,
@@ -440,7 +437,7 @@ export const PKG_MUTATIONS = [
     label: "ルーム破棄でルーレットの状態を消さない",
     patch: "m160-destroy-keeps-roulette.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: "#94 E10・spec §5.4。破棄したルームのコードを引き継いだ別のルームに、古い一周の記録が残る。",
   },
   {
@@ -782,7 +779,7 @@ export const PKG_MUTATIONS = [
     label: "ルーム破棄で進行タイマーの状態を消さない",
     patch: "m439-destroy-keeps-agenda.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: "#429 設計 §5.2。ルーム破棄で進行タイマーの状態を消さない。破棄したルームのコードを引き継いだ別のルームに、古い進行の状態が残る。",
   },
   {
@@ -878,7 +875,7 @@ export const PKG_MUTATIONS = [
     label: "ルーム破棄でチェックインの状態を消さない",
     patch: "m510-destroy-keeps-checkin.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: "#406 段 2。破棄したルームのコードを引き継いだ別のルームに、古い回の札が残る。",
   },
   {
@@ -1037,11 +1034,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 1625,
-    label: "破棄の共通経路へ渡す束からチェックインの分を落とす",
+    label: "破棄へ渡す道具の並びからチェックインの部品を外す",
     patch: "m1625-destroy-drops-checkin-part.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/live-ws.checkin.test.ts", "test/live-ws.topic.test.ts"],
-    note: RESERVED_1620_1639 + " " + "#591。各道具の組み立てが返す `destroy` を展開して渡す形にしたので、展開の行を落とすと実行時にも検出される（型検査も落ちる）。",
+    tests: ["test/live-ws.room-destroy.test.ts"],
+    note: RESERVED_1620_1639 + " " + "#591・#856。型検査は通り、実行時にもエラーは出ない。本番の配線を通る live の試験が、状態の残りで見る。",
   },
   {
     id: 1628,
@@ -1050,14 +1047,6 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/ws/raw-tools.test.ts"],
     note: RESERVED_1620_1639 + " " + "#591。型は表のままなので型検査は緑で、実行時にだけ全員へ同じものを送る口ができる（チェックインは受け手ごとに中身が違う・#406）。",
-  },
-  {
-    id: 1629,
-    label: "破棄の束の合成（mergeDisjoint）が、重なった鍵を後勝ちで黙って上書きする",
-    patch: "m1629-merge-disjoint-last-wins.patch",
-    pkg: "apps/tasuki-sync",
-    tests: ["test/assembly-late.test.ts"],
-    note: RESERVED_1620_1639 + " " + "#591。片方の道具の保管が破棄から黙って外れる。",
   },
   {
     id: 2314,
@@ -1381,7 +1370,7 @@ export const PKG_MUTATIONS = [
     label: "ルーム破棄でうちわけの状態を消さない",
     patch: "m2500-destroy-keeps-track.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: RESERVED_2470_2599 + " " + "破棄したルームのコードを引き継いだ別のルームに、古い記録が残る。",
   },
   {
@@ -1389,7 +1378,7 @@ export const PKG_MUTATIONS = [
     label: "ルーム破棄でうちわけの全員切断の猶予を止めない",
     patch: "m2501-destroy-keeps-track-grace.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: RESERVED_2470_2599 + " " + "消えたルームの予約が残る。",
   },
   {
@@ -1653,7 +1642,7 @@ export const PKG_MUTATIONS = [
     label: "ルームの破棄でダイスの状態を消さない",
     patch: "m3859-dice-destroy-keeps-state.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: RESERVED_3830_3899 + " " + "#725。同じコードで作り直したルームに前の振りが残り、状態が増え続ける。",
   },
   {
@@ -1687,6 +1676,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/destroy-room.test.ts"],
     note: RESERVED_4230_4319 + " " + "#741。消えたルームの節（個人に紐づく値）がメモリに残り続ける（憲法 III・XI）。",
+  },
+  {
+    label: "ルーム破棄で道具の状態を捨ててから予約を止める",
+    patch: "apps-tasuki-sync--destroy-removes-before-stop.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/destroy-room.test.ts"],
+    note: "#856。停止処理の途中で発火した予約が、状態を失ったルームを触りうる。",
   },
   {
     id: 4241,
@@ -1941,7 +1937,7 @@ export const PKG_MUTATIONS = [
     label: "ルームの破棄で投票の状態を消さない",
     patch: "m4507-vote-destroy-keeps-state.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: RESERVED_4480_4539 + " " + "#573。ルームの破棄で投票の状態を消さない。同じコードで作り直したルームに前の投票が残る。",
   },
   {
@@ -2037,7 +2033,7 @@ export const PKG_MUTATIONS = [
     label: "ルームの破棄であみだくじの状態を消さない",
     patch: "m4567-amida-destroy-keeps-state.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/destroy-room.test.ts"],
+    tests: ["test/tool-room-lifetime.test.ts"],
     note: RESERVED_4540_4699 + " " + "#735。同じコードで作り直したルームに前の回が残る。",
   },
   {

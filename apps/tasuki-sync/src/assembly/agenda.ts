@@ -4,18 +4,14 @@
 import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
 import type { AgendaState } from "@tasuki/agenda-core";
 import { makeAgendaBroadcaster } from "../application/agenda-broadcast.js";
-import { makeAgendaDeadlines, type AgendaDeadlines } from "../application/agenda-deadlines.js";
+import { makeAgendaDeadlines } from"../application/agenda-deadlines.js";
 import { makeAgendaHandlers, type AgendaHandlers } from "../application/agenda-handlers.js";
 import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 
 export interface AgendaPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: AgendaHandlers;
-  /** 破棄の共通経路へ渡す分。 */
-  readonly destroy: {
-    readonly agendas: InMemoryRoomStateStore<AgendaState>;
-    readonly agendaDeadlines: AgendaDeadlines;
-  };
+  readonly states: InMemoryRoomStateStore<AgendaState>;
 }
 
 /**
@@ -55,7 +51,11 @@ export function assembleAgenda(base: AssemblyBase, timer: TimerSide): AgendaPart
   });
   return {
     layer,
-    destroy: { agendas, agendaDeadlines },
+    states: agendas,
+    destroy: {
+      stop: (roomCode) => agendaDeadlines.clear(roomCode),
+      remove: (roomCode) => agendas.remove(roomCode),
+    },
     close: () => agendaDeadlines.clearAll(),
   };
 }

@@ -20,8 +20,7 @@ import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 export interface AmidaPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: AmidaHandlers;
-  /** 破棄の共通経路へ渡す分。猶予・予約は持たない。 */
-  readonly destroy: { readonly amidas: InMemoryRoomStateStore<AmidaState> };
+  readonly states: InMemoryRoomStateStore<AmidaState>;
 }
 
 /**
@@ -69,7 +68,8 @@ export function assembleAmida(base: AssemblyBase, timer: TimerSide): AmidaPart {
   });
   return {
     layer,
-    destroy: { amidas },
+    states: amidas,
+    destroy: { stop: () => {}, remove: (roomCode) => amidas.remove(roomCode) },
     onRosterBroadcast: (roomCode) => broadcaster.publishAfterRoster(roomCode),
   };
 }

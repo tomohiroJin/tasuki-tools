@@ -2,8 +2,8 @@
  * spyDestroyer — 後始末の呼び出しを記録するルーム破棄経路（Issue #79）
  *
  * `server.ts` が本番で組み立てるのと同じ `createRoomDestroyer` に、記録だけを行う
- * スケジューラ・お題の生成・presence・トークン解放を差した破棄経路を返す。
- * ストア（名簿と、各ツール・お題の状態・#95 S4a・#91）だけは本物を渡すので、
+ * スケジューラ・道具・presence・トークン解放を差した破棄経路を返す。
+ * 名簿と timer の状態は本物を渡すので（消した呼び出しも記録する）、
  * 「後始末が全部呼ばれたか」と「ルームが実際に消えたか」を同じ 1 つの経路で観測できる。
  *
  * 記録は `"scheduler.clear:CODE"` のような文字列にする。**順序も含めて**
@@ -15,17 +15,6 @@
  */
 
 import { createRoomDestroyer } from "../../src/application/destroy-room.js";
-import { InMemoryRoundStore } from "../../src/adapters/poker-in-memory-round-store.js";
-import { InMemoryRoomStateStore } from "../../src/adapters/in-memory-room-state-store.js";
-import type { RoomStateStore } from "../../src/ports/room-state-store.js";
-import type { AgendaState } from "@tasuki/agenda-core";
-import type { AmidaState } from "@tasuki/amida-core";
-import type { CheckinState } from "@tasuki/checkin-core";
-import type { DiceState } from "@tasuki/dice-core";
-import type { RouletteState } from "@tasuki/roulette-core";
-import type { TopicState } from "@tasuki/topic-core";
-import type { TrackState } from "@tasuki/track-core";
-import type { VoteState } from "@tasuki/vote-core";
 import { InMemoryTakeawayStore } from "../../src/adapters/in-memory-takeaway-store.js";
 import type { TakeawayStore } from "../../src/ports/takeaway-store.js";
 import type { InMemoryRoomStore } from "../../src/adapters/in-memory-room-store.js";
@@ -39,52 +28,34 @@ export interface SpyDestroyer {
 }
 
 /**
- * @param rounds poker のラウンドの保管。**timer だけを見るテストは省略してよい**
- *   （その場合ここが空の実体を用意する）。ラウンドが消えたことまで見たいテストは、
- *   自分が `put` した同じインスタンスを渡すこと —— 渡さなければ最初から空なので、
- *   「消えた」の判定は常に緑になる。
- * @param topics お題の状態の保管（#91）。`rounds` と同じく省略してよい。お題の状態が
- *   消えたことまで見たいテストは、自分が `put` した同じインスタンスを渡すこと ——
- *   渡さなければ最初から空なので、「消えた」の判定は常に緑になる。
- * @param roulettes ルーレットの状態の保管（#94）。`topics` と同じく省略してよい。
- * @param agendas 進行タイマーの状態の保管（#429）。`roulettes` と同じく省略してよい。
- * @param checkins チェックインの状態の保管（#406）。`agendas` と同じく省略してよい。
- * @param tracks うちわけの状態の保管（#476）。`checkins` と同じく省略してよい。
- * @param dices ダイスの状態の保管（#725）。`tracks` と同じく省略してよい。
- * @param takeaways 持ち帰り箱の保管（#741）。`dices` と同じく省略してよい（破棄の後に消えたことを見るなら同じインスタンスを渡す）。
- * @param votes 投票の状態の保管（#573）。`dices` と同じく省略してよい。
- * @param amidas あみだくじの状態の保管（#735）。`dices` と同じく省略してよい（既存の呼び出しを崩さないよう末尾に置く）。
+ * @param tools 偽の道具の名前（`<名前>.stop` / `<名前>.remove` を記録する）。
+ * @param takeaways 持ち帰り箱の保管（#741）。破棄の後に消えたことを見るなら、自分が `put` した同じインスタンスを渡す
+ *   （渡さなければ最初から空なので、「消えた」の判定は常に緑になる）。
  */
 export function spyDestroyer(
   store: InMemoryRoomStore,
   timers: InMemoryTimerStore,
-  rounds: InMemoryRoundStore = new InMemoryRoundStore(),
-  topics: RoomStateStore<TopicState> = new InMemoryRoomStateStore<TopicState>(),
-  roulettes: RoomStateStore<RouletteState> = new InMemoryRoomStateStore<RouletteState>(),
-  agendas: RoomStateStore<AgendaState> = new InMemoryRoomStateStore<AgendaState>(),
-  checkins: RoomStateStore<CheckinState> = new InMemoryRoomStateStore<CheckinState>(),
-  tracks: RoomStateStore<TrackState> = new InMemoryRoomStateStore<TrackState>(),
-  dices: RoomStateStore<DiceState> = new InMemoryRoomStateStore<DiceState>(),
+  tools: readonly string[] = ["tool"],
   takeaways: TakeawayStore = new InMemoryTakeawayStore(),
-  votes: RoomStateStore<VoteState> = new InMemoryRoomStateStore<VoteState>(),
-  amidas: RoomStateStore<AmidaState> = new InMemoryRoomStateStore<AmidaState>(),
 ): SpyDestroyer {
   const calls: string[] = [];
   const destroy = createRoomDestroyer({
-    store,
-    timers,
-    rounds,
-    topics,
-    roulettes,
-    agendas,
-    checkins,
-    tracks,
-    dices,
-    votes,
-    amidas,
-    agendaDeadlines: { clear: (c) => calls.push(`agendaDeadlines.clear:${c}`) },
-    checkinGrace: { clearRoom: (c) => calls.push(`checkinGrace.clearRoom:${c}`) },
-    trackAutoStop: { clearRoom: (c) => calls.push(`trackAutoStop.clearRoom:${c}`) },
+    store: {
+      remove: (c) => {
+        calls.push(`store.remove:${c}`);
+        store.remove(c);
+      },
+    },
+    timers: {
+      remove: (c) => {
+        calls.push(`timers.remove:${c}`);
+        timers.remove(c);
+      },
+    },
+    tools: tools.map((name) => ({
+      stop: (c: string) => calls.push(`${name}.stop:${c}`),
+      remove: (c: string) => calls.push(`${name}.remove:${c}`),
+    })),
     roomCalls: { clearRoom: (c) => calls.push(`roomCalls.clearRoom:${c}`) },
     takeaways: {
       clearRoom: (c) => {
@@ -93,7 +64,6 @@ export function spyDestroyer(
       },
     },
     scheduler: { clear: (c) => calls.push(`scheduler.clear:${c}`) },
-    topicGenerator: { cancel: (c) => calls.push(`topicGenerator.cancel:${c}`) },
     presence: { clearRoomTimers: (c) => calls.push(`presence.clearRoomTimers:${c}`) },
     releaseRoom: (c) => calls.push(`releaseRoom:${c}`),
   });

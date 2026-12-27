@@ -17,8 +17,7 @@ import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 export interface DicePart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: DiceHandlers;
-  /** 破棄の共通経路へ渡す分。猶予・予約は持たない。 */
-  readonly destroy: { readonly dices: InMemoryRoomStateStore<DiceState> };
+  readonly states: InMemoryRoomStateStore<DiceState>;
 }
 
 /**
@@ -58,5 +57,5 @@ export function assembleDice(base: AssemblyBase, timer: TimerSide): DicePart {
       refillPerSec: 1000 / DICE_ROLL_REFILL_INTERVAL_MS,
     }),
   });
-  return { layer, destroy: { dices } };
+  return { layer, states: dices, destroy: { stop: () => {}, remove: (roomCode) => dices.remove(roomCode) } };
 }
