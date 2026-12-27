@@ -6,8 +6,13 @@ import { fileURLToPath } from "node:url";
 import {
   DOMAIN_ERROR_TARGETS,
   FORBIDDEN_FIELDS,
+  NOT_DOMAIN_ERRORS,
   findDeclarationSpan,
   findDomainErrorProblems,
+  findErrorTypeNames,
+  findUndeclaredErrorProblems,
+  findUnionMemberNames,
+  isCoreSource,
 } from "./audit-domain-error-shape.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -191,7 +196,159 @@ describe("findDomainErrorProblems", () => {
   });
 });
 
+describe("findErrorTypeNames: 名前が Error で終わる宣言を集める", () => {
+  test("type・interface・class の宣言を、公開・非公開・型引数つきのどれでも拾う", () => {
+    // Given
+    const src = [
+      "export type AError = { code: 'a' };",
+      "export interface BError<C extends string = string> {",
+      "  code: C;",
+      "}",
+      "type CError =",
+      "  | { code: 'c' };",
+      "interface DError extends BError {}",
+      "export class EError extends Error {}",
+      "export declare abstract class FError {}",
+    ].join("\n");
+    // When / Then
+    assert.deepEqual(findErrorTypeNames(src), ["AError", "BError", "CError", "DError", "EError", "FError"]);
+  });
+
+  test("import・re-export の並びと、Error で終わらない名前は拾わない", () => {
+    // Given: `type GameError,` は宣言ではなく取り込み
+    const src = [
+      "import {",
+      "  type GameError,",
+      "  type LastError",
+      "} from './card-game.js';",
+      "export type { RoundError } from './round.js';",
+      "export type ErrorCode = 'x';",
+      "export type RoomErrorCode = 'y';",
+      "// type CommentError = 1;",
+    ].join("\n");
+    // When / Then
+    assert.deepEqual(findErrorTypeNames(src), []);
+  });
+});
+
+describe("findUnionMemberNames: 合併に並ぶ型の名前だけを返す", () => {
+  test("オブジェクトの中の合併・文字列・コメントは拾わない", () => {
+    const lines = [
+      "export type AError =",
+      "  | { code: 'a'; op: 'x' | Inner | 'y'; deep: { z: P | Q } }",
+      "  // | Commented",
+      "  | First /* | Hidden */",
+      "  | 'literal'",
+      "  | Second;",
+    ];
+    assert.deepEqual(findUnionMemberNames(lines), ["First", "Second"]);
+  });
+
+  test("型引数つきのメンバーは、先頭の名前を返す", () => {
+    assert.deepEqual(findUnionMemberNames(["export type AError = First<'a' | 'b'> | Second;"]), ["First", "Second"]);
+  });
+
+  test("宣言側の型引数に既定値があっても、先頭のメンバーを落とさない", () => {
+    const line = "export type AError<C extends Code = Code, D = Box<C>> = First | Second;";
+    assert.deepEqual(findUnionMemberNames([line]), ["First", "Second"]);
+  });
+
+  test("合併でない interface は空を返す", () => {
+    assert.deepEqual(findUnionMemberNames(["export interface AError {", "  code: X;", "}"]), []);
+  });
+});
+
+describe("isCoreSource", () => {
+  test("core の src の下（入れ子も）だけを見て、テストと core でないパッケージは見ない", () => {
+    assert.equal(isCoreSource("packages/x-core/src/errors.ts"), true);
+    assert.equal(isCoreSource("packages/x-core/src/deep/errors.ts"), true);
+    assert.equal(isCoreSource("packages/x-core/src/errors.test.ts"), false);
+    assert.equal(isCoreSource("packages/x-core/test/src/errors.ts"), false);
+    assert.equal(isCoreSource("packages/protocol/src/boundary.ts"), false);
+  });
+});
+
+describe("findUndeclaredErrorProblems: 宣言の漏れと、除外の腐り", () => {
+  const FILE = "packages/x-core/src/errors.ts";
+  const sources = new Map([[FILE, "export type AError = { code: 'a' };\nexport type BError = { code: 'b' };\n"]]);
+  const a = { file: FILE, type: "AError" };
+  const b = { file: FILE, type: "BError" };
+
+  test("宣言か理由つきの除外のどちらかに全部あれば、問題を返さない", () => {
+    assert.deepEqual(findUndeclaredErrorProblems(sources, [a], [{ ...b, reason: "境界の型" }]), []);
+  });
+
+  test("どちらにも無い型を、ファイルと名前で名指しする", () => {
+    const problems = findUndeclaredErrorProblems(sources, [a], []);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /packages\/x-core\/src\/errors\.ts の BError/);
+  });
+
+  test("同じ名前でも、別のファイルの宣言では埋め合わせにならない", () => {
+    const problems = findUndeclaredErrorProblems(sources, [a, { file: "packages/y-core/src/errors.ts", type: "BError" }], []);
+    assert.match(problems[0], /x-core\/src\/errors\.ts の BError が DOMAIN_ERROR_TARGETS にありません/);
+  });
+
+  test("宣言した型が、集めた範囲に無ければ問題にする（走査の置き場が狭まって漏れを見なくなる経路）", () => {
+    const problems = findUndeclaredErrorProblems(sources, [a, b, { file: "packages/y-core/src/errors.ts", type: "YError" }], []);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /集めた範囲に.*y-core\/src\/errors\.ts の YError/);
+  });
+
+  test("宣言した合併のメンバーが宣言に無ければ、名前が Error で終わらなくても名指しする", () => {
+    // Given: timer-core の形。OnBreak だけが宣言から漏れている
+    const union = new Map([[FILE, [
+      "export interface EmptyName {",
+      '  type: "EmptyName";',
+      "}",
+      "export interface OnBreak {",
+      '  type: "OnBreak";',
+      "}",
+      "export type AError =",
+      "  | EmptyName",
+      "  | OnBreak;",
+    ].join("\n")]]);
+    const targets = [a, { file: FILE, type: "EmptyName" }];
+    // When
+    const problems = findUndeclaredErrorProblems(union, targets, []);
+    // Then
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /AError の合併にある OnBreak/);
+    // 別のファイルの同じ名前の宣言では埋め合わせにならない（このファイルで宣言されているため）
+    const other = { file: "packages/y-core/src/errors.ts", type: "OnBreak" };
+    assert.equal(findUndeclaredErrorProblems(union, [...targets, other], []).length, 1);
+    // このファイルの宣言を足せば消える
+    assert.deepEqual(findUndeclaredErrorProblems(union, [...targets, { file: FILE, type: "OnBreak" }], []), []);
+  });
+
+  test("別のファイルから取り込んだメンバーは、名前が宣言にあればよい", () => {
+    const G = "packages/x-core/src/game.ts";
+    const two = new Map([
+      [FILE, "import {\n  type GError,\n} from './game.js';\nexport type AError = { code: 'a' } | GError;\n"],
+      [G, "export type GError = { code: 'g' };\n"],
+    ]);
+    assert.deepEqual(findUndeclaredErrorProblems(two, [a, { file: G, type: "GError" }], []), []);
+  });
+
+  test("実在しない型の除外・理由の無い除外・宣言と除外の両方にある型は、どれも問題にする", () => {
+    const gone = findUndeclaredErrorProblems(sources, [a, b], [{ file: FILE, type: "GoneError", reason: "昔あった" }]);
+    assert.equal(gone.length, 1);
+    assert.match(gone[0], /除外にあるが実在しない.*GoneError/);
+    const noReason = findUndeclaredErrorProblems(sources, [a], [{ ...b, reason: " " }]);
+    assert.equal(noReason.length, 1);
+    assert.match(noReason[0], /理由がありません.*BError/);
+    const both = findUndeclaredErrorProblems(sources, [a, b], [{ ...b, reason: "境界の型" }]);
+    assert.equal(both.length, 1);
+    assert.match(both[0], /宣言と除外の両方.*BError/);
+  });
+});
+
 describe("宣言（DOMAIN_ERROR_TARGETS）と実物の突合", () => {
+  test("ProtocolError は理由つきの除外にあり、宣言には無い", () => {
+    assert.ok(NOT_DOMAIN_ERRORS.some((e) => e.type === "ProtocolError"));
+    assert.ok(!DOMAIN_ERROR_TARGETS.some((t) => t.type === "ProtocolError"));
+  });
+
   test("宣言した全ファイル・全型が実在し、いま問題は 0 件", () => {
     // Given: 実物を読む（検査本体と同じ読み方）
     const sources = new Map();

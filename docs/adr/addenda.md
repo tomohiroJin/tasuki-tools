@@ -191,6 +191,7 @@
 - [追記（2026-09-25・#91 PR 3） — packages/timer-core/src/problem.ts を削除した](./0016-core-domain-representation.md)（見出しにコードを含む）
 - [追記（2026-11-14・#600）— ID をブランド型にするか（Rejected）](./0016-core-domain-representation.md#追記2026-11-14600-id-をブランド型にするかrejected)
 - [追記（2026-11-30・#723） — 決定 1 の記録先の読み方（Accepted）](./0016-core-domain-representation.md#追記2026-11-30723--決定-1-の記録先の読み方accepted) — 横断の ADR で定めた文脈は、その ADR に表現を記録する
+- [追記（2026-12-27・#856）](./0016-core-domain-representation.md#追記2026-12-27856) — 決定 2 の項目 3 の検査で、宣言の漏れも見る
 - 本文の中:
   - 決定 1 の記録先の箇条: 改定の印（末尾の追記（2026-11-30・#723）を指す）
   - 決定 2 の項目 2: 追記（2026-08-19・#168） — 項目 2 の機械検査

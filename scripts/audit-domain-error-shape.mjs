@@ -27,13 +27,22 @@
  *   3. その**宣言の範囲**（下記「範囲の決め方」）に禁止フィールド（{@link FORBIDDEN_FIELDS}）が
  *      現れない
  *
+ * あわせて、**宣言の漏れ**を見る（#856）。`packages/*-core/src` で名前が `Error` で終わる
+ * `type`・`interface`・`class` の宣言を集め、{@link DOMAIN_ERROR_TARGETS} か、理由つきの除外
+ * {@link NOT_DOMAIN_ERRORS} のどちらかに在ることを求める。宣言した型が合併なら、並んでいる型の名前も宣言に在ることを求める
+ * （timer-core の `EmptyName` のように、名前が `Error` で終わらないメンバーのため）。
+ *
  * ## 何を見ていないか — **「足りる」とは言わない**
  *
- * - **対象は宣言した型だけである。** 走査するのは {@link DOMAIN_ERROR_TARGETS} が名指しした
+ * - **フィールドを見るのは宣言した型だけである。** 範囲を読むのは {@link DOMAIN_ERROR_TARGETS} が名指しした
  *   ファイルと型に限られる。**WS プロトコルの `ProtocolError`（`packages/poker-core/src/protocol.ts`）や
- *   `ServerMessage` は宣言に入れていないので、一切読まない。** これらは `message` を
+ *   `ServerMessage` は宣言に入れていないので、フィールドを見ない。** これらは `message` を
  *   正しく持っており、巻き込めば誤検出になる（ADR-0016 の逐語がそう限定している）。
  *   `packages/poker-core/src/error-messages.ts`（文言生成関数）も同じ理由で対象外である。
+ * - **名前が `Error` で終わらず、宣言した合併にも並ばない型の漏れ**は見つからない。`packages/*-core` の外の型も集めない。
+ * - **漏れを探すときに集まらない書き方**: `enum`、`export default` の付いた宣言、`export type { X as YError }` の別名、
+ *   同じ行の 2 つ目の宣言、名前と `{` の間にコメントを挟んだ宣言。
+ *   合併のメンバーでは、交差（`Foo & { … }`）・括弧つき・`N.Foo`。いまの core には無い。
  * - **文言が実際にどこで作られているか**は見ていない。「エラー型が文言を持たない」ことしか
  *   見ないので、たとえばハンドラが `code` を無視して即席の文字列を組み立てても緑になる。
  *   そちらは文言の特性テスト（`apps/tasuki-sync/test/poker/error-messages.characterization.test.ts`）の領分である。
@@ -90,19 +99,19 @@
  *
  * **緑になる向き**（見落とす側）: 上記「拾えないと分かっているもの」の 3 形。
  * **赤になる向き**（余計に落ちる側。安全なので放置する）: 範囲内のコメント・文字列リテラルに
- * `message:` と書いた場合。
+ * `message:` と書いた場合。ブロックコメントやテンプレート文字列の中で、行頭に `type XError =` がある場合（漏れとして報告される）。
  *
  * これらを塞ぐには TypeScript の構文解析器が要る（追加依存は禁止）。対象は少数の短い型宣言で、
  * どれもレビューで目に入る。**精緻にすると「賢い検査ほど穴が増える」を踏む**と判断し、踏み込まない。
  *
- * 設計方針: 判定は純粋関数（{@link findDomainErrorProblems} / {@link findDeclarationSpan}）にし、
- * 実ファイル I/O は `main()` とその読み込みヘルパ（`readDeclaredSources`）だけに閉じる。
+ * 設計方針: 判定は純粋関数（{@link findDomainErrorProblems} / {@link findUndeclaredErrorProblems} ほか）にし、
+ * 実ファイル I/O は `main()` とその読み込みヘルパ（`readSources`）だけに閉じる。
  * 追加依存は禁止のため Node 標準の fs / path のみを使う。
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { hasZeroScanTargets } from "./lib/scan-targets.mjs";
+import { hasZeroScanTargets, listRepoFiles } from "./lib/scan-targets.mjs";
 import { isDirectRun } from "./lib/direct-run.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -123,6 +132,9 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
 export const DOMAIN_ERROR_TARGETS = [
   // poker-core（ADR-0016 決定 2 項目 3 が名指しした 2 型のうち、いま残っている 1 つ）
   { file: "packages/poker-core/src/round.ts", type: "RoundError" },
+  // 同じ poker-core で、後から足された 2 型（#856 まで宣言から漏れていた）
+  { file: "packages/poker-core/src/card-game.ts", type: "GameError" },
+  { file: "packages/poker-core/src/estimate-log.ts", type: "EstimateLogError" },
   // ⚠ `RoomError`（表示名の規約が返していた型）は **#95 S5b で消えた** —— 規約ごと
   // `@tasuki/room-core` へ寄せたためである（上限 24 と timer の 40 の統合）。
   // **宣言から落とすのが正しい対応**で、実在しないファイルを残すと検査自体が赤くなる。
@@ -142,6 +154,8 @@ export const DOMAIN_ERROR_TARGETS = [
   { file: "packages/amida-core/src/errors.ts", type: "AmidaError" },
   // room-core（#364）。名簿を変える関数の失敗。判別子 `code` だけを持つ
   { file: "packages/room-core/src/room.ts", type: "RoomError" },
+  // topic-core（#91）。AI へ渡す材料の検証の失敗。判別子 `kind` と、許可リストの外だった項目の名前だけを持つ
+  { file: "packages/topic-core/src/prompt.ts", type: "TopicPromptInputError" },
   // timer-core（`DomainError` の合併メンバー。フィールドを持つのはこちら）
   { file: "packages/timer-core/src/errors.ts", type: "EmptyName" },
   { file: "packages/timer-core/src/errors.ts", type: "DuplicateName" },
@@ -151,10 +165,37 @@ export const DOMAIN_ERROR_TARGETS = [
   { file: "packages/timer-core/src/errors.ts", type: "PhaseConflict" },
   { file: "packages/timer-core/src/errors.ts", type: "InvalidInterval" },
   { file: "packages/timer-core/src/errors.ts", type: "InvalidIndex" },
+  { file: "packages/timer-core/src/errors.ts", type: "OnBreak" },
+  { file: "packages/timer-core/src/errors.ts", type: "NotOnBreak" },
+  { file: "packages/timer-core/src/errors.ts", type: "ExtensionNotAllowed" },
+  { file: "packages/timer-core/src/errors.ts", type: "ExtensionLimitReached" },
+  { file: "packages/timer-core/src/errors.ts", type: "ExtensionTurnChanged" },
+  { file: "packages/timer-core/src/errors.ts", type: "RestartNotAllowed" },
   // ⚠ 入力長の上限超過の型は #91 PR 3 でお題ごと落とした（宣言からも落とす。
   // 実在しない型を残すと検査自体が赤くなる）。
   { file: "packages/timer-core/src/errors.ts", type: "DomainError" },
 ];
+
+/**
+ * 名前は `Error` で終わるが、ドメインエラー型ではないもの。**理由を必ず書く。**
+ *
+ * ここへ足すと `message` を持っても検出されなくなる。赤を消すために足さない。
+ */
+export const NOT_DOMAIN_ERRORS = [
+  {
+    file: "packages/poker-core/src/protocol.ts",
+    type: "ProtocolError",
+    reason: "WS プロトコルの型で、message を持つのが正しい（ADR-0016 が対象外と定めた）",
+  },
+  {
+    file: "packages/topic-core/src/validate.ts",
+    type: "TopicDraftError",
+    reason: "valibot の issues の配列に名前を付けただけで、自分のフィールドを持たない",
+  },
+];
+
+/** 漏れを探す置き場。git の pathspec の `*` は `/` を跨ぐので、入れ子も拾う。 */
+const CORE_SOURCE_PATTERNS = ["packages/*-core/src/*.ts"];
 
 /**
  * ドメインエラー型の宣言に現れてはならないフィールド。
@@ -255,13 +296,107 @@ export function findDomainErrorProblems(target, sources) {
   return problems;
 }
 
-/** 宣言した全ファイルを読む（実在しないものはキーを作らない）。 */
-function readDeclaredSources(targets) {
-  const sources = new Map();
+/** 漏れを探すファイルか（純粋）。pathspec の `*` が `/` を跨いで拾う余計なものと、テストを落とす。 */
+export function isCoreSource(file) {
+  return /^packages\/[^/]+-core\/src\/.+\.ts$/.test(file) && !file.endsWith(".test.ts");
+}
+
+/** 型・クラスの宣言の行。取り込みの並びの `type X,` と分けるため、名前の直後の字まで見る。 */
+function declarationRegExp(namePattern) {
+  return new RegExp(
+    `^\\s*(?:export\\s+)?(?:declare\\s+)?(?:abstract\\s+)?(?:type|interface|class)\\s+(${namePattern})\\s*(?:[=<{]|extends\\b|implements\\b)`,
+    "gm",
+  );
+}
+
+/**
+ * 名前が `Error` で終わる型・クラスの宣言の名前を、現れた順に返す（純粋）。
+ *
+ * 名前の直後に `=` `<` `{` `extends` `implements` が来るものだけを宣言とみなす。取り込みの並びの
+ * `type GameError,` を拾わないため。
+ */
+export function findErrorTypeNames(source) {
+  return [...source.matchAll(declarationRegExp("\\w*Error"))].map((m) => m[1]);
+}
+
+/**
+ * `type` の宣言の行から、合併に並ぶ型の名前を返す（純粋）。オブジェクトの中・文字列・コメントは見ない。
+ *
+ * @param lines {@link findDeclarationSpan} が返す `lines`
+ */
+export function findUnionMemberNames(lines) {
+  if (!/^\s*(?:export\s+)?type\s/.test(lines[0] ?? "")) return [];
+  let body = lines.join("\n").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  // 内側の中括弧から順に消す（入れ子の中の合併を拾わないため）
+  while (/\{[^{}]*\}/.test(body)) body = body.replace(/\{[^{}]*\}/g, "");
+  // 宣言側の型引数の既定値（`<C = Code>`）の `=` を飛ばし、山括弧の外の最初の `=` から後ろを読む
+  let depth = 0;
+  let start = 0;
+  for (; start < body.length; start++) {
+    if (body[start] === "<") depth++;
+    else if (body[start] === ">") depth--;
+    else if (body[start] === "=" && depth === 0) break;
+  }
+  return body
+    .slice(start + 1)
+    .split("|")
+    .map((s) => /^([A-Z]\w*)(?:<|$)/.exec(s.replace(";", "").trim())?.[1])
+    .filter((name) => name !== undefined);
+}
+
+/**
+ * 宣言にも除外にも無い型と、腐った除外を返す（純粋）。問題が無ければ空配列。
+ *
+ * @param sources 漏れを探す全ファイルの `Map<相対パス, ソース>`
+ */
+export function findUndeclaredErrorProblems(sources, targets, exclusions) {
+  const key = (e) => `${e.file} の ${e.type}`;
+  const found = new Set(
+    [...sources].flatMap(([file, source]) => findErrorTypeNames(source).map((type) => key({ file, type }))),
+  );
+  const declared = new Set(targets.map(key));
+  const excluded = new Set(exclusions.map(key));
+
+  const problems = [];
+  for (const k of found) {
+    if (declared.has(k) || excluded.has(k)) continue;
+    problems.push(
+      `${k} が DOMAIN_ERROR_TARGETS にありません。ドメインエラー型なら宣言へ足し、` +
+        `違うなら理由を書いて NOT_DOMAIN_ERRORS へ足します。この監査は class のフィールドを` +
+        `読めないので、ドメインエラーなら type か interface で書きます（ADR-0016 決定 2 項目 3）`,
+    );
+  }
   for (const t of targets) {
-    if (sources.has(t.file)) continue;
-    const abs = path.join(REPO_ROOT, t.file);
-    if (fs.existsSync(abs)) sources.set(t.file, fs.readFileSync(abs, "utf8"));
+    // 走査の置き場が狭まると、狭まった先の漏れが黙って見えなくなる
+    if (t.type.endsWith("Error") && !found.has(key(t))) {
+      problems.push(`宣言した型が、漏れを探すために集めた範囲にありません: ${key(t)}`);
+    }
+    const source = sources.get(t.file);
+    const span = source === undefined ? null : findDeclarationSpan(source, t.type);
+    if (span === null || span.endLine === null) continue;
+    for (const name of findUnionMemberNames(span.lines)) {
+      // このファイルで宣言された型なら置き場も合わせる。取り込んだ型は名前だけで見る
+      const isLocal = declarationRegExp(name).test(source);
+      const ok = isLocal ? declared.has(key({ file: t.file, type: name })) : targets.some((o) => o.type === name);
+      if (!ok) {
+        problems.push(`${key(t)} の合併にある ${name} が DOMAIN_ERROR_TARGETS にありません（ADR-0016 決定 2 項目 3）`);
+      }
+    }
+  }
+  for (const e of exclusions) {
+    if (!found.has(key(e))) problems.push(`除外にあるが実在しない: ${key(e)}`);
+    if (e.reason.trim() === "") problems.push(`除外に理由がありません: ${key(e)}`);
+    if (declared.has(key(e))) problems.push(`宣言と除外の両方にあります: ${key(e)}`);
+  }
+  return problems;
+}
+
+/** ファイルを読む（実在しないものはキーを作らない）。 */
+function readSources(files) {
+  const sources = new Map();
+  for (const file of new Set(files)) {
+    const abs = path.join(REPO_ROOT, file);
+    if (fs.existsSync(abs)) sources.set(file, fs.readFileSync(abs, "utf8"));
   }
   return sources;
 }
@@ -280,13 +415,22 @@ function main() {
     return;
   }
 
-  const sources = readDeclaredSources(DOMAIN_ERROR_TARGETS);
+  const coreSources = readSources(listRepoFiles(REPO_ROOT, CORE_SOURCE_PATTERNS).filter(isCoreSource));
+  if (hasZeroScanTargets(coreSources.size)) {
+    console.error("[audit-domain-error-shape] core のソースが 0 件です（宣言の漏れの照合が空振りします）");
+    process.exitCode = 1;
+    return;
+  }
+
+  const sources = readSources(DOMAIN_ERROR_TARGETS.map((t) => t.file));
   // 走査量は成否によらず必ず出す（#135 D5）。何を見たかが赤の根拠になる。
   console.log(
     `[audit-domain-error-shape] 走査対象: ${DOMAIN_ERROR_TARGETS.length} 型 / ${sources.size} ファイル`,
   );
+  console.log(`  宣言の漏れを探した core のソース: ${coreSources.size} ファイル・除外 ${NOT_DOMAIN_ERRORS.length} 型`);
 
   const problems = DOMAIN_ERROR_TARGETS.flatMap((t) => findDomainErrorProblems(t, sources));
+  problems.push(...findUndeclaredErrorProblems(coreSources, DOMAIN_ERROR_TARGETS, NOT_DOMAIN_ERRORS));
   if (problems.length > 0) {
     for (const p of problems) console.error(p);
     console.error(`\n${problems.length} 件の問題があります`);

@@ -560,3 +560,17 @@ ID の行にかかる本数（`roomCode` を含めて 18）は当たらなくな
 - 既存の記録は動かさない。新しい文脈を足すときは、上のどちらかの置き場に記録する
 - 機械では守らない。記録があるかどうかは文脈を足す PR のレビューで見る（「記録である」という 1 文の有無は字面で引けるが、
   置き場の選び分けは文脈ごとの判断で、検査にすると偽の赤を出す。`docs/adr/0030` 決定 2）
+
+## 追記（2026-12-27・#856）
+
+「追記（2026-08-18・#165 / #72 E2）」は、項目 3 の検査について「新しいドメインエラー型を足しても宣言に追記しない限り無検査」と書いた。
+この穴のうち、**名前が `Error` で終わる型**と、**宣言した合併に並ぶ型**の分を塞いだ。`packages/*-core/src` の該当する宣言は、`DOMAIN_ERROR_TARGETS` か、
+理由つきの除外 `NOT_DOMAIN_ERRORS` のどちらかに無ければ赤になる。宣言した合併に並ぶ型は、宣言に無ければ赤になる。
+
+次の 9 個が漏れていたので、宣言へ足した（どれも `message` は持っていなかった）。
+
+- poker-core の `GameError`・`EstimateLogError`
+- topic-core の `TopicPromptInputError`
+- timer-core の `DomainError` のメンバーのうち `OnBreak`・`NotOnBreak`・`ExtensionNotAllowed`・`ExtensionLimitReached`・`ExtensionTurnChanged`・`RestartNotAllowed`
+
+名前が `Error` で終わらず、宣言した合併にも並ばない型の足し忘れは、いまも見つけられない。決定 2 の中身は変えない。

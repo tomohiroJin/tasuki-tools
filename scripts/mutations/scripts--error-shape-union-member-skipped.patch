@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-domain-error-shape.mjs b/scripts/audit-domain-error-shape.mjs
+index bab984aae..12df51e59 100644
+--- a/scripts/audit-domain-error-shape.mjs
++++ b/scripts/audit-domain-error-shape.mjs
+@@ -369,7 +369,7 @@ export function findUndeclaredErrorProblems(sources, targets, exclusions) {
+       // このファイルで宣言された型なら置き場も合わせる。取り込んだ型は名前だけで見る
+       const isLocal = declarationRegExp(name).test(source);
+       const ok = isLocal ? declared.has(key({ file: t.file, type: name })) : targets.some((o) => o.type === name);
+-      if (!ok) {
++      if (!ok && name.endsWith("Error")) {
+         problems.push(`${key(t)} の合併にある ${name} が DOMAIN_ERROR_TARGETS にありません（ADR-0016 決定 2 項目 3）`);
+       }
+     }

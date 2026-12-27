@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-domain-error-shape.mjs b/scripts/audit-domain-error-shape.mjs
+index bab984aae..0b2224308 100644
+--- a/scripts/audit-domain-error-shape.mjs
++++ b/scripts/audit-domain-error-shape.mjs
+@@ -359,7 +359,7 @@ export function findUndeclaredErrorProblems(sources, targets, exclusions) {
+   }
+   for (const t of targets) {
+     // 走査の置き場が狭まると、狭まった先の漏れが黙って見えなくなる
+-    if (t.type.endsWith("Error") && !found.has(key(t))) {
++    if (t.type.endsWith("Error") && found.size === 0) {
+       problems.push(`宣言した型が、漏れを探すために集めた範囲にありません: ${key(t)}`);
+     }
+     const source = sources.get(t.file);

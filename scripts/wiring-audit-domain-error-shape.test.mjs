@@ -5,7 +5,7 @@
  */
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { createScriptCopyHarness, countOf } from "./lib/script-copy-harness.mjs";
+import { assertBrokenBy, createScriptCopyHarness, countOf } from "./lib/script-copy-harness.mjs";
 
 const { runScriptCopy } = createScriptCopyHarness(".wiring-errshape-");
 
@@ -81,5 +81,27 @@ describe("0 件ガードの配線: scripts/audit-domain-error-shape.mjs", () => 
     assert.equal(scanLine(r.stdout), scanLine(before.stdout));
     assert.notEqual(r.status, 0, `落ちていません。stdout:\n${r.stdout}`);
     assert.match(r.stderr, /RoundFailure の型宣言が見つかりません/);
+  });
+
+  test("宣言から 1 つ落とすと非ゼロで終了し、漏れた型を名指しする（足し忘れの経路）", () => {
+    // Given: 実物の core に在る型を、宣言からだけ消す
+    const line = '  { file: "packages/poker-core/src/card-game.ts", type: "GameError" },\n';
+    // When
+    const r = runScriptCopy("audit-domain-error-shape.mjs", (s) => s.replace(line, ""));
+    // Then
+    assertBrokenBy("audit-domain-error-shape.mjs", r.source, line, "宣言の 1 行");
+    assert.notEqual(r.status, 0, `落ちていません。stdout:\n${r.stdout}`);
+    assert.match(r.stderr, /card-game\.ts の GameError/);
+  });
+
+  test("core のソースが 1 件も集まらないと非ゼロで終了する（漏れの照合が空振りする経路）", () => {
+    // Given: 走査の置き場だけを、当たらないものへ変える
+    const pattern = '["packages/*-core/src/*.ts"]';
+    // When
+    const r = runScriptCopy("audit-domain-error-shape.mjs", (s) => s.replace(pattern, '["packages/*-none/src/*.ts"]'));
+    // Then
+    assertBrokenBy("audit-domain-error-shape.mjs", r.source, pattern, "走査の置き場");
+    assert.notEqual(r.status, 0, `落ちていません。stdout:\n${r.stdout}`);
+    assert.match(r.stderr, /core のソースが 0 件です/);
   });
 });
