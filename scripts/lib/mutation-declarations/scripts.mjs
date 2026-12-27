@@ -4969,4 +4969,11 @@ export const PKG_MUTATIONS = [
     tests: ["vitest-dom-timeout.test.mjs"],
     note: "#856 のレビュー。変異検査の渡す --maxWorkers が効かなくなり、CPU の取り合いの時間切れが「検出」に数わる（docs/adr/0029）。",
   },
+  {
+    label: "vote-web の dom の組の行で、include の後ろに exclude を書いて .tsx を全部外す",
+    patch: "scripts--vitest-dom-project-excludes-tests.patch",
+    pkg: "scripts",
+    tests: ["vitest-dom-timeout.test.mjs"],
+    note: "#856 のレビュー。include の形は正しいままなので、画面のテストが 1 件も流れないことに誰も気づかない。",
+  },
 ];

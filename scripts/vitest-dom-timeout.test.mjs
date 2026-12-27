@@ -80,9 +80,11 @@ test("DOM の環境の設定は、.ts を node・.tsx を jsdom の組に分け�
     const root = path.dirname(path.join(REPO_ROOT, rel));
     const dir = fs.existsSync(path.join(root, "tests")) ? "tests" : "test";
     const source = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
-    assert.doesNotMatch(source, /^[^/]*\bexclude:/m, `${rel}: exclude で組からテストを外さない`);
+    // コメントだけの行を除いて、行のどこに書いてあっても見る（組の行の include の後ろも）
+    const code = source.replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(code, /\bexclude['"]?\s*:/, `${rel}: exclude で組からテストを外さない`);
     // 組が引き継いで、変異検査の渡す --maxWorkers より強くなる（docs/adr/0029 の「子の並列を抑える」が効かなくなる）
-    assert.doesNotMatch(source, /^[^/]*\bmaxWorkers:/m, `${rel}: maxWorkers は package.json の test に書く`);
+    assert.doesNotMatch(code, /\bmaxWorkers['"]?\s*:/, `${rel}: maxWorkers は package.json の test に書く`);
     assert.deepEqual(readProjects(source), [
       { name: "node", environment: "node", include: `${dir}/**/*.test.ts` },
       { name: "dom", environment: "jsdom", include: `${dir}/**/*.test.tsx` },
