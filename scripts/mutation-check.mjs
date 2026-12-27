@@ -112,7 +112,7 @@ import {
   baseFreshnessLine,
 } from "./lib/mutation-git.mjs";
 import { acquireLock } from "./lib/mutation-lock.mjs";
-import { affectedFilesOf, writeMarker, clearMarker, recoverFromCrashedRun, checkoutFromIndex } from "./lib/mutation-marker.mjs";
+import { MARKER_PATH, affectedFilesOf, writeMarker, clearMarker, recoverFromCrashedRun, checkoutFromIndex } from "./lib/mutation-marker.mjs";
 import { decideMutationRestore, sleepSync, RESTORE_MAX_ATTEMPTS, RESTORE_RETRY_DELAY_MS } from "./lib/mutation-restore.mjs";
 import { assertToolchain, assertMutationTestsExist, assertMutationPatchesBijective } from "./lib/mutation-preflight.mjs";
 import { runTests, controlKeyOf, weightOfGroup, isHeavyGroup } from "./lib/mutation-runner.mjs";
@@ -251,7 +251,6 @@ function main() {
   let selection;
   let jobs;
   let jobsNote;
-  let decide;
   let testWorkers;
   try {
     selector = parseSelector(process.argv.slice(2));
@@ -262,10 +261,11 @@ function main() {
     }
     resolved = resolveSelector(selector);
     selection = selectMutations(MUTATIONS, resolved);
-    const seconds = estimateSeconds(selection.selected.map((s) => s.mutation), weightOfGroup, 1, isHeavyGroup);
-    decide = () =>
-      decideJobs(requestedJobs, { seconds, cores: os.availableParallelism(), isClean: () => gitStatusPorcelainStrict().trim() === "" });
-    ({ jobs, note: jobsNote } = decide());
+    ({ jobs, note: jobsNote } = decideJobs(requestedJobs, {
+      seconds: estimateSeconds(selection.selected.map((s) => s.mutation), weightOfGroup, 1, isHeavyGroup),
+      cores: os.availableParallelism(),
+      isClean: () => gitStatusPorcelainStrict().trim() === "",
+    }));
   } catch (e) {
     console.error(`[mutation-check] ${e.message}`);
     process.exitCode = 1;
@@ -294,15 +294,17 @@ function main() {
 
   // 未コミット変更の検査より前に行う。前回の異常終了で残った変異を、
   // その検査に引っかからせるのではなく自分で片付けるため。
+  const hadLeftover = fs.existsSync(MARKER_PATH);
   const recovered = restoreVerdict(recoverFromCrashedRun());
   if (!recovered.proceed) {
     process.exitCode = recovered.exitCode;
     return;
   }
-  // `--jobs auto` は、前回の実行が残した変異も「未コミットの変更」と数えて直列に決めている。戻した後に決め直す（#856）
-  if (jobsNote !== null) {
-    ({ jobs } = decide());
-    if (jobs > 1) console.log(`[mutation-check] 前回の実行が残した変異を戻したので、${jobs} 並列で流します`);
+  // `--jobs auto` は、前回の実行が残した変異も「未コミットの変更」と数えて直列に決めている（#856）。**ここで並列に決め直さない**:
+  // 残った変異が `scripts/lib/` にあったとき、このプロセスは変異の当たったモジュールを読み込んだままで、ファイルを戻しても直らない
+  // （並列の後片づけの判定が壊れたまま、別の実行の作業ツリーを消す例をレビューで再現した）
+  if (hadLeftover && jobsNote !== null) {
+    console.log("[mutation-check] ⚠ 前回の実行が残した変異を戻しました。この回は直列のまま流します（次の回からは並列になります）");
   }
 
   if (!assertMutationTestsExist() || !assertMutationPatchesBijective()) {

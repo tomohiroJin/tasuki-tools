@@ -15,7 +15,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AUTO_JOBS_MAX } from "./lib/mutation-parallel.mjs";
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -150,12 +149,12 @@ describe("復元に失敗しても .applied（戻っていない唯一の記録�
   });
 });
 
-describe("--jobs auto は、前回の実行が残した変異を戻した後に、並列の数を決め直す（#868 の /code-review）", { timeout: 300_000 }, () => {
-  test("残った変異のほかに未コミットの変更が無ければ、並列で流すと知らせる", (t) => {
+describe("--jobs auto は、前回の実行が残した変異を戻した回を直列で流し、流し直せることを知らせる（#868 のレビュー）", { timeout: 300_000 }, () => {
+  test("残った変異を戻し、並列には切り替えずに知らせる", (t) => {
     const root = makeSandbox("lib");
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     fs.rmSync(path.join(root, ".git", "index.lock"));
-    // 見込みが auto の下限を超える件数にする。パッチは 1 つなので、決め直した後の対応の検査で止まり、変異は流れない
+    // 見込みが auto の下限を超える件数にする。パッチは 1 つなので、知らせの後の対応の検査で止まり、変異は流れない
     fs.writeFileSync(
       path.join(root, "scripts", "lib", "mutation-declarations.mjs"),
       'export const MUTATIONS = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, label: "s", patch: `m${i + 1}-s.patch`, pkg: "pkgx", tests: ["x.test.mjs"], note: "s" }));\n',
@@ -175,7 +174,8 @@ describe("--jobs auto は、前回の実行が残した変異を戻した後に�
 
     assert.match(fs.readFileSync(path.join(root, "pkgx", "lib.mjs"), "utf8"), /v = 1/, `残った変異が戻っていません。stderr:\n${r.stderr.slice(-500)}`);
     assert.match(r.stdout, /⚠ 未コミットの変更がある/);
-    if (Math.min(AUTO_JOBS_MAX, os.availableParallelism()) > 1) assert.match(r.stdout, /残した変異を戻したので、\d+ 並列で流します/);
+    assert.match(r.stdout, /⚠ 前回の実行が残した変異を戻しました。この回は直列のまま流します/);
+    assert.doesNotMatch(r.stdout, /並列の実行|ワーカー/);
     assert.doesNotMatch(r.stdout, /--- 変異 #/);
   });
 });
