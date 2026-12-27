@@ -315,9 +315,9 @@ timer の中に「ルームの外」の画面はもうありません。**`?room
 （#376 より前は、空になった輪で `evolveMemberRemoved` の `% 0` が `currentIndex` を `NaN` にしました。
 いまの `evolve` は空の輪で `currentIndex` を 0 にし、時計を一時停止で止めますが、空の輪を製品として認めないことは変わりません）。
 
-したがって `participant.remove` で**実際に利用者が見る**拒否は、不正な対象を指した
-`INVALID` と、居ない相手を指した `PARTICIPANT_NOT_FOUND` の 2 つです。
-**いずれも `errorAction()` の既定の `transient` に落ちるので、画面は移りません。**
+したがって `participant.remove` で**実際に利用者が見る**拒否は、居ない相手を指した
+`PARTICIPANT_NOT_FOUND` です（対象の形が不正なコマンドは、境界のスキーマが手前で拒みます）。
+**`errorAction()` の既定の `transient` に落ちるので、画面は移りません。**
 
 **走行中の繰り上げは `clock` に触りません**（`evolveMemberRemoved` が書き換えるのは
 `session` だけです）。そのため繰り上がった人は前任者の残り時間の途中からドライバーに

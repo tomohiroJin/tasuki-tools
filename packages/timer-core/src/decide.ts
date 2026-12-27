@@ -45,7 +45,7 @@ type DecideCommand =
   | { command: "session.complete"; topicTitle: string | null }
   | { command: "session.abort" }
   // randomOrder は session.act と同じ（ランダム交代の引く順を作る順列・#660）。
-  | { command: "session.reset"; config?: TimerConfig; randomOrder?: readonly number[] | undefined }
+  | { command: "session.reset"; randomOrder?: readonly number[] | undefined }
   | { command: "member.add"; participantId: string }
   | {
       command: "member.remove";

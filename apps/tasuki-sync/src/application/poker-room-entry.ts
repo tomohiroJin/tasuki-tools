@@ -58,7 +58,6 @@ export interface PokerRoomEntryDeps {
     state: PokerRoomState,
     participantId: string,
     token: string,
-    persist?: boolean,
   ) => void;
 }
 
@@ -206,27 +205,15 @@ export function createPokerRoomEntry({
     // 参加先の存在を確認してから、参加中の別ルームを切り離す（二重送信・SPA 遷移対策）
     detachFromCurrentRoom(ws);
 
-    // 以下の 2 つは、**detach が参加先のルームそのものを消した場合**への備えだった。
-    //
-    // ⚠ **S4a で構造的に到達しなくなった。** 旧 FR-014（接続数 0 での即時破棄）を撤去した
-    // 結果、`detachFromCurrentRoom` はルームを保管から消さない（`poker-handlers.ts` のその関数の注記）。
-    // 直前に存在を確認したルームは detach を跨いでも保管に残るので、`stillRegistered` は
-    // **常に true**、`?? state` の右辺は**常に評価されない**。#165 の欠陥を作っていた
-    // 即時破棄は、もう無い。
-    //
-    // **それでも残す。** S5 でツール状態の遅延生成が入ると、「ルームが保管に居ない瞬間」が
-    // また現れて両方とも再び到達しうるためである（このガードを落とすと #165 の欠陥ごと
-    // 戻ってくる）。当時の理由は次のとおり ——
-    //
-    // - stillRegistered: detach でレジストリから消えていたら **書き戻さない**。
-    //   書き戻すと保管にだけルームが復活し、PokerBroadcaster 側に接続が無い
-    //   「到達不能なルーム」が maxRooms の枠を永久に食い潰す（#165 レビューで発見）。
-    // - `?? state` の読み直し: detach は切断者の presence 更新と、それによる自動公開で
-    //   このルームを更新していることがある。読み直さずに detach 前のスナップショットを
-    //   書き戻すと自動公開が消える（#165 レビューで発見）。
-    const current = loadState(msg.roomId);
-    const stillRegistered = current !== undefined;
-    const live = current ?? state;
+    // **切り離しの後に読み直す。** 切り離しは後始末（在席の更新と自動公開）を保管へ書くので、先に読んだ写しを
+    // 書き戻すと、同じルームを更新していたときにそれが消える（#165）。いまは同じルームの接続は上の冪等の分岐で
+    // 返るため、差が出る経路は見つかっていない。後始末が変わったときの備えとして残す（守るテストは書けていない）。
+    // 切り離しはルームを保管から消さないので、無いときの分岐も通らない想定（型を絞るための確かめ）。
+    const live = loadState(msg.roomId);
+    if (live === undefined) {
+      sendError(ws, 'room-not-found', POKER_ERROR_TEXT.ROOM_NOT_FOUND);
+      return;
+    }
 
     // token 照合による同一参加者の復帰（FR-013）。一致すれば name は無視する。
     //
@@ -239,7 +226,7 @@ export function createPokerRoomEntry({
       // **接続を足す。前の接続を奪わない**（#95 S4b・D14）。
       // existing は `live.room` から引いた参加者なので Err にはならない（なっても名簿は変えない）。
       const room = attachConnection(live.room, existing.id, ws.data.connId, TOOL_POKER).unwrapOr(live.room);
-      completeJoin(ws, { ...live, room }, existing.id, presented, stillRegistered);
+      completeJoin(ws, { ...live, room }, existing.id, presented);
       return;
     }
 
@@ -249,13 +236,7 @@ export function createPokerRoomEntry({
       return;
     }
     const admitted = admit(live.room, ws.data.connId, name.value);
-    completeJoin(
-      ws,
-      { ...live, room: admitted.room },
-      admitted.participantId,
-      admitted.token,
-      stillRegistered,
-    );
+    completeJoin(ws, { ...live, room: admitted.room }, admitted.participantId, admitted.token);
   }
 
   /**

@@ -23,7 +23,7 @@
  *
  *   - **名簿** — `RoomStore`（`../../ports/room-store.ts`。`@tasuki/room-core` の `Room`）。
  *     **timer とまったく同じインスタンス**である（`create-sync-server.ts` が配線する）
- *   - **ラウンド** — `RoundStore`（`../ports/round-store.ts`。`@tasuki/poker-core` の `Round`）
+ *   - **ラウンド** — `RoundStore`（`../ports/poker-round-store.ts`。`@tasuki/poker-core` の `Round`）
  *   - **復帰トークン** — `TokenStore`（`../../application/token-store.ts`。これも timer と共有）
  *
  * 3 つはルームコードで突き合わせる。**片方だけ書いて配信する形を作らない** ——
@@ -434,37 +434,24 @@ export function makePokerHandlers(deps: PokerHandlerDeps): PokerHandlers {
   /**
    * join 成功の完了処理（create / token 復帰 / 新規 join の3経路で共用）。
    * 順序に不変条件がある: socket 登録 → 接続状態の更新 → joined 送信 → 保管と配信
-   *
-   * `persist` が false のときは配信だけ行い、保管しない。**書き戻すと保管にだけ
-   * ルームが復活し、PokerBroadcaster 側に接続が無い「到達不能なルーム」が `maxRooms` の枠を
-   * 永久に食い潰す**（#165 レビューで発見）。判断は {@link handleJoinRoom} が持つ。
-   *
-   * ⚠ **S4a 以降、`persist` に false が渡る経路は無い**（理由は {@link handleJoinRoom} の
-   * `stillRegistered` の注記）。引数を残す理由もそこにある。
    */
   function completeJoin(
     ws: HandlerConnection,
     state: PokerRoomState,
     participantId: string,
     token: string,
-    persist = true,
   ): void {
     const roomId = state.room.code;
     broadcaster.attach(roomId, participantId, ws);
     ws.data.participantId = participantId;
     ws.data.roomId = roomId;
     sendJoined(ws, roomId, participantId, token);
-    if (persist) {
-      // 戻ってきた人を隠しモードの「切れた人」から外す（#403 G-8。猶予の予約もここで消える）
-      commit({
-        ...state,
-        round: settleRound(state.round, state.round, fragmentsOf(state.room), wallClock.now(), randomInt),
-      });
-    } else {
-      broadcaster.broadcastSnapshot(roomId, state.round, fragmentsOf(state.room));
-    }
-    // お題の状態を 1 通送る（#91・E4）。`persist` のどちらの枝でも呼ぶ ——
-    // 保管の有無にかかわらず、この接続はルームへ入った本人だから。
+    // 戻ってきた人を隠しモードの「切れた人」から外す（#403 G-8。猶予の予約もここで消える）
+    commit({
+      ...state,
+      round: settleRound(state.round, state.round, fragmentsOf(state.room), wallClock.now(), randomInt),
+    });
+    // お題の状態を 1 通送る（#91・E4）
     topicBroadcaster.sendCurrent(ws.data.connId, roomId);
   }
 

@@ -48,7 +48,6 @@ import type { TrackBroadcaster } from "./track-broadcast.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
 import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_TRACK } from "./tool-id.js";
-import type { Logger } from "./log/logger.js";
 
 export interface TrackHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   tracks: TrackStore;
@@ -56,8 +55,6 @@ export interface TrackHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   send: (connId: string, msg: TrackServerMsg) => void;
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物** */
   monotonicClock: MonotonicClock;
-  /** 受け取るが書かない（利用者の入力をログに出さない）。他のハンドラと依存の形をそろえるために持つ */
-  logger: Logger;
 }
 
 export interface TrackHandlers {

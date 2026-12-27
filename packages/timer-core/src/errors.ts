@@ -186,7 +186,6 @@ export const SYNC_ERROR_CODES = [
   "JOIN_RATE_LIMITED",
   // ─── コマンドの解釈 ───
   "UNKNOWN_COMMAND",
-  "INVALID",
 ] as const;
 
 /**

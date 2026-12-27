@@ -50,7 +50,6 @@ import type { SaveRosterDeps } from "./save-roster.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
 import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_AGENDA } from "./tool-id.js";
-import type { Logger } from "./log/logger.js";
 
 export interface AgendaHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   agendas: AgendaStore;
@@ -59,8 +58,6 @@ export interface AgendaHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物** */
   monotonicClock: MonotonicClock;
   deadlines: AgendaDeadlines;
-  /** 受け取るが書かない（利用者の入力をログに出さない）。他のハンドラと依存の形をそろえるために持つ */
-  logger: Logger;
 }
 
 export interface AgendaHandlers {
