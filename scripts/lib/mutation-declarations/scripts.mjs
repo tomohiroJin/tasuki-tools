@@ -5011,4 +5011,18 @@ export const PKG_MUTATIONS = [
     tests: ["audit-domain-error-shape.test.mjs"],
     note: "#856。消えた型の除外が残り、後で同じ名前のドメインエラー型を足したときに黙って対象から外れる。",
   },
+  {
+    label: "ドメインエラー型の監査が、合併に並ぶ型のうち名前が Error で終わらないものの漏れを見ない",
+    patch: "scripts--error-shape-union-member-skipped.patch",
+    pkg: "scripts",
+    tests: ["audit-domain-error-shape.test.mjs"],
+    note: "#856 のレビュー。timer-core の休憩・延長のエラー型のように、合併へ足した型が宣言から漏れても緑のままになる。",
+  },
+  {
+    label: "ドメインエラー型の監査が、宣言した型が集めた範囲に在るかを見ない",
+    patch: "scripts--error-shape-scan-range-unchecked.patch",
+    pkg: "scripts",
+    tests: ["audit-domain-error-shape.test.mjs"],
+    note: "#856 のレビュー。走査の置き場が一部のパッケージへ狭まっても緑で、残りの漏れが黙って見えなくなる。",
+  },
 ];

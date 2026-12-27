@@ -29,7 +29,8 @@
  *
  * あわせて、**宣言の漏れ**を見る（#856）。`packages/*-core/src` で名前が `Error` で終わる
  * `type`・`interface`・`class` の宣言を集め、{@link DOMAIN_ERROR_TARGETS} か、理由つきの除外
- * {@link NOT_DOMAIN_ERRORS} のどちらかに在ることを求める。
+ * {@link NOT_DOMAIN_ERRORS} のどちらかに在ることを求める。宣言した型が合併なら、並んでいる型の名前も宣言に在ることを求める
+ * （timer-core の `EmptyName` のように、名前が `Error` で終わらないメンバーのため）。
  *
  * ## 何を見ていないか — **「足りる」とは言わない**
  *
@@ -38,8 +39,9 @@
  *   `ServerMessage` は宣言に入れていないので、フィールドを見ない。** これらは `message` を
  *   正しく持っており、巻き込めば誤検出になる（ADR-0016 の逐語がそう限定している）。
  *   `packages/poker-core/src/error-messages.ts`（文言生成関数）も同じ理由で対象外である。
- * - **名前が `Error` で終わらない型の漏れ**は見つからない。timer-core の `DomainError` の合併メンバー
- *   （`EmptyName` など）を足したときは、手で宣言へ足す。`packages/*-core` の外の型も集めない。
+ * - **名前が `Error` で終わらず、宣言した合併にも並ばない型の漏れ**は見つからない。`packages/*-core` の外の型も集めない。
+ * - **漏れを探すときに集まらない書き方**: `enum`、`export default` の付いた宣言、`export type { X as YError }` の別名、
+ *   同じ行の 2 つ目の宣言、名前と `{` の間にコメントを挟んだ宣言。いまの core には無い。
  * - **文言が実際にどこで作られているか**は見ていない。「エラー型が文言を持たない」ことしか
  *   見ないので、たとえばハンドラが `code` を無視して即席の文字列を組み立てても緑になる。
  *   そちらは文言の特性テスト（`apps/tasuki-sync/test/poker/error-messages.characterization.test.ts`）の領分である。
@@ -96,7 +98,7 @@
  *
  * **緑になる向き**（見落とす側）: 上記「拾えないと分かっているもの」の 3 形。
  * **赤になる向き**（余計に落ちる側。安全なので放置する）: 範囲内のコメント・文字列リテラルに
- * `message:` と書いた場合。
+ * `message:` と書いた場合。ブロックコメントやテンプレート文字列の中で、行頭に `type XError =` がある場合（漏れとして報告される）。
  *
  * これらを塞ぐには TypeScript の構文解析器が要る（追加依存は禁止）。対象は少数の短い型宣言で、
  * どれもレビューで目に入る。**精緻にすると「賢い検査ほど穴が増える」を踏む**と判断し、踏み込まない。
@@ -129,6 +131,7 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
 export const DOMAIN_ERROR_TARGETS = [
   // poker-core（ADR-0016 決定 2 項目 3 が名指しした 2 型のうち、いま残っている 1 つ）
   { file: "packages/poker-core/src/round.ts", type: "RoundError" },
+  // 同じ poker-core で、後から足された 2 型（#856 まで宣言から漏れていた）
   { file: "packages/poker-core/src/card-game.ts", type: "GameError" },
   { file: "packages/poker-core/src/estimate-log.ts", type: "EstimateLogError" },
   // ⚠ `RoomError`（表示名の規約が返していた型）は **#95 S5b で消えた** —— 規約ごと
@@ -150,6 +153,8 @@ export const DOMAIN_ERROR_TARGETS = [
   { file: "packages/amida-core/src/errors.ts", type: "AmidaError" },
   // room-core（#364）。名簿を変える関数の失敗。判別子 `code` だけを持つ
   { file: "packages/room-core/src/room.ts", type: "RoomError" },
+  // topic-core（#91）。AI へ渡す材料の検証の失敗。判別子 `kind` と、許可リストの外だった項目の名前だけを持つ
+  { file: "packages/topic-core/src/prompt.ts", type: "TopicPromptInputError" },
   // timer-core（`DomainError` の合併メンバー。フィールドを持つのはこちら）
   { file: "packages/timer-core/src/errors.ts", type: "EmptyName" },
   { file: "packages/timer-core/src/errors.ts", type: "DuplicateName" },
@@ -159,6 +164,12 @@ export const DOMAIN_ERROR_TARGETS = [
   { file: "packages/timer-core/src/errors.ts", type: "PhaseConflict" },
   { file: "packages/timer-core/src/errors.ts", type: "InvalidInterval" },
   { file: "packages/timer-core/src/errors.ts", type: "InvalidIndex" },
+  { file: "packages/timer-core/src/errors.ts", type: "OnBreak" },
+  { file: "packages/timer-core/src/errors.ts", type: "NotOnBreak" },
+  { file: "packages/timer-core/src/errors.ts", type: "ExtensionNotAllowed" },
+  { file: "packages/timer-core/src/errors.ts", type: "ExtensionLimitReached" },
+  { file: "packages/timer-core/src/errors.ts", type: "ExtensionTurnChanged" },
+  { file: "packages/timer-core/src/errors.ts", type: "RestartNotAllowed" },
   // ⚠ 入力長の上限超過の型は #91 PR 3 でお題ごと落とした（宣言からも落とす。
   // 実在しない型を残すと検査自体が赤くなる）。
   { file: "packages/timer-core/src/errors.ts", type: "DomainError" },
@@ -174,11 +185,6 @@ export const NOT_DOMAIN_ERRORS = [
     file: "packages/poker-core/src/protocol.ts",
     type: "ProtocolError",
     reason: "WS プロトコルの型で、message を持つのが正しい（ADR-0016 が対象外と定めた）",
-  },
-  {
-    file: "packages/topic-core/src/prompt.ts",
-    type: "TopicPromptInputError",
-    reason: "AI へ渡す材料の検証の失敗。状態の遷移が返すドメインエラーではない",
   },
   {
     file: "packages/topic-core/src/validate.ts",
@@ -294,6 +300,14 @@ export function isCoreSource(file) {
   return /^packages\/[^/]+-core\/src\/.+\.ts$/.test(file) && !file.endsWith(".test.ts");
 }
 
+/** 型・クラスの宣言の行。取り込みの並びの `type X,` と分けるため、名前の直後の字まで見る。 */
+function declarationRegExp(namePattern) {
+  return new RegExp(
+    `^\\s*(?:export\\s+)?(?:declare\\s+)?(?:abstract\\s+)?(?:type|interface|class)\\s+(${namePattern})\\s*(?:[=<{]|extends\\b|implements\\b)`,
+    "gm",
+  );
+}
+
 /**
  * 名前が `Error` で終わる型・クラスの宣言の名前を、現れた順に返す（純粋）。
  *
@@ -301,9 +315,24 @@ export function isCoreSource(file) {
  * `type GameError,` を拾わないため。
  */
 export function findErrorTypeNames(source) {
-  const re =
-    /^\s*(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:type|interface|class)\s+(\w*Error)\s*(?:[=<{]|extends\b|implements\b)/gm;
-  return [...source.matchAll(re)].map((m) => m[1]);
+  return [...source.matchAll(declarationRegExp("\\w*Error"))].map((m) => m[1]);
+}
+
+/**
+ * `type` の宣言の行から、合併に並ぶ型の名前を返す（純粋）。オブジェクトの中・文字列・コメントは見ない。
+ *
+ * @param lines {@link findDeclarationSpan} が返す `lines`
+ */
+export function findUnionMemberNames(lines) {
+  if (!/^\s*(?:export\s+)?type\s/.test(lines[0] ?? "")) return [];
+  let body = lines.join("\n").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  // 内側の中括弧から順に消す（入れ子の中の合併を拾わないため）
+  while (/\{[^{}]*\}/.test(body)) body = body.replace(/\{[^{}]*\}/g, "");
+  return body
+    .slice(body.indexOf("=") + 1)
+    .split("|")
+    .map((s) => s.replace(";", "").trim())
+    .filter((s) => /^[A-Z]\w*$/.test(s));
 }
 
 /**
@@ -324,8 +353,26 @@ export function findUndeclaredErrorProblems(sources, targets, exclusions) {
     if (declared.has(k) || excluded.has(k)) continue;
     problems.push(
       `${k} が DOMAIN_ERROR_TARGETS にありません。ドメインエラー型なら宣言へ足し、` +
-        `違うなら理由を書いて NOT_DOMAIN_ERRORS へ足します（ADR-0016 決定 2 項目 3）`,
+        `違うなら理由を書いて NOT_DOMAIN_ERRORS へ足します。class は宣言へ足せないので、` +
+        `ドメインエラーなら type か interface で書きます（ADR-0016 決定 2 項目 1・3）`,
     );
+  }
+  for (const t of targets) {
+    // 走査の置き場が狭まると、狭まった先の漏れが黙って見えなくなる
+    if (t.type.endsWith("Error") && !found.has(key(t))) {
+      problems.push(`宣言した型が、漏れを探すために集めた範囲にありません: ${key(t)}`);
+    }
+    const source = sources.get(t.file);
+    const span = source === undefined ? null : findDeclarationSpan(source, t.type);
+    if (span === null || span.endLine === null) continue;
+    for (const name of findUnionMemberNames(span.lines)) {
+      // このファイルで宣言された型なら置き場も合わせる。取り込んだ型は名前だけで見る
+      const isLocal = declarationRegExp(name).test(source);
+      const ok = isLocal ? declared.has(key({ file: t.file, type: name })) : targets.some((o) => o.type === name);
+      if (!ok) {
+        problems.push(`${key(t)} の合併にある ${name} が DOMAIN_ERROR_TARGETS にありません（ADR-0016 決定 2 項目 3）`);
+      }
+    }
   }
   for (const e of exclusions) {
     if (!found.has(key(e))) problems.push(`除外にあるが実在しない: ${key(e)}`);

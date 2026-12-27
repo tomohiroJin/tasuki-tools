@@ -1,9 +1,9 @@
 diff --git a/scripts/audit-domain-error-shape.mjs b/scripts/audit-domain-error-shape.mjs
-index 40fe1f74f..4c8e70a7e 100644
+index bab984aae..b3f1bfda3 100644
 --- a/scripts/audit-domain-error-shape.mjs
 +++ b/scripts/audit-domain-error-shape.mjs
-@@ -328,7 +328,6 @@ export function findUndeclaredErrorProblems(sources, targets, exclusions) {
-     );
+@@ -375,7 +375,6 @@ export function findUndeclaredErrorProblems(sources, targets, exclusions) {
+     }
    }
    for (const e of exclusions) {
 -    if (!found.has(key(e))) problems.push(`除外にあるが実在しない: ${key(e)}`);

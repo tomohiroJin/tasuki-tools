@@ -1,13 +1,13 @@
 diff --git a/scripts/audit-domain-error-shape.mjs b/scripts/audit-domain-error-shape.mjs
-index 40fe1f74f..454920b07 100644
+index bab984aae..31c8d6a79 100644
 --- a/scripts/audit-domain-error-shape.mjs
 +++ b/scripts/audit-domain-error-shape.mjs
-@@ -302,7 +302,7 @@ export function isCoreSource(file) {
-  */
- export function findErrorTypeNames(source) {
-   const re =
--    /^\s*(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:type|interface|class)\s+(\w*Error)\s*(?:[=<{]|extends\b|implements\b)/gm;
-+    /^\s*(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:type|class)\s+(\w*Error)\s*(?:[=<{]|extends\b|implements\b)/gm;
-   return [...source.matchAll(re)].map((m) => m[1]);
+@@ -303,7 +303,7 @@ export function isCoreSource(file) {
+ /** 型・クラスの宣言の行。取り込みの並びの `type X,` と分けるため、名前の直後の字まで見る。 */
+ function declarationRegExp(namePattern) {
+   return new RegExp(
+-    `^\\s*(?:export\\s+)?(?:declare\\s+)?(?:abstract\\s+)?(?:type|interface|class)\\s+(${namePattern})\\s*(?:[=<{]|extends\\b|implements\\b)`,
++    `^\\s*(?:export\\s+)?(?:declare\\s+)?(?:abstract\\s+)?(?:type|class)\\s+(${namePattern})\\s*(?:[=<{]|extends\\b|implements\\b)`,
+     "gm",
+   );
  }
- 

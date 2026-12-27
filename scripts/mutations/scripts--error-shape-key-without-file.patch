@@ -1,8 +1,8 @@
 diff --git a/scripts/audit-domain-error-shape.mjs b/scripts/audit-domain-error-shape.mjs
-index 40fe1f74f..25f9c7958 100644
+index bab984aae..998b27891 100644
 --- a/scripts/audit-domain-error-shape.mjs
 +++ b/scripts/audit-domain-error-shape.mjs
-@@ -312,7 +312,7 @@ export function findErrorTypeNames(source) {
+@@ -341,7 +341,7 @@ export function findUnionMemberNames(lines) {
   * @param sources 漏れを探す全ファイルの `Map<相対パス, ソース>`
   */
  export function findUndeclaredErrorProblems(sources, targets, exclusions) {
