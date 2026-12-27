@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/components/NameKindFields.tsx b/apps/track-web/src/components/NameKindFields.tsx
+index 3bcf24e64..6fca375b6 100644
+--- a/apps/track-web/src/components/NameKindFields.tsx
++++ b/apps/track-web/src/components/NameKindFields.tsx
+@@ -27,7 +27,7 @@ export function NameKindFields({ label, kind, onLabelChange, onKindChange }: Pro
+           type="text"
+           value={kind === 'break' ? '' : label}
+           maxLength={MAX_LABEL_INPUT}
+-          disabled={kind === 'break'}
++          disabled={false}
+           autoComplete="off"
+           onChange={(event) => onLabelChange(event.target.value)}
+         />

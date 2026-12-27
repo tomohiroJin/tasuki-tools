@@ -1025,4 +1025,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/track-display.test.tsx"],
     note: RESERVED_4700_4799 + " " + "#736。窓の部品を web-kit へ移し、クラス名を道具が渡す形にした。合わないと窓の中の並び・大きさが整わない。",
   },
+  {
+    label: "種類が休憩でも、作業名の欄を無効にしない（NameKindFields）",
+    patch: "apps-track-web--break-name-enabled.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/track-room.test.tsx"],
+    note: "#856。休憩にも作業名が打てるように見え、打った名前は送られずに消える。",
+  },
+  {
+    label: "種類が休憩でも、作業名の欄に打った名前を出したままにする（NameKindFields）",
+    patch: "apps-track-web--break-name-shown.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/track-room.test.tsx"],
+    note: "#856。休憩にその名前が付くように見えるが、送られるのは空の名前。",
+  },
 ];
