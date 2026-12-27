@@ -99,11 +99,11 @@ test("読めない YAML・CI 固有の環境を黙って無視しない", () => 
   }
 });
 
-test("速い段は build・E2E を理由つきで省略し、変異を --changed にする", () => {
+test("速い段は build・E2E を理由つきで省略し、変異を --changed の自動の並列にする", () => {
   const plan = planChecks(deriveChecks(workflow), "fast", true);
   assert.ok(plan.some((c) => c.command === "pnpm test" && !c.reason));
   assert.ok(plan.filter((c) => /pnpm (build|e2e)( -- --shard .*)?$/.test(c.command)).every((c) => c.reason));
-  assert.equal(plan.filter((c) => c.command === "node scripts/mutation-check.mjs --changed" && !c.reason).length, 1);
+  assert.equal(plan.filter((c) => c.command === "node scripts/mutation-check.mjs --changed --jobs auto" && !c.reason).length, 1);
   const docs = planChecks(deriveChecks(workflow), "fast", false);
   assert.ok(docs.find((c) => c.command === "pnpm test").reason);
   assert.ok(docs.some((c) => c.command === "node scripts/check-links.mjs" && !c.reason));
@@ -409,7 +409,7 @@ test("速い段は、検査より前に変異の見込みを出し、知らせ�
   fs.writeFileSync(
     path.join(dir, "scripts/mutation-check.mjs"),
     "const a = process.argv.slice(2).join(' ');\n" +
-      "if (a === '--changed --plan') { console.log('[mutation-check] 見込み: 526 件'); console.log('[mutation-check] ⚠ 全件に切り替わりました'); console.log('[mutation-check]   手元で絞るなら: --id 9'); }\n" +
+      "if (a === '--changed --jobs auto --plan') { console.log('[mutation-check] 見込み: 526 件'); console.log('[mutation-check] ⚠ 全件に切り替わりました'); console.log('[mutation-check]   手元で絞るなら: --id 9'); }\n" +
       "else console.log('MUTATION ' + a);\n",
   );
   const listed = spawnSync(process.execPath, [path.join(dir, "scripts/local-check.mjs"), "fast", "--list"], { encoding: "utf8" });
@@ -421,7 +421,7 @@ test("速い段は、検査より前に変異の見込みを出し、知らせ�
   assert.equal(r.status, 0, r.stderr);
   const forecast = r.stdout.indexOf("見込み: 526 件");
   assert.ok(forecast >= 0 && forecast < r.stdout.indexOf("FIRST"), r.stdout);
-  assert.match(r.stdout, /^MUTATION --changed$/m);
+  assert.match(r.stdout, /^MUTATION --changed --jobs auto$/m);
   assert.ok(r.stdout.lastIndexOf("⚠ 全件に切り替わりました") > r.stdout.indexOf("実行結果"), r.stdout);
   assert.ok(r.stdout.lastIndexOf("手元で絞るなら: --id 9") > r.stdout.indexOf("実行結果"), r.stdout);
 });

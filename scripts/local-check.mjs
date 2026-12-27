@@ -119,7 +119,7 @@ export function planChecks(checks, mode, code) {
     if (check.job === "mutation") {
       if (mutationSeen) return { ...check, reason: "速い段では --changed を一度だけ流す" };
       mutationSeen = true;
-      return { job: check.job, command: "node scripts/mutation-check.mjs --changed" };
+      return { job: check.job, command: "node scripts/mutation-check.mjs --changed --jobs auto" };
     }
     if (check.job === "e2e-shard" || check.job === "e2e-webkit" || check.job === "shuffle" || check.command === "pnpm build") {
       return { ...check, reason: "速い段では省略。全件の段で流す" };

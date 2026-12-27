@@ -30,11 +30,31 @@ export function parseJobs(args) {
     if (args[i] !== "--jobs") continue;
     if (jobs !== null) throw new Error("--jobs は 1 回だけ書きます");
     const value = args[i + 1] ?? "";
-    if (!/^[1-9]\d*$/.test(value)) throw new Error(`--jobs は正の整数で書きます: ${value}`);
-    jobs = Number(value);
+    if (value !== "auto" && !/^[1-9]\d*$/.test(value)) throw new Error(`--jobs は正の整数か auto で書きます: ${value}`);
+    jobs = value === "auto" ? value : Number(value);
     i++;
   }
   return jobs ?? 1;
+}
+
+/** `--jobs auto` の上限。手元の 32 コアで 611 件が、直列 1,597 秒・8 並列 309 秒だった（#856）。 */
+export const AUTO_JOBS_MAX = 8;
+/** `--jobs auto` が並列にする見込みの秒の下限。8 個の作業ツリーの準備に約 40 秒かかるので、短い実行は直列の方が速い（#856）。 */
+export const AUTO_JOBS_MIN_SECONDS = 120;
+
+/**
+ * 並列の数を決める。数を書いた指定はそのまま、`auto` は見込み・コア・作業ツリーの汚れから決める（#856）。
+ *
+ * @param {number | "auto"} requested {@link parseJobs} の結果
+ * @param {{ seconds: number, cores: number, isClean: () => boolean }} info
+ *   `seconds` は直列で流したときの見込み。`isClean` は宣言の表・パッチの置き場も含めて未コミットの変更が無いか
+ * @returns {{ jobs: number, note: string | null }}
+ */
+export function decideJobs(requested, { seconds, cores, isClean }) {
+  if (requested !== "auto") return { jobs: requested, note: null };
+  if (seconds < AUTO_JOBS_MIN_SECONDS) return { jobs: 1, note: null };
+  if (!isClean()) return { jobs: 1, note: "⚠ 未コミットの変更があるので、並列にしません（コミットすると --jobs auto が並列に流します）" };
+  return { jobs: Math.min(AUTO_JOBS_MAX, cores), note: null };
 }
 
 /**

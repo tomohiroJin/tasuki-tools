@@ -18,6 +18,7 @@
  *   node scripts/mutation-check.mjs --pkg apps/roulette-web  pkg の完全一致で選ぶ
  *   node scripts/mutation-check.mjs --shard 2/4         全件を 4 つに分けた 2 つ目（#481。CI のジョブ分け）
  *   node scripts/mutation-check.mjs --jobs 4            作業ツリーを 4 つに分けて並列に流す（#481。どの選び方とも組める）
+ *   node scripts/mutation-check.mjs --changed --jobs auto  見込みが長く、未コミットの変更が無ければ並列に流す（#856。check:fast が使う）
  *   node scripts/mutation-check.mjs --changed --plan    流さずに、件数・見込みの時間・基準の新しさだけを出す（#508）
  *   選び方は 1 回に 1 つ。知らない指定はエラー。CI は全件を --shard で分け、各ジョブが --jobs で並列に流す。
  *   選び方の規則は scripts/lib/mutation-select.mjs と設計正本
@@ -82,6 +83,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
+import os from "node:os";
 import { isDirectRun } from "./lib/direct-run.mjs";
 import { restoreVerdict, filesAfterRestore } from "./lib/mutation-restore-verdict.mjs";
 import { exitAfterFlush, createShutdownGate } from "./lib/exit-after-flush.mjs";
@@ -96,7 +98,7 @@ import {
   formatForecast,
 } from "./lib/mutation-select.mjs";
 import { createControlCache } from "./lib/mutation-control-cache.mjs";
-import { parseJobs, parseTestWorkers } from "./lib/mutation-parallel.mjs";
+import { decideJobs, parseJobs, parseTestWorkers } from "./lib/mutation-parallel.mjs";
 import { MUTATIONS } from "./lib/mutation-declarations.mjs";
 import { MUTATIONS_DIR, REPO_ROOT, WORKSPACE_ROOT, DECLARATIONS_DIR, DECLARATIONS_ENTRY } from "./lib/mutation-paths.mjs";
 import {
@@ -248,16 +250,22 @@ function main() {
   let resolved;
   let selection;
   let jobs;
+  let jobsNote;
   let testWorkers;
   try {
     selector = parseSelector(process.argv.slice(2));
-    jobs = parseJobs(process.argv.slice(2));
+    const requestedJobs = parseJobs(process.argv.slice(2));
     testWorkers = parseTestWorkers(process.argv.slice(2));
     if (selector.kind === "changed" && selector.baseExplicit && !refExists(selector.base)) {
       throw new Error(`--base の ref が見つかりません: ${selector.base}`);
     }
     resolved = resolveSelector(selector);
     selection = selectMutations(MUTATIONS, resolved);
+    ({ jobs, note: jobsNote } = decideJobs(requestedJobs, {
+      seconds: estimateSeconds(selection.selected.map((s) => s.mutation), weightOfGroup, 1, isHeavyGroup),
+      cores: os.availableParallelism(),
+      isClean: () => gitStatusPorcelainStrict().trim() === "",
+    }));
   } catch (e) {
     console.error(`[mutation-check] ${e.message}`);
     process.exitCode = 1;
@@ -271,6 +279,7 @@ function main() {
   for (const line of [header, ...forecastLines(selector, selection, resolved, jobs, baseFreshnessLine)]) {
     console.log(`[mutation-check] ${line}`);
   }
+  if (jobsNote !== null) console.log(`[mutation-check] ${jobsNote}`);
   if (planOnly) {
     // 見込みを出しただけ。**変異は 1 件も流していない**（緑の意味を取り違えない）
     console.log("[mutation-check] --plan: 見込みだけを出しました。変異は流していません。");
