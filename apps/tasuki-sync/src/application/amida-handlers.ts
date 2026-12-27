@@ -50,7 +50,7 @@ import {
 } from "@tasuki/amida-core";
 import { applyDisplayNameRule } from "./display-name-rule.js";
 import type { AmidaServerMsg } from "../ports/amida-server-msg.js";
-import type { AmidaStore } from "../ports/amida-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RandomSource } from "../ports/random-source.js";
 import { presentOf, type AmidaBroadcaster } from "./amida-broadcast.js";
@@ -85,7 +85,7 @@ export type AmidaDraftLimiter = Pick<RateLimiter, "shouldReject" | "consume">;
 export interface AmidaHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   startLimiter: AmidaStartLimiter;
   draftLimiter: AmidaDraftLimiter;
-  amidas: AmidaStore;
+  amidas: RoomStateStore<AmidaState>;
   broadcaster: AmidaBroadcaster;
   send: (connId: string, msg: AmidaServerMsg) => void;
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物**。配信側（`AmidaBroadcaster`）と同じものを渡す */

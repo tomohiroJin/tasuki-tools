@@ -11,12 +11,12 @@ import { INITIAL_ROULETTE_STATE, toView, type RouletteState } from "@tasuki/roul
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
 import type { RouletteServerMsg } from "../ports/roulette-server-msg.js";
-import type { RouletteStore } from "../ports/roulette-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import { TOOL_ROULETTE } from "./tool-id.js";
 
 export interface RouletteBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  roulettes: RouletteStore;
+  roulettes: RoomStateStore<RouletteState>;
   clock: MonotonicClock;
   send: (connIds: string[], msg: RouletteServerMsg) => void;
 }

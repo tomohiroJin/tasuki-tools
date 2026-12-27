@@ -16,7 +16,8 @@ import type { RoomCodeGen } from "../ports/code-gen.js";
 import type { Scheduler } from "./schedule.js";
 import type { HubBroadcaster } from "../ports/hub-broadcaster.js";
 import type { TopicBroadcaster } from "./topic-broadcast.js";
-import type { TopicStore } from "../ports/topic-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
+import type { TopicState } from "@tasuki/topic-core";
 import type { TokenStore } from "./token-store.js";
 
 export interface HandlerDeps {
@@ -133,5 +134,5 @@ export interface HandlerDeps {
    * お題の状態の保管（#91）。**完成記録にタイトルを写すためだけに読む**（spec T9）。
    * timer の文脈はお題を変えない（T4）ので `get` だけに絞る。
    */
-  topics: Pick<TopicStore, "get">;
+  topics: Pick<RoomStateStore<TopicState>, "get">;
 }

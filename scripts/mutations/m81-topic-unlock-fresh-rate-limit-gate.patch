@@ -16,18 +16,17 @@
 # ai.unlock は素通りし（逆も同様）、同じ IP からの総当たりが片方のツールを
 # 迂回すれば通ってしまう。
 diff --git a/apps/tasuki-sync/src/assembly/topic.ts b/apps/tasuki-sync/src/assembly/topic.ts
-index 669aed8e..0e33b92e 100644
 --- a/apps/tasuki-sync/src/assembly/topic.ts
 +++ b/apps/tasuki-sync/src/assembly/topic.ts
-@@ -8,6 +8,7 @@
- import { ClaudeCliTopicProvider } from "../adapters/claude-cli-topic-provider.js";
- import { InMemoryTopicStore } from "../adapters/in-memory-topic-store.js";
+@@ -9,6 +9,7 @@ import { ClaudeCliTopicProvider } from "../adapters/claude-cli-topic-provider.js
+ import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
+ import type { TopicState } from "@tasuki/topic-core";
  import { AiLimiter } from "../application/ai-limits.js";
 +import { createRateLimitGate } from "../application/rate-limit-gate.js";
  import { makeTopicBroadcaster, type TopicBroadcaster } from "../application/topic-broadcast.js";
  import { TopicGenerator } from "../application/topic-generation.js";
  import { makeTopicHandlers, type TopicHandlers } from "../application/topic-handlers.js";
-@@ -102,7 +103,7 @@ export function assembleTopic(
+@@ -103,7 +104,7 @@ export function assembleTopic(
      clock,
      codeGen,
      tokenStore: tokens,

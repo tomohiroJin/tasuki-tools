@@ -9,14 +9,13 @@
 #       git apply scripts/mutations/m510-*.patch
 # 復元: git apply -R scripts/mutations/m510-*.patch
 diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
-index c636c235..fd5dc2f1 100644
 --- a/apps/tasuki-sync/src/application/destroy-room.ts
 +++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -171,7 +171,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
+@@ -197,7 +197,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
      topics.remove(roomCode);
      roulettes.remove(roomCode);
      agendas.remove(roomCode);
--    checkins.delete(roomCode);
+-    checkins.remove(roomCode);
      tracks.remove(roomCode);
-     dices.delete(roomCode);
-     votes.delete(roomCode);
+     dices.remove(roomCode);
+     votes.remove(roomCode);

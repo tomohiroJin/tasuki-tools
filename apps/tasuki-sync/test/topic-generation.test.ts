@@ -10,7 +10,7 @@
 import { describe, it, expect, jest } from "bun:test";
 import { INITIAL_TOPIC_STATE, pickTopicFallback, type TopicState } from "@tasuki/topic-core";
 import { TopicGenerator } from "../src/application/topic-generation.js";
-import { InMemoryTopicStore } from "../src/adapters/in-memory-topic-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
 import { AiLimiter } from "../src/application/ai-limits.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import { ProviderFailure } from "../src/ports/server-topic-provider.js";
@@ -149,7 +149,7 @@ describe("TopicGenerator", () => {
     // Given
     const clock = new FakeClock();
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState());
     const generator = new TopicGenerator({
       topics: store,
@@ -177,7 +177,7 @@ describe("TopicGenerator", () => {
     const { provider, resolve } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -213,7 +213,7 @@ describe("TopicGenerator", () => {
     const { provider, reject } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -242,7 +242,7 @@ describe("TopicGenerator", () => {
     const { provider, reject } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -272,7 +272,7 @@ describe("TopicGenerator", () => {
     const { provider, resolve } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -301,7 +301,7 @@ describe("TopicGenerator", () => {
     const provider: ServerTopicProvider = { generate: jest.fn() };
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: false }));
     const generator = new TopicGenerator({
       topics: store,
@@ -328,7 +328,7 @@ describe("TopicGenerator", () => {
     const clock = new FakeClock();
     const provider: ServerTopicProvider = { generate: jest.fn() };
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -356,7 +356,7 @@ describe("TopicGenerator", () => {
     const { provider } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -385,7 +385,7 @@ describe("TopicGenerator", () => {
     const { provider, callCount, lastSignal } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -420,7 +420,7 @@ describe("TopicGenerator", () => {
     const { provider, resolve } = makeManualProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true, topic: null }));
     const generator = new TopicGenerator({
       topics: store,
@@ -452,7 +452,7 @@ describe("TopicGenerator", () => {
     const { provider } = makeManualProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true, topic: null }));
     const generator = new TopicGenerator({
       topics: store,
@@ -481,7 +481,7 @@ describe("TopicGenerator", () => {
     const { provider, lastSignal } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -507,7 +507,7 @@ describe("TopicGenerator", () => {
     const { provider } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true, topic: null }));
     const generator = new TopicGenerator({
       topics: store,
@@ -537,7 +537,7 @@ describe("TopicGenerator", () => {
     const { provider, calls } = makeQueuedProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true, topic: null }));
     const generator = new TopicGenerator({
       topics: store,
@@ -579,7 +579,7 @@ describe("TopicGenerator", () => {
       const { provider, resolve } = makeControllableProvider();
       const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
       const tracker = makePublishTracker();
-      const store = new InMemoryTopicStore();
+      const store = new InMemoryRoomStateStore<TopicState>();
       store.put("R1", makeState({ aiUnlocked: true }));
       const generator = new TopicGenerator({
         topics: store,
@@ -608,7 +608,7 @@ describe("TopicGenerator", () => {
       const { provider, reject } = makeControllableProvider();
       const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
       const tracker = makePublishTracker();
-      const store = new InMemoryTopicStore();
+      const store = new InMemoryRoomStateStore<TopicState>();
       store.put("R1", makeState({ aiUnlocked: true }));
       const generator = new TopicGenerator({
         topics: store,
@@ -637,7 +637,7 @@ describe("TopicGenerator", () => {
       const { provider } = makeControllableProvider();
       const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
       const tracker = makePublishTracker();
-      const store = new InMemoryTopicStore();
+      const store = new InMemoryRoomStateStore<TopicState>();
       store.put("R1", makeState({ aiUnlocked: true }));
       const generator = new TopicGenerator({
         topics: store,
@@ -666,7 +666,7 @@ describe("TopicGenerator", () => {
       const { provider } = makeControllableProvider();
       const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
       const tracker = makePublishTracker();
-      const store = new InMemoryTopicStore();
+      const store = new InMemoryRoomStateStore<TopicState>();
       store.put("R1", makeState({ aiUnlocked: true }));
       const generator = new TopicGenerator({
         topics: store,
@@ -699,7 +699,7 @@ describe("TopicGenerator", () => {
     };
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -731,7 +731,7 @@ describe("TopicGenerator", () => {
     const provider: ServerTopicProvider = { generate: jest.fn() };
     const limiter = new AiLimiter({ clock, dailyLimit: 0, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -758,7 +758,7 @@ describe("TopicGenerator", () => {
     const provider: ServerTopicProvider = { generate: jest.fn() };
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     const generator = new TopicGenerator({
       topics: store,
       clock,
@@ -794,7 +794,7 @@ describe("TopicGenerator", () => {
     const { provider, resolve } = makeControllableProvider();
     const limiter = new AiLimiter({ clock, dailyLimit: 10, cooldownMs: 0 });
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: true }));
     const generator = new TopicGenerator({
       topics: store,
@@ -829,7 +829,7 @@ describe("TopicGenerator の種類（#634）", () => {
   function setupGenerator(opts: { unlocked: boolean; provider?: ServerTopicProvider }) {
     const clock = new FakeClock();
     const tracker = makePublishTracker();
-    const store = new InMemoryTopicStore();
+    const store = new InMemoryRoomStateStore<TopicState>();
     store.put("R1", makeState({ aiUnlocked: opts.unlocked }));
     const generator = new TopicGenerator({
       topics: store,

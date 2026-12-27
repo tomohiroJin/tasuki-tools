@@ -13,7 +13,8 @@ import type { AgendaDeadlines } from "../src/application/agenda-deadlines.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryAgendaStore } from "../src/adapters/in-memory-agenda-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { AgendaState } from "@tasuki/agenda-core";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { MonotonicClock } from "../src/ports/monotonic-clock.js";
@@ -37,7 +38,7 @@ interface Armed {
 interface Harness {
   handle: (connId: string, msg: unknown) => Promise<void>;
   store: InMemoryRoomStore;
-  agendas: InMemoryAgendaStore;
+  agendas: InMemoryRoomStateStore<AgendaState>;
   sent: Sent[];
   advance: (ms: number) => void;
   /** いま張られている期限（無ければ undefined） */
@@ -52,7 +53,7 @@ interface Harness {
 
 function setup(): Harness {
   const store = new InMemoryRoomStore();
-  const agendas = new InMemoryAgendaStore();
+  const agendas = new InMemoryRoomStateStore<AgendaState>();
   const sent: Sent[] = [];
   let now = 5_000;
   const monotonicClock: MonotonicClock = { now: () => now };

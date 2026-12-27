@@ -1,7 +1,8 @@
 /**
  * 投票（`?tool=vote`・Quick Vote）の組み立て（#573）。
  */
-import { InMemoryVoteStore } from "../adapters/in-memory-vote-store.js";
+import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
+import type { VoteState } from "@tasuki/vote-core";
 import { makeVoteBroadcaster } from "../application/vote-broadcast.js";
 import { makeVoteHandlers, type VoteHandlers } from "../application/vote-handlers.js";
 import type { VoteServerMsg } from "../ports/vote-server-msg.js";
@@ -11,7 +12,7 @@ export interface VotePart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: VoteHandlers;
   /** 破棄の共通経路へ渡す分。猶予・予約は持たない。 */
-  readonly destroy: { readonly votes: InMemoryVoteStore };
+  readonly destroy: { readonly votes: InMemoryRoomStateStore<VoteState> };
 }
 
 /**
@@ -25,7 +26,7 @@ export interface VotePart extends ToolPartBase {
  */
 export function assembleVote(base: AssemblyBase, timer: TimerSide): VotePart {
   const { store, timers, clock, codeGen, tokens, monotonicClock, ws } = base;
-  const votes = new InMemoryVoteStore();
+  const votes = new InMemoryRoomStateStore<VoteState>();
   const send = (connId: string, msg: VoteServerMsg): void => ws.get().to.vote.send(connId, msg);
   const broadcaster = makeVoteBroadcaster({ store, votes, send });
   const layer = makeVoteHandlers({

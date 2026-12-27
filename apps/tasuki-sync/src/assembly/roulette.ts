@@ -4,7 +4,8 @@
  * 状態は**ルームに属する**ので、名簿とはルームコードで対になる（破棄は `destroy-room.ts` が揃えて行う）。
  */
 import { createCryptoRandomSource } from "../adapters/crypto-random-source.js";
-import { InMemoryRouletteStore } from "../adapters/in-memory-roulette-store.js";
+import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
+import type { RouletteState } from "@tasuki/roulette-core";
 import { createPerformanceClock } from "../adapters/performance-clock.js";
 import { makeRouletteBroadcaster } from "../application/roulette-broadcast.js";
 import { makeRouletteHandlers, type RouletteHandlers } from "../application/roulette-handlers.js";
@@ -14,7 +15,7 @@ export interface RoulettePart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: RouletteHandlers;
   /** 破棄の共通経路へ渡す分。 */
-  readonly destroy: { readonly roulettes: InMemoryRouletteStore };
+  readonly destroy: { readonly roulettes: InMemoryRoomStateStore<RouletteState> };
 }
 
 /**
@@ -28,7 +29,7 @@ export interface RoulettePart extends ToolPartBase {
  */
 export function assembleRoulette(base: AssemblyBase, timer: TimerSide): RoulettePart {
   const { store, timers, clock, codeGen, tokens, logger, ws } = base;
-  const roulettes = new InMemoryRouletteStore();
+  const roulettes = new InMemoryRoomStateStore<RouletteState>();
   const rouletteClock = createPerformanceClock();
   const broadcaster = makeRouletteBroadcaster({
     store,

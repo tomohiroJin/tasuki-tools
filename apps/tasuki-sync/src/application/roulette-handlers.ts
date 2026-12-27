@@ -48,7 +48,7 @@ import {
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RandomSource } from "../ports/random-source.js";
 import type { RouletteServerMsg } from "../ports/roulette-server-msg.js";
-import type { RouletteStore } from "../ports/roulette-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import { applyDisplayNameRule } from "./display-name-rule.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { RouletteBroadcaster } from "./roulette-broadcast.js";
@@ -79,7 +79,7 @@ function isRandomViolation(code: RouletteDomainErrorCode): code is keyof typeof 
 }
 
 export interface RouletteHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
-  roulettes: RouletteStore;
+  roulettes: RoomStateStore<RouletteState>;
   broadcaster: RouletteBroadcaster;
   send: (connId: string, msg: RouletteServerMsg) => void;
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物** */

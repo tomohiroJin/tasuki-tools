@@ -9,14 +9,13 @@
 #       git apply scripts/mutations/m160-*.patch
 # 復元: git apply -R scripts/mutations/m160-*.patch
 diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
-index 4d358fb..f93df55 100644
 --- a/apps/tasuki-sync/src/application/destroy-room.ts
 +++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -107,7 +107,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
+@@ -195,7 +195,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
      timers.remove(roomCode);
      rounds.remove(roomCode);
      topics.remove(roomCode);
 -    roulettes.remove(roomCode);
      agendas.remove(roomCode);
-     checkins.delete(roomCode);
+     checkins.remove(roomCode);
      tracks.remove(roomCode);

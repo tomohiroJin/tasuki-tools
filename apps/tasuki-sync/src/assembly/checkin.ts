@@ -1,7 +1,8 @@
 /**
  * チェックイン（`?tool=checkin`）の組み立て（#406。#591 で `create-sync-server.ts` から分けた。中身は変えていない）。
  */
-import { InMemoryCheckinStore } from "../adapters/in-memory-checkin-store.js";
+import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
+import type { CheckinState } from "@tasuki/checkin-core";
 import { makeCheckinBroadcaster } from "../application/checkin-broadcast.js";
 import { makeCheckinHandlers, type CheckinHandlers } from "../application/checkin-handlers.js";
 import type { CheckinServerMsg } from "../ports/checkin-server-msg.js";
@@ -12,7 +13,7 @@ export interface CheckinPart extends ToolPartBase {
   readonly layer: CheckinHandlers;
   /** 破棄の共通経路へ渡す分（猶予のタイマーはハンドラが持つ）。 */
   readonly destroy: {
-    readonly checkins: InMemoryCheckinStore;
+    readonly checkins: InMemoryRoomStateStore<CheckinState>;
     readonly checkinGrace: { clearRoom(roomCode: string): void };
   };
 }
@@ -28,7 +29,7 @@ export interface CheckinPart extends ToolPartBase {
  */
 export function assembleCheckin(base: AssemblyBase, timer: TimerSide): CheckinPart {
   const { config, store, timers, clock, codeGen, tokens, monotonicClock, random, ws } = base;
-  const checkins = new InMemoryCheckinStore();
+  const checkins = new InMemoryRoomStateStore<CheckinState>();
   const send = (connId: string, msg: CheckinServerMsg): void => ws.get().to.checkin.send(connId, msg);
   const broadcaster = makeCheckinBroadcaster({ store, checkins, send });
   const layer = makeCheckinHandlers({

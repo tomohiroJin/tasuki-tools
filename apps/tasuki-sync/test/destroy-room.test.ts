@@ -18,17 +18,18 @@ import { createRoomDestroyer } from "../src/application/destroy-room.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { InMemoryRoundStore } from "../src/adapters/poker-in-memory-round-store.js";
-import { InMemoryTopicStore } from "../src/adapters/in-memory-topic-store.js";
-import { InMemoryRouletteStore } from "../src/adapters/in-memory-roulette-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { AgendaState } from "@tasuki/agenda-core";
+import type { AmidaState } from "@tasuki/amida-core";
+import type { CheckinState } from "@tasuki/checkin-core";
+import type { DiceState } from "@tasuki/dice-core";
+import type { RouletteState } from "@tasuki/roulette-core";
+import type { TopicState } from "@tasuki/topic-core";
+import type { TrackState } from "@tasuki/track-core";
+import type { VoteState } from "@tasuki/vote-core";
 import { INITIAL_ROULETTE_STATE } from "@tasuki/roulette-core";
 import { INITIAL_AGENDA_STATE } from "@tasuki/agenda-core";
-import { InMemoryAgendaStore } from "../src/adapters/in-memory-agenda-store.js";
 import { INITIAL_CHECKIN_STATE } from "@tasuki/checkin-core";
-import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
-import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
-import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
-import { InMemoryVoteStore } from "../src/adapters/in-memory-vote-store.js";
-import { InMemoryAmidaStore } from "../src/adapters/in-memory-amida-store.js";
 import { INITIAL_AMIDA_STATE } from "@tasuki/amida-core";
 import { InMemoryTakeawayStore } from "../src/adapters/in-memory-takeaway-store.js";
 import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
@@ -68,7 +69,7 @@ describe("createRoomDestroyer", () => {
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
     const rounds = new InMemoryRoundStore();
-    const topics = new InMemoryTopicStore();
+    const topics = new InMemoryRoomStateStore<TopicState>();
     store.put({ code: "BBB", createdAt: 0, participants: [] });
     timers.put({ code: "BBB" } as never);
     rounds.put("BBB", createRound());
@@ -105,7 +106,7 @@ describe("createRoomDestroyer", () => {
     // Given: 名簿とルーレットの状態が同じルームコードにぶら下がっている
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
-    const roulettes = new InMemoryRouletteStore();
+    const roulettes = new InMemoryRoomStateStore<RouletteState>();
     store.put({ code: "DDD", createdAt: 0, participants: [] });
     roulettes.put("DDD", INITIAL_ROULETTE_STATE);
     roulettes.put("EEE", INITIAL_ROULETTE_STATE);
@@ -123,7 +124,7 @@ describe("createRoomDestroyer", () => {
     // Given: 名簿・agenda の状態・agenda の期限の予約が同じルームコードにぶら下がっている
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
-    const agendas = new InMemoryAgendaStore();
+    const agendas = new InMemoryRoomStateStore<AgendaState>();
     store.put({ code: "FFF", createdAt: 0, participants: [] });
     agendas.put("FFF", INITIAL_AGENDA_STATE);
     agendas.put("GGG", INITIAL_AGENDA_STATE);
@@ -142,7 +143,7 @@ describe("createRoomDestroyer", () => {
     // Given: 名簿と checkin の状態が同じルームコードにぶら下がっている
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
-    const checkins = new InMemoryCheckinStore();
+    const checkins = new InMemoryRoomStateStore<CheckinState>();
     store.put({ code: "HHH", createdAt: 0, participants: [] });
     checkins.put("HHH", INITIAL_CHECKIN_STATE);
     checkins.put("III", INITIAL_CHECKIN_STATE);
@@ -160,7 +161,7 @@ describe("createRoomDestroyer", () => {
     // Given: 名簿とうちわけの状態が同じルームコードにぶら下がっている
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
-    const tracks = new InMemoryTrackStore();
+    const tracks = new InMemoryRoomStateStore<TrackState>();
     const kept = createTrackState({ mono: 0, wallMs: 0 });
     store.put({ code: "JJJ", createdAt: 0, participants: [] });
     tracks.put("JJJ", createTrackState({ mono: 0, wallMs: 0 }));
@@ -180,7 +181,7 @@ describe("createRoomDestroyer", () => {
     // Given: 名簿とダイスの状態が同じルームコードにぶら下がっている
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
-    const dices = new InMemoryDiceStore();
+    const dices = new InMemoryRoomStateStore<DiceState>();
     store.put({ code: "NNN", createdAt: 0, participants: [] });
     dices.put("NNN", INITIAL_DICE_STATE);
     dices.put("OOO", INITIAL_DICE_STATE);
@@ -198,7 +199,7 @@ describe("createRoomDestroyer", () => {
     // Given: 名簿と投票の状態が同じルームコードにぶら下がっている
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
-    const votes = new InMemoryVoteStore();
+    const votes = new InMemoryRoomStateStore<VoteState>();
     const kept = { ...INITIAL_VOTE_STATE, lastSeq: 3 };
     store.put({ code: "PPP", createdAt: 0, participants: [] });
     votes.put("PPP", INITIAL_VOTE_STATE);
@@ -229,7 +230,7 @@ describe("createRoomDestroyer", () => {
     // Given: 名簿とあみだくじの状態が同じルームコードにぶら下がっている
     const store = new InMemoryRoomStore();
     const timers = new InMemoryTimerStore();
-    const amidas = new InMemoryAmidaStore();
+    const amidas = new InMemoryRoomStateStore<AmidaState>();
     store.put({ code: "RRR", createdAt: 0, participants: [] });
     amidas.put("RRR", INITIAL_AMIDA_STATE);
     amidas.put("SSS", INITIAL_AMIDA_STATE);
@@ -266,16 +267,16 @@ describe("createRoomDestroyer", () => {
       store: new InMemoryRoomStore(),
       timers: new InMemoryTimerStore(),
       rounds: new InMemoryRoundStore(),
-      topics: new InMemoryTopicStore(),
-      roulettes: new InMemoryRouletteStore(),
-      agendas: new InMemoryAgendaStore(),
-      checkins: new InMemoryCheckinStore(),
+      topics: new InMemoryRoomStateStore<TopicState>(),
+      roulettes: new InMemoryRoomStateStore<RouletteState>(),
+      agendas: new InMemoryRoomStateStore<AgendaState>(),
+      checkins: new InMemoryRoomStateStore<CheckinState>(),
       agendaDeadlines: { clear: () => {} },
       checkinGrace: { clearRoom: () => {} },
-      tracks: new InMemoryTrackStore(),
-      dices: new InMemoryDiceStore(),
-      votes: new InMemoryVoteStore(),
-      amidas: new InMemoryAmidaStore(),
+      tracks: new InMemoryRoomStateStore<TrackState>(),
+      dices: new InMemoryRoomStateStore<DiceState>(),
+      votes: new InMemoryRoomStateStore<VoteState>(),
+      amidas: new InMemoryRoomStateStore<AmidaState>(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: gate,
       takeaways: { clearRoom: () => {} },
@@ -299,7 +300,7 @@ describe("createRoomDestroyer", () => {
     store.put({ code: "CCC", createdAt: 0, participants: [] });
     timers.put({ code: "CCC" } as never);
     rounds.put("CCC", createRound());
-    const topics = new InMemoryTopicStore();
+    const topics = new InMemoryRoomStateStore<TopicState>();
     topics.put("CCC", INITIAL_TOPIC_STATE);
     const released: string[] = [];
     // scheduler / presence は省略できるが、**保管とお題の生成は省略できない**
@@ -309,15 +310,15 @@ describe("createRoomDestroyer", () => {
       timers,
       rounds,
       topics,
-      roulettes: new InMemoryRouletteStore(),
-      agendas: new InMemoryAgendaStore(),
-      checkins: new InMemoryCheckinStore(),
+      roulettes: new InMemoryRoomStateStore<RouletteState>(),
+      agendas: new InMemoryRoomStateStore<AgendaState>(),
+      checkins: new InMemoryRoomStateStore<CheckinState>(),
       agendaDeadlines: { clear: () => {} },
       checkinGrace: { clearRoom: () => {} },
-      tracks: new InMemoryTrackStore(),
-      dices: new InMemoryDiceStore(),
-      votes: new InMemoryVoteStore(),
-      amidas: new InMemoryAmidaStore(),
+      tracks: new InMemoryRoomStateStore<TrackState>(),
+      dices: new InMemoryRoomStateStore<DiceState>(),
+      votes: new InMemoryRoomStateStore<VoteState>(),
+      amidas: new InMemoryRoomStateStore<AmidaState>(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },

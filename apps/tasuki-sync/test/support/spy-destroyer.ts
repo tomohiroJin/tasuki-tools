@@ -16,24 +16,18 @@
 
 import { createRoomDestroyer } from "../../src/application/destroy-room.js";
 import { InMemoryRoundStore } from "../../src/adapters/poker-in-memory-round-store.js";
-import { InMemoryTopicStore } from "../../src/adapters/in-memory-topic-store.js";
-import type { TopicStore } from "../../src/ports/topic-store.js";
-import { InMemoryRouletteStore } from "../../src/adapters/in-memory-roulette-store.js";
-import type { RouletteStore } from "../../src/ports/roulette-store.js";
-import { InMemoryAgendaStore } from "../../src/adapters/in-memory-agenda-store.js";
-import type { AgendaStore } from "../../src/ports/agenda-store.js";
-import { InMemoryCheckinStore } from "../../src/adapters/in-memory-checkin-store.js";
-import { InMemoryTrackStore } from "../../src/adapters/in-memory-track-store.js";
-import type { TrackStore } from "../../src/ports/track-store.js";
-import { InMemoryDiceStore } from "../../src/adapters/in-memory-dice-store.js";
-import { InMemoryVoteStore } from "../../src/adapters/in-memory-vote-store.js";
-import type { VoteStore } from "../../src/ports/vote-store.js";
-import type { DiceStore } from "../../src/ports/dice-store.js";
-import { InMemoryAmidaStore } from "../../src/adapters/in-memory-amida-store.js";
-import type { AmidaStore } from "../../src/ports/amida-store.js";
+import { InMemoryRoomStateStore } from "../../src/adapters/in-memory-room-state-store.js";
+import type { RoomStateStore } from "../../src/ports/room-state-store.js";
+import type { AgendaState } from "@tasuki/agenda-core";
+import type { AmidaState } from "@tasuki/amida-core";
+import type { CheckinState } from "@tasuki/checkin-core";
+import type { DiceState } from "@tasuki/dice-core";
+import type { RouletteState } from "@tasuki/roulette-core";
+import type { TopicState } from "@tasuki/topic-core";
+import type { TrackState } from "@tasuki/track-core";
+import type { VoteState } from "@tasuki/vote-core";
 import { InMemoryTakeawayStore } from "../../src/adapters/in-memory-takeaway-store.js";
 import type { TakeawayStore } from "../../src/ports/takeaway-store.js";
-import type { CheckinStore } from "../../src/ports/checkin-store.js";
 import type { InMemoryRoomStore } from "../../src/adapters/in-memory-room-store.js";
 import type { InMemoryTimerStore } from "../../src/adapters/in-memory-timer-store.js";
 
@@ -65,15 +59,15 @@ export function spyDestroyer(
   store: InMemoryRoomStore,
   timers: InMemoryTimerStore,
   rounds: InMemoryRoundStore = new InMemoryRoundStore(),
-  topics: TopicStore = new InMemoryTopicStore(),
-  roulettes: RouletteStore = new InMemoryRouletteStore(),
-  agendas: AgendaStore = new InMemoryAgendaStore(),
-  checkins: CheckinStore = new InMemoryCheckinStore(),
-  tracks: TrackStore = new InMemoryTrackStore(),
-  dices: DiceStore = new InMemoryDiceStore(),
+  topics: RoomStateStore<TopicState> = new InMemoryRoomStateStore<TopicState>(),
+  roulettes: RoomStateStore<RouletteState> = new InMemoryRoomStateStore<RouletteState>(),
+  agendas: RoomStateStore<AgendaState> = new InMemoryRoomStateStore<AgendaState>(),
+  checkins: RoomStateStore<CheckinState> = new InMemoryRoomStateStore<CheckinState>(),
+  tracks: RoomStateStore<TrackState> = new InMemoryRoomStateStore<TrackState>(),
+  dices: RoomStateStore<DiceState> = new InMemoryRoomStateStore<DiceState>(),
   takeaways: TakeawayStore = new InMemoryTakeawayStore(),
-  votes: VoteStore = new InMemoryVoteStore(),
-  amidas: AmidaStore = new InMemoryAmidaStore(),
+  votes: RoomStateStore<VoteState> = new InMemoryRoomStateStore<VoteState>(),
+  amidas: RoomStateStore<AmidaState> = new InMemoryRoomStateStore<AmidaState>(),
 ): SpyDestroyer {
   const calls: string[] = [];
   const destroy = createRoomDestroyer({

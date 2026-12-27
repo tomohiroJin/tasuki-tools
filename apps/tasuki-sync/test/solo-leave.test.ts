@@ -22,14 +22,15 @@ import { RoomReclaimer } from "../src/application/room-reclaimer.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { InMemoryRoundStore } from "../src/adapters/poker-in-memory-round-store.js";
-import { InMemoryTopicStore } from "../src/adapters/in-memory-topic-store.js";
-import { InMemoryAgendaStore } from "../src/adapters/in-memory-agenda-store.js";
-import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
-import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
-import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
-import { InMemoryVoteStore } from "../src/adapters/in-memory-vote-store.js";
-import { InMemoryAmidaStore } from "../src/adapters/in-memory-amida-store.js";
-import { InMemoryRouletteStore } from "../src/adapters/in-memory-roulette-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { AgendaState } from "@tasuki/agenda-core";
+import type { AmidaState } from "@tasuki/amida-core";
+import type { CheckinState } from "@tasuki/checkin-core";
+import type { DiceState } from "@tasuki/dice-core";
+import type { RouletteState } from "@tasuki/roulette-core";
+import type { TopicState } from "@tasuki/topic-core";
+import type { TrackState } from "@tasuki/track-core";
+import type { VoteState } from "@tasuki/vote-core";
 import { createTokenStore } from "../src/application/token-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import { SpyBroadcaster } from "./support/spy-broadcaster.js";
@@ -96,16 +97,16 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
       store,
       timers,
       rounds,
-      topics: new InMemoryTopicStore(),
-      roulettes: new InMemoryRouletteStore(),
-      agendas: new InMemoryAgendaStore(),
-      checkins: new InMemoryCheckinStore(),
+      topics: new InMemoryRoomStateStore<TopicState>(),
+      roulettes: new InMemoryRoomStateStore<RouletteState>(),
+      agendas: new InMemoryRoomStateStore<AgendaState>(),
+      checkins: new InMemoryRoomStateStore<CheckinState>(),
       agendaDeadlines: { clear: () => {} },
       checkinGrace: { clearRoom: () => {} },
-      tracks: new InMemoryTrackStore(),
-      dices: new InMemoryDiceStore(),
-      votes: new InMemoryVoteStore(),
-      amidas: new InMemoryAmidaStore(),
+      tracks: new InMemoryRoomStateStore<TrackState>(),
+      dices: new InMemoryRoomStateStore<DiceState>(),
+      votes: new InMemoryRoomStateStore<VoteState>(),
+      amidas: new InMemoryRoomStateStore<AmidaState>(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
@@ -307,16 +308,16 @@ describe("ソロ以外は挙動が変わらない（Issue #79）", () => {
       store,
       timers,
       rounds,
-      topics: new InMemoryTopicStore(),
-      roulettes: new InMemoryRouletteStore(),
-      agendas: new InMemoryAgendaStore(),
-      checkins: new InMemoryCheckinStore(),
+      topics: new InMemoryRoomStateStore<TopicState>(),
+      roulettes: new InMemoryRoomStateStore<RouletteState>(),
+      agendas: new InMemoryRoomStateStore<AgendaState>(),
+      checkins: new InMemoryRoomStateStore<CheckinState>(),
       agendaDeadlines: { clear: () => {} },
       checkinGrace: { clearRoom: () => {} },
-      tracks: new InMemoryTrackStore(),
-      dices: new InMemoryDiceStore(),
-      votes: new InMemoryVoteStore(),
-      amidas: new InMemoryAmidaStore(),
+      tracks: new InMemoryRoomStateStore<TrackState>(),
+      dices: new InMemoryRoomStateStore<DiceState>(),
+      votes: new InMemoryRoomStateStore<VoteState>(),
+      amidas: new InMemoryRoomStateStore<AmidaState>(),
       trackAutoStop: { clearRoom: () => {} },
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },

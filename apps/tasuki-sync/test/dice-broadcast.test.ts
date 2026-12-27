@@ -8,7 +8,8 @@ import { describe, expect, it } from "bun:test";
 import type { Room } from "@tasuki/room-core";
 import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { DiceState } from "@tasuki/dice-core";
 import { makeDiceBroadcaster } from "../src/application/dice-broadcast.js";
 import { TOOL_DICE, TOOL_HUB, TOOL_TIMER } from "../src/application/tool-id.js";
 import type { DiceServerMsg } from "../src/ports/dice-server-msg.js";
@@ -45,7 +46,7 @@ const ROOM: Room = {
 function setup() {
   const store = new InMemoryRoomStore();
   store.put(ROOM);
-  const dices = new InMemoryDiceStore();
+  const dices = new InMemoryRoomStateStore<DiceState>();
   dices.put(ROOM_CODE, INITIAL_DICE_STATE);
   const sent: { connId: string; msg: DiceServerMsg }[] = [];
   const broadcaster = makeDiceBroadcaster({

@@ -12,7 +12,7 @@
  * どちらの契機でも、`store` からルームを消すだけでは足りない。自動交代の予約（`Scheduler`）・
  * お題の生成（`TopicGenerator`・#91）・
  * 不在検知のタイマー（`PresenceManager`）・リジュームトークンとパスフレーズ（`token-store`）・
- * timer の状態（`TimerStore`）・poker のラウンド（`RoundStore`）・お題の状態（`TopicStore`）は、
+ * timer の状態（`TimerStore`）・poker のラウンド（`RoundStore`）・お題の状態（`RoomStateStore<TopicState>`）は、
  * いずれも roomCode をキーにした**別々の Map** で生きている。1 つでも取りこぼすと、既に存在しないルームに対してタイマーが発火し続け、
  * Map も解放されない。
  *
@@ -29,14 +29,15 @@
 import type { RoomStore } from "../ports/room-store.js";
 import type { TimerStore } from "../ports/timer-store.js";
 import type { RoundStore } from "../ports/poker-round-store.js";
-import type { TopicStore } from "../ports/topic-store.js";
-import type { RouletteStore } from "../ports/roulette-store.js";
-import type { AgendaStore } from "../ports/agenda-store.js";
-import type { CheckinStore } from "../ports/checkin-store.js";
-import type { TrackStore } from "../ports/track-store.js";
-import type { DiceStore } from "../ports/dice-store.js";
-import type { VoteStore } from "../ports/vote-store.js";
-import type { AmidaStore } from "../ports/amida-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
+import type { AgendaState } from "@tasuki/agenda-core";
+import type { AmidaState } from "@tasuki/amida-core";
+import type { CheckinState } from "@tasuki/checkin-core";
+import type { DiceState } from "@tasuki/dice-core";
+import type { RouletteState } from "@tasuki/roulette-core";
+import type { TopicState } from "@tasuki/topic-core";
+import type { TrackState } from "@tasuki/track-core";
+import type { VoteState } from "@tasuki/vote-core";
 import type { AgendaDeadlines } from "./agenda-deadlines.js";
 
 export interface RoomDestroyerDeps {
@@ -59,25 +60,25 @@ export interface RoomDestroyerDeps {
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  topics: Pick<TopicStore, "remove">;
+  topics: Pick<RoomStateStore<TopicState>, "remove">;
   /**
    * ルーレットの状態の実体（#94）。**名簿と対で消す**（`topics` と同じ規律）。
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  roulettes: Pick<RouletteStore, "remove">;
+  roulettes: Pick<RoomStateStore<RouletteState>, "remove">;
   /**
    * 進行タイマーの状態の実体（#429）。**名簿と対で消す**（`roulettes` と同じ規律）。
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  agendas: Pick<AgendaStore, "remove">;
+  agendas: Pick<RoomStateStore<AgendaState>, "remove">;
   /**
    * チェックインの状態の実体（#406）。**名簿と対で消す**（`agendas` と同じ規律）。
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  checkins: Pick<CheckinStore, "delete">;
+  checkins: Pick<RoomStateStore<CheckinState>, "remove">;
   /**
    * 進行タイマーの期限の予約（#429）。破棄で止める（消えたルームへ自動で次へが発火しない）。
    * timer の `scheduler` とは別の予約である。
@@ -99,7 +100,7 @@ export interface RoomDestroyerDeps {
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  tracks: Pick<TrackStore, "remove">;
+  tracks: Pick<RoomStateStore<TrackState>, "remove">;
   /**
    * うちわけの、全員の切断による自動の停止の猶予（#476）。破棄で止める（消えたルームの予約を残さない）。
    *
@@ -111,19 +112,19 @@ export interface RoomDestroyerDeps {
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  dices: Pick<DiceStore, "delete">;
+  dices: Pick<RoomStateStore<DiceState>, "remove">;
   /**
    * 投票の状態の実体（#573）。**名簿と対で消す**（`dices` と同じ規律）。
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  votes: Pick<VoteStore, "delete">;
+  votes: Pick<RoomStateStore<VoteState>, "remove">;
   /**
    * あみだくじの状態の実体（#735）。**名簿と対で消す**（`votes` と同じ規律）。
    *
    * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
-  amidas: Pick<AmidaStore, "delete">;
+  amidas: Pick<RoomStateStore<AmidaState>, "remove">;
   /**
    * 呼びかけの連打の歯止めの時刻（#677）。破棄で捨てる（消えたルームの時刻を残さない・憲法 III）。
    *
@@ -196,10 +197,10 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
     topics.remove(roomCode);
     roulettes.remove(roomCode);
     agendas.remove(roomCode);
-    checkins.delete(roomCode);
+    checkins.remove(roomCode);
     tracks.remove(roomCode);
-    dices.delete(roomCode);
-    votes.delete(roomCode);
-    amidas.delete(roomCode);
+    dices.remove(roomCode);
+    votes.remove(roomCode);
+    amidas.remove(roomCode);
   };
 }

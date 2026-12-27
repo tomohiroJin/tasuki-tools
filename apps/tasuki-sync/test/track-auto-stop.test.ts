@@ -9,7 +9,7 @@ import { createTrackState, start, type TrackState } from "@tasuki/track-core";
 import type { Room } from "@tasuki/room-core";
 import { makeTrackAutoStop, TRACK_AUTO_STOP_GRACE_MS } from "../src/application/track-auto-stop.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
 import { roomWith } from "./support/track-rooms.js";
 
 const ROOM = "ROOM-A";
@@ -17,7 +17,7 @@ const MIN = 60_000;
 
 interface Harness {
   store: InMemoryRoomStore;
-  tracks: InMemoryTrackStore;
+  tracks: InMemoryRoomStateStore<TrackState>;
   autoStop: ReturnType<typeof makeTrackAutoStop>;
   advance: (ms: number) => void;
   /** いま張られている猶予の数 */
@@ -30,7 +30,7 @@ interface Harness {
 
 function setup(graceMs?: number): Harness {
   const store = new InMemoryRoomStore();
-  const tracks = new InMemoryTrackStore();
+  const tracks = new InMemoryRoomStateStore<TrackState>();
   let now = 0;
   const timers = new Map<number, () => void>();
   let nextHandle = 1;

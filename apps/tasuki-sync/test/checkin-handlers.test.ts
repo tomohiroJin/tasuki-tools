@@ -13,7 +13,8 @@ import { makeCheckinBroadcaster } from "../src/application/checkin-broadcast.js"
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { CheckinState } from "@tasuki/checkin-core";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { CheckinServerMsg } from "../src/ports/checkin-server-msg.js";
@@ -76,7 +77,7 @@ function setup(randomInt: (n: number) => number = () => 0, handleless = false) {
   const grace = fakeTimer();
   const none = voidTimer();
   const store = new InMemoryRoomStore();
-  const checkins = new InMemoryCheckinStore();
+  const checkins = new InMemoryRoomStateStore<CheckinState>();
   const sent: Sent[] = [];
   const record = (connId: string, msg: CheckinServerMsg): void => {
     sent.push({ connId, msg });
@@ -460,7 +461,7 @@ describe("切断による自動公開の猶予", () => {
 
     h.clearRoom(ROOM);
     h.store.remove(ROOM);
-    h.checkins.delete(ROOM);
+    h.checkins.remove(ROOM);
     h.sent.length = 0;
     h.advance(CHECKIN_DISCONNECT_REVEAL_GRACE_MS * 2);
 
@@ -473,7 +474,7 @@ describe("切断による自動公開の猶予", () => {
     disconnect(h, "Bob");
     h.rosterChanged(ROOM);
     h.store.remove(ROOM);
-    h.checkins.delete(ROOM);
+    h.checkins.remove(ROOM);
     h.sent.length = 0;
 
     h.advance(CHECKIN_DISCONNECT_REVEAL_GRACE_MS);

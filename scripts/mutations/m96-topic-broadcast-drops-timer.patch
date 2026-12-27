@@ -16,12 +16,11 @@
 #       git apply scripts/mutations/m96-*.patch
 # 復元: git apply -R scripts/mutations/m96-*.patch
 diff --git a/apps/tasuki-sync/src/application/topic-broadcast.ts b/apps/tasuki-sync/src/application/topic-broadcast.ts
-index 370a71c0..4fab617f 100644
 --- a/apps/tasuki-sync/src/application/topic-broadcast.ts
 +++ b/apps/tasuki-sync/src/application/topic-broadcast.ts
 @@ -11,7 +11,7 @@ import { INITIAL_TOPIC_STATE, type TopicState } from "@tasuki/topic-core";
  import type { RoomStore } from "../ports/room-store.js";
- import type { TopicStore } from "../ports/topic-store.js";
+ import type { RoomStateStore } from "../ports/room-state-store.js";
  import type { TopicServerMsg } from "../ports/topic-server-msg.js";
 -import { TOOL_HUB, TOOL_IDS } from "./tool-id.js";
 +import { TOOL_HUB, TOOL_IDS, TOOL_TIMER } from "./tool-id.js";

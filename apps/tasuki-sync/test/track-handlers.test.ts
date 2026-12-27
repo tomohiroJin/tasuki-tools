@@ -12,7 +12,8 @@ import { makeTrackBroadcaster } from "../src/application/track-broadcast.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { TrackState } from "@tasuki/track-core";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { MonotonicClock } from "../src/ports/monotonic-clock.js";
@@ -34,14 +35,14 @@ interface Sent {
 interface Harness {
   handle: (connId: string, msg: unknown) => Promise<void>;
   store: InMemoryRoomStore;
-  tracks: InMemoryTrackStore;
+  tracks: InMemoryRoomStateStore<TrackState>;
   sent: Sent[];
   advance: (ms: number) => void;
 }
 
 function setup(): Harness {
   const store = new InMemoryRoomStore();
-  const tracks = new InMemoryTrackStore();
+  const tracks = new InMemoryRoomStateStore<TrackState>();
   const sent: Sent[] = [];
   let now = MONO_START;
   const monotonicClock: MonotonicClock = { now: () => now };

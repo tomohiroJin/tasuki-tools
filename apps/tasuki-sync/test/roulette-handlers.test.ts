@@ -15,7 +15,8 @@ import { makeRouletteBroadcaster } from "../src/application/roulette-broadcast.j
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryRouletteStore } from "../src/adapters/in-memory-roulette-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { RouletteState } from "@tasuki/roulette-core";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { MonotonicClock } from "../src/ports/monotonic-clock.js";
@@ -35,7 +36,7 @@ interface Sent {
 interface Harness {
   handle: (connId: string, msg: unknown) => Promise<void>;
   store: InMemoryRoomStore;
-  roulettes: InMemoryRouletteStore;
+  roulettes: InMemoryRoomStateStore<RouletteState>;
   sent: Sent[];
   /** 単調時計を進める */
   advance: (ms: number) => void;
@@ -58,7 +59,7 @@ interface SetupOptions {
 
 function setup(options: SetupOptions = {}): Harness {
   const store = new InMemoryRoomStore();
-  const roulettes = new InMemoryRouletteStore();
+  const roulettes = new InMemoryRoomStateStore<RouletteState>();
   const sent: Sent[] = [];
   const randomCalls: number[] = [];
   let settle = options.randomSettleReturns ?? 0.5;

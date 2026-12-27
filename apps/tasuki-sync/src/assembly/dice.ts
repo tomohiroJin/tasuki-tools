@@ -1,7 +1,8 @@
 /**
  * ダイス（`?tool=dice`）の組み立て（#725）。
  */
-import { InMemoryDiceStore } from "../adapters/in-memory-dice-store.js";
+import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
+import type { DiceState } from "@tasuki/dice-core";
 import { makeDiceBroadcaster } from "../application/dice-broadcast.js";
 import {
   DICE_ROLL_CAPACITY,
@@ -17,7 +18,7 @@ export interface DicePart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: DiceHandlers;
   /** 破棄の共通経路へ渡す分。猶予・予約は持たない。 */
-  readonly destroy: { readonly dices: InMemoryDiceStore };
+  readonly destroy: { readonly dices: InMemoryRoomStateStore<DiceState> };
 }
 
 /**
@@ -32,7 +33,7 @@ export interface DicePart extends ToolPartBase {
  */
 export function assembleDice(base: AssemblyBase, timer: TimerSide): DicePart {
   const { store, timers, clock, codeGen, tokens, monotonicClock, random, ws } = base;
-  const dices = new InMemoryDiceStore();
+  const dices = new InMemoryRoomStateStore<DiceState>();
   const send = (connId: string, msg: DiceServerMsg): void => ws.get().to.dice.send(connId, msg);
   const broadcaster = makeDiceBroadcaster({ store, dices, clock: monotonicClock, send });
   const layer = makeDiceHandlers({

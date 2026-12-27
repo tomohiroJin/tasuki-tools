@@ -8,13 +8,14 @@
 import { isPresentIn, type Room } from "@tasuki/room-core";
 import { INITIAL_CHECKIN_STATE, toView, type SeatInput } from "@tasuki/checkin-core";
 import type { CheckinServerMsg } from "../ports/checkin-server-msg.js";
-import type { CheckinStore } from "../ports/checkin-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
+import type { CheckinState } from "@tasuki/checkin-core";
 import type { RoomStore } from "../ports/room-store.js";
 import { TOOL_CHECKIN } from "./tool-id.js";
 
 export interface CheckinBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  checkins: CheckinStore;
+  checkins: RoomStateStore<CheckinState>;
   send: (connId: string, msg: CheckinServerMsg) => void;
 }
 

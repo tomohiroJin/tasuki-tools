@@ -9,7 +9,7 @@
 import { connectionsIn, type ToolId } from "@tasuki/room-core";
 import { INITIAL_TOPIC_STATE, type TopicState } from "@tasuki/topic-core";
 import type { RoomStore } from "../ports/room-store.js";
-import type { TopicStore } from "../ports/topic-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { TopicServerMsg } from "../ports/topic-server-msg.js";
 import { TOOL_HUB, TOOL_IDS } from "./tool-id.js";
 
@@ -25,7 +25,7 @@ export const TOPIC_RECIPIENT_TOOLS: readonly (ToolId | null)[] = [TOOL_HUB, ...T
 
 export interface TopicBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  topics: TopicStore;
+  topics: RoomStateStore<TopicState>;
   send: (connIds: string[], msg: TopicServerMsg) => void;
 }
 
@@ -42,7 +42,7 @@ export interface TopicBroadcaster {
  * 参加時に置かれているはずだが、置かれる前にコマンドが届いても動くようにする。`TopicGenerator#request` は
  * 状態の無いルームでは何もしないので、生成の前にもここを通す。
  */
-export function topicStateOrInitial(topics: TopicStore, roomCode: string): TopicState {
+export function topicStateOrInitial(topics: RoomStateStore<TopicState>, roomCode: string): TopicState {
   const current = topics.get(roomCode);
   if (current !== undefined) return current;
   topics.put(roomCode, INITIAL_TOPIC_STATE);

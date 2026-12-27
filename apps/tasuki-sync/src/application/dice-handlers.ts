@@ -31,7 +31,8 @@ import {
   type DiceErrorCode,
 } from "@tasuki/dice-core";
 import type { DiceServerMsg } from "../ports/dice-server-msg.js";
-import type { DiceStore } from "../ports/dice-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
+import type { DiceState } from "@tasuki/dice-core";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RandomSource } from "../ports/random-source.js";
 import type { DiceBroadcaster } from "./dice-broadcast.js";
@@ -54,7 +55,7 @@ export type DiceRollLimiter = Pick<RateLimiter, "shouldReject" | "consume">;
 
 export interface DiceHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   rollLimiter: DiceRollLimiter;
-  dices: DiceStore;
+  dices: RoomStateStore<DiceState>;
   broadcaster: DiceBroadcaster;
   send: (connId: string, msg: DiceServerMsg) => void;
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物**。配信側（`DiceBroadcaster`）と同じものを渡す */

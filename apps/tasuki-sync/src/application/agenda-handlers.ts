@@ -41,7 +41,7 @@ import {
   type AgendaState,
 } from "@tasuki/agenda-core";
 import type { AgendaServerMsg } from "../ports/agenda-server-msg.js";
-import type { AgendaStore } from "../ports/agenda-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { AgendaDeadlines } from "./agenda-deadlines.js";
 import type { AgendaBroadcaster } from "./agenda-broadcast.js";
@@ -52,7 +52,7 @@ import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_AGENDA } from "./tool-id.js";
 
 export interface AgendaHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
-  agendas: AgendaStore;
+  agendas: RoomStateStore<AgendaState>;
   broadcaster: AgendaBroadcaster;
   send: (connId: string, msg: AgendaServerMsg) => void;
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物** */

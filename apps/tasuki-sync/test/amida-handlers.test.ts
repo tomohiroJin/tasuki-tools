@@ -20,7 +20,8 @@ import { makeAmidaBroadcaster } from "../src/application/amida-broadcast.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryAmidaStore } from "../src/adapters/in-memory-amida-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { AmidaState } from "@tasuki/amida-core";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { MonotonicClock } from "../src/ports/monotonic-clock.js";
@@ -46,7 +47,7 @@ interface Sent {
 interface Harness {
   handle: (connId: string, msg: unknown) => Promise<void>;
   store: InMemoryRoomStore;
-  amidas: InMemoryAmidaStore;
+  amidas: InMemoryRoomStateStore<AmidaState>;
   sent: Sent[];
   advance: (ms: number) => void;
   /** 乱数を差し替える（既定は常に 0） */
@@ -55,7 +56,7 @@ interface Harness {
 
 function setup(start = MONO_START): Harness {
   const store = new InMemoryRoomStore();
-  const amidas = new InMemoryAmidaStore();
+  const amidas = new InMemoryRoomStateStore<AmidaState>();
   const sent: Sent[] = [];
   let now = start;
   let randomInt: (n: number) => number = () => 0;

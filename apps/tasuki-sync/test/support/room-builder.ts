@@ -19,14 +19,15 @@ import { InMemoryRoomStore } from "../../src/adapters/in-memory-room-store.js";
 import { InMemoryTimerStore } from "../../src/adapters/in-memory-timer-store.js";
 import { spyHub } from "./hub.js";
 import { InMemoryRoundStore } from "../../src/adapters/poker-in-memory-round-store.js";
-import { InMemoryTopicStore } from "../../src/adapters/in-memory-topic-store.js";
-import { InMemoryRouletteStore } from "../../src/adapters/in-memory-roulette-store.js";
-import { InMemoryAgendaStore } from "../../src/adapters/in-memory-agenda-store.js";
-import { InMemoryCheckinStore } from "../../src/adapters/in-memory-checkin-store.js";
-import { InMemoryTrackStore } from "../../src/adapters/in-memory-track-store.js";
-import { InMemoryDiceStore } from "../../src/adapters/in-memory-dice-store.js";
-import { InMemoryVoteStore } from "../../src/adapters/in-memory-vote-store.js";
-import { InMemoryAmidaStore } from "../../src/adapters/in-memory-amida-store.js";
+import { InMemoryRoomStateStore } from "../../src/adapters/in-memory-room-state-store.js";
+import type { AgendaState } from "@tasuki/agenda-core";
+import type { AmidaState } from "@tasuki/amida-core";
+import type { CheckinState } from "@tasuki/checkin-core";
+import type { DiceState } from "@tasuki/dice-core";
+import type { RouletteState } from "@tasuki/roulette-core";
+import type { TopicState } from "@tasuki/topic-core";
+import type { TrackState } from "@tasuki/track-core";
+import type { VoteState } from "@tasuki/vote-core";
 import { createTokenStore } from "../../src/application/token-store.js";
 import { createRoomDestroyer } from "../../src/application/destroy-room.js";
 import { makeTopicBroadcaster } from "../../src/application/topic-broadcast.js";
@@ -233,11 +234,11 @@ export interface TestHandlerOverrides extends Partial<HandlerDeps> {
    */
   rounds?: InMemoryRoundStore;
   /**
-   * お題の状態の保管（#91）。省略時は空の `InMemoryTopicStore`。
+   * お題の状態の保管（#91）。省略時は空の `InMemoryRoomStateStore<TopicState>`。
    * 渡したインスタンスは、既定の `topicBroadcaster` と `createRoomDestroyer` の
    * 解放対象の**両方**へ同じ 1 個が配線される（本番の `create-sync-server.ts` と同じ形）。
    */
-  topics?: InMemoryTopicStore;
+  topics?: InMemoryRoomStateStore<TopicState>;
 }
 
 export interface TestHandlers extends ReturnType<typeof makeHandlers> {
@@ -283,7 +284,7 @@ export interface TestHandlers extends ReturnType<typeof makeHandlers> {
    * お題の状態の保管（#91）。既定の `topicBroadcaster` と `createRoomDestroyer` の
    * 両方が同じ 1 個を指す（{@link TestHandlerOverrides.topics}）。
    */
-  topics: InMemoryTopicStore;
+  topics: InMemoryRoomStateStore<TopicState>;
   /**
    * 既定の `topicBroadcaster` が実際に送った `topic` フレームの記録（#91）。
    *
@@ -350,7 +351,7 @@ export function makeTestHandlers(overrides?: TestHandlerOverrides): TestHandlers
   // お題の状態と配信（#91）。既定は `createRoomDestroyer` と**同じ 1 個の保管**を指す
   // （本番の `create-sync-server.ts` と同じ形。別々に作ると、破棄で消えたはずの状態が
   // 配信側にだけ残る/その逆が起きる）。
-  const topics = overrides?.topics ?? new InMemoryTopicStore();
+  const topics = overrides?.topics ?? new InMemoryRoomStateStore<TopicState>();
   const topicFrames: Array<{ connIds: string[]; msg: TopicServerMsg }> = [];
   const topicBroadcaster =
     overrides?.topicBroadcaster ??
@@ -398,17 +399,17 @@ export function makeTestHandlers(overrides?: TestHandlerOverrides): TestHandlers
       // （お題の後始末の順序と中身は `destroy-room.test.ts` が見る）。
       topics,
       // ルーレットの保管は timer のハンドラが読まない。破棄の配線だけ揃える（#94）。
-      roulettes: new InMemoryRouletteStore(),
+      roulettes: new InMemoryRoomStateStore<RouletteState>(),
       // 進行タイマーの保管と予約も timer のハンドラは読まない。破棄の配線だけ揃える（#429）。
-      agendas: new InMemoryAgendaStore(),
-      checkins: new InMemoryCheckinStore(),
+      agendas: new InMemoryRoomStateStore<AgendaState>(),
+      checkins: new InMemoryRoomStateStore<CheckinState>(),
       agendaDeadlines: { clear: () => {} },
       // チェックインの猶予のタイマーも timer のハンドラは持たない。破棄の配線だけ揃える（#406）。
       checkinGrace: { clearRoom: () => {} },
-      tracks: new InMemoryTrackStore(),
-      dices: new InMemoryDiceStore(),
-      votes: new InMemoryVoteStore(),
-      amidas: new InMemoryAmidaStore(),
+      tracks: new InMemoryRoomStateStore<TrackState>(),
+      dices: new InMemoryRoomStateStore<DiceState>(),
+      votes: new InMemoryRoomStateStore<VoteState>(),
+      amidas: new InMemoryRoomStateStore<AmidaState>(),
       trackAutoStop: { clearRoom: () => {} },
       topicGenerator: { cancel: () => {} },
       // scheduler は `withDeps` で渡されたときだけ後始末に加わる

@@ -8,7 +8,7 @@ import { describe, expect, it } from "bun:test";
 import type { Room } from "@tasuki/room-core";
 import { INITIAL_AMIDA_STATE, setDraft, toView, type AmidaState, type RoundView } from "@tasuki/amida-core";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryAmidaStore } from "../src/adapters/in-memory-amida-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
 import { makeAmidaBroadcaster, presentOf } from "../src/application/amida-broadcast.js";
 import { TOOL_AMIDA, TOOL_DICE, TOOL_HUB, TOOL_TIMER } from "../src/application/tool-id.js";
 import type { AmidaServerMsg } from "../src/ports/amida-server-msg.js";
@@ -70,7 +70,7 @@ const viewerEcho = (_s: AmidaState, viewerId: string, _nowMs: number): RoundView
 function setup(project: (s: AmidaState, viewerId: string, nowMs: number) => RoundView | null = toView) {
   const store = new InMemoryRoomStore();
   store.put(ROOM);
-  const amidas = new InMemoryAmidaStore();
+  const amidas = new InMemoryRoomStateStore<AmidaState>();
   amidas.put(ROOM_CODE, INITIAL_AMIDA_STATE);
   const sent: { connId: string; msg: AmidaServerMsg }[] = [];
   const broadcaster = makeAmidaBroadcaster({
@@ -124,7 +124,7 @@ describe("makeAmidaBroadcaster.publish", () => {
 
   it("状態がまだ無いルームには何も送らない（誰もあみだを開いていない）", () => {
     const { broadcaster, sent, amidas } = setup();
-    amidas.delete(ROOM_CODE);
+    amidas.remove(ROOM_CODE);
     broadcaster.publish(ROOM_CODE);
     expect(sent).toEqual([]);
   });
@@ -133,7 +133,7 @@ describe("makeAmidaBroadcaster.publish", () => {
 describe("makeAmidaBroadcaster.sendCurrent", () => {
   it("その 1 本へ、その接続の参加者に向けた投影を送り、状態が無ければ既定の状態を置く", () => {
     const { broadcaster, sent, amidas } = setup(viewerEcho);
-    amidas.delete(ROOM_CODE);
+    amidas.remove(ROOM_CODE);
     broadcaster.sendCurrent("c-amida-2", ROOM_CODE);
     expect(sent.map((s) => s.connId)).toEqual(["c-amida-2"]);
     const only = frames(sent)[0]?.frame;
@@ -143,7 +143,7 @@ describe("makeAmidaBroadcaster.sendCurrent", () => {
 
   it("ルームが消えていたら状態を置かず、何も送らない", () => {
     const { broadcaster, sent, amidas, store } = setup();
-    amidas.delete(ROOM_CODE);
+    amidas.remove(ROOM_CODE);
     store.remove(ROOM_CODE);
     broadcaster.sendCurrent("c-amida-1", ROOM_CODE);
     expect(sent).toEqual([]);
@@ -217,7 +217,7 @@ describe("makeAmidaBroadcaster.publishAfterRoster（名簿の配信）", () => {
 
   it("状態がまだ無いルームには何も置かず・送らない", () => {
     const { broadcaster, sent, amidas } = setup();
-    amidas.delete(ROOM_CODE);
+    amidas.remove(ROOM_CODE);
     broadcaster.publishAfterRoster(ROOM_CODE);
     expect(sent).toEqual([]);
     expect(amidas.get(ROOM_CODE)).toBeUndefined();
