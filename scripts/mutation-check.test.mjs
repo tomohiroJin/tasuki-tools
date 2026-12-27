@@ -509,7 +509,7 @@ describe("宣言の全件を分けて流す配線（#481）", () => {
   test("ランナーごとの既定値は、CI の 5 run から測った値のまま（測り直したら、この期待値も一緒に直す。#550）", () => {
     assert.deepEqual(
       JSON.parse(JSON.stringify(RUNNER_COST_SECONDS)),
-      { vitest: { control: 3, mutation: 2.7 }, bun: { control: 0.6, mutation: 1.7 }, node: { control: 1, mutation: 0.6 } },
+      { vitest: { control: 2.2, mutation: 1.7 }, bun: { control: 0.5, mutation: 1.1 }, node: { control: 0.6, mutation: 0.5 } },
     );
   });
 

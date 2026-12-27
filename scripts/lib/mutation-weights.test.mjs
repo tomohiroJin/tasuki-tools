@@ -72,7 +72,7 @@ describe("MEASURED_GROUPS: 表そのものの形", () => {
     }
   });
 
-  test("check-toolchain.test.mjs 単独の組は表にある（#547 の後に合計約 35 秒（9.5＋8.5×3）になり、目安に当たった・#550）", () => {
+  test("check-toolchain.test.mjs 単独の組は表にある（合計約 36 秒（9＋9×3）で、目安に当たる・#550・#856）", () => {
     assert.notEqual(measuredCostOf({ pkg: "scripts", tests: ["check-toolchain.test.mjs"] }), null);
   });
 
@@ -122,7 +122,7 @@ describe("重い組の見積もりと分け方（#546）", () => {
 
   test("表にある組は実測の秒数で数え、表に無い組は今までのランナーごとの既定値", () => {
     const heavy = { pkg: "scripts", tests: ["test-shuffled.test.mjs"], mutations: [{}, {}] };
-    assert.equal(weightOfGroup(heavy), 43.5 + 2 * 39.5); // 手で書いた期待値（表の行。#550 で CI の 5 run から測り直した値）
+    assert.equal(weightOfGroup(heavy), 47 + 2 * 43); // 手で書いた期待値（表の行。#856 で CI の 3 run から測り直した値）
     const light = { pkg: "scripts", tests: ["no-such-heavy.test.mjs"], mutations: [{}, {}] };
     assert.equal(weightOfGroup(light), RUNNER_COST_SECONDS.node.control + 2 * RUNNER_COST_SECONDS.node.mutation);
   });

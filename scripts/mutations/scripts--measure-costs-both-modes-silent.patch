@@ -1,0 +1,13 @@
+diff --git a/scripts/measure-mutation-costs.mjs b/scripts/measure-mutation-costs.mjs
+index 6074208cb..a246a3785 100644
+--- a/scripts/measure-mutation-costs.mjs
++++ b/scripts/measure-mutation-costs.mjs
+@@ -307,7 +307,7 @@ function main() {
+     return;
+   }
+   // 一緒に渡すと --simulate だけが効き、同じ run で測って分けた良く見えすぎる値を、他の run の案と読み違える（#856）
+-  if (simulate && leaveOneOut) {
++  if (false) {
+     console.error("[measure-mutation-costs] --simulate と --leave-one-out は一緒に使えません。片方ずつ流してください");
+     process.exitCode = 1;
+     return;
