@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/tools.mjs b/scripts/lib/tools.mjs
+index c50dca678..9a254253c 100644
+--- a/scripts/lib/tools.mjs
++++ b/scripts/lib/tools.mjs
+@@ -67,7 +67,7 @@ export function parseToolIds(source) {
+     }
+   }
+   if (entries === null) throw unreadable(`${LIST_CONST} の宣言がありません`);
+-  if (idOf.size === 0) throw unreadable("道具の定数が 0 件です");
++  if (false) throw unreadable("道具の定数が 0 件です");
+ 
+   const unknown = entries.filter((e) => !idOf.has(e));
+   if (unknown.length > 0) throw unreadable(`${LIST_CONST} に、道具の定数でないものがあります: ${unknown.map((e) => e || "（空）").join(" / ")}`);

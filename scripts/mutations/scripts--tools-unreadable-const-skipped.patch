@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/tools.mjs b/scripts/lib/tools.mjs
+index c50dca678..56582fce4 100644
+--- a/scripts/lib/tools.mjs
++++ b/scripts/lib/tools.mjs
+@@ -60,7 +60,7 @@ export function parseToolIds(source) {
+       entries = body === "" ? [] : body.split(",").map((e) => e.trim());
+     } else {
+       const tool = TOOL_DECLARATION.exec(statement);
+-      if (tool === null || !statement.startsWith(`export const ${name} `)) throw unreadable(`${name} の宣言の形が違います`);
++      if (tool === null || !statement.startsWith(`export const ${name} `)) continue;
+       if (idOf.has(name)) throw unreadable(`${name} の宣言が 2 つあります`);
+       if ([...idOf.values()].includes(tool[1])) throw unreadable(`綴り "${tool[1]}" の定数が 2 つあります`);
+       idOf.set(name, tool[1]);

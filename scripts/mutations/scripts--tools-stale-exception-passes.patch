@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/tools.mjs b/scripts/lib/tools.mjs
+index c50dca678..96dd6d0d1 100644
+--- a/scripts/lib/tools.mjs
++++ b/scripts/lib/tools.mjs
+@@ -106,7 +106,7 @@ export function corePackageOf(id) {
+  */
+ export function withToolExceptions(toolIds, base, exceptions) {
+   const unknown = Object.keys(exceptions).filter((id) => !toolIds.includes(id));
+-  if (unknown.length > 0) {
++  if (false) {
+     throw new Error(`道具の例外の表に、一覧（${TOOL_ID_SOURCE}）に無い道具があります: ${unknown.join(" / ")}`);
+   }
+   return toolIds.map((id) => ({ id, value: { ...base, ...exceptions[id] } }));

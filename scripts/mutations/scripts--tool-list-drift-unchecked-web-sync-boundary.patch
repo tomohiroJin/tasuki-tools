@@ -1,0 +1,12 @@
+diff --git a/scripts/audit-web-sync-boundary.mjs b/scripts/audit-web-sync-boundary.mjs
+--- a/scripts/audit-web-sync-boundary.mjs
++++ b/scripts/audit-web-sync-boundary.mjs
+@@ -349,7 +349,7 @@ function main() {
+       `[宣言と実体のずれ] 宣言した web アプリが見つかりません: ${m}    ← 移設したなら宣言を直す`,
+     );
+   }
+-  for (const u of appDrift.unexpected) {
++  for (const u of []) {
+     problems.push(
+       `[宣言と実体のずれ] 実在する web アプリが WEB_APPS に宣言されていません: ${u}    ← 対象に入れるか、理由つきで除外する`,
+     );

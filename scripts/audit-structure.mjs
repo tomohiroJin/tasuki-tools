@@ -29,6 +29,7 @@ import {
   findMissingPaths,
 } from "./lib/scan-targets.mjs";
 import { isDirectRun } from "./lib/direct-run.mjs";
+import { corePackageOf, readToolIds, webPackageOf, withToolExceptions } from "./lib/tools.mjs";
 import {
   computeReachableFiles,
   sc027UnreachableModules,
@@ -100,6 +101,12 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 
 const EXT_TS = [".ts", ".tsx"];
 
+/** 道具の一覧（同期サーバーの `tool-id.ts` が正本。#856 の D8）。 */
+const TOOL_IDS = readToolIds(REPO_ROOT);
+
+/** 道具だけの例外: テストの置き場の名前（画面とドメインに共通）。timer だけが `test`。 */
+const TOOL_TEST_DIRS = { timer: { test: "test" } };
+
 /**
  * 走査するパッケージ。**src と test は独立に宣言する。**
  *
@@ -108,28 +115,14 @@ const EXT_TS = [".ts", ".tsx"];
  * `entry` は SC-027 の到達性測定の起点。持たないパッケージは null。サブパスの入口を
  * 複数持つパッケージ（`package.json` の `exports`）は、非空の文字列の配列で宣言する（#371）。
  * 読む側は {@link entriesOf} で一覧を引く。
+ *
+ * 道具のパッケージ（`packages/<id>-core`・`apps/<id>-web`）は道具の一覧から導く。実体からは導かないので、
+ * 照合（`main()` の `diffTargets`）は、一覧とパッケージのどちらを足し忘れても赤にする。
  */
 export const SCANNED_PACKAGES = [
-  { pkg: "packages/timer-core", src: "src", test: "test", entry: "index.ts" },
-  { pkg: "packages/poker-core", src: "src", test: "tests", entry: "index.ts" },
+  ...withToolExceptions(TOOL_IDS, { src: "src", test: "tests", entry: "index.ts" }, TOOL_TEST_DIRS).map(({ id, value }) => ({ pkg: corePackageOf(id), ...value })),
   { pkg: "packages/protocol", src: "src", test: "tests", entry: "index.ts" },
   { pkg: "packages/room-core", src: "src", test: "tests", entry: "index.ts" },
-  // お題の文脈（#91）。timer・poker と同格の 4 つ目の境界づけられた文脈。
-  { pkg: "packages/topic-core", src: "src", test: "tests", entry: "index.ts" },
-  // ルーレットの文脈（#94）。5 つ目の境界づけられた文脈。
-  { pkg: "packages/roulette-core", src: "src", test: "tests", entry: "index.ts" },
-  // 進行タイマーの文脈（#429）。6 つ目の境界づけられた文脈。
-  { pkg: "packages/agenda-core", src: "src", test: "tests", entry: "index.ts" },
-  // 会の始まりと終わりの札の文脈（#406）。
-  { pkg: "packages/checkin-core", src: "src", test: "tests", entry: "index.ts" },
-  // うちわけの文脈（#476）。8 つ目の境界づけられた文脈。
-  { pkg: "packages/track-core", src: "src", test: "tests", entry: "index.ts" },
-  // ダイスの文脈（#725）。9 つ目の境界づけられた文脈。
-  { pkg: "packages/dice-core", src: "src", test: "tests", entry: "index.ts" },
-  // 投票の文脈（#573）。10 個目の境界づけられた文脈。
-  { pkg: "packages/vote-core", src: "src", test: "tests", entry: "index.ts" },
-  // あみだくじの文脈（#735）。11 個目の境界づけられた文脈。
-  { pkg: "packages/amida-core", src: "src", test: "tests", entry: "index.ts" },
   { pkg: "packages/rate-limit", src: "src", test: "tests", entry: "index.ts" },
   // #95 S5a で新設（同期クライアントの接続部分・D18）。
   { pkg: "packages/sync-client", src: "src", test: "tests", entry: "index.ts" },
@@ -142,25 +135,8 @@ export const SCANNED_PACKAGES = [
   { pkg: "packages/dev-hub-redirect", src: "src", test: "tests", entry: "index.ts" },
   // #95 S2 で apps/timer-sync と apps/poker-sync がここへ統合された（1 パッケージ）。
   { pkg: "apps/tasuki-sync", src: "src", test: "test", entry: "server.ts" },
-  { pkg: "apps/timer-web", src: "src", test: "test", entry: "main.tsx" },
-  { pkg: "apps/poker-web", src: "src", test: "tests", entry: "main.tsx" },
   { pkg: "apps/landing", src: "src", test: "tests", entry: "main.tsx" },
-  // #91 PR 2 で新設（お題ツール）。
-  { pkg: "apps/topic-web", src: "src", test: "tests", entry: "main.tsx" },
-  // #94 PR 2 で新設（ルーレット）。
-  { pkg: "apps/roulette-web", src: "src", test: "tests", entry: "main.tsx" },
-  // #429 で新設（進行タイマー）。
-  { pkg: "apps/agenda-web", src: "src", test: "tests", entry: "main.tsx" },
-  // #406 で新設（Check-in Cards）。
-  { pkg: "apps/checkin-web", src: "src", test: "tests", entry: "main.tsx" },
-  // #476 で新設（うちわけ）。
-  { pkg: "apps/track-web", src: "src", test: "tests", entry: "main.tsx" },
-  // #725 で新設（ダイス）。
-  { pkg: "apps/dice-web", src: "src", test: "tests", entry: "main.tsx" },
-  // #573 で新設（投票）。
-  { pkg: "apps/vote-web", src: "src", test: "tests", entry: "main.tsx" },
-  // #735 で新設（あみだくじ）。
-  { pkg: "apps/amida-web", src: "src", test: "tests", entry: "main.tsx" },
+  ...withToolExceptions(TOOL_IDS, { src: "src", test: "tests", entry: "main.tsx" }, TOOL_TEST_DIRS).map(({ id, value }) => ({ pkg: webPackageOf(id), ...value })),
   { pkg: "e2e", src: null, test: "tests", entry: null },
 ];
 

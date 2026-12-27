@@ -281,7 +281,9 @@ workspace の実体（`pnpm -r list --depth -1 --json`）と全単射で照合�
 `packages/` や `apps/` 配下に新しいパッケージを足すと、宣言に足すまで両方の検査が
 非ゼロで終了します。
 
-正しい直し方は次のどちらかです。
+**道具のパッケージ（`apps/<id>-web`・`packages/<id>-core`）は、宣言に書き足しません。** 道具の一覧
+（`apps/tasuki-sync/src/application/tool-id.ts` の `TOOL_IDS`）から導くので、一覧へ足します（下の「新しい道具を足すとき」）。
+道具でないパッケージ（共有のパッケージなど）の正しい直し方は次のどちらかです。
 
 - **走査対象に入れる**: `SCANNED_PACKAGES` に `{ pkg, src, test, entry }`（構造監査）
   または `pkg`（ログ衛生）を追記する。**`src` / `test` / `entry` に書けるのは
@@ -296,6 +298,27 @@ workspace の実体（`pnpm -r list --depth -1 --json`）と全単射で照合�
 以後どちらの検査にも一切引っかからなくなります。これは #135 が塞いだ「新設パッケージが
 黙って対象外になる」経路を、宣言を削ることで自ら再現する行為です。除外する場合も
 必ず理由を書き、`EXCLUDED_PACKAGES` から漏らさないでください。
+
+### 新しい道具を足すとき
+
+構造監査・ログ衛生・ドメインの副作用・部品層・同期の境界の監査は、道具のパッケージ名を道具の一覧から導きます
+（`scripts/lib/tools.mjs`・#856）。実体との照合は残っているので、**一覧とパッケージの片方だけを足すと赤になります。**
+一覧を字で読むので、`tool-id.ts` の宣言の形が変わったとき・定数と配列に過不足があるときは、監査がエラーで止まります。
+
+手で足すのは、人が決めて書く表です。
+
+| 場所 | 足すもの | 足し忘れると |
+|---|---|---|
+| `scripts/audit-dependency-direction.mjs` の `ALLOWED` | 画面と core の行・`apps/tasuki-sync` の行の core（E2E から画面を読むなら `e2e` の行も） | 監査が赤 |
+| `scripts/audit-domain-error-shape.mjs` の `DOMAIN_ERROR_TARGETS` | core のドメインエラー型 | 名前が `Error` で終わる型なら監査が赤（下の「ドメインエラー型を改名・削除しても…」） |
+| `scripts/lib/layer-direction.mjs` の `WEB_IO_FILES` | 画面の端末 I/O のファイル（`router.ts`・`storage/` など） | **赤にならないことがある**（純粋判断のファイルとして数えられ、その向きの規則だけで見られる） |
+| `scripts/audit-assembly-wiring.mjs` の `parts` | 組み立てのファイル | 自己テストが赤 |
+| `scripts/lib/tools.test.mjs` | 綴りと並び（一覧が壊れても監査どうしは食い違わないので、字で固定している） | 自己テストが赤 |
+| `e2e/screenshots/targets.json` | 画面を撮る対象（`apps/` の全部が載る） | 自己テストが赤 |
+| `scripts/mutations/` | `TOOL_IDS` の行を変えるパッチの作り直し（行が変わって当たらなくなる） | 自己テストが赤 |
+
+ほかの道具と違うところ（テストの置き場の名前・WebSocket を持つファイルなど）は、各監査の「道具だけの例外」の表に
+「道具名 → 違うところ」で理由を添えて書きます。一覧に無い道具名が残っていると、監査がエラーで止まります。
 
 ## ディレクトリを移設・改名すると検査が赤くなる
 

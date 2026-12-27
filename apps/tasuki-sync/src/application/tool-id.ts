@@ -12,7 +12,13 @@
  * （`RawToolFrames`・`RAW_BROADCAST`・`log/vocabulary.ts`・`assembly/<道具>.ts`・`create-sync-server.ts` の `ToolParts` ほか・監査の `parts`）。
  * メッセージ層の入口の流れ（境界の検め・`room.join`・ほかのハブの言葉の拒否）は `tool-message-handler.ts` の 1 つを呼び、道具ごとに写さない（#723）。
  * 足し忘れの多くは型検査が落とす。アプリの外では、玄関（`apps/landing/src/tools.ts` の `TOOLS` と
- * そのテストの置き場の表）・E2E（`e2e/specs/site-exterior.spec.ts` の `PAGES`）・監査の許可リスト（`scripts/audit-*.mjs`）を別に足す。
+ * そのテストの置き場の表）・E2E（`e2e/specs/site-exterior.spec.ts` の `PAGES`）を別に足す。
+ *
+ * **監査の走査対象は、この一覧から導く**（`scripts/lib/tools.mjs`・#856）。`apps/<id>-web` と `packages/<id>-core` は
+ * 監査に書き足さなくてよく、一覧とパッケージの片方だけがあると監査が赤になる。監査に手で足すのは、人が決めて書く表だけ
+ * （依存の許可・ドメインエラー型・端末 I/O のファイル・組み立ての `parts`。`docs/guides/checks.md` の「新しい道具を足すとき」）。
+ * 読み取りは字で行うので、`TOOL_*` の宣言は `export const TOOL_X = "x";` の形、一覧は `export const TOOL_IDS = [ … ] as const;` の形を
+ * 保つ（形が違うと監査がエラーで止まる）。`TOOL_*` という名前は、道具と `TOOL_HUB`・`TOOL_IDS` のほかには使わない。
  *
  * **一覧に足した道具は、お題の配信先（`TOPIC_RECIPIENT_TOOLS`）に自動で入る。** つまりその道具の web には
  * `type: "topic"` のフレームが届くので、web 側は `@tasuki/topic-core` の `TopicFrameSchema` を自分のスキーマより

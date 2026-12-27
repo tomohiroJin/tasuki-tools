@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-domain-side-effects.mjs b/scripts/audit-domain-side-effects.mjs
+index 4a78c0489..2f35e6488 100644
+--- a/scripts/audit-domain-side-effects.mjs
++++ b/scripts/audit-domain-side-effects.mjs
+@@ -386,7 +386,7 @@ function main() {
+     `共有の純粋な置き場 ${sharedPureDirs.length} か所 / ${sharedPureScanned.size} ファイル`;
+ 
+   // 宣言のずれ（両方向）と導出先の不在は、どちらも計測器の故障なので同じ形で出す。
+-  if (hasTargetDrift(drift) || missingDirs.length > 0) {
++  if (missingDirs.length > 0) {
+     const merged = {
+       missing: [...drift.missing, ...missingDirs].sort(),
+       unexpected: drift.unexpected,

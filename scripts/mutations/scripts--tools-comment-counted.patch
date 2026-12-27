@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/tools.mjs b/scripts/lib/tools.mjs
+index c50dca678..6cc13ee68 100644
+--- a/scripts/lib/tools.mjs
++++ b/scripts/lib/tools.mjs
+@@ -43,7 +43,7 @@ function unreadable(detail) {
+  * @returns {string[]}
+  */
+ export function parseToolIds(source) {
+-  const code = source.replace(COMMENT_OR_STRING, (m) => (m.startsWith("/") ? " " : m));
++  const code = source.replace(COMMENT_OR_STRING, (m) => m);
+   const idOf = new Map();
+   let entries = null;
+   for (const head of code.matchAll(DECLARATION_HEAD)) {

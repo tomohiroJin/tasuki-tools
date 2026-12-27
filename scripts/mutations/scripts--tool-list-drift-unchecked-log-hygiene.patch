@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-log-hygiene.mjs b/scripts/audit-log-hygiene.mjs
+index c2450dd16..e3b0a06a7 100644
+--- a/scripts/audit-log-hygiene.mjs
++++ b/scripts/audit-log-hygiene.mjs
+@@ -435,7 +435,7 @@ function main() {
+   const summary = `${scanDirs.length} パッケージ / ${scanned.size} ファイル`;
+ 
+   // 宣言のずれ（両方向）と導出先の不在は、どちらも計測器の故障なので同じ形で出す。
+-  if (hasTargetDrift(drift) || missingDirs.length > 0) {
++  if (missingDirs.length > 0) {
+     const merged = {
+       missing: [...drift.missing, ...missingDirs].sort(),
+       unexpected: drift.unexpected,

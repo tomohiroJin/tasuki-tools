@@ -37,9 +37,13 @@ import {
   findMissingPaths,
 } from "./lib/scan-targets.mjs";
 import { isDirectRun } from "./lib/direct-run.mjs";
+import { corePackageOf, readToolIds, webPackageOf } from "./lib/tools.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
+
+/** 道具の一覧（同期サーバーの `tool-id.ts` が正本。#856 の D8）。 */
+const TOOL_IDS = readToolIds(REPO_ROOT);
 
 /**
  * 走査するパッケージ（リポジトリルート起点）。各パッケージの `src/` 配下の `.ts` / `.tsx` を見る。
@@ -48,43 +52,16 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
  * 以前は sync 2 本・rate-limit の 3 つだけを見ており、新設パッケージは
  * 黙って対象外になった。packages/rate-limit（生の IP を最も直接扱う）が実際に
  * 素通りし、最終レビューで人が気づくまで緑のままだった。
+ *
+ * 道具の画面とドメインは道具の一覧から導く。実体からは導かないので、照合は残る。
  */
 export const SCANNED_PACKAGES = [
   "apps/landing",
-  "apps/poker-web",
   // #95 S2 で apps/timer-sync と apps/poker-sync がここへ統合された。
   "apps/tasuki-sync",
-  "apps/timer-web",
-  // #91 PR 2 で新設（お題ツール）。
-  "apps/topic-web",
-  // #94 PR 2 で新設（ルーレット）。
-  "apps/roulette-web",
-  // #429 で新設（進行タイマー）。
-  "apps/agenda-web",
-  // #406 で新設（Check-in Cards）。
-  "apps/checkin-web",
-  // #476 で新設（うちわけ）。
-  "apps/track-web",
-  // #725 で新設（ダイス）。
-  "apps/dice-web",
-  // #573 で新設（投票）。
-  "apps/vote-web",
-  // #735 で新設（あみだくじ）。
-  "apps/amida-web",
+  ...TOOL_IDS.map(webPackageOf),
+  ...TOOL_IDS.map(corePackageOf),
   "packages/dev-hub-redirect",
-  "packages/poker-core",
-  // 進行タイマーの文脈（#429）。
-  "packages/agenda-core",
-  // 会の始まりと終わりの札の文脈（#406）。
-  "packages/checkin-core",
-  // うちわけの文脈（#476）。
-  "packages/track-core",
-  // ダイスの文脈（#725）。
-  "packages/dice-core",
-  // 投票の文脈（#573）。
-  "packages/vote-core",
-  // あみだくじの文脈（#735）。
-  "packages/amida-core",
   "packages/protocol",
   "packages/rate-limit",
   "packages/room-core",
@@ -95,11 +72,6 @@ export const SCANNED_PACKAGES = [
   "packages/web-kit",
   // #91 PR 3 で新設(Markdown サブセットの解析・純粋な関数)。
   "packages/markdown",
-  "packages/timer-core",
-  // お題の文脈（#91）で新設。
-  "packages/topic-core",
-  // ルーレットの文脈（#94）で新設。
-  "packages/roulette-core",
 ];
 
 /** 走査から外すパッケージ。**理由が要る。** 実在しなくなったら落ちる。 */
