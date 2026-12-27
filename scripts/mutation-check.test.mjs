@@ -25,6 +25,7 @@ import { MUTATIONS } from "./lib/mutation-declarations.mjs";
 import { aggregateJobProblems } from "./lib/workflow.mjs";
 import { mechanismFilesFrom, selectMutations } from "./lib/mutation-select.mjs";
 import { DECLARATIONS_DIR as DECLARATIONS_DIR_ABS, DECLARATIONS_ENTRY } from "./lib/mutation-paths.mjs";
+import { AUTO_JOBS_MAX } from "./lib/mutation-parallel.mjs";
 import { groupByControl } from "./lib/mutation-partition.mjs";
 import * as lockLib from "./lib/mutation-lock.mjs";
 import * as gitLib from "./lib/mutation-git.mjs";
@@ -474,6 +475,41 @@ describe("選び方の指定の配線（#387）", () => {
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /--jobs は正の整数/);
     assert.doesNotMatch(r.stderr, /別の実行（PID/);
+  });
+
+  /** 偽の git を PATH の先頭に置いて `--jobs auto --plan` を流す。除外なしの status だけが、宣言の表の未コミットの変更を返す。 */
+  const planAuto = (t, dirty) => {
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), "mutation-check-bin-"));
+    t.after(() => fs.rmSync(bin, { recursive: true, force: true }));
+    const line = dirty ? " M scripts/lib/mutation-declarations/scripts.mjs\n" : "";
+    fs.writeFileSync(
+      path.join(bin, "git"),
+      `#!${process.execPath}\nconst a = process.argv.slice(2);\n` +
+        `if (a.includes('--show-toplevel')) { process.stdout.write(${JSON.stringify(`${WORKSPACE_ROOT}\n`)}); process.exit(0); }\n` +
+        `if (a[0] !== 'status') process.exit(1);\nif (!a.some((x) => x.startsWith(':(exclude)'))) process.stdout.write(${JSON.stringify(line)});\n`,
+      { mode: 0o755 },
+    );
+    const r = spawnSync(process.execPath, ["scripts/mutation-check.mjs", "--pkg", "scripts", "--jobs", "auto", "--plan"], {
+      cwd: WORKSPACE_ROOT,
+      encoding: "utf8",
+      timeout: 60_000,
+      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+
+  test("--jobs auto は、長い見込みで未コミットの変更が無ければ、コアの数（上限あり）で並列にする（#856）", (t) => {
+    const jobs = Math.min(AUTO_JOBS_MAX, os.availableParallelism());
+    const out = planAuto(t, false);
+    if (jobs > 1) assert.ok(out.includes(`（--jobs ${jobs}・`), out);
+    assert.doesNotMatch(out, /⚠ 未コミット/);
+  });
+
+  test("--jobs auto は、宣言の表だけが未コミットでも直列に倒す（除外つきの status で見ない・#856）", (t) => {
+    const out = planAuto(t, true);
+    assert.doesNotMatch(out, /（--jobs /);
+    assert.match(out, /⚠ 未コミットの変更/);
   });
 
   test("組の数より多いシャードはロックより前に止まる（空のシャードを 0 件の緑にしない・#481）", () => {

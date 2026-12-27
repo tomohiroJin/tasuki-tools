@@ -5037,7 +5037,7 @@ export const PKG_MUTATIONS = [
     patch: "scripts--jobs-auto-short-run-parallel.patch",
     pkg: "scripts",
     tests: ["lib/mutation-parallel.test.mjs"],
-    note: "#856。数件だけの --changed が、作業ツリーの準備の約 40 秒を毎回待つ。",
+    note: "#856。数件だけの --changed が、作業ツリーの準備の約 20 秒を毎回待つ。",
   },
   {
     label: "--jobs auto が、コアの数より多く並列にする",

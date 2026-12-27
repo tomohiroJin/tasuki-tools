@@ -39,7 +39,7 @@ export function parseJobs(args) {
 
 /** `--jobs auto` の上限。手元の 32 コアで 611 件が、直列 1,597 秒・8 並列 309 秒だった（#856）。 */
 export const AUTO_JOBS_MAX = 8;
-/** `--jobs auto` が並列にする見込みの秒の下限。8 個の作業ツリーの準備に約 40 秒かかるので、短い実行は直列の方が速い（#856）。 */
+/** `--jobs auto` が並列にする見込みの秒の下限。8 個の作業ツリーの準備に約 20 秒かかり、起動と確かめも増えるので、短い実行は直列の方が速い（#856）。 */
 export const AUTO_JOBS_MIN_SECONDS = 120;
 
 /**
@@ -53,7 +53,7 @@ export const AUTO_JOBS_MIN_SECONDS = 120;
 export function decideJobs(requested, { seconds, cores, isClean }) {
   if (requested !== "auto") return { jobs: requested, note: null };
   if (seconds < AUTO_JOBS_MIN_SECONDS) return { jobs: 1, note: null };
-  if (!isClean()) return { jobs: 1, note: "⚠ 未コミットの変更があるので、並列にしません（コミットすると --jobs auto が並列に流します）" };
+  if (!isClean()) return { jobs: 1, note: "⚠ 未コミットの変更があるので、並列にしません（宣言の表・パッチ・入口だけなら直列で流れ、ほかのファイルもあれば流す前に止まります）" };
   return { jobs: Math.min(AUTO_JOBS_MAX, cores), note: null };
 }
 
