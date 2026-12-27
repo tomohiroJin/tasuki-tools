@@ -4,7 +4,7 @@
  * 依存はフェイクで組む。**配信は本物の `makeTrackBroadcaster`** を通し、送り先の記録（`sent`）で観測する。
  * 時計は単調時計の偽物（手で進める）。
  */
-import { describe, expect, it, spyOn } from "bun:test";
+import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
 import { UNDO_WINDOW_MS, type TrackView } from "@tasuki/track-core";
 import { makeTrackHandlers } from "../src/application/track-handlers.js";
@@ -359,6 +359,9 @@ describe("うちわけのコマンド", () => {
 });
 
 describe("うちわけの接続の守り", () => {
+  // console の見張りは、検査が落ちても必ず外す
+  afterEach(() => mock.restore());
+
   it("参加していない接続のコマンドは NOT_IN_ROOM", async () => {
     // Given
     const h = setup();
@@ -398,6 +401,5 @@ describe("うちわけの接続の守り", () => {
 
     // Then
     expect(spies.flatMap((s) => s.mock.calls)).toEqual([]);
-    for (const s of spies) s.mockRestore();
   });
 });

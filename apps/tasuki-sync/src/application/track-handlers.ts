@@ -55,7 +55,6 @@ export interface TrackHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   send: (connId: string, msg: TrackServerMsg) => void;
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物** */
   monotonicClock: MonotonicClock;
-  /** 受け取るが書かない（利用者の入力をログに出さない）。他のハンドラと依存の形をそろえるために持つ */
 }
 
 export interface TrackHandlers {

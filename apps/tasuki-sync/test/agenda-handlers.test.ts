@@ -4,7 +4,7 @@
  * 依存はフェイクで組む。**配信は本物の `makeAgendaBroadcaster`** を通し、送り先の記録（`sent`）で観測する。
  * 時計は単調時計の偽物（手で進める）、期限の予約も偽物（張られた期限を記録し、手で発火させる）。
  */
-import { describe, expect, it, spyOn } from "bun:test";
+import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
 import type { AgendaView } from "@tasuki/agenda-core";
 import { makeAgendaHandlers } from "../src/application/agenda-handlers.js";
@@ -567,6 +567,9 @@ describe("シナリオの上限（境界のスキーマ）", () => {
 });
 
 describe("ログ", () => {
+  // console の見張りは、検査が落ちても必ず外す
+  afterEach(() => mock.restore());
+
   it("ステップの名前を入れて一通り操作しても、console へ何も書かない", async () => {
     // Given
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => spyOn(console, m));
@@ -588,7 +591,6 @@ describe("ログ", () => {
 
     // Then
     expect(spies.flatMap((s) => s.mock.calls)).toEqual([]);
-    for (const s of spies) s.mockRestore();
   });
 });
 

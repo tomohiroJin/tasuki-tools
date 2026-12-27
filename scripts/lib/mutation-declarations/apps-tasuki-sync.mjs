@@ -739,7 +739,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 394,
-    label: "commitRoomAction が名簿に居ない人を通す",
+    label: "poker の操作（人の片付けを含む）が名簿に居ない人を通す",
     patch: "m394-sync-commit-room-action-skips-roster-check.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/poker/commit-room-action.test.ts"],
