@@ -68,6 +68,7 @@ export function deriveChecks(workflow) {
     let reason;
     if (["toolchain", "scope", "playwright-version"].includes(id)) reason = `CI の準備（${id}）。手元は事前の版チェックと差分判定を使う`;
     if (/^node scripts\/summarize-e2e-ci\.mjs(?:\s|$)/.test(command)) reason = "CI の job summary（#803）。手元は端末の出力を読む";
+    if (/^node scripts\/structure-metrics-notices\.mjs(?:\s|$)/.test(command)) reason = "CI の job summary（#856）。手元は check:fast が同じ知らせを最後に出す";
     if (["corepack enable", "pnpm install --frozen-lockfile"].includes(command) || /^pnpm --filter @tasuki\/e2e exec playwright install/.test(command)) {
       reason = "CI の導入処理。手元では先に依存・ブラウザを導入する";
     }

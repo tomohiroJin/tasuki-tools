@@ -55,6 +55,8 @@ import {
   isReferencedElsewhere,
   sc039UnreachableElements,
 } from "./lib/structure/unreachable-elements.mjs";
+import { sc040OversizedLines, findStaleSizeExceptions } from "./lib/structure/size.mjs";
+import { sc041DuplicatedLines } from "./lib/structure/duplicates.mjs";
 
 /* ============================================================
  * 汎用ユーティリティ（実ファイル I/O。テスト対象は Map 側の純粋関数）
@@ -964,6 +966,28 @@ export function sc039ScanVolumeDimensions(sources) {
 }
 
 /**
+ * SC-040 の例外。**行数が多くても分ける理由にならないファイルだけ**を、理由つきで載せる。
+ * 腐った例外（理由が無い・走査対象に無い）は {@link findStaleSizeExceptions} が落とす。
+ */
+export const SC040_EXCEPTIONS = [
+  { file: "packages/topic-core/src/topic-bank-tdd.ts", reason: "お題の定型文のデータ。行数は設計の複雑さを表さない" },
+  { file: "packages/topic-core/src/topic-bank-refactoring.ts", reason: "お題の定型文のデータ。行数は設計の複雑さを表さない" },
+  { file: "packages/topic-core/src/topic-bank-debugging.ts", reason: "お題の定型文のデータ。行数は設計の複雑さを表さない" },
+];
+
+/**
+ * 製品コードの指標（SC-040・SC-041）が見る 1 つの集合を組み立てる（純粋）。鍵はリポジトリ相対パス。
+ * {@link buildAllTestFiles} と同じく、呼ぶのは `main()` の 1 回だけ（ADR-0014 決定 9）。
+ */
+export function buildProductFiles(loaded) {
+  const productFiles = new Map();
+  for (const p of loaded) {
+    for (const [k, v] of p.srcFiles) productFiles.set(`${p.pkg}/${p.src}/${k}`, v);
+  }
+  return productFiles;
+}
+
+/**
  * テスト系の指標（SC-028/029/030/031/032/036）が見る 1 つの集合を組み立てる（純粋）。
  *
  * 鍵は**リポジトリ相対パス**（`packages/poker-core/tests/deck.test.ts` の形）。
@@ -998,7 +1022,7 @@ export function buildAllTestFiles(loaded) {
  * 名乗ると、`loaded` を痩せさせる変更が丸ごと素通りする（実測: `loaded` から 1 件
  * 落としても出力がバイト単位で同一のまま exit 0 だった）。
  */
-export function scanVolumeOf(loaded, packageSrcFiles, productSources, allTestFiles, contractFiles) {
+export function scanVolumeOf(loaded, packageSrcFiles, productSources, allTestFiles, contractFiles, productFiles) {
   return {
     走査パッケージ: loaded.length,
     "src ファイル": loaded.reduce((n, p) => n + p.srcFiles.size, 0),
@@ -1007,6 +1031,7 @@ export function scanVolumeOf(loaded, packageSrcFiles, productSources, allTestFil
     "SC-039 参照元": productSources.size,
     テスト集合: allTestFiles.size,
     "SC-039 公開契約": contractFiles.size,
+    製品コード: productFiles.size,
   };
 }
 
@@ -1031,7 +1056,7 @@ export function findScanVolumeDrift(scanned, measured) {
  * 自分で読み直さないこと — 読み込み条件が二重化した瞬間に、ガードが数えた集合と
  * ここで測る集合が食い違う（ADR-0014 決定 9）。
  */
-function runAudit(loaded, sc039Sources, allTestFiles) {
+function runAudit(loaded, sc039Sources, allTestFiles, productFiles) {
   const byPkg = new Map(loaded.map((p) => [p.pkg, p]));
 
   // SC-035 / SC-039① は timer 固有の指標。走査を広げてもここは変えない
@@ -1080,7 +1105,10 @@ function runAudit(loaded, sc039Sources, allTestFiles) {
   // **測った集合そのものから規模を名乗る**（#198）。`main()` が照合したときの値と
   // 突き合わせるための申告であり、ここで数え直しているのは「件数」ではなく
   // 「いま指標を測るのに使った集合の `size`」である。
-  const measured = scanVolumeOf(loaded, packageSrcFiles, productSources, allTestFiles, contractFiles);
+  const measured = scanVolumeOf(loaded, packageSrcFiles, productSources, allTestFiles, contractFiles, productFiles);
+
+  const sc040 = sc040OversizedLines(productFiles, SC040_EXCEPTIONS);
+  const sc041 = sc041DuplicatedLines(productFiles);
 
   const results = {
     sc027: { value: sc027, target: 0 },
@@ -1104,6 +1132,8 @@ function runAudit(loaded, sc039Sources, allTestFiles) {
       target: "分岐0 / データ0行 / 公開記号0件 / 公開契約0件",
       raw: sc039,
     },
+    sc040: { value: `超過 ${sc040.excess} 行（${sc040.files.length} ファイル）`, target: "増やさない", raw: sc040 },
+    sc041: { value: `写し ${sc041.lines} 行（${sc041.files.length} ファイル）`, target: "増やさない", raw: sc041 },
   };
 
   return { results, measured };
@@ -1125,6 +1155,17 @@ export function formatTable(results) {
   });
   const header = "SC | 現状値 | 目標値 | 判定";
   return [header, "---", ...rows].join("\n");
+}
+
+/**
+ * SC-040・SC-041 のファイルごとの内訳（`--details`）。後退の知らせがどのファイルかを名指しするために、
+ * `scripts/lib/structure-metrics.mjs` が読む。
+ */
+export function formatDetails({ sc040, sc041 }) {
+  return [
+    ...sc040.raw.files.map((f) => `SC040.内訳 | ${f.file} | ${f.lines}`),
+    ...sc041.raw.files.map((f) => `SC041.内訳 | ${f.file} | ${f.lines} | ${f.partners.join(", ")}`),
+  ].join("\n");
 }
 
 function main() {
@@ -1232,6 +1273,7 @@ function main() {
   // 呼び出し箇所の数では決定 9 を満たしても同一性では満たしていなかった（#198）。
   const sc039Sources = buildSc039Sources(loaded);
   const allTestFiles = buildAllTestFiles(loaded);
+  const productFiles = buildProductFiles(loaded);
 
   // **規模を控えるのは組み立てた直後**（#198）。以降の照合・例外表・走査量の表示は
   // すべてこの控えと同じ集合を見る。**控えを後ろへ置くと、照合や表示のあとで
@@ -1243,6 +1285,7 @@ function main() {
     sc039Sources.productSources,
     allTestFiles,
     sc039Sources.contractFiles,
+    productFiles,
   );
 
   // SC-039②③ の走査範囲そのものの健全性（#180）。**指標を出す前に見る。**
@@ -1376,7 +1419,16 @@ function main() {
     return;
   }
 
-  const { results, measured } = runAudit(loaded, sc039Sources, allTestFiles);
+  const staleSizeExceptions = findStaleSizeExceptions(SC040_EXCEPTIONS, productFiles);
+  // 走査量は成否によらず必ず出す（#135 D5）。何件の例外を何件のファイルに照らしたかが赤の根拠になる。
+  console.log(`[audit-structure] SC-040 の例外表: ${SC040_EXCEPTIONS.length} 件 / 照合先 ${productFiles.size} ファイル`);
+  if (staleSizeExceptions.length > 0) {
+    for (const p of staleSizeExceptions) console.error(`[audit-structure] ${p}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const { results, measured } = runAudit(loaded, sc039Sources, allTestFiles, productFiles);
 
   // **指標が測った対象が、照合した対象と同じかを見る**（#198・ADR-0014 決定 9）。
   // 照合・0 件ガード・例外表の健全性・走査量の表示はすべて指標より手前で終わるため、
@@ -1400,6 +1452,7 @@ function main() {
 
   console.log(`[audit-structure] 走査対象: ${summary}`);
   console.log(formatTable(results));
+  if (process.argv.includes("--details")) console.log(formatDetails(results));
 }
 
 // このファイルが直接実行された場合のみ走査する（テストからの import 時は実行しない）。

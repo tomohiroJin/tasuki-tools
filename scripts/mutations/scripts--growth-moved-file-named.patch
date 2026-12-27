@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/structure-metrics.mjs b/scripts/lib/structure-metrics.mjs
+index f91e4a735..e5d1b827e 100644
+--- a/scripts/lib/structure-metrics.mjs
++++ b/scripts/lib/structure-metrics.mjs
+@@ -107,7 +107,7 @@ export function describeGrowth(id, baseOutput, currentOutput) {
+     .map((f) => ({ ...f, grew: f.lines - (f.before ?? floor) }))
+     .filter((f) => f.grew > 0)
+     .map((f) => ({ ...f, moved: isMoved(f) }))
+-    .sort((a, b) => a.moved - b.moved || b.grew - a.grew || (a.file < b.file ? -1 : 1));
++    .sort((a, b) => b.grew - a.grew || (a.file < b.file ? -1 : 1));
+   const none = id === "SC040" ? "目安以内か新しいパス" : "0";
+   const lines = grew
+     .slice(0, GREW_MAX)

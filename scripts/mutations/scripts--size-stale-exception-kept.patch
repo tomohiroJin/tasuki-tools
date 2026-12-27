@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/structure/size.mjs b/scripts/lib/structure/size.mjs
+index fcb42707f..930e0b1da 100644
+--- a/scripts/lib/structure/size.mjs
++++ b/scripts/lib/structure/size.mjs
+@@ -40,7 +40,7 @@ export function findStaleSizeExceptions(exceptions, productFiles) {
+   const problems = [];
+   for (const { file, reason } of exceptions) {
+     if (!reason?.trim()) problems.push(`SC-040 の例外に理由がありません: ${file}`);
+-    if (!productFiles.has(file)) {
++    if (false) {
+       problems.push(`SC-040 の例外が指すファイル ${file} が走査対象にありません（例外を消すか、パスを直してください）`);
+     }
+   }

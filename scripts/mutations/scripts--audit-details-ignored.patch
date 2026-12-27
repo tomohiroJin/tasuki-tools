@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-structure.mjs b/scripts/audit-structure.mjs
+index c906ee987..c04ab5816 100644
+--- a/scripts/audit-structure.mjs
++++ b/scripts/audit-structure.mjs
+@@ -1452,7 +1452,7 @@ function main() {
+ 
+   console.log(`[audit-structure] 走査対象: ${summary}`);
+   console.log(formatTable(results));
+-  if (process.argv.includes("--details")) console.log(formatDetails(results));
++  if (false) console.log(formatDetails(results));
+ }
+ 
+ // このファイルが直接実行された場合のみ走査する（テストからの import 時は実行しない）。
