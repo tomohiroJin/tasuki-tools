@@ -27,8 +27,8 @@ describe('ZONES（#739）', () => {
       const ids = all.filter((tool) => tool.zone === zone.id).map((tool) => tool.id as string);
       expect([...ids].sort()).toEqual([...(EXPECTED[zone.id] ?? [])].sort());
     }
-    // 空振りの歯止め: 全部の道具がどこかに置かれている
-    expect(all.length).toBe(10);
+    // 空振りの歯止め: 割り当て表と、札と小道具の顔ぶれが同じ（表にだけ残る道具も、どの区画にも無い道具も落とす）
+    expect(all.map((tool) => tool.id as string).sort()).toEqual(Object.values(EXPECTED).flat().sort());
   });
 
   it('Given 札と小道具の区画 / When ZONES と突き合わせる / Then どれも ZONES のどれか', () => {

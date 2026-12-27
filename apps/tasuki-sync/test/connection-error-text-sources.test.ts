@@ -17,6 +17,7 @@ import { describe, it, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Glob } from "bun";
+import { TOOL_IDS } from "../src/application/tool-id.js";
 import { topicErrorMessageFor } from "@tasuki/topic-core";
 import { agendaErrorMessageFor } from "@tasuki/agenda-core";
 import { checkinErrorMessageFor } from "@tasuki/checkin-core";
@@ -43,29 +44,33 @@ const CANONICALS = [
   { file: "application/poker-error-text.ts", texts: Object.values(POKER_ERROR_TEXT) },
 ];
 
+/** 道具ごとの core の文言の引き方。timer と poker は形が違うので、ここには載せない。 */
+const CORE_MESSAGE_FOR = {
+  topic: topicErrorMessageFor,
+  roulette: rouletteErrorMessageFor,
+  agenda: agendaErrorMessageFor,
+  checkin: checkinErrorMessageFor,
+  track: trackErrorMessageFor,
+  dice: diceErrorMessageFor,
+  vote: voteErrorMessageFor,
+  amida: amidaErrorMessageFor,
+};
+
 describe("core の写しが正本と一致する", () => {
+  it("Given 道具の一覧 / When 文言の引き方の表と突き合わせる / Then timer・poker を除く全部が載っている（足し忘れを落とす）", () => {
+    expect(Object.keys(CORE_MESSAGE_FOR).sort()).toEqual(TOOL_IDS.filter((id) => id !== "timer" && id !== "poker").sort());
+  });
+
   for (const code of CODES) {
-    it(`Given 接続層のコード ${code} / When core の表から文を引く / Then topic-core・roulette-core・agenda-core・checkin-core・track-core・dice-core・vote-core・amida-core とも正本と同じ文`, () => {
+    it(`Given 接続層のコード ${code} / When core の表から文を引く / Then どの道具の core も正本と同じ文`, () => {
       // Given
       const canonical = CONNECTION_ERROR_TEXT[code];
-      // When
-      const fromTopic = topicErrorMessageFor(code);
-      const fromRoulette = rouletteErrorMessageFor(code);
-      const fromAgenda = agendaErrorMessageFor(code);
-      const fromCheckin = checkinErrorMessageFor(code);
-      const fromTrack = trackErrorMessageFor(code);
-      const fromDice = diceErrorMessageFor(code);
-      const fromVote = voteErrorMessageFor(code);
-      const fromAmida = amidaErrorMessageFor(code);
-      // Then
-      expect(fromTopic).toBe(canonical);
-      expect(fromRoulette).toBe(canonical);
-      expect(fromAgenda).toBe(canonical);
-      expect(fromCheckin).toBe(canonical);
-      expect(fromTrack).toBe(canonical);
-      expect(fromDice).toBe(canonical);
-      expect(fromVote).toBe(canonical);
-      expect(fromAmida).toBe(canonical);
+      for (const [tool, messageFor] of Object.entries(CORE_MESSAGE_FOR)) {
+        // When
+        const actual = messageFor(code);
+        // Then
+        expect(actual, tool).toBe(canonical);
+      }
     });
   }
 
@@ -73,7 +78,7 @@ describe("core の写しが正本と一致する", () => {
     // Given
     const code = "NOT_IN_ROOM";
     // When
-    const texts = [topicErrorMessageFor(code), rouletteErrorMessageFor(code), agendaErrorMessageFor(code), checkinErrorMessageFor(code), trackErrorMessageFor(code), diceErrorMessageFor(code), voteErrorMessageFor(code), amidaErrorMessageFor(code), errorMessageFor(code)];
+    const texts = [...Object.values(CORE_MESSAGE_FOR).map((messageFor) => messageFor(code)), errorMessageFor(code)];
     // Then
     expect(new Set(texts).size).toBe(1);
   });

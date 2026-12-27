@@ -14,6 +14,7 @@
  */
 import { expect, test } from '../fixtures/test';
 import type { Page } from '@playwright/test';
+import { TOOL_PATHS } from '../support/tool-lists';
 
 const SECRET = 'ひらけごま2026';
 
@@ -119,6 +120,9 @@ const TOOL_ENTRIES = [
   // あみだくじ（#735）。用意の画面の「テンプレート」ボタン（`apps/amida-web/src/copy.ts` の TEMPLATE_TOGGLE。「行き先を足す」は #764 で入力欄になった）
   { name: 'amida', path: '/amida/', landmark: /^テンプレート$/ },
 ] as const;
+
+// 道具を足して、この表へ足し忘れたら落とす。ダイス（札に載せない道具）は、この表に元から無い
+expect([...TOOL_ENTRIES.map((tool) => tool.path), '/dice/'].sort()).toEqual([...TOOL_PATHS].sort());
 
 test.describe('合言葉の付いたルームへ各道具の URL から入ると、玄関で求められ、通ると元の道具へ戻る', () => {
   for (const tool of TOOL_ENTRIES) {

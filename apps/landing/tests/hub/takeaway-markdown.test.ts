@@ -2,6 +2,7 @@
  * 持ち帰りの全文の組み立て（#741・設計 §5）。純粋な関数なので、手で書いた期待の文字列と比べる。
  * オラクルは実装の定数を引かない。
  */
+import { OFF_HAND_TOOLS, TOOLS, toolNameOf } from '../../src/tools';
 import { describe, expect, it } from 'vitest';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import {
@@ -205,22 +206,10 @@ describe('sectionLabel', () => {
 });
 
 /**
- * 9 道具・全部の枠の見出し（一覧で道具の名前の隣に並ぶ）。各道具の Markdown の 1 行目は、手で写した（玄関は道具の関数を読めない）。
+ * 全道具・全部の枠の見出し（一覧で道具の名前の隣に並ぶ）。各道具の Markdown の 1 行目は、手で写した（玄関は道具の関数を読めない）。
  * 見出しが重複せず、道具の名前を繰り返さないことを固定する（#741 の 3 回目の直し）。あみだは #735 で足した。
  */
-describe('sectionLabel: 9 道具・全部の枠の見出し', () => {
-  const ALL_NAMES: Record<string, string> = {
-    agenda: 'Agenda Timer',
-    amida: 'Amida',
-    checkin: 'Check-in Cards',
-    dice: 'Dice',
-    poker: 'Planning Poker',
-    roulette: 'Facilitator Roulette',
-    timer: 'TDD Mob Pro Timer',
-    topic: 'Topic Board',
-    track: 'Uchiwake',
-  };
-  const allNames = (id: string): string | undefined => ALL_NAMES[id];
+describe('sectionLabel: 全道具・全部の枠の見出し', () => {
   /** [道具, 枠, 道具が作る Markdown の 1 行目, 一覧の見出し] */
   const TABLE: readonly (readonly [string, string, string, string])[] = [
     ['agenda', 'summary', '## 進行タイマー（2026-12-07 10:48）', '進行タイマー（2026-12-07 10:48）'],
@@ -234,12 +223,15 @@ describe('sectionLabel: 9 道具・全部の枠の見出し', () => {
     ['timer', 'session', 'セッションまとめ', 'セッションまとめ'],
     ['topic', 'topic', '## お題', 'お題'],
     ['track', 'breakdown', '## うちわけ（2026-12-07 09:00–10:00）', 'うちわけ（2026-12-07 09:00–10:00）'],
+    // vote-core の markdown の見出し（`## 投票の結果`）を手で写した
+    ['vote', 'result', '## 投票の結果', '投票の結果'],
   ];
-  const labels = TABLE.map(([tool, slot, first]) => sectionLabel(section(tool, slot, `${first}\n\n本文`), allNames));
+  const labels = TABLE.map(([tool, slot, first]) => sectionLabel(section(tool, slot, `${first}\n\n本文`), toolNameOf));
 
-  it('Given 9 道具・10 の枠 / When 見出しを引く / Then 手で書いた見出しと一致する', () => {
+  it('Given 全道具の枠 / When 見出しを引く / Then 手で書いた見出しと一致し、表に道具の抜けが無い', () => {
     expect(labels).toEqual(TABLE.map((row) => row[3]));
-    expect(new Set(TABLE.map((row) => row[0])).size).toBe(9);
+    const listed: string[] = [...TOOLS, ...OFF_HAND_TOOLS].map((tool) => tool.id);
+    expect([...new Set(TABLE.map((row) => row[0]))].sort()).toEqual(listed.sort());
   });
 
   it('Given 全部の見出し / When 比べる / Then 重複が無い（チェックインとチェックアウトも別の字）', () => {
@@ -248,7 +240,8 @@ describe('sectionLabel: 9 道具・全部の枠の見出し', () => {
 
   it('Given 全部の見出し / When 道具の名前と比べる / Then 道具の名前と同じ字・道具の名前から始まる字は無い（同語反復を作らない）', () => {
     TABLE.forEach(([tool], i) => {
-      const name = allNames(tool)!;
+      const name = toolNameOf(tool)!;
+      expect(name, `${tool} は道具の一覧に無い`).toBeDefined();
       expect(labels[i], `${tool} の見出しが道具の名前と同じ`).not.toBe(name);
       expect(labels[i]!.startsWith(name), `${tool} の見出しが道具の名前で始まる`).toBe(false);
     });

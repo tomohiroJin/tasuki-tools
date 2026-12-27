@@ -5,6 +5,7 @@
  * いずれかが壊れているということ。#73 が挙げた「検出できていないもの」の中核。
  */
 import { expect, test } from '@playwright/test';
+import { TOOL_PATHS } from '../support/tool-lists';
 
 /**
  * `/amida/` は #735 で足した（あみだくじ。`deploy/amida`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
@@ -17,7 +18,13 @@ import { expect, test } from '@playwright/test';
  * `/topic/` は #91 PR 3 で足した。**本番にお題ツール（`deploy/topic`）が入った後の `pnpm e2e:prod` が見る前提**で、
  * 配布の前の本番に当てると 404 ではなく包括フォールバック（玄関）の 200 が返り、資材の接頭辞の検査で落ちる。
  */
-const PAGES = ['/', '/timer/', '/poker/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/'] as const;
+/**
+ * `/roulette/` はここに入れない。配信・資材の接頭辞・末尾の `/` の救済は `roulette.spec.ts` の 1 本の頭が見る
+ * （#94 で、本数を増やさないためにそちらへ置いた）。
+ */
+const ROUTED_PATHS = TOOL_PATHS.filter((toolPath) => toolPath !== '/roulette/');
+
+const PAGES = ['/', ...ROUTED_PATHS];
 
 test.describe('@smoke 各系統が並存する', () => {
   for (const pagePath of PAGES) {
@@ -45,19 +52,6 @@ function extractAssetRefs(html: string): string[] {
   return refs;
 }
 
-const ASSET_PREFIXES: Readonly<Record<string, string>> = {
-  '/': '/assets/',
-  '/timer/': '/timer/assets/',
-  '/poker/': '/poker/assets/',
-  '/topic/': '/topic/assets/',
-  '/agenda/': '/agenda/assets/',
-  '/checkin/': '/checkin/assets/',
-  '/track/': '/track/assets/',
-  '/dice/': '/dice/assets/',
-  '/vote/': '/vote/assets/',
-  '/amida/': '/amida/assets/',
-};
-
 /** 資材の拡張子から、期待される Content-Type の断片を返す。 */
 function expectedContentType(ref: string): string {
   if (ref.includes('.js')) return 'javascript';
@@ -79,8 +73,7 @@ test.describe('@smoke 資材が正しい接頭辞を持ち、実際に取得で�
 
       // Then その2: 接頭辞が正しい。ここが崩れるのが #76 F-1 と同じ壊れ方であり、
       //             どのアプリが返っているかの見分けにもなる
-      const expectedPrefix = ASSET_PREFIXES[pagePath];
-      if (expectedPrefix === undefined) throw new Error(`${pagePath} の期待接頭辞が未定義`);
+      const expectedPrefix = `${pagePath}assets/`;
       for (const ref of refs) {
         // **toContain では駄目。** `/timer/assets/...` も `/assets/` を含むため、
         // `/` の判定が常に真になり、玄関が別アプリに化けても緑になる（実測）。
@@ -104,17 +97,8 @@ test.describe('@smoke 資材が正しい接頭辞を持ち、実際に取得で�
 });
 
 test.describe('@smoke 末尾スラッシュの救済', () => {
-  for (const [from, to] of [
-    ['/timer', '/timer/'],
-    ['/poker', '/poker/'],
-    ['/topic', '/topic/'],
-    ['/agenda', '/agenda/'],
-    ['/checkin', '/checkin/'],
-    ['/track', '/track/'],
-    ['/dice', '/dice/'],
-    ['/vote', '/vote/'],
-    ['/amida', '/amida/'],
-  ] as const) {
+  for (const to of ROUTED_PATHS) {
+    const from = to.slice(0, -1);
     test(`Given ${from} / When GET する / Then 301 で ${to} へ送られる`, async ({ request }) => {
       // Given / When: **追跡させない。** 既定では追跡され、最終的な 200 を見て
       //               「301 を確認したつもり」になる

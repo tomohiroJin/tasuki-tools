@@ -18,6 +18,7 @@ import { groundLayers, describePaint, measureSample, sampleInPage } from '../sup
 import { expectNoHorizontalOverflow } from '../support/layout';
 import { createRoom, joinAsDriver, lobbyRotationRow } from '../support/timer';
 import { openTrackTool, startWork } from '../support/track';
+import { TOOL_PATHS } from '../support/tool-lists';
 
 /** 説明のページ（`packages/web-kit/src/room/site-pages.ts` の `SITE_PAGES` と同じ並び）。 */
 const SITE_PAGES = [
@@ -26,9 +27,6 @@ const SITE_PAGES = [
   { id: 'privacy', title: 'データの扱い', href: '/privacy/' },
   { id: 'contact', title: 'お問い合わせ', href: '/contact/' },
 ] as const;
-
-/** 10 の道具の公開パス。 */
-const TOOL_PATHS = ['/timer/', '/poker/', '/roulette/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/'] as const;
 
 /** 幅を 5 つ測る（#767 で 390 を足した）。 */
 const WIDTHS = [320, 390, 768, 1280, 1920] as const;
@@ -142,7 +140,7 @@ test.describe('@core 玄関のフッターから説明のページへ入れる',
  * @requirements #738 S1・S2
  */
 test.describe('全道具の画面のフッター', () => {
-  test('Given 1 つのルーム / When 10 の道具を開く / Then どの画面にも contentinfo の中に 4 つのリンクがあり、target=_blank で SITE_PAGES の経路（戻る先 ?back= つき）を指す', async ({ page }) => {
+  test('Given 1 つのルーム / When 全部の道具を開く / Then どの画面にも contentinfo の中に 4 つのリンクがあり、target=_blank で SITE_PAGES の経路（戻る先 ?back= つき）を指す', async ({ page }) => {
     test.setTimeout(180_000);
     // Given: 玄関でルームを作る（同じ文脈の復帰の組で、どの道具にも名乗り直さず入る）
     const inviteUrl = await createHubRoom(page, NAME_A);

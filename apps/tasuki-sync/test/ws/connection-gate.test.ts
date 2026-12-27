@@ -12,7 +12,9 @@ import {
   protocolFromRequestUrl,
   type Admission,
   type AdmissionPolicy,
+  type Protocol,
 } from "../../src/adapters/ws/connection-gate.js";
+import { RAW_BROADCAST } from "../../src/adapters/ws/raw-tools.js";
 
 /** ログの理由（`LogSafe` のブランド型）を素の文字列に直して比べる。期待値はテストに直書きする。 */
 function plain(admission: Admission): unknown {
@@ -21,24 +23,22 @@ function plain(admission: Admission): unknown {
     : { ...admission, logReason: admission.logReason === null ? null : String(admission.logReason) };
 }
 
+/**
+ * 受ける道具の顔ぶれ。**一覧（`TOOL_IDS`）からは導かない** —— 導くと、一覧から道具が落ちても行ごと消えて緑になる。
+ * 手で書く旗の表（`RAW_BROADCAST`）の鍵に、表に載らない timer・poker を足す。
+ */
+const TOOLS_BY_HAND = ["timer", "poker", ...Object.keys(RAW_BROADCAST).filter((key) => key !== "hub")] as readonly Protocol[];
+
 describe("protocolFromRequestUrl（?tool= の判定）", () => {
   for (const [query, expected] of [
     ["", "hub"],
-    ["?tool=timer", "timer"],
-    ["?tool=poker", "poker"],
-    ["?tool=topic", "topic"],
-    ["?tool=roulette", "roulette"],
-    ["?tool=agenda", "agenda"],
-    ["?tool=checkin", "checkin"],
-    ["?tool=track", "track"],
-    ["?tool=dice", "dice"],
-    ["?tool=vote", "vote"],
-    ["?tool=amida", "amida"],
+    // 道具は、その綴りのまま受ける（綴りそのものの固定は test/tool-id.test.ts）
+    ...TOOLS_BY_HAND.map((id) => [`?tool=${id}`, id] as const),
     ["?tool=hub", "unknown"],
     ["?tool=Timer", "unknown"],
     ["?tool=timerx", "unknown"],
     ["?tool=", "unknown"],
-  ] as const) {
+  ] as readonly (readonly [string, Protocol])[]) {
     it(`Given /ws${query} / When 判定する / Then ${expected}`, () => {
       expect(protocolFromRequestUrl(new URL(`http://127.0.0.1/ws${query}`))).toBe(expected);
     });

@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { readToolIds } from '../../../scripts/lib/tools.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (p) => readFileSync(root + p, 'utf8');
@@ -23,7 +24,14 @@ test('Given packages/web-kit/src/room/loading-view.tsx / When 読み込み中の
   assert.deepEqual(hits[0][1].split(/\s+/).sort(), ['loading-note', 'ui-note']);
 });
 
-for (const a of ['agenda', 'amida', 'checkin', 'dice', 'poker', 'roulette', 'topic', 'track', 'vote']) {
+// timer-web は読み込み中の一言を web-kit の LoadingView で描かないので除く
+const APPS = readToolIds(root).filter((id) => id !== 'timer');
+
+test('Given 道具の一覧 / When timer を除く / Then 見るアプリが残る（0 件で素通りしない）', () => {
+  assert.ok(APPS.length > 0);
+});
+
+for (const a of APPS) {
   test(`Given ${a}-web の src / When 読み込み中の一言を探す / Then 自前の loading-note を持たず web-kit の LoadingView を読む`, () => {
     const src = `apps/${a}-web/src`;
     assert.match(read(`${src}/App.tsx`), /LoadingView.*from '@tasuki\/web-kit\/room'/);

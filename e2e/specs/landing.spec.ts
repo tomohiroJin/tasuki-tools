@@ -18,6 +18,7 @@
 import { expect, test } from '../fixtures/test';
 import { expectScreenAcrossWidths } from '../support/a11y';
 import type { Page } from '@playwright/test';
+import { TOOL_PATHS } from '../support/tool-lists';
 
 test.describe('@core 玄関 LP が実ブラウザで描画される', () => {
   test('Given 稼働中のサイト / When / をブラウザで開く / Then 主要な要素が見え、コンソールエラーが無い', async ({
@@ -78,6 +79,10 @@ test.describe('選択画面の札から各ツールへ移動できる', () => {
     // 「行き先を足す」は #764 で常に 1 つある空の入力欄（textbox）になりボタンではなくなった
     { card: 'Amida', path: '/amida/', landmark: /^テンプレート$/ },
   ] as const;
+
+  // 道具を足して、この表へ足し忘れたら落とす。ダイスは札に載せない道具（dice-hub.spec.ts）、
+  // ルーレットの札から開く道は roulette.spec.ts（`openRouletteTool`）が通る
+  expect([...TOOLS.map((tool) => tool.path), '/dice/', '/roulette/'].sort()).toEqual([...TOOL_PATHS].sort());
 
   for (const tool of TOOLS) {
     test(`Given 選択画面 / When ${tool.card} の札を選ぶ / Then ${tool.path} が開く`, async ({
