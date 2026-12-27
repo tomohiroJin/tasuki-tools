@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/structure-metrics.mjs b/scripts/lib/structure-metrics.mjs
+index f91e4a735..41cec8ea1 100644
+--- a/scripts/lib/structure-metrics.mjs
++++ b/scripts/lib/structure-metrics.mjs
+@@ -239,7 +239,6 @@ export async function defaultBaselineOutput(root, tmp = os.tmpdir()) {
+       const tar = spawn("tar", ["-x", "-C", dir], { stdio: ["pipe", "ignore", "pipe"] });
+       archive.stdout.pipe(tar.stdin);
+       // tar が先に終わると書き込みが EPIPE になる。理由は tar の終了コードで知らせるので、ここでは落とさない（CI の段を赤くしない）
+-      tar.stdin.on("error", () => {});
+       archive.on("error", reject);
+       tar.on("error", reject);
+       tar.on("close", (code) => {

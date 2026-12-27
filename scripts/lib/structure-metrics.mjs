@@ -15,6 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
+import { SC040_LIMIT } from "./structure/size.mjs";
 
 /** 比べる指標。`better`: 小さいほど良い（lower）か大きいほど良い（higher）。 */
 export const METRICS = {
@@ -30,7 +31,12 @@ export const METRICS = {
   "SC039.データ行": { better: "lower" },
   "SC039.公開記号": { better: "lower" },
   "SC039.公開契約": { better: "lower" },
+  SC040: { better: "lower", unit: " 行" },
+  SC041: { better: "lower", unit: " 行" },
 };
+
+/** 知らせに名指しするファイルの上限（指標ごと）。 */
+const GREW_MAX = 5;
 
 /**
  * 構造監査の出力から、指標の数値を取る。読めない指標は欠ける。
@@ -52,12 +58,62 @@ export function parseMetrics(output) {
         const m = re.exec(value);
         if (m) metrics[`SC039.${key}`] = Number(m[1]);
       }
+    } else if (id === "SC040" || id === "SC041") {
+      const m = /^(?:超過|写し) (\d+) 行/.exec(value);
+      if (m) metrics[id] = Number(m[1]);
     } else {
       const m = /^\s*(\d+(?:\.\d+)?)\s*$/.exec(value);
       if (m) metrics[id] = Number(m[1]);
     }
   }
   return metrics;
+}
+
+/**
+ * 構造監査の `--details` の行（`SC040.内訳 | ファイル | 行数 | 相手`）を読む。
+ * @param {string} output
+ * @param {string} id
+ * @returns {Map<string, { lines: number, partners: string }>}
+ */
+export function parseDetails(output, id) {
+  const details = new Map();
+  for (const line of output.split("\n")) {
+    const [head, file, lines, partners = ""] = line.split(" | ");
+    if (head === `${id}.内訳`) details.set(file, { lines: Number(lines), partners });
+  }
+  return details;
+}
+
+/**
+ * 増えたファイルを、増えた行の多い順に名指しする（数だけでは直す場所が分からない）。
+ * 内訳には、上限以内・写しの無いファイルは出ない。基準に無い名前は、縮んでいたのか新しいパスなのかを区別できないので、そのとおりに書く。
+ * 移動・改名らしいもの（基準にだけ在る名前と、今だけ在る名前の行数が同じ）は、後ろへ回してそう書く。
+ * 行数の一致だけでは移動と言い切れないので、隠さない（隠すと、偶然同じ行数の新しい写しが消える）。
+ */
+export function describeGrowth(id, baseOutput, currentOutput) {
+  const base = parseDetails(baseOutput, id);
+  // 基準の内訳に無いファイルは、SC040 なら上限以内だった。増えた分は上限から数える
+  const floor = id === "SC040" ? SC040_LIMIT : 0;
+  const current = parseDetails(currentOutput, id);
+  if (current.size === 0) return [`${id} の内訳を読めないため、増えたファイルを出せません`];
+  const gone = [...base].filter(([file]) => !current.has(file)).map(([, d]) => d.lines);
+  const isMoved = (f) => {
+    const at = f.before === null ? gone.indexOf(f.lines) : -1;
+    if (at >= 0) gone.splice(at, 1);
+    return at >= 0;
+  };
+  const grew = [...current]
+    .map(([file, now]) => ({ file, ...now, before: base.get(file)?.lines ?? null }))
+    .map((f) => ({ ...f, grew: f.lines - (f.before ?? floor) }))
+    .filter((f) => f.grew > 0)
+    .map((f) => ({ ...f, moved: isMoved(f) }))
+    .sort((a, b) => a.moved - b.moved || b.grew - a.grew || (a.file < b.file ? -1 : 1));
+  const none = id === "SC040" ? "目安以内か新しいパス" : "0";
+  const lines = grew
+    .slice(0, GREW_MAX)
+    .map((f) => `${id} ${f.file}: ${f.before ?? none} → ${f.lines} 行${f.partners ? `（写しの相手: ${f.partners}）` : ""}${f.moved ? "（同じ行数のファイルが消えている。移動なら増えていない）" : ""}`);
+  if (grew.length > GREW_MAX) lines.push(`${id} ほか ${grew.length - GREW_MAX} ファイル`);
+  return lines;
 }
 
 /** 基準（控え）として使える出力か。宣言した指標の過半が読めること（空・途中までの控えを使い続けない）。 */
@@ -67,10 +123,11 @@ export function isUsableBaseline(output) {
 
 /**
  * 基準と今の値を比べる。
- * @returns {{ regressions: string[], unreadable: string[], baseUnreadable: string[] }} 後退した指標の説明と、今の側・基準の側で読めなかった指標
+ * @returns {{ regressions: string[], regressed: string[], unreadable: string[], baseUnreadable: string[] }} 後退した指標の説明と鍵、今の側・基準の側で読めなかった指標
  */
 export function findMetricRegressions(base, current, baseOutput = null) {
   const regressions = [];
+  const regressed = [];
   const unreadable = [];
   const baseUnreadable = [];
   for (const [key, spec] of Object.entries(METRICS)) {
@@ -85,11 +142,12 @@ export function findMetricRegressions(base, current, baseOutput = null) {
     }
     const worse = spec.better === "lower" ? current[key] > base[key] : current[key] < base[key];
     if (worse) {
+      regressed.push(key);
       const unit = spec.unit ?? "";
       regressions.push(`${key} ${base[key]}${unit} → ${current[key]}${unit}（${spec.better === "lower" ? "増えた。小さいほど良い" : "減った。大きいほど良い"}）`);
     }
   }
-  return { regressions, unreadable, baseUnreadable };
+  return { regressions, regressed, unreadable, baseUnreadable };
 }
 
 /**
@@ -109,13 +167,16 @@ export async function structureNotices({ baseline, current }) {
   if (!isUsableBaseline(base.output)) {
     return [`⚠ 構造監査の指標は、基準 ${base.label} の出力から読めないため比べられません（空か途中までの可能性。後退の有無は分かりません）`];
   }
-  const { regressions, unreadable, baseUnreadable } = findMetricRegressions(parseMetrics(base.output), parseMetrics(now), base.output);
+  const { regressions, regressed, unreadable, baseUnreadable } = findMetricRegressions(parseMetrics(base.output), parseMetrics(now), base.output);
   const lines = [];
   if (baseUnreadable.length > 0) {
     lines.push(`⚠ 構造監査の指標 ${baseUnreadable.join("・")} は、基準 ${base.label} の側で数が読めないため比べられません`);
   }
   if (regressions.length > 0) {
     lines.push(`⚠ 構造監査の合否の無い指標が後退しています（merge-base ${base.label} と比べて。落とさない）: ${regressions.join(" / ")}`);
+    for (const id of ["SC040", "SC041"]) {
+      if (regressed.includes(id)) lines.push(...describeGrowth(id, base.output, now).map((l) => `⚠   ${l}`));
+    }
   }
   if (unreadable.length > 0) {
     lines.push(`⚠ 構造監査の指標 ${unreadable.join("・")} を表から読めません（表の形が変わった可能性。scripts/lib/structure-metrics.mjs を直す）`);
@@ -156,7 +217,7 @@ export function defaultCurrentOutput(root, tmp = os.tmpdir()) {
     fs.rmSync(dir, { recursive: true, force: true });
     return Promise.reject(error);
   }
-  return run(process.execPath, ["scripts/audit-structure.mjs"], { cwd: dir }).finally(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return run(process.execPath, ["scripts/audit-structure.mjs", "--details"], { cwd: dir }).finally(() => fs.rmSync(dir, { recursive: true, force: true }));
 }
 
 /** merge-base の構造監査の出力（SHA で控える）。 */
@@ -177,11 +238,19 @@ export async function defaultBaselineOutput(root, tmp = os.tmpdir()) {
       const archive = spawn("git", ["archive", sha], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
       const tar = spawn("tar", ["-x", "-C", dir], { stdio: ["pipe", "ignore", "pipe"] });
       archive.stdout.pipe(tar.stdin);
+      // tar が先に終わると書き込みが EPIPE になる。理由は tar の終了コードで知らせるので、ここでは落とさない（CI の段を赤くしない）
+      tar.stdin.on("error", () => {});
       archive.on("error", reject);
       tar.on("error", reject);
-      tar.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`tar が ${code} で終わりました`))));
+      tar.on("close", (code) => {
+        // 読み手を失った git archive は、パイプが詰まったまま終わらない。読む側を閉じて終わらせる
+        archive.stdout.destroy();
+        if (code === 0) resolve();
+        else reject(new Error(`tar が ${code} で終わりました`));
+      });
     });
-    const output = await run(process.execPath, ["scripts/audit-structure.mjs"], { cwd: dir });
+    // `--details` を知らない古い監査は、引数を読まずにいつもの表だけを出す
+    const output = await run(process.execPath, ["scripts/audit-structure.mjs", "--details"], { cwd: dir });
     // 使える出力だけを控え、一時ファイルへ書いてから rename する（途中までの控えが他の作業ツリーから見えない。pid と乱数で衝突しない）
     if (isUsableBaseline(output)) {
       const part = `${cache}.${process.pid}.${Math.random().toString(36).slice(2)}.part`;

@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/structure/duplicates.mjs b/scripts/lib/structure/duplicates.mjs
+index ffe9b6cf0..14eaa5f28 100644
+--- a/scripts/lib/structure/duplicates.mjs
++++ b/scripts/lib/structure/duplicates.mjs
+@@ -80,7 +80,7 @@ export function sc041DuplicatedLines(productFiles) {
+   const found = new Map();
+   for (const places of windows.values()) {
+     const files = new Set(places.map((p) => p.file));
+-    if (files.size < 2) continue;
++    if (places.length < 2) continue;
+     for (const { file, start } of places) {
+       if (!found.has(file)) found.set(file, { covered: new Set(), partners: new Set() });
+       const { covered, partners } = found.get(file);

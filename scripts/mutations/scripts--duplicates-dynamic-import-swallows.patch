@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/structure/duplicates.mjs b/scripts/lib/structure/duplicates.mjs
+index ffe9b6cf0..36da1afc4 100644
+--- a/scripts/lib/structure/duplicates.mjs
++++ b/scripts/lib/structure/duplicates.mjs
+@@ -43,7 +43,7 @@ export function normalizeLines(source) {
+     }
+     if (line === "" || line.startsWith("//") || line.startsWith("*")) continue;
+     // `import(…)` と `import.meta` は文でなく式。取り込み文と読むと、続く行を閉じ括弧まで飲み込む
+-    if (/^import\b(?!\s*[(.])/.test(line)) {
++    if (/^import\b/.test(line)) {
+       if (!/\bfrom\s+["']/.test(line) && !/^import\s+["']/.test(line)) inImport = true;
+       continue;
+     }

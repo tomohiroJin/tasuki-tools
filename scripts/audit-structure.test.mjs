@@ -1462,6 +1462,7 @@ describe("走査対象の同一性: 照合した集合と指標が測った集�
       mapOf(186),
       mapOf(268),
       mapOf(4),
+      mapOf(185),
     );
     // Then
     assert.deepEqual(volume, {
@@ -1472,6 +1473,7 @@ describe("走査対象の同一性: 照合した集合と指標が測った集�
       "SC-039 参照元": 186,
       テスト集合: 268,
       "SC-039 公開契約": 4,
+      製品コード: 185,
     });
   });
 
@@ -1481,7 +1483,7 @@ describe("走査対象の同一性: 照合した集合と指標が測った集�
     // When: パッケージを 1 つ落とす
     loaded.pop();
     // Then: 派生集合が同じままでも、走査パッケージと src/test の件数で分かる
-    const volume = scanVolumeOf(loaded, mapOf(29), mapOf(186), mapOf(268), mapOf(4));
+    const volume = scanVolumeOf(loaded, mapOf(29), mapOf(186), mapOf(268), mapOf(4), mapOf(185));
     assert.equal(volume["走査パッケージ"], 1);
     assert.equal(volume["src ファイル"], 100);
     assert.equal(volume["test ファイル"], 200);
@@ -1493,7 +1495,7 @@ describe("走査対象の同一性: 照合した集合と指標が測った集�
     // When
     packageSrcFiles.delete("k0");
     // Then: 控えた件数ではなく、いまの件数が出る
-    const volume = scanVolumeOf(loadedOf([[1, 1]]), packageSrcFiles, mapOf(186), mapOf(268), mapOf(4));
+    const volume = scanVolumeOf(loadedOf([[1, 1]]), packageSrcFiles, mapOf(186), mapOf(268), mapOf(4), mapOf(185));
     assert.equal(volume["SC-039 照合先"], 28);
   });
 
@@ -1848,9 +1850,27 @@ describe("SC-039④: 公開契約に載っているだけの値（#182）", () =
         mapOf(186),
         mapOf(268),
         mapOf(4),
+        mapOf(185),
       );
       // Then
       assert.equal(volume["SC-039 公開契約"], 4);
     });
+  });
+});
+
+import { buildProductFiles } from "./audit-structure.mjs";
+
+describe("buildProductFiles: SC-040・SC-041 が見る製品コード（#856）", () => {
+  test("アプリもパッケージも、src の全ファイルをリポジトリ相対パスで入れる。テストは入れない", () => {
+    // Given
+    const loaded = [
+      { pkg: "apps/a-web", src: "src", srcFiles: new Map([["main.tsx", "1"], ["ui/b.tsx", "2"]]), testFiles: new Map([["t.test.ts", "x"]]) },
+      { pkg: "packages/a-core", src: "src", srcFiles: new Map([["index.ts", "3"]]), testFiles: new Map() },
+      { pkg: "e2e", src: null, srcFiles: new Map(), testFiles: new Map([["e.test.ts", "x"]]) },
+    ];
+    // When
+    const files = buildProductFiles(loaded);
+    // Then
+    assert.deepEqual([...files], [["apps/a-web/src/main.tsx", "1"], ["apps/a-web/src/ui/b.tsx", "2"], ["packages/a-core/src/index.ts", "3"]]);
   });
 });

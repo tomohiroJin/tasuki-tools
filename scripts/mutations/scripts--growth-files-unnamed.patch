@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/structure-metrics.mjs b/scripts/lib/structure-metrics.mjs
+index f91e4a735..a0a5db4be 100644
+--- a/scripts/lib/structure-metrics.mjs
++++ b/scripts/lib/structure-metrics.mjs
+@@ -175,7 +175,7 @@ export async function structureNotices({ baseline, current }) {
+   if (regressions.length > 0) {
+     lines.push(`⚠ 構造監査の合否の無い指標が後退しています（merge-base ${base.label} と比べて。落とさない）: ${regressions.join(" / ")}`);
+     for (const id of ["SC040", "SC041"]) {
+-      if (regressed.includes(id)) lines.push(...describeGrowth(id, base.output, now).map((l) => `⚠   ${l}`));
++      if (false) lines.push(...describeGrowth(id, base.output, now).map((l) => `⚠   ${l}`));
+     }
+   }
+   if (unreadable.length > 0) {

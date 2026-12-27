@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/structure/size.mjs b/scripts/lib/structure/size.mjs
+index fcb42707f..03889d5a8 100644
+--- a/scripts/lib/structure/size.mjs
++++ b/scripts/lib/structure/size.mjs
+@@ -29,7 +29,7 @@ export function sc040OversizedLines(productFiles, exceptions) {
+     if (lines > SC040_LIMIT && !excluded.has(file)) files.push({ file, lines });
+   }
+   files.sort((a, b) => b.lines - a.lines || (a.file < b.file ? -1 : 1));
+-  return { excess: files.reduce((n, f) => n + f.lines - SC040_LIMIT, 0), files };
++  return { excess: files.reduce((n, f) => n + 1, 0), files };
+ }
+ 
+ /**

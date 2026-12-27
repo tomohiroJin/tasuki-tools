@@ -1,0 +1,12 @@
+diff --git a/scripts/audit-structure.mjs b/scripts/audit-structure.mjs
+index c906ee987..7d417374c 100644
+--- a/scripts/audit-structure.mjs
++++ b/scripts/audit-structure.mjs
+@@ -982,6 +982,7 @@ export const SC040_EXCEPTIONS = [
+ export function buildProductFiles(loaded) {
+   const productFiles = new Map();
+   for (const p of loaded) {
++    if (p.pkg.startsWith("apps/")) continue;
+     for (const [k, v] of p.srcFiles) productFiles.set(`${p.pkg}/${p.src}/${k}`, v);
+   }
+   return productFiles;
