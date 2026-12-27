@@ -15,7 +15,7 @@ test("CI の全検査と matrix の全シャードを同じ引数で導く", () 
   assert.ok(checks.some((c) => c.command.includes("node --test $targets")));
   assert.deepEqual(planChecks(checks, "full", false), checks);
   assert.deepEqual(checks.filter((c) => c.job === "mutation" && !c.reason).map((c) => c.env), [
-    { SHARD_INDEX: "0", SHARD_TOTAL: "5" }, { SHARD_INDEX: "1", SHARD_TOTAL: "5" }, { SHARD_INDEX: "2", SHARD_TOTAL: "5" }, { SHARD_INDEX: "3", SHARD_TOTAL: "5" }, { SHARD_INDEX: "4", SHARD_TOTAL: "5" },
+    { SHARD_INDEX: "0", SHARD_TOTAL: "6" }, { SHARD_INDEX: "1", SHARD_TOTAL: "6" }, { SHARD_INDEX: "2", SHARD_TOTAL: "6" }, { SHARD_INDEX: "3", SHARD_TOTAL: "6" }, { SHARD_INDEX: "4", SHARD_TOTAL: "6" }, { SHARD_INDEX: "5", SHARD_TOTAL: "6" },
   ]);
 });
 
