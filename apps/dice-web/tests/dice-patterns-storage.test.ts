@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { INITIAL_PATTERNS, type Pattern } from '../src/input/patterns';
 import { DICE_PATTERNS_KEY, DICE_PATTERNS_VERSION, changePatterns, loadPatterns, loadPatternsState, savePatterns } from '../src/storage/dice-patterns';

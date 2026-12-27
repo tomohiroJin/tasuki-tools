@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * ダイスの見た目の記憶（#725 3D の Task 5・2026-12-07 に 3 つへ・保存の版は 2）。偽の `Storage` で端末 I/O を見る。
  */

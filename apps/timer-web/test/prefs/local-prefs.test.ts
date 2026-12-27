@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 端末ローカル設定（言語プール・交代通知）のテスト。
  *

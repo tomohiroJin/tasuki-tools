@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 参加のやり直しのフック（#369 Task 4）。
  *

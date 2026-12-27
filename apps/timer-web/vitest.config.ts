@@ -11,8 +11,12 @@ export default defineConfig({
     // 注意: clearMocks は mockXxxOnce の待ち行列を消さない。*Once はそのテストの中で使い切ること。
     clearMocks: true,
     restoreMocks: true,
-    environment: "jsdom",
-    setupFiles: ["./test/setup.ts"],
+    // 画面を描かない .ts は node、.tsx は jsdom で流す（jsdom を作る時間を省く。#856）。
+    // DOM が要る .ts は、1 行目に `// @vitest-environment jsdom` を書く
+    projects: [
+      { extends: true, test: { name: "node", environment: "node", include: ["test/**/*.test.ts"] } },
+      { extends: true, test: { name: "dom", environment: "jsdom", include: ["test/**/*.test.tsx"], setupFiles: ["./test/setup.ts"] } },
+    ],
     // Node 25 以降の壊れたグローバル `localStorage` が jsdom のものを覆わないよう切る（#441）。
     execArgv: ["--no-experimental-webstorage"],
     // この実行環境（C:\ の 9p マウントで I/O が遅い）では、多数の jsdom を並列実行すると
@@ -21,8 +25,7 @@ export default defineConfig({
     // 広げて競合フレイクを安定化する（テスト内容は変えない）。
     testTimeout: 20000,
     hookTimeout: 20000,
-    // Vitest 4 で `test.poolOptions` は削除され、旧 poolOptions は最上位のオプションに
-    // なった（`poolOptions.forks.maxForks` → `maxWorkers`）。並列度 4 の意図は変えない。
-    maxWorkers: 4,
+    // 並列の上限 4 は package.json の test に書く。ここに書くと projects の組が引き継ぎ、コマンドの
+    // `--maxWorkers`（変異検査が子の並列を抑えるのに渡す。docs/adr/0029）より強くなる（#856）
   },
 });

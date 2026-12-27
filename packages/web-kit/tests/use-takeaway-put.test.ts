@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 持ち帰りに入れる同期の部品（#741）。送る口（`sendIfOpen`・溜めない）と、受け取りの返事（`onReceipt`）・接続が閉じたとき（`onClosed`）で、
  * 枠ごとの状態を動かす。wire の型は読まない（`encode` と返事の形は呼ぶ側が渡す）。

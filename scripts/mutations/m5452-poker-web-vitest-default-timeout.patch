@@ -1,8 +1,10 @@
+diff --git a/apps/poker-web/vitest.config.ts b/apps/poker-web/vitest.config.ts
+index 9d7782a03..bcda07997 100644
 --- a/apps/poker-web/vitest.config.ts
 +++ b/apps/poker-web/vitest.config.ts
-@@ -19,7 +19,6 @@
-     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
-     environment: 'jsdom',
+@@ -23,7 +23,6 @@ export default defineConfig({
+       { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['tests/**/*.test.tsx'] } },
+     ],
      // 全パッケージが並んで走ると既定の 5 秒を超える（scripts/vitest-dom-timeout.test.mjs。ほかの DOM のパッケージと同じ値）
 -    testTimeout: 20000,
      // Node 25 以降の壊れたグローバル `localStorage` が jsdom のものを覆わないよう切る（#441）。

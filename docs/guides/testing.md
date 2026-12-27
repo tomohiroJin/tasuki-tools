@@ -16,6 +16,9 @@
   製品の時刻（サーバーの時計・`epochWallMs`）と比べる所は、長さどうしで比べる形にする。壁時計の E2E の上限は、誤った実装の値と混んだ環境の正しい値が重なると偽の赤になるので、単体（偽の時計）へ移す
 - **偽の `AudioContext` の試験は、「何個作ったか」だけ数えると、違う音が鳴っても緑になる**（時打ちもトーンも 2 打だった。#669）。周波数の並び・`fetch` の URL・鳴らしたバッファの中身まで見る。
   読んでいる途中の古い試聴を鳴らさない非同期の通し番号は、試験が無いと誰も気づかない（条件を恒真にしても 539 件が緑だった）ので、守る試験を足す
+- **DOM のパッケージの vitest は、`.ts` を node・`.tsx` を jsdom で流す**（`projects` の 2 つの組。#856）。画面を描かない試験は `.ts` に書く。
+  DOM が要る `.ts`（`localStorage`・`renderHook` など）は 1 行目に `// @vitest-environment jsdom` を書く。node の組は jest-dom の照合子を読み込まない。
+  製品コードの `typeof window` の分岐を通る試験は、node では落ちずに別の道を通りうるので、印を付ける。形は `scripts/vitest-dom-timeout.test.mjs` が見張る
 - **Node 25 以降はグローバルの `localStorage` が jsdom を覆う。** jsdom を使う vitest は `execArgv: ['--no-experimental-webstorage']` を付ける（`apps/*-web/vitest.config.ts` が例）。
   決して解決しない Promise を待つ試験は、Node 26 の `node --test` では終わらない（CI のシャードが上限に当たった）ので、`{ timeout }` を付ける
 - **ブラウザで作りにくい状態**（時間に依存する・サーバー側の状態）は、最小の WebSocket クライアントで確定的に作り、サーバーを実際に起動する試験（`apps/tasuki-sync/test/support/` のヘルパ）で受ける

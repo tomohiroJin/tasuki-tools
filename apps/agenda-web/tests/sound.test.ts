@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 時間切れの音（#429 spec §4.7・#669）。解錠されていない（`running` でない）AudioContext には予約しない
  * （予約すると resume を待ってから鳴り、次に画面を触った瞬間に遅れて時打ちが鳴る）。

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 描画器が作れない環境（#725 3D の Task 6）。本物の three を使い、WebGL を持たない jsdom の canvas で、
  * 描画器を作ると null になる（呼ぶ側が数字の盤へ戻る）ことを見る。

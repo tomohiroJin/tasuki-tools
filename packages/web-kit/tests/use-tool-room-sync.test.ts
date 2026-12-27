@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * ツールの部屋の同期（#369 Task 5）。お題・ルーレットの同期フックの共通部分。
  *

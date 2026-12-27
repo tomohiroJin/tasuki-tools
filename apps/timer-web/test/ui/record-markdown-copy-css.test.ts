@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 記録の Markdown コピーの置き場（`.record-markdown-copy`）と「持ち帰りに入れる」の帯の契約（#763 を #766 の 1 回目のレビューで言い直した）。
  *

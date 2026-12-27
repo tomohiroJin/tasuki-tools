@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { loadNotifyHintSeen, saveNotifyHintSeen } from "../../src/prefs/local-prefs.js";
 
