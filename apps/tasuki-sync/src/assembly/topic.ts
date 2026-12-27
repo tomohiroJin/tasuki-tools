@@ -6,7 +6,8 @@
  * タイトルを写す）。メッセージ層（{@link assembleTopic}）はそのハンドラのゲートを受けるので、あとで組む。
  */
 import { ClaudeCliTopicProvider } from "../adapters/claude-cli-topic-provider.js";
-import { InMemoryTopicStore } from "../adapters/in-memory-topic-store.js";
+import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
+import type { TopicState } from "@tasuki/topic-core";
 import { AiLimiter } from "../application/ai-limits.js";
 import { makeTopicBroadcaster, type TopicBroadcaster } from "../application/topic-broadcast.js";
 import { TopicGenerator } from "../application/topic-generation.js";
@@ -33,7 +34,7 @@ export function createAiBudget(base: Pick<AssemblyBase, "config" | "clock">): Ai
 
 /** お題の保管と配信と生成。timer のハンドラが先に要る。 */
 export interface TopicResources {
-  readonly topics: InMemoryTopicStore;
+  readonly topics: InMemoryRoomStateStore<TopicState>;
   /**
    * お題の状態の配信（#91）。**ツールごとの broadcaster の外に 1 つ置く**（spec §5.3 の T3）。
    * 宛先の選別（ルームの全接続 —— お題・ハブ・timer・poker）は `topic-broadcast.ts` が持つ。
@@ -47,7 +48,7 @@ export function createTopicResources(
   ai: AiBudget,
 ): TopicResources {
   const { config, store, clock, logger, refEncoder, ws } = base;
-  const topics = new InMemoryTopicStore();
+  const topics = new InMemoryRoomStateStore<TopicState>();
   const broadcaster = makeTopicBroadcaster({
     store,
     topics,
@@ -72,11 +73,7 @@ export function createTopicResources(
 export interface TopicPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: TopicHandlers;
-  /** 破棄の共通経路へ渡す分（寿命はルームごとに 1 つ）。 */
-  readonly destroy: {
-    readonly topics: TopicResources["topics"];
-    readonly topicGenerator: TopicResources["generator"];
-  };
+  readonly states: InMemoryRoomStateStore<TopicState>;
 }
 
 /**
@@ -113,7 +110,12 @@ export function assembleTopic(
   });
   return {
     layer,
-    destroy: { topics: resources.topics, topicGenerator: resources.generator },
+    states: resources.topics,
+    destroy: {
+      // 進行中の生成を中断する（子プロセスを止め、AI の枠を返す）。
+      stop: (roomCode) => resources.generator.cancel(roomCode),
+      remove: (roomCode) => resources.topics.remove(roomCode),
+    },
     // お題の生成も止める（子プロセスを残さない。#91）。
     close: () => resources.generator.cancelAll(),
   };

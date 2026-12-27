@@ -17,7 +17,8 @@ import { makeDiceBroadcaster } from "../src/application/dice-broadcast.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { DiceState } from "@tasuki/dice-core";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { MonotonicClock } from "../src/ports/monotonic-clock.js";
@@ -41,7 +42,7 @@ interface Sent {
 interface Harness {
   handle: (connId: string, msg: unknown) => Promise<void>;
   store: InMemoryRoomStore;
-  dices: InMemoryDiceStore;
+  dices: InMemoryRoomStateStore<DiceState>;
   sent: Sent[];
   advance: (ms: number) => void;
   /** 次の乱数の返り値を差し替える（既定は常に 2 ＝ どの面でも「3」の目） */
@@ -52,7 +53,7 @@ interface Harness {
 
 function setup(): Harness {
   const store = new InMemoryRoomStore();
-  const dices = new InMemoryDiceStore();
+  const dices = new InMemoryRoomStateStore<DiceState>();
   const sent: Sent[] = [];
   let now = MONO_START;
   let randomInt: (n: number) => number = () => 2;

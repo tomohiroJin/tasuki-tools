@@ -9,7 +9,7 @@ import { describe, expect, it } from "bun:test";
 import type { Room } from "@tasuki/room-core";
 import { castVote, INITIAL_VOTE_STATE, openPoll, type VoteState, type VoteView } from "@tasuki/vote-core";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryVoteStore } from "../src/adapters/in-memory-vote-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
 import { makeVoteBroadcaster, seatsOf } from "../src/application/vote-broadcast.js";
 import { TOOL_HUB, TOOL_TIMER, TOOL_VOTE } from "../src/application/tool-id.js";
 import type { VoteServerMsg } from "../src/ports/vote-server-msg.js";
@@ -65,7 +65,7 @@ function votedState(): VoteState {
 function setup(state: VoteState | undefined) {
   const store = new InMemoryRoomStore();
   store.put(ROOM);
-  const votes = new InMemoryVoteStore();
+  const votes = new InMemoryRoomStateStore<VoteState>();
   if (state !== undefined) votes.put(ROOM_CODE, state);
   const sent: { connId: string; msg: VoteServerMsg }[] = [];
   const broadcaster = makeVoteBroadcaster({ store, votes, send: (connId, msg) => sent.push({ connId, msg }) });

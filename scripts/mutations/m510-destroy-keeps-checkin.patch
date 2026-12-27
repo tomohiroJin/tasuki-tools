@@ -1,22 +1,23 @@
 # 変異 510: destroy-keeps-checkin
 #
 # 検出を期待するテスト:
-#   - apps/tasuki-sync/test/destroy-room.test.ts
+#   - apps/tasuki-sync/test/tool-room-lifetime.test.ts
 #
-# #406 段 2。ルーム破棄でチェックインの状態を消さない。破棄したルームのコードを引き継いだ別のルームに、古い回の札が残る。
+# #406 段 2。ルーム破棄でチェックインの状態を消さない。古い回の札が残る。
+# （#856）破棄の中身が道具ごとの組み立てへ移ったので、同じ壊し方で移動先に作り直した。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m510-*.patch
 # 復元: git apply -R scripts/mutations/m510-*.patch
-diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
-index c636c235..fd5dc2f1 100644
---- a/apps/tasuki-sync/src/application/destroy-room.ts
-+++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -171,7 +171,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
-     topics.remove(roomCode);
-     roulettes.remove(roomCode);
-     agendas.remove(roomCode);
--    checkins.delete(roomCode);
-     tracks.remove(roomCode);
-     dices.delete(roomCode);
-     votes.delete(roomCode);
+diff --git a/apps/tasuki-sync/src/assembly/checkin.ts b/apps/tasuki-sync/src/assembly/checkin.ts
+--- a/apps/tasuki-sync/src/assembly/checkin.ts
++++ b/apps/tasuki-sync/src/assembly/checkin.ts
+@@ -50,7 +50,7 @@ export function assembleCheckin(base: AssemblyBase, timer: TimerSide): CheckinPa
+     states: checkins,
+     destroy: {
+       stop: (roomCode) => layer.clearRoom(roomCode),
+-      remove: (roomCode) => checkins.remove(roomCode),
++      remove: () => {},
+     },
+     onRosterBroadcast: (roomCode) => layer.rosterChanged(roomCode),
+     close: () => layer.clearAll(),

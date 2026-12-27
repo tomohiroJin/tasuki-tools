@@ -10,13 +10,13 @@ import { createTrackState, toView, type TrackState } from "@tasuki/track-core";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
 import type { TrackServerMsg } from "../ports/track-server-msg.js";
-import type { TrackStore } from "../ports/track-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { WallClock } from "../ports/wall-clock.js";
 import { TOOL_TRACK } from "./tool-id.js";
 
 export interface TrackBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  tracks: TrackStore;
+  tracks: RoomStateStore<TrackState>;
   /** 単調時計。時刻軸はこれで測る */
   clock: MonotonicClock;
   /** 壁時計。**状態を最初に置くときに 1 度だけ読む**（時刻軸の 0 に当たる時刻。表示のためだけに持つ） */

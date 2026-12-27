@@ -7,14 +7,14 @@
 import { connectionsIn } from "@tasuki/room-core";
 import { INITIAL_AGENDA_STATE, toView, type AgendaState } from "@tasuki/agenda-core";
 import type { AgendaServerMsg } from "../ports/agenda-server-msg.js";
-import type { AgendaStore } from "../ports/agenda-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
 import { TOOL_AGENDA } from "./tool-id.js";
 
 export interface AgendaBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  agendas: AgendaStore;
+  agendas: RoomStateStore<AgendaState>;
   clock: MonotonicClock;
   send: (connIds: string[], msg: AgendaServerMsg) => void;
 }

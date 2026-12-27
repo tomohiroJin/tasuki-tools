@@ -1,7 +1,8 @@
 /**
  * うちわけ（`?tool=track`）の組み立て（#476）。
  */
-import { InMemoryTrackStore } from "../adapters/in-memory-track-store.js";
+import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
+import type { TrackState } from "@tasuki/track-core";
 import { makeTrackAutoStop } from "../application/track-auto-stop.js";
 import { makeTrackBroadcaster } from "../application/track-broadcast.js";
 import { makeTrackHandlers, type TrackHandlers } from "../application/track-handlers.js";
@@ -11,11 +12,7 @@ import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 export interface TrackPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
   readonly layer: TrackHandlers;
-  /** 破棄の共通経路へ渡す分。 */
-  readonly destroy: {
-    readonly tracks: InMemoryTrackStore;
-    readonly trackAutoStop: { clearRoom(roomCode: string): void };
-  };
+  readonly states: InMemoryRoomStateStore<TrackState>;
 }
 
 /**
@@ -33,7 +30,7 @@ export function assembleTrack(base: AssemblyBase, timer: TimerSide): TrackPart {
   // 時刻軸の位置は整数で持つ約束で（`packages/track-core/src/limits.ts`）、境界のスキーマも整数の位置だけを受ける。
   // 小数のまま渡すと区切りの位置が小数になり、画面が「いまの位置 ± 1 分」で送る手直しが境界で拒まれる。
   const monotonicClock: MonotonicClock = { now: () => Math.floor(base.monotonicClock.now()) };
-  const tracks = new InMemoryTrackStore();
+  const tracks = new InMemoryRoomStateStore<TrackState>();
   const broadcaster = makeTrackBroadcaster({
     store,
     tracks,
@@ -66,7 +63,11 @@ export function assembleTrack(base: AssemblyBase, timer: TimerSide): TrackPart {
   });
   return {
     layer,
-    destroy: { tracks, trackAutoStop: { clearRoom: (roomCode) => autoStop.clearRoom(roomCode) } },
+    states: tracks,
+    destroy: {
+      stop: (roomCode) => autoStop.clearRoom(roomCode),
+      remove: (roomCode) => tracks.remove(roomCode),
+    },
     onRosterBroadcast: (roomCode) => autoStop.rosterChanged(roomCode),
     close: () => autoStop.clearAll(),
   };

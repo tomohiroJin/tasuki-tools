@@ -34,7 +34,7 @@ import {
   type TopicErrorCode,
   type TopicState,
 } from "@tasuki/topic-core";
-import type { TopicStore } from "../ports/topic-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { TopicServerMsg } from "../ports/topic-server-msg.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
@@ -46,7 +46,7 @@ import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_TOPIC } from "./tool-id.js";
 
 export interface TopicHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
-  topics: TopicStore;
+  topics: RoomStateStore<TopicState>;
   generator: Pick<TopicGenerator, "request" | "cancel">;
   broadcaster: TopicBroadcaster;
   send: (connId: string, msg: TopicServerMsg) => void;

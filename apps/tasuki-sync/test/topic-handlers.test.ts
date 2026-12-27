@@ -25,9 +25,9 @@ import { createTokenStore } from "../src/application/token-store.js";
 import { ROOM_NOT_FOUND_MESSAGE } from "../src/application/join-room.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
-import { InMemoryTopicStore } from "../src/adapters/in-memory-topic-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
-import type { TopicStore } from "../src/ports/topic-store.js";
+import type { RoomStateStore } from "../src/ports/room-state-store.js";
 import type { TopicServerMsg } from "../src/ports/topic-server-msg.js";
 import { FakeCodeGen } from "./support/fake-code-gen.js";
 import { spyHub } from "./support/hub.js";
@@ -45,7 +45,7 @@ interface Sent {
 
 interface Harness {
   handle: (connId: string, msg: unknown) => Promise<void>;
-  topics: InMemoryTopicStore;
+  topics: InMemoryRoomStateStore<TopicState>;
   store: InMemoryRoomStore;
   /** 送信の記録（本人宛ても配信も、接続ごとに 1 行） */
   sent: Sent[];
@@ -66,7 +66,7 @@ interface Harness {
 function setup(opts: { aiUnlockKey?: string; rateLimiter?: RateLimiter } = {}): Harness {
   const store = new InMemoryRoomStore();
   const timers = new InMemoryTimerStore();
-  const inner = new InMemoryTopicStore();
+  const inner = new InMemoryRoomStateStore<TopicState>();
   const sent: Sent[] = [];
   const calls: string[] = [];
   const requests: GenerateRequest[] = [];
@@ -74,7 +74,7 @@ function setup(opts: { aiUnlockKey?: string; rateLimiter?: RateLimiter } = {}): 
   let generateResult: "started" | "cooldown" = "started";
 
   // 保管の呼び出しも順序に記録する（「生成を止めてから書く」を見るため）。
-  const topics: TopicStore = {
+  const topics: RoomStateStore<TopicState> = {
     get: (c) => inner.get(c),
     put: (c, s) => {
       calls.push(`topics.put:${c}`);
@@ -624,7 +624,7 @@ function mixedRoom(): Room {
   };
 }
 
-function broadcasterOn(room: Room, topics: TopicStore = new InMemoryTopicStore()) {
+function broadcasterOn(room: Room, topics: RoomStateStore<TopicState> = new InMemoryRoomStateStore<TopicState>()) {
   const store = new InMemoryRoomStore();
   store.put(room);
   const sent: Sent[] = [];
@@ -701,7 +701,7 @@ describe("お題の配信先", () => {
 describe("玄関（ハブ）で入ったときのお題", () => {
   function hubSetup() {
     const store = new InMemoryRoomStore();
-    const topics = new InMemoryTopicStore();
+    const topics = new InMemoryRoomStateStore<TopicState>();
     const sent: Sent[] = [];
     const hub = spyHub();
     const handlers = makeHubHandlers({

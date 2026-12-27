@@ -14,7 +14,8 @@ import { presenceOf } from "@tasuki/room-core";
 import { autoStop, runningSegmentOf, toView } from "@tasuki/track-core";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
-import type { TrackStore } from "../ports/track-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
+import type { TrackState } from "@tasuki/track-core";
 import type { TimerPort } from "./agenda-deadlines.js";
 
 /** 全員が不在になってから、区切りを閉じるまで待つ時間。 */
@@ -22,7 +23,7 @@ export const TRACK_AUTO_STOP_GRACE_MS = 60 * 1000;
 
 export interface TrackAutoStopDeps<H = unknown> {
   store: Pick<RoomStore, "get">;
-  tracks: TrackStore;
+  tracks: RoomStateStore<TrackState>;
   clock: MonotonicClock;
   /** 猶予のタイマー。本番は setTimeout。試験は偽物を渡して手で発火させる */
   timer: TimerPort<H>;

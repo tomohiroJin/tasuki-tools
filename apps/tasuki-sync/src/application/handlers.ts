@@ -138,8 +138,8 @@ export function makeHandlers(deps: HandlerDeps) {
   // poker の join-room の 3 経路）である。
   const rateLimitGate = createRateLimitGate(deps.rateLimiter);
 
-  // ルーム破棄の経路（Issue #79）。後始末の内容と順序は destroy-room.ts の 1 箇所に
-  // しか存在せず、ここは受け取るだけ（既定値を持たない理由は HandlerDeps の docstring）。
+  // ルーム破棄の経路（Issue #79）。後始末の順序は destroy-room.ts の 1 箇所に、道具ごとの中身は
+  // assembly/<道具>.ts にあり、ここは受け取るだけ（既定値を持たない理由は HandlerDeps の docstring）。
   const destroyRoom = deps.destroyRoom;
 
   /**

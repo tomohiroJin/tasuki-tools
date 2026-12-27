@@ -13,10 +13,10 @@
 diff --git a/apps/tasuki-sync/src/assembly/amida.ts b/apps/tasuki-sync/src/assembly/amida.ts
 --- a/apps/tasuki-sync/src/assembly/amida.ts
 +++ b/apps/tasuki-sync/src/assembly/amida.ts
-@@ -69,6 +69,5 @@ export function assembleAmida(base: AssemblyBase, timer: TimerSide): AmidaPart {
-   return {
+@@ -70,6 +70,5 @@ export function assembleAmida(base: AssemblyBase, timer: TimerSide): AmidaPart {
      layer,
-     destroy: { amidas },
+     states: amidas,
+     destroy: { stop: () => {}, remove: (roomCode) => amidas.remove(roomCode) },
 -    onRosterBroadcast: (roomCode) => broadcaster.publishAfterRoster(roomCode),
    };
  }

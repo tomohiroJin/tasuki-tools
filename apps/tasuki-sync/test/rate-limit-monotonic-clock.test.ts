@@ -20,7 +20,8 @@ import { makeTopicBroadcaster } from "../src/application/topic-broadcast.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
-import { InMemoryTopicStore } from "../src/adapters/in-memory-topic-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { TopicState } from "@tasuki/topic-core";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import { FakeCodeGen } from "./support/fake-code-gen.js";
 import { spyHub } from "./support/hub.js";
@@ -82,7 +83,7 @@ describe("レート制限へ渡す now は単調時計（D8）", () => {
   it("WHEN お題の合言葉を誤る THE ハンドラ SHALL 判定にも消費にも単調時計の値を渡す（壁時計ではない）", async () => {
     const { gate, nows } = recordingGate();
     const store = new InMemoryRoomStore();
-    const topics = new InMemoryTopicStore();
+    const topics = new InMemoryRoomStateStore<TopicState>();
     const sent: unknown[] = [];
     const real = makeTopicBroadcaster({ store, topics, send: (ids, msg) => void sent.push([ids, msg]) });
     const handlers = makeTopicHandlers({

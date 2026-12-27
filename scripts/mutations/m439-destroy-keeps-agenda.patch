@@ -1,22 +1,23 @@
 # 変異 439: destroy-keeps-agenda
 #
 # 検出を期待するテスト:
-#   - apps/tasuki-sync/test/destroy-room.test.ts
+#   - apps/tasuki-sync/test/tool-room-lifetime.test.ts
 #
-# #429 設計 §5.2。ルーム破棄で進行タイマーの状態を消さない。破棄したルームのコードを引き継いだ別のルームに、古い進行の状態が残る。
+# #429 設計 §5.2。ルーム破棄で進行タイマーの状態を消さない。古い進行の状態が残る。
+# （#856）破棄の中身が道具ごとの組み立てへ移ったので、同じ壊し方で移動先に作り直した。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m439-*.patch
 # 復元: git apply -R scripts/mutations/m439-*.patch
-diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
-index a8181d5..e3ea674 100644
---- a/apps/tasuki-sync/src/application/destroy-room.ts
-+++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -170,7 +170,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
-     rounds.remove(roomCode);
-     topics.remove(roomCode);
-     roulettes.remove(roomCode);
--    agendas.remove(roomCode);
-     checkins.delete(roomCode);
-     tracks.remove(roomCode);
-     dices.delete(roomCode);
+diff --git a/apps/tasuki-sync/src/assembly/agenda.ts b/apps/tasuki-sync/src/assembly/agenda.ts
+--- a/apps/tasuki-sync/src/assembly/agenda.ts
++++ b/apps/tasuki-sync/src/assembly/agenda.ts
+@@ -54,7 +54,7 @@ export function assembleAgenda(base: AssemblyBase, timer: TimerSide): AgendaPart
+     states: agendas,
+     destroy: {
+       stop: (roomCode) => agendaDeadlines.clear(roomCode),
+-      remove: (roomCode) => agendas.remove(roomCode),
++      remove: () => {},
+     },
+     close: () => agendaDeadlines.clearAll(),
+   };

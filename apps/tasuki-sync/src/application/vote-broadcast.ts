@@ -8,13 +8,14 @@
 import { isPresentIn, type Room } from "@tasuki/room-core";
 import { INITIAL_VOTE_STATE, toView, type SeatInput } from "@tasuki/vote-core";
 import type { VoteServerMsg } from "../ports/vote-server-msg.js";
-import type { VoteStore } from "../ports/vote-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
+import type { VoteState } from "@tasuki/vote-core";
 import type { RoomStore } from "../ports/room-store.js";
 import { TOOL_VOTE } from "./tool-id.js";
 
 export interface VoteBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  votes: VoteStore;
+  votes: RoomStateStore<VoteState>;
   send: (connId: string, msg: VoteServerMsg) => void;
 }
 

@@ -13,7 +13,8 @@ import { makeVoteBroadcaster } from "../src/application/vote-broadcast.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
-import { InMemoryVoteStore } from "../src/adapters/in-memory-vote-store.js";
+import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
+import type { VoteState } from "@tasuki/vote-core";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { VoteServerMsg } from "../src/ports/vote-server-msg.js";
@@ -30,7 +31,7 @@ interface Sent {
 
 function setup() {
   const store = new InMemoryRoomStore();
-  const votes = new InMemoryVoteStore();
+  const votes = new InMemoryRoomStateStore<VoteState>();
   const sent: Sent[] = [];
   const record = (connId: string, msg: VoteServerMsg): void => {
     sent.push({ connId, msg });

@@ -10,141 +10,57 @@
  *   2. 在室者が 0 人になる退出 — 名簿の最後の 1 人が抜けた（`command-handlers/participant-remove.ts`）
  *
  * どちらの契機でも、`store` からルームを消すだけでは足りない。自動交代の予約（`Scheduler`）・
- * お題の生成（`TopicGenerator`・#91）・
  * 不在検知のタイマー（`PresenceManager`）・リジュームトークンとパスフレーズ（`token-store`）・
- * timer の状態（`TimerStore`）・poker のラウンド（`RoundStore`）・お題の状態（`TopicStore`）は、
- * いずれも roomCode をキーにした**別々の Map** で生きている。1 つでも取りこぼすと、既に存在しないルームに対してタイマーが発火し続け、
- * Map も解放されない。
+ * timer の状態（`TimerStore`）・各道具の状態と予約は、いずれも roomCode をキーにした**別々の Map** で生きている。
+ * 1 つでも取りこぼすと、既に存在しないルームに対してタイマーが発火し続け、Map も解放されない。
  *
  * 契機ごとに後始末を並べ直すと、片方だけが更新されて必ずずれる。そこで後始末の
- * **内容と順序**をこの 1 箇所に固定し、2 つの契機は同じ関数を呼ぶだけにしてある。
+ * **順序**をこの 1 箇所に固定し、2 つの契機は同じ関数を呼ぶだけにしてある。
+ * 道具ごとの**内容**は、道具ごとの組み立て（`assembly/<道具>.ts`）が {@link ToolRoomLifetime} として返す。
+ * **寿命はツールごとではなくルームごとに 1 つ**である（この関数は timer 文脈に置かれているが、
+ * poker ほかの道具の保管もここが解放する）。
  *
  * 順序は「発火しうるものを先に止め、最後に実体を消す」。先に `store.remove` すると、
  * 停止処理の途中でタイマーが発火したときに参照先を失ったルームを触りうる。
- * 実体（名簿と、各ツール・お題の状態）の削除はどれも同じ最後の段に置く ——
+ * そのため**全部の道具の `stop` を済ませてから**実体を消し始める。
+ * 実体（名簿と、各道具の状態）の削除はどれも同じ最後の段に置く ——
  * **これらは 1 つのルームの別の面**であり、間に別の処理を挟むと片面だけが消えた状態を
  * 外から観測されうるようになる。
  */
 
 import type { RoomStore } from "../ports/room-store.js";
 import type { TimerStore } from "../ports/timer-store.js";
-import type { RoundStore } from "../ports/poker-round-store.js";
-import type { TopicStore } from "../ports/topic-store.js";
-import type { RouletteStore } from "../ports/roulette-store.js";
-import type { AgendaStore } from "../ports/agenda-store.js";
-import type { CheckinStore } from "../ports/checkin-store.js";
-import type { TrackStore } from "../ports/track-store.js";
-import type { DiceStore } from "../ports/dice-store.js";
-import type { VoteStore } from "../ports/vote-store.js";
-import type { AmidaStore } from "../ports/amida-store.js";
-import type { AgendaDeadlines } from "./agenda-deadlines.js";
+
+/**
+ * 道具 1 つぶんの、ルームの破棄で行う後始末。
+ *
+ * ⚠ **どちらも必須にしてある。止めるものが無い道具は、空の `stop` を明示して書く。**
+ * 省略可能にすると、猶予や予約や生成を持つ道具が `stop` を書き忘れても型検査が通り、
+ * 消えたルームのタイマーや子プロセスが残る。同じ理由で、下の {@link RoomDestroyerDeps} も
+ * 省略できるのは、持たない構成がある `scheduler` と `presence` だけである ——
+ * 省略可能にすると、本番の配線（`create-sync-server.ts`）から落ちても全テストが緑のままになる。
+ */
+export interface ToolRoomLifetime {
+  /** そのルームについて、あとから発火しうるもの（予約・猶予・生成）を止める。 */
+  stop(roomCode: string): void;
+  /** そのルームの状態を捨てる。 */
+  remove(roomCode: string): void;
+}
 
 export interface RoomDestroyerDeps {
   /** 名簿の実体。破棄では `remove` しか使わないため必要な分だけを要求する。 */
   store: Pick<RoomStore, "remove">;
   /** timer の状態の実体。**名簿と対で消す**（片方だけ残すと幽霊のルームができる・#95 S4a）。 */
   timers: Pick<TimerStore, "remove">;
-  /**
-   * poker のラウンドの実体。**名簿と対で消す**（`timers` と同じ規律・#95 S4a）。
-   *
-   * ⚠ **optional にしてはならない。** ここを省略可能にすると、本番の配線
-   * （`create-sync-server.ts`）から `rounds` が落ちても全テストが緑のままになり、
-   * 「名簿は消えたのにラウンドだけ残る」状態が静かに戻る。`HandlerDeps.destroyRoom` を
-   * 必須へ戻したときと同じ理由である。**この関数は timer 文脈に置かれているが、
-   * 寿命はツールごとではなくルームごとに 1 つ**なので、poker の保管もここが解放する。
-   */
-  rounds: Pick<RoundStore, "remove">;
-  /**
-   * お題の状態の実体（#91）。**名簿と対で消す**（`rounds` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  topics: Pick<TopicStore, "remove">;
-  /**
-   * ルーレットの状態の実体（#94）。**名簿と対で消す**（`topics` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  roulettes: Pick<RouletteStore, "remove">;
-  /**
-   * 進行タイマーの状態の実体（#429）。**名簿と対で消す**（`roulettes` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  agendas: Pick<AgendaStore, "remove">;
-  /**
-   * チェックインの状態の実体（#406）。**名簿と対で消す**（`agendas` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  checkins: Pick<CheckinStore, "delete">;
-  /**
-   * 進行タイマーの期限の予約（#429）。破棄で止める（消えたルームへ自動で次へが発火しない）。
-   * timer の `scheduler` とは別の予約である。
-   *
-   * ⚠ `Scheduler` も `clear(roomCode)` を持つので型は通るが、渡すと timer の予約を消してしまう（取り違えないこと）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  agendaDeadlines: Pick<AgendaDeadlines, "clear">;
-  /**
-   * チェックインの切断による自動公開の猶予のタイマー（#406・ADR 0028）。破棄で止める（消えたルームの
-   * タイマーと記録を残さない）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  checkinGrace: { clearRoom(roomCode: string): void };
-  /**
-   * うちわけの状態の実体（#476）。**名簿と対で消す**（`checkins` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  tracks: Pick<TrackStore, "remove">;
-  /**
-   * うちわけの、全員の切断による自動の停止の猶予（#476）。破棄で止める（消えたルームの予約を残さない）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  trackAutoStop: { clearRoom(roomCode: string): void };
-  /**
-   * ダイスの状態の実体（#725）。**名簿と対で消す**（`tracks` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  dices: Pick<DiceStore, "delete">;
-  /**
-   * 投票の状態の実体（#573）。**名簿と対で消す**（`dices` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  votes: Pick<VoteStore, "delete">;
-  /**
-   * あみだくじの状態の実体（#735）。**名簿と対で消す**（`votes` と同じ規律）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
-  amidas: Pick<AmidaStore, "delete">;
-  /**
-   * 呼びかけの連打の歯止めの時刻（#677）。破棄で捨てる（消えたルームの時刻を残さない・憲法 III）。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
-   */
+  /** 道具の後始末の並び（本番は、道具ごとの組み立てが返したもの全部）。 */
+  tools: readonly ToolRoomLifetime[];
+  /** 呼びかけの連打の歯止めの時刻（#677）。破棄で捨てる（消えたルームの時刻を残さない・憲法 III）。 */
   roomCalls: { clearRoom(roomCode: string): void };
   /**
    * 持ち帰り箱（#741）。破棄で箱を捨てる（消えたルームの節を残さない・憲法 III）。
    * 入れる・外すの歯止めの鍵（ルーム:参加者）は limiter が満タンに戻ると自分で捨てるので、ここには載せない。
-   *
-   * ⚠ **optional にしてはならない**（理由は {@link RoomDestroyerDeps.rounds} と同じ）。
    */
   takeaways: { clearRoom(roomCode: string): void };
-  /**
-   * お題の生成（#91・`TopicGenerator`）。破棄で進行中の生成を中断する（子プロセスを止める）。
-   *
-   * ⚠ **optional にしてはならない。** 省略時の構成を持たない ——
-   * 省略可にすると、本番の配線から落ちても全テストが緑のまま、消えたルームの生成が
-   * 走り続ける（子プロセスと AI の枠を握ったまま）。
-   */
-  topicGenerator: { cancel(roomCode: string): void };
   /** サーバー権威タイマー。省略時は予約を持たない構成（テスト用の `makeHandlers` 単体など）。 */
   scheduler?: { clear(roomCode: string): void } | undefined;
   /** 不在検知タイマー。`makeHandlers` は `PresenceManager` を知らないため省略可能にしてある。 */
@@ -155,51 +71,17 @@ export interface RoomDestroyerDeps {
 
 /** ルームを破棄する関数を組み立てる。返す関数は何度呼んでも安全（各解放は不在なら no-op）。 */
 export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string) => void {
-  const {
-    store,
-    timers,
-    rounds,
-    topics,
-    roulettes,
-    agendas,
-    checkins,
-    agendaDeadlines,
-    checkinGrace,
-    tracks,
-    trackAutoStop,
-    dices,
-    votes,
-    amidas,
-    roomCalls,
-    takeaways,
-    scheduler,
-    topicGenerator,
-    presence,
-    releaseRoom,
-  } = deps;
+  const { store, timers, tools, roomCalls, takeaways, scheduler, presence, releaseRoom } = deps;
 
   return (roomCode: string): void => {
     scheduler?.clear(roomCode);
-    agendaDeadlines.clear(roomCode);
-    checkinGrace.clearRoom(roomCode);
-    trackAutoStop.clearRoom(roomCode);
+    for (const tool of tools) tool.stop(roomCode);
     roomCalls.clearRoom(roomCode);
     takeaways.clearRoom(roomCode);
-    // 生成の中断は保管の解放より先。中断した生成が消えたルームへ書き戻さないため
-    // （`TopicGenerator#write` は状態が無ければ書かないが、子プロセスは止まらない）。
-    topicGenerator.cancel(roomCode);
     presence?.clearRoomTimers(roomCode);
     releaseRoom(roomCode);
     store.remove(roomCode);
     timers.remove(roomCode);
-    rounds.remove(roomCode);
-    topics.remove(roomCode);
-    roulettes.remove(roomCode);
-    agendas.remove(roomCode);
-    checkins.delete(roomCode);
-    tracks.remove(roomCode);
-    dices.delete(roomCode);
-    votes.delete(roomCode);
-    amidas.delete(roomCode);
+    for (const tool of tools) tool.remove(roomCode);
   };
 }

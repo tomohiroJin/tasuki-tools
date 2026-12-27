@@ -37,7 +37,7 @@ export function assembleHub(
     hub: base.hubBroadcaster,
     // 作成・参加の成功時に、いまのお題を本人へ 1 通送る（#91・E4）。
     topicBroadcaster,
-    // 呼びかけ（#677）。歯止めの時刻はルームの破棄で消える（破棄の束は `create-sync-server.ts`）。
+    // 呼びかけ（#677）。歯止めの時刻はルームの破棄で消える（破棄へは `create-sync-server.ts` が渡す）。
     // 知らせはルームの全接続へ届くので、宛先の接続 ID はハブに限らない（口はハブのものを借りる）。
     roomCalls,
     sendCall: (connIds, frame) => base.ws.get().to.hub.broadcast(connIds, frame),

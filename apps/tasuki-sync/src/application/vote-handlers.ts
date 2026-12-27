@@ -30,7 +30,7 @@ import {
 } from "@tasuki/vote-core";
 import type { Result } from "neverthrow";
 import type { VoteServerMsg } from "../ports/vote-server-msg.js";
-import type { VoteStore } from "../ports/vote-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import { seatsOf, type VoteBroadcaster } from "./vote-broadcast.js";
@@ -39,7 +39,7 @@ import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_VOTE } from "./tool-id.js";
 
 export interface VoteHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
-  votes: VoteStore;
+  votes: RoomStateStore<VoteState>;
   broadcaster: VoteBroadcaster;
   send: (connId: string, msg: VoteServerMsg) => void;
 }

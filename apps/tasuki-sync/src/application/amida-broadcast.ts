@@ -14,7 +14,7 @@
 import type { Room } from "@tasuki/room-core";
 import { INITIAL_AMIDA_STATE, pruneDraft, toDraftView, type AmidaState, type RoundView } from "@tasuki/amida-core";
 import type { AmidaPresentPerson, AmidaServerMsg } from "../ports/amida-server-msg.js";
-import type { AmidaStore } from "../ports/amida-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
 import { TOOL_AMIDA } from "./tool-id.js";
@@ -24,7 +24,7 @@ export type AmidaProjection = (state: AmidaState, viewerId: string, nowMs: numbe
 
 export interface AmidaBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  amidas: AmidaStore;
+  amidas: RoomStateStore<AmidaState>;
   /** 単調時計。**開いた時刻と同じ時計**（`amida-handlers.ts` の `monotonicClock`）を渡す */
   clock: MonotonicClock;
   /** 受け手ごとの投影。組み立てが `toView` を渡す（試験は受け手を写す偽物で、受け手ごとに投影していることを見る） */

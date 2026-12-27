@@ -41,7 +41,7 @@ import {
 } from "@tasuki/track-core";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { TrackServerMsg } from "../ports/track-server-msg.js";
-import type { TrackStore } from "../ports/track-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import type { TrackBroadcaster } from "./track-broadcast.js";
@@ -50,7 +50,7 @@ import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_TRACK } from "./tool-id.js";
 
 export interface TrackHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
-  tracks: TrackStore;
+  tracks: RoomStateStore<TrackState>;
   broadcaster: TrackBroadcaster;
   send: (connId: string, msg: TrackServerMsg) => void;
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物** */

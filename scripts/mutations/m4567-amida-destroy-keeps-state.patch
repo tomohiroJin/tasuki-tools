@@ -1,20 +1,23 @@
 # 変異 4567: amida-destroy-keeps-state
 #
 # 検出を期待するテスト:
-#   - apps/tasuki-sync/test/destroy-room.test.ts
+#   - apps/tasuki-sync/test/tool-room-lifetime.test.ts
 #
-# #735 ルームの破棄であみだくじの状態を消さない（同じコードで作り直したルームに前の回が残る）。
+# #735。ルーム破棄であみだくじの状態を消さない。前の回が残る。
+# （#856）破棄の中身が道具ごとの組み立てへ移ったので、同じ壊し方で移動先に作り直した。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4567-*.patch
 # 復元: git apply -R scripts/mutations/m4567-*.patch
-diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
---- a/apps/tasuki-sync/src/application/destroy-room.ts
-+++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -200,6 +200,5 @@
-     tracks.remove(roomCode);
-     dices.delete(roomCode);
-     votes.delete(roomCode);
--    amidas.delete(roomCode);
+diff --git a/apps/tasuki-sync/src/assembly/amida.ts b/apps/tasuki-sync/src/assembly/amida.ts
+--- a/apps/tasuki-sync/src/assembly/amida.ts
++++ b/apps/tasuki-sync/src/assembly/amida.ts
+@@ -69,7 +69,7 @@ export function assembleAmida(base: AssemblyBase, timer: TimerSide): AmidaPart {
+   return {
+     layer,
+     states: amidas,
+-    destroy: { stop: () => {}, remove: (roomCode) => amidas.remove(roomCode) },
++    destroy: { stop: () => {}, remove: () => {} },
+     onRosterBroadcast: (roomCode) => broadcaster.publishAfterRoster(roomCode),
    };
  }

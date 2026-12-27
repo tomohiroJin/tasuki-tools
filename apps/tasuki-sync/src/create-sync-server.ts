@@ -57,7 +57,6 @@ import { Scheduler } from "./application/schedule.js";
 import { createTimerCommandReceiver } from "./application/timer-command-receiver.js";
 import { createTokenStore } from "./application/token-store.js";
 import type { KnownToolId } from "./application/tool-id.js";
-import type { RoomDestroyerDeps } from "./application/destroy-room.js";
 import { InMemoryTakeawayStore } from "./adapters/in-memory-takeaway-store.js";
 import {
   TAKEAWAY_PUT_CAPACITY,
@@ -65,18 +64,19 @@ import {
   makeTakeawayHandlers,
 } from "./application/takeaway-handlers.js";
 import type { InMemoryRoundStore } from "./adapters/poker-in-memory-round-store.js";
-import type { AssertNever } from "./adapters/ws/raw-tools.js";
+import { mapRawTools, type AssertNever } from "./adapters/ws/raw-tools.js";
 import { assembleAgenda, type AgendaPart } from "./assembly/agenda.js";
 import { assembleCheckin, type CheckinPart } from "./assembly/checkin.js";
 import { assembleTrack, type TrackPart } from "./assembly/track.js";
 import { assembleDice, type DicePart } from "./assembly/dice.js";
 import { assembleVote, type VotePart } from "./assembly/vote.js";
 import { assembleAmida, type AmidaPart } from "./assembly/amida.js";
-import { late, mergeDisjoint, type AssemblyBase, type TimerSide } from "./assembly/context.js";
+import { late, type AssemblyBase, type TimerSide } from "./assembly/context.js";
 import { assembleHub } from "./assembly/hub.js";
 import { assemblePoker, type PokerPart } from "./assembly/poker.js";
 import { assembleRoulette, type RoulettePart } from "./assembly/roulette.js";
 import { assembleTopic, createAiBudget, createTopicResources, type TopicPart } from "./assembly/topic.js";
+import type { RoomStateStore } from "./ports/room-state-store.js";
 import type { SyncConfig } from "./config.js";
 
 /** アイドルルーム回収の sweep 間隔（ms）。 */
@@ -95,6 +95,8 @@ export interface SyncServer {
    * timer の `timers` と同じ位置づけで、名簿とはルームコードで対になる。
    */
   readonly rounds: InMemoryRoundStore;
+  /** 道具ごとの状態の保管。ルームの破棄で消えることを、本番の配線のまま覗いて確かめるために公開する。 */
+  readonly toolStates: Readonly<Record<string, RoomStateStore<unknown>>>;
   /** 持ち帰り箱の保管（#741）。ルームの破棄で消えることを、本番の配線のまま覗いて確かめるために公開する。 */
   readonly takeaways: InMemoryTakeawayStore;
   /** 実際に bind したポート。`PORT=0` 起動のときはここが正しい値。 */
@@ -248,9 +250,9 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     rateLimitGate: handlers.rateLimitGate,
     removeFromRoom: handlers.removeFromRoom,
   };
-  // 呼びかけの連打の歯止め（#677）。時刻はルームごとにメモリに持ち、下の破棄の束で消す。
+  // 呼びかけの連打の歯止め（#677）。時刻はルームごとにメモリに持ち、下の破棄で消す。
   const roomCalls = createRoomCallGate(monotonicClock);
-  // 持ち帰り箱（#741）。ルームごとに揮発のメモリへ持ち、下の破棄の束で消す。入れる口（道具の受け口の前段）・外す口（ハブ）・
+  // 持ち帰り箱（#741）。ルームごとに揮発のメモリへ持ち、下の破棄で消す。入れる口（道具の受け口の前段）・外す口（ハブ）・
   // 配信は同じ 1 つの処理が持つ。**歯止めは持ち帰り専用の 1 本**（参加の総当たり用・ダイスの振りとは枠を食い合わせない）。
   // 鍵は ルームコード:参加者 ID。エントリは満タンに戻ると limiter が捨てる（件数しきい値で掃除）ので、破棄で消す口は持たない。
   const takeawayStore = new InMemoryTakeawayStore();
@@ -278,24 +280,22 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   const parts: ToolParts = { topic, roulette, agenda, checkin, track, dice, vote, amida, poker };
   toolParts.set(parts);
 
-  // 後始末を契機ごとに並べ直すと片方だけが更新されて必ずずれるため、内容と順序は
+  // 後始末を契機ごとに並べ直すと片方だけが更新されて必ずずれるため、順序は
   // `destroy-room.ts` の 1 箇所にしか持たない。契機はアイドル回収（TTL）と
   // 在室者 0 人の退出（Issue #79）の 2 つで、どちらもこの同じ関数を通る。
-  // 各道具の保管は、道具ごとの組み立てが `destroy` として返したものを並べる
-  // （必須の鍵が 1 つでも欠ければ型検査が落ちる。寿命はツールごとではなくルームごとに 1 つ・#95 S4a）。
-  // 各部品の `destroy` は鍵が重なれば落ちる（後勝ちで黙って外れない）。受け側に無い余計な鍵は、型が `never` を要求して落とす。
-  const toolDestroy = mergeDisjoint(topic.destroy, roulette.destroy, agenda.destroy, checkin.destroy, track.destroy, dice.destroy, vote.destroy, amida.destroy, poker.destroy);
-  const destroyDeps: RoomDestroyerDeps & Record<Exclude<keyof typeof toolDestroy, keyof RoomDestroyerDeps>, never> = {
-    store,
-    timers,
-    ...toolDestroy,
-    roomCalls,
-    takeaways: takeaway,
-    scheduler,
-    presence: presenceManager,
-    releaseRoom: handlers.releaseRoom,
-  };
-  destroyRoom.set(createRoomDestroyer(destroyDeps));
+  // 道具の分は、表の全部の部品が返した `destroy` を回す（道具を足しても、ここは書き足さない）。
+  destroyRoom.set(
+    createRoomDestroyer({
+      store,
+      timers,
+      tools: Object.values(parts).map((part) => part.destroy),
+      roomCalls,
+      takeaways: takeaway,
+      scheduler,
+      presence: presenceManager,
+      releaseRoom: handlers.releaseRoom,
+    }),
+  );
 
   // httpHandler クロージャが reclaimer.reclaimedCount を参照するため、
   // WS アダプタ生成（クロージャ定義）より前に reclaimer を宣言する。
@@ -332,7 +332,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     deriveClientKey,
     requireClientAddress: config.requireClientAddress,
     // 生テキストを受けるツールのメッセージ層（鍵は `adapters/ws/raw-tools.ts` の表）。
-    raw: { hub, topic: topic.layer, roulette: roulette.layer, agenda: agenda.layer, checkin: checkin.layer, track: track.layer, dice: dice.layer, vote: vote.layer, amida: amida.layer },
+    raw: mapRawTools((id) => (id === "hub" ? hub : parts[id].layer)),
     // cmd は ws-adapter 側で CommandSchema（valibot）に通した検証済みの値で、型も Command のまま届く（#363）。
     // 表示名の正規化は受け口のアプリケーション側が掛ける（#368）。
     timer: createTimerCommandReceiver({
@@ -381,6 +381,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     store,
     timers,
     rounds: poker.rounds,
+    toolStates: Object.fromEntries(Object.entries(parts).map(([id, part]) => [id, part.states])),
     takeaways: takeawayStore,
     port: wsAdapter.port,
     aiReady: ai.aiReady,

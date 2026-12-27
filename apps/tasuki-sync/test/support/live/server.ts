@@ -57,6 +57,11 @@ export class LiveSyncServer {
     return this.server.timers.get(code) !== undefined;
   }
 
+  /** 道具ごとの状態の保管（ルームの破棄で消えることを本番の配線のまま確かめるときだけ使う）。 */
+  get toolStates(): SyncServer["toolStates"] {
+    return this.server.toolStates;
+  }
+
   /** 持ち帰り箱の保管（ルームの破棄で消えることを本番の配線のまま確かめるときだけ使う・#741）。 */
   get takeaways(): SyncServer["takeaways"] {
     return this.server.takeaways;

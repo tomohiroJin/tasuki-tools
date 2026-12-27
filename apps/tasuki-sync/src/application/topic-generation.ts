@@ -22,7 +22,7 @@ import {
   type TopicState,
 } from "@tasuki/topic-core";
 import type { WallClock } from "../ports/wall-clock.js";
-import type { TopicStore } from "../ports/topic-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import { ProviderFailure, type ServerTopicProvider } from "../ports/server-topic-provider.js";
 import type { AiLimiter } from "./ai-limits.js";
 import type { Logger } from "./log/logger.js";
@@ -39,7 +39,7 @@ export interface GenerateRequest {
 }
 
 export interface TopicGeneratorDeps {
-  topics: TopicStore;
+  topics: RoomStateStore<TopicState>;
   /** 定型の選択の種（`pickTopicFallback` の `now`） */
   clock: WallClock;
   /** 保管のあとに呼ぶ（宛先は呼び出し時点の名簿から決まる） */

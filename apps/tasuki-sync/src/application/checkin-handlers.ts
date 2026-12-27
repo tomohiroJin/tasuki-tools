@@ -35,7 +35,7 @@ import {
 import { ok, type Result } from "neverthrow";
 import type { RandomSource } from "../ports/random-source.js";
 import type { CheckinServerMsg } from "../ports/checkin-server-msg.js";
-import type { CheckinStore } from "../ports/checkin-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import type { CheckinBroadcaster } from "./checkin-broadcast.js";
@@ -52,7 +52,7 @@ import type { TimerPort } from "./agenda-deadlines.js";
 export const CHECKIN_DISCONNECT_REVEAL_GRACE_MS = 10 * 1000;
 
 export interface CheckinHandlerDeps<H = unknown> extends JoinRoomDeps, SaveRosterDeps {
-  checkins: CheckinStore;
+  checkins: RoomStateStore<CheckinState>;
   broadcaster: CheckinBroadcaster;
   send: (connId: string, msg: CheckinServerMsg) => void;
   random: Pick<RandomSource, "randomInt">;

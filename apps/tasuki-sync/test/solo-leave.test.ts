@@ -22,14 +22,6 @@ import { RoomReclaimer } from "../src/application/room-reclaimer.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { InMemoryRoundStore } from "../src/adapters/poker-in-memory-round-store.js";
-import { InMemoryTopicStore } from "../src/adapters/in-memory-topic-store.js";
-import { InMemoryAgendaStore } from "../src/adapters/in-memory-agenda-store.js";
-import { InMemoryCheckinStore } from "../src/adapters/in-memory-checkin-store.js";
-import { InMemoryTrackStore } from "../src/adapters/in-memory-track-store.js";
-import { InMemoryDiceStore } from "../src/adapters/in-memory-dice-store.js";
-import { InMemoryVoteStore } from "../src/adapters/in-memory-vote-store.js";
-import { InMemoryAmidaStore } from "../src/adapters/in-memory-amida-store.js";
-import { InMemoryRouletteStore } from "../src/adapters/in-memory-roulette-store.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import { SpyBroadcaster } from "./support/spy-broadcaster.js";
@@ -95,22 +87,10 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
     destroyRoom = createRoomDestroyer({
       store,
       timers,
-      rounds,
-      topics: new InMemoryTopicStore(),
-      roulettes: new InMemoryRouletteStore(),
-      agendas: new InMemoryAgendaStore(),
-      checkins: new InMemoryCheckinStore(),
-      agendaDeadlines: { clear: () => {} },
-      checkinGrace: { clearRoom: () => {} },
-      tracks: new InMemoryTrackStore(),
-      dices: new InMemoryDiceStore(),
-      votes: new InMemoryVoteStore(),
-      amidas: new InMemoryAmidaStore(),
-      trackAutoStop: { clearRoom: () => {} },
+      // 道具の後始末はこのテストに居ない（timer の退出だけを見る）。
+      tools: [],
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
-      // お題の生成はこのテストに居ない（timer の退出だけを見る）。
-      topicGenerator: { cancel: () => {} },
       releaseRoom: handlers.releaseRoom,
     });
     const created = await handlers.handleCommand(HOST, {
@@ -192,7 +172,7 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
     expect(lastError(BOB)?.code).toBe("ROOM_NOT_FOUND");
   });
 
-  it("破棄は共通の後始末（destroy-room）へ委ね、タイマー・お題の生成・トークンを取りこぼさない", async () => {
+  it("破棄は共通の後始末（destroy-room）へ委ね、タイマー・道具・トークンを取りこぼさない", async () => {
     // Given: 後始末の呼び出しを記録する破棄経路を注入した handlers
     const spyStore = new InMemoryRoomStore();
     const spyTimers = new InMemoryTimerStore();
@@ -234,14 +214,14 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
     result._unsafeUnwrap();
     expect(calls).toEqual([
       `scheduler.clear:${soloCode}`,
-      `agendaDeadlines.clear:${soloCode}`,
-      `checkinGrace.clearRoom:${soloCode}`,
-      `trackAutoStop.clearRoom:${soloCode}`,
+      `tool.stop:${soloCode}`,
       `roomCalls.clearRoom:${soloCode}`,
       `takeaways.clearRoom:${soloCode}`,
-      `topicGenerator.cancel:${soloCode}`,
       `presence.clearRoomTimers:${soloCode}`,
       `releaseRoom:${soloCode}`,
+      `store.remove:${soloCode}`,
+      `timers.remove:${soloCode}`,
+      `tool.remove:${soloCode}`,
     ]);
     expect(spyStore.get(soloCode)).toBeUndefined();
   });
@@ -306,22 +286,10 @@ describe("ソロ以外は挙動が変わらない（Issue #79）", () => {
     destroyRoom = createRoomDestroyer({
       store,
       timers,
-      rounds,
-      topics: new InMemoryTopicStore(),
-      roulettes: new InMemoryRouletteStore(),
-      agendas: new InMemoryAgendaStore(),
-      checkins: new InMemoryCheckinStore(),
-      agendaDeadlines: { clear: () => {} },
-      checkinGrace: { clearRoom: () => {} },
-      tracks: new InMemoryTrackStore(),
-      dices: new InMemoryDiceStore(),
-      votes: new InMemoryVoteStore(),
-      amidas: new InMemoryAmidaStore(),
-      trackAutoStop: { clearRoom: () => {} },
+      // 道具の後始末はこのテストに居ない（timer の退出だけを見る）。
+      tools: [],
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
-      // お題の生成はこのテストに居ない（timer の退出だけを見る）。
-      topicGenerator: { cancel: () => {} },
       releaseRoom: handlers.releaseRoom,
     });
     const created = await handlers.handleCommand(HOST, {
@@ -494,7 +462,7 @@ describe("アイドル回収と在室者0人の退出は同じ後始末を通る
     const forRoom = (roomCode: string): string[] =>
       calls.filter((c) => c.endsWith(`:${roomCode}`)).map((c) => c.split(":")[0]!);
     expect(forRoom(leaveCode)).toEqual([
-      "scheduler.clear", "agendaDeadlines.clear", "checkinGrace.clearRoom", "trackAutoStop.clearRoom", "roomCalls.clearRoom", "takeaways.clearRoom", "topicGenerator.cancel", "presence.clearRoomTimers", "releaseRoom",
+      "scheduler.clear", "tool.stop", "roomCalls.clearRoom", "takeaways.clearRoom", "presence.clearRoomTimers", "releaseRoom", "store.remove", "timers.remove", "tool.remove",
     ]);
     expect(forRoom(idleCode)).toEqual(forRoom(leaveCode));
     expect(store.list()).toEqual([]);

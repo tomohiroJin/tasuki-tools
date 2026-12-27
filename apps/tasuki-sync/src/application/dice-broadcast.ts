@@ -9,14 +9,15 @@
 import type { Room } from "@tasuki/room-core";
 import { INITIAL_DICE_STATE, toView } from "@tasuki/dice-core";
 import type { DiceServerMsg } from "../ports/dice-server-msg.js";
-import type { DiceStore } from "../ports/dice-store.js";
+import type { RoomStateStore } from "../ports/room-state-store.js";
+import type { DiceState } from "@tasuki/dice-core";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
 import { TOOL_DICE } from "./tool-id.js";
 
 export interface DiceBroadcasterDeps {
   store: Pick<RoomStore, "get">;
-  dices: DiceStore;
+  dices: RoomStateStore<DiceState>;
   /** 単調時計。**振った時刻と同じ時計**（`dice-handlers.ts` の `monotonicClock`）を渡す */
   clock: MonotonicClock;
   send: (connId: string, msg: DiceServerMsg) => void;
