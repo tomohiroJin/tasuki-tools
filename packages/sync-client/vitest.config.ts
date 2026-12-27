@@ -3,10 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
-    // **`localStorage` を使うテストがあるので jsdom を敷く**（#95 S5b で端末側の
-    // 同一性の保存がこのパッケージへ来た）。WebSocket は各テストが差し替えるので、
-    // そちらは実物のグローバル（Node が持つ）にも jsdom にも依存しない。
-    environment: 'jsdom',
+    // 既定は node。`localStorage` を使うテスト（端末側の同一性の保存。#95 S5b）は、1 行目に
+    // `// @vitest-environment jsdom` を書く（#856）。WebSocket は各テストが差し替えるので、どちらの環境にも依らない。
+    environment: 'node',
     // 全パッケージが並んで走ると既定の 5 秒を超える（scripts/vitest-dom-timeout.test.mjs。ほかの DOM のパッケージと同じ値）
     testTimeout: 20000,
     // Node 25 以降はグローバルの `localStorage` を既定で持ち、`--localstorage-file` が無いと

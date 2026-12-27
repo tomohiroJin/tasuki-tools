@@ -8,6 +8,10 @@
  * これまでは落ちたパッケージから 1 つずつ 20 秒を足してきた（timer-web・dice-web・track-web ほか 7 つ）。
  * 足していないパッケージが次に落ちるのを待たず、ここで全部にそろえて、新しいパッケージにも求める。
  * 試験の中身（何を確かめるか）は変えない。待つ上限だけをそろえる。
+ *
+ * DOM のパッケージは、画面を描かない .ts を node、.tsx を jsdom の組（projects）に分けて流す（#856）。
+ * DOM が要る .ts は 1 行目に `// @vitest-environment jsdom` を書く。片方の組の include が壊れても、もう片方が拾えば
+ * vitest は緑で終わるので、2 つの組が .ts と .tsx を拾う形のままかも、ここで見る。
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,6 +30,24 @@ export function readVitestConfig(source) {
   return { dom, testTimeout: m ? Number(m[1]) : null };
 }
 
+/** 組（projects）ごとの名前・環境・include を、書いた順に読む。1 行に 1 組の形だけを読む。 */
+export function readProjects(source) {
+  return [...source.matchAll(/^\s*\{ extends: true, test: \{ name: ['"](\w+)['"], environment: ['"]([\w-]+)['"], include: \[['"]([^'"]+)['"]\]/gm)].map((m) => ({ name: m[1], environment: m[2], include: m[3] }));
+}
+
+/** パッケージのテストのうち、1 行目で DOM の環境を指定したもの（既定が node のパッケージでも jsdom で流れる）。 */
+function domMarkedTests(dir) {
+  return testFiles(dir).filter((p) => /^\/\/ @vitest-environment (jsdom|happy-dom)\n/.test(fs.readFileSync(p, "utf8")));
+}
+
+function testFiles(dir) {
+  return ["test", "tests"]
+    .map((d) => path.join(dir, d))
+    .filter((d) => fs.existsSync(d))
+    .flatMap((d) => fs.readdirSync(d, { recursive: true }).map((n) => path.join(d, n)))
+    .filter((p) => /\.test\.tsx?$/.test(p));
+}
+
 function vitestConfigs() {
   const out = [];
   for (const group of ["apps", "packages"]) {
@@ -41,11 +63,28 @@ function vitestConfigs() {
 
 test("DOM の環境で流す vitest の設定は、どれも testTimeout が 20000（全パッケージが並んで走っても既定の 5 秒で落ちない）", () => {
   const configs = vitestConfigs().map((rel) => ({ rel, ...readVitestConfig(fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")) }));
-  const dom = configs.filter((c) => c.dom);
+  const dom = configs.filter((c) => c.dom || domMarkedTests(path.dirname(path.join(REPO_ROOT, c.rel))).length > 0);
+  // 既定が node でも、印で jsdom を使うパッケージ（sync-client）を拾えていること
+  assert.ok(dom.some((c) => !c.dom), "1 行目の印だけで DOM を使うパッケージが見つからない");
   // 拾い方の空振りを止める（いまは 14 本。ここが 0 なら読み方が壊れている）
   assert.ok(dom.length >= 10, `DOM の環境の設定が ${dom.length} 本しか見つからない`);
   const wrong = dom.filter((c) => c.testTimeout !== DOM_TEST_TIMEOUT_MS).map((c) => `${c.rel}（testTimeout: ${c.testTimeout ?? "未設定＝5000"}）`);
   assert.deepEqual(wrong, []);
+});
+
+test("DOM の環境の設定は、.ts を node・.tsx を jsdom の組に分け、全部のテストをどちらかの組が拾う", () => {
+  const configs = vitestConfigs().filter((rel) => readVitestConfig(fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")).dom);
+  assert.ok(configs.length >= 10, `DOM の環境の設定が ${configs.length} 本しか見つからない`);
+  for (const rel of configs) {
+    const root = path.dirname(path.join(REPO_ROOT, rel));
+    const dir = fs.existsSync(path.join(root, "tests")) ? "tests" : "test";
+    assert.deepEqual(readProjects(fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")), [
+      { name: "node", environment: "node", include: `${dir}/**/*.test.ts` },
+      { name: "dom", environment: "jsdom", include: `${dir}/**/*.test.tsx` },
+    ], rel);
+    // 組の include の外（もう片方の名前のディレクトリ）にテストを置いていない
+    assert.deepEqual(testFiles(root).filter((p) => !p.startsWith(path.join(root, dir) + path.sep)), [], rel);
+  }
 });
 
 test("readVitestConfig は DOM の環境と testTimeout を読み、コメントの中は読まない", () => {

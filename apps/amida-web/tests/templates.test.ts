@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MAX_TEMPLATES } from '../src/setup/template-rules';
 import {

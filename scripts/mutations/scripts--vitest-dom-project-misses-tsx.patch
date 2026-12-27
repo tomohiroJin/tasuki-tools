@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/vitest.config.ts b/apps/vote-web/vitest.config.ts
+index 899e4755b..2cecfec27 100644
+--- a/apps/vote-web/vitest.config.ts
++++ b/apps/vote-web/vitest.config.ts
+@@ -10,7 +10,7 @@ export default defineConfig({
+     // DOM が要る .ts は、1 行目に `// @vitest-environment jsdom` を書く
+     projects: [
+       { extends: true, test: { name: 'node', environment: 'node', include: ['tests/**/*.test.ts'] } },
+-      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['tests/**/*.test.tsx'], setupFiles: ['./tests/setup.ts'] } },
++      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['tests/**/*.test.jsx'], setupFiles: ['./tests/setup.ts'] } },
+     ],
+     // Node 25 以降の壊れたグローバル `localStorage` が jsdom のものを覆わないよう切る（#441）。
+     execArgv: ['--no-experimental-webstorage'],

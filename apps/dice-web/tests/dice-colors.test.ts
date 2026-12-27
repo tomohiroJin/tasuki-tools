@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DICE_COLORS_KEY, DICE_COLORS_VERSION, loadFaceColors, saveRolledColors } from '../src/storage/dice-colors';
 

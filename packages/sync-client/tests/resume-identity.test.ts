@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 端末に置く同一性（#95 D12）。**#95 S5b で `apps/landing` からここへ移した**
  * （ハブ・timer・poker・お題の 4 つが同じ鍵を読み書きするため）。

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 6 つの index.html の「外側」（OGP・Twitter Card・description・theme-color・アイコンの link）を固定する
  * （#434）。

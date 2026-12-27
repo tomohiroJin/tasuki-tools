@@ -6,8 +6,12 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   test: {
-    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
-    environment: 'jsdom',
+    // 画面を描かない .ts は node、.tsx は jsdom で流す（jsdom を作る時間を省く。#856）。
+    // DOM が要る .ts は、1 行目に `// @vitest-environment jsdom` を書く
+    projects: [
+      { extends: true, test: { name: 'node', environment: 'node', include: ['tests/**/*.test.ts'] } },
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['tests/**/*.test.tsx'], setupFiles: ['./tests/setup.ts'] } },
+    ],
     // Node 25 以降の壊れたグローバル `localStorage` が jsdom のものを覆わないよう切る（#441）。
     execArgv: ['--no-experimental-webstorage'],
     globals: true,
@@ -16,7 +20,6 @@ export default defineConfig({
     // mockReset にしないのは、mockReset が工場で後から付けた mockResolvedValue ほかを落とすため（vi.fn(impl) の impl には戻る）。
     // 注意: clearMocks は mockXxxOnce の待ち行列を消さない。*Once はそのテストの中で使い切ること。
     clearMocks: true,
-    setupFiles: ['./tests/setup.ts'],
     // userEvent で組む画面を操作するテストは、CI の実行機が混むと既定 5 秒を超える（2026-10-23・PR #435:
     // 手元 0.4 秒のテストが CI で前回 3.9 秒・今回 5.6 秒で時間切れ。同じファイルのほかも CI で 3〜4 秒台）。
     // apps/timer-web/vitest.config.ts と同じ理由・同じ値。テストの中身は変えない

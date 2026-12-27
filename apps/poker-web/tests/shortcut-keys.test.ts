@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { activatesOnEnter, isEditableTarget, shortcutKeyOf, type KeyContext, type KeyInput } from '../src/shortcut-keys';
 

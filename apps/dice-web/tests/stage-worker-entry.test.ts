@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 舞台の Worker の入口（`stage-worker.ts`。ADR 0044 決定 3）。薄い入口が、`self.onmessage` を処理へつなぎ、
  * 描き終えの合図（`presented`）を「`requestAnimationFrame` を 2 回待った後」に返すこと。

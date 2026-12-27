@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { notifyDriverChange, requestPermissionIfEnabling } from "../../src/platform/notify.js";
 import type { NotifyPreferences } from "../../src/prefs/local-prefs.js";

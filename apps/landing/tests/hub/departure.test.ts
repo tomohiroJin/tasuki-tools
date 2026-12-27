@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * 退出の告知を URL から読み取る（#95 S5c・I-1）。
  *

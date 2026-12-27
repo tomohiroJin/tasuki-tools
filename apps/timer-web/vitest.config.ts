@@ -11,8 +11,12 @@ export default defineConfig({
     // 注意: clearMocks は mockXxxOnce の待ち行列を消さない。*Once はそのテストの中で使い切ること。
     clearMocks: true,
     restoreMocks: true,
-    environment: "jsdom",
-    setupFiles: ["./test/setup.ts"],
+    // 画面を描かない .ts は node、.tsx は jsdom で流す（jsdom を作る時間を省く。#856）。
+    // DOM が要る .ts は、1 行目に `// @vitest-environment jsdom` を書く
+    projects: [
+      { extends: true, test: { name: "node", environment: "node", include: ["test/**/*.test.ts"] } },
+      { extends: true, test: { name: "dom", environment: "jsdom", include: ["test/**/*.test.tsx"], setupFiles: ["./test/setup.ts"] } },
+    ],
     // Node 25 以降の壊れたグローバル `localStorage` が jsdom のものを覆わないよう切る（#441）。
     execArgv: ["--no-experimental-webstorage"],
     // この実行環境（C:\ の 9p マウントで I/O が遅い）では、多数の jsdom を並列実行すると
