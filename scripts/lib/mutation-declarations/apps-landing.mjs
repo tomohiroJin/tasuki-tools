@@ -157,7 +157,7 @@ export const PKG_MUTATIONS = [
     label: "玄関の札を作った順（topic が roulette の前）に戻す",
     patch: "m480-hub-tools-in-creation-order.patch",
     pkg: "apps/landing",
-    tests: ["tests/App.test.tsx", "tests/tools.test.ts"],
+    tests: ["tests/tools.test.ts"],
     note: "#447。使う流れ（交代 → 見積もり → 進行 → お題 → 予定）と札の並びがずれる。",
   },
   {

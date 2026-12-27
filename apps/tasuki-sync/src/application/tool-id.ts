@@ -12,7 +12,7 @@
  * （`RawToolFrames`・`RAW_BROADCAST`・`log/vocabulary.ts`・`assembly/<道具>.ts`・`create-sync-server.ts` の `ToolParts` ほか・監査の `parts`）。
  * メッセージ層の入口の流れ（境界の検め・`room.join`・ほかのハブの言葉の拒否）は `tool-message-handler.ts` の 1 つを呼び、道具ごとに写さない（#723）。
  * 足し忘れの多くは型検査が落とす。アプリの外では、玄関（`apps/landing/src/tools.ts` の `TOOLS` と
- * そのテストの置き場の表）・E2E（`e2e/specs/site-exterior.spec.ts` の `PAGES`）を別に足す。
+ * そのテストの置き場の表）・E2E の手で書く表（道具ごとの目印と手順。公開パスの並びはこの一覧から導く）を別に足す。
  *
  * **監査の走査対象は、この一覧から導く**（`scripts/lib/tools.mjs`・#856）。`apps/<id>-web` と `packages/<id>-core` は
  * 監査に書き足さなくてよく、一覧とパッケージの片方だけがあると監査が赤になる。監査に手で足すのは、人が決めて書く表だけ

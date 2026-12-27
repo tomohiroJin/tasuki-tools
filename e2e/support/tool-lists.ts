@@ -10,20 +10,26 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-function readToolIds(): string[] {
-  const source = readFileSync(path.resolve(import.meta.dirname, '../../apps/tasuki-sync/src/application/tool-id.ts'), 'utf8');
+/** `tool-id.ts` のソースから、道具の ID を並び順で返す。過不足・重複・読めない定数は投げる。 */
+export function parseToolIds(text: string): string[] {
+  const source = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const declared = [...source.matchAll(/\bconst (TOOL_\w+)/g)].map((m) => m[1]!).filter((name) => name !== 'TOOL_HUB' && name !== 'TOOL_IDS');
   const spellings = new Map([...source.matchAll(/^export const (TOOL_\w+) = "([a-z][a-z0-9-]*)";/gm)].map((m) => [m[1]!, m[2]!]));
   const list = /^export const TOOL_IDS = \[([^\]]*)\] as const;/m.exec(source)?.[1] ?? '';
   const names = list.split(',').map((name) => name.trim()).filter((name) => name !== '');
-  if (names.length === 0 || names.length !== spellings.size) throw new Error('道具の一覧（tool-id.ts）を読めません');
-  return names.map((name) => {
+  if (names.length === 0 || names.length !== declared.length || spellings.size !== declared.length) throw new Error('道具の一覧（tool-id.ts）を読めません');
+  const ids = names.map((name) => {
     const id = spellings.get(name);
     if (id === undefined) throw new Error(`道具の一覧（tool-id.ts）に、読めない定数があります: ${name}`);
     return id;
   });
+  if (new Set(ids).size !== ids.length) throw new Error('道具の一覧（tool-id.ts）に、同じ道具が 2 回あります');
+  return ids;
 }
 
-export const TOOL_IDS: readonly string[] = readToolIds();
+export const TOOL_IDS: readonly string[] = parseToolIds(
+  readFileSync(path.resolve(import.meta.dirname, '../../apps/tasuki-sync/src/application/tool-id.ts'), 'utf8'),
+);
 
 /** 道具の公開パス。 */
 export const TOOL_PATHS: readonly string[] = TOOL_IDS.map((id) => `/${id}/`);

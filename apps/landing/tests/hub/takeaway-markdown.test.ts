@@ -1,6 +1,6 @@
 /**
  * 持ち帰りの全文の組み立て（#741・設計 §5）。純粋な関数なので、手で書いた期待の文字列と比べる。
- * オラクルは実装の定数を引かない。
+ * オラクルは組み立ての実装の定数を引かない（道具の名前と顔ぶれだけは、玄関の道具の一覧から取る）。
  */
 import { OFF_HAND_TOOLS, TOOLS, toolNameOf } from '../../src/tools';
 import { describe, expect, it } from 'vitest';

@@ -8,6 +8,12 @@ import { expect, test } from '@playwright/test';
 import { TOOL_PATHS } from '../support/tool-lists';
 
 /**
+ * `/roulette/` はここに入れない。配信・資材の接頭辞・末尾の `/` の救済は `roulette.spec.ts` の 1 本の頭が見る
+ * （#94 で、本数を増やさないためにそちらへ置いた）。
+ */
+const ROUTED_PATHS = TOOL_PATHS.filter((toolPath) => toolPath !== '/roulette/');
+
+/**
  * `/amida/` は #735 で足した（あみだくじ。`deploy/amida`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/vote/` は #573 で足した（投票。`deploy/vote`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/dice/` は #725 で足した（ダイス。`deploy/dice`）。`/track/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
@@ -18,12 +24,6 @@ import { TOOL_PATHS } from '../support/tool-lists';
  * `/topic/` は #91 PR 3 で足した。**本番にお題ツール（`deploy/topic`）が入った後の `pnpm e2e:prod` が見る前提**で、
  * 配布の前の本番に当てると 404 ではなく包括フォールバック（玄関）の 200 が返り、資材の接頭辞の検査で落ちる。
  */
-/**
- * `/roulette/` はここに入れない。配信・資材の接頭辞・末尾の `/` の救済は `roulette.spec.ts` の 1 本の頭が見る
- * （#94 で、本数を増やさないためにそちらへ置いた）。
- */
-const ROUTED_PATHS = TOOL_PATHS.filter((toolPath) => toolPath !== '/roulette/');
-
 const PAGES = ['/', ...ROUTED_PATHS];
 
 test.describe('@smoke 各系統が並存する', () => {

@@ -1,9 +1,8 @@
 # 変異 480: hub-tools-in-creation-order
 #
 # 検出を期待するテスト:
-#   - apps/landing/tests/App.test.tsx
-#     「Given 玄関の札 / When 並びを読む / Then timer → poker → roulette → topic → agenda の順になる」と
-#     「Given 玄関の札 / When 選択画面を描く / Then 札のリンクが同じ順で並ぶ」
+#   - apps/landing/tests/tools.test.ts
+#     「Given 行き先の表 / When 札と札に載せない道具を並べて比べる」（ID の並びを字で固定している）
 #
 # #447 段 1。玄関の札を作った順（topic が roulette の前）に戻す。使う流れ（交代 → 見積もり → 進行 → お題 → 予定）と並びがずれる。
 #
