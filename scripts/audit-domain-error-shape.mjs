@@ -41,7 +41,8 @@
  *   `packages/poker-core/src/error-messages.ts`（文言生成関数）も同じ理由で対象外である。
  * - **名前が `Error` で終わらず、宣言した合併にも並ばない型の漏れ**は見つからない。`packages/*-core` の外の型も集めない。
  * - **漏れを探すときに集まらない書き方**: `enum`、`export default` の付いた宣言、`export type { X as YError }` の別名、
- *   同じ行の 2 つ目の宣言、名前と `{` の間にコメントを挟んだ宣言。いまの core には無い。
+ *   同じ行の 2 つ目の宣言、名前と `{` の間にコメントを挟んだ宣言。
+ *   合併のメンバーでは、交差（`Foo & { … }`）・括弧つき・`N.Foo`。いまの core には無い。
  * - **文言が実際にどこで作られているか**は見ていない。「エラー型が文言を持たない」ことしか
  *   見ないので、たとえばハンドラが `code` を無視して即席の文字列を組み立てても緑になる。
  *   そちらは文言の特性テスト（`apps/tasuki-sync/test/poker/error-messages.characterization.test.ts`）の領分である。
@@ -328,11 +329,19 @@ export function findUnionMemberNames(lines) {
   let body = lines.join("\n").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   // 内側の中括弧から順に消す（入れ子の中の合併を拾わないため）
   while (/\{[^{}]*\}/.test(body)) body = body.replace(/\{[^{}]*\}/g, "");
+  // 宣言側の型引数の既定値（`<C = Code>`）の `=` を飛ばし、山括弧の外の最初の `=` から後ろを読む
+  let depth = 0;
+  let start = 0;
+  for (; start < body.length; start++) {
+    if (body[start] === "<") depth++;
+    else if (body[start] === ">") depth--;
+    else if (body[start] === "=" && depth === 0) break;
+  }
   return body
-    .slice(body.indexOf("=") + 1)
+    .slice(start + 1)
     .split("|")
-    .map((s) => s.replace(";", "").trim())
-    .filter((s) => /^[A-Z]\w*$/.test(s));
+    .map((s) => /^([A-Z]\w*)(?:<|$)/.exec(s.replace(";", "").trim())?.[1])
+    .filter((name) => name !== undefined);
 }
 
 /**
@@ -353,8 +362,8 @@ export function findUndeclaredErrorProblems(sources, targets, exclusions) {
     if (declared.has(k) || excluded.has(k)) continue;
     problems.push(
       `${k} が DOMAIN_ERROR_TARGETS にありません。ドメインエラー型なら宣言へ足し、` +
-        `違うなら理由を書いて NOT_DOMAIN_ERRORS へ足します。class は宣言へ足せないので、` +
-        `ドメインエラーなら type か interface で書きます（ADR-0016 決定 2 項目 1・3）`,
+        `違うなら理由を書いて NOT_DOMAIN_ERRORS へ足します。この監査は class のフィールドを` +
+        `読めないので、ドメインエラーなら type か interface で書きます（ADR-0016 決定 2 項目 3）`,
     );
   }
   for (const t of targets) {

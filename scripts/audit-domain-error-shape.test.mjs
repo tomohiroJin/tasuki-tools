@@ -244,6 +244,15 @@ describe("findUnionMemberNames: 合併に並ぶ型の名前だけを返す", () 
     assert.deepEqual(findUnionMemberNames(lines), ["First", "Second"]);
   });
 
+  test("型引数つきのメンバーは、先頭の名前を返す", () => {
+    assert.deepEqual(findUnionMemberNames(["export type AError = First<'a' | 'b'> | Second;"]), ["First", "Second"]);
+  });
+
+  test("宣言側の型引数に既定値があっても、先頭のメンバーを落とさない", () => {
+    const line = "export type AError<C extends Code = Code, D = Box<C>> = First | Second;";
+    assert.deepEqual(findUnionMemberNames([line]), ["First", "Second"]);
+  });
+
   test("合併でない interface は空を返す", () => {
     assert.deepEqual(findUnionMemberNames(["export interface AError {", "  code: X;", "}"]), []);
   });
