@@ -245,7 +245,7 @@ export interface TestHandlers extends ReturnType<typeof makeHandlers> {
    * 実際に消えたこと**を見る（配線前は誰も入れていないので常に緑だった）。
    *
    * ⚠ **`destroyRoom` を上書きすると、この配線も一緒に外れる**（上書きした関数が
-   * 何を解放するかは上書き側の責任になる。`spyDestroyer` は自分の `rounds` を持つ）。
+   * 何を解放するかは上書き側の責任になる）。
    */
   rounds: InMemoryRoundStore;
   /**

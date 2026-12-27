@@ -13,7 +13,7 @@ import { INITIAL_AGENDA_STATE, replaceScenario, start as startAgenda } from "@ta
 import { INITIAL_AMIDA_STATE } from "@tasuki/amida-core";
 import { chooseMethod, INITIAL_CHECKIN_STATE, playCard } from "@tasuki/checkin-core";
 import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
-import { createRound } from "@tasuki/poker-core";
+import { createRound, type CardGame } from "@tasuki/poker-core";
 import { createTokenBucketLimiter } from "@tasuki/rate-limit";
 import type { Room } from "@tasuki/room-core";
 import { INITIAL_ROULETTE_STATE } from "@tasuki/roulette-core";
@@ -41,6 +41,7 @@ import { assembleTopic, createAiBudget, createTopicResources } from "../src/asse
 import { assembleTrack } from "../src/assembly/track.js";
 import { assembleVote } from "../src/assembly/vote.js";
 import type { SyncConfig } from "../src/config.js";
+import { spyHub } from "./support/hub.js";
 import { testLogger, testRefEncoder } from "./support/test-logger.js";
 
 const ROOM = "ROOM-A";
@@ -91,7 +92,7 @@ function makeBase(): AssemblyBase {
     refEncoder: testRefEncoder,
     rateLimiter: createTokenBucketLimiter({ capacity: 1, refillPerSec: 1 }),
     timerBroadcaster: {} as AssemblyBase["timerBroadcaster"],
-    hubBroadcaster: {} as AssemblyBase["hubBroadcaster"],
+    hubBroadcaster: spyHub(),
     ws,
   };
 }
@@ -233,8 +234,27 @@ const SUBJECTS: Record<ToolKey, () => Subject> = {
     return { part, seed: (code) => part.states.put(code, INITIAL_AMIDA_STATE), arm: null };
   },
   poker: () => {
-    const part = assemblePoker(makeBase(), timerSide, topicBroadcaster);
-    return { part, seed: (code) => part.states.put(code, createRound()), arm: null };
+    const base = makeBase();
+    const part = assemblePoker(base, timerSide, topicBroadcaster);
+    // 隠しモードの最中で、2 人ともまだチェンジしていない。
+    const game: CardGame = {
+      status: "exchanging",
+      players: ["p-a", "p-b"],
+      hands: new Map(),
+      exchanged: new Set(),
+      deck: [],
+      discards: [],
+      away: new Map(),
+    };
+    return {
+      part,
+      seed: (code) => part.states.put(code, { ...createRound(), game }),
+      // チェンジの前の人が切れていると分かる（開くのを待つ猶予を置く）。
+      arm: (code) => {
+        base.store.put(roomOf(code, "poker", { "p-a": true, "p-b": false }));
+        part.layer.handleParticipantRemoved(code, "p-gone");
+      },
+    };
   },
 };
 
@@ -266,7 +286,7 @@ describe("道具の組み立てが返す後始末", () => {
     });
   });
 
-  it.each(["agenda", "checkin", "track", "topic"] satisfies ToolKey[])(
+  it.each(["agenda", "checkin", "track", "topic", "poker"] satisfies ToolKey[])(
     "%s の stop は、そのルームの予約だけを止める",
     (tool) => {
       // Given: 2 つのルームに予約がある
@@ -288,9 +308,9 @@ describe("道具の組み立てが返す後始末", () => {
     },
   );
 
-  it("予約を持つ道具の表は、上の 4 つで全部である", () => {
+  it("予約を持つ道具の表は、上の 5 つで全部である", () => {
     const armed = TOOL_KEYS.filter((tool) => SUBJECTS[tool]().arm !== null);
-    expect(armed.sort()).toEqual(["agenda", "checkin", "topic", "track"]);
+    expect(armed.sort()).toEqual(["agenda", "checkin", "poker", "topic", "track"]);
   });
 
   it("お題の stop は、そのルームの進行中の生成を中断する（#91・E6）", () => {

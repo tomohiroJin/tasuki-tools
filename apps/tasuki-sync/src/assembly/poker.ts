@@ -52,8 +52,7 @@ export function assemblePoker(base: AssemblyBase, timer: TimerSide, topicBroadca
     layer,
     rounds,
     states: rounds,
-    // `gameTimer` の予約は破棄で止めていない（消えたルームで発火しても、状態が引けなければ何もしない）。
-    destroy: { stop: () => {}, remove: (roomCode) => rounds.remove(roomCode) },
+    destroy: { stop: (roomCode) => gameTimer.clear(roomCode), remove: (roomCode) => rounds.remove(roomCode) },
     close: () => gameTimer.clearAll(),
   };
 }

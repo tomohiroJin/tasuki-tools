@@ -13,7 +13,8 @@
  *   この 1 箇所だけである）。**timer 側は事情が違う** —— 名簿だけ・timer の状態だけを
  *   書く経路が別にあり、一覧は `application/handlers.ts` の `commit` の docstring にある。
  * - 消す側は `application/destroy-room.ts` の `createRoomDestroyer` 1 本。
- *   `rounds` は**必須の依存**なので、配線から落とせば `tsc --noEmit` が赤くなる。
+ *   poker の組み立て（`assembly/poker.ts`）が返す `destroy.remove` を、そこがほかの道具と一緒に呼ぶ。
+ *   破棄の並びから poker が抜ければ `test/live-ws.room-destroy.test.ts` が赤くなる。
  *   契機は TTL 回収（`application/room-reclaimer.ts`）と在室者 0 人の退出
  *   （`application/command-handlers/participant-remove.ts`）の 2 つだが、後始末は
  *   どちらもこの 1 つの関数を通る。

@@ -51,7 +51,7 @@ export interface ParticipantRemoveDeps {
    *
    * **必須にしてある。** 省略可能にすると、本番の配線が繋ぎ忘れても全テストが緑のまま、
    * 名簿に居ない人の票が公開時の集計へ混ざる状態が静かに戻る
-   * （`destroy-room.ts` の `rounds` を必須にしたのと同じ理由）。
+   * （`destroy-room.ts` の `ToolRoomLifetime` をどちらも必須にしたのと同じ理由）。
    */
   discardPokerVote: (roomCode: string, participantId: string) => void;
 }
@@ -130,9 +130,8 @@ export async function handleParticipantRemove(
   }
   const outcome = planned.value;
   if (outcome.kind === "destroy") {
-    // 後始末はアイドル回収と同じ共通経路へ委ねる（スケジューラ・お題の生成・presence タイマー・
-    // トークン・名簿・timer の状態・お題・ラウンド。1 つでも取りこぼすと消えた部屋のタイマーが
-    // 生き残る。内訳と順序の正本は `application/destroy-room.ts`）。
+    // 後始末はアイドル回収と同じ共通経路へ委ねる（1 つでも取りこぼすと消えた部屋のタイマーが
+    // 生き残る。順序の正本は `application/destroy-room.ts`、道具ごとの中身は `assembly/<道具>.ts`）。
     destroyRoom(timer.code);
     // 破棄した部屋へは snapshot も signal も配信しない（宛先がもう居ない）。
     // 本人への通知だけは残す — 通知が無いと、抜けた本人が操作できない画面に
