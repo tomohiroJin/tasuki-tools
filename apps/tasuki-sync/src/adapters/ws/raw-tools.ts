@@ -27,7 +27,7 @@
  *   5. `create-sync-server.ts` へ、`ToolParts` の 1 行・`assembleXxx` の呼び出し・`parts` への 1 行
  *      （`raw:`・破棄・`toolStates` は `parts` から作るので書き足さない）。`test/tool-room-lifetime.test.ts` の表へも 1 行
  *   6. `scripts/audit-assembly-wiring.mjs` の `parts` へ 1 行（`audit-assembly-wiring.test.mjs` が `assembly/` の実体と照合する）
- *   7. 玄関・E2E・監査の許可リスト（アプリの外。`tool-id.ts` の docstring を参照）
+ *   7. 玄関・E2E・監査の手で書く表（アプリの外。`tool-id.ts` の docstring を参照）
  */
 import type { HubServerMsg, RoomCallFrame, TakeawayFrame, TakeawayReceiptFrame } from "@tasuki/room-core";
 import { TOOL_IDS, type KnownToolId } from "../../application/tool-id.js";
