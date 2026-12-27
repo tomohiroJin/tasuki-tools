@@ -251,6 +251,7 @@ function main() {
   let selection;
   let jobs;
   let jobsNote;
+  let decide;
   let testWorkers;
   try {
     selector = parseSelector(process.argv.slice(2));
@@ -261,11 +262,10 @@ function main() {
     }
     resolved = resolveSelector(selector);
     selection = selectMutations(MUTATIONS, resolved);
-    ({ jobs, note: jobsNote } = decideJobs(requestedJobs, {
-      seconds: estimateSeconds(selection.selected.map((s) => s.mutation), weightOfGroup, 1, isHeavyGroup),
-      cores: os.availableParallelism(),
-      isClean: () => gitStatusPorcelainStrict().trim() === "",
-    }));
+    const seconds = estimateSeconds(selection.selected.map((s) => s.mutation), weightOfGroup, 1, isHeavyGroup);
+    decide = () =>
+      decideJobs(requestedJobs, { seconds, cores: os.availableParallelism(), isClean: () => gitStatusPorcelainStrict().trim() === "" });
+    ({ jobs, note: jobsNote } = decide());
   } catch (e) {
     console.error(`[mutation-check] ${e.message}`);
     process.exitCode = 1;
@@ -298,6 +298,11 @@ function main() {
   if (!recovered.proceed) {
     process.exitCode = recovered.exitCode;
     return;
+  }
+  // `--jobs auto` は、前回の実行が残した変異も「未コミットの変更」と数えて直列に決めている。戻した後に決め直す（#856）
+  if (jobsNote !== null) {
+    ({ jobs } = decide());
+    if (jobs > 1) console.log(`[mutation-check] 前回の実行が残した変異を戻したので、${jobs} 並列で流します`);
   }
 
   if (!assertMutationTestsExist() || !assertMutationPatchesBijective()) {

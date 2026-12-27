@@ -15,6 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AUTO_JOBS_MAX } from "./lib/mutation-parallel.mjs";
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -146,5 +147,35 @@ describe("復元に失敗しても .applied（戻っていない唯一の記録�
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("--jobs auto は、前回の実行が残した変異を戻した後に、並列の数を決め直す（#868 の /code-review）", { timeout: 300_000 }, () => {
+  test("残った変異のほかに未コミットの変更が無ければ、並列で流すと知らせる", (t) => {
+    const root = makeSandbox("lib");
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    fs.rmSync(path.join(root, ".git", "index.lock"));
+    // 見込みが auto の下限を超える件数にする。パッチは 1 つなので、決め直した後の対応の検査で止まり、変異は流れない
+    fs.writeFileSync(
+      path.join(root, "scripts", "lib", "mutation-declarations.mjs"),
+      'export const MUTATIONS = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, label: "s", patch: `m${i + 1}-s.patch`, pkg: "pkgx", tests: ["x.test.mjs"], note: "s" }));\n',
+    );
+    fs.writeFileSync(path.join(root, ".gitignore"), "scripts/mutations/.applied\nscripts/mutations/.lock\n");
+    execFileSync("git", ["add", "-A"], { cwd: root });
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "many"], { cwd: root });
+    // 前回の実行が、変異を当てたまま強制終了した形
+    fs.writeFileSync(path.join(root, "pkgx", "lib.mjs"), "export const v = 2;\n");
+    fs.writeFileSync(path.join(root, "scripts", "mutations", ".applied"), "pkgx/lib.mjs");
+
+    const r = spawnSync(process.execPath, [path.join(root, "scripts", "mutation-check.mjs"), "--jobs", "auto"], {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 120_000,
+    });
+
+    assert.match(fs.readFileSync(path.join(root, "pkgx", "lib.mjs"), "utf8"), /v = 1/, `残った変異が戻っていません。stderr:\n${r.stderr.slice(-500)}`);
+    assert.match(r.stdout, /⚠ 未コミットの変更がある/);
+    if (Math.min(AUTO_JOBS_MAX, os.availableParallelism()) > 1) assert.match(r.stdout, /残した変異を戻したので、\d+ 並列で流します/);
+    assert.doesNotMatch(r.stdout, /--- 変異 #/);
   });
 });
