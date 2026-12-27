@@ -320,6 +320,13 @@ workspace の実体（`pnpm -r list --depth -1 --json`）と全単射で照合�
 ほかの道具と違うところ（テストの置き場の名前・WebSocket を持つファイルなど）は、各監査の「道具だけの例外」の表に
 「道具名 → 違うところ」で理由を添えて書きます。一覧に無い道具名が残っていると、監査がエラーで止まります。
 
+テストの期待値のうち、道具の数や並びを写しただけのものは一覧から導きます（E2E は `e2e/support/tool-lists.ts`）。
+手で足すのは、綴りと並びを字で固定する表（`apps/tasuki-sync/test/tool-id.test.ts`・`apps/landing/tests/tools.test.ts`・
+`packages/web-kit/tests/room-call.test.tsx`）と、人が決めて書く表（区画の割り当て・旗の表・見出しの表・道具ごとの目印と手順など）です。
+道具の抜けは、単体テストか、E2E の spec の読み込み時の突き合わせが落とします。
+`live-ws.hub-passphrase.test.ts` の道具ごとの拒否の確かめだけは、足し忘れても落ちません。
+札に載せない道具を増やすときは、`e2e/support/tool-lists.ts` の `OFF_HAND_IDS` にも足します。
+
 ## ディレクトリを移設・改名すると検査が赤くなる
 
 パッケージ名だけでなく、**宣言から導出される走査ディレクトリの実在**も検査します
