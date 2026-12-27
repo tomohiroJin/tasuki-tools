@@ -85,10 +85,6 @@ export async function handleParticipantRemove(
 
   const now = clock.now();
   const targetId = cmd.participantId;
-  if (typeof targetId !== "string") {
-    sendError(connId, "INVALID", "不正な対象は外せません");
-    return err("INVALID");
-  }
   // 対象は名簿の参加者か、輪の上の代理のどちらか（#95 S4a）。
   const residents = occupants(membership, timer);
   const target = residents.find((p) => p.participantId === targetId);

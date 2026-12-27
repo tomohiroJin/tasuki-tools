@@ -28,7 +28,7 @@ export interface TrackPart extends ToolPartBase {
  * 止めるとき・破棄のときに猶予の予約を解放する。
  */
 export function assembleTrack(base: AssemblyBase, timer: TimerSide): TrackPart {
-  const { config, store, timers, clock, codeGen, tokens, logger, ws } = base;
+  const { config, store, timers, clock, codeGen, tokens, ws } = base;
   // **うちわけへ渡す単調時計は、整数の ms に切り捨てる。** 元の時計（`performance.now()`）は小数の ms を返す。
   // 時刻軸の位置は整数で持つ約束で（`packages/track-core/src/limits.ts`）、境界のスキーマも整数の位置だけを受ける。
   // 小数のまま渡すと区切りの位置が小数になり、画面が「いまの位置 ± 1 分」で送る手直しが境界で拒まれる。
@@ -63,7 +63,6 @@ export function assembleTrack(base: AssemblyBase, timer: TimerSide): TrackPart {
     broadcaster,
     send: (connId, msg) => ws.get().to.track.send(connId, msg),
     monotonicClock,
-    logger,
   });
   return {
     layer,

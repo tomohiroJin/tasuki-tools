@@ -25,7 +25,7 @@ export interface AgendaPart extends ToolPartBase {
  * ハンドラも同じ単調時計を共有する。
  */
 export function assembleAgenda(base: AssemblyBase, timer: TimerSide): AgendaPart {
-  const { store, timers, clock, codeGen, tokens, monotonicClock, logger, ws } = base;
+  const { store, timers, clock, codeGen, tokens, monotonicClock, ws } = base;
   const agendas = new InMemoryAgendaStore();
   const agendaDeadlines = makeAgendaDeadlines({
     clock: monotonicClock,
@@ -51,7 +51,6 @@ export function assembleAgenda(base: AssemblyBase, timer: TimerSide): AgendaPart
     send: (connId, msg) => ws.get().to.agenda.send(connId, msg),
     monotonicClock,
     deadlines: agendaDeadlines,
-    logger,
   });
   return {
     layer,

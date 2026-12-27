@@ -63,7 +63,6 @@ const INTENTIONALLY_NOT_SHOWN = new Set([
   //   本仕様（Issue #28・挙動不変）ではなく Issue #29 が扱う。
   //   https://github.com/tomohiroJin/tasuki-tools/issues/29
   "INTERNAL_ERROR",
-  "INVALID",
   "INVALID_COMMAND",
   "INVALID_JSON",
   "MESSAGE_TOO_LARGE",

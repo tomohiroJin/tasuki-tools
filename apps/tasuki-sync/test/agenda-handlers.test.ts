@@ -4,7 +4,7 @@
  * 依存はフェイクで組む。**配信は本物の `makeAgendaBroadcaster`** を通し、送り先の記録（`sent`）で観測する。
  * 時計は単調時計の偽物（手で進める）、期限の予約も偽物（張られた期限を記録し、手で発火させる）。
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
 import type { AgendaView } from "@tasuki/agenda-core";
 import { makeAgendaHandlers } from "../src/application/agenda-handlers.js";
@@ -18,7 +18,6 @@ import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { MonotonicClock } from "../src/ports/monotonic-clock.js";
 import type { AgendaServerMsg } from "../src/ports/agenda-server-msg.js";
-import { createLogger } from "../src/application/log/logger.js";
 import { SpyBroadcaster } from "./support/spy-broadcaster.js";
 import { FakeCodeGen } from "./support/fake-code-gen.js";
 import { spyHub } from "./support/hub.js";
@@ -40,7 +39,6 @@ interface Harness {
   store: InMemoryRoomStore;
   agendas: InMemoryAgendaStore;
   sent: Sent[];
-  logLines: string[];
   advance: (ms: number) => void;
   /** いま張られている期限（無ければ undefined） */
   armed: () => Armed | undefined;
@@ -61,8 +59,6 @@ function setup(): Harness {
   const record = (ids: string[], msg: AgendaServerMsg): void => {
     for (const connId of ids) sent.push({ connId, msg });
   };
-  const logLines: string[] = [];
-  const logger = createLogger((level, line) => logLines.push(`${level} ${line}`));
   let current: Armed | undefined;
   const deadlines: AgendaDeadlines = {
     arm: (_roomCode, atMs, onDue) => {
@@ -92,7 +88,6 @@ function setup(): Harness {
     send: (connId, msg) => record([connId], msg),
     monotonicClock,
     deadlines,
-    logger,
   });
   store.put({ code: ROOM, createdAt: 0, participants: [] });
   return {
@@ -100,7 +95,6 @@ function setup(): Harness {
     store,
     agendas,
     sent,
-    logLines,
     advance: (ms) => {
       now += ms;
     },
@@ -573,8 +567,9 @@ describe("シナリオの上限（境界のスキーマ）", () => {
 });
 
 describe("ログ", () => {
-  it("ステップの名前を入れて一通り操作しても、ロガーへ何も書かない", async () => {
+  it("ステップの名前を入れて一通り操作しても、console へ何も書かない", async () => {
     // Given
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => spyOn(console, m));
     const h = setup();
     await joined(h, "a-1", "Alice");
 
@@ -592,7 +587,8 @@ describe("ログ", () => {
     await h.handle("a-1", { command: "agenda.reset" });
 
     // Then
-    expect(h.logLines).toEqual([]);
+    expect(spies.flatMap((s) => s.mock.calls)).toEqual([]);
+    for (const s of spies) s.mockRestore();
   });
 });
 

@@ -214,6 +214,19 @@ describe('remove-participant の dispatch 側の門（G-5）', () => {
     return store;
   }
 
+  it('名簿に居ない participantId は not-joined で、removeFromRoom は呼ばれない（G-9）', () => {
+    // Given: 参加中のつもりの接続だが、名簿に居ない（片付けで外された）。対象は接続の無い人
+    const { handlers, ws, received } = setup({ participantId: 'gone', roomId: 'r1' }, roomWith([]));
+
+    // When
+    handlers.dispatch(ws, { type: 'remove-participant', participantId: 'p2' });
+
+    // Then
+    expect(received).toEqual([
+      { type: 'error', code: 'not-joined', message: 'ルームに参加していません' },
+    ]);
+  });
+
   it('接続中の対象は not-removable で、removeFromRoom は呼ばれない', () => {
     const { handlers, ws, received } = setup(
       { participantId: 'p1', roomId: 'r1' },

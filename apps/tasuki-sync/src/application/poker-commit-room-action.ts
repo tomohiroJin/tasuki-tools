@@ -80,8 +80,45 @@ export interface CommitRoomActionDeps {
 }
 
 /**
+ * 接続が「参加済みで、ルームがあり、名簿に居る」ことを確かめる。満たさなければエラーを応答して `undefined`。
+ * ルームを変える操作（`commitRoomAction`）と人の片付け（`remove-participant`）が同じ検査を通る。
+ */
+function memberStateOf(
+  { loadState, sendError }: Pick<CommitRoomActionDeps, 'loadState' | 'sendError'>,
+  ws: HandlerConnection,
+): { participantId: string; roomId: string; state: PokerRoomState } | undefined {
+  const { participantId, roomId } = ws.data;
+  if (participantId === null || roomId === null) {
+    sendError(ws, 'not-joined', POKER_ERROR_TEXT.NOT_JOINED);
+    return undefined;
+  }
+  const state = loadState(roomId);
+  if (!state) {
+    // **黙って落とさない（#171）。** 参加中のつもりの接続が、保管には無いルームを
+    // 指していることがありうる。ここで何も返さないと、利用者の画面には
+    // 「押しても反応しない」としか見えず、原因に辿り着けない。
+    // 破棄済みのルームを指しているという意味では join-room の空振りと同じなので、
+    // 同じ `room-not-found` を返す（画面はこのコードでページ全体をエラー表示に
+    // 切り替え、保存した identity を捨てる。apps/poker-web の `useRoomEntry`）。
+    //
+    // #171 の根治側（`handleJoinRoom` の冪等化）を入れたあと、この分岐へ至る
+    // 経路は分かっている限り無い。無応答という最悪の症状を残さないための備えである。
+    sendError(ws, 'room-not-found', POKER_ERROR_TEXT.ROOM_NOT_FOUND);
+    return undefined;
+  }
+  // **G-9: 名簿に居ない人の操作は拒む。** 見学者は「名簿に居て投票しない人」であり、
+  // 名簿に居ない人（片付けで外された人の接続など）とは別物である。ここで弾かないと
+  // 「名簿に居ない＝投票していない」と読まれて状態を動かしてしまう。何も変えない。
+  if (!state.room.participants.some((p) => p.id === participantId)) {
+    sendError(ws, 'not-joined', POKER_ERROR_TEXT.NOT_JOINED);
+    return undefined;
+  }
+  return { participantId, roomId, state };
+}
+
+/**
  * join 済み接続によるルーム状態変更の単一コミットポイント。
- * not-joined 検査 → ドメイン操作 → エラー応答/状態反映 → 自動公開の再評価（FR-008）→ 配信
+ * 参加の検査（{@link memberStateOf}）→ ドメイン操作 → エラー応答/状態反映 → 自動公開の再評価（FR-008）→ 配信
  * をここで一元的に行う。新しい操作の追加はドメイン関数を渡すだけでよい
  */
 export function createCommitRoomAction({
@@ -93,32 +130,9 @@ export function createCommitRoomAction({
   randomInt,
 }: CommitRoomActionDeps): CommitRoomAction {
   return function commitRoomAction(ws, action) {
-    const { participantId, roomId } = ws.data;
-    if (participantId === null || roomId === null) {
-      sendError(ws, 'not-joined', POKER_ERROR_TEXT.NOT_JOINED);
-      return;
-    }
-    const state = loadState(roomId);
-    if (!state) {
-      // **黙って落とさない（#171）。** 参加中のつもりの接続が、保管には無いルームを
-      // 指していることがありうる。ここで何も返さないと、利用者の画面には
-      // 「押しても反応しない」としか見えず、原因に辿り着けない。
-      // 破棄済みのルームを指しているという意味では join-room の空振りと同じなので、
-      // 同じ `room-not-found` を返す（画面はこのコードでページ全体をエラー表示に
-      // 切り替え、保存した identity を捨てる。apps/poker-web の `useRoomEntry`）。
-      //
-      // #171 の根治側（`handleJoinRoom` の冪等化）を入れたあと、この分岐へ至る
-      // 経路は分かっている限り無い。無応答という最悪の症状を残さないための備えである。
-      sendError(ws, 'room-not-found', POKER_ERROR_TEXT.ROOM_NOT_FOUND);
-      return;
-    }
-    // **G-9: 名簿に居ない人の操作は拒む。** 見学者は「名簿に居て投票しない人」であり、
-    // 名簿に居ない人（片付けで外された人の接続など）とは別物である。ここで弾かないと
-    // 「名簿に居ない＝投票していない」と読まれて状態を動かしてしまう。何も変えない。
-    if (!state.room.participants.some((p) => p.id === participantId)) {
-      sendError(ws, 'not-joined', POKER_ERROR_TEXT.NOT_JOINED);
-      return;
-    }
+    const member = memberStateOf({ loadState, sendError }, ws);
+    if (member === undefined) return;
+    const { participantId, state } = member;
     const voters = fragmentsOf(state.room);
     const result = action(state.round, participantId, voters);
     if (result.isErr()) {
@@ -161,13 +175,6 @@ export interface DispatchDeps {
 }
 
 /**
- * 検証済みメッセージを種別ごとのユースケースへ振り分ける。
- *
- * `switch` の後ろで `msg` を `never` へ代入して網羅性を**型で**強制する。
- * `ClientMessage` に種別が増えて枝が足りなければ、そこで型検査が落ちて気づける
- * （`void` 関数は `default` が無くても通るので、この代入が無いと黙って素通りする）。
- */
-/**
  * 隠しモードのゲームの最中にも受ける操作（#403 G-11）。**ここに無い操作は `table-in-play` で拒む。**
  *
  * 拒む側ではなく受ける側を並べる: 見積もりの操作を新しく足したとき、ここへ足し忘れても
@@ -185,6 +192,13 @@ const ALLOWED_DURING_GAME: ReadonlySet<ClientMessage['type']> = new Set([
   'table-close',
 ]);
 
+/**
+ * 検証済みメッセージを種別ごとのユースケースへ振り分ける。
+ *
+ * `switch` の後ろで `msg` を `never` へ代入して網羅性を**型で**強制する。
+ * `ClientMessage` に種別が増えて枝が足りなければ、そこで型検査が落ちて気づける
+ * （`void` 関数は `default` が無くても通るので、この代入が無いと黙って素通りする）。
+ */
 export function createDispatch({
   handleCreateRoom,
   handleJoinRoom,
@@ -260,22 +274,10 @@ export function createDispatch({
         guarded(ws, closeGame);
         return;
       case 'remove-participant': {
-        // 参加済みで名簿に居る人だけが外せる（G-9 と同じ検査）。
-        const { participantId, roomId } = ws.data;
-        if (participantId === null || roomId === null) {
-          sendError(ws, 'not-joined', POKER_ERROR_TEXT.NOT_JOINED);
-          return;
-        }
-        const state = loadState(roomId);
-        // 参加済みなのにルームが保管に無い（破棄済み）。ほかの操作と同じく room-not-found（#171）。
-        if (state === undefined) {
-          sendError(ws, 'room-not-found', POKER_ERROR_TEXT.ROOM_NOT_FOUND);
-          return;
-        }
-        if (!state.room.participants.some((p) => p.id === participantId)) {
-          sendError(ws, 'not-joined', POKER_ERROR_TEXT.NOT_JOINED);
-          return;
-        }
+        // 参加済みで名簿に居る人だけが外せる（G-9）。
+        const member = memberStateOf({ loadState, sendError }, ws);
+        if (member === undefined) return;
+        const { participantId, roomId, state } = member;
         const target = state.room.participants.find((p) => p.id === msg.participantId);
         if (target === undefined) {
           sendError(ws, 'participant-not-found', POKER_ERROR_TEXT.PARTICIPANT_NOT_FOUND);

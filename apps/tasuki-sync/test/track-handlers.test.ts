@@ -4,7 +4,7 @@
  * 依存はフェイクで組む。**配信は本物の `makeTrackBroadcaster`** を通し、送り先の記録（`sent`）で観測する。
  * 時計は単調時計の偽物（手で進める）。
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
 import { UNDO_WINDOW_MS, type TrackView } from "@tasuki/track-core";
 import { makeTrackHandlers } from "../src/application/track-handlers.js";
@@ -17,7 +17,6 @@ import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { MonotonicClock } from "../src/ports/monotonic-clock.js";
 import type { TrackServerMsg } from "../src/ports/track-server-msg.js";
-import { createLogger } from "../src/application/log/logger.js";
 import { SpyBroadcaster } from "./support/spy-broadcaster.js";
 import { FakeCodeGen } from "./support/fake-code-gen.js";
 import { spyHub } from "./support/hub.js";
@@ -37,7 +36,6 @@ interface Harness {
   store: InMemoryRoomStore;
   tracks: InMemoryTrackStore;
   sent: Sent[];
-  logLines: string[];
   advance: (ms: number) => void;
 }
 
@@ -51,8 +49,6 @@ function setup(): Harness {
   const record = (ids: string[], msg: TrackServerMsg): void => {
     for (const connId of ids) sent.push({ connId, msg });
   };
-  const logLines: string[] = [];
-  const logger = createLogger((level, line) => logLines.push(`${level} ${line}`));
   const broadcaster = makeTrackBroadcaster({ store, tracks, clock: monotonicClock, wallClock: clock, send: record });
   const handlers = makeTrackHandlers({
     store,
@@ -69,7 +65,6 @@ function setup(): Harness {
     broadcaster,
     send: (connId, msg) => record([connId], msg),
     monotonicClock,
-    logger,
   });
   store.put({ code: ROOM, createdAt: 0, participants: [] });
   return {
@@ -77,7 +72,6 @@ function setup(): Harness {
     store,
     tracks,
     sent,
-    logLines,
     advance: (ms) => {
       now += ms;
     },
@@ -391,8 +385,9 @@ describe("うちわけの接続の守り", () => {
     expect(errorsTo(h, "a-1")).toEqual(["INVALID_JSON", "INVALID_COMMAND", "INVALID_COMMAND"]);
   });
 
-  it("作業名をログに書かない（ハンドラはログを書かない）", async () => {
+  it("作業名をログに書かない（ハンドラは console へ何も書かない）", async () => {
     // Given
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => spyOn(console, m));
     const h = setup();
     await joined(h, "a-1", "Alice");
 
@@ -402,6 +397,7 @@ describe("うちわけの接続の守り", () => {
     await h.handle("a-1", { command: "track.pin", label: "秘密の案件名", pinned: true });
 
     // Then
-    expect(h.logLines).toEqual([]);
+    expect(spies.flatMap((s) => s.mock.calls)).toEqual([]);
+    for (const s of spies) s.mockRestore();
   });
 });

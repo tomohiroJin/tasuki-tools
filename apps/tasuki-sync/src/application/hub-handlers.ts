@@ -95,7 +95,7 @@ export interface HubHandlers {
 }
 
 export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
-  const { hub, timers, topicBroadcaster } = deps;
+  const { hub, topicBroadcaster } = deps;
 
   function fail(connId: string, code: string, message: string): void {
     hub.sendTo(connId, { type: "error", code, message });
@@ -263,11 +263,7 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
       cmd,
       tool: TOOL_HUB,
       reply: (msg) => hub.sendTo(connId, msg),
-      afterJoin: ({ timer }) => {
-        // ハブからの参加（ツールを宣言しない）では、`joinRoom` は保管にある timer の状態をそのまま返すので、
-        // この保管は何も変えない。#91 PR 3 までは AI 鍵の欄がここで変わりえたので保管していた。
-        // #366 より前は名簿の保管の前に置いていたが、同じ値を置き直すだけなので順は結果を変えない。
-        if (timer !== undefined) timers.put(timer);
+      afterJoin: () => {
         // いまのお題を本人へ 1 通（E4）。**名簿の保管のあとに呼ぶ**（ルームの在否を名簿で見るため）。
         topicBroadcaster.sendCurrent(connId, cmd.code);
         deps.takeaway.sendCurrent(connId, cmd.code);
