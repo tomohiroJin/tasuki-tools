@@ -306,6 +306,12 @@ function main() {
     process.exitCode = 1;
     return;
   }
+  // 一緒に渡すと --simulate だけが効き、同じ run で測って分けた良く見えすぎる値を、他の run の案と読み違える（#856）
+  if (simulate && leaveOneOut) {
+    console.error("[measure-mutation-costs] --simulate と --leave-one-out は一緒に使えません。片方ずつ流してください");
+    process.exitCode = 1;
+    return;
+  }
   const { runs, dropped } = readRuns(files, new Set(MUTATIONS.map(controlGroupKey)));
   console.log(`run ${runs.length} 個: ${runs.map((r) => `${r.name}（${r.records.length} 件）`).join("・")}`);
   if (dropped > 0) console.log(`（いまの宣言に無い組の変異 ${dropped} 件は数えない）`);

@@ -4976,4 +4976,11 @@ export const PKG_MUTATIONS = [
     tests: ["vitest-dom-timeout.test.mjs"],
     note: "#856 のレビュー。include の形は正しいままなので、画面のテストが 1 件も流れないことに誰も気づかない。",
   },
+  {
+    label: "重さを測る道具が、--simulate と --leave-one-out を一緒に渡しても止まらない",
+    patch: "scripts--measure-costs-both-modes-silent.patch",
+    pkg: "scripts",
+    tests: ["measure-mutation-costs.test.mjs"],
+    note: "#856。黙って --simulate だけが効き、同じ run で測って分けた良く見えすぎる値を、他の run の案と読み違える。",
+  },
 ];

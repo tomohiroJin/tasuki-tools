@@ -282,7 +282,7 @@ git apply --check scripts/mutations/<名前>.patch   # 1 件だけ
 変異をシャード（`--shard`）・ワーカー（`--jobs`）へ分けるときの重さは、2 つの値で決まります。どちらも **CI の実測の秒数**に合わせて持ちます
 （手元の値で決めない。2026-11-05 の測り直しでは、手元の値の見積もりは、bun は組ごとの実測 ÷ 見積もりの中央値が 0.12（約 8 倍の過大）でも合計はほぼ合い、node は合計が約 0.6 倍の過小だった）。
 
-- **ランナーごとの既定値**（`scripts/lib/mutation-weights.mjs` の `RUNNER_COST_SECONDS`。対照 1 回と検出 1 回の秒数。vitest 3/2.7・bun 0.6/1.7・node 1/0.6）。
+- **ランナーごとの既定値**（`scripts/lib/mutation-weights.mjs` の `RUNNER_COST_SECONDS`。対照 1 回と検出 1 回の秒数。vitest 2.2/1.7・bun 0.5/1.1・node 0.6/0.5。#856 で測り直した値）。
   表に無い組はこれで見積もります
 - **重い組の表**（`scripts/lib/mutation-weights.mjs` の `MEASURED_GROUPS`。行は `pkg`・`tests`・`control`・`mutation`。鍵は対照の組の鍵 `controlGroupKey` と同じで、表の下で作る）。
   組（`pkg` と `tests` の並びが同じ変異の束。対照実行を使い回す単位）によって 1 回 0.1 秒から 60 秒まで開くので、**重い組だけ**を実測で載せます。
@@ -295,14 +295,14 @@ git apply --check scripts/mutations/<名前>.patch   # 1 件だけ
 
 ### 測り方（既定値も表も、同じ手順）
 
-1. **run を選ぶ。** main の CI の run を、離れた 2 つ以上（できれば 5 つほど。同じ組でも run ごとに最大 2 倍揺れる）。`mutation (1)〜(3)` が全部あるもの
+1. **run を選ぶ。** main の CI の run を、離れた 2 つ以上（できれば 5 つほど。同じ組でも run ごとに最大 2 倍揺れる）。`mutation (k)` が全部あるもの
    （文書だけの変更の run は変異を流さない）。`gh api "repos/<owner>/<repo>/actions/runs?branch=main&event=push"` で一覧できる
 2. **ログを取る。** run ごとに `mutation (k)` の job の id を引き、ログを保存する。
    ```bash
    gh api repos/<owner>/<repo>/actions/runs/<run>/jobs --jq '.jobs[] | select(.name | test("^mutation \\(")) | "\(.id) \(.name)"'
    gh api repos/<owner>/<repo>/actions/jobs/<job id>/logs > <run>-<k>.log
    ```
-3. **数える。** 1 つの run のログ 3 つを `,` でつなぎ、run ごとに引数に並べる。
+3. **数える。** 1 つの run のログ（シャードの数だけ）を `,` でつなぎ、run ごとに引数に並べる。
    ```bash
    node scripts/measure-mutation-costs.mjs a-1.log,a-2.log,a-3.log b-1.log,b-2.log,b-3.log
    ```
@@ -318,9 +318,9 @@ git apply --check scripts/mutations/<名前>.patch   # 1 件だけ
    値は run の平均を半秒単位に丸める。目安に当たらなくなった行は消す。**変異の無い組は載せない**（原則 X）。
    重いテストを指す変異を足すときに、その run の CI のログで測って足す（例: `scripts/wiring-audit-structure-sc039.test.mjs` は約 60 秒と #544 で測られているが、いま指す変異が無いので載せていない）。
    案は、表の行と既定値が互いに依るので、変わらなくなるまで繰り返した結果が出る
-6. **効果を確かめてから直す。** `--simulate` は、各 run の変異の集合を `--shard k/3`・`--jobs 4` で分けたときの各ワーカーの実測の秒数
+6. **効果を確かめてから直す。** `--simulate` は、各 run の変異の集合を `--shard k/n`（`--shards <n>`。CI の本数を渡す。既定は 3）・`--jobs 4` で分けたときの各ワーカーの実測の秒数
    （シャードの最長・ワーカー全体の最長と最短・差）を、**基準の重み**と**測り直した案の重み**で並べる（`--shards`・`--jobs` で形を変えられる）。
-   案を測った run そのものでは良く見えすぎるので、`--leave-one-out`（他の run から測った案で残した run を分ける）も見る。
+   案を測った run そのものでは良く見えすぎるので、`--leave-one-out`（他の run から測った案で残した run を分ける。`--simulate` とは別に流す）も見る。
    「基準」は既定ではいまのコードの重みで、直した後は直す前の値を再現できないので、`--baseline <json>` で明示できる（下の「直す前」の JSON）。
    run ごとの揺れが大きく（同じ組が 2 倍違う）、割れない大きな組（test-shuffled は 1 組で約 4 分）が最長を決めるので、
    差は run ごとに数十秒動く。**「縮む」と言い切らず、run ごとの数字と、悪化した run を書く。** 2026-11-05 の 5 run（最長/差、秒）:
@@ -333,7 +333,9 @@ git apply --check scripts/mutations/<名前>.patch   # 1 件だけ
    | 41981719850（4cdca8c） | 217/66 | 214/62 | **245/96（悪化）** |
    | 41969924963（632d784） | 318/164 | 293/111 | 293/136 |
 
-   「直す前」の列は `--simulate --baseline`、「他の 4 run の案」の列は `--leave-one-out --baseline` に、次の JSON（2026-11-05 の f48d2f9 の既定値と表の 9 行）を渡すと再現できる。
+   2026-12-27（#856。`--shards 5`）は 3 run の最長/差が、直す前 622/338・535/255・586/314 → 他の 2 run の案 593/267・495/167・548/250（「直す前」の値は、PR #866 の前の `mutation-weights.mjs` にある）。
+
+   上の表の「直す前」の列は `--simulate --baseline`、「他の 4 run の案」の列は `--leave-one-out --baseline` に、次の JSON（2026-11-05 の f48d2f9 の既定値と表の 9 行）を渡すと再現できる。
    リポジトリには置かない（二度と変わらない記録で、置くと表と一緒に保守する対象が増える。原則 X）。形は `parseBaseline`（`scripts/measure-mutation-costs.mjs`）。
 
    ```json

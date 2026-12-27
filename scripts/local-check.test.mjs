@@ -15,7 +15,7 @@ test("CI の全検査と matrix の全シャードを同じ引数で導く", () 
   assert.ok(checks.some((c) => c.command.includes("node --test $targets")));
   assert.deepEqual(planChecks(checks, "full", false), checks);
   assert.deepEqual(checks.filter((c) => c.job === "mutation" && !c.reason).map((c) => c.env), [
-    { SHARD_INDEX: "0", SHARD_TOTAL: "5" }, { SHARD_INDEX: "1", SHARD_TOTAL: "5" }, { SHARD_INDEX: "2", SHARD_TOTAL: "5" }, { SHARD_INDEX: "3", SHARD_TOTAL: "5" }, { SHARD_INDEX: "4", SHARD_TOTAL: "5" },
+    { SHARD_INDEX: "0", SHARD_TOTAL: "6" }, { SHARD_INDEX: "1", SHARD_TOTAL: "6" }, { SHARD_INDEX: "2", SHARD_TOTAL: "6" }, { SHARD_INDEX: "3", SHARD_TOTAL: "6" }, { SHARD_INDEX: "4", SHARD_TOTAL: "6" }, { SHARD_INDEX: "5", SHARD_TOTAL: "6" },
   ]);
 });
 
@@ -25,7 +25,7 @@ test("E2E（#801）は e2e-shard の matrix の全シャードを同じ引数で
   // シャードの境目の重み（#856）も CI と同じものを渡す。渡さないと、手元のシャードが CI と違う組になる
   const weights = /PWTEST_SHARD_WEIGHTS: "([\d:]+)"/.exec(workflow)?.[1];
   assert.ok(weights, "前提: ci.yml に重みがあること");
-  assert.deepEqual(shards.map((c) => c.env), [0, 1, 2, 3].map((i) => ({ SHARD_INDEX: String(i), SHARD_TOTAL: "4", PWTEST_SHARD_WEIGHTS: weights })));
+  assert.deepEqual(shards.map((c) => c.env), [0, 1, 2, 3, 4].map((i) => ({ SHARD_INDEX: String(i), SHARD_TOTAL: "5", PWTEST_SHARD_WEIGHTS: weights })));
   assert.equal(new Set(shards.map((c) => c.command)).size, 1);
   // build は全シャードで 1 回だけ（シャードの数だけ流さない）
   assert.equal(checks.filter((c) => c.job === "e2e-shard" && c.command === "pnpm build").length, 1);
@@ -77,17 +77,26 @@ test("CI に足した検査・変えた引数が自動で全件の段に入る",
 });
 
 test("読めない YAML・CI 固有の環境を黙って無視しない", () => {
+  // matrix の行は e2e-shard と mutation の 2 か所にあり、数が同じだと字では区別できないので、ジョブの始まりから探して足す
+  const withPlatform = (job) => {
+    const at = workflow.indexOf("        shard: [", workflow.indexOf(`\n  ${job}:\n`));
+    const end = workflow.indexOf("\n", at);
+    return `${workflow.slice(0, end)}\n        platform: [linux, mac]${workflow.slice(end)}`;
+  };
   for (const changed of [
     workflow.replace("run: pnpm lint", "run: >\n          pnpm lint"),
     workflow.replace("run: pnpm lint", "run: pnpm lint\n        env:\n          EXTRA: true"),
-    workflow.replace("shard: [1, 2, 3, 4, 5]", "shard: [1, 2, 3, 4]\n        platform: [linux, mac]"),
-    workflow.replace("shard: [1, 2, 3, 4]\n", "shard: [1, 2, 3, 4]\n        platform: [linux, mac]\n"),
+    withPlatform("e2e-shard"),
+    withPlatform("mutation"),
     workflow.replace("run: pnpm lint", "run: echo ${{ secrets.EXAMPLE }}"),
     workflow.replace("      - run: pnpm lint", "      - {run: pnpm lint}"),
     workflow.replace("    runs-on: ubuntu-latest", "    env:\n      EXTRA: true\n    runs-on: ubuntu-latest"),
     workflow.replace('COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"', 'EXTRA: "true"'),
     workflow.replace("- run: pnpm lint", "- uses: example/validation@v1\n      - run: pnpm lint"),
-  ]) assert.throws(() => deriveChecks(changed));
+  ]) {
+    assert.notEqual(changed, workflow, "前提: 置き換えが当たること");
+    assert.throws(() => deriveChecks(changed));
+  }
 });
 
 test("速い段は build・E2E を理由つきで省略し、変異を --changed にする", () => {

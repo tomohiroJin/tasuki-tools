@@ -378,6 +378,13 @@ describe("CLI の配線: 小さなログを子プロセスで流す（#550 の�
     assert.match(r.stdout, new RegExp(declared.tests[0].replace(/[.]/g, "\\.")));
   });
 
+  test("--simulate と --leave-one-out を一緒に渡すと、片方だけを黙って出さずに止まる（#856）", () => {
+    const r = run("--simulate", "--leave-one-out", "--shards", "1", "--jobs", "1", ...files);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /一緒に使えません/);
+    assert.equal(r.stdout, "");
+  });
+
   test("--leave-one-out は、残した run 以外（run の数 − 1）から測った案で分ける", () => {
     const r = run("--leave-one-out", "--shards", "1", "--jobs", "1", ...files);
     assert.equal(r.status, 0, r.stderr);
