@@ -4983,4 +4983,32 @@ export const PKG_MUTATIONS = [
     tests: ["measure-mutation-costs.test.mjs"],
     note: "#856。黙って --simulate だけが効き、同じ run で測って分けた良く見えすぎる値を、他の run の案と読み違える。",
   },
+  {
+    label: "ドメインエラー型の監査が、宣言の漏れの照合を呼ばない",
+    patch: "scripts--error-shape-undeclared-unwired.patch",
+    pkg: "scripts",
+    tests: ["wiring-audit-domain-error-shape.test.mjs"],
+    note: "#856。新しいエラー型を宣言へ足し忘れても緑のままで、その型が表示文言を持っても誰も気づかない。",
+  },
+  {
+    label: "ドメインエラー型の監査が、interface で書いた型の漏れを見ない",
+    patch: "scripts--error-shape-interface-not-collected.patch",
+    pkg: "scripts",
+    tests: ["audit-domain-error-shape.test.mjs"],
+    note: "#856。多くの core は interface でエラーを書くので、足し忘れの大半を見落とす。",
+  },
+  {
+    label: "ドメインエラー型の監査が、漏れの照合で置き場を見ず名前だけで比べる",
+    patch: "scripts--error-shape-key-without-file.patch",
+    pkg: "scripts",
+    tests: ["audit-domain-error-shape.test.mjs"],
+    note: "#856。別のパッケージの同じ名前の型が宣言にあるだけで、足し忘れが緑になる。",
+  },
+  {
+    label: "ドメインエラー型の監査が、実在しない型の除外を見逃す",
+    patch: "scripts--error-shape-stale-exclusion.patch",
+    pkg: "scripts",
+    tests: ["audit-domain-error-shape.test.mjs"],
+    note: "#856。消えた型の除外が残り、後で同じ名前のドメインエラー型を足したときに黙って対象から外れる。",
+  },
 ];

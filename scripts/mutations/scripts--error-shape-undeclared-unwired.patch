@@ -1,0 +1,12 @@
+diff --git a/scripts/audit-domain-error-shape.mjs b/scripts/audit-domain-error-shape.mjs
+index 40fe1f74f..8ddc065dc 100644
+--- a/scripts/audit-domain-error-shape.mjs
++++ b/scripts/audit-domain-error-shape.mjs
+@@ -374,7 +374,6 @@ function main() {
+   console.log(`  宣言の漏れを探した core のソース: ${coreSources.size} ファイル・除外 ${NOT_DOMAIN_ERRORS.length} 型`);
+ 
+   const problems = DOMAIN_ERROR_TARGETS.flatMap((t) => findDomainErrorProblems(t, sources));
+-  problems.push(...findUndeclaredErrorProblems(coreSources, DOMAIN_ERROR_TARGETS, NOT_DOMAIN_ERRORS));
+   if (problems.length > 0) {
+     for (const p of problems) console.error(p);
+     console.error(`\n${problems.length} 件の問題があります`);

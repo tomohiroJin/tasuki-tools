@@ -6,8 +6,12 @@ import { fileURLToPath } from "node:url";
 import {
   DOMAIN_ERROR_TARGETS,
   FORBIDDEN_FIELDS,
+  NOT_DOMAIN_ERRORS,
   findDeclarationSpan,
   findDomainErrorProblems,
+  findErrorTypeNames,
+  findUndeclaredErrorProblems,
+  isCoreSource,
 } from "./audit-domain-error-shape.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -191,7 +195,92 @@ describe("findDomainErrorProblems", () => {
   });
 });
 
+describe("findErrorTypeNames: 名前が Error で終わる宣言を集める", () => {
+  test("type・interface・class の宣言を、公開・非公開・型引数つきのどれでも拾う", () => {
+    // Given
+    const src = [
+      "export type AError = { code: 'a' };",
+      "export interface BError<C extends string = string> {",
+      "  code: C;",
+      "}",
+      "type CError =",
+      "  | { code: 'c' };",
+      "interface DError extends BError {}",
+      "export class EError extends Error {}",
+      "export declare abstract class FError {}",
+    ].join("\n");
+    // When / Then
+    assert.deepEqual(findErrorTypeNames(src), ["AError", "BError", "CError", "DError", "EError", "FError"]);
+  });
+
+  test("import・re-export の並びと、Error で終わらない名前は拾わない", () => {
+    // Given: `type GameError,` は宣言ではなく取り込み
+    const src = [
+      "import {",
+      "  type GameError,",
+      "  type LastError",
+      "} from './card-game.js';",
+      "export type { RoundError } from './round.js';",
+      "export type ErrorCode = 'x';",
+      "export type RoomErrorCode = 'y';",
+      "// type CommentError = 1;",
+    ].join("\n");
+    // When / Then
+    assert.deepEqual(findErrorTypeNames(src), []);
+  });
+});
+
+describe("isCoreSource", () => {
+  test("core の src の下（入れ子も）だけを見て、テストと core でないパッケージは見ない", () => {
+    assert.equal(isCoreSource("packages/x-core/src/errors.ts"), true);
+    assert.equal(isCoreSource("packages/x-core/src/deep/errors.ts"), true);
+    assert.equal(isCoreSource("packages/x-core/src/errors.test.ts"), false);
+    assert.equal(isCoreSource("packages/x-core/test/src/errors.ts"), false);
+    assert.equal(isCoreSource("packages/protocol/src/boundary.ts"), false);
+  });
+});
+
+describe("findUndeclaredErrorProblems: 宣言の漏れと、除外の腐り", () => {
+  const FILE = "packages/x-core/src/errors.ts";
+  const sources = new Map([[FILE, "export type AError = { code: 'a' };\nexport type BError = { code: 'b' };\n"]]);
+  const a = { file: FILE, type: "AError" };
+  const b = { file: FILE, type: "BError" };
+
+  test("宣言か理由つきの除外のどちらかに全部あれば、問題を返さない", () => {
+    assert.deepEqual(findUndeclaredErrorProblems(sources, [a], [{ ...b, reason: "境界の型" }]), []);
+  });
+
+  test("どちらにも無い型を、ファイルと名前で名指しする", () => {
+    const problems = findUndeclaredErrorProblems(sources, [a], []);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /packages\/x-core\/src\/errors\.ts の BError/);
+  });
+
+  test("同じ名前でも、別のファイルの宣言では埋め合わせにならない", () => {
+    const problems = findUndeclaredErrorProblems(sources, [a, { file: "packages/y-core/src/errors.ts", type: "BError" }], []);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /errors\.ts の BError/);
+  });
+
+  test("実在しない型の除外・理由の無い除外・宣言と除外の両方にある型は、どれも問題にする", () => {
+    const gone = findUndeclaredErrorProblems(sources, [a, b], [{ file: FILE, type: "GoneError", reason: "昔あった" }]);
+    assert.equal(gone.length, 1);
+    assert.match(gone[0], /除外にあるが実在しない.*GoneError/);
+    const noReason = findUndeclaredErrorProblems(sources, [a], [{ ...b, reason: " " }]);
+    assert.equal(noReason.length, 1);
+    assert.match(noReason[0], /理由がありません.*BError/);
+    const both = findUndeclaredErrorProblems(sources, [a, b], [{ ...b, reason: "境界の型" }]);
+    assert.equal(both.length, 1);
+    assert.match(both[0], /宣言と除外の両方.*BError/);
+  });
+});
+
 describe("宣言（DOMAIN_ERROR_TARGETS）と実物の突合", () => {
+  test("ProtocolError は理由つきの除外にあり、宣言には無い", () => {
+    assert.ok(NOT_DOMAIN_ERRORS.some((e) => e.type === "ProtocolError"));
+    assert.ok(!DOMAIN_ERROR_TARGETS.some((t) => t.type === "ProtocolError"));
+  });
+
   test("宣言した全ファイル・全型が実在し、いま問題は 0 件", () => {
     // Given: 実物を読む（検査本体と同じ読み方）
     const sources = new Map();

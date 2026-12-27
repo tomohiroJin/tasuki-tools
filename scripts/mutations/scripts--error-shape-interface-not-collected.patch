@@ -1,0 +1,13 @@
+diff --git a/scripts/audit-domain-error-shape.mjs b/scripts/audit-domain-error-shape.mjs
+index 40fe1f74f..454920b07 100644
+--- a/scripts/audit-domain-error-shape.mjs
++++ b/scripts/audit-domain-error-shape.mjs
+@@ -302,7 +302,7 @@ export function isCoreSource(file) {
+  */
+ export function findErrorTypeNames(source) {
+   const re =
+-    /^\s*(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:type|interface|class)\s+(\w*Error)\s*(?:[=<{]|extends\b|implements\b)/gm;
++    /^\s*(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:type|class)\s+(\w*Error)\s*(?:[=<{]|extends\b|implements\b)/gm;
+   return [...source.matchAll(re)].map((m) => m[1]);
+ }
+ 
