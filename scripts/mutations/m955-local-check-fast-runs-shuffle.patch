@@ -2,7 +2,7 @@
 +++ b/scripts/local-check.mjs
 @@ -114,7 +114,7 @@
        mutationSeen = true;
-       return { job: check.job, command: "node scripts/mutation-check.mjs --changed" };
+       return { job: check.job, command: "node scripts/mutation-check.mjs --changed --jobs auto" };
      }
 -    if (check.job === "e2e-shard" || check.job === "e2e-webkit" || check.job === "shuffle" || check.command === "pnpm build") {
 +    if (check.job === "e2e-shard" || check.job === "e2e-webkit" || check.command === "pnpm build") {

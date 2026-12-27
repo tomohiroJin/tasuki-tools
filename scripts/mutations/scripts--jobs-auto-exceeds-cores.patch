@@ -1,0 +1,13 @@
+diff --git a/scripts/lib/mutation-parallel.mjs b/scripts/lib/mutation-parallel.mjs
+index 0372ec683..dade29bc7 100644
+--- a/scripts/lib/mutation-parallel.mjs
++++ b/scripts/lib/mutation-parallel.mjs
+@@ -54,7 +54,7 @@ export function decideJobs(requested, { seconds, cores, isClean }) {
+   if (requested !== "auto") return { jobs: requested, note: null };
+   if (seconds < AUTO_JOBS_MIN_SECONDS) return { jobs: 1, note: null };
+   if (!isClean()) return { jobs: 1, note: "⚠ 未コミットの変更があるので、並列にしません（宣言の表・パッチ・入口だけなら直列で流れ、ほかのファイルもあれば流す前に止まります）" };
+-  return { jobs: Math.min(AUTO_JOBS_MAX, cores), note: null };
++  return { jobs: AUTO_JOBS_MAX, note: null };
+ }
+ 
+ /**

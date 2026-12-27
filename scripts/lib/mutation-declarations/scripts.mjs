@@ -5025,4 +5025,25 @@ export const PKG_MUTATIONS = [
     tests: ["audit-domain-error-shape.test.mjs"],
     note: "#856 のレビュー。走査の置き場が一部のパッケージへ狭まっても緑で、残りの漏れが黙って見えなくなる。",
   },
+  {
+    label: "--jobs auto が、未コミットの変更があっても並列を選ぶ",
+    patch: "scripts--jobs-auto-ignores-dirty.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-parallel.test.mjs"],
+    note: "#856。宣言の表やパッチを書いている途中の check:fast が、並列の「未コミットの変更があると流せません」で止まる。",
+  },
+  {
+    label: "--jobs auto が、数秒で終わる実行も並列にする",
+    patch: "scripts--jobs-auto-short-run-parallel.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-parallel.test.mjs"],
+    note: "#856。数件だけの --changed が、作業ツリーの準備の約 20 秒を毎回待つ。",
+  },
+  {
+    label: "--jobs auto が、コアの数より多く並列にする",
+    patch: "scripts--jobs-auto-exceeds-cores.patch",
+    pkg: "scripts",
+    tests: ["lib/mutation-parallel.test.mjs"],
+    note: "#856。4 コアの機械で 8 個が取り合い、時間切れの失敗を「検出」と読み違える。",
+  },
 ];

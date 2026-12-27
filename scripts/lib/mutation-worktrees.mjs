@@ -127,7 +127,7 @@ export async function runInWorktrees(selected, jobs, full, selector, selection, 
   if (failedInstall !== -1) {
     console.error(
       `[mutation-check] 作業ツリー ${dirs[failedInstall]} に依存を入れられませんでした（pnpm install --offline --store-dir ${storeDir}）。\n` +
-        "本体で pnpm install を済ませてから再実行してください。\n\n--- 出力（末尾） ---\n" +
+        "本体で pnpm install を済ませてから再実行してください（--jobs を付けなければ、作業ツリーを作らずに直列で流せます）。\n\n--- 出力（末尾） ---\n" +
         installs[failedInstall].output.split("\n").slice(-40).join("\n"),
     );
     return 1;

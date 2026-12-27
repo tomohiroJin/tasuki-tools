@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import {
   parseJobs,
+  decideJobs,
+  AUTO_JOBS_MAX,
+  AUTO_JOBS_MIN_SECONDS,
   planWorkers,
   workerArgs,
   worktreeDirFor,
@@ -36,14 +39,47 @@ describe("parseJobs: --jobs の解釈", () => {
     assert.equal(parseJobs(["--shard", "1/2", "--jobs", "2"]), 2);
   });
 
+  test("auto はそのまま返す（数は見込みを出してから decideJobs が決める）", () => {
+    assert.equal(parseJobs(["--changed", "--jobs", "auto"]), "auto");
+  });
+
   test("不正な値はエラー", () => {
-    for (const bad of ["0", "-1", "1.5", "a", "", "4x"]) {
+    for (const bad of ["AUTO", "auto2", "0", "-1", "1.5", "a", "", "4x"]) {
       assert.throws(() => parseJobs(["--jobs", bad]), /--jobs/, bad);
     }
   });
 
   test("2 回書いたらエラー（どちらが効くかを決めない）", () => {
     assert.throws(() => parseJobs(["--jobs", "2", "--jobs", "3"]), /1 回だけ/);
+  });
+});
+
+describe("decideJobs: --jobs auto の数の決め方", () => {
+  const long = { seconds: AUTO_JOBS_MIN_SECONDS, cores: 32, isClean: () => true };
+
+  test("数を書いた指定は、見込みにも作業ツリーの汚れにも依らずそのまま使う", () => {
+    assert.deepEqual(decideJobs(3, { seconds: 1, cores: 1, isClean: () => false }), { jobs: 3, note: null });
+  });
+
+  test("見込みが境目以上なら並列、境目より短ければ直列（準備の時間の方が長くなるため）", () => {
+    assert.equal(decideJobs("auto", long).jobs, AUTO_JOBS_MAX);
+    assert.deepEqual(decideJobs("auto", { ...long, seconds: AUTO_JOBS_MIN_SECONDS - 1 }), { jobs: 1, note: null });
+  });
+
+  test("コアの数を超えない。上限も超えない", () => {
+    assert.equal(decideJobs("auto", { ...long, cores: 4 }).jobs, 4);
+    assert.equal(decideJobs("auto", { ...long, cores: 1 }).jobs, 1);
+    assert.equal(decideJobs("auto", { ...long, cores: AUTO_JOBS_MAX + 1 }).jobs, AUTO_JOBS_MAX);
+  });
+
+  test("未コミットの変更があれば直列に倒し、理由を知らせる（写しに入らず、並列では止まるため）", () => {
+    const r = decideJobs("auto", { ...long, isClean: () => false });
+    assert.equal(r.jobs, 1);
+    assert.match(r.note, /⚠ 未コミットの変更/);
+  });
+
+  test("短いときは作業ツリーの汚れを調べない（git に聞く手間を省く）", () => {
+    decideJobs("auto", { ...long, seconds: 1, isClean: () => assert.fail("調べた") });
   });
 });
 

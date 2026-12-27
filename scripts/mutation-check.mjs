@@ -18,6 +18,7 @@
  *   node scripts/mutation-check.mjs --pkg apps/roulette-web  pkg の完全一致で選ぶ
  *   node scripts/mutation-check.mjs --shard 2/4         全件を 4 つに分けた 2 つ目（#481。CI のジョブ分け）
  *   node scripts/mutation-check.mjs --jobs 4            作業ツリーを 4 つに分けて並列に流す（#481。どの選び方とも組める）
+ *   node scripts/mutation-check.mjs --changed --jobs auto  見込みが長く、未コミットの変更が無ければ並列に流す（#856。check:fast が使う）
  *   node scripts/mutation-check.mjs --changed --plan    流さずに、件数・見込みの時間・基準の新しさだけを出す（#508）
  *   選び方は 1 回に 1 つ。知らない指定はエラー。CI は全件を --shard で分け、各ジョブが --jobs で並列に流す。
  *   選び方の規則は scripts/lib/mutation-select.mjs と設計正本
@@ -82,6 +83,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
+import os from "node:os";
 import { isDirectRun } from "./lib/direct-run.mjs";
 import { restoreVerdict, filesAfterRestore } from "./lib/mutation-restore-verdict.mjs";
 import { exitAfterFlush, createShutdownGate } from "./lib/exit-after-flush.mjs";
@@ -96,7 +98,7 @@ import {
   formatForecast,
 } from "./lib/mutation-select.mjs";
 import { createControlCache } from "./lib/mutation-control-cache.mjs";
-import { parseJobs, parseTestWorkers } from "./lib/mutation-parallel.mjs";
+import { decideJobs, parseJobs, parseTestWorkers } from "./lib/mutation-parallel.mjs";
 import { MUTATIONS } from "./lib/mutation-declarations.mjs";
 import { MUTATIONS_DIR, REPO_ROOT, WORKSPACE_ROOT, DECLARATIONS_DIR, DECLARATIONS_ENTRY } from "./lib/mutation-paths.mjs";
 import {
@@ -110,7 +112,7 @@ import {
   baseFreshnessLine,
 } from "./lib/mutation-git.mjs";
 import { acquireLock } from "./lib/mutation-lock.mjs";
-import { affectedFilesOf, writeMarker, clearMarker, recoverFromCrashedRun, checkoutFromIndex } from "./lib/mutation-marker.mjs";
+import { MARKER_PATH, affectedFilesOf, writeMarker, clearMarker, recoverFromCrashedRun, checkoutFromIndex } from "./lib/mutation-marker.mjs";
 import { decideMutationRestore, sleepSync, RESTORE_MAX_ATTEMPTS, RESTORE_RETRY_DELAY_MS } from "./lib/mutation-restore.mjs";
 import { assertToolchain, assertMutationTestsExist, assertMutationPatchesBijective } from "./lib/mutation-preflight.mjs";
 import { runTests, controlKeyOf, weightOfGroup, isHeavyGroup } from "./lib/mutation-runner.mjs";
@@ -248,16 +250,22 @@ function main() {
   let resolved;
   let selection;
   let jobs;
+  let jobsNote;
   let testWorkers;
   try {
     selector = parseSelector(process.argv.slice(2));
-    jobs = parseJobs(process.argv.slice(2));
+    const requestedJobs = parseJobs(process.argv.slice(2));
     testWorkers = parseTestWorkers(process.argv.slice(2));
     if (selector.kind === "changed" && selector.baseExplicit && !refExists(selector.base)) {
       throw new Error(`--base の ref が見つかりません: ${selector.base}`);
     }
     resolved = resolveSelector(selector);
     selection = selectMutations(MUTATIONS, resolved);
+    ({ jobs, note: jobsNote } = decideJobs(requestedJobs, {
+      seconds: estimateSeconds(selection.selected.map((s) => s.mutation), weightOfGroup, 1, isHeavyGroup),
+      cores: os.availableParallelism(),
+      isClean: () => gitStatusPorcelainStrict().trim() === "",
+    }));
   } catch (e) {
     console.error(`[mutation-check] ${e.message}`);
     process.exitCode = 1;
@@ -271,6 +279,7 @@ function main() {
   for (const line of [header, ...forecastLines(selector, selection, resolved, jobs, baseFreshnessLine)]) {
     console.log(`[mutation-check] ${line}`);
   }
+  if (jobsNote !== null) console.log(`[mutation-check] ${jobsNote}`);
   if (planOnly) {
     // 見込みを出しただけ。**変異は 1 件も流していない**（緑の意味を取り違えない）
     console.log("[mutation-check] --plan: 見込みだけを出しました。変異は流していません。");
@@ -285,10 +294,17 @@ function main() {
 
   // 未コミット変更の検査より前に行う。前回の異常終了で残った変異を、
   // その検査に引っかからせるのではなく自分で片付けるため。
+  const hadLeftover = fs.existsSync(MARKER_PATH);
   const recovered = restoreVerdict(recoverFromCrashedRun());
   if (!recovered.proceed) {
     process.exitCode = recovered.exitCode;
     return;
+  }
+  // `--jobs auto` は、前回の実行が残した変異も「未コミットの変更」と数えて直列に決めている（#856）。**ここで並列に決め直さない**:
+  // 残った変異が `scripts/lib/` にあったとき、このプロセスは変異の当たったモジュールを読み込んだままで、ファイルを戻しても直らない
+  // （並列の後片づけの判定が壊れたまま、別の実行の作業ツリーを消す例をレビューで再現した）
+  if (hadLeftover && jobsNote !== null) {
+    console.log("[mutation-check] ⚠ 前回の実行が残した変異を戻しました。この回は並列にしません。ほかに未コミットの変更が無ければ、次の回から並列になります");
   }
 
   if (!assertMutationTestsExist() || !assertMutationPatchesBijective()) {
