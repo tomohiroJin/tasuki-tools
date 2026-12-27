@@ -8,7 +8,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDirectRun } from "./lib/direct-run.mjs";
-import { structureNotices, defaultBaselineOutput, defaultCurrentOutput } from "./lib/structure-metrics.mjs";
+import { repoNotices } from "./lib/structure-metrics.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -19,7 +19,7 @@ export function formatNotices(lines, markdown) {
 }
 
 async function run(markdown) {
-  const lines = await structureNotices({ baseline: () => defaultBaselineOutput(ROOT), current: () => defaultCurrentOutput(ROOT) });
+  const lines = await repoNotices(ROOT);
   process.stdout.write(formatNotices(lines, markdown));
 }
 

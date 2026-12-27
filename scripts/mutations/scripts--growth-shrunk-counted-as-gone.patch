@@ -1,0 +1,12 @@
+diff --git a/scripts/lib/structure-metrics.mjs b/scripts/lib/structure-metrics.mjs
+--- a/scripts/lib/structure-metrics.mjs
++++ b/scripts/lib/structure-metrics.mjs
+@@ -98,7 +98,7 @@ export function describeGrowth(id, baseOutput, currentOutput, exists, baseFiles) {
+   const floor = id === "SC040" ? SC040_LIMIT : 0;
+   const current = parseDetails(currentOutput, id);
+   if (current.size === 0) return [`${id} の内訳を読めないため、増えたファイルを出せません`];
+-  const gone = [...base].filter(([file]) => !current.has(file) && !exists(file)).map(([, d]) => d.lines);
++  const gone = [...base].filter(([file]) => !current.has(file)).map(([, d]) => d.lines);
+   const isMoved = (f) => {
+     const at = baseFiles.has(f.file) ? -1 : gone.indexOf(f.lines);
+     if (at >= 0) gone.splice(at, 1);

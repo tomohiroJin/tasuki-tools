@@ -5103,6 +5103,20 @@ export const PKG_MUTATIONS = [
     note: "#856 のレビュー。移動の多い PR で名指しの枠が埋まり、本当に増えたファイルが隠れる。",
   },
   {
+    label: "後退の知らせが、前から在ったファイルを移動先と数える",
+    patch: "scripts--growth-existing-file-counted-as-moved.patch",
+    pkg: "scripts",
+    tests: ["lib/structure-metrics.test.mjs"],
+    note: "#869 のレビュー。前から在ったファイルに増えた写しに「移動なら増えていない」と付き、名指しの後ろへ回って隠れる。",
+  },
+  {
+    label: "後退の知らせが、内訳から外れただけのファイルを無くなったと数える",
+    patch: "scripts--growth-shrunk-counted-as-gone.patch",
+    pkg: "scripts",
+    tests: ["lib/structure-metrics.test.mjs"],
+    note: "#869 のレビュー。写しを解いた PR で、本当に増えた写しに「移動なら増えていない」と付き、名指しの後ろへ回って隠れる。",
+  },
+  {
     label: "基準の展開で、先に終わった tar への書き込みの失敗を受け止めない",
     patch: "scripts--baseline-tar-epipe-unhandled.patch",
     pkg: "scripts",

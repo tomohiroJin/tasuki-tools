@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { METRICS, describeGrowth, parseMetrics, findMetricRegressions, structureNotices, defaultBaselineOutput, defaultCurrentOutput, isUsableBaseline } from "./structure-metrics.mjs";
+import { METRICS, describeGrowth, parseMetrics, findMetricRegressions, structureNotices, repoNotices, defaultBaselineOutput, defaultCurrentOutput, isUsableBaseline } from "./structure-metrics.mjs";
 
 const TABLE = (over = {}) => {
   const v = { SC027: "0 | 0 | PASS", SC028: "1 | 0 | 未達", SC029: "86 | 0 | 未達", SC030: "17 | 0 | 未達", SC031: "13 | 0 | 未達",
@@ -96,9 +96,12 @@ describe("structureNotices", () => {
 describe("SC040・SC041 の後退は、増えたファイルを名指しする（#856）", () => {
   const notices = (baseOver, baseDetails, nowOver, nowDetails) =>
     structureNotices({
-      baseline: async () => ({ output: [TABLE(baseOver), ...baseDetails].join("\n"), label: "abc" }),
+      baseline: async () => ({ output: [TABLE(baseOver), ...baseDetails].join("\n"), label: "abc", files: new Set() }),
       current: async () => [TABLE(nowOver), ...nowDetails].join("\n"),
+      exists: () => true,
     });
+  const gone = () => false;
+  const none = new Set();
 
   test("増えたファイルだけを、増えた行の多い順に、前の行数と一緒に出す。どの行も最後の一覧に出る ⚠ の形", async () => {
     const lines = await notices(
@@ -124,23 +127,65 @@ describe("SC040・SC041 の後退は、増えたファイルを名指しする�
   test("移動・改名らしいファイルは、増えた行が多くても後ろへ回し、そう書く", () => {
     const base = ["SC040.内訳 | old.ts | 579", "SC040.内訳 | hub.ts | 647"].join("\n");
     const now = ["SC040.内訳 | new.ts | 579", "SC040.内訳 | hub.ts | 648"].join("\n");
-    assert.deepEqual(describeGrowth("SC040", base, now), [
+    assert.deepEqual(describeGrowth("SC040", base, now, gone, none), [
       "SC040 hub.ts: 647 → 648 行",
-      "SC040 new.ts: 目安以内か新しいパス → 579 行（同じ行数のファイルが消えている。移動なら増えていない）",
+      "SC040 new.ts: 目安以内か新しいパス → 579 行（同じ行数のファイルが無くなっている。移動なら増えていない）",
     ]);
   });
 
   test("移動の相手は 1 対 1。余分に増えた分は移動と書かない", () => {
     const now = ["SC040.内訳 | a.ts | 400", "SC040.内訳 | b.ts | 400"].join("\n");
-    assert.deepEqual(describeGrowth("SC040", "SC040.内訳 | old.ts | 400", now), [
+    assert.deepEqual(describeGrowth("SC040", "SC040.内訳 | old.ts | 400", now, gone, none), [
       "SC040 b.ts: 目安以内か新しいパス → 400 行",
-      "SC040 a.ts: 目安以内か新しいパス → 400 行（同じ行数のファイルが消えている。移動なら増えていない）",
+      "SC040 a.ts: 目安以内か新しいパス → 400 行（同じ行数のファイルが無くなっている。移動なら増えていない）",
+    ]);
+  });
+
+  test("内訳から外れただけで今も在るファイル（写しが解けた・縮んだ）は、移動の相手に数えない", () => {
+    const base = ["SC041.内訳 | a.ts | 20 | b.ts", "SC041.内訳 | b.ts | 20 | a.ts"].join("\n");
+    const now = ["SC041.内訳 | c.ts | 20 | d.ts", "SC041.内訳 | d.ts | 20 | c.ts"].join("\n");
+    // a.ts だけが無くなった: 移動らしいのは 1 本だけ
+    assert.deepEqual(describeGrowth("SC041", base, now, (file) => file === "b.ts", new Set(["a.ts", "b.ts"])), [
+      "SC041 d.ts: 0 → 20 行（写しの相手: c.ts）",
+      "SC041 c.ts: 0 → 20 行（写しの相手: d.ts）（同じ行数のファイルが無くなっている。移動なら増えていない）",
+    ]);
+  });
+
+  test("基準に在ったファイルに新しく写しができても、移動先に数えない", () => {
+    const now = ["SC041.内訳 | c.ts | 20 | d.ts", "SC041.内訳 | d.ts | 20 | c.ts"].join("\n");
+    assert.deepEqual(describeGrowth("SC041", "SC041.内訳 | a.ts | 20 | b.ts", now, gone, new Set(["a.ts", "c.ts", "d.ts"])), [
+      "SC041 c.ts: 0 → 20 行（写しの相手: d.ts）",
+      "SC041 d.ts: 0 → 20 行（写しの相手: c.ts）",
+    ]);
+  });
+
+  test("実際の作業ツリーで、無くなったファイル・今も在るファイル・前から在ったファイルを見分ける", async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sm-moved-"));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sm-moved-tmp-"));
+    t.after(() => { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(tmp, { recursive: true, force: true }); });
+    const git = (...a) => execFileSync("git", a, { cwd: dir, encoding: "utf8", stdio: "pipe" });
+    const audit = (lines, ...details) =>
+      fs.writeFileSync(path.join(dir, "scripts/audit-structure.mjs"), `console.log(${JSON.stringify([TABLE({ SC040: `超過 ${lines} 行（2 ファイル） | 増やさない | —` }), ...details].join("\n"))});`);
+    git("init", "-q", "-b", "main");
+    fs.mkdirSync(path.join(dir, "scripts"));
+    audit(150, "SC040.内訳 | moved.ts | 400", "SC040.内訳 | shrunk.ts | 350");
+    fs.writeFileSync(path.join(dir, "shrunk.ts"), "1");
+    fs.writeFileSync(path.join(dir, "w.ts"), "1");
+    git("add", ".");
+    git("-c", "user.name=t", "-c", "user.email=t@e.x", "commit", "-qm", "i");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    audit(200, "SC040.内訳 | w.ts | 400", "SC040.内訳 | x.ts | 400", "SC040.内訳 | y.ts | 350", "SC040.内訳 | z.ts | 350");
+    assert.deepEqual((await repoNotices(dir, tmp)).slice(1), [
+      "⚠   SC040 w.ts: 目安以内か新しいパス → 400 行",
+      "⚠   SC040 y.ts: 目安以内か新しいパス → 350 行",
+      "⚠   SC040 z.ts: 目安以内か新しいパス → 350 行",
+      "⚠   SC040 x.ts: 目安以内か新しいパス → 400 行（同じ行数のファイルが無くなっている。移動なら増えていない）",
     ]);
   });
 
   test("前からあるファイルは、消えたファイルと同じ行数まで伸びても移動と書かない", () => {
     const base = ["SC040.内訳 | old.ts | 400", "SC040.内訳 | a.ts | 350"].join("\n");
-    assert.deepEqual(describeGrowth("SC040", base, "SC040.内訳 | a.ts | 400"), ["SC040 a.ts: 350 → 400 行"]);
+    assert.deepEqual(describeGrowth("SC040", base, "SC040.内訳 | a.ts | 400", gone, new Set(["old.ts", "a.ts"])), ["SC040 a.ts: 350 → 400 行"]);
   });
 
   test("内訳を読めなければ、名指しできないことを知らせる", async () => {

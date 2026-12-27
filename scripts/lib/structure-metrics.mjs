@@ -87,18 +87,20 @@ export function parseDetails(output, id) {
 /**
  * 増えたファイルを、増えた行の多い順に名指しする（数だけでは直す場所が分からない）。
  * 内訳には、上限以内・写しの無いファイルは出ない。基準に無い名前は、縮んでいたのか新しいパスなのかを区別できないので、そのとおりに書く。
- * 移動・改名らしいもの（基準にだけ在る名前と、今だけ在る名前の行数が同じ）は、後ろへ回してそう書く。
+ * 移動・改名らしいもの（今は無いファイルと、基準に無かったファイルの行数が同じ）は、後ろへ回してそう書く。
  * 行数の一致だけでは移動と言い切れないので、隠さない（隠すと、偶然同じ行数の新しい写しが消える）。
+ * @param {(file: string) => boolean} exists 今の作業ツリーにそのファイルが在るか。内訳から外れただけ（縮んだ・写しが解けた）のファイルを、無くなったと数えないために要る
+ * @param {Set<string>} baseFiles 基準に在った全ファイル。前から在ったファイルの写しが増えたのを、移動先と数えないために要る
  */
-export function describeGrowth(id, baseOutput, currentOutput) {
+export function describeGrowth(id, baseOutput, currentOutput, exists, baseFiles) {
   const base = parseDetails(baseOutput, id);
   // 基準の内訳に無いファイルは、SC040 なら上限以内だった。増えた分は上限から数える
   const floor = id === "SC040" ? SC040_LIMIT : 0;
   const current = parseDetails(currentOutput, id);
   if (current.size === 0) return [`${id} の内訳を読めないため、増えたファイルを出せません`];
-  const gone = [...base].filter(([file]) => !current.has(file)).map(([, d]) => d.lines);
+  const gone = [...base].filter(([file]) => !current.has(file) && !exists(file)).map(([, d]) => d.lines);
   const isMoved = (f) => {
-    const at = f.before === null ? gone.indexOf(f.lines) : -1;
+    const at = baseFiles.has(f.file) ? -1 : gone.indexOf(f.lines);
     if (at >= 0) gone.splice(at, 1);
     return at >= 0;
   };
@@ -111,7 +113,7 @@ export function describeGrowth(id, baseOutput, currentOutput) {
   const none = id === "SC040" ? "目安以内か新しいパス" : "0";
   const lines = grew
     .slice(0, GREW_MAX)
-    .map((f) => `${id} ${f.file}: ${f.before ?? none} → ${f.lines} 行${f.partners ? `（写しの相手: ${f.partners}）` : ""}${f.moved ? "（同じ行数のファイルが消えている。移動なら増えていない）" : ""}`);
+    .map((f) => `${id} ${f.file}: ${f.before ?? none} → ${f.lines} 行${f.partners ? `（写しの相手: ${f.partners}）` : ""}${f.moved ? "（同じ行数のファイルが無くなっている。移動なら増えていない）" : ""}`);
   if (grew.length > GREW_MAX) lines.push(`${id} ほか ${grew.length - GREW_MAX} ファイル`);
   return lines;
 }
@@ -152,10 +154,10 @@ export function findMetricRegressions(base, current, baseOutput = null) {
 
 /**
  * check:fast の知らせの行を作る。
- * @param {{ baseline: () => Promise<{ output: string, label: string }>, current: () => Promise<string> }} deps
+ * @param {{ baseline: () => Promise<{ output: string, label: string, files: Set<string> }>, current: () => Promise<string>, exists: (file: string) => boolean }} deps
  * @returns {Promise<string[]>} `⚠` で始まる行は最後の一覧でもう一度出る
  */
-export async function structureNotices({ baseline, current }) {
+export async function structureNotices({ baseline, current, exists }) {
   let base;
   let now;
   try {
@@ -175,7 +177,7 @@ export async function structureNotices({ baseline, current }) {
   if (regressions.length > 0) {
     lines.push(`⚠ 構造監査の合否の無い指標が後退しています（merge-base ${base.label} と比べて。落とさない）: ${regressions.join(" / ")}`);
     for (const id of ["SC040", "SC041"]) {
-      if (regressed.includes(id)) lines.push(...describeGrowth(id, base.output, now).map((l) => `⚠   ${l}`));
+      if (regressed.includes(id)) lines.push(...describeGrowth(id, base.output, now, exists, base.files).map((l) => `⚠   ${l}`));
     }
   }
   if (unreadable.length > 0) {
@@ -183,6 +185,15 @@ export async function structureNotices({ baseline, current }) {
   }
   if (lines.length === 0) lines.push(`構造監査の合否の無い指標は、merge-base ${base.label} から後退していません`);
   return lines;
+}
+
+/** `root` の作業ツリーを merge-base と比べた知らせ。 */
+export function repoNotices(root, tmp = os.tmpdir()) {
+  return structureNotices({
+    baseline: () => defaultBaselineOutput(root, tmp),
+    current: () => defaultCurrentOutput(root, tmp),
+    exists: (file) => fs.existsSync(path.join(root, file)),
+  });
 }
 
 /** 子プロセスを走らせて標準出力を返す（失敗なら投げる）。 */
@@ -220,14 +231,15 @@ export function defaultCurrentOutput(root, tmp = os.tmpdir()) {
   return run(process.execPath, ["scripts/audit-structure.mjs", "--details"], { cwd: dir }).finally(() => fs.rmSync(dir, { recursive: true, force: true }));
 }
 
-/** merge-base の構造監査の出力（SHA で控える）。 */
+/** merge-base の構造監査の出力（SHA で控える）と、そのコミットの全ファイル。 */
 export async function defaultBaselineOutput(root, tmp = os.tmpdir()) {
   const sha = execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   const label = sha.slice(0, 7);
+  const files = new Set(execFileSync("git", ["ls-tree", "-r", "-z", "--name-only", sha], { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).split("\0"));
   const cache = path.join(tmp, `tasuki-structure-baseline-${sha}.txt`);
   try {
     const cached = fs.readFileSync(cache, "utf8");
-    if (isUsableBaseline(cached)) return { output: cached, label };
+    if (isUsableBaseline(cached)) return { output: cached, label, files };
     // 空・途中までの控えは捨てて取り直す
   } catch {
     // 控えが無ければ測る
@@ -257,7 +269,7 @@ export async function defaultBaselineOutput(root, tmp = os.tmpdir()) {
       fs.writeFileSync(part, output);
       fs.renameSync(part, cache);
     }
-    return { output, label };
+    return { output, label, files };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

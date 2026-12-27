@@ -45,7 +45,7 @@ describe("本物の構造監査の出力を、知らせの側が読める（#856
 
   test("内訳のファイルを名指しできる", () => {
     const [file, { lines }] = [...parseDetails(output, "SC040")][0];
-    assert.ok(describeGrowth("SC040", "", output).includes(`SC040 ${file}: 目安以内か新しいパス → ${lines} 行`));
+    assert.ok(describeGrowth("SC040", "", output, () => true, new Set()).includes(`SC040 ${file}: 目安以内か新しいパス → ${lines} 行`));
   });
 });
 
