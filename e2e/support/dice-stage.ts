@@ -339,9 +339,6 @@ export const STAGE_WORKER_CHUNK = /\/assets\/stage-worker-[\w-]+\.js$/;
 /** 主スレッドで描くとき（`data-renderer="main"`）にだけ届く描画器の塊（`dice-renderer-*.js`）。Worker で描くあいだは届かない */
 export const MAIN_RENDERER_CHUNK = /\/assets\/dice-renderer-[\w-]+\.js$/;
 
-/** 舞台の描き方（`data-renderer`）。Worker の `OffscreenCanvas` で描くか、主スレッドで描くか */
-export type StageRenderer = 'worker' | 'main';
-
 /** 舞台の根の `data-renderer`。 */
 export async function stageRenderer(page: Page): Promise<string | null> {
   return stageRoot(page).getAttribute('data-renderer');

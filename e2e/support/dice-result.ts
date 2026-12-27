@@ -290,11 +290,6 @@ export function csvButton(page: Page): Locator {
   return page.getByRole('button', { name: 'CSV で保存', exact: true });
 }
 
-/** ログの行の id（`data-roll`）の並び（新しい順）。 */
-export async function entryIds(page: Page): Promise<string[]> {
-  return page.locator('.dice-entry').evaluateAll((els) => els.map((el) => el.getAttribute('data-roll') ?? ''));
-}
-
 /** 領域の上端から見えている先頭の行の id と、その行の画面の上の位置（px）。読んでいる位置の目印にする */
 export async function firstVisibleEntry(page: Page): Promise<{ id: string; top: number }> {
   return logScroller(page).evaluate((region) => {

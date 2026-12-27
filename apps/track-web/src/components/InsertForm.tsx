@@ -7,10 +7,8 @@
  * 範囲の誤り（時刻が無い・順が逆・いまより先）は送る前にここで示し、それ以外の拒否はサーバーの文が画面の上に出る。
  */
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { MAX_LABEL_INPUT, type SegmentKind } from '@tasuki/track-core';
+import type { SegmentKind } from '@tasuki/track-core';
 import {
-  EDIT_KIND_FIELD,
-  EDIT_NAME_FIELD,
   INSERT_CANCEL,
   INSERT_END_FIELD,
   INSERT_ERROR_FUTURE,
@@ -26,11 +24,10 @@ import {
   INSERT_START_FIELD,
   INSERT_SUBMIT,
   INSERT_YESTERDAY_NOTE,
-  KIND_BREAK,
-  KIND_WORK,
 } from '../copy';
 import { insertPreviewOf, insertRangeOf, type InsertRangeError } from '../time-input';
 import { OPEN_TICK_MS } from '../track-view';
+import { NameKindFields } from './NameKindFields';
 import { ReadRangeHint } from './ReadRangeHint';
 
 const ERROR_TEXT: Record<InsertRangeError, string> = {
@@ -51,8 +48,6 @@ interface Props {
 
 export function InsertForm({ epochWallMs, getNow, tzOffsetMin, canOperate, onInsert, onClose }: Props) {
   const headingId = useId();
-  const nameId = useId();
-  const kindId = useId();
   const modeId = useId();
   const startId = useId();
   const endId = useId();
@@ -94,26 +89,7 @@ export function InsertForm({ epochWallMs, getNow, tzOffsetMin, canOperate, onIns
     <form className="track-insert ui-panel ui-stack" aria-labelledby={headingId} noValidate onSubmit={submit}>
       <h3 id={headingId}>{INSERT_HEADING}</h3>
       <div className="track-editor-row">
-        <div className="track-field">
-          <label htmlFor={nameId}>{EDIT_NAME_FIELD}</label>
-          <input
-            id={nameId}
-            className="ui-input"
-            type="text"
-            value={kind === 'break' ? '' : label}
-            maxLength={MAX_LABEL_INPUT}
-            disabled={kind === 'break'}
-            autoComplete="off"
-            onChange={(event) => setLabel(event.target.value)}
-          />
-        </div>
-        <div className="track-field">
-          <label htmlFor={kindId}>{EDIT_KIND_FIELD}</label>
-          <select id={kindId} className="ui-select" value={kind} onChange={(event) => setKind(event.target.value === 'break' ? 'break' : 'work')}>
-            <option value="work">{KIND_WORK}</option>
-            <option value="break">{KIND_BREAK}</option>
-          </select>
-        </div>
+        <NameKindFields label={label} kind={kind} onLabelChange={setLabel} onKindChange={setKind} />
       </div>
       <div className="track-editor-row">
         <div className="track-field">

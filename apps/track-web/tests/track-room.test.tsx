@@ -675,6 +675,24 @@ describe('抜けを足す', () => {
     expect(timeline.queryByText(/^読み取った時間/)).toBeNull();
   });
 
+  it('Given 作業名を打った / When 種類を休憩にして作業へ戻す / Then 休憩の間は名前の欄が空で押せず、戻すと打った名前が出る', () => {
+    // Given
+    const timeline = openInsert();
+    const name = timeline.getByRole('textbox', { name: EDIT_NAME_FIELD });
+    const kind = timeline.getByRole('combobox', { name: EDIT_KIND_FIELD });
+    fireEvent.change(name, { target: { value: 'Call' } });
+    // When: 休憩にする
+    fireEvent.change(kind, { target: { value: 'break' } });
+    // Then
+    expect(name).toBeDisabled();
+    expect(name).toHaveValue('');
+    // When: 作業へ戻す
+    fireEvent.change(kind, { target: { value: 'work' } });
+    // Then
+    expect(name).toBeEnabled();
+    expect(name).toHaveValue('Call');
+  });
+
   it('Given 始まりと長さ・種類は休憩 / When 足す / Then 終わりは始まりに長さを足した位置で、名前は空になる', () => {
     const view = stoppedTrack();
     const timeline = openInsert(view);

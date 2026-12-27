@@ -181,8 +181,7 @@ test.describe('文字が背景に対して読める（WCAG AA）', () => {
     await page.getByRole('button', { name: 'セッションを開始' }).click();
     await expect(page.getByRole('timer')).toBeVisible();
     // 余裕の薄い組: 最も薄い字 × 最も明るい面（4.52:1）。
-    //   翡翠の「初級」（`--ok` を `--ok-tint` 越しに felt-800 に置く・4.61:1）は固定から外した。
-    //   #91 PR 3 で難易度バッジごと撤去した。この色の組はもう timer に出ない
+    //   翡翠の「初級」バッジの組は固定しない（#91 PR 3 で難易度バッジごと撤去し、timer に出ない）
     const [subtle, panel2] = await resolveColors(page, ['--bone-subtle', '--panel-2']);
 
     // When

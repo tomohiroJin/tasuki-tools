@@ -17,10 +17,6 @@ import {
   EDGE_SET_BUTTON,
   EDGE_START,
   EDIT_APPLY_BUTTON,
-  EDIT_KIND_FIELD,
-  EDIT_NAME_FIELD,
-  KIND_BREAK,
-  KIND_WORK,
   REMOVE_BUTTON,
   SPLIT_BUTTON,
   SPLIT_HEADING,
@@ -34,6 +30,7 @@ import {
 import type { TrackActions } from '../hooks/use-track-sync';
 import { edgePositionOf, edgePreviewOf, splitPositionOf, type InsertPreview } from '../time-input';
 import { OPEN_TICK_MS, clockOf, steppedEdge } from '../track-view';
+import { NameKindFields } from './NameKindFields';
 import { ReadRangeHint } from './ReadRangeHint';
 
 const MS_PER_MIN = 60_000;
@@ -53,8 +50,6 @@ interface Props {
 }
 
 export function SegmentEditor({ view, segment, nowMs, getNow, tzOffsetMin, canOperate, actions, onRemoved }: Props) {
-  const nameId = useId();
-  const kindId = useId();
   const splitTimeId = useId();
   const splitNameId = useId();
   const splitErrorId = useId();
@@ -129,26 +124,7 @@ export function SegmentEditor({ view, segment, nowMs, getNow, tzOffsetMin, canOp
   return (
     <div className="track-editor ui-stack">
       <form className="track-editor-row" onSubmit={applyName}>
-        <div className="track-field">
-          <label htmlFor={nameId}>{EDIT_NAME_FIELD}</label>
-          <input
-            id={nameId}
-            className="ui-input"
-            type="text"
-            value={kind === 'break' ? '' : label}
-            maxLength={MAX_LABEL_INPUT}
-            disabled={kind === 'break'}
-            autoComplete="off"
-            onChange={(event) => setLabel(event.target.value)}
-          />
-        </div>
-        <div className="track-field">
-          <label htmlFor={kindId}>{EDIT_KIND_FIELD}</label>
-          <select id={kindId} className="ui-select" value={kind} onChange={(event) => setKind(event.target.value === 'break' ? 'break' : 'work')}>
-            <option value="work">{KIND_WORK}</option>
-            <option value="break">{KIND_BREAK}</option>
-          </select>
-        </div>
+        <NameKindFields label={label} kind={kind} onLabelChange={setLabel} onKindChange={setKind} />
         <button type="submit" className="ui-button ui-button--secondary ui-button--sm" disabled={!canOperate}>
           {EDIT_APPLY_BUTTON}
         </button>

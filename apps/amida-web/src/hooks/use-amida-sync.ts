@@ -39,12 +39,12 @@ const TEXTS = {
   retryExhausted: RETRY_EXHAUSTED_TEXT,
 } as const;
 
-/** 用意の書き換え（`amida.draft` の引数）。行き先の行・外した人・伏せる設定を丸ごと送る */
 /** 受けた返事（`n` は受けた順。同じ番号・結果でも新しい返事と見分ける） */
 export interface AmidaAckState extends AmidaAck {
   readonly n: number;
 }
 
+/** 用意の書き換え（`amida.draft` の引数）。行き先の行・外した人・伏せる設定を丸ごと送る */
 export interface DraftRequest {
   readonly rows: readonly { readonly id: string; readonly name: string; readonly count: number }[];
   readonly excluded: readonly string[];

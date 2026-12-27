@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { parseRoute, redirectTo } from './router';
 import { usePokerSync } from './hooks/useSync';
-import { ConnectionBanner, RoomCallNotice } from '@tasuki/web-kit/room';
+import { ConnectionBanner, LoadingView, RoomCallNotice } from '@tasuki/web-kit/room';
 import { RoomPage } from './pages/RoomPage';
 
 function useRoute() {
@@ -13,24 +13,6 @@ function useRoute() {
     return () => removeEventListener('popstate', onPopState);
   }, []);
   return route;
-}
-
-/**
- * 玄関へ送り返している間の画面（#95 S5c 追補・利用者の実画面フィードバック）。
- *
- * 旧入口（`TopPage`）を撤去したので、ルームコードを伴わない URL には行き先が無く、
- * `App` は玄関へ送り返すだけになった。遷移が終わるまでの待ち時間は実ブラウザでは
- * 目に見える長さになるため、**待っていることが分かる表示**を置く
- * （timer の `ui/Loading.tsx` と同じ文言・同じ役割）。
- */
-function RedirectingView() {
-  return (
-    <main className="ui-page ui-page--prose">
-      <p className="loading-note ui-note" role="status">
-        読み込んでいます…
-      </p>
-    </main>
-  );
 }
 
 export function App() {
@@ -51,8 +33,9 @@ export function App() {
 
   // **送り返している間も白いままにしない**（#95 S5c 追補・利用者の実画面フィードバック）。
   // `location.replace` が効くまでの間、ここで `null` を返すと画面には何も出ない。
+  // ルームコードを伴わない URL は行き先が無く（旧入口の `TopPage` は撤去した）、待っていると分かる表示を置く。
   const page =
-    route.name === 'room' ? <RoomPage roomId={route.roomId} sync={sync} /> : <RedirectingView />;
+    route.name === 'room' ? <RoomPage roomId={route.roomId} sync={sync} /> : <LoadingView />;
 
   return (
     <>

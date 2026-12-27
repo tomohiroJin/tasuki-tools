@@ -12,7 +12,6 @@ export const SECRET_LABEL = '伏せて振る';
 export const ROLL_BUTTON = '振る';
 export const ROLLING_HINT = '前のダイスが止まるまで振れません';
 
-export const PRESETS_HEADING = 'よく使う式';
 export const FACES_HEADING = 'ダイスを選ぶ';
 export const MODIFIER_LABEL = '修正値';
 export const PREVIEW_HEADING = 'これから振るダイス';
