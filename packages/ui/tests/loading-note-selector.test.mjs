@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readToolIds } from '../../../scripts/lib/tools.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (p) => readFileSync(root + p, 'utf8');
@@ -24,10 +23,13 @@ test('Given packages/web-kit/src/room/loading-view.tsx / When 読み込み中の
   assert.deepEqual(hits[0][1].split(/\s+/).sort(), ['loading-note', 'ui-note']);
 });
 
-// timer-web は読み込み中の一言を web-kit の LoadingView で描かないので除く
-const APPS = readToolIds(root).filter((id) => id !== 'timer');
+// 道具の画面の顔ぶれは apps/*-web の実在から導く。timer-web は読み込み中の一言を web-kit の LoadingView で描かないので除く
+const APPS = readdirSync(root + 'apps')
+  .filter((name) => name.endsWith('-web') && name !== 'timer-web')
+  .map((name) => name.slice(0, -'-web'.length))
+  .sort();
 
-test('Given 道具の一覧 / When timer を除く / Then 見るアプリが残る（0 件で素通りしない）', () => {
+test('Given apps の道具の画面 / When timer を除く / Then 見るアプリが残る（0 件で素通りしない）', () => {
   assert.ok(APPS.length > 0);
 });
 

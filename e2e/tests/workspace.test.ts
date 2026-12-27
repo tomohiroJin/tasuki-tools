@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { readToolIds } from '../../scripts/lib/tools.mjs';
+import { TOOL_IDS } from '../support/tool-lists';
 
 function findRepoRoot(from: string): string {
   let dir = from;
@@ -42,7 +42,7 @@ describe('e2e パッケージの登録', () => {
         ? (pkg as { dependencies: Record<string, string> }).dependencies
         : {};
     // Then: どれも workspace 依存として宣言されている（道具の顔ぶれは同期サーバーの一覧から導く）
-    const names = ['@tasuki/landing', ...readToolIds(REPO_ROOT).map((id) => `@tasuki/${id}-web`)];
+    const names = ['@tasuki/landing', ...TOOL_IDS.map((id) => `@tasuki/${id}-web`)];
     for (const name of names) expect(deps[name], name).toBe('workspace:*');
   });
 });

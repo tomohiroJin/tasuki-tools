@@ -12,14 +12,14 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { readToolIds } from '../../scripts/lib/tools.mjs';
 import { FRAGMENT_SOURCES, REPO_ROOT } from '../harness/paths';
+import { TOOL_IDS } from '../support/tool-lists';
 
 const DEPLOY_ROOT = path.join(REPO_ROOT, 'deploy');
 
 /** 道具と 1 対 1 でない断片（`05-hub-ws.conf` と `90-landing.conf`）。道具の断片は 1 つに 1 本。 */
 const NON_TOOL_FRAGMENTS = 2;
-const EXPECTED_COUNT = readToolIds(REPO_ROOT).length + NON_TOOL_FRAGMENTS;
+const EXPECTED_COUNT = TOOL_IDS.length + NON_TOOL_FRAGMENTS;
 
 /**
  * `deploy/<app>/caddy/*.conf` を実際にディスクから列挙する。
