@@ -170,17 +170,24 @@ describe("SC040・SC041 の後退は、増えたファイルを名指しする�
     fs.mkdirSync(path.join(dir, "scripts"));
     audit(150, "SC040.内訳 | moved.ts | 400", "SC040.内訳 | shrunk.ts | 350");
     fs.writeFileSync(path.join(dir, "shrunk.ts"), "1");
-    fs.writeFileSync(path.join(dir, "w.ts"), "1");
+    fs.mkdirSync(path.join(dir, "src"));
+    fs.writeFileSync(path.join(dir, "src/w.ts"), "1");
     git("add", ".");
     git("-c", "user.name=t", "-c", "user.email=t@e.x", "commit", "-qm", "i");
     git("update-ref", "refs/remotes/origin/main", "HEAD");
-    audit(200, "SC040.内訳 | w.ts | 400", "SC040.内訳 | x.ts | 400", "SC040.内訳 | y.ts | 350", "SC040.内訳 | z.ts | 350");
-    assert.deepEqual((await repoNotices(dir, tmp)).slice(1), [
-      "⚠   SC040 w.ts: 目安以内か新しいパス → 400 行",
+    audit(200, "SC040.内訳 | src/w.ts | 400", "SC040.内訳 | x.ts | 400", "SC040.内訳 | y.ts | 350", "SC040.内訳 | z.ts | 350");
+    // 移動先は枝でコミット済みにする（前から在ったかは HEAD でなく merge-base で決まる）
+    fs.writeFileSync(path.join(dir, "x.ts"), "1");
+    git("add", ".");
+    git("-c", "user.name=t", "-c", "user.email=t@e.x", "commit", "-qm", "move");
+    const expected = [
+      "⚠   SC040 src/w.ts: 目安以内か新しいパス → 400 行",
       "⚠   SC040 y.ts: 目安以内か新しいパス → 350 行",
       "⚠   SC040 z.ts: 目安以内か新しいパス → 350 行",
       "⚠   SC040 x.ts: 目安以内か新しいパス → 400 行（同じ行数のファイルが無くなっている。移動なら増えていない）",
-    ]);
+    ];
+    assert.deepEqual((await repoNotices(dir, tmp)).slice(1), expected);
+    assert.deepEqual((await repoNotices(dir, tmp)).slice(1), expected, "基準の控えを使う 2 回目");
   });
 
   test("前からあるファイルは、消えたファイルと同じ行数まで伸びても移動と書かない", () => {

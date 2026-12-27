@@ -5110,6 +5110,13 @@ export const PKG_MUTATIONS = [
     note: "#869 のレビュー。前から在ったファイルに増えた写しに「移動なら増えていない」と付き、名指しの後ろへ回って隠れる。",
   },
   {
+    label: "基準のファイル一覧に、下の階層のファイルを入れない",
+    patch: "scripts--baseline-files-top-level-only.patch",
+    pkg: "scripts",
+    tests: ["lib/structure-metrics.test.mjs"],
+    note: "#869 のレビュー。製品コードはすべて下の階層に在るので、前から在ったファイルを移動先から外す判定が丸ごと効かなくなる。",
+  },
+  {
     label: "後退の知らせが、内訳から外れただけのファイルを無くなったと数える",
     patch: "scripts--growth-shrunk-counted-as-gone.patch",
     pkg: "scripts",
