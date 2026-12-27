@@ -314,6 +314,8 @@ workspace の実体（`pnpm -r list --depth -1 --json`）と全単射で照合�
 | `scripts/lib/layer-direction.mjs` の `WEB_IO_FILES` | 画面の端末 I/O のファイル（`router.ts`・`storage/` など） | **赤にならないことがある**（純粋判断のファイルとして数えられ、その向きの規則だけで見られる） |
 | `scripts/audit-assembly-wiring.mjs` の `parts` | 組み立てのファイル | 自己テストが赤 |
 | `scripts/lib/tools.test.mjs` | 綴りと並び（一覧が壊れても監査どうしは食い違わないので、字で固定している） | 自己テストが赤 |
+| `e2e/screenshots/targets.json` | 画面を撮る対象（`apps/` の全部が載る） | 自己テストが赤 |
+| `scripts/mutations/` | `TOOL_IDS` の行を変えるパッチの作り直し（行が変わって当たらなくなる） | 自己テストが赤 |
 
 ほかの道具と違うところ（テストの置き場の名前・WebSocket を持つファイルなど）は、各監査の「道具だけの例外」の表に
 「道具名 → 違うところ」で理由を添えて書きます。一覧に無い道具名が残っていると、監査がエラーで止まります。

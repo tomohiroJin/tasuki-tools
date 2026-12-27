@@ -5207,4 +5207,11 @@ export const PKG_MUTATIONS = [
     tests: ["wiring-audit-tool-list.test.mjs"],
     note: "#856 の D8。画面が在るのに一覧に無い道具の CSS が、見られないまま緑になる。",
   },
+  {
+    label: "同期の境界の監査が、宣言（道具の一覧から導いた分を含む）に無い web アプリを見逃す",
+    patch: "scripts--tool-list-drift-unchecked-web-sync-boundary.patch",
+    pkg: "scripts",
+    tests: ["wiring-audit-tool-list.test.mjs"],
+    note: "#856 の D8。画面が在るのに一覧に無い道具の WebSocket の置き場が、見られないまま緑になる。",
+  },
 ];
