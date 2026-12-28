@@ -54,14 +54,14 @@ describe("ci-apt-cache.mjs", () => {
     assert.match(fs.readFileSync(env.GITHUB_OUTPUT, "utf8"), /^image=unknown-unknown$/m);
   });
 
-  test("prune は、取り寄せられない版を入れてある物も含めて消し、前後の数を出す", () => {
+  test("prune は、取り寄せられない版だけを消し（autoclean）、前後の数を出す", () => {
     const dir = tmp();
     fs.writeFileSync(path.join(dir, "a_1_all.deb"), "x".repeat(2_000_000));
     fs.writeFileSync(path.join(dir, "lock"), "");
     const calls = [];
     const logs = [];
     prune({ dir, run: (file, args) => calls.push([file, args]), log: (line) => logs.push(line) });
-    assert.deepEqual(calls, [["sudo", ["apt-get", "-o", `Dir::Cache::archives=${dir}/`, "-o", "APT::Clean-Installed=false", "autoclean"]]]);
+    assert.deepEqual(calls, [["sudo", ["apt-get", "-o", `Dir::Cache::archives=${dir}/`, "autoclean"]]]);
     assert.deepEqual(logs, ["[ci-apt-cache] 掃除の前: 1 個・2.0 MB", "[ci-apt-cache] 掃除の後: 1 個・2.0 MB"]);
   });
 

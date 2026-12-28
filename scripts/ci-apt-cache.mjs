@@ -2,8 +2,8 @@
 /**
  * CI だけで使う、apt が取った `.deb` を actions/cache に残すための段（#856）。
  *
- * `playwright install-deps` の中身は `sudo sh -c "apt-get update && apt-get install …"` で、入れる物の大半は字形。
- * ミラーが遅い回は、この取り寄せだけで数分かかりジョブが一番長くなる。取った物を残し、次は取り寄せない。
+ * `playwright install-deps` の中身は `sudo sh -c "apt-get update && apt-get install …"`。chromium は約 22 MB で大半が字形、
+ * webkit は約 140 MB で大半がライブラリ。ミラーが遅い回は、この取り寄せだけで数分かかりジョブが一番長くなる。取った物を残し、次は取り寄せない。
  * **入れる物は変えない**（字形は E2E の折り返し・画面の写真に効く）。
  *
  * - `setup`: apt の置き場を利用者の持つディレクトリへ向け、キャッシュの鍵に使うイメージの名前を出力する
@@ -55,8 +55,8 @@ export function describeCache(dir) {
 export function prune({ dir, run, log = console.log }) {
   log(`[ci-apt-cache] 掃除の前: ${describeCache(dir)}`);
   // autoclean は、今の一覧から取り寄せられない版だけを消す（install-deps の apt-get update の後に流す）。
-  // APT::Clean-Installed=false が無いと、入れてある版は取り寄せられなくなっていても残る
-  run("sudo", ["apt-get", "-o", `Dir::Cache::archives=${dir}/`, "-o", "APT::Clean-Installed=false", "autoclean"]);
+  // clean にしない（残す物まで全部消える）
+  run("sudo", ["apt-get", "-o", `Dir::Cache::archives=${dir}/`, "autoclean"]);
   log(`[ci-apt-cache] 掃除の後: ${describeCache(dir)}`);
 }
 

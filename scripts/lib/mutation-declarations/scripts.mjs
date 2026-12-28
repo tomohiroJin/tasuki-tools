@@ -128,11 +128,11 @@ const RESERVED_3780_3799 =
 
 export const PKG_MUTATIONS = [
   {
-    label: "apt のキャッシュの掃除が、入れてある版の取り寄せられない .deb を残す",
-    patch: "scripts--ci-apt-cache-keeps-installed-old-debs.patch",
+    label: "apt のキャッシュの掃除が、まだ使う .deb まで全部消す",
+    patch: "scripts--ci-apt-cache-prune-wipes-all.patch",
     pkg: "scripts",
     tests: ["ci-apt-cache.test.mjs"],
-    note: "#856。引き継いだ古い版が、イメージが変わるたびに溜まり続ける。",
+    note: "#856。保存の前に空になり、次も取り寄せる（遅さが直らないのに緑のまま）。",
   },
   {
     label: "手元の check:full が、CI の apt の段を省かない",
