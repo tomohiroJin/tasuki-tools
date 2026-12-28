@@ -168,7 +168,7 @@ describe("RosterPanel 代理追加の同名拒否（#291）", () => {
 
   it("名前が空の席を同名の相手に数えない（サーバーより厳しくしない）", () => {
     // Given（`Seat.displayName` は名簿から引けなければ `""` へ落ちる
-    //        ——`timer-snapshot-dto.ts` の `names.get(e.participantId) ?? ""`。
+    //        ——`occupants.ts` の `names.get(e.participantId) ?? ""`。
     //        サーバーの `occupants` にそんな人は居ないので、サーバーは通す）
     const onAddProxy = vi.fn();
     render(

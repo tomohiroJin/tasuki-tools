@@ -11,7 +11,7 @@
 import { ok, err, type Result } from "neverthrow";
 import { breakPolicyOf, rotationEntryId, type RoomPhase, type RotationEntry, type TimerConfig } from "@tasuki/timer-core";
 import { conflictsWithExisting } from "@tasuki/room-core";
-import type { Occupant } from "../timer-snapshot-dto.js";
+import type { Occupant } from "../occupants.js";
 import type { DomainCommandDraft } from "./domain-command.js";
 
 export type PreconditionFailure =

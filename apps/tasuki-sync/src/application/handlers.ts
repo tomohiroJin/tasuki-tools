@@ -29,11 +29,9 @@ import { saveRoster } from "./save-roster.js";
 import { createRemoveFromRoom } from "./remove-from-room.js";
 import { applyEvents, type RoomState } from "./apply-room-level-event.js";
 import { maybeBreakAfterSwitch } from "./break-after-switch.js";
-import {
-  buildTimerSnapshotRoom,
-  computeIneligibleIndices,
-  occupants,
-} from "./timer-snapshot-dto.js";
+import { buildTimerSnapshotRoom } from "./timer-snapshot-dto.js";
+import { computeIneligibleIndices } from "./seat-eligibility.js";
+import { occupants } from "./occupants.js";
 import { buildDomainCommand } from "./build-domain-command.js";
 import { createRoomCreateHandler, type CreateResult } from "./command-handlers/room-create.js";
 import { createRoomJoinHandler, type JoinResult } from "./command-handlers/room-join.js";
@@ -528,5 +526,5 @@ function messageForRemoval(code: RemovalNotification, actorDisplayName: string):
 // 純粋な移動。ロジック変更なし）。本ファイルはファイル先頭で `applyEvents` を
 // import して従来通り呼び出す。適用順の依存関係の説明は移動先の docstring を参照。
 //
-// rotation を表示名へ写す `rotationDisplayNames` は `timer-snapshot-dto.ts` へ移した
-// （#95 S4a）。名簿と timer の状態が出会う場所を 1 つに保つためである。
+// rotation を表示名へ写す `rotationDisplayNames` は `occupants.ts` にある。このファイルから出したのは
+// #95 S4a で、名簿と timer の状態が出会う場所を 1 つに保つためだった。

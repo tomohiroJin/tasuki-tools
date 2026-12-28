@@ -201,7 +201,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 | 概念 | 識別子（置き場） | 備考 |
 |---|---|---|
 | 参加者（ルームに居る人） | `Participant`（`packages/room-core`・名簿の正本） | 用語集の「参加者」。DTO・画面・コマンドの語もこれ（`participant.remove` など） |
-| 参加者（timer の画面の行） | `Occupant`（`apps/tasuki-sync/src/application/timer-snapshot-dto.ts`） | 名簿の `Participant` と timer の状態を合わせた、配信用の 1 行。`occupants()` が作る |
+| 参加者（timer の画面の行） | `Occupant`（`apps/tasuki-sync/src/application/occupants.ts`） | 名簿の `Participant` と timer の状態を合わせた、配信用の 1 行。`occupants()` が作る |
 | 参加者（checkin の席） | `seats` / `SeatView`（`packages/checkin-core`） | 札を出す側の見え方。`playersOf` は「在席かつ見学でない人」 |
 | 参加者（timer の wire） | `Participant` / `Seat`（`packages/timer-core/src/wire.ts`） | 配信する DTO。`Participant` は名簿の 1 人かローテーション上の代理。`Seat` は交代の輪（`rotation`）の席 1 つで、`rotation` と同じ順・同じ長さ（離席した人の席も残る） |
 | 参加者（ルーレットの入る人） | `Member`（`packages/roulette-core`） | 在室者に、足したゲストが加わる。`poolOf` が入る人を決める |

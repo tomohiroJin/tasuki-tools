@@ -177,7 +177,7 @@ export interface Aggregate {
  *
  * **名簿を持たない。** かつてここには `members: string[]`（表示名の一覧）があったが、
  * それは名簿（`@tasuki/room-core`）と `session.rotation` の二重帳簿だった。表示名の
- * 解決はアプリ層の DTO 組み立て（`timer-snapshot-dto.ts`）が毎回行う。
+ * 解決はアプリ層（`occupants.ts` の `rotationDisplayNames`）が毎回行う。
  *
  * **wire へ出る形もこれと同じである**（{@link ./wire.js SessionConfig} は別名にすぎない）。
  * #294 まで wire だけが `members`（ローテーション順の表示名）を持っていたが、読み手が
@@ -243,8 +243,8 @@ export type SessionAction = (typeof SESSION_ACTIONS)[number];
  * サーバー側の timer の状態（#95 S4a・D2）。
  *
  * **名簿を持たない。** 誰が居るかはメンバーシップ文脈（`@tasuki/room-core` の `Room`）が
- * 正本で、`code` で突き合わせる。この 2 つが出会うのはアプリ層の DTO 組み立て
- * （`apps/tasuki-sync/src/application/timer-snapshot-dto.ts`）だけである。
+ * 正本で、`code` で突き合わせる。この 2 つが出会うのはアプリ層（`apps/tasuki-sync/src/application/`。
+ * wire の組み立ては `timer-snapshot-dto.ts`）だけである。
  *
  * クライアントへ送る形は {@link ./wire.js Room} で、これはその投影ではなく合成結果である。
  */

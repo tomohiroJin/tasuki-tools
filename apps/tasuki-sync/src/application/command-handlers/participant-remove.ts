@@ -24,7 +24,7 @@ import { applyTimerRemoval, planRemoval } from "../room-removal.js";
 import type { WallClock } from "../../ports/wall-clock.js";
 import type { Broadcaster } from "../../ports/broadcaster.js";
 import type { RoomState } from "../apply-room-level-event.js";
-import { occupants } from "../timer-snapshot-dto.js";
+import { occupants } from "../occupants.js";
 
 /** `handleRoomCommand` が事前に解決済みの在室ルームと実行者。 */
 export interface ParticipantRemoveContext {
