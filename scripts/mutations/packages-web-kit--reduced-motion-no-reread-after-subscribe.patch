@@ -9,14 +9,14 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/packages-web-kit--reduced-motion-no-reread-after-subscribe.patch
 # 復元: git apply -R scripts/mutations/packages-web-kit--reduced-motion-no-reread-after-subscribe.patch
-diff --git a/packages/web-kit/src/room/use-prefers-reduced-motion.ts b/packages/web-kit/src/room/use-prefers-reduced-motion.ts
---- a/packages/web-kit/src/room/use-prefers-reduced-motion.ts
-+++ b/packages/web-kit/src/room/use-prefers-reduced-motion.ts
-@@ -19,7 +19,6 @@
-     const onChange = (): void => setReduced(media.matches);
+diff --git a/packages/web-kit/src/room/use-media-query.ts b/packages/web-kit/src/room/use-media-query.ts
+--- a/packages/web-kit/src/room/use-media-query.ts
++++ b/packages/web-kit/src/room/use-media-query.ts
+@@ -16,7 +16,6 @@
+     const onChange = (): void => setMatched(media.matches);
      media.addEventListener('change', onChange);
-     // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に読み直す（#860）
+     // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に読み直す（#769・#860）
 -    onChange();
      return () => media.removeEventListener('change', onChange);
-   }, []);
-   return reduced;
+   }, [query]);
+   return matched;

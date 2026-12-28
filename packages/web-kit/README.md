@@ -63,6 +63,7 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 - `RoomGoneView` — ルームが無いときの画面（h1・説明・トップ（`/`）へのリンク。消えたルームの選択画面へは送らない）
 - `RoomJoiningView` — 最初の入室が成立するまでの画面（h1・戻るリンク・混雑の知らせ・失敗の一言）。戻るリンクの文（`backLabel`）は web-kit が invite-ui に依存しないので呼ぶ側が渡す。帯は `notice`（接続の告知の種類）を受け取って中で描き、位置は `bannerPlacement`（`before-main`: roulette・topic、`after-header`: agenda・checkin。揃えてはいない）
 - `useHubRedirect` — 玄関のそのルームへ送り返す（理由つきの `departed` を先に、次に `needsHub`）。`hubPathFor`・`redirectTo` は各アプリの `router.ts` のものを渡す
+- `useMediaQuery(query)`（#856）— 媒体の問い合わせに当てはまるか（変化を購読し、購読の直後に読み直す。`matchMedia` が無ければ false）。使う側は、問い合わせの字を持つ名前つきのフック（dice の `useWideRail`・`useNarrowStage`、下の `usePrefersReducedMotion`）で包む。寄せていない所: timer の `useIsWide`（`matchMedia` が無いとき `innerWidth` で答える）、vote の `OpenForm`（値でなく、幅の段をまたいだ時に開閉を既定へ戻す）
 - `usePrefersReducedMotion` — 動きを減らす設定か（変化を購読）。timer-web の `use-reduced-motion` は書き方が違うので寄せていない
 - `useMiniWindow({ rootClassName })`（#736）— ミニ表示の窓（`./device` の `mini-window.ts`）の寿命を持つフック。返すのは `{ supported, container, open, close }`。
   開くと元のページの見た目を窓へ写し、窓の `<body>` に描画先の `div`（クラス名は `rootClassName`。窓の中の見た目は道具の CSS がこれで決める）を置き、`container` で返す（画面は `createPortal` で描く）。

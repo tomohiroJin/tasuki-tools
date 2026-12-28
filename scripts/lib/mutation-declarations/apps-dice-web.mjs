@@ -1797,7 +1797,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5333,
-    label: "useWideRail が、購読の直後の読み直しをやめる（初回の読みと購読の間に届いた幅の変化を落とす）",
+    label: "useWideRail が、共有の購読（useMediaQuery）を使わず初回だけ読む（初回の読みの後の幅の変化を落とす）",
     patch: "m5333-dice-wide-rail-no-reread-after-subscribe.patch",
     pkg: "apps/dice-web",
     tests: ["tests/use-media-hooks.test.tsx"],
@@ -1805,7 +1805,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5334,
-    label: "useNarrowStage が、購読の直後の読み直しをやめる（初回の読みと購読の間に届いた幅の変化を落とす）",
+    label: "useNarrowStage が、共有の購読（useMediaQuery）を使わず初回だけ読む（初回の読みの後の幅の変化を落とす）",
     patch: "m5334-dice-narrow-stage-no-reread-after-subscribe.patch",
     pkg: "apps/dice-web",
     tests: ["tests/use-media-hooks.test.tsx"],
