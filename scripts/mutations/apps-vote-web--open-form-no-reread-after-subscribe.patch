@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--open-form-no-reread-after-subscribe
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/open-form.test.tsx
+#     「Given 開いた直後・幅の購読の前に段をまたいだ」（2 方向とも）
+#
+# #856 始める形が、幅の購読の直後の合わせ直しをやめる。初回の読みと購読の間に段をまたぐと、「選び方と見え方」の開閉が古い幅のまま残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--open-form-no-reread-after-subscribe.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--open-form-no-reread-after-subscribe.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -117,7 +117,6 @@
+     const onChange = (): void => setSideOpen(!query.matches);
+     query.addEventListener('change', onChange);
+     // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に合わせ直す（まだ誰も開閉していない）
+-    onChange();
+     return () => query.removeEventListener('change', onChange);
+   }, []);
+   const problems = draftProblems(draft);

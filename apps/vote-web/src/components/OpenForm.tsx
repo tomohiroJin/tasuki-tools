@@ -116,6 +116,8 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
     // 幅の段（64rem）をまたいだら、その段の既定（広い幅は開く・狭い幅はたたむ）に合わせる（右の脇に要約だけが残らないように）
     const onChange = (): void => setSideOpen(!query.matches);
     query.addEventListener('change', onChange);
+    // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に合わせ直す（まだ誰も開閉していない）
+    onChange();
     return () => query.removeEventListener('change', onChange);
   }, []);
   const problems = draftProblems(draft);

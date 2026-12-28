@@ -9,6 +9,20 @@ import { RESERVED_4480_4539, RESERVED_4950_5049, RESERVED_5050_5149 } from "./re
 
 export const PKG_MUTATIONS = [
   {
+    label: "始める形が、幅の購読の直後の合わせ直しをやめる（初回の読みと購読の間に段をまたいだ変化を落とす）",
+    patch: "apps-vote-web--open-form-no-reread-after-subscribe.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: "#856。開いた直後に幅の段をまたぐと、「選び方と見え方」の開閉が古い幅の既定のまま残る（#860 と同じ隙間）。",
+  },
+  {
+    label: "始める形が、描き直すたびに「選び方と見え方」を幅の既定へ戻す",
+    patch: "apps-vote-web--open-form-resyncs-every-render.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: "#856 のレビュー。利用者が閉じた（開いた）脇が、1 字打つたびに元へ戻る。",
+  },
+  {
     id: 4515,
     label: "開票したかの判定から「状態が closed」を外す（結果が載っていれば開票前でも描く）",
     patch: "m4515-vote-web-result-before-close.patch",
