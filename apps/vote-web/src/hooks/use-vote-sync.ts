@@ -15,10 +15,9 @@
  * - サーバーの失敗（`VOTE_ALREADY_OPEN` ほか）は、フレームの `message` を画面にそのまま出す（文言の正本は vote-core）
  */
 import { useMemo, useRef, useState } from 'react';
-import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki/room-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
-import { useToolRoomSync } from '@tasuki/web-kit/sync';
+import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
+import { buildSyncUrl } from '@tasuki/sync-client';
+import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import type { PollView, VoteCommand, VoteView } from '@tasuki/vote-core';
 import type { OpenInput } from '../draft';
 import { isReplyTo, pendingFor, type Pending, type SentCommand } from '../pending-reply';
@@ -29,35 +28,11 @@ export function voteSyncUrl(location: { protocol: string; host: string }): strin
   return buildSyncUrl(location, 'vote');
 }
 
-export interface VoteSync {
-  readonly status: ConnectionStatus;
-  readonly everConnected: boolean;
-  readonly failedAttempts: number;
-  readonly syncStale: boolean;
-  /** 接続の告知の種類（文と帯は画面が `ConnectionBanner` で描く） */
-  readonly notice: ConnectionNoticeKind;
-  /** この接続で `room.joined` を受け取ったか（再接続で下りる） */
-  readonly joined: boolean;
-  /** ルームが見つからないと分かった */
-  readonly gone: boolean;
-  /** 玄関へ戻す必要がある（端末に復帰の組が無い・合言葉を求められた） */
-  readonly needsHub: boolean;
-  /** 抜けた・外された（玄関へ理由を運んで戻す） */
-  readonly departed: DepartureReason | null;
-  /** このルームの参加用 URL */
-  readonly inviteUrl: string;
+export interface VoteSync extends ToolRoomView<RoomCall> {
   /** 自分に見える投票の状態（最初の `vote` フレームまで null） */
   readonly vote: VoteView | null;
   /** 送ってから返事（`vote` フレームか失敗）がまだ届いていない（同じボタンを二重に押させない） */
   readonly sending: boolean;
-  readonly error: string | null;
-  readonly retryNotice: string | null;
-  clearError(): void;
-  /** 呼びかけの知らせ（最新の 1 つ・#677）。無ければ null */
-  readonly call: RoomCall | null;
-  dismissCall(): void;
-  /** 持ち帰りに入れる口（#741） */
-  readonly takeaway: TakeawayPort;
   /** 投票を始める（前後の空白は呼ぶ側が落としてある） */
   openPoll(input: OpenInput): void;
   /** 票を入れる（入れ直しも同じ）。`seq` は見ている投票の番号 */
@@ -139,24 +114,9 @@ export function useVoteSync(roomCode: string): VoteSync {
 
   return useMemo(
     () => ({
-      status: room.status,
-      everConnected: room.everConnected,
-      failedAttempts: room.failedAttempts,
-      syncStale: room.syncStale,
-      notice: room.notice,
-      joined: room.joined,
-      gone: room.gone,
-      needsHub: room.needsHub,
-      departed: room.departed,
-      inviteUrl: room.inviteUrl,
+      ...room,
       vote,
       sending,
-      error: room.error,
-      retryNotice: room.retryNotice,
-      clearError: room.clearError,
-      call: room.call,
-      dismissCall: room.dismissCall,
-      takeaway: room.takeaway,
       ...actions,
     }),
     [room, vote, sending, actions],

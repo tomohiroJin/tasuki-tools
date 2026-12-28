@@ -34,10 +34,9 @@
  * **いまのステップが変わったフレーム**（失敗の前提が変わった）だけ。送った操作が失敗で返ったら待ちを解く。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { takeawayPutCommand, type DepartureReason, type RoomCall, type RosterRoom } from '@tasuki/room-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
-import { useToolRoomSync } from '@tasuki/web-kit/sync';
+import { takeawayPutCommand, type RoomCall, type RosterRoom } from '@tasuki/room-core';
+import { buildSyncUrl } from '@tasuki/sync-client';
+import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import { roundsOf, type AgendaCommand, type AgendaView, type ExtendMinutes, type ScenarioInput } from '@tasuki/agenda-core';
 import type { TopicState } from '@tasuki/topic-core';
 import { parseAgendaRoomCall, parseAgendaTakeawayReceipt, parseAgendaWebMessage } from '../server-message';
@@ -47,25 +46,7 @@ export function agendaSyncUrl(location: { protocol: string; host: string }): str
   return buildSyncUrl(location, 'agenda');
 }
 
-export interface AgendaSync {
-  readonly status: ConnectionStatus;
-  readonly everConnected: boolean;
-  readonly failedAttempts: number;
-  readonly syncStale: boolean;
-  /** 接続の告知の種類（規則は `@tasuki/sync-client` が持つ。文と帯は画面が `@tasuki/web-kit/room` の `ConnectionBanner` で描く） */
-  readonly notice: ConnectionNoticeKind;
-  /** この接続で `room.joined` を受け取ったか（再接続で下りる） */
-  readonly joined: boolean;
-  /** ルームが見つからないと分かった */
-  readonly gone: boolean;
-  /** 玄関へ戻す必要がある（端末に復帰の組が無い・合言葉を求められた） */
-  readonly needsHub: boolean;
-  /** 抜けた・外された（玄関へ理由を運んで戻す。#290） */
-  readonly departed: DepartureReason | null;
-  /** このルームの参加用 URL（配るもの。組み立ては `@tasuki/sync-client` が持つ） */
-  readonly inviteUrl: string;
-  /** 自分の参加者 ID（`room.joined` で知る。一覧の「あなた」の印に使う） */
-  readonly selfId: string | null;
+export interface AgendaSync extends ToolRoomView<RoomCall> {
   /** 進行タイマーの状態（最初の `agenda` フレームまで null） */
   readonly agenda: AgendaView | null;
   /** 受け取った時刻の基準（`performance.now()`）。`agenda` フレームを受けるたびに更新する */
@@ -74,15 +55,6 @@ export interface AgendaSync {
   readonly roster: RosterRoom | null;
   /** いまのお題（最初の `topic` フレームまで null） */
   readonly topic: TopicState | null;
-  readonly error: string | null;
-  readonly retryNotice: string | null;
-  clearError(): void;
-  /** 呼びかけの知らせ（最新の 1 つ・#677）。無ければ null */
-  readonly call: RoomCall | null;
-  /** 知らせを閉じる（#677） */
-  dismissCall(): void;
-  /** 持ち帰りに入れる口（#741） */
-  readonly takeaway: TakeawayPort;
   /** シナリオを置き換える（始まる前だけ） */
   setScenario(input: ScenarioInput): void;
   start(): void;
@@ -177,27 +149,11 @@ export function useAgendaSync(roomCode: string): AgendaSync {
 
   return useMemo(
     () => ({
-      status: room.status,
-      everConnected: room.everConnected,
-      failedAttempts: room.failedAttempts,
-      syncStale: room.syncStale,
-      notice: room.notice,
-      joined: room.joined,
-      gone: room.gone,
-      needsHub: room.needsHub,
-      departed: room.departed,
-      inviteUrl: room.inviteUrl,
-      selfId: room.selfId,
+      ...room,
       agenda: agendaSlot?.view ?? null,
       receivedAt: agendaSlot?.receivedAt ?? 0,
       roster,
       topic,
-      error: room.error,
-      retryNotice: room.retryNotice,
-      clearError: room.clearError,
-      call: room.call,
-      dismissCall: room.dismissCall,
-      takeaway: room.takeaway,
       ...actions,
     }),
     [room, agendaSlot, roster, topic, actions],

@@ -78,6 +78,14 @@ export interface ToolRoomSyncOptions<Frame, Call extends RoomCallView = RoomCall
   };
 }
 
+/**
+ * 道具の同期フックが、画面へそのまま渡す共通の項目（#856）。`send` だけを除く（画面はコマンドを直接送らない）。
+ *
+ * 道具の側は `interface XxxSync extends ToolRoomView<RoomCall>` とし、`{ ...room, 道具の項目 }` を返す
+ * （共通の項目を足すときに、道具ごとの書き写しは要らない）。
+ */
+export type ToolRoomView<Call extends RoomCallView = RoomCallView> = Omit<ToolRoomSync<Call>, 'send'>;
+
 export interface ToolRoomSync<Call extends RoomCallView = RoomCallView> {
   readonly status: ConnectionStatus;
   readonly everConnected: boolean;

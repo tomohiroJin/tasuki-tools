@@ -22,10 +22,9 @@
  * `canOperate`（`topic-view.ts`）で押させない。
  */
 import { useMemo, useState } from 'react';
-import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki/room-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
-import { useToolRoomSync } from '@tasuki/web-kit/sync';
+import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
+import { buildSyncUrl } from '@tasuki/sync-client';
+import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import type { Category, Difficulty, Language, TopicCommand, TopicState } from '@tasuki/topic-core';
 import { parseTopicRoomCall, parseTopicTakeawayReceipt, parseTopicWebMessage } from '../server-message';
 
@@ -34,34 +33,9 @@ export function topicSyncUrl(location: { protocol: string; host: string }): stri
   return buildSyncUrl(location, 'topic');
 }
 
-export interface TopicSync {
-  readonly status: ConnectionStatus;
-  readonly everConnected: boolean;
-  readonly failedAttempts: number;
-  readonly syncStale: boolean;
-  /** 接続の告知の種類（規則は `@tasuki/sync-client` が持つ。文と帯は画面が `@tasuki/web-kit/room` の `ConnectionBanner` で描く） */
-  readonly notice: ConnectionNoticeKind;
-  /** この接続で `room.joined` を受け取ったか（再接続で下りる） */
-  readonly joined: boolean;
-  /** ルームが見つからないと分かった */
-  readonly gone: boolean;
-  /** 玄関へ戻す必要がある（端末に復帰の組が無い・合言葉を求められた） */
-  readonly needsHub: boolean;
-  /** 抜けた・外された（玄関へ理由を運んで戻す。#290） */
-  readonly departed: DepartureReason | null;
-  /** このルームの参加用 URL（配るもの。組み立ては `@tasuki/sync-client` が持つ） */
-  readonly inviteUrl: string;
+export interface TopicSync extends ToolRoomView<RoomCall> {
   /** いまのお題の状態（最初の `topic` フレームまで null） */
   readonly topicState: TopicState | null;
-  readonly error: string | null;
-  readonly retryNotice: string | null;
-  clearError(): void;
-  /** 呼びかけの知らせ（最新の 1 つ・#677）。無ければ null */
-  readonly call: RoomCall | null;
-  /** 知らせを閉じる（#677） */
-  dismissCall(): void;
-  /** 持ち帰りに入れる口（#741） */
-  readonly takeaway: TakeawayPort;
   setTopic(title: string, body: string): void;
   clearTopic(): void;
   generate(mode: 'ai' | 'fallback', language: Language, difficulty: Difficulty, category: Category): void;
@@ -111,23 +85,8 @@ export function useTopicSync(roomCode: string): TopicSync {
 
   return useMemo(
     () => ({
-      status: room.status,
-      everConnected: room.everConnected,
-      failedAttempts: room.failedAttempts,
-      syncStale: room.syncStale,
-      notice: room.notice,
-      joined: room.joined,
-      gone: room.gone,
-      needsHub: room.needsHub,
-      departed: room.departed,
-      inviteUrl: room.inviteUrl,
+      ...room,
       topicState,
-      error: room.error,
-      retryNotice: room.retryNotice,
-      clearError: room.clearError,
-      call: room.call,
-      dismissCall: room.dismissCall,
-      takeaway: room.takeaway,
       ...actions,
     }),
     [room, topicState, actions],

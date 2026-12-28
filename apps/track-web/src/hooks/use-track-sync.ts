@@ -16,12 +16,11 @@
  * - **コマンドに、誰が操作したかを表す項目は無い**（設計 §6）
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { takeawayPutCommand, type DepartureReason, type RoomCall, type RosterRoom } from '@tasuki/room-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
+import { takeawayPutCommand, type RoomCall, type RosterRoom } from '@tasuki/room-core';
+import { buildSyncUrl } from '@tasuki/sync-client';
 import type { TopicState } from '@tasuki/topic-core';
 import type { BackMinutes, SegmentEdge, SegmentKind, TrackCommand, TrackView } from '@tasuki/track-core';
-import { useToolRoomSync } from '@tasuki/web-kit/sync';
+import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import { parseTrackRoomCall, parseTrackTakeawayReceipt, parseTrackWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
@@ -50,23 +49,7 @@ export interface TrackActions {
   clear(): void;
 }
 
-export interface TrackSync extends TrackActions {
-  readonly status: ConnectionStatus;
-  readonly everConnected: boolean;
-  readonly failedAttempts: number;
-  readonly syncStale: boolean;
-  /** 接続の告知の種類（文と帯は画面が `ConnectionBanner` で描く） */
-  readonly notice: ConnectionNoticeKind;
-  /** この接続で `room.joined` を受け取ったか（再接続で下りる） */
-  readonly joined: boolean;
-  /** ルームが見つからないと分かった */
-  readonly gone: boolean;
-  /** 玄関へ戻す必要がある（端末に復帰の組が無い・合言葉を求められた） */
-  readonly needsHub: boolean;
-  /** 抜けた・外された（玄関へ理由を運んで戻す） */
-  readonly departed: DepartureReason | null;
-  /** このルームの参加用 URL */
-  readonly inviteUrl: string;
+export interface TrackSync extends ToolRoomView<RoomCall>, TrackActions {
   /** うちわけの写し（最初の `track` フレームまで null） */
   readonly track: TrackView | null;
   /** 写しを受け取った時刻（`performance.now()`）。`track` フレームを受けるたびに更新する */
@@ -75,15 +58,6 @@ export interface TrackSync extends TrackActions {
   readonly roster: RosterRoom | null;
   /** いまのお題（最初の `topic` フレームまで null） */
   readonly topic: TopicState | null;
-  readonly error: string | null;
-  readonly retryNotice: string | null;
-  clearError(): void;
-  /** 呼びかけの知らせ（最新の 1 つ・#677）。無ければ null */
-  readonly call: RoomCall | null;
-  /** 知らせを閉じる（#677） */
-  dismissCall(): void;
-  /** 持ち帰りに入れる口（#741） */
-  readonly takeaway: TakeawayPort;
 }
 
 export function useTrackSync(roomCode: string): TrackSync {
@@ -164,26 +138,11 @@ export function useTrackSync(roomCode: string): TrackSync {
 
   return useMemo(
     () => ({
-      status: room.status,
-      everConnected: room.everConnected,
-      failedAttempts: room.failedAttempts,
-      syncStale: room.syncStale,
-      notice: room.notice,
-      joined: room.joined,
-      gone: room.gone,
-      needsHub: room.needsHub,
-      departed: room.departed,
-      inviteUrl: room.inviteUrl,
+      ...room,
       track: slot?.view ?? null,
       receivedAt: slot?.receivedAt ?? 0,
       roster,
       topic,
-      error: room.error,
-      retryNotice: room.retryNotice,
-      clearError: room.clearError,
-      call: room.call,
-      dismissCall: room.dismissCall,
-      takeaway: room.takeaway,
       ...actions,
     }),
     [room, slot, roster, topic, actions],

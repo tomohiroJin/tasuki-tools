@@ -1,13 +1,11 @@
 diff --git a/apps/topic-web/src/hooks/use-topic-sync.ts b/apps/topic-web/src/hooks/use-topic-sync.ts
-index b66336d9..cd9d5fc0 100644
 --- a/apps/topic-web/src/hooks/use-topic-sync.ts
 +++ b/apps/topic-web/src/hooks/use-topic-sync.ts
-@@ -134,7 +134,7 @@ export function useTopicSync(roomCode: string): TopicSync {
-       retryNotice: room.retryNotice,
-       clearError: room.clearError,
-       call: room.call,
--      dismissCall: room.dismissCall,
+@@ -86,6 +86,7 @@
+   return useMemo(
+     () => ({
+       ...room,
 +      dismissCall: () => undefined,
-       takeaway: room.takeaway,
+       topicState,
        ...actions,
      }),
