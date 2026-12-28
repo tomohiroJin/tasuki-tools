@@ -1,7 +1,8 @@
 /**
  * 名簿（room-core）＋ timer の状態（timer-core）→ wire の `snapshot.room` を組む（#95 D16）。
  *
- * **ドメインに互いを知らせないための場所である。** ここでしか 2 つの文脈は出会わない。
+ * **ドメインに互いを知らせないための場所である。** 2 つの文脈が出会うのはアプリ層だけで、
+ * そのうち wire の組み立てはここが持つ（在室者は `occupants.ts`、飛ばす席は `seat-eligibility.ts`）。
  * 出力の形は S4a で変えない（既存の Web とそのテストが「変えていない」ことの証拠になる）。
  *
  * ★ **S4a で wire が変わった点の台帳はここ 1 つである**（同じ内容を他所へ書き写さないこと。
@@ -69,7 +70,7 @@
  *    ⚠ **ついでに失敗経路が 1 つ消えた** —— 要素が `nonEmptyString` だったため、
  *    名簿から引けない席の空文字が 1 つ載るだけで**画面は snapshot 全体を捨てていた**
  *    （`docs/adr/0005`）。同じ縮退は 7 の `seats[].displayName`（`v.string()`）が受け止める。
- *    `rotationDisplayNames` は**残る** —— 交代の通知（`handlers.ts` の `nextDriverName`）と
+ *    `rotationDisplayNames` は**残る** —— 交代の通知（`scheduler-sync.ts` の `nextDriverName`）と
  *    サーバー側の完成記録（`apply-room-level-event.ts`）が引き続き使う。
  *
  * ★ **#374 で wire が変わった点も、この台帳に続けて書く。**
@@ -132,7 +133,6 @@
 import {
   isPresentIn,
   presenceOf,
-  type ConnId,
   type Participant as MembershipParticipant,
   type Room as MembershipRoom,
 } from "@tasuki/room-core";
@@ -143,7 +143,6 @@ import {
   type Room,
   type RotationEntry,
   type Seat,
-  type SeatSkipReason,
   type TimerState,
 } from "@tasuki/timer-core";
 // nextDriverIndex は index.ts の公開契約に載っていない（ADR-0016・#220 —
@@ -153,67 +152,8 @@ import {
 // **交代（decide・advanceDriver）と同じ関数である**（#660）。輪の順でもランダム交代でも、
 // 予告と実際の交代先を別々に決めない。
 import { nextDriverIndex } from "@tasuki/timer-core/aggregate";
-
-/** ローテーション上の代理の席だけを取り出す。 */
-type ProxyEntry = Extract<RotationEntry, { kind: "proxy" }>;
-
-function proxyEntries(timer: TimerState): ProxyEntry[] {
-  return timer.session.rotation.filter((e): e is ProxyEntry => e.kind === "proxy");
-}
-
-/** ローテーション順の表示名。member は名簿から、proxy はラベルから解決する。 */
-export function rotationDisplayNames(membership: MembershipRoom, timer: TimerState): string[] {
-  const names = new Map(membership.participants.map((p) => [p.id, p.displayName]));
-  return timer.session.rotation.map((e) =>
-    e.kind === "proxy" ? e.label : (names.get(e.participantId) ?? ""),
-  );
-}
-
-/**
- * このルームで「名乗っている人」の一覧（名簿の参加者＋輪の上の代理）。
- *
- * S4a 以前は `Room.participants` が両方を含んでいたので、表示名の重複判定・在室者の
- * 数え上げ・指名の対象解決はすべてそこを見ていた。名簿から代理を抜いた以上、
- * **その 3 つは名簿だけを見てはならない**（見ると代理が消えて挙動が変わる）。
- *
- * 戻り値のキー名（`participantId`）は `@tasuki/room-core` の `conflictsWithExisting`
- * が要求する形に合わせてある（名簿の `Participant` は `id`）。
- */
-export interface Occupant {
-  participantId: string;
-  displayName: string;
-  /** Web 非接続の代理か（wire の `isPlaceholder` と同じ意味） */
-  isPlaceholder: boolean;
-  /** 在席（代理は常に offline。対面で居るがブラウザは繋いでいない） */
-  presence: "online" | "idle" | "offline";
-  /**
-   * その人が持っている接続（#95 S4b）。**1 本ではない。**
-   *
-   * 退出の通知はここに載っている**すべての接続へ送る** —— 選択画面とツールを別タブで
-   * 開いている人を片方のタブだけ追い出すと、残ったタブは存在しないルームの画面を
-   * 映したままになる。代理は接続を持たないので常に空である。
-   */
-  connIds: ConnId[];
-}
-
-export function occupants(membership: MembershipRoom, timer: TimerState): Occupant[] {
-  return [
-    ...membership.participants.map((p) => ({
-      participantId: p.id,
-      displayName: p.displayName,
-      isPlaceholder: false,
-      presence: presenceOf(p),
-      connIds: [...p.connections.keys()],
-    })),
-    ...proxyEntries(timer).map((e) => ({
-      participantId: e.id,
-      displayName: e.label,
-      isPlaceholder: true,
-      presence: "offline" as const,
-      connIds: [],
-    })),
-  ];
-}
+import { proxyEntries, rotationDisplayNames } from "./occupants.js";
+import { seatSkipReason, watchingTimerIds } from "./seat-eligibility.js";
 
 /** 席の識別子から `eligible` を引く（輪に席が無ければ undefined）。 */
 function seatEligibleOf(rotation: readonly RotationEntry[], id: string): boolean | undefined {
@@ -237,73 +177,6 @@ function seatEligibleOf(rotation: readonly RotationEntry[], id: string): boolean
  */
 function showsInTimer(participant: MembershipParticipant): boolean {
   return isPresentIn(participant, TOOL_TIMER) || participant.connections.size === 0;
-}
-
-/**
- * その席の番が飛ぶ理由（#276 D3 / D4）。`null` なら次の交代で番が回る。
- *
- * **この関数が適格判定の正本である。** {@link computeIneligibleIndices}（交代先の決定）と
- * wire の `seats[].skipReason`（画面が出す理由）の両方がここから出る。2 つに分けると、
- * 「番は飛ぶのに画面は理由を知らない」「画面が言う理由とサーバーの判断が違う」という
- * #276 そのものの欠陥が再発する。
- *
- * **一時離脱は在席より先に見る**（D3）。在席していても本人が降りているなら、
- * 利用者にとっての理由は「一時離脱中」である。
- *
- * **代理は在席の概念を持たない。** Web 非接続が常態で、対面に居る実在の人を表すため、
- * 外すとタイマー自動交代で永久に飛ばされる。
- *
- * ## `presence` では判定しない（D21・旧 `handlers.ts` の `computeIneligibleIndices` から移設）
- *
- * S4a までは `presence === "offline"` を「timer を見ていない」と読んでいた。参加者が
- * 持てる接続が timer のものだけだった間は同義だったが、**1 人が選択画面（ハブ）や
- * poker のタブを持てるようになると崩れる** —— その人は `online` なのにタイマーの前には
- * 居ないので、**タイマーを見ていない人にドライバーが回る**。
- *
- * 判定材料を timer の在席（`isPresentIn(p, TOOL_TIMER)`）へ替えてある。
- * ハブがまだ無い S4b の時点でも、選択画面とツールの 2 タブを開いた利用者が
- * 片方を閉じた瞬間にこの差が出る。
- */
-function seatSkipReason(
-  entry: RotationEntry,
-  watchingTimer: ReadonlySet<string>,
-  byId: ReadonlyMap<string, MembershipParticipant>,
-): SeatSkipReason | null {
-  if (entry.eligible === false) return "stood-down";
-  if (entry.kind === "proxy") return null;
-  if (watchingTimer.has(entry.participantId)) return null;
-  // 名簿に居ない席は「どこに居るか分からない」。接続数を問えないので切断として扱う。
-  const participant = byId.get(entry.participantId);
-  return participant && participant.connections.size > 0 ? "away" : "disconnected";
-}
-
-/** timer に在席している参加者の識別子。 */
-function watchingTimerIds(membership: MembershipRoom): Set<string> {
-  return new Set(
-    membership.participants.filter((p) => isPresentIn(p, TOOL_TIMER)).map((p) => p.id),
-  );
-}
-
-/**
- * ドライバー対象外の rotation インデックス集合（#95 S4a、判定は S4b で在席へ）。
- *
- * **判定そのものは {@link seatSkipReason} が持つ。** ここはその結果を添字の集合へ
- * 畳むだけである（#276 D5。`handlers.ts` から移設した）。
- *
- * 対象者が 0 名になった場合は呼び出し側（`advanceDriver` / `decide`）が現状維持に
- * 縮退する（R15）。ここでは「全員が対象外」という集合をそのまま返す。
- */
-export function computeIneligibleIndices(
-  membership: MembershipRoom,
-  timer: TimerState,
-): Set<number> {
-  const watching = watchingTimerIds(membership);
-  const byId = new Map(membership.participants.map((p) => [p.id, p]));
-  const set = new Set<number>();
-  timer.session.rotation.forEach((entry, i) => {
-    if (seatSkipReason(entry, watching, byId) !== null) set.add(i);
-  });
-  return set;
 }
 
 export function buildTimerSnapshotRoom(membership: MembershipRoom, timer: TimerState): Room {

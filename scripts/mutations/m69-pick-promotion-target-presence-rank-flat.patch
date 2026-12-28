@@ -15,13 +15,12 @@
 # こうなると在席優先が消え、joinedAt の早い順だけで選ばれる ——
 # 先に参加した離席者が、後から来た在席者より優先されてしまう。
 diff --git a/apps/tasuki-sync/src/application/pick-promotion-target.ts b/apps/tasuki-sync/src/application/pick-promotion-target.ts
-index e6408bd..d985c17 100644
 --- a/apps/tasuki-sync/src/application/pick-promotion-target.ts
 +++ b/apps/tasuki-sync/src/application/pick-promotion-target.ts
 @@ -32,8 +32,7 @@ export function pickPromotionTarget(
    // 唯一のドライバーになり、`seatSkipReason` がその席を不適格と判定し続けて
    // `advanceDriver` が「現状維持＋再アンカー」へ縮退する
-   // （`apps/tasuki-sync/src/application/timer-snapshot-dto.ts` の D21 と同じ理由）。
+   // （`apps/tasuki-sync/src/application/seat-eligibility.ts` の D21 と同じ理由）。
 -  const presenceRank = (p: Participant): number =>
 -    isPresentIn(p, TOOL_TIMER) ? SEATED_RANK : AWAY_RANK;
 +  const presenceRank = (p: Participant): number => (isPresentIn(p, TOOL_TIMER), SEATED_RANK);

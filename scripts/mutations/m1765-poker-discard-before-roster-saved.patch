@@ -1,8 +1,7 @@
-diff --git a/apps/tasuki-sync/src/application/handlers.ts b/apps/tasuki-sync/src/application/handlers.ts
-index 9318442c..368f0502 100644
---- a/apps/tasuki-sync/src/application/handlers.ts
-+++ b/apps/tasuki-sync/src/application/handlers.ts
-@@ -553,8 +553,8 @@ export function makeHandlers(deps: HandlerDeps) {
+diff --git a/apps/tasuki-sync/src/application/remove-from-room.ts b/apps/tasuki-sync/src/application/remove-from-room.ts
+--- a/apps/tasuki-sync/src/application/remove-from-room.ts
++++ b/apps/tasuki-sync/src/application/remove-from-room.ts
+@@ -68,8 +68,8 @@ export function createRemoveFromRoom(deps: RemoveFromRoomDeps) {
          { id: targetId, displayName: target.displayName },
        );
      } else {

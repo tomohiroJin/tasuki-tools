@@ -8,11 +8,10 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m398-*.patch
 # 復元: git apply -R scripts/mutations/m398-*.patch
-diff --git a/apps/tasuki-sync/src/application/handlers.ts b/apps/tasuki-sync/src/application/handlers.ts
-index 455d2434..269973bd 100644
---- a/apps/tasuki-sync/src/application/handlers.ts
-+++ b/apps/tasuki-sync/src/application/handlers.ts
-@@ -533,7 +533,7 @@ export function makeHandlers(deps: HandlerDeps) {
+diff --git a/apps/tasuki-sync/src/application/remove-from-room.ts b/apps/tasuki-sync/src/application/remove-from-room.ts
+--- a/apps/tasuki-sync/src/application/remove-from-room.ts
++++ b/apps/tasuki-sync/src/application/remove-from-room.ts
+@@ -49,7 +49,7 @@ export function createRemoveFromRoom(deps: RemoveFromRoomDeps) {
      // 二段目の守り: poker の dispatch も同じ検査をするが、呼び元が増えても
      // 「接続している人」「自分自身」を外せないことはここで保つ（G-5）。
      if (!actor) return err("not-removable");

@@ -98,7 +98,7 @@ export function nameRequestReducer<P extends { readonly normalized: string }>(
  * 「送った名前が名簿に現れたか」。3 箇所に別々の比べ方を置くと、片方だけ直る。
  *
  * 正規形が空の名前は**突き合わせない**。`Seat.displayName` は名簿から引けないと
- * `""` へ落ちるので（`timer-snapshot-dto.ts` の `names.get(…) ?? ""`）、
+ * `""` へ落ちるので（`occupants.ts` の `names.get(…) ?? ""`）、
  * 素通りさせると「同じ名前の人がすでに居ます」という嘘の理由を出しうる。
  */
 export function someoneHolds(pool: NamePool, normalized: string, excludeId?: string): boolean {

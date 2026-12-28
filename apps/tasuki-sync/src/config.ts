@@ -76,7 +76,7 @@ export interface SyncConfig {
   heartbeatMaxMisses: number;
   /**
    * チェックインの切断による自動公開の猶予（ms・#406・ADR 0028）。まだの人が切断しただけで開けるとき、
-   * この時間だけ待って測り直す。既定はハンドラの `CHECKIN_DISCONNECT_REVEAL_GRACE_MS` と同じ 10 秒（`config.test.ts` が突き合わせる）。実 WS の試験が縮めるための口で、本番では設定しない。
+   * この時間だけ待って測り直す。既定は `checkin-reveal-grace.ts` の `CHECKIN_DISCONNECT_REVEAL_GRACE_MS` と同じ 10 秒（`config.test.ts` が突き合わせる）。実 WS の試験が縮めるための口で、本番では設定しない。
    */
   checkinRevealGraceMs: number;
   /**

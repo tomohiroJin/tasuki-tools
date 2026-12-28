@@ -14,7 +14,8 @@ import type { RoomState } from "./apply-room-level-event.js";
 import { maybeBreakAfterSwitch } from "./break-after-switch.js";
 import { randomOrderFor } from "./room-commands/shuffle-order.js";
 import type { Scheduler } from "./schedule.js";
-import { computeIneligibleIndices, rotationDisplayNames } from "./timer-snapshot-dto.js";
+import { computeIneligibleIndices } from "./seat-eligibility.js";
+import { rotationDisplayNames } from "./occupants.js";
 
 export interface ScheduleSyncDeps {
   /** 無ければ予約しない（テストの組み立て） */

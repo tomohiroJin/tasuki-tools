@@ -27,7 +27,8 @@ import { hasNoParticipants, removeParticipant, type Room } from "@tasuki/room-co
 import type { Broadcaster } from "../ports/broadcaster.js";
 import type { RoomState } from "./apply-room-level-event.js";
 import { pickPromotionTarget } from "./pick-promotion-target.js";
-import { computeIneligibleIndices, occupants } from "./timer-snapshot-dto.js";
+import { computeIneligibleIndices } from "./seat-eligibility.js";
+import { occupants } from "./occupants.js";
 
 export type RemovalOutcome =
   /** 名簿が空になる。ルームごと破棄する。 */

@@ -116,6 +116,7 @@
   サーバー側の `TimerConfig` と同じ形になった。解決は DTO 側で組み立てるという点は
   変わっていない（`apps/tasuki-sync/src/application/timer-snapshot-dto.ts` の
   `rotationDisplayNames` 1 つが席・交代の通知・サーバー側の完成記録へ配る）。
+  > 改定: `rotationDisplayNames` は `apps/tasuki-sync/src/application/occupants.ts` へ移した。解決が 1 か所なのは同じ（2026-12-28・#856）
 - **決定の骨格（揮発インメモリ・再起動安全・記録は端末側）は変えていない。**
 
 **改定（2026-09-23・#250）**: 「改定（2026-09-10・#95 S4a 実施）」は「**`localStorage` への

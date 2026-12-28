@@ -1,8 +1,7 @@
-diff --git a/apps/tasuki-sync/src/application/checkin-handlers.ts b/apps/tasuki-sync/src/application/checkin-handlers.ts
-index ceedb25f..8970782c 100644
---- a/apps/tasuki-sync/src/application/checkin-handlers.ts
-+++ b/apps/tasuki-sync/src/application/checkin-handlers.ts
-@@ -132,7 +132,7 @@ function buildCheckinHandlers<H>(deps: Omit<CheckinHandlerDeps, "graceTimer">, g
+diff --git a/apps/tasuki-sync/src/application/checkin-reveal-grace.ts b/apps/tasuki-sync/src/application/checkin-reveal-grace.ts
+--- a/apps/tasuki-sync/src/application/checkin-reveal-grace.ts
++++ b/apps/tasuki-sync/src/application/checkin-reveal-grace.ts
+@@ -68,7 +68,7 @@ function buildCheckinRevealGrace<H>(deps: Omit<CheckinRevealGraceDeps, "timer">,
  
    function clearGrace(roomCode: string): void {
      const held = graceHandles.get(roomCode);

@@ -8,11 +8,10 @@
 #       (diff のパスはリポジトリルート起点。mutation-check.mjs もリポジトリルートで実行する)
 # 復元: git checkout -- <対象ファイル>（同じくリポジトリルートから）
 #
-diff --git a/apps/tasuki-sync/src/application/timer-snapshot-dto.ts b/apps/tasuki-sync/src/application/timer-snapshot-dto.ts
-index 16603c8..7032667 100644
---- a/apps/tasuki-sync/src/application/timer-snapshot-dto.ts
-+++ b/apps/tasuki-sync/src/application/timer-snapshot-dto.ts
-@@ -187,7 +187,6 @@ function seatSkipReason(
+diff --git a/apps/tasuki-sync/src/application/seat-eligibility.ts b/apps/tasuki-sync/src/application/seat-eligibility.ts
+--- a/apps/tasuki-sync/src/application/seat-eligibility.ts
++++ b/apps/tasuki-sync/src/application/seat-eligibility.ts
+@@ -41,7 +41,6 @@ export function seatSkipReason(
    watchingTimer: ReadonlySet<string>,
    byId: ReadonlyMap<string, MembershipParticipant>,
  ): SeatSkipReason | null {

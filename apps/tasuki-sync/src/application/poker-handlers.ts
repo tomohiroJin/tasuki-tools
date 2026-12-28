@@ -157,7 +157,7 @@ export interface PokerHandlerDeps extends TimerSeatBroadcastDeps {
    */
   topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">;
   /**
-   * 人をルームから外す（`handlers.ts` の `removeFromRoom`・#419）。
+   * 人をルームから外す（`remove-from-room.ts` の `removeFromRoom`・#419）。
    *
    * **必須にしてある**（理由は {@link PokerHandlerDeps.hub} と同じ）。省略可能にすると、
    * 配線の繋ぎ忘れで poker の「退出させる」だけが静かに効かなくなる。

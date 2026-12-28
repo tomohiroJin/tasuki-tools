@@ -83,7 +83,7 @@ describe("planRemoval", () => {
   });
 });
 
-// `removeFromRoom`（handlers.ts）の二段目の守り。poker の dispatch も同じ検査をするが、
+// `removeFromRoom`（remove-from-room.ts）の二段目の守り。poker の dispatch も同じ検査をするが、
 // dispatch を通らずに直接呼んでも、接続している人と自分自身は外せない（G-5）。
 // 3 つの門（自分自身・接続中の対象・実行者が名簿に居ない）が**それぞれ単独で**効くことを見るため、
 // 名簿を直接組んで、見たい門以外は通る状況にする（他が通ると、その門を外したときに外せてしまう）。
