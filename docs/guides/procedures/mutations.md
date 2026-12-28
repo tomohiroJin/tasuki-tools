@@ -264,6 +264,8 @@ git apply --check scripts/mutations/<名前>.patch   # 1 件だけ
   （#590 では、指示した 2 本だけを流した実装役が、ほかの 7 本が死んだまま「完了」と報告した）
 - **製品コードを書き換える実装役の指示の完了条件に、全件の `git apply --check`（`node scripts/mutation-patch-check.mjs` が 0 で終わること）と `node --test scripts/mutation-check.test.mjs`（fail 0）を入れる。**
   後者は `pnpm test` に入っていない。まとめ役も、戻ってきたら `--changed --plan` が案内する `--id` の組を自分で流す
+- **パッケージの公開から名前を外したら、その名前を足す行を持つパッチも探す**（`grep -l '^+.*<名前>' scripts/mutations/*.patch`）。パッチは当たり、変異検査も「検出」と出るが、
+  import が解決できずに全部のテストが落ちるだけの、何も確かめない変異に変わっている（#856 で `useHubRedirect` を外したときの変異 3255）
 - **変異そのものは変えない。** `label`（壊し方）は同じまま、パッチの文脈だけを合わせる
 - 守っていたテストが別のファイルへ移った・対象が別のパッケージへ移ったときは、`pkg`・`tests` を直し、`note` に理由を足す
 - 作り直した変異の ID（名前。旧い変異は番号）は、PR 本文の「変更内容」に書く（例: 「m608・scripts--audit-focus-skip を作り直し」）

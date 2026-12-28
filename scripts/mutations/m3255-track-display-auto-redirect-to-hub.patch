@@ -9,18 +9,18 @@
 #       git apply scripts/mutations/m3255-*.patch
 # 復元: git apply -R scripts/mutations/m3255-*.patch
 diff --git a/apps/track-web/src/screens/TrackDisplay.tsx b/apps/track-web/src/screens/TrackDisplay.tsx
+index 7fff9dbb5..e66aef242 100644
 --- a/apps/track-web/src/screens/TrackDisplay.tsx
 +++ b/apps/track-web/src/screens/TrackDisplay.tsx
-@@ -8,7 +8,7 @@
+@@ -7,6 +7,7 @@
+  * 名乗りは玄関に 1 つだけ（`docs/adr/0018`）。端末に同一性が無ければ、玄関へ**自動では送らず**、先にルームに入るよう案内して玄関のそのルームへのリンクを出す
   * （名乗った後の戻り先は操作できるルームの画面で、映す画面へは戻れないため）。
   */
++import { useEffect } from 'react';
  import { bandOf, totalsOf, runningSegmentOf, durationOf, type TrackView } from '@tasuki/track-core';
--import { ConnectionBanner, RoomGoneView, RoomJoiningView, usePrefersReducedMotion } from '@tasuki/web-kit/room';
-+import { ConnectionBanner, RoomGoneView, RoomJoiningView, useHubRedirect, usePrefersReducedMotion } from '@tasuki/web-kit/room';
+ import { ConnectionBanner, RoomGoneView, RoomJoiningView, usePrefersReducedMotion } from '@tasuki/web-kit/room';
  import { ROOM_HEADER_TEXT } from '@tasuki/invite-ui';
- import { TimeBand } from '../components/TimeBand';
- import { TotalsPanel } from '../components/TotalsPanel';
-@@ -17,11 +17,12 @@
+@@ -17,11 +18,12 @@ import { useTabTitle } from '../hooks/use-tab-title';
  import { useTrackClock } from '../hooks/use-track-clock';
  import { useTrackSync } from '../hooks/use-track-sync';
  import { localTzOffsetMin } from '../platform/timezone';
@@ -30,7 +30,7 @@ diff --git a/apps/track-web/src/screens/TrackDisplay.tsx b/apps/track-web/src/sc
  
  export function TrackDisplay({ roomCode }: { roomCode: string }) {
    const sync = useTrackSync(roomCode);
-+  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'track', hubPathFor, redirectTo });
++  useEffect(() => { if (sync.needsHub) redirectTo(hubPathFor(roomCode, undefined, 'track')); }, [sync.needsHub, roomCode]);
  
    if (sync.gone) return <RoomGoneView />;
    // 玄関へは自動で送らない（名乗った後の戻り先は操作できるルームの画面で、映す画面へは戻れない）。

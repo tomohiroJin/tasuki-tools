@@ -26,6 +26,13 @@ const RESERVED_3520_3539 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "うちわけが玄関へ送るとき、元の道具を運ばない",
+    patch: "apps-track-web--room-drops-return-tool.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/track-room.test.tsx"],
+    note: "#638・#856。玄関で名乗っても、うちわけへ戻らない。",
+  },
+  {
     id: 2503,
     label: "IME の変換中のキーを拾う",
     patch: "m2503-track-keys-ignore-ime.patch",

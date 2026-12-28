@@ -8,6 +8,13 @@ import { RESERVED_4540_4699, RESERVED_4850_4949, RESERVED_5050_5149, RESERVED_55
 
 export const PKG_MUTATIONS = [
   {
+    label: "あみだくじが玄関へ送るとき、元の道具を運ばない",
+    patch: "apps-amida-web--room-drops-return-tool.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/amida-room.test.tsx"],
+    note: "#638・#856。玄関で名乗っても、あみだくじへ戻らない。",
+  },
+  {
     id: 4600,
     label: "開いた画面で、演出が終わったかを見ずに結果の表を出す（showResult を true に）",
     patch: "m4600-amida-web-table-during-reveal.patch",
