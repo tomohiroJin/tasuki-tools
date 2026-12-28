@@ -64,6 +64,7 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 | `shuffle` | ランダムな順のテスト（`node scripts/test-shuffled.mjs --all`。[`testing.md`](./testing.md#ランダムな順のテスト524)） | コードに関わる変更 |
 | `mutation`（matrix の行ごとに 1 つ） | 変異検査の全件を `--shard k/n` で分けた 1 つ（[検査系](./checks.md#検査系)。`docs/adr/0029`） | コードに関わる変更 |
 | `mutation-all` | `mutation` の全シャードが通ったかを 1 つにまとめる（必須チェックにするときはこれを指す） | **常時**（シャードの結果を見るだけ） |
+| `ci-times` | ほかのジョブの後に、この run のジョブの時間を Summary に出す（#856。`scripts/summarize-ci-times.mjs`。見せるだけで、必須チェックに入れず赤くならない。権限は `contents`・`actions` の読み取りだけ） | **常時** |
 
 **依存の脆弱性検査（`audit`）のジョブはありません**（#334 で外した。
 [`docs/adr/0024`](../adr/0024-vulnerability-detection-outside-ci.md)）。
@@ -97,6 +98,10 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
   （2026-10-27 の利用者の判断。[`checks.md`](./checks.md) の「変異検査と E2E は、段ごとに流す範囲を変えます」）。`pnpm check:full` は手元で全件を流したいときの道具で、PR の前の既定ではない
 - E2E の flaky・流し直し・所要時間は、各 `e2e-shard (k)`・`e2e-webkit`・集約の `e2e` の実行画面の Summary に出る（`scripts/summarize-e2e-ci.mjs`・#803）。見せるだけで PR は赤くならない。読み方と扱いは [`procedures/flaky-e2e.md`](./procedures/flaky-e2e.md)
 - 構造監査の合否の無い指標（大きいファイル・写しなど）が merge-base より悪くなったら、PR の `quality` の Summary に出る（`scripts/structure-metrics-notices.mjs`・#856）。見せるだけで赤くならない
+- どのジョブが一番長かったか・なぜかは、`ci-times` の Summary に出る。10 分を超えたか、長い順の 8 本を「全体・一番長い手順・それ以外・ランナーを待った秒」に分けた表、60 秒を超えた準備の手順。
+  一番長い手順が本体（E2E・変異など）なら中身を、「それ以外」や準備の名指しが大きいなら道具の取り寄せを、待ちが大きいなら GitHub の実行機の空きを疑う。
+  流し直した回では今の回で流したジョブだけを数える。`screens` は待たないので、終わっていなければ名前だけが出る。
+  ジョブを足したら `ci-times` の `needs` にも足す（足し忘れは `scripts/ci-times-workflow.test.mjs` が赤になる）
 - `e2e` は集約ジョブの名前。赤のときは、どの `e2e-shard (k)` が落ちたかを見る（落ちたシャードの成果物は `e2e-artifacts-<k>`。k は `e2e-shard (k)` と同じ番号）
 
 ## E2E のシャードの重み（#856）

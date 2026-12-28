@@ -765,3 +765,38 @@ jobs:
           set -euo pipefail
           targets="$(node scripts/list-scan-targets.mjs shell)"
           shellcheck -x --source-path=deploy --severity=warning $targets
+
+  # この run のジョブの時間を job summary に出す（#856。scripts/summarize-ci-times.mjs）。毎回違うジョブが一番長くなるので、
+  # 本体・準備・ランナー待ちに分けて読める形にする。**見せるだけ**: 必須チェックに入れず、ジョブも段も continue-on-error で赤くしない。
+  # needs にはほかの全部のジョブを並べる（足し忘れは scripts/ci-times-workflow.test.mjs が落とす）。
+  # screens だけは入れない（どのジョブにも待たせない決まり。終わっていなければ、要約に「まだ終わっていない」と名前が出る）。
+  # 読むのは自分の run の jobs とログだけなので、書き込みの権限は持たない（ADR 0012 D8）。
+  ci-times:
+    needs: [ci, e2e-shard, e2e, e2e-webkit, shuffle, docs, mutation, mutation-all, quality]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        continue-on-error: true
+      - id: toolchain
+        continue-on-error: true
+        run: |
+          node_version="$(jq -er .node toolchain.json)"
+          echo "node=$node_version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        continue-on-error: true
+        with:
+          node-version: ${{ steps.toolchain.outputs.node }}
+      # 流し直しでも混ざらないよう、今の回（attempt）の jobs を読む
+      - name: ジョブの時間を summary に出す
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > ci-jobs.json
+          node scripts/summarize-ci-times.mjs ci-jobs.json >> "$GITHUB_STEP_SUMMARY"

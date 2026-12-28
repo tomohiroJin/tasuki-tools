@@ -69,6 +69,14 @@ test("PR ごとの撮影（#806）は、全件の段でも流さず理由つき�
   }
 });
 
+test("CI の run の時間の要約（#856・ci-times）は、手元では流さず理由つきで省略する", () => {
+  for (const mode of ["full", "fast"]) {
+    const steps = planChecks(deriveChecks(workflow), mode, true).filter((c) => c.job === "ci-times");
+    assert.ok(steps.some((c) => c.command.includes("summarize-ci-times.mjs")), "前提: ci-times ジョブの段を読めていること");
+    assert.ok(steps.every((c) => c.reason), mode);
+  }
+});
+
 test("CI に足した検査・変えた引数が自動で全件の段に入る", () => {
   const changed = workflow.replace("- run: pnpm lint", "- run: node scripts/new-check.mjs --strict\n      - run: pnpm lint --new-flag");
   const plan = planChecks(deriveChecks(changed), "full", true);

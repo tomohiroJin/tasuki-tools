@@ -128,6 +128,13 @@ const RESERVED_3780_3799 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "ci-times が、ジョブの 1 つを待たずに時間の表を作る",
+    patch: "scripts--ci-times-does-not-await-a-job.patch",
+    pkg: "scripts",
+    tests: ["ci-times-workflow.test.mjs"],
+    note: "#856 の 3-2。待たれないジョブは終わる前に表が作られ、一番長いジョブを取り違える。",
+  },
+  {
     label: "CI のジョブの時間の表が、流し直しで前の回から引き継いだジョブも数える",
     patch: "scripts--ci-times-counts-carried-over-jobs.patch",
     pkg: "scripts",

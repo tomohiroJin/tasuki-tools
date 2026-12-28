@@ -76,6 +76,7 @@ export function deriveChecks(workflow) {
       reason = "新規チェックアウトの CI で install の検証実行を確かめる処理。導入済みの手元では省略する";
     }
     if (step.job === "screens") reason = "CI の PR ごとの撮影（#806）。見せるだけで合否に使わない。手元は live-check（docs/guides/procedures/live-check.md）";
+    if (step.job === "ci-times") reason = "CI の run の時間の job summary（#856）。手元には run が無い";
     if (step.job === "mutation-all" || step.job === "e2e") reason = "CI の結果集約。手元は最後の一覧と終了コードで集約する";
     if (reason) { checks.push({ job: step.job, command, reason }); continue; }
     const matrix = jobs.find((j) => j.name === step.job).lines.map((l) => l.text).join("\n");
@@ -109,7 +110,7 @@ export function deriveChecks(workflow) {
   }
   if (parsed === 0 || parsed !== runCount) throw new Error(`workflow の run をすべて読めません（${parsed}/${runCount}）。ブロック形式を使ってください`);
   // E2E と変異は最後にする。各ジョブの中の順序とコマンドは保存する。
-  const order = ["ci", "docs", "quality", "shuffle", "e2e-shard", "e2e", "e2e-webkit", "screens", "mutation", "mutation-all"];
+  const order = ["ci", "docs", "quality", "shuffle", "e2e-shard", "e2e", "e2e-webkit", "screens", "mutation", "mutation-all", "ci-times"];
   return checks.sort((a, b) => (order.indexOf(a.job) < 0 ? 0 : order.indexOf(a.job)) - (order.indexOf(b.job) < 0 ? 0 : order.indexOf(b.job)));
 }
 
