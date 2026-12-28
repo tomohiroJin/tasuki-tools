@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index f45dc29ae..fae029b88 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -772,7 +772,7 @@ jobs:
+   # screens だけは入れない（どのジョブにも待たせない決まり。終わっていなければ、要約に「まだ終わっていない」と名前が出る）。
+   # 読むのは自分の run の jobs とログだけなので、書き込みの権限は持たない（ADR 0012 D8）。
+   ci-times:
+-    needs: [ci, e2e-shard, e2e, e2e-webkit, shuffle, docs, mutation, mutation-all, quality]
++    needs: [ci, e2e-shard, e2e, e2e-webkit, shuffle, docs, mutation, mutation-all]
+     # always() にしない。取り消された古い run でもこのジョブが走り、次の push の run はそれが終わるまで始まらない
+     if: ${{ !cancelled() }}
+     runs-on: ubuntu-latest

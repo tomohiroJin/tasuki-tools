@@ -128,6 +128,27 @@ const RESERVED_3780_3799 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "遅い単体テストの要約が、pnpm test の段の後（build ほか）の行も読む",
+    patch: "scripts--unit-test-times-reads-past-test-step.patch",
+    pkg: "scripts",
+    tests: ["summarize-unit-test-times.test.mjs"],
+    note: "#856 の 3-2。テストでない段の出力が、遅いテストの表に混ざる。",
+  },
+  {
+    label: "ci-times が、ジョブの 1 つを待たずに時間の表を作る",
+    patch: "scripts--ci-times-does-not-await-a-job.patch",
+    pkg: "scripts",
+    tests: ["ci-times-workflow.test.mjs"],
+    note: "#856 の 3-2。待たれないジョブは終わる前に表が作られ、一番長いジョブを取り違える。",
+  },
+  {
+    label: "CI のジョブの時間の表が、流し直しで前の回から引き継いだジョブも数える",
+    patch: "scripts--ci-times-counts-carried-over-jobs.patch",
+    pkg: "scripts",
+    tests: ["summarize-ci-times.test.mjs"],
+    note: "#856 の 3-2。流し直しの回の表に、流していないジョブの時間が一番長いジョブとして出る。",
+  },
+  {
     id: 14,
     label: "audit-domain-side-effects の FORBIDDEN から Math.random( を落とす",
     patch: "m14-forbidden-drop-math-random.patch",

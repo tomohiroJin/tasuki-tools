@@ -1,0 +1,13 @@
+diff --git a/scripts/summarize-ci-times.mjs b/scripts/summarize-ci-times.mjs
+index 555481725..0b1e7b950 100644
+--- a/scripts/summarize-ci-times.mjs
++++ b/scripts/summarize-ci-times.mjs
+@@ -54,7 +54,7 @@ export function summarizeJobs(jobs) {
+       unfinished.push(job.name);
+       continue;
+     }
+-    if (Date.parse(job.completed_at) < Date.parse(job.created_at)) {
++    if (Date.parse(job.completed_at) < Date.parse(job.started_at)) {
+       carried++;
+       continue;
+     }
