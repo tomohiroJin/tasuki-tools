@@ -1,5 +1,5 @@
 /**
- * 用意の画面の「始める」の保留（#784）。押した時点で送っていない書き換えがあれば、返事が届くまで始めるのを待つ。
+ * 用意の画面の「始める」の保留（#784）。押した時点で、送っていない書き換えか返事待ちの書き換えがあれば、返事が届くまで始めるのを待つ。
  */
 import { useEffect, useRef, useState } from 'react';
 import type { DraftView, StartBlock } from '@tasuki/amida-core';
