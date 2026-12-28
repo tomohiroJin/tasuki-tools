@@ -43,6 +43,21 @@ describe('usePrefersReducedMotion', () => {
     expect(media.removeEventListener).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['減らさない → 減らす', false, true],
+    ['減らす → 減らさない', true, false],
+  ])('Given 初回の読みの後・購読の前に設定が変わった（%s） / When 描く / Then 購読の直後に読み直して今の値になる（#860）', (_label, before, after) => {
+    // Given: 購読を始める直前に変わる。その change はまだ誰も聞いていないので届かない
+    const { media } = stubMedia(before);
+    media.addEventListener.mockImplementation(() => {
+      media.matches = after;
+    });
+    // When
+    const { result } = renderHook(() => usePrefersReducedMotion());
+    // Then
+    expect(result.current).toBe(after);
+  });
+
   it('Given matchMedia が無い環境 / When 描く / Then false で落ちない', () => {
     vi.stubGlobal('matchMedia', undefined);
     const { result } = renderHook(() => usePrefersReducedMotion());
