@@ -29,6 +29,7 @@ import {
 } from '../src/copy';
 import { downloadTextFile } from '../src/platform/download';
 import { AYA, JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, latestSocket, pickingRound, revealedRound } from './support/amida-states';
+import { COPY_MANUAL_FIELD } from '../src/copy';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -674,5 +675,28 @@ describe('自分で押した列と一覧の補足', () => {
     expect(document.getElementById(describedBy!)).toHaveTextContent(SWAP_HINT_MORE);
     fireEvent.click(button);
     expect(screen.getByRole('status')).toHaveTextContent('Esc で外せます');
+  });
+});
+
+describe('コピーに失敗したときの手で選ぶ欄（#856）', () => {
+  it('Given コピーが拒まれる / When 結果で Markdown でコピー / Then コピーしようとした文が、欄の名前つきの欄に入る', async () => {
+    // Given: 書き込みが失敗する
+    stubReducedMotion(true);
+    const writeText = vi.fn(async (_text: string) => {
+      throw new Error('denied');
+    });
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderRoom(revealedRound());
+
+    // When: コピーする
+    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON }));
+    await settle();
+
+    // Then: 欄の中身は、書き込みに渡した文と同じ
+    const field = screen.getByRole('textbox', { name: COPY_MANUAL_FIELD }) as HTMLTextAreaElement;
+    const written = writeText.mock.calls[0]![0];
+    expect(field.value).toBe(written);
+    expect(field.value).toContain('## あみだくじ');
+    expect(field.value).toContain('| 行き先 | メンバー | 手直し |');
   });
 });

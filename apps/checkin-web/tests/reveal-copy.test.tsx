@@ -174,3 +174,21 @@ describe('結果の Markdown のコピー', () => {
     clock.mockRestore();
   });
 });
+
+describe('手で選ぶ欄に入る文（#856）', () => {
+  it('Given クリップボードへ書けない / When コピーを押す / Then 欄には、書き込もうとした文がそのまま入る', async () => {
+    // Given: 書き込みが失敗する
+    const writeText = vi.fn((_text: string) => Promise.reject(new Error('denied')));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    enter({ visibility: 'named', seq: 3 });
+
+    // When: コピーする
+    await pressCopy();
+
+    // Then: 欄の中身は、書き込みに渡した文と同じ
+    const field = screen.getByRole('textbox', { name: MD_COPY_MANUAL_FIELD }) as HTMLTextAreaElement;
+    const written = writeText.mock.calls[0]![0];
+    expect(field.value).toBe(written);
+    expect(field.value).toContain('- 晴れ: 2 人\n  - あや\n  - ゆう');
+  });
+});

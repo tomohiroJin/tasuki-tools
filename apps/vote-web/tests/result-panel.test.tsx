@@ -9,6 +9,7 @@ import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { ResultPanel } from '../src/components/ResultPanel';
 import { ALL_VOTED_CLOSED, COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText, notVotedText } from '../src/copy';
 import { closedPoll, namedClosedPoll } from './support/vote-states';
+import { MD_COPY_MANUAL_FIELD } from '../src/copy';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -168,5 +169,26 @@ describe('開票後の人数（7 回目の直し・入れなかった人と抜�
     expect(document.querySelector('.vote-people')).toHaveTextContent(`2${headcountOf(3)}`.replace(/\s+/g, ' '));
     expect(screen.getByText(notVotedText(1))).toBeInTheDocument();
     expect(screen.queryByText(ALL_VOTED_CLOSED)).toBeNull();
+  });
+});
+
+describe('開票後の画面（コピーに失敗したときの手で選ぶ欄・#856）', () => {
+  it('Given コピーが拒まれる / When Markdown でコピー / Then コピーしようとした文が、欄の名前つきの欄に入る', async () => {
+    // Given: 書き込みが失敗する
+    const writeText = vi.fn((_text: string) => Promise.reject(new Error('denied')));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderPanel(namedClosedPoll());
+
+    // When: コピーする
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: MD_COPY_BUTTON }));
+    });
+
+    // Then: 欄の中身は、書き込みに渡した文と同じ
+    const field = screen.getByRole('textbox', { name: MD_COPY_MANUAL_FIELD }) as HTMLTextAreaElement;
+    const written = writeText.mock.calls[0]![0];
+    expect(field.value).toBe(written);
+    expect(field.value).toContain('| 候補 | 票数 | 入れた人 |');
+    expect(field.value).toContain('あや');
   });
 });

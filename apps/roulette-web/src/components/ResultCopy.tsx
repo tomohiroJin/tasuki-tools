@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useState } from 'react';
+import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { localTzOffsetMin } from '../platform/timezone';
 import { resultMarkdown, type RouletteResult } from '../result-markdown';
@@ -24,14 +24,7 @@ export function ResultCopy({ result, roomCode, recordable, takeaway }: { result:
   // （順番に回すは、一巡が開き終わったときの 1 件だけ。途中の列は残さない）
   const [recordId] = useState(defaultNewId);
   const saveFailed = useSaveRecord(recordOf(result, markdown, stamp.wallMs, recordId), recordable);
-  const { copy, state } = useCopyText(markdown, { keepFailure: true });
-  // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。文が変わって state が idle に戻っても開いたまま残す
-  const [manualKept, setManualKept] = useState(false);
-  useEffect(() => {
-    if (state === 'failed') setManualKept(true);
-    else if (state === 'done') setManualKept(false);
-  }, [state]);
-  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
+  const { copy, state, manualOpen } = useManualCopy(markdown);
 
   return (
     <section className="roulette-result-copy ui-stack ui-stack--tight">
@@ -43,18 +36,7 @@ export function ResultCopy({ result, roomCode, recordable, takeaway }: { result:
       </p>
       {takeaway && <TakeawayPutButton port={takeaway} slot="result" markdown={markdown} />}
       {manualOpen && (
-        <textarea
-          aria-label={RESULT_COPY_MANUAL_FIELD}
-          className="ui-input roulette-result-copy-manual"
-          readOnly
-          rows={6}
-          value={markdown}
-          onFocus={(event) => {
-            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={RESULT_COPY_MANUAL_FIELD} className="ui-input roulette-result-copy-manual" rows={6} value={markdown} />
       )}
       <a className="ui-button ui-button--quiet roulette-result-history" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
         {HISTORY_LINK}

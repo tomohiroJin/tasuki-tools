@@ -1,8 +1,8 @@
 diff --git a/apps/checkin-web/src/components/RevealCopy.tsx b/apps/checkin-web/src/components/RevealCopy.tsx
-index 17bde326..2c9f5917 100644
+index c5a18448e..1564eac35 100644
 --- a/apps/checkin-web/src/components/RevealCopy.tsx
 +++ b/apps/checkin-web/src/components/RevealCopy.tsx
-@@ -57,7 +57,7 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles,
+@@ -62,7 +62,7 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles,
          <a className="ui-button ui-button--quiet" href={historyPathFor(roomCode)} target="_blank" rel="noopener">
            {RECORDS_LINK}
          </a>
@@ -10,4 +10,4 @@ index 17bde326..2c9f5917 100644
 +        {!recordable && <p className="reveal-copy-status">{RECORDS_UNAVAILABLE}</p>}
        </div>
        {manualOpen && (
-         <textarea
+         <ManualCopyField label={MD_COPY_MANUAL_FIELD} className="ui-input reveal-copy-manual" rows={8} value={markdown} />

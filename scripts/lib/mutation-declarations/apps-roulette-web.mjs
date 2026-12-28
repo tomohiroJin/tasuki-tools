@@ -875,7 +875,7 @@ export const PKG_MUTATIONS = [
     patch: "m2694-roulette-copy-failure-not-kept.patch",
     pkg: "apps/roulette-web",
     tests: ["tests/result-copy.test.tsx"],
-    note: RESERVED_2685_2699 + " " + "#676。手で選ぶ前に失敗の知らせが消え、なぜ欄が出ているか分からない。",
+    note: RESERVED_2685_2699 + " " + "#676。手で選ぶ前に失敗の知らせが消え、なぜ欄が出ているか分からない。#856: 壊す場所は `packages/invite-ui` の `useManualCopy`。",
   },
   {
     id: 2695,
