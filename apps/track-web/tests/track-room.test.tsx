@@ -91,6 +91,7 @@ import {
 import { NOTIFY_PREFERENCE_KEY, notifyWhenHidden, resetNotificationAvailability } from '../src/platform/notify';
 import { localTzOffsetMin } from '../src/platform/timezone';
 import { clockOf } from '../src/track-view';
+import { redirectTo } from '../src/router';
 import { EMPTY_TRACK, JOINED, MIN, RESUME, ROSTER_FRAME, ScriptedWebSocket, latestSocket, runningTrack, seg, stoppedTrack, trackFrame, trackView } from './support/track-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -1465,5 +1466,14 @@ describe('止め忘れの通知', () => {
     setVisibility('hidden');
     deliver(runningTrack(LONG_NOW + 2 * MIN));
     expect(created).toEqual([]);
+  });
+});
+
+// #638: 名乗り・合言葉は玄関に 1 つだけある。通ったあとに玄関が元の道具へ戻すので、どの道具から来たかを運ぶ
+describe('玄関へ送るとき', () => {
+  it('Given 復帰の組が無い / When 開く / Then 繋がずに、元の道具を運んで玄関のそのルームへ送る', () => {
+    render(<App />);
+    expect(ScriptedWebSocket.instances).toHaveLength(0);
+    expect(redirectTo).toHaveBeenCalledWith('/?room=R1&from=track');
   });
 });

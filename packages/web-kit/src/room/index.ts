@@ -36,8 +36,8 @@ export {
   type SitePageId,
 } from './site-pages.js';
 export { TOOL_DESTINATIONS, toolDestination, type ToolDestination, type ToolDestinationId } from './tool-destinations.js';
-export { useHubRedirect, type HubRedirectOptions } from './use-hub-redirect.js';
 export { useInlineConfirm } from './use-inline-confirm.js';
 export { useMiniWindow, type MiniWindow, type MiniWindowOptions } from './use-mini-window.js';
 export { useMediaQuery } from './use-media-query.js';
 export { usePrefersReducedMotion } from './use-prefers-reduced-motion.js';
+export { useRoomGate, type RoomGateOptions, type RoomGateStatus } from './use-room-gate.js';

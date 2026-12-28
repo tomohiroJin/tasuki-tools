@@ -32,6 +32,7 @@ import {
   templateApplyLabel,
 } from '../src/copy';
 import { loadLastRows } from '../src/storage/templates';
+import { redirectTo } from '../src/router';
 import { AYA, JOINED, KEN, RESUME, ROSTER_FRAME, ScriptedWebSocket, YUU, amidaFrame, draftView, latestSocket, pickingRound } from './support/amida-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -391,5 +392,14 @@ describe('選ぶ画面', () => {
     expect(screen.getByRole('button', { name: FILL_BUTTON })).toBeDisabled();
     deliver(amidaFrame(pickingRound({ lines: [{ owner: 'p1' }, { owner: 'p1' }, { owner: 'p2' }, { owner: null }] })));
     expect(screen.getByRole('button', { name: FILL_BUTTON })).toBeEnabled();
+  });
+});
+
+// #638: 名乗り・合言葉は玄関に 1 つだけある。通ったあとに玄関が元の道具へ戻すので、どの道具から来たかを運ぶ
+describe('玄関へ送るとき', () => {
+  it('Given 復帰の組が無い / When 開く / Then 繋がずに、元の道具を運んで玄関のそのルームへ送る', () => {
+    render(<App />);
+    expect(ScriptedWebSocket.instances).toHaveLength(0);
+    expect(redirectTo).toHaveBeenCalledWith('/?room=R1&from=amida');
   });
 });

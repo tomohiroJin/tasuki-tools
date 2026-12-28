@@ -12,12 +12,12 @@
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
-@@ -52,7 +52,7 @@ export function AgendaRoom({ roomCode }: { roomCode: string }) {
-         backLabel={ROOM_HEADER_TEXT.back}
-         retryNotice={sync.retryNotice}
-         error={sync.error}
--        notice={sync.notice}
-+        notice="none"
-         bannerPlacement="after-header"
-       />
-     );
+@@ -44,7 +44,7 @@
+ 
+   // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+   const gate = useRoomGate({
+-    sync,
++    sync: { ...sync, notice: 'none' },
+     hasView: sync.agenda !== null,
+     roomCode,
+     returnTo: 'agenda',

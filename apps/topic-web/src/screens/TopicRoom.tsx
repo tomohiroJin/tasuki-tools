@@ -6,7 +6,7 @@
  */
 import { useCallback, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, LoadingView, RoomGoneView, RoomJoiningView, useHubRedirect, RoomCallNotice } from '@tasuki/web-kit/room';
+import { ConnectionBanner, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { CurrentTopic, type Draft } from '../components/CurrentTopic';
 import { TopicEditor, type FillRequest } from '../components/TopicEditor';
 import { TopicMaker } from '../components/TopicMaker';
@@ -28,28 +28,21 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
   // 届いたお題の変化では作らない —— 書いている途中に別の人がお題を変えても、書く欄は動かさない
   const [fillRequest, setFillRequest] = useState<FillRequest | null>(null);
 
-  // 玄関へ戻す。抜けた・外されたときは理由を運ぶ（玄関が告知を出す・#290）。
-  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'topic', hubPathFor, redirectTo });
+  // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+  const gate = useRoomGate({
+    sync,
+    hasView: sync.topicState !== null,
+    roomCode,
+    returnTo: 'topic',
+    backLabel: ROOM_HEADER_TEXT.back,
+    bannerPlacement: 'before-main',
+    hubPathFor,
+    redirectTo,
+  });
 
   const banner = <ConnectionBanner kind={sync.notice} />;
 
-  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する・poker と同じ扱い）
-  if (sync.gone) return <RoomGoneView />;
-  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
-  // 最初の入室が成立するまで。再接続の間は画面を保ち、操作だけを止める（`canOperate`）。
-  if (!sync.joined && sync.topicState === null) {
-    // 参加の返事が来ないまま待つ期限は無い（spec §10.1）。待たされた人が自分で戻れるよう、戻るリンクを置く。
-    return (
-      <RoomJoiningView
-        backHref={hubPathFor(roomCode)}
-        backLabel={ROOM_HEADER_TEXT.back}
-        retryNotice={sync.retryNotice}
-        error={sync.error}
-        notice={sync.notice}
-        bannerPlacement="before-main"
-      />
-    );
-  }
+  if (gate !== null) return gate;
 
   const enabled = canOperate(sync.status, sync.joined);
   const generation = generationNotice(sync.topicState);

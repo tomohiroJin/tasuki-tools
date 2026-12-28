@@ -8,15 +8,13 @@
 #
 # #638。ルーレットの URL から合言葉つきのルームへ入った人が、玄関で通っても戻らない。
 diff --git a/apps/roulette-web/src/screens/RouletteRoom.tsx b/apps/roulette-web/src/screens/RouletteRoom.tsx
-index f797718b..16f92526 100644
 --- a/apps/roulette-web/src/screens/RouletteRoom.tsx
 +++ b/apps/roulette-web/src/screens/RouletteRoom.tsx
-@@ -68,7 +68,7 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
-   const reducedMotion = usePrefersReducedMotion();
- 
-   // 玄関へ戻す。抜けた・外されたときは理由を運ぶ（玄関が告知を出す・#290）。
--  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'roulette', hubPathFor, redirectTo });
-+  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, hubPathFor, redirectTo });
- 
-   const view = sync.roulette;
-   const spin = view?.spin ?? null;
+@@ -82,7 +82,6 @@
+     sync,
+     hasView: sync.roulette !== null,
+     roomCode,
+-    returnTo: 'roulette',
+     backLabel: ROOM_HEADER_TEXT.back,
+     bannerPlacement: 'before-main',
+     hubPathFor,

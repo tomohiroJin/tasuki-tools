@@ -452,3 +452,12 @@ describe('ダイスのルームのカットイン', () => {
     expect(screen.getByRole('listitem', { name: /あや/ })).toHaveTextContent(CUTIN_ALL_MAX);
   });
 });
+
+// #638: 名乗り・合言葉は玄関に 1 つだけある。通ったあとに玄関が元の道具へ戻すので、どの道具から来たかを運ぶ
+describe('玄関へ送るとき', () => {
+  it('Given 復帰の組が無い / When 開く / Then 繋がずに、元の道具を運んで玄関のそのルームへ送る', () => {
+    render(<App />);
+    expect(ScriptedWebSocket.instances).toHaveLength(0);
+    expect(redirectTo).toHaveBeenCalledWith('/?room=R1&from=dice');
+  });
+});

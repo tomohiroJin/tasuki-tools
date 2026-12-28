@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AgendaView } from '@tasuki/agenda-core';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, LoadingView, RoomGoneView, RoomJoiningView, useHubRedirect, usePrefersReducedMotion, RoomCallNotice } from '@tasuki/web-kit/room';
+import { ConnectionBanner, usePrefersReducedMotion, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { summaryText } from '../agenda-view';
 import { RunScreen } from '../components/RunScreen';
 import { ScenarioBuilder } from '../components/ScenarioBuilder';
@@ -42,27 +42,21 @@ export function AgendaRoom({ roomCode }: { roomCode: string }) {
     if (phase === 'idle') setProjecting(false);
   }, [phase]);
 
-  // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
-  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'agenda', hubPathFor, redirectTo });
+  // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+  const gate = useRoomGate({
+    sync,
+    hasView: sync.agenda !== null,
+    roomCode,
+    returnTo: 'agenda',
+    backLabel: ROOM_HEADER_TEXT.back,
+    bannerPlacement: 'after-header',
+    hubPathFor,
+    redirectTo,
+  });
 
-  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する）
-  if (sync.gone) return <RoomGoneView />;
-  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
+  if (gate !== null) return gate;
 
   const view = sync.agenda;
-  if (!sync.joined && view === null) {
-    return (
-      <RoomJoiningView
-        backHref={hubPathFor(roomCode)}
-        backLabel={ROOM_HEADER_TEXT.back}
-        retryNotice={sync.retryNotice}
-        error={sync.error}
-        notice={sync.notice}
-        bannerPlacement="after-header"
-      />
-    );
-  }
-
   return (
     <>
       {/* 接続の告知の帯。手元の画面では本文（main）の直前（上端に貼りつく）。映している間は全面を覆う映す表示の外では

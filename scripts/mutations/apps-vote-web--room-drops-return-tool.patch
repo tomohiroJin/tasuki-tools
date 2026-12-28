@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--room-drops-return-tool
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/vote-room.test.tsx
+#     「玄関へ送るとき / Given 復帰の組が無い」
+#
+# #638・#856 投票が玄関へ送るとき、元の道具を運ばない。玄関で名乗っても、投票へ戻らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--room-drops-return-tool.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--room-drops-return-tool.patch
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -56,7 +56,6 @@
+     sync,
+     hasView: sync.vote !== null,
+     roomCode,
+-    returnTo: 'vote',
+     backLabel: ROOM_HEADER_TEXT.back,
+     bannerPlacement: 'after-header',
+     hubPathFor,

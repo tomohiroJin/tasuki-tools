@@ -15,12 +15,9 @@ import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {
   ConnectionBanner,
   CutIn,
-  LoadingView,
   RoomCallNotice,
-  RoomGoneView,
-  RoomJoiningView,
-  useHubRedirect,
   usePrefersReducedMotion,
+  useRoomGate,
 } from '@tasuki/web-kit/room';
 import { useState } from 'react';
 import type { DiceView } from '@tasuki/dice-core';
@@ -63,25 +60,19 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   const [exportStamp] = useState<ExportStampStore>(() => ({ current: null }));
   const { since, plan } = useRoomClock(view, sync.receivedAt, narrow);
   const cutInCue = useRollCutIn(sync.joined, view?.rolls ?? [], since);
-  // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
-  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'dice', hubPathFor, redirectTo });
+  // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+  const gate = useRoomGate({
+    sync,
+    hasView: sync.dice !== null,
+    roomCode,
+    returnTo: 'dice',
+    backLabel: ROOM_HEADER_TEXT.back,
+    bannerPlacement: 'after-header',
+    hubPathFor,
+    redirectTo,
+  });
 
-  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する）
-  if (sync.gone) return <RoomGoneView />;
-  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
-
-  if (!sync.joined && view === null) {
-    return (
-      <RoomJoiningView
-        backHref={hubPathFor(roomCode)}
-        backLabel={ROOM_HEADER_TEXT.back}
-        retryNotice={sync.retryNotice}
-        error={sync.error}
-        notice={sync.notice}
-        bannerPlacement="after-header"
-      />
-    );
-  }
+  if (gate !== null) return gate;
 
   // 「振る」を止めるのは実際の時計（動きを減らす設定でもサーバーは転がっている間を拒む）と、押してから返事が届くまでの間（二重押し）
   const rolling = (view?.rolls.some((roll) => roll.by.id === view.you && !isSettled(roll, since)) ?? false) || sync.sending;

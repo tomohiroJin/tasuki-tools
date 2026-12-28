@@ -1,0 +1,22 @@
+# 変異 apps-dice-web--room-drops-return-tool
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-room.test.tsx
+#     「玄関へ送るとき / Given 復帰の組が無い」
+#
+# #638・#856 ダイスが玄関へ送るとき、元の道具を運ばない。玄関で名乗っても、ダイスへ戻らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--room-drops-return-tool.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--room-drops-return-tool.patch
+diff --git a/apps/dice-web/src/screens/DiceRoom.tsx b/apps/dice-web/src/screens/DiceRoom.tsx
+--- a/apps/dice-web/src/screens/DiceRoom.tsx
++++ b/apps/dice-web/src/screens/DiceRoom.tsx
+@@ -65,7 +65,6 @@
+     sync,
+     hasView: sync.dice !== null,
+     roomCode,
+-    returnTo: 'dice',
+     backLabel: ROOM_HEADER_TEXT.back,
+     bannerPlacement: 'after-header',
+     hubPathFor,

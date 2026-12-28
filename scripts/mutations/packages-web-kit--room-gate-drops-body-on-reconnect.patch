@@ -1,0 +1,23 @@
+# 変異 packages-web-kit--room-gate-drops-body-on-reconnect
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-room-gate.test.tsx
+#     「Given 状態を受け取った後に切れた / When 描く / Then 本体を保つ」
+#
+# #856 入室の門が、再接続の間も参加中の画面へ戻す。一瞬切れるたびに本体が消え、書きかけの入力が失われる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--room-gate-drops-body-on-reconnect.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--room-gate-drops-body-on-reconnect.patch
+diff --git a/packages/web-kit/src/room/use-room-gate.tsx b/packages/web-kit/src/room/use-room-gate.tsx
+--- a/packages/web-kit/src/room/use-room-gate.tsx
++++ b/packages/web-kit/src/room/use-room-gate.tsx
+@@ -50,7 +50,7 @@
+   if (gone) return <RoomGoneView />;
+   if (needsHub || departed !== null) return <LoadingView />;
+   // 最初の入室が成立するまで。再接続の間は本体を保つ（操作を止めるのは画面の側）
+-  if (!joined && !hasView) {
++  if (!joined) {
+     return (
+       <RoomJoiningView
+         backHref={hubPathFor(roomCode)}

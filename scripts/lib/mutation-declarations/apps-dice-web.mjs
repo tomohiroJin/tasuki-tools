@@ -11,6 +11,13 @@ const RESERVED_4030_4039 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "ダイスが玄関へ送るとき、元の道具を運ばない",
+    patch: "apps-dice-web--room-drops-return-tool.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-room.test.tsx"],
+    note: "#638・#856。玄関で名乗っても、ダイスへ戻らない。",
+  },
+  {
     id: 3861,
     label: "ログの行を、止まるまで待たずに出す（isSettled の条件を外す）",
     patch: "m3861-dice-log-shows-unsettled-rolls.patch",

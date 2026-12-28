@@ -9,6 +9,13 @@ import { RESERVED_4480_4539, RESERVED_4950_5049, RESERVED_5050_5149 } from "./re
 
 export const PKG_MUTATIONS = [
   {
+    label: "投票が玄関へ送るとき、元の道具を運ばない",
+    patch: "apps-vote-web--room-drops-return-tool.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/vote-room.test.tsx"],
+    note: "#638・#856。玄関で名乗っても、投票へ戻らない。",
+  },
+  {
     label: "始める形が、幅の購読の直後の合わせ直しをやめる（初回の読みと購読の間に段をまたいだ変化を落とす）",
     patch: "apps-vote-web--open-form-no-reread-after-subscribe.patch",
     pkg: "apps/vote-web",

@@ -15,7 +15,7 @@ export interface RoomJoiningViewProps {
   readonly notice: ConnectionNoticeKind;
   /**
    * 帯の位置。**アプリごとに違い、今は揃えていない**: `before-main`（`<main>` の直前・roulette・topic）、
-   * `after-header`（`<main>` の中の見出しの後・agenda・checkin）。
+   * `after-header`（`<main>` の中の見出しの後・ほかの道具）。
    */
   readonly bannerPlacement: 'before-main' | 'after-header';
 }

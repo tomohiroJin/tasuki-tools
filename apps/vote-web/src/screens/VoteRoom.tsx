@@ -13,7 +13,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, LoadingView, RoomCallNotice, RoomGoneView, RoomJoiningView, useHubRedirect } from '@tasuki/web-kit/room';
+import { ConnectionBanner, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { BallotPanel } from '../components/BallotPanel';
 import { OpenForm } from '../components/OpenForm';
 import { ResultPanel } from '../components/ResultPanel';
@@ -51,25 +51,19 @@ export function VoteRoom({ roomCode }: { roomCode: string }) {
   const stage = view === null ? 'none' : poll === null || composing ? 'open-form' : `${poll.seq}:${poll.status}`;
   const headingRef = useLandingFocus(stage);
 
-  // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
-  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'vote', hubPathFor, redirectTo });
+  // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+  const gate = useRoomGate({
+    sync,
+    hasView: sync.vote !== null,
+    roomCode,
+    returnTo: 'vote',
+    backLabel: ROOM_HEADER_TEXT.back,
+    bannerPlacement: 'after-header',
+    hubPathFor,
+    redirectTo,
+  });
 
-  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する）
-  if (sync.gone) return <RoomGoneView />;
-  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
-
-  if (!sync.joined && view === null) {
-    return (
-      <RoomJoiningView
-        backHref={hubPathFor(roomCode)}
-        backLabel={ROOM_HEADER_TEXT.back}
-        retryNotice={sync.retryNotice}
-        error={sync.error}
-        notice={sync.notice}
-        bannerPlacement="after-header"
-      />
-    );
-  }
+  if (gate !== null) return gate;
 
   const canOperate = sync.joined;
   const announcement = poll === null ? '' : closed ? closedAnnouncement(poll) : poll.status === 'open' ? progressAnnouncement(poll) : '';

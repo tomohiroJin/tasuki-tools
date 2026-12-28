@@ -1,0 +1,23 @@
+# 変異 packages-web-kit--room-gate-keeps-body-after-departure
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-room-gate.test.tsx
+#     「Given 状態を受け取った後に外された / When 描く / Then 本体を残さず、理由を運んで玄関へ送る」
+#
+# #856 入室の門が、抜けた・外された後も本体を残す。玄関へ移るまでの間、押しても効かない画面が残る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--room-gate-keeps-body-after-departure.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--room-gate-keeps-body-after-departure.patch
+diff --git a/packages/web-kit/src/room/use-room-gate.tsx b/packages/web-kit/src/room/use-room-gate.tsx
+--- a/packages/web-kit/src/room/use-room-gate.tsx
++++ b/packages/web-kit/src/room/use-room-gate.tsx
+@@ -48,7 +48,7 @@
+   useHubRedirect({ departed, needsHub, roomCode, returnTo, hubPathFor, redirectTo });
+ 
+   if (gone) return <RoomGoneView />;
+-  if (needsHub || departed !== null) return <LoadingView />;
++  if (needsHub) return <LoadingView />;
+   // 最初の入室が成立するまで。再接続の間は本体を保つ（操作を止めるのは画面の側）
+   if (!joined && !hasView) {
+     return (
