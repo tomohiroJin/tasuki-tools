@@ -1299,7 +1299,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4119,
-    label: "RoomPage が近道の入・切を聞き手へ渡さない（いつも入）",
+    label: "useEstimateShortcuts が近道の入・切を聞き手へ渡さない（いつも入）",
     patch: "m4119-poker-keys-enabled-ignored.patch",
     pkg: "apps/poker-web",
     tests: ["tests/room-page-keyboard.test.tsx"],
