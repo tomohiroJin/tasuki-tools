@@ -54,7 +54,6 @@ export interface RollLogProps {
   readonly canOperate: boolean;
   /** 伏せた振りを公開する（`dice.reveal` を送る） */
   readonly onReveal: (rollId: string) => void;
-  /** 持ち帰りに入れる口（#741）。渡さなければ置かない */
   /** 書き出しの文の見出しの時刻の置き場（作り直されない親が渡す。広い幅のタブと積む幅のシートで時刻を揃える・#766） */
   readonly exportStamp?: ExportStampStore | undefined;
 }
