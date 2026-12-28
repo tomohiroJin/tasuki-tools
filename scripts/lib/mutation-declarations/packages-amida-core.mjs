@@ -576,4 +576,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/guests.test.ts"],
     note: "#786 のレビュー。人が去るたびに足したゲストが消える（以前のテストは pruneDraft を呼ばず、壊しても緑だった）。",
   },
+  {
+    label: "画面の始められない理由で、人が居ないことを行の名前より先に見る（サーバーと順が違う）",
+    patch: "packages-amida-core--start-block-members-before-names.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/start-block-agreement.test.ts"],
+    note: "#856。理由が 2 つ重なったとき、画面が言う理由とサーバーが拒む理由が食い違う。単独の例の試験（`draft.test.ts`）では見えない。",
+  },
+  {
+    label: "画面の始められない理由で、本数が上限ちょうどのときも多すぎるとする",
+    patch: "packages-amida-core--start-block-refuses-max-lines.patch",
+    pkg: "packages/amida-core",
+    tests: ["tests/start-block-agreement.test.ts"],
+    note: "#856。サーバーは始められるのに、画面では押せない。",
+  },
 ];

@@ -1,0 +1,16 @@
+diff --git a/packages/amida-core/src/draft.ts b/packages/amida-core/src/draft.ts
+index 12507a86e..f7676672e 100644
+--- a/packages/amida-core/src/draft.ts
++++ b/packages/amida-core/src/draft.ts
+@@ -245,10 +245,10 @@ export type StartBlock = "no-destinations" | "empty-name" | "name-too-long" | "n
+ /** 始められない理由（サーバーの検め（`start`）と同じ順）。始められるなら null */
+ export function startBlockOf(rows: readonly Pick<DraftRow, "name" | "count">[], memberCount: number): StartBlock | null {
+   if (rows.length === 0) return "no-destinations";
++  if (memberCount === 0) return "no-members";
+   if (rows.some((row) => row.name.trim().length === 0)) return "empty-name";
+   const names = expandDestinations(rows);
+   if (names.some((name) => name.length > MAX_DESTINATION_LENGTH)) return "name-too-long";
+-  if (memberCount === 0) return "no-members";
+   const { lines } = lineEstimate(names.length, memberCount);
+   if (lines < MIN_LINES) return "too-few";
+   if (lines > MAX_LINES) return "too-many";
