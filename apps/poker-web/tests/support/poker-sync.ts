@@ -66,7 +66,7 @@ export function viFns<K extends ActionName>(...names: K[]): Partial<Record<K, Mo
   return fns;
 }
 
-/** アイテム・参加者・隠しモードの操作。多くの試験がまとめて `vi.fn()` にする組。 */
+/** アイテム・参加者・隠しモードの操作。複数の試験がまとめて `vi.fn()` にする組。 */
 export const ROOM_ACTIONS = [
   'setItem',
   'revote',
