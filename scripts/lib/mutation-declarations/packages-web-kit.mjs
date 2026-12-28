@@ -40,7 +40,7 @@ export const PKG_MUTATIONS = [
     patch: "packages-web-kit--room-sync-empty-default-error.patch",
     pkg: "packages/web-kit",
     tests: ["tests/use-tool-room-sync.test.ts"],
-    note: "#856。失敗したのに、中身の無い知らせが出る。",
+    note: "#856。画面は空の文を描かないので、失敗したのに何の知らせも出ない。",
   },
   {
     label: "同期の混雑の待ちの文を、poker の「混み合っています」に替える",

@@ -4,7 +4,7 @@
 #   - packages/web-kit/tests/use-tool-room-sync.test.ts
 #     「Given 入った / When 文の空の失敗が届く / Then 既定の文を見せる」
 #
-# #856 useToolRoomSync が、文の空の失敗に既定の文を渡さない。失敗したのに、中身の無い知らせが出る。
+# #856 useToolRoomSync が、文の空の失敗に既定の文を渡さない。画面は空の文を描かないので、失敗したのに何の知らせも出ない。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/packages-web-kit--room-sync-empty-default-error.patch

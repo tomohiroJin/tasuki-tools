@@ -6,12 +6,17 @@
  * `apps/tasuki-sync/test/default-error-text.test.ts` が見る。
  */
 import { describe, expect, it } from 'vitest';
-import { TOOL_ROOM_SYNC_TEXT } from '../src/sync/index.js';
+import { TOOL_ROOM_SYNC_TEXT } from '../src/sync/tool-room-sync-copy.js';
 import { baseFaces, outsideBase } from '@tasuki/test-css/font-base';
 
 describe('ツールの部屋の同期の文', () => {
   it('Given 既定のエラーの文 / When 見る / Then ほかのツールと同じ句点なしの文', () => {
     expect(TOOL_ROOM_SYNC_TEXT.defaultError).toBe('操作を完了できませんでした');
+  });
+
+  it('Given 混雑の文 2 つ / When 見る / Then 待ちは入り直していること、使い切りは参加できないことを伝える', () => {
+    expect(TOOL_ROOM_SYNC_TEXT.retryWaiting).toBe('参加を待っています。自動で入り直しています…');
+    expect(TOOL_ROOM_SYNC_TEXT.retryExhausted).toBe('参加できません。時間をおいてから再読込してください');
   });
 
   it('Given fonts.css / When 常用の層の面を読む / Then 3 つの太さが見つかる', () => {
