@@ -128,6 +128,27 @@ const RESERVED_3780_3799 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "apt のキャッシュの掃除が、入れてある版の取り寄せられない .deb を残す",
+    patch: "scripts--ci-apt-cache-keeps-installed-old-debs.patch",
+    pkg: "scripts",
+    tests: ["ci-apt-cache.test.mjs"],
+    note: "#856。引き継いだ古い版が、イメージが変わるたびに溜まり続ける。",
+  },
+  {
+    label: "手元の check:full が、CI の apt の段を省かない",
+    patch: "scripts--ci-apt-cache-runs-in-local-check.patch",
+    pkg: "scripts",
+    tests: ["ci-apt-cache.test.mjs"],
+    note: "#856。手元の /etc/apt を書き換えようとする。",
+  },
+  {
+    label: "apt の置き場を向ける段の失敗が、E2E のジョブを赤くする",
+    patch: "scripts--ci-apt-cache-setup-failure-turns-red.patch",
+    pkg: "scripts",
+    tests: ["ci-apt-cache.test.mjs"],
+    note: "#856。キャッシュは速くするだけで、合否を変えない。",
+  },
+  {
     id: 14,
     label: "audit-domain-side-effects の FORBIDDEN から Math.random( を落とす",
     patch: "m14-forbidden-drop-math-random.patch",
