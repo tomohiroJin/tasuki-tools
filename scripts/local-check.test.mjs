@@ -15,7 +15,7 @@ test("CI の全検査と matrix の全シャードを同じ引数で導く", () 
   assert.ok(checks.some((c) => c.command.includes("node --test $targets")));
   assert.deepEqual(planChecks(checks, "full", false), checks);
   assert.deepEqual(checks.filter((c) => c.job === "mutation" && !c.reason).map((c) => c.env), [
-    { SHARD_INDEX: "0", SHARD_TOTAL: "6" }, { SHARD_INDEX: "1", SHARD_TOTAL: "6" }, { SHARD_INDEX: "2", SHARD_TOTAL: "6" }, { SHARD_INDEX: "3", SHARD_TOTAL: "6" }, { SHARD_INDEX: "4", SHARD_TOTAL: "6" }, { SHARD_INDEX: "5", SHARD_TOTAL: "6" },
+    { SHARD_INDEX: "0", SHARD_TOTAL: "7" }, { SHARD_INDEX: "1", SHARD_TOTAL: "7" }, { SHARD_INDEX: "2", SHARD_TOTAL: "7" }, { SHARD_INDEX: "3", SHARD_TOTAL: "7" }, { SHARD_INDEX: "4", SHARD_TOTAL: "7" }, { SHARD_INDEX: "5", SHARD_TOTAL: "7" }, { SHARD_INDEX: "6", SHARD_TOTAL: "7" },
   ]);
 });
 
@@ -25,7 +25,7 @@ test("E2E（#801）は e2e-shard の matrix の全シャードを同じ引数で
   // シャードの境目の重み（#856）も CI と同じものを渡す。渡さないと、手元のシャードが CI と違う組になる
   const weights = /PWTEST_SHARD_WEIGHTS: "([\d:]+)"/.exec(workflow)?.[1];
   assert.ok(weights, "前提: ci.yml に重みがあること");
-  assert.deepEqual(shards.map((c) => c.env), [0, 1, 2, 3, 4].map((i) => ({ SHARD_INDEX: String(i), SHARD_TOTAL: "5", PWTEST_SHARD_WEIGHTS: weights })));
+  assert.deepEqual(shards.map((c) => c.env), [0, 1, 2, 3, 4, 5].map((i) => ({ SHARD_INDEX: String(i), SHARD_TOTAL: "6", PWTEST_SHARD_WEIGHTS: weights })));
   assert.equal(new Set(shards.map((c) => c.command)).size, 1);
   // build は全シャードで 1 回だけ（シャードの数だけ流さない）
   assert.equal(checks.filter((c) => c.job === "e2e-shard" && c.command === "pnpm build").length, 1);
