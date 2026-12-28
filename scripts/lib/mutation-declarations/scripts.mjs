@@ -128,6 +128,13 @@ const RESERVED_3780_3799 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "CI のジョブの時間の表が、流し直しで前の回から引き継いだジョブも数える",
+    patch: "scripts--ci-times-counts-carried-over-jobs.patch",
+    pkg: "scripts",
+    tests: ["summarize-ci-times.test.mjs"],
+    note: "#856 の 3-2。流し直しの回の表に、流していないジョブの時間が一番長いジョブとして出る。",
+  },
+  {
     id: 14,
     label: "audit-domain-side-effects の FORBIDDEN から Math.random( を落とす",
     patch: "m14-forbidden-drop-math-random.patch",
