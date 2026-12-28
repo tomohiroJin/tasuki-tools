@@ -319,6 +319,23 @@ describe('始める形（高さと見せ方の直し・#765 のレビュー）',
   });
 });
 
+describe('選び方と見え方の開閉（#856）', () => {
+  it('Given 広い幅で利用者が閉じた / When 問いを書いて描き直す / Then 閉じたまま（幅の既定で上書きしない）', () => {
+    // Given
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const { container } = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} />);
+    const details = container.querySelector('details.vote-more') as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+    details.open = false;
+    fireEvent(details, new Event('toggle'));
+    // When
+    type(QUESTION_LABEL, 'お昼');
+    // Then
+    expect(details.open).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('始める形（ひな形を押した後の切り替え・7 回目の直し）', () => {
   it('Given 長すぎる問いでひな形を押して止まった / When 自分で書くに切り替える / Then 「始める」を押すまで、空の候補の理由は alert に出ない', () => {
     renderForm();

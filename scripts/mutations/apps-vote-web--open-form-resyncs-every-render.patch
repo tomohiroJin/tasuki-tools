@@ -1,0 +1,23 @@
+# 変異 apps-vote-web--open-form-resyncs-every-render
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/open-form.test.tsx
+#     「Given 広い幅で利用者が閉じた / When 問いを書いて描き直す / Then 閉じたまま」
+#
+# #856 始める形が、描き直すたびに「選び方と見え方」を幅の既定へ戻す。利用者が閉じた（開いた）脇が、1 字打つたびに元へ戻る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--open-form-resyncs-every-render.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--open-form-resyncs-every-render.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -119,7 +119,7 @@
+     // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に合わせ直す（まだ誰も開閉していない）
+     onChange();
+     return () => query.removeEventListener('change', onChange);
+-  }, []);
++  });
+   const problems = draftProblems(draft);
+   // ひな形で始めるときは候補を見ない（ひな形の候補は検証済み）。問いの長さだけを見る
+   const relevant = mode === 'template' ? problems.filter((p) => p.kind === 'question-long') : problems;
