@@ -20,17 +20,19 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 
 - `useJoinRetry(texts | null)` — 混雑で参加を拒まれたときの、待ってからの送り直し。待つ時間と回数の上限は
   `@tasuki/sync-client` の `joinRetryDelayMs` が決め、このフックは回数・タイマー・知らせの文言を持つ
-- `useToolRoomSync(options)` — 1 つのルームへ入るツールの画面（agenda・checkin・roulette・topic・track）の同期の共通部分。
+- `useToolRoomSync(options)` — 1 つのルームへ入るツールの画面（timer・poker 以外の 8 道具）の同期の共通部分。
   接続と接続の状態・保存した組での参加と入り直し・参加の失敗の扱い（`planForJoinError`）・混雑のやり直しを持つ。
   ツール固有のフレームとコマンドは持たず、受けたフレームは `onFrame` でツールのフックへ渡す。
   呼びかけの知らせ（`room.call`・#677）は、ツールが渡す**必須の** `parseCall` で `parse` より先に見分け、最新の 1 つを `call`・`dismissCall()` に持つ
   （見分けは各アプリの純粋な層が `RoomCallFrameSchema` で行う。web-kit は room-core・protocol を読まない）
+- `ToolRoomView` — `useToolRoomSync` の戻りのうち、道具の同期フックが画面へそのまま渡す項目の型（`send` を除く）。道具の側は
+  `interface XxxSync extends ToolRoomView<RoomCall>` とし、`{ ...room, 道具の項目 }` を返す。共通の項目を足すのはここ 1 か所
 - `TOOL_ROOM_SYNC_TEXT` — `useToolRoomSync` が出す文 3 つ（既定のエラー・混雑の待ち・使い切り）の正本。使う道具は同じ文を出すので、
   引数では受け取らない。書体の base 層に収まるかは `tests/tool-room-sync-copy.test.ts` が測る
 
 使っているのは各アプリの同期フック。
 
-- `useToolRoomSync`: お題（`apps/topic-web`）・ルーレット（`apps/roulette-web`）
+- `useToolRoomSync`: agenda・amida・checkin・dice・roulette・topic・track・vote の 8 道具
 - `useJoinRetry`（上に加えて）: 玄関（`apps/landing`）・タイマー（`apps/timer-web`）。どちらも知らせの文言は渡さない
   （`null`）。玄関はサーバーの文を見せ、タイマーは `rateLimited` が返す「予約したか」でバナーを出し分ける
 - ポーカー（`apps/poker-web`）は使っていない。入り直しの待ちがエラーの変化で畳まれる形で、寄せると振る舞いが変わるため

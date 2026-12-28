@@ -33,10 +33,9 @@
  * 切断中に押された操作は入り直しより先に届いて `NOT_IN_ROOM` になるので、画面は押させない。
  */
 import { useMemo, useRef, useState } from 'react';
-import { takeawayPutCommand, type DepartureReason, type RoomCall, type RosterRoom } from '@tasuki/room-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
-import { useToolRoomSync } from '@tasuki/web-kit/sync';
+import { takeawayPutCommand, type RoomCall, type RosterRoom } from '@tasuki/room-core';
+import { buildSyncUrl } from '@tasuki/sync-client';
+import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import type { CardId, CheckinCommand, CheckinView, GroupId, MethodId, Side, Visibility } from '@tasuki/checkin-core';
 import type { TopicState } from '@tasuki/topic-core';
 import { parseCheckinRoomCall, parseCheckinTakeawayReceipt, parseCheckinWebMessage } from '../server-message';
@@ -46,40 +45,13 @@ export function checkinSyncUrl(location: { protocol: string; host: string }): st
   return buildSyncUrl(location, 'checkin');
 }
 
-export interface CheckinSync {
-  readonly status: ConnectionStatus;
-  readonly everConnected: boolean;
-  readonly failedAttempts: number;
-  readonly syncStale: boolean;
-  /** 接続の告知の種類（規則は `@tasuki/sync-client` が持つ。文言は画面が引く） */
-  readonly notice: ConnectionNoticeKind;
-  /** この接続で `room.joined` を受け取ったか（再接続で下りる） */
-  readonly joined: boolean;
-  /** ルームが見つからないと分かった */
-  readonly gone: boolean;
-  /** 玄関へ戻す必要がある（端末に復帰の組が無い・合言葉を求められた） */
-  readonly needsHub: boolean;
-  /** 抜けた・外された（玄関へ理由を運んで戻す。#290） */
-  readonly departed: DepartureReason | null;
-  /** このルームの参加用 URL（配るもの。組み立ては `@tasuki/sync-client` が持つ） */
-  readonly inviteUrl: string;
-  /** 自分の参加者 ID（`room.joined` で知る） */
-  readonly selfId: string | null;
+export interface CheckinSync extends ToolRoomView<RoomCall> {
   /** 自分に見える札の状態（最初の `checkin` フレームまで null） */
   readonly checkin: CheckinView | null;
   /** 名簿（最初の `roster` フレームまで null） */
   readonly roster: RosterRoom | null;
   /** いまのお題（最初の `topic` フレームまで null） */
   readonly topic: TopicState | null;
-  readonly error: string | null;
-  readonly retryNotice: string | null;
-  clearError(): void;
-  /** 呼びかけの知らせ（最新の 1 つ・#677）。無ければ null */
-  readonly call: RoomCall | null;
-  /** 知らせを閉じる（#677） */
-  dismissCall(): void;
-  /** 持ち帰りに入れる口（#741） */
-  readonly takeaway: TakeawayPort;
   /** やり方を選ぶ（新しい回が始まる）。`seq` は置き換える回の番号（自分が見ている回。回が無ければ 0） */
   chooseMethod(seq: number, method: MethodId): void;
   /** 始まり／終わりの側から 1 つ引く（いまのやり方は除かれる）。`seq` は chooseMethod と同じ */
@@ -159,26 +131,10 @@ export function useCheckinSync(roomCode: string): CheckinSync {
 
   return useMemo(
     () => ({
-      status: room.status,
-      everConnected: room.everConnected,
-      failedAttempts: room.failedAttempts,
-      syncStale: room.syncStale,
-      notice: room.notice,
-      joined: room.joined,
-      gone: room.gone,
-      needsHub: room.needsHub,
-      departed: room.departed,
-      inviteUrl: room.inviteUrl,
-      selfId: room.selfId,
+      ...room,
       checkin,
       roster,
       topic,
-      error: room.error,
-      retryNotice: room.retryNotice,
-      clearError: room.clearError,
-      call: room.call,
-      dismissCall: room.dismissCall,
-      takeaway: room.takeaway,
       ...actions,
     }),
     [room, checkin, roster, topic, actions],

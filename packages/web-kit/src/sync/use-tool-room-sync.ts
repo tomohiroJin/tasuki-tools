@@ -78,13 +78,23 @@ export interface ToolRoomSyncOptions<Frame, Call extends RoomCallView = RoomCall
   };
 }
 
+/**
+ * 道具の同期フックが、画面へそのまま渡す共通の項目（#856）。
+ * `send` は型で隠す（`...room` の値には入るが、画面はコマンドを直接送らず、道具の操作を使う）。
+ *
+ * 道具の側は `interface XxxSync extends ToolRoomView<RoomCall>` とし、`{ ...room, 道具の項目 }` を返す
+ * （共通の項目を足すときに、道具ごとの書き写しは要らない）。
+ */
+export type ToolRoomView<Call extends RoomCallView = RoomCallView> = Omit<ToolRoomSync<Call>, 'send'>;
+
 export interface ToolRoomSync<Call extends RoomCallView = RoomCallView> {
   readonly status: ConnectionStatus;
   readonly everConnected: boolean;
   readonly failedAttempts: number;
   readonly syncStale: boolean;
-  /** 接続の告知の種類（規則は `@tasuki/sync-client`。文言は画面が引く）。 */
+  /** 接続の告知の種類（規則は `@tasuki/sync-client`。文と帯は画面が `ConnectionBanner` で描く）。 */
   readonly notice: ConnectionNoticeKind;
+  /** この接続で `room.joined` を受け取ったか（**再接続で下りる**。切断中に操作を押させない判定に使う）。 */
   readonly joined: boolean;
   /** ルームが消えていた。 */
   readonly gone: boolean;

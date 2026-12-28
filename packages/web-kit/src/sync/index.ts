@@ -13,4 +13,5 @@ export {
   type ToolRoomJoined,
   type ToolRoomSync,
   type ToolRoomSyncOptions,
+  type ToolRoomView,
 } from './use-tool-room-sync.js';

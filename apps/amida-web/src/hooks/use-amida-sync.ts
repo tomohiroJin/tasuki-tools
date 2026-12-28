@@ -14,10 +14,9 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import type { AmidaCommand } from '@tasuki/amida-core';
-import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki/room-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
-import { useToolRoomSync } from '@tasuki/web-kit/sync';
+import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
+import { buildSyncUrl } from '@tasuki/sync-client';
+import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import {
   amidaErrorText,
   parseAmidaRoomCall,
@@ -46,17 +45,7 @@ export interface DraftRequest {
   readonly hidden: boolean;
 }
 
-export interface AmidaSync {
-  readonly status: ConnectionStatus;
-  readonly notice: ConnectionNoticeKind;
-  /** この接続で `room.joined` を受け取ったか（再接続で下りる） */
-  readonly joined: boolean;
-  readonly gone: boolean;
-  readonly needsHub: boolean;
-  readonly departed: DepartureReason | null;
-  readonly inviteUrl: string;
-  /** 自分の参加者 ID（参加の応答で分かる） */
-  readonly selfId: string | null;
+export interface AmidaSync extends ToolRoomView<RoomCall> {
   /** あみだの様子（最初の `amida` フレームまで null） */
   readonly amida: AmidaSnapshot | null;
   /** その様子を受け取った時刻（`performance.now()`） */
@@ -65,13 +54,6 @@ export interface AmidaSync {
   readonly sending: boolean;
   /** 用意の書き換えへの、いちばん新しい返事（番号つき）。同じ返事でも新しい値で来る（`n` が進む） */
   readonly ack: AmidaAckState | null;
-  readonly error: string | null;
-  readonly retryNotice: string | null;
-  clearError(): void;
-  readonly call: RoomCall | null;
-  dismissCall(): void;
-  /** 持ち帰りに入れる口（#741） */
-  readonly takeaway: TakeawayPort;
   /** 用意を丸ごと置き換える。**返事を待たない**（送信中にしない。打つたびに欄が押せなくなるため）。`seq` は送り手が付ける通し番号で、返事（`ack`）が運んでくる */
   draft(request: DraftRequest, seq: number): void;
   /** 共有の用意から始める。画面に出ていた用意の版（`rev`）と、割り振る人の ID を運ぶ */
@@ -169,24 +151,11 @@ export function useAmidaSync(roomCode: string): AmidaSync {
 
   return useMemo(
     () => ({
-      status: room.status,
-      notice: room.notice,
-      joined: room.joined,
-      gone: room.gone,
-      needsHub: room.needsHub,
-      departed: room.departed,
-      inviteUrl: room.inviteUrl,
-      selfId: room.selfId,
+      ...room,
       amida: slot?.snapshot ?? null,
       receivedAt: slot?.receivedAt ?? 0,
       sending: awaiting,
-      error: room.error,
       ack,
-      retryNotice: room.retryNotice,
-      clearError: room.clearError,
-      call: room.call,
-      dismissCall: room.dismissCall,
-      takeaway: room.takeaway,
       ...commands,
     }),
     [room, slot, awaiting, ack, commands],

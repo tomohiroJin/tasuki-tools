@@ -16,10 +16,9 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import type { DiceCommand, DiceView, RollSpec } from '@tasuki/dice-core';
-import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki/room-core';
-import type { TakeawayPort } from '@tasuki/web-kit/room';
-import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
-import { useToolRoomSync } from '@tasuki/web-kit/sync';
+import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
+import { buildSyncUrl } from '@tasuki/sync-client';
+import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import { parseDiceRoomCall, parseDiceTakeawayReceipt, parseDiceWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
@@ -27,37 +26,13 @@ export function diceSyncUrl(location: { protocol: string; host: string }): strin
   return buildSyncUrl(location, 'dice');
 }
 
-export interface DiceSync {
-  readonly status: ConnectionStatus;
-  readonly everConnected: boolean;
-  readonly failedAttempts: number;
-  readonly syncStale: boolean;
-  /** 接続の告知の種類（文と帯は画面が `ConnectionBanner` で描く） */
-  readonly notice: ConnectionNoticeKind;
-  /** この接続で `room.joined` を受け取ったか（再接続で下りる） */
-  readonly joined: boolean;
-  /** ルームが見つからないと分かった */
-  readonly gone: boolean;
-  /** 玄関へ戻す必要がある（端末に復帰の組が無い・合言葉を求められた） */
-  readonly needsHub: boolean;
-  /** 抜けた・外された（玄関へ理由を運んで戻す） */
-  readonly departed: DepartureReason | null;
-  /** このルームの参加用 URL */
-  readonly inviteUrl: string;
+export interface DiceSync extends ToolRoomView<RoomCall> {
   /** 自分に見えるダイスの状態（最初の `dice` フレームまで null） */
   readonly dice: DiceView | null;
   /** その状態を受け取った時刻（`performance.now()`）。`dice` フレームを受けるたびに更新する */
   readonly receivedAt: number;
   /** 振ってから返事（`dice` フレームか失敗）がまだ届いていない（「振る」を押させない） */
   readonly sending: boolean;
-  readonly error: string | null;
-  readonly retryNotice: string | null;
-  clearError(): void;
-  /** 呼びかけの知らせ（最新の 1 つ・#677）。無ければ null */
-  readonly call: RoomCall | null;
-  dismissCall(): void;
-  /** 持ち帰りに入れる口（#741） */
-  readonly takeaway: TakeawayPort;
   /** 振る。`secret` が真なら伏せて振る */
   roll(spec: RollSpec, secret: boolean): void;
   /** 自分の伏せた振りを公開する（`dice.reveal`）。止まっていない振り・他人の振りはサーバーが拒む */
@@ -136,25 +111,10 @@ export function useDiceSync(roomCode: string): DiceSync {
 
   return useMemo(
     () => ({
-      status: room.status,
-      everConnected: room.everConnected,
-      failedAttempts: room.failedAttempts,
-      syncStale: room.syncStale,
-      notice: room.notice,
-      joined: room.joined,
-      gone: room.gone,
-      needsHub: room.needsHub,
-      departed: room.departed,
-      inviteUrl: room.inviteUrl,
+      ...room,
       dice: slot?.view ?? null,
       receivedAt: slot?.receivedAt ?? 0,
       sending: awaiting,
-      error: room.error,
-      retryNotice: room.retryNotice,
-      clearError: room.clearError,
-      call: room.call,
-      dismissCall: room.dismissCall,
-      takeaway: room.takeaway,
       roll,
       reveal,
     }),
