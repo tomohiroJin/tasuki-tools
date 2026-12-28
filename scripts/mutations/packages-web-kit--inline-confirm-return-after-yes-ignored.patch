@@ -1,0 +1,22 @@
+# 変異: inline-confirm-return-after-yes-ignored
+#
+# 検出を期待するテスト:
+#   - tests/inline-confirm.test.tsx
+#
+# #856 B3。「はい」の後に戻す指定でも、閉じるだけでフォーカスを戻さない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--inline-confirm-return-after-yes-ignored.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--inline-confirm-return-after-yes-ignored.patch
+diff --git a/packages/web-kit/src/room/inline-confirm.tsx b/packages/web-kit/src/room/inline-confirm.tsx
+--- a/packages/web-kit/src/room/inline-confirm.tsx
++++ b/packages/web-kit/src/room/inline-confirm.tsx
+@@ -54,7 +54,7 @@ export function InlineConfirm({ openLabel, text, noLabel, yesLabel, disabled, af
+           disabled={disabled}
+           onClick={() => {
+             if (afterYes === 'close') confirm.close();
+-            else if (afterYes === 'return') confirm.cancel();
++            else if (afterYes === 'return') confirm.close();
+             onConfirm();
+           }}
+         >

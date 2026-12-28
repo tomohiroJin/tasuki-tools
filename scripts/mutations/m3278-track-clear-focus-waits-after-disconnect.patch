@@ -8,14 +8,13 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3278-*.patch
 # 復元: git apply -R scripts/mutations/m3278-*.patch
-diff --git a/apps/track-web/src/components/TakeHome.tsx b/apps/track-web/src/components/TakeHome.tsx
-index 01f2219f..a49300d3 100644
---- a/apps/track-web/src/components/TakeHome.tsx
-+++ b/apps/track-web/src/components/TakeHome.tsx
-@@ -91,11 +91,11 @@ function ClearControl({
+diff --git a/packages/web-kit/src/room/use-inline-confirm.ts b/packages/web-kit/src/room/use-inline-confirm.ts
+--- a/packages/web-kit/src/room/use-inline-confirm.ts
++++ b/packages/web-kit/src/room/use-inline-confirm.ts
+@@ -22,11 +22,11 @@ export function useInlineConfirm() {
    useEffect(() => {
      // 押せないボタンにはフォーカスが乗らない。すぐに受けられないときは戻すのをやめる
-     // （待ち続けると、つながり直した後に、使っていない人の「記録を消す」へフォーカスが飛ぶ）
+     // （待ち続けると、押せるようになった後に、使っていない人の元のボタンへフォーカスが飛ぶ）
 -    if (!asking && returnFocus) {
 -      if (openRef.current !== null && !openRef.current.disabled) openRef.current.focus();
 +    if (!asking && returnFocus && openRef.current !== null && !openRef.current.disabled) {
@@ -23,7 +22,7 @@ index 01f2219f..a49300d3 100644
        setReturnFocus(false);
      }
 -  }, [asking, returnFocus]);
-+  }, [asking, returnFocus, enabled, canOperate]);
-   useEffect(() => {
-     if (!pending) return;
-     if (!enabled) {
++  });
+ 
+   const open = useCallback(() => setAsking(true), []);
+   const close = useCallback(() => setAsking(false), []);

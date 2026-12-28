@@ -1,0 +1,21 @@
+# 変異: inline-confirm-cancel-drops-focus-return
+#
+# 検出を期待するテスト:
+#   - tests/inline-confirm.test.tsx
+#
+# #856 B3。その場の確かめを閉じても元のボタンへ戻さない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--inline-confirm-cancel-drops-focus-return.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--inline-confirm-cancel-drops-focus-return.patch
+diff --git a/packages/web-kit/src/room/use-inline-confirm.ts b/packages/web-kit/src/room/use-inline-confirm.ts
+--- a/packages/web-kit/src/room/use-inline-confirm.ts
++++ b/packages/web-kit/src/room/use-inline-confirm.ts
+@@ -34,7 +34,6 @@ export function useInlineConfirm() {
+   /** 閉じて、元のボタンへ戻す（「やめる」の動き） */
+   const cancel = useCallback(() => {
+     setAsking(false);
+-    setReturnFocus(true);
+   }, []);
+ 
+   return { asking, textId, openRef, noRef, open, close, returnFocusToOpener, cancel };

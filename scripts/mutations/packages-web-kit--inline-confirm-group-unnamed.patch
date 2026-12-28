@@ -1,0 +1,22 @@
+# 変異: inline-confirm-group-unnamed
+#
+# 検出を期待するテスト:
+#   - tests/inline-confirm.test.tsx
+#
+# #856 B3。確かめのまとまりが、確かめの文を名前に持たない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--inline-confirm-group-unnamed.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--inline-confirm-group-unnamed.patch
+diff --git a/packages/web-kit/src/room/inline-confirm.tsx b/packages/web-kit/src/room/inline-confirm.tsx
+--- a/packages/web-kit/src/room/inline-confirm.tsx
++++ b/packages/web-kit/src/room/inline-confirm.tsx
+@@ -40,7 +40,7 @@ export function InlineConfirm({ openLabel, text, noLabel, yesLabel, disabled, af
+     return classNames.openRow === undefined ? opener : <div className={classNames.openRow}>{opener}</div>;
+   }
+   return (
+-    <div className={classNames.group} role="group" aria-labelledby={confirm.textId}>
++    <div className={classNames.group} role="group">
+       <p id={confirm.textId} className={classNames.text}>
+         {text}
+       </p>

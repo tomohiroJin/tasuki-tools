@@ -1,13 +1,17 @@
 diff --git a/apps/checkin-web/src/screens/Records.tsx b/apps/checkin-web/src/screens/Records.tsx
-index 59ae2e5d..1a89ff5f 100644
 --- a/apps/checkin-web/src/screens/Records.tsx
 +++ b/apps/checkin-web/src/screens/Records.tsx
-@@ -163,7 +163,7 @@ function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
-   if (!asking) {
-     return (
-       <div className="records-actions">
--        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
-+        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
-           {RECORDS_DELETE_ALL_BUTTON}
-         </button>
-       </div>
+@@ -181,6 +181,13 @@ function RecordDetail({ record, when, onDelete }: { record: CheckinRecord; when:
+ 
+ /** 全部消す。押す前にその場で確かめる（開いたら安全な側＝やめるへフォーカス、閉じたら元のボタンへ返す）。 */
+ function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
++  return (
++    <div className="records-actions">
++      <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
++        {RECORDS_DELETE_ALL_BUTTON}
++      </button>
++    </div>
++  );
+   return (
+     <InlineConfirm
+       openLabel={RECORDS_DELETE_ALL_BUTTON}

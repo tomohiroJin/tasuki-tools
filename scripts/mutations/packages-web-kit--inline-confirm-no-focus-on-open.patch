@@ -1,0 +1,21 @@
+# 変異: inline-confirm-no-focus-on-open
+#
+# 検出を期待するテスト:
+#   - tests/inline-confirm.test.tsx
+#
+# #856 B3。その場の確かめを開いても「やめる」へフォーカスしない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--inline-confirm-no-focus-on-open.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--inline-confirm-no-focus-on-open.patch
+diff --git a/packages/web-kit/src/room/use-inline-confirm.ts b/packages/web-kit/src/room/use-inline-confirm.ts
+--- a/packages/web-kit/src/room/use-inline-confirm.ts
++++ b/packages/web-kit/src/room/use-inline-confirm.ts
+@@ -17,7 +17,6 @@ export function useInlineConfirm() {
+   const textId = useId();
+ 
+   useEffect(() => {
+-    if (asking) noRef.current?.focus();
+   }, [asking]);
+   useEffect(() => {
+     // 押せないボタンにはフォーカスが乗らない。すぐに受けられないときは戻すのをやめる

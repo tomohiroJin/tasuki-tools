@@ -11,12 +11,17 @@
 diff --git a/apps/agenda-web/src/screens/RecordsScreen.tsx b/apps/agenda-web/src/screens/RecordsScreen.tsx
 --- a/apps/agenda-web/src/screens/RecordsScreen.tsx
 +++ b/apps/agenda-web/src/screens/RecordsScreen.tsx
-@@ -181,7 +181,7 @@
-   if (!asking) {
-     return (
-       <div className="records-actions">
--        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
-+        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={onConfirmed}>
-           {RECORDS_DELETE_ALL_BUTTON}
-         </button>
-       </div>
+@@ -165,6 +165,13 @@ function RecordDetail({ record, deleteLabel, onDelete }: { record: AgendaRecord;
+ 
+ /** 全部消す。押す前にその場で確かめる（開いたら安全な側＝やめるへフォーカス、閉じたら元のボタンへ返す）。 */
+ function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
++  return (
++    <div className="records-actions">
++      <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
++        {RECORDS_DELETE_ALL_BUTTON}
++      </button>
++    </div>
++  );
+   return (
+     <InlineConfirm
+       openLabel={RECORDS_DELETE_ALL_BUTTON}

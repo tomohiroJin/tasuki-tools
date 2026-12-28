@@ -1,13 +1,17 @@
 diff --git a/apps/roulette-web/src/screens/History.tsx b/apps/roulette-web/src/screens/History.tsx
-index 7339494f..0a8cd45e 100644
 --- a/apps/roulette-web/src/screens/History.tsx
 +++ b/apps/roulette-web/src/screens/History.tsx
-@@ -156,7 +156,7 @@ function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
-   if (!asking) {
-     return (
-       <div className="roulette-history-actions">
--        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
-+        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
-           {HISTORY_DELETE_ALL_BUTTON}
-         </button>
-       </div>
+@@ -144,6 +144,13 @@ function Detail({ record, onDelete }: { record: ResultRecord; onDelete: () => vo
+ 
+ /** すべて消す。押す前にその場で確かめる（開いたら安全な側＝やめるへフォーカス、閉じたら元のボタンへ返す）。 */
+ function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
++  return (
++    <div className="roulette-history-actions">
++      <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
++        {HISTORY_DELETE_ALL_BUTTON}
++      </button>
++    </div>
++  );
+   return (
+     <InlineConfirm
+       openLabel={HISTORY_DELETE_ALL_BUTTON}

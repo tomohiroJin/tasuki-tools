@@ -9,10 +9,9 @@
 #       git apply scripts/mutations/m3113-*.patch
 # 復元: git apply -R scripts/mutations/m3113-*.patch
 diff --git a/apps/track-web/src/components/TakeHome.tsx b/apps/track-web/src/components/TakeHome.tsx
-index 06955ba3..54ab7037 100644
 --- a/apps/track-web/src/components/TakeHome.tsx
 +++ b/apps/track-web/src/components/TakeHome.tsx
-@@ -101,7 +101,7 @@ function ClearControl({
+@@ -153,7 +153,7 @@ function ClearControl({
        // 空の写しが届いた。元のボタンは押せなくなったので、次に押すもの（開始）へ
        setPending(false);
        onCleared();
@@ -20,4 +19,4 @@ index 06955ba3..54ab7037 100644
 +    } else if (!canOperate) {
        // 拒まれた・切れた。元のボタンへ戻す
        setPending(false);
-       setReturnFocus(true);
+       returnFocusToOpener();
