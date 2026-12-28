@@ -1,0 +1,22 @@
+# 変異 packages-web-kit--reduced-motion-no-reread-after-subscribe
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-prefers-reduced-motion.test.tsx
+#     「Given 初回の読みの後・購読の前に設定が変わった」（2 方向とも）
+#
+# #860 購読の直後の読み直しをやめる。初回の読みと購読の間に届いた設定の変化を落とす。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--reduced-motion-no-reread-after-subscribe.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--reduced-motion-no-reread-after-subscribe.patch
+diff --git a/packages/web-kit/src/room/use-prefers-reduced-motion.ts b/packages/web-kit/src/room/use-prefers-reduced-motion.ts
+--- a/packages/web-kit/src/room/use-prefers-reduced-motion.ts
++++ b/packages/web-kit/src/room/use-prefers-reduced-motion.ts
+@@ -19,7 +19,6 @@
+     const onChange = (): void => setReduced(media.matches);
+     media.addEventListener('change', onChange);
+     // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に読み直す（#860）
+-    onChange();
+     return () => media.removeEventListener('change', onChange);
+   }, []);
+   return reduced;

@@ -33,6 +33,16 @@ describe('usePrefersReducedMotion', () => {
     expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
   });
 
+  it('Given 減らす設定 / When 描く / Then 最初の描画から true（読み直しを待たない）', () => {
+    // Given
+    stubMedia(true);
+    const drawn: boolean[] = [];
+    // When
+    renderHook(() => drawn.push(usePrefersReducedMotion()));
+    // Then: 読み直しは描いた後なので、最初の値が違うと演出が一度描かれる
+    expect(drawn[0]).toBe(true);
+  });
+
   it('Given 減らさない設定 / When 実行中に変わる / Then 追従し、外れるとき購読を解く', () => {
     const { media, fire } = stubMedia(false);
     const { result, unmount } = renderHook(() => usePrefersReducedMotion());
@@ -41,6 +51,21 @@ describe('usePrefersReducedMotion', () => {
     expect(result.current).toBe(true);
     unmount();
     expect(media.removeEventListener).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['減らさない → 減らす', false, true],
+    ['減らす → 減らさない', true, false],
+  ])('Given 初回の読みの後・購読の前に設定が変わった（%s） / When 描く / Then 購読の直後に読み直して今の値になる（#860）', (_label, before, after) => {
+    // Given: 購読を始める直前に変わる。その change はまだ誰も聞いていないので届かない
+    const { media } = stubMedia(before);
+    media.addEventListener.mockImplementation(() => {
+      media.matches = after;
+    });
+    // When
+    const { result } = renderHook(() => usePrefersReducedMotion());
+    // Then
+    expect(result.current).toBe(after);
   });
 
   it('Given matchMedia が無い環境 / When 描く / Then false で落ちない', () => {
