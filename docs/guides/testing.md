@@ -51,7 +51,7 @@
 - `packages/sync-client` は組を持たず、既定が node。DOM が要る試験に同じ印を付ける
 - core などの DOM を持たない `packages/` の vitest は node だけ（`apps/tasuki-sync` は bun test、`packages/ui` は `node --test`）
 - jest-dom を `setup.ts` で読み込むのはアプリの jsdom の組。`apps/poker-web`・`packages/web-kit`・`packages/invite-ui` は読み込まない
-- `packages/web-kit`・`packages/invite-ui` は `globals` を指定していないので、Testing Library の自動の `cleanup` が登録されない。描画する試験は自分で `cleanup` を呼ぶ
+- `packages/web-kit`・`packages/invite-ui` は `globals` を指定していないので、Testing Library の自動の `cleanup` が登録されない。画面を描画する試験（`render`）は自分で `cleanup` を呼ぶ
 
 ## ランダムな順のテスト（#524）
 

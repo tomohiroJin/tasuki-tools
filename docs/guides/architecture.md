@@ -167,7 +167,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 
 ## 画面側の共有の部品の早見
 
-道具の画面や同期フックを書く前に、ここを引きます。**2 つ以上の道具が使っていて、写しを書きがちなもの**の索引で、公開の全部ではありません。
+道具の画面や同期フックを書く前に、ここを引きます。**道具をまたいで使うために置いた、写しを書きがちなもの**の索引で、公開の全部ではありません。
 全部の輸出は各入口の `index.ts`、詳しい振る舞いと寄せていない所は [`packages/web-kit/README.md`](../../packages/web-kit/README.md)・
 [`packages/invite-ui/README.md`](../../packages/invite-ui/README.md) にあります。
 
@@ -187,7 +187,9 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 | ほかの道具への呼びかけの知らせ | `RoomCallNotice` | `@tasuki/web-kit/room` |
 | 説明のページへのフッター | `SiteFooter`（道具の画面は `newTab` を付ける） | `@tasuki/web-kit/room` |
 | 画面の全体に重なるカットイン | `CutIn` | `@tasuki/web-kit/room` |
-| 行数で省略した名前を、押して全文にする | `ClampedName` | `@tasuki/web-kit/room` |
+| 行数で省略した名前を、押して全文にする | `ClampedName`（省略の行数と、開いたときの見え方は、呼ぶ側の CSS が持つ） | `@tasuki/web-kit/room` |
+| ミニ表示の窓（Picture-in-Picture）を出す | `useMiniWindow` | `@tasuki/web-kit/room` |
+| 日時を「YYYY-MM-DD HH:MM」の字にする | `formatDateTime` | `@tasuki/web-kit/pure` |
 | Markdown を描く・「続きを読む」の引き出し | `Markdown`・`useReaderDrawer` | `@tasuki/web-kit/reader` |
 | 端末に版つきの一覧を保存する | `safeLocalStorage`・`readVersionedList`・`writeVersionedList` | `@tasuki/web-kit/device` |
 | 音を鳴らす土台（AudioContext・最初の操作での解錠） | `createSharedAudioContext`・`createFirstGestureHook`・`scheduleTones` | `@tasuki/web-kit/device` |

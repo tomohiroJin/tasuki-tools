@@ -74,7 +74,7 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 - `useMiniWindow({ rootClassName })`（#736）— ミニ表示の窓（`./device` の `mini-window.ts`）の寿命を持つフック。返すのは `{ supported, container, open, close }`。
   開くと元のページの見た目を窓へ写し、窓の `<body>` に描画先の `div`（クラス名は `rootClassName`。窓の中の見た目は道具の CSS がこれで決める）を置き、`container` で返す（画面は `createPortal` で描く）。
   利用者が窓を閉じたら（`pagehide`）描画先を手放し、画面を外したら窓も閉じる。開いていれば開き直さず前に出し、開く要求の最中は重ねて頼まない。
-  いま使っているのはうちわけ（track。`rootClassName: 'track-mini-root'`）で、timer はこの後の作業で使う予定。web-kit の中で `./device` を読むのはこのフックだけ（相対 import `../device/mini-window.js`）
+  うちわけ（track）と timer が使う。web-kit の中で `./device` を読むのはこのフックだけ（相対 import `../device/mini-window.js`）
 - `CutIn` — 画面の全体に重なるカットイン（#670。`{ cue }` を渡す。`CutInCue` は `id`・`title`（9 字以下）・`kicker`・`sub`・`tone`（`gold`・`rose`・`jade`・`ivory`）・`delayMs`）。
   `id` が新しくなるたびに、`delayMs` 後に出し、`CUTIN_DURATION_MS`（1800ms）後に DOM から外す（同じ `id` の間は出し直さない。`cue` が null になる・`id` が替わると前の分はすぐ外し、新しい `id` は待ちからやり直す）。
   **操作を奪わない**: `document.body` への portal・`pointer-events: none`・`aria-hidden`・中にフォーカスできる物なし。**動きを減らす設定では何も描かない**ので、読み上げ（`role="status"` など）と静かな 1 行は使う側が持つ。見た目は `packages/ui` の `.ui-cutin`
@@ -134,7 +134,7 @@ IndexedDB の土台（`indexed-db.ts`。timer の完成記録と track の端末
 **取引の確定を待って解決する書き込みは置いていない**（timer の全削除・track の書き込み）。失敗の伝え方が道具ごとに違い、揃えると拒否の値が変わる。
 timer の保存は要求の成功で、track の保存は取引の確定で解決する違いも、各アプリに残してある。
 
-ミニ表示の窓の土台（`mini-window.ts`。Document Picture-in-Picture。うちわけの #476 で作り、#736 で移した。いま使っているのはうちわけ（track）で、timer はこの後の作業で使う予定）:
+ミニ表示の窓の土台（`mini-window.ts`。Document Picture-in-Picture。うちわけの #476 で作り、#736 で移した。うちわけ（track）と timer が使う）:
 
 - `isMiniWindowSupported()` — ミニ表示の窓を出せるブラウザか（`window.documentPictureInPicture.requestWindow` があるか）。
   **偽なら画面は「ミニ表示で出す」を出さない。非対応のブラウザへ代わりの道（`window.open` ほか）は作らない**（`docs/adr/0038` 追記の決定 3）
