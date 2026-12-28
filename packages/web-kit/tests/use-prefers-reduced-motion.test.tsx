@@ -33,6 +33,16 @@ describe('usePrefersReducedMotion', () => {
     expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
   });
 
+  it('Given 減らす設定 / When 描く / Then 最初の描画から true（読み直しを待たない）', () => {
+    // Given
+    stubMedia(true);
+    const drawn: boolean[] = [];
+    // When
+    renderHook(() => drawn.push(usePrefersReducedMotion()));
+    // Then: 読み直しは描いた後なので、最初の値が違うと演出が一度描かれる
+    expect(drawn[0]).toBe(true);
+  });
+
   it('Given 減らさない設定 / When 実行中に変わる / Then 追従し、外れるとき購読を解く', () => {
     const { media, fire } = stubMedia(false);
     const { result, unmount } = renderHook(() => usePrefersReducedMotion());

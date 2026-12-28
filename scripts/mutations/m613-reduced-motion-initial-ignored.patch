@@ -2,9 +2,9 @@
 #
 # 検出を期待するテスト:
 #   - packages/web-kit/tests/use-prefers-reduced-motion.test.tsx
-#   - 「Given 減らす設定 / When 描く / Then true」
+#   - 「Given 減らす設定 / When 描く / Then 最初の描画から true（読み直しを待たない）」
 #
-# #472。最初の描画で設定を読まず false にする。動きを減らす設定の人に、変化が来るまで回転が見えてしまう。
+# #472。最初の描画で設定を読まず false にする。動きを減らす設定の人に、最初の描画で演出が一度出てしまう（描いた後は購読の直後の読み直しが直す。#860）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m613-*.patch

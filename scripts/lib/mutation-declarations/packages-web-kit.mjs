@@ -82,7 +82,7 @@ export const PKG_MUTATIONS = [
     patch: "m613-reduced-motion-initial-ignored.patch",
     pkg: "packages/web-kit",
     tests: ["tests/use-prefers-reduced-motion.test.tsx"],
-    note: "#472。`usePrefersReducedMotion` の初期値が常に false で、動きを減らす設定の人に、変化が来るまで回転が見える。",
+    note: "#472。`usePrefersReducedMotion` の初期値が常に false で、動きを減らす設定の人に、最初の描画で演出が一度出る（描いた後は読み直しが直す。#860）。",
   },
   {
     id: 614,
