@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { METHODS, type CheckinView } from '@tasuki/checkin-core';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, CutIn, LoadingView, RoomGoneView, RoomJoiningView, useHubRedirect, RoomCallNotice, type CutInCue } from '@tasuki/web-kit/room';
+import { ConnectionBanner, CutIn, RoomCallNotice, type CutInCue, useRoomGate } from '@tasuki/web-kit/room';
 import { Hand, SpectatorToggle } from '../components/Hand';
 import { MethodPicker } from '../components/MethodPicker';
 import { PromptPanel } from '../components/PromptPanel';
@@ -117,27 +117,21 @@ export function CheckinRoom({ roomCode }: { roomCode: string }) {
   const focusKey = showPicker ? 'picker' : round === null ? NO_VIEW_KEY : `${round.seq}:${round.status}`;
   const { targetRef, markOwnAction } = useLandingFocus(focusKey);
 
-  // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
-  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'checkin', hubPathFor, redirectTo });
+  // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+  const gate = useRoomGate({
+    sync,
+    hasView: sync.checkin !== null,
+    roomCode,
+    returnTo: 'checkin',
+    backLabel: ROOM_HEADER_TEXT.back,
+    bannerPlacement: 'after-header',
+    hubPathFor,
+    redirectTo,
+  });
 
-  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する）
-  if (sync.gone) return <RoomGoneView />;
-  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
+  if (gate !== null) return gate;
 
   const banner = <ConnectionBanner kind={sync.notice} />;
-
-  if (!sync.joined && sync.checkin === null) {
-    return (
-      <RoomJoiningView
-        backHref={hubPathFor(roomCode)}
-        backLabel={ROOM_HEADER_TEXT.back}
-        retryNotice={sync.retryNotice}
-        error={sync.error}
-        notice={sync.notice}
-        bannerPlacement="after-header"
-      />
-    );
-  }
 
   // 再接続の間は画面を保ち、操作だけを止める（押した操作は入り直しより先に届いて黙って消える）
   const canOperate = sync.joined;

@@ -12,12 +12,9 @@ import type { DraftView } from '@tasuki/amida-core';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import {
   ConnectionBanner,
-  LoadingView,
   RoomCallNotice,
-  RoomGoneView,
-  RoomJoiningView,
-  useHubRedirect,
   usePrefersReducedMotion,
+  useRoomGate,
 } from '@tasuki/web-kit/room';
 import { useCallback, useState } from 'react';
 import { PickingPanel } from '../components/PickingPanel';
@@ -56,25 +53,19 @@ export function AmidaRoom({ roomCode }: { roomCode: string }) {
     },
     [unclaim, seq],
   );
-  // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
-  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'amida', hubPathFor, redirectTo });
+  // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+  const gate = useRoomGate({
+    sync,
+    hasView: sync.amida !== null,
+    roomCode,
+    returnTo: 'amida',
+    backLabel: ROOM_HEADER_TEXT.back,
+    bannerPlacement: 'after-header',
+    hubPathFor,
+    redirectTo,
+  });
 
-  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する）
-  if (sync.gone) return <RoomGoneView />;
-  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
-
-  if (!sync.joined && sync.amida === null) {
-    return (
-      <RoomJoiningView
-        backHref={hubPathFor(roomCode)}
-        backLabel={ROOM_HEADER_TEXT.back}
-        retryNotice={sync.retryNotice}
-        error={sync.error}
-        notice={sync.notice}
-        bannerPlacement="after-header"
-      />
-    );
-  }
+  if (gate !== null) return gate;
 
   const canOperate = sync.joined && !sync.sending;
 

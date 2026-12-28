@@ -8,15 +8,13 @@
 #
 # #638。お題ツールの URL から合言葉つきのルームへ入った人が、玄関で通っても戻らない。
 diff --git a/apps/topic-web/src/screens/TopicRoom.tsx b/apps/topic-web/src/screens/TopicRoom.tsx
-index 51a4d649..e8cd4911 100644
 --- a/apps/topic-web/src/screens/TopicRoom.tsx
 +++ b/apps/topic-web/src/screens/TopicRoom.tsx
-@@ -29,7 +29,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
-   const [fillRequest, setFillRequest] = useState<FillRequest | null>(null);
- 
-   // 玄関へ戻す。抜けた・外されたときは理由を運ぶ（玄関が告知を出す・#290）。
--  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'topic', hubPathFor, redirectTo });
-+  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, hubPathFor, redirectTo });
- 
-   const banner = <ConnectionBanner kind={sync.notice} />;
- 
+@@ -33,7 +33,6 @@
+     sync,
+     hasView: sync.topicState !== null,
+     roomCode,
+-    returnTo: 'topic',
+     backLabel: ROOM_HEADER_TEXT.back,
+     bannerPlacement: 'before-main',
+     hubPathFor,

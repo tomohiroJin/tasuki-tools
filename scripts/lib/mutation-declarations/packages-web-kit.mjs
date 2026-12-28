@@ -29,6 +29,27 @@ const RESERVED_3800_3829 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "入室の門が、消えたルームより名乗りの判定を先に見る",
+    patch: "packages-web-kit--room-gate-hub-before-gone.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-room-gate.test.tsx"],
+    note: "#856。消えたことが伝わらず、読み込み中のまま玄関へ送られる。",
+  },
+  {
+    label: "入室の門が、抜けた・外された後も本体を残す",
+    patch: "packages-web-kit--room-gate-keeps-body-after-departure.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-room-gate.test.tsx"],
+    note: "#856。玄関へ移るまでの間、押しても効かない画面が残る。",
+  },
+  {
+    label: "入室の門が、再接続の間も参加中の画面へ戻す",
+    patch: "packages-web-kit--room-gate-drops-body-on-reconnect.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-room-gate.test.tsx"],
+    note: "#856。一瞬切れるたびに本体が消え、書きかけの入力が失われる。",
+  },
+  {
     label: "useToolRoomSync が、混雑の待ちと使い切りの文を取り違える",
     patch: "packages-web-kit--room-sync-swaps-retry-texts.patch",
     pkg: "packages/web-kit",

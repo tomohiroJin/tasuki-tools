@@ -23,7 +23,7 @@ import {
   type TrackView,
 } from '@tasuki/track-core';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, LoadingView, RoomGoneView, RoomJoiningView, useHubRedirect, useMiniWindow, usePrefersReducedMotion, RoomCallNotice } from '@tasuki/web-kit/room';
+import { ConnectionBanner, useMiniWindow, usePrefersReducedMotion, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { MiniView } from '../components/MiniView';
 import { Notices } from '../components/Notices';
 import { NotifyToggle } from '../components/NotifyToggle';
@@ -56,27 +56,21 @@ const MINI_ROOT_CLASS = 'track-mini-root';
 export function TrackRoom({ roomCode }: { roomCode: string }) {
   const sync = useTrackSync(roomCode);
 
-  // 玄関へ送る。**判定は同期フック、適用はここ 1 箇所**。
-  useHubRedirect({ departed: sync.departed, needsHub: sync.needsHub, roomCode, returnTo: 'track', hubPathFor, redirectTo });
+  // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
+  const gate = useRoomGate({
+    sync,
+    hasView: sync.track !== null,
+    roomCode,
+    returnTo: 'track',
+    backLabel: ROOM_HEADER_TEXT.back,
+    bannerPlacement: 'after-header',
+    hubPathFor,
+    redirectTo,
+  });
 
-  // 消えたルームの選択画面へは送らない（そこで名乗っても必ず失敗する）
-  if (sync.gone) return <RoomGoneView />;
-  if (sync.needsHub || sync.departed !== null) return <LoadingView />;
+  if (gate !== null) return gate;
 
   const view = sync.track;
-  if (!sync.joined && view === null) {
-    return (
-      <RoomJoiningView
-        backHref={hubPathFor(roomCode)}
-        backLabel={ROOM_HEADER_TEXT.back}
-        retryNotice={sync.retryNotice}
-        error={sync.error}
-        notice={sync.notice}
-        bannerPlacement="after-header"
-      />
-    );
-  }
-
   return (
     <>
       <ConnectionBanner kind={sync.notice} />

@@ -11,12 +11,12 @@
 diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
 --- a/apps/vote-web/src/screens/VoteRoom.tsx
 +++ b/apps/vote-web/src/screens/VoteRoom.tsx
-@@ -67,7 +67,7 @@
-   }
-
+@@ -66,7 +66,7 @@
+   if (gate !== null) return gate;
+ 
    const canOperate = sync.joined;
 -  const announcement = poll === null ? '' : closed ? closedAnnouncement(poll) : poll.status === 'open' ? progressAnnouncement(poll) : '';
 +  const announcement = poll === null ? '' : closed ? '' : poll.status === 'open' ? progressAnnouncement(poll) : '';
-
+ 
    return (
      <main className="ui-page ui-page--wide">

@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook } from '@testing-library/react';
-import { useHubRedirect } from '../src/room/index.js';
+import { useHubRedirect } from '../src/room/use-hub-redirect.js';
 
 afterEach(cleanup);
 

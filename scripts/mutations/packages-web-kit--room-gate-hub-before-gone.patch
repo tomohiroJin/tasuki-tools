@@ -1,0 +1,23 @@
+# 変異 packages-web-kit--room-gate-hub-before-gone
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-room-gate.test.tsx
+#     「Given 消えたルームで、名乗りも要る / When 描く / Then 消えたことを先に伝える」
+#
+# #856 入室の門が、消えたルームより名乗りの判定を先に見る。消えたことが伝わらず、読み込み中のまま玄関へ送られる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--room-gate-hub-before-gone.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--room-gate-hub-before-gone.patch
+diff --git a/packages/web-kit/src/room/use-room-gate.tsx b/packages/web-kit/src/room/use-room-gate.tsx
+--- a/packages/web-kit/src/room/use-room-gate.tsx
++++ b/packages/web-kit/src/room/use-room-gate.tsx
+@@ -47,7 +47,7 @@
+   const { gone, needsHub, departed, joined } = sync;
+   useHubRedirect({ departed, needsHub, roomCode, returnTo, hubPathFor, redirectTo });
+ 
+-  if (gone) return <RoomGoneView />;
++  if (gone && !needsHub) return <RoomGoneView />;
+   if (needsHub || departed !== null) return <LoadingView />;
+   // 最初の入室が成立するまで。再接続の間は本体を保つ（操作を止めるのは画面の側）
+   if (!joined && !hasView) {
