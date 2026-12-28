@@ -8,9 +8,9 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5660-*.patch
 # 復元: git apply -R scripts/mutations/m5660-*.patch
---- a/apps/amida-web/src/components/SetupPanel.tsx
-+++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -175,7 +175,7 @@
+--- a/apps/amida-web/src/hooks/use-deferred-start.ts
++++ b/apps/amida-web/src/hooks/use-deferred-start.ts
+@@ -99,7 +99,7 @@ export function useDeferredStart({ share
      }
      // 保留の間に、割り振る人が増えた・減った（版は進まない）なら、押した時に見ていた顔ぶれでは始まらない
      const nowIds = members.map((person) => person.id);
