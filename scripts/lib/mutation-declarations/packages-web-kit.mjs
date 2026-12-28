@@ -1029,4 +1029,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/use-prefers-reduced-motion.test.tsx"],
     note: "#860。開いた直後に設定が変わると、次に変わるか開き直すまで古い値のまま残り、動きを減らしたい人に演出が出る。",
   },
+  {
+    label: "useMediaQuery が、問い合わせが替わっても購読し直さない",
+    patch: "packages-web-kit--media-query-ignores-new-query.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-media-query.test.tsx"],
+    note: "#856 のレビュー。前の問い合わせの値のまま残り、前の購読も解かれない。",
+  },
 ];
