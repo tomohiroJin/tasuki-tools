@@ -188,7 +188,7 @@ function Manual({ onApi }: { onApi: (api: ReturnType<typeof useInlineConfirm>) =
 }
 
 describe('useInlineConfirm', () => {
-  it('Given close だけで閉じた / When 後から returnFocusToOpener を呼ぶ / Then そのときに元のボタンへ戻る', () => {
+  it('Given close だけで閉じた / When 後から戻すと言う（returnFocusToOpener） / Then そのときに元のボタンへ戻る', () => {
     // Given
     let api!: ReturnType<typeof useInlineConfirm>;
     render(<Manual onApi={(value) => (api = value)} />);
@@ -203,7 +203,7 @@ describe('useInlineConfirm', () => {
     expect(document.activeElement).toBe(button('元'));
   });
 
-  it('Given 確かめが開いている / When returnFocusToOpener を呼ぶ / Then 開いたまま待ち、閉じた描画で元のボタンへ戻る', () => {
+  it('Given 確かめが開いている / When 戻すと言う（returnFocusToOpener） / Then 開いたまま待ち、閉じた描画で元のボタンへ戻る', () => {
     // Given
     let api!: ReturnType<typeof useInlineConfirm>;
     render(<Manual onApi={(value) => (api = value)} />);
