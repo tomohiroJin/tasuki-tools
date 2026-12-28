@@ -67,7 +67,7 @@ function useLandingFocus(key: string) {
  * - 捨てる: 見届けた回が開いたままでなくなった（次の回・見ていない状態）
  * - 変えない: 同じ回の名簿・見学の変化、「別のやり方」を開いて戻る、状態の届き直し（`CutIn` は同じ `id` を出し直さない）
  * 再接続の直後は、切れる前の古い状態が残ったまま `joined` だけが真になるので、その実体を控えて見ていないものとして扱う。
- * 前の描画と比べて決める（描画中に状態を調整する React の型。poker の `RoomPage` と同じ）。
+ * 前の描画と比べて決める（描画中に状態を調整する React の型。poker の `useRevealBand` と同じ）。
  */
 function useRevealCutIn(joined: boolean, view: CheckinView | null): CutInCue | null {
   const [seenJoined, setSeenJoined] = useState(joined);
