@@ -100,7 +100,7 @@ jobs:
       matrix:
         # **表示用の番号。** --shard へ渡す番号と数は matrix の値から取らず、GitHub が数える
         # strategy.job-index / job-total から取る（下のステップ。mutation と同じ理由）。
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -174,7 +174,7 @@ jobs:
           # シャードの境目の重み（#856）。Playwright は既定では件数だけで等分し、重い spec の寄ったシャードだけが長くなる。
           # 値はシャードごとの件数の目安で、実測の秒が等しくなる位置で切ったもの。古くなっても漏れ・重なりは出ない（偏るだけ）。
           # 数は matrix の行数と揃える（違うと Playwright が落ちる）。測り直し方は docs/guides/ci.md の「E2E のシャードの重み」。
-          PWTEST_SHARD_WEIGHTS: "154:105:334:155:134"
+          PWTEST_SHARD_WEIGHTS: "121:89:106:331:99:136"
           SHARD_INDEX: ${{ strategy.job-index }}
           SHARD_TOTAL: ${{ strategy.job-total }}
         run: pnpm e2e -- --shard "$((SHARD_INDEX + 1))/$SHARD_TOTAL"
@@ -245,7 +245,7 @@ jobs:
         continue-on-error: true
         env:
           # シャードの数（e2e-shard の matrix の行数。自己テストが合うことを見る）。要約の上がらなかった番号を「要約なし」と出すため。
-          SHARD_TOTAL: 5
+          SHARD_TOTAL: 6
         run: node scripts/summarize-e2e-ci.mjs e2e-ci-summary --title "全シャード" --shard-total "$SHARD_TOTAL" >> "$GITHUB_STEP_SUMMARY"
 
   # E2E の一部を WebKit（iPhone の端末）でも流す（#674・docs/adr/0031 の追記）。招待は QR を読んで iOS の Safari で
@@ -569,7 +569,9 @@ jobs:
         # 2026-12-08: #741 が入った PR #752 で 4 つ目のシャードが 17 分 28 秒（#753 では 18 分 55 秒）。#739 でさらに変異が増えるので、
         # 上の決まりどおり上限は変えず、5 つ目の行を足した
         # 2026-12-27（#856）: 一番長いジョブを 10 分に近づけるため、6 つ目の行を足した。5 本では、遅い実行機に当たった run で 11 分を越えた
-        shard: [1, 2, 3, 4, 5, 6]
+        # 2026-12-28（#856）: 6 本でも 642 秒の run があったので、7 つ目の行を足した。1 つの run で同時に走るジョブは最大 19 本になり、
+        # GitHub の上限（20 本）に近い。これ以上は行を足しても待ちが増えるだけなので、次は変異の中身を軽くする
+        shard: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
