@@ -262,3 +262,22 @@ describe('LogExport の知らせは、押した後に見える位置まで送る
     expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
   });
 });
+
+describe('手で選ぶ欄に入る文（#856）', () => {
+  it('Given コピーが拒まれる / When Markdown でコピー / Then 欄には、書き込もうとした文がそのまま入る', async () => {
+    // Given: 書き込みが失敗する
+    const writeText = vi.fn((_text: string) => Promise.reject(new Error('denied')));
+    stubClipboard(writeText);
+    renderLog([settled()]);
+
+    // When: コピーする
+    await press(COPY_BUTTON);
+
+    // Then: 欄の中身は、書き込みに渡した文と同じ
+    const field = screen.getByRole('textbox', { name: COPY_MANUAL_FIELD }) as HTMLTextAreaElement;
+    const written = writeText.mock.calls[0]![0];
+    expect(field.value).toBe(written);
+    expect(field.value).toContain('## ダイスのログ（');
+    expect(field.value).toContain('あや');
+  });
+});

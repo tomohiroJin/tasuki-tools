@@ -198,3 +198,19 @@ describe('手で選ぶ欄（ManualCopyField）', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, '1 行目\n2 行目'.length]);
   });
 });
+
+describe('手で選ぶ欄は作り直さない（ManualCopyField）', () => {
+  it('欄にフォーカスがある間に文が変わっても、同じ要素のままフォーカスが残る', () => {
+    // Given: 欄にフォーカスがある
+    const { rerender } = render(<ManualCopyField label="手でコピー" className="ui-input" rows={6} value="元の文" />);
+    const field = screen.getByRole('textbox', { name: '手でコピー' });
+    act(() => field.focus());
+
+    // When: 文が変わる
+    rerender(<ManualCopyField label="手でコピー" className="ui-input" rows={6} value="次の文" />);
+
+    // Then: 欄は作り直されず、フォーカスが残る
+    expect(screen.getByRole('textbox', { name: '手でコピー' })).toBe(field);
+    expect(document.activeElement).toBe(field);
+  });
+});

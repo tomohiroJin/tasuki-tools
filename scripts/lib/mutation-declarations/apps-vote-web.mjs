@@ -488,4 +488,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 9 回目。重ねずに積むと、投票中の脇が高すぎて開票の後より 100px 以上高くなる。",
   },
+  {
+    label: "手で選ぶ欄に、コピーしようとした文と違う文を入れる",
+    patch: "apps-vote-web--manual-field-other-text.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/result-panel.test.tsx"],
+    note: "#856 のレビュー。手で持ち出した結果が、コピーするはずの文とずれる。",
+  },
 ];

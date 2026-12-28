@@ -35,6 +35,7 @@ import { parseRoute, savedPathFor } from '../src/router';
 import { MAX_SAVED_RECORDS, recordFromView, viewOfRecord, type SavedRecord } from '../src/storage/saved-record';
 import { EMPTY_TRACK, JOINED, MIN, RESUME, ROSTER_FRAME, ScriptedWebSocket, latestSocket, runningTrack, stoppedTrack, trackFrame } from './support/track-states';
 import { installFakeIndexedDb, type FakeIndexedDb } from './support/fake-indexeddb';
+import { COPY_MANUAL_FIELD } from '../src/copy';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -446,5 +447,27 @@ describe('残した記録を写しへ', () => {
     const record = recordFromView(view, 60 * MIN, 'x');
     const restored = viewOfRecord(record);
     expect(toCsv(restored, restored.nowMs, tz)).toBe(toCsv(view, 60 * MIN, tz));
+  });
+});
+
+describe('この端末の記録（コピーに失敗したときの手で選ぶ欄・#856）', () => {
+  it('Given 開いた記録・コピーが拒まれる / When Markdown でコピー / Then コピーしようとした文が、欄の名前つきの欄に入る', async () => {
+    // Given: 書き込みが失敗する
+    const writeText = vi.fn((_text: string) => Promise.reject(new Error('denied')));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    await seed([rec(1, 'Review')]);
+    openSaved();
+    fireEvent.click(await screen.findByRole('button', { name: /の記録を開く/ }));
+
+    // When: コピーする
+    await act(async () => {
+      fireEvent.click(button(COPY_BUTTON));
+    });
+
+    // Then: 欄の中身は、書き込みに渡した文と同じ
+    const field = screen.getByRole('textbox', { name: COPY_MANUAL_FIELD }) as HTMLTextAreaElement;
+    const written = writeText.mock.calls[0]![0];
+    expect(field.value).toBe(written);
+    expect(field.value).toContain('Review');
   });
 });

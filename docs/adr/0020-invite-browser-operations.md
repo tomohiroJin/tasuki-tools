@@ -59,4 +59,4 @@ React とブラウザ API に依存する共有フックが増えるが、ドメ
 
 部品が持つのは要素の組み立てと動きだけで、**文言・道具ごとのクラス・置き場所・出すかどうかは各画面が渡す**。ボタンと知らせを含めた大きな部品にはしない（並びと知らせの置き場が道具ごとに違う）。見た目の正本は [ADR-0022](./0022-ui-components-layer.md) のまま。
 
-寄せていない所: poker の `EstimateLog`（クリックでも全文を選び直す）・checkin の `RevealCopy` の開閉（部品が外れても残す）・track の `SavedRecords` の開閉（失敗の間だけ出す）。確かめで寄せていない所は `packages/web-kit/README.md` にある。
+寄せていない所: poker の `EstimateLog`（クリックでも全文を選び直す）・checkin の `RevealCopy` の開閉（部品が外れても残す）・track の `SavedRecords` の開閉（失敗の間だけ出す）・timer の `RecordMarkdownCopy`（失敗の間だけ出し、フォーカスで `select()` だけを呼んで範囲は指さない）・玄関の `TakeawayPage` の欄（中身があれば常に出し、フォーカスで全文を選ばない）。確かめで寄せていない所は `packages/web-kit/README.md` にある。

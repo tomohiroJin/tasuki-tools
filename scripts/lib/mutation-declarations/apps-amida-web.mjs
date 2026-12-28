@@ -1137,4 +1137,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/guest-setup.test.tsx"],
     note: "#786。足したゲストが送られず、ほかの人の画面に出ない。",
   },
+  {
+    label: "手で選ぶ欄に、コピーしようとした文と違う文を入れる",
+    patch: "apps-amida-web--manual-field-other-text.patch",
+    pkg: "apps/amida-web",
+    tests: ["tests/revealed.test.tsx"],
+    note: "#856 のレビュー。手で持ち出した結果が、コピーするはずの文とずれる。",
+  },
 ];

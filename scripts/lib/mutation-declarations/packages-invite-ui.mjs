@@ -189,4 +189,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/manual-copy.test.tsx"],
     note: "#856。iOS Safari で全文が選ばれないことがある。",
   },
+  {
+    label: "文が変わると、手で選ぶ欄を作り直す",
+    patch: "packages-invite-ui--manual-field-remounts-on-value-change.patch",
+    pkg: "packages/invite-ui",
+    tests: ["tests/manual-copy.test.tsx"],
+    note: "#856 のレビュー。選んでいる途中で欄とフォーカスが消える。",
+  },
 ];
