@@ -456,7 +456,8 @@ describe('この端末の記録（コピーに失敗したときの手で選ぶ�
     const writeText = vi.fn((_text: string) => Promise.reject(new Error('denied')));
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     await seed([rec(1, 'Review')]);
-    openSaved();
+    window.history.replaceState(null, '', '/track/?view=saved');
+    render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /の記録を開く/ }));
 
     // When: コピーする
