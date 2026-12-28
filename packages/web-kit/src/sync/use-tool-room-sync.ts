@@ -79,7 +79,8 @@ export interface ToolRoomSyncOptions<Frame, Call extends RoomCallView = RoomCall
 }
 
 /**
- * 道具の同期フックが、画面へそのまま渡す共通の項目（#856）。`send` だけを除く（画面はコマンドを直接送らない）。
+ * 道具の同期フックが、画面へそのまま渡す共通の項目（#856）。
+ * `send` は型で隠す（`...room` の値には入るが、画面はコマンドを直接送らず、道具の操作を使う）。
  *
  * 道具の側は `interface XxxSync extends ToolRoomView<RoomCall>` とし、`{ ...room, 道具の項目 }` を返す
  * （共通の項目を足すときに、道具ごとの書き写しは要らない）。
