@@ -800,3 +800,14 @@ jobs:
         run: |
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > ci-jobs.json
           node scripts/summarize-ci-times.mjs ci-jobs.json >> "$GITHUB_STEP_SUMMARY"
+      # 遅い単体テストは、ci ジョブのログ（vitest と bun が出す時間）から拾う。テストの設定と手元の pnpm test には何も足さない。
+      # -L の転送先（ログの置き場）へは、curl は Authorization を送らない
+      - name: 遅い単体テストを summary に出す
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          job_id="$(jq -er '[.[].jobs[] | select(.name == "ci") | .id][0]' ci-jobs.json)"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/$job_id/logs" -o ci-job.log
+          node scripts/summarize-unit-test-times.mjs ci-job.log >> "$GITHUB_STEP_SUMMARY"

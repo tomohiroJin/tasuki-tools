@@ -128,6 +128,13 @@ const RESERVED_3780_3799 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "遅い単体テストの要約が、pnpm test の段の後（build ほか）の行も読む",
+    patch: "scripts--unit-test-times-reads-past-test-step.patch",
+    pkg: "scripts",
+    tests: ["summarize-unit-test-times.test.mjs"],
+    note: "#856 の 3-2。テストでない段の出力が、遅いテストの表に混ざる。",
+  },
+  {
     label: "ci-times が、ジョブの 1 つを待たずに時間の表を作る",
     patch: "scripts--ci-times-does-not-await-a-job.patch",
     pkg: "scripts",

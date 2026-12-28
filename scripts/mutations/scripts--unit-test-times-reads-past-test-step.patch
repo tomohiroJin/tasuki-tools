@@ -1,0 +1,12 @@
+diff --git a/scripts/summarize-unit-test-times.mjs b/scripts/summarize-unit-test-times.mjs
+index 38c695432..98ab23e16 100644
+--- a/scripts/summarize-unit-test-times.mjs
++++ b/scripts/summarize-unit-test-times.mjs
+@@ -39,7 +39,6 @@ export function parseTestLog(log) {
+   let vitestRead = 0;
+   let vitestTotal = 0;
+   for (const line of lines.slice(start + 1)) {
+-    if (line.startsWith("##[group]Run ")) break;
+     const task = TASK.exec(line);
+     if (task) {
+       [pkg, bun] = [task[1], null];

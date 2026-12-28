@@ -56,4 +56,13 @@ describe("ci.yml の ci-times ジョブ（#856）", () => {
     assert.match(text, /gh api --paginate --slurp "[^"]*\/attempts\/\$GITHUB_RUN_ATTEMPT\/jobs\?/);
     assert.match(text, /node scripts\/summarize-ci-times\.mjs ci-jobs\.json >> "\$GITHUB_STEP_SUMMARY"/);
   });
+
+  test("遅い単体テストは、ci ジョブのログを取って summary へ流す。読む先のジョブ名と段の見出しが実在する", () => {
+    const text = code(CI, "ci-times");
+    assert.match(text, /select\(\.name == "ci"\)/);
+    assert.match(text, /\/actions\/jobs\/\$job_id\/logs" -o ci-job\.log/);
+    assert.match(text, /node scripts\/summarize-unit-test-times\.mjs ci-job\.log >> "\$GITHUB_STEP_SUMMARY"/);
+    // ログの見出し（Run pnpm test）は段の run から決まる。ci ジョブの段を書き換えると読めなくなる
+    assert.match(code(CI, "ci"), /^ {6}- run: pnpm test$/m);
+  });
 });

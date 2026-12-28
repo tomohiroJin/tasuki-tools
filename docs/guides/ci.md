@@ -64,7 +64,7 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 | `shuffle` | ランダムな順のテスト（`node scripts/test-shuffled.mjs --all`。[`testing.md`](./testing.md#ランダムな順のテスト524)） | コードに関わる変更 |
 | `mutation`（matrix の行ごとに 1 つ） | 変異検査の全件を `--shard k/n` で分けた 1 つ（[検査系](./checks.md#検査系)。`docs/adr/0029`） | コードに関わる変更 |
 | `mutation-all` | `mutation` の全シャードが通ったかを 1 つにまとめる（必須チェックにするときはこれを指す） | **常時**（シャードの結果を見るだけ） |
-| `ci-times` | ほかのジョブの後に、この run のジョブの時間を Summary に出す（#856。`scripts/summarize-ci-times.mjs`。見せるだけで、必須チェックに入れず赤くならない。権限は `contents`・`actions` の読み取りだけ） | **常時** |
+| `ci-times` | ほかのジョブの後に、この run のジョブの時間と遅い単体テストを Summary に出す（#856。`scripts/summarize-ci-times.mjs`・`summarize-unit-test-times.mjs`。見せるだけで、必須チェックに入れず赤くならない。権限は `contents`・`actions` の読み取りだけ） | **常時** |
 
 **依存の脆弱性検査（`audit`）のジョブはありません**（#334 で外した。
 [`docs/adr/0024`](../adr/0024-vulnerability-detection-outside-ci.md)）。
@@ -102,6 +102,8 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
   一番長い手順が本体（E2E・変異など）なら中身を、「それ以外」や準備の名指しが大きいなら道具の取り寄せを、待ちが大きいなら GitHub の実行機の空きを疑う。
   流し直した回では今の回で流したジョブだけを数える。`screens` は待たないので、終わっていなければ名前だけが出る。
   ジョブを足したら `ci-times` の `needs` にも足す（足し忘れは `scripts/ci-times-workflow.test.mjs` が赤になる）
+- 遅い単体テストファイルの上位 10 件も、`ci-times` の Summary に出る（`scripts/summarize-unit-test-times.mjs`・#856）。`ci` ジョブのログの時間を読むので、手元の `pnpm test` は変わらない。
+  vitest はファイルの行の時間、bun test（同期サーバー）はテストの和で、どちらも準備は含まない。`node --test`（`packages/ui`）は含まない
 - `e2e` は集約ジョブの名前。赤のときは、どの `e2e-shard (k)` が落ちたかを見る（落ちたシャードの成果物は `e2e-artifacts-<k>`。k は `e2e-shard (k)` と同じ番号）
 
 ## E2E のシャードの重み（#856）
