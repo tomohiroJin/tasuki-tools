@@ -103,7 +103,7 @@ export const PKG_MUTATIONS = [
     patch: "m613-reduced-motion-initial-ignored.patch",
     pkg: "packages/web-kit",
     tests: ["tests/use-prefers-reduced-motion.test.tsx"],
-    note: "#472。`usePrefersReducedMotion` の初期値が常に false で、動きを減らす設定の人に、最初の描画で演出が一度出る（描いた後は読み直しが直す。#860）。",
+    note: "#472。`usePrefersReducedMotion` が使う `useMediaQuery` の初期値が常に false で、動きを減らす設定の人に、最初の描画で演出が一度出る（描いた後は読み直しが直す。#860）。",
   },
   {
     id: 614,
@@ -1100,10 +1100,17 @@ export const PKG_MUTATIONS = [
     note: RESERVED_5050_5149 + " " + "#766 の 5 回目のレビュー。作り直された部品（ルーレットの回し直し）が、入れていない新しい中身に「少し待ってください」などを出す。",
   },
   {
-    label: "usePrefersReducedMotion が、購読の直後の読み直しをやめる（初回の読みと購読の間に届いた設定の変化を落とす）",
+    label: "useMediaQuery（usePrefersReducedMotion が使う）が、購読の直後の読み直しをやめる（初回の読みと購読の間に届いた設定の変化を落とす）",
     patch: "packages-web-kit--reduced-motion-no-reread-after-subscribe.patch",
     pkg: "packages/web-kit",
     tests: ["tests/use-prefers-reduced-motion.test.tsx"],
     note: "#860。開いた直後に設定が変わると、次に変わるか開き直すまで古い値のまま残り、動きを減らしたい人に演出が出る。",
+  },
+  {
+    label: "useMediaQuery が、問い合わせが替わっても購読し直さない",
+    patch: "packages-web-kit--media-query-ignores-new-query.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-media-query.test.tsx"],
+    note: "#856 のレビュー。前の問い合わせの値のまま残り、前の購読も解かれない。",
   },
 ];

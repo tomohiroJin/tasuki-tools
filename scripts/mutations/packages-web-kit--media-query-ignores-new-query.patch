@@ -1,0 +1,22 @@
+# 変異 packages-web-kit--media-query-ignores-new-query
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-media-query.test.tsx
+#     「When 別の問い合わせに替える / Then 前の購読を解き、新しい方の値になる」
+#
+# #856 useMediaQuery が、問い合わせが替わっても購読し直さない。前の問い合わせの値のまま残り、前の購読も解かれない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--media-query-ignores-new-query.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--media-query-ignores-new-query.patch
+diff --git a/packages/web-kit/src/room/use-media-query.ts b/packages/web-kit/src/room/use-media-query.ts
+--- a/packages/web-kit/src/room/use-media-query.ts
++++ b/packages/web-kit/src/room/use-media-query.ts
+@@ -18,6 +18,6 @@
+     // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に読み直す（#769・#860）
+     onChange();
+     return () => media.removeEventListener('change', onChange);
+-  }, [query]);
++  }, []);
+   return matched;
+ }
