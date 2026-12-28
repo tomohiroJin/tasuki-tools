@@ -2,7 +2,7 @@
 //
 // **ここで名前は聞かない**（#95 S5c・R9）。名乗る場所は玄関に 1 つだけあり、
 // 端末に同一性が無いままここへ来た人は玄関の参加画面へ送り返す。
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { CutIn, RoomGoneView, type CutInCue } from '@tasuki/web-kit/room';
 import { RoomHeader } from '@tasuki/invite-ui';
 import { CardHand } from '../components/CardHand';
@@ -19,11 +19,8 @@ import { Results, effectAnnounceDelay } from '../components/Results';
 import type { PokerSync } from '../hooks/useSync';
 import { useRevealBand } from '../hooks/use-reveal-band';
 import { useRoomEntry } from '../hooks/useRoomEntry';
-import { useShortcutKeys } from '../hooks/use-shortcut-keys';
-import { estimateKeyAction } from '../estimate-keys';
-import { ESTIMATE_KEY_ROWS, votedSpeech } from '../keyboard-copy';
-import { loadKeyboardEnabled, saveKeyboardEnabled } from '../storage/keyboard-pref';
-import type { ShortcutKey } from '../shortcut-keys';
+import { useEstimateShortcuts } from '../hooks/use-estimate-shortcuts';
+import { ESTIMATE_KEY_ROWS } from '../keyboard-copy';
 import { ESTIMATE_POINTS_LABEL, NEXT_ITEM, RECORDING_TOGGLE, REVOTE } from '../estimate-copy';
 import { JOIN_VOTING, SPECTATE, SPECTATING_NOTE, participantsHeading } from '../spectator-copy';
 import type { NumberCardValue } from '@tasuki/poker-core';
@@ -87,48 +84,14 @@ export function RoomPage({ roomId, sync }: Props) {
   // 入口の振り分け・自動の復帰・混雑の入り直し・消えたルームの組の破棄は同期フックの仕事（#369）。
   const { retryNotice } = useRoomEntry(sync, roomId);
 
-  // キーボードの近道（#743）。**早い return より前**で呼ぶ（フックの順を保つ）。入・切は端末に覚える（書けなくても画面の状態は替える）。
-  // 判定は純粋関数（`estimate-keys.ts`）。操作はボタンと同じ関数を呼ぶ。「次のアイテムへ」だけは帯が持つ点数を添えるため、帯が関数を ref へ置く
-  const [keyboardOn, setKeyboardOn] = useState(() => loadKeyboardEnabled());
-  // 知らせは文と通し番号で持つ。同じ文が続いても要素を付け直し（`key={seq}`）、読み上げ器が毎回読めるようにする
-  const [keyNotice, setKeyNoticeState] = useState({ text: '', seq: 0 });
-  const setKeyNotice = (text: string): void => setKeyNoticeState((prev) => ({ text, seq: prev.seq + 1 }));
-  const nextItemRef = useRef<(() => void) | null>(null);
-  const toggleKeyboard = (): void => {
-    const next = !keyboardOn;
-    setKeyboardOn(next);
-    saveKeyboardEnabled(next);
-  };
-  const keySnapshot = sync.snapshot;
-  const keyPhase =
-    sync.error?.code === 'room-not-found' || !keySnapshot || keySnapshot.roomId !== roomId
-      ? 'absent'
-      : keySnapshot.table
-        ? 'table'
-        : keySnapshot.round.status === 'voting'
-          ? 'voting'
-          : 'revealed';
-  const onShortcut = (key: ShortcutKey): boolean => {
-    const action = estimateKeyAction(key, {
-      phase: keyPhase,
-      offline: isOffline(sync.status),
-      spectating: keySnapshot?.participants.find((p) => p.id === keySnapshot.you)?.spectator === true,
-    });
-    if (action === null) return false;
-    if (action.type === 'refuse') {
-      setKeyNotice(action.reason);
-    } else if (action.type === 'vote') {
-      sync.vote(action.card);
-      setKeyNotice(votedSpeech(action.card));
-    } else {
-      setKeyNotice('');
-      if (action.type === 'reveal') sync.reveal();
-      else if (action.type === 'revote') sync.revote();
-      else nextItemRef.current?.();
-    }
-    return true;
-  };
-  useShortcutKeys({ enabled: keyboardOn, onKey: onShortcut });
+  // キーボードの近道（#743）。**早い return より前**で呼ぶ（フックの順を保つ）
+  const {
+    enabled: keyboardOn,
+    toggle: toggleKeyboard,
+    announce: setKeyNotice,
+    notice: keyNotice,
+    nextItemRef,
+  } = useEstimateShortcuts(sync, roomId);
 
   // room-not-found はページ全体をエラー表示に（FR-015 / US1-AS3）
   // **消えたルームの選択画面へは送らない**（戻り先は `/`。理由は `RoomGoneView`）
