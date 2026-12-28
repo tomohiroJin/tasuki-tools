@@ -26,7 +26,7 @@ import {
 import { findParticipantByConnId } from "@tasuki/room-core";
 import { createRateLimitGate } from "./rate-limit-gate.js";
 import { saveRoster } from "./save-roster.js";
-import { applyTimerRemoval, planRemoval } from "./room-removal.js";
+import { createRemoveFromRoom } from "./remove-from-room.js";
 import { applyEvents, type RoomState } from "./apply-room-level-event.js";
 import { maybeBreakAfterSwitch } from "./break-after-switch.js";
 import {
@@ -383,55 +383,18 @@ export function makeHandlers(deps: HandlerDeps) {
     discardPokerVote: deps.discardPokerVote,
   };
 
-  /**
-   * poker の入口から人をルームから外す（#419・G-6）。timer の `participant.remove` と
-   * 同じ計算（`planRemoval`）を通し、保管と配信だけを入口に合わせる。
-   *
-   * - **timer の状態が無いルームでは `timers.put` を呼ばない。** 呼ぶと `join-room.ts` の
-   *   遅延生成（D8）が「もう在る」と読んで初期状態を作らなくなる。名簿だけ `saveRoster` で保管する。
-   * - 外した人の票・見学は `discardPokerVote` が捨て、poker の配信もそちらが行う。
-   * - timer の `broadcastSignal` は timer の接続にしか届かない。poker へ新しい frame は足さない（G-6a）。
-   * - 呼び元（poker の dispatch）も接続中の人・自分を弾くが、ここでも二段目として名簿に居ること・自分でないこと・接続中でないことを確かめる。
-   */
-  function removeFromRoom(
-    roomCode: string,
-    actorId: string,
-    targetId: string,
-  ): Result<void, "participant-not-found" | "not-removable"> {
-    const membership = store.get(roomCode);
-    if (!membership) return err("participant-not-found");
-    const timer = timers.get(roomCode);
-    // 名簿の人だけが対象（輪の代理は poker からは外せない）。
-    const target = membership.participants.find((p) => p.id === targetId);
-    if (!target) return err("participant-not-found");
-    const actor = membership.participants.find((p) => p.id === actorId);
-    // 二段目の守り: poker の dispatch も同じ検査をするが、呼び元が増えても
-    // 「接続している人」「自分自身」を外せないことはここで保つ（G-5）。
-    if (!actor) return err("not-removable");
-    if (targetId === actorId || target.connections.size > 0) return err("not-removable");
-
-    const planned = planRemoval({ membership, timer }, targetId, clock.now());
-    if (planned.isErr()) {
-      return err(planned.error === "PARTICIPANT_NOT_FOUND" ? "participant-not-found" : "not-removable");
-    }
-    const outcome = planned.value;
-    if (outcome.kind === "destroy") {
-      destroyRoom(roomCode);
-      return ok(undefined);
-    }
-    if (timer !== undefined && outcome.timer !== undefined) {
-      applyTimerRemoval(
-        { broadcaster, commit, reconcileSchedule, discardPokerVote: deps.discardPokerVote },
-        { membership: outcome.membership, timer: outcome.timer },
-        { id: actorId, displayName: actor.displayName },
-        { id: targetId, displayName: target.displayName },
-      );
-    } else {
-      saveRoster({ store, hub: deps.hub, timers, timerBroadcaster: broadcaster }, outcome.membership);
-      deps.discardPokerVote(roomCode, targetId);
-    }
-    return ok(undefined);
-  }
+  /** poker の入口の退出（`remove-from-room.ts`）。 */
+  const removeFromRoom = createRemoveFromRoom({
+    store,
+    timers,
+    clock,
+    broadcaster,
+    commit,
+    reconcileSchedule,
+    destroyRoom,
+    hub: deps.hub,
+    discardPokerVote: deps.discardPokerVote,
+  });
 
   /**
    * セッションを畳む操作（中断・リセット・完成）を、誰が実行したかと一緒に全員へ伝える（#95 S3・FR-077）。
