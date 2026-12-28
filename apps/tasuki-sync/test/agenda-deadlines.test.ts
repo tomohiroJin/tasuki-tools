@@ -3,7 +3,8 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import { makeAgendaDeadlines, type TimerPort } from "../src/application/agenda-deadlines.js";
+import { makeAgendaDeadlines } from "../src/application/agenda-deadlines.js";
+import type { TimerPort } from "../src/ports/timer-port.js";
 import { Scheduler } from "../src/application/schedule.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 

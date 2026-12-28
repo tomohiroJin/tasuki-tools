@@ -43,7 +43,7 @@ import { seatsOf } from "./checkin-broadcast.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
 import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_CHECKIN } from "./tool-id.js";
-import type { TimerPort } from "./agenda-deadlines.js";
+import type { TimerPort } from "../ports/timer-port.js";
 
 /**
  * 切断による自動公開の猶予（ADR 0028）。まだの人が切断しただけで開けるようになったときは、この時間だけ待って

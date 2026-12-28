@@ -16,7 +16,7 @@ import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
 import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { TrackState } from "@tasuki/track-core";
-import type { TimerPort } from "./agenda-deadlines.js";
+import type { TimerPort } from "../ports/timer-port.js";
 
 /** 全員が不在になってから、区切りを閉じるまで待つ時間。 */
 export const TRACK_AUTO_STOP_GRACE_MS = 60 * 1000;

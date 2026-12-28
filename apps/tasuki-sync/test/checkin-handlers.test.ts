@@ -8,7 +8,7 @@ import { describe, expect, it } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
 import type { CheckinView } from "@tasuki/checkin-core";
 import { CHECKIN_DISCONNECT_REVEAL_GRACE_MS, makeCheckinHandlers } from "../src/application/checkin-handlers.js";
-import type { TimerPort } from "../src/application/agenda-deadlines.js";
+import type { TimerPort } from "../src/ports/timer-port.js";
 import { makeCheckinBroadcaster } from "../src/application/checkin-broadcast.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";

@@ -6,7 +6,7 @@
  * 別の型のハンドルを `clear` へ渡す取り違えは型検査が止める（`@ts-expect-error` が外れたら typecheck が赤くなる）。
  */
 import { describe, expect, it } from "bun:test";
-import type { TimerPort } from "../src/application/agenda-deadlines.js";
+import type { TimerPort } from "../src/ports/timer-port.js";
 
 describe("TimerPort のハンドルの型", () => {
   it("WHEN set が返したハンドルを clear へ返す THE ポート SHALL 受ける。別の型のハンドルは型で止まる", () => {
