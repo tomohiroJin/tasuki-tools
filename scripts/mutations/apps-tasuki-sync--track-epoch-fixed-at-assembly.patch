@@ -1,0 +1,29 @@
+# 変異 apps-tasuki-sync--track-epoch-fixed-at-assembly
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/track-broadcast.test.ts
+#
+# #856 うちわけの時刻軸の 0 を、道具を開いた時点でなく組み立ての時点にする。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--track-epoch-fixed-at-assembly.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--track-epoch-fixed-at-assembly.patch
+diff --git a/apps/tasuki-sync/src/application/track-broadcast.ts b/apps/tasuki-sync/src/application/track-broadcast.ts
+index 533baea69..2e20fabfc 100644
+--- a/apps/tasuki-sync/src/application/track-broadcast.ts
++++ b/apps/tasuki-sync/src/application/track-broadcast.ts
+@@ -33,12 +33,13 @@ export function makeTrackBroadcaster(deps: TrackBroadcasterDeps): TrackBroadcast
+     return { type: "track", state: { ...view, segments: [...view.segments], pinned: [...view.pinned] } };
+   };
+ 
++  const epoch = createTrackState({ mono: deps.clock.now(), wallMs: deps.wallClock.now() });
+   return makeSharedBroadcaster({
+     tool: TOOL_TRACK,
+     store: deps.store,
+     states: deps.tracks,
+     // **置いた時点が時刻軸の 0 になる**（最初に誰かがこの道具を開いた時点）。
+-    initial: () => createTrackState({ mono: deps.clock.now(), wallMs: deps.wallClock.now() }),
++    initial: () => epoch,
+     frameOf,
+     send: deps.send,
+   });

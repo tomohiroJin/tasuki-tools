@@ -454,7 +454,7 @@ export const PKG_MUTATIONS = [
     patch: "m161-elapsed-sent-as-started.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/roulette-handlers.test.ts"],
-    note: "#94 E7・E8・spec R5。回転の途中で参加した接続で見る（回した直後の 1 通では見分けが付かない）。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
+    note: "#94 E7・E8・spec R5。回転の途中で参加した接続で見る（回した直後の 1 通では見分けが付かない）。 publish の経路の経過にも効く。",
   },
   {
     id: 150,
@@ -832,11 +832,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 505,
-    label: "配信が受け手ごとでなく全員へ同じ投影を送る",
+    label: "チェックインの配信が、受け手でなく席の先頭の人に向けた投影を送る",
     patch: "m505-broadcast-one-view-to-all.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/checkin-handlers.test.ts"],
-    note: "#406 段 2。開く前に名簿の先頭の人の札が全員へ届く（設計 §6・E5）。匿名をサーバーで守る変異。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
+    tests: ["test/checkin-handlers.test.ts", "test/live-ws.checkin.test.ts"],
+    note: "#406 段 2。開く前に名簿の先頭の人の札が全員へ届く（設計 §6・E5）。匿名をサーバーで守る変異。 #856 で配信を骨組みへまとめたので、道具のファイルの frameFor に渡る受け手を固定する形に作り直した（publish と sendCurrent の両方に効く）。",
   },
   {
     id: 506,
@@ -1327,11 +1327,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 2495,
-    label: "うちわけの写しを、うちわけの接続でなくハブの接続へ配る",
-    patch: "m2495-track-broadcast-to-hub.patch",
+    label: "うちわけの写しを、うちわけの接続でなく進行タイマーの接続へ配る",
+    patch: "m2495-track-broadcast-to-agenda.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/track-handlers.test.ts","test/live-ws.track.test.ts"],
-    note: RESERVED_2470_2599 + " " + "宛先はうちわけの接続だけ。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
+    note: RESERVED_2470_2599 + " " + "宛先はうちわけの接続だけ。 #856 で配信の骨組みに合わせ、道具の定数を写し間違える形に作り直した。",
   },
   {
     id: 2496,
@@ -1599,11 +1599,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3854,
-    label: "配信で、各接続へその接続の参加者でなく名簿の先頭の参加者の投影を送る",
+    label: "ダイスの配信が、受け手でなくいちばん古い振りの持ち主に向けた投影を送る",
     patch: "m3854-dice-publish-projects-for-first-participant.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/dice-handlers.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725。接続ごとの投影の取り違え。先頭の人以外へ、先頭の人の伏せた出目が漏れる。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
+    tests: ["test/dice-handlers.test.ts", "test/live-ws.dice.test.ts"],
+    note: RESERVED_3830_3899 + " " + "#725。接続ごとの投影の取り違え。先頭の人以外へ、先頭の人の伏せた出目が漏れる。 #856 で配信を骨組みへまとめたので、道具のファイルの frameFor に渡る受け手を固定する形に作り直した（publish と sendCurrent の両方に効く）。",
   },
   {
     id: 3855,
@@ -1878,11 +1878,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4500,
-    label: "投票の配信が、見ている人でなく名簿の先頭の人の ID で toView する",
+    label: "投票の配信が、見ている人でなく席の先頭の人の ID で toView する",
     patch: "m4500-vote-publish-views-as-first-participant.patch",
     pkg: "apps/tasuki-sync",
-    tests: ["test/vote-broadcast.test.ts", "test/live-ws.vote.test.ts"],
-    note: RESERVED_4480_4539 + " " + "#573。配信で、見ている人でなく名簿の先頭の人の ID で写す。締め切る前の先頭の人の票が全員へ届く。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
+    tests: ["test/vote-broadcast.test.ts", "test/vote-handlers.test.ts", "test/live-ws.vote.test.ts"],
+    note: RESERVED_4480_4539 + " " + "#573。配信で、見ている人でなく名簿の先頭の人の ID で写す。締め切る前の先頭の人の票が全員へ届く。 #856 で配信を骨組みへまとめたので、道具のファイルの frameFor に渡る受け手を固定する形に作り直した（publish と sendCurrent の両方に効く）。",
   },
   {
     id: 4501,
@@ -1974,11 +1974,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4560,
-    label: "あみだの配信が、接続ごとの参加者でなく名簿の最初の参加者に向けた投影を全員へ送る",
+    label: "あみだの配信が、接続ごとの参加者でなく、あみだを開いている先頭の人に向けた投影を全員へ送る",
     patch: "m4560-amida-publish-first-viewer.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-broadcast.test.ts"],
-    note: RESERVED_4540_4699 + " " + "#735。いまの投影は受け手で変わらないので、受け手を写す偽の投影で見る（本物の toView では等価になる）。後で受け手ごとの差が入ると、他人向けの写しが届く。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
+    note: RESERVED_4540_4699 + " " + "#735。いまの投影は受け手で変わらないので、受け手を写す偽の投影で見る（本物の toView では等価になる）。後で受け手ごとの差が入ると、他人向けの写しが届く。 #856 で配信を骨組みへまとめたので、道具のファイルの frameFor に渡る受け手を固定する形に作り直した（publish と sendCurrent の両方に効く）。",
   },
   {
     id: 4561,
@@ -2300,5 +2300,12 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/tool-broadcast.test.ts", "test/agenda-handlers.test.ts", "test/roulette-handlers.test.ts", "test/track-handlers.test.ts"],
     note: "#856。配信の骨組みの決まりを守る。",
+  },
+  {
+    label: "うちわけの時刻軸の 0 を、道具を開いた時点でなく組み立ての時点にする",
+    patch: "apps-tasuki-sync--track-epoch-fixed-at-assembly.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/track-broadcast.test.ts"],
+    note: "#476・#856。最初に状態を置く時点を 0 にする決まりを守る。",
   },
 ];

@@ -2,23 +2,24 @@
 #
 # 検出を期待するテスト:
 #   - apps/tasuki-sync/test/vote-broadcast.test.ts
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
 #   - apps/tasuki-sync/test/live-ws.vote.test.ts
 #
-# #573。配信で、見ている人でなく名簿の先頭の人の ID で写す。締め切る前の先頭の人の票が全員へ届く。
+# #573。締め切る前の先頭の人の票が全員へ届く。 #856 で配信を骨組みへまとめたので、道具のファイルの frameFor に渡る受け手を固定する形に作り直した（publish と sendCurrent の両方に効く）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4500-*.patch
 # 復元: git apply -R scripts/mutations/m4500-*.patch
-diff --git a/apps/tasuki-sync/src/application/tool-broadcast.ts b/apps/tasuki-sync/src/application/tool-broadcast.ts
-index f1bccc6be..4ece61f1c 100644
---- a/apps/tasuki-sync/src/application/tool-broadcast.ts
-+++ b/apps/tasuki-sync/src/application/tool-broadcast.ts
-@@ -78,7 +78,7 @@ export function makeViewerBroadcaster<S, TPrepared, TMsg>(
-       for (const p of room.participants) {
-         for (const [connId, tool] of p.connections) {
-           if (tool !== spec.tool) continue;
--          spec.send(connId, spec.frameFor(state, p.id, prepared));
-+          spec.send(connId, spec.frameFor(state, room.participants[0]!.id, prepared));
-         }
-       }
-     },
+diff --git a/apps/tasuki-sync/src/application/vote-broadcast.ts b/apps/tasuki-sync/src/application/vote-broadcast.ts
+index 10166c99a..851ca8ca1 100644
+--- a/apps/tasuki-sync/src/application/vote-broadcast.ts
++++ b/apps/tasuki-sync/src/application/vote-broadcast.ts
+@@ -36,7 +36,7 @@ export function makeVoteBroadcaster(deps: VoteBroadcasterDeps): VoteBroadcaster
+     states: deps.votes,
+     initial: () => INITIAL_VOTE_STATE,
+     prepare: seatsOf,
+-    frameFor: (state, viewerId, seats): VoteServerMsg => ({ type: "vote", state: toView(state, viewerId, seats) }),
++    frameFor: (state, viewerId, seats): VoteServerMsg => ({ type: "vote", state: toView(state, seats[0]?.id ?? viewerId, seats) }),
+     send: deps.send,
+   });
+ }

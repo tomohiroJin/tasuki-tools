@@ -4,6 +4,7 @@
 #   - apps/tasuki-sync/test/roulette-handlers.test.ts
 #
 # #94 E7・E8・spec R5。elapsedMs を回した時点の値（0）のまま送る。回した直後の 1 通は正しくても誤りでも 0 に近いので、回転の途中で参加した接続で見る。
+# publish の経路の経過にも効く。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m161-*.patch

@@ -2,22 +2,23 @@
 #
 # 検出を期待するテスト:
 #   - apps/tasuki-sync/test/dice-handlers.test.ts
+#   - apps/tasuki-sync/test/live-ws.dice.test.ts
 #
-# #725 配信で、各接続へその接続の参加者でなく名簿の先頭の参加者の投影を送る（他人の伏せた出目が漏れる）。
+# #725。他の人の伏せた出目が漏れる。 #856 で配信を骨組みへまとめたので、道具のファイルの frameFor に渡る受け手を固定する形に作り直した（publish と sendCurrent の両方に効く）。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3854-*.patch
 # 復元: git apply -R scripts/mutations/m3854-*.patch
-diff --git a/apps/tasuki-sync/src/application/tool-broadcast.ts b/apps/tasuki-sync/src/application/tool-broadcast.ts
-index f1bccc6be..4ece61f1c 100644
---- a/apps/tasuki-sync/src/application/tool-broadcast.ts
-+++ b/apps/tasuki-sync/src/application/tool-broadcast.ts
-@@ -78,7 +78,7 @@ export function makeViewerBroadcaster<S, TPrepared, TMsg>(
-       for (const p of room.participants) {
-         for (const [connId, tool] of p.connections) {
-           if (tool !== spec.tool) continue;
--          spec.send(connId, spec.frameFor(state, p.id, prepared));
-+          spec.send(connId, spec.frameFor(state, room.participants[0]!.id, prepared));
-         }
-       }
-     },
+diff --git a/apps/tasuki-sync/src/application/dice-broadcast.ts b/apps/tasuki-sync/src/application/dice-broadcast.ts
+index ce05913e3..b77f2c3f4 100644
+--- a/apps/tasuki-sync/src/application/dice-broadcast.ts
++++ b/apps/tasuki-sync/src/application/dice-broadcast.ts
+@@ -31,7 +31,7 @@ export function makeDiceBroadcaster(deps: DiceBroadcasterDeps): DiceBroadcaster
+     states: deps.dices,
+     initial: () => INITIAL_DICE_STATE,
+     prepare: () => deps.clock.now(),
+-    frameFor: (state, viewerId, now): DiceServerMsg => ({ type: "dice", state: toView(state, viewerId, now) }),
++    frameFor: (state, viewerId, now): DiceServerMsg => ({ type: "dice", state: toView(state, state.rolls[0]?.by.id ?? viewerId, now) }),
+     send: deps.send,
+   });
+ }
