@@ -162,12 +162,6 @@ export function topicNoteOf(title: string, k: number): string {
   return k === 1 ? topicNoteText(title) : groupTopicNoteText(title, k);
 }
 
-/** 回転の当たり（無ければ null）。 */
-export function winnerOf(view: RouletteView): Entry | null {
-  const spin = view.spin;
-  return spin === null ? null : (spin.wheel[spin.winnerIndex] ?? null);
-}
-
 /**
  * 行の印。1 行に出す印はこの 1 つ（離席中が同名より先）。
  * 同名のゲストが入る人から外れる印など、印が増えるときはここに足す。

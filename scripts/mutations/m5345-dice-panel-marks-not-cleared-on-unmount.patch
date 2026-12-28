@@ -1,6 +1,6 @@
---- a/apps/dice-web/src/components/RollLog.tsx
-+++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -301,10 +301,6 @@
+--- a/apps/dice-web/src/components/result/use-log-scroll.ts
++++ b/apps/dice-web/src/components/result/use-log-scroll.ts
+@@ -167,10 +167,6 @@
      panel.addEventListener('scroll', onScroll);
      return () => {
        panel.removeEventListener('scroll', onScroll);

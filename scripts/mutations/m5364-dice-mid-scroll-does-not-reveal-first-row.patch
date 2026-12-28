@@ -1,6 +1,6 @@
---- a/apps/dice-web/src/components/RollLog.tsx
-+++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -248,8 +248,7 @@
+--- a/apps/dice-web/src/components/result/use-log-scroll.ts
++++ b/apps/dice-web/src/components/result/use-log-scroll.ts
+@@ -120,8 +120,7 @@
      const panel = region?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
      if (region === null || log === null || panel === null) return;
      const next = syncMidScroll(region, log, panel);

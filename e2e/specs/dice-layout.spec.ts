@@ -937,7 +937,7 @@ async function readLogTab(page: Page, send: boolean) {
 }
 
 /**
- * 送る場所（中ほどが送る形か・一覧が送る形か）が落ち着くまで待つ。幅・文字の大きさを替えた後は、`RollLog` が測り直して印を書き直すまで
+ * 送る場所（中ほどが送る形か・一覧が送る形か）が落ち着くまで待つ。幅・文字の大きさを替えた後は、`useLogScroll` が測り直して印を書き直すまで
  * 1〜数フレームかかる。「中ほどが溢れるなら送る形」で、続きの印が書かれていて、2 回続けて同じ（揺れていない）状態になったら落ち着いたとみなす
  */
 async function settleLogScroll(page: Page): Promise<void> {
@@ -947,7 +947,7 @@ async function settleLogScroll(page: Page): Promise<void> {
     .poll(
       async () => {
         const state = await page.evaluate(async () => {
-          // `RollLog` の測り直しは `ResizeObserver` で来る（描画の更新の中で届く）。2 コマ待ってから読む。待たないと、描画が遅い間は
+          // `useLogScroll` の測り直しは `ResizeObserver` で来る（描画の更新の中で届く）。2 コマ待ってから読む。待たないと、描画が遅い間は
           // 測り直す前の古い形（送る形になる前）を「落ち着いた」と読む（Worker で描く舞台は、GPU 側の混み方で主スレッドのコマが遅れうる。#849）
           await new Promise<void>((resolve) => {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve()));

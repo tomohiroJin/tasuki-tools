@@ -1,7 +1,7 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -411,7 +411,6 @@
- /* 続きがあるとき（`data-more-below="true"`。`RollLog` が付ける）は、下端を薄く消して、行が半分で切れたまま見えないようにする（続きがあることの手がかり）。
+@@ -511,7 +511,6 @@
+ /* 続きがあるとき（`data-more-below="true"`。`useLogScroll` が付ける）は、下端を薄く消して、行が半分で切れたまま見えないようにする（続きがあることの手がかり）。
     末尾までスクロールすると消える（#769 レビュー 2 回目 4）。マスクの色は不透明であれば何でもよい */
  .dice-log-scroll[data-more-below='true'] {
 -  mask-image: linear-gradient(to bottom, var(--coal) calc(100% - 2.5rem), transparent);
