@@ -5,7 +5,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { joinRetryDelayMs, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
-import { RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../src/copy';
+import { TOOL_ROOM_SYNC_TEXT } from '@tasuki/web-kit/sync';
 import { rouletteSyncUrl, useRouletteSync } from '../src/hooks/use-roulette-sync';
 import { phaseOf } from '../src/roulette-view';
 import {
@@ -146,7 +146,7 @@ describe('ルーレットのルームへの入り方', () => {
     // When
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     // Then
-    expect(result.current.retryNotice).toBe(RETRY_WAITING_TEXT);
+    expect(result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryWaiting);
     act(() => vi.advanceTimersByTime(delay - 1));
     expect(joins()).toHaveLength(1);
     act(() => vi.advanceTimersByTime(1));
@@ -168,7 +168,7 @@ describe('ルーレットのルームへの入り方', () => {
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     act(() => vi.advanceTimersByTime(60_000));
     // Then
-    expect(result.current.retryNotice).toBe(RETRY_EXHAUSTED_TEXT);
+    expect(result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryExhausted);
     expect(latestSocket().sent.length).toBe(sentBefore);
   });
 
@@ -393,7 +393,7 @@ describe('ルーレットのルームへの入り直し（#369 で共通の部�
       act(() => vi.advanceTimersByTime(60_000));
     }
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
-    expect(result.current.retryNotice).toBe(RETRY_EXHAUSTED_TEXT);
+    expect(result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryExhausted);
     // When
     act(() => latestSocket().drop());
     act(() => vi.advanceTimersByTime(30_000));
@@ -401,7 +401,7 @@ describe('ルーレットのルームへの入り直し（#369 で共通の部�
     expect(result.current.retryNotice).toBeNull();
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     // Then
-    expect(result.current.retryNotice).toBe(RETRY_WAITING_TEXT);
+    expect(result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryWaiting);
   });
 });
 

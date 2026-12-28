@@ -1,0 +1,23 @@
+# 変異 packages-web-kit--room-sync-empty-default-error
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-tool-room-sync.test.ts
+#     「Given 入った / When 文の空の失敗が届く / Then 既定の文を見せる」
+#
+# #856 useToolRoomSync が、文の空の失敗に既定の文を渡さない。失敗したのに、中身の無い知らせが出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--room-sync-empty-default-error.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--room-sync-empty-default-error.patch
+diff --git a/packages/web-kit/src/sync/use-tool-room-sync.ts b/packages/web-kit/src/sync/use-tool-room-sync.ts
+--- a/packages/web-kit/src/sync/use-tool-room-sync.ts
++++ b/packages/web-kit/src/sync/use-tool-room-sync.ts
+@@ -196,7 +196,7 @@
+       },
+       failed: (code, message) => {
+         // 規則は玄関以外のツールの画面で共通（`@tasuki/sync-client`。写しを持たない）。
+-        const plan = planForJoinError(code, message, TOOL_ROOM_SYNC_TEXT.defaultError);
++        const plan = planForJoinError(code, message, '');
+         switch (plan.kind) {
+           case 'gone':
+             // 残すと、消えたルームへ毎回入り直そうとする（poker・玄関と同じ扱い）。

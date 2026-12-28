@@ -8,6 +8,7 @@ import { ROOM_HEADER_TEXT } from '@tasuki/invite-ui';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
 import { redirectTo } from '../src/router';
+import { TOOL_ROOM_SYNC_TEXT } from '@tasuki/web-kit/sync';
 import * as copy from '../src/copy';
 import { IDLE_STATE, RESUME, ScriptedWebSocket, latestSocket } from './support/scripted-web-socket';
 
@@ -782,7 +783,7 @@ describe('操作できない間', () => {
     // When
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     // Then
-    expect(screen.getByText(copy.RETRY_WAITING_TEXT)).toBeInTheDocument();
+    expect(screen.getByText(TOOL_ROOM_SYNC_TEXT.retryWaiting)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'FizzBuzz' })).toBeInTheDocument();
     vi.useRealTimers();
   });

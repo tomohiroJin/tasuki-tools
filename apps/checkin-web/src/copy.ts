@@ -11,13 +11,6 @@ export const PAGE_HEADING = 'チェックイン・チェックアウト';
 /** 操作の失敗の一言を閉じる */
 export const CLOSE_BUTTON = '閉じる';
 
-/** 参加の失敗のうち、サーバーの文言を持たない（または空の）ときの既定。 */
-export const DEFAULT_ERROR_TEXT = '操作を完了できませんでした';
-
-// 混雑で参加を拒まれたとき。**poker の「混み合っています」を写さない**（「混」「雑」が base 層外）
-export const RETRY_WAITING_TEXT = '参加を待っています。自動で入り直しています…';
-export const RETRY_EXHAUSTED_TEXT = '参加できません。時間をおいてから再読込してください';
-
 /** お題の枠の小見出し（やり方の側）。英字なので base 層の外に出ない */
 export const SIDE_KICKER = { checkin: 'CHECK-IN', checkout: 'CHECK-OUT' } as const;
 

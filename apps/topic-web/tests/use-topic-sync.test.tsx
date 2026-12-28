@@ -8,7 +8,7 @@ import { joinRetryDelayMs, loadResumeIdentity, saveResumeIdentity } from '@tasuk
 import { App } from '../src/App';
 import { redirectTo } from '../src/router';
 import { topicSyncUrl } from '../src/hooks/use-topic-sync';
-import { RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../src/copy';
+import { TOOL_ROOM_SYNC_TEXT } from '@tasuki/web-kit/sync';
 import { IDLE_STATE, RESUME, ScriptedWebSocket, latestSocket } from './support/scripted-web-socket';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -121,7 +121,7 @@ describe('お題ツールのルームへの入り方', () => {
     // When
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     // Then その1: 知らせが出て、**待ち時間の手前ではまだ送らない**（即時に送り直す誤りを捕まえる）
-    expect(screen.getByText(RETRY_WAITING_TEXT)).toBeInTheDocument();
+    expect(screen.getByText(TOOL_ROOM_SYNC_TEXT.retryWaiting)).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(delay - 1));
     expect(joins()).toHaveLength(1);
     // Then その2: 過ぎたら 1 通だけ送り直す
@@ -144,7 +144,7 @@ describe('お題ツールのルームへの入り方', () => {
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     act(() => vi.advanceTimersByTime(60_000));
     // Then
-    expect(screen.getByText(RETRY_EXHAUSTED_TEXT)).toBeInTheDocument();
+    expect(screen.getByText(TOOL_ROOM_SYNC_TEXT.retryExhausted)).toBeInTheDocument();
     expect(latestSocket().sent.length).toBe(sentBefore);
   });
 
@@ -300,14 +300,14 @@ describe('お題ツールの入り直し（#369 で共通の部品へ移す前�
       act(() => vi.advanceTimersByTime(60_000));
     }
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
-    expect(screen.getByText(RETRY_EXHAUSTED_TEXT)).toBeInTheDocument();
+    expect(screen.getByText(TOOL_ROOM_SYNC_TEXT.retryExhausted)).toBeInTheDocument();
     // When
     act(() => latestSocket().drop());
     act(() => vi.advanceTimersByTime(30_000));
     act(() => latestSocket().open());
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     // Then
-    expect(screen.getByText(RETRY_WAITING_TEXT)).toBeInTheDocument();
-    expect(screen.queryByText(RETRY_EXHAUSTED_TEXT)).toBeNull();
+    expect(screen.getByText(TOOL_ROOM_SYNC_TEXT.retryWaiting)).toBeInTheDocument();
+    expect(screen.queryByText(TOOL_ROOM_SYNC_TEXT.retryExhausted)).toBeNull();
   });
 });

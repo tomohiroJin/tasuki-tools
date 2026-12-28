@@ -39,19 +39,12 @@ import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import type { CardId, CheckinCommand, CheckinView, GroupId, MethodId, Side, Visibility } from '@tasuki/checkin-core';
 import type { TopicState } from '@tasuki/topic-core';
-import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
 import { parseCheckinRoomCall, parseCheckinTakeawayReceipt, parseCheckinWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function checkinSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'checkin');
 }
-
-const TEXTS = {
-  defaultError: DEFAULT_ERROR_TEXT,
-  retryWaiting: RETRY_WAITING_TEXT,
-  retryExhausted: RETRY_EXHAUSTED_TEXT,
-} as const;
 
 export interface CheckinSync {
   readonly status: ConnectionStatus;
@@ -116,7 +109,6 @@ export function useCheckinSync(roomCode: string): CheckinSync {
     parseCall: parseCheckinRoomCall,
     takeaway: { encode: takeawayPutCommand, parseReceipt: parseCheckinTakeawayReceipt },
     parse: parseCheckinWebMessage,
-    texts: TEXTS,
     onFrame: (msg, handlers) => {
       switch (msg.type) {
         case 'checkin':

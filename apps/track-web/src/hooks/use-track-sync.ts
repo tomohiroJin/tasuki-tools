@@ -22,19 +22,12 @@ import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '
 import type { TopicState } from '@tasuki/topic-core';
 import type { BackMinutes, SegmentEdge, SegmentKind, TrackCommand, TrackView } from '@tasuki/track-core';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
-import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
 import { parseTrackRoomCall, parseTrackTakeawayReceipt, parseTrackWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function trackSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'track');
 }
-
-const TEXTS = {
-  defaultError: DEFAULT_ERROR_TEXT,
-  retryWaiting: RETRY_WAITING_TEXT,
-  retryExhausted: RETRY_EXHAUSTED_TEXT,
-} as const;
 
 /** うちわけの操作（画面の部品へ渡す形） */
 export interface TrackActions {
@@ -107,7 +100,6 @@ export function useTrackSync(roomCode: string): TrackSync {
     parseCall: parseTrackRoomCall,
     takeaway: { encode: takeawayPutCommand, parseReceipt: parseTrackTakeawayReceipt },
     parse: parseTrackWebMessage,
-    texts: TEXTS,
     onFrame: (msg, handlers) => {
       switch (msg.type) {
         case 'track':

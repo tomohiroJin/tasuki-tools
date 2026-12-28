@@ -1,0 +1,23 @@
+# 変異 packages-web-kit--room-sync-swaps-retry-texts
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/use-tool-room-sync.test.ts
+#     「Given 混雑で試行を使い切った / When 繋ぎ直す / Then 試行の数は戻り、知らせは下りる」
+#
+# #856 useToolRoomSync が、混雑の待ちと使い切りの文を取り違える。まだ入り直している間に「参加できません」と出て、諦めた後に「入り直しています」と出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--room-sync-swaps-retry-texts.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--room-sync-swaps-retry-texts.patch
+diff --git a/packages/web-kit/src/sync/use-tool-room-sync.ts b/packages/web-kit/src/sync/use-tool-room-sync.ts
+--- a/packages/web-kit/src/sync/use-tool-room-sync.ts
++++ b/packages/web-kit/src/sync/use-tool-room-sync.ts
+@@ -111,7 +111,7 @@
+   send(command: Record<string, unknown>): void;
+ }
+ 
+-const RETRY_TEXTS = { waiting: TOOL_ROOM_SYNC_TEXT.retryWaiting, exhausted: TOOL_ROOM_SYNC_TEXT.retryExhausted } as const;
++const RETRY_TEXTS = { waiting: TOOL_ROOM_SYNC_TEXT.retryExhausted, exhausted: TOOL_ROOM_SYNC_TEXT.retryWaiting } as const;
+ 
+ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>(
+   options: ToolRoomSyncOptions<Frame, Call>,

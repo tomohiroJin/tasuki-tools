@@ -61,13 +61,6 @@ export const groupResultText = (...names: string[]): string =>
 export const tooFewForPickText = (k: number): string => `${k + 1} 人から回せます`;
 export const groupTopicNoteText = (title: string, k: number): string => `お題「${title}」の ${k} 人を決めます`;
 
-/** 参加の失敗のうち、サーバーの文言を持たない（または空の）ときの既定。 */
-export const DEFAULT_ERROR_TEXT = '操作を完了できませんでした';
-
-// 混雑で参加を拒まれたとき。**poker の「混み合っています」を写さない**（「混」「雑」が base 層外）
-export const RETRY_WAITING_TEXT = '参加を待っています。自動で入り直しています…';
-export const RETRY_EXHAUSTED_TEXT = '参加できません。時間をおいてから再読込してください';
-
 // 決め方（#401 順番に回す spec §5.2）
 export const MODE_HEADING = '決め方';
 export const MODE_ONCE = '1 回で決める';

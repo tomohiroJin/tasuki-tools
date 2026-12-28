@@ -5,7 +5,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { joinRetryDelayMs, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
-import { RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../src/copy';
+import { TOOL_ROOM_SYNC_TEXT } from '@tasuki/web-kit/sync';
 import { agendaSyncUrl, useAgendaSync } from '../src/hooks/use-agenda-sync';
 import {
   IDLE_AGENDA,
@@ -117,7 +117,7 @@ describe('進行タイマーのルームへの入り方', () => {
     const joins = () => latestSocket().sentJson().filter((m) => m['command'] === 'room.join');
     const delay = joinRetryDelayMs(1, () => 0.5)!;
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
-    expect(result.current.retryNotice).toBe(RETRY_WAITING_TEXT);
+    expect(result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryWaiting);
     act(() => vi.advanceTimersByTime(delay - 1));
     expect(joins()).toHaveLength(1);
     act(() => vi.advanceTimersByTime(1));
@@ -136,7 +136,7 @@ describe('進行タイマーのルームへの入り方', () => {
     const sentBefore = latestSocket().sent.length;
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     act(() => vi.advanceTimersByTime(60_000));
-    expect(result.current.retryNotice).toBe(RETRY_EXHAUSTED_TEXT);
+    expect(result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryExhausted);
     expect(latestSocket().sent.length).toBe(sentBefore);
   });
 

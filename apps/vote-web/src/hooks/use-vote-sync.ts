@@ -20,7 +20,6 @@ import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import type { PollView, VoteCommand, VoteView } from '@tasuki/vote-core';
-import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
 import type { OpenInput } from '../draft';
 import { isReplyTo, pendingFor, type Pending, type SentCommand } from '../pending-reply';
 import { parseVoteRoomCall, parseVoteTakeawayReceipt, parseVoteWebMessage } from '../server-message';
@@ -29,12 +28,6 @@ import { parseVoteRoomCall, parseVoteTakeawayReceipt, parseVoteWebMessage } from
 export function voteSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'vote');
 }
-
-const TEXTS = {
-  defaultError: DEFAULT_ERROR_TEXT,
-  retryWaiting: RETRY_WAITING_TEXT,
-  retryExhausted: RETRY_EXHAUSTED_TEXT,
-} as const;
 
 export interface VoteSync {
   readonly status: ConnectionStatus;
@@ -88,7 +81,6 @@ export function useVoteSync(roomCode: string): VoteSync {
     parseCall: parseVoteRoomCall,
     takeaway: { encode: takeawayPutCommand, parseReceipt: parseVoteTakeawayReceipt },
     parse: parseVoteWebMessage,
-    texts: TEXTS,
     onFrame: (msg, handlers) => {
       switch (msg.type) {
         case 'vote':

@@ -27,19 +27,12 @@ import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
 import type { Category, Difficulty, Language, TopicCommand, TopicState } from '@tasuki/topic-core';
-import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
 import { parseTopicRoomCall, parseTopicTakeawayReceipt, parseTopicWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function topicSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'topic');
 }
-
-const TEXTS = {
-  defaultError: DEFAULT_ERROR_TEXT,
-  retryWaiting: RETRY_WAITING_TEXT,
-  retryExhausted: RETRY_EXHAUSTED_TEXT,
-} as const;
 
 export interface TopicSync {
   readonly status: ConnectionStatus;
@@ -84,7 +77,6 @@ export function useTopicSync(roomCode: string): TopicSync {
     parseCall: parseTopicRoomCall,
     takeaway: { encode: takeawayPutCommand, parseReceipt: parseTopicTakeawayReceipt },
     parse: parseTopicWebMessage,
-    texts: TEXTS,
     onFrame: (msg, handlers) => {
       switch (msg.type) {
         case 'topic':

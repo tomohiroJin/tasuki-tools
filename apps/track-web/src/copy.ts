@@ -190,9 +190,6 @@ export const FOOTNOTE = 'この記録はルームの全員に見えます。ル�
 
 // 操作の失敗・接続
 export const CLOSE_BUTTON = '閉じる';
-export const DEFAULT_ERROR_TEXT = '操作を完了できませんでした';
-export const RETRY_WAITING_TEXT = '参加を待っています。自動で入り直しています…';
-export const RETRY_EXHAUSTED_TEXT = '参加できません。時間をおいてから再読込してください';
 
 // 見せ方（映す画面・ミニ表示。#476 第 2 段）
 export const VIEW_TOOLS_HEADING = '見せ方';

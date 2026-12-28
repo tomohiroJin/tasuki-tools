@@ -1,0 +1,26 @@
+/**
+ * ツールの部屋の同期が出す文（#856）。文言の正本は `sync/tool-room-sync-copy.ts` の 1 か所（アプリに写しを書かない）。
+ *
+ * 既定のエラーの文は timer・poker の core と同じ文にそろえてある（#378）。core は 1 つの定数を共有できない
+ * （`docs/adr/0017`）ので、それぞれのテストが同じ文を固定する。core の 2 つは
+ * `apps/tasuki-sync/test/default-error-text.test.ts` が見る。
+ */
+import { describe, expect, it } from 'vitest';
+import { TOOL_ROOM_SYNC_TEXT } from '../src/sync/index.js';
+import { baseFaces, outsideBase } from '@tasuki/test-css/font-base';
+
+describe('ツールの部屋の同期の文', () => {
+  it('Given 既定のエラーの文 / When 見る / Then ほかのツールと同じ句点なしの文', () => {
+    expect(TOOL_ROOM_SYNC_TEXT.defaultError).toBe('操作を完了できませんでした');
+  });
+
+  it('Given fonts.css / When 常用の層の面を読む / Then 3 つの太さが見つかる', () => {
+    expect([...baseFaces().keys()].sort()).toEqual(['zkgn-400-base.woff2', 'zkgn-500-base.woff2', 'zkgn-700-base.woff2']);
+  });
+
+  it('Given 同期の文 3 つ / When 常用の層の範囲に当てる / Then 外れる字は無く、件数は 3', () => {
+    const texts = Object.values(TOOL_ROOM_SYNC_TEXT);
+    expect(texts).toHaveLength(3);
+    expect(outsideBase(texts)).toEqual([]);
+  });
+});

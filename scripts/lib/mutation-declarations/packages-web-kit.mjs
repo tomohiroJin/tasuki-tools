@@ -29,6 +29,27 @@ const RESERVED_3800_3829 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "useToolRoomSync が、混雑の待ちと使い切りの文を取り違える",
+    patch: "packages-web-kit--room-sync-swaps-retry-texts.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-tool-room-sync.test.ts"],
+    note: "#856。まだ入り直している間に「参加できません」と出て、諦めた後に「入り直しています」と出る。",
+  },
+  {
+    label: "useToolRoomSync が、文の空の失敗に既定の文を渡さない",
+    patch: "packages-web-kit--room-sync-empty-default-error.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-tool-room-sync.test.ts"],
+    note: "#856。失敗したのに、中身の無い知らせが出る。",
+  },
+  {
+    label: "同期の混雑の待ちの文を、poker の「混み合っています」に替える",
+    patch: "packages-web-kit--room-sync-text-outside-font-base.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/tool-room-sync-copy.test.ts"],
+    note: "#856。「混」が書体の常用の層に無く、8 つの道具で別の書体の字が混ざる。",
+  },
+  {
     id: 282,
     label: "Markdown のタスクの項目が label で包まれず、チェックボックスが名前を失う",
     patch: "m282-web-kit-task-no-label.patch",

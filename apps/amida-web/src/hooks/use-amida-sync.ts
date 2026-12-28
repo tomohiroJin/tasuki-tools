@@ -18,7 +18,6 @@ import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
-import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
 import {
   amidaErrorText,
   parseAmidaRoomCall,
@@ -32,12 +31,6 @@ import {
 export function amidaSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'amida');
 }
-
-const TEXTS = {
-  defaultError: DEFAULT_ERROR_TEXT,
-  retryWaiting: RETRY_WAITING_TEXT,
-  retryExhausted: RETRY_EXHAUSTED_TEXT,
-} as const;
 
 /** 受けた返事（`n` は受けた順。同じ番号・結果でも新しい返事と見分ける） */
 export interface AmidaAckState extends AmidaAck {
@@ -108,7 +101,6 @@ export function useAmidaSync(roomCode: string): AmidaSync {
     parseCall: parseAmidaRoomCall,
     takeaway: { encode: takeawayPutCommand, parseReceipt: parseAmidaTakeawayReceipt },
     parse: parseAmidaWebMessage,
-    texts: TEXTS,
     onFrame: (msg, handlers) => {
       switch (msg.type) {
         case 'amida':
