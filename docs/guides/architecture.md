@@ -175,8 +175,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 |---|---|---|
 | 1 つのルームへ入る道具の同期（接続・参加・入り直し・混雑のやり直し）。timer・poker は自前のフック。既定のエラー・混雑の待ち・使い切りの文はこのフックが出すので、道具の側で書かない | `useToolRoomSync`（画面へ渡す型は `ToolRoomView`） | `@tasuki/web-kit/sync`（同期フックだけが読む） |
 | 接続の告知（再接続中・最新でない・届かない）の帯 | `ConnectionBanner`（文だけなら `connectionNotice`） | `@tasuki/web-kit/room` |
-| 読み込み中・ルームが無い・入室を待つ画面 | `LoadingView`・`RoomGoneView`・`RoomJoiningView` | `@tasuki/web-kit/room` |
-| 抜けた・名乗りが要るときに玄関へ送り返す | `useHubRedirect` | `@tasuki/web-kit/room` |
+| 本体へ進めない間の画面（ルームが無い・読み込み中・入室を待つ）と、抜けた・名乗りが要るときの玄関への送り返し | `useRoomGate`（画面で `if (gate !== null) return gate;`）。門を使わない画面（poker・track の映す画面）は、中の部品 `RoomGoneView`・`RoomJoiningView`・`LoadingView` から要るものを直に使う | `@tasuki/web-kit/room` |
 | ルーム画面の見出し・戻る・ルームコード・招待のコピーと QR | `RoomHeader` | `@tasuki/invite-ui` |
 | 文字列をコピーする | `useCopyText` | `@tasuki/invite-ui` |
 | コピーに失敗したら、手で選ぶ欄を出す | `useManualCopy` と `ManualCopyField` | `@tasuki/invite-ui` |
