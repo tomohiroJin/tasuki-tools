@@ -98,12 +98,14 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
   （2026-10-27 の利用者の判断。[`checks.md`](./checks.md) の「変異検査と E2E は、段ごとに流す範囲を変えます」）。`pnpm check:full` は手元で全件を流したいときの道具で、PR の前の既定ではない
 - E2E の flaky・流し直し・所要時間は、各 `e2e-shard (k)`・`e2e-webkit`・集約の `e2e` の実行画面の Summary に出る（`scripts/summarize-e2e-ci.mjs`・#803）。見せるだけで PR は赤くならない。読み方と扱いは [`procedures/flaky-e2e.md`](./procedures/flaky-e2e.md)
 - 構造監査の合否の無い指標（大きいファイル・写しなど）が merge-base より悪くなったら、PR の `quality` の Summary に出る（`scripts/structure-metrics-notices.mjs`・#856）。見せるだけで赤くならない
-- どのジョブが一番長かったか・なぜかは、`ci-times` の Summary に出る。10 分を超えたか、長い順の 8 本を「全体・一番長い手順・それ以外・ランナーを待った秒」に分けた表、60 秒を超えた準備の手順。
-  一番長い手順が本体（E2E・変異など）なら中身を、「それ以外」や準備の名指しが大きいなら道具の取り寄せを、待ちが大きいなら GitHub の実行機の空きを疑う。
+- どのジョブが一番長かったか・なぜかは、`ci-times` の Summary に出る。10 分を超えたか、長い順の 8 本を「全体・準備の合計・準備を除いて一番長い手順・ほかの手順・ランナーを待った秒」に分けた表、60 秒を超えた準備の手順。
+  準備の合計が大きければ道具の取り寄せ（どれかは名指しを見る）、本体の手順が大きければ中身（E2E・変異など）、ほかの手順が大きければ 2 番目以降の手順、待ちが大きければ GitHub の実行機の空きを疑う。
+  準備かどうかは手順の名前で見分ける（`summarize-ci-times.mjs` の `isPreparation`）。取り消された run では出ない。
   流し直した回では今の回で流したジョブだけを数える。`screens` は待たないので、終わっていなければ名前だけが出る。
   ジョブを足したら `ci-times` の `needs` にも足す（足し忘れは `scripts/ci-times-workflow.test.mjs` が赤になる）
 - 遅い単体テストファイルの上位 10 件も、`ci-times` の Summary に出る（`scripts/summarize-unit-test-times.mjs`・#856）。`ci` ジョブのログの時間を読むので、手元の `pnpm test` は変わらない。
-  vitest はファイルの行の時間、bun test（同期サーバー）はテストの和で、どちらも準備は含まない。`node --test`（`packages/ui`）は含まない
+  vitest はファイルの行の時間、bun test（同期サーバー）はテストの和で、どちらも準備は含まない。`node --test`（`packages/ui`）は含まない。
+  「途中で止まったパッケージ」はほかの失敗で turbo が止めた分、「時間を読み切れていません」は総数の行より読めた数が少ない分で、どちらも表から欠けている
 - `e2e` は集約ジョブの名前。赤のときは、どの `e2e-shard (k)` が落ちたかを見る（落ちたシャードの成果物は `e2e-artifacts-<k>`。k は `e2e-shard (k)` と同じ番号）
 
 ## E2E のシャードの重み（#856）

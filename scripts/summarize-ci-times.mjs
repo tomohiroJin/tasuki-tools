@@ -3,6 +3,7 @@
  * CI のジョブの時間（`ci.yml` の `ci-times`・#856）を、job summary 用の Markdown にする。
  * 見せるもの: 一番長いジョブと 10 分を超えたか・長い順の表（全体・一番長い手順・ほかの手順・ランナーを待った秒）・
  * 60 秒を超えた準備の手順。毎回違うジョブが一番長くなるので、本体・準備・待ちに分けて原因が読めるようにする。
+ * 全体 = 準備の合計 + 準備を除いて一番長い手順 + ほかの手順（手順の間の空きを含む）。準備が長引いても本体の列は本体のまま。
  *
  * 使い方: `node scripts/summarize-ci-times.mjs <jobs の JSON…>`
  * - 入力は GitHub の API `…/actions/runs/{run}/attempts/{回}/jobs` の応答。1 ページ分の object か、
@@ -23,7 +24,7 @@ const TOP = 8;
 const NAME_MAX = 70;
 
 /** 準備（道具と依存を揃える・後片付け）の手順の名前。検査の本体はどれにも当たらない。 */
-const PREPARATION = /^(Set up job|Complete job|Post )|actions\/|setup-bun|corepack|pnpm install|install-with-supply-chain|playwright install|install-deps|\bapt\b|cache|checkout/i;
+const PREPARATION = /^(Set up job|Complete job|Post )|actions\/(?!upload-artifact)|setup-bun|corepack|pnpm install|install-with-supply-chain|playwright install|install-deps|\bapt\b|cache|checkout/i;
 export const isPreparation = (name) => PREPARATION.test(name);
 
 /** 応答（object かページの配列）から jobs を取り出す。 */
@@ -60,15 +61,18 @@ export function summarizeJobs(jobs) {
     }
     const steps = (job.steps ?? []).map((s) => ({ name: String(s.name), sec: seconds(s.started_at, s.completed_at) }));
     const total = seconds(job.started_at, job.completed_at);
-    const longest = steps.reduce((best, s) => (best === null || s.sec > best.sec ? s : best), null);
+    const preparation = steps.filter((s) => isPreparation(s.name));
+    const prepared = preparation.reduce((sum, s) => sum + s.sec, 0);
+    const longest = steps.reduce((best, s) => (!isPreparation(s.name) && (best === null || s.sec > best.sec) ? s : best), null);
     measured.push({
       name: job.name,
       conclusion: job.conclusion,
       total,
+      prepared,
       longest,
-      rest: total - (longest?.sec ?? 0),
+      rest: Math.max(0, total - prepared - (longest?.sec ?? 0)),
       wait: seconds(job.created_at, job.started_at),
-      slowPreparation: steps.filter((s) => s.sec > PREPARATION_LIMIT_SEC && isPreparation(s.name)),
+      slowPreparation: preparation.filter((s) => s.sec > PREPARATION_LIMIT_SEC),
     });
   }
   measured.sort((a, b) => b.total - a.total || (a.name < b.name ? -1 : 1));
@@ -87,7 +91,7 @@ export function formatMarkdown({ jobs, unfinished, carried }) {
   const out = ["## CI のジョブの時間", ""];
   const notes = [];
   if (carried > 0) notes.push(`- 前の回から引き継いだジョブ ${carried} 本は数えていません（流し直し）`);
-  if (unfinished.length > 0) notes.push(`- まだ終わっていないので数えていないジョブ: ${unfinished.join("・")}`);
+  if (unfinished.length > 0) notes.push(`- まだ終わっていないので数えていないジョブ: ${unfinished.map(cell).join("・")}`);
   if (jobs.length === 0) {
     out.push("この回で終わったジョブはありません。", ...notes, "");
     return out.join("\n");
@@ -101,9 +105,9 @@ export function formatMarkdown({ jobs, unfinished, carried }) {
   );
   out.push(...notes, "");
   out.push(`### 長い順の上位 ${Math.min(TOP, jobs.length)} 本（秒）`, "");
-  out.push("| ジョブ | 全体 | 一番長い手順 | その秒 | それ以外 | ランナーを待った |", "|---|---:|---|---:|---:|---:|");
+  out.push("| ジョブ | 全体 | 準備の合計 | 準備を除いて一番長い手順 | その秒 | ほかの手順 | ランナーを待った |", "|---|---:|---:|---|---:|---:|---:|");
   for (const job of jobs.slice(0, TOP)) {
-    out.push(`| ${cell(label(job))} | ${job.total} | ${job.longest ? cell(job.longest.name) : "—"} | ${job.longest?.sec ?? 0} | ${job.rest} | ${job.wait} |`);
+    out.push(`| ${cell(label(job))} | ${job.total} | ${job.prepared} | ${job.longest ? cell(job.longest.name) : "—"} | ${job.longest?.sec ?? 0} | ${job.rest} | ${job.wait} |`);
   }
   out.push("", `### ${PREPARATION_LIMIT_SEC} 秒を超えた準備の手順`, "");
   const slow = jobs.flatMap((job) => job.slowPreparation.map((s) => `- ${cell(job.name)}: ${cell(s.name)} ${s.sec} 秒`));

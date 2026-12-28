@@ -773,7 +773,8 @@ jobs:
   # 読むのは自分の run の jobs とログだけなので、書き込みの権限は持たない（ADR 0012 D8）。
   ci-times:
     needs: [ci, e2e-shard, e2e, e2e-webkit, shuffle, docs, mutation, mutation-all, quality]
-    if: always()
+    # always() にしない。取り消された古い run でもこのジョブが走り、次の push の run はそれが終わるまで始まらない
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -803,7 +804,7 @@ jobs:
       # 遅い単体テストは、ci ジョブのログ（vitest と bun が出す時間）から拾う。テストの設定と手元の pnpm test には何も足さない。
       # -L の転送先（ログの置き場）へは、curl は Authorization を送らない
       - name: 遅い単体テストを summary に出す
-        if: always()
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

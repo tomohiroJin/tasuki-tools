@@ -20,7 +20,7 @@ function job(name, steps, { created = 0, wait = 5, conclusion = "success" } = {}
 }
 
 describe("summarizeJobs", () => {
-  test("全体・一番長い手順・それ以外・待った秒を分け、全体の長い順に並べる", () => {
+  test("全体・準備の合計・本体の手順・ほかの手順・待った秒を分け、全体の長い順に並べる", () => {
     const short = job("docs", [["Run node scripts/check-links.mjs", 3]]);
     const long = job("e2e-shard (1)", [["Set up job", 2], ["Run pnpm build", 40], ["E2E（分けた 1 つ）", 300]], { wait: 12 });
 
@@ -28,9 +28,31 @@ describe("summarizeJobs", () => {
 
     assert.deepEqual(jobs.map((j) => j.name), ["e2e-shard (1)", "docs"]);
     assert.deepEqual(
-      { total: jobs[0].total, longest: jobs[0].longest, rest: jobs[0].rest, wait: jobs[0].wait },
-      { total: 342, longest: { name: "E2E（分けた 1 つ）", sec: 300 }, rest: 42, wait: 12 },
+      { total: jobs[0].total, prepared: jobs[0].prepared, longest: jobs[0].longest, rest: jobs[0].rest, wait: jobs[0].wait },
+      { total: 342, prepared: 2, longest: { name: "E2E（分けた 1 つ）", sec: 300 }, rest: 40, wait: 12 },
     );
+  });
+
+  test("準備が一番長い手順でも、本体の手順を挙げ、準備は合計に入れる（成果物を上げる手順は準備に数えない）", () => {
+    const j = job("e2e-shard (5)", [
+      ["Run pnpm --filter @tasuki/e2e exec playwright install-deps chromium", 460],
+      ["Run pnpm install --frozen-lockfile", 20],
+      ["E2E（分けた 1 つ）", 446],
+      ["Run actions/upload-artifact@abc", 7],
+    ]);
+
+    const [only] = summarizeJobs([j]).jobs;
+
+    assert.deepEqual(only.longest, { name: "E2E（分けた 1 つ）", sec: 446 });
+    assert.deepEqual([only.total, only.prepared, only.rest], [933, 480, 7]);
+  });
+
+  test("started_at が欠けたジョブでも、負の秒を出さない", () => {
+    const j = { ...job("ci", [["Run pnpm test", 90]]), started_at: null };
+
+    const [only] = summarizeJobs([j]).jobs;
+
+    assert.deepEqual([only.total, only.rest, only.wait], [0, 0, 0]);
   });
 
   test("60 秒を超えた準備の手順を名指しする。本体の手順と 60 秒ちょうどは挙げない", () => {
@@ -87,9 +109,23 @@ describe("formatMarkdown", () => {
 
     const text = render(jobs);
 
-    assert.match(text, /\| j8（failure） \| 9 \| a\\\|b \| 9 \| 0 \| 5 \|/);
+    assert.match(text, /\| j8（failure） \| 9 \| 0 \| a\\\|b \| 9 \| 0 \| 5 \|/);
     assert.equal(text.split("\n").filter((l) => /^\| j\d/.test(l)).length, 8);
     assert.doesNotMatch(text, /\| j0 /);
+  });
+
+  test("60 秒を超えた準備の手順を、ジョブ名と秒つきで並べる", () => {
+    assert.match(render([job("ci", [["Set up job", 61]])]), /60 秒を超えた準備の手順\n\n- ci: Set up job 61 秒\n/);
+  });
+
+  test("数えなかったジョブ（引き継ぎ・終わっていない）を注記し、名前の記号は表を壊さない", () => {
+    const carried = { ...job("ci", []), created_at: at(5000) };
+    const running = { ...job("a|b", []), completed_at: null };
+
+    const text = render([carried, running, job("docs", [])]);
+
+    assert.match(text, /- 前の回から引き継いだジョブ 1 本は数えていません/);
+    assert.match(text, /- まだ終わっていないので数えていないジョブ: a\\\|b\n/);
   });
 
   test("準備が遅くなければ「ありません」、数えるジョブが無ければ表を出さない", () => {

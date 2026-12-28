@@ -35,7 +35,7 @@ describe("parseTestLog", () => {
       { pkg: "@tasuki/timer-web", file: "tests/a.test.tsx", tests: 12, ms: 1855 },
       { pkg: "@tasuki/timer-core", file: "test/evolve.test.ts", tests: 84, ms: 147 },
     ]);
-    assert.deepEqual([result.vitestRead, result.vitestTotal], [3, 3]);
+    assert.deepEqual([result.stopped, result.short], [[], []]);
   });
 
   test("bun test は、ファイルの見出しの下のテストの時間をファイルごとに足す", () => {
@@ -58,6 +58,42 @@ describe("parseTestLog", () => {
     );
   });
 
+  test("総数はパッケージごとに比べ、総数の行が無いパッケージは途中で止まったと挙げる（別のパッケージの余りで隠さない）", () => {
+    const result = parseTestLog(
+      ran(
+        "##[group]@tasuki/a:test",
+        " ✓ tests/a1.test.ts (1 test) 5ms",
+        " ✓ tests/a2.test.ts (1 test) 5ms",
+        "##[group]@tasuki/b:test",
+        " ✓ tests/b1.test.ts (1 test) 5ms",
+        " Test Files  1 passed (2)",
+        "##[group]@tasuki/ui:test",
+        "ℹ tests 3",
+        "##[group]@tasuki/c:test",
+      ),
+    );
+
+    assert.deepEqual(result.stopped, ["@tasuki/a", "@tasuki/c"]);
+    assert.deepEqual(result.short, ["@tasuki/b は 2 ファイルのうち 1 件"]);
+  });
+
+  test("bun test は時間の無い行も数え、複数行の名前は後ろの行の時間を拾う。総数に足りなければ注記する", () => {
+    const body = ["##[group]@tasuki/sync:test", "##[group]test/a.test.ts:", "(pass) 速すぎて時間が無い", "##[endgroup]", "##[group]test/b.test.ts:", "(pass) 名前が", "複数行 [3.00ms]", "##[endgroup]"];
+    const parse = (total) => parseTestLog(ran(...body, total));
+
+    const all = parse("Ran 2 tests across 2 files. [1.00s]");
+    assert.deepEqual(all.files.map((f) => [f.file, f.tests, f.ms]), [["test/b.test.ts", 1, 3], ["test/a.test.ts", 1, 0]]);
+    assert.deepEqual([all.stopped, all.short], [[], []]);
+    assert.deepEqual(parse("Ran 3 tests across 2 files. [1.00s]").short, ["@tasuki/sync は 3 件・2 ファイルのうち 2 件・2 ファイル"]);
+    assert.deepEqual(parse("Ran 2 tests across 3 files. [1.00s]").short, ["@tasuki/sync は 2 件・3 ファイルのうち 2 件・2 ファイル"]);
+  });
+
+  test("bun の終わりの失敗の並べ直しは、二重に数えない", () => {
+    const result = parseTestLog(ran("##[group]@tasuki/sync:test", "##[group]test/a.test.ts:", "(fail) x [1.00ms]", "##[endgroup]", "1 tests failed:", "(fail) x [1.00ms]", "Ran 1 test across 1 file. [1.00s]"));
+
+    assert.deepEqual(result.files.map((f) => [f.tests, f.ms]), [[1, 1]]);
+  });
+
   test("pnpm test の段の外（後の build の段）は読まない", () => {
     const result = parseTestLog(ran("##[group]Run pnpm build", " ✓ tests/a.test.ts (1 test) 9ms"));
 
@@ -70,15 +106,16 @@ describe("parseTestLog", () => {
   });
 });
 
-test("formatMarkdown は上位 10 件だけを出し、読み落としがあれば数を書く", () => {
+test("formatMarkdown は上位 10 件だけを出し、止まったパッケージと読み落としを書く", () => {
   const files = Array.from({ length: 11 }, (_, i) => ({ pkg: "@tasuki/x", file: `t${i}.test.ts`, tests: 1, ms: 100 - i }));
 
-  const text = formatMarkdown({ ran: true, files, vitestRead: 11, vitestTotal: 12 });
+  const text = formatMarkdown({ ran: true, files, stopped: ["@tasuki/s"], short: ["@tasuki/x は 12 ファイルのうち 11 件"] });
 
   assert.equal(text.split("\n").filter((l) => l.startsWith("| @tasuki/x |")).length, 10);
   assert.doesNotMatch(text, /t10\.test\.ts/);
-  assert.match(text, /12 ファイルのうち 11 件しか/);
-  assert.doesNotMatch(formatMarkdown({ ran: true, files, vitestRead: 12, vitestTotal: 12 }), /しか時間を読めて/);
+  assert.match(text, /途中で止まったパッケージ 1 件\*\*.*: @tasuki\/s\n/);
+  assert.match(text, /読み切れていません\*\*.*: @tasuki\/x は 12 ファイルのうち 11 件\n/);
+  assert.doesNotMatch(formatMarkdown({ ran: true, files, stopped: [], short: [] }), /途中で止まった|読み切れて/);
 });
 
 test("CLI: pnpm test を流したのに 1 件も読めなければ終了コード 1。流していなければ 0", (t) => {
