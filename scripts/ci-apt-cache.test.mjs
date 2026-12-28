@@ -115,7 +115,8 @@ describe("ワークフローの段（#856）", () => {
 
     test(`${job}: 鍵はブラウザ・イメージ・Playwright の版から導き、版を直書きしない。残すのは .deb だけ`, () => {
       const cache = stepsOf(workflow, job).find((s) => /name: Cache apt packages$/m.test(s));
-      assert.match(cache, /uses: actions\/cache@[0-9a-f]{40}/);
+      // screens は install が落ちても成功扱いなので、保存しない（欠けた物が e2e-shard と同じ鍵に残る）
+      assert.match(cache, job === "screens" ? /uses: actions\/cache\/restore@[0-9a-f]{40}/ : /uses: actions\/cache@[0-9a-f]{40}/);
       assert.ok(cache.includes(`path: ~/${CACHE_SUBDIR}/*.deb\n`), cache);
       assert.ok(cache.includes(`key: apt-${browser}-\${{ steps.apt-cache.outputs.image }}-pw\${{ steps.playwright-version.outputs.version }}\n`), cache);
       // 前のイメージの物を引き継ぐ。別の Ubuntu の物は引き継がない
