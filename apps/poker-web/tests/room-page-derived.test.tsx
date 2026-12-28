@@ -8,10 +8,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { saveResumeIdentity } from '@tasuki/sync-client';
 import { RoomPage } from '../src/pages/RoomPage';
 import type { RoomStateMessage } from '@tasuki/poker-core';
 import type { ConnectionStatus, PokerSync } from '../src/hooks/useSync';
+import { makePokerSync } from './support/poker-sync';
 
 const ROOM_ID = 'ABCD1234';
 
@@ -40,37 +41,7 @@ function revealed(): RoomStateMessage {
 }
 
 function makeSync(snapshot: RoomStateMessage | null, status: ConnectionStatus = 'open'): PokerSync {
-  return {
-    status,
-    everConnected: true,
-    failedAttempts: 0,
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (roomId: string) => `https://example.test/?room=${roomId}`,
-    snapshot,
-    topic: null,
-    joinedThisConnection: true,
-    error: null,
-    syncStale: false,
-    notice: 'none',
-    clearError: () => {},
-    joinRoom: () => {},
-    checkRoom: () => {},
-    vote: () => {},
-    reveal: () => {},
-    setItem: () => {},
-    revote: () => {},
-    nextItem: () => {},
-    setPoints: () => {},
-    setSpectator: () => {},
-    removeParticipant: () => {},
-    exchangeCards: () => {},
-    dealAgain: () => {},
-    closeGame: () => {},
-    departed: null,
-    setRecording: () => {},
-    renameGroup: () => {},
-  };
+  return makePokerSync({ snapshot, status });
 }
 
 beforeEach(() => {

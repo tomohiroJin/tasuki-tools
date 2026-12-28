@@ -7,10 +7,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { RoomStateMessage } from '@tasuki/poker-core';
 import { RoomPage } from '../src/pages/RoomPage';
 import type { PokerSync } from '../src/hooks/useSync';
+import { makePokerSync } from './support/poker-sync';
 
 vi.mock('../src/components/CardTable', () => {
   throw new Error('塊を読み込めない（テストの造作）');
@@ -33,37 +34,7 @@ const snapshot: RoomStateMessage = {
 let closeGame: ReturnType<typeof vi.fn<PokerSync['closeGame']>>;
 
 function makeSync(): PokerSync {
-  return {
-    status: 'open',
-    everConnected: true,
-    failedAttempts: 0,
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (roomId: string) => `https://example.test/?room=${roomId}`,
-    snapshot,
-    topic: null,
-    joinedThisConnection: true,
-    error: null,
-    syncStale: false,
-    notice: 'none',
-    clearError: () => {},
-    joinRoom: () => {},
-    checkRoom: () => {},
-    vote: () => {},
-    reveal: () => {},
-    setItem: () => {},
-    revote: () => {},
-    nextItem: () => {},
-    setPoints: () => {},
-    setSpectator: () => {},
-    removeParticipant: () => {},
-    departed: null,
-    setRecording: () => {},
-    renameGroup: () => {},
-    exchangeCards: () => {},
-    dealAgain: () => {},
-    closeGame,
-  };
+  return makePokerSync({ snapshot, closeGame });
 }
 
 beforeEach(() => {

@@ -4,15 +4,16 @@
  *
  * @requirements #93
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { EstimateGroupView, RoomStateMessage } from '@tasuki/poker-core';
 import type { Topic } from '@tasuki/topic-core';
 import { RoomPage } from '../src/pages/RoomPage';
 import type { PokerSync } from '../src/hooks/useSync';
 import { TOPIC_HIDE } from '../src/components/CurrentTopic';
 import { ESTIMATE_LOG_HEADING, ESTIMATE_LOG_SHOW_ALL } from '../src/estimate-copy';
+import { makePokerSync, ROOM_ACTIONS, viFns } from './support/poker-sync';
 
 const ROOM_ID = 'ABCD1234';
 const AT = Date.UTC(2026, 9, 17, 5, 20);
@@ -38,37 +39,11 @@ function makeSync(topic: Topic | null, groups: number): PokerSync {
     yourVote: null,
     estimate: { item: '', log },
   } as RoomStateMessage;
-  return {
-    status: 'open',
-    everConnected: true,
-    failedAttempts: 0,
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (id: string) => `https://example.test/?room=${id}`,
+  return makePokerSync({
     snapshot,
     topic,
-    joinedThisConnection: true,
-    error: null,
-    syncStale: false,
-    notice: 'none',
-    clearError: vi.fn(),
-    joinRoom: vi.fn(),
-    checkRoom: vi.fn(),
-    vote: vi.fn(),
-    reveal: vi.fn(),
-    setItem: vi.fn(),
-    revote: vi.fn(),
-    nextItem: vi.fn(),
-    setPoints: vi.fn(),
-    setSpectator: vi.fn(),
-    removeParticipant: vi.fn(),
-    exchangeCards: vi.fn(),
-    dealAgain: vi.fn(),
-    closeGame: vi.fn(),
-    departed: null,
-    setRecording: () => {},
-    renameGroup: () => {},
-  };
+    ...viFns(...ROOM_ACTIONS, 'clearError', 'joinRoom', 'checkRoom', 'vote', 'reveal'),
+  });
 }
 
 const proto = HTMLDialogElement.prototype;
