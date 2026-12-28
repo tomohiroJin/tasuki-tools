@@ -12,8 +12,10 @@
 # `computeIneligibleIndices` から `apps/tasuki-sync/src/application/timer-snapshot-dto.ts`
 # の `watchingTimerIds` へ移設された**ので、当て直した（Task 8。当て直す前は
 # `git apply` 自体が `patch does not apply` で失敗し、変異検査の全実行が m25 で
-# 止まっていた）。`presenceOf` は移設先で既に import 済みなので import 行の追加は
-# 不要になった。
+# 止まっていた）。
+#
+# **#856 で判定を `apps/tasuki-sync/src/application/seat-eligibility.ts` へ移した**ので、また当て直した。
+# 移した先は `presenceOf` を使っていないので、import の行も足す。
 #
 # 検出を期待するテスト:
 #   - apps/tasuki-sync/test/presence-model.test.ts

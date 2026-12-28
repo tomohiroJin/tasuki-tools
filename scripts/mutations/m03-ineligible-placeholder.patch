@@ -12,6 +12,7 @@
 # `apps/tasuki-sync/src/application/timer-snapshot-dto.ts` の `seatSkipReason` へ
 # 移設された**ので、当て直した（Task 8。当て直す前は `git apply` 自体が
 # `patch does not apply` で失敗し、変異検査の全実行が m03 で止まっていた）。
+# その後 #856 で `seatSkipReason` は `apps/tasuki-sync/src/application/seat-eligibility.ts` へ移った。
 # 「代理を対象外にする」判定は `seatSkipReason` の `if (entry.kind === "proxy")
 # return null;` に集約されたので、この行を削るのが同じ意味の変異になる
 # （proxy の `entry.participantId` は型上 undefined だが、bun のテストランナーは

@@ -1,8 +1,8 @@
 /**
  * 名簿（room-core）＋ timer の状態（timer-core）→ wire の `snapshot.room` を組む（#95 D16）。
  *
- * **ドメインに互いを知らせないための場所である。** 2 つの文脈は、ここと、ここが取り込む判定
- * （`occupants.ts`・`seat-eligibility.ts`）で出会う。
+ * **ドメインに互いを知らせないための場所である。** 2 つの文脈が出会うのはアプリ層だけで、
+ * そのうち wire の組み立てはここが持つ（在室者は `occupants.ts`、飛ばす席は `seat-eligibility.ts`）。
  * 出力の形は S4a で変えない（既存の Web とそのテストが「変えていない」ことの証拠になる）。
  *
  * ★ **S4a で wire が変わった点の台帳はここ 1 つである**（同じ内容を他所へ書き写さないこと。
@@ -70,7 +70,7 @@
  *    ⚠ **ついでに失敗経路が 1 つ消えた** —— 要素が `nonEmptyString` だったため、
  *    名簿から引けない席の空文字が 1 つ載るだけで**画面は snapshot 全体を捨てていた**
  *    （`docs/adr/0005`）。同じ縮退は 7 の `seats[].displayName`（`v.string()`）が受け止める。
- *    `rotationDisplayNames` は**残る** —— 交代の通知（`handlers.ts` の `nextDriverName`）と
+ *    `rotationDisplayNames` は**残る** —— 交代の通知（`scheduler-sync.ts` の `nextDriverName`）と
  *    サーバー側の完成記録（`apply-room-level-event.ts`）が引き続き使う。
  *
  * ★ **#374 で wire が変わった点も、この台帳に続けて書く。**

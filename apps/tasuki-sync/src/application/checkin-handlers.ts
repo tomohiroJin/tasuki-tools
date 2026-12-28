@@ -82,7 +82,6 @@ export function makeCheckinHandlers<H = unknown>(deps: CheckinHandlerDeps<H>): C
     return findRoomByToolConnection(deps.store, connId, TOOL_CHECKIN);
   }
 
-
   // 開く遷移と猶予は `checkin-reveal-grace.ts` が持つ。コマンドの後と名簿の変化の後は、同じ `finish` を通す
   const { finish, clearRoom, clearAll } = makeCheckinRevealGrace<H>({
     store: deps.store,
