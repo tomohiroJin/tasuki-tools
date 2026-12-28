@@ -1,0 +1,13 @@
+diff --git a/apps/amida-web/src/components/ResultExport.tsx b/apps/amida-web/src/components/ResultExport.tsx
+index d67134fa0..0ed146773 100644
+--- a/apps/amida-web/src/components/ResultExport.tsx
++++ b/apps/amida-web/src/components/ResultExport.tsx
+@@ -93,7 +93,7 @@ export function ResultExport({ rows, seq, ready, onStatus }: ResultExportProps)
+         {CSV_BUTTON}
+       </button>
+       {manualOpen && (
+-        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input amida-export-manual" rows={6} value={markdown} />
++        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input amida-export-manual" rows={6} value={markdown + '\n'} />
+       )}
+     </>
+   );

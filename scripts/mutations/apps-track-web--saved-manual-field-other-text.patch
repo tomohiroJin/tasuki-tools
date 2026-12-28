@@ -1,0 +1,13 @@
+diff --git a/apps/track-web/src/screens/SavedRecords.tsx b/apps/track-web/src/screens/SavedRecords.tsx
+index c75d8314c..16daf0593 100644
+--- a/apps/track-web/src/screens/SavedRecords.tsx
++++ b/apps/track-web/src/screens/SavedRecords.tsx
+@@ -192,7 +192,7 @@ function SavedDetail({ record, tzOffsetMin, onDelete }: { record: SavedRecord; t
+         {state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : ''}
+       </p>
+       {state === 'failed' && (
+-        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input track-copy-manual" rows={8} value={markdown} />
++        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input track-copy-manual" rows={8} value={markdown + '\n'} />
+       )}
+     </div>
+   );

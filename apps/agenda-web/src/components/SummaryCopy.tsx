@@ -6,8 +6,8 @@
  * コピーに失敗したら、同じ文を選べる欄（`<textarea readonly>`）に出す（poker の記録 #653・うちわけの持ち帰りと同じ作法。
  * 失敗の表示は 2 秒で消さない）。映す表示の出入りで、開いていた欄は閉じる（受容）。
  */
-import { useEffect, useMemo, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useMemo } from 'react';
+import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import type { AgendaView } from '@tasuki/agenda-core';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { SUMMARY_COPY_BUTTON, SUMMARY_COPY_DONE, SUMMARY_COPY_FAILED, SUMMARY_COPY_MANUAL_FIELD } from '../copy';
@@ -23,14 +23,7 @@ interface Props {
 
 export function SummaryCopy({ view, at, takeaway }: Props) {
   const markdown = useMemo(() => summaryMarkdown(view, at), [view, at]);
-  const { copy, state } = useCopyText(markdown, { keepFailure: true });
-  // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。文が変わって state が idle に戻っても開いたまま残す（選んでいる途中で欄が消えない）
-  const [manualKept, setManualKept] = useState(false);
-  useEffect(() => {
-    if (state === 'failed') setManualKept(true);
-    else if (state === 'done') setManualKept(false);
-  }, [state]);
-  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
+  const { copy, state, manualOpen } = useManualCopy(markdown);
 
   return (
     <div className="summary-copy">
@@ -44,18 +37,7 @@ export function SummaryCopy({ view, at, takeaway }: Props) {
         {takeaway && <TakeawayPutButton port={takeaway} slot="summary" markdown={markdown} />}
       </div>
       {manualOpen && (
-        <textarea
-          aria-label={SUMMARY_COPY_MANUAL_FIELD}
-          className="ui-input summary-copy-manual"
-          readOnly
-          rows={8}
-          value={markdown}
-          onFocus={(event) => {
-            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={SUMMARY_COPY_MANUAL_FIELD} className="ui-input summary-copy-manual" rows={8} value={markdown} />
       )}
     </div>
   );

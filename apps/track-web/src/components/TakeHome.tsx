@@ -9,7 +9,7 @@
  * 確かめが開いている間、キーボードの操作（1〜9・S・C）は拾わない（`data-track-confirm` を `use-track-keys` が見る）。
  */
 import { useEffect, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { TakeawayPutButton, useInlineConfirm, type TakeawayPort } from '@tasuki/web-kit/room';
 import {
   CLEAR_BUTTON,
@@ -56,17 +56,9 @@ interface Props {
 }
 
 export function TakeHome({ markdown, hasRecord, canOperate, onClear, onCleared, error, savedCount, saveStatus, saving, onSave, onCsv, savedHref, takeaway }: Props) {
-  const { copy, state } = useCopyText(markdown, { keepFailure: true });
-  // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。記録が変わって state が idle に戻っても開いたまま残す
-  // （選んでいる途中で欄が消えない。中身はそのときの文に差し替わる）
-  const [manualKept, setManualKept] = useState(false);
-  useEffect(() => {
-    if (state === 'failed') setManualKept(true);
-    else if (state === 'done') setManualKept(false);
-  }, [state]);
+  const { copy, state, manualOpen } = useManualCopy(markdown);
   // 知らせの欄に出す結果の持ち主（最後に押した方）
   const [last, setLast] = useState<'copy' | 'save'>('copy');
-  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
 
   return (
     <section className="track-takehome ui-stack">
@@ -113,18 +105,7 @@ export function TakeHome({ markdown, hasRecord, canOperate, onClear, onCleared, 
       {/* 上限に達していれば、押す前に、いちばん古い 1 件が消えることを示す */}
       {savedCount !== null && savedCount >= MAX_SAVED_RECORDS && <p className="ui-note track-save-note">{saveFullNote(MAX_SAVED_RECORDS)}</p>}
       {manualOpen && (
-        <textarea
-          aria-label={COPY_MANUAL_FIELD}
-          className="ui-input track-copy-manual"
-          readOnly
-          rows={8}
-          value={markdown}
-          onFocus={(event) => {
-            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input track-copy-manual" rows={8} value={markdown} />
       )}
     </section>
   );

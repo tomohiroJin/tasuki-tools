@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/components/ResultExport.tsx b/apps/vote-web/src/components/ResultExport.tsx
+index e383d0653..8d54626bf 100644
+--- a/apps/vote-web/src/components/ResultExport.tsx
++++ b/apps/vote-web/src/components/ResultExport.tsx
+@@ -30,7 +30,7 @@ export function ResultExport({ view, takeaway }: { view: VoteView; takeaway?: Ta
+         {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
+       </p>
+       {manualOpen && (
+-        <ManualCopyField label={MD_COPY_MANUAL_FIELD} className="ui-input vote-export-manual" rows={8} value={markdown} />
++        <ManualCopyField label={MD_COPY_MANUAL_FIELD} className="ui-input vote-export-manual" rows={8} value={markdown + '\n'} />
+       )}
+     </div>
+   );

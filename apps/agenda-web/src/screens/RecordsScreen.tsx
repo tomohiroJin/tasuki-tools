@@ -7,7 +7,7 @@
  * 記録の中身は参加者の名前を含みうる（`docs/adr/0011`）。上限 50 件と、消す手段（1 件・すべて）を必ず置く。
  */
 import { useRef, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useCopyText, ManualCopyField } from '@tasuki/invite-ui';
 import { InlineConfirm } from '@tasuki/web-kit/room';
 import {
   RECORDS_BACK_HOME,
@@ -136,18 +136,7 @@ function RecordDetail({ record, deleteLabel, onDelete }: { record: AgendaRecord;
   const { copy, state } = useCopyText(record.markdown, { keepFailure: true });
   return (
     <div className="records-detail ui-stack ui-stack--tight">
-      <textarea
-        aria-label={RECORD_SOURCE_FIELD}
-        className="ui-input records-source"
-        readOnly
-        rows={10}
-        value={record.markdown}
-        onFocus={(event) => {
-          // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-          event.currentTarget.select();
-          event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-        }}
-      />
+      <ManualCopyField label={RECORD_SOURCE_FIELD} className="ui-input records-source" rows={10} value={record.markdown} />
       <div className="records-actions">
         <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={() => void copy()}>
           {SUMMARY_COPY_BUTTON}

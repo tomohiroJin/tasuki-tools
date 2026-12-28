@@ -84,6 +84,7 @@ poker の `hubPathFor` と landing の `departureHubPath` も `roomHubPath` を�
 poker の `parseRoute` は旧リンク `/poker/room/<id>` の救済（コードの復号を含む）を持ち、変異 37 がそこを守る。timer は形が違う。
 
 web の画面は、招待のコピー・QR 生成については `packages/invite-ui` のフックを使う。
+コピーに失敗したときに手で選ぶ欄は、同じパッケージの `useManualCopy`（欄の開閉）と `ManualCopyField`（全文を選ぶ読むだけの欄）を使う（寄せていない所の正本は [`docs/adr/0020`](../adr/0020-invite-browser-operations.md) の 2026-12-28 の追記）。
 同期フックから受け取った URL を渡し、操作結果を描画する。URL の組み立てや
 WebSocket の配線はこの共有先へ移さない。
 

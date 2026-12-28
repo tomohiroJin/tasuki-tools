@@ -1,0 +1,12 @@
+diff --git a/packages/invite-ui/src/ManualCopyField.tsx b/packages/invite-ui/src/ManualCopyField.tsx
+index 3681da2da..a51c46db0 100644
+--- a/packages/invite-ui/src/ManualCopyField.tsx
++++ b/packages/invite-ui/src/ManualCopyField.tsx
+@@ -13,7 +13,6 @@ export function ManualCopyField({ label, value, rows, className }: ManualCopyFie
+   return (
+     <textarea
+       aria-label={label}
+-      className={className}
+       readOnly
+       rows={rows}
+       value={value}

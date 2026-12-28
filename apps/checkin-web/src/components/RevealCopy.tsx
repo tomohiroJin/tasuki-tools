@@ -9,7 +9,7 @@
  * - 失敗の欄は、失敗した試みで開き、成功した試みで閉じる（poker #653・track #476 と同じ作法。失敗の表示は 2 秒で消さない）
  */
 import { useEffect, useMemo, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useCopyText, ManualCopyField } from '@tasuki/invite-ui';
 import { METHODS, type MethodId, type PileView, type Visibility } from '@tasuki/checkin-core';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { MD_COPY_BUTTON, MD_COPY_DONE, MD_COPY_FAILED, MD_COPY_MANUAL_FIELD, RECORDS_LINK, RECORDS_UNAVAILABLE } from '../copy';
@@ -41,6 +41,7 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, 
     [method, visibility, piles, at],
   );
   const { copy, state } = useCopyText(markdown, { keepFailure: true });
+  // 開閉は `useManualCopy` を使わない。欄を開いたままにするかは、卓が外れても残るように部品の外（`session`）で持つ
   useEffect(() => {
     if (state === 'failed') setManualKept(true);
     else if (state === 'done') setManualKept(false);
@@ -64,18 +65,7 @@ export function RevealCopy({ roomCode, recordFailed, method, visibility, piles, 
         {(!recordable || recordFailed) && <p className="reveal-copy-status">{RECORDS_UNAVAILABLE}</p>}
       </div>
       {manualOpen && (
-        <textarea
-          aria-label={MD_COPY_MANUAL_FIELD}
-          className="ui-input reveal-copy-manual"
-          readOnly
-          rows={8}
-          value={markdown}
-          onFocus={(event) => {
-            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={MD_COPY_MANUAL_FIELD} className="ui-input reveal-copy-manual" rows={8} value={markdown} />
       )}
     </section>
   );

@@ -1,11 +1,15 @@
 # @tasuki/invite-ui
 
-招待のコピー・QR 生成を行う React フックと、それを組んだ見出しの部品（`RoomHeader`）。
-画面は URL（またはルームコード）を渡し、結果を表示する。ドメインや同期クライアントには依存しない。
+招待のコピー・QR 生成を行う React フックと、それを組んだ見出しの部品（`RoomHeader`）、コピーに失敗したときに手で選ぶ欄（`useManualCopy`・`ManualCopyField`）。
+画面は URL・ルームコード・コピーする文を渡し、結果を表示する。ドメインや同期クライアントには依存しない。
 
 - `useCopyText(text, { keepFailure? })` — `copy()` と `state`（`idle` / `done` / `failed`）。
   Clipboard API、従来のコピーの順に試す。`failed` の場合は手動コピーを案内する。
   コピー結果は既定で2秒後に消える。`keepFailure: true` を指定すると、失敗後に文字列を表示して手動で選べる。
+- `useManualCopy(text)` — `copy()`・`state`・`manualOpen`。「Markdown でコピー」の類で使う。`manualOpen` は失敗した試みで真になり、成功した試みで偽になる。
+  文が変わって `state` が `idle` に戻っても真のまま（選んでいる途中で欄を消さない）。開いているかは呼んだ部品が持つので、
+  部品が外れると閉じる。外れても残す画面（checkin の卓）は `useCopyText` を使って外で持つ。
+- `ManualCopyField({ label, value, rows, className })` — 手で選ぶ読むだけの欄。フォーカスで全文を選ぶ。出すかどうか・置き場・見た目は呼ぶ側が決める。
 - `useInviteQr(url, enabled)` — `dataUrl` と `failed`。
   `enabled` が真になってから qrcode を読み込む。生成失敗時も URL を残す。
 

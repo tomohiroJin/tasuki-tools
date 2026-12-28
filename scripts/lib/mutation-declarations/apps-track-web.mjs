@@ -1039,4 +1039,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/track-room.test.tsx"],
     note: "#856。休憩にその名前が付くように見えるが、送られるのは空の名前。",
   },
+  {
+    label: "残した記録の手で選ぶ欄に、コピーしようとした文と違う文を入れる",
+    patch: "apps-track-web--saved-manual-field-other-text.patch",
+    pkg: "apps/track-web",
+    tests: ["tests/saved-records.test.tsx"],
+    note: "#856 のレビュー。手で持ち出した記録が、コピーするはずの文とずれる。",
+  },
 ];
