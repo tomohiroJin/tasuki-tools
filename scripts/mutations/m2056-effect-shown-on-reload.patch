@@ -1,7 +1,8 @@
-diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
---- a/apps/poker-web/src/pages/RoomPage.tsx
-+++ b/apps/poker-web/src/pages/RoomPage.tsx
-@@ -98,7 +98,7 @@
+diff --git a/apps/poker-web/src/hooks/use-reveal-band.ts b/apps/poker-web/src/hooks/use-reveal-band.ts
+index 34097c43e..d171a7ac7 100644
+--- a/apps/poker-web/src/hooks/use-reveal-band.ts
++++ b/apps/poker-web/src/hooks/use-reveal-band.ts
+@@ -44,7 +44,7 @@ export function useRevealBand(sync: Pick<PokerSync, 'snapshot' | 'status'>): Rev
    const [bandCount, setBandCount] = useState(0);
    if (bandStatus !== bandSeen) {
      setBandSeen(bandStatus);

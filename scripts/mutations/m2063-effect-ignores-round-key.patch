@@ -1,7 +1,8 @@
-diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
---- a/apps/poker-web/src/pages/RoomPage.tsx
-+++ b/apps/poker-web/src/pages/RoomPage.tsx
-@@ -110,7 +110,7 @@
+diff --git a/apps/poker-web/src/hooks/use-reveal-band.ts b/apps/poker-web/src/hooks/use-reveal-band.ts
+index 34097c43e..3cb122936 100644
+--- a/apps/poker-web/src/hooks/use-reveal-band.ts
++++ b/apps/poker-web/src/hooks/use-reveal-band.ts
+@@ -56,7 +56,7 @@ export function useRevealBand(sync: Pick<PokerSync, 'snapshot' | 'status'>): Rev
      } else {
        setBand(null);
      }
@@ -9,4 +10,4 @@ diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/Ro
 +  } else if (band !== null && !(round !== undefined)) {
      setBand(null);
    }
-   const effect = band?.effect ?? null;
+   return band;

@@ -511,7 +511,7 @@ export const PKG_MUTATIONS = [
     patch: "m2056-effect-shown-on-reload.patch",
     pkg: "apps/poker-web",
     tests: ["tests/room-page-effect.test.tsx"],
-    note: RESERVED_2050_2079 + " " + "#639。RoomPage.tsx。見届けていない開票で演出が出て、再読み込みのたびに帯が動く。",
+    note: RESERVED_2050_2079 + " " + "#639。use-reveal-band.ts。見届けていない開票で演出が出て、再読み込みのたびに帯が動く。",
   },
   {
     id: 2057,
@@ -559,7 +559,7 @@ export const PKG_MUTATIONS = [
     patch: "m2062-effect-recomputed-every-render.patch",
     pkg: "apps/poker-web",
     tests: ["tests/room-page-effect.test.tsx"],
-    note: RESERVED_2050_2079 + " " + "#639 のレビュー。RoomPage.tsx。開票の後の入退室・切断で帯が後から出る・消え、統計の位置が跳ねる。",
+    note: RESERVED_2050_2079 + " " + "#639 のレビュー。use-reveal-band.ts。開票の後の入退室・切断で帯が後から出る・消え、統計の位置が跳ねる。",
   },
   {
     id: 2063,
@@ -567,7 +567,7 @@ export const PKG_MUTATIONS = [
     patch: "m2063-effect-ignores-round-key.patch",
     pkg: "apps/poker-web",
     tests: ["tests/room-page-effect.test.tsx"],
-    note: RESERVED_2050_2079 + " " + "#639 の 3 回目のレビュー。RoomPage.tsx。投票中を挟まない更新で、別の回の結果に前の回の「全員同じ」が残る。",
+    note: RESERVED_2050_2079 + " " + "#639 の 3 回目のレビュー。use-reveal-band.ts。投票中を挟まない更新で、別の回の結果に前の回の「全員同じ」が残る。",
   },
   {
     id: 2064,
@@ -583,7 +583,7 @@ export const PKG_MUTATIONS = [
     patch: "m2065-effect-kept-across-disconnect.patch",
     pkg: "apps/poker-web",
     tests: ["tests/room-page-effect.test.tsx"],
-    note: RESERVED_2050_2079 + " " + "#639 の 3 回目のレビュー。RoomPage.tsx。見ていない間に回が進んだ公開済みへ、前の回の帯が残る。",
+    note: RESERVED_2050_2079 + " " + "#639 の 3 回目のレビュー。use-reveal-band.ts。見ていない間に回が進んだ公開済みへ、前の回の帯が残る。",
   },
   {
     id: 2066,
@@ -599,7 +599,7 @@ export const PKG_MUTATIONS = [
     patch: "m2067-effect-trusts-stale-snapshot.patch",
     pkg: "apps/poker-web",
     tests: ["tests/room-page-effect.test.tsx"],
-    note: RESERVED_2050_2079 + " " + "#639 の 4 回目のレビュー。RoomPage.tsx。切れている間に済んだ開票が、再接続の直後に見届けた開票として「全員同じ」などの帯を出す。",
+    note: RESERVED_2050_2079 + " " + "#639 の 4 回目のレビュー。use-reveal-band.ts。切れている間に済んだ開票が、再接続の直後に見届けた開票として「全員同じ」などの帯を出す。",
   },
   {
     id: 2068,
@@ -1047,7 +1047,7 @@ export const PKG_MUTATIONS = [
     patch: "m2997-effect-sub-recomputed-after-reveal.patch",
     pkg: "apps/poker-web",
     tests: ["tests/room-page-effect.test.tsx"],
-    note: RESERVED_2990_3019 + " " + "#670。RoomPage.tsx。開票の後の記録の変化（次の人の記録・取り消し）で、出している最中の添え書きが変わる。",
+    note: RESERVED_2990_3019 + " " + "#670。use-reveal-band.ts。開票の後の記録の変化（次の人の記録・取り消し）で、出している最中の添え書きが変わる。",
   },
   {
     id: 2998,
