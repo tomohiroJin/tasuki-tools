@@ -16,9 +16,6 @@
   製品の時刻（サーバーの時計・`epochWallMs`）と比べる所は、長さどうしで比べる形にする。壁時計の E2E の上限は、誤った実装の値と混んだ環境の正しい値が重なると偽の赤になるので、単体（偽の時計）へ移す
 - **偽の `AudioContext` の試験は、「何個作ったか」だけ数えると、違う音が鳴っても緑になる**（時打ちもトーンも 2 打だった。#669）。周波数の並び・`fetch` の URL・鳴らしたバッファの中身まで見る。
   読んでいる途中の古い試聴を鳴らさない非同期の通し番号は、試験が無いと誰も気づかない（条件を恒真にしても 539 件が緑だった）ので、守る試験を足す
-- **DOM のパッケージの vitest は、`.ts` を node・`.tsx` を jsdom で流す**（`projects` の 2 つの組。#856）。画面を描かない試験は `.ts` に書く。
-  DOM が要る `.ts`（`localStorage`・`renderHook` など）は 1 行目に `// @vitest-environment jsdom` を書く。node の組は jest-dom の照合子を読み込まない。
-  製品コードの `typeof window` の分岐を通る試験は、node では落ちずに別の道を通りうるので、印を付ける。形は `scripts/vitest-dom-timeout.test.mjs` が見張る
 - **Node 25 以降はグローバルの `localStorage` が jsdom を覆う。** jsdom を使う vitest は `execArgv: ['--no-experimental-webstorage']` を付ける（`apps/*-web/vitest.config.ts` が例）。
   決して解決しない Promise を待つ試験は、Node 26 の `node --test` では終わらない（CI のシャードが上限に当たった）ので、`{ timeout }` を付ける
 - **ブラウザで作りにくい状態**（時間に依存する・サーバー側の状態）は、最小の WebSocket クライアントで確定的に作り、サーバーを実際に起動する試験（`apps/tasuki-sync/test/support/` のヘルパ）で受ける
@@ -32,6 +29,29 @@
   `Bun.serve` の `server.stop()` の Promise は、サーバー側から閉じた接続が 1 つでもあると解決しないので待たない（`server.stop(true)` は同期的に効く）。
   bind の失敗（EADDRINUSE）は `Bun.serve` が同期的に throw する。`maxPayloadLength` の既定は 16MB（`ws` は 100MB）。`ws` の `pause()` と `autoPong: false` は効かない。
   WS の防御（Origin・半開き接続）を試すなら、通常のクライアントでは作れないので、ハンドシェイクを手で行う生の TCP クライアントを使う
+
+### 単体を node と jsdom のどちらで流すか
+
+**web のアプリ（`apps/` の `*-web` と `landing`）と `packages/web-kit`・`packages/invite-ui` は、拡張子で決まります。**
+`.test.ts` は node、`.test.tsx` は jsdom です（`vitest.config.ts` の `projects` の 2 つの組）。jsdom を作る時間を省くために分けています（#856）。
+
+- 画面を描かない試験は `.ts` に書く
+- DOM が要る `.ts`（`window`・`document`・`localStorage`・`renderHook` など）は、**1 行目**に `// @vitest-environment jsdom` を書く
+- 置き場は `tests/`（`apps/timer-web` だけ `test/`）。`.spec.ts` のような別の名前や別の置き場は、どちらの組も拾わない
+
+間違えたときの見え方:
+
+- 印が無いのに DOM を使うと、`document is not defined` のように落ちる
+- **落ちずに緑になる場合がある。** 製品コードの `typeof window` の分岐を通る試験は、node では別の道を通りうる。この試験にも印を付ける
+- node の組は jest-dom の照合子（`toBeInTheDocument` ほか）を読み込まない。**印を付けて環境を jsdom にしても、`setupFiles` は組に付くので読み込まれない。** 照合子を使う試験は `.tsx` に置く
+- 組が拾わないテストがある・組の形を変えた・`exclude` や `maxWorkers` を設定に書いた場合は、`scripts/vitest-dom-timeout.test.mjs` が赤になる。`testTimeout`（DOM を使うパッケージは 20 秒にそろえる）もここが見る
+
+ほかのパッケージとの違い:
+
+- `packages/sync-client` は組を持たず、既定が node。DOM が要る試験に同じ印を付ける
+- core などの DOM を持たない `packages/` の vitest は node だけ（`apps/tasuki-sync` は bun test、`packages/ui` は `node --test`）
+- jest-dom を `setup.ts` で読み込むのはアプリの jsdom の組。`apps/poker-web`・`packages/web-kit`・`packages/invite-ui` は読み込まない
+- `packages/web-kit`・`packages/invite-ui` は `globals` を指定していないので、Testing Library の自動の `cleanup` が登録されない。画面を描画する試験（`render`）は自分で `cleanup` を呼ぶ
 
 ## ランダムな順のテスト（#524）
 

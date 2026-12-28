@@ -18,7 +18,7 @@
 | [`testing.md`](./testing.md) | テストや E2E を書く・ランダムな順のテストが落ちた・E2E の不安定さを測るとき |
 | [`checks.md`](./checks.md) | 検査（監査・変異・リンク）が何を見るかを知りたい・検査を足す・検査が赤くなったとき |
 | [`ci.md`](./ci.md) | `pnpm check:fast`・`pnpm check:full` を流す・CI のジョブと結果を読むとき |
-| [`architecture.md`](./architecture.md) | コードをどの層・どのディレクトリに置くか迷ったとき。ユビキタス言語を確かめるとき |
+| [`architecture.md`](./architecture.md) | コードをどの層・どのディレクトリに置くか迷ったとき。ユビキタス言語を確かめるとき・画面側の共有の部品を探すとき |
 | [`security.md`](./security.md) | ログを出す・新しい値（設定・秘密・合言葉）を足す・秘密を比べるとき。レビューのチェックリストもここ |
 | [`counting-and-writing.md`](./counting-and-writing.md) | 件数を言う・文書やコメントを書く前に（繰り返し踏んだ誤りの型） |
 | [`procedures/`](./procedures/README.md) | 繰り返す作業（レビュー・実画面での確認・変異ほか）を始めるとき。手順書の一覧の正本は [`procedures/README.md`](./procedures/README.md) |
