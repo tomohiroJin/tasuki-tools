@@ -1,12 +1,13 @@
-diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
---- a/apps/poker-web/src/pages/RoomPage.tsx
-+++ b/apps/poker-web/src/pages/RoomPage.tsx
-@@ -165,7 +165,7 @@ export function RoomPage({ roomId, sync }: Props) {
+diff --git a/apps/poker-web/src/hooks/use-estimate-shortcuts.ts b/apps/poker-web/src/hooks/use-estimate-shortcuts.ts
+index 273c5a130..1f03ef302 100644
+--- a/apps/poker-web/src/hooks/use-estimate-shortcuts.ts
++++ b/apps/poker-web/src/hooks/use-estimate-shortcuts.ts
+@@ -70,7 +70,7 @@ export function useEstimateShortcuts(
      }
      return true;
    };
 -  useShortcutKeys({ enabled: keyboardOn, onKey: onShortcut });
 +  useShortcutKeys({ enabled: true, onKey: onShortcut });
  
-   // room-not-found はページ全体をエラー表示に（FR-015 / US1-AS3）
-   // **消えたルームの選択画面へは送らない**（戻り先は `/`。理由は `RoomGoneView`）
+   return { enabled: keyboardOn, toggle: toggleKeyboard, announce: setKeyNotice, notice: keyNotice, nextItemRef };
+ }

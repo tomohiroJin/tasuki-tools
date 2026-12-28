@@ -2,7 +2,7 @@
 //
 // **ここで名前は聞かない**（#95 S5c・R9）。名乗る場所は玄関に 1 つだけあり、
 // 端末に同一性が無いままここへ来た人は玄関の参加画面へ送り返す。
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { CutIn, RoomGoneView, type CutInCue } from '@tasuki/web-kit/room';
 import { RoomHeader } from '@tasuki/invite-ui';
 import { CardHand } from '../components/CardHand';
@@ -17,17 +17,15 @@ import { PointsSelect } from '../components/PointsSelect';
 import { ParticipantList, PARTICIPANTS_HEADING_ID } from '../components/ParticipantList';
 import { Results, effectAnnounceDelay } from '../components/Results';
 import type { PokerSync } from '../hooks/useSync';
+import { useRevealBand } from '../hooks/use-reveal-band';
 import { useRoomEntry } from '../hooks/useRoomEntry';
-import { useShortcutKeys } from '../hooks/use-shortcut-keys';
-import { estimateKeyAction } from '../estimate-keys';
-import { ESTIMATE_KEY_ROWS, votedSpeech } from '../keyboard-copy';
-import { loadKeyboardEnabled, saveKeyboardEnabled } from '../storage/keyboard-pref';
-import type { ShortcutKey } from '../shortcut-keys';
+import { useEstimateShortcuts } from '../hooks/use-estimate-shortcuts';
+import { ESTIMATE_KEY_ROWS } from '../keyboard-copy';
 import { ESTIMATE_POINTS_LABEL, NEXT_ITEM, RECORDING_TOGGLE, REVOTE } from '../estimate-copy';
 import { JOIN_VOTING, SPECTATE, SPECTATING_NOTE, participantsHeading } from '../spectator-copy';
-import type { Card, NumberCardValue } from '@tasuki/poker-core';
-import { CUTIN_KICKER, EFFECT_COPY, EFFECT_SUB, EFFECT_TONE, type ResultsEffect } from '../effect-copy';
-import { isOffline, revealedLiveAfter, seatCardCount, revealedVoteMap, resultsEffectOf, sameRevealRound, spreadPromptOf, streakSubOf } from '../room-view';
+import type { NumberCardValue } from '@tasuki/poker-core';
+import { CUTIN_KICKER, EFFECT_COPY, EFFECT_TONE } from '../effect-copy';
+import { isOffline, revealedLiveAfter, seatCardCount, revealedVoteMap, spreadPromptOf } from '../room-view';
 
 // 隠しモードのテーブル（#403）。ゲームが始まったとき（`room-state.table` が届いたとき）にだけ読み込む
 // （普段の初回の読み込みを増やさない・設計 §5.5）。入口は見積もりの操作だけで、判定はサーバーが行う
@@ -79,93 +77,21 @@ export function RoomPage({ roomId, sync }: Props) {
     setSeenStatus(roundStatus);
     setRevealedLive(revealedLiveAfter(seenStatus, roundStatus));
   }
-  // 開票の演出の帯（#639）。**この画面が実際に見た出来事だけ**で決める（状態の中身から回を推し量らない）。
-  // - 出す: 接続が開いている間に、投票中の次の描画で公開を見た。種類はその瞬間の名簿と票で一度だけ決める
-  // - 捨てる: 回が投票中へ戻った・接続が開いていない状態になった・投票中を挟まず別の回の公開済みが届いた（票が見届けた票に収まらない。
-  //   同じ回で票が減る（退出）のは収まるので捨てない）
-  // それ以外（同じ公開のままの名簿の変化・票の削除・状態の届き直し）では変えない。再接続の後は、投票中を見るまで出さない。
-  const round = sync.snapshot?.round;
-  // 再接続の直後は、切れる前の古い状態が残ったまま `status` だけが `open` になる（入り直した後の `room-state` で初めて置き換わる）。
-  // 古い状態を見たことにしない: 開いた時点の状態の実体を控え、それと同じ間は見ていない（`undefined`）ものとして扱う。
-  const open = sync.status === 'open';
-  const [seenOpen, setSeenOpen] = useState(open);
-  const [staleSnapshot, setStaleSnapshot] = useState<typeof sync.snapshot>(null);
-  // この描画で決まる次の控えから計算する（`set` は予約されるだけなので、古い控えで計算した値を `setBandSeen` へ渡さない）
-  const nextStale = open !== seenOpen ? (open ? sync.snapshot : null) : staleSnapshot;
-  if (open !== seenOpen) {
-    setSeenOpen(open);
-    setStaleSnapshot(nextStale);
-  }
-  const bandStatus = open && sync.snapshot !== nextStale ? round?.status : undefined;
-  const [bandSeen, setBandSeen] = useState(bandStatus);
-  // 帯と一緒に持つ値は、開票の瞬間に一度だけ決める（#670）: 添え書き（連続の「N 回続けて」。開票の後の記録の変化で変えない）と、
-  // カットインの通し番号 `id`（帯を決めるたびに進む。同じ帯の間は変わらないので、描画のたびに出し直さず、再投票の開票では毎回新しく出る）。
-  const [band, setBand] = useState<{ votes: ReadonlyMap<string, Card>; effect: ResultsEffect | null; sub: string | null; id: number } | null>(null);
-  const [bandCount, setBandCount] = useState(0);
-  if (bandStatus !== bandSeen) {
-    setBandSeen(bandStatus);
-    if (revealedLiveAfter(bandSeen, bandStatus) && sync.snapshot) {
-      const decided = resultsEffectOf(sync.snapshot.round, sync.snapshot.participants);
-      setBandCount(bandCount + 1);
-      setBand({
-        votes: revealedVoteMap(sync.snapshot.round) ?? new Map(),
-        effect: decided,
-        sub: decided === null ? null : (EFFECT_SUB[decided] ?? streakSubOf(decided, sync.snapshot.estimate)),
-        id: bandCount + 1,
-      });
-    } else {
-      setBand(null);
-    }
-  } else if (band !== null && !(round !== undefined && sameRevealRound(band.votes, round))) {
-    setBand(null);
-  }
+  // 開票の演出の帯（#639・#670）。**早い return より前**で呼ぶ（フックの順を保つ）
+  const band = useRevealBand(sync);
   const effect = band?.effect ?? null;
   const effectSub = band?.sub ?? null;
   // 入口の振り分け・自動の復帰・混雑の入り直し・消えたルームの組の破棄は同期フックの仕事（#369）。
   const { retryNotice } = useRoomEntry(sync, roomId);
 
-  // キーボードの近道（#743）。**早い return より前**で呼ぶ（フックの順を保つ）。入・切は端末に覚える（書けなくても画面の状態は替える）。
-  // 判定は純粋関数（`estimate-keys.ts`）。操作はボタンと同じ関数を呼ぶ。「次のアイテムへ」だけは帯が持つ点数を添えるため、帯が関数を ref へ置く
-  const [keyboardOn, setKeyboardOn] = useState(() => loadKeyboardEnabled());
-  // 知らせは文と通し番号で持つ。同じ文が続いても要素を付け直し（`key={seq}`）、読み上げ器が毎回読めるようにする
-  const [keyNotice, setKeyNoticeState] = useState({ text: '', seq: 0 });
-  const setKeyNotice = (text: string): void => setKeyNoticeState((prev) => ({ text, seq: prev.seq + 1 }));
-  const nextItemRef = useRef<(() => void) | null>(null);
-  const toggleKeyboard = (): void => {
-    const next = !keyboardOn;
-    setKeyboardOn(next);
-    saveKeyboardEnabled(next);
-  };
-  const keySnapshot = sync.snapshot;
-  const keyPhase =
-    sync.error?.code === 'room-not-found' || !keySnapshot || keySnapshot.roomId !== roomId
-      ? 'absent'
-      : keySnapshot.table
-        ? 'table'
-        : keySnapshot.round.status === 'voting'
-          ? 'voting'
-          : 'revealed';
-  const onShortcut = (key: ShortcutKey): boolean => {
-    const action = estimateKeyAction(key, {
-      phase: keyPhase,
-      offline: isOffline(sync.status),
-      spectating: keySnapshot?.participants.find((p) => p.id === keySnapshot.you)?.spectator === true,
-    });
-    if (action === null) return false;
-    if (action.type === 'refuse') {
-      setKeyNotice(action.reason);
-    } else if (action.type === 'vote') {
-      sync.vote(action.card);
-      setKeyNotice(votedSpeech(action.card));
-    } else {
-      setKeyNotice('');
-      if (action.type === 'reveal') sync.reveal();
-      else if (action.type === 'revote') sync.revote();
-      else nextItemRef.current?.();
-    }
-    return true;
-  };
-  useShortcutKeys({ enabled: keyboardOn, onKey: onShortcut });
+  // キーボードの近道（#743）。**早い return より前**で呼ぶ（フックの順を保つ）
+  const {
+    enabled: keyboardOn,
+    toggle: toggleKeyboard,
+    announce: setKeyNotice,
+    notice: keyNotice,
+    nextItemRef,
+  } = useEstimateShortcuts(sync, roomId);
 
   // room-not-found はページ全体をエラー表示に（FR-015 / US1-AS3）
   // **消えたルームの選択画面へは送らない**（戻り先は `/`。理由は `RoomGoneView`）

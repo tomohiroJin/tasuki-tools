@@ -1,8 +1,8 @@
-diff --git a/apps/poker-web/src/pages/RoomPage.tsx b/apps/poker-web/src/pages/RoomPage.tsx
-index ee48f006..8fdf8953 100644
---- a/apps/poker-web/src/pages/RoomPage.tsx
-+++ b/apps/poker-web/src/pages/RoomPage.tsx
-@@ -151,7 +151,7 @@ export function RoomPage({ roomId, sync }: Props) {
+diff --git a/apps/poker-web/src/hooks/use-estimate-shortcuts.ts b/apps/poker-web/src/hooks/use-estimate-shortcuts.ts
+index 273c5a130..fa3a62a6c 100644
+--- a/apps/poker-web/src/hooks/use-estimate-shortcuts.ts
++++ b/apps/poker-web/src/hooks/use-estimate-shortcuts.ts
+@@ -58,7 +58,7 @@ export function useEstimateShortcuts(
      });
      if (action === null) return false;
      if (action.type === 'refuse') {
