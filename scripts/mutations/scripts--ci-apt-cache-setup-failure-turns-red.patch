@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 3ddd181a5..256a1bbd8 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -163,7 +163,6 @@ jobs:
+           key: playwright-${{ steps.playwright-version.outputs.version }}-chromium
+       # apt が取った .deb を残して、次は取り寄せない（#856）。入れる物は変えない。失敗しても取り寄せて入る。
+       - id: apt-cache
+-        continue-on-error: true
+         if: steps.scope.outputs.code == 'true'
+         run: node scripts/ci-apt-cache.mjs setup
+       - name: Cache apt packages

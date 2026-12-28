@@ -26,8 +26,11 @@ const job = (workflow, name) => {
 const code = (j) => stripComments(j.lines.map((l) => l.text).join("\n"));
 const stepsOf = (workflow, name) => splitSteps(job(workflow, name).lines).map((s) => stripComments(s.text, { dropBlank: true }));
 const SCOPE_ID = /^\s*- id: scope\s*$/m;
-// screens の準備の段は、すべての段に continue-on-error を持つ（e2e-shard にはない）。写しの比べでは外す
+// screens の準備の段は、すべての段に continue-on-error を持つ。e2e-shard は apt のキャッシュの段だけが持つ（#856。
+// どの段が持つかは ci-apt-cache.test.mjs が見る）ので、写しの比べでは両側から外す
 const withoutContinue = (step) => step.split("\n").filter((l) => !/^\s*continue-on-error: true\s*$/.test(l)).join("\n");
+// 準備の段の比べで許す違い: scope の出力の名前と、apt のキャッシュを読むだけにすること（#856。ci-apt-cache.test.mjs が見る）
+const asShard = (step) => step.replaceAll("outputs.screens", "outputs.code").replace("actions/cache/restore@", "actions/cache@");
 
 describe("screens ジョブは見せるだけで PR を赤くしない（#806）", () => {
   test("PR のときだけ走り、ジョブも continue-on-error で、時間の上限がある", () => {
@@ -117,12 +120,12 @@ describe("scope の出力の名前が、ci-scope.mjs の出す名前と合う", 
   });
 });
 
-describe("準備の段が e2e-shard と同じ（scope の出力の名前だけが違う）", () => {
+describe("準備の段が e2e-shard と同じ（scope の出力の名前と、apt のキャッシュを読むだけにすることだけが違う）", () => {
   const prep = (name, rename) => {
-    const steps = stepsOf(CI, name).map((s) => normalizeStep(name === "screens" ? withoutContinue(s) : s));
+    const steps = stepsOf(CI, name).map((s) => normalizeStep(withoutContinue(s)));
     const build = steps.findIndex((s) => /^\s*- run: pnpm build$/m.test(s));
     assert.ok(build > 0, `${name} に pnpm build の段がありません`);
-    return steps.slice(0, build + 1).map((s) => (rename ? s.replaceAll("outputs.screens", "outputs.code") : s));
+    return steps.slice(0, build + 1).map((s) => (rename ? asShard(s) : s));
   };
 
   test("checkout から build まで同じ", () => {
@@ -144,7 +147,7 @@ describe("準備の段が e2e-shard と同じ（scope の出力の名前だけ�
       const section = CI.slice(start, end);
       assert.ok(section.includes(from), `前提: screens に ${from} があること`);
       const changed = CI.slice(0, start) + section.replace(from, to) + CI.slice(end);
-      const norm = stepsOf(changed, "screens").map((s) => normalizeStep(withoutContinue(s)).replaceAll("outputs.screens", "outputs.code"));
+      const norm = stepsOf(changed, "screens").map((s) => asShard(normalizeStep(withoutContinue(s))));
       const build = norm.findIndex((s) => /^\s*- run: pnpm build$/m.test(s));
       assert.notDeepEqual(norm.slice(0, build + 1), prep("e2e-shard", false), from);
     }

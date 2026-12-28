@@ -77,6 +77,12 @@ GitHub Actions 自体を解釈するものではなく、CI 固有の条件の�
 判定は `scripts/ci-scope.mjs` が行い、`$GITHUB_OUTPUT` へ `code` を書きます。
 **判定できないときは全部走らせます（fail-open）。**
 
+E2E を流すジョブ（`e2e-shard`・`e2e-webkit`・`screens`・手動の `E2E repeat`）は、`playwright install-deps` が apt で取る `.deb` を
+`actions/cache` に残します（#856。`scripts/ci-apt-cache.mjs`。`screens` は読むだけ）。ミラーが遅い回に、取り寄せだけで数分待たないためです
+（chromium は約 22 MB で大半が字形、webkit は約 140 MB で大半がライブラリ）。
+入れる物は変えません。効いたかは、install-deps の段の `Need to get 0 B/…` で分かります（`apt-get update` は毎回取りに行きます）。
+apt が置き場の `.deb` で確かめるのは大きさだけです。中身を疑うときは `gh cache delete <鍵>` で消せば、次の回に取り直します。
+
 ## 必須チェックが永久待ちにならない理由
 
 絞り込みは **(a) 常にジョブを起動し、ステップ単位の `if:` で早期成功させる形**を採っています。

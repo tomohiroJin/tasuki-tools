@@ -1,8 +1,9 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 3ddd181a5..bd20fc5c1 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -399,7 +399,6 @@ jobs:
-         if: steps.scope.outputs.screens == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+@@ -451,7 +451,6 @@ jobs:
+         if: steps.scope.outputs.screens == 'true'
  
        - run: pnpm build
 -        continue-on-error: true
