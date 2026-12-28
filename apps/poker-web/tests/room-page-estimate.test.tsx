@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { RoomStateMessage } from '@tasuki/poker-core';
 import { RoomPage } from '../src/pages/RoomPage';
 import type { PokerSync } from '../src/hooks/useSync';
@@ -18,6 +18,7 @@ import {
   RECORDING_TOGGLE,
   REVOTE,
 } from '../src/estimate-copy';
+import { makePokerSync, ROOM_ACTIONS, viFns } from './support/poker-sync';
 
 const ROOM_ID = 'ABCD1234';
 const participants = [
@@ -46,38 +47,11 @@ function snapshot(status: 'voting' | 'revealed', withEstimate = true, recording 
 }
 
 function makeSync(snap: RoomStateMessage, over: Partial<PokerSync> = {}): PokerSync {
-  return {
-    status: 'open',
-    everConnected: true,
-    failedAttempts: 0,
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (id: string) => `https://example.test/?room=${id}`,
+  return makePokerSync({
     snapshot: snap,
-    topic: null,
-    joinedThisConnection: true,
-    error: null,
-    syncStale: false,
-    notice: 'none',
-    clearError: () => {},
-    joinRoom: () => {},
-    checkRoom: () => {},
-    vote: () => {},
-    reveal: () => {},
-    setItem: vi.fn(),
-    revote: vi.fn(),
-    nextItem: vi.fn(),
-    setPoints: vi.fn(),
-    setSpectator: vi.fn(),
-    removeParticipant: vi.fn(),
-    exchangeCards: vi.fn(),
-    dealAgain: vi.fn(),
-    closeGame: vi.fn(),
-    departed: null,
-    setRecording: vi.fn(),
-    renameGroup: vi.fn(),
+    ...viFns(...ROOM_ACTIONS, 'setRecording', 'renameGroup'),
     ...over,
-  };
+  });
 }
 
 beforeEach(() => {

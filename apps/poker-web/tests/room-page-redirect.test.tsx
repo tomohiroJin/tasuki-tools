@@ -10,12 +10,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
 import { RoomPage } from '../src/pages/RoomPage';
 import type { PokerSync } from '../src/hooks/useSync';
 import { usePokerSync } from '../src/hooks/useSync';
 import { hubPathFor, redirectTo } from '../src/router';
 import { FakeListenerSocket } from './support/fakes';
+import { makePokerSync, ROOM_ACTIONS, viFns } from './support/poker-sync';
 
 vi.mock('../src/router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/router')>();
@@ -28,39 +29,14 @@ const PARTICIPANT_NAME = 'はなこ';
 let joinRoom: ReturnType<typeof vi.fn<PokerSync['joinRoom']>>;
 
 function makeSync(over: Partial<PokerSync> = {}): PokerSync {
-  return {
-    status: 'open',
-    everConnected: true,
-    failedAttempts: 0,
-    snapshot: null,
-    topic: null,
+  return makePokerSync({
     joinedThisConnection: false,
-    syncStale: false,
-    notice: 'none',
-    error: null,
-    clearError: vi.fn(),
-    // **保存の読み書きは本物を通す。** 偽物にすると「端末の同一性を見ているか」を確かめられない
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (roomId: string) => `https://example.test/?room=${roomId}`,
+    // **保存の読み書きは本物を通す**（`support/poker-sync.ts` の既定）。偽物にすると
+    // 「端末の同一性を見ているか」を確かめられない
     joinRoom,
-    checkRoom: vi.fn(),
-    vote: vi.fn(),
-    reveal: vi.fn(),
-    setItem: vi.fn(),
-    revote: vi.fn(),
-    nextItem: vi.fn(),
-    setPoints: vi.fn(),
-    setSpectator: vi.fn(),
-    removeParticipant: vi.fn(),
-    exchangeCards: vi.fn(),
-    dealAgain: vi.fn(),
-    closeGame: vi.fn(),
-    departed: null,
-    setRecording: () => {},
-    renameGroup: () => {},
+    ...viFns(...ROOM_ACTIONS, 'clearError', 'checkRoom', 'vote', 'reveal'),
     ...over,
-  };
+  });
 }
 
 beforeEach(() => {

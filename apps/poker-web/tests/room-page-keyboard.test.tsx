@@ -3,15 +3,16 @@
  *
  * @requirements #743 K-1〜K-8, K-17, K-18
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { RoomStateMessage, TableView } from '@tasuki/poker-core';
 import { RoomPage } from '../src/pages/RoomPage';
 import type { PokerSync } from '../src/hooks/useSync';
 import { ESTIMATE_POINTS_LABEL, ESTIMATE_ITEM_LABEL, NEXT_ITEM, REVOTE } from '../src/estimate-copy';
 import { KEYBOARD_OPEN, KEYBOARD_TOGGLE, REASON_ALREADY_REVEALED, REASON_OFFLINE } from '../src/keyboard-copy';
 import { KEYBOARD_PREF_KEY, saveKeyboardEnabled } from '../src/storage/keyboard-pref';
+import { makePokerSync, ROOM_ACTIONS, viFns } from './support/poker-sync';
 
 const ROOM_ID = 'ABCD1234';
 const participants = [
@@ -52,38 +53,11 @@ const playing: TableView = {
 } as unknown as TableView;
 
 function makeSync(snap: RoomStateMessage, over: Partial<PokerSync> = {}): PokerSync {
-  return {
-    status: 'open',
-    everConnected: true,
-    failedAttempts: 0,
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (id: string) => `https://example.test/?room=${id}`,
+  return makePokerSync({
     snapshot: snap,
-    topic: null,
-    joinedThisConnection: true,
-    error: null,
-    syncStale: false,
-    notice: 'none',
-    clearError: () => {},
-    joinRoom: () => {},
-    checkRoom: () => {},
-    vote: vi.fn(),
-    reveal: vi.fn(),
-    setItem: vi.fn(),
-    revote: vi.fn(),
-    nextItem: vi.fn(),
-    setPoints: vi.fn(),
-    setSpectator: vi.fn(),
-    removeParticipant: vi.fn(),
-    exchangeCards: vi.fn(),
-    dealAgain: vi.fn(),
-    closeGame: vi.fn(),
-    departed: null,
-    setRecording: vi.fn(),
-    renameGroup: vi.fn(),
+    ...viFns(...ROOM_ACTIONS, 'vote', 'reveal', 'setRecording', 'renameGroup'),
     ...over,
-  };
+  });
 }
 
 function press(key: string, target: Element = document.body): void {
