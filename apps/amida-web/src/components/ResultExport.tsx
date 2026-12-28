@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { toCsv, toMarkdown, type ResultRow } from '@tasuki/amida-core';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../copy';
 import { downloadTextFile } from '../platform/download';
@@ -45,13 +45,7 @@ export interface ResultExportProps {
 
 export function ResultExport({ rows, seq, ready, onStatus }: ResultExportProps) {
   const markdown = toMarkdown(rows, seq);
-  const { copy, state } = useCopyText(markdown, { keepFailure: true });
-  const [manualKept, setManualKept] = useState(false);
-  useEffect(() => {
-    if (state === 'failed') setManualKept(true);
-    else if (state === 'done') setManualKept(false);
-  }, [state]);
-  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
+  const { copy, state, manualOpen } = useManualCopy(markdown);
   const [last, setLast] = useState<'copy' | 'csv'>('copy');
   const [csvDone, setCsvDone] = useState(false);
   const disabled = !ready || rows.length === 0;
@@ -99,18 +93,7 @@ export function ResultExport({ rows, seq, ready, onStatus }: ResultExportProps) 
         {CSV_BUTTON}
       </button>
       {manualOpen && (
-        <textarea
-          aria-label={COPY_MANUAL_FIELD}
-          className="ui-input amida-export-manual"
-          readOnly
-          rows={6}
-          value={markdown}
-          onFocus={(event) => {
-            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input amida-export-manual" rows={6} value={markdown} />
       )}
     </>
   );

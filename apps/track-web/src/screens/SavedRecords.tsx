@@ -6,7 +6,7 @@
  * 一覧は残した時刻の新しい順。壊れた記録は読み戻しの境界で捨てているので、ここには出ない。
  */
 import { useEffect, useId, useRef, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useCopyText, ManualCopyField } from '@tasuki/invite-ui';
 import { InlineConfirm } from '@tasuki/web-kit/room';
 import { csvFileName, formatClock, formatDate, formatDuration, toCsv, toMarkdown, totalsOf } from '@tasuki/track-core';
 import { TotalsPanel } from '../components/TotalsPanel';
@@ -192,17 +192,7 @@ function SavedDetail({ record, tzOffsetMin, onDelete }: { record: SavedRecord; t
         {state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : ''}
       </p>
       {state === 'failed' && (
-        <textarea
-          aria-label={COPY_MANUAL_FIELD}
-          className="ui-input track-copy-manual"
-          readOnly
-          rows={8}
-          value={markdown}
-          onFocus={(event) => {
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input track-copy-manual" rows={8} value={markdown} />
       )}
     </div>
   );

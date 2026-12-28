@@ -6,7 +6,7 @@
  * すべて消すは、押す前にその場で確かめる。一覧は残した時刻の新しい順。壊れた記録は読み戻しの境界で捨てているので、ここには出ない。
  */
 import { useEffect, useRef, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useCopyText, ManualCopyField } from '@tasuki/invite-ui';
 import { InlineConfirm } from '@tasuki/web-kit/room';
 import {
   MD_COPY_BUTTON,
@@ -152,18 +152,7 @@ function RecordDetail({ record, when, onDelete }: { record: CheckinRecord; when:
   const { copy, state } = useCopyText(record.markdown, { keepFailure: true });
   return (
     <div className="records-detail">
-      <textarea
-        aria-label={RECORD_MD_FIELD}
-        className="ui-input records-manual"
-        readOnly
-        rows={8}
-        value={record.markdown}
-        onFocus={(event) => {
-          // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-          event.currentTarget.select();
-          event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-        }}
-      />
+      <ManualCopyField label={RECORD_MD_FIELD} className="ui-input records-manual" rows={8} value={record.markdown} />
       <div className="records-actions">
         <button type="button" className="ui-button ui-button--secondary" onClick={() => void copy()}>
           {MD_COPY_BUTTON}

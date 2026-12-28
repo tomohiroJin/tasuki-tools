@@ -9,7 +9,7 @@
  *   端末には保存しない（その場でファイルに落とすだけ）
  */
 import { useEffect, useRef, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../../copy-result';
 import { downloadTextFile } from '../../platform/download';
 import { localTzOffsetMin } from '../../platform/timezone';
@@ -26,14 +26,7 @@ export function LogExport({
   exportStamp?: ExportStampStore | undefined;
 }) {
   const markdown = useLogMarkdown(rows, exportStamp);
-  const { copy, state } = useCopyText(markdown, { keepFailure: true });
-  // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。行が変わって state が idle に戻っても開いたまま残す
-  const [manualKept, setManualKept] = useState(false);
-  useEffect(() => {
-    if (state === 'failed') setManualKept(true);
-    else if (state === 'done') setManualKept(false);
-  }, [state]);
-  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
+  const { copy, state, manualOpen } = useManualCopy(markdown);
   // 知らせの欄に出す結果の持ち主（最後に押した方）
   const [last, setLast] = useState<'copy' | 'csv'>('copy');
   const [csvDone, setCsvDone] = useState(false);
@@ -82,18 +75,7 @@ export function LogExport({
         {last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : ''}
       </p>
       {manualOpen && (
-        <textarea
-          aria-label={COPY_MANUAL_FIELD}
-          className="ui-input dice-log-export-manual"
-          readOnly
-          rows={6}
-          value={markdown}
-          onFocus={(event) => {
-            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input dice-log-export-manual" rows={6} value={markdown} />
       )}
     </div>
   );

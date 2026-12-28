@@ -5,8 +5,7 @@
  * - 知らせは `role="status"` の 1 か所。コピーに失敗したら、同じ文を選べる欄（`<textarea readonly>`）に出す（checkin-web と同じ作法）
  * - 開票前には置かない（呼ぶ側が開票後だけ描く。`resultMarkdown` も開票前は null）
  */
-import { useEffect, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { resultMarkdown, type VoteView } from '@tasuki/vote-core';
 import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import { MD_COPY_BUTTON, MD_COPY_DONE, MD_COPY_FAILED, MD_COPY_MANUAL_FIELD } from '../copy';
@@ -16,14 +15,7 @@ export const TAKEAWAY_SLOT = 'result';
 
 export function ResultExport({ view, takeaway }: { view: VoteView; takeaway?: TakeawayPort | undefined }) {
   const markdown = resultMarkdown(view) ?? '';
-  const { copy, state } = useCopyText(markdown, { keepFailure: true });
-  // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる
-  const [manualKept, setManualKept] = useState(false);
-  useEffect(() => {
-    if (state === 'failed') setManualKept(true);
-    else if (state === 'done') setManualKept(false);
-  }, [state]);
-  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
+  const { copy, state, manualOpen } = useManualCopy(markdown);
   if (markdown === '') return null;
 
   return (
@@ -38,18 +30,7 @@ export function ResultExport({ view, takeaway }: { view: VoteView; takeaway?: Ta
         {state === 'done' ? MD_COPY_DONE : state === 'failed' ? MD_COPY_FAILED : ''}
       </p>
       {manualOpen && (
-        <textarea
-          aria-label={MD_COPY_MANUAL_FIELD}
-          className="ui-input vote-export-manual"
-          readOnly
-          rows={8}
-          value={markdown}
-          onFocus={(event) => {
-            // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-            event.currentTarget.select();
-            event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-          }}
-        />
+        <ManualCopyField label={MD_COPY_MANUAL_FIELD} className="ui-input vote-export-manual" rows={8} value={markdown} />
       )}
     </div>
   );

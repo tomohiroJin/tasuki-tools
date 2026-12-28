@@ -7,7 +7,7 @@
  * agenda・checkin・track の記録の画面とは別に持つ（共有するのは、その場の確かめ `InlineConfirm` まで。一覧と保存は知識が違う）。
  */
 import { useRef, useState } from 'react';
-import { useCopyText } from '@tasuki/invite-ui';
+import { useCopyText, ManualCopyField } from '@tasuki/invite-ui';
 import { InlineConfirm } from '@tasuki/web-kit/room';
 import {
   HISTORY_BACK_HOME,
@@ -115,18 +115,7 @@ function Detail({ record, onDelete }: { record: ResultRecord; onDelete: () => vo
   const { copy, state } = useCopyText(record.markdown, { keepFailure: true });
   return (
     <div className="roulette-history-detail ui-stack ui-stack--tight">
-      <textarea
-        aria-label={HISTORY_MARKDOWN_FIELD}
-        className="ui-input roulette-history-markdown"
-        readOnly
-        rows={8}
-        value={record.markdown}
-        onFocus={(event) => {
-          // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
-          event.currentTarget.select();
-          event.currentTarget.setSelectionRange(0, event.currentTarget.value.length);
-        }}
-      />
+      <ManualCopyField label={HISTORY_MARKDOWN_FIELD} className="ui-input roulette-history-markdown" rows={8} value={record.markdown} />
       <div className="roulette-history-actions">
         <button type="button" className="ui-button ui-button--secondary" onClick={() => void copy()}>
           {HISTORY_COPY_BUTTON}
