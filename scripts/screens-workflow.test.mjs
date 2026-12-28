@@ -26,7 +26,8 @@ const job = (workflow, name) => {
 const code = (j) => stripComments(j.lines.map((l) => l.text).join("\n"));
 const stepsOf = (workflow, name) => splitSteps(job(workflow, name).lines).map((s) => stripComments(s.text, { dropBlank: true }));
 const SCOPE_ID = /^\s*- id: scope\s*$/m;
-// screens の準備の段は、すべての段に continue-on-error を持つ（e2e-shard にはない）。写しの比べでは外す
+// screens の準備の段は、すべての段に continue-on-error を持つ。e2e-shard は apt のキャッシュの段だけが持つ（#856。
+// どの段が持つかは ci-apt-cache.test.mjs が見る）ので、写しの比べでは両側から外す
 const withoutContinue = (step) => step.split("\n").filter((l) => !/^\s*continue-on-error: true\s*$/.test(l)).join("\n");
 
 describe("screens ジョブは見せるだけで PR を赤くしない（#806）", () => {
@@ -119,7 +120,7 @@ describe("scope の出力の名前が、ci-scope.mjs の出す名前と合う", 
 
 describe("準備の段が e2e-shard と同じ（scope の出力の名前だけが違う）", () => {
   const prep = (name, rename) => {
-    const steps = stepsOf(CI, name).map((s) => normalizeStep(name === "screens" ? withoutContinue(s) : s));
+    const steps = stepsOf(CI, name).map((s) => normalizeStep(withoutContinue(s)));
     const build = steps.findIndex((s) => /^\s*- run: pnpm build$/m.test(s));
     assert.ok(build > 0, `${name} に pnpm build の段がありません`);
     return steps.slice(0, build + 1).map((s) => (rename ? s.replaceAll("outputs.screens", "outputs.code") : s));

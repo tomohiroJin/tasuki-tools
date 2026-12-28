@@ -38,10 +38,11 @@ describe("e2e-webkit の準備の段が e2e-shard ジョブと同じ（#674）",
     assert.deepEqual(webkit.map(asChromium), e2e);
   });
 
-  test("読み替えが当たるのはブラウザの 3 段だけ（キャッシュの鍵・導入・OS の依存）", () => {
+  test("読み替えが当たるのはブラウザの 4 段だけ（キャッシュの鍵 2 つ・導入・OS の依存）", () => {
     const touched = stepsOf(CI, "e2e-webkit").prep.filter((s) => s.includes("webkit"));
-    assert.equal(touched.length, 3, touched.join("\n---\n"));
+    assert.equal(touched.length, 4, touched.join("\n---\n"));
     assert.ok(touched.some((s) => s.includes("key: playwright-${{ steps.playwright-version.outputs.version }}-webkit")));
+    assert.ok(touched.some((s) => s.includes("key: apt-webkit-")));
     assert.ok(touched.some((s) => s.includes("playwright install --with-deps webkit")));
     assert.ok(touched.some((s) => s.includes("playwright install-deps webkit")));
   });
