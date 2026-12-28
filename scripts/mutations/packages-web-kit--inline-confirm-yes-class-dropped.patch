@@ -1,0 +1,21 @@
+# 変異: inline-confirm-yes-class-dropped
+#
+# 検出を期待するテスト:
+#   - tests/inline-confirm.test.tsx
+#
+# #856 B3。その場で確かめる部品の「はい」に、渡したクラスが付かない。危険色の「消す」が、使う所すべてで素のボタンになる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--inline-confirm-yes-class-dropped.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--inline-confirm-yes-class-dropped.patch
+diff --git a/packages/web-kit/src/room/inline-confirm.tsx b/packages/web-kit/src/room/inline-confirm.tsx
+--- a/packages/web-kit/src/room/inline-confirm.tsx
++++ b/packages/web-kit/src/room/inline-confirm.tsx
+@@ -50,7 +50,6 @@
+         </button>
+         <button
+           type="button"
+-          className={classNames.yes}
+           disabled={disabled}
+           onClick={() => {
+             if (afterYes === 'close') confirm.close();

@@ -67,6 +67,39 @@ describe('InlineConfirm', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('Given すべてのクラスを渡す / When 開く / Then 文・ボタンの行・はいに、渡したクラスが付く', () => {
+    // Given
+    const { container } = render(element({ text: 't' }));
+
+    // When
+    open();
+
+    // Then: 自動の id だけ伏せて、残りを手で書いた形と比べる
+    const id = screen.getByText('本当に消しますか').id;
+    expect(id).not.toBe('');
+    expect(container.innerHTML.replaceAll(id, 'ID')).toBe(
+      '<div class="g" role="group" aria-labelledby="ID"><p id="ID" class="t">本当に消しますか</p>' +
+        '<div class="a"><button type="button" class="ui-button ui-button--secondary ui-button--sm">やめる</button>' +
+        '<button type="button" class="y">消す</button></div></div>',
+    );
+  });
+
+  it('Given 一度やめて元のボタンへ戻った close の確かめ / When 開き直してはい / Then 前の「戻す」は残っておらず、フォーカスを戻さない', () => {
+    // Given
+    render(element({ afterYes: 'close' }));
+    open();
+    fireEvent.click(button('やめる'));
+    expect(document.activeElement).toBe(button('全部消す'));
+
+    // When
+    open();
+    fireEvent.click(button('消す'));
+
+    // Then
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('Given 確かめを開いた / When やめる / Then 確定せずに閉じ、元のボタンへフォーカスを戻す', () => {
     // Given
     const onConfirm = vi.fn();

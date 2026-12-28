@@ -1,0 +1,21 @@
+# 変異: inline-confirm-return-flag-not-cleared
+#
+# 検出を期待するテスト:
+#   - tests/inline-confirm.test.tsx
+#
+# #856 B3。その場で確かめる部品が、元のボタンへ戻した後も「戻す」印を下ろさない。一度やめた後に開き直して「はい」を押すと、戻さないはずの所でも元のボタンへフォーカスが飛ぶ。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--inline-confirm-return-flag-not-cleared.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--inline-confirm-return-flag-not-cleared.patch
+diff --git a/packages/web-kit/src/room/use-inline-confirm.ts b/packages/web-kit/src/room/use-inline-confirm.ts
+--- a/packages/web-kit/src/room/use-inline-confirm.ts
++++ b/packages/web-kit/src/room/use-inline-confirm.ts
+@@ -24,7 +24,6 @@
+     // （待ち続けると、押せるようになった後に、使っていない人の元のボタンへフォーカスが飛ぶ）
+     if (!asking && returnFocus) {
+       if (openRef.current !== null && !openRef.current.disabled) openRef.current.focus();
+-      setReturnFocus(false);
+     }
+   }, [asking, returnFocus]);
+ 

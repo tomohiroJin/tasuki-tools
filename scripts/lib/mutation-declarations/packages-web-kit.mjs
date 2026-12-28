@@ -135,6 +135,20 @@ export const PKG_MUTATIONS = [
     note: "#856 B3。その場で確かめる部品（`InlineConfirm`・`useInlineConfirm`）の骨組み。",
   },
   {
+    label: "その場で確かめる部品が、元のボタンへ戻した後も「戻す」印を下ろさない",
+    patch: "packages-web-kit--inline-confirm-return-flag-not-cleared.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/inline-confirm.test.tsx"],
+    note: "#856 B3 のレビュー。一度やめた後に開き直して「はい」を押すと、戻さないはずの所でも元のボタンへフォーカスが飛ぶ。",
+  },
+  {
+    label: "その場で確かめる部品の「はい」に、渡したクラスが付かない",
+    patch: "packages-web-kit--inline-confirm-yes-class-dropped.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/inline-confirm.test.tsx"],
+    note: "#856 B3 のレビュー。危険色の「消す」が、使う所すべてで素のボタンになる。",
+  },
+  {
     id: 1401,
     label: "ClampedName が書体の完了（loadingdone）で測り直さない",
     patch: "m1401-clamped-name-no-font-remeasure.patch",
