@@ -1,0 +1,13 @@
+diff --git a/packages/invite-ui/src/ManualCopyField.tsx b/packages/invite-ui/src/ManualCopyField.tsx
+index 3681da2da..a92b2b6b2 100644
+--- a/packages/invite-ui/src/ManualCopyField.tsx
++++ b/packages/invite-ui/src/ManualCopyField.tsx
+@@ -16,7 +16,7 @@ export function ManualCopyField({ label, value, rows, className }: ManualCopyFie
+       className={className}
+       readOnly
+       rows={rows}
+-      value={value}
++      defaultValue={value}
+       onFocus={(event) => {
+         // iOS Safari は readOnly の欄で select() だけでは全文が選ばれないことがあるので、範囲も指す
+         event.currentTarget.select();

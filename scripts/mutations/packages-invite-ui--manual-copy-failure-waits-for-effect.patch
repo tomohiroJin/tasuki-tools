@@ -1,0 +1,12 @@
+diff --git a/packages/invite-ui/src/use-manual-copy.ts b/packages/invite-ui/src/use-manual-copy.ts
+index 2247bd8f0..5b68aeb1e 100644
+--- a/packages/invite-ui/src/use-manual-copy.ts
++++ b/packages/invite-ui/src/use-manual-copy.ts
+@@ -17,6 +17,6 @@ export function useManualCopy(text: string) {
+     if (state === 'failed') setManualKept(true);
+     else if (state === 'done') setManualKept(false);
+   }, [state]);
+-  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
++  const manualOpen = manualKept && state === 'idle';
+   return { copy, state, manualOpen } as const;
+ }

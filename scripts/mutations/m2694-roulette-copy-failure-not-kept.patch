@@ -1,13 +1,13 @@
-diff --git a/apps/roulette-web/src/components/ResultCopy.tsx b/apps/roulette-web/src/components/ResultCopy.tsx
-index da2b34da..7c4a6e5a 100644
---- a/apps/roulette-web/src/components/ResultCopy.tsx
-+++ b/apps/roulette-web/src/components/ResultCopy.tsx
-@@ -23,7 +23,7 @@ export function ResultCopy({ result, roomCode, recordable }: { result: RouletteR
-   // （順番に回すは、一巡が開き終わったときの 1 件だけ。途中の列は残さない）
-   const [recordId] = useState(defaultNewId);
-   const saveFailed = useSaveRecord(recordOf(result, markdown, stamp.wallMs, recordId), recordable);
--  const { copy, state } = useCopyText(markdown, { keepFailure: true });
-+  const { copy, state } = useCopyText(markdown);
-   // 手で選ぶ欄は、失敗した試みで開き、成功した試みで閉じる。文が変わって state が idle に戻っても開いたまま残す
+diff --git a/packages/invite-ui/src/use-manual-copy.ts b/packages/invite-ui/src/use-manual-copy.ts
+index 2247bd8f0..34b8735fd 100644
+--- a/packages/invite-ui/src/use-manual-copy.ts
++++ b/packages/invite-ui/src/use-manual-copy.ts
+@@ -11,7 +11,7 @@ import { useCopyText } from './use-copy-text.js';
+  * 開いているかは呼んだ部品が持つので、部品が外れると閉じる。外れても残したいときは、`useCopyText` を使って外で持つ。
+  */
+ export function useManualCopy(text: string) {
+-  const { copy, state } = useCopyText(text, { keepFailure: true });
++  const { copy, state } = useCopyText(text);
    const [manualKept, setManualKept] = useState(false);
    useEffect(() => {
+     if (state === 'failed') setManualKept(true);

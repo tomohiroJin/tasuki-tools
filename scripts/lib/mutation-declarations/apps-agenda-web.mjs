@@ -873,7 +873,7 @@ export const PKG_MUTATIONS = [
     patch: "m2681-agenda-summary-copy-manual-field-kept-after-success.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/summary-copy.test.tsx"],
-    note: RESERVED_2670_2684 + " " + "#676 の敵対的レビュー。失敗の後に成功したら欄が消える。",
+    note: RESERVED_2670_2684 + " " + "#676 の敵対的レビュー。失敗の後に成功したら欄が消える。#856: 壊す場所は `packages/invite-ui` の `useManualCopy`。",
   },
   {
     id: 2682,

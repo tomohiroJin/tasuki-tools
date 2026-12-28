@@ -1,13 +1,13 @@
 diff --git a/apps/agenda-web/src/components/SummaryCopy.tsx b/apps/agenda-web/src/components/SummaryCopy.tsx
-index 0237b99a..8822ac5c 100644
+index 5cccc0f76..7cec30ebf 100644
 --- a/apps/agenda-web/src/components/SummaryCopy.tsx
 +++ b/apps/agenda-web/src/components/SummaryCopy.tsx
-@@ -27,7 +27,7 @@ export function SummaryCopy({ view, wallNow }: Props) {
-     if (state === 'failed') setManualKept(true);
-     else if (state === 'done') setManualKept(false);
-   }, [state]);
--  const manualOpen = state === 'failed' || (manualKept && state === 'idle');
-+  const manualOpen = manualKept && state === 'idle';
- 
-   return (
-     <div className="summary-copy">
+@@ -36,7 +36,7 @@ export function SummaryCopy({ view, at, takeaway }: Props) {
+         </p>
+         {takeaway && <TakeawayPutButton port={takeaway} slot="summary" markdown={markdown} />}
+       </div>
+-      {manualOpen && (
++      {manualOpen && state !== 'failed' && (
+         <ManualCopyField label={SUMMARY_COPY_MANUAL_FIELD} className="ui-input summary-copy-manual" rows={8} value={markdown} />
+       )}
+     </div>
