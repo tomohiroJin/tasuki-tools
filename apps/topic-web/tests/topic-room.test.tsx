@@ -782,7 +782,7 @@ describe('操作できない間', () => {
     // When
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
     // Then
-    expect(screen.getByText(copy.RETRY_WAITING_TEXT)).toBeInTheDocument();
+    expect(screen.getByText('参加を待っています。自動で入り直しています…')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'FizzBuzz' })).toBeInTheDocument();
     vi.useRealTimers();
   });

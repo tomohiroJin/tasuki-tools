@@ -26,7 +26,7 @@ import { openTopicTool } from '../support/topic';
 
 type Tool = 'poker' | 'topic' | 'agenda';
 
-/** 画面の既定のエラーの文（poker の `DEFAULT_ERROR_MESSAGE`・お題ツールの `DEFAULT_ERROR_TEXT`）。 */
+/** 画面の既定のエラーの文（poker の `DEFAULT_ERROR_MESSAGE`・お題ツールの `TOOL_ROOM_SYNC_TEXT.defaultError`）。 */
 const ERROR_TEXT = '操作を完了できませんでした';
 const STALE = /同期できていません/;
 const UNREACHABLE = /同期サーバーに接続できません/;

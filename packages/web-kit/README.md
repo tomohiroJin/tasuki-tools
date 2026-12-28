@@ -25,6 +25,8 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
   ツール固有のフレームとコマンドは持たず、受けたフレームは `onFrame` でツールのフックへ渡す。
   呼びかけの知らせ（`room.call`・#677）は、ツールが渡す**必須の** `parseCall` で `parse` より先に見分け、最新の 1 つを `call`・`dismissCall()` に持つ
   （見分けは各アプリの純粋な層が `RoomCallFrameSchema` で行う。web-kit は room-core・protocol を読まない）
+- `TOOL_ROOM_SYNC_TEXT` — `useToolRoomSync` が出す文 3 つ（既定のエラー・混雑の待ち・使い切り）の正本。使う道具は同じ文を出すので、
+  引数では受け取らない。書体の base 層に収まるかは `tests/tool-room-sync-copy.test.ts` が測る
 
 使っているのは各アプリの同期フック。
 

@@ -20,19 +20,12 @@ import { takeawayPutCommand, type DepartureReason, type RoomCall } from '@tasuki
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { buildSyncUrl, type ConnectionNoticeKind, type ConnectionStatus } from '@tasuki/sync-client';
 import { useToolRoomSync } from '@tasuki/web-kit/sync';
-import { DEFAULT_ERROR_TEXT, RETRY_EXHAUSTED_TEXT, RETRY_WAITING_TEXT } from '../copy';
 import { parseDiceRoomCall, parseDiceTakeawayReceipt, parseDiceWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function diceSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'dice');
 }
-
-const TEXTS = {
-  defaultError: DEFAULT_ERROR_TEXT,
-  retryWaiting: RETRY_WAITING_TEXT,
-  retryExhausted: RETRY_EXHAUSTED_TEXT,
-} as const;
 
 export interface DiceSync {
   readonly status: ConnectionStatus;
@@ -85,7 +78,6 @@ export function useDiceSync(roomCode: string): DiceSync {
     parseCall: parseDiceRoomCall,
     takeaway: { encode: takeawayPutCommand, parseReceipt: parseDiceTakeawayReceipt },
     parse: parseDiceWebMessage,
-    texts: TEXTS,
     onFrame: (msg, handlers) => {
       switch (msg.type) {
         case 'dice':

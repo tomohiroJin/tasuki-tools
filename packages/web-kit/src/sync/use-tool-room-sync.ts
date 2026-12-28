@@ -30,6 +30,7 @@ import {
 } from '@tasuki/sync-client';
 import type { RoomCallView } from '../room/room-call-view.js';
 import type { TakeawayPort } from '../room/takeaway-view.js';
+import { TOOL_ROOM_SYNC_TEXT } from './tool-room-sync-copy.js';
 import { useJoinRetry } from './use-join-retry.js';
 import { useTakeawayPut, type TakeawayReceiptView } from './use-takeaway-put.js';
 
@@ -75,14 +76,6 @@ export interface ToolRoomSyncOptions<Frame, Call extends RoomCallView = RoomCall
     readonly encode: (slot: string, markdown: string) => Record<string, unknown> | null;
     readonly parseReceipt: (raw: string) => TakeawayReceiptView | null;
   };
-  readonly texts: {
-    /** サーバーの文が空のときに見せる文。 */
-    readonly defaultError: string;
-    /** 混雑で待って入り直しているとき。 */
-    readonly retryWaiting: string;
-    /** 混雑の試行を使い切ったとき。 */
-    readonly retryExhausted: string;
-  };
 }
 
 export interface ToolRoomSync<Call extends RoomCallView = RoomCallView> {
@@ -118,6 +111,8 @@ export interface ToolRoomSync<Call extends RoomCallView = RoomCallView> {
   send(command: Record<string, unknown>): void;
 }
 
+const RETRY_TEXTS = { waiting: TOOL_ROOM_SYNC_TEXT.retryWaiting, exhausted: TOOL_ROOM_SYNC_TEXT.retryExhausted } as const;
+
 export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>(
   options: ToolRoomSyncOptions<Frame, Call>,
 ): ToolRoomSync<Call> {
@@ -146,7 +141,7 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
   const takeawayPut = useTakeawayPut({ sendIfOpen, encode: encodeTakeaway, roomCode });
   const { onReceipt: onTakeawayReceipt, onClosed: onTakeawayClosed } = takeawayPut;
 
-  const retry = useJoinRetry({ waiting: options.texts.retryWaiting, exhausted: options.texts.retryExhausted });
+  const retry = useJoinRetry(RETRY_TEXTS);
   const { rateLimited, cancel: cancelRetry, reset: resetRetry } = retry;
   /**
    * `sendJoin` で送った直近の名前（玄関の `use-hub-sync.ts` の `lastJoinRef` と同じ考え方）。
@@ -201,7 +196,7 @@ export function useToolRoomSync<Frame, Call extends RoomCallView = RoomCallView>
       },
       failed: (code, message) => {
         // 規則は玄関以外のツールの画面で共通（`@tasuki/sync-client`。写しを持たない）。
-        const plan = planForJoinError(code, message, optionsRef.current.texts.defaultError);
+        const plan = planForJoinError(code, message, TOOL_ROOM_SYNC_TEXT.defaultError);
         switch (plan.kind) {
           case 'gone':
             // 残すと、消えたルームへ毎回入り直そうとする（poker・玄関と同じ扱い）。

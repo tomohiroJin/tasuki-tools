@@ -1,19 +1,7 @@
-/**
- * コードの分からないエラーに出す既定の文言（#378）。
- *
- * timer・poker・topic・roulette の 4 つで同じ文にそろえてある。core と web アプリの
- * 写しは 1 つの定数を共有できない（`docs/adr/0017`）ので、それぞれのテストが同じ文を固定する。
- * core の 2 つは `apps/tasuki-sync/test/default-error-text.test.ts` が見る。
- */
+/** 上限の文言（#458）。既定のエラーの文は web-kit の `tests/tool-room-sync-copy.test.ts` が見る。 */
 import { describe, it, expect } from 'vitest';
 import { rouletteErrorMessageFor } from '@tasuki/roulette-core';
-import { DEFAULT_ERROR_TEXT, NONE_ADDED_OVERFLOW_TEXT, overflowText } from '../src/copy';
-
-describe('既定のエラーの文言（#378）', () => {
-  it('Given 既定の文言 / When 見る / Then ほかのツールと同じ句点なしの文', () => {
-    expect(DEFAULT_ERROR_TEXT).toBe('操作を完了できませんでした');
-  });
-});
+import { NONE_ADDED_OVERFLOW_TEXT, overflowText } from '../src/copy';
 
 describe('上限の文言はサーバーの TOO_MANY_GUESTS と同じ前半を持つ（#458）', () => {
   it('Given 上限の知らせ / When 前半を見る / Then サーバーの文と同じ', () => {

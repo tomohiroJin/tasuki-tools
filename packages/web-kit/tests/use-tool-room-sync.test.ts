@@ -8,6 +8,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { joinRetryDelayMs, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { TOOL_ROOM_SYNC_TEXT } from '../src/sync/tool-room-sync-copy.js';
 import { useToolRoomSync, type ToolRoomFrameHandlers } from '../src/sync/use-tool-room-sync.js';
 import { ScriptedWebSocket, latestSocket } from '@tasuki/test-css/scripted-web-socket';
 
@@ -17,7 +18,6 @@ type Frame =
   | { type: 'state'; value: number };
 
 const RESUME = { code: 'R1', participantId: 'p1', resumeToken: 't1', displayName: 'あや' };
-const TEXTS = { defaultError: '既定の文', retryWaiting: '待っています', retryExhausted: '諦めました' };
 
 beforeEach(() => {
   ScriptedWebSocket.instances = [];
@@ -68,7 +68,6 @@ function setup() {
         return typeof value.type === 'string' ? (value as Frame) : null;
       },
       onFrame,
-      texts: TEXTS,
     }),
   );
   return { hook, states };
@@ -133,6 +132,17 @@ describe('useToolRoomSync', () => {
     expect(hook.result.current.error).toBeNull();
   });
 
+  it('Given 入った / When 文の空の失敗が届く / Then 既定の文を見せる', () => {
+    // Given
+    saveResumeIdentity(RESUME);
+    const { hook } = setup();
+    act(() => latestSocket().open());
+    // When
+    act(() => latestSocket().deliver({ type: 'error', code: 'X', message: '' }));
+    // Then
+    expect(hook.result.current.error).toBe(TOOL_ROOM_SYNC_TEXT.defaultError);
+  });
+
   it.each([
     ['ROOM_NOT_FOUND', 'gone'],
     ['LEFT_ROOM', 'self'],
@@ -180,7 +190,7 @@ describe('useToolRoomSync', () => {
       act(() => vi.advanceTimersByTime(60_000));
     }
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
-    expect(hook.result.current.retryNotice).toBe(TEXTS.retryExhausted);
+    expect(hook.result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryExhausted);
     // When
     act(() => latestSocket().drop());
     act(() => vi.advanceTimersByTime(60_000));
@@ -188,7 +198,7 @@ describe('useToolRoomSync', () => {
     // Then
     expect(hook.result.current.retryNotice).toBeNull();
     act(() => latestSocket().deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' }));
-    expect(hook.result.current.retryNotice).toBe(TEXTS.retryWaiting);
+    expect(hook.result.current.retryNotice).toBe(TOOL_ROOM_SYNC_TEXT.retryWaiting);
   });
 
   it('Given 入った / When コマンドを送る / Then 操作の失敗の知らせを下ろしてから送る', () => {
@@ -221,7 +231,6 @@ describe('useToolRoomSync の呼びかけの知らせ（#677）', () => {
           return typeof value.type === 'string' ? (value as Frame) : null;
         },
         onFrame: () => undefined,
-        texts: TEXTS,
       }),
     );
     return { hook, parsed };
@@ -307,7 +316,6 @@ describe('useToolRoomSync の呼びかけの知らせ（#677）', () => {
           parseCall,
           parse: (raw) => JSON.parse(raw) as Frame,
           onFrame: () => undefined,
-          texts: TEXTS,
         }),
       { initialProps: { roomCode: 'R1' } },
     );
@@ -346,7 +354,6 @@ describe('useToolRoomSync の持ち帰り（#741）', () => {
           if (frame.type === 'room.joined') handlers.joined(frame);
         },
         takeaway: { encode: (slot, markdown) => ({ command: 'takeaway.put', slot, markdown }), parseReceipt },
-        texts: TEXTS,
       }),
     );
     act(() => latestSocket().open());

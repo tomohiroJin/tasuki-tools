@@ -1,0 +1,23 @@
+# 変異 packages-web-kit--room-sync-text-outside-font-base
+#
+# 検出を期待するテスト:
+#   - packages/web-kit/tests/tool-room-sync-copy.test.ts
+#     「Given 同期の文 3 つ / When 常用の層の範囲に当てる / Then 外れる字は無く、件数は 3」
+#
+# #856 同期の混雑の待ちの文を、poker の「混み合っています」に替える。「混」が書体の常用の層に無く、8 つの道具で別の書体の字が混ざる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-web-kit--room-sync-text-outside-font-base.patch
+# 復元: git apply -R scripts/mutations/packages-web-kit--room-sync-text-outside-font-base.patch
+diff --git a/packages/web-kit/src/sync/tool-room-sync-copy.ts b/packages/web-kit/src/sync/tool-room-sync-copy.ts
+--- a/packages/web-kit/src/sync/tool-room-sync-copy.ts
++++ b/packages/web-kit/src/sync/tool-room-sync-copy.ts
+@@ -9,7 +9,7 @@
+   /** 参加や操作の失敗で、サーバーの文が空のとき */
+   defaultError: '操作を完了できませんでした',
+   /** 混雑で待って入り直しているとき */
+-  retryWaiting: '参加を待っています。自動で入り直しています…',
++  retryWaiting: '混み合っています。自動で入り直しています…',
+   /** 混雑の試行を使い切ったとき */
+   retryExhausted: '参加できません。時間をおいてから再読込してください',
+ } as const;
