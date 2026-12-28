@@ -9,7 +9,8 @@
  * - 数え方: vitest はファイルの行の時間（読み込みと環境の用意は含まない）。bun test（同期サーバー）はテストごとの時間の
  *   ファイルごとの和（beforeAll は含まない）。`node --test`（packages/ui）はファイル名を出さないので含まない。
  * - 総数（vitest の `Test Files`・bun の `Ran … tests across … files`）はパッケージごとに比べる。足りなければ注記し、
- *   総数の行が無いパッケージ（ほかの失敗で turbo が止めた）は名前を出す。
+ *   総数の行が無いパッケージ（ほかの失敗で turbo が止めた）は名前を出す。始まる前に止まったパッケージはログに名前が出ないので、
+ *   turbo の締めの行（`Tasks: 成功 successful, 全体 total`）が揃わなければ、欠けがありうると書く。
  * - `pnpm test` を流していないログは、そう書いて終了コード 0。流したのに 1 件も読めなければ終了コード 1
  *   （出力の形が変わったのに空の表で緑にしない。憲法 VII）。**見せるだけ**で、遅くても赤にしない。
  */
@@ -31,6 +32,7 @@ const BUN_TIME = /\[([\d.]+)(ms|s)\]$/;
 const BUN_RECAP = /^\d+ tests? (?:failed|skipped|todo):$/;
 const BUN_TOTAL = /^Ran (\d+) tests? across (\d+) files?\./;
 const NODE_TOTAL = /^ℹ tests \d+$/;
+const TURBO_TOTAL = /^\s*Tasks:\s+(\d+) successful, (\d+) total\s*$/;
 
 const toMs = (value, unit) => Number(value) * (unit === "s" ? 1000 : 1);
 
@@ -38,7 +40,7 @@ export function parseTestLog(log) {
   const lines = log.split("\n").map((l) => l.replace(TIMESTAMP, "").replace(ANSI, "").replace(/\r$/, ""));
   if (!lines.some((l) => l.startsWith("##[group]"))) throw new Error("GitHub Actions のジョブのログではありません（##[group] がありません）");
   const start = lines.indexOf("##[group]Run pnpm test");
-  if (start < 0) return { ran: false, files: [], stopped: [], short: [] };
+  if (start < 0) return { ran: false, files: [], stopped: [], short: [], completed: false };
 
   const files = [];
   const bunFiles = new Map();
@@ -49,6 +51,7 @@ export function parseTestLog(log) {
   const packages = new Map();
   const seen = () => packages.get(pkg) ?? packages.set(pkg, { vitest: 0, finished: false }).get(pkg);
   const short = [];
+  let completed = false;
   for (const line of lines.slice(start + 1)) {
     if (line.startsWith("##[group]Run ")) break;
     const task = TASK.exec(line);
@@ -57,6 +60,8 @@ export function parseTestLog(log) {
       seen();
       continue;
     }
+    const turbo = TURBO_TOTAL.exec(line);
+    if (turbo) completed = turbo[1] === turbo[2];
     const vitest = VITEST_FILE.exec(line);
     if (vitest) {
       seen().vitest++;
@@ -103,16 +108,17 @@ export function parseTestLog(log) {
   files.push(...[...bunFiles.values()].filter((f) => f.tests > 0));
   files.sort((a, b) => b.ms - a.ms || (`${a.pkg} ${a.file}` < `${b.pkg} ${b.file}` ? -1 : 1));
   const stopped = [...packages].filter(([, p]) => !p.finished).map(([name]) => name).sort();
-  return { ran: true, files, stopped, short };
+  return { ran: true, files, stopped, short, completed };
 }
 
-export function formatMarkdown({ ran, files, stopped, short }) {
+export function formatMarkdown({ ran, files, stopped, short, completed }) {
   const out = ["## 遅い単体テストファイル", ""];
   if (!ran) {
     out.push("`pnpm test` は流れていません（コードに関わらない変更では流さない。流したはずのときは `ci` の先の段の失敗を見てください）。", "");
     return out.join("\n");
   }
   out.push(`読めた ${files.length} ファイルの上位 ${Math.min(TOP, files.length)} 件。並列に走るので、和はジョブの時間になりません。`);
+  if (!completed) out.push("", "**`pnpm test` は最後まで流れていません。** 始まる前に止まったパッケージは、名前が出ないまま表から欠けています。");
   if (stopped.length > 0) out.push("", `**途中で止まったパッケージ ${stopped.length} 件**（ほかの失敗で turbo が止めた。表はその分が欠けています）: ${stopped.join("・")}`);
   if (short.length > 0) out.push("", `**時間を読み切れていません**（飛ばしたファイルか、出力の形の変化）: ${short.join("、")}`);
   out.push("", "| パッケージ | ファイル | テスト | 時間（ms） |", "|---|---|---:|---:|");

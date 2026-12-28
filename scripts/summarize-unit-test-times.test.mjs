@@ -77,6 +77,17 @@ describe("parseTestLog", () => {
     assert.deepEqual(result.short, ["@tasuki/b は 2 ファイルのうち 1 件"]);
   });
 
+  test("turbo の締めの行の成功と全体が揃ったときだけ、最後まで流れたとする（始まる前に止まったパッケージはログに名前が無い）", () => {
+    const body = ["##[group]@tasuki/a:test", " ✓ tests/a1.test.ts (1 test) 5ms", " Test Files  1 passed (1)"];
+    const parse = (...rest) => parseTestLog(ran(...body, ...rest));
+
+    assert.equal(parse(" Tasks:    52 successful, 52 total").completed, true);
+    assert.equal(parse(" Tasks:    40 successful, 52 total").completed, false);
+    assert.equal(parse().completed, false);
+    // 名前の出ているパッケージだけを見ると、欠けが分からない
+    assert.deepEqual([parse(" Tasks:    40 successful, 52 total").stopped, parse(" Tasks:    40 successful, 52 total").short], [[], []]);
+  });
+
   test("bun test は時間の無い行も数え、複数行の名前は後ろの行の時間を拾う。総数に足りなければ注記する", () => {
     const body = ["##[group]@tasuki/sync:test", "##[group]test/a.test.ts:", "(pass) 速すぎて時間が無い", "##[endgroup]", "##[group]test/b.test.ts:", "(pass) 名前が", "複数行 [3.00ms]", "##[endgroup]"];
     const parse = (total) => parseTestLog(ran(...body, total));
@@ -109,13 +120,14 @@ describe("parseTestLog", () => {
 test("formatMarkdown は上位 10 件だけを出し、止まったパッケージと読み落としを書く", () => {
   const files = Array.from({ length: 11 }, (_, i) => ({ pkg: "@tasuki/x", file: `t${i}.test.ts`, tests: 1, ms: 100 - i }));
 
-  const text = formatMarkdown({ ran: true, files, stopped: ["@tasuki/s"], short: ["@tasuki/x は 12 ファイルのうち 11 件"] });
+  const text = formatMarkdown({ ran: true, files, stopped: ["@tasuki/s"], short: ["@tasuki/x は 12 ファイルのうち 11 件"], completed: false });
 
   assert.equal(text.split("\n").filter((l) => l.startsWith("| @tasuki/x |")).length, 10);
   assert.doesNotMatch(text, /t10\.test\.ts/);
+  assert.match(text, /`pnpm test` は最後まで流れていません/);
   assert.match(text, /途中で止まったパッケージ 1 件\*\*.*: @tasuki\/s\n/);
   assert.match(text, /読み切れていません\*\*.*: @tasuki\/x は 12 ファイルのうち 11 件\n/);
-  assert.doesNotMatch(formatMarkdown({ ran: true, files, stopped: [], short: [] }), /途中で止まった|読み切れて/);
+  assert.doesNotMatch(formatMarkdown({ ran: true, files, stopped: [], short: [], completed: true }), /途中で止まった|読み切れて|最後まで流れていません/);
 });
 
 test("CLI: pnpm test を流したのに 1 件も読めなければ終了コード 1。流していなければ 0", (t) => {
