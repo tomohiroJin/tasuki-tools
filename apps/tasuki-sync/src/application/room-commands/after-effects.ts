@@ -4,7 +4,7 @@
  */
 import { advanceDriver, rotationEntryId, type DomainEvent, type RecordIdGenerator } from "@tasuki/timer-core";
 import { applyEvents, type RoomState } from "../apply-room-level-event.js";
-import { computeIneligibleIndices } from "../timer-snapshot-dto.js";
+import { computeIneligibleIndices } from "../seat-eligibility.js";
 import type { DomainCommandDraft } from "./domain-command.js";
 import { randomOrderFor } from "./shuffle-order.js";
 

@@ -8,11 +8,11 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5549-*.patch
 # 復元: git apply -R scripts/mutations/m5549-*.patch
---- a/apps/amida-web/src/components/SetupPanel.tsx
-+++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -125,7 +125,7 @@
+--- a/apps/amida-web/src/hooks/use-deferred-start.ts
++++ b/apps/amida-web/src/hooks/use-deferred-start.ts
+@@ -51,7 +51,7 @@ export function useDeferredStart({ share
      setStarting(false);
-     saveLastRows(safeLocalStorage(), model.rows);
+     saveLastRows(safeLocalStorage(), shared.model.rows);
      onStart(
 -      draft.rev,
 +      0,

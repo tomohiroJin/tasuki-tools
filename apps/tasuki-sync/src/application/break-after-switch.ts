@@ -14,7 +14,7 @@
  */
 import { breakPolicyOf, evolve, isBreakDue, type TimerState } from "@tasuki/timer-core";
 import type { RoomState } from "./apply-room-level-event.js";
-import { computeIneligibleIndices } from "./timer-snapshot-dto.js";
+import { computeIneligibleIndices } from "./seat-eligibility.js";
 
 /** 交代の切れ目が来たか（運転者が替わった、または走ったまま稼働時間を確定した）。 */
 function reachedSwitchBoundary(before: TimerState, after: TimerState): boolean {

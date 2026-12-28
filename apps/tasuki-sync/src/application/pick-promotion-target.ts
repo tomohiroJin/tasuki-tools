@@ -31,7 +31,7 @@ export function pickPromotionTarget(
   // 拾ってしまう。それで繰り上げると、繰り上がった本人は timer を見ていないのに
   // 唯一のドライバーになり、`seatSkipReason` がその席を不適格と判定し続けて
   // `advanceDriver` が「現状維持＋再アンカー」へ縮退する
-  // （`apps/tasuki-sync/src/application/timer-snapshot-dto.ts` の D21 と同じ理由）。
+  // （`apps/tasuki-sync/src/application/seat-eligibility.ts` の D21 と同じ理由）。
   const presenceRank = (p: Participant): number =>
     isPresentIn(p, TOOL_TIMER) ? SEATED_RANK : AWAY_RANK;
   return candidates.reduce((best, p) => {

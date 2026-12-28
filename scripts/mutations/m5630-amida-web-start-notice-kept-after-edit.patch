@@ -8,9 +8,9 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m5630-*.patch
 # 復元: git apply -R scripts/mutations/m5630-*.patch
---- a/apps/amida-web/src/components/SetupPanel.tsx
-+++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -142,7 +142,7 @@
+--- a/apps/amida-web/src/hooks/use-deferred-start.ts
++++ b/apps/amida-web/src/hooks/use-deferred-start.ts
+@@ -72,7 +72,7 @@ export function useDeferredStart({ share
      if (pendingCounted) shared.submit();
    };
    // 用意のどの書き換えでも、始めるの知らせは消す

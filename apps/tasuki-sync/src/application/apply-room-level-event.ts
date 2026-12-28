@@ -27,7 +27,7 @@ import {
   type TimerState,
 } from "@tasuki/timer-core";
 import type { Room as MembershipRoom } from "@tasuki/room-core";
-import { rotationDisplayNames } from "./timer-snapshot-dto.js";
+import { rotationDisplayNames } from "./occupants.js";
 
 /** 1 ルームの状態一式（名簿と timer の状態。`code` で対になっている）。 */
 export interface RoomState {

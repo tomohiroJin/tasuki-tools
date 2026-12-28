@@ -9,10 +9,10 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m523-*.patch
 # 復元: git apply -R scripts/mutations/m523-*.patch
-diff --git a/apps/tasuki-sync/src/application/checkin-handlers.ts b/apps/tasuki-sync/src/application/checkin-handlers.ts
---- a/apps/tasuki-sync/src/application/checkin-handlers.ts
-+++ b/apps/tasuki-sync/src/application/checkin-handlers.ts
-@@ -186,8 +186,7 @@
+diff --git a/apps/tasuki-sync/src/application/checkin-reveal-grace.ts b/apps/tasuki-sync/src/application/checkin-reveal-grace.ts
+--- a/apps/tasuki-sync/src/application/checkin-reveal-grace.ts
++++ b/apps/tasuki-sync/src/application/checkin-reveal-grace.ts
+@@ -130,8 +130,7 @@ function buildCheckinRevealGrace<H>(deps: Omit<CheckinRevealGraceDeps, "timer">,
      const present = playersOf(state, seats);
      const absent = absentPlayers(room, state, present);
      const opened = applyAutoReveal(state, present);

@@ -160,7 +160,7 @@ export interface DispatchDeps {
   /** 名簿と、あればラウンドを読む（`remove-participant` の事前検査用） */
   loadState: CommitRoomActionDeps['loadState'];
   /**
-   * 人をルームから外す（`handlers.ts` の `removeFromRoom`・#419 G-6）。
+   * 人をルームから外す（`remove-from-room.ts` の `removeFromRoom`・#419 G-6）。
    * 名簿・timer の輪・票と見学の後始末をまとめて行う。poker の配信は票の後始末が行う。
    */
   removeFromRoom: (

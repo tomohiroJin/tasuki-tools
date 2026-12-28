@@ -12,8 +12,10 @@
 # `computeIneligibleIndices` から `apps/tasuki-sync/src/application/timer-snapshot-dto.ts`
 # の `watchingTimerIds` へ移設された**ので、当て直した（Task 8。当て直す前は
 # `git apply` 自体が `patch does not apply` で失敗し、変異検査の全実行が m25 で
-# 止まっていた）。`presenceOf` は移設先で既に import 済みなので import 行の追加は
-# 不要になった。
+# 止まっていた）。
+#
+# **#856 で判定を `apps/tasuki-sync/src/application/seat-eligibility.ts` へ移した**ので、また当て直した。
+# 移した先は `presenceOf` を使っていないので、import の行も足す。
 #
 # 検出を期待するテスト:
 #   - apps/tasuki-sync/test/presence-model.test.ts
@@ -22,16 +24,23 @@
 #       git apply scripts/mutations/m25-*.patch
 # 復元: git checkout -- <対象ファイル>
 #
-diff --git a/apps/tasuki-sync/src/application/timer-snapshot-dto.ts b/apps/tasuki-sync/src/application/timer-snapshot-dto.ts
-index 16603c8..6a37d4b 100644
---- a/apps/tasuki-sync/src/application/timer-snapshot-dto.ts
-+++ b/apps/tasuki-sync/src/application/timer-snapshot-dto.ts
-@@ -198,7 +198,7 @@ function seatSkipReason(
+diff --git a/apps/tasuki-sync/src/application/seat-eligibility.ts b/apps/tasuki-sync/src/application/seat-eligibility.ts
+--- a/apps/tasuki-sync/src/application/seat-eligibility.ts
++++ b/apps/tasuki-sync/src/application/seat-eligibility.ts
+@@ -5,6 +5,7 @@
+  */
+ import {
+   isPresentIn,
++  presenceOf,
+   type Participant as MembershipParticipant,
+   type Room as MembershipRoom,
+ } from "@tasuki/room-core";
+@@ -52,7 +53,7 @@ export function seatSkipReason(
  /** timer に在席している参加者の識別子。 */
- function watchingTimerIds(membership: MembershipRoom): Set<string> {
+ export function watchingTimerIds(membership: MembershipRoom): Set<string> {
    return new Set(
 -    membership.participants.filter((p) => isPresentIn(p, TOOL_TIMER)).map((p) => p.id),
 +    membership.participants.filter((p) => presenceOf(p) === "online").map((p) => p.id),
    );
  }
-
+ 

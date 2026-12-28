@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { loadSyncConfig } from "../src/config.js";
-import { CHECKIN_DISCONNECT_REVEAL_GRACE_MS } from "../src/application/checkin-handlers.js";
+import { CHECKIN_DISCONNECT_REVEAL_GRACE_MS } from "../src/application/checkin-reveal-grace.js";
 import { TRACK_AUTO_STOP_GRACE_MS } from "../src/application/track-auto-stop.js";
 
 describe("loadSyncConfig", () => {

@@ -5,10 +5,11 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { RoomStateMessage, TableView } from '@tasuki/poker-core';
 import { RoomPage } from '../src/pages/RoomPage';
 import type { PokerSync } from '../src/hooks/useSync';
+import { makePokerSync } from './support/poker-sync';
 
 const ROOM_ID = 'ABCD1234';
 /** 遅延読み込みの塊を待つ上限。並列のテストの負荷では findBy の既定（1 秒）を超えることがある */
@@ -32,37 +33,7 @@ function state(table?: TableView): RoomStateMessage {
 let closeGame: ReturnType<typeof vi.fn<PokerSync['closeGame']>>;
 
 function makeSync(snapshot: RoomStateMessage): PokerSync {
-  return {
-    status: 'open',
-    everConnected: true,
-    failedAttempts: 0,
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (roomId: string) => `https://example.test/?room=${roomId}`,
-    snapshot,
-    topic: null,
-    joinedThisConnection: true,
-    error: null,
-    syncStale: false,
-    notice: 'none',
-    clearError: () => {},
-    joinRoom: () => {},
-    checkRoom: () => {},
-    vote: () => {},
-    reveal: () => {},
-    setItem: () => {},
-    revote: () => {},
-    nextItem: () => {},
-    setPoints: () => {},
-    setSpectator: () => {},
-    removeParticipant: () => {},
-    departed: null,
-    setRecording: () => {},
-    renameGroup: () => {},
-    exchangeCards: () => {},
-    dealAgain: () => {},
-    closeGame,
-  };
+  return makePokerSync({ snapshot, closeGame });
 }
 
 const playing: TableView = {

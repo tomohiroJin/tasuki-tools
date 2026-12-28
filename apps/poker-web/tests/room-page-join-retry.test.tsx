@@ -26,7 +26,8 @@ import {
   RETRY_WAITING_WITHOUT_NAME_TEXT,
 } from '../src/join-retry-plan';
 import { joinRetryDelayMs } from '@tasuki/sync-client';
-import { clearResumeIdentity, loadResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { clearResumeIdentity, saveResumeIdentity } from '@tasuki/sync-client';
+import { makePokerSync, ROOM_ACTIONS, viFns } from './support/poker-sync';
 
 /**
  * 諦めるまでの試行回数を、**公開された振る舞いから導く**。
@@ -67,40 +68,15 @@ function rateLimited(): SyncError {
 
 /** 画面へ渡す同期の状態。既定は「繋がっていて、まだ何も起きていない」。 */
 function makeSync(over: Partial<PokerSync> = {}): PokerSync {
-  return {
-    status: 'open',
-    everConnected: true,
-    failedAttempts: 0,
-    snapshot: null,
-    topic: null,
+  return makePokerSync({
     joinedThisConnection: false,
-    syncStale: false,
-    notice: 'none',
-    error: null,
-    clearError: vi.fn(),
-    // **保存の読み書きは本物を通す。** ここを偽物にすると、保存済みの組で入り直す
-    // 経路（#147）が「保存を読んでいるか」を確かめられなくなる。
-    storedIdentity: loadResumeIdentity,
-    forgetIdentity: clearResumeIdentity,
-    inviteUrl: (roomId: string) => `https://example.test/?room=${roomId}`,
+    // **保存の読み書きは本物を通す**（`support/poker-sync.ts` の既定）。偽物にすると、保存済みの組で
+    // 入り直す経路（#147）が「保存を読んでいるか」を確かめられなくなる。
     joinRoom,
     checkRoom,
-    vote: vi.fn(),
-    reveal: vi.fn(),
-    setItem: vi.fn(),
-    revote: vi.fn(),
-    nextItem: vi.fn(),
-    setPoints: vi.fn(),
-    setSpectator: vi.fn(),
-    removeParticipant: vi.fn(),
-    exchangeCards: vi.fn(),
-    dealAgain: vi.fn(),
-    closeGame: vi.fn(),
-    departed: null,
-    setRecording: () => {},
-    renameGroup: () => {},
+    ...viFns(...ROOM_ACTIONS, 'clearError', 'vote', 'reveal'),
     ...over,
-  };
+  });
 }
 
 async function advanceTimers(ms: number): Promise<void> {
