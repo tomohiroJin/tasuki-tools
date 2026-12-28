@@ -12,6 +12,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { createHubRoom, roomCodeOf } from '../support/dice-hub';
+import { TOOL_PATHS } from '../support/tool-lists';
 
 const NAME_A = 'e2e-return-a';
 
@@ -132,13 +133,13 @@ test.describe('道具のフッターから開いた説明のページから、�
 /**
  * @requirements #763 S1
  */
-test.describe('10 の道具のフッターは、押した場所（ルームの中）を戻る先として持って説明のページを開く', () => {
-  test('Given 1 つのルーム / When 10 の道具でフッターの「使い方」を押す / Then 新しいタブの URL が /guide/?back=<その道具のルームの場所> になり、戻る操作の行き先も同じ', async ({ page }) => {
+test.describe('全部の道具のフッターは、押した場所（ルームの中）を戻る先として持って説明のページを開く', () => {
+  test('Given 1 つのルーム / When 全部の道具でフッターの「使い方」を押す / Then 新しいタブの URL が /guide/?back=<その道具のルームの場所> になり、戻る操作の行き先も同じ', async ({ page }) => {
     test.setTimeout(240_000);
     const inviteUrl = await createHubRoom(page, NAME_A);
     const code = roomCodeOf(inviteUrl);
 
-    for (const path of ['/timer/', '/poker/', '/roulette/', '/topic/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/']) {
+    for (const path of TOOL_PATHS) {
       const place = `${path}?room=${encodeURIComponent(code)}`;
       await page.goto(place);
       // 押す前から、リンクの href に戻る先が入っている（右クリックの「新しいタブで開く」「リンクをコピー」と同じ）

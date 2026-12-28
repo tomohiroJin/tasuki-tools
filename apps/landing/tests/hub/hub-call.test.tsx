@@ -6,6 +6,7 @@
  *
  * @requirements #677
  */
+import { TOOL_DESTINATIONS } from '@tasuki/web-kit/room';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../src/App.js';
@@ -66,23 +67,11 @@ afterEach(() => {
 });
 
 describe('玄関のみんなを呼ぶ（呼ぶ側）', () => {
-  it('Given 選択画面 / When 道具の欄を見る / Then 行き先の表の 10 道具が名前で並び、知らない道具は無い', () => {
+  it('Given 選択画面 / When 道具の欄を見る / Then 行き先の表の道具が表の順に名前で並び、知らない道具は無い', () => {
     joinedRoom();
 
     const options = within(screen.getByLabelText('呼ぶ道具')).getAllByRole('option').map((o) => o.textContent);
-    expect(options).toEqual([
-      '道具を選んでください',
-      'TDD Mob Pro Timer',
-      'Planning Poker',
-      'Facilitator Roulette',
-      'Topic Board',
-      'Agenda Timer',
-      'Check-in Cards',
-      'Uchiwake',
-      'Quick Vote',
-      'Amida',
-      'Dice',
-    ]);
+    expect(options).toEqual(['道具を選んでください', ...Object.values(TOOL_DESTINATIONS).map((d) => d.name)]);
   });
 
   it('Given 道具を選んでいない / When 見る / Then 呼んで移るは押せない', () => {

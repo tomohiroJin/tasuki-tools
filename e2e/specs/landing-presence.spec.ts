@@ -4,7 +4,7 @@
  * **タグを付けない（`local` 専用）。**
  *
  * - 在席が 0 人・1 人・全道具に人がいる、の 3 状態で、札の高さと札の並び（`.table-zones`）の高さが 1px 以内で同じ（札が在席で伸びない）。
- *   全道具の状態は、実際に 1 人を Planning Poker へ入れたうえで、残りの札と小道具に同じ要素（チップ）を差し込んで作る（9 道具に 9 人を入れる代わり）
+ *   全道具の状態は、実際に 1 人を Planning Poker へ入れたうえで、残りの札と小道具に同じ要素（チップ）を差し込んで作る（全部の道具に人を入れる代わり）
  * - チップの字（炭 on 真鍮）のコントラスト・強制カラーで輪郭が残る・動かない
  * - 持ち帰りの入口 → ページ → 戻る で WebSocket を張り直さず、URL を直接開くと同じページへ着く
  */
@@ -14,6 +14,7 @@ import { createHubRoom, joinHubRoom } from '../support/dice-hub';
 import { toolCard } from '../support/hub';
 import { settle } from '../support/style';
 import { expectReadable, expectTouchTargets, scanContrast } from '../support/a11y';
+import { TOOL_IDS } from '../support/tool-lists';
 
 const WIDTHS = [320, 390, 640, 768, 1024, 1280, 1920] as const;
 
@@ -63,7 +64,7 @@ test.describe('在席のチップ（#766）', () => {
         el.append(chip);
       }
     });
-    await expect(page.locator('.presence-chip')).toHaveCount(10);
+    await expect(page.locator('.presence-chip')).toHaveCount(TOOL_IDS.length);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await settle(page);
@@ -165,7 +166,7 @@ test.describe('在席のチップ（#766）', () => {
         for (const count of [3, 12, 120]) {
           const m = await measure(count);
           const at = `幅 ${String(width)}・文字 ${text200 ? '200' : '100'}%・${String(count)} 人`;
-          expect(m.chips, `${at}: チップが全部の札・小道具に付く`).toBe(10);
+          expect(m.chips, `${at}: チップが全部の札・小道具に付く`).toBe(TOOL_IDS.length);
           expect(m.overlaps, `${at}: チップと札の字の重なり`).toEqual([]);
           expect(m.outside, `${at}: チップが札の箱の中`).toEqual([]);
           m.heights.forEach((h, i) => expect(Math.abs(h - base.heights[i]!), `${at}: ${String(i)} 枚目の札の高さ（0 人との差）`).toBeLessThanOrEqual(1));

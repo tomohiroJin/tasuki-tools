@@ -8,7 +8,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { App } from '../src/App.js';
-import { TOOLS } from '../src/tools.js';
+import { OFF_HAND_TOOLS, TOOLS } from '../src/tools.js';
+import { ZONES } from '../src/table/zones.js';
 import { RoomChoice } from '../src/screens/RoomChoice.js';
 import { SyncConnection, saveDefaultDisplayName } from '@tasuki/sync-client';
 import { MAX_DISPLAY_NAME, type RosterRoom } from '@tasuki/room-core';
@@ -222,17 +223,7 @@ describe('選択画面', () => {
     }
   });
 
-  it('Given 玄関の札 / When 並びを読む / Then timer → poker → roulette → topic → agenda → checkin → track → vote → amida の順になる', () => {
-    // Given（準備）: 札の定義（TOOLS）が玄関の並びの正本
-
-    // When（操作）: ID の並びを読む
-    const ids = TOOLS.map((tool) => tool.id);
-
-    // Then: 使う流れの順（交代 → 見積もり → 進行 → お題 → 予定 → 始終 → 内訳）。投票（#573）・あみだくじ（#735）は末尾に足した
-    expect(ids).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'vote', 'amida']);
-  });
-
-  it('Given 玄関の札 / When 選択画面を描く / Then 札と小道具のリンクが区画の順（始める・決める・進める・記録する）で並ぶ', () => {
+  it('Given 玄関の札 / When 選択画面を描く / Then 札と小道具のリンクが区画の順で並び、区画の中は札（TOOLS）の順、小道具は札の後', () => {
     // Given（準備）: 名簿が届いている
     render(<RoomChoice
         code="朝会モブ-a1b2"
@@ -247,20 +238,12 @@ describe('選択画面', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
 
-    // Then: 公開パスの順が roulette → checkin → poker → vote → amida → dice（小道具）→ timer → topic → agenda → track
+    // Then: 期待は札と小道具の定義から組む。区画の並びは table-zones、TOOLS の綴りと並びは tools のテストが字で固定する
     const room = `?room=${encodeURIComponent('朝会モブ-a1b2')}`;
-    expect(hrefs).toEqual([
-      `/roulette/${room}`,
-      `/checkin/${room}`,
-      `/poker/${room}`,
-      `/vote/${room}`,
-      `/amida/${room}`,
-      `/dice/${room}`,
-      `/timer/${room}`,
-      `/topic/${room}`,
-      `/agenda/${room}`,
-      `/track/${room}`,
-    ]);
+    expect(hrefs).toEqual(
+      ZONES.flatMap((zone) => [...TOOLS, ...OFF_HAND_TOOLS].filter((tool) => tool.zone === zone.id).map((tool) => `${tool.href}${room}`)),
+    );
+    expect(hrefs.length).toBeGreaterThan(0);
   });
 
   it('Given ツールに居る人 / When 一覧を見る / Then どこに居るかが分かる', () => {

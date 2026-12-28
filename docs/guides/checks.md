@@ -320,6 +320,25 @@ workspace の実体（`pnpm -r list --depth -1 --json`）と全単射で照合�
 ほかの道具と違うところ（テストの置き場の名前・WebSocket を持つファイルなど）は、各監査の「道具だけの例外」の表に
 「道具名 → 違うところ」で理由を添えて書きます。一覧に無い道具名が残っていると、監査がエラーで止まります。
 
+テストの期待値のうち、道具の数や並びを写しただけのものは一覧から導きます（E2E は `e2e/support/tool-lists.ts`）。
+手で足すのは、字で固定する表と、人が決めて書く表（区画の割り当て・旗の表・見出しの表・道具ごとの目印と手順など）です。
+
+| 一覧 | 綴りを字で固定する所 | 並びを字で固定する所 |
+|---|---|---|
+| `tool-id.ts` の `TOOL_IDS` | `apps/tasuki-sync/test/tool-id.test.ts`・`scripts/lib/tools.test.mjs` | `scripts/lib/tools.test.mjs` |
+| 玄関の `TOOLS`・`OFF_HAND_TOOLS` | `apps/landing/tests/tools.test.ts` | 同じ |
+| web-kit の `TOOL_DESTINATIONS` | `packages/web-kit/tests/room-call.test.tsx` | `apps/landing/tests/tools.test.ts` |
+
+**ここを一覧から導く形に変えないでください。** ほかのテストは一覧から期待値を作るので、一覧が壊れたときに赤になるのはここだけのことがあります。
+
+道具の抜けの多くは、単体テストか、E2E の spec の読み込み時の突き合わせが落とします。次の 3 つは、足し忘れても落ちません（2026-12-28 に確かめた分）。
+
+- `apps/tasuki-sync/test/live-ws.hub-passphrase.test.ts` の、道具ごとの拒否の確かめ
+- `apps/tasuki-sync/test/live-ws.join-entries.test.ts` の `ENTRIES`（いまも一部の道具だけ）
+- `e2e/specs/takeaway-put-row-align.spec.ts` の `ROW_TOOL_IDS`（載っていない道具は、隣と比べた数を確かめない）
+
+札に載せない道具を増やすときは、`e2e/support/tool-lists.ts` の `OFF_HAND_IDS` にも足します。
+
 ## ディレクトリを移設・改名すると検査が赤くなる
 
 パッケージ名だけでなく、**宣言から導出される走査ディレクトリの実在**も検査します

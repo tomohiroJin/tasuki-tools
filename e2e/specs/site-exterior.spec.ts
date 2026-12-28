@@ -6,6 +6,7 @@
  * 資材とそれ以外で分かれていることを見る。
  */
 import { expect, test } from '@playwright/test';
+import { TOOL_PATHS } from '../support/tool-lists';
 
 /** HTML から指定のタグ（meta / link）をすべて集め、属性を順序に依らず読めるようにする。 */
 function tagsOf(html: string, name: 'meta' | 'link'): Array<Record<string, string>> {
@@ -17,7 +18,7 @@ function tagsOf(html: string, name: 'meta' | 'link'): Array<Record<string, strin
 }
 
 /** 玄関と、すべてのツールのページ。 */
-const PAGES = ['/', '/timer/', '/poker/', '/topic/', '/roulette/', '/agenda/', '/checkin/', '/track/', '/dice/', '/vote/', '/amida/'] as const;
+const PAGES = ['/', ...TOOL_PATHS];
 
 test.describe('@smoke サイトの外側', () => {
   test('Given 稼働中のサイト / When /third-party-licenses.txt を GET / Then 200・text/plain で書体のライセンス文を含む（#740）', async ({

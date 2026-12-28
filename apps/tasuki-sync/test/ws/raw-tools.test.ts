@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { mapRawTools, RAW_BROADCAST, RAW_TOOL_IDS, type RawToolId } from "../../src/adapters/ws/raw-tools.js";
 import { TOOL_IDS } from "../../src/application/tool-id.js";
 
-/** 期待値は一覧から導かず、リテラルで固定する（導くと恒真になる）。 */
-const EXPECTED: readonly RawToolId[] = ["hub", "topic", "roulette", "agenda", "checkin", "track", "dice", "vote", "amida"];
+/** ハブを先頭に、道具の一覧から timer・poker を除いた並び。綴りの固定は `test/tool-id.test.ts` が持つ。 */
+const EXPECTED: readonly RawToolId[] = ["hub", ...TOOL_IDS.filter((id): id is Exclude<RawToolId, "hub"> => id !== "timer" && id !== "poker")];
 
 describe("生テキストを受けるツールの表（raw-tools）", () => {
   it("ハブと、一覧から timer・poker を除いたもの全部を、一覧の順に並べる", () => {
@@ -97,6 +97,7 @@ describe("生テキストを受けるツールの表（raw-tools）", () => {
   it("mapRawTools は、並びの鍵ごとに 1 つずつ値を作る", () => {
     const table = mapRawTools((id) => id.toUpperCase());
     expect(Object.keys(table)).toEqual([...EXPECTED]);
+    expect(EXPECTED.length).toBeGreaterThan(1);
     expect(table.checkin).toBe("CHECKIN");
   });
 });

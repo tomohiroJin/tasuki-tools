@@ -19,6 +19,7 @@ import { describe, it, expect, afterEach } from "bun:test";
 import { WebSocket } from "ws";
 import { DEFAULT_CAPACITY } from "@tasuki/rate-limit";
 import type { WsAdapter } from "../src/adapters/ws-adapter.js";
+import { RAW_TOOL_IDS } from "../src/adapters/ws/raw-tools.js";
 import { newTestWsAdapter } from "./support/test-ws-adapter.js";
 import { collectingLogger } from "./support/test-logger.js";
 import { startLiveSyncServer, type LiveSyncServer } from "./support/live-sync-server.js";
@@ -28,6 +29,9 @@ import { createPokerChannel } from "../src/adapters/ws/tool-channel.js";
 
 /** `config.ts` の既定の上限（64KB）を 1 バイト超える本文。 */
 const TOO_LARGE = "x".repeat(64 * 1024 + 1);
+
+/** 生テキストを受ける接続。ハブは `?tool=` を付けないので null。顔ぶれは `test/ws/raw-tools.test.ts` が固定する。 */
+const RAW_CONNECTIONS: readonly (string | null)[] = RAW_TOOL_IDS.map((id) => (id === "hub" ? null : id));
 
 /** 生テキストを送り、最初に届いたフレームを返す。 */
 async function sendAndTakeFirst(url: string, raw: string): Promise<Record<string, unknown>> {
@@ -60,19 +64,10 @@ describe("接続層のエラーの文言（実 WS 越し・同期サーバー全
     return `ws://127.0.0.1:${server!.port}/ws${query}`;
   }
 
-  // ハブ・お題・ルーレット・進行タイマーは、壊れた JSON と形の違うコマンドの文言を、それぞれの経路で返す
-  // （ハブは hub-handlers の直書き、お題・ルーレットは core の文言の表）。
-  for (const [label, tool] of [
-    ["ハブ", null],
-    ["お題", "topic"],
-    ["ルーレット", "roulette"],
-    ["進行タイマー", "agenda"],
-    ["チェックイン", "checkin"],
-    ["うちわけ", "track"],
-    ["ダイス", "dice"],
-    ["投票", "vote"],
-    ["あみだくじ", "amida"],
-  ] as const) {
+  // 生テキストを受ける接続（ハブと道具）は、壊れた JSON と形の違うコマンドの文言を、それぞれの経路で返す
+  // （ハブは hub-handlers の直書き、道具は core の文言の表）。
+  for (const tool of RAW_CONNECTIONS) {
+    const label = tool ?? "ハブ";
     it(`Given ${label}の接続 / When 壊れた JSON を送る / Then INVALID_JSON と「JSON の形式が不正です」を返す`, async () => {
       // Given
       server = startLiveSyncServer();
@@ -92,18 +87,8 @@ describe("接続層のエラーの文言（実 WS 越し・同期サーバー全
     });
   }
 
-  for (const [label, tool] of [
-    ["timer", "timer"],
-    ["ハブ", null],
-    ["お題", "topic"],
-    ["ルーレット", "roulette"],
-    ["進行タイマー", "agenda"],
-    ["チェックイン", "checkin"],
-    ["うちわけ", "track"],
-    ["ダイス", "dice"],
-    ["投票", "vote"],
-    ["あみだくじ", "amida"],
-  ] as const) {
+  for (const tool of ["timer", ...RAW_CONNECTIONS]) {
+    const label = tool ?? "ハブ";
     it(`Given ${label}の接続 / When 上限を超える本文を送る / Then MESSAGE_TOO_LARGE と「メッセージが大きすぎます」を返す`, async () => {
       // Given
       server = startLiveSyncServer();
@@ -138,18 +123,9 @@ describe("接続層のエラーの文言（接続層・メッセージ層が失�
   // 文言もログも 4 つの接続で同じ（#381）。かつて timer だけ文言が「内部エラーが発生しました」で、
   // reject でログも残さなかった（#362・#368 の特性テストで見つかり、#381 でそろえた）。
   const INTERNAL_ERROR_MESSAGE = "サーバー内部でエラーが発生しました";
-  for (const [label, tool, protocol] of [
-    ["timer", "timer", "timer"],
-    ["ハブ", null, "hub"],
-    ["お題", "topic", "topic"],
-    ["ルーレット", "roulette", "roulette"],
-    ["進行タイマー", "agenda", "agenda"],
-    ["チェックイン", "checkin", "checkin"],
-    ["うちわけ", "track", "track"],
-    ["ダイス", "dice", "dice"],
-    ["投票", "vote", "vote"],
-    ["あみだくじ", "amida", "amida"],
-  ] as const) {
+  for (const tool of ["timer", ...RAW_CONNECTIONS]) {
+    const label = tool ?? "ハブ";
+    const protocol = tool ?? "hub";
     // どの接続の失敗かは `protocol` に出る（固定の語彙。#381）
     const LOG_LINES = [`on-message-error name=Error protocol=${protocol}`];
     it(`Given ${label}のメッセージ層が reject する / When 妥当な本文を送る / Then INTERNAL_ERROR と「${INTERNAL_ERROR_MESSAGE}」を返し、ログは ${LOG_LINES.length} 行`, async () => {

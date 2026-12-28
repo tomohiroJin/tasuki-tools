@@ -23,7 +23,17 @@ test('Given packages/web-kit/src/room/loading-view.tsx / When 読み込み中の
   assert.deepEqual(hits[0][1].split(/\s+/).sort(), ['loading-note', 'ui-note']);
 });
 
-for (const a of ['agenda', 'amida', 'checkin', 'dice', 'poker', 'roulette', 'topic', 'track', 'vote']) {
+// 道具の画面の顔ぶれは apps/*-web の実在から導く。timer-web は読み込み中の一言を web-kit の LoadingView で描かないので除く
+const APPS = readdirSync(root + 'apps')
+  .filter((name) => name.endsWith('-web') && name !== 'timer-web')
+  .map((name) => name.slice(0, -'-web'.length))
+  .sort();
+
+test('Given apps の道具の画面 / When timer を除く / Then 見るアプリが残る（0 件で素通りしない）', () => {
+  assert.ok(APPS.length > 0);
+});
+
+for (const a of APPS) {
   test(`Given ${a}-web の src / When 読み込み中の一言を探す / Then 自前の loading-note を持たず web-kit の LoadingView を読む`, () => {
     const src = `apps/${a}-web/src`;
     assert.match(read(`${src}/App.tsx`), /LoadingView.*from '@tasuki\/web-kit\/room'/);

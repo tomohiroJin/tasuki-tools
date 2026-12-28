@@ -29,6 +29,7 @@ import { logEntries, rollButton, roll, openLog } from '../support/dice';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { toolCard } from '../support/hub';
 import { settle } from '../support/style';
+import { CARD_COUNT } from '../support/tool-lists';
 
 const NAME_A = 'e2e-hub-a';
 const NAME_B = 'e2e-hub-b';
@@ -135,14 +136,14 @@ test.describe('ダイスの玄関まわり', () => {
     expect(new URL(page.url()).searchParams.get('room')).toBe(code);
   });
 
-  test('Given 選択画面 / When 札の一覧と「記録を見る」を見る / Then ダイスの札は無く、札は 9 枚（#573 で投票が 8 枚目・#735 であみだくじが 9 枚目に加わった）、小道具は札の一覧の外にある', async ({ page }) => {
+  test('Given 選択画面 / When 札の一覧と「記録を見る」を見る / Then ダイスの札は無く、札は道具の一覧からダイスを除いた枚数で、小道具は札の一覧の外にある', async ({ page }) => {
     // Given / When
     await createHubRoom(page, NAME_A);
     const tools = page.getByRole('list', { name: 'ツール' });
 
     // Then
-    // 札は `.tool-card` で数える（外側の「ツール」の一覧の項目は #739 で区画になった）。#573 で投票・#735 であみだくじを足して 9 枚
-    await expect(page.locator('.tool-card'), '札は 9 枚').toHaveCount(9);
+    // 札は `.tool-card` で数える（外側の「ツール」の一覧の項目は #739 で区画になった）。枚数は道具の一覧から導く（`support/tool-lists.ts`）
+    await expect(page.locator('.tool-card'), `札は ${CARD_COUNT} 枚`).toHaveCount(CARD_COUNT);
     await expect(tools.locator('ul.hand').getByRole('link', { name: /Dice/ }), '札の一覧にダイスの札は無い').toHaveCount(0);
     await expect(propLink(page), '小道具は 1 つ').toHaveCount(1);
     await expect(tools.locator('ul.hand .hub-prop'), '小道具は札の一覧の外').toHaveCount(0);
@@ -163,7 +164,7 @@ test.describe('玄関の小道具の置き場', () => {
     // 手をかざした札は持ち上がる。測る前にポインタを札の外へ出す
     await page.mouse.move(0, 0);
 
-    // When / Then: 押せる操作の大きさ・当たりの重なり・横のはみ出し（札 9 枚と小道具を含む）
+    // When / Then: 押せる操作の大きさ・当たりの重なり・横のはみ出し（全部の札と小道具を含む）
     await expectScreenAcrossWidths(page, '玄関の選択画面（小道具つき）', 10);
 
     for (const width of WIDTHS) {
@@ -190,7 +191,7 @@ test.describe('玄関の小道具の置き場', () => {
     }
   });
 
-  test('Given 選択画面（幅 640・768・1018・1280・1920） / When 札の並びを見る / Then 札は 9 枚で傾かず、小道具は「決める」の区画の中・札の一覧の下にあり、右端は直前の札（#735 から Amida）の右端に揃い、札とも見出しとも重ならない', async ({ page }) => {
+  test('Given 選択画面（幅 640・768・1018・1280・1920） / When 札の並びを見る / Then 札は全部あって傾かず、小道具は「決める」の区画の中・札の一覧の下にあり、右端は直前の札（#735 から Amida）の右端に揃い、札とも見出しとも重ならない', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
     await page.mouse.move(0, 0);
@@ -201,7 +202,7 @@ test.describe('玄関の小道具の置き場', () => {
       const where = `幅 ${String(width)}`;
 
       // When / Then: 札は傾かない（扇は #739 でやめた）
-      await expect(page.locator('.tool-card'), `${where}: 札は 9 枚`).toHaveCount(9);
+      await expect(page.locator('.tool-card'), `${where}: 札は ${CARD_COUNT} 枚`).toHaveCount(CARD_COUNT);
       const edges = await page.locator('.hub-tools .hand > li').evaluateAll((items) => items.map((li) => li.getAttribute('data-row-edge')));
       expect(edges.every((edge) => edge === null), `${where}: 段の端の印は無い`).toBe(true);
 
@@ -251,9 +252,9 @@ test.describe('玄関の小道具の置き場', () => {
     await page.setViewportSize({ width: 1920, height: 900 });
     await settle(page);
     const cards = page.locator('.hub-tools .hand .tool-card');
-    await expect(cards).toHaveCount(9);
+    await expect(cards).toHaveCount(CARD_COUNT);
 
-    for (let index = 0; index < 9; index += 1) {
+    for (let index = 0; index < CARD_COUNT; index += 1) {
       // When: 手をかざす → 持ち上がるまで待つ（固定の待ちでなく、計算値で見る）。持ち上げは 8px（傾きは無い）
       const card = cards.nth(index);
       await card.hover();

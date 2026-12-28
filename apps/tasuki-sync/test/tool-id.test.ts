@@ -5,7 +5,7 @@ import { TOOL_IDS, isKnownToolId, type KnownToolId } from "../src/application/to
 /**
  * 道具の一覧（`TOOL_IDS`）の契約。
  *
- * **綴りの固定（wire 互換の見張り）はここのリテラルと `test/ws/connection-gate.test.ts` の表が担う。**
+ * **綴りの固定（wire 互換の見張り）は、このアプリではここのリテラルだけが担う。**
  * 一覧から期待値を導くと恒真になるので、綴りは必ずリテラルで書く。
  * 道具を足してもこのテストは変えない（`toContain` で見る。等値にしない）。
  */

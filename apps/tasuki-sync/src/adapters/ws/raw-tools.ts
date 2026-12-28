@@ -12,7 +12,7 @@
  * （`hub` + 一覧から timer・poker を除いたもの）。表（{@link RawToolFrames}・{@link RAW_BROADCAST}）は
  * この集合と**両向きに**照合される —— 行が足りなければ型検査が落ち（{@link RawToolFramesCoverIds}・
  * `satisfies Record<RawToolId, …>`）、余計な行があっても落ちる（{@link NoExtraRawToolFrames}・`satisfies` の余剰検査）。
- * 実行時の並び（{@link RAW_TOOL_IDS}）は同じ一覧から作り、値の側は `test/ws/raw-tools.test.ts` がリテラルで固定する。
+ * 実行時の並び（{@link RAW_TOOL_IDS}）は同じ一覧から作り、`test/ws/raw-tools.test.ts` が一覧との対応を見る（綴りの字の固定は `test/tool-id.test.ts`）。
  *
  * ## 生テキストの道具を足すとき（手順の正本はここ）
  *
@@ -136,7 +136,7 @@ export type RawOutbound = { readonly [T in RawToolId]: RawToolOutbound<T> };
 
 /**
  * 鍵ごとに値を作って、鍵の集合 {@link RawToolId} で型づけした表にする。
- * 鍵は {@link RAW_TOOL_IDS}（一覧から作る）だけなので、型と実行時の鍵は一致する（値の側は `raw-tools.test.ts` が固定する）。
+ * 鍵は {@link RAW_TOOL_IDS}（一覧から作る）だけなので、型と実行時の鍵は一致する（`raw-tools.test.ts` が見る）。
  */
 export function mapRawTools<V>(make: (id: RawToolId) => V): Readonly<Record<RawToolId, V>> {
   return Object.fromEntries(RAW_TOOL_IDS.map((id) => [id, make(id)])) as Record<RawToolId, V>;

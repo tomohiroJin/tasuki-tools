@@ -7,12 +7,13 @@
 import { describe, expect, it } from 'vitest';
 import { OPENERS } from '../screenshots/openers';
 import { loadScreenTargets, resolveShotApps } from '../screenshots/targets';
+import { TOOL_IDS } from '../support/tool-lists';
 
 const known = loadScreenTargets().apps.map((a) => a.app);
 
 describe('撮影の表と着き方', () => {
-  it('表のアプリと OPENERS のアプリは同じ（並びは問わない）', () => {
-    expect(known.length).toBeGreaterThanOrEqual(10);
+  it('Given 道具の一覧 / When 表と着き方を読む / Then 表は玄関と全部の道具で、OPENERS のアプリも同じ（並びは問わない）', () => {
+    expect([...known].sort()).toEqual(['landing', ...TOOL_IDS].sort());
     expect([...Object.keys(OPENERS)].sort()).toEqual([...known].sort());
   });
 

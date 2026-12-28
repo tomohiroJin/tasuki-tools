@@ -1,16 +1,9 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { test, expect } from '../fixtures/test';
 import type { Page, Request } from '@playwright/test';
 import { describePaint, groundLayers, measureSample, sampleInPage } from '../support/contrast';
 import { expectFieldsAtLeast16px } from '../support/a11y';
 import { settle } from '../support/style';
-
-/**
- * 札の枚数の期待値。**画面から数えない**（描かれなかった札があっても、数えた件数どうしを比べると緑になる）。
- * 札の定義（`apps/landing/src/tools.ts` の `TOOLS`）の件数を、ソースから数える。札を足す・減らすときに、ここは直さなくてよい（#684）。
- */
-const TOOL_COUNT = (readFileSync(path.resolve(import.meta.dirname, '../../apps/landing/src/tools.ts'), 'utf8').match(/^ {4}id: "/gm) ?? []).length;
+import { CARD_COUNT } from '../support/tool-lists';
 
 /**
  * 札の文字は 1 行に収まっていること。
@@ -140,9 +133,9 @@ for (const width of [1280, 1024, 768, 723, 722, 700, 682, 660, 644, 640, 320]) {
     const toolBox = await tools.boundingBox();
     const inviteBox = await invite.boundingBox();
     expect(toolBox!.y).toBeLessThan(inviteBox!.y);
-    // 札は、定義した枚数ぶん描かれている（期待値は札の定義から数える。画面から数えた件数とは比べない）
-    expect(TOOL_COUNT, '札の定義を数えられている').toBeGreaterThan(0);
-    const toolCount = TOOL_COUNT;
+    // 札は、道具の一覧から導く枚数ぶん描かれている（画面から数えた件数とは比べない）
+    expect(CARD_COUNT, '札の枚数を導けている').toBeGreaterThan(0);
+    const toolCount = CARD_COUNT;
     // 札の数は `.tool-card` で数える（外側の「ツール」の一覧の項目は #739 で区画になった）
     await expect(page.locator('.tool-card')).toHaveCount(toolCount);
     // 区画の中は札を 1 列に並べるので、札の幅はどの札も揃う。並びそのもの（区画の段）は `landing-arrangement.spec.ts` が見る

@@ -10,7 +10,8 @@ import { RoomCallNotice, TOOL_DESTINATIONS, toolDestination } from '../src/room/
 afterEach(cleanup);
 
 describe('道具の行き先の表', () => {
-  it.each([
+  /** 手で書く表（綴り・名前・公開パスの正しさの独立な期待値） */
+  const EXPECTED: readonly (readonly [string, string, string])[] = [
     ['timer', 'TDD Mob Pro Timer', '/timer/'],
     ['poker', 'Planning Poker', '/poker/'],
     ['roulette', 'Facilitator Roulette', '/roulette/'],
@@ -21,12 +22,14 @@ describe('道具の行き先の表', () => {
     ['vote', 'Quick Vote', '/vote/'],
     ['amida', 'Amida', '/amida/'],
     ['dice', 'Dice', '/dice/'],
-  ])('Given %s / When 引く / Then 名前 %s・公開パス %s', (id, name, href) => {
+  ];
+
+  it.each(EXPECTED)('Given %s / When 引く / Then 名前 %s・公開パス %s', (id, name, href) => {
     expect(toolDestination(id)).toEqual({ name, href });
   });
 
-  it('Given 表 / When 鍵を数える / Then 10 道具', () => {
-    expect(Object.keys(TOOL_DESTINATIONS)).toHaveLength(10);
+  it('Given 表 / When 鍵を読む / Then 手で書いた表と同じ顔ぶれ（表にだけある道具は無い）', () => {
+    expect(Object.keys(TOOL_DESTINATIONS).sort()).toEqual(EXPECTED.map(([id]) => id).sort());
   });
 
   it.each(['', 'unknown', 'Timer', 'toString', '__proto__', 'constructor'])('Given 知らない ID「%s」/ When 引く / Then undefined', (id) => {

@@ -42,8 +42,8 @@ const TOOL_QUERY_KEY = "tool";
  * **wire 互換を壊したことに気づけない**。
  *
  * **戻り値の型は一覧から導く**（{@link Protocol}）。綴りの固定（wire 互換の見張り）は
- * `test/ws/connection-gate.test.ts` のリテラルの表と `test/tool-id.test.ts` が担う。
- * 期待値を一覧から導くと恒真になるので、そちらはリテラルのまま保つ。
+ * `test/tool-id.test.ts` のリテラルが担う。期待値を一覧から導くと恒真になるので、そちらはリテラルのまま保つ。
+ * `test/ws/connection-gate.test.ts` は、受ける道具の顔ぶれを手書きの旗の表（`RAW_BROADCAST`）から取る。
  */
 export function protocolFromRequestUrl(url: URL): Protocol {
   const declared = url.searchParams.get(TOOL_QUERY_KEY);
