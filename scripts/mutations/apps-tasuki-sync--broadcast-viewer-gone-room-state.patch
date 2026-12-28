@@ -1,0 +1,26 @@
+# 変異 apps-tasuki-sync--broadcast-viewer-gone-room-state
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/tool-broadcast.test.ts
+#
+# #856 受け手ごとの配信の骨組みが、消えたルームに状態を置く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--broadcast-viewer-gone-room-state.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--broadcast-viewer-gone-room-state.patch
+diff --git a/apps/tasuki-sync/src/application/tool-broadcast.ts b/apps/tasuki-sync/src/application/tool-broadcast.ts
+index f1bccc6be..60082afe4 100644
+--- a/apps/tasuki-sync/src/application/tool-broadcast.ts
++++ b/apps/tasuki-sync/src/application/tool-broadcast.ts
+@@ -84,7 +84,10 @@ export function makeViewerBroadcaster<S, TPrepared, TMsg>(
+     },
+     sendCurrent(connId, roomCode) {
+       const room = spec.store.get(roomCode);
+-      if (room === undefined) return;
++      if (room === undefined) {
++        stateOrInitial(spec, roomCode);
++        return;
++      }
+       // 名簿に居ない接続へは送らない（誰に向けた投影かが決まらない）。状態も置かない
+       const owner = findParticipantByConnId(room, connId);
+       if (owner === undefined) return;

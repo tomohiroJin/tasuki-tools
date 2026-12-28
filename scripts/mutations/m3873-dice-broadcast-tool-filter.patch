@@ -1,12 +1,12 @@
-diff --git a/apps/tasuki-sync/src/application/dice-broadcast.ts b/apps/tasuki-sync/src/application/dice-broadcast.ts
-index d179f941..66b6fe4d 100644
---- a/apps/tasuki-sync/src/application/dice-broadcast.ts
-+++ b/apps/tasuki-sync/src/application/dice-broadcast.ts
-@@ -41,7 +41,6 @@ export function makeDiceBroadcaster(deps: DiceBroadcasterDeps): DiceBroadcaster
-       const now = deps.clock.now();
+diff --git a/apps/tasuki-sync/src/application/tool-broadcast.ts b/apps/tasuki-sync/src/application/tool-broadcast.ts
+index f1bccc6be..e9ae21955 100644
+--- a/apps/tasuki-sync/src/application/tool-broadcast.ts
++++ b/apps/tasuki-sync/src/application/tool-broadcast.ts
+@@ -77,7 +77,6 @@ export function makeViewerBroadcaster<S, TPrepared, TMsg>(
+       const prepared = spec.prepare(room);
        for (const p of room.participants) {
          for (const [connId, tool] of p.connections) {
--          if (tool !== TOOL_DICE) continue;
-           deps.send(connId, { type: "dice", state: toView(state, p.id, now) });
+-          if (tool !== spec.tool) continue;
+           spec.send(connId, spec.frameFor(state, p.id, prepared));
          }
        }

@@ -8,15 +8,16 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3855-*.patch
 # 復元: git apply -R scripts/mutations/m3855-*.patch
-diff --git a/apps/tasuki-sync/src/application/dice-broadcast.ts b/apps/tasuki-sync/src/application/dice-broadcast.ts
---- a/apps/tasuki-sync/src/application/dice-broadcast.ts
-+++ b/apps/tasuki-sync/src/application/dice-broadcast.ts
-@@ -57,7 +57,7 @@
-         state = INITIAL_DICE_STATE;
-         deps.dices.put(roomCode, state);
-       }
--      deps.send(connId, { type: "dice", state: toView(state, owner.id, deps.clock.now()) });
-+      deps.send(connId, { type: "dice", state: toView(state, room.participants[0]!.id, deps.clock.now()) });
+diff --git a/apps/tasuki-sync/src/application/tool-broadcast.ts b/apps/tasuki-sync/src/application/tool-broadcast.ts
+index f1bccc6be..68034d68f 100644
+--- a/apps/tasuki-sync/src/application/tool-broadcast.ts
++++ b/apps/tasuki-sync/src/application/tool-broadcast.ts
+@@ -89,7 +89,7 @@ export function makeViewerBroadcaster<S, TPrepared, TMsg>(
+       const owner = findParticipantByConnId(room, connId);
+       if (owner === undefined) return;
+       const state = stateOrInitial(spec, roomCode);
+-      spec.send(connId, spec.frameFor(state, owner.id, spec.prepare(room)));
++      spec.send(connId, spec.frameFor(state, room.participants[0]!.id, spec.prepare(room)));
      },
    };
  }

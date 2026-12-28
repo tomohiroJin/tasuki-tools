@@ -9,15 +9,16 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4500-*.patch
 # 復元: git apply -R scripts/mutations/m4500-*.patch
-diff --git a/apps/tasuki-sync/src/application/vote-broadcast.ts b/apps/tasuki-sync/src/application/vote-broadcast.ts
---- a/apps/tasuki-sync/src/application/vote-broadcast.ts
-+++ b/apps/tasuki-sync/src/application/vote-broadcast.ts
-@@ -43,7 +43,7 @@
+diff --git a/apps/tasuki-sync/src/application/tool-broadcast.ts b/apps/tasuki-sync/src/application/tool-broadcast.ts
+index f1bccc6be..4ece61f1c 100644
+--- a/apps/tasuki-sync/src/application/tool-broadcast.ts
++++ b/apps/tasuki-sync/src/application/tool-broadcast.ts
+@@ -78,7 +78,7 @@ export function makeViewerBroadcaster<S, TPrepared, TMsg>(
        for (const p of room.participants) {
          for (const [connId, tool] of p.connections) {
-           if (tool !== TOOL_VOTE) continue;
--          deps.send(connId, { type: "vote", state: toView(state, p.id, seats) });
-+          deps.send(connId, { type: "vote", state: toView(state, room.participants[0]!.id, seats) });
+           if (tool !== spec.tool) continue;
+-          spec.send(connId, spec.frameFor(state, p.id, prepared));
++          spec.send(connId, spec.frameFor(state, room.participants[0]!.id, prepared));
          }
        }
      },

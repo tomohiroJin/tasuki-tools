@@ -454,7 +454,7 @@ export const PKG_MUTATIONS = [
     patch: "m161-elapsed-sent-as-started.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/roulette-handlers.test.ts"],
-    note: "#94 E7・E8・spec R5。回転の途中で参加した接続で見る（回した直後の 1 通では見分けが付かない）。",
+    note: "#94 E7・E8・spec R5。回転の途中で参加した接続で見る（回した直後の 1 通では見分けが付かない）。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 150,
@@ -836,7 +836,7 @@ export const PKG_MUTATIONS = [
     patch: "m505-broadcast-one-view-to-all.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/checkin-handlers.test.ts"],
-    note: "#406 段 2。開く前に名簿の先頭の人の札が全員へ届く（設計 §6・E5）。匿名をサーバーで守る変異。",
+    note: "#406 段 2。開く前に名簿の先頭の人の札が全員へ届く（設計 §6・E5）。匿名をサーバーで守る変異。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 506,
@@ -1331,7 +1331,7 @@ export const PKG_MUTATIONS = [
     patch: "m2495-track-broadcast-to-hub.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/track-handlers.test.ts","test/live-ws.track.test.ts"],
-    note: RESERVED_2470_2599 + " " + "宛先はうちわけの接続だけ。",
+    note: RESERVED_2470_2599 + " " + "宛先はうちわけの接続だけ。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 2496,
@@ -1603,7 +1603,7 @@ export const PKG_MUTATIONS = [
     patch: "m3854-dice-publish-projects-for-first-participant.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-handlers.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725。接続ごとの投影の取り違え。先頭の人以外へ、先頭の人の伏せた出目が漏れる。",
+    note: RESERVED_3830_3899 + " " + "#725。接続ごとの投影の取り違え。先頭の人以外へ、先頭の人の伏せた出目が漏れる。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 3855,
@@ -1611,7 +1611,7 @@ export const PKG_MUTATIONS = [
     patch: "m3855-dice-send-current-projects-for-first-participant.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-handlers.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725。あとから入った人へ、先頭の人の伏せた出目が届く。",
+    note: RESERVED_3830_3899 + " " + "#725。あとから入った人へ、先頭の人の伏せた出目が届く。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 3856,
@@ -1659,7 +1659,7 @@ export const PKG_MUTATIONS = [
     patch: "m3873-dice-broadcast-tool-filter.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/dice-broadcast.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725 のレビュー。ハブ・timer など、ダイスでない接続へ dice フレームが届く（軽い単体で守る。実 WS の試験は重い）。",
+    note: RESERVED_3830_3899 + " " + "#725 のレビュー。ハブ・timer など、ダイスでない接続へ dice フレームが届く（軽い単体で守る。実 WS の試験は重い）。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 4050,
@@ -1882,7 +1882,7 @@ export const PKG_MUTATIONS = [
     patch: "m4500-vote-publish-views-as-first-participant.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/vote-broadcast.test.ts", "test/live-ws.vote.test.ts"],
-    note: RESERVED_4480_4539 + " " + "#573。配信で、見ている人でなく名簿の先頭の人の ID で写す。締め切る前の先頭の人の票が全員へ届く。",
+    note: RESERVED_4480_4539 + " " + "#573。配信で、見ている人でなく名簿の先頭の人の ID で写す。締め切る前の先頭の人の票が全員へ届く。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 4501,
@@ -1978,7 +1978,7 @@ export const PKG_MUTATIONS = [
     patch: "m4560-amida-publish-first-viewer.patch",
     pkg: "apps/tasuki-sync",
     tests: ["test/amida-broadcast.test.ts"],
-    note: RESERVED_4540_4699 + " " + "#735。いまの投影は受け手で変わらないので、受け手を写す偽の投影で見る（本物の toView では等価になる）。後で受け手ごとの差が入ると、他人向けの写しが届く。",
+    note: RESERVED_4540_4699 + " " + "#735。いまの投影は受け手で変わらないので、受け手を写す偽の投影で見る（本物の toView では等価になる）。後で受け手ごとの差が入ると、他人向けの写しが届く。 #856 で配信の骨組みに合わせてパッチを作り直した（壊し方は同じ）。",
   },
   {
     id: 4561,
@@ -2258,5 +2258,47 @@ export const PKG_MUTATIONS = [
     pkg: "apps/tasuki-sync",
     tests: ["test/agenda-handlers.test.ts"],
     note: "#833。次へ → 取り消す → 古い画面の「次へ」で、取り消したはずの進みがもう一度起き、全員へ配られる。",
+  },
+  {
+    label: "受け手ごとの配信の骨組みが、接続の持ち主でなく名簿の先頭の参加者に向けた投影を全員へ送る",
+    patch: "apps-tasuki-sync--broadcast-viewer-first-participant.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/tool-broadcast.test.ts", "test/vote-broadcast.test.ts", "test/checkin-handlers.test.ts", "test/dice-handlers.test.ts", "test/amida-broadcast.test.ts"],
+    note: "#856。配信の骨組みの決まりを守る。",
+  },
+  {
+    label: "受け手ごとの配信の骨組みが、消えたルームに状態を置く",
+    patch: "apps-tasuki-sync--broadcast-viewer-gone-room-state.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/tool-broadcast.test.ts"],
+    note: "#856。配信の骨組みの決まりを守る。",
+  },
+  {
+    label: "受け手ごとの配信の骨組みが、名簿に居ない接続へ先頭の参加者の投影を送り、状態も置く",
+    patch: "apps-tasuki-sync--broadcast-viewer-stranger.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/tool-broadcast.test.ts"],
+    note: "#856。配信の骨組みの決まりを守る。",
+  },
+  {
+    label: "受け手ごとの配信の骨組みが、名簿と時刻の計算を接続ごとに呼ぶ",
+    patch: "apps-tasuki-sync--broadcast-viewer-prepare-per-connection.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/tool-broadcast.test.ts"],
+    note: "#856。配信の骨組みの決まりを守る。",
+  },
+  {
+    label: "全員に同じものを配る骨組みが、消えたルームに状態を置く",
+    patch: "apps-tasuki-sync--broadcast-shared-gone-room-state.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/tool-broadcast.test.ts"],
+    note: "#856。配信の骨組みの決まりを守る。",
+  },
+  {
+    label: "全員に同じものを配る骨組みが、道具の接続でなくハブの接続へ配る",
+    patch: "apps-tasuki-sync--broadcast-shared-to-hub.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/tool-broadcast.test.ts", "test/agenda-handlers.test.ts", "test/roulette-handlers.test.ts", "test/track-handlers.test.ts"],
+    note: "#856。配信の骨組みの決まりを守る。",
   },
 ];

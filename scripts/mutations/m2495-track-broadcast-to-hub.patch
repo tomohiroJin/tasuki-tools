@@ -10,14 +10,15 @@
 #       git apply scripts/mutations/m2495-*.patch
 # 復元: git apply -R scripts/mutations/m2495-*.patch
 diff --git a/apps/tasuki-sync/src/application/track-broadcast.ts b/apps/tasuki-sync/src/application/track-broadcast.ts
+index 533baea69..35e927fff 100644
 --- a/apps/tasuki-sync/src/application/track-broadcast.ts
 +++ b/apps/tasuki-sync/src/application/track-broadcast.ts
-@@ -52,7 +52,7 @@
-       const room = deps.store.get(roomCode);
-       const state = deps.tracks.get(roomCode);
-       if (room === undefined || state === undefined) return; // ルームが消えた・まだ誰も開いていない
--      deps.send(connectionsIn(room, TOOL_TRACK), frameOf(state));
-+      deps.send(connectionsIn(room, null), frameOf(state));
-     },
-     sendCurrent(connId, roomCode) {
-       // ルームが消えていたら状態を置かない（置くと、破棄の後始末が済んだルームに状態だけが残る）。
+@@ -34,7 +34,7 @@ export function makeTrackBroadcaster(deps: TrackBroadcasterDeps): TrackBroadcast
+   };
+ 
+   return makeSharedBroadcaster({
+-    tool: TOOL_TRACK,
++    tool: null as never,
+     store: deps.store,
+     states: deps.tracks,
+     // **置いた時点が時刻軸の 0 になる**（最初に誰かがこの道具を開いた時点）。
