@@ -488,4 +488,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-css.test.ts"],
     note: RESERVED_5050_5149 + " " + "#766 の 9 回目。重ねずに積むと、投票中の脇が高すぎて開票の後より 100px 以上高くなる。",
   },
+  {
+    label: "始める形が、幅の購読の直後の合わせ直しをやめる（初回の読みと購読の間に段をまたいだ変化を落とす）",
+    patch: "apps-vote-web--open-form-no-reread-after-subscribe.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: "#856。開いた直後に幅の段をまたぐと、「選び方と見え方」の開閉が古い幅の既定のまま残る（#860 と同じ隙間）。",
+  },
 ];

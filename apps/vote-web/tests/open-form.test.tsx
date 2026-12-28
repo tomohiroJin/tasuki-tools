@@ -294,6 +294,29 @@ describe('始める形（高さと見せ方の直し・#765 のレビュー）',
     expect(second.container.querySelector('details.vote-more')).toHaveAttribute('open');
     vi.unstubAllGlobals();
   });
+
+  it.each([
+    ['広い → 狭い', false, true],
+    ['狭い → 広い', true, false],
+  ])('Given 開いた直後・幅の購読の前に段をまたいだ（%s） / When 開く / Then 選び方と見え方は今の幅の既定になる', (_label, before, after) => {
+    // Given: 購読を始める直前に変わる。その change はまだ誰も聞いていないので届かない
+    let narrow = before;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return narrow;
+      },
+      media: query,
+      addEventListener: () => {
+        narrow = after;
+      },
+      removeEventListener: () => undefined,
+    }));
+    // When
+    const { container } = render(<OpenForm canOperate sending={false} onOpen={vi.fn()} />);
+    // Then: 狭い幅はたたみ、広い幅は開く
+    expect(container.querySelector('details.vote-more')?.hasAttribute('open')).toBe(!after);
+    vi.unstubAllGlobals();
+  });
 });
 
 describe('始める形（ひな形を押した後の切り替え・7 回目の直し）', () => {
