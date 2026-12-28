@@ -2,6 +2,8 @@
 
 web アプリが共有する React の部品（#360 の波 2・設計正本 §5.8）と、React を読まない共有の関数（`./pure`・`./device`。#723）。
 
+「したいこと」から部品を引くときは、[`docs/guides/architecture.md`](../../docs/guides/architecture.md) の「画面側の共有の部品の早見」を先に見る。
+
 | 入口 | 中身 | 読んでよい層 |
 |---|---|---|
 | `./sync` | 同期フックの部品（React） | 同期フック |

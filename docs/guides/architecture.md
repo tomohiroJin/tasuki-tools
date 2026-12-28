@@ -165,6 +165,34 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
   実例: 11-30 の並列の 3 本が版つきの保存の処理（1 本 30 行）をそれぞれ書き、4 日後に #723 で `@tasuki/web-kit/device` へ寄せ直した
 - **どちらと判断したかを、PR に一行書く**（例: 「共有: 版つきの保存の処理を `@tasuki/web-kit/device` へ寄せた（`docs/adr/0015` の #723 の追記の決定 3）」「寄せない: 20 行未満（`docs/adr/0007` 決定 2）」「抽象は作らない: 実例が 1 つ」）。寄せなかったときも、どの条件で寄せなかったかを書く
 
+## 画面側の共有の部品の早見
+
+道具の画面や同期フックを書く前に、ここを引きます。**2 つ以上の道具が使っていて、写しを書きがちなもの**の索引で、公開の全部ではありません。
+全部の輸出は各入口の `index.ts`、詳しい振る舞いと寄せていない所は [`packages/web-kit/README.md`](../../packages/web-kit/README.md)・
+[`packages/invite-ui/README.md`](../../packages/invite-ui/README.md) にあります。
+
+| こういうことをしたい | これを使う | 置き場 |
+|---|---|---|
+| 1 つのルームへ入る道具の同期（接続・参加・入り直し・混雑のやり直し）。timer・poker は自前のフック。既定のエラー・混雑の待ち・使い切りの文はこのフックが出すので、道具の側で書かない | `useToolRoomSync`（画面へ渡す型は `ToolRoomView`） | `@tasuki/web-kit/sync`（同期フックだけが読む） |
+| 接続の告知（再接続中・最新でない・届かない）の帯 | `ConnectionBanner`（文だけなら `connectionNotice`） | `@tasuki/web-kit/room` |
+| 読み込み中・ルームが無い・入室を待つ画面 | `LoadingView`・`RoomGoneView`・`RoomJoiningView` | `@tasuki/web-kit/room` |
+| 抜けた・名乗りが要るときに玄関へ送り返す | `useHubRedirect` | `@tasuki/web-kit/room` |
+| ルーム画面の見出し・戻る・ルームコード・招待のコピーと QR | `RoomHeader` | `@tasuki/invite-ui` |
+| 文字列をコピーする | `useCopyText` | `@tasuki/invite-ui` |
+| コピーに失敗したら、手で選ぶ欄を出す | `useManualCopy` と `ManualCopyField` | `@tasuki/invite-ui` |
+| 押した所で「本当に？」と確かめる | `InlineConfirm`（形が違うなら開閉とフォーカスだけの `useInlineConfirm`） | `@tasuki/web-kit/room` |
+| 画面の幅などのメディアクエリで分ける | `useMediaQuery`（問い合わせの字は名前つきのフックで包む） | `@tasuki/web-kit/room` |
+| 動きを減らす設定を JS で見る | `usePrefersReducedMotion` | `@tasuki/web-kit/room` |
+| 「持ち帰りに入れる」ボタン | `TakeawayPutButton`（口は `useToolRoomSync` の `takeaway`。timer・poker は `useTakeawayPut`） | `@tasuki/web-kit/room`・`@tasuki/web-kit/sync` |
+| ほかの道具への呼びかけの知らせ | `RoomCallNotice` | `@tasuki/web-kit/room` |
+| 説明のページへのフッター | `SiteFooter`（道具の画面は `newTab` を付ける） | `@tasuki/web-kit/room` |
+| 画面の全体に重なるカットイン | `CutIn` | `@tasuki/web-kit/room` |
+| 行数で省略した名前を、押して全文にする | `ClampedName` | `@tasuki/web-kit/room` |
+| Markdown を描く・「続きを読む」の引き出し | `Markdown`・`useReaderDrawer` | `@tasuki/web-kit/reader` |
+| 端末に版つきの一覧を保存する | `safeLocalStorage`・`readVersionedList`・`writeVersionedList` | `@tasuki/web-kit/device` |
+| 音を鳴らす土台（AudioContext・最初の操作での解錠） | `createSharedAudioContext`・`createFirstGestureHook`・`scheduleTones` | `@tasuki/web-kit/device` |
+| IndexedDB を使う | `openDatabase`・`requestInStore` | `@tasuki/web-kit/device` |
+
 ## ユビキタス言語の用語集
 
 初期は最小限とし、実装・文書の変更に合わせて育てます。用語を追加・変更する際は
