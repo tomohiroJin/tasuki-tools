@@ -8,9 +8,9 @@
  *
  * 確かめが開いている間、キーボードの操作（1〜9・S・C）は拾わない（`data-track-confirm` を `use-track-keys` が見る）。
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
-import { TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
+import { TakeawayPutButton, useInlineConfirm, type TakeawayPort } from '@tasuki/web-kit/room';
 import {
   CLEAR_BUTTON,
   CLEAR_CONFIRM_NO,
@@ -143,25 +143,10 @@ function ClearControl({
   onCleared: () => void;
   error: string | null;
 }) {
-  const [asking, setAsking] = useState(false);
+  const { asking, textId, openRef, noRef, open, close, returnFocusToOpener, cancel } = useInlineConfirm();
   // 消すを送ってから、結果の写しを待っている間
   const [pending, setPending] = useState(false);
-  const [returnFocus, setReturnFocus] = useState(false);
-  const noRef = useRef<HTMLButtonElement>(null);
-  const openRef = useRef<HTMLButtonElement>(null);
-  const textId = useId();
 
-  useEffect(() => {
-    if (asking) noRef.current?.focus();
-  }, [asking]);
-  useEffect(() => {
-    // 押せないボタンにはフォーカスが乗らない。すぐに受けられないときは戻すのをやめる
-    // （待ち続けると、つながり直した後に、使っていない人の「記録を消す」へフォーカスが飛ぶ）
-    if (!asking && returnFocus) {
-      if (openRef.current !== null && !openRef.current.disabled) openRef.current.focus();
-      setReturnFocus(false);
-    }
-  }, [asking, returnFocus]);
   useEffect(() => {
     if (!pending) return;
     if (!enabled) {
@@ -171,13 +156,13 @@ function ClearControl({
     } else if (error !== null || !canOperate) {
       // 拒まれた・切れた。元のボタンへ戻す
       setPending(false);
-      setReturnFocus(true);
+      returnFocusToOpener();
     }
-  }, [pending, enabled, canOperate, error, onCleared]);
+  }, [pending, enabled, canOperate, error, onCleared, returnFocusToOpener]);
 
   if (!asking) {
     return (
-      <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" disabled={!canOperate || !enabled} onClick={() => setAsking(true)}>
+      <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" disabled={!canOperate || !enabled} onClick={open}>
         {CLEAR_BUTTON}
       </button>
     );
@@ -192,10 +177,7 @@ function ClearControl({
           ref={noRef}
           type="button"
           className="ui-button ui-button--secondary ui-button--sm"
-          onClick={() => {
-            setAsking(false);
-            setReturnFocus(true);
-          }}
+          onClick={cancel}
         >
           {CLEAR_CONFIRM_NO}
         </button>
@@ -204,7 +186,7 @@ function ClearControl({
           className="ui-button ui-button--danger ui-button--sm"
           disabled={!canOperate}
           onClick={() => {
-            setAsking(false);
+            close();
             // フォーカスは、空の写しが届いてから開始のボタンへ移す（届かなければ元のボタンへ戻す）
             setPending(true);
             onClear();

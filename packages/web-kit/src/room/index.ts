@@ -8,6 +8,7 @@ export { ClampedName } from './clamped-name.js';
 export { ConnectionBanner } from './connection-banner.js';
 export { connectionNotice, type ConnectionNotice } from './connection-notice.js';
 export { CUTIN_DURATION_MS, CutIn, type CutInCue, type CutInTone } from './cut-in.js';
+export { InlineConfirm } from './inline-confirm.js';
 export { LoadingView } from './loading-view.js';
 export { ROOM_GATE_TEXT } from './room-gate-copy.js';
 export { RoomCallNotice, type RoomCallNoticeProps } from './room-call-notice.js';
@@ -36,5 +37,6 @@ export {
 } from './site-pages.js';
 export { TOOL_DESTINATIONS, toolDestination, type ToolDestination, type ToolDestinationId } from './tool-destinations.js';
 export { useHubRedirect, type HubRedirectOptions } from './use-hub-redirect.js';
+export { useInlineConfirm } from './use-inline-confirm.js';
 export { useMiniWindow, type MiniWindow, type MiniWindowOptions } from './use-mini-window.js';
 export { usePrefersReducedMotion } from './use-prefers-reduced-motion.js';

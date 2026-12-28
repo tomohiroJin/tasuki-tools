@@ -5,8 +5,9 @@
  * **読むだけ**で、手直しはさせない。開くと Markdown の中身（読むだけの欄）・Markdown でコピー・この記録を消す。
  * すべて消すは、押す前にその場で確かめる。一覧は残した時刻の新しい順。壊れた記録は読み戻しの境界で捨てているので、ここには出ない。
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
+import { InlineConfirm } from '@tasuki/web-kit/room';
 import {
   MD_COPY_BUTTON,
   MD_COPY_DONE,
@@ -180,52 +181,22 @@ function RecordDetail({ record, when, onDelete }: { record: CheckinRecord; when:
 
 /** 全部消す。押す前にその場で確かめる（開いたら安全な側＝やめるへフォーカス、閉じたら元のボタンへ返す）。 */
 function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const openRef = useRef<HTMLButtonElement>(null);
-  const noRef = useRef<HTMLButtonElement>(null);
-  const [returnFocus, setReturnFocus] = useState(false);
-  const textId = useId();
-
-  useEffect(() => {
-    if (asking) noRef.current?.focus();
-  }, [asking]);
-  useEffect(() => {
-    if (!asking && returnFocus) {
-      openRef.current?.focus();
-      setReturnFocus(false);
-    }
-  }, [asking, returnFocus]);
-
-  if (!asking) {
-    return (
-      <div className="records-actions">
-        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
-          {RECORDS_DELETE_ALL_BUTTON}
-        </button>
-      </div>
-    );
-  }
   return (
-    <div className="records-confirm" role="group" aria-labelledby={textId}>
-      <p id={textId} className="records-confirm-text">
-        {RECORDS_DELETE_ALL_CONFIRM}
-      </p>
-      <div className="records-confirm-actions">
-        <button
-          ref={noRef}
-          type="button"
-          className="ui-button ui-button--secondary ui-button--sm"
-          onClick={() => {
-            setAsking(false);
-            setReturnFocus(true);
-          }}
-        >
-          {RECORDS_DELETE_ALL_NO}
-        </button>
-        <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
-          {RECORDS_DELETE_ALL_YES}
-        </button>
-      </div>
-    </div>
+    <InlineConfirm
+      openLabel={RECORDS_DELETE_ALL_BUTTON}
+      text={RECORDS_DELETE_ALL_CONFIRM}
+      noLabel={RECORDS_DELETE_ALL_NO}
+      yesLabel={RECORDS_DELETE_ALL_YES}
+      afterYes="keep"
+      classNames={{
+        openRow: 'records-actions',
+        open: 'ui-button ui-button--danger ui-button--sm',
+        group: 'records-confirm',
+        text: 'records-confirm-text',
+        actions: 'records-confirm-actions',
+        yes: 'ui-button ui-button--danger ui-button--sm',
+      }}
+      onConfirm={onConfirmed}
+    />
   );
 }

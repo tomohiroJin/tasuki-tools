@@ -58,6 +58,7 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 - `TOOL_DESTINATIONS` / `toolDestination(id)`（#677）— 呼びかけの「移る」が引く、道具の名前と公開パスの表。知らない ID は `undefined`。
   **玄関の札（`apps/landing/src/tools.ts`）は純粋な層なので web-kit を読めず、同じ値を自分でも持つ**（正本は 2 か所）。ずれは玄関の `tests/tools.test.ts` の一致の検査が止める
 
+- `InlineConfirm` / `useInlineConfirm`（#856）— 画面の中でその場で確かめる部品（元のボタン → 文・やめる・はい）。開いたら「やめる」へフォーカスし、やめたら元のボタンへ戻す（元のボタンが押せないときは戻すのをやめて待ち続けない）。文言・クラス・`disabled` は呼ぶ側が渡し、「はい」の後は `afterYes`（`keep`＝開いたまま・`close`＝閉じる・`return`＝閉じて戻す）で選ぶ。戻し方を自分で決める所（うちわけの「記録を消す」）はフックだけを使う。複数の確かめを互いに排他にする agenda の一覧と、timer の `ConfirmDialog` は使わない
 - `LoadingView` — 読み込み中・送り返している間の画面（`main` の中の `role="status"` の一言。見た目の `.loading-note` は `packages/ui` が持つ）
 - `RoomGoneView` — ルームが無いときの画面（h1・説明・トップ（`/`）へのリンク。消えたルームの選択画面へは送らない）
 - `RoomJoiningView` — 最初の入室が成立するまでの画面（h1・戻るリンク・混雑の知らせ・失敗の一言）。戻るリンクの文（`backLabel`）は web-kit が invite-ui に依存しないので呼ぶ側が渡す。帯は `notice`（接続の告知の種類）を受け取って中で描き、位置は `bannerPlacement`（`before-main`: roulette・topic、`after-header`: agenda・checkin。揃えてはいない）

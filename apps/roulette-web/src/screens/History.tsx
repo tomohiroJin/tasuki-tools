@@ -4,10 +4,11 @@
  * ルームの接続を持たない（ルームのコードが無くても開ける）。**読むだけ**で、手直しはさせない。
  * 開くと、Markdown の中身（読むだけの欄）・Markdown でコピー・この記録を消す。すべて消すは、押す前にその場で確かめる。
  * 一覧は残した時刻の新しい順。壊れた記録は読み戻しの境界で捨てているので、ここには出ない。
- * agenda・checkin の同じ名前の画面とは別に持つ（共通の部品にするのは 3 つが揃ってから・原則 X）。
+ * agenda・checkin・track の記録の画面とは別に持つ（共有するのは、その場の確かめ `InlineConfirm` まで。一覧と保存は知識が違う）。
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
+import { InlineConfirm } from '@tasuki/web-kit/room';
 import {
   HISTORY_BACK_HOME,
   HISTORY_BACK_ROOM,
@@ -143,52 +144,22 @@ function Detail({ record, onDelete }: { record: ResultRecord; onDelete: () => vo
 
 /** すべて消す。押す前にその場で確かめる（開いたら安全な側＝やめるへフォーカス、閉じたら元のボタンへ返す）。 */
 function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const openRef = useRef<HTMLButtonElement>(null);
-  const noRef = useRef<HTMLButtonElement>(null);
-  const [returnFocus, setReturnFocus] = useState(false);
-  const textId = useId();
-
-  useEffect(() => {
-    if (asking) noRef.current?.focus();
-  }, [asking]);
-  useEffect(() => {
-    if (!asking && returnFocus) {
-      openRef.current?.focus();
-      setReturnFocus(false);
-    }
-  }, [asking, returnFocus]);
-
-  if (!asking) {
-    return (
-      <div className="roulette-history-actions">
-        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
-          {HISTORY_DELETE_ALL_BUTTON}
-        </button>
-      </div>
-    );
-  }
   return (
-    <div className="roulette-history-confirm" role="group" aria-labelledby={textId}>
-      <p id={textId} className="roulette-history-confirm-text">
-        {HISTORY_DELETE_ALL_CONFIRM}
-      </p>
-      <div className="roulette-history-actions">
-        <button
-          ref={noRef}
-          type="button"
-          className="ui-button ui-button--secondary ui-button--sm"
-          onClick={() => {
-            setAsking(false);
-            setReturnFocus(true);
-          }}
-        >
-          {HISTORY_DELETE_ALL_NO}
-        </button>
-        <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={onConfirmed}>
-          {HISTORY_DELETE_ALL_YES}
-        </button>
-      </div>
-    </div>
+    <InlineConfirm
+      openLabel={HISTORY_DELETE_ALL_BUTTON}
+      text={HISTORY_DELETE_ALL_CONFIRM}
+      noLabel={HISTORY_DELETE_ALL_NO}
+      yesLabel={HISTORY_DELETE_ALL_YES}
+      afterYes="keep"
+      classNames={{
+        openRow: 'roulette-history-actions',
+        open: 'ui-button ui-button--danger ui-button--sm',
+        group: 'roulette-history-confirm',
+        text: 'roulette-history-confirm-text',
+        actions: 'roulette-history-actions',
+        yes: 'ui-button ui-button--danger ui-button--sm',
+      }}
+      onConfirm={onConfirmed}
+    />
   );
 }

@@ -6,8 +6,9 @@
  * 一覧は残した時刻の新しい順。壊れた項目は読み込みで捨てているので、ここには出ない。
  * 記録の中身は参加者の名前を含みうる（`docs/adr/0011`）。上限 50 件と、消す手段（1 件・すべて）を必ず置く。
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
+import { InlineConfirm } from '@tasuki/web-kit/room';
 import {
   RECORDS_BACK_HOME,
   RECORDS_BACK_ROOM,
@@ -164,50 +165,21 @@ function RecordDetail({ record, deleteLabel, onDelete }: { record: AgendaRecord;
 
 /** 全部消す。押す前にその場で確かめる（開いたら安全な側＝やめるへフォーカス、閉じたら元のボタンへ返す）。 */
 function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const openRef = useRef<HTMLButtonElement>(null);
-  const noRef = useRef<HTMLButtonElement>(null);
-  const [returnFocus, setReturnFocus] = useState(false);
-  const textId = useId();
-
-  useEffect(() => {
-    if (asking) noRef.current?.focus();
-  }, [asking]);
-  useEffect(() => {
-    if (!asking && returnFocus) {
-      openRef.current?.focus();
-      setReturnFocus(false);
-    }
-  }, [asking, returnFocus]);
-
-  if (!asking) {
-    return (
-      <div className="records-actions">
-        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
-          {RECORDS_DELETE_ALL_BUTTON}
-        </button>
-      </div>
-    );
-  }
   return (
-    <div className="records-confirm ui-stack ui-stack--tight" role="group" aria-labelledby={textId}>
-      <p id={textId}>{RECORDS_DELETE_ALL_CONFIRM}</p>
-      <div className="records-actions">
-        <button
-          ref={noRef}
-          type="button"
-          className="ui-button ui-button--secondary ui-button--sm"
-          onClick={() => {
-            setAsking(false);
-            setReturnFocus(true);
-          }}
-        >
-          {RECORDS_DELETE_ALL_NO}
-        </button>
-        <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={onConfirmed}>
-          {RECORDS_DELETE_ALL_YES}
-        </button>
-      </div>
-    </div>
+    <InlineConfirm
+      openLabel={RECORDS_DELETE_ALL_BUTTON}
+      text={RECORDS_DELETE_ALL_CONFIRM}
+      noLabel={RECORDS_DELETE_ALL_NO}
+      yesLabel={RECORDS_DELETE_ALL_YES}
+      afterYes="keep"
+      classNames={{
+        openRow: 'records-actions',
+        open: 'ui-button ui-button--danger ui-button--sm',
+        group: 'records-confirm ui-stack ui-stack--tight',
+        actions: 'records-actions',
+        yes: 'ui-button ui-button--danger ui-button--sm',
+      }}
+      onConfirm={onConfirmed}
+    />
   );
 }
