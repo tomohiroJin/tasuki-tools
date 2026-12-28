@@ -70,6 +70,7 @@ export function deriveChecks(workflow) {
     if (/^node scripts\/ci-apt-cache\.mjs(?:\s|$)/.test(command)) reason = "CI の apt のキャッシュ（#856）。手元の apt の設定は変えない";
     if (/^node scripts\/summarize-e2e-ci\.mjs(?:\s|$)/.test(command)) reason = "CI の job summary（#803）。手元は端末の出力を読む";
     if (/^node scripts\/structure-metrics-notices\.mjs(?:\s|$)/.test(command)) reason = "CI の job summary（#856）。手元は check:fast が同じ知らせを最後に出す";
+    if (step.job === "ci-times") reason = "CI の run の時間の job summary（#856）。手元には run が無い";
     if (["corepack enable", "pnpm install --frozen-lockfile"].includes(command) || /^pnpm --filter @tasuki\/e2e exec playwright install/.test(command)) {
       reason = "CI の導入処理。手元では先に依存・ブラウザを導入する";
     }
@@ -110,7 +111,7 @@ export function deriveChecks(workflow) {
   }
   if (parsed === 0 || parsed !== runCount) throw new Error(`workflow の run をすべて読めません（${parsed}/${runCount}）。ブロック形式を使ってください`);
   // E2E と変異は最後にする。各ジョブの中の順序とコマンドは保存する。
-  const order = ["ci", "docs", "quality", "shuffle", "e2e-shard", "e2e", "e2e-webkit", "screens", "mutation", "mutation-all"];
+  const order = ["ci", "docs", "quality", "shuffle", "e2e-shard", "e2e", "e2e-webkit", "screens", "mutation", "mutation-all", "ci-times"];
   return checks.sort((a, b) => (order.indexOf(a.job) < 0 ? 0 : order.indexOf(a.job)) - (order.indexOf(b.job) < 0 ? 0 : order.indexOf(b.job)));
 }
 
