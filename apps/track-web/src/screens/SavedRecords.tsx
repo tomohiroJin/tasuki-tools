@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { useCopyText } from '@tasuki/invite-ui';
+import { InlineConfirm } from '@tasuki/web-kit/room';
 import { csvFileName, formatClock, formatDate, formatDuration, toCsv, toMarkdown, totalsOf } from '@tasuki/track-core';
 import { TotalsPanel } from '../components/TotalsPanel';
 import {
@@ -209,52 +210,22 @@ function SavedDetail({ record, tzOffsetMin, onDelete }: { record: SavedRecord; t
 
 /** 全部消す。押す前にその場で確かめる（開いたら安全な側＝やめるへフォーカス、閉じたら元のボタンへ返す）。 */
 function DeleteAll({ onConfirmed }: { onConfirmed: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const openRef = useRef<HTMLButtonElement>(null);
-  const noRef = useRef<HTMLButtonElement>(null);
-  const [returnFocus, setReturnFocus] = useState(false);
-  const textId = useId();
-
-  useEffect(() => {
-    if (asking) noRef.current?.focus();
-  }, [asking]);
-  useEffect(() => {
-    if (!asking && returnFocus) {
-      openRef.current?.focus();
-      setReturnFocus(false);
-    }
-  }, [asking, returnFocus]);
-
-  if (!asking) {
-    return (
-      <div className="track-takehome-actions">
-        <button ref={openRef} type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => setAsking(true)}>
-          {SAVED_DELETE_ALL_BUTTON}
-        </button>
-      </div>
-    );
-  }
   return (
-    <div className="track-confirm" role="group" aria-labelledby={textId}>
-      <p id={textId} className="track-confirm-text">
-        {SAVED_DELETE_ALL_CONFIRM}
-      </p>
-      <div className="track-confirm-actions">
-        <button
-          ref={noRef}
-          type="button"
-          className="ui-button ui-button--secondary ui-button--sm"
-          onClick={() => {
-            setAsking(false);
-            setReturnFocus(true);
-          }}
-        >
-          {SAVED_DELETE_ALL_NO}
-        </button>
-        <button type="button" className="ui-button ui-button--danger ui-button--sm" onClick={() => onConfirmed()}>
-          {SAVED_DELETE_ALL_YES}
-        </button>
-      </div>
-    </div>
+    <InlineConfirm
+      openLabel={SAVED_DELETE_ALL_BUTTON}
+      text={SAVED_DELETE_ALL_CONFIRM}
+      noLabel={SAVED_DELETE_ALL_NO}
+      yesLabel={SAVED_DELETE_ALL_YES}
+      afterYes="keep"
+      classNames={{
+        openRow: 'track-takehome-actions',
+        open: 'ui-button ui-button--danger ui-button--sm',
+        group: 'track-confirm',
+        text: 'track-confirm-text',
+        actions: 'track-confirm-actions',
+        yes: 'ui-button ui-button--danger ui-button--sm',
+      }}
+      onConfirm={onConfirmed}
+    />
   );
 }
