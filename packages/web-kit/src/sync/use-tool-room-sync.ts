@@ -92,8 +92,9 @@ export interface ToolRoomSync<Call extends RoomCallView = RoomCallView> {
   readonly everConnected: boolean;
   readonly failedAttempts: number;
   readonly syncStale: boolean;
-  /** 接続の告知の種類（規則は `@tasuki/sync-client`。文言は画面が引く）。 */
+  /** 接続の告知の種類（規則は `@tasuki/sync-client`。文と帯は画面が `ConnectionBanner` で描く）。 */
   readonly notice: ConnectionNoticeKind;
+  /** この接続で `room.joined` を受け取ったか（**再接続で下りる**。切断中に操作を押させない判定に使う）。 */
   readonly joined: boolean;
   /** ルームが消えていた。 */
   readonly gone: boolean;
