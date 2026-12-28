@@ -1,0 +1,12 @@
+diff --git a/scripts/ci-apt-cache.mjs b/scripts/ci-apt-cache.mjs
+--- a/scripts/ci-apt-cache.mjs
++++ b/scripts/ci-apt-cache.mjs
+@@ -56,7 +56,7 @@ export function prune({ dir, run, log = console.log }) {
+   log(`[ci-apt-cache] 掃除の前: ${describeCache(dir)}`);
+   // autoclean は、今の一覧から取り寄せられない版だけを消す（install-deps の apt-get update の後に流す）。
+   // clean にしない（残す物まで全部消える）
+-  run("sudo", ["apt-get", "-o", `Dir::Cache::archives=${dir}/`, "autoclean"]);
++  run("sudo", ["apt-get", "-o", `Dir::Cache::archives=${dir}/`, "clean"]);
+   log(`[ci-apt-cache] 掃除の後: ${describeCache(dir)}`);
+ }
+

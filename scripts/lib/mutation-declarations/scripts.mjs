@@ -128,6 +128,27 @@ const RESERVED_3780_3799 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "apt のキャッシュの掃除が、まだ使う .deb まで全部消す",
+    patch: "scripts--ci-apt-cache-prune-wipes-all.patch",
+    pkg: "scripts",
+    tests: ["ci-apt-cache.test.mjs"],
+    note: "#856。保存の前に空になり、次も取り寄せる（遅さが直らないのに緑のまま）。",
+  },
+  {
+    label: "手元の check:full が、CI の apt の段を省かない",
+    patch: "scripts--ci-apt-cache-runs-in-local-check.patch",
+    pkg: "scripts",
+    tests: ["ci-apt-cache.test.mjs"],
+    note: "#856。手元の /etc/apt を書き換えようとする。",
+  },
+  {
+    label: "apt の置き場を向ける段の失敗が、E2E のジョブを赤くする",
+    patch: "scripts--ci-apt-cache-setup-failure-turns-red.patch",
+    pkg: "scripts",
+    tests: ["ci-apt-cache.test.mjs"],
+    note: "#856。キャッシュは速くするだけで、合否を変えない。",
+  },
+  {
     label: "遅い単体テストの要約が、pnpm test の段の後（build ほか）の行も読む",
     patch: "scripts--unit-test-times-reads-past-test-step.patch",
     pkg: "scripts",
