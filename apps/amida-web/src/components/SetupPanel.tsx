@@ -11,7 +11,7 @@
  * - **用意はサーバーの部屋の状態で、全員で共有する**（#784）。行・割り振る人・伏せるの変更は `amida.draft` で丸ごと送り、
  *   画面は届いた用意（`draft`）を描く。打っている欄は上書きしない。「始める」は届いた版（`rev`）を送る（編集の仕組みは `use-shared-draft.ts`）
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { MAX_DESTINATION_LENGTH, MAX_ROW_COUNT, expandDestinations, lineEstimate, startBlockOf, type DraftRow, type DraftView } from '@tasuki/amida-core';
 import {
   ADD_ROW_LABEL,
@@ -32,8 +32,6 @@ import {
   REMOVE_TEXT,
   SETUP_HEADING,
   START_BUTTON,
-  START_LAPSED_TEXT,
-  START_OTHER_CHANGED_TEXT,
   START_PENDING_TEXT,
   TEMPLATE_TOGGLE,
   UNDO_CLEAR,
@@ -55,8 +53,9 @@ import {
 } from '../copy';
 import { ADD_FIELD_ID, makeRowId, useSharedDraft, type DraftAck } from '../hooks/use-shared-draft';
 import type { DraftRequest } from '../hooks/use-amida-sync';
+import { useDeferredStart } from '../hooks/use-deferred-start';
 import type { AmidaPerson } from '../server-message';
-import { loadLastRows, safeLocalStorage, saveLastRows } from '../storage/templates';
+import { loadLastRows, safeLocalStorage } from '../storage/templates';
 import { checkGuestName, makeGuestId } from '../setup/guests';
 import { AmidaFrame } from './AmidaFrame';
 import { GuestForm } from './GuestForm';
@@ -114,82 +113,8 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
   /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */
   const lastRows = draft.editedBy === null ? loadLastRows(safeLocalStorage()) : null;
 
-  /**
-   * 「始める」。送っていない書き換え（足す欄の確定を含む）があるうちに押されたら、押下を捨てず保留する
-   * （押すと先に欄を離れて書き換えが送られ、その間は押せなくなって、押下が消えていた）。自分の返事が全部届いたら、その時点の版で始める。
-   * 保留の間にほかの人の書き換えが届いたら、返事の保険が切れたら、保留をやめて知らせる（見ていない中身では始めない）
-   */
-  const [starting, setStarting] = useState(false);
-  const startingRef = useRef(false);
-  const [startNotice, setStartNotice] = useState<string | null>(null);
-  const lapsesAtPress = useRef(0);
-  const revSeen = useRef(0);
-  const editsAtPress = useRef(0);
-  /** 押した時に見ていた、割り振る人の ID（保留の間に顔ぶれが変わったら、見ていない顔ぶれでは始めない） */
-  const membersAtPress = useRef<readonly string[]>([]);
-  const fireStart = (): void => {
-    startingRef.current = false;
-    setStarting(false);
-    saveLastRows(safeLocalStorage(), model.rows);
-    onStart(
-      draft.rev,
-      members.map((person) => person.id),
-    );
-  };
-  const start = (): void => {
-    if (block !== null || !canOperate || startingRef.current) return;
-    setStartNotice(null);
-    if (!shared.dirty && !pendingCounted) {
-      fireStart();
-      return;
-    }
-    startingRef.current = true;
-    setStarting(true);
-    lapsesAtPress.current = shared.lapses;
-    editsAtPress.current = shared.edits;
-    revSeen.current = draft.rev;
-    membersAtPress.current = members.map((person) => person.id);
-    // 足す欄の字を行にして送る（押すと欄を離れる操作と同じ）。送った返事が届くまで保留する
-    if (pendingCounted) shared.submit();
-  };
-  // 用意のどの書き換えでも、始めるの知らせは消す
-  useEffect(() => setStartNotice(null), [shared.edits]);
-  useEffect(() => {
-    if (!starting) return;
-    const giveUp = (text: string): void => {
-      startingRef.current = false;
-      setStarting(false);
-      setStartNotice(text);
-    };
-    // 保留中に利用者が用意を書き換えたら、保留をやめる（押した時点の用意でなくなる。知らせは要らない。自分で変えたため）
-    if (shared.edits !== editsAtPress.current) {
-      startingRef.current = false;
-      setStarting(false);
-      return;
-    }
-    if (shared.lapses !== lapsesAtPress.current) {
-      giveUp(START_LAPSED_TEXT);
-      return;
-    }
-    if (draft.rev !== revSeen.current) {
-      if (draft.editedBy !== null && draft.editedBy.id !== selfId) {
-        giveUp(START_OTHER_CHANGED_TEXT);
-        return;
-      }
-      revSeen.current = draft.rev;
-    }
-    // 保留の間に、割り振る人が増えた・減った（版は進まない）なら、押した時に見ていた顔ぶれでは始まらない
-    const nowIds = members.map((person) => person.id);
-    if (nowIds.length !== membersAtPress.current.length || nowIds.some((id) => !membersAtPress.current.includes(id))) {
-      giveUp(START_OTHER_CHANGED_TEXT);
-      return;
-    }
-    if (shared.dirty || !canOperate) return;
-    // 始められない理由（`block`）は、行き先（自分の書き換えで保留をやめる・ほかの人の書き換えで知らせて止まる）と
-    // 割り振る人（上で顔ぶれを比べて止まる）が変わらない限り、押した時のまま変わらない。ここへ来る時点で、押した時に確かめた「始められる」のまま
-    fireStart();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fireStart は毎回作り直す。押した時点の値でなく、いまの値で始める
-  }, [starting, shared.dirty, shared.lapses, shared.edits, block, draft.rev, draft.editedBy, selfId, canOperate, members.map((person) => person.id).join(',')]);
+  // 「始める」と、その保留（`use-deferred-start.ts`）
+  const { starting, notice: startNotice, start } = useDeferredStart({ shared, draft, block, members, selfId, canOperate, pendingCounted, onStart });
 
   /** ゲストを足す。通れば `null`、通らなければ理由の字（欄の下に出る） */
   const addGuest = (raw: string): string | null => {

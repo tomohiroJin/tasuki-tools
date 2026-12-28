@@ -1,13 +1,12 @@
 diff --git a/apps/amida-web/src/components/SetupPanel.tsx b/apps/amida-web/src/components/SetupPanel.tsx
-index 9c9839bd3..0566f167b 100644
 --- a/apps/amida-web/src/components/SetupPanel.tsx
 +++ b/apps/amida-web/src/components/SetupPanel.tsx
-@@ -112,7 +112,7 @@ export function SetupPanel({ present, selfId, draft, canOperate, ack = null, onD
+@@ -111,7 +111,7 @@ export function SetupPanel({ present, se
    const estimate = lineEstimate(names.length, memberCount);
    const block = startBlockOf(countedRows, memberCount);
    /** 前回の行き先は、誰も用意を変えていないときだけ、テンプレートの一覧の先頭に出す */
 -  const lastRows = draft.editedBy === null ? loadLastRows(safeLocalStorage()) : null;
 +  const lastRows = draft.editedBy !== undefined ? loadLastRows(safeLocalStorage()) : null;
  
-   /**
-    * 「始める」。送っていない書き換え（足す欄の確定を含む）があるうちに押されたら、押下を捨てず保留する
+   // 「始める」と、その保留（`use-deferred-start.ts`）
+   const { starting, notice: startNotice, start } = useDeferredStart({ shared, draft, block, members, selfId, canOperate, pendingCounted, onStart });
