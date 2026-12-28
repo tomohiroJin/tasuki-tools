@@ -1,10 +1,9 @@
 /**
  * あみだくじの状態を配る（#735）。
  *
- * **接続 1 本ずつへ、その接続の参加者に向けた投影を送る。** 伏せた行き先は「開く前は送らない」ことで守る
- * （設計 §4.2・§6.2）。いまの投影（`toView`）は受け手で変わらないが、全員へ同じフレームを送る口は作らない
- * （後で受け手ごとの差が入っても壊れない形。dice・checkin と同じ。`ports/amida-server-msg.ts`）。
- * 宛先は**あみだの接続だけ**で、呼び出し時点の名簿から決まる。**保管のあとに呼ぶ**。
+ * 配り方の決まりは `tool-broadcast.ts` の**受け手ごと**の骨組みが持つ。伏せた行き先は「開く前は送らない」ことで守る
+ * （設計 §4.2・§6.2・`ports/amida-server-msg.ts`）。いまの投影（`toView`）は受け手で変わらないが、
+ * 後で受け手ごとの差が入っても壊れないよう、受け手ごとの側に置く（dice・checkin と同じ）。
  *
  * フレームには「あみだを開いている参加者」（{@link presentOf}）を載せる。名簿が変わると変わるので、
  * 組み立て（`assembly/amida.ts`）が名簿の配信のたびに {@link AmidaBroadcaster.publish} を呼ぶ。
@@ -17,6 +16,7 @@ import type { AmidaPresentPerson, AmidaServerMsg } from "../ports/amida-server-m
 import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { RoomStore } from "../ports/room-store.js";
+import { makeViewerBroadcaster, type ToolBroadcaster } from "./tool-broadcast.js";
 import { TOOL_AMIDA } from "./tool-id.js";
 
 /** 受け手ごとの投影（本番は `@tasuki/amida-core` の `toView`） */
@@ -32,11 +32,7 @@ export interface AmidaBroadcasterDeps {
   send: (connId: string, msg: AmidaServerMsg) => void;
 }
 
-export interface AmidaBroadcaster {
-  /** そのルームのあみだの接続 1 本ずつへ、その接続の参加者に向けた投影を送る */
-  publish(roomCode: string): void;
-  /** 参加・復帰した 1 本の接続へ、いまの状態を送る（無ければ既定の状態を置いてから送る） */
-  sendCurrent(connId: string, roomCode: string): void;
+export interface AmidaBroadcaster extends ToolBroadcaster {
   /**
    * 名簿が配られたとき（参加・切断・退出・改名）に呼ぶ。**名簿から去った人を、用意の「外した人」から落としてから**配る（#784・設計 §6.3）。
    * 落とすのは人の操作ではないので、用意の版・送り主は変えない
@@ -54,9 +50,6 @@ export function presentOf(room: Room): AmidaPresentPerson[] {
   );
 }
 
-/** 名簿の中で、その接続を持つ参加者 */
-const ownerOf = (room: Room, connId: string) => room.participants.find((p) => p.connections.has(connId));
-
 export function makeAmidaBroadcaster(deps: AmidaBroadcasterDeps): AmidaBroadcaster {
   const frameFor = (state: AmidaState, viewerId: string, present: AmidaPresentPerson[], nowMs: number): AmidaServerMsg => {
     // 用意は用意の段（回が無いとき）だけ載せる。回があれば `draft` のキーごと作らない
@@ -70,32 +63,15 @@ export function makeAmidaBroadcaster(deps: AmidaBroadcasterDeps): AmidaBroadcast
   };
 
   const broadcaster: AmidaBroadcaster = {
-    publish(roomCode) {
-      const room = deps.store.get(roomCode);
-      const state = deps.amidas.get(roomCode);
-      if (room === undefined || state === undefined) return; // ルームが消えた・まだ誰も開いていない
-      const present = presentOf(room);
-      const now = deps.clock.now();
-      for (const p of room.participants) {
-        for (const [connId, tool] of p.connections) {
-          if (tool !== TOOL_AMIDA) continue;
-          deps.send(connId, frameFor(state, p.id, present, now));
-        }
-      }
-    },
-    sendCurrent(connId, roomCode) {
-      // ルームが消えていたら状態を置かない（破棄の後始末が済んだルームに状態だけが残る）。
-      const room = deps.store.get(roomCode);
-      if (room === undefined) return;
-      const owner = ownerOf(room, connId);
-      if (owner === undefined) return;
-      let state = deps.amidas.get(roomCode);
-      if (state === undefined) {
-        state = INITIAL_AMIDA_STATE;
-        deps.amidas.put(roomCode, state);
-      }
-      deps.send(connId, frameFor(state, owner.id, presentOf(room), deps.clock.now()));
-    },
+    ...makeViewerBroadcaster({
+      tool: TOOL_AMIDA,
+      store: deps.store,
+      states: deps.amidas,
+      initial: () => INITIAL_AMIDA_STATE,
+      prepare: (room) => ({ present: presentOf(room), now: deps.clock.now() }),
+      frameFor: (state, viewerId, { present, now }) => frameFor(state, viewerId, present, now),
+      send: deps.send,
+    }),
     publishAfterRoster(roomCode) {
       const room = deps.store.get(roomCode);
       const state = deps.amidas.get(roomCode);

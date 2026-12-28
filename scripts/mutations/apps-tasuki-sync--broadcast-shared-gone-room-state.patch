@@ -1,0 +1,22 @@
+# 変異 apps-tasuki-sync--broadcast-shared-gone-room-state
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/tool-broadcast.test.ts
+#
+# #856 全員に同じものを配る骨組みが、消えたルームに状態を置く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--broadcast-shared-gone-room-state.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--broadcast-shared-gone-room-state.patch
+diff --git a/apps/tasuki-sync/src/application/tool-broadcast.ts b/apps/tasuki-sync/src/application/tool-broadcast.ts
+index f1bccc6be..b894c1c68 100644
+--- a/apps/tasuki-sync/src/application/tool-broadcast.ts
++++ b/apps/tasuki-sync/src/application/tool-broadcast.ts
+@@ -104,7 +104,6 @@ export function makeSharedBroadcaster<S, TMsg>(spec: SharedBroadcasterSpec<S, TM
+       spec.send(connectionsIn(room, spec.tool), spec.frameOf(state));
+     },
+     sendCurrent(connId, roomCode) {
+-      if (spec.store.get(roomCode) === undefined) return;
+       spec.send([connId], spec.frameOf(stateOrInitial(spec, roomCode)));
+     },
+   };

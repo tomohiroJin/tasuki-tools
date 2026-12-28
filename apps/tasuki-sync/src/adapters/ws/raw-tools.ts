@@ -24,6 +24,9 @@
  *      ハンドラ（`application/<道具>-handlers.ts`）の `handleMessage` は `application/tool-message-handler.ts` の
  *      `makeToolMessageHandler` で作る（境界の検め・`room.join`・ほかのハブの言葉の拒否は写さない。#723）。
  *      道具が書くのは、コマンドのスキーマ・`fail`・コマンドの処理・参加の後の 1 通だけ（ハブは別。`hub-handlers.ts`）
+ *      状態の配信（`application/<道具>-broadcast.ts`）は `application/tool-broadcast.ts` の骨組みを呼ぶ。
+ *      受け手ごとに中身が違う・違いうるなら `makeViewerBroadcaster`（{@link RAW_BROADCAST} は false）、
+ *      全員に同じものなら `makeSharedBroadcaster`（#856。お題だけは宛先が違うので通らない）
  *   5. `create-sync-server.ts` へ、`ToolParts` の 1 行・`assembleXxx` の呼び出し・`parts` への 1 行
  *      （`raw:`・破棄・`toolStates` は `parts` から作るので書き足さない）。`test/tool-room-lifetime.test.ts` の表へも 1 行
  *   6. `scripts/audit-assembly-wiring.mjs` の `parts` へ 1 行（`audit-assembly-wiring.test.mjs` が `assembly/` の実体と照合する）
