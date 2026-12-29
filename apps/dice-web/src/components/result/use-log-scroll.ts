@@ -138,7 +138,7 @@ export function useLogScroll(viewKey: string) {
       anchorRef.current = null;
     }
     const rows = measureRows(region);
-    const next = restoreScrollTop(anchorRef.current, rows);
+    const next = restoreScrollTop(anchorRef.current, rows, region.scrollTop);
     if (Math.abs(region.scrollTop - next) >= 1) region.scrollTop = next;
     anchorRef.current = anchorOf(rows, region.scrollTop);
     markMoreBelow(region);

@@ -27,9 +27,12 @@ export const SECRET_ROLL_TEXT = '伏せて振った';
 /** 自分の伏せた未公開の振りの印（出目は本人には見える） */
 export const SECRET_MARK = '伏せ中';
 export const TOTAL_LABEL = '合計';
-/** 件数の上限の知らせ（#896）。どちらも書き出しで残せることを言う。件数は呼ぶ側が渡す */
-export const logNearLimitText = (limit: number): string => `もうすぐ上限です。直近 ${limit} 件より前の振りは消えます。コピー・CSV で残せます`;
-export const logFullText = (limit: number): string => `直近 ${limit} 件まで残ります。それより前の振りは消えます。コピー・CSV で残せます`;
+/**
+ * 件数の上限の知らせ（#896）。件数は呼ぶ側が渡す。**1 行に収まる短さにする**: 一覧の下限（7.5rem）に、知らせと 1 行が丸ごと入るため。
+ * 書き出しのボタンはすぐ上に見えているので、残し方は「コピー」とだけ言う
+ */
+export const logNearLimitText = (limit: number): string => `もうすぐ ${limit} 件。コピーで残せます`;
+export const logFullText = (limit: number): string => `直近 ${limit} 件まで。コピーで残せます`;
 /** スクロールする領域の名前。外側の区画の名前（`LOG_HEADING`）とは別にする（名前がちょうど「ログ」の region は 1 つ） */
 export const LOG_SCROLL_LABEL = 'ログの一覧';
 
