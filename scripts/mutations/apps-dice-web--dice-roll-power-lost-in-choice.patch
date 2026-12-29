@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-roll-power-lost-in-choice
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-power-to-stage.test.ts
+#
+# #900（選ぶ計算が、強さを転がりの計算へ渡さない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-roll-power-lost-in-choice.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-roll-power-lost-in-choice.patch
+diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+--- a/apps/dice-web/src/stage/choose-roll.ts
++++ b/apps/dice-web/src/stage/choose-roll.ts
+@@ -58,7 +58,7 @@
+  */
+ export function stepChoice(progress: ChoiceProgress, input: StepChoiceInput): { done: ChosenRoll } | { next: ChoiceProgress } {
+   const { dice, durationMs, power, random, measureMs } = input;
+-  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs, power);
++  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs);
+   const { recording, ms } = measureMs(() => (simulation.advance(COMPUTE.sliceSteps) ? simulation.finish() : null));
+   if (recording === null) return { next: { attempts: progress.attempts, spentMs: progress.spentMs + ms, running: simulation } };
+   const attempts = progress.attempts + 1;

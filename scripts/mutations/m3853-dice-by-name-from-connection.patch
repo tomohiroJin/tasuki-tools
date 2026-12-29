@@ -11,7 +11,7 @@
 diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
 --- a/apps/tasuki-sync/src/application/dice-handlers.ts
 +++ b/apps/tasuki-sync/src/application/dice-handlers.ts
-@@ -103,7 +103,7 @@
+@@ -104,7 +104,7 @@
      const result =
        cmd.command === "dice.roll"
          ? roll(base, {
@@ -19,4 +19,4 @@ diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-syn
 +            by: { id: me.id, name: connId },
              spec: { terms: cmd.terms, modifier: cmd.modifier },
              secret: cmd.secret,
-             now,
+             power: cmd.power,

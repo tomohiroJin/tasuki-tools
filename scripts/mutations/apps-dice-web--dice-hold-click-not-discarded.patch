@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--dice-hold-click-not-discarded
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-hold.test.tsx
+#
+# #900（長押しの後の click を捨てない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-click-not-discarded.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-click-not-discarded.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -129,7 +129,6 @@
+         const fromKey = event.detail === 0;
+         if (swallow.current === null || (swallow.current === 'key') !== fromKey) return;
+         swallow.current = null;
+-        event.preventDefault();
+       },
+       onContextMenu: (event) => event.preventDefault(),
+     },

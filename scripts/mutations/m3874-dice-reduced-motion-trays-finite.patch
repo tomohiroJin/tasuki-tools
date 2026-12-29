@@ -12,10 +12,10 @@
 diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
 --- a/apps/dice-web/src/result/tray-plan.ts
 +++ b/apps/dice-web/src/result/tray-plan.ts
-@@ -158,7 +158,7 @@
-         owner: roll.by.name,
+@@ -193,7 +193,7 @@
          dice: roll.dice.map((die): StageDie => ({ sides: die.sides, color: die.color, value: hidden ? null : (die.value ?? null) })),
          durationMs: roll.durationMs,
+         power: roll.power ?? DEFAULT_ROLL_POWER,
 -        elapsedMs: settleAll ? roll.durationMs : elapsedNow(roll, sinceReceivedMs),
 +        elapsedMs: elapsedNow(roll, sinceReceivedMs),
          slot: placed.slot,

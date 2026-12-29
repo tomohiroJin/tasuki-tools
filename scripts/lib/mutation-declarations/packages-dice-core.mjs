@@ -294,4 +294,13 @@ export const PKG_MUTATIONS = [
     tests: ["tests/dice.test.ts"],
     note: "#896。上限に届いた後、振るたびに画面の件数が減る。",
   },
+
+  {
+    label: "振りが、指定の強さを持たない",
+    patch: "packages-dice-core--dice-roll-power-not-kept.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/roll-power.test.ts"],
+    note: "#900。サーバーがどの強さも「ふつう」として配る。",
+  },
+
 ];

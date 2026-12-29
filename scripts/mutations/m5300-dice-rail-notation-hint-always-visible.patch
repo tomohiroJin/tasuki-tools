@@ -4,8 +4,8 @@
            </div>
          </>
        )}
--      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden />
-+      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} />
+-      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden reducedMotion={reducedMotion} />
++      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} reducedMotion={reducedMotion} />
        <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
        {!wide && (
          <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-roll-power-lost-in-engine
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-power-to-stage.test.ts
+#
+# #900（描くループが、札の強さを選ぶ計算へ渡さない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-roll-power-lost-in-engine.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-roll-power-lost-in-engine.patch
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -151,7 +151,7 @@
+     const result = stepChoice(started.progress, {
+       dice: started.physical,
+       durationMs: tray.durationMs,
+-      power: tray.power,
++      power: 'normal',
+       random: deps.random,
+       // 1 フレームの予算（`COMPUTE.frameBudgetMs`）の内で、試行を少しずつ進める（終わらなければ次のフレームで続ける）
+       measureMs: (run) => {

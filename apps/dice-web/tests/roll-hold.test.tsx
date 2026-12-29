@@ -41,8 +41,8 @@ function setup(over: { reducedMotion?: boolean; notation?: string } = {}) {
   fireEvent.change(input, { target: { value: over.notation ?? '1D6' } });
   const button = screen.getByRole('button', { name: ROLL_BUTTON });
   vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 100, bottom: 40 } as DOMRect);
-  const disconnect = (): void => view.rerender(<DiceRail {...props} canOperate={false} />);
-  return { onRoll, button, view, disconnect };
+  const connect = (canOperate: boolean): void => view.rerender(<DiceRail {...props} canOperate={canOperate} />);
+  return { onRoll, button, view, connect };
 }
 
 const wait = (ms: number): void => {
@@ -205,11 +205,12 @@ describe('振らないとき', () => {
   });
 
   it('Given 長押しの途中で切断 / When つながり直してから離す / Then 振らない', () => {
-    const { onRoll, button, disconnect } = setup();
+    const { onRoll, button, connect } = setup();
     fireEvent.pointerDown(button, PRIMARY);
     wait(1500);
-    disconnect();
+    connect(false);
     expect(badge()).toBeNull();
+    connect(true);
     releaseInside(button);
     expect(onRoll).not.toHaveBeenCalled();
   });

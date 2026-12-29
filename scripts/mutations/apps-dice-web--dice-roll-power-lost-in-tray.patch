@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-roll-power-lost-in-tray
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-power-to-stage.test.ts
+#
+# #900（盤の札が、振りの強さを捨てる）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-roll-power-lost-in-tray.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-roll-power-lost-in-tray.patch
+diff --git a/apps/dice-web/src/result/tray-plan.ts b/apps/dice-web/src/result/tray-plan.ts
+--- a/apps/dice-web/src/result/tray-plan.ts
++++ b/apps/dice-web/src/result/tray-plan.ts
+@@ -192,7 +192,7 @@
+         owner: roll.by.name,
+         dice: roll.dice.map((die): StageDie => ({ sides: die.sides, color: die.color, value: hidden ? null : (die.value ?? null) })),
+         durationMs: roll.durationMs,
+-        power: roll.power ?? DEFAULT_ROLL_POWER,
++        power: DEFAULT_ROLL_POWER,
+         elapsedMs: settleAll ? roll.durationMs : elapsedNow(roll, sinceReceivedMs),
+         slot: placed.slot,
+       },

@@ -9,19 +9,18 @@
 #       git apply scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
-index 4a1e931c8..ad9c67244 100644
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -25,7 +25,7 @@ import {
+@@ -26,7 +26,7 @@
    RAIL_TABS_LABEL,
  } from '../copy-input';
  import { LOG_HEADING, logTabLabel } from '../copy-result';
 -import { shownRollsOf } from '../dice-view';
 +import { isSettled, shownRollsOf } from '../dice-view';
  import type { LogScope } from '../dice-view';
- import { useRollDraft } from '../hooks/use-roll-draft';
+ import { useRollDraft, type RollDraftOptions } from '../hooks/use-roll-draft';
  import { useSavedPatterns } from '../hooks/use-saved-patterns';
-@@ -79,7 +79,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+@@ -82,7 +82,7 @@
    }, [wide, resetLogSheet]);
  
    const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);

@@ -1,0 +1,22 @@
+# 変異: packages-dice-core--dice-roll-power-not-kept
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/roll-power.test.ts
+#
+# #900（振りが、指定の強さを持たない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-dice-core--dice-roll-power-not-kept.patch
+# 復元: git apply -R scripts/mutations/packages-dice-core--dice-roll-power-not-kept.patch
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -99,7 +99,7 @@
+     total: dice.reduce((sum, d) => sum + d.value, 0) + spec.modifier,
+     secret: input.secret,
+     revealed: false,
+-    power: input.power ?? DEFAULT_ROLL_POWER,
++    power: DEFAULT_ROLL_POWER,
+     startedAt: input.now,
+   };
+   return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made].slice(-LOG_LIMIT) });

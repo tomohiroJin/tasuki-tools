@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-hold-survives-disconnect
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-hold.test.tsx
+#
+# #900（押せなくなっても、たまりを消さない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-survives-disconnect.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-survives-disconnect.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -95,7 +95,7 @@
+   };
+ 
+   useLayoutEffect(() => {
+-    if (!enabled) cancel();
++    if (!enabled) return;
+   }, [enabled]);
+   useEffect(() => () => press.current?.dispose(), []);
+ 

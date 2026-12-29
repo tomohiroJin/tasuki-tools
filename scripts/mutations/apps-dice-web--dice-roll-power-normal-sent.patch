@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-roll-power-normal-sent
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-room.test.tsx
+#
+# #900（「ふつう」でも dice.roll に power を載せる）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-roll-power-normal-sent.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-roll-power-normal-sent.patch
+diff --git a/apps/dice-web/src/hooks/use-dice-sync.ts b/apps/dice-web/src/hooks/use-dice-sync.ts
+--- a/apps/dice-web/src/hooks/use-dice-sync.ts
++++ b/apps/dice-web/src/hooks/use-dice-sync.ts
+@@ -92,7 +92,7 @@
+           modifier: spec.modifier,
+           secret,
+           // ふつうは載せない。古いサーバーは余計な項目を拒むので、短く押した振りは版が混ざっても通る
+-          ...(power === undefined || power === DEFAULT_ROLL_POWER ? {} : { power }),
++          ...(power === undefined ? {} : { power }),
+         };
+         send(command as unknown as Record<string, unknown>);
+       },

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-hold-under-reduced-motion
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-hold.test.tsx
+#
+# #900（動きを減らす設定でも長押しでためる）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-under-reduced-motion.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-under-reduced-motion.patch
+diff --git a/apps/dice-web/src/components/rail/RollButton.tsx b/apps/dice-web/src/components/rail/RollButton.tsx
+--- a/apps/dice-web/src/components/rail/RollButton.tsx
++++ b/apps/dice-web/src/components/rail/RollButton.tsx
+@@ -13,7 +13,7 @@
+ export function RollButton({ roll, reducedMotion }: { readonly roll: RollDraft; readonly reducedMotion: boolean }) {
+   const hintId = useId();
+   const { power, handlers } = useHoldPower({
+-    enabled: roll.canRoll && !reducedMotion,
++    enabled: roll.canRoll,
+     onHold: (level) => roll.submit(undefined, level),
+   });
+   const filled = power === null ? 0 : ROLL_POWERS.indexOf(power) + 1;

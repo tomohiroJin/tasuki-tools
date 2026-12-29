@@ -11,12 +11,12 @@
 diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
 --- a/packages/dice-core/src/dice.ts
 +++ b/packages/dice-core/src/dice.ts
-@@ -96,7 +96,7 @@
-     revealed: false,
+@@ -102,7 +102,7 @@
+     power: input.power ?? DEFAULT_ROLL_POWER,
      startedAt: input.now,
    };
 -  return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made].slice(-LOG_LIMIT) });
 +  return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made] });
  }
-
+ 
  export function reveal(
