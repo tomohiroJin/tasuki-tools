@@ -65,6 +65,9 @@ import {
   trackWebglContexts,
   visibleBoard,
   watchScripts,
+  closeStageNote,
+  stageNote,
+  stageNoteClose,
 } from '../support/dice-stage';
 
 // 名前に数字を入れない（舞台の DOM に出目の数字が無いことを、字の形で見るため）
@@ -380,11 +383,11 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
       await roll(page, '2D6');
       const reading = await settledEntry(page);
 
-      // Then: 数字の盤。3D の根も canvas も切り替えも、数字へ戻した理由の一言も無い（利用者自身の選びなので理由を出さない）
+      // Then: 数字の盤。3D の根も canvas も切り替えも無く、設定のために数字だけだと知らせる（#898）
       await expectNumbersOnly(page);
       await expectNumbersValues(page, reading.values);
       await expect(qualityToggle(page)).toHaveCount(0);
-      await expect(page.getByText('数字だけで表示しています')).toHaveCount(0);
+      await expect(fallbackNote(page, FALLBACK_NOTE.reducedMotion)).toBeVisible();
 
       // Then: 入口の js は届いている（見ている対象が在る）が、塊は届かず、印を含む js も無い
       expect(scripts.urls.length, '入口の js は届いている').toBeGreaterThan(0);
@@ -406,6 +409,9 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
 
     // Then
     await expectStage3d(page);
+    // 3D で描けている端末には、数字の盤の知らせを出さない（#898）
+    await expect(stageNote(page)).toHaveCount(0);
+    await expect(stageNoteClose(page)).toHaveCount(0);
     const marked = (await scripts.markedUrls()).map((url) => new URL(url).pathname);
     expect(marked, '印を含む js は 2 本').toHaveLength(2);
     expect(marked.filter((path) => STAGE_CHUNK.test(path)), '3D の塊').toHaveLength(1);
@@ -1154,6 +1160,8 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
       peers.push(peer.page);
     }
     await expectNumbersOnly(page);
+    // 知らせ（#898）は盤の中の 1 行を取る。札が区画に収まるかは、閉じた後の盤で見る（出ている間の盤の箱は「知らせは盤の箱を変えない」が見る）
+    await closeStageNote(page);
     await pauseClockNow(page);
     const before = await layoutBoxes(page);
 
@@ -1524,4 +1532,69 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
     expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
     expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
   });
+});
+
+/**
+ * @requirements #898（数字だけの表示になっていることと理由に気づけるようにする）。知らせは本文と同じ大きさで盤の中に出て、閉じられる。
+ * 出ている間も閉じた後も盤の箱は同じ（#785）。閉じたことを次の読み込みまで覚えるのは「動きを減らす」の知らせだけ。
+ */
+test.describe('知らせは盤の箱を変えずに出て、閉じられる', () => {
+  /** 知らせの字と本文（`body`）の、字の大きさ・色・透け */
+  const lookOfNote = (page: Page) =>
+    page.locator('.dice-stage-note-text').evaluate((element) => {
+      const note = getComputedStyle(element);
+      const body = getComputedStyle(document.body);
+      return { note: [note.fontSize, note.color, note.opacity], body: [body.fontSize, body.color, '1'] };
+    });
+
+  for (const { name, note, remembered, before } of [
+    { name: '動きを減らす設定', note: FALLBACK_NOTE.reducedMotion, remembered: true, before: (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' }) },
+    { name: 'WebGL2 が作れない端末', note: FALLBACK_NOTE.webgl2, remembered: false, before: denyWebgl2 },
+  ] as const) {
+    for (const [width, height] of [
+      [320, 800],
+      [1280, 800],
+    ] as const) {
+      test(`Given ${name}の ${width}×${height} / When 開いて 2D6 を振り、知らせを閉じて開き直す / Then 知らせは本文の大きさと色で出て、閉じる前後で盤の箱は同じ。開き直すと${remembered ? '出ない' : 'また出る'}`, async ({ page }) => {
+        // Given
+        await before(page);
+        await page.setViewportSize({ width, height });
+        await createRoomAndOpenDice(page, NAME_A);
+        await expectNumbersOnly(page);
+        await expect(fallbackNote(page, note)).toBeVisible();
+
+        // When: 振る
+        await roll(page, '2D6');
+        const reading = await settledEntry(page);
+        await expectNumbersValues(page, reading.values);
+        await closeSheets(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+
+        // Then: 知らせは本文と同じ大きさ・色で、盤を下へ送らなくても最初の札が見える
+        const look = await lookOfNote(page);
+        expect(look.note, '知らせの字の大きさ・色・透け').toEqual(look.body);
+        await expect(numbersValues(page).first(), '知らせが出ていても札が見える').toBeInViewport({ ratio: 1 });
+        const hit = await stageNoteClose(page).boundingBox();
+        expect(Math.min(hit?.width ?? 0, hit?.height ?? 0), '閉じるボタンの当たり').toBeGreaterThanOrEqual(44);
+        const shown = await layoutBoxes(page);
+
+        // When: 閉じる
+        await closeStageNote(page);
+
+        // Then: 盤と区画の箱は同じで、フォーカスは盤にある
+        const closed = await layoutBoxes(page);
+        expectSameBox(closed.board, shown.board, '盤');
+        expectSameBox(closed.area, shown.area, '盤の区画');
+        await expect(visibleBoard(page)).toBeFocused();
+
+        // When: 開き直す
+        await page.reload();
+        await settleStageFirstPaint(page);
+
+        // Then
+        await expectNumbersOnly(page);
+        await expect(stageNote(page)).toHaveCount(remembered ? 0 : 1);
+      });
+    }
+  }
 });

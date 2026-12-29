@@ -42,7 +42,7 @@ describe('NumbersStage', () => {
   });
 
   it('Given 理由の一言を渡す / When 見る / Then 一言は盤の中（盤の外に兄弟として足さない）に、空の盤の文と区別して出る（#785）', () => {
-    const { container } = render(<NumbersStage trays={[tray()]} layout="single" quality="lite" note="一言です" />);
+    const { container } = render(<NumbersStage trays={[tray()]} layout="single" quality="lite" note={{ text: '一言です', onClose: () => undefined }} />);
     const board = screen.getByRole('region', { name: STAGE_LABEL });
     expect(board).toContainElement(screen.getByText('一言です'));
     expect(container.children).toHaveLength(1);
@@ -50,7 +50,7 @@ describe('NumbersStage', () => {
   });
 
   it('Given 理由の一言を渡す / When 見る / Then 一言は盤の中の最初の子（札より前。盤のスクロールが上端のとき見える・#785 直し 4）', () => {
-    render(<NumbersStage trays={[tray()]} layout="single" quality="lite" note="一言です" />);
+    render(<NumbersStage trays={[tray()]} layout="single" quality="lite" note={{ text: '一言です', onClose: () => undefined }} />);
     const board = screen.getByRole('region', { name: STAGE_LABEL });
     expect(board.firstElementChild).toHaveTextContent('一言です');
     expect(board.firstElementChild).toHaveClass('dice-stage-note');

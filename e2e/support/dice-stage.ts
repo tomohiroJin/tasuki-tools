@@ -18,10 +18,27 @@ export const STAGE_CHUNK = /\/assets\/DiceStage3D-[\w-]+\.js$/;
 
 /** 数字の盤へ戻した理由の一言（`copy-stage.ts` の `FALLBACK_NOTES`） */
 export const FALLBACK_NOTE = {
-  webgl2: '3D で出せないため、数字だけで表示しています',
-  contextLost: '3D 表示が止まってしまったため、数字だけで表示しています',
-  importFailed: '3D 表示を読み込めなかったため、数字だけで表示しています',
+  reducedMotion: '端末の「動きを減らす」設定により、数字だけで表示しています。出目はほかの人と同じです',
+  webgl2: '3D で出せないため、数字だけで表示しています。出目はほかの人と同じです',
+  contextLost: '3D 表示が止まってしまったため、数字だけで表示しています。出目はほかの人と同じです',
+  importFailed: '3D 表示を読み込めなかったため、数字だけで表示しています。出目はほかの人と同じです',
 } as const;
+
+/** 数字の盤の知らせ（字と閉じるボタンの入れ物） */
+export function stageNote(page: Page): Locator {
+  return page.locator('.dice-stage-note');
+}
+
+/** 知らせを閉じるボタン（`copy-stage.ts` の `STAGE_NOTE_CLOSE_LABEL`） */
+export function stageNoteClose(page: Page): Locator {
+  return page.getByRole('button', { name: '知らせを閉じる', exact: true });
+}
+
+/** 知らせを閉じる（盤の中身が区画に収まるかを、知らせの行を除いて測る前に） */
+export async function closeStageNote(page: Page): Promise<void> {
+  await stageNoteClose(page).click();
+  await expect(stageNote(page)).toHaveCount(0);
+}
 
 /** ダイスの見た目の選択のラベル */
 export const QUALITY_LABEL = 'ダイスの見た目';
@@ -235,7 +252,7 @@ export async function expectPainted(page: Page): Promise<void> {
  * 数字の盤になる試験（動きを減らす設定・WebGL2 や塊の失敗）は、舞台の根が出ない。**「根がまだ出ていない」と「数字の盤で決まり」を取り違えない**ように、
  * 次のどれかで終わる。どれでもなければ、塊を読み込み中（数字の盤が仮に出ている）か、描き中として待つ。
  * - 根があり、`data-painted="true"`（3D を描き終えた）
- * - 根が無く、動きを減らす設定（`matchMedia`）が効いている（理由の一言は出ない数字の盤）
+ * - 根が無く、動きを減らす設定（`matchMedia`）が効いている（知らせは閉じてあれば出ないので、設定の側で見る）
  * - 根が無く、数字へ戻した理由の一言（`.dice-stage-note`）が出ている（WebGL2 なし・文脈の喪失・塊の失敗）
  * Node 側で繰り返し読む（`page.evaluate` はページの rAF を待たないので、時計を止めた画面でも固まらない）。
  */
