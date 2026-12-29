@@ -17,6 +17,15 @@ export const AUTO_COLOR = "auto" as const;
 export const TERM_COLORS = [...DICE_COLORS, AUTO_COLOR] as const;
 export type TermColor = (typeof TERM_COLORS)[number];
 
+/**
+ * 「振る」の強さ（#900）。**見た目（転がりの計算）だけを変える**。出目・乱数の引き方・転がる長さには効かない。
+ * 弱い順に並べる（画面の段の表示がこの順を使う）。強さごとの数は画面の舞台が持つ。
+ */
+export const ROLL_POWERS = ["soft", "normal", "strong"] as const;
+export type RollPower = (typeof ROLL_POWERS)[number];
+/** 指定が無いときの強さ。画面は、これのときコマンドに載せない（古いサーバーは余計な項目を拒む） */
+export const DEFAULT_ROLL_POWER = "normal" satisfies RollPower;
+
 /** 同じ面・同じ色のダイスの束（`NdM`）。色が `auto` の項は、ダイス 1 個ずつ色が違う。 */
 export interface Term {
   readonly count: number;

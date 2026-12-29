@@ -8,7 +8,7 @@
 import * as v from "valibot";
 import { DICE_DOMAIN_ERROR_CODES } from "./errors.js";
 import { MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_ROLL_ID_LENGTH, MAX_TERMS } from "./limits.js";
-import { DICE_COLORS, DICE_SIDES, TERM_COLORS } from "./types.js";
+import { DICE_COLORS, DICE_SIDES, ROLL_POWERS, TERM_COLORS } from "./types.js";
 
 const termSchema = v.strictObject({
   count: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_PHYSICAL_DICE)),
@@ -32,6 +32,8 @@ export const DiceCommandSchema = v.variant("command", [
     terms: termsSchema,
     modifier: v.pipe(v.number(), v.integer(), v.minValue(-MAX_MODIFIER_ABS), v.maxValue(MAX_MODIFIER_ABS)),
     secret: v.boolean(),
+    /** 転がりの強さ。無ければふつう */
+    power: v.optional(v.picklist(ROLL_POWERS)),
   }),
   v.strictObject({
     command: v.literal("dice.reveal"),
@@ -57,6 +59,8 @@ const rollViewSchema = v.object({
   total: v.optional(v.number()),
   secret: v.boolean(),
   revealed: v.boolean(),
+  /** 古いサーバーの枠には無い */
+  power: v.optional(v.picklist(ROLL_POWERS)),
   durationMs: v.number(),
   elapsedMs: v.number(),
 });

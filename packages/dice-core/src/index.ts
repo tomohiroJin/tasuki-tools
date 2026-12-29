@@ -8,8 +8,8 @@ export {
   MAX_ROLL_ID_LENGTH,
   MAX_TERMS,
 } from "./limits.js";
-export { AUTO_COLOR, DICE_COLORS, DICE_SIDES, TERM_COLORS } from "./types.js";
-export type { DiceColor, DiceSides, RollSpec, Term, TermColor } from "./types.js";
+export { AUTO_COLOR, DEFAULT_ROLL_POWER, DICE_COLORS, DICE_SIDES, ROLL_POWERS, TERM_COLORS } from "./types.js";
+export type { DiceColor, DiceSides, RollPower, RollSpec, Term, TermColor } from "./types.js";
 export { DICE_DOMAIN_ERROR_CODES } from "./errors.js";
 export type { DiceDomainErrorCode, DiceError } from "./errors.js";
 export { assignDiceColors, formatExpr, physicalCountOf, rollDurationMs, validateSpec } from "./spec.js";
