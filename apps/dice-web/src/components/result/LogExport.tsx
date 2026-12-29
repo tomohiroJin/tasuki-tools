@@ -34,7 +34,9 @@ export function LogExport({
   const { copy, state, manualOpen } = useManualCopy(markdown);
   // 知らせの欄に出す結果の持ち主（最後に押した方）
   const [last, setLast] = useState<'copy' | 'csv'>('copy');
-  const [csvDone, setCsvDone] = useState(false);
+  // CSV で保存した時の文。出す行が変わったら「保存しました」を消す（コピーと同じ。残すと、次の振りの後も今の行を保存したように読め、`idleNote` も出ない）
+  const [savedMarkdown, setSavedMarkdown] = useState<string | null>(null);
+  const csvDone = savedMarkdown === markdown;
   const empty = rows.length === 0;
   // 押した回数。押した後の知らせが、送る領域（広い幅のログのタブの中ほど）の見える範囲の外に出ないよう、知らせの位置まで送る（#769 レビュー 5 回目 2）
   const [pressed, setPressed] = useState(0);
@@ -71,7 +73,7 @@ export function LogExport({
         onClick={() => {
           setLast('csv');
           downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), logCsv(rows));
-          setCsvDone(true);
+          setSavedMarkdown(markdown);
           setPressed((n) => n + 1);
         }}
       >

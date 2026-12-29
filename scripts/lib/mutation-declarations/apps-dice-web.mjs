@@ -2726,4 +2726,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/result-css.test.ts"],
     note: "#896。件数の知らせが出ると一覧が 1 行ぶん下がり、低い画面では 2D6 の行が切れる。",
   },
+  {
+    label: "CSV の「保存しました」を、出ている行が変わっても残す",
+    patch: "apps-dice-web--log-csv-done-outlives-rows.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-limit.test.tsx"],
+    note: "#896。次の振りの後も今の行を保存したように読め、件数の知らせがログを開き直すまで出ない。",
+  },
 ];

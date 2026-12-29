@@ -152,18 +152,20 @@ describe('件数の知らせと書き出しの知らせの入れ替わり', () =
     expect(notice(container)).not.toBeNull();
   });
 
-  /** 「保存しました」は時間で消えない（書き出しの既存の振る舞い）。ログを開き直すまで、件数の知らせは出ない */
-  it('Given 200 件 / When CSV で保存して時間がたつ / Then 「保存しました」が残る間は件数の知らせを出さず、開き直すと出る', async () => {
-    const first = render(log);
+  /** 「保存しました」は、保存した中身と今の行が同じ間だけ残る。残り続けると、次の振りで古い行が消えても件数の知らせが出ない */
+  it('Given 200 件 / When CSV で保存し、続けて誰かが振る / Then 「保存しました」は振るまで残り、行が変わると件数の知らせに戻る', async () => {
+    const { container, rerender } = render(log);
 
     await press(CSV_BUTTON);
     await act(async () => {
       vi.advanceTimersByTime(60_000);
     });
-
     expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
-    expect(notice(first.container)).toBeNull();
-    first.unmount();
-    expect(notice(render(log).container)).not.toBeNull();
+    expect(notice(container)).toBeNull();
+
+    const next = rollView({ id: 'next', expr: '1D20', elapsedMs: 1000 });
+    rerender(<RollLog rolls={[...settledRolls(200), next]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(notice(container)).not.toBeNull();
   });
 });
