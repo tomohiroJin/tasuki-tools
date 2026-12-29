@@ -1,10 +1,10 @@
 /**
- * 「振る」の強さ（#900）。強さは見た目（転がりの計算）だけを変え、ふつうは強さを足す前と 1 ビットも変わらない。
+ * 「振る」の強さ（#900）。強さは見た目（転がりの計算）だけを変える。値は利用者が試作で決めた（2026-12-29）。
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createSimulation, simulate, type DieSpec, type Recording } from '../src/stage/simulate';
-import { PHYSICS, RECORD, ROLL_POWERS, type RollPower } from '../src/stage/stage-params';
+import { PHYSICS, RECORD, ROLL_POWER, ROLL_POWERS, type RollPower } from '../src/stage/stage-params';
 import type { ShapeKind } from '../src/stage/shapes';
 
 /** 固定の種の擬似乱数（mulberry32） */
@@ -27,13 +27,6 @@ function fingerprint(recording: Recording): string {
   for (const frame of recording.frames) hash.update(new Uint8Array(frame.buffer, frame.byteOffset, frame.byteLength));
   return `${recording.frames.length}:${recording.settledAtMs}:${hash.digest('hex')}`;
 }
-
-/** 強さを足す前のコード（f5368c782）から取った指紋。`THROW`・`PHYSICS` を調整したときは取り直す */
-const BEFORE_POWER = [
-  { kind: 'd6', count: 2, seed: 901, expected: '101:1417:98e3b7524ab7ca69c9a7cf8cf6ef813ea7d99e3bf192e486d4029c26457db16e' },
-  { kind: 'd12', count: 5, seed: 902, expected: '266:4167:507e3895f2b94a40badec34a0169a23ef2fb795db1e89e2e3f9975d6d8e45ecf' },
-  { kind: 'd20', count: 10, seed: 903, expected: '192:2933:e10326bd507f154681bc5bf45cff2a172dc96400fcf4d482229fab974d85abd4' },
-] as const;
 
 /** 全部の試行の、ダイスの中心が上がった最高の高さの平均と、コマ間の向きの変化（ラジアン）の合計の平均 */
 function motionOf(power: RollPower): { readonly peak: number; readonly turned: number } {
@@ -61,9 +54,18 @@ function motionOf(power: RollPower): { readonly peak: number; readonly turned: n
 }
 
 describe('振る強さ', () => {
-  it.each(BEFORE_POWER)('Given $count 個の $kind / When ふつう（と省略）で計算する / Then 強さを足す前と全コマ一致', ({ kind, count, seed, expected }) => {
-    expect(fingerprint(simulate(dicesOf(kind, count), seeded(seed), PHYSICS.limitMs))).toBe(expected);
-    expect(fingerprint(simulate(dicesOf(kind, count), seeded(seed), PHYSICS.limitMs, 'normal'))).toBe(expected);
+  it('Given 利用者が決めた 3 段の値 / When 表を読む / Then そのとおり（ふつうは今の本番より強い）', () => {
+    expect(ROLL_POWER).toEqual({
+      soft: { speedScale: 0.85, spinScale: 0.4, height: 1.1, lift: 0, restitution: 0.15, lateralRatio: 0.12 },
+      normal: { speedScale: 1.1, spinScale: 1.5, height: 2.3, lift: 3, restitution: 0.3, lateralRatio: 0.35 },
+      strong: { speedScale: 1.2, spinScale: 2.2, height: 2.6, lift: 5.5, restitution: 0.3, lateralRatio: 0.5 },
+    });
+  });
+
+  it('Given 強さを省略 / When 計算する / Then ふつうと全コマ一致', () => {
+    const omitted = simulate(dicesOf('d6', 2), seeded(901), PHYSICS.limitMs);
+    expect(fingerprint(omitted)).toBe(fingerprint(simulate(dicesOf('d6', 2), seeded(901), PHYSICS.limitMs, 'normal')));
+    expect(fingerprint(omitted)).not.toBe(fingerprint(simulate(dicesOf('d6', 2), seeded(901), PHYSICS.limitMs, 'strong')));
   });
 
   it('Given 3 つの強さ / When 同じ 2D6 を計算する / Then 高さと回った量が、弱 < ふつう < 強', () => {

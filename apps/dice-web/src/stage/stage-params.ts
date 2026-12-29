@@ -44,7 +44,6 @@ export const PHYSICS = {
   gravity: 9.82 * 3,
   /** 計算の刻み（秒） */
   stepSec: 1 / 120,
-  restitution: 0.3,
   friction: 0.3,
   angularDamping: 0.1,
   linearDamping: 0.01,
@@ -92,23 +91,19 @@ export const THROW = {
   /** 回転（rad/s） */
   spinMin: 10,
   spinMax: 20,
-  /** 投げ込みの高さ */
-  height: 2.2,
   /** 手前の縁からの余白と、ダイスどうしの間隔（D100 の組は隣り合うので、この間隔で並ぶ） */
   edgeMargin: 0.9,
   spacing: 1.5,
   /** 左右の壁から、1 列の両端のダイスの中心までの余白。1 列に並べる数は盤の幅で決まり（`throwPerRow`）、超えたら奥へ列を足す */
   sideMargin: 1,
   rowGap: 1.6,
-  /** 左右の向きの散らし（速さに対する割合） */
-  lateralRatio: 0.25,
 } as const;
 
 /** 「振る」の強さ（#900）。見た目（転がりの計算）だけを変える。出目には効かない */
 export const ROLL_POWERS = ['soft', 'normal', 'strong'] as const;
 export type RollPower = (typeof ROLL_POWERS)[number];
 
-/** 強さごとの、ふつう（`THROW`・`PHYSICS` の値そのもの）からの変え方 */
+/** 強さごとに変える数（ほかの投げ込み・物理の数は、強さに依らず `THROW`・`PHYSICS` が持つ） */
 export interface RollPowerParams {
   /** 初速（手前から奥へ）の倍率 */
   readonly speedScale: number;
@@ -126,8 +121,8 @@ export interface RollPowerParams {
 
 export const ROLL_POWER: Readonly<Record<RollPower, RollPowerParams>> = {
   soft: { speedScale: 0.85, spinScale: 0.4, height: 1.1, lift: 0, restitution: 0.15, lateralRatio: 0.12 },
-  normal: { speedScale: 1, spinScale: 1, height: THROW.height, lift: 0, restitution: PHYSICS.restitution, lateralRatio: THROW.lateralRatio },
-  strong: { speedScale: 1.2, spinScale: 1.8, height: 2.4, lift: 4, restitution: 0.35, lateralRatio: 0.45 },
+  normal: { speedScale: 1.1, spinScale: 1.5, height: 2.3, lift: 3, restitution: 0.3, lateralRatio: 0.35 },
+  strong: { speedScale: 1.2, spinScale: 2.2, height: 2.6, lift: 5.5, restitution: 0.3, lateralRatio: 0.5 },
 };
 
 /**

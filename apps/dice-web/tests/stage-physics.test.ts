@@ -11,7 +11,7 @@ import { readableTiltDeg, rotateByQuaternion, topOf, type Quat } from '../src/st
 import { convexShape, shapeOf, type ShapeKind } from '../src/stage/shapes';
 import { createSimulation, describeResting, isQuiet, physicalDiceOf, simulate, throwSpeedOf, type DieSpec, type Recording } from '../src/stage/simulate';
 import { boardFor } from '../src/stage/board';
-import { PHYSICS, PLAYBACK, RECORD, RETRY, SETTLE, THROW, TILT_MARGIN, TILT_MAX_DEG } from '../src/stage/stage-params';
+import { PHYSICS, PLAYBACK, RECORD, RETRY, ROLL_POWER, SETTLE, THROW, TILT_MARGIN, TILT_MAX_DEG } from '../src/stage/stage-params';
 import { len, sub, type Vec3 } from '../src/stage/vec3';
 
 // 呼び出しの回数を数えるため、本物の simulate を包む（実装はそのまま通す）
@@ -156,7 +156,7 @@ describe('simulate', () => {
     const first = recording.frames[0] as Float32Array;
     for (let i = 0; i < 2; i++) {
       const [x, y, z] = positionOf(first, i);
-      expect(y).toBeGreaterThanOrEqual(THROW.height);
+      expect(y).toBeGreaterThanOrEqual(ROLL_POWER.normal.height);
       expect(Math.abs(x)).toBeLessThan(boardFor(2).width / 2);
       expect(z).toBeLessThan(boardFor(2).depth / 2);
     }
@@ -350,8 +350,9 @@ describe('投げ込みの初速と、止まった位置の重心', () => {
       centroids.push(sumZ / count / board.depth);
     }
     const mean = centroids.reduce((a, b) => a + b, 0) / centroids.length;
-    // 奥の壁ぎわ（−0.5）でなく、中央（0）の近く。手前の半分にも、全体のおよそ 2 割以上が止まる（初速を盤に合わせる前は 1〜2 割・重心は −0.2 前後）
-    expect(Math.abs(mean)).toBeLessThan(0.1);
+    // 奥の壁ぎわ（−0.5）でなく、中央（0）の近く。手前の半分にも、全体のおよそ 2 割以上が止まる（初速を盤に合わせる前は 1〜2 割・重心は −0.2 前後）。
+    // 限りは 0.1 から 0.17 へ広げた（#900。利用者が決めた「ふつう」は上向きの初速があり奥まで届く。この種の実測は −0.08〜−0.15、手前は 3〜4 割）
+    expect(Math.abs(mean)).toBeLessThan(0.17);
     expect(front / total).toBeGreaterThan(0.2);
   });
 });
