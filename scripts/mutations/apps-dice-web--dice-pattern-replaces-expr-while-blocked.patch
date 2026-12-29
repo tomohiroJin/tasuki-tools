@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-replaces-expr-while-blocked
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-rail.test.tsx
+#
+# #897 振れない間に札を押すと、式だけが置き換わる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-replaces-expr-while-blocked.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-replaces-expr-while-blocked.patch
+diff --git a/apps/dice-web/src/hooks/use-roll-draft.ts b/apps/dice-web/src/hooks/use-roll-draft.ts
+index f0b9498bc..b6045911f 100644
+--- a/apps/dice-web/src/hooks/use-roll-draft.ts
++++ b/apps/dice-web/src/hooks/use-roll-draft.ts
+@@ -99,7 +99,6 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
+ 
+   const rollWith = (next: Draft): void => {
+     // 振れないのに式だけが変わると、振れたと取り違える
+-    if (!canRoll) return;
+     apply(next);
+     send(next, notationOf(next));
+   };

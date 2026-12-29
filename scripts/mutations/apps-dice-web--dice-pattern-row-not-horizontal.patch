@@ -1,0 +1,24 @@
+# 変異: apps-dice-web--dice-pattern-row-not-horizontal
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #897 積む幅の札を横に並べない（縦に積む）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-row-not-horizontal.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-row-not-horizontal.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index 6da681447..f90bb44a7 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -285,8 +285,8 @@
+    フォーカスした札は、余白（`scroll-padding`）の内側まで送られて見える */
+ .dice-pick .dice-pattern-cards {
+   --dice-row-fade: 1.5rem;
+-  display: flex;
+   flex: none;
++  flex-direction: column;
+   padding: 0 var(--dice-row-fade) 0 0;
+   overflow-x: auto;
+   overflow-y: hidden;

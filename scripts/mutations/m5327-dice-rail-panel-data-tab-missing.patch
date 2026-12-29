@@ -1,6 +1,8 @@
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+index 4a1e931c8..f5b0d2a70 100644
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -91,7 +91,7 @@
+@@ -104,7 +104,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
                { id: 'log', label: logLabel },
              ]}
            />
@@ -8,4 +10,4 @@
 +          <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel">
              {tab === 'patterns' ? (
                <>
-                 <div className="dice-rail-panel-head">{buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}</div>
+                 <div className="dice-rail-panel-head">

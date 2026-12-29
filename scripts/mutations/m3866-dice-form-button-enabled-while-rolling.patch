@@ -1,10 +1,12 @@
+diff --git a/apps/dice-web/src/hooks/use-roll-draft.ts b/apps/dice-web/src/hooks/use-roll-draft.ts
+index f0b9498bc..c30af90c7 100644
 --- a/apps/dice-web/src/hooks/use-roll-draft.ts
 +++ b/apps/dice-web/src/hooks/use-roll-draft.ts
-@@ -90,7 +90,7 @@
+@@ -109,7 +109,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
      text,
      secret,
      error,
--    canRoll: canOperate && !rolling,
+-    canRoll,
 +    canRoll: canOperate,
      rolling,
      setSecret,

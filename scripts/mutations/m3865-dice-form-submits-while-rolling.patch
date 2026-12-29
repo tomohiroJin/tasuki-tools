@@ -1,11 +1,13 @@
+diff --git a/apps/dice-web/src/hooks/use-roll-draft.ts b/apps/dice-web/src/hooks/use-roll-draft.ts
+index f0b9498bc..06bea6350 100644
 --- a/apps/dice-web/src/hooks/use-roll-draft.ts
 +++ b/apps/dice-web/src/hooks/use-roll-draft.ts
-@@ -66,7 +66,7 @@
-   /** 振れたら true（振れなかった理由は知らせに出す） */
-   const submit = (event?: FormEvent): boolean => {
-     event?.preventDefault();
--    if (!canOperate || rolling) return false;
+@@ -72,7 +72,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
+    * 式を置き換えた直後に振るときも読めるように、引数で受ける。
+    */
+   const send = (target: Draft, typed: string): boolean => {
+-    if (!canRoll) return false;
 +    if (!canOperate) return false;
-     const parsed = fromNotation(draft, text);
+     const parsed = fromNotation(target, typed);
      if (parsed.isErr()) {
        setError(diceErrorMessageFor(parsed.error.code));

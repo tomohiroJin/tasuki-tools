@@ -1,0 +1,26 @@
+# 変異: apps-dice-web--dice-pattern-focus-not-revealed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-cards.test.tsx
+#
+# #897 フォーカスした札を見える範囲へ送らない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-focus-not-revealed.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-focus-not-revealed.patch
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index efb53cf31..9b3a182b4 100644
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -49,11 +49,6 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
+             title={patternRollLabel(patternLabel(pattern))}
+             aria-disabled={blocked ? 'true' : undefined}
+             onClick={() => onPick(pattern)}
+-            onFocus={(event) => {
+-              // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
+-              const card = event.currentTarget;
+-              if (card.matches(':focus-visible')) card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+-            }}
+           >
+             <b>{pattern.name}</b>
+             <code>{patternExpr(pattern)}</code>

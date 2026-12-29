@@ -1,0 +1,24 @@
+# 変異: apps-dice-web--dice-pattern-blocked-not-dashed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #897 押せない札に押せない見た目を当てない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-blocked-not-dashed.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-blocked-not-dashed.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index 6da681447..39cfe9326 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -537,8 +537,7 @@
+ /* 押せないボタンは `disabled` でなく `aria-disabled="true"`（押した瞬間にフォーカスが落ちない）。
+    同じ姿をここで当てる（押し込みと hover の明るさも止める）。`packages/ui` の `button.css` も #741 から `aria-disabled` に同じ値を当てている */
+ .dice-form .ui-button[aria-disabled='true'],
+-.dice-panel .ui-button[aria-disabled='true'],
+-.dice-pattern-card[aria-disabled='true'] {
++.dice-panel .ui-button[aria-disabled='true'] {
+   filter: grayscale(0.6) brightness(0.75);
+   cursor: not-allowed;
+   transform: none;
