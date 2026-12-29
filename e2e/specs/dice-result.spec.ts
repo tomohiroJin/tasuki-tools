@@ -280,7 +280,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     expectSameBox(filled.rail, none.rail, '手元');
     expectSameBox(filled.form, none.form, '式と「振る」');
 
-    // 積む幅（64rem 未満）では、ログは下からのシートで、領域の高さは画面の 6 割まで
+    // 積む幅（64rem 未満）では、ログは下からのシートで、領域は見出しの行の残りの高さ（画面の 6 割を超えない）
     await page.setViewportSize({ width: 390, height: 800 });
     await openLog(page);
     await expect.poll(() => scroller.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(800 * 0.6 + 1);
@@ -524,6 +524,11 @@ test.describe('ダイスのログは「自分」の振りに絞れる', () => {
       await scope.getByRole('button', { name: '全員', exact: true }).click();
       await expect(logEntries(page)).toHaveCount(2);
       await expectPainted(page);
+      // シートの本文は溢れない（一覧が残りの高さに収まり、送る場所が 2 つにならない）
+      if (width < 1024) {
+        const over = await page.locator('.dice-log-sheet .ui-drawer-body').evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect(over, `${width}: シートの本文が溢れない`).toBeLessThanOrEqual(0);
+      }
       const before = await boxes();
 
       // When

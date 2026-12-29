@@ -2,10 +2,10 @@ diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
 @@ -513,7 +513,6 @@
-    押した切り替えが指の下から動いた。`flex-shrink` は残すので、低い画面では縮む */
- .dice-log-sheet .dice-log-scroll {
-   flex: 0 1 auto;
--  block-size: 60dvh;
+    押した切り替えが指の下から動いた。一覧は見出しの行の残りを取る。一覧の高さのほうを決めると、行が 2 件でもシートの本文が溢れて
+    送る場所が 2 つになった（390×844 で 58px。実測）。残りが下限（脇と同じ 7.5rem）に足りない低い画面・文字 200% でだけ、本文も送る */
+ .dice-log-sheet {
+-  block-size: 85dvh;
  }
- /* 続きがあるとき（`data-more-below="true"`。`useLogScroll` が付ける）は、下端を薄く消して、行が半分で切れたまま見えないようにする（続きがあることの手がかり）。
-    末尾までスクロールすると消える（#769 レビュー 2 回目 4）。マスクの色は不透明であれば何でもよい */
+ .dice-log-sheet .ui-drawer-body {
+   display: flex;

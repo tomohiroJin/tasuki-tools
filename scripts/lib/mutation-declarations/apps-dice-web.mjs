@@ -851,7 +851,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3897,
-    label: "ログのシートの中のスクロール領域（.dice-log-sheet .dice-log-scroll）の固定の高さ（60dvh）を外す",
+    label: "ログのシート（.dice-log-sheet）の固定の高さ（85dvh）を外す",
     patch: "m3897-dice-log-scroll-height-uncapped.patch",
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
@@ -2115,7 +2115,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 5481,
-    label: "持ち帰りの帯の組から見出し「ログを持ち帰りに入れる」の名前を外す",
+    label: "持ち帰りの帯の組から見出し「全員のログを持ち帰りに入れる」の名前を外す",
     patch: "m5481-dice-takeaway-group-unnamed.patch",
     pkg: "apps/dice-web",
     tests: ["tests/takeaway.test.tsx"],
@@ -2788,5 +2788,19 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/log-scope.test.tsx"],
     note: "#899。残った行を追い、消えた行では末尾へ飛ぶ。",
+  },
+  {
+    label: "ログのシートの本文を縦の flex にしない",
+    patch: "apps-dice-web--log-sheet-body-not-flex.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#899。一覧がシートの残りの高さに縮まず、送る場所がシートの本文と一覧の 2 つになる。",
+  },
+  {
+    label: "「全員」「自分」の選んだ側を、地の色だけで示す",
+    patch: "apps-dice-web--log-scope-pressed-by-color-only.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#899。色の違いだけになり、どちらが選ばれているか見分けにくい。",
   },
 ];

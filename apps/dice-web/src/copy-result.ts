@@ -21,8 +21,8 @@ export const LOG_EMPTY = 'まだ振られていません';
 export const LOG_SCOPE_LABEL = 'ログに出す振り';
 export const LOG_SCOPE_ALL = '全員';
 export const LOG_SCOPE_MINE = '自分';
-/** 「自分」で、ほかの人の行はあるが自分の行が無いとき */
-export const LOG_MINE_EMPTY = '自分の振りはまだありません';
+/** 「自分」で、ほかの人の行はあるが自分の行が無いとき。前に振った分が上限（200 件）で消えた後にも出るので、「まだ」と言わない */
+export const LOG_MINE_EMPTY = 'ログに自分の振りはありません';
 export const SECRET_ROLL_TEXT = '伏せて振った';
 /** 自分の伏せた未公開の振りの印（出目は本人には見える） */
 export const SECRET_MARK = '伏せ中';
