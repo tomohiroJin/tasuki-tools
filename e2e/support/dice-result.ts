@@ -40,6 +40,8 @@ export interface DiceRelayOptions {
 }
 
 export interface DiceRelay {
+  /** 最後に届いたフレームを、いまの `options` で書き換えて画面へ送り直す（振らずに件数だけを替える） */
+  resend(): void;
   /** 作り物の振り（`ghost-<添字>`）を公開に書き換え、最後に届いたフレームを書き換えて画面へ送り直す */
   revealGhost(id: string): void;
 }
@@ -121,11 +123,15 @@ export async function relayDice(page: Page, options: DiceRelayOptions = {}): Pro
       ws.send(rewrite(message, options, revealed, false));
     });
   });
+  const resend = (): void => {
+    if (latest.raw === null || latest.send === null) throw new Error('まだダイスのフレームが届いていない（送り直せない）');
+    latest.send(rewrite(latest.raw, options, revealed, true));
+  };
   return {
+    resend,
     revealGhost(id) {
       revealed.add(id);
-      if (latest.raw === null || latest.send === null) throw new Error('まだダイスのフレームが届いていない（送り直せない）');
-      latest.send(rewrite(latest.raw, options, revealed, true));
+      resend();
     },
   };
 }
@@ -294,7 +300,7 @@ export function csvButton(page: Page): Locator {
 const SCROLL_EVENT_TIMEOUT_MS = 2000;
 
 /**
- * ログの領域を、送れる範囲の `ratio` の位置へ送り、製品がその位置を受け取るまで待つ。
+ * ログの領域を、送れる範囲の割合（`ratio`）の位置へ送り、製品がその位置を受け取るまで待つ。
  *
  * `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
  * 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む。
@@ -304,9 +310,9 @@ const SCROLL_EVENT_TIMEOUT_MS = 2000;
  */
 export async function scrollLogTo(page: Page, ratio: number): Promise<void> {
   const scrolled = await logScroller(page).evaluate(
-    (el, { limitMs, at }) =>
+    (el, { limitMs, goal }) =>
       new Promise<string>((resolve) => {
-        const target = (el.scrollHeight - el.clientHeight) * at;
+        const target = (el.scrollHeight - el.clientHeight) * goal;
         const near = (): boolean => Math.abs(el.scrollTop - target) <= 2;
         let writes = 0;
         const finish = (result: string): void => {
@@ -332,7 +338,7 @@ export async function scrollLogTo(page: Page, ratio: number): Promise<void> {
         el.addEventListener('scroll', onScroll);
         write();
       }),
-    { limitMs: SCROLL_EVENT_TIMEOUT_MS, at: ratio },
+    { limitMs: SCROLL_EVENT_TIMEOUT_MS, goal: ratio },
   );
   expect(scrolled, 'ログの領域を書いた位置へスクロールした（目標の近くで scroll イベントが届いた）').not.toMatch(/^timeout/);
 }

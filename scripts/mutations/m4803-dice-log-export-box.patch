@@ -1,8 +1,8 @@
 diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -577,7 +577,7 @@
-   margin: 0;
+@@ -580,7 +580,7 @@
+   flex: none;
  }
  .dice-log-export {
 -  display: contents;

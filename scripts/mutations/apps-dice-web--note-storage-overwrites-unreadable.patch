@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/storage/stage-note.ts b/apps/dice-web/src/storage/stage-note.ts
+index 4b789e141..51b7e6eb9 100644
+--- a/apps/dice-web/src/storage/stage-note.ts
++++ b/apps/dice-web/src/storage/stage-note.ts
+@@ -28,7 +28,6 @@ export function saveReducedMotionNoteDismissed(storage?: Storage | null): boolea
+   const target = storageOf(storage);
+   if (target === null) return false;
+   const read = readVersionedList(target, STAGE_NOTE_KEY, STAGE_NOTE_VERSION, {});
+-  if (read.kind === 'unreadable') return false;
+-  const others = read.rawItems.filter((item) => item !== REDUCED_MOTION);
++  const others = (read.kind === 'ok' ? read.rawItems : []).filter((item) => item !== REDUCED_MOTION);
+   return writeVersionedList(target, STAGE_NOTE_KEY, STAGE_NOTE_VERSION, [...others, REDUCED_MOTION]);
+ }

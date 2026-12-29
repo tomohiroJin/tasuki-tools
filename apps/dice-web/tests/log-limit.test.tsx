@@ -2,14 +2,17 @@
  * ログの件数（#896）。サーバーは見せる件数（`LOG_VIEW_LIMIT`）に、同時に転がりうる分の余白を足して持ち、
  * 画面は止まった振りの新しい方から `LOG_VIEW_LIMIT` 件だけを出す。上限に届いた後に誰が振っても、件数は動かない。
  */
-import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_DICE_STATE, LOG_LIMIT, LOG_VIEW_LIMIT, roll, toView } from '@tasuki/dice-core';
 import type { DiceState, RollSpec, RollView } from '@tasuki/dice-core';
 import { RollLog } from '../src/components/RollLog';
+import { COPY_BUTTON, COPY_DONE, CSV_BUTTON, CSV_DONE } from '../src/copy-result';
 import { shownRollsOf } from '../src/dice-view';
 import { logExportRowsOf } from '../src/result/export-rows';
 import { rollView } from './support/dice-states';
+
+vi.mock('../src/platform/download', () => ({ downloadTextFile: vi.fn() }));
 
 const spec: RollSpec = { terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 0 };
 /** 2D6 が止まるより長い間隔（ms） */
@@ -90,81 +93,119 @@ describe('ログの件数の知らせ', () => {
 
   it.each([180, 199])('Given %i 件 / When 見る / Then もうすぐ消えるので書き出しで残せる、と知らせる', (count) => {
     const { container } = renderLog(count);
-    expect(notice(container)).toHaveTextContent('もうすぐ上限です。直近 200 件より前の振りは消えます。コピー・CSV で残せます');
+    expect(notice(container)).toHaveTextContent('もうすぐ 200 件。コピーで残せます');
   });
 
   it.each([200, 205])('Given %i 件 / When 見る / Then 上限に届いていると知らせ、行は 200 件', (count) => {
     const { container } = renderLog(count);
-    expect(notice(container)).toHaveTextContent('直近 200 件まで残ります。それより前の振りは消えます。コピー・CSV で残せます');
+    expect(notice(container)).toHaveTextContent('直近 200 件まで。コピーで残せます');
     expect(container.querySelectorAll('.dice-entry')).toHaveLength(LOG_VIEW_LIMIT);
   });
 
-  it('Given 知らせがある / When 置き場を見る / Then 一覧のスクロール領域の中の先頭（行の上）', () => {
+  /** 知らせは行の上に置かない。一覧の中身が変わると、出る・文が変わる・消えるで読んでいる行がずれる */
+  it.each([0, 179, 180, 200])('Given %i 件 / When 一覧の中を見る / Then 子は行の一覧（空なら空の一言）だけ', (count) => {
+    const { container } = renderLog(count);
+    const children = [...container.querySelector('.dice-log-scroll')!.children].map((el) => el.className);
+    expect(children).toEqual([count === 0 ? 'dice-hint ui-note' : 'dice-entries']);
+  });
+
+  it('Given 知らせがある / When 置き場を見る / Then 書き出しの知らせと同じ行の箱にあり、読み上げの要素（role=status）の外', () => {
     const { container } = renderLog(200);
-    expect(container.querySelector('.dice-log-scroll > .dice-log-limit:first-child + .dice-entries')).not.toBeNull();
-    expect(screen.getByRole('region', { name: 'ログの一覧' })).toContainElement(notice(container) as HTMLElement);
+    const status = screen.getByRole('status');
+    expect(notice(container)).not.toBeNull();
+    expect(notice(container)!.parentElement).toBe(status.parentElement);
+    expect(status.parentElement).toHaveClass('dice-log-status-line');
+    expect(status).toBeEmptyDOMElement();
   });
 });
 
-/**
- * 知らせは行の上に足されるので、読んでいる行は知らせの高さだけ下がる。領域の中に置けば、錨（`use-log-scroll.ts`）が送りで吸収する。
- * 領域の外に置くと、一覧の領域が縮んで行がずれ、低い画面では送る形まで変わった（実画面で 66.8px・2060px）
- */
-describe('知らせが出る・文が変わる・消えるときの読んでいる位置', () => {
-  const NOTICE_HEIGHT: Record<string, number> = { near: 40, full: 60 };
-  const ROW = 100;
-
-  // jsdom は配置を持たない。行の上端は「領域の中の知らせの高さ（文で変わる）＋ DOM の順 × 100px」とする
-  const defineLayout = (): void => {
-    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
-      configurable: true,
-      get(this: HTMLElement) {
-        if (this.dataset.roll === undefined) return 0;
-        const found = this.closest('.dice-log-scroll')?.querySelector('.dice-log-limit');
-        const height = found === null || found === undefined ? 0 : NOTICE_HEIGHT[found.textContent?.includes('それより') ? 'full' : 'near']!;
-        return height + [...(this.parentElement?.children ?? [])].indexOf(this) * ROW;
-      },
-    });
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-      configurable: true,
-      get(this: HTMLElement) {
-        return this.dataset.roll === undefined ? 0 : ROW;
-      },
-    });
-  };
+/** 知らせの行は 1 つ。書き出しの知らせが出ている間は、件数の知らせを出さない */
+describe('件数の知らせと書き出しの知らせの入れ替わり', () => {
+  beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
-    Reflect.deleteProperty(HTMLElement.prototype, 'offsetTop');
-    Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight');
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
-  /** 行の画面の上の位置（領域の外の上に知らせがあれば、領域ごとその高さだけ下がる） */
-  const screenTop = (container: HTMLElement, region: HTMLElement, row: HTMLElement): number => {
-    const outside = container.querySelector('.dice-log > .dice-log-limit');
-    const pushed = outside === null ? 0 : NOTICE_HEIGHT[outside.textContent?.includes('それより') ? 'full' : 'near']!;
-    return pushed + row.offsetTop - region.scrollTop;
+  const log = (
+    <RollLog rolls={settledRolls(200)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />
+  );
+  const notice = (container: HTMLElement): Element | null => container.querySelector('.dice-log-limit');
+  const press = async (name: string): Promise<void> => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name }));
+    });
   };
 
-  const log = (count: number) => (
-    <RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />
-  );
+  it('Given 200 件 / When コピーする・2 秒たつ / Then 「コピーしました」の間だけ件数の知らせが消え、戻る。読み上げの要素は同じもののまま', async () => {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: () => Promise.resolve() } });
+    const { container } = render(log);
+    const status = screen.getByRole('status');
 
-  it.each([
-    ['出る', 179, 180],
-    ['文が変わる', 199, 200],
-    ['消える', 180, 179],
-  ])('Given 途中の行を読んでいる / When 知らせが%s（%i → %i 件） / Then 読んでいる行の画面の上の位置が動かない', (_label, from, to) => {
-    defineLayout();
-    const { container, rerender } = render(log(from));
-    const region = screen.getByRole('region', { name: 'ログの一覧' });
-    Object.defineProperty(region, 'scrollTop', { configurable: true, writable: true, value: 1050 });
-    fireEvent.scroll(region);
-    const row = [...container.querySelectorAll<HTMLElement>('[data-roll]')].find((el) => el.offsetTop + ROW > 1050)!;
-    const id = row.dataset.roll!;
-    const before = screenTop(container, region, row);
+    await press(COPY_BUTTON);
 
-    rerender(log(to));
+    expect(status).toHaveTextContent(COPY_DONE);
+    expect(notice(container)).toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+    expect(notice(container)).not.toBeNull();
+  });
 
-    const after = screenTop(container, region, container.querySelector<HTMLElement>(`[data-roll="${id}"]`)!);
-    expect(after).toBe(before);
+  /** 「保存しました」は、保存した中身と今の行が同じ間だけ残る。残り続けると、次の振りで古い行が消えても件数の知らせが出ない */
+  it('Given 200 件 / When CSV で保存し、続けて誰かが振る / Then 「保存しました」は振るまで残り、行が変わると件数の知らせに戻る', async () => {
+    const { container, rerender } = render(log);
+
+    await press(CSV_BUTTON);
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+    expect(notice(container)).toBeNull();
+
+    const next = rollView({ id: 'next', expr: '1D20', elapsedMs: 1000 });
+    rerender(
+      <RollLog rolls={[...settledRolls(200), next]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />,
+    );
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(notice(container)).not.toBeNull();
+  });
+
+  /** 何人かで振っていると、押した直後に行が変わる。結果を読む前に消さない（「コピーしました」と同じ 2 秒は残す） */
+  it('Given 200 件 / When CSV で保存した直後に行が変わる / Then 「保存しました」は押してから 2 秒残り、その後で件数の知らせに戻る', async () => {
+    const { container, rerender } = render(log);
+
+    await press(CSV_BUTTON);
+    const next = rollView({ id: 'next', expr: '1D20', elapsedMs: 1000 });
+    rerender(<RollLog rolls={[...settledRolls(200), next]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    await act(async () => {
+      vi.advanceTimersByTime(1999);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+    expect(notice(container)).toBeNull();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(notice(container)).not.toBeNull();
+  });
+
+  it('Given CSV で保存して 1.5 秒 / When もう一度保存し、行が変わる / Then 2 秒は押し直した時から数える', async () => {
+    const { rerender } = render(log);
+    await press(CSV_BUTTON);
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    await press(CSV_BUTTON);
+    const next = rollView({ id: 'next', expr: '1D20', elapsedMs: 1000 });
+    rerender(<RollLog rolls={[...settledRolls(200), next]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
   });
 });

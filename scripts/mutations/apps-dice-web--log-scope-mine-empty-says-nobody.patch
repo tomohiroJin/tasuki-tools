@@ -11,9 +11,9 @@
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -180,7 +180,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
-           <p className="dice-log-limit ui-note">{notice === 'full' ? logFullText(LOG_VIEW_LIMIT) : logNearLimitText(LOG_VIEW_LIMIT)}</p>
-         )}
+@@ -176,7 +176,7 @@
+         onScroll={onScroll}
+       >
          {listed.length === 0 ? (
 -          <p className="dice-hint ui-note">{shown.length === 0 ? LOG_EMPTY : LOG_MINE_EMPTY}</p>
 +          <p className="dice-hint ui-note">{LOG_EMPTY}</p>

@@ -16,13 +16,19 @@ export const QUALITY_OPTION_LABELS: Readonly<Record<StageQuality, string>> = {
 };
 export const QUALITY_HINT = '動きが重いときは「軽い」に。透明感と影を省きます';
 
+/** 数字の盤でも出目は 3D の盤と変わらないことを、どの理由の知らせにも添える（#898） */
+const SAME_RESULT = '出目はほかの人と同じです';
+
 /**
- * 3D を出せず、数字だけの盤へ戻した理由（利用者に見せる一言）。
- * 動きを減らす設定は利用者自身の選びなので、理由を出さない（この表に無い）。
+ * 数字だけの盤になっていることと、その理由（#898）。**動きを減らす設定も含む**（OS の設定を忘れている人・会社の端末で初めから入っている人が気づけるように）。
  */
 export const FALLBACK_NOTES = {
-  webgl2: '3D で出せないため、数字だけで表示しています',
-  contextLost: '3D 表示が止まってしまったため、数字だけで表示しています',
-  importFailed: '3D 表示を読み込めなかったため、数字だけで表示しています',
-  labelFailed: '面に数字を出せなかったため、数字だけで表示しています',
+  reducedMotion: `端末の「動きを減らす」設定により、数字だけで表示しています。${SAME_RESULT}`,
+  webgl2: `3D で出せないため、数字だけで表示しています。${SAME_RESULT}`,
+  contextLost: `3D 表示が止まってしまったため、数字だけで表示しています。${SAME_RESULT}`,
+  importFailed: `3D 表示を読み込めなかったため、数字だけで表示しています。${SAME_RESULT}`,
+  labelFailed: `面に数字を出せなかったため、数字だけで表示しています。${SAME_RESULT}`,
 } as const;
+
+/** 知らせを閉じるボタンの名前（見える字は `copy.ts` の `CLOSE_BUTTON`。失敗の一言の「閉じる」と聞き分けられる名前にする） */
+export const STAGE_NOTE_CLOSE_LABEL = '知らせを閉じる';

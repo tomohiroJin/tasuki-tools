@@ -21,15 +21,18 @@ export const LOG_EMPTY = 'まだ振られていません';
 export const LOG_SCOPE_LABEL = 'ログに出す振り';
 export const LOG_SCOPE_ALL = '全員';
 export const LOG_SCOPE_MINE = '自分';
-/** 「自分」で、ほかの人の行はあるが自分の行が無いとき */
-export const LOG_MINE_EMPTY = '自分の振りはまだありません';
+/** 「自分」で、ほかの人の行はあるが自分の行が無いとき。前に振った分が上限（200 件）で消えた後にも出るので、「まだ」と言わない */
+export const LOG_MINE_EMPTY = 'ログに自分の振りはありません';
 export const SECRET_ROLL_TEXT = '伏せて振った';
 /** 自分の伏せた未公開の振りの印（出目は本人には見える） */
 export const SECRET_MARK = '伏せ中';
 export const TOTAL_LABEL = '合計';
-/** 件数の上限の知らせ（#896）。どちらも書き出しで残せることを言う。件数は呼ぶ側が渡す */
-export const logNearLimitText = (limit: number): string => `もうすぐ上限です。直近 ${limit} 件より前の振りは消えます。コピー・CSV で残せます`;
-export const logFullText = (limit: number): string => `直近 ${limit} 件まで残ります。それより前の振りは消えます。コピー・CSV で残せます`;
+/**
+ * 件数の上限の知らせ（#896）。件数は呼ぶ側が渡す。**1 行に収まる短さにする**: 見出しの行の下の 1 行ぶんの場所に出すので、
+ * 2 行になると一覧が押し下がる。書き出しのボタンはすぐ上に見えているので、残し方は「コピー」とだけ言う
+ */
+export const logNearLimitText = (limit: number): string => `もうすぐ ${limit} 件。コピーで残せます`;
+export const logFullText = (limit: number): string => `直近 ${limit} 件まで。コピーで残せます`;
 /** スクロールする領域の名前。外側の区画の名前（`LOG_HEADING`）とは別にする（名前がちょうど「ログ」の region は 1 つ） */
 export const LOG_SCROLL_LABEL = 'ログの一覧';
 

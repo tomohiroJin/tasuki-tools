@@ -10,7 +10,8 @@
  * 型はあるが文脈が作れない端末（ソフトウェア描画ではない無効の GPU など）は、塊を読み、3D の舞台が文脈を作れなかったと分かってから数字の盤へ戻る
  * （下調べで文脈を作ると、ソフトウェア描画で数秒止まるため。`use-stage-mode.ts`）。
  * この中では three・cannon-es を読まない（`tests/stage-lazy-boundary.test.ts` が見る）。
- * 数字の盤へ戻した理由は、動きを減らす設定のとき以外、一言で伝える（`FALLBACK_NOTES`）。
+ * 数字の盤へ戻した理由は、動きを減らす設定も含めて知らせる（`FALLBACK_NOTES`。#898）。閉じられる（閉じた記録は `use-note-dismissals.ts`）。
+ * 3D を描いている間と、3D の塊を読んでいる間の数字の盤には出さない。
  * 見た目の選択は 3D を描いているときだけ出し、選びを端末に覚える（`src/storage/stage-quality.ts`）。出す場所は盤の下か、渡された差し込み先（`qualityTarget`）。
  * 区画（`layout`・`slot`）は決めない（受けた札と `layout` をそのまま渡す）。経過（`elapsedMs`）も進めない。
  */
@@ -23,6 +24,7 @@ import { NumbersStage } from './NumbersStage';
 import { QualityToggle } from './QualityToggle';
 import { fallbackReasonOf } from './stage-mode';
 import type { StageLayout, StageQuality, StageTray } from './types';
+import { useNoteDismissals } from './use-note-dismissals';
 import { useWebgl2Support } from './use-stage-mode';
 
 export interface StageHostProps {
@@ -56,6 +58,7 @@ class StageBoundary extends Component<{ readonly onError: () => void; readonly c
 }
 
 export function StageHost({ trays, layout, qualityTarget }: StageHostProps): ReactNode {
+  const { dismissed, dismiss } = useNoteDismissals();
   const reducedMotion = usePrefersReducedMotion();
   const webgl2 = useWebgl2Support();
   const [contextLost, setContextLost] = useState(false);
@@ -77,8 +80,9 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
 
   const reason = fallbackReasonOf({ reducedMotion, webgl2: webgl2 && !rendererUnavailable, contextLost, importFailed, labelFailed });
   if (reason !== null) {
-    // 一言は盤の中に置く（盤の外に足すと盤の区画を分け合って、一言が遅れて出たとき盤の箱が縮む。#785）
-    return <NumbersStage trays={trays} layout={layout} quality="lite" note={reason === 'reducedMotion' ? undefined : FALLBACK_NOTES[reason]} />;
+    // 知らせは盤の中に置く（盤の外に足すと盤の区画を分け合って、知らせが遅れて出たとき盤の箱が縮む。#785）
+    const note = dismissed.has(reason) ? undefined : { text: FALLBACK_NOTES[reason], onClose: () => dismiss(reason) };
+    return <NumbersStage trays={trays} layout={layout} quality="lite" note={note} />;
   }
   return (
     <>

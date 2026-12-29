@@ -1779,9 +1779,9 @@ test.describe('理由の一言は札の上（最初の行）に出る', () => {
           stage.append(tray);
         }
         // 実際の盤と同じく、一言は盤の最初の子
-        const note = document.createElement('p');
-        note.className = 'dice-stage-note ui-note';
-        note.textContent = '理由';
+        const note = document.createElement('div');
+        note.className = 'dice-stage-note';
+        note.innerHTML = '<p class="dice-stage-note-text">理由</p><button type="button" class="ui-button ui-button--quiet">閉じる</button>';
         stage.prepend(note);
         document.body.append(stage);
         const trays = [...stage.querySelectorAll('.dice-tray')].map((el) => el.getBoundingClientRect().top);
@@ -1810,9 +1810,9 @@ test.describe('理由の一言は札の上（最初の行）に出る', () => {
       const stage = document.createElement('section');
       stage.className = 'dice-stage';
       stage.setAttribute('data-layout', 'quad');
-      const note = document.createElement('p');
-      note.className = 'dice-stage-note ui-note';
-      note.textContent = '理由';
+      const note = document.createElement('div');
+      note.className = 'dice-stage-note';
+      note.innerHTML = '<p class="dice-stage-note-text">理由</p><button type="button" class="ui-button ui-button--quiet">閉じる</button>';
       stage.append(note);
       for (const slot of [0, 1, 2, 3]) {
         const tray = document.createElement('div');
