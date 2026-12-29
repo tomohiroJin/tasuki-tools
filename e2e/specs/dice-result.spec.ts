@@ -578,6 +578,9 @@ test.describe('ダイスのログは「自分」の振りに絞れる', () => {
       if (width < 1024) {
         const over = await page.locator('.dice-log-sheet .ui-drawer-body').evaluate((el) => el.scrollHeight - el.clientHeight);
         expect(over, `${width}: シートの本文が溢れない`).toBeLessThanOrEqual(0);
+        // 一覧は見出しの行の残りを取る（シートの高さが決まっていないと、下限の 7.5rem まで潰れる）
+        const listHeight = await logScroller(page).evaluate((el) => el.clientHeight);
+        expect(listHeight, `${width}: 一覧が画面の 4 割以上の高さを持つ`).toBeGreaterThanOrEqual(height * 0.4);
       }
       const before = await boxes();
 
