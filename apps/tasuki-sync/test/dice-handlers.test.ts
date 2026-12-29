@@ -681,11 +681,10 @@ describe("ログのリセット", () => {
   });
 
   it("振る枠を使い切っていても消せる", async () => {
-    // Given
+    // Given: 拒まれた直後（時間を進めると枠が戻る）。通った振りはすべて止まっている
     const h = setup();
     await joined(h, "a-1", "Alice");
     await rollUntilLimited(h, "a-1");
-    h.advance(D1);
     h.sent.length = 0;
 
     // When
