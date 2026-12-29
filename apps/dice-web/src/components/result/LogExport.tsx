@@ -19,6 +19,9 @@ import type { ExportRow } from '../../result/export-rows';
 import { csvFileName, logCsv } from '../../result/log-csv';
 import { useLogMarkdown, type ExportStampStore } from './use-log-markdown';
 
+/** 「保存しました」を、行が変わっても残す長さ（ms）。「コピーしました」が消えるまでと同じ */
+const CSV_DONE_HOLD_MS = 2000;
+
 export function LogExport({
   rows,
   exportStamp,
@@ -34,9 +37,13 @@ export function LogExport({
   const { copy, state, manualOpen } = useManualCopy(markdown);
   // 知らせの欄に出す結果の持ち主（最後に押した方）
   const [last, setLast] = useState<'copy' | 'csv'>('copy');
-  // CSV で保存した時の文。出す行が変わったら「保存しました」を消す（コピーと同じ。残すと、次の振りの後も今の行を保存したように読め、`idleNote` も出ない）
+  // CSV で保存した時の文。出す行が変わったら「保存しました」を消す（残すと、次の振りの後も今の行を保存したように読め、`idleNote` も出ない）。
+  // ただし押してから `CSV_DONE_HOLD_MS` は残す（何人かで振っていると、押した直後に行が変わり、読む前に消える）
   const [savedMarkdown, setSavedMarkdown] = useState<string | null>(null);
-  const csvDone = savedMarkdown === markdown;
+  const [csvHeld, setCsvHeld] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
+  const csvDone = csvHeld || savedMarkdown === markdown;
   const empty = rows.length === 0;
   // 押した回数。押した後の知らせが、送る領域（広い幅のログのタブの中ほど）の見える範囲の外に出ないよう、知らせの位置まで送る（#769 レビュー 5 回目 2）
   const [pressed, setPressed] = useState(0);
@@ -74,6 +81,9 @@ export function LogExport({
           setLast('csv');
           downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), logCsv(rows));
           setSavedMarkdown(markdown);
+          setCsvHeld(true);
+          clearTimeout(holdTimer.current);
+          holdTimer.current = setTimeout(() => setCsvHeld(false), CSV_DONE_HOLD_MS);
           setPressed((n) => n + 1);
         }}
       >

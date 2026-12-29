@@ -703,7 +703,7 @@ export const PKG_MUTATIONS = [
     patch: "m3968-dice-log-scroll-lost-anchor-jumps-to-top.patch",
     pkg: "apps/dice-web",
     tests: ["tests/log-scroll.test.ts"],
-    note: RESERVED_3930_3979 + " " + "#725。下の方を読んでいた人が、50 件の頭打ちの瞬間にいちばん上へ飛ぶ。",
+    note: RESERVED_3930_3979 + " " + "#725。下の方を読んでいた人が、件数の頭打ちの瞬間にいちばん上へ飛ぶ。",
   },
   {
     id: 3969,
@@ -855,7 +855,7 @@ export const PKG_MUTATIONS = [
     patch: "m3897-dice-log-scroll-height-uncapped.patch",
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。ログは下の全幅の段になったので、上限が無いと 50 件でページが際限なく伸びる。",
+    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。ログは下の全幅の段になったので、高さの上限が無いと、ログが増えるほどページが伸びる。",
   },
   {
     id: 3898,
@@ -2732,5 +2732,19 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/log-limit.test.tsx"],
     note: "#896。次の振りの後も今の行を保存したように読め、件数の知らせがログを開き直すまで出ない。",
+  },
+  {
+    label: "CSV の「保存しました」を、押した直後でも行が変わったら消す",
+    patch: "apps-dice-web--log-csv-done-cut-short.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-limit.test.tsx"],
+    note: "#896 のレビュー。何人かで振っていると、結果を読む前に件数の知らせへ戻る。",
+  },
+  {
+    label: "CSV を押し直しても、前に押した時の 2 秒で「保存しました」を消す",
+    patch: "apps-dice-web--log-csv-hold-not-restarted.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-limit.test.tsx"],
+    note: "#896 のレビュー。押し直した直後に、前の時計で知らせが消える。",
   },
 ];
