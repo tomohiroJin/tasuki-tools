@@ -3225,4 +3225,92 @@ export const PKG_MUTATIONS = [
     note: "#907。段の札の下の操作が押せず、離した位置の相手も変わる。",
   },
 
+  {
+    label: "押せる札の下の厚みを外す",
+    patch: "apps-dice-web--dice-pattern-card-flat.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。札が平らな面に戻り、押せると分からない。",
+  },
+
+  {
+    label: "札を押しても沈まない",
+    patch: "apps-dice-web--dice-pattern-card-no-press-sink.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。押した手応えが無い。",
+  },
+
+  {
+    label: "押せない札も押すと沈む",
+    patch: "apps-dice-web--dice-pattern-card-blocked-sinks.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。押せないのに押せたように見える。",
+  },
+
+  {
+    label: "押せない札の厚みを残す",
+    patch: "apps-dice-web--dice-pattern-card-blocked-keeps-depth.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。押せる札と押せない札の違いが色と縁だけになる。",
+  },
+
+  {
+    label: "横の列の下の余白を外す",
+    patch: "apps-dice-web--dice-pattern-row-clips-depth.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。札の厚みの影が列の端で切れ、平らに見える。",
+  },
+
+  {
+    label: "札のダイスの絵を描かない",
+    patch: "apps-dice-web--dice-pattern-die-missing.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-cards.test.tsx"],
+    note: "#908。押すとダイスが振られることが、札そのものからは分からない。",
+  },
+
+  {
+    label: "札のダイスの絵を読み上げから隠さない",
+    patch: "apps-dice-web--dice-pattern-die-read-aloud.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-cards.test.tsx"],
+    note: "#908。名前の無い図が読み上げに混ざる。",
+  },
+
+  {
+    label: "いちばん狭い列でも札の絵を残す",
+    patch: "apps-dice-web--dice-pattern-die-kept-when-narrowest.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。320 幅の文字 200% で、絵が名前と式の幅を奪う。",
+  },
+
+  {
+    label: "狭い列で名前と式を 2 段に積まない",
+    patch: "apps-dice-web--dice-pattern-narrow-not-stacked.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。320 幅で、絵のぶん名前と式が省略される。",
+  },
+
+  {
+    label: "狭い列の 2 段の行の高さを詰めない",
+    patch: "apps-dice-web--dice-pattern-narrow-stack-too-tall.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。札が 44px を超え、手元が伸びて盤と「振る」が最初の画面から押し出される。",
+  },
+
+  {
+    label: "強制カラーでも絵を金のままにする",
+    patch: "apps-dice-web--dice-pattern-die-gold-in-forced-colors.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。明るい地の強制カラーで絵が見えにくい。",
+  },
+
 ];

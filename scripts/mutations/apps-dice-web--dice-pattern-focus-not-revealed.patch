@@ -9,10 +9,10 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-focus-not-revealed.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-focus-not-revealed.patch
 diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
-index 404d30260..d686ae578 100644
+index b8e8191e3..5bed0dd54 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -120,11 +120,6 @@ function PatternCard({
+@@ -137,11 +137,6 @@ function PatternCard({
            if (event.key === 'Enter' && event.repeat) event.preventDefault();
            handlers.onKeyDown(event);
          }}
@@ -22,5 +22,5 @@ index 404d30260..d686ae578 100644
 -          if (card.matches(':focus-visible')) card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 -        }}
        >
+         <DieMark />
          <b>{pattern.name}</b>
-         <code>{patternExpr(pattern)}</code>

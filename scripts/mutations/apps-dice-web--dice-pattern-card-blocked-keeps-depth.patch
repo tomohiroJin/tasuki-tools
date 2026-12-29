@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-card-blocked-keeps-depth
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 押せない札の厚みを残す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-card-blocked-keeps-depth.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-card-blocked-keeps-depth.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index a15ebb18d..d4685f485 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -679,7 +679,6 @@
+ }
+ /* 振れない札は厚みも無くして沈んだままにする（#908。強制カラーでは影が消えるので、違いは縁の破線が持つ） */
+ .dice-pattern-card[aria-disabled='true'] {
+-  box-shadow: none;
+ }
+ 
+ /* これから振るダイス（振る前の確かめ）。静止した札を並べる。**色の印はこの中にだけ当てる**（盤の札・ログの出目は結果の持ち物） */

@@ -1,7 +1,7 @@
 /**
  * 保存したパターンの札の一覧（#769 設計 §2.1・#897）。広い幅は脇の縦の一覧、積む幅は横に送る 1 列（並べ方は CSS だけが替える）。
  * 札を押すと、そのパターンの式で直ちに振る（式は置き換える。足し込まない）。
- * 札は名前（あれば）と式。読み上げの名前は「名前 式 を振る」（名前が無ければ「式 を振る」）。
+ * 札はダイスの絵（押すと振れる印・#908）と名前（あれば）と式。読み上げの名前は「名前 式 を振る」（名前が無ければ「式 を振る」）。
  * 長い名前・式は札の中で省略（…）して見せ、全文は読み上げの名前と `title` に残す（#785）。
  * 長く押すと、「振る」と同じ仕組み（`useHoldPower`）で強さを選んで振る（#907）。段の読み上げと長押しの説明は、札ごとでなく一覧に 1 つ。
  *
@@ -73,6 +73,23 @@ export function PatternCards({ items, hint, blocked, reducedMotion, onPick }: Pa
 
 const ignoreTouchMove = (): void => undefined;
 
+/** 正六面体の輪郭と目（上の面 1・左の面 2・右の面 3） */
+function DieMark() {
+  return (
+    <svg className="dice-pattern-die" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" />
+      <g fill="currentColor" stroke="none">
+        <circle cx="12" cy="7" r="1.4" />
+        <circle cx="6" cy="12" r="1.3" />
+        <circle cx="9" cy="17" r="1.3" />
+        <circle cx="18.6" cy="11.4" r="1.2" />
+        <circle cx="16.5" cy="14.8" r="1.2" />
+        <circle cx="14.4" cy="18.2" r="1.2" />
+      </g>
+    </svg>
+  );
+}
+
 function PatternCard({
   pattern,
   blocked,
@@ -126,6 +143,7 @@ function PatternCard({
           if (card.matches(':focus-visible')) card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
         }}
       >
+        <DieMark />
         <b>{pattern.name}</b>
         <code>{patternExpr(pattern)}</code>
       </button>

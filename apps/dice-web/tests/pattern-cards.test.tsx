@@ -69,3 +69,17 @@ describe('PatternCards の全文', () => {
     expect(screen.getByRole('button').getAttribute('title')).toBe(patternRollLabel(FULL.slice(FULL.indexOf(' ') + 1)));
   });
 });
+
+/** @requirements #908（札そのものの印で、押すとダイスが振られると示す） */
+describe('PatternCards のダイスの絵', () => {
+  it('Given 札 / When 描く / Then 先頭にダイスの絵があり、読み上げからは隠す', () => {
+    // When
+    render(<PatternCards items={[LONG]} blocked={false} reducedMotion={false} onPick={() => undefined} />);
+    const die = screen.getByRole('button').firstElementChild;
+    // Then
+    expect(die).toHaveClass('dice-pattern-die');
+    expect(die).toHaveAttribute('aria-hidden', 'true');
+    expect(die).toHaveAttribute('focusable', 'false');
+  });
+});
+

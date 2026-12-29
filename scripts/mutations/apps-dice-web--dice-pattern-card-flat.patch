@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-card-flat
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 押せる札の下の厚みを外す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-card-flat.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-card-flat.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index a15ebb18d..47a7a4dc2 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -427,7 +427,6 @@
+   border: 1px solid var(--gold-edge);
+   border-radius: var(--radius-md);
+   background: linear-gradient(180deg, var(--felt-700), var(--felt-800)) var(--felt-700);
+-  box-shadow: 0 2px 0 var(--gold-deep), var(--shadow-button);
+   color: var(--ivory);
+   font-family: inherit;
+   font-weight: inherit;
