@@ -55,6 +55,9 @@ export interface DiceRailProps {
   /** 公開を押せるか（参加中で、送信中でない） */
   readonly canReveal: boolean;
   readonly onReveal: (rollId: string) => void;
+  readonly onClear: (ids: readonly string[]) => void;
+  /** 自分のリセットが通った回数 */
+  readonly cleared: number;
   /** 書き出しの文の見出しの時刻の置き場（作り直されない親が持つ。持ち帰りの帯と書き出しで同じ文にする・#766） */
   readonly exportStamp?: ExportStampStore | undefined;
   /** 枠の中の「ダイスの見た目」の差し込み先を舞台へ渡す */
@@ -63,7 +66,7 @@ export interface DiceRailProps {
 
 type RailTabId = 'patterns' | 'log';
 
-export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, exportStamp, onQualitySlot }: DiceRailProps) {
+export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, onClear, cleared, exportStamp, onQualitySlot }: DiceRailProps) {
   const wide = useWideRail();
   const baseId = useId();
   const [tab, setTab] = useState<RailTabId>('patterns');
@@ -82,7 +85,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
 
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const logLabel = logTabLabel(shown.length);
-  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp, scope: logScope, onScopeChange: setLogScope };
+  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, onClear, cleared, exportStamp, scope: logScope, onScopeChange: setLogScope };
   const patternProps = { items: saved.items, blocked: !roll.canRoll, onPick: (pattern: Pattern) => roll.rollWith(applyPattern(roll.draft, pattern)) };
 
   const buildButton = (label: string, className: string) => (

@@ -14,7 +14,7 @@ export { DICE_DOMAIN_ERROR_CODES } from "./errors.js";
 export type { DiceDomainErrorCode, DiceError } from "./errors.js";
 export { assignDiceColors, formatExpr, physicalCountOf, rollDurationMs, validateSpec } from "./spec.js";
 export { parseNotation } from "./notation.js";
-export { INITIAL_DICE_STATE, reveal, roll } from "./dice.js";
+export { INITIAL_DICE_STATE, clear, reveal, roll } from "./dice.js";
 export type { DiceState, Roll, RolledDie } from "./dice.js";
 export { toView } from "./projection.js";
 export { formatStat, summarizeBySides } from "./summary.js";

@@ -105,6 +105,16 @@ export function roll(
   return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made].slice(-LOG_LIMIT) });
 }
 
+/**
+ * ログのリセット（#909）。止まった振りだけを消し、転がっている振りは残す（画面が行にする前の振りを消さない）。
+ * `nextSeq` は巻き戻さない（消した振りと同じ id ができると、画面が取り違える）。
+ * 消すものが無ければ同じ参照を返す（サーバーは全員へ配らない）。
+ */
+export function clear(s: DiceState, now: number): DiceState {
+  const rolls = s.rolls.filter((r) => isRolling(r, now));
+  return rolls.length === s.rolls.length ? s : { ...s, rolls };
+}
+
 export function reveal(
   s: DiceState,
   input: { rollId: string; by: string; now: number },

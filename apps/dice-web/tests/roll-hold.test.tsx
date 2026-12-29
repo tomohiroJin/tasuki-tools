@@ -34,6 +34,8 @@ function setup(over: { reducedMotion?: boolean; notation?: string } = {}) {
     reducedMotion: over.reducedMotion ?? false,
     canReveal: true,
     onReveal: vi.fn(),
+    onClear: vi.fn(),
+    cleared: 0,
     onQualitySlot: vi.fn(),
   };
   const view = render(<DiceRail {...props} canOperate />);

@@ -611,3 +611,101 @@ describe("振るコマンドの歯止め（参加者ごとのトークンバケ�
     expect(lastView(h, "a-1").rolls[0]).toMatchObject({ id: rollId, revealed: true });
   });
 });
+
+/**
+ * @requirements #909 参加者の誰でも、止まった振りを全員のログから消せる
+ */
+describe("ログのリセット", () => {
+  /** アリスが伏せて振り、止まるまで待つ。ボブも参加している */
+  async function withSettledRoll(): Promise<Harness> {
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+    await h.handle("a-1", roll2d6(true));
+    h.advance(D2);
+    h.sent.length = 0;
+    return h;
+  }
+
+  it("振っていない人でも消せて、全員へ空の記録が届き、保管も空になる", async () => {
+    // Given
+    const h = await withSettledRoll();
+
+    // When
+    await h.handle("b-1", { command: "dice.clear" });
+
+    // Then
+    expect(lastView(h, "a-1").rolls).toEqual([]);
+    expect(lastView(h, "b-1").rolls).toEqual([]);
+    expect(h.dices.get(ROOM)?.rolls).toEqual([]);
+  });
+
+  it("転がっている振りは残して、全員へ届く", async () => {
+    // Given
+    const h = await withSettledRoll();
+    await h.handle("b-1", roll2d6(false));
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", { command: "dice.clear" });
+
+    // Then
+    expect(lastView(h, "a-1").rolls.map((r) => r.by.name)).toEqual(["Bob"]);
+    expect(lastView(h, "b-1").rolls.map((r) => r.by.name)).toEqual(["Bob"]);
+  });
+
+  it("消すものが無ければ全員へは配らず、送り主にだけ今の状態を返す", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+
+    // When
+    await h.handle("a-1", { command: "dice.clear" });
+
+    // Then
+    expect(viewsTo(h, "a-1")).toHaveLength(1);
+    expect(viewsTo(h, "b-1")).toEqual([]);
+  });
+
+  it("名簿に居ない接続は NOT_IN_ROOM で、記録は消えない", async () => {
+    // Given
+    const h = await withSettledRoll();
+
+    // When
+    await h.handle("x-1", { command: "dice.clear" });
+
+    // Then
+    expect(errorsTo(h, "x-1")).toEqual(["NOT_IN_ROOM"]);
+    expect(h.dices.get(ROOM)?.rolls).toHaveLength(1);
+  });
+
+  it("振る枠を使い切っていても消せる", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await rollUntilLimited(h, "a-1");
+    h.advance(D1);
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", { command: "dice.clear" });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(lastView(h, "a-1").rolls).toEqual([]);
+  });
+
+  it("消しても振る枠は減らない（通れる回数は変わらない）", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    for (let i = 0; i < 30; i += 1) await h.handle("a-1", { command: "dice.clear" });
+
+    // When
+    const passed = await rollUntilLimited(h, "a-1");
+
+    // Then
+    expect(passed).toBe(19);
+  });
+});

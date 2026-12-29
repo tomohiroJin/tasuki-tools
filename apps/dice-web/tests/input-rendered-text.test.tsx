@@ -20,6 +20,8 @@ function open(): HTMLElement {
       reducedMotion={false}
       canReveal
       onReveal={vi.fn()}
+      onClear={vi.fn()}
+      cleared={0}
       onQualitySlot={vi.fn()}
     />,
   );

@@ -36,7 +36,7 @@ function renderLog(rolls: RollView[], over: Partial<{ since: number; reducedMoti
       canOperate
       scope="all"
       onScopeChange={() => undefined}
-      onReveal={() => undefined}
+      onReveal={() => undefined} onClear={() => undefined} cleared={0}
     />,
   );
 }
@@ -96,11 +96,11 @@ describe('LogExport（ログの見出しの行）', () => {
     stubClipboard(writeText);
     const rolls = [settled()];
     const stampStore = { current: null };
-    const first = render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} exportStamp={stampStore} />);
+    const first = render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} exportStamp={stampStore} />);
     await press(COPY_BUTTON);
     first.unmount();
     vi.setSystemTime(NOW + 3 * 60_000);
-    render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} exportStamp={stampStore} />);
+    render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} exportStamp={stampStore} />);
     await press(COPY_BUTTON);
     const [a, b] = writeText.mock.calls.map((c) => (c as unknown as [string])[0]);
     expect(b).toBe(a);
@@ -110,7 +110,7 @@ describe('LogExport（ログの見出しの行）', () => {
     const writeText = vi.fn(() => Promise.resolve());
     stubClipboard(writeText);
     const stampStore = { current: null };
-    const view = (rolls: RollView[]) => <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} exportStamp={stampStore} />;
+    const view = (rolls: RollView[]) => <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} exportStamp={stampStore} />;
     const { rerender } = render(view([settled()]));
     await press(COPY_BUTTON);
     vi.setSystemTime(NOW + 3 * 60_000);

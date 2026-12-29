@@ -57,6 +57,8 @@ function renderRail(rolls: RollView[] = []) {
       reducedMotion
       canReveal
       onReveal={vi.fn()}
+      onClear={vi.fn()}
+      cleared={0}
       onQualitySlot={vi.fn()}
     />,
   );
@@ -84,6 +86,8 @@ describe('上限に届いた後の「ログ N」と直前の札', () => {
       reducedMotion={false}
       canReveal
       onReveal={vi.fn()}
+      onClear={vi.fn()}
+      cleared={0}
       onQualitySlot={vi.fn()}
     />
   );
@@ -263,6 +267,8 @@ describe.each([
         reducedMotion
         canReveal
         onReveal={vi.fn()}
+        onClear={vi.fn()}
+        cleared={0}
         onQualitySlot={vi.fn()}
       />
     );

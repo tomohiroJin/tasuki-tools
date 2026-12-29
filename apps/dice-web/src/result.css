@@ -595,6 +595,8 @@
    ボタンは見出しと同じ行の中心で揃い（部品の 44px のまま。小さい変種も上書きも持たない）、知らせと選べる欄は下の行へ全幅で落ちる。 */
 .dice-log-head {
   flex: none;
+  /* リセットの確かめを重ねる基準（#909） */
+  position: relative;
 }
 .dice-log-export {
   display: contents;
@@ -619,6 +621,42 @@
   .dice-log-scope > .ui-button[aria-pressed='true'] {
     text-decoration: underline 2px;
   }
+}
+/* 「リセット」は行の右端（#909） */
+.dice-log-clear {
+  margin-inline-start: auto;
+}
+/* 部品の箱は作らない（開くボタンを見出しの行の直接の子にする） */
+.dice-log-clear-slot {
+  display: contents;
+}
+/* 確かめは見出しの行の上に重ねる（行の流れに置くと、一覧が下へ跳ねる）。下の操作は隠し、押せず・Tab も止まらないようにする。
+   文字が大きく行からはみ出す時は、一覧の上に重なる（地を塗る） */
+.dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot) {
+  visibility: hidden;
+}
+.dice-log-clear-confirm {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline: 0;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  background: var(--felt-900);
+  text-align: center;
+}
+.dice-log-sheet .dice-log-clear-confirm {
+  background: var(--card-sheen);
+}
+.dice-log-clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
 }
 .dice-log-export > .ui-button {
   flex: 0 0 auto;

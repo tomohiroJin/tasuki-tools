@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clear,
   INITIAL_DICE_STATE,
   LOG_LIMIT,
   LOG_VIEW_LIMIT,
@@ -242,5 +243,73 @@ describe("reveal", () => {
     s = mustRoll(s, { by: bob, now: 5 });
     const next = reveal(s, { rollId: "r1", by: alice.id, now: dur })._unsafeUnwrap();
     expect(next.rolls[1]).toBe(s.rolls[1]);
+  });
+});
+
+/** 止まっている振り（now=0 に振り、D20 の演出が終わった後） */
+const D1_MS = rollDurationMs(1);
+
+/**
+ * @requirements #909 ログのリセット（止まった振りだけを消す）
+ */
+describe("clear", () => {
+  it("止まった振りだけを消し、転がっている振りは残す。連番は巻き戻さない", () => {
+    // Given
+    const settled = mustRoll(INITIAL_DICE_STATE, { by: alice, now: 0 });
+    const s = mustRoll(settled, { by: bob, now: D1_MS });
+
+    // When
+    const cleared = clear(s, D1_MS);
+
+    // Then
+    expect(cleared.rolls.map((r) => r.id)).toEqual(["r2"]);
+    expect(cleared.nextSeq).toBe(3);
+  });
+
+  it("ちょうど演出の長さが経った振りは消し、1ms 手前の振りは残す", () => {
+    // Given
+    const s = mustRoll(INITIAL_DICE_STATE, { now: 0 });
+
+    // When
+    const before = clear(s, D1_MS - 1);
+    const at = clear(s, D1_MS);
+
+    // Then
+    expect(before.rolls).toHaveLength(1);
+    expect(at.rolls).toEqual([]);
+  });
+
+  it("伏せたままの振りも、止まっていれば消える", () => {
+    // Given
+    const s = mustRoll(INITIAL_DICE_STATE, { secret: true });
+
+    // When
+    const cleared = clear(s, D1_MS);
+
+    // Then
+    expect(cleared.rolls).toEqual([]);
+  });
+
+  it("消すものが無ければ（空・転がっている分だけ）同じ参照を返す", () => {
+    // Given
+    const rolling = mustRoll(INITIAL_DICE_STATE, { now: 0 });
+
+    // When
+    const results = [clear(INITIAL_DICE_STATE, 0), clear(rolling, 1)];
+
+    // Then
+    expect(results[0]).toBe(INITIAL_DICE_STATE);
+    expect(results[1]).toBe(rolling);
+  });
+
+  it("消した後に振った振りは、消した振りと違う id になる", () => {
+    // Given
+    const s = clear(mustRoll(INITIAL_DICE_STATE), D1_MS);
+
+    // When
+    const next = mustRoll(s, { now: D1_MS });
+
+    // Then
+    expect(next.rolls.map((r) => r.id)).toEqual(["r2"]);
   });
 });

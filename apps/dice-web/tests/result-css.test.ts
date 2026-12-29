@@ -20,6 +20,27 @@ describe('ログの見出しの行（#763）', () => {
   });
 });
 
+/** @requirements #909（確かめは一覧を押し下げない） */
+describe('リセットの確かめの置き方', () => {
+  it('Given result.css / When 確かめの規則を読む / Then 見出しの行を基準に重ね、行の高さ以上を覆う', () => {
+    // Given
+    const head = foundBody(rulesOf(css, '.dice-log-head'), '.dice-log-head');
+
+    // When
+    const confirm = foundBody(rulesOf(css, '.dice-log-clear-confirm'), '.dice-log-clear-confirm');
+
+    // Then
+    expect(head).toMatch(/position:\s*relative;/);
+    expect(confirm).toMatch(/position:\s*absolute;/);
+    expect(confirm).toMatch(/min-block-size:\s*100%;/);
+  });
+
+  it('Given 確かめ中 / When 下の操作の規則を読む / Then 隠して、押せず・Tab も止まらないようにする', () => {
+    const selector = '.dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot)';
+    expect(foundBody(rulesOf(css, selector), selector)).toMatch(/visibility:\s*hidden;/);
+  });
+});
+
 /** @requirements #899（ログを「自分の振り」に絞る。選んだ側は色だけに頼らず示す） */
 describe('ログの切り替え', () => {
   it('Given 選んだ側のボタン / When 規則を読む / Then 地の色だけでなく、内側の線で示す（色だけに頼らない。大きさは動かない）', () => {

@@ -6,6 +6,7 @@
  *
  * - **`fire` が null の描画では合図を変えない**（表示中の層を消さない。層の寿命は部品が持つ）
  * - 新しい `fire` は前の合図を置き換える（部品は合図を 1 つしか持たない）
+ * - 合図の振りがログから消えたら（リセット・#909）、合図も下ろす
  * - 動きを減らす設定では部品が何も描かない（ログの行の印が代わり）
  */
 import type { CutInCue } from '@tasuki/web-kit/room';
@@ -19,6 +20,7 @@ export function useRollCutIn(joined: boolean, rolls: readonly RollView[], sinceR
   const [cue, setCue] = useState<CutInCue | null>(null);
   const next = nextCutIn(watch, { joined, rolls, sinceReceivedMs });
   if (!sameWatch(next.watch, watch)) setWatch(next.watch);
+  if (cue !== null && !rolls.some((r) => r.id === cue.id)) setCue(null);
   if (next.fire !== null) {
     const roll = rolls.find((r) => r.id === next.fire);
     const cutIn = roll === undefined ? null : cutInFor(roll);

@@ -17,15 +17,17 @@ const roll = { command: "dice.roll", terms: [term], modifier: 1, secret: false }
 const ok = (x: unknown): boolean => v.safeParse(DiceCommandSchema, x).success;
 
 describe("DiceCommandSchema", () => {
-  it("正しい dice.roll・dice.reveal を受ける", () => {
+  it("正しい dice.roll・dice.reveal・dice.clear を受ける", () => {
     expect(ok(roll)).toBe(true);
     expect(ok({ command: "dice.reveal", rollId: "r1" })).toBe(true);
+    expect(ok({ command: "dice.clear" })).toBe(true);
   });
 
   it("余計なキーは拒む（コマンドも項も）", () => {
     expect(ok({ ...roll, extra: 1 })).toBe(false);
     expect(ok({ ...roll, terms: [{ ...term, extra: 1 }] })).toBe(false);
     expect(ok({ command: "dice.reveal", rollId: "r1", extra: 1 })).toBe(false);
+    expect(ok({ command: "dice.clear", rollId: "r1" })).toBe(false);
   });
 
   it("知らないコマンド・他のツールのコマンドは拒む", () => {

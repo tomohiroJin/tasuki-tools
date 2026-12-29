@@ -11,7 +11,7 @@ const rolls = [rollView({ elapsedMs: 1000 })];
 function renderInPanel() {
   const ui = () => (
     <div className="dice-rail-panel" role="tabpanel">
-      <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />
+      <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} />
     </div>
   );
   const view = render(ui());
@@ -115,7 +115,7 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
   });
 
   it('Given 中ほどに置かれない（シート・積む幅） / When 描く / Then 何も書かず、一覧はキーで入れる', () => {
-    const view = render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />);
+    const view = render(<RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} />);
     const list = view.container.querySelector<HTMLElement>('.dice-log-scroll')!;
     expect(list).toHaveAttribute('tabindex', '0');
     expect(view.container.querySelector('[data-log-scroll]')).toBeNull();
