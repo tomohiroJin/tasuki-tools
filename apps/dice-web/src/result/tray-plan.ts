@@ -14,7 +14,7 @@
  * - `layout` は転がっている間に大きくなりうる（single → pair → quad）。小さくするのは全部が止まってから
  * - 盤が 1 つも無く、全部が止まっているときは、最新の 1 件を single で置く（盤を空にしない）
  */
-import { MAX_STAGE_DICE } from '@tasuki/dice-core';
+import { DEFAULT_ROLL_POWER, MAX_STAGE_DICE } from '@tasuki/dice-core';
 import type { DiceView, RollView } from '@tasuki/dice-core';
 import { elapsedNow, isHiddenOnStage, isSettled } from '../dice-view';
 import { slotCountOf } from '../stage/types';
@@ -192,6 +192,7 @@ export function traysFromPlan(plan: TrayPlan, view: DiceView, sinceReceivedMs: n
         owner: roll.by.name,
         dice: roll.dice.map((die): StageDie => ({ sides: die.sides, color: die.color, value: hidden ? null : (die.value ?? null) })),
         durationMs: roll.durationMs,
+        power: roll.power ?? DEFAULT_ROLL_POWER,
         elapsedMs: settleAll ? roll.durationMs : elapsedNow(roll, sinceReceivedMs),
         slot: placed.slot,
       },

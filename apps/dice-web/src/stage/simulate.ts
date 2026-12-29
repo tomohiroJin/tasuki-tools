@@ -6,12 +6,12 @@
  *
  * 刻みは固定（`PHYSICS.stepSec`）で、端末の速さに依らず、同じ乱数の列から同じ記録になる。記録は 1/60 秒ごと。
  */
-import type { DiceSides } from '@tasuki/dice-core';
+import type { DiceSides, RollPower } from '@tasuki/dice-core';
 import { Body, ContactMaterial, ConvexPolyhedron, Material, Plane, Quaternion as CannonQuaternion, Vec3 as CannonVec3, World } from 'cannon-es';
 import { readableTiltDeg, topOf, type Quat } from './pose';
 import { convexShape, shapeOf, type ShapeKind } from './shapes';
 import { boardFor, throwPerRow, type BoardSize } from './board';
-import { PHYSICS, RECORD, ROLL_POWER, SETTLE, THROW, type RollPower } from './stage-params';
+import { PHYSICS, RECORD, ROLL_POWER, SETTLE, THROW } from './stage-params';
 
 /** 物理のダイス 1 個。**値を持たない** */
 export interface DieSpec {

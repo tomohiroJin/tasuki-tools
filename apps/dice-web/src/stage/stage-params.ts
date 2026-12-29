@@ -3,6 +3,7 @@
  * 試作の最終値を受け取れたらここを直し、実機で直すときもここだけを直す（直したら試験の値も同じコミットで直す）。
  * 単位は世界の単位（D6 の辺が 1.0）・秒・ラジアン・度。ブラウザの大域に触れない（純粋判断）。
  */
+import type { RollPower } from '@tasuki/dice-core';
 
 /**
  * 盤の作り（世界の単位）。床の広さは物理のダイスの個数で決める（`BOARD_TIERS`・`board.ts` の `boardFor`）。
@@ -99,11 +100,7 @@ export const THROW = {
   rowGap: 1.6,
 } as const;
 
-/** 「振る」の強さ（#900）。見た目（転がりの計算）だけを変える。出目には効かない */
-export const ROLL_POWERS = ['soft', 'normal', 'strong'] as const;
-export type RollPower = (typeof ROLL_POWERS)[number];
-
-/** 強さごとに変える数（ほかの投げ込み・物理の数は、強さに依らず `THROW`・`PHYSICS` が持つ） */
+/** 「振る」の強さ（#900。一覧は `@tasuki/dice-core`）ごとに変える数（ほかの投げ込み・物理の数は、強さに依らず `THROW`・`PHYSICS` が持つ） */
 export interface RollPowerParams {
   /** 初速（手前から奥へ）の倍率 */
   readonly speedScale: number;

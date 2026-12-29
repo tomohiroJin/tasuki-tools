@@ -43,6 +43,7 @@ function choose(kind: ShapeKind, seed: number): ChosenRoll {
     const result = stepChoice(progress, {
       dice: [{ kind }],
       durationMs: DURATION_MS,
+      power: 'normal',
       random,
       measureMs: wholeAttempt,
     });
@@ -173,7 +174,7 @@ describe('止まった姿は出目と一致する', () => {
     let progress = START_CHOICE;
     let done: ChosenRoll | null = null;
     for (let guard = 0; guard < 20 && done === null; guard++) {
-      const result = stepChoice(progress, { dice: [{ kind: 'd20' }], durationMs: 400, random, measureMs: wholeAttempt });
+      const result = stepChoice(progress, { dice: [{ kind: 'd20' }], durationMs: 400, power: 'normal', random, measureMs: wholeAttempt });
       if ('done' in result) done = result.done;
       else progress = result.next;
     }

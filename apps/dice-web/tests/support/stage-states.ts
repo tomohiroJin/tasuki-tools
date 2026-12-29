@@ -19,7 +19,7 @@ export function stageTray(over: Partial<StageTray> = {}): StageTray {
     { sides: 6, color: 'ruby', value: 4 },
     { sides: 6, color: 'ruby', value: 3 },
   ];
-  return { key: 'r1', owner: 'あや', dice, durationMs: 1000, elapsedMs: 0, slot: 0, ...over };
+  return { key: 'r1', owner: 'あや', dice, durationMs: 1000, power: 'normal', elapsedMs: 0, slot: 0, ...over };
 }
 
 /** 他人が伏せて振った振り（公開の後も値は `null`） */

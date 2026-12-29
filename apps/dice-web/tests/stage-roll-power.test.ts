@@ -4,7 +4,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createSimulation, simulate, type DieSpec, type Recording } from '../src/stage/simulate';
-import { PHYSICS, RECORD, ROLL_POWER, ROLL_POWERS, type RollPower } from '../src/stage/stage-params';
+import { ROLL_POWERS, type RollPower } from '@tasuki/dice-core';
+import { PHYSICS, RECORD, ROLL_POWER } from '../src/stage/stage-params';
 import type { ShapeKind } from '../src/stage/shapes';
 
 /** 固定の種の擬似乱数（mulberry32） */
