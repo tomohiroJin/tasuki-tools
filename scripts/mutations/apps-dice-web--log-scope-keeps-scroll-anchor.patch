@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--log-scope-keeps-scroll-anchor
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scope.test.tsx
+#
+# #899 切り替えても読んでいた位置の錨を捨てない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-keeps-scroll-anchor.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-keeps-scroll-anchor.patch
+diff --git a/apps/dice-web/src/components/result/use-log-scroll.ts b/apps/dice-web/src/components/result/use-log-scroll.ts
+--- a/apps/dice-web/src/components/result/use-log-scroll.ts
++++ b/apps/dice-web/src/components/result/use-log-scroll.ts
+@@ -135,7 +135,6 @@ export function useLogScroll(viewKey: string) {
+     if (viewKeyRef.current !== viewKey) {
+       // 行の顔ぶれが替わるので、前の行を追わない（残っていても消えていても先頭）
+       viewKeyRef.current = viewKey;
+-      anchorRef.current = null;
+     }
+     const rows = measureRows(region);
+     const next = restoreScrollTop(anchorRef.current, rows);

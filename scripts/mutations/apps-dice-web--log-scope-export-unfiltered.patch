@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-scope-export-unfiltered
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scope.test.tsx
+#
+# #899 「自分」でも書き出しに全員の行を入れる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-export-unfiltered.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-export-unfiltered.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -153,7 +153,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
+   const inScope = (roll: RollView): boolean => isInLogScope(roll, scope, you);
+   const listed = shown.filter(inScope);
+   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
+-  const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion, inScope);
++  const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion);
+   const notice = logNoticeOf(shown.length);
+   const { logRef, regionRef, mid, onScroll } = useLogScroll(scope);
+ 

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-scope-starts-mine
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scope.test.tsx
+#
+# #899 ログをはじめから「自分」にする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-starts-mine.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-starts-mine.patch
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -57,7 +57,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+   const wide = useWideRail();
+   const baseId = useId();
+   const [tab, setTab] = useState<RailTabId>('patterns');
+-  const [logScope, setLogScope] = useState<LogScope>('all');
++  const [logScope, setLogScope] = useState<LogScope>('mine');
+   const roll = useRollDraft({ canOperate, rolling, onRoll });
+   const saved = useSavedPatterns();
+   const panel = useSheet();

@@ -1,11 +1,12 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -571,7 +571,7 @@
+@@ -577,7 +577,7 @@
    margin: 0;
  }
  .dice-log-export {
 -  display: contents;
 +  display: flex;
  }
- .dice-log-export > .ui-button {
-   flex: 0 0 auto;
+ /* 全員 / 自分の切り替え（#899）。見出しの行の中の、書き出しのボタンの後ろ。2 文字のボタンなので部品の最小幅（6rem）と余白は使わず、
+    当たりの下限（44px）と狭い余白にする（脇の幅で「CSV で保存」と 1 行に入れ、見出しの行の高さを増やさない）。選んだ側は地と内側の線で示す（色だけに頼らない。内側の線なので大きさは動かない） */

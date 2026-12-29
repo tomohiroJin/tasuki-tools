@@ -1,10 +1,11 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -506,7 +506,6 @@
- }
+@@ -513,7 +513,6 @@
+    押した切り替えが指の下から動いた。`flex-shrink` は残すので、低い画面では縮む */
  .dice-log-sheet .dice-log-scroll {
    flex: 0 1 auto;
--  max-block-size: 60dvh;
+-  block-size: 60dvh;
  }
  /* 続きがあるとき（`data-more-below="true"`。`useLogScroll` が付ける）は、下端を薄く消して、行が半分で切れたまま見えないようにする（続きがあることの手がかり）。
     末尾までスクロールすると消える（#769 レビュー 2 回目 4）。マスクの色は不透明であれば何でもよい */

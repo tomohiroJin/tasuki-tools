@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-scope-filters-before-cap
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scope.test.tsx
+#
+# #899 「自分」に絞ってから 200 件に切る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-filters-before-cap.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-filters-before-cap.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -151,7 +151,7 @@ function Entry({
+ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, scope, onScopeChange, onReveal, exportStamp }: RollLogProps) {
+   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
+   const inScope = (roll: RollView): boolean => isInLogScope(roll, scope, you);
+-  const listed = shown.filter(inScope);
++  const listed = shownRollsOf(rolls.filter(inScope), sinceReceivedMs, reducedMotion);
+   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
+   const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion, inScope);
+   const notice = logNoticeOf(shown.length);

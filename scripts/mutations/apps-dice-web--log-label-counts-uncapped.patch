@@ -11,21 +11,21 @@
 diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -14,7 +14,7 @@
+@@ -15,7 +15,7 @@ import type { RollSpec } from '@tasuki/dice-core';
  import { CLOSE_BUTTON } from '../copy';
  import { BUILD_BUTTON, BUILD_BUTTON_WIDE, NOTATION_HINT, PATTERN_TAB, RAIL_LABEL, RAIL_TABS_LABEL } from '../copy-input';
  import { LOG_HEADING, logTabLabel } from '../copy-result';
 -import { shownRollsOf } from '../dice-view';
 +import { isSettled, shownRollsOf } from '../dice-view';
+ import type { LogScope } from '../dice-view';
  import { useRollDraft } from '../hooks/use-roll-draft';
  import { useSavedPatterns } from '../hooks/use-saved-patterns';
- import { useSheet } from '../hooks/use-sheet';
-@@ -67,7 +67,7 @@
+@@ -70,7 +70,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
    }, [wide, resetLogSheet]);
  
    const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
 -  const logLabel = logTabLabel(shown.length);
 +  const logLabel = logTabLabel(rolls.filter((r) => reducedMotion || isSettled(r, sinceReceivedMs)).length);
-   const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp };
+   const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp, scope: logScope, onScopeChange: setLogScope };
  
    const buildButton = (label: string, className: string) => (
