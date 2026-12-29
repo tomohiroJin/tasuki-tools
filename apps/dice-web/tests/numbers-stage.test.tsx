@@ -14,6 +14,7 @@ function tray(over: Partial<StageTray> = {}): StageTray {
       { sides: 20, color: 'sapphire', value: 17 },
     ],
     durationMs: 1000,
+    power: 'normal',
     elapsedMs: 1000,
     slot: 0,
     ...over,

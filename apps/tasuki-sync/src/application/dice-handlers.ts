@@ -107,6 +107,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
             by: { id: me.id, name: me.displayName },
             spec: { terms: cmd.terms, modifier: cmd.modifier },
             secret: cmd.secret,
+            power: cmd.power,
             now,
             randomInt: random.randomInt,
           })

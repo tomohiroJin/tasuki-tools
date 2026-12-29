@@ -7,9 +7,10 @@
  * - 自分の振りが転がっている間は「振る」を押せない（式は組める）
  */
 import type { ReactNode } from 'react';
-import { ROLL_BUTTON, SECRET_LABEL } from '../../copy-input';
+import { SECRET_LABEL } from '../../copy-input';
 import type { RollDraft } from '../../hooks/use-roll-draft';
 import { NotationField } from '../input/NotationField';
+import { RollButton } from './RollButton';
 
 export interface NotationFormProps {
   readonly roll: RollDraft;
@@ -17,9 +18,11 @@ export interface NotationFormProps {
   readonly errorId: string;
   readonly notice?: ReactNode;
   readonly hintHidden?: boolean;
+  /** 動きを減らす設定（「振る」の長押しを効かせない） */
+  readonly reducedMotion: boolean;
 }
 
-export function NotationForm({ roll, errorId, notice, hintHidden = false }: NotationFormProps) {
+export function NotationForm({ roll, errorId, notice, hintHidden = false, reducedMotion }: NotationFormProps) {
   return (
     <form className="dice-form" onSubmit={roll.submit} noValidate>
       <NotationField
@@ -35,11 +38,7 @@ export function NotationForm({ roll, errorId, notice, hintHidden = false }: Nota
             {SECRET_LABEL}
           </label>
         }
-        action={
-          <button type="submit" className="ui-button ui-button--lg dice-roll" disabled={!roll.canRoll}>
-            {ROLL_BUTTON}
-          </button>
-        }
+        action={<RollButton roll={roll} reducedMotion={reducedMotion} />}
         notice={notice}
       />
     </form>

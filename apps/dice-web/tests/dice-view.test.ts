@@ -132,6 +132,7 @@ describe('盤の札（planTrays と traysFromPlan）', () => {
           { sides: 6, color: 'ruby', value: 3 },
         ],
         durationMs: 1000,
+        power: 'normal',
         elapsedMs: 150,
         slot: 0,
       },

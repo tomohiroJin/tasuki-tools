@@ -6,7 +6,7 @@
  */
 import type { DiceState, Roll } from "./dice.js";
 import { formatExpr, physicalCountOf, rollDurationMs } from "./spec.js";
-import type { DiceColor, DiceSides } from "./types.js";
+import type { DiceColor, DiceSides, RollPower } from "./types.js";
 
 export interface DieView {
   sides: DiceSides;
@@ -23,6 +23,8 @@ export interface RollView {
   total?: number;
   secret: boolean;
   revealed: boolean;
+  /** 転がりの強さ。このサーバーは必ず配る。任意なのは、古いサーバーの枠に無いから */
+  power?: RollPower | undefined;
   durationMs: number;
   elapsedMs: number;
 }
@@ -45,6 +47,7 @@ function viewOf(r: Roll, viewerId: string, now: number): RollView {
     modifier: r.spec.modifier,
     secret: r.secret,
     revealed: r.revealed,
+    power: r.power,
     durationMs,
     elapsedMs: Math.min(durationMs, Math.max(0, Math.floor(now - r.startedAt))),
   };

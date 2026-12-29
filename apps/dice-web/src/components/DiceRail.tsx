@@ -13,7 +13,6 @@
  */
 import { useEffect, useId, useState } from 'react';
 import type { RollView } from '@tasuki/dice-core';
-import type { RollSpec } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../copy';
 import {
   BUILD_BUTTON,
@@ -28,7 +27,7 @@ import {
 import { LOG_HEADING, logTabLabel } from '../copy-result';
 import { shownRollsOf } from '../dice-view';
 import type { LogScope } from '../dice-view';
-import { useRollDraft } from '../hooks/use-roll-draft';
+import { useRollDraft, type RollDraftOptions } from '../hooks/use-roll-draft';
 import { useSavedPatterns } from '../hooks/use-saved-patterns';
 import { useSheet } from '../hooks/use-sheet';
 import { useWideRail } from '../hooks/use-wide-rail';
@@ -47,7 +46,7 @@ export interface DiceRailProps {
   readonly canOperate: boolean;
   /** 自分の振りが転がっている */
   readonly rolling: boolean;
-  readonly onRoll: (spec: RollSpec, secret: boolean) => void;
+  readonly onRoll: RollDraftOptions['onRoll'];
   /** 古い順（サーバーの並び） */
   readonly rolls: readonly RollView[];
   readonly you: string;
@@ -146,7 +145,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
           </div>
         </>
       )}
-      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden />
+      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden reducedMotion={reducedMotion} />
       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
       {!wide && (
         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>

@@ -6,12 +6,12 @@
  *
  * 刻みは固定（`PHYSICS.stepSec`）で、端末の速さに依らず、同じ乱数の列から同じ記録になる。記録は 1/60 秒ごと。
  */
-import type { DiceSides } from '@tasuki/dice-core';
+import type { DiceSides, RollPower } from '@tasuki/dice-core';
 import { Body, ContactMaterial, ConvexPolyhedron, Material, Plane, Quaternion as CannonQuaternion, Vec3 as CannonVec3, World } from 'cannon-es';
 import { readableTiltDeg, topOf, type Quat } from './pose';
 import { convexShape, shapeOf, type ShapeKind } from './shapes';
 import { boardFor, throwPerRow, type BoardSize } from './board';
-import { PHYSICS, RECORD, SETTLE, THROW } from './stage-params';
+import { PHYSICS, RECORD, ROLL_POWER, SETTLE, THROW } from './stage-params';
 
 /** 物理のダイス 1 個。**値を持たない** */
 export interface DieSpec {
@@ -117,7 +117,7 @@ function convexBody(kind: ShapeKind, material: Material): Body {
 /**
  * 投げ込みの基準の初速。投げ込みの位置（奥行き方向の座標。盤の中央が 0）の平均だけ進む初速
  * （進む距離 ≈ `travelLinear` × 初速 ＋ `travelQuad` × 初速²。二次方程式の正の解）。
- * 止まった位置の重心が盤の中央に寄る。下限は `speedFloor`。
+ * 強さの倍率と上向きの初速（`ROLL_POWER`）は、使う側が足す。下限は `speedFloor`。
  */
 export function throwSpeedOf(startZs: readonly number[]): number {
   if (startZs.length === 0) return THROW.speedFloor;
@@ -161,9 +161,10 @@ export interface Simulation {
  * 転がりを 1 回ぶん計算する準備をする（乱数を引いて、ダイスを投げ込む）。`limitMs` までに全部が止まれば、止まり始めた時刻を記録する。
  *
  * 投げ込みは盤の手前の縁から中央へ。ダイスは並びの順に左右へ並べて投げる（D100 の組は並びの上で隣り合うので、隣り合って投げ込まれる）。
- * 乱数は `random` の呼び出し順だけに依る（同じ列なら同じ記録）。
+ * 乱数は `random` の呼び出し順だけに依る（同じ列なら同じ記録）。`power`（#900）は乱数の引き方を変えず、引いた値の使い方だけを変える。
  */
-export function createSimulation(dice: readonly DieSpec[], random: () => number, limitMs: number): Simulation {
+export function createSimulation(dice: readonly DieSpec[], random: () => number, limitMs: number, power: RollPower = 'normal'): Simulation {
+  const strength = ROLL_POWER[power];
   const world = new World({ gravity: new CannonVec3(0, -PHYSICS.gravity, 0) });
   const dieMaterial = new Material('die');
   const boardMaterial = new Material('board');
@@ -171,7 +172,7 @@ export function createSimulation(dice: readonly DieSpec[], random: () => number,
     [dieMaterial, boardMaterial],
     [dieMaterial, dieMaterial],
   ] as const) {
-    world.addContactMaterial(new ContactMaterial(pair[0], pair[1], { friction: PHYSICS.friction, restitution: PHYSICS.restitution }));
+    world.addContactMaterial(new ContactMaterial(pair[0], pair[1], { friction: PHYSICS.friction, restitution: strength.restitution }));
   }
   const board = boardFor(dice.length);
   addBoard(world, boardMaterial, board);
@@ -186,13 +187,13 @@ export function createSimulation(dice: readonly DieSpec[], random: () => number,
     const column = i % perRow;
     const x = (column - (rowCount - 1) / 2) * THROW.spacing + (random() - 0.5) * 0.2;
     const z = startZOf(i);
-    const y = THROW.height + row * 0.3 + random() * 0.4;
+    const y = strength.height + row * 0.3 + random() * 0.4;
     body.position.set(x, y, z);
     body.quaternion.copy(randomQuaternion(random));
-    const speed = baseSpeed * lerp(1 - THROW.speedSpread, 1 + THROW.speedSpread, random());
-    const lateral = (random() * 2 - 1) * THROW.lateralRatio * speed;
-    body.velocity.set(lateral, 0, -speed);
-    const spin = lerp(THROW.spinMin, THROW.spinMax, random());
+    const speed = baseSpeed * strength.speedScale * lerp(1 - THROW.speedSpread, 1 + THROW.speedSpread, random());
+    const lateral = (random() * 2 - 1) * strength.lateralRatio * speed;
+    body.velocity.set(lateral, strength.lift, -speed);
+    const spin = lerp(THROW.spinMin, THROW.spinMax, random()) * strength.spinScale;
     body.angularVelocity.copy(randomDirection(random).scale(spin));
     world.addBody(body);
     return body;
@@ -244,8 +245,8 @@ export function createSimulation(dice: readonly DieSpec[], random: () => number,
 }
 
 /** 転がりを 1 回、最後まで計算する（`createSimulation` を続けて進める。分けて進めても同じ記録） */
-export function simulate(dice: readonly DieSpec[], random: () => number, limitMs: number): Recording {
-  const simulation = createSimulation(dice, random, limitMs);
+export function simulate(dice: readonly DieSpec[], random: () => number, limitMs: number, power: RollPower = 'normal'): Recording {
+  const simulation = createSimulation(dice, random, limitMs, power);
   simulation.advance(Number.MAX_SAFE_INTEGER);
   return simulation.finish();
 }

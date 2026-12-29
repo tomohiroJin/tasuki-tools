@@ -3000,4 +3000,109 @@ export const PKG_MUTATIONS = [
     tests: ["tests/layout-css.test.ts"],
     note: "#897 のレビュー。式を打ったまま札を押すと、札が下がって押せない。",
   },
+
+  {
+    label: "盤の札が、振りの強さを捨てる",
+    patch: "apps-dice-web--dice-roll-power-lost-in-tray.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-power-to-stage.test.ts"],
+    note: "#900。どの振りも「ふつう」で転がり、長押しが効かないことに気づけない。",
+  },
+
+  {
+    label: "描くループが、札の強さを選ぶ計算へ渡さない",
+    patch: "apps-dice-web--dice-roll-power-lost-in-engine.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-power-to-stage.test.ts"],
+    note: "#900。どの振りも「ふつう」で転がる。",
+  },
+
+  {
+    label: "選ぶ計算が、強さを転がりの計算へ渡さない",
+    patch: "apps-dice-web--dice-roll-power-lost-in-choice.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-power-to-stage.test.ts"],
+    note: "#900。どの振りも「ふつう」で転がる。",
+  },
+
+  {
+    label: "「ふつう」でも dice.roll に power を載せる",
+    patch: "apps-dice-web--dice-roll-power-normal-sent.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-room.test.tsx"],
+    note: "#900。古いサーバーは余計な項目を拒むので、版が混ざる間は振れなくなる。",
+  },
+
+  {
+    label: "長押しの段の境目を含めない",
+    patch: "apps-dice-web--dice-hold-boundary-exclusive.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/hold-power.test.ts"],
+    note: "#900。札が出た直後に離すと、見えている段と違う強さで振る。",
+  },
+
+  {
+    label: "長押しの段が、境目の 1ms 前に始まる",
+    patch: "apps-dice-web--dice-hold-boundary-early.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/hold-power.test.ts"],
+    note: "#900。閾値の逆向き。札が出る前に離しても、次の段で振る。",
+  },
+
+  {
+    label: "長押しを外へ外れて離しても振る",
+    patch: "apps-dice-web--dice-hold-release-outside-rolls.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。振るのをやめる手段が無くなる。",
+  },
+
+  {
+    label: "長押しの後の click を捨てない",
+    patch: "apps-dice-web--dice-hold-click-not-discarded.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。長押し 1 回で 2 回振る。",
+  },
+
+  {
+    label: "指・マウスの捨て残しを、次の押下で消さない",
+    patch: "apps-dice-web--dice-hold-stale-pointer-swallow.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。振った直後はボタンが無効で click が出ず、次に短く押した 1 回が消える。",
+  },
+
+  {
+    label: "キーの捨て残しを、次の操作まで持ち越す",
+    patch: "apps-dice-web--dice-hold-stale-key-swallow.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。Space の長押しの後、式の欄の Enter が 1 回消える。",
+  },
+
+  {
+    label: "押せなくなっても、たまりを消さない",
+    patch: "apps-dice-web--dice-hold-survives-disconnect.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。切断や転がりをまたいで押し続けた指を離すと、思わぬときに振る。",
+  },
+
+  {
+    label: "長押しを Escape でやめられない",
+    patch: "apps-dice-web--dice-hold-escape-ignored.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。キーボードでやめる手段が無くなる。",
+  },
+
+  {
+    label: "動きを減らす設定でも長押しでためる",
+    patch: "apps-dice-web--dice-hold-under-reduced-motion.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。転がりを見せない設定で札が動き、見えない強さを選ばせる。",
+  },
+
 ];

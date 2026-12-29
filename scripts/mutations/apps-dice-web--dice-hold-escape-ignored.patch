@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-hold-escape-ignored
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-hold.test.tsx
+#
+# #900（長押しを Escape でやめられない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-escape-ignored.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-escape-ignored.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -88,7 +88,7 @@
+       },
+     };
+     const { signal } = listeners;
+-    window.addEventListener('keydown', (event) => event.key === 'Escape' && cancel(), { signal });
++    window.addEventListener('keydown', (event) => event.key === 'F24' && cancel(), { signal });
+     window.addEventListener('blur', cancel, { signal });
+     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && cancel(), { signal });
+     listen(signal);

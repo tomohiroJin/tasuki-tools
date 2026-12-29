@@ -151,6 +151,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
     const result = stepChoice(started.progress, {
       dice: started.physical,
       durationMs: tray.durationMs,
+      power: tray.power,
       random: deps.random,
       // 1 フレームの予算（`COMPUTE.frameBudgetMs`）の内で、試行を少しずつ進める（終わらなければ次のフレームで続ける）
       measureMs: (run) => {

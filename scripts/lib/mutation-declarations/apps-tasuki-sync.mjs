@@ -2308,4 +2308,13 @@ export const PKG_MUTATIONS = [
     tests: ["test/track-broadcast.test.ts"],
     note: "#476・#856。最初に状態を置く時点を 0 にする決まりを守る。",
   },
+
+  {
+    label: "サーバーが、受けた強さを振りに渡さない",
+    patch: "apps-tasuki-sync--dice-roll-power-not-forwarded.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#900。全員の画面が「ふつう」で転がる。",
+  },
+
 ];

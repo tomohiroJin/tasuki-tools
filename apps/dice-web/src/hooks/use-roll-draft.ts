@@ -8,7 +8,7 @@
  * - 振った後も式は残す。振ったとき、面ごとの色の並びを覚えた色へ重ね、端末にも書く（開いたときに端末から読む）
  */
 import { useState, type FormEvent } from 'react';
-import { diceErrorMessageFor, validateSpec, type RollSpec } from '@tasuki/dice-core';
+import { diceErrorMessageFor, validateSpec, type RollPower, type RollSpec } from '@tasuki/dice-core';
 import { emptyDraft, fromNotation, notationOf, rememberColors, type Draft } from '../input/draft';
 import { loadFaceColors, saveRolledColors } from '../storage/dice-colors';
 
@@ -17,7 +17,8 @@ export interface RollDraftOptions {
   readonly canOperate: boolean;
   /** 自分の振りが転がっている */
   readonly rolling: boolean;
-  readonly onRoll: (spec: RollSpec, secret: boolean) => void;
+  /** `power` は長押しで選んだ強さ（短く押したときは渡さない） */
+  readonly onRoll: (spec: RollSpec, secret: boolean, power?: RollPower) => void;
 }
 
 export interface RollDraft {
@@ -38,8 +39,8 @@ export interface RollDraft {
   readonly clear: () => void;
   readonly typeNotation: (value: string) => void;
   readonly leaveNotation: () => void;
-  /** 振る。欄の文字を読み直し、読めなければ知らせを出す */
-  readonly submit: (event?: FormEvent) => boolean;
+  /** 振る。欄の文字を読み直し、読めなければ知らせを出す。`power` は長押しで選んだ強さ（#900） */
+  readonly submit: (event?: FormEvent, power?: RollPower) => boolean;
 }
 
 export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions): RollDraft {
@@ -74,7 +75,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
    * 下書き（`target`）と欄の文字（`typed`）を確かめて振る。状態は次の描画まで古いので、
    * 式を置き換えた直後に振るときも読めるように、引数で受ける。
    */
-  const send = (target: Draft, typed: string): boolean => {
+  const send = (target: Draft, typed: string, power?: RollPower): boolean => {
     if (!canRoll) return false;
     const parsed = fromNotation(target, typed);
     if (parsed.isErr()) {
@@ -87,7 +88,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
       return false;
     }
     setError(null);
-    onRoll(valid.value, secret);
+    onRoll(valid.value, secret, ...(power === undefined ? [] : ([power] as const)));
     // 端末に覚えるのは振ったときだけ（読めない保存・書けない端末では書かない。失敗は知らせず、このタブの中では覚える）
     saveRolledColors(valid.value);
     setDraft((current) => ({ ...current, faceColors: rememberColors(current.faceColors, valid.value) }));
@@ -95,9 +96,9 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
   };
 
   /** 振れたら true（振れなかった理由は知らせに出す） */
-  const submit = (event?: FormEvent): boolean => {
+  const submit = (event?: FormEvent, power?: RollPower): boolean => {
     event?.preventDefault();
-    const sent = send(draft, text);
+    const sent = send(draft, text, power);
     if (!sent && canRoll) setRejected((count) => count + 1);
     return sent;
   };

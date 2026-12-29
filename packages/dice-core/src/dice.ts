@@ -8,7 +8,7 @@ import { err, ok, type Result } from "neverthrow";
 import type { DiceError } from "./errors.js";
 import { LOG_LIMIT } from "./limits.js";
 import { assignDiceColors, physicalCountOf, rollDurationMs, validateSpec } from "./spec.js";
-import type { DiceColor, DiceSides, RollSpec } from "./types.js";
+import { DEFAULT_ROLL_POWER, type DiceColor, type DiceSides, type RollPower, type RollSpec } from "./types.js";
 
 export interface RolledDie {
   readonly sides: DiceSides;
@@ -28,6 +28,8 @@ export interface Roll {
   readonly total: number;
   readonly secret: boolean;
   readonly revealed: boolean;
+  /** 転がりの強さ。見た目だけで、出目には効かない */
+  readonly power: RollPower;
   /** 単調時計。wire に載せない */
   readonly startedAt: number;
 }
@@ -66,6 +68,7 @@ export function roll(
     by: { id: string; name: string };
     spec: RollSpec;
     secret: boolean;
+    power?: RollPower | undefined;
     now: number;
     randomInt: (n: number) => number;
   },
@@ -96,6 +99,7 @@ export function roll(
     total: dice.reduce((sum, d) => sum + d.value, 0) + spec.modifier,
     secret: input.secret,
     revealed: false,
+    power: input.power ?? DEFAULT_ROLL_POWER,
     startedAt: input.now,
   };
   return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made].slice(-LOG_LIMIT) });

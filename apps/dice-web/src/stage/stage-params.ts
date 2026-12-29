@@ -3,6 +3,7 @@
  * 試作の最終値を受け取れたらここを直し、実機で直すときもここだけを直す（直したら試験の値も同じコミットで直す）。
  * 単位は世界の単位（D6 の辺が 1.0）・秒・ラジアン・度。ブラウザの大域に触れない（純粋判断）。
  */
+import type { RollPower } from '@tasuki/dice-core';
 
 /**
  * 盤の作り（世界の単位）。床の広さは物理のダイスの個数で決める（`BOARD_TIERS`・`board.ts` の `boardFor`）。
@@ -44,7 +45,6 @@ export const PHYSICS = {
   gravity: 9.82 * 3,
   /** 計算の刻み（秒） */
   stepSec: 1 / 120,
-  restitution: 0.3,
   friction: 0.3,
   angularDamping: 0.1,
   linearDamping: 0.01,
@@ -78,8 +78,9 @@ export const RECORD = {
 
 /**
  * 投げ込み（盤の手前の縁から中央へ。乱数で散らす）。
- * **初速は盤の広さに合わせる**: 投げた先（着地と転がり）が奥の壁ぎわに寄ると、手前の半分が空く。止まった位置の重心が盤の中央に散るよう、
- * 初速を、投げ込みの位置（盤の中央から手前へ）の平均だけ進む速さにする。
+ * **初速は盤の広さに合わせる**: 投げた先（着地と転がり）が奥の壁ぎわに寄ると、手前の半分が空く。
+ * 基準の初速を、投げ込みの位置（盤の中央から手前へ）の平均だけ進む速さにする。強さ（`ROLL_POWER`）がこれに倍率と上向きの初速を足すので、
+ * 止まった位置の重心は、弱で手前、ふつう・強で奥へ寄る（幅は `docs/adr/0039` の追記（#900））。
  * 実測（2D6・4D6・10D6・20 個で、初速 3・4.5・6・9 のとき）: 着地と転がりで進む距離 ≈ 0.4 × 初速 ＋ 0.036 × 初速²。
  */
 export const THROW = {
@@ -92,17 +93,35 @@ export const THROW = {
   /** 回転（rad/s） */
   spinMin: 10,
   spinMax: 20,
-  /** 投げ込みの高さ */
-  height: 2.2,
   /** 手前の縁からの余白と、ダイスどうしの間隔（D100 の組は隣り合うので、この間隔で並ぶ） */
   edgeMargin: 0.9,
   spacing: 1.5,
   /** 左右の壁から、1 列の両端のダイスの中心までの余白。1 列に並べる数は盤の幅で決まり（`throwPerRow`）、超えたら奥へ列を足す */
   sideMargin: 1,
   rowGap: 1.6,
-  /** 左右の向きの散らし（速さに対する割合） */
-  lateralRatio: 0.25,
 } as const;
+
+/** 「振る」の強さ（#900。一覧は `@tasuki/dice-core`）ごとに変える数（ほかの投げ込み・物理の数は、強さに依らず `THROW`・`PHYSICS` が持つ） */
+export interface RollPowerParams {
+  /** 初速（手前から奥へ）の倍率 */
+  readonly speedScale: number;
+  /** 回転の倍率 */
+  readonly spinScale: number;
+  /** 投げ込みの高さ */
+  readonly height: number;
+  /** 投げ込みの上向きの初速 */
+  readonly lift: number;
+  /** 壁・床・ダイスどうしの跳ね返り */
+  readonly restitution: number;
+  /** 左右の向きの散らし（速さに対する割合） */
+  readonly lateralRatio: number;
+}
+
+export const ROLL_POWER: Readonly<Record<RollPower, RollPowerParams>> = {
+  soft: { speedScale: 0.85, spinScale: 0.4, height: 1.1, lift: 0, restitution: 0.15, lateralRatio: 0.12 },
+  normal: { speedScale: 1.1, spinScale: 1.5, height: 2.3, lift: 3, restitution: 0.3, lateralRatio: 0.35 },
+  strong: { speedScale: 1.2, spinScale: 2.2, height: 2.6, lift: 5.5, restitution: 0.3, lateralRatio: 0.5 },
+};
 
 /**
  * 止まった判定: 全部の速さ（0.02）・回転（0.05 rad/s）が閾値を下回る状態が `holdSec` 続く。

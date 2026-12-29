@@ -1,0 +1,20 @@
+# 変異: apps-dice-web--dice-hold-boundary-exclusive
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/hold-power.test.ts
+#
+# #900（長押しの段の境目を含めない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-boundary-exclusive.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-boundary-exclusive.patch
+diff --git a/apps/dice-web/src/input/hold-power.ts b/apps/dice-web/src/input/hold-power.ts
+--- a/apps/dice-web/src/input/hold-power.ts
++++ b/apps/dice-web/src/input/hold-power.ts
+@@ -8,5 +8,5 @@
+ 
+ /** 押した時間の段。短く押した（どの段にも届かない）なら null */
+ export function holdPowerAt(elapsedMs: number): RollPower | null {
+-  return ROLL_POWERS.filter((power) => elapsedMs >= HOLD_FROM_MS[power]).at(-1) ?? null;
++  return ROLL_POWERS.filter((power) => elapsedMs > HOLD_FROM_MS[power]).at(-1) ?? null;
+ }

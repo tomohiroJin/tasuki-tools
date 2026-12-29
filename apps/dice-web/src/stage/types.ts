@@ -4,7 +4,7 @@
  * 盤は「振りごとの区画（トレイ）」を受け取り、数字だけを出す部品（`NumbersStage`）と、
  * 後で足す 3D の部品が同じ型を受ける。動きを減らす設定・WebGL なしのときは数字だけの部品へ戻る。
  */
-import type { DiceColor, DiceSides } from '@tasuki/dice-core';
+import type { DiceColor, DiceSides, RollPower } from '@tasuki/dice-core';
 
 export interface StageDie {
   readonly sides: DiceSides;
@@ -47,6 +47,8 @@ export interface StageTray {
   readonly owner: string;
   readonly dice: readonly StageDie[];
   readonly durationMs: number;
+  /** 転がりの強さ（見た目だけ。#900） */
+  readonly power: RollPower;
   /** 受け取った経過 ＋ 受け取ってからの時間 */
   readonly elapsedMs: number;
   /** 割り方の中の位置 */

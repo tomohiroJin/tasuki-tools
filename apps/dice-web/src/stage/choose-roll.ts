@@ -7,6 +7,7 @@
  * 回数（`RETRY.maxAttempts`）か、計算に使った時間の合計（`RETRY.maxSpentMs`）を超えたら、置いた状態から出す（placed）。
  * **値を受け取らない**（伏せた振りの姿勢が値に依らない。Review Focus 1）。
  */
+import type { RollPower } from '@tasuki/dice-core';
 import { placedPose } from './place';
 import { isWithinSpeedUp } from './playback';
 import { PHYSICS, RETRY, COMPUTE } from './stage-params';
@@ -31,6 +32,8 @@ export const START_CHOICE: ChoiceProgress = { attempts: 0, spentMs: 0 };
 export interface StepChoiceInput {
   readonly dice: readonly DieSpec[];
   readonly durationMs: number;
+  /** 転がりの強さ。新しい試行を始めるときに読む */
+  readonly power: RollPower;
   readonly random: () => number;
   /**
    * 計算を、呼ぶ側の時間の予算の内で進める。`run` は 1 回呼ぶと少し（`COMPUTE.sliceSteps` 刻み）進み、試行が終われば記録を・
@@ -54,8 +57,8 @@ export function isAcceptable(recording: Recording, durationMs: number): boolean 
  * 時間の合計の上限は、試行が終わった時点で見る（途中で切って、採れる記録を捨てない。1 試行は `PHYSICS.limitMs` で止まる）
  */
 export function stepChoice(progress: ChoiceProgress, input: StepChoiceInput): { done: ChosenRoll } | { next: ChoiceProgress } {
-  const { dice, durationMs, random, measureMs } = input;
-  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs);
+  const { dice, durationMs, power, random, measureMs } = input;
+  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs, power);
   const { recording, ms } = measureMs(() => (simulation.advance(COMPUTE.sliceSteps) ? simulation.finish() : null));
   if (recording === null) return { next: { attempts: progress.attempts, spentMs: progress.spentMs + ms, running: simulation } };
   const attempts = progress.attempts + 1;

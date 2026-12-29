@@ -143,6 +143,38 @@ const roll2d6 = (secret: boolean): DiceCommand => ({
 });
 
 /**
+ * @requirements #900 強さはサーバーが全員へ配る
+ */
+describe("振りの強さ", () => {
+  it.each(["soft", "strong", undefined] as const)("power %s で振ると、全員の写しに同じ強さが載る（無ければふつう）", async (power) => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+
+    // When
+    await h.handle("a-1", { ...roll2d6(true), ...(power === undefined ? {} : { power }) });
+
+    // Then
+    expect(lastView(h, "a-1").rolls[0]!.power).toBe(power ?? "normal");
+    expect(lastView(h, "b-1").rolls[0]!.power).toBe(power ?? "normal");
+  });
+
+  it("知らない強さは INVALID_COMMAND で拒み、振らない", async () => {
+    // Given
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+
+    // When
+    await h.handle("a-1", { ...roll2d6(false), power: "huge" });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND"]);
+    expect(h.randomCalls()).toBe(0);
+  });
+});
+
+/**
  * @requirements #725 メッセージ層
  */
 describe("ダイスの接続でルームへ入る", () => {

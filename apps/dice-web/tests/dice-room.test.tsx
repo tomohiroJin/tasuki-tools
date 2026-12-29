@@ -105,6 +105,29 @@ describe('ダイスのルーム', () => {
     expect(sent).toEqual([{ command: 'dice.roll', terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 3, secret: true }]);
   });
 
+  it.each([
+    [1500, { power: 'strong' }],
+    [300, { power: 'soft' }],
+    [900, {}],
+  ])('Given 「振る」を %d ms 長押し / When 離す / Then dice.roll に載る強さは %o（ふつうは載せない）', (ms, extra) => {
+    // Given
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    renderRoom([]);
+    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '1d6' } });
+    const button = screen.getByRole('button', { name: ROLL_BUTTON });
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 100, bottom: 40 } as DOMRect);
+    const pointer = { button: 0, isPrimary: true, pointerId: 1, clientX: 10, clientY: 10 };
+
+    // When
+    fireEvent.pointerDown(button, pointer);
+    advance(ms);
+    fireEvent.pointerUp(button, pointer);
+
+    // Then
+    const sent = latestSocket().sentJson().filter((m) => m.command === 'dice.roll');
+    expect(sent).toStrictEqual([{ command: 'dice.roll', terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0, secret: false, ...extra }]);
+  });
+
   it('Given 転がっている振りを受けた / When 時計が進む / Then ログの行は止まるまで出ず、止まると行と合計が出る', () => {
     renderRoom([rollView({ elapsedMs: 0 })]);
     openLog();
