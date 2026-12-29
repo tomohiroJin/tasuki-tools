@@ -1,12 +1,10 @@
 diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -43,7 +43,7 @@
-   const [csvHeld, setCsvHeld] = useState(false);
-   const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+@@ -51,5 +51,5 @@
    useEffect(() => () => clearTimeout(holdTimer.current), []);
--  const csvDone = csvHeld || savedMarkdown === markdown;
-+  const csvDone = savedMarkdown === markdown;
+   useEffect(() => () => setCsvSaved(false), [markdown]);
+-  const csvDone = csvHeld || csvSaved;
++  const csvDone = csvSaved;
    const result = last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
    const empty = rows.length === 0;
-   // 押した回数。押した後の知らせが、送る領域（広い幅のログのタブの中ほど）の見える範囲の外に出ないよう、知らせの位置まで送る（#769 レビュー 5 回目 2）

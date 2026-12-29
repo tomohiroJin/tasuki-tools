@@ -28,6 +28,8 @@ export function useCopyText(text: string, { keepFailure = false } = {}) {
   useEffect(() => () => {
     request.current += 1;
     clearTimeout(timer.current);
+    // 結果も捨てる。残すと、同じ文に戻った時に前の結果がまた出て、消す時計も無いので出たままになる
+    setResult({ text, state: 'idle' });
   }, [text]);
 
   const copy = async (): Promise<void> => {

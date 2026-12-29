@@ -32,7 +32,8 @@ describe('余白の持ち主の約束（画面の CSS）', () => {
 describe('幅の段とトークンの約束', () => {
   it('Given ダイスの CSS / When @media を探す / Then 幅の境目を自前で持たない（段組みは部品が持つ。書くなら範囲構文だけ）。高さの条件は持たない（低い画面の詰めは #769 で無くした）', () => {
     const queries = [...code.matchAll(/@media\s*([^{]+)\{/g)].map((m) => m[1]!.trim());
-    const allowed = [/^\(width (>=|<) (40|64|90)rem\)$/];
+    // 強制カラーは段組みでなく色の条件（#899）
+    const allowed = [/^\(width (>=|<) (40|64|90)rem\)$/, /^\(forced-colors: active\)$/];
     expect(queries.filter((q) => !allowed.some((pattern) => pattern.test(q)))).toEqual([]);
     expect(queries.filter((q) => /height/.test(q))).toEqual([]);
     expect(queries.length).toBeGreaterThan(3);

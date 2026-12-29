@@ -614,6 +614,12 @@
   background: var(--gold-tint);
   box-shadow: inset 0 0 0 2px var(--gold-deep);
 }
+/* 強制カラーでは影と地の色が消え、2 つが同じに見える。選んだ側の字に下線を引く */
+@media (forced-colors: active) {
+  .dice-log-scope > .ui-button[aria-pressed='true'] {
+    text-decoration: underline 2px;
+  }
+}
 .dice-log-export > .ui-button {
   flex: 0 0 auto;
   /* 行の幅（シートの幅）を超えない。広い幅では字が収まるので折れず、文字 200% の狭い幅では字が折れて行の中に収まる（#763 が認める形。#769 レビュー 8 回目 1） */
