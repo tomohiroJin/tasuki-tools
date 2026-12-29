@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-enter-repeat.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-enter-repeat.patch
 diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index 404d30260..e6941da90 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -51,7 +51,7 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
-             onClick={() => onPick(pattern)}
-             onKeyDown={(event) => {
-               // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる
--              if (event.key === 'Enter' && event.repeat) event.preventDefault();
-+              if (event.key === 'Enter' && event.repeat) return;
-             }}
-             onFocus={(event) => {
-               // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
+@@ -117,7 +117,7 @@ function PatternCard({
+         }}
+         onKeyDown={(event) => {
+           // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる
+-          if (event.key === 'Enter' && event.repeat) event.preventDefault();
++          if (event.key === 'Enter' && event.repeat) return;
+           handlers.onKeyDown(event);
+         }}
+         onFocus={(event) => {

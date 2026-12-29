@@ -104,6 +104,21 @@
   color: var(--ivory);
   font-weight: 700;
 }
+/* 保存したパターンの札の段の札の置き場（#907）。`body` の直下で画面に対して固定し、位置は画面が入れる。
+   内側の余白が、札との間と画面の端との間になる。段組みは動かさず、下の操作も塞がない */
+.dice-hold-float {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: var(--space-2);
+  pointer-events: none;
+}
 .dice-hold-steps {
   display: flex;
   gap: var(--space-1);
@@ -390,6 +405,12 @@
   line-height: inherit;
   text-align: start;
   cursor: pointer;
+  /* 長押し（#907）で、文字の選択・呼び出しのメニュー・2 度打ちの拡大を出さない。
+     送りは許す（札の列は指で送る）。ためている指は、画面が `touchmove` を止めて守る */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
 }
 /* `.dice-hint` の `margin: 0`（index.css が後ろ）に負けないよう、親を重ねて詳細度を上げる */
 .dice-rail-panel-head > .dice-tap-hint {

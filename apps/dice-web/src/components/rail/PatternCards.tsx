@@ -3,12 +3,17 @@
  * 札を押すと、そのパターンの式で直ちに振る（式は置き換える。足し込まない）。
  * 札は名前（あれば）と式。読み上げの名前は「名前 式 を振る」（名前が無ければ「式 を振る」）。
  * 長い名前・式は札の中で省略（…）して見せ、全文は読み上げの名前と `title` に残す（#785）。
+ * 長く押すと、「振る」と同じ仕組み（`useHoldPower`）で強さを選んで振る（#907）。段の読み上げと長押しの説明は、札ごとでなく一覧に 1 つ。
  *
  * 振れない間は `disabled` でなく `aria-disabled` にする（「振る」は `disabled`）。札は押した直後に振れなくなるので、
  * `disabled` だとキーボードで続けて振る人のフォーカスが失われる。
  */
-import { PATTERNS_HEADING, SAVED_EMPTY, patternRollLabel } from '../../copy-input';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { RollPower } from '@tasuki/dice-core';
+import { HOLD_HINT, HOLD_POWER_LABELS, PATTERNS_HEADING, SAVED_EMPTY, patternRollLabel } from '../../copy-input';
+import { useHoldPower } from '../../hooks/use-hold-power';
 import { patternExpr, patternLabel, type Pattern } from '../../input/patterns';
+import { HoldFloat } from './HoldFloat';
 
 export interface PatternCardsProps {
   readonly items: readonly Pattern[];
@@ -16,10 +21,15 @@ export interface PatternCardsProps {
   readonly hint?: string;
   /** いま振れない（切断中・自分の振りが転がっている・送信中）。押しても何もしないのは呼ぶ側が持つ */
   readonly blocked: boolean;
-  readonly onPick: (pattern: Pattern) => void;
+  /** 動きを減らす設定。ためず、長押しの説明も出さない */
+  readonly reducedMotion: boolean;
+  /** `power` は長押しで選んだ強さ（短く押したときは渡さない） */
+  readonly onPick: (pattern: Pattern, power?: RollPower) => void;
 }
 
-export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps) {
+export function PatternCards({ items, hint, blocked, reducedMotion, onPick }: PatternCardsProps) {
+  const holdHintId = useId();
+  const [held, setHeld] = useState<RollPower | null>(null);
   const hintText =
     hint === undefined ? null : (
       <li className="dice-hint ui-note dice-rail-hint" aria-hidden="true">
@@ -39,32 +49,87 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
     );
   }
   return (
-    <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING}>
-      {items.map((pattern) => (
-        <li key={pattern.id}>
-          <button
-            type="button"
-            className="dice-pattern-card"
-            aria-label={patternRollLabel(patternLabel(pattern))}
-            title={patternRollLabel(patternLabel(pattern))}
-            aria-disabled={blocked ? 'true' : undefined}
-            onClick={() => onPick(pattern)}
-            onKeyDown={(event) => {
-              // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる
-              if (event.key === 'Enter' && event.repeat) event.preventDefault();
-            }}
-            onFocus={(event) => {
-              // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
-              const card = event.currentTarget;
-              if (card.matches(':focus-visible')) card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-            }}
-          >
-            <b>{pattern.name}</b>
-            <code>{patternExpr(pattern)}</code>
-          </button>
-        </li>
-      ))}
-      {hintText}
-    </ul>
+    <>
+      {!reducedMotion && (
+        <span id={holdHintId} hidden>
+          {HOLD_HINT}
+        </span>
+      )}
+      {/* 入れ物は常に置く（後から足した live 領域は読み上げられないことがある） */}
+      <span className="ui-visually-hidden dice-pattern-live" aria-live="polite">
+        {held !== null && HOLD_POWER_LABELS[held]}
+      </span>
+      <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={reducedMotion ? undefined : holdHintId}>
+        {items.map((pattern) => (
+          <li key={pattern.id}>
+            <PatternCard pattern={pattern} blocked={blocked} reducedMotion={reducedMotion} onPick={onPick} onHeld={setHeld} />
+          </li>
+        ))}
+        {hintText}
+      </ul>
+    </>
+  );
+}
+
+const ignoreTouchMove = (): void => undefined;
+
+function PatternCard({
+  pattern,
+  blocked,
+  reducedMotion,
+  onPick,
+  onHeld,
+}: Pick<PatternCardsProps, 'blocked' | 'reducedMotion' | 'onPick'> & {
+  readonly pattern: Pattern;
+  /** ためている段を一覧へ伝える */
+  readonly onHeld: (power: RollPower | null) => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const { power, handlers } = useHoldPower({ enabled: !blocked && !reducedMotion, onHold: (level) => onPick(pattern, level) });
+
+  useEffect(() => {
+    if (power === null) return;
+    onHeld(power);
+    return () => onHeld(null);
+  }, [power, onHeld]);
+
+  // 押し始めに足す受け口だけだと、その指の動きを止められない端末がある（iOS の Safari ほか）。何もしない受け口を先に置いておく
+  useEffect(() => {
+    const card = ref.current;
+    card?.addEventListener('touchmove', ignoreTouchMove, { passive: false });
+    return () => card?.removeEventListener('touchmove', ignoreTouchMove);
+  }, []);
+
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        className="dice-pattern-card"
+        aria-label={patternRollLabel(patternLabel(pattern))}
+        title={patternRollLabel(patternLabel(pattern))}
+        aria-disabled={blocked ? 'true' : undefined}
+        {...handlers}
+        onClick={(event) => {
+          // 長押しの後の `click` は捨てる印が付く
+          handlers.onClick(event);
+          if (!event.defaultPrevented) onPick(pattern);
+        }}
+        onKeyDown={(event) => {
+          // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+          handlers.onKeyDown(event);
+        }}
+        onFocus={(event) => {
+          // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
+          const card = event.currentTarget;
+          if (card.matches(':focus-visible')) card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        }}
+      >
+        <b>{pattern.name}</b>
+        <code>{patternExpr(pattern)}</code>
+      </button>
+      {power !== null && <HoldFloat power={power} anchor={ref} />}
+    </>
   );
 }

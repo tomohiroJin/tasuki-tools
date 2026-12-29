@@ -10,15 +10,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-name-without-roll.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-name-without-roll.patch
 diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
-index efb53cf31..907692a8a 100644
+index 404d30260..81242636e 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -45,7 +45,7 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
-           <button
-             type="button"
-             className="dice-pattern-card"
--            aria-label={patternRollLabel(patternLabel(pattern))}
-+            aria-label={patternLabel(pattern)}
-             title={patternRollLabel(patternLabel(pattern))}
-             aria-disabled={blocked ? 'true' : undefined}
-             onClick={() => onPick(pattern)}
+@@ -106,7 +106,7 @@ function PatternCard({
+         ref={ref}
+         type="button"
+         className="dice-pattern-card"
+-        aria-label={patternRollLabel(patternLabel(pattern))}
++        aria-label={patternLabel(pattern)}
+         title={patternRollLabel(patternLabel(pattern))}
+         aria-disabled={blocked ? 'true' : undefined}
+         {...handlers}

@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-blocked-uses-disabled.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-blocked-uses-disabled.patch
 diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
-index efb53cf31..3162ac401 100644
+index 404d30260..3cf16e3f8 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -47,7 +47,7 @@
-             className="dice-pattern-card"
-             aria-label={patternRollLabel(patternLabel(pattern))}
-             title={patternRollLabel(patternLabel(pattern))}
--            aria-disabled={blocked ? 'true' : undefined}
-+            disabled={blocked}
-             onClick={() => onPick(pattern)}
-             onKeyDown={(event) => {
-               // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる
+@@ -108,7 +108,7 @@ function PatternCard({
+         className="dice-pattern-card"
+         aria-label={patternRollLabel(patternLabel(pattern))}
+         title={patternRollLabel(patternLabel(pattern))}
+-        aria-disabled={blocked ? 'true' : undefined}
++        disabled={blocked}
+         {...handlers}
+         onClick={(event) => {
+           // 長押しの後の `click` は捨てる印が付く

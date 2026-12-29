@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-hold-float-past-right-edge
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 段の札を画面の右端の内側へ寄せない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-float-past-right-edge.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-float-past-right-edge.patch
+diff --git a/apps/dice-web/src/components/rail/HoldFloat.tsx b/apps/dice-web/src/components/rail/HoldFloat.tsx
+index 41fed8d85..d7497df24 100644
+--- a/apps/dice-web/src/components/rail/HoldFloat.tsx
++++ b/apps/dice-web/src/components/rail/HoldFloat.tsx
+@@ -18,7 +18,7 @@ export function HoldFloat({ power, anchor }: { readonly power: RollPower; readon
+     if (box === null || target === null) return;
+     const at = target.getBoundingClientRect();
+     const rightmost = document.documentElement.clientWidth - box.offsetWidth;
+-    box.style.left = `${Math.max(0, Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost))}px`;
++    box.style.left = `${Math.max(0, at.left + (at.width - box.offsetWidth) / 2)}px`;
+     box.style.top = `${Math.max(0, at.top - box.offsetHeight)}px`;
+   }, [power, anchor]);
+   return createPortal(

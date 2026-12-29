@@ -393,3 +393,27 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
     expect(body('.dice-pick-head')).toMatch(/flex:\s*1 0 100%;/);
   });
 });
+
+/** @requirements #907（札の長押し。結果は E2E が指で測る） */
+describe('パターンの札の長押し', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
+
+  it('Given 札 / When 規則を読む / Then 文字の選択・呼び出し・2 度打ちの拡大を出さず、指の送りは許す', () => {
+    // When
+    const card = body('.dice-pattern-card');
+    // Then
+    expect(card).toMatch(/touch-action:\s*manipulation;/);
+    expect(card).toMatch(/(?<!-)user-select:\s*none;/);
+    expect(card).toMatch(/-webkit-touch-callout:\s*none;/);
+  });
+
+  it('Given 段の札の置き場 / When 規則を読む / Then 画面に対して固定し、下の操作を塞がない', () => {
+    // When
+    const float = body('.dice-hold-float');
+    // Then
+    expect(float).toMatch(/position:\s*fixed;/);
+    expect(float).toMatch(/pointer-events:\s*none;/);
+    expect(float).toMatch(/padding:\s*var\(--space-2\);/);
+  });
+});

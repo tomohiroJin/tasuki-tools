@@ -3105,4 +3105,124 @@ export const PKG_MUTATIONS = [
     note: "#900。転がりを見せない設定で札が動き、見えない強さを選ばせる。",
   },
 
+  {
+    label: "札の長押しで選んだ強さを捨てる",
+    patch: "apps-dice-web--dice-pattern-hold-power-dropped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。札はいつも「ふつう」で転がり、長押しが効かないことに気づけない。",
+  },
+
+  {
+    label: "札の長押しの後の click でも振る",
+    patch: "apps-dice-web--dice-pattern-hold-click-not-discarded.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。長押し 1 回で 2 回送る。",
+  },
+
+  {
+    label: "動きを減らす設定でも札の長押しでためる",
+    patch: "apps-dice-web--dice-pattern-hold-under-reduced-motion.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。転がりを見せない設定で段の札が出て、見えない強さを選ばせる。",
+  },
+
+  {
+    label: "振れない間も札の長押しでためる",
+    patch: "apps-dice-web--dice-pattern-hold-while-blocked.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。切断中や転がりの間に段の札が出て、離しても何も起きない。",
+  },
+
+  {
+    label: "段が出た後も指の動きを止めない",
+    patch: "apps-dice-web--dice-hold-touchmove-not-stopped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。札の中で指が少しずれると送りに取られ、離しても振れない。",
+  },
+
+  {
+    label: "段が出る前から指の動きを止める",
+    patch: "apps-dice-web--dice-hold-touchmove-stopped-early.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。閾値の逆向き。札に触れた指で列もページも送れない。",
+  },
+
+  {
+    label: "指の動きを止める受け口を、押し終わっても外さない",
+    patch: "apps-dice-web--dice-hold-touchmove-listener-left.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。離した後も受け口が札に残る。",
+  },
+
+  {
+    label: "札に、指の動きの受け口を先に置かない",
+    patch: "apps-dice-web--dice-pattern-hold-no-standing-receiver.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。押し始めに足した受け口では止められない端末で、ためている指が送りに取られる。",
+  },
+
+  {
+    label: "段の札を body の直下でなく一覧の中に置く",
+    patch: "apps-dice-web--dice-pattern-hold-float-inside-list.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。一覧の overflow と mask に切られて、段が見えない。",
+  },
+
+  {
+    label: "段の札を画面の左端の内側へ寄せない",
+    patch: "apps-dice-web--dice-pattern-hold-float-past-left-edge.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。左端の札で段の名前が切れる。",
+  },
+
+  {
+    label: "段の札を画面の右端の内側へ寄せない",
+    patch: "apps-dice-web--dice-pattern-hold-float-past-right-edge.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。右端の札で段の区切りが切れる。",
+  },
+
+  {
+    label: "段の札を画面の上端の内側へ寄せない",
+    patch: "apps-dice-web--dice-pattern-hold-float-past-top.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。画面の上に寄った札で段が見えない。",
+  },
+
+  {
+    label: "札の一覧に長押しの説明を付けない",
+    patch: "apps-dice-web--dice-pattern-hold-no-description.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。読み上げでは、札を長押しできることを知る手段が無い。",
+  },
+
+  {
+    label: "札で指の送りを止める",
+    patch: "apps-dice-web--dice-pattern-hold-blocks-scroll.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#907。札の列を指で送れない。",
+  },
+
+  {
+    label: "段の札が下の操作を塞ぐ",
+    patch: "apps-dice-web--dice-pattern-hold-float-takes-pointer.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#907。段の札の下の操作が押せず、離した位置の相手も変わる。",
+  },
+
 ];

@@ -5,10 +5,10 @@
  * 動きを減らす設定では転がりを見せないので、たまらず、説明も出さない。
  */
 import { useId } from 'react';
-import { ROLL_POWERS } from '@tasuki/dice-core';
-import { HOLD_HINT, HOLD_POWER_LABELS, ROLL_BUTTON } from '../../copy-input';
+import { HOLD_HINT, ROLL_BUTTON } from '../../copy-input';
 import { useHoldPower } from '../../hooks/use-hold-power';
 import type { RollDraft } from '../../hooks/use-roll-draft';
+import { HoldBadge } from './HoldBadge';
 
 export function RollButton({ roll, reducedMotion }: { readonly roll: RollDraft; readonly reducedMotion: boolean }) {
   const hintId = useId();
@@ -16,7 +16,6 @@ export function RollButton({ roll, reducedMotion }: { readonly roll: RollDraft; 
     enabled: roll.canRoll && !reducedMotion,
     onHold: (level) => roll.submit(undefined, level),
   });
-  const filled = power === null ? 0 : ROLL_POWERS.indexOf(power) + 1;
   return (
     <>
       {/* 「振る」は入力の行の最後の子にする（並びの約束）。説明と札はボタンより前に置く */}
@@ -28,16 +27,7 @@ export function RollButton({ roll, reducedMotion }: { readonly roll: RollDraft; 
       )}
       {/* 入れ物は常に置く（後から足した live 領域は読み上げられないことがある） */}
       <span className="dice-hold-live" aria-live="polite">
-        {power !== null && (
-          <span className="dice-hold">
-            <span>{HOLD_POWER_LABELS[power]}</span>
-            <span className="dice-hold-steps" aria-hidden="true">
-              {ROLL_POWERS.map((level, i) => (
-                <span key={level} className="dice-hold-step" data-filled={i < filled} />
-              ))}
-            </span>
-          </span>
-        )}
+        {power !== null && <HoldBadge power={power} />}
       </span>
       <button
         type="submit"

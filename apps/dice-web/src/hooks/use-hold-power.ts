@@ -7,6 +7,7 @@
  * - 長押しの確定は `pointerup`・`keyup` で行う（スマートフォンは長押しの後に `click` を出さないことがある）。
  *   後から出る `click` は捨てる。捨てる対象は `detail` で分ける（指・マウスの `click` は 1 以上、キーと欄の Enter は 0）。
  *   指の分を捨て損ねても、欄の Enter は通る
+ * - 指の送りは、段が出た後だけ止める（`touch-action` で送りを許す札が、ためている指を送りに取られないように）。段が出る前は送れる
  * - 取りやめ（Escape・フォーカスが外れる・裏へ回る・押せなくなる）の後も、離すまでは聞き続ける。離したときの `click` を捨てるため
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
@@ -108,6 +109,14 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
         const button = event.currentTarget;
         const { pointerId } = event;
         start((signal) => {
+          button.addEventListener(
+            'touchmove',
+            (move) => {
+              const current = press.current;
+              if (current !== null && !current.cancelled && holdPowerAt(performance.now() - current.startedAt) !== null) move.preventDefault();
+            },
+            { passive: false, signal },
+          );
           window.addEventListener(
             'pointerup',
             (up) => {
