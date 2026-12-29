@@ -46,7 +46,7 @@ describe('RollLog の組み（#769 レビュー 1）', () => {
   it('Given 止まった振り / When 見る / Then 書き出しは一覧のスクロール領域の外（領域の上の見出しの行）にある', () => {
     const { container } = renderLog([rollView({ elapsedMs: 1000 })]);
     expect(container.querySelector('.dice-log-scroll .dice-log-export')).toBeNull();
-    // 見出しの行（見出し「ログ」の隣）に置く（#763・利用者の決め 2026-12-12）
+    // 見出しの行の中に置く（#763・利用者の決め 2026-12-12。行の中の順は #910）
     expect(container.querySelector('.dice-log > .dice-log-head > .dice-log-export')).not.toBeNull();
     expect(container.querySelector('.dice-log-head > h2')).toHaveTextContent('ログ');
   });

@@ -2182,7 +2182,7 @@ export const PKG_MUTATIONS = [
     patch: "m5493-dice-takeaway-band-back-in-head.patch",
     pkg: "apps/dice-web",
     tests: ["tests/takeaway.test.tsx"],
-    note: RESERVED_5490_5499 + " " + "#766 と #769 の合わせ方。帯が見出しの行へ戻ると、脇の幅 279px で見出しの行が約 190px 伸び、一覧の行数と 44px のボタンの約束が崩れる（脇のログは元の形：見出しの行はコピー・CSV だけ）。",
+    note: RESERVED_5490_5499 + " " + "#766 と #769 の合わせ方。帯が見出しの行へ戻ると、脇の幅 279px で見出しの行が約 190px 伸び、一覧の行数と 44px のボタンの約束が崩れる（脇のログの見出しの行に帯は置かない）。",
   },
   {
     id: 5494,

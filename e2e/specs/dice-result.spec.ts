@@ -290,7 +290,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await openLog(page);
 
     // Then: Tab で領域に入り、キーで動かせる（タブ「ログ」の次の Tab は見出しの行のボタン、その次がログの領域）
-    // 見出しの行の書き出しのボタン（3 つ）が一覧の前にある（#763・#769）。Tab を進めて領域に着く
+    // 見出しの行のボタン（切り替え・「リセット」・書き出し）が一覧の前にある（#763・#769・#910）。Tab を進めて領域に着く
     await page.getByRole('tab', { name: /^ログ/ }).focus();
     for (let i = 0; i < 8; i += 1) {
       await page.keyboard.press('Tab');

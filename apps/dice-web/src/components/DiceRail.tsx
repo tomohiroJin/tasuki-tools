@@ -152,7 +152,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
       {!wide && (
         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>
-          {/* 見出し「ログ」は中のログの見出しの行（書き出しのボタンの隣）が持つ。ここは閉じるだけ（#763） */}
+          {/* 見出し「ログ」は中のログの見出しの行が持つ。ここは閉じるだけ（#763） */}
           <div className="ui-drawer-head dice-log-sheet-head">
             <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={logSheet.hide}>
               {CLOSE_BUTTON}

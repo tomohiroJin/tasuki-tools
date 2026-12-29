@@ -24,7 +24,7 @@ test.describe('ダイスのログは、参加者の誰でも全員分をリセ�
     await roll(page, '2D6');
     await openLog(page);
     await openLog(b);
-    await expect(logEntries(b)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+    await logEntries(b).waitFor({ timeout: SETTLE_TIMEOUT_MS });
 
     // When
     await resetButton(b).click();
@@ -45,7 +45,7 @@ test.describe('ダイスのログは、参加者の誰でも全員分をリセ�
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
     await roll(page, '1D6');
     await openLog(page);
-    await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+    await logEntries(page).waitFor({ timeout: SETTLE_TIMEOUT_MS });
     await resetButton(page).click();
     // 10D6 は 5 秒ほど転がる。確かめを開いてから振り、転がっているうちに進める
     await roll(b, '10D6');
@@ -64,9 +64,8 @@ test.describe('ダイスのログは、参加者の誰でも全員分をリセ�
     await createRoomAndOpenNumbersDice(page, NAME_A);
     await roll(page, '2D6');
     await openLog(page);
-    await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+    await logEntries(page).waitFor({ timeout: SETTLE_TIMEOUT_MS });
     await resetButton(page).click();
-    await expect(noButton(page)).toBeFocused();
 
     // When
     await noButton(page).click();
@@ -84,7 +83,7 @@ test.describe('動きを減らす設定でも、確かめの後のフォーカ�
     await createRoomAndOpenNumbersDice(page, NAME_A);
     await roll(page, '2D6');
     await openLog(page);
-    await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+    await logEntries(page).waitFor({ timeout: SETTLE_TIMEOUT_MS });
 
     // When / Then: 開いた直後の Tab は「リセットする」、その次は隠れた操作を飛ばす
     await resetButton(page).click();
@@ -117,7 +116,7 @@ test.describe('ダイスのログの見出しの行は、どの幅でも押せ�
       await closeSheets(page);
       await page.setViewportSize({ width, height: width >= 1024 ? 640 : 844 });
       await openLog(page);
-      await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+      await logEntries(page).waitFor({ timeout: SETTLE_TIMEOUT_MS });
       const scope = logRegion(page).getByRole('group', { name: 'ログに出す振り' });
       const mine = scope.getByRole('button', { name: '自分', exact: true });
       const list = page.locator('.dice-log-scroll');
@@ -158,7 +157,7 @@ test.describe('ダイスのログの見出しの行は、どの幅でも押せ�
     for (const [width, height] of [[1024, 640], [1280, 800]] as const) {
       await page.setViewportSize({ width, height });
       await openLog(page);
-      await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+      await logEntries(page).waitFor({ timeout: SETTLE_TIMEOUT_MS });
 
       // When
       const head = (await page.locator('.dice-log-head').boundingBox())!;

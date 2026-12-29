@@ -458,7 +458,7 @@ test.describe('ダイスの画面は文字 200% でも横に溢れず、「振�
  */
 test.describe('ダイスのログは広い幅でも流し読みできる', () => {
   /**
-   * 利用者の決め（2026-12-12）: 見出しの行（見出し「ログ」の隣に 44px のボタン 2 つ（コピー・CSV）・#763）を保つので、低い画面は 1 行とする。
+   * 利用者の決め（2026-12-12）: 見出しの行（書き出しの 44px のボタン 2 つ（コピー・CSV）を一覧の上に置く・#763）を保つので、低い画面は 1 行とする。
    * 画面の高さ 700px 以上は全体が見える行が 2 行以上（1920 は 4 行）、700px 未満は 1 行以上で、送ると続きの行が読める。
    * 行は「その時に送る側」（送る形の中ほど、そうでなければ一覧）の見える範囲で数える（送る形では一覧は送らず、一覧の箱だけで数えると全部が見えて見える）。
    */
@@ -903,7 +903,7 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
 const WIDE_SIZES = [{ width: 1024, height: 640 }, SIZES[3], SIZES[4], SIZES[5]] as const;
 
 /**
- * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（コピー・CSV）が先にあるので、
+ * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（切り替え・「リセット」・コピー・CSV）が先にあるので、
  * 押すたびに止まった先を見て、送る領域に着くまで進める（最大 8 回）
  */
 async function tabToLogScroll(page: Page): Promise<void> {
@@ -1057,12 +1057,12 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         expect(reading.list, `${label}: ログの一覧がある`).not.toBeNull();
         expect(reading.entry, `${label}: 1 行目がある`).not.toBeNull();
         const mid = await expectFirstRowReachable(page, label);
-        // 見出しの行（44px のボタン 2 つ（コピー・CSV）・#763）を保つ決め（2026-12-12）で、低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。承認待ちの調整（まとめ役の確認が要る）
+        // 見出しの行（切り替え・「リセット」・コピー・CSV・#763・#910）を保つ決め（2026-12-12）で、低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。承認待ちの調整（まとめ役の確認が要る）
         if (scale === 100 && size.height >= 700) expect(mid, `${label}: 100% は中ほどが送る形にならない`).toBe(false);
         expect(reading.buttons.length, `${label}: 書き出しのボタンがある（コピー・CSV）`).toBeGreaterThanOrEqual(2);
         // 100% は中ほどを送らなくても全部が入る。200% の低い画面は、中ほどの中を末尾まで送れば入る
         if (scale === 100 && size.height >= 700) expect(reading.overflow, `${label}: 100% は中ほどが溢れない`).toBeLessThanOrEqual(1);
-        // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では 3 つ合わせて中ほどの高さを超えうるので、
+        // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では合わせて中ほどの高さを超えうるので、
         // 1 つずつ中ほどを送って見える範囲に丸ごと入ることを確かめる（以前は末尾まで送って 3 つが同時に入ることを見ていた。見出しの行の決めで位置が先頭に変わった）
         for (let i = 0; i < reading.buttons.length; i += 1) {
           const seen = await page.evaluate((index) => {
@@ -1318,7 +1318,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
           const innerInset = -offset + width;
           const innerLeft = rect.left + innerInset;
           const innerRight = rect.right - innerInset;
-          // 行の字に加えて、見出しの行（見出し「ログ」と書き出しのボタン）も、輪の内側の端と 2px 以上離す（送る形の中ほどは見出しの行を含む。#769 レビュー 8 回目 2）
+          // 行の字に加えて、見出しの行（見出し「ログ」とボタン）も、輪の内側の端と 2px 以上離す（送る形の中ほどは見出しの行を含む。#769 レビュー 8 回目 2）
           const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary, .dice-log-head > h2, .dice-log-head .ui-button, .dice-log-scope-option')];
           const box = (el: HTMLElement): { left: number; right: number } | null => {
             if (el.classList.contains('ui-button')) {
