@@ -422,8 +422,8 @@
   gap: var(--space-2);
   inline-size: 100%;
   min-block-size: var(--tap-target);
-  /* 絵の側の余白は詰めて、名前と式の幅を守る */
-  padding: 0 var(--space-3) 0 var(--space-2);
+  /* 絵のぶん、左右の余白を詰めて名前と式の幅を守る */
+  padding: 0 var(--space-2);
   border: 1px solid var(--gold-edge);
   border-radius: var(--radius-md);
   background: linear-gradient(180deg, var(--felt-700), var(--felt-800)) var(--felt-700);
@@ -456,6 +456,8 @@
 .dice-pattern-die {
   inline-size: 1rem;
   block-size: 1rem;
+  /* 絵と名前の間は `gap` より詰める（脇の幅でも、名前に札の 4 割以上を残す） */
+  margin-inline-end: calc(var(--space-1) * -1);
   color: var(--gold-bright);
 }
 /* 強制カラーでも SVG の金はそのまま残り、明るい地で見えにくい。字と同じシステム色にする */
@@ -475,11 +477,11 @@
 .dice-pattern-card b:empty {
   display: none;
 }
-/* 名前が無い札は列を 1 つにして、式が札の中身の幅いっぱいを使う（名前の列と間を左に空けない） */
+/* 名前が無い札は名前の列を作らず、絵の右の中身の幅いっぱいを式が使う（名前の列と間を左に空けない） */
 .dice-pattern-card:has(> b:empty) {
   grid-template-columns: max-content minmax(0, 1fr);
 }
-/* 式は名前の有無にかかわらず右に揃える（右端の列へ置く。名前が無い札は列が 1 つなので、その列） */
+/* 式は名前の有無にかかわらず右に揃える（右端の列へ置く。名前が無い札は絵の右の列） */
 .dice-pattern-card code {
   grid-column: -2 / -1;
   justify-self: end;

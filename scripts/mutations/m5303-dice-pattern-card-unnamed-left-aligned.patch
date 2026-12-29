@@ -1,14 +1,14 @@
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
-index a15ebb18d..f511ed2c4 100644
+index d5d73e9ad..bac51676d 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -479,6 +479,9 @@
+@@ -481,6 +481,9 @@
  .dice-pattern-card:has(> b:empty) {
    grid-template-columns: max-content minmax(0, 1fr);
  }
 +.dice-pattern-card b:empty + code {
 +  grid-column: 1 / -1;
 +}
- /* 式は名前の有無にかかわらず右に揃える（右端の列へ置く。名前が無い札は列が 1 つなので、その列） */
+ /* 式は名前の有無にかかわらず右に揃える（右端の列へ置く。名前が無い札は絵の右の列） */
  .dice-pattern-card code {
    grid-column: -2 / -1;

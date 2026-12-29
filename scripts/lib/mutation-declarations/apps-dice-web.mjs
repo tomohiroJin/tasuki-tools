@@ -3401,4 +3401,20 @@ export const PKG_MUTATIONS = [
     note: "#907。長押しのたびに受け口が積もる。",
   },
 
+  {
+    label: "札の右の余白を広いままにする",
+    patch: "apps-dice-web--dice-pattern-card-wide-right-padding.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。脇の幅で、名前が札の 4 割を割る。",
+  },
+
+  {
+    label: "絵と名前の間を詰めない",
+    patch: "apps-dice-web--dice-pattern-die-wide-gap.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。脇の幅で、名前の幅の余裕が無くなる。",
+  },
+
 ];

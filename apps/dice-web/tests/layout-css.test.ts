@@ -461,6 +461,11 @@ describe('パターンの札はボタンに見える', () => {
     expect(mediaBlock(inputCode, '(forced-colors: active)')).toMatch(/\.dice-pattern-die\s*\{\s*color:\s*ButtonText;/);
   });
 
+  it('Given 脇の狭い札 / When 規則を読む / Then 左右の余白と、絵と名前の間を詰めて、名前の幅を守る', () => {
+    expect(body('.dice-pattern-card')).toMatch(/padding:\s*0 var\(--space-2\);/);
+    expect(body('.dice-pattern-die')).toMatch(/margin-inline-end:\s*calc\(var\(--space-1\) \* -1\);/);
+  });
+
   it('Given 名前と式が横に並ばない幅 / When 規則を読む / Then 絵の右に 2 段で積み、さらに狭ければ絵を省いて名前と式を残す', () => {
     // When
     const narrow = mediaBlock(inputCode.replaceAll('@container', '@media'), '(width < 20rem)');

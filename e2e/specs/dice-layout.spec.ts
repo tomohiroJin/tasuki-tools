@@ -1710,7 +1710,8 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
           const name = card.querySelector('b')!.getBoundingClientRect();
           const expr = card.querySelector('code')!;
           // 左端のダイスの絵とその右の間は、名前と式の幅に数えない（#908）
-          const die = card.querySelector('.dice-pattern-die')!.getBoundingClientRect().width + parseFloat(getComputedStyle(card).columnGap);
+          const mark = card.querySelector('.dice-pattern-die')!;
+          const die = mark.getBoundingClientRect().width + parseFloat(getComputedStyle(mark).marginRight) + parseFloat(getComputedStyle(card).columnGap);
           return {
             label: card.getAttribute('aria-label'),
             left: box.left,
