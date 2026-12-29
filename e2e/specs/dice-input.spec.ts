@@ -723,7 +723,17 @@ test.describe('狭い幅の式の誤りの知らせは、押せる操作を覆�
         rollButton(page),
       ];
       const still = [visibleBoard(page), page.locator('.dice-pattern-card').first(), rollButton(page)];
-      const before = await Promise.all(still.map((locator) => locator.boundingBox()));
+      // ページの中の位置で比べる（欄や「振る」にフォーカスすると、ブラウザがページを送るので、画面の中の位置は動く）
+      const places = () =>
+        Promise.all(
+          still.map((locator) =>
+            locator.evaluate((el) => {
+              const { x, y, width, height } = el.getBoundingClientRect();
+              return { x, y: Math.round(y + window.scrollY), width, height };
+            }),
+          ),
+        );
+      const before = await places();
 
       // When
       await notationInput(page).fill('2D6+5000');
@@ -744,7 +754,7 @@ test.describe('狭い幅の式の誤りの知らせは、押せる操作を覆�
           expect(x > 0.5 && y > 0.5, `知らせが ${await element.innerText()} に重なる`).toBe(false);
         }
       }
-      expect(await Promise.all(still.map((locator) => locator.boundingBox())), '盤・札・「振る」は動かない').toEqual(before);
+      expect(await places(), '盤・札・「振る」は動かない').toEqual(before);
     });
   }
 });
