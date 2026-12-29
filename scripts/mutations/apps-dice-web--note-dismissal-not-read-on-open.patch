@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-note-dismissals.ts b/apps/dice-web/src/stage/use-note-dismissals.ts
+index 9a080386d..7f7ba6038 100644
+--- a/apps/dice-web/src/stage/use-note-dismissals.ts
++++ b/apps/dice-web/src/stage/use-note-dismissals.ts
+@@ -14,7 +14,7 @@ export interface NoteDismissals {
+ }
+ 
+ export function useNoteDismissals(): NoteDismissals {
+-  const [dismissed, setDismissed] = useState<ReadonlySet<FallbackReason>>(() => new Set<FallbackReason>(isReducedMotionNoteDismissed() ? ['reducedMotion'] : []));
++  const [dismissed, setDismissed] = useState<ReadonlySet<FallbackReason>>(() => new Set<FallbackReason>(isReducedMotionNoteDismissed() ? [] : []));
+   const dismiss = useCallback((reason: FallbackReason) => {
+     setDismissed((previous) => new Set(previous).add(reason));
+     if (reason === 'reducedMotion') saveReducedMotionNoteDismissed();
