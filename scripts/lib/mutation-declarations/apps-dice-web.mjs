@@ -2699,10 +2699,17 @@ export const PKG_MUTATIONS = [
     note: "#896。200 件でも「超えると消える」のままになる。",
   },
   {
-    label: "中ほどが送るかの判断が、件数の知らせの高さを数えない",
-    patch: "apps-dice-web--mid-scroll-ignores-limit-notice.patch",
+    label: "「ログ N」の N を、見せる件数で切らない止まった振りの数にする",
+    patch: "apps-dice-web--log-label-counts-uncapped.patch",
     pkg: "apps/dice-web",
-    tests: ["tests/roll-log-mid-scroll.test.tsx"],
-    note: "#896。低い画面で、知らせの分だけ一覧が中ほどの外へはみ出す。",
+    tests: ["tests/dice-rail.test.tsx"],
+    note: "#896。行は 200 件のまま、タブ・ボタンの字だけが 219・220 と動く。",
+  },
+  {
+    label: "件数の知らせを、一覧のスクロール領域の外に置く",
+    patch: "apps-dice-web--log-limit-notice-outside-region.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-limit.test.tsx"],
+    note: "#896。知らせが出る・文が変わるたびに読んでいる行がずれ、低い画面では送る形が変わって先頭へ飛ぶ。",
   },
 ];

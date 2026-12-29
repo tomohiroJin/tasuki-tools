@@ -30,6 +30,7 @@ import {
   logScroller,
   relayDice,
   revealButton,
+  scrollLogTo,
   stage,
   trays,
 } from '../support/dice-result';
@@ -48,9 +49,7 @@ const NAME_B = 'e2e-dres-b';
 const SERVER_LOG_ROWS = 220;
 const SHOWN_LOG_ROWS = 200;
 /** 上限に届いている間の知らせ（`apps/dice-web/src/copy-result.ts` の `logFullText`） */
-const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで。前の振りから消えます。コピー・CSV で残せます`;
-/** ログの領域へ書いた位置が `scroll` イベントとして届くのを待つ上限 */
-const SCROLL_EVENT_TIMEOUT_MS = 2000;
+const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで残ります。それより前の振りは消えます。コピー・CSV で残せます`;
 
 /**
  * @requirements #725 設計 §4.4・§12（ふせた振りの公開。公開で変わるのはログの行だけ）
@@ -318,53 +317,20 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS, { timeout: SETTLE_TIMEOUT_MS });
 
     // 領域を下の方へ（いちばん下だと、頭打ちで落ちる行が目印になりうる）。見えている先頭の行を目印にする
-    // `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
-    // 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む。
-    // 位置が変わらなかったとき（既にその位置）はイベントが来ないので待たない。待ちは 2 秒で諦め、分かる文言で落とす
-    // イベントが届いても、製品の錨（`use-log-scroll.ts` の layout effect）が古い位置へ戻していることがある（戻した後も、待ち行列のイベントは届く）。
-    // 届いたら位置が目標の近く（±2px）かを見て、離れていれば書き直して待ち直す。上限は全体で 2 秒
-    const scrolled = await logScroller(b).evaluate(
-      (el, limitMs) =>
-        new Promise<string>((resolve) => {
-          const target = (el.scrollHeight - el.clientHeight) * 0.6;
-          const near = (): boolean => Math.abs(el.scrollTop - target) <= 2;
-          let writes = 0;
-          const finish = (result: string): void => {
-            clearTimeout(timer);
-            el.removeEventListener('scroll', onScroll);
-            resolve(result);
-          };
-          const write = (): void => {
-            const before = el.scrollTop;
-            writes += 1;
-            el.scrollTop = target;
-            // 既にその位置なら、位置が変わらずイベントは来ない
-            if (el.scrollTop === before && near()) finish('unchanged');
-          };
-          const onScroll = (): void => {
-            if (near()) finish('scrolled');
-            else write();
-          };
-          const timer = setTimeout(
-            () => finish(`timeout: ${String(limitMs)}ms 以内に目標の位置に落ち着かない（目標 ${String(target)}・最後の scrollTop ${String(el.scrollTop)}・書いた回数 ${String(writes)}）`),
-            limitMs,
-          );
-          el.addEventListener('scroll', onScroll);
-          write();
-        }),
-      SCROLL_EVENT_TIMEOUT_MS,
-    );
-    expect(scrolled, 'ログの領域を書いた位置へスクロールした（目標の近くで scroll イベントが届いた）').not.toMatch(/^timeout/);
+    await scrollLogTo(b, 0.6);
     await expect.poll(() => logScroller(b).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     const anchor = await firstVisibleEntry(b);
     expect(anchor.id, '目印は作り物の行').toMatch(/^ghost-\d+$/);
 
     // When: もう 1 人が実際に振る。止まると B のログの先頭に新しい行が足される
+    const logTab = b.getByRole('tab', { name: `ログ ${SHOWN_LOG_ROWS}`, exact: true });
+    await expect(logTab).toBeVisible();
     await roll(page, '1D6');
     // 転がっている間も、止まって行が出た後も、件数は上限のまま（#896）
     await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS);
     await expect(logEntries(b).first()).toContainText(NAME_A, { timeout: SETTLE_TIMEOUT_MS });
     await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS);
+    await expect(logTab, '「ログ N」の字も上限のまま').toBeVisible();
     // Then: 読んでいる行は動かない
     expect(Math.abs((await entryTop(b, anchor.id)) - anchor.top), '新しい行が足されても目印の行の位置が動かない').toBeLessThanOrEqual(1);
 
@@ -380,6 +346,54 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     // Then: 目印の行の位置は動かない
     expect(Math.abs((await entryTop(b, anchor.id)) - anchor.top), '上の行が公開で高くなっても目印の行の位置が動かない').toBeLessThanOrEqual(1);
   });
+});
+
+test.describe('ダイスのログの件数の知らせが出る・文が変わるとき、読んでいる行は動かない', () => {
+  for (const [width, height] of [
+    [1280, 800],
+    [1024, 640],
+  ] as const) {
+    test(`Given ${width}×${height} で途中の行を読んでいる / When 中継の件数が 179→180・199→200 に増える / Then 読んでいる行の画面の上の位置は 1px 以内・送る形は変わらない`, async ({
+      page,
+    }) => {
+      // Given: 中継は `options` を読み直すので、`padTo` を書き換えると次のフレームから効く
+      await page.setViewportSize({ width, height });
+      const options = { padTo: 179 };
+      await relayDice(page, options);
+      await createRoomAndOpenDice(page, NAME_A);
+      await openLog(page);
+      await expect(logEntries(page)).toHaveCount(179, { timeout: SETTLE_TIMEOUT_MS });
+      const panel = page.locator('.dice-rail-panel');
+      const notice = page.locator('.dice-log-limit');
+      await expect(notice).toHaveCount(0);
+      await expect(panel, '一覧が自分で送る形').not.toHaveAttribute('data-log-scroll');
+
+      /** 途中の行を目印にして、件数を `count` にする振りを 1 回行い、目印が動かないことを見る */
+      const growTo = async (count: number): Promise<void> => {
+        await scrollLogTo(page, 0.6);
+        const anchor = await firstVisibleEntry(page);
+        options.padTo = count;
+        await roll(page, '1D6');
+        await expect(logEntries(page)).toHaveCount(count, { timeout: SETTLE_TIMEOUT_MS });
+        // 自分の振りが止まって行が出るまで待つ（件数は、作り物の足し方だけで先に満ちうる）
+        await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+        await expect(notice).toHaveCount(1);
+        await expectPainted(page);
+        expect(Math.abs((await entryTop(page, anchor.id)) - anchor.top), `${count} 件: 読んでいる行の位置が動かない`).toBeLessThanOrEqual(1);
+        await expect(panel, `${count} 件: 送る形が変わらない`).not.toHaveAttribute('data-log-scroll');
+      };
+
+      // When / Then: 知らせが出る（179 → 180）
+      await growTo(180);
+      // When / Then: 文が変わる（199 → 200）
+      options.padTo = 199;
+      await roll(page, '1D6');
+      await expect(logEntries(page)).toHaveCount(199, { timeout: SETTLE_TIMEOUT_MS });
+      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+      await growTo(200);
+      await expect(notice).toHaveText(LOG_FULL_NOTICE);
+    });
+  }
 });
 
 test.describe('ダイスのログを Markdown でコピー・CSV で保存しても、未公開のふせた出目は入らない', () => {

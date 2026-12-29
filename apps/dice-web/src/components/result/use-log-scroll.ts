@@ -58,15 +58,7 @@ function syncMidScroll(region: HTMLElement, log: HTMLElement, panel: HTMLElement
   const exportBox = log.querySelector<HTMLElement>('.dice-log-head');
   const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const gap = Number.parseFloat(getComputedStyle(log).rowGap) || 0;
-  // 件数の知らせ（#896）は一覧の上に場所を取るので、そのぶん（間も含む）も数える
-  const notice = log.querySelector<HTMLElement>('.dice-log-limit');
-  const noticeSpace = notice === null ? 0 : notice.offsetHeight + gap;
-  const mid = midScrollNeeded({
-    panelHeight: panel.clientHeight,
-    listFloor: LIST_FLOOR_REM * rootPx,
-    gap,
-    exportHeight: exportBase(exportBox) + noticeSpace,
-  });
+  const mid = midScrollNeeded({ panelHeight: panel.clientHeight, listFloor: LIST_FLOOR_REM * rootPx, gap, exportHeight: exportBase(exportBox) });
   if (mid) panel.dataset.logScroll = 'mid';
   else delete panel.dataset.logScroll;
   // 形が変わったので、一覧の続きの印を取り直す（送らない一覧は常に false）

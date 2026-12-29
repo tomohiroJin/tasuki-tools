@@ -498,6 +498,11 @@
    ブラウザのスクロールの錨は切る（Safari は持たないので、`result/log-scroll.ts` の錨に 1 本化して挙動を揃える） */
 .dice-log-scroll {
   position: relative;
+  /* 中身（件数の知らせ → 行の一覧）は上から詰めて並べる。余った高さで行を引き伸ばさない */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
   flex: 1 1 auto;
   min-block-size: 0;
   overflow-y: auto;
@@ -565,9 +570,8 @@
 .dice-log-head {
   flex: none;
 }
-/* 件数の上限の知らせ（#896）。見出しの行と一覧の間。縮めない（一覧の側が残りを取る） */
+/* 件数の上限の知らせ（#896）。一覧の領域の中の先頭に置き、行との間は領域の `gap` が持つ */
 .dice-log-limit {
-  flex: none;
   margin: 0;
 }
 .dice-log-export {

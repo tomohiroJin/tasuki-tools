@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -154,7 +154,7 @@
+@@ -158,7 +158,7 @@
          className="dice-log-scroll"
          role="region"
          aria-label={LOG_SCROLL_LABEL}
@@ -8,4 +8,4 @@
 +        tabIndex={0}
          onScroll={onScroll}
        >
-         {shown.length === 0 ? (
+         {/* 件数の上限の知らせ（#896）。**領域の中の先頭**に置く: 出る・文が変わる・消えるで行がずれる分を、読んでいる位置の錨が吸収する。

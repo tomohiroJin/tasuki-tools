@@ -60,6 +60,45 @@ function renderRail(rolls: RollView[] = []) {
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
+/** @requirements #896（上限に届いた後は、誰が振っても「ログ N」の字が動かない） */
+describe('上限に届いた後の「ログ N」と直前の札', () => {
+  /** 止まった 219 件（古い順）と、ゆうが振った転がり中の 1 件 */
+  const rolls = [
+    ...Array.from({ length: 219 }, (_, i) => rollView({ id: `r${i + 1}`, expr: `e${i + 1}`, elapsedMs: 1000 })),
+    rollView({ id: 'r220', expr: 'e220', by: { id: 'p2', name: 'ゆう' }, elapsedMs: 0 }),
+  ];
+  const rail = (sinceReceivedMs: number) => (
+    <DiceRail
+      canOperate
+      rolling={false}
+      onRoll={vi.fn()}
+      rolls={rolls}
+      you="p1"
+      sinceReceivedMs={sinceReceivedMs}
+      reducedMotion={false}
+      canReveal
+      onReveal={vi.fn()}
+      onQualitySlot={vi.fn()}
+    />
+  );
+
+  it.each([
+    [true, 'tab'],
+    [false, 'button'],
+  ] as const)('Given 広い幅=%s / When 転がっている間と止まった後に見る / Then 字は「ログ 200」のままで、直前の札は行が出た時に替わる', (wide, role) => {
+    stubWide(wide);
+    const { rerender } = render(rail(0));
+    const last = screen.getByRole('group', { name: LAST_LABEL });
+    expect(screen.getByRole(role, { name: /^ログ/ })).toHaveTextContent(/^ログ 200$/);
+    expect(last).toHaveTextContent('e219');
+
+    rerender(rail(1000));
+
+    expect(screen.getByRole(role, { name: /^ログ/ })).toHaveTextContent(/^ログ 200$/);
+    expect(last).toHaveTextContent('e220');
+  });
+});
+
 describe('直前の結果の札', () => {
   it('Given 振りが無い / When 見る / Then 「まだ振っていません」の札が同じ形で出る（グループ名は「直前の結果」）', () => {
     renderRail();

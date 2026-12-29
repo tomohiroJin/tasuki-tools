@@ -8,10 +8,10 @@
 -        <LogExport rows={exportRows} exportStamp={exportStamp} />
 -      </LogHeader>
 +      <LogHeader />
-       {/* 件数の上限の知らせ（#896）。スクロールの領域の外に置き、要らない間は要素を作らない */}
-       {notice !== null && (
-         <p className="dice-log-limit ui-note">{notice === 'full' ? logFullText(LOG_VIEW_LIMIT) : logNearLimitText(LOG_VIEW_LIMIT)}</p>
-@@ -181,6 +179,7 @@
+       <div
+         ref={regionRef}
+         className="dice-log-scroll"
+@@ -182,6 +180,7 @@
              ))}
            </ul>
          )}

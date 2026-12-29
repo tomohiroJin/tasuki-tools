@@ -2,8 +2,8 @@
  * ログの件数（#896）。サーバーは見せる件数（`LOG_VIEW_LIMIT`）に、同時に転がりうる分の余白を足して持ち、
  * 画面は止まった振りの新しい方から `LOG_VIEW_LIMIT` 件だけを出す。上限に届いた後に誰が振っても、件数は動かない。
  */
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { INITIAL_DICE_STATE, LOG_LIMIT, LOG_VIEW_LIMIT, roll, toView } from '@tasuki/dice-core';
 import type { DiceState, RollSpec, RollView } from '@tasuki/dice-core';
 import { RollLog } from '../src/components/RollLog';
@@ -90,18 +90,81 @@ describe('ログの件数の知らせ', () => {
 
   it.each([180, 199])('Given %i 件 / When 見る / Then もうすぐ消えるので書き出しで残せる、と知らせる', (count) => {
     const { container } = renderLog(count);
-    expect(notice(container)).toHaveTextContent('直近 200 件を超えると前の振りから消えます。コピー・CSV で残せます');
+    expect(notice(container)).toHaveTextContent('もうすぐ上限です。直近 200 件より前の振りは消えます。コピー・CSV で残せます');
   });
 
   it.each([200, 205])('Given %i 件 / When 見る / Then 上限に届いていると知らせ、行は 200 件', (count) => {
     const { container } = renderLog(count);
-    expect(notice(container)).toHaveTextContent('直近 200 件まで。前の振りから消えます。コピー・CSV で残せます');
+    expect(notice(container)).toHaveTextContent('直近 200 件まで残ります。それより前の振りは消えます。コピー・CSV で残せます');
     expect(container.querySelectorAll('.dice-entry')).toHaveLength(LOG_VIEW_LIMIT);
   });
 
-  it('Given 知らせがある / When 置き場を見る / Then 見出しの行の下で、一覧のスクロール領域の外', () => {
+  it('Given 知らせがある / When 置き場を見る / Then 一覧のスクロール領域の中の先頭（行の上）', () => {
     const { container } = renderLog(200);
-    expect(container.querySelector('.dice-log > .dice-log-head + .dice-log-limit + .dice-log-scroll')).not.toBeNull();
-    expect(screen.getByRole('region', { name: 'ログの一覧' }).querySelector('.dice-log-limit')).toBeNull();
+    expect(container.querySelector('.dice-log-scroll > .dice-log-limit:first-child + .dice-entries')).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'ログの一覧' })).toContainElement(notice(container) as HTMLElement);
+  });
+});
+
+/**
+ * 知らせは行の上に足されるので、読んでいる行は知らせの高さだけ下がる。領域の中に置けば、錨（`use-log-scroll.ts`）が送りで吸収する。
+ * 領域の外に置くと、一覧の領域が縮んで行がずれ、低い画面では送る形まで変わった（実画面で 66.8px・2060px）
+ */
+describe('知らせが出る・文が変わる・消えるときの読んでいる位置', () => {
+  const NOTICE_HEIGHT: Record<string, number> = { near: 40, full: 60 };
+  const ROW = 100;
+
+  // jsdom は配置を持たない。行の上端は「領域の中の知らせの高さ（文で変わる）＋ DOM の順 × 100px」とする
+  const defineLayout = (): void => {
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.dataset.roll === undefined) return 0;
+        const found = this.closest('.dice-log-scroll')?.querySelector('.dice-log-limit');
+        const height = found === null || found === undefined ? 0 : NOTICE_HEIGHT[found.textContent?.includes('それより') ? 'full' : 'near']!;
+        return height + [...(this.parentElement?.children ?? [])].indexOf(this) * ROW;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.dataset.roll === undefined ? 0 : ROW;
+      },
+    });
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'offsetTop');
+    Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight');
+  });
+
+  /** 行の画面の上の位置（領域の外の上に知らせがあれば、領域ごとその高さだけ下がる） */
+  const screenTop = (container: HTMLElement, region: HTMLElement, row: HTMLElement): number => {
+    const outside = container.querySelector('.dice-log > .dice-log-limit');
+    const pushed = outside === null ? 0 : NOTICE_HEIGHT[outside.textContent?.includes('それより') ? 'full' : 'near']!;
+    return pushed + row.offsetTop - region.scrollTop;
+  };
+
+  const log = (count: number) => (
+    <RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />
+  );
+
+  it.each([
+    ['出る', 179, 180],
+    ['文が変わる', 199, 200],
+    ['消える', 180, 179],
+  ])('Given 途中の行を読んでいる / When 知らせが%s（%i → %i 件） / Then 読んでいる行の画面の上の位置が動かない', (_label, from, to) => {
+    defineLayout();
+    const { container, rerender } = render(log(from));
+    const region = screen.getByRole('region', { name: 'ログの一覧' });
+    Object.defineProperty(region, 'scrollTop', { configurable: true, writable: true, value: 1050 });
+    fireEvent.scroll(region);
+    const row = [...container.querySelectorAll<HTMLElement>('[data-roll]')].find((el) => el.offsetTop + ROW > 1050)!;
+    const id = row.dataset.roll!;
+    const before = screenTop(container, region, row);
+
+    rerender(log(to));
+
+    const after = screenTop(container, region, container.querySelector<HTMLElement>(`[data-roll="${id}"]`)!);
+    expect(after).toBe(before);
   });
 });
