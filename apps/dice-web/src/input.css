@@ -191,6 +191,11 @@
   .dice-pick-head .dice-notice-text {
     scroll-margin: 0 0 3rem;
   }
+  /* 名前と式を横に並べると、どちらも読めないほど省略される（320 幅の文字 200% で「戦… 2D…」）。2 段に積む */
+  .dice-pick .dice-pattern-card {
+    grid-template-columns: minmax(0, auto);
+    gap: 0;
+  }
 }
 .dice-pick-head > * {
   grid-area: 1 / 1;
