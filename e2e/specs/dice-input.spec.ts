@@ -12,7 +12,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectFieldsAtLeast16px } from '../support/a11y';
 import { expectDockPinned, expectScreen, scanButtons, scrollToBottom } from '../support/buttons';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, rollButton, rollNow, openLog, openPanel, closeSheets } from '../support/dice';
+import { createRoomAndOpenDice, createRoomAndOpenNumbersDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, rollButton, rollNow, openLog, openPanel, closeSheets, showPatterns } from '../support/dice';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import {
   addDice,
@@ -20,12 +20,12 @@ import {
   expectTabTargetClearOfDock,
   inputDock,
   modifierUpButton,
-  pickPattern,
   presetButton,
+  rollPattern,
   termColorSelect,
   variantButton,
 } from '../support/dice-input';
-import { settleStageFirstPaint, visibleBoard } from '../support/dice-stage';
+import { pressInPlace, settleStageFirstPaint, visibleBoard } from '../support/dice-stage';
 
 const NAME_A = 'e2e-input-a';
 const NAME_B = 'e2e-input-b';
@@ -77,8 +77,8 @@ test.describe('ダイスの色は既定で 1 個ずつ変わり、選べばそ�
     const peer = await openPeer('dice-input-b');
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
 
-    // When: 色は選んでいない（「色はおまかせ」のまま）
-    await pickPattern(page, '3D6');
+    // When: 色は選んでいない（「色はおまかせ」のまま）。振る前の札を見るので、札（押すと振る）でなく欄に打つ
+    await notationInput(page).fill('3D6');
     await openPanel(page);
     await expect(termColorSelect(page, 1, '3D6')).toHaveValue('auto');
     expect(await tileColors(page), '振る前から 1 個ずつ違う色').toEqual(['ruby', 'sapphire', 'emerald']);
@@ -99,7 +99,7 @@ test.describe('ダイスの色は既定で 1 個ずつ変わり、選べばそ�
   test('Given おまかせの 3D6 / When 色をアンバーにして振る / Then 札も振った 3 個も全部アンバー', async ({ page }) => {
     // Given
     await createRoomAndOpenDice(page, NAME_A);
-    await pickPattern(page, '3D6');
+    await notationInput(page).fill('3D6');
     await openPanel(page);
 
     // When
@@ -140,16 +140,15 @@ test.describe('ダイスの入力は記法・選ぶだけの組み合わせ・�
     await expect(logEntries(page).first().locator('.dice-entry-die')).toHaveCount(3);
   });
 
-  test('Given よく使う式の 2D6 / When 押してそのまま振る / Then 両方のログに 2D6 の行が出る', async ({ page, openPeer }) => {
+  test('Given よく使う式の 2D6 / When 札を 1 回押す / Then 欄が 2D6 になり、両方のログに 2D6 の行が出る', async ({ page, openPeer }) => {
     // Given
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-input-b');
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
 
     // When
-    await pickPattern(page, '2D6');
+    await rollPattern(page, '2D6');
     await expect(notationInput(page)).toHaveValue('2D6');
-    await rollNow(page);
 
     // Then
     for (const viewer of [page, peer.page]) {
@@ -275,13 +274,13 @@ test.describe('ダイスの式の欄と「振る」の帯は狭い幅で下端�
 
     // Then
     await expectDockPinned(page, dock, 'ダイスの式と「振る」（320）');
-    // 帯の外にあって Tab で辿れる操作（保存したパターンの選ぶ欄・「式を組む」）が、帯の下に隠れない
-    await expectTabTargetClearOfDock(page, dock, page.getByRole('combobox', { name: '保存したパターン' }), 'ダイスの式と「振る」（320・選ぶ欄）');
+    // 帯の外にあって Tab で辿れる操作（保存したパターンの札・「式を組む」）が、帯の下に隠れない
+    await expectTabTargetClearOfDock(page, dock, presetButton(page, '1D6'), 'ダイスの式と「振る」（320・パターンの札）');
     await expectTabTargetClearOfDock(page, dock, page.getByRole('button', { name: '式を組む', exact: true }), 'ダイスの式と「振る」（320・式を組む）');
   });
 
   test('Given 手元と枠 / When 320・768・1280・1920 で測る / Then 押せる操作は 44px 以上で重ならず、欄の字は 16px 以上', async ({ page }) => {
-    // Given: 狭い幅の手元（直前の札・ログ・選ぶ欄・式と「振る」）
+    // Given: 狭い幅の手元（直前の札・ログ・パターンの札の列・式と「振る」）
     await page.setViewportSize({ width: 320, height: 900 });
     await createRoomAndOpenDice(page, NAME_A);
     await scrollToBottom(page);
@@ -353,8 +352,7 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
     const before = { board: await visibleBoard(page).boundingBox(), roll: await rollButton(page).boundingBox() };
 
     // When: 2D6 を振って、止まってログの行が出るまで待つ
-    await pickPattern(page, '2D6');
-    await rollNow(page);
+    await rollPattern(page, '2D6');
     await openLog(page);
     await expect(logEntries(page).first()).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
@@ -428,8 +426,7 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
 
       // 前のダイスが止まるまで振れない（振った直後から止まるまで出る）
       await notationInput(page).fill('');
-      await pickPattern(page, '2D6');
-      await rollNow(page);
+      await rollPattern(page, '2D6');
       await expect(notice).toHaveText(/前のダイスが止まるまで振れません/);
       expect(await rollButton(page).boundingBox(), `${width}: 振っている間の知らせで「振る」が動かない`).toEqual(rollBefore);
       await expect(notice).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
@@ -562,30 +559,99 @@ test.describe('ダイスの枠は境の幅でも崩れず、理由や知らせ�
   });
 });
 
+/** 「ログ N」（広い幅はタブ・積む幅はボタン）。止まった振りの数で増える */
+const logCount = (page: Page, n: number): Locator =>
+  page.getByRole('tab', { name: `ログ ${n}`, exact: true }).or(page.getByRole('button', { name: `ログ ${n}`, exact: true }));
+
 /**
- * @requirements #769 レビュー 12 回目（狭い幅の保存したパターンの選ぶ欄は、キーボードだけで 2 つ目以降へ届き、選んだ後も選んだパターンを示す）
- *
- * **この E2E は、元の不具合（閉じた欄の矢印キーが change を連続で出し、毎回「選ぶ」へ戻って 1 つ目にしか届かない）を再現しない。**
- * ヘッドレスの Linux Chromium は、閉じた欄の矢印キーで一覧を開くだけで change を出さないため。その回帰は単体（`dice-rail.test.tsx`。change を続ける）で守る。
- * ここでは、一覧を開いて選んだ後に、欄が選んだパターンを示し続け（一覧を開くと blur が先に出ても「選ぶ」へ戻らない）、式が替わることを見る。
+ * @requirements #897（保存したパターンは、幅 320〜1920 のどの幅でも 1 回押すだけで振れる。盤と「振る」はスクロールなしで見える）
  */
-test.describe('狭い幅のパターンの選ぶ欄は、キーボードで選べて、選んだ後も選んだパターンを示す', () => {
-  test('Given 390px で保存したパターンが 6 つ / When 欄にフォーカスして一覧を開き 1 つずつ選ぶ / Then 式が替わり、欄は選んだパターンを示したまま', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await createRoomAndOpenDice(page, NAME_A);
-    const select = page.getByRole('combobox', { name: '保存したパターン' });
-    await expect(select).toBeVisible();
-    const values = await select.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value).filter((value) => value !== ''));
-    expect(values.length, '保存したパターンの数').toBeGreaterThanOrEqual(6);
-    for (const [index, value] of values.entries()) {
-      await select.focus();
-      // 一覧を開き、先頭から index + 1 つ進めて決める
-      await page.keyboard.press('Alt+ArrowDown');
-      for (let step = 0; step < 8; step += 1) await page.keyboard.press('ArrowUp');
-      for (let step = 0; step <= index; step += 1) await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Enter');
-      await expect(notationInput(page), `${String(index + 1)} 番目（${value}）の式になる`).toHaveValue(value.replace('initial:', ''));
-      await expect(select, `${String(index + 1)} 番目を選んだ後、欄は選んだパターンを示す`).toHaveValue(value);
+test.describe('保存したパターンは 1 回押すだけで振れる', () => {
+  const VIEWPORTS = [
+    { width: 320, height: 640 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1023, height: 768 },
+    { width: 1024, height: 768 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+  ] as const;
+
+  test('Given 7 つの幅 / When 欄に別の式を入れて 2D6 の札を 1 回押す / Then 2D6 で 1 回振り、横にはみ出さず、盤と「振る」はスクロールなしで見える', async ({ page }) => {
+    test.setTimeout(180_000);
+    await createRoomAndOpenNumbersDice(page, NAME_A);
+    let rolled = 0;
+    for (const viewport of VIEWPORTS) {
+      const label = `${viewport.width}×${viewport.height}`;
+      await page.setViewportSize(viewport);
+      await showPatterns(page);
+      await notationInput(page).fill('1D20+4');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expectNoHorizontalScroll(page, label);
+      await expect(visibleBoard(page), `${label}: 盤`).toBeInViewport({ ratio: 1 });
+      await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
+      await expect(presetButton(page, '2D6'), `${label}: 2D6 の札`).toBeInViewport({ ratio: 1 });
+
+      await pressInPlace(page, presetButton(page, '2D6'));
+      rolled += 1;
+
+      await expect(notationInput(page), `${label}: 欄は 2D6`).toHaveValue('2D6');
+      await expect(logCount(page, rolled), `${label}: 1 回だけ振れた`).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     }
+    await openLog(page);
+    await expect(logEntries(page).locator('.dice-entry-expr')).toHaveText(VIEWPORTS.map(() => '2D6'));
+  });
+});
+
+/**
+ * @requirements #897（積む幅の札の 1 列は、キーボードだけで全部の札へ届き、届いた札は列の見える範囲に入る。続けて押しても二重に振らず、フォーカスは札に残る）
+ */
+test.describe('狭い幅のパターンの札の列は、キーボードで振れる', () => {
+  const ITEMS = Array.from({ length: 20 }, (_, i) => ({
+    id: `k${i}`,
+    name: i === 0 ? 'あいうえおかきくけこさしすせそたちつてと' : `札${i}`,
+    spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: i },
+  }));
+
+  for (const width of [320, 390, 768] as const) {
+    test(`Given ${width}px で保存したパターンが 20 件 / When 「式を組む」から Tab で進む / Then 各札が列の見える範囲に入り、ページは横にはみ出さない`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await createRoomAndOpenNumbersDice(page, NAME_A);
+      await page.evaluate((items) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items })), ITEMS);
+      await page.reload();
+      await settleStageFirstPaint(page);
+      const cards = page.locator('.dice-pattern-card');
+      await expect(cards).toHaveCount(20);
+      await page.getByRole('button', { name: '式を組む', exact: true }).focus();
+      for (let i = 0; i < 20; i += 1) {
+        await page.keyboard.press('Tab');
+        await expect(cards.nth(i)).toBeFocused();
+        const gap = await cards.nth(i).evaluate((card) => {
+          const list = card.closest('.dice-pattern-cards')!.getBoundingClientRect();
+          const box = card.getBoundingClientRect();
+          // 右端の薄い消え（`--dice-row-fade` の 1.5rem）の内側に入る
+          const fade = 1.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return { left: box.left - list.left, right: list.right - fade - box.right };
+        });
+        expect(gap.left, `${i + 1} 番目の札の左端`).toBeGreaterThanOrEqual(-0.5);
+        expect(gap.right, `${i + 1} 番目の札の右端`).toBeGreaterThanOrEqual(-0.5);
+      }
+      await expectNoHorizontalScroll(page, `${width}`);
+    });
+  }
+
+  test('Given 390px で札にフォーカス / When Enter を 2 回続けて押す / Then 1 回だけ振り、フォーカスは札に残る', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createRoomAndOpenNumbersDice(page, NAME_A);
+    const card = presetButton(page, '2D6');
+    await card.focus();
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Enter');
+    await expect(card).toBeFocused();
+    await expect(logCount(page, 1)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(card).not.toHaveAttribute('aria-disabled', 'true', { timeout: SETTLE_TIMEOUT_MS });
+    await expect(logCount(page, 1)).toBeVisible();
   });
 });

@@ -30,6 +30,8 @@ export interface RollDraft {
   readonly setSecret: (secret: boolean) => void;
   /** ボタン・パターンで式を変える。欄の文字は式から書き直す */
   readonly apply: (next: Draft) => void;
+  /** 保存したパターンで振る。式を置き換えてそのまま振る。振れない間は何もしない（式も変えない・#897） */
+  readonly rollWith: (next: Draft) => void;
   /** 式を空に戻す（覚えた色は保つ。この画面で使った色の控えは空に戻す） */
   readonly clear: () => void;
   readonly typeNotation: (value: string) => void;
@@ -63,16 +65,20 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
     if (parsed.isErr()) setError(diceErrorMessageFor(parsed.error.code));
   };
 
-  /** 振れたら true（振れなかった理由は知らせに出す） */
-  const submit = (event?: FormEvent): boolean => {
-    event?.preventDefault();
-    if (!canOperate || rolling) return false;
-    const parsed = fromNotation(draft, text);
+  const canRoll = canOperate && !rolling;
+
+  /**
+   * 下書き（`target`）と欄の文字（`typed`）を確かめて振る。状態は次の描画まで古いので、
+   * 式を置き換えた直後に振るときも読めるように、引数で受ける。
+   */
+  const send = (target: Draft, typed: string): boolean => {
+    if (!canRoll) return false;
+    const parsed = fromNotation(target, typed);
     if (parsed.isErr()) {
       setError(diceErrorMessageFor(parsed.error.code));
       return false;
     }
-    const valid = validateSpec(draft.spec);
+    const valid = validateSpec(target.spec);
     if (valid.isErr()) {
       setError(diceErrorMessageFor(valid.error.code));
       return false;
@@ -85,15 +91,29 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
     return true;
   };
 
+  /** 振れたら true（振れなかった理由は知らせに出す） */
+  const submit = (event?: FormEvent): boolean => {
+    event?.preventDefault();
+    return send(draft, text);
+  };
+
+  const rollWith = (next: Draft): void => {
+    // 振れないのに式だけが変わると、振れたと取り違える
+    if (!canRoll) return;
+    apply(next);
+    send(next, notationOf(next));
+  };
+
   return {
     draft,
     text,
     secret,
     error,
-    canRoll: canOperate && !rolling,
+    canRoll,
     rolling,
     setSecret,
     apply,
+    rollWith,
     clear: () => apply(emptyDraft(draft.faceColors)),
     typeNotation,
     leaveNotation,

@@ -137,7 +137,7 @@ export async function openLog(page: Page): Promise<void> {
   await expect(logRegion(page)).toBeVisible();
 }
 
-/** 脇のタブ「パターン」を選ぶ（広い幅。積む幅は選ぶ欄が常にあるので何もしない）。 */
+/** 脇のタブ「パターン」を選ぶ（広い幅。積む幅は札の 1 列が常にあるので何もしない）。 */
 export async function showPatterns(page: Page): Promise<void> {
   // 幅を替えた直後は、React が描き直すまで古い作りのまま（広い幅のタブが残っていて、数えた後に消える。`settleRailLayout`）
   await settleRailLayout(page);

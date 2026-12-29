@@ -1,8 +1,9 @@
 /**
  * 札の全文（#785）。名前や式は札の中で省略（…）して見せるので、全文は読み上げの名前と title（ツールチップ）に残す。
  */
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { patternRollLabel } from '../src/copy-input';
 import { PatternCards } from '../src/components/rail/PatternCards';
 import type { Pattern } from '../src/input/patterns';
 
@@ -15,15 +16,39 @@ const LONG: Pattern = {
 };
 const FULL = 'あいうえおかきくけこさしすせそたちつてと 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999';
 
+/** @requirements #897（横に送る 1 列で、Tab で届いた札が列の見える範囲に入る。Chromium は一部が見えている札を送らない） */
+describe('PatternCards のフォーカス', () => {
+  const scrolled = vi.fn();
+  function focusCard(focusVisible: boolean): void {
+    render(<PatternCards items={[LONG]} blocked={false} onPick={() => undefined} />);
+    const card = screen.getByRole('button');
+    card.scrollIntoView = scrolled;
+    vi.spyOn(card, 'matches').mockImplementation((selector) => selector === ':focus-visible' && focusVisible);
+    fireEvent.focus(card);
+  }
+
+  afterEach(() => scrolled.mockReset());
+
+  it('Given キーボードのフォーカス / When 札に入る / Then 札を見える範囲へ送る', () => {
+    focusCard(true);
+    expect(scrolled).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+  });
+
+  it('Given 押した時のフォーカス / When 札に入る / Then 送らない（指やポインタの下で札が動くと、押せなかったり隣を押したりする）', () => {
+    focusCard(false);
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+});
+
 describe('PatternCards の全文', () => {
   it('Given 長い名前と式の札 / When 描く / Then 札の読み上げの名前と title は、省略しない全文', () => {
-    render(<PatternCards items={[LONG]} onPick={() => undefined} />);
-    const card = screen.getByRole('button', { name: FULL });
-    expect(card.getAttribute('title')).toBe(FULL);
+    render(<PatternCards items={[LONG]} blocked={false} onPick={() => undefined} />);
+    const card = screen.getByRole('button', { name: patternRollLabel(FULL) });
+    expect(card.getAttribute('title')).toBe(patternRollLabel(FULL));
   });
 
   it('Given 名前の無い札 / When 描く / Then title は式だけ', () => {
-    render(<PatternCards items={[{ ...LONG, name: '' }]} onPick={() => undefined} />);
-    expect(screen.getByRole('button').getAttribute('title')).toBe(FULL.slice(FULL.indexOf(' ') + 1));
+    render(<PatternCards items={[{ ...LONG, name: '' }]} blocked={false} onPick={() => undefined} />);
+    expect(screen.getByRole('button').getAttribute('title')).toBe(patternRollLabel(FULL.slice(FULL.indexOf(' ') + 1)));
   });
 });

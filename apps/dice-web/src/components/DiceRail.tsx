@@ -4,7 +4,8 @@
  *
  * - **広い幅（64rem 以上）**: 上から 直前の札 → タブ「パターン」「ログ N」→ 中ほど（パターンの札か、ログ）→ 式と「振る」。
  *   中ほどだけが切り替わり、脇の箱の大きさは変わらない。DOM の順も見た目の順も同じ（Tab の順と一致する）
- * - **積む幅**: 直前の札と「ログ N」（下からのシート）→ 保存したパターンの選ぶ欄と「式を組む」→ 下端に留めた式と「振る」
+ * - **積む幅**: 直前の札と「ログ N」（下からのシート）→ 「式を組む」と保存したパターンの札の 1 列（横に送る）→ 下端に留めた式と「振る」
+ * - 保存したパターンの札は、押すとそのパターンの式で直ちに振る（#897）
  * - ログの「全員 / 自分」（#899）はここが持つ（ログは開き直すたびに作り直す）。端末には覚えない
  * - ログは既定で閉じる。開いている間だけ中身（行・書き出し）を DOM に持つ
  * - 幅の判定は `useWideRail`（CSS の 64rem の段と同じ境目）
@@ -13,7 +14,16 @@ import { useEffect, useId, useState } from 'react';
 import type { RollView } from '@tasuki/dice-core';
 import type { RollSpec } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../copy';
-import { BUILD_BUTTON, BUILD_BUTTON_WIDE, NOTATION_HINT, PATTERN_TAB, RAIL_LABEL, RAIL_TABS_LABEL } from '../copy-input';
+import {
+  BUILD_BUTTON,
+  BUILD_BUTTON_WIDE,
+  NOTATION_HINT,
+  PATTERN_ROW_CAPTION,
+  PATTERN_TAB,
+  PATTERN_TAP_HINT,
+  RAIL_LABEL,
+  RAIL_TABS_LABEL,
+} from '../copy-input';
 import { LOG_HEADING, logTabLabel } from '../copy-result';
 import { shownRollsOf } from '../dice-view';
 import type { LogScope } from '../dice-view';
@@ -21,12 +31,11 @@ import { useRollDraft } from '../hooks/use-roll-draft';
 import { useSavedPatterns } from '../hooks/use-saved-patterns';
 import { useSheet } from '../hooks/use-sheet';
 import { useWideRail } from '../hooks/use-wide-rail';
-import { applyPattern } from '../input/patterns';
+import { applyPattern, type Pattern } from '../input/patterns';
 import { LastRoll } from './rail/LastRoll';
 import { NotationForm } from './rail/NotationForm';
 import { PatternCards } from './rail/PatternCards';
 import { PatternPanel } from './rail/PatternPanel';
-import { PatternSelect } from './rail/PatternSelect';
 import { RailTabs, panelId, tabId } from './rail/RailTabs';
 import { RollLog } from './RollLog';
 import type { ExportStampStore } from './result/use-log-markdown';
@@ -72,6 +81,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const logLabel = logTabLabel(shown.length);
   const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp, scope: logScope, onScopeChange: setLogScope };
+  const patternProps = { items: saved.items, blocked: !roll.canRoll, onPick: (pattern: Pattern) => roll.rollWith(applyPattern(roll.draft, pattern)) };
 
   const buildButton = (label: string, className: string) => (
     <button ref={panel.triggerRef} type="button" className={className} aria-haspopup="dialog" onClick={panel.show}>
@@ -97,9 +107,12 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
           <div role="tabpanel" id={panelId(baseId)} aria-labelledby={tabId(baseId, tab)} className="dice-rail-panel" data-tab={tab}>
             {tab === 'patterns' ? (
               <>
-                <div className="dice-rail-panel-head">{buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}</div>
+                <div className="dice-rail-panel-head">
+                  {saved.items.length > 0 && <p className="dice-hint ui-note dice-tap-hint">{PATTERN_TAP_HINT}</p>}
+                  {buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}
+                </div>
                 {/* 式の説明は一覧の末尾に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
-                <PatternCards items={saved.items} hint={NOTATION_HINT} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
+                <PatternCards {...patternProps} hint={NOTATION_HINT} />
               </>
             ) : (
               <RollLog {...logProps} />
@@ -115,8 +128,12 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
             </button>
           </div>
           <div className="dice-pick">
-            <PatternSelect items={saved.items} current={JSON.stringify(roll.draft)} onPick={(pattern) => roll.apply(applyPattern(roll.draft, pattern))} />
+            {/* 札より先に置く（札の列の外にあっていつも見える。Tab は札を通り過ぎずに届く） */}
             {buildButton(BUILD_BUTTON, 'ui-button ui-button--secondary')}
+            <div className="dice-pick-field">
+              {saved.items.length > 0 && <p className="dice-hint ui-note dice-pick-caption">{PATTERN_ROW_CAPTION}</p>}
+              <PatternCards {...patternProps} />
+            </div>
           </div>
         </>
       )}

@@ -121,23 +121,22 @@ export function expectBoardBesideForm(boxes: LayoutBoxes, label: string): void {
 export const STAGE_EMPTY_TEXT = 'まだ振られていません';
 
 /**
- * 「振る」を、画面に出ている位置のまま押す（ボタンの中心を実際のマウスで押す）。
- * `locator.click()` は、下端に留まる帯（`scroll-padding-block-end` を持つ）の中のボタンを「見えていない」と見てページをスクロールしてしまうので、
+ * ボタン（「振る」か保存したパターンの札）を、画面に出ている位置のまま押す（中心を実際のマウスで押す）。
+ * `locator.click()` は、下端に留まる帯の分の余白（`scroll-padding-block-end`）にかかるボタンを「見えていない」と見てページをスクロールしてしまうので、
  * 積む幅の「ページの先頭のまま振る」場面では使わない。押した位置にボタンが無ければ（他の要素が覆っていれば）押せずに失敗する。
  */
-export async function rollInPlace(page: Page): Promise<void> {
-  const button = page.getByRole('button', { name: '振る', exact: true });
+export async function pressInPlace(page: Page, button: Locator): Promise<void> {
   // `click()` の押せる状態の確かめ（有効・押す位置が覆われていない）を自分で行う（押した位置に他の要素があれば、押す前に失敗する）
   await expect(button).toBeEnabled();
   const box = await button.boundingBox();
-  if (box === null) throw new Error('「振る」の箱が測れない');
+  if (box === null) throw new Error('押すボタンの箱が測れない');
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   const covered = await button.evaluate((element, point) => {
     const hit = document.elementFromPoint(point.x, point.y);
     return hit === null || !(hit === element || element.contains(hit));
   }, { x, y });
-  expect(covered, '「振る」の中心が他の要素に覆われていない').toBe(false);
+  expect(covered, 'ボタンの中心が他の要素に覆われていない').toBe(false);
   await page.mouse.click(x, y);
 }
 

@@ -39,10 +39,14 @@ export const MODIFIER_NO_DICE = '先にダイスを選んでください';
 
 // ── 保存したパターンと「式を組む・保存する」の枠（#769）──────────────────
 export const PATTERNS_HEADING = '保存したパターン';
-/** 狭い幅の選ぶ欄の、何も選んでいない状態の字 */
-export const PATTERN_SELECT_PLACEHOLDER = '選ぶ';
+/** 札の一覧の上に添える、押すと何が起きるか（#897）。広い幅は脇の「式を組む・保存」の行、積む幅は一覧の見出しの行 */
+export const PATTERN_TAP_HINT = '押すと振る';
+/** 札の読み上げの名前と `title`。見える字（名前と式）をそのまま含める（WCAG 2.5.3） */
+export const patternRollLabel = (label: string): string => `${label} を振る`;
 /** 広い幅の脇のタブの字（もう 1 つは `copy-result.ts` の `logTabLabel`） */
 export const PATTERN_TAB = 'パターン';
+/** 積む幅の札の列の見出し。320 幅で「式を組む」の隣に省略されずに入る長さにする */
+export const PATTERN_ROW_CAPTION = `${PATTERN_TAB}（${PATTERN_TAP_HINT}）`;
 export const RAIL_LABEL = '手元';
 export const RAIL_TABS_LABEL = '手元の面';
 /** 枠を開くボタン。狭い幅は短く、広い幅（脇の頭）は保存もできることを言う */

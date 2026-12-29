@@ -1751,8 +1751,8 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
       const bare = reading.cards[3]!;
       expect(bare.exprWidth, `${label}: 名前の無い札の式が中身の幅いっぱい`).toBeGreaterThanOrEqual(bare.contentWidth - 1);
       const first = page.locator('.dice-pattern-card').first();
-      await expect(first, `${label}: 全文は読み上げの名前に残る`).toHaveAccessibleName(`${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999`);
-      await expect(first, `${label}: 全文はツールチップにも残る`).toHaveAttribute('title', `${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999`);
+      await expect(first, `${label}: 全文は読み上げの名前に残る`).toHaveAccessibleName(`${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999 を振る`);
+      await expect(first, `${label}: 全文はツールチップにも残る`).toHaveAttribute('title', `${LONGEST_NAME} 1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20+1D20-999 を振る`);
     }
   });
 });

@@ -13,18 +13,24 @@ import {
   PATTERNS_HEADING,
   PATTERN_NAME_LABEL,
   PATTERN_REMOVED_ELSEWHERE,
+  PATTERN_ROW_CAPTION,
   PATTERN_SAVED,
   RAIL_TABS_LABEL,
+  ROLL_BUTTON,
+  SAVED_EMPTY,
+  SECRET_LABEL,
   addLabel,
   editingNote,
   patternDeleteLabel,
   patternEditLabel,
+  patternRollLabel,
   patternsFullText,
   patternsHiddenText,
 } from '../src/copy-input';
 import { MAX_PATTERNS } from '../src/input/patterns';
 import { LAST_EMPTY, LAST_LABEL, LOG_HEADING } from '../src/copy-result';
 import { DICE_PATTERNS_KEY } from '../src/storage/dice-patterns';
+import { DICE_COLORS_KEY } from '../src/storage/dice-colors';
 import { rollView } from './support/dice-states';
 
 /** @requirements #769（盤の脇の手元: 直前の札・保存したパターン・ログ・式の欄。枠の保存・直す・消す） */
@@ -135,38 +141,111 @@ describe('積む幅（既定）', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('Given 保存したパターンの選ぶ欄 / When 1D20 を選ぶ / Then 式の欄が書き換わり、欄は選んだパターンを示す', () => {
+  it('Given 積む幅 / When 見る / Then 保存したパターンは選ぶ欄でなく札の一覧で、「式を組む」は一覧の外にある（一覧より先に Tab が届く）', () => {
     renderRail();
-    const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
-    fireEvent.change(select, { target: { value: 'initial:1D20' } });
-    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('1D20');
-    expect(select).toHaveValue('initial:1D20');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    const list = screen.getByRole('list', { name: PATTERNS_HEADING });
+    expect(within(list).getAllByRole('button')).toHaveLength(6);
+    const build = screen.getByRole('button', { name: BUILD_BUTTON });
+    expect(list).not.toContainElement(build);
+    expect(build.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(screen.getByText(PATTERN_ROW_CAPTION)).toBeInTheDocument();
   });
 
-  // 閉じた欄の矢印キーは、Chrome（Windows・Linux）と Firefox で change を出す。毎回「選ぶ」へ戻すと 1 つ目にしか届かなかった（12 回目）
-  it('Given 保存したパターンが 6 つ / When 閉じた欄で矢印キーのように change が続く / Then 2 つ目以降のパターンへ進み、式も追って替わる', () => {
+  it('Given 保存したパターンが無い / When 積む幅で見る / Then 空の説明と「式を組む」だけで、「押すと振る」は言わない', () => {
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [] }));
     renderRail();
-    const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
-    const options = [...select.querySelectorAll('option')].filter((option) => option.value !== '');
-    expect(options.length).toBeGreaterThanOrEqual(6);
-    for (const option of options) {
-      fireEvent.change(select, { target: { value: option.value } });
-      expect(select).toHaveValue(option.value);
-      expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue(option.value.replace('initial:', ''));
-    }
+    expect(screen.getByText(SAVED_EMPTY)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: BUILD_BUTTON })).toBeInTheDocument();
+    expect(screen.queryByText(PATTERN_ROW_CAPTION)).not.toBeInTheDocument();
+  });
+});
+
+/** @requirements #897（保存したパターンを 1 回押すと、そのパターンの式で直ちに振る） */
+describe.each([
+  ['積む幅', false],
+  ['広い幅', true],
+] as const)('保存したパターンを押したら振る（%s）', (_, wide) => {
+  const card = (expr: string): HTMLElement => screen.getByRole('button', { name: patternRollLabel(expr) });
+  const spec = (count: number, sides: number) => ({ terms: [{ count, sides, color: 'auto' }], modifier: 0 });
+  const input = (): HTMLElement => screen.getByLabelText(NOTATION_LABEL);
+
+  function renderCards(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
+    stubWide(wide);
+    const onRoll = vi.fn();
+    const rail = (next: { canOperate?: boolean; rolling?: boolean }) => (
+      <DiceRail
+        canOperate={next.canOperate ?? true}
+        rolling={next.rolling ?? false}
+        onRoll={onRoll}
+        rolls={[]}
+        you="p1"
+        sinceReceivedMs={0}
+        reducedMotion
+        canReveal
+        onReveal={vi.fn()}
+        onQualitySlot={vi.fn()}
+      />
+    );
+    const view = render(rail(props));
+    return { onRoll, rerender: (next: { canOperate?: boolean; rolling?: boolean }) => view.rerender(rail(next)) };
+  }
+
+  it('Given 欄に 1D20+4 / When 2D6 の札を押す / Then 前の式でなく 2D6 で 1 回振り、欄は 2D6 に置き換わる', () => {
+    const { onRoll } = renderCards();
+    fireEvent.change(input(), { target: { value: '1D20+4' } });
+    fireEvent.click(card('2D6'));
+    expect(onRoll).toHaveBeenCalledTimes(1);
+    expect(onRoll).toHaveBeenCalledWith(spec(2, 6), false);
+    expect(input()).toHaveValue('2D6');
   });
 
-  it('Given 選んだパターン / When 欄を離れても、式を直すまでは / Then 欄は選んだパターンのまま。式を直すと「選ぶ」に戻り、同じパターンをもう一度選べる', () => {
-    renderRail();
-    const select = screen.getByRole('combobox', { name: PATTERNS_HEADING });
-    fireEvent.change(select, { target: { value: 'initial:2D6' } });
-    fireEvent.blur(select);
-    expect(select).toHaveValue('initial:2D6');
-    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '9D6' } });
-    expect(select).toHaveValue('');
-    fireEvent.change(select, { target: { value: 'initial:2D6' } });
-    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('2D6');
-    expect(select).toHaveValue('initial:2D6');
+  it('Given 「伏せて振る」が入っている / When 札を押す / Then 伏せて振る', () => {
+    const { onRoll } = renderCards();
+    fireEvent.click(screen.getByLabelText(SECRET_LABEL));
+    fireEvent.click(card('1D20'));
+    expect(onRoll).toHaveBeenCalledWith(spec(1, 20), true);
+  });
+
+  it('Given 読めない式の知らせが出ている / When 札を押す / Then 知らせは消えて振る', () => {
+    const { onRoll } = renderCards();
+    fireEvent.change(input(), { target: { value: 'zzz' } });
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    fireEvent.click(card('3D6'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(onRoll).toHaveBeenCalledWith(spec(3, 6), false);
+  });
+
+  it.each([
+    ['自分の振りが転がっている・送信中', { rolling: true }],
+    ['切断中', { canOperate: false }],
+  ] as const)('Given %s / When 札を押す / Then 振らず、式も置き換えない。札は aria-disabled で、フォーカスは外れない', (_label, props) => {
+    const { onRoll, rerender } = renderCards();
+    fireEvent.change(input(), { target: { value: '1D20+4' } });
+    rerender(props);
+    const target = card('2D6');
+    expect(target).toHaveAttribute('aria-disabled', 'true');
+    expect(target).not.toBeDisabled();
+    target.focus();
+    fireEvent.click(target);
+    expect(onRoll).not.toHaveBeenCalled();
+    expect(input()).toHaveValue('1D20+4');
+    expect(target).toHaveFocus();
+  });
+
+  it('Given 押せる状態 / When 札を見る / Then aria-disabled は付かない', () => {
+    renderCards();
+    expect(card('2D6')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('Given 名前と色のあるパターン / When 押す / Then 名前つきの読み上げで見つかり、色は保存したとおりに振り、面の色として覚える', () => {
+    const red = { terms: [{ count: 2, sides: 6, color: 'amber' }], modifier: 1 };
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [{ id: 'a', name: '攻撃', spec: red }] }));
+    const { onRoll } = renderCards();
+    fireEvent.click(card('攻撃 2D6+1'));
+    expect(onRoll).toHaveBeenCalledWith(red, false);
+    expect(JSON.parse(localStorage.getItem(DICE_COLORS_KEY) ?? 'null')).toMatchObject({ items: [{ sides: 6, colors: ['amber'] }] });
   });
 });
 
@@ -245,7 +324,7 @@ describe('広い幅（脇のタブ）', () => {
     const [patterns, log] = within(tablist).getAllByRole('tab');
     expect(patterns).toHaveAttribute('aria-selected', 'true');
     expect(log).toHaveAttribute('aria-selected', 'false');
-    fireEvent.click(screen.getByRole('button', { name: '2D6' }));
+    fireEvent.click(screen.getByRole('button', { name: patternRollLabel('2D6') }));
     expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('2D6');
     fireEvent.keyDown(patterns!, { key: 'ArrowRight' });
     expect(log).toHaveAttribute('aria-selected', 'true');

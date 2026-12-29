@@ -315,3 +315,27 @@ describe('パターンの札の並びは長い名前・式で横に広がらな�
     expect(expr).toMatch(/white-space:\s*nowrap;/);
   });
 });
+
+/** @requirements #897（積む幅は札の 1 列。列の中だけを横に送り、文字を大きくしても列が潰れない。配置の結果は E2E が測る） */
+describe('積む幅の札の 1 列（.dice-pick）', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
+
+  it('Given 札の列 / When 規則を読む / Then 同じ一覧を横に並べて列の中で送り、札は縮まず 1 枚の幅に上限がある（次の札が覗く）', () => {
+    const list = body('.dice-pick .dice-pattern-cards');
+    expect(list).toMatch(/display:\s*flex;/);
+    expect(list).toMatch(/overflow-x:\s*auto;/);
+    const item = body('.dice-pick .dice-pattern-cards > li');
+    expect(item).toMatch(/flex:\s*none;/);
+    expect(item).toMatch(/max-inline-size:\s*min\(14rem,\s*80%\);/);
+  });
+
+  it('Given 「式を組む」と札の列 / When 規則を読む / Then 列が 10rem を取れなければ次の行へ回る', () => {
+    expect(body('.dice-pick')).toMatch(/flex-wrap:\s*wrap;/);
+    expect(body('.dice-pick-field')).toMatch(/flex:\s*1 1 10rem;/);
+  });
+
+  it('Given 押せない札 / When 規則を読む / Then 色だけでなく縁の破線でも分かる', () => {
+    expect(body(".dice-pattern-card[aria-disabled='true']")).toMatch(/border-style:\s*dashed;/);
+  });
+});
