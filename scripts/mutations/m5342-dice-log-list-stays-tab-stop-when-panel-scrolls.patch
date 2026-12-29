@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -154,7 +154,7 @@
+@@ -172,7 +172,7 @@
          className="dice-log-scroll"
          role="region"
          aria-label={LOG_SCROLL_LABEL}
@@ -8,4 +8,4 @@
 +        tabIndex={0}
          onScroll={onScroll}
        >
-         {shown.length === 0 ? (
+         {listed.length === 0 ? (

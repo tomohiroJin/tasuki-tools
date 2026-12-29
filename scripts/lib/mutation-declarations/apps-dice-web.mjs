@@ -11,6 +11,70 @@ const RESERVED_4030_4039 =
 
 export const PKG_MUTATIONS = [
   {
+    label: "動きを減らす設定の数字の盤に、知らせを出さない（前の決めへ戻す）",
+    patch: "apps-dice-web--note-hidden-for-reduced-motion.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host-note.test.tsx"],
+    note: "#898。設定を忘れている人・会社の端末で初めから入っている人が、3D が出ていないことに気づけない。",
+  },
+
+  {
+    label: "知らせを閉じても、フォーカスを盤へ移さない",
+    patch: "apps-dice-web--note-close-loses-focus.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host-note.test.tsx"],
+    note: "#898。閉じたボタンが消えてフォーカスが body へ落ち、キーボードと読み上げの人が場所を失う。",
+  },
+
+  {
+    label: "どの理由の知らせを閉じても、端末に「閉じた」を書く",
+    patch: "apps-dice-web--note-dismissal-remembers-every-reason.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host-note.test.tsx"],
+    note: "#898。障害の知らせを閉じると、動きを減らすの知らせまで次から出なくなる。",
+  },
+
+  {
+    label: "閉じた記録を開くときに読まない",
+    patch: "apps-dice-web--note-dismissal-not-read-on-open.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host-note.test.tsx"],
+    note: "#898。自分で動きを減らす設定にした人に、開くたびに知らせが出る。",
+  },
+
+  {
+    label: "読めない保存の上に、閉じた記録を書く",
+    patch: "apps-dice-web--note-storage-overwrites-unreadable.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-note-storage.test.ts"],
+    note: "#898。先の版の画面が書いた保存を、古い画面が消す。",
+  },
+
+  {
+    label: "知らせから「出目はほかの人と同じ」を落とす",
+    patch: "apps-dice-web--note-drops-same-result.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host-note.test.tsx"],
+    note: "#898。数字だけの画面の人が、自分の出目は信用できるのか分からない。",
+  },
+
+  {
+    label: "知らせの字を、小さく薄い字へ戻す",
+    patch: "apps-dice-web--note-small-dim-text.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#898。知らせに気づけない（元の不具合）。",
+  },
+
+  {
+    label: "空の盤の中央寄せから safe を外す",
+    patch: "apps-dice-web--note-empty-board-clips-top.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#898。狭い盤で知らせと文が盤より高いと、知らせの上が切れて送っても読めない。",
+  },
+
+  {
     label: "ダイスが玄関へ送るとき、元の道具を運ばない",
     patch: "apps-dice-web--room-drops-return-tool.patch",
     pkg: "apps/dice-web",
@@ -703,7 +767,7 @@ export const PKG_MUTATIONS = [
     patch: "m3968-dice-log-scroll-lost-anchor-jumps-to-top.patch",
     pkg: "apps/dice-web",
     tests: ["tests/log-scroll.test.ts"],
-    note: RESERVED_3930_3979 + " " + "#725。下の方を読んでいた人が、50 件の頭打ちの瞬間にいちばん上へ飛ぶ。",
+    note: RESERVED_3930_3979 + " " + "#725。下の方を読んでいた人が、件数の頭打ちの瞬間にいちばん上へ飛ぶ。",
   },
   {
     id: 3969,
@@ -983,7 +1047,7 @@ export const PKG_MUTATIONS = [
     patch: "m3993-dice-3d-stage-mode-webgl2-before-reduced-motion.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-mode.test.ts"],
-    note: RESERVED_3980_4009 + " " + "#725。動きを減らす設定の人にも「3D が使えない」という一言が出る（利用者の選びに理由を付けて知らせてしまう）。",
+    note: RESERVED_3980_4009 + " " + "#725・#898。動きを減らす設定で WebGL2 の型も無い端末に、設定でなく「3D で出せない」の知らせが出る。閉じても端末に覚えないので、開くたびにまた出る。",
   },
   {
     id: 3994,
@@ -2732,6 +2796,20 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/log-limit.test.tsx"],
     note: "#896。次の振りの後も今の行を保存したように読め、件数の知らせがログを開き直すまで出ない。",
+  },
+  {
+    label: "CSV の「保存しました」を、押した直後でも行が変わったら消す",
+    patch: "apps-dice-web--log-csv-done-cut-short.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-limit.test.tsx"],
+    note: "#896 のレビュー。何人かで振っていると、結果を読む前に件数の知らせへ戻る。",
+  },
+  {
+    label: "CSV を押し直しても、前に押した時の 2 秒で「保存しました」を消す",
+    patch: "apps-dice-web--log-csv-hold-not-restarted.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-limit.test.tsx"],
+    note: "#896 のレビュー。押し直した直後に、前の時計で知らせが消える。",
   },
   {
     label: "「自分」に絞ってから 200 件に切る",

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index 2ea6639b1..415454b0f 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -32,7 +32,7 @@
+ .dice-stage:has(> .dice-hint) {
+   box-sizing: border-box;
+   /* `safe`: 知らせと文が盤より高いとき、中央寄せで上が切れて届かなくならないようにする */
+-  align-content: safe center;
++  align-content: center;
+   justify-items: center;
+   padding: var(--space-3);
+   border: var(--space-3) solid var(--felt-950);

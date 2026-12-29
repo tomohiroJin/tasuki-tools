@@ -325,11 +325,21 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     // When: もう 1 人が実際に振る。止まると B のログの先頭に新しい行が足される
     const logTab = b.getByRole('tab', { name: `ログ ${SHOWN_LOG_ROWS}`, exact: true });
     await expect(logTab).toBeVisible();
+    // 待ち直す `toHaveCount` では、転がっている間だけ減って戻る揺れが見えない。描き直しのたびの件数を全部控える（#896）
+    await b.evaluate(() => {
+      const seen = new Set<string>();
+      const note = (): void => {
+        const tab = [...document.querySelectorAll('[role="tab"]')].find((el) => el.textContent?.startsWith('ログ'));
+        seen.add(`${tab?.textContent?.trim() ?? ''} / ${document.querySelectorAll('.dice-entry').length} 行`);
+        document.documentElement.dataset.seenLogCounts = JSON.stringify([...seen]);
+      };
+      note();
+      new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
     await roll(page, '1D6');
-    // 転がっている間も、止まって行が出た後も、件数は上限のまま（#896）
-    await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS);
     await expect(logEntries(b).first()).toContainText(NAME_A, { timeout: SETTLE_TIMEOUT_MS });
-    await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS);
+    const seenCounts = JSON.parse((await b.locator('html').getAttribute('data-seen-log-counts')) ?? '[]') as string[];
+    expect(seenCounts, '転がっている間も、止まって行が出た後も、件数は上限のまま').toEqual([`ログ ${SHOWN_LOG_ROWS} / ${SHOWN_LOG_ROWS} 行`]);
     await expect(logTab, '「ログ N」の字も上限のまま').toBeVisible();
     // Then: 読んでいる行は動かない
     expect(Math.abs((await entryTop(b, anchor.id)) - anchor.top), '新しい行が足されても目印の行の位置が動かない').toBeLessThanOrEqual(1);

@@ -172,4 +172,40 @@ describe('件数の知らせと書き出しの知らせの入れ替わり', () =
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(notice(container)).not.toBeNull();
   });
+
+  /** 何人かで振っていると、押した直後に行が変わる。結果を読む前に消さない（「コピーしました」と同じ 2 秒は残す） */
+  it('Given 200 件 / When CSV で保存した直後に行が変わる / Then 「保存しました」は押してから 2 秒残り、その後で件数の知らせに戻る', async () => {
+    const { container, rerender } = render(log);
+
+    await press(CSV_BUTTON);
+    const next = rollView({ id: 'next', expr: '1D20', elapsedMs: 1000 });
+    rerender(<RollLog rolls={[...settledRolls(200), next]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    await act(async () => {
+      vi.advanceTimersByTime(1999);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+    expect(notice(container)).toBeNull();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(notice(container)).not.toBeNull();
+  });
+
+  it('Given CSV で保存して 1.5 秒 / When もう一度保存し、行が変わる / Then 2 秒は押し直した時から数える', async () => {
+    const { rerender } = render(log);
+    await press(CSV_BUTTON);
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    await press(CSV_BUTTON);
+    const next = rollView({ id: 'next', expr: '1D20', elapsedMs: 1000 });
+    rerender(<RollLog rolls={[...settledRolls(200), next]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
+  });
 });

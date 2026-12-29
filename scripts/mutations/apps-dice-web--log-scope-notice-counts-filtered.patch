@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -154,7 +154,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
+@@ -154,7 +154,7 @@
    const listed = shown.filter(inScope);
    // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
    const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion, inScope);
 -  const notice = logNoticeOf(shown.length);
 +  const notice = logNoticeOf(listed.length);
+   const idleNote = notice === null ? null : notice === 'full' ? logFullText(LOG_VIEW_LIMIT) : logNearLimitText(LOG_VIEW_LIMIT);
    const { logRef, regionRef, mid, onScroll } = useLogScroll(scope);
  
-   return (
