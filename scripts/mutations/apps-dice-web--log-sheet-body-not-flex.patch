@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -516,7 +516,7 @@
+   block-size: 85dvh;
+ }
+ .dice-log-sheet .ui-drawer-body {
+-  display: flex;
++  display: block;
+   flex-direction: column;
+ }
+ /* 下限（一覧の 7.5rem ＋見出しの行）より小さくならない（はみ出して重ならない） */

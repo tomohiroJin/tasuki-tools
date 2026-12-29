@@ -1,5 +1,5 @@
 /**
- * 持ち帰りに入れる（#741）。`<main>` の中、段組み（盤・手元）の後ろに「ログを持ち帰りに入れる」の帯が出て、
+ * 持ち帰りに入れる（#741）。`<main>` の中、段組み（盤・手元）の後ろに「全員のログを持ち帰りに入れる」の帯が出て、
  * 押すとログの「Markdown でコピー」と同じ文字列を `log` の枠で送る。自分の伏せた未公開の出目は、本人の端末でも入れない。
  */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -120,7 +120,7 @@ describe('ダイスの持ち帰り（ログ）', () => {
     expect(workspace.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it.each([true, false])('Given 幅が広い=%s / When 持ち帰りの帯を見る / Then 見出し「ログを持ち帰りに入れる」の組に入っていて、読み上げの名前が同じ', (wide) => {
+  it.each([true, false])('Given 幅が広い=%s / When 持ち帰りの帯を見る / Then 見出し「全員のログを持ち帰りに入れる」の組に入っていて、読み上げの名前が同じ', (wide) => {
     stubWide(wide);
     renderRoom([settled()]);
     const group = screen.getByRole('region', { name: LOG_TAKEAWAY_HEADING });
@@ -133,7 +133,7 @@ describe('ダイスの持ち帰り（ログ）', () => {
     renderRoom([settled()]);
     fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
     const head = document.querySelector<HTMLElement>('.dice-log-head')!;
-    const names = [...head.querySelectorAll('button')].map((b) => b.textContent);
+    const names = [...head.querySelectorAll('.dice-log-export > .ui-button')].map((b) => b.textContent);
     expect(names.at(-1)).toBe(CSV_BUTTON);
     expect(document.querySelector('.dice-log')!.querySelector('[data-takeaway-put]')).toBeNull();
   });

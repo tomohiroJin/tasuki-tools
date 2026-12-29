@@ -11,7 +11,7 @@
 diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
 --- a/apps/dice-web/src/dice-view.ts
 +++ b/apps/dice-web/src/dice-view.ts
-@@ -47,7 +47,7 @@
+@@ -47,7 +47,7 @@ export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number
    return [...rolls]
      .reverse()
      .filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs))
@@ -19,4 +19,4 @@ diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
 +    .slice(0);
  }
  
- /** 上限まで残りがこの件数以下になったら、古い振りが消える前に知らせる */
+ /** ログの行と書き出しに出す範囲（全員 / 自分の振りだけ・#899） */

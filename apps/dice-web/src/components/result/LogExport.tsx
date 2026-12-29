@@ -4,6 +4,8 @@
  *
  * - **出す行（`rows`）は呼ぶ側が決める**（ログの行と同じ。止まった行・動きを減らす設定では全部。未公開の伏せた出目は
  *   `exportRowsOf` が本人の端末でも落としている）。出す行が無いときは押せない
+ * - `children` はボタンと知らせの間に置く（#899 の切り替え）。脇の幅（279px）では「CSV で保存」の横に収まり、行が増えない
+ *   （見出しの直後に置くと 1 段増え、一覧が縮んで 1024×640 では送る形が変わった）
  * - 知らせは `role="status"` の 1 か所（最後に押した方の結果）。コピーに失敗したら、同じ文を選べる欄（`<textarea readonly>`）に出す
  * - 知らせの行は、結果の知らせが無い間、呼ぶ側の一言（`idleNote`。件数の上限・#896）を出す。同じ 1 行に重ねるので、一覧の高さは変わらない。
  *   一言は `role="status"` の外に置く（読み上げを増やさない）
@@ -11,6 +13,7 @@
  *   端末には保存しない（その場でファイルに落とすだけ）
  */
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../../copy-result';
 import { downloadTextFile } from '../../platform/download';
@@ -26,24 +29,28 @@ export function LogExport({
   rows,
   exportStamp,
   idleNote,
+  children,
 }: {
   rows: readonly ExportRow[];
   /** 見出しの時刻の置き場。**無ければ、このログの作り直しごとに取り直す**（作り直されない親が渡す） */
   exportStamp?: ExportStampStore | undefined;
   /** 結果の知らせが無い間に、知らせの行へ出す一言。無ければ null */
   idleNote: string | null;
+  children?: ReactNode;
 }) {
   const markdown = useLogMarkdown(rows, exportStamp);
   const { copy, state, manualOpen } = useManualCopy(markdown);
   // 知らせの欄に出す結果の持ち主（最後に押した方）
   const [last, setLast] = useState<'copy' | 'csv'>('copy');
-  // CSV で保存した時の文。出す行が変わったら「保存しました」を消す（残すと、次の振りの後も今の行を保存したように読め、`idleNote` も出ない）。
+  // 今の文を CSV で保存したか。出す行が変わったら「保存しました」を消す（残すと、次の振りの後も今の行を保存したように読め、`idleNote` も出ない）。
+  // 文を覚えて比べると、絞りを切り替えて同じ文に戻った時にまた出て、消えない（#899）。
   // ただし押してから `CSV_DONE_HOLD_MS` は残す（何人かで振っていると、押した直後に行が変わり、読む前に消える）
-  const [savedMarkdown, setSavedMarkdown] = useState<string | null>(null);
+  const [csvSaved, setCsvSaved] = useState(false);
   const [csvHeld, setCsvHeld] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(holdTimer.current), []);
-  const csvDone = csvHeld || savedMarkdown === markdown;
+  useEffect(() => () => setCsvSaved(false), [markdown]);
+  const csvDone = csvHeld || csvSaved;
   const result = last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
   const empty = rows.length === 0;
   // 押した回数。押した後の知らせが、送る領域（広い幅のログのタブの中ほど）の見える範囲の外に出ないよう、知らせの位置まで送る（#769 レビュー 5 回目 2）
@@ -81,7 +88,7 @@ export function LogExport({
         onClick={() => {
           setLast('csv');
           downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), logCsv(rows));
-          setSavedMarkdown(markdown);
+          setCsvSaved(true);
           setCsvHeld(true);
           clearTimeout(holdTimer.current);
           holdTimer.current = setTimeout(() => setCsvHeld(false), CSV_DONE_HOLD_MS);
@@ -90,6 +97,7 @@ export function LogExport({
       >
         {CSV_BUTTON}
       </button>
+      {children}
       <div className="dice-log-status-line">
         <p ref={statusRef} role="status" className="ui-note dice-log-export-status">
           {result}

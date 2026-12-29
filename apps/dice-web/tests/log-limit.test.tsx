@@ -102,7 +102,7 @@ describe('出力の行はログの行と同じ件数', () => {
 
 describe('ログの件数の知らせ', () => {
   const renderLog = (count: number) =>
-    render(<RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    render(<RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />);
   const notice = (container: HTMLElement): Element | null => container.querySelector('.dice-log-limit');
 
   it('Given 179 件 / When 見る / Then 知らせの要素が無い', () => {
@@ -157,7 +157,7 @@ describe('件数の知らせと書き出しの知らせの入れ替わり', () =
     vi.unstubAllGlobals();
   });
 
-  const logOf = (rolls: RollView[]) => <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />;
+  const logOf = (rolls: RollView[]) => <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />;
   const log = logOf(settledRolls(200));
   /** 誰かの振りが止まり、出ている行が変わった後 */
   const logWithNext = logOf([...settledRolls(200), rollView({ id: 'next', expr: '1D20', elapsedMs: 1000 })]);

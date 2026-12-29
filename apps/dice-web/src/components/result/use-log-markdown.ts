@@ -1,5 +1,5 @@
 /**
- * ログの Markdown の文（#725・#766）。「Markdown でコピー」（`LogExport`）と「ログを持ち帰りに入れる」（`LogTakeaway`）が、
+ * ログの Markdown の文（#725・#766）。「Markdown でコピー」（`LogExport`）と「全員のログを持ち帰りに入れる」（`LogTakeaway`）が、
  * **同じ行・同じ見出しの時刻から同じ文**を作るための 1 か所。2 つは画面の離れた場所にあり、文が食い違うと、入れた文とコピーした文が別のものになる。
  */
 import { useState } from "react";

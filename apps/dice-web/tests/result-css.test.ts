@@ -20,6 +20,20 @@ describe('ログの見出しの行（#763）', () => {
   });
 });
 
+/** @requirements #899（ログを「自分の振り」に絞る。選んだ側は色だけに頼らず示す） */
+describe('ログの切り替え', () => {
+  it('Given 選んだ側のボタン / When 規則を読む / Then 地の色だけでなく、内側の線で示す（色だけに頼らない。大きさは動かない）', () => {
+    const selector = ".dice-log-scope > .ui-button[aria-pressed='true']";
+    expect(foundBody(rulesOf(css, selector), selector)).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--gold-deep\);/);
+  });
+
+  it('Given 強制カラー / When 選んだ側の規則を読む / Then 字に下線を引く（影と地の色は消えて、両方が同じに見える）', () => {
+    expect(code).toMatch(
+      /@media\s*\(forced-colors:\s*active\)\s*\{\s*\.dice-log-scope\s*>\s*\.ui-button\[aria-pressed='true'\]\s*\{\s*text-decoration:\s*underline 2px;/,
+    );
+  });
+});
+
 /** @requirements #896（件数の知らせは書き出しの知らせと同じ 1 行に重ねる。高さを 2 行ぶん取らない） */
 describe('知らせの行', () => {
   it('Given result.css / When 知らせの行と中身の規則を読む / Then 中身は同じ格子の場所に重ね、読み上げの置き場が 1 行の高さを持つ', () => {
@@ -48,7 +62,8 @@ describe('ログの行の色の印', () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
   });
 
-  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では dvh の式で抑える（生の px を書かない）', () => {
+  /** @requirements #899（積む幅のシートは件数で高さが変わらず、一覧が残りを取って本文が溢れない） */
+  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では固定の高さのシートの残りを取る（件数で変わらず、溢れない。生の px を書かない）', () => {
     const body = foundBody(rulesOf(css, '.dice-log-scroll'), '.dice-log-scroll');
     expect(body).toMatch(/overflow-y:\s*auto;/);
     expect(body).toMatch(/overflow-anchor:\s*none;/);
@@ -56,8 +71,15 @@ describe('ログの行の色の印', () => {
     expect(body).toMatch(/flex:\s*1 1 auto;/);
     expect(body).toMatch(/min-block-size:\s*0;/);
     expect(body).not.toMatch(/max-block-size/);
-    const sheet = foundBody(rulesOf(css, '.dice-log-sheet .dice-log-scroll'), '.dice-log-sheet .dice-log-scroll');
-    expect(sheet).toMatch(/max-block-size:\s*60dvh;/);
+    // シートの高さを決め、本文を縦の flex にして、一覧が残りを取る。どれが欠けても、一覧が縮まずに本文が溢れるか、件数でシートの高さが変わる
+    const sheet = foundBody(rulesOf(css, '.dice-log-sheet'), '.dice-log-sheet');
+    expect(sheet).toMatch(/(?<![-\w])block-size:\s*85dvh;/);
+    const sheetBody = foundBody(rulesOf(css, '.dice-log-sheet .ui-drawer-body'), '.dice-log-sheet .ui-drawer-body');
+    expect(sheetBody).toMatch(/display:\s*flex;/);
+    expect(sheetBody).toMatch(/flex-direction:\s*column;/);
+    const sheetList = foundBody(rulesOf(css, '.dice-log-sheet .dice-log-scroll'), '.dice-log-sheet .dice-log-scroll');
+    expect(sheetList).toMatch(/flex:\s*1 1 0;/);
+    expect(sheetList).toMatch(/min-block-size:\s*7\.5rem;/);
     expect(code).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
   });
 

@@ -1,0 +1,31 @@
+# 変異: apps-dice-web--log-scope-state-in-log
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scope.test.tsx
+#
+# #899 切り替えの状態をログの中に持つ（作り直しで「全員」に戻る）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-state-in-log.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-state-in-log.patch
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -20,6 +20,7 @@
+  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
+  *   動きを減らす設定では止まる前から行が出るので、行が出ていることを条件にしない
+  */
++import { useState } from 'react';
+ import { cutInKindOf, LOG_VIEW_LIMIT } from '@tasuki/dice-core';
+ import type { RollView } from '@tasuki/dice-core';
+ import { COLOR_NAMES, dieLabel, sidesLabel } from '../copy';
+@@ -148,7 +149,8 @@ function Entry({
+   );
+ }
+ 
+-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, scope, onScopeChange, onReveal, exportStamp }: RollLogProps) {
++export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, exportStamp }: RollLogProps) {
++  const [scope, onScopeChange] = useState<LogScope>('all');
+   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
+   const inScope = (roll: RollView): boolean => isInLogScope(roll, scope, you);
+   const listed = shown.filter(inScope);

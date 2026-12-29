@@ -17,6 +17,12 @@ export const HIDDEN_VALUE = '？';
 // ── ログ ─────────────────────────────────────────────────────
 export const LOG_HEADING = 'ログ';
 export const LOG_EMPTY = 'まだ振られていません';
+/** ログを誰の振りにするかの切り替え（#899） */
+export const LOG_SCOPE_LABEL = 'ログに出す振り';
+export const LOG_SCOPE_ALL = '全員';
+export const LOG_SCOPE_MINE = '自分';
+/** 「自分」で、ほかの人の行はあるが自分の行が無いとき。前に振った分が上限（200 件）で消えた後にも出るので、「まだ」と言わない */
+export const LOG_MINE_EMPTY = 'ログに自分の振りはありません';
 export const SECRET_ROLL_TEXT = '伏せて振った';
 /** 自分の伏せた未公開の振りの印（出目は本人には見える） */
 export const SECRET_MARK = '伏せ中';
@@ -87,8 +93,9 @@ export const DETAILS_SUMMARY = '内訳';
 
 /**
  * ログを持ち帰りに入れる帯（#766）。ログから離れた主の列にあるので、何を入れるか（ログ）を見出しで言う（読み上げの名前も同じ）。
+ * ログは「自分」に絞れる（#899）が帯は全員分なので、見出しで「全員の」と言う（絞りで文を変えないので、帯の高さは動かない）。
  * 帯のボタンの字（「持ち帰りに入れる」）は部品の約束（他の道具と揃う）で、ここでは変えない
  */
-export const LOG_TAKEAWAY_HEADING = 'ログを持ち帰りに入れる';
+export const LOG_TAKEAWAY_HEADING = '全員のログを持ち帰りに入れる';
 /** ログが空で押せないときの理由（押せない理由を、離れた位置の帯のすぐ下で言う） */
 export const LOG_TAKEAWAY_EMPTY = 'ログがまだ空です。振ると入れられます。';

@@ -1,0 +1,9 @@
+diff --git a/packages/invite-ui/src/use-copy-text.ts b/packages/invite-ui/src/use-copy-text.ts
+--- a/packages/invite-ui/src/use-copy-text.ts
++++ b/packages/invite-ui/src/use-copy-text.ts
+@@ -29,5 +29,4 @@
+     request.current += 1;
+     clearTimeout(timer.current);
+     // 結果も捨てる。残すと、同じ文に戻った時に前の結果がまた出て、消す時計も無いので出たままになる
+-    setResult({ text, state: 'idle' });
+   }, [text]);

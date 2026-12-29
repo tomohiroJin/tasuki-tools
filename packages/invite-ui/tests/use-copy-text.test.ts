@@ -93,6 +93,29 @@ describe('共有コピー操作', () => {
     expect(result.current.state).toBe('idle');
   });
 
+  /** @requirements #899（ログの絞りを切り替えて戻すと、同じ文がもう一度来る） */
+  it.each([
+    { outcome: 'done', copies: true },
+    { outcome: 'failed', copies: false },
+  ])('Given $outcome の知らせが出ている / When 文が変わり、元の文に戻る / Then 前の知らせは出ない', async ({ outcome, copies }) => {
+    // Given
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', {});
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: () => copies });
+    const { result, rerender } = renderHook(({ text }) => useCopyText(text, { keepFailure: true }), {
+      initialProps: { text: '全員' },
+    });
+    await act(() => result.current.copy());
+    expect(result.current.state).toBe(outcome);
+
+    // When
+    rerender({ text: '自分' });
+    rerender({ text: '全員' });
+
+    // Then
+    expect(result.current.state).toBe('idle');
+  });
+
   it('Given 開いたダイアログの中 / When 従来のコピーを使う / Then 一時欄をダイアログに置き、フォーカスを戻す', async () => {
     vi.stubGlobal('navigator', {});
     const dialog = document.createElement('dialog');

@@ -280,7 +280,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     expectSameBox(filled.rail, none.rail, '手元');
     expectSameBox(filled.form, none.form, '式と「振る」');
 
-    // 積む幅（64rem 未満）では、ログは下からのシートで、領域の高さは画面の 6 割まで
+    // 積む幅（64rem 未満）では、ログは下からのシートで、領域は見出しの行の残りの高さ（画面の 6 割を超えない）
     await page.setViewportSize({ width: 390, height: 800 });
     await openLog(page);
     await expect.poll(() => scroller.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(800 * 0.6 + 1);
@@ -541,6 +541,83 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
     expect(lines[2]).toBe('| 順 | 振った人 | 式 | 出目 | 修正値 | 合計 | 集計 |');
     expect(lines[4], 'ふせた行').toBe(`| 1 | ${NAME_OUT} | 2D6 | 伏せて振った |  |  |  |`);
     expect(lines[5], '伏せていない行').toMatch(new RegExp(`^\\| 2 \\| ${NAME_OUT} \\| 1D4 \\| .+ \\| \\d+ \\|`));
+  });
+});
+
+/**
+ * @requirements #899（ログを「自分の振り」に絞る。絞りはこの画面だけで、ログの行と書き出しに効く）
+ */
+test.describe('ダイスのログは「自分」の振りに絞れる', () => {
+  test('Given 2 人が 1 回ずつ振った / When 「自分」を選ぶ / Then 自分の行だけになり、タブ・シートを経ても保ち、コピーにも自分の行だけが入り、一覧の箱と切り替えは動かない', async ({
+    page,
+    openPeer,
+    context,
+  }) => {
+    // Given
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const b = (await openPeer('dice-result-scope')).page;
+    await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    await roll(page, '2D6');
+    await openLog(page);
+    await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+    await roll(b, '1D4');
+    await expect(logEntries(page)).toHaveCount(2, { timeout: SETTLE_TIMEOUT_MS });
+    const scope = page.getByRole('group', { name: 'ログに出す振り' });
+    const mine = scope.getByRole('button', { name: '自分', exact: true });
+    await expect(scope.getByRole('button', { name: '全員', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const boxes = async () => ({ list: await logScroller(page).boundingBox(), toggle: await mine.boundingBox() });
+
+    for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+      await closeSheets(page);
+      await page.setViewportSize({ width, height });
+      await openLog(page);
+      await scope.getByRole('button', { name: '全員', exact: true }).click();
+      await expect(logEntries(page)).toHaveCount(2);
+      await expectPainted(page);
+      // シートの本文は溢れない（一覧が残りの高さに収まり、送る場所が 2 つにならない）
+      if (width < 1024) {
+        const over = await page.locator('.dice-log-sheet .ui-drawer-body').evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect(over, `${width}: シートの本文が溢れない`).toBeLessThanOrEqual(0);
+        // 一覧は見出しの行の残りを取る（シートの高さが決まっていないと、下限の 7.5rem まで潰れる）
+        const listHeight = await logScroller(page).evaluate((el) => el.clientHeight);
+        expect(listHeight, `${width}: 一覧が画面の 4 割以上の高さを持つ`).toBeGreaterThanOrEqual(height * 0.4);
+      }
+      const before = await boxes();
+
+      // When
+      await mine.click();
+
+      // Then: 自分の行だけ。一覧の箱と押したボタンは動かない
+      await expect(logEntries(page)).toHaveCount(1);
+      await expect(logEntries(page)).toContainText(NAME_A);
+      await expectPainted(page);
+      // 押した直後は、ボタンの押し込み（transform の遷移 120ms）が戻る途中でありうるので、戻るまで待って比べる
+      await expect.poll(boxes, { message: `${width}: 切り替えで一覧の箱とボタンが動かない` }).toEqual(before);
+      await expect(page.getByRole(width >= 1024 ? 'tab' : 'button', { name: 'ログ 2', exact: true, includeHidden: true })).toHaveCount(1);
+    }
+
+    // Then: シートを閉じて開き直しても保つ
+    await closeSheets(page);
+    await openLog(page);
+    await expect(mine).toHaveAttribute('aria-pressed', 'true');
+    await expect(logEntries(page)).toHaveCount(1);
+
+    // Then: 広い幅へ替え、パターンのタブへ移って戻っても保つ
+    await closeSheets(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openLog(page);
+    await page.getByRole('tab', { name: 'パターン', exact: true }).click();
+    await openLog(page);
+    await expect(mine).toHaveAttribute('aria-pressed', 'true');
+    await expect(logEntries(page)).toHaveCount(1);
+
+    // Then: コピーに入るのは自分の行だけ（通し番号は 1 から）
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    await copyButton(page).click();
+    await expect(page.locator('.dice-log-export-status')).toHaveText('コピーしました');
+    const rows = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').slice(4).filter((line) => line !== '');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatch(new RegExp(`^\\| 1 \\| ${NAME_A} \\| 2D6 \\|`));
   });
 });
 

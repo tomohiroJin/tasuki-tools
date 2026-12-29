@@ -11,7 +11,7 @@
 diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
 --- a/apps/dice-web/src/dice-view.ts
 +++ b/apps/dice-web/src/dice-view.ts
-@@ -46,8 +46,8 @@
+@@ -46,8 +46,8 @@ export function isHiddenOnStage(roll: RollView, viewerId: string): boolean {
  export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): RollView[] {
    return [...rolls]
      .reverse()
@@ -21,4 +21,4 @@ diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
 +    .filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
  }
  
- /** 上限まで残りがこの件数以下になったら、古い振りが消える前に知らせる */
+ /** ログの行と書き出しに出す範囲（全員 / 自分の振りだけ・#899） */

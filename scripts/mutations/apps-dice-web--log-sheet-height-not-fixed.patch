@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -513,7 +513,6 @@
+    押した切り替えが指の下から動いた。一覧は見出しの行の残りを取る。一覧の高さのほうを決めると、行が 2 件でもシートの本文が溢れて
+    送る場所が 2 つになった（390×844 で 58px。実測）。残りが下限（脇と同じ 7.5rem）に足りない低い画面・文字 200% でだけ、本文も送る */
+ .dice-log-sheet {
+-  block-size: 85dvh;
+ }
+ .dice-log-sheet .ui-drawer-body {
+   display: flex;
