@@ -1,11 +1,11 @@
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -43,7 +43,7 @@
+@@ -53,7 +53,7 @@
      const status = statusRef.current;
      if (pressed === 0 || status === null || status.textContent === '') return;
      // 見える範囲の外にあるときだけ、最小の量で送る。動きは足さない（アニメーションを付けず、即座に送る。動きを減らす設定でも変わらない）
 -    if (typeof status.scrollIntoView === 'function') status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 +    if (typeof status.scrollIntoView === 'function') status.scrollIntoView({ block: 'start', inline: 'nearest' });
-   }, [pressed, state, csvDone]);
-   const result = last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
+     // 出ている文で見る（`csvDone` で見ると、CSV の後にコピーを押した人を、CSV の時計が切れた時に送り直す）
+   }, [pressed, result]);
  

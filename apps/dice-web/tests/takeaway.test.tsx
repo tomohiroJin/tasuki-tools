@@ -138,7 +138,7 @@ describe('ダイスの持ち帰り（ログ）', () => {
     expect(document.querySelector('.dice-log')!.querySelector('[data-takeaway-put]')).toBeNull();
   });
 
-  /** 200 件を超える、10 個ずつの振り（1 節の上限 16,000 字を超える大きさ） */
+  /** @requirements #896（下の 2 本）。200 件を超える、10 個ずつの振り（1 節の上限 16,000 字を超える大きさ） */
   const manyBigRolls = (): RollView[] =>
     Array.from({ length: 210 }, (_, i) =>
       settled({
@@ -150,19 +150,29 @@ describe('ダイスの持ち帰り（ログ）', () => {
       }),
     );
 
-  it('Given 200 件の大きいログ（1 節の上限を超える） / When 持ち帰りに入れるを押す / Then 送らず、大きすぎると知らせる（#896）', () => {
+  it('Given 200 件の大きいログ（1 節の上限を超える） / When 持ち帰りに入れるを押す / Then 送らず、大きすぎると知らせる', () => {
+    // Given
     stubWide(true);
     renderRoom(manyBigRolls());
+
+    // When
     fireEvent.click(screen.getByRole('button', PUT));
+
+    // Then
     expect(putTexts()).toEqual([]);
     expect(screen.getByRole('button', { name: 'コピーで持ち帰って' })).toBeTruthy();
     expect(screen.getByText('大きすぎて入れられません。コピーで持ち帰ってください')).toBeTruthy();
   });
 
-  it('Given 200 件を超える小さい振り / When 持ち帰りに入れる / Then 表は見える 200 行だけで、通し番号は 1 から（#896）', () => {
+  it('Given 200 件を超える小さい振り / When 持ち帰りに入れる / Then 表は見える 200 行だけで、通し番号は 1 から', () => {
+    // Given
     stubWide(true);
     renderRoom(Array.from({ length: 210 }, (_, i) => settled({ id: `s${i + 1}`, expr: `1D6+${i + 1}`, dice: [{ sides: 6, color: 'ruby', value: 1 }], total: i + 2, modifier: i + 1 })));
+
+    // When
     fireEvent.click(screen.getByRole('button', PUT));
+
+    // Then
     const rows = putTexts()[0]!.split('\n').slice(4);
     expect(rows).toHaveLength(200);
     expect(rows[0]).toMatch(/^\| 1 \| あや \| 1D6\+11 \|/);

@@ -92,14 +92,17 @@ describe('上限に届いた後の「ログ N」と直前の札', () => {
     [true, 'tab'],
     [false, 'button'],
   ] as const)('Given 広い幅=%s / When 転がっている間と止まった後に見る / Then 字は「ログ 200」のままで、直前の札は行が出た時に替わる', (wide, role) => {
+    // Given
     stubWide(wide);
     const { rerender } = render(rail(0));
     const last = screen.getByRole('group', { name: LAST_LABEL });
     expect(screen.getByRole(role, { name: /^ログ/ })).toHaveTextContent(/^ログ 200$/);
     expect(last).toHaveTextContent('e219');
 
+    // When
     rerender(rail(1000));
 
+    // Then
     expect(screen.getByRole(role, { name: /^ログ/ })).toHaveTextContent(/^ログ 200$/);
     expect(last).toHaveTextContent('e220');
   });
