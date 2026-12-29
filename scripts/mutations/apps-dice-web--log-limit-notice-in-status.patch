@@ -1,0 +1,12 @@
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -80,8 +80,8 @@
+       <div className="dice-log-status-line">
+         <p ref={statusRef} role="status" className="ui-note dice-log-export-status">
+           {result}
++          {result === '' && idleNote !== null && <span className="ui-note dice-log-limit">{idleNote}</span>}
+         </p>
+-        {result === '' && idleNote !== null && <p className="ui-note dice-log-limit">{idleNote}</p>}
+       </div>
+       {manualOpen && (
+         <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input dice-log-export-manual" rows={6} value={markdown} />

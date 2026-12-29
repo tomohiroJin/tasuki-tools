@@ -2,7 +2,7 @@ diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
 @@ -580,7 +580,7 @@
-   line-height: var(--line-tight);
+   flex: none;
  }
  .dice-log-export {
 -  display: contents;
