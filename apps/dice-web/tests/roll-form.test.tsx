@@ -368,17 +368,23 @@ describe('DiceRail（ボタンで式を組む）', () => {
   });
 
   it('Given 保存したパターン / When 2D6 の札を押す / Then 式を置き換えて、そのまま振る（「振る」は押さない）', () => {
+    // Given
     const { onRoll, input } = setup();
     fireEvent.change(input, { target: { value: '1D20+4' } });
+    // When
     fireEvent.click(screen.getByRole('button', { name: patternRollLabel('2D6') }));
+    // Then
     expect(input).toHaveValue('2D6');
     expect(onRoll).toHaveBeenCalledTimes(1);
     expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 }, false);
   });
 
   it('Given 自分の振りが転がっている / When 保存したパターンを押す / Then 式は変わらず、振らない。ボタンで組んでも「振る」は押せない', () => {
+    // Given
     const { onRoll, input, button } = setup({ rolling: true });
+    // When
     fireEvent.click(screen.getByRole('button', { name: patternRollLabel('3D6') }));
+    // Then
     expect(input).toHaveValue('');
     addDice(4, 1);
     expect(input).toHaveValue('1D4');

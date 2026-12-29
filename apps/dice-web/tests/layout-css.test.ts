@@ -334,10 +334,12 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
   const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
 
   it('Given 札の列 / When 規則を読む / Then 同じ一覧を横に並べて列の中で送り、札は縮まず 1 枚の幅に上限がある（次の札が覗く）', () => {
+    // Given / When
     const list = body('.dice-pick .dice-pattern-cards');
+    const item = body('.dice-pick .dice-pattern-cards > li');
+    // Then
     expect(list).toMatch(/display:\s*flex;/);
     expect(list).toMatch(/overflow-x:\s*auto;/);
-    const item = body('.dice-pick .dice-pattern-cards > li');
     expect(item).toMatch(/flex:\s*none;/);
     expect(item).toMatch(/max-inline-size:\s*min\(14rem,\s*80%\);/);
   });

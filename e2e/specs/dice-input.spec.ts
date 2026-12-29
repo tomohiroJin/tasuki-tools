@@ -578,9 +578,11 @@ test.describe('保存したパターンは 1 回押すだけで振れる', () =>
   ] as const;
 
   test('Given 7 つの幅 / When 欄に別の式を入れて 2D6 の札を 1 回押す / Then 2D6 で 1 回振り、横にはみ出さず、盤と「振る」はスクロールなしで見える', async ({ page }) => {
+    // Given
     test.setTimeout(180_000);
     await createRoomAndOpenNumbersDice(page, NAME_A);
     let rolled = 0;
+    // When / Then: 幅ごとに、押す前の見え方を確かめてから 1 回押す
     for (const viewport of VIEWPORTS) {
       const label = `${viewport.width}×${viewport.height}`;
       await page.setViewportSize(viewport);
@@ -599,6 +601,7 @@ test.describe('保存したパターンは 1 回押すだけで振れる', () =>
       await expect(logCount(page, rolled), `${label}: 1 回だけ振れた`).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
       await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
     }
+    // Then: ログの式は、押した回数ぶんすべて札の式
     await openLog(page);
     await expect(logEntries(page).locator('.dice-entry-expr')).toHaveText(VIEWPORTS.map(() => '2D6'));
   });
@@ -616,6 +619,7 @@ test.describe('狭い幅のパターンの札の列は、キーボードで振�
 
   for (const width of [320, 390, 768] as const) {
     test(`Given ${width}px で保存したパターンが 20 件 / When 「式を組む」から Tab で進む / Then 各札が列の見える範囲に入り、ページは横にはみ出さない`, async ({ page }) => {
+      // Given
       await page.setViewportSize({ width, height: 844 });
       await createRoomAndOpenNumbersDice(page, NAME_A);
       await page.evaluate((items) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items })), ITEMS);
@@ -624,6 +628,7 @@ test.describe('狭い幅のパターンの札の列は、キーボードで振�
       const cards = page.locator('.dice-pattern-card');
       await expect(cards).toHaveCount(20);
       await page.getByRole('button', { name: '式を組む', exact: true }).focus();
+      // When / Then: Tab で 1 枚ずつ進むたびに測る
       for (let i = 0; i < 20; i += 1) {
         await page.keyboard.press('Tab');
         await expect(cards.nth(i)).toBeFocused();
@@ -642,13 +647,18 @@ test.describe('狭い幅のパターンの札の列は、キーボードで振�
   }
 
   test('Given 390px で札にフォーカス / When Enter を 2 回続けて押す / Then 1 回だけ振り、フォーカスは札に残る', async ({ page }) => {
+    // Given
     await page.setViewportSize({ width: 390, height: 844 });
     await createRoomAndOpenNumbersDice(page, NAME_A);
     const card = presetButton(page, '2D6');
     await card.focus();
+
+    // When: 押せなくなったことを見てから 2 回目を押す
     await page.keyboard.press('Enter');
     await expect(card).toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
+
+    // Then
     await expect(card).toBeFocused();
     await expect(logCount(page, 1)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(card).not.toHaveAttribute('aria-disabled', 'true', { timeout: SETTLE_TIMEOUT_MS });

@@ -133,9 +133,12 @@ describe('ダイスのルーム', () => {
   });
 
   it('Given 札を押した直後 / When 返事が来ない間に別の札を押す / Then dice.roll は 1 回だけで、式も置き換わらない', () => {
+    // Given
     renderRoom([]);
     fireEvent.click(screen.getByRole('button', { name: patternRollLabel('2D6') }));
+    // When
     fireEvent.click(screen.getByRole('button', { name: patternRollLabel('1D20') }));
+    // Then
     const sent = latestSocket().sentJson().filter((m) => m.command === 'dice.roll');
     expect(sent).toEqual([{ command: 'dice.roll', terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0, secret: false }]);
     expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('2D6');
