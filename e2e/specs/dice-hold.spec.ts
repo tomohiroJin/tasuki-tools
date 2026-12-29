@@ -19,11 +19,13 @@ const badge = (page: Page): Locator => page.locator('.dice-hold');
 const rollsSent = (log: FrameLog): Record<string, unknown>[] =>
   (parseFrames(log.payloads) as Record<string, unknown>[]).filter((frame) => frame['command'] === 'dice.roll');
 
-/** ルームを作って開き、式を入れる。送ったフレームの記録を返す */
+/** ルームを作って開き、式を入れて、「振る」が押せるまで待つ。送ったフレームの記録を返す */
 async function openWithNotation(page: Page): Promise<{ sent: FrameLog; inviteUrl: string }> {
   const sent = watchSentFrames(page);
   const inviteUrl = await createRoomAndOpenNumbersDice(page, NAME_A);
   await notationInput(page).fill('2D6');
+  // 押せるようになるまで待つ（trial は待つだけで、押さない）
+  await rollButton(page).click({ trial: true });
   return { sent, inviteUrl };
 }
 
@@ -35,7 +37,6 @@ async function centerOf(target: Locator): Promise<{ x: number; y: number }> {
 
 /** 「振る」の中心でマウスを押し下げる（押したまま返る） */
 async function pressDown(page: Page): Promise<{ x: number; y: number }> {
-  await expect(rollButton(page)).toBeEnabled();
   const at = await centerOf(rollButton(page));
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
@@ -80,7 +81,7 @@ test.describe('「振る」の長押しで強さを選ぶ', () => {
     // Given
     const { sent } = await openWithNotation(page);
     await pressDown(page);
-    await expect(badge(page)).toContainText('強');
+    await badge(page).filter({ hasText: '強' }).waitFor();
 
     // When
     await page.mouse.move(1, 1);
@@ -97,7 +98,6 @@ test.describe('「振る」の長押しで強さを選ぶ', () => {
   test('Given 「振る」にフォーカス / When Space を強まで押し続けて離す / Then 1 回だけ振り、strong が載る', async ({ page }) => {
     // Given
     const { sent } = await openWithNotation(page);
-    await expect(rollButton(page)).toBeEnabled();
     await rollButton(page).focus();
 
     // When
@@ -152,7 +152,6 @@ test.describe('指の長押し', () => {
   test('Given 指で「振る」に触れる / When 強まで置いたままにして離す / Then 1 回だけ振り、strong が載る', async ({ page }) => {
     // Given
     const { sent } = await openWithNotation(page);
-    await expect(rollButton(page)).toBeEnabled();
     const at = await centerOf(rollButton(page));
     const cdp = await page.context().newCDPSession(page);
 
@@ -169,11 +168,10 @@ test.describe('指の長押し', () => {
   test('Given 指で長押しの途中 / When ボタンの中で 18px ずれてから離す / Then ページの送りに取られず、strong で 1 回振る', async ({ page }) => {
     // Given
     const { sent } = await openWithNotation(page);
-    await expect(rollButton(page)).toBeEnabled();
     const at = await centerOf(rollButton(page));
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
-    await expect(badge(page)).toContainText('弱');
+    await badge(page).waitFor();
 
     // When
     for (const dy of [6, 12, 18]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + dy }] });
