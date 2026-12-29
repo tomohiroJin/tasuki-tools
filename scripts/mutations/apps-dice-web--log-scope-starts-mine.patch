@@ -11,7 +11,7 @@
 diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -57,7 +57,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+@@ -68,7 +68,7 @@
    const wide = useWideRail();
    const baseId = useId();
    const [tab, setTab] = useState<RailTabId>('patterns');
@@ -19,4 +19,4 @@ diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/compo
 +  const [logScope, setLogScope] = useState<LogScope>('mine');
    const roll = useRollDraft({ canOperate, rolling, onRoll });
    const saved = useSavedPatterns();
-   const panel = useSheet();
+   const errorId = useId();

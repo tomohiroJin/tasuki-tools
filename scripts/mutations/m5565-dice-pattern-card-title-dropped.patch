@@ -2,11 +2,11 @@ diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/
 index efb53cf31..63309f383 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -46,7 +46,6 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
+@@ -46,7 +46,6 @@
              type="button"
              className="dice-pattern-card"
              aria-label={patternRollLabel(patternLabel(pattern))}
 -            title={patternRollLabel(patternLabel(pattern))}
              aria-disabled={blocked ? 'true' : undefined}
              onClick={() => onPick(pattern)}
-             onFocus={(event) => {
+             onKeyDown={(event) => {

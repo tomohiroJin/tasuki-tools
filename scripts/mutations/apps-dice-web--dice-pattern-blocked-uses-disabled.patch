@@ -12,12 +12,12 @@ diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/
 index efb53cf31..3162ac401 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -47,7 +47,7 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
+@@ -47,7 +47,7 @@
              className="dice-pattern-card"
              aria-label={patternRollLabel(patternLabel(pattern))}
              title={patternRollLabel(patternLabel(pattern))}
 -            aria-disabled={blocked ? 'true' : undefined}
 +            disabled={blocked}
              onClick={() => onPick(pattern)}
-             onFocus={(event) => {
-               // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
+             onKeyDown={(event) => {
+               // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる

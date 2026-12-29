@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-blocked-hover
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #897 押せない札もホバーで縁が金色になる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-blocked-hover.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-blocked-hover.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -330,7 +330,7 @@
+ .dice-rail-panel-head > .dice-tap-hint {
+   margin-inline-end: auto;
+ }
+-.dice-pattern-card:hover:not([aria-disabled='true']) {
++.dice-pattern-card:hover {
+   border-color: var(--gold-edge);
+ }
+ .dice-pattern-card b {

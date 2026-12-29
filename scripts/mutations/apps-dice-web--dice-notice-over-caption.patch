@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-notice-over-caption
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #897 知らせがある間も札の見出しを隠さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-notice-over-caption.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-notice-over-caption.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -184,7 +184,7 @@
+   line-height: var(--line-tight);
+ }
+ .dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
+-  visibility: hidden;
++  visibility: visible;
+ }
+ .dice-pick-head .dice-notice {
+   font-size: var(--font-size-xs);
