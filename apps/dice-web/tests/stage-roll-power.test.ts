@@ -56,21 +56,41 @@ function motionOf(power: RollPower): { readonly peak: number; readonly turned: n
 
 describe('振る強さ', () => {
   it('Given 利用者が決めた 3 段の値 / When 表を読む / Then そのとおり（ふつうは今の本番より強い）', () => {
-    expect(ROLL_POWER).toEqual({
+    // Given: 利用者が試作で決めた値
+    const decided = {
       soft: { speedScale: 0.85, spinScale: 0.4, height: 1.1, lift: 0, restitution: 0.15, lateralRatio: 0.12 },
       normal: { speedScale: 1.1, spinScale: 1.5, height: 2.3, lift: 3, restitution: 0.3, lateralRatio: 0.35 },
       strong: { speedScale: 1.2, spinScale: 2.2, height: 2.6, lift: 5.5, restitution: 0.3, lateralRatio: 0.5 },
-    });
+    };
+
+    // When
+    const table = ROLL_POWER;
+
+    // Then
+    expect(table).toEqual(decided);
   });
 
   it('Given 強さを省略 / When 計算する / Then ふつうと全コマ一致', () => {
-    const omitted = simulate(dicesOf('d6', 2), seeded(901), PHYSICS.limitMs);
-    expect(fingerprint(omitted)).toBe(fingerprint(simulate(dicesOf('d6', 2), seeded(901), PHYSICS.limitMs, 'normal')));
-    expect(fingerprint(omitted)).not.toBe(fingerprint(simulate(dicesOf('d6', 2), seeded(901), PHYSICS.limitMs, 'strong')));
+    // Given
+    const dice = dicesOf('d6', 2);
+    const run = (power?: RollPower): string => fingerprint(simulate(dice, seeded(901), PHYSICS.limitMs, power));
+
+    // When
+    const omitted = run();
+
+    // Then
+    expect(omitted).toBe(run('normal'));
+    expect(omitted).not.toBe(run('strong'));
   });
 
   it('Given 3 つの強さ / When 同じ 2D6 を計算する / Then 高さと回った量が、弱 < ふつう < 強', () => {
-    const [soft, normal, strong] = [motionOf('soft'), motionOf('normal'), motionOf('strong')];
+    // Given
+    const powers = ['soft', 'normal', 'strong'] as const;
+
+    // When
+    const [soft, normal, strong] = [motionOf(powers[0]), motionOf(powers[1]), motionOf(powers[2])];
+
+    // Then
     expect(soft.peak).toBeLessThan(normal.peak);
     expect(normal.peak).toBeLessThan(strong.peak);
     expect(soft.turned).toBeLessThan(normal.turned);
@@ -78,12 +98,18 @@ describe('振る強さ', () => {
   });
 
   it('Given 3 つの強さ / When 乱数を引く回数を数える / Then どれも同じ（強さは乱数の列をずらさない）', () => {
-    const counts = ROLL_POWERS.map((power) => {
+    // Given
+    const countFor = (power: RollPower): number => {
       let count = 0;
       const random = seeded(3);
       createSimulation(dicesOf('d6', 3), () => (count++, random()), PHYSICS.limitMs, power);
       return count;
-    });
+    };
+
+    // When
+    const counts = ROLL_POWERS.map(countFor);
+
+    // Then
     expect(new Set(counts).size).toBe(1);
   });
 });

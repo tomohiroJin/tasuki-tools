@@ -33,7 +33,8 @@ describe('強さが転がりの計算まで届く', () => {
     expect(trayOf(undefined).power).toBe('normal');
   });
 
-  it('Given 強の盤 / When 描くループが計算を進める / Then stepChoice に強が渡る', () => {
+  it('Given 強の盤 / When 描くループが計算を進める / Then 転がりを選ぶ計算に強が渡る', () => {
+    // Given
     const queue: (() => void)[] = [];
     const deps: TrayEngineDeps = {
       now: () => 0,
@@ -44,13 +45,18 @@ describe('強さが転がりの計算まで届く', () => {
     };
     const engine = createTrayEngine(deps, { draw: () => true, atlasFor: null, onLabelFailed: () => {}, onFailure: () => {} });
 
+    // When
     engine.setTrays([stageTray({ durationMs: 2200, power: 'strong' })]);
-    queue.shift()!();
+    const frame = queue.shift();
+    if (frame === undefined) throw new Error('前提の構築に失敗した: 描くループが次のフレームを予約していない');
+    frame();
 
+    // Then
     expect(vi.mocked(chooseRoll.stepChoice).mock.calls[0]![1].power).toBe('strong');
   });
 
-  it.each(ROLL_POWERS)('Given %s / When stepChoice が 1 回の試行を終える / Then 記録は同じ強さの計算と同じ', (power) => {
+  it.each(ROLL_POWERS)('Given %s / When 転がりを選ぶ計算が 1 回の試行を終える / Then 記録は同じ強さの計算と同じ', (power) => {
+    // Given
     const dice = [{ kind: 'd6' as const }, { kind: 'd6' as const }];
     let recorded: Recording | null = null;
     const input: StepChoiceInput = {
@@ -64,8 +70,10 @@ describe('強さが転がりの計算まで届く', () => {
       },
     };
 
+    // When
     stepChoice(START_CHOICE, input);
 
+    // Then
     expect(recorded!.frames).toEqual(simulate(dice, seeded(7), PHYSICS.limitMs, power).frames);
   });
 });

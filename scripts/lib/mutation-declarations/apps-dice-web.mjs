@@ -3042,6 +3042,14 @@ export const PKG_MUTATIONS = [
   },
 
   {
+    label: "長押しの段が、境目の 1ms 前に始まる",
+    patch: "apps-dice-web--dice-hold-boundary-early.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/hold-power.test.ts"],
+    note: "#900。閾値の逆向き。札が出る前に離しても、次の段で振る。",
+  },
+
+  {
     label: "長押しを外へ外れて離しても振る",
     patch: "apps-dice-web--dice-hold-release-outside-rolls.patch",
     pkg: "apps/dice-web",

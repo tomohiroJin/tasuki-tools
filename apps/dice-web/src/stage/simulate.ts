@@ -117,7 +117,7 @@ function convexBody(kind: ShapeKind, material: Material): Body {
 /**
  * 投げ込みの基準の初速。投げ込みの位置（奥行き方向の座標。盤の中央が 0）の平均だけ進む初速
  * （進む距離 ≈ `travelLinear` × 初速 ＋ `travelQuad` × 初速²。二次方程式の正の解）。
- * 止まった位置の重心が盤の中央に寄る。下限は `speedFloor`。
+ * 強さの倍率と上向きの初速（`ROLL_POWER`）は、使う側が足す。下限は `speedFloor`。
  */
 export function throwSpeedOf(startZs: readonly number[]): number {
   if (startZs.length === 0) return THROW.speedFloor;
