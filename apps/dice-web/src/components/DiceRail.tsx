@@ -13,7 +13,6 @@
  */
 import { useEffect, useId, useState } from 'react';
 import type { RollView } from '@tasuki/dice-core';
-import type { RollSpec } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../copy';
 import {
   BUILD_BUTTON,
