@@ -1160,7 +1160,7 @@ test.describe('数字の盤に盤の上限（10 個）まで振っても、盤�
       peers.push(peer.page);
     }
     await expectNumbersOnly(page);
-    // 知らせ（#898）は盤の中の 1 行を取る。札が区画に収まるかは、閉じた後の盤で見る（出ている間の盤の箱は「知らせは盤の箱を変えない」が見る）
+    // 知らせ（#898）は盤の中の 1 行を取る。札が区画に収まるかは、閉じた後の盤で見る（出ている間の盤は「知らせは盤の箱を変えずに出て、閉じられる」が見る）
     await closeStageNote(page);
     await pauseClockNow(page);
     const before = await layoutBoxes(page);
@@ -1597,4 +1597,54 @@ test.describe('知らせは盤の箱を変えずに出て、閉じられる', ()
       });
     }
   }
+
+  test.describe('札が多い盤で、知らせを閉じないまま', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    for (const { players, dice, layout, width, height, text200 } of [
+      { players: 2, dice: 5, layout: 'pair', width: 1024, height: 560, text200: false },
+      { players: 4, dice: 2, layout: 'quad', width: 1280, height: 800, text200: true },
+    ] as const) {
+      test(`Given 動きを減らす設定の ${players} 人${text200 ? '・文字 200%' : ''} / When ${width}×${height} で ${players} 人が ${dice}D6 を振り、知らせを閉じる / Then 閉じる前後で盤の箱は同じ。出ている間も最後の札まで盤の中で届き、横にはみ出さない`, async ({ page, openPeer }) => {
+        // Given: 見る画面（A）の時計だけを止める（札が実時間に頼らず出たまま残る）
+        await page.setViewportSize({ width, height });
+        await page.clock.install();
+        const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+        if (text200) await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+        const peers = [];
+        for (const [label, name] of ([['stage-b', NAME_B], ['stage-c', NAME_C], ['stage-d', NAME_D]] as const).slice(0, players - 1)) {
+          const peer = await openPeer(label);
+          await joinRoomAndOpenDice(peer.page, inviteUrl, name);
+          peers.push(peer.page);
+        }
+        await expectNumbersOnly(page);
+        await pauseClockNow(page);
+
+        // When
+        await notationInput(page).fill(`${dice}D6`);
+        await Promise.all([pressUnderFrozenClock(rollButton(page)), ...peers.map((peer) => roll(peer, `${dice}D6`))]);
+        await expect(visibleBoard(page)).toHaveAttribute('data-layout', layout);
+        await expect(visibleBoard(page).locator('.dice-tray')).toHaveCount(players);
+        await expect(stageNote(page)).toHaveCount(1);
+
+        // Then: 盤の中で最後の札まで送れて、横にははみ出さない
+        const shown = await layoutBoxes(page);
+        expect(shown.board.bottom, '盤の箱が区画の下端を越えない').toBeLessThanOrEqual(shown.area.bottom + 0.5);
+        const size = await visibleBoard(page).evaluate((element) => ({ scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }));
+        expect(size.scrollWidth, '盤が横にはみ出さない').toBeLessThanOrEqual(size.clientWidth);
+        await visibleBoard(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+        await expect(numbersValues(page).last(), '最後の札まで届く').toBeInViewport({ ratio: 1 });
+
+        // When: 先頭へ戻して閉じる
+        await visibleBoard(page).evaluate((element) => element.scrollTo(0, 0));
+        await pressUnderFrozenClock(stageNoteClose(page));
+        await expect(stageNote(page)).toHaveCount(0);
+
+        // Then
+        const closed = await layoutBoxes(page);
+        expectSameBox(closed.board, shown.board, '盤');
+        expectSameBox(closed.area, shown.area, '盤の区画');
+      });
+    }
+  });
 });

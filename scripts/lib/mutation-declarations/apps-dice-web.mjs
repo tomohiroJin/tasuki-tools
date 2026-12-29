@@ -1047,7 +1047,7 @@ export const PKG_MUTATIONS = [
     patch: "m3993-dice-3d-stage-mode-webgl2-before-reduced-motion.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-mode.test.ts"],
-    note: RESERVED_3980_4009 + " " + "#725。動きを減らす設定の人にも「3D が使えない」という一言が出る（利用者の選びに理由を付けて知らせてしまう）。",
+    note: RESERVED_3980_4009 + " " + "#725・#898。動きを減らす設定で WebGL2 の型も無い端末に、設定でなく「3D で出せない」の知らせが出る。閉じても端末に覚えないので、開くたびにまた出る。",
   },
   {
     id: 3994,

@@ -35,8 +35,6 @@ function Tray({ tray }: { tray: StageTray }) {
   );
 }
 
-// `quality` はこの部品では使わない（3D の部品が受け取る引数で、数字の盤の見た目は変えない）
-// `layout` は根の `data-layout` に出すだけ（位置は `result.css` が `data-layout`・`data-slot` から格子で決める）
 /** 数字の盤の知らせ（#785・#898）。`text` は理由の一言、`onClose` は閉じる操作 */
 export interface StageNote {
   readonly text: string;
@@ -56,7 +54,7 @@ function focusBoard(board: HTMLElement): void {
 function Note({ note, onClose }: { note: string; onClose: (board: HTMLElement | null) => void }) {
   return (
     <div className="dice-stage-note">
-      <p className="dice-stage-note-text ui-note" role="status">
+      <p className="dice-stage-note-text" role="status">
         {note}
       </p>
       <button type="button" className="ui-button ui-button--quiet" aria-label={STAGE_NOTE_CLOSE_LABEL} onClick={(event) => onClose(event.currentTarget.closest('section'))}>

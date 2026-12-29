@@ -35,7 +35,6 @@ import { EMPTY_PLAN, planTrays, samePlan, traysFromPlan } from '../result/tray-p
 import type { TrayPlan } from '../result/tray-plan';
 import { hubPathFor, redirectTo } from '../router';
 import { StageHost } from '../stage/StageHost';
-import { useNoteDismissals } from '../stage/use-note-dismissals';
 
 /**
  * 画面の時計と、盤の区画の割り当て。割り当ては前の描画の割り当てを引き継いで進める（前の描画と比べて状態を調整する React の型）。
@@ -57,8 +56,6 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   const view = sync.dice;
   // 「ダイスの見た目」の差し込み先（枠を開いている間だけ要素がある。要素は React の外へ描く先として、状態で持つ）
   const [qualitySlot, setQualitySlot] = useState<HTMLElement | null>(null);
-  // 数字の盤の知らせを閉じた記録（#898）。舞台が作り直されても、同じページの中では出さない
-  const noteDismissals = useNoteDismissals();
   // 書き出しの文の見出しの時刻。広い幅（タブ）と積む幅（シート）でログが作り直されても、持ち帰りの帯と「Markdown でコピー」で同じ文にする（#766）
   const [exportStamp] = useState<ExportStampStore>(() => ({ current: null }));
   const { since, plan } = useRoomClock(view, sync.receivedAt, narrow);
@@ -108,7 +105,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
             // DOM の順は 盤 → 手元（見た目の順・読み上げと Tab の順と同じ。#769 設計 §2.1）
             <div className="dice-workspace">
               <div className="dice-stage-area">
-                <StageHost trays={trays} layout={plan.layout} qualityTarget={qualitySlot} noteDismissals={noteDismissals} />
+                <StageHost trays={trays} layout={plan.layout} qualityTarget={qualitySlot} />
               </div>
               <DiceRail
                 canOperate={sync.joined}

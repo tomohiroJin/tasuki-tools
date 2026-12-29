@@ -2,14 +2,13 @@
  * 数字の盤の知らせ（#898）。数字の盤へ戻る 5 つの理由すべてで、理由と「出目はほかの人と同じ」を知らせ、閉じられる。
  * 3D の塊は偽物に差し替え、失敗は偽物の知らせ口から起こす。
  */
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FALLBACK_NOTES, STAGE_NOTE_CLOSE_LABEL } from '../src/copy-stage';
 import { STAGE_LABEL } from '../src/copy-result';
 import { StageHost } from '../src/stage/StageHost';
 import type { DiceStage3DProps } from '../src/stage/DiceStage3D';
 import type { FallbackReason } from '../src/stage/stage-mode';
-import { useNoteDismissals } from '../src/stage/use-note-dismissals';
 import { saveReducedMotionNoteDismissed, STAGE_NOTE_KEY } from '../src/storage/stage-note';
 import { stageTray } from './support/stage-states';
 
@@ -24,9 +23,17 @@ vi.mock('../src/stage/DiceStage3D', () => ({
 }));
 
 let reduced = false;
+const mediaListeners = new Set<() => void>();
+
+/** 開いたまま「動きを減らす」の設定を入れる */
+function turnOnReducedMotion(): void {
+  reduced = true;
+  act(() => mediaListeners.forEach((listener) => listener()));
+}
 
 beforeEach(() => {
   reduced = false;
+  mediaListeners.clear();
   spy.props = null;
   spy.suspend = false;
   localStorage.clear();
@@ -36,8 +43,8 @@ beforeEach(() => {
       return query.includes('prefers-reduced-motion') ? reduced : false;
     },
     media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
+    addEventListener: (_type: string, listener: () => void) => mediaListeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => mediaListeners.delete(listener),
   }));
 });
 
@@ -46,10 +53,8 @@ afterEach(() => vi.unstubAllGlobals());
 const trays = [stageTray({ durationMs: 1000, elapsedMs: 1500 })];
 const threeD = (): DiceStage3DProps => spy.props as DiceStage3DProps;
 
-/** `DiceRoom` と同じ置き方（閉じた記録を、舞台の外が持つ）。`slot` を変えると舞台だけ作り直す */
-function Page({ slot = 'a' }: { slot?: string }) {
-  const dismissals = useNoteDismissals();
-  return <StageHost key={slot} trays={trays} layout="single" noteDismissals={dismissals} />;
+function Page({ shown = trays }: { shown?: typeof trays }) {
+  return <StageHost trays={shown} layout="single" />;
 }
 
 const note = (reason: FallbackReason) => screen.queryByText(FALLBACK_NOTES[reason]);
@@ -128,42 +133,43 @@ describe('知らせを閉じる', () => {
     expect(board).not.toHaveAttribute('tabindex');
   });
 
-  it.each(REASONS)('Given %s を閉じた / When 舞台が作り直される / Then 同じページの中では出さない', async (reason) => {
+  it.each(REASONS)('Given %s を閉じた / When 振り直す / Then 同じページの中では出さない', async (reason) => {
     const view = { current: null as ReturnType<typeof render> | null };
     if (reason === 'reducedMotion') reduced = true;
     if (reason === 'webgl2') vi.stubGlobal('WebGL2RenderingContext', undefined);
     view.current = render(<Page />);
-    const fail = async (): Promise<void> => {
-      if (reason === 'reducedMotion' || reason === 'webgl2') return;
+    if (reason === 'contextLost' || reason === 'labelFailed' || reason === 'importFailed') {
       await screen.findByTestId('stage3d');
       if (reason === 'contextLost') threeD().onContextLost?.();
       if (reason === 'labelFailed') threeD().onLabelFailed?.();
       if (reason === 'importFailed') threeD().onRenderFailed?.();
-    };
-    await fail();
+    }
     await screen.findByText(FALLBACK_NOTES[reason]);
     fireEvent.click(closeButton()!);
-    view.current.rerender(<Page slot="b" />);
-    await fail();
-    await waitFor(() => expect(screen.queryByTestId('stage3d')).toBeNull());
+    view.current.rerender(<Page shown={[stageTray({ key: 'r9', owner: 'ゆう' })]} />);
+    expect(screen.getByText('ゆう')).toBeInTheDocument();
     expect(note(reason)).toBeNull();
   });
 
-  it('Given webgl2 の知らせを閉じた / When 別の理由（動きを減らす設定）で数字の盤になる / Then その知らせは出す', async () => {
+  it('Given webgl2 の知らせを閉じた / When 別の理由（動きを減らす設定）で数字の盤になる / Then その知らせは出す', () => {
     vi.stubGlobal('WebGL2RenderingContext', undefined);
-    const view = render(<Page />);
+    render(<Page />);
     fireEvent.click(closeButton()!);
-    reduced = true;
-    view.rerender(<Page slot="b" />);
+    turnOnReducedMotion();
     expect(note('reducedMotion')).toBeInTheDocument();
   });
 });
 
 describe('閉じたことを端末に覚えるのは「動きを減らす」だけ', () => {
-  it('Given 動きを減らすの知らせを閉じた / When ページを開き直す / Then 出さない', async () => {
-    await causes.reducedMotion();
+  it('Given 動きを減らすの知らせを閉じた / When ページを開き直す / Then 出さない', () => {
+    reduced = true;
+    const first = render(<Page />);
     fireEvent.click(closeButton()!);
     expect(localStorage.getItem(STAGE_NOTE_KEY)).not.toBeNull();
+    first.unmount();
+    render(<Page />);
+    expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument();
+    expect(note('reducedMotion')).toBeNull();
   });
 
   it('Given 前に閉じたことを覚えている / When 開く / Then 出さない', async () => {
