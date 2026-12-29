@@ -104,6 +104,32 @@ export const THROW = {
   lateralRatio: 0.25,
 } as const;
 
+/** 「振る」の強さ（#900）。見た目（転がりの計算）だけを変える。出目には効かない */
+export const ROLL_POWERS = ['soft', 'normal', 'strong'] as const;
+export type RollPower = (typeof ROLL_POWERS)[number];
+
+/** 強さごとの、ふつう（`THROW`・`PHYSICS` の値そのもの）からの変え方 */
+export interface RollPowerParams {
+  /** 初速（手前から奥へ）の倍率 */
+  readonly speedScale: number;
+  /** 回転の倍率 */
+  readonly spinScale: number;
+  /** 投げ込みの高さ */
+  readonly height: number;
+  /** 投げ込みの上向きの初速 */
+  readonly lift: number;
+  /** 壁・床・ダイスどうしの跳ね返り */
+  readonly restitution: number;
+  /** 左右の向きの散らし（速さに対する割合） */
+  readonly lateralRatio: number;
+}
+
+export const ROLL_POWER: Readonly<Record<RollPower, RollPowerParams>> = {
+  soft: { speedScale: 0.85, spinScale: 0.4, height: 1.1, lift: 0, restitution: 0.15, lateralRatio: 0.12 },
+  normal: { speedScale: 1, spinScale: 1, height: THROW.height, lift: 0, restitution: PHYSICS.restitution, lateralRatio: THROW.lateralRatio },
+  strong: { speedScale: 1.2, spinScale: 1.8, height: 2.4, lift: 4, restitution: 0.35, lateralRatio: 0.45 },
+};
+
 /**
  * 止まった判定: 全部の速さ（0.02）・回転（0.05 rad/s）が閾値を下回る状態が `holdSec` 続く。
  * 瞬間の速さでなく、窓の中の動き（`speed × holdSec` の距離・`spin × holdSec` の角度）で見る（`simulate.ts` の `isQuiet`）。
