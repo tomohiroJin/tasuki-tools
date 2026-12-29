@@ -12,12 +12,12 @@ diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 index 6da681447..b03b8539b 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -184,7 +184,7 @@
+@@ -169,7 +169,7 @@
  }
  .dice-pick-field {
    display: grid;
 -  flex: 1 1 10rem;
 +  flex: 1 1 0;
    grid-template-columns: minmax(0, 1fr);
-   gap: var(--space-1);
    min-inline-size: 0;
+ }

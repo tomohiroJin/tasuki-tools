@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -184,7 +184,7 @@
-   line-height: var(--line-tight);
+@@ -196,7 +196,7 @@
+   grid-area: 1 / 1;
  }
  .dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
 -  visibility: hidden;
 +  visibility: visible;
  }
- .dice-pick-head .dice-notice {
-   font-size: var(--font-size-xs);
+ .dice-pick-caption {
+   overflow: hidden;

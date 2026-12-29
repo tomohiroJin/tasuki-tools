@@ -1516,6 +1516,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/dice-rail.test.tsx"],
     note: RESERVED_5283_5349 + " " + "#769。キーボードの人がシートを閉じるとフォーカスを見失う。",
   },
+  // 5289 は削除（#897）。保存したパターンの選ぶ欄（PatternSelect）を廃し、守っていた性質の対象が概念ごと無くなった。番号は詰めない。
   {
     id: 5291,
     label: "保存したパターンの変更を、書く直前に読み直した端末の最新でなく初めの札へ当てる（別のタブの保存が消える）",
@@ -1636,6 +1637,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/roll-form.test.tsx"],
     note: RESERVED_5291_5349 + " " + "#769 のレビュー（2 回目で、欄の下限が打った式の幅になったのに合わせて作り直した）。文字を 200% にすると欄が 55px に潰れ、打った式が「1D2」までしか見えない。",
   },
+  // 5306 は削除（#897）。知らせを帯の上へ重ねる形を廃した。帯の高さを増やさない性質は `apps-dice-web--dice-notice-in-dock` と E2E が引き継ぐ。番号は詰めない。
   {
     id: 5307,
     label: "押せない「振る」などの縁を破線にしない（フィルターの暗さだけで示す）",
@@ -2131,6 +2133,7 @@ export const PKG_MUTATIONS = [
     tests: ["tests/layout-css.test.ts"],
     note: RESERVED_5333_5369 + " " + "#769 のレビュー（10 回目 1）。上端の薄い消え（2.5rem）が、見せた先頭の行の名前と式・戻ったボタンの字を薄くする（E2E は字の範囲が印の帯の外にあることと、上端を薄く消すマスクが無いことを見る）。",
   },
+  // 5413・5414 は削除（#897）。保存したパターンの選ぶ欄を廃し、守っていた性質の対象が概念ごと無くなった。番号は詰めない。
   {
     id: 5480,
     label: "持ち帰りの帯を、段組みの後ろ（main の中）でなく盤の区画の中へ描く",
@@ -2982,5 +2985,19 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
     note: "#897 のレビュー。押せないのに押せるように見える。",
+  },
+  {
+    label: "送信が誤りで終わっても、知らせへ送らない",
+    patch: "apps-dice-web--dice-notice-not-revealed.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/dice-rail.test.tsx"],
+    note: "#897 のレビュー。文字を大きくした電話で知らせが下端の帯の裏になり、「振る」を押しても何も起きないように見える。",
+  },
+  {
+    label: "知らせが折れる幅でも、見出しの行に 2 行ぶんを確保しない",
+    patch: "apps-dice-web--dice-notice-line-not-reserved.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#897 のレビュー。式を打ったまま札を押すと、札が下がって押せない。",
   },
 ];
