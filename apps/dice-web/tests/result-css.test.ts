@@ -20,7 +20,8 @@ describe('ログの見出しの行（#763）', () => {
   });
 });
 
-describe('ログの切り替え（#899）', () => {
+/** @requirements #899（ログを「自分の振り」に絞る。選んだ側は色だけに頼らず示す） */
+describe('ログの切り替え', () => {
   it('Given 選んだ側のボタン / When 規則を読む / Then 地の色だけでなく、内側の線で示す（色だけに頼らない。大きさは動かない）', () => {
     const selector = ".dice-log-scope > .ui-button[aria-pressed='true']";
     expect(foundBody(rulesOf(css, selector), selector)).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--gold-deep\);/);
@@ -55,7 +56,8 @@ describe('ログの行の色の印', () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
   });
 
-  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では固定の高さのシートの残りを取る（件数で変わらず、溢れない・#899。生の px を書かない）', () => {
+  /** @requirements #899（積む幅のシートは件数で高さが変わらず、一覧が残りを取って本文が溢れない） */
+  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では固定の高さのシートの残りを取る（件数で変わらず、溢れない。生の px を書かない）', () => {
     const body = foundBody(rulesOf(css, '.dice-log-scroll'), '.dice-log-scroll');
     expect(body).toMatch(/overflow-y:\s*auto;/);
     expect(body).toMatch(/overflow-anchor:\s*none;/);
