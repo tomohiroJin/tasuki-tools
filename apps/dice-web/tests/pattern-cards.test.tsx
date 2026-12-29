@@ -73,6 +73,7 @@ describe('PatternCards の全文', () => {
 /** @requirements #908（札そのものの印で、押すとダイスが振られると示す） */
 describe('PatternCards のダイスの絵', () => {
   it('Given 札 / When 描く / Then 先頭にダイスの絵があり、読み上げからは隠す', () => {
+    // Given（前提の段は無い。描くことが操作）
     // When
     render(<PatternCards items={[LONG]} blocked={false} reducedMotion={false} onPick={() => undefined} />);
     const die = screen.getByRole('button').firstElementChild;

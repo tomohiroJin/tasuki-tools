@@ -195,6 +195,40 @@ describe('札を押し続ける', () => {
     expect(badge()).toBeNull();
   });
 
+  it('Given 長押し / When 札の箱の中でも、手前に別のものが見える所で離す / Then 振らない（端で切れた札の隠れた部分）', () => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    const covering = document.body.appendChild(document.createElement('div'));
+    fireEvent.pointerDown(target, PRIMARY);
+    wait(1500);
+    vi.spyOn(document, 'elementFromPoint').mockReturnValue(covering);
+
+    // When
+    release(target);
+    covering.remove();
+
+    // Then
+    expect(onRoll).not.toHaveBeenCalled();
+    expect(badge()).toBeNull();
+  });
+
+  it('Given 長押し / When 札の中の字の上で離す / Then 振る', () => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    fireEvent.pointerDown(target, PRIMARY);
+    wait(1500);
+    const seen = vi.spyOn(document, 'elementFromPoint').mockReturnValue(target.querySelector('code'));
+
+    // When
+    release(target);
+
+    // Then
+    expect(seen).toHaveBeenCalledWith(INSIDE.clientX, INSIDE.clientY);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+  });
+
   it('Given Space を押し続ける / When 離す / Then その札の式を strong で 1 回だけ振る', () => {
     // Given
     const { onRoll, card } = setup();
@@ -373,6 +407,7 @@ describe('段の札の置き場所', () => {
     ['右端の札', { left: 280, top: 400 }, { left: '200px', top: '350px' }],
     ['上端の札', { left: 100, top: 20 }, { left: '90px', top: '0px' }],
   ])('Given %s / When 段が出る / Then 札の上の中央に置き、画面の外へは出さない', (_label, cardBox, expected) => {
+    // Given（札の箱は表の値。差し替えて押すまでを補助が行う）
     // When
     const at = placedAt(cardBox);
 

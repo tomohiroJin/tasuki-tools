@@ -100,6 +100,35 @@ test.describe('パターンの札の長押しで強さを選ぶ', () => {
     });
   }
 
+  test('Given 1280×800 で下端に半分隠れた札 / When 強まで押して、一覧の外（隠れた部分の上）で離す / Then 振らない', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const sent = await openWithPatterns(page);
+    // 一覧の下端が札の中ほどに来るまで、一覧だけを送る
+    const at = await list(page).evaluate((el) => {
+      const edge = el.getBoundingClientRect();
+      const card = el.querySelectorAll<HTMLElement>('.dice-pattern-card')[10]!;
+      el.scrollTop += card.getBoundingClientRect().top + card.offsetHeight / 2 - edge.bottom;
+      const box = card.getBoundingClientRect();
+      return { x: box.left + box.width / 2, inside: edge.bottom - 6, hidden: edge.bottom + 6, bottom: box.bottom };
+    });
+    if (at.hidden >= at.bottom) throw new Error(`札が下端で半分隠れていない: ${JSON.stringify(at)}`);
+    await page.mouse.move(at.x, at.inside);
+    await page.mouse.down();
+    await expect(badge(page)).toContainText('強');
+
+    // When
+    await page.mouse.move(at.x, at.hidden);
+    await page.mouse.up();
+
+    // Then: 次の短い 1 回だけが届くことで、外で離した方は振っていないことを確かめる
+    await expect(badge(page)).toHaveCount(0);
+    await cards(page).nth(9).click();
+    await expect.poll(() => rollsSent(sent).length).toBe(1);
+    expect(rollsSent(sent)[0]).toMatchObject({ modifier: 9 });
+    expect(rollsSent(sent)[0]).not.toHaveProperty('power');
+  });
+
   test('Given 320px・文字 200% / When 札を強まで押す / Then 段の札は画面からはみ出さない', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 320, height: 640 });

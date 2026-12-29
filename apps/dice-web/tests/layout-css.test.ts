@@ -231,7 +231,10 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
   });
 
   it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
     const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
+    // Then
     expect(card).toMatch(/background:\s*linear-gradient\(180deg,\s*var\(--felt-700\),\s*var\(--felt-800\)\) var\(--felt-700\);/);
     expect(card).not.toMatch(/background:[^;]*var\(--ivory\)/);
     expect(card).toMatch(/min-block-size:\s*var\(--tap-target\);/);
@@ -401,6 +404,7 @@ describe('パターンの札の長押し', () => {
   const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
 
   it('Given 札 / When 規則を読む / Then 文字の選択・呼び出し・2 度打ちの拡大を出さず、指の送りは許す', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
     // When
     const card = body('.dice-pattern-card');
     // Then
@@ -410,6 +414,7 @@ describe('パターンの札の長押し', () => {
   });
 
   it('Given 段の札の置き場 / When 規則を読む / Then 画面に対して固定し、下の操作を塞がない', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
     // When
     const float = body('.dice-hold-float');
     // Then
@@ -425,6 +430,7 @@ describe('パターンの札はボタンに見える', () => {
   const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
 
   it('Given 押せる札 / When 規則を読む / Then 金の細い縁と下の厚みを持つ', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
     // When
     const card = body('.dice-pattern-card');
     // Then
@@ -433,6 +439,7 @@ describe('パターンの札はボタンに見える', () => {
   });
 
   it('Given 押せる札を押している / When 規則を読む / Then 2px 沈んで厚みが減る。押せない札は沈まない', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
     // When
     const pressed = body(".dice-pattern-card:active:not([aria-disabled='true'])");
     // Then
@@ -442,14 +449,23 @@ describe('パターンの札はボタンに見える', () => {
   });
 
   it('Given 押せない札 / When 規則を読む / Then 厚みが無い', () => {
-    expect(body(".dice-pattern-card[aria-disabled='true']")).toMatch(/box-shadow:\s*none;/);
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const card = body(".dice-pattern-card[aria-disabled='true']");
+    // Then
+    expect(card).toMatch(/box-shadow:\s*none;/);
   });
 
   it('Given 横に送る 1 列 / When 規則を読む / Then 下に余白を取り、札の厚みが列の端で切れない', () => {
-    expect(body('.dice-pick .dice-pattern-cards')).toMatch(/padding:\s*0 var\(--dice-row-fade\) var\(--space-1\) 0;/);
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const list = body('.dice-pick .dice-pattern-cards');
+    // Then
+    expect(list).toMatch(/padding:\s*0 var\(--dice-row-fade\) var\(--space-1\) 0;/);
   });
 
   it('Given ダイスの絵 / When 規則を読む / Then 金の色で、名前と式に幅を取られても縮まない', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
     // When
     const die = body('.dice-pattern-die');
     // Then
@@ -458,15 +474,25 @@ describe('パターンの札はボタンに見える', () => {
   });
 
   it('Given 強制カラー / When 規則を読む / Then 絵は字と同じシステム色にする（金は明るい地で見えにくい）', () => {
-    expect(mediaBlock(inputCode, '(forced-colors: active)')).toMatch(/\.dice-pattern-die\s*\{\s*color:\s*ButtonText;/);
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const forced = mediaBlock(inputCode, '(forced-colors: active)');
+    // Then
+    expect(forced).toMatch(/\.dice-pattern-die\s*\{\s*color:\s*ButtonText;/);
   });
 
   it('Given 脇の狭い札 / When 規則を読む / Then 左右の余白と、絵と名前の間を詰めて、名前の幅を守る', () => {
-    expect(body('.dice-pattern-card')).toMatch(/padding:\s*0 var\(--space-2\);/);
-    expect(body('.dice-pattern-die')).toMatch(/margin-inline-end:\s*calc\(var\(--space-1\) \* -1\);/);
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const card = body('.dice-pattern-card');
+    const die = body('.dice-pattern-die');
+    // Then
+    expect(card).toMatch(/padding:\s*0 var\(--space-2\);/);
+    expect(die).toMatch(/margin-inline-end:\s*calc\(var\(--space-1\) \* -1\);/);
   });
 
   it('Given 名前と式が横に並ばない幅 / When 規則を読む / Then 絵の右に 2 段で積み、さらに狭ければ絵を省いて名前と式を残す', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
     // When
     const narrow = mediaBlock(inputCode.replaceAll('@container', '@media'), '(width < 20rem)');
     const narrowest = mediaBlock(inputCode.replaceAll('@container', '@media'), '(width < 13.2rem)');

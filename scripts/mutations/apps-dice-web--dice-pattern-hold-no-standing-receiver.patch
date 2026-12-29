@@ -3,7 +3,7 @@
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/pattern-hold.test.tsx
 #
-# #907 札に、指の動きの受け口を先に置かない
+# #907 札に先に置く指の動きの受け口を passive にする
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-no-standing-receiver.patch
