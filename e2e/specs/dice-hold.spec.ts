@@ -94,17 +94,34 @@ test.describe('「振る」の長押しで強さを選ぶ', () => {
     expect(rollsSent(sent)[0]).not.toHaveProperty('power');
   });
 
+  test('Given 「振る」にフォーカス / When Space を強まで押し続けて離す / Then 1 回だけ振り、strong が載る', async ({ page }) => {
+    // Given
+    const { sent } = await openWithNotation(page);
+    await expect(rollButton(page)).toBeEnabled();
+    await rollButton(page).focus();
+
+    // When
+    await page.keyboard.down('Space');
+    await expect(badge(page)).toContainText('強');
+    await page.keyboard.up('Space');
+
+    // Then
+    await expect(logCount(page, 1)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    expect(rollsSent(sent).map((frame) => frame['power'])).toEqual(['strong']);
+  });
+
   test('Given 320×640・文字 200% / When 長押しで札が出る / Then 札は画面からはみ出さず、盤も帯も「振る」も動かない', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 320, height: 640 });
     const { sent } = await openWithNotation(page);
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     await rollButton(page).scrollIntoViewIfNeeded();
+    // 「振る」は押すと 2px 沈む（`.ui-button` の `:active`）。変形を含まない段組みの位置で比べる
     const boxes = () =>
       page.evaluate(() =>
         ['.dice-stage-area', '.dice-form', '.dice-roll'].map((selector) => {
-          const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect();
-          return { selector, x, y, width, height };
+          const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = document.querySelector<HTMLElement>(selector)!;
+          return { selector, offsetLeft, offsetTop, offsetWidth, offsetHeight, scrollY: window.scrollY };
         }),
       );
     const before = await boxes();
