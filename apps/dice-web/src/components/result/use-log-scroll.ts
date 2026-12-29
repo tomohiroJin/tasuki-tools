@@ -39,7 +39,7 @@ const PANEL_SELECTOR = '.dice-rail-panel';
 function exportBase(head: HTMLElement | null): number {
   if (head === null) return 0;
   const top = head.getBoundingClientRect().top;
-  const bottoms = [...head.querySelectorAll<HTMLElement>('.dice-log-export > .ui-button')].map((b) => b.getBoundingClientRect().bottom);
+  const bottoms = [...head.querySelectorAll<HTMLElement>('.dice-log-take > .ui-button')].map((b) => b.getBoundingClientRect().bottom);
   if (bottoms.length === 0) return head.offsetHeight;
   // 知らせの置き場は 1 行の高さを常に持つ（空でも）ので、その 1 行ぶんまでを数える（知らせが 1 行で出入りしても変わらない）
   const status = head.querySelector<HTMLElement>('.dice-log-export-status');

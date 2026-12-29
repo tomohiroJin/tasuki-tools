@@ -167,13 +167,12 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
 
   return (
     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
-      {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
+      {/* 1 行目は見出し・切り替え・リセット、2 行目は書き出し（#910）。知らせと手で選ぶ欄は、その下へ全幅で落ちる */}
       <LogHeader>
+        <LogScopeToggle scope={scope} onChange={onScopeChange} />
+        <LogClear canOperate={canOperate} settledIds={settledIds} onClear={onClear} />
         {/* 時刻の置き場は持ち帰りの帯（全員分）と共有する。絞った行で上書きすると帯の見出しの時刻が変わるので、絞っている間は渡さない */}
-        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared}>
-          <LogScopeToggle scope={scope} onChange={onScopeChange} />
-          <LogClear canOperate={canOperate} settledIds={settledIds} onClear={onClear} />
-        </LogExport>
+        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} />
       </LogHeader>
       <div
         ref={regionRef}

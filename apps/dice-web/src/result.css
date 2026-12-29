@@ -601,24 +601,36 @@
 .dice-log-export {
   display: contents;
 }
-/* 全員 / 自分の切り替え（#899）。見出しの行の中の、書き出しのボタンの後ろ。2 文字のボタンなので部品の最小幅（6rem）と余白は使わず、
-   当たりの下限（44px）と狭い余白にする（脇の幅で「CSV で保存」と 1 行に入れ、見出しの行の高さを増やさない）。選んだ側は地と内側の線で示す（色だけに頼らない。内側の線なので大きさは動かない） */
+/* 全員 / 自分の切り替え（#899・#910）。見出し「ログ」の隣の、1 つの枠の中の 2 つ。書き出しのボタン（丸いチップ）と見分けるため、角は四角寄りにする。
+   選んだ側は地を塗り、字の色と太さも変える（色だけに頼らない）。枠は `outline` で描く（幅と高さを取らないので行が伸びず、強制カラーでも残る） */
 .dice-log-scope {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  border-radius: var(--radius-sm);
+  outline: 1px solid var(--gold-deep);
 }
-.dice-log-scope > .ui-button {
+.dice-log-scope-option {
+  box-sizing: border-box;
   min-inline-size: var(--tap-target);
+  min-block-size: var(--tap-target);
   padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
 }
-.dice-log-scope > .ui-button[aria-pressed='true'] {
-  background: var(--gold-tint);
-  box-shadow: inset 0 0 0 2px var(--gold-deep);
+.dice-log-scope-option[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--coal);
+  font-weight: 700;
 }
-/* 強制カラーでは影と地の色が消え、2 つが同じに見える。選んだ側の字に下線を引く */
+/* 象牙のシートの上の、選んでいない側の字は墨色 */
+.dice-log-sheet .dice-log-scope-option[aria-pressed='false'] {
+  color: var(--coal-soft);
+}
+/* 強制カラーでは地の色が消え、2 つが同じに見える。選んだ側の字に下線を引く */
 @media (forced-colors: active) {
-  .dice-log-scope > .ui-button[aria-pressed='true'] {
+  .dice-log-scope-option[aria-pressed='true'] {
     text-decoration: underline 2px;
   }
 }
@@ -658,19 +670,24 @@
   justify-content: center;
   gap: var(--space-3);
 }
-.dice-log-export > .ui-button {
+/* 書き出しの 2 つは、見出し・切り替えの行の下の 1 行（#910） */
+.dice-log-take {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.dice-log-take > .ui-button {
   flex: 0 0 auto;
   /* 行の幅（シートの幅）を超えない。広い幅では字が収まるので折れず、文字 200% の狭い幅では字が折れて行の中に収まる（#763 が認める形。#769 レビュー 8 回目 1） */
   max-inline-size: 100%;
   /* 語の途中では折れない（シートの `overflow-wrap: anywhere` を継がない）。空白・和文の字の間で折れる（#769 レビュー 9 回目 2） */
   overflow-wrap: normal;
   word-break: normal;
-}
-/* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
-@media (width < 40rem) {
-  .dice-log-head > h2 {
-    flex: 1 1 100%;
-  }
+  /* 2 つを脇の幅（279px）と 320 幅の 1 行に収める（#910）。高さと字の大きさは部品のまま、左右の余白と字間だけを詰める */
+  padding-inline: var(--space-2);
+  letter-spacing: normal;
 }
 /* 象牙のシートの中では、見出しは墨色（要素層の見出しの色は暗い地の字用） */
 .dice-log-sheet .dice-log-head > h2 {

@@ -1,5 +1,6 @@
 /**
- * ログを誰の振りにするかの切り替え（#899）。見出し「ログ」の行の、書き出しのボタンの後ろに置く 2 つのボタンで、選んだ側は `aria-pressed`。
+ * ログを誰の振りにするかの切り替え（#899）。見出し「ログ」のすぐ隣に置く、1 つの枠の中の 2 つのボタンで、選んだ側は `aria-pressed`。
+ * 書き出しのボタンと見分けられるよう、部品の `.ui-button`（丸いチップ）は使わない（#910）。
  * 状態は持たない（作り直されない親の `DiceRail` が持つ）。
  */
 import { LOG_SCOPE_ALL, LOG_SCOPE_LABEL, LOG_SCOPE_MINE } from '../../copy-result';
@@ -17,7 +18,7 @@ export function LogScopeToggle({ scope, onChange }: { scope: LogScope; onChange:
         <button
           key={value}
           type="button"
-          className="ui-button ui-button--secondary ui-button--sm"
+          className="dice-log-scope-option"
           aria-pressed={scope === value}
           onClick={() => onChange(value)}
         >

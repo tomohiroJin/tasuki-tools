@@ -26,7 +26,7 @@ function renderInPanel() {
     define(panel, { scrollTop: 0, ...panelBox });
     // 判断に使う書き出しの高さは、ボタンの最下端（上端 0 からの距離）。知らせの高さ（offsetHeight）は使わない
     exportBox.getBoundingClientRect = () => ({ top: 0, bottom: noticeHeight ?? exportHeight, left: 0, right: 0, width: 0, height: noticeHeight ?? exportHeight, x: 0, y: 0, toJSON: () => ({}) });
-    for (const button of exportBox.querySelectorAll<HTMLElement>('.dice-log-export > .ui-button')) {
+    for (const button of exportBox.querySelectorAll<HTMLElement>('.dice-log-take > .ui-button')) {
       button.getBoundingClientRect = () => ({ top: 0, bottom: exportHeight, left: 0, right: 0, width: 0, height: exportHeight, x: 0, y: 0, toJSON: () => ({}) });
     }
     define(exportBox, { offsetHeight: noticeHeight ?? exportHeight });

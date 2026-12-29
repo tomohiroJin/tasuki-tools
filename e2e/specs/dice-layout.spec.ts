@@ -928,7 +928,7 @@ async function readLogTab(page: Page, send: boolean) {
       list: box(document.querySelector('.dice-log-scroll')),
       entry: box(document.querySelector('.dice-log-scroll .dice-entry')),
       panel: box(panelEl),
-      buttons: [...document.querySelectorAll('.dice-log-export > .ui-button')].map((b) => box(b)),
+      buttons: [...document.querySelectorAll('.dice-log-take > .ui-button')].map((b) => box(b)),
       status: box(document.querySelector('.dice-log-export-status')),
       statusText: document.querySelector('.dice-log-export-status')?.textContent ?? '',
       overflow: panelEl === null ? 0 : panelEl.scrollHeight - panelEl.clientHeight,
@@ -1059,7 +1059,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         for (let i = 0; i < reading.buttons.length; i += 1) {
           const seen = await page.evaluate((index) => {
             const panelEl = document.querySelector<HTMLElement>('.dice-rail-panel');
-            const el = document.querySelectorAll('.dice-log-export > .ui-button')[index];
+            const el = document.querySelectorAll('.dice-log-take > .ui-button')[index];
             if (panelEl === null || el === undefined) return null;
             el.scrollIntoView({ block: 'nearest' });
             const p = panelEl.getBoundingClientRect();
@@ -1234,7 +1234,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         page.evaluate(() => {
           const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
           const list = document.querySelector<HTMLElement>('.dice-log-scroll');
-          const btn = [...document.querySelectorAll<HTMLElement>('.dice-log-export > .ui-button')].find((b) => b.textContent?.includes('Markdown'));
+          const btn = [...document.querySelectorAll<HTMLElement>('.dice-log-take > .ui-button')].find((b) => b.textContent?.includes('Markdown'));
           const status = document.querySelector('.dice-log-export-status');
           const p = panel?.getBoundingClientRect();
           const within = (el: Element | null | undefined): boolean => {
@@ -1311,7 +1311,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
           const innerLeft = rect.left + innerInset;
           const innerRight = rect.right - innerInset;
           // 行の字に加えて、見出しの行（見出し「ログ」と書き出しのボタン）も、輪の内側の端と 2px 以上離す（送る形の中ほどは見出しの行を含む。#769 レビュー 8 回目 2）
-          const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary, .dice-log-head > h2, .dice-log-head .ui-button')];
+          const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary, .dice-log-head > h2, .dice-log-head .ui-button, .dice-log-scope-option')];
           const box = (el: HTMLElement): { left: number; right: number } | null => {
             if (el.classList.contains('ui-button')) {
               const r = el.getBoundingClientRect();

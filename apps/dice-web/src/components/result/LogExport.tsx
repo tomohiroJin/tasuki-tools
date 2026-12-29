@@ -1,11 +1,10 @@
 /**
- * ログの出力（#725・設計 §12.5）。ログの見出しの行に「Markdown でコピー」「CSV で保存」を置く。
+ * ログの出力（#725・設計 §12.5）。ログの見出しの行の 2 行目に「Markdown でコピー」「CSV で保存」を置く。
  * 文言と振る舞いは、うちわけ（`apps/track-web/src/components/TakeHome.tsx`）に揃える。
  *
  * - **出す行（`rows`）は呼ぶ側が決める**（ログの行と同じ。止まった行・動きを減らす設定では全部。未公開の伏せた出目は
  *   `exportRowsOf` が本人の端末でも落としている）。出す行が無いときは押せない
- * - `children` はボタンと知らせの間に置く（#899 の切り替え）。脇の幅（279px）では「CSV で保存」の横に収まり、行が増えない
- *   （見出しの直後に置くと 1 段増え、一覧が縮んで 1024×640 では送る形が変わった）
+ * - 2 つのボタンは 1 つの行の箱（`.dice-log-take`）にまとめ、見出し・切り替えの行から分ける（#910）
  * - 知らせは `role="status"` の 1 か所（最後に押した方の結果。リセットの成功もここ・#909）。コピーに失敗したら、同じ文を選べる欄（`<textarea readonly>`）に出す
  * - 知らせの行は、結果の知らせが無い間、呼ぶ側の一言（`idleNote`。件数の上限・#896）を出す。同じ 1 行に重ねるので、一覧の高さは変わらない。
  *   一言は `role="status"` の外に置く（読み上げを増やさない）
@@ -13,7 +12,6 @@
  *   端末には保存しない（その場でファイルに落とすだけ）
  */
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE, LOG_CLEARED } from '../../copy-result';
 import { downloadTextFile } from '../../platform/download';
@@ -30,7 +28,6 @@ export function LogExport({
   exportStamp,
   idleNote,
   cleared,
-  children,
 }: {
   rows: readonly ExportRow[];
   /** 見出しの時刻の置き場。**無ければ、このログの作り直しごとに取り直す**（作り直されない親が渡す） */
@@ -39,7 +36,6 @@ export function LogExport({
   idleNote: string | null;
   /** 自分のリセットが通った回数 */
   cleared: number;
-  children?: ReactNode;
 }) {
   const markdown = useLogMarkdown(rows, exportStamp);
   const { copy, state, manualOpen } = useManualCopy(markdown);
@@ -93,6 +89,7 @@ export function LogExport({
 
   return (
     <div className="dice-log-export">
+      <div className="dice-log-take">
       <button
         type="button"
         className="ui-button ui-button--secondary"
@@ -124,7 +121,7 @@ export function LogExport({
       >
         {CSV_BUTTON}
       </button>
-      {children}
+      </div>
       <div className="dice-log-status-line">
         <p ref={statusRef} role="status" className="ui-note dice-log-export-status">
           {result}
