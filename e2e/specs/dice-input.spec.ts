@@ -771,15 +771,15 @@ test.describe('文字 200% の電話の、式の誤りの知らせ', () => {
     { width: 320, height: 640 },
     { width: 390, height: 844 },
   ] as const) {
-    test(`Given ${viewport.width}×${viewport.height}・文字 200% / When 読める範囲を超えた修正値で「振る」 / Then 知らせの中心は何にも覆われない`, async ({ page }) => {
+    test(`Given ${viewport.width}×${viewport.height}・文字 200% / When 読める範囲を超えた修正値を入れて Enter / Then 知らせの中心は何にも覆われない`, async ({ page }) => {
       // Given
       await page.setViewportSize(viewport);
       await createRoomAndOpenNumbersDice(page, NAME_A);
       await enlargeText(page);
       await notationInput(page).fill('2D6+5000');
 
-      // When
-      await rollNow(page);
+      // When: Enter で送る（「振る」のクリックは、ブラウザがフォーカスのためにページを送り、知らせがたまたま見える）
+      await notationInput(page).press('Enter');
 
       // Then
       const notice = page.locator('.dice-notice-text');
