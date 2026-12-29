@@ -50,6 +50,14 @@ export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number
     .slice(0, LOG_VIEW_LIMIT);
 }
 
+/** ログの行と書き出しに出す範囲（全員 / 自分の振りだけ・#899） */
+export type LogScope = 'all' | 'mine';
+
+/** その振りを範囲に含めるか。`shownRollsOf` の結果に掛ける（先に絞ると、全員分では出ない古い自分の振りが出る） */
+export function isInLogScope(roll: RollView, scope: LogScope, viewerId: string): boolean {
+  return scope === 'all' || roll.by.id === viewerId;
+}
+
 /** 上限まで残りがこの件数以下になったら、古い振りが消える前に知らせる */
 const LOG_NOTICE_REMAINING = 20;
 

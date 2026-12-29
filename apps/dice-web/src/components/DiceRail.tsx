@@ -5,6 +5,7 @@
  * - **広い幅（64rem 以上）**: 上から 直前の札 → タブ「パターン」「ログ N」→ 中ほど（パターンの札か、ログ）→ 式と「振る」。
  *   中ほどだけが切り替わり、脇の箱の大きさは変わらない。DOM の順も見た目の順も同じ（Tab の順と一致する）
  * - **積む幅**: 直前の札と「ログ N」（下からのシート）→ 保存したパターンの選ぶ欄と「式を組む」→ 下端に留めた式と「振る」
+ * - ログの「全員 / 自分」（#899）はここが持つ（ログは開き直すたびに作り直す）。端末には覚えない
  * - ログは既定で閉じる。開いている間だけ中身（行・書き出し）を DOM に持つ
  * - 幅の判定は `useWideRail`（CSS の 64rem の段と同じ境目）
  */
@@ -15,6 +16,7 @@ import { CLOSE_BUTTON } from '../copy';
 import { BUILD_BUTTON, BUILD_BUTTON_WIDE, NOTATION_HINT, PATTERN_TAB, RAIL_LABEL, RAIL_TABS_LABEL } from '../copy-input';
 import { LOG_HEADING, logTabLabel } from '../copy-result';
 import { shownRollsOf } from '../dice-view';
+import type { LogScope } from '../dice-view';
 import { useRollDraft } from '../hooks/use-roll-draft';
 import { useSavedPatterns } from '../hooks/use-saved-patterns';
 import { useSheet } from '../hooks/use-sheet';
@@ -55,6 +57,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   const wide = useWideRail();
   const baseId = useId();
   const [tab, setTab] = useState<RailTabId>('patterns');
+  const [logScope, setLogScope] = useState<LogScope>('all');
   const roll = useRollDraft({ canOperate, rolling, onRoll });
   const saved = useSavedPatterns();
   const panel = useSheet();
@@ -68,7 +71,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
 
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const logLabel = logTabLabel(shown.length);
-  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp };
+  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp, scope: logScope, onScopeChange: setLogScope };
 
   const buildButton = (label: string, className: string) => (
     <button ref={panel.triggerRef} type="button" className={className} aria-haspopup="dialog" onClick={panel.show}>

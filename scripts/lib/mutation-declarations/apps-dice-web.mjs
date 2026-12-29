@@ -851,11 +851,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3897,
-    label: "ログのシートの中のスクロール領域（.dice-log-sheet .dice-log-scroll）の高さの上限（60dvh）を外す",
+    label: "ログのシートの中のスクロール領域（.dice-log-sheet .dice-log-scroll）の固定の高さ（60dvh）を外す",
     patch: "m3897-dice-log-scroll-height-uncapped.patch",
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。ログは下の全幅の段になったので、上限が無いと 50 件でページが際限なく伸びる。",
+    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。ログは下の全幅の段になったので、高さが無いと件数でシートが伸び縮みし、切り替え（#899）が指の下から動く。",
   },
   {
     id: 3898,

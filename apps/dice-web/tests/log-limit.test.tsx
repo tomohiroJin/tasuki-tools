@@ -80,7 +80,7 @@ describe('出力の行はログの行と同じ件数', () => {
 
 describe('ログの件数の知らせ', () => {
   const renderLog = (count: number) =>
-    render(<RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />);
+    render(<RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />);
   const notice = (container: HTMLElement): Element | null => container.querySelector('.dice-log-limit');
 
   it('Given 179 件 / When 見る / Then 知らせの要素が無い', () => {
@@ -145,7 +145,7 @@ describe('知らせが出る・文が変わる・消えるときの読んでい�
   };
 
   const log = (count: number) => (
-    <RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />
+    <RollLog rolls={settledRolls(count)} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />
   );
 
   it.each([

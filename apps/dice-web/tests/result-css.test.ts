@@ -39,7 +39,7 @@ describe('ログの行の色の印', () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch)\(/);
   });
 
-  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では dvh の式で抑える（生の px を書かない）', () => {
+  it('Given ログの領域 / When 規則を読む / Then 自分の中でスクロールし、ブラウザの錨は切り、脇では残りの高さを取り（flex）、シートの中では dvh の式の固定の高さ（件数で変わらない・#899。生の px を書かない）', () => {
     const body = foundBody(rulesOf(css, '.dice-log-scroll'), '.dice-log-scroll');
     expect(body).toMatch(/overflow-y:\s*auto;/);
     expect(body).toMatch(/overflow-anchor:\s*none;/);
@@ -48,7 +48,7 @@ describe('ログの行の色の印', () => {
     expect(body).toMatch(/min-block-size:\s*0;/);
     expect(body).not.toMatch(/max-block-size/);
     const sheet = foundBody(rulesOf(css, '.dice-log-sheet .dice-log-scroll'), '.dice-log-sheet .dice-log-scroll');
-    expect(sheet).toMatch(/max-block-size:\s*60dvh;/);
+    expect(sheet).toMatch(/(?<![-\w])block-size:\s*60dvh;/);
     expect(code).not.toMatch(/(?:block-size|height):\s*[\d.]+px/);
   });
 

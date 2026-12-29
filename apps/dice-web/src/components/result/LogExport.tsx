@@ -4,11 +4,14 @@
  *
  * - **出す行（`rows`）は呼ぶ側が決める**（ログの行と同じ。止まった行・動きを減らす設定では全部。未公開の伏せた出目は
  *   `exportRowsOf` が本人の端末でも落としている）。出す行が無いときは押せない
+ * - `children` はボタンと知らせの間に置く（#899 の切り替え）。脇の幅（279px）では「CSV で保存」の横に収まり、行が増えない
+ *   （見出しの直後に置くと 1 段増え、一覧が縮んで 1024×640 では送る形が変わった）
  * - 知らせは `role="status"` の 1 か所（最後に押した方の結果）。コピーに失敗したら、同じ文を選べる欄（`<textarea readonly>`）に出す
  * - 時刻と時間帯は、押す操作に使う文を作るとき（出す行が変わったとき）に端末の時計から取る。CSV の名前は押したときに読む。
  *   端末には保存しない（その場でファイルに落とすだけ）
  */
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useManualCopy, ManualCopyField } from '@tasuki/invite-ui';
 import { COPY_BUTTON, COPY_DONE, COPY_FAILED, COPY_MANUAL_FIELD, CSV_BUTTON, CSV_DONE } from '../../copy-result';
 import { downloadTextFile } from '../../platform/download';
@@ -20,10 +23,12 @@ import { useLogMarkdown, type ExportStampStore } from './use-log-markdown';
 export function LogExport({
   rows,
   exportStamp,
+  children,
 }: {
   rows: readonly ExportRow[];
   /** 見出しの時刻の置き場。**無ければ、このログの作り直しごとに取り直す**（作り直されない親が渡す） */
   exportStamp?: ExportStampStore | undefined;
+  children?: ReactNode;
 }) {
   const markdown = useLogMarkdown(rows, exportStamp);
   const { copy, state, manualOpen } = useManualCopy(markdown);
@@ -71,6 +76,7 @@ export function LogExport({
       >
         {CSV_BUTTON}
       </button>
+      {children}
       <p ref={statusRef} role="status" className="ui-note dice-log-export-status">
         {last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : ''}
       </p>

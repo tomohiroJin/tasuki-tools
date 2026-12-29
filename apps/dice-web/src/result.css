@@ -493,7 +493,7 @@
 }
 
 /* ── ログのスクロールと公開の操作 ─────────────────────────────── */
-/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。脇では残りの高さを取り、シートの中では画面の 6 割まで。
+/* ログは自分の領域の中でスクロールする（画面全体を伸ばさない）。脇では残りの高さを取り、シートの中では画面の 6 割。
    `position: relative` は、各行の `offsetTop` を領域の中身の上端から測るため（錨の計算の基準）。
    ブラウザのスクロールの錨は切る（Safari は持たないので、`result/log-scroll.ts` の錨に 1 本化して挙動を揃える） */
 .dice-log-scroll {
@@ -509,9 +509,11 @@
   overflow-anchor: none;
   scrollbar-gutter: stable;
 }
+/* シートの中の一覧は、件数に依らず同じ高さ（#899）。中身の高さにすると、「自分」で行が減るたびにシートが縮み、
+   押した切り替えが指の下から動いた。`flex-shrink` は残すので、低い画面では縮む */
 .dice-log-sheet .dice-log-scroll {
   flex: 0 1 auto;
-  max-block-size: 60dvh;
+  block-size: 60dvh;
 }
 /* 続きがあるとき（`data-more-below="true"`。`useLogScroll` が付ける）は、下端を薄く消して、行が半分で切れたまま見えないようにする（続きがあることの手がかり）。
    末尾までスクロールすると消える（#769 レビュー 2 回目 4）。マスクの色は不透明であれば何でもよい */
@@ -576,6 +578,21 @@
 }
 .dice-log-export {
   display: contents;
+}
+/* 全員 / 自分の切り替え（#899）。見出しの行の中の、書き出しのボタンの後ろ。2 文字のボタンなので部品の最小幅（6rem）と余白は使わず、
+   当たりの下限（44px）と狭い余白にする（脇の幅で「CSV で保存」と 1 行に入れ、見出しの行の高さを増やさない）。選んだ側は地と内側の線で示す（色だけに頼らない。内側の線なので大きさは動かない） */
+.dice-log-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dice-log-scope > .ui-button {
+  min-inline-size: var(--tap-target);
+  padding-inline: var(--space-3);
+}
+.dice-log-scope > .ui-button[aria-pressed='true'] {
+  background: var(--gold-tint);
+  box-shadow: inset 0 0 0 2px var(--gold-deep);
 }
 .dice-log-export > .ui-button {
   flex: 0 0 auto;

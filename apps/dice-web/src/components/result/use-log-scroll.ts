@@ -103,11 +103,13 @@ function syncPanelScroll(panel: HTMLElement, mid: boolean): void {
   else delete panel.dataset.moreAbove;
 }
 
-export function useLogScroll() {
+/** `viewKey` が変わったら（出す行の範囲を替えた・#899）、錨を捨てて先頭から見せる */
+export function useLogScroll(viewKey: string) {
   const regionRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLElement>(null);
   /** 前の描画の終わり（またはスクロール）で覚えた、見えている先頭の行 */
   const anchorRef = useRef<LogAnchor | null>(null);
+  const viewKeyRef = useRef(viewKey);
   /** 広い幅の中ほどが送る形か（一覧は送らず、キーの停止点にしない） */
   const [mid, setMid] = useState(false);
   /** 前に測った時に送る形だったか（送る形に変わった時だけ、先頭の行を見せる） */
@@ -130,6 +132,11 @@ export function useLogScroll() {
   useLayoutEffect(() => {
     const region = regionRef.current;
     if (region === null) return;
+    if (viewKeyRef.current !== viewKey) {
+      // 行の顔ぶれが替わるので、前の行を追わない（残っていても消えていても先頭）
+      viewKeyRef.current = viewKey;
+      anchorRef.current = null;
+    }
     const rows = measureRows(region);
     const next = restoreScrollTop(anchorRef.current, rows);
     if (Math.abs(region.scrollTop - next) >= 1) region.scrollTop = next;

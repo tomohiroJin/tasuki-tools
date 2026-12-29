@@ -1,5 +1,5 @@
 /**
- * ダイスのログの見出し行（「ログ」と「Markdown でコピー」「CSV で保存」。持ち帰りに入れる帯は #766 で主の列へ出した）が、重ならず・詰まらず・揃うこと（#763）。
+ * ダイスのログの見出し行（「ログ」と「Markdown でコピー」「CSV で保存」、#899 の「全員」「自分」。持ち帰りに入れる帯は #766 で主の列へ出した）が、重ならず・詰まらず・揃うこと（#763）。
  *
  * 利用者の言葉（当時）:「（ダイス）ログタイトルと持ち帰りに入れるやマークダウン CSV が横並びにかぶっている」。いまは持ち帰りに入れる帯が見出しの行に無い。
  * 直す前の実測（幅 320〜1280 の 14 通り × 文字 100%・200% = 28 通り）では、箱どうしの食い込みは 0 件だったが、
@@ -47,7 +47,7 @@ const overlapH = (a: Box, b: Box): number => Math.min(a.bottom, b.bottom) - Math
 
 async function expectHeadClean(page: Page, label: string): Promise<void> {
   const { head, items } = await headBoxes(page);
-  expect(items.length, `${label}: 見出し 1 つとボタン 2 つ（持ち帰りに入れる帯は主の列。#766・2026-12-14）`).toBe(3);
+  expect(items.length, `${label}: 見出し 1 つと、書き出しのボタン 2 つ・全員 / 自分の 2 つ（#899。持ち帰りに入れる帯は主の列。#766・2026-12-14）`).toBe(5);
   const [title, ...buttons] = items as [Box, ...Box[]];
   expect(Math.abs(title.left - head.left), `${label}: 見出しは行の左端`).toBeLessThan(1);
   for (let i = 0; i < items.length; i += 1) {

@@ -34,9 +34,17 @@ function stateOf(roll: RollView): ExportState {
   return roll.revealed ? 'revealed' : 'hidden';
 }
 
-/** ログに出ている行だけの、出力の行（書き出し・持ち帰りの帯が使う。出る行の判断は `shownRollsOf`） */
-export function logExportRowsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): ExportRow[] {
-  const shown = new Set(shownRollsOf(rolls, sinceReceivedMs, reducedMotion));
+/**
+ * ログに出ている行だけの、出力の行（書き出し・持ち帰りの帯が使う。出る行の判断は `shownRollsOf`）。
+ * `keep` は出る行をさらに絞る（ログの「自分」・#899。持ち帰りの帯は渡さない）
+ */
+export function logExportRowsOf(
+  rolls: readonly RollView[],
+  sinceReceivedMs: number,
+  reducedMotion: boolean,
+  keep: (roll: RollView) => boolean = () => true,
+): ExportRow[] {
+  const shown = new Set(shownRollsOf(rolls, sinceReceivedMs, reducedMotion).filter(keep));
   return exportRowsOf(rolls, (roll) => shown.has(roll));
 }
 

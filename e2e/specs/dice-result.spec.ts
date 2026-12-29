@@ -448,6 +448,75 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
   });
 });
 
+/**
+ * @requirements #899（ログを「自分の振り」に絞る。絞りはこの画面だけで、ログの行と書き出しに効く）
+ */
+test.describe('ダイスのログは「自分」の振りに絞れる', () => {
+  test('Given 2 人が 1 回ずつ振った / When 「自分」を選ぶ / Then 自分の行だけになり、タブ・シートを経ても保ち、コピーにも自分の行だけが入り、一覧の箱と切り替えは動かない', async ({
+    page,
+    openPeer,
+    context,
+  }) => {
+    // Given
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const b = (await openPeer('dice-result-scope')).page;
+    await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    await roll(page, '2D6');
+    await openLog(page);
+    await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+    await roll(b, '1D4');
+    await expect(logEntries(page)).toHaveCount(2, { timeout: SETTLE_TIMEOUT_MS });
+    const scope = page.getByRole('group', { name: 'ログに出す振り' });
+    const mine = scope.getByRole('button', { name: '自分', exact: true });
+    await expect(scope.getByRole('button', { name: '全員', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const boxes = async () => ({ list: await logScroller(page).boundingBox(), toggle: await mine.boundingBox() });
+
+    for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+      await closeSheets(page);
+      await page.setViewportSize({ width, height });
+      await openLog(page);
+      await scope.getByRole('button', { name: '全員', exact: true }).click();
+      await expect(logEntries(page)).toHaveCount(2);
+      await expectPainted(page);
+      const before = await boxes();
+
+      // When
+      await mine.click();
+
+      // Then: 自分の行だけ。一覧の箱と押したボタンは動かない
+      await expect(logEntries(page)).toHaveCount(1);
+      await expect(logEntries(page)).toContainText(NAME_A);
+      await expectPainted(page);
+      // 押した直後は、ボタンの押し込み（transform の遷移 120ms）が戻る途中でありうるので、戻るまで待って比べる
+      await expect.poll(boxes, { message: `${width}: 切り替えで一覧の箱とボタンが動かない` }).toEqual(before);
+      await expect(page.getByRole(width >= 1024 ? 'tab' : 'button', { name: 'ログ 2', exact: true, includeHidden: true })).toHaveCount(1);
+    }
+
+    // Then: シートを閉じて開き直しても保つ
+    await closeSheets(page);
+    await openLog(page);
+    await expect(mine).toHaveAttribute('aria-pressed', 'true');
+    await expect(logEntries(page)).toHaveCount(1);
+
+    // Then: 広い幅へ替え、パターンのタブへ移って戻っても保つ
+    await closeSheets(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openLog(page);
+    await page.getByRole('tab', { name: 'パターン', exact: true }).click();
+    await openLog(page);
+    await expect(mine).toHaveAttribute('aria-pressed', 'true');
+    await expect(logEntries(page)).toHaveCount(1);
+
+    // Then: コピーに入るのは自分の行だけ（通し番号は 1 から）
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+    await copyButton(page).click();
+    await expect(page.locator('.dice-log-export-status')).toHaveText('コピーしました');
+    const rows = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').slice(4).filter((line) => line !== '');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatch(new RegExp(`^\\| 1 \\| ${NAME_A} \\| 2D6 \\|`));
+  });
+});
+
 test.describe('ダイスのログの操作は、どの幅でも押せる大きさで重ならず、横に溢れない', () => {
   test('Given 自分のふせた振りがある / When 320・768・1280・1920 でログを開いて測る / Then 押せる操作は 44px 以上で重ならず、横に溢れない', async ({ page }) => {
     // Given: 出力の 2 つと、「みんなに見せる」が出ている
