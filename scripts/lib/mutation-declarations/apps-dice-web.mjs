@@ -2696,7 +2696,7 @@ export const PKG_MUTATIONS = [
     patch: "apps-dice-web--log-full-notice-never.patch",
     pkg: "apps/dice-web",
     tests: ["tests/log-limit.test.tsx"],
-    note: "#896。200 件でも「超えると消える」のままになる。",
+    note: "#896。200 件でも「もうすぐ 200 件」のままになる。",
   },
   {
     label: "「ログ N」の N を、見せる件数で切らない止まった振りの数にする",
@@ -2704,6 +2704,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/dice-rail.test.tsx"],
     note: "#896。行は 200 件のまま、タブ・ボタンの字だけが 219・220 と動く。",
+  },
+  {
+    label: "先頭の行の上（件数の知らせの範囲）にいる間も、先頭の行を錨にする",
+    patch: "apps-dice-web--log-anchor-inside-notice.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-scroll.test.ts"],
+    note: "#896。知らせの分だけ送っていると、次の新しい行が上に隠れる。",
   },
   {
     label: "件数の知らせを、一覧のスクロール領域の外に置く",

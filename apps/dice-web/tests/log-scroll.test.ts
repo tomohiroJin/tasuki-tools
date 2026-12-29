@@ -24,6 +24,15 @@ describe('anchorOf', () => {
     expect(anchorOf(base, 0)).toBeNull();
   });
 
+  /** @requirements #896（先頭の行の上に件数の知らせがあるとき、知らせの範囲はいちばん上） */
+  it.each([30, 67])('Given 先頭の行の上端が 67px / When 上端より下へ送っていない（%ipx） / Then null（いちばん上を見ている）', (scrollTop) => {
+    expect(anchorOf([{ id: 'a', top: 67, height: 79 }], scrollTop)).toBeNull();
+  });
+
+  it('Given 先頭の行の上端が 67px / When その行を読み進めた / Then その行が錨', () => {
+    expect(anchorOf([{ id: 'a', top: 67, height: 79 }], 68)).toEqual({ rowId: 'a', offsetPx: -1 });
+  });
+
   it('Given 2 行目の途中まで読み進めた / When 錨を取る / Then 見えている先頭の行と、領域の上端からの距離', () => {
     expect(anchorOf(base, 50)).toEqual({ rowId: 'b', offsetPx: -10 });
   });

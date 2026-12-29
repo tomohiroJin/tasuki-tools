@@ -11,8 +11,12 @@
 diff --git a/apps/dice-web/src/result/log-scroll.ts b/apps/dice-web/src/result/log-scroll.ts
 --- a/apps/dice-web/src/result/log-scroll.ts
 +++ b/apps/dice-web/src/result/log-scroll.ts
-@@ -23,3 +23,3 @@
+@@ -24,7 +24,7 @@
+  * 行の上には件数の知らせが載ることがあり（#896）、その範囲で行を錨にすると、足された新しい行が上に隠れる
+  */
  export function anchorOf(rows: readonly LogRowBox[], scrollTop: number): LogAnchor | null {
--  if (scrollTop <= 0) return null;
-+  if (scrollTop < 0) return null;
+-  if (scrollTop <= (rows[0]?.top ?? 0)) return null;
++  if (scrollTop < (rows[0]?.top ?? 0)) return null;
    const last = rows[rows.length - 1];
+   if (last === undefined) return null;
+   // 下端が見えている範囲の上端より下にある、最初の行。無ければ（末尾を越えて読んでいる）最後の行

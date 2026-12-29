@@ -90,12 +90,12 @@ describe('ログの件数の知らせ', () => {
 
   it.each([180, 199])('Given %i 件 / When 見る / Then もうすぐ消えるので書き出しで残せる、と知らせる', (count) => {
     const { container } = renderLog(count);
-    expect(notice(container)).toHaveTextContent('もうすぐ上限です。直近 200 件より前の振りは消えます。コピー・CSV で残せます');
+    expect(notice(container)).toHaveTextContent('もうすぐ 200 件。コピーで残せます');
   });
 
   it.each([200, 205])('Given %i 件 / When 見る / Then 上限に届いていると知らせ、行は 200 件', (count) => {
     const { container } = renderLog(count);
-    expect(notice(container)).toHaveTextContent('直近 200 件まで残ります。それより前の振りは消えます。コピー・CSV で残せます');
+    expect(notice(container)).toHaveTextContent('直近 200 件まで。コピーで残せます');
     expect(container.querySelectorAll('.dice-entry')).toHaveLength(LOG_VIEW_LIMIT);
   });
 
@@ -121,7 +121,7 @@ describe('知らせが出る・文が変わる・消えるときの読んでい�
       get(this: HTMLElement) {
         if (this.dataset.roll === undefined) return 0;
         const found = this.closest('.dice-log-scroll')?.querySelector('.dice-log-limit');
-        const height = found === null || found === undefined ? 0 : NOTICE_HEIGHT[found.textContent?.includes('それより') ? 'full' : 'near']!;
+        const height = found === null || found === undefined ? 0 : NOTICE_HEIGHT[found.textContent?.includes('まで') ? 'full' : 'near']!;
         return height + [...(this.parentElement?.children ?? [])].indexOf(this) * ROW;
       },
     });
@@ -140,7 +140,7 @@ describe('知らせが出る・文が変わる・消えるときの読んでい�
   /** 行の画面の上の位置（領域の外の上に知らせがあれば、領域ごとその高さだけ下がる） */
   const screenTop = (container: HTMLElement, region: HTMLElement, row: HTMLElement): number => {
     const outside = container.querySelector('.dice-log > .dice-log-limit');
-    const pushed = outside === null ? 0 : NOTICE_HEIGHT[outside.textContent?.includes('それより') ? 'full' : 'near']!;
+    const pushed = outside === null ? 0 : NOTICE_HEIGHT[outside.textContent?.includes('まで') ? 'full' : 'near']!;
     return pushed + row.offsetTop - region.scrollTop;
   };
 
@@ -166,5 +166,18 @@ describe('知らせが出る・文が変わる・消えるときの読んでい�
 
     const after = screenTop(container, region, container.querySelector<HTMLElement>(`[data-roll="${id}"]`)!);
     expect(after).toBe(before);
+  });
+
+  /** 知らせは行の上にあるので、知らせの分だけ送っても、まだいちばん上の行を見ていない所には来ていない */
+  it('Given 知らせの範囲まで送っただけ（先頭の行の上端より上） / When 新しい行が足される / Then 先頭へ戻り、新しい行が上に隠れない', () => {
+    defineLayout();
+    const { rerender } = render(log(190));
+    const region = screen.getByRole('region', { name: 'ログの一覧' });
+    Object.defineProperty(region, 'scrollTop', { configurable: true, writable: true, value: 30 });
+    fireEvent.scroll(region);
+
+    rerender(log(191));
+
+    expect(region.scrollTop).toBe(0);
   });
 });

@@ -19,9 +19,12 @@ export interface LogAnchor {
   readonly offsetPx: number;
 }
 
-/** いちばん上（`scrollTop` が 0 以下）を見ているときは null（新しい行が見えるように、錨を持たない） */
+/**
+ * いちばん上を見ているときは null（新しい行が見えるように、錨を持たない）。いちばん上は、**先頭の行の上端まで**。
+ * 行の上には件数の知らせが載ることがあり（#896）、その範囲で行を錨にすると、足された新しい行が上に隠れる
+ */
 export function anchorOf(rows: readonly LogRowBox[], scrollTop: number): LogAnchor | null {
-  if (scrollTop <= 0) return null;
+  if (scrollTop <= (rows[0]?.top ?? 0)) return null;
   const last = rows[rows.length - 1];
   if (last === undefined) return null;
   // 下端が見えている範囲の上端より下にある、最初の行。無ければ（末尾を越えて読んでいる）最後の行

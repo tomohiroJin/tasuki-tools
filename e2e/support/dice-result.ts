@@ -294,7 +294,7 @@ export function csvButton(page: Page): Locator {
 const SCROLL_EVENT_TIMEOUT_MS = 2000;
 
 /**
- * ログの領域を、送れる範囲の `ratio` の位置へ送り、製品がその位置を受け取るまで待つ。
+ * ログの領域を、送れる範囲の割合（`ratio`）か先頭からの距離（`px`）の位置へ送り、製品がその位置を受け取るまで待つ。
  *
  * `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
  * 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む。
@@ -302,11 +302,11 @@ const SCROLL_EVENT_TIMEOUT_MS = 2000;
  * イベントが届いても、製品の錨（`use-log-scroll.ts` の layout effect）が古い位置へ戻していることがある（戻した後も、待ち行列のイベントは届く）。
  * 届いたら位置が目標の近く（±2px）かを見て、離れていれば書き直して待ち直す。上限は全体で 2 秒
  */
-export async function scrollLogTo(page: Page, ratio: number): Promise<void> {
+export async function scrollLogTo(page: Page, to: { readonly ratio: number } | { readonly px: number }): Promise<void> {
   const scrolled = await logScroller(page).evaluate(
-    (el, { limitMs, at }) =>
+    (el, { limitMs, to: goal }) =>
       new Promise<string>((resolve) => {
-        const target = (el.scrollHeight - el.clientHeight) * at;
+        const target = 'px' in goal ? goal.px : (el.scrollHeight - el.clientHeight) * goal.ratio;
         const near = (): boolean => Math.abs(el.scrollTop - target) <= 2;
         let writes = 0;
         const finish = (result: string): void => {
@@ -332,7 +332,7 @@ export async function scrollLogTo(page: Page, ratio: number): Promise<void> {
         el.addEventListener('scroll', onScroll);
         write();
       }),
-    { limitMs: SCROLL_EVENT_TIMEOUT_MS, at: ratio },
+    { limitMs: SCROLL_EVENT_TIMEOUT_MS, to },
   );
   expect(scrolled, 'ログの領域を書いた位置へスクロールした（目標の近くで scroll イベントが届いた）').not.toMatch(/^timeout/);
 }
