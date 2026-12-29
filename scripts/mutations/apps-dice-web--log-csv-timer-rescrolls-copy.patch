@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -55,7 +55,7 @@
+     // 見える範囲の外にあるときだけ、最小の量で送る。動きは足さない（アニメーションを付けず、即座に送る。動きを減らす設定でも変わらない）
+     if (typeof status.scrollIntoView === 'function') status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+     // 出ている文で見る（`csvDone` で見ると、CSV の後にコピーを押した人を、CSV の時計が切れた時に送り直す）
+-  }, [pressed, result]);
++  }, [pressed, state, csvDone]);
+ 
+   return (
+     <div className="dice-log-export">
