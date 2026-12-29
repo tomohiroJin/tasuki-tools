@@ -397,18 +397,19 @@ test.describe('ダイスのログの件数の知らせが出る・文が変わ�
 });
 
 test.describe('ダイスのログの件数の知らせは、低い画面でも最新の行を隠さない', () => {
-  test('Given 1024×640 で 180 件のログのいちばん上 / When 知らせの分だけ送ってから、もう 1 人が振る / Then 先頭の行は一覧に丸ごと入り、知らせは 1 行で、新しい行が一覧の中に見える', async ({
+  test('Given 1024×640 で 181 件のログのいちばん上 / When 知らせの分だけ送ってから、もう 1 人が振る / Then 先頭の行は一覧に丸ごと入り、知らせは 1 行で、新しい行が一覧の中に見える', async ({
     page,
     openPeer,
   }) => {
-    // Given: A が読む側
+    // Given: A が読む側。181 件にするのは、もう 1 人が転がしている間（中継の作り物が 1 件減り、行は 180 件）も知らせが残るようにするため
+    // （180 件だと転がっている間に知らせが消え、知らせの範囲を錨にする壊れを通してしまう）
     await page.setViewportSize({ width: 1024, height: 640 });
-    await relayDice(page, { padTo: 180 });
+    await relayDice(page, { padTo: 181 });
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-low');
     await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
     await openLog(page);
-    await expect(logEntries(page)).toHaveCount(180, { timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(page)).toHaveCount(181, { timeout: SETTLE_TIMEOUT_MS });
     const notice = page.locator('.dice-log-limit');
     await expect(notice).toHaveCount(1);
     await expectPainted(page);
