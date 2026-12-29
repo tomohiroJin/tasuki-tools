@@ -317,7 +317,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS, { timeout: SETTLE_TIMEOUT_MS });
 
     // 領域を下の方へ（いちばん下だと、頭打ちで落ちる行が目印になりうる）。見えている先頭の行を目印にする
-    await scrollLogTo(b, { ratio: 0.6 });
+    await scrollLogTo(b, 0.6);
     await expect.poll(() => logScroller(b).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     const anchor = await firstVisibleEntry(b);
     expect(anchor.id, '目印は作り物の行').toMatch(/^ghost-\d+$/);
@@ -348,12 +348,38 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
   });
 });
 
-test.describe('ダイスのログの件数の知らせが出る・文が変わるとき、読んでいる行は動かない', () => {
+/** 件数の知らせが 1 行で、横に溢れないこと */
+async function expectOneLineNotice(page: Page, label: string): Promise<void> {
+  const size = await page.locator('.dice-log-limit').evaluate((el) => ({
+    lines: el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
+    overflow: el.scrollWidth - el.clientWidth,
+    page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(Math.round(size.lines), `${label}: 知らせは 1 行`).toBe(1);
+  expect(size.overflow, `${label}: 知らせが横に溢れない`).toBeLessThanOrEqual(0);
+  expect(size.page, `${label}: 画面が横に溢れない`).toBeLessThanOrEqual(0);
+}
+
+/** 一覧の箱の上端と高さ（px） */
+async function listBox(page: Page): Promise<{ top: number; height: number }> {
+  return logScroller(page).evaluate((el) => {
+    const { top, height } = el.getBoundingClientRect();
+    return { top, height };
+  });
+}
+
+function expectWithin1px(actual: Record<string, number>, expected: Record<string, number>, label: string): void {
+  for (const [key, value] of Object.entries(expected)) {
+    expect(Math.abs(actual[key]! - value), `${label}: ${key}（${String(value)} → ${String(actual[key])}）`).toBeLessThanOrEqual(1);
+  }
+}
+
+test.describe('ダイスのログの件数の知らせが出る・文が変わるとき、一覧と読んでいる行は動かない', () => {
   for (const [width, height] of [
     [1280, 800],
     [1024, 640],
   ] as const) {
-    test(`Given ${width}×${height} で途中の行を読んでいる / When 中継の件数が 179→180・199→200 に増える / Then 読んでいる行の画面の上の位置は 1px 以内・送る形は変わらない`, async ({
+    test(`Given ${width}×${height} で途中の行を読んでいる / When 中継の件数が 179→180・199→200 に増える / Then 一覧の箱と読んでいる行の位置は 1px 以内・送る形は変わらない`, async ({
       page,
     }) => {
       // Given: 中継は `options` を読み直すので、`padTo` を書き換えると次のフレームから効く
@@ -368,10 +394,11 @@ test.describe('ダイスのログの件数の知らせが出る・文が変わ�
       await expect(notice).toHaveCount(0);
       await expect(panel, '一覧が自分で送る形').not.toHaveAttribute('data-log-scroll');
 
-      /** 途中の行を目印にして、件数を `count` にする振りを 1 回行い、目印が動かないことを見る */
+      /** 途中の行を目印にして、件数を `count` にする振りを 1 回行い、一覧と目印が動かないことを見る */
       const growTo = async (count: number): Promise<void> => {
-        await scrollLogTo(page, { ratio: 0.6 });
+        await scrollLogTo(page, 0.6);
         const anchor = await firstVisibleEntry(page);
+        const list = await listBox(page);
         options.padTo = count;
         await roll(page, '1D6');
         await expect(logEntries(page)).toHaveCount(count, { timeout: SETTLE_TIMEOUT_MS });
@@ -379,8 +406,10 @@ test.describe('ダイスのログの件数の知らせが出る・文が変わ�
         await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
         await expect(notice).toHaveCount(1);
         await expectPainted(page);
+        expectWithin1px(await listBox(page), list, `${count} 件: 一覧の箱`);
         expect(Math.abs((await entryTop(page, anchor.id)) - anchor.top), `${count} 件: 読んでいる行の位置が動かない`).toBeLessThanOrEqual(1);
         await expect(panel, `${count} 件: 送る形が変わらない`).not.toHaveAttribute('data-log-scroll');
+        await expectOneLineNotice(page, `${count} 件`);
       };
 
       // When / Then: 知らせが出る（179 → 180）
@@ -393,53 +422,64 @@ test.describe('ダイスのログの件数の知らせが出る・文が変わ�
       await growTo(200);
       await expect(notice).toHaveText(LOG_FULL_NOTICE);
     });
+
+    test(`Given ${width}×${height} のいちばん上に内訳つきの 2D6 の行 / When 知らせの無い件数と有る件数を届ける / Then 一覧の箱と先頭の行の見え方は同じ`, async ({
+      page,
+    }) => {
+      // Given: 作り物は添字が 5 の倍数の行がふせ。先頭の添字は「件数 − 1」なので、179・180・200 件はどれも伏せていない 2D6
+      await page.setViewportSize({ width, height });
+      const options = { padTo: 179 };
+      const relay = await relayDice(page, options);
+      await createRoomAndOpenDice(page, NAME_A);
+      await openLog(page);
+      await expect(logEntries(page)).toHaveCount(179, { timeout: SETTLE_TIMEOUT_MS });
+      await expect(page.locator('.dice-log-limit')).toHaveCount(0);
+
+      /** 先頭の行の、一覧の上端からの位置・高さ・一覧の中に見えている高さ */
+      const firstRow = async (): Promise<Record<string, number>> => {
+        await expect(logEntries(page).first().locator('.dice-entry-more'), '先頭は内訳つきの行').toHaveCount(1);
+        await expectPainted(page);
+        return logEntries(page)
+          .first()
+          .evaluate((row) => {
+            const list = row.closest('.dice-log-scroll')!.getBoundingClientRect();
+            const box = row.getBoundingClientRect();
+            return { offset: box.top - list.top, height: box.height, shown: Math.min(box.bottom, list.bottom) - Math.max(box.top, list.top) };
+          });
+      };
+      const list = await listBox(page);
+      const row = await firstRow();
+
+      // When / Then
+      for (const count of [180, 200]) {
+        options.padTo = count;
+        relay.resend();
+        await expect(logEntries(page)).toHaveCount(count);
+        await expect(page.locator('.dice-log-limit')).toHaveCount(1);
+        expectWithin1px(await firstRow(), row, `${count} 件: 先頭の行`);
+        expectWithin1px(await listBox(page), list, `${count} 件: 一覧の箱`);
+      }
+    });
   }
-});
 
-test.describe('ダイスのログの件数の知らせは、低い画面でも最新の行を隠さない', () => {
-  test('Given 1024×640 で 181 件のログのいちばん上 / When 知らせの分だけ送ってから、もう 1 人が振る / Then 先頭の行は一覧に丸ごと入り、知らせは 1 行で、新しい行が一覧の中に見える', async ({
-    page,
-    openPeer,
-  }) => {
-    // Given: A が読む側。181 件にするのは、もう 1 人が転がしている間（中継の作り物が 1 件減り、行は 180 件）も知らせが残るようにするため
-    // （180 件だと転がっている間に知らせが消え、知らせの範囲を錨にする壊れを通してしまう）
-    await page.setViewportSize({ width: 1024, height: 640 });
-    await relayDice(page, { padTo: 181 });
-    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
-    const peer = await openPeer('dice-result-low');
-    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
-    await openLog(page);
-    await expect(logEntries(page)).toHaveCount(181, { timeout: SETTLE_TIMEOUT_MS });
-    const notice = page.locator('.dice-log-limit');
-    await expect(notice).toHaveCount(1);
-    await expectPainted(page);
+  for (const width of [320, 390] as const) {
+    test(`Given 幅 ${width} のログのシート / When 180 件・200 件の知らせを出す / Then 知らせは 1 行で横に溢れない`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const options = { padTo: 180 };
+      const relay = await relayDice(page, options);
+      await createRoomAndOpenDice(page, NAME_A);
+      await openLog(page);
+      await expect(logEntries(page)).toHaveCount(180, { timeout: SETTLE_TIMEOUT_MS });
+      await expectPainted(page);
+      await expectOneLineNotice(page, `幅 ${width}・180 件`);
 
-    /** 行の上端と下端が、一覧の領域からはみ出していないこと（1px まで） */
-    const expectInsideList = async (label: string): Promise<void> => {
-      const outside = await logEntries(page)
-        .first()
-        .evaluate((row) => {
-          const list = row.closest('.dice-log-scroll')!.getBoundingClientRect();
-          const box = row.getBoundingClientRect();
-          return Math.max(list.top - box.top, box.bottom - list.bottom);
-        });
-      expect(outside, label).toBeLessThanOrEqual(1);
-    };
-
-    // Then: いちばん上で、先頭の行が丸ごと見える。知らせは 1 行
-    await expectInsideList('いちばん上: 先頭の行が一覧に丸ごと入る');
-    const lines = await notice.evaluate((el) => el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight));
-    expect(Math.round(lines), '知らせは 1 行').toBe(1);
-
-    // When: 知らせの高さだけ送ってから、もう 1 人が振る
-    await scrollLogTo(page, { px: await notice.evaluate((el) => el.getBoundingClientRect().height) });
-    await roll(peer.page, '1D6');
-    await expect(logEntries(page).first()).toContainText(NAME_B, { timeout: SETTLE_TIMEOUT_MS });
-    await expectPainted(page);
-
-    // Then
-    await expectInsideList('知らせの分だけ送った後: 新しい行が上に隠れない');
-  });
+      options.padTo = 200;
+      relay.resend();
+      await expect(page.locator('.dice-log-limit')).toHaveText(LOG_FULL_NOTICE);
+      await expectPainted(page);
+      await expectOneLineNotice(page, `幅 ${width}・200 件`);
+    });
+  }
 });
 
 test.describe('ダイスのログを Markdown でコピー・CSV で保存しても、未公開のふせた出目は入らない', () => {

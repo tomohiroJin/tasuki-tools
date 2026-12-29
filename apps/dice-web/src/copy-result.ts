@@ -22,8 +22,8 @@ export const SECRET_ROLL_TEXT = '伏せて振った';
 export const SECRET_MARK = '伏せ中';
 export const TOTAL_LABEL = '合計';
 /**
- * 件数の上限の知らせ（#896）。件数は呼ぶ側が渡す。**1 行に収まる短さにする**: 一覧の下限（7.5rem）に、知らせと 1 行が丸ごと入るため。
- * 書き出しのボタンはすぐ上に見えているので、残し方は「コピー」とだけ言う
+ * 件数の上限の知らせ（#896）。件数は呼ぶ側が渡す。**1 行に収まる短さにする**: 見出しの行の下の 1 行ぶんの場所に出すので、
+ * 2 行になると一覧が押し下がる。書き出しのボタンはすぐ上に見えているので、残し方は「コピー」とだけ言う
  */
 export const logNearLimitText = (limit: number): string => `もうすぐ ${limit} 件。コピーで残せます`;
 export const logFullText = (limit: number): string => `直近 ${limit} 件まで。コピーで残せます`;

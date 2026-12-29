@@ -10,7 +10,7 @@
  *   スクロールの領域は別の名前（`LOG_SCROLL_LABEL`）でキーボードから動かせる。読んでいる位置は、
  *   見えている先頭の行の id と位置（錨。`result/log-scroll.ts`）で守る。送りの配線は `components/result/use-log-scroll.ts`
  * - 出す行は止まった振りの新しい方から `LOG_VIEW_LIMIT` 件（`shownRollsOf`・#896）。上限が近い・届いている間は、
- *   一覧の領域の中の先頭に知らせを出す（`logNoticeOf`）
+ *   書き出しの知らせの行に知らせを出す（`logNoticeOf`・`LogExport`）
  * - 区画の名前は見出し「ログ」（`LogHeader`。見出しの横に書き出しのボタンを並べる 1 行・#763）。
  *   書き出し（「Markdown でコピー」「CSV で保存」。`LogExport`。持ち帰りに入れる帯は主の列の `LogTakeaway`）は見出しの行に置く（一覧の上。#763）。
  *   出す行はログの行と同じ見える行で、未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
@@ -145,13 +145,14 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
   const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion);
   const notice = logNoticeOf(shown.length);
+  const idleNote = notice === null ? null : notice === 'full' ? logFullText(LOG_VIEW_LIMIT) : logNearLimitText(LOG_VIEW_LIMIT);
   const { logRef, regionRef, mid, onScroll } = useLogScroll();
 
   return (
     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
       {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
       <LogHeader>
-        <LogExport rows={exportRows} exportStamp={exportStamp} />
+        <LogExport rows={exportRows} exportStamp={exportStamp} idleNote={idleNote} />
       </LogHeader>
       <div
         ref={regionRef}
@@ -161,11 +162,6 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
         tabIndex={mid ? undefined : 0}
         onScroll={onScroll}
       >
-        {/* 件数の上限の知らせ（#896）。**領域の中の先頭**に置く: 出る・文が変わる・消えるで行がずれる分を、読んでいる位置の錨が吸収する。
-            領域の外に置くと一覧の高さが変わり、低い画面では送る形まで変わって、読んでいた位置を失う。要らない間は要素を作らない */}
-        {notice !== null && (
-          <p className="dice-log-limit ui-note">{notice === 'full' ? logFullText(LOG_VIEW_LIMIT) : logNearLimitText(LOG_VIEW_LIMIT)}</p>
-        )}
         {shown.length === 0 ? (
           <p className="dice-hint ui-note">{LOG_EMPTY}</p>
         ) : (

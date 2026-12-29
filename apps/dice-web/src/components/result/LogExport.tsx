@@ -5,6 +5,8 @@
  * - **出す行（`rows`）は呼ぶ側が決める**（ログの行と同じ。止まった行・動きを減らす設定では全部。未公開の伏せた出目は
  *   `exportRowsOf` が本人の端末でも落としている）。出す行が無いときは押せない
  * - 知らせは `role="status"` の 1 か所（最後に押した方の結果）。コピーに失敗したら、同じ文を選べる欄（`<textarea readonly>`）に出す
+ * - 知らせの行は、結果の知らせが無い間、呼ぶ側の一言（`idleNote`。件数の上限・#896）を出す。同じ 1 行に重ねるので、一覧の高さは変わらない。
+ *   一言は `role="status"` の外に置く（読み上げを増やさない）
  * - 時刻と時間帯は、押す操作に使う文を作るとき（出す行が変わったとき）に端末の時計から取る。CSV の名前は押したときに読む。
  *   端末には保存しない（その場でファイルに落とすだけ）
  */
@@ -20,10 +22,13 @@ import { useLogMarkdown, type ExportStampStore } from './use-log-markdown';
 export function LogExport({
   rows,
   exportStamp,
+  idleNote,
 }: {
   rows: readonly ExportRow[];
   /** 見出しの時刻の置き場。**無ければ、このログの作り直しごとに取り直す**（作り直されない親が渡す） */
   exportStamp?: ExportStampStore | undefined;
+  /** 結果の知らせが無い間に、知らせの行へ出す一言。無ければ null */
+  idleNote: string | null;
 }) {
   const markdown = useLogMarkdown(rows, exportStamp);
   const { copy, state, manualOpen } = useManualCopy(markdown);
@@ -40,6 +45,7 @@ export function LogExport({
     // 見える範囲の外にあるときだけ、最小の量で送る。動きは足さない（アニメーションを付けず、即座に送る。動きを減らす設定でも変わらない）
     if (typeof status.scrollIntoView === 'function') status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [pressed, state, csvDone]);
+  const result = last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
 
   return (
     <div className="dice-log-export">
@@ -71,9 +77,12 @@ export function LogExport({
       >
         {CSV_BUTTON}
       </button>
-      <p ref={statusRef} role="status" className="ui-note dice-log-export-status">
-        {last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : ''}
-      </p>
+      <div className="dice-log-status-line">
+        <p ref={statusRef} role="status" className="ui-note dice-log-export-status">
+          {result}
+        </p>
+        {result === '' && idleNote !== null && <p className="ui-note dice-log-limit">{idleNote}</p>}
+      </div>
       {manualOpen && (
         <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input dice-log-export-manual" rows={6} value={markdown} />
       )}

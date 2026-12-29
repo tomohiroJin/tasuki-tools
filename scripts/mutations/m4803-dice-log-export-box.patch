@@ -1,7 +1,7 @@
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -578,7 +578,7 @@
-   line-height: var(--line-tight);
+@@ -528,7 +528,7 @@
+   flex: none;
  }
  .dice-log-export {
 -  display: contents;

@@ -498,11 +498,6 @@
    ブラウザのスクロールの錨は切る（Safari は持たないので、`result/log-scroll.ts` の錨に 1 本化して挙動を揃える） */
 .dice-log-scroll {
   position: relative;
-  /* 中身（件数の知らせ → 行の一覧）は上から詰めて並べる。余った高さで行を引き伸ばさない */
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--space-2);
   flex: 1 1 auto;
   min-block-size: 0;
   overflow-y: auto;
@@ -541,7 +536,7 @@
 .dice-log-sheet .dice-entry-stats,
 .dice-log-sheet .dice-entry-secret,
 .dice-log-sheet .dice-hint,
-.dice-log-sheet .dice-log-limit {
+.dice-log-sheet .dice-log-status-line > .ui-note {
   color: var(--coal);
 }
 .dice-log-sheet .dice-entry {
@@ -570,13 +565,6 @@
 .dice-log-head {
   flex: none;
 }
-/* 件数の上限の知らせ（#896）。一覧の領域の中の先頭に置き、行との間は領域の `gap` が持つ。
-   低い画面の一覧は下限（7.5rem）まで縮むので、知らせ 1 行と間で、1 行（約 79px）の残りに収める（小さい字・詰めた行の高さ） */
-.dice-log-limit {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  line-height: var(--line-tight);
-}
 .dice-log-export {
   display: contents;
 }
@@ -601,11 +589,19 @@
 .dice-log-sheet-head {
   justify-content: flex-end;
 }
+/* 知らせの行。書き出しの結果（`role="status"`）と件数の上限の一言（#896）を同じ場所に重ね、高さを 2 行ぶん取らない */
+.dice-log-status-line {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dice-log-status-line > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
 /* 知らせの置き場は 1 行の高さを持つ（知らせが出入りしても、見出しの行・一覧は動かない） */
 .dice-log-export-status {
-  flex: 1 1 100%;
   min-block-size: 1lh;
-  margin: 0;
 }
 .dice-log-export-manual {
   flex: 1 1 100%;

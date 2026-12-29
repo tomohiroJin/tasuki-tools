@@ -20,6 +20,15 @@ describe('ログの見出しの行（#763）', () => {
   });
 });
 
+/** @requirements #896（件数の知らせは書き出しの知らせと同じ 1 行に重ねる。高さを 2 行ぶん取らない） */
+describe('知らせの行', () => {
+  it('Given result.css / When 知らせの行と中身の規則を読む / Then 中身は同じ格子の場所に重ね、読み上げの置き場が 1 行の高さを持つ', () => {
+    expect(foundBody(rulesOf(css, '.dice-log-status-line'), '.dice-log-status-line')).toMatch(/display:\s*grid;/);
+    expect(foundBody(rulesOf(css, '.dice-log-status-line > *'), '.dice-log-status-line > *')).toMatch(/grid-area:\s*1 \/ 1;/);
+    expect(foundBody(rulesOf(css, '.dice-log-export-status'), '.dice-log-export-status')).toMatch(/min-block-size:\s*1lh;/);
+  });
+});
+
 describe('脇の一覧の末尾（#769）', () => {
   it('Given 脇の一覧が自分で送る形 / When 規則を読む / Then 末尾に 1px の余白を持つ（Chrome は送った位置を整数に丸め、行の高さが小数だと最後の行の下端が 0.7px ほど見える範囲の外に残る。送る中ほどの形では持たない）', () => {
     const body = foundBody(rulesOf(css, '.dice-rail-panel .dice-log-scroll'), '.dice-rail-panel .dice-log-scroll');
