@@ -552,7 +552,8 @@
 .dice-log-sheet .dice-entry-more,
 .dice-log-sheet .dice-entry-stats,
 .dice-log-sheet .dice-entry-secret,
-.dice-log-sheet .dice-hint {
+.dice-log-sheet .dice-hint,
+.dice-log-sheet .dice-log-status-line > .ui-note {
   color: var(--coal);
 }
 .dice-log-sheet .dice-entry {
@@ -605,11 +606,19 @@
 .dice-log-sheet-head {
   justify-content: flex-end;
 }
+/* 知らせの行。書き出しの結果（`role="status"`）と件数の上限の一言（#896）を同じ場所に重ね、高さを 2 行ぶん取らない */
+.dice-log-status-line {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dice-log-status-line > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
 /* 知らせの置き場は 1 行の高さを持つ（知らせが出入りしても、見出しの行・一覧は動かない） */
 .dice-log-export-status {
-  flex: 1 1 100%;
   min-block-size: 1lh;
-  margin: 0;
 }
 .dice-log-export-manual {
   flex: 1 1 100%;

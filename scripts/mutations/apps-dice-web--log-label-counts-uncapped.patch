@@ -1,0 +1,31 @@
+# 変異: apps-dice-web--log-label-counts-uncapped
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-rail.test.tsx
+#
+# #896 「ログ N」の N を、見せる件数で切らない止まった振りの数にする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -14,7 +14,7 @@
+ import { CLOSE_BUTTON } from '../copy';
+ import { BUILD_BUTTON, BUILD_BUTTON_WIDE, NOTATION_HINT, PATTERN_TAB, RAIL_LABEL, RAIL_TABS_LABEL } from '../copy-input';
+ import { LOG_HEADING, logTabLabel } from '../copy-result';
+-import { shownRollsOf } from '../dice-view';
++import { isSettled, shownRollsOf } from '../dice-view';
+ import { useRollDraft } from '../hooks/use-roll-draft';
+ import { useSavedPatterns } from '../hooks/use-saved-patterns';
+ import { useSheet } from '../hooks/use-sheet';
+@@ -67,7 +67,7 @@
+   }, [wide, resetLogSheet]);
+ 
+   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
+-  const logLabel = logTabLabel(shown.length);
++  const logLabel = logTabLabel(rolls.filter((r) => reducedMotion || isSettled(r, sinceReceivedMs)).length);
+   const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp };
+ 
+   const buildButton = (label: string, className: string) => (

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   INITIAL_DICE_STATE,
   LOG_LIMIT,
+  LOG_VIEW_LIMIT,
   physicalCountOf,
   reveal,
   roll,
@@ -145,6 +146,11 @@ describe("roll", () => {
     s = mustRoll(s, { by: alice, now: 1 });
     s = mustRoll(s, { by: bob, now: 100_000 });
     expect(s.rolls.map((r) => r.by.id)).toEqual([bob.id, alice.id, bob.id]);
+  });
+
+  it("残す件数は、画面が見せる 200 件に、同時に転がりうる分の余白 20 件を足した数", () => {
+    expect(LOG_VIEW_LIMIT).toBe(200);
+    expect(LOG_LIMIT).toBe(220);
   });
 
   it("LOG_LIMIT を超えたら古いものから落とし、id は再利用しない", () => {

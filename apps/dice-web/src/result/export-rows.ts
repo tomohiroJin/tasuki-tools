@@ -7,6 +7,7 @@
  */
 import { summarizeBySides } from '@tasuki/dice-core';
 import type { DiceColor, DiceSides, RollView, SidesSummary } from '@tasuki/dice-core';
+import { shownRollsOf } from '../dice-view';
 
 export type ExportState = 'no' | 'revealed' | 'hidden';
 
@@ -31,6 +32,12 @@ export interface ExportRow {
 function stateOf(roll: RollView): ExportState {
   if (!roll.secret) return 'no';
   return roll.revealed ? 'revealed' : 'hidden';
+}
+
+/** ログに出ている行だけの、出力の行（書き出し・持ち帰りの帯が使う。出る行の判断は `shownRollsOf`） */
+export function logExportRowsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): ExportRow[] {
+  const shown = new Set(shownRollsOf(rolls, sinceReceivedMs, reducedMotion));
+  return exportRowsOf(rolls, (roll) => shown.has(roll));
 }
 
 /**

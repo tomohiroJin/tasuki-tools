@@ -94,7 +94,7 @@ sudo install -d -o <DEPLOY_USER> -g <DEPLOY_USER> -m 755 /var/www/tasuki-dice
 
 ## ログは揮発する
 
-ダイスのログ（直近 50 件）は同期サーバーのメモリにだけある。**同期サーバーの再起動（timer の配布）で消える。**
+ダイスのログ（件数の正本は `packages/dice-core` の `LOG_LIMIT`）は同期サーバーのメモリにだけある。**同期サーバーの再起動（timer の配布）で消える。**
 配布は接続が 0 本の時間帯に行う。
 
 ## base パスに注意

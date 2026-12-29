@@ -8,8 +8,15 @@ export const MAX_PHYSICAL_DICE = 10;
 export const MAX_TERMS = 10;
 /** 修正値の絶対値の上限。 */
 export const MAX_MODIFIER_ABS = 999;
-/** ルームに残す振りの履歴の件数。 */
-export const LOG_LIMIT = 50;
+/** 画面がログに見せる、止まった振りの件数（#896）。 */
+export const LOG_VIEW_LIMIT = 200;
+/**
+ * 同時に転がりうる分の余白。転がっている振りは画面が行にしないので、サーバーがちょうど見せる件数だけ持つと、
+ * 振るたびに件数が減る。ルームの人数の明示の上限は無いので、21 人以上が同時に振った時だけ件数が一時的に減る、という割り切り。
+ */
+const LOG_ROLLING_SPARE = 20;
+/** サーバーがルームに残す振りの履歴の件数。 */
+export const LOG_LIMIT = LOG_VIEW_LIMIT + LOG_ROLLING_SPARE;
 /** 画面に同時に出すダイスの数（盤の合計）。D100 は 2 個と数える（`physicalCountOf` と同じ数え方）。 */
 export const MAX_STAGE_DICE = 10;
 /** 記法の文字列の長さの上限。これを超えたら読まずに拒む。 */

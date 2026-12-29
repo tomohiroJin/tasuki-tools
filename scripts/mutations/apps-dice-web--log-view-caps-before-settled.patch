@@ -1,0 +1,24 @@
+# 変異: apps-dice-web--log-view-caps-before-settled
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-limit.test.tsx
+#
+# #896 画面が、止まった行を選ぶ前に件数で切る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-view-caps-before-settled.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-view-caps-before-settled.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -46,8 +46,8 @@
+ export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): RollView[] {
+   return [...rolls]
+     .reverse()
+-    .filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs))
+-    .slice(0, LOG_VIEW_LIMIT);
++    .slice(0, LOG_VIEW_LIMIT)
++    .filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
+ }
+ 
+ /** 上限まで残りがこの件数以下になったら、古い振りが消える前に知らせる */

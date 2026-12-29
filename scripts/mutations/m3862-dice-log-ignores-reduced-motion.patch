@@ -1,9 +1,11 @@
 --- a/apps/dice-web/src/dice-view.ts
 +++ b/apps/dice-web/src/dice-view.ts
-@@ -41,5 +41,5 @@
-  * 動きを減らす設定では、受け取った直後（転がっている間）から出す。入力は古い順（サーバーの並び）。
-  */
+@@ -46,7 +46,7 @@
  export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): RollView[] {
--  return [...rolls].reverse().filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
-+  return [...rolls].reverse().filter((roll) => isSettled(roll, sinceReceivedMs));
+   return [...rolls]
+     .reverse()
+-    .filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs))
++    .filter((roll) => isSettled(roll, sinceReceivedMs))
+     .slice(0, LOG_VIEW_LIMIT);
  }
+ 

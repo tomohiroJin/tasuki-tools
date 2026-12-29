@@ -40,6 +40,8 @@ export interface DiceRelayOptions {
 }
 
 export interface DiceRelay {
+  /** 最後に届いたフレームを、いまの `options` で書き換えて画面へ送り直す（振らずに件数だけを替える） */
+  resend(): void;
   /** 作り物の振り（`ghost-<添字>`）を公開に書き換え、最後に届いたフレームを書き換えて画面へ送り直す */
   revealGhost(id: string): void;
 }
@@ -121,11 +123,15 @@ export async function relayDice(page: Page, options: DiceRelayOptions = {}): Pro
       ws.send(rewrite(message, options, revealed, false));
     });
   });
+  const resend = (): void => {
+    if (latest.raw === null || latest.send === null) throw new Error('まだダイスのフレームが届いていない（送り直せない）');
+    latest.send(rewrite(latest.raw, options, revealed, true));
+  };
   return {
+    resend,
     revealGhost(id) {
       revealed.add(id);
-      if (latest.raw === null || latest.send === null) throw new Error('まだダイスのフレームが届いていない（送り直せない）');
-      latest.send(rewrite(latest.raw, options, revealed, true));
+      resend();
     },
   };
 }
@@ -288,6 +294,53 @@ export function copyButton(page: Page): Locator {
 /** 「CSV で保存」。 */
 export function csvButton(page: Page): Locator {
   return page.getByRole('button', { name: 'CSV で保存', exact: true });
+}
+
+/** ログの領域へ書いた位置が `scroll` イベントとして届くのを待つ上限 */
+const SCROLL_EVENT_TIMEOUT_MS = 2000;
+
+/**
+ * ログの領域を、送れる範囲の割合（`ratio`）の位置へ送り、製品がその位置を受け取るまで待つ。
+ *
+ * `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
+ * 書いた位置が `scroll` イベントとして届いた（製品が位置を受け取った）のを待ってから進む。
+ * 位置が変わらなかったとき（既にその位置）はイベントが来ないので待たない。待ちは 2 秒で諦め、分かる文言で落とす。
+ * イベントが届いても、製品の錨（`use-log-scroll.ts` の layout effect）が古い位置へ戻していることがある（戻した後も、待ち行列のイベントは届く）。
+ * 届いたら位置が目標の近く（±2px）かを見て、離れていれば書き直して待ち直す。上限は全体で 2 秒
+ */
+export async function scrollLogTo(page: Page, ratio: number): Promise<void> {
+  const scrolled = await logScroller(page).evaluate(
+    (el, { limitMs, goal }) =>
+      new Promise<string>((resolve) => {
+        const target = (el.scrollHeight - el.clientHeight) * goal;
+        const near = (): boolean => Math.abs(el.scrollTop - target) <= 2;
+        let writes = 0;
+        const finish = (result: string): void => {
+          clearTimeout(timer);
+          el.removeEventListener('scroll', onScroll);
+          resolve(result);
+        };
+        const write = (): void => {
+          const before = el.scrollTop;
+          writes += 1;
+          el.scrollTop = target;
+          // 既にその位置なら、位置が変わらずイベントは来ない
+          if (el.scrollTop === before && near()) finish('unchanged');
+        };
+        const onScroll = (): void => {
+          if (near()) finish('scrolled');
+          else write();
+        };
+        const timer = setTimeout(
+          () => finish(`timeout: ${String(limitMs)}ms 以内に目標の位置に落ち着かない（目標 ${String(target)}・最後の scrollTop ${String(el.scrollTop)}・書いた回数 ${String(writes)}）`),
+          limitMs,
+        );
+        el.addEventListener('scroll', onScroll);
+        write();
+      }),
+    { limitMs: SCROLL_EVENT_TIMEOUT_MS, goal: ratio },
+  );
+  expect(scrolled, 'ログの領域を書いた位置へスクロールした（目標の近くで scroll イベントが届いた）').not.toMatch(/^timeout/);
 }
 
 /** 領域の上端から見えている先頭の行の id と、その行の画面の上の位置（px）。読んでいる位置の目印にする */

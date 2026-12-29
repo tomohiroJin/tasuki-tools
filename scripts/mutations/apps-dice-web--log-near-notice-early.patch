@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-near-notice-early
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-limit.test.tsx
+#
+# #896 上限が近い知らせを 1 件早く出す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-near-notice-early.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-near-notice-early.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -51,7 +51,7 @@
+ }
+ 
+ /** 上限まで残りがこの件数以下になったら、古い振りが消える前に知らせる */
+-const LOG_NOTICE_REMAINING = 20;
++const LOG_NOTICE_REMAINING = 21;
+ 
+ /** ログの件数の知らせの種類。`count` はいま見えている行の数。知らせが要らなければ null */
+ export function logNoticeOf(count: number): 'full' | 'near' | null {

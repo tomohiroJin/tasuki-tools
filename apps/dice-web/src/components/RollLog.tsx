@@ -9,6 +9,8 @@
  * - **ログは自分の領域の中でスクロールする**（画面全体を伸ばさない）。名前がちょうど「ログ」の region は外側の区画の 1 つだけで、
  *   スクロールの領域は別の名前（`LOG_SCROLL_LABEL`）でキーボードから動かせる。読んでいる位置は、
  *   見えている先頭の行の id と位置（錨。`result/log-scroll.ts`）で守る。送りの配線は `components/result/use-log-scroll.ts`
+ * - 出す行は止まった振りの新しい方から `LOG_VIEW_LIMIT` 件（`shownRollsOf`・#896）。上限が近い・届いている間は、
+ *   書き出しの知らせの行に知らせを出す（`logNoticeOf`・`LogExport`）
  * - 区画の名前は見出し「ログ」（`LogHeader`。見出しの横に書き出しのボタンを並べる 1 行・#763）。
  *   書き出し（「Markdown でコピー」「CSV で保存」。`LogExport`。持ち帰りに入れる帯は主の列の `LogTakeaway`）は見出しの行に置く（一覧の上。#763）。
  *   出す行はログの行と同じ見える行で、未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
@@ -16,7 +18,7 @@
  * - 「みんなに見せる」は、**自分の・伏せた・未公開の・止まった（実際の時計）**行にだけ出す。
  *   動きを減らす設定では止まる前から行が出るので、行が出ていることを条件にしない
  */
-import { cutInKindOf } from '@tasuki/dice-core';
+import { cutInKindOf, LOG_VIEW_LIMIT } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
 import { COLOR_NAMES, dieLabel, sidesLabel } from '../copy';
 import {
@@ -28,11 +30,13 @@ import {
   SECRET_MARK,
   SECRET_ROLL_TEXT,
   TOTAL_LABEL,
+  logFullText,
+  logNearLimitText,
   modifierLabel,
   rollLabel,
 } from '../copy-result';
-import { isHiddenRoll, isSettled, shownRollsOf } from '../dice-view';
-import { exportRowsOf } from '../result/export-rows';
+import { isHiddenRoll, isSettled, logNoticeOf, shownRollsOf } from '../dice-view';
+import { logExportRowsOf } from '../result/export-rows';
 import { LogExport } from './result/LogExport';
 import type { ExportStampStore } from './result/use-log-markdown';
 import { useLogScroll } from './result/use-log-scroll';
@@ -139,14 +143,16 @@ function Entry({
 export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, exportStamp }: RollLogProps) {
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
-  const exportRows = exportRowsOf(rolls, (roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
+  const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion);
+  const notice = logNoticeOf(shown.length);
+  const idleNote = notice === null ? null : notice === 'full' ? logFullText(LOG_VIEW_LIMIT) : logNearLimitText(LOG_VIEW_LIMIT);
   const { logRef, regionRef, mid, onScroll } = useLogScroll();
 
   return (
     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
       {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
       <LogHeader>
-        <LogExport rows={exportRows} exportStamp={exportStamp} />
+        <LogExport rows={exportRows} exportStamp={exportStamp} idleNote={idleNote} />
       </LogHeader>
       <div
         ref={regionRef}

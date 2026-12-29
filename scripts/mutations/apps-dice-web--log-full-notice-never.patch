@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--log-full-notice-never
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-limit.test.tsx
+#
+# #896 上限に届いても、届いたと知らせない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-full-notice-never.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-full-notice-never.patch
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -55,6 +55,6 @@
+ 
+ /** ログの件数の知らせの種類。`count` はいま見えている行の数。知らせが要らなければ null */
+ export function logNoticeOf(count: number): 'full' | 'near' | null {
+-  if (count >= LOG_VIEW_LIMIT) return 'full';
++  if (count > LOG_VIEW_LIMIT) return 'full';
+   return count >= LOG_VIEW_LIMIT - LOG_NOTICE_REMAINING ? 'near' : null;
+ }

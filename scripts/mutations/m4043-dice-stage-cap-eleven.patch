@@ -1,10 +1,9 @@
 diff --git a/packages/dice-core/src/limits.ts b/packages/dice-core/src/limits.ts
-index 51f5531a..2050ef54 100644
 --- a/packages/dice-core/src/limits.ts
 +++ b/packages/dice-core/src/limits.ts
-@@ -11,7 +11,7 @@ export const MAX_MODIFIER_ABS = 999;
- /** ルームに残す振りの履歴の件数。 */
- export const LOG_LIMIT = 50;
+@@ -18,7 +18,7 @@
+ /** サーバーがルームに残す振りの履歴の件数。 */
+ export const LOG_LIMIT = LOG_VIEW_LIMIT + LOG_ROLLING_SPARE;
  /** 画面に同時に出すダイスの数（盤の合計）。D100 は 2 個と数える（`physicalCountOf` と同じ数え方）。 */
 -export const MAX_STAGE_DICE = 10;
 +export const MAX_STAGE_DICE = 11;
