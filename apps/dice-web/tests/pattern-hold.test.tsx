@@ -415,3 +415,163 @@ describe('札の作り', () => {
     expect(menuAllowed).toBe(false);
   });
 });
+
+describe('送られている最中に押したとき', () => {
+  const list = (): HTMLElement => screen.getByRole('list', { name: PATTERNS_HEADING });
+  /** 押して 1.5 秒置いて離し、そのあいだに出た段を返す。流れを指で止めた時、ブラウザは `click` を出さない */
+  const holdAndRelease = (target: HTMLElement): string | null => {
+    fireEvent.pointerDown(target, PRIMARY);
+    wait(1500);
+    const seen = badge()?.textContent ?? null;
+    fireEvent.pointerUp(target, PRIMARY);
+    return seen;
+  };
+
+  it.each([
+    ['札の列', () => list()],
+    ['ページ', () => document],
+  ] as const)('Given %sが送られた直後 / When 札を押し続けて離す / Then 段は出ず、振らない', (_label, scrolled) => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    fireEvent.scroll(scrolled());
+    wait(149);
+
+    // When
+    const seen = holdAndRelease(target);
+
+    // Then
+    expect(seen).toBeNull();
+    expect(onRoll).not.toHaveBeenCalled();
+  });
+
+  it('Given 送りが止まって 150ms / When 札を押し続けて離す / Then 強さを付けて振る', () => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    fireEvent.scroll(list());
+    wait(150);
+
+    // When
+    holdAndRelease(target);
+
+    // Then
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+  });
+
+  it('Given 札を含まない領域が送られた直後 / When 札を押し続けて離す / Then 強さを付けて振る', () => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    const elsewhere = document.body.appendChild(document.createElement('div'));
+    fireEvent.scroll(elsewhere);
+
+    // When
+    holdAndRelease(target);
+    elsewhere.remove();
+
+    // Then
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+  });
+
+  it('Given 列が送られた直後 / When 札を短く押す / Then 今までどおり 1 回振る', () => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    fireEvent.scroll(list());
+
+    // When
+    fireEvent.pointerDown(target, PRIMARY);
+    release(target);
+
+    // Then
+    expect(onRoll.mock.calls).toEqual([[spec(6), false]]);
+  });
+
+  it('Given フォーカスで列が送られた直後 / When Space を押し続けて離す / Then 強さを付けて振る', () => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    fireEvent.scroll(list());
+
+    // When
+    fireEvent.keyDown(target, { key: ' ' });
+    wait(1500);
+    fireEvent.keyUp(target, { key: ' ' });
+
+    // Then
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+  });
+});
+
+describe('段の札が出ている間に画面が動いたとき', () => {
+  /** 札の位置を差し替えられる形で、段を出す */
+  function shown() {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(120);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(50);
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(320);
+    const added = vi.spyOn(window, 'addEventListener');
+    const { card } = setup();
+    const target = card('攻撃');
+    const moveTo = (top: number): void => {
+      vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ left: 100, top, width: 100, height: 44, right: 200, bottom: top + 44 } as DOMRect);
+    };
+    moveTo(400);
+    fireEvent.pointerDown(target, PRIMARY);
+    wait(300);
+    const top = (): string | undefined => badge()?.parentElement?.style.top;
+    return { target, moveTo, top, added };
+  }
+
+  it.each([
+    ['一覧が送られる', () => fireEvent.scroll(screen.getByRole('list', { name: PATTERNS_HEADING }))],
+    ['画面の大きさが変わる', () => fireEvent(window, new Event('resize'))],
+  ] as const)('Given 段が出ている / When 札が動いて%s / Then 段の札も追いかける', (_label, happen) => {
+    // Given
+    const { moveTo, top } = shown();
+    moveTo(300);
+
+    // When
+    happen();
+
+    // Then
+    expect(top()).toBe('250px');
+  });
+
+  it('Given 段を出して離した後 / When 受け口を見る / Then 置き直しの受け口は残っていない', () => {
+    // Given
+    const { target, added } = shown();
+
+    // When
+    release(target);
+    const signals = added.mock.calls
+      .filter(([type]) => type === 'scroll' || type === 'resize')
+      .map(([, , options]) => (options as AddEventListenerOptions | undefined)?.signal?.aborted);
+
+    // Then
+    expect(signals).toEqual([true, true]);
+  });
+
+  it('Given 右端の札 / When 段が進んで段の札の幅が変わる / Then そのたびに画面の内側へ置き直す', () => {
+    // Given
+    const widths: Readonly<Record<string, number>> = { [HOLD_POWER_LABELS.soft]: 100, [HOLD_POWER_LABELS.normal]: 130, [HOLD_POWER_LABELS.strong]: 110 };
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return widths[this.textContent ?? ''] ?? 0;
+    });
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(320);
+    const { card } = setup();
+    const target = card('攻撃');
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ left: 280, top: 400, width: 100, height: 44, right: 380, bottom: 444 } as DOMRect);
+
+    // When
+    fireEvent.pointerDown(target, PRIMARY);
+    const lefts = [300, 600, 600].map((ms) => {
+      wait(ms);
+      return badge()?.parentElement?.style.left;
+    });
+
+    // Then
+    expect(lefts).toEqual(['220px', '190px', '210px']);
+  });
+});
+

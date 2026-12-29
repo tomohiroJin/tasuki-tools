@@ -3313,4 +3313,92 @@ export const PKG_MUTATIONS = [
     note: "#908。明るい地の強制カラーで絵が見えにくい。",
   },
 
+  {
+    label: "送られている最中の押下でもためる",
+    patch: "apps-dice-web--dice-hold-ignores-scrolling.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。流れている列を指で止めて置くと、止めた所の札で振る。",
+  },
+
+  {
+    label: "送りの直後とみなす時間を短くする",
+    patch: "apps-dice-web--dice-hold-scrolling-window-short.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。閾値の片側。流れの終わり際の間隔の空きで、止めた指が振る。",
+  },
+
+  {
+    label: "送りの直後とみなす時間を長くする",
+    patch: "apps-dice-web--dice-hold-scrolling-window-long.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。閾値の逆向き。送りが止まった後の長押しが効かない。",
+  },
+
+  {
+    label: "送りを、ボタンを含むものまで辿らずに見る",
+    patch: "apps-dice-web--dice-hold-scrolling-only-self.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。列やページの送りが分からず、止めた指が振る。",
+  },
+
+  {
+    label: "ボタンを含まない領域の送りでも、ためない",
+    patch: "apps-dice-web--dice-hold-scrolling-any-region.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。ログが送られた直後の長押しが効かない。",
+  },
+
+  {
+    label: "送りの直後は Space の長押しもためない",
+    patch: "apps-dice-web--dice-hold-scrolling-blocks-space.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。Tab で札が送られた直後の Space の長押しが効かない。",
+  },
+
+  {
+    label: "段が進んでも段の札を置き直さない",
+    patch: "apps-dice-web--dice-pattern-hold-float-not-replaced-per-step.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。幅の広い「ふつう」が右端の札で画面からはみ出す。",
+  },
+
+  {
+    label: "押したまま送られても段の札を置き直さない",
+    patch: "apps-dice-web--dice-pattern-hold-float-ignores-scroll.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。段の札が札から離れて取り残される。",
+  },
+
+  {
+    label: "一覧の送りを捕捉の段で受けない",
+    patch: "apps-dice-web--dice-pattern-hold-float-misses-element-scroll.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。一覧の中の送りは伝播しないので、段の札が取り残される。",
+  },
+
+  {
+    label: "画面の大きさが変わっても段の札を置き直さない",
+    patch: "apps-dice-web--dice-pattern-hold-float-ignores-resize.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。向きを変えると段の札が取り残される。",
+  },
+
+  {
+    label: "置き直しの受け口を、消えても外さない",
+    patch: "apps-dice-web--dice-pattern-hold-float-listeners-left.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。長押しのたびに受け口が積もる。",
+  },
+
 ];

@@ -11,15 +11,23 @@ import { HoldBadge } from './HoldBadge';
 
 export function HoldFloat({ power, anchor }: { readonly power: RollPower; readonly anchor: RefObject<HTMLElement | null> }) {
   const ref = useRef<HTMLDivElement>(null);
-  // 段の名前で幅が変わるので、段が進むたびに置き直す
+  // 段の名前で幅が変わるので、段が進むたびに置き直す。押したまま一覧やページが送られると札が動くので、出している間はそれにも付いていく
   useLayoutEffect(() => {
-    const box = ref.current;
-    const target = anchor.current;
-    if (box === null || target === null) return;
-    const at = target.getBoundingClientRect();
-    const rightmost = document.documentElement.clientWidth - box.offsetWidth;
-    box.style.left = `${Math.max(0, Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost))}px`;
-    box.style.top = `${Math.max(0, at.top - box.offsetHeight)}px`;
+    const place = (): void => {
+      const box = ref.current;
+      const target = anchor.current;
+      if (box === null || target === null) return;
+      const at = target.getBoundingClientRect();
+      const rightmost = document.documentElement.clientWidth - box.offsetWidth;
+      box.style.left = `${Math.max(0, Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost))}px`;
+      box.style.top = `${Math.max(0, at.top - box.offsetHeight)}px`;
+    };
+    place();
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    window.addEventListener('scroll', place, { capture: true, passive: true, signal });
+    window.addEventListener('resize', place, { signal });
+    return () => listeners.abort();
   }, [power, anchor]);
   return createPortal(
     <div ref={ref} className="dice-hold-float" aria-hidden="true">

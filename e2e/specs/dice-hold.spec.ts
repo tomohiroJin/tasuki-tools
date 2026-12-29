@@ -6,7 +6,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, notationInput, rollButton } from '../support/dice';
+import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, notationInput, rollButton, settleScroll } from '../support/dice';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { parseFrames, watchSentFrames, watchWebSocketFrames, type FrameLog } from '../support/ws-frames';
 
@@ -26,6 +26,7 @@ async function openWithNotation(page: Page): Promise<{ sent: FrameLog; inviteUrl
   await notationInput(page).fill('2D6');
   // 押せるようになるまで待つ（trial は待つだけで、押さない）
   await rollButton(page).click({ trial: true });
+  await settleScroll(page);
   return { sent, inviteUrl };
 }
 
@@ -116,6 +117,7 @@ test.describe('「振る」の長押しで強さを選ぶ', () => {
     const { sent } = await openWithNotation(page);
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     await rollButton(page).scrollIntoViewIfNeeded();
+    await settleScroll(page);
     // 「振る」は押すと 2px 沈む（`.ui-button` の `:active`）。変形を含まない段組みの位置で比べる
     const boxes = () =>
       page.evaluate(() =>

@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/apps-dice-web--dice-hold-release-outside-rolls.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-release-outside-rolls.patch
 diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+index 3621c7c1f..0ad386785 100644
 --- a/apps/dice-web/src/hooks/use-hold-power.ts
 +++ b/apps/dice-web/src/hooks/use-hold-power.ts
-@@ -66,7 +66,7 @@
+@@ -74,7 +74,7 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
      swallow.current = kind;
      // キーの `click` は `keyup` の直後に同期で出る。出なかったときに、次の操作まで持ち越さない
      if (kind === 'key') window.setTimeout(() => (swallow.current = null), 0);
@@ -19,4 +20,4 @@ diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks
 +    if (level !== null) hold.current(level);
    };
  
-   const start = (listen: (signal: AbortSignal) => void): void => {
+   /** そのボタンを含むものが、送られている最中か */

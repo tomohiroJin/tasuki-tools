@@ -9,12 +9,12 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-float-inside-list.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-float-inside-list.patch
 diff --git a/apps/dice-web/src/components/rail/HoldFloat.tsx b/apps/dice-web/src/components/rail/HoldFloat.tsx
-index 41fed8d85..3e26133bd 100644
+index 4dd2f82f6..04f12238e 100644
 --- a/apps/dice-web/src/components/rail/HoldFloat.tsx
 +++ b/apps/dice-web/src/components/rail/HoldFloat.tsx
-@@ -21,10 +21,9 @@ export function HoldFloat({ power, anchor }: { readonly power: RollPower; readon
-     box.style.left = `${Math.max(0, Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost))}px`;
-     box.style.top = `${Math.max(0, at.top - box.offsetHeight)}px`;
+@@ -29,10 +29,9 @@ export function HoldFloat({ power, anchor }: { readonly power: RollPower; readon
+     window.addEventListener('resize', place, { signal });
+     return () => listeners.abort();
    }, [power, anchor]);
 -  return createPortal(
 +  return (

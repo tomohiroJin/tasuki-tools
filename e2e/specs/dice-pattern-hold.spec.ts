@@ -6,7 +6,7 @@
  */
 import type { CDPSession, Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenNumbersDice } from '../support/dice';
+import { createRoomAndOpenNumbersDice, settleScroll } from '../support/dice';
 import { settleStageFirstPaint } from '../support/dice-stage';
 import { parseFrames, watchSentFrames, type FrameLog } from '../support/ws-frames';
 
@@ -35,6 +35,7 @@ async function openWithPatterns(page: Page): Promise<FrameLog> {
   await settleStageFirstPaint(page);
   // 押せるようになるまで待つ（trial は待つだけで、押さない）
   await cards(page).first().click({ trial: true });
+  await settleScroll(page);
   return sent;
 }
 
@@ -68,6 +69,7 @@ test.describe('パターンの札の長押しで強さを選ぶ', () => {
       const sent = await openWithPatterns(page);
       const card = cards(page).first();
       await card.scrollIntoViewIfNeeded();
+      await settleScroll(page);
       // 押した札は 2px 沈むので、変形を含まない段組みの位置で比べる
       const boxes = () =>
         page.evaluate(() =>
@@ -107,6 +109,7 @@ test.describe('パターンの札の長押しで強さを選ぶ', () => {
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     const card = cards(page).first();
     await card.scrollIntoViewIfNeeded();
+    await settleScroll(page);
     const at = await centerOf(card);
 
     // When
@@ -120,6 +123,39 @@ test.describe('パターンの札の長押しで強さを選ぶ', () => {
     expect(box.x + box.width, '段の札の右端').toBeLessThanOrEqual(320);
     expect(box.y, '段の札の上端').toBeGreaterThanOrEqual(0);
   });
+
+  for (const width of [320, 390] as const) {
+    test(`Given ${width}px で右端に覗く札 / When 強まで押す / Then どの段の札も画面の右からはみ出さない`, async ({ page }) => {
+      // Given
+      await page.setViewportSize({ width, height: 844 });
+      await openWithPatterns(page);
+      const at = await cards(page).evaluateAll((all) => {
+        const edge = all[0]!.closest('.dice-pattern-cards')!.getBoundingClientRect().right;
+        const peeking = all.map((card) => card.getBoundingClientRect()).find((box) => box.right > edge && box.left < edge - 16);
+        if (peeking === undefined) throw new Error('右端に覗く札が無い');
+        return { x: peeking.left + 8, y: peeking.top + peeking.height / 2 };
+      });
+      // 段は短い間しか見えないので、画面の中で段が変わるたびに右端を控えておき、後で読む
+      await page.evaluate(() => {
+        const seen: Record<string, number> = {};
+        Object.assign(window, { badgeRights: seen });
+        new MutationObserver(() => {
+          const badge = document.querySelector('.dice-hold');
+          if (badge !== null) seen[badge.textContent ?? ''] = badge.getBoundingClientRect().right;
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
+
+      // When
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await expect(badge(page)).toContainText('強');
+
+      // Then
+      const rights = await page.evaluate(() => (window as unknown as { badgeRights: Record<string, number> }).badgeRights);
+      expect(Object.keys(rights)).toEqual(['弱', 'ふつう', '強']);
+      for (const [label, right] of Object.entries(rights)) expect(right, `「${label}」の右端`).toBeLessThanOrEqual(width);
+    });
+  }
 
   test('Given 札にフォーカス / When Space を強まで押し続けて離す / Then その札の式で 1 回だけ振り、strong が載る', async ({ page }) => {
     // Given
@@ -190,3 +226,44 @@ test.describe('パターンの札の指の長押し', () => {
     expect(rollsSent(sent)[0]).not.toHaveProperty('power');
   });
 });
+
+/**
+ * @requirements #907（流れている列を指で止めて置いたままにしても、止めた所の札で振らない）
+ */
+test.describe('惰性の送りを指で止める', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 768, height: 1024 } });
+
+  test('Given 札の列が惰性で流れている / When 指で止めて長く置いてから離す / Then 段は出ず、振らない', async ({ page }) => {
+    // Given
+    const sent = await openWithPatterns(page);
+    const at = await centerOf(cards(page).nth(2));
+    const cdp = await page.context().newCDPSession(page);
+    // 時刻を詰めて送ると、ブラウザが速い指の払いとして扱い、離した後も流れる
+    const now = Date.now() / 1000;
+    const swipe = (type: 'touchStart' | 'touchMove' | 'touchEnd', step: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: at.x - step * 25, y: at.y }],
+        timestamp: now + step * 0.01,
+      });
+    await swipe('touchStart', 0);
+    for (let step = 1; step <= 10; step += 1) await swipe('touchMove', step);
+    await swipe('touchEnd', 10.5);
+    const released = (await scrollOf(page)).left;
+    await page.waitForTimeout(40);
+    if ((await scrollOf(page)).left === released) throw new Error('列が流れていない');
+
+    // When: 出ないことを見るので、弱の境目（300ms）を越える固定の長さを置く
+    await touch(cdp, 'touchStart', at);
+    await page.waitForTimeout(1_000);
+    await expect(badge(page)).toHaveCount(0);
+    await touch(cdp, 'touchEnd');
+
+    // Then: 止まった後の短い 1 回だけが届くことで、止めた指では振っていないことを確かめる
+    await cards(page).nth(3).click();
+    await expect.poll(() => rollsSent(sent).length).toBe(1);
+    expect(rollsSent(sent)[0]).not.toHaveProperty('power');
+    expect(rollsSent(sent)[0]).toMatchObject({ modifier: 3 });
+  });
+});
+

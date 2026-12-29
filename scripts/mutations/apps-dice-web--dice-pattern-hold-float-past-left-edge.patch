@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-float-past-left-edge.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-float-past-left-edge.patch
 diff --git a/apps/dice-web/src/components/rail/HoldFloat.tsx b/apps/dice-web/src/components/rail/HoldFloat.tsx
-index 41fed8d85..94f816b57 100644
+index 4dd2f82f6..8fd64c84c 100644
 --- a/apps/dice-web/src/components/rail/HoldFloat.tsx
 +++ b/apps/dice-web/src/components/rail/HoldFloat.tsx
-@@ -18,7 +18,7 @@ export function HoldFloat({ power, anchor }: { readonly power: RollPower; readon
-     if (box === null || target === null) return;
-     const at = target.getBoundingClientRect();
-     const rightmost = document.documentElement.clientWidth - box.offsetWidth;
--    box.style.left = `${Math.max(0, Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost))}px`;
-+    box.style.left = `${Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost)}px`;
-     box.style.top = `${Math.max(0, at.top - box.offsetHeight)}px`;
-   }, [power, anchor]);
-   return createPortal(
+@@ -19,7 +19,7 @@ export function HoldFloat({ power, anchor }: { readonly power: RollPower; readon
+       if (box === null || target === null) return;
+       const at = target.getBoundingClientRect();
+       const rightmost = document.documentElement.clientWidth - box.offsetWidth;
+-      box.style.left = `${Math.max(0, Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost))}px`;
++      box.style.left = `${Math.min(at.left + (at.width - box.offsetWidth) / 2, rightmost)}px`;
+       box.style.top = `${Math.max(0, at.top - box.offsetHeight)}px`;
+     };
+     place();
