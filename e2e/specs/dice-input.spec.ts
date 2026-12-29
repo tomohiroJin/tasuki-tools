@@ -746,7 +746,9 @@ test.describe('狭い幅の式の誤りの知らせは、押せる操作を覆�
       const lineHeight = await notice.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
       expect(box.height, '知らせは 1 行').toBeLessThan(lineHeight * 1.5);
       for (const target of targets) {
-        for (const element of await target.all()) {
+        const elements = await target.all();
+        expect(elements.length, '重なりを測る相手がある').toBeGreaterThan(0);
+        for (const element of elements) {
           const other = await element.boundingBox();
           if (other === null) continue;
           const x = Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x);
@@ -757,4 +759,59 @@ test.describe('狭い幅の式の誤りの知らせは、押せる操作を覆�
       expect(await places(), '盤・札・「振る」は動かない').toEqual(before);
     });
   }
+});
+
+/**
+ * @requirements #897（文字を大きくした電話でも、誤りの知らせは見え、打ったまま札を押して振れる）
+ */
+test.describe('文字 200% の電話の、式の誤りの知らせ', () => {
+  const enlargeText = (page: Page) => page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+
+  for (const viewport of [
+    { width: 320, height: 640 },
+    { width: 390, height: 844 },
+  ] as const) {
+    test(`Given ${viewport.width}×${viewport.height}・文字 200% / When 読める範囲を超えた修正値で「振る」 / Then 知らせの中心は何にも覆われない`, async ({ page }) => {
+      // Given
+      await page.setViewportSize(viewport);
+      await createRoomAndOpenNumbersDice(page, NAME_A);
+      await enlargeText(page);
+      await notationInput(page).fill('2D6+5000');
+
+      // When
+      await rollNow(page);
+
+      // Then
+      const notice = page.locator('.dice-notice-text');
+      await expect(notice).toBeVisible();
+      await expect
+        .poll(() =>
+          notice.evaluate((el) => {
+            const { left, top, width, height } = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+          }),
+        )
+        .toBe(true);
+    });
+  }
+
+  test('Given 320×640・文字 200% で読めない式を打ったまま / When 2D6 の札の上寄りを押す / Then 1 回振る', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 320, height: 640 });
+    await createRoomAndOpenNumbersDice(page, NAME_A);
+    await enlargeText(page);
+    await notationInput(page).fill('zzz');
+    const card = presetButton(page, '2D6');
+    await card.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await expect(notationInput(page)).toBeFocused();
+    const box = (await card.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height * 0.2 };
+    expect(await card.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), point), '押す位置に札がある').toBe(true);
+
+    // When: 実際のマウスで押す（押し下げで欄を離れて知らせが出ても、札が動かない）
+    await page.mouse.click(point.x, point.y);
+
+    // Then
+    await expect(logCount(page, 1)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+  });
 });

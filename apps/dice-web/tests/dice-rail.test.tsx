@@ -190,6 +190,56 @@ describe.each([
   });
 });
 
+/** @requirements #897（送信が誤りで終わった時だけ、知らせを見える所まで送る。欄を離れただけでは送らない） */
+describe.each([
+  ['積む幅', false],
+  ['広い幅', true],
+] as const)('式の誤りの知らせへ送る（%s）', (_, wide) => {
+  const scrolled = vi.fn<(options: ScrollIntoViewOptions) => void>();
+  const targets: Element[] = [];
+  beforeEach(() => {
+    targets.length = 0;
+    scrolled.mockReset();
+    Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
+      targets.push(this);
+      scrolled(options as ScrollIntoViewOptions);
+    };
+  });
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  function typeUnreadable(): HTMLElement {
+    stubWide(wide);
+    renderRail();
+    const input = screen.getByLabelText(NOTATION_LABEL);
+    fireEvent.change(input, { target: { value: 'zzz' } });
+    return input;
+  }
+
+  it('Given 読めない式 / When 「振る」を 2 回押す / Then 押すたびに知らせを最小の量で送る', () => {
+    // Given
+    typeUnreadable();
+    const roll = screen.getByRole('button', { name: ROLL_BUTTON });
+    // When
+    fireEvent.click(roll);
+    fireEvent.click(roll);
+    // Then
+    expect(scrolled.mock.calls).toEqual([[{ block: 'nearest', inline: 'nearest' }], [{ block: 'nearest', inline: 'nearest' }]]);
+    expect(targets[0]).toBe(screen.getByRole('alert'));
+  });
+
+  it('Given 読めない式 / When 欄を離れる / Then 知らせは出るが送らない', () => {
+    // Given
+    const input = typeUnreadable();
+    // When
+    fireEvent.blur(input);
+    // Then
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+});
+
 /** @requirements #897（保存したパターンを 1 回押すと、そのパターンの式で直ちに振る） */
 describe.each([
   ['積む幅', false],

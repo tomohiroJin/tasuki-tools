@@ -45,7 +45,7 @@ export const PATTERN_TAP_HINT = '押すと振る';
 export const patternRollLabel = (label: string): string => `${label} を振る`;
 /** 広い幅の脇のタブの字（もう 1 つは `copy-result.ts` の `logTabLabel`） */
 export const PATTERN_TAB = 'パターン';
-/** 積む幅の札の列の見出し。320 幅で「式を組む」の隣に省略されずに入る長さにする */
+/** 積む幅の札の見出し。「式を組む」の上の行に 1 行で置く（知らせがある間は隠れる） */
 export const PATTERN_ROW_CAPTION = `${PATTERN_TAB}（${PATTERN_TAP_HINT}）`;
 export const RAIL_LABEL = '手元';
 export const RAIL_TABS_LABEL = '手元の面';

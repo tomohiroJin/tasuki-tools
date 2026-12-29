@@ -352,6 +352,25 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
     expect(body(".dice-pattern-card[aria-disabled='true']")).toMatch(/border-style:\s*dashed;/);
   });
 
+  it('Given いちばん長い知らせが 1 行に入らない幅 / When 規則を読む / Then 見出しの行に 2 行ぶんを初めから確保する（打っている最中に札が下がらない）', () => {
+    // Given / When
+    const narrow = mediaBlock(inputCode.replaceAll('@container', '@media'), '(width < 13.2rem)');
+    // Then
+    expect(body('.dice-pick')).toMatch(/container-type:\s*inline-size;/);
+    expect(narrow).toMatch(/\.dice-pick-head\s*\{\s*min-block-size:\s*2lh;/);
+    expect(body('.dice-pick-head')).toMatch(/font-size:\s*var\(--font-size-xs\);/);
+    expect(narrow).toMatch(/\.dice-pick-head \.dice-notice-text\s*\{\s*scroll-margin:\s*0 0 3rem;/);
+  });
+
+  it('Given 送り棒が場所を取る環境 / When 規則を読む / Then 「式を組む」と札は上端でそろい、棒は卓の色', () => {
+    // Given / When
+    const list = body('.dice-pick .dice-pattern-cards');
+    // Then
+    expect(body('.dice-pick')).toMatch(/align-items:\s*start;/);
+    expect(list).toMatch(/scrollbar-width:\s*thin;/);
+    expect(list).toMatch(/scrollbar-color:\s*var\(--gold-edge\) var\(--felt-900\);/);
+  });
+
   it('Given 札のホバー / When 規則を読む / Then 縁が金色になるのは押せる札だけ', () => {
     // Given / When
     const hover = body(".dice-pattern-card:hover:not([aria-disabled='true'])");

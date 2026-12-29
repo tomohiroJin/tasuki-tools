@@ -25,6 +25,8 @@ export interface RollDraft {
   readonly text: string;
   readonly secret: boolean;
   readonly error: string | null;
+  /** 送信（「振る」・Enter）が誤りで終わった回数。増えた時だけ、知らせを見える所まで送る */
+  readonly rejected: number;
   readonly canRoll: boolean;
   readonly rolling: boolean;
   readonly setSecret: (secret: boolean) => void;
@@ -46,6 +48,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
   const [text, setText] = useState('');
   const [secret, setSecret] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rejected, setRejected] = useState(0);
 
   const apply = (next: Draft): void => {
     setDraft(next);
@@ -94,7 +97,9 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
   /** 振れたら true（振れなかった理由は知らせに出す） */
   const submit = (event?: FormEvent): boolean => {
     event?.preventDefault();
-    return send(draft, text);
+    const sent = send(draft, text);
+    if (!sent && canRoll) setRejected((count) => count + 1);
+    return sent;
   };
 
   const rollWith = (next: Draft): void => {
@@ -109,6 +114,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
     text,
     secret,
     error,
+    rejected,
     canRoll,
     rolling,
     setSecret,

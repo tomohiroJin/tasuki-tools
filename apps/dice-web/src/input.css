@@ -159,8 +159,9 @@
   display: flex;
   /* 文字を大きくして列が 10rem を取れないときは、列を次の行へ回す（潰すと、空の説明が 1 字ずつ縦に並んだ） */
   flex-wrap: wrap;
-  align-items: end;
+  align-items: start;
   gap: var(--space-2);
+  container-type: inline-size;
 }
 .dice-pick > .ui-button {
   flex: none;
@@ -170,7 +171,6 @@
   display: grid;
   flex: 1 1 10rem;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
   min-inline-size: 0;
 }
 /* 札の見出しと知らせの行。同じ升に重ね、知らせがある間は見出しを隠す。押せる操作の上に重ねない（名前が読めないまま振らせない） */
@@ -178,16 +178,25 @@
   display: grid;
   flex: 1 0 100%;
   grid-template-columns: minmax(0, 1fr);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-tight);
+}
+/* いちばん長い知らせ（16 字）が 1 行に入らない幅（16 字 × `--font-size-xs` の上限 0.82rem）では、2 行ぶんを初めから確保する。
+   式を打ったまま札を押すと、欄を離れた知らせが 2 行に折れて札が下がり、押せなかった（#897） */
+@container (width < 13.2rem) {
+  .dice-pick-head {
+    min-block-size: 2lh;
+  }
+  /* この幅では帯も「振る」が折れて、`html` の `scroll-padding-block-end` より高くなる。知らせへ送るときに帯の裏へ残さない */
+  .dice-pick-head .dice-notice-text {
+    scroll-margin: 0 0 3rem;
+  }
 }
 .dice-pick-head > * {
   grid-area: 1 / 1;
-  line-height: var(--line-tight);
 }
 .dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
   visibility: hidden;
-}
-.dice-pick-head .dice-notice {
-  font-size: var(--font-size-xs);
 }
 .dice-pick-caption {
   overflow: hidden;
@@ -291,6 +300,7 @@
   overflow-y: hidden;
   scroll-padding-inline: 0 var(--dice-row-fade);
   scrollbar-width: thin;
+  scrollbar-color: var(--gold-edge) var(--felt-900);
   mask-image: linear-gradient(to right, var(--coal) calc(100% - var(--dice-row-fade)), transparent);
 }
 /* 札は中身の幅。長い名前は上限で省略し、次の札の端が覗く */
