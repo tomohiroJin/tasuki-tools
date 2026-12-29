@@ -340,7 +340,7 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
     expect(list).toMatch(/display:\s*flex;/);
     expect(list).toMatch(/overflow-x:\s*auto;/);
     expect(item).toMatch(/flex:\s*none;/);
-    expect(item).toMatch(/max-inline-size:\s*min\(14rem,\s*80%\);/);
+    expect(item).toMatch(/max-inline-size:\s*min\(14rem,\s*100%\);/);
   });
 
   it('Given 「式を組む」と札の列 / When 規則を読む / Then 列が 10rem を取れなければ次の行へ回る', () => {

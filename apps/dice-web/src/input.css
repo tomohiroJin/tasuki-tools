@@ -303,10 +303,10 @@
   scrollbar-color: var(--gold-edge) var(--felt-900);
   mask-image: linear-gradient(to right, var(--coal) calc(100% - var(--dice-row-fade)), transparent);
 }
-/* 札は中身の幅。長い名前は上限で省略し、次の札の端が覗く */
+/* 札は中身の幅。上限は列の見える幅いっぱい（80% では 320 幅で「戦闘の命中 2D6+1」の式まで省略された）。次の札の端は、右の余白（薄い消え）に覗く */
 .dice-pick .dice-pattern-cards > li {
   flex: none;
-  max-inline-size: min(14rem, 80%);
+  max-inline-size: min(14rem, 100%);
 }
 /* 輪は札の内側に描く（列の縁で切られない） */
 .dice-pick .dice-pattern-card:focus-visible {

@@ -656,6 +656,24 @@ test.describe('狭い幅のパターンの札の列は、キーボードで振�
     });
   }
 
+  test('Given 320px で「戦闘の命中 2D6+1」を保存 / When 札を見る / Then 名前も式も省略されない（何を振るか読めないまま押させない）', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 320, height: 640 });
+    await createRoomAndOpenNumbersDice(page, NAME_A);
+    const items = [{ id: 'a', name: '戦闘の命中', spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 1 } }];
+    await page.evaluate((saved) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: saved })), items);
+    await page.reload();
+    await settleStageFirstPaint(page);
+
+    // When
+    const cut = await page
+      .locator('.dice-pattern-card')
+      .evaluate((card) => [...card.children].filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+
+    // Then
+    expect(cut, '省略された字').toEqual([]);
+  });
+
   test('Given 390px で札にフォーカス / When Enter を 2 回続けて押す / Then 1 回だけ振り、フォーカスは札に残る', async ({ page }) => {
     // Given
     await page.setViewportSize({ width: 390, height: 844 });
