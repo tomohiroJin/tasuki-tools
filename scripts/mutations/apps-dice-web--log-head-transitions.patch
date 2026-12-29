@@ -1,0 +1,24 @@
+# 変異: apps-dice-web--log-head-transitions
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #909 見出しの行の中身の遷移を止めない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-head-transitions.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-head-transitions.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index a85ada8..4f144ae 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -644,9 +644,6 @@
+ }
+ /* 見出しの行の中身は遷移させない。動きを減らす設定の reset（`elements/reset.css`）は全要素に `transition-duration: 0.01ms` を付け、
+    遷移の指定が無い要素は `visibility` も遷移する。確かめを閉じた直後の `focus()` の時点でまだ隠れていて、フォーカスが body へ落ちる */
+-.dice-log-head * {
+-  transition-property: none;
+-}
+ /* 確かめは見出しの行の上に重ねる（行の流れに置くと、一覧が下へ跳ねる）。下の操作は隠し、押せず・Tab も止まらないようにする。
+    文字が大きく行からはみ出す時は、一覧の上に重なる（地を塗る） */
+ .dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot) {

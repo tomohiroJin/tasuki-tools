@@ -1,0 +1,25 @@
+# 変異: apps-dice-web--log-clear-notice-by-scoped-rows
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 リセットの知らせを下ろす条件を、絞った後の行で見る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-notice-by-scoped-rows.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-notice-by-scoped-rows.patch
+diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+index 3bd0bf9..28bdae7 100644
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -72,8 +72,8 @@ export function LogExport({
+     setPressed((n) => n + 1);
+   }, [cleared]);
+   useEffect(() => {
+-    if (!clearHeld && !logEmpty) setClearShown(false);
+-  }, [clearHeld, logEmpty]);
++    if (!clearHeld && !empty) setClearShown(false);
++  }, [clearHeld, empty]);
+   const result =
+     last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '')
+     : last === 'csv' ? (csvDone ? CSV_DONE : '')

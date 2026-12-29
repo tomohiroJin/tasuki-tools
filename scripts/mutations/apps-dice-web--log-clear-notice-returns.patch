@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--log-clear-notice-returns.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-notice-returns.patch
 diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
-index ea3ffd4..5439848 100644
+index 3bd0bf9..d9151d9 100644
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -69,7 +69,7 @@ export function LogExport({
+@@ -72,7 +72,7 @@ export function LogExport({
      setPressed((n) => n + 1);
    }, [cleared]);
    useEffect(() => {
--    if (!clearHeld && !empty) setClearShown(false);
-+    if (!clearHeld && !empty) return;
-   }, [clearHeld, empty]);
+-    if (!clearHeld && !logEmpty) setClearShown(false);
++    if (!clearHeld && !logEmpty) return;
+   }, [clearHeld, logEmpty]);
    const result =
      last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '')

@@ -1,12 +1,12 @@
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
-index 9e07143..e4063f9 100644
+index 5b3afd3..a0b8f79 100644
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
 @@ -172,7 +172,6 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
          <LogScopeToggle scope={scope} onChange={onScopeChange} />
          <LogClear canOperate={canOperate} settledIds={settledIds} onClear={onClear} />
          {/* 時刻の置き場は持ち帰りの帯（全員分）と共有する。絞った行で上書きすると帯の見出しの時刻が変わるので、絞っている間は渡さない */}
--        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} />
+-        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} logEmpty={shown.length === 0} />
        </LogHeader>
        <div
          ref={regionRef}
@@ -14,7 +14,7 @@ index 9e07143..e4063f9 100644
              ))}
            </ul>
          )}
-+        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} />
++        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} logEmpty={shown.length === 0} />
        </div>
      </section>
    );

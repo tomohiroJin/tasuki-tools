@@ -3239,4 +3239,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/result-css.test.ts"],
     note: "#910。切り替えが見出しの隣から離れ、行が 1 段増える。",
   },
+  {
+    label: "見出しの行の中身の遷移を止めない",
+    patch: "apps-dice-web--log-head-transitions.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#909。動きを減らす設定で、隠した操作の戻りが遅れ、フォーカスが body へ落ちる。",
+  },
+  {
+    label: "リセットの知らせを下ろす条件を、絞った後の行で見る",
+    patch: "apps-dice-web--log-clear-notice-by-scoped-rows.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-clear.test.tsx"],
+    note: "#909。「自分」で絞っていると知らせが消えず、件数の知らせも隠れる。",
+  },
+  {
+    label: "確かめの「リセットする」が押せなくなっても、フォーカスを移さない",
+    patch: "apps-dice-web--log-clear-yes-disabled-focus-lost.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-clear.test.tsx"],
+    note: "#909。ほかの人が消す・切断すると、フォーカスが body へ落ちる。",
+  },
 ];
