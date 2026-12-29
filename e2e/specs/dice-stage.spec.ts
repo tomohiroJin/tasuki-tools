@@ -14,7 +14,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { closeSheets, createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, readEntry, roll, rollButton, rollNow } from '../support/dice';
-import { pickPattern, termColorSelect, variantButton } from '../support/dice-input';
+import { presetButton, termColorSelect, variantButton } from '../support/dice-input';
 import { SETTLE_TIMEOUT_MS, revealButton } from '../support/dice-result';
 import { pauseClockNow } from '../support/clock';
 import {
@@ -53,7 +53,7 @@ import {
   numbersSlotOf,
   numbersValues,
   qualityToggle,
-  rollInPlace,
+  pressInPlace,
   shootBoard,
   liveWebglContexts,
   slotOfName,
@@ -1252,7 +1252,7 @@ test.describe('数字の盤は、空の盤から札へ替わったその瞬間�
 async function expectFirstScreen(page: Page, label: string): Promise<LayoutBoxes> {
   expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
   await expect(visibleBoard(page), `${label}: 盤の全体が画面の中`).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('combobox', { name: '保存したパターン' }), `${label}: 入力の先頭（保存したパターンの呼び出し）が画面の中`).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('list', { name: '保存したパターン' }), `${label}: 入力の先頭（保存したパターンの呼び出し）が画面の中`).toBeInViewport({ ratio: 1 });
   await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
   const boxes = await layoutBoxes(page);
   expect(boxes.rail.top, `${label}: 手元は盤の下`).toBeGreaterThanOrEqual(boxes.area.bottom - 0.5);
@@ -1282,9 +1282,8 @@ test.describe('積む幅では、盤が入力の上にあり、ページの先�
       expect(before.board.bottom - before.board.top, '盤の高さが画面の 7 割を越えない').toBeLessThanOrEqual(height * 0.7);
       expect(before.board.right - before.board.left, '盤は列いっぱいの幅').toBeGreaterThanOrEqual(width - 2 * 48);
 
-      // When: 先頭のまま（ページを動かさず）振る
-      await pickPattern(page, '2D6');
-      await rollInPlace(page);
+      // When: 先頭のまま（ページを動かさず）札を 1 回押して振る
+      await pressInPlace(page, presetButton(page, '2D6'));
       const reading = await settledEntry(page);
 
       // Then: 盤の中に結果（3D の canvas と盤の名前。読み上げの数字の盤はログと同じ出目）が出て、空の盤の箱と字は消える
@@ -1328,8 +1327,7 @@ test.describe('数字の盤でも、積む幅の盤は入力の上にあり、�
     await expect(visibleBoard(page)).toContainText(STAGE_EMPTY_TEXT);
     const background = await visibleBoard(page).evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background, '空の数字の盤に床の色がある').not.toBe('rgba(0, 0, 0, 0)');
-    await pickPattern(page, '2D6');
-    await rollInPlace(page);
+    await pressInPlace(page, presetButton(page, '2D6'));
     const reading = await settledEntry(page);
     await expectNumbersValues(page, reading.values);
     const after = await expectFirstScreen(page, '振った後');
@@ -1421,7 +1419,7 @@ test.describe('広い幅では、開いた直後も空の盤が見え、2 つの
       expect(empty.board.right - empty.board.left, '空の盤の幅').toBeGreaterThanOrEqual(340);
       expect(empty.board.bottom - empty.board.top, '空の盤の高さ').toBeGreaterThanOrEqual(440);
 
-      await pickPattern(page, '2D6');
+      await notationInput(page).fill('2D6');
       await openPanel(page);
       const select = termColorSelect(page, 1, '2D6');
       const variant = variantButton(page, 1, '2D6');

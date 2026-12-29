@@ -3,16 +3,23 @@
  *
  * - 並びは ラベルの行（式 … 伏せて振る）→ 入力の行（欄 … 振る）→ 知らせ。「伏せて振る」は枠に入れず、「振る」のそばに常に出す
  *   （入れたまま忘れて伏せて振るのを防ぐ）。チェックボックスで、状態は字と形でも分かる
- * - 知らせの置き場は 1 か所。文言が無くても 1 行分の高さを持ち、出入りで「振る」が動かない
+ * - 知らせ（`RollNotice`）は呼ぶ側が渡す。広い幅はここ（欄の下）に置き、積む幅は札の見出しの行に置く（`DiceRail`）
  * - 自分の振りが転がっている間は「振る」を押せない（式は組める）
  */
-import { useId } from 'react';
-import { ROLL_BUTTON, ROLLING_HINT, SECRET_LABEL } from '../../copy-input';
+import type { ReactNode } from 'react';
+import { ROLL_BUTTON, SECRET_LABEL } from '../../copy-input';
 import type { RollDraft } from '../../hooks/use-roll-draft';
 import { NotationField } from '../input/NotationField';
 
-export function NotationForm({ roll, hintHidden = false }: { roll: RollDraft; hintHidden?: boolean }) {
-  const errorId = useId();
+export interface NotationFormProps {
+  readonly roll: RollDraft;
+  /** 知らせの文言の要素の id（`RollNotice` と同じもの） */
+  readonly errorId: string;
+  readonly notice?: ReactNode;
+  readonly hintHidden?: boolean;
+}
+
+export function NotationForm({ roll, errorId, notice, hintHidden = false }: NotationFormProps) {
   return (
     <form className="dice-form" onSubmit={roll.submit} noValidate>
       <NotationField
@@ -33,17 +40,7 @@ export function NotationForm({ roll, hintHidden = false }: { roll: RollDraft; hi
             {ROLL_BUTTON}
           </button>
         }
-        notice={
-          <div className="dice-notice" data-slot="dice-notice">
-            {roll.error !== null ? (
-              <p id={errorId} className="dice-notice-text ui-note ui-note--error" role="alert">
-                {roll.error}
-              </p>
-            ) : (
-              roll.rolling && <p className="dice-notice-text dice-hint ui-note">{ROLLING_HINT}</p>
-            )}
-          </div>
-        }
+        notice={notice}
       />
     </form>
   );

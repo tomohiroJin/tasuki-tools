@@ -7,7 +7,6 @@ import { DICE_COLORS_KEY } from '../src/storage/dice-colors';
 import {
   AUTO_COLOR_LABEL,
   BUILD_BUTTON,
-  PATTERNS_HEADING,
   CLEAR_BUTTON_INPUT,
   MODIFIER_NO_DICE,
   MODIFIER_UP_TEXT,
@@ -22,6 +21,7 @@ import {
   termColorLabel,
   tooManyDiceText,
   variantLabel,
+  patternRollLabel,
 } from '../src/copy-input';
 import { COLOR_NAMES } from '../src/copy';
 import { MAX_PHYSICAL_DICE } from '@tasuki/dice-core';
@@ -367,21 +367,27 @@ describe('DiceRail（ボタンで式を組む）', () => {
     expect(isBlocked(screen.getByRole('button', { name: removeLabel(6) }))).toBe(true);
   });
 
-  it('Given 保存したパターン / When 2D6 を選んでそのまま振る / Then 式を置き換えて振る', () => {
-    const { onRoll, input, button } = setup();
+  it('Given 保存したパターン / When 2D6 の札を押す / Then 式を置き換えて、そのまま振る（「振る」は押さない）', () => {
+    // Given
+    const { onRoll, input } = setup();
     fireEvent.change(input, { target: { value: '1D20+4' } });
-    fireEvent.change(screen.getByRole('combobox', { name: PATTERNS_HEADING }), { target: { value: 'initial:2D6' } });
+    // When
+    fireEvent.click(screen.getByRole('button', { name: patternRollLabel('2D6') }));
+    // Then
     expect(input).toHaveValue('2D6');
-    fireEvent.click(button);
+    expect(onRoll).toHaveBeenCalledTimes(1);
     expect(onRoll).toHaveBeenCalledWith({ terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 }, false);
   });
 
-  it('Given 自分の振りが転がっている / When 保存したパターンを選ぶ / Then 式は変わるが「振る」は押せない', () => {
+  it('Given 自分の振りが転がっている / When 保存したパターンを押す / Then 式は変わらず、振らない。ボタンで組んでも「振る」は押せない', () => {
+    // Given
     const { onRoll, input, button } = setup({ rolling: true });
-    fireEvent.change(screen.getByRole('combobox', { name: PATTERNS_HEADING }), { target: { value: 'initial:3D6' } });
-    expect(input).toHaveValue('3D6');
+    // When
+    fireEvent.click(screen.getByRole('button', { name: patternRollLabel('3D6') }));
+    // Then
+    expect(input).toHaveValue('');
     addDice(4, 1);
-    expect(input).toHaveValue('3D6+1D4');
+    expect(input).toHaveValue('1D4');
     expect(button).toBeDisabled();
     fireEvent.submit(input.closest('form') as HTMLFormElement);
     expect(onRoll).not.toHaveBeenCalled();
@@ -671,7 +677,7 @@ describe('入力の部品の境', () => {
   it('Given 入力の部品のファイル / When import を読む / Then DiceView・RollView・盤・ログを読まない', () => {
     const files = [
       ...dirs.slice(0, 2).flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`)),
-      ...['NotationForm', 'PatternPanel', 'PatternCards', 'PatternSelect', 'RailTabs'].map((name) => `${dirs[2]}/rail/${name}.tsx`),
+      ...['NotationForm', 'RollNotice', 'PatternPanel', 'PatternCards', 'RailTabs'].map((name) => `${dirs[2]}/rail/${name}.tsx`),
     ].filter((path) => /\.tsx?$/.test(path));
     expect(files.length).toBeGreaterThan(12);
     for (const path of files) {

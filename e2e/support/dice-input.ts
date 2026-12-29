@@ -4,7 +4,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { measureDock } from './buttons';
-import { openPanel, showPatterns } from './dice';
+import { closeSheets, openPanel, showPatterns } from './dice';
 
 /** 面ごとの「足す」ボタン（読み上げの名前は「D6 を 1 個足す」）。 */
 export function addDieButton(page: Page, sides: number): Locator {
@@ -26,19 +26,16 @@ export function modifierUpButton(page: Page): Locator {
   return page.getByRole('button', { name: '+1', exact: true });
 }
 
-/** 保存したパターンの札（広い幅。脇のタブ「パターン」の中。名前の読み上げは「式」だけ（初めの 6 つは名前が無い））。 */
+/** 保存したパターンの札（広い幅は脇のタブ「パターン」の中・積む幅は横に送る 1 列。初めの 6 つは名前が無いので、読み上げは「式 を振る」）。 */
 export function presetButton(page: Page, expr: string): Locator {
-  return page.getByRole('list', { name: '保存したパターン' }).getByRole('button', { name: expr, exact: true });
+  return page.getByRole('list', { name: '保存したパターン' }).getByRole('button', { name: `${expr} を振る`, exact: true });
 }
 
-/** 保存したパターンを選ぶ（広い幅は札を押す・積む幅は選ぶ欄で選ぶ。どちらでも式の欄が書き換わる。#769）。 */
-export async function pickPattern(page: Page, expr: string): Promise<void> {
+/** 保存したパターンを 1 回押して振る（式の欄がその式に置き換わり、そのまま振る。#897。「振る」は押さない）。 */
+export async function rollPattern(page: Page, expr: string): Promise<void> {
+  await closeSheets(page);
   await showPatterns(page);
-  if ((await page.getByRole('tab', { name: 'パターン', exact: true }).count()) > 0) {
-    await presetButton(page, expr).click();
-    return;
-  }
-  await page.getByRole('combobox', { name: '保存したパターン' }).selectOption({ label: expr });
+  await presetButton(page, expr).click();
 }
 
 /** 式の欄と「振る」の区画（積む幅は下端に留めた帯・広い幅は脇の下端。#769）。 */

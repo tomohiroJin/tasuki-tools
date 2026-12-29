@@ -5,7 +5,7 @@ import { CUTIN_DURATION_MS } from '@tasuki/web-kit/room';
 import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
 import { CLOSE_BUTTON } from '../src/copy';
-import { NOTATION_LABEL, RAIL_LABEL, ROLL_BUTTON, SECRET_LABEL } from '../src/copy-input';
+import { NOTATION_LABEL, RAIL_LABEL, ROLL_BUTTON, SECRET_LABEL, patternRollLabel } from '../src/copy-input';
 import {
   CUTIN_ALL_MAX,
   LAST_LABEL,
@@ -130,6 +130,18 @@ describe('ダイスのルーム', () => {
       latestSocket().deliver(diceFrame([rollView({ elapsedMs: 1000 })]));
     });
     expect(screen.getByRole('button', { name: ROLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 札を押した直後 / When 返事が来ない間に別の札を押す / Then dice.roll は 1 回だけで、式も置き換わらない', () => {
+    // Given
+    renderRoom([]);
+    fireEvent.click(screen.getByRole('button', { name: patternRollLabel('2D6') }));
+    // When
+    fireEvent.click(screen.getByRole('button', { name: patternRollLabel('1D20') }));
+    // Then
+    const sent = latestSocket().sentJson().filter((m) => m.command === 'dice.roll');
+    expect(sent).toEqual([{ command: 'dice.roll', terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0, secret: false }]);
+    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveValue('2D6');
   });
 
   it('Given 押した直後 / When エラーフレームが届く / Then 「振る」は押せる状態に戻る', () => {

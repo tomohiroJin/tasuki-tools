@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-tap-hint-weak-selector
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #897 「押すと振る」の寄せが .dice-hint の余白の打ち消しに負ける
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-tap-hint-weak-selector.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-tap-hint-weak-selector.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -327,7 +327,7 @@
+   cursor: pointer;
+ }
+ /* `.dice-hint` の `margin: 0`（index.css が後ろ）に負けないよう、親を重ねて詳細度を上げる */
+-.dice-rail-panel-head > .dice-tap-hint {
++.dice-tap-hint {
+   margin-inline-end: auto;
+ }
+ .dice-pattern-card:hover:not([aria-disabled='true']) {

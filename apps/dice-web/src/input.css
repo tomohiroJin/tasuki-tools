@@ -2,7 +2,7 @@
    Tasuki ダイス（#725・#769 で組み直し）の手元（式・札・枠）
    `index.css` から読み込まれる。**生の色を書かない**（語彙のトークンを使う）。
    縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
-   常に出すのは、保存したパターンの呼び出し（広い幅は札・積む幅は選ぶ欄）・式の欄・「伏せて振る」・「振る」だけ。
+   常に出すのは、保存したパターンの札（広い幅は縦・積む幅は横に送る 1 列。押すと振る）・式の欄・「伏せて振る」・「振る」だけ。
    面ごとの足す・へらす・修正値・これから振るダイス・見た目・保存は「式を組む・保存する」の枠（`.dice-panel`）の中。
    ============================================================ */
 
@@ -27,22 +27,6 @@
   }
   html:has(.dice-form) {
     scroll-padding-block-end: calc(var(--dock-max-height) + env(safe-area-inset-bottom));
-  }
-  /* 知らせは帯の上に重ねて出す（帯の高さを増やさない。出入りで盤が動かない）。帯と同じ地・縁の札で、帯の上端に接する。
-     置き場の要素そのもの（`role="alert"`・`role="status"` の入れ物）は残るので、読み上げは変わらない */
-  .dice-form .dice-notice {
-    position: absolute;
-    inset-inline: clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5));
-    inset-block-end: calc(100% + var(--space-1));
-    min-block-size: 0;
-    pointer-events: none;
-  }
-  .dice-form .dice-notice-text {
-    display: inline-block;
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--dock-edge);
-    border-radius: var(--radius-md);
-    background: var(--dock-ground);
   }
 }
 .dice-field {
@@ -160,8 +144,8 @@
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
-/* 知らせの置き場（入力の行の下）。広い幅は、文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
-   折り返す狭い幅では伸びてよい。積む幅は帯の上へ重ねる（上の `@media`） */
+/* 知らせの置き場（広い幅は入力の行の下・積む幅は札の見出しの行）。文言が無くても 1 行分を確保する（出入りで「振る」や札の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
+   字を大きくして折り返すときは伸びてよい */
 .dice-notice {
   min-block-size: 1lh;
 }
@@ -170,18 +154,59 @@
 }
 
 /* ── 保存したパターンの呼び出し ──────────────────────────────── */
-/* 積む幅: 選ぶ欄と「式を組む」を 1 行に（狭くて入らないときは折り返す） */
+/* 積む幅: 「式を組む」と札の 1 列を 1 行に。高さは前の選ぶ欄（見出し 1 行＋欄）を超えない（盤と「振る」が最初の画面に残る・#769 決め 4） */
 .dice-pick {
   display: flex;
+  /* 文字を大きくして列が 10rem を取れないときは、列を次の行へ回す（潰すと、空の説明が 1 字ずつ縦に並んだ） */
   flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  gap: var(--space-2);
+  container-type: inline-size;
+}
+.dice-pick > .ui-button {
+  flex: none;
+  min-block-size: var(--tap-target);
 }
 .dice-pick-field {
   display: grid;
   flex: 1 1 10rem;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
+}
+/* 札の見出しと知らせの行。同じ升に重ね、知らせがある間は見出しを隠す。押せる操作の上に重ねない（名前が読めないまま振らせない） */
+.dice-pick-head {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-tight);
+}
+/* いちばん長い知らせ（16 字）が 1 行に入らない幅（16 字 × `--font-size-xs` の上限 0.82rem）では、2 行ぶんを初めから確保する。
+   式を打ったまま札を押すと、欄を離れた知らせが 2 行に折れて札が下がり、押せなかった（#897） */
+@container (width < 13.2rem) {
+  .dice-pick-head {
+    min-block-size: 2lh;
+  }
+  /* この幅では帯も「振る」が折れて、`html` の `scroll-padding-block-end` より高くなる。知らせへ送るときに帯の裏へ残さない */
+  .dice-pick-head .dice-notice-text {
+    scroll-margin: 0 0 3rem;
+  }
+  /* 名前と式を横に並べると、どちらも読めないほど省略される（320 幅の文字 200% で「戦… 2D…」）。2 段に積む */
+  .dice-pick .dice-pattern-card {
+    grid-template-columns: minmax(0, auto);
+    gap: 0;
+  }
+}
+.dice-pick-head > * {
+  grid-area: 1 / 1;
+}
+.dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
+  visibility: hidden;
+}
+.dice-pick-caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* 広い幅: 脇のタブ（パターン・ログ）。選ばれた印は下線の太さと字の明るさの両方（色だけに頼らない） */
 .dice-tabs {
@@ -224,7 +249,9 @@
 }
 .dice-rail-panel-head {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: var(--space-2);
   flex: none;
   /* 枠の外へはみ出すフォーカスの輪が切れないよう、内側に余白を取る */
   padding: var(--space-1);
@@ -266,6 +293,31 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
+/* 積む幅の 1 列。同じ一覧を横に並べて、この列の中だけを送る（ページは横にはみ出さない）。
+   続きは、右端の薄い消えと細い送り棒で分かる。末尾まで送ったときに消えるのは余白だけになるよう、右に同じ幅の余白を持つ。
+   フォーカスした札は、余白（`scroll-padding`）の内側まで送られて見える */
+.dice-pick .dice-pattern-cards {
+  --dice-row-fade: 1.5rem;
+  display: flex;
+  flex: none;
+  padding: 0 var(--dice-row-fade) 0 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 0 var(--dice-row-fade);
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-edge) var(--felt-900);
+  mask-image: linear-gradient(to right, var(--coal) calc(100% - var(--dice-row-fade)), transparent);
+}
+/* 札は中身の幅。上限は列の見える幅いっぱい（80% では 320 幅で「戦闘の命中 2D6+1」の式まで省略された）。次の札の端は、右の余白（薄い消え）に覗く */
+.dice-pick .dice-pattern-cards > li {
+  flex: none;
+  max-inline-size: min(14rem, 100%);
+}
+/* 輪は札の内側に描く（列の縁で切られない） */
+.dice-pick .dice-pattern-card:focus-visible {
+  outline-offset: calc(var(--space-1) * -1);
+}
+
 /* 札は盤より目立たない暗い面（緑の補助の面）に、細い縁と象牙の字。押せる大きさ（44px）は保ち、象牙の大きな面を作らない（#769 レビュー 2 回目 3。
    象牙の面は「式を組む・保存する」の枠（編集）に集中させる）。字は象牙 / felt-700 で 4.5:1 以上 */
 .dice-pattern-card {
@@ -289,7 +341,11 @@
   text-align: start;
   cursor: pointer;
 }
-.dice-pattern-card:hover {
+/* `.dice-hint` の `margin: 0`（index.css が後ろ）に負けないよう、親を重ねて詳細度を上げる */
+.dice-rail-panel-head > .dice-tap-hint {
+  margin-inline-end: auto;
+}
+.dice-pattern-card:hover:not([aria-disabled='true']) {
   border-color: var(--gold-edge);
 }
 .dice-pattern-card b {
@@ -496,7 +552,8 @@
 /* 押せないボタンは `disabled` でなく `aria-disabled="true"`（押した瞬間にフォーカスが落ちない）。
    同じ姿をここで当てる（押し込みと hover の明るさも止める）。`packages/ui` の `button.css` も #741 から `aria-disabled` に同じ値を当てている */
 .dice-form .ui-button[aria-disabled='true'],
-.dice-panel .ui-button[aria-disabled='true'] {
+.dice-panel .ui-button[aria-disabled='true'],
+.dice-pattern-card[aria-disabled='true'] {
   filter: grayscale(0.6) brightness(0.75);
   cursor: not-allowed;
   transform: none;

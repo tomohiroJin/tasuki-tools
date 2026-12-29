@@ -41,7 +41,7 @@ export function patternExpr(pattern: Pattern): string {
   return formatExpr(pattern.spec);
 }
 
-/** 札・選ぶ欄の 1 つぶんの字。名前があれば「名前 式」、無ければ式だけ */
+/** 札の 1 つぶんの字。名前があれば「名前 式」、無ければ式だけ */
 export function patternLabel(pattern: Pattern): string {
   return pattern.name === '' ? patternExpr(pattern) : `${pattern.name} ${patternExpr(pattern)}`;
 }

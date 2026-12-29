@@ -19,12 +19,13 @@ import { expectScreenAcrossWidths } from './a11y';
  * - `.seg-button`: Check-in Cards の切り替え（側・公開の仕方。排他の選択肢）
  * - `.method-option`: Check-in Cards のやり方の選択肢（扇の上・題と説明の下の縦の札。各側 14 枚が小見出しをまたいで同じ幅・同じ高さで並ぶ操作。小見出しの行のランダムは `.ui-button`）
  * - `.roulette-regulars-pick`: ルーレットの「いつものメンツ」の札（名前と人数を 1 つの帯に載せる、一覧の行の形の操作。大きさと重なりは当たりの測りが見る）
+ * - `.dice-pattern-card`: ダイスの保存したパターンの札（名前と式を載せ、押すと振る札の形の操作。大きさと重なりは当たりの測りが見る。`expectScreenAcrossWidths` は素の `button` も測る）
  */
 export const BARE_ALLOWED = [
   '.card', '.topic-tab', '.tab', '.roster-panel-mini-button', '.notify-hint-close', '.notify-settings-trigger',
   '.session-config-interval', '.notify-settings-switch-on', '.notify-settings-switch-off', '.notify-settings-preview',
   '.hand-card', '.seg-button', '.method-option',
-  '.roulette-regulars-pick',
+  '.roulette-regulars-pick', '.dice-pattern-card',
 ];
 
 /** 画面に描かれた（箱を持つ）ボタンを集め、素のもの・並びごとの主・当たりを返す。 */

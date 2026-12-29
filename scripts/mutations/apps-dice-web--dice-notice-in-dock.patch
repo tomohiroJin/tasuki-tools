@@ -1,0 +1,30 @@
+# 変異: apps-dice-web--dice-notice-in-dock
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-rail.test.tsx
+#
+# #897 積む幅の知らせを、札の見出しの行でなく帯の中に置く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-notice-in-dock.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-notice-in-dock.patch
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -136,7 +136,6 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+             {/* 見出しと知らせは同じ升に重ね、知らせがある間は見出しを隠す（`input.css`）。幅いっぱいを取り、いちばん長い知らせが 320 幅で 1 行に入る */}
+             <div className="dice-pick-head">
+               {saved.items.length > 0 && <p className="dice-hint ui-note dice-pick-caption">{PATTERN_ROW_CAPTION}</p>}
+-              {notice}
+             </div>
+             {/* 札より先に置く（札の列の外にあっていつも見える。Tab は札を通り過ぎずに届く） */}
+             {buildButton(BUILD_BUTTON, 'ui-button ui-button--secondary')}
+@@ -146,7 +145,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+           </div>
+         </>
+       )}
+-      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden />
++      <NotationForm roll={roll} errorId={errorId} notice={notice} hintHidden />
+       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
+       {!wide && (
+         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>

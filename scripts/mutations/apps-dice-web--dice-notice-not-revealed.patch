@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--dice-notice-not-revealed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/dice-rail.test.tsx
+#
+# #897 送信が誤りで終わっても、知らせへ送らない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-notice-not-revealed.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-notice-not-revealed.patch
+diff --git a/apps/dice-web/src/components/rail/RollNotice.tsx b/apps/dice-web/src/components/rail/RollNotice.tsx
+--- a/apps/dice-web/src/components/rail/RollNotice.tsx
++++ b/apps/dice-web/src/components/rail/RollNotice.tsx
+@@ -15,7 +15,6 @@ export function RollNotice({ roll, errorId }: { roll: RollDraft; errorId: string
+     if (roll.rejected === seen.current) return;
+     seen.current = roll.rejected;
+     // 見える範囲の外にあるときだけ、最小の量で送る（帯のぶんは `html` の `scroll-padding-block-end` が持つ）。動きは足さない
+-    textRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+   }, [roll.rejected]);
+   return (
+     <div className="dice-notice" data-slot="dice-notice">
