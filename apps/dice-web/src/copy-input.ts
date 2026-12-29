@@ -10,6 +10,9 @@ export const NOTATION_HINT = '個数 D 面の数。例: 2D6+3 は 6 面を 2 個
 // 書体の base 層へ「色・修・個・央・小・目・伏・軽・透・感・影・省」を足した（2026-12-06）ので、言い換えていた語を本来の言葉へ戻した
 export const SECRET_LABEL = '伏せて振る';
 export const ROLL_BUTTON = '振る';
+/** 「振る」の長押し（#900）の、読み上げの説明と段の名前 */
+export const HOLD_HINT = '長押しすると、強さを選んで振れます';
+export const HOLD_POWER_LABELS = { soft: '弱', normal: 'ふつう', strong: '強' } as const;
 export const ROLLING_HINT = '前のダイスが止まるまで振れません';
 
 export const FACES_HEADING = 'ダイスを選ぶ';

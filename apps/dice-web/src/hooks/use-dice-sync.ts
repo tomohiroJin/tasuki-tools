@@ -15,7 +15,7 @@
  *   エラーフレームで返す。文言はフレームの `message` を画面にそのまま出す
  */
 import { useMemo, useRef, useState } from 'react';
-import type { DiceCommand, DiceView, RollSpec } from '@tasuki/dice-core';
+import { DEFAULT_ROLL_POWER, type DiceCommand, type DiceView, type RollPower, type RollSpec } from '@tasuki/dice-core';
 import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
@@ -33,8 +33,8 @@ export interface DiceSync extends ToolRoomView<RoomCall> {
   readonly receivedAt: number;
   /** 振ってから返事（`dice` フレームか失敗）がまだ届いていない（「振る」を押させない） */
   readonly sending: boolean;
-  /** 振る。`secret` が真なら伏せて振る */
-  roll(spec: RollSpec, secret: boolean): void;
+  /** 振る。`secret` が真なら伏せて振る。`power` は転がりの強さ（省略はふつう） */
+  roll(spec: RollSpec, secret: boolean, power?: RollPower): void;
   /** 自分の伏せた振りを公開する（`dice.reveal`）。止まっていない振り・他人の振りはサーバーが拒む */
   reveal(rollId: string): void;
 }
@@ -83,7 +83,7 @@ export function useDiceSync(roomCode: string): DiceSync {
 
   const roll = useMemo(
     () =>
-      (spec: RollSpec, secret: boolean): void => {
+      (spec: RollSpec, secret: boolean, power?: RollPower): void => {
         awaitingReplyRef.current = true;
         setAwaiting(true);
         const command: DiceCommand = {
@@ -91,6 +91,8 @@ export function useDiceSync(roomCode: string): DiceSync {
           terms: spec.terms.map((term) => ({ count: term.count, sides: term.sides, color: term.color })),
           modifier: spec.modifier,
           secret,
+          // ふつうは載せない。古いサーバーは余計な項目を拒むので、短く押した振りは版が混ざっても通る
+          ...(power === undefined || power === DEFAULT_ROLL_POWER ? {} : { power }),
         };
         send(command as unknown as Record<string, unknown>);
       },
