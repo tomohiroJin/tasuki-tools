@@ -478,7 +478,7 @@ describe('パターンの札はボタンに見える', () => {
     // When
     const forced = mediaBlock(inputCode, '(forced-colors: active)');
     // Then
-    expect(forced).toMatch(/\.dice-pattern-die\s*\{\s*color:\s*ButtonText;/);
+    expect(forced).toMatch(/\.dice-pattern-die\s*\{\s*color:\s*inherit;/);
   });
 
   it('Given 脇の狭い札 / When 規則を読む / Then 左右の余白と、絵と名前の間を詰めて、名前の幅を守る', () => {

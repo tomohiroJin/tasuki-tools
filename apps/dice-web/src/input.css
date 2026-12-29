@@ -460,10 +460,10 @@
   margin-inline-end: calc(var(--space-1) * -1);
   color: var(--gold-bright);
 }
-/* 強制カラーでも SVG の金はそのまま残り、明るい地で見えにくい。字と同じシステム色にする */
+/* 強制カラーでも SVG の金はそのまま残り、明るい地で見えにくい。ボタンの字の色（システム色）を継ぐ */
 @media (forced-colors: active) {
   .dice-pattern-die {
-    color: ButtonText;
+    color: inherit;
   }
 }
 .dice-pattern-card b {
