@@ -104,8 +104,10 @@ afterEach(() => {
 
 describe('切り替え（全員 / 自分）', () => {
   it('Given ログを開いた / When 見る / Then 「全員」「自分」の組があり、はじめは「全員」が選ばれ、全員の行が出る', () => {
-    // Given / When
+    // Given
     render(rail([mine('1'), theirs('2')]));
+
+    // When
     openLog();
 
     // Then

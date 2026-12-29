@@ -913,14 +913,8 @@ export const PKG_MUTATIONS = [
     tests: ["tests/dice-room.test.tsx"],
     note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。段組みは格子の置き場だけで変え、DOM の順（読み上げと Tab の順）は保つ約束が破れる。",
   },
-  {
-    id: 3897,
-    label: "ログのシート（.dice-log-sheet）の固定の高さ（85dvh）を外す",
-    patch: "m3897-dice-log-scroll-height-uncapped.patch",
-    pkg: "apps/dice-web",
-    tests: ["tests/result-css.test.ts"],
-    note: RESERVED_3830_3899 + " " + "#725 段組みの作り直し。ログは下の全幅の段になったので、高さが無いと件数でシートが伸び縮みし、切り替え（#899）が指の下から動く。",
-  },
+  // 3897（ログのシートの中のスクロール領域の高さの上限 60dvh を外す）は削除。シートの高さを決めて、一覧は残りを取る形に改めたので（#899）、
+  // 一覧の上限が概念ごと無くなった。シートの高さは `apps-dice-web--log-sheet-height-not-fixed` が守る。番号は詰めない。
   {
     id: 3898,
     label: "面の一覧の下の 1 つの理由を、押せない面のうち最初の面でなく、先頭の面（D4）の理由にする",
@@ -2887,6 +2881,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/result-css.test.ts"],
     note: "#899 のレビュー。影と地の色が消え、「全員」「自分」のどちらが選ばれているか見分けられない。",
+  },
+  {
+    label: "ログのシート（.dice-log-sheet）の固定の高さ（85dvh）を外す",
+    patch: "apps-dice-web--log-sheet-height-not-fixed.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#899。件数でシートが伸び縮みし、切り替えが指の下から動く。一覧も下限まで潰れる。",
   },
   {
     label: "ログのシートの本文を縦の flex にしない",
