@@ -57,7 +57,7 @@ describe('PatternCards の Enter の押し続け', () => {
 
 describe('PatternCards の全文', () => {
   it('Given 長い名前と式の札 / When 描く / Then 札の読み上げの名前と title は、省略しない全文', () => {
-    // Given / When
+    // When
     render(<PatternCards items={[LONG]} blocked={false} onPick={() => undefined} />);
     // Then
     const card = screen.getByRole('button', { name: patternRollLabel(FULL) });

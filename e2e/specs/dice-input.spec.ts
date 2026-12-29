@@ -636,7 +636,7 @@ test.describe('狭い幅のパターンの札の列は、キーボードで振�
       await page.reload();
       await settleStageFirstPaint(page);
       const cards = page.locator('.dice-pattern-card');
-      await expect(cards).toHaveCount(20);
+      await cards.nth(19).waitFor();
       await page.getByRole('button', { name: '式を組む', exact: true }).focus();
       // When / Then: Tab で 1 枚ずつ進むたびに測る
       for (let i = 0; i < 20; i += 1) {
@@ -803,10 +803,13 @@ test.describe('文字 200% の電話の、式の誤りの知らせ', () => {
     await notationInput(page).fill('zzz');
     const card = presetButton(page, '2D6');
     await card.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
-    await expect(notationInput(page)).toBeFocused();
     const box = (await card.boundingBox())!;
     const point = { x: box.x + box.width / 2, y: box.y + box.height * 0.2 };
-    expect(await card.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), point), '押す位置に札がある').toBe(true);
+    const ready = await card.evaluate(
+      (el, { x, y }) => document.activeElement?.matches('.dice-form input') === true && el.contains(document.elementFromPoint(x, y)),
+      point,
+    );
+    if (!ready) throw new Error('前提が作れていない: 式の欄にフォーカスがあり、押す位置に札がある');
 
     // When: 実際のマウスで押す（押し下げで欄を離れて知らせが出ても、札が動かない）
     await page.mouse.click(point.x, point.y);

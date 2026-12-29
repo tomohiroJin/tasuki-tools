@@ -145,7 +145,7 @@ describe('積む幅（既定）', () => {
   });
 
   it('Given 積む幅 / When 見る / Then 保存したパターンは選ぶ欄でなく札の一覧で、「式を組む」は一覧の外にある（一覧より先に Tab が届く）', () => {
-    // Given / When
+    // When
     renderRail();
     // Then
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -297,7 +297,7 @@ describe.each([
     const { onRoll } = renderCards();
     fireEvent.change(input(), { target: { value: 'zzz' } });
     fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    screen.getByRole('alert'); // 知らせが出ていなければ、ここで落ちる
     // When
     fireEvent.click(card('3D6'));
     // Then
@@ -314,12 +314,12 @@ describe.each([
     fireEvent.change(input(), { target: { value: '1D20+4' } });
     rerender(props);
     const target = card('2D6');
-    expect(target).toHaveAttribute('aria-disabled', 'true');
-    expect(target).not.toBeDisabled();
     target.focus();
     // When
     fireEvent.click(target);
     // Then
+    expect(target).toHaveAttribute('aria-disabled', 'true');
+    expect(target).not.toBeDisabled();
     expect(onRoll).not.toHaveBeenCalled();
     expect(input()).toHaveValue('1D20+4');
     expect(target).toHaveFocus();

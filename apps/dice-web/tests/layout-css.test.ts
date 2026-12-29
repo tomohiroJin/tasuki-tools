@@ -333,7 +333,7 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
   const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
 
   it('Given 札の列 / When 規則を読む / Then 同じ一覧を横に並べて列の中で送り、札は縮まず 1 枚の幅に上限がある（次の札が覗く）', () => {
-    // Given / When
+    // When
     const list = body('.dice-pick .dice-pattern-cards');
     const item = body('.dice-pick .dice-pattern-cards > li');
     // Then
@@ -353,7 +353,7 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
   });
 
   it('Given いちばん長い知らせが 1 行に入らない幅 / When 規則を読む / Then 見出しの行に 2 行ぶんを初めから確保する（打っている最中に札が下がらない）', () => {
-    // Given / When
+    // When
     const narrow = mediaBlock(inputCode.replaceAll('@container', '@media'), '(width < 13.2rem)');
     // Then
     expect(body('.dice-pick')).toMatch(/container-type:\s*inline-size;/);
@@ -363,7 +363,7 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
   });
 
   it('Given 送り棒が場所を取る環境 / When 規則を読む / Then 「式を組む」と札は上端でそろい、棒は卓の色', () => {
-    // Given / When
+    // When
     const list = body('.dice-pick .dice-pattern-cards');
     // Then
     expect(body('.dice-pick')).toMatch(/align-items:\s*start;/);
@@ -372,7 +372,7 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
   });
 
   it('Given 札のホバー / When 規則を読む / Then 縁が金色になるのは押せる札だけ', () => {
-    // Given / When
+    // When
     const hover = body(".dice-pattern-card:hover:not([aria-disabled='true'])");
     // Then
     expect(hover).toMatch(/border-color:\s*var\(--gold-edge\);/);
@@ -384,7 +384,7 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
   });
 
   it('Given 積む幅の知らせ / When 規則を読む / Then 見出しと同じ升に重ね、知らせがある間は見出しを隠す（行の高さは変わらず、押せる操作を覆わない）', () => {
-    // Given / When
+    // When
     const cell = body('.dice-pick-head > *');
     const hidden = body('.dice-pick-head:has(.dice-notice-text) > .dice-pick-caption');
     // Then
