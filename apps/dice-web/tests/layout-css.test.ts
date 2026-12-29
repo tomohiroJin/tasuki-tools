@@ -172,9 +172,8 @@ describe('選択の印と手元の帯（#769 レビュー 1）', () => {
     expect(body).toMatch(/border-style:\s*dashed;/);
   });
 
-  it('Given 積む幅の帯 / When 規則を読む / Then 知らせは帯の上へ重ねて出し（帯の高さを増やさない）、余白は詰める', () => {
+  it('Given 積む幅の帯 / When 規則を読む / Then 余白は詰める', () => {
     const narrow = mediaBlock(inputCode, '(width < 64rem)');
-    expect(narrow).toMatch(/\.dice-form \.dice-notice\s*\{[^}]*position:\s*absolute;[^}]*inset-block-end:\s*calc\(100% \+ var\(--space-1\)\);/);
     expect(narrow).toMatch(/padding:\s*var\(--space-2\) clamp\(/);
   });
 
@@ -351,5 +350,27 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
 
   it('Given 押せない札 / When 規則を読む / Then 色だけでなく縁の破線でも分かる', () => {
     expect(body(".dice-pattern-card[aria-disabled='true']")).toMatch(/border-style:\s*dashed;/);
+  });
+
+  it('Given 札のホバー / When 規則を読む / Then 縁が金色になるのは押せる札だけ', () => {
+    // Given / When
+    const hover = body(".dice-pattern-card:hover:not([aria-disabled='true'])");
+    // Then
+    expect(hover).toMatch(/border-color:\s*var\(--gold-edge\);/);
+    expect(rulesOf(inputCode, '.dice-pattern-card:hover')).toHaveLength(0);
+  });
+
+  it('Given 広い幅の「押すと振る」 / When 規則を読む / Then `.dice-hint` の余白の打ち消しより強い選択子で、行の左端へ寄せる', () => {
+    expect(body('.dice-rail-panel-head > .dice-tap-hint')).toMatch(/margin-inline-end:\s*auto;/);
+  });
+
+  it('Given 積む幅の知らせ / When 規則を読む / Then 見出しと同じ升に重ね、知らせがある間は見出しを隠す（行の高さは変わらず、押せる操作を覆わない）', () => {
+    // Given / When
+    const cell = body('.dice-pick-head > *');
+    const hidden = body('.dice-pick-head:has(.dice-notice-text) > .dice-pick-caption');
+    // Then
+    expect(cell).toMatch(/grid-area:\s*1\s*\/\s*1;/);
+    expect(hidden).toMatch(/visibility:\s*hidden;/);
+    expect(body('.dice-pick-head')).toMatch(/flex:\s*1 0 100%;/);
   });
 });

@@ -169,6 +169,27 @@ describe('積む幅（既定）', () => {
   });
 });
 
+/** @requirements #897（知らせは押せる操作を覆わない。積む幅は札の見出しの行、広い幅は式の欄の下） */
+describe.each([
+  ['積む幅', false, '.dice-pick'],
+  ['広い幅', true, '.dice-form'],
+] as const)('式の誤りの知らせの置き場（%s）', (_, wide, place) => {
+  it('Given 読めない式 / When 「振る」を押す / Then 知らせは決まった置き場に 1 つだけ出て、欄の説明として結ばれる', () => {
+    // Given
+    stubWide(wide);
+    renderRail();
+    const input = screen.getByLabelText(NOTATION_LABEL);
+    fireEvent.change(input, { target: { value: 'zzz' } });
+    // When
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    // Then
+    const alert = screen.getByRole('alert');
+    expect(alert.closest(place)).not.toBeNull();
+    expect(document.querySelectorAll('[data-slot="dice-notice"]')).toHaveLength(1);
+    expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(alert.id);
+  });
+});
+
 /** @requirements #897（保存したパターンを 1 回押すと、そのパターンの式で直ちに振る） */
 describe.each([
   ['積む幅', false],

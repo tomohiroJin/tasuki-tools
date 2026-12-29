@@ -320,6 +320,15 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
     await expect(visibleBoard(page), `${label}: 盤`).toBeInViewport({ ratio: 1 });
   };
 
+  /** 「押すと振る」は、「式を組む・保存」の行の左端（行の内側の余白のぶん内）にそろう。 */
+  const expectTapHintAtStart = async (page: Page, label: string): Promise<void> => {
+    const gap = await page.locator('.dice-tap-hint').evaluate((hint) => {
+      const head = hint.parentElement!;
+      return hint.getBoundingClientRect().left - head.getBoundingClientRect().left - parseFloat(getComputedStyle(head).paddingLeft);
+    });
+    expect(Math.abs(gap), `${label}: 「押すと振る」が行の左端にそろわない`).toBeLessThanOrEqual(0.5);
+  };
+
   /** 手元の押せる操作が 44px 以上（小さいボタンは見た目の箱でなく、押せる範囲で測る）。 */
   const expectTargetsAtLeast44 = async (page: Page, label: string): Promise<void> => {
     const scan = await scanButtons(page, '.dice-rail');
@@ -339,6 +348,7 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
     for (const viewport of WIDE_VIEWPORTS) {
       await page.setViewportSize(viewport);
       await expectRailAndStageInView(page, `${viewport.width}×${viewport.height}`);
+      await expectTapHintAtStart(page, `${viewport.width}×${viewport.height}`);
       await expectTargetsAtLeast44(page, `${viewport.width}×${viewport.height}`);
     }
   });
@@ -664,4 +674,77 @@ test.describe('狭い幅のパターンの札の列は、キーボードで振�
     await expect(card).not.toHaveAttribute('aria-disabled', 'true', { timeout: SETTLE_TIMEOUT_MS });
     await expect(logCount(page, 1)).toBeVisible();
   });
+});
+
+/**
+ * @requirements #897（札の Enter を押し続けても、止まるたびに振り直さない）
+ */
+test.describe('パターンの札の Enter を押し続けても、振るのは 1 回', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('Given 札にフォーカス / When 振りが止まった後まで Enter を押し続ける / Then ログは 1 件のまま', async ({ page }) => {
+    // Given
+    await createRoomAndOpenNumbersDice(page, NAME_A);
+    const card = presetButton(page, '2D6');
+    await card.focus();
+
+    // When: 2 回目からの keydown は repeat になる。転がる時間をまたぐ長さ（3 秒）押し続ける
+    const until = Date.now() + 3_000;
+    while (Date.now() < until) {
+      await page.keyboard.down('Enter');
+      await page.waitForTimeout(50);
+    }
+
+    // Then: 押している間に止まっていて、振り直していない
+    await expect(card).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(logCount(page, 1)).toBeVisible();
+    await page.keyboard.up('Enter');
+  });
+});
+
+/**
+ * @requirements #897（積む幅の知らせは、押せる操作を覆わない。出ても盤・札・「振る」は動かない）
+ */
+test.describe('狭い幅の式の誤りの知らせは、押せる操作を覆わない', () => {
+  for (const viewport of [
+    { width: 320, height: 640 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+  ] as const) {
+    test(`Given ${viewport.width}×${viewport.height} / When 読める範囲を超えた修正値で「振る」 / Then 知らせは 1 行で画面の中に出て、札・「式を組む」・ログ・伏せて振る・振ると重ならず、盤・札・「振る」は動かない`, async ({ page }) => {
+      // Given
+      await page.setViewportSize(viewport);
+      await createRoomAndOpenNumbersDice(page, NAME_A);
+      const targets = [
+        page.locator('.dice-pattern-card'),
+        page.getByRole('button', { name: '式を組む', exact: true }),
+        page.locator('.dice-log-button'),
+        page.locator('.dice-secret'),
+        rollButton(page),
+      ];
+      const still = [visibleBoard(page), page.locator('.dice-pattern-card').first(), rollButton(page)];
+      const before = await Promise.all(still.map((locator) => locator.boundingBox()));
+
+      // When
+      await notationInput(page).fill('2D6+5000');
+      await rollNow(page);
+
+      // Then
+      const notice = page.locator('.dice-notice-text');
+      await expect(notice).toBeInViewport({ ratio: 1 });
+      const box = (await notice.boundingBox())!;
+      const lineHeight = await notice.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      expect(box.height, '知らせは 1 行').toBeLessThan(lineHeight * 1.5);
+      for (const target of targets) {
+        for (const element of await target.all()) {
+          const other = await element.boundingBox();
+          if (other === null) continue;
+          const x = Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x);
+          const y = Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y);
+          expect(x > 0.5 && y > 0.5, `知らせが ${await element.innerText()} に重なる`).toBe(false);
+        }
+      }
+      expect(await Promise.all(still.map((locator) => locator.boundingBox())), '盤・札・「振る」は動かない').toEqual(before);
+    });
+  }
 });

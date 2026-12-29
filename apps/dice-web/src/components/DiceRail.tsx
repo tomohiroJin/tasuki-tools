@@ -6,6 +6,7 @@
  *   中ほどだけが切り替わり、脇の箱の大きさは変わらない。DOM の順も見た目の順も同じ（Tab の順と一致する）
  * - **積む幅**: 直前の札と「ログ N」（下からのシート）→ 「式を組む」と保存したパターンの札の 1 列（横に送る）→ 下端に留めた式と「振る」
  * - 保存したパターンの札は、押すとそのパターンの式で直ちに振る（#897）
+ * - 式の誤りと「転がっている」の知らせは、広い幅は式の欄の下、積む幅は札の見出しの行（押せる操作を覆わない・#897）
  * - ログの「全員 / 自分」（#899）はここが持つ（ログは開き直すたびに作り直す）。端末には覚えない
  * - ログは既定で閉じる。開いている間だけ中身（行・書き出し）を DOM に持つ
  * - 幅の判定は `useWideRail`（CSS の 64rem の段と同じ境目）
@@ -36,6 +37,7 @@ import { LastRoll } from './rail/LastRoll';
 import { NotationForm } from './rail/NotationForm';
 import { PatternCards } from './rail/PatternCards';
 import { PatternPanel } from './rail/PatternPanel';
+import { RollNotice } from './rail/RollNotice';
 import { RailTabs, panelId, tabId } from './rail/RailTabs';
 import { RollLog } from './RollLog';
 import type { ExportStampStore } from './result/use-log-markdown';
@@ -69,6 +71,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   const [logScope, setLogScope] = useState<LogScope>('all');
   const roll = useRollDraft({ canOperate, rolling, onRoll });
   const saved = useSavedPatterns();
+  const errorId = useId();
   const panel = useSheet();
   const logSheet = useSheet();
   const resetLogSheet = logSheet.reset;
@@ -88,6 +91,8 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
       {label}
     </button>
   );
+
+  const notice = <RollNotice roll={roll} errorId={errorId} />;
 
   return (
     <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
@@ -128,16 +133,20 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
             </button>
           </div>
           <div className="dice-pick">
+            {/* 見出しと知らせは同じ升に重ね、知らせがある間は見出しを隠す（`input.css`）。幅いっぱいを取り、いちばん長い知らせが 320 幅で 1 行に入る */}
+            <div className="dice-pick-head">
+              {saved.items.length > 0 && <p className="dice-hint ui-note dice-pick-caption">{PATTERN_ROW_CAPTION}</p>}
+              {notice}
+            </div>
             {/* 札より先に置く（札の列の外にあっていつも見える。Tab は札を通り過ぎずに届く） */}
             {buildButton(BUILD_BUTTON, 'ui-button ui-button--secondary')}
             <div className="dice-pick-field">
-              {saved.items.length > 0 && <p className="dice-hint ui-note dice-pick-caption">{PATTERN_ROW_CAPTION}</p>}
               <PatternCards {...patternProps} />
             </div>
           </div>
         </>
       )}
-      <NotationForm roll={roll} hintHidden />
+      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden />
       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
       {!wide && (
         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>

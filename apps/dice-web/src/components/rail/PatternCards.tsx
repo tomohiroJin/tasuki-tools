@@ -49,6 +49,10 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
             title={patternRollLabel(patternLabel(pattern))}
             aria-disabled={blocked ? 'true' : undefined}
             onClick={() => onPick(pattern)}
+            onKeyDown={(event) => {
+              // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる
+              if (event.key === 'Enter' && event.repeat) event.preventDefault();
+            }}
             onFocus={(event) => {
               // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
               const card = event.currentTarget;

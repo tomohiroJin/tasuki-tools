@@ -677,7 +677,7 @@ describe('入力の部品の境', () => {
   it('Given 入力の部品のファイル / When import を読む / Then DiceView・RollView・盤・ログを読まない', () => {
     const files = [
       ...dirs.slice(0, 2).flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`)),
-      ...['NotationForm', 'PatternPanel', 'PatternCards', 'RailTabs'].map((name) => `${dirs[2]}/rail/${name}.tsx`),
+      ...['NotationForm', 'RollNotice', 'PatternPanel', 'PatternCards', 'RailTabs'].map((name) => `${dirs[2]}/rail/${name}.tsx`),
     ].filter((path) => /\.tsx?$/.test(path));
     expect(files.length).toBeGreaterThan(12);
     for (const path of files) {

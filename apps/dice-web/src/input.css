@@ -28,22 +28,6 @@
   html:has(.dice-form) {
     scroll-padding-block-end: calc(var(--dock-max-height) + env(safe-area-inset-bottom));
   }
-  /* 知らせは帯の上に重ねて出す（帯の高さを増やさない。出入りで盤が動かない）。帯と同じ地・縁の札で、帯の上端に接する。
-     置き場の要素そのもの（`role="alert"`・`role="status"` の入れ物）は残るので、読み上げは変わらない */
-  .dice-form .dice-notice {
-    position: absolute;
-    inset-inline: clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5));
-    inset-block-end: calc(100% + var(--space-1));
-    min-block-size: 0;
-    pointer-events: none;
-  }
-  .dice-form .dice-notice-text {
-    display: inline-block;
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--dock-edge);
-    border-radius: var(--radius-md);
-    background: var(--dock-ground);
-  }
 }
 .dice-field {
   display: grid;
@@ -160,8 +144,8 @@
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
-/* 知らせの置き場（入力の行の下）。広い幅は、文言が無くても 1 行分を確保する（出入りで「振る」の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
-   折り返す狭い幅では伸びてよい。積む幅は帯の上へ重ねる（上の `@media`） */
+/* 知らせの置き場（広い幅は入力の行の下・積む幅は札の見出しの行）。文言が無くても 1 行分を確保する（出入りで「振る」や札の位置が動かない・うちわけの `.track-copy-status` と同じやり方）。
+   字を大きくして折り返すときは伸びてよい */
 .dice-notice {
   min-block-size: 1lh;
 }
@@ -176,7 +160,7 @@
   /* 文字を大きくして列が 10rem を取れないときは、列を次の行へ回す（潰すと、空の説明が 1 字ずつ縦に並んだ） */
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
 }
 .dice-pick > .ui-button {
   flex: none;
@@ -189,9 +173,24 @@
   gap: var(--space-1);
   min-inline-size: 0;
 }
+/* 札の見出しと知らせの行。同じ升に重ね、知らせがある間は見出しを隠す。押せる操作の上に重ねない（名前が読めないまま振らせない） */
+.dice-pick-head {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dice-pick-head > * {
+  grid-area: 1 / 1;
+  line-height: var(--line-tight);
+}
+.dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
+  visibility: hidden;
+}
+.dice-pick-head .dice-notice {
+  font-size: var(--font-size-xs);
+}
 .dice-pick-caption {
   overflow: hidden;
-  line-height: var(--line-tight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -327,10 +326,11 @@
   text-align: start;
   cursor: pointer;
 }
-.dice-tap-hint {
+/* `.dice-hint` の `margin: 0`（index.css が後ろ）に負けないよう、親を重ねて詳細度を上げる */
+.dice-rail-panel-head > .dice-tap-hint {
   margin-inline-end: auto;
 }
-.dice-pattern-card:hover {
+.dice-pattern-card:hover:not([aria-disabled='true']) {
   border-color: var(--gold-edge);
 }
 .dice-pattern-card b {

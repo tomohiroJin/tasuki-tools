@@ -40,6 +40,21 @@ describe('PatternCards のフォーカス', () => {
   });
 });
 
+/** @requirements #897（札の Enter を押し続けても、止まるたびに振り直さない） */
+describe('PatternCards の Enter の押し続け', () => {
+  it.each([
+    ['押し続けの繰り返し', true, false],
+    ['最初の 1 回', false, true],
+  ] as const)('Given 札 / When %s の Enter / Then 押下として扱うかが決まる', (_label, repeat, passes) => {
+    // Given
+    render(<PatternCards items={[LONG]} blocked={false} onPick={() => undefined} />);
+    // When: `preventDefault` されたキーは false を返す（ブラウザは click を起こさない）
+    const notPrevented = fireEvent.keyDown(screen.getByRole('button'), { key: 'Enter', repeat });
+    // Then
+    expect(notPrevented).toBe(passes);
+  });
+});
+
 describe('PatternCards の全文', () => {
   it('Given 長い名前と式の札 / When 描く / Then 札の読み上げの名前と title は、省略しない全文', () => {
     // Given / When
