@@ -40,6 +40,15 @@ import { pauseClockNow } from '../support/clock';
 
 const NAME_A = 'e2e-dres-a';
 const NAME_B = 'e2e-dres-b';
+/**
+ * 中継で保つログの件数は、サーバーが持つ上限（`packages/dice-core` の `LOG_LIMIT`）と同じ数。画面に出るのは、そのうち
+ * 止まった新しい方の `SHOWN_LOG_ROWS` 件（`LOG_VIEW_LIMIT`）。中継を見せる件数ちょうどにすると、本物の振りが転がる間に件数が減り、
+ * サーバーの形と違ってしまう
+ */
+const SERVER_LOG_ROWS = 220;
+const SHOWN_LOG_ROWS = 200;
+/** 上限に届いている間の知らせ（`apps/dice-web/src/copy-result.ts` の `logFullText`） */
+const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで。前の振りから消えます。コピー・CSV で残せます`;
 /** ログの領域へ書いた位置が `scroll` イベントとして届くのを待つ上限 */
 const SCROLL_EVENT_TIMEOUT_MS = 2000;
 
@@ -231,18 +240,19 @@ test.describe('ダイスの当たりの振り（全部最大）にはカット�
 });
 
 test.describe('ダイスのログは自分の領域の中でスクロールし、読んでいる位置は新しい振りや公開で動かない', () => {
-  test('Given 中継で 50 件のログを届ける / When ログのタブを開く / Then ログは脇の中ほどで、盤と手元の位置と大きさはログが 0 件のときと同じ。ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
+  test('Given 中継でサーバーの上限（220 件）のログを届ける / When ログのタブを開く / Then ログは脇の中ほどで、盤と手元の位置と大きさはログが 0 件のときと同じ。ログの領域だけがスクロールし、Tab で領域に入れてキーで動かせる', async ({
     page,
     openPeer,
   }) => {
     // Given
-    await relayDice(page, { padTo: 50 });
+    await relayDice(page, { padTo: SERVER_LOG_ROWS });
     await createRoomAndOpenDice(page, NAME_A);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // When / Then: 50 件が届き、領域の中でスクロールする
+    // When / Then: 見える 200 件が出て（知らせも出る）、領域の中でスクロールする
     await openLog(page);
-    await expect(logEntries(page)).toHaveCount(50, { timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(page)).toHaveCount(SHOWN_LOG_ROWS, { timeout: SETTLE_TIMEOUT_MS });
+    await expect(page.getByText(LOG_FULL_NOTICE, { exact: true })).toBeVisible();
     await expect(logRegion(page), '名前がちょうど「ログ」の region は 1 つ').toHaveCount(1);
     const scroller = logScroller(page);
     await expect(scroller).toHaveAttribute('tabindex', '0');
@@ -257,7 +267,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect(rollButton(page)).toBeInViewport({ ratio: 1 });
     await expect(visibleBoard(page)).toBeInViewport({ ratio: 1 });
     const filled = await layoutBoxes(page);
-    expectBoardBesideForm(filled, '50 件');
+    expectBoardBesideForm(filled, '200 件');
 
     // ログが 0 件の別の画面と比べて、盤と手元の位置と大きさが変わらない（ログの件数が脇も盤も押し広げない）
     const empty = (await openPeer('dice-result-empty')).page;
@@ -293,19 +303,19 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   });
 
-  test('Given 中継で 50 件の満杯のログを届け、領域を下の方までスクロールして、見えている先頭の行の位置を測る / When もう 1 人が実際に振る・続けて中継で伏せた行の 1 つを公開に書き換える / Then 測った行の画面の上の位置が動かない（1px 以内）', async ({
+  test('Given 中継で満杯のログ（見える 200 件）を届け、領域を下の方までスクロールして、見えている先頭の行の位置を測る / When もう 1 人が実際に振る・続けて中継で伏せた行の 1 つを公開に書き換える / Then 測った行の画面の上の位置が動かない（1px 以内）', async ({
     page,
     openPeer,
   }) => {
-    // Given: B が読む側。作り物の 50 件（5 件に 1 件がふせた未公開）を受ける
+    // Given: B が読む側。作り物の 220 件（見えるのは 200 件。5 件に 1 件がふせた未公開）を受ける
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('dice-result-reader');
     const b = peer.page;
     await b.setViewportSize({ width: 1280, height: 800 });
-    const relay = await relayDice(b, { padTo: 50 });
+    const relay = await relayDice(b, { padTo: SERVER_LOG_ROWS });
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
     await openLog(b);
-    await expect(logEntries(b)).toHaveCount(50, { timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS, { timeout: SETTLE_TIMEOUT_MS });
 
     // 領域を下の方へ（いちばん下だと、頭打ちで落ちる行が目印になりうる）。見えている先頭の行を目印にする
     // `scroll` イベントはフレームが出るまで届かない。その前に React が描き直すと、錨（古い位置）で 0 へ戻される。
@@ -351,14 +361,17 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
 
     // When: もう 1 人が実際に振る。止まると B のログの先頭に新しい行が足される
     await roll(page, '1D6');
+    // 転がっている間も、止まって行が出た後も、件数は上限のまま（#896）
+    await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS);
     await expect(logEntries(b).first()).toContainText(NAME_A, { timeout: SETTLE_TIMEOUT_MS });
+    await expect(logEntries(b)).toHaveCount(SHOWN_LOG_ROWS);
     // Then: 読んでいる行は動かない
     expect(Math.abs((await entryTop(b, anchor.id)) - anchor.top), '新しい行が足されても目印の行の位置が動かない').toBeLessThanOrEqual(1);
 
     // When: 目印より新しい（上の）ふせた行が公開に書き換わる（行が高くなる）
     const index = Number(anchor.id.slice('ghost-'.length));
     const revealedId = `ghost-${Math.floor(index / 5) * 5 + 5}`;
-    expect(Number(revealedId.slice('ghost-'.length)), '公開する行は作り物の範囲にある').toBeLessThanOrEqual(49);
+    expect(Number(revealedId.slice('ghost-'.length)), '公開する行は作り物の範囲にある').toBeLessThanOrEqual(SERVER_LOG_ROWS - 1);
     const before = await b.locator(`.dice-entry[data-roll="${revealedId}"]`).evaluate((el) => el.getBoundingClientRect().height);
     relay.revealGhost(revealedId);
     await expect(b.locator(`.dice-entry[data-roll="${revealedId}"] .dice-entry-value`)).toHaveCount(2);

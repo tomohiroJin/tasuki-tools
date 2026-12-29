@@ -4,6 +4,7 @@
  *
  * サーバーはフレームごとに `elapsedMs`（その時点の経過）を運ぶ。画面はそれに受け取ってからの時間を足して進める。
  */
+import { LOG_VIEW_LIMIT } from '@tasuki/dice-core';
 import type { RollView } from '@tasuki/dice-core';
 
 /** いまの経過（`durationMs` で頭打ち。負の時間は 0 として受け取った経過より戻さない） */
@@ -37,9 +38,23 @@ export function isHiddenOnStage(roll: RollView, viewerId: string): boolean {
 // 盤の区画の割り当て（どの振りをどの `slot` に置くか）と、盤の札の組み立ては `result/tray-plan.ts`（`planTrays`・`traysFromPlan`）。
 
 /**
- * ログに出す（止まった）振りを、新しい順に返す（#769）。ログの行・タブの件数・直前の札が同じ判断を使う。
+ * ログに出す（止まった）振りを、新しい順に `LOG_VIEW_LIMIT` 件まで返す（#769・#896）。ログの行・タブの件数・直前の札・
+ * 書き出し（`logExportRowsOf`）が同じ判断を使う。
  * 動きを減らす設定では、受け取った直後（転がっている間）から出す。入力は古い順（サーバーの並び）。
+ * 切るのは止まった行を選んだ後（先に切ると、転がっている分だけ件数が減る）。
  */
 export function shownRollsOf(rolls: readonly RollView[], sinceReceivedMs: number, reducedMotion: boolean): RollView[] {
-  return [...rolls].reverse().filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs));
+  return [...rolls]
+    .reverse()
+    .filter((roll) => reducedMotion || isSettled(roll, sinceReceivedMs))
+    .slice(0, LOG_VIEW_LIMIT);
+}
+
+/** 上限まで残りがこの件数以下になったら、古い振りが消える前に知らせる */
+const LOG_NOTICE_REMAINING = 20;
+
+/** ログの件数の知らせの種類。`count` はいま見えている行の数。知らせが要らなければ null */
+export function logNoticeOf(count: number): 'full' | 'near' | null {
+  if (count >= LOG_VIEW_LIMIT) return 'full';
+  return count >= LOG_VIEW_LIMIT - LOG_NOTICE_REMAINING ? 'near' : null;
 }

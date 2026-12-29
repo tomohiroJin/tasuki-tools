@@ -8,10 +8,10 @@ import { rollView } from './support/dice-states';
 
 const rolls = [rollView({ elapsedMs: 1000 })];
 
-function renderInPanel() {
+function renderInPanel(shownRolls = rolls) {
   const ui = () => (
     <div className="dice-rail-panel" role="tabpanel">
-      <RollLog rolls={rolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />
+      <RollLog rolls={shownRolls} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate onReveal={() => undefined} />
     </div>
   );
   const view = render(ui());
@@ -83,6 +83,26 @@ describe('RollLog が中ほどに置かれたときの、送る場所', () => {
     expect(panel.dataset.logScroll).toBeUndefined();
     measure({ clientHeight: 240, scrollHeight: 400 }, 150);
     expect(panel.dataset.logScroll).toBe('mid');
+  });
+
+  /** @requirements #896（件数の知らせは一覧の上に場所を取るので、送る場所の判断に数える） */
+  it('Given 件数の知らせが無ければ入る高さ / When 知らせ（高さ 40）がある件数を描く / Then 知らせの分が入らないので送る形', () => {
+    const many = Array.from({ length: 200 }, (_, i) => rollView({ id: `r${i + 1}`, elapsedMs: 1000 }));
+    const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!;
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains('dice-log-limit') ? 40 : 0;
+      },
+    });
+    try {
+      const { panel, measure } = renderInPanel(many);
+      // 一覧の下限 120 ＋ 書き出し 98 = 218 は入るが、知らせの 40 を足すと入らない
+      measure({ clientHeight: 240, scrollHeight: 835 }, 98);
+      expect(panel.dataset.logScroll).toBe('mid');
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', offsetHeight);
+    }
   });
 
   /** @requirements #769 レビュー 6 回目 1（知らせが出る・消えることで、送る形を変えない） */

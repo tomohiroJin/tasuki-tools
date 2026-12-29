@@ -287,4 +287,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/spec.test.ts"],
     note: RESERVED_4040_4059 + " " + "#725。盤の合計が 10 個を超えて出る（利用者が決めた 10 個の上限が 1 個ずれる）。",
   },
+  {
+    label: "サーバーのログの件数が、転がっている分の余白を持たない",
+    patch: "packages-dice-core--log-no-rolling-spare.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/dice.test.ts"],
+    note: "#896。上限に届いた後、振るたびに画面の件数が減る。",
+  },
 ];

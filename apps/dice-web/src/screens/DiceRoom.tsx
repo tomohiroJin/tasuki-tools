@@ -29,7 +29,7 @@ import { isSettled } from '../dice-view';
 import { useDiceClock } from '../hooks/use-dice-clock';
 import { useDiceSync } from '../hooks/use-dice-sync';
 import { useNarrowStage } from '../hooks/use-narrow-stage';
-import { exportRowsOf } from '../result/export-rows';
+import { logExportRowsOf } from '../result/export-rows';
 import { useRollCutIn } from '../hooks/use-roll-cut-in';
 import { EMPTY_PLAN, planTrays, samePlan, traysFromPlan } from '../result/tray-plan';
 import type { TrayPlan } from '../result/tray-plan';
@@ -81,7 +81,7 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
   // 持ち帰りに入れる帯（#766）。ログと同じ見える行（止まった行・動きを減らす設定では全部）。脇のログの外に置く（`LogTakeaway`）
   const band =
     sync.takeaway !== undefined && view !== null ? (
-      <LogTakeaway rows={exportRowsOf(view.rolls, (roll) => reducedMotion || isSettled(roll, since))} port={sync.takeaway} exportStamp={exportStamp} />
+      <LogTakeaway rows={logExportRowsOf(view.rolls, since, reducedMotion)} port={sync.takeaway} exportStamp={exportStamp} />
     ) : null;
 
   return (

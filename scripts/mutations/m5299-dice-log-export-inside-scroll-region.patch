@@ -1,6 +1,6 @@
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -312,9 +312,7 @@
+@@ -150,9 +150,7 @@
    return (
      <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
        {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
@@ -8,10 +8,10 @@
 -        <LogExport rows={exportRows} exportStamp={exportStamp} />
 -      </LogHeader>
 +      <LogHeader />
-       <div
-         ref={regionRef}
-         className="dice-log-scroll"
-@@ -342,6 +340,7 @@
+       {/* 件数の上限の知らせ（#896）。スクロールの領域の外に置き、要らない間は要素を作らない */}
+       {notice !== null && (
+         <p className="dice-log-limit ui-note">{notice === 'full' ? logFullText(LOG_VIEW_LIMIT) : logNearLimitText(LOG_VIEW_LIMIT)}</p>
+@@ -181,6 +179,7 @@
              ))}
            </ul>
          )}

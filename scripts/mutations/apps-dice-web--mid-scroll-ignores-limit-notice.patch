@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--mid-scroll-ignores-limit-notice
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-log-mid-scroll.test.tsx
+#
+# #896 中ほどが送るかの判断が、件数の知らせの高さを数えない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--mid-scroll-ignores-limit-notice.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--mid-scroll-ignores-limit-notice.patch
+diff --git a/apps/dice-web/src/components/result/use-log-scroll.ts b/apps/dice-web/src/components/result/use-log-scroll.ts
+--- a/apps/dice-web/src/components/result/use-log-scroll.ts
++++ b/apps/dice-web/src/components/result/use-log-scroll.ts
+@@ -65,7 +65,7 @@
+     panelHeight: panel.clientHeight,
+     listFloor: LIST_FLOOR_REM * rootPx,
+     gap,
+-    exportHeight: exportBase(exportBox) + noticeSpace,
++    exportHeight: exportBase(exportBox),
+   });
+   if (mid) panel.dataset.logScroll = 'mid';
+   else delete panel.dataset.logScroll;

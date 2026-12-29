@@ -535,7 +535,8 @@
 .dice-log-sheet .dice-entry-more,
 .dice-log-sheet .dice-entry-stats,
 .dice-log-sheet .dice-entry-secret,
-.dice-log-sheet .dice-hint {
+.dice-log-sheet .dice-hint,
+.dice-log-sheet .dice-log-limit {
   color: var(--coal);
 }
 .dice-log-sheet .dice-entry {
@@ -563,6 +564,11 @@
    ボタンは見出しと同じ行の中心で揃い（部品の 44px のまま。小さい変種も上書きも持たない）、知らせと選べる欄は下の行へ全幅で落ちる。 */
 .dice-log-head {
   flex: none;
+}
+/* 件数の上限の知らせ（#896）。見出しの行と一覧の間。縮めない（一覧の側が残りを取る） */
+.dice-log-limit {
+  flex: none;
+  margin: 0;
 }
 .dice-log-export {
   display: contents;
