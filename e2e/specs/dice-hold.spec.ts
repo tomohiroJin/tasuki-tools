@@ -6,7 +6,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, notationInput, rollButton } from '../support/dice';
+import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, notationInput, rollButton, settleScroll } from '../support/dice';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { parseFrames, watchSentFrames, watchWebSocketFrames, type FrameLog } from '../support/ws-frames';
 
@@ -152,6 +152,7 @@ test.describe('指の長押し', () => {
   test('Given 指で「振る」に触れる / When 強まで置いたままにして離す / Then 1 回だけ振り、strong が載る', async ({ page }) => {
     // Given
     const { sent } = await openWithNotation(page);
+    await settleScroll(page);
     const at = await centerOf(rollButton(page));
     const cdp = await page.context().newCDPSession(page);
 
@@ -168,6 +169,7 @@ test.describe('指の長押し', () => {
   test('Given 指で長押しの途中 / When ボタンの中で 18px ずれてから離す / Then ページの送りに取られず、strong で 1 回振る', async ({ page }) => {
     // Given
     const { sent } = await openWithNotation(page);
+    await settleScroll(page);
     const at = await centerOf(rollButton(page));
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
