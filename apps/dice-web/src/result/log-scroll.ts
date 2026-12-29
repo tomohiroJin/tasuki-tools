@@ -33,11 +33,13 @@ export function anchorOf(rows: readonly LogRowBox[], scrollTop: number): LogAnch
 }
 
 /**
- * 行が足された・高さが変わった後のスクロール位置。錨が null なら 0（新しい行が見える）。
- * 錨の行が消えていたら（頭打ちで落ちた）最後の行に合わせる。行が無ければ 0
+ * 行が足された・高さが変わった後のスクロール位置。錨の行が消えていたら（頭打ちで落ちた）最後の行に合わせる。行が無ければ 0。
+ * 錨が null（いちばん上を見ている）なら、いまの位置（`scrollTop`）を新しい配置の先頭の行の上端で頭打ちにする。
+ * 0 へ戻すと、件数の知らせの範囲で送り始めた手が、描き直し（転がっている間は 100ms ごと）のたびに引き戻される。
+ * 頭打ちより下へは行かないので、新しい行は上に隠れない（知らせが無ければ上端は 0）
  */
-export function restoreScrollTop(anchor: LogAnchor | null, rows: readonly LogRowBox[]): number {
-  if (anchor === null) return 0;
+export function restoreScrollTop(anchor: LogAnchor | null, rows: readonly LogRowBox[], scrollTop = 0): number {
+  if (anchor === null) return Math.min(scrollTop, rows[0]?.top ?? 0);
   const row = rows.find((candidate) => candidate.id === anchor.rowId);
   if (row === undefined) return Math.max(0, rows[rows.length - 1]?.top ?? 0);
   return Math.max(0, row.top - anchor.offsetPx);

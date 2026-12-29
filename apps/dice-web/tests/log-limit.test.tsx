@@ -169,15 +169,19 @@ describe('知らせが出る・文が変わる・消えるときの読んでい�
   });
 
   /** 知らせは行の上にあるので、知らせの分だけ送っても、まだいちばん上の行を見ていない所には来ていない */
-  it('Given 知らせの範囲まで送っただけ（先頭の行の上端より上） / When 新しい行が足される / Then 先頭へ戻り、新しい行が上に隠れない', () => {
+  it.each([
+    ['行が足されない描き直し', 190],
+    ['新しい行が足される', 191],
+  ])('Given 知らせの範囲まで送っただけ（先頭の行の上端より上） / When %s / Then 送った位置のまま（引き戻さず、先頭の行は上に隠れない）', (_label, to) => {
     defineLayout();
-    const { rerender } = render(log(190));
+    const { container, rerender } = render(log(190));
     const region = screen.getByRole('region', { name: 'ログの一覧' });
     Object.defineProperty(region, 'scrollTop', { configurable: true, writable: true, value: 30 });
     fireEvent.scroll(region);
 
-    rerender(log(191));
+    rerender(log(to));
 
-    expect(region.scrollTop).toBe(0);
+    expect(region.scrollTop).toBe(30);
+    expect(container.querySelector<HTMLElement>('[data-roll]')!.offsetTop - region.scrollTop).toBeGreaterThanOrEqual(0);
   });
 });

@@ -74,6 +74,20 @@ describe('restoreScrollTop', () => {
     expect(restoreScrollTop(null, rows({ n: 60, a: 40 }))).toBe(0);
   });
 
+  /** @requirements #896（いちばん上の範囲〔先頭の行の上端まで〕で少し送った手を、描き直しで引き戻さない） */
+  it.each([
+    ['行が足されない描き直し', [{ id: 'a', top: 24, height: 79 }], 10],
+    ['上に行が足される（先頭の行の上端は同じ）', [{ id: 'n', top: 24, height: 79 }, { id: 'a', top: 103, height: 79 }], 10],
+    ['知らせが消える（先頭の行の上端が 0）', [{ id: 'a', top: 0, height: 79 }], 0],
+    ['行が無い', [], 0],
+  ])('Given 錨が null で 10px 送っている / When %s / Then いまの位置を先頭の行の上端で頭打ちにする', (_label, after, expected) => {
+    expect(restoreScrollTop(null, after, 10)).toBe(expected);
+  });
+
+  it('Given 錨が null で先頭の行の上端より下の位置 / When 戻す / Then 先頭の行の上端まで（新しい行を上に隠さない）', () => {
+    expect(restoreScrollTop(null, [{ id: 'a', top: 24, height: 79 }], 60)).toBe(24);
+  });
+
   it('Given 錨の行が消えて行も無い / When 戻す / Then 0', () => {
     expect(restoreScrollTop({ rowId: 'gone', offsetPx: 0 }, [])).toBe(0);
   });

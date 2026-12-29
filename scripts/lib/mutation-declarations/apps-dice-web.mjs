@@ -2713,6 +2713,13 @@ export const PKG_MUTATIONS = [
     note: "#896。知らせの分だけ送っていると、次の新しい行が上に隠れる。",
   },
   {
+    label: "いちばん上の範囲で送った位置を、描き直しで 0 へ戻す",
+    patch: "apps-dice-web--log-scroll-top-pulled-back.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-scroll.test.ts"],
+    note: "#896。件数の知らせがあると、ゆっくり送り始めた手が転がっている間ずっと引き戻される。",
+  },
+  {
     label: "件数の知らせを、一覧のスクロール領域の外に置く",
     patch: "apps-dice-web--log-limit-notice-outside-region.patch",
     pkg: "apps/dice-web",
