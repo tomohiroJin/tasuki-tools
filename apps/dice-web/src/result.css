@@ -16,7 +16,9 @@
 }
 /* 数字の盤は上端から詰めて並べ、余りで行を引き伸ばさない。
    盤の区画は残りの高さを取る（`index.css`）ので、札が収まらない分は盤の中でスクロールする（手元に重ならない）。
-   スクロールする箱はキーでも入れる（Chromium 130 以降・Firefox。切り替えの下の隠した数字の盤は対象外） */
+   スクロールする箱はキーでも入れる（Chromium 130 以降・Firefox。切り替えの下の隠した数字の盤は対象外）。
+   知らせの閉じるボタンがある間は、盤そのものには Tab が止まらず、ボタンから矢印で送ることになる見込み
+   （中にフォーカスできる要素があるスクロール箱はキーの順に入らない、という推測。実画面では確かめていない） */
 .dice-stage {
   align-content: start;
 }
@@ -31,7 +33,8 @@
    広い幅でも同じ（空の盤の床と縁を 3D の空の盤と揃える） */
 .dice-stage:has(> .dice-hint) {
   box-sizing: border-box;
-  align-content: center;
+  /* `safe`: 知らせと文が盤より高いとき、中央寄せで上が切れて届かなくならないようにする */
+  align-content: safe center;
   justify-items: center;
   padding: var(--space-3);
   border: var(--space-3) solid var(--felt-950);
@@ -39,17 +42,31 @@
   background: var(--felt-800);
   text-align: center;
 }
-/* 数字の盤へ戻した理由の一言（#785）。盤の中の最初の行（札の上・全幅）。空の盤の文（`.dice-hint`）と違い、空の盤の見た目（床と縁）を呼ばない。
-   盤の箱は区画いっぱいのまま変わらず、札が高さを超えれば盤の中で送る。盤のスクロールが上端のとき（開いた時など）は一言が見える
-   （利用者が盤を下へ送ったあとに振り直すと、一言は上に隠れたままになる。スクロールを 0 へ戻す処理は無い。最後の行に置くと、札が盤の高さを超えたとき下に隠れた）。`sticky` は札に重なるので使わない。格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行） */
+/* 数字の盤へ戻した理由の知らせ（#785・#898）。盤の中の最初の行（札の上）に置き、格子の全幅を取る（`pair`・`quad` の 2 列でも 1 行）。
+   空の盤の文（`.dice-hint`）と違い、空の盤の見た目（床と縁）を呼ばない。字の大きさは本文のまま（指定しない）・色は本文の色。
+   字の右に閉じるボタンを置き、字が 12rem を取れない狭い盤ではボタンが次の行へ落ちる。
+   盤の箱は区画いっぱいのまま変わらず、知らせの分と区画を超える札は盤の中で送る（送る量を抑えるため、字の行の高さは詰める）。
+   盤のスクロールが上端のとき（開いた時など）は知らせが見える。利用者が盤を下へ送ったあとに振り直すと、知らせは上に隠れたままになる
+   （スクロールを 0 へ戻す処理は無い。最後の行に置くと、札が盤の高さを超えたとき下に隠れた）。`sticky` は札に重なるので使わない */
 .dice-stage-note {
   grid-column: 1 / -1;
   grid-row: 1;
-  margin: 0;
-  color: var(--ivory-dim);
-  font-size: var(--font-size-xs);
+  justify-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  text-align: start;
 }
-/* 一言があるときだけ、札を 1 行ずつ下げる（一言が無いときの札の行は上の `data-slot` の規則のまま） */
+.dice-stage-note-text {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--ivory);
+  line-height: var(--line-tight);
+}
+/* 知らせがあるときだけ、札を 1 行ずつ下げる（知らせが無いときの札の行は上の `data-slot` の規則のまま） */
 .dice-stage:has(> .dice-stage-note) > .dice-tray[data-slot='0'] {
   grid-row: 2;
 }

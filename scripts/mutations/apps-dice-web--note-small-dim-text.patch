@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -63,7 +63,8 @@
+   flex: 1 1 12rem;
+   min-inline-size: 0;
+   margin: 0;
+-  color: var(--ivory);
++  color: var(--ivory-dim);
++  font-size: var(--font-size-xs);
+   line-height: var(--line-tight);
+ }
+ /* 知らせがあるときだけ、札を 1 行ずつ下げる（知らせが無いときの札の行は上の `data-slot` の規則のまま） */

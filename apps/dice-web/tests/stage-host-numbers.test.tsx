@@ -60,8 +60,8 @@ describe('数字の盤になる場面（3D の塊を読みに行かない）', (
     expect(screen.getByRole('region', { name: STAGE_LABEL })).toBeInTheDocument();
     expect(screen.queryByTestId('stage3d')).toBeNull();
     expect(spy.imports).toBe(0);
-    // 利用者自身の選びなので、理由は出さない
-    expect(document.body.textContent).not.toContain('数字だけで表示');
+    // 設定を忘れている人も気づけるように、理由を知らせる（#898）
+    expect(screen.getByText(FALLBACK_NOTES.reducedMotion)).toBeInTheDocument();
   });
 
   it('Given 動きを減らす設定 / When 描く / Then WebGL2 の下調べで文脈を作らない（getContext を呼ばない）', () => {

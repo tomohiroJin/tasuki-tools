@@ -183,6 +183,13 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     when: '選んだとき',
   },
   {
+    key: 'tasuki.dice.stage-note-dismissed',
+    place: 'localStorage',
+    screen: 'Dice',
+    what: '「動きを減らす」の知らせを閉じたか',
+    when: '知らせを閉じたとき',
+  },
+  {
     key: 'tasuki.amida.templates',
     place: 'localStorage',
     screen: 'Amida',

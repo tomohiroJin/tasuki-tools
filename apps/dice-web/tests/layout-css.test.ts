@@ -125,6 +125,18 @@ describe('段組み（盤と手元の 2 区画）', () => {
     }
   });
 
+  it('Given 数字の盤の知らせ（#898） / When 規則を読む / Then 字は本文の大きさ（指定しない）と本文の色。空の盤では全幅で、文と知らせが盤より高くても上が切れない', () => {
+    const resultCss = read('src/result.css');
+    const note = foundBody(rulesOf(resultCss, '.dice-stage-note'), '.dice-stage-note');
+    expect(note).not.toMatch(/font-size/);
+    expect(note).toMatch(/justify-self:\s*stretch;/);
+    const text = foundBody(rulesOf(resultCss, '.dice-stage-note-text'), '.dice-stage-note-text');
+    expect(text).not.toMatch(/font-size|opacity/);
+    expect(text).toMatch(/color:\s*var\(--ivory\);/);
+    const empty = foundBody(rulesOf(resultCss, '.dice-stage:has(> .dice-hint)'), '.dice-stage:has(> .dice-hint)');
+    expect(empty).toMatch(/align-content:\s*safe center;/);
+  });
+
   it('Given まだ振られていない盤 / When 空の盤の規則を読む / Then 床と縁は語彙のトークンで描く（生の色を書かない）', () => {
     const body = foundBody(rulesOf(stageCss, '.dice-stage3d-board--empty'), '.dice-stage3d-board--empty');
     expect(body).toMatch(/background:\s*var\(--felt-800\);/);
