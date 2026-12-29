@@ -47,6 +47,11 @@ describe('リセットの確かめの置き方', () => {
     expect(confirm).toMatch(/min-block-size:\s*100%;/);
   });
 
+  it('Given 見出しの行の中身 / When 遷移の規則を読む / Then どれも遷移させない（動きを減らす設定で表示の切り替えに遷移が付くと、隠れたままの操作へフォーカスを移せない）', () => {
+    const selector = '.dice-log-head *';
+    expect(foundBody(rulesOf(css, selector), selector)).toMatch(/transition-property:\s*none;/);
+  });
+
   it('Given 確かめ中 / When 下の操作の規則を読む / Then 隠して、押せず・Tab も止まらないようにする', () => {
     const selector = '.dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot)';
     expect(foundBody(rulesOf(css, selector), selector)).toMatch(/visibility:\s*hidden;/);

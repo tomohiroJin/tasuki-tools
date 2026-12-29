@@ -28,6 +28,7 @@ export function LogExport({
   exportStamp,
   idleNote,
   cleared,
+  logEmpty,
 }: {
   rows: readonly ExportRow[];
   /** 見出しの時刻の置き場。**無ければ、このログの作り直しごとに取り直す**（作り直されない親が渡す） */
@@ -36,6 +37,8 @@ export function LogExport({
   idleNote: string | null;
   /** 自分のリセットが通った回数 */
   cleared: number;
+  /** 絞る前のログに行が無いか。`rows` は「自分」で絞った後なので、リセットの知らせを下ろす判断には使えない */
+  logEmpty: boolean;
 }) {
   const markdown = useLogMarkdown(rows, exportStamp);
   const { copy, state, manualOpen } = useManualCopy(markdown);
@@ -69,8 +72,8 @@ export function LogExport({
     setPressed((n) => n + 1);
   }, [cleared]);
   useEffect(() => {
-    if (!clearHeld && !empty) setClearShown(false);
-  }, [clearHeld, empty]);
+    if (!clearHeld && !logEmpty) setClearShown(false);
+  }, [clearHeld, logEmpty]);
   const result =
     last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '')
     : last === 'csv' ? (csvDone ? CSV_DONE : '')

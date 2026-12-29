@@ -9,6 +9,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import { CUTIN_DURATION_MS } from '@tasuki/web-kit/room';
 import type { RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
+import { CLOSE_BUTTON } from '../src/copy';
 import {
   CUTIN_ALL_MAX,
   LOG_CLEAR_BUTTON,
@@ -284,6 +285,73 @@ describe('リセットできたことの知らせ', () => {
 
     // Then
     expect(within(log).getByRole('status')).toHaveTextContent(LOG_CLEARED);
+  });
+});
+
+describe('「自分」に絞っている時の知らせ', () => {
+  it('Given 「自分」でリセットが通った / When ほかの人の振りだけが出て時間が経つ / Then 知らせは消える', () => {
+    // Given
+    const log = openRoom([settled()]);
+    fireEvent.click(button(log, LOG_SCOPE_MINE));
+    confirmReset(log);
+    deliver(diceFrame([]));
+    deliver(diceFrame([settled({ id: 'r3', by: { id: 'p2', name: 'ゆう' } })]));
+
+    // When
+    advance(2000);
+
+    // Then
+    expect(log).not.toHaveTextContent(LOG_CLEARED);
+  });
+});
+
+describe('確かめを開いている間に、消せなくなった時', () => {
+  it.each([
+    ['ほかの人がログを消す', () => deliver(diceFrame([]))],
+    [
+      '接続が切れる',
+      () =>
+        act(() => {
+          latestSocket().drop();
+        }),
+    ],
+  ])('Given 「リセットする」にフォーカス / When %s / Then フォーカスは「やめる」へ移る', (_, happen) => {
+    // Given
+    const log = openRoom([settled()]);
+    fireEvent.click(button(log, LOG_CLEAR_BUTTON));
+    button(log, LOG_CLEAR_YES).focus();
+
+    // When
+    happen();
+
+    // Then
+    expect(button(log, LOG_CLEAR_NO)).toHaveFocus();
+  });
+
+  it('Given ほかの場所にフォーカス / When ほかの人がログを消す / Then フォーカスは奪わない', () => {
+    // Given
+    const log = openRoom([settled()]);
+    fireEvent.click(button(log, LOG_CLEAR_BUTTON));
+    screen.getByRole('button', { name: CLOSE_BUTTON }).focus();
+
+    // When
+    deliver(diceFrame([]));
+
+    // Then
+    expect(screen.getByRole('button', { name: CLOSE_BUTTON })).toHaveFocus();
+  });
+
+  it('Given ほかの人が消した後の確かめ / When 「やめる」 / Then 押せない「リセット」でなく、選んでいる側の切り替えにフォーカスが移る', () => {
+    // Given
+    const log = openRoom([settled()]);
+    fireEvent.click(button(log, LOG_CLEAR_BUTTON));
+    deliver(diceFrame([]));
+
+    // When
+    fireEvent.click(button(log, LOG_CLEAR_NO));
+
+    // Then
+    expect(button(log, LOG_SCOPE_ALL)).toHaveFocus();
   });
 });
 

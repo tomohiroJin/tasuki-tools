@@ -49,7 +49,7 @@ const NAME_B = 'e2e-dres-b';
 const SERVER_LOG_ROWS = 220;
 const SHOWN_LOG_ROWS = 200;
 /** 上限に届いている間の知らせ（`apps/dice-web/src/copy-result.ts` の `logFullText`） */
-const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで。コピーで残せます`;
+const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで。リセットできます`;
 
 /**
  * @requirements #725 設計 §4.4・§12（ふせた振りの公開。公開で変わるのはログの行だけ）

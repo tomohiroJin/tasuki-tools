@@ -77,6 +77,35 @@ test.describe('ダイスのログは、参加者の誰でも全員分をリセ�
   });
 });
 
+test.describe('動きを減らす設定でも、確かめの後のフォーカスは行き先を持つ', () => {
+  test('Given 動きを減らす設定で振りが 1 件 / When 確かめを開いて Tab・「やめる」・「リセットする」 / Then 隠れた操作に止まらず、「リセット」と「全員」へ移る', async ({ page }) => {
+    // Given
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await createRoomAndOpenNumbersDice(page, NAME_A);
+    await roll(page, '2D6');
+    await openLog(page);
+    await expect(logEntries(page)).toHaveCount(1, { timeout: SETTLE_TIMEOUT_MS });
+
+    // When / Then: 開いた直後の Tab は「リセットする」、その次は隠れた操作を飛ばす
+    await resetButton(page).click();
+    await expect(noButton(page)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(yesButton(page)).toBeFocused();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.closest('.dice-log-head') ?? null), '見出しの行の隠れた操作に止まらない').toBeNull();
+
+    // When / Then: 「やめる」
+    await noButton(page).click();
+    await expect(resetButton(page)).toBeFocused();
+
+    // When / Then: 「リセットする」
+    await resetButton(page).click();
+    await yesButton(page).click();
+    await expect(logEntries(page)).toHaveCount(0);
+    await expect(logRegion(page).getByRole('button', { name: '全員', exact: true })).toBeFocused();
+  });
+});
+
 test.describe('ダイスのログの見出しの行は、どの幅でも押せて、切り替えと確かめで動かない', () => {
   test('Given 振りが 1 件 / When 幅 320・390・768・1024・1280 で測る / Then はみ出さず 44px 以上で、切り替えても確かめを開いても一覧は動かない', async ({ page }) => {
     test.setTimeout(150_000);
@@ -97,7 +126,7 @@ test.describe('ダイスのログの見出しの行は、どの幅でも押せ�
       // Then: はみ出さず、当たりは 44px 以上
       expect(await page.locator('.dice-log-head').evaluate((el) => el.scrollWidth - el.clientWidth), `${width}: 見出しの行が横に溢れない`).toBeLessThanOrEqual(0);
       await expectTouchTargets(page, `ダイスのログの見出し（${width}）`, 5, '.dice-log-head');
-      // 広いシート（768）以外の 100% の文字では、見出し・切り替え・リセットが 1 行に並ぶ
+      // 100% の文字では、どの幅でも見出し・切り替え・リセットが 1 行に並ぶ
       const heading = (await logRegion(page).getByRole('heading', { name: 'ログ', exact: true }).boundingBox())!;
       const reset = (await resetButton(page).boundingBox())!;
       expect(Math.abs(heading.y + heading.height / 2 - (reset.y + reset.height / 2)), `${width}: 見出しと「リセット」が同じ行`).toBeLessThanOrEqual(3);

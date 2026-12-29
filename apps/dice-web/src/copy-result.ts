@@ -37,8 +37,8 @@ export const LOG_CLEARED = 'ログをリセットしました';
  * 件数の上限の知らせ（#896）。件数は呼ぶ側が渡す。**1 行に収まる短さにする**: 見出しの行の下の 1 行ぶんの場所に出すので、
  * 2 行になると一覧が押し下がる。書き出しとリセットのボタンはすぐ上に見えているので、できることは名前だけ言う
  */
-export const logNearLimitText = (limit: number): string => `もうすぐ ${limit} 件。コピー・リセット可`;
-export const logFullText = (limit: number): string => `直近 ${limit} 件まで。コピー・リセット可`;
+export const logNearLimitText = (limit: number): string => `もうすぐ ${limit} 件。コピーで残せます`;
+export const logFullText = (limit: number): string => `直近 ${limit} 件まで。リセットできます`;
 /** スクロールする領域の名前。外側の区画の名前（`LOG_HEADING`）とは別にする（名前がちょうど「ログ」の region は 1 つ） */
 export const LOG_SCROLL_LABEL = 'ログの一覧';
 

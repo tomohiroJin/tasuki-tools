@@ -642,6 +642,11 @@
 .dice-log-clear-slot {
   display: contents;
 }
+/* 見出しの行の中身は遷移させない。動きを減らす設定の reset（`elements/reset.css`）は全要素に `transition-duration: 0.01ms` を付け、
+   遷移の指定が無い要素は `visibility` も遷移する。確かめを閉じた直後の `focus()` の時点でまだ隠れていて、フォーカスが body へ落ちる */
+.dice-log-head * {
+  transition-property: none;
+}
 /* 確かめは見出しの行の上に重ねる（行の流れに置くと、一覧が下へ跳ねる）。下の操作は隠し、押せず・Tab も止まらないようにする。
    文字が大きく行からはみ出す時は、一覧の上に重なる（地を塗る） */
 .dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot) {

@@ -172,7 +172,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
         <LogScopeToggle scope={scope} onChange={onScopeChange} />
         <LogClear canOperate={canOperate} settledIds={settledIds} onClear={onClear} />
         {/* 時刻の置き場は持ち帰りの帯（全員分）と共有する。絞った行で上書きすると帯の見出しの時刻が変わるので、絞っている間は渡さない */}
-        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} />
+        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} logEmpty={shown.length === 0} />
       </LogHeader>
       <div
         ref={regionRef}

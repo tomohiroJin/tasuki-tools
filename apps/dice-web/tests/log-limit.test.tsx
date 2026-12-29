@@ -112,7 +112,7 @@ describe('ログの件数の知らせ', () => {
 
   it.each([180, 199])('Given %i 件 / When 見る / Then もうすぐ消えるので書き出しで残せる、と知らせる', (count) => {
     const { container } = renderLog(count);
-    expect(notice(container)).toHaveTextContent('もうすぐ 200 件。コピー・リセット可');
+    expect(notice(container)).toHaveTextContent('もうすぐ 200 件。コピーで残せます');
   });
 
   it.each([200, 205])('Given %i 件 / When 見る / Then 上限に届いていると知らせ、行は 200 件', (count) => {
@@ -120,7 +120,7 @@ describe('ログの件数の知らせ', () => {
     const { container } = renderLog(count);
 
     // Then
-    expect(notice(container)).toHaveTextContent('直近 200 件まで。コピー・リセット可');
+    expect(notice(container)).toHaveTextContent('直近 200 件まで。リセットできます');
     expect(container.querySelectorAll('.dice-entry')).toHaveLength(LOG_VIEW_LIMIT);
   });
 

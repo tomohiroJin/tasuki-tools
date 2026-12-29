@@ -569,7 +569,7 @@ test.describe('上に続きがある印は、字にかからない', () => {
   /** 上端を薄く消すマスク（先頭の色が透明の線形グラデーション）を持つか。 */
   const fadesTop = (mask: string): boolean => /^linear-gradient\(\s*(?:to bottom,\s*|180deg,\s*)?(?:transparent|rgba\([^)]*,\s*0\))/.test(mask);
 
-  test('Given 4 回振ったログ / When 文字 100%・150%・200% の広い 3 つで開く / Then 先頭の行の名前と式の字、Shift+Tab でフォーカスしたボタンの字が、印の帯の外にあり、上端を薄く消さない', async ({ page }) => {
+  test('Given 4 回振ったログ / When 文字 100%・150%・200% の広い 3 つで開く / Then 先頭の行の名前と式の字、Tab と Shift+Tab でフォーカスした見出しの行のどのボタンの字も、印の帯の外にあり、上端を薄く消さない', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenNumbersDice(page, NAME);
@@ -618,23 +618,31 @@ test.describe('上に続きがある印は、字にかからない', () => {
           measured += 1;
           expect(open!.nameTop, `${label}: 先頭の行の名前の字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
           expect(open!.exprTop, `${label}: 先頭の行の式の字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
-          // 書き出しのボタンへフォーカスを動かす（送る形の中ほどは、中ほど自身が先のキーの停止点。Tab で最初のボタン・次のボタン・Shift+Tab で 1 つ戻る）。
+          // 見出しの行のボタンを順にたどる（送る形の中ほどは、中ほど自身が先のキーの停止点。Tab で切り替え・リセット・書き出しの全部を通り、Shift+Tab で 1 つ戻る）。
           // フォーカスしたボタンが見える所へ送られても、ボタンの字が印の帯の外にある
           await page.getByRole('tab', { name: /^ログ/ }).focus();
           await tabToLogScroll(page);
-          for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
+          for (const [key, expected] of [
+            ['Tab', '全員'],
+            ['Tab', '自分'],
+            ['Tab', 'リセット'],
+            ['Tab', 'Markdown でコピー'],
+            ['Tab', 'CSV で保存'],
+            ['Shift+Tab', 'Markdown でコピー'],
+          ] as const) {
             await page.keyboard.press(key);
             const button = await page.evaluate(() => {
               const el = document.activeElement;
               const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
-              if (!(el instanceof HTMLElement) || panel === null || !el.classList.contains('ui-button')) return { found: false, top: 0, mask: '', name: `${el?.tagName ?? '-'}.${el?.className ?? ''}` };
+              if (!(el instanceof HTMLButtonElement) || panel === null || el.closest('.dice-log-head') === null) return { found: false, top: 0, mask: '', name: `${el?.tagName ?? '-'}.${el?.className ?? ''}` };
               const r = document.createRange();
               r.selectNodeContents(el);
               const top = Math.min(...[...r.getClientRects()].map((x) => x.top));
-              return { found: true, top: top - panel.getBoundingClientRect().top, mask: getComputedStyle(panel).maskImage, name: el.className };
+              return { found: true, top: top - panel.getBoundingClientRect().top, mask: getComputedStyle(panel).maskImage, name: el.textContent?.trim() ?? '' };
             });
-            expect(button.found, `${label}: ${key} でフォーカスが書き出しのボタンへ動く（今: ${button.name}）`).toBe(true);
-            expect(button.top, `${label}: ${key} でフォーカスしたボタンの字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
+            expect(button.found, `${label}: ${key} でフォーカスが見出しの行のボタンへ動く（今: ${button.name}）`).toBe(true);
+            expect(button.name, `${label}: ${key} でフォーカスが動く順`).toBe(expected);
+            expect(button.top, `${label}: ${key} で「${expected}」にフォーカスした字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
             expect(fadesTop(button.mask), `${label}: ${key} でボタンにフォーカスした時も上端を薄く消さない`).toBe(false);
           }
         }

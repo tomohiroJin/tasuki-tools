@@ -6,7 +6,7 @@
  * - 確かめは見出しの行の上に重ねる（`result.css`）。行の流れに置くと一覧が下へ跳ねる
  * - 「はい」の後は「リセット」が押せなくなり、フォーカスが body へ落ちる。選んでいる側の切り替えへ移す
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { InlineConfirm } from '@tasuki/web-kit/room';
 import { LOG_CLEAR_BUTTON, LOG_CLEAR_CONFIRM_TEXT, LOG_CLEAR_NO, LOG_CLEAR_YES } from '../../copy-result';
 
@@ -22,6 +22,14 @@ export function LogClear({
 }) {
   const slotRef = useRef<HTMLDivElement>(null);
   const [clicks, setClicks] = useState(0);
+  const disabled = !canOperate || settledIds.length === 0;
+  // 確かめを開いている間にほかの人が消す・接続が切れると、フォーカスのある「リセットする」が押せなくなり、ブラウザは body へ落とす。
+  // 落ちる前（描き替えの直後）に「やめる」へ移す
+  useLayoutEffect(() => {
+    if (!disabled) return;
+    const yes = slotRef.current?.querySelector('.dice-log-clear-actions .ui-button--danger');
+    if (yes && document.activeElement === yes) (yes.previousElementSibling as HTMLElement | null)?.focus();
+  }, [disabled]);
 
   // 確かめの中のフォーカスの移り（部品の effect）が先に走るので、ここで body にあれば行き先が無かったと分かる
   useEffect(() => {
@@ -36,7 +44,7 @@ export function LogClear({
         text={LOG_CLEAR_CONFIRM_TEXT}
         noLabel={LOG_CLEAR_NO}
         yesLabel={LOG_CLEAR_YES}
-        disabled={!canOperate || settledIds.length === 0}
+        disabled={disabled}
         afterYes="close"
         classNames={{
           open: 'ui-button ui-button--quiet dice-log-clear',
