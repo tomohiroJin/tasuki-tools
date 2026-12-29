@@ -14,9 +14,9 @@ index a85ada8..4f144ae 100644
 +++ b/apps/dice-web/src/result.css
 @@ -644,9 +644,6 @@
  }
- /* 見出しの行の中身は遷移させない。動きを減らす設定の reset（`elements/reset.css`）は全要素に `transition-duration: 0.01ms` を付け、
+ /* 見出しの行の中身は、部品のボタン（自分の遷移を持ち、`visibility` を含まない）を除いて遷移させない。動きを減らす設定の reset（`elements/reset.css`）は全要素に `transition-duration: 0.01ms` を付け、
     遷移の指定が無い要素は `visibility` も遷移する。確かめを閉じた直後の `focus()` の時点でまだ隠れていて、フォーカスが body へ落ちる */
--.dice-log-head * {
+-.dice-log-head :not(.ui-button) {
 -  transition-property: none;
 -}
  /* 確かめは見出しの行の上に重ねる（行の流れに置くと、一覧が下へ跳ねる）。下の操作は隠し、押せず・Tab も止まらないようにする。
