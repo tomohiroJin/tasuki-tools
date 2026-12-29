@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-narrow-threshold-high
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 札を 2 段に積む列の幅の閾値を上げる（20rem → 21rem）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-narrow-threshold-high.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-narrow-threshold-high.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index d5d73e9ad..0c90edc4c 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -247,7 +247,7 @@
+   line-height: var(--line-tight);
+ }
+ /* 絵・名前・式が 1 行に並ばない列（320 幅の電話）では、絵の右に名前と式を 2 段で積む（高さは 44px のまま・#908） */
+-@container (width < 20rem) {
++@container (width < 21rem) {
+   .dice-pick .dice-pattern-card {
+     grid-template-columns: max-content minmax(0, auto);
+     align-content: center;

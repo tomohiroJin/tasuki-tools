@@ -3156,7 +3156,7 @@ export const PKG_MUTATIONS = [
   },
 
   {
-    label: "札に、指の動きの受け口を先に置かない",
+    label: "札に先に置く指の動きの受け口を passive にする",
     patch: "apps-dice-web--dice-pattern-hold-no-standing-receiver.patch",
     pkg: "apps/dice-web",
     tests: ["tests/pattern-hold.test.tsx"],
@@ -3417,6 +3417,38 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/pattern-hold.test.tsx"],
     note: "#907。ホイールで送ってすぐの長押しが効かず、「ふつう」で振る。",
+  },
+
+  {
+    label: "離した位置の手前に別のものがあっても、箱の中なら振る",
+    patch: "apps-dice-web--dice-hold-release-ignores-covering.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。一覧の端で切れた札の隠れた部分に重なる所で離しても振る。",
+  },
+
+  {
+    label: "離した位置の要素がボタン自身のときだけ中とみなす",
+    patch: "apps-dice-web--dice-hold-release-requires-button-itself.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。札の字や絵の上で離すと振らない。",
+  },
+
+  {
+    label: "札を 2 段に積む列の幅の閾値を下げる（20rem → 19rem）",
+    patch: "apps-dice-web--dice-pattern-narrow-threshold-low.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。境目の近くの列で、絵のぶん名前と式が省略される。",
+  },
+
+  {
+    label: "札を 2 段に積む列の幅の閾値を上げる（20rem → 21rem）",
+    patch: "apps-dice-web--dice-pattern-narrow-threshold-high.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/layout-css.test.ts"],
+    note: "#908。1 行に並ぶ幅の列でも 2 段に積む。",
   },
 
   {

@@ -2,8 +2,8 @@
  * ボタンの長押しで、振る強さを選ぶ（#900）。押している間の段を返し、長く押して中で離したときに `onHold` を呼ぶ。
  * 短く押したときは何もせず、ブラウザの `click`（form の送信）に任せる。
  *
- * - 離したことは window で聞く（マウスはボタンの外で離すと、ボタンに `pointerup` が来ない）。外れたかは離した位置で見る
- *   （タッチは暗黙に捕捉されて `pointerleave` が当てにならない）
+ * - 離したことは window で聞く（マウスはボタンの外で離すと、ボタンに `pointerup` が来ない）。外れたかは離した位置に見えている要素で見る
+ *   （タッチは暗黙に捕捉されて `pointerleave` が当てにならない。箱の座標だけで見ると、一覧の端で切れた札の隠れた部分も中になる）
  * - 長押しの確定は `pointerup`・`keyup` で行う（スマートフォンは長押しの後に `click` を出さないことがある）。
  *   後から出る `click` は捨てる。捨てる対象は `detail` で分ける（指・マウスの `click` は 1 以上、キーと欄の Enter は 0）。
  *   指の分を捨て損ねても、欄の Enter は通る
@@ -146,8 +146,7 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
             'pointerup',
             (up) => {
               if (up.pointerId !== pointerId) return;
-              const box = button.getBoundingClientRect();
-              release('pointer', up.clientX >= box.left && up.clientX <= box.right && up.clientY >= box.top && up.clientY <= box.bottom);
+              release('pointer', button.contains(document.elementFromPoint(up.clientX, up.clientY)));
             },
             { signal },
           );
