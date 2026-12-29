@@ -9,14 +9,14 @@
 #       git apply scripts/mutations/apps-dice-web--dice-hold-ignores-scrolling.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-ignores-scrolling.patch
 diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
-index 3621c7c1f..7afd06b3b 100644
+index 0a4ede702..cb33b7a54 100644
 --- a/apps/dice-web/src/hooks/use-hold-power.ts
 +++ b/apps/dice-web/src/hooks/use-hold-power.ts
 @@ -131,7 +131,6 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
          swallow.current = null;
          if (!enabled || event.button !== 0 || !event.isPrimary) return;
          const button = event.currentTarget;
--        if (isMoving(button)) return;
+-        if (event.pointerType === 'touch' && isMoving(button)) return;
          const { pointerId } = event;
          start((signal) => {
            button.addEventListener(

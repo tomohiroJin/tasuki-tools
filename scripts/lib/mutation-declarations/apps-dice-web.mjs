@@ -3417,4 +3417,12 @@ export const PKG_MUTATIONS = [
     note: "#908。脇の幅で、名前の幅の余裕が無くなる。",
   },
 
+  {
+    label: "送りの直後は、マウスの押下でもためない",
+    patch: "apps-dice-web--dice-hold-scrolling-ignores-pointer-type.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-hold.test.tsx"],
+    note: "#907。ホイールで送ってすぐの長押しが効かず、「ふつう」で振る。",
+  },
+
 ];

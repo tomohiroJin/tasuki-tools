@@ -10,6 +10,9 @@ import { DICE_PATTERNS_KEY } from '../src/storage/dice-patterns';
 
 const INSIDE = { clientX: 50, clientY: 20 };
 const PRIMARY = { button: 0, isPrimary: true, pointerId: 1, ...INSIDE };
+/** 指の押下（`PRIMARY` は種類を持たない） */
+const FINGER = { ...PRIMARY, pointerType: 'touch' };
+const MOUSE = { ...PRIMARY, pointerType: 'mouse' };
 const spec = (sides: number) => ({ terms: [{ count: 2, sides, color: 'auto' }], modifier: 0 });
 const PATTERNS = [
   { id: 'a', name: '攻撃', spec: spec(6) },
@@ -263,12 +266,12 @@ describe('指が動いたとき', () => {
     // Given
     const { onRoll, card } = setup();
     const target = card('攻撃');
-    fireEvent.pointerDown(target, PRIMARY);
+    fireEvent.pointerDown(target, FINGER);
     wait(299);
 
     // When
     const notPrevented = touchMove(target);
-    fireEvent.pointerCancel(target, PRIMARY);
+    fireEvent.pointerCancel(target, FINGER);
     wait(1500);
 
     // Then
@@ -281,7 +284,7 @@ describe('指が動いたとき', () => {
     // Given
     const { card } = setup();
     const target = card('攻撃');
-    fireEvent.pointerDown(target, PRIMARY);
+    fireEvent.pointerDown(target, FINGER);
     wait(300);
 
     // When
@@ -293,7 +296,7 @@ describe('指が動いたとき', () => {
 
   it.each([
     ['離した', (target: HTMLElement) => release(target)],
-    ['取られた', (target: HTMLElement) => fireEvent.pointerCancel(target, PRIMARY)],
+    ['取られた', (target: HTMLElement) => fireEvent.pointerCancel(target, FINGER)],
     [
       'Escape でやめて離した',
       (target: HTMLElement) => {
@@ -306,7 +309,7 @@ describe('指が動いたとき', () => {
     const { card } = setup();
     const target = card('攻撃');
     const added = vi.spyOn(target, 'addEventListener');
-    fireEvent.pointerDown(target, PRIMARY);
+    fireEvent.pointerDown(target, FINGER);
     wait(1500);
     finish(target);
     wait(1500);
@@ -324,7 +327,7 @@ describe('指が動いたとき', () => {
     // Given
     const { card } = setup();
     const target = card('攻撃');
-    fireEvent.pointerDown(target, PRIMARY);
+    fireEvent.pointerDown(target, FINGER);
     wait(1500);
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -416,14 +419,14 @@ describe('札の作り', () => {
   });
 });
 
-describe('送られている最中に押したとき', () => {
+describe('送られている最中に指で押したとき', () => {
   const list = (): HTMLElement => screen.getByRole('list', { name: PATTERNS_HEADING });
   /** 押して 1.5 秒置いて離し、そのあいだに出た段を返す。流れを指で止めた時、ブラウザは `click` を出さない */
   const holdAndRelease = (target: HTMLElement): string | null => {
-    fireEvent.pointerDown(target, PRIMARY);
+    fireEvent.pointerDown(target, FINGER);
     wait(1500);
     const seen = badge()?.textContent ?? null;
-    fireEvent.pointerUp(target, PRIMARY);
+    fireEvent.pointerUp(target, FINGER);
     return seen;
   };
 
@@ -443,6 +446,21 @@ describe('送られている最中に押したとき', () => {
     // Then
     expect(seen).toBeNull();
     expect(onRoll).not.toHaveBeenCalled();
+  });
+
+  it('Given 列が送られた直後 / When マウスで押し続けて離す / Then 強さを付けて振る', () => {
+    // Given
+    const { onRoll, card } = setup();
+    const target = card('攻撃');
+    fireEvent.scroll(list());
+
+    // When
+    fireEvent.pointerDown(target, MOUSE);
+    wait(1500);
+    release(target);
+
+    // Then
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
   });
 
   it('Given 送りが止まって 150ms / When 札を押し続けて離す / Then 強さを付けて振る', () => {
@@ -481,7 +499,7 @@ describe('送られている最中に押したとき', () => {
     fireEvent.scroll(list());
 
     // When
-    fireEvent.pointerDown(target, PRIMARY);
+    fireEvent.pointerDown(target, FINGER);
     release(target);
 
     // Then

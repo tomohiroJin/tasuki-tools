@@ -35,7 +35,6 @@ async function openWithPatterns(page: Page): Promise<FrameLog> {
   await settleStageFirstPaint(page);
   // 押せるようになるまで待つ（trial は待つだけで、押さない）
   await cards(page).first().click({ trial: true });
-  await settleScroll(page);
   return sent;
 }
 
@@ -69,7 +68,6 @@ test.describe('パターンの札の長押しで強さを選ぶ', () => {
       const sent = await openWithPatterns(page);
       const card = cards(page).first();
       await card.scrollIntoViewIfNeeded();
-      await settleScroll(page);
       // 押した札は 2px 沈むので、変形を含まない段組みの位置で比べる
       const boxes = () =>
         page.evaluate(() =>
@@ -109,7 +107,6 @@ test.describe('パターンの札の長押しで強さを選ぶ', () => {
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     const card = cards(page).first();
     await card.scrollIntoViewIfNeeded();
-    await settleScroll(page);
     const at = await centerOf(card);
 
     // When
@@ -187,6 +184,7 @@ test.describe('パターンの札の指の長押し', () => {
       // Given
       await page.setViewportSize(viewport);
       const sent = await openWithPatterns(page);
+      await settleScroll(page);
       const at = await centerOf(cards(page).first());
       const before = await scrollOf(page);
       const cdp = await page.context().newCDPSession(page);
