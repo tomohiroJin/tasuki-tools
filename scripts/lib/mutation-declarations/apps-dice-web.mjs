@@ -3058,6 +3058,22 @@ export const PKG_MUTATIONS = [
   },
 
   {
+    label: "指・マウスの捨て残しを、次の押下で消さない",
+    patch: "apps-dice-web--dice-hold-stale-pointer-swallow.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。振った直後はボタンが無効で click が出ず、次に短く押した 1 回が消える。",
+  },
+
+  {
+    label: "キーの捨て残しを、次の操作まで持ち越す",
+    patch: "apps-dice-web--dice-hold-stale-key-swallow.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-hold.test.tsx"],
+    note: "#900。Space の長押しの後、式の欄の Enter が 1 回消える。",
+  },
+
+  {
     label: "押せなくなっても、たまりを消さない",
     patch: "apps-dice-web--dice-hold-survives-disconnect.patch",
     pkg: "apps/dice-web",

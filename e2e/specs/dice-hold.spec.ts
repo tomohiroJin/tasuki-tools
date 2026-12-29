@@ -165,6 +165,25 @@ test.describe('指の長押し', () => {
     await expect(logCount(page, 1)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     expect(rollsSent(sent).map((frame) => frame['power'])).toEqual(['strong']);
   });
+
+  test('Given 指で長押しの途中 / When ボタンの中で 18px ずれてから離す / Then ページの送りに取られず、strong で 1 回振る', async ({ page }) => {
+    // Given
+    const { sent } = await openWithNotation(page);
+    await expect(rollButton(page)).toBeEnabled();
+    const at = await centerOf(rollButton(page));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    await expect(badge(page)).toContainText('弱');
+
+    // When
+    for (const dy of [6, 12, 18]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + dy }] });
+    await expect(badge(page)).toContainText('強');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+    // Then
+    await expect(logCount(page, 1)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    expect(rollsSent(sent).map((frame) => frame['power'])).toEqual(['strong']);
+  });
 });
 
 /**

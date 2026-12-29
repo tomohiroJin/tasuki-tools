@@ -42,7 +42,8 @@ function setup(over: { reducedMotion?: boolean; notation?: string } = {}) {
   const button = screen.getByRole('button', { name: ROLL_BUTTON });
   vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 100, bottom: 40 } as DOMRect);
   const connect = (canOperate: boolean): void => view.rerender(<DiceRail {...props} canOperate={canOperate} />);
-  return { onRoll, button, view, connect };
+  const reduceMotion = (): void => view.rerender(<DiceRail {...props} canOperate reducedMotion />);
+  return { onRoll, button, view, connect, reduceMotion };
 }
 
 const wait = (ms: number): void => {
@@ -110,6 +111,38 @@ describe('押し続ける', () => {
     fireEvent.pointerDown(button, PRIMARY);
     wait(1500);
     fireEvent.pointerUp(button, PRIMARY);
+    fireEvent.click(button, { detail: 0 });
+    expect(onRoll.mock.calls).toEqual([[SPEC, false, 'strong'], [SPEC, false]]);
+  });
+
+  // 実物では、振った直後にボタンが無効になって `click` が出ない。捨て残しが次の操作を消さないことを見る
+  it('Given 長押しの後に click が出なかった / When 短く押す / Then その 1 回も振る', () => {
+    const { onRoll, button } = setup();
+    fireEvent.pointerDown(button, PRIMARY);
+    wait(1500);
+    fireEvent.pointerUp(button, PRIMARY);
+    fireEvent.pointerDown(button, PRIMARY);
+    releaseInside(button);
+    expect(onRoll.mock.calls).toEqual([[SPEC, false, 'strong'], [SPEC, false]]);
+  });
+
+  it('Given 長押しの後に click が出ず、動きを減らす設定になった / When 短く押す / Then その 1 回も振る', () => {
+    const { onRoll, button, reduceMotion } = setup();
+    fireEvent.pointerDown(button, PRIMARY);
+    wait(1500);
+    fireEvent.pointerUp(button, PRIMARY);
+    reduceMotion();
+    fireEvent.pointerDown(button, PRIMARY);
+    releaseInside(button);
+    expect(onRoll.mock.calls).toEqual([[SPEC, false, 'strong'], [SPEC, false]]);
+  });
+
+  it('Given Space の長押しの後に click が出なかった / When 欄の Enter / Then その 1 回も振る', () => {
+    const { onRoll, button } = setup();
+    fireEvent.keyDown(button, { key: ' ' });
+    wait(1500);
+    fireEvent.keyUp(button, { key: ' ' });
+    wait(0);
     fireEvent.click(button, { detail: 0 });
     expect(onRoll.mock.calls).toEqual([[SPEC, false, 'strong'], [SPEC, false]]);
   });

@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--dice-hold-stale-pointer-swallow
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-hold.test.tsx
+#
+# #900（指・マウスの捨て残しを、次の押下で消さない）
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-stale-pointer-swallow.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-stale-pointer-swallow.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -103,7 +103,6 @@
+     handlers: {
+       onPointerDown: (event) => {
+         // 前の長押しの後に `click` が出なかった分（振った直後はボタンが無効になる）を、この押下へ持ち越さない。長押しが効かない間も消す
+-        swallow.current = null;
+         if (!enabled || event.button !== 0 || !event.isPrimary) return;
+         const button = event.currentTarget;
+         const { pointerId } = event;

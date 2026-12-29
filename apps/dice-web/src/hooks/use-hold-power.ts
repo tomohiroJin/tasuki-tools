@@ -72,7 +72,6 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
   const start = (listen: (signal: AbortSignal) => void): void => {
     if (press.current !== null && !press.current.cancelled) return;
     end();
-    swallow.current = null;
     const listeners = new AbortController();
     const timers = ROLL_POWERS.map((level) =>
       window.setTimeout(() => {
@@ -103,6 +102,8 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
     power,
     handlers: {
       onPointerDown: (event) => {
+        // 前の長押しの後に `click` が出なかった分（振った直後はボタンが無効になる）を、この押下へ持ち越さない。長押しが効かない間も消す
+        swallow.current = null;
         if (!enabled || event.button !== 0 || !event.isPrimary) return;
         const button = event.currentTarget;
         const { pointerId } = event;
