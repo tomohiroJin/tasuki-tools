@@ -127,6 +127,13 @@ export const PKG_MUTATIONS = [
     note: RESERVED_2200_2229 + " " + "#408 のレビュー。選択する前に Markdown の手動選択欄が消える。",
   },
   {
+    label: "文が変わっても、前の文のコピーの結果を捨てない",
+    patch: "packages-invite-ui--copy-result-returns-with-text.patch",
+    pkg: "packages/invite-ui",
+    tests: ["tests/use-copy-text.test.ts"],
+    note: "#899 のレビュー。同じ文に戻った時に「コピーしました」がまた出て、消えない。",
+  },
+  {
     label: "手で選ぶ欄を、失敗した描画では開かず、効果の後に開く",
     patch: "packages-invite-ui--manual-copy-failure-waits-for-effect.patch",
     pkg: "packages/invite-ui",

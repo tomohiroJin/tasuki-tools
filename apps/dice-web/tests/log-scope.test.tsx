@@ -319,6 +319,27 @@ describe('切り替えたら、一覧は先頭から', () => {
 describe('書き出しは見えている行だけ', () => {
   const rolls = [theirs('1'), mine('2'), theirs('3'), mine('4')];
 
+  it.each([COPY_BUTTON, CSV_BUTTON])('Given 「全員」で「%s」を押した / When 「自分」にし、しばらくして「全員」へ戻す / Then 前の結果の知らせは出ない', async (button) => {
+    // Given
+    vi.useFakeTimers();
+    // 見出しの時刻は分まで。分をまたぐと文が変わり、同じ文に戻る場面にならない
+    vi.setSystemTime(new Date(2026, 11, 5, 14, 5, 0));
+    stubClipboard();
+    render(rail(rolls));
+    openLog();
+    const status = document.querySelector('.dice-log-export-status');
+    await press(button);
+    expect(status).not.toBeEmptyDOMElement();
+
+    // When
+    choose(LOG_SCOPE_MINE);
+    act(() => vi.advanceTimersByTime(10_000));
+    choose(LOG_SCOPE_ALL);
+
+    // Then
+    expect(status).toBeEmptyDOMElement();
+  });
+
   it('Given 「自分」 / When Markdown でコピー / Then 自分の行だけが、通し番号 1 から入る', async () => {
     // Given
     const writeText = stubClipboard();

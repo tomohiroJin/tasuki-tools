@@ -1,0 +1,10 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -618,5 +618,5 @@
+ @media (forced-colors: active) {
+   .dice-log-scope > .ui-button[aria-pressed='true'] {
+-    text-decoration: underline 2px;
++    text-decoration: none;
+   }
+ }

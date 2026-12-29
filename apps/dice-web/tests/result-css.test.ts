@@ -26,6 +26,12 @@ describe('ログの切り替え', () => {
     const selector = ".dice-log-scope > .ui-button[aria-pressed='true']";
     expect(foundBody(rulesOf(css, selector), selector)).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--gold-deep\);/);
   });
+
+  it('Given 強制カラー / When 選んだ側の規則を読む / Then 字に下線を引く（影と地の色は消えて、両方が同じに見える）', () => {
+    expect(code).toMatch(
+      /@media\s*\(forced-colors:\s*active\)\s*\{\s*\.dice-log-scope\s*>\s*\.ui-button\[aria-pressed='true'\]\s*\{\s*text-decoration:\s*underline 2px;/,
+    );
+  });
 });
 
 /** @requirements #896（件数の知らせは書き出しの知らせと同じ 1 行に重ねる。高さを 2 行ぶん取らない） */

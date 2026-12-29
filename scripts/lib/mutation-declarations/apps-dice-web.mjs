@@ -2794,8 +2794,8 @@ export const PKG_MUTATIONS = [
     label: "CSV の「保存しました」を、出ている行が変わっても残す",
     patch: "apps-dice-web--log-csv-done-outlives-rows.patch",
     pkg: "apps/dice-web",
-    tests: ["tests/log-limit.test.tsx"],
-    note: "#896。次の振りの後も今の行を保存したように読め、件数の知らせがログを開き直すまで出ない。",
+    tests: ["tests/log-limit.test.tsx", "tests/log-scope.test.tsx"],
+    note: "#896・#899。次の振りの後も今の行を保存したように読め、件数の知らせがログを開き直すまで出ない。絞りを切り替えても残る。",
   },
   {
     label: "CSV の「保存しました」を、押した直後でも行が変わったら消す",
@@ -2880,6 +2880,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/log-scope.test.tsx"],
     note: "#899。残った行を追い、消えた行では末尾へ飛ぶ。",
+  },
+  {
+    label: "強制カラーで、選んだ側の字に下線を引かない",
+    patch: "apps-dice-web--log-scope-same-in-forced-colors.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#899 のレビュー。影と地の色が消え、「全員」「自分」のどちらが選ばれているか見分けられない。",
   },
   {
     label: "ログのシートの本文を縦の flex にしない",
