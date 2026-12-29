@@ -1,28 +1,20 @@
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+index 9e07143..e4063f9 100644
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -161,12 +161,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
-   return (
-     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
-       {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
--      <LogHeader>
--        {/* 時刻の置き場は持ち帰りの帯（全員分）と共有する。絞った行で上書きすると帯の見出しの時刻が変わるので、絞っている間は渡さない */}
--        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote}>
--          <LogScopeToggle scope={scope} onChange={onScopeChange} />
--        </LogExport>
--      </LogHeader>
-+      <LogHeader />
+@@ -172,7 +172,6 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
+         <LogScopeToggle scope={scope} onChange={onScopeChange} />
+         <LogClear canOperate={canOperate} settledIds={settledIds} onClear={onClear} />
+         {/* 時刻の置き場は持ち帰りの帯（全員分）と共有する。絞った行で上書きすると帯の見出しの時刻が変わるので、絞っている間は渡さない */}
+-        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} />
+       </LogHeader>
        <div
          ref={regionRef}
-         className="dice-log-scroll"
-@@ -191,6 +186,10 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
+@@ -198,6 +197,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
              ))}
            </ul>
          )}
-+        {/* 時刻の置き場は持ち帰りの帯（全員分）と共有する。絞った行で上書きすると帯の見出しの時刻が変わるので、絞っている間は渡さない */}
-+        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote}>
-+          <LogScopeToggle scope={scope} onChange={onScopeChange} />
-+        </LogExport>
++        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} />
        </div>
      </section>
    );

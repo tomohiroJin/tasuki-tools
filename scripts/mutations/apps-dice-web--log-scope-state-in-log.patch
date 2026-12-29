@@ -9,6 +9,7 @@
 #       git apply scripts/mutations/apps-dice-web--log-scope-state-in-log.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-state-in-log.patch
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+index 9e07143..9ab9657 100644
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
 @@ -20,6 +20,7 @@
@@ -19,12 +20,12 @@ diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/compon
  import { cutInKindOf, LOG_VIEW_LIMIT } from '@tasuki/dice-core';
  import type { RollView } from '@tasuki/dice-core';
  import { COLOR_NAMES, dieLabel, sidesLabel } from '../copy';
-@@ -148,7 +149,8 @@ function Entry({
+@@ -153,7 +154,8 @@ function Entry({
    );
  }
  
--export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, scope, onScopeChange, onReveal, exportStamp }: RollLogProps) {
-+export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, exportStamp }: RollLogProps) {
+-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, scope, onScopeChange, onReveal, onClear, cleared, exportStamp }: RollLogProps) {
++export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, onReveal, onClear, cleared, exportStamp }: RollLogProps) {
 +  const [scope, onScopeChange] = useState<LogScope>('all');
    const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
    const inScope = (roll: RollView): boolean => isInLogScope(roll, scope, you);

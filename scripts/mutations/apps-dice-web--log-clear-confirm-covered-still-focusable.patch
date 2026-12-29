@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-clear-confirm-covered-still-focusable
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #909 確かめの下の操作を隠さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-confirm-covered-still-focusable.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-confirm-covered-still-focusable.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..b62e2af 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -645,7 +645,7 @@
+ /* 確かめは見出しの行の上に重ねる（行の流れに置くと、一覧が下へ跳ねる）。下の操作は隠し、押せず・Tab も止まらないようにする。
+    文字が大きく行からはみ出す時は、一覧の上に重なる（地を塗る） */
+ .dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot) {
+-  visibility: hidden;
++  visibility: visible;
+ }
+ .dice-log-clear-confirm {
+   position: absolute;

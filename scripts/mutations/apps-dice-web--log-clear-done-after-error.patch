@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-clear-done-after-error
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 失敗しても成功の見張りを下ろさない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-done-after-error.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-done-after-error.patch
+diff --git a/apps/dice-web/src/hooks/use-dice-sync.ts b/apps/dice-web/src/hooks/use-dice-sync.ts
+index 9b43eaf..58adef6 100644
+--- a/apps/dice-web/src/hooks/use-dice-sync.ts
++++ b/apps/dice-web/src/hooks/use-dice-sync.ts
+@@ -83,7 +83,6 @@ export function useDiceSync(roomCode: string): DiceSync {
+           handlers.joined(msg);
+           return;
+         case 'error':
+-          clearingRef.current = null;
+           awaitingReplyRef.current = false;
+           setAwaiting(false);
+           handlers.failed(msg.code, msg.message);

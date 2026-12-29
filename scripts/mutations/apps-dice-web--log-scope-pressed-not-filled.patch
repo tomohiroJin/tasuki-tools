@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-scope-pressed-not-filled
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #910 選んだ側の地を塗らない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-pressed-not-filled.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-pressed-not-filled.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..ebcb211 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -620,7 +620,6 @@
+   font-size: var(--font-size-xs);
+ }
+ .dice-log-scope-option[aria-pressed='true'] {
+-  background: var(--gold);
+   color: var(--coal);
+   font-weight: 700;
+ }

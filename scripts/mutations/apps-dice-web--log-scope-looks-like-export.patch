@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-scope-looks-like-export
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-scope.test.tsx
+#
+# #910 切り替えを部品の丸いボタンにする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-looks-like-export.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-looks-like-export.patch
+diff --git a/apps/dice-web/src/components/result/LogScopeToggle.tsx b/apps/dice-web/src/components/result/LogScopeToggle.tsx
+index cb7b5ad..b8776f2 100644
+--- a/apps/dice-web/src/components/result/LogScopeToggle.tsx
++++ b/apps/dice-web/src/components/result/LogScopeToggle.tsx
+@@ -18,7 +18,7 @@ export function LogScopeToggle({ scope, onChange }: { scope: LogScope; onChange:
+         <button
+           key={value}
+           type="button"
+-          className="dice-log-scope-option"
++          className="ui-button ui-button--secondary ui-button--sm"
+           aria-pressed={scope === value}
+           onClick={() => onChange(value)}
+         >

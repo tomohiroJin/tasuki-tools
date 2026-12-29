@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-clear-done-while-rows-remain
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 消える前のフレームでも成功と数える
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-done-while-rows-remain.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-done-while-rows-remain.patch
+diff --git a/apps/dice-web/src/hooks/use-dice-sync.ts b/apps/dice-web/src/hooks/use-dice-sync.ts
+index 9b43eaf..a4782d7 100644
+--- a/apps/dice-web/src/hooks/use-dice-sync.ts
++++ b/apps/dice-web/src/hooks/use-dice-sync.ts
+@@ -70,7 +70,7 @@ export function useDiceSync(roomCode: string): DiceSync {
+           if (awaitingReplyRef.current) handlers.clearError();
+           awaitingReplyRef.current = false;
+           setAwaiting(false);
+-          if (clearingRef.current !== null && !msg.state.rolls.some((r) => clearingRef.current?.includes(r.id))) {
++          if (clearingRef.current !== null) {
+             clearingRef.current = null;
+             setCleared((n) => n + 1);
+           }

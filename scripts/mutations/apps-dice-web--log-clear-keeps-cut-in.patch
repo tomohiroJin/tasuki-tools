@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-clear-keeps-cut-in
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 消えた振りのカットインを下ろさない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-keeps-cut-in.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-keeps-cut-in.patch
+diff --git a/apps/dice-web/src/hooks/use-roll-cut-in.ts b/apps/dice-web/src/hooks/use-roll-cut-in.ts
+index 7292ea6..02cc732 100644
+--- a/apps/dice-web/src/hooks/use-roll-cut-in.ts
++++ b/apps/dice-web/src/hooks/use-roll-cut-in.ts
+@@ -20,7 +20,6 @@ export function useRollCutIn(joined: boolean, rolls: readonly RollView[], sinceR
+   const [cue, setCue] = useState<CutInCue | null>(null);
+   const next = nextCutIn(watch, { joined, rolls, sinceReceivedMs });
+   if (!sameWatch(next.watch, watch)) setWatch(next.watch);
+-  if (cue !== null && !rolls.some((r) => r.id === cue.id)) setCue(null);
+   if (next.fire !== null) {
+     const roll = rolls.find((r) => r.id === next.fire);
+     const cutIn = roll === undefined ? null : cutInFor(roll);

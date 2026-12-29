@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-scope-frame-takes-room
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #910 切り替えの枠を border で描く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-frame-takes-room.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-frame-takes-room.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..17d87fc 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -606,7 +606,7 @@
+ .dice-log-scope {
+   display: flex;
+   border-radius: var(--radius-sm);
+-  outline: 1px solid var(--gold-deep);
++  border: 1px solid var(--gold-deep);
+ }
+ .dice-log-scope-option {
+   box-sizing: border-box;

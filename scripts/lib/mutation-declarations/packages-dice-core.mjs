@@ -303,4 +303,39 @@ export const PKG_MUTATIONS = [
     note: "#900。サーバーがどの強さも「ふつう」として配る。",
   },
 
+  {
+    label: "リセットが転がっている振りも消す",
+    patch: "packages-dice-core--clear-drops-rolling.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/dice.test.ts"],
+    note: "#909。振った人の結果が、出る前に消える。",
+  },
+  {
+    label: "演出がちょうど終わった振りをリセットで残す",
+    patch: "packages-dice-core--clear-keeps-just-settled.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/dice.test.ts"],
+    note: "#909。画面に行が出ている振りが消えない。",
+  },
+  {
+    label: "演出が終わる 1ms 手前の振りをリセットで消す",
+    patch: "packages-dice-core--clear-drops-almost-settled.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/dice.test.ts"],
+    note: "#909。転がりの終わりの振りが、出る前に消える。",
+  },
+  {
+    label: "リセットで振りの番号を巻き戻す",
+    patch: "packages-dice-core--clear-rewinds-seq.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/dice.test.ts"],
+    note: "#909。消した振りと同じ id ができ、画面が取り違える。",
+  },
+  {
+    label: "消すものが無くても新しい状態を返す",
+    patch: "packages-dice-core--clear-new-ref-when-nothing.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/dice.test.ts"],
+    note: "#909。何も変わらないのに全員へ配る。",
+  },
 ];

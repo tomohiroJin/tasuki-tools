@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-scope-small-hit
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #910 切り替えの当たりを 44px 未満にする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-small-hit.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-small-hit.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..5cc3a8a 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -611,7 +611,7 @@
+ .dice-log-scope-option {
+   box-sizing: border-box;
+   min-inline-size: var(--tap-target);
+-  min-block-size: var(--tap-target);
++  min-block-size: 2.25rem;
+   padding-inline: var(--space-3);
+   border: 0;
+   border-radius: var(--radius-sm);

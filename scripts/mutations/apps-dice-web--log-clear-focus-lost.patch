@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-clear-focus-lost
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 「リセットする」の後、フォーカスを移さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-focus-lost.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-focus-lost.patch
+diff --git a/apps/dice-web/src/components/result/LogClear.tsx b/apps/dice-web/src/components/result/LogClear.tsx
+index 514f735..8c9480e 100644
+--- a/apps/dice-web/src/components/result/LogClear.tsx
++++ b/apps/dice-web/src/components/result/LogClear.tsx
+@@ -26,7 +26,7 @@ export function LogClear({
+   // 確かめの中のフォーカスの移り（部品の effect）が先に走るので、ここで body にあれば行き先が無かったと分かる
+   useEffect(() => {
+     if (clicks === 0 || document.activeElement !== document.body) return;
+-    slotRef.current?.closest('.dice-log-head')?.querySelector<HTMLElement>('.dice-log-scope [aria-pressed="true"]')?.focus();
++    slotRef.current?.closest('.dice-log-head')?.querySelector<HTMLElement>('.dice-log-scope [aria-pressed="true"]');
+   }, [clicks]);
+ 
+   return (

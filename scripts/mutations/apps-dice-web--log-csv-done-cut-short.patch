@@ -1,10 +1,13 @@
 diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+index ea3ffd4..8c2ac3f 100644
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -51,5 +51,5 @@
+@@ -49,7 +49,7 @@ export function LogExport({
+   const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
    useEffect(() => () => clearTimeout(holdTimer.current), []);
    useEffect(() => () => setCsvSaved(false), [markdown]);
 -  const csvDone = csvHeld || csvSaved;
 +  const csvDone = csvSaved;
-   const result = last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
    const empty = rows.length === 0;
+   // 「リセットしました」は、増えた時だけ出し、行がまた出たら下ろす（転がっていた振りがすぐ止まっても、読める長さは残す）。
+   // 開き直したログには出さない

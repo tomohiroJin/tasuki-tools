@@ -1,0 +1,23 @@
+# 変異: apps-tasuki-sync--dice-clear-only-own-roller
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #909 振ったことのある人しかリセットできない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--dice-clear-only-own-roller.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--dice-clear-only-own-roller.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+index 5853e55..4b22417 100644
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -106,7 +106,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+     }
+     let next: DiceState;
+     if (cmd.command === "dice.clear") {
+-      next = clear(base, now);
++      next = base.rolls.some((r) => r.by.id === me.id) ? clear(base, now) : base;
+     } else {
+       const result =
+         cmd.command === "dice.roll"

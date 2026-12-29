@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-clear-done-on-send
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 リセットを送った時点で成功を数える
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-done-on-send.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-done-on-send.patch
+diff --git a/apps/dice-web/src/hooks/use-dice-sync.ts b/apps/dice-web/src/hooks/use-dice-sync.ts
+index 9b43eaf..ae50108 100644
+--- a/apps/dice-web/src/hooks/use-dice-sync.ts
++++ b/apps/dice-web/src/hooks/use-dice-sync.ts
+@@ -130,6 +130,7 @@ export function useDiceSync(roomCode: string): DiceSync {
+     () =>
+       (ids: readonly string[]): void => {
+         clearingRef.current = ids;
++        setCleared((n) => n + 1);
+         awaitingReplyRef.current = true;
+         setAwaiting(true);
+         const command: DiceCommand = { command: 'dice.clear' };

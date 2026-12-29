@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-clear-not-at-end
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #909 「リセット」を行の右端に寄せない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-not-at-end.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-not-at-end.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..7d3e2f0 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -636,7 +636,7 @@
+ }
+ /* 「リセット」は行の右端（#909） */
+ .dice-log-clear {
+-  margin-inline-start: auto;
++  margin-inline-start: 0;
+ }
+ /* 部品の箱は作らない（開くボタンを見出しの行の直接の子にする） */
+ .dice-log-clear-slot {
