@@ -70,6 +70,24 @@ describe('ログの切り替え', () => {
     expect(body).not.toMatch(/gap:/);
   });
 
+  it('Given 脇の区画の上端に接する切り替え / When 枠とフォーカスの輪の規則を読む / Then どちらも内側に描く（区画の overflow に上の線を切られない）', () => {
+    // Given
+    const focused = `${option}:focus-visible`;
+
+    // When
+    const frame = foundBody(rulesOf(css, '.dice-log-scope'), '.dice-log-scope');
+    const ring = foundBody(rulesOf(css, focused), focused);
+
+    // Then
+    expect(frame).toMatch(/outline-offset:\s*-1px;/);
+    expect(ring).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
+  });
+
+  it('Given 地を塗った側 / When フォーカスの輪の規則を読む / Then 塗った地と違う墨色にする（金の地に金の輪は見えない）', () => {
+    const selector = `${pressed}:focus-visible`;
+    expect(foundBody(rulesOf(css, selector), selector)).toMatch(/outline-color:\s*var\(--coal\);/);
+  });
+
   it('Given 2 つの側 / When 規則を読む / Then 当たりは 44px 以上で、角は書き出しの丸いボタンと違う四角寄り', () => {
     const body = foundBody(rulesOf(css, option), option);
     expect(body).toMatch(/min-inline-size:\s*var\(--tap-target\);/);

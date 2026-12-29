@@ -3260,4 +3260,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/log-clear.test.tsx"],
     note: "#909。ほかの人が消す・切断すると、フォーカスが body へ落ちる。",
   },
+  {
+    label: "切り替えの枠を外側に描く",
+    patch: "apps-dice-web--log-scope-frame-clipped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#910。広い幅で、脇の区画の `overflow` に枠の上の線を切られる。",
+  },
+  {
+    label: "切り替えのフォーカスの輪を外側に描く",
+    patch: "apps-dice-web--log-scope-ring-clipped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#910。広い幅で、輪の上の線を切られる。",
+  },
+  {
+    label: "選んだ側のフォーカスの輪を、塗った地と同じ金にする",
+    patch: "apps-dice-web--log-scope-ring-same-as-fill.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#910。金の地に金の輪で、どこにフォーカスがあるか見えない。",
+  },
 ];

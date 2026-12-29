@@ -607,6 +607,15 @@
   display: flex;
   border-radius: var(--radius-sm);
   outline: 1px solid var(--gold-deep);
+  /* 広い幅では脇の区画の上端に接する。外側に描くと、区画の `overflow` に上の線を切られる（フォーカスの輪も同じ） */
+  outline-offset: -1px;
+}
+.dice-log-scope-option:focus-visible {
+  outline-offset: calc(var(--space-1) * -1);
+}
+/* 塗った地（金）の上では、金の輪が見えない */
+.dice-log-scope-option[aria-pressed='true']:focus-visible {
+  outline-color: var(--coal);
 }
 .dice-log-scope-option {
   box-sizing: border-box;
