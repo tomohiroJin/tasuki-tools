@@ -1,9 +1,9 @@
 diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -82,7 +82,6 @@
+@@ -90,7 +90,6 @@
            downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), logCsv(rows));
-           setSavedMarkdown(markdown);
+           setCsvSaved(true);
            setCsvHeld(true);
 -          clearTimeout(holdTimer.current);
            holdTimer.current = setTimeout(() => setCsvHeld(false), CSV_DONE_HOLD_MS);
