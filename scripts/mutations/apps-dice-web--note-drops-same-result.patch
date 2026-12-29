@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/copy-stage.ts b/apps/dice-web/src/copy-stage.ts
+index 1553365fc..0f26c6007 100644
+--- a/apps/dice-web/src/copy-stage.ts
++++ b/apps/dice-web/src/copy-stage.ts
+@@ -17,7 +17,7 @@ export const QUALITY_OPTION_LABELS: Readonly<Record<StageQuality, string>> = {
+ export const QUALITY_HINT = '動きが重いときは「軽い」に。透明感と影を省きます';
+ 
+ /** 数字の盤でも出目は 3D の盤と変わらないことを、どの理由の知らせにも添える（#898） */
+-const SAME_RESULT = '出目はほかの人と同じです';
++const SAME_RESULT = '';
+ 
+ /**
+  * 数字だけの盤になっていることと、その理由（#898）。**動きを減らす設定も含む**（OS の設定を忘れている人・会社の端末で初めから入っている人が気づけるように）。
