@@ -9,13 +9,14 @@
 #       git apply scripts/mutations/apps-dice-web--dice-hold-stale-pointer-swallow.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-stale-pointer-swallow.patch
 diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+index 0a4ede702..67e445483 100644
 --- a/apps/dice-web/src/hooks/use-hold-power.ts
 +++ b/apps/dice-web/src/hooks/use-hold-power.ts
-@@ -103,7 +103,6 @@
+@@ -128,7 +128,6 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
      handlers: {
        onPointerDown: (event) => {
          // 前の長押しの後に `click` が出なかった分（振った直後はボタンが無効になる）を、この押下へ持ち越さない。長押しが効かない間も消す
 -        swallow.current = null;
          if (!enabled || event.button !== 0 || !event.isPrimary) return;
          const button = event.currentTarget;
-         const { pointerId } = event;
+         if (event.pointerType === 'touch' && isMoving(button)) return;

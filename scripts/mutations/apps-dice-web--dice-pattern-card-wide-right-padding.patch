@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-card-wide-right-padding
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 札の右の余白を広いままにする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-card-wide-right-padding.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-card-wide-right-padding.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index d5d73e9ad..297eb66cd 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -423,7 +423,7 @@
+   inline-size: 100%;
+   min-block-size: var(--tap-target);
+   /* 絵のぶん、左右の余白を詰めて名前と式の幅を守る */
+-  padding: 0 var(--space-2);
++  padding: 0 var(--space-3) 0 var(--space-2);
+   border: 1px solid var(--gold-edge);
+   border-radius: var(--radius-md);
+   background: linear-gradient(180deg, var(--felt-700), var(--felt-800)) var(--felt-700);

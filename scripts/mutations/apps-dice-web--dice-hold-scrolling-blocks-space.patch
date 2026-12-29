@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-hold-scrolling-blocks-space
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 送りの直後は Space の長押しもためない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-scrolling-blocks-space.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-scrolling-blocks-space.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+index 3621c7c1f..ba3c7ec32 100644
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -156,7 +156,7 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
+         });
+       },
+       onKeyDown: (event) => {
+-        if (!enabled || event.key !== ' ' || event.repeat) return;
++        if (!enabled || event.key !== ' ' || event.repeat || isMoving(event.currentTarget)) return;
+         start((signal) => window.addEventListener('keyup', (up) => up.key === ' ' && release('key', true), { signal }));
+       },
+       onBlur: cancel,

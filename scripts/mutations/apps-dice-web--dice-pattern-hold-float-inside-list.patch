@@ -1,0 +1,27 @@
+# 変異: apps-dice-web--dice-pattern-hold-float-inside-list
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 段の札を body の直下でなく一覧の中に置く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-float-inside-list.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-float-inside-list.patch
+diff --git a/apps/dice-web/src/components/rail/HoldFloat.tsx b/apps/dice-web/src/components/rail/HoldFloat.tsx
+index 4dd2f82f6..04f12238e 100644
+--- a/apps/dice-web/src/components/rail/HoldFloat.tsx
++++ b/apps/dice-web/src/components/rail/HoldFloat.tsx
+@@ -29,10 +29,9 @@ export function HoldFloat({ power, anchor }: { readonly power: RollPower; readon
+     window.addEventListener('resize', place, { signal });
+     return () => listeners.abort();
+   }, [power, anchor]);
+-  return createPortal(
++  return (
+     <div ref={ref} className="dice-hold-float" aria-hidden="true">
+       <HoldBadge power={power} />
+-    </div>,
+-    document.body,
++    </div>
+   );
+ }

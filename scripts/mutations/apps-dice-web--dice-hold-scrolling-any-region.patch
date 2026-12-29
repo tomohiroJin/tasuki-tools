@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-hold-scrolling-any-region
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 ボタンを含まない領域の送りでも、ためない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-scrolling-any-region.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-scrolling-any-region.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+index 3621c7c1f..2bd5c4288 100644
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -117,7 +117,7 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
+   // 押す前の送りを知るので、押していない間も聞く。`scroll` は伝播しないので、捕捉の段で受ける
+   useEffect(() => {
+     const note = (event: Event): void => {
+-      if (event.target instanceof Node) scrolledAt.current.set(event.target, performance.now());
++      if (event.target instanceof Node) scrolledAt.current.set(document, performance.now());
+     };
+     document.addEventListener('scroll', note, { capture: true, passive: true });
+     return () => document.removeEventListener('scroll', note, { capture: true });

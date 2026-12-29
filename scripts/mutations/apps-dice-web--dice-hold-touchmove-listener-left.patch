@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-hold-touchmove-listener-left
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 指の動きを止める受け口を、押し終わっても外さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-touchmove-listener-left.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-touchmove-listener-left.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+index f6b48f0e5..e122c6476 100644
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -115,7 +115,7 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
+               const current = press.current;
+               if (current !== null && !current.cancelled && holdPowerAt(performance.now() - current.startedAt) !== null) move.preventDefault();
+             },
+-            { passive: false, signal },
++            { passive: false },
+           );
+           window.addEventListener(
+             'pointerup',
