@@ -1601,9 +1601,9 @@ test.describe('知らせは盤の箱を変えずに出て、閉じられる', ()
   test.describe('札が多い盤で、知らせを閉じないまま', () => {
     test.use({ reducedMotion: 'reduce' });
 
-    for (const { players, dice, layout, width, height, text200 } of [
-      { players: 2, dice: 5, layout: 'pair', width: 1024, height: 560, text200: false },
-      { players: 4, dice: 2, layout: 'quad', width: 1280, height: 800, text200: true },
+    for (const { players, dice, layout, width, height, text200, overflows } of [
+      { players: 2, dice: 5, layout: 'pair', width: 1024, height: 560, text200: false, overflows: false },
+      { players: 4, dice: 2, layout: 'quad', width: 1280, height: 800, text200: true, overflows: true },
     ] as const) {
       test(`Given 動きを減らす設定の ${players} 人${text200 ? '・文字 200%' : ''} / When ${width}×${height} で ${players} 人が ${dice}D6 を振り、知らせを閉じる / Then 閉じる前後で盤の箱は同じ。出ている間も最後の札まで盤の中で届き、横にはみ出さない`, async ({ page, openPeer }) => {
         // Given: 見る画面（A）の時計だけを止める（札が実時間に頼らず出たまま残る）
@@ -1630,8 +1630,12 @@ test.describe('知らせは盤の箱を変えずに出て、閉じられる', ()
         // Then: 盤の中で最後の札まで送れて、横にははみ出さない
         const shown = await layoutBoxes(page);
         expect(shown.board.bottom, '盤の箱が区画の下端を越えない').toBeLessThanOrEqual(shown.area.bottom + 0.5);
-        const size = await visibleBoard(page).evaluate((element) => ({ scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }));
+        const size = await visibleBoard(page).evaluate((element) => ({ scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
         expect(size.scrollWidth, '盤が横にはみ出さない').toBeLessThanOrEqual(size.clientWidth);
+        // 溢れない場面では「送って届く」が素通しになるので、どちらの場面かを決めておく
+        expect(size.scrollHeight > size.clientHeight, '札が盤から溢れる（送って届くことを見る場面）か').toBe(overflows);
+        // スクリプトの `scrollTo` は `overflow: hidden` でも動くので、利用者が送れる箱かも見る
+        await expect(visibleBoard(page), '盤は利用者が送れる').toHaveCSS('overflow-y', 'auto');
         await visibleBoard(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
         await expect(numbersValues(page).last(), '最後の札まで届く').toBeInViewport({ ratio: 1 });
 
