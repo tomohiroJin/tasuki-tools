@@ -49,6 +49,7 @@ export function LogExport({
   const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(holdTimer.current), []);
   const csvDone = csvHeld || savedMarkdown === markdown;
+  const result = last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
   const empty = rows.length === 0;
   // 押した回数。押した後の知らせが、送る領域（広い幅のログのタブの中ほど）の見える範囲の外に出ないよう、知らせの位置まで送る（#769 レビュー 5 回目 2）
   const [pressed, setPressed] = useState(0);
@@ -58,8 +59,8 @@ export function LogExport({
     if (pressed === 0 || status === null || status.textContent === '') return;
     // 見える範囲の外にあるときだけ、最小の量で送る。動きは足さない（アニメーションを付けず、即座に送る。動きを減らす設定でも変わらない）
     if (typeof status.scrollIntoView === 'function') status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [pressed, state, csvDone]);
-  const result = last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '') : csvDone ? CSV_DONE : '';
+    // 出ている文で見る（`csvDone` で見ると、CSV の後にコピーを押した人を、CSV の時計が切れた時に送り直す）
+  }, [pressed, result]);
 
   return (
     <div className="dice-log-export">

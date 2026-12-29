@@ -2812,6 +2812,13 @@ export const PKG_MUTATIONS = [
     note: "#896 のレビュー。押し直した直後に、前の時計で知らせが消える。",
   },
   {
+    label: "CSV の時計が切れた時に、後から押したコピーの知らせの位置へ送り直す",
+    patch: "apps-dice-web--log-csv-timer-rescrolls-copy.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/log-limit.test.tsx"],
+    note: "#896 のレビュー。コピーの後に下へ読み進めた人が、何も押していないのに引き戻される。",
+  },
+  {
     label: "「自分」に絞ってから 200 件に切る",
     patch: "apps-dice-web--log-scope-filters-before-cap.patch",
     pkg: "apps/dice-web",
