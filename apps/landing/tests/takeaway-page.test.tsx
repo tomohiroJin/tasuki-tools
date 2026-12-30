@@ -49,8 +49,11 @@ const FULL = '# 2026-12-07 会のまとめ（Tasuki）\n\n## 見積もりの記�
 /** 「まだ持ち帰っていないもの」の件数の知らせ。役割 `status` ではなく `aria-live` で引く（玄関の画面の `status` を増やさない） */
 const pendingNote = (): HTMLElement => document.querySelector<HTMLElement>('.tk-page [aria-live="polite"]')!;
 const COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください';
-/** コピーの失敗の読み上げの領域（常に在る。1 つ目は件数の知らせ、2 つ目がこれ）。 */
-const failedLive = (): HTMLElement => document.querySelectorAll<HTMLElement>('.tk-page [aria-live="polite"]')[1]!;
+/** コピーの結果（成功・失敗）の読み上げの領域（常に在る。1 つ目は件数の知らせ、2 つ目がこれ）。 */
+const copyLive = (): HTMLElement => document.querySelectorAll<HTMLElement>('.tk-page [aria-live="polite"]')[1]!;
+const COPIED = 'コピーしました。';
+/** ボタンのすぐ下の、目に見える「コピーしました」の行（常に在って場所を空けておく）。 */
+const copiedLine = (): HTMLElement => document.querySelector<HTMLElement>('.tk-copied')!;
 const area = () => document.querySelector('textarea') as HTMLTextAreaElement;
 const copyButton = () => screen.getByRole('button', { name: 'まとめてコピー' }) as HTMLButtonElement;
 const saveButton = () => screen.getByRole('button', { name: /^\.md で保存/ }) as HTMLButtonElement;
@@ -191,7 +194,7 @@ describe('持ち帰りのページ', () => {
 
     fireEvent.click(copyButton());
 
-    await waitFor(() => expect(failedLive()).toHaveTextContent(COPY_FAILED));
+    await waitFor(() => expect(copyLive()).toHaveTextContent(COPY_FAILED));
     // 見える文もある（読み上げからは隠れている）
     const visible = screen.getAllByText(COPY_FAILED).filter((el) => el.getAttribute('aria-hidden') === 'true');
     expect(visible).toHaveLength(1);
@@ -207,15 +210,15 @@ describe('持ち帰りのページ', () => {
     clipboard.writeText.mockRejectedValue(new Error('denied'));
     document.execCommand = vi.fn(() => false);
     const { container } = show();
-    const live = failedLive();
+    const live = copyLive();
     expect(live).toHaveTextContent('');
     expect(live.classList.contains('ui-visually-hidden')).toBe(true);
     expect(live.getAttribute('role')).toBeNull();
 
     fireEvent.click(copyButton());
-    await waitFor(() => expect(failedLive()).toHaveTextContent(COPY_FAILED));
+    await waitFor(() => expect(copyLive()).toHaveTextContent(COPY_FAILED));
     // 領域は押す前から在った同じ要素（後から挿入された要素は読まれない）
-    expect(failedLive()).toBe(live);
+    expect(copyLive()).toBe(live);
     expect(container.querySelectorAll('[role="status"], [role="alert"]')).toHaveLength(0);
   });
 
@@ -225,12 +228,136 @@ describe('持ち帰りのページ', () => {
     show();
 
     fireEvent.click(copyButton());
-    await waitFor(() => expect(failedLive()).toHaveTextContent(COPY_FAILED));
-    const first = failedLive().firstElementChild;
+    await waitFor(() => expect(copyLive()).toHaveTextContent(COPY_FAILED));
+    const first = copyLive().firstElementChild;
 
     fireEvent.click(copyButton());
-    await waitFor(() => expect(failedLive().firstElementChild).not.toBe(first));
-    expect(failedLive()).toHaveTextContent(COPY_FAILED);
+    // 結果を待つ間は領域が空になるので、「新しい中身が入った」まで待つ
+    await waitFor(() => {
+      const now = copyLive().firstElementChild;
+      expect(now).not.toBeNull();
+      expect(now).not.toBe(first);
+    });
+    expect(copyLive()).toHaveTextContent(COPY_FAILED);
+  });
+
+  it('Given コピーに成功 / When まとめてコピーを押す / Then ボタンのすぐ下に「コピーしました。」が出て、読み上げの領域へは 1 回だけ流し、見える字は読み上げから隠す', async () => {
+    const { container } = show();
+    const live = copyLive();
+    expect(live).toHaveTextContent('');
+    expect(copiedLine()).toHaveTextContent('');
+
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(copiedLine()).toHaveTextContent(COPIED));
+
+    expect(copyLive()).toBe(live);
+    expect(live).toHaveTextContent(COPIED);
+    expect(copiedLine()).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getAllByText(COPIED)).toHaveLength(2);
+    expect(container.querySelector('.tk-actions')!.nextElementSibling).toBe(copiedLine());
+    expect(container.querySelectorAll('[role="status"], [role="alert"]')).toHaveLength(0);
+  });
+
+  it('Given コピーに成功した後 / When もう一度押して成功する / Then 読み上げの中身が付け直される', async () => {
+    show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(copyLive()).toHaveTextContent(COPIED));
+    const first = copyLive().firstElementChild;
+
+    fireEvent.click(copyButton());
+
+    await waitFor(() => {
+      const now = copyLive().firstElementChild;
+      expect(now).not.toBeNull();
+      expect(now).not.toBe(first);
+    });
+    expect(copyLive()).toHaveTextContent(COPIED);
+  });
+
+  it('Given コピーに成功した後 / When もう一度押して結果がまだ出ない / Then 前の「コピーしました」を残さない', async () => {
+    show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(copiedLine()).toHaveTextContent(COPIED));
+    clipboard.writeText.mockReturnValue(new Promise<void>(() => undefined));
+
+    fireEvent.click(copyButton());
+
+    expect(copiedLine()).toHaveTextContent('');
+    expect(copyLive()).toHaveTextContent('');
+  });
+
+  it('Given 2 回続けて押した / When 後の回が先に終わり、前の回が後から終わる / Then 「コピーしました。」は残る', async () => {
+    // Given
+    const done: (() => void)[] = [];
+    clipboard.writeText.mockImplementation(() => new Promise<void>((resolve) => done.push(resolve)));
+    show();
+    fireEvent.click(copyButton());
+    fireEvent.click(copyButton());
+
+    // When
+    await act(async () => done[1]!());
+    await waitFor(() => expect(copiedLine()).toHaveTextContent(COPIED));
+    await act(async () => done[0]!());
+
+    // Then
+    expect(copiedLine()).toHaveTextContent(COPIED);
+    expect(copyLive()).toHaveTextContent(COPIED);
+  });
+
+  it('Given コピーに失敗した後 / When もう一度押して結果がまだ出ない / Then 失敗の文はどこにも無い', async () => {
+    // Given
+    clipboard.writeText.mockRejectedValue(new Error('denied'));
+    document.execCommand = vi.fn(() => false);
+    show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(copyLive()).toHaveTextContent(COPY_FAILED));
+    clipboard.writeText.mockReturnValue(new Promise<void>(() => undefined));
+
+    // When
+    fireEvent.click(copyButton());
+
+    // Then
+    expect(screen.queryByText(COPY_FAILED)).toBeNull();
+  });
+
+  it('Given コピーした直後に同じ中身の節が入れ直された / When もう一度コピーする / Then まだ持ち帰っていないものは 0 件', async () => {
+    // Given
+    const { rerender, onRemove } = show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
+    const again = [SECTIONS[0]!, { ...SECTIONS[1]!, putAt: AT + 120_000 }];
+    rerender(<TakeawayPage code="ab12" sections={again} connection="online" onRemove={onRemove} />);
+    expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 1 件');
+
+    // When
+    fireEvent.click(copyButton());
+
+    // Then
+    await waitFor(() => expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
+  });
+
+  it('Given コピーに成功した後 / When 次のコピーが失敗する / Then 「コピーしました」は消え、失敗だけを知らせる', async () => {
+    show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(copiedLine()).toHaveTextContent(COPIED));
+    clipboard.writeText.mockRejectedValue(new Error('denied'));
+    document.execCommand = vi.fn(() => false);
+
+    fireEvent.click(copyButton());
+
+    await waitFor(() => expect(copyLive()).toHaveTextContent(COPY_FAILED));
+    expect(screen.queryByText(COPIED)).toBeNull();
+  });
+
+  it('Given コピーに成功した後 / When 節が増える / Then 「コピーしました」は消える（いまの全文はまだコピーしていない）', async () => {
+    const { rerender, onRemove } = show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(copiedLine()).toHaveTextContent(COPIED));
+
+    const added = { tool: 'vote', slot: 'x', markdown: '## 投票', putAt: AT + 120_000 };
+    rerender(<TakeawayPage code="ab12" sections={[...SECTIONS, added]} connection="online" onRemove={onRemove} />);
+
+    expect(screen.queryByText(COPIED)).toBeNull();
   });
 
   it('Given 保存を押す / When 押す / Then ダウンロードを名前と全文で 1 回呼び、数が 0 になる（TK-23）', () => {
@@ -328,6 +455,13 @@ describe('持ち帰りのページの一覧の CSS（U4）', () => {
 });
 
 describe('持ち帰りのページの CSS', () => {
+  it('Given 「コピーしました」の行の規則 / When 読む / Then 中身が無くても 1 行分の高さを空けておく（出ても下が跳ねない）', () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, '../src/takeaway.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = /\.tk-copied\s*\{([^}]*)\}/.exec(css);
+    expect(rule, '行の規則がある').not.toBeNull();
+    expect(rule![1]!).toMatch(/min-block-size:\s*calc\(1em \* var\(--line-normal\)\)/);
+  });
+
   it('Given 全文の欄の規則 / When 読む / Then 字の大きさを書かない（部品 .ui-input の 16px の下限を割らない・iOS の拡大）', () => {
     const css = readFileSync(path.resolve(import.meta.dirname, '../src/takeaway.css'), 'utf8');
     const rule = /\.tk-area\s*\{([^}]*)\}/.exec(css);

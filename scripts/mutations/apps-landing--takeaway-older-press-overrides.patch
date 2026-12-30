@@ -1,0 +1,11 @@
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -118,7 +118,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
+     const press = copyPress + 1;
+     setCopyPress(press);
+     // 古い回は結果を書かずに先に終わるので、回の番号は戻さない
+-    void copy.copy().then(() => setCopySettled((settled) => Math.max(settled, press)));
++    void copy.copy().then(() => setCopySettled((settled) => press));
+   };
+ 
+   const markTaken = (marks: Iterable<string>): void => {

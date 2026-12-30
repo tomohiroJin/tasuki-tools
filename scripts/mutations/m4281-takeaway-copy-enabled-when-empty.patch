@@ -1,10 +1,11 @@
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -209,7 +209,6 @@
-               <button
-                 type="button"
-                 className="ui-button"
--                disabled={empty}
-                 onClick={() => {
-                   setCopyPresses((n) => n + 1);
-                   void copy.copy();
+@@ -231,7 +231,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
+                 </button>
+               </div>
+               {/* 主のボタン（金）。この画面でいちばん押してほしいのは「まとめてコピー」で、保存は副 */}
+-              <button type="button" className="ui-button" disabled={empty} onClick={pressCopy}>
++              <button type="button" className="ui-button" onClick={pressCopy}>
+                 {TAKEAWAY_PANEL_TEXT.copy}
+               </button>
+             </div>

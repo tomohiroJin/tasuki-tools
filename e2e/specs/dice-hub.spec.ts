@@ -11,8 +11,10 @@
  *
  * 凍結した `support/dice.ts`・`specs/dice.spec.ts` は直さない（玄関から入る道はここ・`support/dice-hub.ts`）。
  */
+import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectScreenAcrossWidths } from '../support/a11y';
+import { measureSample, parseColor, relativeLuminance, sampleInPage } from '../support/contrast';
 import {
   createHubRoom,
   expectDiceScreen,
@@ -35,8 +37,24 @@ const NAME_A = 'e2e-hub-a';
 const NAME_B = 'e2e-hub-b';
 
 
-/** 小道具の置き場を測る 4 つの幅（扇は 1280 以上）。 */
-const WIDTHS = [320, 768, 1280, 1920] as const;
+/** 小道具の置き場を測る 5 つの幅（扇は 1280 以上）。 */
+const WIDTHS = [320, 390, 768, 1280, 1920] as const;
+
+/** 計算後の色の字（`rgb(r, g, b)`）の相対輝度。 */
+function luminance(color: string): number {
+  const parsed = parseColor(color);
+  if (parsed === null) throw new Error(`色を読めない: ${color}`);
+  return relativeLuminance(parsed);
+}
+
+/** 小道具の名前と説明が、地に対して AA（4.5:1）以上で読める。 */
+async function expectPropTextReadable(page: Page, where: string): Promise<void> {
+  for (const selector of ['.hub-prop-name', '.hub-prop-summary']) {
+    const measurement = measureSample(await page.locator(selector).evaluate(sampleInPage));
+    expect(measurement, `${where}: ${selector} の下地を決められる`).not.toBeNull();
+    expect(measurement!.ratio, `${where}: ${selector} の対比`).toBeGreaterThanOrEqual(measurement!.required);
+  }
+}
 
 /**
  * @requirements #725
@@ -155,8 +173,47 @@ test.describe('ダイスの玄関まわり', () => {
   });
 });
 
+test.describe('玄関の小道具の見た目', () => {
+  test('Given 選択画面（幅 390・1280） / When 小道具の面を読む / Then 卓の地の色より明るい緑の地と実線の縁を持ち、手をかざしても名前と説明が読める', async ({ page }) => {
+    // Given
+    await createHubRoom(page, NAME_A);
+
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.mouse.move(0, 0);
+      await settle(page);
+      const where = `幅 ${String(width)}`;
+
+      // When
+      const colors = await page.evaluate(() => {
+        const prop = getComputedStyle(document.querySelector('.hub-prop')!);
+        return {
+          table: getComputedStyle(document.body).backgroundColor,
+          prop: prop.backgroundColor,
+          gradient: prop.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [],
+          borderStyle: prop.borderTopStyle,
+          borderWidth: parseFloat(prop.borderTopWidth),
+        };
+      });
+
+      // Then: 地は（面の色も、流した先の色も）卓の地より明るい
+      expect(colors.gradient.length, `${where}: 面の流しの色`).toBeGreaterThanOrEqual(2);
+      for (const color of [colors.prop, ...colors.gradient]) {
+        expect(luminance(color), `${where}: ${color} は卓の地 ${colors.table} より明るい`).toBeGreaterThan(luminance(colors.table));
+      }
+      expect(colors.borderStyle, `${where}: 縁`).toBe('solid');
+      expect(colors.borderWidth, `${where}: 縁の太さ`).toBeGreaterThanOrEqual(1);
+      await expectPropTextReadable(page, where);
+
+      // Then: 手をかざした面でも読める
+      await propLink(page).hover();
+      await expectPropTextReadable(page, `${where}（手をかざした）`);
+    }
+  });
+});
+
 test.describe('玄関の小道具の置き場', () => {
-  test('Given 選択画面 / When 幅 320・768・1280・1920 で測る / Then 小道具は札のどれとも、ほかの部品とも重ならず、押せる操作は 44px 以上で、横に溢れない', async ({
+  test('Given 選択画面 / When 幅 320・390・768・1280・1920 で測る / Then 小道具は札のどれとも、ほかの部品とも重ならず、押せる操作は 44px 以上で、横に溢れない', async ({
     page,
   }) => {
     // Given

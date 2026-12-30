@@ -1,0 +1,11 @@
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -113,7 +113,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
+   const copy = useCopyText(full, { keepFailure: true });
+   const copyResult = copyPress === copySettled ? copy.state : 'idle';
+   const copyMessage =
+-    copyResult === 'done' ? TAKEAWAY_PANEL_TEXT.copied : copyResult === 'failed' ? TAKEAWAY_PANEL_TEXT.copyFailed : null;
++    copyResult === 'done' ? null : copyResult === 'failed' ? TAKEAWAY_PANEL_TEXT.copyFailed : null;
+   const pressCopy = (): void => {
+     const press = copyPress + 1;
+     setCopyPress(press);

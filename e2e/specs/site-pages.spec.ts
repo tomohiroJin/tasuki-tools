@@ -14,7 +14,7 @@ import { expect, test } from '../fixtures/test';
 import { expectFocusVisibleOnTab, expectReadable, expectScreenAcrossWidths, scanContrast } from '../support/a11y';
 import { loadSampleAndStart, openAgendaTool } from '../support/agenda';
 import { createHubRoom, joinHubRoom, rosterRow, roomCodeOf } from '../support/dice-hub';
-import { groundLayers, describePaint, measureSample, sampleInPage } from '../support/contrast';
+import { groundLayers, describePaint, measureSample, parseColor, relativeLuminance, sampleInPage } from '../support/contrast';
 import { expectNoHorizontalOverflow } from '../support/layout';
 import { createRoom, joinAsDriver, lobbyRotationRow } from '../support/timer';
 import { openTrackTool, startWork } from '../support/track';
@@ -215,6 +215,54 @@ test.describe('説明のページの崩れ・読みやすさ', () => {
       await expectFocusVisibleOnTab(page);
     });
   }
+
+  test('Given Tasuki について の道具の一覧 / When 320・390・768・1280・1920 の幅で Dice の札を見る / Then 卓の地の色より明るい地と実線の縁と影を持ち、手をかざしても字が AA で、はみ出さない', async ({ page }) => {
+    // Given
+    await page.goto('/about/');
+    const card = page.locator('.site-tool-card--loose');
+    await expect(card).toHaveCount(1);
+
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await card.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      const where = `幅 ${String(width)}`;
+
+      // When
+      const look = await card.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return {
+          table: getComputedStyle(document.body).backgroundColor,
+          ground: style.backgroundColor,
+          borderStyle: style.borderTopStyle,
+          shadow: style.boxShadow,
+          left: r.left,
+          right: r.right,
+          height: r.height,
+        };
+      });
+
+      // Then
+      const [ground, table] = [parseColor(look.ground), parseColor(look.table)];
+      expect(ground && table, `${where}: 色を読める`).toBeTruthy();
+      expect(relativeLuminance(ground!), `${where}: ${look.ground} は卓の地 ${look.table} より明るい`).toBeGreaterThan(relativeLuminance(table!));
+      expect(look.borderStyle, `${where}: 縁`).toBe('solid');
+      expect(look.shadow, `${where}: 影`).not.toBe('none');
+      expect(look.left, `${where}: 左端`).toBeGreaterThanOrEqual(0);
+      expect(look.right, `${where}: 右端`).toBeLessThanOrEqual(width);
+      expect(look.height, `${where}: 高さ`).toBeGreaterThanOrEqual(44);
+      await expectNoHorizontalOverflow(page);
+      for (const hovered of [false, true]) {
+        if (hovered) await card.hover();
+        for (const selector of ['.site-tool-name', '.site-tool-sum']) {
+          const measurement = measureSample(await card.locator(selector).evaluate(sampleInPage));
+          expect(measurement, `${where}: ${selector} の下地を決められる`).not.toBeNull();
+          expect(measurement!.ratio, `${where}: ${selector} の対比${hovered ? '（手をかざした）' : ''}`).toBeGreaterThanOrEqual(measurement!.required);
+        }
+      }
+    }
+  });
 
   test('Given 4 つのページ / When 開いて書体の取得を見る / Then *-ext.woff2 を取りに行かない（字が書体の常用の層に収まっている）', async ({ page }) => {
     const fonts: string[] = [];
