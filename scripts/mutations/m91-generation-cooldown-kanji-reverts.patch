@@ -18,14 +18,15 @@
 # `packages/topic-core/tests/error-messages.test.ts` も赤になるが、対応表に載せるのは
 # こちらの書体の検査である（「base 層に収める」を守っている本体はこちら）。
 diff --git a/packages/topic-core/src/error-messages.ts b/packages/topic-core/src/error-messages.ts
+index aced4b7aa..bd327a8ec 100644
 --- a/packages/topic-core/src/error-messages.ts
 +++ b/packages/topic-core/src/error-messages.ts
-@@ -16,7 +16,7 @@ const TOPIC_ERROR_MESSAGES: Record<TopicErrorCode, string> = {
+@@ -21,7 +21,7 @@ const TOPIC_ERROR_MESSAGES: Record<TopicErrorCode, string> = {
    NOT_IN_ROOM: "ルームに参加していません",
    RATE_LIMITED: "続けて失敗しました。しばらく待ってから再試行してください。",
    AI_UNLOCK_FAILED: "合言葉が正しくありません。",
 -  GENERATION_COOLDOWN: "しばらく待ってから、もう一度作ってください。",
 +  GENERATION_COOLDOWN: "暫く待ってから、もう一度作ってください。",
+   // 送るときは理由ごとの文（`topicListRejectMessageFor`）に差し替える
+   TOPIC_LIST_REJECTED: "話題を直せませんでした。題を変えて、もう一度送ってください。",
    MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
-   INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
- };

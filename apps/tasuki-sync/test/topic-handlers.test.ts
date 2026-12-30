@@ -15,12 +15,15 @@ import {
   type RateLimiter,
 } from "@tasuki/rate-limit";
 import type { Room } from "@tasuki/room-core";
-import { INITIAL_TOPIC_STATE, type TopicState } from "@tasuki/topic-core";
+import { INITIAL_TOPIC_STATE, topicListRejectMessageFor, type TopicState } from "@tasuki/topic-core";
 import { makeTopicHandlers } from "../src/application/topic-handlers.js";
 import { makeTopicBroadcaster } from "../src/application/topic-broadcast.js";
 import { makeHubHandlers } from "../src/application/hub-handlers.js";
 import { createRateLimitGate, type RateLimitGate } from "../src/application/rate-limit-gate.js";
-import type { GenerateRequest } from "../src/application/topic-generation.js";
+import { TopicGenerator, type GenerateRequest } from "../src/application/topic-generation.js";
+import { AiLimiter } from "../src/application/ai-limits.js";
+import { ProviderFailure, type ServerTopicProvider } from "../src/ports/server-topic-provider.js";
+import { testLogger, testRefEncoder } from "./support/test-logger.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { ROOM_NOT_FOUND_MESSAGE } from "../src/application/join-room.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
@@ -63,7 +66,17 @@ interface Harness {
  * お題のメッセージ層を組む。名簿には `ROOM` と `OTHER_ROOM` の 2 つの空のルームを置く
  * （「どのルームのお題も変わらない」を見るため）。
  */
-function setup(opts: { aiUnlockKey?: string; rateLimiter?: RateLimiter } = {}): Harness {
+function setup(
+  opts: {
+    aiUnlockKey?: string;
+    rateLimiter?: RateLimiter;
+    /** 本物の生成器を通す試験が差し替える（省略時は呼び出しを記録するスパイ） */
+    makeGenerator?: (
+      topics: RoomStateStore<TopicState>,
+      publish: (roomCode: string) => void,
+    ) => Pick<TopicGenerator, "request" | "cancel">;
+  } = {},
+): Harness {
   const store = new InMemoryRoomStore();
   const timers = new InMemoryTimerStore();
   const inner = new InMemoryRoomStateStore<TopicState>();
@@ -110,7 +123,7 @@ function setup(opts: { aiUnlockKey?: string; rateLimiter?: RateLimiter } = {}): 
     hub: spyHub(),
     timerBroadcaster: new SpyBroadcaster(),
     topics,
-    generator: {
+    generator: opts.makeGenerator?.(topics, (code) => real.publish(code)) ?? {
       request: (code, req) => {
         calls.push(`generator.request:${code}`);
         requests.push(req);
@@ -760,5 +773,256 @@ describe("玄関（ハブ）で入ったときのお題", () => {
 
     // Then
     expect(sent).toEqual([{ connId: "hub-2", msg: { type: "topic", state: withTopic } }]);
+  });
+});
+
+const receiptsTo = (h: Harness, connId: string) =>
+  h.sent.flatMap((s) => (s.connId === connId && s.msg.type === "topic.list.receipt" ? [s.msg.rejected] : []));
+
+const listTitles = (h: Harness, code = ROOM): string[] => (h.topics.get(code)?.list.items ?? []).map((i) => i.title);
+
+const publishes = (h: Harness): string[] => h.calls.filter((c) => c.startsWith("publish:"));
+
+/** 2 人がお題の接続で参加し、`topic-1` が話題を足した状態 */
+async function withList(...titles: string[]): Promise<Harness> {
+  const h = setup();
+  await joined(h, "topic-1");
+  await h.handle("topic-2", { command: "room.join", code: ROOM, displayName: "Bob" });
+  await h.handle("topic-1", { command: "topic.list.add", titles });
+  h.sent.length = 0;
+  h.calls.length = 0;
+  return h;
+}
+
+/**
+ * @requirements #448
+ */
+describe("お題の一覧へのコマンド", () => {
+  it("足すと、ルームへ一覧つきのお題が配られ、送り主にだけ空の受け取りが返る", async () => {
+    // Given
+    const h = await withList("A");
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.add", titles: ["B", "C"] });
+
+    // Then: 配信 → 受け取りの順（画面は受け取りで欄を空にする）
+    expect(listTitles(h)).toEqual(["A", "B", "C"]);
+    expect(h.sent.filter((s) => s.connId === "topic-1").map((s) => s.msg.type)).toEqual(["topic", "topic.list.receipt"]);
+    expect(receiptsTo(h, "topic-1")).toEqual([[]]);
+    expect(topicFramesTo(h, "topic-2").map((s) => s.list.items.map((i) => i.title))).toEqual([["A", "B", "C"]]);
+    expect(receiptsTo(h, "topic-2")).toEqual([]);
+  });
+
+  it("足せない行があると送り主にだけ理由が返り、入った行は配られる", async () => {
+    // Given
+    const h = await withList("A");
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.add", titles: ["B", "A"] });
+
+    // Then
+    expect(receiptsTo(h, "topic-1")).toEqual([[{ title: "A", reason: "duplicate" }]]);
+    expect(receiptsTo(h, "topic-2")).toEqual([]);
+    expect(topicFramesTo(h, "topic-2").map((s) => s.list.items.length)).toEqual([2]);
+  });
+
+  it("1 行も足せなくても受け取りは返り、全員へは配らない", async () => {
+    // Given
+    const h = await withList("A");
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.add", titles: ["A"] });
+
+    // Then
+    expect(receiptsTo(h, "topic-1")).toEqual([[{ title: "A", reason: "duplicate" }]]);
+    expect(publishes(h)).toEqual([]);
+  });
+
+  it("直す・消す・並べ替える・全部消すは、一覧を変えて配る", async () => {
+    // Given
+    const h = await withList("A", "B", "C");
+
+    // When / Then
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "A2" });
+    expect(listTitles(h)).toEqual(["A2", "B", "C"]);
+    await h.handle("topic-1", { command: "topic.list.move", id: "t-1", toIndex: 2 });
+    expect(listTitles(h)).toEqual(["B", "C", "A2"]);
+    await h.handle("topic-1", { command: "topic.list.remove", id: "t-2" });
+    expect(listTitles(h)).toEqual(["C", "A2"]);
+    await h.handle("topic-1", { command: "topic.list.clear" });
+    expect(listTitles(h)).toEqual([]);
+    expect(publishes(h)).toHaveLength(4);
+  });
+
+  it.each([
+    { command: "topic.list.edit", id: "t-9", title: "X" },
+    { command: "topic.list.remove", id: "t-9" },
+    { command: "topic.list.move", id: "t-9", toIndex: 0 },
+    { command: "topic.list.raise", id: "t-9" },
+  ])("消えた話題への $command は配らず、送り主にいまの状態を返す", async (cmd) => {
+    // Given
+    const h = await withList("A");
+
+    // When
+    await h.handle("topic-1", cmd);
+
+    // Then
+    expect(publishes(h)).toEqual([]);
+    expect(h.sent.map((s) => [s.connId, s.msg.type])).toEqual([["topic-1", "topic"]]);
+    expect(h.calls.filter((c) => c.startsWith("generator."))).toEqual([]);
+  });
+
+  it.each([
+    ["", "blank"],
+    ["あ".repeat(41), "too-long"],
+    ["a\u0000b", "control"],
+    ["B", "duplicate"],
+  ] as const)("直す題 %j は拒み、送り主にだけ理由（%s）を返して配らない", async (title, reason) => {
+    // Given
+    const h = await withList("A", "B");
+    const before = h.topics.get(ROOM);
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title });
+
+    // Then
+    expect(h.sent).toEqual([
+      { connId: "topic-1", msg: { type: "error", code: "TOPIC_LIST_REJECTED", message: topicListRejectMessageFor(reason) } },
+    ]);
+    expect(publishes(h)).toEqual([]);
+    expect(h.topics.get(ROOM)).toBe(before!);
+  });
+
+  it("2 人が同時に同じ題へ直すと、2 人目は重複の理由を受け取る", async () => {
+    // Given
+    const h = await withList("A", "B");
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "同じ" });
+    h.sent.length = 0;
+
+    // When: 2 人目は、1 人目の直しを見る前に別の話題を同じ題へ直す
+    await h.handle("topic-2", { command: "topic.list.edit", id: "t-2", title: "同じ" });
+
+    // Then
+    expect(errorMessagesTo(h, "topic-2")).toEqual([topicListRejectMessageFor("duplicate")]);
+    expect(listTitles(h)).toEqual(["同じ", "B"]);
+  });
+
+  it("掲げると、生成を止めてから題をいまのお題に写して配り、一覧は残る", async () => {
+    // Given
+    const h = await withList("A", "B");
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.raise", id: "t-2" });
+
+    // Then
+    expect(h.calls).toEqual([`generator.cancel:${ROOM}`, `topics.put:${ROOM}`, `publish:${ROOM}`]);
+    expect(h.topics.get(ROOM)?.topic).toEqual({ title: "B", body: "", source: "manual" });
+    expect(listTitles(h)).toEqual(["A", "B"]);
+  });
+
+  it("一覧を足す・直すだけでは、生成を止めない", async () => {
+    // Given
+    const h = await withList("A");
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.add", titles: ["B"] });
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "A2" });
+
+    // Then
+    expect(h.calls.filter((c) => c.startsWith("generator."))).toEqual([]);
+  });
+
+  it("お題の接続でない接続からは拒まれ、一覧は変わらない", async () => {
+    // Given: Alice が timer の接続だけで在席している
+    const h = setup();
+    h.store.put({
+      code: ROOM,
+      createdAt: 0,
+      participants: [
+        { id: "p-alice", displayName: "Alice", joinedAt: 0, connections: new Map([["timer-1", "timer"]]) },
+      ],
+    });
+    h.topics.put(ROOM, INITIAL_TOPIC_STATE);
+    h.calls.length = 0;
+
+    // When
+    await h.handle("timer-1", { command: "topic.list.add", titles: ["乗っ取り"] });
+
+    // Then
+    expect(errorsTo(h, "timer-1")).toEqual(["NOT_IN_ROOM"]);
+    expect(h.topics.get(ROOM)).toEqual(INITIAL_TOPIC_STATE);
+    expect(h.calls).toEqual([]);
+  });
+});
+
+/**
+ * 生成は本物の `TopicGenerator` を通し、AI の呼び出しだけを手で確定できる偽物にする。
+ *
+ * @requirements #448
+ */
+describe("生成中に足した話題", () => {
+  function setupGenerating() {
+    let resolve: (v: unknown) => void = () => {};
+    let reject: (e: unknown) => void = () => {};
+    const provider: ServerTopicProvider = {
+      generate: () =>
+        new Promise<unknown>((res, rej) => {
+          resolve = res;
+          reject = rej;
+        }),
+    };
+    const clock = new FakeClock(1_000_000);
+    const h = setup({
+      makeGenerator: (topics, publish) =>
+        new TopicGenerator({
+          topics,
+          clock,
+          publish,
+          provider,
+          aiLimiter: new AiLimiter({ clock, dailyLimit: 10 }),
+          logger: testLogger,
+          refEncoder: testRefEncoder,
+        }),
+    });
+    return { h, settle: (v: unknown) => resolve(v), fail: (e: unknown) => reject(e) };
+  }
+
+  async function addWhileGenerating(h: Harness): Promise<void> {
+    await joined(h);
+    h.topics.put(ROOM, { ...h.topics.get(ROOM)!, aiUnlocked: true });
+    await h.handle("topic-1", {
+      command: "topic.generate", mode: "ai", language: "TypeScript", difficulty: "easy", category: "tdd",
+    });
+    await h.handle("topic-1", { command: "topic.list.add", titles: ["生成中の話題"] });
+    expect(h.topics.get(ROOM)?.generating).toBe(true);
+  }
+
+  it("生成が成功して確定しても残る", async () => {
+    // Given
+    const { h, settle } = setupGenerating();
+    await addWhileGenerating(h);
+
+    // When
+    settle({ title: "AI のお題", body: "" });
+    await Bun.sleep(0);
+
+    // Then
+    expect(h.topics.get(ROOM)?.topic?.title).toBe("AI のお題");
+    expect(listTitles(h)).toEqual(["生成中の話題"]);
+    expect(topicFramesTo(h, "topic-1").at(-1)?.list.items.map((i) => i.title)).toEqual(["生成中の話題"]);
+  });
+
+  it("生成が失敗して定型に落ちても残る", async () => {
+    // Given
+    const { h, fail } = setupGenerating();
+    await addWhileGenerating(h);
+
+    // When
+    fail(new ProviderFailure("x", "timeout"));
+    await Bun.sleep(0);
+
+    // Then
+    expect(h.topics.get(ROOM)?.topic?.source).toBe("fallback");
+    expect(listTitles(h)).toEqual(["生成中の話題"]);
   });
 });

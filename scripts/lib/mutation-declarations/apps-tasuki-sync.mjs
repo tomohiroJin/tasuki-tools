@@ -2380,4 +2380,32 @@ export const PKG_MUTATIONS = [
     tests: ["test/normalize-command-names.test.ts"],
     note: "#919 のレビュー。絵文字の名前が上限の 2 倍の長さで保存・配信される。",
   },
+  {
+    label: "一覧に全部の行が入ったとき、送り主へ受け取りを返さない",
+    patch: "apps-tasuki-sync--topic-list-receipt-only-on-reject.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/topic-handlers.test.ts"],
+    note: "#448。画面は受け取りを合図に欄を空にするので、足せた字が欄に残る。",
+  },
+  {
+    label: "一覧の話題を掲げるとき、進行中の生成を止めない",
+    patch: "apps-tasuki-sync--topic-list-raise-skips-cancel.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/topic-handlers.test.ts"],
+    note: "#448。あとから届いた生成の結果が、掲げた話題を上書きする。",
+  },
+  {
+    label: "一覧が変わらない操作でも全員へ配り、送り主に返さない扱いにする",
+    patch: "apps-tasuki-sync--topic-list-noop-publishes.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/topic-handlers.test.ts"],
+    note: "#448。消えた話題への操作のたびに、全員の画面へ同じ状態が流れる。",
+  },
+  {
+    label: "話題の直しを拒んだとき、理由を返さず今の状態だけ返す",
+    patch: "apps-tasuki-sync--topic-list-edit-reject-silent.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/topic-handlers.test.ts"],
+    note: "#448。同時に同じ題へ直した 2 人目の直しが、理由なく消える。",
+  },
 ];

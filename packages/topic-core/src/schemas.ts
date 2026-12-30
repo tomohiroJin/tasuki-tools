@@ -119,6 +119,8 @@ export const TOPIC_ERROR_CODES = [
   "RATE_LIMITED",
   "AI_UNLOCK_FAILED",
   "GENERATION_COOLDOWN",
+  // 一覧の話題の直しを拒んだ（#448）。文は理由ごとに `topicListRejectMessageFor` が持つ。
+  "TOPIC_LIST_REJECTED",
   "MESSAGE_TOO_LARGE",
   // 接続層(ws-adapter.ts)がハンドラの同期例外・reject を隔離した結果を伝えるコード。
   // 文言は同期サーバーの正本(connection-errors.ts)と同じにする(error-messages.ts・#362)。

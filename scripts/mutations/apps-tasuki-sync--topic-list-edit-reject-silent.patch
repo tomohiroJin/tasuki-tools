@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/topic-handlers.ts b/apps/tasuki-sync/src/application/topic-handlers.ts
+index 5023534bf..0dc92a7b5 100644
+--- a/apps/tasuki-sync/src/application/topic-handlers.ts
++++ b/apps/tasuki-sync/src/application/topic-handlers.ts
+@@ -175,7 +175,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
+         const edited = editInList(current, cmd.id, cmd.title);
+         if (edited.isErr()) {
+           // 文は理由ごと（お題の失敗の文言表ではなく、一覧の理由の表から引く）
+-          fail(connId, "TOPIC_LIST_REJECTED", topicListRejectMessageFor(edited.error));
++          broadcaster.sendCurrent(connId, roomCode);
+           return;
+         }
+         commitList(connId, roomCode, () => edited.value);

@@ -22,6 +22,8 @@ const TOPIC_ERROR_MESSAGES: Record<TopicErrorCode, string> = {
   RATE_LIMITED: "続けて失敗しました。しばらく待ってから再試行してください。",
   AI_UNLOCK_FAILED: "合言葉が正しくありません。",
   GENERATION_COOLDOWN: "しばらく待ってから、もう一度作ってください。",
+  // 送るときは理由ごとの文（`topicListRejectMessageFor`）に差し替える
+  TOPIC_LIST_REJECTED: "話題を直せませんでした。題を変えて、もう一度送ってください。",
   MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
   INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
 };
