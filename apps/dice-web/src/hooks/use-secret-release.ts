@@ -3,11 +3,13 @@
  * 拒まれた・切れた・見分けられないときは付けたままにする（次に、伏せるつもりの出目を見せてしまわないため）。
  *
  * 返事に送った操作の印は無いので、送る前に無かった自分の伏せた振りで、中身（面・修正値・強さ）が送ったものと同じ行を受け付けとみなす。
- * - 返事の前に送信中が下りた（拒まれた・ほかの人の振りで届いた・切れて入り直した）: 見張りを捨てる
- * - 同じ人の別のタブが同じ中身を先に振ると取り違えるが、そのとき自分の分は「転がっている」で拒まれるので、その失敗で付け直す
+ * - 見張りを捨てるのは、失敗が届いた時と切れた時だけ。ほかの人の振りで送信中が下りても見張り続け、次に送れば新しい中身に置き換わる
+ * - 同じ人の別のタブが同じ中身を先に振ると取り違えるので、外した後に失敗が届いたら、種類を問わず付け直す
+ *
+ * 失敗は「送信中でなく、失敗の文がある」で知る（返事の `dice` フレームは前の失敗の文を下ろすので、残っていた文とは取り違えない）。
  */
 import { useState } from 'react';
-import { DEFAULT_ROLL_POWER, diceErrorMessageFor, type RollPower, type RollSpec, type RollView } from '@tasuki/dice-core';
+import { DEFAULT_ROLL_POWER, type RollPower, type RollSpec, type RollView } from '@tasuki/dice-core';
 import { useRollDraft, type RollDraft, type RollDraftOptions } from './use-roll-draft';
 
 export interface SecretReleaseOptions extends RollDraftOptions {
@@ -54,16 +56,18 @@ export function useRollDraftWithSecretRelease({ rolls, you, sending, error, onRo
     },
   });
 
+  const failed = !sending && error !== null;
+
   // 描画の中で状態を調整する（React の型）
   if (sent !== null) {
     if (rolls.some((roll) => isAcceptance(roll, sent, you))) {
       setSent(null);
       setReleased(true);
       draft.setSecret(false);
-    } else if (!sending) {
+    } else if (!options.canOperate || failed) {
       setSent(null);
     }
-  } else if (released && error === diceErrorMessageFor('DICE_STILL_ROLLING')) {
+  } else if (released && failed) {
     setReleased(false);
     draft.setSecret(true);
   }

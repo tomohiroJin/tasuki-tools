@@ -5,10 +5,10 @@
  * - 結果の読み上げは盤の数字（`NumbersStage`）が持つので、ここは `aria-live` を持たない（二重にしない）
  * - 他人の伏せた未公開の振りは、名前と式だけで、合計の代わりに「？」（出目も合計も DOM に作らない。`isHiddenRoll`）
  * - 自分の伏せた未公開の振りは「伏せ中」の印と「みんなに見せる」（ログの行と同じ部品）。確かめは札の上に重ね、札の高さを変えない
- * - 見せた後は操作が消えるので、フォーカスを札へ移す（body へ落とさない）
+ * - 見せた後や直前が替わった時は操作が消えるので、そこにあったフォーカスを札へ移す（body へ落とさない）
  * - 札の高さは、振る前（空）と振った後で変わらない（空のときも同じ形の札）
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import type { RollView } from '@tasuki/dice-core';
 import { HIDDEN_VALUE, LAST_EMPTY, LAST_KICKER, LAST_LABEL, SECRET_MARK, SECRET_ROLL_TEXT, TOTAL_LABEL } from '../../copy-result';
 import { isHiddenRoll, isOwnSecretUnrevealed, isRevealable } from '../../dice-view';
@@ -26,15 +26,33 @@ export interface LastRollProps {
   readonly onReveal: (rollId: string) => void;
 }
 
+/**
+ * 中の操作がフォーカスを持ったまま外されるのを知らせる。layout effect の後片付けは DOM から外れる前に走るので、
+ * どこにフォーカスがあったかが読める（札そのものにある時は、外れないので数えない）
+ */
+function FocusWatch({ container, onLost, children }: { container: RefObject<HTMLElement | null>; onLost: () => void; children: ReactNode }) {
+  const lost = useRef(onLost);
+  lost.current = onLost;
+  useLayoutEffect(
+    () => () => {
+      const active = document.activeElement;
+      if (active !== container.current && container.current?.contains(active)) lost.current();
+    },
+    [container],
+  );
+  return children;
+}
+
 export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: LastRollProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const revealed = useRef(false);
+  /** 中の操作にあったフォーカスの行き先が無くなる（見せた・直前が替わった） */
+  const dropped = useRef(false);
   const revealable = roll !== null && isRevealable(roll, you, sinceReceivedMs);
 
   // 確かめの中のフォーカスの移り（部品の effect）が先に走るので、ここで body にあれば行き先が無かったと分かる
   useEffect(() => {
-    if (!revealed.current || document.activeElement !== document.body) return;
-    revealed.current = false;
+    if (!dropped.current || document.activeElement !== document.body) return;
+    dropped.current = false;
     cardRef.current?.focus();
   });
 
@@ -76,15 +94,22 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
           )}
           {revealable && (
             // 鍵は振りの id: 確かめを開いたまま直前が替わっても、別の振りを公開しない
-            <RevealControl
+            <FocusWatch
               key={roll.id}
-              short
-              canOperate={canReveal}
-              onReveal={() => {
-                revealed.current = true;
-                onReveal(roll.id);
+              container={cardRef}
+              onLost={() => {
+                dropped.current = true;
               }}
-            />
+            >
+              <RevealControl
+                short
+                canOperate={canReveal}
+                onReveal={() => {
+                  dropped.current = true;
+                  onReveal(roll.id);
+                }}
+              />
+            </FocusWatch>
           )}
         </>
       )}

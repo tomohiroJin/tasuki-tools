@@ -157,6 +157,29 @@ describe('createTrayScene', () => {
     },
   );
 
+  it.each(['standard', 'crystal', 'lite'] as const)(
+    'Given 数字なしで足した 2 個（%s） / When 数字つきで足し直して姿を当てる / Then 新しいダイスと影が、それぞれの位置と向きになる',
+    (quality) => {
+      // Given
+      const scene = createTrayScene(assets(), settingsOf(quality), tokens, boardFor(2));
+      scene.addDice(build({ kind: 'none' }));
+      scene.addDice(build(labelsFor6));
+      const pose = new Float32Array([1, 2, 3, 0, 1, 0, 0, -1, 4, -2, 0, 0, 1, 0]);
+
+      // When
+      scene.applyPose(pose);
+
+      // Then
+      const children = scene.scene.children.find((o) => o.type === 'Group')?.children as Mesh[];
+      const isBlob = (mesh: Mesh): boolean => mesh.rotation.x === -Math.PI / 2 && mesh.position.y === 0.02;
+      const bodies = children.filter((mesh) => !isBlob(mesh));
+      expect(bodies.map((mesh) => mesh.position.toArray())).toEqual([[1, 2, 3], [-1, 4, -2]]);
+      expect(bodies.map((mesh) => mesh.quaternion.toArray())).toEqual([[0, 1, 0, 0], [0, 0, 1, 0]]);
+      expect(children.filter(isBlob).map((mesh) => [mesh.position.x, mesh.position.z])).toEqual(settingsOf(quality).blobShadow ? [[1, 3], [-1, -2]] : []);
+      scene.dispose();
+    },
+  );
+
   it('Given standard / When 材質を見る / Then 透過 0.4 の物理材質で、影を落とす（前の既定のまま）', () => {
     const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
     scene.addDice(build({ kind: 'none' }));

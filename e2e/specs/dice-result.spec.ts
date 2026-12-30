@@ -11,7 +11,7 @@
  * （ログの行・「振る」が押せる）を先に待ってから見る（待たずに見ると恒真になる）。
  */
 import { readFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, rollNow, secretCheckbox, openLog, closeSheets } from '../support/dice';
 import {
@@ -642,6 +642,11 @@ test.describe('ダイスのログの操作は、どの幅でも押せる大き�
   });
 });
 
+/** 直前の札の名前と式の欄に残す幅（根の字の大きさの何倍か。3 字ほど） */
+const NAME_COLUMN_MIN_REM = 3;
+const nameColumnRem = (card: Locator): Promise<number> =>
+  card.locator('.dice-last-who').evaluate((element) => element.clientWidth / Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+
 test.describe('ダイスの伏せ中の直前の札は、高さを変えず、押せる大きさで公開できる', () => {
   test('Given 2D6 を振った後と伏せて振った後 / When 320・390・768・1280・1920 で直前の札を測る / Then 札の高さはふつう・伏せ中・確かめで同じで、「みんなに見せる」は 44px 以上・横に溢れず、390×844 では盤と「振る」が画面の中', async ({ page }) => {
     // Given: 伏せていない振りの札の高さを、幅ごとに覚える
@@ -667,6 +672,7 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
     for (const [i, width] of widths.entries()) {
       await page.setViewportSize({ width, height: 844 });
       await expect(card).toContainText('伏せ中');
+      expect(await nameColumnRem(card), `${width}: 名前と式の欄の幅`).toBeGreaterThanOrEqual(NAME_COLUMN_MIN_REM);
       expect(await height(), `${width}: 伏せ中の札の高さ`).toBeCloseTo(plain[i] ?? Number.NaN, 0);
       const box = await reveal.boundingBox();
       expect(box?.height ?? 0, `${width}: 当たりの高さ`).toBeGreaterThanOrEqual(44);
@@ -718,6 +724,7 @@ test.describe('ダイスの伏せ中の直前の札は、文字 200% でも字�
         return found;
       });
       expect(overlaps, `${width}: 札の中身が重なる`).toEqual([]);
+      expect(await nameColumnRem(card), `${width}: 名前と式の欄の幅`).toBeGreaterThanOrEqual(NAME_COLUMN_MIN_REM);
       await expectTouchTargets(page, `直前の札・文字 200%（${width}）`, 1, '.dice-last');
       await reveal.click();
       await expectTouchTargets(page, `直前の札の確かめ・文字 200%（${width}）`, 2, '.dice-last');

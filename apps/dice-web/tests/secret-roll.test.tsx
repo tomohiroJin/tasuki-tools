@@ -67,6 +67,7 @@ function rollSecret(): void {
   fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
 }
 
+const tooFast = { type: 'error', code: 'RATE_LIMITED', message: 'しばらく待ってから操作してください' };
 const stillRolling = { type: 'error', code: 'DICE_STILL_ROLLING', message: '前のダイスが止まるまで待ってください' };
 
 describe('直前の札の伏せ中の印と公開', () => {
@@ -154,6 +155,35 @@ describe('直前の札の伏せ中の印と公開', () => {
     // Then
     expect(within(card()).queryByRole('button', { name: REVEAL_CONFIRM_YES })).toBeNull();
     expect(revealInCard()).not.toBeNull();
+  });
+
+  it.each([
+    ['ほかの人の振り', [own(), hiddenRoll({ elapsedMs: 800 })]],
+    ['自分の次の伏せた振り', [own(), own({ id: 's2' })]],
+  ])('Given 確かめを開いてフォーカスがある / When %sが直前になる / Then フォーカスは札へ移る', (_, rolls) => {
+    // Given
+    renderRoom([own()]);
+    fireEvent.click(revealInCard() as HTMLElement);
+    expect(card().contains(document.activeElement)).toBe(true);
+    expect(card()).not.toHaveFocus();
+
+    // When
+    deliver(diceFrame(rolls));
+
+    // Then
+    expect(card()).toHaveFocus();
+  });
+
+  it('Given 札の外にフォーカスがある / When 直前が替わる / Then フォーカスは動かさない', () => {
+    // Given
+    renderRoom([own()]);
+    screen.getByLabelText(NOTATION_LABEL).focus();
+
+    // When
+    deliver(diceFrame([own(), hiddenRoll({ elapsedMs: 800 })]));
+
+    // Then
+    expect(screen.getByLabelText(NOTATION_LABEL)).toHaveFocus();
   });
 
   it('Given 伏せ中の札 / When 切れる / Then 公開の操作は押せない', () => {
@@ -265,14 +295,106 @@ describe('「伏せて振る」を外す時期', () => {
     expect(secretBox()).toBeChecked();
   });
 
-  it('Given 別のタブの同じ内容の伏せた振りが先に届いた / When 自分の分が転がり中で拒まれる / Then 付け直す', () => {
+  it.each([
+    ['転がり中', stillRolling],
+    ['振りすぎ', tooFast],
+  ])('Given 別のタブの同じ内容の伏せた振りが先に届いた / When 自分の分が%sで拒まれる / Then 付け直す', (_, failure) => {
     // Given
     renderRoom([]);
     rollSecret();
     deliver(diceFrame([own({ elapsedMs: 0 })]));
 
     // When
-    deliver(stillRolling);
+    deliver(failure);
+
+    // Then
+    expect(secretBox()).toBeChecked();
+  });
+
+  it('Given 伏せて振った後に、ほかの人の振りが先に届いた / When 自分の伏せた振りが届く / Then 外れる', () => {
+    // Given
+    renderRoom([]);
+    rollSecret();
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 })]));
+    expect(secretBox()).toBeChecked();
+
+    // When
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), own({ elapsedMs: 0 })]));
+
+    // Then
+    expect(secretBox()).not.toBeChecked();
+  });
+
+  it('Given ほかの人の振りが先に届いた / When 自分の分が拒まれ、後から同じ内容の伏せた振りが届く / Then 付いたまま', () => {
+    // Given
+    renderRoom([]);
+    rollSecret();
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 })]));
+
+    // When
+    deliver(tooFast);
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), own()]));
+
+    // Then
+    expect(secretBox()).toBeChecked();
+  });
+
+  it('Given ほかの人の振りが先に届いた / When 切れて入り直すと自分の伏せた振りがある / Then 付いたまま', () => {
+    // Given
+    renderRoom([]);
+    rollSecret();
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 })]));
+
+    // When
+    act(() => {
+      latestSocket().drop();
+    });
+    deliver(JOINED);
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), own()]));
+
+    // Then
+    expect(secretBox()).toBeChecked();
+  });
+
+  it('Given ほかの人の振りで送信中が下りた後に、別の式を伏せて振った / When 前の式の行が届き、次に今の式の行が届く / Then 今の式で外れる', () => {
+    // Given
+    renderRoom([]);
+    rollSecret();
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 })]));
+    fireEvent.change(screen.getByLabelText(NOTATION_LABEL), { target: { value: '1d20' } });
+    fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON }));
+    const first = own({ elapsedMs: 0 });
+    const second = own({ id: 's2', expr: '1D20', dice: [{ sides: 20, color: 'ruby', value: 5 }], elapsedMs: 0 });
+
+    // When / Then
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), first]));
+    expect(secretBox()).toBeChecked();
+    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), first, second]));
+    expect(secretBox()).not.toBeChecked();
+  });
+
+  it('Given 前の失敗が出たまま伏せて振った / When 自分の伏せた振りが届く / Then 外れる', () => {
+    // Given
+    renderRoom([]);
+    deliver(tooFast);
+    rollSecret();
+
+    // When
+    deliver(diceFrame([own({ elapsedMs: 0 })]));
+
+    // Then
+    expect(secretBox()).not.toBeChecked();
+  });
+
+  it('Given 前の失敗が出たまま伏せて振った / When 同じ失敗がもう一度届き、後から同じ内容の伏せた振りが届く / Then 付いたまま', () => {
+    // Given
+    renderRoom([]);
+    deliver(tooFast);
+    rollSecret();
+
+    // When
+    deliver(tooFast);
+    deliver(diceFrame([own()]));
 
     // Then
     expect(secretBox()).toBeChecked();

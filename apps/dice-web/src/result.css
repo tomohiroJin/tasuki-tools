@@ -253,6 +253,8 @@
 }
 /* 積む幅: 直前の札と「ログ N」を 1 行に（狭くて入らないときは折り返す） */
 .dice-rail-meta {
+  /* 中の札の置き方を、行の幅（根の字の大きさで数える）で変える */
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -269,6 +271,16 @@
 /* 確かめの下に隠れる「ログ N」は、見えないまま Tab で届かないようにする（幅は残す） */
 .dice-rail-meta:has(.dice-reveal-confirm) > .dice-log-button {
   visibility: hidden;
+}
+/* 文字を大きくした狭い画面では、操作を下の段へ送る（右の列に置くと、名前と式の幅が無くなる。札は高くなる） */
+@container (width < 14rem) {
+  .dice-last[data-reveal='true'] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'kicker kicker'
+      'who total'
+      'action action';
+  }
 }
 .dice-rail-meta > .dice-log-button {
   flex: none;

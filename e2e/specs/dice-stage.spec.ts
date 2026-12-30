@@ -7,8 +7,8 @@
  * - **WebGL2 が取れることを前提にする**（E2E の Chromium はソフトウェア描画で取れる）。取れなければ 3D を前提にする場面は失敗する
  *   （`test.skip` で飛ばさない）。
  * - 待ちは固定の sleep でなく、状態が出るのを待つ。止まった後に絵が変わらないことだけは、撮り続けて時間を使う（`expectBoardStill`）。
- * - 他人の伏せた振りの値は、3D の DOM（属性と字）にも出ない。公開の前後とも、他人の画面の盤の絵と DOM は変わらない
- *   （場面として下に置く。判定は `tests/dice-view.test.ts` の `isHiddenOnStage` も守る）。
+ * - 他人の伏せた振りの値は、公開するまで 3D の DOM（属性と字）にも出ない。公開すると、他人の画面の盤にも出目が出る
+ *   （場面として下に置く。判定は `tests/dice-view.test.ts` の `isHiddenRoll` も守る）。
  * - 出目は乱数なので値は固定せず、ログの行（`readEntry`）との一致を見る。
  */
 import type { Page } from '@playwright/test';

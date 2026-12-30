@@ -317,6 +317,20 @@ describe('直前の札の公開の操作', () => {
 });
 
 describe('直前の札の 1 行と、確かめの置き場', () => {
+  it('Given 公開の操作と行の規則 / When 読む / Then 部品の下限の幅を打ち消し、行が狭い時は操作を下の段へ送る', () => {
+    // Given
+    const meta = '.dice-rail-meta';
+
+    // When
+    const button = foundBody(rulesOf(css, '.dice-last > .dice-reveal'), '.dice-last > .dice-reveal');
+    const row = foundBody(rulesOf(css, meta), meta);
+
+    // Then
+    expect(button).toMatch(/min-inline-size:\s*var\(--tap-target\);/);
+    expect(row).toMatch(/container-type:\s*inline-size;/);
+    expect(code).toMatch(/@container \(width < 14rem\) \{\s*\.dice-last\[data-reveal='true'\] \{[^}]*'action action';/);
+  });
+
   it('Given 見出しの行と式の行の規則 / When 読む / Then どちらも折り返さず、入らない分は省略する（札の高さが変わらない）', () => {
     // Given
     const selectors = ['.dice-last-kicker', '.dice-last-expr'];
