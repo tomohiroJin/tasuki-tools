@@ -11,11 +11,13 @@ import {
   ADD_OPTION,
   CAST_BUTTON,
   DONE_BADGE,
+  DOTS_BAR_NOTE,
   DOTS_FULL,
   DOTS_KIND,
   DOTS_LESS,
   DOTS_MORE,
   DOTS_NOTE,
+  DOTS_SHORT_OK,
   HINT_NOT_SENT,
   MODE_OWN,
   MODE_TEMPLATE,
@@ -26,7 +28,8 @@ import {
   addDotLabel,
   countText,
   dotsLeft,
-  dotsShort,
+  dotsLegend,
+  dotsLegendShort,
   dotsSummary,
   kindVisibilitySummary,
   namesText,
@@ -148,6 +151,20 @@ describe('持ち票: 投票中', () => {
     expect(left(3).closest('[role="status"]')).not.toBeNull();
   });
 
+  it('Given 持ち票 3 / When 見る / Then 見出しも群の名前も、票の数と次の一手を言う', () => {
+    renderBallot();
+    expect(screen.getByRole('group', { name: dotsLegend(3) })).toHaveTextContent(dotsLegendShort(3));
+    expect(dotsLegendShort(3)).toBe('3 票を、入れたい候補に分けてください');
+  });
+
+  it('Given 持ち票の行 / When 並びを見る / Then 丸の印 → [−] → 数 → [+] の順で、[−]・数・[+] は一組', () => {
+    renderBallot();
+    const step = rowOf('そば').querySelector('.vote-step')!;
+    expect([...step.children].map((c) => c.className)).toEqual(['vote-pips', 'vote-step-set']);
+    const set = step.querySelector('.vote-step-set')!;
+    expect([...set.children].map((c) => c.getAttribute('aria-label') ?? c.className)).toEqual([removeDotLabel('そば'), 'vote-step-count', addDotLabel('そば')]);
+  });
+
   it('Given 投票中 / When 同じ候補に重ねて入れる / Then 数と丸の印が増え、残りが減り、丸は読み上げない', () => {
     renderBallot();
     click(button(addDotLabel('そば')));
@@ -186,7 +203,7 @@ describe('持ち票: 投票中', () => {
     const { onCast } = renderBallot();
     expect(button(CAST_BUTTON)).toBeDisabled();
     click(button(addDotLabel('パン')));
-    expect(screen.getByText(dotsShort(2))).toBeInTheDocument();
+    expect(screen.getByText(DOTS_SHORT_OK)).toBeInTheDocument();
     click(button(CAST_BUTTON));
     expect(onCast).toHaveBeenCalledWith([2]);
   });
@@ -258,6 +275,12 @@ describe('持ち票: 開票', () => {
     render(<ResultPanel poll={dotsClosed()} you="p1" onNew={vi.fn()} />);
     const shares = resultRows().map((r) => r.querySelector<HTMLElement>('.vote-bar')!.style.getPropertyValue('--vote-share'));
     expect(shares).toEqual(['100%', '50%', '0%', '0%']);
+  });
+
+  it('Given 結果 / When 帯の一言を見る / Then 並びの順を言う', () => {
+    render(<ResultPanel poll={dotsClosed()} you="p1" onNew={vi.fn()} />);
+    expect(screen.getByText(DOTS_BAR_NOTE)).toBeInTheDocument();
+    expect(DOTS_BAR_NOTE).toBe('票の多い順に並べています');
   });
 
   it('Given 記名の結果 / When 見る / Then 候補ごとに名前と票数を出す', () => {

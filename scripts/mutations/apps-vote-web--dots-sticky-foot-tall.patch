@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1339,9 +1339,6 @@
+     min-block-size: 2.8em;
+     font-size: var(--font-size-sm);
+   }
+-  .vote-stage[data-sticky] .vote-foot > .ui-button {
+-    min-height: var(--tap-target);
+-  }
+   /* 「入れました」の札もボタンと同じ高さ（入れた後に帯の高さが変わらない） */
+   .vote-stage[data-sticky] .vote-done {
+     box-sizing: border-box;

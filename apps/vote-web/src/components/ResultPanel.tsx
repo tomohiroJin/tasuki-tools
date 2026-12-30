@@ -117,7 +117,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
             </ol>
           </div>
 
-          <div className="vote-foot" data-dots={dotted ? 'true' : undefined}>
+          <div className="vote-foot">
             <p className="vote-foot-note">{dotted ? DOTS_BAR_NOTE : shareNote(result.ballots)}</p>
             <button type="button" className="ui-button ui-button--lg" onClick={onNew}>
               {NEW_POLL_BUTTON}

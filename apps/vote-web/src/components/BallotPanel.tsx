@@ -22,11 +22,11 @@ import {
   CLOSE_POLL_NOTE,
   DONE_BADGE,
   DOTS_FULL,
-  DOTS_LEGEND,
-  DOTS_LEGEND_SHORT,
   DOTS_PICK,
+  DOTS_SHORT_OK,
   dotsLeft,
-  dotsShort,
+  dotsLegend,
+  dotsLegendShort,
   HINT_CAST,
   HINT_NOT_SENT,
   HINT_PICK,
@@ -94,7 +94,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   };
 
   const hint = status === 'pick' ? HINT_PICK : status === 'ready' ? HINT_READY : status === 'cast' ? HINT_CAST : HINT_NOT_SENT;
-  const dotsHint = full ? DOTS_FULL : status === 'pick' ? DOTS_PICK : status === 'ready' && left > 0 ? dotsShort(left) : hint;
+  const dotsHint = full ? DOTS_FULL : status === 'pick' ? DOTS_PICK : status === 'ready' && left > 0 ? DOTS_SHORT_OK : hint;
   // 候補が多い持ち票は一覧が長い。「残り」と「入れる」の帯を画面の下端に留める
   const sticky = dots !== undefined && poll.options.length > MAX_OPTIONS;
 
@@ -114,10 +114,10 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
           }}
         >
           {/* legend は grid の子にならず下の間を持てない（隣り合う箱の間 8px 以上の検査）。`role="group"` の箱と見出しの字で組む。
-              読み上げの群の名前は案内の全文（aria-label）、見える見出しは短い字（飾り。どの幅でも 1 行） */}
-          <div role="group" aria-label={dots === undefined ? BALLOT_LEGEND[kind] : DOTS_LEGEND} className="vote-pick">
-            <span className="vote-legend" aria-hidden="true">
-              {dots === undefined ? BALLOT_LEGEND_SHORT[kind] : DOTS_LEGEND_SHORT}
+              読み上げの群の名前は案内の全文（aria-label）、見える見出しは短い字（飾り。持ち票のほかは、どの幅でも 1 行） */}
+          <div role="group" aria-label={dots === undefined ? BALLOT_LEGEND[kind] : dotsLegend(dots)} className="vote-pick">
+            <span className="vote-legend" data-dots={dots === undefined ? undefined : 'true'} aria-hidden="true">
+              {dots === undefined ? BALLOT_LEGEND_SHORT[kind] : dotsLegendShort(dots)}
             </span>
             {dots !== undefined ? (
               <DotRows poll={poll} dots={dots} selected={selected} status={status} onChange={changeDots} onFull={() => setFull(true)} />

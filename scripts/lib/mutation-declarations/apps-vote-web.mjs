@@ -565,4 +565,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/dots-view.test.ts"],
     note: "#423。持ち票の画面。",
   },
+  {
+    label: "持ち票の投票中の行が、開票の帯の下の余白を取ったままになる（中身が上寄りになる）",
+    patch: "apps-vote-web--dots-open-row-reserves-bar.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: "#423。持ち票の画面。",
+  },
+  {
+    label: "押せない [−] [+] が地を持ったままになる（灰色の塊になる）",
+    patch: "apps-vote-web--dots-off-step-filled.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: "#423。持ち票の画面。",
+  },
+  {
+    label: "票の数の幅が桁で変わり、押すと [−] が動く",
+    patch: "apps-vote-web--dots-step-count-width-free.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: "#423。持ち票の画面。",
+  },
+  {
+    label: "狭い板で下端に留めた帯のボタンが大きいままになる（帯が画面を占める）",
+    patch: "apps-vote-web--dots-sticky-foot-tall.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: "#423。持ち票の画面。",
+  },
 ];

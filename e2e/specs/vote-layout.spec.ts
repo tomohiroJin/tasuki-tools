@@ -520,7 +520,7 @@ test.describe('投票の板は、色だけに頼らず（強制カラー）・�
     expect(await probe('.vote-row[data-result]'), '結果の行が、指を載せると押せそうに変わる').toBe(resultBefore);
   });
 
-  test('Given 作る画面の「選び方」「見え方」 / When どの幅でも見る / Then 二択は等幅で横に並ぶ（390 で横・1280 で縦、の逆転をしない）', async ({ page }) => {
+  test('Given 作る画面の「選び方」「見え方」 / When どの幅でも見る / Then 選び方のはじめの 2 つと見え方は等幅で横に並び、選び方の 3 つ目はその下に全幅（390 で横・1280 で縦、の逆転をしない）', async ({ page }) => {
     test.setTimeout(120_000);
     await openVoteTool(page, NAME_A);
     for (const width of [320, 390, 640, 768, 1024, 1280, 1920]) {
@@ -531,8 +531,14 @@ test.describe('投票の板は、色だけに頼らず（強制カラー）・�
         return { top: b.top, left: b.left, width: b.width };
       })));
       expect(segs.length, `幅 ${String(width)}: 選び方と見え方`).toBe(2);
-      for (const pair of segs) {
-        expect(pair, `幅 ${String(width)}`).toHaveLength(2);
+      // 選び方は 3 つ（持ち票は 2 段目に全幅・#423）、見え方は 2 つ
+      const [kind, visibility] = segs as [typeof segs[number], typeof segs[number]];
+      expect(kind, `幅 ${String(width)}: 選び方`).toHaveLength(3);
+      expect(visibility, `幅 ${String(width)}: 見え方`).toHaveLength(2);
+      expect(kind[2]!.top, `幅 ${String(width)}: 3 つ目は下の段`).toBeGreaterThan(kind[0]!.top + 20);
+      expect(Math.abs(kind[2]!.left - kind[0]!.left), `幅 ${String(width)}: 3 つ目は左端から`).toBeLessThanOrEqual(2);
+      expect(Math.abs(kind[2]!.width - (kind[0]!.width + kind[1]!.width)), `幅 ${String(width)}: 3 つ目は全幅`).toBeLessThanOrEqual(4);
+      for (const pair of [kind.slice(0, 2), visibility]) {
         expect(Math.abs(pair[0]!.top - pair[1]!.top), `幅 ${String(width)}: 二択が縦に積まれている`).toBeLessThanOrEqual(2);
         expect(pair[1]!.left, `幅 ${String(width)}`).toBeGreaterThan(pair[0]!.left + 40);
         expect(Math.abs(pair[0]!.width - pair[1]!.width), `幅 ${String(width)}: 二択が等幅でない`).toBeLessThanOrEqual(2);

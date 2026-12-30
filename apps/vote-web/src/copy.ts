@@ -86,18 +86,20 @@ export const PLUS_MARK = '＋';
 export const optionsHint = (max: number): string => `${MIN_OPTIONS}〜${max} 個`;
 /** 持ち票から戻して、候補が多すぎるとき（候補は消さない） */
 export const problemTooManyOptions = (max: number): string => `持ち票でないときの候補は ${max} 個までです`;
-export const DOTS_LEGEND = '候補に持ち票を入れて「入れる」を押してください';
-export const DOTS_LEGEND_SHORT = '持ち票を分けます';
+/** 投票中の見出し（初めての人にも、票の数と次の一手が分かる字）と、読み上げの群の名前 */
+export const dotsLegendShort = (dots: number): string => `${dots} 票を、入れたい候補に分けてください`;
+export const dotsLegend = (dots: number): string => `${dots} 票を、入れたい候補に分けて「入れる」を押してください`;
 export const addDotLabel = (option: string): string => `${option}に 1 票足す`;
 export const removeDotLabel = (option: string): string => `${option}から 1 票戻す`;
 export const dotsLeft = (left: number, total: number): string => `残り ${left} 票（${total} 票中）`;
-export const dotsShort = (left: number): string => `あと ${left} 票残っています`;
+/** 残りがあるまま 1 票以上選んだとき（残りの数は `dotsLeft` が言う） */
+export const DOTS_SHORT_OK = '残したままでも入れられます';
 export const DOTS_PICK = `「${PLUS_MARK}」で票を入れます`;
 export const DOTS_FULL = 'ほかの候補から戻すと、入れられます';
 export const yourDots = (count: number): string => `あなた ${count} 票`;
 export const rankText = (rank: number): string => `${rank} 番目`;
 export const DOT_VOTER_SEPARATOR = '・';
-export const DOTS_BAR_NOTE = 'バーは、最多の票がいちばん長くなります';
+export const DOTS_BAR_NOTE = '票の多い順に並べています';
 
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {
