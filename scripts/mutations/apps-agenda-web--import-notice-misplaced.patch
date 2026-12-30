@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -206,7 +206,7 @@
+   };
+   // 知らせの行は、残っている最初の足した行の前に置く
+   const remaining = addedKeys === null ? [] : draft.steps.filter((s) => addedKeys.has(s.key));
+-  const noticeKey = remaining[0]?.key;
++  const noticeKey = remaining.at(-1)?.key;
+   const removeImported = (): void => {
+     if (addedKeys === null) return;
+     const next = removeStepsByKey(draft, addedKeys);

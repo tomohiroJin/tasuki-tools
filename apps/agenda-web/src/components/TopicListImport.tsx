@@ -62,6 +62,15 @@ function fixWindowHeight(scroll: HTMLElement): void {
   if (height > 0) scroll.style.blockSize = `${height}px`;
 }
 
+/** 話題の行が窓に収まっていなければ、窓の上端へ送る（ページは動かさない） */
+function showRow(scroll: HTMLElement, id: string | undefined): void {
+  const row = [...scroll.querySelectorAll('li')].find((li) => li.dataset['topic'] === id);
+  if (row === undefined) return;
+  const box = row.getBoundingClientRect();
+  const window_ = scroll.getBoundingClientRect();
+  if (box.top < window_.top || box.bottom > window_.bottom) scroll.scrollTop += box.top - window_.top;
+}
+
 export function TopicListImport({ items, draft, status, toggleRef, onImport, onFocusFallback }: Props) {
   const [open, setOpen] = useState(false);
   const [minutesText, setMinutesText] = useState(DEFAULT_MINUTES);
@@ -79,28 +88,34 @@ export function TopicListImport({ items, draft, status, toggleRef, onImport, onF
   const listGone = items.length === 0;
   const gone = listGone || (open && count === 0);
 
+  // 足してある扱いは名前で決まるので、行の名前を打つ途中でも残りが 0 になる。閉じるのは一覧が変わった時だけ
+  const itemsRef = useRef(items);
   useEffect(() => {
+    const listChanged = itemsRef.current !== items;
+    itemsRef.current = items;
     if (!gone) return;
-    setOpen(false);
+    if (listChanged) setOpen(false);
     if (!focusWasInside) return;
     if (listGone) onFocusFallback();
     else toggleRef.current?.focus();
-  }, [gone, listGone, focusWasInside, toggleRef, onFocusFallback]);
+  }, [items, gone, listGone, focusWasInside, toggleRef, onFocusFallback]);
 
-  // 開いた時に窓の高さを決め、パネルが画面に収まっていなければ最小限だけ送る
+  // 開いた時に窓の高さを決め、まだ足していない最初の行を見せる。パネルが画面に収まっていなければ最小限だけ送る
+  const firstRestRef = useRef<string | undefined>(undefined);
+  firstRestRef.current = rest[0]?.id;
   useLayoutEffect(() => {
     if (!shown || scrollRef.current === null) return;
     fixWindowHeight(scrollRef.current);
+    showRow(scrollRef.current, firstRestRef.current);
     // jsdom は scrollIntoView を持たないので ?.
     panelRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [shown]);
 
-  // 開いている間に増えた話題は末尾に来るので、窓だけを末尾へ送る（減った・並べ替えでは送らない）
+  // 開いている間に話題が増えたら、増えた行を窓に入れる（減った・並べ替えでは送らない）
   useLayoutEffect(() => {
-    const grew = items.some((item) => !seenRef.current.has(item.id));
+    const grown = items.find((item) => !seenRef.current.has(item.id));
     seenRef.current = new Set(items.map((item) => item.id));
-    const scroll = scrollRef.current;
-    if (grew && scroll !== null) scroll.scrollTop = scroll.scrollHeight;
+    if (grown !== undefined && scrollRef.current !== null) showRow(scrollRef.current, grown.id);
   }, [items]);
 
   if (listGone) return null;
@@ -147,7 +162,7 @@ export function TopicListImport({ items, draft, status, toggleRef, onImport, onF
             <div ref={scrollRef} className="builder-import-scroll" tabIndex={0} role="group" aria-label={IMPORT_WINDOW_LABEL}>
               <ol className="builder-import-list" aria-label={IMPORT_LIST_LABEL}>
                 {items.map((item) => (
-                  <li key={item.id} className={restIds.has(item.id) ? 'builder-import-item' : 'builder-import-item builder-import-item--added'}>
+                  <li key={item.id} data-topic={item.id} className={restIds.has(item.id) ? 'builder-import-item' : 'builder-import-item builder-import-item--added'}>
                     <span className="builder-import-title">{item.title}</span>
                     {item.raised && <span className="builder-import-mark">{LIST_RAISED_MARK}</span>}
                     {!restIds.has(item.id) && <span className="builder-import-mark">{LIST_ADDED_MARK}</span>}

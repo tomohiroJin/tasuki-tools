@@ -20,6 +20,11 @@ describe('お題の一覧の窓の高さ', () => {
     expect(peekHeight(rows([52, 52, 30, 30, 30]), 160, 15)).toBe(149);
   });
 
+  it('Given 先頭の題が何行にも折り返す / When 切る / Then 先頭の 1 行だけに潰さず、上限のまま', () => {
+    expect(peekHeight(rows([300, 30]), 256, 30)).toBe(256);
+    expect(peekHeight(rows([250, 30]), 256, 30)).toBe(256);
+  });
+
   it('Given 1 行目も入らない高さ / When 切る / Then 上限のまま', () => {
     expect(peekHeight(rows([30, 30]), 10, 15)).toBe(10);
   });

@@ -236,7 +236,7 @@ export function importBlock(d: Draft, count: number, minutes: number): ImportBlo
  * 二重に足さないために、件数・上限の判定はこれだけで数える
  */
 export function topicsToAdd<T extends { readonly title: string }>(d: Draft, items: readonly T[]): T[] {
-  const names = new Set(d.steps.map((s) => s.name));
+  const names = new Set(d.steps.map((s) => s.name.trim()));
   return items.filter((item) => !names.has(clipStepName(item.title)));
 }
 

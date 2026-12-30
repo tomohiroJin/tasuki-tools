@@ -216,7 +216,8 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
     setGuard(true);
     setUndone(true);
   };
-  const shownStatus = importStatus?.kind === 'removed' && importStatus.draft !== draft ? null : importStatus;
+  const statusIsOver = importStatus?.kind === 'removed' ? importStatus.draft !== draft : remaining.length === 0;
+  const shownStatus = statusIsOver ? null : importStatus;
 
   return (
     <div className="ui-workspace ui-workspace--side-end builder" data-guard={guard ? '' : undefined}

@@ -41,6 +41,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   // jsdom は scrollIntoView を持たないので、試験が足した分は外す
   delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
@@ -280,6 +281,7 @@ describe('お題の一覧から時間割を作る', () => {
     importAll(1);
     fireEvent.click(screen.getByRole('button', { name: stepRemoveLabel(1) }));
     expect(document.querySelector('.builder-added')).toBeNull();
+    expect(live().textContent).toBe('');
   });
 
   it('Given 足した後 / When ルームに読み込む / Then 知らせの行を下ろす', () => {
@@ -335,20 +337,76 @@ describe('お題の一覧から時間割を作る', () => {
     expect(importBlockText('total', 1)).not.toContain('くりかえし');
   });
 
-  it('Given 開いている / When 話題が増える・減る・並べ替わる / Then 増えた時だけ窓を末尾へ送る', () => {
+  /** 1 行 30px の並びを、高さ 60px の窓で見る形にする（jsdom は寸法を持たない）。戻り値は窓の送り位置 */
+  const stubWindow = (): { top: number } => {
+    const at = { top: 0 };
+    const isWindow = (el: Element): boolean => el.classList.contains('builder-import-scroll');
+    vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(() => at.top);
+    vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (this: Element, v: number) {
+      if (isWindow(this)) at.top = v;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const row = this.classList.contains('builder-import-item') ? [...this.parentElement!.children].indexOf(this) : -1;
+      return row < 0 ? new DOMRect(0, 0, 100, isWindow(this) ? 60 : 0) : new DOMRect(0, row * 30 - at.top, 100, 30);
+    });
+    return at;
+  };
+
+  it('Given 開いている / When 話題が増える・減る・並べ替わる / Then 増えた時だけ、増えた行を窓に入れる', () => {
+    const at = stubWindow();
     joinedRoom();
     deliverList(THREE);
     open(3);
-    const scroll = screen.getByRole('group', { name: IMPORT_WINDOW_LABEL });
-    let top = 0;
-    Object.defineProperty(scroll, 'scrollHeight', { configurable: true, get: () => 500 });
-    Object.defineProperty(scroll, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => (top = v) });
     deliverList(['乙の話', '甲の話', '丙の話']);
-    expect(top).toBe(0);
     deliverList(['乙の話', '甲の話']);
-    expect(top).toBe(0);
+    expect(at.top).toBe(0);
     deliverList(['乙の話', '甲の話', '丁の話']);
-    expect(top).toBe(500);
+    expect(at.top).toBe(60);
+    // 途中に入った話題（お題の「元に戻す」）は、末尾でなくその行を見せる
+    at.top = 90;
+    deliverList(['乙の話', '戻した話', '甲の話', '丁の話']);
+    expect(at.top).toBe(30);
+  });
+
+  it('Given 足した話題の後ろに 1 件増えた / When 開く / Then まだ足していない行を窓に入れる', () => {
+    const at = stubWindow();
+    joinedRoom();
+    deliverList(THREE);
+    importAll(3);
+    deliverList([...THREE, '丁の話']);
+    open(1);
+    expect(at.top).toBe(90);
+  });
+
+  it('Given 20 件足した後に 1 件増えた / When 開く / Then まだ足していない分だけで数え、押せる', () => {
+    const many = Array.from({ length: 21 }, (_, i) => `話 ${i + 1}`);
+    joinedRoom();
+    deliverList(many.slice(0, 20));
+    importAll(20);
+    deliverList(many);
+    open(1);
+    fireEvent.click(addButton(1, 5));
+    expect(rowNames()).toEqual(many);
+  });
+
+  it('Given 残り 1 件で開いている / When 行の名前を打つ途中で題と一致する / Then 打ち足せばまた開いている', () => {
+    joinedRoom();
+    fireEvent.click(screen.getByRole('button', { name: ADD_STEP_BUTTON }));
+    deliverList(['甲の話']);
+    open(1);
+    fireEvent.change(nameInput(1), { target: { value: '甲の話' } });
+    expect(allAddedButton()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.change(nameInput(1), { target: { value: '甲の話と、その続き' } });
+    expect(openButton(1)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('Given 前からある行の後ろに足した / When 知らせの行を見る / Then 最初に足した行の直前にある', () => {
+    joinedRoom();
+    fireEvent.click(screen.getByRole('button', { name: ADD_STEP_BUTTON }));
+    deliverList(THREE);
+    importAll(3);
+    const rows = [...document.querySelector('.builder-rows')!.children];
+    expect(rows.findIndex((row) => row.classList.contains('builder-added'))).toBe(1);
   });
 
   it('Given 開いている / When ほかの人が一覧を変える / Then 件数と並びが追い、空になったら閉じてフォーカスはステップを追加', () => {

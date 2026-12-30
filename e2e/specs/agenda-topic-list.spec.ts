@@ -51,6 +51,40 @@ test.describe('お題の一覧から時間割を作る', () => {
     expect(consoleWatcher.errors).toEqual([]);
   });
 
+  test('Given 3 件で開いている / When ほかの人が 10 件足す / Then 「足す」は動かず、増えた話題が窓に入り、続きは行の途中で切れる', async ({ page, openPeer }) => {
+    const inviteUrl = await openTopicTool(page, 'e2e-import-d');
+    await page.getByRole('tab', { name: /^お題の一覧/ }).click();
+    const field = page.getByRole('region', { name: 'お題の一覧', exact: true }).getByLabel('足す話題');
+    await field.fill(TITLES.join('\n'));
+    await field.press('Enter');
+    await expect(page.getByRole('tab', { name: /^お題の一覧/ })).toHaveAccessibleName('お題の一覧 3 件');
+    const planner = await openPeer('import-planner');
+    await joinAgendaTool(planner.page, inviteUrl, 'e2e-import-e');
+    await planner.page.getByRole('button', { name: 'お題の一覧から足す（3 件）', exact: true }).click();
+    const add = planner.page.locator('.builder-import-add');
+    const before = (await add.boundingBox())!;
+
+    await field.fill(Array.from({ length: 10 }, (_, i) => `後からの話題 ${i + 1}`).join('\n'));
+    await field.press('Enter');
+
+    await expect(add).toHaveText('13 件（65 分）を足す');
+    expect((await add.boundingBox())!.y).toBe(before.y);
+    await expect(planner.page.getByText('後からの話題 1', { exact: true })).toBeInViewport({ ratio: 1 });
+
+    // 開き直すと、多い時の高さになる。窓の下端は、行の切れ目でなく行の途中
+    const toggle = planner.page.getByRole('button', { name: 'お題の一覧から足す（13 件）', exact: true });
+    await toggle.click();
+    await toggle.click();
+    const cut = await planner.page.locator('.builder-import-scroll').evaluate((el) => {
+      const bottom = el.getBoundingClientRect().top + el.clientHeight;
+      return [...el.querySelectorAll('li')].some((li) => {
+        const row = li.getBoundingClientRect();
+        return row.top + 8 < bottom && bottom < row.bottom - 8;
+      });
+    });
+    expect(cut).toBe(true);
+  });
+
   // 開くボタンが画面の下端にある時が、パネルが画面の外に出る形（#423 段 2）。jsdom は段組みを持たないのでここで見る
   for (const count of [3, 30]) {
     test(`Given PC の幅・お題 ${count} 件 / When 下端の開くボタンで開く / Then 「足す」と足せない理由が画面の中に見える`, async ({ page }) => {
