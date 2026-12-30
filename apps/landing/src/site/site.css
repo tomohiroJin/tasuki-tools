@@ -297,11 +297,8 @@
   word-break: keep-all;
 }
 
-/* 札に載らない道具（ダイス）は、卓に直に置いた小道具の地 */
+/* 札に載らない道具（ダイス）は、卓の上の小道具。面・縁・厚み・影は玄関の帯と同じ規則（`index.css` の「押せる板」）が持ち、ここは字の色だけ */
 .site-tool-card--loose {
-  border: 1px solid var(--line-strong);
-  background: var(--felt-900);
-  box-shadow: none;
   color: var(--ivory);
 }
 

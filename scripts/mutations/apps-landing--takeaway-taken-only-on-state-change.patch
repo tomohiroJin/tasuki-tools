@@ -1,0 +1,14 @@
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -133,9 +133,9 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
+ 
+   // コピーに成功したら、そのとき見えていた節を「持ち帰った」とする。回ごとに見る（`copy.state` は、続けて成功すると 'done' のまま変わらない）
+   useEffect(() => {
+-    if (copyResult === 'done') markTaken(takenMarks(box));
++    if (copy.state === 'done') markTaken(takenMarks(box));
+     // eslint-disable-next-line react-hooks/exhaustive-deps -- 成功した瞬間の箱だけを覚える
+-  }, [copyResult]);
++  }, [copy.state]);
+ 
+   const goBack = (e: MouseEvent<HTMLAnchorElement>): void => {
+     // 修飾キー・中ボタンは、ふつうのリンクとして新しいタブへ任せる

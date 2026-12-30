@@ -1,0 +1,11 @@
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -247,7 +247,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
+             <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
+               {copyMessage === null ? null : <span>{copyMessage}</span>}
+             </p>
+-            {copyResult === 'failed' && (
++            {copy.state === 'failed' && (
+               <p className="ui-note ui-note--error" aria-hidden="true">
+                 {TAKEAWAY_PANEL_TEXT.copyFailed}
+               </p>

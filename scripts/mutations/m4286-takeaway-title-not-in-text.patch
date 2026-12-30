@@ -1,11 +1,11 @@
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -93,7 +93,7 @@
+@@ -109,7 +109,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
  
    const box = sections ?? [];
    const dateText = formatDateTime(Date.now(), tzOffsetMin()).slice(0, 10);
 -  const full = composeTakeaway(box, { dateText, title }, toolNameOf);
 +  const full = composeTakeaway(box, { dateText, title: '' }, toolNameOf);
    const copy = useCopyText(full, { keepFailure: true });
- 
-   const markTaken = (marks: Iterable<string>): void => {
+   const copyResult = copyPress === copySettled ? copy.state : 'idle';
+   const copyMessage =

@@ -612,6 +612,8 @@
 /*
   札に載せない道具（ダイス）。区画の中の札の並び（`.hand`）の直後に置く 1 つのリンクで、`.hand` の項目ではない。
   区画の幅いっぱいの帯（#766。かつては右端に寄せた小さな塊で、区画の中で浮いていた）。縦の間は区画の `gap` が持つ。絵は静止画で、配る演出は付けない。
+  見た目は象牙の札と分けたまま、卓の上の「押せる板」にする: 卓より明るい緑の面・真鍮の細い縁・下の厚みと影（ダイスの保存の札と同じ考え）。
+  沈んだ敷きだけだと、まだ使えない道具に見えた（#920）。
 */
 .hub-prop {
   position: relative;
@@ -628,15 +630,43 @@
   min-block-size: var(--tap-target);
   /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766） */
   --chip-size: 2.5rem;
-  padding: var(--space-2) calc(var(--chip-size) + var(--space-4)) var(--space-2) var(--space-4);
+  /* 縁（下の「押せる板」の面）の分を上下の余白から引いて、帯の高さを変えない */
+  padding: calc(var(--space-2) - var(--prop-edge)) calc(var(--chip-size) + var(--space-4)) calc(var(--space-2) - var(--prop-edge)) var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--felt-sink);
   color: var(--ivory);
   text-decoration: none;
 }
 
+/*
+  Dice の「押せる板」の面（面・縁・厚み・影）。玄関の帯と、「Tasuki について」の道具の一覧の Dice（`site/site.css` の札）が同じ見た目を持つので、
+  ここ 1 か所で決める。余白・角丸・持ち上げは置き場ごと。説明のページの側はクラスを 2 つ重ねる（後から読まれる `.site-tool-card` の地と影に勝つ）。
+*/
+.hub-prop,
+.site-tool-card.site-tool-card--loose {
+  --prop-edge: 1px;
+  border: var(--prop-edge) solid var(--gold-edge);
+  background-color: var(--felt-700);
+  background-image: linear-gradient(180deg, var(--felt-700), var(--felt-800));
+  box-shadow: 0 2px 0 var(--gold-deep), var(--shadow-button);
+}
+
+/* 手をかざしたことは、持ち上げに加えて面と縁で見せる。動きを減らす設定でも分かる */
+.hub-prop-slot:hover .hub-prop,
+.site-zone-list > li:hover .site-tool-card--loose {
+  border-color: var(--gold-bright);
+  background-color: var(--felt-lift);
+  background-image: linear-gradient(180deg, var(--felt-lift), var(--felt-700));
+}
+
+/* 押し込みは厚みを削って表す（`.ui-button` と同じ向き） */
+.hub-prop:active,
+.site-tool-card.site-tool-card--loose:active {
+  box-shadow: 0 0 0 var(--gold-deep), var(--shadow-button-pressed);
+}
+
+/* 強制カラーでは影が消えるので、透明の outline を置いて輪郭を残す（システムの色で描かれる）。`:active` より後ろに置く */
 .hub-prop:focus-visible {
-  outline: none;
+  outline: 3px solid transparent;
   box-shadow:
     0 0 0 3px var(--gold),
     var(--shadow-popover);
@@ -692,6 +722,13 @@
   .hub-prop-slot:hover .hub-prop,
   .hub-prop:focus-visible {
     transform: translateY(-4px);
+  }
+  /* 押している間は沈める。手をかざしている間（持ち上がっている）は、沈みを 2px に留めて、ポインタの下から大きく逃げないようにする */
+  .hub-prop:active {
+    transform: translateY(2px);
+  }
+  .hub-prop-slot:hover .hub-prop:active {
+    transform: translateY(-2px);
   }
 }
 

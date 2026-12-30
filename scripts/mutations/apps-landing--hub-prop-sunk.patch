@@ -1,0 +1,12 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -645,8 +645,7 @@
+ .site-tool-card.site-tool-card--loose {
+   --prop-edge: 1px;
+   border: var(--prop-edge) solid var(--gold-edge);
+-  background-color: var(--felt-700);
+-  background-image: linear-gradient(180deg, var(--felt-700), var(--felt-800));
++  background: var(--felt-sink);
+   box-shadow: 0 2px 0 var(--gold-deep), var(--shadow-button);
+ }
+ 

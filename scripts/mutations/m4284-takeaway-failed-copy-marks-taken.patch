@@ -1,11 +1,11 @@
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -108,7 +108,7 @@
+@@ -133,7 +133,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
  
-   // コピーに成功したら、そのとき見えていた節を「持ち帰った」とする
+   // コピーに成功したら、そのとき見えていた節を「持ち帰った」とする。回ごとに見る（`copy.state` は、続けて成功すると 'done' のまま変わらない）
    useEffect(() => {
--    if (copy.state === 'done') markTaken(takenMarks(box));
-+    if (copy.state !== 'idle') markTaken(takenMarks(box));
+-    if (copyResult === 'done') markTaken(takenMarks(box));
++    if (copyResult !== 'idle') markTaken(takenMarks(box));
      // eslint-disable-next-line react-hooks/exhaustive-deps -- 成功した瞬間の箱だけを覚える
-   }, [copy.state]);
+   }, [copyResult]);
  
