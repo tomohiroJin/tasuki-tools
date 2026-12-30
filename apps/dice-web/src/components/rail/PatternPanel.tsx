@@ -227,6 +227,13 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     report(outcome);
   };
 
+  const clearHere = (at: number): void => {
+    const hadTerms = spec.terms.length > 0;
+    const next = roll.clear();
+    // 行が消えて一覧が上がる時だけ控える（空のまま押した時は、何も動かない）。式は、空に戻した後の側
+    if (hadTerms) done.current = { kind: 'cleared', at, spec: next.spec, name };
+  };
+
   const rollHere = (at: number): void => {
     if (accepts('roll', at) && roll.submit()) sheet.hide();
   };
@@ -253,7 +260,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
               />
               <div ref={onQualitySlot} className="dice-panel-quality" />
               <div className="dice-panel-clear">
-                <button type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={() => roll.clear()}>
+                <button type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={(event) => clearHere(event.timeStamp)}>
                   {CLEAR_BUTTON_INPUT}
                 </button>
               </div>

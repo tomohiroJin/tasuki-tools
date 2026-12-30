@@ -4,6 +4,7 @@ import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-ru
 import { DiceRail } from '../src/components/DiceRail';
 import {
   BUILD_BUTTON,
+  CLEAR_BUTTON_INPUT,
   HOLD_HINT,
   PANEL_ROLL,
   PANEL_SAVE,
@@ -180,6 +181,33 @@ describe('終わった直後の続け押し', () => {
     expect(screen.getByRole('status')).toHaveTextContent(status);
     press(PANEL_SAVE, 1500);
     expect(rows()).toBe(before + added + 1);
+  });
+
+  it('Given ダイスを組んでいる / When 「やり直す」の直後に一覧の「直す」「消す」が押される / Then どちらも受けず、少し置けば受ける', () => {
+    // Given
+    renderRail();
+    openPanel();
+    fireEvent.click(button(addLabel(6)));
+    const before = rows();
+    press(CLEAR_BUTTON_INPUT, 1000);
+    // When
+    press(patternEditLabel('2D6'), 1499);
+    press(patternDeleteLabel('1D6'), 1499);
+    // Then
+    expect([rows(), screen.getByRole('dialog').querySelector('.dice-saved-editing')]).toEqual([before, null]);
+    press(patternDeleteLabel('1D6'), 1500);
+    expect(rows()).toBe(before - 1);
+  });
+
+  it('Given これから振るダイスが空 / When 「やり直す」の直後に「直す」が押される / Then 行は減っていないので受ける', () => {
+    // Given
+    renderRail();
+    openPanel();
+    press(CLEAR_BUTTON_INPUT, 1000);
+    // When
+    press(patternEditLabel('2D6'), 1001);
+    // Then
+    expect(screen.getByRole('dialog').querySelector('.dice-saved-editing')).toHaveTextContent(editingNote('2D6'));
   });
 
   it('Given 札を直し始めた直後 / When 下端の 3 つの操作が押される / Then どれも受けず、少し置けば受ける', () => {

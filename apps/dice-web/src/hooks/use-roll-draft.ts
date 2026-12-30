@@ -35,8 +35,8 @@ export interface RollDraft {
   readonly apply: (next: Draft) => void;
   /** 保存したパターンで振る。式を置き換えてそのまま振る。振れない間は何もしない（式も変えない・#897） */
   readonly rollWith: (next: Draft, power?: RollPower, name?: string) => void;
-  /** 式を空に戻す（覚えた色は保つ。この画面で使った色の控えは空に戻す） */
-  readonly clear: () => void;
+  /** 式を空に戻す（覚えた色は保つ。この画面で使った色の控えは空に戻す）。戻した後の式を返す */
+  readonly clear: () => Draft;
   readonly typeNotation: (value: string) => void;
   readonly leaveNotation: () => void;
   /** 振る。欄の文字を読み直し、読めなければ知らせを出す。`power` は長押しで選んだ強さ（#900） */
@@ -123,7 +123,11 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
     setSecret,
     apply,
     rollWith,
-    clear: () => apply(emptyDraft(draft.faceColors)),
+    clear: () => {
+      const next = emptyDraft(draft.faceColors);
+      apply(next);
+      return next;
+    },
     typeNotation,
     leaveNotation,
     submit,
