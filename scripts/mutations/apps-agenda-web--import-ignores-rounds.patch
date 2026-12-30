@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/scenario-draft.ts b/apps/agenda-web/src/scenario-draft.ts
+index 4e7d7d617..b0e333275 100644
+--- a/apps/agenda-web/src/scenario-draft.ts
++++ b/apps/agenda-web/src/scenario-draft.ts
+@@ -226,7 +226,7 @@ export function importBlock(d: Draft, count: number, minutes: number): ImportBlo
+   const items = d.steps.length + count;
+   if (items > MAX_ITEMS) return 'items';
+   const rounds = effectiveRounds(d);
+-  if (items * rounds > MAX_PLANNED_STEPS) return 'planned';
++  if (items > MAX_PLANNED_STEPS) return 'planned';
+   if ((perRoundMinutes(d) + count * minutes) * rounds * 60 > MAX_TOTAL_SEC) return 'total';
+   return null;
+ }

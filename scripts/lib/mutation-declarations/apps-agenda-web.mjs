@@ -1989,4 +1989,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/projection-view.test.tsx"],
     note: "#833。通番が 0 でない会で、映す表示のボタンを押してもサーバーが捨てて進まない。",
   },
+  {
+    label: "一覧を足せるかを、くりかえしを掛けずに区切りの数で見る",
+    patch: "apps-agenda-web--import-ignores-rounds.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/scenario-draft.test.ts"],
+    note: "#423。展開後の上限を超える下書きができ、ルームに読み込めない。",
+  },
+  {
+    label: "まとめて足した後に手で直しても「元に戻す」を出す",
+    patch: "apps-agenda-web--import-undo-after-edit.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。戻すと、足した後に手で直した分まで消える。",
+  },
+  {
+    label: "まとめて足した直後も押下を受け付ける",
+    patch: "apps-agenda-web--import-no-guard.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。二度押しの 2 回目が、ずれて来た行の「消す」に当たる。",
+  },
+  {
+    label: "一覧が空になったら、外にあるフォーカスも「ステップを追加」へ移す",
+    patch: "apps-agenda-web--import-steals-focus.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。ほかの人の操作で、打っている欄からフォーカスが飛ぶ。",
+  },
 ];

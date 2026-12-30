@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+index 0f247d5e5..ab34a0d12 100644
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -51,7 +51,6 @@ export function TopicListImport({ items, draft, status, toggleRef, onImport, onF
+   useEffect(() => {
+     if (count !== 0) return;
+     setOpen(false);
+-    if (!focusInsideRef.current) return;
+     focusInsideRef.current = false;
+     onFocusFallback();
+   }, [count, onFocusFallback]);

@@ -2422,4 +2422,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/topic-handlers.test.ts"],
     note: "#448。お題は替わらないのに、AI の生成が捨てられる。",
   },
+  {
+    label: "進行タイマーへ参加しても、今のお題と一覧を送らない",
+    patch: "apps-tasuki-sync--agenda-join-without-topic.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/agenda-handlers.test.ts"],
+    note: "#423。後から開いた進行タイマーに一覧が届かず、取り込みの入口が出ない。",
+  },
 ];
