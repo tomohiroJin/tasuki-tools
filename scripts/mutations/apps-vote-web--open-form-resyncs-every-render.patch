@@ -12,12 +12,12 @@
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -181,7 +181,7 @@
+@@ -155,7 +155,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
      // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に合わせ直す（まだ誰も開閉していない）
      onChange();
      return () => query.removeEventListener('change', onChange);
 -  }, []);
 +  });
-   // 一覧を取り込んだ知らせ（押すたびに `round` を進めて作り直し、もう一度読み上げる）
-   const [imported, setImported] = useState<{ count: number; round: number } | null>(null);
-   const offerImport = topics.length >= MIN_IMPORT;
+   // 一覧を取り込んだ知らせ。字は取り込んだ時のまま（押すたびに `round` を進めて作り直し、もう一度読み上げる）。
+   // 候補・選び方・票の数に手を入れたら下ろす（`current` を偽に。見える写しは場所を残して隠し、下の並びを動かさない）
+   const [imported, setImported] = useState<{ text: string; round: number; current: boolean } | null>(null);

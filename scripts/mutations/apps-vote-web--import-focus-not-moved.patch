@@ -1,9 +1,11 @@
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -220,5 +220,4 @@
-     setImported((last) => ({ count: topics.length, round: (last?.round ?? 0) + 1 }));
+@@ -186,7 +186,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+     setTried(false);
+     setImported((last) => ({ text: importedText(topics.length, dots), round: (last?.round ?? 0) + 1, current: true }));
      // 移り先は見出し（入力の欄にすると、続けて押した Enter で投票が始まる）
 -    toOwnHeading.current = true;
    };
    const problems = draftProblems(draft);
+   // ひな形で始めるときは候補を見ない（ひな形の候補は検証済み）。問いの長さだけを見る

@@ -894,4 +894,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-import.test.tsx"],
     note: "#423。狭い板で入口が切り替えの下へ回る。",
   },
+  {
+    label: "手を入れても取り込みの知らせを下ろさない",
+    patch: "apps-vote-web--import-notice-kept.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-import.test.tsx"],
+    note: "#423。古い件数が残る。",
+  },
+  {
+    label: "下ろした知らせを場所ごと消す",
+    patch: "apps-vote-web--import-notice-removed.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-import.test.tsx"],
+    note: "#423。下の欄が上がる。",
+  },
+  {
+    label: "下ろした知らせの場所を潰す",
+    patch: "apps-vote-web--import-notice-collapsed.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-import.test.tsx"],
+    note: "#423。下の欄が上がる。",
+  },
+  {
+    label: "何も変わらない端の操作で知らせを下ろす",
+    patch: "apps-vote-web--import-notice-dropped-at-limit.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-import.test.tsx"],
+    note: "#423。押しただけで知らせが消える。",
+  },
 ];

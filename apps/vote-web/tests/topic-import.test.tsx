@@ -11,6 +11,8 @@ import {
   ADD_OPTION,
   APPLY_ONLY_DOTS,
   DOTS_KIND,
+  DOTS_LESS,
+  DOTS_MORE,
   IMPORT_CONFIRM_TEXT,
   IMPORT_CONFIRM_YES,
   IMPORT_GONE,
@@ -195,13 +197,13 @@ describe('始める形の「お題の一覧を候補にする」', () => {
     expect(onOpen.mock.calls[0]![0]).toMatchObject({ options: ['待ち', '受け入れ'], optionKeys: ['t-2', 't-3'] });
   });
 
-  it('Given 取り込んだ / When 持ち票でない選び方にする / Then 戻せなくなることをその場で言い、知らせから持ち票の字を外す', () => {
+  it('Given 取り込んだ / When 持ち票でない選び方にする / Then 戻せなくなることをその場で言い、取り込みの知らせは下ろす', () => {
     renderForm();
     click(button(importName()));
     expect(screen.queryByText(APPLY_ONLY_DOTS)).toBeNull();
     click(screen.getByRole('radio', { name: KIND_LABEL.single }));
     expect(screen.getByText(APPLY_ONLY_DOTS).closest('.vote-opts')).not.toBeNull();
-    expect(note()).toBe(importedText(3));
+    expect(note()).toBe('');
     click(screen.getByRole('radio', { name: DOTS_KIND }));
     expect(screen.queryByText(APPLY_ONLY_DOTS)).toBeNull();
   });
@@ -313,5 +315,60 @@ describe('入口の置き場の CSS', () => {
   it('Given 置き場の中身 / When 規則を読む / Then 写しと同じ格子に重ね、写しは場所を残して隠す', () => {
     expect(css).toMatch(/\.vote-import > \*\s*\{\s*grid-area:\s*1 \/ 1;/);
     expect(css).toMatch(/\.vote-import-sizer\s*\{[^}]*visibility:\s*hidden;/);
+  });
+});
+
+describe('取り込みの知らせは、取り込んだ時の文。手を入れたら下ろす', () => {
+  const shown = (): HTMLElement => document.querySelector('.vote-import-shown')!;
+
+  it.each([
+    ['候補を直す', () => type(1, 'x')],
+    ['候補を足す', () => click(button(ADD_OPTION))],
+    ['候補を消す', () => click(button(removeOptionLabel(1)))],
+    ['選び方を変える', () => click(screen.getByRole('radio', { name: KIND_LABEL.multiple }))],
+    ['票の数を足す', () => click(button(DOTS_MORE))],
+    ['票の数を戻す', () => click(button(DOTS_LESS))],
+  ])('Given 取り込んだ / When %s / Then 読み上げは空。見える写しは場所と字を残して隠す', (_name, act) => {
+    renderForm();
+    click(button(importName()));
+    expect(shown()).not.toHaveAttribute('data-stale');
+    act();
+    expect(note()).toBe('');
+    expect(shown()).toHaveAttribute('data-stale');
+    expect(shown()).toHaveTextContent(importedText(3, 3));
+  });
+
+  it('Given 取り込んだ / When 問いと見え方を変える / Then 知らせはそのまま', () => {
+    renderForm();
+    click(button(importName()));
+    fireEvent.change(screen.getByLabelText('問い'), { target: { value: 'q' } });
+    click(screen.getByRole('radio', { name: '記名' }));
+    expect(note()).toBe(importedText(3, 3));
+    expect(shown()).not.toHaveAttribute('data-stale');
+  });
+
+  it('Given 票の数が端 / When それ以上押す / Then 何も変わらないので下ろさない', () => {
+    renderForm();
+    click(screen.getByRole('radio', { name: DOTS_KIND }));
+    click(button(DOTS_LESS));
+    click(button(DOTS_LESS));
+    click(button(importName()));
+    click(button(DOTS_LESS));
+    expect(note()).toBe(importedText(3, 1));
+  });
+
+  it('Given 下ろした / When もう一度取り込む / Then また出て読み上げる', () => {
+    renderForm();
+    click(button(importName()));
+    click(button(DOTS_MORE));
+    click(button(importName()));
+    expect(note()).toBe(importedText(3, 4));
+    expect(shown()).not.toHaveAttribute('data-stale');
+  });
+});
+
+describe('知らせの置き場の CSS', () => {
+  it('Given 下ろした知らせ / When 規則を読む / Then 場所を残して隠す', () => {
+    expect(css).toMatch(/\.vote-import-shown\[data-stale\]\s*\{\s*visibility:\s*hidden;\s*\}/);
   });
 });

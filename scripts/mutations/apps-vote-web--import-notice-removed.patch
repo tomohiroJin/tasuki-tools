@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--import-notice-removed
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 下ろした知らせを場所ごと消し、下の欄が上がる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-notice-removed.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-notice-removed.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -355,7 +355,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+                     </span>
+                     <span className="vote-hint">{optionsHint(maxOptionsOf(draft))}</span>
+                   </p>
+-                  {imported !== null && (
++                  {imported?.current === true && (
+                     <p className="vote-hint vote-import-shown" aria-hidden="true" data-stale={imported.current ? undefined : ''}>
+                       {imported.text}
+                     </p>

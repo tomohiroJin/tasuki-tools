@@ -8,9 +8,10 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m4983-*.patch
 # 復元: git apply -R scripts/mutations/m4983-*.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -827,7 +827,7 @@
+@@ -915,7 +915,7 @@
  @container (width < 20rem) {
    .vote-row,
    .vote-option-row {
@@ -18,4 +19,4 @@
 +    min-block-size: 4.25rem;
    }
  }
- .vote-problems {
+ /* いちばん狭い板は、字数の目安が次の行へ落ちて板が伸びる（投票中との高さの差が 48px を超える）。

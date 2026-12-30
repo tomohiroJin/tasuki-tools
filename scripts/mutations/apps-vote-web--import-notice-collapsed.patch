@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--import-notice-collapsed
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 下ろした知らせの場所が潰れ、下の欄が上がる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-notice-collapsed.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-notice-collapsed.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -206,7 +206,7 @@
+ }
+ /* 下ろした知らせは場所を残す（消すと、下の欄が上がる） */
+ .vote-import-shown[data-stale] {
+-  visibility: hidden;
++  display: none;
+ }
+ /* 狭い板は、見出しと「候補を足す」の下の段へ */
+ @container (width < 30rem) {

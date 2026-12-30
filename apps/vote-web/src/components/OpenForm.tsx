@@ -156,8 +156,9 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
     onChange();
     return () => query.removeEventListener('change', onChange);
   }, []);
-  // 一覧を取り込んだ知らせ（押すたびに `round` を進めて作り直し、もう一度読み上げる）
-  const [imported, setImported] = useState<{ count: number; round: number } | null>(null);
+  // 一覧を取り込んだ知らせ。字は取り込んだ時のまま（押すたびに `round` を進めて作り直し、もう一度読み上げる）。
+  // 候補・選び方・票の数に手を入れたら下ろす（`current` を偽に。見える写しは場所を残して隠し、下の並びを動かさない）
+  const [imported, setImported] = useState<{ text: string; round: number; current: boolean } | null>(null);
   const offerImport = topics.length >= MIN_IMPORT;
   const modesRef = useRef<HTMLFieldSetElement>(null);
   const ownHeadingRef = useRef<HTMLParagraphElement>(null);
@@ -183,7 +184,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
     setMode('own');
     setEnterNote(false);
     setTried(false);
-    setImported((last) => ({ count: topics.length, round: (last?.round ?? 0) + 1 }));
+    setImported((last) => ({ text: importedText(topics.length, dots), round: (last?.round ?? 0) + 1, current: true }));
     // 移り先は見出し（入力の欄にすると、続けて押した Enter で投票が始まる）
     toOwnHeading.current = true;
   };
@@ -198,13 +199,20 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
   const kind = draft.dots !== undefined ? 'dots' : draft.multiple ? 'multiple' : 'single';
   const kindLabel = (value: (typeof KINDS)[number]): string => (value === 'dots' ? DOTS_KIND : KIND_LABEL[value]);
 
+  /** 候補・選び方・票の数を変える（取り込みの知らせは、もう今の形を言っていないので下ろす） */
+  const revise = (next: Draft): void => {
+    setDraft(next);
+    setImported((last) => last && { ...last, current: false });
+  };
+
   const chooseKind = (value: (typeof KINDS)[number]): void =>
-    setDraft({ ...draft, multiple: value === 'multiple', dots: value === 'dots' ? dotCount : undefined });
+    revise({ ...draft, multiple: value === 'multiple', dots: value === 'dots' ? dotCount : undefined });
 
   const stepDots = (delta: number): void => {
     const next = Math.min(MAX_DOTS, Math.max(1, dotCount + delta));
+    if (next === dotCount) return;
     setDotCount(next);
-    setDraft({ ...draft, dots: next });
+    revise({ ...draft, dots: next });
   };
 
   const submit = (event: FormEvent): void => {
@@ -307,7 +315,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
 
             {/* 読み上げの領域は先に置いておき、文だけを入れる。目に見える写しは候補の見出しの行に出す（行を足さない） */}
             <div aria-live="polite" className="vote-import-note ui-visually-hidden">
-              {mode === 'own' && imported !== null && <p key={imported.round}>{importedText(imported.count, draft.dots)}</p>}
+              {mode === 'own' && imported?.current === true && <p key={imported.round}>{imported.text}</p>}
             </div>
 
             {mode === 'template' ? (
@@ -348,11 +356,11 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                     <span className="vote-hint">{optionsHint(maxOptionsOf(draft))}</span>
                   </p>
                   {imported !== null && (
-                    <p className="vote-hint vote-import-shown" aria-hidden="true">
-                      {importedText(imported.count, draft.dots)}
+                    <p className="vote-hint vote-import-shown" aria-hidden="true" data-stale={imported.current ? undefined : ''}>
+                      {imported.text}
                     </p>
                   )}
-                  <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => setDraft(addOption(draft))}>
+                  <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => revise(addOption(draft))}>
                     {ADD_OPTION}
                   </button>
                 </div>
@@ -367,14 +375,14 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                         aria-invalid={invalidOptions.has(index) || undefined}
                         placeholder={OPTION_PLACEHOLDERS[index] ?? ''}
                         value={option}
-                        onChange={(e) => setDraft(setOption(draft, index, e.target.value))}
+                        onChange={(e) => revise(setOption(draft, index, e.target.value))}
                       />
                       <button
                         type="button"
                         className="ui-button ui-button--quiet"
                         aria-label={removeOptionLabel(index + 1)}
                         disabled={!canRemoveOption(draft)}
-                        onClick={() => setDraft(removeOption(draft, index))}
+                        onClick={() => revise(removeOption(draft, index))}
                       >
                         {REMOVE_OPTION}
                       </button>
