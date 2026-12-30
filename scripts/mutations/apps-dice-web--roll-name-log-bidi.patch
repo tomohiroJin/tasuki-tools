@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--roll-name-log-bidi
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #919 ログの行の名前の向きを分けない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--roll-name-log-bidi.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-log-bidi.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index 110fef383..c45455cec 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -433,7 +433,6 @@
+ /* パターンの名前（#919）。振った人の名前と同じ太字が並ぶので、間に細い線を引いて分ける。長い名前は行の中で折り返す（`.dice-entry-head`） */
+ .dice-entry-head .dice-entry-name {
+   /* 右書きの名前でも、後ろの式の並びを崩さない */
+-  unicode-bidi: isolate;
+   margin-inline-start: var(--space-1);
+   padding-inline-start: var(--space-2);
+   border-inline-start: 1px solid var(--gold-edge);

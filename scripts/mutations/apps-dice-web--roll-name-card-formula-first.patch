@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--roll-name-card-formula-first
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #919 直前の札で、式を名前より先に縮める
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--roll-name-card-formula-first.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-formula-first.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index 110fef383..04adecd23 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -210,7 +210,7 @@
+   color: var(--ivory);
+ }
+ .dice-last-formula {
+-  flex: 0 0 auto;
++  flex: 0 1000 auto;
+   max-inline-size: calc(100% - min(3.25em, 50%));
+ }
+ .dice-last-expr:empty::before,

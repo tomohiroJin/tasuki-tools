@@ -3962,4 +3962,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/result-css.test.ts"],
     note: "#919。名前の有無で札の高さが変わる。",
   },
+  {
+    label: "直前の札で、長い名前を縮めない",
+    patch: "apps-dice-web--roll-name-card-name-rigid.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#919 のレビュー。20 字の名前で、札から式が全部消える。",
+  },
+  {
+    label: "直前の札で、式を名前より先に縮める",
+    patch: "apps-dice-web--roll-name-card-formula-first.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#919 のレビュー。長い名前の時に、式が読めなくなる。",
+  },
+  {
+    label: "直前の札の名前の向きを分けない",
+    patch: "apps-dice-web--roll-name-card-bidi.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#919 のレビュー。右書きの名前で、式の先頭が名前の左へ回る。",
+  },
+  {
+    label: "ログの行の名前の向きを分けない",
+    patch: "apps-dice-web--roll-name-log-bidi.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#919 のレビュー。右書きの名前で、式の先頭が名前の左へ回る。",
+  },
 ];

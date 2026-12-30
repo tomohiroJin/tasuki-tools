@@ -9,21 +9,17 @@
 #       git apply scripts/mutations/apps-dice-web--roll-name-card-after-expr.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-after-expr.patch
 diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
-index 147f4ca12..79d9369bf 100644
+index 9dc460f58..80c82056e 100644
 --- a/apps/dice-web/src/components/rail/LastRoll.tsx
 +++ b/apps/dice-web/src/components/rail/LastRoll.tsx
-@@ -86,12 +86,13 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
-             <strong>{roll.by.name}</strong>{' '}
-             {/* 名前が先・式が添え（ログと同じ順）。1 行で、入らない分は末尾から省く */}
-             <span className="dice-last-expr">
-+              {roll.expr}
-+              {' '}
-               {rollName !== undefined && (
+@@ -90,8 +90,8 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+                 roll.expr
+               ) : (
                  <>
-                   <span className="dice-last-roll">{rollName}</span>{' '}
+-                  <span className="dice-last-roll">{rollName}</span>{' '}
+-                  <span className="dice-last-formula">{roll.expr}</span>
++                  <span className="dice-last-formula">{roll.expr}</span>{' '}
++                  <span className="dice-last-roll">{rollName}</span>
                  </>
                )}
--              {roll.expr}
              </span>
-           </span>
-           {isHiddenRoll(roll, you) ? (

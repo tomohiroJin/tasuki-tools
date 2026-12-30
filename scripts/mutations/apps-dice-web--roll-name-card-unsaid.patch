@@ -9,18 +9,18 @@
 #       git apply scripts/mutations/apps-dice-web--roll-name-card-unsaid.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-unsaid.patch
 diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
-index 147f4ca12..3f1f941da 100644
+index 9dc460f58..a8e0809cf 100644
 --- a/apps/dice-web/src/components/rail/LastRoll.tsx
 +++ b/apps/dice-web/src/components/rail/LastRoll.tsx
-@@ -86,11 +86,6 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
-             <strong>{roll.by.name}</strong>{' '}
-             {/* 名前が先・式が添え（ログと同じ順）。1 行で、入らない分は末尾から省く */}
-             <span className="dice-last-expr">
--              {rollName !== undefined && (
+@@ -89,10 +89,7 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+               {rollName === undefined ? (
+                 roll.expr
+               ) : (
 -                <>
 -                  <span className="dice-last-roll">{rollName}</span>{' '}
+-                  <span className="dice-last-formula">{roll.expr}</span>
 -                </>
--              )}
-               {roll.expr}
++                roll.expr
+               )}
              </span>
            </span>
