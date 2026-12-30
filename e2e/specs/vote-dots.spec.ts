@@ -70,8 +70,9 @@ test.describe('@core 持ち票の投票', () => {
     await expect(plus(page, options[0]!)).toBeVisible();
     expect(await overflowX(page)).toBeLessThanOrEqual(0);
 
-    // 一覧の先頭を見ているときも、帯の下端は画面の下端（端数の 1px まで）。長い作る画面で送った位置が残るので、先頭へ戻してから測る
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // 長い作る画面の下で始めても、最初の候補が見える所から始まる（スクロールの位置が残ると一覧の末尾を見たままになる）
+    await expect(plus(page, options[0]!)).toBeInViewport();
+    // 帯の下端は画面の下端（端数の 1px まで）
     const fromBottom = await page.locator('.vote-foot').evaluate((el) => Math.abs(innerHeight - el.getBoundingClientRect().bottom));
     expect(fromBottom, '帯が下端に留まる').toBeLessThanOrEqual(1);
     for (const index of [0, 9, 19, 29]) {

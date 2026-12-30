@@ -223,6 +223,26 @@ describe('投票のルーム', () => {
     expect(screen.getByRole('button', { name: CAST_BUTTON })).toBeDisabled();
   });
 
+  it.each([
+    { top: -900, times: 1, then: '新しい段階の見出しを見える所へ送る（候補が多いと、一覧の末尾を見たままになる）' },
+    { top: 160, times: 0, then: '見えているので動かさない' },
+  ])('Given 長い始める形から投票が始まる / When 見出しの上端が $top / Then $then', ({ top, times }) => {
+    renderRoom(null);
+    const scrollIntoView = vi.fn();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      deliver(voteFrame(openPoll({ openedByName: 'あや' })));
+      expect(scrollIntoView).toHaveBeenCalledTimes(times);
+      // 同じ段階のまま届いたフレーム（ほかの人が入れた）では動かさない
+      deliver(voteFrame(openPoll({ openedByName: 'あや', votedCount: 1 })));
+      expect(scrollIntoView).toHaveBeenCalledTimes(times);
+    } finally {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
   it('Given ルームへ入った直後 / When 始める形が最初に出る / Then 見出しにフォーカスを移さない（輪が入力欄に見えるため）。段階が替わってフォーカスが落ちたときだけ見出しへ移す', () => {
     renderRoom(null);
     expect(screen.getByRole('heading', { level: 2, name: '問いを出す' })).not.toHaveFocus();

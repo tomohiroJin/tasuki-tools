@@ -23,7 +23,7 @@ import { hubPathFor, redirectTo } from '../router';
 import { closedAnnouncement, isClosed, progressAnnouncement } from '../vote-view';
 
 /**
- * 段階が替わってフォーカスが body に落ちたら、着地点（見出し）へ移す。最初の描画では動かさない。
+ * 段階が替わってフォーカスが body に落ちたら、着地点（見出し）へ移し、板の頭が上へ外れていたら見える所へ送る。最初の描画では動かさない。
  * **「まだ段階が無い」（`none`。最初の写しを受ける前）からの移りも動かさない**: 開いた直後は押したものが無く、見出しに輪（金の枠）が出て入力欄に見える。
  */
 function useLandingFocus(key: string) {
@@ -36,6 +36,10 @@ function useLandingFocus(key: string) {
     if (from === 'none') return;
     const active = document.activeElement;
     if (active === null || active === document.body) targetRef.current?.focus({ preventScroll: true });
+    // 長い始める形の下で「始める」を押すと、スクロールの位置が残り、新しい板の頭（問いと最初の候補）が上へ外れて見えない。
+    // 外れているときだけ板の頭へ送る（見えているなら動かさない）
+    const board = targetRef.current?.closest('.vote-board');
+    if (board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
   }, [key]);
   return targetRef;
 }

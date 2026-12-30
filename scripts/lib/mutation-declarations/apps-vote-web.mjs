@@ -593,4 +593,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-css.test.ts"],
     note: "#423。持ち票の画面。",
   },
+  {
+    label: "長い始める形の下で始めたとき、新しい板の頭を見える所へ送らない（一覧の末尾を見たままになる）",
+    patch: "apps-vote-web--stage-top-not-revealed.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/vote-room.test.tsx"],
+    note: "#423。候補 30 個の持ち票で目立つ。",
+  },
 ];
