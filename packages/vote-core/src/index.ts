@@ -6,9 +6,9 @@ export type { Visibility, Poll, ClosedSeat, VoteState } from "./types.js";
 export { VOTE_DOMAIN_ERROR_CODES } from "./errors.js";
 export type { VoteDomainErrorCode, VoteError } from "./errors.js";
 
-export { openPoll, castVote, closePoll, prune, markApplied } from "./vote.js";
+export { openPoll, castVote, closePoll, prune, pollToApply, markApplied } from "./vote.js";
 
-export { toView, rankedIndexes, rankedKeys, canApplyPoll } from "./projection.js";
+export { toView, rankedIndexes, rankedKeys } from "./projection.js";
 export type { SeatInput, VoteView, PollView, ResultView, TallyView, VoterView } from "./projection.js";
 
 export { resultMarkdown } from "./markdown.js";

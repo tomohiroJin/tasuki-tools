@@ -11,6 +11,7 @@ import {
   closePoll,
   markApplied,
   openPoll,
+  pollToApply,
   rankedKeys,
   toView,
   type VoteState,
@@ -140,6 +141,24 @@ describe("戻せるか（canApply）と戻した印（applied）", () => {
 
   it("最初の状態は、まだ何も戻していない", () => {
     expect(empty.appliedSeq).toBeNull();
+  });
+});
+
+describe("順を戻してよい投票を選ぶ（pollToApply）", () => {
+  const pick = (s: VoteState, seq: number) => {
+    const r = pollToApply(s, seq);
+    return r.isErr() ? r.error.code : r.value;
+  };
+
+  it("締め切った持ち票で鍵のある投票を返す。番号が違えば null（何もしない）", () => {
+    const closed = close(keyed());
+    expect(pick(closed, 1)).toBe(closed.poll);
+    expect(pick(closed, 2)).toBeNull();
+  });
+
+  it("投票が無ければ VOTE_NO_POLL、戻せない投票は VOTE_CANNOT_APPLY", () => {
+    expect(pick(empty, 1)).toBe("VOTE_NO_POLL");
+    expect(pick(keyed(), 1)).toBe("VOTE_CANNOT_APPLY");
   });
 });
 

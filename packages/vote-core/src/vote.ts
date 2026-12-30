@@ -16,7 +16,7 @@ import {
   MAX_QUESTION_LENGTH,
   MIN_OPTIONS,
 } from "./limits.js";
-import type { SeatInput } from "./projection.js";
+import { canApplyPoll, type SeatInput } from "./projection.js";
 import type { Poll, Visibility, VoteState } from "./types.js";
 
 const fail = <C extends VoteError["code"]>(code: C): Result<never, VoteError<C>> => err({ code });
@@ -171,8 +171,18 @@ export function prune(s: VoteState, knownIds: ReadonlySet<string>): VoteState {
 }
 
 /**
+ * 順を戻してよい投票を選ぶ。番号が違う（古い画面の操作）なら null で、呼び出し側は何もしない。
+ */
+export function pollToApply(s: VoteState, seq: number): Result<Poll | null, VoteError<"VOTE_NO_POLL" | "VOTE_CANNOT_APPLY">> {
+  const poll = s.poll;
+  if (poll === null) return fail("VOTE_NO_POLL");
+  if (poll.seq !== seq) return ok(null);
+  return canApplyPoll(poll) ? ok(poll) : fail("VOTE_CANNOT_APPLY");
+}
+
+/**
  * その番号の投票の順を戻した、と覚える。番号が違う・もう覚えているなら同じ参照。
- * 戻せる投票かどうかは {@link canApplyPoll} で先に確かめる
+ * 戻せる投票かどうかは {@link pollToApply} で先に確かめる
  */
 export function markApplied(s: VoteState, seq: number): VoteState {
   if (s.poll?.seq !== seq || s.appliedSeq === seq) return s;
