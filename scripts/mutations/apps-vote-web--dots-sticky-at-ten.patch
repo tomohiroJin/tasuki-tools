@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+index 5f8867464..56a0ffacf 100644
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -96,7 +96,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
+   const hint = status === 'pick' ? HINT_PICK : status === 'ready' ? HINT_READY : status === 'cast' ? HINT_CAST : HINT_NOT_SENT;
+   const dotsHint = full ? DOTS_FULL : status === 'pick' ? DOTS_PICK : status === 'ready' && left > 0 ? dotsShort(left) : hint;
+   // 候補が多い持ち票は一覧が長い。「残り」と「入れる」の帯を画面の下端に留める
+-  const sticky = dots !== undefined && poll.options.length > MAX_OPTIONS;
++  const sticky = dots !== undefined && poll.options.length >= MAX_OPTIONS;
+ 
+   return (
+     <div className="vote-stage" data-stage="open" data-sticky={sticky ? 'true' : undefined}>

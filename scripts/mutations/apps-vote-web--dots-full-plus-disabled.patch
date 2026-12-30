@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/components/DotRows.tsx b/apps/vote-web/src/components/DotRows.tsx
+index 3f1574f4c..622551060 100644
+--- a/apps/vote-web/src/components/DotRows.tsx
++++ b/apps/vote-web/src/components/DotRows.tsx
+@@ -66,7 +66,7 @@ export function DotRows({ poll, dots, selected, status, onChange, onFull }: Prop
+                 className="ui-button vote-step-btn"
+                 aria-label={addDotLabel(option)}
+                 aria-describedby={countId}
+-                aria-disabled={full}
++                disabled={full}
+                 onClick={() => (full ? onFull() : onChange(addDot(selected, index, dots)))}
+               >
+                 {PLUS_MARK}

@@ -9,15 +9,14 @@
 #       git apply scripts/mutations/m4963-*.patch
 # 復元: git apply -R scripts/mutations/m4963-*.patch
 diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
-index d034734a0..d94c32011 100644
 --- a/apps/vote-web/src/components/BallotPanel.tsx
 +++ b/apps/vote-web/src/components/BallotPanel.tsx
-@@ -79,7 +79,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
+@@ -115,7 +115,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
          >
            {/* legend は grid の子にならず下の間を持てない（隣り合う箱の間 8px 以上の検査）。`role="group"` の箱と見出しの字で組む。
                読み上げの群の名前は案内の全文（aria-label）、見える見出しは短い字（飾り。どの幅でも 1 行） */}
--          <div role="group" aria-label={BALLOT_LEGEND[kind]} className="vote-pick">
-+          <div role="group" aria-label={BALLOT_LEGEND_SHORT[kind]} className="vote-pick">
+-          <div role="group" aria-label={dots === undefined ? BALLOT_LEGEND[kind] : DOTS_LEGEND} className="vote-pick">
++          <div role="group" aria-label={dots === undefined ? BALLOT_LEGEND_SHORT[kind] : DOTS_LEGEND} className="vote-pick">
              <span className="vote-legend" aria-hidden="true">
-               {BALLOT_LEGEND_SHORT[kind]}
+               {dots === undefined ? BALLOT_LEGEND_SHORT[kind] : DOTS_LEGEND_SHORT}
              </span>
