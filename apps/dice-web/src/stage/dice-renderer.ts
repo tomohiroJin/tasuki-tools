@@ -115,7 +115,8 @@ export function createDiceRenderer(
           tray = createTrayScene(assets, settings, tokens, frame.board);
           scenes.set(frame.key, tray);
         }
-        if (frame.build !== null && !tray.hasDice) tray.addDice(frame.build);
+        // 2 度目以降は場面が無視する（数字なし → 数字つきの組み直しだけは受ける）
+        if (frame.build !== null) tray.addDice(frame.build);
         if (frame.pose !== null && tray.hasDice) tray.applyPose(frame.pose);
         tray.fit(rect);
         const y = height - rect.y - rect.height;

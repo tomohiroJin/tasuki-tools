@@ -8,8 +8,9 @@
  *   選ぶあいだその盤は空の盤（受け皿だけ）を描く。計算が投げたら `onFailure`（数字の盤へ退避）
  * - **裏のタブの間は進めない**（`mayCompute`）。描くループも止め、戻ったとき（`visibilitychange`）に、その時の経過で判定し直して再開する
  * - 選んだ転がりと貼る字は、鍵ごとに覚える（`TrayCache`。このフックの持ち物で、部品が外れれば消える）。
- *   同じ鍵の盤は、品質・区画・`slot`・文脈が変わっても計算し直さず、貼る字も変えない（U6）
- * - 字は選び終えた時点の札の値で 1 度だけ決める（`labelsForTray`）。**始めに `null` だった盤は、後から値が来ても数字を足さない**
+ *   同じ鍵の盤は、品質・区画・`slot`・文脈が変わっても計算し直さず、数字つきの字も変えない（U6）
+ * - 字は選び終えた時点の札の値で決める（`labelsForTray`）。数字なしで決めた盤は、後から全部の値が届いたとき（公開）に、
+ *   **転がりは変えず**字だけを割り付け直す
  * - 転がっている盤・選ぶ途中の盤・区画の大きさが変わった直後のどれかがあるあいだだけ描く（`needsFrame`）
  */
 import { useEffect, useLayoutEffect, useState } from 'react';
@@ -70,7 +71,7 @@ export interface TrayEngine {
 
 interface Choosing {
   readonly physical: readonly PhysicalDie[];
-  /** 選び始めた時点の札のダイス（字はこの値で決める。後から値が来ても変えない） */
+  /** 選び始めた時点の札のダイス（色と形の元。字は、選び終えた時点の札の値で決める） */
   readonly dice: readonly StageDie[];
   readonly progress: ChoiceProgress;
 }
@@ -108,7 +109,9 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
   }
 
   function finish(key: string, started: Choosing, chosen: ChosenRoll): void {
-    const labels = labelsForTray({ previous: undefined, dice: started.dice, physical: started.physical, topIndices: topIndicesOf(chosen) });
+    // 選ぶ間に公開されていることがあるので、字は今の札の値で決める
+    const dice = latest.trays.find((tray) => tray.key === key)?.dice ?? started.dice;
+    const labels = labelsForTray({ previous: undefined, dice, physical: started.physical, topIndices: topIndicesOf(chosen) });
     const before = cache;
     cache = cachePut(cache, key, { chosen, labels }, new Set(latest.trays.map((tray) => tray.key)));
     // 覚えから外れた鍵の控え（メタ・組み立て）も消す
@@ -122,6 +125,19 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
     builds.delete(key);
     choosing.delete(key);
     if (labels.kind === 'failed') callbacks.onLabelFailed();
+  }
+
+  /** 数字なしで決めた盤に値が届いていたら、字だけを割り付け直す（転がりはそのまま）。割り付け直したら真 */
+  function relabel(tray: StageTray): boolean {
+    const entry = cacheGet(cache, tray.key);
+    const meta = metas.get(tray.key);
+    if (entry === undefined || meta === undefined || entry.labels.kind !== 'none') return false;
+    const labels = labelsForTray({ previous: entry.labels, dice: tray.dice, physical: meta.physical, topIndices: topIndicesOf(entry.chosen) });
+    if (labels === entry.labels) return false;
+    cache = cachePut(cache, tray.key, { chosen: entry.chosen, labels }, new Set(latest.trays.map((t) => t.key)));
+    builds.delete(tray.key);
+    if (labels.kind === 'failed') callbacks.onLabelFailed();
+    return true;
   }
 
   function begin(tray: StageTray): void {
@@ -254,6 +270,8 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
         for (const tray of trays) {
           if (cacheGet(cache, tray.key) === undefined && !choosing.has(tray.key)) {
             begin(tray);
+            started = true;
+          } else if (relabel(tray)) {
             started = true;
           }
         }

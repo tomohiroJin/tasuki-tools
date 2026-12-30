@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiceView } from '@tasuki/dice-core';
-import { elapsedNow, isHiddenOnStage, isHiddenRoll, isSettled } from '../src/dice-view';
+import { elapsedNow, isHiddenRoll, isOwnSecretUnrevealed, isRevealable, isSettled } from '../src/dice-view';
 import { EMPTY_PLAN, planTrays, traysFromPlan } from '../src/result/tray-plan';
 import type { StageTray } from '../src/stage/types';
 import { diceView, hiddenRoll, rollView } from './support/dice-states';
@@ -84,35 +84,33 @@ function people(n: number) {
   return Array.from({ length: n }, (_, i) => rollView({ id: `u${i + 1}`, by: { id: `q${i + 1}`, name: `人${i + 1}` }, elapsedMs: 1000 }));
 }
 
-describe('isHiddenOnStage', () => {
-  it('Given 値と合計のある通常の振り / When 見る / Then 数字を出してよい', () => {
-    expect(isHiddenOnStage(rollView(), 'p2')).toBe(false);
+describe('公開できる自分の伏せた振り', () => {
+  it.each([
+    ['自分の伏せた未公開の振り', { secret: true, revealed: false }, true],
+    ['伏せていない振り', { secret: false, revealed: false }, false],
+    ['公開した振り', { secret: true, revealed: true }, false],
+    ['他人の伏せた未公開の振り', { by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false }, false],
+  ] as const)('Given %s / When 見る / Then 伏せ中かは %s', (_, over, expected) => {
+    // Given
+    const roll = rollView(over);
+
+    // When
+    const actual = isOwnSecretUnrevealed(roll, 'p1');
+
+    // Then
+    expect(actual).toBe(expected);
   });
 
-  it('Given 合計の無い振り / When 見る / Then 出さない', () => {
-    expect(isHiddenOnStage(hiddenRoll(), 'p1')).toBe(true);
-  });
+  it('Given 自分の伏せた未公開の振り / When 転がっている間と止まった後に見る / Then 公開できるのは止まった後だけ', () => {
+    // Given
+    const roll = rollView({ secret: true, revealed: false, durationMs: 1000, elapsedMs: 0 });
 
-  it('Given 伏せていない振りで合計だけが無い / When 見る / Then 出さない（伏せ振りの条件とは別に、合計の有無で隠す）', () => {
-    const { total, ...withoutTotal } = rollView();
-    expect(total).toBe(8);
-    expect(withoutTotal.secret).toBe(false);
-    expect(isHiddenOnStage(withoutTotal, 'p1')).toBe(true);
-  });
+    // When
+    const rolling = isRevealable(roll, 'p1', 999);
+    const settled = isRevealable(roll, 'p1', 1000);
 
-  it('Given 他人の伏せた未公開の振り / When 見る / Then 出さない', () => {
-    expect(isHiddenOnStage(rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: false }), 'p1')).toBe(true);
-  });
-
-  it('Given 他人の伏せた振りが公開された後 / When 見る / Then 盤では出さない（ログの isHiddenRoll とは別の判定）', () => {
-    const revealed = rollView({ by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: true });
-    expect(isHiddenOnStage(revealed, 'p1')).toBe(true);
-    expect(isHiddenRoll(revealed, 'p1')).toBe(false);
-  });
-
-  it('Given 自分の伏せた振り（未公開・公開後とも） / When 見る / Then 本人の盤には出す', () => {
-    expect(isHiddenOnStage(rollView({ secret: true, revealed: false }), 'p1')).toBe(false);
-    expect(isHiddenOnStage(rollView({ secret: true, revealed: true }), 'p1')).toBe(false);
+    // Then
+    expect([rolling, settled]).toEqual([false, true]);
   });
 });
 
@@ -205,10 +203,15 @@ describe('盤の札（planTrays と traysFromPlan）', () => {
     expect(tray?.dice.map((d) => d.value)).toEqual([4, 3]);
   });
 
-  it('Given 公開された他人の伏せた振り / When traysOf / Then 盤の札は value null のまま（公開は盤を変えない）', () => {
+  it('Given 公開された他人の伏せた振り / When traysOf / Then 盤の札に出目が出る', () => {
+    // Given
     const revealed = rollView({ id: 'b', by: { id: 'p2', name: 'ゆう' }, secret: true, revealed: true, elapsedMs: 1000 });
+
+    // When
     const [tray] = trayList(diceView([revealed]), 0);
-    expect(tray?.dice.map((d) => d.value)).toEqual([null, null]);
+
+    // Then
+    expect(tray?.dice.map((d) => d.value)).toEqual([4, 3]);
   });
 
   it('Given 受け取った経過が既に durationMs / When 時計が 0 / Then elapsedMs は durationMs', () => {

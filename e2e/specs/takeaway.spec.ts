@@ -184,6 +184,29 @@ test.describe('道具の結果を持ち帰りの箱に入れて、玄関から�
     await expect(fullText(hub)).toHaveValue(copied);
   });
 
+  test('Given 2 件の箱（幅 390・1280） / When まとめてコピーする / Then ボタンのすぐ下に「コピーしました。」が出て、ボタンも全文の欄も動かない', async ({ page, openPeer }) => {
+    const { hub } = await fillBox(page, openPeer, 'tk-copied');
+    await hub.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(hub.url()).origin });
+    const button = panel(hub).getByRole('button', { name: 'まとめてコピー', exact: true });
+    const line = panel(hub).locator('.tk-copied');
+
+    for (const width of [390, 1280]) {
+      await hub.setViewportSize({ width, height: 900 });
+      // 前の回の「コピーしました。」が消えるのを待つ
+      await expect(line).toHaveText('');
+      await button.scrollIntoViewIfNeeded();
+      const before = { button: await button.boundingBox(), area: await fullText(hub).boundingBox() };
+      await button.click();
+      await expect(line).toHaveText('コピーしました。');
+      const shown = { button: await button.boundingBox(), area: await fullText(hub).boundingBox(), line: await line.boundingBox() };
+      expect(shown.button!.y, `幅 ${width}: ボタンが動かない`).toBeCloseTo(before.button!.y, 0);
+      expect(shown.area!.y, `幅 ${width}: 全文の欄が動かない`).toBeCloseTo(before.area!.y, 0);
+      const below = shown.line!.y - (shown.button!.y + shown.button!.height);
+      expect(below, `幅 ${width}: 字はボタンより下`).toBeGreaterThanOrEqual(0);
+      expect(below, `幅 ${width}: 字はボタンのすぐ下`).toBeLessThanOrEqual(24);
+    }
+  });
+
   test('Given 2 件の箱 / When .md で保存する / Then ダウンロードの名前が tasuki-takeaway- で始まり .md で終わり、中身がコピーと同じ', async ({ page, openPeer }) => {
     const { hub } = await fillBox(page, openPeer, 'tk-3');
     const [download] = await Promise.all([

@@ -1,0 +1,12 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -641,8 +641,7 @@
+   Dice の「押せる板」の面（面・縁・厚み・影）。玄関の帯と、「Tasuki について」の道具の一覧の Dice（`site/site.css` の札）が同じ見た目を持つので、
+   ここ 1 か所で決める。余白・角丸・持ち上げは置き場ごと。説明のページの側はクラスを 2 つ重ねる（後から読まれる `.site-tool-card` の地と影に勝つ）。
+ */
+-.hub-prop,
+-.site-tool-card.site-tool-card--loose {
++.hub-prop {
+   --prop-edge: 1px;
+   border: var(--prop-edge) solid var(--gold-edge);
+   background-color: var(--felt-700);

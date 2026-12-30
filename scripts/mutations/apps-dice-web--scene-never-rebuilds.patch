@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+index 72c9c7a87..3e48fdf7a 100644
+--- a/apps/dice-web/src/stage/stage-scene.ts
++++ b/apps/dice-web/src/stage/stage-scene.ts
+@@ -269,7 +269,7 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+     addDice(build: DieBuild): void {
+       const hasNumbers = build.labels.kind === 'labels';
+       if (added) {
+-        if (numbered || !hasNumbers) return;
++        return;
+         dice.clear();
+         meshes.length = 0;
+         blobs.length = 0;

@@ -3,16 +3,21 @@
 # 検出を期待するテスト:
 #   - apps/dice-web/tests/roll-log.test.tsx
 #
-# #725 「みんなに見せる」の条件から「止まった（実際の時計）」を外す（動きを減らす設定で転がっている間に行が出ていると、公開のボタンも出てサーバーに拒まれる）。
+# #725 「みんなに見せる」の条件から「止まった（実際の時計）」を外す。
 #
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3962-*.patch
 # 復元: git apply -R scripts/mutations/m3962-*.patch
-diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
---- a/apps/dice-web/src/components/RollLog.tsx
-+++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -142,3 +142,3 @@
-                 isHidden={isHiddenRoll(roll, you)}
--                canReveal={roll.by.id === you && roll.secret && !roll.revealed && isSettled(roll, sinceReceivedMs)}
-+                canReveal={roll.by.id === you && roll.secret && !roll.revealed}
-                 canOperate={canOperate}
+diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+index 1274a7f3a..6bfa40a1c 100644
+--- a/apps/dice-web/src/dice-view.ts
++++ b/apps/dice-web/src/dice-view.ts
+@@ -34,7 +34,7 @@ export function isOwnSecretUnrevealed(roll: RollView, viewerId: string): boolean
+ 
+ /** 「みんなに見せる」を出せる振りか（自分の伏せた未公開で、実際の時計で止まった） */
+ export function isRevealable(roll: RollView, viewerId: string, sinceReceivedMs: number): boolean {
+-  return isOwnSecretUnrevealed(roll, viewerId) && isSettled(roll, sinceReceivedMs);
++  return isOwnSecretUnrevealed(roll, viewerId);
+ }
+ 
+ // 盤の区画の割り当て（どの振りをどの `slot` に置くか）と、盤の札の組み立ては `result/tray-plan.ts`（`planTrays`・`traysFromPlan`）。

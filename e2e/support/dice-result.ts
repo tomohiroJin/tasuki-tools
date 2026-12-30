@@ -16,6 +16,7 @@
  * 中継は、ダイスを開く前（`createRoomAndOpenDice`・`joinRoomAndOpenDice` の前）に掛ける（掛ける前に張られた接続は掴めない）。
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { logRegion } from './dice';
 
 /**
  * 振りが止まる・ログの行が出るまでの余裕を含めた待ち（`2D6` は 2200ms・`5D6` は 2650ms。ダイスの spec の全部がこの 1 つを使う）。
@@ -281,9 +282,14 @@ export function trays(page: Page): Locator {
   return stage(page).locator('.dice-tray');
 }
 
-/** 「みんなに見せる」。 */
+/** ログの行の「みんなに見せる」（直前の札にも同じ操作がある）。 */
 export function revealButton(page: Page): Locator {
-  return page.getByRole('button', { name: 'みんなに見せる', exact: true });
+  return logRegion(page).getByRole('button', { name: 'みんなに見せる', exact: true });
+}
+
+/** 直前の札。 */
+export function lastCard(page: Page): Locator {
+  return page.getByRole('group', { name: '直前の結果', exact: true });
 }
 
 /** 「Markdown でコピー」。 */

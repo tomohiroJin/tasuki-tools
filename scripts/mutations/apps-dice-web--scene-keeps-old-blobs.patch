@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+index 72c9c7a87..bd7207af2 100644
+--- a/apps/dice-web/src/stage/stage-scene.ts
++++ b/apps/dice-web/src/stage/stage-scene.ts
+@@ -272,7 +272,6 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+         if (numbered || !hasNumbers) return;
+         dice.clear();
+         meshes.length = 0;
+-        blobs.length = 0;
+         diceBag.disposeAll();
+         diceBag = createResourceBag();
+       }

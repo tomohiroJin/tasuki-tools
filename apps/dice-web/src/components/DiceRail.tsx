@@ -26,7 +26,8 @@ import {
 import { LOG_HEADING, logTabLabel } from '../copy-result';
 import { shownRollsOf } from '../dice-view';
 import type { LogScope } from '../dice-view';
-import { useRollDraft, type RollDraftOptions } from '../hooks/use-roll-draft';
+import type { RollDraftOptions } from '../hooks/use-roll-draft';
+import { useRollDraftWithSecretRelease } from '../hooks/use-secret-release';
 import { useSavedPatterns } from '../hooks/use-saved-patterns';
 import { useSheet } from '../hooks/use-sheet';
 import { useWideRail } from '../hooks/use-wide-rail';
@@ -54,6 +55,8 @@ export interface DiceRailProps {
   readonly reducedMotion: boolean;
   /** 公開を押せるか（参加中で、送信中でない） */
   readonly canReveal: boolean;
+  /** サーバーの失敗の文 */
+  readonly error?: string | null;
   readonly onReveal: (rollId: string) => void;
   readonly onClear: (ids: readonly string[]) => void;
   /** 自分のリセットが通った回数 */
@@ -66,12 +69,12 @@ export interface DiceRailProps {
 
 type RailTabId = 'patterns' | 'log';
 
-export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, onClear, cleared, exportStamp, onQualitySlot }: DiceRailProps) {
+export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, error = null, onReveal, onClear, cleared, exportStamp, onQualitySlot }: DiceRailProps) {
   const wide = useWideRail();
   const baseId = useId();
   const [tab, setTab] = useState<RailTabId>('patterns');
   const [logScope, setLogScope] = useState<LogScope>('all');
-  const roll = useRollDraft({ canOperate, rolling, onRoll });
+  const roll = useRollDraftWithSecretRelease({ canOperate, rolling, onRoll, rolls, you, error });
   const saved = useSavedPatterns();
   const errorId = useId();
   const panel = useSheet();
@@ -106,12 +109,13 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   );
 
   const notice = <RollNotice roll={roll} errorId={errorId} />;
+  const lastRoll = <LastRoll roll={shown[0] ?? null} you={you} sinceReceivedMs={sinceReceivedMs} canReveal={canReveal} onReveal={onReveal} />;
 
   return (
     <section className="dice-rail" aria-label={RAIL_LABEL} data-tab={wide ? tab : undefined}>
       {wide ? (
         <>
-          <LastRoll roll={shown[0] ?? null} you={you} />
+          {lastRoll}
           <RailTabs
             label={RAIL_TABS_LABEL}
             baseId={baseId}
@@ -144,7 +148,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
       ) : (
         <>
           <div className="dice-rail-meta">
-            <LastRoll roll={shown[0] ?? null} you={you} />
+            {lastRoll}
             <button ref={logSheet.triggerRef} type="button" className="ui-button ui-button--secondary dice-log-button" aria-haspopup="dialog" onClick={logSheet.show}>
               {logLabel}
             </button>

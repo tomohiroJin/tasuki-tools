@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index e9f513371..2222e680b 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -36,7 +36,7 @@ function FocusWatch({ container, onLost, children }: { container: RefObject<HTML
+   useLayoutEffect(
+     () => () => {
+       const active = document.activeElement;
+-      if (active !== container.current && container.current?.contains(active)) lost.current();
++      void active;
+     },
+     [container],
+   );

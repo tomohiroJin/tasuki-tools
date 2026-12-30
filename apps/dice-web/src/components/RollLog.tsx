@@ -38,7 +38,7 @@ import {
   modifierLabel,
   rollLabel,
 } from '../copy-result';
-import { isHiddenRoll, isInLogScope, isSettled, logNoticeOf, shownRollsOf } from '../dice-view';
+import { isHiddenRoll, isInLogScope, isRevealable, isSettled, logNoticeOf, shownRollsOf } from '../dice-view';
 import type { LogScope } from '../dice-view';
 import { logExportRowsOf } from '../result/export-rows';
 import { LogClear } from './result/LogClear';
@@ -191,7 +191,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
                 key={roll.id}
                 roll={roll}
                 isHidden={isHiddenRoll(roll, you)}
-                canReveal={roll.by.id === you && roll.secret && !roll.revealed && isSettled(roll, sinceReceivedMs)}
+                canReveal={isRevealable(roll, you, sinceReceivedMs)}
                 canOperate={canOperate}
                 onReveal={onReveal}
               />

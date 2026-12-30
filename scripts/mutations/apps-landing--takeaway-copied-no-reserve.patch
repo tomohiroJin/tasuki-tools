@@ -1,0 +1,10 @@
+--- a/apps/landing/src/takeaway.css
++++ b/apps/landing/src/takeaway.css
+@@ -132,7 +132,6 @@
+ /* 「コピーしました」の行。中身が無い間も 1 行分を空けて、出入りで下の字や全文が跳ねないようにする */
+ .tk-copied {
+   margin: 0;
+-  min-block-size: calc(1em * var(--line-normal));
+ }
+ /* 40rem 以上はボタンが右寄せ（`.ui-actions`）なので、字も押したボタンの下（右）に置く */
+ @media (width >= 40rem) {

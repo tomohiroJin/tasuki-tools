@@ -223,6 +223,26 @@ describe('送り方: 姿と載せ物は送る瞬間に決める', () => {
     expect(h.last().message.atlases).toHaveLength(0);
   });
 
+  it('Given 数字なしで載せた盤 / When 同じ鍵が数字つきの組み立てになる / Then 画像が揃ってから、組み立てと格子を載せ直す', async () => {
+    // Given
+    const h = started(harness(() => [frame('a', noneBuild)]));
+    h.sender.draw();
+    h.sender.onDrawn(1, 1);
+    h.setComposer(() => [frame('a', dieBuild('5'))]);
+
+    // When
+    h.sender.draw();
+    const waiting = h.last().message;
+    h.sender.onDrawn(1, waiting.seq);
+    await h.settleImages();
+
+    // Then
+    expect(waiting.builds).toHaveLength(0);
+    expect(h.last().message.builds.map((b) => [b.key, b.labels.kind])).toEqual([['a', 'labels']]);
+    expect(h.last().message.atlases).toHaveLength(1);
+    expect(h.last().message.frames[0]?.pose).not.toBeNull();
+  });
+
   it('Given 盤が画面から外れた（Worker が組み立てを解く） / When その盤が戻る / Then 組み立てを載せ直す（外れた盤の鍵を覚えない）', () => {
     const h = started(harness(() => [frame('a', noneBuild), frame('b', noneBuild)]));
     h.sender.draw();

@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index e9f513371..c1935be10 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -53,7 +53,6 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+   useEffect(() => {
+     if (!dropped.current || document.activeElement !== document.body) return;
+     dropped.current = false;
+-    cardRef.current?.focus();
+   });
+ 
+   return (

@@ -1,11 +1,11 @@
 --- a/apps/landing/src/screens/TakeawayPage.tsx
 +++ b/apps/landing/src/screens/TakeawayPage.tsx
-@@ -222,7 +222,7 @@
+@@ -244,7 +244,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
              </p>
-             {/* コピーの失敗は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
-                 見える文は読み上げから隠す（二重に読まれない）。押すたびに中身を付け直す */}
+             {/* コピーの結果（成功・失敗）は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
+                 見える字は読み上げから隠す（二重に読まれない） */}
 -            <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
 +            <p className="ui-visually-hidden">
-               {copy.state === 'failed' ? <span key={copyPresses}>{TAKEAWAY_PANEL_TEXT.copyFailed}</span> : null}
+               {copyMessage === null ? null : <span>{copyMessage}</span>}
              </p>
-             {copy.state === 'failed' && (
+             {copyResult === 'failed' && (

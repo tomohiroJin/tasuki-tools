@@ -21,18 +21,20 @@ export function isSettled(roll: RollView, sinceReceivedMs: number): boolean {
  * 出目と合計を描いてはいけない振りか。**どちらかが真なら隠す**:
  * - サーバーが投影で落とした（`total` が無い）
  * - 他人の伏せた未公開の振り（サーバーの投影が誤って値を載せてきても、画面は出さない）
- * ログ（`RollLog`）が使う判定。盤は公開の後も他人の伏せた振りを隠すので、別の `isHiddenOnStage` を使う。
+ * 盤（`traysFromPlan`）・直前の札・ログが同じ判断を使う。公開した後は、盤にも出す。
  */
 export function isHiddenRoll(roll: RollView, viewerId: string): boolean {
   return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
 }
 
-/**
- * 盤に数字を描いてはいけないか。値が無い・または他人の伏せた振り（**公開の後も**。設計 §4.4・§12.4）。
- * ログの `isHiddenRoll`（公開されたら出す）とは別の判定。
- */
-export function isHiddenOnStage(roll: RollView, viewerId: string): boolean {
-  return roll.total === undefined || (roll.secret && roll.by.id !== viewerId);
+/** 自分が伏せて、まだ公開していない振りか（「伏せ中」の印を出す） */
+export function isOwnSecretUnrevealed(roll: RollView, viewerId: string): boolean {
+  return roll.by.id === viewerId && roll.secret && !roll.revealed;
+}
+
+/** 「みんなに見せる」を出せる振りか（自分の伏せた未公開で、実際の時計で止まった） */
+export function isRevealable(roll: RollView, viewerId: string, sinceReceivedMs: number): boolean {
+  return isOwnSecretUnrevealed(roll, viewerId) && isSettled(roll, sinceReceivedMs);
 }
 
 // 盤の区画の割り当て（どの振りをどの `slot` に置くか）と、盤の札の組み立ては `result/tray-plan.ts`（`planTrays`・`traysFromPlan`）。
