@@ -9,14 +9,14 @@
 #       git apply scripts/mutations/apps-dice-web--roll-name-card-bidi.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-bidi.patch
 diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
-index 110fef383..2457cc0fe 100644
+index a523bd6dc..6205fa159 100644
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -206,7 +206,6 @@
- .dice-last-roll {
+@@ -207,7 +207,6 @@
    flex: 0 1 auto;
    min-inline-size: 0;
--  unicode-bidi: isolate;
+   /* 名前だけで向きを決める。右書きの名前も後ろの式の並びを崩さず、省く時は名前の頭が残る */
+-  unicode-bidi: plaintext;
    color: var(--ivory);
  }
  .dice-last-formula {
