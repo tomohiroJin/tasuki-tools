@@ -101,6 +101,82 @@
   gap: var(--space-3);
 }
 
+/* ── お題の一覧から足す（#423） ─────────────────────────────── */
+.builder-import,
+.builder-import-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.builder-import-toggle,
+.builder-import-add {
+  justify-self: start;
+}
+.builder-import-panel {
+  margin-block-start: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--felt-900);
+}
+/* 高さは件数で変えない（ほかの人が一覧を変えても、下の「足す」が動かない） */
+.builder-import-scroll {
+  block-size: min(11rem, 40vh); /* scale-exempt: 並びの窓の高さ（4 件ほど） */
+  overflow-y: auto;
+  border-block-end: 1px solid var(--line); /* 件数が少なくても、空いた所が窓の中と分かる */
+}
+/* 文字を大きくした狭い幅では、−／分／＋ が区画を越えるので折り返す */
+.builder-import-each .builder-minutes {
+  flex-wrap: wrap;
+}
+.builder-import-list {
+  margin: 0;
+  padding-inline-start: var(--space-6);
+  font-size: var(--font-size-sm);
+}
+.builder-import-item {
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.builder-import-mark {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+.builder-import-each {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+.builder-import-reason,
+.builder-import-status {
+  margin: 0;
+}
+.builder-import-reason:empty {
+  display: none;
+}
+/* 足した知らせ。「元に戻す」を隠しても高さを変えない */
+.builder-added {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-3);
+}
+/* 足した・戻した直後は押下を受け付けない（二度押しの 2 回目が、ずれて来た操作に当たらない） */
+.builder[data-guard] * {
+  pointer-events: none;
+}
+
 /* ── 他の人の置き換えの知らせ・操作の失敗 ───────────────────────── */
 /* 知らせの領域は常に置く（ライブリージョン）。空の間は、区画の間隔を 1 つ余分に取らないよう詰める */
 .builder-changed--idle {
@@ -185,6 +261,7 @@
 }
 /* −／＋ は 44px の正方形（急いで押す・指で押す） */
 .builder-bump {
+  touch-action: manipulation; /* 続けて押すので、スマホの 2 度打ちの拡大を止める */
   min-width: var(--tap-target);
   padding: 0;
   font-family: var(--font-display);

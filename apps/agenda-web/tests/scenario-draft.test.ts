@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { NEED_STEP_TEXT, plannedStepsTooManyText, stepNameBlankText, roundsRangeText, totalTooLongText } from '../src/copy';
 import {
   addBlockedByItems,
+  addTopicSteps,
+  importBlock,
+  changeSampleRepeats,
   bumpRounds,
   canAddStep,
   canClearDraft,
@@ -176,5 +179,59 @@ describe('下書きを空にする', () => {
     expect(canClearDraft({ ...empty, title: 'x' })).toBe(true);
     expect(canClearDraft({ ...empty, rounds: '3' })).toBe(true);
     expect(canClearDraft(draftOf([step('a', 60)], '1'))).toBe(true);
+  });
+});
+
+/**
+ * @requirements #423 段 2（お題の一覧から時間割を作る）
+ */
+describe('お題の一覧を下書きへ足す', () => {
+  const titles = (n: number): string[] => Array.from({ length: n }, (_, i) => `話題 ${i + 1}`);
+  const filled = (n: number, sec = 60, rounds = '1'): Draft => draftOf(Array.from({ length: n }, (_, i) => step(`元 ${i + 1}`, sec)), rounds);
+
+  it('Given 2 行の下書き / When 3 件を 5 分で足す / Then 一覧の順に末尾へ足し、時間切れは wait・元の行と会の名前は変わらない', () => {
+    const before = filled(2);
+    const after = addTopicSteps(before, ['甲', '乙', '丙'], 5);
+    expect(after.title).toBe(before.title);
+    expect(after.rounds).toBe(before.rounds);
+    expect(after.steps.slice(0, 2)).toEqual(before.steps);
+    expect(after.steps.slice(2).map((s) => [s.name, s.minutes, s.onTimeout])).toEqual([['甲', '5', 'wait'], ['乙', '5', 'wait'], ['丙', '5', 'wait']]);
+    expect(new Set(after.steps.map((s) => s.key)).size).toBe(5);
+  });
+
+  it('Given くりかえし 1 回 / When 40 件と 41 件 / Then 40 は足せて 41 は区切りの上限', () => {
+    expect(importBlock(filled(37), 3, 1)).toBeNull();
+    expect(importBlock(filled(38), 3, 1)).toBe('items');
+    expect(addTopicSteps(filled(37), titles(3), 1).steps).toHaveLength(40);
+  });
+
+  it('Given くりかえし 2 回 / When 30 件と 31 件 / Then 展開後 60 が上限', () => {
+    expect(importBlock(filled(27, 60, '2'), 3, 1)).toBeNull();
+    expect(importBlock(filled(28, 60, '2'), 3, 1)).toBe('planned');
+  });
+
+  it('Given 合計 720 分ちょうどと超える所 / When 足す / Then ちょうどは足せて超えると total', () => {
+    // 600 分 + 24 件 × 5 分 = 720 分
+    expect(importBlock(filled(5, 7200), 24, 5)).toBeNull();
+    expect(importBlock(filled(5, 7200), 25, 5)).toBe('total');
+    // くりかえしは合計にも掛かる（(300 + 60) × 2 = 720）
+    expect(importBlock(filled(5, 3600, '2'), 12, 5)).toBeNull();
+    expect(importBlock(filled(5, 3600, '2'), 13, 5)).toBe('total');
+  });
+
+  it('Given 足せない・件数 0 / When 足す / Then 同じ参照を返し、一部だけは足さない', () => {
+    const full = filled(38);
+    expect(addTopicSteps(full, titles(3), 1)).toBe(full);
+    const empty = filled(1);
+    expect(addTopicSteps(empty, [], 5)).toBe(empty);
+  });
+
+  it('Given サンプルのくりかえしを持つ下書き / When 足す / Then くりかえしの組は壊れず、足した行は組の後ろに残る', () => {
+    const repeat = { start: 0, count: 2, steps: [step('話す', 60)] };
+    const sample: Draft = { ...filled(2), sampleRepeat: repeat };
+    const after = addTopicSteps(sample, ['甲'], 5);
+    expect(after.sampleRepeat).toEqual(repeat);
+    const more = changeSampleRepeats(after, 3);
+    expect(more.steps.map((s) => s.name)).toEqual(['元 1', '元 2', '話す', '甲']);
   });
 });

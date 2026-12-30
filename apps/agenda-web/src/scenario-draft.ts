@@ -219,6 +219,25 @@ export function addStep(d: Draft): Draft {
   return { ...d, steps: [...d.steps, { key: nextKey(), name: '', minutes: String(NEW_STEP_MINUTES), onTimeout: 'wait' }] };
 }
 
+/** まとめて足せない理由。区切りの数（定義）→ 展開後の数 → 合計の順に見る */
+export type ImportBlock = 'items' | 'planned' | 'total';
+
+export function importBlock(d: Draft, count: number, minutes: number): ImportBlock | null {
+  const items = d.steps.length + count;
+  if (items > MAX_ITEMS) return 'items';
+  const rounds = effectiveRounds(d);
+  if (items * rounds > MAX_PLANNED_STEPS) return 'planned';
+  if ((perRoundMinutes(d) + count * minutes) * rounds * 60 > MAX_TOTAL_SEC) return 'total';
+  return null;
+}
+
+/** 題を順に末尾へ足す。一部だけは足さない（足せない・題が無いなら同じ参照） */
+export function addTopicSteps(d: Draft, titles: readonly string[], minutes: number): Draft {
+  if (titles.length === 0 || importBlock(d, titles.length, minutes) !== null) return d;
+  const added = titles.map((title): DraftStep => ({ key: nextKey(), name: clipStepName(title), minutes: String(minutes), onTimeout: 'wait' }));
+  return { ...d, steps: [...d.steps, ...added] };
+}
+
 export function updateStep(d: Draft, index: number, patch: Partial<Omit<DraftStep, 'key'>>): Draft {
   return { ...d, steps: d.steps.map((s, i) => (i === index ? { ...s, ...patch } : s)) };
 }
