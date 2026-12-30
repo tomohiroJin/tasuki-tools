@@ -40,6 +40,8 @@
 | 4 | Task 6 時間割への取り込み | PR 2 | — |
 | 5 | Task 7 一覧を候補にし、順を戻す | PR 2・PR 3 | PR 4 と並行できる |
 
+PR は使える形で縦に切る。PR の中のタスクだけは、規則とサーバー（Task 1・2・4）を先に分ける。画面が使う署名と wire を先に固めると、画面の役へ渡せるため。画面の無い途中の形は main へ入れない。
+
 配る順は、どれも同期サーバーが先・画面が後（`deploy/README.md` に「新しい画面 × 古いサーバーでは、足した操作だけが失敗する」と書き足す）。
 
 ## Global Constraints
@@ -86,7 +88,8 @@ export interface TopicListItem { readonly id: string; readonly title: string; re
 export interface TopicList { readonly items: readonly TopicListItem[]; readonly nextId: number }
 export type ListRejectReason = "blank" | "too-long" | "control" | "duplicate" | "full";
 export function checkListTitle(list: TopicList, raw: string, exceptId?: string): Result<string, ListRejectReason>;
-export function splitListLines(text: string): string[]; // 改行で分け、空行を捨て、前後の空白を落とす
+export const MAX_LIST_ID_LENGTH = 32;
+export function splitListLines(text: string): string[]; // 改行で分け、空行を捨て、タブを空白にし、前後の空白と箇条書きの印を落とす
 export function addToList(s: TopicState, titles: readonly string[]): { state: TopicState; rejected: { title: string; reason: ListRejectReason }[] };
 export function editInList(s: TopicState, id: string, title: string): Result<TopicState, ListRejectReason>;
 export function removeFromList(s: TopicState, id: string): TopicState;
@@ -105,8 +108,9 @@ export function raiseFromList(s: TopicState, id: string): TopicState;
   - `moveInList` は範囲の外の `toIndex` を端に丸める。動かないとき・`id` が無いときは同じ参照を返す
   - `raiseFromList` は題を写して本文は空・`source: "manual"`。一覧は変わらない
   - `setManualTopic`・`clearTopic`・`settleWithAi` の後も `list` が同じ参照
-  - `splitListLines("a\r\n\r\n  b \n")` は `["a", "b"]`
-- [ ] **Red（境界）:** `TopicFrameSchema` は `list` の無い `state` を空の一覧として読む。`TopicCommandSchema` は `topic.list.add { titles }`（1〜30 行・1 行 200 字まで）・`edit { id, title }`・`remove { id }`・`move { id, toIndex }`・`clear`・`raise { id }` を受け、余分な項目を拒む。`TopicListReceiptSchema`（`{ type: "topic.list.receipt", rejected: { title, reason }[] }`）を読む
+  - `splitListLines("a\r\n\r\n  b \n")` は `["a", "b"]`。タブは空白 1 つ。空でない行が 2 行以上のときだけ、行頭の「・」「•」と、後ろに空白が続く「-」「*」「1.」「1)」を 1 つ落とす（1 行だけなら落とさない。「3.5 の話」は残る）
+  - 制御文字の範囲は `agenda-core` と同じ C0 と DEL
+- [ ] **Red（境界）:** `TopicFrameSchema` は `list` の無い `state` を空の一覧として読む。`TopicCommandSchema` は `topic.list.add { titles }`（1〜30 行・1 行 200 字まで）・`edit { id, title }`・`remove { id }`・`move { id, toIndex }`・`clear`・`raise { id }` を受け、余分な項目を拒む。`edit` の `title` は 200 字、`id` は 1〜32 字を超えたら拒む。`TopicListReceiptSchema`（`{ type: "topic.list.receipt", rejected: { title, reason }[] }`）を読む
 - [ ] **Green:** 上の署名で書く。文言は `error-messages.ts` に足す
 - [ ] **Refactor:** 題の規則が `checkListTitle` の 1 か所だけにあるか
 - [ ] 変異を足す（上限の境目・重複・番号の使い回し）。コミット `feat(topic): keep a shared list of topics in a room`
@@ -131,29 +135,31 @@ export function raiseFromList(s: TopicState, id: string): TopicState;
 
 ```
 お題の一覧  3 / 30
-[ 話題を書く（複数行も貼れます）            ] [足す]
+[ 話題を書く（まとめて貼れます）            ] [足す]
  1  リリース手順の見直し                         ›
  2  レビュー待ちが長い                           ⌄
-    [場に出す] [直す] [上へ] [下へ] [消す]
+    [場に出す] [直す] [いちばん上へ] [上へ] [下へ] [消す]
  3  新しい人の受け入れ                           ›
 [持ち帰りに入れる]                       [全部消す]
 ```
 
 - 置き場は主の列の「お題を書く」の次、「定型や AI で作る」の前（書くが主役、の決めを変えない）。実画面で測って外れたら、数値を添えて直す
 - 話題の行全体がボタン（`aria-expanded`）。押すとその行の下に操作が出る。**同時に開くのは 1 行**。操作は `role="group"`、名前に話題の題を含める
-- 足す: Enter でも足す（日本語の変換の確定では足さない）。欄は 1 行で始まり、複数行を貼ると広がる。足せた行は欄から消え、足せなかった行だけが理由つきで残る。足した後もフォーカスは欄に残り、続けて書ける
+- 足す: Enter でも足す（日本語の変換の確定では足さない）。欄は 1 行で始まり、複数行を貼ると広がる。画面が先に長さ・重複・上限・行の数を見て、入る行だけを送る（31 行・201 字の貼り付けでも、入る行は入る）。足せなかった行だけが理由つきで欄に残る。足した後もフォーカスは欄に残り、続けて書ける
+- 足した返事を待つ間: 送った行は、送った時点で欄から出して手元に控える。待つ間も書けるが、次の「足す」は返事まで効かない（字は残る）。受け取りが届いたら、足せなかった行だけを欄の先頭へ戻す。失敗か入り直しのときは、控えた行を全部戻す。待つ間に書いた字は消さない
 - 直す: 行の中が欄に替わる。Enter で保存・Esc でやめる。ほかの人が消したら、打った字を足す欄へ移し「この話題は消されました」と伝える
 - 消す: 確かめない。閉じて、フォーカスは次の行（無ければ前の行、無ければ足す欄）。次の行は閉じているので、二度押ししても操作が開くだけ
-- 上へ・下へ: 開いたまま動き、フォーカスも付いていく。端では押せない
+- いちばん上へ・上へ・下へ: 開いたまま動き、フォーカスも付いていく。端では `aria-disabled` にする（フォーカスを失わせない）。続けて押したとき、指の下に「消す」が来ない
+- 最後の 1 件を消した直後に、指の下へ「全部消す」が来ない（空なら出さない）
 - 場に出す: 今のお題があれば置き換わる。「場に出しました」と伝える
 - 全部消す: `InlineConfirm` で確かめる（「3 件を全員の画面から消します」）。空なら出さない
 - 持ち帰り: 一覧があるとき、一覧だけでも `slot="topic"` へ入れられる。場のお題もあれば 1 つの節にまとめる（場の札の側の帯と同じ中身。帯が 2 つ並ばないよう、場のお題があるときは札の側だけに出す）
 
 **Interfaces — Produces:** `topicMarkdown(input: { topic: Pick<Topic, "title" | "body"> | null; list: TopicList }): string`
 
-- [ ] **Red（純粋な層）:** `topicMarkdown` は一覧だけでも `## お題` の節を作り、番号つきで並べ、記号を逃がす。`focusAfterRemove`・`receiptLeftover`（足せなかった行を欄へ戻す字）を `topic-list-view.ts` に置いて試す
+- [ ] **Red（純粋な層）:** `topicMarkdown` は一覧だけでも `## お題` の節を作り、番号つきで並べ、記号を逃がす。`focusAfterRemove`・`planAdd(list, text)`（送る行と、欄に残す行と理由）・`restoreLines(current, lines)`（控えた行を欄の先頭へ戻した字）を `topic-list-view.ts` に置いて試す
 - [ ] **Red（同期）:** ほかの人の操作で `topic` が届いても、自分の失敗の文が残る。次の自分の操作で消える
-- [ ] **Red（画面）:** 上の「画面」の 1 行ごとに 1 つの試験。Review Focus の「直している最中に消される・並べ替わる」「`\r\n` の貼り付け」を含める
+- [ ] **Red（画面）:** 上の「画面」の 1 行ごとに 1 つの試験。Review Focus の「直している最中に消される・並べ替わる」「`\r\n`・タブ・箇条書きの貼り付け」と、「返事を待つ間に Enter を 2 回」「返事の前に切れて入り直す」を含める
 - [ ] **Green → Refactor**
 - [ ] **E2E:** 2 人で開き、A が 3 行を貼る → B に並ぶ → B が並べ替える → A に届く → A が場に出す → ポーカーに題が出る。幅 320 と 1280 ではみ出し 0
 - [ ] **UI/UX の決まり 1〜9 を実画面で確かめる。** コミット `feat(topic): build the topic list together`
@@ -191,17 +197,18 @@ readonly voters?: readonly { name: string; count: number }[];
 **画面:**
 
 - 選び方に 3 つ目「持ち票」を足す。選ぶと「1 人 [−] 3 [+] 票」が出る。説明は「同じ候補に何票でも入れられます」。要約の行にも「持ち票 3・匿名」と出す
+- ひな形から始めても、選んだ持ち票の数で始まる（`templateInputOf` も `dots` を写す）
 - 持ち票から戻して候補が 10 個を超えていたら、理由を出して始めさせない（候補は消さない）
 - 投票中: 候補の行に `[−] ●● 2 [+]`。残りを「残り 1 票（3 票中）」と `role="status"` で出す。残りが 0 のとき `[+]` は `aria-disabled` にし、押すと「ほかの候補から戻すと、入れられます」と伝える（フォーカスを失わせない）
 - 押す所の名前は「リリース手順の見直しに 1 票足す」「…から 1 票戻す」
 - 「入れる」は 1 票から押せる。残っていても押せ、「あと 1 票残っています」と添える
-- 開票: 票の多い順に並べ、順位の数字を出す（同数は同じ順位）。帯は最多を 100% とする。割合は出さない。自分の票は「あなた 2 票」。0 票の候補も出す
-- 行の高さと操作の帯の位置は、ほかの型と段階の間で跳ねないようにそろえる（今の得票板の決め）
+- 開票: 票の多い順に並べ、順位の数字を出す（同数は同じ順位）。帯は最多を 100% とする。割合は出さない。自分の票は「あなた 2 票」。記名なら、候補ごとに入れた人の名前と票数（「あき 2・はる 1」）を出す。0 票の候補も出す
+- 行の高さと操作の帯の位置は、ほかの型と段階の間で跳ねないようにそろえる（今の得票板の決め。候補 10 個まで）。候補が 10 個を超えたら、「残り」と「入れる」の帯を画面の下端に留め、行を隠さない余白を取る
 
 **Interfaces — Produces:** `ranksOf(tallies): number[]`・`addDot(selected, index, dots): number[]`・`removeDot(selected, index): number[]`
 
 - [ ] **Red（純粋な層）:** `ranksOf([3,5,3,0])` は `[2,1,2,4]`。`addDot` は上限で同じ並びを返す。`indexLetter` は 30 個すべてで空でなく、互いに違う。返事の見分けは `[0,0,2]` と `[0,2,2]` を区別する
-- [ ] **Red（画面）:** 上の「画面」の 1 行ごとに 1 つ。再接続の後に `yourChoices: [0,0,2]` から個数どおり戻る。ひな形・ほかの型の画面は今までの試験のまま緑
+- [ ] **Red（画面）:** 上の「画面」の 1 行ごとに 1 つ。再接続の後に `yourChoices: [0,0,2]` から個数どおり戻る。持ち票を選んでひな形を押すと `dots` が送られる。持ち票でないひな形・ほかの型の画面は今までの試験のまま緑
 - [ ] **Green → Refactor**
 - [ ] **E2E:** 2 人が 3 票ずつ入れ、開票すると両方の画面に同じ順と票数が出る。キーボードだけで入れ終えられる。候補 30 個・幅 320 ではみ出し 0
 - [ ] **UI/UX の決まり 1〜9 を実画面で確かめる。** コミット `feat(vote): cast several votes per person on screen`
@@ -220,7 +227,7 @@ export function addTopicSteps(d: Draft, titles: readonly string[], minutes: numb
 
 **画面:** 「お題の一覧から足す（6 件）」を下書きの道具の行の先頭に置く。押すと、並び・`1 件 [−] 5 [+] 分`・「6 件（30 分）を足す」が出る。足すと閉じ、「6 件を足しました」と伝え、最初に足した行へフォーカスを移す。一覧が空なら何も出さない。足せないときは押せない理由を出す
 
-- [ ] **Red:** 一覧の順に末尾へ足し、分は 5・時間切れは `wait`。元の行と会の名前は変わらない。くりかえし 2 回で 40 件になる 1 件手前と超えた所、合計 720 分ちょうどと超えた所。サンプルのくりかえしの組は壊れない
+- [ ] **Red:** 一覧の順に末尾へ足し、分は 5・時間切れは `wait`。元の行と会の名前は変わらない。くりかえし 1 回で 40 件と 41 件、2 回で 30 件と 31 件（展開後 60 が上限）、合計 720 分ちょうどと超えた所。サンプルのくりかえしの組は壊れない
 - [ ] **Red（画面）:** 上の「画面」の 1 行ごとに 1 つ。開いている間に一覧が変わったら件数と並びが追う。空になったら閉じ、フォーカスは「ステップを追加」へ
 - [ ] **Green → Refactor**
 - [ ] **E2E:** お題で 3 件を足す → 進行タイマーで足す → ルームに読み込む → 開始 → 2 人目の画面に 1 件目の題が出る
@@ -228,12 +235,13 @@ export function addTopicSteps(d: Draft, titles: readonly string[], minutes: numb
 
 ## Task 7: 一覧を候補にし、順を戻す（投票 ⇄ お題）
 
-**Files:** Modify `packages/vote-core/src/{types,vote,projection,schemas}.ts`・`packages/topic-core/src/topic-list.ts`・`apps/tasuki-sync/src/application/vote-handlers.ts`・`assembly/vote.ts`・`apps/vote-web/src/{draft,hooks/use-vote-sync,server-message,copy}.ts`・`OpenForm.tsx`・`ResultPanel.tsx`・`apps/topic-web/src/components/TopicListRow.tsx` / Create `apps/tasuki-sync/src/application/apply-vote-order.ts` / ADR `0021` 決定 3・`0041` 決定 5 の追記 / E2E `relay-topic-vote-agenda.spec.ts`
+**Files:** Modify `packages/vote-core/src/{types,vote,projection,schemas}.ts`・`packages/topic-core/src/topic-list.ts`・`apps/tasuki-sync/src/application/vote-handlers.ts`・`assembly/vote.ts`・`create-sync-server.ts`・両 core の `index.ts`・`limits.ts`・`apps/vote-web/src/{draft,pending-reply,hooks/use-vote-sync,server-message,copy}.ts`・`screens/VoteRoom.tsx`・`OpenForm.tsx`・`ResultPanel.tsx`・`apps/topic-web/src/{copy.ts,components/TopicListRow.tsx}` / Create `apps/tasuki-sync/src/application/apply-vote-order.ts` / ADR `0021` 決定 3・`0041` 決定 5 の追記 / E2E `relay-topic-vote-agenda.spec.ts`
 
 **Interfaces — Produces:**
 
 ```ts
-// vote-core: Poll・vote.open に optionKeys?: readonly (string | null)[]、VoteState に appliedSeq: number | null、PollView に canApply?: boolean・applied?: boolean
+// vote-core: 鍵は 1〜32 字（limits.ts の MAX_OPTION_KEY_LENGTH）
+// Poll・vote.open に optionKeys?: readonly (string | null)[]、VoteState に appliedSeq: number | null、PollView に canApply?: boolean・applied?: boolean
 export function rankedKeys(poll: Poll): { key: string; count: number }[]; // 開票済みで鍵のある候補だけ。多い順
 export function markApplied(s: VoteState, seq: number): VoteState;
 // topic-core
@@ -243,13 +251,13 @@ export function applyListOrder(s: TopicState, ranked: readonly { id: string; vot
 
 **画面:**
 
-- 始める形の「自分で書く」に「お題の一覧を候補にする（6 件）」。一覧が 2 件以上のときだけ出す。押すと候補が一覧に入れ替わり、選び方は持ち票 3 になる。書きかけの候補があれば確かめる。後から直せる
-- 開票に「この順をお題の一覧に戻す」。戻すと「お題の一覧をこの順にしました」と、お題への行き方を出す。もう一度押せる（手で変えた後にやり直せる）
+- 始める形の、「ひな形」と「自分で書く」の切り替えの上に「お題の一覧を候補にする（6 件）」。どちらを見ていても見つかる。一覧が 2 件以上のときだけ出す。押すと「自分で書く」へ移り、候補が一覧に入れ替わり、選び方は持ち票 3 になる。書きかけの候補があれば確かめる。後から直せる
+- 開票に「この順をお題の一覧に戻す」。持ち票で、鍵のある候補があるときだけ出す（ほかの型は候補の順に並ぶので、見えている順と戻る順が食い違う）。戻すと「お題の一覧をこの順にしました」と、お題への行き方を出す。もう一度押せる（手で変えた後にやり直せる）
 - お題の一覧の行に「5 票」を出す（票数があるときだけ。0 票も出す）
 
 - [ ] **Red（core）:** 鍵の数が候補と違う・`null` 以外が重なるなら拒む。`applyListOrder` は順と票数を付け、後から足した話題を末尾に今の順で残して `votes: null`、消えた `id` を飛ばす。直した題は `id` で結ばれる
-- [ ] **Red（サーバー）:** 戻すとルームの全接続に新しい順の `topic` が届き、投票の写しに `applied: true` が載る。投票中・古い `seq`・鍵の無い投票では、一覧が変わらず送り主へ今の状態が返る
-- [ ] **Red（画面）:** 取り込んだ後に文を変えた候補の鍵は `null`、消した候補の鍵は一緒に消える、並びはずれない
+- [ ] **Red（サーバー）:** 戻すとルームの全接続に新しい順の `topic` が届き、投票の写しに `applied: true` が載る。2 回目も、送り主へ必ず `vote` を返す。古い `seq` は一覧を変えず今の `vote` を返す。投票中・持ち票でない・鍵の無い投票は、失敗のフレームを返す（黙って送信中のままにしない）
+- [ ] **Red（画面）:** 取り込んだ後に文を変えた候補の鍵は `null`、消した候補の鍵は一緒に消える、並びはずれない。`isReplyTo` は、同じ `seq` で `applied` か、`seq` が替わったフレームを返事とみなす。2 回続けて押しても `sending` が下りる
 - [ ] **Green → Refactor:** 道具をまたぐ書き込みが `apply-vote-order.ts` の 1 か所か
 - [ ] **E2E（リレーの通し）:** 2 人で、お題に 3 件 → 投票で一覧を候補にして持ち票 → 開票 → 順を戻す → 進行タイマーで足す → 開始すると、最多の話題が 1 件目に出る
 - [ ] **UI/UX の決まり 1〜9 を実画面で確かめる。** コミット `feat(vote): turn vote results into the topic order`
@@ -260,7 +268,7 @@ export function applyListOrder(s: TopicState, ranked: readonly { id: string; vot
 2. 別のエージェントの敵対的レビューを、直す 0 件になるまで回す
 3. **使う人の役**のエージェントが、リモート会議の進行役と参加者として実画面で試し、つまずきを挙げる。UI/UX の決まりに反するものは直す
 4. PR を立てる → `/code-review` → 直し → CI の全チェックが緑 → 利用者にマージを頼む
-5. PR 5 の後に、通しの撮影を添えて、設計 §7.1 の判断の材料を渡す
+5. PR 5 の後に、通しの撮影を利用者に渡す。設計 §7.1 の判断は、利用者が配布を決め、実際の会議で試した後に利用者がする（この計画の外）
 
 ## 検証の時間の見積もり
 
